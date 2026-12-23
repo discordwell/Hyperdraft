@@ -78,7 +78,7 @@ export function DriftPage(props: Props) {
   const tips = Math.min(tip('further', part), tip('grow', EMPTY)) - 4, overs: Readonly<Record<Deed, number>> = { heal: back - 0.9 * lane, further: tips, grow: tips }, downs: Readonly<Record<Deed, number>> = { heal: back + 1.6 * lane, further: back, grow: back };
   const hand = (deed: 'further' | 'grow', at: InRow, whole: NonNullable<InHand['whole']>): InHand => { const [a, b] = grown[deed], grows = mix(a, b, far(deed)); return { id: deed, thing: at.thing, arm: at.arm, whole, looks: null, find: null, grows, becomes: b / grows, breathes: deed === 'grow' && held?.id !== deed }; };
   return (
-    <Page {...props} at="quiet" bare stand={stand} rest={box.size.h * 0.42} without="touch" foot={<Go k="leave" quiet>{QUIET.leave}</Go>}>
+    <Page {...props} at="quiet" made="rise" bare stand={stand} rest={box.size.h * 0.42} without="touch" foot={<Go k="leave" quiet>{QUIET.leave}</Go>}>
       <Dust obs={obs} />
       <Lies ghost={ghost} />
       <h1 className="lk-unseen">{QUIET.title}</h1>

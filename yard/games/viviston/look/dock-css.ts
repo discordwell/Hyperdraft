@@ -1,7 +1,7 @@
 // How a dock looks in the new look. Light words on the dark, no frame and no panel.
 export const LOOK_DOCK_CSS = `
 .lk-unseen { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
-.hf:has(.lk-dock) { --good: #a9e3d3; --bad: #ff9c8a; } .hf:has(.lk-dock) .hf-tendon { display: none; }
+.hf[data-made="dock"] { --good: #a9e3d3; --bad: #ff9c8a; } .hf[data-made="dock"] .hf-tendon { display: none; }
 .lk-dock { position: absolute; left: 0; right: 0; top: 0; display: flex; flex-direction: column; --bar-high: 17px; }
 .lk-row { position: relative; display: flex; align-items: flex-start; gap: var(--gap); padding: 6px 0 0 var(--first); }
 .lk-place { position: relative; flex: none; } .lk-place > .hf-choice { display: block; } .lk-place > .hf-choice:is(:hover, :focus-within) { z-index: 2; }
@@ -29,7 +29,7 @@ export const LOOK_DOCK_CSS = `
 /* What a part can grow into is read at the foot of the page, light on the dark: no paper. */
 [data-look="new"] .hf-further { color: #fbefe3; text-shadow: 0 0 3px #0d0310, 0 0 8px #0d0310, 0 0 14px #0d0310; --good: #a9e3d3; } [data-look="new"] .hf-further > .hf-hide { display: none; } [data-look="new"] .hf-further .hf-words > b > small { color: #d9bcb8; } [data-look="new"] .hf-further em { color: var(--good); } [data-look="new"] .hf-further .hf-grip-of { color: #fbefe3; } [data-look="new"] .hf-further .hf-grip-of[data-changed="true"] { color: var(--good); } [data-look="new"] .hf-further [data-word] { color: inherit; text-decoration-color: #a78a92; }
 /* A container of hers can be pulled up. */
-[data-pulls="can"] .hf { cursor: grab; } [data-pulls="has"] :is(.hf, .hf *) { cursor: grabbing !important; user-select: none; } .hf:has(.lk-dock) { touch-action: none; }
+[data-pulls="can"] .hf { cursor: grab; } [data-pulls="has"] :is(.hf, .hf *) { cursor: grabbing !important; user-select: none; } .hf[data-made="dock"] { touch-action: none; }
 /* Her arms, and what they carry, over the station. */
 .lk-crew { position: absolute; z-index: 3; left: 0; top: calc(-1 * var(--rest)); transform-origin: 0 0; overflow: hidden; pointer-events: none; } .lk-things { position: absolute; inset: 0; isolation: isolate; } .lk-things > .lk-thing { position: absolute; -webkit-mask: var(--round, none); mask: var(--round, none); }
 .lk-bay { position: absolute; overflow: hidden; } .lk-bay > .lk-held { left: 0; top: 0; bottom: auto; transform-origin: 0 0; transition: none; }
@@ -41,5 +41,5 @@ export const LOOK_DOCK_CSS = `
 .hf[data-form="phone"] .lk-offer { display: grid; grid-template: "hand name" auto "hand cost" auto "hand says" 1fr / 64px 1fr; column-gap: 6px; justify-items: start; text-align: left; line-height: 1.14; }
 .hf[data-form="phone"] .lk-hand { grid-area: hand; width: 64px; } .hf[data-form="phone"] .lk-name { grid-area: name; margin: 1px 0 0; } .hf[data-form="phone"] .lk-name > b { white-space: normal; line-height: 1; } .hf[data-form="phone"] .lk-name > i { font-size: 11px; } .hf[data-form="phone"] .lk-says { grid-area: says; margin-top: 2px; }
 .hf[data-form="phone"] .lk-cost { grid-area: cost; position: static; height: 13px; flex-direction: row; gap: 2px; margin-top: 2px; } .hf[data-form="phone"] .lk-cost > img { width: 27px; } .hf[data-form="phone"] .lk-cost > i { width: 25px; height: 11px; margin: 0; border-width: 1px; } .hf[data-form="phone"] .lk-offer .lk-cost > small { font-size: 12px; line-height: 13px; padding: 0; } .hf[data-form="phone"] .lk-offer .lk-why[data-why="done"] { grid-area: name; margin-top: 3px; }
-.hf[data-form="phone"]:has(.lk-dock) .hf-foot { left: auto; right: 14px; bottom: 12px; }
+.hf[data-form="phone"][data-made="dock"] .hf-foot { left: auto; right: 14px; bottom: 12px; }
 `;

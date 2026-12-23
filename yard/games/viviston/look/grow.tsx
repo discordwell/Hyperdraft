@@ -52,7 +52,7 @@ export function GrowPage(props: Props) {
   });
   const tip = (c: CardOffer | null): number => tipOf(at0, c === null ? EMPTY : handOf(c), c === null ? NONE : large) - 4;
   return (
-    <Page {...props} at="parts" bare stand={stand} rest={box.size.h * 0.42} without="touch">
+    <Page {...props} at="parts" made="rise" bare stand={stand} rest={box.size.h * 0.42} without="touch">
       <Dust obs={obs} />
       <Asking {...(page.from === 'grow' ? ASKS.grow : ASKS.take)} line={phone} />
       <Hands things={hands.filter((_, i) => there(pictures[i]!))} arms={n} box={box} root={root} near={near} />

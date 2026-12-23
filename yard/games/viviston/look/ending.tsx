@@ -5,7 +5,6 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import type { DesignBox } from '../../../packages/shell/src/game.ts';
 import { useTip } from '../../../packages/shell/src/ui/Tip.tsx';
 import { CARDS } from '../content/cards.ts';
-import { painted } from '../client/art.ts';
 import type { Observation } from '../rules/observe.ts';
 import { CITY, Quarters } from '../client/city.tsx';
 import { EndPage } from '../client/ending.tsx';
@@ -15,7 +14,6 @@ import { TILT } from '../ship/dead.ts';
 import { boxPart, personPart } from '../client/her.ts';
 import type { Stand } from '../client/her-layer.tsx';
 import { bear, calm, placeOf, under } from '../client/her-layer.tsx';
-import { HEADS } from '../client/heads.ts';
 import { onPage } from '../client/hold-hand.ts';
 import { keepLook } from '../client/last.ts';
 import { Mark } from '../client/marks.tsx';
@@ -26,7 +24,6 @@ import type { Props } from '../client/parts.tsx';
 import { Page, Tile, isPhone } from '../client/parts.tsx';
 import { passed } from '../client/road.ts';
 import { bledOf } from '../client/say.ts';
-import type { Aboard } from '../client/ship.ts';
 import { met } from '../client/sound/heard.ts';
 import { stopLine, stopName } from '../client/stop.ts';
 import { CHART, END } from '../client/words.ts';
@@ -36,7 +33,7 @@ import { FLANK, SITS } from './flank.ts';
 import { EMPTY } from './holds.ts';
 import { whale } from './index.ts';
 import { partIn } from './parts.ts';
-import { paintedFace } from './people.ts';
+import { faceIn } from './people.ts';
 import { imageOf, useThere } from './there.ts';
 
 type At = readonly [x: number, y: number];
@@ -117,9 +114,7 @@ function edgeOf(im: HTMLImageElement, foot: number): readonly { readonly x: numb
   for (let x = 0; x < w; x += 8) for (const y of line(h, (i) => is(x, i))) all.push({ x, y });
   edges.set(im.src, all); return all;
 }
-/** Whoever is aboard, and their head: they look out between her ribs, where she draws them herself (asked for so, 2026-12-23). */
-function faceIn(id: string): { readonly id: string; readonly src: string; readonly head: Aboard['head'] } | null { const own = paintedFace(id), old = painted(`whole/${id}`), [x, y, wide] = HEADS[id] ?? [0.5, 0.2, 0.5]; return own !== null ? { id, ...own } : old === null ? null : { id, src: old, head: [x, y, wide] }; }
-/** What is said of one of them; somebody who is alone has their name beside them. */
+/** Whoever is aboard looks out between her ribs, where she draws them herself (asked for so, 2026-12-23). What is said of one of them; somebody who is alone has their name beside them. */
 function Leans({ id, alone, stand, box: { scale, offset } }: { readonly id: string; readonly alone: boolean; readonly stand: Stand; readonly box: DesignBox }) {
   const el = useRef<HTMLSpanElement>(null), tip = useTip({ title: nameOf(id), line: lineOf(id) }), k = stand.w / FLANK.w;
   useEffect(() => { let frame = 0; const draw = (): void => { frame = requestAnimationFrame(draw); const p = placeOf(personPart(id)); if (p !== null && el.current !== null) el.current.style.transform = `translate(${((p.x - offset.x) / scale).toFixed(1)}px, ${((p.y - offset.y) / scale).toFixed(1)}px)`; }; draw(); return () => cancelAnimationFrame(frame); }, [id, scale, offset]);
@@ -131,7 +126,7 @@ export function LastPage(props: Props) {
   const { page } = props.model.obs ?? { page: null }; return page !== null && 'at' in page && page.at === 'end' && !page.won ? <Lost {...props} obs={props.model.obs!} /> : <EndPage {...props} />;
 }
 function Lost(props: Props & { readonly obs: Observation }) {
-  const { box, model, send, obs } = props, { w, h } = box.size, phone = isPhone(box), lay = layOf(box), many = obs.containers, faces = useMemo(() => obs.people.flatMap(({ id }) => faceIn(id) ?? []), [obs]);
+  const { box, model, send, obs } = props, { w, h } = box.size, phone = isPhone(box), lay = layOf(box), many = obs.containers, faces = useMemo(() => obs.people.flatMap(({ id }) => { const f = faceIn(id); return f === null ? [] : [{ id, ...f }]; }), [obs]);
   const stand = useMemo((): Stand => ({ x: lay.her.x * w, y: lay.her.y * h, w: lay.her.w * w }), [lay, w, h]), arms = useMemo(() => floating(obs, lay.over), [obs, lay]), [out, setOut] = useState(0), told = useRef<ReturnType<typeof adrift> | null>(null);
   useEffect(() => keepLook(box, stand), [box, stand]);
   const there = useThere([...arms.map((a) => a.float.src), ...faces.map((f) => f.src)]), seen = faces.filter((f) => there([f.src])), looks = seen.map((f) => f.id).join();

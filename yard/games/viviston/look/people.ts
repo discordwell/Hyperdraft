@@ -1,4 +1,6 @@
 // The people who are painted for this look, each cut free of the ground, and where their head is. Whoever is not here yet keeps the picture they have (asked for so, 2026-12-23).
+import { painted } from '../client/art.ts';
+import { HEADS } from '../client/heads.ts';
 import { url } from './art.ts';
 
 /** The middle of the face from the left and from the top, and how wide a round window over the head is; all in widths of the picture, as in `client/heads.ts`. */
@@ -11,3 +13,5 @@ const HEAD: Readonly<Record<string, Head>> = {
   junho: [0.49, 0.2, 0.38], szabo: [0.5, 0.19, 0.42],
 };
 export function paintedFace(id: string): { readonly src: string; readonly head: Head } | null { const head = HEAD[id]; return head === undefined ? null : { src: url(`face-${id}`), head }; }
+/** Whoever looks out between her ribs: their picture of this look, or the whole one they had. */
+export function faceIn(id: string): { readonly src: string; readonly head: Head } | null { const own = paintedFace(id), old = painted(`whole/${id}`), [x, y, wide] = HEADS[id] ?? [0.5, 0.2, 0.5]; return own ?? (old === null ? null : { src: old, head: [x, y, wide] }); }
