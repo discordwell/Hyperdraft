@@ -23,7 +23,8 @@ import type { TipWords } from "../../../packages/shell/src/ui/Tip.tsx";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { openWiki } from "../../../packages/shell/src/wiki/store.ts";
 import { bubbleArt, cardsArt, knotArt, leadArt, lineArt, netArt, seahorseArt, snailArt } from "../skin/line.ts";
-import { Deeds, KIT_MARK, Kit, SAY, kitLine, spentOf } from "./bar.tsx";
+import { KIT_MARK, Kit, SAY, kitLine, spentOf } from "./bar.tsx";
+import { DEED_ROW, Deeds } from "./deeds.tsx";
 import { GANG_DRAWER, MAP_DRAWER } from "./drawers.ts";
 import { LINE_W } from "./frame.ts";
 import { depthName, depthNow } from "./run-said.ts";
@@ -32,16 +33,16 @@ import { ART, THING, VALUE, keptZone, mechOf } from "./shape.tsx";
 
 // ---- where each thing hangs --------------------------------------------------------------------------------------------------
 
-/** From the top: the net, the snail, the seahorse, and under it the first keepsake; what deeds under the net push down; what the lead takes with its metres; a keepsake's picture. */
-const AT = { net: 0, snail: 82, horse: 120, first: 176, deeds: 18, lead: 64, foot: 10, picture: 36 } as const;
+/** From the top: the net, the snail, the seahorse, and under it the first keepsake; what the lead takes with its metres; a keepsake's picture. */
+const AT = { net: 0, snail: 82, horse: 120, first: 176, lead: 64, foot: 10, picture: 36 } as const;
 /** How large the numbers on it are, in px. */
 const SIZE = { catch: 26, long: 21, metres: 18 } as const;
 /** From one keepsake to the next: as they hang with room, and as close as they come before the lead is held down by them. */
 const EVERY = { most: 50, least: 27 } as const;
 
-/** Where `n` things and the lead hang on a line in water `foot` high: the lead by how deep she is, but always under them all. */
-export function hung(n: number, foot: number, share: number, deeds: boolean): { readonly first: number; readonly every: number; readonly lead: number } {
-  const first = AT.first + (deeds ? AT.deeds : 0);
+/** Where `n` things and the lead hang on a line in water `foot` high, under the rows of a fight's `deeds`: the lead by how deep she is, but always under them all. */
+export function hung(n: number, foot: number, share: number, deeds: number): { readonly first: number; readonly every: number; readonly lead: number } {
+  const first = AT.first + deeds * DEED_ROW;
   const deepest = foot - AT.lead - AT.foot;
   const lead = Math.max(first + 14 + (deepest - first - 14) * share, Math.min(deepest, first + n * EVERY.least + 14));
   return { first, every: n === 0 ? 0 : Math.min(EVERY.most, (lead - first - 6) / n), lead: Math.round(lead) };
@@ -156,7 +157,7 @@ function useLetDown(lead: number, share: number, still: boolean) {
 }
 
 /** `o`: the page's observation; `now`: what she holds, which may be a step ahead of it; `foot`: where the water ends. */
-export function Line(props: { readonly o: Observation; readonly now: Observation; readonly box: DesignBox; readonly send: Send<Shape>; readonly foot: number | undefined }) {
+export function Line(props: { readonly o: Observation; readonly now: Observation; readonly box: DesignBox; readonly send: Send<Shape>; readonly foot: number | undefined; /** Whether each of the fight's deeds is done as this turn would leave it. */ readonly deedsThen?: readonly boolean[] | null | undefined }) {
   const { o, now, box, send } = props;
   const store = useStore();
   const { shell } = useSnap();
@@ -174,8 +175,8 @@ export function Line(props: { readonly o: Observation; readonly now: Observation
   const { relics } = now.run;
   const { metres, share } = depthNow(o.run);
   // Her cards stand under the lead at its deepest.
-  const at = hung(relics.length + things.length, props.foot ?? box.size.h - 62, share, deeds.length > 0);
-  const down = deeds.length > 0 ? AT.deeds : 0;
+  const at = hung(relics.length + things.length, props.foot ?? box.size.h - 62, share, deeds.length);
+  const down = deeds.length * DEED_ROW;
   const { end, line } = useLetDown(at.lead, share, level === "off" || frozen);
   // Each page has a line of its own, and it sways on from where the last one was.
   const whole = useRef<HTMLDivElement>(null);
@@ -197,7 +198,7 @@ export function Line(props: { readonly o: Observation; readonly now: Observation
         <div dangerouslySetInnerHTML={picture(lineArt(box.size.h))} />
       </div>
       <Net n={now.run.gold} />
-      {deeds.length > 0 && <span style={{ position: "absolute", left: 0, right: 0, top: AT.net + 82, display: "flex", justifyContent: "center", pointerEvents: "auto", fontSize: 16 }} className="line-number"><Deeds deeds={deeds} /></span>}
+      {deeds.length > 0 && <span style={{ position: "absolute", left: 1, top: AT.net + 84 }}><Deeds deeds={deeds} then={props.deedsThen ?? null} phone={false} level={frozen ? "off" : level} /></span>}
       <Pressed bubble={[40, -2, -6]} control="settings" label="Settings" tip={SETTINGS_TIP} at={{ left: 0, top: AT.snail + down, width: LINE_W, height: 38 }} onClick={() => store.send({ kind: "drawer", open: SETTINGS_DRAWER })}>
         <Sways html={snailArt} i={3} far={0} style={{ marginLeft: LINE_W / 2 - 22, width: 34 }} />
       </Pressed>

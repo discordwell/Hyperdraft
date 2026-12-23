@@ -213,16 +213,16 @@ function Paid({ model }: { readonly model: Model }) {
   return (
     <div ref={ref} className="stand" data-region="paid">
       <div className="paid">
-        {paid.gold > 0 && <PaidRow art="found/button" n={paid.gold} says={buttons(paid.gold)} to="gold" counted />}
-        {paid.health > 0 && <PaidRow art="found/heart" n={paid.health} says={`${paid.health} health back`} to="health" at={1} />}
+        {paid.gold > 0 && <PaidRow art="found/button" n={paid.gold} says={buttons(paid.gold)} to="gold" counted why="For winning the fight." />}
+        {paid.health > 0 && <PaidRow art="found/heart" n={paid.health} says={`${paid.health} health back`} to="health" at={1} why={pageObs(model)?.lantern?.last === "out" ? "Your lantern's lights gave it as they went out." : "From what hangs on your line."} />}
       </div>
       <div className="stand-words" />
     </div>
   );
 }
 
-function PaidRow(props: { readonly art: string; readonly n: number; readonly says: string; /** Its sum in the boat. */ readonly to: Sum; readonly at?: number; /** Few enough to lie there one by one. */ readonly counted?: boolean }) {
-  const tip = useTip({ title: `+${props.says}`, line: "For winning the fight." });
+function PaidRow(props: { readonly art: string; readonly n: number; readonly says: string; readonly why: string; /** Its sum in the boat. */ readonly to: Sum; readonly at?: number; /** Few enough to lie there one by one. */ readonly counted?: boolean }) {
+  const tip = useTip({ title: `+${props.says}`, line: props.why });
   return (
     <span className="paid-row" {...tip} role="img" aria-label={props.says} style={{ "--n": props.at ?? 0 } as CSSProperties}>
       <i data-pours={props.to} data-counted={props.counted === true ? "" : undefined} style={{ "--of": props.n } as CSSProperties}>

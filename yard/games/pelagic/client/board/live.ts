@@ -405,6 +405,7 @@ class Live {
     const was = h.order;
     const did = h.does;
     const there = placeAt(s, h, f, was, finger);
+    const why = h.refused;
     h.refused = refusedAt(s, h, f, finger);
     // Where it is refused it takes no other order either, the one it last passed over among them: let go, it goes back.
     const now = h.refused === null ? there : { order: h.told, side: h.side, does: null };
@@ -414,7 +415,11 @@ class Live {
       h.side = now.side;
     }
     if (h.refused !== null) {
-      if (h.no === 0) {
+      // From one place it may not go straight into another, each with its own reason: a new one led over the seabed down to the
+      // hand said nothing there (a stranger, 2026-12-23: "she stays, no message").
+      const other = why !== null && why !== h.refused;
+      if (other) this.hush();
+      if (h.no === 0 || other) {
         h.no = 1;
         carries(s, h);
         // Held there it is said before it is let go, and not to one only on its way across (a stranger's whole run,

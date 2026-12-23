@@ -42,9 +42,12 @@ function armsRect(u: Measure, takes: number): Rect {
   return { x: l, y: top, w: z.x + z.w * 0.62 - l, h: u.maren.y - 140 - top };
 }
 
+/** Her body, in the stage's units. */
+const bodyRect = (u: Measure): Rect => ({ x: u.maren.x - 158, y: u.maren.y - 150, w: 330, h: 278 });
+
 /** Where a card is let go to be ink, in the stage's units: her body and all she holds up; for a card of no colour, over that, each of the three things it would do. */
 export function inkPlaces(u: Measure, takes: number, wild: boolean, takesNone = false): readonly { readonly drop: string; readonly rect: Rect }[] {
-  const body: Rect = { x: u.maren.x - 158, y: u.maren.y - 150, w: 330, h: 278 };
+  const body = bodyRect(u);
   // Once she takes none, only what is let go on herself is told so: the water over her is water.
   if (takesNone) return [{ drop: DROP.maren, rect: { x: body.x + 24, y: body.y + 24, w: body.w - 48, h: body.h - 48 } }];
   const arms = armsRect(u, takes);
@@ -75,6 +78,8 @@ type Props = {
   readonly onLook: (on: boolean) => void;
   /** By how much every time here is multiplied (offered.tsx `paceOf`). */
   readonly pace: number;
+  /** MOTION is off: a card is home at once. */
+  readonly still: boolean;
 };
 
 /** From her ink to the spent pile, in ms at Normal. */
@@ -113,6 +118,32 @@ function InkCardGoes(props: { readonly it: Wrung; readonly face: CardFace; reado
   return (
     <div ref={el} aria-hidden="true" data-ink-card={it.card} style={{ position: "absolute", left: slot.x, top: slot.y, width: slot.w, height: slot.h, zIndex: "var(--z-flight)", pointerEvents: "none" }}>
       <Card face={props.face} w={slot.w} h={slot.h} playable kindWord={false} brief={props.phone ? true : "cut"} />
+    </div>
+  );
+}
+
+/** From her arm home to the hand, in ms at Normal. */
+const HOME_MS = 240;
+type Home = { readonly id: number; readonly card: number; readonly face: CardFace; readonly from: Rect };
+/** A card her arm lets go of, on its way to its place in the hand: the hand shows it once it is there. */
+function CardGoesHome(props: { readonly it: Home; readonly phone: boolean; readonly pace: number; readonly onHome: () => void }) {
+  const { it, phone, pace, onHome } = props;
+  const el = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    const place = document.querySelector(`[data-hand-card="${it.card}"]`);
+    if (el.current === null || place === null) return onHome();
+    const { from } = it;
+    const to = designRect(place);
+    const ms = HOME_MS * pace;
+    const by = `translate(${to.x + to.w / 2 - from.x - from.w / 2}px, ${to.y + to.h / 2 - from.y - from.h / 2}px) scale(${to.w / from.w})`;
+    const unseen = place.animate({ opacity: [0, 0] }, { duration: ms });
+    const goes = el.current.animate([{ transform: "none", easing: "cubic-bezier(.4, 0, .5, 1)" }, { transform: by }], { duration: ms, fill: "both" });
+    goes.onfinish = onHome;
+    return () => (unseen.cancel(), goes.cancel());
+  }, []);
+  return (
+    <div ref={el} aria-hidden="true" data-goes-home={it.card} style={{ position: "absolute", left: it.from.x, top: it.from.y, width: it.from.w, height: it.from.h, zIndex: "var(--z-flight)", pointerEvents: "none" }}>
+      <Card face={it.face} w={it.from.w} h={it.from.h} playable kindWord={false} brief={phone ? true : "cut"} />
     </div>
   );
 }
@@ -193,6 +224,25 @@ export function Ink(props: Props) {
     if (face !== null) faces.current.set(uid, face);
   }
 
+  /** Those on their way home; what stood in her arms until now; and where one that was carried out of them was let go. */
+  const [homes, setHomes] = useState<readonly Home[]>([]);
+  const stood = useRef({ arms, takes });
+  const carried = useRef<{ readonly card: number; readonly rect: Rect } | null>(null);
+  useLayoutEffect(() => {
+    const was = stood.current;
+    stood.current = { arms, takes };
+    const gone = was.arms.flatMap((c, i): readonly Home[] => {
+      // An ink's cards are not in the hand any more, and go on from her by themselves.
+      const face = arms.some((x) => x.card === c.card) ? null : props.faceOf(c.card);
+      if (face === null) return [];
+      const s = armSlot(was.takes, u, i);
+      const from = carried.current?.card === c.card ? carried.current.rect : scaled(u, stage, { x: s.x - s.w / 2, y: s.y - s.h / 2, w: s.w, h: s.h });
+      return [{ id: performance.now() + i, card: c.card, face, from }];
+    });
+    carried.current = null;
+    if (gone.length > 0 && !props.still) setHomes((all) => [...all, ...gone]);
+  }, [arms]);
+
   useLayoutEffect(() => {
     live.painter = inkPainter;
     return () => {
@@ -205,6 +255,7 @@ export function Ink(props: Props) {
     inkPainter.told = {
       takes,
       asleep: done || (out === 0 && arms.length === 0) || !props.planning,
+      done,
       arms: given,
       look,
       held: held === null ? null : { card: held.view.card, clouds: held.view.clouds, over: over !== undefined, as },
@@ -258,6 +309,8 @@ export function Ink(props: Props) {
       away: true,
       onDrop: (card, over) => {
         if (over !== null && colourAt(over) !== undefined) return "none";
+        const rect = drags.letGo(card);
+        carried.current = rect === null ? null : { card, rect };
         takeBack(card);
         return "taken";
       },
@@ -265,7 +318,10 @@ export function Ink(props: Props) {
   };
   return (
     <>
-      {props.planning && <div {...tip} data-region="ink" data-ink={done ? "done" : out === 0 && arms.length === 0 ? "few" : "open"} role="img" aria-label={done ? "Ink: she has inked this turn" : `Ink: Maren takes ${cards}`} onPointerMove={(e) => (tip.onPointerMove(e), props.onLook(true))} onPointerLeave={(e) => (tip.onPointerLeave(e), e.pointerType === "mouse" && props.onLook(false))} style={{ ...at(scaled(u, stage, armsRect(u, takes))), pointerEvents: held === null ? "auto" : "none" }} />}
+      {props.planning && <div {...tip} data-region="ink" data-ink={done ? "done" : out === 0 && arms.length === 0 ? "few" : "open"} role="img" aria-label={done ? "Ink: she has inked this turn" : `Ink: Maren takes ${cards}`} onPointerMove={(e) => (tip.onPointerMove(e), props.onLook(true))} onPointerLeave={(e) => (tip.onPointerLeave(e), e.pointerType === "mouse" && props.onLook(false))} style={{ position: "absolute", left: 0, top: 0, width: 0, height: 0, pointerEvents: held === null ? "auto" : "none" }}>
+        {/* All of her: her arms and what they hold up, and her body, where a card is let go too. Regression (a stranger, 2026-12-23): pointed at herself she said nothing of ink. */}
+        {[armsRect(u, takes), bodyRect(u)].map((r, i) => <span key={i} style={at(scaled(u, stage, r))} />)}
+      </div>}
       {props.planning && arms.map((c, i) => {
         const s = armSlot(takes, u, i);
         const face = props.faceOf(c.card);
@@ -285,6 +341,7 @@ export function Ink(props: Props) {
         const face = faces.current.get(it.card);
         return face === undefined ? null : <InkCardGoes key={it.id} it={it} face={face} stage={stage} u={u} phone={phone} pace={props.pace} />;
       })}
+      {homes.map((it) => <CardGoesHome key={it.id} it={it} phone={phone} pace={props.pace} onHome={() => setHomes((all) => all.filter((x) => x.id !== it.id))} />)}
       {arms.length > 0 && props.planning && <canvas ref={front} aria-hidden="true" style={{ ...at(stage), zIndex: 5, pointerEvents: "none", width: stage.w, height: stage.h }} />}
       <DragLayer faceOf={(uid) => (arms.some((c) => c.card === uid) ? props.faceOf(uid) : null)} brief={phone} />
     </>
