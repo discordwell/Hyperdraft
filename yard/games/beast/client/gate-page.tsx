@@ -7,11 +7,11 @@ import { useState } from "react";
 import type { CardFace, Send } from "../../../packages/shell/src/game.ts";
 import { Art } from "../../../packages/shell/src/ui/Art.tsx";
 import { TipButton } from "../../../packages/shell/src/ui/Button.tsx";
-import { Card } from "../../../packages/shell/src/ui/card/Card.tsx";
 import type { GateDeck } from "../content/gate-decks.ts";
 import { GATE_DECKS } from "../content/gate-decks.ts";
 import { GATE_HEALTH, gateStart } from "./gate.ts";
 import { TAP } from "./phone/rect.tsx";
+import { Card, useCardPicture } from "./pictured.tsx";
 import type { Shape } from "./shape.tsx";
 import { cardFace, upgradesOf } from "./wiki.tsx";
 
@@ -46,6 +46,11 @@ const lies = (i: number, held: boolean): CSSProperties => ({
   zIndex: i === 1 ? 1 : 0,
 });
 
+function SmallPicture(props: { readonly card: string | null }) {
+  const art = useCardPicture(props.card);
+  return <span style={{ flex: "none", width: 64, height: 64 }}>{art !== null && <Art artKey={art} w={64} h={64} fit="cover" style={{ borderRadius: 4, objectPosition: "50% 38%" }} />}</span>;
+}
+
 function DeckTile(props: { readonly deck: GateDeck; readonly phone: boolean; readonly send: Send<Shape> }) {
   const { deck, phone } = props;
   const [held, setHeld] = useState(false);
@@ -65,7 +70,9 @@ function DeckTile(props: { readonly deck: GateDeck; readonly phone: boolean; rea
       </span>
       {phone ? (
         <span aria-hidden="true" style={{ display: "flex", gap: 3 }}>
-          {faces.map((f) => (f.art == null ? null : <Art key={f.title} artKey={f.art} w={64} h={64} fit="cover" style={{ borderRadius: 4 }} />))}
+          {faces.map((f) => (
+            <SmallPicture key={f.title} card={f.id ?? null} />
+          ))}
         </span>
       ) : (
         <span aria-hidden="true" style={{ position: "relative", display: "block", width: "100%", height: FACE.h + 22 }}>
@@ -81,12 +88,12 @@ function DeckTile(props: { readonly deck: GateDeck; readonly phone: boolean; rea
   );
 }
 
-export function GateCard(props: { readonly paper: CSSProperties; readonly phone: boolean; readonly send: Send<Shape>; readonly onTitle: () => void }) {
+export function GateCard(props: { readonly paper: CSSProperties; /** The title page's letters, which its heading is in too. */ readonly name: CSSProperties; readonly phone: boolean; readonly send: Send<Shape>; readonly onTitle: () => void }) {
   const { phone } = props;
   const small = phone ? 13 : "var(--fs-md)";
   return (
     <div data-region="gate-decks" className="col" style={{ ...props.paper, ...(phone ? { left: 12, right: 12, width: "auto" } : { width: GATE_CARD_W, gap: 14 }) }}>
-      <h1 className="display" style={{ margin: 0, fontSize: phone ? 22 : "var(--fs-title)", lineHeight: 1, whiteSpace: "nowrap" }}>
+      <h1 className="display" style={{ ...props.name, whiteSpace: "nowrap" }}>
         {GATE_WORDS.title}
       </h1>
       <p style={{ margin: 0, fontSize: phone ? 14 : "var(--fs-lg)", lineHeight: 1.25 }}>{GATE_WORDS.line}</p>
