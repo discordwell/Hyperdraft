@@ -1631,9 +1631,10 @@ export type HeardAs = { readonly from: number; readonly to: number; readonly gai
 export type Touch = "over" | "down" | "press" | "lift" | "back" | "refused";
 /**
  * The thing it does it to. `id`: a control's action key, or its name where it has none (page.ts `data-control`); a card's
- * uid, with the `zone` it lies in.
+ * uid, with the `zone` it lies in; the name of a thing that is neither and answers the pointer (`data-touched`), which is
+ * only ever come to ("over").
  */
-export type Touched = { readonly kind: "control" | "card"; readonly id: string; readonly zone?: string };
+export type Touched = { readonly kind: "control" | "card" | "thing"; readonly id: string; readonly zone?: string };
 
 /** The page's beds in the game's own hand, for a game that plays some of its sounds itself (`GameAudio.bedHand`). */
 export type BedHand = {

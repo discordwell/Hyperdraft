@@ -123,7 +123,7 @@ function digView(game: Game, run: RunState, d: Dig, event: string, got: string |
   const near = new Set(reach(d));
   const up = new Set(awake(d));
   const first = d.dug.length === 0 ? firstBlock(d.site, [...near]) : null;
-  const words = (x: Shown): string | null => (x === null ? null : x.k === "between" ? `${x.from} to ${x.to} gold` : getWord(game, run, x));
+  const words = (x: Shown): string | null => (x === null ? null : x.k === "between" ? `${x.from} to ${x.to} gold` : getWord(game, run, x, { stop: d.stop, k: { n: 0 } }));
   const { woken } = d.def;
   const who = nextRoom(game, run, d);
   const n = (xs: readonly number[]) => xs.length;
@@ -142,7 +142,7 @@ function digView(game: Game, run: RunState, d: Dig, event: string, got: string |
       return {
         kind, open, holds, words: words(holds),
         is: kind === "past" && d.drew?.is !== "den" ? null : (d.site.finds.get(at)?.is ?? null),
-        either: maybe === null ? null : { gives: d.def.arrow!.gives, words: getWord(game, run, d.def.arrow!.gives), hp: maybe.den.hp },
+        either: maybe === null ? null : { gives: d.def.arrow!.gives, words: getWord(game, run, d.def.arrow!.gives, { stop: d.stop, k: { n: 0 } }), hp: maybe.den.hp },
         swing: s === null ? null : { payload: swingPayload(event, at), noise: s.noise, stirs: n(s.stirs), wakes: n(s.wakes), falls: s.falls, hp: s.hp, den: s.den },
       };
     }),
@@ -232,7 +232,7 @@ export function eventPage(game: Game, inner: GameState): EventPage | null {
     opening: d.opening ?? null,
     choices: d.choices.map((c, i) => {
       const price = priceWords(game, run, c);
-      return { label: c.label, payload: choicePayload(d, i), price, gives: walksOn(c) ? null : getsWords(game, run, c), short: shortOf(run, shortfall(game, run, r, c)), walk: walksOn(c), bet: betOf(c) !== null, ...deckOf(game, run, c) };
+      return { label: c.label, payload: choicePayload(d, i), price, gives: walksOn(c) ? null : getsWords(game, run, c, here.stop), short: shortOf(run, shortfall(game, run, r, c)), walk: walksOn(c), bet: betOf(c) !== null, ...deckOf(game, run, c) };
     }),
     chose: here.met?.choice ?? null,
     said: saidAt(here),
