@@ -431,7 +431,7 @@ export function Told({ box, stop, obs, phone, touch, left, send }: { readonly bo
               {pays.arm && <p><b>{CHART.arm}</b></p>}
               {held?.is === "person" && <Locked id={held.id} size={tight ? 44 : 64} whole />}
               {held?.is === "stranger" && <p><b>{CHART.person}</b></p>}
-              {held?.is === "containers" && <p><b>{CHART.instead(held.n)}</b></p>}
+              {held?.is === "containers" && <b className="pl-instead">{CHART.instead(held.n)}</b>}
             </section>
           )}
         </>
