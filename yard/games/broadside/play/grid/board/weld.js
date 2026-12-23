@@ -6,7 +6,7 @@ const esc = (t) => String(t ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<
 /** When what begins, in seconds: the torch bites, the piece falls, the arc is struck, the seam is steel. The voice gets them by these names. */
 export const WELD = { cut: 0, falls: 0.25, arc: 0.43, done: 0.69 }
 /** New words on a plate of their own; the stop behind them is none of it. */
-const set = (t, more = '') => { const [, words, stop] = t.match(/^(.*?)([.,:;]*)$/); return `<ins>${esc(words)}${more}</ins>${stop}` }
+const set = (t, more = '') => { const [, words, stop] = t.match(/^(.*?)([.,:;]*)$/); return `<ins>${esc(words.length < 9 ? words.replaceAll(' ', '\u00a0') : words) /* "Fuel 5" is one plate and not two */}${more}</ins>${stop}` }
 /** The sentence of a refitted card, what is new in it on plates of their own. w.was: the words it had. */
 export function welded(w) {
   const all = pairs(says(w.was), says(w)); if (!all.some((q) => q[1]) && w.was.cost === w.cost) return set(says(w))
