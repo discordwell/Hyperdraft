@@ -59,7 +59,6 @@ const rules = (...ids: string[]): number[] =>
   });
 
 const DOOR = cageTuning(game).doorPrice;
-const PAYS = dareTuning(game).paysPerHead;
 const FORFEIT = dareTuning(game).forfeit;
 const STEP = dareTuning(game).step;
 /** What a Hard fight walked past sets (content/map.ts `PLAN.passed`): its flag's meaning, the same for every Hard room. */
@@ -140,7 +139,7 @@ export const wikiData: PackWikiData = {
       // stops; looker-first-timer 5: the basics named Stores and never said what it is.
       "Things show their intents before they act, but one that hides shows its intent only once a card is aimed at it. Block stops their hits until your next turn.",
       "After a fight you take one of a few cards or skip them. Your health carries over. Three acts, each ending in a boss. Lose all your health and the run is over.",
-      `Each act is a map of stops: Fights, Hard fights, Unknown stops, which hold a fight too, Rests, Shops and Stores, which offer a choice of ${STORES} trophies. Trophies are this game's relics.`,
+      `Each act is a map of stops: Fights, Hard fights, Unknown stops, most of them rooms one hand long, Rests, Shops and Stores, which offer a choice of ${STORES} trophies. Trophies are this game's relics.`,
     ],
     different: [
       {
@@ -192,7 +191,7 @@ export const wikiData: PackWikiData = {
         title: "Dares",
         // W1 r1 (looker-rules F16): a dare lost by the door that clears the room lands its forfeit at the next fight. W1 r2
         // (looker-first-timer 6): "when you took it" read as the forfeit.
-        text: `A dare card bets that the next door you shut holds a number of things or more. Won, it pays ${PAYS} prize money for each thing it bets on. Lost, you lose ${FORFEIT} health at the start of the next turn, and ${STEP} more for each other dare open when you played this one. Lost by the door that clears the room, the forfeit lands at the start of your next fight, or at once in the run's last fight.`,
+        text: `A dare card bets on the next door you shut: that it holds a number of things or more, that the bars hold it with only a few to spare, or that no extra push is in the cage. Won, it pays prize money. Lost, you lose ${FORFEIT} health at the start of the next turn, and ${STEP} more for each other dare open when you played this one. Lost by the door that clears the room, the forfeit lands at the start of your next fight, or at once in the run's last fight.`,
         rules: rules("dare.bet", "dare.won", "dare.lost", "dare.step", "dare.cleared"),
       },
       {
