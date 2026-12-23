@@ -34,7 +34,7 @@ import { symbolsSeen } from "../engine/triggers.ts";
 import { hitBonusStatus, statusKit, statusTableOf } from "../statuses.ts";
 import type { Words } from "./words.ts";
 import { mechCardText, moduleRelicText } from "../mechanic.ts";
-import { blockWord, defeatedWord, encounterWord, moneyWord, wordsOf } from "./words.ts";
+import { blockWord, defeatedWord, encounterWord, moneyWord, relicWord, wordsOf } from "./words.ts";
 import { kitHolds } from "../run/kit.ts";
 import { walkMove } from "../engine/walk.ts";
 
@@ -667,8 +667,14 @@ function economyText(tc: TextCtx, mod: Extract<StaticMod, { mod: "economy" }>): 
       return `Fights pay no ${moneyWord(w)}.`;
     case "anyStop":
       return "On the map, you can go to any stop on the next row.";
+    case "fenceRelics":
+      return `${w.dayOffName.fence} has ${plural(Math.abs(delta), `more ${relicWord(w)}`, `more ${relicWord(w)}s`)} for sale.`;
+    case "fenceLess":
+      return `Everything at ${w.dayOffName.fence} costs ${delta}% less.`;
+    case "restAndStudy":
+      return `When you ${w.dayOffName.rest.toLowerCase()}, you also ${w.dayOffName.study.toLowerCase()}.`;
     case "goldTimes":
-      return `Fights pay ${mod.set ?? 1 + delta} times the ${moneyWord(w)}.`;
+      return `Fights pay ${(mod.set ?? 1 + delta) * 2 === 1 ? "half" : `${mod.set ?? 1 + delta} times`} the ${moneyWord(w)}.`;
     case "leadLifespan":
       return `Leads stay open ${plural(Math.abs(delta), "day", "days")} ${delta < 0 ? "shorter" : "longer"}.`;
     case "offDutyPerAct":

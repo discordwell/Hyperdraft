@@ -98,7 +98,7 @@ export function AtTheDoor(props: { readonly door: DoorView; readonly gold: numbe
         <div className="at-the-door-who">
           <Face art={by} act={props.act} className="caller-face" />
           <h1>{name}</h1>
-          <p data-words="story">{says}</p>
+          {says !== undefined && <p data-words="story">{says}</p>}
         </div>
         <div className="at-the-door-good">
           <Good door={props.door} act={props.act} frame={props.frame} />

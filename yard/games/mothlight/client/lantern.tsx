@@ -99,11 +99,11 @@ export function LanternStake({ lantern, wick, would }: { readonly lantern: Lante
 /** The first hand of a fight begun in the dark is a card short (`dark` in mechanics/wick.ts): so until a card is played. */
 export const lostToDark = (enc: { readonly turn: number }, wick: WickView | null): boolean => enc.turn === 1 && wick?.dark === true && wick.played === 0;
 
-/** The empty place it leaves at the end of the hand. */
-export function LostCard({ rect, small = false }: { readonly rect: { readonly x: number; readonly y: number; readonly w: number; readonly h: number }; readonly small?: boolean }) {
+/** The empty place it leaves at the end of the hand. `over`: how many lie under it in a hand that is a fan, as they lie over each other. */
+export function LostCard({ rect, over, small = false }: { readonly rect: { readonly x: number; readonly y: number; readonly w: number; readonly h: number }; readonly over?: number; readonly small?: boolean }) {
   const tip = useTip({ title: "Your lantern is dark", line: darkRule });
   return (
-    <div {...tip} data-region="lost-to-dark" className="display" style={{ position: "absolute", left: rect.x, top: rect.y, width: rect.w, height: rect.h, boxSizing: "border-box", display: "grid", placeContent: "center", justifyItems: "center", gap: 8, border: "2px dashed var(--line)", borderRadius: 10, color: "var(--line)", fontSize: small ? 12 : 16, lineHeight: 1.2, textAlign: "center", opacity: 0.75 }}>
+    <div {...tip} data-region="lost-to-dark" className="display" style={{ position: "absolute", left: rect.x, top: rect.y, width: rect.w, height: rect.h, boxSizing: "border-box", display: "grid", placeContent: "center", justifyItems: "center", gap: 8, border: "2px dashed var(--line)", borderRadius: 10, color: "var(--line)", fontSize: small ? 12 : 16, lineHeight: 1.2, textAlign: "center", ...(over === undefined ? { opacity: 0.75 } : { zIndex: over, background: "var(--ink)" }) }}>
       <Glyph name="lantern-out" size={small ? 22 : 34} />
       <span>Lost to the dark</span>
     </div>

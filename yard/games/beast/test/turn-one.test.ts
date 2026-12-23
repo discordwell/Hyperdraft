@@ -1,4 +1,4 @@
-// Turn one in Act 1's rooms (content/act1 `slotsOf`, 2026-12-22), in Act 3's two first ones, First One Out, The Old
+// Turn one in Act 1's rooms (content/act1 `slotsOf`, 2026-12-22), in No Such Department (content/act2 `Piece.waits`), in Act 3's two first ones, First One Out, The Old
 // Watchtower and Over the Fence (content/act3 `Piece.hitFirst`, `Piece.waits`, `Piece.twoOnTwo`): how much may hit on it, and that what a thing winds up for is what it then does.
 
 import { describe, expect, it } from "vitest";
@@ -11,7 +11,7 @@ import { game } from "../content/index.ts";
 import { STARTER, kindId } from "../mechanics/cage/cards.ts";
 import { signIn } from "../mechanics/cage/foes/forecast.ts";
 import { CAGE } from "../mechanics/types.ts";
-import { act, flat } from "./helpers/cage-fixture.ts";
+import { act, edit, flat, putIn } from "./helpers/cage-fixture.ts";
 
 // What stands in a room one hand long is asleep, and hits nobody (test/one-hand.test.ts).
 const DEALT = ACT_ONE_PIECES.filter((p) => p.kind !== "probe" && p.oneHand === undefined);
@@ -95,8 +95,8 @@ describe.each(["regular", "hard"] as const)("Through the Walls on %s", (difficul
       turns.push(signs(s)[0]!);
       s = endTurn(s);
     }
-    const blows = turns.flatMap((x, i) => (x.hits > 10 ? [[turns[i - 1]?.hits, turns[i - 1]?.winds, x.hits]] : []));
-    expect(blows).toEqual([[0, 14, 14]]);
+    const blows = turns.flatMap((x, i) => (x.hits > 12 ? [[turns[i - 1]?.hits, turns[i - 1]?.winds, x.hits]] : []));
+    expect(blows).toEqual([[0, 16, 16]]);
   });
 });
 
@@ -177,6 +177,28 @@ describe.each(["regular", "hard"] as const)("Act 3's first room on %s", (difficu
       const second = signs(endTurn(first));
       for (const [i, x] of said.entries()) if (x.hits === 0) expect([p.key, second[i]!.hits, second[i]!.winds]).toEqual([p.key, x.winds, null]);
     }
+  });
+});
+
+// 2026-12-23: the Clerk was the only thing in it, and no deck lost more than a health or two to him.
+describe.each(["regular", "hard"] as const)("No Such Department on %s", (difficulty) => {
+  it("has the Clerk alone hit on turn one, and both swarms next turn for just what their signs said", () => {
+    const first = enter("a2_department", difficulty);
+    expect(signs(first).map((x) => [x.hits, x.winds])).toEqual([[0, 9], [4, null], [0, 9]]);
+    expect(signs(endTurn(first)).map((x) => x.hits)).toEqual([9, 4, 9]);
+  });
+});
+
+// 2026-12-22: the second pair both bit the turn they came in, on top of the last bites of the first.
+describe.each(["regular", "hard"] as const)("The Kennels on %s", (difficulty) => {
+  it("has one of the second pair bite as it comes in, and the other growl for just what it then snaps for", () => {
+    const s = edit(enter("a3_kennels", difficulty), (es, cage) => {
+      for (const e of es.enc.enemies) putIn(es, cage, e.uid);
+      cage.bars = 40;
+    }, game);
+    const second = endTurn(s);
+    expect(signs(second)).toEqual([{ name: "Show Its Teeth", hits: 5, winds: null }, { name: "Growl Low", hits: 0, winds: 12 }]);
+    expect(signs(endTurn(second)).map((x) => x.hits)).toEqual([12, 12]);
   });
 });
 

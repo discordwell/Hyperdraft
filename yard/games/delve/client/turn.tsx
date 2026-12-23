@@ -14,7 +14,7 @@ import { keptRow, withHeld } from "../mechanics/course/keepsakes.ts";
 import { coursePort } from "../mechanics/course/port.ts";
 import { payloadOf, rowName, rowOf, rowProblem } from "../mechanics/course/row.ts";
 import { countEdges, edgesOn, onBlocks } from "../mechanics/course/ops/edges.ts";
-import { driveHits, foldCounted, foldGives, temperTiers } from "../mechanics/course/standing.ts";
+import { driveHits, foldCounted, foldGives, foldsStanding, temperTiers } from "../mechanics/course/standing.ts";
 import { fedCount } from "../mechanics/course/ops/counts.ts";
 import { heldCards } from "../mechanics/course/foes/holds.ts";
 import { handStays } from "../mechanics/course/ops/row.ts";
@@ -239,10 +239,10 @@ function outcomeOf(game: Game, inner: GameState, before: Observation, f: Preview
   // its block and which goes beside the course, so the page keeps no rule of its own on it.
   const onFace = course?.blocks[course.len - 1]?.stands?.uid ?? null;
   const sand = Object.fromEntries((won ? [] : (course?.blocks ?? [])).flatMap((b) => (b.sand === undefined ? [] : [[b.at, b.sand] as const])));
-  // Her health as her next turn starts (ADDENDUM-13 item 1, 2026-12-20; LN446): the foes' shown hits as core's own enemy
-  // turn lands them on a copy, past her Guard and walls, and what that turn's start takes.
+  // Her health as her next turn starts (ADDENDUM-13 item 1, 2026-12-20; LN446): her health now, less core's number for
+  // this end, which counts what the Work itself takes. `struck` is what of it the foes' shown hits take past her Guard and walls.
   const struck = won ? 0 : (plan?.afterBlock ?? 0);
-  const next = won ? o.run.hp : Math.max(0, o.run.hp - struck - (plan?.bleedNext ?? 0));
+  const next = won ? o.run.hp : Math.max(0, before.run.hp - (plan?.lost ?? 0));
   return { hero: { hp: o.run.hp, block: enc?.block ?? 0, snapped, struck, hits: won ? 0 : (plan?.total ?? 0), next, kept: then.guard }, foes, came, won, signs: [...(f?.signs ?? []), ...then.signs], walls, edgesUp, honed: course?.honed ?? {}, onFace, sand, noise: (enc?.mech?.[NOISE] as NoiseView | undefined) ?? null };
 }
 
@@ -513,9 +513,11 @@ export function scalesOf(game: Game, inner: GameState, payload: string): Record<
         out[uid] = { op: "countLaid", count: b?.n ?? 0, of: op.every, times: stepsAt(op.times, b?.tier ?? 0) };
         break;
       }
-      case "foldMend":
-        out[uid] = { op: "foldMend", count: foldCounted(op, c, r.data), gives: foldGives(op, c, r.data, r.t), counts: r.t.foldCopies === "add" || only("foldMend") || rang.has(uid), ...(op.who === null ? { hitsNone: true as const } : {}) };
+      case "foldMend": {
+        const folds = foldsStanding(c, r.data).filter((other) => other !== uid).length;
+        out[uid] = { op: "foldMend", count: foldCounted(op, c, r.data), gives: foldGives(op, c, r.data, r.t), counts: r.t.foldCopies === "add" || only("foldMend") || rang.has(uid), ...(folds > 0 ? { folds } : {}), ...(op.who === null ? { hitsNone: true as const } : {}) };
         break;
+      }
       case "edgeTier": {
         // The Work's own lift: a Temper it fired holds it as its number. The count is the one the Work makes for that lift,
         // by the one function it reads (2026-12-22: a Sledge counts as two and a Draw the Edge makes one of any card, so a

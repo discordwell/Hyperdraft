@@ -10,7 +10,7 @@ import type { Own } from "./rares.ts";
 import { OWNS } from "./rares.ts";
 import type { Spot, Spots, Weather } from "./show.ts";
 import type { Cut, Gift, Look } from "./strikes.ts";
-import { GIFT_MS, burst, C, clamp, fade, fallen, foeLooks, gather, gifts, guarded, over, rise, scatter, shine, ripple, soft, splash, strikeOf, wardOf } from "./strikes.ts";
+import { GIFT_MS, burst, C, clamp, fade, fallen, foeLooks, gather, gifts, guarded, over, rise, scatter, shine, nailedOn, ripple, soft, splash, splintered, strikeOf, wardOf } from "./strikes.ts";
 
 /** The hero's id on the stage. */
 const HERO = "hero";
@@ -67,6 +67,8 @@ const givenBack: Gift = (c, ms) => {
 };
 /** The ones who leave more behind them than their own light, and for how long it is seen. */
 const LEFT: Readonly<Record<string, readonly [Gift, number]>> = { "enemy/moth_1_master": [givenBack, LAMPS_MS] };
+/** The one whose Block is planks. */
+const PLANKED = "enemy/moth_1_wright";
 const arrive: Gift = (c, ms) => splash(c, c.to.x, ms, 0.8 * c.to.size, C.sea);
 /** Flame comes into the lantern. */
 const kindle: Gift = (c, ms) => {
@@ -79,6 +81,7 @@ const kindle: Gift = (c, ms) => {
 export function makeFray() {
   let live: Live[] = [], acts: Act[] = [];
   const stood = new Map<FigureId, Spot>();
+  const planked = (who: FigureId): boolean => stood.get(who)?.art === PLANKED;
 
   const add = (a: Act | null, t: number, ms: number, to: FigureId, draw: Live["draw"], amount = 0) =>
     live.push({ t0: t, t1: t + ms, who: a?.who ?? HERO, to, last: a?.last ?? null, blow: a?.blow ?? NONE, k: a?.k ?? 0, amount, act: a?.act ?? 1, draw });
@@ -138,7 +141,7 @@ export function makeFray() {
       land(c, ms);
       if (!still && c.power > 0.6) c.sky.knock += 0.05 * way * c.power * fade(ms / 260) * Math.cos(ms * 0.07);
     }, b.amount);
-    if (b.blocked) show(still, a, t, 360, b.who, guarded, b.amount);
+    if (b.blocked) show(still, a, t, planked(b.who) ? 760 : 360, b.who, planked(b.who) ? splintered : guarded, b.amount);
     a.k++;
     a.left--;
     a.last = b.who;
@@ -165,7 +168,7 @@ export function makeFray() {
         if (b.beat === "hit") hit(b, t, dur, still);
         else if (b.beat === "guard") {
           const mine = a?.who === HERO ? a : null;
-          if (b.who !== HERO) show(still, { ...IDLE, who: b.who, act: a?.act ?? 1 }, t, 620, b.who, foeLooks.brace.land, b.amount);
+          if (b.who !== HERO) show(still, { ...IDLE, who: b.who, act: a?.act ?? 1 }, t, 620, b.who, planked(b.who) ? nailedOn : foeLooks.brace.land, b.amount);
           else if (mine?.gave !== true) show(still, mine, t, GIFT_MS, HERO, wardOf(mine?.blow.plan ?? "glow"), b.amount);
         }
         else if (b.beat === "status" && b.who === HERO && b.glyph === "grit" && b.delta > 0) show(still, null, t, 620, HERO, kindle, b.delta);

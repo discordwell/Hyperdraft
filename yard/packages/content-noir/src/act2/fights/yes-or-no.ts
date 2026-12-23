@@ -29,7 +29,7 @@ export const yesOrNo: Fight = {
     id: YES_OR_NO, name: "Yes or No, Mr. Sloane", act: 2, tier: "elite", street: false,
     mech: saysOnHard(rule(EACH), rule(EACH_ON_HARD)),
     place: { plate: "bg/case/yes_or_no", mirror: false, ways: [] },
-    opening: { who: { by: "enemy", enemy: ROOKE }, says: "Yes or no, Mr. Sloane. The jury is easily tired." },
+    opening: null,
     people: [],
     enemies: [slot(ROOKE)],
     waves: [wave([slot(DEPUTY)], 3), wave([slot(DEPUTY)], 5)],
@@ -44,7 +44,7 @@ export const yesOrNo: Fight = {
   leads: [
     {
       def: { id: leadId("a2_33_yes_or_no"), act: 2, kind: "elite", title: "Yes or No, Mr. Sloane", lifespan: 4, cold: { cold: "sour" }, target: { kind: "case", case: YES_OR_NO }, reads: [] },
-      says: "The county wants you at the inquest. Counselor Rooke asks for the company. Bring a plain answer.",
+      says: "There's an inquest on the men who died at Number Nine. Counselor Rooke asks the questions for the company.",
       by: "bust/desk_sergeant",
       story: { channel: "paper" },
     },
@@ -52,7 +52,7 @@ export const yesOrNo: Fight = {
   spot: { district: "crown_hill", spot: [0.66, 0.2] },
   story: {
     speaker: "bust/desk_sergeant", head: "bust/alden_rooke", knows: ["hill", "precinct"],
-    cracked: ["Death by company negligence. The coroner read it out twice. He liked it."],
+    cracked: ["Death by company negligence. The coroner read it out twice."],
     hands: {},
   },
 };

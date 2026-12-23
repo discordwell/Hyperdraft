@@ -347,8 +347,8 @@ export const REWARD_HEAD_W = 170;
 /** A gain's mark: its glyph and "+21" at 16 px, three to the column's row. */
 export const GAIN = { w: 50, h: TAP } as const;
 
-/** Dig on's height in the column (digon.tsx): a finger's, and room for his health under the figure. */
-export const PHONE_DIG_ON_H = 48;
+/** Dig on's height in the column (digon.tsx), where it has the room: a line for the ore and the noise, and his health under the figure. */
+export const PHONE_DIG_ON_H = 60;
 
 /**
  * The reward: the heading (and "Take a card." after it) over the next fight's line, the cards offered (or the keepsakes,
@@ -382,8 +382,9 @@ export function phoneRewardLayout(size: Size, need: RewardNeeds): Page & { reado
     for (let i = 0; i < need.gains; i++) parts.push(part(`gain ${i + 1}`, "explain", { x: col.x + (i % 3) * (GAIN.w + 3), y: top + Math.floor(i / 3) * (GAIN.h + 2), w: GAIN.w, h: GAIN.h }, { px: 16 }));
     top += rows * (GAIN.h + 2) + (rows > 0 ? GAP : 0);
     if (need.digOn === true) {
-      parts.push(part("dig on", "control", { x: col.x, y: top, w: col.w, h: PHONE_DIG_ON_H }, { px: 14 }));
-      top += PHONE_DIG_ON_H + GAP;
+      const h = Math.max(TAP, Math.min(PHONE_DIG_ON_H, ways.top - top - (ways.parts.length > 0 ? GAP : 0)));
+      parts.push(part("dig on", "control", { x: col.x, y: top, w: col.w, h }, { px: 14 }));
+      top += h + GAP;
     }
   }
   let forgeScrolls = false;

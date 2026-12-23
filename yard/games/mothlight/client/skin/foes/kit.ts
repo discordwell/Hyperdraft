@@ -300,12 +300,14 @@ export class Part extends THREE.Group {
 
 /** What a foe's body can be told of the fight (tells.ts), each number eased on its way: its own rule's, and a few that are any foe's. */
 type Said =
-  | "guard" | "crust" | "hide" | "shut" | "swells" | "spines" | "heavy" | "flinches" | "counts" | "drinks" | "fears" | "dims" | "twin" | "rights" | "arms" | "splits" | "shoal" | "joins"
-  | "asleep" | "thief" | "mourns" | "leads" | "new" | "rising"
+  | "guard" | "crust" | "hide" | "shut" | "swells" | "spines" | "heavy" | "flinches" | "counts" | "drinks" | "fears" | "dims" | "twin" | "rights" | "arms" | "splits" | "shoal" | "joins" | "learns" | "locks"
+  | "asleep" | "thief" | "mourns" | "leads" | "new" | "rising" | "down"
+  /** The Block it stands behind. */
+  | "block"
   /** Energy you hold now; its health and its Flame; how many others stand with it, and how many of its kind stand before it. */
   | "light" | "health" | "flame" | "company" | "nth"
-  /** It has lost its move; it has just fed; it has just got up; it is going down. */
-  | "stops" | "fed" | "fresh" | "fallen";
+  /** It has lost its move; it has just fed; it has just gained Block; it has just got up; it is going down. */
+  | "stops" | "fed" | "braced" | "fresh" | "fallen";
 /** The move it shows: one of these at 1. */
 type Shown = `next${number}`;
 export type Tell = Said | Shown;
@@ -460,10 +462,12 @@ function phase(act: Act | null | undefined): Pick<Now, "wind" | "strike" | "blow
 export function assemble(key: string, act: number, build: Build, options: { readonly ragged?: boolean; readonly inside?: boolean } = {}): Model {
   const kit = makeKit(act, { ragged: options.ragged ?? false, inside: options.inside ?? false });
   const { body, skin, parts, motions, loose } = kit;
-  const root = new THREE.Group(), rig = new THREE.Group();
+  const root = new THREE.Group(), rig = new THREE.Group(), slump = new THREE.Group();
+  let foot = 0;
   root.name = key;
   root.add(rig);
-  rig.add(body);
+  rig.add(slump);
+  slump.add(body);
   build(kit);
   for (const part of parts) part.bake(skin.material);
   const animate: Model["animate"] = (time, attack, hit, move, tells = REST) => {
@@ -475,6 +479,12 @@ export function assemble(key: string, act: number, build: Build, options: { read
     skin.clock.value = time;
     kit.stance(now);
     for (const motion of motions) motion(now);
+    // Felled with its last move still to make: it is on its knees, its eyes nearly out, until it rises to make it.
+    const down = tell("down") * (1 - 0.7 * max(wind, now.strike)), low = 1 - 0.36 * down;
+    slump.scale.set(1 + 0.06 * down, low, 1);
+    slump.position.y = foot * (1 - low);
+    slump.rotation.z = -0.13 * down;
+    skin.lamps[EYES]! *= 1 - 0.75 * down;
   };
   animate(0, 0, 0);
   for (const part of loose) part.visible = false;
@@ -491,5 +501,6 @@ export function assemble(key: string, act: number, build: Build, options: { read
   box.getCenter(rig.position).multiply(rig.scale).negate();
   // It stands on the water, or floats over it, however small it is.
   rig.position.y = -0.5 + kit.float - box.min.y * rig.scale.y;
+  foot = box.min.y;
   return { root, animate, plays: (name) => name.startsWith(`${key}_`), lamps: skin.lamps, line: skin.line, wades: kit.wades, halos: kit.halos, tie: kit.tie };
 }

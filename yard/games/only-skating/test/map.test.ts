@@ -12,9 +12,9 @@ import type { CaseDef, Game, MapRules, MapState } from "../../../packages/core/s
 import { LAST_STOP, aheadOf, dealOnEntry, indexById, initialRun, kindPools, makeMap, mapFaults, minForks, rowOf, seed } from "../../../packages/core/src/index.ts";
 import { seedsOf } from "../../../packages/sim/src/seeds.ts";
 import { LIMITS } from "../../../harness/targets.ts";
-import mapMade, { leastChoice, mapCensus, strandedStops, unmetRules } from "../../../harness/checks/content/map-made.check.ts";
-import boardWays from "../../../harness/checks/content/board-ways.check.ts";
-import type { Ctx } from "../../../harness/checks/types.ts";
+import mapMade, { leastChoice, mapCensus, strandedStops, unmetRules } from "../../../packages/lint/src/map-made.ts";
+import boardWays from "../../../packages/lint/src/board-ways.ts";
+import type { Ctx } from "../../../packages/lint/src/types.ts";
 import { game as scaffold } from "../../../harness/scaffold/content/index.ts";
 import { plan } from "../bible/plan.ts";
 import { page, story } from "../bible/story.ts";

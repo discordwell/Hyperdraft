@@ -103,7 +103,7 @@ export const stopPress: CaseDef = {
   id: STOP_PRESS, name: "Stop the Presses", act: 3, tier: "normal", street: false,
   mech: says("The paper prints what you do. Hit anybody, and one more of them comes in. Hit nobody, and a step asks 1 more. The foreman can stop it.", "The paper prints what you do", { rule: { id: "headline", foreman: THE_FOREMAN, loud: "SLOANE RUNS WILD", quiet: "NOTHING TO SEE" } }),
   place: { plate: "bg/case/stop_press", mirror: false, ways: [] },
-  opening: { who: { by: "enemy", enemy: USHER }, says: "The League has paid for this page, sir. Kindly step back." },
+  opening: null,
   people: [{ who: FOREMAN, at: 0.05 }],
   enemies: [slot(USHER), slot(USHER), later(LEAGUE_KNOWS, LAMPLIGHTER)],
   // Nobody watches the clock here: who comes read it in the paper, one an edition.
@@ -137,7 +137,7 @@ export const ashworthsMirrors: CaseDef = {
   id: ASHWORTHS_MIRRORS, name: "Ashworth's Mirrors", act: 3, tier: "elite", street: false,
   place: ashworthsGate,
   // Story v2 C9: Graves answers the door, waiting in the hall until his wave comes in (rule 184).
-  opening: { who: { by: "enemy", enemy: GRAVES }, says: "Mr. Ashworth is not at home, sir." },
+  opening: null,
   people: [],
   // The Masked Guest keeps one Lamplighter now (2026-12-07, the join; the owner, BRIEF 5.13: "It's more like there was
   // one guy who was calling two dudes"), so the one he rang in on turn 1 stands in the room from the start (his turn-2

@@ -37,7 +37,7 @@ An act is a sea chart: `MapRules` (`packages/core/src/content.ts`; worked exampl
 - Passing on a card pays nothing. A card that is only fair has to cost something to add, or passing is not a choice.
 - The chart is dark. A stop you have passed is a lamp left burning behind you. When the boss falls its beacon lights and sweeps the chart. In a fight the lighthouse behind you is dark until its boss is beaten; beacons already lit are seen far off in the next acts.
 - The ending: the three beacons answer each other, the ferry comes in, her light meets yours. Then the run on one page: the way you came, the deck, the longest the lantern stayed lit. **Again** starts the next run at once on the same setting. A lost run gets the same page, with who put the light out, and the same button.
-- A win on Hard opens the deals (`games/mothlight/deals/`): three gifts with a catch, one to a run, laid on the ending and on the page of a new run. Each turns one rule over for the whole run: the hand stays, every card happens twice, every win is a light. A deal that is only a number does not belong here.
+- A win on Hard opens the deals (`games/mothlight/deals/`): six gifts with a catch, three laid out at a time and one to a run, on the ending and on the page of a new run. Each turns one rule over for the whole run: the hand stays, every card happens twice, every win is a light, what you play burns, a fallen foe's Flame is yours. The Long Night alone is only numbers (3 relics more, foes with half as much health again): two of three test players who had won on Hard asked for a harder game (2026-12-23).
 
 ## The cards
 
@@ -47,7 +47,7 @@ The wick and the lantern want many cards and relics that touch them: some that r
 
 **A middling card has to cost something.** It does when it takes the place of a better one in the hand. A deck that draws itself whole every turn pays nothing for it, so drawing and energy are bought with something: a card burned, a turn's wait, the streak, health. A thin deck and a thick one are both ways to win, and each feels its size.
 
-Relics: 27 in the branch `yard-moth-pool` to take from (leave its cards). Six starting lanterns, three offered a run, each asking for a different deck. Relics change what is worth playing; none is only "+N at the start".
+Relics: 27 in the branch `yard-moth-pool` to take from (leave its cards). Six starting lanterns, three offered a run, each asking for a different deck. Relics change what is worth playing; none is only "+N at the start". Each is good by itself in most decks: what it does with one kind of card comes on top of that. A pair that breaks the game stays as strong as it is and is met far apart: the first act gives one rare card or relic to a run.
 
 `yard/tools/pool/check_pool.py` reads the pool and says where it is flat.
 
