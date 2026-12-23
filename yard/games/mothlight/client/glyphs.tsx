@@ -70,6 +70,8 @@ export const glyphs: GlyphSet = {
   "foe-leads": { svg: line("M4 20h16M4 16L3 6l5 4 4-7 4 7 5-4-1 10Z"), title: "Leads" },
   "foe-answers": { svg: line("M4 8h14M14 4l4 4-4 4M20 16H6M10 12l-4 4 4 4"), title: "Answers" },
   "foe-dial": { svg: line("M12 3a9 9 0 1 0 .01 0Z") + fill("M15.5 5.5l-1.3 8.2-5.7 4.8 1.3-8.2Z"), title: "Turns" },
+  "foe-nails": { svg: line("M3 13.500L20 10.500v5.500L3 19ZM7 5.500h6M10 5.500V11") + fill("M6 15.200a1.200 1.200 0 1 0 .01 0ZM17 13.200a1.200 1.200 0 1 0 .01 0Z"), title: "Boards up" },
+  "foe-planks": { svg: line("M5 7l14 8M8 3.500l13.500 7.700M3 21c2-2 4-2 6 0s4 2 6 0 4-2 6 0M3 5.500V15M3 15l3-3M3 15L.5 12"), title: "Planks" },
   "foe-returns": { svg: line("M3 19c2-2 4-2 6 0s4 2 6 0 4-2 6 0M12 15V3M7.5 7.5L12 3l4.5 4.5"), title: "Comes back" },
   "foe-next": { svg: line("M9 21c0-5 2-8 5.5-8s5.5 3 5.5 8M14.5 10a3.2 3.2 0 1 0 0-6.4 3.2 3.2 0 0 0 0 6.4M3 21c0-3.5 1-5.5 3-6.6M8 12a2.3 2.3 0 1 1 1-4.4"), title: "More to come" },
   "foe-rising": { svg: line("M12 21V9M7 14l5-5 5 5M4 4h16"), title: "Rising" },

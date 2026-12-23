@@ -819,8 +819,8 @@ export type Mechanic<S extends Json = Json, R extends Json = Json> = {
    * A3-guard-stays: a guard that stands). Absent, or 0: rule 13 drops all of it.
    */
   readonly keepsBlock?: (es: EncSim, s: S) => number;
-  /** Whether an enemy's Block stays as it acts, where rule 52 takes it away. Absent: it goes. */
-  readonly foesKeepBlock?: (es: EncSim, s: S) => boolean;
+  /** Whether the Block of this enemy stays as it acts, where rule 52 takes it away. Absent: it goes. */
+  readonly foesKeepBlock?: (es: EncSim, s: S, foe: EnemyUid) => boolean;
   /** How many cards this turn's end may take, from the chassis's own limit (engine/turn.ts `spendLimit`). Absent: as many. */
   readonly spendLimit?: (es: EncSim, s: S, chassis: number) => number;
   /**
@@ -1633,11 +1633,11 @@ export function mechSpendLimit(es: EncSim, chassis: number): number {
   return n;
 }
 
-/** Whether a module keeps the enemies' Block where they would lose it (`foesKeepBlock`). */
-export function mechFoesKeepBlock(es: EncSim): boolean {
+/** Whether a module keeps this enemy's Block where it would lose it (`foesKeepBlock`). */
+export function mechFoesKeepBlock(es: EncSim, foe: EnemyUid): boolean {
   // The engine's own rule tests play on a game built by hand with no modules.
   if ((es.game.rules as { readonly mechanics?: Mechanics }).mechanics === undefined) return false;
-  return modulesOf(es.game).some((m) => m.foesKeepBlock !== undefined && guarded(es, m, "foesKeepBlock", () => m.foesKeepBlock!(es, mechState(es, m))));
+  return modulesOf(es.game).some((m) => m.foesKeepBlock !== undefined && guarded(es, m, "foesKeepBlock", () => m.foesKeepBlock!(es, mechState(es, m), foe)));
 }
 
 /** Whether a module keeps your energy from turn to turn (`keepsEnergy`). */

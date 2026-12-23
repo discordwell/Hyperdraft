@@ -172,6 +172,41 @@ export const VOICES = {
       for (let i = 0; i < 5; i++) bubble(d, 0.3 + i * d.vary(0.09, 0.3), d.between(200, 420), 0.18);
     }),
   ),
+  // Two knocks of a mallet to see that it is sound, and a word said through a mouthful of nails.
+  "voice.wright": fx("effects", 760, -8, 2, (s) =>
+    room(s, 0.6, 1800, -11, (d) => {
+      rap(d, 0, 262, 0.95);
+      rap(d, 0.15, 246, 0.8);
+      throat(d, 0.27, 0.36, 98, 72, 520, 0.9, 0.1);
+      for (let i = 0; i < 3; i++) iron(d, 0.33 + i * d.vary(0.07, 0.3), d.between(1900, 2600), 0.09, 0.12);
+    }),
+  ),
+  // Boards nailed on: three quick knocks, the last one home. The more there are of them the lower it goes (cues.ts).
+  "planks.on": fx("effects", 460, -5, 3, (s) => {
+    [0, 0.095, 0.19].forEach((at, i) => { rap(s, at, 330 - 12 * i, 0.5 + 0.24 * i); iron(s, at + 0.004, s.vary(2100, 0.05), 0.07, 0.1); });
+    thud(s, 0.19, 118, 0.14, 0.45);
+  }),
+  // And knocked off: the crack, and what falls.
+  "planks.off": fx("effects", 620, -3, 3, (s) => {
+    rap(s, 0, 205, 1);
+    s.burst({ at: 0, dur: 0.05, type: "bandpass", freq: 1500, to: 600, q: 0.7, attack: 0.0008, peak: 1.5 });
+    s.grains({ at: 0.01, span: 0.16, count: 16, dur: [0.004, 0.014], freq: [600, 2000], q: 1.4, db: [-9, 0] });
+    for (let i = 0; i < 3; i++) rap(s, 0.2 + i * s.vary(0.085, 0.3), s.between(300, 520), 0.3 - 0.06 * i);
+  }),
+  // Let go down the slip: the boards groan, and then all the water there is.
+  slip: fx("effects", 1200, -4, 1, (s) => {
+    creak(s, 0, 0.36, 78, 0.6);
+    s.burst({ at: 0.12, dur: 0.5, type: "lowpass", freq: 260, to: 620, q: 0.8, attack: 0.3, peak: 0.9 });
+    slosh(s, 0.3, 0.85, 520, 1500, 1.1, 8);
+  }),
+  // Nails, spat: a puff and the tick of each.
+  tacks: fx("effects", 360, -8, 2, (s) => {
+    for (let i = 0; i < 3; i++) {
+      const at = i * s.vary(0.085, 0.1);
+      s.burst({ at, dur: 0.05, type: "bandpass", freq: 1300, to: 2300, q: 0.9, attack: 0.004, peak: 0.7 });
+      iron(s, at + 0.02, s.vary(1650, 0.08), 0.1, 0.28);
+    }
+  }),
   // A brass shell eased open, and shut.
   "voice.clam": fx("effects", 440, -4, 2, (s) => {
     s.grains({ at: 0, span: 0.17, count: 7, dur: [0.004, 0.008], freq: [900, 1500], q: 3, db: [-19, -13], accel: 0.8 });
@@ -494,6 +529,7 @@ const VOICE_OF: Readonly<Record<string, Call>> = {
   moth_1_snuff: as("voice.snuff"),
   moth_1_boss: as("voice.king"),
   moth_1_master: as("voice.harbour"),
+  moth_1_wright: as("voice.wright"),
 
   moth_2_crab: as("voice.shell"),
   moth_2_jelly: as("voice.chime"),
@@ -534,6 +570,11 @@ const VOICE_OF: Readonly<Record<string, Call>> = {
   moth_3_keeper: as("voice.bare"),
   moth_3_lit: as("voice.horn"),
 };
+
+/** The few moves that have a sound of their own, laid under the voice. */
+export const MOVES: Readonly<Record<string, keyof typeof VOICES>> = { moth_1_wright_2: "slip", moth_1_wright_3: "tacks" };
+/** Whose Block is planks: heard going on, and coming off. */
+export const PLANKED = "moth_1_wright";
 
 /** What foe `def` sounds like; null for one nobody gave a voice, which test/audio.test.tsx does not let by. */
 export const voiceOf = (def: string): Call | null => VOICE_OF[def] ?? null;

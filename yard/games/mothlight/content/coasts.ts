@@ -84,6 +84,7 @@ export const acts = [
     hard("cellar", "Lamp Store", [a.snuffer]),
     hard("roost", "Gulls' Roost", [a.thief, a.thief]),
     hard("race", "The Tide Race", [a.bottlecap, a.seal], 30),
+    hard("yard", "The Boatyard", [a.wright]),
     boss("beacon", "Strike the Match", [a.king]),
     boss("quay", "Hand Them Over", [a.master])),
   coast(2, "The Drowned Choir",
