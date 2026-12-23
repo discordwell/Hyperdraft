@@ -1,5 +1,5 @@
 # Another body for her, in one go: python look/body/make.py <name> <frame.png> [<what lies over it.png> ...]
-# What lies over her back stands beside the frame, on the same field: her armour as `doors` names it, and the plate of a cubicle, `plate-rose`; the larger ones (`-x2`) where they are there. They become `look/art/bays-<name>-shut.webp`, `-open.webp` and `-plate.webp`, and her body without posts `-bare.webp`.
+# What lies over her stands beside the frame: the doors of her back, piece by piece as `doors` names them, and the plate of a cubicle, `plate-rose`; the larger ones (`-x2`) where they are there. They become `look/art/bays-<name>-doors.webp` and `-plate.webp`, and her body without posts `-bare.webp`.
 # Out of her painted frame and the numbers that came with it, `look/body/<name>.json`: `look/art/bays-<name>.webp` and `look/body/<name>.ts`. Nothing else in the game knows a number of her.
 # The frame has clear holes, or is painted on pure green. The numbers are in points of the frame, a rectangle by its left, top, right and bottom, in any order:
 #   size    may be left out: how large the frame was when the numbers were taken. Then a larger painting of the same frame does as well
@@ -7,7 +7,8 @@
 #   cubicles for each column, from her tail on, the four in it: two above, then two below, each time the one nearer her tail first
 #   crate   how wide and high a container is
 #   back    the line of her back, from her stern on, and `armour` the same with her doors shut
-#   doors   { shut, open }: the two pictures of what lies over her back
+#   doors   the doors over her back in single pieces: `flat`, the leaves as they lie when they are shut, and `still`, what lies there with them and does not move, each by its picture and its left top corner, `hinges` where the flat ones turn and to which side they fall, 1 towards her head,
+#           from her tail on, `upright` the two pictures of one that stands, `hinge` where it turns in those, and `lean` how far it leans over, in degrees. They become one sheet, `-doors.webp`
 #   bare    the same body without the posts in the middle of her bays, a picture beside the frame: a half that has become a machine is taken from it
 #   plate   how far the plate of a cubicle lies from the corner of that, and how large it is
 #   roots   above and below: [x, y, how broad she is there], where an arm leaves her
@@ -111,17 +112,23 @@ def main():
         for q in all_:
             if not solid[min(high - 1, q['y'] + inward), q['x']]: print(f"root {name} at {q['x']}, {q['y']}: she is not there")
     for im, to in ((picture, ''), (bare, '-bare')): im.save(LOOK / 'art' / f'bays-{body}{to}.webp', quality=88, method=6, alpha_quality=95)
-    # What lies over her is cut out where it is, and may be higher than she is.
-    def over(name, to):
-        im = beside(name).resize(frame.size, Image.LANCZOS) if name != 'plate-rose' else beside(name); x0, y0, x1, y1 = im.getchannel('A').point(lambda a: 255 if a > 8 else 0).getbbox()
-        wide, tall = round((x1 - x0) * s), round((y1 - y0) * s); im.crop((x0, y0, x1, y1)).convert('RGBa').resize((wide, tall), Image.LANCZOS).convert('RGBA').save(LOOK / 'art' / f'bays-{body}-{to}.webp', quality=88, method=6, alpha_quality=95)
-        return {'picture': f'bays-{body}-{to}', 'x': X(x0) + wide / 2, 'y': Y(y0) + tall / 2, 'wide': wide, 'high': tall}
-    doors = {k: over(name, k) for k, name in given['doors'].items()}; over('plate-rose', 'plate')
+    # What lies over her, on one sheet.
+    def lids(v, n):
+        # Two rows: what lies flat, and under it what does not move and the two that stand.
+        def cut(name): im = beside(name); return im.convert('RGBa').resize((round(im.width * s), round(im.height * s)), Image.LANCZOS).convert('RGBA')
+        rows = [[cut(q[0]) for q in v['flat']], [cut(q[0]) for q in v['still']] + [cut(name) for name in v['upright']]]; tall = max(im.height for im in rows[0]) + 2
+        sheet = Image.new('RGBA', (max(sum(im.width + 2 for im in row) for row in rows), tall + max(im.height for im in rows[1]))); cuts = []
+        for i, row in enumerate(rows):
+            at = 0
+            for im in row: sheet.paste(im, (at, i * tall)); cuts.append([at, i * tall, im.width, im.height]); at += im.width + 2
+        sheet.save(LOOK / 'art' / f'bays-{body}-doors.webp', quality=88, method=6, alpha_quality=95); on = lambda x, y: [round((x * n - l) * s, 1), round((y * n - t) * s, 1)]; f = len(v['flat'])
+        return {'picture': f'bays-{body}-doors', 'lean': v['lean'], 'flat': [{'cut': c, 'at': on(*q[1:]), 'hinge': on(*h[:2]), 'way': h[2]} for c, q, h in zip(cuts, v['flat'], v['hinges'])], 'still': [{'cut': c, 'at': on(*q[1:])} for c, q in zip(cuts[f:], v['still'])], 'upright': [{'cut': c, 'hinge': [round(q * n * s, 1) for q in v['hinge']]} for c in cuts[-2:]]}
+    doors = lids(given['doors'], frame.width / given['size'][0] if 'size' in given else 1); p = beside('plate-rose'); p.crop(p.getbbox()).save(LOOK / 'art' / f'bays-{body}-plate.webp', quality=88, method=6, alpha_quality=95)
     (px, py), (pw, ph) = given['plate']; plate = {'x': round(px * s, 1), 'y': round(py * s, 1), 'wide': round(pw * s, 1), 'high': round(ph * s, 1)}
     say = lambda v: '[' + ', '.join(map(say, v)) + ']' if isinstance(v, (list, tuple)) else '{ ' + ', '.join(f'{k}: {say(q)}' for k, q in v.items()) + ' }' if isinstance(v, dict) else f"'{v}'" if isinstance(v, str) else f'{v:g}'
     row = lambda name, all_: f'  {name}: [],\n' if not all_ else f'  {name}: [\n' + ''.join(f'    {say(q)},\n' for q in all_) + '  ],\n'
     (LOOK / 'body' / f'{body}.ts').write_text("// Written by make.py out of her painted frame and its numbers: nobody changes one here by hand.\nimport type { Painted } from '../bays.ts';\n\nexport const BODY: Painted = {\n"
-        + f"  picture: 'bays-{body}', bare: 'bays-{body}-bare', w: {WIDE}, h: {high},\n  back: {say(back)},\n  armour: {say(armour)},\n  doors: {say(doors)},\n  plate: {{ picture: 'bays-{body}-plate', {say(plate)[2:]},\n" + row('columns', columns) + row('cubicles', cubicles) + '  roots: {\n  ' + row('above', above).replace('\n  ', '\n    ').rstrip() + '\n  ' + row('below', below).replace('\n  ', '\n    ').rstrip() + '\n  },\n'
+        + f"  picture: 'bays-{body}', bare: 'bays-{body}-bare', w: {WIDE}, h: {high},\n  back: {say(back)},\n  armour: {say(armour)},\n  doors: {{\n    picture: '{doors['picture']}', lean: {doors['lean']:g},\n" + ''.join('  ' + row(k, doors[k]).replace('\n  ', '\n    ').rstrip(' ') for k in ('flat', 'still', 'upright')) + f"  }},\n  plate: {{ picture: 'bays-{body}-plate', {say(plate)[2:]},\n" + row('columns', columns) + row('cubicles', cubicles) + '  roots: {\n  ' + row('above', above).replace('\n  ', '\n    ').rstrip() + '\n  ' + row('below', below).replace('\n  ', '\n    ').rstrip() + '\n  },\n'
         + f"  crate: {{ wide: {round(given['crate'][0] * s)}, high: {round(given['crate'][1] * s)} }},\n" + (f"  neck: {X(given['neck'])},\n" if 'neck' in given else '') + (row('stem', [room(q) for q in given['stem']]) if 'stem' in given else '')
         + f"  hatch: {say(room(given['hatch']))},\n" + '  eyes: {\n  ' + ''.join(row(k, panes[k]).replace('\n  ', '\n    ') for k in panes).rstrip(' ') + '  },\n' + f"  tones: {say(tones)},\n}};\n")
     print(f'{WIDE} by {high} dots, {len(above)} roots above and {len(below)} below')
