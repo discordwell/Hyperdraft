@@ -86,6 +86,11 @@ declare module "*/players/captain.mjs" {
 }
 
 /** The rule that makes a plate of whoever these selectors name: --plate its face, --lit its upper edge, --seam, --cut how deep. */
+declare module "*/board/frame.js" {
+  /** A great ship cut open, as the upper edge of the page shows it. geo: its hull; n: how many marks it has; is: the classes of the room of the mark i + 1. */
+  export function ship(geo: object, n: number, how?: { size?: string; is?: (i: number) => string; lines?: readonly (readonly [number, string])[] }): string;
+  export function notches(now: number, of: number | undefined): string;
+}
 declare module "*/pieces/plate.js" {
   export const plate: (who: string) => string;
 }
