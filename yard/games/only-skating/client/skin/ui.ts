@@ -135,7 +135,7 @@ export const fights: readonly FightState[] = [
     hand:[kickflip,{...fifty,title:'50-50+',rule:'+6  /  Block 6',tier:1},melon,spin,ollie],
     foes:[
       foe('attendant','attendant','Attendant',1.5,17,21,0,[],'attendant_0',[['sword',8],['polish',1]]),
-      foe('lord','lord','Lord Alabaster',1.5,116,125,6,[],'lord_0',[['shield',9],['sword',13]]),
+      foe('lord','lord','Lord Alabaster',1.5,116,125,6,[],'lord_1',[['sword',13]]),
       foe('deep_attendant','deep_attendant','Gallery Attendant',1.5,21,40,0,[],'deep_attendant_1',[['sword',12],['rope',1]])] },
 ];
 /**

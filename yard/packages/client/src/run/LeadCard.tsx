@@ -302,7 +302,7 @@ function Fate(props: { readonly lead: LeadView; readonly day: number; readonly p
       {c.cold === "vanishes" && <Fact size={size} sym="vanish" tip={{ title: "Goes cold", line: daysOf(l, props.day).after }} data={{ cold: "vanishes" }} />}
       {c.cold === "sours" && <Fact size={size} tone="spot" sym="sour" tip={{ title: "Goes sour", line: daysOf(l, props.day).after }} data={{ cold: "sours" }} />}
       {c.cold === "consequence" && (
-        <Fact size={size} sym="consequence" tone="hot" tip={{ title: "If it goes cold", line: `${c.says}${c.cases.length > 0 ? ` (${c.cases.join(", ")})` : ""}` }} data={{ cold: "consequence" }} />
+        <Fact size={size} sym="consequence" tone="hot" tip={{ title: "If it goes cold", line: `${c.says}${c.cases.length > 0 ? ` You'll meet it again in ${c.cases.join(" and ")}.` : ""}` }} data={{ cold: "consequence" }} />
       )}
     </span>
   );
@@ -480,6 +480,7 @@ export function LeadCard(props: LeadCardProps) {
   const kindInTip = phone && l.pays.length > 1;
   const [cut, setCut] = useState(false);
   const whole = useTip({ title: l.title, line: kindInTip && kind !== "" ? `${says} ${kind}` : says, story: true, page: "t:lead" }, { focusable: cut });
+  const hard = useTip({ page: "t:elite", title: "Hard case", line: "Harder than the others, and it pays a relic as well." }, { focusable: false });
   // Its FOLLOW, or one under each route, where following it is legal now (none on a forced day's other leads).
   const go = !props.follow
     ? []
@@ -521,7 +522,7 @@ export function LeadCard(props: LeadCardProps) {
             <Marks content={props.content} obs={obs} lead={l.lead} />
             {l.job !== undefined && l.job.id !== WALK_IN && <JobStamp job={l.job} />}
           </span>
-          <span className="lead-title" role="heading" aria-level={3} data-pencil={l.redPencil ? "true" : undefined}>
+          <span {...(l.redPencil ? hard : {})} className="lead-title" role="heading" aria-level={3} data-pencil={l.redPencil ? "true" : undefined}>
             {l.redPencil && <Pencil />}
             {l.title}
           </span>

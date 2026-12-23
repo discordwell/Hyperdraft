@@ -22,6 +22,7 @@
 
 import type { ArtTable, Drawn, Size, StageTable } from "../../../packages/shell/src/game.ts";
 import { hashId, pick } from "../../../packages/shell/src/art/seed.ts";
+import type { SmallSheet } from "../../../packages/shell/src/art/small.ts";
 import { game } from "../content/index.ts";
 import { drawnAs } from "../content/keys.ts";
 import type { CardData, FoeData, Paint } from "../mechanics/types.ts";
@@ -30,8 +31,8 @@ import type { Aspect } from "./shape.tsx";
 import { ART } from "./shape.tsx";
 import { folk, folkAspect, isFolk } from "./folk.tsx";
 import MIDDLES from "./middles.json" with { type: "json" };
-import { PLATE_FALLS_MS, PLATE_STAYS_MS } from "./blow.ts";
-import { footOf, gaitOf, isBurst, paintedFacing } from "./rail/ride.ts";
+import { PLATE_FALLS_MS, PLATE_STAYS_MS, ROPES_MS } from "./blow.ts";
+import { footOf, gaitOf, isBurst, paintedFacing, ropes } from "./rail/ride.ts";
 import { MENU_CAR as MENU_BOX } from "./front.ts";
 import { struckFoot } from "./reach.ts";
 import { SIZES, type FinalSize } from "./sizes.tsx";
@@ -54,6 +55,9 @@ const FINALS: Readonly<Record<string, string>> = Object.fromEntries(
  * not one of them. Undefined in a build without it: the painted flatcar stands in its place, squeezed to its length.
  */
 const FLAT_CAR = Object.values(import.meta.glob<string>("../../../../art-runs/yard-last-train/final/night-line/gear/flatcar.webp", { eager: true, query: "?url", import: "default" }))[0];
+
+/** The running gear's own sheet, its parts cut out by rail/gear-cuts.ts: what a page shows of a wheel or a lantern alone. Null in a build without it. */
+export const GEAR_SHEET: string | null = Object.values(import.meta.glob<string>("../../../../art-runs/yard-last-train/final/night-line/gear/running.webp", { eager: true, query: "?url", import: "default" }))[0] ?? null;
 
 /** What pages paint of the night themselves, beside the finals: the car the menu is lettered on and the moon (night.tsx), and the strips of the land lying still (there, and on a lost run's ticket). */
 const BESIDE: Readonly<Record<string, string>> = Object.fromEntries(
@@ -410,7 +414,14 @@ export function standInKind(key: string): StandInKind {
 
 // ---- the tables ---------------------------------------------------------------------------------------------------
 
+/** A picture drawn for one page alone, by name (`shed`): a checkout without the art run has none, and the page its own ground. */
+export const pagePicture = (name: string): string | undefined => BESIDE[`page/${name}`];
+
+/** The sheets of the small copies (packages/shell/node/small.ts), where a build made them. */
+const SHEETS = Object.values(import.meta.glob<unknown>("./small.ts", { eager: true, query: "?sheets", import: "default" })).flatMap((made) => (Array.isArray(made) ? (made as readonly SmallSheet[]) : []));
+
 export const art: ArtTable = {
+  ...(SHEETS.length === 0 ? {} : { small: { sheets: SHEETS, address: (name: string) => BESIDE[name] ?? finalUrl(name) } }),
   picture: (key) => FINALS[key.replaceAll("/", ".")] ?? BESIDE[key] ?? null,
   middle: (key) => (MIDDLES as unknown as Readonly<Record<string, readonly [number, number]>>)[key.replaceAll("/", ".")] ?? null,
   figure: figureUrl,
@@ -442,7 +453,7 @@ export const art: ArtTable = {
   },
 };
 
-/** How long a blow painted as it lands stands from its contact, in ms. */
+/** How long a blow painted as it lands stands from its contact, in ms; one who throws a rope holds it taut (`ROPES_MS`). */
 const BURSTS_MS = 120;
 
 export const stage: StageTable = {
@@ -452,10 +463,10 @@ export const stage: StageTable = {
   // Every pose the style painted for the figure, idle first; a stand-in leans its one drawing as idle, attack and hit.
   poses: (key) => (OWN_BOX[paintedId(key) ?? ""] !== undefined ? ["idle"] : figureUrl(key, "idle") === null ? ["idle", "attack", "hit"] : POSES.filter((p) => poseOf(paintedId(key)!, p) === p)),
   // A struck figure flashes toward white fire, never red (packet section 7). The train is there already, running, and
-  // never walks; a foe draws up beside it, and beaten it is left behind, a man off his feet (the owner's pitch, BRIEF 5.37).
+  // never walks; a foe draws up beside it, and beaten it is left behind, a man off his feet, a beast on its haunches (the owner's pitch, BRIEF 5.37).
   // To strike the train a dog leaps up at it and a man springs from his handcar and back onto it; a machine stays on its
   // rail, and what it strikes with crosses to it (beats.tsx, rail/drives.ts). A blow painted as it lands is seen from its contact on, and gone before he turns home.
-  looks: (key) => ({ hit: "flash", defeat: ["legs", "trolley"].includes(gaitOf(key) ?? "") ? "tumbles" : "slides", ...(gaitOf(key) === "trolley" ? { leaps: "springs" as const } : ["paws", "legs"].includes(gaitOf(key) ?? "") ? { leaps: true as const } : gaitOf(key) === "wheels" ? { rigid: true as const } : {}), ...(isBurst(key) ? { bursts: BURSTS_MS } : {}), plateStays: PLATE_STAYS_MS + PLATE_FALLS_MS, ...(key.startsWith("enemy/") ? { enters: "slides" as const } : { enters: "stands" as const, floor: false as const }) }),
+  looks: (key) => ({ hit: "flash", defeat: ["legs", "trolley"].includes(gaitOf(key) ?? "") ? "tumbles" : "slides", ...(["paws", "hooves"].includes(gaitOf(key) ?? "") ? { passes: true as const } : {}), ...(gaitOf(key) === "trolley" ? { leaps: "springs" as const } : ["paws", "legs"].includes(gaitOf(key) ?? "") ? { leaps: true as const } : gaitOf(key) === "wheels" ? { rigid: true as const } : {}), ...(isBurst(key) ? { bursts: ropes(key) ? ROPES_MS : BURSTS_MS } : {}), plateStays: PLATE_STAYS_MS + PLATE_FALLS_MS, ...(key.startsWith("enemy/") ? { enters: "slides" as const } : { enters: "stands" as const, floor: false as const }) }),
   // The act's place, read through the art table by its key (its stand-in included), its rail on the stage's rail.
   backdrop: (key) => ({ picture: key, holds: RAIL_ROW }),
   // The land going by, the wheels and rods, the smoke and the sway (rail/scenery.ts), drawn out to the window's sides,

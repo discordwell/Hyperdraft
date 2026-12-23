@@ -3,7 +3,7 @@
 // let through. The browser's order is gfx/input/replay-tap.touch.spec.ts.
 
 import { describe, expect, it } from "vitest";
-import { mouseGoesOn, pressedTwice } from "../src/app/App.tsx";
+import { mouseGoesOn, pressInStill, pressedTwice } from "../src/app/App.tsx";
 import { testStore } from "./helpers.ts";
 
 describe("a tap that ends a replay the player did not start", () => {
@@ -43,5 +43,24 @@ describe("two quick presses of what ends the turn", () => {
     expect(pressedTwice(took, { ...took, at: 1600 })).toBe(false);
     expect(pressedTwice(took, { x: 900, y: 400, at: 1100 })).toBe(false);
     expect(pressedTwice(null, took)).toBe(false);
+  });
+});
+
+describe("a press just after a replay the player did not start", () => {
+  // Regression (a stranger's run, 2026-12-23): the map was there after a win, and the first press on the next stop did nothing.
+  it("counts on what he came to, and is still held where he last pressed", () => {
+    const over = () => {
+      const { store } = testStore({ speed: "normal" });
+      store.newRun("regular", { seed: 1, mode: "fixture" });
+      expect(store.press("end")).toBeNull();
+      store.skipToEnd();
+      return { store, next: store.getSnapshot().legal[0]!.key };
+    };
+    const came = over();
+    pressInStill(came.store, `key:${came.next}`, true);
+    expect(came.store.press(came.next)).toBeNull();
+    const hurries = over();
+    pressInStill(hurries.store, `key:${hurries.next}`, false);
+    expect(hurries.store.press(hurries.next)).toBe("inert");
   });
 });

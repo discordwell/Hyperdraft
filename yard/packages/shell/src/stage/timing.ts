@@ -123,6 +123,7 @@ export const beatTimings: { readonly [K in BeatKind]: (b: BeatOf<K>, c: TimingCt
   own: (b) => fixed(Math.max(0, b.ms)),
   sound: () => fixed(0),
   pace: () => fixed(0),
+  under: () => fixed(0),
 };
 
 /** An attacker's walk home after its last hit, at a level: none at off, where nobody stepped out. */
@@ -148,7 +149,7 @@ function felledIn(b: Beat, beats: readonly Beat[], c: TimingCtx): Timing | null 
 
 /**
  * The beats of one cue start together: the cue lasts as long as its longest beat and holds the next as long as its
- * longest gap.
+ * longest gap, or both only as long as an `under` among them says.
  */
 export function cueTiming(beats: readonly Beat[], c: TimingCtx): Timing {
   let dur = 0;
@@ -158,7 +159,8 @@ export function cueTiming(beats: readonly Beat[], c: TimingCtx): Timing {
     dur = Math.max(dur, t.dur);
     gap = Math.max(gap, t.gap);
   }
-  return { dur, gap };
+  const under = c.level === "off" ? undefined : beats.find((b) => b.beat === "under");
+  return under === undefined ? { dur, gap } : { dur: Math.min(dur, under.ms), gap: Math.min(gap, under.ms) };
 }
 
 /** Replay speed: Fast halves every duration; Instant folds each replay at once. */

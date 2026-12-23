@@ -17,8 +17,8 @@ export const DAISY_NEAR: Cut = {
 /** Her jaw as it stands in that painting, gone to one side (-1) or the other (1) as a cow's goes when she chews, and a little down. */
 export const chewing = (side: -1 | 0 | 1): readonly Nudge[] => (side === 0 ? [] : [{ at: [1343, 380], reach: [48, 22], by: [side * 7.5, 3] }]);
 
-/** Her face straight to us over her shoulder: the old road down. Its violet light is taken off, and her lids are let down over eyes that were painted wide. */
-export const DAISY_DEADPAN: Cut = {
+/** Her face straight to us over her shoulder: the old road down. Its violet light is taken off, her lids are let down over eyes that were painted wide, and `tag` stands on her ear tag, which was painted bare. */
+export const daisyDeadpan = (tag: string): Cut => ({
   panel: "panel.intro_road",
   behind: 14,
   round: [
@@ -48,8 +48,19 @@ export const DAISY_DEADPAN: Cut = {
     };
     lid(448, 424, 12, 11, 0.04, "#b98a8c");
     lid(500.5, 434, 10, 9.5, 0.16, "#5e2d3a");
+    pen.save();
+    pen.translate(548.4, 460.6);
+    pen.rotate(0.07);
+    pen.fillStyle = "#2a1231";
+    [pen.textAlign, pen.textBaseline] = ["center", "alphabetic"];
+    // Set at 100 px and brought down, as a board's words are (boards.ts).
+    pen.font = "400 100px sign";
+    const wide = 20.5 / pen.measureText(tag).width;
+    pen.scale(wide, 0.2);
+    pen.fillText(tag, 0, 36);
+    pen.restore();
   },
-};
+});
 
 /** His eyes gone to her, and one brow up: a man at a counter who has never had this case. */
 const HE_LOOKS_UP: readonly Stroke[] = [

@@ -21,11 +21,12 @@ import { aspectOf } from "../art.tsx";
 import { sightOver } from "./sight.ts";
 import { CAR, COUPLING, leverPress, leverRows } from "../layout.tsx";
 import type { FoePlace, LayoutInput } from "../shape.tsx";
-import { ART, DROP, faceOf } from "../shape.tsx";
+import { ART, DROP } from "../shape.tsx";
 import { faceTexts } from "../../art/faces.ts";
 import { dropsOf, stageAim, layoutOfModel, viewAt } from "../table.tsx";
-import { BAR_PARTS, INTENT, LEVER_K, PLACE, PLATE_H, captionNeed, phoneCaptionRoom, TAB_H, TAB_SIGN, SHEET_TITLE_PX, intentPress, isPhoneLayout, nameNeed, nameRoom, phoneCardSheet, phoneHandTabs, phoneRows, phoneTrainLayout, sheetHolds, sheetRoom, signsIn, stageHigh, wordsBy } from "../phone/fight.tsx";
-import { signRows } from "../ticket.tsx";
+import { BAR_PARTS, INTENT, LEVER_K, PLACE, PLATE_H, captionNeed, phoneCaptionRoom, TAB_H, TAB_SIGN, SHEET_TITLE_PX, intentPress, isPhoneLayout, nameNeed, nameRoom, phoneCardSheet, phoneHandTabs, phoneRows, phoneTrainLayout, sheetHolds, sheetRoom, stageHigh, wordsBy } from "../phone/fight.tsx";
+import { givesOf } from "../gives.ts";
+import { standsIn } from "../ticket.tsx";
 import { phoneHookRect } from "../fight.tsx";
 import { PHONE } from "../../../../packages/shell/src/theme/css.ts";
 import { rowFit } from "../../../../packages/shell/src/ui/plate/PlateParts.tsx";
@@ -103,6 +104,8 @@ describe("the fight on a phone", () => {
         for (const v of [l.engine, l.caboose, ...l.cars, l.hero, ...l.foes]) if (!inside(v.box, size)) faults.push(`${at}: ${v.id} leaves the box ${JSON.stringify(v.box)}`);
         for (const f of l.foes) if (f.box.y < BAR_H - EPS) faults.push(`${at}: ${f.id} stands under the bar`);
         for (const v of [l.engine, l.caboose, ...l.cars]) if (Math.abs(v.box.y + v.box.h - l.rail) > EPS) faults.push(`${at}: ${v.id}'s wheels are off the rail`);
+        // What the Hangman and his Hook Car mean to do stands at each one's picture or plate, not across the ground.
+        if (name.startsWith("a1_hangman")) for (const f of l.foes) if (Math.min(...[f.box, f.plate].map((r) => Math.max(r.x - f.intent.x, f.intent.x - r.x - r.w))) > TAP) faults.push(`${at}: ${f.id}'s intent stands ${Math.round(f.intent.x - f.feet.x)} px from him`);
         // A foe alongside's intent never stands over the train (layout.tsx: it read as the train's).
         for (const f of l.foes) if (f.place.at === "alongside") for (const v of [l.engine, l.caboose, ...l.cars]) if (meets(intentPress(f.intent), v.box)) faults.push(`${at}: ${f.id}'s intent stands over ${v.id}`);
       }
@@ -243,9 +246,9 @@ describe("the fight on a phone", () => {
       const l = phoneTrainLayout(box(size), { flatcars: 4, cars: {}, foes: [{ uid: 1, kind: "heeler", place: { at: "alongside" } }] }, aspectOf);
       // The stage runs from the bar to the band's row: the band takes one row of tabs, its gap and the foot.
       expect(l.bandTop).toBeGreaterThanOrEqual(size.h - FOOT - TAB_H.tall - 6 - EPS);
-      // Every foe stands at least a fifth of the box tall at 390 and more, a sixth at the shortest.
+      // Every foe stands at least a fifth of the box tall at 390 and more, a sixth at the shortest, to the pixel a height is rounded by.
       const foe = l.foes[0]!;
-      expect(foe.height).toBeGreaterThanOrEqual(size.h >= 390 ? size.h / 5 : size.h / 6);
+      expect(foe.height).toBeGreaterThanOrEqual((size.h >= 390 ? size.h / 5 : size.h / 6) - 1);
     }
   });
 
@@ -417,13 +420,13 @@ describe("the hand on a phone", () => {
 
   // Regression (a player's run on a phone, 2026-12-23): a tab was a name and a cost, and what the card did took a press on it.
   it("has room under a card's name for what it gives, in a hand of five at the kit's phones", () => {
-    const [headbutt, brace] = ["headbutt", "brace"].map((k) => signRows(faceOf(viewAt(Object.values(game.content.cards).find((c) => String(c.id) === k)!, 0), 0).marks!)[0]);
+    const [headbutt, brace] = ["headbutt", "brace"].map((k) => givesOf(viewAt(Object.values(game.content.cards).find((c) => String(c.id) === k)!, 0).text)[0]);
     for (const size of PHONE_SIZES) {
       const l = phoneTrainLayout(box(size), { flatcars: 4, cars: {}, foes: [] }, aspectOf);
       const t = phoneHandTabs(l.phone.tabs, ["Headbutt", "Brace", "Headbutt", "Brace", "Headbutt"]);
       expect(t.over, `${size.w}x${size.h}`).toBe(false);
       expect(t.lines * t.px + TAB_SIGN.h).toBeLessThanOrEqual(l.phone.tabs.h);
-      for (const [marks, slot] of [[headbutt!, t.slots[0]!], [brace!, t.slots[1]!]] as const) expect(signsIn(marks, nameRoom(slot.w, false)), `${size.w}x${size.h}`).toEqual(marks);
+      for (const [gives, slot] of [[headbutt!, t.slots[0]!], [brace!, t.slots[1]!]] as const) expect(standsIn(gives, nameRoom(slot.w, false), TAB_SIGN.px), `${size.w}x${size.h}`).toEqual(gives);
     }
   });
 

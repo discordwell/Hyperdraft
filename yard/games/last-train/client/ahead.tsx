@@ -10,8 +10,8 @@
 
 import { Fragment, useLayoutEffect, useRef } from "react";
 import type { CSSProperties, ReactNode } from "react";
-import { useForm } from "../../../packages/shell/src/app/box.ts";
 import type { EnemyId } from "../../../packages/core/src/index.ts";
+import { useForm } from "../../../packages/shell/src/app/box.ts";
 import { useSnap, useStore } from "../../../packages/shell/src/app/context.tsx";
 import type { ActionKey, IntentChip, PlateModel, Point, Rect, Settings } from "../../../packages/shell/src/game.ts";
 import { levelOf } from "../../../packages/shell/src/stage/level.ts";
@@ -94,7 +94,7 @@ export const FALLS = "falls";
 export function foeAfter(a: TurnAhead | null, uid: number, hp: number): PlateModel["after"] {
   const f = a?.foes[String(uid)];
   if (f === undefined) return undefined;
-  if (f.falls !== null) return { hp: 0, glyph: FALLS };
+  if (f.falls !== null) return { hp: 0 };
   if (!f.sure) return { hp: f.n, mark: "≤" };
   return f.n === hp ? undefined : { hp: f.n };
 }
@@ -130,6 +130,14 @@ export function daisyAfterLine(a: TurnAhead | null, fitting: (key: string) => st
 
 /** Whether a foe never acts this turn: it falls first. */
 export const neverActs = (a: TurnAhead | null, uid: number): boolean => a?.foes[String(uid)]?.falls === "before";
+
+/**
+ * The move of a foe the train fells only after it has struck: the skull last in the row of its signs, so the order is read
+ * from left to right. One felled before it can act has the skull on its body and no move (fight.tsx `FallsMark`).
+ * Regression (a player's run, 2026-12-23): both had the skull on the body, and she took 3 from a foe she held for dead.
+ */
+export const strikesFirst = <C extends Omit<IntentChip, "tip">>(chips: readonly C[], a: TurnAhead | null, uid: number): readonly (C | IntentChip)[] =>
+  a?.foes[String(uid)]?.falls === "after" ? [...chips, { glyph: FALLS, n: null, times: 1, tip: "Then your train fells it." }] : chips;
 
 /** A count's number then, where it changes: the Heat, the Drag. "?" where the turn does not say. */
 export function countAfter(now: number, then: { readonly n: number; readonly sure: boolean } | null): string | null {
@@ -308,20 +316,27 @@ export function comesPlace(l: TrainLayout, of: readonly ComesRow[]): ComesPlace 
   if (rows.length === 0) return null;
   const taken = groundTaken(l);
   const near = { x: l.hero.plate.x, y: l.hero.plate.y + l.hero.plate.h + 8 };
-  const table = clearPlace(l, taken, { w: comesWidth(rows), h: comesHeight(rows.length) }, near, 8);
-  if (table !== null) return { rect: table, rows, strip: null };
+  const table = (kept: readonly ComesRow[]): ComesPlace | null => {
+    const rect = clearPlace(l, taken, { w: comesWidth(kept), h: comesHeight(kept.length) }, near, 8);
+    return rect === null ? null : { rect, rows: kept, strip: null };
+  };
+  const whole = table(rows);
+  if (whole !== null) return whole;
   const wide = l.stage.w - 2 * EDGE - 20;
   let first: ComesPlace | null = null;
-  // Fewer rows, the rest summed, where the sky is too low for all.
-  for (let most = COMES_MOST; most > 2; most--)
+  // Fewer rows, the rest summed, where the sky is too low for all: on lines there, or in a lower table.
+  for (let most = COMES_MOST; most > 2; most--) {
+    const kept = comesFit(of, most);
     for (const share of [1, 0.75, 0.5]) {
-      const kept = comesFit(of, most);
       const strip = stripLines(kept, wide * share);
       const size = { w: 20 + Math.max(...strip.map((line) => line.reduce((x, r, i) => x + (i > 0 ? STRIP.apart : 0) + stripWidth(r), 0))), h: strip.length * STRIP.line + 2 * STRIP.pad };
       const rect = clearPlace(l, taken, size, { x: near.x, y: 0 }, 2);
       first ??= { rect: { x: EDGE, y: l.bar.y + l.bar.h + 2, ...size }, rows: kept, strip };
       if (rect !== null) return { rect, rows: kept, strip };
     }
+    const lower = table(kept);
+    if (lower !== null) return lower;
+  }
   return first;
 }
 

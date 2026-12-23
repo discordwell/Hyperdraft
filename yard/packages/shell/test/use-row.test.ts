@@ -1,0 +1,191 @@
+// A hand's row under a pointer that rests in it (ui/hand/use-row.ts). The owner, 2026-12-23: "Beast was particularly
+// susceptible because I was constantly drawing cards."
+
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import type { HandSpot } from "../src/ui/hand/lay.ts";
+import { RAISED, layHand } from "../src/ui/hand/lay.ts";
+import type { MouseMove } from "../src/ui/hand/use-row.ts";
+import { KeptRow, LEFT_MS, moved } from "../src/ui/hand/use-row.ts";
+
+const LAY = { h: 218, w: 167, whole: 150 };
+const ROOM = 1277;
+const KEEPS = { room: { left: 0, right: ROOM }, wide: RAISED.w };
+const uids = (n: number): readonly number[] => Array.from({ length: n }, (_, i) => i + 1);
+const laid = (n: number): readonly HandSpot[] => layHand(n, ROOM, LAY);
+
+let anew: ReturnType<typeof vi.fn<() => void>>;
+let kept: KeptRow<HandSpot>;
+beforeEach(() => {
+  vi.useFakeTimers();
+  anew = vi.fn<() => void>();
+  kept = new KeptRow<HandSpot>(anew);
+});
+afterEach(() => void vi.useRealTimers());
+
+describe("a row under a pointer", () => {
+  it("is laid anew at every change while no pointer reads it, and the same hand twice is the same row", () => {
+    expect(kept.lay(uids(5), laid(5), KEEPS).spots).toEqual(laid(5));
+    const nine = kept.lay(uids(9), laid(9), KEEPS);
+    expect(nine.spots).toEqual(laid(9));
+    expect(kept.lay([...uids(9)], laid(9), { ...KEEPS })).toBe(nine);
+    expect(kept.on).toBeNull();
+  });
+
+  it("keeps the card the pointer reads where it is while others come, and is laid anew half a second after it has left", () => {
+    kept.lay(uids(7), laid(7), KEEPS);
+    kept.reads(3, laid(7)[2]!.x + 80);
+    for (const n of [8, 9, 10]) kept.lay(uids(n), laid(n), KEEPS);
+    expect(kept.on).toBe(3);
+    expect(kept.now.spots[2]!.x).toBe(laid(7)[2]!.x);
+    kept.left();
+    expect(kept.on).toBeNull();
+    vi.advanceTimersByTime(LEFT_MS - 1);
+    expect(kept.now.spots[2]!.x).toBe(laid(7)[2]!.x);
+    expect(anew).not.toHaveBeenCalled();
+    vi.advanceTimersByTime(1);
+    expect(kept.now.spots).toEqual(laid(10));
+    expect(anew).toHaveBeenCalledTimes(1);
+  });
+
+  it("keeps it in a hand whose cards lie on a swell", () => {
+    const swell = (n: number): readonly HandSpot[] => laid(n).map((s, i) => ({ ...s, y: (i * 7) % 10 }));
+    kept.lay(uids(7), swell(7), KEEPS);
+    kept.reads(3, laid(7)[2]!.x + 80);
+    for (const n of [8, 9, 10]) kept.lay(uids(n), swell(n), KEEPS);
+    expect(kept.now.spots.map((s) => s.y)).toEqual(swell(10).map((s) => s.y));
+    expect(kept.now.spots[2]!.x).toBe(laid(7)[2]!.x);
+    expect(kept.under(laid(7)[2]!.x + 20)).toBe(3);
+    expect(kept.under(kept.now.spots[5]!.x + 20)).toBe(6);
+  });
+
+  it("stays as it is when the pointer is back within that time", () => {
+    kept.lay(uids(7), laid(7), KEEPS);
+    kept.reads(3, laid(7)[2]!.x + 80);
+    kept.lay(uids(8), laid(8), KEEPS);
+    kept.left();
+    vi.advanceTimersByTime(LEFT_MS - 100);
+    kept.reads(4, kept.now.spots[3]!.x + 10);
+    vi.advanceTimersByTime(5 * LEFT_MS);
+    expect(kept.on).toBe(4);
+    expect(kept.now.spots[2]!.x).toBe(laid(7)[2]!.x);
+    expect(anew).not.toHaveBeenCalled();
+  });
+
+  it("is laid anew at once when a card is taken out of it by the pointer itself", () => {
+    kept.lay(uids(7), laid(7), KEEPS);
+    kept.reads(3, laid(7)[2]!.x + 80);
+    kept.lay(uids(8), laid(8), KEEPS);
+    kept.left(true);
+    expect(kept.now.spots).toEqual(laid(8));
+    expect(anew).not.toHaveBeenCalled();
+  });
+
+  it("reads the card that comes into the place of one played, and none after the last", () => {
+    kept.lay(uids(7), laid(7), KEEPS);
+    const x = laid(7)[2]!.x + 80;
+    kept.reads(3, x);
+    const less = uids(7).filter((u) => u !== 3);
+    kept.lay(less, laid(6), KEEPS);
+    expect(kept.on).toBe(4);
+    expect(kept.under(x)).toBe(4);
+    kept.lay([1, 2, 4], laid(3), KEEPS);
+    kept.lay([1, 2], laid(2), KEEPS);
+    expect(kept.on).toBeNull();
+  });
+
+  it("reads nothing of a hand that is all new, and keeps nothing for it", () => {
+    kept.lay(uids(5), laid(5), KEEPS);
+    kept.reads(3, laid(5)[2]!.x + 80);
+    kept.lay([11, 12, 13, 14, 15, 16], laid(6), KEEPS);
+    expect(kept.on).toBeNull();
+    expect(kept.now.spots).toEqual(laid(6));
+    kept.lay([11, 12, 13, 14, 15, 16, 17], laid(7), KEEPS);
+    expect(kept.now.spots).toEqual(laid(7));
+  });
+
+  it("is laid anew where the room for it has changed, as on a window made larger", () => {
+    kept.lay(uids(9), laid(9), KEEPS);
+    kept.reads(3, laid(9)[2]!.x + 40);
+    const wide = layHand(9, 1500, LAY);
+    expect(kept.lay(uids(9), wide, { ...KEEPS, room: { left: 0, right: 1500 } }).spots).toEqual(wide);
+  });
+
+  it("goes on from the card it was seen on, where that one stood aside for one raised by a key", () => {
+    kept.lay(uids(9), laid(9), KEEPS);
+    const s = laid(9)[6]!;
+    // Seen 60 px to the right of its place, and the pointer came onto it there.
+    const x = s.x + 60 + 50;
+    kept.reads(7, x, -60);
+    expect(kept.on).toBe(7);
+    expect(kept.now.off).toBe(-60);
+    expect(kept.under(x)).toBe(7);
+    // The next card begins that far on too.
+    expect(kept.under(s.x + 60 + s.inSight + 1)).toBe(8);
+    kept.left();
+    expect(kept.now.off).toBe(0);
+  });
+
+  it("reads a card at its place wherever on it, raised and larger than the place, the pointer is", () => {
+    kept.lay(uids(9), laid(9), KEEPS);
+    kept.reads(4, laid(9)[3]!.x - 40);
+    expect(kept.under(laid(9)[3]!.x)).toBe(4);
+    kept.lay(uids(10), laid(10), KEEPS);
+    expect(kept.on).toBe(4);
+    expect(kept.now.spots[3]!.x).toBe(laid(9)[3]!.x);
+  });
+
+  it("keeps the line the pointer is in of a hand that stands in two, and leaves the other to the game", () => {
+    const two = (n: number): readonly HandSpot[] => [...layHand(Math.ceil(n / 2), ROOM, LAY), ...layHand(Math.floor(n / 2), ROOM, LAY).map((s) => ({ ...s, y: 230 }))];
+    kept.lay(uids(10), two(10), KEEPS);
+    const s = two(10)[6]!;
+    kept.reads(7, s.x + 30);
+    expect(kept.line).toBe(230);
+    const now = kept.lay(uids(12), two(12), KEEPS);
+    expect(kept.on).not.toBeNull();
+    expect(kept.under(s.x + 30)).toBe(kept.on);
+    expect(now.spots.slice(0, 6)).toEqual(two(12).slice(0, 6));
+  });
+
+  it("says nothing after it has been stopped", () => {
+    kept.lay(uids(7), laid(7), KEEPS);
+    kept.reads(3, laid(7)[2]!.x + 80);
+    kept.lay(uids(8), laid(8), KEEPS);
+    kept.left();
+    kept.stop();
+    vi.advanceTimersByTime(5 * LEFT_MS);
+    expect(anew).not.toHaveBeenCalled();
+  });
+});
+
+describe("a move of the mouse's own", () => {
+  const move = (x: number, y: number, by: readonly [number, number] = [0, 0], type = "pointermove"): MouseMove & { readonly pointerType: string } => ({ type, pointerType: "mouse", clientX: x, clientY: y, movementX: by[0], movementY: by[1] });
+
+  it("is told from one the browser sends where the page moved under it", () => {
+    expect(moved(move(5, 5, [0, 0], "pointerenter"))).toBe(false);
+    expect(moved(move(5, 5, [-1, 0], "pointerenter"))).toBe(true);
+    expect(moved(move(5, 5, [0, 2]))).toBe(true);
+  });
+
+  // Regression (the kit's own look at a hand of fifteen, 2026-12-23): Chrome tells a page's first move with no way in it, and
+  // the card the mouse had come to in one jump was not raised.
+  it("is known by its place where the browser tells no way: the first on a page, and none that finds the mouse where it was", async () => {
+    const hears: Partial<Record<string, (e: unknown) => void>> = {};
+    vi.stubGlobal("window", { addEventListener: (event: string, f: (e: unknown) => void) => void (hears[event] = f) });
+    vi.resetModules();
+    try {
+      const page = await import("../src/ui/hand/use-row.ts");
+      const says = (e: ReturnType<typeof move>): boolean => {
+        hears[e.type]?.(e);
+        return page.moved(e);
+      };
+      expect(says(move(200, 600))).toBe(true);
+      expect(says(move(200, 600))).toBe(false);
+      expect(says(move(260, 600))).toBe(true);
+      expect(says(move(260, 600, [0, 0], "pointerdown"))).toBe(false);
+      expect(says(move(260, 600))).toBe(false);
+    } finally {
+      vi.unstubAllGlobals();
+      vi.resetModules();
+    }
+  });
+});

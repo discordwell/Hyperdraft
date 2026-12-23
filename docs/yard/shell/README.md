@@ -14,7 +14,8 @@ Most of what a player gets comes with nothing written. The rest is one field, on
 | A picture for a phone held upright | `cover` | `src/app/Upright.tsx` |
 | A deck to take a card out of, with a way back | `<TakeOut>` on the page that offers it | [pages.md](pages.md) |
 | A new-run page on the game's own ground | `views.newRun`, with the shell's parts on it | [pages.md](pages.md) |
-| A hand of cards: a look at one, the places it can go, played by a drag, two clicks or a number key | `<Hand>`, its cards and every way each can go now | [pages.md](pages.md) |
+| A hand of cards laid evenly: the one pointed at stands whole beside the others and stays under the pointer while cards come and go; played by a drag, two clicks or a number key on every place it can go | `<Hand>`, its cards and every way each can go now | [pages.md](pages.md) |
+| The same manners in a hand the game draws itself | `useRow`, `goAside` and `raise` | [pages.md](pages.md) |
 | A hand whose cards glide, grow under the pointer, make way and fly whole, and a played card that goes to whom it acts on | nothing, or `handMoves`; `data-flies` round a card whose face is drawn beside it | [pages.md](pages.md) |
 | Numbers that count to what a step made of them | nothing, or `counts`; `data-value-waits` round one that is to wait for its moment | [pages.md](pages.md) |
 | A hand that is read from a chair, its pictures kept | `roomyRow` and `textLeast` | [pages.md](pages.md) |
@@ -23,6 +24,7 @@ Most of what a player gets comes with nothing written. The rest is one field, on
 | Where the run he left stands, under CONTINUE | nothing, or `goesOn`; `<GoesOn>` in the button of a title the game draws itself | [pages.md](pages.md) |
 | A bar, an ending or a map of the game's own, with the shell's buttons in it | `<SettingsButton>`, `<RulesButton>` and `<AgainButton>` with its drawing inside, `useCourse` for the plotted way | `src/ui/RunBar.tsx`, `Again.tsx`, `RunMap.tsx` |
 | The settings on a thing of the game's own: a lamp room, a tape deck | `views.settings`, hung with the rows and ways of `useSettings()` | [pages.md](pages.md) |
+| The credits and the rules on it as well | `views.credits`, `views.rules`, `wiki.lettered` | [pages.md](pages.md), [wiki.md](wiki.md) |
 | The title and the new-run page before the script has come | nothing, while the page can be drawn in Node | [pages.md](pages.md) |
 | A new run on the newest build, in a tab he left open too | nothing | [pages.md](pages.md) |
 | Pictures no larger than they are drawn, fetched before they are needed | `sent` and `nextPictures`, or nothing | [pages.md](pages.md) |

@@ -17,6 +17,7 @@ import { endTurnKey } from "./fight.tsx";
 import { glyphs } from "./glyphs.tsx";
 import { lesson } from "./lesson/waters.ts";
 import { PILE_NAMES } from "./pages/deck.tsx";
+import { installPress } from "./press.ts";
 import { STORY } from "./story.tsx";
 import { skins } from "./skin.tsx";
 import { slice } from "./slice.tsx";
@@ -24,6 +25,8 @@ import { upgradesOf } from "./table.tsx";
 import { viewsOf } from "./views.tsx";
 import { KINDS, cardFace, saysOf, thingPage, why } from "./wiki.tsx";
 import { terms } from "../wiki/terms.ts";
+
+installPress();
 
 const env = import.meta.env as Readonly<Record<string, string | undefined>>;
 

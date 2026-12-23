@@ -396,7 +396,9 @@ export function RulesText(props: RulesProps) {
             <PlainRules {...props} text={s.name} />
           </span>
           <span style={{ fontSize: 0 }}>{s.mark}</span>
-          <SaidRules {...props} text={s.text} was={before === null ? props.was : before[i]?.text} />
+          <SaidRules {...props} text={s.text.trimEnd()} was={before === null ? props.was : before[i]?.text.trimEnd()} />
+          {/* What parts it from the next in the card's words, for whoever hears or copies them. */}
+          {/\s$/.test(s.text) && " "}
         </div>
       ))}
     </>

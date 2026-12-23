@@ -1,4 +1,5 @@
-// What she takes goes somewhere. A card flies from where it stood to the deck, a part to its place on the bar, and the
+// What she takes goes somewhere. A card flies from where it stood to its place on her board (her-board.tsx), or to the deck
+// on the bar where the page has none, a part to its place on the bar, and the
 // coin of a won fight into her purse, coin by coin; what she left lying drops off the page. A step that gives her something
 // stands still for just so long (ways.ts), and a press ends it. All of it is read off the page: the thing pressed is copied
 // as it is pressed, and flies over the run bar, which every page of a run has (bar.tsx, phone/bar.tsx).
@@ -20,7 +21,8 @@ type Lifted = { readonly copy: HTMLElement; readonly at: Rect; readonly from: HT
 /** Marks a page reads its controls by, which a picture of one must not have. */
 const MARKS = /^(id|tabindex|role|aria-.*|data-(action-key|control|zone|thing|region|tip.*|value.*|card-uid|page))$/;
 
-function copyOf(el: HTMLElement): HTMLElement {
+/** A picture of a thing on the page, which is none of its controls. */
+export function copyOf(el: HTMLElement): HTMLElement {
   const copy = el.cloneNode(true) as HTMLElement;
   for (const x of [copy, ...copy.querySelectorAll<HTMLElement>("*")]) for (const name of x.getAttributeNames()) if (MARKS.test(name)) x.removeAttribute(name);
   return copy;
@@ -59,10 +61,16 @@ const placeOf = (o: SkateObs): Place => (o.screen.view !== "reward" ? o.screen.v
 let had: { readonly deck: number; readonly parts: number; readonly place: Place | null } | null = null;
 
 
+/** How large a part is as it comes to where she keeps them, in design px. */
+const PART = 40;
+
 const knock = (el: Element | null | undefined, ms: number): void => void el?.animate([{ scale: 1 }, { scale: 1.22, offset: 0.35 }, { scale: 1 }], { duration: ms, easing: "ease-out" });
 
 /** How many coins fly at most, ms between two, and each one's way; heard.ts lays a tick on each as it lands. */
 const COINS = { most: 8, apart: 40, way: 220 } as const;
+
+/** What a place paid stands in its stamp so long before it goes, ms between two, and each one's way. */
+const PAYS = { read: 900, apart: 160, way: 420 } as const;
 
 /** What flies over the bar, and the purse, whose number waits for its first coin. */
 export function Takings(props: { readonly model: Model; readonly purse: (waits: boolean) => ReactNode }) {
@@ -95,10 +103,13 @@ export function Takings(props: { readonly model: Model; readonly purse: (waits: 
     if (gives === null || thing === null || over === null || pace === 0) return;
     pressed.current = null;
     const bar = over.closest('[data-region="run-bar"]') ?? over.parentElement!;
-    const goal = gives === "card" ? bar.querySelector(`[data-control="${CONTROL.deck}"]`) : (bar.querySelector('[data-region="parts"]') ?? bar.querySelector(`[${ATTR.valueOf}="gold"]`));
+    const sticks = gives === "card" ? document.querySelector("[data-next-sticker]") : null;
+    const goal = sticks ?? (gives === "card" ? bar.querySelector(`[data-control="${CONTROL.deck}"]`) : bar);
     if (goal === null) return;
-    const to = designRect(goal), at = thing.at, small = (gives === "card" ? 24 : 26) / at.w;
-    const end = { x: gives === "card" ? to.x + 14 : to.x + to.w + 16, y: to.y + to.h / 2 };
+    const to = designRect(goal), at = thing.at, small = (sticks !== null ? to.w * 0.8 : gives === "card" ? 24 : PART) / at.w;
+    // Her parts end where the bar's own room does, the newest last.
+    const last = gives === "card" ? 0 : to.x + to.w - Number.parseFloat(getComputedStyle(bar).paddingRight || "0") - PART / 2;
+    const end = { x: sticks !== null ? to.x + to.w / 2 : gives === "card" ? to.x + 14 : last, y: to.y + to.h / 2 };
     const home = designRect(over);
     Object.assign(thing.copy.style, { position: "absolute", margin: "0", left: `${at.x - home.x}px`, top: `${at.y - home.y}px`, width: `${at.w}px`, height: `${at.h}px`, transformOrigin: "50% 50%", visibility: "visible" });
     over.append(thing.copy);
@@ -126,6 +137,33 @@ export function Takings(props: { readonly model: Model; readonly purse: (waits: 
   useLayoutEffect(() => {
     const after = had?.place === "parts" ? 0 : had?.place === "encounter" && m.won != null ? PACE.page : null;
     return place === "cards" && after !== null && pace > 0 ? deal(pace, after) : undefined;
+  }, [place]);
+
+  // What the fight's place paid and is hers already, or waits for her further on, goes where it goes: out of the stamp that
+  // says who paid, once that has been read.
+  useLayoutEffect(() => {
+    const over = layer.current;
+    if (had?.place !== "encounter" || place === "encounter" || pace === 0 || over === null) return;
+    const home = designRect(over);
+    const gone = [...document.querySelectorAll<HTMLElement>("[data-place-pays] [data-flies-to]")].flatMap((from, i) => {
+      const there = document.querySelector(from.getAttribute("data-flies-to")!), part = from.closest('[data-spot-pays="part"]') !== null;
+      const goal = part ? (there?.lastElementChild ?? there) : there;
+      if (goal === null) return [];
+      const a = designRect(from), b = designRect(goal), copy = copyOf(from);
+      Object.assign(copy.style, { position: "absolute", margin: "0", left: `${a.x - home.x}px`, top: `${a.y - home.y}px`, width: `${a.w}px`, height: `${a.h}px` });
+      over.append(copy);
+      const by = { x: b.x + b.w / 2 - a.x - a.w / 2, y: b.y + b.h / 2 - a.y - a.h / 2 };
+      const time = { duration: PAYS.way * pace, delay: (PAYS.read + PAYS.apart * i) * pace };
+      const goes = copy.animate([{ transform: "translate(0, 0) scale(1)" }, { transform: `translate(${by.x * 0.4}px, ${by.y * 0.3}px) scale(1.7)`, offset: 0.4 }, { transform: `translate(${by.x}px, ${by.y}px) scale(1)` }], { ...time, easing: "ease-in", fill: "both" });
+      // A part is on its nail only once it is there.
+      const waits = !part ? null : goal.animate([{ opacity: 0 }, { opacity: 0 }], { duration: time.delay + time.duration });
+      goes.onfinish = () => {
+        copy.remove();
+        knock(goal, PACE.letGo * pace);
+      };
+      return [() => (goes.cancel(), waits?.cancel(), copy.remove())];
+    });
+    return () => gone.forEach((end) => end());
   }, [place]);
 
   // It is there: the deck knocks as it counts, and a part as it is on.

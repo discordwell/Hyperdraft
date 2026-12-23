@@ -19,7 +19,6 @@ import type { Later } from "../app/later.ts";
 import { later, useLater, useLostPart } from "../app/later.ts";
 import { stageGaveUp, unavailable } from "../cinema/available.ts";
 import { StageFallback, StageUnder } from "./fallback.tsx";
-import { StageMarks } from "./marks.tsx";
 import { levelOf } from "./level.ts";
 
 /** The 2D stage's canvas, with Pixi. */
@@ -40,17 +39,11 @@ export function Stage(props: StageProps) {
   const [able] = useState(() => Theatre !== undefined && (props.table.drawsFlat === true ? typeof location !== "undefined" : !unavailable()));
   const drawable = !useLostPart(Theatre?.part ?? null) && able;
   const replay = useMemo(() => beatsOnly(props.replay), [props.replay]);
+  if (Theatre === undefined || !drawable) return <StandardStage {...props} />;
   return (
-    <>
-      {Theatre === undefined || !drawable ? (
-        <StandardStage {...props} />
-      ) : (
-        <TheatreFallback fallback={<StandardStage {...props} />}>
-          <Theatre {...props} replay={replay} />
-        </TheatreFallback>
-      )}
-      <StageMarks scene={props.scene} />
-    </>
+    <TheatreFallback fallback={<StandardStage {...props} />}>
+      <Theatre {...props} replay={replay} />
+    </TheatreFallback>
   );
 }
 

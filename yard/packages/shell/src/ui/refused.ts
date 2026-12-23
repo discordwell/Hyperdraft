@@ -24,8 +24,11 @@ export const SHUT = `button:disabled, [aria-disabled=true], [${ATTR.whyNot}]`;
 /** The mark a thing carries that takes no press now, with why in a word or two, as it is said where it is pressed. */
 export const whyNot = (words: string | null | undefined): Readonly<Record<string, string>> => (words == null || words === "" ? {} : { [ATTR.whyNot]: words });
 
+/** On the part of a thing that says what it lacks (its price): there a finger is told why, not under itself. */
+export const WHY_AT = "data-why-at";
+
 /** A card of the hand: a finger's tap on one that can go nowhere reads it, and is no press refused. */
-const IN_HAND = "[data-hand-card], [data-card-zone=hand]";
+const IN_HAND = "[data-hand-card], [data-card-zone=hand], [data-raised]";
 /** How far over a finger the foot of what is said there stands, in design px. */
 export const OVER_FINGER = 30;
 /** How far a finger may move, in the window's px, and how long it may stay down, and still be a tap. */
@@ -38,6 +41,12 @@ export type RefusedWorld = {
   readonly say: (why: string, at: Refusal, finger: boolean) => void;
 };
 
+/** What is seen of a thing that refuses: a card of the hand that is raised is seen over its row, its control under it. */
+function seenOf(thing: HTMLElement, doc: Document): HTMLElement {
+  const uid = thing.closest("[data-hand-card]")?.getAttribute("data-hand-card");
+  return (uid == null ? null : doc.querySelector<HTMLElement>(`[data-raised="${uid}"]`)) ?? thing;
+}
+
 /** Answers every press on what refuses it. Returns the uninstall. */
 export function watchRefused(world: RefusedWorld, doc: Document = document): () => void {
   let tap: { readonly id: number; readonly x: number; readonly y: number; readonly at: number } | null = null;
@@ -49,11 +58,13 @@ export function watchRefused(world: RefusedWorld, doc: Document = document): () 
     const why = thing.closest(`[${ATTR.whyNot}]`)?.getAttribute(ATTR.whyNot) ?? null;
     const at: Refusal = { why, x: e.clientX, y: e.clientY };
     if (!thing.dispatchEvent(new CustomEvent(REFUSES, { bubbles: true, cancelable: true, detail: at }))) return;
-    if (why !== null) world.say(why, at, finger);
+    const part = finger ? thing.querySelector(`[${WHY_AT}]`)?.getBoundingClientRect() : undefined;
+    if (why !== null) part === undefined ? world.say(why, at, finger) : world.say(why, { why, x: part.left + part.width / 2, y: part.top }, false);
     if (!world.moves()) return;
-    thing.removeAttribute(REFUSED);
-    void thing.offsetWidth;
-    thing.setAttribute(REFUSED, "");
+    const seen = seenOf(thing, doc);
+    seen.removeAttribute(REFUSED);
+    void seen.offsetWidth;
+    seen.setAttribute(REFUSED, "");
   };
   const down = (e: PointerEvent): void => {
     if (e.button !== 0) return;

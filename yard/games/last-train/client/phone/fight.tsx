@@ -20,16 +20,16 @@
 // (art.tsx `RAIL_ROW`), so the rect is as tall as puts that row on the layout's rail; the app clips what falls under
 // the box. Pure: no React, no DOM.
 
-import type { CardMark, DesignBox, Point, Rect } from "../../../../packages/shell/src/game.ts";
+import type { DesignBox, Point, Rect } from "../../../../packages/shell/src/game.ts";
 import type { Said } from "../../../../packages/shell/src/ui/Caption.tsx";
 import type { LeverPlace } from "../layout.tsx";
-import { CAR, COUPLING, DROP_UNDER, FLATCARS_MOST, LEVER, RIDER, crateRect, isRider, leverPress, leverRows, spread, withComing, standsOn } from "../layout.tsx";
+import { CAR, COUPLING, DECK, DROP_UNDER, FLATCARS_MOST, LEVER, RIDER, crateRect, isRider, leverPress, leverRows, spread, stature, withComing, standsOn } from "../layout.tsx";
 import type { Aspect, CarSpot, FoePlace, FoeSpot, LayoutInput, Spot, TrainLayout } from "../shape.tsx";
 import { SIGHT } from "../ahead.tsx";
 import { PURSE_SIGN } from "../clopper.tsx";
 import { reachOf } from "../reach.ts";
 import { cardSides } from "../sides.ts";
-import { ART, FIG, MORE, firstSign } from "../shape.tsx";
+import { ART, FIG } from "../shape.tsx";
 import { BAR_H, FOOT, GAP, SIDE, TAP, TEXT_LEAST, lerp, lineH, meets, phoneFy, textW, wrap } from "./rect.tsx";
 
 // ---- the fight's measures on a phone ---------------------------------------------------------------------------------
@@ -94,7 +94,6 @@ const CAR_MOST = 0.735;
 const ALONG_FROM = 0.42;
 const ALONG_SEEN = 0.8;
 /** Daisy on the engine's footplate (layout.tsx `DECK`, `COW`). */
-const DECK = { left: 0.51, right: 0.745, floor: 0.6 } as const;
 const COW = 0.31;
 /**
  * An intent's room over a head: its drawn chips stand `INTENT.gap` over the head, and their press room reaches as far
@@ -192,7 +191,9 @@ export function phoneLeverPlace(size: { readonly w: number; readonly h: number }
  * there is room, else over its plate's end), every pressed part a finger's size.
  */
 export function phoneTrainLayout(box: Pick<DesignBox, "size">, input: LayoutInput, aspect: Aspect): PhoneTrainLayout {
-  const ways: readonly Way[] = [...(phoneRows(box.size.w, box.size.h).clear ? ([true, false] as const).flatMap((whole) => [{ column: "apart", whole }, { column: "joined", whole }] as const) : []), { gaugeAt: "ground", beside: false }, { gaugeAt: "ground", beside: true }, { gaugeAt: "rail", beside: false }, { gaugeAt: "band", beside: false }];
+  // Two as wide as the Hangman and the Hook Car on the lowest phone leave no room for two rows of chips: joined, they have it.
+  const lowBox = ([false, true] as const).flatMap((joins) => LOW_WAYS.map((x) => ({ ...x, joins })));
+  const ways: readonly Way[] = [...(phoneRows(box.size.w, box.size.h).clear ? COLUMNS : []), ...lowBox];
   let best: ReturnType<typeof arrange> | null = null;
   for (const which of ways) {
     const way = arrange(box, input, aspect, which);
@@ -220,7 +221,10 @@ type GaugeAt = "ground" | "rail" | "band";
  * plates of the row over it, and shows nearly all of itself beside the next (`OVERLAP`). Else as a low box has it: the piles beside the gauge, foes ahead on the
  * rail; `beside`: a lone foe alongside's plate gives up what its intent takes, which stands at the plate's right.
  */
-type Way = { readonly column: "apart" | "joined"; readonly whole: boolean } | { readonly column?: never; readonly gaugeAt: GaugeAt; readonly beside: boolean };
+type Way = { readonly column: "apart" | "joined"; readonly whole: boolean } | (LowWay & { readonly column?: never; /** Two foes alongside draw what they mean to do joined, as three do. */ readonly joins: boolean });
+type LowWay = { readonly gaugeAt: GaugeAt; readonly beside: boolean };
+const COLUMNS: readonly Way[] = ([true, false] as const).flatMap((whole) => [{ column: "apart", whole }, { column: "joined", whole }] as const);
+const LOW_WAYS: readonly LowWay[] = [{ gaugeAt: "ground", beside: false }, { gaugeAt: "ground", beside: true }, { gaugeAt: "rail", beside: false }, { gaugeAt: "band", beside: false }];
 
 /** How near two figures side by side stand, as a share of what they take side by side: with room, and three great ones in a crowd. */
 const OVERLAP = { whole: 0.9, crowd: 0.55 } as const;
@@ -278,7 +282,7 @@ function arrange(box: Pick<DesignBox, "size">, input: LayoutInput, aspect: Aspec
   const flatcars = Math.max(0, Math.min(FLATCARS_MOST, Math.floor(input.flatcars)));
   // A foe ahead on the rail stands under the bar with what it means to do over its head.
   const usual = !column && input.foes.some((f) => f.place.at === "ahead") ? Math.min(rows.foeH, rail - BAR_H - 2 - INTENT_OVER) : rows.foeH;
-  const foeH = (kind: string): number => usual * (!isRider(kind) ? 1 : column ? 1 : Math.max(1, Math.min(RIDER, (rail - BAR_H - 2) / usual, (alongFeet - rail - DROP_UNDER - 1) / usual)));
+  const foeH = (kind: string): number => usual * (!isRider(kind) ? stature(kind) : column ? 1 : Math.max(1, Math.min(RIDER, (rail - BAR_H - 2) / usual, (alongFeet - rail - DROP_UNDER - 1) / usual)));
   const wide = (art: string): number => {
     const a = aspect(art);
     return Number.isFinite(a) && a > 0 ? a : 1;
@@ -359,7 +363,7 @@ function arrange(box: Pick<DesignBox, "size">, input: LayoutInput, aspect: Aspec
 
   // ---- Daisy, whole on the footplate at the train's scale
   const heroH = Math.max(COW * Eh, HERO_LEAST_PX);
-  const heroFeet = { x: x0 + ((DECK.left + DECK.right) / 2) * El, y: rail - Eh + DECK.floor * Eh };
+  const heroFeet = { x: x0 + DECK.at * El, y: rail - Eh + DECK.floor * Eh };
   const standing = (feet: Point, w: number, h: number): Rect => ({ x: feet.x - w / 2, y: feet.y - h, w, h });
   const heroBox = standing(heroFeet, heroH * wide(ART.hero), heroH);
 
@@ -488,8 +492,8 @@ function arrange(box: Pick<DesignBox, "size">, input: LayoutInput, aspect: Aspec
   const taken: readonly Rect[] = [bar, heroPlate, heat, dragCount, gauge, ...piles, band, ...leverAll, ...placed.map((f) => f.plate), ...cars.map((c) => c.chip)];
   const pad = (TAP - INTENT.h) / 2;
   type Meant = FoeSpot["intent"];
-  /** On a low box foes ahead side by side draw their intents joined, each over its own head or beside its own figure; so do three alongside. */
-  const joined = (f: Placed): boolean => (column ? !f.row && way.column === "joined" : f.place.at === "ahead" ? ahead.length > 1 : f.place.at === "alongside" && ground.length > 2);
+  /** On a low box foes ahead side by side draw their intents joined, each over its own head or beside its own figure; so do three alongside, and two where they must (`joins`). */
+  const joined = (f: Placed): boolean => (column ? !f.row && way.column === "joined" : f.place.at === "ahead" ? ahead.length > 1 : f.place.at === "alongside" && ground.length > (way.joins ? 1 : 2));
   const at = (f: Placed, y: number): Meant => (joined(f) ? { x: inBox(f.feet.x, JOINED_W), y, w: JOINED_W } : { x: inBox(f.feet.x, INTENT.w), y });
   /**
    * Where a foe's intent stands: in the first of its rows (over its head, over its plate, beside its plate, and for a foe
@@ -581,7 +585,10 @@ function arrange(box: Pick<DesignBox, "size">, input: LayoutInput, aspect: Aspec
   // row on the ground that does not fit.
   const [ahead1, ...more] = l.foes.filter((f) => f.place.at === "ahead");
   const crossed = more.length === 0 ? 0 : [ahead1!, ...more].filter((f, _i, all) => besideFigure(f.box, f.intent.x) > BESIDE || all.some((o) => o !== f && besideFigure(o.box, f.intent.x) < besideFigure(f.box, f.intent.x))).length;
-  return { l, unplaced: unplacedNow + crossed + (column && n > 0 && stood === null ? 1 : 0) };
+  // So is what one beside the train means to do where it stands off its picture and its plate, at the other end of the ground.
+  // Regression (2026-12-23): on the lowest phone the Hook Car's stood 400 px from it, under the engine.
+  const astray = l.foes.filter((f) => f.place.at === "alongside" && besideFigure(f.box, f.intent.x) > (f.intent.w ?? INTENT.w) / 2 && besideFigure(f.plate, f.intent.x) > (f.intent.w ?? INTENT.w) / 2).length;
+  return { l, unplaced: unplacedNow + crossed + astray + (column && n > 0 && stood === null ? 1 : 0) };
 }
 
 /**
@@ -731,8 +738,8 @@ export const TAB_GAP = 3;
 export const TAB_STUB = 26;
 /** The most a tab grows past its name's need, so a short hand is not a row of wide empty tabs. */
 export const TAB_MOST = 150;
-/** What a card gives, on its tab: the signs' size, and the row they stand in. */
-export const TAB_SIGN = { px: 14, h: 16 } as const;
+/** What a card gives, on its tab: the signs' size and the least of it, and the row they stand in. */
+export const TAB_SIGN = { px: 14, least: 12, h: 16 } as const;
 
 /**
  * How the hand's tabs are written: the name's size and most lines, and whether what the card gives stands under its name
@@ -750,12 +757,6 @@ export function nameNeed(name: string, { px, lines, over }: TabWriting): number 
   let per = Math.max(0, ...name.split(/\s+/).map((x) => x.length));
   while (wrap(name, px, textW(per, px, "slip") + 0.01, "slip").lines > lines) per++;
   return Math.ceil(Math.max(textW(per, px, "slip"), over ? TAB_COST + TAB_GAP + 2 * TAB_SIGN.px : 0) + beside(over));
-}
-
-/** The signs of `row` that stand whole in `room`: all, else its first with the dots where words are left out, else the dots. */
-export function signsIn(row: readonly CardMark[], room: number): readonly CardMark[] {
-  const wide = (r: readonly CardMark[]): number => r.reduce((w, m) => w + (m.glyph === undefined ? 0 : TAB_SIGN.px * 0.92) + textW(m.text?.length ?? 0, TAB_SIGN.px, "digits"), (r.length - 1) * TAB_SIGN.px * 0.36);
-  return [row, firstSign(row), [MORE]].find((r) => wide(r) <= room) ?? [];
 }
 
 /** The hand's tabs: where each card's tab stands in the tabs' row (relative to it), and how they were fitted. */

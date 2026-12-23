@@ -31,7 +31,7 @@ import { fellAt } from "./land.tsx";
 import { saysPay } from "./offer.ts";
 import { OFF_CARS, RIDER_TALL, SUNK, drawnTrain } from "./road.tsx";
 import { INK } from "./skin.tsx";
-import { stopOf } from "./stop.tsx";
+import { stopOf } from "./stopnow.ts";
 import type { LtObs, Model, RunTrain } from "./shape.tsx";
 import { ART, FIG, VALUE, ZONE, atStation, keptDeck, pageObs } from "./shape.tsx";
 
@@ -39,8 +39,8 @@ import { ART, FIG, VALUE, ZONE, atStation, keptDeck, pageObs } from "./shape.tsx
 export const GOES = {
   /** A card or a fitting from where it lay to the bar. */
   flies: 420,
-  /** Before a card on offer goes, the conductor's punch clips it. */
-  clips: 90,
+  /** Before a card on offer goes, the conductor's punch clips it: long enough to be seen by somebody who looks at the card. */
+  clips: 240,
   /** Before that the page left stands still: while the bolts of a card made better are turned and its old words come off, and while one given up falls off it. */
   turns: 360,
   drops: 230,
@@ -277,19 +277,34 @@ function fly(box: HTMLElement, from: Placed, to: Spot, size: number, ms: number,
 
 /** The conductor's punch, as it cuts: a cow's bell, 24 px square. */
 const BELL = "M9 3.5h6v2.3c2 .8 3.2 2.7 3.2 5V16l2.3 3h-17l2.3-3v-5.2c0-2.3 1.2-4.2 3.2-5zM10 20h4a2 2 0 0 1-4 0z";
-const bellAs = (fill: string): string => `url("data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="${BELL}" fill="${fill}"/></svg>`)}")`;
+const bellAs = (paint: string): string => `url("data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="${BELL}" ${paint}/></svg>`)}")`;
+const EDGE = `stroke="${INK.plumDeep}" stroke-width="2.4" stroke-linejoin="round"`;
 
-/** A card taken is a ticket, and is clipped: the hole is in it from the press on, it gives a little in the punch, and what was cut out drops. */
+/** A card taken is a ticket, and is clipped: the hole is in it from the press on and goes with it, the punch presses it down and lets it up, and what was cut out jumps off it and drops. */
 function clipped(box: HTMLElement, at: Placed, ms: number): void {
-  const [size, x, y] = [Math.max(14, at.w * 0.13), at.w * 0.8, at.h * 0.2];
-  Object.assign(box.style, { maskImage: `${bellAs("black")}, linear-gradient(black, black)`, maskSize: `${size}px ${size}px, calc(100% + 80px) calc(100% + 80px)`, maskPosition: `${x - size / 2}px ${y - size / 2}px, -40px -40px`, maskRepeat: "no-repeat", maskComposite: "exclude", maskClip: "no-clip" });
-  box.animate([{ rotate: "0deg" }, { rotate: "-1.6deg", offset: 0.35 }, { rotate: "0deg" }], { duration: ms, easing: "ease-out" });
-  const cut = document.createElement("div");
-  cut.setAttribute("aria-hidden", "true");
+  const [size, x, y] = [at.w * 0.27, at.w * 0.78, at.h * 0.24];
+  Object.assign(box.style, { maskImage: `${bellAs('fill="black"')}, linear-gradient(black, black)`, maskSize: `${size}px ${size}px, calc(100% + 80px) calc(100% + 80px)`, maskPosition: `${x - size / 2}px ${y - size / 2}px, -40px -40px`, maskRepeat: "no-repeat", maskComposite: "exclude", maskClip: "no-clip" });
+  const bell = (left: number, top: number, paint: string): HTMLElement => {
+    const b = document.createElement("div");
+    b.setAttribute("aria-hidden", "true");
+    Object.assign(b.style, { position: "absolute", left: `${left - size / 2}px`, top: `${top - size / 2}px`, width: `${size}px`, height: `${size}px`, background: `${bellAs(paint)} 0 0 / 100% 100%`, zIndex: OVER, pointerEvents: "none" });
+    return b;
+  };
+  // The hole has an inked edge, as everything cut has: it is seen on a dark picture and on the land behind it.
+  box.append(bell(x, y, `fill="none" ${EDGE}`));
+  box.animate([{ scale: 1, rotate: "0deg", easing: "ease-out" }, { scale: 0.92, rotate: "-3.5deg", offset: 0.22, easing: "cubic-bezier(.3, 0, .3, 1.6)" }, { scale: 1, rotate: "0deg", offset: 0.8 }, { scale: 1, rotate: "0deg" }], { duration: ms });
+  const cut = bell(at.x - at.w / 2 + x, at.y - at.h / 2 + y, `fill="${INK.bone}" ${EDGE}`);
   cut.setAttribute("data-going", "");
-  Object.assign(cut.style, { position: "absolute", left: `${at.x - at.w / 2 + x - size / 2}px`, top: `${at.y - at.h / 2 + y - size / 2}px`, width: `${size}px`, height: `${size}px`, background: `${bellAs(INK.bone)} 0 0 / 100% 100%`, zIndex: OVER, pointerEvents: "none" });
   box.after(cut);
-  gone(cut, cut.animate([{ translate: "0 0", rotate: "0deg", easing: "cubic-bezier(.4, 0, 1, .7)" }, { translate: `${size * 0.7}px ${size * 6}px`, rotate: "110deg", opacity: 0 }], { duration: ms * 4, fill: "both" }));
+  gone(cut, cut.animate(
+    [
+      { translate: "0 0", rotate: "0deg", easing: "cubic-bezier(.2, .7, .5, 1)" },
+      { translate: `${size * 0.7}px ${size * -0.8}px`, rotate: "50deg", offset: 0.3, easing: "cubic-bezier(.5, 0, .9, .6)" },
+      { opacity: 1, offset: 0.85 },
+      { translate: `${size * 1.9}px ${size * 5}px`, rotate: "230deg", opacity: 0 },
+    ],
+    { duration: ms * 3, fill: "both" },
+  ));
 }
 
 /** What takes something in gives by a hair under it, and stands again. */
@@ -342,7 +357,7 @@ export function kindOf(m: Model): "chart" | "reward" | "stop" | "fight" | "other
 }
 
 /** Whether a page is one of those she stands beside (near.ts): what lies there rolls off behind her as she goes on. */
-const besideHer = (o: LtObs): boolean => o.inner.screen.view === "fence" || o.inner.screen.view === "study" || atStation(o);
+export const besideHer = (o: LtObs): boolean => o.inner.screen.view === "fence" || o.inner.screen.view === "study" || atStation(o);
 
 /** What a reward's page offers now, by name: another offer on the same page comes in as the first did. */
 export function offerOf(o: Observation | undefined): string {
@@ -391,8 +406,8 @@ function boards(app: HTMLElement, key: RiderKey, was: RunTrain, now: RunTrain): 
   return { key, ...held(she, app), rail, seat: { x: car.x, y: car.y - car.h / 2 + SUNK * car.h, h } };
 }
 
-/** Before the page that comes is drawn: copies of what goes, as it stands on the page that is there. */
-function lift(bar: HTMLElement, was: Model, now: Model): Lifted | null {
+/** Before the page that comes is drawn: copies of what goes, as it stands on the page that is there. `by`: the key of the step that went from it. */
+function lift(bar: HTMLElement, was: Model, now: Model, by: string | null): Lifted | null {
   const app = appOf();
   const [a, b] = [pageObs(was), pageObs(now)];
   const root = bar.parentElement;
@@ -439,7 +454,7 @@ function lift(bar: HTMLElement, was: Model, now: Model): Lifted | null {
     if (onLand) for (const x of copy.querySelectorAll<HTMLElement>("[data-rolls]")) x.style.visibility = "visible";
     for (const x of copy.querySelectorAll<HTMLElement>("[data-took]")) x.style.visibility = "hidden";
     for (const el of took) delete el.dataset["took"];
-    page = { copy, how, pulled: left === "reward" && took.length === 0 };
+    page = { copy, how, pulled: by !== null && app.querySelector(`[data-region="lever"] [data-action-key="${by}"]`) !== null };
   }
   // The shell keeps a picture of the page itself, and what goes from it is not in that (turn.tsx). Regression (a film,
   // 2026-12-23): the card taken last before the Devil's scene stood in the page that faded and flew over it.
@@ -606,6 +621,7 @@ export function useTakenOver(scene: RefObject<HTMLElement | null>, offers: reado
       const lay = copy.querySelectorAll<HTMLElement>("[data-lies-on-floor]")[nth];
       if (lay !== undefined) lay.style.visibility = "hidden";
     }
+    if (took === undefined) goesOver(copy, pace);
     const hole = (x: number, y: number, w: number, h: number): string => {
       const p = (a: number, b: number) => `${a * 100}% ${b * 100}%`;
       return `polygon(evenodd, ${p(0, 0)}, ${p(1, 0)}, ${p(1, 1)}, ${p(0, 1)}, ${p(0, 0)}, ${p(x, y)}, ${p(x + w, y)}, ${p(x + w, y + h)}, ${p(x, y + h)}, ${p(x, y)})`;
@@ -741,12 +757,15 @@ function leave(page: NonNullable<Lifted["page"]>, app: HTMLElement, bar: HTMLEle
   const { copy, how, pulled } = page;
   leaving?.remove();
   leaving = copy;
+  if (pulled) goesOver(copy, pace);
   if (how === "closes") {
     app.append(copy);
     copy.style.zIndex = "calc(var(--z-flight) - 1)";
     const { x, y } = sheAt(app);
     const far = Math.hypot(Math.max(x, app.offsetWidth - x), Math.max(y, app.offsetHeight - y));
-    const closes = copy.animate([{ clipPath: `circle(${far}px at ${x}px ${y}px)` }, { clipPath: `circle(0px at ${x}px ${y}px)` }], { duration: GOES.closes * pace, delay: stays, easing: "cubic-bezier(.45, 0, .25, 1)", fill: "both" });
+    // The lever's corner is the farthest from her and goes first: where it was pulled the page sets off slower, so that the arm is seen to land.
+    const easing = pulled ? "cubic-bezier(.75, 0, .25, 1)" : "cubic-bezier(.45, 0, .25, 1)";
+    const closes = copy.animate([{ clipPath: `circle(${far}px at ${x}px ${y}px)` }, { clipPath: `circle(0px at ${x}px ${y}px)` }], { duration: GOES.closes * pace, delay: stays, easing, fill: "both" });
     gone(copy, closes);
     return [closes];
   }
@@ -766,15 +785,17 @@ function leave(page: NonNullable<Lifted["page"]>, app: HTMLElement, bar: HTMLEle
   const goes = [...copy.querySelectorAll<HTMLElement>("[data-rolls], [data-lies]")].filter((x) => x.parentElement?.closest("[data-rolls]") === null).map((x) => x.animate([{ translate: "0 0" }, { translate: "-108vw 0" }], rolls));
   for (const x of copy.querySelectorAll<HTMLElement>("[data-wall]")) goes.push(x.animate([{ translate: "0 0" }, { translate: "104vw 0" }], { ...rolls, easing: "cubic-bezier(.7, 0, .8, .5)" }));
   for (const x of copy.querySelectorAll<HTMLElement>("[data-page-head]")) goes.push(x.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 120 * pace, delay: stays, fill: "both" }));
-  // The lever that was pulled goes over with the page it was pulled on, from where the hand let go of it.
-  for (const x of pulled ? copy.querySelectorAll<SVGElement>("[data-arm]") : []) {
-    const from = Number(/rotate\(([\d.]+)/.exec(x.getAttribute("transform") ?? "")?.[1] ?? 0);
-    x.animate(ARM_GOES.map(([offset, by]) => ({ offset, transform: `rotate(${offset < ARM_LANDS ? Math.max(from, by) : by}deg)` })), { duration: GOES.pulls * pace, easing: "ease-out", fill: "both" });
-    x.animate([], GOES.pulls * ARM_LANDS * pace).onfinish = () => sayTouch("back", { kind: "control", id: PULLED_HEARD });
-  }
   const stands = copy.animate([{ opacity: 1 }, { opacity: 1 }], { duration: ms, delay: stays });
   gone(copy, stands);
   return [stands, ...goes];
+}
+/** The lever that was pulled goes over with the page it was pulled on, `copy`, from where the hand let go of it. */
+function goesOver(copy: HTMLElement, pace: number): void {
+  const arm = copy.querySelector<SVGElement>("[data-arm]");
+  if (arm === null) return;
+  const from = Number(/rotate\(([\d.]+)/.exec(arm.getAttribute("transform") ?? "")?.[1] ?? 0);
+  arm.animate(ARM_GOES.map(([offset, by]) => ({ offset, transform: `rotate(${offset < ARM_LANDS ? Math.max(from, by) : by}deg)` })), { duration: GOES.pulls * pace, easing: "ease-out", fill: "both" });
+  arm.animate([], GOES.pulls * ARM_LANDS * pace).onfinish = () => sayTouch("back", { kind: "control", id: PULLED_HEARD });
 }
 /** The arm pulled over all its notches, in degrees, as the lever's own moves have it (lever.tsx `PULL`). */
 const ARM_LANDS = 0.64;
@@ -817,7 +838,7 @@ export function useGoings(m: Model, box: DesignBox | null, bar: RefObject<HTMLEl
         const next = store.getSnapshot().model as unknown as Model;
         const [a, b] = [pageObs(seen.model), pageObs(next)];
         if (a === null || b === null || a === b || lifted?.to === b || bar.current === null || paceOf(next.shell) === 0) return;
-        lifted = lift(bar.current, seen.model, next);
+        lifted = lift(bar.current, seen.model, next, store.lastStep()?.key ?? null);
       }),
     [store],
   );

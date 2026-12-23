@@ -5,6 +5,7 @@
 // go aside for it (row.ts `goAside`).
 
 import type { Rect } from "../../game.ts";
+import { LARGER, TIGHT } from "./row.ts";
 
 /** A card's place in the row, from the row's top left. */
 export type HandSpot = Rect & {
@@ -14,6 +15,8 @@ export type HandSpot = Rect & {
   readonly inSight: number;
   /** How many degrees it leans in the row, for cards that stand in something (sand). It stands straight while it is pointed at, read, up or on its way. */
   readonly lean?: number;
+  /** How large this card is raised, where that is its own (a game whose cards are raised each as large as its words need). Absent: as large as every card of the hand. */
+  readonly lifted?: { readonly w: number; readonly h: number };
 };
 
 export type HandLay = {
@@ -23,6 +26,8 @@ export type HandLay = {
   /** The narrowest card that is drawn whole: the narrowest every card of the game reads at with its words at 14 px. */
   readonly whole: number;
   readonly gap?: number;
+  /** The widest a card is drawn where the next one covers a part of it, `w` where absent: narrower, and more of each is left in sight (asked by a game's lead, 2026-12-23, whose cards are far wider whole). */
+  readonly covered?: number;
   /** How wide a raised card is, `RAISED.w` where absent. 0 where it is shown over the row and nobody goes aside (a phone). */
   readonly raised?: number;
 };
@@ -42,13 +47,15 @@ export function layHand(n: number, room: number, lay: HandLay): readonly HandSpo
     return Array.from({ length: n }, (_, i) => ({ x: x0 + i * step, y: 0, w, h: lay.h, narrow, inSight: i < n - 1 ? Math.min(step, w) : w }));
   };
   const gap = lay.gap ?? 10;
-  const eased = Math.min(lay.w, Math.floor((room - gap * (n - 1)) / n));
+  const raised = Math.max(0, lay.raised ?? RAISED.w);
+  // Side by side, one of them can be larger than the rest and all the others stay whole beside it.
+  const beside = raised === 0 ? Number.POSITIVE_INFINITY : Math.floor((room - TIGHT * (n - 1)) / (n - 1 + LARGER));
+  const eased = Math.min(lay.w, Math.floor((room - gap * (n - 1)) / n), beside);
   if (eased >= lay.whole || n === 1) return row(Math.max(NARROW_LEAST, eased), eased + gap, eased < lay.whole);
   // The last card is whole and the raised one is, and each of the others keeps its strip beside them.
-  const raised = Math.max(0, lay.raised ?? RAISED.w);
   const strips = raised === 0 ? n - 1 : Math.max(1, n - 2);
   const free = room - raised;
-  const w = Math.max(NARROW_LEAST, Math.min(lay.w, free - strips * SIGHT));
+  const w = Math.max(NARROW_LEAST, Math.min(lay.covered ?? lay.w, free - strips * SIGHT));
   const step = Math.floor((free - w) / strips);
   // Too many even for that: their names come first, and they give a little of themselves while one of them is raised.
   return row(w, Math.max(1, Math.min(w, step), Math.min(SIGHT, Math.floor((room - w) / (n - 1)))), true);

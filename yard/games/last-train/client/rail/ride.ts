@@ -11,7 +11,6 @@ import type { Carry } from "../../../../packages/shell/src/stage/scenery.ts";
 import FOES from "./foes.json" with { type: "json" };
 import { DROPS_MS } from "../blow.ts";
 import type { Missile } from "./shots.ts";
-import { type Stride, strideAt, swayAt } from "./strides.ts";
 import type { Travel } from "./travel.ts";
 
 const DEG = Math.PI / 180;
@@ -31,21 +30,24 @@ export type Gait = "paws" | "hooves" | "air" | "legs" | "wheels" | "trolley";
  * share of its height: the two are painted with their feet at different places, and this lays their bodies over each
  * other (measured off the finals). `rig`: the rig gear.ts drew by hand onto this very picture, for its wheels or its
  * horse. `wheels`: a machine's seen from a corner, which art/take_in.py does not find, by pose: its middle as shares of
- * the painted part's width and height, its radius as a share of the height, and how narrow it is seen. `round`: its
- * pictures in the game face right, where all others face left. `strikes`: it runs before the train and strikes behind
- * itself, so its blow's picture goes that way and not the way it runs. `burst`: its attack is painted as it lands, the burst
- * in it. `foot`: the middle of its foot in that picture, a share of the picture's width, where the burst or the weapon comes
+ * the painted part's width and height, its radius as a share of the height, and how narrow it is seen; one with something
+ * painted inside it, as the Company Town's have an ox each, has half as much again as its radius, which lays the glint that goes round
+ * on its rim. `round`: its pictures in the game face right, where all others face left. `strikes`: it runs before the
+ * train and strikes behind itself, so its blow's picture goes that way and not the way it runs. `burst`: its attack is painted as it lands, the burst
+ * in it. `rope`: it throws the loop it swings over its head (ropes.ts). `foot`: the middle of its foot in that picture, a share of the picture's width, where the burst or the weapon comes
  * down to the ground and would be read as its foot: he stood up to 190 px further back in his blow than before and after it
  * (measured off the finals, by what both pictures have the same near the ground). `throws`: what a machine strikes with, which crosses to the train while it stays on its rail; a bolt where it does not
  * say. The other parts are art/take-in.ts's alone, which takes what is of one picture away with that picture.
  */
 export type Rig = "engine" | "town" | "model" | "horse";
-type Foe = { readonly gait: Gait; readonly rails?: boolean; readonly stretch?: number; readonly rig?: Rig; readonly round?: boolean; readonly strikes?: "right"; readonly burst?: boolean; readonly foot?: number; readonly throws?: "hook" | Missile; readonly wheels?: Readonly<Record<string, readonly (readonly number[])[]>> };
+type Foe = { readonly gait: Gait; readonly rails?: boolean; readonly stretch?: number; readonly rig?: Rig; readonly round?: boolean; readonly strikes?: "right"; readonly burst?: boolean; readonly rope?: boolean; readonly foot?: number; readonly throws?: "hook" | Missile; readonly wheels?: Readonly<Record<string, readonly (readonly number[])[]>> };
 const foeOf = (art: string): Foe | undefined => (FOES as Readonly<Record<string, unknown>>)[art.replace(/^enemy\//, "")] as Foe | undefined;
 export const gaitOf = (art: string): Gait | null => foeOf(art)?.gait ?? null;
 export const throwsOf = (art: string): "hook" | Missile => foeOf(art)?.throws ?? "iron";
 /** Whether a foe's attack picture is of the blow as it lands, not of a blow held up. */
 export const isBurst = (art: string): boolean => foeOf(art)?.burst === true;
+/** Whether a foe strikes with the rope it swings. */
+export const ropes = (art: string): boolean => foeOf(art)?.rope === true;
 /** Where in the picture of its blow a foe's foot is, as a share of the picture's width, for one whose picture does not show it. */
 export const footOf = (art: string, pose: string): number | null => (pose === "attack" ? (foeOf(art)?.foot ?? null) : null);
 export const rigOf = (art: string): Rig | null => foeOf(art)?.rig ?? null;
@@ -175,7 +177,7 @@ export class Ride {
     for (const [who, f] of this.falling) if (now - f.at > DROPS_MS + 2 * FALLS.bounce) this.falling.delete(who);
     for (const [who, d] of this.dips) if (now - d.at > 700) this.dips.delete(who);
     const t = this.travel.clock;
-    if (t >= this.nextJolt) {
+    if (t >= this.nextJolt && !this.travel.stands) {
       // Now and then the couplings knock on their own, front to back.
       this.jolt(2.6);
       this.nextJolt = t + 4200 + 2600 * frac(Math.sin(t) * 43758.5453);
@@ -187,21 +189,23 @@ export class Ride {
   /** A vehicle `index` places down the line (the engine 0), its middle at `x` and `len` long, on a train drawn at `scale`. */
   vehicle(who: FigureId, index: number, x: number, len: number, scale: number): Carry {
     const { way, clock, pace, rush } = this.travel;
+    // What stands does not sway.
+    const goes = Math.min(1, Math.abs(pace));
     const joint = JOINT;
     // The joint comes from the left with the land, so the front wheels cross it first and each car after the last.
     const front = dip(frac((way - (x - 0.36 * len) / scale) / joint));
     const back = dip(frac((way - (x + 0.36 * len) / scale) / joint));
     const hard = 0.8 + 0.5 * Math.min(1.6, pace - 1);
     const heavy = index === 0 ? 0.75 : 1;
-    const heave = Math.sin(clock / 610 + index * 1.7) * 0.7 + rush * Math.sin(clock / 47 + index * 2.1) * 0.7;
-    let dx = -9 * this.travel.rushAt(index * 62) + 2.2 * Math.sin(clock / 1730) * (1 - rush);
+    const heave = Math.sin(clock / 610 + index * 1.7) * 0.7 * goes + rush * Math.sin(clock / 47 + index * 2.1) * 0.7;
+    let dx = -9 * this.travel.rushAt(index * 62) + 2.2 * Math.sin(clock / 1730) * (1 - rush) * goes;
     for (const j of this.jolts) {
       const n = Math.abs(index - j.from);
       if (index < j.from) dx -= j.size * 0.5 * shove((clock - j.at) / 1000 - n * 0.055) * 0.8 ** n;
       else dx += j.size * shove((clock - j.at) / 1000 - n * 0.055);
     }
-    let dy = (front + back) * 0.85 * hard * heavy + heave * 0.6 * heavy;
-    let turn = ((back - front) * 1.5 * hard * heavy) / Math.max(60, 0.72 * (len / scale)) + 0.14 * DEG * Math.sin(clock / 890 + index * 2.4);
+    let dy = (front + back) * 0.85 * hard * heavy * goes + heave * 0.6 * heavy;
+    let turn = goes * (((back - front) * 1.5 * hard * heavy) / Math.max(60, 0.72 * (len / scale)) + 0.14 * DEG * Math.sin(clock / 890 + index * 2.4));
     const k = this.kicks.get(who);
     if (k !== undefined) {
       const u = (clock - k.at) / 1000;
@@ -237,8 +241,8 @@ export class Ride {
     return -f.high * FALLS.high * Math.abs(Math.sin(b * Math.PI)) * (b < 1 ? 1 : b < 2 ? 0.35 : 0);
   }
 
-  /** A foe keeping up, by its gait, or by `drawn`, the painted drawings it runs in; null for one the shell moves as it is. */
-  foe(who: FigureId, art: string, height: number, salt: number, drawn: Stride | null = null): Carry | null {
+  /** A foe keeping up, by its gait; `drawn`: in painted drawings of its stride; null for one the shell moves as it is. */
+  foe(who: FigureId, art: string, height: number, salt: number, drawn = false): Carry | null {
     const gait = gaitOf(art);
     if (gait === null) return null;
     const { clock, stride, way, rush } = this.travel;
@@ -246,8 +250,8 @@ export class Ride {
     const drift = Math.sin(clock / 1900 + salt * 5) * 7 + Math.sin(clock / 830 + salt * 9) * 3 + rush * 14;
     const beat = (ms: number): number => stride / ms + salt;
     const still = { breathes: false, value: 1 } as const;
-    // What rises and bends is in the drawings.
-    if (drawn !== null) return { dx: drift + swayAt(strideAt(stride, salt), (drawn.wide * height) / drawn.tall), dy: 0, turn: 0, ...still };
+    // What rises, bends and swings is in the drawings (strides.ts).
+    if (drawn) return { dx: drift, dy: 0, turn: 0, ...still };
     switch (gait) {
       case "paws": {
         // Two drawings make the gallop: gathered under itself (its rest) and stretched out (its leap at a car), a bound to

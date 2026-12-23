@@ -61,7 +61,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
   ],
   "t:optional-step": [{ id: "optional-press", q: "Do my symbols go to the optional step on their own?", a: "No. They go to the case unless you press the optional step first.", also: ["how do I fill the optional step", "why didn't the optional step fill"] }],
   "t:passed": [
-    { id: "passed-pay", q: "Do I get less if I beat everyone and leave the steps?", a: "No. The case closes with the same gold and the same choice of a card.", also: ["is fighting worth less than solving", "can I ignore the case and fight"] },
+    { id: "passed-pay", q: "Do I get less if I beat everyone and leave the steps?", a: "No. The case closes with the same money and the same choice of a card.", also: ["is fighting worth less than solving", "can I ignore the case and fight"] },
     { id: "passed-elite", q: "Can I close an elite case just by fighting?", a: "Often, once its last steps are open. Beat the one the case is about for good, and it closes. He may get up once first. A case that goes on without him says so.", also: ["can I kill everyone in an elite fight", "can I beat a boss by fighting"] },
     { id: "need-everyone", q: "Do I have to beat everyone?", a: "No. A case closes when its last step fills, even with enemies still standing.", also: ["must I kill all the enemies", "can I win without killing anybody"] },
   ],
@@ -137,7 +137,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     { id: "snowflake", q: "What does the snowflake on a lead mean?", a: "After its last day the lead is gone for good. Nothing else happens.", also: ["what is the snowflake", "what is the ice symbol on the map", "what is the star shape on a lead"] },
   ],
   "t:sours": [
-    { id: "sour-follow", q: "Can I still follow a lead that has gone sour?", a: `Yes, for ${SOUR_DAYS} days. It is harder and pays its gold, but no card.`, also: ["what does soured mean", "is a sour lead worth it"] },
+    { id: "sour-follow", q: "Can I still follow a lead that has gone sour?", a: `Yes, for ${SOUR_DAYS} days. It is harder and pays its money, but no card.`, also: ["what does soured mean", "is a sour lead worth it"] },
     { id: "lemon", q: "What does the lemon on a lead mean?", a: `After its last day the lead comes back harder, for ${SOUR_DAYS} more days, and pays no card.`, also: ["what is the lemon", "what is the yellow fruit on a lead"] },
   ],
   "t:consequence": [

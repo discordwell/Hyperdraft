@@ -60,7 +60,7 @@ export type Locate = (selector: string) => Rect | null;
 export type Capture = (selector: string) => Element | null;
 
 /** What the page and its readers find a thing by: the contract's marks, and those of the shell's own that say what a thing does or is of. */
-const FOUND_BY = new Set<string>([...Object.values(ATTR), "data-selected", "data-flies", "data-thing", "data-term", "data-setting", "data-offer", "data-opens", "id", "role", "tabindex"]);
+const FOUND_BY = new Set<string>([...Object.values(ATTR), "data-selected", "data-flies", "data-thing", "data-term", "data-setting", "data-offer", "data-opens", "data-raised", "id", "role", "tabindex"]);
 const FOUND_UNDER = ["aria-", "data-tip", "data-hand", "data-peek", "data-drag"] as const;
 
 /** Takes off an element and all in it what a reader or the page finds it by, for a picture of a thing. What a sheet draws it by stays: its kind, a mark's colour. */

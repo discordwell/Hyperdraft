@@ -86,10 +86,11 @@ const TIP_ID = "yard-tip";
 
 /**
  * An open explanation. `from`: the element the mouse was over when a hover opened it (the anchor itself, or a figure
- * whose tooltip stands by its plate). `pinned`: held (a finger's, a right click's, the hold key's), so it stays until a
- * press outside the chain, and the pointer can go into it. `page`: the wiki page of what it explains, or null. `by`:
- * the input that held it. `depth`: 1 for the explanation of a thing or a word on the page, 2 and 3 for those opened
- * inside it (`Tips.goIn`), whose `el` is the word that opened them.
+ * whose tooltip stands by its plate), or the one the keyboard is on. `pinned`: held (a finger's, a right click's, the
+ * hold key's), so it stays until a press outside the chain, and the pointer can go into it. `page`: the wiki page of what
+ * it explains, or null. `by`: the input that held it, and `keys` where the keyboard's focus opened it. `depth`: 1 for the
+ * explanation of a thing or a word on the page, 2 and 3 for those opened inside it (`Tips.goIn`), whose `el` is the word
+ * that opened them.
  */
 export type Open = { readonly id: number; readonly words: TipWords; readonly el: HTMLElement; readonly pinned: boolean; readonly from?: HTMLElement; readonly page?: string | null; readonly by?: InputKind; readonly depth?: number };
 
@@ -100,7 +101,7 @@ export type Held = { readonly id: number; readonly words: TipWords; readonly el:
 type WikiOpener = (page: string) => void;
 
 /** An anchor under the mouse: the element that took the pointer, its words now, and the element its tooltip stands by. */
-export type Hover = { readonly id: number; readonly el: HTMLElement; readonly words: () => TipWords; readonly anchor: () => HTMLElement; readonly reduced: boolean };
+export type Hover = { readonly id: number; readonly el: HTMLElement; readonly words: () => TipWords; readonly anchor: () => HTMLElement; readonly reduced: boolean; readonly rests?: number };
 
 /** A pointer event as the tooltips read it. */
 type PointerAt = { readonly pointerType: string; readonly clientX: number; readonly clientY: number };
@@ -202,7 +203,8 @@ export class Tips {
    * status chip inside its plate) is entered after it and left before it. One hover waits to open at a time.
    */
   private hovered: Hover[] = [];
-  private hoverTimer: ReturnType<typeof setTimeout> | null = null;
+  /** The hovered anchor whose wait runs, or null. */
+  private armed: { readonly id: number; readonly timer: ReturnType<typeof setTimeout> } | null = null;
   /** The hovered anchor whose wait starts on the mouse's next move (`moved`), or null. */
   private waiting: number | null = null;
   /** Where the mouse last was, in client px: a move to the same spot is the page's, not the player's. */
@@ -621,10 +623,12 @@ export class Tips {
    * enter was lost with the element the page took away (React answers the browser's enter only through a leave from the
    * element before, which a removed element never sends). It is entered now, as `hover` does, and its wait starts on the
    * mouse's next move. Regression (the map's fixture, gfx:input tip-open at 1024 by 768): a fight opened under a still
-   * pointer, and the Energy tooltip never opened however the mouse moved on it.
+   * pointer, and the Energy tooltip never opened however the mouse moved on it. Another's wait under way gives way to it:
+   * only the innermost says that the mouse moves on it. Regression (the kit's look at a train game, 2026-12-23): a card came up
+   * under the mouse with one of its words there, and the word said nothing, for the card's own words were waited for.
    */
   movedOn(h: Hover): void {
-    if (this.waiting === h.id || this.hoverTimer !== null || this.open?.id === h.id) return;
+    if (this.waiting === h.id || this.armed?.id === h.id || this.open?.id === h.id) return;
     if (this.hovered.some((x) => x.id === h.id && x.el === h.el && x.el.isConnected)) return;
     this.hover(h);
   }
@@ -709,12 +713,14 @@ export class Tips {
     // Nor over a card being dragged.
     if (this.hushed || this.open?.pinned === true || dragging()) return;
     if (h.reduced) this.show(h.id, h.words(), h.anchor(), false, h.el);
-    else
-      this.hoverTimer = setTimeout(() => {
-        this.hoverTimer = null;
+    else {
+      const timer = setTimeout(() => {
+        this.armed = null;
         // The page took the element away while its tooltip waited: it opens none.
         if (h.el.isConnected && this.open?.pinned !== true && !dragging()) this.show(h.id, h.words(), h.anchor(), false, h.el);
-      }, TIP_HOVER_MS);
+      }, h.rests ?? TIP_HOVER_MS);
+      this.armed = { id: h.id, timer };
+    }
   }
   /**
    * The open tooltip's anchor, or the element the mouse was over when it opened, has left the page: the tooltip closes.
@@ -736,8 +742,8 @@ export class Tips {
     if (this.open?.id === id) this.clear();
   }
   private disarm(): void {
-    if (this.hoverTimer !== null) clearTimeout(this.hoverTimer);
-    this.hoverTimer = null;
+    if (this.armed !== null) clearTimeout(this.armed.timer);
+    this.armed = null;
   }
   /**
    * The part of the page that holds the open explanation's anchor scrolled (`over`: whether `el` is in what scrolled).
@@ -853,11 +859,11 @@ let quietFocus: Element | null = null;
  * opened it, and a tooltip opened by that focus would stand over the page the player went back to (ask G2-tip-escape:
  * after Escape closed the settings, the Settings button's tooltip stayed over the third foe's intent).
  */
-export function focusQuietly(el: HTMLElement | null): void {
+export function focusQuietly(el: HTMLElement | null, how?: FocusOptions): void {
   if (el === null || typeof el.focus !== "function") return;
   quietFocus = el;
   try {
-    el.focus();
+    el.focus(how);
   } finally {
     quietFocus = null;
   }
@@ -926,6 +932,8 @@ export type TipOpts = {
   readonly focusOpens?: boolean;
   /** False: neither the pointer nor the keyboard passing over it opens it, and it is still held open by a right click or a finger. */
   readonly hovers?: boolean;
+  /** How long the mouse is on it before it opens, in ms, where that is longer than `TIP_HOVER_MS`: for what is said beside something that is read first. */
+  readonly rests?: number;
   readonly anchor?: () => HTMLElement | null;
   /**
    * Whether the anchor acts when tapped (touch rule 2): its words open on a hold, and its tap is its own. False: it only
@@ -1020,7 +1028,7 @@ export function useTip(words: TipWords, opts: TipOpts = {}): TipProps {
       if (e.pointerType !== "mouse") return;
       const el = e.currentTarget;
       if (opts.hovers === false) return;
-      tips.hover({ id: id.current, el, words: () => wordsRef.current, anchor: () => opts.anchor?.() ?? el, reduced: opts.reduced === true });
+      tips.hover({ id: id.current, el, words: () => wordsRef.current, anchor: () => opts.anchor?.() ?? el, reduced: opts.reduced === true, ...(opts.rests === undefined ? {} : { rests: opts.rests }) });
     },
     onPointerLeave: (e) => {
       if (e.pointerType !== "mouse") return;
@@ -1032,7 +1040,7 @@ export function useTip(words: TipWords, opts: TipOpts = {}): TipProps {
       if ((e.target as Element).closest("[data-tip]") !== e.currentTarget) return;
       const el = e.currentTarget;
       if (opts.hovers === false) return;
-      tips.movedOn({ id: id.current, el, words: () => wordsRef.current, anchor: () => opts.anchor?.() ?? el, reduced: opts.reduced === true });
+      tips.movedOn({ id: id.current, el, words: () => wordsRef.current, anchor: () => opts.anchor?.() ?? el, reduced: opts.reduced === true, ...(opts.rests === undefined ? {} : { rests: opts.rests }) });
     },
     onPointerDown: (e) => {
       by.current = e.pointerType;
@@ -1052,7 +1060,8 @@ export function useTip(words: TipWords, opts: TipOpts = {}): TipProps {
       // Focus from the keyboard opens it at once; a click's focus leaves it to the pointer, and focus given back by a
       // closing layer opens nothing (`focusQuietly`).
       if (quietFocus === e.currentTarget) return;
-      if (opts.focusOpens !== false && opts.hovers !== false && e.currentTarget.matches(":focus-visible")) tips.show(id.current, wordsRef.current, e.currentTarget, false);
+      const el = e.currentTarget;
+      if (opts.focusOpens !== false && opts.hovers !== false && el.matches(":focus-visible")) tips.show(id.current, wordsRef.current, opts.anchor?.() ?? el, false, el, { by: "keys" });
     },
     onBlur: () => {
       if (tips.get()?.pinned !== true) tips.hide(id.current);
@@ -1534,7 +1543,7 @@ function Explanation(props: {
   // A finger's explanation is touchable, its controls a finger wide (on the phone form a design px is a CSS px).
   const finger = props.phone || props.input === "touch" || o.by === "touch";
   // A hover is the mouse's whatever was used last: after Escape it is not told the key that holds it (2026-12-22).
-  const reads = props.input === "keys" && o.from !== undefined ? "mouse" : props.input;
+  const reads = props.input === "keys" && o.by !== "keys" ? "mouse" : props.input;
   const tap = finger ? TOUCH_MIN : 28;
   const page = pageOfOpen(o);
   const toWiki = held && hasPage(page);

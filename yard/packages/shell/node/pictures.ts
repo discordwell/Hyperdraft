@@ -68,7 +68,8 @@ export function measuredBy(file: string): string {
   return idle ?? file;
 }
 
-const run = (cmd: string, args: readonly string[], fed?: Uint8Array): Promise<Buffer> =>
+/** What a program writes, fed this. */
+export const run = (cmd: string, args: readonly string[], fed?: Uint8Array): Promise<Buffer> =>
   new Promise((ok, no) => {
     const child = execFile(cmd, [...args], { encoding: "buffer", maxBuffer: 1 << 26 }, (e, out) => (e === null ? ok(out) : no(e)));
     if (fed === undefined) return;
@@ -119,7 +120,7 @@ export async function shareOf(file: string, table: SentTable, cache: string): Pr
 }
 
 /** At most this many encodes at once. */
-function pool(n: number): <T>(job: () => Promise<T>) => Promise<T> {
+export function pool(n: number): <T>(job: () => Promise<T>) => Promise<T> {
   let free = n;
   const waiting: (() => void)[] = [];
   return async (job) => {

@@ -20,10 +20,11 @@ import { game } from "../content/index.ts";
 import { fitting } from "../content/keys.ts";
 import { LOGO } from "./art.tsx";
 import { HERO, TrainBar } from "./chart.tsx";
-import { Clopper, Drawn } from "./clopper.tsx";
+import { CARD_ASPECT, Clopper, Drawn } from "./clopper.tsx";
 import { TAGGED_HEARD } from "./going.ts";
+import { useKeysGoOn } from "./keys.ts";
 import type { StationLay } from "./near.ts";
-import { CARD_ASPECT, ON_PLATFORM, stationLay } from "./near.ts";
+import { ON_PLATFORM, stationLay } from "./near.ts";
 import { WARE, placed } from "./near.tsx";
 import type { LtObs, Shape } from "./shape.tsx";
 import { FIG, VALUE, atStation, pageObs } from "./shape.tsx";
@@ -53,6 +54,7 @@ export function Station(props: Props) {
   const m = props.model;
   const lt = pageObs(m);
   const page = useRef<HTMLDivElement>(null);
+  useKeysGoOn(page);
   const says = useTip({ title: "Station", line: "Heal here, or upgrade a card." }, { page: "t:water" });
   const fromShed = m.before?.inner.screen.view === "study";
   useLayoutEffect(() => {

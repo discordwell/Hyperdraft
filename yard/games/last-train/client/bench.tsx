@@ -1,6 +1,6 @@
 // Her own deck laid out on the flatcar close by, a card of each kind once with how many there are of it: to have one
 // taken or sold at the Cash Cow's (outs.tsx), to give one at a stop (stop.tsx), and to make one better in the engine shed
-// (shed.tsx). near.ts says where everything stands: up to seven in a row, then two rows of seven, then rows that roll.
+// (shed.tsx). near.ts says where everything stands: up to seven in a row (six before the lever), then two rows of them, then rows that roll.
 //
 // Where a card leaves the deck a press picks it: it comes forward, and on the deck's edge under it stands the one button
 // that takes it, with what it costs or pays. A press beside it, Escape or BACK takes nothing (LN539, the owner,
@@ -22,13 +22,15 @@ import type { TipWords } from "../../../packages/shell/src/ui/Tip.tsx";
 import { TAP_WHOLE, useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
 import { paceOf, usePutBack } from "./going.ts";
+import { keysLost, keysTo, useKeysGoOn } from "./keys.ts";
 import { BerthMark, BillOn } from "./marks.tsx";
 import { Count, CutTitle, Tag, press } from "./kit.tsx";
 import type { BenchFor, BenchLay } from "./near.ts";
-import { benchLay } from "./near.ts";
-import { NearCar, Rolls, WARE, comeTo, placed, useArrives } from "./near.tsx";
+import { benchLay, middleIn } from "./near.ts";
+import { NearCar, Reach, Rolls, WARE, comeTo, placed, useArrives } from "./near.tsx";
 import type { LtObs, Model } from "./shape.tsx";
 import { faceOf } from "./shape.tsx";
+import { brought } from "./way.tsx";
 
 /** What a thing pays, on its foot. */
 export const PaysTag = (props: { readonly text: string }) => (
@@ -87,15 +89,19 @@ export function Bench(props: {
   /** Under the title while nothing is picked. */
   readonly under?: string | undefined;
   readonly things: readonly Laid[];
-  /** The way back with nothing taken, or a way on that is a step of the run's own ("Done", "Go back"). */
-  readonly back: { readonly word: string; readonly tip: TipWords; readonly key?: ActionKey | null; readonly on?: () => void; /** It goes on, and stands at the lower right. */ readonly onward?: true };
+  /** The way back with nothing taken, or a step of the run's own that goes back ("Go back"); null where only the lever goes from here. */
+  readonly back: { readonly word: string; readonly tip: TipWords; readonly key?: ActionKey | null; readonly on?: () => void } | null;
+  /** The page's way on is the lever, which stands before the cards or may yet, and whether it is pointed at. */
+  readonly lever?: boolean;
+  readonly leaves?: boolean;
   /** What a press on a card does at once, where nothing is picked first; its words. */
   readonly works?: (t: Laid) => TipWords;
   /** Whether the car is drawn here, or stands on the page already. */
   readonly car?: false;
 }) {
   const { things } = props;
-  const L = benchLay(props.box, things.length, props.what, things.some((t) => t.foot !== undefined));
+  const L = benchLay(props.box, things.length, props.what, { feet: things.some((t) => t.foot !== undefined), lever: props.lever === true });
+  const hers = brought(props.leaves === true);
   const [picked, setPicked] = useState<number | null>(null);
   const page = useRef<HTMLDivElement>(null);
   const list = useRef<HTMLDivElement>(null);
@@ -107,8 +113,8 @@ export function Bench(props: {
   const going = works === undefined ? (things.find((t) => t.uid === picked && t.key !== null) ?? null) : null;
   const at = going === null ? null : L.cards[things.indexOf(going)]!;
   const { back } = props;
-  const leaves = useRef(back.on);
-  leaves.current = back.on;
+  const shuts = useRef(back?.on);
+  shuts.current = back?.on;
   const has = useRef(false);
   has.current = going !== null;
   // Escape puts the card picked back, then shuts the deck: one listener for as long as it is open.
@@ -118,17 +124,21 @@ export function Bench(props: {
       if (e.key !== "Escape" || e.defaultPrevented) return;
       e.preventDefault();
       if (has.current) setPicked(null);
-      else leaves.current?.();
+      else shuts.current?.();
     };
     addEventListener("keydown", shut);
     return () => removeEventListener("keydown", shut);
   }, []);
-  // Picked by the keyboard, the button that takes it is the next thing Enter presses.
+  // Picked by the keyboard, the button that takes it is the next thing Enter presses; put back, the card is.
   const byKey = useRef(false);
+  const was = useRef<number | null>(null);
   useEffect(() => {
-    if (byKey.current && going !== null) take.current?.querySelector("button")?.focus({ preventScroll: true });
+    if (byKey.current && going !== null) keysTo(take.current?.querySelector("button"));
+    else if (picked === null && was.current !== null && keysLost()) keysTo(page.current?.querySelector<HTMLElement>(`[data-control="${TAKE_OUT.pick(was.current)}"]`));
     byKey.current = false;
+    was.current = picked;
   }, [picked]);
+  useKeysGoOn(page);
   // Picked where it is cut by the edge, the card comes whole into sight, with the button under it.
   useEffect(() => {
     if (at === null || L.rolls === null) return;
@@ -150,12 +160,12 @@ export function Bench(props: {
   );
   const taking =
     going === null ? null : (
-      <span ref={take} onClickCapture={once} style={{ position: "absolute", zIndex: 3, ...(L.phone ? { right: 14, top: L.back.y } : { left: Math.max(8, Math.min(props.box.size.w - 8, at!.x + at!.w / 2)), top: at!.y + at!.h + (L.rows === 1 ? 10 : -14) * L.s, translate: "-50% 0" }) }}>
-        <TakeIt t={going} L={L} card={() => page.current?.querySelector('[data-ware][aria-pressed="true"]') ?? null} />
+      <span ref={take} onClickCapture={once} style={{ position: "absolute", zIndex: 3, ...(L.phone ? { right: props.box.size.w - L.to, top: L.back.y } : { left: at!.x + at!.w / 2, top: at!.y + at!.h + (L.rows === 1 ? 10 : -14) * L.s, translate: middleIn(at!.x + at!.w / 2, props.box.size.w) }) }}>
+        <TakeIt t={going} L={L} card={() => page.current?.querySelector('[data-ware][aria-pressed="true"] [data-reach]') ?? null} />
       </span>
     );
   const said = going?.take?.gone !== undefined && going.take.gone !== "" ? going.take.gone : props.under;
-  const rows = L.rolls === null ? <div data-zone={props.zone} data-lies="">{things.map(kind)}</div> : null;
+  const rows = L.rolls === null ? <div {...hers} data-zone={props.zone} data-lies="">{things.map(kind)}</div> : null;
   return (
     <div ref={page} data-region="bench" data-bench={props.what} role={works === undefined ? "dialog" : undefined} aria-label={props.title} onClick={beside} style={{ position: "absolute", inset: 0 }}>
       {props.car !== false && (
@@ -167,13 +177,13 @@ export function Bench(props: {
         <span style={{ display: "flex", alignItems: "center", gap: ".6em", fontSize: Math.max(12, L.title.px / 2.4) }}>
           <CutTitle px={L.title.px}>{props.title}</CutTitle>
           <span style={{ pointerEvents: "auto" }}>{props.price}</span>
-          {L.phone && said !== undefined && <Under px={12.5}>{said}</Under>}
+          {L.title.beside && said !== undefined && <Under px={L.phone ? 12.5 : Math.round(18 * L.s)}>{said}</Under>}
         </span>
-        {!L.phone && said !== undefined && <Under px={Math.round(18 * L.s)}>{said}</Under>}
+        {!L.title.beside && said !== undefined && <Under px={Math.round(18 * L.s)}>{said}</Under>}
       </div>
       {rows}
       {L.rolls !== null && (
-        <>
+        <div {...hers}>
           <Rolls r={L.rolls.r} along={L.rolls.along} length={L.rolls.length} zone={props.zone} list={list}>
             {things.map(kind)}
             {!L.phone && taking}
@@ -183,10 +193,10 @@ export function Bench(props: {
               <ScrollMore list={list} name={props.zone} bare />
             </div>
           )}
-        </>
+        </div>
       )}
       {(L.rolls === null || L.phone) && taking}
-      <BackWay L={L} back={back} once={once} />
+      {back !== null && <BackWay L={L} back={back} once={once} />}
     </div>
   );
 }
@@ -196,35 +206,33 @@ function TakeIt(props: { readonly t: Laid; readonly L: BenchLay; readonly card: 
   const { t, L } = props;
   const tip = useTip({ title: t.take?.word ?? "", line: t.take?.gone ?? "" }, { focusOpens: false, anchor: props.card });
   return (
-    <ActionButton actionKey={t.key} control={TAKE_OUT.take} tip={tip} attrs={press("next")} style={{ display: "inline-flex", alignItems: "center", justifyContent: "center", gap: 10, whiteSpace: "nowrap", minHeight: 44, height: L.phone ? 44 : Math.max(44, 52 * L.s), padding: L.phone ? "0 14px" : "0 20px", fontSize: L.phone ? 18 : Math.round(26 * L.s) }}>
+    <ActionButton actionKey={t.key} control={TAKE_OUT.take} tip={tip} attrs={press("next")} style={{ display: "inline-flex", alignItems: "center", justifyContent: "center", gap: 10, whiteSpace: "nowrap", minHeight: L.phone ? L.tap : 44, height: L.phone ? L.tap : Math.max(44, 52 * L.s), padding: L.phone ? "0 14px" : "0 20px", fontSize: L.phone ? 18 : Math.round(26 * L.s) }}>
       {t.take?.word}
       {t.take?.price}
     </ActionButton>
   );
 }
 
-/** A line under a page's title, or beside it on a phone. */
+/** A line under a page's title, or beside it where the cards stand close under that: on a phone, and in one row on the shop's car (a card picked covered its end, 2026-12-23). */
 const Under = (props: { readonly px: number; readonly children: ReactNode }) => (
   <span data-under="" style={{ fontSize: props.px, lineHeight: 1.25, padding: ".2em .6em .28em", borderRadius: 5, background: "var(--game-ink-plum-deep)", color: "var(--game-ink-bone)", maxWidth: "38em" }}>{props.children}</span>
 );
 
-function BackWay(props: { readonly L: BenchLay; readonly back: Parameters<typeof Bench>[0]["back"]; readonly once: (e: MouseEvent<HTMLElement>) => void }) {
+function BackWay(props: { readonly L: BenchLay; readonly back: NonNullable<Parameters<typeof Bench>[0]["back"]>; readonly once: (e: MouseEvent<HTMLElement>) => void }) {
   const { L, back } = props;
   const tip = useTip(back.tip);
   if (back.key === null) return null;
-  const r = back.onward === true ? L.on : L.back;
+  const r = L.back;
   const style: CSSProperties = { ...placed(r), width: "auto", minWidth: r.w, padding: "0 .8em", minHeight: 0, fontSize: L.phone ? 18 : Math.round(27 * L.s), whiteSpace: "nowrap" };
-  const attrs = { ...press(back.onward === true ? "choice" : "back"), "data-page-head": "" };
-  // On a phone the button that takes a card has the lower right corner: a way on goes to the left of it for as long.
-  const side: CSSProperties = back.onward === true ? { ...style, left: "auto", right: `calc(100% - ${r.x + r.w}px)` } : style;
+  const attrs = { ...press("back"), "data-page-head": "" };
   return (
     <span onClickCapture={props.once} style={{ display: "contents" }}>
       {back.key === undefined ? (
-        <UiButton control={WAY_BACK} tip={tip} onClick={() => back.on?.()} attrs={attrs} style={side}>
+        <UiButton control={WAY_BACK} tip={tip} onClick={() => back.on?.()} attrs={attrs} style={style}>
           {back.word}
         </UiButton>
       ) : (
-        <ActionButton actionKey={back.key} tip={tip} moveOn="done" attrs={attrs} style={side}>
+        <ActionButton actionKey={back.key} tip={tip} moveOn="done" attrs={attrs} style={style}>
           {back.word}
         </ActionButton>
       )}
@@ -238,19 +246,22 @@ function Kind(props: { readonly t: Laid; readonly r: Rect; readonly zone: string
   const { face } = t;
   // Over the card where it has come forward, not over its name.
   const card = useRef<HTMLSpanElement>(null);
-  const over = { focusable: false, anchor: () => card.current };
+  const over = { anchor: () => card.current };
   const tip = useTip(props.works ?? { title: `${face.title}${face.upgraded ? "+" : ""}`, line: face.text }, over);
   const why = useTip({ title: face.title, line: t.why ?? "It stays in your deck." }, { anchor: over.anchor });
   const picks = useTip({ title: face.title, line: "Pick it out. Nothing goes until you say so." }, over);
-  const rise = { ["--rises" as string]: phone ? "-8px" : `${-Math.round(20 * s)}px` };
+  const rises = phone ? 8 : Math.round(20 * s);
   const inside = (
-    <span ref={card} data-forward="" data-from-deck="" {...(props.picked ? { "data-take-out-large": "" } : {})} style={{ position: "relative", display: "block", width: r.w, height: r.h, ...rise }}>
-      {t.uid < 0 ? <Fitting face={face} w={r.w} h={r.h} phone={phone} /> : <Card face={face} w={r.w} h={r.h} zone={props.zone} pick tips={!phone} kindWord={false} />}
-      {t.billed === true && <BillOn h={r.h} tips={false} />}
-      <Count n={t.n} style={{ position: "absolute", right: phone ? 0 : 4, top: phone ? -9 : -Math.round(16 * s), ...(!phone && r.w < 180 ? { fontSize: 18, top: -18 } : {}) }} />
-      {t.berth !== undefined && <BerthMark flatcar={t.berth} name={face.title} short={phone} at={{ left: 6, bottom: phone ? -8 : -12 }} />}
-      {t.foot !== undefined && !props.picked && <span style={{ position: "absolute", left: "50%", top: r.h + (phone ? -4 : 5 * s), translate: "-50% 0" }}>{t.foot}</span>}
-    </span>
+    <>
+      <Reach by={card} h={r.h} rises={rises + (t.n > 1 && !phone ? Math.round(14 * s) : 0)} />
+      <span data-forward="" data-from-deck="" {...(props.picked ? { "data-take-out-large": "" } : {})} style={{ position: "relative", display: "block", width: r.w, height: r.h, ["--rises" as string]: `${-rises}px` }}>
+        {t.uid < 0 ? <Fitting face={face} w={r.w} h={r.h} phone={phone} /> : <Card face={face} w={r.w} h={r.h} zone={props.zone} pick tips={!phone} kindWord={false} />}
+        {t.billed === true && <BillOn h={r.h} tips={false} />}
+        <Count n={t.n} style={{ position: "absolute", right: phone ? 0 : 4, top: phone ? -9 : -Math.round(16 * s), ...(!phone && r.w < 180 ? { fontSize: 18, top: -18 } : {}) }} />
+        {t.berth !== undefined && <BerthMark flatcar={t.berth} name={face.title} short={phone} at={{ left: 6, bottom: phone ? -8 : -12 }} />}
+        {t.foot !== undefined && !props.picked && <span style={{ position: "absolute", left: "50%", top: r.h + (phone ? -4 : 5 * s), translate: "-50% 0" }}>{t.foot}</span>}
+      </span>
+    </>
   );
   if (t.key === null)
     return (

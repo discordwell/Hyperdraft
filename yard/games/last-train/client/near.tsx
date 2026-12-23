@@ -36,6 +36,15 @@ export const breathes = (m: Model, after = 0): { readonly "data-breathes"?: stri
 /** A thing on the car that is taken by pressing it: nothing of the button's own is drawn. */
 export const WARE: CSSProperties = { position: "absolute", display: "block", padding: 0, border: "none", background: "transparent", minWidth: 0, minHeight: 0, textTransform: "none", textAlign: "left", overflow: "visible" };
 
+/**
+ * All the room a thing on the car takes, at rest and come forward (`rises` px higher): what its tooltip stands by.
+ * Regression (the look at the stops, 2026-12-23): placed by the card as it began to rise, in the shed and by the keys in
+ * the shop, the tooltip lay over the card's name.
+ */
+export const Reach = (props: { readonly by: RefObject<HTMLSpanElement | null>; readonly h: number; readonly rises: number }) => (
+  <span ref={props.by} aria-hidden="true" data-reach="" style={{ position: "absolute", left: 0, right: 0, top: -props.rises, height: props.h + props.rises, pointerEvents: "none" }} />
+);
+
 /** Whether this page was come to by a step of the run just now, and is not one drawn again or opened from the save. */
 export const comeTo = (m: Model): boolean => m.before !== undefined && m.before !== pageObs(m);
 

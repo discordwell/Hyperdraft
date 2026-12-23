@@ -8,14 +8,18 @@ import { Store } from "../../../../packages/shell/src/app/store.ts";
 import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixture/replayer.ts";
 import { standing } from "../../test/helpers/road-stops.ts";
 import client from "../index.tsx";
-import type { Shape } from "../shape.tsx";
+import { bent } from "../by-hand.ts";
+import { READER, SHED, SHELTER, TOWER } from "../station-cuts.ts";
+import type { Model, Shape } from "../shape.tsx";
+import type { PageKind } from "../../../../packages/shell/src/game.ts";
+import { stageScene } from "../scene.tsx";
 import { FIG, atStation, pageObs } from "../shape.tsx";
-import { stationLay, shopLay } from "../near.ts";
+import { leverAt, stationLay, shopLay } from "../near.ts";
 import { PHONES, attr, boxAt, drawnAt, redraw, tagsWith } from "./page-at.tsx";
 import { route } from "../pages.tsx";
 import { hand } from "../touch.ts";
 import { TAGGED_HEARD } from "../going.ts";
-import { TAP } from "../phone/rect.tsx";
+import { TAP, meets } from "../phone/rect.tsx";
 
 const DESKS = [{ w: 1728, h: 934 }, { w: 1440, h: 800 }, { w: 1024, h: 768 }, { w: 2560, h: 1300 }] as const;
 /** The page she comes to at a station, with this of her run. */
@@ -105,6 +109,30 @@ describe("a station", () => {
   });
 });
 
+describe("a station she goes on from", () => {
+  // Regression (a film, 2026-12-23): on a phone the land was gone at the press, and the station went off over a bare wall.
+  it("keeps its land on a phone until the chart is over it, and on the desk gives it up to her strip", () => {
+    for (const [size, form] of [[PHONES[0]!, "phone"], [DESKS[0], "desk"]] as const) {
+      const s = standing("water", { hp: 49 });
+      const store = new Store<Shape>({ randomSeed: () => 1, strict: true, game: client, clock: new ManualClock(), storage: null, replayer: fakeReplayer });
+      store.setSettings({ speed: "instant" });
+      store.loadFixture({ inner: s, seam: [] });
+      store.settleNow();
+      const land = () => stageScene(store.getSnapshot().model as unknown as Model, boxAt(size, form), route(redraw(store, size, form).model).view as PageKind);
+      const stood = land();
+      expect(stood?.scenery).toMatchObject({ stands: 1, built: 1 });
+      const drink = redraw(store, size, form).model.legal.find((l) => l.key.startsWith("offDuty:rest"))!;
+      store.send({ kind: "act", key: drink.key });
+      store.settleNow();
+      expect(route(redraw(store, size, form).model).view).toBe("rest");
+      if (form === "phone") expect(land()).toEqual(stood);
+      else expect(land()?.scenery).not.toHaveProperty("stands");
+      store.send({ kind: "local", msg: { t: "goes" } });
+      expect(land()?.scenery ?? {}).not.toHaveProperty("stands");
+    }
+  });
+});
+
 describe("her card", () => {
   it("has what she has on it in the shop, clear of the ways to thin the deck and of the fittings, or is not there", () => {
     for (const size of DESKS) {
@@ -116,8 +144,31 @@ describe("her card", () => {
       expect(markup.includes("data-clopper"), `${size.w}`).toBe(L.purse !== null);
       if (L.purse === null) continue;
       expect(L.purse.x).toBeGreaterThan(L.sell.x + L.sell.w);
-      for (const f of L.fittings) expect(L.purse.x + L.purse.w).toBeLessThanOrEqual(f.r.x);
-      expect(L.purse.y).toBeGreaterThan(L.deck);
+      for (const r of [...L.fittings.map((f) => f.r), leverAt(boxAt(size, "desk")).r]) expect(meets(L.purse, r)).toBe(false);
+      // Its foot is under the page's, and its balance (clopper.tsx, a quarter of its width) stands on the page.
+      expect(L.purse.y + 0.24 * L.purse.h + 0.25 * L.purse.w).toBeLessThan(boxAt(size, "desk").size.h);
+    }
+  });
+});
+
+describe("its lines, bent as a hand draws them", () => {
+  const ends = (d: string): readonly number[] => d.match(/-?\d*\.?\d+/g)!.map(Number).slice(-2);
+
+  it("meet where they met as they were written", () => {
+    // One field over the whole drawing: a post that ends on a beam ends on it still.
+    expect(ends(bent("M10 0V200", 2.4))).toEqual(ends(bent("M300 200H10", 2.4)));
+    expect(bent("M0 0l9 0l3 4", 2)).toBe(bent("M0 0H9L12 4", 2));
+  });
+
+  it("stay near where they were written, in every drawing", () => {
+    for (const cut of [SHELTER, READER, TOWER, SHED]) {
+      expect(cut.hand).toBeGreaterThan(0);
+      for (const [, d] of cut.of.matchAll(/<path d="([^"]+)"/g)) {
+        const [was, is] = [d!, bent(d!, cut.hand!)].map((x) => x.match(/-?\d*\.?\d+|[A-Za-z]/g)!);
+        expect(is, d).not.toContain("NaN");
+        const first = [1, 2].map((i) => Math.abs(Number(was![i]) - Number(is![i])));
+        expect(Math.max(...first), d).toBeLessThanOrEqual(cut.hand! * 1.7);
+      }
     }
   });
 });

@@ -32,15 +32,18 @@
 // from the step's first observation where the step felled it.
 
 import type { EnemyView, GameEvent, Observation, UnitRef, Zone } from "../../../packages/core/src/index.ts";
-import type { Beat, Block, CueTable, FigureId, LogEntry, SoundAsk, Swing, Weight } from "../../../packages/shell/src/game.ts";
+import type { Beat, Block, CueTable, FigureId, LogEntry, OwnMove, SoundAsk, Swing, Weight } from "../../../packages/shell/src/game.ts";
 import { game } from "../content/index.ts";
+import type { FoeKey } from "../content/keys.ts";
 import { KINDS as CARDS } from "../mechanics/train/cards.ts";
 import { ASH, TRAIN } from "../mechanics/types.ts";
 import type { Sound } from "./audio.ts";
 import { GOES, gaveBy, liesFor } from "./going.ts";
 import type { LtEvent, Shape } from "./shape.tsx";
 import { RUN } from "./sheet/layout.ts";
-import { BOARDS, DRIVES_MS, DROPS_MS, HOOKED_MS, SHOT_MS, weightOf, sizeOf } from "./blow.ts";
+import { BOARDS, DRIVES_MS, DROPS_MS, HOOKED_MS, SHOT_MS, sizeOf, sizeTold, weightOf } from "./blow.ts";
+import { UP_AGAIN_MS } from "./arrival.ts";
+import { BOSSES } from "./said.ts";
 import { gaitOf } from "./rail/ride.ts";
 import { BLOCK, FIG, WIDE_STOP_MS, ZONE, atStation, cardKind, isTakes, troubleOf } from "./shape.tsx";
 
@@ -173,14 +176,17 @@ const cardOf = (b: Block<LtEvent>): number | undefined => b.children.findLast((x
 
 /**
  * How often a car block's carriage has activated this turn before it: as the turn stood when the step began, and in the
- * step so far. A turn starts with none. What the rules keep of a turn is which carriages have activated and how many
- * repeats there were, so each is taken to have had its share of those.
+ * step so far. A turn starts with none, but for a train still alight from end to end: it goes on as it went (2026-12-23, a
+ * stranger's first game: Wide Open took eleven seconds, a third of them the same carriages over again at the first pace).
+ * What the rules keep of a turn is which carriages have activated and how many repeats there were, so each is taken to have
+ * had its share of those.
  */
 function timesBefore(b: Block<LtEvent>, within: readonly Block<LtEvent>[], at: At): number {
   const card = cardOf(b);
   const cars = carsBeside(b, within);
   const here = cars.slice(0, cars.indexOf(b)).filter((x) => cardOf(x) === card).length;
-  const train = within.some((x) => x.block === "turnStart") ? undefined : at.before?.fight?.train;
+  if (within.some((x) => x.block === "turnStart")) return here + (cars.every((x) => at.view.riding.alight[String(cardOf(x))] !== undefined) ? 1 : 0);
+  const train = at.before?.fight?.train;
   const ran = train?.flatcars.filter((f) => f.card !== null && f.sits === null) ?? [];
   return here + (ran.some((f) => f.card!.uid === card) ? 1 + Math.round(train!.repeats / ran.length) : 0);
 }
@@ -200,14 +206,24 @@ function paceBeat(b: Block<LtEvent>, within: readonly Block<LtEvent>[], at: At):
   return { beat: "pace", rate, ...(within.some((x) => x.block === "turnStart") ? {} : { press: "ends" as const }) };
 }
 
+/** A carriage's move runs so long, ms at Normal. */
+const MOVES_MS = 340;
+/** How far into it its blow lands or its number shows. */
+const SHOWS_MS = 140;
+/** How long the light stays with one that has nothing to do. */
+const IDLE_MS = 60;
+
 /**
- * How long a carriage takes at the least: its Block's or its Heat's number comes 200 in and stands 180 (stage/timing.ts
- * `guard`), a scratch it deals is over sooner, and the next goes as that ends. (Its pose ran on to 500: of a turn's six to
- * ten seconds with a long train, a tenth showed nothing new. Played, 2026-12-22.)
+ * How soon what follows begins, in ms at Normal, over what is still to be seen of this (2026-12-23, as asked: "by overlap,
+ * never by cutting a contact: the next carriage winds up while the last one's number still hangs", "what changes nothing
+ * takes no beat", "the new hand comes in while the foes go back to their places"). A foe's blow is watched so long from its
+ * contact, a little longer where the new hand or his own next blow comes than where he grows stronger or another strikes; a
+ * sign gained flies on under what follows; a carriage's blow or number has the next one start, a heavy blow a little later,
+ * and a handful lands one after another. What fells, what takes a carriage off, what burns up and what a boss does have their
+ * full time.
  */
-const NOD_MS = 380;
-/** One that strikes: its blow lands 140 in and is watched from there, and its number stands on by itself (numbers.tsx). */
-const STRIKES_MS = 340;
+const LAPS_MS = { struck: 200, strikes: 120, gained: 140, carriage: 80, heavy: 160, handful: 100 } as const;
+const under = (ms: number): Beat => ({ beat: "under", ms });
 
 /** A car's fire: its card's pose, then its shot at the foes it hits, else a held beat; the first of a run starts the pass. */
 function carBeats(b: Block<LtEvent>, within: readonly Block<LtEvent>[], at: At): readonly Beat[] {
@@ -220,7 +236,28 @@ function carBeats(b: Block<LtEvent>, within: readonly Block<LtEvent>[], at: At):
   // One with nothing to do nods and is passed over.
   const idle = b.children.length <= 1;
   const next = cars[cars.indexOf(b) + 1];
-  return [paceBeat(b, within, at), ...(cars[0] === b ? [{ beat: "scenery", cue: "pass", n: cars.length } as Beat] : []), { beat: "scenery", cue: "car", who, n: flatcar }, ...(next === undefined ? [] : [comes(next)]), ...shots(blowsOf(eventsIn(b))[0], flatcar), ...(cars[0] === b ? [heard("train.chuff")] : []), idle ? { ...pose, quick: true } : { ...pose, ms: shot === null ? NOD_MS : STRIKES_MS }, shot ?? { beat: "hold", ms: idle ? 140 : 200 }];
+  return [paceBeat(b, within, at), ...(cars[0] === b ? [{ beat: "scenery", cue: "pass", n: cars.length } as Beat] : []), { beat: "scenery", cue: "car", who, n: flatcar }, ...(next === undefined ? [] : [comes(next)]), ...shots(blowsOf(eventsIn(b))[0], flatcar), ...(cars[0] === b ? [heard("train.chuff")] : []), idle ? { ...pose, quick: true } : { ...pose, ms: MOVES_MS }, shot ?? { beat: "hold", ms: idle ? IDLE_MS : SHOWS_MS }, under(idle ? IDLE_MS : SHOWS_MS)];
+}
+
+/** How soon what follows an event of a carriage's turn begins: the next of a handful, the next carriage, the player. Null where it takes its full time. */
+function lapsCar(told: readonly Beat[]): number | null {
+  const hits = told.filter((b) => b.beat === "hit");
+  if (told.some((b) => b.beat === "defeat" || (b.beat === "scenery" && b.cue === "burnUp")) || hits.some((b) => sizeTold(b) === 3)) return null;
+  if (told.some((b) => b.beat === "scenery" && b.cue.startsWith("shot:"))) return LAPS_MS.handful;
+  return hits.some((b) => sizeTold(b) === 2) ? LAPS_MS.heavy : LAPS_MS.carriage;
+}
+
+/** The same in a foe's act, told for `e`. */
+function lapsFoe(e: LtEvent, told: readonly Beat[], act: Block<LtEvent>, within: readonly Block<LtEvent>[], at: At): number | null {
+  const foe = actorOf(act, within, at);
+  if (foe === null || foeWeight(foe.uid as number, at) === "boss" || told.some((b) => b.beat === "defeat" || b.beat === "card" || (b.beat === "scenery" && b.cue !== "next"))) return null;
+  // One who comes aboard is told no more of, and nobody else is, until he stands there.
+  if (told.some((b) => b.beat === "hold") && flat(act).some((x) => isTrain(x) && x.ev === "board")) return null;
+  if (!told.some((b) => b.beat === "hit")) return LAPS_MS.gained;
+  const all = flat(within.at(-1) ?? act);
+  const next = all.slice(all.indexOf(e) + 1).find((x) => ["hit", "soak", "through", "status"].includes(x.e));
+  // His next blow, or what of this one is left for Daisy, is watched as the first was.
+  return next === undefined || (next.e !== "status" && flat(act).includes(next)) ? LAPS_MS.struck : LAPS_MS.strikes;
 }
 
 /** Whose turn it is once this cue is over. */
@@ -268,7 +305,7 @@ const instep = (sound: Sound, after: number, how: Omit<SoundAsk, "sound" | "afte
 /** When the arm passes a notch on its way, and when it lands, ms from the pull (lever.tsx `PULL`). */
 const NOTCH_MS = { highball: [90], wide: [230, 420] } as const;
 const LANDS_MS = { end: 130, highball: 185 } as const;
-/** How long after the first of its two knocks the arm's landing is over. */
+/** How long after the first of its two knocks the arm's landing is over: a whistle waits for it, and a train that bursts. */
 const KNOCKS_MS = 70;
 /**
  * With nothing on the train the empty carriages knock hollow, front to back, under the arm's last knock and the first
@@ -319,15 +356,15 @@ function endBeats(b: Block<LtEvent>, at: At): readonly Beat[] {
   if (told.some((e) => e.ev === "wide")) return [light, waits(WIDE_STOP_MS), ...NOTCH_MS.wide.map((after, i) => instep("lever.notch", after, { rate: 1 - 0.08 * i, gain: 2 * i })), instep("lever.stop", WIDE_STOP_MS, { gain: 2, dip: 9 })];
   const lands = LANDS_MS.highball;
   if (pulledHighball(b, told)) return [light, waits(lands + KNOCKS_MS), { beat: "scenery", cue: "highball", ms: WHISTLE_MS, after: lands }, instep("lever.notch", NOTCH_MS.highball[0]), instep("lever.drop", lands), instep("whistle.short", lands)];
-  // A card couples quietly at first; anything else waits for the second knock too.
-  return [light, waits(LANDS_MS.end + (told.some((e) => e.ev === "couple") ? 0 : KNOCKS_MS)), instep("lever.drop", LANDS_MS.end), ...hollow(told, at)];
+  return [light, waits(LANDS_MS.end + (told.some(isBurnUp) ? KNOCKS_MS : 0)), instep("lever.drop", LANDS_MS.end), ...hollow(told, at)];
 }
 
 /** A fight that pays nothing, a start's, won with fire on the train: it burns on, whatever burned up in the winning. In a run she runs free from the fall itself (`paidBeats`). */
 function wonBeats(b: Block<LtEvent>, at: At): readonly Beat[] {
   if (paysHere(at)) return [];
   const burning = Object.keys(at.view.riding.alight).length > 0 || (at.before?.fight?.train.flatcars.some((f) => f.alight !== null) ?? false);
-  return b.label === "victory" && burning ? [STEADY, { beat: "scenery", cue: "won", ms: WON_MS }] : [];
+  // A boss has been seen to fall by then.
+  return b.label === "victory" && burning ? [STEADY, { beat: "scenery", cue: "won", ...(ofBoss(at) ? {} : { ms: WON_MS }) }] : [];
 }
 
 /** Whether a foe is a machine on wheels of its own. */
@@ -410,8 +447,8 @@ const isBurnUp = (e: LtEvent | undefined): boolean => e !== undefined && isTrain
 /** Whether an event is part of a carriage's burning up, told before it. */
 const inBurnUp = (e: LtEvent, parent: Block<LtEvent> | undefined): boolean => ofBurnUp(e) && isBurnUp(beside(e, parent).before.find((x) => !ofBurnUp(x)));
 
-/** Whether a hit fells the foe it lands on: its health, told just after it, is gone. */
-const fells = (g: Hit, parent: Block<LtEvent> | undefined): boolean => g.target.unit === "enemy" && beside(g, parent).after.slice(0, 4).some((x) => x.e === "hp" && (x as Extract<GameEvent, { e: "hp" }>).after <= 0 && whoOf((x as Extract<GameEvent, { e: "hp" }>).unit) === whoOf(g.target));
+/** Whether a blow told by `e` fells the one it lands on, a foe or Daisy: the health told just after it is gone. */
+const fells = (e: LtEvent, who: FigureId, parent: Block<LtEvent> | undefined): boolean => beside(e, parent).after.slice(0, 4).some((x) => x.e === "hp" && (x as Extract<GameEvent, { e: "hp" }>).after <= 0 && whoOf((x as Extract<GameEvent, { e: "hp" }>).unit) === who);
 
 /** A hit's number where it lands, and how hard. */
 const landed = (g: Hit, felled = false): Beat => {
@@ -429,7 +466,7 @@ function strikes(g: LtEvent & Hit, within: readonly Block<LtEvent>[], at: At): r
   const i = blows.findIndex((b) => b.includes(g));
   const blow = blows[i] ?? [g];
   if (blow[0] !== g) return [];
-  const lands = blow.map((h) => landed(h, fells(h, parent)));
+  const lands = blow.map((h) => landed(h, fells(h, whoOf(h.target), parent)));
   return [...lands, ...shots(blows[i + 1], parent?.block === BLOCK.car ? Number(parent.label) : 0), ...hurried(lands[0]!, within, at)];
 }
 
@@ -550,6 +587,13 @@ function trainBeats(e: Mech, parent: Block<LtEvent> | undefined, inTurn: boolean
   }
 }
 
+const THROWN_WAITS_MS = 60;
+/** The Cinders burned in the hand, and the coal thrown for a highball: it flies under what comes next, and the turn waits a blink, no more (coal.tsx). */
+function ashBeats(e: Mech, at: At): readonly Beat[] {
+  if (e.ev === "burned") return [{ beat: "hold", ms: 150 }];
+  return e.ev === "thrown" && at.level !== "off" ? [{ beat: "status", who: FIG.engine, glyph: "cinder", delta: e.n, ms: THROWN_WAITS_MS }] : [];
+}
+
 /** A card of a hand dealt or thrown away: how long it flies, and the next goes. */
 const HAND_CARD = { ms: 120, gap: 30 } as const;
 /** How long the light is under way from the engine, the new hand lying, before the first carriage's turn. */
@@ -562,10 +606,12 @@ const setsOff = (e: LtEvent | undefined, parent: Block<LtEvent> | undefined): bo
 
 /**
  * How a card of a whole hand goes: close behind one another, and the train sets off once the last of a new hand lies. The
- * hand came in at the foot of the page while the train fired at its top, and one of the two was not seen (2026-12-23).
+ * hand came in at the foot of the page while the train fired at its top, and one of the two was not seen (2026-12-23). The
+ * first foe goes as the last card of an old hand sets out.
  */
-function ofAHand(e: Extract<GameEvent, { e: "cardMoved" }>, parent: Block<LtEvent> | undefined): { readonly ms: number; readonly gap: number } {
-  return isDealt(e) && setsOff(beside(e, parent).after[0], parent) ? { ...HAND_CARD, gap: HAND_CARD.ms } : HAND_CARD;
+function ofAHand(e: Extract<GameEvent, { e: "cardMoved" }>, parent: Block<LtEvent> | undefined): { readonly ms: number; readonly gap: number; readonly behind?: true } {
+  if (!isDealt(e)) return { ...HAND_CARD, behind: true };
+  return setsOff(beside(e, parent).after[0], parent) ? { ...HAND_CARD, gap: HAND_CARD.ms } : HAND_CARD;
 }
 
 /** A hand dealt or thrown away is one thing done: its first card is heard as any card is (audio.ts), and those after it under that one. */
@@ -575,23 +621,10 @@ function inARun(e: Extract<GameEvent, { e: "cardMoved" }>, parent: Block<LtEvent
   return [heard(e.to === "hand" ? "card.draw" : "card.slide", { gain: -4 })];
 }
 
-/** How long a status gained (gains.tsx) holds up what comes next: half of it where that is another one gained, else till it is nearly there. */
-const GAINS_MS = { beside: 210, alone: 300 } as const;
+/** How long a status gained (gains.tsx) is watched: till it is nearly there. */
+const GAINS_MS = 300;
 /** How long the engine's Heat or the caboose's Drag does: its count changes on the vehicle, and nothing flies. */
 const COUNTS_MS = 200;
-/** What is seen of an act, of all it tells. */
-const isSeen = (x: LtEvent): boolean => ["status", "hit", "soak", "through", "block", "mech", "arrived", "turnStarted"].includes(x.e);
-
-/** Whether what is seen next after a status gained is another one: in the same act, or first in the next foe's. */
-function gainedNext(e: LtEvent, within: readonly Block<LtEvent>[]): boolean {
-  const parent = within.at(-1);
-  const here = beside(e, parent).after.find(isSeen);
-  if (here !== undefined) return here.e === "status";
-  const acts = within.at(-2)?.children.filter(isBlock) ?? [];
-  const next = parent === undefined ? undefined : acts[acts.indexOf(parent) + 1];
-  return next !== undefined && flat(next).find(isSeen)?.e === "status";
-}
-
 /** The foe in whose act a cue is told. */
 function actingIn(within: readonly Block<LtEvent>[], at: At): number | null {
   const i = within.findLastIndex((b) => b.block === "enemyAct");
@@ -622,6 +655,33 @@ function leavesBeats(at: At): readonly Beat[] {
 const paysHere = (at: At): boolean => at.before?.inner.screen.view === "encounter" && at.obs?.inner.screen.view === "reward" && at.obs.start === undefined;
 /** Whether the foe that falls is the last one standing of such a fight: the page turns to what it paid on this very fall. */
 const winsIt = (uid: number | null, at: At): boolean => paysHere(at) && (at.view.inner.encounter?.enemies ?? []).every((e) => (e.uid as number) === uid || e.hp <= 0);
+/** Whether the fight on the page is an act's boss's: how he goes is seen before the page turns to what it paid (slice.tsx `endsOn`). */
+const ofBoss = (at: At): boolean => at.before?.inner.screen.view === "encounter" && BOSSES.has(at.before.inner.screen.case.id as string);
+/**
+ * How a boss and what is his go, each by a way of his own (rail/falls.ts), and how long the replay waits for it: until he
+ * lies there, and the land takes him while the page goes on. His crane is on the way into his tender when its own cue
+ * comes; and the Devil is thrown as his horse rears.
+ */
+const LIES_MS = 1200;
+const GOES_BY: Readonly<Record<string, number>> = { hangman: LIES_MS, company_town: LIES_MS, devil: 250, devil_aboard: 1500 } satisfies Partial<Record<FoeKey, number>>;
+const RUN_INTO_MS = 650;
+function goesBy(e: Extract<GameEvent, { e: "defeated" }>, parent: Block<LtEvent> | undefined, at: At): OwnMove | null {
+  if (!ofBoss(at)) return null;
+  const kind = foeAt(e.enemy as number, at)?.enemy as string | undefined;
+  const flees = (x: LtEvent): boolean => x.e === "defeated" && (x as typeof e).how === "fled";
+  const { before, after } = beside(e, parent);
+  if (kind === "hook_car" && flees(e) && before.some((x) => x.e === "defeated")) return { pose: "hit", ms: LIES_MS - RUN_INTO_MS };
+  const ms = GOES_BY[kind ?? ""];
+  return ms === undefined ? null : { pose: "hit", ms: kind === "hangman" && after.some(flees) ? RUN_INTO_MS : ms };
+}
+/** With the motion off he lies there at once, and is looked at this long before the page goes on; a horse that ran off is not. */
+const LIES_STILL_MS = 600;
+function liesStill(e: Extract<GameEvent, { e: "defeated" }>, parent: Block<LtEvent> | undefined, at: At): readonly Beat[] {
+  const more = beside(e, parent).after.some((x) => x.e === "defeated");
+  return at.level !== "off" || more || String(foeAt(e.enemy as number, at)?.enemy) === "devil" ? [] : [{ beat: "hold", ms: LIES_STILL_MS, press: "over" }];
+}
+/** How long she is watched when she is lost, 1200 ms of it her coming to a stand (rail/travel.ts); and with the motion off, where she stands at once. */
+const DIES_MS = { seen: 2000, still: 700 } as const;
 /** How long after the fall that wins a fight Daisy whistles, ms: he is off the line, and her hand is down. */
 const FREE_MS = 170;
 /**
@@ -650,9 +710,10 @@ type Arrived = Extract<GameEvent, { e: "arrived" }>;
 const comeIn = (b: Block<LtEvent>): readonly Arrived[] => b.children.filter((x): x is Arrived => !isBlock(x) && x.e === "arrived");
 /**
  * One on the line ahead is come up on, from the left; any other comes up from behind. Regression (played, 2026-12-21): the
- * Yard Bull slid in from the right, through the whole train, to his gate in front of it.
+ * Yard Bull slid in from the right, through the whole train, to his gate in front of it. The Devil gets up where his horse
+ * threw him.
  */
-const arrives = (g: Arrived): Beat => ({ beat: "arrive", who: FIG.foe(g.enemy as number), from: troubleOf(String(g.def)) === "ahead" ? "left" : "right" });
+const arrives = (g: Arrived): Beat => ({ beat: "arrive", who: FIG.foe(g.enemy as number), from: troubleOf(String(g.def)) === "ahead" ? "left" : "right", ...(String(g.def) === "devil_aboard" ? { by: { pose: "hit", ms: UP_AGAIN_MS } } : {}) });
 
 function eventBeats(e: LtEvent, at: At, within: readonly Block<LtEvent>[] = []): readonly Beat[] {
   switch (e.e) {
@@ -665,11 +726,13 @@ function eventBeats(e: LtEvent, at: At, within: readonly Block<LtEvent>[] = []):
       const next = beside(e, within.at(-1)).after.find((x) => x.e !== "cardMoved");
       const gone = next !== undefined && isTrain(next) ? next : undefined;
       const card = gone?.about?.card as number | undefined;
+      // A blow the carriages take whole ends with one of them.
+      const aboard = comesAboard(e, within.at(-1), at);
       const taken = gone !== undefined && (gone.ev === "loose" || gone.ev === "saved") && flatcarOf(gone) === e.flatcar && card !== undefined;
-      return [{ beat: "hit", who: FIG.car(e.flatcar), amount: e.n, blocked: false, by: null, ...weightOf(e.n) }, ...(taken ? [torn(e.flatcar), { beat: "card", uid: card, from: ZONE.car(e.flatcar), to: ZONE.discard } as Beat, heard("card.slide")] : []), { beat: "hold", ms: SOAK_MS }];
+      return [{ beat: "hit", who: FIG.car(e.flatcar), amount: e.n, blocked: false, by: null, ...weightOf(e.n) }, ...(taken ? [torn(e.flatcar), { beat: "card", uid: card, from: ZONE.car(e.flatcar), to: ZONE.discard } as Beat, heard("card.slide")] : []), ...(aboard.length > 0 ? aboard : [{ beat: "hold", ms: SOAK_MS } as Beat])];
     }
     case "through":
-      return [{ beat: "hit", who: FIG.hero, amount: e.n, blocked: false, by: null, ...weightOf(e.n) }, ...comesAboard(e, within.at(-1), at)];
+      return [{ beat: "hit", who: FIG.hero, amount: e.n, blocked: false, by: null, ...weightOf(e.n, fells(e, FIG.hero, within.at(-1))) }, ...comesAboard(e, within.at(-1), at)];
     case "leaves":
       return leavesBeats(at);
     // They have stood there since the fight began.
@@ -680,32 +743,37 @@ function eventBeats(e: LtEvent, at: At, within: readonly Block<LtEvent>[] = []):
   switch (g.e) {
     case "mech":
       if (setsOff(g, within.at(-1)) && at.level !== "off") return [{ beat: "hold", ms: LIGHT_LEADS_MS }];
-      return g.by === TRAIN ? ridingBeats(g, within.at(-1)) ?? trainBeats(g, within.at(-1), within.some((b) => b.block === "play"), afterSoak(e, within.at(-1)), actingIn(within, at), at) : g.by === ASH && g.ev === "burned" ? [{ beat: "hold", ms: 150 }] : [];
+      return g.by === TRAIN ? ridingBeats(g, within.at(-1)) ?? trainBeats(g, within.at(-1), within.some((b) => b.block === "play"), afterSoak(e, within.at(-1)), actingIn(within, at), at) : g.by === ASH ? ashBeats(g, at) : [];
     case "hit": {
       // What reached health pops; all of it taken by Block and a car's share is a blocked hit (the template's).
       // Where a carriage takes a share, this is Block's part alone, spent first; the rest is told after it (`soak`, `through`).
       // A carriage's burning up shows its hits itself, on every foe at once.
       if (inBurnUp(e, within.at(-1))) return [];
       if ((g.taken ?? 0) > 0) return g.absorbed > 0 ? [{ beat: "hit", who: whoOf(g.target), amount: g.absorbed, blocked: true, by: null }, { beat: "hold", ms: 200 }] : [];
-      return g.target.unit === "enemy" ? strikes(g, within, at) : [landed(g), ...comesAboard(e, within.at(-1), at)];
+      return g.target.unit === "enemy" ? strikes(g, within, at) : [landed(g, fells(g, FIG.hero, within.at(-1))), ...comesAboard(e, within.at(-1), at)];
     }
     case "block":
       return g.delta > 0 ? [{ beat: "guard", who: whoOf(g.unit), amount: g.delta }] : [];
     case "status":
-      return [{ beat: "status", who: whoOf(g.unit), glyph: g.status, delta: g.delta, ms: gainedNext(e, within) ? GAINS_MS.beside : GAINS_MS.alone }];
+      return [{ beat: "status", who: whoOf(g.unit), glyph: g.status, delta: g.delta, ms: GAINS_MS }];
     case "hp":
       // What a won fight heals is seen and heard with the rest of its pay.
       if (g.cause !== "heal" || g.delta <= 0 || winsIt(null, at)) return [];
       // Between fights the press that heals her has a sound of its own (touch.ts), and her health is heard after it, as the bar counts it.
       return at.before?.inner.screen.view === "encounter" ? [{ beat: "heal", who: whoOf(g.unit), amount: g.delta }] : [there("mark.heals", GOES.comes + GOES.behind, at)];
     case "arrived": {
-      // Those a fight opens with ride in together, and the hand is dealt as they do; one who comes later comes alone.
+      // Those a fight opens with ride in together, and the hand is dealt as they do; one who comes later comes alone. An act's
+      // boss and what is his are brought by the scenery (rail/arrival.ts).
       const opening = within.at(-1)?.block === "encounterStart" ? comeIn(within.at(-1)!) : [];
-      return opening.length === 0 ? [arrives(g)] : opening[0] === e ? opening.map(arrives) : [];
+      if (opening.length === 0) return [arrives(g)];
+      const boss = at.obs?.inner.screen.view === "encounter" && BOSSES.has(at.obs.inner.screen.case.id as string);
+      return opening[0] === e && !boss ? opening.map(arrives) : [];
     }
-    case "defeated":
+    case "defeated": {
       // Left behind: it falls away to the right, and the train never stops.
-      return [...(winsIt(g.enemy as number, at) ? paidBeats(at) : []), { beat: "defeat", who: FIG.foe(g.enemy as number), how: "fall", weight: foeWeight(g.enemy as number, at) }];
+      const by = goesBy(g, within.at(-1), at);
+      return [...(winsIt(g.enemy as number, at) && !ofBoss(at) ? paidBeats(at) : []), { beat: "defeat", who: FIG.foe(g.enemy as number), how: "fall", weight: foeWeight(g.enemy as number, at), ...(by === null ? {} : { by }) }, ...(by === null ? [] : liesStill(g, within.at(-1), at))];
+    }
     case "cardMoved": {
       const from = PILE[g.from];
       const to = PILE[g.to];
@@ -715,25 +783,30 @@ function eventBeats(e: LtEvent, at: At, within: readonly Block<LtEvent>[] = []):
       return [{ beat: "turn", who: FIG.hero }];
     // A fight a reward follows has turned to it as its last foe fell (slice.tsx `endsOn`), and he goes on falling behind it.
     case "encounterEnded":
-      return paysHere(at) ? [] : [...(g.result === "victory" ? [heard("case.closed")] : []), { beat: "cut" }];
+      // She is lost: the fire goes out, the rods come to a stand, her steam sighs, and nothing more happens for a while.
+      if (g.result === "loss" && at.obs?.start === undefined) return [heard("train.dies", { dip: 18, alone: DIES_MS[at.level === "off" ? "still" : "seen"] }), { beat: "hold", ms: DIES_MS[at.level === "off" ? "still" : "seen"], press: "over" }];
+      return paysHere(at) ? (ofBoss(at) ? paidBeats(at) : []) : [...(g.result === "victory" ? [heard("case.closed")] : []), { beat: "cut" }];
     // What is won, paid or given up between fights is heard as it is seen to get there (going.ts).
     case "gold":
       if (!between(at) || g.delta === 0) return [];
       return g.delta > 0 ? [there("scrip.in", GOES.comes, at)] : byHand(at) ? [] : [heard("hand.pay", { gain: -3 })];
     case "cardGained":
-      return between(at) ? lands("card.slide", liesFor(at.before!.inner, { better: [] }) + GOES.flies, at) : [];
+      return between(at) ? lands("hand.deck", liesFor(at.before!.inner, { better: [] }) + GOES.flies, at) : [];
     case "relic":
       return between(at) ? lands("train.couple", GOES.flies, at, { rate: 1.25, gain: -9 }) : [];
     case "cardUpgraded":
-      return between(at) ? [...(byHand(at) ? [] : [heard("lever.notch", { gain: -4 })]), ...lands("card.slide", GOES.turns + GOES.flies, at)] : [];
+      return between(at) ? [...(byHand(at) ? [] : [heard("lever.notch", { gain: -4 })]), ...lands("hand.deck", GOES.turns + GOES.flies, at)] : [];
     case "cardRemoved":
       return between(at) && !byHand(at) ? [heard("card.slide", { rate: 0.8 })] : [];
     // The chart opens over the land a fight was won on: at an act's end once its pictures are gone through, which hold the replay.
     case "day":
       return [...(at.before?.inner.screen.view === "reward" && at.obs?.inner.screen.view === "board" ? [heard("chart.open")] : []), { beat: "cut" }];
     case "encounterStarted":
-    case "runEnded":
       return [{ beat: "cut" }];
+    case "runEnded":
+      // Lost in a fight, she has stood since it ended, and the last page opens over her where she stands.
+      if (g.result !== "won" && at.before?.inner.screen.view === "encounter" && at.obs?.start === undefined) return [];
+      return [...(g.result === "won" ? [] : [heard("train.dies")]), { beat: "cut" }];
     default:
       return [];
   }
@@ -745,8 +818,11 @@ export const cues: CueTable<Shape> = {
       const { event, within = [] } = cue;
       const parent = within.at(-1);
       const told = eventBeats(event, at, within);
-      if (parent === undefined || parent.block === BLOCK.car || told.every((b) => b.beat === "sound")) return told;
-      return [...told, ...throwsNext(event, within, at), ...runNext(parent.children.slice(parent.children.indexOf(event) + 1), within, at)];
+      if (parent === undefined || told.every((b) => b.beat === "sound")) return told;
+      const laps = (ms: number | null): readonly Beat[] => (ms === null ? [] : [under(ms)]);
+      if (parent.block === BLOCK.car) return [...told, ...laps(lapsCar(told))];
+      const all = [...told, ...throwsNext(event, within, at), ...runNext(parent.children.slice(parent.children.indexOf(event) + 1), within, at)];
+      return parent.block === "enemyAct" ? [...all, ...laps(lapsFoe(event, all, parent, within.slice(0, -1), at))] : all;
     }
     if (cue.t !== "block") return [];
     const b = cue.block;

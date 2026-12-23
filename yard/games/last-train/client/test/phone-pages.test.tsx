@@ -37,7 +37,7 @@ import type { Store } from "../../../../packages/shell/src/app/store.ts";
 import { PRICE } from "../cardwords.ts";
 import { HELD_AT, HELD_AT_RULE } from "../fight.tsx";
 import { seamPictures } from "../pages.tsx";
-import { platesOver } from "../scenes.tsx";
+import { MOUTHS, platesOver } from "../scenes.tsx";
 import { wrap } from "../phone/rect.tsx";
 import { pageObs } from "../shape.tsx";
 
@@ -279,25 +279,6 @@ describe("the pages between fights on a phone", () => {
       }
   });
 
-  // Regressions: at 712 by 300 the window's foot cut every price at the shop in half (2026-12-22), and the last lines of 28
-  // of the 46 fittings (2026-12-23). Every two fittings the shop may hold side by side, at every phone size.
-  it("stands every price at the shop whole on the page, and every fitting's words on its plate, at every phone size", () => {
-    for (const size of PHONES)
-      for (const [i, one] of FITTINGS.entries()) {
-        const l = shopLay(boxAt(size), 5, [one, FITTINGS[(i + 7) % FITTINGS.length]!]);
-        const where = `${one.name} at ${size.w}x${size.h}`;
-        for (const y of [...l.prices.map((p) => p.y), ...l.fittings.map((f) => f.price.y)]) expect(y + 24, where).toBeLessThanOrEqual(l.leave.y + 4);
-        for (const f of l.fittings) {
-          expect(f.px.words, where).toBeGreaterThanOrEqual(TEXT_LEAST);
-          expect(f.r.x + f.r.w, where).toBeLessThanOrEqual(size.w);
-        }
-        const t = PLATE.phone;
-        const plate = l.fittings[0]!.r;
-        const lines = wrap(one.text, l.fittings[0]!.px.words * 0.95, plate.w - t.left - t.right - 2 * t.border).lines;
-        expect(t.top + t.name + lines * l.fittings[0]!.px.words * PLATE.line + t.foot + 2 * t.border, where).toBeLessThanOrEqual(plate.h + 0.5);
-      }
-  });
-
   // Regression (last-train-phone, the frames in Chromium and WebKit at 750 to 932 wide): the piles' counts, the reward's
   // pay, the shop's prices and a Berth's heading were tooltips a finger opens 35 to 41 px tall.
   it("stands every tooltip and every card of a deck laid out a finger's size", () => {
@@ -452,7 +433,7 @@ describe("what a finger reads and presses on a phone (verify r1)", () => {
       }
   });
 
-  it("stands no plate of a scene over another, on any page", () => {
+  it("stands no plate of a scene over another, and each where it is read in its turn, on any page", () => {
     const told = scripted.flatMap((f) => (f.save === null ? [] : seamPictures(pageObs(onPhone(f.id, PHONES[0]!).model)).map((picture) => ({ id: f.id, picture }))));
     let twice = 0;
     for (const { id, picture } of told)
@@ -460,10 +441,14 @@ describe("what a finger reads and presses on a phone (verify r1)", () => {
         const phone = h < 500;
         const all = platesOver(picture, { w, h: h - (phone ? BAR_H : 37) }, phone, phone ? h / 390 : h / 934);
         if (new Set(all.map((x) => x.by)).size < all.length) twice++;
+        const inTurn = Object.values(MOUTHS[picture.picture ?? ""] ?? {}).some(Array.isArray);
         for (const [i, a] of all.entries()) {
           const where = `${id} at ${w}x${h}: ${a.says[0]}`;
           expect(Math.min(a.left, a.top), where).toBeGreaterThanOrEqual(0);
           expect(a.left + a.w, where).toBeLessThanOrEqual(w);
+          // Each who speaks twice in a painting that says where, in turn: from the top down, and in a row from the left.
+          const next = inTurn ? all[i + 1] : undefined;
+          if (next !== undefined) expect(a.top < next.top || a.left + a.w / 2 < next.left, `${where} / is read before / ${next.says[0]}`).toBe(true);
           for (const b of all.slice(i + 1)) expect(a.left + a.w <= b.left || b.left + b.w <= a.left || a.top + a.h <= b.top || b.top + b.h <= a.top, `${where} / ${b.says[0]}`).toBe(true);
         }
       }

@@ -46,7 +46,7 @@ import { encounterModel, rememberModel } from "./model.ts";
 import { at } from "./place.ts";
 import { PlayerPlate } from "./PlayerPlate.tsx";
 import type { ScreenPlan } from "./plan.ts";
-import { heartOf } from "./plan.ts";
+import { heartOf, idleOf } from "./plan.ts";
 import { SceneChips } from "./SceneChips.tsx";
 import { ScryPanel } from "./ScryPanel.tsx";
 import { Tune } from "./Tune.tsx";
@@ -79,23 +79,26 @@ export function EncounterScreen(props: { readonly frame: Frame }) {
   // The row's scale as the stage drew it (stage/fit.ts), so what stands by the figures stands by them as drawn.
   const fit = stageFit(store);
   const rowK = useSyncExternalStore(fit.subscribe, fit.get, fit.get);
-  const m = encounterModel(snap, props.frame, store.game.content, away, rowK, placing);
+  const drawn = encounterModel(snap, props.frame, store.game.content, away, rowK, placing);
   const session = store.currentSession();
+  const settled = drawn !== null && drawn.live && !snap.busy;
+  // The plan of ending the turn now with the staged spend (core's endTurnPlan): the chips, the arrival's chips, the
+  // ghost pips and END TURN read it once the screen is settled (while a replay runs the chips are the intents it
+  // presents); the heart tag and the hatch read the newest one throughout, as Incoming did.
+  const ended = drawn !== null && drawn.live ? (session?.plan(snap.staging.spend, snap.staging.optionalFirst, snap.staging.sent) ?? null) : null;
+  const plan: ScreenPlan | null = ended === null || !settled ? null : { plan: ended, staged: snap.staging.spend.length > 0 };
+  // What a scry turned up waits until the card that asked for it is in his hand.
+  const told = drawn !== null && drawn.enc.pending?.choice === "scryPlace" && fx.scryAhead() ? { ...drawn, enc: { ...drawn.enc, pending: null } } : drawn;
+  const m = told === null || plan === null ? told : { ...told, idle: idleOf(plan) };
   if (m !== null) {
     fx.setScene(m.enc, m.faceOf, m.augieHand, m.layout.card, m.layout.backdrop, reducedMotion);
     rememberModel(store, m);
   }
-  const settled = m !== null && m.live && !snap.busy;
   // Nobody's words open over a deed as it is played.
   useEffect(() => {
     tips.hush(snap.busy ? FOES : null);
     return () => tips.hush(null);
   }, [snap.busy]);
-  // The plan of ending the turn now with the staged spend (core's endTurnPlan): the chips, the arrival's chips, the
-  // ghost pips and END TURN read it once the screen is settled (while a replay runs the chips are the intents it
-  // presents); the heart tag and the hatch read the newest one throughout, as Incoming did.
-  const ended = m !== null && m.live ? (session?.plan(snap.staging.spend, snap.staging.optionalFirst) ?? null) : null;
-  const plan: ScreenPlan | null = ended === null || !settled ? null : { plan: ended, staged: snap.staging.spend.length > 0 };
   // The card whose play the screen previews: the one being dragged, else the selected one.
   const previewUid = dragging?.uid ?? snap.selected;
   const options = m !== null && previewUid !== null && settled ? m.playsOf(previewUid) : [];
@@ -128,7 +131,7 @@ export function EncounterScreen(props: { readonly frame: Frame }) {
       <div data-region="stage" aria-hidden="true" style={at(m.layout.stage, { pointerEvents: "none" })} />
       {/* On a phone they stand over the strip's chips and their tap pads, which reach up into them. */}
       <HisInFight u={m.layout.u} purse={m.enc.paysGold === true || (m.enc.mech?.["case"] as CaseView | undefined)?.sale?.pays === "gold" || ending === "won" || fx.closed() !== null} {...(m.layout.phone === true ? { style: { zIndex: "var(--z-preview)" } } : {})} />
-      <CaseBand m={m} preview={plan?.plan.landing ?? null} reduced={reducedMotion} rewrites={comingRewrites(m, [sceneIntent(m, plan, snap.intents), ...comingMoves(m, plan, snap.intents)], snap.stage !== null ? snap.stage.tell : m.enc.scene.tell)} />
+      <CaseBand m={m} preview={plan?.plan.landing ?? null} reduced={reducedMotion} rewrites={comingRewrites(m, [{ intent: sceneIntent(m, plan, snap.intents), by: null, later: false }, ...comingMoves(m, plan, snap.intents, dragging?.zone === "answer" ? dragging.target : null)], snap.stage !== null ? snap.stage.tell : m.enc.scene.tell)} />
       <Leaves by="left">
         <InPlayRail m={m} />
         <Favors m={m} />

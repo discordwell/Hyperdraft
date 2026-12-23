@@ -110,6 +110,11 @@ const ROUND = (() => {
 
 export const KIT_CSS = `
 :root { --track-display: .005em; }
+/* No press and no drag selects a page's words or pictures; the wiki is there to be read, and copied from.
+   Regressions: a drag from the gap between two hand cards selected the page's text (T7 r1 p1, first-timer 18); a double
+   click on REMOVE A CARD painted the whole page in the browser's blue (the look at the stops, 2026-12-23). */
+[data-region="app"] { -webkit-user-select: none; user-select: none; }
+[data-region="app"] :is(input, textarea, [contenteditable="true"], [data-region="wiki"]) { -webkit-user-select: text; user-select: text; }
 /* Letters that lean and stand close want their words a little farther apart than their own space sets them. */
 .display { word-spacing: .08em; }
 ${PLAIN} { position: relative; isolation: isolate; background: none; border-color: transparent; color: ${PLUM}; --edge: 3.5px; --under: 5px; --corner: 6px; --ground: ${BONE}; --lean: ${LEAN}deg; line-height: 1; padding: 7px 18px; word-spacing: .08em; }
@@ -167,6 +172,9 @@ body[data-page-kind="title"]:has([data-lettered][data-control="plan"]) [data-reg
 [data-say="left"]::after, [data-say="right"]::after { left: auto; top: calc(var(--mouth) - 12px); height: 24px; width: 24px; }
 [data-say="left"]::after { right: calc(100% - 1px); clip-path: polygon(100% 0, 100% 100%, 0 50%); }
 [data-say="right"]::after { left: calc(100% - 1px); clip-path: polygon(0 0, 0 100%, 100% 50%); }
+/* The settings' sign on a bar: three lines as heavy as the letters beside it. */
+[data-region="run-bar"] [data-control="settings"]:not(:has(*)) { font-size: 0 !important; }
+[data-region="run-bar"] [data-control="settings"]:not(:has(*))::before { content: ""; display: block; width: 17px; height: 13px; margin: auto; background: repeating-linear-gradient(currentColor 0 2.6px, transparent 2.6px 5.2px); }
 [data-form="phone"] [data-say] { font-size: 13.5px; padding: 6px 10px 7px; border-radius: 4px; }
 [data-form="phone"] [data-say]::after { width: 14px; height: 13px; }
 [data-form="phone"] :is([data-say="left"], [data-say="right"])::after { top: calc(var(--mouth) - 6.5px); width: 13px; height: 13px; }

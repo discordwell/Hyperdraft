@@ -35,6 +35,7 @@ import type { Lever as Notch } from "../mechanics/types.ts";
 import type { LastPress } from "./come.ts";
 import { GONE, MOVED, comes, hurries, inARow, strays, usePointerMoves } from "./come.ts";
 import { glyphs } from "./glyphs.tsx";
+import { Heap } from "./coal.tsx";
 import type { LeverPlace } from "./layout.tsx";
 import { LEVER } from "./layout.tsx";
 import { CONTROL, FALLS_HOME_MS, WIDE_STOP_MS } from "./shape.tsx";
@@ -64,8 +65,8 @@ export type NotchFace = {
   readonly hotkey: string;
 };
 
-/** The way on from where she stands: the one face, its two words, and what of the page it leaves (page.ts `data-move-on`). */
-export type WayOn = { readonly key: ActionKey | null; readonly words: readonly [string, string]; readonly title: string; readonly line: string; readonly leaves: string };
+/** The way on from where she stands: the one face, its one or two words, and what of the page it leaves (page.ts `data-move-on`). */
+export type WayOn = { readonly key: ActionKey | null; readonly words: readonly string[]; readonly title: string; readonly line: string; readonly leaves: string };
 const FREE = { energy: 0, cinders: 0, why: null, burns: 0 } as const;
 
 // ---- the shapes --------------------------------------------------------------------------------------------------------
@@ -346,7 +347,7 @@ const OUT: Readonly<Record<Stop, string>> = { on: "translate(-2.4px,-2.4px)", en
 const CONTROLS: Readonly<Record<Notch, string>> = { end: CONTROL.endTurn, highball: CONTROL.highball, wide: CONTROL.wideOpen };
 
 /** One of the game's glyphs, `size` units square, its top left corner at `x`, `y`. */
-const Mark = (props: { readonly name: "energy" | "cinder" | "health"; readonly x: number; readonly y: number; readonly size: number }) => <g transform={`translate(${props.x} ${props.y}) scale(${(props.size / 24).toFixed(3)})`} dangerouslySetInnerHTML={{ __html: glyphs[props.name].svg }} />;
+const Mark = (props: { readonly name: "energy" | "health"; readonly x: number; readonly y: number; readonly size: number }) => <g transform={`translate(${props.x} ${props.y}) scale(${(props.size / 24).toFixed(3)})`} dangerouslySetInnerHTML={{ __html: glyphs[props.name].svg }} />;
 
 /** A notch's name, squeezed or stretched to its place whatever face the page has. */
 const Name = (props: { readonly x: number; readonly y: number; readonly size: number; readonly w: number; readonly children: string }) => (
@@ -355,26 +356,18 @@ const Name = (props: { readonly x: number; readonly y: number; readonly size: nu
   </text>
 );
 
-/** What a pull costs, about `x`: its energy, and on a desk the Cinders it throws, beside it or, where the notch is too narrow for both, `under` it, so far right and down. */
-function Price(props: { readonly x: number; readonly y: number; readonly size: number; readonly energy: number; readonly cinders: number; readonly under?: { readonly dx: number; readonly dy: number } }) {
-  const { x, y, size, cinders, under } = props;
+/** What a pull costs: its energy about `x`, and the coal it throws as the lumps themselves (coal.tsx), in a heap of its own. */
+function Price(props: { readonly x: number; readonly y: number; readonly size: number; readonly energy: number; readonly cinders: number; readonly heap: { readonly x: number; readonly foot: number; readonly size: number } }) {
+  const { x, y, size, cinders } = props;
   const g = size * 1.12;
-  const digits = (n: number): number => String(n).length * size * 0.5;
-  const [own, theirs] = [g + 2 + digits(props.energy), g + 1 + digits(cinders)];
-  const at = x - (own + (cinders === 0 || under !== undefined ? 0 : 5 + theirs)) / 2;
-  const [next, row] = under === undefined ? [at + own + 5, y] : [x + under.dx - theirs / 2, y + under.dy];
+  const at = x - (g + 2 + String(props.energy).length * size * 0.5) / 2;
   return (
     <g className="price" data-energy={props.energy} data-cinders={cinders}>
       <Mark name="energy" x={at} y={y - size * 0.92} size={g} />
       <text x={at + g + 2} y={y} fontSize={size} style={{ textAnchor: "start" }}>
         {props.energy}
       </text>
-      {cinders > 0 && <Mark name="cinder" x={next} y={row - size * 0.96} size={g} />}
-      {cinders > 0 && (
-        <text x={next + g + 1} y={row} fontSize={size} style={{ textAnchor: "start" }}>
-          {cinders}
-        </text>
-      )}
+      <Heap n={cinders} {...props.heap} />
     </g>
   );
 }
@@ -404,10 +397,10 @@ const Hurry = () => (
   </g>
 );
 
-/** What is written on the one face, in units: 34 tall, each word squeezed or stretched to its place. */
-const WayWords = (props: { readonly words: readonly [string, string] }) =>
-  props.words.map((word, i) => (
-    <Name key={word} x={[-80, -91][i]!} y={[-117, -84][i]!} size={34} w={word.length * 34 * 0.47}>
+/** What is written on the one face, in units: two words 34 tall, one 52, each squeezed or stretched to its place. */
+const WayWords = (props: { readonly words: readonly string[] }) =>
+  props.words.map((word, i, { length }) => (
+    <Name key={word} x={length === 1 ? -88 : [-80, -91][i]!} y={length === 1 ? -92 : [-117, -84][i]!} size={length === 1 ? 52 : 34} w={word.length * (length === 1 ? 52 : 34) * 0.47}>
       {word}
     </Name>
   ));
@@ -416,8 +409,10 @@ const WayWords = (props: { readonly words: readonly [string, string] }) =>
 function Words(props: { readonly notch: Notch; readonly face: NotchFace; readonly phone: boolean; readonly hurry: boolean }) {
   const { face: f, phone } = props;
   if (props.notch === "end" && props.hurry) return <Hurry />;
-  const cinders = phone ? 0 : f.cinders;
-  const price = phone ? 19 : 16;
+  const { cinders } = f;
+  // Where it burns her too, that is written in the heap's place, and the coal lies small beside the energy.
+  const beside = f.burns > 0 && cinders > 0;
+  const price = beside ? 15 : phone ? 19 : 16;
   const burns = phone ? 17 : 16;
   switch (props.notch) {
     // It shows no price: it is pressed every turn and costs nothing.
@@ -441,19 +436,19 @@ function Words(props: { readonly notch: Notch; readonly face: NotchFace; readonl
       return (
         <>
           <Name x={-109} y={phone ? -121 : -122} size={phone ? 17.5 : 16.5} w={64}>HIGHBALL</Name>
-          <Price x={-101} y={phone ? -99 : -102} size={price} energy={f.energy} cinders={cinders} />
+          <Price x={beside ? -114 : -101} y={phone ? -99 : -102} size={price} energy={f.energy} cinders={cinders} heap={beside ? { x: -83.5, foot: -100, size: 10.5 } : { x: -73, foot: -73.5, size: 14.5 }} />
           {f.burns > 0 && <Burns n={f.burns} x={-71} y={-80} size={burns} />}
         </>
       );
     case "wide": {
-      // Its price stands where the notch is narrow: the Cinders under the energy, over the fire, and all of it a little higher.
+      // With coal between its price and its fire, the words stand a little higher.
       const up = cinders > 0 ? 3 : 0;
       return (
         <>
-          <Name x={-41} y={phone ? -169 : -170 - up} size={phone ? 20.5 : 20} w={phone ? 47 : 45}>WIDE</Name>
-          <Name x={-38.5} y={phone ? -149 : -150.5 - up} size={phone ? 20.5 : 20} w={phone ? 50 : 48}>OPEN</Name>
-          <Price x={-41} y={-129 - 1.5 * up} size={price} energy={f.energy} cinders={cinders} under={{ dx: 3, dy: 18 }} />
-          {f.burns > 0 && <Burns n={f.burns} x={-30} y={phone ? -107 : cinders > 0 ? -98 : -106} size={burns} />}
+          <Name x={-41} y={(phone ? -169 : -170) - up} size={phone ? 20.5 : 20} w={phone ? 47 : 45}>WIDE</Name>
+          <Name x={-38.5} y={(phone ? -149 : -150.5) - up} size={phone ? 20.5 : 20} w={phone ? 50 : 48}>OPEN</Name>
+          <Price x={beside ? -50 : -41} y={-129 - up / 1.5} size={price} energy={f.energy} cinders={cinders} heap={beside ? { x: -23.5, foot: -127, size: 8 } : { x: -31, foot: -103, size: 10.8 }} />
+          {f.burns > 0 && <Burns n={f.burns} x={-30} y={phone ? -107 : -104} size={burns} />}
         </>
       );
     }
@@ -533,6 +528,8 @@ export type LeverProps = {
   readonly onLost?: () => void;
   /** A card of the hand is held: the lever stands over the places marked for it, which reach under its rim. */
   readonly over?: boolean;
+  /** How the whole of it comes and goes on a page of its own (way.tsx). */
+  readonly style?: CSSProperties;
   /** The turn is not hers: nothing is asked of the lever, so no notch of it is lit. */
   readonly rest?: boolean;
 };
@@ -541,6 +538,9 @@ export type LeverProps = {
 const PULL_SEEN = 520;
 /** How far over the arm of the last lever drawn stands, and how many levers are on the page: the page that comes has the same one. */
 let stood = 0, drawn = 0;
+
+/** Whether a lever stands on the page: the one a page that comes now has is then the same. */
+export const leverStands = (): boolean => drawn > 0;
 
 export function Lever(props: LeverProps) {
   const { at: place, phone, pulled } = props;
@@ -707,10 +707,17 @@ export function Lever(props: LeverProps) {
     props.onRest(n, true);
     if (!by.barred) sayTouch("lift", { kind: "control", id: LEVER_HEARD.tooth });
   };
-  /** The way on is pulled: the arm goes over, and falls home on the page that comes (going.ts `leave` for the one that goes). */
+  /** The way on is pulled: the arm goes over, and falls home on the page that comes (going.ts `leave` for the one that goes). Till then it stays the one rested on, though it takes no pointer and hears the mouse leave: what she leaves stays dim. */
+  const goes = useRef(false);
+  const restsOn = (n: Stop, on: boolean): void => void (goes.current || props.onRest(n, on));
   const goesOver = (): void => {
     const a = angle.current;
-    play((a >= TAKES.end - 1 ? PULLED : PULL).on.map(([t, to, ease], i) => (i === 0 ? [t, a] : [t, to, ease])), "on", fallsHome);
+    goes.current = true;
+    play((a >= TAKES.end - 1 ? PULLED : PULL).on.map(([t, to, ease], i) => (i === 0 ? [t, a] : [t, to, ease])), "on", () => {
+      goes.current = false;
+      props.onRest("on", false);
+      fallsHome();
+    });
   };
   /** The hand lets go: `pulls` false where the pointer was taken from it, which pulls nothing. */
   const letGo = (e: PointerEvent, pulls: boolean): void => {
@@ -721,8 +728,8 @@ export function Lever(props: LeverProps) {
     setStopped((was) => (was === null ? null : { ...was, held: false }));
     // The notch under the hand is not one it has come to rest on.
     press.current.at = pressed.current.at = { x: e.clientX, y: e.clientY };
-    if (by.notch !== null) props.onRest(by.notch, false);
     const key = pulls && by.notch !== null ? notches[by.notch].key : null;
+    if (by.notch !== null && !(one && key !== null)) props.onRest(by.notch, false);
     if (key !== null) {
       if (one) goesOver();
       store.send({ kind: "act", key });
@@ -740,6 +747,10 @@ export function Lever(props: LeverProps) {
   const moved = (e: PointerEvent): boolean => comes(press.current, { x: e.clientX, y: e.clientY }, e.pointerType);
   // It acts (`acts`): the click a pull ends in opens no page.
   const tip = useTip({ title: "The lever", line: LEVER_GRIP[useInputKind()] }, { focusable: false, acts: true });
+  // Its words, where it says any. The hand that takes the arm and the tip both hear the pointer. Regression (gfx:input
+  // tip-open, 2026-12-23): the hand alone heard it move, so on a page that came under a mouse that stood still the lever
+  // said nothing, however the mouse moved on it.
+  const says = phone || one ? null : tip;
 
   const h = HIT[phone ? "phone" : "desk"];
   const svg = (children: ReactNode, style?: CSSProperties) => (
@@ -748,7 +759,7 @@ export function Lever(props: LeverProps) {
     </svg>
   );
   return (
-    <div ref={root} className="lever" data-region="lever" data-lit={lit ?? undefined} data-pulled={pulled ?? undefined} data-rest={rests && props.rest === true ? "" : undefined} role="group" aria-label="The lever" onPointerDownCapture={presses} onClickCapture={(e) => e.detail !== 0 && pressed.current.lost && e.stopPropagation()} style={{ position: "absolute", left: 0, top: 0, zIndex: `calc(var(--z-live) ${props.over === true || stopped !== null ? "+ 2" : "- 1"})` }}>
+    <div ref={root} className="lever" data-region="lever" data-lit={lit ?? undefined} data-pulled={pulled ?? undefined} data-rest={rests && props.rest === true ? "" : undefined} role="group" aria-label="The lever" onPointerDownCapture={presses} onClickCapture={(e) => e.detail !== 0 && pressed.current.lost && e.stopPropagation()} style={{ position: "absolute", left: 0, top: 0, zIndex: `calc(var(--z-live) ${props.over === true || stopped !== null ? "+ 2" : "- 1"})`, ...props.style }}>
       <style>{CSS}</style>
       {svg(
         <>
@@ -773,9 +784,9 @@ export function Lever(props: LeverProps) {
           the shell knows a tap for the same step pressed again (App.tsx `replayTap`): it ends the turn, and pulls nothing. Its
           own outline, no box round it: UNDO stands in the corner over its shoulder. */}
       <span aria-hidden="true" data-lever-takes="" data-action-key={pulled === null ? undefined : store.lastStep()?.key} style={over(HIT.casting, place)} />
-      <span aria-hidden="true" data-lever-takes="" data-lever-grip="" {...(phone || held || one ? {} : tip)} onPointerDown={(e) => (phone || one ? undefined : tip.onPointerDown(e), take(e))} onPointerMove={drag} onPointerUp={(e) => letGo(e, true)} onPointerCancel={(e) => letGo(e, false)} onLostPointerCapture={(e) => letGo(e, false)} onClick={GRIPS} style={{ ...over(HIT.arm, place), touchAction: "none", cursor: held ? "grabbing" : live ? "grab" : undefined, pointerEvents: live ? "auto" : "none" }} />
+      <span aria-hidden="true" data-lever-takes="" data-lever-grip="" {...(held ? {} : says)} onPointerDown={(e) => (says?.onPointerDown(e), take(e))} onPointerMove={(e) => (held ? undefined : says?.onPointerMove(e), drag(e))} onPointerUp={(e) => (says?.onPointerUp(e), letGo(e, true))} onPointerCancel={(e) => (says?.onPointerCancel(e), letGo(e, false))} onLostPointerCapture={(e) => letGo(e, false)} onClick={GRIPS} style={{ ...over(HIT.arm, place), touchAction: "none", cursor: held ? "grabbing" : live ? "grab" : undefined, pointerEvents: live ? "auto" : "none" }} />
       {stops.map((n) => (
-        <NotchButton key={n} notch={n} way={way} hurry={props.hurry === true} face={notches[n]} phone={phone} place={place} hit={h[n]} lit={lit === n} live={live} moved={moved} onRest={props.onRest} onRead={props.onRead} onKnock={() => play(knock(angle.current, strapAt(strapped ?? "wide") - 9), null)} onLift={() => play(LIFTS, null)} onPulled={goesOver} />
+        <NotchButton key={n} notch={n} way={way} hurry={props.hurry === true} face={notches[n]} phone={phone} place={place} hit={h[n]} lit={lit === n} live={live} moved={moved} onRest={restsOn} onRead={props.onRead} onKnock={() => play(knock(angle.current, strapAt(strapped ?? "wide") - 9), null)} onLift={() => play(LIFTS, null)} onPulled={goesOver} />
       ))}
       {svg(
         <>
@@ -823,6 +834,8 @@ function NotchButton(props: { readonly notch: Stop; readonly way: WayOn | null; 
   };
   useEffect(() => lift, []);
   const id = `lever-window-${phone ? "phone" : "desk"}`;
+  // Wide open's fire burns low under the coal it throws.
+  const low = f.cinders > 0 ? 0.72 : 1;
   return (
     <span
       style={{ display: "contents" }}
@@ -865,11 +878,11 @@ function NotchButton(props: { readonly notch: Stop; readonly way: WayOn | null; 
                 </clipPath>
                 <g className="hearth" clipPath={`url(#${id})`}>
                   {props.lit ? (
-                    <path className="f-white lined" d={FLAME} transform={flameAt(0.85, 0.9)} />
+                    <path className="f-white lined" d={FLAME} transform={flameAt(0.85 * low, 0.9 * low)} />
                   ) : (
                     <>
-                      <path className="f-lemon lined" d={FLAME} transform={flameAt(0.76, 0.8)} />
-                      <path className="f-white" d={FLAME} transform={flameAt(0.46, 0.46)} />
+                      <path className="f-lemon lined" d={FLAME} transform={flameAt(0.76 * low, 0.8 * low)} />
+                      <path className="f-white" d={FLAME} transform={flameAt(0.46 * low, 0.46 * low)} />
                     </>
                   )}
                 </g>

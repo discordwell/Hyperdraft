@@ -25,17 +25,19 @@ import { UndoButton } from "../../../../packages/shell/src/ui/UndoButton.tsx";
 import type { ComesRow } from "../ahead.tsx";
 import { ComesTable, comesFit } from "../ahead.tsx";
 import type { NotchFace } from "../lever.tsx";
-import { CONTROL, MORE, VALUE, ZONE, faceOf, firstSign } from "../shape.tsx";
+import { CONTROL, VALUE, ZONE, faceOf } from "../shape.tsx";
+import { givesOf } from "../gives.ts";
 import { Standing } from "../staged.tsx";
 import { BILL_IS_ON } from "../marks.tsx";
 import { cardSides } from "../sides.ts";
 import type { HandCard } from "../table.tsx";
 import { paintOf } from "../table.tsx";
-import { Bolt, HandRests, RIM, Signs, holesPath, priceOf, signRows, slipPath } from "../ticket.tsx";
+import type { Folds } from "../ticket.tsx";
+import { Bolt, FOLD, Folded, HandRests, RIM, Signs, holesPath, priceOf, ringOf, slipPath, standsIn } from "../ticket.tsx";
 import { putsAway } from "../touch.ts";
 import type { PhoneTrainLayout } from "./fight.tsx";
 import type { TabWriting } from "./fight.tsx";
-import { SHEET_TITLE_PX, TAB_BORDER, TAB_COST, TAB_GAP, TAB_PAD, TAB_SIGN, TAB_STUB, nameRoom, phoneCardSheet, sheetHolds, sheetRoom, signsIn } from "./fight.tsx";
+import { SHEET_TITLE_PX, TAB_BORDER, TAB_COST, TAB_GAP, TAB_PAD, TAB_SIGN, TAB_STUB, nameRoom, phoneCardSheet, sheetHolds, sheetRoom } from "./fight.tsx";
 import { BAR_H, TAP, TEXT_LEAST } from "./rect.tsx";
 
 // ---- the hand: a row of name tabs ------------------------------------------------------------------------------------
@@ -69,12 +71,18 @@ export function Tab(props: TabProps & { readonly flying?: boolean; readonly rest
   const rests = props.rests === true;
   const parts = cardSides(face.text);
   const tear = (parts?.length ?? 0) < 2 ? null : w - TAB_STUB;
-  const [plays, couples] = signRows(face.marks ?? []);
-  const out = slipPath(w, h, SLIP.corner, SLIP.notch, tear);
+  const [plays, couples] = givesOf(face.text);
   const holes = tear === null ? "" : holesPath(h, tear, SLIP.notch, true, true);
   // A sign of its own or a bill beside its cost leaves the tab no room for more.
   const own = face.also !== undefined || face.pinned !== undefined;
-  const gives = own ? [] : signsIn(plays, nameRoom(w, over) - (over ? TAB_COST + TAB_GAP : 0));
+  // The signs stand as far as the tear, and a little smaller where not one of them would stand at their size.
+  const signRoom = own ? 0 : nameRoom(w, over) - (over ? TAB_COST + TAB_GAP : 0) + TAB_PAD - 1;
+  const signPx = [TAB_SIGN.px, TAB_SIGN.least + 1, TAB_SIGN.least].find((at) => standsIn(plays, signRoom, at).signs.length > 0) ?? TAB_SIGN.px;
+  const played = standsIn(plays, signRoom, signPx);
+  // The stub has the room for one sign, its number under it.
+  const coupled = couples.signs.length > 1 ? { signs: couples.signs.slice(0, 1), more: true } : couples;
+  const folds: Folds = { px: Math.min(FOLD.phone, Math.round(h * 0.19)), play: played.more ? h : null, couple: tear !== null && coupled.more ? h : null };
+  const out = slipPath(w, h, SLIP.corner, SLIP.notch, tear, folds);
   const ground = parts === null ? "var(--stub)" : "var(--ground)";
   const ink = parts === null ? "var(--game-ink-plum-deep)" : "var(--on-card)";
   const paint = face.id === "cinder" ? "ash" : (paintOf(face.id ?? null) ?? "bone");
@@ -82,16 +90,17 @@ export function Tab(props: TabProps & { readonly flying?: boolean; readonly rest
   const refuses = no ? () => sayTouch("refused", { kind: "card", id: String(face.uid), zone: ZONE.hand }) : undefined;
   return (
     <span onClick={refuses} data-card-uid={face.uid} data-card-zone={ZONE.hand} data-tab="" data-ticket="slip" data-no={no ? "" : undefined} data-rest={rests ? "" : undefined} data-lit={up ? "" : undefined} data-selected={up ? "true" : undefined} {...(card.says == null ? {} : saysAttrs(card.says))} style={{ position: "relative", display: "block", width: w, height: h, transform: up ? "translateY(-4px)" : undefined, transition: "transform var(--t-fast)", ...(props.flying === true ? { visibility: "hidden" } : {}), "--stock": `var(--game-stock-${paint})` } as CSSProperties}>
-      <svg width={w} height={h} aria-hidden="true" style={{ position: "absolute", inset: 0, overflow: "visible" }}>
+      <svg width={w} height={h} aria-hidden="true" style={{ position: "absolute", inset: 0, overflow: "visible", pointerEvents: "none" }}>
         <path data-glow="" d={out} style={{ fill: "none", stroke: "var(--game-ring)", strokeWidth: 7, strokeLinejoin: "round" }} />
         <path d={out} style={{ fill: "none", stroke: "var(--game-ink-plum-deep)", strokeWidth: 4, strokeLinejoin: "round" }} />
       </svg>
       <span style={{ position: "absolute", inset: 0, display: "flex", clipPath: `path(evenodd, "${out}${holes}")` }}>
-        <span style={{ flex: "1 1 0", minWidth: 0, boxSizing: "border-box", display: "grid", gridTemplate: over ? `"cost gives" ${TAB_COST}px "name name" auto / ${TAB_COST}px 1fr` : `"cost name" auto "cost gives" ${gives.length === 0 ? 0 : TAB_SIGN.h}px / ${TAB_COST}px 1fr`, columnGap: TAB_GAP, alignContent: "center", alignItems: "center", padding: `0 ${TAB_PAD}px 0 ${TAB_BORDER + TAB_PAD}px`, background: ground, color: ink }}>
+        {/* A name of two lines along the foot stands clear of the corner folded there. */}
+        <span style={{ flex: "1 1 0", minWidth: 0, boxSizing: "border-box", display: "grid", gridTemplate: over ? `"cost gives" ${TAB_COST}px "name name" auto / ${TAB_COST}px 1fr` : `"cost name" auto "cost gives" ${played.signs.length === 0 ? 0 : TAB_SIGN.h}px / ${TAB_COST}px 1fr`, columnGap: TAB_GAP, alignContent: "center", alignItems: "center", padding: `0 ${TAB_PAD}px ${over ? 4 : 0}px ${TAB_BORDER + TAB_PAD}px`, background: ground, color: ink }}>
           <span className="display" data-tab-cost="" data-price={priceOf(no, rests)} aria-hidden="true" style={{ gridArea: "cost", position: "relative", width: TAB_COST, height: TAB_COST, boxSizing: "border-box", borderRadius: "50%", display: "grid", placeItems: "center", fontSize: 13, lineHeight: 1, ...(face.cost === null ? { visibility: "hidden" } : {}) }}>
             {face.cost ?? ""}
           </span>
-          <span data-tab-name="" className="display" style={{ gridArea: "name", minWidth: 0, fontSize: px, lineHeight: 1, maxHeight: lines * px, textAlign: "left", overflowWrap: "normal", hyphens: "none" }}>{face.title}</span>
+          <span data-tab-name="" className="display" style={{ gridArea: "name", minWidth: 0, ...(over ? { marginTop: -2 } : {}), fontSize: px, lineHeight: 1, maxHeight: lines * px, textAlign: "left", overflowWrap: "normal", hyphens: "none" }}>{face.title}</span>
           <span className="display" aria-hidden="true" data-tab-gives="" style={{ gridArea: "gives", minWidth: 0, display: "flex", alignItems: "center", gap: 5, whiteSpace: "nowrap" }}>
             {face.also !== undefined && (
               <span data-card-also="" style={{ display: "inline-flex", alignItems: "center", gap: 2, fontSize: 13, lineHeight: 1 }}>
@@ -104,21 +113,22 @@ export function Tab(props: TabProps & { readonly flying?: boolean; readonly rest
                 <Standing art={face.pinned} h={TAB_SIGN.h} />
               </span>
             )}
-            {gives.length > 0 && <Signs row={gives} px={TAB_SIGN.px} />}
+            {played.signs.length > 0 && <Signs signs={played.signs} px={signPx} />}
           </span>
         </span>
         {tear !== null && (
-          <span aria-hidden="true" data-tab-stub="" className="display" style={{ flex: "none", width: TAB_STUB, boxSizing: "border-box", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 1, paddingRight: 1, fontSize: TAB_SIGN.px, lineHeight: 1, background: "var(--stub)", color: "var(--game-ink-plum-deep)" }}>
-            {firstSign(couples).map((m, i) => (
-              <span key={i} style={{ display: "contents" }}>
-                {m.glyph !== undefined && <Glyph name={m.glyph} size={12} />}
-                <span {...(m === MORE ? { style: { lineHeight: 0.4 } } : {})}>{m.text}</span>
+          <span aria-hidden="true" data-tab-stub="" className="display" style={{ flex: "none", width: TAB_STUB, boxSizing: "border-box", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 1, padding: `0 1px ${folds.couple === null ? 0 : 4}px 0`, fontSize: TAB_SIGN.px, lineHeight: 1, background: "var(--stub)", color: "var(--game-ink-plum-deep)" }}>
+            {coupled.signs.map((s, i) => (
+              <span key={i} data-waits={s.waits} style={{ display: "grid", justifyItems: "center", gap: 1, ...(s.waits === true ? { ...ringOf(TAB_SIGN.px), padding: "2px 1px 1px", minWidth: 20, boxSizing: "border-box" } : {}) }}>
+                {s.glyph !== undefined && <Glyph name={s.glyph} size={12} />}
+                {s.text}
               </span>
             ))}
           </span>
         )}
         <svg width={w} height={h} aria-hidden="true" style={{ position: "absolute", inset: 0 }}>
           <path data-rim="" d={out} style={{ fill: "none", stroke: RIM[face.rarity] ?? "var(--card-frame)", strokeWidth: 2 * TAB_BORDER - 1 }} />
+          <Folded folds={folds} w={w} />
         </svg>
       </span>
       {face.upgraded && (

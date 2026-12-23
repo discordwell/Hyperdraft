@@ -9,12 +9,13 @@ import type { Action, EnemyView, GameEvent } from "../../../packages/core/src/in
 import type { Log, LogEntry, Slice } from "../../../packages/shell/src/game.ts";
 import { TRAIN_ACTS } from "../mechanics/train/runstate.ts";
 import { TRAIN } from "../mechanics/types.ts";
-import { staysFor } from "./going.ts";
+import { besideHer } from "./going.ts";
 import type { Lesson } from "./lesson.ts";
 import { lessonAfter, lessonAt, missNow, readLesson, stepNow, turnHeld, withLesson } from "./lesson.ts";
 import type { BeforeLast, BerthSet, Fallen, Local, Lost, LtEvent, LtObs, LtView, Made, Shape, Won } from "./shape.tsx";
 import { game } from "../content/index.ts";
-import { BLOCK, berthOfPayload, cardKind, isTakes, troubleOf } from "./shape.tsx";
+import { BLOCK, atStation, berthOfPayload, cardKind, isTakes, troubleOf } from "./shape.tsx";
+import { BOSSES } from "./said.ts";
 import { crewSays } from "./start.tsx";
 import { encounterOf } from "./table.tsx";
 
@@ -119,14 +120,17 @@ export function berthSetBy(a: Action | null, after: Shape["obs"]): BerthSet | nu
 }
 
 /**
- * The foes a step both brought in and felled (the first pass of a train with cards on its Berths can fell one before the
- * player's first turn): the page's observation never holds them, and they are drawn from this while the step plays out.
- * Regression (found in a played run, 2026-12-21): a Coyote felled by the opening pass was never drawn, so the fight
- * waited for him with an empty board.
+ * The foes a step brought in whom the page's observation does not hold while the step plays out: one felled in it too
+ * (the first pass of a train with cards on its Berths can fell one before the player's first turn), and any who came on
+ * in the middle of a fight, whose page stands on the observation before. They are drawn from this.
+ * Regressions: a Coyote felled by the opening pass was never drawn, so the fight waited for him with an empty board
+ * (found in a played run, 2026-12-21); the Devil was thrown from his horse and there was nobody on the ground for two
+ * seconds, until the step had played out (a film, 2026-12-23).
  */
 export function briefBy(before: Shape["obs"], after: Shape["obs"], shown: Log<LtEvent>): readonly EnemyView[] {
   if (after.inner.screen.view !== "encounter") return [];
-  const known = new Set([before, after].flatMap((o) => (o.inner.screen.view === "encounter" ? o.inner.screen.enemies.map((e) => e.uid) : [])));
+  const held = before.inner.screen.view === "encounter" ? before.inner.screen : after.inner.screen;
+  const known = new Set(held.enemies.map((e) => e.uid));
   return events(shown).flatMap((e): EnemyView[] => {
     if (e.e !== "arrived") return [];
     const { enemy: uid, def, hp } = e as Extract<GameEvent, { e: "arrived" }>;
@@ -182,12 +186,15 @@ export function lastFall(after: Shape["obs"], shown: Log<LtEvent>): number | nul
   return fell === undefined ? null : (fell.enemy as unknown as number);
 }
 
-/** The land a fight ends on (shape.tsx `Land`): as its last foe falls, or, where it beat her, as it is over. */
+/** The land a fight ends on (shape.tsx `Land`): as its last foe falls, or, where it beat her and where it was an act's boss, as it is over. */
 function endsOn(local: Local, e: LtEvent, view: LtView | undefined): Local {
   const { before, falls, fallen } = local;
   if (falls === undefined || before === undefined || view === undefined) return local;
-  const ends = falls === "she" ? e.e === "encounterEnded" : e.e === "defeated" && ((e as Extract<GameEvent, { e: "defeated" }>).enemy as unknown as number) === falls;
-  return ends ? { ...local, land: { obs: before, view, fallen: fallen ?? [], fell: falls === "she" ? null : falls } } : local;
+  const boss = before.inner.screen.view === "encounter" && BOSSES.has(before.inner.screen.case.id as string);
+  const over = falls === "she" || boss;
+  const ends = over ? e.e === "encounterEnded" : e.e === "defeated" && ((e as Extract<GameEvent, { e: "defeated" }>).enemy as unknown as number) === falls;
+  if (ends) return { ...local, land: { obs: before, view: (over ? local.stood : undefined) ?? view, fallen: fallen ?? [], fell: falls === "she" ? null : falls } };
+  return over && (e.e === "defeated" || e.e === "hp") ? { ...local, stood: view } : local;
 }
 
 /**
@@ -319,7 +326,7 @@ export const slice: Slice<Shape> = {
     const lesson = local.lesson === undefined ? undefined : lessonAfter(local.lesson, local.step ?? null, step.action, step.before);
     // The step that stood stands on while it is still the one to do; the next comes once this step has played out.
     const stands = local.step !== undefined && !whistle && stepNow(step.after, lesson) === local.step ? local.step : null;
-    const next: Local = { aim: null, rest: healed === null ? null : { heal: healed }, seamAt: 0, before: step.before, ...(won === null ? {} : { won }), ...(falls === null ? {} : { falls }), ...(last === null ? {} : { beforeLast: last }), ...(land === undefined ? {} : { land }), ...((before.screen.view === "fence" || before.screen.view === "study") && step.after.inner.screen.view === "board" && staysFor(step.before, step.after) > 0 ? { stands: true as const } : {}), ...(lost.length === 0 ? {} : { lost }), ...(berthed === null ? {} : { berthed }), ...(picked === null ? {} : { picked }), ...(fallen.length === 0 ? {} : { fallen }), ...(brief.length === 0 ? {} : { brief }), ...(Object.keys(made).length === 0 ? {} : { made }), ...(whistle ? { ending: a.payload.endsWith(":wo") ? "wide" : a.payload.endsWith(":hb") ? "highball" : "end" } : {}), ...(local.crew === undefined ? {} : { crew: local.crew }), ...(local.details === true ? { details: true } : {}) };
+    const next: Local = { aim: null, rest: healed === null ? null : { heal: healed }, seamAt: 0, before: step.before, ...(won === null ? {} : { won }), ...(falls === null ? {} : { falls }), ...(last === null ? {} : { beforeLast: last }), ...(land === undefined ? {} : { land }), ...(besideHer(step.before) && step.after.inner.screen.view === "board" && !atStation(step.after) ? { stands: true as const } : {}), ...(lost.length === 0 ? {} : { lost }), ...(berthed === null ? {} : { berthed }), ...(picked === null ? {} : { picked }), ...(fallen.length === 0 ? {} : { fallen }), ...(brief.length === 0 ? {} : { brief }), ...(Object.keys(made).length === 0 ? {} : { made }), ...(whistle ? { ending: a.payload.endsWith(":wo") ? "wide" : a.payload.endsWith(":hb") ? "highball" : "end" } : {}), ...(local.crew === undefined ? {} : { crew: local.crew }), ...(local.details === true ? { details: true } : {}) };
     return withLesson(next, lesson, stands);
   },
   onCue: (d, was, view) => {
@@ -328,7 +335,10 @@ export const slice: Slice<Shape> = {
     const local = told ? { ...was, near: true as const } : was;
     if (d.cue.t !== "event") return local;
     const e = d.cue.event;
-    return e.e === "words" ? { ...local, saying: { by: e.by, text: e.text } } : endsOn(local, e, view);
+    if (e.e === "words") return { ...local, saying: { by: e.by, text: e.text } };
+    // What a foe says as it falls goes with it.
+    const { saying: _said, ...quiet } = local;
+    return endsOn(e.e === "defeated" ? quiet : local, e, view);
   },
   onSettle: (obs, local) => {
     const { ending, saying, beforeLast: _told, near: _drawn, crew: was, ...played } = local;

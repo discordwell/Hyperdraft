@@ -120,9 +120,9 @@ const DOES: Readonly<Record<FittingKey, () => void>> = {
     expect([foeHp(f, plays(f, 0)), handOf(f, plays(f, 0))]).toEqual([196, []]);
   },
   coal_scuttle: () => {
-    expect(beside("coal_scuttle", { energy: 2 }, (f) => foeHp(f, ends(f))), "3 for each energy left").toEqual([194, 200]);
-    expect(beside("coal_scuttle", { energy: 0 }, (f) => foeHp(f, ends(f))), "nothing left, nothing thrown").toEqual([200, 200]);
-    expect(beside("coal_scuttle", { energy: 2 }, (f) => foeHp(f, ends(f, ":hb"))), "the lever takes the one it costs").toEqual([197, 200]);
+    expect(beside("coal_scuttle", { energy: 2 }, (f) => foeHp(f, ends(f))), "2, and 2 for each energy left").toEqual([194, 200]);
+    expect(beside("coal_scuttle", { energy: 0 }, (f) => foeHp(f, ends(f))), "nothing left, and still 2").toEqual([198, 200]);
+    expect(beside("coal_scuttle", { energy: 2 }, (f) => foeHp(f, ends(f, ":hb"))), "the lever takes the one it costs").toEqual([196, 200]);
   },
   loose_screw: () => expect(beside("loose_screw", { cars: ["headbutt"], hand: ["rivet_gun"] }, (f) => foeHp(f, plays(f, 0)))).toEqual([200 - 4 * 2 - 3, 200 - 4 * 2]),
   dinner_triangle: () => {
