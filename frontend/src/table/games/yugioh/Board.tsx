@@ -4,7 +4,7 @@ import type { BoardProps } from '../../module';
 import { Controls, Hand, usePlay } from '../../kit';
 import { still } from '../../kit/motion';
 import { Blow, Sky } from './Blow';
-import { Chain, Question, Tray, useAnswers } from './Asked';
+import { Chain, Question, Tray, inWords, useAnswers } from './Asked';
 import { castOf } from './cast';
 import { Dealt } from './Dealt';
 import { Face } from './Face';
@@ -37,10 +37,10 @@ function Scene({ board, court }: { board: DuelBoard; court: Court }) {
   const turned = !!board.chain.length && table.beats.some((b) => (b as { what?: string }).what === 'answer') ? board.chain[board.chain.length - 1].by : undefined;
   const carries = !!hold?.source && board.you.monsters.includes(hold.source);
   const lands = !!hold?.source && ['you.monsters', 'you.backs'].some((path) => zone(path).some((c) => c.ghost && c.id === hold.source));
-  const picks = (!!hold && !sent) || board.asks?.asked === 'you', over = table.over, sun = board.active === 'you' ? 'noon' : 'dusk', falls = table.beat as { what?: string; card?: string } | null;
+  const picks = (!!hold && !sent) || board.asks?.asked === 'you', words = board.asks?.asked === 'you' && !sent && inWords(table.moves).length > 1, over = table.over, sun = board.active === 'you' ? 'noon' : 'dusk', falls = table.beat as { what?: string; card?: string } | null;
   return (
     <div
-      className="yg-court" data-own-blow="" data-own-light="" data-own-spent={board.chain.length || (falls?.what === 'land' && great(board.cards[falls.card ?? ''])) ? '' : undefined} data-sun={sun} data-asked={asked ? '' : undefined} data-carry={carries ? '' : undefined} data-picks={picks ? '' : undefined} data-lays={!sent && hold?.source && board.you.hand.includes(hold.source) ? '' : undefined} data-lands={lands ? '' : undefined} data-reads={asked && looking && !looking.pinned && answers.includes(looking.id) ? '' : undefined} data-fight={fight ? '' : undefined}
+      className="yg-court" data-own-blow="" data-own-light="" data-own-spent={board.chain.length || (falls?.what === 'land' && great(board.cards[falls.card ?? ''])) ? '' : undefined} data-sun={sun} data-asked={asked ? '' : undefined} data-words={words ? '' : undefined} data-carry={carries ? '' : undefined} data-picks={picks ? '' : undefined} data-lays={!sent && hold?.source && board.you.hand.includes(hold.source) ? '' : undefined} data-lands={lands ? '' : undefined} data-reads={asked && looking && !looking.pinned && answers.includes(looking.id) ? '' : undefined} data-fight={fight ? '' : undefined}
       data-turned={turned} data-over={over ? '' : undefined} data-chain={board.chain.length ? '' : undefined}
     >
       <img className="yg-floor" decoding="sync" src={FLOORS[court.floor.name]} alt="" draggable={false} style={{ left: court.floor.left, top: court.floor.top, width: court.floor.width, height: court.floor.height }} />
@@ -167,7 +167,7 @@ export function Table({ board }: BoardProps<DuelBoard>) {
   const dull = isDull(table);
   return (
     <Place3.Provider value={court}>
-      <div ref={own} className="yg" data-phone={court.phone ? '' : undefined} data-dull={dull ? '' : undefined} style={{ '--s': `${court.s}px`, '--yg-line': `${court.controls.top}px` } as CSSProperties}><Scene board={board} court={court} /></div>
+      <div ref={own} className="yg" data-phone={court.phone ? '' : undefined} data-short={court.short ? '' : undefined} data-dull={dull ? '' : undefined} style={{ '--s': `${court.s}px`, '--yg-line': `${court.controls.top}px`, '--yg-under': `${court.H - court.controls.top - court.controls.height}px` } as CSSProperties}><Scene board={board} court={court} /></div>
     </Place3.Provider>
   );
 }
