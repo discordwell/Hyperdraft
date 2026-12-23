@@ -180,6 +180,7 @@ export const caseModule: Mechanic = {
       if (es.enc.phase === "player") sawDown(es, was.was.enemy);
       ruleOf(es)?.foes?.gone?.(es, s, foe, was);
     },
+    heir: (es, s, foe) => ruleOf(es)?.foes?.heir?.(es, s, foe) ?? null,
     move: (es, s, foe, picked) => ruleOf(es)?.foes?.move?.(es, s, foe, picked) ?? picked,
     attack: (es, s, foe, as) => ruleOf(es)?.foes?.attack?.(es, s, foe, as) ?? null,
     acts: (es, s, foe) => ruleOf(es)?.foes?.acts?.(es, s, foe) ?? false,
@@ -228,9 +229,12 @@ export const caseModule: Mechanic = {
   },
   observe: caseView,
   narrate: (view, words) => caseLines(view as CaseView, words),
-  // A card's words to the case: `owe`, on the page a storekeeper keeps (rival.ts), and `over`, once more on a step that
-  // waits for something to go over (deeds.ts).
-  cardOp: { apply: (es, _s, ev, n) => (ev === "over" ? didDeed(es, n) : owe(es, n)), text: (ev, n) => (ev === "over" ? "it goes over the wall" : `owe ${typeof n === "number" ? n : n.base}`) },
+  // A card's words to the case: `owe`, on the page a storekeeper keeps (rival.ts), `over`, once more on a step that waits
+  // for something to go over (deeds.ts), and what the room's own rule hears, with whom the card was aimed at.
+  cardOp: {
+    apply: (es, s, ev, n, at) => (ev === "over" ? didDeed(es, n) : ev === "owe" ? owe(es, n) : ruleOf(es)?.hears?.[ev]?.apply(es, s, n, at.target)),
+    text: (ev, n) => (ev === "over" ? "it goes over the wall" : ev === "owe" ? `owe ${typeof n === "number" ? n : n.base}` : (heardBy(ev)?.text(typeof n === "number" ? n : n.base) ?? ev)),
+  },
   turnAhead: (es, s) => ruleOf(es)?.turnAhead?.(es, s),
   enemyOp: {
     apply: (es, s, ev, n, by) => ruleOf(es)?.hears?.[ev]?.apply(es, s, n, by),
