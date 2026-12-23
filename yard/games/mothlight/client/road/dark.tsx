@@ -66,7 +66,7 @@ function AnswerRow({ n, answer, given, ask }: { readonly n: number; readonly ans
       {answer.not !== null && <em style={{ fontSize: 17, color: "var(--pale)" }}>{answer.not}.</em>}
     </span>
     {relic !== undefined && <span style={{ opacity: faint }}><RelicPicture relic={relic.relic} size={92} /></span>}
-    {card !== undefined && <span style={{ margin: "-4px 0", opacity: faint }}><Card face={faceOf(card, 0)} w={168} h={235} zone="shown" tips /></span>}
+    {card !== undefined && <span style={{ margin: "-4px 0", opacity: faint }}><Card face={faceOf(card, 0)} w={168} h={235} zone="shown" textLeast={LIST_LEAST} tips /></span>}
   </span>;
   const board = <Plank n={n} off={answer.not !== null} />;
   if (answer.burns !== null && answer.not === null) return <button type="button" className="road-answer planked" data-control={`ask-${answer.id}`} data-given={given ? "" : undefined} onClick={ask}>{board}{body}</button>;

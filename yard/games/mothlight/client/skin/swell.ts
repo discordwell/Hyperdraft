@@ -90,7 +90,7 @@ ${CARDS}[data-cant] [data-card-spine] :is([data-card-name], [data-card-marks]) {
 /* Its words float up as it goes under, over the foot of its picture: all of them are read where it lies (a card of five lines lost its last, 2026-12-23). */
 ${CARDS} > * .card-text { translate: 0 calc(var(--dark) * (1 - var(--near)) * var(--low) * -1.1); background: var(--card); z-index: 1; }
 ${CARDS} [data-cant-play] { display: none; }
-${CARDS} .card-kind { z-index: 1; font-size: 15.500px; padding: 0 9px 1px; color: var(--dry-card); filter: brightness(calc(1 - 0.2 * var(--dark))); }
+${CARDS} .card-kind { z-index: 1; padding: 0 9px 1px; color: var(--dry-card); filter: brightness(calc(1 - 0.2 * var(--dark))); }
 /* The hand is a layer of its own, which comes before a foe's plate while one of its cards does. */
 [data-region="fight"] [data-zone="hand"]:has(> :is([data-up], :hover, :focus-within)) { z-index: calc(var(--z-live) + 1); }
 /* Pointed at, it comes up out of the water toward us and hangs there straight and still, and those beside it make way. */

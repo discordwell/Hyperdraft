@@ -153,7 +153,7 @@ const buttons = (at: string, on: string): string => `
 :is(${at}) { ${PLAIN}; }
 :is(${on}) { ${GOES}; }
 :is(${at}, ${on}):disabled { background: var(--board-off); box-shadow: none; color: #b4bccd; opacity: 1; }
-:is(${at}):is(:hover, [data-lit]):not(:disabled) { color: rgb(${LAMP}); filter: brightness(1.16); outline: none; }
+:is(${at}):not(${on}):is(:hover, [data-lit]):not(:disabled) { color: rgb(${LAMP}); filter: brightness(1.16); outline: none; }
 :is(${on}):hover:not(:disabled) { filter: brightness(1.07); outline: none; }
 :is(${at}, ${on}):is(:active, [data-down]):not(:disabled) { translate: 0 3px; filter: brightness(0.86); transition-duration: 0s; }
 :root[data-input="keys"] :is(${at}, ${on}):focus-visible { outline: 3px solid rgb(${LAMP}); outline-offset: 3px; }`;

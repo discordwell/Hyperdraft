@@ -17,6 +17,8 @@ export const harbourStyle = `
 .harbour nav { display: flex; flex-direction: column; align-items: flex-start; gap: max(8px, calc(15 * var(--u))); }
 .harbour nav button { text-transform: none; letter-spacing: 0.005em; min-height: max(44px, calc(56 * var(--u))); padding: 0 max(20px, calc(32 * var(--u))); font-size: max(18px, calc(27 * var(--u))); }
 .harbour nav button.first { min-height: max(48px, calc(66 * var(--u))); margin-bottom: calc(6 * var(--u)); padding: 0 max(24px, calc(42 * var(--u))); font-size: max(19px, calc(31 * var(--u))); }
+/* Where the run stands is said inside the board's rim. */
+.harbour nav button:has([data-region="goes-on"]) { padding-top: max(7px, calc(9 * var(--u))); padding-bottom: max(12px, calc(16 * var(--u))); line-height: 1.1; }
 .harbour .before { display: grid; justify-items: start; gap: max(4px, calc(10 * var(--u))); min-height: calc(60 * var(--u)); color: #a9c3d0; font-size: max(14px, calc(20 * var(--u))); }
 body [data-loading] i { background: #ffcf78 !important; }
 ${cornerStyle}`;

@@ -9,6 +9,7 @@ import { Glyph } from "../../../../packages/shell/src/ui/Glyph.tsx";
 import { shortOf, whyNot } from "../../../../packages/shell/src/ui/refused.ts";
 import { Card, RulesText } from "../../../../packages/shell/src/ui/card/Card.tsx";
 import { Plank } from "../plank.tsx";
+import { LIST_LEAST } from "../pages/face.ts";
 import { faceOf } from "../table.tsx";
 import { PickCard } from "./dark.tsx";
 import { BOAT, CLOTHS, FIRE, railAt } from "./lighter.ts";
@@ -20,6 +21,8 @@ import { Hung, Laid, Rail, Shade, Trader, litOf } from "./trader.tsx";
 
 /** How far from its place's middle a find's words reach, and the two boards at her stern, clear of Pip's boat under her bow: in her own px. */
 const WORDS = 152, SELLS = { left: 1266, top: 676, width: 180 } as const, BURNS = { left: 1460, top: 652, width: 214 } as const;
+/** A card is drawn so much larger than it is laid out, its words with it: in a window under a screen's bars the boat is up to 8 in 100 smaller than her measures. */
+const DRAWN = 1.06;
 
 export function Shop(props: { readonly box: DesignBox; readonly act: number; /** Which of the run's stops this is. */ readonly stop: string; readonly stock: FenceView; readonly gold: number; readonly deck: readonly CardView[]; readonly light: LightSale | null; /** Lights the shops have bought on this run. */ readonly sold: number; readonly legal: readonly { readonly key: ActionKey; readonly action: { readonly t: string } }[] }) {
   const { stock, gold } = props;
@@ -39,7 +42,7 @@ export function Shop(props: { readonly box: DesignBox; readonly act: number; /**
         {stock.cards.map((c, i) => (
           <Hung key={i} i={i} form="desk" act={props.act} out={c.price > gold} sold={c.sold} price={<Price n={c.price} />}>
             <ActionButton actionKey={c.sold ? null : has(`buyCard:${c.card.card}`)} className="trader-pick" control={`card-${i}`} {...words(c.card.name, c.sold ? null : shortOf(c.price, gold))} style={{ left: 0, top: 0, width: card.w, height: card.h }}>
-              <span className="trader-card"><Card face={faceOf(c.card, 2000 + i)} w={card.w} h={card.h} zone="shop" tips /><Shade lamp={i} /></span>
+              <span className="trader-card" style={{ width: card.w, height: card.h }}><span style={{ display: "block", width: card.w / DRAWN, transform: `scale(${DRAWN})`, transformOrigin: "0 0" }}><Card face={faceOf(c.card, 2000 + i)} w={card.w / DRAWN} h={card.h / DRAWN} zone="shop" textLeast={LIST_LEAST} tips /></span><Shade lamp={i} /></span>
             </ActionButton>
           </Hung>
         ))}
