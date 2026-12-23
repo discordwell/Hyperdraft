@@ -39,13 +39,16 @@ export async function seenPoint(page: Page, sel: string, nth = 0): Promise<{ rea
     const all = document.querySelectorAll(s);
     const el = all[nth < 0 ? all.length + nth : nth] ?? null;
     if (el === null) return null;
-    const r = el.getBoundingClientRect();
+    // A card of a hand answers at its place in the row, wherever its face has gone aside for a raised one (ui/hand/Hand.tsx).
+    const place = el.closest("[data-hand-card]");
+    const r = (place?.querySelector("button") ?? el).getBoundingClientRect();
     const mine = (x: number, y: number) => {
       const h = document.elementFromPoint(x, y);
-      return h !== null && (el === h || el.contains(h));
+      return h !== null && (el === h || el.contains(h) || (place !== null && h.closest("[data-hand-card]") === place));
     };
     // `x`, `y` in the window; `dx`, `dy` from the element's corner, as a locator's click takes a position.
-    const at = (x: number, y: number) => ({ x, y, dx: x - r.left, dy: y - r.top });
+    const own = el.getBoundingClientRect();
+    const at = (x: number, y: number) => ({ x, y, dx: x - own.left, dy: y - own.top });
     const ys = [0.5, 0.35, 0.65, 0.2, 0.8].map((f) => r.top + r.height * f);
     for (const y of ys) {
       if (mine(r.left + r.width / 2, y)) return at(r.left + r.width / 2, y);
