@@ -77,10 +77,11 @@ export function rowAfter(was: HandRow, uids: readonly number[], x: number): Hand
     const spots = now.spots.map((p, i) => (p.w <= most || was.uids.includes(uids[i]!) ? p : { ...p, w: most, inSight: Math.min(p.inSight, most), narrow: true }));
     return stays(was, { uids, spots }, x, keeps);
   });
-  /** How far that row has gone from under the pointer. */
+  /** How far that row has gone from under the pointer, and how far a card of it reaches past the row's end, even one that lies under a narrower. */
   const gave = (row: Row<HandPlace>): number => {
     const at = placeAt(was.spots, x + (was.off ?? 0)), i = at === null ? -1 : row.uids.indexOf(was.uids[at]!);
-    return i < 0 ? 0 : Math.abs(row.spots[i]!.x - was.spots[at!]!.x);
+    const large = i < 0 ? null : madeWay({ ...row, room, rules }, i), ends = row.spots.map((p, j) => (j === i ? 0 : p.x + p.w + (large?.by[j] ?? 0)));
+    return (i < 0 ? 0 : Math.abs(row.spots[i]!.x - was.spots[at!]!.x)) + room * Math.max(0, Math.max(...ends) - room - 1);
   };
   const best = lies.reduce((least, row) => (gave(row) < gave(least) ? row : least));
   const wide = new Set(was.uids.filter((_, i) => was.spots[i] !== undefined && !wordless(was.spots[i])));
