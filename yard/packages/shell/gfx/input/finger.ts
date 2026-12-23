@@ -229,5 +229,9 @@ export const skipPoint = (page: Page): Promise<Point> =>
     return { x: a.left + a.width * 0.3, y: a.top + a.height * 0.45 };
   });
 
+/** The cards of the hand that are up, each once: the control a card stands in is marked, whatever face the game draws in it, or its face is. */
+export const cardsUp = (page: Page): Promise<string[]> =>
+  page.evaluate(() => [...new Set([...document.querySelectorAll<HTMLElement>('[data-card-zone="hand"][data-card-uid]')].flatMap((c) => (c.closest('[data-selected="true"], [aria-pressed="true"]') === null ? [] : [c.dataset["cardUid"]!])))]);
+
 /** The words open over the page, or null. */
 export const openTip = (page: Page): Promise<string | null> => page.evaluate(() => document.querySelector("[data-tip-open]")?.getAttribute("data-tip-open") ?? null);

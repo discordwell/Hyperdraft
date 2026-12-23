@@ -5399,3 +5399,32 @@ Her body:
 For any game whose hero is a body or a machine that grows: what was taken shows
 on it, in the order it came, and whose it was can be seen. Not for a game whose
 hero stays who they are.
+
+### 5.126 HOLD FAST: cranes, hatches, and a picture that must also work in play (2026-12-23)
+
+On the first painting of the body in 5.125, and on the game with it:
+
+> It works; Do you think that the new picture is a bit uglier than the original picture? And you have different-sized hands. I guess that is where it makes sense to have a big base because they do come out of the bottom. The problem is these look ungainly at the pillars.
+>
+> For the art of the ship by itself, I want it to be evocative of cargo cranes, for where the hands are positioned when you're doing battle. Honestly it makes a lot of sense. I hate this but it makes sense to have them at the top. It just looks really ungainly right now. You have these big muscly arms. Sometimes the base of the arm is bigger than the pillar.
+
+> Maybe we could have hatches so it does look closed and then in the art of the full whale, we show it with the hatches open. Also we have things that will modify the number of hands. Again this is a thing where it's sort of art versus how it works under dynamic gameplay conditions.
+
+> Remember it does need space where the ships can block, which is another reason to have the hands. I guess that is the main reason to have the hands on the bottom because we have to be able to show, or we place the blocking space higher above. I don't know. Give me a couple alternatives here and draw them out.
+
+- The arms are slender harbour cranes of one make, with hands of one size. A foot
+  is never wider than what it stands on.
+- In a fight her cargo bays are shut by hatches flush in the hide, and she looks
+  whole; the great pictures show them open. A bay that has become a machine stays
+  open for good.
+- Any number of hands must look as right as five do. What blocks has a row of its
+  own.
+
+For every game:
+
+- **A picture and a page of play are two orders.** The picture shows one good
+  moment. The page has to hold when there are three or nine of a thing, when a
+  thing is gone, and when something must stand in front of something else. Work
+  out those cases before the page is painted, and paint both from one design.
+- **Where the arrangement is open, draw two or three** of the same moment side by
+  side, with the real pieces of the game, and say which one you would build.

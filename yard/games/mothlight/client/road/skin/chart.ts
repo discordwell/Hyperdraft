@@ -7,10 +7,11 @@ export const CHART = {
   pale: "#dcebf2", warm: "#ffc766", glow: "255, 190, 98", night: "4, 11, 24", danger: "#f19a86",
 } as const;
 
-/** Each act's own water and land: the harbour's blue, the choir's indigo, the sound's dark violet. */
+/** Each act's own water and land: the harbour's sea green, the choir's blue, the sound's wine dark. Shrunk to a stamp the three are still told apart. */
 const WATERS: Readonly<Record<number, Partial<Record<"sea" | "contour" | "land" | "coast" | "ink" | "faint", string>> & { readonly shallow?: readonly [string, string, string] }>> = {
-  2: { sea: "#0b1433", shallow: ["#101c44", "#162552", "#1e3066"], contour: "#3c538f", land: "#20294a", coast: "#b3c4f2", ink: "#97a9dc", faint: "#6679b0" },
-  3: { sea: "#120e2a", shallow: ["#1a1438", "#231b47", "#2f2458"], contour: "#5a4585", land: "#2b2140", coast: "#d6b9dc", ink: "#b39ac4", faint: "#7f6a9c" },
+  1: { sea: "#06262d", shallow: ["#0a343a", "#0f454a", "#16595c"], contour: "#2f7f80", land: "#24362f", coast: "#b4e0d2", ink: "#93c7bd", faint: "#5b9891" },
+  2: { sea: "#0c1a4a", shallow: ["#13245e", "#1b3076", "#253f92"], contour: "#4763b8", land: "#232c56", coast: "#bccbfb", ink: "#9db1ec", faint: "#6a80c4" },
+  3: { sea: "#260c30", shallow: ["#35123f", "#471a50", "#5a2362"], contour: "#8a4488", land: "#36203a", coast: "#ecbfdc", ink: "#cf9cc4", faint: "#9a6a98" },
 };
 
 /** The act's own place names, set by hand clear of the string of lights, the title, the key and the lantern's line. */

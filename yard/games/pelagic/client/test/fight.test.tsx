@@ -28,6 +28,7 @@ import { foeMark } from "../../mechanics/fall/floor.ts";
 import { join as joins } from "../../mechanics/fall/verbs/join.ts";
 import { fallOf } from "../../mechanics/state.ts";
 import { edit, fightOf } from "../../test/helpers/fight.ts";
+import { Water } from "../../test/helpers/water.ts";
 import { WIKI_PAGES, hiddenFoe } from "./wiki-pages.ts";
 import { headOf } from "../cards.tsx";
 import { engine } from "../engine.tsx";
@@ -41,6 +42,7 @@ import client from "../index.tsx";
 import type { Model, PgObs, Shape } from "../shape.tsx";
 import { CONTROL, DROP, FIG, KEY, THING, VALUE, ZONE, mechOf, readKey } from "../shape.tsx";
 import { foeIntent, foesInOrder, isHunter, layoutFor } from "../table.tsx";
+import { NO_DRAFT } from "../turn.tsx";
 import { afterInks, overLimit } from "./held.ts";
 import type { EnemyView } from "../../../../packages/core/src/index.ts";
 
@@ -493,6 +495,26 @@ describe("the slice's p1 fixes: what the lookers met (2026-12-20)", () => {
     expect(chips.some((c) => c.glyph === "guard")).toBe(false);
   });
 
+});
+
+describe("a trick that takes a source of hers", () => {
+  it("is told on the page to its end, every moment of it drawn", () => {
+    // Regression (2026-12-23): the places were counted from the state the play was made in and the tokens from what was told,
+    // so the page fell as the token left.
+    const clock = new ManualClock();
+    const store = new Store<Shape>({ randomSeed: () => 1, strict: true, game: client, clock, storage: null, replayer: fakeReplayer });
+    store.loadFixture({ inner: new Water({ hunt: "a1-shark", hand: ["quake"], sources: ["source-glow", "source-heat"] }).state, draft: NO_DRAFT, spending: false });
+    store.settleNow();
+    const [card] = mechOf(store.getSnapshot().model.obs)!.fall.hand;
+    const key = engine.legal(store.getSnapshot().model.obs!).find((l) => (l.key as string).startsWith(`play:${card!.card}>s`))?.key;
+    expect(key, "a play of the trick on a source").toBeDefined();
+    expect(store.press(key!)).toBeNull();
+    const box = boxOf(1440, 900, "desk");
+    for (let ms = 0; ms < 6000; ms += 50) {
+      clock.advance(50);
+      expect(() => drawnWith(store, box), `${ms} ms in`).not.toThrow();
+    }
+  });
 });
 
 describe("what the page says of a card it will not play, and of the page's own words (Pelagic's screen, 2026-12-22)", () => {
