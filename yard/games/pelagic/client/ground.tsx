@@ -12,6 +12,7 @@ import type { HandSpot } from "../../../packages/shell/src/ui/hand/lay.ts";
 import { depthOf } from "../skin/places.ts";
 import { LIP, bedIn, shore } from "../skin/shore.ts";
 import { waterOf } from "../skin/waters.ts";
+import { live } from "./board/live.ts";
 import { DARK_WATER } from "./ends.ts";
 
 /** `backdrop`: the water's key (table.tsx `backdropOf`). */
@@ -20,7 +21,7 @@ export function Ground(props: { readonly backdrop: string; readonly top: number;
   const art = useMemo(() => shore(depthOf(backdrop), w, h, waterOf(backdrop), phone ? 0.5 : 1), [backdrop, w, h, phone]);
   return (
     <div data-region="band" style={{ position: "absolute", left: 0, width: w, top: props.top, height: h, background: DARK_WATER, pointerEvents: "none" }}>
-      <div data-shore="" style={{ position: "absolute", left: 0, top: -LIP, width: w, height: h + LIP, willChange: "transform" }} dangerouslySetInnerHTML={{ __html: art }} />
+      <div ref={(el) => void (live.floor = el)} data-shore="" style={{ position: "absolute", left: 0, top: -LIP, width: w, height: h + LIP, willChange: "transform" }} dangerouslySetInnerHTML={{ __html: art }} />
     </div>
   );
 }

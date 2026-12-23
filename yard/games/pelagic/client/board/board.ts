@@ -142,6 +142,8 @@ export type Board = {
   readonly fish: readonly Fish[];
   readonly kin: readonly Kin[];
   readonly hunter: Hunter | null;
+  /** A boss's hunt that he has not come into yet. */
+  readonly nears: boolean;
   readonly lanes: readonly Lane[];
   /** `simmers`: of the food there now, what her Kettle burns as her turn ends. */
   readonly food: { readonly now: number; readonly after: number; readonly eaten: number; readonly simmers: number };
@@ -159,6 +161,9 @@ export type Board = {
   /** The fish whose Act waits for what it names. */
   readonly acting: number | null;
 };
+
+/** Whether it is still that hunt: its hunter may come into it after her, but none takes another's place. */
+export const sameHunt = (was: Board, b: Board): boolean => was.key === b.key && (was.hunter === null || was.hunter.uid === b.hunter?.uid);
 
 /** Whether the replay that plays now is END TURN's: the page still presents the turn that was planned. */
 export function playingOf(m: Pick<Model, "obs" | "shown" | "shell">): boolean {
@@ -385,13 +390,14 @@ export function boardOf(m: Pick<Model, "obs" | "shown" | "view" | "shell"> & Par
   const acting = m.local?.act ?? null;
   const wins = after !== null && hunter !== null && (hunter.dies || hunter.leaves) && after.hp > 0;
   return {
-    key: `${o.run.act}:${o.run.map?.at ?? ""}:${hunter?.uid ?? 0}`,
+    key: `${o.run.act}:${o.run.map?.at ?? ""}`,
     turn: enc.turn,
     planning: t !== null && t.spend?.open !== true,
     playing,
     fish,
     kin,
     hunter,
+    nears: hunter === null && enc.enemies.some((e) => isHunter(e) && isBoss(e)),
     lanes,
     food: { now: fall.fall, after: after?.fall ?? key?.fall.fall ?? fall.fall, eaten: out?.huntEats ?? 0, simmers: fall.simmers },
     floor: { now: fall.floor, all: fall.places, next: out?.ring?.places ?? fall.floor },

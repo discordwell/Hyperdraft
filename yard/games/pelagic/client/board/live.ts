@@ -9,6 +9,7 @@ import type { Colour } from "../../mechanics/types.ts";
 import type { Held, Msg, OrderChoice } from "../shape.tsx";
 import { actKey, riseKey } from "./act.ts";
 import type { Board } from "./board.ts";
+import { sameHunt } from "./board.ts";
 import { isIn } from "./looms.ts";
 import type { Measure, Pt } from "./measure.ts";
 import type { Pin } from "./pins.ts";
@@ -127,7 +128,7 @@ class Live {
   }
   private looks(): void {
     const L = this.scene?.looms ?? null;
-    const now = L === null ? null : isIn(L, this.scene!.clock) ? "in" : "dark";
+    const now = L !== null ? (isIn(L, this.scene!.clock) ? "in" : "dark") : this.scene !== null && this.scene.dusks !== null && !this.scene.calm ? "dark" : null;
     if (now === this.coming) return;
     this.coming = now;
     this.told();
@@ -243,14 +244,18 @@ class Live {
   show(board: Board, m: Measure, may: May, put: Put, atOnce = false): void {
     this.put = put;
     let s = this.scene;
-    if (s === null || s.board.key !== board.key) {
+    if (s === null || !sameHunt(s.board, board)) {
       this.spots.clear();
       s = this.scene = new Scene(board, m, this.spots);
       s.lays = (to, secs) => this.lays(to, secs);
       s.wrings = (cards, secs) => this.wrings(cards, secs);
       s.keptAt = (key, does) => this.keptAt(key, does);
       s.settle();
-      if (!atOnce && diving()) s.dive();
+      if (!atOnce && diving()) {
+        s.dive();
+        // The dark a boss comes out of falls with the page, under the picture of the one that goes: no bright water before it.
+        if (board.nears) s.dusks = s.clock;
+      }
     } else {
       if (s.m.W !== m.W || s.m.H !== m.H || s.m.k !== m.k) s.measure(m);
       else s.m = m;
@@ -260,7 +265,10 @@ class Live {
       }
     }
     if (!atOnce && (board.hunter?.boss === true ? this.awaited : diving())) s.meets();
-    if (board.hunter !== null) this.awaited = false;
+    if (board.hunter !== null) {
+      this.awaited = false;
+      s.dusks = null;
+    }
     // After those that swim in: the rest come from where they were.
     if (!atOnce && this.was !== null) s.ebb(this.was);
     this.was = null;
@@ -291,6 +299,9 @@ class Live {
   };
 
   // ---- the stage's side
+
+  /** The hand's floor, which goes into the dark with the water (../ground.tsx). */
+  floor: HTMLElement | null = null;
 
   /** What the page paints into the water beside the scene, a frame at a time: Maren's arms (../ink.tsx). */
   painter: { under(g: CanvasRenderingContext2D, s: Scene, act: Act): void; over(g: CanvasRenderingContext2D, s: Scene, act: Act): void } | null = null;

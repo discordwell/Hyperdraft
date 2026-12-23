@@ -65,7 +65,7 @@ import { WORKING, WorkingLook, useWorking } from "../working.tsx";
 
 /** What is in the hand now, as the live store has it: a fish and the order it would take, or a card by its key. */
 export const useHeld = (): Held | null => useSyncExternalStore(live.subscribe, live.held, () => null);
-const useLooming = (): ReturnType<typeof live.looming> => useSyncExternalStore(live.subscribe, live.looming, live.looming);
+export const useLooming = (): ReturnType<typeof live.looming> => useSyncExternalStore(live.subscribe, live.looming, live.looming);
 export const useMath = (): boolean => useSyncExternalStore(live.subscribe, live.mathOn, live.mathOn);
 
 /** An Act that waits to be told what it names: whom it may, ringed, and the play a press on one of them is. */
@@ -1112,7 +1112,7 @@ const LAMP = 117;
 
 /** While a boss is on its way in nothing is written in the water but what is Maren's; it comes up with it (live.ts `looming`). */
 const LOOMS = [
-  '[data-region="water"][data-looms]>*{transition:opacity .35s ease-out!important}',
+  '[data-region="water"][data-looms="in"]>*{transition:opacity .35s ease-out!important}',
   `[data-region="water"][data-looms="dark"]>:not([data-plate-of="${FIG.hero}"]){opacity:0!important}`,
 ].join("");
 
