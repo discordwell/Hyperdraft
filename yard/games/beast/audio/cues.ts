@@ -31,9 +31,9 @@ export const SOUNDS = [
   "beast.leaps", "beast.honk", "fright.land", "fright.panic", "thing.runs", "thing.calms", "thing.found", "thing.prized", "thing.winds", "thing.lunge",
   "status.cornered", "status.star", "status.counted", "status.other",
   // The cage's bars
-  "bars.up", "bars.down", "bars.taken", "bars.broken", "bars.cut",
+  "cage.rattle", "bars.up", "bars.down", "bars.taken", "bars.broken", "bars.cut",
   // The door, and a thing caged
-  "door.shut", "door.quake", "door.held", "door.burst", "door.locked", "cell.head",
+  "door.shut", "door.quake", "door.held", "door.burst", "door.locked", "price.counts", "cell.sits", "cell.head",
   // The show: Hype, the noise, and the trophies that change them
   "hype.up", "hype.spent", "show.power", "show.megaphone", "megaphone.blast", "show.louder", "show.bullhorn", "show.hush",
   "show.confetti", "show.popper", "show.muffled", "crowd.wild", "ring.light", "keys.jingle", "keys.clink",
@@ -165,7 +165,8 @@ export const CAGE_SOUND: ModuleSounds<CageEvent, BeastSound | null> = {
   power: "show.power",
   megaphone: "show.megaphone",
   louder: "show.louder",
-  taken: "bars.taken",
+  // Heard as the cell is carried off with them (client/door.tsx `CellGoes`): it was heard on the click (2026-12-23).
+  taken: null,
   // A4 r3 (the integrator; LN704): a thing getting out breaks bars with its hit, where a burst took every bar at once.
   breaks: "bars.broken",
   // A4 r3 (cage/field.ts): the antimemetic field takes a card from his hand, heard as a discard.
