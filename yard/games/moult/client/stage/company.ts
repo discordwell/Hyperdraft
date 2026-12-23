@@ -124,6 +124,8 @@ type Actor = {
   /** Cracked, Numb, Leaking, as the page has them. */
   cracked: boolean; numb: boolean; leaking: boolean;
   readonly seed: number;
+  /** The pose it waited in before this one, and since when it has this one. */
+  was?: string; posed?: number;
   /** How long it has waited to come on for its picture, ms. */
   waited?: number;
 };
@@ -171,6 +173,11 @@ const KIN: readonly (readonly [tall: number, dark: number])[] = [[1, 0], [0.955,
 /** A dead beast lies for so long while others stand, and then goes down into the leaves. */
 const LIES_MS = 700, SINKS_MS = 900;
 const STRIDE = 0.56;
+/** What a beast's one painted picture does for a pose that is not painted yet: over on its back, its wing-cases up, low, shut, open. */
+const WITHOUT: Readonly<Record<string, Bent>> = {
+  back: { rot: -2.98, about: 1, y: -0.03 }, charge: { sy: 0.95, rear: 0.1, rot: 0.04 }, low: { sy: 0.88, lean: 0.06 }, shut: { sy: 0.93, sx: 1.03 }, on: { sy: 0.92, rot: -0.12 },
+  squeak: { rear: -0.12, x: -0.08 }, dart: { rot: 0.08, lean: 0.06 }, sting: { bend: 0.14, sy: 0.96 }, open: { sy: 1.05 },
+};
 /** A dead beast as it lies till the fight is over. */
 const FLAT: Bent = { sx: 0.8, sy: 0.62 };
 
@@ -332,7 +339,9 @@ export class Company {
   /** A figure as the page says it stands, once nothing more is told of the step. */
   private adopt(a: Actor, f: StageFigure, now: number, fresh: boolean): void {
     const mood = f.mood ?? {};
-    a.pose = wordAt(mood["pose"]);
+    const pose = wordAt(mood["pose"]);
+    if (pose !== a.pose) Object.assign(a, { was: a.pose, posed: fresh ? -1e9 : now });
+    a.pose = pose;
     const next = mood["next"] ?? 0;
     Object.assign(a, { cracked: (mood["cracked"] ?? 0) > 0, numb: (mood["numb"] ?? 0) > 0, leaking: (mood["leaking"] ?? 0) > 0 });
     const turned = a.next !== next && a.next !== 0;
@@ -369,6 +378,7 @@ export class Company {
       a.knocks = [];
       a.swells = [];
       a.put = null;
+      a.posed = -1e9;
     }
     this.table = [];
     this.due = [];
@@ -421,8 +431,10 @@ export class Company {
 
   private falls(a: Actor, t: number): void {
     const f = a.beast!.falls;
+    const from = this.sample(a, t), stead = this.without(a, from.pose, t);
+    if (stead !== null) add(from.s, stead);
     a.fallen = true;
-    a.doing = { is: "fall", t, from: this.sample(a, t) };
+    a.doing = { is: "fall", t, from };
     if ([...this.actors.values()].some((x) => x.kind === "foe" && !x.fallen && !x.gone) && !BOOK) a.leaves = t + f.ms + LIES_MS;
     this.feel(t + f.ms * f.lands, f.force >= 0.5 ? 8 * f.force : 0, 0.02 * f.force, 0, a.x, a.y);
     if (f.force > 0.1) this.kicks(t + f.ms * f.lands, a.x, a.y, 0, f.force, a.tall);
@@ -1066,6 +1078,13 @@ export class Company {
     return { looks, shove: this.shoved(t, clock), bursts: this.bursts, numbers: this.numbers.filter((n) => clock >= n.t && clock < n.t + STANDS_MS), t };
   }
 
+  /** What stands in for the pose it is in, where that has no picture: nothing, where it has one. */
+  private without(a: Actor, pose: string, t: number): Bent | null {
+    const lacks = (of: string): Bent | undefined => (a.kind === "hero" || of === "" || a.shut || !this.picture(a, of).endsWith("/rest") ? undefined : WITHOUT[of]);
+    const k = this.still || pose !== a.pose ? 1 : ease.both(part(t, a.posed ?? -1e9, (a.posed ?? -1e9) + 260)), now = lacks(pose), was = k < 1 ? lacks(a.was ?? "") : undefined;
+    return now === undefined && was === undefined ? null : add(mix({}, now ?? {}, k), mix({}, was ?? {}, 1 - k));
+  }
+
   /** How much of her is painted. */
   private colour(t: number): number {
     const { from, to, t: since } = this.tint;
@@ -1098,7 +1117,8 @@ export class Company {
   }
 
   private look(a: Actor, t: number): Look {
-    const p = this.sample(a, t), off = a.doing?.is === "leave" && a.doing.how === "walks" && t > a.doing.t + GOES.straight - 160;
+    const p = this.sample(a, t), stead = a.fallen ? null : this.without(a, p.pose, t), off = a.doing?.is === "leave" && a.doing.how === "walks" && t > a.doing.t + GOES.straight - 160;
+    if (stead !== null) add(p.s, stead);
     const lying = a.fallen ? part(t, (a.doing?.t ?? 0) + a.beast!.falls.ms * 0.6, (a.doing?.t ?? 0) + a.beast!.falls.ms + 500) : 0;
     return { who: a.who, pic: this.picture(a, p.pose), x: a.x + p.gx + this.slide(a, t), y: a.y - p.gy, tall: this.size(a, t), made: this.made(a, t, this.picture(a, p.pose)), ...(p.arm === undefined ? {} : { arm: p.arm }), face: off ? 1 : a.face, ...(off ? { turned: true as const } : {}), s: p.s, flash: this.flash(a, t), dark: this.apart(a)[1] + 0.34 * (a.doing?.t === Number.NEGATIVE_INFINITY && a.fallen ? 1 : lying), smear: p.smear * Math.sign(a.face), swing: 0, shade: 1, ...(a.beast?.hangs === undefined ? {} : { hover: Math.max(0, p.s.y) }), ...(a.beast?.wings === undefined || a.fallen || this.still ? {} : { wings: a.beast.wings }) };
   }
