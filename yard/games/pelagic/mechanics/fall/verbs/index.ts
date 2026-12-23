@@ -306,7 +306,9 @@ export const VERBS: Readonly<Record<string, Verb>> = {
   takeit: v("kin", 1, (c, x) => void (isFoe(x) && turnKin(c.es, c.s, x, c.cause))),
   takecard: v("kin keep", 1, (c, x, keep) => {
     const uid = isFoe(x) ? kinCard(c, x, keep ? "run" : "encounter") : null;
-    if (uid !== null) moveCard(c.es, c.s, uid, "hand", c.cause);
+    if (uid === null) return;
+    moveCard(c.es, c.s, uid, "hand", c.cause);
+    tell(c.es, c.s, FALL_EV.back, 1, { who: { c: uid }, foe: { e: Number((x as EnemyState).uid) }, cause: c.cause });
   }),
   // ---- off the floor
   sink: v("b", 1, (c, b) => void (isFollower(b) && sink(c.es, c.s, topOf(c.s, b), c.cause))),
@@ -516,7 +518,7 @@ export const VERBS: Readonly<Record<string, Verb>> = {
   regain_more: v("n", 1, (c, n) => {
     for (let i = 0; i < whole(n); i++) takeBack(c, dearestSpent(c)?.uid ?? null);
   }),
-  regaintrick: v("", 0, (c) => takeBack(c, dearest(c.es, spentOf(c.es, c.s), "trick"))),
+  regaintrick: v("", 0, (c) => takeBack(c, dearest(c.es, spentOf(c.es, c.s).filter((uid) => c.s.flags[`${INKED}${uid}`] !== 1), "trick"))),
   alltricks: v("free", 0, (c, free) => {
     for (const uid of [...spentOf(c.es, c.s)]) if (kindOf(c.es, uid) === "trick") takeBack(c, uid);
     if (!free) return;
@@ -631,6 +633,8 @@ export const VERBS: Readonly<Record<string, Verb>> = {
 export const FREE = 99;
 /** How often she has played a card this fight that counts it (Jet), by its number: play.ts counts, once the play is over. */
 export const PLAYED = "played ";
+/** The flag of a card that went into this turn's ink, by its uid. */
+export const INKED = "turn.inkof ";
 /** The next trick that costs mana costs nothing (Everything She Knows). */
 export const NEXT_FREE = "nextfree";
 /** Mana more each turn, for the fight (Grave Goods). */
