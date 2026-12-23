@@ -39,19 +39,24 @@ export function tell(t: Told, speed: number, each: (s: Scene, b: Board) => void 
   if (was === null || now === null) return null;
   const r = engine.step(t.before, t.key);
   if (!r.ok) throw new Error(t.key);
-  const [before, after] = [engine.observe(t.before), engine.observe(t.after)];
+  const [before, after] = [engine.observe(t.before), engine.observe(r.state)];
   const { cues: laid, total } = layoutReplay<Shape>(engine.present(t.before), { shown: engine.shown(r.log, before, after), panels: [] }, { engine, cues, obs: after, before, timing: { level: "lively", reach: () => 0 } }, "normal");
   const s = new Scene(was, measureOf(layoutFor(m, DESK)!.stage, false), new Map());
   s.settle();
   let on = true;
   s.telling = () => on;
   const ends = t.key.startsWith("endTurn");
-  s.set(ends ? { ...was, playing: true, planning: false } : now);
+  /** The board as the page draws it once `view` is told. */
+  const shown = (view: Model["view"]): Board => boardOf({ ...m, obs: after, shown: before, view, shell: { ...m.shell, replayKind: "own" } })!;
+  s.set(shown(engine.present(t.before)));
   let next = 0;
   for (let at = 0; at <= total; at += 16 * speed) {
-    for (; next < laid.length && laid[next]!.at <= at; next++) for (const b of laid[next]!.beats) {
-      plays(b);
-      s.play(b, laid[next]!.dur / speed / 1000);
+    for (; next < laid.length && laid[next]!.at <= at; next++) {
+      s.set(shown(laid[next]!.view));
+      for (const b of laid[next]!.beats) {
+        plays(b);
+        s.play(b, laid[next]!.dur / speed / 1000);
+      }
     }
     s.step(0.016);
     each(s, now);

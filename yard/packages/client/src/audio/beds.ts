@@ -106,10 +106,11 @@ export function airOf(caseId: string): BedId | AirId {
 }
 
 function encounterMusic(act: ActNo | null, tier: CaseTier | null): BedId {
-  const big = tier === "elite" || tier === "boss";
+  // A boss has a tune of his own; nobody else borrows it.
+  const boss = tier === "boss";
   if (act === 2) return "passenger";
-  if (act === 3) return big ? "shadows-gather" : "ambient-horror";
-  return big ? "spy-loop" : "moil";
+  if (act === 3) return boss ? "shadows-gather" : "ambient-horror";
+  return boss ? "spy-loop" : "moil";
 }
 
 /** Between two cases: the room he has just won stays about him until he is out of it, then the street, then his own office. */
