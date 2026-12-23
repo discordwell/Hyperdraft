@@ -83,12 +83,18 @@ describe("the Grey Man was there all along", () => {
     const box = boxFor({ w: 1728, h: 934 });
     if (!box.ok) throw new Error("no box");
     const { shell } = { shell: { settings: { speed: "normal", motion: "lively" } } } as unknown as Pick<Model, "shell">;
-    const look = (told: Model["told"]) => sceneWith(DRESS)({ obs, shown: obs, view: e.present(stepped.state), told, legal: [], aim: null, rest: null, scene: 0, shell } as unknown as Model, box.box)!;
+    const look = (told: Model["told"], view = e.present(stepped.state)) => sceneWith(DRESS)({ obs, shown: obs, view, told, legal: [], aim: null, rest: null, scene: 0, shell } as unknown as Model, box.box)!;
     const dark = toldAfter(null, { cue, beats, at: 0 });
     const [then, now, later] = [look(dark), look({ ...dark!, lamps: "lit" }), look(null)];
     const him = (s: typeof then) => s.figures.find((f) => f.art.startsWith("enemy/beast_grey"))!;
     expect([him(then).dark, him(now).dark, him(later).dark]).toEqual([true, false, false]);
     expect([then.scenery, now.scenery, later.scenery]).toEqual([undefined, { sign: HIS_SIGN }, { sign: HIS_SIGN }]);
+    let early = e.present(from);
+    for (const x of flat(e.shown(stepped.log, before, obs))) {
+      if (x.e === "arrived") break;
+      early = e.fold(early, x);
+    }
+    expect(look(null, early).scenery, "the door says nothing of him before").toBeUndefined();
     expect(comesInDark({ told: dark })).toBe(true);
     expect(comesInDark({ told: toldAfter(dark, { cue: { t: "event", event: { e: "turnStarted" } } as unknown as Delivered<BeastEvent>["cue"], beats: [], at: ends }) })).toBe(false);
   });

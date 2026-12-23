@@ -375,9 +375,10 @@ export function CellGoes(props: { readonly figure: FigureId; readonly home: numb
  * The cell the Doorman has let himself out of (table.tsx `ownKey`), open and empty at its place (`box`) for the rest of the
  * fight, its front gone and its bars bent. While he `comes` out of his livery in it ("changes") it stands where the door
  * shut on him (`cage`) and gives way round him; as he goes to his place it is set down at its own, and the open cage comes
- * back to where it stood (`CellGoes`, whose `onDoor` and `onHeard` these are).
+ * back to where it stood (`CellGoes`, whose `onDoor` and `onHeard` these are). One shut round him where he stood `loose`
+ * is no cage of the player's, and the open cage stands where it was all the while.
  */
-export function CellLeft(props: { readonly comes: CageTold["gate"]; readonly box: Rect; readonly cage: Rect; readonly onDoor: (door: Door) => void; readonly onHeard: (what: "goes" | "sits") => void; readonly tag: ReactNode }) {
+export function CellLeft(props: { readonly comes: CageTold["gate"]; readonly box: Rect; readonly cage: Rect; readonly loose: boolean; readonly onDoor: (door: Door) => void; readonly onHeard: (what: "goes" | "sits") => void; readonly tag: ReactNode }) {
   const breaks = useRef<HTMLDivElement>(null);
   const stands = useRef<HTMLDivElement>(null);
   const store = useStore();
@@ -389,7 +390,7 @@ export function CellLeft(props: { readonly comes: CageTold["gate"]; readonly box
   useLayoutEffect(() => {
     // The open cage is back in its place too where the step is cut short.
     if (comes === null) return now.current.onDoor(null);
-    now.current.onDoor("there");
+    if (!now.current.loose) now.current.onDoor("there");
     const draw = (ms: number): boolean => {
       const { cage } = now.current;
       if (breaks.current !== null) breaks.current.innerHTML = look.ownCell({ w: cage.w, h: cage.h }, { open: 1, apart: ms });
@@ -405,7 +406,7 @@ export function CellLeft(props: { readonly comes: CageTold["gate"]; readonly box
       if (comes === "changes") return false;
       // The open cage comes down once he is out from under it.
       now.current.onHeard("sits");
-      now.current.onDoor("going");
+      if (!now.current.loose) now.current.onDoor("going");
       return false;
     });
   }, [store, moves, comes]);

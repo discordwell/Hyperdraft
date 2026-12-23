@@ -94,7 +94,7 @@ import { chapterAct } from "./seam.ts";
 import { asWho } from "./who.ts";
 import type { HandSlot } from "../../../packages/shell/src/ui/hand.ts";
 import type { CardNumber, Comer, FightLayout, HandCard, Stand } from "./table.tsx";
-import { INTENT_REACH, INTENT_ROOM, atTheDoor, OUT_CARD, SLOT, HAND_WORDS, hoverSays, betOf, cageOf, cagedOf, cellGroups, cameIn, caughtByEvery, chipNumber, comersOf, comingOf, dialOf, encounterOf, enemyShown, faceOf, fallenOf, fightCut, fightLayout, framedOf, handNumbers, heroPlate, intentOf, keeperOf, lineOf, loudBesideTitle, loudFace, signAfter, withTaken, pageObs, pickOf, presentedHand, revealed, roomNow, sizeOf, stageDress, standing, thingNow, turnShown, slotOf, cardNumbers, cardGlyph, wonByThisStep, changing, hisCell, ownKey, unfolding } from "./table.tsx";
+import { INTENT_REACH, INTENT_ROOM, atTheDoor, OUT_CARD, SLOT, HAND_WORDS, hoverSays, betOf, cageOf, cagedOf, cellBox, cellGroups, cameIn, caughtByEvery, chipNumber, comersOf, comingOf, dialOf, encounterOf, enemyShown, faceOf, fallenOf, figureWidth, fightCut, fightLayout, framedOf, handNumbers, heroPlate, intentOf, keeperOf, lineOf, loudBesideTitle, loudFace, signAfter, withTaken, pageObs, pickOf, presentedHand, revealed, roomNow, sizeOf, stageDress, standing, thingNow, turnShown, slotOf, cardNumbers, cardGlyph, wonByThisStep, changing, hisCell, ownKey, unfolding } from "./table.tsx";
 import { FRESH_GROUND, NOW_MARK } from "./phone/marks.tsx";
 import { useSaid } from "./phone/words.tsx";
 import { RoomLight } from "./room-light.tsx";
@@ -1602,13 +1602,6 @@ export const ringAround = (a: Rect, b: Rect, out = RING_OUT): Rect => {
   return { x, y, w: Math.max(a.x + a.w, b.x + b.w) + out - x, h: Math.max(a.y + a.h, b.y + b.h) + out - y };
 };
 
-/**
- * How wide a thing's figure takes the pointer, a click and a card dropped on it: as wide as it reaches (table.tsx
- * `sizeOf`), never narrower than a standing figure. Regression (round 1's first-timer, 2026-12-12): the Rat Swarm's heap
- * is drawn some 430 px wide at 1440 by 900 and took an aimed card on its middle 100 px alone.
- */
-export const figureWidth = (h: number, enemy: string, g: Game = game): number => Math.max(Math.round(h * 0.6), enemy === "" ? 0 : Math.round(2 * sizeOf(enemy, g).reach * h));
-
 /** A figure's box on the stage for the pointer, from its stand: as tall as it stands, as wide as it reaches. */
 export const figureBox = (s: Stand, enemy: string, g: Game = game): Rect => {
   const w = figureWidth(s.height, enemy, g);
@@ -1643,21 +1636,6 @@ export function CellOver(props: { readonly stands: readonly Stand[]; readonly en
   return <DrawnBox svg={look.cell({ w: b.w, h: b.h })} w={b.w} h={b.h} attrs={{ "data-cell-drawn": props.stands[0]!.id, "data-cell-heads": String(props.stands.length) }} style={{ position: "absolute", left: b.x, top: b.y, zIndex: 1 }} />;
 }
 
-/** The box a shut cell takes round what stands in it. */
-function cellBox(props: { readonly stands: readonly Stand[]; readonly enemies: readonly string[]; readonly g: Game }): Rect {
-  const first = props.stands[0]!;
-  const tall = Math.max(...props.stands.map((s) => s.height));
-  const h = Math.round(tall * 1.1);
-  const half = (k: number): number => figureWidth(props.stands[k]!.height, props.enemies[k] ?? "", props.g) / 2;
-  const from = Math.min(...props.stands.map((s, k) => s.feet.x - half(k)));
-  const to = Math.max(...props.stands.map((s, k) => s.feet.x + half(k)));
-  // One thing: as before, a little wider than it reaches. A cell of more: round all of them, one cell (`cellGroups`).
-  const most = props.stands.length === 1 ? Math.round(tall * 1.4) : Number.POSITIVE_INFINITY;
-  const w = Math.round(Math.max(tall * 0.8, Math.min(most, to - from + tall * 0.1)));
-  const x = (from + to) / 2;
-  return { x: x - w / 2, y: first.feet.y - h, w, h };
-}
-
 /** The box of a shut cell by its place among the fight's (`cellGroups`), or null for one not drawn. */
 export function cellBoxOf(props: { readonly m: Model; readonly l: Pick<FightLayout, "cells" | "things" | "stands">; readonly enemyOf: (uid: number) => string; readonly g: Game }, i: number): Rect | null {
   const group = cellGroups(props.m)[i];
@@ -1681,13 +1659,14 @@ export function ShutCells(props: { readonly m: Model; readonly l: Pick<FightLayo
     const drawn = cell.length > 1 || enemies.some((enemy) => cellDrawn(look.cagePainted(look.figureArt(enemy)), props.theatre));
     const inside = { stands: cell.map((f) => l.stands.get(f)!), enemies, g: props.g };
     const b = cellBox(inside);
+    const his = own?.loose === true && !own.out && cell.includes(thingFigure(own.uid)) ? hisCell(props.m) : null;
     const i = groups.findIndex((g) => g.some((uid) => cell.includes(thingFigure(uid))));
     const pays = cage?.pays.shut[i];
     const carried = props.m.told?.carried === true;
     // Carried off, what it pays has been counted.
     const tally = i === groups.length - 1 && !carried ? props.tally : null;
     if (own?.out === true && cell.includes(thingFigure(own.uid)))
-      return <CellLeft key={`cell-${cell[0]}`} comes={props.m.told?.gate} box={b} cage={l.stood ?? l.cage} onDoor={props.onDoor} onHeard={props.onHeard} tag={pays !== undefined && <CellPay i={i} pays={pays} at={{ x: b.x + b.w / 2, y: b.y + b.h * 0.05 }} />} />;
+      return <CellLeft key={`cell-${cell[0]}`} comes={props.m.told?.gate} box={b} cage={l.stood ?? l.cage} loose={own.loose} onDoor={props.onDoor} onHeard={props.onHeard} tag={pays !== undefined && <CellPay i={i} pays={pays} at={{ x: b.x + b.w / 2, y: b.y + b.h * 0.05 }} />} />;
     return (
       <CellGoes
         key={`cell-${cell[0]}`}
@@ -1701,7 +1680,17 @@ export function ShutCells(props: { readonly m: Model; readonly l: Pick<FightLayo
         of={tally?.prices.length ?? 1}
         stood={carried}
         shut={<DrawnBox svg={look.cell({ w: (l.stood ?? l.cage).w, h: (l.stood ?? l.cage).h })} w={(l.stood ?? l.cage).w} h={(l.stood ?? l.cage).h} />}
-        cell={drawn && <CellOver {...inside} />}
+        cell={
+          his !== null ? (
+            <div style={{ ...at(b), zIndex: 1 }}>
+              <Slammed size={b} big={0} keys={his}>
+                {his !== "open" && <DrawnBox svg={look.cell({ w: b.w, h: b.h })} w={b.w} h={b.h} attrs={{ "data-cell-drawn": cell[0]!, "data-cell-heads": "1" }} />}
+              </Slammed>
+            </div>
+          ) : (
+            drawn && <CellOver {...inside} />
+          )
+        }
         tag={
           <>
             {pays !== undefined && (tally === null ? <CellPay i={i} pays={pays} at={{ x: b.x + b.w / 2, y: b.y + b.h * 0.05 }} /> : <CountPay tally={tally} at={{ x: b.x + b.w / 2, y: b.y + b.h * 0.05 }} />)}
