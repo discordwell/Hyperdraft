@@ -7,7 +7,7 @@
 // under way. Each contact has its sound, said here as it happens; with motion off nothing is seen to move and the sounds are
 // said at once.
 
-import { useEffect } from "react";
+import { useEffect, useLayoutEffect } from "react";
 import type { GameEvent } from "../../../packages/core/src/index.ts";
 import type { Clock, Committed, MotionLevel } from "../../../packages/shell/src/game.ts";
 import { useStore } from "../../../packages/shell/src/app/context.tsx";
@@ -859,6 +859,8 @@ export function comesOut(m: Pick<Model, "local" | "obs" | "shell">, clock: Clock
 /** Every page of a run has a bar, and the bar sees home what a step brings (bar.tsx). */
 export function useHoming(): void {
   const store = useStore();
+  // A page that turns draws the bar anew: its numbers are on their way still, from the first frame.
+  useLayoutEffect(count);
   useEffect(() => {
     let depth = store.getSnapshot().shell.undoDepth;
     return store.subscribe(() => {
