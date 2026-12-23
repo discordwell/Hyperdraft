@@ -73,6 +73,7 @@ export function actText(k: Known, s: State, key: string): string {
     case "use": return `${it(who)}: ${it(to)}`;
     case "drop": return `${it(who)}: let go`;
     case "put": return `${it(who)}: in front of ${RIB[Number(to)]}`;
+    case "stow": return `${it(who)}: into her`;
     case "sit": return `${it(who)}: to place ${Number(to) + 1}`;
     default: return "End the turn";
   }
