@@ -317,12 +317,14 @@ export function gunsOf(s) {
   const brings = s.bays.map((c, b) => count(s, b)), full = [fullSide(s, 0), fullSide(s, 3)]
   say({ t: 'brings', n: brings.slice(), full: { port: full[0], starboard: full[1] } }); return { brings, full }
 }
+/** Told to fire, or a gun that needs no telling: under Hold Fire that one waits as well. */
+const goesOff = (s, b) => !!s.fire || (!!gunOn(s, b).itself && !s.aim)
 /** Every gun that goes off where she lies now, bow bay first: what each does, to be done one after the other. */
-export const shoots = (s, { brings, full }) => [0, 3, 1, 4, 2, 5].filter((b) => brings[b] && gunOn(s, b) && (s.fire || gunOn(s, b).itself)).map((b) => { const shot = look(s, b, brings[b], full[b < 3 ? 0 : 1]); if (shot) brings[b] = 0; return shot }).filter(Boolean)
+export const shoots = (s, { brings, full }) => [0, 3, 1, 4, 2, 5].filter((b) => brings[b] && gunOn(s, b) && goesOff(s, b)).map((b) => { const shot = look(s, b, brings[b], full[b < 3 ? 0 : 1]); if (shot) brings[b] = 0; return shot }).filter(Boolean)
 /** She goes ahead or swings. Told to fire, every loaded gun goes off at the first thing that comes past, bow bay first. */
 function sail(s) {
   const guns = gunsOf(s), p = her(s), by = s.helm && s.helm.in === 0 ? s.helm.by : 0, dark = course(s, by).swept
-  const fires = () => { for (const b of [0, 3, 1, 4, 2, 5]) if (guns.brings[b] && gunOn(s, b) && (s.fire || gunOn(s, b).itself)) { const shot = look(s, b, guns.brings[b], guns.full[b < 3 ? 0 : 1]); if (shot) { shot(); guns.brings[b] = 0 } } }
+  const fires = () => { for (const b of [0, 3, 1, 4, 2, 5]) if (guns.brings[b] && gunOn(s, b) && goesOff(s, b)) { const shot = look(s, b, guns.brings[b], guns.full[b < 3 ? 0 : 1]); if (shot) { shot(); guns.brings[b] = 0 } } }
   fires()
   const [swings, far] = barred(s.mass, s, by, by ? 0 : pace(s)); if (by ? !swings : far < pace(s)) say({ t: 'held', id: 'me', by: 'mass' })
   if (by && !swings) s.helm = null
@@ -356,7 +358,7 @@ export function under(s, nums, dark, ahead = false) {
   }
 }
 /** How far from her middle line this gun comes: her side is one space from it. */
-export const farOf = (s, K) => 1 + (K.itself ? 1 : s.aimed ? CARDS.hold.reach : K.reach ?? RULES.reach)
+export const farOf = (s, K) => 1 + (s.aimed ? CARDS.hold.reach : K.reach ?? RULES.reach)
 /** The gun of one bay looks out along its rows, near to far. The moment anything of theirs is there it goes off at the first thing. A Long Gun goes on through what it breaks; a full side breaks rubble. */
 function look(s, b, n, full) {
   const g = grid(s), o = b < 3 ? -1 : 1, side = b < 3 ? 'port' : 'starboard', way = (s.face + (b < 3 ? 3 : 1)) % 4, ends = new Map(), broken = [], card = s.bays[b].card, K = CARDS[card], far1 = farOf(s, K); let met = null; const more = []

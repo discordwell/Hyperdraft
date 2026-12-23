@@ -32,7 +32,7 @@ First deck, 12 cards: Fighters 2, Corvette 2, Pusher 1, Torpedo 3, Gun 3, Boardi
 | Spread | 1 | 2 seldom | One torpedo of 2 from every free bay of one side. (+) Of both |
 | Gun | 1 | 2 plain | Loaded, it brings 3 when she fires. Then it stays in its bay, empty, and one order loads it again: so does every gun here. (+) And 2 more if nothing else is loaded on its side. Three guns of any kind on one side bring 1 more each |
 | Long Gun | 2 | 2 seldom | Brings 4, and goes on through what it breaks. (+) Reaches eight spaces |
-| Close Gun | 1 | 2 seldom | Goes off by itself, once a turn, at the first foe right beside its bay: 3. It does not wait for Fire and stays loaded: it keeps a side as long as it lies there. (+) What it does not break cannot move next turn |
+| Close Gun | 1 | 2 seldom | Goes off by itself, once a turn, at the first foe within three spaces of its bay: 3. It does not wait for Fire and stays loaded: it keeps a side as long as it lies there. (+) What it does not break cannot move next turn |
 
 ## Orders
 
@@ -58,7 +58,7 @@ The owner, 23 December: each part is good by itself in most decks, and what it d
 | Long Tanks | Every ship goes one space further | A hit on a bay with something in it takes that, and hull as well | 1 |
 | Launch Rail | What is laid on her port bow bay leaves at once | No gun lies there | 1 |
 | Ram | Whoever she pushes aside takes 7, a great ship she rams as well, and it costs her nothing | Her bow begins a match with 2 armor, not 4 | 1 |
-| Magazine | A Torpedo lies ready in both bow bays when a fight begins, torpedoes bring 1 more | Nothing | 1 |
+| Magazine | A Torpedo lies ready in both bow bays when a fight begins, torpedoes bring 2 more | Nothing | 1 |
 | Bow Thrusters | Once a fight she swings this turn | All three orders | 1 |
 | Throttle | She goes one more or one less, 1 to 4 | An order | 1 |
 | Repair Crew | A bay that was hit can be used the same turn | A foundry costs more | 1 |

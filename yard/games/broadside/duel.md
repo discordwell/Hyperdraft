@@ -140,7 +140,7 @@ Counted in 238 matches of the strong player, decks by lot, every captain (23 Dec
 | Spread | 1 | gives: up to three shots for one order | 0.9 | 1.1 (0.6) |
 | Gun | 1, and Fire | saves nothing: it waits, and takes a shot that was meant for her hull | 1.4 | 1.0 (0.8); 1.8 (1.3) in a deck of five guns |
 | Long Gun | 2, and Fire | denies: the bay and what lies in it | 1.5 | 2.7 (2.2) |
-| Close Gun | 1 | saves: it stays loaded and needs no Fire | 1.1 | 1.1 (0.9) |
+| Close Gun | 1 | saves: it stays loaded, needs no Fire, and keeps three spaces of a side | 1.1 | 1.1 (0.9) with a reach of one; 1.3 hull a match more with three, nothing more with two (the players hand, 23 December) |
 | Hold Fire | 1 | delays: a turn without guns, and the next one reaches him at eight spaces | 0.7 | 1 more for each gun, and he is there |
 | Again | 2 | gives: 4.6 ships work once more | 1.2 | the most acts for an order in the game, and nothing without ships |
 | Run Again | 1 | gives: every torpedo runs twice | 0.2 | nothing without torpedoes |
@@ -156,7 +156,7 @@ Counted in 238 matches of the strong player, decks by lot, every captain (23 Dec
 | Gun Deck | gives two guns every turn | +2.0 (24 pairs, 1.0 either way) |
 | Ram | denies nothing, hits harder | +1.3 (36 pairs, 0.6 either way) |
 | Standing Patrol, Standing Escort | give one laying before the first turn | 0.4, -0.1 |
-| Magazine | gives two layings before the first turn | 0.3 |
+| Magazine | gives two layings before the first turn, and 2 more on every torpedo | 1.5 (0.4 with 1 more; the players hand, 23 December) |
 | Launch Rail | gives a turn: a ship is there a turn sooner | 0.3 |
 | Repair Crew | returns a bay | 0.3 |
 | Mine Rack | gives a mine every third turn | 0.3 |
