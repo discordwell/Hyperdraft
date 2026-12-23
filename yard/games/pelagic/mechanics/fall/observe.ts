@@ -119,6 +119,8 @@ export type FollowerView = Creature & {
   readonly strikes: number;
   readonly isNew: boolean;
   readonly tapped: boolean;
+  /** Tapped since her turn began: a tail stunned it, or hooks hold it. */
+  readonly kept: boolean;
   /** It may strike, eat or Act now. */
   readonly ready: boolean;
   /** It leaves as this turn ends, before the hunt strikes, so it can guard nothing. */
@@ -433,6 +435,7 @@ function followerView(es: EncSim, s: FallState, f: Follower, i: number, perRow: 
     strikes: strikesOf(es, s, f),
     isNew: f.isNew,
     tapped: f.tapped,
+    kept: f.kept === true,
     ready: ready(es, s, f),
     last: lastTurn(es, s, f),
     act: actView(es, s, f),
