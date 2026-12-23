@@ -135,6 +135,8 @@ describe("The Mason", () => {
       const f = step("First Step"), s = asShown(f).next;
       const t = next(f, s, ["cairn", "pick"]);
       expect([t.signs.some((x) => x.kind === "treads"), t.lost]).toEqual([false, 41]);
+      // Each says what he would have trodden it for, his Rise in it, as `treads` does.
+      expect(t.signs.flatMap((x) => (x.kind === "breaks" && "block" in x.on ? [[x.on.block, x.n]] : []))).toEqual([[0, 13], [1, 13]]);
       expect(courseIn(t.next, game).built).toEqual([]);
       expect(t.hits.map(([foe]) => foe)).toEqual([f.foes[0]]);
     });

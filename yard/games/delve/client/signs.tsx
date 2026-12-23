@@ -51,8 +51,8 @@ const NOBODY = -1;
 const sameThing = (a: Sign["on"], b: Sign["on"]): boolean => JSON.stringify(a) === JSON.stringify(b);
 /** What a foe is doing that its own sign says with its number: the pick laid in a block, once the Work will fire it. */
 const SAID_BY: { readonly [K in Now]?: FoeSign["kind"] } = { "laid-pick": "pick", "digs-under": "pick", waits: "bite", lit: "spear", lies: "breaks", faces: "rolls", cracked: "bursts", staffed: "heaves" };
-/** Whether `x` says `s` too: a card spent on a stone says that the stone breaks. */
-const saidBy = (s: Sign, x: Sign): boolean => (x.kind === SAID_BY[s.kind as Now] && (x.foe === s.foe || s.foe === NOBODY)) || (s.kind === "breaks" && x.kind === "breaks" && "block" in s.on && "card" in x.on) || (s.kind === "staffed" && x.kind === "holds" && x.foe === s.foe);
+/** Whether `x` says `s` too: a card spent on a stone says that the stone breaks, but not what a step of the Mason's would have struck for. */
+const saidBy = (s: Sign, x: Sign): boolean => (x.kind === SAID_BY[s.kind as Now] && (x.foe === s.foe || s.foe === NOBODY)) || (s.kind === "breaks" && s.n === undefined && x.kind === "breaks" && "block" in s.on && "card" in x.on) || (s.kind === "staffed" && x.kind === "holds" && x.foe === s.foe);
 /** Whether `x` says `s` of the same thing. A rock rolls down the block it faces, whatever of hers it rolls into there. */
 const saidThere = (s: Sign, x: Sign): boolean => saidBy(s, x) && (s.kind === "faces" || sameThing(x.on, s.on));
 
@@ -214,8 +214,11 @@ export const SIGN: { readonly [K in SignKind]: SignLook } = {
 
 /** A card that breaks a stone and does nothing else. */
 const SPENT: SignLook = { as: "tag", glyph: "boulder", title: "Spent on the stone", rank: 80 };
-/** How a sign is drawn: by its kind, and `breaks` by whether it is the card that is spent. */
-const lookOf = (s: Sign): SignLook => (s.kind === "breaks" && "card" in s.on ? SPENT : SIGN[s.kind]);
+/** A step of the Mason's that a card breaks before he can tread it. */
+const SPARED: SignLook = { as: "ground", glyph: "boulder", title: "The step breaks", rank: 57, good: true };
+const spared = (s: Sign): boolean => s.kind === "breaks" && "block" in s.on && s.n !== undefined;
+/** How a sign is drawn: by its kind, and `breaks` by whether it is the card that is spent or a step of the Mason's. */
+const lookOf = (s: Sign): SignLook => (s.kind !== "breaks" ? SIGN[s.kind] : "card" in s.on ? SPENT : spared(s) ? SPARED : SIGN.breaks);
 
 /** Worst first: by kind, and of two of a kind the larger number. */
 export const worstFirst = (a: Sign, b: Sign): number => lookOf(b).rank - lookOf(a).rank || (b.n ?? 0) - (a.n ?? 0);
@@ -492,6 +495,17 @@ function Slab(props: { readonly sign: Sign; readonly picked: Picked; readonly co
     </span>
   );
 }
+/**
+ * A step of the Mason's with a card of hers over it: what he would have trodden it for, struck out in her green, at the
+ * foot of the block as a slab's is, under the card's own 0 (2026-12-23, as asked: "It must be SEEN on turn three that a card on
+ * a step breaks it: the step's sign, what it does to him or to the blow").
+ */
+const Spared = (props: { readonly at: number; readonly sign: Sign; readonly course: CourseBox; readonly phone: boolean; readonly slides: boolean }) => (
+  <span data-spared={props.at} aria-hidden="true" style={{ ...place(cellAt(props.course, props.at)), zIndex: props.phone ? OVER_HAND : 4, pointerEvents: "none" }}>
+    <SignTag sign={props.sign} n={String(props.sign.n)} struck phone={props.phone} k={props.phone ? 0.95 : 0.8} style={{ position: "absolute", left: "50%", bottom: 0, transform: `translate(-50%, ${props.slides ? 20 : 62}%)` }} />
+  </span>
+);
+
 /** The card picked up out of her hand: what it would leave of The King's blow for her on the block it comes up through, "other" for one that holds none of it; null with none. */
 export type Picked = { readonly left: number } | "other" | null;
 /** What The King's staff does on a block. */
@@ -581,6 +595,7 @@ export function SignMarks(props: { readonly on: SignsOn; readonly course: Course
         <Rime key={`frost-${at}`} cell={cellAt(course, at)} phone={phone} />
       ))}
       {[...on.block].flatMap(([at, signs]) => onSlab(signs).map((s) => <Slab key={`slab-${at}-${s.foe}`} sign={s} picked={props.picked ?? null} course={course} phone={phone} slides={slides} />))}
+      {[...on.block].flatMap(([at, signs]) => signs.filter(spared).map((s) => <Spared key={`spared-${at}`} at={at} sign={s} course={course} phone={phone} slides={slides} />))}
       {[...runs].map(([key, signs]) => <Stretch key={`stretch-${key}`} sign={signs[0]!} n={blowsOf(signs[0]!, signs)} course={course} phone={phone} slides={slides} />)}
       {on.range.map((s) => (s.kind === "turns" || s.kind === "lowers" ? <Turning key={`${s.kind}-${s.foe}`} sign={s} course={course} phone={phone} slides={slides} /> : null))}
       {holes.map((b) => (

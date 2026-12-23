@@ -664,7 +664,7 @@ export type FoeSign = {
     | "hands" | "gives"
     /** It stops this card, which breaks a ring of its shell: `n` less on its blow. */
     | "ring"
-    /** The Mason comes up a step he laid: the stone there goes, and he strikes past her walls. */
+    /** The Mason comes up a step he laid: the stone there goes, and he strikes past her walls. A card that `breaks` one first has what he would have struck for (`n`). */
     | "treads"
     /** A Hound runs a block nearer. */
     | "nears"

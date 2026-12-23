@@ -26,11 +26,13 @@ export const BREAKS_FOR = [25, 38] as const;
 const LAYS: ReadonlySet<string> = new Set(["First Step", "Break", "Stand and Jab"]);
 const STEPS = 2;
 export const TREADS_FOR = [7, 10] as const;
+/** What a step strikes for as he treads it now, his Rise in it. */
+const treadsFor = (x: FoeCtx): number => x.lands(TREADS_FOR[x.hard ? 1 : 0]);
 /** The ore dug since his last Break, or since he came. */
 const dugSince = ({ c, me }: Pick<FoeCtx, "c" | "me">): number => oreDugOf(c) - Number(me.own?.["from"] ?? 0);
 
 export const maren: Foe = {
-  says: (hard) => `Each turn all that stands on your course moves a block right, and off the end. Some turns he lays ${STEPS} steps there, and next turn treads each one left: ${TREADS_FOR[hard ? 1 : 0]}, past walls. Each ore you dig takes ${ORE_OFF_BREAK} off his ${BREAK}.`,
+  says: (hard) => `Each turn all that stands on your course moves a block right, and off the end. Some turns he lays ${STEPS} steps there, and next turn treads each for ${TREADS_FOR[hard ? 1 : 0]}, past walls. Any card laid on one breaks it. Each ore you dig takes ${ORE_OFF_BREAK} off his ${BREAK}.`,
   more: [
     "It all moves at once, before his blow, whether or not things touch. What lies flat moves too, and a wall keeps its health.",
     "What has fallen off is thrown down like anything else. Things beside the course do not move, and a card that leaves its block after the Work is gone before he pushes.",
@@ -42,11 +44,12 @@ export const maren: Foe = {
   ],
   has: (me) => ((me.n ?? 0) === 0 ? null : `You have dug ${me.n} ore since his last ${BREAK}, so the next is ${ORE_OFF_BREAK * me.n!} less.`),
   ends: (x) => void (x.me.n = dugSince(x)),
+  spares: treadsFor,
   acts: (x) => {
     for (const [block, by] of Object.entries(x.c.stones ?? {})) {
       if (by !== x.foe) continue;
       delete x.c.stones![block];
-      x.sign("treads", { block: Number(block) }, x.lands(TREADS_FOR[x.hard ? 1 : 0]));
+      x.sign("treads", { block: Number(block) }, treadsFor(x));
       x.strike(TREADS_FOR[x.hard ? 1 : 0], ["reach"]);
     }
     // From the right, so a thing moves into the block the one before it has left.

@@ -313,6 +313,39 @@ describe("The King's staff on the page before Work", () => {
   });
 });
 
+// As asked on 2026-12-23: "It must be SEEN on turn three that a card on a step breaks it: the step's sign, what it does to
+// him or to the blow, and the forecast that falls as the card is held over it." A card held over a place counts as laid there.
+describe("the Mason's steps on the page before Work", () => {
+  it("breaks the step under any card, strikes out what he would tread it for, and takes that off what she will lose", () => {
+    const f = foeFight([{ key: "maren", move: "Spear" }], ["brace", "pick"], { hard: true, lit: true, before: (es, c) => void (c.stones = { 0: es.enc.enemies[0]!.uid, 1: es.enc.enemies[0]!.uid }) });
+    const bare: DelveState = { inner: f.s, row: [] }, [brace, pick] = f.uids.map(Number) as [number, number];
+    const lay = (uid: number): DelveState => {
+      const r = engine.step(bare, KEY.lay(uid, 0));
+      if (!r.ok) throw new Error(r.reason);
+      return r.state;
+    };
+    const loses = (s: DelveState): number => engine.observe(s).turn!.after.hero.struck;
+    for (const box of ["desk", "phone"] as const) {
+      const shows = (s: DelveState) => {
+        const page = render(s, box);
+        return {
+          steps: [...page.matchAll(/data-foe-thing="(step[\w-]*)" data-over="(\d+)"/g)].map((m) => [m[1], Number(m[2])]),
+          treads: [...page.matchAll(/data-sign="treads" data-sign-n="(\d+)"/g)].map((m) => Number(m[1])),
+          spared: [...page.matchAll(/data-spared="(\d+)"[^>]*><span data-sign="breaks" data-sign-n="(\d+)"(.*?)<\/span><\/span>/gs)].map((m) => [Number(m[1]), Number(m[2]), m[3]!.includes("line-through")]),
+          spent: page.includes('data-sign="breaks" data-sign-n="0"'),
+        };
+      };
+      expect(shows(bare), box).toEqual({ steps: [["step", 0], ["step", 1]], treads: [10, 10], spared: [], spent: false });
+      const broken = { steps: [["step-broken", 0], ["step", 1]], treads: [10], spared: [[0, 10, true]] };
+      expect(shows(lay(brace)), box).toEqual({ ...broken, spent: true });
+      expect(shows(lay(pick)), `${box}, one that digs`).toEqual({ ...broken, spent: false });
+    }
+    expect([brace, pick].map((uid) => loses(bare) - loses(lay(uid)))).toEqual([10, 10]);
+    const s = lay(brace), m = { obs: engine.observe(s), shown: null, view: engine.present(s) };
+    expect(signsListed(signsAt(signsOn(signsOf(m)), 0, brace), namesOn(m)).map((l) => l.line)).toEqual(["Brace is spent on the stone and does not fire.", "The Mason's step on block 1 breaks, so he won't tread it for 10."]);
+  });
+});
+
 describe("the Lamp-thief on the page", () => {
   it("wears the number one card must take from him, 40 and then 80, and none with an empty sack", () => {
     const asks = (more: object): readonly string[] => {
