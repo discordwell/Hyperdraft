@@ -17,7 +17,7 @@ import { RAISED_K } from "../shared/layout/encounter.ts";
 import type { Rect } from "../shared/layout/screens.ts";
 import { ActionButton, UiButton } from "../shared/ui/Button.tsx";
 import type { CardMarks } from "../shared/ui/card/Card.tsx";
-import { Card, overBand } from "../shared/ui/card/Card.tsx";
+import { Card, WORDS_LEAST, overBand } from "../shared/ui/card/Card.tsx";
 import { Sym } from "../shared/ui/Sym.tsx";
 import { aimedFace, cardNow, cardWords } from "../shared/ui/card/words.ts";
 import { useTip } from "../shared/ui/Tip.tsx";
@@ -263,7 +263,7 @@ export function HandCard(props: { /** It stands up, under the pointer or selecte
           }
         }}
       >
-        <Card face={raw} act={m.act} w={laid} h={r.h} trueSize uid={uid} playable={playable} paired={slot.paired && props.tied !== true} onSpend={stage === undefined ? undefined : () => drag.meant(uid as CardUid) && stage()} tips faceDown={faceDown} marks={drink} lit={m.serves.lit} tip={false} typeWord={false} />
+        <Card face={raw} act={m.act} w={laid} h={r.h} trueSize wordless={!props.up && r.w < WORDS_LEAST} uid={uid} playable={playable} paired={slot.paired && props.tied !== true} onSpend={stage === undefined ? undefined : () => drag.meant(uid as CardUid) && stage()} tips faceDown={faceDown} marks={drink} lit={m.serves.lit} tip={false} typeWord={false} />
         {/* During a scry a number picks the panel's card at that place, not the hand's (keys.ts). */}
         {pending?.choice !== "scryPlace" && <SlotNo index={index} />}
         {props.tag !== undefined && <HandTagWords tag={props.tag} />}

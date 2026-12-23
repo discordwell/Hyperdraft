@@ -66,6 +66,8 @@ export type CardProps = {
    * PHONE.text to PHONE.rules: a face drawn at k on a phone passes PHONE.rules / k, and its tag draws at PHONE.text.
    */
   readonly textFloor?: number | undefined;
+  /** Its rules are left to the card that stands up: it is too narrow for them to stand on it whole (`WORDS_LEAST`). Its name and its picture have their room. */
+  readonly wordless?: boolean | undefined;
   /** How many times larger than `w` by `h` it is seen, where its holder scales it. */
   readonly scale?: number | undefined;
   readonly style?: CSSProperties | undefined;
@@ -220,14 +222,22 @@ type NameStep = { readonly px: number; readonly wrap: boolean };
  * tidy look, 2026-12-06): in Study an upgrade whose cost changes draws two cost discs, and with the rarity's corner its
  * name stepped down on one line to 11 px (The Long Con+), 12 (Crime Scene+) and 14 (Rumor Mill+) against 18.
  */
-function nameSteps(narrow: boolean, words: boolean, tall: boolean, scale: number): readonly NameStep[] {
+function nameSteps(narrow: boolean, words: boolean, tall: boolean, scale: number, wordless: boolean): readonly NameStep[] {
   const one = (px: readonly number[]) => px.map((n) => ({ px: n, wrap: false }));
   const two = (px: readonly number[]) => px.map((n) => ({ px: n, wrap: true }));
+  if (wordless) return two([16, 15, 14, 13, 12, 11]);
   // Where there is height for it, two lines at the least size read come before anything smaller, on a face not seen larger than it is drawn.
   const read = tall && words && 15 * scale < READ ? two([READ]) : [];
   if (narrow) return [...one([16]), ...read, ...one([15, 14, 13]), ...(words ? two([14, 13]) : []), ...one([12, 11]), ...two([12, 11])];
   return [...one([18, 16]), ...read, ...one([15, 14]), ...(words ? two([15, 14]) : []), ...one([13, 12, 11]), ...two([13, 12, 11])];
 }
+/** How many lines a name may take: one more where it has the room of the words. */
+const nameLines = (wordless: boolean): number => (wordless ? 3 : 2);
+/**
+ * The narrowest a card of the hand is drawn with its rules on it: every one of the pool's texts, as printed and upgraded,
+ * stands whole on a card this wide. Narrower, a text would be cut, and it is left out instead.
+ */
+export const WORDS_LEAST = 90;
 /** Whether a card `w` wide takes the smaller type and marks. */
 const narrowAt = (w: number): boolean => w < 136;
 /** How tall the band of symbols at a card's foot is, and how far over its edge it stands (style.ts `.enc-band`). */
@@ -317,7 +327,8 @@ export function Card(props: CardProps) {
   const nameWords = f.name.trim().split(" ");
   const tall = h >= TALL && props.textFloor === undefined;
   const scale = props.scale ?? 1;
-  const names = nameSteps(narrow, nameWords.length > 1, tall, scale);
+  const wordless = props.wordless === true;
+  const names = nameSteps(narrow, nameWords.length > 1, tall, scale, wordless);
   const [fit, setFit] = useState<{ readonly key: string; readonly fit: Fit }>({ key: "", fit: { name: 0, text: 0 } });
   const fonts = useFontsIn();
   const paired = props.paired === true;
@@ -330,18 +341,18 @@ export function Card(props: CardProps) {
   /** The steps before the strip's own height: a picture grown into spare room, the first thing a text takes back. */
   const grown = arts.length - ART_STEPS.length;
   const texts = textSteps(narrow, tall, scale, props.textFloor ?? 0, grown);
-  const fitKey = `${f.name}|${f.upgraded}|${f.cost}|${f.rarity}|${f.text}|${props.was?.text ?? ""}|${props.was?.cost ?? ""}|${w}|${h}|${paired}|${fonts}|${scale}|${props.textFloor ?? 0}`;
+  const fitKey = `${f.name}|${f.upgraded}|${f.cost}|${f.rarity}|${f.text}|${props.was?.text ?? ""}|${props.was?.cost ?? ""}|${w}|${h}|${paired}|${fonts}|${scale}|${props.textFloor ?? 0}|${wordless}`;
   const now = fit.key === fitKey ? fit.fit : (FITTED.get(fitKey) ?? { name: 0, text: 0 });
   const nameRef = useRef<HTMLSpanElement>(null);
   const textRef = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => {
     const name = nameRef.current;
     const text = textRef.current;
-    if (name === null || text === null) return;
+    if (name === null) return;
     let next: Fit = now;
     const nameCut = name.scrollWidth > name.clientWidth + 1 || name.scrollHeight > name.clientHeight + 1;
     if (nameCut && now.name < names.length - 1) next = { ...next, name: now.name + 1 };
-    const cut = text.scrollHeight > text.clientHeight + 1 || text.scrollWidth > text.clientWidth + 1 || (paired && underPairedTab(text));
+    const cut = text !== null && (text.scrollHeight > text.clientHeight + 1 || text.scrollWidth > text.clientWidth + 1 || (paired && underPairedTab(text)));
     if (cut && now.text < texts.length - 1) next = { ...next, text: now.text + 1 };
     if (next === now) FITTED.set(fitKey, now);
     if (next !== now || fit.key !== fitKey) setFit({ key: fitKey, fit: next });
@@ -394,7 +405,7 @@ export function Card(props: CardProps) {
         <div
           className={bar ? "enc-bar" : undefined}
           data-bar={bar ? f.type : undefined}
-          style={{ display: "flex", alignItems: "center", gap: slim ? 3 : 5, minHeight: disc, flex: "none", paddingRight: (bar ? (slim ? 2 : 4) : 0) + rarityCornerRoom(rarity, w), ...(bar ? { ...BAR[f.type], borderRadius: Math.max(2, radius - 4) } : {}) }}
+          style={{ display: "flex", alignItems: "center", gap: slim ? 3 : 5, minHeight: disc, flex: "none", paddingRight: (bar ? (slim ? 2 : 4) : 0) + rarityCornerRoom(rarity, w), ...(bar ? { ...BAR[f.type], borderRadius: Math.max(2, radius - 4) } : {}), ...(wordless ? { flexWrap: "wrap", rowGap: 1, padding: "0 3px 2px" } : {}) }}
         >
           {f.cost === null ? (
             <svg width={disc} height={disc} viewBox="0 0 24 24" aria-label="no cost" style={{ flex: "none" }}>
@@ -420,8 +431,8 @@ export function Card(props: CardProps) {
             </span>
             </>
           )}
-          <span className="display" style={{ flex: 1, minWidth: 0, display: "flex", alignItems: "center", fontSize: nameSize, lineHeight: 1 }}>
-            <span ref={nameRef} data-card-name="true" data-fit-name={now.name} style={{ minWidth: 0, whiteSpace: nameStep.wrap ? "normal" : "nowrap", overflow: "hidden", maxHeight: 2 * nameSize, overflowWrap: nameStep.wrap && now.name < names.length - 1 ? "normal" : "anywhere" }}>
+          <span className="display" style={{ flex: wordless ? "1 0 100%" : 1, minWidth: 0, display: "flex", alignItems: "center", fontSize: nameSize, lineHeight: 1 }}>
+            <span ref={nameRef} data-card-name="true" data-fit-name={now.name} style={{ minWidth: 0, whiteSpace: nameStep.wrap ? "normal" : "nowrap", overflow: "hidden", maxHeight: nameLines(wordless) * nameSize, overflowWrap: nameStep.wrap && now.name < names.length - 1 ? "normal" : "anywhere" }}>
               {nameStep.wrap && f.upgraded && nameWords.length > 1 ? (
                 // On two lines the "+" stands at its last word's end, so the first line has the bar's whole width.
                 <>
@@ -461,11 +472,11 @@ export function Card(props: CardProps) {
             {typeTag}
           </div>
         )}
-        <div style={{ position: "relative", height: artH, flex: "none", marginBottom: bar ? (artH === 0 ? 1 : 6) : 0 }}>
+        <div style={{ position: "relative", ...(wordless ? { flex: 1, minHeight: 0 } : { height: artH, flex: "none", marginBottom: bar ? (artH === 0 ? 1 : 6) : 0 }) }}>
           {/* Bare board until its picture has come: the card's own paper there was a white box. */}
           <div style={{ position: "absolute", inset: 0, overflow: "hidden", border: "var(--stroke-hair) solid var(--card-frame)", borderRadius: bar ? 2 : 0, background: "var(--form-under)" }}>
             <div style={{ position: "absolute", inset: 0 }}>
-              <Art assetKey={`card/${f.card}`} act={props.act} within={props.trueSize === true ? { w, h: artH } : undefined} />
+              <Art assetKey={`card/${f.card}`} act={props.act} within={props.trueSize === true ? { w, h: wordless ? h : artH } : undefined} />
             </div>
           </div>
           {marks?.miss === "misses" ? (
@@ -485,9 +496,11 @@ export function Card(props: CardProps) {
         {/* A Paired card keeps the PAIRED tab's strip at the text's foot, so the fit steps the text down rather than
             run it under the tab. Regression (2026-12-03, VERIFY-client-b defect 4): at 1280 Rough Up read "Apply 1
             EXPOS" with the tab over the rest. */}
-        <div ref={textRef} className="enc-text" data-words="rules" data-fit-text={textSize} data-fit-art={Math.max(0, art - grown)} style={{ fontSize: textSize, lineHeight: art === arts.length - 1 ? ART_LAST_LINE : art > grown ? 1.15 : 1.22, overflow: "hidden", flex: 1, minHeight: 0, textAlign: bar ? "center" : undefined, paddingBottom: paired ? PAIRED_TAB : 0, paddingInline: marked ? "4.5%" : undefined }}>
-          {marked ? <DiffText was={props.was!.text} text={f.text} way={way} /> : <Words text={f.text} way={way} />}
-        </div>
+        {!wordless && (
+          <div ref={textRef} className="enc-text" data-words="rules" data-fit-text={textSize} data-fit-art={Math.max(0, art - grown)} style={{ fontSize: textSize, lineHeight: art === arts.length - 1 ? ART_LAST_LINE : art > grown ? 1.15 : 1.22, overflow: "hidden", flex: 1, minHeight: 0, textAlign: bar ? "center" : undefined, paddingBottom: paired ? PAIRED_TAB : 0, paddingInline: marked ? "4.5%" : undefined }}>
+            {marked ? <DiffText was={props.was!.text} text={f.text} way={way} /> : <Words text={f.text} way={way} />}
+          </div>
+        )}
       </div>
       {paired && <PairedTab bottom={band + 6} size={narrow ? 13 : 15} />}
       {!junk &&
