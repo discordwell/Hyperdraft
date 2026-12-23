@@ -230,7 +230,7 @@ export const HUNTER_SPECS: Readonly<Record<FightKey, HunterSpec>> = {
     turns: [rested("Sleep"), rested("Sleep"), rested("Sleep"), rested("Sleep"), rested("Sleep"), rested("Sleep"), rested("Sleep")],
     awake: [[heavy(16), light(8)], [light(10), light(8), light(5)], [heavy(17), light(8)], [light(11), light(9), light(5)]],
     frenzy: [[light(10), heavy(15), light(5)]] },
-  // Many hits, of any size: nine of 4 end it.
+  // Many hits, of any size: eleven of 4 end it.
   "a2-oarfish": { name: "Oarfish", health: 44,
     own: { word: "cap", most: 4, says: "Each hit on it takes 4 health at most." },
     turns: [[grow(1)], [light(7), light(4)], [heavy(11), light(5)], [light(8), light(5)], [heavy(12), light(5)], [light(8), light(6)]],
@@ -241,7 +241,7 @@ export const HUNTER_SPECS: Readonly<Record<FightKey, HunterSpec>> = {
     turns: [[grow(1)], [light(7), light(4)], [heavy(11), light(5)], [light(8), light(6)], [heavy(12), light(6)]],
     frenzy: [[light(9), heavy(10)]] },
   // Whether to pay now or later: it strikes hardest first, and again on turn 5, so the turns between are hers to strike in. (Nothing grows on turn 1.)
-  "a2-blackfish": { name: "Blackfish", health: 62,
+  "a2-blackfish": { name: "Blackfish", health: 70,
     own: { word: "tires", says: "Each turn it tires. On turn 5 it runs again." },
     turns: [[rest("Circle")], [light(13), light(6)], [light(10), light(5)], [light(5), light(3)], [light(15), light(8)], [light(12), light(6)], [light(6), light(4)]],
     frenzy: [[light(16), light(9)]] },
