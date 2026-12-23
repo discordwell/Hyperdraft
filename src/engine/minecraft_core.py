@@ -352,6 +352,11 @@ def bed(w: World, seat: int) -> Optional[Piece]:
     return next((w.pieces[p] for p in w.grid[seat] if p and "bed" in w.pieces[p].card.keys), None)
 
 
+def sleepless(w: World, seat: int) -> Optional[Piece]:
+    """The monster in ``seat``'s base that keeps their Bed from waking them."""
+    return next((w.pieces[p] for p in w.grid[seat] if p and w.pieces[p].owner != seat and "dreads" in w.pieces[p].card.keys), None)
+
+
 def column(w: World, seat: int, lane: int, climbs: bool = False) -> list[Piece]:
     """What stands in the way in a base's column, front first."""
     out = []
@@ -970,7 +975,7 @@ def _settle(w: World) -> None:
             down.append((seat, "compleated"))
         elif s.hp <= 0:
             rest = bed(w, seat)
-            if rest is None or any("dreads" in w.pieces[p].card.keys for p in w.grid[seat] if p and w.pieces[p].owner != seat):
+            if rest is None or sleepless(w, seat):
                 down.append((seat, "killed"))
                 continue
             _leave(w, rest)

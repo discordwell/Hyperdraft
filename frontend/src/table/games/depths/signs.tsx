@@ -13,9 +13,11 @@ import { DEPTHS, DEPTH_NAMES } from './board';
 import { PENNANTS } from './scene/layout';
 import { clamp, mix, rng } from './scene/maths';
 
-export type PlateKind = 'power' | 'hull' | 'torpedo' | 'sonar';
+export const PLATES = ['power', 'hull', 'torpedo', 'sonar'] as const;
+export type PlateKind = (typeof PLATES)[number];
 /** How a boat's torpedo stands; plain red: it lies ready, and nothing it could hit is in sight. */
-export type Tube = 'fires' | 'waits' | 'spent';
+export const TUBES = ['fires', 'waits', 'spent'] as const;
+export type Tube = (typeof TUBES)[number];
 
 type P = [number, number];
 const bezier = (p: number[], n = 9): P[] => Array.from({ length: n }, (_, k) => {
@@ -154,7 +156,8 @@ export const Loss = ({ n }: { n: number }) => (
 );
 
 /** Who can step into a torpedo's way and take it: this one; perhaps, for nobody can know; this one, once it is known who fired; nobody. */
-export type Guards = 'can' | 'may' | 'later' | 'nobody';
+export const GUARDS = ['can', 'may', 'later', 'nobody'] as const;
+export type Guards = (typeof GUARDS)[number];
 const SHIELDS: Record<Guards, { fill: string; dash?: string; on: ReactNode }> = {
   can: { fill: '#2d7377', on: <path d="M14 22H32M25 14L33 22L25 30" fill="none" stroke="#f1ead3" strokeWidth="4" /> },
   may: { fill: '#16363f', dash: '6 4', on: <path d="M17 18a7 7 0 1 1 10 6.500c-2.300 1.200-3.200 2.300-3.200 4.500M23.800 34.500v.5" fill="none" stroke="#f1ead3" strokeWidth="4" strokeLinecap="round" /> },
@@ -169,7 +172,7 @@ export const Guard = ({ who, ...says }: { who: Guards } & Says) => (
 );
 
 /** What is seen has not happened yet: the next tap does it. */
-export const Again = (says: Says) => (
+export const Again = (says: Says & { style?: CSSProperties }) => (
   <svg className="dp-again" viewBox="0 0 60 60" aria-hidden {...says}><circle cx="30" cy="30" r="7" /><circle cx="30" cy="30" r="15" /><circle cx="30" cy="30" r="25" /></svg>
 );
 
@@ -214,29 +217,29 @@ export const Wreck = ({ className = '' }: { className?: string }) => (
   </svg>
 );
 
-/** Every sign of the table by its name in the wiki (`{{head:3}}` in `src/wiki/depths.py`), with a number where it has one. A name is none of the
+/** Every sign of the table by its name in the wiki (`{{head}}` in `src/wiki/depths.py`), with a number where it has one. A name is none of the
  * game's words, which the wiki makes links of. Tests hold that none is missing here (`signs.test.tsx`) or there (`tests/table/test_depths_wiki.py`). */
-export const SIGNS: Readonly<Record<string, (n: number) => ReactNode>> = {
-  plate: (n) => <Plate is="hull" max={n * 2}>{n}</Plate>,
-  head: (n) => <Plate is="power">{n}</Plate>,
-  ready: (n) => <Plate is="power" tube="fires">{n}</Plate>,
-  sand: (n) => <Plate is="power" tube="waits">{n}</Plate>,
-  hollow: (n) => <Plate is="power" tube="spent">{n}</Plate>,
+export const SIGNS: Readonly<Record<string, (n?: number) => ReactNode>> = {
+  plate: (n = 12) => <Plate is="hull" max={20}>{n}</Plate>,
+  head: (n = 3) => <Plate is="power">{n}</Plate>,
+  ready: (n = 3) => <Plate is="power" tube="fires">{n}</Plate>,
+  sand: (n = 3) => <Plate is="power" tube="waits">{n}</Plate>,
+  hollow: (n = 3) => <Plate is="power" tube="spent">{n}</Plate>,
   open: () => <Eye />,
   shut: () => <Eye shut />,
-  glass: (n) => <Plate is="sonar">{n}</Plate>,
-  brass: (n) => <Plate is="torpedo">{n}</Plate>,
+  glass: (n = 2) => <Plate is="sonar">{n}</Plate>,
+  brass: (n = 2) => <Plate is="torpedo">{n}</Plate>,
   to: () => <To />,
   skull: () => <Skull />,
-  dashed: (n) => <Plate is="hull" maybe>{n}</Plate>,
-  depths: (n) => <Loss n={n} />,
+  dashed: (n = 4) => <Plate is="hull" maybe>{n}</Plate>,
+  depths: (n = 2) => <Loss n={n} />,
   again: () => <Again />,
   shield: () => <Guard who="can" />,
   asks: () => <Guard who="may" />,
   later: () => <Guard who="later" />,
   nobody: () => <Guard who="nobody" />,
-  sun: (n) => <Disc>{n}</Disc>,
-  pennant: (n) => <Pennant depth={n} />,
+  sun: (n = 2) => <Disc>{n}</Disc>,
+  pennant: (n = 1) => <Pennant depth={n} />,
   reach: () => <Reach top={1} floor={3} />,
   chart: () => <Chart />,
   wreck: () => <Wreck />,
@@ -248,7 +251,7 @@ export function withSigns(text: string): ReactNode {
   if (!NAMED.test(text)) return text;
   return text.split(NAMED).map((words, i, all) => { // words, sign, words, sign, words
     if (i % 2) return null;
-    const [name, n = '3'] = i ? all[i - 1].split(':') : [], [, word = '', rest = ''] = /^(\S*)([\s\S]*)$/.exec(words) ?? [];
-    return <Fragment key={i}>{name === undefined ? words : <><span className="dp-inline">{SIGNS[name]?.(Number(n))}{word}</span>{rest}</>}</Fragment>;
+    const [name, n] = i ? all[i - 1].split(':') : [], [, word = '', rest = ''] = /^(\S*)([\s\S]*)$/.exec(words) ?? [];
+    return <Fragment key={i}>{name === undefined ? words : <><span className="dp-inline"><span className="dp-chip" aria-hidden>{SIGNS[name]?.(n === undefined ? n : Number(n))}</span>{word}</span>{rest}</>}</Fragment>;
   });
 }

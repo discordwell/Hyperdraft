@@ -27,8 +27,10 @@ AHEAD = 4  # turns of either side a line is played on before the judge says who 
 BLOW = 16  # with more life than this above what stands ready against it, a hero fell in the next turn 1 time in 200
 REPLY = 3000  # positions looked at for the other side's win after one of the best lines
 THROWS_STONES = "last_fire"  # the stones it melts are its blow, and are seen to go into the hero one after another
-# Cards that count what the match has seen and the table does not show.
-COUNTS = {"strike_force": lambda s: s.taken, "ember_blade": lambda s: s.melted}
+# Cards whose words count something, or ask whether something is so: what the rules make of them now (``_comes_to``) stands on them.
+# Each says where it is seen: the enemy hero's loss, armor won, minions brought, or what the card itself has become.
+COUNTS = {"aimed_shot": "hurt", "red_cut": "hurt", "shield_rush": "hurt", "last_fire": "hurt", "iron_wall": "armor", "loose_the_hounds": "board",
+          "strike_force": "board", "ember_blade": "blade", "lone_shadow": "body"}
 _PART = re.compile(r"\b(Ember|Glow|Trap): ")
 
 
@@ -86,13 +88,26 @@ class Hearthstone(TableGame):
                 d = c.d
                 size = d.size(g, i) if d.size else (d.atk + c.atk, d.hp + c.hp)
                 body = {"attack": size[0], "health": size[1]} if d.kind in (MINION, WEAPON) else {}
-                if c.key in COUNTS:
-                    body["count"] = COUNTS[c.key](s)
+                if body and not d.size:
+                    body.update(printed_attack=d.atk, printed_health=d.hp)
                 return show(c.id, d, bonus=bonus, printed_cost=d.cost, **body, **more)
+
+            def counted(c: Card, id: str) -> str:
+                if c.key in COUNTS and (now := _comes_to(g, i, c)) is not None:
+                    if isinstance(now, tuple):
+                        cards[id].update(attack=now[0], health=now[1])
+                        now = now[0] if c.d.kind == WEAPON else f"{now[0]}/{now[1]}"
+                    cards[id]["now"] = now
+                return id
 
             def held(c: Card) -> str:
                 id = card(c)
                 cards[id]["cost"] = g.cost(i, c)
+                return because(counted(c, id), _cheaper(g, i, c), [(c.atk, c.hp, "on it")])
+
+            def because(id: str, costs: list[tuple[int, str]], body: list[tuple[int, int, str]]) -> str:
+                if why := _why(costs, body):
+                    cards[id]["why"] = why
                 return id
 
             def stone(x: Any) -> str:
@@ -100,20 +115,22 @@ class Hearthstone(TableGame):
                     return str(x.card.id)
                 id = card(x.card)
                 cards[id]["cost"] = _taken_back(g, i, x.card)
-                return id
+                return counted(x.card, id)
 
             def unit(m: Minion) -> str:
                 d = CARDS[m.key]
                 why = g.ready(i, m)
-                return show(m.id, d, bonus=bonus, attack=g.attack_of(i, m), health=max(0, m.hp), max_health=m.top,
-                            printed_attack=d.atk, printed_health=d.hp, hurt=m.hp < m.top,
+                return because(show(m.id, d, bonus=bonus, attack=g.attack_of(i, m), health=max(0, m.hp), max_health=m.top,
+                            **({} if d.size else {"printed_attack": d.atk, "printed_health": d.hp}), hurt=m.hp < m.top,
                             keywords=[k for k, bit in KEYWORDS.items() if m.kw & bit], frozen=bool(m.frozen),
-                            can_attack=why is None and i == g.active and bool(g.prey(i, m)), new=m.sick, token=d.token)
+                            can_attack=why is None and i == g.active and bool(g.prey(i, m)), new=m.sick, token=d.token),
+                            [], _stronger(g, i, m))
 
             weapon = None
             if s.weapon is not None:
                 weapon = card(s.weapon)
                 cards[weapon].update(attack=s.blade[0], health=s.blade[1])
+                because(weapon, [], [(s.blade[0] - s.weapon.d.atk, 0, "on it")])
             strikers = _strikers(g, i, me)
             threat = _most(strikers, i) if strikers else 0
             fire, by = _fire(strikers, i, threat) if own and strikers else (0, None)
@@ -381,7 +398,7 @@ class Hearthstone(TableGame):
             return say(cards[id].get("name", "?")) if isinstance(id, str) and id in cards else "?"
 
         def counts(c: dict[str, Any]) -> str:
-            return f", counts {say(c['count'])} now" if "count" in c else ""
+            return f", comes to {say(c['now'])} now" if "now" in c else ""
 
         def body(id: Any) -> str:
             c = cards.get(id) if isinstance(id, str) else None
@@ -571,6 +588,76 @@ def _taken_back(g: Game, seat: int, card: Card) -> int:
     look = g.clone()
     look.take_back(seat, card.id)
     return look.cost(seat, next((c for c in look.sides[seat].hand if c.id == card.id), card))
+
+
+def _cheaper(g: Game, seat: int, card: Card) -> list[tuple[int, str]]:
+    """Why a card in ``seat``'s hand does not cost what is printed on it: how much less, and by what. They sum to the difference."""
+    s, d = g.sides[seat], card.d
+    parts = [(card.less, "from lying in the hearth" if card.less > 0 else "since a trap sent it back")]
+    if d.price is not None:
+        parts.append((d.price(g, seat, card), "from its own words"))
+    parts += [(on["price"](g, seat, m, card), f"from {m.d.name}") for m in s.board if (on := m.d.on) and "price" in on]
+    parts += [(glow["price"](g, seat, x, card), f"from the Glow of {x.card.d.name}") for x in s.hearth
+              if not x.down and (glow := x.card.d.glow) and "price" in glow]
+    left, out = d.cost, []
+    for n, by in parts:  # nothing costs less than nothing
+        n = min(n, left)
+        left -= n
+        out += [(n, by)] if n else []
+    return out
+
+
+def _stronger(g: Game, seat: int, m: Minion) -> list[tuple[int, int, str]]:
+    """Why a minion's Attack and Health are not what is printed on it: how much more of each, and by what."""
+    d = CARDS[m.key]
+    if d.size is not None:  # its words say what it is
+        return []
+    out = [(m.atk - d.atk, m.top - d.hp, "on it"), (m.temp, 0, "this turn")]
+    s = g.sides[seat]
+    out += [(aura(g, seat, o, m), 0, f"from {'its own words' if o is m else CARDS[o.key].name}") for o in s.board if (aura := CARDS[o.key].aura)]
+    out += [(aura(g, seat, x, m), 0, f"from the Glow of {x.card.d.name}") for x in s.hearth if not x.down and (aura := x.card.d.glow_aura)]
+    return [part for part in out if part[0] or part[1]]
+
+
+def _why(costs: Sequence[tuple[int, str]], body: Sequence[tuple[int, int, str]]) -> str:
+    """The parts in words: "Costs 2 more than printed, since a trap sent it back." and "+4/+4 on it, +1 Attack from Banner Bearer." """
+    out, less = [], sum(n for n, _ in costs)
+    if less:
+        same = [(n if less > 0 else -n, by) for n, by in costs]
+        out.append(f"Costs {abs(less)} {'less' if less > 0 else 'more'} than printed" + (f", {same[0][1]}." if len(same) == 1 else ": " + ", ".join(
+            f"{n} {by}" if n > 0 else f"{-n} {'more' if less > 0 else 'less'} {by}" for n, by in same) + "."))
+    summed: dict[str, list[int]] = {}
+    for a, h, by in body:
+        n = summed.setdefault(by, [0, 0])
+        n[0], n[1] = n[0] + a, n[1] + h
+    parts = [(f"{a:+d}/{h:+d}" if a and h else f"{a:+d} Attack" if a else f"{h:+d} Health") + f" {by}" for by, (a, h) in summed.items() if a or h]
+    return "\n".join(out + ([", ".join(parts) + "."] if parts else []))
+
+
+def _comes_to(g: Game, seat: int, card: Card) -> Any:
+    """What this card of ``seat``'s would do if it were played now, out of its hand or its hearth, whatever it costs and at the enemy
+    hero if it can choose: the number that ``COUNTS`` says, a body as (Attack, Health); None while it cannot be played."""
+    w = g.clone()
+    own, foe, sees = w.sides[seat], w.sides[1 - seat], COUNTS[card.key]
+    w.phase, w.ask, w.later = "main", None, ()
+    if w.active != seat:  # nothing is played yet in its next turn
+        w.active, own.played = seat, 0
+    foe.life, foe.hearth = 999, [x._replace(down=False) for x in foe.hearth]  # nobody falls of it, and no trap springs
+    if all(c.id != card.id for c in own.hand):
+        own.hand = []
+        w.take_back(seat, card.id)
+        card = next(c for c in own.hand if c.id == card.id)
+    own.mana = 99
+    if w.play_refusal(seat, card) is not None:
+        return None
+    ways = w.plays(seat, card)
+    before = {"hurt": foe.hurt, "armor": own.armor, "board": len(own.board)}
+    w.do(next((m for m in ways if m.target == foe.hero_id), ways[0]))
+    if sees == "blade":
+        return tuple(own.blade)
+    if sees == "body":
+        return next(((m.atk, m.hp) for m in own.board if m.id == card.id), None)
+    return {"hurt": foe.hurt, "armor": own.armor, "board": len(own.board)}[sees] - before[sees]
 
 
 GAME = Hearthstone()

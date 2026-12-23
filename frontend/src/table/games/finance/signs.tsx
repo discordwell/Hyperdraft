@@ -38,14 +38,14 @@ export function Weather({ rate }: { rate: number }) {
   );
 }
 
-/** Where something bursts. */
-export function Star({ className = '' }: { className?: string }) {
+/** Where something bursts. `says`: what that means, where nothing else tells it. */
+export function Star({ className = '', says }: { className?: string; says?: string }) {
   const points = (k: number) => Array.from({ length: 18 }, (_, i) => {
     const a = i * Math.PI / 9, q = 40 * (i & 1 ? 0.52 : 1) * k * (i % 4 === 0 ? 1.12 : 1);
     return `${(Math.cos(a) * q).toFixed(1)},${(Math.sin(a) * q).toFixed(1)}`;
   }).join(' ');
   return (
-    <svg className={`fi-star ${className}`} viewBox="-58 -58 116 116" aria-hidden>
+    <svg className={`fi-star ${className}`} viewBox="-58 -58 116 116" aria-hidden data-say={says}>
       <polygon points={points(1.25)} fill="#fffaf0" /><polygon points={points(1.02)} fill="#ff5a2a" /><polygon points={points(0.62)} fill="#ffd23e" />
     </svg>
   );

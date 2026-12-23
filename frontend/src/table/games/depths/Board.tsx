@@ -19,7 +19,7 @@ import { fetchHulls, hullOf } from './scene/hulls';
 import { Berths, lightEdge, measure, type Berth, type Metrics } from './scene/layout';
 import { clamp, mix, type XY } from './scene/maths';
 import { Stage, type Errand, type Held, type Pose, type View } from './scene/stage';
-import { Again, Chart, Disc, Eye, Guard, Loss, Plate, Price, To, Wreck, type Guards } from './signs';
+import { Again, Chart, Disc, Eye, Guard, Loss, Plate, Price, To, Wreck } from './signs';
 
 type P = Play<DepthsBoard>;
 type Move = P['table']['moves'][number];
@@ -334,9 +334,6 @@ export function Board({ board, table }: BoardProps<DepthsBoard>) {
   /** What the shot under a finger may cost the boat that fires it. */
   const cost = mark && held?.finger ? dearer(may.get(held.id), held.card.left ?? 0) : undefined;
   const lie = useSpread(play, stage, boats, m, focus);
-  /** Where what is held would come to: whoever listens there finds it at once. */
-  const comes = held && held.depth !== null && held.depth !== held.card.depth && held.card.kind === 'boat' ? held.depth : null;
-  const finder = comes === null ? undefined : boats.find((b) => b.who === 'foe' && b.depth === comes && b.card.finds_visitors);
   const again = secondTap(play), taps = again === null ? null : aim === TABLE ? 'sea' : aim!.startsWith('thing:') ? aim!.slice(6) : held?.launches ? 'ghost' : 'step';
   const mine = !!held && isBoat(held.card);
   /** The boat under the pointer answers. */
@@ -373,7 +370,7 @@ export function Board({ board, table }: BoardProps<DepthsBoard>) {
       {boats.map((b) => (
         <Boat
           key={b.id} b={b} m={m} stage={stage} lie={lie} then={then.get(b.id)} may={cost && b.id === held!.id ? undefined : may.get(b.id)} told={!!mark && held!.finger && b.id === held!.target} quiet={!!focus && !focus.has(b.id)} saved={b.id === saved}
-          guards={shot ? shot.guards[b.id] : mark?.guards[b.id]} later={!!shot && !shot.seen} own={shot?.to === b.id} lensed={lens.over?.targets[0] === b.id} again={taps === b.id ? again : lens.armed && lens.over?.targets[0] === b.id ? AGAIN('look') : null} usable={usable.has(b.id)} look={table.moves.some((x) => x.kind === 'look' && x.targets[0] === b.id && x.why_not === null)}
+          guards={shot ? shot.guards[b.id] : mark?.guards[b.id]} later={!!shot && !shot.seen} own={shot?.to === b.id} lensed={lens.over?.targets[0] === b.id} again={taps === b.id ? again : lens.armed && lens.over?.targets[0] === b.id ? notYet('look', pointer.current.touch) : null} usable={usable.has(b.id)} look={table.moves.some((x) => x.kind === 'look' && x.targets[0] === b.id && x.why_not === null)}
         />
       ))}
       {held?.launches && <Ghost held={held} m={m} stage={stage} lit={held.depth! <= board.light} again={taps === 'ghost' ? again : null} />}
@@ -430,12 +427,12 @@ function reach(b: Berth, m: Metrics): CSSProperties {
   return { left: b.x - b.grip / 2 - near, top: b.y - h / 2 - near, width: b.grip + 2 * near, height: h + 2 * near };
 }
 /** What is held is shown where it would go, and nothing has happened yet: what the next tap does, for the sign that stands where it falls. */
-function secondTap({ hold, by, aim, sent, ways, fires, asked: { spots } }: P): string | null {
+function secondTap({ hold, by, aim, sent, ways, fires, pointer, asked: { spots } }: P): string | null {
   if (!hold || by !== 'tap' || !aim || sent || ways || fires) return null;
   const moves = spots.get(aim) ?? [], does = DOES[moves[0]?.kind];
-  return !does ? null : moves[0].kind === 'play' && moves.length > 1 ? 'Not chosen yet: tap it again to choose it.' : AGAIN(does);
+  return !does ? null : moves[0].kind === 'play' && moves.length > 1 ? `Not chosen yet: ${pointer.current.touch ? 'tap' : 'click'} it again to choose it.` : notYet(does, pointer.current.touch);
 }
-const AGAIN = (does: string) => `Nothing has happened yet: tap again to ${does}.`;
+const notYet = (does: string, touch: boolean) => `Nothing has happened yet: ${touch ? 'tap' : 'click'} again to ${does}.`;
 const DOES: Record<string, string> = { launch: 'launch', dive: 'dive', rise: 'rise', fire: 'fire', play: 'play it' };
 const depthName = (depth: number) => `${depth === 0 ? 'the ' : ''}${DEPTH_NAMES[depth]}`;
 
@@ -612,8 +609,8 @@ function Ghost({ held, m, stage, lit, again }: { held: Held; m: Metrics; stage: 
           {card.kind === 'boat' && <Plate is="power" tube={there?.loaded === false ? 'spent' : card.waits ? 'waits' : undefined}>{there?.power ?? card.power ?? 0}</Plate>}
           {!lit && there && <Eye shut={!there.seen} />}
         </span>
-        {again !== null && <Again data-say={again} />}
       </Thing>
+      {again !== null && <Again style={{ left: w / 2 }} data-say={again} />}{/* the boat is no card yet that a finger could ask about: the sign is told by itself */}
     </Rider>
   );
 }
@@ -696,7 +693,7 @@ function Foe() {
   const { board: { foe }, bind } = usePlay<DepthsBoard>();
   return (
     <div className="dp-foe">
-      <span data-say={WRECKS}><Pile of="foe.wreck" label="Their wrecks"><Wreck /></Pile></span>
+      <Pile of="foe.wreck" label="Their wrecks" says={WRECKS}><Wreck /></Pile>
       <Pile of="foe.library" label="Their deck"><Chart /></Pile>
       <span className="dp-count" data-their-hand="" role="img" aria-label={`Cards in their hand: ${foe.hand_size}`} data-say="They draw one at the start of each of their turns."><Chart /><Chart /><Stat of="foe.hand_size" floats={false} label="Cards in their hand" /></span>
       <span role="img" aria-label={`Their Sonar: ${foe.sonar}`} data-say={`It pays for looking at your dark boats, and for diving. They get ${foe.sonar_a_turn} more each turn.`}><Plate is="sonar">{foe.sonar}</Plate></span>
@@ -853,7 +850,7 @@ function useLens(root: React.RefObject<HTMLDivElement>) {
 type Lens = ReturnType<typeof useLens>;
 
 /** What you have to spend: Sonar in the glass, Torpedoes in the rack. While something is held, what it would leave. */
-function Purse({ held, lens: { own, out, over, hand } }: { held: Held | null; lens: Lens }) {
+function Purse({ held, lens: { own, out, over, armed, hand } }: { held: Held | null; lens: Lens }) {
   const { board, preview, look, bind } = usePlay<DepthsBoard>();
   const { you } = board;
   const price = held && !isBoat(held.card) ? held.card.price ?? [0, 0] : [0, 0];
@@ -873,7 +870,7 @@ function Purse({ held, lens: { own, out, over, hand } }: { held: Held | null; le
         type="button" className="dp-dial" ref={bind('sonar')} onClick={tells} {...hand} data-say={`It pays for looking and for diving. ${you.sonar_a_turn} more each turn, up to ${board.cap}.\nTo look, pull the glass onto a dark shape.`}
         style={{ backgroundImage: `url(${glassUrl})` }} data-out={out ? '' : undefined} aria-label={`${you.sonar} Sonar${s === you.sonar ? '' : `, would be ${s}`}`}
       ><b key={you.sonar}>{you.sonar}</b>{s !== you.sonar && <em>{s}</em>}</button>
-      <span ref={own} className="dp-lens" data-out={out ? '' : undefined} data-over={over ? '' : undefined} data-poor={over?.why_not ? '' : undefined} style={{ '--glass': `url(${glassUrl})` } as CSSProperties} aria-hidden>
+      <span ref={own} className="dp-lens" data-out={out ? '' : undefined} data-over={over ? '' : undefined} data-armed={armed ? '' : undefined} data-poor={over?.why_not ? '' : undefined} style={{ '--glass': `url(${glassUrl})` } as CSSProperties} aria-hidden>
         {over && <b>{board.cards[over.targets[0]]?.look}</b>}
       </span>
       <button type="button" className="dp-rack" ref={bind('torpedoes')} onClick={tells} data-say={`They pay for boats and orders. ${you.torpedoes_a_turn} more each turn, up to ${board.cap}.`} aria-label={`${you.torpedoes} Torpedoes${t === you.torpedoes ? '' : `, would be ${t}`}`}>
@@ -884,7 +881,7 @@ function Purse({ held, lens: { own, out, over, hand } }: { held: Held | null; le
       </button>
       <span className="dp-piles">
         <Pile of="you.library" label="Your deck"><Chart /></Pile>
-        <span data-say={WRECKS}><Pile of="you.wreck" label="Your wrecks"><Wreck /></Pile></span>
+        <Pile of="you.wreck" label="Your wrecks" says={WRECKS}><Wreck /></Pile>
       </span>
     </div>
   );
