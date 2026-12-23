@@ -3,6 +3,8 @@
 //   node tools/pairs/alone.ts play N K/OF BOARDS...  > rows      N decks of each of the four times of a run, part K of OF
 //   node tools/pairs/alone.ts habits N K/OF BOARDS... > rows     the same of each habit, played before the first turn;
 //                                                               one does something where it goes off, or changes a rule
+//   node tools/pairs/alone.ts bosses N K/OF BOARDS... > rows     the relics a boss lays side by side, each alone on the same N fights
+//                                                               of Act 2: the act's ordinary ones, its hard ones and its bosses by turns
 //   node tools/pairs/alone.ts sum ROWS...                        one line a relic or habit, the least useful first
 //
 // A deck plays an ordinary case of its act at full health, twice, dealt alike: once with the relic beside its own, once
@@ -10,7 +12,7 @@
 //   ONLY=id,id  counts these alone.
 
 import { readFileSync } from "node:fs";
-import type { CardDef } from "../../packages/core/src/index.ts";
+import type { CardDef, GameState } from "../../packages/core/src/index.ts";
 import type { Board, Fought } from "./fight.ts";
 import { IDLE, begun, boardsIn, fight, kindOf, noir, player } from "./fight.ts";
 
@@ -41,6 +43,13 @@ const HABITS = Object.values(noir.content.cards).filter((c) => c.type === "habit
 /** Rules a habit changes for as long as it is in play. */
 const standing = (id: string): number => { const c = noir.content.cards[id as never] as CardDef; return c.type === "habit" ? c.base.passives.statics.length : 0; };
 
+const HEALTH = 200;
+/**
+ * Desk Drawer keeps the hand, and the search then puts off every card to a turn that never comes: with 4 energy and ten cards
+ * it ends its turn. So it plays that one as if the hand were thrown away, and what is left over is still there to use.
+ */
+const DRAWER = "desk_drawer";
+const noDrawer = (s: GameState): GameState => ({ ...s, run: { ...s.run, relics: s.run.relics.filter((r) => r !== DRAWER) } });
 type Row = { readonly stage: number; readonly i: number; readonly r: string; readonly dCost: number; readonly dTurns: number; readonly same: boolean; readonly fires: number; readonly cost: number; readonly turns: number; readonly lost: boolean; readonly lostWithout: boolean };
 
 const [mode, ...rest] = process.argv.slice(2);
@@ -68,6 +77,25 @@ if (import.meta.main && (mode === "play" || mode === "habits")) {
       console.log(JSON.stringify({ stage, i, r, dCost: without.cost - w.cost, dTurns: without.turns - w.turns, same: w.trace === without.trace, fires: w.fires[r] ?? 0, cost: w.cost, turns: w.turns, lost: w.lost, lostWithout: without.lost } satisfies Row));
     }
   }));
+} else if (import.meta.main && mode === "bosses") {
+  const [n, part, ...files] = rest as [string, string, ...string[]];
+  const [k, of] = part.split("/").map(Number) as [number, number];
+  const bot = player(); const [idle] = IDLE;
+  const BOSS = Object.values(noir.content.relics).filter((r) => r.rarity === "boss").map((r) => r.id as string);
+  const met = files.flatMap(boardsIn).filter((b) => b.act === 2).sort((a, b) => hash(`${a.row}${a.s}${a.day}`) - hash(`${b.row}${b.s}${b.day}`));
+  const sorts = [met.filter((b) => b.kind !== "hard" && b.kind !== "boss"), met.filter((b) => b.kind === "hard"), met.filter((b) => b.kind === "boss")];
+  for (let i = 0; i < Number(n); i++) {
+    if (Math.floor(i / sorts.length) % of !== k) continue;
+    const stage = i % sorts.length; const b = sorts[stage]![Math.floor(i / sorts.length)];
+    if (b === undefined) continue;
+    // Health enough that a lost fight is still counted to its end.
+    const as = { less: BOSS, hp: HEALTH, maxHp: HEALTH };
+    const without = fight(begun(b, { ...as, relics: [idle] }), bot);
+    for (const r of BOSS) {
+      const w = fight(begun(b, { ...as, relics: [r] }), bot, r === DRAWER ? noDrawer : undefined);
+      console.log(JSON.stringify({ stage, i, r, dCost: without.cost - w.cost, dTurns: without.turns - w.turns, same: w.trace === without.trace, fires: w.fires[r] ?? 0, cost: w.cost, turns: w.turns, lost: w.lost, lostWithout: without.lost } satisfies Row));
+    }
+  }
 } else if (import.meta.main && mode === "sum") {
   const rows = rest.flatMap((f) => readFileSync(f, "utf8").split("\n").filter((l) => l.startsWith("{")).map((l) => JSON.parse(l) as Row));
   const mean = (v: readonly number[]): number => v.reduce((a, b) => a + b, 0) / Math.max(1, v.length);
