@@ -70,6 +70,8 @@ afterAll(() => { vi.unstubAllGlobals(); vi.restoreAllMocks(); });
 let done: string[] = [], noted: string | null = null;
 /** The title of the card that lies open. */
 let card: string | null = null;
+/** What it stands beside, and what it may not lie on. */
+let asks: { readonly at: Spot & { readonly r: number }; readonly clear: readonly (Spot & { readonly r: number })[] } | null = null;
 const lit: number[] = [];
 /** The containers painted on her back, and where: none, unless a test puts some there. Null: it is still to be put on her. */
 let cargo = new Map<string, Spot | null>();
@@ -83,7 +85,7 @@ let astray = 0;
 function up(w = 1728, h = 934, phone = false, calm = true): Stage {
   const k = w / 1728;
   const stage = new Made({ dataset: {}, style: {}, append: () => undefined, replaceChildren: () => undefined, querySelector: () => null } as unknown as HTMLElement, {
-    rules, calm, say: () => undefined, act: (key: string) => void done.push(key), note: (what: { readonly text: string } | null) => { noted = what?.text ?? null; return true; }, tell: (what: { readonly told: { readonly title: string } } | null) => { card = what?.told.title ?? null; }, city: null, living: (now: Living, goes: Goes) => { if (lit.at(-1) !== now.lights) lit.push(now.lights); bar = { now, goes }; },
+    rules, calm, say: () => undefined, act: (key: string) => void done.push(key), note: (what: { readonly text: string } | null) => { noted = what?.text ?? null; return true; }, tell: (what: ({ readonly told: { readonly title: string } } & NonNullable<typeof asks>) | null) => { card = what?.told.title ?? null; asks = what; }, city: null, living: (now: Living, goes: Goes) => { if (lit.at(-1) !== now.lights) lit.push(now.lights); bar = { now, goes }; },
     her: { place: (id: string) => (cargo.get(id) ?? (id.startsWith("rib:") ? { x: (1100 - 140 * +id.slice(4) + astray) * k, y: 0.58 * h, r: 40 * k } : null)), coming: () => coming, under: () => null, canvas: () => null, arms: makeArms, tell: () => undefined, boxes: () => [...cargo.keys()], paint: (id: string) => (cargo.has(id) ? `paint of ${id}` : null), lifted: () => undefined },
   } as unknown as ConstructorParameters<typeof Stage>[1]);
   stage.size(w, h, phone ? 34 : 54, phone);
@@ -167,6 +169,50 @@ test("while her body is still being made none of her hands is there, and then th
   for (let i = 40; i < 50; i++) frame?.(i * 200);
   expect(has("7") && has("5")).toBe(true);
   expect(stage.busy).toBe(false);
+  stage.dispose();
+});
+
+// 2026-12-23: on a slow machine eight ships stood there for seconds without what they strike with.
+test("while her body is still being made the ships have their weapons all the same", async () => {
+  const { Strikes } = await import("../client/fight/strikes.ts"), draws = vi.spyOn(Strikes.prototype, "draw"), stage = up(), s = board({ hand: ["palm"], foes: ["ram"], turn: 2 });
+  coming = true;
+  stage.show({ see: s as unknown as Fight, next: s as unknown as Fight, played: null, clock: () => null, legal: new Set(keys(K, s)) });
+  await new Promise((done) => setTimeout(done, 20));
+  for (let i = 1; i < 40; i++) frame?.(i * 200);
+  coming = false;
+  expect(written.some((q) => q.s === String(s.foes[0]!.hull))).toBe(true);
+  expect(draws).toHaveBeenCalled();
+  draws.mockRestore(); stage.dispose();
+});
+
+// 2026-12-23: the card of a hand lay over the next one, and said only its name and its grip again.
+test("the card of what is pointed at lies on no other hand, no struck rib and no number of a ship; and where all is said under the hand there is none", async () => {
+  for (const [w, h, phone, wide, high] of [[1728, 934, false, 300, 130], [1440, 900, false, 300, 130], [844, 390, true, 210, 84]] as const) {
+    const s = board({ hand: ["palm", "seam", "greatArm", "sling", "seam"], foes: ["bailiff", "ram", "limpet"], turn: 2, wounds: { 1: 4 } }), stage = up(w, h, phone), seen = stage as unknown as { p(id: string): Spot; mark(f: object): Spot; rib(n: number): Spot; z: number; home: ReadonlyMap<string, Spot> };
+    await lies(stage, s);
+    for (const id of [...s.arms.map((a) => a.id), ...s.foes.map((f) => f.id)]) {
+      stage.move(seen.home.get(id)!); frame?.(200); frame?.(216);
+      const plain = ["a0", "a2"].includes(id); expect(card === null, `${w}: a card for ${id}`).toBe(plain); if (plain) continue;
+      const { at, clear } = asks!, q = stage.beside(at, wide, high, clear, null, true), over = (p: Spot, r: number): boolean => Math.hypot(Math.max(q.x - p.x, 0, p.x - q.x - wide), Math.max(q.y - p.y, 0, p.y - q.y - high)) < r;
+      expect(s.arms.filter((a) => a.id !== id && over(seen.p(a.id), 24 * seen.z)).map((a) => a.id), `${w}: ${id} over hands`).toEqual([]);
+      expect([0, 1, 2, 3, 4].filter((rib) => (rib === 1 || id[0] === "f" || s.foes.some((f) => f.acts.some((a) => a.rib === rib))) && over(seen.rib(rib), 20 * seen.z)), `${w}: ${id} over ribs`).toEqual([]);
+      expect(s.foes.filter((f) => over(seen.mark(f), 14 * seen.z)).map((f) => f.id), `${w}: ${id} over numbers`).toEqual([]);
+      expect(over(at, at.r + 260 * seen.z), `${w}: ${id} far from its card`).toBe(true);
+    }
+    stage.dispose();
+  }
+});
+
+test("the hand pointed at comes up, only the two beside it move, and a tenth of a second after the pointer has left all are back", async () => {
+  const s = board({ hand: ["palm", "palm", "palm", "palm", "palm"], foes: ["picket"], turn: 2 }), stage = up(1728, 934, false, false), seen = stage as unknown as { p(id: string): Spot; place(id: string): Spot; home: ReadonlyMap<string, Spot> };
+  stage.show({ see: s as unknown as Fight, next: s as unknown as Fight, played: null, clock: () => null, legal: new Set(keys(K, s)) }); await opens(stage);
+  let t = 0; const runs = (ms: number): void => { for (let i = 0; i < ms; i += 20) frame?.((t += 20)); }, off = (): number[] => s.arms.map((a) => { const p = seen.p(a.id), q = seen.place(a.id); return Math.round(Math.hypot(p.x - q.x, p.y - q.y)); });
+  runs(4000); const row = s.arms.map((a) => a.id).toSorted((a, b) => seen.home.get(a)!.x - seen.home.get(b)!.x), order = row.map((id) => s.arms.findIndex((a) => a.id === id));
+  stage.move(seen.home.get(row[1]!)!); runs(120);
+  const now = off(), by = order.map((i) => now[i]!);
+  expect(by[1]).toBeGreaterThan(40); expect(by[0]).toBeGreaterThan(8); expect(by[2]).toBeGreaterThan(8); expect(by.slice(3)).toEqual([0, 0]);
+  stage.leave(); runs(100);
+  expect(Math.max(...off())).toBeLessThan(2);
   stage.dispose();
 });
 
