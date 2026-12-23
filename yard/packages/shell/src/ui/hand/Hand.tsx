@@ -298,7 +298,7 @@ export function Hand(props: HandProps) {
   const [hover, setHover] = useState<number | null>(null);
   const [focus, setFocus] = useState<number | null>(null);
   const [finger, setFinger] = useState<number | null>(null);
-  /** A card that can go nowhere, tapped: read until the next press. */
+  /** A card that can go nowhere, tapped, or slid where the game has a look of its own: read until the next press. */
   const [pinned, setPinned] = useState<number | null>(null);
   const [pointed, setPointed] = useState<string | null>(null);
   const [more, setMore] = useState<More>({ left: false, right: false });
@@ -351,6 +351,8 @@ export function Hand(props: HandProps) {
   };
   /** Says why nothing came of a card, over a point of the page. */
   const refuse = (why: string, at: { readonly x: number; readonly y: number }): void => refusals.say(why, { x: at.x, y: at.y - (inputKind() === "touch" ? OVER_FINGER : 0) });
+  /** A card that can go nowhere, slid or carried: a game's own look at it says why, else the words over the finger. */
+  const cant = (card: HandCard, at: { readonly x: number; readonly y: number }): void => (ownLook ? setPinned(card.uid) : refuse(cantSay(card), at));
   const placeEls = (): HTMLElement[] => [...(root.current?.querySelectorAll<HTMLElement>("[data-spot]") ?? [])];
   /** Gives the first of the card's places the focus, or, where one has it, the one that way. */
   const focusPlace = (way: readonly [dx: number, dy: number] | null): boolean => {
@@ -377,7 +379,7 @@ export function Hand(props: HandProps) {
       over: (x, y) => latest.current.under(uid, x, y),
       onDrop: (_, over, held) => latest.current.drop(uid, over, held),
       onLost: () => latest.current.lost(uid),
-      ...(held !== null && !lifts(held) ? { refuse: (at) => latest.current.refuse(cantSay(held), at) } : {}),
+      ...(held !== null && !lifts(held) ? { refuse: (at) => latest.current.cant(held, at) } : {}),
     });
   };
   const now = {
@@ -399,12 +401,12 @@ export function Hand(props: HandProps) {
       return then.t === "back" ? "none" : "taken";
     },
     lost: (uid: number) => settle(uid, { t: "back" }),
-    refuse,
+    cant,
     lift: (uid: number, e: PointerEvent) => {
       const card = cardAt(uid);
       const el = cardEl(uid);
       if (card === null || el === null) return;
-      if (!lifts(card)) return refuse(cantSay(card), designPoint(e.clientX, e.clientY));
+      if (!lifts(card)) return cant(card, designPoint(e.clientX, e.clientY));
       const r = el.getBoundingClientRect();
       // Held as if it had been pressed under the finger, a little under its top.
       lift(uid, { button: 0, isPrimary: true, pointerId: e.pointerId, pointerType: e.pointerType, target: null, clientX: Math.max(r.left, Math.min(r.right, e.clientX)), clientY: r.top + r.height * 0.3 }, inHand(designRect(el)));
@@ -518,6 +520,7 @@ export function Hand(props: HandProps) {
     readByFinger({
       event: e.nativeEvent,
       uid: card.uid,
+      atOnce: ownLook,
       under: (x, y) => {
         const all = [...(root.current?.querySelectorAll<HTMLElement>("[data-hand-card]") ?? [])].map((c) => {
           const { left, top, bottom } = c.getBoundingClientRect();

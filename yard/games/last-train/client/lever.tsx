@@ -355,24 +355,23 @@ const Name = (props: { readonly x: number; readonly y: number; readonly size: nu
   </text>
 );
 
-/** What a pull costs, about `x`: its energy, and on a desk the Cinders it throws, `apart` between the two. */
-function Price(props: { readonly x: number; readonly y: number; readonly size: number; readonly energy: number; readonly cinders: number; readonly apart?: number }) {
-  const { x, y, size, cinders } = props;
-  const apart = props.apart ?? 5;
+/** What a pull costs, about `x`: its energy, and on a desk the Cinders it throws, beside it or, where the notch is too narrow for both, `under` it, so far right and down. */
+function Price(props: { readonly x: number; readonly y: number; readonly size: number; readonly energy: number; readonly cinders: number; readonly under?: { readonly dx: number; readonly dy: number } }) {
+  const { x, y, size, cinders, under } = props;
   const g = size * 1.12;
   const digits = (n: number): number => String(n).length * size * 0.5;
-  const w = g + 2 + digits(props.energy) + (cinders === 0 ? 0 : apart + g + 1 + digits(cinders));
-  const at = x - w / 2;
-  const next = at + g + 2 + digits(props.energy) + apart;
+  const [own, theirs] = [g + 2 + digits(props.energy), g + 1 + digits(cinders)];
+  const at = x - (own + (cinders === 0 || under !== undefined ? 0 : 5 + theirs)) / 2;
+  const [next, row] = under === undefined ? [at + own + 5, y] : [x + under.dx - theirs / 2, y + under.dy];
   return (
     <g className="price" data-energy={props.energy} data-cinders={cinders}>
       <Mark name="energy" x={at} y={y - size * 0.92} size={g} />
       <text x={at + g + 2} y={y} fontSize={size} style={{ textAnchor: "start" }}>
         {props.energy}
       </text>
-      {cinders > 0 && <Mark name="cinder" x={next} y={y - size * 0.96} size={g} />}
+      {cinders > 0 && <Mark name="cinder" x={next} y={row - size * 0.96} size={g} />}
       {cinders > 0 && (
-        <text x={next + g + 1} y={y} fontSize={size} style={{ textAnchor: "start" }}>
+        <text x={next + g + 1} y={row} fontSize={size} style={{ textAnchor: "start" }}>
           {cinders}
         </text>
       )}
@@ -380,30 +379,19 @@ function Price(props: { readonly x: number; readonly y: number; readonly size: n
   );
 }
 
-/**
- * What the Boiler burns Daisy for, hung on the notch whose end burns it, about (`x`, `y`): "burns you 12" in one row or
- * two, and on a phone, where the words are too small to read, a heart and what it loses.
- */
-function Burns(props: { readonly n: number; readonly x: number; readonly y: number; readonly size: number; readonly as: "row" | "rows" | "heart" }) {
-  const { n, x, y, size } = props;
-  const long = (text: string): number => text.length * size * 0.5;
-  const line = (text: string, dx: number, dy: number, w: number = long(text)) => (
-    <text x={x + dx} y={y + dy} fontSize={size} textLength={w} lengthAdjust="spacingAndGlyphs">
-      {text}
-    </text>
-  );
-  const loses = `\u2212${n}`;
-  const heart = size * 0.95;
-  const w = { row: long(`burns you ${n}`), rows: Math.max(long("burns"), long(`you ${n}`)), heart: heart + 2 + long(loses) }[props.as] + 10;
-  const h = props.as === "rows" ? size * 2.3 : size * 1.4;
+/** What the Boiler burns Daisy for, hung on the notch whose end burns it, about (`x`, `y`): a heart and what it loses. The notch's own words say it whole. */
+function Burns(props: { readonly n: number; readonly x: number; readonly y: number; readonly size: number }) {
+  const { x, y, size } = props;
+  const loses = `\u2212${props.n}`;
+  const [heart, long] = [size * 0.95, loses.length * size * 0.5];
+  const [w, h] = [heart + 2 + long + 10, size * 1.4];
   return (
-    <g className="tag" data-burns={n}>
+    <g className="tag" data-burns={props.n}>
       <rect x={x - w / 2} y={y - h / 2} width={w} height={h} rx={6} />
-      {props.as === "row" && line(`burns you ${n}`, 0, size * 0.35)}
-      {props.as === "rows" && line("burns", 0, -size * 0.18)}
-      {props.as === "rows" && line(`you ${n}`, 0, size * 0.84)}
-      {props.as === "heart" && <Mark name="health" x={x - w / 2 + 5} y={y - heart / 2} size={heart} />}
-      {props.as === "heart" && line(loses, heart / 2 + 1, size * 0.35)}
+      <Mark name="health" x={x - w / 2 + 5} y={y - heart / 2} size={heart} />
+      <text x={x + heart / 2 + 1} y={y + size * 0.35} fontSize={size} textLength={long} lengthAdjust="spacingAndGlyphs">
+        {loses}
+      </text>
     </g>
   );
 }
@@ -430,7 +418,7 @@ function Words(props: { readonly notch: Notch; readonly face: NotchFace; readonl
   if (props.notch === "end" && props.hurry) return <Hurry />;
   const cinders = phone ? 0 : f.cinders;
   const price = phone ? 19 : 16;
-  const small = phone ? 17 : 12.5;
+  const burns = phone ? 17 : 16;
   switch (props.notch) {
     // It shows no price: it is pressed every turn and costs nothing.
     case "end":
@@ -439,7 +427,7 @@ function Words(props: { readonly notch: Notch; readonly face: NotchFace; readonl
           {f.burns > 0 ? (
             <>
               <Name x={-131} y={-29} size={23} w={82}>END TURN</Name>
-              <Burns n={f.burns} x={-137} y={-65} size={phone ? 17 : 13} as={phone ? "heart" : "row"} />
+              <Burns n={f.burns} x={-137} y={-65} size={burns} />
             </>
           ) : (
             <>
@@ -454,18 +442,18 @@ function Words(props: { readonly notch: Notch; readonly face: NotchFace; readonl
         <>
           <Name x={-109} y={phone ? -121 : -122} size={phone ? 17.5 : 16.5} w={64}>HIGHBALL</Name>
           <Price x={-101} y={phone ? -99 : -102} size={price} energy={f.energy} cinders={cinders} />
-          {f.burns > 0 && <Burns n={f.burns} x={-71} y={phone ? -80 : -79} size={small} as={phone ? "heart" : "rows"} />}
+          {f.burns > 0 && <Burns n={f.burns} x={-71} y={-80} size={burns} />}
         </>
       );
     case "wide": {
-      // Its price stands where the notch is narrowest, between the strap and the rim: with the Cinders in it, smaller and a little higher.
+      // Its price stands where the notch is narrow: the Cinders under the energy, over the fire, and all of it a little higher.
       const up = cinders > 0 ? 3 : 0;
       return (
         <>
           <Name x={-41} y={phone ? -169 : -170 - up} size={phone ? 20.5 : 20} w={phone ? 47 : 45}>WIDE</Name>
           <Name x={-38.5} y={phone ? -149 : -150.5 - up} size={phone ? 20.5 : 20} w={phone ? 50 : 48}>OPEN</Name>
-          <Price x={cinders > 0 ? -35.5 : -41} y={-129 - 1.5 * up} size={cinders > 0 ? 12.5 : price} apart={3} energy={f.energy} cinders={cinders} />
-          {f.burns > 0 && <Burns n={f.burns} x={-30} y={phone ? -107 : -104} size={small} as={phone ? "heart" : "rows"} />}
+          <Price x={-41} y={-129 - 1.5 * up} size={price} energy={f.energy} cinders={cinders} under={{ dx: 3, dy: 18 }} />
+          {f.burns > 0 && <Burns n={f.burns} x={-30} y={phone ? -107 : cinders > 0 ? -98 : -106} size={burns} />}
         </>
       );
     }
