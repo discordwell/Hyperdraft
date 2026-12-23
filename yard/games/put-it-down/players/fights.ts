@@ -53,7 +53,9 @@ const level: Player = (f) => turns(f, 4, 5, (g) => (g.down !== null ? -1000 : 10
 const wild: Player = (f) => turns(f, 4, 5, (g) => (g.down !== null ? -1000 : -g.who.reduce((n, w) => n + w.want, 0)))[0]!.keys;
 /** Lazy: always the same end low. */
 const oneway: Player = (f) => turns(f, 4, 5, (g) => (g.down !== null ? -1000 : door.value(g) - (slope(g) < 2 ? 40 : 0)))[0]!.keys;
-export const PLAYERS: Readonly<Record<string, Player>> = { level, wild, oneway, near: near(), ahead: ahead() };
+/** Only ever moves the ends: what a fight is without a hand of cards. */
+const bare: Player = (f) => turns({ ...f, hand: [] }, 6)[0]!.keys;
+export const PLAYERS: Readonly<Record<string, Player>> = { level, wild, oneway, bare, near: near(), ahead: ahead() };
 
 /** The first ten, and with six keys of each way to win. */
 export const DECKS: Readonly<Record<string, readonly string[]>> = {

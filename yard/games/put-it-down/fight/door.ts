@@ -163,11 +163,11 @@ function play(f: Fight, uid: string, aim: string | null, log: Log): void {
       for (let i = 0; i < n; i++) put(f, at(w), log);
       settles();
     },
-    shove(e, n) {
+    shove(e, n, push) {
       const [w] = onIt(f).sort((a, b) => (e === 0 ? a.place - b.place : b.place - a.place));
       if (w === undefined) return;
       const loose = new Set<string>();
-      go(f, w, e === 0 ? 1 : -1, n < PLACES - 1 ? n : Infinity, loose, log);
+      go(f, w, e === 0 ? 1 : -1, n < PLACES - 1 ? n : Infinity, loose, log, push);
       settles(loose);
     },
     startle(level) {
@@ -216,7 +216,7 @@ export const door: FightDoor<Fight> = {
     const first = die(dice, "sides")() < 0.5 ? 1 : 0;
     foes.forEach((id, i) => add(f, id, id === "lift" ? 1 : (((first + i) % 2) as End), Math.round(KINDS[id]!.want * rules.foeHits)));
     // After noon everybody is home: one more of them on every floor.
-    if ((own as { readonly late?: boolean } | undefined)?.late === true) add(f, some(die(dice, "late"), ["boy", "aunt", "sitter"], 1)[0]!, first === 0 ? 1 : 0, Math.round(16 * rules.foeHits));
+    if ((own as { readonly late?: boolean } | undefined)?.late === true) add(f, some(die(dice, "late"), ["boy", "aunt", "sitter"], 1)[0]!, first === 0 ? 1 : 0, Math.round(40 * rules.foeHits));
     // They come round the turn, and one of them sits on it already: there is something to do in the first turn.
     const sits = people(f).find((w) => !["put", "tug", "lift"].includes(KINDS[w.id]!.way));
     if (sits !== undefined) sits.place = sits.side === 0 ? 2 : 6;
@@ -275,7 +275,7 @@ export const door: FightDoor<Fight> = {
     v -= 2.5 * Math.abs(slope(f)) + 5 * (f.floor[0] + f.floor[1]);
     // Whoever hangs from the low end or stands under it is out of reach: nothing slides him anywhere.
     const low = slope(f) > 0 ? 0 : 1;
-    for (const w of f.who) v -= isThing(w) ? 0.4 : 4 + w.want * 0.7 + (w.place < 0 && w.side === low && Math.abs(slope(f)) >= KINDS[w.id]!.grip ? 5 : 0);
+    for (const w of f.who) v -= isThing(w) ? 0.4 : 4 + w.want * 0.35 + (w.place < 0 && w.side === low && Math.abs(slope(f)) >= KINDS[w.id]!.grip ? 5 : 0);
     for (const e of ENDS) v += (f.prop[e] > 0 ? 3 : 0) - 1.5 * f.owe[e];
     return v + (Object.keys(EACH) as Stay[]).reduce((n, what) => n + EACH[what] * f.stay[what], 0);
   },

@@ -2,7 +2,7 @@
 // here draws; board.tsx reads it frame by frame into the page's own animations. A figure is a box that stands on its feet: it is carried,
 // leaned, squashed and turned round, and never bent, so any picture can stand in it. When things happen is said by times.ts.
 
-import { type Body, ENDS, type End, type Fight, PLACES, type Shown, TOP, halfOf, kindOf } from "./beam.ts";
+import { type Body, ENDS, type End, type Fight, PLACES, type Shown, TOP, halfOf, kindOf, under as underOf } from "./beam.ts";
 import { GO_EACH, PRESS, falls, when } from "./times.ts";
 
 export const THICK = 46;
@@ -19,6 +19,11 @@ export const layIn = (r: Rect): Lay => {
   const long = Math.min(r.w * 0.5, 920);
   return { x: [r.x + (r.w - long) / 2, r.x + (r.w + long) / 2], edge: [r.x - BODY, r.x + r.w + BODY], floor: r.y + r.h - FOOT, u: Math.min(52, (r.h - FOOT - LEG - THICK - BODY - 34) / TOP) };
 };
+/** How high the ends are drawn: one that lies on the floor stands on its wheel, which is a little way in from it. */
+export const lain = (f: { readonly h: Two; readonly down: End | null }): Two => (f.down === null || f.h[f.down] > 0 ? f.h : f.down === 0 ? [-WHEEL * f.h[1], f.h[1]] : [f.h[0], -WHEEL * f.h[0]]);
+/** Where its outer legs are, as a share of its length (board.tsx), and what that lifts an end by for each rung of the other one. */
+export const LEGS = [0.08, 0.5, 0.92] as const;
+const WHEEL = LEGS[0] / LEGS[2];
 /** The underside of the piano, at a height. */
 export const yOf = (l: Lay, h: number): number => l.floor - LEG - h * l.u;
 export type Spot = { readonly x: number; readonly y: number; readonly turn: number };
@@ -112,8 +117,8 @@ export function movesOf(l: Lay, was: Fight, drawn: Two, m: Shown): Moves {
   const force = ev?.t === "slide" ? (0.25 + 0.75 * Math.min(1, ev.far / 8)) * (ev.off === undefined && Object.keys(ev.lost).length === 0 ? 0.35 : 1) : 0.5;
   /** Whoever pushed him: a slide that begins a step comes from a hand of ours. */
   const pushes: End | null = ev?.t === "slide" && (m.nth ?? 0) === 0 ? (ev.dir > 0 ? 0 : 1) : null;
-  /** Whom he falls on: the first of them takes it. */
-  const under = ev?.t === "slide" && ev.off !== undefined ? was.who.filter((x) => x.uid !== ev.uid && x.place < 0 && x.side === ev.off) : [];
+  /** Whom he falls on: who stands there, and the lift under him. */
+  const under = ev?.t === "slide" && ev.off !== undefined ? underOf(was, ev.off, ev.uid).reverse() : [];
   if (ev !== null && "lost" in ev) for (const uid of Object.keys(ev.lost)) count.set(uid, land);
 
   if (ev?.t === "slide" && ev.off === undefined && one !== undefined) dipAt(one.place, at, 0.22 * force);
@@ -138,9 +143,10 @@ export function movesOf(l: Lay, was: Fight, drawn: Two, m: Shown): Moves {
   };
   const down = ev?.t === "tip" && ev.sink === true ? ENDS.filter((e) => now.h[e] <= now.floor[e]) : [];
 
+  const lies = lain(now);
   const h = (t: number): Two => {
     const each = (e: End): number => {
-      const to = now.h[e], from = drawn[e];
+      const to = lies[e], from = drawn[e];
       const dip = dips.reduce((n, d) => n + (d.e === e ? d.by * give(t, d.at, d.ms) : 0), 0);
       if (ev?.t === "weigh") return weighs(e, t);
       if (down.includes(e)) return t < at ? mix(to + LAST, to, falls(part(t, wind, at))) + 0.03 * Math.sin(t / 9) * part(t, 0, wind) * (t < wind ? 1 : 0) : to + 0.2 * arc(part(t, at, at + 150)) * (t < at + 150 ? 1 : 0);

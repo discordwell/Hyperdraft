@@ -30,7 +30,9 @@ describe("an end", () => {
 });
 
 describe("whoever can't hold on", () => {
-  test("slides, and wants it as much less as he came far", () => expect(wants(act(landing([5, 5], [["sitter", 6, 30]]), "lift:0=3"))).toEqual({ sitter: 23 }));
+  test("loses more the steeper it is", () => expect(wants(act(landing([5, 5], [["sitter", 6, 60]]), "lift:0=1"))).toEqual({ sitter: 32 }));
+  test("falls on the one who stands nearest, and on nobody behind him", () => expect(wants(act(landing([5, 5], [["sitter", 7, 60], ["aunt", -1, 60, 1], ["widow", -1, 60, 1]]), "lift:1=3"))).toEqual({ sitter: 56, aunt: 56, widow: 60 }));
+  test("slides, and each place takes off what it slopes", () => expect(wants(act(landing([5, 5], [["sitter", 6, 30]]), "lift:0=3"))).toEqual({ sitter: 16 }));
   test("holds on at a gentle slope", () => expect(wants(act(landing([5, 5], [["sitter", 6, 30]]), "lift:0=4"))).toEqual({ sitter: 30 }));
   test("costs whom he runs into and whom he falls on as much", () => {
     // The boy comes 4 and runs into her: 4 each. She lets go and falls off after 3; he comes after her, 4 more, and lands on her.
@@ -47,7 +49,7 @@ describe("the people", () => {
     f.floor[1] = 2;
     const g = act(f, "lift:1=3");
     expect(g.floor[1]).toBe(0);
-    expect(wants(g)["lift"]).toBe(32);
+    expect(wants(g)["lift"]).toBe(24);
   });
 });
 

@@ -33,17 +33,17 @@ describe("there and back", () => {
     const f = act(landing([5, 5], [["sitter", -1, 30, 0], ["aunt", -1, 30, 1]], ["geton"]), "play:c1");
     expect([place(f, "sitter"), place(f, "aunt"), f.who.every((w) => w.plan === null)]).toEqual([0, 8, true]);
     // The end she stands at is the high one: she rides the whole length.
-    expect(wants(act(landing([3, 5], [["aunt", -1, 30, 1]], ["geton"]), "play:c1"))).toEqual({ aunt: 21 });
+    expect(wants(act(landing([3, 5], [["aunt", -1, 30, 1]], ["geton"]), "play:c1"))).toEqual({ aunt: 12 });
   });
-  test("Seesaw throws everybody back", () => expect(wants(act(landing([3, 6], [["sitter", 0, 30]], ["seesaw"]), "play:c1"))).toEqual({ sitter: 21 }));
+  test("Seesaw throws everybody back", () => expect(wants(act(landing([3, 6], [["sitter", 0, 30]], ["seesaw"]), "play:c1"))).toEqual({ sitter: 3 }));
   test("And Again counts a second slide of the same one for more, for him alone, slides before it too", () => {
     const f = act(landing([5, 5], [["sitter", 6, 60]], ["foot", "again"]), "play:c1");
     f.shut = [true, true];
     const g = act(act(f, "lift:0=3"), "play:c2");
-    expect(wants(g)).toEqual({ sitter: 54 });
+    expect(wants(g)).toEqual({ sitter: 48 });
     // Eight places back, and 4 more for the second time; then eight and 8 more.
-    expect(wants(act(g, "lift:1=1"))).toEqual({ sitter: 42 });
-    expect(wants(act(act(g, "lift:1=1"), "lift:0=1"))).toEqual({ sitter: 42 });
+    expect(wants(act(g, "lift:1=1"))).toEqual({ sitter: 24 });
+    expect(wants(act(act(g, "lift:1=1"), "lift:0=1"))).toEqual({ sitter: 24 });
     expect(act(g, "end").who[0]!.slid).toBe(0);
   });
   test("To and Fro draws for each time it tips over, also by hand", () => {
@@ -81,19 +81,19 @@ describe("loaded", () => {
     expect(act(landing([5, 2], [["sitter", 1]], ["counter"]), "play:c1").h).toEqual([5, 6]);
     expect(act(landing([2, 5], [["sitter", 7]], ["counter+"]), "play:c1@e0").h).toEqual([6, 5]);
   });
-  test("Coming Through: whoever is hit loses 2 for each weight that hit him", () => {
+  test("Coming Through: whoever is hit loses 6 more for each weight that hit him", () => {
     const f = landing([5, 5], [["sitter", 2, 30], ["widow", 8, 30]], ["foot", "through"]);
     f.who[0]!.weight = 3;
     // He comes 5 places and weighs 3.
-    expect(wants(act(act(f, "play:c1"), "lift:1=3"))).toEqual({ sitter: 25, widow: 25 });
-    expect(wants(act(act(act(f, "play:c1"), "play:c2"), "lift:1=3"))).toEqual({ sitter: 25, widow: 19 });
+    expect(wants(act(act(f, "play:c1"), "lift:1=3"))).toEqual({ sitter: 20, widow: 20 });
+    expect(wants(act(act(act(f, "play:c1"), "play:c2"), "lift:1=3"))).toEqual({ sitter: 20, widow: 2 });
     // A crate comes 3 and weighs 1.
-    expect(wants(act(act(landing([5, 5], [["crate", 6], ["aunt", -1, 30]], ["through"]), "play:c1"), "lift:1=4"))).toEqual({ aunt: 25 });
+    expect(wants(act(act(landing([5, 5], [["crate", 6], ["aunt", -1, 30]], ["through"]), "play:c1"), "lift:1=4"))).toEqual({ aunt: 21 });
   });
-  test("Long Way Down: a fall counts the height of that end, for him and for whoever is below", () => {
+  test("Long Way Down: a fall takes 3 more for each rung that end hangs at, for him and for whoever is below", () => {
     const f = landing([8, 5], [["sitter", 7, 40], ["aunt", -1, 40]], ["longway"]);
-    expect(wants(act(act(f, "play:c1"), "lift:1=4"))).toEqual({ sitter: 34, aunt: 34 });
-    expect(wants(act({ ...act(f, "play:c1"), shut: [false, true] }, "lift:1=4"))).toEqual({ sitter: 39, aunt: 40 });
+    expect(wants(act(act(f, "play:c1"), "lift:1=4"))).toEqual({ sitter: 20, aunt: 20 });
+    expect(wants(act({ ...act(f, "play:c1"), shut: [false, true] }, "lift:1=4"))).toEqual({ sitter: 36, aunt: 40 });
   });
   test("Crate Under It holds 4 until that end moves", () => {
     const f = act(landing([5, 5], [["crate", 1], ["keeper", -1]], ["prop"]), "play:c1");
@@ -114,11 +114,11 @@ describe("level and full", () => {
   });
   test("In the Middle, tuned: he plays when it ends level, for everybody else", () => {
     const f = idle(act(landing([5, 5], [["sitter", 1, 30], ["aunt", 2, 30]], ["middle+"]), "play:c1@w1"));
-    expect(wants(act(f, "end"))).toEqual({ sitter: 30, aunt: 27 });
+    expect(wants(act(f, "end"))).toEqual({ sitter: 30, aunt: 21 });
     expect(wants(act(act(f, "lift:0=4"), "end"))).toEqual({ sitter: 30, aunt: 30 });
   });
   test("Play Something counts the rungs above it, broken ones too, and only level", () => {
-    expect(wants(act(landing([5, 5], [["sitter", 4, 30]], ["play"], [5, 8]), "play:c1"))).toEqual({ sitter: 24 });
+    expect(wants(act(landing([5, 5], [["sitter", 4, 30]], ["play"], [5, 8]), "play:c1"))).toEqual({ sitter: 12 });
     expect(whyNot(landing([5, 4], [["sitter", 4, 30]], ["play"]), "c1")).toBe("It is not level.");
   });
   test("Quiet Now: nobody on it does anything if it ends level", () => {
@@ -133,15 +133,15 @@ describe("level and full", () => {
   });
   test("Near Enough: a slope of 2 or less counts as level, and they slide all the same", () => {
     const f = act(landing([5, 3], [["sitter", 4, 40]], ["near", "play"]), "play:c1");
-    expect(wants(act(f, "play:c2"))).toEqual({ sitter: 34 });
+    expect(wants(act(f, "play:c2"))).toEqual({ sitter: 22 });
     expect(whyNot(act(f, "lift:1=2"), "c2")).toBe("It is not level.");
-    expect(wants(act({ ...f, h: [5, 4] }, "lift:1=3"))).toEqual({ sitter: 35 });
+    expect(wants(act({ ...f, h: [5, 4] }, "lift:1=3"))).toEqual({ sitter: 30 });
   });
   test("Keep Playing takes more each time a turn ends level", () => {
     let f = act(landing([5, 5], [["sitter", 4, 30]], ["tune"]), "play:c1");
     f = act(idle(f), "end");
-    expect(wants(f)).toEqual({ sitter: 27 });
-    expect(wants(act(idle(f), "end"))).toEqual({ sitter: 22 });
+    expect(wants(f)).toEqual({ sitter: 21 });
+    expect(wants(act(idle(f), "end"))).toEqual({ sitter: 6 });
   });
 });
 
@@ -163,8 +163,8 @@ describe("low and scratched", () => {
     expect(act(act(f, "lift:1=3"), "play:c1").h).toEqual([5, 6]);
   });
   test("Just for a Second: his end lies on the floor until the turn ends, and then it is lost", () => {
-    const f = act(landing([5, 5], [["sitter", 7, 40]], ["second", "heave"]), "play:c1");
-    expect([f.h, f.hand.length, wants(f), door.over(f)]).toEqual([[0, 5], 2, { sitter: 32 }, null]);
+    const f = act(landing([5, 5], [["sitter", 7, 60]], ["second", "heave"]), "play:c1");
+    expect([f.h, f.hand.length, wants(f), door.over(f)]).toEqual([[0, 5], 2, { sitter: 20 }, null]);
     expect(act(f, "lift:1=4").h).toEqual([0, 4]);
     expect(door.over(act(f, "end"))).toBe("lost");
     const up = act(f, "lift:0=2");
@@ -173,7 +173,7 @@ describe("low and scratched", () => {
   });
   test("Already Scratched: slides count further for the rungs that are gone, and tuned they hold more", () => {
     const f = act(landing([5, 5], [["sitter", 7, 40]], ["worn+"], [7, 5]), "play:c1");
-    expect(wants(act(f, "lift:0=3"))).toEqual({ sitter: 30 });
+    expect(wants(act(f, "lift:0=3"))).toEqual({ sitter: 20 });
     expect(door.forecast(idle({ ...f, arms: [1, 3] })).reach).toEqual([7, 5]);
   });
   test("All You've Got is strength now for less of it next turn", () => {
@@ -206,7 +206,7 @@ test("Give Me a Hand puts his strength into her arms, and his end hangs with nob
 });
 
 test("the first ten, tuned: Shove goes on until something stops him, Boo on a level piano too", () => {
-  expect(wants(act(landing([5, 5], [["sitter", 1, 30]], ["shove+"]), "play:c1"))).toEqual({ sitter: 22 });
+  expect(wants(act(landing([5, 5], [["sitter", 1, 30]], ["shove+"]), "play:c1"))).toEqual({ sitter: 6 });
   expect(wants(act(landing([5, 5], [["sitter", 1, 30]], ["startle+"]), "play:c1@w1"))).toEqual({ sitter: 28 });
   expect(wants(act(landing([5, 5], [["sitter", 1, 30]], ["startle"]), "play:c1@w1"))).toEqual({ sitter: 30 });
 });

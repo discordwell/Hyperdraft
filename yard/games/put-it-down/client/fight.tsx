@@ -80,9 +80,9 @@ export function FightPage(props: Props) {
     const ways = plays.filter((x) => x.uid === uid);
     return { uid: face.uid, face, ways, waits: !now, why: ways.length > 0 || !now ? undefined : (whyNot(f, uid) ?? "It can't be played.") };
   });
-  const lost = then !== null && then.end.down !== null;
+  const lost = f.down !== null || (then !== null && then.end.down !== null);
   const has = f.reach[0] + f.reach[1];
-  const left = then === null ? has : then.end.down !== null ? 0 : then.end.reach[0] + then.end.reach[1];
+  const left = then === null || lost ? has : then.end.reach[0] + then.end.reach[1];
   const pile = (glyph: string, n: number, title: string, line: string, drawer: string) => <Counter glyph={glyph} n={String(n)} title={title} line={line} control={drawer} open={() => send({ kind: "drawer", open: drawer })} />;
   return (
     <div data-region="fight" style={{ position: "absolute", inset: 0 }}>

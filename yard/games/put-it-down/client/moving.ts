@@ -117,11 +117,13 @@ export function play({ root, air, l, was, drawn, shown, pace, glides }: Playing)
     const from = glides ? onFrame(moves.falls.get(uid) ?? 0) : 0;
     const p = moves.body(b, glides ? from : shown.ms);
     for (const older of air.querySelectorAll<HTMLElement>(`[data-fell="${uid}"]`)) older.style.marginTop = `${Number.parseFloat(older.style.marginTop || "0") - 44}px`;
-    const size = Math.min(76, 36 + 3.4 * n);
+    const size = Math.min(76, 38 + 1.1 * n);
     const el = document.createElement("span");
     el.className = "display";
     el.dataset["fell"] = uid;
     el.textContent = `-${n}`;
+    // Where it comes from: so many places, and what each took off at this slope.
+    if (ev.t === "slide" && ev.each > 1 && n === ev.far * ev.each) el.append(Object.assign(document.createElement("div"), { textContent: `${ev.far} × ${ev.each}`, style: `font-size: 24px; -webkit-text-stroke-width: 6px; color: ${INK.lacquer}` }));
     Object.assign(el.style, { position: "absolute", left: `${p.x - 80}px`, top: `${p.y - p.up - BODY - 34 - size}px`, width: "160px", textAlign: "center", fontSize: `${size}px`, lineHeight: "1", color: "var(--hot)", webkitTextStroke: `7px ${INK.ivory}`, paintOrder: "stroke fill" });
     air.append(el);
     const a = el.animate(glides ? [{ opacity: 1, transform: "translateY(26px) scale(.5)" }, { opacity: 1, transform: "translateY(-6px) scale(1.18)", offset: 0.08 }, { opacity: 1, transform: "none", offset: 0.17 }, { opacity: 1, transform: "none", offset: 0.82 }, { opacity: 0, transform: "translateY(-14px)" }] : [{ opacity: 1 }, { opacity: 1 }], { duration: READ, delay: from / rate, fill: "forwards" });

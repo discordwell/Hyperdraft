@@ -6,7 +6,7 @@ import type { Lesson } from "../../../packages/shell/src/lesson/play.ts";
 import type { Step } from "../../../packages/shell/src/lesson/lead.ts";
 import { rulesOf } from "../../../packages/run/src/index.ts";
 import { book, game } from "../content/index.ts";
-import { type End, type Fight, add, people, plan } from "../fight/beam.ts";
+import { type End, type Fight, add, people, plan, slope } from "../fight/beam.ts";
 import { door } from "../fight/door.ts";
 import type { Shape } from "./engine.ts";
 import { FIGHT } from "./engine.ts";
@@ -25,38 +25,41 @@ function landing(h: readonly [number, number], who: readonly One[], hand: readon
   return { ...f, lesson: true };
 }
 const gone = (f: Fight): boolean => people(f).length === 0;
-/** What the one of the second step wants, before he slides. */
-const FAR = 7;
+/** What the one of the second step wants, before he slides: the long way, as steep as it goes. */
+const FAR = 7, STEEP = 4;
+/** What it slopes by, and how much less he wants it than he did. */
+const slopes = (f: Fight): number => Math.abs(slope(f));
+const less = (now: Fight, was: Fight): number => was.who[0]!.want - (people(now)[0]?.want ?? 0);
 
 /** Each step, and what on the page it speaks of (a selector), which is marked until it is done. `pull`: the way that thing is dragged. */
 type Told = Step<Fight> & { readonly points: string; readonly pull?: "down" | "up"; /** What the page shows in a fight and nothing has been said of yet. */ readonly hides?: string };
 const steps = (): readonly Told[] => [
   {
     over: "What you are here for",
-    state: landing([5, 5], [{ id: "sitter", place: 3, want: 6 }]),
+    state: landing([5, 5], [{ id: "sitter", place: 3, want: 12 }]),
     points: '[data-end="1"]', pull: "down", hides: "[data-scale]",
     moves: /^lift:1=[1-4]$/,
     given: gone,
     asks: "He wants the piano put down, and his number says how much. Drag the blue end down, until he slides off.",
     then: [],
     good: () => true,
-    answer: "He slid 6 places and wants it 6 less. At 0 he goes home. When nobody is left, you have won the floor.",
+    answer: "Off he goes. At 0 he wants nothing more and goes home. When nobody is left, you have won the floor.",
   },
   {
-    over: "The long way",
-    state: landing([5, 5], [{ id: "sitter", place: 2, want: FAR }]),
+    over: "Far and steep",
+    state: landing([5, 5], [{ id: "sitter", place: 2, want: FAR * STEEP }]),
     points: "[data-end]", pull: "down", hides: "[data-scale]",
     moves: /^lift:[01]=[1-4]$/,
-    given: (now) => gone(now) || people(now)[0]!.want < FAR,
-    asks: `Each place he slides is 1 less. He wants it ${FAR}. Which end do you let down?`,
+    given: (now) => gone(now) || people(now)[0]!.want < FAR * STEEP,
+    asks: `Each place he slides takes off as much as the piano slopes. The red number shows what will be left. Which end do you let down, and how far?`,
     then: [],
     good: gone,
-    answer: `${FAR} places: the whole way along. Letting an end down costs nothing.`,
-    wrong: "Only 3 places. The other way is longer.",
+    answer: `${FAR} places at a slope of ${STEEP} take ${FAR * STEEP} off. Letting an end down costs nothing.`,
+    wrong: (now, was) => `${less(now, was) / slopes(now)} places at a slope of ${slopes(now)} took only ${less(now, was)} off. ${now.h[0] < now.h[1] ? "The other way is longer." : "Steeper takes more."}`,
   },
   {
     over: "Strength",
-    state: landing([3, 4], [{ id: "sitter", place: 0, want: 9 }]),
+    state: landing([3, 4], [{ id: "sitter", place: 0, want: 18 }]),
     points: '[data-end="0"]', pull: "up", hides: "[data-weights], [data-sinks]",
     moves: /^lift:0=[4-8]$/,
     given: gone,

@@ -19,7 +19,7 @@ const bends = (rule: string, says: (n: number) => string, each: number) => verb<
 
 export const VERBS = {
   ...RUN_VERBS, ...FIGHT_VERBS,
-  further: bends("far", (n) => `Every slide counts ${n} further`, 7),
+  further: bends("far", (n) => `Every slide counts ${n === 1 ? "1 place" : `${n} places`} more`, 7),
   hand: bends("cards", (n) => `Draw ${n} more card each turn`, 16),
   his: bends("his", (n) => `He has ${n} more strength each turn`, 16),
   hers: bends("hers", (n) => `She has ${n} more strength each turn`, 16),
