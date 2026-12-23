@@ -11,7 +11,7 @@ import { type FoePut, foeFight, type Row } from "../../test/helpers/foe-fight.ts
 import { stage as table } from "../art.tsx";
 import { cues } from "../beats.tsx";
 import { engine } from "../engine.tsx";
-import { BOSS_FALLS, COMES_UP, KING_CALLS, KING_CRASHES, KING_DARKENS, KING_HEAVES, KING_HELD, KING_SETS, KING_STRIKES, MASON_BREAKS, MASON_CALLS, MASON_HAULS, MASON_RINGS, MASON_SPEARS, MASON_STANDS, MASON_STEPS, ROUNDS, TOR_GATHERS, TOR_HAILS, TOR_RAMS, TOR_SLAMS, TOR_SNAPS, WAKES_UP } from "../foe-looks.ts";
+import { BOSS_FALLS, handSinksAfter, COMES_UP, KING_CALLS, KING_CRASHES, KING_DARKENS, KING_HEAVES, KING_HELD, KING_SETS, KING_STRIKES, MASON_BREAKS, MASON_CALLS, MASON_HAULS, MASON_RINGS, MASON_SPEARS, MASON_STANDS, MASON_STEPS, ROUNDS, TOR_GATHERS, TOR_HAILS, TOR_RAMS, TOR_SLAMS, TOR_SNAPS, WAKES_UP } from "../foe-looks.ts";
 import type { DelveState, Model, Shape } from "../shape.tsx";
 import { HERO, KEY, foeFigure } from "../shape.tsx";
 import { figureAspect } from "../skin/cast.ts";
@@ -432,6 +432,8 @@ describe("A boss's fall", () => {
     // Regression (a film of each boss's last blow, 2026-12-23): he stood there whole again for 300 ms and more before he fell.
     expect(fell).toHaveLength(1);
     expect(first.beats).toContainEqual(expect.objectContaining({ beat: "hit", who: boss }));
+    // Regression (the joined game played through, 2026-12-23): the hand lay there until the page turned.
+    expect(seen.flatMap((c) => handSinksAfter(c.beats) ?? []).filter((ms) => first.t + ms + 460 < over.t)).toHaveLength(1);
     expect(seen.find(falls)!.beats).toContainEqual(expect.objectContaining({ beat: "hold", press: "over" }));
     expect(over.t - first.t).toBeLessThanOrEqual(3000);
     expect(stage.leaving().size + stage.shaken().size).toBe(0);

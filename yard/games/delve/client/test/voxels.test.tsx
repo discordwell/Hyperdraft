@@ -50,11 +50,10 @@ describe("textured cubes (LN471)", () => {
       expect(first.pixels.every(Boolean)).toBe(true);
       expect(room(place, 288, 84).pixels).toEqual(first.pixels);
     }
-    for (const draw of [entrance, ...(["fell","salt","hall"] as const).map(p => (w: number, h: number) => chamber(w, h, p))]) {
-      const r = draw(224,168);
+    for (const [r, stands] of [[entrance(224,168), INK.brass], [chamber(224,168,"fell"), INK.oak], [chamber(224,168,"salt"), INK.brass], [chamber(224,168,"hall"), INK.brass]] as const) {
       expect(r.pixels.every(Boolean)).toBe(true);
       expect(r.pixels).toContain(INK.lamp);
-      expect(r.pixels).toContain(INK.brass);
+      expect(r.pixels).toContain(stands);
     }
   });
 

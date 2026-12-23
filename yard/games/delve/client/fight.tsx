@@ -54,7 +54,7 @@ import { usePace } from "./lively.ts";
 import { moving } from "./plate-moves.tsx";
 import { wholeSentence } from "./turn.tsx";
 import { MORE_COMES, MORE_CSS } from "./found.tsx";
-import { COMES, FIGHT_WON, HEAVES_UP } from "./foe-looks.ts";
+import { COMES, HEAVES_UP, handSinksAfter } from "./foe-looks.ts";
 import { isLow } from "./skin/hurt.ts";
 import { heartBeats } from "./skin/quiet.ts";
 import { ShakesBack, useMoves } from "./refused.tsx";
@@ -1324,17 +1324,25 @@ function useHeart(on: boolean) {
   }, [on]);
 }
 
+/** That the hand goes down `after` ms, in the play numbered `session` (shell store `sessions`). */
+export type HandDown = { readonly after: number; readonly session: number };
+/**
+ * How long after now the hand goes down, or null where it is held: in the play it was won in, and in no other.
+ * Regression (the joined game played by mouse, 2026-12-23): the lesson opens its next fight on the same page, and its
+ * cards lay out of sight below it.
+ */
+export const downIn = (won: HandDown | null, session: number): number | null => (won?.session === session ? won.after : null);
 /** How long (ms) the hand takes to go down as the last foe lies there. */
 const HAND_SINKS = 460;
 /** The hand sinks away as a fight is won (2026-12-23, as asked: "The lamps flare, the hand sinks away"): how long after now it begins, ms; null in a fight that goes on. */
 function useWon(bare: boolean): number | null {
-  const store = useStore(), pace = usePace(), [won, setWon] = useState<number | null>(null);
+  const store = useStore(), pace = usePace(), { session } = useSnap().shell, [won, setWon] = useState<HandDown | null>(null);
   useEffect(
     () =>
       pace > 0
         ? store.replayer.subscribe((d) => {
-            const b = d.snap ? undefined : d.beats.find((x) => x.beat === "own" && x.move === FIGHT_WON);
-            if (b?.beat === "own") setWon((b.n ?? 0) * pace);
+            const after = d.snap ? null : handSinksAfter(d.beats);
+            if (after !== null) setWon({ after: after * pace, session: store.getSnapshot().shell.session });
           })
         : undefined,
     [store, pace],
@@ -1343,7 +1351,7 @@ function useWon(bare: boolean): number | null {
   useEffect(() => {
     if (bare) setWon(null);
   }, [bare]);
-  return won;
+  return downIn(won, session);
 }
 
 export function Fight(props: Props) {
