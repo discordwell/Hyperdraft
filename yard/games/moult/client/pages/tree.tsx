@@ -1,20 +1,28 @@
 // The first act's roads: the boughs of the great beech (wood.tsx), which go up and fork, with the stops as roundels in
-// them. A bough she has gone up is painted, with its leaves; one she may still take is only drawn; those through a stop
-// that is pointed at or marked are green, the ones that lead on from it darker; one she cannot reach any more is a line of ink.
+// them. A bough she has gone up is painted, with its leaves; one she may take now is broad and in leaf; those after it are bare,
+// and go back into the gold the farther up they are; those through a stop that is pointed at or marked are green, the ones
+// that lead on from it darker; one she cannot reach any more is a line of ink.
 
 import type { CSSProperties } from "react";
 import { hashId } from "../../../../packages/shell/src/art/seed.ts";
 import { MANNER } from "../book/manner.ts";
 import { INK } from "../inks.ts";
+import type { Point } from "./spots.ts";
 
-export type Point = { readonly x: number; readonly y: number };
-/** Gone up; hers to take; on the roads pointed at or marked, and of those the ones that lead on from the stop pointed at; not on those roads; out of reach for good. */
-export type As = "been" | "ahead" | "lit" | "on" | "off" | "gone";
-export type Bough = { readonly id: string; readonly from: Point; readonly to: Point; readonly as: As; /** How far up the tree it stands, 0 to 1: thinner the higher. */ readonly up: number; /** Where between its stops a street has its steps, 0 to 1 (lands.tsx); half way where it does not say. */ readonly by?: number };
+/** Gone up; hers to take now; hers to take later; on the roads pointed at or marked, and of those the ones that lead on from the stop pointed at; not on those roads; out of reach for good. */
+export type As = "been" | "next" | "ahead" | "lit" | "on" | "off" | "gone";
+export type Bough = { readonly id: string; readonly from: Point; readonly to: Point; readonly as: As; /** How far off it is, 0 where she may go next to 1: so far it goes back into what it is painted on. */ readonly quiet: number; /** How far up the tree it stands, 0 to 1: thinner the higher. */ readonly up: number; /** Where between its stops a street has its steps, 0 to 1 (lands.tsx); half way where it does not say. */ readonly by?: number };
 /** Which lies over which. */
-export const ORDER: readonly As[] = ["gone", "off", "ahead", "lit", "on", "been"];
+export const ORDER: readonly As[] = ["gone", "off", "ahead", "next", "lit", "on", "been"];
 /** Where a road or a stop comes in as the map grows (style.ts), 0 at its foot to 1 under the boss. */
 export const grows = (up: number): { readonly pathLength: 1; readonly style: CSSProperties } => ({ pathLength: 1, style: { ["--up" as string]: up.toFixed(2) } });
+
+/** One colour with so much of another in it. */
+export const mix = (a: string, b: string, k: number): string => `#${[1, 3, 5].map((i) => Math.round(Number.parseInt(a.slice(i, i + 2), 16) * (1 - k) + Number.parseInt(b.slice(i, i + 2), 16) * k).toString(16).padStart(2, "0")).join("")}`;
+/** What each act's map is painted on, taken together, and how much of it is in what is farthest off: pale on a dark ground is lost sooner than on gold (style.ts has both for the stops). */
+export const GROUND: Readonly<Record<number, { readonly colour: string; readonly haze: number }>> = { 1: { colour: "#d4ae5a", haze: 0.6 }, 2: { colour: "#33456a", haze: 0.46 }, 3: { colour: "#4e5c9c", haze: 0.46 } };
+/** A colour of a road as it is seen from where she stands. */
+export const seen = (colour: string, act: number, b: Pick<Bough, "as" | "quiet">): string => (b.as === "ahead" ? mix(colour, GROUND[act]!.colour, GROUND[act]!.haze * b.quiet) : colour);
 
 /** A road she cannot take any more, `clear` of the stops at its ends: a line in the ink of the place (style.ts), and nothing painted. */
 export function Gone(props: { readonly b: Bough; readonly d: string; readonly clear: number; readonly u: number }) {
@@ -40,12 +48,12 @@ const d = ([a, c, e, b]: Curve): string => `M${f(a.x)} ${f(a.y)}C${f(c.x)} ${f(c
 const LEAF = "M0 0C3 -6.4 9.4 -8 17.5 -.8C10.4 6.6 3.6 6 0 0Z", RIB = "M1.5 0C6 -1.2 11 -1.2 15 -.8";
 /** Its colours when it is painted. */
 export const BARK = "#8a8582", FURROW = "#454a4c", GREEN = "#55794a";
-const LIGHT = "#bdb9ae", FILL: Readonly<Record<As, string>> = { gone: "none", off: INK.flake, ahead: INK.flake, lit: "#86a262", on: "#4c6f41", been: BARK };
+const LIGHT = "#bdb9ae", FILL: Readonly<Record<As, string>> = { gone: "none", off: INK.flake, ahead: INK.flake, next: INK.flake, lit: "#86a262", on: "#4c6f41", been: BARK };
 
 function Leaves(props: { readonly b: Bough; readonly on: Curve; readonly u: number; readonly clear: number }) {
   const { b, on, u, clear } = props, long = Math.hypot(b.to.x - b.from.x, b.to.y - b.from.y), room = long - 2 * clear;
-  if (b.as === "off" || room < 14 * u) return null;
-  const h = hashId(b.id), n = room > 78 * u ? 3 : room > 38 * u ? 2 : 1, green = b.as !== "ahead";
+  if (b.as === "off" || b.as === "ahead" || room < 14 * u) return null;
+  const h = hashId(b.id), n = room > 78 * u ? 3 : room > 38 * u ? 2 : 1, green = b.as !== "next";
   return (
     <g style={grows(b.up).style}>
       {Array.from({ length: n }, (_, i) => {
@@ -63,7 +71,7 @@ function Leaves(props: { readonly b: Bough; readonly on: Curve; readonly u: numb
 
 export function Boughs(props: { readonly roads: readonly Bough[]; readonly u: number; readonly w: number; readonly h: number; readonly lying: boolean }) {
   const { u, lying } = props, clear = (lying ? 30 : 27) * u;
-  const wide = (b: Bough): number => (b.as === "off" ? 6 : (b.as === "been" ? 19 : 14) - 6 * b.up) * u;
+  const wide = (b: Bough): number => (b.as === "off" ? 6 : b.as === "next" ? 16 : b.as === "ahead" ? 12 - 4.5 * b.quiet : (b.as === "been" ? 19 : 14) - 6 * b.up) * u;
   return (
     <svg className="m-tree" width={props.w} height={props.h} fill="none" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
       {ORDER.map((as) => {
@@ -71,8 +79,8 @@ export function Boughs(props: { readonly roads: readonly Bough[]; readonly u: nu
         if (as === "gone") return <g key={as} data-as={as}>{drawn.map(({ b, on }) => <Gone key={b.id} b={b} d={d(on)} clear={clear * 0.8} u={u} />)}</g>;
         return (
           <g key={as} data-as={as}>
-            {drawn.map(({ b, on }) => <path key={b.id} {...grows(b.up)} d={d(on)} stroke={INK.iron} strokeWidth={wide(b) + (as === "off" ? 1.6 : 4) * u} />)}
-            {drawn.map(({ b, on }) => <path key={b.id} {...grows(b.up)} data-path={b.id} d={d(on)} stroke={FILL[as]} strokeWidth={wide(b)} />)}
+            {drawn.map(({ b, on }) => <path key={b.id} {...grows(b.up)} d={d(on)} stroke={seen(INK.iron, 1, b)} strokeWidth={wide(b) + (as === "off" ? 1.6 : 4 - 1.4 * b.quiet) * u} />)}
+            {drawn.map(({ b, on }) => <path key={b.id} {...grows(b.up)} data-path={b.id} d={d(on)} stroke={seen(FILL[as], 1, b)} strokeWidth={wide(b)} />)}
             {as === "been" && drawn.map(({ b, on }) => <path key={b.id} {...grows(b.up)} d={d(on)} stroke={LIGHT} strokeWidth={wide(b) * 0.2} transform={`translate(${f(-wide(b) * 0.2)} ${f(-wide(b) * 0.2)})`} />)}
             {drawn.map(({ b, on }) => <Leaves key={b.id} b={b} on={on} u={u} clear={clear} />)}
           </g>

@@ -6,15 +6,15 @@ import type { ReactNode } from "react";
 import { hashId } from "../../../../packages/shell/src/art/seed.ts";
 import { MANNER } from "../book/manner.ts";
 import { INK } from "../inks.ts";
-import type { Curve, Point } from "./tree.tsx";
-import { BARK, FURROW, GREEN, at, f } from "./tree.tsx";
+import type { Point } from "./spots.ts";
+import type { Curve } from "./tree.tsx";
+import { BARK, FURROW, GREEN, at, f, mix } from "./tree.tsx";
 
 const GOLD = MANNER.book.fillet.gold, LIT = MANNER.book.fillet.lit, TURF = "#53704a", CHALK = "#e9ddc6", MOSS = "#7d9150";
 const rolls = (seed: string): (() => number) => {
   let n = 0;
   return () => (hashId(`${seed}:${n++}`) % 1000) / 1000;
 };
-const mix = (a: string, b: string, k: number): string => `#${[1, 3, 5].map((i) => Math.round(Number.parseInt(a.slice(i, i + 2), 16) * (1 - k) + Number.parseInt(b.slice(i, i + 2), 16) * k).toString(16).padStart(2, "0")).join("")}`;
 
 /** A limb along a curve, so many wide at `t` of its way: its outline, `less` narrower all round. */
 type Limb = { readonly on: Curve; readonly wide: (t: number) => number };

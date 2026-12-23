@@ -22,6 +22,7 @@
 import type { Action, CardFaceView, GameEvent, GameState, Observation, Profile, SettingView, View } from "../../../packages/core/src/index.ts";
 import { asked } from "./asked.ts";
 import type { Brought } from "./brought.ts";
+import type { Stir } from "./stirs.ts";
 import type { Told as ToldSoFar } from "./told.ts";
 import type { Turned } from "./turned.ts";
 import type { ActionKey, CardFace, DesignBox, FigureId, Legal, Rect, ShellState } from "../../../packages/shell/src/game.ts";
@@ -389,6 +390,10 @@ export type Local = {
   readonly slept?: boolean;
   /** What the newest step brought her between two hunts, seen home once (homing.tsx). */
   readonly brought?: Brought | null;
+  /** The words the seahorse has stirred for on this device (stirs.ts), the one RULES opens at now, and the one still to be seen in the step that is told. */
+  readonly asked: readonly string[];
+  readonly asks: string | null;
+  readonly stirs: Stir | null;
 };
 
 /** The cards a step brought back into the deck, and those with a bigger body in the fights to come, by uid. */
@@ -409,7 +414,9 @@ export type Msg =
   | { readonly t: "arms"; readonly arms: readonly InkCard[] }
   /** The picture of the act that begins, put over the page, or gone on from. */
   | { readonly t: "scene"; readonly act: ActBegun | null }
-  | { readonly t: "removal"; readonly open: boolean };
+  | { readonly t: "removal"; readonly open: boolean }
+  /** RULES is open at the word the seahorse stirred for. */
+  | { readonly t: "heard" };
 
 /** What the views draw from (Slice.model). `obs` is the newest; `shown` the page presented now (a step's first, until a cut). */
 export type Model = {

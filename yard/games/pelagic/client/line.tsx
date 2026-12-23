@@ -30,6 +30,7 @@ import { GANG_DRAWER, MAP_DRAWER } from "./drawers.ts";
 import { LINE_W } from "./frame.ts";
 import { depthName, depthNow } from "./run-said.ts";
 import type { Shape } from "./shape.tsx";
+import { saidOf } from "./stirs.ts";
 import { ART, THING, VALUE, keptZone, mechOf } from "./shape.tsx";
 
 // ---- where each thing hangs --------------------------------------------------------------------------------------------------
@@ -65,6 +66,14 @@ export const LINE_CSS = `
 [data-net][data-lands] { animation: line-net 620ms ease-out; }
 [data-net][data-pays] { animation: line-net 200ms ease-out 2; }
 @keyframes line-net { 20% { transform: scale(1.14, 1.2) rotate(5deg); } 45% { transform: scale(.98, 1.04) rotate(-6deg); } 70% { transform: rotate(3deg); } }
+/* The seahorse stirs: it starts, looks about it twice, and stays lit in its bubble, with the light an animal has. */
+[data-stirs] > [data-hangs]:first-child { border-radius: 50%; background: radial-gradient(circle, color-mix(in srgb, var(--hot) 82%, transparent) 40%, color-mix(in srgb, var(--hot) 46%, transparent)); }
+[data-line="alive"] [data-stirs] > [data-hangs]:last-child { animation: horse-stirs 1500ms cubic-bezier(.4,0,.3,1); }
+[data-line="alive"] [data-stirs] > [data-hangs]:first-child { animation: horse-lights 1500ms ease-out; }
+[data-line="alive"] [data-stirs] > [data-hangs]:first-child::after { content: ""; position: absolute; inset: 0; border-radius: 50%; border: 3px solid var(--hot); opacity: 0; pointer-events: none; animation: horse-rings 750ms ease-out 2; }
+@keyframes horse-stirs { 12% { translate: 0 -7px; rotate: -16deg; } 30% { translate: 0 0; rotate: 13deg; } 50% { translate: 0 -5px; rotate: -14deg; } 68% { translate: 0 0; rotate: 9deg; } }
+@keyframes horse-lights { 12% { scale: 1.3; } 34% { scale: 1; } 50% { scale: 1.24; } 74% { scale: 1; } }
+@keyframes horse-rings { from { opacity: 1; scale: .8; } to { opacity: 0; scale: 2.1; } }
 .line-number { font-family: var(--font-display); line-height: 1; white-space: nowrap; color: var(--paper); -webkit-text-stroke: 4px var(--ink); paint-order: stroke fill; }
 `;
 
@@ -80,13 +89,30 @@ export function Sways(props: { readonly html?: string; readonly i: number; reado
 }
 
 /** Something on the line that is pressed: its picture in a bubble of air (`bubble`: how wide, how far down, and how far beside the line; `w`: the line's room), and the label and mark it had on the strip. */
-export function Pressed(props: { readonly w?: number; readonly bubble: readonly [wide: number, top: number, aside?: number]; readonly control: string; readonly label: string; readonly tip: TipWords; readonly at: CSSProperties; readonly onClick: () => void; readonly children: ReactNode }) {
+export function Pressed(props: { readonly w?: number; readonly bubble: readonly [wide: number, top: number, aside?: number]; readonly control: string; readonly label: string; readonly tip: TipWords; readonly at: CSSProperties; readonly onClick: () => void; /** What it is lit for. */ readonly stirs?: string; readonly children: ReactNode }) {
   const tip = useTip(props.tip);
   return (
-    <button type="button" {...tip} data-control={props.control} aria-label={props.label} onClick={props.onClick} style={{ position: "absolute", pointerEvents: "auto", ...props.at }}>
+    <button type="button" {...tip} data-control={props.control} data-stirs={props.stirs} aria-label={props.label} onClick={props.onClick} style={{ position: "absolute", pointerEvents: "auto", ...props.at }}>
       <span data-hangs="" aria-hidden="true" style={{ position: "absolute", left: ((props.w ?? LINE_W) - props.bubble[0]) / 2 + (props.bubble[2] ?? 0), top: props.bubble[1] }} dangerouslySetInnerHTML={picture(bubbleArt(props.bubble[0]))} />
       {props.children}
     </button>
+  );
+}
+
+/** The seahorse, who opens RULES. It has stirred for the word `asks` (stirs.ts): it is lit, says that word where it is pointed at, and opens RULES there. */
+export function Seahorse(props: { readonly asks: string | null; readonly send: Send<Shape>; readonly w?: number; readonly bubble: readonly [wide: number, top: number, aside?: number]; readonly at: CSSProperties; readonly style: CSSProperties }) {
+  const { asks, send, w, bubble, at } = props;
+  const { terms } = useStore().game.words;
+  if (terms === undefined) return null;
+  const word = asks === null ? undefined : terms.terms.find((t) => t.id === asks);
+  const open = (): void => {
+    openWiki(word === undefined ? null : THING.term(word.id));
+    if (word !== undefined) send({ kind: "local", msg: { t: "heard" } });
+  };
+  return (
+    <Pressed {...(w === undefined ? {} : { w })} {...(word === undefined ? {} : { stirs: word.id })} bubble={bubble} control="rules" label="Rules" tip={word === undefined ? RULES_TIP : { title: word.name, line: saidOf(word) }} at={at} onClick={open}>
+      <Sways html={seahorseArt} i={4} far={3} style={props.style} />
+    </Pressed>
   );
 }
 
@@ -158,7 +184,7 @@ export function useLetDown(lead: number, share: number, still: boolean) {
 }
 
 /** `o`: the page's observation; `now`: what she holds, which may be a step ahead of it; `foot`: where the water ends. */
-export function Line(props: { readonly o: Observation; readonly now: Observation; readonly box: DesignBox; readonly send: Send<Shape>; readonly foot: number | undefined; /** Whether each of the fight's deeds is done as this turn would leave it. */ readonly deedsThen?: readonly boolean[] | null | undefined }) {
+export function Line(props: { readonly o: Observation; readonly now: Observation; readonly box: DesignBox; readonly send: Send<Shape>; readonly foot: number | undefined; /** Whether each of the fight's deeds is done as this turn would leave it. */ readonly deedsThen?: readonly boolean[] | null | undefined; /** The word the seahorse has stirred for (stirs.ts). */ readonly asks: string | null }) {
   const { o, now, box, send } = props;
   const store = useStore();
   const { shell } = useSnap();
@@ -203,11 +229,7 @@ export function Line(props: { readonly o: Observation; readonly now: Observation
       <Pressed bubble={[40, -2, -6]} control="settings" label="Settings" tip={SETTINGS_TIP} at={{ left: 0, top: AT.snail + down, width: LINE_W, height: 38 }} onClick={() => store.send({ kind: "drawer", open: SETTINGS_DRAWER })}>
         <Sways html={snailArt} i={3} far={0} style={{ marginLeft: LINE_W / 2 - 22, width: 34 }} />
       </Pressed>
-      {store.game.words.terms !== undefined && (
-        <Pressed bubble={[50, -2, 7]} control="rules" label="Rules" tip={RULES_TIP} at={{ left: 0, top: AT.horse + down, width: LINE_W, height: 47 }} onClick={() => openWiki()}>
-          <Sways html={seahorseArt} i={4} far={3} style={{ marginLeft: LINE_W / 2 - 4, width: 28 }} />
-        </Pressed>
-      )}
+      <Seahorse asks={props.asks} send={send} bubble={[50, -2, 7]} at={{ left: 0, top: AT.horse + down, width: LINE_W, height: 47 }} style={{ marginLeft: LINE_W / 2 - 4, width: 28 }} />
       {relics.length > 0 && (
         <span data-region="relics">
           {relics.map((r, i) => (

@@ -22,6 +22,8 @@ export type Held = {
   readonly fish: number | null;
   /** How many cards are in Maren's arms. */
   readonly arms: number;
+  /** The word the seahorse has stirred for. */
+  readonly asks: string | null;
   /** The turn the orders are for, or null where none are given; and each follower's order. */
   readonly turn: number | null;
   readonly orders: ReadonlyMap<number, string>;
@@ -129,6 +131,7 @@ export function changed(from: Held, to: Held): Ask | null {
   if (from.turn !== null && from.turn === to.turn && [...to.orders].some(([f, o]) => from.orders.has(f) && from.orders.get(f) !== o)) return ask("ui.put");
   // A card sent to the other row of the deck's page. One that goes home for a card just taken has its cue.
   if (to.drawer !== null && to.home !== from.home) return ask("ui.put");
+  if (to.asks !== null && to.asks !== from.asks) return ask("place.bubbles", { rate: 1.25 });
   if (to.arms > from.arms) return ask("ui.put", { rate: 1.12 });
   return null;
 }

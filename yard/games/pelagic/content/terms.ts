@@ -190,7 +190,7 @@ export function termsOf(g: Game): GameTerms {
       "Kin act after the hunter, from left to right.",
       "Kin are gone when the hunter falls.",
     ], "creature block hunt-turn arrive win"),
-    row(TERM.hunter, "Hunter", "term", ["hunters?"], "Whom you fight. When its health is gone, you have won.", ["The hunter has health and no toughness, and its wounds stay from turn to turn.", "The hunter neither blocks nor is blocked.", "The hunter's plate shows the turn from which it strikes hardest."], "win guard-back stages"),
+    row(TERM.hunter, "Hunter", "term", ["hunters?"], "Whom you fight. When its health is gone, you have won.", ["The hunter has health and no toughness, and its wounds stay from turn to turn.", "The hunter neither blocks nor is blocked.", "The beads under the hunter's health count the turns until it strikes hardest."], "win guard-back stages"),
     row(TERM.foe, "Foe", "term", ["foes?"], "The hunter or any of its kin.", ["A card that names a foe can be let go on either."], "creature"),
     row(TERM.body, "Power and toughness", "term", ["power and toughness", "power", "toughness"], "A creature's two numbers, written 2/3: the damage it deals, then the damage that sinks it.", [
       "Power is the damage a creature deals when it strikes, blocks or guards.",
@@ -237,7 +237,7 @@ export function termsOf(g: Game): GameTerms {
       "A kin is tapped by its Eat, so it cannot block in your next turn.",
     ], "hunt-eats hunt-eat-shown hunt-eat-gone tapped"),
     row(TERM.eat, "Eat", "term", ["eats?", "eating", "eaten", "eaters?", "ate"], `Told to eat, a follower takes up to ${t.eat} food as your turn ends, before anything strikes. It grows 1 for each, and is tapped.`, [
-      "Followers eat in the order they joined, and all of them before any of yours strikes.",
+      "Followers eat in the order you told them to, and all of them before any of yours strikes.",
       "A follower that gulps eats too: a card that waits for one to eat hears both.",
     ], "eat fed tapped gulp"),
     // The owner's own model for a page (2026-12-21): "Eats up to N food while attacking or guarding, before damage is
@@ -258,7 +258,7 @@ export function termsOf(g: Game): GameTerms {
       "A kin is tapped by its Strike, so it cannot block in your next turn.",
     ], "guard through stages tapped"),
     row(TERM.strike, "Strike", "term", ["strikes?", "striking", "strikers?", "struck"], "It deals its power to the hunter as your turn ends, unless a kin blocks it. It is tapped by it.", [
-      "Strikers strike in the order they joined, after your followers have eaten.",
+      "Strikers strike in the order you sent them, after your followers have eaten.",
       "A striker a kin blocks deals its power to that kin, and the kin deals its power back.",
       "A follower that strikes twice strikes again on the same kin while that kin stands, and the hunter after that.",
       "A follower told to strike now strikes at once, whether it is new or tapped.",
@@ -306,7 +306,7 @@ export function termsOf(g: Game): GameTerms {
       "A Dazzle lasts until your next turn starts.",
     ], "dazzled"),
     // ---- the hunt
-    row(TERM.stages, "Circles, hunts, frenzies", "term", ["circles", "frenz(?:y|ies|ied)"], "The hunter circles on turn 1, hunts from turn 2, and frenzies from the turn on its plate.", [
+    row(TERM.stages, "Circles, hunts, frenzies", "term", ["circles", "frenz(?:y|ies|ied)"], "The hunter circles on turn 1, hunts from turn 2, and frenzies at the end of the beads under its health: a bead is a turn.", [
       "Before its frenzy most hunters strike light one turn and heavy the next.",
       "In its frenzy each of the hunter's strikes is stronger every turn.",
       ...(frenzyIsThrough(g) ? ["In its frenzy every strike of the hunter's has Through, so no guard stops one whole."] : []),

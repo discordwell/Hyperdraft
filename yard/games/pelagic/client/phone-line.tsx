@@ -14,15 +14,14 @@ import { levelOf } from "../../../packages/shell/src/stage/level.ts";
 import { PHONE } from "../../../packages/shell/src/theme/css.ts";
 import { Art } from "../../../packages/shell/src/ui/Art.tsx";
 import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
-import { RULES_TIP, SETTINGS_TIP } from "../../../packages/shell/src/ui/RunBar.tsx";
+import { SETTINGS_TIP } from "../../../packages/shell/src/ui/RunBar.tsx";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
-import { openWiki } from "../../../packages/shell/src/wiki/store.ts";
-import { cardsArt, leadArt, lineArt, netArt, seahorseArt, snailArt } from "../skin/line.ts";
+import { cardsArt, leadArt, lineArt, netArt, snailArt } from "../skin/line.ts";
 import { Held, Kit, KIT_MARK, SAY, kitLine, spentOf } from "./bar.tsx";
 import { Deeds } from "./deeds.tsx";
 import { GANG_DRAWER, KEEPSAKE_DRAWER, MAP_DRAWER } from "./drawers.ts";
 import { LIFE_BAR, PHONE_LINE_W as W } from "./frame.ts";
-import { Depth, Keepsake, LINE_CSS, Pressed, Sways, Variant, picture, useLetDown } from "./line.tsx";
+import { Depth, Keepsake, LINE_CSS, Pressed, Seahorse, Sways, Variant, picture, useLetDown } from "./line.tsx";
 import { depthName, depthNow } from "./run-said.ts";
 import type { Shape } from "./shape.tsx";
 import { ART, VALUE, mechOf } from "./shape.tsx";
@@ -87,7 +86,7 @@ function Hers(props: { readonly hp: number; readonly max: number; readonly top: 
 const BUNCH = { at: [[4, 4], [20, 7], [11, 19]], size: 21 } as const;
 
 /** `o`: the page's observation; `now` and `hp`: what she holds, which may be a step ahead of it; `foot`: where the water ends; `piles`: what stands at its foot in a hunt. */
-export function PhoneLine(props: { readonly o: Observation; readonly now: Observation; readonly hp: number; readonly box: DesignBox; readonly send: Send<Shape>; readonly foot: number | undefined; readonly piles: ReactNode; /** Whether each of the fight's deeds is done as this turn would leave it. */ readonly deedsThen?: readonly boolean[] | null | undefined }) {
+export function PhoneLine(props: { readonly o: Observation; readonly now: Observation; readonly hp: number; readonly box: DesignBox; readonly send: Send<Shape>; readonly foot: number | undefined; readonly piles: ReactNode; /** Whether each of the fight's deeds is done as this turn would leave it. */ readonly deedsThen?: readonly boolean[] | null | undefined; /** The word the seahorse has stirred for (stirs.ts). */ readonly asks: string | null }) {
   const { o, now, hp, box, send } = props;
   const store = useStore();
   const { shell } = useSnap();
@@ -130,11 +129,7 @@ export function PhoneLine(props: { readonly o: Observation; readonly now: Observ
       <Pressed w={W} bubble={[40, 2]} control="settings" label="Settings" tip={SETTINGS_TIP} at={slot(pressed)} onClick={() => store.send({ kind: "drawer", open: SETTINGS_DRAWER })}>
         <Sways html={snailArt} i={3} far={0} style={{ margin: `6px 0 0 ${W / 2 - 15}px`, width: 28 }} />
       </Pressed>
-      {store.game.words.terms !== undefined && (
-        <Pressed w={W} bubble={[42, 1]} control="rules" label="Rules" tip={RULES_TIP} at={slot(pressed + HIGH.each)} onClick={() => openWiki()}>
-          <Sways html={seahorseArt} i={4} far={3} style={{ margin: `4px 0 0 ${W / 2 - 13}px`, width: 28, scale: ".78", transformOrigin: "50% 0" }} />
-        </Pressed>
-      )}
+      <Seahorse asks={props.asks} send={send} w={W} bubble={[42, 1]} at={slot(pressed + HIGH.each)} style={{ margin: `4px 0 0 ${W / 2 - 13}px`, width: 28, scale: ".78", transformOrigin: "50% 0" }} />
       {relics.length > 0 && (
         <span data-region="relics">
           {relics.slice(0, at.keepsakes).map((r, i) => (

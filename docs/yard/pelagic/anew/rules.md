@@ -35,10 +35,10 @@ A **fry** is a 1/1 with no words. A **pup** is a plain creature of the size the 
 **You play**, in any order, as often as you can pay: lay one source, two on turn 1; cast followers and tricks; use a follower's Act; have a follower with Rise go back to your hand; ink, once; and put each follower where it will strike, guard, eat or wait. Everything you play happens at once.
 
 **You press END TURN.**
-1. Those told to eat eat up to 2 food each, in the order they joined, and are tapped.
-2. The strikers, in the order they joined, gulp and do what they do "when they strike".
+1. Those told to eat eat up to 2 food each, in the order you told them to, and are tapped. One called back and told again is last.
+2. The strikers, in the order you sent them, gulp and do what they do "when they strike".
 3. The kin that can block choose whom, by the rule on the screen.
-4. The strikes land, in the order the strikers joined. One that strikes more than once does so now, one strike after another, and gulps before each. Then it is tapped. What has no toughness left sinks.
+4. The strikes land, in the same order. One that strikes more than once does so now, one strike after another, and gulps before each. Then it is tapped. What has no toughness left sinks.
 5. All that says "as your turn ends" happens, in the order of step 4 above.
 6. Mana you did not spend is gone. You keep eight cards, seven in Act 3. Of more than that you name what goes, before END TURN; else the newest go. Cards that this turn will still draw count.
 

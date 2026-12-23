@@ -5,7 +5,9 @@
 import { p } from "../skin/palette.ts";
 
 const PAGE = `[data-region="wiki"] > [role="dialog"]`;
-const LINK = `${PAGE} [data-wiki-body] [data-wiki-link^="c:"]`;
+/** A card with its face; one that is only named, under SEE, is a button as every other page there. */
+const FACED = `[data-wiki-link]:has([data-card])`;
+const LINK = `${PAGE} [data-wiki-body] ${FACED}`;
 /** A card's words where cards are listed, in px, on a phone too (the owner, 2026-12-23: read without pointing). */
 const WORDS = 16;
 const faint = (share: number): string => `color-mix(in srgb, ${p.ink} ${share}%, ${p.paper})`;
@@ -35,7 +37,7 @@ ${PAGE} :is(h2, h3) { font-family: var(--font-display); color: ${p.ink}; }
 [data-form="desk"] ${PAGE} h2 { font-size: 34px !important; line-height: 1.1; }
 [data-form="desk"] ${PAGE} h3 { font-size: 22px !important; line-height: 1.2; }
 [data-form="desk"] ${PAGE} article > h3 { font-size: 30px !important; }
-${PAGE} button:not(.wiki-row, .kw-link, [data-wiki-link^="c:"]) { color: ${p.ink}; background: none; border: 2.4px solid ${p.ink}; border-radius: 99px; font-family: var(--font-display); box-shadow: none; }
+${PAGE} button:not(.wiki-row, .kw-link, :where(${FACED})) { color: ${p.ink}; background: none; border: 2.4px solid ${p.ink}; border-radius: 99px; font-family: var(--font-display); box-shadow: none; }
 ${PAGE} button:focus-visible { outline: 3px solid ${p.ink}; outline-offset: 2px; }
 ${PAGE} :is([data-wiki-close], [data-wiki-back]) { width: 46px; height: 46px; padding: 0 !important; font-size: 20px; }
 ${PAGE} button[type="submit"] { background: ${p.ink}; color: ${p.paper}; }
