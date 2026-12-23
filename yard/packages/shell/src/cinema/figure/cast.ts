@@ -12,7 +12,7 @@ import type { Cast } from "../scene.tsx";
 import { join } from "../shared.ts";
 import type { Blow, BlowBy } from "./blows.ts";
 import { BLOWS } from "./blows.ts";
-import type { Dust } from "./copy.ts";
+import type { Behind, Dust } from "./copy.ts";
 import { copyOf } from "./copy.ts";
 import type { Fall, Fallen, Falls } from "./falls.ts";
 import { FALLS } from "./falls.ts";
@@ -54,6 +54,8 @@ export type Stands = {
   readonly away?: number | undefined;
   /** The meshes left out of this one. */
   readonly without?: readonly string[] | undefined;
+  /** What hangs on it made larger than its file has it, by its joint's name: a small thing that has to be told from the far side of the stage. */
+  readonly grown?: Readonly<Record<string, number>> | undefined;
 };
 
 /** How a body strikes, by a word of its game's or by the stage's (`Swing`). */
@@ -168,6 +170,8 @@ function mouthOf(model: THREE.Object3D, toward: 1 | -1): THREE.Object3D | null {
 }
 
 const LYING_MS = 1e4;
+/** How much of the light behind him is left on one who lies. */
+const LYING_LIT = 0.1;
 /** How far a light blow takes him out of how he stands, and the heaviest one, of what a blow does to a body (strike.ts `HURT`); it is well up the numbers before it is much. */
 const LIGHT = 0.45, HEAVY = 1.6, MUCH = 1.4;
 /** A piece's way from where it broke off: how fast it leaves, heights a second, and how fast it comes down; and how much more light it is in than he who lies there. */
@@ -224,7 +228,8 @@ export function stand(figure: Figure, as: Stands): Cast {
   KINDS.set(figure, kind);
   const n = kind.stood++, own = (0.13 + n * 0.618) % 1, differs = (by: number, salt: number): number => by * 2 * ((0.5 + n * [0.618, 0.755, 0.57, 0.43, 0.29][salt]!) % 1 - 0.5);
   const size = (as.height / figure.tall) * (1 + differs(DIFFER.size, 0)), front = as.turn + differs(DIFFER.turn, 1), faces = as.turn <= 0 ? -1 : 1;
-  const model = copyOf(figure, as);
+  const behind: Behind = { value: 1 }, model = copyOf(figure, as, behind);
+  for (const [joint, by] of Object.entries(as.grown ?? {})) model.getObjectByName(joint)?.scale.multiplyScalar(by);
   // From the outside in: over in the picture's plane from its soles; round its upright; and the file, its soles at 0.
   const root = new THREE.Group(), over = new THREE.Group(), round = new THREE.Group();
   root.add(over);
@@ -423,6 +428,7 @@ export function stand(figure: Figure, as: Stands): Cast {
       if (told?.struck) big = told.struck.big;
       if (body && !steps && !swing && hit > 0) body.takes(soft(clamp(hit)) * THREE.MathUtils.lerp(LIGHT, HEAVY, big ** MUCH));
       if (felled) fall(falls.at(Math.min(LYING_MS, felled.ms), own), felled.left);
+      behind.value = THREE.MathUtils.lerp(1, LYING_LIT, clamp(Math.abs(lies)));
       const lands = falls.knocks.at(-1)!.at;
       fly?.(felled && felled.left > 0.6 && felled.ms >= lands ? Math.min(LYING_MS, felled.ms) - lands : null);
       hangs?.(time, root.localToWorld(under.set(0, as.ground, 0)).y);
