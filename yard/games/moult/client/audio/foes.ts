@@ -73,7 +73,7 @@ const FOES: Readonly<Record<string, Foe>> = {
   hornet: { on: "on.dome", size: 0.95, voice: "hornet.voice", hit: "bite", hits: { sting: "hornet.stings" }, moves: { circles: "hornet.circles", carries: "hornet.circles" }, says: { takesLimb: "limb.pinch" }, falls: "falls.boss" },
 
   // ---- Hasp ----
-  victuallers_man: { on: "on.flesh", size: 1, voice: "man.voice", comes: "man.walks", hit: "man.cuts", hits: { opens: "mallet" }, moves: { sharpens: "man.sharpens" }, falls: "down.man" },
+  victuallers_man: { on: "on.flesh", size: 1, voice: "man.voice", comes: "man.walks", hit: "man.cuts", hits: { opens: "mallet" }, moves: { sharpens: "man.sharpens" }, says: { stops: "man.voice" }, falls: "down.man" },
   sabre_wasp: { on: "on.thin", size: 0.9, voice: "wasp.voice", hit: "stab", hits: { buffets: "wasp.buffets", drill: "wasp.drills" }, moves: { feels: "wasp.feels" }, says: { lays: "grub" }, falls: "down.thin" },
   chinch: { on: "on.slack", onAs: { full: "on.tight" }, size: 1.05, voice: "chinch.voice", hit: "chinch.bites", hits: {}, says: { drinks: "chinch.drinks" }, falls: "chinch.bursts" },
   dubber: { on: "on.flesh", size: 1.1, voice: "dubber.voice", hit: "bodkin", hits: {}, moves: { undoes: "dubber.voice" }, says: { undoes: "strap.goes" }, falls: "down.man" },
@@ -101,8 +101,8 @@ const FOES: Readonly<Record<string, Foe>> = {
   headsman: { on: "on.thin", size: 0.95, voice: "headsman.voice", hit: "headsman.strikes", hits: { holds: "headsman.holds" }, moves: { sways: "headsman.voice" }, says: { head: "headsman.takes" }, falls: "down.floor" },
   petitioner: { on: "on.flesh", size: 1, voice: "petitioner.voice", hit: "louse.drinks", hits: {}, says: { fastens: "petitioner.fastens", waves: "petitioner.voice" }, falls: "down.wet" },
   sir_aubrey: { on: "on.plates", size: 0.92, voice: "aubrey.voice", hit: "sword", hits: {}, says: { fans: "aubrey.fans", sits: "aubrey.voice" }, falls: "down.floor" },
-  sac: { on: "on.flesh", size: 0.85, voice: "sac.voice", hit: "louse.drinks", hits: {}, says: { takesRoot: "petitioner.fastens" }, falls: "down.wet" },
-  bet_hannaway: { on: "on.flesh", size: 0.95, voice: "boxer.voice", hit: "boxer.dabs", hits: { slaps: "boxer.slaps" }, moves: { covers: "boxer.voice" }, says: { tears: "boxer.tears" }, falls: "down.sits" },
+  sac: { on: "on.flesh", size: 0.85, voice: "sac.voice", hit: "louse.drinks", hits: {}, says: { takesRoot: "petitioner.fastens", bursts: "chinch.bursts" }, falls: "down.wet" },
+  bet_hannaway: { on: "on.flesh", size: 0.95, voice: "boxer.voice", hit: "boxer.dabs", hits: { slaps: "boxer.slaps" }, moves: { covers: "boxer.voice" }, says: { tears: "boxer.tears", bare: "boxer.voice" }, falls: "down.sits" },
   stinger: { on: "on.flesh", size: 1.25, voice: "sac.voice", hit: "boxer.dabs", hits: {}, falls: "down.wet" },
   lord_left: { ...lord, says: { pours: "sours" } }, lord_right: { ...lord, size: 0.98 }, lord_nape: { ...lord, size: 0.84, says: { mends: "louse.drinks" } },
   kings_leg: { on: "on.held", size: 0.7, voice: "king.bends", hit: "king.scratches", hits: {}, moves: { comes: "king.bends" }, says: { scrapes: "king.scratches" }, goes: "king.bends", falls: "down.floor" },
