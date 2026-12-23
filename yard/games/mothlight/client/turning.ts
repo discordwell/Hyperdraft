@@ -452,9 +452,10 @@ export function useTurning(form: PageForm, pace: number): RefObject<HTMLDivEleme
         clearTimeout(going);
         going = setTimeout(() => { delete el.dataset["going"]; }, GONE_MS);
       }
+      const rests = e.target.closest('[data-action-key][data-control="rest"]') !== null;
+      if (rests) el.dataset["slept"] = "";
       if (now.current.form === "covered") {
         const by = e.target.closest('[data-move-on="take"], [data-at-once]') !== null ? el.querySelector("[data-picked]") ?? e.target : e.target, done = e.target.closest("[data-action-key]");
-        if (done?.matches('[data-control="rest"]') === true) el.dataset["slept"] = "";
         if (done?.matches('[data-move-on="leave"]') === true) el.dataset["left"] = "";
         if (done?.matches('[data-control="bed"]') === true && now.current.pace > 0 && moves(el)) nightOver(el, TURNS.sleeps * now.current.pace, "morning");
         const pays = done?.querySelector<HTMLElement>("[data-pays]"), had = saidOf("gold");

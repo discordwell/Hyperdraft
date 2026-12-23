@@ -23,7 +23,7 @@ import { Deal, DealCard, OnButton, fitCards, keyOf, roomOf } from "../pages/offe
 import { FACE } from "../pages/face.ts";
 import { pilesOf } from "../pages/deck.tsx";
 import type { Bed } from "../road/cove.tsx";
-import { bedShown, coveShade, restSaid } from "../road/cove.tsx";
+import { bedShown, restSaid, useCove } from "../road/cove.tsx";
 import { Line, answerKey, nameOfAnswer } from "../road/dark.tsx";
 import { Money, Sums } from "../token.tsx";
 import type { Sum } from "../../mechanics/road.ts";
@@ -81,11 +81,11 @@ export function PhoneChartOver(props: Props) {
   return <><PhoneChart box={props.box} map={o.run.map} road={o.road} lantern={o.lantern} act={o.run.act} open={{}} moving={false} close={() => props.send({ kind: "local", msg: { t: "chart", open: false } })} />{props.bar}</>;
 }
 
-function Ground(props: { readonly box: DesignBox; readonly of: Picture; readonly shade?: string; /** What moves in the picture, under the shade. */ readonly over?: ReactNode; readonly children?: ReactNode }) {
+function Ground(props: { readonly box: DesignBox; readonly of: Picture; readonly goes?: (() => void) | undefined; readonly shade?: string; /** What moves in the picture, under the shade. */ readonly over?: ReactNode; readonly children?: ReactNode }) {
   return (
     <div aria-hidden="true" style={{ ...ROAD, ...overWindow(props.box) }}>
       <style>{roadStyle}</style>
-      <Painted of={props.of} />
+      <Painted of={props.of} goes={props.goes ?? null} />
       {props.over}
       {props.shade !== undefined && <div data-shade="" style={{ position: "absolute", inset: 0, background: props.shade }} />}
       {props.children}
@@ -188,7 +188,7 @@ function Market(props: PageProps & { readonly act: number; readonly stop: string
 
 function PhoneCove(props: PageProps & { readonly act: number; readonly rest: ActionKey | null; readonly study: ActionKey | null; readonly bed: Bed; readonly hp: number; readonly most: number; readonly heals: number; readonly upgrades: number }) {
   // A night spends the cove at once and is never taken back, so it is picked first; the upgrades have a way back of their own.
-  const [picked, setPicked] = useState<string | null>(null);
+  const [picked, setPicked] = useState<string | null>(null), ground = useCove(props.act);
   const stay = (n: number, control: string, key: ActionKey | null, name: string, does: string, sums: readonly Sum[], deed: string) => (
     <div>
       {picked === control && key !== null && <ActionButton actionKey={key} control={control} moveOn={control} className="go" attrs={{ "data-at-once": "" }}>{deed}</ActionButton>}
@@ -200,7 +200,7 @@ function PhoneCove(props: PageProps & { readonly act: number; readonly rest: Act
     </div>
   );
   return (
-    <Shore box={props.box} model={props.model} bar={props.bar} region="cove" wide ground={<Ground box={props.box} of={pictureOf("cove", props.act)} shade={coveShade(props.act)} />}
+    <Shore box={props.box} model={props.model} bar={props.bar} region="cove" wide open={ground.open} {...(ground.picture === undefined ? {} : { ground: <Ground box={props.box} of={ground.picture} goes={ground.goes} {...(ground.open ? {} : { shade: ground.shade })} /> })}
       foot={
         <div className="ph-three">
           {stay(3, "bed", props.bed.key, "A warm bed", props.bed.does, props.bed.sums, "Sleep here")}

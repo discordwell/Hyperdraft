@@ -6,7 +6,7 @@ import { useSyncExternalStore } from "react";
 import { later, useLater } from "../../../packages/shell/src/app/later.ts";
 import { useOwnStage } from "../../../packages/shell/src/cinema/available.ts";
 import { laterTheatre } from "../../../packages/shell/src/cinema/later.tsx";
-import { onSeaDrawn, seaDrawn } from "./drawn.ts";
+import { onPlacesDrawn, onSeaDrawn, placeDrawn, seaDrawn } from "./drawn.ts";
 
 const SEA = later(() => import("./crossing.tsx"));
 
@@ -16,4 +16,10 @@ export const Crossing = laterTheatre(SEA, (m) => m.Crossing);
 export function useSea(): boolean {
   const own = useOwnStage(), { it } = useLater(SEA), drawn = useSyncExternalStore(onSeaDrawn, seaDrawn, seaDrawn);
   return own && it !== null && drawn;
+}
+
+/** Whether the sea's stage has this place of a page's own ready to stand in (skin/places.ts). */
+export function usePlaceOnSea(place: string): boolean {
+  const own = useOwnStage(), there = useSyncExternalStore(onPlacesDrawn, () => placeDrawn(place), () => false);
+  return own && there;
 }
