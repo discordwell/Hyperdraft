@@ -1,0 +1,51 @@
+# The cards, ships and parts: a first set
+
+Numbers are first guesses; whoever counts them may change them. What a card does may not become what another one does. Name and text as short as here. Three kinds (`trades`), and the chart shows which a fight gives, because its foe carried it: **0 small craft, 1 escorts, 2 ordnance**. (+) is the upgrade: one new thing.
+
+First deck, 12 cards: Fighters 2, Corvette 2, Tug 1, Torpedo 3, Gun 3, Boarding Boat 1.
+
+## Ships that go out and stay
+
+| Card | Costs | Kind, how rare | Goes | Hull | What it does, each turn it is out |
+|---|---|---|---|---|---|
+| Fighters | 1 | 0 plain | 6 | 1 | Leave at once. 1 to the foe they are with. They also take out one torpedo or one flight they are sent to. Fuel 3. (+) Fuel 5 |
+| Bombers | 1 | 0 plain | 4 | 1 | 4 to the foe they are with, once. Then they are empty until they have been aboard. Fuel 4. (+) Two loads |
+| Drones | 1 | 0 plain | 5 | 1 | Two flights of 1. No fuel to watch, and no way back aboard. (+) A lost one takes the shot meant for the next ship |
+| Lead Flight | 1 | 0 seldom | 6 | 1 | 1, and every other ship with the same foe brings 1 more. Fuel 3. (+) Also torpedoes that hit it this turn |
+| Guard Flight | 1 | 0 seldom | 4 | 1 | Takes out the first torpedo or flight that comes within three of it, every turn, by itself. Fuel 4. (+) Two |
+| Corvette | 1 | 1 plain | 3 | 2 | 2 to a foe beside it. It stands in the way of shots. (+) What it stands beside cannot shoot past it |
+| Tug | 1 | 1 plain | 4 | 1 | Shoves the foe beside it two spaces straight away from itself, a great one (size 8 up) one space. (+) Or pulls it along |
+| Boarding Boat | 1 | 1 plain | 4 | 1 | Two turns with a foe of size 6 or less, and it is taken: it breaks. (+) Then the foe is yours, shoots its own once, and breaks |
+| Frigate | 2 | 1 seldom | 2 | 4 | 3 to a foe beside it, and that foe cannot move away. Lost for good. (+) Is whole again every turn it was not hit |
+| Tender | 1 | 1 seldom | 3 | 2 | Ships within two of it are whole again when the turn ends and burn no fuel. (+) And bombers beside it are loaded |
+| Decoy | 0 | 1 seldom | 2 | 1 | Whoever aims, aims at it, if it is nearer than she is. (+) Hull 3 |
+| Destroyer | 2 | 1 old | 3 | 3 | 2 to a foe beside it. Every second turn a torpedo straight ahead. Lost for good. (+) Every turn |
+| Minelayer | 1 | 2 seldom | 3 | 1 | Leaves a mine where it was each time it is sent to a new place. (+) One on each side of it |
+
+## Ordnance
+
+| Card | Costs | Kind, how rare | What it does |
+|---|---|---|---|
+| Torpedo | 1 | 2 plain | Three spaces a turn, straight out from its bay. 4 to the first thing it meets. (+) Turns once, to a foe it comes level with |
+| Slow Torpedo | 1 | 2 plain | Two spaces a turn. 8 |
+| Mine | 0 | 2 plain | Lies outside its bay. 5 to whoever ends a turn on it or is shoved over it |
+| Spread | 2 | 2 seldom | One torpedo of 2 from every free bay of one side |
+| Gun | 1 | 2 plain | Loaded, it brings 2 when she fires. (+) And 2 more if nothing else is loaded on its side |
+| Long Gun | 2 | 2 seldom | Brings 4, and goes on through what it breaks. (+) Reaches eight spaces |
+| Close Gun | 1 | 2 seldom | Fires by itself at whoever is beside its bay when the turn ends: 3. It does not wait for Fire |
+
+## Orders
+
+| Card | Costs | Kind, how rare | What it does |
+|---|---|---|---|
+| Grapple | 1 | 1 plain | A foe within three of her cannot move for two turns. (+) And is drawn one space nearer each turn |
+| Scramble | 0 | 0 plain | Two flights from your deck come into your hand. (+) They cost nothing this turn |
+| All Aboard | 0 | 0 seldom | Every flight comes aboard now, from anywhere, and is in your hand |
+| Again | 2 | 0 old | Every ship that is out works twice this turn |
+| Run Again | 1 | 2 seldom | Every torpedo of yours that is out runs twice this turn |
+| Full Ahead | 1 | 1 seldom | She goes four this turn. Her black shows it at once. The wheel does not answer next turn |
+| Hard Over | 2 | 1 old | The wheel answers this turn. Once a fight |
+
+## Parts (they are no cards; each gives something and takes something)
+
+Second Deck: seven ships out, four cards in hand. Fuel Bunkers: fuel two longer, and a hit on a bay costs hull as well. Catapult: what is laid on her port bow bay leaves at once, and no gun lies there. Ram: foes she only shoves aside (Breaker, the great ones) take 6, and a hit on her bow costs double. Magazine: torpedoes 2 more, one space a turn slower. Bow Tugs: once a fight the wheel answers this turn, for all three orders. Telegraph: an order changes how far she goes by one, 1 to 4. Repair Crew: a bay that was hit can be used the same turn, and yards cost more.
