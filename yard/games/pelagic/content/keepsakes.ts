@@ -93,7 +93,7 @@ export const NAMED_KEEPSAKES: Readonly<Record<string, NamedKeepsake>> = {
   "rusty-bell": keepsake("Rusty Bell", "common", "The first time a follower sinks each turn, the hunter takes 2.", "sinks yours once: hit(hunter,2)"),
   "whale-rib": waits("home", keepsake("Whale Rib", "uncommon", "Each fight starts with the dearest follower you left at home in your hand, and the next dearest in your spent pile.", "fight: fromhome(1,1)")),
   "rib-cage": keepsake("Rib Cage", "uncommon", "On your fourth turn of each fight, the dearest follower in your spent pile joins. Any that joins from there is Quick and has grown 2.", "starts if turn==4: raiseup(it)", "static fromspent: 2"),
-  "bit-of-amber": keepsake("Bit of Amber", "uncommon", "Once a fight, as your turn starts, the biggest follower to sink last round joins again.", "starts oncefight: amber()"),
+  "bit-of-amber": keepsake("Bit of Amber", "uncommon", "Once a fight, as your turn starts, the biggest of your follower cards to sink last round joins again.", "starts oncefight: amber()"),
   "grave-goods": keepsake("Grave Goods", "rare", "When four followers have sunk in a fight, you have one more mana each turn for that fight.", "sinks yours if n==4: stone(1)"),
 
   // ---- spines ----------------------------------------------------------------------------------------------------
@@ -132,8 +132,8 @@ export const NAMED_KEEPSAKES: Readonly<Record<string, NamedKeepsake>> = {
   "bill-chip": boss("boss-1", "Bill Chip", "Your first strike each turn has Through, and +2 power for each turn of the fight so far.", "static firststriker: 2*turn"),
   "torn-sail": boss("boss-1", "Torn Sail", "The first of your follower cards to sink each turn comes back to your hand as your next turn starts, and costs nothing that turn.", "sinks yours: sail(it)", "static sails: 1"),
   "silkys-tooth": boss("boss-1b", "Silky's Tooth", "If the hunter has lost health this turn, each of your guards bites it for 2.", "guards yours if hunterbled>0: hit(hunter,2)", "static guards_bite: 2"),
-  "white-glove": boss("boss-1b", "White Glove", "If you lost 3 health or less last turn, your followers join Quick.", "static clean_quick: 3"),
-  "scrap-of-glims-light": boss("boss-2", "Scrap of Glim's Light", "Each turn, the first kin you Dazzle joins you. The first time you Dazzle the hunter, a fry joins.", "dazzled kin once: takeit(it)", "dazzled any if it is hunter once: fry(1)"),
+  "white-glove": boss("boss-1b", "White Glove", "If you lost 3 health or less last turn, any follower that joins is Quick and has grown 1.", "joins yours if lastbled<4: grow(it,1)", "static clean_quick: 3"),
+  "scrap-of-glims-light": boss("boss-2", "Scrap of Glim's Light", "Each turn, the first kin you Dazzle joins you, and the first time you Dazzle the hunter a fry joins.", "dazzled kin once: takeit(it)", "dazzled any if it is hunter once: fry(1)"),
   "glims-rod": boss("boss-2", "Glim's Rod", "As your turn starts, Dazzle the biggest kin, or the hunter if it is alone.", "starts: dazzle(big_kin)", "static dazzles_kin: 1"),
   "rolled-up-arm": boss("boss-2b", "Rolled-Up Arm", "Your biggest follower to wait each turn strikes twice the next.", "ends: coil()", "static coils: 1"),
   "yellow-bell": boss("boss-2b", "Yellow Bell", "The first of your followers to sink each turn does again what it did as it joined.", "sinks yours once: rejoins(it)", "static rejoins: 1"),

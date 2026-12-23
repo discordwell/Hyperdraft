@@ -63,7 +63,22 @@ describe("a source laid again", () => {
   });
 });
 
+describe("a keyword that something gives", () => {
+  // Regression (run 5204, played by hand, 2026-12-23): beside an Oarfish that the Ship's Bell had made Quick, a Siphonophore cast to strike at once was not Quick.
+  it("is one that a Siphonophore has from the others too", () => {
+    const w = at({ hand: ["rockfish", "siphonophore"], keepsakes: ["ships-bell"] }).cast("rockfish").cast("siphonophore");
+    expect(w.floor).toEqual(["rockfish 2/2", "siphonophore 4/5"]);
+    expect(() => w.end([["siphonophore", "s"]])).not.toThrow();
+  });
+});
+
 describe("mana off a card", () => {
+  // Regression (run 5203, played by hand, 2026-12-23): a Nautilus that had just risen cost 2, and the Pen, which asks for one that costs 2 or less, left it in the hand.
+  it("counts for a keepsake that asks what a card costs", () => {
+    const w = at({ floor: ["nautilus"], hand: ["scraps"], keepsakes: ["squid-pen"] }).rise("nautilus");
+    expect(cost(w, "nautilus")).toBe(2);
+    expect(w.ink("scraps:g").floor).toEqual(["nautilus 2/3"]);
+  });
   it("that is for one turn is gone after it", () => {
     const w = at({ floor: ["octopus-squid+"], kin: ["kin-squid-1"], deck: SAFE }).end([["octopus-squid+", "g>kin-squid-1"]]);
     const next = cost(w, "octopus-squid");

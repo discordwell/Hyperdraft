@@ -17,10 +17,12 @@ import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { payOf } from "../mechanics/line/spot-verbs.ts";
 import { payWords, rowOf } from "../mechanics/line/spots.ts";
 import type { SpotPay, SpotTrickView } from "../mechanics/types.ts";
+import { KINDS } from "../mechanics/types.ts";
 import { HOLD } from "./beats.tsx";
 import { Claim, EdgeWord, LAND, LINE_LOOK, afterLine, claimsOf, tookWords } from "./line.tsx";
 import type { End, FightLayout, GlyphName, LineTurn, LineView, Paid } from "./shape.tsx";
 import { CONTROL, DROP, FIG, VALUE } from "./shape.tsx";
+import { drawn as setDrawn } from "./skin/sets.ts";
 import { play, run } from "./spot-play.ts";
 import { spotOf, spotOfFight } from "./spots.ts";
 import { clamp01, useSince } from "./sum.tsx";
@@ -76,10 +78,12 @@ function goesTo(p: SpotPay): string | null {
   }
 }
 
-export function PayMark(props: { readonly pay: SpotPay; readonly size: number }) {
+/** One pay's mark, after the kind it is paid for where each kind has its own. `bare`: without the kind, on a stop of the map. */
+export function PayMark(props: { readonly pay: SpotPay; readonly size: number; readonly bare?: boolean }) {
   const { glyphs, n } = payMark(props.pay);
   return (
     <span style={{ display: "inline-flex", alignItems: "center", gap: 2, whiteSpace: "nowrap" }}>
+      {props.pay.for !== undefined && props.bare !== true && <Glyph name={props.pay.for} size={props.size} />}
       {glyphs.map((g) => (
         <Glyph key={g} name={g} size={props.size} />
       ))}
@@ -90,19 +94,22 @@ export function PayMark(props: { readonly pay: SpotPay; readonly size: number })
 
 // ---- the board ---------------------------------------------------------------------------------------------------------------
 
-const DESK = { from: 0.405, wide: 640, text: 20, line: 24 } as const;
+/** On a desk it hangs from the top row, and a sentence takes one line of it: the foes' intents begin at y 118. */
+const DESK = { from: 0.405, wide: 690, text: 20, line: 24 } as const;
 /** On a phone it is the top row's middle, from who is next in to the buttons: under it the foes' intents stand. */
 const TOUCH = { from: 334, right: 222, text: 13, line: 14 } as const;
 const CHAIN = 9;
+/** Up to so many pays stand in words beside the place's name; more of them stand as their marks, and the tip has the words. */
+const WORDED = 2;
 
 /** Where the board hangs: over the middle of the stage, in the same place in every fight. */
-export const boardAt = (w: number, phone: boolean): { readonly x: number; readonly w: number } => (phone ? { x: TOUCH.from, w: w - TOUCH.from - TOUCH.right } : { x: Math.round(w * DESK.from), w: Math.min(DESK.wide, Math.round(w * 0.38)) });
+export const boardAt = (w: number, phone: boolean): { readonly x: number; readonly w: number } => (phone ? { x: TOUCH.from, w: w - TOUCH.from - TOUCH.right } : { x: Math.round(w * DESK.from), w: Math.min(DESK.wide, Math.round(w * 0.4)) });
 
 /** Whether the line as it stands would do the trick, by one end of the turn or another. */
 export const wouldDo = (turn: LineTurn | null): boolean => turn?.ends.some((e) => e.trick !== undefined) === true;
 
 /**
- * The board: the place's name, the sentence and what it pays. Lit while the line would do it; dark once it can't be done
+ * The board: the place's name with how far its thing is, the sentence and what it pays. Lit while the line would do it; dark once it can't be done
  * any more; taken up as it is done. `top`: what it hangs from.
  */
 export function SpotBoard(props: { readonly trick: SpotTrickView; readonly place: string; readonly lit: boolean; readonly paid: Paid | null; readonly wide: number; readonly top: number; readonly phone?: boolean }) {
@@ -116,16 +123,46 @@ export function SpotBoard(props: { readonly trick: SpotTrickView; readonly place
   if (row === null || (trick.state === "done" && row.again !== true)) return null;
   const r = boardAt(props.wide, p);
   const gone = trick.state === "gone";
+  /** How far the thing is, for a trick that takes more than one: "two left". */
+  const stands =
+    trick.note === null ? null : (
+      <span data-words="line" data-spot-note="" style={{ color: "var(--hot)", whiteSpace: "nowrap" }}>
+        {trick.note}
+      </span>
+    );
+  /** Whether a kind's own pay has been had in this fight. */
+  const had = (x: SpotPay): boolean => x.for !== undefined && trick.on.includes(KINDS.indexOf(x.for));
   const chain: CSSProperties = { position: "absolute", bottom: "100%", width: 0, height: CHAIN, borderLeft: "3px dotted var(--game-iron-edge)" };
   return (
     <div data-region="spot-board" data-spot-trick={trick.key} data-trick-state={trick.state} {...(props.lit && !gone ? { "data-lit": "true" } : {})} style={{ position: "absolute", left: r.x, top: props.top + (p ? 0 : CHAIN), width: r.w, display: "flex", justifyContent: "center", pointerEvents: "none", zIndex: "var(--z-live)", transition: "transform 420ms ease-in 260ms", transform: up ? "translateY(-190%)" : undefined }}>
-      <div {...tip} role="note" aria-label={`${props.place}. ${trick.says}`} style={{ ...LINE_LOOK, position: "relative", boxSizing: "border-box", maxWidth: "100%", display: "flex", alignItems: "center", gap: p ? 0 : 14, padding: p ? "2px 6px 3px" : "5px 14px 7px", borderRadius: p ? "0 0 6px 6px" : 6, borderColor: props.lit && !gone ? "var(--hot)" : "var(--game-iron-edge)", boxShadow: props.lit && !gone ? "0 0 14px var(--hot)" : undefined, opacity: gone ? 0.45 : 1, pointerEvents: "auto", transition: "opacity 300ms, box-shadow 200ms" }}>
+      <div {...tip} role="note" aria-label={`${props.place}. ${trick.says}`} style={{ ...LINE_LOOK, position: "relative", boxSizing: "border-box", maxWidth: "100%", padding: p ? "2px 6px 3px" : "3px 14px 5px", borderRadius: p ? "0 0 6px 6px" : 6, borderColor: props.lit && !gone ? "var(--hot)" : "var(--game-iron-edge)", boxShadow: props.lit && !gone ? "0 0 14px var(--hot)" : undefined, opacity: gone ? 0.45 : 1, pointerEvents: "auto", transition: "opacity 300ms, box-shadow 200ms" }}>
         {!p && <span aria-hidden="true" style={{ ...chain, left: 26 }} />}
         {!p && <span aria-hidden="true" style={{ ...chain, right: 26 }} />}
         <span style={{ display: "block", minWidth: 0 }}>
           {!p && (
-            <span className="display" data-words="line" style={{ display: "block", fontSize: "var(--fs-sm)", lineHeight: 1.1, opacity: 0.75 }}>
-              {props.place}
+            <span className="display" style={{ display: "flex", justifyContent: "space-between", flexWrap: "wrap", columnGap: 28, fontSize: "var(--fs-sm)", lineHeight: "18px" }}>
+              <span style={{ display: "inline-flex", gap: 14 }}>
+                <span data-words="line" style={{ opacity: 0.75 }}>
+                  {props.place}
+                </span>
+                {stands}
+              </span>
+              <span style={{ display: "inline-flex", gap: 16 }}>
+                {pays.map((x, i) => (
+                  <span key={i} data-spot-pays={x.pays} style={{ display: "inline-flex", alignItems: "center", gap: 6, opacity: had(x) ? 0.3 : 1 }}>
+                    {pays.length > WORDED ? (
+                      <PayMark pay={x} size={16} />
+                    ) : (
+                      <>
+                        {payMark(x).glyphs.map((g) => (
+                          <Glyph key={g} name={g} size={16} />
+                        ))}
+                        <span data-words="line">{payOf(x).short ?? payOf(x).words}</span>
+                      </>
+                    )}
+                  </span>
+                ))}
+              </span>
             </span>
           )}
           <span data-words="line" style={{ fontSize: look.text, lineHeight: `${look.line}px`, textWrap: "balance" }}>
@@ -133,24 +170,15 @@ export function SpotBoard(props: { readonly trick: SpotTrickView; readonly place
           </span>
           {p && (
             <span aria-hidden="true" className="display" style={{ display: "inline-flex", gap: 6, marginLeft: 6, fontSize: 13, verticalAlign: "bottom" }}>
+              {stands}
               {pays.map((x, i) => (
-                <PayMark key={i} pay={x} size={13} />
+                <span key={i} style={{ opacity: had(x) ? 0.3 : 1 }}>
+                  <PayMark pay={x} size={13} />
+                </span>
               ))}
             </span>
           )}
         </span>
-        {!p && pays.length > 0 && (
-          <span className="display" style={{ flex: "none", maxWidth: 190, display: "flex", flexDirection: "column", gap: 3, paddingLeft: 14, borderLeft: "var(--stroke-hair) solid var(--game-iron-edge)", fontSize: "var(--fs-sm)", lineHeight: 1.1 }}>
-            {pays.map((x, i) => (
-              <span key={i} data-spot-pays={x.pays} style={{ display: "flex", alignItems: "center", gap: 6 }}>
-                {payMark(x).glyphs.map((g) => (
-                  <Glyph key={g} name={g} size={18} />
-                ))}
-                <span data-words="line">{payOf(x).short ?? payOf(x).words}</span>
-              </span>
-            ))}
-          </span>
-        )}
       </div>
     </div>
   );
@@ -197,10 +225,13 @@ export function SpotThing(props: { readonly line: LineView; readonly turn: LineT
   const trick = props.line.spot.trick;
   if (trick === null) return null;
   const { at: to, own } = thingAt(props.l, trick.key);
+  // The ring stands on the thing, so it waits for the thing to be drawn.
+  const id = spotOfFight(trick.key);
+  const drawn = id !== null && setDrawn(id);
   const p = props.phone === true ? { x: to.x, y: Math.max(to.y, UNDER_THE_LINE) } : to;
   const end = props.turn?.ends.find((e) => e.kind === "thing");
   if (end !== undefined && props.line.thing !== null && props.live && props.legal.has(end.key)) return <ThingMark end={end} name={props.line.thing.name} at={p} foeName={props.name} hp={props.hp} ringed={props.ringed} ready={props.ready} {...(props.phone === true ? { phone: true } : {})} />;
-  return own ? <ChalkMark at={p} lit={props.live && wouldDo(props.turn)} size={props.phone === true ? 34 : 72} /> : null;
+  return own && drawn ? <ChalkMark at={p} lit={props.live && wouldDo(props.turn)} size={props.phone === true ? 34 : 72} /> : null;
 }
 
 const THING = { w: 156, h: 54 } as const;

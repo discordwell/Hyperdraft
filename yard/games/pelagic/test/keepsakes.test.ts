@@ -163,7 +163,7 @@ const KEEPSAKES: Readonly<Record<string, readonly Held[]>> = {
     [{ spent: ["rockfish", "wreckfish", "nip"] }, (w) => { w.end(); expect(w.floor).toEqual([]); w.end().end([["wreckfish", "s"]]); }, { floor: ["wreckfish 6/6"], dealt: 6 }],
     [{ hand: ["boil-up"], spent: ["vent-shrimp"] }, (w) => w.cast("boil-up").end([["vent-shrimp", "s"]]), { dealt: 6 + 3 }],
   ],
-  // Once a fight, as your turn starts, the biggest follower to sink last round joins again.
+  // Once a fight, as your turn starts, the biggest of your follower cards to sink last round joins again.
   "bit-of-amber": [
     [{ floor: ["goatfish"] }, (w) => w.end([["goatfish", "g>h"]]), { floor: ["goatfish 1/2"] }],
     [{ floor: ["wreckfish", "goatfish"], hand: ["let-go", "let-go"] }, (w) => w.cast("let-go", { name: ["goatfish"] }).cast("let-go", { name: ["wreckfish"] }).end(), { floor: ["wreckfish 4/4"] }],
@@ -274,13 +274,13 @@ const KEEPSAKES: Readonly<Record<string, readonly Held[]>> = {
     [{ floor: ["rockfish", "grouper"] }, (w) => w.end([["rockfish", "s"], ["grouper", "g>h"]]), { dealt: 2 + 2 }],
     [{ floor: ["grouper"] }, (w) => w.end([["grouper", "g>h"]]), { dealt: 0 }],
   ],
-  // If you lost 3 health or less last turn, your followers join Quick.
+  // If you lost 3 health or less last turn, any follower that joins is Quick and has grown 1.
   "white-glove": [
-    [{ hand: ["grouper"] }, (w) => w.cast("grouper").end([["grouper", "s"]]), { dealt: 2 }],
-    [{ hand: ["grouper"], last: { bled: 3 } }, (w) => w.cast("grouper").end([["grouper", "s"]]), { dealt: 2 }],
+    [{ hand: ["grouper"] }, (w) => w.cast("grouper").end([["grouper", "s"]]), { dealt: 3 }],
+    [{ hand: ["grouper"], last: { bled: 3 } }, (w) => w.cast("grouper").end([["grouper", "s"]]), { dealt: 3 }],
     [{ hand: ["grouper"], last: { bled: 4 } }, (w) => w.cast("grouper"), { also: (w) => expect(() => w.end([["grouper", "s"]])).toThrow() }],
   ],
-  // Each turn, the first kin you Dazzle joins you. The first time you Dazzle the hunter, a fry joins.
+  // Each turn, the first kin you Dazzle joins you, and the first time you Dazzle the hunter a fry joins.
   "scrap-of-glims-light": [
     [{ hand: ["source-glow"], kin: ["kin-squid-1", "kin-isopod-1"] }, (w) => w.ink("source-glow"), { floor: ["fry 1/1", "kin-squid-1 2/2"], kin: ["kin-isopod-1 1/4"] }],
     [{ hand: ["bomber-worm"], kin: ["kin-squid-1", "kin-isopod-1"] }, (w) => w.cast("bomber-worm", { at: "kin-squid-1" }), { floor: ["bomber-worm 1/2", "kin-squid-1 2/2"], kin: ["kin-isopod-1 1/4"] }],

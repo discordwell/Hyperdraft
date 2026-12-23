@@ -82,6 +82,7 @@ export const NAMES: Readonly<Record<string, Name>> = {
   inkedsources: count((c) => Object.keys(c.s.flags).filter((k) => k.startsWith(INKED) && kindOf(c.es, Number(k.slice(INKED.length))) === "source").length),
   // Of the last turn, and of the fight.
   lastjoined: count((c) => c.s.ledger.last.joined),
+  lastbled: now((c) => c.s.ledger.last.bled),
   inks: fight("inks"), inkcards: fight("inkcards"), mysunk: fight("mysunk"), allsunk: fight("allsunk"), burnedfight: count((c) => c.s.flags[BURNED] ?? 0),
   // As the line starts.
   sources: count((c) => sourcesOf(c.s)),
@@ -247,7 +248,7 @@ export const VERBS: Readonly<Record<string, Verb>> = {
     given(c, "saves", 1);
   }),
   freejoin: v("most", 1, (c, most) => {
-    const uid = dearest(c.es, handOf(c.es), "follower", Number(most));
+    const uid = dearest(c.es, handOf(c.es).filter((x) => wholeCost(costNow(c.es, c.s, x)) <= Number(most)), "follower");
     if (uid !== null) raise(c, uid, false);
   }),
   amber: v("", 0, (c) => {

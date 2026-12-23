@@ -156,6 +156,11 @@ describe("the Hooded Seal", () => {
     expect([heard.includes("The hunter wakes."), w.hurt, own(w).now, comes(w)]).toEqual([true, 12, "It is awake.", [9, 7, 5]]);
   });
 
+  // Regression (three players by hand, 2026-12-23): the first list the game offers struck, so it told 32 damage of a hunter that slept.
+  it("is not woken by the first orders the game offers", () => {
+    const { es } = asleep();
+    expect(fallEndTurn.menu(es)[0]).not.toContain(":s");
+  });
   it("wakes by itself on turn 5, and never strikes on turn 1", () => {
     const w = asleep();
     while (w.es.enc.turn < 5) alone(w.end());

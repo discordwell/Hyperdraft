@@ -561,7 +561,7 @@ function handView(es: EncSim, s: FallState, uid: CardUid): HandView | null {
 
 /** Whether a foe shows Eat this turn. */
 const showsEat = (es: EncSim, e: EnemyState): boolean => {
-  if (e.intent === null || e.intent.hesitate) return false;
+  if (e.intent === null || e.intent.hesitate || (isKin(es, e) && foeRead(fallOf(es)!, e.uid).dazzled > 0)) return false;
   const act = enemyDef(es.game.content, e.enemy).pattern.actions.find((a) => a.id === e.intent!.action);
   return act !== undefined && act.effect.some((op) => op.op === "mech" && op.ev === "eat");
 };
@@ -773,7 +773,7 @@ const FLAG_WORD: Readonly<Record<HitFlag, string>> = { light: "light", heavy: "h
 export function eatSaid(e: EatView, hunter: number | null): string {
   const who = e.foe === hunter ? "The hunter" : `${e.name} ${e.foe}`;
   if (e.kept) return `${who} goes to eat, and Blot keeps it from the food.`;
-  if (e.n === 0) return `${who} goes to eat, and there will be no food left for it.`;
+  if (e.n === 0) return `${who} goes to eat, and will find no food.`;
   // One that swims away on it, or a kin whose hunt is won this turn, has no strikes to come.
   if (e.body === null && (e.growth === 0 || e.foe !== hunter)) return `${who} will eat ${e.n} food.`;
   return `${who} will eat ${e.n} food and ${e.body === null ? `each of its strikes will be ${e.n} stronger` : `be ${bodyWord(e.body)}`}.`;
@@ -870,11 +870,11 @@ export function fallNarrate(view: Json, words: Words): readonly string[] {
     ...(will === null ? [] : [`It will then have ${will.n}${will.of === null ? "" : ` of ${will.of}`} ${will.what}.`]),
     ...(v.stuns.length === 0 ? [] : [`${v.hunter?.own?.word === "hooks" ? "Its hooks hold" : "Its tail stuns"} ${named(v.stuns)}, which ${v.stuns.length === 1 ? "stays" : "stay"} tapped next turn.`]),
     ...(v.crosses.length === 0 ? [] : [`What is left of ${named(v.crosses)} joins the hunt.`]),
-    ...(v.bitten.length === 0 ? [] : [`${andList(v.bitten.map((b) => `${v.kin.find((k) => k.uid === b.foe)?.name ?? "A kin"} ${b.foe} bites ${b.n} toughness out of ${named([b.follower])}`))}, for good.`]),
+    ...(v.bitten.length === 0 ? [] : [`${andList(v.bitten.map((b) => `${v.kin.find((k) => k.uid === b.foe)?.name ?? "A kin"} ${b.foe} bites ${b.n} power and ${b.n} toughness out of ${named([b.follower])}`))}, for good.`]),
     ...bossSaid(v, named),
     ...(v.crowded.length === 0 ? [] : [`${named(v.crowded)} ${v.crowded.length === 1 ? "finds" : "find"} your floor full, and ${v.crowded.length === 1 ? "sinks" : "sink"} to make room.`]),
     ...v.eats.map((e) => eatSaid(e, v.hunter?.uid ?? null)),
-    ...(v.eats.length === 0 ? [] : [`${v.fallAfter === 0 ? "None" : v.fallAfter} of the food will be left.`]),
+    ...(v.eats.length === 0 ? [] : [`${v.fallAfter === 0 ? "No" : v.fallAfter} food will lie there as your next turn starts.`]),
     ...(v.stings.length === 0 ? [] : [`As your next turn starts, ${andList(v.stings.map((x) => `${mine.get(x.follower) ?? v.names[x.follower] ?? "one of yours"} ${x.follower} takes ${x.n} from its Sting${x.sinks ? " and sinks" : ""}`))}.`]),
   ];
   if (ends.length > 0) lines.push(`If you end the turn as the first "End turn" below says: ${ends.join(" ")}`);

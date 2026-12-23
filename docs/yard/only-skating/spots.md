@@ -13,7 +13,12 @@ cards tried. **Tried**: the rule laid over the engine in a throwaway script, and
 fight with 60 health, played by a plain chooser that looks one turn ahead. In Act 1 that is 19 arrivals with nine
 different decks (the starter in the three opening fights), 13 or 14 decks in Act 2 and 9 in Act 3, where they are thin,
 3 to 9 cards, because that is what the test players arrive with. **Played**: by hand, with one deck or two. Anything
-else is a sum or a guess, and says so. No rule here is in the game yet.
+else is a sum or a guess, and says so. **Rows**: the fight as it is in the game, on Hard, by the careful player from eight
+boards that whole runs came to an ordinary fight of the act with (`players/spots.ts`); health it cost without the trick
+and with it. He doesn't know a trick is there and looks one turn ahead, so he does it only where it helps him at once.
+
+An entry with **Rows** is in the game, and its sentence and rule are the ones the page shows. The others are still to
+be built.
 
 *On the stage* in each entry goes by the places the sets' builder has planned, one for nearly every fight
 (`client/spots.ts`): what she rides, what a person would name first, and what is seen to move when the trick is done.
@@ -46,19 +51,20 @@ The word in code type is that moving thing's name, for the set to play.
 
 **The sentence** hangs over the middle of the stage, in the same place in every fight, from before the first card until
 the trick is done or can't be done any more. It is a board on two short chains under the run bar: the place's name
-small, the sentence, and behind a thin rule what it pays, as a picture and a number.
+small, how far the thing is where it takes more than one go ("two left"), what it pays in a picture and a word or two,
+and under them the sentence. Where each kind has a pay of its own, the pays stand as marks behind their kinds' signs,
+and one that has been had is dim.
 
-- *Desk, 1728 by 934:* x 700 to 1340, y 50 to 136 at most; the sentence at 20 px on 24 px lines, one line or two. That
-  leaves the speakers' lines (to x 670), Next in (from x 1480) and the tallest foe's sign (from y 180) alone.
-- *Phone, 844 by 390:* x 386 to 568, y 0 to 58, in the empty middle of the run bar and hanging out under it; 13 px on 16
-  px lines, three lines at most, the pay set after the last word. Next in ends at x 325, the line's row at x 380, and
-  the tallest foe's sign starts at y 60. The debts' signs from x 572 fold into one sign and a number past two kinds.
+- *Desk, 1728 by 934:* from x 700, up to 690 wide, y 50 to 104: one line for the place and the pay, and one for the
+  sentence at 20 px. The foes' intents begin at y 118, and Next in at x 1420.
+- *Phone, 844 by 390:* the middle of the top row, x 334 to 622, y 0 to 46: the sentence at 13 px on two lines, and the
+  count and the pays' marks after its last word. The place's name is left out.
 - So **no sentence is longer than 75 characters**. Both were drawn over pictures of real fights, with the longest
   sentence.
 - Pointed at, or tapped, it shows the exact rule and what it pays, in the words the map and the wiki use.
 
 **The mark** is chalk on the thing itself: on the bell, on the knight's breastplate, on the licence. It stands where the
-stage's set gives a point for it (`sign`). It lights when what is on the line would do the trick, and the board's edge
+stage's set gives a point for it (`sign`), once that set is drawn: a ring in the air round nothing says nothing. It lights when what is on the line would do the trick, and the board's edge
 lights with it.
 
 **The button.** Whatever would do it says so before she does it: Land wears the trick's name on its top edge, as it
@@ -409,12 +415,13 @@ in the drain says nothing about them:
 ## Act 2
 
 ### 1. Scouts (`a2-first-scouts`, ramp; an opening fight)
-> **Once he's got hold of you, ride on and drag him.**
+> **Held by him? Ride on: you drag him, and he takes half your landing.**
 - **On the stage:** she rides the dropped ramp of a landing ship that is nose down in the mud. He is towed down it on
   his stomach with one hand in her jacket, and leaves a `furrow` as wide as he is.
 - **The rule:** all fight, while a Greedygut has hold of her: riding on costs no Grip and no wipe-out for tearing loose,
   and he takes half of what the line would have landed on him for. The line is kept. His Bite still comes, and costs
   what any hit on a ride costs.
+- **Why:** he holds on to what he has caught, whatever it is doing.
 - **Pays:** half a landing, and the whole of it still to come.
 - **There:** a Greedygut (144), then another, as now.
 - **The turn:** *a flip deck* has 144 on turn 1, which is him to the last point, and the next one gets hold of her
@@ -424,16 +431,17 @@ in the drain says nothing about them:
 - **Clears on turn 1:** the first never gets hold of it. The second does.
 - **Tried:** 9.1 health today, 9.1 with it there, 9.9 for a player who drags whenever he can. The same fight, another
   way.
-- **Lacks:** a ride the place answers; a blow from the place.
+- **Rows:** 4 without, 4 with. In a fight of three turns he drags for nothing but the line he keeps.
 
 ### 2. The Teeming (`a2-first-swarm`, ramp; an opening fight)
-> **It's hollow. Where you land it goes in, and nothing comes up there.**
+> **Each landing shuts one of three holes. Shut all three and it's over.**
 - **On the stage:** she rides what is left of a concrete landing with a bite out of it, teeth marks and all. Named
   first: the `holes`, three places where it sags. The one she lands on goes in like a biscuit. There is a rustle, and
   then there isn't.
-- **The rule:** the place's own. Three places. A landing puts a hole where the named Crawler stood: it is gone, whatever
-  it had left, and none ever comes up there again, called or not. What is over runs on as ever. Three holes end the
-  fight.
+- **The rule:** the place's own. Three holes. The Crawler she lands on is gone, whatever it had left, and its hole with
+  it: none ever comes up there again, and none is called while there is no hole to come out of. What is over runs on as
+  ever. The third hole ends the fight.
+- **Why:** they come up through the ground, and she can bring the ground down on the way they came.
 - **Pays:** the ones who don't come.
 - **There:** three Crawlers (36), who call more; then as many as there are places left. The move that eats the spot's
   bonus bites for 4 here, and calls, since there is no bonus to eat.
@@ -441,7 +449,7 @@ in the drain says nothing about them:
   up. A deck of 40 a turn shuts one place a turn, and it is over on turn 3 with most of them never beaten. So it is
   where, and not how much.
 - **Clears on turn 1:** 108, one hole, two more. Turn 2 ends it.
-- **Lacks:** a place that closes.
+- **Rows:** 5 without, 5 with; 3.0 turns and then 2.5. The third hole was shut in three fights of eight.
 
 ### 3. The Long Trench (`a2-trench`, ramp)
 > **Ride on two turns running and you're away: the fight is over.**
@@ -460,15 +468,15 @@ in the drain says nothing about them:
 - **Clears on turn 1:** 216, and then 144 more. Or two turns with its line up, for a card.
 - **Played:** 12 health for it, 4 without. **Tried:** 9.5 today and 9.1 with it; a player who only counts health took it
   in two fights of ten.
-- **Lacks:** a ride the place answers; the fight over with
-  them still up.
+- **Rows:** 10 without, 9 with. Away in two fights of eight.
 
 ### 4. The Licensed (`a2-seal`, ledges)
-> **Land on him, leave him standing, and the licence is yours.**
+> **Land on a Privateer and leave him standing: you take his licence.**
 - **On the stage:** she rides the counter of a licence office, dragged out into the mud. Named first: the `stamp` over
   it, rubber, as tall as a house. She goes by at arm's length and the licence is in her hand; the stamp comes down on it
   once, by itself. He looks at his hand.
 - **The rule:** once, while a Privateer stands, whoever else has fallen: a landing named on him that doesn't fell him.
+- **Why:** the licence is a paper in his hand, and whoever has it may charge the others.
 - **Pays:** for the rest of the act no Privateer charges her for riding, and each new one
   she meets gives her 15 coin as he comes in, starting with this fight's second.
 - **There:** a Privateer (120) and a Front Trooper (72), then a Privateer, as now.
@@ -477,16 +485,18 @@ in the drain says nothing about them:
 - **Clears on turn 1:** 192, or a licence. The act may have two more fights with Privateers in them, and the map shows
   which.
 - **Played:** 1.5 health for it, a little more than nothing without.
-- **Lacks:** a mark for the act.
+- **Rows:** 5 without, 6 with. Taken once in eight by a player who doesn't look for it; for one who takes it on turn 1
+  whatever else is there, 19.
 
 ### 5. More Licences (`a2-bigger`, rail; comes back after The Licensed)
-> **He has to read it out first. Land on him: he starts again.**
+> **He reads for two turns, then hits twice. Land on him: he starts again.**
 - **On the stage:** the same counter with a second storey of `forms` on it. His finger goes along the top one and his
   lips move. She goes by, they come down on him, and he starts from the top.
 - **The rule:** the place's own, all fight. A Privateer with a paper does nothing until it is read out: the first has
-  two pages, the one who comes in later has one, and a page is a turn. After that he is allowed anything: both his
-  moves, every turn. A landing named on him that leaves him up sends him back to the first page. With the licence from
-  The Licensed in her bag, he reads hers first: one page more.
+  two pages, the one who comes in later has one, and a page is a turn. After that he hits twice, every turn. A landing
+  named on him that leaves him up sends him back to the first page. With the licence from The Licensed in her bag, he
+  reads hers first: one page more.
+- **Why:** he may rob anybody as long as he has read them the licence first, and he is a man who does it by the book.
 - **Pays:** a man who never gets to begin.
 - **There:** a Privateer (120) and two Front Troopers (72), one more than now; then a Privateer.
 - **The turn:** *a hands deck* has 109: one of the Troopers who are hitting her, or the reader, who will be worse. *A
@@ -495,29 +505,34 @@ in the drain says nothing about them:
 - **Clears on turn 1:** 264, and he never gets to the end of a line.
 - **Tried:** 5.5 health today, 8.9 with the paper and the second Trooper. With one Trooper it cost nothing: she lands on
   the reader every turn anyway.
-- **Lacks:** a foe who waits.
+- **Rows:** 4 before, with one Trooper and no paper; 3 with the paper and the second Trooper. With the second Trooper
+  and no paper it would be 9.
 
 ### 6. The Crater (`a2-bowl`, bowl)
-> **They're hoisting it. The higher you land from, the better it pays.**
+> **Ride before you land: one ride, a card comes Fixed; two, a part.**
 - **On the stage:** she rides the rim of a whole crater, lifted out of the ground on four `chains`. Each ride it goes up
   a link: mud falls off it, the ground gets smaller, and the Attendants go on polishing.
-- **The rule:** each ride before her first landing is a link. Her first landing pays by them. None: nothing. One: a card
-  of the offer comes Fixed. Two: a part. Three or more: both.
+- **The rule:** each ride with a line up before her first landing is a link. Her first landing pays by them. None:
+  nothing. One: a card of the offer comes Fixed. Two: a part. Three or more: both.
+- **Why:** they are lifting it out of the ground while she is in it, and the longer she waits the further it is down.
 - **Pays:** that.
 - **There:** two Crater Attendants (128), then one more, as now. They polish the end off a riding line, 13, 15 and 21.
 - **The turn:** *a grind deck* has 156, and one is down and nothing for it. Or it rides: 19 gets through and two tricks
   go off the end. *A spin deck* has 345, which fells both, or rides behind its Block with 627 to land next turn, for
   nothing but nerve.
 - **Clears on turn 1:** 256. It is one ride away from a card made better, and it knows.
-- **Played:** 19 health for one link and 29 for two; 4 or 5 without. - **Lacks:** nothing.
+- **Played:** 19 health for one link and 29 for two; 4 or 5 without.
+- **Rows:** 9 without, 9 with. He never rides for it, since a part is worth nothing to a player who looks one turn
+  ahead.
 
 ### 7. The Floating Man (`a2-air`, bowl)
-> **He's four tricks up, if each is bigger than the one before.**
+> **Land four tricks running, each worth more than the last: 25 coin.**
 - **On the stage:** she rides the barrel of a tank gun that has fallen flat, beside one that points straight up. Named
   first: the `floater` over it, a man who never came down. He is one trick nearer with each trick that is bigger than
   the last. At the fourth she puts a can in his long fingers.
 - **The rule:** once, while both stand: a landed line with four tricks running, each worth more points than the one
   before it. Plain cards don't count and don't spoil it. A line she has ridden with counts from where it was.
+- **Why:** he can't come down, so somebody has to come up to him, and nobody has.
 - **Pays:** he takes the next of the Bought by the collar as he comes in, and keeps him
   up there; and 25 coin falls out of his pockets.
 - **There:** two of the Bought (112), then one more, unless.
@@ -526,16 +541,16 @@ in the drain says nothing about them:
   use here on turn 1, and worth everything last.
 - **Clears on turn 1:** 224, and gets the third to fight.
 - **Counted:** never by itself. Three rising can be had 70 times in 100 and four 20, so it is mostly one ride.
-- **Lacks:** the next ones called off.
+- **Rows:** 8 without, 6 with. Done twice in eight.
 
 ### 8. The Bought (`a2-debt`, ramp; comes back after The Floating Man)
-> **End your turn on the trick he did, and he takes a letter.**
+> **End your turn on his trick and he doesn't hit. Three times and he's out.**
 - **On the stage:** the same two guns, burnt, and him going up and down the one that points at the sky. Named first: the
   `letters` O, W and E, cut in its barrel. They catch fire one after another.
 - **The rule:** all fight. Each turn the front one does a trick, of a kind she has in her hand, and its sign stands over
   him. If the last trick she plays that turn is of that kind, he takes a letter, and doesn't hit. At the E he is out of
-  the fight, and takes her oldest unpaid debt with him: that debt's Bailiff comes over to her side. If she owes nothing
-  he leaves 40 coin.
+  the fight, and her oldest debt goes with him: nobody comes for it any more. If she owes nothing he leaves 40 coin.
+- **Why:** it is the game skaters play with each other, and he was one before he was bought.
 - **Pays:** that.
 - **There:** two of the Bought (112), then one more, as now.
 - **The turn:** *a hands deck* has 115, and can end on a spin or a flip for nothing, on hands for 97, on a grind for 82.
@@ -543,14 +558,15 @@ in the drain says nothing about them:
   to be two.
 - **Clears on turn 1:** 224, and may beat him or play him. With three debts on the bill it plays.
 - **Tried:** 9.3 health today, 5.9 with the game there, 7.0 for a player who plays it every time. 3.6 turns, then 4.4.
-- **Lacks:** a debt let go from a fight.
+- **Rows:** 15 without, 7 with. The game is its own Block: a turn that ends on his trick is a turn he doesn't hit.
 
 ### 9. Gravy (`a2-gravy`, rail)
-> **The eighth card you play here boils the gravy over, on you as well.**
+> **Every eighth card you play: 80 to each of them, 12 to you.**
 - **On the stage:** she rides the roasting spit over a fire, by a pot with a ladle in it as big as a rowing boat. The
   `lid` lifts a little with each card, the count chalked under it, and at the eighth it goes off like a hat.
-- **The rule:** all fight, counted over the turns: the eighth card she plays does 80 to each of them, then and there,
-  and 12 to her. Block meets it, and it costs no Grip. Then it counts again.
+- **The rule:** all fight, counted over the turns: the eighth card she plays does 80 to each of them (50 on Regular),
+  then and there, and 12 to her. Block meets it, and it costs no Grip. Then it counts again.
+- **Why:** it is on the fire, and she shakes it with every trick.
 - **Pays:** 80 on every one of them.
 - **There:** a Greedygut (144) and one of the Bought (112), then a Greedygut, as now.
 - **The turn:** *a grind deck* plays five cards for 203 now, so the third of next turn boils it over: Block first, then
@@ -559,40 +575,46 @@ in the drain says nothing about them:
 - **Clears on turn 1:** 256. The pot is then for whoever comes in to ask about dinner.
 - **Counted:** four cards in 74 turns of 100, five in 26, eight in 2.
 - **Tried:** 9.1 health today, 9.4 with this, 4.0 turns and then 3.5. With nothing of it on her it was 4.3.
-- **Lacks:** a blow from the place.
+- **Rows:** 9 without, 13 with and one of eight lost; 3.5 turns and then 3.0. The dearest place of the act, and the
+  player who counts his cards is the one who doesn't pay for it.
 
 ### 10. Two Licences (`a2-fees`, stairs)
-> **Keep your two biggest kinds level. Nobody has a licence for the middle.**
+> **End a turn with your two longest kinds level: Privateers can't touch you.**
 - **On the stage:** a trench again, with a toll booth on each side of it and a striped pole down from each. When she is
   level both `poles` go up and she goes through between them, one wheel on either side, and each man points at the
   other.
 - **The rule:** all fight: at the end of a turn her two longest rows on the bar are the same length, two or more, landed
   or ridden. Neither Privateer may touch her or charge her that turn. The first time, 25 coin.
+- **Why:** each man's licence is good for his own side of the road, and she is on neither.
 - **Pays:** that.
-- **There:** two Privateers (160 here, for 120), then a Front Trooper (72), who needs no licence.
+- **There:** two Privateers (120), then a Front Trooper (72), who needs no licence. They were to have 160 here, and
+  have what they have anywhere: no fight gets harder by more health on who is there.
 - **The turn:** *a spin deck* has 262, dead level as it lies, and one of them is down. *A hands deck* has 111 with four
   hands up and one of something else: level is a card it leaves out, or an odd one it puts in. A deck of one kind has to
   own a second.
-- **Clears on turn 1:** 320, and does it level for the coin if it can.
+- **Clears on turn 1:** 240, and does it level for the coin if it can.
 - **Counted:** level by itself 20 times in 100, can be 61, for an eighth of the landing.
 - **Tried:** 10.9 health today; 3.6 with this, 6.9 once they have 40 more health each. 3.3 turns, then 4.6.
-- **Lacks:** nothing.
+- **Rows:** 9 without, 8 with. It pays its coin once in eight by itself, three times in eight for a player who goes for
+  it.
 
 ### 11. The Larder (`a2-larder`, ledges)
-> **A whole turn of one kind, and everything on that shelf comes down.**
+> **Land tricks all of one kind and that shelf comes down.**
 - **On the stage:** she rides the second of four `shelves` that go up into the dark. On them, a kind's sign to each: the
   hams, the cash tin, the Cook's knives, the jars; and tinned boots. She takes one from end to end, and it all comes
   down behind her.
 - **The rule:** while both stand, once a shelf: a landing of two tricks or more, all of that one kind. Plain cards don't
   spoil it. Grind: a ham, 4 more health at the most (it doesn't heal). Spin: the cash tin, 30 coin. Flip: the Cook's
   knives, a Fix. Hands: the jars, a second card of three.
+- **Why:** the shelves are the Cook's, and each is as long as one good trick.
 - **Pays:** by the shelf.
 - **There:** two Greedyguts (144), then one more, as now.
 - **The turn:** *a grind deck* has 183, which fells one. Or 86, all grinds, with 29 Block and a ham. *A flip deck* has
   53 all in flips for a Fix, and gives up what more kinds multiply. What she wants decides what she plays, for a turn.
 - **Clears on turn 1:** 288. A deck that does it in one kind takes a shelf as it goes. It was built for that.
 - **Counted:** by itself 13 times in 100, can 87, for a third of the landing. **Played:** 15 health for it, 6 without.
-- **Lacks:** nothing.
+- **Rows:** 11 without, 12 with. He never does it: what it gives comes after the fight. For a person it is the easiest
+  of the act to do, and the dearest in landing.
 
 ### 12. The Field Kitchen (`a2-pots`, bowl)
 > **Land on the pots: half on each of them, and nobody else comes.**
@@ -608,24 +630,28 @@ in the drain says nothing about them:
   left, and nobody else is coming. *A grind deck* has 119, so 59 each. The first man down, or the second one never.
 - **Clears on turn 1:** 216, and the next one walks in. 288 on the pots is the whole kitchen in one.
 - **Played:** 2 health for it, 4 without. It is the cheaper road, for whoever sees it.
-- **Lacks:** a thing in the row; the next ones
-  called off.
+- **Rows:** 12 without, 11 with; 3.8 turns and then 2.3. He lands on the pots in every one: it is the cheaper road for
+  him too.
 
 ### 13. Acquired (`a2-rubble`, stairs)
-> **Leave them to their dinner. When the last step's gone, so is he.**
+> **Leave a Crawler up and it eats a step. Six gone: the fight is over.**
 - **On the stage:** the bitten stair again, six `steps` left of it and a rope round them. It gets shorter from the
   bottom. He goes up one and asks again. At the end there are two posts and a rope with nothing in it.
 - **The rule:** all fight. A Crawler that is up at the end of a turn eats a step, and doesn't bite. When the last has
   gone, and the Attendant still stands, the fight is over.
+- **Why:** he is here for the stair and they eat stairs; with nothing left to lift he has no more business here than
+  they have.
 - **Pays:** his rope: the **Velvet Rope**, a part that comes from nowhere else. *The first
-  time you ride on in a fight, nobody closes in.*
+  time you ride on in a fight, nobody closes in, and the foe in front does nothing.* Without its second half it saved 2
+  health a fight, which is no part.
 - **There:** a Crater Attendant (128) and two Crawlers (36), who call one more a turn; then three Crawlers, if she fells
   them all.
 - **The turn:** two steps, then three, then the last: three turns under his 13, 15 and 21. *A flip deck* has 187 and *a
   grind deck* 166, and either fells him now, and that is an ordinary fight with an ordinary card. To wait, the grind
   deck puts up Block and lands on nobody who eats. The flip deck has to spend three turns being careful, and isn't.
 - **Clears on turn 1:** 200, and is through in two turns. The rope is for whoever waits.
-- **Lacks:** the Velvet Rope; the fight over with him still up.
+- **Rows:** 8 without, 8 with. The rope once in eight; for a player who waits for it every time seven in eight, for 17
+  health.
 
 ### 14. The Flyover (`a2-gap`, gap)
 > **Land for 90 to 120 and you're over the gap. More is too far.**
@@ -641,7 +667,7 @@ in the drain says nothing about them:
   Five-O left out. *A grind deck* has 287, or 116. A weak deck has 85, and looks for 5.
 - **Clears on turn 1:** 216, and then 144 more. Or 118, with two of these still up, and nobody.
 - **Counted:** by itself 6 times in 100, can 70, for half the landing. **Played:** 9 health for it, 2 without.
-- **Lacks:** the next ones called off.
+- **Rows:** 19 without and one of eight lost, 16 with and none. Over in five of eight.
 
 ## Act 3
 
@@ -900,6 +926,10 @@ What each asks, so that nobody builds two of one. A run meets four or five in an
 
 ## What the engine needs
 
+**Built, with Act 2** (`mechanics/line/spot-verbs.ts`, and what a row can hook in `SpotRow` there): the table, won in the
+fight, a mark for the act, a ride the place answers, a blow from the place, the next ones called off, the fight over with
+them still up, a foe who waits, a thing in the row, a place that closes, a debt let go, and the Velvet Rope.
+
 **There already, and used by most:** a foe's lost move (`hesitate`), a foe sent off (`defeatEnemies`, "fled"), Block,
 coin in a fight, and every pay for after it (`RewardGrant`: a card, a rare one, one more to pick, one offered already
 Fixed, a part, a named part, a Fix, a Throw or a Double, more health at the most), kept in `enc.bonusRewards`. 17 of the
@@ -925,9 +955,8 @@ Fixed, a part, a named part, a Fix, a Throw or a Double, more health at the most
 | **The rooms' own Bailiffs** | A Bailiff who belongs to a room has the room's size, not a debt's. Begun in 6bdaaed67a (`room` in the debts' tuning), where the size is still too much and they don't wait turn 1 out. | Next in Line, The Bailiffs |
 | **The Velvet Rope** | A part, from Acquired alone: *the first time you ride on in a fight, nobody closes in.* | Acquired |
 
-Two things go. The Teeming's bite at the spot's bonus has nothing to eat at an ordinary fight: there it bites for 4 and
-calls, and in Acquired it eats a step (at The Teeming, Grown it stays as it is). And the story's fourteen `optional`
-tricks, with the tests that count them and the one that waits for them (`test/story.test.ts`, `test/acts.test.ts`): this
+The Teeming's bite at the spot's bonus has nothing to eat at an ordinary fight: there it bites for 4 and calls, and in
+Acquired it eats a step (at The Teeming, Grown it stays as it is). The story's fourteen `optional` tricks are gone: this
 table takes their place.
 
 ## Who builds what

@@ -215,7 +215,10 @@ span.ware[data-cannot="true"]:focus-visible { outline: 2px solid var(--paper); o
 .fence-rosa .rosa-line { color: var(--paper); }
 .rosa-gold .fact { --cut: var(--ink); }
 .ware-remove { justify-content: center; }
-.remove-face { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; width: 100%; flex: 1; min-height: 100px; background: var(--paper); color: var(--on-paper); border-radius: var(--radius); font-family: var(--font-display); font-size: var(--fs-xl); letter-spacing: var(--track-display); }
+.remove-face { display: flex; flex-direction: column; width: 100%; flex: 1; min-height: 100px; overflow: hidden; border: var(--stroke) solid var(--paper); background: var(--paper); color: var(--on-paper); border-radius: var(--radius); font-family: var(--font-display); font-size: var(--fs-lg); letter-spacing: var(--track-display); }
+.remove-pic { position: relative; flex: 1; min-height: 0; }
+.remove-pic img { position: absolute; inset: 0; display: block; width: 100%; height: 100%; }
+.remove-said { flex: none; display: flex; align-items: center; justify-content: center; gap: 6px; padding: 4px 6px; }
 .remove-face .fact { --cut: var(--paper); }
 button.ware-remove { color: var(--paper); }
 .dialog { position: absolute; z-index: var(--z-dialog); background: var(--ground); color: var(--paper); border: var(--stroke) solid var(--paper); border-radius: var(--radius); display: flex; flex-direction: column; gap: 12px; padding: 16px; }
@@ -382,8 +385,6 @@ button.study-card:hover:not(:disabled) { outline: var(--stroke) solid var(--spot
 .won-strand blockquote { margin: 0; display: flex; flex-direction: column; gap: 6px; font-family: var(--font-body); font-style: italic; }
 .won-kept { font-family: var(--font-body); font-style: italic; font-size: clamp(16px, 1.2vw, 26px); line-height: 1.3; opacity: 0.85; }
 .won-call { font-family: var(--font-body); font-style: italic; font-size: clamp(19px, 1.62vw, 34px); line-height: 1.25; }
-.won-last { display: flex; flex-direction: column; gap: 8px; }
-.won-last-word { display: flex; gap: 12px; align-items: center; }
 .bench { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: clamp(10px, 1.16vw, 24px); }
 .called { display: grid; grid-template-columns: auto minmax(0, 1fr); grid-template-rows: auto 1fr; gap: clamp(8px, 1.6vh, 20px) clamp(10px, 1.05vw, 22px); padding: clamp(10px, 1vw, 22px); align-items: start; text-align: left; background: var(--ground); color: var(--paper); border: var(--stroke) solid var(--line); text-transform: none; letter-spacing: normal; white-space: normal; cursor: pointer; }
 .called[data-first="true"] { border-color: var(--spot); }
@@ -391,7 +392,6 @@ button.study-card:hover:not(:disabled) { outline: var(--stroke) solid var(--spot
 .called-face { width: clamp(72px, 8.56vw, 180px); aspect-ratio: 1; border: var(--stroke) solid var(--paper); background: var(--ink); overflow: hidden; }
 .called-who { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
 .called-name { font-size: clamp(22px, 2.2vw, 46px); line-height: 1; text-transform: uppercase; }
-.called-says { font-family: var(--font-body); font-style: italic; font-size: clamp(15px, 1.33vw, 28px); line-height: 1.25; }
 .called-rule { grid-column: 1 / -1; font-family: var(--font-body); font-size: clamp(14px, 1.1vw, 23px); line-height: 1.4; }
 .won-foot { display: flex; gap: 10px; }
 /* The folder on the new-run page: everybody who tells it another way, small, a signature under one who has signed. */
@@ -417,7 +417,6 @@ button.filed:hover:not(:disabled), button.filed:focus-visible { border-color: va
 [data-form="phone"] .called-face { width: 52px; }
 [data-form="phone"] .called-who { display: contents; }
 [data-form="phone"] .called-name { font-size: 21px; }
-[data-form="phone"] .called-says { grid-column: 1 / -1; font-size: 14.5px; line-height: 1.2; }
 [data-form="phone"] .called-rule { font-size: 13.5px; line-height: 1.3; align-self: start; }
 [data-form="phone"] .won-sheet { position: absolute; inset: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 12px; padding: 10px; }
 [data-form="phone"] .won-sheet > button { position: sticky; bottom: 0; align-self: flex-start; background: var(--ink); }
