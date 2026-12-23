@@ -38,7 +38,7 @@ import type { Sound } from "./audio.ts";
 import { GOES, gaveBy, liesFor } from "./going.ts";
 import type { LtEvent, Shape } from "./shape.tsx";
 import { RUN } from "./sheet/layout.ts";
-import { weightOf, sizeOf } from "./blow.ts";
+import { DROPS_MS, weightOf, sizeOf } from "./blow.ts";
 import { BLOCK, FIG, WIDE_STOP_MS, ZONE, cardKind, isTakes, troubleOf } from "./shape.tsx";
 
 type At = Parameters<CueTable<Shape>["beats"]>[1];
@@ -267,9 +267,9 @@ const LANDS_MS = { end: 130, highball: 185 } as const;
 const KNOCKS_MS = 70;
 /** Nothing answers a pull before the arm has landed. It goes by the page's own clock, so the wait is as long at Fast. */
 const waits = (ms: number): Beat => ({ beat: "hold", ms, real: true });
-/** When a card on its way to its carriage starts to couple, so that the clank, the last of the sound, meets it there; and when that clank is over. */
-const COUPLES_MS = 70;
-const COUPLED_MS = 210;
+/** When a carriage that couples clanks: as it is down on its flatcar (rail/lost.ts); and when the next thing may be heard. */
+const COUPLES_MS = DROPS_MS;
+const COUPLED_MS = 230;
 /** How long after the stop the whistle is let in: the stop rings alone first. */
 const WHISTLE_AFTER_MS = 200;
 /** Fire taking hold, `nth` of a run of them a little higher than the one before, and each after the first further under it: a train catching is one breath. The music stays down while the lever's fire goes along it. */
@@ -519,7 +519,7 @@ const paidBeats = (at: At): readonly Beat[] => [
   heard("case.closed", { after: 60 }),
   ...(at.level === "off" ? [] : [heard("card.slide", { rate: 0.72, gain: -3 }), heard("whistle.long", { after: FREE_MS, gain: -2, dip: 9 }), { beat: "scenery", cue: "won", after: FREE_MS } as const]),
   ...((at.obs?.inner.run.gold ?? 0) > (at.before?.inner.run.gold ?? 0) ? [there("scrip.in", GOES.comes, at)] : []),
-  ...((at.obs?.inner.run.hp ?? 0) > at.view.inner.hp ? [there("train.breath", GOES.comes + GOES.behind, at)] : []),
+  ...((at.obs?.inner.run.hp ?? 0) > at.view.inner.hp ? [there("mark.heals", GOES.comes + GOES.behind, at)] : []),
 ];
 
 /** Whether a step ends on a page between fights, where what it gave is seen to go into the bar. Not under an act's pictures: they hold the replay, and it has long got there when they are gone. */
@@ -582,7 +582,7 @@ function eventBeats(e: LtEvent, at: At, within: readonly Block<LtEvent>[] = []):
       // What a won fight heals is seen and heard with the rest of its pay.
       if (g.cause !== "heal" || g.delta <= 0 || winsIt(null, at)) return [];
       // Between fights the press that heals her has a sound of its own (touch.ts), and her health is heard after it, as the bar counts it.
-      return at.before?.inner.screen.view === "encounter" ? [{ beat: "heal", who: whoOf(g.unit), amount: g.delta }] : [there("train.breath", GOES.comes + GOES.behind, at)];
+      return at.before?.inner.screen.view === "encounter" ? [{ beat: "heal", who: whoOf(g.unit), amount: g.delta }] : [there("mark.heals", GOES.comes + GOES.behind, at)];
     case "arrived": {
       // Those a fight opens with ride in together, and the hand is dealt as they do; one who comes later comes alone.
       const opening = within.at(-1)?.block === "encounterStart" ? comeIn(within.at(-1)!) : [];
