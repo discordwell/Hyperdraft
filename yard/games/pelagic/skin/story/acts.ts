@@ -1,4 +1,5 @@
 import { actor, again, cos, define, glow, gradient, ledge, lit, octopus, oval, p, path, PI, round, sequence, sin, stroke, use, water, type Picture } from '../unknowns/kit.ts'
+import { flat } from '../alive.ts'
 import { carmine } from './carmine.ts'
 import { SWORD } from '../hunters.ts'
 import { snow } from './end.ts'
@@ -85,6 +86,6 @@ export const act_3: Picture = () => {
   return lit(water('bottom',{ pool: [1100,330,900,360], far: ['fight',.3], foot: .1, top: 1, shine: .6, light: '#b9b6e6' }) +
     ledge('bottom',[[-20,470],[420,452],[980,446],[1500,454],[1990,470]]) + glow(X,Y,820,300,'#e0566a',.38) + snow(120,31) + dart + behind +
     whale(X,Y-22,.6,2) + gradient('heap',['#efe8ee','#b9abc4']) + path(`M${X-430} ${Y+92}C${X-330} ${Y+50} ${X-220} ${Y+76} ${X-90} ${Y+62}C${X+40} ${Y+50} ${X+150} ${Y+66} ${X+260} ${Y+44}C${X+380} ${Y+34} ${X+450} ${Y+70} ${X+520} ${Y+92}Q${X} ${Y+126} ${X-430} ${Y+92}Z`,'url(#heap)') +
-    before + glow(1560,280,360,230,'#e0566a',.5) + carmine(1500,270,.42,-6) +
+    before + glow(1560,280,360,230,'#e0566a',.5) + flat(carmine(1500,270,.42,-6)) +
     actor('bosun','bottom',206,668,290) + octopus('bottom',452,560,330,{ arms: { 1: { to: [[372,590],[320,560],[300,510],[326,480]] } } }) + actor('whisk','bottom',300,400,180,{ angle: 6 }))
 }

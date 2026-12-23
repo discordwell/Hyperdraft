@@ -18,7 +18,7 @@ try {
   for (const id of await page.evaluate(() => Stills.stills)) {
     const url = await page.evaluate((key) => {
       const canvas = document.body.appendChild(document.createElement("canvas"));
-      canvas.style.cssText = `position:absolute;inset:0;width:${{ cover: "1440px", pip: "1080px" }[key] ?? "1600px"};height:900px`;
+      canvas.style.cssText = `position:absolute;inset:0;width:${{ cover: "1440px", pip: "1080px", sea: "2000px" }[key] ?? "1600px"};height:900px`;
       const drawn = Stills.drawStill(key, canvas);
       canvas.remove();
       return drawn;
