@@ -253,9 +253,10 @@ describe("what the train takes, in its words", () => {
     expect(why("13@3,13@4")).toBe("Salvage Crew is laid twice");
     expect(why("13@3,3@3")).toBe("Salvage Crew and Headbutt are both on carriage 3: a carriage takes one card");
     expect(why("13@3,3@4")).toBe("laying Salvage Crew and Headbutt costs 2 energy: you have 1");
-    expect(why(":hb")).toBe("a highball costs 2 energy: you have 1");
+    expect(why("13@3:hb")).toBe("laying Salvage Crew costs 1 energy and the highball 1 more: you have 1");
+    x.f.energy = 0;
+    expect(why(":hb")).toBe("a highball costs 1 energy: you have 0");
     x.f.energy = 2;
-    expect(why("13@3:hb")).toBe("laying Salvage Crew costs 1 energy and the highball 2 more: you have 2");
     expect(why(":wo")).toBe("Wide open costs 3 energy: you have 2");
     expect(why("13@3:wo")).toBe("laying Salvage Crew costs 1 energy and Wide open 3 more: you have 2");
   });
@@ -267,13 +268,13 @@ describe("what the train takes, in its words", () => {
     expect(whistleProblem(x.ctx, `${CS}@1:wo`, named(x.f))).toBeNull();
   });
 
-  it("takes a lay on a coupled carriage under Swing Coupling, and a highball for 1 with Bigger Whistle", () => {
+  it("takes a lay on a coupled carriage under Swing Coupling, and a highball for nothing with Bigger Whistle", () => {
     const x = section9(2);
     x.f.fittings.add("swing_coupling");
     expect(whistleProblem(x.ctx, "13@1", named(x.f))).toBeNull();
     expect(whistleGrow(x.ctx, "")).toContain("13@1");
     x.f.fittings.add("bigger_whistle");
-    x.f.energy = 1;
+    x.f.energy = 0;
     expect(whistleProblem(x.ctx, ":hb", named(x.f))).toBeNull();
     expect(whistleEnds(x.ctx)).toEqual(["", ":hb"]);
     // Bigger Whistle makes the Highball cheaper, and Wide open is 3 still.
@@ -290,7 +291,9 @@ describe("the menu, the search's seeds and growth in every order", () => {
   it("lists the highball end only where it is paid for and runs a carriage or clears Drag", () => {
     expect(whistleEnds(section9(1).ctx)).toEqual([""]);
     expect(whistleEnds(section9(3).ctx)).toEqual(["", ":hb"]);
-    expect(whistleEnds(section9(2).ctx)).toEqual([""]);
+    const poor = section9(2);
+    poor.f.energy = 0;
+    expect(whistleEnds(poor.ctx)).toEqual([""]);
     const dragged = section9(1);
     dragged.ctx.s.drag = 1;
     expect(whistleEnds(dragged.ctx)).toEqual(["", ":hb"]);
@@ -313,7 +316,7 @@ describe("the menu, the search's seeds and growth in every order", () => {
     const x = section9(1);
     expect(whistleMenu(x.ctx)).toEqual(["", ...[CS, SH, HB[0]!, BR[1]!].flatMap((u) => [1, 2, 3, 4].map((fc) => `${u}@${fc}`))]);
     const two = section9(2);
-    expect(whistleMenu(two.ctx)).toEqual(["", ...[SC, HB[2]!, BR[2]!].flatMap((u) => [3, 4].map((fc) => `${u}@${fc}`))]);
+    expect(whistleMenu(two.ctx)).toEqual(["", ":hb", ...[SC, HB[2]!, BR[2]!].flatMap((u) => [3, 4].map((fc) => `${u}@${fc}`))]);
     two.f.energy = 0;
     expect(whistleMenu(two.ctx)).toEqual([""]);
     const copies = fakeFight();
@@ -324,6 +327,7 @@ describe("the menu, the search's seeds and growth in every order", () => {
 
   it("seeds the menu, then each kind in the hand alone on each open carriage, the highball's after, then Wide open's", () => {
     const x = section9(1);
+    x.f.energy = 1;
     const seeds = whistleSeeds(x.ctx, false);
     expect(seeds[0]).toBe("");
     expect(seeds).toHaveLength(1 + 4 * 4);
@@ -343,7 +347,7 @@ describe("the menu, the search's seeds and growth in every order", () => {
     const f = fakeFight();
     deal(f);
     f.hand = [HB[0]!, HB[1]!];
-    f.energy = 2;
+    f.energy = 1;
     const ctx = fakeCtx(f, { flatcars: 3 });
     expect(whistleSeeds(ctx, false)).toEqual(["", "1@1", "1@2", "1@3"]);
     expect(whistleSeeds(ctx, true)).toEqual(["", "1@1", "1@2", "1@3", "2@1", "2@2", "2@3"]);
@@ -358,7 +362,8 @@ describe("the menu, the search's seeds and growth in every order", () => {
     expect(whistleGrow(ctx, `${SH}@2`).sort()).toEqual([`${CS}@1,${SH}@2`, `${SH}@2,${CS}@3`, `${SH}@2,${CS}@4`, `${SC}@1,${SH}@2`, `${SH}@2,${SC}@3`, `${SH}@2,${SC}@4`].sort());
     expect(whistleGrow(ctx, `${CS}@1,${SH}@3`).sort()).toEqual([`${CS}@1,${SC}@2,${SH}@3`, `${CS}@1,${SH}@3,${SC}@4`].sort());
     // The highball rides along; what the energy cannot pay is not grown.
-    expect(whistleGrow(ctx, `${CS}@1:hb`)).toEqual([]);
+    expect(whistleGrow(ctx, `${CS}@1:hb`)).toContain(`${CS}@1,${SH}@2:hb`);
+    expect(whistleGrow(ctx, `${CS}@1,${SH}@2:hb`)).toEqual([]);
     f.energy = 5;
     expect(whistleGrow(ctx, `${CS}@1:wo`)).toContain(`${CS}@1,${SH}@2:wo`);
     f.energy = 3;
@@ -396,12 +401,12 @@ describe("the payload's name, read back", () => {
     x.f.energy = 9;
     const name = (p: string): string => whistleName(p, onScreen(x.f), (w) => whistlePrice(x.ctx, w));
     expect(name("")).toBe("End turn");
-    expect(name(":hb")).toBe("End turn and highball to activate the whole train again (2 energy, 2 Cinders)");
+    expect(name(":hb")).toBe("End turn and highball to activate the whole train again (1 energy, 2 Cinders)");
     expect(name(":wo")).toBe("End turn and go Wide open to set the whole train alight and activate it again (3 energy, 2 Cinders)");
-    expect(name(`${HB[0]}@3:hb`)).toContain("(3 energy, 2 Cinders)");
+    expect(name(`${HB[0]}@3:hb`)).toContain("(2 energy, 2 Cinders)");
     // A Spark Arrestor takes one off.
     x.f.fittings.add("spark_arrestor");
-    expect(name(":hb")).toContain("(2 energy, 1 Cinder)");
+    expect(name(":hb")).toContain("(1 energy, 1 Cinder)");
   });
 
   it("reads every payload of section 9's turns back from its name, and by plain names, case and spacing loose", () => {

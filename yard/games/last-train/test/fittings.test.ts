@@ -157,7 +157,7 @@ const DOES: Readonly<Record<FittingKey, () => void>> = {
     expect(beside("flying_switch", o, (f) => [train(f, f.s).flatcars, may(f, both(f))])).toEqual([[2, true], [3, false]]);
     expect(beside("flying_switch", { ...o, energy: 0 }, (f) => [may(f, `endTurn:${f.hand[0]}@1`), may(f, both(f))]), "the first alone costs nothing").toEqual([[true, false], [false, false]]);
   },
-  bigger_whistle: () => expect(beside("bigger_whistle", { cars: ["headbutt"], energy: 1 }, (f) => may(f, "endTurn::hb"))).toEqual([true, false]),
+  bigger_whistle: () => expect(beside("bigger_whistle", { cars: ["headbutt"], energy: 0 }, (f) => may(f, "endTurn::hb"))).toEqual([true, false]),
   ash_pan: () => expect(beside("ash_pan", { hand: ["cinder"] }, (f) => train(f, ends(f, `${f.hand[0]}@1`)).heat)).toEqual([2, 0]),
   calf_bell: () => {
     expect(beside("calf_bell", { cars: ["coal_shovel", "headbutt"] }, (f) => [foeHp(f, ends(f)), train(f, ends(f)).heat])).toEqual([[196, 3], [198, 3]]);

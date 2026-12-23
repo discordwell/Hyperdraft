@@ -122,7 +122,7 @@
     {
       "id": "train.highball",
       "by": "train",
-      "text": "Highball: pay 2 energy as you end your turn, and the train makes one more pass. Drag holds no carriage back in it, and is gone after it. It throws one Cinder onto your next draw for every two carriages that activated in it, rounded up.",
+      "text": "Highball: pay 1 energy as you end your turn, and the train makes one more pass. Drag holds no carriage back in it, and is gone after it. It throws one Cinder onto your next draw for every two carriages that activated in it, rounded up.",
       "kind": "exact",
       "examples": [
         "highball-runs-all",
@@ -442,7 +442,7 @@
     },
     {
       "n": 9,
-      "text": "A highball costs 2 energy, runs the whole train again at the whistle, ignores Drag and clears it.",
+      "text": "A highball costs 1 energy, runs the whole train again at the whistle, ignores Drag and clears it.",
       "rules": [
         "train.highball"
       ],

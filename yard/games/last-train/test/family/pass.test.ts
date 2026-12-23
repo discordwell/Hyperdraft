@@ -141,7 +141,7 @@ describe("Buffalo Gun: deal 18 damage; it sits out the next pass", () => {
   it("sits out a Highball as it would the turn's pass, and the Highball's price counts it out", () => {
     const { s } = stood(game, { hand: [], cars: ["steam_hammer", "headbutt", "headbutt"] });
     const next = ends(game, s).state;
-    expect(payloadsOf(game).name(":hb", () => "", read(next, game))).toContain("(2 energy, 1 Cinder)");
+    expect(payloadsOf(game).name(":hb", () => "", read(next, game))).toContain("(1 energy, 1 Cinder)");
     const { events } = ends(game, next, ":hb");
     expect(fired(events)).toEqual([2, 3, 1, 2, 3]);
   });

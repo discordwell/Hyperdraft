@@ -80,7 +80,7 @@ describe("promise 3: at the whistle the laid cards couple and each activates onc
 
 // ---- promise 9 -----------------------------------------------------------------------------------------------------
 
-/** Promise 9's example: a highball costs 2 energy, runs the whole train again at the whistle through Drag 2, and leaves Drag 0. */
+/** Promise 9's example: a highball costs 1 energy, runs the whole train again at the whistle through Drag 2, and leaves Drag 0. */
 function highballs(blow: Blow): void {
   const { f, ctx } = fight();
   car(ctx, f, 1, 1, "coal_shovel");
@@ -90,11 +90,11 @@ function highballs(blow: Blow): void {
   ctx.s.drag = 2;
   blow(ctx, pull("highball"));
   expect(fired(f)).toEqual([1, 2, 3, 4]);
-  expect([f.energy, ctx.s.drag, ctx.s.turn.highballs, told(f, "highball")]).toEqual([1, 0, [4], [4]]);
+  expect([f.energy, ctx.s.drag, ctx.s.turn.highballs, told(f, "highball")]).toEqual([2, 0, [4], [4]]);
   expect([ctx.s.heat, hp(f), f.block]).toEqual([1, 57, 2]);
 }
 
-describe("promise 9: a highball costs 2 energy, runs the whole train again at the whistle, ignores Drag and clears it", () => {
+describe("promise 9: a highball costs 1 energy, runs the whole train again at the whistle, ignores Drag and clears it", () => {
   it("promise 9: a highball through Drag 2 runs every carriage and leaves Drag 0", () => highballs(whistle));
   it("break: a highball that leaves Drag, caught by promise 9", () => {
     const leavesDrag: Blow = (ctx, w) => {
@@ -116,11 +116,11 @@ describe("promise 9: a highball costs 2 energy, runs the whole train again at th
     // The run: Coal Shovel, Heat 5; Steam Hammer, 16 and Heat 3; the crew sits out and draws nothing.
     runTrain(ctx, "run");
     expect([ctx.s.heat, hp(f), f.hand]).toEqual([3, 35, []]);
-    // She plays a Headbutt (29) and highballs with her last 2 energy; the card the crew draws waits for the next turn.
+    // She plays a Headbutt (29) and highballs with 1 of her last 2 energy; the card the crew draws waits for the next turn.
     playCard(ctx, held(f, 4, "headbutt"), 100);
     ctx.port.spendEnergy(1);
     whistle(ctx, pull("highball"));
-    expect([ctx.s.heat, hp(f), f.hand, ctx.s.next.draw, f.energy, ctx.s.drag, told(f, "highball")]).toEqual([4, 13, [4], 1, 0, 0, [3]]);
+    expect([ctx.s.heat, hp(f), f.hand, ctx.s.next.draw, f.energy, ctx.s.drag, told(f, "highball")]).toEqual([4, 13, [4], 1, 1, 0, [3]]);
   });
 });
 
@@ -212,7 +212,7 @@ describe("the whistle", () => {
     playCard(ctx, held(f, 4, "open_her_up"), null);
     whistle(ctx, pull("highball"));
     // Each run: the shovel, Open Her Up and the brace it fires behind it, which fires again in its turn; it throws 1.
-    expect([told(f, "highball"), told(f, "throw"), f.energy]).toEqual([[3, 3], [2], 2]);
+    expect([told(f, "highball"), told(f, "throw"), f.energy]).toEqual([[3, 3], [2], 3]);
   });
 });
 

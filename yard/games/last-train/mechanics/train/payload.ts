@@ -85,15 +85,13 @@ export function parsePayload(payload: string): Whistle | null {
 // ---- the price -----------------------------------------------------------------------------------------------------
 
 /** What a highball costs. */
-export function highballCost(ctx: TrainCtx, laying = 0): number {
-  const { highball, highballPer } = ctx.t;
-  const long = highballPer === 0 ? 0 : Math.max(0, Math.ceil((coupledCards(ctx).length + laying) / highballPer) - 1);
-  return holding(ctx, "highballCost", highball) + long;
+export function highballCost(ctx: TrainCtx): number {
+  return holding(ctx, "highballCost", ctx.t.highball);
 }
 
 /** What the lever costs at a notch. Wide open is `wideOpen` more than a highball, and what makes a highball cheaper leaves it at that: at 2 energy it ended a boss on turn 2, with two cards laid the same turn. */
-export function leverCost(ctx: TrainCtx, lever: Lever, laying = 0): number {
-  return lever === "end" ? 0 : lever === "wide" ? ctx.t.highball + ctx.t.wideOpen : highballCost(ctx, laying);
+export function leverCost(ctx: TrainCtx, lever: Lever): number {
+  return lever === "end" ? 0 : lever === "wide" ? ctx.t.highball + ctx.t.wideOpen : highballCost(ctx);
 }
 
 // ---- what the train takes ------------------------------------------------------------------------------------------
@@ -115,7 +113,7 @@ export function whistleProblem(ctx: TrainCtx, payload: string, name: Namer): str
   }
   if (w.lever === "wide" && lays.length + ctx.s.laid.length === 0 && coupledCards(ctx).length === 0) return "Wide open sets your carriages alight: none holds a card";
   if (w.lever === "wide" && holdsNow(ctx, "noWideOpen")) return "the lever has no Wide open on this train";
-  const lever = leverCost(ctx, w.lever, lays.length);
+  const lever = leverCost(ctx, w.lever);
   const energy = ctx.port.energy();
   if (laying + lever <= energy) return null;
   const parts = [
@@ -249,7 +247,7 @@ function highballCars(ctx: TrainCtx, lays: readonly Lay[]): number {
 export function whistlePrice(ctx: TrainCtx, w: Whistle): WhistlePrice {
   const laying = w.lays.reduce((n, l, nth) => n + layCost(ctx, l.card, nth), 0);
   if (w.lever === "end") return { energy: laying, cinders: null };
-  return { energy: laying + leverCost(ctx, w.lever, w.lays.length), cinders: cindersThrown(highballCars(ctx, w.lays), ctx.ash, holding(ctx, "fewerCinders", 0)) };
+  return { energy: laying + leverCost(ctx, w.lever), cinders: cindersThrown(highballCars(ctx, w.lays), ctx.ash, holding(ctx, "fewerCinders", 0)) };
 }
 
 /** A price as the name ends: " (2 energy, 3 Cinders)"; "" for an end that costs nothing and throws nothing. */

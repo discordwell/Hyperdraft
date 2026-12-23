@@ -13,11 +13,11 @@ export const TRAIN_TUNING: TrainTuning = {
   layFloor: 1,
   // 3.4, 14 decision 2, fork F1.
   firesAtCoupling: true,
-  // 3.4, 14 decision 4, fork F2.
-  highball: 2,
-  highballPer: 0,
-  // Wide open is a highball and a fire: 1 more. At 2 more it needs a turn saved for, and is pulled a third as often.
-  wideOpen: 1,
+  // 3.4, 14 decision 4, fork F2. At 2 a highball was the best end of 1 turn in 12, since the energy buys two cards; at 1
+  // it is of 1 in 5 (players/levers.ts, three trains, three acts).
+  highball: 1,
+  // Wide open is a highball and a fire: a full turn's energy.
+  wideOpen: 2,
   // What a carriage that burns up does to every foe.
   burnUp: 3,
   // 3.3, LN285 fork chain: closed on `loop` by T5 r1 (bible/forks.json `settled`): the Works deck's best turn 76 against

@@ -47,7 +47,7 @@ export const FITTINGS = {
   brass_bell: { name: "Cowbell", rarity: "uncommon", rules: [{ do: "while", what: "twice", who: { first: 1 } }] },
   swing_coupling: { name: "Swing Coupling", rarity: "uncommon", rules: [{ do: "while", what: "swingLay" }] },
   flying_switch: { name: "Flying Switch", rarity: "uncommon", rules: [{ do: "while", what: "freeLays", first: 1 }, { do: "while", what: "moreCars", n: -1 }] },
-  bigger_whistle: { name: "Bigger Whistle", rarity: "uncommon", rules: [{ do: "while", what: "highballCost", n: 1 }] },
+  bigger_whistle: { name: "Bigger Whistle", rarity: "uncommon", rules: [{ do: "while", what: "highballCost", n: 0 }] },
   ash_pan: { name: "Ash Pan", rarity: "uncommon", rules: [{ do: "while", what: "cinderHeat", n: 2 }] },
   calf_bell: { name: "Calf Bell", rarity: "uncommon", rules: [{ do: "while", what: "twice", who: "rear" }] },
   steam_dome: { name: "Steam Dome", rarity: "uncommon", rules: [{ do: "on", hears: "spent", atLeast: 6, then: [{ do: "energy", n: 1 }] }] },

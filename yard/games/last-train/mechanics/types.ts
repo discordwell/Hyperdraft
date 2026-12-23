@@ -577,8 +577,6 @@ export type TrainTuning = {
   readonly firesAtCoupling: boolean;
   /** 3.4, fork F2: the highball's energy. */
   readonly highball: number;
-  /** A highball costs 1 more for each so many carriages with a card, past the first so many; 0: it costs the same whatever the train. */
-  readonly highballPer: number;
   /** What Wide open costs over a highball; the damage a car that burns up deals every foe. */
   readonly wideOpen: number;
   readonly burnUp: number;
