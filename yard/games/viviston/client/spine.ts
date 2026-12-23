@@ -67,7 +67,7 @@ export const SPINE_CSS = `${CHART_CSS}
 .pl-head > span { text-shadow: none; color: #d9bcb8; }
 .hf[data-page="chart"] .hf-undo.hf-undo:disabled { visibility: hidden; }
 /* The city hangs in the dark without a box, and goes over into it (asked for so, 2026-12-23). */
-.pl-city { background: none; border: 0; box-shadow: none; color: var(--game-chalk); } .pl-city > span { -webkit-mask-image: radial-gradient(closest-side, #000 46%, transparent); mask-image: radial-gradient(closest-side, #000 46%, transparent); }
+.pl-city { background: none; border: 0; box-shadow: none; color: var(--game-chalk); /* an orbit goes by behind the words */ text-shadow: 0 0 2px #180a1a, 0 0 4px #180a1a, 0 0 6px #180a1a, 0 0 10px #180a1a; } .pl-city > span { -webkit-mask-image: radial-gradient(closest-side, #000 46%, transparent); mask-image: radial-gradient(closest-side, #000 46%, transparent); }
 `;
 
 /** The title of the trial: what the ways on are stands in the middle over all of them, under her and on the dark (asked for so, 2026-12-23). */
