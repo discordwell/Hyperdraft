@@ -11,7 +11,8 @@ import type { Pt, Step, Way } from "./measure.ts";
 import { TAU, along, clamp, lerp, reachX, smooth } from "./measure.ts";
 import type { Actor, Drop, LaneNow, Moving, Scene } from "./scene.ts";
 import { follow } from "./scene.ts";
-import type { Spot } from "./cast.ts";
+import type { Dot, Spot } from "./cast.ts";
+import { markOf } from "./skin-blows.ts";
 import { late } from "./skin-paint.ts";
 import { animal } from "./stand.ts";
 
@@ -19,8 +20,8 @@ import { animal } from "./stand.ts";
 type Heading = Pt & Pick<Step, "dx" | "dy">;
 /** A blow where it has landed: which way it went, how hard, and how long the water stood still for it. */
 export type Contact = Pt & { readonly who: FigureId; readonly at: number; readonly dx: number; readonly dy: number; readonly k: number; readonly hold: number; readonly hers: boolean; readonly seed: number };
-/** What it leaves on a body for a while: where, how large and how long, and what made it. */
-export type Mark = { readonly on: Spot; readonly at: number; readonly k: number; readonly r: number; readonly secs: number; readonly by: Strikes };
+/** What it leaves on a body for a while: where, what it looks like, and for how long. */
+export type Mark = { readonly on: Spot; readonly at: number; readonly secs: number; readonly look: readonly Dot[] };
 /** How a body strikes: it goes down its way itself, mouth first; it throws an arm or a thread down it; it goes down it and brings its tail over; or it has a way of its own, drawn elsewhere (a flock's bird, Holdfast's arms). */
 export type Strikes = "darts" | "throws" | "sweeps" | "own";
 /** What one throws, and how far down the way the end of it is. */
@@ -332,7 +333,7 @@ function marked(s: Scene, a: Actor, q: Heading, k: number, who: Actor | undefine
   // No larger than the mouth that made it.
   const r = Math.min((15 + 17 * k) * Math.min(1, a.h / 150 + 0.3), who === undefined ? 14 : 5 + who.h * 0.15);
   const on = s.spot(a.id, q, r, all.map((x) => x.on())) ?? s.spot(a.id, q, r, []);
-  if (on !== null) s.blows.marks.set(a.id, [...all, { on, at: s.clock, k, r, secs: MARKED[a.side === "hers" ? "hers" : "theirs"], by: who !== undefined && CLAWS.includes(animal(who.art)) ? "sweeps" : by }]);
+  if (on !== null) s.blows.marks.set(a.id, [...all, { on, at: s.clock, secs: MARKED[a.side === "hers" ? "hers" : "theirs"], look: markOf(who !== undefined && CLAWS.includes(animal(who.art)) ? "sweeps" : by, r, k) }]);
 }
 
 export function stepBlows(s: Scene, dt: number): void {

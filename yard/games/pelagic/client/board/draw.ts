@@ -25,7 +25,7 @@ import { paintBossOver, paintBossUnder, paintBossWater, withBoss } from "./skin-
 import { paintBottomOver, paintBottomUnder, paintBottomWater, slidesOff, thins } from "./skin-bottom.ts";
 import { paintEndOver, paintEndUnder } from "./skin-end.ts";
 import { paintHeld } from "./skin-holdfast.ts";
-import { paintBlows, paintLimb } from "./skin-blows.ts";
+import { paintBlows, paintLimb, soreness } from "./skin-blows.ts";
 import { paintOwnOver, paintOwnUnder } from "./skin-own.ts";
 import { paintSparksOver, paintSparksUnder, paintSparksWater } from "./skin-sparks.ts";
 import { buttonAt, homes, isUnder, postOf, struckAt, width, folds } from "./stand.ts";
@@ -60,7 +60,8 @@ export function figureOfActor(a: Actor, s: Scene): Figure {
     pale: Math.max(end?.pale ?? 0, a.end === null ? (a.flash > 0.04 ? 1 + 0.96 * clamp(a.flash) : 0) : 2 * flashOf(a.end, clock), 0.86 * clamp(a.dead), 0.72 * clamp(a.wan), a.side === "hers" && a.id !== FIG.hero ? 0.1 * Math.min(5, s.holes.get(a.id) ?? 0) : 0),
     glass: clamp(a.glass),
     dark: clamp(a.haunt),
-    ...(end === null ? {} : { eye: true, ...(end.apart > 0 ? { apart: { k: end.apart, long: a.w, up: a.end!.goes === "up" } } : {}) }),
+    ...(s.blows.marks.has(a.id) ? { sores: s.blows.marks.get(a.id)!.map((q) => ({ on: q.on, look: q.look, alpha: soreness(q, s.clock) })) } : {}),
+    ...(end === null ? {} : { eye: true, ...(end.apart > 0 ? { apart: { k: end.apart, long: a.w, up: a.end!.goes === "up", ...(a.end!.each === undefined ? {} : { flat: a.end!.each }) } } : {}) }),
   };
 }
 
@@ -537,11 +538,13 @@ function ink(g: G, s: Scene): void {
 }
 
 /** What each blow takes, as it lands: over everything. */
+/** How much larger than any other number the one that beat the hunter is. */
+const LAST = 2.8;
 function losses(g: G, s: Scene): void {
   const px = Math.max(34, 22 / s.m.k);
   // On a phone that writes a rule along the top of the water, none goes up behind that.
   const top = folds(s.board, s.m) ? 58 + px * 0.5 + 24 / s.m.k : 0;
-  for (const d of s.drops) loss(g, d.x, Math.max(top, d.y), d.s, px * (1 + 0.7 * (d.hard ?? 0)), d.good ? WATER.foeLoss : LOSS, d.age / 1.1, d.hard !== undefined);
+  for (const d of s.drops) loss(g, d.x, Math.max(top, d.y), d.s, px * (d.last === true ? LAST : 1 + 0.7 * (d.hard ?? 0)), d.good ? WATER.foeLoss : LOSS, d.age / 1.1, d.hard !== undefined);
 }
 
 /** What an Act does, for its button's picture. */

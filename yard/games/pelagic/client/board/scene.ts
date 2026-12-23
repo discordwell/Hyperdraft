@@ -11,8 +11,11 @@ import { figureOf } from "../../skin/roster.ts";
 import { readComes, refOf } from "../beats.tsx";
 import type { Colour, OrderChoice, StrikeRef } from "../shape.tsx";
 import { FIG } from "../shape.tsx";
+import { FIGHTS } from "../../content/keys.ts";
 import type { Goes } from "../../skin/goes.ts";
-import { HOLDS, LANDS, OWN_END, goesOf } from "../ends.ts";
+import { beatenAt } from "../beaten-at.ts";
+import { HOLDS, LANDS, OWN_END, goesOf, huntOf } from "../ends.ts";
+import { goesDown } from "../turns-won.ts";
 import type { Board, Fish, Kin, Rider } from "./board.ts";
 import type { BossNow } from "./boss.ts";
 import { burned, dashes, frontOf, glances, lands, newBlows, rushes, stepBlows, stillBlows, whenAt, windsUp } from "./blows.ts";
@@ -167,7 +170,7 @@ export type Whip = { readonly to: FigureId; readonly at: number; readonly out: n
 /** A mote of what happens; an `ember` goes where it is sent. */
 export type Bit = { readonly kind: "spark" | "bubble" | "ring" | "mend" | "ember"; x: number; y: number; vx: number; vy: number; readonly r: number; readonly life: number; age: number; readonly col?: string; readonly to?: Pt };
 /** A number that flies: what a blow takes, or what is gained. `count`: a long chain's, which goes on adding up. */
-export type Drop = { x: number; y: number; s: string; readonly good: boolean; age: number; readonly count?: string; /** How hard the blow was that took it, 0 to 1. */ readonly hard?: number; /** Whom a blow took it of, and where it makes room for those after it. */ readonly of?: FigureId; to?: Pt };
+export type Drop = { x: number; y: number; s: string; readonly good: boolean; age: number; readonly count?: string; /** How hard the blow was that took it, 0 to 1. */ readonly hard?: number; /** Whom a blow took it of, and where it makes room for those after it. */ readonly of?: FigureId; to?: Pt; /** It beat the hunter. */ last?: true };
 
 /** What a chain's numbers are numbers of. */
 export type Tally = "grow" | "hit" | "hurt" | "food";
@@ -248,9 +251,8 @@ export class Scene {
   readonly blows: BlowsNow = newBlows();
   /** What an animal strikes with (cast.ts `fore`). */
   fore: (art: string) => Fore = () => FORE;
-  /** Where on a body a blow is, and the picture the bodies are in (cast.ts `spot`). */
+  /** Where on a body a blow is (cast.ts `spot`). */
   spot: Cast["spot"] = () => null;
-  bodies: HTMLCanvasElement | null = null;
   /** What moves of the rules of the Bottom's hunts (bottom.ts). */
   readonly bottom: BottomNow = newBottom();
   /** What the replay has told so far of what the hunter's rule counts and of her places; between replays the board's own. */
@@ -2045,9 +2047,17 @@ export class Scene {
     a.tween = null;
     const lies = LIES[goes];
     const its = OWN_END[this.board.hunter?.foe.enemy as string];
-    const to = { x: a.x + lies.on, y: goes === "up" ? 26 : this.m.food.y - a.h * lies.high, rot: lies.rot + (its?.lean ?? 0) };
+    const to = { x: a.x + lies.on, y: goes === "up" ? 26 : this.m.food.y - a.h * (its?.each === undefined ? lies.high : 0.1), rot: lies.rot + (its?.lean ?? 0) };
     const [hold, lands] = this.calm ? [0, 0] : [secs * HOLDS, secs * LANDS];
-    a.end = { goes, at: this.clock, hold, secs: lands, rest: secs - lands, from: { x: a.x, y: a.y, rot: a.rot }, to, long: a.w, seed: a.seed };
+    a.end = { goes, at: this.clock, hold, secs: lands, rest: secs - lands, from: { x: a.x, y: a.y, rot: a.rot }, to, long: a.w, seed: a.seed, ...(its?.each === undefined ? {} : { each: its.each }) };
+    // The number of the blow is the one there is to read: what came before it here makes way.
+    const last = this.drops.findLast((d) => d.good && d.age < 0.3);
+    if (last !== undefined) {
+      last.last = true;
+      this.drops = this.drops.filter((d) => d === last || !d.good || Math.hypot(d.x - last.x, d.y - last.y) > 260);
+    }
+    const { m } = this, hunt = huntOf(this.board.hunter!.foe.enemy as string), one = FIGHTS.find((f) => f.key === hunt)?.tier === "normal";
+    goesDown({ now: () => ({ x: a.x / m.W, y: a.y / m.H, long: a.w / m.W }), then: (w, h) => beatenAt(hunt, { w, h }, m.phone, m.phone && one) });
     if (this.board.hunter?.fate?.word === "clasp") {
       letGo(this, a);
       this.parts();
