@@ -1,6 +1,6 @@
-// The run's first trophy (2026-12-23): after the first fight, a storeroom of low security that nobody guards. Three wire
-// lockers stand open with a thing in each (low-security.tsx draws them), and he takes one or leaves them. As he takes one
-// the shutters of the others drop, so the press that takes it goes on once they are down.
+// Where a trophy is chosen (2026-12-23): in wire lockers that stand open with nobody by them, a thing in each
+// (low-security.tsx draws them), the first one's in a storeroom of low security. He takes one or leaves them. As he takes
+// one the shutters of the others drop, so the press that takes it goes on once they are down.
 
 import type { CSSProperties, MouseEvent } from "react";
 import { useEffect, useRef, useState } from "react";
@@ -73,8 +73,8 @@ function InLocker(props: { readonly t: TrophyOffered; readonly size: Size; reado
   );
 }
 
-/** The row of lockers `w` by `h` with what stands in them; `label` names the page to what reads it (the sign alone is seen). */
-export function Storeroom(props: { readonly things: readonly TrophyOffered[]; readonly label: string; readonly w: number; readonly h: number; readonly form: LockerForm }) {
+/** The row of lockers `w` by `h` with what stands in them; `label` names the page to what reads it (its `sign` alone is seen). */
+export function Storeroom(props: { readonly things: readonly TrophyOffered[]; readonly sign: string; readonly label: string; readonly w: number; readonly h: number; readonly form: LockerForm }) {
   const { things, w, h, form } = props;
   const store = useStore();
   const moves = useMoves();
@@ -94,7 +94,7 @@ export function Storeroom(props: { readonly things: readonly TrophyOffered[]; re
   const inside = lockersInside(w, h, things.length);
   return (
     <div data-region="options" role="group" aria-label={props.label} style={{ flex: "none", width: w, height: h }}>
-      <Lockers w={w} h={h} taken={taken} still={!moves}>
+      <Lockers sign={props.sign} w={w} h={h} taken={taken} still={!moves}>
         {things.map((t, i) => (
           <div key={t.relic} data-trophy-of={t.relic} onClickCapture={hold(i)} style={{ width: "100%", height: "100%" }}>
             <InLocker t={t} size={inside[i]!} form={form} out={taken === i} />

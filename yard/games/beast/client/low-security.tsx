@@ -1,5 +1,5 @@
-// The low-security storeroom (the page after the first fight, one trophy of three): a row of wire lockers standing open
-// in the corridor of the Deep Cells, the guard's stool beside them with nobody on it, his keys still in a door. As one
+// Where the trophies lie (after the first fight, a storeroom of low security; storeroom.tsx): a row of wire lockers standing
+// open in the corridor, the guard's stool beside them with nobody on it, his keys still in a door. As one
 // thing is taken the shutters of the others drop. On a phone the wall has no room for the stool: the cap lies on the
 // lockers. The picture says all of it; the sign is its only words.
 
@@ -12,9 +12,6 @@ type Rect = { readonly x: number; readonly y: number; readonly w: number; readon
 
 /** How long the other lockers' shutters take to drop. */
 export const SHUTTER_MS = 420;
-
-/** Exact wording (the coordinator, 2026-12-23, ADDENDUM-282). */
-const SIGN = "LOW SECURITY";
 
 const { deep, steel, light } = DEEP_CELLS;
 const TALL = 1.9;
@@ -59,14 +56,14 @@ export function lockersInside(w: number, h: number, n: number): readonly Rect[] 
   return plan(w, h, n).inside;
 }
 
-/** The wall of `n` lockers, one for each child, each child inside its own. `still`: his motion is off. */
-export function Lockers(props: { readonly w: number; readonly h: number; readonly taken: number | null; readonly children: readonly ReactNode[]; readonly still?: boolean }) {
+/** The wall of lockers under its sign, one for each child, each child inside its own. `still`: his motion is off. */
+export function Lockers(props: { readonly sign: string; readonly w: number; readonly h: number; readonly taken: number | null; readonly children: readonly ReactNode[]; readonly still?: boolean }) {
   const { w, h, taken } = props;
   const n = props.children.length;
   const p = plan(w, h, n);
   return (
     <div data-lockers="" style={{ position: "relative", width: w, height: h, flex: "none" }}>
-      <Painted w={w} h={h} of={`lockers ${n}`} draw={(b, pen) => wall(b, pen, p, h)} />
+      <Painted w={w} h={h} of={`lockers ${n} ${props.sign}`} draw={(b, pen) => wall(b, pen, p, h, props.sign)} />
       {p.inside.map((r, i) => (
         <div key={i} data-locker={i} style={{ position: "absolute", left: r.x, top: r.y, width: r.w, height: r.h }}>
           {props.children[i]}
@@ -115,7 +112,7 @@ function wire(b: Brush, box: Rect, gap: number, thick: number, dark: string, lit
     }
 }
 
-function wall(b: Brush, pen: Pen, p: Plan, h: number): void {
+function wall(b: Brush, pen: Pen, p: Plan, h: number, words: string): void {
   const { u } = p;
   const floor = h - p.foot * 0.55;
   const first = p.inside[0], last = p.inside.at(-1);
@@ -134,7 +131,7 @@ function wall(b: Brush, pen: Pen, p: Plan, h: number): void {
   for (const r of p.inside) locker(b, p, r, floor);
   if (p.door > 0) for (const [i, r] of p.inside.entries()) door(b, p, r, floor, i === p.inside.length - 1);
   else keys(b, last.x - p.post * (p.inside.length > 1 ? 1 : 0.5), last.y + last.h * 0.12, 0.62);
-  sign(b, p.sign, first.y - p.box);
+  sign(b, p.sign, first.y - p.box, words);
   if (p.stool !== null) stool(b, p.stool);
   else cap(b, right - 34, first.y - p.box - 1, 0.42);
 }
@@ -247,7 +244,7 @@ function keys(b: Brush, x: number, y: number, u: number): void {
 const CHIP = "M-9 1C-8-5-4-4-2-7 1-8 3-4 7-4 10-1 7 2 8 4 4 7 1 4-2 6-5 7-7 4-9 1Z";
 
 /** Enamel on steel, hung over the lockers: bottle green inside a cream line, chipped at its edge. */
-function sign(b: Brush, r: Rect, top: number): void {
+function sign(b: Brush, r: Rect, top: number, words: string): void {
   const { x, y, w, h } = r;
   const s = h / 74;
   for (const at of [x + w * 0.12, x + w * 0.88]) b.rect(at - 4 * s, y + h - 4 * s, 8 * s, top - y - h + 6 * s, "#0a1c2a");
@@ -255,7 +252,7 @@ function sign(b: Brush, r: Rect, top: number): void {
   b.round(x + 2 * s, y + 2 * s, w - 4 * s, h - 7 * s, 8 * s, b.shade(y, y + h, "#2f8b74", "#176051", "#0e4a40"));
   b.round(x + 8 * s, y + 8 * s, w - 16 * s, h - 19 * s, 4 * s, "#f2ecd2");
   b.round(x + 11 * s, y + 11 * s, w - 22 * s, h - 25 * s, 3 * s, b.shade(y, y + h, "#25806b", "#15594c"));
-  b.text(SIGN, x + w / 2, y + h * 0.63, 41 * s, "#fff5d8");
+  b.text(words, x + w / 2, y + h * 0.63, Math.min(41, 520 / words.length) * s, "#fff5d8");
   b.shape("#ffffff1c", [x + w * 0.1, y + 3 * s], [x + w * 0.34, y + 3 * s], [x + w * 0.27, y + h - 6 * s], [x + w * 0.03, y + h - 6 * s]);
   for (const [cx, cy, size] of [[0.024, 0.93, 1], [0.972, 0.07, 0.9], [0.6, 0.97, 0.6]] as const) {
     b.form("#0c2622", CHIP, x + w * cx, y + (h - 6 * s) * cy, size * s, ["#f2ecd2", 1.6]);

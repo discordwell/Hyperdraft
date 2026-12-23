@@ -201,7 +201,6 @@ describe("the run's pages on a phone", () => {
         bar: barNeedsOf(o, true),
         cell: shutInOf(o).length > 0,
         cards: parts.cards.length,
-        trophies: parts.trophies.map((t) => `${t.name} ${t.text}`),
         paid: o.paid !== undefined,
         ways: parts.plain.length,
         bag: bagWords(o, 1, true),

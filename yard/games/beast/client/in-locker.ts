@@ -12,6 +12,8 @@ export type InLocker = { readonly name: number; readonly words: number; readonly
 export const TAKE = { desk: { h: 34 }, phone: { w: 52, h: TAP } } as const;
 
 const PAD = { desk: 10, phone: 4 } as const;
+/** The most a thing is drawn: something he can carry off, however wide its locker. */
+const THING_MOST = 300;
 const NAMES = [15, 14, 13, 12] as const;
 const WORDS = [16, 15, 14, 13, 12] as const;
 
@@ -24,7 +26,7 @@ export function inLocker(t: Tagged, { w, h }: Size, form: LockerForm): InLocker 
   const head = form === "desk" ? wrap(t.name, name, across, "display").lines * lineH(name) + TAKE.desk.h + pad : TAP;
   const tall = (px: number): number => head + wrap(t.text, px, across).lines * lineH(px) + 3 * pad;
   const words = form === "desk" ? (WORDS.find((px) => tall(px) <= h * 0.55) ?? 12) : 12;
-  return { name, words, pad, tag: tall(words), thing: Math.max(0, Math.min(w - 12, h - tall(words) - 8)) };
+  return { name, words, pad, tag: tall(words), thing: Math.max(0, Math.min(w - 12, h - tall(words) - 8, THING_MOST)) };
 }
 
 /** TAKE on a phone, from the locker's own corner. */

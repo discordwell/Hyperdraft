@@ -101,6 +101,7 @@ import {
   offerWords,
   overOf,
   owedNow,
+  lockerSign,
   rewardHeading,
   rewardParts,
   route,
@@ -859,8 +860,16 @@ describe("the storeroom and the machine", () => {
     expect(rewardHeading(page("prizeRelic"))?.words).toMatch(/^The Stores/);
   });
 
+  it("stands every trophy that is offered in lockers under the sign of their place: the Stores', a Hard fight's", () => {
+    for (const [p, sign] of [["opening", "LOW SECURITY"], ["prizeRelic", "THE STORES"], ["eliteRelic", "HIGH SECURITY"]] as const) {
+      const o = page(p);
+      expect(lockerSign(o), p).toBe(sign);
+      expect(renderPage(PAGES.get(p)!).split("data-locker=").length - 1, p).toBe(rewardParts(modelOf(o)).trophies.length);
+    }
+  });
+
   it("drops the shutters of the others as he takes one, and none before", () => {
-    const shutters = (taken: number | null): readonly string[] => [...renderToStaticMarkup(createElement(Lockers, { w: 1000, h: 500, taken, still: true, children: [1, 2, 3].map((k) => createElement("i", { key: k })) })).matchAll(/data-shutter="([a-z]+)"/g)].map((m) => m[1]!);
+    const shutters = (taken: number | null): readonly string[] => [...renderToStaticMarkup(createElement(Lockers, { sign: "LOW SECURITY", w: 1000, h: 500, taken, still: true, children: [1, 2, 3].map((k) => createElement("i", { key: k })) })).matchAll(/data-shutter="([a-z]+)"/g)].map((m) => m[1]!);
     expect(shutters(null)).toEqual(["up", "up", "up"]);
     expect(shutters(1)).toEqual(["down", "up", "down"]);
   });

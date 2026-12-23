@@ -42,7 +42,6 @@ import type { ScenePicture } from "../../../packages/shell/src/ui/Frame.tsx";
 import { SCENE_ROWS, ScenePanel, SceneWindow } from "../../../packages/shell/src/ui/Frame.tsx";
 import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
 import { windowWhole } from "../../../packages/shell/src/ui/card/Card.tsx";
-import { ThingOffer, offerWidth } from "../../../packages/shell/src/ui/Offer.tsx";
 import { valueField } from "../../../packages/shell/src/ui/plate/PlateParts.tsx";
 import { BarItem, PROGRESS_H } from "../../../packages/shell/src/ui/RunBar.tsx";
 import { ScrollMore } from "../../../packages/shell/src/ui/ScrollMore.tsx";
@@ -88,7 +87,7 @@ import type { BeastObs, GlyphName, Model, Msg, Paid, Shape } from "./shape.tsx";
 import { ART, CONTROL, DRAWER, HERO, HERO_ART, VALUE, ZONE } from "./shape.tsx";
 import type { CardNumber } from "./table.tsx";
 import { cardNumbers, faceOf, forThisFight, loudFace, pileCards, raisedNumbers } from "./table.tsx";
-import { keepWords, thingAttr, trophyPage } from "./wiki.tsx";
+import { thingAttr } from "./wiki.tsx";
 import { useSaid } from "./phone/words.tsx";
 import { TAP } from "./phone/rect.tsx";
 import { PhoneBar, PhoneCardTabs, PhoneMapDrawer, PhonePileDrawer, PhonePinnedBlock, PhoneReward, PhoneRun, PhoneShop, PhoneStudy, drawerBodyW } from "./phone/views.tsx";
@@ -745,11 +744,6 @@ function BonusDone(props: { readonly b: BonusTaken }) {
   );
 }
 
-/** A trophy offered, drawn as what it is: its picture, its name and what it does, the whole the button that keeps it. */
-function TrophyOffer(props: { readonly t: TrophyOffered; readonly n: number }) {
-  return <ThingOffer thing={{ picture: `relic/${props.t.relic}`, name: props.t.name, text: props.t.text }} actionKey={props.t.k} width={offerWidth(props.n)} take={keepWords(props.t)} moveOn="relic" />;
-}
-
 /**
  * A line of the story said over a page between fights, whole and in its speaker's name, in the caption's inks: not a
  * caption said over the stage, so it is not cut to a caption's twelve words. Regression (the cold read, T7 r1 p1,
@@ -786,7 +780,7 @@ export function Heading(props: { readonly glyph: GlyphName; readonly words: stri
 export function rewardHeading(o: (Observation & { readonly wonLast?: string | null }) | null): { readonly glyph: GlyphName; readonly words: string } | null {
   if (o === null || o.screen.view !== "reward") return null;
   // The run's own first choice (LN125, content `firstChoice`): the game's words for it, never a fight's reward's or the
-  // Stores'. They name the page to what reads it; the lockers' sign is all it shows (storeroom.tsx).
+  // Stores'. A trophy's words name the page to what reads it; the lockers' sign is all it shows (`lockerSign`).
   const opening = wordsOf(gameAt(o)).opening;
   if (o.screen.opening === true && opening !== undefined) return { glyph: "trophy", words: opening };
   const c = o.screen.choice.choice;
@@ -802,6 +796,17 @@ export function rewardHeading(o: (Observation & { readonly wonLast?: string | nu
   const room = c === "bossRelic" ? bossRoom(o) : null;
   if (room !== null) return { glyph: "boss", words: `${room}'s room: ${pick}` };
   return { glyph: "trophy", words: one ? "A trophy" : "Pick a trophy" };
+}
+
+/**
+ * The sign over the lockers a trophy is taken from (storeroom.tsx): the place they stand in. Exact wording asked for,
+ * 2026-12-23: "LOW SECURITY" over the run's first. After a Hard fight they are those of what is held harder.
+ */
+export function lockerSign(o: BeastObs): string {
+  if (o.screen.view !== "reward" || o.screen.opening === true) return "LOW SECURITY";
+  if (o.screen.choice.choice === "prizeRelic") return "THE STORES";
+  const room = o.screen.choice.choice === "bossRelic" ? bossRoom(o) : null;
+  return room === null ? "HIGH SECURITY" : `${room}'s room`.toUpperCase();
 }
 
 /** The boss just beaten, by name: the fight the reward follows (`wonLast`), else the act's last stop as the plan names it. */
@@ -894,6 +899,9 @@ export function CellsPaid(props: { readonly paid: Paid }) {
 /** The widest a card offered after a fight is drawn, and what stands on the page with the cards: its lines, its pay, SKIP. */
 const REWARD_W = 208;
 const REWARD_REST = 200;
+/** What the lockers leave under them on a trophy's page: the pay's row and the bonus's. */
+const PAID_H = 34;
+const BONUS_H = 56;
 /** The fight's cells over the cards they gave (offer.tsx `CardsCell`): a share of what the page has left, never so low that nobody in them is known. */
 export const rewardCellH = (room: { readonly h: number }): number => Math.round(Math.max(56, Math.min(150, (room.h - REWARD_REST) * 0.27)));
 
@@ -911,7 +919,6 @@ function Reward(props: Dressed) {
   const parts = rewardParts(props.model);
   const o = pageObs(props.model);
   const head = rewardHeading(o);
-  const opening = o?.screen.view === "reward" && o.screen.opening === true;
   const shut = shutInOf(o);
   const taken = bonusTaken(props.model);
   return (
@@ -921,8 +928,8 @@ function Reward(props: Dressed) {
         const size = rewardSize(parts.cards.length, { w: room.w, h: room.h - cellH });
         return (
         <>
-          {opening && parts.trophies.length > 0 && <Storeroom things={parts.trophies} label={head?.words ?? ""} w={room.w} h={room.h - FOOT_H - GAP} form="desk" />}
-          {!opening && head !== null && <Heading glyph={head.glyph} words={head.words} />}
+          {o !== null && parts.trophies.length > 0 && <Storeroom things={parts.trophies} sign={lockerSign(o)} label={head?.words ?? ""} w={room.w} h={room.h - FOOT_H - GAP - (o.paid === undefined ? 0 : PAID_H + GAP) - (parts.bonus.length > 0 || taken !== null ? BONUS_H + GAP : 0)} form="desk" />}
+          {parts.trophies.length === 0 && head !== null && <Heading glyph={head.glyph} words={head.words} />}
           {o?.paid !== undefined && <CellsPaid paid={o.paid} />}
           {parts.cards.length > 0 && (
             <div className="col" style={{ flex: "none", alignItems: "center", gap: 8 }}>
@@ -931,13 +938,6 @@ function Reward(props: Dressed) {
             </div>
           )}
           {o !== null && parts.cards.length > 0 && <BagLine o={o} by={1} said style={{ maxWidth: 560, flex: "none" }} />}
-          {!opening && parts.trophies.length > 0 && (
-            <div data-region="options" className="row" style={{ width: "100%", gap: 18, alignItems: "stretch", justifyContent: "center", flexWrap: "nowrap" }}>
-              {parts.trophies.map((t) => (
-                <TrophyOffer key={t.relic} t={t} n={parts.trophies.length} />
-              ))}
-            </div>
-          )}
           {(parts.bonus.length > 0 || taken !== null) && (
             <div data-region="bonus" className="row" style={{ justifyContent: "center", gap: 10, flex: "none" }}>
               {taken !== null && <BonusDone b={taken} />}

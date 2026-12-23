@@ -266,11 +266,9 @@ const bagBeside = (row: Rect, w: number): Rect => ({ x: row.x + w + GAP, y: row.
 export type RewardNeeds = {
   readonly bar: BarNeeds;
   readonly cards: number;
-  /** Each trophy offered, its name and words as its row says them ("Clearance Sale — A card that counts ..."). */
-  readonly trophies: readonly string[];
   /** What the fight's cells paid (`CellsPaid`): a row of its chips. */
   readonly paid: boolean;
-  /** The run's opening reward: what stands in each of the open lockers (storeroom.tsx), in place of a heading and of rows. */
+  /** The trophies offered, each in an open locker of its own (storeroom.tsx), whose sign stands in place of a heading. */
   readonly lockers?: readonly { readonly name: string; readonly text: string }[];
   readonly ways: number;
   /** The fight's cells over the cards they gave (offer.tsx `CardsCell`). */
@@ -291,17 +289,12 @@ const MANY_FACE_LEAST = 88;
  */
 export const LOW_FACE_W = 168;
 
-/** A trophy offered: its picture, and the control that takes it ("Take" at 14 px). */
-export const TROPHY_PIC = TAP;
-export const TAKE_W = 72;
-
 /**
  * The reward: the heading over the cards offered (each a face of at least 136, or narrower so that four or five all stand
  * in sight, a tap raising its whole face and TAKE), the fight's cells between them where those gave them,
- * or the trophies a row each (its picture, its name and words at 12 px, TAKE); in the column, what the cells paid,
- * and the way on (SKIP, LEAVE IT) at its foot. The opening's three stand in their lockers.
+ * or the trophies, each in its locker; in the column, what the cells paid, and the way on (SKIP, LEAVE IT) at its foot.
  */
-export function phoneRewardLayout(size: Size, need: RewardNeeds & { readonly bonus?: number }): Page & { readonly face: { readonly w: number; readonly h: number }; readonly cardsScroll: boolean; readonly trophiesScroll: boolean } {
+export function phoneRewardLayout(size: Size, need: RewardNeeds & { readonly bonus?: number }): Page & { readonly face: { readonly w: number; readonly h: number }; readonly cardsScroll: boolean } {
   const col = column(size);
   // A room's bonus (A4: its prize money for the crowd's thumbs-up) a finger's row each, above the ways out.
   const ways = wayParts(col, [...Array.from({ length: need.bonus ?? 0 }, (_, k) => `bonus ${k + 1}`), ...Array.from({ length: need.ways }, (_, k) => `way ${k + 1}`)]);
@@ -312,7 +305,7 @@ export function phoneRewardLayout(size: Size, need: RewardNeeds & { readonly bon
     y += TAP + GAP;
   }
   const c = content(size, true);
-  if (need.lockers !== undefined) {
+  if (need.lockers !== undefined && need.lockers.length > 0) {
     parts.push(part("offer", "area", c));
     const inside = lockersInside(c.w, c.h, need.lockers.length);
     for (const [k, t] of need.lockers.entries()) {
@@ -321,7 +314,7 @@ export function phoneRewardLayout(size: Size, need: RewardNeeds & { readonly bon
       parts.push(part(`locker ${k + 1}`, "area", { ...r, x: c.x + r.x, y: c.y + r.y }, { in: "offer" }));
       parts.push(part(`take ${k + 1}`, "control", { ...take, x: c.x + r.x + take.x, y: c.y + r.y + take.y }, { in: `locker ${k + 1}`, px: 15 }));
     }
-    return { size, parts, face: { w: 0, h: 0 }, cardsScroll: false, trophiesScroll: false };
+    return { size, parts, face: { w: 0, h: 0 }, cardsScroll: false };
   }
   const bag = need.bag ?? null;
   const headW = need.more === true ? HEADING_MORE_W : HEADING_W;
@@ -335,7 +328,6 @@ export function phoneRewardLayout(size: Size, need: RewardNeeds & { readonly bon
   const room: Rect = { x: c.x, y: under, w: c.w, h: c.y + c.h - under };
   let face = { w: 0, h: 0 };
   let cardsScroll = false;
-  let trophiesScroll = false;
   if (need.cards > 0) {
     const many = need.cards > 3;
     const across = Math.floor((room.w - (need.cards - 1) * GAP) / need.cards);
@@ -352,24 +344,8 @@ export function phoneRewardLayout(size: Size, need: RewardNeeds & { readonly bon
       const r = { x: x0 + k * (w + GAP), y: room.y, w, h: face.h };
       if (r.x + r.w <= room.x + room.w + 0.5 && r.y + r.h <= room.y + room.h + 0.5) parts.push(part(`card ${k + 1}`, "control", r, { in: "offer" }));
     }
-  } else if (need.trophies.length > 0) {
-    // A trophy a row: its picture, its name and words at 12 px, as tall as they take and a tap at least, TAKE. Rows the
-    // room cannot hold scroll in it.
-    const tw = room.w - TROPHY_PIC - TAKE_W - 2 * 8;
-    const rows = need.trophies.map((t) => Math.max(TAP + 8, wrap(t, 12, tw).lines * lineH(12) + 6));
-    trophiesScroll = rows.reduce((a, b) => a + b, 0) + (rows.length - 1) * GAP > room.h + 0.5;
-    parts.push(part("offer", "area", room));
-    let ry = room.y;
-    for (let k = 0; k < rows.length; k++) {
-      const rowH = rows[k]!;
-      if (ry + rowH > room.y + room.h + 0.5) break;
-      parts.push(part(`trophy ${k + 1}`, "explain", { x: room.x, y: ry + (rowH - TROPHY_PIC) / 2, w: TROPHY_PIC, h: TROPHY_PIC }, { in: "offer" }));
-      parts.push(part(`trophy ${k + 1} words`, "words", { x: room.x + TROPHY_PIC + 8, y: ry, w: tw, h: rowH }, { in: "offer", px: 12 }));
-      parts.push(part(`take ${k + 1}`, "control", { x: room.x + room.w - TAKE_W, y: ry + (rowH - TAP) / 2, w: TAKE_W, h: TAP }, { in: "offer", px: 14 }));
-      ry += rowH + GAP;
-    }
   }
-  return { size, parts, face, cardsScroll, trophiesScroll };
+  return { size, parts, face, cardsScroll };
 }
 
 // ---- the shop ---------------------------------------------------------------------------------------------------------
