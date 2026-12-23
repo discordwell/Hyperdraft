@@ -8,7 +8,7 @@ import { faces } from './faces.js'
 import { bodies, future, rowsOf, sides } from './future.js'
 import { makeScene } from './scene.js'
 import { makeSix, robbed, taken, struck } from './six.js'
-import { dawn } from '../pieces/dawn.js'
+import { wall } from '../pieces/wall.js'
 import { firstLook } from '../pieces/firstlook.js'
 import { pulse } from './pulse.js'
 import { speed } from './speed.js'
@@ -23,7 +23,7 @@ const esc = (t) => String(t ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<
 const same = (a, b) => String(a) === String(b)
 
 export function mountTable(root, toy, words = {}, given = {}) {
-  const options = { dawn, first: firstLook, ...given } // dawn(table): what a won voyage ends with, a promise. first(table): what one begins with, over the board that stands already. #dawn and #look open them at once
+  const options = { dawn: wall, first: firstLook, ...given } // dawn(table): what a won voyage ends with, a promise. first(table): what one begins with, over the board that stands already. #wall and #look open them at once
   let rules = toy // a toy that gives make('square' | 'hex') can be played on both, and the menu says so
   const phone = options.phone ?? Math.min(innerWidth, innerHeight) < 500, kinds = words.kinds ?? {}, cards = words.cards ?? {}, decks = Object.keys(rules.DECKS ?? {})
   root.className = `tb${phone ? ' phone' : ''}`; root.innerHTML = ''
@@ -516,5 +516,5 @@ export function mountTable(root, toy, words = {}, given = {}) {
   begin(options.state ?? was?.S); if (rules.ROAD && !options.state) { road = makeRoad(api, rules, words); road.open() } requestAnimationFrame(tick)
   const pic = ([id, w]) => w.pic ?? id, fine = Math.min(2, Math.max(1.5, devicePixelRatio)); let shown = false
   api.faces = faces({ draw: sc.cards.draw, size: [196 * fine, 172 * fine].map(Math.round), all: [...Object.entries(cards), ...Object.entries(words.parts ?? {})].map(pic), first: () => road?.pics() ?? [...(V.hand ?? []), ...(V.fleet ?? [])].map((c) => cards[c.id]?.pic ?? c.id), may: () => shown && !busy && !plays && sc.still })
-  if (/dawn/.test(location.hash)) options.dawn(api); else if (/look/.test(location.hash)) opening(true); return api
+  if (/wall/.test(location.hash)) options.dawn(api); else if (/look/.test(location.hash)) opening(true); return api
 }

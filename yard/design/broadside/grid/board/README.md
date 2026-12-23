@@ -122,7 +122,7 @@ and `start(seed, lineup, difficulty, deck)` where `deck` may also be `{ deck: [i
 the toy's business. The names and texts come from `words.cards` and `words.parts` (`{ id: { name, text } }`). The page says what the deck is and which fight comes next, by its `name` and `about` in `LINEUPS` (a line-up may have `hard: { about, foes }`, who comes on Hard instead), and gives no advice. Undo ends there; closing the page ends the voyage.
 
 `options.first?.(table)` is called over the board that stands already, before every voyage and before the first single fight begun from the menu (`table.opening(voyage)`): the first look, `../pieces/firstlook.js`. A toy that wants none gives `first: null`.
-`options.dawn?.(table)` is called when the last fight is won, and awaited before the last page. `table.voyage` is `{ seed, leg, deck, parts, lights, offer }`, or null.
+`options.dawn?.(table)` is called when the last fight is won, and awaited before the last page: the wall, `../pieces/wall.js`. `table.voyage` is `{ seed, leg, deck, parts, lights, offer }`, or null.
 Everything but the pages runs in node, so whole voyages can be counted: `sail`, `fight`, `beaten`, `take`.
 
 **The road** (`road.js`, `chart.js`, `marks.js`, `road.css`): the first road of a run, from her quay to the first wall: a chart of nine stops, what each stop has, and the way from one to the next. It is the first line of the menu as soon as a toy's `rules.mjs` exports
@@ -132,17 +132,17 @@ ice, the cracks she can go by and the lane behind her are one shader, and a new 
 `node grid/board/road.check.mjs [toy ...]` opens the built page and takes a road through every kind of stop to the open wall, with a mouse and with a finger; the fights are settled, not fought. Run it before a build goes to anybody: the tests in node open no page.
 
 ## What the address of a toy can open
-- `#dawn` opens the first lamp at once (`../pieces/dawn.js`): the end of a won voyage. `#look` opens the first look: her town at night, and the eye draws back until it is the board. `#fight` opens a fight without the refresher.
-- `#speed`, alone or with another (`#dawn#speed`), puts a line on the page, above End turn, that says how long a picture takes on that machine. A press unfolds the whole of it and copies it. `picture` is the time from one to the next, and never shorter than the screen allows;
+- `#wall` opens the wall at once (`../pieces/wall.js`): the end of a won voyage. `#look` opens the first look: her town at night, and the eye draws back until it is the board. `#fight` opens a fight without the refresher.
+- `#speed`, alone or with another (`#wall#speed`), puts a line on the page, above End turn, that says how long a picture takes on that machine. A press unfolds the whole of it and copies it. `picture` is the time from one to the next, and never shorter than the screen allows;
   `worst` the longest; `script` what the page itself works; `card` what the graphics card works, which is the number to look at. `card?` means that the browser does not tell, and the page stops now and then to find out.
-- `#without=sky,town`, beside others (`#dawn#speed#without=town`), leaves these out of the picture: what it costs less then is what they cost. The first lamp knows `shadow`, `crowd`, `sky`, `ice`, `town` and `her` (`without.js`). The board of both ships knows `weather` (clouds and their shadows), `breath` (steam), `train`, `windows` (the small ones), and that of the instrument `town` (then it has the pitched roofs).
+- `#without=sky,town`, beside others (`#wall#speed#without=town`), leaves these out of the picture: what it costs less then is what they cost. The wall knows `sky`, `ice`, `wall`, `air`, `town` and `her` (`without.js`). The board of both ships knows `weather` (clouds and their shadows), `breath` (steam), `train`, `windows` (the small ones), and that of the instrument `town` (then it has the pitched roofs).
 
 A guest has the stage through `scene.lend(make)`: `make({ R, cam, space, ship, her })` gives `{ frame(dt, clock), leave() }`, and until the next fight only that is drawn. Whatever the table paints hangs in two groups
-which the guest hides, so it may paint as often as it likes. `../pieces/dawn.check.mjs` moves a mouse over the ice and counts what is drawn, in the first lamp (`sixsides#dawn`) and in the first look (`sixsides#look`).
+which the guest hides, so it may paint as often as it likes. `../pieces/wall.check.mjs` moves a mouse over the ice and counts what is drawn, before the wall (`sixsides#wall`) and in the first look (`sixsides#look`).
 `scene.home()` gives the stage back. A guest puts back what it changed of the eye's lens, for the board sets only place and size; one that begins on the board, as the first look does, reads `cam` when it is lent.
 
-A ship takes part in the first lamp with `dawn(p, m)`: `m` is `{ night, glow, guns, sing, house, lamp, age(j), day(x), since(x), lights }` for the instant, or null when it is over. `folk()` gives where people come out and where they stand,
-`stays()` what else of hers is drawn, and `eyes` where the eye stands (`{ low, high }`, as `EYE` in dawn.js). All but `dawn` can be left out.
+A ship takes part in the wall with `wall(p, m)`: `m` is `{ glow, house, guns, age(x), shots }` for the instant, or null when it is over: how much light there is round her, how bright her lamps burn, how full her guns to port are, the seconds since the one at `x` spoke
+(below 0: not yet), and `[{ x, age }]` whose light is on her. `stays()` gives what else of hers is drawn, and `eyes` where the eye stands (`{ low, high }`, as `EYE` in wall.js). Everything can be left out. `folk()` is for the first look: where her people come out and where they stand.
 In the first look with `near(p, k)`: `k` is 1 while the eye stands in her town and 0 at the board's eye, null when it is over. By it she brings her fine town and her night and hides what the fight has put on her. `eyes.first` is where the eye begins, `ground()` what of the ice is drawn.
 
 **Three rows at the wheel.** A toy without `deals` that exports `before(state)`, `{ f3: ['port'] }` with `port`, `starboard`, `bow` or `stern`, gets them: with the pointer on a wheel order, who will stand before
