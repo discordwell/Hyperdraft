@@ -6,7 +6,7 @@ import { BAYS, machinesOf } from "../rules/reckon.ts";
 
 /** What stands in each bay, from her bow on, as a fight begins. */
 const stacks = (parts: number, racks: number): readonly number[] => {
-  const s = lay({ seed: 1, group: "g", act: 1, rank: "small", foes: [], deck: [], people: [], places: [], blood: 1, max: 1, containers: racks - parts, bays: BAYS - machinesOf(parts, racks), lights: 0, city: 0, hits: 1, begins: [], carry: {} });
+  const s = lay({ seed: 1, group: "g", act: 1, rank: "fight", foes: [], deck: [], people: [], places: [], blood: 1, max: 1, containers: racks - parts, bays: BAYS - machinesOf(parts, racks), lights: 0, city: 0, hits: 1, begins: [], carry: {} });
   return Array.from({ length: BAYS }, (_, i) => s.things.filter((t) => t.home === i).length);
 };
 

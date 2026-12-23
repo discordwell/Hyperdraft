@@ -4,7 +4,7 @@
 #   places  ten rectangles, two to a column: what stands in her. Open at the top or closed, that is read from the frame
 #   across  how many containers stand beside one another in a place, two high
 #   roots   above and below: [x, y, how broad she is there], where an arm leaves her
-#   wounds  five rectangles, one to a column: where a blow opens her
+#   wounds  five rectangles, one to a column: what is free at the foot of its rib, on her strip, where a blow opens her. Between two of them stand three pieces, side by side
 #   hatch   a rectangle
 #   eyes    the panes: { outline: [[x, y], ...], sees: 'all', or the place that is watched there, as 'rib:0' or 'arm:2' }
 #   tones   may be left out: her hide where an arm leaves her, and her skin, 0 to 1 each; then they are read where her roots and her strips are

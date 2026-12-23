@@ -72,8 +72,8 @@ export function partsOf(body: Body): Part[] {
   return [
     ...racks.flatMap((r, i): Part[] => (r.holds === "container" ? [{ id: boxPart(i), kind: "container", origin: "cargo", at: along(i, body.racks) }] : [])),
     ...body.deck.map((c): Part => {
-      const rack = at.get(c.uid), berth = seats.get(c.uid);
-      return { ...lookOf(c, cardPart(c.uid)), ...(rack === undefined ? {} : { at: rack }), ...(berth === undefined ? {} : { berth }) };
+      const rack = at.get(c.uid), seat = seats.get(c.uid);
+      return { ...lookOf(c, cardPart(c.uid)), ...(rack === undefined ? {} : { at: rack }), ...(seat === undefined ? {} : { seat }) };
     }),
     ...body.people.map((p): Part => ({ id: personPart(p.id), what: p.id, kind: personLook(p.id), origin: "grown", size: 0.8 })),
     ...body.arms.map((kind, i): Part => ({ id: armPart(i), what: kind, kind: armLook(kind), origin: "grown", at: 0.2 + (0.6 * (i + 0.5)) / Math.max(4, body.arms.length), around: kind !== "plain" || i % 2 === 0 ? NEAR : -NEAR, size: 1.3 })),
@@ -94,8 +94,8 @@ export function withMaybe(body: Body, maybe: Maybe): { readonly parts: Part[]; r
   const lit = (p: Part): Part => ({ ...p, lit: 1 });
   switch (maybe.is) {
     case "card": {
-      const rack = nextRack(body), berth = seatsOf([...body.deck, { uid: MAYBE, id: maybe.card.id, level: 0, way: null, from: MAYBE }]).get(MAYBE);
-      return { parts: [...partsOf(body), lit({ ...lookOf(maybe.card, MAYBE), ...(rack === null ? {} : { at: along(rack, body.racks) }), ...(berth === undefined ? {} : { berth }) })], look: MAYBE };
+      const rack = nextRack(body), seat = seatsOf([...body.deck, { uid: MAYBE, id: maybe.card.id, level: 0, way: null, from: MAYBE }]).get(MAYBE);
+      return { parts: [...partsOf(body), lit({ ...lookOf(maybe.card, MAYBE), ...(rack === null ? {} : { at: along(rack, body.racks) }), ...(seat === undefined ? {} : { seat }) })], look: MAYBE };
     }
     case "further": {
       const deck = body.deck.map((c) => (c.uid === maybe.uid ? { ...c, level: 1 as const, way: maybe.way } : c));
