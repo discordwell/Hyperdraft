@@ -28,11 +28,8 @@ type ByItself = {
   /** The part that comes to pieces as he lands, by its name in the file. */
   readonly breaks?: string;
 };
-/**
- * One that the figure drawn in code poses, unseen, by the names of its joints (the shell's cinema/figure/follow.ts), as she
- * is through every trick of hers. `keeps`: what of that figure is still seen, her board.
- */
-type Posed = { readonly posed: true; readonly keeps: readonly string[] };
+/** One that the figure drawn in code poses, unseen, by the names of its joints (the shell's cinema/figure/follow.ts), as she is through every trick of hers. */
+type Posed = { readonly posed: true };
 export type Body = (ByItself | Posed) & {
   /** What the file's own colours are taken down by, so that he stands in the same dirt and the same night as the place and she do. */
   readonly tint?: number;
@@ -57,6 +54,8 @@ export const BODIES = {
   bailiff: { falls: "folds", goes: "stamps", foot: "foe.step.heavy", away: 20, strikes: { blow: "crook", hook: "crook", [BOOT]: "hoof" } },
   // He stands on felt with his scraper before him, and all he does to her he does with that: his boots never come out from under his coat.
   attendant: { falls: "plank", goes: "shuffles", foot: "foe.step.felt", strikes: { blow: "scrape", club: "scrape", [BOOT]: "scrape", polish: "wipe", rope: "rope" } },
+  // Scuff, on a board of her own file's.
+  scuff: { posed: true },
 } as const satisfies Readonly<Record<string, Body>>;
 export type BodyId = keyof typeof BODIES;
 
@@ -82,8 +81,9 @@ const SIGNS = { spin: "sign-spin", grind: "sign-grind", hands: "sign-hands", fli
 const bailiff = (of: keyof typeof SIGNS | null): Wears => ({ body: "bailiff", tall: 1, reach: { left: 0.31, right: 0.56 }, crest: 1.1, without: Object.entries(SIGNS).flatMap(([god, sign]) => (god === of ? [] : [sign])) });
 /** The Attendants of three acts are one man: he holds the end of his scraper over his head. */
 const attendant: Wears = { body: "attendant", tall: 1, reach: { left: 0.32, right: 0.21 }, crest: 1.08 };
-/** Whose body each foe has, and she (`player`) once she has one. */
+/** Whose body each foe has, and she (`player`). */
 export const WHOSE: Readonly<Partial<Record<string, Wears>>> = {
+  player: { body: "scuff", tall: 1 },
   brute: { body: "brute", tall: 0.966 },
   trooper: { body: "trooper", tall: 0.98 },
   unpaid: { body: "trooper", tall: 0.98 },

@@ -36,6 +36,14 @@ export function standsOf(bone: THREE.Object3D, inside: THREE.Object3D): Stands {
   inside.matrixWorld.clone().invert().multiply(bone.matrixWorld).decompose(at, turn, new THREE.Vector3());
   return { at, turn };
 }
+const NONE = new THREE.Quaternion();
+/** Part of a turn. */
+export const part = (turn: THREE.Quaternion, share: number): THREE.Quaternion => NONE.clone().slerp(turn, share);
+/** The turn that brings a joint from how it stood to how it stands. */
+export const since = (rest: Stands, now: Stands): THREE.Quaternion => now.turn.clone().multiply(rest.turn.clone().invert());
+/** 0 to 1, slowly out of the one and into the other. */
+export const smooth = (x: number): number => THREE.MathUtils.smoothstep(x, 0, 1);
+
 /** Turns a bone so that it stands in the figure as `turn` says. */
 export function put(bone: THREE.Object3D, turn: THREE.Quaternion, inside: THREE.Object3D): void {
   const above = standsOf(bone.parent!, inside).turn;

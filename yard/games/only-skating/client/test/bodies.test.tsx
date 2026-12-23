@@ -136,15 +136,15 @@ describe("the bodies out of files", () => {
   });
 
   it("knows who steps in later in a fight, and has the next fight's bodies fetched before the rest of the act's", () => {
-    expect(bodiesIn("a1_first_boots")).toEqual(["trooper"]);
-    expect(bodiesIn("a2_larder")).toEqual(["brute"]);
+    expect(bodiesIn("a1_first_boots")).toEqual(["scuff", "trooper"]);
+    expect(bodiesIn("a2_larder")).toEqual(["scuff", "brute"]);
     const stop = (id: string, name: string) => ({ id, kind: "fight", name }) as unknown as MapFacts["stops"][number];
     const larder = (game.content.cases as Readonly<Record<string, { readonly name: string }>>)["a2_larder"]!.name;
-    expect(bodiesAhead([stop("s", larder)], { s: true }, 2)[0]).toBe("brute");
-    expect(bodiesAt("larder")).toEqual(["brute"]);
+    expect(bodiesAhead([stop("s", larder)], { s: true }, 2).slice(0, 2)).toEqual(["scuff", "brute"]);
+    expect(bodiesAt("larder")).toEqual(["scuff", "brute"]);
     // A debt's Bailiff may step into any of them; from Act 1 on, those of Act 2 come last.
-    expect(bodiesAhead([], {}, 1)).toEqual(["bailiff", "trooper", "attendant", "brute"]);
-    expect(bodiesIn("a3_early")).toEqual(["bailiff"]);
+    expect(bodiesAhead([], {}, 1)).toEqual(["scuff", "bailiff", "trooper", "attendant", "brute"]);
+    expect(bodiesIn("a3_early")).toEqual(["scuff", "bailiff"]);
   });
 
   it("has a foe on legs of its own only where his body was here as the fight began", () => {
