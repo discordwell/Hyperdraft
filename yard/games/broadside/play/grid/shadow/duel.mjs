@@ -1,7 +1,7 @@
 // The match: a second great ship and whoever commands it, by the same rules (../../../duel.md). The state holds her side as it always did and his in `him`.
 // `them` changes the two over, does something in his chair and changes them back. So whatever is written for her in core.mjs and ships.mjs serves him too, and nothing about him stands twice.
 // Only the end of a turn knows both: each step is first looked at from both chairs, and only then is done what was seen. So nobody is first.
-import { B, CARDS, D, PARTS, RULES, W, cell, chants, clone, course, draw, drawn, follow, gunsOf, handOf, her, lying, pace, ramsBeside, say, scrapes, shoots, shuffle, torpedoes, under, wake } from './core.mjs'
+import { B, CARDS, D, MIDDLE, PARTS, RULES, W, cell, chants, clone, course, draw, drawn, follow, gunsOf, handOf, her, lying, pace, ramsBeside, say, scrapes, shoots, shuffle, torpedoes, under, wake } from './core.mjs'
 import { along, bays, fights, hurt, mayOut, mines, out, rel, settled, shipIn } from './ships.mjs'
 import { come, settle, spot, theyAim, theyFire, theyGo, tight } from './foes.mjs'
 
@@ -112,19 +112,18 @@ function rammed(s, way, by) {
 }
 
 // ---------------------------------------------------------------- what is told of him
-/** Where the one in the other chair can lie after the turn after this one, as things stand: only what is possible for anybody who has seen what was spent in the open. at: where he lies after this turn { x, y, face, still }. */
-export function cone(s, at, mine = false) { // mine: her own, by what she has ordered and still can. sweeps: every space it passes over on that way, for what lies there is crushed
-  const h = mine ? s : s.him, p = { ...h, ...at, dash: 0 }, can = s.shown && !mine ? [h.helm?.in > 1 ? h.helm.by : 0] /* looked back on: his sealed swing is open (../board/back.js) */ : mine ? (s.helm ? [s.helm.in > 1 ? s.helm.by : 0] : s.stuck || s.orders <= 0 ? [0] : [-1, 0, 1]) : h.helm && !sealed(s) ? [0] : h.stuck || (sealed(s) ? h.orders + 1 : h.orders) <= 0 ? [0] : [-1, 0, 1]
-  return can.map((by) => ({ by, cells: footprint(p, by), sweeps: sweeps(p, by) }))
+/** Where the one in the other chair can lie after the turn after this one, as things stand: only what is possible for anybody who has seen what was spent in the open. at: where he lies after this turn { x, y, face, still }.
+ *  mine: her own, by what she has ordered and still can. sweeps: every space it passes over on that way, for what lies there is crushed; reckoned in the middle of the board, for two turns on she may lie outside the window. */
+export function cone(s, at, mine = false) {
+  const h = mine ? s : s.him, can = s.shown && !mine ? [h.helm?.in > 1 ? h.helm.by : 0] /* looked back on: his sealed swing is open (../board/back.js) */ : mine ? (s.helm ? [s.helm.in > 1 ? s.helm.by : 0] : s.stuck || s.orders <= 0 ? [0] : [-1, 0, 1]) : h.helm && !sealed(s) ? [0] : h.stuck || (sealed(s) ? h.orders + 1 : h.orders) <= 0 ? [0] : [-1, 0, 1], then = { ...h, ...at, dash: 0 }
+  return can.map((by) => ({ by, cells: footprint(then, by), sweeps: passes(course({ ...then, x: MIDDLE[0], y: MIDDLE[1] }, by).swept).map(([x, y]) => [x - MIDDLE[0] + then.x, y - MIDDLE[1] + then.y]) }))
 }
-/** What a swing passes over: how it lay, how it will lie, and the two quarters its bow and its stern come through. Straight on it is where it lies then. The same as `course` has it (test.mjs), also where that is out of the window. */
-function sweeps(p, by) {
-  if (!by) return footprint(p, by); const out = [], [a, b] = D[p.face]
-  for (let t = -3; t <= 3; t++) for (let o = -3; o <= 3; o++) if (Math.abs(o) < 2 || Math.abs(t) < 2 || Math.sign(t) * Math.sign(o) === by) out.push([p.x + t * a - o * b, p.y + t * b + o * a])
-  return out
+const passes = (swept) => { const out = []; for (let n = 0; n < swept.length; n++) if (swept[n]) out.push([n % W, Math.floor(n / W)]); return out }
+/** The cells of a great ship after a swing, or `go` spaces on. Reckoned and not looked up on the board: two turns on she may lie outside the window, and the window follows her there. */
+const footprint = (p, by, go = pace(p)) => {
+  const [dx, dy] = D[p.face], q = by ? { ...p, face: (p.face + by + 4) % 4 } : { ...p, x: p.x + dx * go, y: p.y + dy * go }
+  return [-3, -2, -1, 0, 1, 2, 3].flatMap((t) => [-1, 0, 1].map((o) => cell(q, t, o)))
 }
-/** The cells of p after a turn, also where that is out of the window. */
-const footprint = (p, by, go = pace(p)) => { const [dx, dy] = D[p.face], q = by ? { ...p, face: (p.face + by + 4) % 4 } : { ...p, x: p.x + dx * go, y: p.y + dy * go }; return B.cells(her(q)).map((c) => [...c]) }
 /** Where else he can lie then, when he gives an order for it next turn: she sees that one before she orders. needs: the part or the card it takes, out of what lies open. */
 export function also(s, at) {
   const h = s.him, then = { ...h, ...at, dash: 0 }, had = new Set(), key = (cells) => cells.map(String).sort().join(), sure = cone(s, at), out = [], his = new Set([...h.deck, ...h.pile, ...h.home, ...h.hand.map((c) => c.id)]) /* which cards he has is no secret, only where they are */, card = (id) => [id, `${id}2`].find((c) => his.has(c))

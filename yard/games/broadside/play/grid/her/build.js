@@ -3,18 +3,27 @@
 import * as T from 'three'
 import { INK } from '../pieces/palette.js'
 import { Shape } from '../pieces/shape.js'
+import { area, inset } from '../../kit/kit.js'
 
-/** what a corner is made of, for steel.js: plate, a dark hollow, bare metal, a work lamp, a gun, its bore, the floor of a bay, the throat of an engine */
-export const KIND = { plate: 0, hollow: 1, bare: 2, lamp: 3, gun: 4, bore: 5, floor: 6, throat: 7 }
+/** what a corner is made of, for steel.js: plate, a dark hollow, bare metal, a work lamp, a gun, its bore, the floor of a bay, the throat of an engine, an edge that is always bright */
+export const KIND = { plate: 0, hollow: 1, bare: 2, lamp: 3, gun: 4, bore: 5, floor: 6, throat: 7, rim: 8 }
 export const hue = (g, c, kind = KIND.plate, wear = 0) => { g.K = { c: new T.Color(c), r: kind / 8, m: wear, g: 0, d: 0, t: 0 }; return g }
 export const mirror = (o) => [...o, ...o.slice().reverse().map(([x, z]) => [x, -z])]
 export const rect = (a, b, z0, z1) => [[a, Math.min(z0, z1)], [b, Math.min(z0, z1)], [b, Math.max(z0, z1)], [a, Math.max(z0, z1)]]
 /** a slab with its corners cut off */
 export const cut = (a, b, w, c = 4) => [[a + c, -w], [b - c, -w], [b, -w + c], [b, w - c], [b - c, w], [a + c, w], [a, w - c], [a, -w + c]]
+/** one large plate on a slope. o: its outline from above, y(x, z): how high the slope is there; up: how far it stands over that, thick: how thick it is. Between it and the next is a seam that nothing lights, and its edge is one thin face */
+export function plate(g, o, y, c, { up = 0, thick = 3, seam = 1, edge = 1, kind = KIND.plate } = {}) {
+  hue(g, c, kind); const a = inset(area(o) < 0 ? o.slice().reverse() : o, seam), b = inset(a, edge), at = (q, d) => [q[0], y(q[0], q[1]) + up - d, q[1]], N = new T.Vector3(), n = a.length
+  for (let i = 0; i < n; i++) { const p = at(b[i], 0), q = at(b[(i + 1) % n], 0); N.x += (p[1] - q[1]) * (p[2] + q[2]); N.y += (p[2] - q[2]) * (p[0] + q[0]); N.z += (p[0] - q[0]) * (p[1] + q[1]) } N.normalize(); if (N.y < 0) N.negate(); const flat = N.toArray()
+  for (const t of T.ShapeUtils.triangulateShape(b.map((q) => new T.Vector2(...q)), [])) g.tri(...t.map((i) => at(b[i], 0)), flat)
+  for (let i = 0; i < n; i++) { const j = (i + 1) % n, h = [a[j][1] - a[i][1], 0, a[i][0] - a[j][0]], l = Math.hypot(h[0], h[2]) || 1; h[0] /= l; h[2] /= l; g.face([at(a[i], edge), at(a[j], edge), at(b[j], 0), at(b[i], 0)], [h[0], 1, h[2]]); g.face([at(a[i], thick), at(a[j], thick), at(a[j], edge), at(a[i], edge)], h) }
+}
 /** armour laid on in steps: n slabs one on the other, each a little further in */
 export const steps = (g, o, y0, y1, c, n = 3, by = 1.5) => { for (let i = 0; i < n; i++) hue(g, c).prism(o(i * by), y0 + (y1 - y0) * i / n, y0 + (y1 - y0) * (i + 1) / n, { bev: 0.45 }) }
 /** a gun, muzzle to +z at 0: a breech, a barrel in hoops, a heavy ring at its mouth */
-export function barrel(g, x, y, r, L, { gun = INK.herDark, hoop = INK.herToo } = {}) {
+export function barrel(g, x, y, r, L, { gun = INK.herDark, hoop = INK.herToo, plain = false } = {}) {
+  if (plain) return g.at(x, y, 0, [Math.PI / 2, 0, 0], () => { hue(g, gun, KIND.gun).lathe([[0, -L], [r * 1.3, -L], [r * 1.3, -L * 0.45], [r, -L * 0.44], [r * 0.92, -r * 2.6], [r * 1.25, -r * 2.5], [r * 1.25, 0], [r * 0.74, 0]], 12); hue(g, INK.space, KIND.bore).lathe([[r * 0.74, -r * 0.1], [0, -r * 0.1]], 12) }) // one long tube and a ring at its mouth
   g.at(x, y, 0, [Math.PI / 2, 0, 0], () => {
     hue(g, gun, KIND.gun).lathe([[0, -L], [r * 1.7, -L], [r * 1.7, -L + r * 5], [r * 1.42, -L + r * 5.4], [r * 1.42, -L * 0.62], [r * 1.42, -L * 0.62], [r * 1.22, -L * 0.61], [r * 1.18, -L * 0.36], [r * 1.18, -L * 0.36], [r * 1.0, -L * 0.35], [r * 0.9, -r * 2.2]], 12) // a barrel in three thicknesses
     for (const k of [0.62, 0.36]) hue(g, hoop, KIND.gun, 0.6).lathe([[r * 1.1, -L * k - r * 0.5], [r * 1.5, -L * k - r * 0.4], [r * 1.5, -L * k + r * 0.3], [r * 0.9, -L * k + r * 0.4]], 12)
@@ -27,4 +36,4 @@ export function bell(g, x, y, z, r, { long = r * 2.2, skin = INK.her, inner = IN
   hue(g, inner, KIND.throat).spun(x, y, z, [[0, long * 0.74], [r * 0.40, long * 0.72], [r * 0.74, long * 0.36], [r * 0.94, 0]], 20)
 }
 /** one shape; edge: how much wider than they are written the edges of its slabs are, for they are drawn as lines of light */
-export function bake(f, near = 13, edge = 2.2) { const g = new Shape(), slab = g.prism; g.prism = function (o, y0, y1, q = {}) { return slab.call(this, o, y0, y1, { ...q, bev: (q.bev ?? 0.5) * edge }) }; f(g); let low = 1e9; for (let i = 1; i < g.p.length; i += 3) low = Math.min(low, g.p[i]); g.p = g.p.map((v, i) => (i % 3 === 1 ? v - low : v) / near); const b = g.bake({ maxEdge: 0, ao: false }); b.scale(near, near, near); b.translate(0, low, 0); b.computeBoundingSphere(); return b }
+export function bake(f, near = 13, edge = 2.2) { const g = new Shape(), slab = g.prism; g.prism = function (o, y0, y1, q = {}) { return slab.call(this, o, y0, y1, { edge: {}, ...q, bev: (q.bev ?? 0.5) * edge }) }; f(g); let low = 1e9; for (let i = 1; i < g.p.length; i += 3) low = Math.min(low, g.p[i]); g.p = g.p.map((v, i) => (i % 3 === 1 ? v - low : v) / near); const b = g.bake({ maxEdge: 0, ao: false }); b.scale(near, near, near); b.translate(0, low, 0); b.computeBoundingSphere(); return b }

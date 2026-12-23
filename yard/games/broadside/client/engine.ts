@@ -12,7 +12,7 @@ import type { ShellState } from "../../../packages/shell/src/game.ts";
 /** What the shell keeps of a step: a fight begun, a fight ended, the run ended, and whether the step can be taken back. */
 export type Said =
   | { readonly e: "begun"; readonly id: string }
-  | { readonly e: "fought"; readonly id: string; readonly won: boolean; readonly left: number; readonly turns: number }
+  | { readonly e: "fought"; readonly id: string; readonly won: boolean; readonly away: boolean; readonly left: number; readonly turns: number }
   | { readonly e: "end"; readonly won: boolean }
   | { readonly e: "now"; readonly back: boolean };
 
@@ -44,9 +44,9 @@ function print(x: unknown): string {
   for (const c of JSON.stringify(x)) h = Math.imul(h ^ c.charCodeAt(0), 0x01000193) >>> 0;
   return h.toString(16).padStart(8, "0");
 }
-/** Every id a saved run can hold, and the shape of a run and of a fight. A number that changes keeps the runs that are saved. */
+/** Every id a saved run can hold, and the shape of a run, of a fight and of a match. A number that changes keeps the runs that are saved. */
 const { cards, drilled, parts, ways, lineups } = fight.ROAD;
-const CONTENT = print([VERSION, Object.keys(fight.NAMES), Object.keys(cards), drilled, Object.keys(parts), ways, [...fight.LINEUPS, ...lineups].map((l) => l.id), shape(run.start(1, "hard")), shape(fight.start(1, fight.LINEUPS[0]!.id, "hard"))]);
+const CONTENT = print([VERSION, Object.keys(fight.NAMES), Object.keys(cards), drilled, Object.keys(parts), ways, [...fight.LINEUPS, ...lineups].map((l) => l.id), shape(run.start(1, "hard")), shape(fight.start(1, fight.LINEUPS[0]!.id, "hard")), shape(fight.start(1, fight.MATCHES[0]!.id, "hard"))]);
 
 const said = (log: Log<Said>): readonly Said[] => log.filter((x): x is Said => "e" in x);
 const fightName = (id: string): string => run.lineup(id)?.name ?? id;
@@ -75,8 +75,8 @@ export const engine: Engine<Shape> = {
     const { state, events } = done;
     const log: Said[] = [];
     if (state.log.length > s.log.length && s.fight !== null) {
-      const { id, left } = state.log.at(-1)!;
-      log.push({ e: "fought", id, won: left > 0 && state.end !== "lost", left, turns: fight.see(s.fight).turn });
+      const { id, left, away } = state.log.at(-1)!;
+      log.push({ e: "fought", id, won: left > 0 && away === undefined, away: away !== undefined, left, turns: fight.see(s.fight).turn });
     }
     if (state.place === "fight" && s.place !== "fight") log.push({ e: "begun", id: state.fighting ?? "" });
     if (state.end !== null) log.push({ e: "end", won: state.end === "won" });

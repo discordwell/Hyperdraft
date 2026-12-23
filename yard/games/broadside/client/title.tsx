@@ -1,20 +1,20 @@
 // The title: the name, the ways to begin and to go on, under Hard and Regular one line of what each changes, and nothing
-// told (own.md; the lead, 2026-12-23). Once a captain looks ahead by them, the lines are "He looks as far ahead as you do."
-// and "He looks one turn ahead." Plain until there is a picture for it. It is drawn in Node too, before the script has
-// come, so nothing here reads the window while it renders. No orange on black, here or anywhere in the game: what is pressed
-// first has the pale blue white of the page's own first button (the owner, by the lead, 2026-12-23).
+// told (own.md; the lead, 2026-12-23). Behind it both ships as the game has them, one still picture (title.webp, which
+// test/site.check.mjs --title takes). It is drawn in Node too, before the script has come, so nothing here reads the window
+// while it renders. No orange on black, here or anywhere in the game: what is pressed first is as pale as what is hers (the
+// owner, by the lead, 2026-12-23). The colours are the look's: play/grid/pieces/palette.js, by theme.ts.
 
 import { useState } from "react";
 import { RECORD_NOTICE } from "../../../packages/protocol/src/runlog/words.ts";
 import { useStore } from "../../../packages/shell/src/app/context.tsx";
 import type { Difficulty, ViewProps } from "../../../packages/shell/src/game.ts";
 import { SaveRefused } from "../../../packages/shell/src/ui/SaveRefused.tsx";
-import { FIGHT, HULL, REGULAR } from "../play/run/table.mjs";
 import type { Shape } from "./engine.ts";
 import { MENU, whole } from "./play.tsx";
+import picture from "./title.webp";
 
 const CSS = `
-.sa-title{color:var(--game-white);background:var(--game-night)}
+.sa-title{color:var(--game-white);background:var(--game-night) url(${picture}) 50% 30%/cover no-repeat}
 .sa-title .sa-in{position:absolute;inset:0;padding:clamp(18px,6vh,64px) clamp(24px,5vw,90px);display:flex;flex-direction:column;justify-content:flex-end;align-items:flex-start;gap:clamp(8px,2vh,20px);box-sizing:border-box}
 .sa-title h1{font:700 clamp(44px,14vh,132px)/.9 var(--font-display);margin:0;letter-spacing:normal;text-transform:none}
 .sa-title p{margin:0;max-width:34em;font-size:clamp(15px,2.4vh,21px);line-height:1.35}
@@ -25,10 +25,10 @@ const CSS = `
 .sa-title .sa-say{font-size:15px}
 `;
 
-const line = (hull: number, mended: number): string => `${hull} hull, ${mended === 0 ? "none" : mended} mended after a fight.`;
+// The two lines are the lead's words, 2026-12-23; they are true of play/grid/shadow/page.js `thinks`.
 const WAYS = [
-  { v: "hard", label: "Hard", line: line(HULL.hard, FIGHT.mended) },
-  { v: "regular", label: "Regular", line: line(HULL.regular, REGULAR.mended) },
+  { v: "hard", label: "Hard", line: "He looks as far ahead as you do." },
+  { v: "regular", label: "Regular", line: "He looks one turn ahead." },
 ] as const satisfies readonly { readonly v: Difficulty; readonly label: string; readonly line: string }[];
 
 export function Title({ box, model, send }: ViewProps<Shape>) {
