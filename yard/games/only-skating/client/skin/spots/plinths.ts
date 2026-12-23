@@ -122,7 +122,7 @@ const set: SpotSet = {
         bag(t, where) {
           const g = bag!, to = where ?? { x: .85, y: .66 }, got = Math.min(1, t/.5), e = got*got*(3-2*got), goes = Math.max(0, (t-.76)/.24), z = -7, from = { x: .418, y: footAt(floor, z) };
           k.move(off!, { x: from.x+(to.x-.035-from.x)*e+(1.1-to.x)*goes*goes, y: from.y+(to.y-.02-from.y)*e-.06*Math.sin(Math.PI*got) });
-          g.scale.setScalar(1+2.2*e); g.position.y = 58*(1-e); g.rotation.z = .22*Math.sin(t*30)*(goes>0 ? 1 : 1-got); g.visible = t<1;
+          g.scale.setScalar(1-.1*e); g.position.y = 58*(1-e); g.rotation.z = .22*Math.sin(t*30)*(goes>0 ? 1 : 1-got); g.visible = t<1;
         },
       } : { case: drop },
       idle(time) { clock.value = time; },
