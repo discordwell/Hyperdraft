@@ -115,7 +115,8 @@ describe("the face's dig is the fight's dig (LN446, LN457)", () => {
       read++;
       const where = `${l.row.join(", ")} t${l.tier} ${l.relics.join() || "no keepsake"}, seam metal ${l.metal} ore ${l.ore}`;
       const took = fires.reduce((a, b) => a + b, 0);
-      const o = engine.observe({ inner: s, row });
+      // The dig, as the page forecasts it; where else each card could lie is not asked (2026-12-23).
+      const o = engine.counted!({ inner: s, row });
       const said = digFires(o);
       const want = took === 0 ? null : { took, hits: fires.filter((n) => n === 0).length };
       if (JSON.stringify(said) !== JSON.stringify(want)) wrong.push(`${where}: the face says ${JSON.stringify(said)}, the fight digs ${JSON.stringify(fires)}`);
