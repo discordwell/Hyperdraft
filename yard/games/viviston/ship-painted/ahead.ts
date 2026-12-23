@@ -3,6 +3,8 @@
 import type { Arms } from "../client/fight/arms-types.ts";
 import { forge } from "../client/fight/forge.ts";
 import type { Hulls } from "../client/fight/hulls-types.ts";
+import { isPainted } from "../look/ships.ts";
+import { wanted } from "../look/wanted.ts";
 import { cardFree } from "../ship/card.ts";
 import { inSlices } from "../ship/slices.ts";
 import { CONTEXT, WORDS, createArms } from "./arms.ts";
@@ -42,8 +44,10 @@ const arms = keeper(createArms), hulls = keeper(createHulls);
 export const takeArms = (host: HTMLElement, name: string, her: () => HTMLCanvasElement | null): Arms => { const it = arms.take(host, name); it.over(her); return it; };
 export const takeHulls = (host: HTMLElement, name: string): Hulls => hulls.take(host, name);
 
+/** Whoever is drawn here: the new look brings its own arms, and the ships it has painted. */
+const here = ({ hands, foes }: Cast): Cast => (wanted ? { hands: [], foes: foes.filter((f) => !isPainted(f)) } : { hands, foes });
 /** Without WebGL 2 there is nothing to wait for: the page draws its plain ones. */
-const bring = async (what: { have(): Place<Kept> }, names: readonly string[]): Promise<void> => { try { await what.have().it.ready(names); } catch (e) { console.warn("nothing painted can be brought", e); } };
+const bring = async (what: { have(): Place<Kept> }, names: readonly string[]): Promise<void> => { if (names.length === 0) return; try { await what.have().it.ready(names); } catch (e) { console.warn("nothing painted can be brought", e); } };
 /** And what the ships strike and take with. */
 const arm = async (foes: readonly string[], until?: number): Promise<void> => { try { await forge(foes, until); } catch (e) { console.warn("no weapon can be made ahead", e); } };
 /** Makes the drawing of her arms, without a picture of them yet, in pieces between which a press is heard. */
@@ -52,8 +56,8 @@ export const armsOpen = async (): Promise<void> => {
 };
 /** Brings them in good time: her own hands first, then the ships in the order given. */
 export const ahead = async (cast: Cast): Promise<void> => {
-  await armsOpen(); await bring(arms, cast.hands);
-  for (const f of new Set(cast.foes)) { await bring(hulls, [f]); await arm([f]); }
+  const { hands, foes } = here(cast); if (hands.length > 0) { await armsOpen(); await bring(arms, hands); }
+  for (const f of new Set(foes)) { await bring(hulls, [f]); await arm([f]); }
 };
 /** Settles when all of them can be drawn, or after `most` milliseconds. The fight opens then. */
-export const ready = async (cast: Cast, most = 1500): Promise<void> => { await Promise.race([Promise.all([bring(arms, cast.hands), bring(hulls, cast.foes), arm(cast.foes, performance.now() + most)]), new Promise((r) => setTimeout(r, most))]); };
+export const ready = async (cast: Cast, most = 1500): Promise<void> => { const { hands, foes } = here(cast); await Promise.race([Promise.all([bring(arms, hands), bring(hulls, foes), arm(foes, performance.now() + most)]), new Promise((r) => setTimeout(r, most))]); };
