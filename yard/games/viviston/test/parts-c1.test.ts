@@ -120,6 +120,12 @@ describe("taken commons", () => {
     expect(hulls(s)).toEqual([99]);
     expect(wound(s, 2)).toBe(3);
   });
+  // A slip by itself is no price: a fresh hand comes for it (2026-12-23).
+  it("Coat Hooks: each slip costs a new hand, but not one that goes on to the next ship, and not letting go", () => {
+    const deck = Array.from({ length: 12 }, () => "palm"), come = (card: string, foes: number, drop = false) => end(press(board({ hand: [card], deck, foes: Array.from({ length: foes }, () => ({ shots: [] })) }), "grab:a0:f1", ...(drop ? ["drop:a0"] : []))).arms.length;
+    expect([come("palm", 1), come("coatHooks", 1), come("coatHooks+metal", 2), come("coatHooks", 1, true)]).toEqual([5, 4, 4, 5]);
+    expect([come("coatHooks+own", 1), come("coatHooks+own", 2), come("coatHooks+both", 2)]).toEqual([4, 5, 5]);
+  });
   it("Coat Hooks, Barbed: a foe it lets go of bleeds, more each time", () => {
     let s = press(board({ hand: ["coatHooks+metal"] }), "grab:a0:f1", "drop:a0", "end");
     expect(hulls(s)).toEqual([95]);

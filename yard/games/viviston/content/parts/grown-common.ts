@@ -168,13 +168,14 @@ export const raw = part({
 });
 
 export const itchyPalm = part({
-  id: "itchyPalm", name: "Training Fibre", family: "grown", rarity: "common", looks: "arm", grip: 2, places: 1, n: { more: 2, other: 1 },
+  id: "itchyPalm", name: "Training Fibre", family: "grown", rarity: "common", looks: "arm", grip: 2, places: 1, n: { more: 2, stows: 2 },
   text: "Each time it lets go, throws or slips, its full grip is {more} larger for this fight.",
   job: "gets better at every goodbye",
   on: { letGo: (c, a, n) => c.plus(a, n.more) },
   own: {
-    name: "Sympathetic Fibre", text: "While it holds, +{other} grip for this fight whenever another hand lets go.",
-    on: { otherLetGo: (c, a, n) => { if (a.on !== null) c.plus(a, n.other); } },
+    // What a hand gives by opening costs her nothing; stowing is what it learns from now (asked for so, 2026-12-23).
+    name: "Loading Fibre", text: "Each time a hand of hers stows, +{stows} grip for this fight.",
+    on: { stowed: (c, a, n) => c.plus(a, n.stows), otherStowed: (c, a, n) => c.plus(a, n.stows) },
   },
   metal: {
     name: "Raking Release", text: "A ship it lets go of is hurt by its grip.",
@@ -299,7 +300,11 @@ export const holdStill = part({
       const f = c.foe(l.id);
       if (!f) return;
       if (!l.caught) {
-        if (n.still > 0) c.still(f, n.still);
+        // Slipping, it lets go too late: the ship has struck.
+        if (n.still > 0 && l.why !== "slip") {
+          c.still(f, n.still);
+          c.more(-1, a.id);
+        }
         return;
       }
       // This end of a turn, and so many after it. A hand that slips as the turn ends does so before this one is counted.
@@ -313,7 +318,8 @@ export const holdStill = part({
       after: (c, a) => { if (a.on !== null) c.memo(a, "held", a.turns + 1); },
     },
   },
-  metal: { name: "Light Block", n: { still: 1 }, text: "A ship it lets go of that was not caught does nothing this turn, whatever its pull." },
+  // One act stops any ship, so it has the price of the Hauling Hook (asked for so, 2026-12-23).
+  metal: { name: "Light Block", n: { still: 1 }, text: "A ship it lets go of that was not caught does nothing this turn, whatever its pull. One new hand fewer comes then." },
 });
 
 export const pinkie = part({
@@ -337,20 +343,13 @@ export const pinkie = part({
 });
 
 export const pouch = part({
-  id: "pouch", name: "Pouch", family: "grown", rarity: "common", looks: "maw", grip: 3, places: 1, n: { wrecks: 0, grown: 0 },
-  text: "A container it lets go of without a throw is in her bays again, with its full number.",
-  job: "the only letting go that mends",
-  on: {
-    letGo: (c, _, n, l) => {
-      const x = c.thing(l.id);
-      if (!x || !l.last || (l.why !== "drop" && l.why !== "slip" && l.why !== "made")) return;
-      if (x.kind === "crate") c.grow(x, (n.grown ? Math.max(c.own(x), x.n) : c.own(x)) - x.n);
-      else if (x.kind !== "wreck" || !n.wrecks) return;
-      c.stow(x);
-    },
-  },
-  own: { name: "Deep Pouch", grip: 4, n: { wrecks: 1 }, text: "So is a wreck, and it pays when the fight ends." },
-  metal: { name: "Packed Whole", grip: 4, n: { grown: 1 }, text: "If its number has grown, the container keeps the larger one." },
+  id: "pouch", name: "Pouch", family: "grown", rarity: "common", looks: "maw", grip: 3, places: 1, n: {},
+  // It stowed for nothing, with none of the prices of stowing: now it does so at once, at the same prices as any hand (asked for so, 2026-12-23).
+  text: "Can stow a container or wreck in the turn it grabs it.",
+  job: "the hand that clears the deck",
+  on: { stowsNow: () => true },
+  own: { name: "Deep Pouch", grip: 4, text: "When it has stowed, it has its full grip again.", on: { stowed: (c, a) => c.refresh(a) } },
+  metal: { name: "Packed Whole", grip: 4, text: "What it stows has its full number again.", on: { stowed: (c, _a, _n, x) => c.grow(x, Math.max(0, c.own(x) - x.n)) } },
 });
 
 /** Whether `b` hangs from `a`: in it, or in a hand that hangs from it. */

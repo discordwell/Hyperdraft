@@ -202,7 +202,7 @@ export const HARD = {
   ifEveryoneDidThat: {
     name: "Precedent", act: 1, prisoner: "pim",
     looks: "A square block with three doors side by side, and one of them open.",
-    does: "Does back what we did most last turn: throws, squeezes, or takes a container. Every turn running that it's the same, it does one more.",
+    does: "Does back what we did most last turn: throws, squeezes, or takes a container. Every turn running that it's the same, it throws or takes one more.",
     asks: "What would you mind least having done to you?",
     parts: ["sundayBest", "oneWithButtons", "politeCough"],
   },

@@ -269,6 +269,8 @@ export type Hooks<N = Numbers, W = Hand, S = Card> = {
   canDrop?(c: C, a: Hand, n: N): boolean;
   /** It may throw what it holds though it has had its act. Once a turn. */
   again?(c: C, a: Hand, n: N, id: string): boolean;
+  /** It may stow what it holds though it has had its act. */
+  stowsNow?(c: C, a: Hand, n: N, id: string): boolean;
   /** true: what it holds can be thrown though it could not be (a foe just caught, a wound, a hand). */
   flies?(c: C, a: Hand, n: N, id: string): boolean | undefined;
   /** Whether it can throw this at a wound, `to` being w0-w4. */
@@ -363,6 +365,9 @@ export type Hooks<N = Numbers, W = Hand, S = Card> = {
   slip?(c: C, a: Hand, n: N, id: string): boolean | void;
   letGo?(c: C, a: Hand, n: N, l: Let): void;
   otherLetGo?(c: C, a: Hand, n: N, b: Hand, l: Let): void;
+  /** It has stowed this, and has lost its grip for it. That is no letting go. */
+  stowed?(c: C, a: Hand, n: N, x: SeenThing): void;
+  otherStowed?(c: C, a: Hand, n: N, b: Hand, x: SeenThing): void;
   /** It took this out of the hand `from`, which has let go. */
   passed?(c: C, a: Hand, n: N, id: string, from: Hand): void;
   /** This was taken out of it by the hand `to`. */
@@ -722,8 +727,8 @@ export interface C {
   smash(x: SeenThing, by: string): void;
   /** It stands at this rib, with no hand on it; for `ends` ends of turns, then it drifts, or for good. */
   stand(x: SeenThing, rib: number | null, ends?: number): void;
-  /** It lies on her back again, on the stack it came from. There, a wreck counts as held when the fight ends. */
-  stow(x: SeenThing): void;
+  /** It stands in a cubicle again, its own if that is free. There, a wreck counts as held when the fight ends. With no cubicle free nothing happens, and the answer is false. */
+  stow(x: SeenThing): boolean;
   /** Its hands throw it up: it comes down on this rib or this foe as the turn ends, or `later` ends of turns after. */
   loft(x: SeenThing, on: number | string, later?: number): void;
   /** It carries this hand's words from now on. */

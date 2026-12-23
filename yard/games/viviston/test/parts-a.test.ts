@@ -5,7 +5,7 @@ import * as PARTS from "../content/parts/grown-common.ts";
 import { resultOf } from "../fight/door.ts";
 import { forecast, keys as keysOf, step } from "../fight/engine.ts";
 import type { Part, State } from "../fight/types.ts";
-import { allowed, ask, board as lay, type Board, end, K, press } from "./board.ts";
+import { allowed, ask, board as lay, type Board, end, K, press, stowKey } from "./board.ts";
 
 type Post = { readonly hull: number; readonly pull: number; readonly shots?: readonly { readonly rib: number; readonly n: number }[] };
 const actsOf = (o: Pick<Post, "shots">) => (o.shots ?? []).map((x) => ({ t: "shot", ...x }));
@@ -175,10 +175,11 @@ describe("itchyPalm", () => {
     expect(once.arms[0]?.grip).toBe(4);
     expect(end(press(once, "grab:a0:f1", "drop:a0")).arms[0]?.grip).toBe(6);
   });
-  it("own: grows while it holds, each time another hand lets go", () => {
-    const s = press(board({ hand: ["itchyPalm+own", "palm"], foes: [POST], crates: 1 }), "grab:a0:f1", "grab:a1:c0", "drop:a1");
-    expect(s.arms[0]?.grip).toBe(3);
-    expect(end(s).foes[0]?.hull).toBe(97);
+  it("own: grows each time a hand stows, itself too, and no more when one lets go", () => {
+    const s = board({ hand: ["itchyPalm+own", "palm:5", "palm"], foes: [POST], things: [{ kind: "wreck", n: 5, in: "a1" }, { kind: "wreck", n: 6, in: "a0" }], cubicles: [0, 1, 2] }), grip = (t: State) => t.arms.find((a) => a.id === "a0")?.grip;
+    expect(grip(press(s, "drop:a1"))).toBe(2);
+    const one = press(s, stowKey(s, s.things[0]!.id));
+    expect([grip(one), grip(press(one, stowKey(one, s.things[1]!.id)))]).toEqual([4, 4 - 2 + 2]);
   });
   it("metal: hurts the foe it lets go of, by what it has then, or comes back with", () => {
     const s = press(board({ hand: ["itchyPalm+metal"], foes: [POST] }), "grab:a0:f1");
@@ -306,6 +307,9 @@ describe("holdStill", () => {
     expect(end(s("holdStill+metal", 99), 2).wounds[2]?.n).toBe(5);
     expect(end(s("holdStill+metal", 3), 2).wounds[2]?.n).toBe(0);
     expect(end(s("holdStill+metal", 3), 3).wounds[2]?.n).toBe(5);
+    // Stopping any ship for one act costs a new hand; keeping a caught one does not (2026-12-23).
+    const comes = (pull: number, ...keys: string[]) => end(press(board({ hand: ["holdStill+metal"], deck: Array.from({ length: 9 }, () => "palm"), foes: [shoots(2, 5, pull)] }), ...keys)).arms.length;
+    expect([comes(99, "grab:a0:f1", "drop:a0"), comes(3, "grab:a0:f1", "drop:a0"), comes(99)]).toEqual([4, 5, 5]);
   });
 });
 
@@ -330,24 +334,23 @@ describe("pinkie", () => {
 });
 
 describe("pouch", () => {
-  it("puts a container back on its stack, whole, and slips with it too", () => {
-    const s = end(press(board({ hand: ["pouch:1"], foes: [shoots(1, 3)], crates: 5 }), "grab:a0:c1"));
-    expect(s.things.find((x) => x.id === "c1")).toMatchObject({ home: 1, n: 7, left: null });
-  });
-  it("does nothing while another hand is on it, nor when it throws it", () => {
-    const s = press(board({ hand: ["pouch", "palm"], foes: [POST], crates: 1 }), "grab:a0:c0", "grab:a1:c0", "drop:a0");
-    expect(s.things[0]?.home).toBe(null);
-  });
-  it("own: a wreck goes there too, and is paid for", () => {
-    const s = press(board({ hand: ["pouch+own"], foes: [POST], things: [{ kind: "wreck", n: 5 }] }), "grab:a0:k2", "drop:a0");
+  const o = { foes: [POST], things: [{ kind: "wreck", n: 5, of: "picket" }], cubicles: [0, 1] } as const;
+  const stowed = (card: string, n = 5) => { const s = press(board({ ...o, hand: [card], things: [{ ...o.things[0], n }] }), "grab:a0:k2"); return press(s, stowKey(s, "k2")); };
+  it("stows in the turn it grabs, at the price of any stowing, and only it", () => {
+    const s = stowed("pouch");
     expect(s.things[0]).toMatchObject({ kind: "wreck", n: 5, left: null });
     expect(s.things[0]?.home).not.toBe(null);
-    const paid = (card: string) => resultOf(K, end(press(board({ hand: [card, "palm"], foes: [{ hull: 3, pull: 3 }], things: [{ kind: "wreck", n: 5, of: "picket" }] }), "grab:a0:k2", "drop:a0", "grab:a1:f1"))).wrecks.length;
-    expect([paid("pouch"), paid("pouch+own")]).toEqual([1, 2]);
+    expect(s.arms[0]).toMatchObject({ on: null, acted: true, limp: false, grip: 1 });
+    expect(end(s).arms[0]).toMatchObject({ card: "pouch", grip: 1 });
+    expect(keysOf(K, press(board({ ...o, hand: ["palm"] }), "grab:a0:k2")).filter((k) => k.startsWith("stow:"))).toEqual([]);
   });
-  it("metal: what has grown stays as large", () => {
-    const s = (card: string) => press(board({ hand: [card], foes: [POST], things: [{ kind: "crate", n: 19 }] }), "grab:a0:c102", "drop:a0").things[0]?.n;
-    expect([s("pouch"), s("pouch+metal")]).toEqual([7, 19]);
+  it("lets go of a container like any other hand", () => {
+    expect(press(board({ hand: ["pouch"], foes: [POST], crates: 1 }), "grab:a0:c0", "drop:a0").things[0]?.home).toBe(null);
+  });
+  it("own: has its full grip again; metal: what went in has its full number, and keeps a larger one", () => {
+    expect([stowed("pouch+own").arms[0]?.grip, stowed("pouch+metal").arms[0]?.grip]).toEqual([4, 2]);
+    const full = ask(stowed("pouch")).own(stowed("pouch").things[0]!);
+    expect([2, 40].map((n) => [stowed("pouch", n).things[0]?.n, stowed("pouch+metal", n).things[0]?.n])).toEqual([[2, full], [40, 40]]);
   });
 });
 
@@ -427,8 +430,8 @@ describe("a part that has grown both ways does what it does once, bent by both",
     const held = press(end(press(board({ hand: ["holdStill+both:3"], foes: [shoots(2, 5)] }), "grab:a0:f1"), 2), "drop:a0");
     expect(end(held).wounds[2]?.n).toBe(10);
     expect(end(held, 2).wounds[2]?.n).toBe(15);
-    const pouch = press(board({ hand: ["pouch+both:1"], foes: [POST], things: [{ kind: "crate", n: 19 }] }), "grab:a0:c102", "drop:a0");
-    expect([pouch.things[0]?.n, pouch.things[0]?.left]).toEqual([19, null]);
+    const took = press(board({ hand: ["pouch+both"], foes: [POST], things: [{ kind: "wreck", n: 2, of: "picket" }], cubicles: [0] }), "grab:a0:k2"), pouch = press(took, stowKey(took, "k2"));
+    expect([pouch.arms[0]?.grip, pouch.things[0]?.n]).toEqual([4, ask(pouch).own(pouch.things[0]!)]);
     const down = press(board({ hand: ["handMeDown+both:2", "palm"], deck: ["palm", "palm"], foes: [POST], crates: 1 }), "grab:a1:c0", "pass:a0:c0:a1");
     expect([down.things[0]?.n, down.arms[0]?.grip, down.arms.length]).toEqual([10, 5, 3]);
   });

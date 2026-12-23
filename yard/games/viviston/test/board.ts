@@ -97,6 +97,8 @@ export const press = (s: State, ...pressed: readonly string[]): State =>
     if (!can(K, at, key)) throw new Error(`cannot "${key}"; there is: ${keys(K, at).join(" ")}`);
     return step(K, at, key).state;
   }, s);
+/** The key that stows this, where whoever does not choose is told to. */
+export const stowKey = (s: State, id: string): string => keys(K, s).find((k) => k.startsWith(`stow:${id}:`)) ?? `no hand can stow ${id}`;
 /** So many turns end. */
 export const end = (s: State, turns = 1): State => press(s, ...Array.from({ length: turns }, () => "end"));
 /** The state as the page foretells it: the end of this turn, before the next one begins. */
