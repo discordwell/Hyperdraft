@@ -9,7 +9,7 @@ export const NAMES = {
   you: {
     fighters: { hull: 'fighters' }, bombers: { hull: 'bombers', moods: ['load'] /* 0: it has dropped them */ }, drones: { hull: 'drones' }, leadFlight: { hull: 'leadFlight' }, guardFlight: { hull: 'guardFlight' },
     corvette: { hull: 'corvette' }, tug: { hull: 'tug' }, boardingBoat: { hull: 'boardingBoat' }, frigate: { hull: 'frigate' }, tender: { hull: 'tender' }, decoy: { hull: 'decoy' }, destroyer: { hull: 'destroyer' }, minelayer: { hull: 'minelayerOurs' },
-    torpedo: { hull: 'torpedoOurs' }, slowTorpedo: { hull: 'slowTorpedo' }, smallTorpedo: { hull: 'smallTorpedo' } /* of a Spread */, slow: { hull: 'slowTorpedo' }, spread: { hull: 'smallTorpedo' } /* the cards, as they lie in a bay */, mine: { hull: 'mineOurs' },
+    torpedo: { hull: 'torpedoOurs' }, slowTorpedo: { hull: 'slowTorpedo' }, smallTorpedo: { hull: 'smallTorpedo' } /* of a Spread */, slow: { hull: 'slowTorpedo' }, spread: { hull: 'smallTorpedo' } /* the cards, as they lie in a bay */, mine: { hull: 'mineOurs' }, claw: { hull: 'claw' } /* what a Grapple leaves on the other great ship: claw.js */,
   },
   them: {
     flight: { hull: 'flight' }, torpedoBoat: { hull: 'torpedoBoat' }, gunboat: { hull: 'gunboat' }, chaser: { hull: 'chaser' }, monitor: { hull: 'monitor' }, minelayer: { hull: 'minelayer' }, boarder: { hull: 'boarder' }, breaker: { hull: 'breaker' }, carrier: { hull: 'carrier' }, screen: { hull: 'screen' },

@@ -37,6 +37,9 @@ export const shapes = (hue, O = PAINT.ours, E = PAINT.theirs) => {
   const mark = (g, x, y, z, l, w, c = E.mark, k = 0.8) => hue(g, c, k).box(x, y, z, l, 0.12, w, { bev: 0 })
   const dart = (g, k, c, dark) => { slab(g, both([[-2.4 * k, 0.5 * k], [-4.2 * k, 3.4 * k], [-2.8 * k, 4.2 * k], [1.2 * k, 1.5 * k], [5.4 * k, 0.12]]), -0.5, 0.6, c, 0.15); hue(g, dark, 0).box(0.4 * k, 0.6, 0, 2.4 * k, 0.5, 0.9 * k, { bev: 0.05 }) }
 
+  /** an arm of the claw, from the pin it turns on: out, along, and in again to a point */
+  const talon = (g, s) => { const o = (l) => l.map(([x, z]) => [x, z * s]); slab(g, o([[-2.6, -1.4], [-2, 3], [4.6, 9.4], [16, 11.4], [24.4, 7.6], [29.4, -3.6], [22.4, 3], [15.4, 5.8], [8, 4.4], [2.4, -1.8]]), -1.4, 2.6, O.slab, 0.5); slab(g, o([[-0.6, 2.4], [5, 8], [15.8, 9.8], [23.2, 6.6], [27, 0.6], [21.4, 5], [15.2, 7.6], [7.2, 6]]), 2.6, 3.5, O.deck, 0.3); drum(g, 0, 2.4, 0, 3, 1.7, O.side, 0.2, 10); drum(g, 15.8, 2.6, s * 8.6, 2.2, 1.6, O.side, 0.2, 8) }
+
   return {
     // ------------------------------------------------ hers
     /** one of a flight: an arrowhead with a notch behind */
@@ -65,6 +68,14 @@ export const shapes = (hue, O = PAINT.ours, E = PAINT.theirs) => {
     },
     /** what it holds a bay shut with: two arms that go round the frame, over the lid, and close on it. Drawn only while it holds (boats.js, grips) */
     clamps: (g) => arms(g, O),
+    /** The hook that holds a great ship (claw.js): a block with a drum in it, a beam that goes in over the plates, and two arms, each a piece of its own, that come round from the sides and end in a point. Behind it the eye for its cable */
+    claw(g) {
+      pair(g, [[-16, 1.5], [-16, 3.4], [-6, 5], [-6, 1.5]], -0.8, 1.8, O.side, 0.3); bar(g, [-13.6, 0.6, -3.2], [-13.6, 0.6, 3.2], 1, O.dark); slab(g, both([[-8.5, 0], [-8.5, 5.4], [-6, 8.2], [4, 8.2], [8, 4.6], [8, 0]]), -1.8, 2.4, O.side, 0.5); top(g, both([[-7.4, 0], [-7.4, 4.8], [-5.4, 7], [3.4, 7], [6.6, 4], [6.6, 0]]), 2.4, O.slab)
+      drum(g, -2, 2.6, 0, 4.2, 1.8, O.side, 0.2, 12); hue(g, O.dark, 0).at(-2, 4.5, 0, 0, () => g.lathe([[2.5, 0], [0, 0.1]], 12)); slab(g, both([[3, 0], [3, 2.7], [17, 2.7], [25, 1.9], [33, 0.1]]), 2.6, 5.4, O.deck, 0.5); slab(g, both([[5, 0], [5, 0.7], [16, 0.7], [16, 0]]), 5.4, 5.9, O.dark, 0); g.sides((s) => bar(g, [-1, 2.8, s * 5.4], [9, 3.4, s * 9.6], 0.8, O.dark))
+    },
+    talon: (g) => talon(g, 1), talonToo: (g) => talon(g, -1),
+    /** the drum its cable runs from, on the hull of whoever holds */
+    spool(g) { slab(g, both([[-8, 0], [-8, 6.6], [-5, 8.4], [5, 8.4], [8, 6], [8, 0]]), -1.4, 0.8, O.side, 0.4); g.sides((s) => slab(g, [[-5.6, s * 4.4], [-5.6, s * 6.4], [6.4, s * 6.4], [9.4, s * 5], [9.4, s * 4.4]], 0.8, 4.8, O.deck, 0.4)); edge(g, () => hue(g, O.slab, 0.1).pipe([[0, 2.8, -4.4], [0, 2.8, 4.4]], 3.6, 3.6, 10)); for (const z of [-2.6, 0, 2.6]) hue(g, O.dark, 0).box(0, 6.35, z, 4.6, 0.14, 0.7, { bev: 0 }) },
     /** a block that nobody pushes away, two turrets side by side, and their barrels far out before it */
     frigate(g) {
       slab(g, both([[-10.6, 0], [-10.6, 4.4], [-9, 6.4], [4.6, 6.4], [8, 4], [8, 0]]), -1.8, 2, O.side, 0.45); top(g, both([[-9.6, 0], [-9.6, 4], [-8.4, 5.4], [4.2, 5.4], [7, 3.4], [7, 0]]), 2, O.deck); slab(g, both([[-9, 0], [-9, 2], [-3.4, 2.2], [-3.4, 0]]), 2, 4, O.slab, 0.3)
@@ -134,7 +145,7 @@ export const fleet = ({ OURS, THEIRS }) => {
     guardFlight: h(26, 26, [], { swarm: { of: 'guard', at: Array.from({ length: 5 }, (_, i) => [Math.cos(i * PI / 2.5) * 9, Math.sin(i * PI / 2.5) * 9]), high: 5, loose: 0, ring: 0.35, burns: [-3.6, 1.1] } }),
     drones: h(25, 25, [], { swarm: { of: 'drone', at: [[6.6, 6.6], [6.6, -6.6], [-6.6, 6.6], [-6.6, -6.6]], high: 4, loose: 0.3, burns: [0, 0] } }),
     bombers: h(27, 27, [], { load: true, swarm: { of: 'bomber', load: 'bomb', at: [[7, 0], [-6, -8.6], [-6, 8.6]], high: 4, loose: 0.4, burns: [-6.8, 2] } }),
-    corvette: h(20, 20, two(-10, 2.1, 1.7), { marks: { at: [[-4.8, -1.35], [-4.8, 1.35]], y: 2, size: [2.8, 1.8] } }), tug: h(16, 15.2, two(-8, 3.5, 2.9)), boardingBoat: h(22, 14.8, two(-10.4, 2.4, 1.5)), frigate: h(28, 12.8, two(-13.6, 3.6, 2.2), { marks: { at: [[-7.7, -1.1], [-7.7, 1.1], [-4.9, -1.1], [-4.9, 1.1]], y: 4.3, size: [2.1, 1.6] } }), tender: h(27, 21, two(-15, 1.8, 1.4), { marks: { at: [[-10.4, -1.5], [-10.4, 1.5]], y: 2.5, size: [2.8, 2] } }), decoy: h(27, 13.4, [], { lamps: [[-13.4, 3.6, 0, 1.3, 2], [12.6, 1, 0, 1.3, 3.1]], marks: { at: [[-3.6, 0], [-0.2, 0], [3.2, 0]], y: 3.9, size: [2.4, 1.6] } }), destroyer: h(28, 14.4, [[-14.4, 0, 2.4]], { marks: { at: [[-6.6, 0], [-4.5, 0], [-2.4, 0]], y: 3.9, size: [1.6, 2.3] } }), minelayerOurs: h(24, 17, [[-5.4, 0, 2.2]]),
+    corvette: h(20, 20, two(-10, 2.1, 1.7), { marks: { at: [[-4.8, -1.35], [-4.8, 1.35]], y: 2, size: [2.8, 1.8] } }), tug: h(16, 15.2, two(-8, 3.5, 2.9)), boardingBoat: h(22, 14.8, two(-10.4, 2.4, 1.5)), frigate: h(28, 12.8, two(-13.6, 3.6, 2.2), { marks: { at: [[-7.7, -1.1], [-7.7, 1.1], [-4.9, -1.1], [-4.9, 1.1]], y: 4.3, size: [2.1, 1.6] } }), tender: h(27, 21, two(-15, 1.8, 1.4), { marks: { at: [[-10.4, -1.5], [-10.4, 1.5]], y: 2.5, size: [2.8, 2] } }), claw: h(36, 34, []), decoy: h(27, 13.4, [], { lamps: [[-13.4, 3.6, 0, 1.3, 2], [12.6, 1, 0, 1.3, 3.1]], marks: { at: [[-3.6, 0], [-0.2, 0], [3.2, 0]], y: 3.9, size: [2.4, 1.6] } }), destroyer: h(28, 14.4, [[-14.4, 0, 2.4]], { marks: { at: [[-6.6, 0], [-4.5, 0], [-2.4, 0]], y: 3.9, size: [1.6, 2.3] } }), minelayerOurs: h(24, 17, [[-5.4, 0, 2.2]]),
     torpedoOurs: h(27, 13, his(4.2, 27), { burns: 0.6 }), slowTorpedo: h(27, 19.8, two(-12.7, 3.4, 3.3), { burns: 0.5, marks: { at: [[-9, 0], [-5.4, 0]], y: 3.4, size: [1.9, 9.2] } }), smallTorpedo: h(17, 8.4, his(2.7, 17), { burns: 0.6 }), mineOurs: h(9, 9, [], { still: true, lamps: [[0, 2.4, 0, 1.5, 2.2]] }),
     flight: t(27, 23, [], { swarm: { of: 'needle', at: [[9, 0], [2, -5], [2, 5], [-6, -9.6], [-6, 9.6]], high: 4, loose: 0.3, burns: [-3.6, 1.2] } }),
     torpedoBoat: t(21, 13, [[-9.4, 0, 1.6]]), gunboat: t(26, 9.2, two(-13.6, 2, 1.3), { turns: { of: 'broadside', at: [-1, 1.2, 0], side: true } }), chaser: t(28, 16.8, [-4.6, -1.6, 1.6, 4.6].map((z) => [-13, z, 1.3])), monitor: t(30, 10.8, two(-15.4, 2.6, 1.5)), minelayer: t(27, 7.6, two(0.6, 2.4, 1.1)), boarder: t(26, 11.2, [[-12.4, 0, 1.7]]), breaker: t(30, 18.8, two(-15.6, 1.8, 1.6)), carrier: t(38, 13.6, two(-19.6, 1.7, 1.5)), screen: t(19, 23.4, [[-11.4, 0, 1.7]]),

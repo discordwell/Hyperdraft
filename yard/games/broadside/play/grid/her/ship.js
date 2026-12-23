@@ -266,7 +266,7 @@ function doors(p, dt) {
 function sway(p, rate, dt) {
   p.spin += (rate - p.spin) * (1 - Math.exp(-dt * 3)); const n = Math.max(1, Math.ceil(dt / 0.016)), h = dt / n, to = clamp(-p.spin * 0.14, -0.12, 0.12)
   for (let i = 0; i < n; i++) { p.heelV += (-3.2 * (p.heel - to) - 1.5 * p.heelV) * h; p.heel += p.heelV * h; p.backV += (-0.72 * p.back - 0.92 * p.backV) * h; p.back += p.backV * h; p.slideV += (-6 * p.slide - 4 * p.slideV) * h; p.slide += p.slideV * h }
-  if (!calm) { p.sway.rotation.x += p.heel + p.back; p.sway.position.z += p.slide }
+  if (!calm) { p.sway.rotation.x += p.heel + p.back; p.sway.position.z += p.slide; if (p.strain) p.sway.position.x += p.strain; if (p.heave) { const t = clock - p.heave.t0; p.sway.position.x += p.heave.k * Math.sin(Math.min(9, t) * 7) * Math.exp(-t * 3.4); if (t > 2) p.heave = null } /* a cable that comes tight (../pieces/claw.js) */ }
 }
 /** What is brighter than a surface can be: the mouths of the guns, one hard flash each and gone, and the shells that leave them: a body with a point at both ends, and the line it leaves behind it */
 function shine(p) {
