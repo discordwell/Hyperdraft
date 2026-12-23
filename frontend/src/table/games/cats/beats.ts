@@ -1,18 +1,21 @@
 /** What happens in a trick, as the table shows it: how long each part stays, and its line in the log. */
 import { wasRead } from '../../memory';
 import type { Beat, Step } from '../../types';
+import { countMs, lastsFor, type Gains } from './count';
 import { GLARES, lastsOf } from './fight';
-import type { Layout } from './layout';
+import { layoutOf, windowBox, type Layout } from './layout';
 import type { CatsBoard, PlaceName, Trick, Who } from './types';
 
 const HOUSE: Record<Who, string> = { you: 'your', foe: 'their' };
 
 /** A beat with the names of the cats and places in it, for the board to draw. */
-export type CatBeat = Beat & { cat?: string | null; side?: Who; place?: PlaceName; to_side?: Who; to_place?: PlaceName; points?: number; home?: { cat: string } | null; glare?: number };
+export type CatBeat = Beat & { cat?: string | null; side?: Who; place?: PlaceName; to_side?: Who; to_place?: PlaceName; points?: number; home?: { cat: string } | null; glare?: number; gains?: Gains };
 
+/** The room in this window. */
+export const roomNow = (): Layout => { const { w, h } = windowBox(); return layoutOf(w, h); };
 /** So many ms after this beat begins the cat that goes somewhere in it comes down there (as the frame lets it fly): what it changes, it changes then. 0 where nobody goes anywhere. */
 export function landsMs(beat: CatBeat | null | undefined, trick: Trick | null, at: Layout): number {
-  if (!beat?.side || !beat.place || !/^(lies|moves|visits)$/.test(beat.kind)) return 0;
+  if (!beat?.side || !beat.place || !/^(lies|moves)$/.test(beat.kind)) return 0;
   const middle = (who: Who, place: PlaceName) => { const { x, y, w, h } = at[who].touch[place]; return { x: x + w / 2, y: y + h * 0.7 }; };
   const { you, foe } = at.stand, stood = trick && beat.cat ? at.stand[(beat.cat === trick.lead) === (trick.by === 'you') ? 'you' : 'foe'] : { x: (you.x + foe.x) / 2, y: you.y };
   const from = beat.kind === 'moves' ? middle(beat.side, beat.place) : stood, to = middle(beat.to_side ?? beat.side, beat.to_place ?? beat.place);
@@ -37,6 +40,16 @@ export function beatOf(raw: Record<string, unknown>, board: CatsBoard, step: Ste
   const comes = step.board.cards[shown ?? ''], glare = comes && !wasRead('cats', comes.name, comes.text) ? GLARES.fresh : GLARES.known;
   const last = step.board.phase === 'over' && step.beats[step.beats.length - 1] === raw ? 1.7 : 0; // the last cat of a match comes down, and there is a breath before anybody has won
   const bare = { kind: b.kind, set: b.set }; // whom it names, and who wins, is left out: the frame would give it more time for one than for another (`fallsOn`), and a fight is as long whoever wins it
+  const i = step.beats.indexOf(raw as Beat), next = step.beats[i + 1] as CatBeat | undefined;
+  /** It lasts so many ms at the common pace, as pace.ts reckons (`tellingOf`): what falls on you in a move of theirs has more of that, unless it is only on its way to something that does, and the second of a kind has less. */
+  const forMs = (ms: number) => {
+    const onYou = (/^(lies|moves)$/.test(b.kind) && step.board.cards[b.cat ?? '']?.owner === 'you') || (b.side === 'you' && next?.side !== 'you');
+    let nth = 0;
+    while (step.beats[i - 1 - nth]?.kind === b.kind) nth++;
+    return Math.max(1.01, lastsFor(ms, theirs && !onYou, nth));
+  };
+  /** Who brings what is counted out then is down before that. */
+  const during = (lasts: number) => (next?.kind === 'counts' ? forMs(landsMs(b, board.trick, roomNow()) + 60) : lasts);
   switch (b.kind) {
     case 'leads': return theirs ? { ...b, acts: true, down: true, lasts: 2, says: undefined } : null; // yours is the step itself
     case 'meets': return { ...bare, acts: theirs, down: true, lasts: theirs ? 1.7 : 1.15, says: undefined }; // as long as it is on its way: when it is down, they fight
@@ -46,12 +59,13 @@ export function beatOf(raw: Record<string, unknown>, board: CatsBoard, step: Ste
       const home = (step.beats as unknown as CatBeat[]).some((l) => l.cat === other && walked(l, b.winner)) ? { cat: other as string } : null;
       return { ...bare, kind: 'bout', home, glare, down: true, lasts: lastsOf(glare, theirs), says: `${name(best)} (${n}) beats ${name(other)} (${m}). ${t ? whyWon(t, board) : ''}` };
     }
-    case 'lies': return { ...b, lasts: 0.95 + last, says: `${cat} ${walked(b, (step.beats.find((f) => f.kind === 'fight') ?? board.trick)?.winner) ? 'goes home' : 'lies down'}: ${house} ${b.place}` };
-    case 'moves': return { ...b, lasts: 1.1, says: `${cat} goes to ${HOUSE[b.to_side ?? 'you']} ${b.to_place}` };
+    case 'lies': return { ...b, lasts: during(0.95) + last, says: `${cat} ${walked(b, (step.beats.find((f) => f.kind === 'fight') ?? board.trick)?.winner) ? 'goes home' : 'lies down'}: ${house} ${b.place}` };
+    case 'moves': return { ...b, lasts: during(1.1), says: `${cat} goes to ${HOUSE[b.to_side ?? 'you']} ${b.to_place}` };
     case 'leaves': return { ...b, lasts: 1.2, says: `${cat} runs off` };
     case 'returns': return { ...b, lasts: 1.1, says: `${cat} goes back to ${house} hand` };
     case 'visits': return { ...b, lasts: 1.2, says: `${cat} comes along to ${house} ${b.place}` };
     case 'points': return { ...b, lasts: 1.1, says: `${b.points} points for ${name(b.cat)}` };
+    case 'counts': return { ...b, lasts: forMs(countMs(Math.max(...Object.values(b.gains ?? {}).map((cats) => cats.length)))) + last, says: null }; // the numbers say it, and the cats
     case 'picks': return { ...b, lasts: 0.8, says: `${cat} picks the ${b.place}` };
     case 'again': return { ...b, lasts: 0.9, says: `${cat}: once more` };
     case 'sick': return { ...b, lasts: 3, says: `Everybody at ${house} bowl is sick` };

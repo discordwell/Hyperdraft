@@ -49,7 +49,7 @@ export function Hand({ zone = 'you.hand', className = '', fan = 16, children }: 
   const at = (id: string | null | undefined) => cards.findIndex((c) => c.id === id && !c.ghost);
   const out = at(carried ? hold?.source : play.table.coming?.source); // gone with the pointer, or held up over the board: the others close up behind it
   const up = hold === null ? at(raised) : carried ? -1 : at(hold.source); // one that points at its target stays up, where it lies
-  const { looking } = play, read = play.game.says && hold === null && looking && !play.pointer.current.touch ? at(looking.id) : -1;
+  const { looking } = play, read = hold === null && looking && !play.pointer.current.touch ? at(looking.id) : -1;
   const way = read < 0 || step === 0 && n > 1 ? null : makesWay({ n, up: read, wide: size.read, card: size.card, box: size.width - 2 * lean, step });
   const { Face } = play.game;
   return (

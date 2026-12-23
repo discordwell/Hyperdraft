@@ -1,14 +1,14 @@
 {
- "commit": "227213d32e4d65f6a55ddf166c8e31edf5807595",
+ "commit": "6ee0a5f612e5efdb0b6675e1309a9ad9a95c2cb7",
  "art": "art-runs/yard-beast/final/gloss",
  "note": "Early access, still being tuned",
  "yes": {
   "said": "We really should keep the site updated to the latest stable build!",
   "at": "2026-12-20T18:10:00Z"
  },
- "moved": "2026-12-23T14:39:51Z",
+ "moved": "2026-12-23T17:48:27Z",
  "news": {
-  "said": "The black bar comes off",
-  "at": "2026-12-23T14:39:51Z"
+  "said": "A clicked card follows",
+  "at": "2026-12-23T17:48:27Z"
  }
 }

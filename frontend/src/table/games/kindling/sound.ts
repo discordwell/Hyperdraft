@@ -52,12 +52,13 @@ const voices: Record<string, Voice> = {
     paper(s, 0, 0.035, 2400, 1600, 0.4);
   }),
   over: v(70, -23, (s) => paper(s, 0, 0.05, s.vary(1900, 0.1), 2900)),
-  lift: v(170, -15, (s) => {
-    paper(s, 0, 0.12, 1200, 3300);
-    crumple(s, 0.004, 0.08, 4, 0.4, 1500);
+  // These three come in one breath, and what it was done for is heard right after them: so they are short and soft.
+  lift: v(120, -17, (s) => {
+    paper(s, 0, 0.09, 1200, 3300);
+    crumple(s, 0.004, 0.06, 3, 0.4, 1500);
   }),
-  aim: v(190, -18, (s) => tine(s, 0, s.vary(note('A5'), 0.004), 0.15, 0.7)),
-  drop: v(120, -14, (s) => { // out of the hand; `down` and `lay` are where it touches the cloth
+  aim: v(150, -21, (s) => tine(s, 0, s.vary(note('A5'), 0.004), 0.11, 0.7)),
+  drop: v(90, -17, (s) => { // out of the hand; `down` and `lay` are where it touches the cloth
     paper(s, 0, 0.07, 2700, 1300, 0.7);
     s.burst({ at: 0, dur: 0.03, type: 'lowpass', freq: 900, attack: 0.001, peak: 0.4 });
   }),
@@ -103,6 +104,12 @@ const voices: Record<string, Voice> = {
       paper(s, at, 0.05, 1400, 2300, 0.4);
     }
   }, 2),
+  /** Their small ones, from one foot to the other, while they choose who goes to the front. */
+  stirs: v(130, -17, (s) => {
+    cloth(s, 0, 0.6);
+    cloth(s, 0.055, 0.4);
+    paper(s, 0.01, 0.06, 1300, 2200, 0.35);
+  }),
   // ---- fire and light
   feed: v(840, -8, (s) => {
     strike(s, 0);

@@ -8,8 +8,7 @@ import type { Cue, Moment, Palette, Voice } from '../../audio';
 import { creak, knock, note, splash, struck, thud, wood } from '../../audio/stuff';
 import type { Synth } from '../../audio/synth';
 import { still } from '../../kit/motion';
-import { landsMs, type CatBeat } from './beats';
-import { layoutOf, windowBox } from './layout';
+import { landsMs, roomNow, type CatBeat } from './beats';
 import type { CatsBoard, Who } from './types';
 
 const voice = (ms: number, level: number, draw: (s: Synth) => void, variants: 1 | 2 | 3 = 3): Voice => ({ ms, level, variants, draw });
@@ -116,10 +115,9 @@ function ofBeat({ beat, before, after, usual }: Moment<CatsBoard>): Cue[] {
   else if (kind === 'well') cues.push({ voice: 'well', pan });
   else if (kind === 'leaves') cues.push({ voice: 'scurry', pan });
   else if (usual.some((c) => c.voice === 'draw')) cues.push({ voice: 'draw' });
-  const { w, h } = windowBox();
-  if (kind !== 'sick') cues.push(...points(before, after, (still() ? 0 : landsMs(beat as CatBeat | null, before.trick, layoutOf(w, h)) / 1000) || 0.12));
+  if (kind !== 'sick' && kind !== 'counts') cues.push(...points(before, after, (still() ? 0 : landsMs(beat as CatBeat | null, before.trick, roomNow()) / 1000) || 0.12));
   if (after.turn > before.turn && after.phase !== 'over') cues.push({ voice: 'round', after: 0.1 });
-  return cues; // a fight, and a cat that comes down, are said by the scene that shows them (scene.ts)
+  return cues; // a fight, a cat that comes down, and points that are counted out are said by the scene that shows them (scene.ts)
 }
 
 /** What is heard the moment a move is made. Your own cat has been heard by then, as the hand let go of it; one of theirs is heard when it jumps off the hedge (`overHedge`), or here where it comes under a blanket and nobody sees who. */
@@ -247,6 +245,18 @@ export default {
       bell(s, 0.075, note('A7'), 0.8, 0.3);
     }, 2),
     theirpoints: voice(300, -16, (s) => bell(s, 0, note('B6'), 0.8, 0.26), 2),
+    // Many points at once: one string for each cat that brings some, higher from cat to cat (`countScene`), and then what they come to, together.
+    count: voice(300, -11, (s) => {
+      paw(s, 0, 0.35, 0.3);
+      pluck(s, 0.004, note('D4'), 0.24, 0.9);
+      bell(s, 0.004, note('D6'), 0.34, 0.14);
+    }),
+    sum: voice(1100, -8, (s) => {
+      for (const [i, name] of (['D4', 'A4', 'D5', 'F#5'] as const).entries()) pluck(s, i * 0.014, note(name), 0.5, 0.6);
+      bell(s, 0.03, note('D7'), 0.7, 0.4);
+      bell(s, 0.1, note('A7'), 0.5, 0.45);
+      purrs(s, 0.16, 0.85, 0.4);
+    }, 2),
     lost: voice(340, -14, (s) => notes(s, [['E4', 0], ['C4', 0.1]], 0.2), 1),
     sick: voice(820, -9, (s) => {
       for (const [at, dur, f] of [[0, 0.17, 210], [0.25, 0.18, 225], [0.5, 0.24, 260]] as const) meow(s, at, dur, [[0, f], [0.5, f * 1.25], [1, f * 0.9]], { open: 0.55, rough: 1 });

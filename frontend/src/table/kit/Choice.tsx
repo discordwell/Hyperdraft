@@ -1,8 +1,12 @@
-/** Pick one: of cards, or of words. Resting on one shows on the board what it would do. */
+/**
+ * Pick one: of cards, or of words. Resting on one shows on the board what it would do. What it lies on is the game's own
+ * (`games/<id>/read.css`, on `.t-stuff`), and it comes out of whatever asks: the thing it stands by, or the card that was played.
+ */
 import { useEffect, useLayoutEffect, useRef, useState, type MouseEvent, type ReactNode } from 'react';
 import { usePlay } from '../here';
-import type { Move } from '../types';
+import type { Move, Step } from '../types';
 import { TABLE, endMoveOf, outOfReach, thing, type Spot } from './acting';
+import { useOpens } from './opens';
 import { MoveButton } from './things';
 
 export interface ChoiceProps {
@@ -16,8 +20,16 @@ export interface ChoiceProps {
   at?: Spot;
 }
 
+/** The card that asks: the last one that did anything before moves of this kind began to answer it. What was taken back did nothing. */
+const askerOf = (steps: readonly Step[], now: number, moves: readonly Move[]) => {
+  let i = Math.min(now, steps.length - 1);
+  while (i >= 0 && (steps[i].undoes !== null || steps[i].by === null || steps[i].kind === moves[0]?.kind)) i = (steps[i].undoes ?? i) - 1;
+  const source = steps[i]?.source;
+  return source && !moves.some((m) => m.source === source || m.targets.includes(source)) ? source : undefined;
+};
+
 export function Choice({ moves, title, children, onClose, at }: ChoiceProps) {
-  const { game, board, card, el, hold, landed } = usePlay();
+  const { game, board, card, el, hold, landed, table } = usePlay();
   const own = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => {
     const box = own.current;
@@ -31,6 +43,11 @@ export function Choice({ moves, title, children, onClose, at }: ChoiceProps) {
     const top = raised || under + h > window.innerHeight - 8 ? r.top - raised - h - 10 : under;
     Object.assign(box.style, { inset: 'auto', margin: '0', left: `${Math.max(8, Math.min(window.innerWidth - w - 8, r.left + r.width / 2 - w / 2))}px`, top: `${Math.max(48, top)}px` });
   }, [at, el, moves]);
+  // The card that asks lies beside the ones it holds out to you, unless it stands on the board: then they come out of it there.
+  const asker = at === undefined ? askerOf(table.steps, table.step?.n ?? -1, moves) : undefined;
+  const [by, setBy] = useState<string>();
+  useLayoutEffect(() => setBy(asker && card(asker) && !el(thing(asker)) ? asker : undefined), [asker, card, el]);
+  useOpens(own, () => (at !== undefined ? el(at) : asker && el(thing(asker))) || null, at === undefined ? 'draw' : undefined);
   const { Face } = game;
   // Of different cards: their faces. Several ways of one thing: numbers, or words.
   const cardOf = (m: Move) => (m.source !== null && moves.some((o) => o.source !== m.source) ? m.source : m.targets[m.targets.length - 1]);
@@ -58,13 +75,15 @@ export function Choice({ moves, title, children, onClose, at }: ChoiceProps) {
       {some.map((m) => <MoveButton key={m.id} move={m} twice={lone !== undefined ? false : faces ? 'card' : true} autoFocus={m === moves[0]} className="t-choice-one">{lone ?? (children ?? face)(m)}</MoveButton>)}
     </div>
   );
-  /** The one that is taken comes to the hand from here: it lies on the table already, and nothing is drawn. */
+  /** The one that is taken comes to the hand from here: it lies on the table already, and nothing is drawn; nor does it go away with the rest. */
   const taken = (e: MouseEvent) => {
-    const one = (e.target as Element).closest('.t-choice-one')?.querySelector<HTMLElement>('[data-look]');
+    const pressed = (e.target as Element).closest('.t-choice-one'), one = pressed?.querySelector<HTMLElement>('[data-look]');
+    if (pressed) own.current?.querySelectorAll('.t-choice-one').forEach((o) => o.toggleAttribute('data-taken', o === pressed));
     if (one) landed.current = { id: one.dataset.look!, rect: one.getBoundingClientRect() };
   };
   return (
-    <div ref={own} className="t-choice" onClickCapture={taken} data-at={at === undefined ? undefined : ''} role="dialog" aria-label={typeof title === 'string' ? title : 'Choose one'}>
+    <div ref={own} className={`t-choice t-stuff ${at === undefined ? 't-large' : ''}`} onClickCapture={taken} data-at={at === undefined ? undefined : ''} role="dialog" aria-label={typeof title === 'string' ? title : 'Choose one'}>
+      {by && <span className="t-choice-by" data-look={by}><Face id={by} card={card(by)} size="hand" /></span>}
       {(title || at === undefined) && <div className="t-choice-head">{title ?? 'Choose one'}</div>}
       {rows.size > 1 ? <div className="t-choice-rows">{[...rows].map(row)}</div> : row([...rows][0] ?? ['', []])}
       {onClose && <button type="button" className="t-button t-choice-close" onClick={onClose}>Put back</button>}
@@ -93,7 +112,10 @@ export function AskedChoice() {
     return () => clearTimeout(timer);
   }, [moves, yours, step, game, stands]);
   const asks = ways ?? beside;
-  if (asks) return <Choice moves={asks} onClose={hold ? drop : undefined} at={aim && aim !== TABLE ? aim : hold?.source ? thing(hold.source) : undefined} />;
+  if (asks) {
+    const at = aim && aim !== TABLE ? aim : hold?.source ? thing(hold.source) : undefined;
+    return <Choice key={at ?? ''} moves={asks} onClose={hold ? drop : undefined} at={at} />;
+  }
   if (yours && lost.length && !hold) return <div className="t-asked"><Choice moves={lost} /></div>;
   return null;
 }

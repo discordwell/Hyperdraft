@@ -330,8 +330,8 @@ function place(box: HTMLElement, at: DOMRect | undefined) {
 
 /** A few words where they are needed: why a thing cannot be used, or that a card did not work. */
 export function Notes() {
-  const { notes, el, pointer, game, looking, hold, table } = usePlay();
-  const said = !!notes && !!game.says && !hold && !!looking && notes.at === thing(looking.id) && refusalOf(table.moves, looking.id) === notes.words; // it stands on what is read already, and is stressed there
+  const { notes, el, pointer, looking, hold, table } = usePlay();
+  const said = !!notes && !hold && !!looking && notes.at === thing(looking.id) && refusalOf(table.moves, looking.id) === notes.words; // it stands on what is read already, and is stressed there
   const own = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => {
     const box = own.current;

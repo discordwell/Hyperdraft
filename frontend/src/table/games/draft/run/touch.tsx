@@ -46,6 +46,7 @@ export function Cards({ cards, onTap, onDrop, children, className }: {
     let press: { pointer: number; name: string; el: HTMLElement; x: number; y: number; leafs: boolean } | null = null;
     let timer: ReturnType<typeof setTimeout> | undefined;
     let leans: HTMLElement | null = null; // the card the pointer lies on
+    let rests: { x: number; y: number } | null = null; // where the mouse has lain since it was let go: what comes under it by itself is not wanted closer
     const hand = { x: 0, y: 0, atX: 0, atY: 0, lean: 0, frame: 0 };
     /** The card hangs a hair behind the pointer and leans into the way it goes. */
     const hang = () => {
@@ -106,7 +107,12 @@ export function Cards({ cards, onTap, onDrop, children, className }: {
         }, PRESS_MS);
       }
     };
+    const wants = (at: HTMLElement) => { timer = setTimeout(() => at.isConnected && setRead({ name: at.dataset.card!, at, pinned: false }), REST_MS); };
     const move = (e: PointerEvent) => {
+      if (rests && Math.hypot(e.clientX - rests.x, e.clientY - rests.y) > 3) {
+        rests = null;
+        if (leans && !press && e.pointerType === 'mouse' && !live.current.read) wants(leans);
+      }
       if (leans && !press && e.pointerType === 'mouse') { // it leans to the pointer that lies on it
         const r = leans.getBoundingClientRect();
         leans.style.setProperty('--tx', `${((e.clientX - r.left) / r.width - 0.5) * 2}`);
@@ -152,6 +158,7 @@ export function Cards({ cards, onTap, onDrop, children, className }: {
       const was = press;
       const carrying = live.current.carried;
       press = null;
+      rests = { x: e.clientX, y: e.clientY };
       setCarried(null);
       if (!was) return;
       if (carrying) {
@@ -180,7 +187,7 @@ export function Cards({ cards, onTap, onDrop, children, className }: {
         leans = at;
       }
       if (live.current.read && !live.current.read.pinned && live.current.read.name !== at?.dataset.card) setRead(null);
-      if (at && !live.current.read?.pinned) timer = setTimeout(() => at.isConnected && setRead({ name: at.dataset.card!, at, pinned: false }), REST_MS);
+      if (at && !rests && !live.current.read?.pinned) wants(at);
     };
     const menu = (e: MouseEvent) => {
       const at = cardAt(e.target);
@@ -286,7 +293,7 @@ export interface Coming { how: 'out' | 'over' | 'down'; at?: DOMRect | null }
  * flies there and comes down with its weight. What is new comes as `coming` says: from a stack, spread over its places.
  */
 export function useGlide(root: RefObject<HTMLElement>, at: string, coming: () => Coming | null, cards: Record<string, PackCard>): void {
-  const stood = useRef<Map<string, DOMRect> | null>(null);
+  const stood = useRef<Map<string, DOMRect> | null>(null), sliced = useRef(new Set<string>());
   const source = useRef(coming);
   source.current = coming;
   const [measured, measure] = useState(''); // for what `at` it has been looked at twice
@@ -322,21 +329,23 @@ export function useGlide(root: RefObject<HTMLElement>, at: string, coming: () =>
         const flies = quiet ? 0 : 210 + Math.min(130, Math.hypot(dx, dy) * 0.16), all = flies + 170;
         comesDown(to, edgeOf(cards[key]), flies);
         if (quiet) return;
-        el.dataset.flies = '';
         const flight = el.animate([
           { transform: `translate(${dx}px, ${dy}px) scale(${s})`, zIndex: 40, easing: 'cubic-bezier(.3,.6,.4,1)' },
           { transform: 'translateY(-14px) scale(1.16)', zIndex: 40, offset: (flies - 70) / all, easing: 'cubic-bezier(.6,0,1,.7)' },
           { transform: 'scale(.94)', zIndex: 40, offset: flies / all, easing: 'ease-out' }, { transform: 'scale(1.02)', zIndex: 40, offset: (flies + 90) / all }, { transform: 'none', zIndex: 40 },
         ], { duration: all, fill: 'backwards' });
         flight.id = 'glide';
-        flight.onfinish = flight.oncancel = () => { delete el.dataset.flies; };
+        closes(el, flight, to, flies);
         return;
       }
       if (quiet || (Math.hypot(dx, dy) < 2 && Math.abs(s - 1) < 0.02)) return;
       slid++;
-      el.animate([{ transform: `translate(${dx}px, ${dy}px) scale(${s})`, zIndex: 30 }, { transform: 'none', zIndex: 30 }], { duration: 300, easing: 'cubic-bezier(.2,.75,.2,1)', fill: 'backwards' }).id = 'glide';
+      const slides = el.animate([{ transform: `translate(${dx}px, ${dy}px) scale(${s})`, zIndex: 30 }, { transform: 'none', zIndex: 30 }], { duration: 300, easing: 'cubic-bezier(.2,.75,.2,1)', fill: 'backwards' });
+      slides.id = 'glide';
+      if (el.matches('.dr-slice') && !sliced.current.has(key)) closes(el, slides, to, 300);
     });
     stood.current = now;
+    sliced.current = new Set(all.flatMap((el) => (el.matches('.dr-slice') ? [el.dataset.glide!] : [])));
     if (slid > 9 && !fresh.length && !flew) say('spread', { gain: -4 });
     if (fresh.length && start) comes(fresh, start, quiet);
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -348,6 +357,19 @@ export function useGlide(root: RefObject<HTMLElement>, at: string, coming: () =>
       if (stood.current && r.width && !el.getAnimations().some((a) => a.id === 'glide')) stood.current.set(el.dataset.glide!, r);
     });
   });
+}
+
+/** It flies until `way` has ended. One that goes into a slice of the pile flies as the whole card it was, and closes round its painting just before it comes down, in `ms`. */
+function closes(el: HTMLElement, way: Animation, to: DOMRect, ms: number): void {
+  const whole = el.querySelector<HTMLElement>('.dr-whole');
+  el.dataset.flies = '';
+  let last = way;
+  if (whole) {
+    const wide = whole.offsetWidth, side = (1 - to.width / wide) * 50; // the numbers of `.dr-whole` in run.css
+    const open = { transform: `translateY(-16.75%) scale(${to.width / wide})`, clipPath: 'inset(0% 0% 0% 0% round 4.6%)' }, shut = { transform: 'none', clipPath: `inset(11.3% ${side}% 44.8% ${side}% round 0%)` };
+    last = whole.animate([open, { ...open, offset: 0.2, easing: 'cubic-bezier(.5,0,.4,1)' }, { ...shut, offset: 0.8 }, shut], { duration: ms });
+  }
+  last.onfinish = last.oncancel = () => { delete el.dataset.flies; };
 }
 
 function comes(cards: [HTMLElement, DOMRect][], { how, at }: Coming, quiet: boolean): void {

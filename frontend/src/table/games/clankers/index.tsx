@@ -70,7 +70,6 @@ export default defineGame<Clankers>({
   DeckFace,
   Ending,
   terms: SAID.terms,
-  says: () => [],
   about: (card) => ({
     text: card.text,
     announced: card.drone ? ofItsOwn(card.text) : undefined,

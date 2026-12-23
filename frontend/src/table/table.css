@@ -92,18 +92,26 @@
 .t-overlay > * { pointer-events: auto; }
 .t-spare { position: fixed; right: max(12px, env(safe-area-inset-right)); bottom: max(12px, env(safe-area-inset-bottom)); }
 
-/* ---- panels */
+/* ---- panels. How they stand is here; what they are made of is the game's, `games/<id>/read.css`: the same as what is read under the pointer. */
 .t-shade { position: fixed; inset: 0; z-index: 60; display: grid; place-items: center; padding: 16px; background: color-mix(in srgb, #0b1110 52%, transparent); animation: t-in .16s; }
 .t-shade[data-clear] { background: none; }
 .t-shade[data-side] { background: none; pointer-events: none; place-items: stretch end; padding: calc(var(--t-strip) + 4px) 8px 8px; }
-.t-sheet { display: flex; flex-direction: column; gap: 14px; width: min(560px, 100%); max-height: 100%; padding: 18px 20px 20px; overflow: auto; border-radius: calc(var(--t-radius) + 6px); background: var(--t-panel); color: var(--t-panel-ink); box-shadow: 0 18px 60px rgb(0 0 0 / .35); pointer-events: auto; animation: t-rise .2s cubic-bezier(.2, .8, .25, 1); }
+.t-shade[data-from] { background: rgb(8 10 14 / .24); animation: t-dims .16s; } /* the pile it came from is still seen */
+.t-goes, .t-goes * { pointer-events: none !important; animation: none !important; }
+.t-shade.t-goes { background: none; }
+@keyframes t-dims { from { background-color: transparent; } }
+.t-sheet { position: relative; display: flex; flex-direction: column; gap: 14px; width: min(560px, 100%); max-height: 100%; padding: 18px 20px 20px; border-radius: calc(var(--t-radius) + 6px); background: var(--t-panel); color: var(--t-panel-ink); box-shadow: 0 18px 60px rgb(0 0 0 / .35); pointer-events: auto; animation: t-rise .2s cubic-bezier(.2, .8, .25, 1); }
+.t-sheet:not(:has(> .t-sheet-body)) { overflow: auto; }
 .t-shade[data-side] .t-sheet { width: 340px; }
-.t-sheet-head { position: sticky; top: -18px; z-index: 2; display: flex; align-items: center; gap: 10px; margin: -18px -20px 0; padding: 12px 12px 8px 20px; background: inherit; font-size: 17px; }
+.t-sheet-head { flex: none; display: flex; align-items: center; gap: 10px; margin: -8px -10px -6px 0; font-size: 18px; }
 .t-sheet-head strong { font-family: var(--t-display); }
-.t-sheet-head .t-close { margin-left: auto; }
-.t-sheet:has(.t-sheet-cards) { width: min(880px, 100%); }
-.t-sheet-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(124px, 1fr)); gap: 12px; }
-.t-sheet-card { padding: 0; border: 0; background: none; cursor: pointer; }
+.t-sheet-head .t-close { margin-left: auto; color: inherit; }
+.t-sheet-body { --out: 10px; /* what lies in it may cast a shadow and grow a little without being cut */ flex: 0 1 auto; min-height: 0; display: flex; flex-direction: column; gap: 14px; margin: calc(-1 * var(--out)); padding: var(--out); overflow: auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: color-mix(in srgb, currentColor 50%, transparent) transparent; }
+.t-shade[data-from] .t-sheet { position: absolute; width: max-content; animation: none; }
+.t-lie-gauge { position: absolute; visibility: hidden; width: var(--t-lie-w, min(var(--t-read-w, 250px), 27vh)); }
+.t-sheet-cards { display: grid; grid-template-columns: repeat(var(--lie-n, auto-fill), var(--lie-w, 150px)); gap: 14px; }
+.t-sheet-card { position: relative; padding: 0; border: 0; background: none; color: inherit; font: inherit; cursor: pointer; animation: t-laid .14s calc(var(--nth, 0) * 7ms) cubic-bezier(.2, .8, .3, 1) backwards; }
+@keyframes t-laid { from { opacity: 0; transform: translateY(-10px) scale(1.06); } }
 
 .t-log ol { display: grid; gap: 1px; }
 .t-log h3 { margin: 12px 0 4px; font-size: 13px; opacity: .65; }
@@ -244,7 +252,9 @@
   .t-menu-air { display: flex; }
   .t-shade { place-items: end stretch; padding: 0; }
   .t-shade[data-side] { background: color-mix(in srgb, #0b1110 52%, transparent); pointer-events: auto; place-items: end stretch; padding: 0; }
-  .t-sheet, .t-shade[data-side] .t-sheet { width: 100%; max-height: 88dvh; border-radius: 18px 18px 0 0; padding-bottom: max(20px, env(safe-area-inset-bottom)); }
+  .t-shade:not([data-from]) .t-sheet { width: 100%; max-height: 88dvh; border-radius: 18px 18px 0 0; padding-bottom: max(20px, env(safe-area-inset-bottom)); }
+  .t-table .t-stuff.t-large.t-large.t-large { padding-inline: var(--rim-phone, 16px); }
+  .t-sheet-cards { gap: 10px; }
   .t-intro-picture { height: 34dvh; }
   .t-door { display: flex; flex-direction: column; gap: 14px; padding: 12px 16px 0; }
   .t-door-head > .t-door-record { grid-area: auto / 1 / auto / -1; justify-items: start; margin-top: 12px; font-size: 15px; }

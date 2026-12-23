@@ -10,7 +10,7 @@ import { cube, lodeFig, thing } from './things.js';
 import './things2.js';
 import { U } from './vox.js';
 
-export type How = 'stand' | 'guard' | 'sit' | 'work' | 'strike' | 'walk' | 'held' | 'roar';
+export type How = 'stand' | 'guard' | 'sit' | 'work' | 'strike' | 'walk' | 'held' | 'roar' | 'cheer';
 export interface Actor {
   id: string;
   fig: Fig;

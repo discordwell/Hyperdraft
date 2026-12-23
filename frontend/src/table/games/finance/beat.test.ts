@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { played } from '../../beats';
 import { insideOf } from '../../Log';
 import type { Step } from '../../types';
-import { beat } from './beat';
+import { beat, inOrder } from './beat';
 import finance from './index';
 import sound from './sound';
 import type { FinanceBoard } from './types';
@@ -29,6 +29,14 @@ describe('what happened inside a move', () => {
     expect(pays.board.you.capital).toBe(18);
     expect(shown('foe', { what: 'leave', id: 'calf', to: 'excused', debt: 2 })[0].beat.owes).toEqual([]);
     expect(shown('you', { what: 'bill', seat: 'you', rate: 3 }, { what: 'capital', seat: 'you', n: -6, why: 'rate' })[0].beat.owes).toEqual([{ id: 'calf', n: 6 }]);
+  });
+  // A builder's film, 2026-12-23: two who had killed each other stood there dead until the third blow had fallen.
+  it('whoever dies of a clash bursts before the next blow; not one who does something first', () => {
+    const clash = (a: string, b: string) => [{ what: 'clash', attacker: a, blocker: b, there: 9, back: 9 }, { what: 'hurt', id: b, n: 9, by: a }, { what: 'hurt', id: a, n: 9, by: b }];
+    const goes = (id: string) => [{ what: 'leave', id, to: 'discard' }, { what: 'capital', why: 'due', by: id, n: -1, seat: 'you' }], stings = { what: 'capital', why: 'Hedgehog', by: 'hedgehog', n: -2, seat: 'foe' };
+    const told = [...clash('fox', 'stag'), ...clash('bull', 'hedgehog'), { what: 'capital', why: 'attack', by: 'hawk', n: -3, seat: 'foe' }, ...goes('fox'), ...goes('stag'), ...goes('bull'), stings, ...goes('hedgehog')];
+    const short = inOrder(told as Parameters<typeof inOrder>[0], false).map((r) => (r.what === 'clash' ? `${String(r.attacker)}>${String(r.blocker)}` : r.what === 'leave' ? `${r.id} dies` : r.why === 'due' ? null : r.what === 'capital' ? `${r.by} strikes` : null)).filter(Boolean);
+    expect(short).toEqual(['fox>stag', 'fox dies', 'stag dies', 'bull>hedgehog', 'bull dies', 'hawk strikes', 'hedgehog strikes', 'hedgehog dies']);
   });
   // A player's second evening, 2026-12-23: Whale sent Magpie and Vulture back to a hand, and the record said "Gone: Magpie, Vulture, Lemming (3)".
   it('does not call a Trader gone that went back to their hand; a token is', () => {
