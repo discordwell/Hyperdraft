@@ -24,13 +24,13 @@ const ALONE = 0.3;
 const ofItself = (e: Ev): number => (e.t === "hurt" && e.by === "hands" ? 90 : e.t === "act" && e.act === "graze" ? 80 : e.t === "bleed" && e.rib == null ? 130 : (TAKES[e.t] ?? 0));
 /** What happens where nothing has to be watched: it is there at once. */
 const QUIET = new Set(["grab", "put", "letgo", "draw", "gone"]);
-/** Until what she throws hits: a ship is heavier than a thing, and what flies on from one to the next is on its way already. And how soon after the hit the next thing happens. */
-const HEAVY = 500, LIGHT = 420, ON = 240, HIT = 100;
+/** Until what she throws hits: a ship is the heaviest, a thing takes the longer the harder it hits, and what flies on from one to the next is on its way already. And how soon after the hit the next thing happens. */
+const HEAVY = 500, light = (n: number): number => Math.min(420, 250 + 8 * n), ON = 240, HIT = 100;
 /** What happens in the air or in the hit itself takes no time of its own: for each such event the throw it belongs to, and how long after that it comes. */
 type Tossed = { readonly flies: ReadonlyMap<Ev, number>; readonly along: ReadonlyMap<Ev, { readonly of: Ev; readonly after: number }> };
 function tosses(events: readonly Ev[]): Tossed {
   const flies = new Map<Ev, number>(), along = new Map<Ev, { readonly of: Ev; readonly after: number }>(), throws = events.filter((e) => e.t === "throw");
-  for (const e of throws) flies.set(e, throws.find((q) => q.id === e.id) !== e ? ON : e.id?.[0] === "f" ? HEAVY : LIGHT);
+  for (const e of throws) flies.set(e, throws.find((q) => q.id === e.id) !== e ? ON : e.id?.[0] === "f" ? HEAVY : light(e.n ?? 0));
   let of: Ev | null = null;
   for (const e of events) {
     if (e.t === "throw") of = e;
