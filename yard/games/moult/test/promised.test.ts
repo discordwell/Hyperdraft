@@ -53,7 +53,7 @@ function paid({ state: from, stop }: ReturnType<typeof before>): { readonly gold
 
 /** Every relic whose words are about what a fight pays, and none; and the two that meet in Act 3. */
 const SETS = [[], ["contract"], ["thumb"], ["creel"], ["cuirass"], ["contract", "thumb"]];
-const NUMBER: Readonly<Record<string, number>> = { a: 1, two: 2, three: 3 };
+const NUMBER: Readonly<Record<string, number>> = { a: 1, two: 2 };
 
 describe("what the map promises", () => {
   for (const relics of SETS) {
@@ -61,7 +61,7 @@ describe("what the map promises", () => {
       it(`a ${kind} with ${relics.join(" and ") || "nothing"} on her pays what the map says`, () => {
         const at = before(kind, relics), got = paid(at), says = at.says.toLowerCase();
         expect(got.card, says).toBe(/a card/.test(says));
-        const some = /(a|two|three) relics?\b/.exec(says);
+        const some = /(a|two) relics?\b/.exec(says);
         expect(got.relics, says).toBe(some === null ? 0 : NUMBER[some[1]!]);
         const range = /(\d+) to (\d+) gold/.exec(says);
         if (range !== null) expect(got.gold >= Number(range[1]) && got.gold <= Number(range[2]), `${got.gold}: ${says}`).toBe(true);
@@ -133,6 +133,44 @@ it("the view says that a blow is halved while she is Soft, and no longer once sh
   const halved = (state: GameState): boolean => viewOf(observe(game, state).screen as never)!.halved;
   expect(halved(bare)).toBe(true);
   expect(halved(press(bare, (k) => k.startsWith("play:")))).toBe(false);
+});
+
+// The Dealer's Contract read as a choice, and two of its three relics were drawn and forced on her (a player, 2026-12-23).
+it("a hard fight under the Contract lays out three relics, twice", () => {
+  const at = before("hard", ["contract"]);
+  let state = press(at.state, (k) => k === `travel:${at.stop}`), laid: string[][] = [];
+  for (let guard = 0; state.screen.screen === "encounter" && guard < 200; guard++) {
+    state.run.hp = 40;
+    for (const e of state.screen.enc.enemies) Object.assign(e, { hp: 1, block: 0 });
+    const hits = legalActions(game, state).find((l) => l.action.t === "play" && ["cut", "crusher"].includes(state.run.deck[l.action.card]!.card));
+    state = press(state, (k) => (hits === undefined ? k.startsWith("endTurn") || k.startsWith("choose") : k === hits.key));
+  }
+  while (state.screen.screen === "reward") {
+    laid = [...laid, legalActions(game, state).map((l) => l.key).filter((k) => k.startsWith("takeRelic"))];
+    state = press(state, (k) => k.startsWith("takeRelic"));
+  }
+  expect(laid.map((three) => three.length)).toEqual([3, 3]);
+  expect(new Set(laid.flat()).size).toBe(6);
+});
+
+// "Your cards cost nothing", and with the Long Sledge a Crusher asked 1, and Hold of a Leg 3 after an attack (two players, 2026-12-23).
+it("with the Bill of Fare no card costs anything, whatever else makes it dearer, and only those gone anyway say so", () => {
+  const free = (relics: readonly string[]): readonly (number | null)[] => {
+    let state = fighting(relics, ["cut", "rap", "crusher", "grip", "plate"], 0);
+    state = press(state, (k) => k.startsWith("play:"));
+    if (state.screen.screen !== "encounter") throw new Error("the fight is over");
+    const { enc } = state.screen;
+    enc.player.energy = 0;
+    (enc.mech as unknown as { moult: { raps: Record<number, number> } }).moult.raps = Object.fromEntries(enc.piles.hand.map((h) => [h.uid, 1]));
+    const seen = observe(game, state).screen;
+    return seen.view === "encounter" ? seen.hand.map((c) => c.cost) : [];
+  };
+  expect(free(["fare", "sledge"])).toEqual([0, 0, 0, 0]);
+  expect(free(["fare", "nippers"])).toEqual([0, 0, 0, 0]);
+  expect(free(["sledge"]).every((c) => (c ?? 0) > 0)).toBe(true);
+  const says = modulesOf(game).find((m) => m.cardText !== undefined)!.cardText!, gone = (relics: readonly string[]): number => Object.values(game.content.cards).filter((c) => says(game, c, 0, relics.map((r) => relicId(r)))?.includes("Gone once played.")).length;
+  expect(gone(["fare"])).toBe(gone([]));
+  expect(Object.values(game.content.cards).filter((c) => [0, 1].some((tier) => says(game, c, tier, [relicId("fare")])?.includes("comes back")))).toEqual([]);
 });
 
 // With any of these three on her the Dowager struck for up to 396 and hit nothing for as many as 90 turns: a miss kept

@@ -65,7 +65,7 @@ export type ThingRule =
   | "jaws"
   /** The last card she played is back in her hand next turn, and costs nothing (The Robber's Thumb). */
   | "thumb"
-  /** Fights leave no cards, and a hard one n relics more (Dealer's Contract). */
+  /** Fights leave no cards, and a hard one n relics, each a choice of three (Dealer's Contract). */
   | "contract"
   /** A jar works twice (Tin Funnel). Every fight has one in it (Creel). */
   | "funnel" | "creel"
@@ -115,6 +115,8 @@ type Kept = {
   rasp: number; last: CardUid | null;
   /** Nothing hits her until her next turn (the Hinge); a jar was looked for as the fight ended. */
   shut: boolean; looked: boolean;
+  /** The relics a hard fight lays before her with the Dealer's Contract, three at a time. */
+  dealt: readonly RelicId[];
   /** The last turn the Hinge held: it does not hold the one after. Of the hits that will miss her (`slip`), how many are gone as the foes' turn ends. */
   held: number; brief: number;
   /** Cards in her hand that cost nothing whatever is printed on them: a play cannot see it any more (Crabber's Nippers). */
@@ -189,7 +191,7 @@ const passedBy = (run: RunState, { left }: Carried, sight: readonly RelicId[]): 
 export function promised(game: Game, run: Pick<RunState, "relics">, kind: string, says: string): string | null {
   if (kind === "rest") return held(game, run, "awake") > 0 ? `H${says.split(", or")[0]!.slice(1)}. Every card you have is upgraded.` : null;
   if (held(game, run, "contract") === 0 || (kind !== "fight" && kind !== "hard")) return null;
-  const pays = [...(/^[\d to]+ gold/.exec(says) ?? []), ...(kind === "hard" ? ["three relics"] : [])];
+  const pays = [...(/^[\d to]+ gold/.exec(says) ?? []), ...(kind === "hard" ? ["two relics, each a choice of three"] : [])];
   return pays.length === 0 ? "Pays nothing." : `Pays ${pays.join(" and ")}, but no card.`;
 }
 
@@ -219,7 +221,7 @@ export function withThings(inner: Mechanic, wears: { readonly start: RelicId; re
   };
   /** Whether a card would cost her a limb now: she lacks the energy, and has a limb to spare beside any the card takes itself. */
   function byLimb(es: EncSim, s: Json, card: CardUid, face: CardFace): boolean {
-    if (!has(es, "nippers") || isFavor(es.run, card) || leads(es, s, card)) return false;
+    if (!has(es, "nippers") || isFavor(es.run, card) || once(es, card) || leads(es, s, card)) return false;
     const def = defOf(es.game, es.run, card);
     const takes = def.type !== "junk" && (def.mech?.[MOULT] as unknown as CardData | undefined)?.sides[es.run.deck[card]!.tier > 0 ? 1 : 0].limb === true;
     return limbs(of(s)) > (takes ? 2 : 1) && priced(es, s, card, face) > es.enc.player.energy;
@@ -398,7 +400,7 @@ export function withThings(inner: Mechanic, wears: { readonly start: RelicId; re
     ...inner,
     init: (es, run) => {
       const s = of(inner.init!(es, run));
-      s.things = { lost: 0, wall: 0, rasp: 0, last: null, shut: false, looked: false, held: -1, brief: 0, free: [], wet: 0, lent: 0, behind: 0, pegged: false, led: false, wound: 0, alone: null };
+      s.things = { lost: 0, wall: 0, rasp: 0, last: null, shut: false, looked: false, dealt: [], held: -1, brief: 0, free: [], wet: 0, lent: 0, behind: 0, pegged: false, led: false, wound: 0, alone: null };
       s.slip += sum(es, "lure");
       s.lost = Math.min(TUNING.limbs - 1, sum(es, "trap") + sum(es, "jaws"));
       s.grown += sum(es, "bud");
@@ -435,7 +437,8 @@ export function withThings(inner: Mechanic, wears: { readonly start: RelicId; re
       close: (es, s, r) => {
         const c = carried(r);
         const won = es.enc.tier === "elite" && has(es, "trophy") ? 1 : 0;
-        return { ...((inner.run?.close(es, s, r) ?? r) as object), wore: es.enc.player.block, ...(won + (c.trophies ?? 0) > 0 ? { trophies: (c.trophies ?? 0) + won } : {}) };
+        const dealt = s === null ? [] : of(s).things.dealt;
+        return { ...((inner.run?.close(es, s, r) ?? r) as object), wore: es.enc.player.block, ...(dealt.length > 0 ? { left: passedBy(es.run, c, dealt) } : {}), ...(won + (c.trophies ?? 0) > 0 ? { trophies: (c.trophies ?? 0) + won } : {}) };
       },
       carried: (game, r, fight, run) => {
         const c = carried(r);
@@ -482,13 +485,16 @@ export function withThings(inner: Mechanic, wears: { readonly start: RelicId; re
       const most = Math.max(...counts.values());
       return (relic) => (wears.asks[relic]?.ways ?? []).some((way) => counts.get(way) === most);
     },
-    costs: (es, s, card, face) => inner.costs!(es, s, card, dearer(es, card, face)),
-    costLess: (es, s, card, face) => (leads(es, s, card) || byLimb(es, s, card, face) ? inner.costs!(es, s, card, dearer(es, card, face)) : inner.costLess!(es, s, card, dearer(es, card, face))),
+    // "Your cards cost nothing": whatever makes one dearer, a card that costs nothing stays so (the Long Sledge and Hold of a Leg asked 1 and 3, two players, 2026-12-23).
+    costs: (es, s, card, face) => (once(es, card) ? 0 : inner.costs!(es, s, card, dearer(es, card, face))),
+    costLess: (es, s, card, face) => (once(es, card) ? 0 : leads(es, s, card) || byLimb(es, s, card, face) ? inner.costs!(es, s, card, dearer(es, card, face)) : inner.costLess!(es, s, card, dearer(es, card, face))),
     canPlay: (es, s, card, face) => (climbs(es, card) ? dries(es, s) : null) ?? barred(es, s, card) ?? bared(es, s, card) ?? (slipsOut(es, card) ? eased(es, () => inner.canPlay!(es, s, card, face)) : inner.canPlay!(es, s, card, face)),
     draw: (es, s, chassis) => Math.max(1, inner.draw!(es, s, chassis) - sum(es, "fewer")),
     cardText: (game, card, tier, relics, now) => {
-      const said = inner.cardText!(game, card, tier, relics, now);
-      if (said === null || card.type === "junk") return said;
+      const whole = inner.cardText!(game, card, tier, relics, now);
+      if (whole === null || card.type === "junk") return whole;
+      // A card that comes back does not with the Bill of Fare: it is gone.
+      const said = ((relics ?? now?.run.relics ?? []) as readonly string[]).includes(ONCE) ? whole.replace(/ ?[^.]*comes back to your hand[^.]*\.(?: This turn it [^.]*\.)?/g, "") : whole;
       const fight = now?.fight ?? null, uid = now?.inHand ?? null;
       const on = (of: ThingRule): boolean => (relics ?? now?.run.relics ?? []).some((r) => holds(game, r as RelicId, of));
       const played = card.type !== "habit" && !("favor" in card && card.favor === true);
@@ -500,9 +506,10 @@ export function withThings(inner: Mechanic, wears: { readonly start: RelicId; re
     },
     face: (run, card, face, uid) => {
       const as = inner.face?.(run, card, face, uid) ?? face;
-      return !run.relics.includes(ONCE) || String(card).startsWith("jar_") || as.keywords.includes("unplayable") ? as : { ...as, cost: 0, keywords: "passives" in as || as.keywords.includes("exhaust") ? as.keywords : [...as.keywords, "exhaust"] };
+      return !run.relics.includes(ONCE) || String(card).startsWith("jar_") || as.keywords.includes("unplayable") ? as : { ...as, cost: 0 };
     },
-    playedTo: (es, s, card) => (es.run.relics.includes(ONCE) && defOf(es.game, es.run, card).type !== "habit" ? "exhausted" : (inner.playedTo?.(es, s, card) ?? null)),
+    // Said once, by the relic, and not on every card: those that say it themselves would be lost among them.
+    playedTo: (es, s, card) => (once(es, card) && defOf(es.game, es.run, card).type !== "habit" ? "exhausted" : (inner.playedTo?.(es, s, card) ?? null)),
     keepsHand: (es, s) => {
       const kept = inner.keepsHand?.(es, s) ?? [];
       if (!has(es, "hook")) return kept;
@@ -585,7 +592,12 @@ export function withThings(inner: Mechanic, wears: { readonly start: RelicId; re
         at.things.looked = true;
         const paid = sum(es, "token") * at.shedMost;
         if (paid > 0) gainGold(es, paid);
-        if (es.enc.tier === "elite") for (let k = 0; k < sum(es, "contract"); k++) es.enc.bonusRewards.push({ grant: "relic", tier: "normal" });
+        if (es.enc.tier === "elite" && has(es, "contract")) {
+          const picks = sum(es, "contract");
+          at.things.dealt = rollRelics(es.run, rngKeys.bonus(es.enc.key, 1), relicPool(es.game, es.run, ["common", "uncommon", "rare"]), 3 * picks, 0);
+          es.enc.noRelic = true;
+          for (let k = 0; k < picks; k++) es.enc.bonusRewards.push({ grant: "relicOf", relics: at.things.dealt.slice(3 * k, 3 * k + 3) });
+        }
         if (favorsOf(es.run).length >= RACK || wears.jars.length === 0) return;
         const found = jarIn(es, wears.jars);
         // At once, and not as a reward to come: the page of what the fight paid shows it beside the gold.
@@ -701,6 +713,8 @@ const heavy = (es: EncSim, card: CardUid): number | null => {
   const { cost } = es.run.deck[card]!.tier > 0 ? def.upgraded : def.base;
   return cost >= 2 ? cost : null;
 };
+/** Whether it is a card the Bill of Fare makes free; a jar is none. */
+const once = (es: EncSim, card: CardUid): boolean => es.run.relics.includes(ONCE) && !isFavor(es.run, card);
 /** With the Long Sledge the card itself is the dearer one, so that whatever makes it cost nothing takes the 1 more off too. The moult asks for a cost inside a cost: twice through here is still 1 more. */
 const dearer = (es: EncSim, card: CardUid, face: CardFace): CardFace => {
   const cost = heavy(es, card);

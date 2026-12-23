@@ -80,7 +80,7 @@ export const relics: readonly RelicDef[] = [
   relic("key", "The Key to Your Room", "boss", "You can moult 3 times each turn, for no energy. You walk into every fight having just moulted.", [rule("moults", 2), rule("freeMoult"), thing("left")], { emptiedBy: ["grease"], ways: ["quick", "suits"] }),
   relic("trap", "Gin Trap", "boss", "Your attacks happen twice. One of your limbs is in the trap, and no moult grows it back.", [thing("trap", 1)], { ways: ["short", "long"] }),
   relic("belt", "Long Belt", "boss", "Your hand and your energy stay from turn to turn. You draw 1 card fewer each turn.", [{ mod: "endOfTurnKeep", which: "all", to: "hand" }, { mod: "energyCarry", cap: 99 }, thing("fewer", 1)], { ways: ["quick", "butter"] }),
-  relic("contract", "Dealer's Contract", "boss", "Fights leave you a jar and no card. Hard ones leave you three relics.", [thing("contract", 2), thing("creel")]),
+  relic("contract", "Dealer's Contract", "boss", "Fights leave you a jar and no card. Hard ones leave you two relics, each your choice of three.", [thing("contract", 2), thing("creel")]),
   relic("bed", "Camp Bed", "boss", "A moult gives three times the Might. You gain no Shell for the rest of that turn.", [rule("rate", 3), thing("bed")], { emptiedBy: ["grease"], ways: ["long"] }),
   relic("grease", "Pot of Axle Grease", "boss", "You gain no Shell any more. Each time you would, the next hit on you this turn misses. Every miss gives you 2 Might.", [thing("grease"), on("missed", [might(2)])], { emptiedBy: ["bed", "key", "lodger"], ways: ["butter"] }),
   relic("nippers", "Crabber's Nippers", "boss", "1 less energy each turn. A card you lack the energy for costs you a limb instead.", [more(-1), thing("nippers")], { ways: ["short"] }),
