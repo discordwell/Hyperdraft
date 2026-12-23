@@ -35,7 +35,9 @@ const PICTURE = ask("hand.slide");
 
 /** What the press of each control is heard by, by its action's key or its name: the first that fits. Null: its cue is heard as it lands, or the picture it turns is. */
 const PRESSES: readonly (readonly [RegExp, Ask | null])[] = [
-  [/^(play|lay|lift|endTurn|travel):|^(intro|scene)-continue$|^sheet-close$/, null],
+  [/^(play|lay|lift|travel):|^(intro|scene)-continue$|^sheet-close$/, null],
+  // The arm is heard as it lands (beats.tsx): this is the glove on it.
+  [/^endTurn:/, ask("hand.grip")],
   [/^(start|again)$|^open:/, ask("hand.start")],
   [/^(intro-skip|scene-skip|skipCard)$/, SKIPS],
   [/^(takeCard:|mech:train:buck:(?!pass))/, ask("hand.card")],
@@ -92,6 +94,8 @@ function changed(from: Model, to: Model): Ask | null {
   if (to.shell.revision !== from.shell.revision) return to.shell.undoDepth < from.shell.undoDepth && to.shell.announce[0]?.startsWith("Taken back") === true ? TAKES_BACK : null;
   if (to.shell.drawer !== from.shell.drawer) return to.shell.drawer === null ? SHUTS : OPENS;
   if (to.removing !== from.removing) return to.removing === undefined ? SHUTS : OPENS;
+  // On a phone Buck is met in a picture of his own, and what lies over the page has the one name on both (gift.tsx).
+  if (to.seamAt > from.seamAt) return PICTURE;
   return null;
 }
 

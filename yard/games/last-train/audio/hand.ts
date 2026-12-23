@@ -29,7 +29,7 @@ export const HAND = {
     struck(s, { at: 0, f: 820, peak: 0.3, ring: 0.016, modes: WOOD, dull: 1.3 });
   }),
   // Pressed: a gloved thumb on a wooden key, which goes down onto its bed.
-  "hand.press": fx(90, -3, (s) => {
+  "hand.press": fx(90, -1.5, (s) => {
     leather(s, 0, 0.6);
     struck(s, { at: 0, f: 590, peak: 0.5, ring: 0.024, modes: WOOD, dull: 1.1 });
     const bed = s.between(0.02, 0.026);
@@ -38,7 +38,7 @@ export const HAND = {
     push(s, bed, 190, 120, 0.035, 0.35);
   }),
   // Pressed, and the page goes on: a small iron latch lifted and let drop.
-  "hand.latch": fx(120, -2, (s) => {
+  "hand.latch": fx(120, -0.5, (s) => {
     knock(s, 0, 2300, 0.32, 0.006);
     struck(s, { at: 0, f: 1180, peak: 0.24, ring: 0.022, modes: BAR });
     const drop = s.between(0.034, 0.042);
@@ -49,12 +49,12 @@ export const HAND = {
   }),
 
   // A card of the hand picked up off the plank: its edge springs from under the thumb and it is in the air.
-  "hand.lift": fx(105, -4, (s) => {
+  "hand.lift": fx(105, -3, (s) => {
     flick(s, 0, 0.75);
     paper(s, 0.004, 0.07, 1100, 2600, 0.5);
   }),
   // Put back: flat on the wood, among the others.
-  "hand.back": fx(110, -3, (s) => {
+  "hand.back": fx(110, -2, (s) => {
     paper(s, 0, 0.026, 2300, 1500, 0.34, 0.004);
     const flat = s.between(0.018, 0.024);
     flick(s, flat, 0.5, 1900);

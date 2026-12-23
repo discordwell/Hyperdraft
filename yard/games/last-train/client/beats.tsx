@@ -412,10 +412,14 @@ function afterSoak(e: LtEvent, parent: Block<LtEvent> | undefined): boolean {
 
 /** When her steam beats as she runs to a stop, ms from the press: quicker and quicker, then she brakes. */
 const STEAM_MS = [90, 270, 410, 530] as const;
-/** She runs to the stop pressed (sheet/Sheet.tsx `RUN`): the switch is thrown, one short whistle, her steam. With less motion asked for she is there at once. */
+/**
+ * She runs to the stop pressed (sheet/Sheet.tsx `RUN`): the switch is thrown, one short whistle, her steam. With less motion asked for
+ * she is there at once. The switch is the press's own sound: where she sets off as Buck's card is taken or left, that press has another (touch.ts).
+ */
 function leavesBeats(at: At): readonly Beat[] {
-  if (at.level === "off") return [heard("lever.notch")];
-  return [{ beat: "hold", ms: RUN.all, press: "ends" }, heard("lever.notch"), heard("whistle.short", { after: 60, gain: -6 }), ...STEAM_MS.map((after, i) => heard("train.chuff", { after, rate: 1 + 0.06 * i, gain: -2 * i }))];
+  const thrown = at.before?.inner.legal.some((l) => l.action.t === "travel") === false ? [] : [heard("lever.notch")];
+  if (at.level === "off") return thrown;
+  return [{ beat: "hold", ms: RUN.all, press: "ends" }, ...thrown, heard("whistle.short", { after: 60, gain: -6 }), ...STEAM_MS.map((after, i) => heard("train.chuff", { after, rate: 1 + 0.06 * i, gain: -2 * i }))];
 }
 
 function eventBeats(e: LtEvent, at: At, within: readonly Block<LtEvent>[] = []): readonly Beat[] {
