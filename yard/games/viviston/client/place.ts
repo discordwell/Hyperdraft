@@ -32,7 +32,8 @@ export function placeOf(act: number, { x, y, w, h }: Field): Place {
   const wide = (share: number): number => w * share;
   const flat = { depth: 0 };
   if (act === 1) return {
-    view: { ...flat, focus: { x: x + wide(1.073), y: y + h * 0.165 }, tilt: 0.36, roll: -0.2 }, globe: h * 0.158, sun: [-1, -0.35, 0.25], ring: [1.35, 2.35, 0.5], light: 1.05,
+    // Half off the page, and the last stop lies at the tip of its ring (the trial of the new look, asked for so, 2026-12-23).
+    view: { ...flat, focus: { x: x + wide(1.255), y: y + h * 0.56 }, tilt: 0.3, roll: -0.13 }, globe: h * 0.545, sun: [-1, -0.35, 0.25], ring: [1.12, 1.4, 0.5], light: 1.05,
     orbits: [0.25, 0.395, 0.577, 0.79, 1.03, 1.305].map(wide), moons: [{ orbit: wide(0.395), at: 2.5, r: h * 0.015 }, { orbit: wide(0.577), at: 3.5, r: h * 0.024 }, { orbit: wide(0.79), at: 1.9, r: h * 0.033 }, { orbit: wide(1.03), at: 3.55, r: h * 0.014 }], cone: null,
   };
   if (act === 2) return {

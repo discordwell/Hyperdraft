@@ -11,30 +11,31 @@ import { healBy } from "../rules/reckon.ts";
 import { useInputKind } from "../../../packages/shell/src/app/input.ts";
 import { ActionButton } from "../../../packages/shell/src/ui/Button.tsx";
 import type { DesignBox } from "../../../packages/shell/src/game.ts";
+import { painted } from "./art.ts";
 import { PartStamp, PartTile } from "./card.tsx";
-import { CHART_CSS, partWide, partsRoom } from "./chart-css.ts";
+import { partWide, partsRoom } from "./chart-css.ts";
 import type { Cost } from "../fight/cost.ts";
 import { useCost, useReckoning } from "./cost.ts";
 import { Craft } from "./craft.tsx";
 import { CITY, Quarters } from "./city.tsx";
 import { groupName, nameOf } from "./engine.ts";
 import { linesOf } from "./face.ts";
-import { calm, her, standAt, under } from "./her-layer.tsx";
+import { calm, under } from "./her-layer.tsx";
 import { body } from "./ship.ts";
 import { useLights } from "./move/arrive.tsx";
 import { pace, quick, sails as wayMs } from "./move/pace.ts";
 import type { Rest } from "./mouse.ts";
 import { mouseAt, moved } from "./mouse.ts";
-import { Face, StopBadge } from "./marks.tsx";
+import { Face } from "./marks.tsx";
+import { Bare, Node } from "./node.tsx";
 import type { At } from "./orbit.ts";
-import { ROOM, daysOn, lay } from "./orbit.ts";
+import { ROOM, daysOn } from "./orbit.ts";
 import type { Props } from "./parts.tsx";
 import { Choice, Go, Page, Tile, barOf, daysWill, isPhone } from "./parts.tsx";
 import type { People } from "./peoples.ts";
 import { peopleOf } from "./peoples.ts";
 import type { Place } from "./place.ts";
 import { grown, kept, placeOf } from "./place.ts";
-import { drawGround } from "./plot.ts";
 import { point } from "./point.ts";
 import { beginWords } from "./say.ts";
 import { flickers, floats } from "./rocks.ts";
@@ -42,7 +43,11 @@ import { Said } from "./steps/said.tsx";
 import type { Moored } from "./ships.ts";
 import { HULL, moor } from "./ships.ts";
 import { sound } from "./sound/mouth.ts";
+import { paintBehind } from "./spine-ground.ts";
+import { HAND, SPINE_CSS } from "./spine.ts";
 import { hullOf, stopLine, stopName, whoOf } from "./stop.ts";
+import type { Flow } from "./vessels.ts";
+import { grow, twigs, vessel } from "./vessels.ts";
 import { ABOARD, CHART, SAID, STOPS, days } from "./words.ts";
 
 function layout(box: DesignBox) {
@@ -83,32 +88,17 @@ function lies(ring: At, her: At, w: number): string {
   return side <= from ? "" : `M${ring.x + dx * from} ${ring.y + dy * from}L${ring.x + dx * side} ${ring.y + dy * side}`;
 }
 
-/** The ground that was painted last. It is painted once an act, and again when the window changes. */
-let ground: { readonly key: string; canvas: HTMLCanvasElement; readonly stop: () => void } | null = null;
-/** The paper under it all. `drawn`: where stops and ways are. */
-function Ground({ box, act, seed, place, drawn, phone }: { readonly box: DesignBox; readonly act: number; readonly seed: string; readonly place: Place; readonly drawn: readonly At[]; readonly phone: boolean }) {
-  const [host, setHost] = useState<HTMLElement | null>(null);
+/** What lies behind it all, painted again when the act or the window changes. */
+function Ground({ box, act, seed, place, head }: { readonly box: DesignBox; readonly act: number; readonly seed: string; readonly place: Place; /** Where the act's name stands. */ readonly head: At | null }) {
+  const canvas = useRef<HTMLCanvasElement>(null);
   const key = [act, seed, innerWidth, innerHeight, devicePixelRatio, box.scale, box.offset.x, box.offset.y].join();
-  useLayoutEffect(() => {
-    if (host === null) return;
-    if (ground?.key !== key) {
-      ground?.stop();
-      const what = {
-        w: innerWidth, h: innerHeight, act, key: seed, font: phone ? 8 : 12, face: getComputedStyle(host).fontFamily,
-        place: grown(place, box.scale, box.offset), drawn: drawn.map((p) => ({ x: p.x * box.scale + box.offset.x, y: p.y * box.scale + box.offset.y })),
-      };
-      const { coarse, stop } = drawGround(what, Math.min(2, devicePixelRatio), (fine) => {
-        const [mine, was] = [ground, ground?.canvas.parentElement];
-        if (mine === null) return;
-        mine.canvas = fine;
-        was?.append(fine);
-      });
-      ground = { key, canvas: coarse, stop };
-    }
-    host.replaceChildren(ground.canvas);
-  }, [host, key]);
-  return createPortal(<div ref={setHost} className="pl-ground" />, under().sheet);
+  useLayoutEffect(() => { if (canvas.current !== null) paintBehind(canvas.current, Math.min(2, devicePixelRatio), { w: innerWidth, h: innerHeight, act, key: seed, place: grown(place, box.scale, box.offset), head: head && { x: box.offset.x + (head.x - 8) * box.scale, y: box.offset.y + (head.y - 12) * box.scale, w: 350 * box.scale, h: 54 * box.scale } }); }, [key]);
+  return createPortal(<div className="pl-ground"><canvas ref={canvas} /></div>, under().sheet);
 }
+/** The two ends of a way as one name. */
+const pair = (a: string, b: string): string => (a < b ? `${a} ${b}` : `${b} ${a}`);
+const pairs = (way: readonly string[]): string[] => way.slice(1).map((b, i) => pair(way[i] as string, b));
+const RANK: readonly Flow[] = ["gone", "open", "next", "been", "later", "lit"];
 
 /** Viviston, the picture everybody aboard has seen: its lights go out one by one, and those a journey would cost
  *  tremble as it is pointed at. The heart of the city is the last to go. */
@@ -128,14 +118,15 @@ function City({ shown, lit: has, to: then, max, r, x, y }: { readonly shown: num
 }
 
 /** How large the pictures of the ships are that stand at a stop, by how many they are. */
-const shipsWide = (kind: SeenStop["kind"], n: number, phone: boolean): number => (kind === "boss" ? 150 : kind === "hard" ? Math.min(112, 260 / n) : [0, 78, 64, 54][n] ?? 46) * (phone ? 0.56 : 1);
+const shipsWide = (kind: SeenStop["kind"], n: number, phone: boolean): number => (kind === "boss" ? 150 : kind === "hard" ? Math.min(112, 260 / n) : [0, 78, 64, 104][n] ?? 46) * (phone ? 0.56 : 1);
 /** How large the badge of a stop is: a prison ship is no common fight, and is seen to be none. */
 const badgeWide = (kind: SeenStop["kind"]): number => (kind === "boss" ? 70 : kind === "hard" ? 62 : 48);
 const badgeSize = (kind: SeenStop["kind"], phone: boolean): number => badgeWide(kind) * (phone ? 0.64 : 1);
 /** How far it reaches from its middle, its rim with it. */
 const badgeEdge = (kind: SeenStop["kind"], phone: boolean): number => badgeSize(kind, phone) / 2 + (kind === "boss" || kind === "hard" ? 4 : 2);
-/** Of a boss's own ships only the great one is drawn: what stands round it is told when it is pointed at. */
-const drawnOf = ({ kind, foes }: SeenStop): SeenStop["foes"] => (kind === "boss" ? foes.slice(0, 1) : foes);
+/** The fight the trial of the new look is about (asked for so, 2026-12-23): its stop calls, and its ships alone lie on the chart. */
+const CALLS = "lookThree";
+const drawnOf = ({ group, foes }: SeenStop): SeenStop["foes"] => (group === CALLS ? foes : []);
 
 /** Whose ship lies across the end of this act. */
 const lastOf = (obs: Observation): People | null => peopleOf(obs.chart.stops.find((s) => s.kind === "boss")?.foes[0]?.id ?? "");
@@ -145,7 +136,7 @@ function holdOf(obs: Observation): People | null {
   return more.length > 0 ? null : one;
 }
 /** The mark of a kind of stop on its round badge, `size` across. The badge of a prison ship and of the ship at the end of an act has a rim in the colour of the people `whose` they are. */
-const Sign = ({ kind, size, whose = null }: { readonly kind: SeenStop["kind"]; readonly size: number; readonly whose?: People | null }) => <StopBadge className="pl-sign" kind={kind} size={size} whose={whose ?? undefined} />;
+const Sign = ({ kind, size, whose = null }: { readonly kind: SeenStop["kind"]; readonly size: number; readonly whose?: People | null }) => <Node className="pl-sign" kind={kind} size={size} whose={whose ?? undefined} />;
 
 type StopProps = {
   readonly stop: SeenStop; readonly act: number; readonly at: At; /** Where its ships lie. */ readonly ships: Moored | undefined; readonly phone: boolean; readonly live: boolean; readonly touch: boolean;
@@ -164,7 +155,7 @@ function Stop({ stop, act, at, ships, phone, live, touch, lit, next, onLook, onL
   const size = badgeSize(kind, phone);
   const called = stopName(kind, act);
   const name = stop.group === null ? called : `${called}: ${stop.foes.map((f) => nameOf(f.id)).join(", ")}`;
-  const drawn = stop.been ? <i className="pl-been" /> : (
+  const drawn = stop.been ? <Bare size={(stop.here ? 26 : 19) * (phone ? 0.64 : 1)} here={stop.here} /> : (
     <>
       {ships !== undefined && <span className="pl-ships">{drawnOf(stop).map((f, i) => { const c = ships.at[i] ?? at; return <i key={i} style={{ left: c.x - at.x, top: c.y - at.y }}><span className="pl-floats" style={floats(`${act}/${stop.id}/${i}`, ships.wide, phone)}><Craft id={f.id} w={ships.wide} /></span></i>; })}</span>}
       <Sign kind={kind} size={size} whose={boss || kind === "hard" ? peopleOf(stop.foes[0]?.id ?? "") : null} />
@@ -198,13 +189,13 @@ export function ChartPage(props: Props) {
   const l = layout(box);
   const stops = obs?.chart.stops ?? [];
   // The same chart from the act's first day to its last: where she has been changes, and where things are does not.
-  const cityX = l.cityX, cityY = l.y + l.h * (obs?.act === 1 ? 0.6 : obs?.act === 2 ? 0.3 : 0.44);
+  const cityX = l.cityX, cityY = l.y + l.h * (obs?.act === 1 ? 0.78 : obs?.act === 2 ? 0.3 : 0.44);
   const seed = `${obs?.act ?? 0}/${stops.map((s) => `${s.x},${s.y}`).join()}`;
-  const { place, spots, ways, moored, drawn } = useMemo(() => {
+  const { place, spots, ways, moored, fine } = useMemo(() => {
     const place = placeOf(obs?.act ?? 1, l);
     const spots = new Map(stops.map((s) => [s.id, { x: l.x + s.x * l.w, y: l.y + s.y * l.h }]));
     const between = stops.flatMap((s) => s.lanes.filter((x) => s.id < x.to).map((x) => ({ a: s.id, b: x.to, days: x.days })));
-    const ways = lay(place.view, spots, between, ROOM[l.phone ? "phone" : "desk"]);
+    const ways = grow(spots, between, ROOM[l.phone ? "phone" : "desk"]);
     const edged = stops.map((s) => ({ id: s.id, at: spots.get(s.id) ?? { x: 0, y: 0 }, edge: badgeEdge(s.kind, l.phone) }));
     const moored = moor(stops.flatMap((s, i) => { const n = drawnOf(s).length, e = edged[i]; return n === 0 || e === undefined ? [] : [{ ...e, n, wide: shipsWide(s.kind, n, l.phone) }]; }), {
       stops: edged, ways, scale: l.phone ? 0.6 : 1, page: { x0: 8, x1: box.size.w - 8, y0: l.bar + 10, y1: box.size.h - (l.phone ? 6 : l.strip + 4) },
@@ -212,14 +203,15 @@ export function ChartPage(props: Props) {
     });
     // No moon stands among the ships, and none behind Undo or in the bearing circle.
     const drawn = [...[16, 40, 64].map((x) => ({ x, y: box.size.h - (l.phone ? 24 : 110) })), ...(l.phone ? [] : [-0.06, 0, 0.06]).flatMap((x) => [-0.06, 0, 0.06].map((y) => ({ x: box.size.w * 0.07 + x * box.size.h, y: box.size.h * (0.78 + y) }))), ...ways.flatMap((x) => x.fall.points), ...spots.values(), ...[...moored.values()].flatMap(({ wide, at }) => at.flatMap((c) => [-0.4, 0, 0.4].map((x) => ({ x: c.x + x * wide, y: c.y }))))];
-    return { place: kept(place, drawn, l.phone ? 14 : 24), spots, ways, moored, drawn };
+    return { place: kept(place, drawn, l.phone ? 14 : 24), spots, ways, moored, fine: twigs(ways, [...spots.values()], [...moored.values()].flatMap((m) => m.at), l.phone ? 0.6 : 1) };
   }, [seed, l.x, l.y, l.w, l.h]);
   const spot = (id: string): At => spots.get(id) ?? { x: 0, y: 0 };
-  const w = l.phone ? 86 : 172;
+  const w = l.phone ? 116 : 236;
   // She covers the ships of others as little as the stops.
   const taken = [...spots.values(), ...stops.filter((s) => !s.been).flatMap((s) => moored.get(s.id)?.at ?? [])];
   const feed = obs !== null && "at" in obs.page && obs.page.at === "chart" ? obs.page.feed : null;
   const berthAt = (id: string): At => berth(spot(id), taken, ways.flatMap((x) => x.fall.points), w, { x0: 4, x1: box.size.w - l.city * 2.3 - 20, y0: (left) => l.bar + (l.phone ? (feed !== null && left < 150 ? 44 : 18) : left > 420 && local.behind === 0 ? 14 : 74), y1: box.size.h - (l.phone ? l.foot : l.strip) });
+  const she = useRef<HTMLImageElement>(null);
   // While the days go by she falls: from her berth onto the way, along it, and to her berth at the other end.
   useEffect(() => {
     if (sails === null) return;
@@ -243,21 +235,12 @@ export function ChartPage(props: Props) {
       const on = leg.at(Math.min(1, left / leg.days));
       const ease = (from: At, by: number): At => ({ x: on.x + (from.x - on.x) * by, y: on.y + (from.y - on.y) * by });
       const p = t < 0.2 ? ease(out, (1 - t / 0.2) ** 2) : t > 0.8 ? ease(home, ((t - 0.8) / 0.2) ** 2) : on;
-      standAt(box, { ...p, w });
+      if (she.current !== null) Object.assign(she.current.style, { left: `${p.x}px`, top: `${p.y}px` });
       if (t < 1) frame = requestAnimationFrame(go);
     };
     frame = requestAnimationFrame(go);
     return () => cancelAnimationFrame(frame);
   }, [sails]);
-  // She lies there and waits as well: now and then her tail strikes once.
-  const waits = obs !== null && sails === null;
-  useEffect(() => {
-    if (!waits || calm() || pace() === 0) return;
-    let timer = 0;
-    const next = (ms: number): void => { timer = window.setTimeout(() => { if (!document.hidden) void her()?.tell({ beats: true }); next(6000 + 5000 * Math.random()); }, ms); };
-    next(3000 + 3000 * Math.random());
-    return () => clearTimeout(timer);
-  }, [waits]);
   const live = !model.shell.busy;
   // A page that closed over a stop leaves the mouse lying on it: its card opens when the mouse has moved.
   const rest = useRef<Rest>(null);
@@ -302,15 +285,12 @@ export function ChartPage(props: Props) {
     }, 60);
     wait({ x, y });
   };
-  // Far out, the city is a point of light in the giant's shadow, and what is drawn of it hangs on a line from there.
-  const { focus } = place.view;
-  const seen = obs.act === 1 ? { x: focus.x + place.globe * 1.72, y: focus.y - place.globe * 0.16 } : null;
   const goal = to === null || l.phone ? null : spot(to.id);
   // Its name stands over a stop, or beside it where the way there comes in from above.
   const last = ways.find((x) => x.b === to?.id ? x.a === way.at(-2) : x.a === to?.id && x.b === way.at(-2));
-  const came = last?.fall.at(last.b === to?.id ? 0.8 : 0.2).p;
+  const comes = last?.fall.at(last.b === to?.id ? 0.8 : 0.2).p;
   const off = to === null ? 0 : badgeWide(to.kind) * 0.61 + 6;
-  const would = goal === null || came === undefined || came.y > goal.y - 5 || to?.kind === "boss" ? 0 : came.x > goal.x ? -1 : 1;
+  const would = goal === null || comes === undefined || comes.y > goal.y - 5 || to?.kind === "boss" ? 0 : comes.x > goal.x ? -1 : 1;
   // Never over the mark of another stop, where one of the three places is free of them: it hid the dock that came next (2026-12-23). Nor over ships, if it can be.
   const hides = (side: number): number => goal === null ? 0 : stops.reduce((sum, s) => {
     const x = goal.x + side * (off + 100), y = goal.y - (side === 0 ? off + 15 : 0);
@@ -319,30 +299,48 @@ export function ChartPage(props: Props) {
     return sum + (s.id !== to?.id && over(spot(s.id), size, size) ? 10 : 0) + at.filter((c) => over(c, wide * HULL.w, wide * HULL.h)).length;
   }, 0);
   const beside = [would, 0, 1, -1].reduce((best, side) => (hides(side) < hides(best) ? side : best));
+  // It calls while nothing is pointed at.
+  const calls = to === null && sails === null ? (stops.find((s) => s.open && !s.been && s.group === CALLS) ?? null) : null;
+  // She came along these; along those one press takes her.
+  const { trail } = obs.chart;
+  const came = new Set(trail.slice(1).flatMap((b, i) => pairs(journeys(obs.chart, trail[i] as string, trail.slice(0, i + 1)).get(b)?.way ?? [])));
+  const ahead = new Set(stops.filter((s) => s.open).flatMap((s) => pairs(s.way)));
+  const flowOf = (a: string, b: string): Flow => {
+    const lit = on(a, b), name = pair(a, b);
+    if (calls !== null && calls.way.length === 2 && calls.way.includes(a) && calls.way.includes(b)) return "lit";
+    return lit === "true" ? "lit" : lit === "later" ? "later" : came.has(name) ? "been" : ahead.has(name) ? "next" : [a, b].every((id) => stops.some((s) => s.id === id && s.been)) ? "gone" : "open";
+  };
+  const thick = l.phone ? 0.62 : 1;
+  const flows = ways.map((x) => ({ ...x, flow: flowOf(x.a, x.b) })).sort((x, y) => RANK.indexOf(x.flow) - RANK.indexOf(y.flow));
   // Beside the name of the act stands what was left behind, and nothing else is said there (asked for so, 2026-12-23).
   const told = local.behind > 0 && <p className="pl-says" style={l.phone ? { position: "absolute", left: feed === null ? 12 : 150, right: 12, top: l.bar + 2 } : undefined}>{SAID.behind(local.behind)}</p>;
   return (
-    <Page {...props} at="chart" without="touch" preview={false} stand={{ ...here, w }}>
-      <style>{CHART_CSS}</style>
-      <Ground box={box} act={obs.act} seed={seed} place={place} drawn={drawn} phone={l.phone} />
-      <div className="pl" data-still={calm() || pace() === 0 || undefined} style={{ top: -l.bar }}>
+    <Page {...props} at="chart" without="her" preview={false} stand={{ ...here, w }}>
+      <style>{SPINE_CSS}</style>
+      <Ground box={box} act={obs.act} seed={seed} place={place} head={l.phone ? null : { x: 40, y: l.bar + 10 }} />
+      <div className="pl" data-still={calm() || pace() === 0 || undefined} style={{ top: -l.bar, "--space": obs.act === 3 ? HAND.cone : HAND.space[obs.act - 1] } as CSSProperties}>
         {!l.phone && <header className="pl-head" style={{ left: 40, right: box.size.w * 0.24, top: l.bar + 10 }}><h1>{CHART.act[obs.act - 1]}</h1><span>{CHART.sheet(obs.difficulty === "hard", obs.act)}</span>{told}</header>}
         {l.phone && told}
         <svg className="pl-ways" width={box.size.w} height={box.size.h} aria-hidden="true" data-pointed={to !== null}>
-          {ways.map((x) => {
-            const lit = on(x.a, x.b);
-            const long = (lit === "true" ? 10 : lit === "later" ? 8 : 7) * (l.phone ? 0.6 : 1);
+          {fine.map((d) => <path key={d} d={d} className="v-twig" />)}
+          {flows.map((x) => {
+            const v = vessel(x.fall.points, x.flow, thick);
+            const long = Math.max(v.half + 3.4 * thick, 6 * thick);
+            const thin = x.flow === "gone" || x.flow === "open";
             return (
-              <g key={`${x.a}-${x.b}`} data-lit={lit} data-spent={[x.a, x.b].every((id) => stops.some((s) => s.id === id && s.been))}>
-                <path d={x.fall.d} className="under" /><path d={x.fall.d} className="way" />
-                {daysOn(x).map(({ p, across: q }, i) => <path key={i} className="day" d={`M${p.x - q.x * long} ${p.y - q.y * long}L${p.x + q.x * long} ${p.y + q.y * long}`} />)}
+              <g key={`${x.a}-${x.b}`} data-flow={x.flow}>
+                <path d={x.fall.d} className="v-case" strokeWidth={v.half * 2 + 5 * thick} />
+                <path d={v.body} className="v-body" />
+                {!thin && x.flow !== "later" && <><path d={v.shade} className="v-shade" /><path d={v.light} className="v-light" strokeWidth={v.half * 0.42} /></>}
+                {daysOn(x).map(({ p, across: q }, i) => { const d = `M${p.x - q.x * long} ${p.y - q.y * long}L${p.x + q.x * long} ${p.y + q.y * long}`; return <Fragment key={i}><path className="v-ring" d={d} strokeWidth={6 * thick} /><path className="v-day" d={d} strokeWidth={3 * thick} /></Fragment>; })}
               </g>
             );
           })}
-          {seen !== null && <><path className="far" d={`M${seen.x} ${seen.y + 4}L${cityX} ${cityY - l.city}`} /><circle className="there" cx={seen.x} cy={seen.y} r={l.phone ? 1.6 : 2.6} /></>}
           {sails === null && <path className="lies" d={lies(spot(obs.chart.at), here, w)} />}
         </svg>
         {stops.map((s) => <Stop key={s.id} stop={s} act={obs.act} at={spot(s.id)} ships={moored.get(s.id)} phone={l.phone} lit={to?.id === s.id || (sails !== null && way.includes(s.id))} next={onward === null ? null : way.includes(s.id) || onward.get(s.id)?.halts === null} live={live} onLook={lookAt} onLeave={() => { passing.current = null; }} touch={touch} />)}
+        <img ref={she} className="pl-she" src={painted("look/whale") ?? undefined} alt="" draggable={false} style={{ left: here.x, top: here.y, width: w }} />
+        {calls !== null && <><i className="pl-calls" style={{ left: spot(calls.id).x, top: spot(calls.id).y }} />{!l.phone && <span className="pl-tag" data-beside={1} style={{ left: spot(calls.id).x + badgeWide(calls.kind) * 0.61 + 10, top: spot(calls.id).y }}><b>{stopName(calls.kind, obs.act)}</b>{CHART.arrive(calls.days)}</span>}</>}
         {to !== null && goal !== null && <span className="pl-tag" data-beside={beside} data-sails={sails !== null} style={{ left: Math.max(90, goal.x + beside * off), top: goal.y - (beside === 0 ? off : 0) }}><b>{stopName(to.kind, obs.act)}</b>{CHART.arrive(to.days)}</span>}
         <City shown={box.scale} lit={model.purse.lights} to={to === null ? null : Math.max(0, to.after.lights)} max={obs.lightsMax} r={l.city} x={cityX} y={cityY} />
       </div>
@@ -388,15 +386,8 @@ export function Told({ box, stop, obs, phone, touch, left, send }: { readonly bo
   const cost = useCost(stop?.meets ?? null);
   if (stop === null) {
     if (phone) return null;
-    return (
-      <aside className="pl-told" data-solid="">
-        <ul className="pl-legend">{(["fight", "hard", "port", "quiet", "lifeboat", "graveyard", "signal", "boss"] as const).map((kind) => (
-          <li key={kind}><span className="pl-stop" data-kind={kind}><Sign kind={kind} size={kind === "hard" ? 52 : kind === "boss" ? 52 : 44} whose={kind === "hard" ? holdOf(obs) : kind === "boss" ? lastOf(obs) : null} /></span><span><b>{stopName(kind, obs.act)}</b><small>{stopLine(kind, obs.act)}</small></span></li>
-        ))}
-          <li className="pl-next">{obs.lights <= 0 && <b className="hf-bad">{CHART.dark(obs.dark)}</b>}{begins.map((b) => <b key={b}>{b}.</b>)}{obs.lights > 0 && begins.length === 0 && <small>{CHART.point}</small>}</li>
-        </ul>
-      </aside>
-    );
+    // At rest the chart is alone on the page: what a stop is, its card says (the trial of the new look, 2026-12-23).
+    return <p className="pl-hint">{obs.lights <= 0 && <b className="hf-bad">{CHART.dark(obs.dark)} </b>}{begins.map((b) => <b key={b}>{b}. </b>)}{obs.lights > 0 && begins.length === 0 && CHART.point}</p>;
   }
   const { pays } = stop;
   const last = stop.kind === "boss" && obs.act === obs.acts;

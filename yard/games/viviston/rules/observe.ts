@@ -162,7 +162,7 @@ export type Observation = {
   readonly begins: readonly Begin[];
   readonly chosen: RunState["chosen"];
   readonly story: RunState["story"];
-  readonly chart: { readonly stops: readonly SeenStop[]; readonly at: string };
+  readonly chart: { readonly stops: readonly SeenStop[]; readonly at: string; /** Where she has been, in the order she came there. */ readonly trail: readonly string[] };
   /** Every stop she has made, in order, through all the acts. */
   readonly road: readonly Passed[];
   readonly page: Page;
@@ -184,7 +184,7 @@ export function observe(book: Book, s: RunState, legal: readonly Act[], press: P
     difficulty: s.difficulty, act: s.act, acts: book.numbers.acts, day: s.day, lights: s.lights, lightsMax: book.numbers.start.lights, dark: book.numbers.dark, siege: { harder: harderAt(s.lights), next: nextAt(s.lights) },
     blood: s.blood, bloodMax: s.bloodMax, racks: { all: s.racks, parts, containers: s.containers, free: freeRacks(s) }, containers: s.containers,
     deck: s.deck, people: s.people, arms: s.arms, rules: rulesOf(book, s), begins: s.begins, chosen: s.chosen, story: s.story, legal, tally: s.tally,
-    chart: { stops: seenStops(book, s), at: s.at }, road: s.road ?? [],
+    chart: { stops: seenStops(book, s), at: s.at, trail: s.been }, road: s.road ?? [],
     page: pageOf(book, s, press),
   };
 }

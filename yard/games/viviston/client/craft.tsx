@@ -36,7 +36,8 @@ const SHAPES: Readonly<Record<People, (light: string) => ReactNode>> = {
 
 const NO_SHIP: ReadonlySet<string> = new Set(["station", "cable"]);
 /** The address of its picture; null for what is no ship. */
-export const craftOf = (id: string): string | null => painted(`foe/${id}`) ?? (NO_SHIP.has(id) ? null : painted(`foe/${standIn(id)}`));
+/** The small ships of the Melk are the corvette of the new look (its trial, 2026-12-23). */
+export const craftOf = (id: string): string | null => (peopleOf(id) === "melk" && standIn(id) === "picket" ? painted("look/corvette") : null) ?? painted(`foe/${id}`) ?? (NO_SHIP.has(id) ? null : painted(`foe/${standIn(id)}`));
 
 export function Craft({ id, w, dead = false }: { readonly id: string; readonly w: number; /** Nothing on it is lit any more. */ readonly dead?: boolean }) {
   const url = craftOf(id);
