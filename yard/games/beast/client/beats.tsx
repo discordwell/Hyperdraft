@@ -629,6 +629,15 @@ export function carries(row: readonly number[], from: number | null): readonly H
   return row.map((_, i) => ({ after: Math.round(near.indexOf(i) * place), toward: i < his ? -1 : 1 }));
 }
 
+/** Whether a panic is the noise's after his own blow, on a thing that blow had already sent past its nerve: seen, and not heard a second time. */
+function echoes(cue: EventCue, at: At): boolean {
+  const block = frightBlock(cue.within);
+  if (block?.block !== "play" || !isPanic(cue.event)) return false;
+  const uid = foeOf(cue.event), groups = groupsOf(block, flat(block), at);
+  const k = groups.findIndex((x) => x.landings.some((l) => l.events.includes(cue.event)));
+  return k > 0 && groups[k]!.kind !== "blow" && groups.slice(0, k).some((x) => x === hisOf(block, groups, at) && x.landings.some((l) => l.uid === uid && l.panic > 0));
+}
+
 /** A landing's cue: a blow's hit; a volley's first landing carries every pop of it, the rest none (they fold with it). A chair in it rolls what is spare on to the next. */
 function frightBeats(cue: EventCue, at: At): readonly Beat[] {
   const block = frightBlock(cue.within);
@@ -804,7 +813,7 @@ const keyOn = (e: Mech, _cue: EventCue, at: At): readonly Beat[] => {
  */
 const CAGE_BEATS: { readonly [K in CageEvent]: (e: Mech, cue: EventCue, at: At) => readonly Beat[] } = {
   // Its pop is the landing's (`frightBeats`), with a `panic` stamp.
-  panicked: (_e, cue, at) => frightBeats(cue, at),
+  panicked: (_e, cue, at) => [...(echoes(cue, at) ? [] : [{ beat: "sound", sound: "fright.panic" } as const]), ...frightBeats(cue, at)],
   // After the card's beats: its flight and the stamp; the next scene lays it in the cage (the stage takes it there), and
   // he runs home behind the first of them. One that runs in with no panic wears the exact break's mark, the one its
   // forecast showed (2026-12-22).
@@ -1076,8 +1085,8 @@ function playBeats(play: Block<BeastEvent>, at: At): readonly Beat[] {
 /** A card's art slug: its picture's key (`card/<id>`, art.tsx) without `card/`. */
 const artSlug = (card: string): string => card;
 
-/** How long after the blow that ends the run he goes over (it is seen on him first), and how long after it he is on the floor. */
-const FALLS_AFTER = 140, FLOOR_AFTER = FALLS_AFTER + LANDS * FALLS_MS;
+/** How long after the blow that ends the run he goes over (it is seen on him first), how long after it he is on the floor, and the breath before the page. */
+const FALLS_AFTER = 140, FLOOR_AFTER = FALLS_AFTER + LANDS * FALLS_MS, LIES = 550;
 
 /** Whether the hit a cue tells takes his last health: his next health in its block, before another hit on him. (The price of a held door never does: rules.ts `holdRefused`.) */
 function lastBlow(cue: EventCue): boolean {
@@ -1089,13 +1098,13 @@ function lastBlow(cue: EventCue): boolean {
 
 /**
  * The blow that ends the run, as the coordinator asked for it (2026-12-23): "the last blow, his fall, a breath, the
- * page". He stood grinning at 0 health. All in the blow's own cue, so his health is gone on its frame; the breath, once
- * he is down, is the shell's own after a last blow (stage/timeline.ts `LAST_BLOW_HOLD_MS`).
+ * page". He stood grinning at 0 health. All in the blow's own cue, so his health is gone on its frame. The breath, once
+ * he is down, is held here too: the shell adds none where a game holds the page itself (stage/timeline.ts `held`).
  */
 const fallsBeats = (cue: EventCue, at: At): readonly Beat[] =>
   at.level === "off" || !lastBlow(cue)
     ? []
-    : [{ beat: "pose", who: HERO, pose: FALLS, as: "defeat", ms: FALLS_MS, after: FALLS_AFTER }, { beat: "sound", sound: "cell.sits", rate: 0.7, gain: 4, after: FLOOR_AFTER, dip: 8 }, hold(FLOOR_AFTER, at)];
+    : [{ beat: "pose", who: HERO, pose: FALLS, as: "defeat", ms: FALLS_MS, after: FALLS_AFTER }, { beat: "sound", sound: "cell.sits", rate: 0.7, gain: 4, after: FLOOR_AFTER, dip: 8 }, hold(FLOOR_AFTER + LIES, at)];
 
 /** How long after his Block gives way what came through it lands on him, in ms; and what it held of a blow that broke it. */
 const BREAKS = 120;

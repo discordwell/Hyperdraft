@@ -1076,15 +1076,30 @@ export class Store<G extends GameShape> {
     if (this.game.slice.kept !== undefined) this.session?.save();
   }
 
-  /** What takes back the new run he asked for, while the page finds out whether a newer build stands there to begin it on. */
+  /** What takes back the new run he asked for, while the page finds out whether a newer build stands there to begin it on; null with none asked for. */
   private takeBack: (() => void) | null = null;
 
   /** Begins the run he asked for, on the newest build (StoreDeps.newest). */
   private beginRun(run: NextRun): void {
-    const here = () => this.newRun(run.difficulty, { variant: run.variant, intro: !run.again });
+    let begun = false;
+    const here = () => {
+      begun = true;
+      this.takeBack = null;
+      this.newRun(run.difficulty, { variant: run.variant, intro: !run.again });
+    };
     this.takeBack?.();
-    if (this.deps.newest === undefined) here();
-    else this.takeBack = this.deps.newest(run, here);
+    if (this.deps.newest === undefined) return here();
+    const stop = this.deps.newest(run, here);
+    if (!begun)
+      this.takeBack = () => {
+        this.takeBack = null;
+        stop();
+      };
+  }
+
+  /** Whether a press is still at its work: the run it asked for is on its way, or the page it was made on is on its way out. Until then its control stays down (ui/pressed.ts). */
+  atWork(): boolean {
+    return this.takeBack !== null || this.leftWith !== null || this.turning === "goes";
   }
 
   /**
@@ -1098,7 +1113,9 @@ export class Store<G extends GameShape> {
     const variant = this.knownVariant(opts.variant) ?? this.variantChoice;
     // Read before the run is written: the first steps are for somebody who has not played here.
     const { storage, uncounted } = this.deps;
-    const teaches = mode === "run" && this.boards().length > 0 && uncounted !== true && storage !== null && !playedBefore(storage, this.game.ns);
+    const played = storage !== null && playedBefore(storage, this.game.ns);
+    const teaches = mode === "run" && this.boards().length > 0 && uncounted !== true && storage !== null && !played;
+    const { intro } = this.game.words;
     const profile = this.profileNow();
     const gone = mode === "run" ? this.leaving() : null;
     if (gone?.counts === true) this.remember({ won: false, difficulty: gone.difficulty, where: this.said(gone.obs, null).where, by: null, left: true });
@@ -1128,7 +1145,7 @@ export class Store<G extends GameShape> {
     this.asOne(() => {
       this.begin(session, this.game.slice.init());
       // A new run opens with the game's introduction, when it has one (L109).
-      if (run && opts.intro !== false && this.game.words.intro !== undefined) {
+      if (run && opts.intro !== false && intro !== undefined && !(intro.once === true && played)) {
         this.boardsNext = teaches;
         this.openIntro();
       } else if (teaches) this.openBoards();

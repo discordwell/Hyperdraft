@@ -176,7 +176,8 @@ export const CAGE_SOUND: ModuleSounds<CageEvent, BeastSound | null> = {
   arrived: null,
   found: "thing.found",
   prized: "thing.prized",
-  panicked: "fright.panic",
+  // Heard by its beat (client/beats.tsx `frightBeats`), once for a scare, as its Fright is.
+  panicked: null,
   barsUp: "bars.up",
   barsDown: "bars.down",
   hypeUp: "hype.up",

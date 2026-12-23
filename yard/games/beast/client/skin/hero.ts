@@ -191,7 +191,12 @@ export function buildHero(kit: Pick<Kit, 'body' | 'joint' | 'hand'> & { readonly
     const f = (kit.fear?.() ?? 0) * (1 - attack);
     shuts(f);
     eyes.scale.x = 1 + .14 * f;
-    if (f === 0) { eyes.scale.y = min(1, eyes.scale.y); return; }
+    if (f === 0) eyes.scale.y = min(1, eyes.scale.y);
+    else cowers(f, time);
+    look(kit.sight(), time);
+  };
+  /** Afraid by `f`, over how he stands. */
+  function cowers(f: number, time: number): void {
     // Wide, and he blinks twice as often.
     eyes.scale.y = (1 + .2 * f) * (1 - .95 * max(0, sin(time * 3.3)) ** 130);
     const breath = sin(time * 9.5);
@@ -211,8 +216,7 @@ export function buildHero(kit: Pick<Kit, 'body' | 'joint' | 'hand'> & { readonly
       elbow.rotation.z = mix(elbow.rotation.z, side * (wave ? .5 : 1.25), f);
       palm.rotation.z = mix(palm.rotation.z, 0, f) + .3 * shiver;
     }
-    look(kit.sight(), time);
-  };
+  }
   /**
    * At his own business he watches the door he is there to shut, on the title behind his raised hand. Then straight into the
    * lens with his head and his eyes (cast.ts `eyes`), and the hand he waves with out at what he shows.
