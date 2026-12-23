@@ -5,6 +5,7 @@ import type { FocusEvent, MouseEvent as Clicked, PointerEvent as Pointed } from 
 import { useEffect, useRef, useState } from "react";
 import { tips } from "../../../packages/shell/src/ui/Tip.tsx";
 import type { Spot } from "../client/fight/arms-types.ts";
+import { sound } from "../client/sound/mouth.ts";
 import { shut } from "../client/steps/open.ts";
 
 /** What is up now, and the place it is over. `by`: pulled along by whatever presses it; lifted, and then with the pointer, or, by a finger or a key, where it is told to be. */
@@ -27,8 +28,9 @@ export function useCarry<G extends string>(places: Places<G>) {
   const [carried, carry] = useState<Carried<G> | null>(null), at = useRef<Spot>({ x: 0, y: 0 }), root = useRef<HTMLDivElement>(null), finger = useRef(false), from = useRef<HTMLElement | null>(null);
   const now = useRef({ carried, places });
   now.current = { carried, places };
-  const back = (): void => { if (now.current.carried?.by === "keys") from.current?.focus(); carry(null); };
+  const back = (): void => { if (now.current.carried?.by === "keys") from.current?.focus(); sound.skin(); carry(null); };
   const lifted = carried !== null && carried.by !== "pull";
+  useEffect(() => { if (carried !== null) sound.arm({ gain: -11 }); }, [carried?.id]);
   // With the mouse it goes along until it is put somewhere; by keys the first place that can take it is asked first.
   useEffect(() => {
     if (carried === null || !lifted) return;
@@ -76,7 +78,7 @@ export function useCarry<G extends string>(places: Places<G>) {
       // The press that ends a pull is none of its own.
       addEventListener("click", stop, { capture: true, once: true });
       setTimeout(() => removeEventListener("click", stop, true));
-      if (goal !== null && m.type === "pointerup") now.current.places.put(id, goal);
+      if (goal !== null && m.type === "pointerup") now.current.places.put(id, goal); else sound.skin();
       carry(null);
     };
     for (const [name, f] of [["pointermove", move], ["pointerup", end], ["pointercancel", end]] as const) addEventListener(name, f);

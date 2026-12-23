@@ -5,7 +5,6 @@ import { Does, Grip } from '../client/card.tsx';
 import type { Observation } from '../rules/observe.ts';
 import { faceOf, named } from '../client/face.ts';
 import { boxPart } from '../client/her.ts';
-import type { Stand } from '../client/her-layer.tsx';
 import { calm, her } from '../client/her-layer.tsx';
 import { pace } from '../client/move/pace.ts';
 import type { Props } from '../client/parts.tsx';
@@ -21,7 +20,7 @@ import { toldAt } from '../client/signals/table.ts';
 import { sound } from '../client/sound/mouth.ts';
 import { SIGNAL } from '../client/words.ts';
 import { Calling, type Taken } from './calling.ts';
-import { standing } from './calls/call.ts';
+import { type Fitted, fitted } from './calls/call.ts';
 import { CALLS } from './calls/index.ts';
 import { whale } from './index.ts';
 
@@ -30,7 +29,7 @@ const answerAt = (e: PointerEvent): HTMLButtonElement | null => document.element
 const idOf = (b: HTMLButtonElement): string => b.dataset['control']!.replace('choose-', '');
 
 /** The hand and the pointer. Says which of her containers is out of its rack. */
-function useCalling(root: RefObject<HTMLElement | null>, { box }: Props, open: Open | null, stand: Stand) {
+function useCalling(root: RefObject<HTMLElement | null>, { box }: Props, open: Open | null, scene: Fitted | null) {
   const host = useRef<HTMLDivElement>(null), calling = useRef<Calling | null>(null), [out, setOut] = useState<readonly number[]>([]), { el } = usePoint();
   const id = open?.page.id ?? '', call = CALLS[id], obs = open?.obs ?? null, racks = obs?.racks.all ?? 0, last = (obs?.containers ?? 0) - 1, when = `${obs?.act} ${obs?.day} ${id}`, lay = call?.[isPhone(box) ? 'phone' : 'desk'];
   const paint = (i: number): string => `box-${paintNumber(boxPaint(i, racks))}`, about = { id: boxPart(Math.max(0, last)), picture: paint(Math.max(0, last)) };
@@ -39,7 +38,7 @@ function useCalling(root: RefObject<HTMLElement | null>, { box }: Props, open: O
     const mine = (calling.current = new Calling(host.current, whale.arms, call, about.picture, { calm: calm(), pace, told: wasTold(when), begins: () => { if (told !== null) waits = says([...cues(told), ...(call.hears ?? [])], when); }, paint, there: (answer) => sound.there(`${id}.${answer}` as Parameters<typeof sound.there>[0]), out: (boxes) => setOut((was) => (was.join() === boxes.join() ? was : boxes)) }));
     return () => { waits.forEach(clearTimeout); mine.dispose(); calling.current = null; };
   }, [when]);
-  useEffect(() => { if (lay !== undefined) calling.current?.lies(obs?.arms.length ?? 0, box, stand, lay, about); }, [when, obs?.arms.length, box, about.id]);
+  useEffect(() => { if (lay !== undefined && scene !== null) calling.current?.lies(obs?.arms.length ?? 0, scene.box, scene.inside, lay, about); }, [when, obs?.arms.length, box, about.id]);
   const pointed = el?.querySelector<HTMLButtonElement>('.lk-answer') ?? null; useEffect(() => calling.current?.points(pointed === null || pointed.disabled ? null : idOf(pointed)), [pointed]);
 
   useEffect(() => {
@@ -84,22 +83,25 @@ function useCalling(root: RefObject<HTMLElement | null>, { box }: Props, open: O
   return { layer, out };
 }
 
+/** Where the words begin, from the page's left and from under its bar. */
+const HEAD = { desk: [54, 26], phone: [14, 4] } as const;
 /** The signals that have no page in this look yet keep the one they had. */
 export function CallPage(props: Props) {
   const page = placeOf(props, 'signal'); return page !== null && page.id in CALLS ? <Called {...props} /> : <SignalPage {...props} />;
 }
 function Called(props: Props) {
-  const { box, send, model: { obs, legal } } = props, page = placeOf(props, 'signal'), root = useRef<HTMLElement>(null), call = page === null ? undefined : CALLS[page.id], lay = call?.[isPhone(box) ? 'phone' : 'desk'], stand = (lay?.her ?? standing)(box);
-  const { layer, out } = useCalling(root, props, page === null || obs === null ? null : { page, obs }, stand); if (page === null || obs === null || lay === undefined) return null;
-  const words = signalWords(page.id), phone = isPhone(box), rest = barOf(box), last = obs.containers - 1;
+  const { box, send, model: { obs, legal } } = props, page = placeOf(props, 'signal'), root = useRef<HTMLElement>(null), call = page === null ? undefined : CALLS[page.id], lay = call?.[isPhone(box) ? 'phone' : 'desk'], scene = lay === undefined ? null : fitted(box, lay);
+  const { layer, out } = useCalling(root, props, page === null || obs === null ? null : { page, obs }, scene); if (page === null || obs === null || lay === undefined || scene === null) return null;
+  const words = signalWords(page.id), phone = isPhone(box), rest = barOf(box), last = obs.containers - 1, { k } = scene;
   return (
-    <Page {...props} at="signal" bare rest={rest} stand={stand} preview={false} hidden={[...(call?.box === true && last >= 0 ? [boxPart(last)] : []), ...out.map(boxPart)]} foot={legal.has('leave') ? <Go k="leave" quiet>{SIGNAL.none}</Go> : undefined}>
-      <article ref={root} className="lk-call">
-        <header style={{ width: lay.words }}><h1>{words.name}</h1>{words.says.map((line) => <p key={line}>{line}</p>)}</header>
+    <Page {...props} at="signal" made="call" bare rest={rest} stand={scene.stand} preview={false} hidden={[...(call?.box === true && last >= 0 ? [boxPart(last)] : []), ...out.map(boxPart)]} foot={legal.has('leave') ? <Go k="leave" quiet>{SIGNAL.none}</Go> : undefined}>
+      <article ref={root} className="lk-call" style={{ left: scene.x, top: scene.y - rest, width: scene.box.size.w, height: scene.box.size.h, scale: `${k}`, '--k': k } as CSSProperties}>
+        {/* The words stay in the corner of the page. */}
+        <header style={{ width: lay.words, left: (HEAD[phone ? 'phone' : 'desk'][0] - scene.x) / k, top: (rest + HEAD[phone ? 'phone' : 'desk'][1] - scene.y) / k }}><h1>{words.name}</h1>{words.says.map((line) => <p key={line}>{line}</p>)}</header>
         {page.choices.map((c) => {
           const { at: [x, y, w], thing, right } = lay.answers[c.id]!, { card, who } = named(c.gives), face = card === undefined ? null : faceOf(card), short = c.open ? null : shortOf(obs, c.pays);
           return (
-            <Choice key={c.id} k={`choose:${c.id}`} short={short?.of} className="lk-answer" control={`choose-${c.id}`} can={c} will={c.after ?? {}} {...(card === undefined ? {} : { card })} {...(who === undefined ? {} : { who })} send={send} style={{ left: x, top: y - rest, width: w, ...(right === true ? { textAlign: 'right' } : {}) }}>
+            <Choice key={c.id} k={`choose:${c.id}`} short={short?.of} className="lk-answer" control={`choose-${c.id}`} can={c} will={c.after ?? {}} {...(card === undefined ? {} : { card })} {...(who === undefined ? {} : { who })} send={send} style={{ left: x, top: y, width: w, ...(right === true ? { textAlign: 'right' } : {}) }}>
               {thing !== undefined && <i className="lk-zone" style={{ left: thing[0] - x, top: thing[1] - y, width: thing[2], height: thing[3], rotate: `${thing[4]}deg` } as CSSProperties} />}
               <b>{words.choice(c.id)}</b>
               {c.price !== '' && <em className="hf-bad">{c.price}</em>}{c.gain !== '' && <em className="hf-good">{c.gain}</em>}

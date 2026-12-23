@@ -16,7 +16,7 @@ import { ActionButton, UiButton } from "../../../packages/shell/src/ui/Button.ts
 import type { TipProps } from "../../../packages/shell/src/ui/Tip.tsx";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { openWiki } from "../../../packages/shell/src/wiki/store.ts";
-import { crewRow, lightsCard } from "./bar.ts";
+import { crewRow, harderCard, lightsCard } from "./bar.ts";
 import { Does, Grip, Hide, InWreck, PartCard } from "./card.tsx";
 import type { Purse, Shape } from "./engine.ts";
 import { nameOf } from "./engine.ts";
@@ -66,7 +66,7 @@ export function overhead(box: DesignBox, rest: number, bare: boolean, room: (box
 // The page.
 
 const DOCKED: ReadonlySet<string> = new Set(["port", "room", "further", "home"]);
-export function Page(props: Props & { readonly at: string; readonly children: ReactNode; readonly stand?: Stand; readonly foot?: ReactNode; /** She has died. */ readonly dead?: boolean; /** Whose light it lies in, where that is not the page's own. */ readonly place?: string; /** Nothing can be taken back here. */ readonly last?: boolean; /** Where the page's own things begin, under her. */ readonly rest?: number; /** No words stand beside her. */ readonly bare?: boolean; readonly preview?: boolean; /** Parts of her out of sight for now. */ readonly hidden?: readonly string[]; /** She is not drawn, or not touched. */ readonly without?: "her" | "touch"; readonly body?: Body; /** What the bar says will change, while nothing is pointed at. */ readonly goes?: Will }) {
+export function Page(props: Props & { readonly at: string; readonly children: ReactNode; readonly stand?: Stand; readonly foot?: ReactNode; /** She has died. */ readonly dead?: boolean; /** Whose light it lies in, where that is not the page's own. */ readonly place?: string; /** Nothing can be taken back here. */ readonly last?: boolean; /** Where the page's own things begin, under her. */ readonly rest?: number; /** No words stand beside her. */ readonly bare?: boolean; readonly preview?: boolean; /** Parts of her out of sight for now. */ readonly hidden?: readonly string[]; /** She is not drawn, or not touched. */ readonly without?: "her" | "touch"; readonly body?: Body; /** What the bar says will change, while nothing is pointed at. */ readonly goes?: Will; /** The page in the new look that this is, for its rules: a rule of the browser's that asks what a page has in it (`:has`) can be reckoned too late. */ readonly made?: string }) {
   const { box, model, send, at, stand, without, rest = restOf(props.box), bare = false } = props;
   const { obs } = model;
   // What was pointed at on the page before is not on this one.
@@ -77,7 +77,7 @@ export function Page(props: Props & { readonly at: string; readonly children: Re
   // What is asked at a dock is asked in the dock.
   const docked = DOCKED.has(at) && obs.chart.stops.find((s) => s.id === obs.chart.at)?.kind === "port";
   return (
-    <div ref={leaving} className="hf" data-form={box.form ?? "desk"} data-page={at} data-act={obs.act} style={{ width: box.size.w, height: box.size.h, "--bar": `${barOf(box)}px`, "--rest": `${rest}px` } as CSSProperties}>
+    <div ref={leaving} className="hf" data-form={box.form ?? "desk"} data-page={at} data-act={obs.act} data-made={props.made} style={{ width: box.size.w, height: box.size.h, "--bar": `${barOf(box)}px`, "--rest": `${rest}px` } as CSSProperties}>
       <Water place={docked ? "port" : (props.place ?? at)} act={obs.act} />
       {docked && !wanted && <><Station box={box} stand={view} /><Collars stand={view} /></>}
       <Her {...(props.body ?? bodyOf(obs))} size={box} view={view} away={without === "her"} {...(props.dead === undefined ? {} : { dead: props.dead })} {...(props.hidden === undefined ? {} : { hidden: props.hidden })} {...(props.preview === undefined ? {} : { preview: props.preview })} />
@@ -313,7 +313,7 @@ function Racks({ obs, has, will, small, wide }: { readonly obs: Observation; rea
 function Lights({ purse, max, dark, will }: { readonly purse: Purse; readonly max: number; /** What a day costs once none is lit. */ readonly dark: number; readonly will: Will | null }) {
   const to = Math.max(0, will?.lights ?? purse.lights);
   const [now, then] = [harderAt(purse.lights), harderAt(to)];
-  const tip = useTip(lightsCard(purse.lights, dark));
+  const tip = useTip(lightsCard(purse.lights, dark)), why = useTip(harderCard(now > 0 ? purse.lights : to));
   const rows = Math.ceil(max / 10);
   return (
     <span className="hf-lights" {...tip} data-value-of="lights">
@@ -330,7 +330,7 @@ function Lights({ purse, max, dark, will }: { readonly purse: Purse; readonly ma
         })}
       </i>
       <Turns now={purse.lights} then={will?.lights} />
-      {(now > 0 || then > 0) && <span className="hf-harder" data-turns={then > now}>{BAR.shots(then)}</span>}
+      {(now > 0 || then > 0) && <span className="hf-harder" {...why} data-turns={then > now}>{BAR.shots(then)}</span>}
     </span>
   );
 }
