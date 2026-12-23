@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Faults a reader proved on 23 December, each done again by hand on the built page: node grid/board/held.check.mjs [page.html [part of a name]]. Exits 1 and names those that are back. About half a minute.
 import { createRequire } from 'node:module'
-import { existsSync, readdirSync } from 'node:fs'
+import { existsSync, readFileSync, readdirSync } from 'node:fs'
 import { homedir } from 'node:os'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -89,10 +89,26 @@ const CASES = {
     } return true
   },
   'a card dropped on nothing says where it goes, and a box closes with a press beside it': async (page) => {
+    await page.waitForFunction(() => !document.querySelector('.tb.enters') && ![...document.querySelectorAll('.tb-hand .card')].some((c) => c.style.visibility || c.getAnimations().length), null, { polling: 100 }) /* the hand is dealt */
     const [x, y] = await page.evaluate(() => { const r = document.querySelector('.tb-hand .card').getBoundingClientRect(); return [r.x + r.width / 2, r.y + 30] }); await page.mouse.move(x, y); await page.mouse.down(); await page.mouse.move(900, 90, { steps: 4 }); await page.mouse.up(); await page.waitForTimeout(150)
     if (!(await page.evaluate(() => document.querySelector('.tag.whynot')?.innerText.trim()))) return 'the drop said nothing'
     await page.evaluate(() => window.table.menu()); await page.mouse.click(4, 270); if ((await lies(page)).menu) return 'the box stands after a press beside it'
     await page.keyboard.press('Escape'); await page.keyboard.press('Escape'); return !(await lies(page)).menu || 'Escape opened the menu'
+  },
+  // Three captains had her Throttle, Side Plates and Standing Patrol in their box (a player who won act 1, 2026-12-23): the places of her six bays were read for him too
+  'the box of a captain and his page name his parts, and none of hers': async (page) => {
+    const s = duel.start(3, 'match.headlong', 'hard', { deck: Array(9).fill('corvette'), parts: ['telegraph', 'patrol'], sits: [null, 'telegraph', null, 'patrol', null, null] }), names = Object.fromEntries(Object.entries(JSON.parse(readFileSync(join(here, '../names/shadow.json'), 'utf8')).parts).map(([id, w]) => [id, w.name]))
+    await page.evaluate((s) => window.table.begin(s), s); await page.waitForFunction(() => window.table.scene.still && !document.querySelector('.tb.enters'))
+    const [x, y] = await page.evaluate(() => { const t = window.table; return t.scene.px(t.scene.flat(t.seen.him.at), t.scene.UP) }), told = async (where, sel) => { const all = await page.evaluate((sel) => document.querySelector(sel)?.innerText ?? '', sel), has = Object.keys(names).filter((id) => all.toLowerCase().includes(names[id].toLowerCase())); return String(has) === 'ram' || `${where}: ${has.map((id) => names[id]).join(', ') || 'no part'}` }
+    await page.mouse.move(x, y); await page.waitForTimeout(300); const box = await told('his box', '.tb-info'); if (box !== true) return box
+    await page.click('.tb-him'); await page.waitForTimeout(300); return told('his page', '.tb-panel')
+  },
+  // "x2" beside a ship was half a button and half a label, and moved away from under the pointer (a player who won five stops, 2026-12-23)
+  'all of the "×2" beside a ship is the button': async (page) => {
+    for (const part of [0.1, 0.9]) { await page.evaluate((s) => window.table.begin(s), full[2]); await page.waitForFunction(() => window.table.scene.still && !document.querySelector('.tb.enters') && document.querySelector('.tag [data-key^="twice:"]'))
+      const [id, x, y] = await page.evaluate((part) => { const b = document.querySelector('.tag [data-key^="twice:"]'), r = b.closest('.tag').getBoundingClientRect(); return [b.dataset.key.slice(6), r.x + r.width * part, r.y + r.height / 2] }, part)
+      await page.mouse.click(x, y); await page.waitForTimeout(300); if (!(await page.evaluate((id) => window.table.seen.ships.find((q) => q.id === id).twice, id))) return `a press at ${part * 100}% of it does nothing`
+    } return true
   },
   'a road whose fight is over goes on at its stop': async (page) => {
     await page.evaluate(() => { window.table.road.state = window.fought('won') }); await page.waitForTimeout(400); return (await lies(page)).road || 'the finished fight lies there'

@@ -17,6 +17,9 @@ What answers
 - A press is never swallowed: what cannot be says why, where it was pressed. On a phone a finger takes ships first.
 - A ship that is held stays where it is, a little lifted, and goes when it is let go, so its weight is seen on the way.
 - A box opens beside the body it is about, on the side with the most room, and keeps off small ships.
+- A ship that will not go, or a card that will not leave its bay, says why at the first press, in one or two words at the ship (`bars`, `stands`). A press out of reach says what a drop there says.
+- A button in a mark is the whole mark, and nothing in it changes its width when it is pointed at.
+- A card that lies in a bay is what is pointed at there; an empty bay is the great ship.
 - Pointing lights the edge within 80 ms and ticks (`press.js`); pressing runs a light off the rim; a refusal shakes.
 - Escape and the other mouse button put down what is held, also while it is carried, and never open anything.
 

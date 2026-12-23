@@ -11,6 +11,7 @@ import type { Store } from "../../../packages/shell/src/app/store.ts";
 import { useSnap, useStore } from "../../../packages/shell/src/app/context.tsx";
 import type { ActionKey, ViewProps } from "../../../packages/shell/src/game.ts";
 import type { Run } from "../play/run/road.mjs";
+import { plate } from "../play/grid/pieces/plate.js";
 import type { Shape } from "./engine.ts";
 import { savedRun } from "./saved.ts";
 import { Title } from "./title.tsx";
@@ -28,17 +29,20 @@ body[data-page-kind="ending"] [data-region="page-rules"]{display:none}
 @keyframes sa-comes{from{transform:scaleX(0)}to{transform:scaleX(.95)}}
 /* What the shell lays over the game is of the same steel and has the same letters as the game's own pages (play/grid/board/table.css): the drawer, the rules, the two ways in the title's corner. */
 :is(${OVER}) :is(h1,h2,h3,button,.display){text-transform:none;letter-spacing:normal;font-weight:700}
-:is(${OVER}) button:not(.wiki-row){border:1px solid var(--game-line);border-radius:6px;background:var(--game-sea);color:var(--game-white)}
-:is(.sa-title,${OVER}) button{transition:border-color .06s linear,box-shadow .06s linear}
+:is(${OVER}) button:not(.wiki-row){border:1px solid;color:var(--game-white);--plate:var(--game-sea);--lit:var(--game-line);--seam:var(--game-line);--cut:7px}
+${plate(`:is(${OVER}) button:not(.wiki-row)`)}
 /* Pointed at, its edge catches light, from above. (The list of 23 December, 8: "Within 80 ms the edge catches light, with a soft tick.") */
-@media (hover:hover){:is(.sa-title,${OVER}) button:hover:not(:disabled){outline:none;border-color:#fff;box-shadow:inset 0 2px 0 #fff,0 -1px 0 #fff}:is(.sa-title .sa-first,${OVER.split(",").map((o) => `${o} [data-selected="true"]`).join(",")}):hover{background:#fff}}
+@media (hover:hover){:is(.sa-title,${OVER}) button:hover:not(:disabled){outline:none;--lit:#fff;--plate:#33405a}:is(.sa-title .sa-first,${OVER.split(",").map((o) => `${o} [data-selected="true"]`).join(",")}):hover:not(:disabled){--plate:#fff}}
 :is(${OVER}) button:active:not(:disabled),.sa-title button:active{translate:0 1px;filter:brightness(1.25)}
-:is(${OVER}) button[data-selected="true"]{background:var(--game-first);color:var(--game-dark);border-color:var(--game-white);outline:none}
+:is(${OVER}) button[data-selected="true"]{--plate:var(--game-first);--lit:#fff;--seam:var(--game-pale);color:var(--game-dark);outline:none}
 :is(${OVER}) :is(h2,button:not(.wiki-row,.sa-menu *)){text-transform:lowercase}
 :is(${OVER}) :is(h2,button:not(.wiki-row,.sa-menu *))::first-letter{text-transform:uppercase}
 [data-region="wiki"] .kw{font-variant:normal;text-transform:none;letter-spacing:normal;font-weight:700}
 [data-region="wiki"] input{background:var(--game-night);color:var(--game-white);border:1px solid var(--game-line)!important;border-radius:6px}
-[data-region="drawer-menu"],[data-region="wiki"]>[role="dialog"]{border-left:1px solid var(--game-line)!important;animation:sa-in .16s ease-out}
+[data-region="wiki"]>[role="dialog"]{border-left:1px solid var(--game-line)!important}
+${plate('[data-region="drawer-menu"][data-region]')}
+[data-region="drawer-menu"]{border-left:1px solid transparent!important;--plate:var(--game-deep);--lit:var(--game-pale);--seam:transparent;--cut:24px}
+[data-region="drawer-menu"],[data-region="wiki"]>[role="dialog"]{animation:sa-in .16s ease-out}
 @keyframes sa-in{from{translate:28px 0;opacity:0}}
 @media (prefers-reduced-motion:reduce){[data-region="drawer-menu"],[data-region="wiki"]>[role="dialog"]{animation:none}}
 `;

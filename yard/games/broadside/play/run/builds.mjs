@@ -30,9 +30,9 @@ function run(plan, seed, hard) {
     if (s.place === 'fight') { const { act } = s; s = R.stands(s, { ...s.fight, done: true }, true); if (s.act > act) out.push({ act }); continue }
     if (s.at <= DECIDES && !s.act) want = () => 0; else want = real
     const v = R.see(s), h = s.here, keys = () => R.legal(s).map((k) => k.key), go = (key) => { if (keys().includes(key)) s = R.step(s, key).state }, best = (list) => { const all = list.map((id, i) => [want(id), i]).sort((a, b) => b[0] - a[0])[0]; return all?.[0] ? all[1] : null }
-    seen += [...(h.offer ?? []), ...(h.one?.cards ?? []), h.one?.part, h.card, h.part, ...(h.stock ?? []).map((q) => q.id), ...(h.goods ?? []).map((q) => q.id), ...(h.finds ?? []).slice(0, h.shown).map((f) => f.card ?? f.part)].filter((id) => id && want(id)).length
+    seen += [...(h.offer ?? []), ...(h.one?.parts ?? []), h.card, h.part, ...(h.stock ?? []).map((q) => q.id), ...(h.goods ?? []).map((q) => q.id), ...(h.finds ?? []).slice(0, h.shown).map((f) => f.card ?? f.part)].filter((id) => id && want(id)).length
     if (h.offer?.length) { const i = v.at <= DECIDES && !v.act ? Math.floor(die() * h.offer.length) : best(h.offer); go(i === null ? 'card:none' : `card:${i}`) }
-    if (h.one) { const i = best(h.one.cards ?? []), n = i === null ? 0 : want(h.one.cards[i]), part = h.one.part ? want(h.one.part) : 0; go(part > n ? 'part' : n ? `card:${i}` : 'none') }
+    if (h.one) { const i = best(h.one.parts); go(i === null ? 'none' : `part:${i}`) }
     if (h.signal) { const good = v.choices.filter((c) => c.can && ((c.gives.card && want(h.card)) || (c.gives.part && want(h.part))))[0], free = v.choices.filter((c) => c.can && !c.gives.card && !c.gives.part && !c.gives.refit && !c.gives.strike).sort((a, b) => (b.gives.steel ?? 0) - (a.gives.steel ?? 0) + 99 * ((a.costs.next ? 1 : 0) - (b.costs.next ? 1 : 0)))[0]; go(`pick:${(good ?? free ?? v.choices.find((c) => c.can)).id}`); if (R.see(s).asks === 'refit') go(keys().find((k) => k.startsWith('refit:'))); if (R.see(s).asks === 'strike') go(keys().find((k) => k.startsWith('strike:'))) }
     if (h.finds) h.finds.slice(0, h.shown).forEach((f, i) => { if (!f.steel) go(`${want(f.card ?? f.part) ? 'keep' : 'leave'}:${i}`) })
     if (h.stock) for (const { id } of [...h.stock, ...(h.goods ?? [])].filter((q) => want(q.id)).sort((a, b) => want(b.id) - want(a.id))) go(`buy:${id}`)
