@@ -48,6 +48,7 @@ import { ruleOf, snapsPast } from "../mechanics/course/foes/index.ts";
 import { courseTuning } from "../mechanics/course/tuning.ts";
 import { PLACE_NAMES, tierName } from "../mechanics/course/words.ts";
 import { MOUNTAIN } from "../bible/story.ts";
+import { wakingWords } from "../mechanics/noise/index.ts";
 import { noiseTuning } from "../mechanics/noise/tuning.ts";
 import type { Place } from "../mechanics/types.ts";
 import { PLACES } from "../mechanics/types.ts";
@@ -161,10 +162,13 @@ function fightParts(caseId: string): { readonly title: string; readonly lines: r
     `${where}: the course opens with ${COURSE.lengths[at]} blocks. ${DARK[place]}`,
     seam.ore === 0 ? "The seam holds no ore." : `The seam opens with ${seam.ore} ${tierName(seam.metal)} ore.`,
     ...(c.tier === "elite" ? [`Won, it pays ${COURSE.harderOre[at]} ${tierName(COURSE.seamMetal[at]!)} ore beyond what was dug.`] : []),
-    ...(woken === undefined ? [] : [`When the dark hears you here, ${oneOf(woken)} comes in.`]),
+    ...(woken === undefined ? [] : [`${WAKES_AT[at]} the dark hears you here, ${oneOf(woken)} wakes and comes in.`]),
   ];
   return [{ title: "The place and its seam", lines }];
 }
+
+/** The time the dark hears her that wakes who sleeps by a fight's seam, act by act. */
+const WAKES_AT = NOISE.wakesAt.map((k) => `The ${["", "first", "second", "third", "fourth", "fifth"][k]} time`);
 
 /** A thing by its name with "a" or "an", or as it is where its name is "The ...". */
 const oneOf = (name: string): string => (/^The /.test(name) ? name : `${/^[AEIOU]/.test(name) ? "an" : "a"} ${name}`);
@@ -394,7 +398,7 @@ export const wikiData: PackWikiData = {
       },
       {
         title: "Noise brings more",
-        text: `Each ore dug and each ring makes noise. Something sleeps in the rock by each fight's seam, and ${NOISE.mark} noise wakes it: it steps in front of the other foes as that Work ends, and strikes the turn after. Nothing more wakes in that fight.`,
+        text: `Each ore dug and each ring makes noise. At every ${NOISE.mark} noise the dark hears you, and what sleeps in the rock by the seam stirs, or wakes. One time wakes it: ${wakingWords(NOISE.wakesAt)}. It steps in front of the other foes as that Work ends, and strikes the turn after. Nothing more wakes in that fight.`,
         rules: rules("noise.heard", "noise.mark", "noise.bill", "noise.level", "noise.won", "noise.waits"),
       },
       {

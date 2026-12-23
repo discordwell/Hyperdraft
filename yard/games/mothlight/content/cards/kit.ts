@@ -15,6 +15,8 @@ export const oil = (n: Amount): Op => ({ op: "gainEnergy", n });
 export const grit = (n: Amount): Op => ({ op: "gainGrit", n });
 export const status = (status: "shaken" | "exposed" | "bleeding", stacks: Amount, sel: "chosen" | "allEnemies" = "chosen"): Op =>
   ({ op: "applyStatus", status, stacks, target: { sel } });
+/** Flame for every foe. */
+export const feeds = (stacks: number): Op => ({ op: "applyStatus", status: "grit", stacks, target: { sel: "allEnemies" } });
 export const pause = (sel: "chosen" | "allEnemies"): Op => ({ op: "changeIntent", to: "hesitate", target: { sel } });
 export const onTop = (n: number): Op => ({ op: "topdeck", n });
 /** What the lantern's own rules do (mechanics/wick.ts). `aimed`: the card needs a foe chosen for it. */

@@ -1,5 +1,5 @@
 // Keys on the run screens (SPEC §6.12): a number focuses that lead, reward or
-// upgrade's button, so Enter presses it; R, S and F take an off-duty day; N
+// card of the desk, so Enter presses it; R, S and F take an off-duty day; N
 // skips a card reward. Room 9 moves on at any key.
 
 import type { Snapshot, Store } from "../shared/app/store.ts";
@@ -28,14 +28,17 @@ export function hubKey(e: KeyboardEvent, store: Store, snap: Snapshot): boolean 
     }
     return false;
   }
-  // A day off's look (the owner, 2026-12-06): Esc puts away its removal dialog first, then goes back, nothing spent.
+  // A day off's look (the owner, 2026-12-06): Esc puts away its removal dialog or the card picked up first, then goes back, nothing spent.
   if (e.key === "Escape" && snap.ask !== null) {
     if (snap.removal !== null) store.setRemoval(null);
+    else if (snap.pickedUp !== null) store.pickUp(null);
     else store.askDayOff(null);
     return true;
   }
   if (e.key === "Escape") {
-    if (h.at === "district") store.goHub({ at: "map" });
+    // What somebody at the office door has, open on the page (run/hub/AtTheDoor.tsx): he puts it back under his coat.
+    if (snap.pickedUp !== null) store.pickUp(null);
+    else if (h.at === "district") store.goHub({ at: "map" });
     else if (h.at === "map" || h.at === "file") store.goHub({ at: "office" });
     else if (unread) store.readPassage(true);
     else return false;
@@ -69,6 +72,11 @@ export function runKey(e: KeyboardEvent, store: Store, snap: Snapshot): boolean 
         store.press(walk);
         return true;
       }
+      // The case today has of its own, unless Enter is a focused control's.
+      if (k === "Enter" && snap.dayCase !== null && snap.hub.at === "office" && !(document.activeElement instanceof HTMLButtonElement)) {
+        store.toDayCase();
+        return true;
+      }
       if (digit !== null) return focusNth("[data-pin], [data-station], [data-lead-id] button[data-action-key]", digit);
       if (k === "ArrowLeft" || k === "ArrowRight") {
         const buttons = [...document.querySelectorAll<HTMLElement>("[data-pin], [data-station], [data-lead-id] button[data-action-key]")];
@@ -82,13 +90,13 @@ export function runKey(e: KeyboardEvent, store: Store, snap: Snapshot): boolean 
     case "reward":
       if (digit !== null) return focusNth("[data-region=options] button[data-action-key]", digit);
       if (k === "n" || k === "N") {
-        const key = keyOf(obs, "skipCard");
+        const key = keyOf(obs, "skipCard") ?? keyOf(obs, "leaveRelic");
         if (key !== null) store.press(key);
         return true;
       }
       return false;
     case "study":
-      if (digit !== null) return focusNth("[data-region=study] [data-card-uid] button[data-action-key]", digit);
+      if (digit !== null && snap.pickedUp === null) return focusNth("[data-region=study] button[data-pick-up]", digit);
       return false;
     default:
       return false;

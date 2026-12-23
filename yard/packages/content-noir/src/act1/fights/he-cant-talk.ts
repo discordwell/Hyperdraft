@@ -28,7 +28,7 @@ export const heCantTalk: Fight = {
     mech: says(`He talks at ${LOW} health or less. He can't talk at none.`, `Leave him 1 to ${LOW} health`, {
       rule: { id: "once_gone", who: SKEETS, step: TALKS, to: rewritten("Carry him out of there", [symbols(5, "boot", "key")]) },
     }),
-    place: { plate: "bg/case/the_deacons_furnace", mirror: false, ways: [] },
+    place: { plate: "bg/case/he_cant_talk", mirror: false, ways: [] },
     opening: { who: { by: "enemy", enemy: SKEETS }, says: "Not the face. I drive with my face." },
     people: [],
     enemies: [slot(SKEETS)],

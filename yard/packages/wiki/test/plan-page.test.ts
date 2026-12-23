@@ -114,6 +114,15 @@ describe("the page a run is planned from", () => {
     expect(html).toContain("You start with four.");
   });
 
+  it("says over a list how many of it a run meets by the end of each act, and how often at least one", () => {
+    const fight = plan.stops.map((s) => (s.id === "fight" ? { ...s, offers: [{ how: "choose" as const, draws: [{ pool: "cards" }] }] } : s));
+    const page = planPage({ ...plan, stops: fight });
+    // One of the two at each of two fights, so each of them three times in four; the hands he starts with no stop offers.
+    expect([...page.matchAll(/<div class="pl-met">[\s\S]*?<\/div>/g)].map((m) => words(m[0]))).toEqual([" End Yours to take, on average 1.5 At least one of them 100% "]);
+    // Of the charms one alone stands open, whose own row says all there is to say.
+    expect(page.indexOf('class="pl-met"')).toBeLessThan(page.indexOf('id="pl-l-card"'));
+  });
+
   it("keeps a surprise behind a press that says so, and out of what the script reads", () => {
     for (const secret of ["The Drowned Crown", "You are king", "The Drowned King", "The bridge falls"]) {
       expect(words(open), secret).not.toContain(secret);
@@ -142,6 +151,22 @@ describe("the page a run is planned from", () => {
     expect(words(shut([{ ...who[1]!, chance: 1 }]))).toBe(" Who stands at the end One of these: The Drowned King ");
     // A chance left out is a fault of the plan, behind a press as before it.
     expect(planFaults({ ...plan, acts: [{ ...act!, hidden: [{ title: "Who stands at the end", lines: [], who: [who[0]!] }] }] })).toEqual([expect.stringContaining('the chances of "Who stands at the end" of Act 1 add up to 0.250, not 1')]);
+  });
+
+  // Regression (2026-12-22, hyperdraft's readers of Delve!): "Who may stand there" was names and chances alone.
+  it("names the foes of each fight with their health beside its name and its chance, in the game's word for it", () => {
+    const [act] = plan.acts;
+    const rats = { name: "The Cellar", chance: 0.75, page: "k:cellar", foes: [{ foes: [{ name: "Rat", page: "e:rat", n: 2, health: "5" }] }, { when: "Once the room is clear", foes: [{ name: "Wolf", page: "e:wolf", health: "20", hard: "26" }] }] };
+    const king = { name: "The King", chance: 0.25, page: "k:king", foes: [{ foes: [{ name: "The King", page: "e:king", health: "123", hard: "136" }] }], says: ["Won, it gives his horn."] };
+    const href = (id: string): string | null => (id === "e:rat" ? "enemies/rat.html" : null);
+    const page = planPage({ ...plan, health: "nerve", acts: [{ ...act!, who: { fight: [king, rats] } }] }, { href });
+    const crew = /<details class="pl-who[\s\S]*?<\/details>/.exec(page)![0];
+    expect(words(crew)).toBe(" Who may stand there, and their nerve Fight The Cellar 75% Rat ×2 (5 each). Once the room is clear: Wolf (20, on Hard 26). The King 25% 123 nerve, on Hard 136. Won, it gives his horn. ");
+    expect(crew).toContain('<a href="enemies/rat.html">Rat</a>');
+    // The script's own copy of the plan has no use for them.
+    expect(/id="pl-data">([\s\S]*?)<\/script>/.exec(page)![1]).not.toMatch(/Wolf|"foes"|horn/);
+    // A game whose plan says nothing of its foes keeps the names and the chances alone.
+    expect(words(planPage({ ...plan, acts: [{ ...act!, who: { fight: [{ name: "The Cellar", chance: 1 }] } }] }))).toContain(" Who may stand there Fight The Cellar ");
   });
 
   // Regression (2026-12-22): a card only the trader sells read 0% in every act, and why ("and buy nothing") stood under a

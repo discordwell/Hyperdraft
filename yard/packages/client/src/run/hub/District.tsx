@@ -17,7 +17,7 @@ import { RunBar } from "../../shared/ui/RunBar.tsx";
 import { useTip } from "../../shared/ui/Tip.tsx";
 import { Words } from "../../shared/ui/Words.tsx";
 import { morning } from "../account.ts";
-import { CasePicture } from "../LeadCard.tsx";
+import { CasePicture, OpenDays } from "../LeadCard.tsx";
 import { Fact, PayCoin } from "../parts.tsx";
 import { LeadPop, TipMark } from "./CityMap.tsx";
 import { DayOffSign } from "./dayoff.tsx";
@@ -85,7 +85,6 @@ function Station(props: { readonly pin: Pin; readonly x: number; readonly feet: 
   const hook = leadHooks[l.lead] ?? l.title;
   const store = useStore();
   const tip = useTip({ title: l.title, line: hook, story: true, page: l.redPencil ? "t:elite" : "t:lead" });
-  const left = l.lastDay - props.day + 1;
   const pay = l.pays[0];
   const doorH = props.w * DOOR_ASPECT;
   const figure = figureOf(props.pin.contact);
@@ -116,11 +115,7 @@ function Station(props: { readonly pin: Pin; readonly x: number; readonly feet: 
         <span data-hook="true">{hook}</span>
         <span className="facts">
           {l.routes.length === 0 && l.hints[0] !== undefined && <Fact sym={l.hints[0]} size={16} focusable={false} tip={{ title: `Hint: ${l.hints[0]}`, line: "The symbol its case asks for most." }} />}
-          <span className="day-pips" data-lead-days={left} data-last={left <= 1 ? "true" : undefined}>
-            {Array.from({ length: Math.max(1, Math.min(left, 6)) }, (_, i) => (
-              <span key={i} className="day-pip" />
-            ))}
-          </span>
+          <OpenDays lead={l} day={props.day} />
           {l.tip === true && <TipMark size={16} />}
           {pay !== undefined && <PayCoin pay={pay} size={16} focusable={false} />}
           {pay?.card === true && <Fact sym="gift" size={16} focusable={false} tip={{ title: "A card", line: "Pick a card when the case closes." }} />}

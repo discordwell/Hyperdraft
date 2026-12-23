@@ -34,7 +34,7 @@ import { practise, restHealOf, topTier, workable } from "./off-duty.ts";
 import { setFlag } from "./flags.ts";
 import { jobDef, waysOf } from "./jobs.ts";
 import { lowerMostHealth, raiseMostHealth } from "./most-health.ts";
-import { stopPay } from "./map.ts";
+import { shopAhead, stopPay } from "./map.ts";
 import { fightsLeft } from "./worn.ts";
 
 export type RewardRarity = keyof ByRarity<number>;
@@ -70,12 +70,12 @@ export function gainGold(sim: Sim, delta: number): void {
  * the days left are counted out as an act starts (days.ts), so Pullman Ticket bought at the Fence gave nothing in that
  * act and nothing at all in the last (the doubled pool's review, 2026-12-20).
  */
-export function giveRelic(sim: Sim, relic: RelicId): void {
+export function giveRelic(sim: Sim, relic: RelicId, how?: "drawn"): void {
   const run = sim.state.run;
   const daysOff = economyValue(sim.game, run, "offDutyPerAct");
   shiftOpenLeads(sim, () => {
     run.relics.push(relic);
-    sim.log.emit({ e: "relic", relic });
+    sim.log.emit({ e: "relic", relic, ...(how === undefined ? {} : { drawn: true as const }) });
   });
   run.offDutyLeft = Math.max(0, run.offDutyLeft + economyValue(sim.game, run, "offDutyPerAct") - daysOff);
   // A relic that adds max HP adds it as it is given, and heals the same, so the HP missing stays as it was.
@@ -237,9 +237,23 @@ const offerable = (game: Game, run: RunState, r: RelicDef): boolean => !run.reli
 
 /** Relics of these rarities the player does not own that are dealt anywhere (no `RelicPlace`, or one of a fight's that says `too`), in content order. */
 export function relicPool(game: Game, run: RunState, rarities: readonly RelicRarity[]): RelicId[] {
-  return Object.values(game.content.relics)
+  const pool = Object.values(game.content.relics)
     .filter((r) => rarities.includes(r.rarity) && (r.place === undefined || (r.place.at === "case" && r.place.too === true)) && offerable(game, run, r))
     .map((r) => r.id);
+  return run.shown?.act === run.act ? unseen(game, pool, run.shown.relics) : pool;
+}
+
+/** `pool` without the relics seen already, or all of it where that leaves too few for an offer. */
+function unseen(game: Game, pool: RelicId[], seen: readonly RelicId[]): RelicId[] {
+  const left = pool.filter((r) => !seen.includes(r));
+  return left.length >= game.content.economy.offerSize ? left : pool;
+}
+
+/** Keeps what a relic choice or a shop has just shown, in a game that offers them `fresh` (content `offersRelics`). */
+export function showRelics(game: Game, run: RunState, relics: readonly RelicId[], first = false): void {
+  if (game.content.offersRelics !== "fresh" || relics.length === 0) return;
+  const was = run.shown ?? { act: run.act, relics: [], first: [] };
+  run.shown = { act: run.act, relics: [...new Set([...(was.act === run.act ? was.relics : []), ...relics])], first: first ? [...relics] : was.first };
 }
 
 /** The relics a fight's own relic choice always has (content `RelicPlace` case), or a prize stop's draws one from (prize), in content order. */
@@ -499,7 +513,7 @@ export function closeCase(es: EncSim): void {
     if (joins) joined = true;
     if (grant.grant === "card") bonus.push({ choice: "card", key, tier: grant.tier, ...(take ? { take: true as const } : {}), ...(joins ? { joins: def.tier, ...counted } : {}) });
     if (grant.grant === "relic" && grant.tier === "normal") {
-      for (const relic of rollRelics(run, key, relicPool(game, run, ORDINARY), 1, 0)) giveRelic(es, relic);
+      for (const relic of rollRelics(run, key, relicPool(game, run, ORDINARY), 1, 0)) giveRelic(es, relic, "drawn");
     }
     if (grant.grant === "relic" && grant.tier === "boss") bonus.push({ choice: "bossRelic", key });
     if (grant.grant === "namedRelic" && !run.relics.includes(grant.relic)) giveRelic(es, grant.relic);
@@ -513,7 +527,7 @@ export function closeCase(es: EncSim): void {
     if (grant.grant === "exhibit") setFlag(es, grant.flag);
     if (grant.grant === "rest") healRun(es, restHealOf(game, run));
   });
-  if (way?.relic === true) for (const relic of rollRelics(run, rngKeys.bonus(enc.key, 0), relicPool(game, run, ["common"]), 1, 0)) giveRelic(es, relic);
+  if (way?.relic === true) for (const relic of rollRelics(run, rngKeys.bonus(enc.key, 0), relicPool(game, run, ["common"]), 1, 0)) giveRelic(es, relic, "drawn");
   if (way?.owes !== undefined) bonus.push({ choice: "favor", favor: way.owes });
   const more = (of: "relics" | "picks"): number => grants.reduce((n, g) => n + (g.grant === "more" && g.of === of ? g.n : 0), 0);
   if (enc.job !== undefined && jobDef(game, enc.job.id).closer === true && enc.closer !== undefined) practise(es, enc.closer);
@@ -572,7 +586,8 @@ function openingChoice(game: Game, run: RunState, of: "cards" | "relics"): Rewar
   const relics = rs?.relics ?? [];
   for (const r of relics) if (game.content.relics[r] === undefined) throw new Error(`firstChoice offers ${r}, which is not a relic of the content`);
   const held = relics.filter((r) => !run.relics.includes(r) && isOffered(game, r));
-  return { choice: "prizeRelic", options: rs?.drawRelics === undefined ? held : drawnOf(run, held, rs.drawRelics, rngKeys.firstChoiceRelics()), opening: true };
+  const pool = unseen(game, held, run.deal?.relics ?? []);
+  return { choice: "prizeRelic", options: rs?.drawRelics === undefined ? held : drawnOf(run, pool, rs.drawRelics, rngKeys.firstChoiceRelics()), opening: true };
 }
 
 /** The partner a card of the first choice comes with (content `FirstChoice.partners`), drawn on the card's own stream, or null where it names none. */
@@ -594,9 +609,9 @@ function drawnOf<T extends string>(run: RunState, listed: readonly T[], n: numbe
   return listed.filter((c) => drawn.has(c));
 }
 
-/** What a prize stop holds: `shows` different things of its list, none that would do nothing for the deck, its card dealt. */
+/** What a prize stop holds: `shows` different things of its list, none that would do nothing for the deck or could be spent nowhere, its card dealt. */
 function rollThings(game: Game, run: RunState, roll: Extract<RewardRoll, { choice: "thing" }>): ThingOffer[] {
-  const useful = roll.of.filter((t) => t.gives !== "deck" || workable(game, run, t.does).length > 0);
+  const useful = roll.of.filter((t) => (t.gives === "deck" ? workable(game, run, t.does).length > 0 : t.gives !== "gold" || shopAhead(game, run)));
   const name = (t: PrizeThing): string => (t.gives === "deck" ? t.does : t.gives);
   return drawnOf(run, useful.map(name), roll.shows, roll.key).flatMap((n): ThingOffer[] => {
     const thing = useful.find((t) => name(t) === n)!;
@@ -660,7 +675,9 @@ export function nextChoice(sim: Sim, screen: RewardScreen): void {
       return;
     }
     const choice = rollChoice(sim.game, sim.state.run, roll!);
-    if (choice.options.length > 0) screen.queue = [choice];
+    if (choice.options.length === 0) continue;
+    if (choice.choice !== "card" && choice.choice !== "thing") showRelics(sim.game, sim.state.run, choice.options, roll!.choice === "opening");
+    screen.queue = [choice];
   }
   if (screen.queue.length === 0) finishRewards(sim);
 }
@@ -770,18 +787,17 @@ export function rewardActions(game: Game, state: GameState): Action[] {
       : head.choice === "thing"
         ? head.options.map((_, at): Action => ({ t: "takeThing", at }))
         : head.options.map((relic): Action => ({ t: "takeRelic", relic }));
-  if (mayLeave(game, head.choice)) out.push({ t: "leaveRelic" });
+  if (mayLeave(head.choice)) out.push({ t: "leaveRelic" });
   for (const h of hubOffers(game, state.run, hubAtOf(state) ?? undefined)) out.push(h.action);
   return out;
 }
 
 /**
- * Whether a relic choice may be left with none taken: a prize stop's always; an elite's and a boss's where the content
- * says every relic choice can be left (`leaveRelics` "any"; asks delve G2-keepsake-leave, beast T5-trophy-leave).
+ * Whether a choice may be left with none taken by `leaveRelic`: every choice of relics and of a stop's things, in every
+ * game (a card is passed by `skipCard`). The owner, 2026-12-22, of gifts with drawbacks: "it would be nice to be able to
+ * avoid taking them if we desire".
  */
-function mayLeave(game: Game, choice: RewardChoice["choice"]): boolean {
-  return choice === "prizeRelic" || (choice !== "card" && choice !== "thing" && game.content.leaveRelics === "any");
-}
+const mayLeave = (choice: RewardChoice["choice"]): boolean => choice !== "card";
 
 /**
  * What passing `choice` pays as the run stands (content `Economy.passPays`): the health she gains now, none when whole,
@@ -823,7 +839,7 @@ export function rewardAction(sim: Sim, action: Action): void {
       screen.queue = [{ ...one, options: rest, ...(picks! > 2 ? { picks: picks! - 1 } : {}) }];
       return;
     }
-  } else if (head.choice === "thing") {
+  } else if (head.choice === "thing" && action.t !== "leaveRelic") {
     const thing = action.t === "takeThing" ? head.options[action.at] : undefined;
     if (thing === undefined) throw new Error(`${action.t} does not answer a choice of things`);
     if (thing.gives === "gold") gainGold(sim, thing.n);
@@ -839,7 +855,7 @@ export function rewardAction(sim: Sim, action: Action): void {
       putIn(sim, thing.card, screen.later.length);
       settleRun(sim, "card");
     }
-  } else if (head.choice !== "card" && action.t === "takeRelic") {
+  } else if (head.choice !== "card" && head.choice !== "thing" && action.t === "takeRelic") {
     if (!head.options.includes(action.relic)) throw new Error(`relic ${action.relic} is not offered`);
     giveRelic(sim, action.relic);
   } else if (head.choice === "card" && action.t === "skipCard") {
@@ -854,7 +870,7 @@ export function rewardAction(sim: Sim, action: Action): void {
       const out = economyValue(sim.game, sim.state.run, "passRemoves");
       if (out > 0) screen.later = [{ choice: "deck", does: "remove", n: out }, ...screen.later];
     }
-  } else if (!(mayLeave(sim.game, head.choice) && action.t === "leaveRelic")) {
+  } else if (!(mayLeave(head.choice) && action.t === "leaveRelic")) {
     throw new Error(`${action.t} does not answer a ${head.choice} choice`);
   }
   screen.queue.shift();
