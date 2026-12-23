@@ -31,8 +31,8 @@ import { grown, kept, placeOf } from "./place.ts";
 import { drawGround } from "./plot.ts";
 import { point } from "./point.ts";
 import { beginWords } from "./say.ts";
-import { headOf, hullOf, stopName, whoOf } from "./stop.ts";
-import { CHART, STOPS, days } from "./words.ts";
+import { hullOf, stopName, whoOf } from "./stop.ts";
+import { CHART, SAID, STOPS, days } from "./words.ts";
 
 /** How long she falls for each day, in ms. */
 export const DAY_MS = 330;
@@ -286,14 +286,13 @@ export function ChartPage(props: Props) {
     return s.id !== to?.id && Math.abs(p.x - x) < 100 + half && Math.abs(p.y - y) < 15 + half;
   }).length;
   const beside = [would, 0, 1, -1].reduce((best, side) => (hides(side) < hides(best) ? side : best));
-  const says = headOf(obs.act, stops, local.says);
   return (
     <Page {...props} at="chart" without="touch" preview={false} stand={{ ...here, w }}>
       <style>{CHART_CSS}</style>
       <Ground box={box} act={obs.act} seed={seed} place={place} drawn={drawn} phone={l.phone} />
       <div className="pl" style={{ top: -l.bar }}>
         {!l.phone && <header className="pl-head" style={{ left: 40, top: l.bar + 10 }}><h1>{CHART.act[obs.act - 1]}</h1><span>{CHART.sheet(obs.difficulty === "hard", obs.act)}</span></header>}
-        <p className="pl-says" style={{ left: l.phone ? 12 : 40, right: l.phone ? 12 : box.size.w * 0.3, top: l.bar + (l.phone ? 2 : 50) }}>{says}</p>
+        {local.behind > 0 && <p className="pl-says" style={{ left: l.phone ? 12 : 40, right: l.phone ? 12 : box.size.w * 0.3, top: l.bar + (l.phone ? 2 : 50) }}>{SAID.behind(local.behind)}</p>}
         <svg className="pl-ways" width={box.size.w} height={box.size.h} aria-hidden="true" data-pointed={to !== null}>
           {ways.map((x) => {
             const lit = on(x.a, x.b);
