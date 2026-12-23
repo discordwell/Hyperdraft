@@ -5,7 +5,7 @@ import { usePlay } from '../../kit';
 import { still } from '../../kit/motion';
 import { imageOf, picture, sprite } from './art';
 import { fly, spray } from './bits';
-import { blowOf, gives, path, wayOf, type Way } from './blow';
+import { blowOf, gives, letGo, path, wayOf, type Way } from './blow';
 import { Slip, Star } from './signs';
 import { POPS, SWELLS, type Stood } from './Sky';
 import { list, type FinanceBoard } from './types';
@@ -20,6 +20,29 @@ const MARKS: Record<Way, JSX.Element> = {
   peck: <path d="M-8 -30L8 -30M0 -38L0 -22M18 0L34 0M26 -8L26 8M-22 14L-6 14M-14 6L-14 22" />,
 };
 
+const drawnBy = (at: string, draw: string): HTMLElement | null => [...document.querySelectorAll<HTMLElement>(`${at} .fi-fitted`)].find((e) => e.getAttribute('src') === sprite(draw).src) ?? null;
+
+/** Where the picture of a card goes on from: from the pointer or the hand that let it go, or out of the card that is held up, whose empty paper drops, or goes to the `pile`. */
+export function outOfCard(draw: string, pile?: HTMLElement | null): DOMRect | undefined {
+  if (document.querySelector('.fi[data-mine]')) {
+    const held = drawnBy('.t-held:not([hidden]) .fi-waiting-air', draw)?.getBoundingClientRect();
+    return held?.width ? held : letGo.draw === draw ? letGo.from : undefined;
+  }
+  const card = document.querySelector<HTMLElement>('.t-announce-card'), face = card?.querySelector<HTMLElement>('.t-announce-face'), box = document.querySelector<HTMLElement>('.fi-papers');
+  const was = drawnBy('.t-announce-face .fi-card-sky', draw)?.getBoundingClientRect();
+  if (!card || !face || !box || !was?.width || card.style.visibility) return;
+  card.style.visibility = 'hidden';
+  const paper = face.cloneNode(true) as HTMLElement, r = face.getBoundingClientRect(), base = box.getBoundingClientRect(), to = pile?.getBoundingClientRect(), w = face.offsetWidth, h = face.offsetHeight;
+  paper.className = 'fi-wrapper';
+  Object.assign(paper.style, { left: `${r.left + (r.width - w) / 2 - base.left}px`, top: `${r.top + (r.height - h) / 2 - base.top}px`, width: `${w}px` });
+  box.append(paper);
+  const x = to?.width ? to.left + to.width / 2 - r.left - r.width / 2 : 0, y = to?.width ? to.top + to.height / 2 - r.top - r.height / 2 : h * 0.9, small = to?.width ? to.width / w : 0.9;
+  paper.animate([
+    { translate: '0 0', scale: '1', rotate: '0deg', opacity: 1, easing: 'cubic-bezier(.3,0,.8,.6)' }, { translate: `${x * 0.75}px ${y * 0.7}px`, scale: String(1 + (small - 1) * 0.8), rotate: '9deg', opacity: 0.95, offset: 0.7 }, { translate: `${x}px ${y}px`, scale: String(small), rotate: '14deg', opacity: 0 },
+  ], { duration: 340, fill: 'forwards' }).onfinish = () => paper.remove();
+  return was;
+}
+
 /** An order goes to what it is for: the scissors to the string, the gavel down on the table, the phone to every debtor. */
 export function Throws() {
   const { table: { beat, beats, coming }, el } = usePlay<FinanceBoard>();
@@ -27,22 +50,29 @@ export function Throws() {
   const now = beat?.kind === 'throw' && !still() ? beat : null;
   const draw = String(now?.thrown ?? ''), at = list(now?.at).slice(0, 8);
   useLayoutEffect(() => {
-    const start = (document.querySelector('.t-announce-face') ?? el(coming?.by === 'foe' ? 'thing:foe' : 'place:home'))?.getBoundingClientRect();
+    if (!now || typeof document.body.animate !== 'function') return;
+    const by = coming?.by === 'foe' ? 'foe' : 'you', card = outOfCard(draw, el(`zone:${by}.discard`));
+    const start = card ?? el(by === 'foe' ? 'thing:foe' : 'place:home')?.getBoundingClientRect();
     const base = own.current?.getBoundingClientRect() ?? { left: 0, top: 0 };
     [...own.current?.children ?? []].forEach((it, i) => {
-      const goal = el(`thing:${at[i]}`)?.getBoundingClientRect();
-      if (!start || !goal || typeof it.animate !== 'function') return;
-      const from = `${start.left + start.width / 2 - base.left}px ${start.top + start.height * 0.3 - base.top}px`, to = `${goal.left + goal.width / 2 - base.left}px ${goal.top + Math.min(goal.height * 0.42, 130) - base.top}px`;
+      const goal = el(`thing:${at[i]}`)?.getBoundingClientRect(), { offsetWidth: w, offsetHeight: h } = it as HTMLElement;
+      if (!start || !goal) return;
+      const as = card && w && h ? Math.min(card.width / w, card.height / h) : 0.9; // as large as it was painted
+      const from = `${start.left + start.width / 2 - base.left}px ${start.top + start.height / 2 - base.top}px`, to = `${goal.left + goal.width / 2 - base.left}px ${goal.top + Math.min(goal.height * 0.42, 130) - base.top}px`;
       it.animate([
-        { translate: from, scale: '.7', rotate: '0deg', opacity: 0.4 }, { translate: from, scale: '1.15', rotate: '-14deg', opacity: 1, offset: 0.22, easing: 'cubic-bezier(.6,0,.9,.6)' },
+        { translate: from, scale: String(as), rotate: '0deg', opacity: i ? 0 : 1 }, { translate: from, scale: String(as * 1.14), rotate: '-14deg', opacity: 1, offset: 0.22, easing: 'cubic-bezier(.6,0,.9,.6)' },
         { translate: to, scale: '1.05', rotate: '10deg', opacity: 1, offset: 0.62 }, { translate: to, scale: '1.3 .84', rotate: '4deg', opacity: 1, offset: 0.72 }, { translate: to, scale: '1.15', rotate: '0deg', opacity: 0 },
       ], { duration: 560, delay: i * 45, fill: 'both' });
     });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [now]);
-  if (!now) return null;
   const s = sprite(draw);
-  return <div ref={own} className="fi-throws" key={`${coming?.n}.${beats.length}`} aria-hidden>{at.map((id) => <img key={id} src={picture(`${draw}.0`)} style={{ aspectRatio: `${s.w} / ${s.h}` }} alt="" />)}</div>;
+  return (
+    <>
+      <div className="fi-papers" aria-hidden />
+      {now && <div ref={own} className="fi-throws" key={`${coming?.n}.${beats.length}`} aria-hidden>{at.map((id) => <img key={id} src={picture(`${draw}.0`)} style={{ aspectRatio: `${s.w} / ${s.h}` }} alt="" />)}</div>}
+    </>
+  );
 }
 
 /** Debt goes home: a red slip for each Capital it costs, from the balloon that owes it to the banner that pays; and the bang of

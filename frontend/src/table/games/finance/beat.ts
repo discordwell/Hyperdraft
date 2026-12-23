@@ -74,15 +74,19 @@ export function beat(given: Raw, board: FinanceBoard, step: Step<FinanceBoard>):
   };
   switch (raw.what) {
     case 'play': {
-      // An order goes to what it is for. (A Trader and a fixture come to stand, and need no throw.)
+      // An order goes to what it is for, and its paper to the discard. (A Trader and a fixture come to stand; gear is put on.)
       const its = step.board.cards[id];
-      if (!its || typeof its.draw !== 'string' || (its.kind !== 'order' && its.kind !== 'gear')) return null;
+      if (!its || typeof its.draw !== 'string' || its.kind !== 'order') return null;
       const stands = (t: unknown): t is string => typeof t === 'string' && SIDES.some((s) => board[s].floor.includes(t) || board[s].fixtures.includes(t) || board[s].face_down.includes(t));
       const hit = all.slice(at + 1).filter((r) => /^(hurt|debt|leave|now|grow|take)$/.test(r.what ?? '')).map((r) => r.id);
       const seats = all.slice(at + 1).filter((r) => r.what === 'capital').map((r) => r.seat as string);
       const rate = !(raw.aims as unknown[] | undefined)?.length && all.slice(at + 1).some((r) => r.what === 'rate' || r.what === 'tape'); // the weather is thrown at the weather
       const aims = rate ? ['tape'] : [raw.aims as unknown[], hit].map((ids) => [...new Set((ids ?? []).filter(stands))]).find((ids) => ids.length) ?? [...new Set(seats)];
-      return aims.length ? { kind: 'throw', thrown: its.draw, at: aims, lasts: 0.9 } : null;
+      return { kind: 'throw', thrown: its.draw, at: aims, lasts: 0.9, ...(seat === 'you' && { set: { 'you.hand': board.you.hand.filter((c) => c !== id) } }) };
+    }
+    case 'wear': { // out of the card held up, onto the Trader; its numbers come once it is on
+      const worn = (step.board.cards[id] as Card | undefined)?.gear, on = (board.cards[id] as Card | undefined)?.gear ?? [];
+      return !home || !worn || worn.length <= on.length ? null : { kind: 'wear', says: null, lasts: 0.9, set: { [`${id}.gear`]: worn, ...(seat === 'you' && { 'you.hand': board.you.hand.filter((c) => c !== step.source) }) } };
     }
     case 'clash': {
       const a = String(raw.attacker), b = String(raw.blocker);
