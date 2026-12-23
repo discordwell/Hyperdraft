@@ -49,7 +49,8 @@ import { slamOf } from "./skin/foe-bodies.ts";
 import { ANSWERS, BURSTS, BURSTS_MS, FLEES, FLEES_MS, FOE_ACTS, FOE_LEAD, SEAMS, UNLOCKS, foeActOf } from "./skin/foe-acts.ts";
 import { INTO_THE_LIGHT, LIGHT_FALLS, LIGHT_FULL, ROOM_OPENS, STANDS_EMPTY, UNFOLDS } from "./room-door.ts";
 import { CHANGES, KEYS_AT, SPEAKS, STANDS_SHUT, SWELLS, SWINGS } from "./unlocks.ts";
-import { ROOM_ACTS, roomMove } from "./skin/room-acts.ts";
+import { ALL_ALONG, ROOM_ACTS, roomMove } from "./skin/room-acts.ts";
+import { GREY_MAN } from "./all-along.ts";
 import { scriptBeats } from "./script-stage.tsx";
 import { stopBeats } from "./stops.ts";
 import { ACT_LEAD, ACT_MS, CHASE, CHASE_MS, DOOR, FALLS, FALLS_MS, actNamed, goesTo, staying } from "./skin/acts.ts";
@@ -1047,7 +1048,21 @@ function eventBeats(cue: EventCue, at: At): readonly Beat[] {
       if (e.delta < 0) return [{ beat: "sound", sound: "coins.out" }];
       // Prize money that comes in: with what a won fight pays, behind the till.
       return e.delta > 0 ? [{ beat: "sound", sound: "coins.in", ...(cue.within.some((b) => b.block === "encounterEnd") ? { after: PAYS.coins } : {}) }] : [];
-    case "encounterStarted":
+    case "encounterStarted": {
+      const grey = enemiesIn(at.obs).find((x) => (x.enemy as string) === GREY_MAN);
+      if (grey === undefined) return [{ beat: "cut" }];
+      if (at.level === "off") return [{ beat: "cut" }, { beat: "sound", sound: "fight.start" }];
+      // The lamps' hum stops with them, one contact is heard at each stutter, and nothing else till they are on him.
+      const { first, second, third, ends } = ALL_ALONG;
+      return [
+        { beat: "cut" },
+        { beat: "pose", who: thingFigure(grey.uid as number), ...roomMove("allAlong", { at: [HERO] }) },
+        { beat: "sound", sound: "lamps.out" },
+        ...[first, second, third].map((after) => ({ beat: "sound", sound: "lamps.contact", after }) as const),
+        { beat: "sound", sound: "fight.start", after: ends },
+        hold(ends, at),
+      ];
+    }
     case "encounterEnded":
     case "day":
     case "runEnded":

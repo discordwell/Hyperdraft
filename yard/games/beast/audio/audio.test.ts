@@ -271,6 +271,7 @@ describe("the mechanic's own sounds", () => {
     "between fights": ["card.gain", "card.remove", "card.better", "trophy.take", "coins.in", "coins.out", "heal", "day.chalk", "act.up"],
     "a stop": ["vend.coin", "vend.coil", "vend.drops", "chute.shuts", "read.line", "read.stamp", "locker.shuts", "card.gain", "card.remove", "trophy.take", "ui.press"],
     "the turns of a page": ["turn.swing", "turn.shutter", "turn.lights", "turn.opens", "turn.falls", "turn.shuts", "day.chalk", "door.locked"],
+    "the lamps of the block": ["lamps.out", "lamps.contact"],
   };
   for (const [group, ids] of Object.entries(NEIGHBOURS))
     test(`each sound of ${group} differs from its neighbours by ear`, async () => {

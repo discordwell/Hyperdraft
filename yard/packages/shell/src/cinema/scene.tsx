@@ -1,7 +1,7 @@
 import { useLayoutEffect, useRef } from "react";
 import * as THREE from "three";
 import { useDesignBox } from "../app/box.ts";
-import type { Rect } from "../game.ts";
+import type { Rect, StageScene } from "../game.ts";
 import type { Form } from "../layout/screens.ts";
 import type { Act, Told } from "../stage/director.ts";
 import { stageResolution } from "../stage/resolution.ts";
@@ -37,7 +37,7 @@ export interface Cast {
 }
 
 export interface Cinema {
-  makeWorld(backdrop:string,title:boolean): {root:THREE.Object3D; animate(time:number):void};
+  makeWorld(backdrop:string,title:boolean): {root:THREE.Object3D; /** `scenery`: what the scene says of the place (game.ts `StageScene.scenery`). */ animate(time:number, scenery?:StageScene["scenery"]):void};
   makeCast(key:string): Cast;
   rim:number;
   key:number;
@@ -343,7 +343,7 @@ export function world(canvas:HTMLCanvasElement, style:Cinema, backdrop:string, t
     cast.set(id,figure);
   }
   /** Draws the picture. `jolt`: how far it is pushed in for a blow, 0 to 1. */
-  function draw(time:number, jolt=0) {
+  function draw(time:number, jolt=0, says?:StageScene["scenery"]) {
     const zoom = 1 + .045 * jolt;
     if (camera.zoom !== zoom) {
       camera.zoom = seaCamera.zoom = zoom;
@@ -355,7 +355,7 @@ export function world(canvas:HTMLCanvasElement, style:Cinema, backdrop:string, t
       cast.delete(id);
     }
     seen.clear();
-    if (scenery.root.visible) scenery.animate(time);
+    if (scenery.root.visible) scenery.animate(time,says);
     if (motes.visible) for (let index = 0; index < positions.count; index++) {
       const phase = index * 33.113;
       positions.setXYZ(index, Math.sin(phase) * camera.right + .17*Math.sin(phase+time), ((index*.613 + time*(.05+index%5*.016))%5)-2.5, Math.cos(phase)*2);

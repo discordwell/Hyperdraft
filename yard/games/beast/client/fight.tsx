@@ -97,6 +97,8 @@ import { INTENT_REACH, INTENT_ROOM, unfolding, atTheDoor, OUT_CARD, SLOT, HAND_W
 import { FRESH_GROUND, NOW_MARK } from "./phone/marks.tsx";
 import { useSaid } from "./phone/words.tsx";
 import { RoomLight } from "./room-light.tsx";
+import { comesInDark } from "./all-along.ts";
+import { Lamps } from "./lamps.tsx";
 import { ScriptOver, inCut, GateSays } from "./script-stage.tsx";
 import { PhoneFight } from "./phone/play.tsx";
 import type { PhoneFightLayout } from "./phone/fight.tsx";
@@ -2178,7 +2180,7 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
   const card = drag?.uid ?? aim ?? peek;
   const burst = m.told?.burst === true;
   const he = changing(m);
-  const things = standing(m).filter((e) => !unfolding(m) || (e.enemy as string) !== BOSSES_LATER.enemies.scp3125);
+  const things = comesInDark(m) ? [] : standing(m).filter((e) => !unfolding(m) || (e.enemy as string) !== BOSSES_LATER.enemies.scp3125);
   const caged = cagedOf(m);
   const said = dress?.captions?.(m) ?? [];
   const aimKeys = aim === null ? [] : playsOf(m.legal, aim);
@@ -2479,6 +2481,7 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
       <ScriptOver m={m} cut={cut} l={l} things={things} room={l.window} />
       <GateSays m={m} l={l} px={20} w={420} />
       <RoomLight m={m} l={l} />
+      <Lamps m={m} l={l} />
       {refusal !== null && (
         <span data-region="refusal" role="status" className="display" style={{ ...at(l.refusal), display: "flex", alignItems: "center", justifyContent: "center", fontSize: "var(--fs-md)", zIndex: "var(--z-live)", pointerEvents: "none" }}>
           <span style={{ padding: "3px 12px", borderRadius: "var(--radius)", background: "var(--tip)", color: "var(--on-tip)" }}><Words text={refusal.why} /></span>

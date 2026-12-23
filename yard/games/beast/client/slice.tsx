@@ -35,6 +35,7 @@ const AFTER: { readonly [K in NonNullable<CageTold["gate"]>]?: NonNullable<CageT
  * observation takes over on settle.
  */
 export function toldAfter(told: CageTold | null, d: Pick<Delivered<BeastEvent>, "cue"> & Partial<Pick<Delivered<BeastEvent>, "beats" | "at">>): CageTold | null {
+  for (const b of d.beats ?? []) if (b.beat === "pose" && b.pose === "allAlong") return { ...(told ?? { ran: [], burst: false }), lamps: "out", lampsAt: d.at ?? 0 };
   for (const b of d.beats ?? []) if (b.beat === "attack" && b.at.includes(HERO)) return { ...(told ?? { ran: [], burst: false }), strikes: b.who };
   if (d.cue.t !== "event") return told;
   const e = d.cue.event;
@@ -46,6 +47,10 @@ export function toldAfter(told: CageTold | null, d: Pick<Delivered<BeastEvent>, 
   if (told?.script !== undefined && told.script.over !== true && (d.at ?? 0) > told.script.at) return toldAfter({ ...told, script: { ...told.script, over: true } }, d);
   const next = told?.gate === undefined ? undefined : AFTER[told.gate];
   if (told !== null && next !== undefined && (d.at ?? 0) > (told.gateAt ?? 0)) return toldAfter({ ...told, gate: next, gateAt: d.at ?? 0 }, d);
+  if (told?.lamps !== undefined && (d.at ?? 0) > (told.lampsAt ?? 0)) {
+    const { lamps, lampsAt, ...was } = told;
+    return toldAfter(was, d);
+  }
   if (e.e === "hit" && e.target.unit === "player" && told?.strikes !== undefined) {
     const { strikes, ...was } = told;
     return { ...was, struck: [...(was.struck ?? []), strikes] };
@@ -190,6 +195,8 @@ export const slice: Slice<Shape> = {
         return { ...local, aim: null };
       case "heard":
         return { ...local, heard: { n: (local.heard?.n ?? 0) + 1, what: msg.what, ...(msg.step === undefined ? {} : { step: msg.step }) } };
+      case "lit":
+        return local.told?.lamps === undefined ? local : { ...local, told: { ...local.told, lamps: "lit" } };
       case "closes":
         return local.told?.script === undefined ? local : { ...local, told: { ...local.told, script: { ...local.told.script, part: msg.part } } };
       case "over":
