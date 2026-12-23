@@ -4,7 +4,7 @@
 
 import { ACTS } from "../pages/acts.ts";
 import type { Act } from "../pages/acts.ts";
-import { GROWS_MS } from "../pages/times.ts";
+import { GROWS_MS, SLEEPS } from "../pages/times.ts";
 import { fx, ground, hollow, horn, plate, swell, timber } from "./matter.ts";
 import type { Take } from "./matter.ts";
 import { leaf } from "./things.ts";
@@ -123,6 +123,21 @@ export const ROAD = {
     t.thump(0.86, 46, 0.6, 1);
     t.trunks(-13);
   }, "ui"),
+
+  /**
+   * A night (pages/sleeper.tsx, on its own times): the wood falls in on itself and the fire goes down, and her back rises once,
+   * and falls. The music has gone under it.
+   */
+  "sleeps": fx(1500, -5, 2, (t) => {
+    const [up, down, sinks] = [(0.46 * SLEEPS.breath) / 1000, (0.54 * SLEEPS.breath) / 1000, SLEEPS.sinks / 1000];
+    t.grains(0, sinks + 0.2, { rate: 260, f: [900, 3800], peak: 0.6, size: 0.0011, shape: (u) => (1 - u) ** 1.3 });
+    t.strike(0.13, timber(176, 0.09), 0.7, 0.004, 0.5);
+    t.strike(0.21, timber(232, 0.07), 0.4, 0.004, 0.5);
+    t.grains(0.14, 0.4, { rate: 1100, f: [1500, 4600], peak: 0.3, shape: (u) => (1 - u) ** 2 });
+    t.band(0.1, sinks, { f: [420, 130], q: 0.6, type: "low", peak: 0.35, rough: 0.6, shape: (u) => swell(u, 0.1, 0.85) });
+    t.breath(0.06, up, { into: true, peak: 0.42 });
+    t.breath(0.08 + up, down + 0.3, { peak: 0.75, voice: 0.12 });
+  }),
 
   // ---- the opening ----
   "told.1": told("scene/open-1", 1.5),

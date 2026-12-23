@@ -138,6 +138,18 @@ export const THINGS = {
     t.wet(0.2, 0.2, { f: [620, 340], peak: 0.3, bubbles: 4 });
     t.trunks(-18);
   }),
+  /** A jar goes into its loop on her belt: clay, a cork, and what is in it. */
+  "jar.kept": fx(260, -9, 3, (t) => {
+    t.strike(0, [{ f: t.vary(1180, 0.05), t: 0.05, a: 1 }, { f: 2740, t: 0.03, a: 0.6 }, { f: 480, t: 0.03, a: 0.5 }], 0.8, 0.0009, 0.3);
+    t.strike(0.07, [...plate(620, 0.03)], 0.4, 0.0014);
+    t.bubble(0.05, t.vary(420, 0.1), 0.25, 1.4);
+  }),
+  /** The cork is out of it. */
+  "jar.opens": fx(320, -8, 3, (t) => {
+    t.creak(0, 0.06, { slips: [180, 420], body: timber(900, 0.012), peak: 0.4, rise: 0.7, fall: 0.1 });
+    t.strike(0.065, [{ f: t.vary(520, 0.06), t: 0.03, a: 1 }, { f: 1180, t: 0.018, a: 0.5 }], 1, 0.0012, 0.3);
+    for (const [at, f] of [[0.12, 460], [0.18, 610], [0.23, 540]] as const) t.bubble(at, t.vary(f, 0.1), 0.4, 1.6);
+  }),
   /** One coin into the purse, and what goes in after the sixth. */
   "gold.coin": fx(90, -10, 6, (t) => coin(t, 0, 1)),
   "gold.handful": fx(420, -11, 3, (t) => { for (let i = 0; i < 9; i++) coin(t, 0.028 * i + t.between(0, 0.02), 0.85 - 0.07 * i); t.thump(0.05, 130, 0.09, 0.3); }),

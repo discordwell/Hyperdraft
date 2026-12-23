@@ -103,6 +103,7 @@ export function bed(page: PageKind, { act, part = 0, boss }: BedAt): readonly Be
   if (page === "ending" && now.won) return act === 3 ? ["wood", "home"] : ["king", "loy"];
   const p = partsOf(act);
   if (page === "ending") return [p.ground, "lost"];
+  if (page === "rest") return [p.ground, "fire"];
   if (page !== "fight") return now.told ? [p.ground, "loy"] : page === "run" ? [p.ground, p.sparse, p.far] : [p.ground, p.sparse];
   const his = LOY[now.loy - 1];
   if (his?.[0] === "loy") return ["sits"];

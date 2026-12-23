@@ -13,7 +13,7 @@ import { LANDS_MS, MOULT as MOULT_MS, cardBlow, moveBlow } from "../stage/told.t
 import { MOULT, viewOf } from "./view.ts";
 import type { Shape } from "../engine.tsx";
 import { HUSK, beastOf } from "../stage/beasts.ts";
-import { COIN, DEALS, WALK_MS, WALK_STEPS } from "../pages/times.ts";
+import { COIN, DEALS, TAKES_MS, WALK_MS, WALK_STEPS } from "../pages/times.ts";
 import type { Fall, Foe } from "./foes.ts";
 import { FALLS, GREAT, STUFF, foeOf } from "./foes.ts";
 import type { SoundName } from "./table.ts";
@@ -279,6 +279,11 @@ const deals = (at: At): Ask[] => {
   return Array.from({ length: n }, (_, k): Ask => ({ sound: "card.dealt", after: DEALS.after + DEALS.apart * k + Math.round(DEALS.comes * 0.7), rate: semitones(-k), gain: -k }));
 };
 
+/** What she takes off a page is seen to go where it is kept (pages/goes.tsx, beats.tsx `TAKES_MS`), and is heard there. */
+const kept = (within: Within, at: At): boolean => at.level !== "off" && ["fence", "reward"].includes(within[0]?.block ?? "") && fightOf(at.before) === null;
+/** At a rest: what a night does, up to the next day. */
+const sleeps = (within: Within): boolean => within.some((b) => b.block === "day" && b.label === "offDuty");
+
 /** He sits on the floor with nothing on: nothing is played over what comes of it. */
 const overHim = (at: At): boolean => (fightOf(at.before)?.enemies ?? []).some((x) => foeOf(x.enemy).bare === true);
 
@@ -286,16 +291,23 @@ function ofEvent(e: GameEvent, within: Within, at: At): Ask[] {
   switch (e.e) {
     case "hit": return e.target.unit === "enemy" ? blow(e, e.target.uid, within, at) : hurt(e, within, at);
     case "hp":
+      if (sleeps(within)) return [];
       if (e.cause === "heal") return e.delta > 0 ? [{ sound: "heal", gain: e.unit.unit === "player" ? 0 : -6 }] : [];
       return e.cause === "bleeding" ? [{ sound: "hurt.leak" }] : fightOf(at.before) === null && e.delta < 0 ? [{ sound: "hurt.2", gain: -3 }] : [];
     case "block": return shell(e, within, at);
     case "status": return status(e);
     case "cardMoved": return moved(e, within);
     case "shuffled": return [{ sound: "card.shuffle", gain: e.from === "deck" ? -5 : 0 }];
-    case "cardGained": return [{ sound: isJunk(e.def) ? "card.bad" : "card.gain" }];
+    case "cardGained": {
+      if (!kept(within, at)) return [{ sound: isJunk(e.def) ? "card.bad" : "card.gain" }];
+      // Taken off the page: the others drop, and it lies in the deck when it is seen to come there.
+      const s = at.before?.screen, left = s?.view === "reward" && s.choice.choice === "card" ? Math.min(3, s.choice.options.length - 1) : 0;
+      return [{ sound: "card.up" }, ...Array.from({ length: left }, (_, k): Ask => ({ sound: "card.drop", after: 60 + 55 * k, rate: semitones(-2 * k), gain: -2 - k })), { sound: "card.gain", after: TAKES_MS.goes - 150 }];
+    }
+    case "favor": return e.how === "owed" ? [{ sound: "jar.kept", after: kept(within, at) ? TAKES_MS.goes : 0 }] : e.how === "used" ? [{ sound: "jar.opens" }] : [];
     case "cardUpgraded": return [{ sound: "card.better" }];
     case "cardRemoved": return fightOf(at.before) === null ? [{ sound: "card.gone" }] : [];
-    case "relic": return [{ sound: atOyster(at.before) ? "oyster.shuts" : "relic" }];
+    case "relic": return atOyster(at.before) ? [{ sound: "oyster.shuts" }] : [{ sound: "relic", after: kept(within, at) ? TAKES_MS.goes - 170 : 0 }];
     case "gold": return overHim(at) ? [] : coins(e.delta, inside(within, "encounterEnd") !== null);
     case "mech": return own(e, within, at);
     case "arrived": {
@@ -349,6 +361,7 @@ export function soundsFor(cue: Cue<GameEvent>, at: At, seen: readonly Beat[]): r
   }
   // She walks there on the map (pages/walker.tsx), on what the act is made of. The road to an oyster ends with its page, and there it is pulled open.
   if (block === "day") {
+    if (sleeps(cue.within)) return [{ sound: "sleeps", dip: 10 }];
     if (cue.block.label !== "travel" || at.level === "off") return [];
     const act = (at.before ?? at.obs)?.run.act, foot = act === 2 ? "foot.stone" : act === 3 ? "foot.shell" : "foot.wood";
     return [

@@ -342,6 +342,19 @@ export const hersIn = (ground: string, where: Room) => {
   return { rub: over("rub", 104, 3, 11_025, -2, rub), thin: over("thin", 112, 3, 11_025, 4, thin), breath: over("breath", 102, 3, 12_000, 5, breath), late: over("late", 104, 2, 12_000, 2, late) };
 };
 
+/** Her fire at a rest: small, of whatever lay about. It has no beat. */
+async function fire(d: Desk): Promise<void> {
+  const to = d.place({ gain: -4, pan: -0.25, far: -12 });
+  const draught = d.air(5), low = d.filter("bandpass", 320, 0.5), g = d.gain(0.5), blows = d.wander(9);
+  d.curve(g.gain, (r) => 0.05 + 0.13 * blows(r));
+  draught.connect(low).connect(g).connect(d.hold(to, false));
+  const cracks = Array.from({ length: 6 }, (_, i) => d.thing(0.09, (t) => t.crack(0.002, { f: t.between(900, 2600), bits: 2 + (i % 3), spread: 0.05, peak: 0.7, give: 0.25 })));
+  const spits = Array.from({ length: 4 }, () => d.thing(0.5, (t) => t.grains(0, 0.45, { rate: 130, f: [1300, 5200], peak: 0.8, size: 0.0008, shape: (u) => (1 - u) ** 1.2 })));
+  for (let at = 0; at < d.seconds; at += d.between(0.08, 0.62)) d.play(cracks[Math.floor(d.rng() * 6)]!, to, at, 0.14 + 0.9 * d.rng() ** 4, d.between(0.8, 1.3));
+  await d.rest();
+  for (let at = 0.3; at < d.seconds; at += d.between(0.5, 1.7)) d.play(spits[Math.floor(d.rng() * 4)]!, to, at, 0.5 * d.between(0.5, 1), d.between(0.8, 1.2));
+}
+
 const LAID = {
   ...hersIn("wood", "wood"),
   wood: loop("wood", 104, 4, 16_000, -4, wood),
@@ -349,6 +362,7 @@ const LAID = {
   calls: loop("calls", 150, 5, 12_000, -10, calls, "wood"),
   gut: loop("gut", 110, 4, 11_025, -10, gut, "wood"),
   knuckles: loop("knuckles", 108, 2, 14_000, 8, knuckles, "wood"),
+  fire: loop("fire", 22, 2, 16_000, -4, fire),
   carapace: loop("carapace", 116, 3, 11_025, 1, carapace, "wood"),
   chase: loop("chase", 112, 3, 12_000, 2, chase, "wood"),
   stag: loop("stag", 56, 5, 11_025, -3, stag, "wood", "wood", 2),
