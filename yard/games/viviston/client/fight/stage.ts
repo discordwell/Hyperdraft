@@ -1200,8 +1200,8 @@ export class Stage {
     const sent = this.sent.get(f.id)?.turn === v.turn ? 12 * z : 0, [half, low] = this.o.rules.reach(v, f) === null ? [62, 40] : [108, 60], near = (at: Spot): boolean => Math.abs(at.x - p.x) < half * z + 3 * sent && at.y - y - sent > -40 * z - sent && at.y - y - sent < low * z + sent;
     return [...v.arms, ...v.things].some((q) => near(this.p(q.id))) || v.foes.some((q) => q !== f && !this.felled.has(q.id) && (near(this.mark(q)) || near(this.catchAt(q)))) || [...this.incoming.values()].some(near);
   }
-  /** Where a note of this size stands beside something without lying on it, and on as little else that is read as can be: its corner. */
-  beside(at: Mark, w: number, h: number, more: readonly Mark[] = [], had: Spot | null = null): Spot & { readonly clear: boolean } {
+  /** Where a note of this size stands beside something without lying on it, and on as little else that is read as can be: its corner. `close`: it is a card, and belongs to that alone. */
+  beside(at: Mark, w: number, h: number, more: readonly Mark[] = [], had: Spot | null = null, close = false): Spot & { readonly clear: boolean } {
     const v = this.view, z = this.z, read: Mark[] = [], numbers: Mark[] = [...more];
     if (v !== null) {
       numbers.push(...this.figures(v), ...(this.grab === null || this.own === null ? [] : [this.own]), ...this.discs, ...[...this.incoming.values()].map((p) => ({ ...p, r: 24 * z })));
@@ -1218,7 +1218,7 @@ export class Stage {
       // On a phone the end of the turn fills its corner: a line about it stands beside it, not on it.
       if (this.phone) for (const x of [136, 82, 30]) read.push({ x: this.w - x, y: this.h - 25, r: 20 });
     }
-    return beside(at, w, h, numbers, read, 14 * z, { x: 8, y: this.bar + 6, right: this.w - 8, low: this.h - 8 }, had, more.length > 0);
+    return beside(at, w, h, numbers, read, 14 * z, { x: 8, y: this.bar + 6, right: this.w - 8, low: this.h - 8 }, had, close);
   }
   /** Of the playing turn (play.ts). */
   add(fx: Fx): void { if (this.fx.length < 90) this.fx.push(fx.k === "say" && (fx.of === undefined || isWound(fx.of.id)) ? this.besides(fx) : fx); }

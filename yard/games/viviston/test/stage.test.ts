@@ -193,7 +193,7 @@ test("the card of what is pointed at lies on no other hand, no struck rib and no
     for (const id of [...s.arms.map((a) => a.id), ...s.foes.map((f) => f.id)]) {
       stage.move(seen.home.get(id)!); frame?.(200); frame?.(216);
       const plain = ["a0", "a2"].includes(id); expect(card === null, `${w}: a card for ${id}`).toBe(plain); if (plain) continue;
-      const { at, clear } = asks!, q = stage.beside(at, wide, high, clear), over = (p: Spot, r: number): boolean => Math.hypot(Math.max(q.x - p.x, 0, p.x - q.x - wide), Math.max(q.y - p.y, 0, p.y - q.y - high)) < r;
+      const { at, clear } = asks!, q = stage.beside(at, wide, high, clear, null, true), over = (p: Spot, r: number): boolean => Math.hypot(Math.max(q.x - p.x, 0, p.x - q.x - wide), Math.max(q.y - p.y, 0, p.y - q.y - high)) < r;
       expect(s.arms.filter((a) => a.id !== id && over(seen.p(a.id), 24 * seen.z)).map((a) => a.id), `${w}: ${id} over hands`).toEqual([]);
       expect([0, 1, 2, 3, 4].filter((rib) => (rib === 1 || id[0] === "f" || s.foes.some((f) => f.acts.some((a) => a.rib === rib))) && over(seen.rib(rib), 20 * seen.z)), `${w}: ${id} over ribs`).toEqual([]);
       expect(s.foes.filter((f) => over(seen.mark(f), 14 * seen.z)).map((f) => f.id), `${w}: ${id} over numbers`).toEqual([]);

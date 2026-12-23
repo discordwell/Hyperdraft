@@ -64,7 +64,7 @@ export function mount(layers: HTMLElement, page: HTMLElement, o: Omit<Options, "
       if (card.offsetHeight > innerHeight - 56) card.dataset["tall"] = "";
     }
     said = told;
-    const p = stage.beside(at, card.offsetWidth, card.offsetHeight, clear, still(lay, at));
+    const p = stage.beside(at, card.offsetWidth, card.offsetHeight, clear, still(lay, at), true);
     lay = { x: p.x, y: p.y, by: { x: at.x, y: at.y } };
     card.style.left = `${p.x}px`; card.style.top = `${p.y}px`;
     card.style.visibility = "visible";
