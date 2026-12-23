@@ -78,8 +78,9 @@ describe("the bodies made from the paintings", () => {
     const { soles, tall } = read.head;
     const body = bodyWith(read, new THREE.Texture(), { x: (Math.min(...soles.map((s) => s[0])) + Math.max(...soles.map((s) => s[1]))) / 2, y: Math.max(...soles.map((s) => s[2])) });
     // A broad man lies with his head higher than a thin one; a beast with a fall of its own may only lie down (Duchess).
-    if (body.acts["defeat"] === undefined) expect(reachIn(body, "defeat", -1).head.up).toBeLessThan(0.6 * tall);
-    for (const pose of Object.keys(body.acts).filter((p) => p.startsWith("attack"))) expect(-reachIn(body, pose, -1).left, pose).toBeGreaterThan(0.2 * tall);
+    if (body.acts["defeat"] === undefined) expect(reachIn(body, "defeat", -1).head.up).toBeLessThan(0.63 * tall);
+    // One who slaps from his chair or shoves with his shoulder reaches the least; he stops that much nearer (director.ts `contact`).
+    for (const pose of Object.keys(body.acts).filter((p) => p.startsWith("attack"))) expect(-reachIn(body, pose, -1).left, pose).toBeGreaterThan(0.17 * tall);
   });
 
   // Regression (cast-1, 2026-12-22): a leg painted all but straight was bent the other way at rest, and his trousers

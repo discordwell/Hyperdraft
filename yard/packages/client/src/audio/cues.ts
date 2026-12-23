@@ -160,7 +160,8 @@ export const soundCues: { readonly [K in GameEventKind]: Pick<K> | "silent" } = 
   cardGained: (_, c) => (c.flown === true ? none : one("card.slide", { delay: 90 * c.nth })),
   // Several that go at once, as an act ends, are torn once.
   cardRemoved: (_, c) => (c.nth === 0 ? one("card.rip") : none),
-  cardUpgraded: () => one("ui.stamp", { note: 0 }),
+  // The stamp is heard as it falls on the card (run/Stamped.tsx).
+  cardUpgraded: "silent",
   favor: (e) => (e.how === "used" ? one("step.wood") : one("ui.stamp", { note: 0 })),
   hit: hitSounds,
   hp: (e) => (e.cause === "bleeding" ? one("status.bleed", { db: onHim(e.unit) ? 2 : 0 }) : e.cause === "heal" ? one("heal", { note: 0 }) : none),
@@ -236,9 +237,9 @@ export const soundCues: { readonly [K in GameEventKind]: Pick<K> | "silent" } = 
   piece: () => one("relic.set", { note: 0 }),
   pieceRefused: "silent",
   relicWorn: () => one("relic.tick"),
-  // Torn off the calendar where there is one.
-  day: (_, c) => (c.screen === "board" ? one("paper.tear") : none),
-  leadArrived: (_, c) => (c.screen === "board" ? one("card.pin", { delay: 140 * c.nth }) : none),
+  // The office tears the day's leaf and drops the day's pins as they are seen (run/hub/Office.tsx).
+  day: "silent",
+  leadArrived: "silent",
   leadGone: (e, c) => {
     if (c.screen !== "board") return none;
     switch (e.why) {

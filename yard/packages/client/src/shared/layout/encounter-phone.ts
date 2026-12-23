@@ -15,7 +15,7 @@ import { AUGIE_AHEAD, AUGIE_PLATE, AUGIE_REACH, BAND, BIG_SHRINK, CHIP_H, ENEMY_
 import { PHONE } from "./phone.ts";
 import type { Frame, Rect } from "./screens.ts";
 import { rect, right } from "./screens.ts";
-import { STAGE, markLift, standAt } from "./stand.ts";
+import { STAGE, markLift, seatAt, standAt } from "./stand.ts";
 import { skin } from "../theme/skin.ts";
 
 /** The phone's encounter sizes, in design (= CSS) pixels. */
@@ -183,23 +183,26 @@ export function phoneEncounterLayout(f: Frame, c: EncounterCounts): EncounterLay
   const tallest = Math.max(1, c.tallest, ...c.heights);
   const base = Math.min(ruling, feetY - ceiling);
   const figureH = tallest <= 1 ? base : Math.min(base, Math.max(bigRoom / tallest, BIG_SHRINK * base));
-  const enemyHeights = c.heights.map((share) => Math.min(share * figureH, share > 1 ? bigRoom : feetY - ceiling));
+  const heights = c.heights.map((share) => Math.min(share * figureH, share > 1 ? bigRoom : feetY - ceiling));
+  // Between the case band's panel and the menu there is nothing over a seat but the screen's edge.
+  const seats = heights.map((h, i) => (c.seats?.[i] ? seatAt(picture, c.seats[i], h, 2 * GAP) : null));
+  const enemyHeights = heights.map((h, i) => seats[i]?.height ?? h);
 
   const spot = standAt(picture, c.augie);
   const augieX = spot.x;
   const augieH = figureH * spot.scale;
   const clear = markLift(c.augie) > 0 ? 0 : (augieX + AUGIE_AHEAD[c.pose ?? "idle"] * W_ * (augieH / ruling) + ENEMY_AHEAD * figureH * Math.max(1, c.heights[0] ?? 1) * Math.min(1, c.rowK ?? 1) + ROW_CLEAR * u) / W_;
-  const shares = enemyCentres(c.heights.length, clear, c.near);
+  const shares = enemyCentres(c.heights.length, clear, c.near).map((at, i) => (seats[i] ? seats[i].x / W_ : at));
   const slotW = slotShare(Math.max(1, c.heights.length), clear) * W_;
   const enemySlots = shares.map((s) => rect(s * W_ - slotW / 2, below, slotW, feetY - below));
-  const enemyFeet = shares.map((s) => ({ x: s * W_, y: feetY }));
+  const enemyFeet = shares.map((s, i) => ({ x: s * W_, y: seats[i]?.y ?? feetY }));
   const fits = slotW - 8;
   const plateW = Math.min(ENEMY_PLATE_MAX * u, fits);
   const enemyPlates = enemySlots.map((s) => rect(Math.min(W_ - E.edge - plateW, s.x + (s.w - plateW) / 2), plateY, plateW, plateH));
   const enemyDrawn = enemyHeights.map((h) => h * Math.min(1, c.rowK ?? 1));
   const heads = enemyFeet.map((p, i) => {
     const h = enemyDrawn[i]!;
-    return feetY - h < laneY + laneH ? rect(p.x - HEAD.ahead * h, feetY - h, (HEAD.ahead + HEAD.behind) * h, HEAD.deep * h) : null;
+    return p.y - h < laneY + laneH ? rect(p.x - HEAD.ahead * h, p.y - h, (HEAD.ahead + HEAD.behind) * h, HEAD.deep * h) : null;
   });
 
   const rowX = enemySlots[0]?.x ?? STAGE.enemyX[0] * W_;
@@ -219,7 +222,7 @@ export function phoneEncounterLayout(f: Frame, c: EncounterCounts): EncounterLay
   const chips = spans.map((sp, i) => {
     const head = heads[i];
     const over = enemyFeet[i]!.x;
-    const top = feetY - enemyDrawn[i]! * (1 + skin.motion.breathScale);
+    const top = enemyFeet[i]!.y - enemyDrawn[i]! * (1 + skin.motion.breathScale);
     const at = { x: sp.from, w: sp.to - sp.from, over };
     if (head === null || head === undefined) return { ...at, foot: Math.max(laneFoot, top - GAP), align: "centre" as const };
     return { ...at, foot: laneFoot, align: sp.to <= head.x + 1e-9 ? ("end" as const) : ("start" as const) };

@@ -130,6 +130,8 @@ export type Snapshot = {
   readonly knownEnemies: ReadonlyMap<number, KnownEnemy>;
   readonly busy: boolean;
   readonly replayKind: "own" | "other" | null;
+  /** The action whose events are on show, until they are told: what a page he leaves by it goes by. */
+  readonly acting: Action | null;
   /** The 300 ms after a replay the player did not start, when commit buttons ignore presses (§6.10). */
   readonly inert: boolean;
   readonly caseName: CaseName | null;
@@ -214,6 +216,9 @@ export type Snapshot = {
   readonly ask: DayOffAsk | null;
 };
 
+/** Whether pictures lie over the page: the intro's, the ones between two acts, an act's card. Nothing on the page under them is seen or heard yet. */
+export const behindPictures = (s: Pick<Snapshot, "seam" | "cutscene" | "actCard" | "prologue">): boolean => s.seam !== null || s.cutscene !== null || s.actCard !== null || s.prologue !== null;
+
 /** A day off a place offers. */
 export type DayOffAsk = "rest" | "study" | "fence";
 
@@ -253,15 +258,18 @@ export const PROLOGUE_PANELS = 4;
 /** The words in some lines, as a reader counts them. */
 export { wordsIn };
 
-/** The act's Rest line (story v3 10.1), which Rest's beat shows under the heal. */
+/** The act's Rest line (story v3 10.1), which Rest's beat shows as it goes dark. */
 export const restLine = (act: number): readonly string[] => noirStory.daysOff.find((d) => d.act === act && d.kind === "rest")?.line ?? [];
 
+/** How long the office takes to go dark as he lies down, in ms at Normal. */
+export const REST_DARK_MS = 300;
+
 /**
- * How long Rest's beat holds at Normal: the heal's rise, and the time the act's Rest line takes to read. A press still
+ * How long Rest's beat holds at Normal: the dark, and the time the act's Rest line takes to read. A press still
  * skips it. Regression (Her Mark 4a's look, finding 6): the beat held 1.2 s in every act, so Acts 2 and 3's 13- and
  * 12-word lines (and Act 1's) were gone before anyone could read them.
  */
-export const restHold = (act: number): number => beatTimings.rest + wordsIn(restLine(act)) * READ_MS_PER_WORD;
+export const restHold = (act: number): number => REST_DARK_MS + wordsIn(restLine(act)) * READ_MS_PER_WORD;
 
 /** SPEC §6.10: how long commit controls ignore presses after a replay the player did not start. */
 export const INERT_MS = 300;
@@ -329,6 +337,8 @@ export class Store {
   private actCard: ActCard | null = null;
   private beatPanel: BeatPanel | null = null;
   private resting = false;
+  /** Rest's night is on the page, and its replay has not turned the day yet. */
+  private slept = false;
   /** A close scene told as a beat (the boss's day, a new act), shown over the screen until it ends. */
   /** The morning of a day with a case of its own, while he has it: the run as its office shows it, and the case's name. */
   private morning: { readonly obs: Observation; readonly name: string } | null = null;
@@ -453,6 +463,7 @@ export class Store {
       knownEnemies: this.known,
       busy: this.timeline.busy(),
       replayKind: this.timeline.kind(),
+      acting: this.replayAction,
       inert: this.isInert(),
       caseName: this.caseName,
       actCard: this.actCard,
@@ -1163,6 +1174,7 @@ export class Store {
     this.ask = null;
     this.presentedScreen = screenOf(r.before.screen);
     if (r.replay.beats?.includes("rest") === true) this.resting = true;
+    this.slept = false;
     this.selected = null;
     this.aiming = null;
     this.inspectTarget = null;
@@ -1201,7 +1213,12 @@ export class Store {
     const obs = this.session?.obs() ?? null;
     const c = d.cue;
     if (c.t === "beat") {
-      if (c.beat === "rest" && c.edge === "end") this.resting = false;
+      // He sleeps from the dark on, and what the rest heals comes with the night's picture. A day with a case of its own
+      // has its night at its day's end, and it stays dark until then.
+      if (c.beat === "rest" && c.edge === "end" && obs?.screen.view === "board") {
+        this.comeHome(obs);
+        this.slept = true;
+      }
     } else if (c.t === "block" && c.block === "day" && c.edge === "end" && this.ownCase && this.session !== null) {
       // A day with a case of its own starts it in the step that turned the day. He has his morning first: the close, the
       // walk home and the office, whose door goes on to the case. Regression (a player's log, 2026-12-22): "without a
@@ -1238,7 +1255,8 @@ export class Store {
         this.still = null;
         this.shownObs = obs;
       } else if (e.e === "day" && obs !== null && obs.screen.view === "board") {
-        this.comeHome(obs);
+        if (!this.slept) this.comeHome(obs);
+        this.slept = false;
       } else if (e.e === "intent" && obs !== null && obs.screen.view === "encounter") {
         const key = e.actor === null ? "scene" : `e${e.actor}`;
         const now = e.actor === null ? obs.screen.scene.intent : (obs.screen.enemies.find((x) => x.uid === e.actor)?.intent ?? null);
@@ -1257,6 +1275,7 @@ export class Store {
    * straight to the walk.
    */
   private comeHome(obs: Observation): void {
+    this.resting = false;
     this.presentedScreen = "board";
     this.shownObs = obs;
     const s = this.session;
