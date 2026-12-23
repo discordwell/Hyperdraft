@@ -4,15 +4,20 @@
 //
 // - 2026-12-13, LN216 and LN217: the owner's words, "carriage" and "activate", as in terms.ts.
 // - Every figure is read from the pack: the economy, the map, the train's tuning, each foe's data.
-// - No foe first met in Act 3 is named here (packages/wiki/src/left-out.ts leaves them out of the site), so a fight or a
-//   foe of that act is never asked for.
+// - A foe or a fight first met in Act 3 has its parts too: the wiki holds its page back until a run has come that far
+//   (packages/wiki/src/ask.ts `foldsFrom`). No other line here names one.
 
-import { goldRange } from "../../../packages/core/src/index.ts";
+import { goldRange, pluralOf } from "../../../packages/core/src/index.ts";
 import type { MapRules, StopKindDef } from "../../../packages/core/src/index.ts";
-import { ROOMS, markOf } from "../content/fights.ts";
-import { FOES } from "../content/foes.ts";
+import { UNDER } from "../content/events/wreck.ts";
+import { ROOMS, fightsOf, markOf } from "../content/fights.ts";
+import type { Foe } from "../content/foes.ts";
+import { FOES, HARD } from "../content/foes.ts";
 import { game } from "../content/index.ts";
-import type { FightKey, FoeKey } from "../content/keys.ts";
+import type { ActNo, FightKey, FoeKey } from "../content/keys.ts";
+import type { FightKind } from "../content/fights/rows.ts";
+import { fight } from "../content/keys.ts";
+import { LEAN } from "../content/lean.ts";
 import { CHART } from "../content/map.ts";
 import { foeTraitsSay } from "../mechanics/train/foe-words/table.ts";
 import { trainTuning } from "../mechanics/train/tuning.ts";
@@ -24,7 +29,7 @@ import { TRAIN } from "../mechanics/types.ts";
  * own.ts's `OwnPart` and `OwnStop`, which wiki/index.ts hands these to. Written out, since the client reads this file
  * through terms.ts, and own.ts's types bring the site builder's Node files into its typecheck.
  */
-type OwnPart = { readonly title: string; readonly lines: readonly string[] };
+type OwnPart = { readonly title: string; readonly lines: readonly string[]; readonly act?: number };
 type OwnStop = { readonly id: string; readonly name: string; readonly line: string; readonly said: readonly string[] };
 
 const t = trainTuning(game);
@@ -50,8 +55,21 @@ const pays = (tier: "normal" | "elite" | "boss"): string => {
 
 /** Where a foe stands, as a sentence says it of one. */
 const STANDS: Readonly<Record<Trouble, string>> = { ahead: "stands ahead, on the line", alongside: "rides alongside", aboard: "climbs aboard, onto one of your carriages" };
+/** A foe's sentence with each number that Hard has another for followed by it: "with 15 (18 on Hard) health". The two say the same words. */
+const onBoth = (regular: string, hard: string): string => {
+  const theirs = hard.match(/\d+/g) ?? [];
+  let i = 0;
+  return regular.replace(/\d+/g, (n) => {
+    const h = theirs[i++];
+    return h === undefined || h === n ? n : `${n} (${h} on Hard)`;
+  });
+};
 /** What a foe's place does to the train, and a boss's own way with it. */
 export function foeParts(id: string): OwnPart[] {
+  const [regular, hard] = [FOES, HARD].map((all) => partsOf(id, all)) as [OwnPart[], OwnPart[]];
+  return regular.map((p, i) => ({ ...p, lines: p.lines.map((x, j) => onBoth(x, hard[i]!.lines[j]!)) }));
+}
+function partsOf(id: string, FOES: Readonly<Record<FoeKey, Foe>>): OwnPart[] {
   const foe = FOES[id as FoeKey];
   if (foe === undefined) return [];
   const d = foe.data;
@@ -74,6 +92,8 @@ export function foeParts(id: string): OwnPart[] {
     lines.push("Beat it, and every card it holds drops into your discard pile.");
     lines.push(`When ${inside(FOES.hangman.name)} falls, it goes too and the fight is won.`);
   }
+  const before = Object.values(FOES).find((f) => f.data.then?.foe === id);
+  if (before !== undefined) lines.push(`It comes when ${inside(before.name)} falls, and the fight goes on.`);
   if (d.role === "hangman") {
     const hook = FOES.hook_car.name;
     lines.push(`${foe.name} takes your back carriage late in Act ${foe.act}. Beat it, and that carriage comes home.`);
@@ -126,15 +146,32 @@ const HARD_ACTS = kind("hard").acts ?? [];
 export const STOPS: readonly OwnStop[] = [
   { id: "fight", name: kind("fight").word, line: `A fight. It pays ${pays("normal")} money and a card.`, said: [] },
   { id: "hard-fight", name: kind("hard").word, line: `A harder fight. It pays ${pays("elite")} money, a card and a fitting.`, said: [] },
-  { id: "pick-up", name: kind("pickup").word, line: "Two riders wait, and you take one. A rider brings a carriage, and helps you for the rest of the run.", said: [] },
+  { id: "pick-up", name: kind("pickup").word, line: "Two riders wait, and you can stop for one.", said: [] },
   { id: "wreck", name: kind("find").word, line: "A loose fitting, there for the taking. Or go under for a better one, for some of your health.", said: [] },
-  { id: "water", name: kind("water").word, line: "Heal, or make a card better.", said: [] },
-  { id: "shop", name: kind("shop").word, line: "It sells cards and fittings. For a price it also takes a card out of your deck, and it buys one from you at half its price.", said: [] },
-  { id: "unknown", name: MAP.unknown ?? "Unknown", line: "You see what it is when you reach it: somebody by the line, and something to choose. No two in a run are the same.", said: ["Unknown"] },
+  { id: "water", name: kind("water").word, line: "Heal, or upgrade a card.", said: [] },
+  { id: "shop", name: kind("shop").word, line: "It sells cards and fittings. For a price it also takes a card out of your deck, and it buys one from you at half its price, but none you started with.", said: [] },
+  { id: "unknown", name: MAP.unknown ?? "Unknown", line: "You see what it is when you reach it, and then you choose what to do. None comes twice in a run, but for the Devil with an offer.", said: ["Unknown"] },
 ];
 
 /** What core keeps out of a reward and the shop (CardDef `onlyMakes`). */
-const ONLY_HEAT = "A card that only makes Heat comes once you hold a card that spends Heat, or beside one.";
+const ONLY_HEAT = "A card that only generates Heat comes once you hold a card that spends Heat, or beside one.";
+
+const fittings = Object.values(game.content.relics);
+const cards = Object.values(game.content.cards);
+/** How many there are of each rarity, of the ones asked for: "17 common, 15 uncommon and 5 rare". */
+const many = (of: readonly { readonly rarity: string }[], ...rarities: readonly string[]): string => and(rarities.map((r) => `${of.filter((x) => x.rarity === r).length} ${r}`));
+/** The fittings a run is offered only from a later act on, by that act. */
+const LATER = [2, 3].flatMap((act) => {
+  const then = fittings.filter((d) => d.acts?.[0] === act).map((d) => d.name);
+  return then.length === 0 ? [] : [`${and(then)} ${then.length === 1 ? "is" : "are"} offered only from Act ${act} on.`];
+});
+
+/** The kinds of stop drawn by their weights: every one but those an act holds a set number of, and the act's first. */
+const DRAWN = Object.entries(MAP.kinds).filter(([id, k]) => k.weight > 0 && MAP.counts?.[id] === undefined);
+const ALL_WEIGHT = DRAWN.reduce((sum, [, k]) => sum + k.weight, 0);
+const drawnAt = (id: string): string => `${pct((10000 * kind(id).weight) / ALL_WEIGHT)}`;
+/** The first day a kind of stop can stand on, by the map's spacing. */
+const dayFrom = (id: string): number => (MAP.spacing?.from?.[id] ?? 0) + 1;
 
 /** The run between fights, a section each. */
 export function runParts(): OwnPart[] {
@@ -145,12 +182,12 @@ export function runParts(): OwnPart[] {
     {
       title: "The map",
       lines: [
-        `Each act is a map of ${rows} rows of stops, and its boss stands past the last. You take one stop a row, and the lines from it show which stops you can take next.`,
+        `Each act is a map of ${rows} rows of stops, a row for each day, and its boss stands past the last. You take one stop a day, and the lines from it show which stops you can take next.`,
         "You see what each stop is before you choose, but not an Unknown. A fight also shows where its foes will be: ahead, alongside or aboard.",
-        `The first row is always a fight. The last is always Water.`,
+        `The first day is always a fight. The last before the boss is always Water.`,
         `Each act has ${counted("pickup")} Pick-ups. ${HARD_ACTS.length === 3 ? "Every act has" : `Acts ${and(HARD_ACTS.map(String))} have`} ${counted("hard")} hard fights${HARD_ACTS.length === 3 ? "" : " each"}.`,
-        `On row ${rowOf("a1-switch")} of Act 1, before your first fight, Buck climbs aboard with a carriage of his own. He brings three cards, and you may keep one. You start that fight with it in your hand.`,
-        `On row ${rowOf("a1-late")} of Act 1 ${inside(FOES.hangman.name)} takes your back carriage. Your train is one carriage short until you beat it.`,
+        `On day ${rowOf("a1-switch")} of Act 1, before your first fight, Buck climbs aboard with a carriage of his own. He brings three cards, and you may keep one. You start that fight with it in your hand.`,
+        `On day ${rowOf("a1-late")} of Act 1 ${inside(FOES.hangman.name)} takes your back carriage. Your train is one carriage short until you beat it.`,
       ],
     },
     {
@@ -159,15 +196,40 @@ export function runParts(): OwnPart[] {
         `Win a fight, and you heal ${eco.healAfterCase.regular} health. When you beat an act's boss you heal ${eco.bossHealMissing.regular === 10000 ? "all you have lost" : `${pct(eco.bossHealMissing.regular)} of the health you have lost`}.`,
         `A fight pays ${pays("normal")} money, a hard fight ${pays("elite")} and a boss ${pays("boss")}. The last boss pays nothing, for the run is won.`,
         `You are offered ${numberWord(eco.offerSize ?? 0)} cards. Take one, or skip them.`,
+        `A hard fight also offers ${numberWord(eco.eliteRelicOffer)} fittings, and a boss ${numberWord(eco.offerSize ?? 0)} of its own. You can take one, or leave them.`,
+      ],
+    },
+    {
+      title: "Which cards you are offered",
+      lines: [
         `Each card after a fight is ${odds(eco.offerOdds.normal)}. After a hard fight it is ${odds(eco.offerOdds.elite)}. A boss offers only rare cards.`,
+        `There are ${many(cards, "common", "uncommon", "rare")} cards. Until you have found ${numberWord(LEAN.from)}, one is as likely as another of its rarity.`,
+        `After that, the cards of the ${numberWord(LEAN.builds)} builds you hold most of come up ${LEAN.weight / LEAN.other} times as often as others of their rarity.`,
         ONLY_HEAT,
-        `Some cards you are offered are already better ones, marked +: ${and(better)}.`,
-        `A hard fight also offers ${numberWord(eco.eliteRelicOffer)} fittings, and you take one.`,
+        `Some are offered already upgraded: ${and(better)}.`,
+        `The shop's cards are ${odds(eco.offerOdds[eco.fence.odds ?? "normal"])}, whatever you hold.`,
+      ],
+    },
+    {
+      title: "Which fittings you are offered",
+      lines: [
+        `A hard fight's fittings and the shop's are drawn from ${many(fittings, "common", "uncommon", "rare")} ones. One is as likely as another, and you are never offered one you have.`,
+        `A boss's ${numberWord(eco.offerSize ?? 0)} are drawn from ${fittings.filter((d) => d.rarity === "boss").length} that nothing else gives.`,
+        `At a Wreck the loose fitting is a common one. Go under, and you choose from ${numberWord(UNDER.of)} that are uncommon or rare.`,
+        ...LATER,
+      ],
+    },
+    {
+      title: "What a stop can be",
+      lines: [
+        `The map sets the first day, the last Water, the Pick-ups and the hard fights. Every other stop is drawn: ${and(DRAWN.map(([id, k]) => `${drawnAt(id)} ${k.word}`))}.`,
+        `No hard fight stands before day ${dayFrom("hard")}, and no Water before day ${dayFrom("water")}.`,
+        "But for a fight, the same kind never comes twice running, and two stops you can choose between differ where they can. So the rarer kinds come up a little more often than that.",
       ],
     },
     {
       title: "Water",
-      lines: [`Water gives you one of two things. Take on water, and you heal ${REST} of your full health. Or work on ${eco.studyUpgrades === 1 ? "a card" : `${numberWord(eco.studyUpgrades)} cards`} in the engine shed, and it is better for the rest of the run.`],
+      lines: [`Water gives you one of two things. Take on water, and you heal ${REST} of your full health. Or have the engine shed upgrade ${eco.studyUpgrades === 1 ? "a card" : `${numberWord(eco.studyUpgrades)} cards`}, for the rest of the run.`],
     },
     {
       title: "The shop",
@@ -177,7 +239,7 @@ export function runParts(): OwnPart[] {
         `A common fitting costs ${eco.relicPrice.common}, an uncommon one ${eco.relicPrice.uncommon} and a rare one ${eco.relicPrice.rare}.`,
         ONLY_HEAT,
         `Taking a card out of your deck costs ${eco.removal.base} money the first time, and ${eco.removal.step} more each time after. The shop takes one card a visit.`,
-        "The shop also buys one card from you a visit, at half its price.",
+        "The shop also buys one card from you a visit, at half its price, but none you started with.",
       ],
     },
     {
@@ -196,4 +258,27 @@ export function runLines(title: string): readonly string[] {
   const part = runParts().find((p) => p.title === title);
   if (part === undefined) throw new Error(`wiki/parts.ts: the run has no part ${title}`);
   return part.lines;
+}
+
+/** Who stands in a fight, by their names: "two Rodeo Clowns and a Bronc Rider". */
+function whoIn(k: FightKey): string {
+  const names = ROOMS[k].map((f) => FOES[f].name);
+  const several = (n: number, name: string): string => `${numberWord(n)} ${/^Her /.test(name) ? `of ${name}` : pluralOf(name)}`;
+  return and([...new Set(names)].map((name) => ((n) => (n > 1 ? several(n, name) : one(name)))(names.filter((x) => x === name).length)));
+}
+
+/** The fights an act can hold: its first, its plain ones, its hard ones and its boss, each with who stands there and the first day it can. */
+export function actFights(act: ActNo): readonly string[] {
+  const said = (k: FightKey, first: number): string => {
+    const day = (MAP.caseRows?.[fight(k)] ?? 0) + 1;
+    return `${game.content.cases[fight(k)]!.name} (${whoIn(k)}${day > first ? `, from day ${day}` : ""})`;
+  };
+  const line = (opens: string, kind: FightKind, first: number): string[] => ((of) => (of.length === 0 ? [] : [`${opens} ${and(of.map((k) => said(k, first)))}.`]))(fightsOf(act, kind));
+  return [
+    ...line(fightsOf(act, "open").length > 1 ? "The first fight is one of these:" : "The first fight is", "open", 1),
+    ...line("Fights after that:", "plain", 2),
+    ...line(`Hard fights, from day ${dayFrom("hard")}:`, "hard", dayFrom("hard")),
+    `The boss is ${and(fightsOf(act, "boss").map((k) => inside(FOES[ROOMS[k][0]].name)))}.`,
+    "Each is as likely as another of its kind, and a map deals them all once before one comes again. What you met last run comes last.",
+  ];
 }

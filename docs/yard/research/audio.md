@@ -77,7 +77,7 @@ sfxr's author pitches it at people who "don't really care about top quality", or
 | 6 | Passenger, Pro Sensory: https://opengameart.org/content/passenger | OGA CC0 | Act 2 mob |
 | 7 | Spy Loop, wipics: https://opengameart.org/content/spy-loop | OGA CC0 | Stakeout tension. Cut the 1.47 s tail (M) |
 | 8 | Ambient Horror Track 01: https://opengameart.org/content/ambient-horror-track-01 | OGA CC0, "Loops seamlessly: Yes", 0:48 (the uploader's claim; the file was not downloaded or measured, so the seam is **unverified**) | Act 3 tension |
-| 9 | When the Shadows Gather, Tsorthan Grove: https://opengameart.org/content/when-the-shadows-gather | OGA CC0 | Act 3 elites and bosses |
+| 9 | When the Shadows Gather, Tsorthan Grove: https://opengameart.org/content/when-the-shadows-gather | OGA CC0 | Act 3 bosses |
 | 10 | Dark Ambient Drone, Tsorthan Grove: https://opengameart.org/content/dark-ambient-drone | OGA CC0 | Occult drone bed. Use `dark_ambient_drone_loop.flac`; its seam measured clean on the complete file (M) |
 | 11 | Gymnopédie No. 1, Teknopazzo: https://commons.wikimedia.org/wiki/File:Gymnopedie_No._1..ogg | `cc-zero`, Satie d. 1925 | The occult society's salon |
 | 12 | Limehouse Blues, Arthur Lange (1924): https://commons.wikimedia.org/wiki/File:Limehouse_Blues_-_Arthur_Lange_and_his_Orchestra_(1924).mp3 | PD US record expired. Composer Philip Braham d. 1934 (https://en.wikipedia.org/wiki/Philip_Braham). Lyricist Douglas Furber d. 1961, so the words stay protected in life+70 countries through 2031 (https://en.wikipedia.org/wiki/Douglas_Furber) (S, I) | A gramophone playing in the scene. Source is YouTube, so a weak link (S). Check for a vocal chorus, since the lyrics carry the later term (J) |

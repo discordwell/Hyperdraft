@@ -38,7 +38,7 @@ import { levelOf } from "../../../packages/shell/src/stage/level.ts";
 import { BLOCK_TIP } from "../../../packages/shell/src/ui/plate/Plate.tsx";
 import { Fill } from "../../../packages/shell/src/ui/plate/Fill.tsx";
 import { BlockShield } from "../../../packages/shell/src/ui/plate/PlateParts.tsx";
-import { arrivedStyle, useArrived } from "../../../packages/shell/src/ui/presence.ts";
+import { arrivedStyle, useAlong, useArrived } from "../../../packages/shell/src/ui/presence.ts";
 import type { TipWords } from "../../../packages/shell/src/ui/Tip.tsx";
 import { TIP_OVER, useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { andList } from "../../../packages/core/src/index.ts";
@@ -58,7 +58,7 @@ import { glyphs } from "./glyphs.tsx";
 import { Leaving } from "./one-hand.tsx";
 import { CHALK, PALETTE } from "./skin.tsx";
 import { ENDS, ENDS_UNDER, countedWhy, endDisc, endTurnColumn, statusLine } from "./table.tsx";
-import { filled, rising, useRises, useMoves } from "./door.tsx";
+import { filled, rising, useRises, useMoves, useStanding } from "./door.tsx";
 import type { BeastObs, CageCountsProps, CagePlateProps, CageThing, CageTurn, CageView, DoorForecast, CardPick, DareChipsProps, DareView, EndOffer, EndsProps, FamilyMark, FoeSign, GlyphName, PlayPreview, SignMark, ThingAfter, ThingLineProps, DareTold } from "./shape.tsx";
 import { barsDrawn, CLASS_GLYPH, CONTROL, FAMILY_GLYPH, HERO, MARK_GLYPH, SIGN_GLYPH, VALUE, WHERE, isMade, pastGoes, plateMarks, thingFigure } from "./shape.tsx";
 import { asksText, signText } from "../mechanics/cage/foes/words.ts";
@@ -255,6 +255,9 @@ export function shortLine(cage: CagePlateProps["cage"]): string {
 }
 
 /** The cage as the door at this turn's end will judge it, where that is not as it stands (`DoorForecast.then`); after the card held, where one is. */
+/** How many bars the card held would put up, in its own play. */
+export const barsMore = (cage: Parameters<typeof barsDrawn>[0], pv: PlayPreview | null): number => (pv === null ? 0 : Math.max(0, barsDrawn(pv) - barsDrawn(cage)));
+
 const thenOf = (cage: CagePlateProps["cage"], pv: CagePlateProps["preview"]): DoorForecast["then"] => (pv?.door ?? cage.door).then;
 
 /**
@@ -305,6 +308,7 @@ export function CagePlate(props: CagePlateProps) {
   const arrived = useArrived(HERO);
   const c = props.cage;
   const pv = props.preview;
+  const stands = useStanding(barsDrawn(c));
   const short = c.door.short;
   const doorThen = pv === null ? null : pv.door;
   const shortThen = doorThen === null ? null : doorThen.short;
@@ -320,7 +324,7 @@ export function CagePlate(props: CagePlateProps) {
       {...CLEAR}
       style={{ ...at(props.box, { height: undefined, minHeight: props.box.h, transform: `translateY(min(0px, ${props.box.h}px - 100%))` }), display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "center", gap: "2px 5px", padding: "2px 4px", background: "var(--plate)", color: "var(--on-plate)", border: "var(--stroke-hair) solid var(--plate-frame)", borderRadius: Math.min(props.box.h / 2, 18), zIndex: "var(--z-live)", ...arrivedStyle(arrived) }}
     >
-      <Count glyph="bars" n={barsDrawn(c)} field={VALUE.bars} ghost={ghostOf(barsDrawn(c), thenOf(c, pv)?.bars ?? (pv === null ? null : barsDrawn(pv)))} tip={{ title: `Bars: ${barsDrawn(c)}`, line: barsLine(c) }} />
+      <Count glyph="bars" n={stands} field={VALUE.bars} ghost={ghostOf(barsDrawn(c), thenOf(c, pv)?.bars ?? (pv === null ? null : barsDrawn(pv)))} tip={{ title: `Bars: ${barsDrawn(c)}`, line: barsLine(c) }} />
       <span aria-hidden="true" className="display" style={{ fontSize: 18, opacity: 0.6 }}>
         /
       </span>
@@ -809,7 +813,7 @@ export function ThingLine(props: ThingLineProps) {
   const e = props.enemy;
   const pv = props.preview;
   const fig = thingFigure(x.uid);
-  const arrived = useStood(useArrived(fig), props.box);
+  const arrived = useStood(useAlong(fig), props.box);
   const block = useStore().game.words.block;
   const tip = useTip({ title: x.name, line: frightLine(x) });
   // In a crowded room let the bar use the whole row and put Block with the other chips.

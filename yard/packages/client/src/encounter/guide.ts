@@ -1,7 +1,7 @@
-// The guided cellar's marks on the encounter (SPEC §11.1, "the script
-// suggests"): the card the script plays next pulses, and so does the enemy it
-// goes on; for an end of turn, each card still to spend pulses on its spend
-// band, then END TURN does. The player makes every move.
+// The lesson's marks on the encounter (run/teach), where it shows how a thing
+// is done: the card to play next pulses, and so does the enemy it goes on; for
+// an end of turn, each card still to spend pulses on its spend band, then END
+// TURN does. The player makes every move.
 
 import type { Snapshot } from "../shared/app/store.ts";
 import { parseSpendPayload } from "@yard/core";

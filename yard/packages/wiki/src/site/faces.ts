@@ -149,12 +149,14 @@ export function enemyPicture(e: EnemyFacts, alt: string, cls: string): string {
 
 /**
  * An enemy's health as its tile and tooltip say it: its full figure, and its figure on Hard where that differs ("29 nerve,
- * 32 on Hard"; W1 r2, looker-first-timer 3: a Hard fight's tile gave only the Regular figure).
+ * 32 on Hard"; W1 r2, looker-first-timer 3: a Hard fight's tile gave only the Regular figure). `caseId`: the fight whose page it is on.
  */
-export function hpSaid(model: Model, e: EnemyFacts): string {
+export function hpSaid(model: Model, e: EnemyFacts, caseId: string | null = null): string {
   // A creature with a body of its own is said by it (core mechanic.ts `foeBody`: Pelagic's "1/5").
   const body = mechFoeBody(model.game, e.def.id);
   if (body !== null) return body;
+  const own = model.own.health?.(e.def.id, caseId) ?? null;
+  if (own !== null) return `${own} ${healthSaid(model.game)}`;
   const { regular, hard } = foeHealth(model.game, e.def);
   return `${regular} ${healthSaid(model.game)}${hard === null ? "" : `, ${hard} on Hard`}`;
 }
@@ -163,11 +165,11 @@ export function hpSaid(model: Model, e: EnemyFacts): string {
 export const foeKind = (model: Model, e: EnemyFacts): string => model.own.foe?.(e.def.id)?.role ?? roleSaid(model.game, e.def.role);
 
 /** An enemy's portrait tile: its figure, name, role and HP, and the chips of every intent it can show. */
-export function enemyTile(model: Model, from: string, e: EnemyFacts): string {
+export function enemyTile(model: Model, from: string, e: EnemyFacts, caseId: string | null = null): string {
   return `<a class="tile-enemy" href="${esc(rel(from, enemyPath(e)))}" data-tip="e:${esc(e.slug)}">
 ${enemyPicture(e, e.def.name, "pic-figure")}
 <span class="te-name">${esc(e.def.name)}</span>
-<span class="te-meta">${esc(foeKind(model, e))} · ${esc(hpSaid(model, e))}</span>${model.own.foe !== undefined ? "" : `
+<span class="te-meta">${esc(foeKind(model, e))} · ${esc(hpSaid(model, e, caseId))}</span>${model.own.foe !== undefined ? "" : `
 <span class="te-chips">${e.intents.map((i) => chipsHtml(model, i.chips, null)).join("")}</span>`}
 </a>`;
 }

@@ -163,7 +163,7 @@ const peacoat: RunExample = {
  * Attack card marked to miss costs 1 more and hits, V34d) or Rosa's Tab (a card with dead symbols spends as 1 wild,
  * V34c). The wiki's own example is the plain night.
  */
-function drunkNight(id: string, title: string, relic: string, marks: readonly (Check | RunCheck)[]): RunExample {
+function drunkNight(id: string, title: string, relic: string, three: readonly (Check | RunCheck)[], marks: readonly (Check | RunCheck)[]): RunExample {
   return {
     kind: "run",
     id,
@@ -193,7 +193,7 @@ function drunkNight(id: string, title: string, relic: string, marks: readonly (C
       play("GinA"),
       play("GinB"),
       play("Shot"),
-      expect({ check: "drunk", is: 5 }, { check: "debuff", is: "Drunk 5: 40% miss, 20% dead symbols" }),
+      expect(...three),
       endTurn("SweetTalk", "DuckA"),
       expect(...marks),
     ],
@@ -201,13 +201,16 @@ function drunkNight(id: string, title: string, relic: string, marks: readonly (C
 }
 
 const ironLiverNight = drunkNight("client-drunk-iron-liver", "Drunk 5 under Iron Liver", "iron_liver", [
+  { check: "drunk", is: 5 },
+  { check: "debuff", is: "Drunk 5: 40% miss, 20% dead symbols" },
+], [
   { check: "misses", are: [] },
   { check: "dead", are: ["CaseFile"] },
   { check: "canSpend", card: "CaseFile", is: false },
 ]);
-const rosasTabNight = drunkNight("client-drunk-rosas-tab", "Drunk 5 under Rosa's Tab", "rosas_tab", [
-  { check: "misses", are: ["NeedleBeer"] },
-  { check: "dead", are: ["CaseFile"] },
+const rosasTabNight = drunkNight("client-drunk-rosas-tab", "Drunk 9 under Open Tab, which starts the night at 4", "rosas_tab", [{ check: "drunk", is: 9 }], [
+  { check: "misses", are: ["NeedleBeer", "Jab"] },
+  { check: "dead", are: ["NeedleBeer", "Jab", "Snoop", "CaseFile"] },
   { check: "canSpend", card: "CaseFile", is: true },
 ]);
 
