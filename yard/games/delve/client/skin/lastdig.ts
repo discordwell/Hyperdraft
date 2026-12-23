@@ -197,9 +197,10 @@ export function* lastDig(f: Frame, dug: Dug): Generator<void, Raster> {
   }
   const u = Math.max(1, Math.round(f.sky / 48)), home = grid(w * 0.04) + 2 * B;
   if (mouth !== undefined) for (const side of [0, 1]) for (let i = 0; i < 2; i++) r.box(mouth.x + (side ? 2 * B - i : i - 7), top + 1 + i * 4, -1, 7, 4, 8, I.stone, "rock", -i, i + side);
-  house(r, home + 10 * u, top + 2, 6, u);
+  // 2026-12-23, as asked of a lost run: "Lamp and windows out."
+  house(r, home + 10 * u, top + 2, 6, u, dug.won);
   yield;
-  lampPost(r, home + 46 * u, top + 2, 6, u);
+  lampPost(r, home + 46 * u, top + 2, 6, u, dug.won);
   for (const [i, a] of [0.93, 0.965, 0.99].entries()) fir(r, Math.round(w * a), grassAt(f, w * a) + 1, 10, u + (i % 2), i, dug.won ? 0 : -2);
   yield;
   // Each hollow's floor and what is in it.

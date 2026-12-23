@@ -12,6 +12,7 @@
 
 import type { CSSProperties, PointerEvent, ReactNode } from "react";
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import { speedFactor } from "../../../packages/shell/src/stage/timing.ts";
 import { levelOf } from "../../../packages/shell/src/stage/level.ts";
 import type { CardFaceView, EnemyId, EnemyView, IntentView, MovesView, Observation } from "../../../packages/core/src/index.ts";
 import type { ActionKey, CardFace, FigureId, Rect, StatusChip as StatusChipModel, ViewProps } from "../../../packages/shell/src/game.ts";
@@ -51,7 +52,10 @@ import { Peekable, nextFace } from "./peek.tsx";
 import { moving } from "./plate-moves.tsx";
 import { wholeSentence } from "./turn.tsx";
 import { MORE_COMES, MORE_CSS } from "./found.tsx";
-import { HEAVES_UP } from "./foe-looks.ts";
+import { FIGHT_WON, HEAVES_UP } from "./foe-looks.ts";
+import { useLively } from "./lively.ts";
+import { isLow } from "./skin/hurt.ts";
+import { heartBeats } from "./skin/quiet.ts";
 import { ShakesBack, useMoves } from "./refused.tsx";
 import type { CourseTurn, DelveObs, GlyphName, HitPart, Keys, Model, NoiseView, Opening, Outcome, Place, Shape } from "./shape.tsx";
 import { CONTROL, GUARD_LINE, HERO, KEY, VALUE, ZONE, foeFigure, guardKeptLine } from "./shape.tsx";
@@ -203,11 +207,12 @@ function NextTag(props: { readonly hero: Outcome["hero"]; readonly dark: number;
   const falls = won ? undefined : heroFalls({ hero, won });
   const arrived = useArrived(HERO);
   const tip = useTip({ title, line });
-  const u = 0.8;
+  // 2026-12-23, as asked: "'→ 0' is red and large."
+  const last = hero.next <= 0, u = last ? 1.25 : 0.8;
   // On a phone it stands over her plate's top and takes no press, hidden from a finger's reading: her column lists it.
   const phone = useForm() === "phone";
   return (
-    <span {...tip} role="img" aria-label={`${title}: ${dark > 0 ? "at most " : ""}${hero.next} health. ${line}`} aria-hidden={phone || undefined} className="display" style={{ ...(phone ? phoneTagAt(props.r) : tagAt(props.r)), ...tagStyle(u), ...arrivedStyle(arrived) }}>
+    <span {...tip} role="img" aria-label={`${title}: ${dark > 0 ? "at most " : ""}${hero.next} health. ${line}`} aria-hidden={phone || undefined} className="display" style={{ ...(phone ? phoneTagAt(props.r) : tagAt(props.r)), ...tagStyle(u), ...(last ? { color: INK.rose } : {}), ...arrivedStyle(arrived) }}>
       <span aria-hidden="true">→</span>
       {dark > 0 && <span data-after-most={HERO} aria-hidden="true">≤</span>}
       <span data-value-of={VALUE.afterHp(HERO)}>{hero.next}</span>
@@ -1287,7 +1292,43 @@ const HandBand = (props: { readonly place: Place; readonly l: FightLayout }) => 
 /** What is laid on the ground as the fight's start is folded in comes up on it; the ground is there from the first frame. */
 const COMES_CSS = `
 @keyframes delve-fight-comes { from { opacity: 0; } }
-[data-was-bare] > [data-region="course"], [data-was-bare] > [data-plate-of="hero"] { animation: delve-fight-comes var(--t-slow) ease-out backwards; }`;
+[data-was-bare] > [data-region="course"], [data-was-bare] > [data-plate-of="hero"] { animation: delve-fight-comes var(--t-slow) ease-out backwards; }
+[data-won] > [data-zone="${ZONE.hand}"] { transform: translateY(110%); opacity: 0; transition: transform var(--won-ms) cubic-bezier(.5, 0, .8, .5) var(--won-after), opacity var(--won-ms) ease-in var(--won-after); }`;
+
+/** Her heart is heard while she has little health left and nothing else of the fight is (2026-12-23, as asked: "a low heart every 2 s"): so long (ms) after the last of it, and so often. */
+const HEART = { after: 1200, every: 2000 } as const;
+function useHeart(on: boolean) {
+  useEffect(() => {
+    if (!on) return;
+    let t = setTimeout(function beats() {
+      heartBeats();
+      t = setTimeout(beats, HEART.every);
+    }, HEART.after);
+    return () => clearTimeout(t);
+  }, [on]);
+}
+
+/** How long (ms) the hand takes to go down as the last foe lies there. */
+const HAND_SINKS = 460;
+/** The hand sinks away as a fight is won (2026-12-23, as asked: "The lamps flare, the hand sinks away"): how long after now it begins, ms; null in a fight that goes on. */
+function useWon(bare: boolean): number | null {
+  const store = useStore(), lively = useLively(), k = speedFactor[useSnap().shell.settings.speed], [won, setWon] = useState<number | null>(null);
+  useEffect(
+    () =>
+      lively
+        ? store.replayer.subscribe((d) => {
+            const b = d.snap ? undefined : d.beats.find((x) => x.beat === "own" && x.move === FIGHT_WON);
+            if (b?.beat === "own") setWon((b.n ?? 0) * k);
+          })
+        : undefined,
+    [store, lively, k],
+  );
+  // Its end is told: what comes next on this page is another fight.
+  useEffect(() => {
+    if (bare) setWon(null);
+  }, [bare]);
+  return won;
+}
 
 export function Fight(props: Props) {
   const { model: real, send, box } = props;
@@ -1302,7 +1343,7 @@ export function Fight(props: Props) {
   const goes = dropKey ?? (pointed !== null && real.aim !== null && pointed.aim === real.aim && pointed.obs === real.obs ? pointed.key : null);
   const m = useMemo(() => modelIf(real, goes), [real, goes]);
   const store = useStore();
-  const names = useSnap().shell.settings.labels;
+  const { settings, busy } = useSnap().shell, { labels: names, speed } = settings, hurry = speedFactor[speed];
   const dragged = useDragged();
   const [refusal, setRefusal] = useState<Refusal | null>(null);
   // The opening gone by (its number): on a phone the stage's line waits for it, as the short stage holds one of them.
@@ -1330,7 +1371,8 @@ export function Fight(props: Props) {
   const course = courseOf(o);
   const place = course?.place ?? "fell";
   // Until the replay has folded the fight's start in, nothing of it is drawn but the ground: no foe, no card, no number.
-  const bare = useRef(false);
+  const bare = useRef(false), won = useWon(v === null), health = m.view?.inner.hp ?? 0;
+  useHeart(!busy && v !== null && health > 0 && isLow(health, o?.inner.run.maxHp ?? 0));
   if (o === null || enc === null) return <div data-region="fight" style={FIGHT}>{bar}</div>;
   if (v === null) {
     bare.current = true;
@@ -1479,7 +1521,7 @@ export function Fight(props: Props) {
   const heroNext = after !== null && (after.hero.next !== hp || after.hero.block !== v.block || after.hero.kept > 0 || dark > 0) ? after : null;
   return (
     <SheetRoom.Provider value={phone?.phone.sheet ?? null}>
-    <div data-region="fight" data-was-bare={bare.current ? "" : undefined} style={FIGHT}>
+    <div data-region="fight" data-was-bare={bare.current ? "" : undefined} data-won={won === null ? undefined : ""} style={won === null ? FIGHT : { ...FIGHT, ["--won-after" as never]: `${Math.round(won)}ms`, ["--won-ms" as never]: `${Math.round(HAND_SINKS * hurry)}ms` }}>
       {bare.current && <style>{COMES_CSS}</style>}
       <UnderSheet phone={phone !== null} open={(m.aim ?? m.peek ?? null) !== null}>
       <CutFace place={place} l={l} />

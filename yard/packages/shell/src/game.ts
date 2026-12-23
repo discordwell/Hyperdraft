@@ -1583,6 +1583,8 @@ export type BedHand = {
   end(over: number): void;
   /** They are not over after all, for what ended them was taken back: they begin again. */
   again(): void;
+  /** A sound of the game's own that no cue, page or touch asks for: one it times itself while nothing plays. */
+  play(a: SoundAsk): void;
 };
 
 /**
