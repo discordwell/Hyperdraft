@@ -1,0 +1,43 @@
+--- a/yard/packages/wiki/src/site/assets.ts
++++ b/yard/packages/wiki/src/site/assets.ts
+@@ -609,7 +609,9 @@
+     if (stack[level] && stack[level].anchor === el) return;
+     drop(level);
+     var g = t.g && glyphs[t.g] ? '<svg viewBox="0 0 24 24" aria-hidden="true">' + glyphs[t.g] + "</svg>" : "";
+-    box.innerHTML = '<span class="tip-k">' + esc(t.k) + '</span><span class="tip-n">' + g + esc(t.n) + "</span><p>" + (t.h || esc(t.d)) + "</p>" + (t.f ? '<p class="tip-f">' + esc(t.f) + "</p>" : "");
++    // The page's sprite holds the glyphs of its own words, and may hold none of a tip's.
++    var said = t.h ? t.h.replace(/<use href="#g-([\\w-]+)"><\\/use>/g, function (_, name) { return glyphs[name] || ""; }) : esc(t.d);
++    box.innerHTML = '<span class="tip-k">' + esc(t.k) + '</span><span class="tip-n">' + g + esc(t.n) + "</span><p>" + said + "</p>" + (t.f ? '<p class="tip-f">' + esc(t.f) + "</p>" : "");
+     // The table's links are from the site's root; this page may sit deeper.
+     box.querySelectorAll("a[href]").forEach(function (a) { a.setAttribute("href", root + a.getAttribute("href")); });
+     box.hidden = false;
+@@ -709,7 +711,7 @@
+     var s = 0;
+     for (var i = 0; i < terms.length; i++) {
+       var t = terms[i], hit = false;
+-      if (item.title === t) { s += 30; hit = true; }
++      if (item.title === t || item.title === "the " + t) { s += 30; hit = true; }
+       else if (item.title.indexOf(t) === 0) { s += 15; hit = true; }
+       else if (item.title.indexOf(t) > 0) { s += 8; hit = true; }
+       for (var j = 0; j < item.words.length && !hit; j++) if (item.words[j].indexOf(t) === 0) { s += 2; hit = true; }
+--- a/yard/packages/wiki/src/site/pages.ts
++++ b/yard/packages/wiki/src/site/pages.ts
+@@ -178,7 +178,8 @@
+     crumbs: [["index.html", "Wiki"]],
+     // The order of play is linked only where some rule is one of it (a game's modules may mark none).
+     lede: `New here? Read the ${a(from, "differ.html", "quick start")}.${hasOrder(model) ? ` For <span class="badge badge-order">Timing</span> questions, check the ${a(from, "order.html", "order of play")}.` : ""}`,
+-    body: `<ol class="toc">${items}</ol>`,
++    // One section is no list to choose from: its rules stand here.
++    body: model.book.sections.length === 1 ? ruleList(model, from, model.book.sections[0]!.rules) : `<ol class="toc">${items}</ol>`,
+   });
+ }
+ 
+@@ -1215,7 +1216,7 @@
+   for (const c of model.cases) add(casePath(c), casePage(model, c));
+   if (model.flags.length > 0) add(flagsPath(), flagsPage(model));
+   if (model.people.length > 0) add("people.html", peoplePage(model));
+-  for (const f of Object.values(model.game.content.favors ?? {})) search.push({ t: `${f.name} owes you one`, k: "People", u: `people.html#owes-${slugOf(f.id)}`, x: favorText(model, f), m: "favor owes ask" });
++  if (model.people.length > 0) for (const f of Object.values(model.game.content.favors ?? {})) search.push({ t: `${f.name} owes you one`, k: "People", u: `people.html#owes-${slugOf(f.id)}`, x: favorText(model, f), m: "favor owes ask" });
+   if ((model.own.runParts ?? []).length > 0) {
+     add(RUN_PATH, runPage(model));
+     search.push({ t: runTitle(model), k: "The run", u: RUN_PATH, x: "", m: (model.own.runParts ?? []).map((p) => p.title).join(" ") });
