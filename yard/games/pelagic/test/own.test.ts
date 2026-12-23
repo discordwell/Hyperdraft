@@ -617,6 +617,17 @@ describe("Carmine", () => {
     }
   });
 
+  it("nothing hurts him for the rest of the turn he falls in, and the orders the game sets send nobody after him; the next turn hurts", () => {
+    const w = alone(carmine(["grouper^3", "moray^3", "rockfish^3"], 1));
+    const up = fallView(w.es, w.s).hunter!.second!.now;
+    const strikers = (text: string): number => parsed(text).filter((o) => o.kind === "s").length;
+    expect(fallEndTurn.menu(w.es).map(strikers)).toContain(1);
+    const heard = saidAs(w, () => w.take({ t: "endTurn", payload: w.s.followers.map((f) => `${f.id}:s`).join(",") }));
+    expect([heard.filter((x) => x.includes("does not find")).length, w.es.enc.enemies.map((e) => [e.hp, e.maxHp])]).toEqual([2, [[up, up]]]);
+    w.take({ t: "endTurn", payload: w.s.followers.map((f) => `${f.id}:s`).join(",") });
+    expect(w.es.enc.enemies[0]!.hp).toBeLessThan(up);
+  });
+
   it("rises as he falls with his pack in him, and eats two a turn and one more for each; nothing more comes to him", () => {
     const w = carmine(["fry", "fry", "fry", "grouper^3", "moray", "rockfish"], 1);
     // Two of the three are blocked, and the third fells him.

@@ -11,11 +11,11 @@ import type { ActionDef, CardId, EncSim, EnemyState, Game, RelicId } from "../..
 import { actionDef, enemyDef, enemyId } from "../../../../packages/core/src/index.ts";
 import type { Colour, FallCase, FallState, FoeEv, Follower, OwnRule } from "../types.ts";
 import { COLOURS, FALL } from "../types.ts";
-import { cardByUid, cardOf, caseOf, comesOn, faceAt, foeOf, idOf, moreCome, wholeCost } from "./data.ts";
+import { cardByUid, cardOf, caseOf, comesOn, faceAt, foeOf, idOf, keepsakeWords, moreCome, wholeCost } from "./data.ts";
 import { allMine, foeRead, has, hunterOf, keepsakeStatic, kinOf, kinPower, powerOf, toughnessOf } from "./floor.ts";
 import { ROSE } from "./ledger.ts";
 import type { Deeds, With, Yield } from "./middling.ts";
-import { NOTHING, deedsOf, keepsakeYield, plus, priceOf } from "./middling.ts";
+import { NOTHING, NOTHING_DONE, deedsOf, keepsakeInks, keepsakeYield, plus, priceOf } from "./middling.ts";
 import { costNow, eachRise, less, offNow } from "./mana.ts";
 import { BARE, EATEN, HELD, LOOSE, PACK, SHUT, WOKE, ringPlaces, strikesLeft } from "./own.ts";
 import { TURNED, onHealth, secondOf } from "./foes.ts";
@@ -65,7 +65,6 @@ function patternRead(es: EncSim, enemy: string): Pattern {
 const WAITS: Act = { strikes: [], eats: 0, grows: 0, rakes: 0, tails: false, stirs: 0, swallows: false };
 const actAt = (p: Pattern, i: number): Act => (i < p.opener.length ? p.opener[i]! : (p.cycle[(i - p.opener.length) % Math.max(1, p.cycle.length)] ?? WAITS));
 
-const NOTHING_DONE: Deeds = { played: NOTHING, strikes: NOTHING, guards: NOTHING, sinks: NOTHING, again: NOTHING, joined: NOTHING };
 
 // ---- the rough fight ----------------------------------------------------------------------------------------------------------
 
@@ -118,6 +117,9 @@ type Ahead = {
   /** All the sources her deck has, wherever they lie. */
   readonly most: number;
   readonly inks: number;
+  /** What comes of her ink beside its clouds, from the tricks and keepsakes she has; and whether a source's cloud is all three. */
+  readonly inked: Yield;
+  readonly allClouds: boolean;
   readonly hand: readonly Held[];
   readonly mean: Mean;
   readonly arms: Yield | null;
@@ -158,7 +160,7 @@ function heldOf(es: EncSim, s: FallState, uid: number, kin: With): Held | null {
   const cost = wholeCost(asks);
   const body: Body | null = face.body === undefined ? null
     : { power: face.body.power + grown, toughness: face.body.toughness + grown, young: 0, whole: null, printed: face.body.power, deeds, stung: 0, fresh: true, busy: false, up: card.data.kind === "follower" && face.keywords.some((k) => k.kw === "rise") ? Math.max(0, cost - eachRise(es, s)) : null, card: face.body.toughness };
-  return { cost, pips: asks.pips, body, deeds, worth: worthOf(face.body === undefined ? null : body, deeds) };
+  return { cost, pips: asks.pips, body, deeds, worth: worthOf(face.body === undefined ? null : body, deeds) + INKS * priceOf(deeds.inks.does) };
 }
 /** What a card does for her over a few rounds, in health. */
 const worthOf = (body: { readonly power: number; readonly toughness: number } | null, d: Deeds): number =>
@@ -245,10 +247,13 @@ function aheadOf(es: EncSim, s: FallState, hunter: EnemyState): Ahead {
   hand.sort((a, b) => b.cost - a.cost || b.worth - a.worth);
   let arms: Yield | null = null;
   let heard = NOTHING;
+  let inked = NOTHING;
+  for (const w of keepsakeWords(es.game, es.run)) if (w.on.ink !== undefined) inked = plus(inked, keepsakeInks(es.game, w.key, kin));
   for (const k of s.kept) {
     const d = deedsOf(es.game, k.key, k.tier, kin);
     arms = plus(arms ?? NOTHING, d.strikes);
     if (d.joined !== NOTHING) heard = plus(heard, d.joined);
+    if (d.inks.does !== NOTHING) inked = plus(inked, d.inks.does);
   }
   const tuning = fallTuning(es.game);
   return {
@@ -261,7 +266,7 @@ function aheadOf(es: EncSim, s: FallState, hunter: EnemyState): Ahead {
     kin: kinOf(es).map((e) => ({ power: kinPower(es, s, e), health: e.maxHp, pattern: patternRead(es, e.enemy), taken: e.cursor.taken, tapped: foeRead(s, e.uid).tapped, shell: foeOf(es.game, e.enemy)?.shell ?? 0 })),
     coming,
     mine: allMine(s).map((f) => bodyOf(es, s, f, kin)),
-    food: s.fall, mana: s.sources.length + s.stones.n, colours, sources, most: s.sources.length + s.stones.n + sources + mean.left, inks: s.ledger.fight.inks, hand, mean, arms, heard, cheaper: eachRise(es, s), floor: tuning.floor, draws: tuning.draw.perTurn,
+    food: s.fall, mana: s.sources.length + s.stones.n, colours, sources, most: s.sources.length + s.stones.n + sources + mean.left, inks: s.ledger.fight.inks, inked, allClouds: keepsakeStatic(es, s, "ink_source_all") > 0, hand, mean, arms, heard, cheaper: eachRise(es, s), floor: tuning.floor, draws: tuning.draw.perTurn,
     leads: leadsOf(es, s),
     sails: keepsakeStatic(es, s, "sails") > 0, back: backOf(es, s, kin),
     dazzles: { kin: keepsakeStatic(es, s, "dazzles_kin"), fills: keepsakeStatic(es, s, "dazzles_fill") > 0, hits: keepsakeStatic(es, s, "dazzles_hit") },
@@ -286,6 +291,12 @@ const HAD = 0.75;
 const PER_TURN = 1;
 /** A ready follower eats where its power is less than this for each round the fight still lasts. */
 const PATIENCE = 0.4;
+/** She lays no more sources than this while an ink with one does more. */
+const RICH_MANA = 3;
+/** How often in the rest of a fight she inks with something that waits for it. */
+const INKS = 2;
+/** What an ink is worth to her in health, to be weighed against the cards it takes: each cloud (a ghost), each that is of all three colours, and each card it takes. */
+const CLOUD = { ghost: 1.5, all: 6, card: 2.5 } as const;
 /** How much of a position's worth is the plain sum of what lies there (`counted`), beside the fight played out from it: a small gain then always shows. */
 const COUNTED = 0.3;
 /** What a point of power and of toughness gone for the fight is worth in health to her, for each round the one that bites still lives. */
@@ -347,6 +358,7 @@ function playedOut(es: EncSim, a: Ahead, price: number, lot: Lot, holds = 0): Ou
   const fallen: Body[] = [];
   let hits = 0;
   let inks = a.inks;
+  let { arms, inked } = a;
   let stops = 0;
 
   let back = a.back;
@@ -398,6 +410,21 @@ function playedOut(es: EncSim, a: Ahead, price: number, lot: Lot, holds = 0): Ou
       }
     }
   }
+  /** Her next ink: how many cards it takes and how often each does its thing, what comes of it beside, and whether it does more than the cards it takes would. */
+  const inkNow = (): { readonly take: number; readonly times: number; readonly does: Yield; readonly rich: boolean } => {
+    let times = 1;
+    let take = inks + 1;
+    let does = inked;
+    for (const b of mine) {
+      if (b.deeds.inks === NOTHING_DONE.inks) continue;
+      if (b.deeds.inks.twice) times = 2;
+      take -= b.deeds.inks.fewer;
+      if (b.deeds.inks.does !== NOTHING) does = plus(does, b.deeds.inks.does);
+    }
+    take = Math.max(1, take);
+    const all = a.allClouds ? Math.min(take, heldSources) : 0;
+    return { take, times, does, rich: times * (CLOUD.all * all + CLOUD.ghost * (take - all)) + priceOf(does) > CLOUD.card * take + 1 };
+  };
   const biggest = (): Body | null => {
     let best: Body | null = null;
     for (const x of mine) if (best === null || x.power + x.toughness > best.power + best.toughness) best = x;
@@ -462,7 +489,7 @@ function playedOut(es: EncSim, a: Ahead, price: number, lot: Lot, holds = 0): Ou
       b.stung -= 1;
     }
     hits = kept = stops = 0;
-    if (a.arms !== null) gives(a.arms, 1, null);
+    if (arms !== null) gives(arms, 1, null);
     if (back !== null) {
       const again: Body = back;
       back = null;
@@ -472,7 +499,8 @@ function playedOut(es: EncSim, a: Ahead, price: number, lot: Lot, holds = 0): Ou
     // Mana, the draw, and what she casts: her hand first, the dearest she can, then the middling card.
     heldSources += a.draws * a.mean.sources;
     cards += a.draws * (1 - a.mean.sources);
-    if (heldSources >= 1 && mana < a.most) {
+    const ink = inkNow();
+    if (heldSources >= 1 && mana < (ink.rich ? RICH_MANA : a.most)) {
       heldSources -= 1;
       mana += 1;
     }
@@ -486,6 +514,11 @@ function playedOut(es: EncSim, a: Ahead, price: number, lot: Lot, holds = 0): Ou
       i -= 1;
       left -= c.cost;
       if (c.body !== null) joins({ ...c.body });
+      else {
+        // One that stays with her for the fight.
+        if (c.deeds.strikes !== NOTHING) arms = plus(arms ?? NOTHING, c.deeds.strikes);
+        if (c.deeds.inks.does !== NOTHING) inked = plus(inked, c.deeds.inks.does);
+      }
       gives(c.deeds.played, 1, null);
       left += spare;
       spare = 0;
@@ -514,22 +547,42 @@ function playedOut(es: EncSim, a: Ahead, price: number, lot: Lot, holds = 0): Ou
       }
     }
 
-    // The ink takes what is not to be cast soon: sources past the next one, cards too dear for her next turn, and what heaps up.
-    const spareCards = Math.max(0, Math.floor(heldSources - 1)) + hand.filter((c) => c.cost > mana + 1 || c.worth <= 0).length + Math.floor(Math.max(0, cards - 1));
-    if (spareCards >= inks + 1) {
+    // The ink takes what is not to be cast soon: sources past the next one, cards too dear for her next turn, and what heaps up; or anything, where it does more than the cards would.
+    const spareSources = Math.max(0, Math.floor(heldSources - 1));
+    const spareCards = spareSources + hand.filter((c) => c.cost > mana + 1 || c.worth <= 0).length + Math.floor(Math.max(0, cards - 1));
+    const { take, times, does, rich } = inkNow();
+    if (rich ? heldSources + cards + hand.length >= take : spareCards >= take) {
       inks += 1;
-      let take = inks;
-      const sourcesIn = Math.min(take, Math.max(0, Math.floor(heldSources - 1)));
+      let still = take;
+      const sourcesIn = Math.min(still, rich ? heldSources : spareSources);
       heldSources -= sourcesIn;
-      take -= sourcesIn;
-      for (let i = hand.length - 1; i >= 0 && take > 0; i--)
-        if (hand[i]!.cost > mana + 1 || hand[i]!.worth <= 0) {
+      still -= sourcesIn;
+      if (rich) {
+        const some = Math.min(still, cards);
+        cards -= some;
+        still -= some;
+      }
+      for (let i = hand.length - 1; i >= 0 && still > 0; i--)
+        if (rich || hand[i]!.cost > mana + 1 || hand[i]!.worth <= 0) {
           hand.splice(i, 1);
-          take -= 1;
+          still = Math.max(0, still - 1);
         }
-      cards -= take;
-      for (let i = 0; i < inks; i++) if (mine.length < places) mine.push(small(0, 3));
+      cards -= still;
+      for (let i = 0; i < take * times; i++) if (mine.length < places) mine.push(small(0, 3));
       else hits += 1;
+      const bright = a.allClouds ? sourcesIn * times : 0;
+      if (bright > 0) {
+        hits += bright;
+        stops += bright;
+        for (const x of [...kin]) {
+          dark.add(x);
+          x.health -= Math.max(0, 3 - x.shell) * bright;
+          if (x.health > 0) continue;
+          kin.splice(kin.indexOf(x), 1);
+          food += 2;
+        }
+      }
+      gives(does, 1, null);
     }
 
     // What the hunt will do this round.
