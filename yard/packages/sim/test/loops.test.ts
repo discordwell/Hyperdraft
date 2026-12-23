@@ -4,6 +4,7 @@
 import { describe, expect, it } from "vitest";
 import { loopOf } from "@yard/core";
 import type { CardId, Game } from "@yard/core";
+import { noir as harrow } from "@yard/content-noir";
 import { probe1 } from "../../content-probe/src/index.ts";
 import { LoopFinder, applyOverrides, manifestOf } from "../src/index.ts";
 import { endlessLines } from "../src/loops-run.ts";
@@ -47,6 +48,41 @@ describe("a turn without end", () => {
     expect(free.content.cards["k12" as CardId]).toMatchObject({ base: { effect: [{ op: "damage" }, { op: "applyStatus", status: "grit", target: { sel: "chosen" } }] } });
     expect(endless(free, "k13", "k13")).toBeNull();
     expect(endless(free, "k13", "k13", "k12")).toEqual(["k12", "k13", "k13"]);
+  });
+});
+
+describe("Harrow, as a run can have it at the end of Act 1", () => {
+  // The starting deck with two of its cards taken out, as many as a run has had out by then, and the two cards that are
+  // made better first; and beside it the sets the search found (2026-12-23) that went round and added something in most
+  // deals. Two of a card the deck has are that one and a copy.
+  const DECK = ["case_file+", "shot_of_rye+", "jab", "jab", "duck", "gumshoe", "snoop", "sweet_talk", "hangover"];
+  const FOUND = [
+    ["case_file+", "cheap_shot+"], ["case_file+", "fire_escape+"], ["case_file+", "loose_lips"], ["case_file+", "spare_no_expense"], ["case_file+", "weed_out+"], ["case_file+", "run_for_it+"],
+    ["three_card_monte+", "connections"], ["night_owl", "night_owl", "lateral_thinking", "cheap_shot+"], ["pick_the_lock", "ace_in_the_hole", "cheap_shot+"],
+    ["pick_the_lock", "pick_the_lock+", "relic two_headed_coin"], ["pick_the_lock", "pick_the_lock+", "connections"], ["pick_the_lock", "pick_the_lock+", "relic matchbook"], ["pick_the_lock", "pick_the_lock+", "run_for_it+"], ["pick_the_lock", "pick_the_lock", "spotter"],
+    ["ace_in_the_hole", "ace_in_the_hole", "relic two_headed_coin"], ["ace_in_the_hole", "ace_in_the_hole", "fire_escape+", "rough_up"], ["ace_in_the_hole+", "ace_in_the_hole+", "loose_lips+", "loose_lips+"], ["ace_in_the_hole", "ace_in_the_hole+", "three_card_monte+", "inside_man"],
+    ["three_card_monte+", "three_card_monte+", "relic matchbook"], ["three_card_monte+", "three_card_monte+", "connections"], ["three_card_monte+", "three_card_monte+", "relic two_headed_coin"],
+    ["loose_thread+", "loose_thread+", "relic two_headed_coin"], ["loose_thread+", "loose_thread+", "lateral_thinking", "relic two_headed_coin"], ["loose_thread+", "loose_thread+", "relic matchbook"], ["loose_thread+", "loose_thread+", "connections"],
+    ["night_owl", "night_owl", "relic two_headed_coin"], ["night_owl", "night_owl", "relic matchbook"], ["night_owl", "night_owl", "connections"],
+    ["clean_slate+", "clean_slate+", "relic two_headed_coin"], ["clean_slate+", "clean_slate+", "relic matchbook"], ["clean_slate+", "clean_slate+", "connections"],
+  ];
+  const goesRound = (game: Game): readonly string[] => {
+    const finder = new LoopFinder(game);
+    finder.measure(1);
+    // In most deals: a set that needs the one lucky order is no way to play. Two Clean Slates have one, for they Exhaust
+    // four cards of the deck to come round.
+    return FOUND.filter((own) => [7, 8, 9].filter((seed) => finder.endless([...DECK, ...own], 6, seed, 80) !== null).length >= 2).map((own) => own.join(" & "));
+  };
+
+  it("lets no set the search found go round and add something, now that a card which draws more than itself for nothing is played once a turn", { timeout: 120_000 }, () => {
+    expect(goesRound(harrow)).toEqual([]);
+  });
+
+  it("would see one: most of them do where those cards come back in their turn", { timeout: 120_000 }, () => {
+    const again = Object.values(harrow.content.cards).flatMap((c) =>
+      c.type === "junk" ? [] : (["base", "upgraded"] as const).flatMap((f) => (c[f].keywords.includes("onceATurn") ? [{ path: ["cards", c.id, f, "keywords"], value: c[f].keywords.filter((k) => k !== "onceATurn") }] : [])));
+    expect(again.length).toBeGreaterThan(0);
+    expect(goesRound(applyOverrides(harrow, { tuning: [], content: again })).length).toBeGreaterThan(FOUND.length / 2);
   });
 });
 

@@ -47,6 +47,7 @@ function landed(events: readonly EventBlock[]): Landed {
   let next = false;
   let drawn = false;
   let over = false;
+  let traded = false;
   const walk = (entries: readonly LogEntry[], inTurn: boolean): void => {
     for (const x of entries) {
       if (isBlock(x)) walk(x.children, inTurn || x.block === "enemyTurn");
@@ -58,8 +59,13 @@ function landed(events: readonly EventBlock[]): Landed {
     if (next && e.e === "cardMoved") drawn = true;
     // What he sleeps off once the case is over is the day's, not the turn's: Strand's second cuff ends it with 20 more health.
     if (e.e === "encounterEnded") over = true;
+    // Changing places with the Man in the Glass is no blow: the page says it beside the tag, not in it.
+    if (e.e === "mech" && e.ev === "trade") traded = true;
     if (inTurn && e.e === "hit" && e.target.unit === "player") hits.push(e.amount);
-    if (!drawn && !over && e.e === "hp" && e.unit.unit === "player") lost -= e.delta;
+    if (!drawn && !over && e.e === "hp" && e.unit.unit === "player") {
+      if (!traded) lost -= e.delta;
+      traded = false;
+    }
   };
   walk(events, false);
   // More health than he had is no loss: a case closed gives him some back.

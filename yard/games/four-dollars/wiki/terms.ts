@@ -115,7 +115,7 @@ function rolesIn(value: unknown): RoleOf[] {
 function cardRoles(def: CardDef, tier: number): RoleOf[] {
   if (def.type === "junk") return [{ term: "junk", role: "makes" }];
   const face = tier > 0 ? def.upgraded : def.base;
-  return [...face.keywords.map((k): RoleOf => ({ term: k, role: "makes" })), ...(face.spent === undefined ? [] : [{ term: "spent", role: "makes" } as const]), ...rolesIn([face.effect, face.spent ?? [], "passives" in face ? face.passives : []])];
+  return [...face.keywords.map((k): RoleOf => ({ term: k === "onceATurn" ? "once-a-turn" : k, role: "makes" })), ...(face.spent === undefined ? [] : [{ term: "spent", role: "makes" } as const]), ...rolesIn([face.effect, face.spent ?? [], "passives" in face ? face.passives : []])];
 }
 
 /** The pack read for its terms: cards at both levels, relics, and enemies' moves and reactions. */
@@ -319,6 +319,11 @@ export const terms: GameTerms = {
       id: "exhaust",
       short: "After you play it, the card is gone until the case ends.",
       page: ["It doesn't go to your discard pile, so you won't draw it again in this case.", "It is back in your deck for the next case.", "Spending a card never Exhausts it, because spending never does a card's text."],
+    }),
+    row({
+      id: "once-a-turn",
+      short: "After you play it, the card waits in your discard pile until your turn ends.",
+      page: ["If your discard pile is shuffled into your draw pile in the middle of the turn, this card stays behind, so you can't draw it and play it again.", "Next turn it is a card like any other."],
     }),
     row({
       id: "both",
@@ -845,6 +850,7 @@ export const terms: GameTerms = {
     "t:dead-symbols": ["dead symbols", "dead cards", "symbols gone", "symbols missing", "blank card", "no symbols"],
     "t:block": ["shield", "armor", "armour", "defend", "defense", "defence", "protect"],
     "t:exhaust": ["one use", "used up", "removed from the fight"],
+    "t:once-a-turn": ["play it again", "why can't I draw it again"],
     "t:both": ["play and spend", "play and spend the same card"],
     "t:pocket": ["retain", "keep a card", "hold a card"],
     "t:paired": ["pairing", "combo", "next to each other", "adjacent"],

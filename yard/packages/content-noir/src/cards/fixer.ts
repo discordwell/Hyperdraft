@@ -38,8 +38,8 @@ const twoTimer: Passives = { triggers: [{ on: "turnStart", when: null, effect: [
 export const fixerCards: readonly CardDef[] = [
   {
     id: cardId("pick_the_lock"), name: "Pick the Lock", rarity: "common", archetype: "fixer", type: "skill", symbols: ["key"],
-    base: face(0, [ifPaired([draw(2)], [draw(1)])]),
-    upgraded: face(0, [{ op: "thisTurn", rule: "paired" }, ifPaired([draw(2)], [draw(1)])]),
+    base: face(0, [ifPaired([draw(2)], [draw(1)])], ["onceATurn"]),
+    upgraded: face(0, [{ op: "thisTurn", rule: "paired" }, ifPaired([draw(2)], [draw(1)])], ["onceATurn"]),
   },
   {
     id: cardId("inside_man"), name: "Inside Man", rarity: "common", archetype: "fixer", type: "skill", symbols: ["lens", "key"],
@@ -65,8 +65,8 @@ export const fixerCards: readonly CardDef[] = [
   },
   {
     id: cardId("ace_in_the_hole"), name: "Ace in the Hole", rarity: "uncommon", archetype: "fixer", type: "skill", symbols: ["lips", "key"],
-    base: face(0, [draw({ base: 0, per: 1, of: paired })], ["pocket"]),
-    upgraded: face(0, [draw({ base: 1, per: 1, of: paired })], ["pocket"]),
+    base: face(0, [draw({ base: 0, per: 1, of: paired })], ["pocket", "onceATurn"]),
+    upgraded: face(0, [draw({ base: 1, per: 1, of: paired })], ["pocket", "onceATurn"]),
   },
   {
     id: cardId("inside_job"), name: "Inside Job", rarity: "uncommon", archetype: "fixer", type: "skill", symbols: ["book"],
