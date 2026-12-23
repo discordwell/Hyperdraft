@@ -33,5 +33,5 @@ A Hummingbird has 1 Health. Three Debt on it are lost to the first Short Sale, s
 - Bull Run: a little worse for you, and the shortest match there is. An Overdraft in the first three turns helps most.
 - Bear Raid: even. Grizzly is the one you cannot get round: win before he comes, or Bluff him.
 - Old Money: a little better for you. Be fast: with an Elephant or a Monopoly on the floor you are late.
-- Vulture Fund: even. After Hours on whoever has just struck decides it.
+- Vulture Fund: even. Stock Split and Overdraft are your best cards here.
 - The Deep End: even. Your own bill costs you more than their attacks, so borrow only for a turn that takes something.
