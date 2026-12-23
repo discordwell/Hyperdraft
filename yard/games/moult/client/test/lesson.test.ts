@@ -172,7 +172,7 @@ describe("the lesson", () => {
     expect(seen).toBe(1);
     const state = open(), o = own.observe(state);
     expect(seen).toBe(1);
-    expect(o).toEqual(see(engine.starts![startOf(1)]!(1)).o);
+    expect(told(o)).toEqual(told(see(engine.starts![startOf(1)]!(1)).o));
     expect(open()).not.toBe(state);
   });
 
