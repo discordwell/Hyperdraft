@@ -2,7 +2,7 @@
 // Unit: run layer (U5).
 
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import type { CaseDef, EnemyDef } from "../../src/index.ts";
+import type { CaseDef, EnemyDef, NonEmpty, WaveDef } from "../../src/index.ts";
 import { actionId, cardId, enemyId, relicId, seed } from "../../src/ids.ts";
 import { effectiveCase, enemyMaxHp, symbolsWay, healAfterCase, healBetweenActs, leadLifespan } from "../../src/run/difficulty.ts";
 import { hasFlag, setFlag } from "../../src/run/flags.ts";
@@ -135,6 +135,13 @@ describe("souring (rule 148)", () => {
 
   it("rule 134: on Hard every wave's turn comes 1 turn earlier, never before turn 2", () => {
     expect(turns(effectiveCase(game, runAt("hard", 1), C("waves"), false))).toEqual([2, [2, 3], [3, 4], null]);
+  });
+
+  it("a wave only Hard has comes after the case's own there, and nowhere on Regular", () => {
+    const extra: CaseDef = { ...mkCase("extra", { waves: [null] }), hardWaves: mkCase("late", { waves: [2] }).waves as NonEmpty<WaveDef> };
+    const g = world({ cases: [...cases, extra], acts: [mkAct(), mkAct({ act: 2, coldOpens: ["cold"] }), mkAct({ act: 3, coldOpens: ["cold"] })] });
+    expect(turns(effectiveCase(g, sim(g, { difficulty: "hard" }).state.run, C("extra"), false))).toEqual([null, 2]);
+    expect(turns(effectiveCase(g, sim(g, { difficulty: "regular" }).state.run, C("extra"), false))).toEqual([null]);
   });
 
   it("rule 148: a soured case's waves come 1 turn earlier on top of Hard's, never before turn 2, and a coin whose two turns meet is one turn", () => {

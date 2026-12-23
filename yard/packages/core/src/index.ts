@@ -60,7 +60,7 @@ export * from "./engine/energy.ts";
 export * from "./engine/later.ts";
 export * from "./engine/public-sample.ts";
 export * from "./engine/staging.ts";
-export { callWave } from "./engine/waves.ts";
+export { callWave, toldWave, waveSlots } from "./engine/waves.ts";
 export { forecastTurn, payloadForecast } from "./engine/forecast.ts";
 export type { ForecastOpts, TurnForecast } from "./engine/forecast.ts";
 
