@@ -1324,8 +1324,10 @@ export class Director {
     r.flies = r.throws === "shot" && !this.reduced ? (b.flies ?? 0) : 0;
     // Struck in a move of its own that goes there: the move is its step out, its wind-up and its lunge.
     const move = this.moveAt(r, t);
-    r.carried = move?.plays === "goes";
+    r.carried = move?.plays === "goes" || b.own === true;
     if (move !== undefined && move.blows.length === 0 && move.aim.length === 0) move.aim = b.at;
+    // Its picture stands from the moment what it strikes with leaves it.
+    if (b.own === true && r.flies > 0 && r.pictured.has(this.strikePose(r, 1))) r.pose.cut(Math.max(t, blow - r.flies), this.strikePose(r, 1));
     if (r.carried) return;
     if (r.throws === null) {
       if (this.reduced) return;
@@ -1664,7 +1666,7 @@ export class Director {
         // Its weapon goes up for the blow's last 220 ms at most, stepping out or winding up.
         if (r.throws === "raise") r.pose.cut(Math.max(c.raise, c.blow - RAISE_MS), this.raisePose());
         // A pictured attack is held through the wind-up into the blow, where the figure has one (`pictureAttack`).
-        else this.pictureAttack(r, c.raise);
+        else if (r.looks.bursts === undefined) this.pictureAttack(r, c.raise);
         const big = r.weight === "heavy" || r.weight === "boss";
         // Drawn back fast to most of the way, then creeping the rest until the travel: still moving when it strikes.
         const fast = go * 0.6;
@@ -1946,7 +1948,7 @@ export class Director {
       if (more && !this.reduced && a.pose.at(t) === "contact") a.pose.cut(t + hs + 40, this.raisePose(), Math.min(this.blendMs(a, "contact", this.raisePose()), Math.max(60, dur - hs - 60)));
       // Home in its rest pose, blended from the blow's by how far its head goes (BRIEF 5.16).
       if (this.reduced) a.pose.cut(t + Math.max(dur, beat.reducedHold), a.rest);
-      else if (a.throws !== "sweep" || !more) a.pose.cut(t + dur, a.rest, this.blendMs(a, a.pose.final(), a.rest));
+      else if (a.throws !== "sweep" || !more) a.pose.cut(t + (a.looks.bursts === undefined ? dur : Math.min(dur, Math.max(hs, a.looks.bursts))), a.rest, a.looks.bursts === undefined ? this.blendMs(a, a.pose.final(), a.rest) : 0);
     }
     if (v !== undefined) this.rewind(v, t + hs + CLASS[v.weight].hold);
   }

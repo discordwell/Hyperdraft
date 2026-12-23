@@ -6,7 +6,7 @@
 import { useLayoutEffect, useRef, useSyncExternalStore } from "react";
 import type { GlyphSet } from "../../game.ts";
 import type { Effects, Item } from "./fx.ts";
-import type { NumberLook } from "./numbers.ts";
+import type { NumberLook, StampLook } from "./numbers.ts";
 import { ON_BODY, ease, poseAt } from "./fx.ts";
 
 export type FxLayerProps = {
@@ -15,6 +15,8 @@ export type FxLayerProps = {
   readonly glyphs: GlyphSet;
   /** The game's own picture of a number (`GameClient.numbers`). */
   readonly numbers?: Pick<NumberLook, "Draw">;
+  /** The game's own picture of a status gained (`GameClient.stamps`). */
+  readonly stamps?: Pick<StampLook, "Draw">;
 };
 
 /** The dark edge that keeps a number read over any picture under it (white on a white machine said nothing). */
@@ -99,6 +101,10 @@ export function FxLayer(props: FxLayerProps) {
         }
         if (t < it.from) return null;
         const f = (t - it.from) / Math.max(1, it.until - it.from);
+        if (it.kind === "stamp" && it.own !== undefined && props.stamps !== undefined) {
+          const { who, delta, pace } = it.own, { Draw } = props.stamps;
+          return <Draw key={it.id} who={who} glyph={it.glyph} delta={delta} age={(t - it.from) / pace} left={(it.until - t) / pace} />;
+        }
         if (it.kind === "stamp") {
           // Slams on large, holds, and drops toward the plate's chips as it shrinks.
           const slam = f < 0.3 ? 1 + 0.8 * (1 - ease(f / 0.3)) : f > 0.75 ? 1 - 0.4 * ((f - 0.75) / 0.25) : 1;

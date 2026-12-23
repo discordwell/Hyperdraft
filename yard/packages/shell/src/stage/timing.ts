@@ -96,7 +96,7 @@ export const beatTimings: { readonly [K in BeatKind]: (b: BeatOf<K>, c: TimingCt
   guard: (b, c) => fixed(c.level === "off" ? readMs(b.amount) : 180),
   heal: (b, c) => fixed(c.level === "off" ? readMs(b.amount) : 300),
   // One that goes down or off stamps nothing: its plate changes and the turn goes on.
-  status: (b, c) => (c.level === "off" ? fixed(readMs(b.delta)) : b.delta <= 0 ? fixed(STAMP.off) : { dur: STAMP.land + STAMP.hold + STAMP.drop, gap: STAMP.gap }),
+  status: (b, c) => (c.level === "off" ? fixed(readMs(b.delta)) : b.delta <= 0 ? fixed(STAMP.off) : b.ms !== undefined ? fixed(b.ms) : { dur: STAMP.land + STAMP.hold + STAMP.drop, gap: STAMP.gap }),
   arrive: (b, c) => (c.level !== "off" && b.by !== undefined ? ownMove(b.by) : fixed(c.level === "off" ? READ_MS : b.from === "floor" ? GETS_UP_MS : b.out === undefined ? 350 : 350 + DOORWAY.out + DOORWAY.blinks)),
   defeat: (b, c) => (c.level !== "off" && b.by !== undefined ? ownMove(b.by) : fixed(b.how === "down" ? (c.level === "off" ? READ_MS : GOES_DOWN.fall + GOES_DOWN.lies) : c.level === "off" ? 0 : defeatMs(b.how, b.weight))),
   // A pose shows at least half a second, unless its own move is shorter; what it does may start as it comes on.
@@ -108,7 +108,7 @@ export const beatTimings: { readonly [K in BeatKind]: (b: BeatOf<K>, c: TimingCt
   // It eases over beside whatever comes next.
   turned: () => fixed(0),
   // Cards fly overlapping, one every 90 ms; those of a whole hand, twice as close.
-  card: (b, c) => (c.level === "off" ? fixed(0) : b.quick === true ? { dur: 160, gap: 45 } : { dur: 200, gap: 90 }),
+  card: (b, c) => (c.level === "off" ? fixed(0) : b.own !== undefined ? { dur: b.own.ms, gap: b.own.gap } : b.quick === true ? { dur: 160, gap: 45 } : { dur: 200, gap: 90 }),
   cut: (_b, c) => fixed(c.level === "off" ? 0 : 300),
   hold: (b, c) => fixed(Math.max(0, b.ms) / (b.real === true ? (c.factor ?? 1) : 1)),
   // The game's own drawing moves with what comes next, unless the game holds for it; nothing waits for it at off.

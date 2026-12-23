@@ -18,7 +18,7 @@
 import type { Beat, CardPlayed, Clock, Delivered, FigureId, GameEvent, GameShape, MotionLevel, Point, Rect, Replayer, Size } from "../../game.ts";
 import { ATTR, attrIs } from "../../page.ts";
 import { HOME_MS } from "../timing.ts";
-import type { NumberLook, NumberOf, NumberSaid } from "./numbers.ts";
+import type { NumberLook, NumberOf, NumberSaid, StampLook } from "./numbers.ts";
 
 /** A pose of a flying card at one moment of the replay. */
 export type Key = { readonly t: number; readonly r: Rect };
@@ -41,7 +41,8 @@ export type Item =
    * the page is still `page`.
    */
   | { readonly kind: "pop"; readonly id: string; readonly of: NumberOf; readonly who: FigureId; readonly n: number; readonly at: Point; readonly room: number | null; readonly from: number; readonly until: number; readonly still: boolean; readonly force: number; readonly own?: { readonly r: Rect; readonly pace: number; readonly page: string | null }; readonly free?: true }
-  | { readonly kind: "stamp"; readonly id: string; readonly glyph: string; readonly at: Rect; readonly from: number; readonly until: number };
+  /** A status gained: the shell's stamp at `at`, or, where a game draws its own (numbers.ts `StampLook`), `own`, `pace` ms of the clock to one at Normal. */
+  | { readonly kind: "stamp"; readonly id: string; readonly glyph: string; readonly at: Rect; readonly from: number; readonly until: number; readonly own?: { readonly who: FigureId; readonly delta: number; readonly pace: number } };
 
 type CardBeat = Extract<Beat, { readonly beat: "card" }>;
 
@@ -191,6 +192,8 @@ export type EffectsOptions = {
   /** A game's own numbers (`GameClient.numbers`), and the page drawn now, which one that outlives its replay stands on. */
   readonly numbers?: Pick<NumberLook, "stands" | "place" | "then">;
   readonly page?: () => string | null;
+  /** A game's own picture of a status gained (`GameClient.stamps`). */
+  readonly stamps?: Pick<StampLook, "stands">;
 };
 
 /** The effects of one page: what flies and pops now, laid from the beats the replay delivers. */
@@ -205,6 +208,7 @@ export class Effects {
   private readonly stands: (who: FigureId) => Rect | null;
   private readonly numbers: EffectsOptions["numbers"];
   private readonly page: () => string | null;
+  private readonly stamps: EffectsOptions["stamps"];
   private items: Item[] = [];
   /** The replay's clock and the page's as they were last read together: a number goes on from there by the page's. */
   private read: { readonly t: number; readonly clock: number } | null = null;
@@ -226,6 +230,7 @@ export class Effects {
     this.stands = (who) => opts.stands?.(who) ?? this.locate(attrIs(ATTR.plateOf, who));
     this.numbers = opts.numbers;
     this.page = opts.page ?? (() => null);
+    this.stamps = opts.stamps;
     this.off = replay.subscribe((d) => this.onCue(d));
     const { plays } = opts;
     // Only a card seen in the hand flies out of it.
@@ -527,6 +532,11 @@ export class Effects {
       }
       case "status": {
         if (b.delta <= 0 || this.level() === "off") return;
+        if (this.stamps !== undefined) {
+          const pace = this.factor();
+          this.items.push({ kind: "stamp", id: this.id("stamp"), glyph: b.glyph, at: { x: 0, y: 0, w: 0, h: 0 }, from: t0, until: t0 + this.stamps.stands * pace, own: { who: b.who, delta: b.delta, pace } });
+          return;
+        }
         // Over the figure where its numbers are: one that has just run off left its plate where it was. A mark a game puts
         // off the page hides the numbers alone.
         const born = this.locate(attrIs(ATTR.numbersOf, b.who));
