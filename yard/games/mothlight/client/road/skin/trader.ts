@@ -23,8 +23,8 @@ export function clothArt(i: number, w: number, h: number, act: number, lit: bool
   const n = nights[act - 1]!, d = cut(i, w, h), id = `cloth-${i}-${lit ? "lit" : "out"}`, x = (t: number) => (t * w).toFixed(1), y = (t: number) => (t * h).toFixed(1);
   const seam = `M${x(0.5 + (i - 2) * 0.05)} 6Q${x(0.52)} ${y(0.5)} ${x(0.48 + (i - 2) * 0.05)} ${y(0.97)}`;
   const folds = `M${x(0.03)} ${y(0.05)}Q${x(0.07)} ${y(0.4)} ${x(0.035)} ${y(0.9)}M${x(0.965)} ${y(0.05)}Q${x(0.93)} ${y(0.5)} ${x(0.962)} ${y(0.92)}M${x(0.3)} ${y(0.03)}Q${x(0.26)} ${y(0.06)} ${x(0.2)} ${y(0.07)}M${x(0.7)} ${y(0.03)}Q${x(0.75)} ${y(0.06)} ${x(0.8)} ${y(0.07)}`;
-  // Mended at a corner: a scrap of other cloth, sewn on.
-  const patch = i % 2 === 0 ? `<g transform="translate(${x(0.07)} ${y(0.905)}) rotate(${i * 6 - 9})"><path d="M0 2L31-1L36 17L5 23Z" fill="${lit ? LIT.edge : n.far}" fill-opacity="${lit ? 0.7 : 0.9}"/><path d="M4-3l1 7M14-4l1 7M24-5l1 7M32 5l7-1M33 12l7-1M28 16l1 7M17 18l1 7M8 19l1 7M-2 8l7-1M0 16l7-1" stroke="${lit ? LIT.hem : n.haze}" stroke-width="1.700" stroke-opacity=".75" stroke-linecap="round"/></g>` : "";
+  // Mended at a corner, clear of the price in words: a scrap of other cloth, sewn on.
+  const patch = i % 2 === 0 ? `<g transform="translate(${x(0.045)} ${y(0.918)}) rotate(${i * 6 - 9}) scale(0.62)"><path d="M0 2L31-1L36 17L5 23Z" fill="${lit ? LIT.edge : n.far}" fill-opacity="${lit ? 0.7 : 0.9}"/><path d="M4-3l1 7M14-4l1 7M24-5l1 7M32 5l7-1M33 12l7-1M28 16l1 7M17 18l1 7M8 19l1 7M-2 8l7-1M0 16l7-1" stroke="${lit ? LIT.hem : n.haze}" stroke-width="1.700" stroke-opacity=".75" stroke-linecap="round"/></g>` : "";
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${w} ${h}" width="100%" height="100%" style="display:block;overflow:visible"><defs>${lit
     ? `<radialGradient id="${id}" gradientUnits="userSpaceOnUse" cx="${x(0.5)}" cy="${y(0.46)}" r="${(h * 0.62).toFixed(1)}"><stop offset="0" stop-color="${LIT.heart}"/><stop offset=".62" stop-color="${LIT.heart}"/><stop offset=".8" stop-color="${LIT.glow}"/><stop offset="1" stop-color="${LIT.edge}"/></radialGradient>`
     : `<linearGradient id="${id}" x1="0" y1="0" x2=".3" y2="1"><stop offset="0" stop-color="${n.far}"/><stop offset="1" stop-color="${n.near}"/></linearGradient>`}</defs>
@@ -93,7 +93,7 @@ export const traderStyle = `
 .trader-said{position:absolute;display:grid;justify-items:center;align-content:start;text-shadow:${shadowText};color:var(--pale)}
 .trader-said b{font-family:var(--font-display);font-weight:400;display:flex;flex-wrap:wrap;justify-content:center;align-items:baseline;column-gap:12px;line-height:1.1;white-space:nowrap}
 .trader-said b>span{font-size:0.84em;color:var(--warm)}
-[data-out] .trader-said b>span{color:var(--soft)}
+[data-out] .trader-said b>span{color:color-mix(in srgb,var(--soft),var(--pale) 50%)}
 [data-out] .trader-find{filter:brightness(.62) saturate(.8)}
 .trader-said .rule{display:block;text-wrap:balance}
 .trader-rail i{position:absolute;width:30px;height:58px;margin-left:-15px;transform-origin:50% 0}
