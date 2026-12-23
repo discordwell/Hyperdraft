@@ -175,11 +175,11 @@ const KEEPSAKES: Readonly<Record<string, readonly Held[]>> = {
   "whale-tooth": [[{ floor: ["rockfish^5", "krill^3"], health: 7 }, (w) => { const card = w.follower("rockfish").card!; w.end([["rockfish", "s"]]); expect(fallRunOf(w.state.run).next).toEqual({ [card]: 2 }); }, {}]],
 
   // ---- the bosses' own
-  // Your first striker each turn has Through, and +1 power for each turn of the fight so far. (It is turn 2.)
+  // Your first striker each turn has Through, and +2 power for each turn of the fight so far. (It is turn 2.)
   "bill-chip": [
-    [{ floor: ["goatfish", "goatfish"] }, (w) => w.end([["goatfish", "s"], ["goatfish", "s"]]), { dealt: 1 + 2 + 1 }],
-    // Of the Grenadier's 4 a squid stops 2, and 1 is lost at it.
-    [{ floor: ["grenadier"], kin: ["kin-squid-1"] }, (w) => w.end([["grenadier", "s"]]), { dealt: 2 + 2 - 2 - 1, kin: [], floor: [] }],
+    [{ floor: ["goatfish", "goatfish"] }, (w) => w.end([["goatfish", "s"], ["goatfish", "s"]]), { dealt: 1 + 4 + 1 }],
+    // Of the Grenadier's 6 a squid stops 2, and 1 is lost at it.
+    [{ floor: ["grenadier"], kin: ["kin-squid-1"] }, (w) => w.end([["grenadier", "s"]]), { dealt: 2 + 4 - 2 - 1, kin: [], floor: [] }],
   ],
   // The first of your follower cards to sink each turn comes back to your hand as your next turn starts, and costs nothing that turn. A fry has no card, so it is not the first.
   "torn-sail": [[{ floor: ["fry", "rockfish", "goatfish"], hand: ["let-go", "let-go", "let-go"], deck: ["nip", "scraps", "krill"] }, (w) => w.cast("let-go", { name: ["fry"] }).cast("let-go", { name: ["rockfish"] }).cast("let-go", { name: ["goatfish"] }).end().cast("rockfish"), { paid: 0, hand: ["nip", "scraps"] }]],
