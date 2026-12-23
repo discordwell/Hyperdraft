@@ -113,6 +113,27 @@ MANUAL = (
     ), (
         ("Can a card I put back come straight back?", "No. The new ones are drawn first. If your deck holds a second copy, that one can come."),
     ), "test_the_start_as_the_wiki_tells_it"),
+    ("signs", "The signs", (
+        "Point at a sign, or rest a finger on it, to read what it says there and why.",
+        "Numbers: {{mana:{THREE}}}mana, {{attack:{THREE}}}Attack, {{life:{THREE}}}Health, {{plate:{THREE}}}Armor, {{uses:{TWO}}}blows left in a weapon.",
+        "Not as printed: {{mana:{TWO}:down}}{{attack:{THREE}:up}}gold is better, {{mana:{THREE}:up}}{{attack:{ONE}:down}}red is worse, and the small point "
+        "says more or less. {{mana:{THREE}:next}}Unlit is the mana of a turn still to come.",
+        "At a hero: {{deals:{THREE}}}so much the other side can deal to him in its turn, {{adds:+{TWO}}}so much more with one card out of its fire, "
+        "{{kills:{THREE}}}and it kills him.",
+        "On the edge of a card: {{flame}}Ember, {{shines}}Glow, {{jaws}}Trap.",
+        "On a spell: {{spark:{THREE}}}damage, {{all:{TWO}}}damage to many, {{skull}}destroys one, {{splinters}}destroys all but one, {{snow}}freezes, "
+        "{{body:{TWO}}}summons, {{up:+{TWO}/+{TWO}}}makes larger, {{sword:+{ONE}}}gives Attack, {{heart:{THREE}}}heals, {{guard:{THREE}}}gives Armor, "
+        "{{card:{TWO}}}draws, {{back}}takes back, {{molten}}melts.",
+        "On a minion: {{drop}}Lifesteal, {{venom}}Poison, {{gust}}Windfury, {{dash}}Rush, {{gallop}}Charge, {{bell}}it does something while it stands there, "
+        "{{broken}}it does something when it dies.",
+        "Round a minion: {{aglow}}it can attack now, {{iron}}Taunt, {{double}}Shield, {{curtain}}Stealth, {{frost}}frozen, {{cracked}}hurt.",
+        "In a hearth: {{blind}}a Trap of theirs, {{grille}}one of yours, both face down, {{lit}}a Glow that works, {{taken}}the next draw takes this stone back.",
+        "In the kiln: {{kindle}}one card you may still burn. By the button: {{sun}}your turn, {{moon}}theirs.",
+    ), (
+        ("What is the small number that comes over another?", "What that one will be after the move you are about to make."),
+        ("What if a spell counts something?", "The number on it is what it comes to if you play it now."),
+        ("Why is the diamond on a card dark?", "You do not have the mana for it now."),
+    ), "test_the_signs_as_the_wiki_tells_it"),
 )
 
 # term, sentence, the test that plays it
