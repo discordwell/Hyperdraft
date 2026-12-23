@@ -204,8 +204,10 @@ export function fightOut(kept: Kept, at: number, things: readonly string[], bot:
     if (!r.ok) throw new Error("a legal action was rejected");
     hear(r.events);
     if (r.state.screen.screen === "encounter" && grip(r.state) < grip(s)) grips++;
+    const turn = s.screen.enc.turn;
     s = r.state;
-    if (a.t === "endTurn" && s.screen.screen === "encounter") {
+    // Under Double Set a landing leaves the turn hers.
+    if (s.screen.screen === "encounter" && s.screen.enc.turn > turn) {
       turns++;
       if ((s.screen.enc.mech![LINE] as unknown as LineState).rode) rides++;
     }

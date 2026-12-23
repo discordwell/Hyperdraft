@@ -882,6 +882,10 @@ export type LineTuning = {
     readonly bailPer: number;
     /** Cargo Shorts: the cards fewer she draws each turn. */
     readonly cargoFewer: number;
+    /** The cards more she draws on a fight's first turn under them, in place of the fewer: the pocket starts full. */
+    readonly cargoFirst: number;
+    /** Unbending Plate: the Block a fight starts with. */
+    readonly plateBlock: number;
     /** Blood Tape: the health each energy she is short of takes. */
     readonly bloodPer: number;
     /** The Sponsor's Sticker: the coin a fight takes, and the energy it gives every turn of it. */

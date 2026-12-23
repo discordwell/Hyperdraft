@@ -322,9 +322,9 @@ export const PART_ROWS: Readonly<Record<PartKey, PartRow>> = {
   },
   cargo_shorts: {
     suits: (c) => holdsHand(c.card),
-    says: (p) => `The cards left in your hand stay there. Draw ${p.cargoFewer} fewer each turn.`,
-    did: (n) => `${n} kept`,
-    worth: (w) => 0.3 * w.turns * w.card,
+    says: (p) => `The cards left in your hand stay there. Draw ${p.cargoFirst} more on the first turn of a fight, and ${p.cargoFewer} fewer on every other.`,
+    did: (n) => some(n, "card"),
+    worth: (w, p) => (0.3 * w.turns + 0.5 * p.cargoFirst) * w.card,
   },
   blood_tape: {
     suits: (c) => costOf(c) >= 2 || bleeds(c.card),
@@ -543,9 +543,9 @@ export const PART_ROWS: Readonly<Record<PartKey, PartRow>> = {
   },
   unbending_plate: {
     works: (c) => c.card.block !== undefined,
-    says: () => "Your Block stays from turn to turn.",
+    says: (p) => `Start each fight with ${p.plateBlock} Block. Your Block stays from turn to turn.`,
     did: (n) => `${n} Block stays`,
-    worth: (w) => (w.turns - 1) * 4 * w.block,
+    worth: (w, p) => ((w.turns - 1) * 4 + p.plateBlock) * w.block,
     reads: ["block"],
   },
   bolt_cutters: {

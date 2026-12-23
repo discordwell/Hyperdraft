@@ -235,7 +235,7 @@ function tearLoose(es: EncSim, s: LineState): void {
   else wipeOut(es, s, "ridingOn");
 }
 
-/** What her parts do before the first turn of a fight: her Styles are out already, Slate Tape's Grip is hers, the Whistle has blown; then she falls off Loose Trucks. */
+/** What her parts do before the first turn of a fight: her Styles are out already, Slate Tape's Grip and the Unbending Plate's Block are hers, the Whistle has blown; then she falls off Loose Trucks. */
 function fightOpens(es: EncSim, s: LineState): void {
   if (holds(es, "pro_model")) {
     const { window, unseen } = es.enc.piles;
@@ -248,6 +248,7 @@ function fightOpens(es: EncSim, s: LineState): void {
     s.grip += grip;
     partDid(es, "slate_tape", grip);
   }
+  if (holds(es, "unbending_plate")) partBlock(es, "unbending_plate", lineTuning(es.game).parts.plateBlock);
   if (holds(es, "provosts_whistle") && es.enc.enemies.filter((e) => hesitate(es, e.uid)).length > 0) partDid(es, "provosts_whistle", 1);
   if (holds(es, "loose_trucks")) wipeOut(es, s, "turnStart");
 }

@@ -289,10 +289,11 @@ export function lineDraw(es: EncSim, s: LineState, chassis: number): number {
   const owed = s.next.draw;
   s.next.draw = 0;
   const p = lineTuning(es.game).parts;
-  const fewer = holds(es, "cargo_shorts") ? p.cargoFewer : 0;
+  const cargo = !holds(es, "cargo_shorts") ? 0 : es.enc.turn === 1 ? p.cargoFirst : -p.cargoFewer;
+  partDid(es, "cargo_shorts", Math.max(0, cargo));
   const thin = holds(es, "thin_soles") ? p.thinDraw : 0;
   partDid(es, "thin_soles", thin);
-  return Math.max(0, chassis + night + thin + owed - fewer);
+  return Math.max(0, chassis + night + thin + owed + cargo);
 }
 
 /** After the turn's draw: the energy a clause outside her turn owes it, a wipe-out's energy less (promise 8), Afterglow's energy on a fight's first turn and after a ride, the sponsor's and Loose Trucks' every turn. */
