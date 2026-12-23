@@ -4,10 +4,10 @@ import { hash, mixHex, smooth } from './vox.js';
 const no3 = (a) => { const l = Math.hypot(...a); return a.map((x) => x / l); };
 // one light for each half turn of the two days and two nights
 export const SKY = {
-  morning: { sunDir: no3([-.62, .62, .5]), sunCol: [2.5, 2.25, 1.75], skyUp: [.42, .70, .98], skySide: [.70, .80, .84], ground: [.26, .30, .30], haze: [.72, .86, .88], hazeAmt: .55, dark: 0, gain: 1, bands: [0x3f9fc9, 0x6cc0d4, 0xa6dcd6, 0xe2f0cf, 0xfff3c8], ridge: [0x9fd0cf, 0x7dbdbd, 0x5ea6a6], cloud: [0xffffff, 0xe3f0ee, 0xb9d9dd], disc: [0xfff6d0, 0xffe48a], star: 0 },
-  day: { sunDir: no3([.48, .74, .55]), sunCol: [2.75, 2.35, 1.7], skyUp: [.40, .68, 1.0], skySide: [.66, .80, .88], ground: [.28, .30, .30], haze: [.60, .82, .88], hazeAmt: .5, dark: 0, gain: 1, bands: [0x2f93c4, 0x58b3d2, 0x8fd2d6, 0xc9e8d2, 0xf4f2cf], ridge: [0x93cbd0, 0x6fb3bd, 0x4f98a4], cloud: [0xffffff, 0xe2f1f0, 0xb3d8df], disc: [0xfffbe0, 0xffe27a], star: 0 },
-  dusk: { sunDir: no3([.86, .30, .40]), sunCol: [3.1, 1.35, .72], skyUp: [.36, .34, .66], skySide: [.78, .46, .56], ground: [.26, .18, .24], haze: [.92, .56, .56], hazeAmt: .55, dark: .45, gain: 1.05, bands: [0x4a4f9c, 0x8a63ab, 0xcf7fa6, 0xf5a58f, 0xffd79a], ridge: [0xc27f9f, 0x945f90, 0x67467c], cloud: [0xffc9a8, 0xe88f9c, 0x9a69a6], disc: [0xffe9b0, 0xff9a5c], star: .25 },
-  night: { sunDir: no3([-.45, .70, .55]), sunCol: [.20, .34, .62], skyUp: [.050, .095, .235], skySide: [.045, .10, .20], ground: [.03, .04, .09], haze: [.05, .12, .24], hazeAmt: .7, dark: 1, gain: 1.35, bands: [0x0d1440, 0x14235a, 0x1c3a72, 0x2a5a87, 0x4b8494], ridge: [0x24507a, 0x1a3a66, 0x132a52], cloud: [0x3f6a96, 0x2c4f7e, 0x1e3765], disc: [0xf4f8ff, 0xb9d3ee], star: 1 },
+  morning: { sunDir: no3([-.62, .62, .5]), sunCol: [2.5, 2.25, 1.75], skyUp: [.42, .70, .98], skySide: [.70, .80, .84], ground: [.26, .30, .30], haze: [.72, .86, .88], hazeAmt: .55, dark: 0, gain: 1, rim: [1, .95, .8], rimAmt: 0, bands: [0x3f9fc9, 0x6cc0d4, 0xa6dcd6, 0xe2f0cf, 0xfff3c8], ridge: [0x9fd0cf, 0x7dbdbd, 0x5ea6a6], cloud: [0xffffff, 0xe3f0ee, 0xb9d9dd], disc: [0xfff6d0, 0xffe48a], star: 0 },
+  day: { sunDir: no3([.48, .74, .55]), sunCol: [2.75, 2.35, 1.7], skyUp: [.40, .68, 1.0], skySide: [.66, .80, .88], ground: [.28, .30, .30], haze: [.60, .82, .88], hazeAmt: .5, dark: 0, gain: 1, rim: [1, .95, .8], rimAmt: 0, bands: [0x2f93c4, 0x58b3d2, 0x8fd2d6, 0xc9e8d2, 0xf4f2cf], ridge: [0x93cbd0, 0x6fb3bd, 0x4f98a4], cloud: [0xffffff, 0xe2f1f0, 0xb3d8df], disc: [0xfffbe0, 0xffe27a], star: 0 },
+  dusk: { sunDir: no3([.86, .30, .40]), sunCol: [3.1, 1.35, .72], skyUp: [.36, .34, .66], skySide: [.78, .46, .56], ground: [.26, .18, .24], haze: [.92, .56, .56], hazeAmt: .55, dark: .45, gain: 1.05, rim: [1, .72, .5], rimAmt: 0.6, bands: [0x4a4f9c, 0x8a63ab, 0xcf7fa6, 0xf5a58f, 0xffd79a], ridge: [0xc27f9f, 0x945f90, 0x67467c], cloud: [0xffc9a8, 0xe88f9c, 0x9a69a6], disc: [0xffe9b0, 0xff9a5c], star: .25 },
+  night: { sunDir: no3([-.45, .70, .55]), sunCol: [.20, .34, .62], skyUp: [.050, .095, .235], skySide: [.045, .10, .20], ground: [.03, .04, .09], haze: [.05, .12, .24], hazeAmt: .7, dark: 1, gain: 1.35, rim: [.60, .78, 1], rimAmt: 1, bands: [0x0d1440, 0x14235a, 0x1c3a72, 0x2a5a87, 0x4b8494], ridge: [0x24507a, 0x1a3a66, 0x132a52], cloud: [0x3f6a96, 0x2c4f7e, 0x1e3765], disc: [0xf4f8ff, 0xb9d3ee], star: 1 },
 };
 const css = (h, a = 1) => `rgba(${h >> 16 & 255},${h >> 8 & 255},${h & 255},${a})`;
 /** Paint the whole backdrop. `at` is where the sun or moon stands, `px` the size of a square. */
@@ -31,12 +31,12 @@ export function paintSky(cv, w, h, s, o) {
   s.ridge.forEach((c, i) => { const base = hor - (2 - i) * 7 * (o.far ?? 1) + 4, amp = [26, 19, 11][i] * (o.far ?? 1); for (let x = 0; x < W; x += 2) { const q = x >> 1, t = Math.round((smooth(q / 19, i * 9, 60 + i) * .62 + smooth(q / 6, i * 5, 70 + i) * .28 + hash(q >> 1, i, 80) * .1) * amp / 2) * 2, y = base - t; dot(x, y, 2, H - y, c); if (hash(q, i, 90) > .35) dot(x, y, 2, 2, mixHex(c, s.disc[0], .22)); } });
 }
 // the night a Blood Moon brings
-SKY.blood = { ...SKY.night, sunCol: [.86, .20, .20], skyUp: [.17, .045, .10], skySide: [.16, .04, .08], ground: [.07, .02, .04], haze: [.22, .04, .09],
+SKY.blood = { ...SKY.night, sunCol: [.86, .20, .20], skyUp: [.17, .045, .10], skySide: [.16, .04, .08], ground: [.07, .02, .04], haze: [.22, .04, .09], rim: [1, .52, .48],
   bands: [0x1d0a26, 0x3c1030, 0x661a3a, 0x96293f, 0xc44a45], ridge: [0x7a2440, 0x541a35, 0x34122a], cloud: [0x9a3a4a, 0x6e2540, 0x481934], disc: [0xff6a52, 0xd22a38] };
 // in fog nothing is lit
-SKY.fog = { ...SKY.day, sunCol: [.55, .56, .52], skyUp: [.46, .53, .58], skySide: [.44, .50, .53], ground: [.22, .24, .25], haze: [.62, .69, .72], hazeAmt: 1.35, dark: .3,
+SKY.fog = { ...SKY.day, sunCol: [.55, .56, .52], skyUp: [.46, .53, .58], skySide: [.44, .50, .53], ground: [.22, .24, .25], haze: [.62, .69, .72], hazeAmt: 1.35, dark: .3, rimAmt: 0,
   bands: [0x8b9ca8, 0x9caab4, 0xafbbc2, 0xc0cacf, 0xcfd6d8], ridge: [0xb3bfc5, 0xa3b1b9, 0x93a3ac], cloud: [0xc9d2d6, 0xb7c2c8, 0xa7b4bc], disc: [0xdde3e2, 0xc8d1d3], star: 0 };
-SKY.fognight = { ...SKY.night, sunCol: [.09, .13, .20], skyUp: [.075, .105, .17], skySide: [.07, .10, .15], haze: [.10, .14, .20], hazeAmt: 1.5,
+SKY.fognight = { ...SKY.night, sunCol: [.09, .13, .20], skyUp: [.075, .105, .17], skySide: [.07, .10, .15], haze: [.10, .14, .20], hazeAmt: 1.5, rim: [.55, .64, .74],
   bands: [0x141b2c, 0x1b2538, 0x243044, 0x2e3c50, 0x3a495c], ridge: [0x2f3e52, 0x283549, 0x202c3f], cloud: [0x3a485b, 0x2f3c4f, 0x263244], disc: [0x6f7f92, 0x4c5b70], star: 0 };
 for (const k in SKY) SKY[k].name = k;
 
