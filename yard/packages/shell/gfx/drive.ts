@@ -282,6 +282,8 @@ async function make(page: Page, key: string, g: One, by: By, first: boolean): Pr
   } else if (g.kind === "drag") {
     // By the mouse, a step at a time: a drop target may take no pointer events of its own (it is found by its box).
     const a = await seenPoint(page, g.from);
+    // Asked before its box is: a box is waited for as long as the page's own limit, two minutes a drag in the page run.
+    if (!(await onPage(page, g.to))) throw new Error(`${key}: its gesture drags to ${g.to}, and nothing on the ${await pageKind(page)} page is that`);
     const b = await page.locator(g.to).first().boundingBox();
     if (a === null || b === null) throw new Error(`${key}: the drag's card or target is not drawn`);
     // A drop target is found by its box: one a player cannot aim at takes no card.

@@ -86,11 +86,11 @@ const DOING: Readonly<Record<string, Partial<Blow>>> = {
   "hears-3": { tilt: 26, nod: -14, rise: -6, reach: -2, low: 4, jaw: 6, stride: 34 },
 };
 
-/** Three poses of a strike, the recoil and the fall, for a picture; or a blow's body as it is on this frame. The shell moves the feet. */
+/** Three poses of a strike, the recoil and the fall, for a picture; or a blow's body as it is on this frame, its eyes closed where it is `felled`. The shell moves the feet. */
 function stance(pose: string, blow: Blow = STILL, key = "") {
   const doing = key.split("+")[1] ?? "", body = blow === STILL && pose === "idle" ? DOING[doing] : undefined;
   if (body !== undefined) blow = { ...STILL, ...body };
-  if (blow !== STILL) return { ...blow, doing, strike: false, lift: blow.jaw >= 2, down: false, hit: false };
+  if (blow !== STILL) return { ...blow, doing, strike: false, lift: blow.jaw >= 2, down: false, hit: pose === "felled" };
   const strike = pose === "contact", lift = pose === "attack", down = pose === "defeat", hit = pose === "hit";
   return {
     ...STILL,

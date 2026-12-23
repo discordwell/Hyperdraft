@@ -15,6 +15,8 @@ import { lineKeyOf } from "./table.tsx";
 import { NIGHT_ACT } from "../mechanics/course/bunk.ts";
 import type { DelveEvent, Gained, GivenNow, HintId, Local, Opening, Shape, Spent } from "./shape.tsx";
 import { HINT_IDS, actWord } from "./shape.tsx";
+import { tookOff } from "./taken.tsx";
+import { walkOf } from "./walk.tsx";
 
 // G2 (the architect, 2026-12-12): a card's peek held open, the first-time hints done and the credits are local too
 // (shape.tsx `Local`). A step closes the peek and the credits; the hints done grow with each step (hints.tsx
@@ -207,6 +209,8 @@ export const slice: Slice<Shape> = {
     given: i.local.given ?? null,
     picked: i.local.picked ?? null,
     refused: i.local.refused ?? null,
+    walk: i.local.walk ?? null,
+    took: i.local.took ?? null,
     shell: i.shell,
   }),
   update: (local, msg) => {
@@ -290,9 +294,11 @@ export const slice: Slice<Shape> = {
       given: givenBy(step, night),
       picked: null,
       refused: null,
+      walk: walkOf(step.before, step.after),
+      took: tookOff(step),
     };
   },
   // A turn's `spots` hold every hand card not laid: a pick of any other card, or with no turn open, goes.
-  onSettle: (obs, local) => (local.aim !== null && obs.turn?.spots[local.aim] !== undefined ? local : { ...local, aim: null }),
+  onSettle: (obs, local) => (local.aim !== null && obs.turn?.spots[local.aim] !== undefined ? local : { ...local, aim: null, walk: null, took: null }),
   cancel,
 };

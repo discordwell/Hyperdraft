@@ -138,7 +138,7 @@ function wonLastOf(state: GameState, o: Observation): string | null {
 }
 
 /**
- * What the fight just won paid for its cells, on the reward pages after it (not Nan's opening, which follows the first
+ * What the fight just won paid for its cells, on the reward pages after it (not the opening's, which follows the first
  * fight's own): the cells the run's close added, at the end of his block on the run's row he stands on (a won fight adds
  * at least one, and the run's rows only climb), each paid as the cage pays it (value.ts `cellPay`). Absent where none
  * paid. Regression (G2 r2 p0, the looker-rules 1 and the first-timer 8, 2026-12-17): the pay and its reason were told

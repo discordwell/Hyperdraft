@@ -42,7 +42,9 @@ import { SHAKE_CSS, shake } from "../refused.tsx";
 import { TRADE } from "../trade.tsx";
 import { faceFor, faceOf, pageObs } from "../table.tsx";
 import { DigOnButton, MapOpens, RoomOpens } from "../digon.tsx";
+import { Taken } from "../taken.tsx";
 import { WaitsAhead } from "../waits.tsx";
+import { useWalk } from "../walk.tsx";
 import { dugOre } from "../won.tsx";
 import { choiceLine } from "../views.tsx";
 import { DigPage } from "../dig.tsx";
@@ -123,7 +125,7 @@ function PlaceHead(props: { readonly o: DelveObs; readonly r: Rect }) {
 export function PhoneRun(props: Props) {
   const m = props.model;
   const o = pageObs(m);
-  const { layer, stops, tiles, rest } = runParts(m);
+  const { layer, stops, tiles, rest } = runParts(m), walk = useWalk(m.walk);
   if (o === null || layer.map === undefined) return <PhonePage {...props} region="run">{null}</PhonePage>;
   const size = props.box.size;
   const map = layer.map;
@@ -140,10 +142,10 @@ export function PhoneRun(props: Props) {
   return (
     <PhonePage {...props} region="run">
       <div style={{ position: "absolute", left: 0, top: BAR_H, width: size.w, height: size.h - BAR_H }}>
-        <HillPicture map={map} open={stops} act={o.inner.run.act} dug={o.dug ?? []} heads={o.heads} places={placesFrom(BAR_H)} room={{ w: size.w, h: size.h - BAR_H }} form="phone" />
+        <HillPicture map={map} open={stops} act={o.inner.run.act} dug={o.dug ?? []} heads={o.heads} places={placesFrom(BAR_H)} room={{ w: size.w, h: size.h - BAR_H }} form="phone" walk={walk} />
       </div>
       <PlaceHead o={o} r={head} />
-      <PhoneMap map={map} open={stops} places={placesFrom(0)} hero={o.inner.words?.hero ?? "Wren"} atBoss={o.atBoss} atNext={o.atNext} heads={o.heads} />
+      <PhoneMap map={map} open={stops} places={placesFrom(0)} hero={o.inner.words?.hero ?? "Wren"} atBoss={o.atBoss} atNext={o.atNext} heads={o.heads} walk={m.walk ?? null} />
       <ForgeColumn r={rectOf(l, "forge")} m={m} o={o} tiles={tiles} />
       <Ways l={l} keys={rest.map((x, i) => [`leftover ${i + 1}`, x.key] as const)} />
       <MapOpens />
@@ -367,6 +369,7 @@ export function PhoneReward(props: Props) {
   return (
     <PhonePage {...props} region="reward">
       {kind === "fight" && <RoomOpens />}
+      <Taken model={props.model} />
       {heading !== null && (
         <h2 {...{ [kind === "fight" ? "data-won" : "data-reward-of"]: kind === "fight" ? "" : kind }} className="display" style={{ ...at(head), margin: 0, fontSize: pairs || next !== null ? 15 : 18, display: "flex", alignItems: "center", lineHeight: 1.15 }}>
           {heading}

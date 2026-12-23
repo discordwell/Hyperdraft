@@ -156,5 +156,6 @@ export const acts = [
     hard("sunk", "Sunken Moon", [c.weight, c.moon]),
     hard("chambers", "Many Chambers", [c.nautilus]),
     boss("beacon", "The Last Beacon", [c.eclipse]),
-    boss("light", "The Light That Walks", [c.lighthouse])),
+    boss("light", "The Light That Walks", [c.lighthouse]),
+    boss("whale", "The Swallowed Lamp", [c.whale])),
 ] as const;
