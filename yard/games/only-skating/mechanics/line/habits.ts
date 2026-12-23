@@ -69,8 +69,9 @@ export function secondPart(game: Game, act: number, enemy: EnemyId, maxHp: numbe
 export const partsYet = (es: EncSim, s: LineState, e: EnemyState): readonly number[] => spotRises(es, s, e.enemy)?.yet ?? partsLeft(es, s, e);
 /** What a foe on the board gets back up with, in this fight: 0 once it has got up, or is kept down. */
 export const getsUpWith = (es: EncSim, s: LineState, e: EnemyState): number => partsYet(es, s, e)[0] ?? (s.gotUp.includes(e.uid) || s.keptDown.includes(e.uid) ? 0 : secondPart(es.game, es.run.act, e.enemy, e.maxHp));
-/** All the health it has still to get back up with, each time together. */
-export const risesYet = (es: EncSim, s: LineState, e: EnemyState): number => Math.max(getsUpWith(es, s, e), partsYet(es, s, e).reduce((n, hp) => n + hp, 0));
+/** All the health a foe on the board has still to get back up with, each time together, past what it stands at. */
+export const risesYet = (es: EncSim, s: LineState, e: EnemyState): number =>
+  partsYet(es, s, e).length === 0 ? getsUpWith(es, s, e) : partsYet(es, s, e).slice(spotRises(es, s, e.enemy)?.up === true ? 1 : 0).reduce((n, hp) => n + hp, 0);
 
 /** The foes the case set out with, one by one: the health each came with, all it gets back up with in the fight, and itself while it is on the board. */
 export function ownFoes(es: EncSim): { readonly uid: number; readonly max: number; readonly back: number; readonly on: EnemyState | undefined }[] {
@@ -137,14 +138,14 @@ const hitOf = (es: EncSim, foe: EnemyState, n: number): number => computeHit(n, 
 /** The spins of a landing the worms in her bearings take. */
 export const spinsLost = (es: EncSim): number => having(es, "worms").reduce((n, h) => n + h.n, 0);
 
-/** Which trick of a turn scores nothing, or null: the soonest, where two foes hush her. */
-function hushedNth(es: EncSim): number | null {
-  const ns = having(es, "hush").map((h) => h.n);
+/** Which trick of a turn scores nothing, or null: the soonest, where two foes hush her. The first, where one who has stepped in saw it coming. */
+function hushedNth(es: EncSim, s: LineState): number | null {
+  const ns = [...having(es, "hush").map((h) => h.n), ...(s.hushed === true ? [1] : [])];
   return ns.length === 0 ? null : Math.min(...ns);
 }
 
 /** Whether the next trick she plays this turn scores nothing. */
-export const hushedNow = (es: EncSim, s: LineState): boolean => hushedNth(es) === s.tricksThisTurn + 1;
+export const hushedNow = (es: EncSim, s: LineState): boolean => hushedNth(es, s) === s.tricksThisTurn + 1;
 
 /** Whether a landing that reaches a foe with `n` left does nothing to it. */
 export function shrugsOff(es: EncSim, uid: EnemyUid, n: number): boolean {
@@ -253,7 +254,7 @@ export function habitsAtTurnStart(es: EncSim, s: LineState): void {
 
 /** What the Management's foes do to her now, for the screens (`ManagementView`). */
 export function managementNow(es: EncSim, s: LineState): ManagementView {
-  const nth = hushedNth(es);
+  const nth = hushedNth(es, s);
   const signs = against(es);
   return {
     worms: spinsLost(es),

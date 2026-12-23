@@ -9,7 +9,7 @@
 // Sal, called in by it, hit for 12 more; a closing spend kept chips that never
 // land; and a "?" stood on numbers that were certain.
 
-import type { EncounterView, EndTurnPlan, IntentView, PartView, PlanActor, PlanUnknown, StatusId, StepKey, SymbolPool } from "@yard/core";
+import type { CardSymbol, EncounterView, EndTurnPlan, IntentView, PartView, PlanActor, PlanUnknown, StatusId, StepKey, Sym, SymbolPool } from "@yard/core";
 import { STATUSES, coming } from "@yard/core";
 import type { TipWords } from "../shared/ui/Tip.tsx";
 import { stepsOf } from "./beats.ts";
@@ -170,6 +170,23 @@ export function lostWhy(l: EndTurnPlan["landing"], enc: EncounterView, what: str
   return waits ? `No open step takes ${what}, and a step that waits takes nothing yet.` : `No step left in this case takes ${what}.`;
 }
 
+/** Why a card of the spend comes to nothing: no step takes what it shows. */
+export function wasteWhy(l: EndTurnPlan["landing"], enc: EncounterView, shows: readonly CardSymbol[]): string {
+  const symbols = shows.filter((s): s is Sym => s !== "wild");
+  const lost: SymbolPool = { symbols, wilds: shows.length - symbols.length };
+  return lostWhy({ ...l, lost }, enc, poolWords(lost));
+}
+
+/**
+ * Why a spend of `cards` cards is given wilds though it would do nothing without them (rule 29), with how many cards it
+ * was: that it takes two is told by the two that lie there. A relic gives one to a single card that fits as well.
+ */
+export function badHandWhy(l: EndTurnPlan["landing"], cards: number): string {
+  const fit = l.steps.reduce((n, p) => n + p.adds, 0) > l.floorPlaced;
+  const because = fit ? `You spend ${cards} ${cards === 1 ? "card" : "cards"}` : cards === 1 ? "It fits no step" : cards === 2 ? "Two cards, and neither fits a step" : `${cards} cards, and none fits a step`;
+  return `${because}, so you get ${l.floor} wild.`;
+}
+
 /**
  * The forecast's rows, head and words, in order, for END TURN's hover (SPEC §5.8; ui-v2 D19 keeps every row). Each
  * head appears once: closing the case is said in the CASE row. Regression (2026-12-03, VERIFY-client-b): a closing
@@ -182,9 +199,7 @@ export function receiptRows(plan: EndTurnPlan, enc: EncounterView, staged: reado
     ["SPEND", spends.length === 0 ? "nothing" : spends.map((c) => `${c.name} (${c.symbols.join(", ")})`).join("; ")],
     ["CASE", !plan.closes ? placed : lastBlows(plan) ? `${placed}. The case closes once these have landed.` : `${placed}. The case closes, and nothing acts after it.`],
   ];
-  if (l.hunch > 0) rows.push(["HUNCH", `+${l.hunch} wild`]);
-  if (l.floor > 0) rows.push(["FLOOR", `+${l.floor} wild`]);
-  else if (enc.floorOff) rows.push(["FLOOR", "not this turn: something already went on a step"]);
+  if (l.hunch + l.floor > 0) rows.push(["WILD", `+${l.hunch + l.floor}`]);
   if (l.held.symbols.length + l.held.wilds > 0) rows.push(["HELD", `${poolWords(l.held)}, placed as the next steps open`]);
   if (l.lost.symbols.length + l.lost.wilds > 0) rows.push(["LOST", `${poolWords(l.lost)}. ${lostWhy(l, enc, l.lost.symbols.length + l.lost.wilds === 1 ? "it" : "them")}`]);
   if (plan.closes && !lastBlows(plan)) return rows;

@@ -53,8 +53,8 @@ import { Tune } from "./Tune.tsx";
 import { SpendClip } from "./SpendClip.tsx";
 import { Standers } from "./Standers.tsx";
 import { ENCOUNTER_CSS } from "./styles.ts";
-import { aimOf, clearTags, hpCuts, playAfter, sentOff, statusGhosts } from "./targeting.ts";
-import { WayChips, sceneIntent } from "./WayChips.tsx";
+import { aimOf, clearTags, clearsAll, hpCuts, playAfter, sentOff, statusGhosts } from "./targeting.ts";
+import { WayChips, fallsNow, sceneIntent } from "./WayChips.tsx";
 import { comingMoves } from "./IntentChips.tsx";
 import { comingRewrites } from "./band.ts";
 
@@ -123,6 +123,7 @@ export function EncounterScreen(props: { readonly frame: Frame }) {
   );
   if (m === null || scene === null) return null;
   const spendable = store.spendable();
+  const falls = fallsNow(m, snap, plan, clears, clearsAll(settled ? session : null, shownOptions, m.pv.enemies));
   return (
     <div data-region="encounter" data-ends={ending ?? undefined} data-comes={reducedMotion ? undefined : (boss ?? undefined)} className={reducedMotion ? "enc-reduced" : undefined} style={{ position: "absolute", inset: 0 }}>
       <style>{ENCOUNTER_CSS + TEACH_CSS}</style>
@@ -149,7 +150,7 @@ export function EncounterScreen(props: { readonly frame: Frame }) {
       {settled && dragging === null && <RoomTake m={m} />}
       <Enemies m={m} aim={aim} cut={cuts} off={off} ghostChips={ghosts} clears={clears} plan={plan} reduced={reducedMotion} />
       {/* After the enemies, so the page reads and Tab reaches them in the order they act: the room, the wave, who a spend brings. */}
-      <WayChips m={m} plan={plan} reduced={reducedMotion} />
+      <WayChips m={m} plan={plan} falls={falls} reduced={reducedMotion} />
       </Leaves>
       <PlayerPlate m={m} heart={ended === null ? null : heartOf(ended, m.enc, m.enemyName)} after={after} reduced={reducedMotion} />
       <LineBubble m={m} />

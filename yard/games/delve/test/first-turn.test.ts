@@ -48,5 +48,5 @@ describe("the first turn of a fight on Hard", () => {
     const said = losing().map((h) => `${h.lost} with ${handOf(h.s)}`).join("; ");
     expect(keeps(), `${name}: ${losing().length} first hands of ${hands.length} lose health, ${HANDS} at most, and ${mean()} a hand, ${HEALTH} at most: ${said}`).toBe(true);
     // A second or two of work a room, and seven at most; the rest is for a busy machine.
-  }, 300_000);
+  });
 });

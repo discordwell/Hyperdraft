@@ -50,19 +50,20 @@ const Number = ({ berth, of, children }: { readonly berth: Berth; readonly of: s
 );
 
 const PILES = [
-  { key: "draw", title: "Draw pile", line: "Cards still to draw." },
-  { key: "discard", title: "Discard pile", line: "These cards can be drawn again after a shuffle." },
-  { key: "exhausted", title: "Burned", line: "Cards out of this fight." },
+  { key: "draw", opens: "draw", title: "Draw pile", line: "Cards still to draw." },
+  { key: "discard", opens: "discard", title: "Discard pile", line: "These cards can be drawn again after a shuffle." },
+  { key: "exhausted", opens: "burned", title: "Burned", line: "Cards out of this fight." },
 ] as const;
 const pictureOf = (key: string): string => (key === "exhausted" ? "burnt" : key);
 
-function Pile({ berth, at, piles, of }: { readonly berth: Berth; readonly at: Cell; readonly piles: Piles; readonly of: (typeof PILES)[number] }) {
+/** A pile's number; a press shows its cards (2026-12-23: it opened a page of the rules). */
+function Pile({ berth, at, piles, of, send }: { readonly berth: Berth; readonly at: Cell; readonly piles: Piles; readonly of: (typeof PILES)[number]; readonly send: Send }) {
   const n = piles[of.key], line = of.key === "draw" && piles.top.length > 0 ? `Draw next in this order — ${piles.top.join(", ")}.` : of.line;
-  return <Thing berth={berth} at={at} picture={pictureOf(of.key)} zone={of.key} label={n === null ? of.title : `${of.title} ${n}`} tip={{ title: of.title, line }} none={n === 0 && of.key === "exhausted"}>{n !== null && <Number berth={berth} of={of.key}>{n}</Number>}</Thing>;
+  return <Thing berth={berth} at={at} picture={pictureOf(of.key)} zone={of.key} label={n === null ? of.title : `${of.title} ${n}`} tip={{ title: of.title, line }} control={`pile-${of.opens}`} onClick={() => send({ kind: "drawer", open: of.opens })} none={n === 0 && of.key === "exhausted"}>{n !== null && <Number berth={berth} of={of.key}>{n}</Number>}</Thing>;
 }
 
-/** All the piles in one thumb's press, which lists them. */
-function SmallPiles({ berth, at, piles }: { readonly berth: Berth; readonly at: Cell; readonly piles: Piles }) {
+/** All the piles in one thumb's press, which shows their cards. */
+function SmallPiles({ berth, at, piles, send }: { readonly berth: Berth; readonly at: Cell; readonly piles: Piles; readonly send: Send }) {
   const n = (key: (typeof PILES)[number]["key"]): number => piles[key] ?? 0, seen = PILES.filter(({ key }) => key !== "exhausted" || n(key) > 0), aside = seen.length > 2 ? 0 : 6, wide = (placeOf(berth, at).width - aside) / seen.length;
   const tip = listed("Your piles", "", [
     { glyph: "draw", name: `Draw ${n("draw")}.`, line: piles.top.length === 0 ? "Cards still to draw." : `Next, in this order: ${piles.top.join(", ")}.` },
@@ -70,7 +71,7 @@ function SmallPiles({ berth, at, piles }: { readonly berth: Berth; readonly at: 
     { glyph: "exhausted", name: `Burned ${n("exhausted")}.`, line: "Cards out of this fight." },
   ]);
   return (
-    <Thing berth={berth} at={at} label={`Draw pile ${piles.draw ?? ""}, discard pile ${piles.discard ?? ""}, exhausted ${piles.exhausted ?? ""}`} tip={tip}>
+    <Thing berth={berth} at={at} label={`Draw pile ${piles.draw ?? ""}, discard pile ${piles.discard ?? ""}, burned ${piles.exhausted ?? ""}`} tip={tip} control="piles" onClick={() => send({ kind: "drawer", open: "piles" })}>
       {seen.map(({ key }, i) => (
         <span key={key} data-zone={key} style={{ position: "absolute", left: aside + i * wide, top: 0, bottom: 0, width: wide }}>
           <i className="boat-small" style={{ width: Math.min(26, wide + 5), bottom: boardOf(berth) - 1 }}><img src={aboardUrl(pictureOf(key))} alt="" draggable={false} /></i>
@@ -120,8 +121,8 @@ export function Boat({ box, send, gold, cards, health, piles, chart, top }: Boat
     <div ref={el} data-region="boat" {...(phone ? { "data-tip-through": "" } : {})} {...(pace > 0 && !phone ? { "data-rides": "" } : {})} className="boat" style={{ left: x, width: w, height: h, ...(top === undefined ? { bottom: 0 } : { top }) }}>
       <img src={hullSvg(w, h, boards, top !== undefined)} width={w + 2 * HULL_PAST} height={h + HULL_PAST} alt="" draggable={false} />
       {health !== undefined && <Thing berth={berth} at={{ col: 0, row: 0 }} picture="heart" label={`Health ${health.hp} of ${health.most}`} tip={{ title: `Health ${health.hp} of ${health.most}`, line: "At 0 the run is over." }}><Number berth={berth} of={valueField.hp(HERO)}>{`${come.hp}/${health.most}`}</Number></Thing>}
-      {piles !== undefined && phone && <SmallPiles berth={berth} at={{ col: 0, row: 0, past: PILES_PAST }} piles={piles} />}
-      {piles !== undefined && !phone && PILES.map((of, i) => <Pile key={of.key} berth={berth} at={{ col: i + 1, row: 1, cols: 4 }} piles={piles} of={of} />)}
+      {piles !== undefined && phone && <SmallPiles berth={berth} at={{ col: 0, row: 0, past: PILES_PAST }} piles={piles} send={send} />}
+      {piles !== undefined && !phone && PILES.map((of, i) => <Pile key={of.key} berth={berth} at={{ col: i + 1, row: 1, cols: 4 }} piles={piles} of={of} send={send} />)}
       <Thing berth={berth} at={{ col: low ? 0 : 1, row: 0, ...(phone && piles !== undefined ? { past: PURSE_PAST } : {}) }} picture="purse" label={buttons(gold)} tip={{ title: buttons(gold), line: SPENT }}><Number berth={berth} of="gold">{come.gold}</Number></Thing>
       <Thing berth={berth} at={{ col: 0, row: 1, cols: low ? 4 : 2 }} picture="deck" label={`Deck ${cards}`} control="deck" onClick={() => send({ kind: "drawer", open: "deck" })} tip={{ title: `Your deck, ${cards} cards`, line: "Every card you own." }}><Number berth={berth} of="deck">{come.cards}</Number></Thing>
       {chart !== null && <Thing berth={berth} at={{ col: 1, row: low ? 0 : 1 }} picture="chart" label="Map" control="map" onClick={() => send({ kind: "local", msg: { t: "chart", open: !chart.open } })} tip={{ title: "The chart", line: "Every stop of this coast and the ways between them." }} />}

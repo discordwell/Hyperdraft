@@ -55,7 +55,7 @@ export const glossary: readonly WikiTerm[] = [
   { id: "spend", name: "Spend", kind: "term", glyph: "spend", short: "As your turn ends, put cards from your hand on the case for their symbols. A card is played or spent, not both, unless it has Both.", forms: ["spend", "spends", "spending"], rules: [22, 25, 10] },
   { id: "spend-limit", name: "Spend limit", kind: "term", short: "How many cards you may spend in a turn: 2, never below 1.", forms: ["spend limit"], rules: [23, 24] },
   { id: "hunch", name: "Hunch", kind: "term", short: "Spend cards showing 4 different symbols in a turn for 1 wild; all 5 for 2.", rules: [26] },
-  { id: "floor", name: "Floor", kind: "term", short: "Spend 2 or more cards (1 at a spend limit of 1) and place nothing: you get 1 wild on the case.", rules: [29] },
+  { id: "floor", name: "Bad hand", kind: "term", short: "Spend 2 or more cards (1 at a spend limit of 1) and place nothing: you get 1 wild on the case.", rules: [29] },
 
   // The case
   { id: "case", name: "Case", kind: "term", glyph: "folder", short: "A day's work: steps you fill with symbols. It closes the moment its last step fills.", forms: ["case", "cases"], rules: [30, 39] },
