@@ -68,3 +68,14 @@ it("leaves a card's place faint until the card is home", () => {
   expect([at(1), at(2), at(3)].map((s) => s.includes("opacity:0.35"))).toEqual([false, true, false]);
   expect(drawn(3)).not.toContain("opacity:0.35");
 });
+
+// Regression (Moult, 2026-12-23): a card a second press plays is an answer while it is up, and an answer said nowhere that it
+// was up, so it was lifted without its sound, and nothing that looks for the lifted card found it.
+it("says of the card that is up that it is, though a second press on it plays it", () => {
+  const card = (uid: number, answer?: ActionKey): HandCard => ({ uid, face: face(uid), ways: [{ key: `play:${uid}` as ActionKey, at: TABLE }], ...(answer === undefined ? {} : { answer }) });
+  const up = (html: string): readonly (string | undefined)[] => html.split("data-hand-card=").slice(1).map((c) => /<button[^>]*data-selected="(\w+)"/.exec(c)?.[1]);
+  expect(up(markup({ cards: [card(1), card(2, "play:2" as ActionKey)], up: 2 }))).toEqual([undefined, "true"]);
+  expect(up(markup({ cards: [card(1), card(2)], up: 1 }))).toEqual(["true", undefined]);
+  // A question's answers are not up.
+  expect(up(markup({ cards: [card(1, "discard:1" as ActionKey), card(2, "discard:2" as ActionKey)] }))).toEqual([undefined, undefined]);
+});
