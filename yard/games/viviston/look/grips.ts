@@ -6,18 +6,21 @@ type At = readonly [number, number];
 /** In dots of the picture. `wrist` and `whole`: where its forearm comes in and where it is wholly there, with the middle and half the breadth of it; `heel`: the heel of the hand, on which its number stands; `tip`: the working end of the part.
  * `lean`: how far the part leans from the way of the hand, in radians; `long`: how long that is; `s`: how large a dot is, in halves of a palm; `how` it works on a hull: its face lies flat against it, its point goes in, it goes round it, or it lies over it; `into`: how far in. */
 export type Held = { readonly wrist: readonly [number, number, number]; readonly whole: readonly [number, number, number]; readonly heel: At; readonly tip: At; readonly lean: number; readonly long: number; readonly s: number; readonly how: 'flat' | 'point' | 'round' | 'over'; readonly into: number; /** How much steeper it hangs at rest, in radians: a broad part lay over the hand beside it. */ readonly hangs?: number };
-/** Four have a picture of their own for the fight (`grip-`): in the one from the dock there is a bar in the jaw, a second hand on the perch, and a wrist that turns back on itself. */
+/** These have a picture of their own for the fight (`grip-`): in the one from the dock there is a bar in the jaw, a second hand on the perch, and a wrist that turns back on itself; and what was far larger there than the hand that has it is here as large as that, as it is in its bay (asked for so, 2026-12-23). */
 const OWN: Readonly<Record<string, Held>> = {
-  'hook': { wrist: [68.1, 117.6, 35.2], whole: [93.7, 113.3, 33], heel: [134.8, 113.3], tip: [397.4, 55.4], lean: 0.0, long: 260, s: 0.01530, how: 'round', into: 0 },
+  'hook': { wrist: [68.1, 117.6, 35.2], whole: [93.7, 113.3, 33], heel: [134.8, 113.3], tip: [397.4, 55.4], lean: 0.0, long: 260, s: 0.01260, how: 'round', into: 0 },
   'jaw': { wrist: [68.1, 122.7, 47.1], whole: [93.7, 118.7, 46.2], heel: [134.8, 118.7], tip: [437.9, 101.3], lean: 0.03, long: 225, s: 0.01366, how: 'point', into: 50 },
   'perch': { wrist: [68.1, 135.9, 55.2], whole: [93.7, 131.6, 53.8], heel: [134.8, 131.6], tip: [439.7, 158.8], lean: 0.0, long: 256, s: 0.01173, how: 'flat', into: 21 },
   'shears': { wrist: [68.1, 130.1, 42], whole: [93.7, 125.4, 44.6], heel: [134.8, 125.4], tip: [431.4, 151], lean: 0.16, long: 306, s: 0.01132, how: 'point', into: 85 },
+  'ram-head': { wrist: [2.0, 156.0, 58.0], whole: [38.0, 156.0, 61.0], heel: [48.0, 157.0], tip: [393.1, 155.3], lean: -0.01, long: 345, s: 0.0082, how: 'flat', into: 6 },
+  'shutter': { wrist: [2.2, 149.5, 48.5], whole: [45.4, 145.0, 56.0], heel: [94.0, 150.0], tip: [356.6, 180.2], lean: 0.04, long: 264, s: 0.0082, how: 'flat', into: 14 },
+  'interdict': { wrist: [2.5, 167.0, 34.0], whole: [23.0, 168.5, 32.5], heel: [46.0, 170.5], tip: [367.6, 59.2], lean: -0.85, long: 340, s: 0.0118, how: 'flat', into: 6 },
 };
 /** What each does to a hull, where that is more than to lie flat against it; and which way it works, where that is not the way it is shown at a dock: 0 straight on from her arm. */
 const DOES: Readonly<Record<string, Partial<Pick<Held, 'how' | 'into' | 'hangs'>> & { readonly way?: number; /** The least a long part makes it. */ readonly least?: number }>> = {
-  'wreck-lance': { into: 26 }, 'shutter': { into: 14 }, 'magnet': { into: 60 }, 'ring': { into: 60 }, 'net': { how: 'over', into: 40, way: 0 },
-  'long-lance': { how: 'point', into: 60 }, 'stoop': { how: 'point', into: 60 }, 'flaying-edge': { how: 'point', into: 40, way: 0.84 }, 'second-lance': { how: 'point', into: 60 }, 'breakers-saw': { how: 'point', into: 120, way: 0.06 }, 'quick-spur': { how: 'point', into: 24 },
-  'override': { way: 0.1, least: 0.68, hangs: 0.5 }, 'garden-heart': { way: 0 }, 'hull-iron': { way: 0 }, 'keel-line': { way: 0 },
+  'wreck-lance': { how: 'point', into: 60 }, 'magnet': { into: 60 }, 'ring': { into: 60 }, 'net': { how: 'over', into: 40, way: 0, least: 0.7 },
+  'long-lance': { how: 'point', into: 60 }, 'stoop': { into: 10 }, 'flaying-edge': { how: 'point', into: 40, way: 0.84 }, 'second-lance': { how: 'point', into: 60 }, 'breakers-saw': { how: 'point', into: 120, way: 0.06 }, 'quick-spur': { how: 'point', into: 24 },
+  'override': { way: 0.1, least: 0.68, hangs: 0.5 }, 'garden-heart': { way: 0 }, 'hull-iron': { way: 0, least: 0.8 }, 'keel-line': { way: 0 },
 };
 /** So large is a dot of a picture from the dock, in halves of a palm; a long part makes it smaller, but not by more than a fifth. How far behind the heel of the hand its forearm is wholly there, and where it ends, for all of it that is painted. */
 const DOT = 0.0082, LONG = 3.1, WHOLE = 0.36, ENDS = 0.68, SOFT = 36;

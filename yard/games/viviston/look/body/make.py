@@ -38,10 +38,19 @@ def laid(frame, over):
     return Image.fromarray(np.dstack([a[..., :3] * (1 - m) + b[..., :3] * m, a[..., 3:]]).round().astype(np.uint8), 'RGBA')
 
 def glazed(picture, panes):
-    """Every pane is plain dark glass, up to its edge."""
-    mask = Image.new('L', (picture.width * 4, picture.height * 4), 0); draw = ImageDraw.Draw(mask)
-    for q in panes: draw.polygon([(x * 4, y * 4) for x, y in q], fill=255)
-    return Image.composite(Image.new('RGBA', picture.size, GLASS + (255,)), picture, mask.resize(picture.size, Image.LANCZOS))
+    """Every pane is plain dark glass, up to its edge. Where the frame has hide at that edge none is painted, and one is let into it: the rim falls away into the dark, and its lower right takes the light."""
+    lum = np.asarray(picture.convert('RGB')).astype(np.float32) @ [0.3, 0.59, 0.11]; size = picture.size
+    def shape(q, grow=0, dx=0, dy=0):
+        mask = Image.new('L', (size[0] * 4, size[1] * 4), 0); draw = ImageDraw.Draw(mask); at = [((x + dx) * 4, (y + dy) * 4) for x, y in q]; draw.polygon(at, fill=255)
+        if grow > 0: draw.line(at + at[:2], fill=255, width=round(8 * grow), joint='curve')
+        return mask.resize(size, Image.LANCZOS)
+    for q in panes:
+        cx, cy = np.mean(q, axis=0); edge = np.median([lum[int(cy + (y - cy) * 0.86), int(cx + (x - cx) * 0.94)] for x, y in q])
+        if edge > 40:
+            for tint, a, mask in (((0, 0, 0), 0.30, shape(q, 3.4)), ((255, 178, 190), 0.4, shape(q, 1.6, 0.7, 1.1)), ((8, 3, 10), 0.72, shape(q, 1.3))):
+                picture = Image.composite(Image.composite(Image.new('RGBA', size, tint + (255,)), picture, Image.new('L', size, round(255 * a))), picture, mask)
+        picture = Image.composite(Image.new('RGBA', size, GLASS + (255,)), picture, shape(q))
+    return picture
 
 def simple(points, off):
     """The same line with as few points as keep it within so many dots."""

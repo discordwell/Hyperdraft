@@ -47,8 +47,8 @@ function glazed(all: Pane): Glazed {
   // Through every point, round where the next ones are.
   all.forEach((p, i) => { const [a, , b, c] = [all[(i + n - 1) % n]!, p, all[(i + 1) % n]!, all[(i + 2) % n]!]; if (i === 0) edge.moveTo(p[0], p[1]); edge.bezierCurveTo(p[0] + (b[0] - a[0]) / 6, p[1] + (b[1] - a[1]) / 6, b[0] - (c[0] - p[0]) / 6, b[1] - (c[1] - p[1]) / 6, b[0], b[1]); }); edge.closePath();
   const inside = (x: number, y: number): boolean => { let is = false; all.forEach(([ax, ay], i) => { const [bx, by] = all[(i + 1) % n]!; if (ay > y !== by > y && x < ax + ((y - ay) * (bx - ax)) / (by - ay)) is = !is; }); return is; };
-  const id = `${Math.round(l)} ${Math.round(t)}`, many = rise > 12 ? 3 : 1, stars: { x: number; y: number; r: number; a: number }[] = [];
-  for (let q = 0; stars.length < many && q < 80; q++) { const x = l + 2 * run * hash(`${id} x${q}`), y = t + 2 * rise * hash(`${id} y${q}`), off = 0.12 * run; if (!inside(x - off, y - off) || !inside(x + off, y + off) || stars.some((s) => Math.hypot(s.x - x, s.y - y) < 0.6 * run)) continue; stars.push({ x, y, r: rise > 12 ? 0.6 + 0.4 * hash(`${id} r${q}`) : 0.6, a: 0.45 + 0.4 * hash(`${id} a${q}`) }); }
+  const id = `${Math.round(l)} ${Math.round(t)}`, many = rise > SMALL ? 3 : 1, stars: { x: number; y: number; r: number; a: number }[] = [];
+  for (let q = 0; stars.length < many && q < 80; q++) { const x = l + 2 * run * hash(`${id} x${q}`), y = t + 2 * rise * hash(`${id} y${q}`), off = 0.12 * run; if (!inside(x - off, y - off) || !inside(x + off, y + off) || stars.some((s) => Math.hypot(s.x - x, s.y - y) < 0.6 * run)) continue; stars.push({ x, y, r: rise > SMALL ? 0.6 + 0.4 * hash(`${id} r${q}`) : 0.6, a: 0.45 + 0.4 * hash(`${id} a${q}`) }); }
   return { x: l + run, y: t + rise, run, rise, r: Math.min(0.36 * run + 8, 0.72 * rise + 1.4), edge, stars };
 }
 
@@ -63,13 +63,15 @@ function painted(): HTMLCanvasElement {
   return c;
 }
 
+/** A pane is small when half its height is less than so many dots: there is more light on what looks out of it, or it would not be seen. */
+const SMALL = 12;
 /** One pane, in dots of her picture; `dot`: how much of one a dot of the window is. */
 function pane(g: CanvasRenderingContext2D, e: Glazed, { x, y, open, light }: Look, iris: HTMLCanvasElement, dot: number): void {
   const { run, rise, r } = e, left = e.x - run, top = e.y - rise, glass = g.createLinearGradient(left, top, left + run, top + 2 * rise); glass.addColorStop(0, GLASS[0]); glass.addColorStop(1, GLASS[1]);
   g.save(); g.fillStyle = glass; g.fill(e.edge); g.clip(e.edge);
   if (open > 0) {
     // It is a ball some way behind the glass: far aside it is seen from the side, and the edge of the pane cuts it.
-    const ix = x * (run - 0.2 * r), iy = y * (rise - 0.15 * r), way = Math.atan2(iy, ix), flat = Math.sqrt(Math.max(0.3, 1 - (ix * ix + iy * iy) / (1.4 * (run * run + rise * rise)))), seen = light * open * open * (3 - 2 * open), at = (f: () => void): void => { g.save(); g.translate(e.x + ix, e.y + iy); g.rotate(way); g.scale(flat, 1); g.rotate(-way); f(); g.restore(); };
+    const ix = x * (run - 0.2 * r), iy = y * (rise - 0.15 * r), way = Math.atan2(iy, ix), flat = Math.sqrt(Math.max(0.3, 1 - (ix * ix + iy * iy) / (1.4 * (run * run + rise * rise)))), seen = Math.min(1, (rise < SMALL ? 1.3 : 1) * light) * open * open * (3 - 2 * open), at = (f: () => void): void => { g.save(); g.translate(e.x + ix, e.y + iy); g.rotate(way); g.scale(flat, 1); g.rotate(-way); f(); g.restore(); };
     at(() => { g.globalAlpha = seen; g.imageSmoothingQuality = 'high'; g.drawImage(iris, -r, -r, 2 * r, 2 * r); g.fillStyle = '#060308'; g.beginPath(); g.arc(0, 0, 0.5 * r, 0, 7); g.fill(); });
     // The wall is thick: near its upper edge there is shade on whatever is behind it.
     for (const [w, a] of [[0.5, 0.2], [0.3, 0.25], [0.14, 0.3]] as const) { g.strokeStyle = `rgba(6,3,9,${a})`; g.lineWidth = w * rise; g.stroke(e.edge); }
