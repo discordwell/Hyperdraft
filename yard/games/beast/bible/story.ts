@@ -407,7 +407,7 @@ const act2: Scene[] = [
       say("keeper", "Six years, and she doesn't know my name.", { dates: [{ since: "keeper.came", years: 6 }] }),
       host("Nobody puts Ruth in a cell but me."),
       say("keeper", "You didn't mean that.", { when: "after the fight" }),
-      host("It's a very nice cell. It's next to Nan's."),
+      host("It's a very nice cell."),
     ],
     close: host("Ruth's in the cell next to Nan's. She's pushed the book out through the bars to me."),
   },
@@ -566,7 +566,6 @@ const act3: Scene[] = [
     meets: meet(["boss-3", "keeper"]), names: { people: ["villain"], objects: ["obj.book"] }, states: ["boss-3.page"],
     opening: host("Everything left in the yard has lined up at the gate, and the Doorman's letting it out one at a time."),
     lines: [
-      host("Excuse me. Sorry. Coming through."),
       // The turn (7.5): as in Act 1's late scene, Ruth reads the boss's page, and this one says nothing of its thing.
       say("keeper", "This one's got a number where its name should be. SCP-3125. It's a page about a room by the gatehouse, and it doesn't say what's kept in it.", { when: "after the fight, reading the page pinned by the gate", hint: { cover: null } }),
       say("keeper", "Nothing learned in that room is to leave it."),

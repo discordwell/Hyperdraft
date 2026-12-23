@@ -334,7 +334,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     {
       id: "red-ring",
       q: "What does a red ring on the map mean?",
-      a: `A red ring on the map is a Hard fight. It pays a trophy, one of ${hardTrophies}, and ${hardPays} more prize money. Each act has ${hardAnAct}.`,
+      a: `A red ring on the map is a Hard fight, and the number on its door is the SCP inside. It pays a trophy, one of ${hardTrophies}, and ${hardPays} more prize money. Each act has ${hardAnAct}.`,
       also: ["What is a Hard fight?", "Is a Hard fight worth it?", "What does a Hard fight pay?"],
     },
     {

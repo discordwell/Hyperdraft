@@ -7,7 +7,7 @@
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, describe, expect, it } from "vitest";
-import type { CardFaceView, GameState } from "../../../../packages/core/src/index.ts";
+import type { CardFaceView, CardId, GameState } from "../../../../packages/core/src/index.ts";
 import { caseId, cloneState } from "../../../../packages/core/src/index.ts";
 import { encounterState } from "../../../../packages/sim/src/index.ts";
 import type { ActionKey, GameShape } from "../../../../packages/shell/src/game.ts";
@@ -24,7 +24,7 @@ import client from "../index.tsx";
 import type { Listens } from "../raised.tsx";
 import { RAISE_LINE, RaisedFace, closesOn, openRaised, raisedAt, raisedOf } from "../raised.tsx";
 import type { Shape } from "../shape.tsx";
-import { faceOf } from "../table.tsx";
+import { cardNumbers, faceOf, loudNumber, raisedNumbers } from "../table.tsx";
 
 /** The moths' room on Regular, the starter in hand. */
 function moths(): GameState {
@@ -178,3 +178,26 @@ describe("what shuts a raised face", () => {
 function loudChanges(c: CardFaceView): boolean {
   return faceOf(c, 0, null).loud !== faceOf({ ...c, tier: c.tier + 1 }, 0, null).loud;
 }
+
+describe("a card in the deck's list, made better", () => {
+  // Regression (a fresh player on Hard, 2026-12-23): with MADE BETTER on, Plus One stood in the list with the signs of
+  // the plain one ("5" and Loud 1), and so did 53 other cards; seven of them had no sign at all.
+  const cards = Object.values(game.content.cards).filter((c) => c.type !== "junk").map((c) => c.id);
+  const signs = (card: CardId, tier: number): string => JSON.stringify([(tier === 0 ? cardNumbers : raisedNumbers)(null, { card, tier }), loudNumber(null, { card, tier })]);
+
+  it("shows other signs than the plain one, and marks what is new, whatever the card", () => {
+    expect(cards.length).toBeGreaterThan(100);
+    expect(cards.filter((c) => signs(c, 0) === signs(c, 1))).toEqual([]);
+    for (const card of cards) {
+      const now = raisedNumbers(null, { card, tier: 1 });
+      expect(now.length, card).toBeLessThanOrEqual(3);
+      if (loudNumber(null, { card, tier: 0 }) === loudNumber(null, { card, tier: 1 })) expect(now.filter((x) => x.fresh === true).length, card).toBeGreaterThan(0);
+    }
+    // Four Fright more for each Special Guest, and the guest it makes as before.
+    expect(raisedNumbers(null, { card: kindId("plus_one"), tier: 1 })).toEqual([{ glyph: "guest", n: null }, { glyph: "scare", n: 5 }, { glyph: "scare", n: 4, per: "guest", scaled: true, fresh: true }]);
+  });
+
+  it("has a sign for everything a card does, but for Lights Out, whose noise is all it does and stands on its own chip", () => {
+    expect(cards.filter((card) => cardNumbers(null, { card, tier: 0 }).length === 0)).toEqual([kindId("lights_out")]);
+  });
+});

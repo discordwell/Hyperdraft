@@ -31,9 +31,6 @@ export const ACTS = [ACT_ONE, ACT_TWO, ACT_THREE] as const;
 /** Every room of the three acts, Act 1's first, each act's in the bible's order. */
 export const PIECES: readonly Piece[] = ACTS.flatMap((a) => a.pieces.map((p): Piece => ({ act: a.act.act, key: p.key, scene: p.scene, kind: p.kind })));
 
-/** The kinds whose rooms the run comes to by a row's scene: its way in is said there, not in the room (every act's). */
-export const SAID_BY_ROW: readonly PieceKind[] = ["middle", "post"];
-
 /** The bible's scene of a room by its key (keys are the bible's own, one act's each); a key the bible lacks fails as the pack loads. */
 export function sceneOf(key: string): Scene {
   const s = story.scenes.find((x) => x.key === key);
