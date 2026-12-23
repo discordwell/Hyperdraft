@@ -6,6 +6,7 @@
 import { road } from '../../run/road.mjs'
 import { ACTS, CAPTAIN, END, FIGHT, QUIET, REGULAR, SIGNALS, told, TURNED, WRECK, YARD } from '../../run/table.mjs'
 import { tokens } from '../pieces/palette.js'
+import { after, lays } from './after.js'
 import { brief, cardFace, counted, spread } from './card.js'
 import { changes, WELD, welded } from './weld.js'
 import { chart as space } from './chart.js'
@@ -375,17 +376,25 @@ export function makeRoad(table, toy, words) {
     const e = sheet.querySelector({ card: '.has .picks', one: '.has .picks', pick: '.answers', refit: '.refits', strike: '.has .chips', keep: '.yes:not(:has(.on))', place: '.berths', course: '.odd' }[R.see(s).asks]); if (!e) return
     e.classList.remove('stirs'); void e.offsetWidth; e.classList.add('stirs')
   }
-  /** Every stop of the run, and what was left of her there. */
-  const trail = () => `<div class="trail">${ACTS.slice(0, s.act + 1).map((a, n) => `<p><b>${esc(a.name)}</b>${s.log.filter((q) => q.act === n).map((q) => `<span class="${q.left ? q.left < q.before ? 'down' : '' : 'gone'}${q.away ? ' away' : ''}" title="${esc(q.id ? fight(q.id).name : STOPS[q.kind])}${q.away ? ', got away' : ''}">${mark({ ...q, act: n })}${q.left}</span>`).join('')}</p>`).join('')}</div>`
   const taped = () => { const m = s?.log.at(-1)?.match; return m?.keys?.length ? R.replay(m) : null }
-  /** The run is over: how far she came and what was left of her on the way, on the same stage as the first page. What she had with her is one press away. */
+  /** Every wound of the run (../shadow/wounds.mjs), the last one last, and at which stop. What an older build has not kept by whom is a wound somewhere on her, without a word. */
+  const wounds = () => s.log.flatMap((q) => (q.hurt ?? (q.id && q.before > q.left ? [{ n: q.before - q.left, at: [((q.act * 5 + q.at * 3) % 7) - 3, q.at % 2 ? 1 : -1] }] : [])).map((h) => ({ ...h, stop: q })))
+  /** Who did it, as he reads it at the hole: what it was, and of a captain's whose. */
+  const did = ({ by, stop: q }) => { const it = { gun: 'guns', ram: 'ram', rubble: 'rubble' }[by] ?? words.kinds?.[by]?.name ?? by; return by === 'rubble' ? 'Rubble' : q.kind === 'fight' ? it : `${who(q.id).name}, his ${it}` }
+  const stopOf = (q) => `Act ${q.act + 1}, ${q.kind === 'end' ? 'the end' : `stop ${q.at}`}`
+  /** Which of them have a word: the last one, then the hardest, and nobody twice at one stop. */
+  function named(all, lost) { const burns = lost ? all.length - 1 : -1, had = new Set(); return [burns, ...all.keys()].filter((i, k) => i >= 0 && (!k || i !== burns)).sort((a, b) => (b === burns) - (a === burns) || all[b].n - all[a].n || b - a).filter((i) => { const { by, stop: q } = all[i], key = `${by} ${q.act} ${q.at}`; return by && !had.has(key) && had.add(key) }).slice(0, phone ? 6 : 8) } // of a phone's six the three that have the best places (after.js, lays)
+  let holes = null // where each hole is in the window, and where she is
+  const lay = () => { const box = root.querySelector('.ends .holes'); if (box && holes) lays(box, ...holes, phone) }
+  /** The run is over: she herself as it has left her, every wound at its place (after.js). How far she came, what killed her, and how to begin again. What she had with her is one press away. */
   function ends() {
-    hide(); const all = toy.over(table.state) ? null : taped(); if (all) { begins = true; table.begin(all.at(-1).state) } // the page was opened again since: both lie as that match left them
-    if (s.end === 'won') table.scene.voice.plays('title')
-    const him = toy.over(table.state) && table.seen.him, fights = s.log.filter((q) => q.id && q.left && !q.away).length, small = s.fighting && s.at <= rows() && !him ? `: ${esc(fight(s.fighting).name)}` : ''
-    const back = (cls) => `<button data-do="review"${cls}>Look back<small>The last match</small></button>`
-    table.ends(`<h2>${s.end === 'won' ? 'All three gaps are open' : 'She is beaten.'}</h2>${s.end === 'lost' ? `<div class="row last fell"><p>${esc(table.felled())}</p>${table.review ? back(' class="go"') : ''}</div>` /* what killed her, and Look back beside it (the lead, 2026-12-23) */ : ''}<p>${s.end === 'won' ? `${s.hull} of ${s.of} hull left.` : `${him && s.at > rows() ? actOf(s.act) : esc(where(s))}${small}.${him ? ` ${esc(him.name)} had ${him.hull} of ${him.hullMax} hull left.` : ''}`} ${many(fights, 'fight')} won.</p>${trail()}
-      <div class="row last"><button data-road="new" class="go">New run<small>${s.hard === 'hard' ? 'Hard' : 'Regular'}</small></button>${host ? '' : '<button data-road="same">The same run again</button>'}${s.end === 'won' && table.review ? back('') : ''}<button data-road="had">What she had<small>${many(s.deck.length, 'card')}, ${many(s.parts.length, 'part')}</small></button></div>`, s.end)
+    hide(); const past = toy.over(table.state) ? null : taped(); if (past) { begins = true; table.begin(past.at(-1).state) } // the page was opened again since: she lies as that match left her
+    table.scene.voice.plays(s.end === 'won' ? 'title' : 'wreck')
+    const him = toy.over(table.state) && table.seen.him, fights = s.log.filter((q) => q.id && q.left && !q.away).length, small = s.fighting && s.at <= rows() && !him ? `: ${esc(fight(s.fighting).name)}` : '', lost = s.end === 'lost', all = wounds()
+    table.ends(`<h2>${lost ? 'She is beaten.' : 'She is through.' /* the lead, 23 December: "All three gaps are open" named something no player had read of */}</h2>${lost ? `<p class="fell">${esc(table.felled())}</p>` : ''}<p>${lost ? `${him && s.at > rows() ? actOf(s.act) : esc(where(s))}${small}.${him ? ` ${esc(him.name)} had ${him.hull} of ${him.hullMax} hull left.` : ''}` : `${esc(ACTS.at(-1).name)} lies behind her. ${s.hull} of ${s.of} hull left.`} ${many(fights, 'fight')} won.</p>
+      <div class="holes" data-over="${phone ? 0.15 : 0.27}" data-under="${phone ? (lost ? 0.68 : 0.86) : 0.79}" data-most="${phone ? 3 : 8}"><svg></svg>${named(all, lost).map((i) => `<p data-hole="${i}" class="${lost && i === all.length - 1 ? 'burns' : ''}"><small>${stopOf(all[i].stop)}</small><b>${esc(did(all[i]))}</b></p>`).join('')}</div>
+      <div class="row last"><button data-road="new" class="go">New run<small>${s.hard === 'hard' ? 'Hard' : 'Regular'}</small></button>${host ? '' : '<button data-road="same">The same run again</button>'}${table.review ? '<button data-do="review">Look back<small>The last match</small></button>' : ''}<button data-road="had">What she had<small>${many(s.deck.length, 'card')}, ${many(s.parts.length, 'part')}</small></button></div>`,
+    { after: s.end, opens: lay, stage: (stage, leaves) => after(stage, { wounds: all, missing: s.of - s.hull, lost, leaves: () => { holes = null; leaves() }, tells: (...at) => { holes = at; lay() } }) })
   }
   const where = (q) => `${actOf(q.act)}, ${q.at > ACTS[q.act].rows ? endName(q) : q.at ? `stop ${q.at} of ${ACTS[q.act].rows}` : 'before the first stop'}`
   /** hard: as the menu has it. seed: null for a new one. */
@@ -444,7 +453,7 @@ export function makeRoad(table, toy, words) {
     /** learned: out of the lesson, so the eye goes up from her there. */
     back: (was = false, learned = false) => { if (root.matches('.last') && !table.scene.flying) table.passes(); if (host) held(); else if (was) { on = true; keep() } else return false; root.querySelector('.tb-panel').hidden = true; if (W && !W.gone && s.at === 0) table.scene.home(); if (learned && !calm && s.place !== 'fight') fought = 'lesson'; enter(); return true },
     /** After every order. Who holds the run is past a fight as soon as it is over; here its end has still to be seen (`landed`). */
-    keep: (fight) => { if (!on || s.place !== 'fight') return; if (!host) { s = R.stands(s, fight); return keep() } const is = host.run(); if (is.place === 'fight') s = is },
+    keep: (fight, events) => { if (!on || s.place !== 'fight') return; if (!host) { s = R.stands(s, fight, false, events); return keep() } const is = host.run(); if (is.place === 'fight') s = is },
     /** The pictures that are wanted first, while the chart is up: what lies at this stop, then what the stops ahead carry. */
     pics: () => { const of = (q) => [...sheet.querySelectorAll(q)].map((e) => e.dataset.pic); return sheet.hidden ? null : [...of('.has [data-pic]'), ...of('.stop:not(.past) [data-pic]'), ...s.deck.map((id) => words.cards?.[id]?.pic ?? id)] }, // and her deck, before it is dealt
     title: () => (on && s.place === 'fight' ? `${s.at > rows() ? endName(s) : `Act ${s.act + 1}, stop ${s.at} of ${rows()}`}, turn` : null),
