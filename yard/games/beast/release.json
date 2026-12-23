@@ -1,14 +1,14 @@
 {
- "commit": "596bf2ba9a0d5f293dec125e3b5bac61fd16c367",
+ "commit": "8bbf89a62e5af7eadd0f5fe7b7448d533a46ccba",
  "art": "art-runs/yard-beast/final/gloss",
  "note": "Early access, still being tuned",
  "yes": {
   "said": "We really should keep the site updated to the latest stable build!",
   "at": "2026-12-20T18:10:00Z"
  },
- "moved": "2026-12-23T18:56:42Z",
+ "moved": "2026-12-23T19:48:26Z",
  "news": {
-  "said": "See who gets out before you play",
-  "at": "2026-12-23T18:56:42Z"
+  "said": "Ten cards, all readable",
+  "at": "2026-12-23T19:48:26Z"
  }
 }
