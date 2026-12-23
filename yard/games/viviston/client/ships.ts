@@ -13,7 +13,7 @@ export type Sea = { readonly stops: readonly { readonly id: string; readonly at:
 export type Moored = { readonly wide: number; readonly at: readonly At[] };
 
 /** What a painting of a ship fills of its width: they are all long and low. */
-export const HULL = { w: 0.95, h: 0.5 };
+export const HULL = { w: 0.95, h: 0.3 };
 /** Half a stroke of a day, lit. */
 export const STROKE = 10;
 
