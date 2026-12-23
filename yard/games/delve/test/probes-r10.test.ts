@@ -13,6 +13,7 @@ import type { KindKey } from "../mechanics/course/kinds.ts";
 import { cardText } from "../mechanics/course/words.ts";
 import { deckOf, edit as editCourse, fightOf, fixture as courseFixture, inHand, raise, read as readCourse } from "./helpers/course-fixture.ts";
 import { fight, fixture as noiseFixture, noiseOf } from "./helpers/noise-fixture.ts";
+import { terms } from "../wiki/terms.ts";
 
 const words = (k: KindKey, tier = 1, game: Game = pack): string => cardText(game, game.content.cards[kindId(k)]!, tier)!;
 
@@ -45,13 +46,15 @@ describe("F2: the stage lines do not say the fight ends while someone who waits 
 
 // ---- R4, F3, F4, F5: the roads' words ---------------------------------------------------------------------------------
 
-describe("R4: each road's count has no top, and its words say what comes past their last number", () => {
-  // A3 r1 (LN159): said in the 40 words a card holds, "and more after".
-  it("Drive Home's, Raise the Fold's and Temper's words each go on past their last number", () => {
-    for (const k of ["drive", "fold"] as const) for (const tier of [0, 1, 3]) expect([k, tier, words(k, tier)]).toEqual([k, tier, expect.stringContaining("and more after")]);
+describe("R4: each road's count has no top, and its words say how it climbs", () => {
+  // 2026-12-23, as asked for shorter words: Drive Home says its first two steps, and the forecast on the course shows the
+  // rest; Raise the Fold still goes on past its last number.
+  it("Drive Home's words say its first two steps, and Raise the Fold's and Temper's go on past their last number", () => {
+    for (const tier of [0, 1, 3]) expect([tier, words("drive", tier)]).toEqual([tier, expect.stringMatching(/, twice with one Cairn, 4 times with two\.$/)]);
+    for (const tier of [0, 1, 3]) expect([tier, words("fold", tier)]).toEqual([tier, expect.stringContaining("and more after")]);
     expect(words("fold")).toContain("gives it 5, 15 with two others, 30 with three, and more after.");
-    // A4 r2 (2026-12-18; LN456): Temper's steps are flat, 2 for each edge, so "for each edge" has no top to go past.
-    for (const tier of [0, 1, 3]) expect([tier, words("temper", tier)]).toEqual([tier, expect.stringContaining("gains 2 tiers for each edge there")]);
+    // A4 r2 (2026-12-18; LN456): Temper's steps are flat, 2 an edge, so "per edge" has no top to go past.
+    for (const tier of [0, 1, 3]) expect([tier, words("temper", tier)]).toEqual([tier, expect.stringContaining("gain 2 tiers per edge there")]);
   });
 });
 
@@ -67,16 +70,18 @@ describe("F4: Temper's words say whose metal counts: the edges laid in the same 
   // A3 r1 (bold B1; the true-text judge's T3): the edges counted are those to its right in the Work. A4 r2 (LN449,
   // LN456): no word "worked"; where the bar counts fewer than every edge, the card names the metal.
   it("the bar is read on the edges to its right, not on 'them'", () => {
-    expect(words("temper")).toMatch(/gains (a tier|\d+ tiers) (with one|for each) edge( of \S+ or better)? there/);
+    expect(words("temper")).toMatch(/gain (a tier|\d+ tiers) (with one|per) edge( of \S+ or better)? there/);
     expect(words("temper")).not.toMatch(/\bworked\b/);
     expect(words("temper")).not.toContain("if one of them is");
   });
 });
 
-describe("F5: Drive Home's words say where a Cairn comes from, since the starter holds none", () => {
-  it("a newcomer offered Drive Home before any Cairn is told the Cairn is a card the rewards offer", () => {
+// 2026-12-23, as asked for shorter words: every card that names a Cairn has it underlined, and the word's tip says it once.
+describe("F5: the word Cairn says where a Cairn comes from, since the starter holds none", () => {
+  it("a newcomer offered Drive Home before any Cairn reads in its Cairn's tip that the rewards offer them", () => {
     expect(pack.content.starterDeck.some((c) => c === kindId("cairn"))).toBe(false);
-    expect(words("drive")).toMatch(/or more with Cairns standing: .*\. You find Cairns among the rewards\. Width 1\.$/);
+    expect(words("drive")).toMatch(/\bCairn\b/);
+    expect(terms.terms.find((x) => x.id === "cairn")?.short).toContain("You find Cairns among the rewards.");
   });
 });
 

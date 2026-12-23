@@ -69,23 +69,22 @@ export const words: GameWords = {
   // The plate's shield is Guard, as every screen of this game says it (T7 r4 fixer, 2026-12-09, LN37 (2)).
   block: { word: "Guard", line: "A hit takes Guard before it takes health." },
   keywords: {
-    // T7 r4 fixer, 2026-12-09 (looker-first-timer F5): the cards say "course" and nothing said what it is.
-    course: "The row where you place cards. Work activates them from left to right.",
     // A3 r1 (LN159; the true-text judge's T1): a card that leaves says so in these words, and this is what it means.
+    // 2026-12-23, as asked: "Frees its block", what the player gets from it.
     // A4 r2 (2026-12-18; LN449): "Work" keeps one meaning, the turn's act, so beside the course a card fires, not "works".
-    "Leaves its block": "After the Work it is laid in, it moves beside the course. There it takes up no block, and it fires at every Work.",
+    "Frees its block": "After the Work it is laid in, it stands beside the course. There it takes up no block, it fires at every Work, and a light stays lit.",
+    "Once a fight": "Once it fires, it is gone for the rest of the fight. It is back in your deck for the next.",
     "On loan": "Lay it, and it goes back to the King once the fight is won. The card laid after it gains a tier for good, once for each card on loan.",
-    Width: "The number of blocks a card needs. There’s no energy cost.",
+    Width: "The number of blocks a card needs. A card that says none needs one. There’s no energy cost.",
     Work: "Activate your row from left to right. Then enemies act.",
     Guard: GUARD_LINE,
     tier: `From low to high, the tiers are ${LADDER}. Most cards' numbers grow with their tier.`,
     // A4 r2 integrator (2026-12-19, LN443, LN448; ask A3-keyword-words (2)): it said every Cairn lifts the cards to its
     // right, and Waymark, Standing Stone, Guide Stone and Heaped Cairn count as a Cairn and lift nothing there. The card
     // named Cairn says its lift on its own face.
-    Cairn: "A stack of stones that stays on its block. Some cards grow with the Cairns standing on the course. A card that counts as a Cairn is one for them, and does only what its own words say.",
+    Cairn: "A stack of stones that stays on its block. Some cards grow with the Cairns standing on the course. A card that says Cairn is one for them, and does only what its own words say. You find them among the rewards.",
     // 2026-12-22 (Bright as Day): the word is this game's own, read off what a card does (course/ops/row.ts `isAttack`).
     attack: "A card that hits a foe and does not stay on its block. Its words say for how much.",
-    sanded: "The card laid on a sanded block next turn gains the sand's tiers.",
     front: "The foe nearest you. Your hits strike it unless the card says otherwise.",
     // A3 r1 (LN159): when a card digs is said here, since every digger follows it (course/words.ts; ask T7-dig-words's condition kept).
     // A4 r2 (LN447, LN458): a fire after the seam is dug out is never lost. It lands on what stands next: the next ore

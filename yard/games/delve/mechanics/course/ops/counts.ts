@@ -290,19 +290,18 @@ export type CountSay = Pick<Say, "edges" | "starter" | "t">;
 const barWords = (t: CourseTuning, starter: Tier): string => (t.temperBar === "place" ? "as hard as the seam here or harder" : `${TIER_NAMES[starter + 1] ?? "past the starter's metal"} or better`);
 
 /**
- * A count as a person says it, one and several: "Cairn standing on the course" and "Cairns standing on the course". The
- * one is said after "for each" (words.ts `hitPer`), the several after a number ("with two lights set this fight").
+ * A count as a person says it, one and several: "Cairn" and "Cairns". The one is said after "per" (words.ts `hitPer`),
+ * the several after a number ("with two lights").
  * Each count's words are its own, so the plan's `scalesSaid` tells them apart; `say` names the edges and the bar.
  */
 export function countNouns(count: Count, say?: CountSay): readonly [string, string] {
   switch (count) {
     case "cairn":
     case "wall":
-      return [`${FED_WORDS[count][0]} standing on the course`, `${FED_WORDS[count][1]} standing on the course`];
     case "light":
-      // A3 r2 (the true-text C10): it reads the lights now, on the course or beside it, not a tally of those set. A4 r2
-      // (2026-12-18, LN444): the one count of light is said by one name, "lights lit", on every card and on the screen.
-      return ["light lit", "lights lit"];
+      // Which count (standing on the course; the lights lit there or beside it) is the keyword's of each to say, once for
+      // every card that counts them.
+      return FED_WORDS[count];
     case "edges": {
       if (say === undefined || say.t.temperBar === "every") return ["edge you lay this Work", "edges you lay this Work"];
       const bar = barWords(say.t, say.starter);
@@ -310,15 +309,15 @@ export function countNouns(count: Count, say?: CountSay): readonly [string, stri
     }
     case "oreDug":
       return ["ore dug this fight", "ore dug this fight"];
-    // What it counts from before the Work is a sentence of its own (`ORE_BEFORE`).
+    // What it counts from before the Work is the keyword "beyond the seam"'s to say.
     case "oreBeyond":
       return ["ore this Work", "ore this Work"];
     case "oreLeft":
       return ["ore left in the seam", "ore left in the seam"];
     case "marks":
-      return ["time the dark has heard you this fight", "times the dark has heard you this fight"];
+      return ["time the dark has heard you", "times the dark has heard you"];
     case "foes":
-      return ["foe standing", "foes standing"];
+      return ["foe", "foes"];
     case "dark":
       return ["foe in the dark", "foes in the dark"];
     case "statuses":
@@ -326,8 +325,8 @@ export function countNouns(count: Count, say?: CountSay): readonly [string, stri
     case "kinds": {
       // The integrator (2026-12-12; LN159, `cards.words`): "an edge", the keyword whose tooltip names the edges, in place
       // of every edge by name (Tinker's Kit said itself in 48 words).
-      const list = "a Cairn, a wall, a light, an edge, a card giving Cracks";
-      return [`kind laid or standing this Work (${list})`, `kinds laid or standing this Work (${list})`];
+      const list = ": Cairn, wall, light, edge, Cracks";
+      return [`kind${list}`, `kinds${list}`];
     }
     case "cracksFront":
       return ["Cracks on the front foe", "Cracks on the front foe"];
@@ -340,15 +339,12 @@ export function countNouns(count: Count, say?: CountSay): readonly [string, stri
   }
 }
 
-/** What the count `oreBeyond` takes from before this Work, after the words of the hit that reads it (Burst the Vein). */
-export const ORE_BEFORE = "Earlier ore beyond the seam's own counts";
-
-/** The words a count is said in after "for each" (words.ts reads them for `hitPer`): "ore dug this fight". */
+/** The words a count is said in after "per" (words.ts reads them for `hitPer`): "ore dug this fight". */
 export function countWords(count: Count, say?: CountSay): string {
   return countNouns(count, say)[0];
 }
 
-/** `k` of a count, as a person says it: "one Cairn standing on the course", "two lights set this fight". */
+/** `k` of a count, as a person says it: "one Cairn", "two lights". */
 const countedWords = (k: number, nouns: readonly [string, string]): string => `${numberWord(k)} ${k === 1 ? nouns[0] : nouns[1]}`;
 
 // ---- the ops -----------------------------------------------------------------------------------------------------------
@@ -412,16 +408,18 @@ export const COUNT_OPS: Family<"tierPer" | "countDouble" | "guardPer" | "guardRi
     words: (raw, s) => {
       const op = settled(raw, s.own);
       // The integrator (2026-12-12; LN167 R2): a thing that goes beside the course after its Work lifts every card after
-      // it in the order the Work fires, to its right in its first Work and every card laid from beside (work.ts `reach`).
-      const who = op.at === "next" ? "the next card" : s.beside ? "every card after it" : "every card to the right";
+      // it in the order the Work fires, to its right in its first Work and every card laid from beside (work.ts `reach`). 2026-12-23: Light the Room's words as asked.
+      const who = op.at === "next" ? "the next card gains" : s.beside ? "later cards gain" : "every card to the right gains";
       const nouns = countNouns(op.count, s);
       const from = op.from ?? 1;
       if (op.per === "rise") {
         const at = (j: number) => tierPerTiers(op, from - 1 + j);
-        return `${who} gains ${tiersWord(at(1))} with ${countedWords(from, nouns)}, ${at(2)} with ${numberWord(from + 1)}, ${at(3)} with ${numberWord(from + 2)}, and so on`;
+        return `${who} ${tiersWord(at(1))} with ${countedWords(from, nouns)}, ${at(2)} with ${numberWord(from + 1)}`;
       }
-      const after = from <= 1 ? "" : from === 2 ? " after the first" : ` after the first ${numberWord(from - 1)}`;
-      return `${who} gains ${tiersWord(op.per)} for each ${nouns[0]}${after}`;
+      const past = from <= 1 ? "" : ` past ${numberWord(from - 1)}`;
+      // "per kind past two: Cairn, wall, ...": what is counted past stands beside the noun, before its list.
+      const [noun, list] = nouns[0].split(":");
+      return `${who} ${tiersWord(op.per)} per ${noun}${past}${list === undefined ? "" : `:${list}`}`;
     },
     // As `tier` is priced at the leaf (value.ts `opYield`): its tiers on each block it reaches, at one Work.
     worth: (op, n, thing, r) => FOE_HP * tierPerTiers(settled(op, thing.tier), leafCount(op.count, n, r)) * r.b.step * reachedAtLeaf(op.at, thing, r.c.len),
@@ -432,7 +430,7 @@ export const COUNT_OPS: Family<"tierPer" | "countDouble" | "guardPer" | "guardRi
     part: "P-counts",
     fields: { count: is.feed },
     fire: () => undefined,
-    words: (op) => `while it stands, every ${FED_WORDS[op.count][0]} counts twice. With two of these standing, four times, and so on`,
+    words: (op) => `every ${FED_WORDS[op.count][0]} counts twice, four times with two of these`,
     // Its worth is in what its partners read: every count of its kind at the leaf is doubled while it stands (`fedCount`),
     // so the things standing that read the kind (Light the Room) are priced higher, and pricing it again would count it twice.
     worth: () => 0,
@@ -447,7 +445,7 @@ export const COUNT_OPS: Family<"tierPer" | "countDouble" | "guardPer" | "guardRi
       const amount = sizeAt(x.r.t, op.size, x.tier) * x.count(op.count, { built: x.self });
       if (amount > 0) x.port.guard(amount);
     },
-    words: (op, s) => `Guard ${sizeAt(s.t, op.size, s.tier)} for each ${countWords(op.count, s)}`,
+    words: (op, s) => `Guard ${sizeAt(s.t, op.size, s.tier)} per ${countWords(op.count, s)}`,
     // As `guard` is priced at the leaf: what it gives, at most the foes' hits a turn.
     worth: (op, n, thing, r) => Math.min(sizeAt(r.t, op.size, thing.tier) * leafCount(op.count, n, r), r.b.threat),
     scales: (op) => scaleOf(op.count),

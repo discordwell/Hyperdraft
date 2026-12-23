@@ -125,7 +125,7 @@ describe("P-mason: the mason road's cards", () => {
   const words = (key: keyof typeof MASON_KINDS): string => courseText(MASON_KINDS[key].course, 1, courseTuning(game));
 
   it("each mason op's card says what it does, at its numbers", () => {
-    expect(words("raisecourse")).toContain(`Every wall standing gains ${2 * M()} health`);
+    expect(words("raisecourse")).toContain(`Every wall gains ${2 * M()} health`);
     expect(words("behindwall")).toBe(`Every wall loses half its health. Hit the front foe for ${M()} and for all they lose.`);
   });
 

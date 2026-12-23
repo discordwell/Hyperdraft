@@ -64,7 +64,7 @@ export const glyphs: Readonly<Record<GlyphName, { readonly svg: string; readonly
   hand: { svg: `<g transform="rotate(-24 12 24)">${block(7, 4.4, 10, 14, INK.paperDim)}</g><g transform="rotate(24 12 24)">${block(7, 4.4, 10, 14, INK.paperDim)}</g>` + block(7, 3, 10, 14.4, INK.paper), title: "Hand" },
   draw: { svg: block(7.2, 2.4, 13.2, 16.8, INK.unread) + block(3.6, 5.6, 13.2, 16.8, INK.unread) + line("M10.2 9.2V18.2M6.6 14.6L10.2 18.2L13.8 14.6", 1.8, INK.bluesilver), title: "Draw pile" },
   discard: { svg: `<g transform="rotate(-12 12 12)">${block(8.4, 2.4, 12, 15.6, INK.paper)}</g>` + block(3.6, 6, 12, 15.6, INK.paper) + flat(6.6, 11, 6, 1.6, INK.text), title: "Discard pile" },
-  exhausted: { svg: inked("M3.6 3.6H10.8L9.6 9.6L12 13.2L10.8 20.4H3.6Z", INK.paperDim) + inked("M13.2 3.6H20.4V20.4H13.2L14.4 13.2L12.4 9.6Z", INK.paperDim), title: "Used up" },
+  exhausted: { svg: inked("M3.6 3.6H10.8L9.6 9.6L12 13.2L10.8 20.4H3.6Z", INK.paperDim) + inked("M13.2 3.6H20.4V20.4H13.2L14.4 13.2L12.4 9.6Z", INK.paperDim), title: "Once a fight" },
 
   // ---- intents and a hit's words ----
   // A pick's head coming down: a wedge with a notch.
@@ -165,6 +165,8 @@ export const glyphs: Readonly<Record<GlyphName, { readonly svg: string; readonly
   twice: { svg: line("M4.8 6L10.8 12L4.8 18M12 6L18 12L12 18", 2.6), title: "Fires twice" },
   // The same exposed vein as in the row.
   seam: { svg: miniature(courseStone({ place: "salt", face: "bluesilver", frozen: false })), title: "Seam" },
+  // What a card digs, in its words' own word ("Digs 2", 2026-12-23): the vein with a pick in it.
+  digs: { svg: miniature(courseStone({ place: "salt", face: "bluesilver", frozen: false })) + keyed("M20.4 21.6L8.4 6.6", INK.bark, 2.4) + keyed("M3.6 12L8.4 6.6L15 3.6", INK.paper, 2.4), title: "Digs" },
   noise: { svg: flat(3, 17.4, 3.6, 3.6, INK.rose) + line("M4.8 13.2A6 6 0 0 1 10.8 19.2M4.8 8.4A10.8 10.8 0 0 1 15.6 19.2M4.8 3.6A15.6 15.6 0 0 1 20.4 19.2", 2.2, INK.rose), title: "Noise" },
   // A drystone wall: blocks laid with no mortar, in a bond.
   wall: { svg: miniature(construction("wall")), title: "Wall" },
@@ -181,7 +183,7 @@ export const glyphs: Readonly<Record<GlyphName, { readonly svg: string; readonly
   work: { svg: block(1.8, 13.2, 6, 7.2, INK.slateLight) + block(9, 13.2, 6, 7.2, INK.slateLight) + block(16.2, 13.2, 6, 7.2, INK.slateLight) + keyed("M3 6.6H19.2M16.2 3.6L19.2 6.6L16.2 9.6", INK.work, 2), title: "Work" },
   lift: { svg: block(4.8, 14.4, 14.4, 7.2, INK.stone) + line("M12 11.4V2.4M8.4 6L12 2.4L15.6 6", 2.2), title: "Lift" },
   // A thing that stands on its block for the fight: a post set on a block.
-  stands: { svg: miniature(monolith(INK.slateLight)), title: "Stands" },
+  stands: { svg: miniature(monolith(INK.slateLight)), title: "Stays" },
   // An arrow into an empty block: a word for the next card with nothing there to change (looker-rules 4).
   idle: { svg: line("M1.8 12H10.2M7.2 8.4L10.8 12L7.2 15.6", 2.2) + `<rect x="13.2" y="4.8" width="9" height="14.4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-dasharray="2.6 2"/>`, title: "Changes nothing" },
   // What the roads count (round 9): a Cairn standing, three stones stacked smaller up; an edge, a blade of bluesilver
