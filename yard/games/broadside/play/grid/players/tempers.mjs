@@ -2,8 +2,8 @@
 // Everything is in tenths of one hull of his own. `tells`: the three moves by which a person at the board tells him from the others.
 
 /** care: one of his own hull. bite: one of hers. ships: what he has out. hunt: what she has out. near: so many spaces from middle to middle he likes to be, and `pull`: how much each space off it costs him.
- *  ram: her side before his bow. stern: his guns at her back, hers at his. guns: what lies loaded on the side she is on, before it fires. salvo: torpedoes that arrive with others, past what her armor takes. alone: one that arrives by itself. bow: he turns his bow to her, the thickest of him. */
-export const PLAIN = { care: 10, bite: 10, ships: 1, hunt: 1, near: 7, pull: 0.6, ram: 6, stern: 8, guns: 1, salvo: 3, alone: 1, bow: 1 }
+ *  ram: her side before his bow. stern: his guns at her back, hers at his. guns: what lies loaded on the side she is on, before it fires. salvo: torpedoes that arrive with others, past what her armor takes. alone: one that arrives by itself. reach: how much what can hit is drawn to her. bow: he turns his bow to her, the thickest of him. */
+export const PLAIN = { care: 10, bite: 10, ships: 1, hunt: 1, near: 7, pull: 0.6, ram: 6, stern: 8, guns: 1, salvo: 3, alone: 1, bow: 1, reach: 1 }
 const temper = (more, tells) => ({ ...PLAIN, ...more, tells })
 export const TEMPERS = {
   /** Wants his bow in her side and pays for it with hull. */
