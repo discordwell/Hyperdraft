@@ -40,6 +40,7 @@ declare module "*/run/road.mjs" {
     captain(id: string): Captain;
     /** A refitted card as it was before, any other as it is. */
     plain(id: string): string;
+    isShip(id: string): boolean;
     readonly PARTS: Readonly<Record<string, "small" | "great">>;
     readonly REFITTED: Readonly<Record<string, string>>;
   };
@@ -130,7 +131,9 @@ declare module "*/run/table.mjs" {
   import type { Rarity } from "*/run/road.mjs";
   type Odds = Readonly<Partial<Record<Rarity, number>>>;
   type Costs = { readonly hull?: number; readonly steel?: number; readonly jammed?: number; readonly next?: string };
-  type Gives = { readonly hull?: number; readonly steel?: number; readonly card?: readonly [number, Rarity, { readonly ship?: number; readonly refitted?: number }?]; readonly part?: number; readonly refit?: number; readonly strike?: number };
+  type Gives = { readonly hull?: number; readonly steel?: number; readonly card?: CardGift; readonly part?: number; readonly refit?: number; readonly strike?: number };
+  /** [its kind, how rare, and what is said of it besides: which one it always is, that it is a ship, that it is refitted] */
+  export type CardGift = readonly [number, Rarity, { readonly is?: string; readonly ship?: number; readonly refitted?: number }?];
   /** [what she does, what it costs, what it gives] */
   export type Choice = readonly [string, Costs, Gives];
   export const HULL: Readonly<Record<"hard" | "regular", number>>;
@@ -150,7 +153,7 @@ declare module "*/run/table.mjs" {
   export const YARD: { readonly parts: number; readonly price: Readonly<Record<"small" | "great", number>>; readonly cards: { readonly odds: Odds; readonly refitted: number; readonly price: Readonly<Record<Rarity, number>> }; readonly plates: { readonly price: number; readonly hull: number }; readonly rebuild: number; readonly strike: number; readonly more: number; readonly dearer: number };
   export const SIGNALS: Readonly<Record<string, { readonly name: string; readonly acts: readonly number[]; readonly choices: Readonly<Record<string, Choice>> }>>;
   export const RARE: Readonly<Record<Rarity, string>>;
-  export function told(choice: Choice, trades?: readonly string[]): { readonly costs: string; readonly gives: string };
+  export function told(choice: Choice, trades?: readonly string[], name?: (id: string) => string): { readonly costs: string; readonly gives: string };
 }
 
 /** A turn as the page shows it: what lies on the board, and what happens there one after another. */
