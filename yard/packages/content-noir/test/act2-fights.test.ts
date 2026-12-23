@@ -223,6 +223,36 @@ describe("What you hear on the Wire Chief's line", () => {
   });
 });
 
+describe("Crates Off the Molly B.", () => {
+  const JABS = Array<string>(14).fill("jab");
+  const under = (x: GameState): string | undefined => view(x).enemies.find((e) => e.traits?.some((y) => y.id === "under_the_hook"))?.name;
+
+  it("brings a crate down on whoever the hook is over as your turn ends, and swings along the row, to you and round again", () => {
+    const s = start(noir, { case: "crates_off_the_molly_b", deck: JABS });
+    const names = view(s).enemies.map((e) => e.name);
+    expect(under(s)).toBe(names[0]);
+    const one = pitch(s);
+    expect(view(one).enemies[0]!.hp).toBe(view(s).enemies[0]!.hp - 12);
+    expect(under(one)).toBe(names[1]);
+    // Past the last of them it is over you, and after you the nearest.
+    let t = one;
+    for (let i = 0; i < 6 && under(t) !== undefined; i++) t = pitch(well(t));
+    const hit = pitch(well(t));
+    expect(under(t)).toBeUndefined();
+    expect(t.run.maxHp - hit.run.hp).toBeGreaterThanOrEqual(12);
+    expect(under(hit)).toBe(view(hit).enemies[0]!.name);
+  });
+
+  it("swings one further for a step you fill", () => {
+    const s = nearly(start(noir, { case: "crates_off_the_molly_b", deck: JABS }), 0);
+    const names = view(s).enemies.map((e) => e.name);
+    const t = pitch(s, "jab");
+    expect(view(t).enemies.map((e) => e.hp).slice(0, 2)).toEqual([view(s).enemies[0]!.hp, view(s).enemies[1]!.hp - 12]);
+    // The second of two, and then it is you.
+    expect([names.length, under(t)]).toEqual([2, undefined]);
+  });
+});
+
 describe("Knock Three Times", () => {
   /** What the knock that is open can still be. */
   const left = (x: GameState): readonly string[] => { const g = enc(x).progress.beats.flatMap((b) => b.steps).find((y) => !y.filled)!.def.goals[0]!; return g.goal === "symbols" ? g.accepts : []; };
