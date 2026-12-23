@@ -93,8 +93,9 @@ function playGesture(obs: PgObs | null, key: string, card: number, target: numbe
   const t = obs?.turn ?? null;
   const view = mechOf(obs)?.fall.hand.find((h) => h.card === card);
   const on = view === undefined || t === null ? [target === null ? DROP.stage : DROP.foe(target)] : pressedFor(view, (k) => ahead(t, { t: "key", key: k }) !== null, key);
-  // Let go once on open water, a card that may name something stays up to be told what.
-  const waits = on[0] === DROP.stage && view !== undefined && namesOf(view).length > 0;
+  // Let go once on open water, a card that may name something stays up to be told what; and a guest let go in the middle of
+  // it rides whoever of hers stands there, so it is pressed where the water is seen.
+  const waits = on[0] === DROP.stage && view !== undefined && namesOf(view).length + view.aboard.length > 0;
   if (on.length === 1 && !waits && /^(?:stage|[efs]\d+)$/.test(on[0]!)) return { kind: "drag", from: sel.card(card), to: sel.drop(on[0]!) };
   return inTurn([{ kind: "click", at: sel.card(card) }, ...on.map((d): Gesture => ({ kind: "click", at: spot(d) }))]);
 }

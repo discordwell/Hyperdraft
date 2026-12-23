@@ -143,9 +143,9 @@ describe("a card no play takes", () => {
     const at = structuredClone(s);
     (at.inner as unknown as { screen: { enc: { mech: { fall: { mana: Record<string, number> } } } } }).screen.enc.mech.fall.mana = { glow: 0, drift: 0, heat: 0, any: 0 };
     const html = drawnHeld(at, uid);
-    expect(html).toContain(`data-refuses="${DROP.stage}"`);
+    expect(html).toContain(`<div data-refuses="${DROP.stage}"`);
     expect(html).toContain('[data-region="water"] * { pointer-events: none');
-    expect(drawnHeld(s, uid)).not.toContain(`data-refuses="${DROP.stage}"`);
+    expect(drawnHeld(s, uid)).not.toContain(`<div data-refuses="${DROP.stage}"`);
   });
 });
 
@@ -179,7 +179,7 @@ describe("a guest", () => {
     const html = drawnHeld(s, uid);
     for (const id of view.aboard) expect(html, `${id} takes it`).toContain(`data-spot="${DROP.follower(id)}"`);
     // A press on it went through to the water, and the guest swam off by itself (2026-12-22).
-    expect(html).toContain(`data-refuses="${DROP.follower(host)}"`);
+    expect(html).toContain(`<div data-refuses="${DROP.follower(host)}"`);
     expect(put(s, uid, DROP.follower(host), "drag"), "nothing is shown of a play that would not be made").toEqual({ t: "back", shown: null });
   });
 
