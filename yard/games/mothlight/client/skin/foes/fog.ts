@@ -16,16 +16,29 @@ const SHAPE = /* glsl */ `
   uniform float clock, stands, torn; uniform vec4 burns[3];
   varying vec3 at;
   float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
-  float noise(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * f * (f * (f * 6. - 15.) + 10.);
-    return mix(mix(hash(i), hash(i + vec2(1., 0.)), f.x), mix(hash(i + vec2(0., 1.)), hash(i + vec2(1., 1.)), f.x), f.y); }
-  // How thick it is at a place, and how far its heads swell toward us there: a long low heap that rolls.
-  vec2 bank(vec2 p, float far) {
+  // A number from 0 to 1 that wanders over the plane, and which way it climbs: one look, where asking its neighbours takes three.
+  vec3 wander(vec2 p) {
+    vec2 i = floor(p), f = fract(p), u = f * f * f * (f * (f * 6. - 15.) + 10.), du = 30. * f * f * (f * (f - 2.) + 1.);
+    float a = hash(i), b = hash(i + vec2(1., 0.)) - a, c = hash(i + vec2(0., 1.)) - a, d = hash(i + vec2(1., 1.)) - a - b - c;
+    return vec3(a + b * u.x + c * u.y + d * u.x * u.y, du * (vec2(b, c) + d * u.yx));
+  }
+  // How thick it is at a place (x) and which way its heads lean there (yz): a long low heap that rolls.
+  vec3 bank(vec2 p, float far) {
+    float steep = mix(1., 1.35, stands), rough = mix(1.5, 1.15, stands);
+    vec2 r = vec2(mix(92., 112., stands), mix(13., 70., stands)), e = (p - vec2(2., mix(-40., -8., stands))) / r;
+    float off = length(e);
+    if ((1. - off) * steep + .42 * rough < 0.) return vec3(0.);
+    mat2 turn = mat2(1.68, 1.26, -1.26, 1.68);
     vec2 q = p * .028 + vec2(clock * (.05 + .03 * far) + far * 7., -clock * .035);
-    mat2 turn = mat2(.8, .6, -.6, .8);
-    float n = noise(q) * .5; q = turn * q * 2.1 + 3.; n += noise(q) * .27; q = turn * q * 2.1 - clock * .06; n += noise(q) * .15; n += noise(turn * q * 2.2) * .08;
-    vec2 e = (p - vec2(2., mix(-40., -8., stands))) / vec2(mix(92., 112., stands), mix(13., 70., stands));
-    float in_ = 1. - length(e);
-    return vec2(smoothstep(0., .5, in_ * mix(1., 1.35, stands) + (n - .5) * mix(1.5, 1.15, stands)) * smoothstep(-50., -38., p.y), n);
+    vec3 w = wander(q); float n = w.x * .5; vec2 up = w.yz * .5;
+    q = turn * q + 3.; w = wander(q); n += w.x * .27; up += w.yz * turn * .27;
+    q = turn * q - clock * .06; w = wander(q); n += w.x * .15; up += w.yz * turn * turn * .04;
+    // The finest heads show at its edge alone: lit, they would make wool of it.
+    n += far < .5 ? wander(turn * q).x * .08 : .04;
+    up *= .028;
+    float x = clamp(((1. - off) * steep + (n - .5) * rough) * 2., 0., 1.);
+    vec2 lean = 48. * x * (1. - x) * (rough * up - steep * e / (r * max(off, .01))) + 8.8 * up;
+    return vec3(x * x * (3. - 2. * x) * smoothstep(-50., -38., p.y), lean);
   }`;
 
 export function fogBank(kit: Kit, lamps: readonly THREE.Object3D[]) {
@@ -38,14 +51,15 @@ export function fogBank(kit: Kit, lamps: readonly THREE.Object3D[]) {
     shader.fragmentShader = `${SHAPE}\n${shader.fragmentShader}`
       .replace("#include <color_fragment>", `
         float far = step(at.z, 0.);
-        vec2 thick = bank(at.xy, far), aside = bank(at.xy + vec2(4., 0.), far), above = bank(at.xy + vec2(0., 4.), far);
+        vec3 thick = bank(at.xy, far);
         float here = thick.x;
-        vec2 lean = vec2(aside.x, above.x) - thick.x + 2.2 * (vec2(aside.y, above.y) - thick.y);
+        vec2 lean = thick.yz;
+        if (here < .004) discard;
         float through = 1.;
         vec3 burning = vec3(0.);
         if (far < .5) for (int i = 0; i < 3; i++) { float d = length((at.xy - burns[i].xy) / burns[i].z); through *= 1. - .8 * burns[i].w * exp(-d * d); burning += vec3(.8, .92, 1.) * burns[i].w * exp(-d * 1.5); }
         diffuseColor.a = clamp(here * (far > .5 ? .7 : mix(.8, .965, stands)) * through, 0., 1.) * (1. - torn);
-        if (diffuseColor.a < .004) discard;`)
+`)
       // Its heads round off toward the sky, where the moon is, and toward the lantern.
       .replace("#include <normal_fragment_maps>", "normal = normalize(vec3(-lean.x * 2.6, -lean.y * 3.4 + .25, .55));")
       .replace("#include <opaque_fragment>", `
