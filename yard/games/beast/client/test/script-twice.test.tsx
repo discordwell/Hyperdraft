@@ -3,7 +3,7 @@
 // From yard/: node_modules/.bin/vitest run --config games/beast/client/vitest.config.ts test/script-twice.test.tsx
 
 import { act, createElement } from "react";
-import { beforeAll, describe, expect, it } from "vitest";
+import { beforeAll, describe, expect, it, vi } from "vitest";
 import { StoreContext } from "../../../../packages/shell/src/app/context.tsx";
 import { Store } from "../../../../packages/shell/src/app/store.ts";
 import type { GameEvent } from "../../../../packages/core/src/index.ts";
@@ -30,6 +30,11 @@ import { lidNow, lidOf } from "../skin/lid.ts";
 import { enterDown, mouthOf } from "../skin/saying.ts";
 import { fightLayout, sceneWith, standing } from "../table.tsx";
 import { openDocument } from "./small-dom.ts";
+
+// `act` stands only in React's development half (vitest.config.ts draws with the other). Hoisted over the imports.
+vi.hoisted(() => {
+  process.env["NODE_ENV"] = "test";
+});
 
 const FRAME = 50;
 
