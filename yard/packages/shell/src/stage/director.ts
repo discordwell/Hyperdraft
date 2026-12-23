@@ -642,6 +642,15 @@ export class Director {
     return this.light;
   }
 
+  /** The fight has yet to begin: whoever stands there is gone, and the next scene is the first. */
+  again(): void {
+    this.rigs.clear();
+    this.standing.clear();
+    this.arrivals.clear();
+    this.fx = [];
+    this.placedOnce = false;
+  }
+
   // ---------------------------------------------------------------------------
   // The scene: who stands where
 

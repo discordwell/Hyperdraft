@@ -54,8 +54,8 @@ import { ACT_LEAD, ACT_MS, CHASE, CHASE_MS, DOOR, actNamed, goesTo, staying } fr
 
 type At = Parameters<CueTable<Shape>["beats"]>[1];
 
-/** What a won fight pays, heard one after the other behind the win, in ms: they were all heard at once (2026-12-23). */
-const PAYS = { till: 260, coins: 520 } as const;
+/** What a won fight pays, heard one after the other behind the win and drawn so (views.tsx `CellsPaid`, `usePurseWaits`), in ms: they were all heard at once (2026-12-23). */
+export const PAYS = { till: 260, coins: 520 } as const;
 
 type EventCue = Extract<Cue<BeastEvent>, { readonly t: "event" }>;
 type Of<K extends GameEvent["e"]> = Extract<GameEvent, { readonly e: K }>;
@@ -208,7 +208,7 @@ const SWING: Readonly<Partial<Record<HowDone, Swing>>> = { bite: "bite", gun: "s
 const STAYS: ReadonlySet<string> = new Set<string>([
   thingId("eyes"),
   ...(["tapper", "twin", "old_wing"] as const).map(actOneThingId),
-  ...(["pole", "scp_035", "gate_one", "gate_two", "scp_3125", "spider"] as const).map(actThreeThingId),
+  ...(["pole", "scp_035", "scp_3125", "spider"] as const).map(actThreeThingId),
 ]);
 
 /** A thing's swing in its act: its shown move's (the step's first observation), else the one its every move shares. */
@@ -735,7 +735,7 @@ const CAGE_BEATS: { readonly [K in CageEvent]: (e: Mech, cue: EventCue, at: At) 
     return at.level === "off" || he === null ? [] : [{ beat: "pose", who: thingFigure(he), pose: UNLOCKS, as: "attack", ms: CHANGES }, hold(CHANGES, at)];
   },
   entered: (_e, _cue, at) => (at.level === "off" ? [] : [hold(LIGHT_FULL, at)]),
-  script: (e, cue, at) => scriptBeats(e.n, saidBefore(cue, "script"), at.level === "off"),
+  script: (e, cue) => scriptBeats(e.n, saidBefore(cue, "script")),
   derealized: (_e, _cue, at) => [hold(HOLD.door, at)],
   // The Hard tuning (2026-12-22): the Doorman's door swings back on him, a stamp. Its Fright pops as it lands, as what a
   // cell gives him does. His keys, as one is hung and as one is turned, each a stamp.

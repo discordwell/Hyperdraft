@@ -52,7 +52,7 @@ export const SOUNDS = [
   // How one page becomes the next
   "turn.swing", "turn.shutter", "turn.lights", "turn.opens", "turn.falls", "turn.shuts",
   // The last room's lines: a word of his and of hers, the terminal's window, its keys and hers
-  "line.his", "line.hers", "term.opens", "term.shuts", "term.types", "term.keys", "term.enter",
+  "line.his", "line.hers", "term.opens", "term.shuts", "term.types", "term.keys", "term.enter", "term.sends",
   // The interface
   "ui.full", "ui.dud", "ui.press", "ui.shut",
 ] as const;
@@ -228,7 +228,7 @@ export const CAGE_SOUND: ModuleSounds<CageEvent, BeastSound | null> = {
 };
 
 /** What is heard of the last room's lines (client/script-stage.tsx). */
-export const SCRIPT_SOUND: Readonly<Record<ScriptHeard, BeastSound>> = { opens: "term.opens", shuts: "term.shuts", his: "line.his", hers: "line.hers", types: "term.types", keys: "term.keys", enter: "term.enter" };
+export const SCRIPT_SOUND: Readonly<Record<ScriptHeard, BeastSound>> = { opens: "term.opens", shuts: "term.shuts", his: "line.his", hers: "line.hers", types: "term.types", keys: "term.keys", enter: "term.enter", sends: "term.sends" };
 
 /**
  * What a thing does by a rule of its own (mechanics/types.ts `FoeSign`), as it does it. Every one of them was running feet,
@@ -375,7 +375,7 @@ export function touchSound(what: Touch, kind: Touched["kind"]): BeastSound | nul
 }
 
 /** What is heard as one page becomes the next, by what the camera does (client/turns.ts; 2026-12-23). */
-export const TURN_SOUND: Readonly<Record<Move, SoundAsk & { readonly sound: BeastSound }>> = {
+export const TURN_SOUND: Readonly<Record<Exclude<Move, "leaf">, SoundAsk & { readonly sound: BeastSound }>> = {
   swing: { sound: "turn.swing" },
   back: { sound: "turn.swing", rate: 0.92 },
   shutter: { sound: "turn.shutter" },

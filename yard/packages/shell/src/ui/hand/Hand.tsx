@@ -47,6 +47,8 @@ export type HandProps = {
   readonly places?: readonly Place[];
   /** What a place looks like while a card can go there, over the shell's dashed ring: one look for all, or each its own, lit or not. */
   readonly ring?: CSSProperties | ((place: string, lit: boolean) => CSSProperties);
+  /** The layer the places lie on while a card can go to them, for a table with something of its own to show over them (a creature's number). Absent: over all of it. */
+  readonly layer?: number;
   /**
    * How a dragged card is drawn over a place of its own, where its size in the row would hide what the play makes there: at
    * this size, `above` that far over the pointer; null where it is not drawn at all. Absent: as it is, seen through.
@@ -62,6 +64,8 @@ export type HandProps = {
   readonly look?: { readonly w: number; readonly h: number } | ((card: HandCard, state: CardState, close: () => void) => ReactNode);
   /** A game's own face for a card in the row; absent, the shell's card, or its narrow face. */
   readonly draw?: (card: HandCard, spot: HandSpot, state: CardState) => ReactNode;
+  /** The least the words on a card in the row go down to, in px. Absent: 14, which a long rule keeps at the cost of the picture. */
+  readonly least?: number;
   /** The colour of the slash over the cost of a card that can't be played now. */
   readonly cantInk?: string;
   /** The size a card is dragged at, over the finger, where that is not its size in the row (a row of names). */
@@ -115,6 +119,11 @@ export function placeLook(card: Rect, size: { readonly w: number; readonly h: nu
 const draggedCard = (): number | null => {
   const d = drags.get();
   return d !== null && d.from === "hand" ? d.uid : null;
+};
+/** A card on its way home, let go where nothing took it. */
+const goingHome = (): number | null => {
+  const b = drags.getBack();
+  return b !== null && b.from === "hand" && b.home !== null ? b.uid : null;
 };
 const draggedOver = (): string | null => {
   const d = drags.get();
@@ -194,7 +203,7 @@ function Look(props: { readonly card: HandCard; readonly how: string; readonly r
     onClick: props.onClick,
   };
   return (
-    <div data-peek="" data-tip-clear="" aria-hidden="true" {...(props.solid ? own : {})} style={{ ...at(rect), zIndex: "calc(var(--z-live) + 2)", filter: "drop-shadow(0 6px 10px var(--ink))", ...(props.solid ? { pointerEvents: "auto", touchAction: "none", cursor: "pointer" } : {}) }}>
+    <div data-peek="" data-peek-of={card.uid} data-tip-clear="" aria-hidden="true" {...(props.solid ? own : {})} style={{ ...at(rect), zIndex: "calc(var(--z-live) + 2)", filter: "drop-shadow(0 6px 10px var(--ink))", ...(props.solid ? { pointerEvents: "auto", touchAction: "none", cursor: "pointer" } : {}) }}>
       <Card face={{ ...card.face, uid: -1 }} w={rect.w} h={rect.h} zone="peek" playable={props.playable} selected={props.up} kindWord={props.kindWord} textLeast={15} nameLeast={15} />
     </div>
   );
@@ -270,6 +279,7 @@ export function Hand(props: HandProps) {
   const [marks, setMarks] = useState<Marks>(NO_MARKS);
   const drag = useSyncExternalStore(drags.subscribe, draggedCard, draggedCard);
   const dragOver = useSyncExternalStore(drags.subscribe, draggedOver, draggedOver);
+  const home = useSyncExternalStore(drags.subscribe, goingHome, goingHome);
 
   const cardAt = (uid: number | null): HandCard | null => (uid === null ? null : (cards.find((c) => c.uid === uid) ?? null));
   const rectOf = (uid: number): Rect => {
@@ -544,6 +554,7 @@ export function Hand(props: HandProps) {
     settle(card.uid, pressCard(card, props.up === card.uid));
   };
 
+  const least = props.least ?? 14;
   const page: Rect = { x: 0, y: 0, w: Math.max(props.table.rect.x + props.table.rect.w, row.x + row.w), h: row.y + row.h };
   const playable = (c: HandCard) => (c.answer !== undefined ? c.answer !== null : c.waits === true || plays(c));
   const state = (c: HandCard): CardState => ({ playable: playable(c), up: props.up === c.uid, picked: c.picked === true });
@@ -552,7 +563,7 @@ export function Hand(props: HandProps) {
     (s.narrow ? (
       <NarrowFace face={c.face} w={s.w} h={s.h} inSight={s.inSight} zone="hand" playable={playable(c)} selected={props.up === c.uid || c.picked === true} says={c.says} />
     ) : (
-      <Card face={c.face} w={s.w} h={s.h} zone="hand" playable={playable(c)} selected={props.up === c.uid || c.picked === true} kindWord={props.kindWord?.(c) ?? false} says={c.says} textLeast={14} nameLeast={14} tips />
+      <Card face={c.face} w={s.w} h={s.h} zone="hand" playable={playable(c)} selected={props.up === c.uid || c.picked === true} kindWord={props.kindWord?.(c) ?? false} says={c.says} textLeast={least} nameLeast={least} tips />
     ));
 
   const lookUid = dragged ? null : (cardAt(readUid)?.uid ?? up?.uid ?? null);
@@ -568,9 +579,7 @@ export function Hand(props: HandProps) {
   const lookRect = looked === null || typeof props.look === "function" ? null : placeLook(rectOf(looked.uid), size, along, finger !== null || pinned !== null ? row.y - 8 : row.y + row.h, clear, isHeld ? Number.POSITIVE_INFINITY : size.w * 0.7);
   // An empty place the game keeps at the row's end (a card on its way there) is scrolled to as a card is.
   const last = stand.at(-1);
-  /** A game's own face says itself that it is up. */
-  const rise = props.draw === undefined ? LIFT : 0;
-  const hintOver = up === null || dragged ? null : lookRect !== null && looked?.uid === up.uid ? lookRect : { ...rectOf(up.uid), y: rectOf(up.uid).y - rise };
+  const hintOver = up === null || dragged ? null : lookRect !== null && looked?.uid === up.uid ? lookRect : { ...rectOf(up.uid), y: rectOf(up.uid).y - LIFT };
   const span = last === undefined ? 0 : last.x + last.w;
   const scrolls = span > row.w + 1;
   const pad = scrolls ? SCROLL_PAD : 0;
@@ -599,14 +608,14 @@ export function Hand(props: HandProps) {
   );
 
   return (
-    <div ref={root} data-hand="" onMouseDown={keepKeys} onKeyDown={space} onKeyUp={(e) => e.key === " " && e.preventDefault()} style={{ position: "absolute", inset: 0, pointerEvents: "none" }}>
+    <div ref={root} data-hand="" data-dragged={dragged ? "" : undefined} onMouseDown={keepKeys} onKeyDown={space} onKeyUp={(e) => e.key === " " && e.preventDefault()} style={{ position: "absolute", inset: 0, pointerEvents: "none" }}>
       <div data-drop={TABLE} aria-hidden="true" style={at(props.table.rect)} />
       {(props.places ?? []).map((p) => (
         <div key={p.name} data-drop={p.name} aria-hidden="true" style={at(p.rect)} />
       ))}
       {held !== null && (
         // A card picked up is played as fast as the player can press, in a game that has new controls wait (ui/settle.ts).
-        <div data-at-once="" style={{ position: "absolute", inset: 0, zIndex: "calc(var(--z-live) + 1)" }}>
+        <div data-at-once="" style={{ position: "absolute", inset: 0, zIndex: props.layer ?? "calc(var(--z-live) + 1)" }}>
           {!dragged && held.why !== undefined && !open.some((s) => s.name === TABLE) && refusal(TABLE, props.table.rect, held.why)}
           {/* In the places' own order, the last over the first. Regression (ask pelagic2, 2026-12-23): what refuses a press on a
               place that is shut lay under the open table's control, and the press there played the card on the table. */}
@@ -633,6 +642,7 @@ export function Hand(props: HandProps) {
             <div
               key={c.uid}
               data-hand-card={c.uid}
+              data-up={isUp ? "" : undefined}
               // A press on it can be taken back, so it goes on through an explanation it closes (Tip.tsx).
               {...(c.answer === undefined ? { "data-tip-through": "" } : {})}
               // A tap reads it in the game's own look: no explanation opens over that.
@@ -649,7 +659,7 @@ export function Hand(props: HandProps) {
               onBlur={() => setFocus((f) => (f === c.uid ? null : f))}
               onPointerDown={press(c)}
               onClick={click(c)}
-              style={{ position: "absolute", left: s.x, top: s.y + pad - (isUp ? rise : 0), width: s.w, height: s.h, zIndex: i + 1, pointerEvents: "auto", touchAction: scrolls && c.answer !== undefined ? "pan-x" : "none", ...(drag === c.uid ? { opacity: 0.35 } : {}) }}
+              style={{ position: "absolute", left: s.x, top: s.y + pad - (isUp ? LIFT : 0), width: s.w, height: s.h, zIndex: i + 1, pointerEvents: "auto", touchAction: scrolls && c.answer !== undefined ? "pan-x" : "none", ...(drag === c.uid || home === c.uid ? { opacity: 0.35 } : {}) }}
             >
               <CardControl card={c} how={howSaid(c, wanted(c), isUp)} isUp={isUp} looked={looks(s)}>
                 {faceIn(c, s)}
@@ -704,7 +714,7 @@ export function Hand(props: HandProps) {
         // Seen through over a place, so it hides nothing of what it is about to be played on.
         clear={(over) => over !== null && over !== TABLE && (props.heldOver === undefined || (props.heldOver(over) === null ? 0 : false))}
         sizeAt={({ over }) => (over === null || over === TABLE ? null : (props.heldOver?.(over) ?? null))}
-        draw={(face: CardFace, w, h) => (stand.some((s) => s.narrow) || props.draw !== undefined ? <NarrowFace face={face} w={w} h={h} inSight={w} playable /> : <Card face={face} w={w} h={h} kindWord={false} textLeast={14} nameLeast={14} />)}
+        draw={(face: CardFace, w, h) => (stand.some((s) => s.narrow) || props.draw !== undefined ? <NarrowFace face={face} w={w} h={h} inSight={w} playable /> : <Card face={face} w={w} h={h} kindWord={false} textLeast={least} nameLeast={least} />)}
       />
       {dragged && lit?.does.t === "shut" && (
         <div data-shut={lit.name} aria-hidden="true" style={{ ...at(lit.rect), pointerEvents: "none", zIndex: "calc(var(--z-flight) + 1)", boxSizing: "border-box", border: "3px solid var(--ink)", borderRadius: 6, display: "flex", alignItems: "flex-start", justifyContent: "center" }}>

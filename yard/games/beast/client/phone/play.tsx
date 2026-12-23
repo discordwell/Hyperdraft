@@ -54,7 +54,7 @@ import type { BeastObs, CageThing, CageTurn, CardPick, DareView, Model, PlayPrev
 import { ownSign, wornBy } from "../plate-signs.ts";
 import { CLASS_GLYPH, CONTROL, DRAWER, DROP, HERO, TAKES_THING, VALUE, ZONE, lostBy, thingFigure } from "../shape.tsx";
 import type { HandCard, comersOf, comingOf } from "../table.tsx";
-import { atTheDoor, cageOf, encounterOf, changing, hisCell, enemyShown, faceOf, fallenOf, handNumbers, intentOf, keeperOf, loudNow, hoverSays, traitsLine, thingNow, caughtByEvery, signAfter, withTaken } from "../table.tsx";
+import { atTheDoor, cageOf, encounterOf, enemyShown, faceOf, fallenOf, fightCut, handNumbers, intentOf, keeperOf, loudNow, hoverSays, traitsLine, thingNow, caughtByEvery, signAfter, withTaken, changing, hisCell } from "../table.tsx";
 import type { PhoneFightLayout } from "./fight.tsx";
 import { BAND_RULES_PX, BAND_TITLE_PX, TAB_IN, bandHolds, captionHolds, phoneFallenSpot, phoneHandSlots, phoneReadBand } from "./fight.tsx";
 import type { LineChip } from "./marks.tsx";
@@ -81,7 +81,7 @@ import type { RoomNow } from "../one-hand.tsx";
 import { behindCount } from "../behind.ts";
 import { gameAt } from "../acts.ts";
 import { RoomLight } from "../room-light.tsx";
-import { GateSays, ScriptOver } from "../script-stage.tsx";
+import { ScriptOver, inCut, GateSays } from "../script-stage.tsx";
 import { holdsOne } from "../../mechanics/cage/deals.ts";
 import { DeckItem } from "../bag.tsx";
 import { foePage, thingAttr, thingPage } from "../wiki.tsx";
@@ -245,13 +245,14 @@ export function PhoneFight(props: { readonly bits: PhoneFightBits }) {
   const thingCol = (uid: number) => l.phone.columns.find((c) => c.id === thingFigure(uid))?.r ?? null;
   const ends = b.shownTurn === null ? [] : endsNow(b.shownTurn, m.legal);
   const hero = l.stands.get(HERO)!;
+  const cut = fightCut(m, l);
   const sheetCard = inHand(sheet);
   // The corner holds the notes (a rest's heal, a dare forfeited) over the dares when both are drawn.
   const noted = m.rest !== null || b.landed !== null || b.ahead !== null;
   const notesR: Rect = noted && b.dare !== null ? { ...l.notes, h: 24 } : l.notes;
   const daresR: Rect = noted ? { ...l.dares, y: l.dares.y + 26, h: Math.max(24, l.dares.h - 26) } : l.dares;
   return (
-    <div data-region="fight" data-form-phone="" style={{ position: "absolute", inset: 0, userSelect: "none", WebkitUserSelect: "none" }}>
+    <div data-region="fight" data-form-phone="" style={{ position: "absolute", inset: 0, userSelect: "none", WebkitUserSelect: "none", ...inCut(cut) }}>
       <PhoneStyle />
       <FightBar bits={b} />
       {dress?.foot !== undefined && <div aria-hidden="true" style={{ position: "absolute", left: l.stage.x, top: l.stage.y + l.stage.h, width: l.stage.w, height: 0, pointerEvents: "none" }}>{dress.foot(l.stage.w)}</div>}
@@ -343,7 +344,7 @@ export function PhoneFight(props: { readonly bits: PhoneFightBits }) {
       )}
       {b.dealt && b.machines.map((t) => <Machine key={`machine-${t.x.uid}`} t={t} dial={t.dial ?? null} ends={b.shownTurn?.signs ?? []} small={b.small} made={m.told?.made?.foe === t.x.uid ? m.told.made : undefined} pile={{ x: l.window.x, y: l.window.y + l.window.h, w: 40, h: 10 }} still={levelOf(m.shell.settings.motion) === "off"} stage={l.stage} u={0.62} />)}
       {b.choice === null && <PhoneCaptions r={l.phone.caption} said={b.said} />}
-      <ScriptOver m={m} l={l} things={b.things} room={{ x: 0, y: l.phone.caption.y, w: l.stage.x + l.stage.w, h: l.stage.y + l.stage.h - l.phone.caption.y }} phone />
+      <ScriptOver m={m} cut={cut} l={l} things={b.things} room={{ x: 0, y: l.phone.caption.y, w: l.stage.x + l.stage.w, h: l.stage.y + l.stage.h - l.phone.caption.y }} phone />
       <GateSays m={m} l={l} px={14} w={230} />
       <RoomLight m={m} l={l} />
       {dress?.timeline !== undefined && (
@@ -398,7 +399,7 @@ function FightBar(props: { readonly bits: PhoneFightBits }) {
   const toPlay = playsLeft(gameAt(o), encounterOf(o));
   return (
     <RunBar
-      style={{ ...box(l.bar) }}
+      style={{ ...box(l.bar), visibility: "visible" }}
       {...dressed}
       {...(dress === null || folds.includes("chapter") ? {} : { middle: dress.middle?.(o, chapterAct(m)) })}
       left={

@@ -23,7 +23,8 @@ import { handRow } from "../../../packages/shell/src/ui/hand.ts";
 import { PROGRESS_H } from "../../../packages/shell/src/ui/RunBar.tsx";
 import { boxFor } from "../../../packages/shell/src/layout/screens.ts";
 import { foeOrder, movesAhead } from "../../../packages/wiki/src/behaviour.ts";
-import { ON_LAST_TURN } from "../content/act3/script.ts";
+import { LAST_TURN, ON_LAST_TURN } from "../content/act3/script.ts";
+import { ownStage } from "../../../packages/shell/src/cinema/available.ts";
 import { actThreeThingId } from "../content/act3/things.ts";
 import { game } from "../content/index.ts";
 import { BAG, COUNTED } from "../content/keys.ts";
@@ -49,6 +50,8 @@ import { ROOM_DOOR_ART, SIDE_DOOR } from "./skin/names.ts";
 import { IN_THE_DOOR, ROOM_DOOR } from "./room-door.ts";
 import { DOORMAN_READY, inLine, inWall, keysOn, memoryOn, readyFor, shutAs, stanced } from "./skin/foe-acts.ts";
 import type { Stance } from "./skin/foe-acts.ts";
+import { AT_LAPTOP, ENTER_KEY, closing, cutOf, enterStands } from "./script-shots.ts";
+import type { Cut } from "./script-shots.ts";
 import type { CagedScene } from "./skin/theatre.tsx";
 import { TAG_ABOVE } from "./skin.tsx";
 import type { Dress } from "./dress.tsx";
@@ -996,8 +999,20 @@ export function sceneWith(dress: Dress | null): SceneOf {
     const at = l.stands.get(SCENE_FIGURE);
     // At the back, behind the things on the 2D stage, which draws in this order.
     if (aside !== null && at !== undefined) figures.splice(1, 0, { id: SCENE_FIGURE, art: aside.art, faces: "left", feet: local(at.feet), height: at.height, weight: "medium", kind: "bystander", dark: false });
-    return { rect: l.stage, backdrop: look.backdrop(enc.case.id as string, inTheRoom(m) ? "part" : cageOf(o)?.gate?.stage), figures, acting: null, bandTop: l.bandTop, cage: { x: l.cage.x - l.stage.x, w: l.cage.w } } satisfies CagedScene;
+    const cut = fightCut(m, l);
+    // Built a turn before it is seen, so no frame waits for it.
+    const gate = cageOf(o)?.gate;
+    const close = closing(m);
+    if (ownStage() && (close !== null || (gate?.stage === "script" && gate.turn >= LAST_TURN - 1))) figures.push({ id: ENTER_KEY.id, art: ENTER_KEY.art, faces: "left", ...enterStands(l.stage), weight: "medium", kind: "bystander", dark: false });
+    return { rect: l.stage, ...(cut === null ? {} : { shot: cut.shot }), ...(close === null || close === "finger" ? {} : { quiet: { alive: [] } }), backdrop: look.backdrop(enc.case.id as string, inTheRoom(m) ? "part" : gate?.stage), figures, acting: null, bandTop: l.bandTop, cage: { x: l.cage.x - l.stage.x, w: l.cage.w } } satisfies CagedScene;
   };
+}
+
+/** The cut the fight's stage stands in, while a scene of the last room's script is told (script-shots.ts), or null. */
+export function fightCut(m: Model, l: Pick<FightLayout, "stage" | "stands">): Cut | null {
+  if (!ownStage()) return null;
+  const at = placesOf(m).find((x) => x.enemy === AT_LAPTOP);
+  return cutOf(m, l.stage, l.stands.get(HERO), at === undefined ? undefined : l.stands.get(thingFigure(at.uid)));
 }
 
 /**

@@ -1370,14 +1370,14 @@ export function SitePlan(props: { readonly note?: string | null; readonly over?:
 }
 
 /**
- * What the page says or asks for a moment, on the sheet itself, so that no room moves as it comes and goes: across the
- * sheet's foot, whose rooms are behind him, or, while he is `low` on the sheet himself, in its empty corner beside the
- * boss's page. Regression (a fresh player, 2026-12-23): a Rest room's choice and then the +21 of his sleep each took a row
+ * What the page says or asks for a moment, on the sheet itself, so that no room moves as it comes and goes: in the empty
+ * corner of the sheet's foot, beside the act's first room, or, while he is `low` on the sheet himself, in the one beside
+ * the boss's page. Regression (a fresh player, 2026-12-23): a Rest room's choice and then the +21 of his sleep each took a row
  * over the sheet, so the map went down and up again, and a click where a room had just been fell on nothing.
  */
 function OverPlan(props: { readonly paper: Rect; readonly low: boolean; readonly children: ReactNode }) {
   const { paper: p } = props;
-  const at: CSSProperties = props.low ? { left: p.x + MARGIN.left + 6, top: p.y + MARGIN.top + 6 } : { left: p.x + p.w / 2, bottom: MARGIN.bottom, transform: "translateX(-50%)" };
+  const at: CSSProperties = props.low ? { left: p.x + MARGIN.left + 6, top: p.y + MARGIN.top + 6 } : { left: p.x + MARGIN.left + 6, bottom: MARGIN.bottom };
   return (
     <div data-over-plan="" style={{ position: "absolute", ...at, display: "flex", flexDirection: "column", alignItems: "center", gap: 8, width: "max-content", zIndex: 2 }}>
       {props.children}

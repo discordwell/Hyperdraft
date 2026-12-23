@@ -92,11 +92,11 @@ import { chapterAct } from "./seam.ts";
 import { asWho } from "./who.ts";
 import type { HandSlot } from "../../../packages/shell/src/ui/hand.ts";
 import type { CardNumber, Comer, FightLayout, HandCard, Stand } from "./table.tsx";
-import { INTENT_REACH, INTENT_ROOM, atTheDoor, OUT_CARD, SLOT, HAND_WORDS, hoverSays, betOf, cageOf, cagedOf, cellGroups, cameIn, caughtByEvery, chipNumber, comersOf, comingOf, dialOf, encounterOf, enemyShown, faceOf, fallenOf, fightLayout, framedOf, handNumbers, heroPlate, intentOf, keeperOf, lineOf, loudBesideTitle, loudFace, changing, hisCell, ownKey, signAfter, withTaken, pageObs, pickOf, presentedHand, revealed, roomNow, sizeOf, stageDress, standing, thingNow, turnShown, slotOf, cardNumbers, cardGlyph } from "./table.tsx";
+import { INTENT_REACH, INTENT_ROOM, atTheDoor, OUT_CARD, SLOT, HAND_WORDS, hoverSays, betOf, cageOf, cagedOf, cellGroups, cameIn, caughtByEvery, chipNumber, comersOf, comingOf, dialOf, encounterOf, enemyShown, faceOf, fallenOf, fightCut, fightLayout, framedOf, handNumbers, heroPlate, intentOf, keeperOf, lineOf, loudBesideTitle, loudFace, signAfter, withTaken, pageObs, pickOf, presentedHand, revealed, roomNow, sizeOf, stageDress, standing, thingNow, turnShown, slotOf, cardNumbers, cardGlyph, changing, hisCell, ownKey } from "./table.tsx";
 import { FRESH_GROUND, NOW_MARK } from "./phone/marks.tsx";
 import { useSaid } from "./phone/words.tsx";
 import { RoomLight } from "./room-light.tsx";
-import { GateSays, ScriptOver } from "./script-stage.tsx";
+import { ScriptOver, inCut, GateSays } from "./script-stage.tsx";
 import { PhoneFight } from "./phone/play.tsx";
 import type { PhoneFightLayout } from "./phone/fight.tsx";
 
@@ -928,7 +928,7 @@ export function NarrowCard(props: { readonly face: CardFace; readonly numbers: r
   const flying = useFlyingCard(f.uid);
   const small = narrowChipsSmall(props.numbers, f.cost, props.w);
   return (
-    <span data-narrow-card="" style={{ position: "relative", display: "block", width: props.w, height: props.h }}>
+    <span data-narrow-card="" data-flies="" style={{ position: "relative", display: "block", width: props.w, height: props.h }}>
       <Card face={{ ...f, text: "", cost: null }} w={props.w} h={props.h} zone={props.zone ?? ZONE.hand} playable={props.playable} kindWord={false} tips={props.zone === undefined} selected={props.selected} says={props.says} onPointerDown={props.onPointerDown} />
       {(f.cost !== null || props.numbers.length > 0) && (
         <span data-narrow-loud="" data-narrow-small={small ? "" : undefined} style={{ position: "absolute", left: 0, right: 0, bottom: Math.round(props.h * 0.1), display: "flex", justifyContent: "center", alignItems: "flex-start", gap: small ? 2 : NARROW_CHIP_GAP, flexWrap: "wrap", pointerEvents: "none", color: "var(--on-card)", ...chipWhileFlying(flying) }}>
@@ -1104,7 +1104,7 @@ export function LoudOver(props: { readonly face: CardFace; readonly w: number; r
   }, [props.face.uid, props.w, props.h, lf.cost === null]);
   if (props.face.cost !== null || lf.cost === null) return <>{props.children}</>;
   return (
-    <span ref={box} data-loud-off="" style={{ position: "relative", display: "block", width: props.w, height: props.h, "--beside-loud": `${-aside}px` } as CSSProperties}>
+    <span ref={box} data-loud-off="" data-flies="" style={{ position: "relative", display: "block", width: props.w, height: props.h, "--beside-loud": `${-aside}px` } as CSSProperties}>
       {props.children}
       {spot !== null && (
         <span data-narrow-loud="" style={{ position: "absolute", right: LOUD_OFF_IN, top: spot, pointerEvents: "auto", color: "var(--on-card)", ...chipWhileFlying(flying) }}>
@@ -2299,6 +2299,7 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
   // On a phone the same fight, laid out and played for a finger (phone/play.tsx).
   if ("phone" in l)
     return <PhoneFight bits={{ m, room, send, dress, l: l as PhoneFightLayout, o, enc, dealt, cage, dare, shownTurn, aimKeys, freeAim, preview, doors: doors === null ? null : { ...doors, faint: doorsNew }, barsThen, places: kept, missed: missedBy(preview?.does ?? sureOf(heldPlays)), heldPlays, aimedAt, tight, burst, tally, barObs, calming, pick, pickOn, things, caged, said, held, heroModel, landed, ahead, choice, done, enemyOf, inCage, coming, comers, total, played, theatre, refusal, say, lens, lit, turnKey, machines: signed.filter((t) => t.dial !== undefined && !t.x.inCage), signed, small: smallCard, lineOf: (uid) => lineOf(cage, uid), over, overThing: drag === null ? overThing : dragOver, goesTo }} />;
+  const cut = fightCut(m, l);
   // The door that wins the fight is shutting on what stands in the cage.
   const shutting = l.things.some((t) => t.stand === "cage" && caged.some((c) => c.uid === t.uid));
   return (
@@ -2323,7 +2324,7 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
       />
       {/* The picture darkened toward its foot, as a player's is (LN26): dress, under every line and intent. */}
       {dress?.foot !== undefined && <div aria-hidden="true" style={{ position: "absolute", left: l.stage.x, top: l.stage.y + l.stage.h, width: l.stage.w, height: 0, pointerEvents: "none" }}>{dress.foot(l.stage.w)}</div>}
-      <div data-room="" data-at-once="" {...(freeAim === null ? {} : { [TAKES_CLICKS]: "" })} style={{ display: "contents" }} onClick={(e) => freeAim !== null && roomClick(e.target) && act(freeAim.key)}>
+      <div data-room="" data-at-once="" {...(freeAim === null ? {} : { [TAKES_CLICKS]: "" })} style={{ display: "contents", ...inCut(cut) }} onClick={(e) => freeAim !== null && roomClick(e.target) && act(freeAim.key)}>
       {lit && <RoomLit rect={{ x: l.stage.x, y: l.stage.y, w: l.stage.w, h: l.bandTop - l.stage.y }} over={drag !== null && drag.over !== null} />}
       {/* The stage takes a card with no target dropped on it. */}
       <div data-drop={DROP.stage} aria-hidden="true" style={{ ...at(l.stage), pointerEvents: "none" }} />
@@ -2438,7 +2439,7 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
         <div key={i} data-tip-clear="" data-line-clear="" aria-hidden="true" style={{ ...at(r), pointerEvents: "none" }} />
       ))}
       {said.length > 0 && <Captions {...captionsAt(l, [hero, ...l.things.flatMap((t) => (t.stand === "shut" ? [] : [l.stands.get(t.figure)!]))], said)} />}
-      <ScriptOver m={m} l={l} things={things} room={l.window} />
+      <ScriptOver m={m} cut={cut} l={l} things={things} room={l.window} />
       <GateSays m={m} l={l} px={20} w={420} />
       <RoomLight m={m} l={l} />
       {refusal !== null && (
@@ -2541,6 +2542,8 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
                 // A card dragged is under the pointer, so its place stands empty, as in Delve! (a first-time player, 2026-12-22), until it is home.
                 style={{ ...spot, ...(down === undefined ? {} : { touchAction: "none" }), ...((drag ?? back)?.uid === h.uid ? { opacity: 0 } : {}) }}
                 {...(takesThing(plays) ? { [TAKES_THING]: "" } : {})}
+                // A spine's name and numbers are drawn beside its card, and fly with it.
+                {...(r.spine ? { "data-flies": "" } : {})}
                 // The whole face is the handle: a press on a mark drawn over the card (its Loud, a spine's numbers) picks it
                 // up too. A press on the card itself is the card's own. Regression (the fresh player, 2026-12-22): a drag
                 // that began on the Loud mark in the picture's corner lifted nothing.

@@ -26,8 +26,8 @@ const NEW: Kept = { save: false, runs: 0, streak: false, device: null };
 const FIRST_RUN: Asked = { hard: false, save: false, streak: false, notice: false };
 const NUMBER = /-?\d+(?:\.\d+)?(?:e-?\d+)?/g;
 
-/** Markup with what stands in for its pictures and the marks of his last runs out of it: a drawing is stretched to its place, and the marks are not shown. */
-const bare = (html: string): string => html.replace(/data:image\/(?:svg\+xml|webp)[^&]*/g, "").replace(/\ue001\d+\ue002/g, "").replace(/<span[^>]*data-past-run=.*?<\/svg><\/span>/g, "");
+/** Markup with what stands in for its pictures and the marks of his last runs out of it, and how far a move that goes by the clock has got: a drawing is stretched to its place, and the marks are not shown. */
+const bare = (html: string): string => html.replace(/data:image\/(?:svg\+xml|webp)[^&]*/g, "").replace(/animation-delay:-?[\d.]+m?s/g, "").replace(/\ue001\d+\ue002/g, "").replace(/<span[^>]*data-past-run=.*?<\/svg><\/span>/g, "");
 
 describe("the title before the script", () => {
   it.each(shellGameIds().filter((id) => !IN_A_BROWSER.includes(id)))("%s's is the one the script draws", async (id) => {

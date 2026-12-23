@@ -28,7 +28,7 @@ import { useLayoutEffect, useRef, useState } from "react";
 import type { CardFaceView, DeckWork, EndingPanel, FenceView, Game, Observation } from "../../../packages/core/src/index.ts";
 import { LAST_STOP, andList, relicsOffered, wordsOf } from "../../../packages/core/src/index.ts";
 import type { ActionKey, CardFace, DesignBox, Legal, Rect, Route, ViewProps, Views } from "../../../packages/shell/src/game.ts";
-import { SCENE_OVER } from "../../../packages/shell/src/page.ts";
+import { ATTR, SCENE_OVER } from "../../../packages/shell/src/page.ts";
 import { levelOf } from "../../../packages/shell/src/stage/level.ts";
 import { rewardPart } from "./turns.ts";
 import { Art } from "../../../packages/shell/src/ui/Art.tsx";
@@ -73,7 +73,8 @@ import { BagLine, DeckItem, bagWords, deckCount, planNote } from "./bag.tsx";
 import { DeskBar } from "./desk-bar.tsx";
 import { gateAsked, gateStartOf } from "./gate.ts";
 import { BLOCK_W, BehindItem, BlockCard, CellsItem, SitePlan, layerOf, numberWord } from "./grid.tsx";
-import { useMoves } from "./door.tsx";
+import { PAYS } from "./beats.tsx";
+import { run, useMoves } from "./door.tsx";
 import { Book, Videos } from "./history.tsx";
 import { useCardsNext } from "./cards-next.ts";
 import { CardsCell, shutInOf } from "./offer.tsx";
@@ -132,6 +133,27 @@ export function MapButton(props: { readonly send: Props["send"]; readonly here: 
   return <BarItem glyph="map" valueOf={undefined} label="Map" control={CONTROL.map} onClick={() => props.send({ kind: "drawer", open: "map" })} here={props.here} tip={{ title: "The map", line: MAP_LINE }} />;
 }
 
+/** Whether this is the first page after a fight just won, its pay still being told. */
+const justPaid = (m: Model): boolean => m.won != null && m.won.obs === m.obs;
+
+/** Whether the bar's prize money still says what it was: what a won fight paid counts up from the first of its coins (asked for so, 2026-12-23). */
+function usePurseWaits(m: Model): boolean {
+  const store = useStore();
+  const told = useMoves() && justPaid(m);
+  const [waits, setWaits] = useState(told);
+  useLayoutEffect(() => {
+    setWaits(told);
+    if (!told) return;
+    return run(store.clock, (ms) => {
+      // The page stands a moment after its sounds were asked for, as the sum's parts do.
+      if (ms < PAYS.coins - PAYS_IN.lead) return true;
+      setWaits(false);
+      return false;
+    });
+  }, [store, told]);
+  return told && waits;
+}
+
 /**
  * The run bar on a page between fights, under the video's dress: health and prize money on its left, then trophies, the
  * deck, his cells (synthesis 12.3: the run line's "cells 9"), the hard rooms walked past, a forfeit owed, the plan.
@@ -142,7 +164,12 @@ function Bar(props: Dressed) {
   // On a phone, the phone's bar (phone/views.tsx): a finger's height, folded to the row.
   if (props.box.form === "phone") return <PhoneBar {...props} />;
   const o = pageObs(props.model);
-  if (o === null) return null;
+  return o === null ? null : <WideBar {...props} o={o} />;
+}
+
+function WideBar(props: Dressed & { readonly o: NonNullable<ReturnType<typeof pageObs>> }) {
+  const { o } = props;
+  const waits = usePurseWaits(props.model);
   const hp = props.model.view?.hp ?? o.run.hp;
   const block = o.block ?? [];
   const ahead = aheadNow(o);
@@ -158,7 +185,9 @@ function Bar(props: Dressed) {
       left={
         <>
           <BarItem glyph="health" n={`${hp}/${o.run.maxHp}`} valueOf={valueField.hp(HERO)} label={`Health ${hp} of ${o.run.maxHp}`} tip={{ title: `Health ${hp} of ${o.run.maxHp}`, line: "At 0 the run is over." }} />
-          <BarItem glyph="prize" n={o.run.gold} valueOf={VALUE.prize} label={`Prize money ${o.run.gold}`} tip={{ title: `${o.run.gold} prize money`, line: PRIZE_LINE }} />
+          <span {...(waits ? { [ATTR.valueWaits]: "" } : {})} style={{ display: "contents" }}>
+            <BarItem glyph="prize" n={o.run.gold} valueOf={VALUE.prize} label={`Prize money ${o.run.gold}`} tip={{ title: `${o.run.gold} prize money`, line: PRIZE_LINE }} />
+          </span>
         </>
       }
       right={
@@ -833,20 +862,29 @@ export function paidLine(p: Paid): string {
   return `${cageLine(p.mixed ? "paidMixed" : "paid", p.pay)} Here ${each}.${tier}`;
 }
 
+/** How each part of a won fight's pay comes into its sum: dropped in, and down as its sound is heard, `lead` ms after it first shows. */
+const PAYS_IN = { lead: 90, ms: 220, frames: "@keyframes beast-pays { 0% { opacity: 0; transform: translateY(-14px); } 40% { opacity: 1; transform: translateY(3px); } }" } as const;
+
 /**
  * What the fight just won paid for its cells (`BeastObs.paid`), under the reward page's heading, by eye: each cell's
  * heads times its heads, and the pay; the sentence behind a hover. Regression (G2 r2 p0, the looker-rules 1 and the
  * first-timer 8, 2026-12-17): the pay and the square were in the page's live region alone, so the money rose from 20 to
  * 29 with nothing drawn to say why, and the reason to shut a crowd in one door went unseen.
  */
-export function CellsPaid(props: { readonly paid: Paid }) {
+export function CellsPaid(props: { readonly paid: Paid; /** The fight is just won, and its pay is being heard. */ readonly told: boolean }) {
   const p = props.paid;
   const tip = useTip({ title: paidTitle(p), line: paidLine(p) }, { focusable: false });
   const parts = paidParts(p);
+  // The sum is told as it is heard (beats.tsx `PAYS`): the cells with the till, each part after them, all of it with the
+  // coins. It stood there whole before the till rang (2026-12-23).
+  const moves = useMoves() && props.told;
+  const comes = (ms: number): CSSProperties => (moves ? { animation: `beast-pays ${PAYS_IN.ms}ms ease-out ${Math.round(ms - PAYS_IN.lead)}ms backwards` } : {});
+  const between = (PAYS.coins - PAYS.till) / (parts.length + 1);
   return (
     <div {...tip} data-paid="" role="img" aria-label={paidTitle(p)} className="display" style={{ flex: "none", display: "inline-flex", flexWrap: "wrap", justifyContent: "center", alignItems: "center", gap: 12, fontSize: "var(--fs-lg)" }}>
+      {moves && <style>{PAYS_IN.frames}</style>}
       {p.cells.map((c, i) => (
-        <span key={i} data-paid-cell={c.heads} style={{ display: "inline-flex", alignItems: "center", gap: 4 }}>
+        <span key={i} data-paid-cell={c.heads} style={{ display: "inline-flex", alignItems: "center", gap: 4, ...comes(PAYS.till) }}>
           {i > 0 && <span style={{ marginRight: 8 }}>+</span>}
           <Glyph name="shut" size={22} />
           <span>
@@ -856,14 +894,14 @@ export function CellsPaid(props: { readonly paid: Paid }) {
         </span>
       ))}
       {parts.map((x, i) => (
-        <span key={`p${i}`} {...x.attrs} style={{ display: "inline-flex", alignItems: "center", gap: 6 }}>
+        <span key={`p${i}`} {...x.attrs} style={{ display: "inline-flex", alignItems: "center", gap: 6, ...comes(PAYS.till + between * (i + 1)) }}>
           <span style={{ marginRight: 6 }}>{x.n < 0 ? "−" : "+"}</span>
           <span style={{ fontSize: "var(--fs-md)" }}>{x.name}</span>
           <span data-value-of={x.field}>{Math.abs(x.n)}</span>
         </span>
       ))}
-      {(p.cells.length > 0 || parts.length > 0) && <span>=</span>}
-      <span style={{ display: "inline-flex", alignItems: "center", gap: 4, color: CHALK }}>
+      {(p.cells.length > 0 || parts.length > 0) && <span style={comes(PAYS.coins)}>=</span>}
+      <span style={{ display: "inline-flex", alignItems: "center", gap: 4, color: CHALK, ...comes(PAYS.coins) }}>
         <Glyph name="prize" size={22} />
         <span>+</span>
         <span data-value-of={parts.length === 0 ? VALUE.paid : VALUE.paidAll}>{paidAll(p)}</span>
@@ -907,7 +945,7 @@ function Reward(props: Dressed) {
         <>
           {o !== null && parts.trophies.length > 0 && <Storeroom things={parts.trophies} sign={lockerSign(o)} label={head?.words ?? ""} w={room.w} h={room.h - FOOT_H - GAP - (o.paid === undefined ? 0 : PAID_H + GAP) - bonusH} form="desk" />}
           {parts.trophies.length === 0 && head !== null && <Heading glyph={head.glyph} words={head.words} />}
-          {o?.paid !== undefined && <CellsPaid paid={o.paid} />}
+          {o?.paid !== undefined && <CellsPaid paid={o.paid} told={justPaid(props.model)} />}
           {parts.cards.length > 0 && (
             <div className="col" style={{ flex: "none", alignItems: "center", gap: 8 }}>
               {cellH > 0 && <CardsCell shut={shut} cards={parts.cards.length} w={parts.cards.length * (size.w + 8)} h={cellH} />}
