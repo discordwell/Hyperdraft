@@ -57,7 +57,7 @@ export const BAR_H = 40;
 export const BAND_H = 200;
 /** The band's left column (Energy and the piles) and its right column (UNDO and the sticker). */
 export const COUNTERS_W = 150;
-export const END_W = 236;
+export const END_W = 246;
 /** The slots the hand always lays, and a slot's size: a card's. */
 export const SLOTS = 5;
 export const SLOT = { w: 120, h: 170, gap: 10 } as const;
