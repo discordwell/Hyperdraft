@@ -66,7 +66,10 @@ export const COURSE_TUNING: CourseTuning = {
   // 240, and half their runs with 600. In Act 2 half the decks fell the Mason before he who waits strikes, whatever he has, and the
   // others lose far more; in Act 3 nothing under about 300 was felt. Health alone, and no harder hits: those grew unseen, and cost
   // next to nothing until they cost the run.
-  digOnHealth: [2, 5, 8],
+  // 2026-12-23, later: 2, 5 and 8 was too cheap. It was pressed 8 times in Act 1 where it had been pressed twice, and a player free
+  // to choose its cards won 26 of 44 where it had won 12 of the same starts: what he who waits took was one run in ten, and the
+  // raises the ore paid for won far more than that. So his health for each noise is 4, 6 and 12 now.
+  digOnHealth: [4, 6, 12],
   dead: [],
   wallOffers: 2,
   // The roads (T3 rounds 5 and 6, synthesis 6.1 and 16.4; the decided rule is synthesis/r6/rules/Y.json): each value is
