@@ -35,9 +35,9 @@ export type Line = {
 const PULL = { highball: TRAIN_TUNING.highball, wide: TRAIN_TUNING.highball + TRAIN_TUNING.wideOpen } as const;
 const NOTCH = { end: "", highball: ":hb", wide: ":wo" } as const satisfies Record<Lever, string>;
 
-/** Plays a fight by a line with `deck` on Hard, on these draws. Daisy's health as it ends, 0 for one lost or still on after 25 turns, and the turns it took. `hp`: what she comes with, more than 80 where a plain line would lose the fight either way. */
-export function plays(key: FightKey, deck: readonly CardKey[], line: Line, seed: number, flatcars = 4, hp = 80): { readonly left: number; readonly turns: number } {
-  let s: GameState = fightStart(game, { caseId: fight(key), deck: deck.map((k) => ({ card: card(k), tier: 0 })), hp, maxHp: hp, flatcars, seed });
+/** Plays a fight by a line with `deck` on Hard, on these draws. Daisy's health as it ends, 0 for one lost or still on after 25 turns, and the turns it took. `hp`: what she comes with, more than 80 where a plain line would lose the fight either way. `tier`: 1 for every card upgraded, where plain ones would not see the fight out. */
+export function plays(key: FightKey, deck: readonly CardKey[], line: Line, seed: number, flatcars = 4, hp = 80, tier = 0): { readonly left: number; readonly turns: number } {
+  let s: GameState = fightStart(game, { caseId: fight(key), deck: deck.map((k) => ({ card: card(k), tier })), hp, maxHp: hp, flatcars, seed });
   const tries = (a: Action): boolean => {
     const r = step(game, s, a, { events: false });
     if (r.ok) s = r.state;

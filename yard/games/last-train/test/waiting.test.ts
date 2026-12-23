@@ -11,10 +11,11 @@ import { fightStart, trainOf } from "../players/record.ts";
 import { waitOut } from "../players/waiting.ts";
 
 describe("no fight can be sat out", () => {
-  it.each(FIGHT_KEYS)("%s: a train of Block carriages that never attacks is beaten by turn 30, and not before turn 12", (key) => {
+  // The train is one a run has early in Act 2, and it has nothing but Block: an Act 3 fight may be done with it sooner.
+  it.each(FIGHT_KEYS)("%s: a train of Block carriages that never attacks is beaten by turn 30, and not before turn 12, or turn 5 in Act 3", (key) => {
     const turns = waitOut(key, { seed: 1, turns: 40, difficulty: "hard" });
     expect(turns.at(-1)!.hp).toBe(0);
-    expect(turns.length).toBeGreaterThan(12);
+    expect(turns.length).toBeGreaterThan(key.startsWith("a3") ? 5 : 12);
     expect(turns.length).toBeLessThanOrEqual(30);
   });
 

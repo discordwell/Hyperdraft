@@ -1,5 +1,5 @@
 // The foes and fights of Act 1, the Low Country: every foe's numbers written out for each difficulty (Hard's are the
-// design's as tuned, Regular's 15% less health and 1 less on each hit), so a number that drifts in content/foes/act1.ts fails
+// design's as tuned, Regular's 15% less health and 15% less on each hit), so a number that drifts in content/foes/act1.ts fails
 // here by name; how each fight with two of a kind opens; and that what a foe shows, number and carriage, is what it then does.
 
 import { describe, expect, it } from "vitest";
@@ -21,20 +21,20 @@ import { opened, opens, shown, theFoes, turnOn } from "../helpers/pack.ts";
 describe("Act 1's foes", () => {
   theFoes(ACT1_FOES, {
     yard_bull: { at: "ahead", hard: ["58", "hit 11, +1", "drag 1, hit 10, +1", "hit 17, +1"], regular: ["49", "hit 10, +1", "drag 1, hit 9, +1", "hit 16, +1"] },
-    heeler: { at: "alongside", hard: ["34", "hit 7, +1", "+1", "again", "car:rear 8, +1", "hit 7, +1"], regular: ["29", "hit 6, +1", "+1", "again", "car:rear 7, +1", "hit 6, +1"] },
-    brand_hand: { at: "aboard", hard: ["26", "board:front, hit 3, +1", "car:mine 6, +1", "hit 5, +1"], regular: ["22", "board:front, hit 2, +1", "car:mine 5, +1", "hit 4, +1"] },
-    brand_hand_rear: { at: "aboard", hard: ["26", "board:rear, hit 3, +1", "car:mine 6, +1", "hit 5, +1"], regular: ["22", "board:rear, hit 2, +1", "car:mine 5, +1", "hit 4, +1"] },
+    heeler: { at: "alongside", hard: ["38", "hit 10, +1", "+1", "again", "car:rear 10, +1", "hit 10, +1"], regular: ["32", "hit 9, +1", "+1", "again", "car:rear 9, +1", "hit 9, +1"] },
+    brand_hand: { at: "aboard", hard: ["28", "board:front, hit 3, +1", "car:mine 6, +1", "hit 6, +1"], regular: ["24", "board:front, hit 2, +1", "car:mine 5, +1", "hit 5, +1"] },
+    brand_hand_rear: { at: "aboard", hard: ["28", "board:rear, hit 3, +1", "car:mine 6, +1", "hit 6, +1"], regular: ["24", "board:rear, hit 2, +1", "car:mine 5, +1", "hit 5, +1"] },
     fence_rider: { at: "alongside", hard: ["18", "car:front 5, +1", "hit 8, +1", "block 5, +2"], regular: ["15", "car:front 4, +1", "hit 7, +1", "block 5, +2"] },
     rustler: { at: "aboard", hard: ["30", "hit 6", "board:newest, hit 4, +1", "again", "car:mine 8, +1", "hit 9, +1", "board:newest, hit 4, +1"], regular: ["26", "hit 5", "board:newest, hit 3, +1", "again", "car:mine 7, +1", "hit 8, +1", "board:newest, hit 3, +1"] },
     cow_tipper: { at: "aboard", hard: ["33", "board:middle, hit 3, +1", "hit 8, +1", "tip, hit 6, +1"], regular: ["28", "board:middle, hit 2, +1", "hit 7, +1", "tip, hit 5, +1"] },
-    notice_imp: { at: "aboard", hard: ["58", "board:third, hit 6", "again", "bill 2, hit 4, +1", "hit 12, +2"], regular: ["49", "board:third, hit 5", "again", "bill 2, hit 3, +1", "hit 11, +2"] },
+    notice_imp: { at: "aboard", hard: ["62", "board:third, hit 7", "again", "bill 3, hit 3, +1", "hit 14, +2"], regular: ["53", "board:third, hit 6", "again", "bill 3, hit 2, +1", "hit 13, +2"] },
     gandy_dancer: { at: "ahead", hard: ["27", "drag 1, hit 5", "hit 9", "every foe +1, with no press, block 5"], regular: ["23", "drag 1, hit 4", "hit 8", "every foe +1, with no press, block 5"] },
     rodeo_clown: { at: "alongside", hard: ["15", "block 6", "hit 4"], regular: ["13", "block 6", "hit 3"] },
-    bronc_rider: { at: "alongside", hard: ["40", "hit 11, +2", "car:hardest 10, +1"], regular: ["34", "hit 10, +2", "car:hardest 9, +1"] },
-    brand_inspector: { at: "aboard", hard: ["140", "board:front, +1", "again", "hit 19, +1", "car:mine 15, +1", "board:front, +1"], regular: ["119", "board:front, +1", "again", "hit 18, +1", "car:mine 14, +1", "board:front, +1"] },
-    ramrod: { at: "alongside", hard: ["112", "block 8, hit 11, +1", "car:front 12, car:rear 12, +1", "call 12, hit 7, +1"], regular: ["95", "block 8, hit 10, +1", "car:front 11, car:rear 11, +1", "call 11, hit 6, +1"] },
+    bronc_rider: { at: "alongside", hard: ["42", "hit 12, +2", "car:hardest 10, +1"], regular: ["36", "hit 11, +2", "car:hardest 9, +1"] },
+    brand_inspector: { at: "aboard", hard: ["125", "board:front, +1", "again", "hit 19, +1", "car:mine 15, +1", "board:front, +1"], regular: ["106", "board:front, +1", "again", "hit 18, +1", "car:mine 14, +1", "board:front, +1"] },
+    ramrod: { at: "alongside", hard: ["100", "block 8, hit 11, +1", "car:front 12, car:rear 12, +1", "call 12, hit 7, +1"], regular: ["85", "block 8, hit 10, +1", "car:front 11, car:rear 11, +1", "call 11, hit 6, +1"] },
     milk_train: { at: "ahead", hard: ["115", "drag 1, hit 8", "hit 9, block 6", "hit 25, +1"], regular: ["98", "drag 1, hit 7", "hit 8, block 6", "hit 24, +1"] },
-    hangman: { at: "alongside", hard: ["125", "hit 9, +1", "block 9, hit 8, +1", "hit 13, +1"], regular: ["106", "hit 8, +1", "block 9, hit 7, +1", "hit 12, +1"] },
+    hangman: { at: "alongside", hard: ["125", "hit 10, +1", "block 9, hit 9, +1", "hit 15, +1"], regular: ["106", "hit 9, +1", "block 9, hit 8, +1", "hit 14, +1"] },
     hook_car: { at: "alongside", hard: ["44", "hook", "hit 6"], regular: ["37", "hook", "hit 5"] },
   });
 

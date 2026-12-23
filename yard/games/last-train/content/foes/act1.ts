@@ -15,8 +15,8 @@ import { block, drag, everyFoe, hit, move, onCar, word } from "./rows.ts";
  */
 const hand = (climb: string, end: "front" | "rear") =>
   ({
-    name: "Brand Hand", role: "regular", hp: 26, data: { at: "aboard" },
-    cycle: [move(climb, "fist", [word(`board:${end}`), hit(3)], 1), move("Iron It Out", "flame", [onCar(6, "car:mine")], 1), move("Lend a Hand", "fist", [hit(5)], 1)],
+    name: "Brand Hand", role: "regular", hp: 28, data: { at: "aboard" },
+    cycle: [move(climb, "fist", [word(`board:${end}`), hit(3)], 1), move("Iron It Out", "flame", [onCar(6, "car:mine")], 1), move("Lend a Hand", "fist", [hit(6)], 1)],
   }) as const satisfies FoeRow;
 
 const JUMP = move("Jump the New One", "fist", [word("board:newest"), hit(4)], 1);
@@ -34,10 +34,10 @@ export const ACT1_FOES = {
   // the back every turn. Regression: a dog bit the back carriage on turn 1, so whatever was laid was gone at once, and the
   // best way to play the fight was to throw it a card a turn and have no train (players/opening.ts measures it).
   heeler: {
-    name: "Heeler", role: "regular", hp: 34, data: { at: "alongside" },
-    waits: move("Snap", "bite", [hit(7)], 1),
+    name: "Heeler", role: "regular", hp: 38, data: { at: "alongside" },
+    waits: move("Snap", "bite", [hit(10)], 1),
     first: move("Catch Up", null, [], 1),
-    cycle: [move("Nip the Heels", "bite", [onCar(8, "car:rear")], 1), move("Snap", "bite", [hit(7)], 1)],
+    cycle: [move("Nip the Heels", "bite", [onCar(10, "car:rear")], 1), move("Snap", "bite", [hit(10)], 1)],
   },
   // One climbs onto each end of the train and stops the carriage there: the two are one kind but for the end (`hand`).
   brand_hand: hand("Climb On in Front", "front"),
@@ -62,9 +62,9 @@ export const ACT1_FOES = {
   },
   // Drawn at 58; 5, 3, 9.
   notice_imp: {
-    name: "Notice Imp", role: "regular", hp: 58, data: { at: "aboard" },
-    first: move("Post a Notice", "reach", [word("board:third"), hit(6)]),
-    cycle: [move("Bill by the Carriage", "reach", [word("bill", 2), hit(4)], 1), move("Final Notice", "reach", [hit(12)], 2)],
+    name: "Notice Imp", role: "regular", hp: 62, data: { at: "aboard" },
+    first: move("Post a Notice", "reach", [word("board:third"), hit(7)]),
+    cycle: [move("Bill by the Carriage", "reach", [word("bill", 3), hit(3)], 1), move("Final Notice", "reach", [hit(14)], 2)],
   },
   // As drawn.
   gandy_dancer: {
@@ -79,19 +79,19 @@ export const ACT1_FOES = {
   },
   // Drawn at 36; 8, 10.
   bronc_rider: {
-    name: "Bronc Rider", role: "regular", hp: 40, data: { at: "alongside" },
-    cycle: [move("Eight Seconds", "club", [hit(11)], 2), move("Break the Wild One", "club", [onCar(10, "car:hardest")], 1)],
+    name: "Bronc Rider", role: "regular", hp: 42, data: { at: "alongside" },
+    cycle: [move("Eight Seconds", "club", [hit(12)], 2), move("Break the Wild One", "club", [onCar(10, "car:hardest")], 1)],
   },
   // He climbs back onto the front carriage each time round, so what stands there matters all fight. Drawn at 100, climbing on
   // once; 13, 15.
   brand_inspector: {
-    name: "The Brand Inspector", role: "elite", hp: 140, data: { at: "aboard" },
+    name: "The Brand Inspector", role: "elite", hp: 125, data: { at: "aboard" },
     first: SPOT_CHECK,
     cycle: [move("Hot Iron", "flame", [hit(19)], 1), move("Brand the Carriage", "flame", [onCar(15, "car:mine")], 1), SPOT_CHECK],
   },
   // One Fence Rider beside him at a time: with one there his whistle is a hit. Drawn at 86; 8, 11 on each end, 14 and 6.
   ramrod: {
-    name: "The Ramrod", role: "elite", hp: 112, data: { at: "alongside", calls: { foe: "fence_rider", hp: 18 } },
+    name: "The Ramrod", role: "elite", hp: 100, data: { at: "alongside", calls: { foe: "fence_rider", hp: 18 } },
     cycle: [move("Sit Up Straight", "club", [block(8), hit(11)], 1), move("Both Ends of the Rod", "reach", [onCar(12, "car:front"), onCar(12, "car:rear")], 1), move("Whistle Up a Hand", "reach", [word("call", 12), hit(7)], 1)],
   },
   // Its big one comes every third turn, to the timetable. Drawn at 96; 6, 8, 22.
@@ -103,7 +103,7 @@ export const ACT1_FOES = {
   // 110 while there were 41 cards, and this is the middle.
   hangman: {
     name: "The Hangman Express", role: "boss", hp: 125, data: { at: "alongside", role: "hangman" },
-    cycle: [move("Full Steam", "club", [hit(9)], 1), move("Stoke Up", "club", [block(9), hit(8)], 1), move("Side Rod", "club", [hit(13)], 1)],
+    cycle: [move("Full Steam", "club", [hit(10)], 1), move("Stoke Up", "club", [block(9), hit(9)], 1), move("Side Rod", "club", [hit(15)], 1)],
   },
   hook_car: {
     name: "Hook Car", role: "boss", hp: 44, data: { at: "alongside", role: "hook" },
