@@ -140,11 +140,11 @@ DECKS: dict[str, DuelDeck] = {d.id: d for d in (
         1 Mystical Space Typhoon
         1 Secret Barrel
         1 Nightmare Wheel
-        3 Compulsory Evacuation Device
+        2 Compulsory Evacuation Device
         1 Ojama Trio
         1 Gravity Bind
         1 Magic Cylinder
-        1 Dimension Wall
+        2 Dimension Wall
         1 Ceasefire
         1 Mirror Force
         1 Ring of Destruction
