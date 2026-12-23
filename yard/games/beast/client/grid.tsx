@@ -34,11 +34,11 @@
 // pins its boss's page beside its last stop, its name and its drawing (the G2 fixer, 2026-12-17).
 
 import type { CSSProperties, ReactNode } from "react";
-import { useState, useSyncExternalStore } from "react";
+import { useRef, useState, useSyncExternalStore } from "react";
 import type { CaseId, Game, LeadPay, Observation, StopKindDef } from "../../../packages/core/src/index.ts";
 import { LAST_STOP, UNKNOWN_STOP, caseSlots, goldText, mulBps } from "../../../packages/core/src/index.ts";
 import type { ActionKey, Legal, Rect, RunLayer } from "../../../packages/shell/src/game.ts";
-import type { MapFacts, MapStopFacts } from "../../../packages/shell/src/page.ts";
+import type { MapFacts, MapStopFacts, Point } from "../../../packages/shell/src/page.ts";
 import { type Still, useStill } from "../../../packages/shell/src/cinema/use-still.ts";
 import { Art } from "../../../packages/shell/src/ui/Art.tsx";
 import { ActionButton, UiButton } from "../../../packages/shell/src/ui/Button.tsx";
@@ -51,6 +51,7 @@ import { WALK_PAST, behindCount, behindTip, leavingKinds, mapWithBehind, moreAhe
 import { gameAt, studyCount } from "./acts.ts";
 import type { BlockCell, GlyphName, Model, Place, Shape } from "./shape.tsx";
 import { ART, VALUE } from "./shape.tsx";
+import { Walked, useWalks, type Way } from "./plan-walk.tsx";
 import { PALETTE } from "./skin.tsx";
 import { isHardRoom, whoWaits } from "../mechanics/cage/hard-rooms.ts";
 import { stills } from "./skin/site.tsx";
@@ -1257,7 +1258,7 @@ export function DoorsNote(props: { readonly note: string; readonly style?: CSSPr
  * plan for a moment (`OverPlan`). `legend` false: neither card beside the sheet is drawn, and their room stays theirs, so
  * the sheet never moves as they come.
  */
-export function SitePlan(props: { readonly note?: string | null; readonly over?: ReactNode; readonly map: MapFacts; readonly open: Readonly<Record<string, ActionKey>>; readonly w: number; readonly h: number; readonly act: number; readonly legend?: boolean; readonly fighting?: boolean; readonly choosing?: boolean; readonly block?: readonly BlockCell[]; readonly game?: Game }) {
+export function SitePlan(props: { readonly note?: string | null; readonly over?: ReactNode; readonly map: MapFacts; readonly open: Readonly<Record<string, ActionKey>>; readonly w: number; readonly h: number; readonly act: number; readonly legend?: boolean; readonly fighting?: boolean; readonly choosing?: boolean; /** The room he is on his way to as the step to it is told (plan-walk.tsx). */ readonly walks?: string | null; readonly block?: readonly BlockCell[]; readonly game?: Game }) {
   const { map } = props;
   const g = props.game ?? planGame(map);
   const keyW = 196;
@@ -1272,7 +1273,8 @@ export function SitePlan(props: { readonly note?: string | null; readonly over?:
   const [over, setOver] = useState<string | null>(null);
   const lit = over === null ? null : roadsOf(map, over);
   const pointed = (e: { readonly target: EventTarget }) => setOver(e.target instanceof Element ? (e.target.closest("[data-stop]")?.getAttribute("data-stop") ?? null) : null);
-  const open = new Set(Object.keys(props.open));
+  // The room he is on his way to is lit until he is in it.
+  const open = new Set([...Object.keys(props.open), ...(props.walks == null ? [] : [props.walks])]);
   const reach = reachOf(map);
   const byId = new Map(map.stops.map((s) => [s.id, s] as const));
   const state = (id: string): RoomState => roomState(byId.get(id)!, open, reach);
@@ -1286,6 +1288,11 @@ export function SitePlan(props: { readonly note?: string | null; readonly over?:
   const near = over === null ? [] : map.paths.filter(([a, b]) => (a === over || b === over) && lit?.has(`${a}>${b}`) === true).flatMap((ends) => ends.flatMap((id) => sheet.rooms.get(id)?.box ?? []));
   const keep = near.length === 0 ? null : { x: Math.min(...near.map((r) => r.x)), y: Math.min(...near.map((r) => r.y)), r: Math.max(...near.map((r) => r.x + r.w)), b: Math.max(...near.map((r) => r.y + r.h)) };
   const face = 26;
+  const pin = (r: Room): Point => ((at) => ({ x: at.x + face / 2, y: at.y + face / 2 }))(faceAt(r.box, sheet.grid, face));
+  const goes = props.walks == null ? undefined : sheet.rooms.get(props.walks), line = map.at === null || goes === undefined ? undefined : lines.get(`${map.at}>${goes.id}`);
+  const way: Way | null = here === null || goes === undefined || line === undefined ? null : { to: goes.id, line, from: pin(here), pinned: pin(goes) };
+  const plan = useRef<HTMLDivElement>(null);
+  useWalks(plan, way);
   const p = sheet.paper;
   // The boss's page, pinned beside the act's last stop: the stair, and in the gate's act the gate (story 6.1).
   const lastStop = map.stops.find((s) => s.kind === LAST_STOP);
@@ -1301,7 +1308,7 @@ export function SitePlan(props: { readonly note?: string | null; readonly over?:
           {cards && props.note != null && <DoorsNote note={props.note} />}
         </div>
       )}
-      <div data-region="map" onPointerOver={pointed} onPointerLeave={() => setOver(null)} onFocus={pointed} onBlur={() => setOver(null)} style={{ position: "relative", width: sheetW, height: props.h, flex: "none" }}>
+      <div ref={plan} data-region="map" onPointerOver={pointed} onPointerLeave={() => setOver(null)} onFocus={pointed} onBlur={() => setOver(null)} style={{ position: "relative", width: sheetW, height: props.h, flex: "none" }}>
         {/* The act's sheet, by the art key of its plan (shape.tsx `ART.plan`), which the 3D redo may paint (LN193). */}
         <img alt="" aria-hidden="true" draggable={false} data-plan-sheet={ART.plan(props.act)} {...(page === null ? {} : { "data-boss-page": page.title ?? "" })} src={`data:image/svg+xml;charset=utf-8,${encodeURIComponent(sheetSvg(sheet, props.act, g, page))}`} style={{ position: "absolute", left: p.x, top: p.y, width: p.w, height: p.h, display: "block" }} />
         <svg width={sheetW} height={props.h} viewBox={`0 0 ${sheetW} ${props.h}`} aria-hidden="true" style={{ position: "absolute", left: 0, top: 0, pointerEvents: "none" }}>
@@ -1333,6 +1340,7 @@ export function SitePlan(props: { readonly note?: string | null; readonly over?:
             if (!walked && !plotted) return null;
             return <polyline key={`chalk:${a}>${b}`} points={pointsOf(pts)} fill="none" stroke={INK.chalk} strokeWidth={Math.max(1.5, cw.chalk)} strokeDasharray={plotted ? "8 6" : undefined} strokeLinejoin="round" strokeLinecap="round" />;
           })}
+          <Walked way={way} ink={INK.chalk} wide={Math.max(1.5, cw.chalk)} />
         </svg>
         {map.stops.map((s) => {
           const room = sheet.rooms.get(s.id);
@@ -1408,12 +1416,13 @@ export const WIDE_ACROSS = 3.4;
  * course in chalk dashes, his face on the room he stands in. The key is a tap away (`PlanKey`); what the route left
  * behind is in each room's words.
  */
-export function PlanAcross(props: { readonly map: MapFacts; readonly open: Readonly<Record<string, ActionKey>>; readonly box: Rect; readonly geometry: AcrossGeometry; readonly act: number; readonly fighting?: boolean; readonly choosing?: boolean; readonly game?: Game }) {
+export function PlanAcross(props: { readonly map: MapFacts; readonly open: Readonly<Record<string, ActionKey>>; readonly box: Rect; readonly geometry: AcrossGeometry; readonly act: number; readonly fighting?: boolean; readonly choosing?: boolean; /** As the desk's (`SitePlan`). */ readonly walks?: string | null; readonly game?: Game }) {
   const { map, box, geometry: geo } = props;
   const g = props.game ?? planGame(map);
   const glyphs = mapGlyphs(g, props.act);
   const [course, toggle] = useCourse(map);
-  const open = new Set(Object.keys(props.open));
+  // The room he is on his way to is lit until he is in it.
+  const open = new Set([...Object.keys(props.open), ...(props.walks == null ? [] : [props.walks])]);
   const reach = reachOf(map);
   const byId = new Map(map.stops.map((s) => [s.id, s] as const));
   const state = (id: string): RoomState => roomState(byId.get(id)!, open, reach);
@@ -1437,18 +1446,24 @@ export function PlanAcross(props: { readonly map: MapFacts; readonly open: Reado
       rooms.set(s.id, { room: { id: s.id, box: drawn, cx: drawn.x + drawn.w / 2, cy: drawn.y + drawn.h / 2, wide }, hit });
     });
   }
-  const line = (a: string, b: string): string | null => {
+  const ends = (a: string, b: string): CorridorLine | null => {
     const p = rooms.get(a)?.room;
     const q = rooms.get(b)?.room;
     if (p === undefined || q === undefined) return null;
     const [l, r] = p.box.x <= q.box.x ? [p, q] : [q, p];
-    return `${l.box.x + l.box.w},${l.cy} ${r.box.x},${r.cy}`;
+    return [[l.box.x + l.box.w, l.cy], [r.box.x, r.cy]];
   };
+  const line = (a: string, b: string): string | null => ends(a, b)?.map((c) => c.join(",")).join(" ") ?? null;
   const here = map.at === null ? null : (rooms.get(map.at)?.room ?? null);
   const face = 24;
+  const pin = (r: Room): Point => ({ x: r.box.x + face / 6, y: r.box.y + face / 6 });
+  const goes = props.walks == null ? undefined : rooms.get(props.walks)?.room, corridor = map.at === null || goes === undefined ? null : ends(map.at, goes.id);
+  const way: Way | null = here === null || goes === undefined || corridor === null ? null : { to: goes.id, line: corridor, from: pin(here), pinned: pin(goes) };
+  const plan = useRef<HTMLDivElement>(null);
+  useWalks(plan, way);
   const past = (id: string): number => (props.open[id] === undefined ? 0 : walksPast(g, map, id).length);
   return (
-    <div data-region="map" data-plan-across="" style={{ position: "absolute", left: box.x, top: box.y, width: box.w, height: box.h, background: INK.sheet, borderRadius: 4, boxShadow: `2px 3px 0 ${INK.faded}` }}>
+    <div ref={plan} data-region="map" data-plan-across="" style={{ position: "absolute", left: box.x, top: box.y, width: box.w, height: box.h, background: INK.sheet, borderRadius: 4, boxShadow: `2px 3px 0 ${INK.faded}` }}>
       <svg width={box.w} height={box.h} viewBox={`0 0 ${box.w} ${box.h}`} aria-hidden="true" style={{ position: "absolute", left: 0, top: 0, pointerEvents: "none" }}>
         {corridorOrder(map.paths, (a, b) => state(a) === "shut" || state(b) === "shut").map(([a, b]) => {
           const at = line(a, b);
@@ -1470,6 +1485,7 @@ export function PlanAcross(props: { readonly map: MapFacts; readonly open: Reado
           if (!walked && !plotted) return null;
           return <polyline key={`chalk:${a}>${b}`} points={at} fill="none" stroke={INK.chalk} strokeWidth={2.5} strokeDasharray={plotted ? "7 5" : undefined} strokeLinecap="round" />;
         })}
+        <Walked way={way} ink={INK.chalk} wide={2.5} />
       </svg>
       {map.stops.map((s) => {
         const r = rooms.get(s.id);
