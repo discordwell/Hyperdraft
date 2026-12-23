@@ -53,7 +53,7 @@ export function shapesOf(line: string, dress: Dress): readonly TicketShape[] {
   });
 }
 
-/** What a ticket may not cover, and what it covers only where there is no other room: each of these with what a whole ticket over it costs, in px of distance. */
+/** What a ticket may not cover, and what it covers only where there is no other room: each of these with what hiding the whole of it costs, in px of distance. */
 export type Taken = { readonly never: readonly Rect[]; readonly rather: readonly { readonly rect: Rect; readonly costs: number }[] };
 
 const right = (r: Rect): number => r.x + r.w;
@@ -90,11 +90,11 @@ export function ticketAt(shapes: readonly TicketShape[], things: readonly Rect[]
           const gap = apart(rect, thing);
           // Level with the thing's middle, or over it, its corner points straight at it.
           const off = gap.x > gap.y ? Math.abs(y + shape.h / 2 - thing.y - thing.h / 2) : Math.abs(x + shape.w / 2 - thing.x - thing.w / 2);
-          let cost = gap.x + gap.y + 3 * Math.max(0, gap.x + gap.y - FAR) + 0.12 * off + 0.02 * Math.abs(x + shape.w / 2 - middle) + 10 * i;
+          let cost = gap.x + gap.y + 3 * Math.max(0, gap.x + gap.y - FAR) + 0.12 * off + 0.02 * Math.abs(x + shape.w / 2 - middle) + 10 * i + shape.w / 20;
           if (best !== null && cost >= best.cost) continue;
           if (never.some((r) => meets(r, rect))) break;
           // A corner of a thing under the ticket is a quarter of the whole of it.
-          for (const r of taken.rather) if (meets(r.rect, rect)) cost += r.costs * (0.25 + (0.75 * shared(r.rect, rect)) / (shape.w * shape.h));
+          for (const r of taken.rather) if (meets(r.rect, rect)) cost += r.costs * (0.25 + (0.75 * shared(r.rect, rect)) / (r.rect.w * r.rect.h));
           if (best === null || cost < best.cost) best = { cost, rect, shape, thing };
         }
       }
