@@ -12,7 +12,7 @@ export const rnd = (i, k = 0) => { const s = Math.sin(i * 127.1 + k * 311.7) * 4
 /** the light of what flies at a great ship and of what strikes it: blows.js, hurt.js, boom.js. `ice`: what a light gives to what lies round it */
 export const COLD = { lamp: '#e2f3ff', drive: '#58b4ff', ice: '#6fb2ff' }, WARM = { lamp: '#ffe0ae', drive: '#ffab52', ice: '#ffd8a4' }
 /** the light of the small ships: what burns in their engines, and what they shoot */
-const OURS = { lamp: INK.fire, drive: INK.star, ice: INK.star }, THEIRS = { lamp: INK.fire, drive: INK.foe, ice: INK.foeToo }
+const OURS = { lamp: INK.fire, drive: INK.hersShot, ice: INK.star }, THEIRS = { lamp: INK.fire, drive: INK.foeShot, ice: INK.foeToo }
 // how much it shines by itself: g
 const hue = (g, c, shine = 0) => { g.K = { c: new T.Color(c), r: 0, m: 0, g: shine, d: 0, t: 0 }; return g }
 const SHAPES = shapes(hue), HIS = shapes(hue, PAINT.theirs) // he has the same small ships as she has, in the paint of his side
