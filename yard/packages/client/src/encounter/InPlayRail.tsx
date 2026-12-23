@@ -53,33 +53,38 @@ export function InPlayRail(props: { readonly m: EncounterModel }) {
   const named = railShown(pv.habits.map(name), props.m.hand.map((h) => name(h.uid)), open?.steps.map((x) => x.name) ?? [], snap.obs?.run.difficulty === "hard");
   // As many rows as the rail's height holds under IN PLAY; on a phone each is a tap tall, and MORE's row is kept when any fold.
   const rows = Math.floor((layout.inPlay.h - RAIL.head) / (phone ? PHONE.tap + 4 : RAIL.row));
-  const shown = !phone ? named : pv.habits.length <= Math.min(named, rows) ? pv.habits.length : Math.max(0, Math.min(named, rows - 1));
+  // On a desk MORE stands under a name, never alone at the head of a column.
+  const alone = !phone && rows > 1 && named > 1 && pv.habits.length > named && named % rows === 0;
+  const shown = !phone ? named - (alone ? 1 : 0) : pv.habits.length <= Math.min(named, rows) ? pv.habits.length : Math.max(0, Math.min(named, rows - 1));
   // On a desk the names that find no room under the first go on in a second column.
   const flow: CSSProperties = phone
     ? { display: "flex", flexDirection: "column", maxHeight: layout.inPlay.h, overflow: "hidden" }
     : { display: "grid", gridAutoFlow: "column", gridTemplateRows: `repeat(${1 + Math.max(1, rows)}, auto)`, gridAutoColumns: layout.inPlay.w, justifyContent: "start", width: "max-content" };
   return (
     <div data-region="in-play" style={at(layout.inPlay, { gap: 4, zIndex: "var(--z-live)", height: "auto", ...flow })}>
-      <div className="enc-line enc-panel" style={{ alignSelf: "flex-start", justifySelf: "start", padding: "0 4px", boxShadow: "none" }}>
-        IN PLAY
-      </div>
+      {/* On a phone with those who owe you one under it, there may be room for the count alone, which says it. */}
+      {shown > 0 && (
+        <div className="enc-line enc-panel" style={{ alignSelf: "flex-start", justifySelf: "start", padding: "0 4px", boxShadow: "none" }}>
+          IN PLAY
+        </div>
+      )}
       {pv.habits.slice(0, shown).map((uid) => (
         <Habit key={uid} uid={uid} face={faceOf(uid)} />
       ))}
       {pv.habits.length > shown && (
-        <More names={pv.habits.slice(shown).map(name)} minHeight={phone ? PHONE.tap : 28} onOpen={() => store.openDrawer("deck")} />
+        <More names={pv.habits.slice(shown).map(name)} all={shown === 0} minHeight={phone ? PHONE.tap : 28} onOpen={() => store.openDrawer("deck")} />
       )}
     </div>
   );
 }
 
 /** The Habits the rail has no room to name, by name in its explanation: they stood in the browser's own title, which a finger never sees. */
-function More(props: { readonly names: readonly string[]; readonly minHeight: number; readonly onOpen: () => void }) {
+function More(props: { readonly names: readonly string[]; readonly all: boolean; readonly minHeight: number; readonly onOpen: () => void }) {
   const names = props.names.join(", ");
   const tip = useTip({ page: "t:habit", title: "Also in play", line: `${names}.` });
   return (
-    <button type="button" {...tip} onClick={props.onOpen} aria-label={`${props.names.length} more in play: ${names}`} style={{ minHeight: props.minHeight }}>
-      +{props.names.length} MORE
+    <button type="button" {...tip} onClick={props.onOpen} aria-label={`${props.names.length}${props.all ? "" : " more"} in play: ${names}`} style={{ minHeight: props.minHeight }}>
+      {props.all ? `${props.names.length} IN PLAY` : `+${props.names.length} MORE`}
     </button>
   );
 }

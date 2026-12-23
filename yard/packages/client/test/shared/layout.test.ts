@@ -17,7 +17,7 @@ import { describe, expect, it } from "vitest";
 import type { ChipSlot, EncounterLayout } from "../../src/shared/layout/encounter.ts";
 import { HAND_CARD_LEAST, CHIP_H, HEAD, MAX_TOP_CUT, PAYS, RAIL, ROW_OVERLAP, STAGE, encounterLayout, rowFit } from "../../src/shared/layout/encounter.ts";
 import type { Rect } from "../../src/shared/layout/screens.ts";
-import { frameFor, overlaps, right } from "../../src/shared/layout/screens.ts";
+import { frameFor, frameOf, overlaps, right } from "../../src/shared/layout/screens.ts";
 
 /** The room a row of chips may take: its stretch, one chip tall, standing on its foot. */
 const chipRect = (l: EncounterLayout, c: ChipSlot): Rect => ({ x: c.x, y: c.foot - CHIP_H * l.u, w: c.w, h: CHIP_H * l.u });
@@ -108,6 +108,31 @@ describe("the encounter layout", () => {
           expect(noOverlaps({ inPlay: { ...l.inPlay, h: Math.max(l.inPlay.h, RAIL.head + RAIL.row) }, head, scene: l.scene, lane: l.intentLane }).filter((p) => p.includes("inPlay")), at).toEqual([]);
         }
     }
+  });
+
+  // Regression (a whole run on Hard, 2026-12-22): three who owed one lay on the odd rule's first words and on the first
+  // card in play. Every one of them has a place of its own with the most of everything on the screen.
+  it("keeps whoever owes you one off the cards in play, the plates and the heading", () => {
+    const wrong: string[] = [];
+    for (const [w, h] of [[1728, 934], [1440, 900], [1280, 720], [1024, 768], [844, 390], [712, 360]] as const) {
+      const f = frameOf({ w, h });
+      if (!f.ok) throw new Error("frame");
+      for (const owed of [1, 3, 6])
+        for (const inPlay of [0, 6])
+          for (const enemies of [1, 3, 6])
+            for (const x of [0.06, 0.12, STAGE.detectiveX, 0.3, 0.4]) {
+              const l = encounterLayout(f.frame, { heights: normal(enemies), tallest: 1, hand: 5, spendSlots: 2, augie: x, owed, inPlay });
+              const at = `${w}x${h}, ${owed} owe, ${inPlay} in play, ${enemies} men, he stands at ${x}`;
+              expect(l.favors, at).toHaveLength(owed);
+              expect(l.favors[0]!.h, at).toBeGreaterThan(22);
+              const all: Record<string, Rect> = { runBar: l.runBar, player: l.playerPlate, bottom: l.bottom, ...(inPlay === 0 ? {} : { inPlay: l.inPlay }) };
+              l.favors.forEach((r, i) => (all[`favor${i}`] = r));
+              if (l.favorsHead !== null) all["heading"] = l.favorsHead;
+              l.enemyPlates.forEach((r, i) => (all[`plate${i}`] = r));
+              for (const p of noOverlaps(all)) if (/favor|heading/.test(p)) wrong.push(`${at}: ${p}`);
+            }
+    }
+    expect(wrong.slice(0, 12)).toEqual([]);
   });
 
   it("fits the whole box in any window down to 60% of it, and asks for landscape below that", () => {
