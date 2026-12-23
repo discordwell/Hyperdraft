@@ -1046,6 +1046,13 @@ describe("Coffee in the Jungle", () => {
     expect(end(noir, told, []).run.lastEncounter?.way).toBe("cracked");
   });
 
+  // Regression (a player, 2026-12-23): the receipt said "Closed with your fists: 1".
+  it("a cup for the last man there closes the case, and not with your fists", () => {
+    const s = edit(second(["sweet_talk"]), (c) => { const e = enc(c) as { enemies: unknown[] }; e.enemies = e.enemies.filter((_, i) => i === STIFF); });
+    const { lastEncounter, byFists } = pour(s, "The Bindle Stiff").run;
+    expect([lastEncounter?.result, lastEncounter?.way, byFists]).toEqual(["victory", "passed", undefined]);
+  });
+
   it("the new man put down, his bindle is yours", () => {
     const s = edit(second(["jab", "case_file", "sweet_talk"]), (c) => { enc(c).enemies[NEW_MAN]!.hp = 1; progressSteps(enc(c).progress)[0]!.placed = 3; });
     const down = play(noir, s, uidOf(s, "jab"), enc(s).enemies[NEW_MAN]!.uid);

@@ -25,9 +25,20 @@ export const termWords = (t: CompiledTerm) => ({ title: t.name, line: t.short, p
  */
 const PICTURES: { readonly [term: string]: SymbolName } = { window: "eye" };
 
-function Picture(props: { readonly term: CompiledTerm }) {
+/** The term's words, its picture on one line with the first of them. */
+function Pictured(props: { readonly term: CompiledTerm; readonly text: string }) {
   const name = PICTURES[props.term.id];
-  return name === undefined ? null : <Sym name={name} size={16} style={{ width: "1em", height: "1em", verticalAlign: "-0.12em", marginRight: "0.2em" }} />;
+  if (name === undefined) return props.text;
+  const [first, ...rest] = props.text.split(" ");
+  return (
+    <>
+      <span style={{ whiteSpace: "nowrap" }}>
+        <Sym name={name} size={16} style={{ width: "1em", height: "1em", verticalAlign: "-0.12em", marginRight: "0.2em" }} />
+        {first}
+      </span>
+      {rest.map((w) => ` ${w}`).join("")}
+    </>
+  );
 }
 
 /** A term that opens its explanation; inside a held one it goes on in, underlined as a way (`kw-in`). */
@@ -36,8 +47,7 @@ export function TipTerm(props: { readonly text: string; readonly term: CompiledT
   const held = tip["data-in-word"] !== undefined;
   return (
     <span className={`kw${held ? " kw-in" : ""}${props.className === undefined ? "" : ` ${props.className}`}`} data-keyword={props.term.name} data-term={props.term.id} {...tip}>
-      <Picture term={props.term} />
-      {props.text}
+      <Pictured term={props.term} text={props.text} />
     </span>
   );
 }
@@ -53,8 +63,7 @@ function TermWord(props: { readonly text: string; readonly term: CompiledTerm; r
     );
   return (
     <span className="kw" data-keyword={props.term.name} data-term={props.term.id}>
-      <Picture term={props.term} />
-      {props.text}
+      <Pictured term={props.term} text={props.text} />
     </span>
   );
 }

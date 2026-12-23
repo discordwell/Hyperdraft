@@ -57,9 +57,16 @@ describe("a press on a page that has just followed another", () => {
     aim.came(office, 1040, 1010);
   });
 
-  it("does not take the answer that came up under his hand, however he goes on clicking", () => {
+  it("does not take the answer that came up under his hand till it has stood there", () => {
     for (const ms of [120, 400, 700, 1000, 1300, 1600]) expect(aim.press(at(middle), 1040 + ms, HERE), `${ms} ms after it came`).toBe(false);
-    expect(aim.press(at(middle), 1040 + 1600 + STILL_MS, HERE), "once his hand has rested").toBe(true);
+  });
+
+  // Regression (a player, 2026-12-23): each press in vain began the wait again, so a hand clicking on every 1.2 s got
+  // nothing from an answer standing lit, 12 times over.
+  it("and then takes the next press that begins on it, however many went before", () => {
+    const took = [1200, 2400, 3600].map((ms) => aim.press(at(middle), 1040 + ms, HERE));
+    expect(took).toEqual([1200, 2400, 3600].map((ms) => ms >= STILL_MS));
+    expect(aim.click(at(middle), 1040 + 3680)).toBe(true);
   });
 
   it("takes it sooner once his hand has moved, and not before the page has stood a moment", () => {

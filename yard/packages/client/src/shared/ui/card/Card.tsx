@@ -222,6 +222,13 @@ function nameSteps(narrow: boolean, words: boolean): readonly NameStep[] {
   if (narrow) return [...one([16, 15, 14, 13]), ...(words ? two([14, 13]) : []), ...one([12, 11]), ...two([12, 11])];
   return [...one([18, 16, 15, 14]), ...(words ? two([15, 14]) : []), ...one([13, 12, 11]), ...two([13, 12, 11])];
 }
+/** Whether a card `w` wide takes the smaller type and marks. */
+const narrowAt = (w: number): boolean => w < 136;
+/** How tall the band of symbols at a card's foot is, and how far over its edge it stands (style.ts `.enc-band`). */
+const bandH = (w: number): number => (narrowAt(w) ? 26 : 30);
+const BAND_FOOT = 5;
+/** How far up a card its symbols reach: what stands on its foot stands over this. */
+export const overBand = (w: number): number => bandH(w) + BAND_FOOT;
 /** The text's sizes: 13 or 12 px, then 11 px (SPEC §5.6), which it takes only once the picture has given up half its height. */
 const TEXT_SIZES = { wide: [13, 12, 11], narrow: [12, 11] } as const;
 /** The PAIRED tab (style.ts `.enc-paired`, 15 px at the text's foot, 6 px over the band) keeps this much of the text's foot. */
@@ -263,7 +270,7 @@ export function Card(props: CardProps) {
   const { tabIndex: _, ...tip } = useTip(cardWords(props.was ?? f, { miss: props.marks?.miss != null, dead: (props.marks?.dead.length ?? 0) > 0, refused: props.marks?.refused === true, paired: props.paired === true }));
   const way = props.tips === true ? "tip" : "mark";
   const { w, h } = props;
-  const narrow = w < 136;
+  const narrow = narrowAt(w);
   // A card of a hand of nine or ten: its name has every pixel of its bar.
   const slim = w < 110;
   // SPEC §5.6: text never clipped. Each face starts at the spec's sizes and steps down until it fits: the name to
@@ -312,7 +319,7 @@ export function Card(props: CardProps) {
   const junk = f.type === "junk";
   const stroke = 3;
   // The spend band sits inside the paper card, 5 px in, so on the ink table both halves read as one card.
-  const band = junk ? 0 : narrow ? 26 : 30;
+  const band = junk ? 0 : bandH(w);
   const disc = slim ? 20 : narrow ? 22 : 26;
   const nameStep = names[now.name]!;
   const nameSize = nameStep.px;
