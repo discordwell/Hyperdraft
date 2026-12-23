@@ -1,0 +1,132 @@
+// What a card of hers does, as the step is told: a number stands as it was until what changes it is told, the mana falls
+// as the card is paid for, and what a card threw lands and goes however fast the next one is played. From yard/:
+//   node_modules/.bin/vitest run --config games/pelagic/client/vitest.config.ts test/works.test.tsx
+
+import { describe, expect, it } from "vitest";
+import type { GameEvent } from "../../../../packages/core/src/index.ts";
+import type { ActionKey } from "../../../../packages/shell/src/game.ts";
+import { layoutReplay } from "../../../../packages/shell/src/stage/timeline.ts";
+import { Water } from "../../test/helpers/water.ts";
+import { cues } from "../beats.tsx";
+import type { Board } from "../board/board.ts";
+import { boardOf } from "../board/board.ts";
+import { measureOf } from "../board/measure.ts";
+import { Scene } from "../board/scene.ts";
+import { engine } from "../engine.tsx";
+import type { FallView, Model, PgState } from "../shape.tsx";
+import { FIG, mechOf } from "../shape.tsx";
+import { layoutFor } from "../table.tsx";
+import { purseOf } from "../told.ts";
+import { NO_DRAFT } from "../turn.tsx";
+import type { Told } from "./told.ts";
+import { DESK, modelOf, tell } from "./told.ts";
+
+type Setting = ConstructorParameters<typeof Water>[0];
+const MANA = { glow: 3, drift: 3, heat: 3, any: 0 };
+/** `card` of the hand played, at a foe where it takes one. */
+function played(g: Setting, card = 1, at: "hunter" | "kin" | null = null): Told {
+  const water = new Water({ hunt: "a1-first-stragglers", kin: ["kin-squid-1", "kin-squid-1"], ...g });
+  Object.assign(water.s.mana, MANA);
+  return playedOn({ inner: water.state, draft: NO_DRAFT, spending: false }, card, at);
+}
+function playedOn(before: PgState, card: number, at: "hunter" | "kin" | null): Told {
+  const { fall } = mechOf(engine.observe(before))!;
+  const key = `play:${card}${at === null ? "" : `:e${at === "kin" ? fall.kin[0]!.uid : fall.hunter!.uid}`}` as ActionKey;
+  const r = engine.step(before, key);
+  if (!r.ok) throw new Error(`${key}: ${r.reason}`);
+  return { key, before, after: r.state };
+}
+
+type Stood = { readonly event: GameEvent | null; readonly at: number; readonly board: Board; readonly purse: FallView };
+/** The page's numbers as each cue of the step starts, the first before any. */
+function stood(t: Told): readonly Stood[] {
+  const r = engine.step(t.before, t.key);
+  if (!r.ok) throw new Error(t.key);
+  const [m, before, obs] = [modelOf(t.before), engine.observe(t.before), engine.observe(r.state)];
+  const { cues: laid } = layoutReplay(engine.present(t.before), { shown: engine.shown(r.log, before, obs), panels: [] }, { engine, cues, obs, before, timing: { level: "lively", reach: () => 0 } }, "normal");
+  const now = (view: Model["view"], event: GameEvent | null, at: number): Stood => {
+    const at_ = { ...m, obs, shown: before, view, shell: { ...m.shell, replayKind: "own" as const } };
+    return { event, at, board: boardOf(at_)!, purse: purseOf(at_, mechOf(before)!.fall) };
+  };
+  return [now(engine.present(t.before), null, 0), ...laid.map((c) => now(c.view, c.cue.t === "event" ? c.cue.event : null, c.at))];
+}
+const mech = (x: Stood, ev: string): boolean => x.event?.e === "mech" && x.event.ev === ev;
+
+describe("a number", () => {
+  it("of the mana falls as the card is let go, before anything it does", () => {
+    const [first] = stood(played({ hand: ["nip"] }, 1, "hunter"));
+    expect(first!.purse.manaNow).toBe(MANA.glow + MANA.drift + MANA.heat - 1);
+    expect(first!.board.hunter!.hp).toBe(modelOf(played({ hand: ["nip"] }, 1, "hunter").before).view!.encounter!.enemies[0]!.hp);
+  });
+
+  // Regression (the film of 2026-12-23): the mark that a kin is Dazzled stood 1.1 s before the flash.
+  it("and a mark on a foe come with what brings them", () => {
+    const all = stood(played({ hand: ["numb"] }, 1, "kin"));
+    const i = all.findIndex((x) => mech(x, "dazzle") || (x.event?.e === "status" && x.event.delta > 0));
+    expect(i).toBeGreaterThan(0);
+    for (const x of all.slice(0, i)) expect(x.board.kin[0]!.dazzled).toBe(false), expect(x.board.kin[0]!.foe.statuses["dazzled"] ?? 0).toBe(0);
+    expect(all.at(-1)!.board.kin[0]!.dazzled).toBe(true);
+  });
+
+  // Regression (the film of 2026-12-23): Bosun's power rose before the card that feeds him was played.
+  it("of a follower that a card pumps rises as the follower does", () => {
+    const all = stood(played({ hand: ["nip"], floor: ["grouper"] }, 1, "hunter"));
+    const i = all.findIndex((x) => mech(x, "pump"));
+    const was = all[0]!.board.fish[0]!.plate.power;
+    expect(i).toBeGreaterThan(0);
+    for (const x of all.slice(0, i)) expect(x.board.fish[0]!.plate.power).toBe(was);
+    expect(all[i]!.board.fish[0]!.plate.power).toBe(was + 1);
+  });
+
+  // Regression (the film of 2026-12-23): a Wreckfish that ate its last food at the turn's start said 1/1 for five seconds.
+  it("of a follower that eats as the turn ends is its new one while the hunt still strikes", () => {
+    const water = new Water({ hunt: "a1-first-stragglers", kin: ["kin-squid-1"], floor: ["grouper"], food: 6 });
+    const id = water.s.followers[0]!.id;
+    const before: PgState = { inner: water.state, draft: { orders: [{ follower: id, kind: "e" }], spend: [] }, spending: false };
+    const key = engine.observe(before).turn!.end.key!;
+    const all = stood({ key, before, after: before });
+    const ate = all.findIndex((x) => mech(x, "eat"));
+    const was = all[0]!.board.fish[0]!.plate;
+    expect(ate).toBeGreaterThan(0);
+    expect(all[ate - 1]!.board.fish[0]!.plate).toEqual(was);
+    const hunts = all.find((x) => mech(x, "reaches"))!;
+    expect(hunts.board.fish[0]!.plate.power).toBeGreaterThan(was.power);
+    expect(hunts.board.food.now).toBeLessThan(all[0]!.board.food.now);
+  });
+});
+
+describe("what a card of hers throws", () => {
+  const SHARK: Setting = { hand: ["nip", "jet", "scald-them", "nip"], health: 60 } as Setting;
+
+  it("is gone from the water once it has landed, at its own pace and hurried", () => {
+    for (const [card, at] of [[1, "hunter"], [2, "hunter"], [3, null]] as const) for (const speed of [1, 4]) {
+      let most = 0;
+      const { s } = tell(played(SHARK, card, at), speed, (x) => (most = Math.max(most, x.works.all.length)))!;
+      expect(most, `card ${card} at ${speed}`).toBeGreaterThan(0);
+      for (let i = 0; i < 90; i++) s.step(0.016);
+      expect(s.works.all, `card ${card} at ${speed}`).toEqual([]);
+    }
+  });
+
+  it("goes on beside the next card, which waits for nothing", () => {
+    const t = played(SHARK, 1, "hunter");
+    const m = modelOf(t.before);
+    const s = new Scene(boardOf(m)!, measureOf(layoutFor(m, DESK)!.stage, false), new Map());
+    s.settle();
+    const hunter = FIG.foe(mechOf(engine.observe(t.before))!.fall.hunter!.uid);
+    const meets = { beat: "own", move: "meets", who: hunter, to: "bites>", n: 2, ms: 200 } as const;
+    s.play({ beat: "own", move: "works", who: FIG.hero, to: `bites>${hunter}`, ms: 0 }, 0);
+    for (let i = 0; i < 6; i++) s.step(0.016);
+    // The next card is played 100 ms after it: all that is left of the first is told at once.
+    s.play(meets, 0);
+    s.settle();
+    s.play({ beat: "own", move: "works", who: FIG.hero, to: `bites>${hunter}`, ms: 0 }, 0);
+    expect(s.works.all.map((w) => w.landed)).toEqual([null, null]);
+    for (let i = 0; i < 22; i++) s.step(0.016);
+    expect(s.works.all[0]!.landed).not.toBeNull();
+    expect(s.works.all[1]!.landed).toBeNull();
+    s.play(meets, 0.2);
+    for (let i = 0; i < 140; i++) s.step(0.016);
+    expect(s.works.all).toEqual([]);
+  });
+});
