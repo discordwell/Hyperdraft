@@ -19,6 +19,7 @@ import { HallLight } from './Stretch';
 import { known, placeNumber, sideOf, type Run, type Scp, type SideName } from './types';
 import { CURTAIN } from './tempo';
 import { useLeaving } from './useLeaving';
+import { still } from '../../kit/motion';
 import type { Shown } from './words';
 
 function useSite(): [React.RefObject<HTMLDivElement>, Site] {
@@ -99,10 +100,23 @@ function useCamera(own: RefObject<HTMLElement | null>, s: Site, run: Run | null,
   }, [inside, there]);
 }
 
-/** What comes down on the board is heard for what it is: iron before a cell, cloth drawn over it, somebody in the water. */
-function useLandings(own: RefObject<HTMLElement | null>, board: Scp) {
-  const now = useRef(board);
+/** What comes down on the board is heard for what it is: iron before a cell, cloth drawn over it, somebody in the water. One who was
+ *  in nobody's hand (The Anomalous Embassy) comes up out of the drain. */
+function useLandings(own: RefObject<HTMLElement | null>, board: Scp, { coming, step, lookingBack }: BoardProps<Scp>['table']) {
+  const now = useRef(board), was = useRef(board);
   now.current = board;
+  useLayoutEffect(() => {
+    const there = was.current.cards, crew = board[sideOf(board, 'thieves')].table, before = was.current[sideOf(board, 'thieves')].table;
+    was.current = board;
+    if (lookingBack || there === board.cards || step?.kind === 'undo') return;
+    for (const id of crew) {
+      const el = own.current?.querySelector<HTMLElement>(`.scp-person[data-thing="${id}"]`);
+      if (!el || before.includes(id) || (coming ?? step)?.source === id) continue;
+      el.dataset.rises = '';
+      say('splash', { after: still() ? 0 : 0.06, gain: -2, pan: -0.4 });
+      setTimeout(() => delete el.dataset.rises, 700);
+    }
+  });
   useEffect(() => {
     const el = own.current;
     const lands = ({ detail: { id, x } }: HTMLElementEventMap['t-lands']) => {
@@ -148,7 +162,7 @@ export function Table({ board, table }: BoardProps<Scp>) {
     for (const [name, value] of [['--u', `${s.u}px`], ['--t-card-w', `${(s.phone ? 84 : 154) * s.u}px`]]) top?.style.setProperty(name, value);
   }, [own, s]);
   const settled = useSettled();
-  useLandings(own, board);
+  useLandings(own, board, table);
   const won = wonBy(table, board), burning = beat?.kind === 'burn';
   useEnd(won, 1 + board[sideOf(board, 'thieves')].table.filter((id) => board.cards[id]?.kind === 'crew').length);
   const pyre = useMemo(() => (burning ? { x: s.house.size[0] / 2, y: s.house.size[1] / 2 } : null), [burning, s]); // what burns lights the house, and it goes dim round it
