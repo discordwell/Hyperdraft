@@ -351,22 +351,26 @@ const practiceOf = (game: Game, run: RunState, uid: CardUid): Pick<HubOffer, "na
 
 // ---- the hub -------------------------------------------------------------------------------------------------------------------
 
+/** What stands at a choice's cards in place of a price: the way was paid as it was taken, and a card given up is the price. */
+const PAID = "paid";
+const GIVEN = "for one of the three";
+
 /** The offers an Unknown's choice lists, each forced. */
 function pendingOffers(game: Game, run: RunState, p: Pending): HubOffer[] {
-  const by = (uids: readonly CardUid[], verb: string, payload: string): HubOffer[] =>
-    uids.map((u) => ({ payload: `${payload}:${u}`, name: `${verb} ${oneOf(game, run, run.deck[u]!)}`, price: "free", forced: true }));
+  const by = (uids: readonly CardUid[], verb: string, payload: string, price: string): HubOffer[] =>
+    uids.map((u) => ({ payload: `${payload}:${u}`, name: `${verb} ${oneOf(game, run, run.deck[u]!)}`, price, forced: true }));
   switch (p.step) {
     case "give": {
       const w = UNKNOWN_WAYS[p.piece]?.[p.way];
       const kind = w?.cost.pay === "trick" ? "trick" : "follower";
-      return by(givable(game, run, kind), "Give up", "give");
+      return by(givable(game, run, kind), "Give up", "give", GIVEN);
     }
     case "practise":
-      return practisable(game, run).map((u) => ({ payload: `practise:${u}`, ...practiceOf(game, run, u), price: "free", forced: true }));
+      return practisable(game, run).map((u) => ({ payload: `practise:${u}`, ...practiceOf(game, run, u), price: PAID, forced: true }));
     case "out":
-      return by(outable(game, run), "Leave out", "out");
+      return by(outable(game, run), "Leave out", "out", PAID);
     case "take":
-      return (p.options ?? []).map((c) => ({ payload: `take:${c}`, name: `Take ${cardDef(game.content, c as CardId).name}`, price: "free", gives: faceWords(game, c as CardId, foundTier(game)), forced: true }));
+      return (p.options ?? []).map((c) => ({ payload: `take:${c}`, name: `Take ${cardDef(game.content, c as CardId).name}`, price: PAID, gives: faceWords(game, c as CardId, foundTier(game)), forced: true }));
   }
 }
 
