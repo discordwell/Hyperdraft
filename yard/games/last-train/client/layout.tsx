@@ -17,6 +17,7 @@ import { game } from "../content/index.ts";
 import type { FoeData } from "../mechanics/types.ts";
 import { trainTuning } from "../mechanics/train/tuning.ts";
 import { TRAIN } from "../mechanics/types.ts";
+import { FACE_LEAST } from "./faces.ts";
 import type { Reach } from "./reach.ts";
 import { loadUnder, reachOf } from "./reach.ts";
 import type { Aspect, CarSpot, FoePlace, FoeSpot, LayoutInput, Spot, TrainLayout, TrainLayoutFn } from "./shape.tsx";
@@ -214,11 +215,16 @@ export const SLOT = { w: 134, h: 196, gap: 10 } as const;
 /**
  * The hand's row, as the shell lays it (ui/hand/lay.ts): tickets (ticket.tsx) as wide as the row lets them, their
  * sentences whole while they stand side by side at `whole` or wider, where every card's are read at 14 px on a window 1728
- * wide or more (faces.test.tsx): eight there, six at 1440 and at 1280, four at 1024.
+ * wide or more (faces.test.tsx): eight there, six at 1440 and at 1280, five at 1024.
  */
 export const HAND_LAY: HandLay = { h: 216, w: 228, whole: 148, covered: 148, gap: 12 };
+/** The five a turn deals stand side by side on the narrowest window too, closer and at the least face: smaller words are read, none are not. */
+const DEALT = { n: 5, lay: { ...HAND_LAY, whole: FACE_LEAST.w, gap: 6 } } as const;
 /** The places of `n` tickets in a row `room` wide. Those that lie over one another are as narrow as one with its sentence, so that more of each is in sight. */
-export const handSpots = (n: number, room: number): readonly HandSpot[] => layHand(n, room, HAND_LAY);
+export function handSpots(n: number, room: number): readonly HandSpot[] {
+  const wide = layHand(n, room, HAND_LAY);
+  return n <= DEALT.n && wide.some((s) => s.narrow) ? layHand(n, room, DEALT.lay) : wide;
+}
 
 const enemies = game.content.enemies as Readonly<Record<string, { readonly mech?: Readonly<Record<string, unknown>> } | undefined>>;
 const foeData = (kind: string): FoeData | undefined => enemies[kind]?.mech?.[TRAIN] as FoeData | undefined;
