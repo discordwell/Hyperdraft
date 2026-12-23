@@ -131,6 +131,17 @@ type HunterSpec = {
   readonly how?: ActionDef["how"];
 };
 
+/** Squeezes with all her arms: no guard stops it. */
+const squeeze = (n: number): Strike => ({ does: "strike", n, flags: ["heavy", "through", "squeeze"] });
+const SCRATCH = JSON.parse(process.env["PEL2A"] ?? "{}") as { health?: number; at?: number; turns?: string; frenzy?: string; squeeze?: number[] };
+/** "5l 3l,10h 4l": each turn's strikes, light or heavy. */
+const turnsOf = (t: string): Turn[] => t.split(",").map((x) => x.trim().split(" ").map((y) => (y.endsWith("h") ? heavy(parseInt(y)) : light(parseInt(y)))) as unknown as Turn);
+const HOLDFAST: HunterSpec = { name: "Mother Holdfast", health: SCRATCH.health ?? 110, how: "reach",
+  own: { word: "clasp", at: SCRATCH.at ?? 7, holds: "goatfish", says: "Each strike that reaches you holds on, and everyone strikes 1 harder." },
+  turns: [[grow(1)], ...turnsOf(SCRATCH.turns ?? "5l 3l,10h 4l,6l 4l 3l,12h 5l 3l,7l 5l 4l,13h 6l 4l")],
+  frenzy: turnsOf(SCRATCH.frenzy ?? "7l 11h 5l") as unknown as [Turn],
+  turned: { turns: (SCRATCH.squeeze ?? [4, 6, 8, 10]).map((n) => [squeeze(n)] as Turn) as unknown as [Turn], frenzy: true } };
+
 /** Each fight's hunter. Above each, what it asks of her deck. */
 export const HUNTER_SPECS: Readonly<Record<FightKey, HunterSpec>> = {
   // ---- Act 1, the Blue. The bite is on turns 4 and 5 (a hard hunt's on 6 too), one strike more than a new floor has guards
@@ -257,11 +268,7 @@ export const HUNTER_SPECS: Readonly<Record<FightKey, HunterSpec>> = {
     frenzy: [[light(5), heavy(9)]] },
   // Whom to spare for her, and when to strike with all at once: a floor that strikes early guards nothing until her light is
   // out. Then she is at her worst, and all of them are back.
-  "boss-2": { name: "Auntie Glim", health: 96,
-    own: { word: "mouth", at: 70, holds: "goatfish", says: "Whoever strikes her stays in her mouth till her light goes out." },
-    turns: [[grow(1)], [light(5), light(3)], [heavy(11, "gape"), light(3)], [light(6), heavy(8, "beckon")], [heavy(12, "gape"), light(4)], [light(7), light(4), light(3)], [heavy(13, "gape"), light(4)]],
-    frenzy: [[light(7), heavy(11, "gape"), light(3)]],
-    turned: { turns: [[light(7), heavy(9), light(3)], [heavy(12), light(5), light(3)], [light(7), heavy(11), light(4)]], frenzy: true } },
+  "boss-2": { ...HOLDFAST },
   // ---- Act 3, the Bottom
   // Use your food at once: it is soon gone.
   "a3-first-slime": { name: "Hagfish Knot", health: 78,

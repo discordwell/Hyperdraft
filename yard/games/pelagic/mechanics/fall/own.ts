@@ -15,7 +15,7 @@ import { foeMark, foeRead, lastOf, leftOf, theHunter } from "./floor.ts";
 import { HUNTS, TURNED, foeGrows, huntLeaves, joinsHunt, onHealth, ruleCause, showMarks, shownAction, turnsHunt } from "./foes.ts";
 import { makeRoom, oneThing, tell } from "./queue.ts";
 import { fallTuning } from "./tuning.ts";
-import { eatsSmallest, frees, goesIn, heldAtFirst, swimOut } from "./verbs/join.ts";
+import { eatsSmallest, frees, goesIn, heldAtFirst, letsGoFirst, swimOut } from "./verbs/join.ts";
 import { numberWord } from "./words.ts";
 
 /** The hunt with its hunter and the rule, as a word reads them. */
@@ -45,6 +45,8 @@ type Moments = {
   readonly sank: readonly [f: Follower];
   /** It has fallen and risen again, and ate the `kin` that stood by it, `power` in all. */
   readonly rose: readonly [kin: number, power: number];
+  /** A strike of the hunter's has reached Maren. */
+  readonly reached: readonly [];
   /** The round is over. */
   readonly over: readonly [];
 };
@@ -260,6 +262,30 @@ const WORDS: { readonly [W in OwnWord]: Word<Extract<OwnRule, { readonly word: W
       swimOut(es, s, { e: e.uid });
     },
   },
+  clasp: {
+    count: ({ s, own }) => (s.flags[TURNED] === undefined ? { n: heldArms(s) + (s.flags[NEW_ARMS] ?? 0), of: own.at, what: "arms" } : null),
+    later: (own) => `With ${numberWord(own.at)} arms round you she lets go of Whisk, and squeezes: no guard stops it, and it is harder each turn.`,
+    now: ({ s, own }) => (s.flags[TURNED] === undefined ? (heldArms(s) > 0 ? `All strikes are ${heldArms(s)} stronger, yours and hers.` : null) : `She has you with all ${numberWord(own.at)}: all strikes are ${heldArms(s)} stronger.`),
+    figure: ({ s }) => heldArms(s),
+    opens: ({ es, s, e, own }) => heldAtFirst(es, s, own.holds, { e: e.uid }),
+    reached: ({ es, s, e, own }) => {
+      if (s.flags[TURNED] !== undefined || heldArms(s) + (s.flags[NEW_ARMS] ?? 0) >= own.at) return;
+      s.flags[NEW_ARMS] = (s.flags[NEW_ARMS] ?? 0) + 1;
+      tell(es, s, FALL_EV.clasp, heldArms(s) + s.flags[NEW_ARMS]!, { who: { e: e.uid }, cause: ruleCause("own") });
+    },
+    // An arm that took hold in this turn counts from the next, so the strikes shown are the strikes that come.
+    over: ({ es, s, e, own }) => {
+      const n = s.flags[NEW_ARMS] ?? 0;
+      if (n === 0) return;
+      delete s.flags[NEW_ARMS];
+      s.flags[ARMS] = heldArms(s) + n;
+      foeMark(s, e.uid).growth += n;
+      showMarks(es, s, e.uid);
+      if (s.flags[ARMS]! < own.at) return;
+      turnsHunt(es, s);
+      letsGoFirst(es, s, { e: e.uid }, own.at);
+    },
+  },
   smallest: {
     later: (own) => `When he falls he eats his pack and rises: then he eats ${numberWord(own.risen)} a turn, and one more for each he ate.`,
     now: (at) => (at.s.risen ? `He has risen: he eats ${numberWord(at.own.risen + (at.s.flags[PACK] ?? 0))} a turn, and strikes 1 harder each turn.` : null),
@@ -300,6 +326,10 @@ function letsLoose({ es, s, e, own }: At<Extract<OwnRule, { readonly word: "keep
   }
   if (holdsNow(s) === 0) delete s.flags[LOOSE];
 }
+/** The flags that keep how many of her arms hold Maren, and how many took hold in this turn of hers. */
+export const ARMS = "own.held-arms";
+const NEW_ARMS = "own.new-arms";
+export const heldArms = (s: FallState): number => s.flags[ARMS] ?? 0;
 /** The flag that keeps which follower has his sword, by its id; one that leaves and joins again has it still (join.ts). */
 export const HOLDER = "own.holder";
 /** The flags that keep how many kin he ate as he fell, their power for the turn he fell in, and what his meals have added to his strikes now. */

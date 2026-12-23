@@ -75,7 +75,7 @@ export const FIGHT_SPECS: Readonly<Record<FightKey, FightSpec>> = {
   "a2-giant": { name: "The Long Arms", kin: {} },
   "a2-swallower": { name: "How Much Bigger?", kin: {} },
   "a2-phronima": { name: "Somebody's Inside", kin: {} },
-  "boss-2": { name: "Auntie Glim", kin: { 1: "kin-drawn", 2: "kin-drawn", 3: "kin-drawn", 4: "kin-drawn", 5: "kin-drawn", 6: "kin-drawn" }, deeds: ["untouched"] },
+  "boss-2": { name: "Mother Holdfast", kin: {}, deeds: ["untouched"] },
   // ---- Act 3, the Bottom
   "a3-first-slime": { name: "Hagfish", kin: { 1: "kin-hagfish", 2: "kin-hagfish" } },
   "a3-first-shells": { name: "Shell and Legs", kin: { 1: "kin-isopod", 3: "kin-isopod" } },

@@ -301,6 +301,12 @@ export function swimOut(es: EncSim, s: FallState, by: Who): void {
   tell(es, s, FALL_EV.lightOut, out.length, { who: by, cause: ruleCause("own") });
   for (const f of out) letGo(es, s, f);
 }
+/** She lets go of the one she had before the fight: it joins, whole. */
+export function letsGoFirst(es: EncSim, s: FallState, by: Who, n: number): void {
+  const f = (s.mouth ?? []).find((x) => x.card !== null && x.card === s.flags[FIRST_HELD]);
+  tell(es, s, FALL_EV.letsGo, n, { who: by, cause: ruleCause("own") });
+  if (f !== undefined) letGo(es, s, f);
+}
 /** The hunter `by` lets go of the biggest it holds, of two the same the first it swallowed. */
 export function frees(es: EncSim, s: FallState, by: Who): void {
   const size = (f: Follower): number => sizeOf(es, s, f);
