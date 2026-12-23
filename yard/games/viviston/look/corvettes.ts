@@ -1,6 +1,7 @@
 // The ships of the Melk, painted from the side, bow to the left and down: which is which is in ships.ts. The drawing of all ships goes on keeping its books (shields, shots), but does not show these.
 import type { Spot } from '../client/fight/arms-types.ts';
 import type { Hull, Hulls } from '../client/fight/hulls-types.ts';
+import type { Landing } from '../client/fight/strikes.ts';
 import { reaches } from '../client/fight/quill.ts';
 import { clamp, hash, herBack, picture, url } from './art.ts';
 import { drinks, rubs } from './feeds.ts';
@@ -54,14 +55,13 @@ export async function corvettesOn(over: HTMLCanvasElement, all: Hulls, first: re
     const [fx, fy] = made.strands[Math.floor(made.strands.length / 2)]?.[0] ?? at, a = Math.atan2(at[1] - fy, at[0] - fx) - Math.PI;
     return { at, turn: Math.atan2(Math.sin(a), Math.cos(a)) * clamp(far * 3) + turn, swings: 90 * turn, seen: 1 - (blow?.p.gone ?? 0) };
   }
-  /** How far the blades of its comb stand apart: whichever half of them goes in has its middle over its bay to the dot, and the other half keeps as far away until its own blow (asked for so, 2026-12-23). */
-  const APART = 95, BACK = 84, spread = new Map<string, [number, number]>(), forks = (q: Hull): NonNullable<Stands['forks']> | null => {
-    const { made } = ship(q), p = q.blow?.p; if (made.t !== 'fan' || q.blow == null || p?.side === undefined) { spread.delete(q.id); return null; }
-    const left = p.side < 0, off = Math.max(40, Math.min(240, (own(q, q.blow.to)[1] - made.halves[left ? 0 : 1]) * p.side)), far = q.blow.t > 0.2 ? null : APART + (off - APART) * soft(0.8, 0.99, p.near), had = spread.get(q.id) ?? [APART, APART], now: [number, number] = far === null ? had : left ? [far, far] : [had[0], far], late = p.late ?? 0;
-    spread.set(q.id, now); return late < 0.01 ? null : { aside: [now[0] * late, now[1] * late], back: [0, BACK * (1 - (p.out ?? 0)) * late] };
+  /** Of one blow on many bays: how far what strikes this one is on its way there, `sets` seconds before it lands. */
+  const reached = ({ t }: Landing, sets: number, weight = 1.7): number => (t >= 0 ? 1 : clamp((t + sets) / sets) ** weight);
+  /** The spars it shoots at her, one for each bay, and none across another. */
+  const spears = (q: Hull): NonNullable<Stands['spears']> | null => {
+    const { made } = ship(q); if (made.t !== 'spears' || q.blow == null || (q.blow.p.open ?? 0) < 0.01) return null; const { rows, p } = q.blow, [first, low, mid] = made.roots;
+    return rows.map((it, i) => ({ to: own(q, it.to), out: (it.t < 0 ? reached(it, 0.2) : 1 + 0.008 * Math.sin(it.t * 60) * Math.exp(-it.t * 9)) * (p.out ?? 1), aims: p.late ?? 0, root: i === 0 ? first : i === rows.length - 1 ? low : mid, thick: 1 + 0.45 * (q.how ?? 0) }));
   };
-  /** The spar it shoots at her. */
-  const spears = (q: Hull): NonNullable<Stands['spear']> | null => { const p = q.blow?.p; return ship(q).made.t !== 'spears' || q.blow == null || p === undefined || (p.open ?? 0) < 0.01 ? null : { to: own(q, q.blow.to), out: Math.min(1.02, p.out ?? 0), aims: p.late ?? 0, root: p.side === 1 ? 1 : 0, thick: 1 + 0.45 * (q.how ?? 0) }; };
   /** What a ship has on her as long as it is there (feeds.ts): how far that is out, and how plainly it is still seen once the ship is gone. */
   const fed = new Map<string, { q: Hull; /** Where it hangs when it does not strike. */ at: Spot; out: number; seen: number }>(), /** How much is in its tanks by now. */ drunk = new Map<string, number>();
   /** The tether from the ship that has it to where her hands haul, and on to where it is made fast in her: four strands and a clamp for every length, and the clamps go by as it is hauled in. Once it gives, both ends fly back to where they are fast (asked for so, 2026-12-23). */
@@ -129,19 +129,22 @@ export async function corvettesOn(over: HTMLCanvasElement, all: Hulls, first: re
     g.filter = far > 0.02 ? `drop-shadow(0 0 ${(1.5 * d).toFixed(1)}px rgba(216,182,232,${(0.95 * far).toFixed(2)}))` : bright(q);
     if (s.great !== undefined && q.knocks != null) tine(g, s.great, own(q, q.knocks.to), q.knocks.t);
     if (s.glass !== undefined) { const how = Math.max(q.blow?.p.near ?? 0, hold); if (how > 0.05) glow.shine(q.id, put(q, s.glass), 0.42 * k * s.w, q.alpha * clamp(how * 1.4) * (s.feeds === 'rubs' ? /* what shines there is only between its blades */ 0.4 : 1)); }
-    const bite = q.blow?.p.bite ?? 0; paintShip(g, art, s, { open, late: q.blow?.p.late ?? 0, buckled, burst: hold > 0.05 ? clamp(s.great === undefined ? hold * 1.6 : 0.8 * (hold - 0.4) / 0.3) : 0, runs: { teeth: calm ? 0 : -now * 26, fast: q.blow == null ? 0 : clamp((q.blow.t + 0.6) / 0.3) * clamp((0.9 - q.blow.t) / 0.3) }, out: out(q), load: load(q), forks: forks(q), noose: noosed(q), spear: spears(q), rubs: s.made.t === 'rasp' && q.blow != null ? own(q, q.blow.to)[0] : null, into: into(q), gone: roosts.get(q.id)?.flown.length ?? 0, grown: s.made.t === 'drinks' ? (drunk.get(q.id) ?? 0) : (q.how ?? 0), dark: s.great === undefined && far > 0.02 ? Math.max(0.03, dark) : dark, dusk: s.great === undefined ? 0.8 * far : 0.30 * (1 - soft(1, 1.14, large)), white: s.tanks === undefined || q.blow == null ? 0 : clamp((q.blow.t + 0.3) / 0.3) ** 2 });
+    const bite = q.blow?.p.bite ?? 0; paintShip(g, art, s, { open, late: q.blow?.p.late ?? 0, buckled, burst: hold > 0.05 ? clamp(s.great === undefined ? hold * 1.6 : 0.8 * (hold - 0.4) / 0.3) : 0, runs: { teeth: calm ? 0 : -now * 26, fast: q.blow == null ? 0 : clamp((q.blow.t + 0.6) / 0.3) * clamp((0.9 - q.blow.t) / 0.3) }, out: out(q), load: load(q), bends: s.made.t === 'fan' && q.blow != null ? { by: 300 * (q.blow.p.late ?? 0), flat: (q.blow.p.late ?? 0) < 0 ? 0 : (q.blow.p.out ?? 0) } : null, noose: noosed(q), spears: spears(q), rubs: s.made.t === 'rasp' && q.blow != null ? q.blow.rows.map((it) => ({ x: own(q, it.to)[0], on: reached(it, 0.12, 1) })) : null, into: into(q), gone: roosts.get(q.id)?.flown.length ?? 0, grown: s.made.t === 'drinks' ? (drunk.get(q.id) ?? 0) : (q.how ?? 0), dark: s.great === undefined && far > 0.02 ? Math.max(0.03, dark) : dark, dusk: s.great === undefined ? 0.8 * far : 0.30 * (1 - soft(1, 1.14, large)), white: s.tanks === undefined || q.blow == null ? 0 : clamp((q.blow.t + 0.3) / 0.3) ** 2 });
     if (s.great !== undefined && !calm) for (const { t, from } of since.values()) if (from !== null) gate(s.great.gate, (now - t) / OUT);
     g.filter = 'none';
     // Far off its engine is a point of light, and no more (asked for so, 2026-12-23).
     if (far > 0.02) { const n = s.fires.length, at: P = [Math.max(...s.fires.map(([x]) => x)), s.fires.reduce((a, [, y]) => a + y, 0) / n], r = ((calm ? 15 : 14.4 + 1.6 * Math.sin(now * 5 + s.w)) * (0.6 + q.r / 100)) / k, c = g.createRadialGradient(at[0], at[1], 0, at[0], at[1], r); c.addColorStop(0, `rgba(255,250,240,${far})`); c.addColorStop(0.14, `rgba(255,232,200,${far})`); c.addColorStop(0.3, `rgba(255,160,110,${0.45 * far})`); c.addColorStop(1, 'rgba(210,90,120,0)'); g.fillStyle = c; g.beginPath(); g.arc(at[0], at[1], r, 0, 7); g.fill(); }
-    if (bite > 0.02 && q.blow != null && !calm) flecks(q.blow.to, bite, s.made.t === 'row' ? 0.25 : -Math.PI / 2, now, q.r / 80);
+    if (q.blow != null && !calm) for (const { to, t } of q.blow.rows.length > 1 && q.blow.p.bite !== undefined ? q.blow.rows : [{ to: q.blow.to, t: null }]) { const works = t === null || q.blow.t > 0 ? bite : clamp((t + 0.02) / 0.04); if (works > 0.02) flecks(to, works, s.made.t === 'row' ? 0.25 : -Math.PI / 2, now, q.r / 80); }
   }
-  /** One toothed line from the drum of the one to that of the other, drawn tight; whoever is alone lets its end hang. As one of them strikes it is drawn down over her rib, and runs; does the other strike before it is up again, it goes over from the one rib to the other (asked for so, 2026-12-23). */
+  /** One toothed line from the drum of the one to that of the other, drawn tight; whoever is alone lets its end hang. As one of them strikes it is drawn down over one bay after the other until it lies along all that it cuts, and runs; what the other one strikes pulls at the same line (asked for so, 2026-12-23). */
   function lines(now: number, calm: boolean, heat: number): void {
     const on = [...seen.values()].filter((q) => !q.wreck && q.late === undefined && ship(q).line !== undefined).toSorted((a, b) => a.at.x - b.at.x), first = on[0]; if (first === undefined) return;
-    const z = first.r / 80, ends = on.map((q) => put(q, ship(q).line!)), a = ends[0]!, b = ends[1] ?? null, pulls = on.flatMap((q) => (q.blow != null && (q.blow.p.out ?? 0) > 0 ? [{ at: q.blow.to, out: q.blow.p.out as number }] : [])), sways = calm ? 0 : 5 * Math.sin(now * 1.1), rest = b === null ? { x: a.x + sways * z, y: a.y + 92 * z } : { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 }, far = Math.max(1, pulls.reduce((n, p) => n + p.out, 0)), to = pulls.reduce((at, p) => ({ x: at.x + ((p.at.x - rest.x) * p.out) / far, y: at.y + ((p.at.y - rest.y) * p.out) / far }), rest), STEP = 9 * z;
-    let along = calm || pulls.length === 0 ? 0 : now * 520 * z; g.globalAlpha = first.alpha;
-    for (const [p, q] of b === null ? [[a, to]] as const : [[a, to], [to, b]] as const) {
+    const z = first.r / 80, ends = on.map((q) => put(q, ship(q).line!)), a = ends[0]!, b = ends[1] ?? null, sways = calm ? 0 : 5 * Math.sin(now * 1.1), STEP = 9 * z, from = (x: number): Spot => { if (b === null) return { x: a.x + sways * z, y: a.y + 92 * z }; const u = clamp((x - a.x) / (b.x - a.x)); return { x: a.x + (b.x - a.x) * u, y: a.y + (b.y - a.y) * u }; };
+    const pins = on.flatMap(({ blow }) => (blow == null ? [] : blow.rows.map((it) => { const o = from(it.to.x), out = reached(it, 0.34) * (blow.t < 0 ? 1 : (blow.p.out ?? 0)); return { x: o.x + (it.to.x - o.x) * out, y: o.y + (it.to.y - o.y) * out, out }; }))).filter((q) => q.out > 0).toSorted((p, q) => p.x - q.x), way: Spot[] = [a, ...pins, ...(b !== null ? [b] : pins.length === 0 ? [from(0)] : [])];
+    // It is tight: where it is held down less than beside that, it does not touch what holds it.
+    for (let i = 1; i < way.length - 1;) { const [p, q, r] = [way[i - 1]!, way[i]!, way[i + 1]!]; if (b !== null && (r.x - p.x) * (q.y - p.y) - (r.y - p.y) * (q.x - p.x) < 0) { way.splice(i, 1); i = Math.max(1, i - 1); } else i++; }
+    let along = calm || pins.length === 0 ? 0 : now * 520 * z; g.globalAlpha = first.alpha;
+    for (const [i, q] of way.slice(1).entries()) { const p = way[i]!;
       const long = Math.hypot(q.x - p.x, q.y - p.y); if (long < 1) continue; g.setTransform(d, 0, 0, d, p.x * d, p.y * d); g.rotate(Math.atan2(q.y - p.y, q.x - p.x)); g.lineCap = 'round'; g.strokeStyle = '#3d3a42'; g.lineWidth = 3.4 * z; g.beginPath(); g.moveTo(0, 0); g.lineTo(long, 0); g.stroke(); g.strokeStyle = '#8d8a90'; g.lineWidth = 1.5 * z; g.stroke();
       // As it runs it gets hot, and shines a little.
       if (heat > 0.02) for (const [wide, tone] of [[9, 'rgba(255,96,48,.22)'], [3.2, '#f0703c'], [1.3, '#ffd9ac']] as const) { g.globalAlpha = first.alpha * heat; g.lineWidth = wide * z; g.strokeStyle = tone; g.stroke(); } g.globalAlpha = first.alpha;

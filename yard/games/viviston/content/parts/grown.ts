@@ -192,8 +192,8 @@ const gains = (c: C, a: Hand, x: number): void => {
   c.grip(a, x);
 };
 export const idleHands = part({
-  id: "idleHands", name: "Storing Tendon", family: "grown", rarity: "uncommon", looks: "arm", grip: 1, places: 1, n: { more: 4, start: 1 },
-  text: "While it is empty it stays and gains {more} grip a turn. Once it lets go, its grip is {start} again.",
+  id: "idleHands", name: "Storing Tendon", family: "grown", rarity: "uncommon", looks: "arm", grip: 1, places: 1, n: { more: 4 },
+  text: "While it is empty it stays and gains {more} grip a turn. Once it lets go, its grip is {grip} again.",
   job: "better for every turn it is left alone",
   on: {
     stays: (c, a) => waiting(a),
@@ -206,7 +206,7 @@ export const idleHands = part({
   own: { name: "All Tendons", text: "All other empty hands stay and gain so, too.", on: { staysOther: (c, a, _n, b) => waiting(a) && b.on === null && !b.acted && !b.limp } },
   metal: {
     // Stowing is no letting go, so it keeps what it has stored (asked for so, 2026-12-23).
-    name: "Loaded Tendon", grip: 3, n: { start: 3 }, text: "When it stows, it gains {more} grip instead of losing any.",
+    name: "Loaded Tendon", grip: 3, text: "When it stows, it gains {more} grip instead of losing any.",
     on: { stowed: (c, a, n, _x, lost) => c.grip(a, lost + n.more) },
   },
 });
@@ -275,7 +275,7 @@ export const lastGasp = part({
 });
 
 export const milkTeeth = part({
-  id: "milkTeeth", name: "Budding Palm", family: "grown", rarity: "uncommon", looks: "jaw", grip: 2, places: 1, n: { fingers: 3, one: 1 },
+  id: "milkTeeth", name: "Budding Palm", family: "grown", rarity: "uncommon", looks: "jaw", grip: 2, places: 1, n: { fingers: 4, one: 1 },
   text: "When it slips, {fingers:word} Fingers come: each has a grip of {one} and takes no place.",
   job: "the hand one wants to run out",
   on: { letGo: (c, a, n, l) => { if (l.why === "slip") for (let i = 0; i < n.fingers; i++) c.born("finger", { way: a.way }); } },
@@ -328,17 +328,18 @@ export const heaveHo = part({
 });
 
 export const fatLip = part({
-  id: "fatLip", name: "Callus", family: "grown", rarity: "uncommon", looks: "tongue", grip: 3, places: 1, n: { cost: 1 },
-  text: "Blows make a ship, container, wreck or missile it holds larger, not smaller. Each costs this hand {cost} grip.",
+  id: "fatLip", name: "Callus", family: "grown", rarity: "uncommon", looks: "tongue", grip: 3, places: 1, n: { cost: 1, share: 2 },
+  // By half of a blow, not all of it: the grip it costs is no price (asked for so, 2026-12-23).
+  text: "A blow on a ship, container, wreck or missile it holds makes it larger by half of the blow. Each costs this hand {cost} grip.",
   job: "turns being struck into a number",
   on: {
-    stop: (_c, _a, _n, h) => {
-      h.loss = -h.n;
+    stop: (_c, _a, n, h) => {
+      h.loss = -Math.ceil(h.n / n.share);
       h.through = 0;
     },
     hitOnHeld: (c, a, n, h) => {
       const f = has(a, "fatLip", "metal") ? c.foe(h.by) : undefined;
-      if (f) c.hurt(f, h.n, a);
+      if (f) c.hurt(f, Math.ceil(h.n / n.share), a);
       c.tire(a, n.cost);
     },
   },
@@ -347,7 +348,7 @@ export const fatLip = part({
     on: { work: (c, a, _n, id) => { const x = c.thing(id); if (x) c.grow(x, c.gripOn(id) - c.power(a), a.id); } },
   },
   // Two, not one (the lead, 2026-12-22).
-  metal: { name: "Rebound", grip: 4, n: { cost: 2 }, text: "The ship that struck loses as much." },
+  metal: { name: "Rebound", grip: 4, n: { cost: 2 }, text: "The ship that struck loses half of its blow, too." },
 });
 
 // ---------------------------------------------------------------------------
