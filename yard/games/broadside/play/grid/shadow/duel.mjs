@@ -44,7 +44,7 @@ export function match(s, weigh) {
   theyGo(s); go(s); if (judge(s)) return s
   both(s, bays); come(s)
   s.turn++; both(s, () => { s.fire = 0; s.again = 0; s.rerun = 0; s.dash = 0; s.stuck = 0; s.rung = 0; s.took = {}; s.shut = s.shuts; s.shuts = s.shut.map((q) => (q === 'taken' ? q : null)); s.orders = RULES.orders })
-  if (!s.captain.stays && s.turn > RULES.lasts) { s.over = 'away'; say({ t: 'away' }) }
+  if (!s.captain.stays && (s.turn > RULES.lasts || Math.max(Math.abs(s.x - s.him.x), Math.abs(s.y - s.him.y)) > RULES.apart)) { s.over = 'away'; say({ t: 'away' }) }
   if (s.over || weigh) return s
   if (s.captain.stays && s.turn >= RULES.lasts && s.turn % 2 === 0) them(s, () => shipIn(s, 'corvette', cell(s, -5, 0)))
   theyAim(s)
@@ -77,6 +77,7 @@ function go(s) {
       if (a && b) ram = 'both'; else if (a || b) ram = a ? 0 : 1
       if (a || !b) { if (a || w[0].by) { stands[0] = true; w[0] = { ...w[0], covers: w[0].now, to: null } } }
       if (b || !a) { if (b || w[1].by) { stands[1] = true; w[1] = { ...w[1], covers: w[1].now, to: null } } }
+      chairs((_, i) => { if (stands[i] && ram === null && w[i].by && !w[i].to) say({ t: 'held', id: 'me', by: 'him' }) }) // her stern finds no room: she does not swing
       if (meet(w[0].covers, w[1].covers)) for (const i of [0, 1]) { stands[i] = true; w[i].to = null } // no room for the other either
     }
     const was = chairs((_, i) => {
@@ -103,7 +104,7 @@ function rammed(s, way) {
 
 // ---------------------------------------------------------------- what is told of him
 /** Where the one in the other chair can lie after the turn after this one: only what is possible for anybody who has seen what was spent in the open. */
-export function cone(s) {
-  const h = s.him, a = course(h), then = { ...h, x: a.x, y: a.y, face: a.face, dash: 0 }, can = h.helm && !sealed(s) ? [0] : h.stuck || (sealed(s) ? h.orders + 1 : h.orders) <= 0 ? [0] : [-1, 0, 1]
+export function cone(s, { x, y, face }) { // where he lies after this turn
+  const h = s.him, then = { ...h, x, y, face, dash: 0 }, can = h.helm && !sealed(s) ? [0] : h.stuck || (sealed(s) ? h.orders + 1 : h.orders) <= 0 ? [0] : [-1, 0, 1]
   return can.map((by) => ({ by, cells: B.cells(her(course(then, by))).map((c) => [...c]) }))
 }
