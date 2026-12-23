@@ -50,8 +50,8 @@ export type FightResult = {
   readonly blood: number;
   /** Containers she still has. */
   readonly containers: number;
-  /** The wrecks in her hands as it ended, one that pays twice given twice. `parts`: the card ids still on it, usually all its kind carries; the run shows two or three of them. */
-  readonly wrecks: readonly { readonly foe: string; readonly parts: readonly string[] }[];
+  /** The wrecks in her hands as it ended, one that pays twice given twice. `parts`: the card ids still on it, usually all its kind carries; the run shows two or three of them. `at`: the cubicle it was stowed in. */
+  readonly wrecks: readonly { readonly foe: string; readonly parts: readonly string[]; readonly at?: number }[];
   readonly turns: number;
   /** Run verbs the fight said, done once it is won. */
   readonly earned: readonly Use[];
