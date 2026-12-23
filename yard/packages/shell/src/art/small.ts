@@ -52,6 +52,7 @@ export function keepSmall(small: Small): void {
 
 function get(url: string, sheet: number): void {
   const img = new Image();
+  if (sheet === 0) img.fetchPriority = "high";
   const over = askFor(url);
   img.onload = () => {
     over();
