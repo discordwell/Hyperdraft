@@ -407,7 +407,7 @@ export function burntLine(a: TurnAhead | null, uid: number): string {
 }
 
 /**
- * The same on the plate, small, under the number this turn leaves it: a flame, and the health then after the arrow every
+ * The same under the plate's right end, a chip under the number this turn leaves it: a flame, and the health then after the arrow every
  * number to come stands behind. Regression (a player's look, 2026-12-22): without it, it read as the fire's damage.
  */
 export function BurntAfter(props: { readonly uid: number; readonly plate: Rect; readonly a: TurnAhead | null; readonly u: number }) {
@@ -416,7 +416,7 @@ export function BurntAfter(props: { readonly uid: number; readonly plate: Rect; 
   if (b === null || props.a?.foes[String(props.uid)]?.falls != null) return null;
   const { plate, u } = props;
   return (
-    <span data-burnt-of={props.uid} data-burnt={b.falls ? 0 : b.n} data-tip-clear="" aria-hidden="true" className="display" style={{ position: "absolute", left: plate.x + plate.w - 6, top: plate.y + plate.h, transform: "translate(-100%, -60%)", display: "inline-flex", alignItems: "center", gap: 3, padding: "1px 6px", borderRadius: 5, background: "var(--game-ink-raspberry)", color: "var(--game-ink-white)", border: "1px solid var(--game-ink-plum)", fontSize: 15 * u, lineHeight: 1.1, whiteSpace: "nowrap", pointerEvents: "none", zIndex: "calc(var(--z-live) + 1)" }}>
+    <span data-burnt-of={props.uid} data-burnt={b.falls ? 0 : b.n} data-tip-clear="" aria-hidden="true" className="display" style={{ position: "absolute", left: plate.x + plate.w, top: plate.y + plate.h + 4 * u, transform: "translateX(-100%)", boxSizing: "border-box", height: 26 * u, display: "inline-flex", alignItems: "center", gap: 3, padding: `0 ${6 * u}px`, borderRadius: 6 * u, background: "var(--game-ink-raspberry)", color: "var(--game-ink-white)", border: "1px solid var(--game-ink-plum)", fontSize: 15 * u, lineHeight: 1.1, whiteSpace: "nowrap", pointerEvents: "none", zIndex: "calc(var(--z-live) + 1)" }}>
       <Glyph name="light" size={14 * u} />
       <svg width={6 * u} height={9 * u} viewBox="0 0 9 13" aria-hidden="true">
         <path d="M1 1L8 6.5L1 12Z" style={{ fill: "currentColor" }} />

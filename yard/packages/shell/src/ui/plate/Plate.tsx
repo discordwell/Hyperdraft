@@ -18,7 +18,7 @@ import { arrivedStyle, useAlong } from "../presence.ts";
 import type { TipWords } from "../Tip.tsx";
 import { useTip } from "../Tip.tsx";
 import { RUN } from "./Fill.tsx";
-import { HpAfter, HpBar, HpNumbers, Shield, StatusRow, usePlateText } from "./PlateParts.tsx";
+import { AfterRoom, HpAfter, HpBar, HpNumbers, Shield, StatusRow, usePlateText } from "./PlateParts.tsx";
 
 /** The shield's words where the game gives none (GameWords.block): Block, taken off a hit before health. */
 export const BLOCK_WORDS = { word: "Block", line: "Taken off a hit before health." } as const;
@@ -46,6 +46,11 @@ export function Plate(props: {
    * does. False: the plate is one row high until a status comes, and the row opens under the bar, which stays where it is.
    */
   readonly emptyRow?: boolean | undefined;
+  /**
+   * The plate is one row, what the turn leaves at its end, and its statuses hang under it from its left, chips of their
+   * own: a chip that comes or goes moves nothing, and where there is none the ground is seen. `rect` is the row's.
+   */
+  readonly hung?: boolean | undefined;
   /** Whose plate it is is down for good: it goes once its bar has run out, so nothing of him stands over his body. */
   readonly over?: boolean | undefined;
   readonly style?: CSSProperties | undefined;
@@ -60,6 +65,7 @@ export function Plate(props: {
   const tip = useTip({ title: props.name, line: p.tip ?? `Health ${health}.` }, { focusable: props.actionKey == null, ...(p.page === undefined ? {} : { page: p.page }), ...(props.acts === undefined ? {} : { acts: true }) });
   const fs = usePlateText();
   const phone = useForm() === "phone";
+  const hung = props.hung === true;
   const hpRow = (
     <>
       {p.mark !== undefined && (
@@ -68,7 +74,7 @@ export function Plate(props: {
         </span>
       )}
       <Shield figure={p.figure} n={p.block} u={u} tip={BLOCK_TIP(p.block, block)} gap={6 * u} then={p.blockThen} />
-      {p.instead?.drawn ?? <HpNumbers figure={p.figure} hp={p.hp} max={p.maxHp} u={u} />}
+      {p.instead?.drawn ?? <HpNumbers figure={p.figure} hp={p.hp} max={p.maxHp} u={u} still={hung} />}
       {(p.instead === undefined || p.instead.bar === true) && <HpBar hp={p.hp} max={p.maxHp} owner={p.owner} height={12 * u} label={`${props.name}: health ${health}`} after={p.after?.hp ?? undefined} {...(p.soon === undefined ? {} : { soon: p.soon })} {...(p.part === undefined ? {} : { part: p.part })} />}
     </>
   );
@@ -97,15 +103,29 @@ export function Plate(props: {
       )}
     </span>
   );
+  // A finger's size about a row lower than one, over and under it.
+  const reach = phone && props.rect !== undefined ? Math.max(0, (PHONE.tap - props.rect.h) / 2) : 0;
+  const oneRow = (
+    <span style={{ display: "flex", alignItems: "center", gap: 6 * u, width: "100%", textAlign: "left" }}>
+      {reach > 0 && <span aria-hidden="true" style={{ position: "absolute", inset: `${-reach}px 0` }} />}
+      {hpRow}
+      <AfterRoom figure={p.figure} max={p.maxHp} after={p.after} u={u} gap={6 * u} />
+    </span>
+  );
   const place: CSSProperties = props.rect === undefined ? {} : at(props.rect, { height: undefined, minHeight: props.rect.h });
   return (
-    <div {...(props.actionKey == null ? tip : {})} data-plate-of={p.figure} data-plate-owner={p.owner} data-tip-clear={props.clear === true ? "" : undefined} className="plate" role="group" aria-label={`${props.name}, ${p.instead?.said ?? `health ${health}`}`} style={{ ...place, display: "flex", alignItems: "flex-start", padding: 3 * u, zIndex: "var(--z-live)", ...(phone ? { minHeight: Math.max(PHONE.tap, props.rect?.h ?? 0), alignItems: "center" } : {}), ...props.style, ...arrivedStyle(arrived), ...(props.over === true ? OVER : {}) }}>
+    <div {...(props.actionKey == null ? tip : {})} data-plate-of={p.figure} data-plate-owner={p.owner} data-tip-clear={props.clear === true ? "" : undefined} className="plate" role="group" aria-label={`${props.name}, ${p.instead?.said ?? `health ${health}`}`} style={{ ...place, display: "flex", alignItems: "flex-start", padding: 3 * u, zIndex: "var(--z-live)", ...(hung ? { boxSizing: "border-box", alignItems: "center", padding: `0 ${7 * u}px 0 ${4 * u}px` } : phone ? { minHeight: Math.max(PHONE.tap, props.rect?.h ?? 0), alignItems: "center" } : {}), ...props.style, ...arrivedStyle(arrived), ...(props.over === true ? OVER : {}) }}>
       {props.actionKey != null ? (
-        <ActionButton actionKey={props.actionKey} tip={tip} style={{ flex: 1, width: "100%", padding: 2, textTransform: "none", background: "var(--plate)", color: "var(--on-plate)", border: "none", minHeight: phone ? PHONE.tap : 0 }}>
-          {body}
+        <ActionButton actionKey={props.actionKey} tip={tip} style={{ flex: 1, width: "100%", padding: 2, textTransform: "none", background: "var(--plate)", color: "var(--on-plate)", border: "none", minHeight: phone && !hung ? PHONE.tap : 0, ...(hung ? { padding: 0 } : {}) }}>
+          {hung ? oneRow : body}
         </ActionButton>
       ) : (
-        body
+        hung ? oneRow : body
+      )}
+      {hung && p.statuses.length > 0 && (
+        <span data-plate-hung={p.figure} style={{ position: "absolute", left: "calc(-1 * var(--stroke))", top: "100%", marginTop: `calc(${4 * u}px + var(--stroke))`, width: "max-content" }}>
+          <StatusRow figure={p.figure} statuses={p.statuses} u={u} />
+        </span>
       )}
     </div>
   );
