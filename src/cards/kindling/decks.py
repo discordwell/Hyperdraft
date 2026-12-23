@@ -42,7 +42,7 @@ DECKS = {d.id: d for d in (
     _deck("thieves", "Thieves by Moonlight", "Takes your lights, your ghosts and your turn.",
           "card/beyond/ravnica/lazav_dimir_mastermind_ex.png", ("rain", "moon"),
           flitter=4, snitch=4, capelet=3, indexowl=1, candle_eater=2,
-          undertow=2, lure=2, homesick=2, firecracker=3, fingers=4, wake=2, callback=2, bargain=1, prismweasel=1, pourover=1,
+          undertow=2, lure=2, homesick=2, lullaby=1, firecracker=3, fingers=3, wake=2, callback=2, bargain=1, prismweasel=1, pourover=1,
           nightstone=4, moonhouse=2),
     _deck("tent", "The Red Tent", "Small, fast and spiteful to the last.",
           "card/beyond/ravnica/rakdomore.png", ("ember", "moon"),
