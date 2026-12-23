@@ -144,6 +144,8 @@ function swallowsOn({ es, s, e }: At<OwnRule>): number | null {
   return null;
 }
 const strikesIn = (a: ActionDef): boolean => a.effect.some((op) => op.op === "attack");
+/** The form of a turn in which her light goes out. */
+export const IN_DARK = "dark";
 /** What each strike of the hunter's has grown by since the fight began, on top of what is written. */
 const grownBy = ({ s, e }: At<OwnRule>): number => foeRead(s, e.uid).growth;
 /** How hard one of the strikes is that it is owed on top of its turn, at this difficulty: the last of the turn's form with one of them. */
@@ -483,11 +485,17 @@ const WORDS: { readonly [W in OwnWord]: Word<Extract<OwnRule, { readonly word: W
   },
   mouth: {
     count: ({ es, s, e, own }) => (s.flags[TURNED] === undefined ? { n: Math.max(0, e.hp - onHealth(es, e, own.at)), of: e.maxHp - onHealth(es, e, own.at), what: "health to go" } : null),
-    later: (own, at) => `At ${at(own.at)} health it goes out: all who struck her swim out, and she frenzies.`,
-    now: ({ s }) => (s.flags[TURNED] === undefined ? null : "Her light is out."),
+    later: (own, at) => `At ${at(own.at)} health it goes out, and all who struck her swim out. That turn she strikes ${numberWord(own.answers)} times more, then frenzies.`,
+    now: ({ es, s, own }) => (s.flags[TURNED] === undefined ? null : s.flags[TURNED] > es.enc.turn && es.enc.turn > 1 ? `Her light is out: she strikes ${numberWord(own.answers)} times more this turn.` : "Her light is out."),
     // How much of her light is left, of 5.
     figure: ({ es, s, e, own }) => (s.flags[TURNED] === undefined ? Math.ceil((5 * Math.max(0, e.hp - onHealth(es, e, own.at))) / (e.maxHp - onHealth(es, e, own.at))) : 0),
     opens: ({ es, s, e, own }) => heldAtFirst(es, s, own.holds, { e: e.uid }),
+    // The turn her light goes out in: what she does in the dark comes on top of it. On turn 1 she strikes nothing, light or no light.
+    form: ({ es, s }) => (s.flags[TURNED] === es.enc.turn + 1 ? IN_DARK : null),
+    forms: (_, own, turn) => (strikesIn(turn) && !turn.id.startsWith("turned_") ? [IN_DARK] : []),
+    heeds: ({ es, s }) => es.enc.turn > 1 && s.flags[TURNED] === undefined,
+    // As many as put it out, and the others stand before what comes of that.
+    sends: ({ es, s, e, own }, all) => (s.flags[TURNED] !== undefined ? all : enoughFor(es, s, all, e.hp - onHealth(es, e, own.at))),
     struck: ({ es, s, e }, f, lost) => {
       if (lost > 0 && s.flags[TURNED] === undefined) goesIn(es, s, f, { e: e.uid });
     },
