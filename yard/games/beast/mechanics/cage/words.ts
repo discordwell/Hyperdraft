@@ -48,7 +48,7 @@ import { jitteryTip } from "./ops/marks.ts";
 import { onCameraNow } from "./ops/show.ts";
 import type { AmountNow } from "./now.ts";
 import { amountsNow } from "./now.ts";
-import { blowLost, cagePort } from "./port.ts";
+import { blowLost, cagePort, comingBlows } from "./port.ts";
 import { ringTip } from "./ring.ts";
 import { freeCards } from "./bag.ts";
 import { FREE_CARDS, bagRule } from "./bag-words.ts";
@@ -1324,6 +1324,8 @@ export type CageView = {
   readonly offer?: { readonly cards: number; readonly on: "cage" | number };
   /** Every thing on the board, in board order. */
   readonly things: readonly CageThing[];
+  /** What each thing that comes in as the next turn starts will first hit for, over its dark figure (port.ts `comingBlows`). Absent while none does. */
+  readonly coming?: readonly { readonly enemy: string; readonly hit: number }[];
   /**
    * The things still waiting at the front gate, by name, first in line first (A4; types.ts `CaseData.queue`): every
    * thing marked for the gate is shown before it comes through (story 6.2), on the Doorman's plate (`doorsMark`). Absent
@@ -1534,10 +1536,11 @@ export function cageObserve(es: EncSim, s: CageState): Json {
   const better = betterNow(es, s);
   const next = nextHand(es, s);
   const comes = comesNext(es);
+  const coming = comingBlows(es);
   const end = endForecast(es);
   const { spare: _spare, ...door } = end ?? { ...view.door, spare: 0 };
   const cards = fightOffer(es);
-  return { ...view, door, ...(cards === 0 ? {} : { offer: { cards, on: fullestCell(s, port, ruleCtx(es)).on } }), ...(better.length > 0 ? { better } : {}), ...(Object.keys(now).length > 0 ? { now } : {}), ...(giving === null ? {} : { giving }), ...(made === undefined ? {} : { made }), ...(next === null ? {} : { nextHand: next }), ...(comes === null ? {} : { next: comes }), ...(s.stored === undefined ? {} : { stored: { who: s.stored.who, heads: asleepIn(s), push: s.stored.awake ? asleepIn(s) * STORAGE.push : 0 } }) } as unknown as Json;
+  return { ...view, door, ...(cards === 0 ? {} : { offer: { cards, on: fullestCell(s, port, ruleCtx(es)).on } }), ...(better.length > 0 ? { better } : {}), ...(Object.keys(now).length > 0 ? { now } : {}), ...(giving === null ? {} : { giving }), ...(made === undefined ? {} : { made }), ...(next === null ? {} : { nextHand: next }), ...(comes === null ? {} : { next: comes }), ...(coming.length === 0 ? {} : { coming }), ...(s.stored === undefined ? {} : { stored: { who: s.stored.who, heads: asleepIn(s), push: s.stored.awake ? asleepIn(s) * STORAGE.push : 0 } }) } as unknown as Json;
 }
 
 /** What the card asking for cards to use up would make of those given so far (`CageView.giving`), or null where none asks or its Loud is not by them. */

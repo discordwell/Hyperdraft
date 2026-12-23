@@ -121,7 +121,8 @@ describe.each(["regular", "hard"] as const)("one after the other on %s", (diffic
 describe.each(["regular", "hard"] as const)("The Old Watchtower on %s", (difficulty) => {
   it("has the crawler hit for 5 on turn one, and the old one say the 15 it hits for on turn two", () => {
     const first = enter("a3_watchtower", difficulty);
-    expect([first, endTurn(first)].map((s) => signs(s).map((x) => [x.name, x.hits, x.winds]))).toEqual([
+    // Who comes in on Hard stands behind these two (test/hard.test.ts).
+    expect([first, endTurn(first)].map((s) => signs(s).slice(0, 2).map((x) => [x.name, x.hits, x.winds]))).toEqual([
       [["Uncurl", 0, 15], ["Squeeze Under", 5, null]],
       [["Every Finger It Has", 15, null], ["Grab an Ankle", 8, null]],
     ]);
@@ -223,7 +224,8 @@ describe.each(["regular", "hard"] as const)("Over the Fence on %s", (difficulty)
     for (let t = 0; t < 4; t++) {
       const said = signs(s);
       const hp = s.run.hp;
-      hits.push(said.map((x) => x.hits));
+      // Who comes in on Hard stands behind the two walkers (test/hard.test.ts).
+      hits.push(said.slice(0, 2).map((x) => x.hits));
       s = endTurn(s);
       expect(hp - s.run.hp).toBe(said.reduce((n, x) => n + x.hits, 0));
       for (const [i, x] of said.entries()) if (x.winds !== null) expect(signs(s)[i]!.hits).toBe(x.winds);

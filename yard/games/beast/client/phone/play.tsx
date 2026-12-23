@@ -46,7 +46,7 @@ import { ENTER_TIP } from "../../mechanics/cage/words.ts";
 import { OwnDoor } from "../own-door.tsx";
 import { DiscFace } from "../dress.tsx";
 import { FallenSpots } from "../fallen.tsx";
-import { AheadNote, AimRing, ChoicePrompt, DrawnBox, ForfeitNote, Ghost, HeroAfter, LeftBehind, MAP_LINE, PILE_OPENS, PILE_TIPS, PRIZE_LINE, RestedNote, RoomLit, choiceSays, deadLine, dropKey, endsNow, figureLine, playSays, playsOf, roomWords, takesThing, whyReason, CardBox, HisNumbers, boxSpot, figureBox, pileTip, playsLeft, playsLeftTip, owedStill, cardNamed, ShutCells, cellBoxOf, turnOver, nextPlace } from "../fight.tsx";
+import { AheadNote, AimRing, ChoicePrompt, DrawnBox, ForfeitNote, Ghost, HeroAfter, LeftBehind, MAP_LINE, PILE_OPENS, PILE_TIPS, PRIZE_LINE, RestedNote, RoomLit, choiceSays, deadLine, dropKey, endsNow, figureLine, comingLine, playSays, playsOf, roomWords, takesThing, whyReason, CardBox, HisNumbers, boxSpot, figureBox, pileTip, playsLeft, playsLeftTip, owedStill, cardNamed, ShutCells, cellBoxOf, turnOver, nextPlace } from "../fight.tsx";
 import type { FreePlay, HandChoice, Places } from "../fight.tsx";
 import { chapterAct } from "../seam.ts";
 import type { BeastObs, CageThing, CageTurn, CardPick, DareView, Model, PlayPreview, Shape, ThingMark } from "../shape.tsx";
@@ -588,7 +588,7 @@ function Columns(props: { readonly bits: PhoneFightBits; readonly picked: HandCa
     const c = b.caged.find((x) => x.uid === t.uid);
     const next = b.coming.find((x) => x.uid === t.uid);
     if (next !== undefined) {
-      cols.push({ id: t.figure, r: col, words: { title: `Next: ${next.name}`, line: figureLine("coming", null, next.name) }, key: free?.key ?? null, drop: null, why: null, page: foePage(next.enemy) });
+      cols.push({ id: t.figure, r: col, words: { title: `Next: ${next.name}`, line: comingLine(b.cage, next).line }, key: free?.key ?? null, drop: null, why: null, page: foePage(next.enemy) });
       continue;
     }
     // A thing the page has not shown yet (a fight just entered, its things still coming in) has no column yet, as the

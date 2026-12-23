@@ -22,9 +22,9 @@ import type { BeastState, Model, Shape } from "../shape.tsx";
 import { thingFigure } from "../shape.tsx";
 import { comingOf, sceneWith } from "../table.tsx";
 
-function roomOf(room: string): BeastState {
+function roomOf(room: string, difficulty: "regular" | "hard" = "regular"): BeastState {
   const deck = Array.from({ length: 10 }, () => ({ card: kindId("surprise"), upgraded: false }));
-  return encounterState(game, { caseId: fightId(room as never), difficulty: "regular", soured: false, deck, relics: [], flags: [], hp: game.content.economy.maxHp }, 1) as BeastState;
+  return encounterState(game, { caseId: fightId(room as never), difficulty, soured: false, deck, relics: [], flags: [], hp: game.content.economy.maxHp }, 1) as BeastState;
 }
 
 function opened(state: BeastState): Store<Shape> {
@@ -34,8 +34,8 @@ function opened(state: BeastState): Store<Shape> {
   return store;
 }
 
-function drawn(room: string, w: number, h: number, form?: "phone"): string {
-  const store = opened(roomOf(room));
+function drawn(room: string, w: number, h: number, form?: "phone", difficulty?: "hard"): string {
+  const store = opened(roomOf(room, difficulty));
   const b = form === undefined ? boxFor({ w, h }) : boxFor({ w, h }, form);
   if (!b.ok) throw new Error("no box");
   return renderToStaticMarkup(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, createElement(Page, { box: b.box as DesignBox })));
@@ -53,6 +53,17 @@ describe("a room with more to come", () => {
 
   it("gives who comes next a place of its own to tap on a phone", () => {
     expect(drawn("laundry", 712, 300, "phone")).toContain("Next: Hall Moth");
+  });
+
+  // content/hard.ts: on Hard one more stands at the door of an ordinary room of Acts 2 and 3 from turn one.
+  it("says when one who comes in next turn does, and shows what it first hits for by an hourglass", () => {
+    const says = 'Not in the fight yet. It comes in as your next turn starts, or once everything here is shut in. It hits for';
+    for (const page of [drawn("a2_lab", 1728, 934, undefined, "hard"), drawn("a2_lab", 712, 300, "phone", "hard")]) {
+      expect(page).toContain("Next: ");
+      expect(page).toContain(says);
+    }
+    expect(drawn("a2_lab", 1728, 934, undefined, "hard")).toMatch(/data-coming-hit="[^"]+"/);
+    expect(drawn("a2_lab", 1728, 934)).not.toContain("Next: ");
   });
 
   it("says nothing of the kind in a room that holds all it will", () => {

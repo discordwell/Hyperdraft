@@ -35,6 +35,7 @@ import { ACT_TWO_ENEMIES, ACT_TWO_THINGS, actTwoThingId } from "./things.ts";
 import { THINGS, waitIds } from "../things.ts";
 import { cageStep } from "../act1/steps.ts";
 import { ACT_TWO_STEPS } from "./steps.ts";
+import { atTheDoor, hardWaveOf } from "../hard.ts";
 import type { OneHandRoom } from "../one-hand.ts";
 import { oneHandData } from "../one-hand.ts";
 
@@ -69,7 +70,8 @@ const lineOf = (l: StoryLine): Line => ({ who: speakerOf(l.by), says: l.text });
 /** A thing of the act: one of its own kinds (act2/things.ts), or Act 1's Rat Swarm, which is under the floor here too. */
 export type Foe = ActTwoThingKey | "rats";
 export const foeId = (k: Foe): EnemyId => (k === "rats" ? thingId(k) : actTwoThingId(k));
-export const foeName = (k: Foe): string => (k === "rats" ? THINGS[k] : ACT_TWO_THINGS[k]).name;
+const thingOf = (k: Foe): { readonly name: string; readonly nerve: number } => (k === "rats" ? THINGS[k] : ACT_TWO_THINGS[k]);
+export const foeName = (k: Foe): string => thingOf(k).name;
 
 /** A piece's kind on the plan (content/map.ts `PLAN.kinds`), as act one's. */
 export type PieceKind = "open" | "fight" | "odd" | "hard" | "middle" | "post" | "boss";
@@ -229,6 +231,8 @@ function caseOf(p: Piece): CaseDef {
     ...(step === undefined ? {} : { step: cageStep(step, actTwoThingId) }),
   };
   const marks = marksOf(p);
+  const door = atTheDoor<Foe>(p, "security", (k) => thingOf(k).nerve);
+  const hard = hardWaveOf(door === null ? null : foeId(door));
   return {
     id,
     name: s.title,
@@ -236,11 +240,12 @@ function caseOf(p: Piece): CaseDef {
     act: ACT,
     tier: TIER[p.kind],
     street: false,
-    place: { plate: `bg/case/${id}`, mirror: false, ways: p.then === undefined ? [] : [p.then.via] },
+    place: { plate: `bg/case/${id}`, mirror: false, ways: [...(p.then === undefined ? [] : [p.then.via]), ...hard.ways] },
     opening: opening === null ? null : { who: HERO, says: opening },
     people: p.people ?? [],
     enemies: p.things.map((k, i): EnemySlot => (p.waits?.[i] === 1 ? { ...slot(k), opensWith: waitIds(k === "rats" ? k : `a2_${k}`) } : slot(k))),
     waves: p.then === undefined ? [] : [{ enemies: nonEmpty(p.then.things.map(slot), `${p.key}'s second wave`), turn: null, via: p.then.via.id }],
+    ...hard.waves,
     scene: { name: s.title, pattern: null },
     beats: [],
     optional: null,

@@ -32,7 +32,7 @@
 // Rest row's scene, before One at a Time.
 
 import type { ActDef, CaseDef, CaseId, CaseTier, Condition, EndingSays, EndingSlot, EnemyDef, EnemyId, EnemySlot, FlagDef, FlagId, LeadDef, LeadKind, Line, NonEmpty, Person, PersonDef, PersonId, RowScene, Speaker, Way } from "../../../../packages/core/src/index.ts";
-import { HERO, caseId, flagId, leadId, personId, wayId } from "../../../../packages/core/src/index.ts";
+import { HERO, caseId, caseSlots, flagId, leadId, personId, wayId } from "../../../../packages/core/src/index.ts";
 import type { Line as StoryLine, Scene } from "../../../../packages/lint/src/story/types.ts";
 import { story } from "../../bible/story.ts";
 import type { CaseData } from "../../mechanics/types.ts";
@@ -45,6 +45,7 @@ import { ACT_TWO_THINGS, actTwoThingId } from "../act2/things.ts";
 import { windUpIds } from "../things.ts";
 import { cageStep } from "../act1/steps.ts";
 import { ACT_THREE_STEPS } from "./steps.ts";
+import { atTheDoor, hardWaveOf } from "../hard.ts";
 import type { OneHandRoom } from "../one-hand.ts";
 import { oneHandData } from "../one-hand.ts";
 
@@ -56,7 +57,8 @@ import { oneHandData } from "../one-hand.ts";
  */
 export type Foe = ActThreeThingKey | "security" | "old_wing";
 export const foeId = (k: Foe): EnemyId => (k === "security" ? actTwoThingId(k) : k === "old_wing" ? actOneThingId(k) : actThreeThingId(k));
-export const foeName = (k: Foe): string => (k === "security" ? ACT_TWO_THINGS[k] : k === "old_wing" ? ACT_ONE_THINGS[k] : ACT_THREE_THINGS[k]).name;
+const thingOf = (k: Foe): { readonly name: string; readonly nerve: number } => (k === "security" ? ACT_TWO_THINGS[k] : k === "old_wing" ? ACT_ONE_THINGS[k] : ACT_THREE_THINGS[k]);
+export const foeName = (k: Foe): string => thingOf(k).name;
 
 /** A person of the bible's cast as the content names them: `beast_<role>` (content/map.ts's keys, kept). */
 const personOf = (role: string): PersonId => personId(`${PREFIX}${role.replace(/-/g, "_")}`);
@@ -327,6 +329,8 @@ function caseOf(p: Piece): CaseDef {
   };
   const data: CaseData | null = Object.keys(own).length === 0 ? null : own;
   const marks = marksOf(p);
+  const door = atTheDoor<Foe>(p, "gate_guard", (k) => thingOf(k).nerve);
+  const hard = hardWaveOf(door === null ? null : foeId(door));
   const waves = (p.then ?? []).map((w) => ({ enemies: nonEmpty(w.things.map((k, i) => ({ ...slot(k), ...waits(k, behind(w.hitFirst, i)) })), `${p.key}'s wave`), turn: null, via: w.via.id }));
   return {
     id,
@@ -335,11 +339,12 @@ function caseOf(p: Piece): CaseDef {
     act: 3,
     tier: TIER[p.kind],
     street: false,
-    place: { plate: `bg/case/${id}`, mirror: false, ways: [...new Map((p.then ?? []).map((w) => [w.via.id, w.via])).values()] },
+    place: { plate: `bg/case/${id}`, mirror: false, ways: [...new Map((p.then ?? []).map((w) => [w.via.id, w.via])).values(), ...hard.ways] },
     opening: opening === null ? null : { who: HERO, says: opening },
     people: p.people ?? [],
     enemies: p.things.map((k, i): EnemySlot => ({ ...slot(k), ...opens(k, i) })),
     waves,
+    ...hard.waves,
     scene: { name: s.title, pattern: null },
     beats: [],
     optional: null,
@@ -590,7 +595,7 @@ export const ACT_THREE_CAST: readonly { readonly id: string; readonly name: stri
     name: e.name,
     kind: "thing" as const,
     // A thing a room's boss or elite calls in, or the gate's chain brings, is in that room too.
-    rooms: ACT_THREE_CASES.filter((c) => [...c.enemies, ...c.waves.flatMap((w) => w.enemies)].some((s) => s.enemy === e.id) || roomCalls(c).includes(e.id)).map((c) => c.name),
+    rooms: ACT_THREE_CASES.filter((c) => caseSlots(c).some((s) => s.enemy === e.id) || roomCalls(c).includes(e.id)).map((c) => c.name),
   })),
   ...PEOPLE.map((p) => ({ id: p.id as string, name: p.name, kind: "person" as const, rooms: ACT_THREE_CASES.filter((c) => c.people.some((x) => x.who === p.id)).map((c) => c.name) })),
 ];

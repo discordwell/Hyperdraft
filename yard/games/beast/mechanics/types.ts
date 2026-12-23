@@ -1115,6 +1115,8 @@ export type CageTuning = {
   readonly hypeRule: "none" | "aimed";
   /** Fork push: every thing's push, bps of its data's (10000: about a third of its nerve). */
   readonly pushBps: number;
+  /** How much harder each thing pushes on Hard, by act; one that pushes nothing still does (content/hard.ts). */
+  readonly hardPush: readonly [number, number, number];
   /** Fork left: nothing happens to a thing left half frightened; it is Cornered once more as his turn ends; or it bites (hits harder by its class's `bite`) each turn it is left. */
   readonly left: "none" | "cornered" | "bite";
   /** Fork left's third arm: what a half-frightened thing adds to its hits each turn it is left, by class. */

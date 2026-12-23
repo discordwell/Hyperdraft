@@ -2,6 +2,7 @@
 // questions (questions.ts) both say. Nothing here is typed that the game's content or its mechanics' tuning holds, so a
 // tuned number changes the page and the answer together, and test/wiki-questions.test.ts plays the answer again.
 
+import type { CaseDef } from "../../../packages/core/src/index.ts";
 import { goldText } from "../../../packages/core/src/index.ts";
 import { game } from "../content/index.ts";
 import { pieceCaseId } from "../content/fights.ts";
@@ -10,6 +11,7 @@ import type { KindKey } from "../mechanics/cage/cards.ts";
 import { kindId } from "../mechanics/cage/cards.ts";
 import { freeCards } from "../mechanics/cage/bag.ts";
 import { WAITS_FOR, makersFor } from "../mechanics/cage/offers.ts";
+import { hardPushIn } from "../mechanics/cage/port.ts";
 import { cageTuning } from "../mechanics/cage/tuning.ts";
 import { cellPay } from "../mechanics/cage/value.ts";
 import { numberWord } from "../mechanics/cage/words.ts";
@@ -83,6 +85,17 @@ export const readMakes = eco.studyUpgrades;
 export const bossHeals = (on: "regular" | "hard"): string => (eco.bossHealMissing[on] === 10000 ? "all" : `${share(eco.bossHealMissing[on])} of`);
 /** How much more nerve a boss and a Hard fight's big thing have on Hard. */
 export const hardNerve = share(eco.hard.eliteBossHp - 10000);
+/** What Hard adds over the nerve, the card and the healing: a harder push, and one more at the door (content/hard.ts). The run's page, the glossary and an answer say it. */
+export const hardMore: readonly string[] = (() => {
+  const cases = Object.values(content.cases);
+  const acts = (of: readonly CaseDef[]): string => { const all = [...new Set(of.map((c) => c.act))].sort(); return `${all.length === 1 ? "Act" : "Acts"} ${listedAnd(all.map(String))}`; };
+  const pushes = [...new Set(cases.map((c) => hardPushIn(game, c, 1)))].filter((n) => n > 0).sort();
+  const doors = cases.filter((c) => c.hardWaves !== undefined);
+  return [
+    ...pushes.map((n) => `In every fight of ${acts(cases.filter((c) => hardPushIn(game, c, 1) === n))} but the front gate's, each thing that pushes the bars pushes ${n} harder.`),
+    ...(doors.length === 0 ? [] : [`In most fights of ${acts(doors)} one more stands at the door from turn one, with what it first hits for over it. It comes in as turn two starts, or as soon as everything here is shut in.`]),
+  ];
+})();
 /** The card a deck starts with on Hard. */
 export const hardCard = content.cards[content.hardJunk]!.name;
 export const removal = eco.removal;
