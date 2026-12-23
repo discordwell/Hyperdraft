@@ -11,11 +11,12 @@ import { boxOf } from "../../../../packages/shell/src/layout/screens.ts";
 import { render, testStore } from "../../../../packages/shell/test/helpers.ts";
 import { game } from "../../content/index.ts";
 import { STOP } from "../../content/keys.ts";
-import { DEEP } from "../later.tsx";
+import { DRAWINGS } from "../later.tsx";
+import { slopeAhead } from "../pages.tsx";
 import type { Model, Shape } from "../shape.tsx";
 import { partsAhead } from "../slope.tsx";
 import { gangOf } from "../turn.tsx";
-import { slopeAhead, views } from "../views.tsx";
+import { views } from "../views.tsx";
 import { come } from "./stood.ts";
 import { wonAt } from "./won.ts";
 
@@ -51,7 +52,7 @@ function on(s: GameState): GameState {
 
 describe("the slope she goes back to", () => {
   it.each([["a den", () => come(STOP.rest)], ["the cleaners", () => come(STOP.shop)], ["a treasure", () => come(STOP.treasure)], ["a hunt won", () => wonAt("a1-first-fangs")]] as const)("from %s has every one of its pictures made ahead, at a desk and on a phone", (_, at) => {
-    const s = at(), it_ = DEEP.now().it!;
+    const s = at(), it_ = DRAWINGS.now().it!;
     for (const box of [boxAt(1728, 934), boxAt(844, 390)]) {
       const { all, her } = partsAhead(it_, slopeAhead({ model: modelOf(s), box })!);
       const made = new Set([...all, ...her].flatMap(([, pictures]) => pictures()));

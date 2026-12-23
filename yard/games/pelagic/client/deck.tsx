@@ -11,7 +11,7 @@
 import type { CSSProperties, PointerEvent as ReactPointerEvent, ReactNode } from "react";
 import { useEffect, useInsertionEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import type { CardView, MapView } from "../../../packages/core/src/index.ts";
-import type { ActionKey, Committed, DesignBox, Rect, Size, ViewProps } from "../../../packages/shell/src/game.ts";
+import type { ActionKey, DesignBox, Rect, Size, ViewProps } from "../../../packages/shell/src/game.ts";
 import { useSnap } from "../../../packages/shell/src/app/context.tsx";
 import { sayTouch } from "../../../packages/shell/src/audio/touch.ts";
 import { levelOf } from "../../../packages/shell/src/stage/level.ts";
@@ -495,24 +495,6 @@ export function Sources(props: { readonly plain: readonly { readonly uid: number
   );
 }
 
-// ---- a card taken -------------------------------------------------------------------------------------------------------------
-
-/** The face a card just taken was offered as (stops.tsx `Offered`: on a reward, at the cleaners and in an Unknown), or null for one that comes by itself. */
-export function offeredAs(o: PgObs | null, card: string): { readonly uid: number; readonly from: string } | null {
-  const s = o?.screen;
-  if (s?.view === "reward" && s.choice.choice === "card") {
-    const i = s.choice.options.findIndex((f) => f.card === card);
-    return i < 0 ? null : { uid: 1000 + i, from: "reward" };
-  }
-  if (s?.view === "board") {
-    const takes = (s.hub ?? []).flatMap((h) => { const p = String(h.key).split(":take:"); return p.length === 2 ? [p[1]] : []; });
-    const at = takes.indexOf(card);
-    return at < 0 ? null : { uid: 3000 + at, from: "unknown" };
-  }
-  const i = s?.view === "fence" ? s.cards.findIndex((c) => !c.sold && c.card.card === card) : -1;
-  return i < 0 ? null : { uid: 2000 + i, from: "shop" };
-}
-
 /** On a card offered for practice: that it stays home, so what is paid for it goes down with nobody. */
 export function StaysHome(props: { readonly uid: number }) {
   const o = pageObs(useSnap().model as Model);
@@ -527,22 +509,6 @@ export function StaysHome(props: { readonly uid: number }) {
 }
 
 // ---- the note under the bar -----------------------------------------------------------------------------------------------------
-
-const atHome = (o: PgObs): readonly number[] => (o.deck?.cards ?? []).flatMap((c) => (c.home ? [c.uid] : []));
-
-/**
- * Who came back by themselves and who grew for the run in a step (`Local.went`), told until she travels on or changes the
- * deck by hand; a later step that moves none leaves the note as it was.
- */
-export function wentAfter(was: Went | null, c: Pick<Committed<Shape>, "action" | "before" | "after">): Went | null {
-  const act = c.action.t === "pack" ? c.action.action.t : null;
-  if (act === "setting" || c.after.screen.view === "encounter") return null;
-  const after = atHome(c.after);
-  const back = atHome(c.before).filter((uid) => !after.includes(uid) && c.after.deck?.cards.some((x) => x.uid === uid) === true);
-  const had = new Map((c.before.deck?.cards ?? []).map((x) => [x.uid, x.grown]));
-  const grew = (c.after.deck?.cards ?? []).filter((x) => x.grown > (had.get(x.uid) ?? 0)).map((x) => x.uid);
-  return back.length + grew.length > 0 ? { back, grew } : act === "travel" ? null : was;
-}
 
 /** How long a card taken is on its way to the deck, in ms (homing.tsx): the note comes after it. */
 const ON_ITS_WAY = 820;

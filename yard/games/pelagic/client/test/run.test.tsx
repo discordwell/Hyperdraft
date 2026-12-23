@@ -18,17 +18,20 @@ import { render, tagsWith, testStore } from "../../../../packages/shell/test/hel
 import { game } from "../../content/index.ts";
 import { Water } from "../../test/helpers/water.ts";
 import { TERM } from "../../content/term-ids.ts";
-import { KEEPSAKE_DRAWER, RunBar, keepsakesFit } from "../bar.tsx";
+import { RunBar, keepsakesFit } from "../bar.tsx";
+import { KEEPSAKE_DRAWER } from "../drawers.ts";
 import { layerOf, mapRows } from "../grid.tsx";
 import type { Model, Shape } from "../shape.tsx";
 import { ART, THING, VALUE } from "../shape.tsx";
 import { gangOf } from "../turn.tsx";
 import { walk } from "./runs.ts";
 import { WIKI_PAGES, hiddenFoe } from "./wiki-pages.ts";
-import { WON_PICTURE, runSaid } from "../ended.tsx";
+import { WON_PICTURE } from "../ended.tsx";
+import { runSaid } from "../run-said.ts";
 import { gangOfHers } from "../hers.tsx";
 import { engine } from "../engine.tsx";
-import { SERVICE, route, viewsOf } from "../views.tsx";
+import { SERVICE, route } from "../route.ts";
+import { viewsOf } from "../views.tsx";
 
 const box = (w: number, h: number): DesignBox => {
   const r = boxOf({ w, h }, ["desk", "phone"]);

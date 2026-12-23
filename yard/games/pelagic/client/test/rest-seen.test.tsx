@@ -18,7 +18,7 @@ import { RunBar } from "../bar.tsx";
 import type { Model, Shape } from "../shape.tsx";
 import { VALUE } from "../shape.tsx";
 import { gangOf } from "../turn.tsx";
-import { route } from "../views.tsx";
+import { route } from "../route.ts";
 import { walk } from "./runs.ts";
 
 const r = boxOf({ w: 1440, h: 900 }, ["desk", "phone"]);

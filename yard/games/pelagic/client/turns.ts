@@ -15,7 +15,7 @@ import { wonSheet } from "./turns-won.ts";
 type Move = "words" | "down" | "up" | "into" | "out" | "won" | "next" | "fades" | "yard" | "back";
 const MS: Readonly<Record<Move, number>> = { words: 240, down: 560, up: 420, into: 460, out: 460, won: 420, next: 300, fades: 1100, yard: 320, back: 300 };
 
-/** The part of a stop's page where one of her cards is chosen (views.tsx `route`). */
+/** The part of a stop's page where one of her cards is chosen (route.ts). */
 export const YARD = "yard";
 
 /** The pages by the beginnings of their names, from and to; the first row that fits. A turn that is not here is the shell's own. */

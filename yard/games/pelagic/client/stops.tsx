@@ -1,6 +1,6 @@
 // The stops between fights (the T7 stops unit, round 1, 2026-12-20): a fight's reward, the Treasure, a Rest and its
 // practice, and an Unknown, each drawn on one frame (`StopPage`) the cleaners' page (shop.tsx) stands on too. The run
-// page routes to them (views.tsx `route`); these pages read the presented observation alone.
+// page routes to them (route.ts); these pages read the presented observation alone.
 //
 // The frame: the run bar; under it the page's body, a column that scrolls (with the shell's cue while more is below),
 // its title first; and the
@@ -30,12 +30,12 @@ import { story } from "../bible/story.ts";
 import { game } from "../content/index.ts";
 import { TERM } from "../content/term-ids.ts";
 import { terms } from "../wiki/terms.ts";
-import { FALL } from "../mechanics/types.ts";
 import { frame, spots } from "../skin/unknowns/frame.ts";
 import { Won } from "./later.tsx";
 import { RunBar, barHeight, lostNow } from "./bar.tsx";
 import { faceOf } from "./cards.tsx";
 import { DRESS } from "./dress.tsx";
+import { fallPayload, stepOf } from "./hub.ts";
 import { LINE_W } from "./frame.ts";
 import { readable } from "./letters.ts";
 import { Lying } from "./lying.tsx";
@@ -467,11 +467,6 @@ export type UnknownNow = {
   readonly cards: readonly StepCard[];
 };
 
-const MECH = `mech:${FALL}:`;
-
-/** The fall's offer a hub key is (`way:a1-net:0`, `practise:12`), or null for another module's. */
-const fallPayload = (key: string): string | null => (key.startsWith(MECH) ? key.slice(MECH.length) : null);
-
 /**
  * The Unknown the player stands at, read from the offers the fall lists at it (mechanics/fall/gang.ts: each way is a
  * forced offer `way:<piece>:<n>`, and a way that asks a card lists the step's cards, `<step>:<uid or card>`). The
@@ -483,7 +478,6 @@ export function unknownNow(o: PgObs): UnknownNow | null {
   const ways: Way[] = [];
   const cards: StepCard[] = [];
   const piece = o.unknown;
-  let step: string | null = null;
   for (const h of hub) {
     const p = fallPayload(h.key as string);
     if (p === null) continue;
@@ -497,18 +491,16 @@ export function unknownNow(o: PgObs): UnknownNow | null {
     } else if ((verb === "give" || verb === "practise" || verb === "out") && a !== undefined) {
       const c = o.run.deck.find((x) => x.uid === Number(a));
       if (c === undefined) continue;
-      step ??= verb;
       cards.push({ key, face: c, uid: c.uid, name: h.name });
     } else if (verb === "take" && a !== undefined) {
       const f = printedView(a);
       if (f === null) continue;
-      step ??= verb;
       cards.push({ key, face: f, uid: 3000 + cards.length, name: h.name });
     }
   }
   if (ways.length === 0 && cards.length === 0) return null;
   const scene = piece === null ? undefined : story.scenes.find((s) => s.key === piece);
-  return { piece, title: scene?.title ?? STOP_WORDS.unknown, ways, step, cards };
+  return { piece, title: scene?.title ?? STOP_WORDS.unknown, ways, step: stepOf(o), cards };
 }
 
 /** Where an Unknown's picture and its words stand in the page's body, and whether the words stand over the picture. */

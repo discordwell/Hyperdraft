@@ -22,7 +22,8 @@ import { MADE_HERE, audio } from "../../audio/table.ts";
 import { CREDITS } from "../credits.ts";
 import { hardLine } from "../hard.ts";
 import client, { words } from "../index.tsx";
-import { KEYWORDS, keywordsOf, rulesTexts, WORDS } from "../words.ts";
+import { WORDS } from "../all-words.ts";
+import { KEYWORDS, keywordsOf, rulesTexts } from "../words.ts";
 
 const texts = rulesTexts(game);
 const compiled = compileTerms(terms, manifest.title);
