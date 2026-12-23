@@ -45,19 +45,16 @@ function beatSound(b: Beat): Sound | null {
 /** A stop's page gives way to the chart, or the chart to it; or the turn has played out and the lever falls home: the drop it was pulled with, smaller. Only where it is still there to be seen, in a fight that goes on. */
 function modelSound(from: Model, to: Model): SoundAsk | null {
   const [left, comes] = [kindOf(from), kindOf(to)];
-  if ((left === "stop" && comes === "chart") || (left === "chart" && comes === "stop")) return chartTurns("stop");
+  if ((left === "stop" && comes === "chart") || (left === "chart" && comes === "stop")) return CHART_TURNS;
   const over = from.ending !== undefined && to.ending === undefined;
   return over && to.obs?.fight != null ? { sound: "lever.drop" satisfies Sound, after: FALLS_HOME_MS, gain: -8, rate: 0.9 } : null;
 }
 
-/** The act's chart unrolled over the land a fight was won on; and quicker, as it closes over a stop's page or opens on one or on a fight. */
-const chartTurns = (on: "land" | "stop"): SoundAsk => ({ sound: "chart.open" satisfies Sound, ...(on === "land" ? {} : { rate: 1.25, gain: -4 }) });
+/** The act's chart closes over a stop's page, or opens on one or on a fight: quicker than it is unrolled over the land a fight was won on (beats.tsx `day`). */
+const CHART_TURNS: SoundAsk = { sound: "chart.open" satisfies Sound, rate: 1.25, gain: -4 };
 const CHART: ReadonlySet<PageKind> = new Set(["run", "rest"]);
 const STOPS: ReadonlySet<PageKind> = new Set(["fight", "reward", "service"]);
-function pageSound(from: PageKind, to: PageKind): SoundAsk | null {
-  if (CHART.has(to)) return from === "reward" ? chartTurns("land") : from === "service" ? chartTurns("stop") : null;
-  return CHART.has(from) && STOPS.has(to) ? chartTurns("stop") : null;
-}
+const pageSound = (from: PageKind, to: PageKind): SoundAsk | null => ((CHART.has(from) && STOPS.has(to)) || (CHART.has(to) && from === "service") ? CHART_TURNS : null);
 
 const shared = sharedAudio<Shape>(import.meta.glob<string>("../audio/built/*.{webm,m4a}", { eager: true, query: "?url", import: "default" }));
 

@@ -430,8 +430,8 @@ const paidBeats = (at: At): readonly Beat[] => [
   ...((at.obs?.inner.run.hp ?? 0) > at.view.inner.hp ? [there("status.bleed", GOES.comes + GOES.behind, at)] : []),
 ];
 
-/** Whether a step ends on a page between fights, where what it gave is seen to go into the bar. */
-const between = (at: At): boolean => at.obs !== null && at.obs.inner.screen.view !== "encounter" && at.before?.inner.screen.view !== "encounter";
+/** Whether a step ends on a page between fights, where what it gave is seen to go into the bar. Not under an act's pictures: they hold the replay, and it has long got there when they are gone. */
+const between = (at: At): boolean => at.obs !== null && at.obs.inner.screen.view !== "encounter" && at.before?.inner.screen.view !== "encounter" && at.obs.seam.length === 0;
 /** The sound of a thing that is `ms` on its way to the bar, as it gets there; at once with the motion off. */
 const there = (sound: Sound, ms: number, at: At, how: Omit<SoundAsk, "sound" | "after"> = {}): Beat => heard(sound, { ...how, after: at.level === "off" ? 0 : ms });
 
@@ -481,7 +481,7 @@ function eventBeats(e: LtEvent, at: At, within: readonly Block<LtEvent>[] = []):
     }
     case "turnStarted":
       return [{ beat: "turn", who: FIG.hero }];
-    // A fight a reward follows has turned to it as its last foe fell (slice.tsx `wonOn`), and he goes on falling behind it.
+    // A fight a reward follows has turned to it as its last foe fell (slice.tsx `endsOn`), and he goes on falling behind it.
     case "encounterEnded":
       return paysHere(at) ? [] : [...(g.result === "victory" ? [heard("case.closed")] : []), { beat: "cut" }];
     // What is won, paid or given up between fights is heard as it is seen to get there (going.ts).
@@ -495,8 +495,10 @@ function eventBeats(e: LtEvent, at: At, within: readonly Block<LtEvent>[] = []):
       return between(at) ? [heard("lever.notch", { gain: -4 }), there("card.slide", GOES.turns + GOES.flies, at)] : [];
     case "cardRemoved":
       return between(at) ? [heard("card.slide", { rate: 0.8 })] : [];
-    case "encounterStarted":
+    // The chart opens over the land a fight was won on: at an act's end once its pictures are gone through, which hold the replay.
     case "day":
+      return [...(at.before?.inner.screen.view === "reward" && at.obs?.inner.screen.view === "board" ? [heard("chart.open")] : []), { beat: "cut" }];
+    case "encounterStarted":
     case "runEnded":
       return [{ beat: "cut" }];
     default:
