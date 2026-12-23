@@ -1059,10 +1059,10 @@ Your own office, turned about · a room of its own, `case/the_other_mr_sloane`
 
 *He fights with your deck.*
 
-- **Says:** "He goes first: he takes the best cover in your deck and stands behind it. Then he plays your next three cards at you, and any that neither hits nor covers he throws: 8."
+- **Says:** "He goes first: he takes the best cover in your deck and stands behind it. Then he plays your next cards at you, and any that neither hits nor covers he throws: 8."
 - **He goes first:** as T1 ends he takes the best cover left in your draw pile, and stands behind its Block through your T2. The card lies over his plate until he is put down, and then it is back in your hand, free. Beside End Turn all of T1: "First he takes your Run For It".
-- **Who:** the one from the mirror, 165, *gets up*. Big Sal says she paid you an hour ago. The three top cards of your draw pile lie face up all your turn, and from T2 he plays them as it ends: a card that hits does to you what it says, with the Grit you have; Block goes to him; anything else he throws at you for 8. They go to your discard pile. On T2, and every third turn after, he signs your name: he plays two cards, and everything comes off *Which of us signed it* (*answer: book*). With that step filled he shuts the drawer: two cards, and everything comes off *The open drawer* (*answer: key*).
-- **Asks:** *Which of us signed it*, book or lips 5: after that he plays two a turn. *The open drawer*, boot or key 4. Then *Throw him out*: beat him, or 8 of any symbol.
+- **Who:** the one from the mirror, 165, *gets up*. Big Sal says she paid you an hour ago. The three top cards of your draw pile lie face up all your turn, and from T2 he plays them as it ends: a card that hits does to you what it says, with the Grit you have; Block goes to him; anything else he throws at you for 8. They go to your discard pile. On T2 and T3 he signs your name: he plays three, and everything comes off *Which of us signed it*. With that step filled he shuts the drawer: three, and everything comes off *The open drawer*. With both filled he sits back down: three, and everything comes off *Throw him out*. (*Answer to each: boot.*) On T4 he plays two and takes nothing, and so round again.
+- **Asks:** *Which of us signed it*, book or lips 4. *The open drawer*, boot or key 4: he Hesitates, and has 3 Exposed. Then *Throw him out*: beat him, or 10 of any symbol.
 - **Pays:** an elite's prize.
 - **Breaks:** a deck of nothing but big attacks.
 - **Best:** draw the big one out from under his hand, or scry and leave him two Ducks; read what he will play before you raise your own Grit. **Wrong:** the deck that beat Act 2 by hitting for 30.
@@ -1361,14 +1361,14 @@ The House of Mirrors, Lakeside Park, shut for the winter · plate `case/under_cr
 | Crates Off the Molly B. | the Dock Boss, from turn 1 | stacks crates on it: the open step asks 2 more, and he has 8 Block behind them | boot |
 | The Raid Wagon | the Dry Squad Sergeant | strikes 2 out of Rosa's story; with that settled he cuffs her to the wagon, 2 more | lips; key |
 | Glass Plates | the Man at the Switch | puts the light on: 12, and all that stood on the plate is gone; then on the bearings. Between those he shoves for 4 | boot |
-| Benny's Envelope | Benny | pours you a drink the first time and pays you 20 gold every time after, to go slow: next turn 1 less energy and only 1 card to spend, and he has 2 Grit more | lips |
+| Benny's Envelope | Benny | pours you a good drink the first time and pays you 25 gold every time after, to go slow: next turn 1 less energy and only 1 card to spend, and he has 5 Grit more for good (3 on Regular). Nearly done with him, take it; behind, tell him no | lips |
 | The Wire Chief | Cyril Voss | pulls your plug as he rings: 3 off *Your own line* | key |
 | The Mayor's Special | Mayor Hale | strikes it from the record: 20, and 3 off the book; with that read he waves the engineer on: 20, and 3 off *Stop the train* | book; key |
 | Coffee in the Jungle | the New Man, from turn 1 | answers for Tuesday: 2 more | lips |
 | After Hours at Lindauer's | the One in the Doorway | stands in the doorway: 12, and 2 more on the open step; every other turn an arm out, 5 | lens |
 | The Funhouse | the Man in the Glass, from turn 1 | turns the glass round: the door takes the symbols it did not | lens |
 | The Undertaker | Amos Crale, from turn 1 | nails the box shut: 2 more | key |
-| The Other Mr. Sloane | the other one, on turn 2 and every third after | signs your name: plays two cards of yours, and all that stood on *Which of us signed it* is his; with that filled he shuts the drawer in the same way | book; key |
+| The Other Mr. Sloane | the other one, two turns of three from turn 2 | signs your name: plays three cards of yours, and all that stood on *Which of us signed it* is his; with that filled he shuts the drawer in the same way, and with both filled he sits back down: all that stood on *Throw him out*. The third turn he plays two and takes nothing | boot |
 | The Ashworth House | Ashworth | shuts a window: 10, and 3 off *Open the windows* | lips |
 
 **Cut, 11.** Each was an Act 1 scene with a later act's people in it. Act 2: Rye Under the Bread, Rye on the Trolley, The Wake at the Anchor, The Raid Wagon, The Pit Mouth. Act 3: The Shell Game, Rats in the Coal Cellar, A Truck Off Pier Nine, Two Drunks Swinging, The Paddy Wagon, Coffee in the Jungle. The Act 1 originals stay, and no story flag hangs on any of the 11. Act 3's six are out of the deal (2026-12-22): they are what you walk into on the beat with the board empty, and at no other time. The Dead Cart and The Last Car Up the Hill came into the act's pool in their place.
