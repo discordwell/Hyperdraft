@@ -8,12 +8,13 @@ import type { ActionCardDef, CardDef, GameEvent } from "../../../../packages/cor
 import { opsIn } from "../../../../packages/core/src/index.ts";
 import type { Beat, Block, Cue, CueTable, ObsOf, SoundAsk } from "../../../../packages/shell/src/game.ts";
 import { game } from "../../content/index.ts";
-import { LANDS_MS, MOULT as MOULT_MS } from "../stage/told.ts";
+import { lead } from "../stage/blows.ts";
+import { LANDS_MS, MOULT as MOULT_MS, cardBlow, moveBlow } from "../stage/told.ts";
 import { MOULT, viewOf } from "./view.ts";
 import type { Shape } from "../engine.tsx";
 import { HUSK, beastOf } from "../stage/beasts.ts";
 import type { Foe } from "./foes.ts";
-import { FALLS, GREAT, foeOf } from "./foes.ts";
+import { FALLS, GREAT, STUFF, foeOf } from "./foes.ts";
 import type { SoundName } from "./table.ts";
 
 /** A sound asked for by a name the table has. */
@@ -61,8 +62,23 @@ export function toolOf(name: string): Tool {
 
 // ---- her blows ------------------------------------------------------------------------------------------------------
 
-/** From how much, past Shell, a hit is felt as well as heard. */
-const FELT = [[60, "weight.3", 8], [34, "weight.2", 5], [18, "weight.1", 3]] as const;
+/** From how much, past Shell, a hit is felt as well as heard: six weights, with the tap that takes less than `TAP` and the plain blow under the first of these. */
+const FELT = [[60, "weight.3"], [34, "weight.2"], [18, "weight.1"], [9, "weight.0"]] as const, TAP = 5, MUCH = 18;
+/** When what a blow knocked off is on the ground, ms after it: whoever was struck has been held, and rocks back. */
+const FALLEN_MS = 240;
+/** What comes down after a blow that took `n`, by what it came off: nothing for a tap, a few bits, or a good deal. */
+const fallen = (off: (typeof STUFF)[keyof typeof STUFF]["off"], n: number, rate: number): Ask[] => (n < TAP ? [] : [{ sound: `${n >= MUCH ? "falls" : "chips"}.${off}`, after: FALLEN_MS, rate, gain: n >= 60 ? 3 : 0 }]);
+
+/** She draws back, in plate or with none on: at once with a small claw, all of her with a great one, and that is heard to open. Nothing where a card strikes nobody. */
+function drawsBack(play: Block<GameEvent>, at: At): Ask[] {
+  const id = BY_NAME.get(play.label)?.id;
+  if (id === undefined || at.level === "off" || !flat(play).some((x) => x.e === "hit" && x.target.unit === "enemy")) return [];
+  const b = cardBlow(id), top = b.wind + b.wait, great = top >= 240, bare = (fightOf(at.before)?.block ?? 0) <= 0;
+  return [
+    ...(top < 80 ? [] : [{ sound: bare ? "draws.bare" : great ? "draws.suit" : "draws.plate", rate: bare && great ? 0.8 : 1 } as const]),
+    ...(great && toolOf(play.label) === "blow.crusher" ? [{ sound: "crusher.opens", after: top - 240 } as const] : []),
+  ];
+}
 
 /** What a blow at it finds: one that is full is not what it was flat. */
 const found = (foe: Foe, uid: number, at: At): SoundName => foe.onAs?.[fightOf(at.before)?.enemies.find((x) => x.uid === uid)?.intent?.action ?? ""] ?? foe.on;
@@ -86,11 +102,15 @@ function blow(e: Event<"hit">, uid: number, within: Within, at: At): Ask[] {
   if (!byCard) return [{ sound: "blow.stray", rate: size * foe.size, gain: -held(1.5 * k, 0, 9) }, ...(k === 0 ? [{ sound: found(foe, uid, at), rate: foe.size, gain: -6 } as const] : [])];
   const tool = toolOf(play.label);
   if (e.amount > 0 && through <= 0) return [{ sound: tool, rate: size, gain: under - 7 }, { sound: "on.held", rate: foe.size, gain: under }];
-  const felt = FELT.find(([from]) => through >= from);
+  // How far the music sinks under it is the kit's to say, by what it takes (the mix's `giveWay`); only the greatest asks for more.
+  const felt = FELT.find(([from]) => through >= from), of = found(foe, uid, at);
+  const took = hits.filter((x) => x.target.unit === "enemy" && x.target.uid === uid).reduce((n, x) => n + x.amount - (x.taken ?? 0) - x.absorbed, 0), falls = all.some((x) => x.e === "defeated" && x.enemy === uid);
   return [
-    ...(tool === "cast.falls" && k > 0 ? [] : [{ sound: tool, rate: size, gain: under, dip: last ? 3 : 1.5 } as const]),
-    { sound: found(foe, uid, at), rate: foe.size * semitones(Math.min(3, 0.5 * k)), gain: under - 2 },
-    ...(felt !== undefined && last ? [{ sound: felt[1], dip: felt[2] } as const] : []),
+    ...(tool === "cast.falls" && k > 0 ? [] : [{ sound: tool, rate: size, gain: under - (through < TAP ? 4 : 0) } as const]),
+    // What it met answers a moment after what struck, or nobody would hear which it was.
+    { sound: of, rate: foe.size * semitones(Math.min(3, 0.5 * k)), gain: under + 1, after: 12 },
+    ...(felt !== undefined && last ? [{ sound: felt[1], ...(through >= 60 ? { dip: 8 } : {}) } as const] : []),
+    ...(last && !falls ? fallen(STUFF[of as keyof typeof STUFF].off, took, foe.size) : []),
   ];
 }
 
@@ -119,6 +139,9 @@ function hurt(e: Event<"hit">, within: Within, at: At): Ask[] {
   // A cuff beside something greater that it does (a door shut, an arm lifted) is not to be heard over it.
   const cuff = who !== null && hits.length === 1 && e.amount < 16 && who.foe.moves?.[who.move] !== undefined && who.foe.hits[who.move] === undefined ? 6 : 0;
   const how: Ask[] = act === null || who === null || by === undefined ? [] : [{ sound: typeof by === "string" ? by : by[k === hits.length - 1 ? 1 : 0], rate: who.foe.size * semitones(held(3 - e.amount / 7, -3, 3) + 0.6 * k), gain: under - cuff }];
+  // Flakes of her blue come down after it; where it breaks all she wore, that says it.
+  const gone = act !== null && flat(act).some((x) => x.e === "block" && x.unit.unit === "player" && x.delta < 0 && x.after <= 0);
+  if (k === hits.length - 1 && e.absorbed >= TAP && !gone) how.push({ sound: "chips.paint", after: FALLEN_MS, rate: semitones(held(2 - e.absorbed / 6, -4, 2)), gain: e.absorbed >= MUCH ? 3 : 0 });
   if (through <= 0) return e.amount > 0 && e.absorbed > 0 ? [...how, { sound: "shell.held", rate: semitones(held(4 - e.amount / 4, -5, 3)), gain: under }] : how;
   const part = share(through, at);
   if (part >= 0.2) return [...how, { sound: "hurt.3", dip: 9, gain: under }];
@@ -183,6 +206,8 @@ function own(e: Event<"mech">, within: Within, at: At): Ask[] {
     case "decoy": return [{ sound: "cast.held" }];
     case "barely": return [{ sound: "shell.held", rate: 1.2, gain: -4 }];
     case "pinch": return [{ sound: "limb.pinch" }];
+    // The jaws go off in the middle of her turn, and are shut when they are on her.
+    case "springs": return [{ sound: "jaw.shut", rate: foe?.size ?? 1, after: at.level === "off" ? 0 : lead(moveBlow({ foe: "trapjaw", move: "jaws", hits: 1, most: e.n, through: false })) }];
     case "undone": return [{ sound: "loy.undoes", dip: 6 }, { sound: "loy.sits", after: 1300, real: true }];
     default: {
       // Several that do the same thing at once are heard doing it once.
@@ -264,13 +289,15 @@ function ofEvent(e: GameEvent, within: Within, at: At): Ask[] {
     case "defeated": {
       const id = foeAt(e.enemy, at)?.enemy ?? null, foe = foeOf(id);
       if (foe.bare === true) return [];
+      // The shell he was in breaks, and stands there, leaning, till she has ended her turn: it comes down with him (`tumbles`).
+      if (foe.oneMan === true && id !== "loy_open" && rises(e.enemy, within)) return [{ sound: "shell.breaks", rate: foe.size * 0.85 }];
       if (foe.oneMan !== true && rises(e.enemy, within)) return foe.rises === undefined ? [] : [{ sound: foe.rises, rate: foe.size, dip: 8 }];
       if (e.how === "fled") return foe.goes === undefined ? [] : [{ sound: foe.goes, rate: foe.size, gain: -3 }];
       // As it lies there: company.ts SCRAPES_MS, from a moment after it is down. Of several at once, the first two.
       const dead = (within[0] === undefined ? [] : flat(within[0])).filter((x) => x.e === "defeated" && x.how === "killed").indexOf(e);
       const scraped: Ask[] = dead < 2 ? [{ sound: "scraped", after: Math.round(landing(id)) + 140 + 70 * dead, gain: -4 * dead }] : [];
       if (GREAT.has(foe.falls)) return [{ sound: foe.falls, after: comesDown(id, foe, 1), dip: 12, alone: 4200 }, ...scraped];
-      return [...scraped, { sound: foe.falls, rate: foe.size, after: comesDown(id, foe, foe.size), dip: 3 }, ...(foe.oneMan === true ? [] : [{ sound: foe.voice, rate: foe.size * 0.86, gain: -9 } as const])];
+      return [...scraped, { sound: foe.falls, rate: foe.size, after: comesDown(id, foe, foe.size) }, ...(foe.oneMan === true ? [] : [{ sound: foe.voice, rate: foe.size * 0.86, gain: -9 } as const])];
     }
     case "encounterStarted": return [{ sound: tierOf(at) === null ? "fight.begins" : "fight.hard", dip: 4 }];
     case "day": return [{ sound: "pen" }, { sound: "road", after: 130 }];
@@ -299,7 +326,7 @@ export function soundsFor(cue: Cue<GameEvent>, at: At, seen: readonly Beat[]): r
   if (block === "play") {
     // A play that waits on a choice goes on in a second block of its own; the card is laid once.
     if (!flat(cue.block).some((e) => e.e === "cardMoved" && e.to === "resolving")) return [];
-    return [{ sound: "card.lay" }, ...(seen.some((b) => b.beat === "attack") && toolOf(cue.block.label) === "blow.crusher" ? [{ sound: "crusher.opens", after: 60 } as const] : [])];
+    return [{ sound: "card.lay" }, ...drawsBack(cue.block, at)];
   }
   // The road to an oyster ends with its page (the leaf turns first), and there it is pulled open.
   if (block === "day") return cue.block.label === "travel" && atOyster(at.obs) ? [{ sound: "oyster.opens", after: 180 }] : [];
@@ -312,7 +339,9 @@ export function soundsFor(cue: Cue<GameEvent>, at: At, seen: readonly Beat[]): r
   const move = who.foe.moves?.[who.move], turn = inside(cue.within, "enemyTurn") ?? cue.within.at(-1), k = turn === undefined ? 0 : turn.children.filter((c) => "children" in c && c.block === "enemyAct").indexOf(cue.block);
   const low = k > 0 && k % 3 === 0 && turn !== undefined ? theirs(turn, at, -2) : [];
   if (move !== undefined) return [...low, { sound: move, rate: who.foe.size }];
-  return speaks(who.uid, at) ? [...low, { sound: who.foe.voice, rate: who.foe.size, gain: -8 }] : low;
+  // He draws back for it, by what he is made of.
+  const sets: readonly Ask[] = at.level === "off" || who.foe.bare === true || !flat(cue.block).some((x) => x.e === "hit" && x.target.unit === "player") ? [] : [{ sound: STUFF[who.foe.on].sets, rate: who.foe.size }];
+  return speaks(who.uid, at) ? [...low, ...sets, { sound: who.foe.voice, rate: who.foe.size, gain: -8 }] : [...low, ...sets];
 }
 
 /** The stage's cue table with its sounds. */

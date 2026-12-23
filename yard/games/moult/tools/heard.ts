@@ -31,7 +31,7 @@ import { layoutReplay } from "../../../packages/shell/src/stage/timeline.ts";
 import { RATE, Take } from "../client/audio/matter.ts";
 import { MADE } from "../client/audio/table.ts";
 import type { SoundName } from "../client/audio/table.ts";
-import { HUSK, beastOf } from "../client/stage/beasts.ts";
+import { beastOf } from "../client/stage/beasts.ts";
 import { lead } from "../client/stage/blows.ts";
 import { MOULT, cardBlow, moveBlow, readMove } from "../client/stage/told.ts";
 import { game } from "../content/index.ts";
@@ -89,7 +89,8 @@ function rowsOf(cues: readonly Laid[], foes: ReadonlyMap<string, string>): Row[]
       } else if (m.startsWith("becomes:")) {
         const id = m.slice(8), was = now.get(b.who!) ?? "";
         rows.push({ t: at, seen: `${was} breaks: ${id}` });
-        if (was.startsWith("loy")) rows.push({ t: at + (was === "loy_open" ? beastOf(was).falls.ms * beastOf(was).falls.lands : HUSK.ms * HUSK.lands), seen: `the shell of ${was} is down`, lands: true });
+        // The shell he was in stands there, leaning, till she ends her turn.
+        if (was === "loy_open") rows.push({ t: at + beastOf(was).falls.ms * beastOf(was).falls.lands, seen: `${was} is down`, lands: true });
         now.set(b.who!, id);
       } else {
         if (m.startsWith("puts:")) now.set(b.who!, m.slice(5));

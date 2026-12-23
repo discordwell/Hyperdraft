@@ -3,7 +3,12 @@
 
 import type { SoundName } from "./table.ts";
 
-type On = "on.dome" | "on.thin" | "on.flesh" | "on.plates" | "on.chalk" | "on.held" | "on.slack" | "on.tight";
+type On = "on.dome" | "on.thin" | "on.flesh" | "on.plates" | "on.chalk" | "on.held" | "on.slack" | "on.tight" | "on.cloth" | "on.jelly" | "on.brass";
+/** What each is made of: what comes off it when it is struck, and what is heard as it draws back to strike (around.ts). */
+export const STUFF = {
+  "on.dome": { off: "chitin", sets: "sets.legs" }, "on.thin": { off: "chitin", sets: "sets.legs" }, "on.plates": { off: "slate", sets: "sets.plates" }, "on.held": { off: "slate", sets: "sets.plates" }, "on.chalk": { off: "chalk", sets: "sets.plates" },
+  "on.flesh": { off: "wet", sets: "sets.soft" }, "on.jelly": { off: "wet", sets: "sets.soft" }, "on.slack": { off: "wet", sets: "sets.legs" }, "on.tight": { off: "wet", sets: "sets.soft" }, "on.cloth": { off: "cloth", sets: "sets.cloth" }, "on.brass": { off: "brass", sets: "sets.plates" },
+} as const satisfies Readonly<Record<On, { readonly off: string; readonly sets: SoundName }>>;
 /** How one goes down, and how far into the sound it meets the ground, ms: cues.ts lays that on the stage's own landing. */
 export const FALLS = {
   "falls.small": 110, "falls.big": 170, "falls.boss": 980,
@@ -46,21 +51,21 @@ const sexton: Foe = { on: "on.dome", size: 1.12, voice: "sexton.voice", hit: "bi
 
 const queue = { voice: "queue.voice", hits: {}, moves: { steps: "queue.voice" }, says: { movesUp: "squire.dresses" }, falls: "down.floor" } as const satisfies Omit<Foe, "on" | "size" | "hit">;
 
-const lord = { on: "on.flesh", size: 0.9, voice: "louse.voice", hit: "louse.hooks", hits: {}, falls: "down.wet" } as const satisfies Foe;
+const lord = { on: "on.jelly", size: 0.9, voice: "louse.voice", hit: "louse.hooks", hits: {}, falls: "down.wet" } as const satisfies Foe;
 const dowager = { on: "on.plates", voice: "dowager.voice", hit: "dowager.stick", hits: { skirts: "dowager.skirts" }, moves: { draws_up: "dowager.voice" }, rises: "dowager.climbs", falls: "dowager.falls" } as const satisfies Omit<Foe, "size">;
-const lever = { on: "on.flesh", size: 0.95, voice: "levers.voice", hit: "levers.legs", hits: { pulls: "levers.kneels" }, falls: "down.floor" } as const satisfies Foe;
+const lever = { on: "on.cloth", size: 0.95, voice: "levers.voice", hit: "levers.legs", hits: { pulls: "levers.kneels" }, falls: "down.floor" } as const satisfies Foe;
 /** He falls out of the last and runs for the next. */
 const LOY = { on: "on.plates", says: { shellBroken: "loy.runs", pullsOn: "loy.gets_in", sheds: "moult.quick" }, falls: "down.floor", oneMan: true } as const satisfies Partial<Foe>;
 
 const FOES: Readonly<Record<string, Foe>> = {
   // ---- Hanger Wood ----
   watchman: { on: "on.dome", size: 1, voice: "dor.voice", hit: "shove", hits: { charge: "charge" }, moves: { wings: "dor.opens", charge: "dor.comes" }, says: { lies: "dor.lies", topples: "dor.lies" }, falls: "falls.big" },
-  trapjaw: { on: "on.thin", size: 0.94, voice: "jaw.cock", hit: "jaw.shut", hits: { stings: "stab" }, says: { springs: "jaw.shut" }, falls: "falls.small" },
+  trapjaw: { on: "on.thin", size: 0.94, voice: "jaw.cock", hit: "jaw.shut", hits: { stings: "stab" }, falls: "falls.small" },
   corpse_carrier: { on: "on.thin", size: 1.1, voice: "husks", hit: "stab", hits: {}, moves: { sticks: "husks" }, says: { bodyOff: "husk.off" }, falls: "falls.small" },
   bombardier: { on: "on.dome", size: 1.2, voice: "belly", hit: "spray", hits: { lunge: "shove" }, moves: { refills: "belly" }, falls: "falls.small" },
   sexton,
   sexton_hen: { ...sexton, size: 1.2 },
-  grub: { on: "on.flesh", size: 1.35, voice: "grub", hit: "bite", hits: {}, falls: "falls.small" },
+  grub: { on: "on.jelly", size: 1.35, voice: "grub", hit: "bite", hits: {}, falls: "falls.small" },
   ked: { ...small, size: 1.3, voice: "ked.voice", hits: { drinks: "ked.drinks" }, moves: { drinks: "ked.drinks" }, says: { staysOn: "ked.drinks" } },
   pismire: { ...small, size: 1.18 },
   snail_hunter: { on: "on.dome", size: 1.15, voice: "squeak", hit: "bite", hits: { reaches: "reaches" }, moves: { squeaks: "squeak" }, falls: "falls.small" },
@@ -73,10 +78,10 @@ const FOES: Readonly<Record<string, Foe>> = {
   hornet: { on: "on.dome", size: 0.95, voice: "hornet.voice", hit: "bite", hits: { sting: "hornet.stings" }, moves: { circles: "hornet.circles", carries: "hornet.circles" }, says: { takesLimb: "limb.pinch" }, falls: "falls.boss" },
 
   // ---- Hasp ----
-  victuallers_man: { on: "on.flesh", size: 1, voice: "man.voice", comes: "man.walks", hit: "man.cuts", hits: { opens: "mallet" }, moves: { sharpens: "man.sharpens" }, says: { stops: "man.voice" }, falls: "down.man" },
+  victuallers_man: { on: "on.cloth", size: 1, voice: "man.voice", comes: "man.walks", hit: "man.cuts", hits: { opens: "mallet" }, moves: { sharpens: "man.sharpens" }, says: { stops: "man.voice" }, falls: "down.man" },
   sabre_wasp: { on: "on.thin", size: 0.9, voice: "wasp.voice", hit: "stab", hits: { buffets: "wasp.buffets", drill: "wasp.drills" }, moves: { feels: "wasp.feels" }, says: { lays: "grub" }, falls: "down.thin" },
   chinch: { on: "on.slack", onAs: { full: "on.tight" }, size: 1.05, voice: "chinch.voice", hit: "chinch.bites", hits: {}, says: { drinks: "chinch.drinks" }, falls: "chinch.bursts" },
-  dubber: { on: "on.flesh", size: 1.1, voice: "dubber.voice", hit: "bodkin", hits: {}, moves: { undoes: "dubber.voice" }, says: { undoes: "strap.goes" }, falls: "down.man" },
+  dubber: { on: "on.cloth", size: 1.1, voice: "dubber.voice", hit: "bodkin", hits: {}, moves: { undoes: "dubber.voice" }, says: { undoes: "strap.goes" }, falls: "down.man" },
   spitter: { on: "on.dome", size: 1.15, voice: "spitter.voice", hit: "bite", hits: { spit: "spitter.spits" }, moves: { walks_up: "spitter.voice" }, says: { glues: "glued" }, falls: "down.light" },
   long_legs: { on: "on.thin", size: 1.25, voice: "legs.voice", hit: "legs.taps", hits: { hook: "legs.hooks" }, moves: { line: "legs.line" }, says: { whirls: "legs.whirls" }, falls: "down.thin" },
   blackbeetle: { on: "on.dome", size: 1.1, voice: "beetle.voice", hit: "bite", hits: { kicks: "shove", blunders: "shove" }, moves: { feelers: "beetle.feelers", kicks: "beetle.voice", blunders: "beetle.voice" }, rises: "beetle.head", goes: "beetle.voice", falls: "down.light" },
@@ -88,22 +93,22 @@ const FOES: Readonly<Record<string, Foe>> = {
   death_watch: { on: "on.dome", size: 0.9, voice: "watch.knocks", hit: "watch.butts", hits: { plaster: "watch.plaster" }, moves: { listens: "watch.listens" }, says: { ceiling: "ceiling" }, falls: "watch.falls" },
   number_nine: { on: "on.dome", size: 0.78, voice: "nine.voice", hit: "nine.comes", hits: { drags: "nine.drags", fangs: "nine.fangs" }, moves: { shut: "nine.shuts", lunge: "nine.opens" }, falls: "nine.falls" },
   robber: { on: "on.plates", size: 0.72, voice: "robber.voice", hit: "robber.pinches", hits: { drops: "robber.lands" }, moves: { climbs: "robber.climbs" }, says: { robbed: "robber.takes", drops: "robber.drops" }, falls: "robber.falls" },
-  victualler: { on: "on.flesh", size: 0.8, voice: "cook.voice", hit: "cook.ladle", hits: { cleaver: "cook.cleaver", skewers: "cook.skewers", eats: "cook.eats", lunge: "cook.skewers" }, moves: { eats: "cook.opens" }, says: { rakes: "cook.rakes", cools: "cook.cools" }, falls: "cook.falls" },
+  victualler: { on: "on.cloth", size: 0.8, voice: "cook.voice", hit: "cook.ladle", hits: { cleaver: "cook.cleaver", skewers: "cook.skewers", eats: "cook.eats", lunge: "cook.skewers" }, moves: { eats: "cook.opens" }, says: { rakes: "cook.rakes", cools: "cook.cools" }, falls: "cook.falls" },
 
   // ---- the King ----
   vinegaroon: { on: "on.dome", size: 0.9, voice: "vinegaroon.voice", hit: "vinegaroon.claws", hits: { sprays: "vinegaroon.burns" }, moves: { lifts: "vinegaroon.voice", sprays: "vinegaroon.sprays" }, says: { sours: "sours" }, falls: "down.floor" },
-  seam_louse: { on: "on.flesh", size: 1.1, voice: "louse.voice", hit: "louse.hooks", hits: {}, says: { drinksDeep: "louse.drinks" }, falls: "down.wet" },
+  seam_louse: { on: "on.jelly", size: 1.1, voice: "louse.voice", hit: "louse.hooks", hits: {}, says: { drinksDeep: "louse.drinks" }, falls: "down.wet" },
   courser: { on: "on.thin", size: 1, voice: "courser.voice", hit: "courser.bites", hits: {}, moves: { looks: "courser.voice", runs: "courser.voice", runs_on: "courser.voice" }, says: { seen: "courser.seen" }, falls: "down.light" },
   doorhead: { on: "on.held", size: 0.9, voice: "door.voice", hit: "door.butts", hits: {}, moves: { shut: "door.shuts" }, falls: "door.falls" },
-  master_gunner: { on: "on.plates", size: 0.95, voice: "gun.loads", hit: "gun.fires", hits: {}, moves: { loads: "gun.loads" }, falls: "gun.falls" },
+  master_gunner: { on: "on.brass", size: 0.95, voice: "gun.loads", hit: "gun.fires", hits: {}, moves: { loads: "gun.loads" }, falls: "gun.falls" },
   barber_surgeon: { on: "on.thin", size: 1.1, voice: "barber.voice", hit: "barber.razor", hits: {}, says: { trims: "barber.trims" }, falls: "barber.falls" },
-  taster: { on: "on.flesh", size: 1, voice: "taster.voice", hit: "taster.fork", hits: {}, moves: { wipes: "taster.voice" }, says: { tasted: "taster.ate" }, falls: "down.sits" },
+  taster: { on: "on.cloth", size: 1, voice: "taster.voice", hit: "taster.fork", hits: {}, moves: { wipes: "taster.voice" }, says: { tasted: "taster.ate" }, falls: "down.sits" },
   headsman: { on: "on.thin", size: 0.95, voice: "headsman.voice", hit: "headsman.strikes", hits: { holds: "headsman.holds" }, moves: { sways: "headsman.voice" }, says: { head: "headsman.takes" }, falls: "down.floor" },
-  petitioner: { on: "on.flesh", size: 1, voice: "petitioner.voice", hit: "louse.drinks", hits: {}, says: { fastens: "petitioner.fastens", waves: "petitioner.voice" }, falls: "down.wet" },
-  sir_aubrey: { on: "on.plates", size: 0.92, voice: "aubrey.voice", hit: "sword", hits: {}, says: { fans: "aubrey.fans", sits: "aubrey.voice" }, falls: "down.floor" },
-  sac: { on: "on.flesh", size: 0.85, voice: "sac.voice", hit: "louse.drinks", hits: {}, says: { takesRoot: "petitioner.fastens", bursts: "chinch.bursts" }, falls: "down.wet" },
-  bet_hannaway: { on: "on.flesh", size: 0.95, voice: "boxer.voice", hit: "boxer.dabs", hits: { slaps: "boxer.slaps" }, moves: { covers: "boxer.voice" }, says: { tears: "boxer.tears", bare: "boxer.voice" }, falls: "down.sits" },
-  stinger: { on: "on.flesh", size: 1.25, voice: "sac.voice", hit: "boxer.dabs", hits: {}, falls: "down.wet" },
+  petitioner: { on: "on.jelly", size: 1, voice: "petitioner.voice", hit: "louse.drinks", hits: {}, says: { fastens: "petitioner.fastens", waves: "petitioner.voice" }, falls: "down.wet" },
+  sir_aubrey: { on: "on.brass", size: 0.92, voice: "aubrey.voice", hit: "sword", hits: {}, says: { fans: "aubrey.fans", sits: "aubrey.voice" }, falls: "down.floor" },
+  sac: { on: "on.jelly", size: 0.85, voice: "sac.voice", hit: "louse.drinks", hits: {}, says: { takesRoot: "petitioner.fastens", bursts: "chinch.bursts" }, falls: "down.wet" },
+  bet_hannaway: { on: "on.cloth", size: 0.95, voice: "boxer.voice", hit: "boxer.dabs", hits: { slaps: "boxer.slaps" }, moves: { covers: "boxer.voice" }, says: { tears: "boxer.tears", bare: "boxer.voice" }, falls: "down.sits" },
+  stinger: { on: "on.jelly", size: 1.25, voice: "sac.voice", hit: "boxer.dabs", hits: {}, falls: "down.wet" },
   lord_left: { ...lord, says: { pours: "sours" } }, lord_right: { ...lord, size: 0.98 }, lord_nape: { ...lord, size: 0.84, says: { mends: "louse.drinks" } },
   kings_leg: { on: "on.held", size: 0.7, voice: "king.bends", hit: "king.scratches", hits: {}, moves: { comes: "king.bends" }, says: { scrapes: "king.scratches" }, goes: "king.bends", falls: "down.floor" },
   kings_tongue: { on: "on.flesh", size: 0.7, voice: "tongue.orders", hit: "tongue.licks", hits: { feet: "levers.legs", feet_g: ["levers.legs", "guards.strike"], licks_g: ["tongue.licks", "guards.strike"], laps_g: ["tongue.licks", "guards.strike"], swells_g: "guards.strike", lunge_g: ["tongue.licks", "guards.strike"] }, moves: { swells: "tongue.swells", swells_g: "tongue.swells" }, says: { disobeys: "guards" }, falls: "tongue.falls" },

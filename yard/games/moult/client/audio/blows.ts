@@ -1,7 +1,7 @@
 // Her blows and theirs. A blow is two sounds: what struck, and what it struck. What struck comes from what the card
 // does (cues.ts `toolOf`), so a card written tomorrow is heard rightly; what it struck comes from the beast.
 
-import { fx, ground, hollow, horn, plate, swell } from "./matter.ts";
+import { fx, ground, hollow, horn, plate, swell, timber } from "./matter.ts";
 
 export const BLOWS = {
   // ---- what struck ----
@@ -67,7 +67,7 @@ export const BLOWS = {
   /** A beetle's back. */
   "on.dome": fx(300, -4, 3, (t) => {
     t.strike(0, hollow(t.vary(168, 0.05), 0.11), 1, 0.0014, 0.3);
-    t.crack(0.003, { f: 1250, bits: 3, spread: 0.04, peak: 0.28, give: 0.3 });
+    t.crack(0.003, { f: 1450, bits: 5, spread: 0.05, peak: 0.6, give: 0.3 });
   }),
   /** Something with no more to it than a dry pod. */
   "on.thin": fx(220, -5, 4, (t) => {
@@ -79,6 +79,23 @@ export const BLOWS = {
     t.thump(0, 96, 0.13, 0.9);
     t.band(0, 0.055, { f: [820, 360], q: 0.9, peak: 0.7, shape: (u) => swell(u, 0.03, 0.9) });
     t.wet(0.006, 0.12, { f: [640, 300], peak: 0.5, bubbles: 4 });
+  }),
+  /** A coat or an apron with somebody in it: the cloth slaps, and he gives. */
+  "on.cloth": fx(260, -4, 3, (t) => {
+    t.band(0, 0.045, { f: [1500, 620], q: 0.7, peak: 1, shape: (u) => (1 - u) ** 1.5, rough: 0.4 });
+    t.thump(0, 104, 0.12, 0.8);
+    t.strike(0.002, timber(210, 0.035), 0.4, 0.003);
+  }),
+  /** A bag of dinner: it takes the blow in, and gives it back once. */
+  "on.jelly": fx(320, -5, 3, (t) => {
+    t.thump(0, 128, 0.1, 0.7);
+    t.wet(0, 0.16, { f: [980, 260], peak: 0.8, bubbles: 6, shape: (u) => (1 - u) ** 1.3 });
+    t.bubble(0.1, t.vary(210, 0.1), 0.5, 1.5);
+  }),
+  /** Plate that was made and not grown. It does not ring: there is a man in it. */
+  "on.brass": fx(300, -5, 3, (t) => {
+    t.strike(0, [{ f: t.vary(410, 0.05), t: 0.09, a: 1 }, { f: 1130, t: 0.08, a: 0.7 }, { f: 2270, t: 0.06, a: 0.5 }, { f: 3960, t: 0.04, a: 0.3 }], 1, 0.0008, 0.3);
+    t.thump(0, 98, 0.1, 0.4);
   }),
   /** Plates that lap: they close up, one on the next. */
   "on.plates": fx(300, -5, 3, (t) => {
@@ -94,15 +111,19 @@ export const BLOWS = {
   "on.held": fx(250, -4, 3, (t) => {
     t.strike(0, [{ f: 206, t: 0.07, a: 1 }, ...plate(t.vary(610, 0.05), 0.045)], 1, 0.001, 0.25);
   }),
-  /** Weight, under the blows that take a great deal. Three sizes. */
-  "weight.1": fx(320, -5, 1, (t) => t.thump(0, 74, 0.26, 1)),
+  /** Weight, under the blows that take something. Four sizes; with a tap, and a blow that is all claw, that makes six. */
+  "weight.0": fx(240, -7, 1, (t) => t.thump(0, 88, 0.17, 1)),
+  "weight.1": fx(360, -3, 1, (t) => {
+    t.thump(0, 62, 0.28, 1);
+    t.strike(0.002, ground(96), 0.35, 0.004);
+  }),
   "weight.2": fx(460, -2, 1, (t) => {
-    t.thump(0, 60, 0.36, 1);
+    t.thump(0, 54, 0.38, 1);
     t.strike(0.002, ground(82), 0.5, 0.004);
     t.trunks(-16);
   }),
   "weight.3": fx(720, 1, 1, (t) => {
-    t.thump(0, 50, 0.52, 1.2);
+    t.thump(0, 46, 0.56, 1.2);
     t.strike(0.002, ground(66), 0.8, 0.005);
     t.crack(0.006, { f: 330, bits: 9, spread: 0.2, peak: 0.45, give: 1 });
     t.grains(0.05, 0.5, { rate: 700, f: [1200, 3600], peak: 0.22, shape: (u) => (1 - u) ** 2 });
@@ -141,7 +162,7 @@ export const BLOWS = {
 
   // ---- going down ----
   /** A small one: it drops in the leaves, and the legs fold. */
-  "falls.small": fx(620, -6, 3, (t) => {
+  "falls.small": fx(760, -6, 3, (t) => {
     t.crack(0, { f: 1300, bits: 4, spread: 0.05, peak: 0.6, give: 0.5 });
     t.strike(0.11, hollow(240, 0.07), 0.7, 0.002);
     t.grains(0.11, 0.24, { rate: 1100, f: [1500, 4200], peak: 0.45, shape: (u) => (1 - u) ** 2 });
