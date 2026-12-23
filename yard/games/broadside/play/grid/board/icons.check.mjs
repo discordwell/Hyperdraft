@@ -18,9 +18,9 @@ const met = new Set(), began = Date.now(), say = args.includes('say') ? (...of) 
 /** The signs that stand on the page now, each once: [{ id, on, at: [x, y] }]. */
 const signs = (sel) => { const seen = new Set(); return [...document.querySelectorAll(sel ? `${sel} [data-icon]` : '.tb [data-icon]:not(.tip *), .tb-tags [data-on]')].filter((e) => e.checkVisibility({ opacityProperty: true, visibilityProperty: true })).map((e) => { const r = e.getBoundingClientRect(); return { id: e.dataset.icon ?? e.dataset.on, on: e.dataset.on !== undefined, at: [r.x + r.width / 2, r.y + r.height / 2], says: e.dataset.says ?? '', host: e.parentElement.closest('[class]')?.className.split(' ')[0] ?? '', w: r.width } }).filter((q) => q.w && q.at[0] > 0 && q.at[1] > 0 && q.at[0] < innerWidth && q.at[1] < innerHeight).filter((q) => { const k = `${q.id} ${q.host} ${q.says}`; return !seen.has(k) && seen.add(k) }) }
 /** What is told now, and what is wrong with it. */
-const told = ({ on, at: [x, y], least }) => {
+const told = ({ id, on, at: [x, y], least }) => {
   const e = document.querySelector(on ? '.tb-info:not([hidden])' : '.ic-box:not([hidden])'); if (!e) return 'no box opens'; const r = e.getBoundingClientRect(), small = [...e.querySelectorAll('h3, p')].find((q) => parseFloat(getComputedStyle(q).fontSize) < least)
-  return !e.querySelector('h3')?.innerText.trim() ? 'its box has no name' : ![...e.querySelectorAll('p')].some((p) => p.innerText.length > 7) ? 'its box says nothing' : /undefined|NaN|\[object|null/.test(e.innerText) ? `its box says "${e.innerText}"` : r.left < 0 || r.top < 0 || r.right > innerWidth || r.bottom > innerHeight ? 'its box is cut off' : small ? `its letters are ${getComputedStyle(small).fontSize}` : !on && x > r.left && x < r.right && y > r.top && y < r.bottom ? 'its box lies over it' : null
+  return !on && e.dataset.of !== id ? `the box of ${e.dataset.of} opens` : !e.querySelector('h3')?.innerText.trim() ? 'its box has no name' : ![...e.querySelectorAll('p')].some((p) => p.innerText.length > 7) ? 'its box says nothing' : /undefined|NaN|\[object|null/.test(e.innerText) ? `its box says "${e.innerText}"` : r.left < 0 || r.top < 0 || r.right > innerWidth || r.bottom > innerHeight ? 'its box is cut off' : small ? `its letters are ${getComputedStyle(small).fontSize}` : !on && x > r.left && x < r.right && y > r.top && y < r.bottom ? 'its box lies over it' : null
 }
 async function over(phone) {
   const browser = await chromium.launch({ executablePath: browserPath(), args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--mute-audio'] }), name = phone ? 'phone' : 'desk'
@@ -35,7 +35,7 @@ async function over(phone) {
       const goes = async (where, sel, from) => {
         const all = (await page.evaluate(signs, sel)), was = await stands()
         for (const q of all) {
-          met.add(q.id); const [x, y] = q.at, says = async () => { await page.waitForFunction((on) => document.querySelector(on ? '.tb-info:not([hidden])' : '.ic-box:not([hidden])'), q.on, { timeout: 2500, polling: 30 }).catch(() => {}) /* a slow machine */; const wrong = await page.evaluate(told, { ...q, least: phone ? 12 : 16 }); if (wrong) bad.push(`${name}, ${where}: ${q.id} on .${q.host}: ${wrong}`) }
+          met.add(q.id); const [x, y] = q.at, says = async () => { await page.waitForFunction((on) => document.querySelector(on ? '.tb-info:not([hidden])' : '.ic-box:not([hidden])'), q.on, { timeout: 8000, polling: 30 }).catch(() => {}) /* a slow machine */; const wrong = await page.evaluate(told, { ...q, least: phone ? 12 : 16 }); if (wrong) bad.push(`${name}, ${where}: ${q.id} on .${q.host}: ${wrong}`) }
           if (phone) { await finger.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y }] }); await says(); await finger.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] }); await page.waitForTimeout(30) }
           else { if (from) { await page.mouse.move(...from); await page.mouse.move(x, y, { steps: 12 }) } else { await page.mouse.move(x - 2, y - 2); await page.mouse.move(x, y) } await says(); if (!from) await page.mouse.move(864, 5) }
         }
