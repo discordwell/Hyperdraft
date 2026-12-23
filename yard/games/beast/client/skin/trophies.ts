@@ -10,7 +10,7 @@ import { pictureQueue, type Pictures } from "./queue.ts";
 // keeps and which stands in where the page draws no 3D. Units are a prop's: about a hundred high, its face to us.
 
 const gold = coat(0xffc13b, .22, .26), red = coat(0xe23b3b, 0, .16), lemon = coat(0xffdf4d, 0, .2), wood = coat(0xb9814f, 0, .06), card = coat(0xcf9d63, 0, .08);
-const black = coat(0x1b2233, .2, .04), glow = coat(0xfff3bf, 0, 1), lit = coat(0xff4a4a, 0, .9), leaf = coat(0x59b85c, 0, .1), orange = coat(0xf38a2e, 0, .2), pale = coat(0xf4f6fb, 0, .3), skin = coat(0xffc699, 0, .1);
+const black = coat(0x1b2233, .2, .04), glow = coat(0xfff3bf, 0, 1), lit = coat(0xff4a4a, 0, .9), leaf = coat(0x59b85c, 0, .1), orange = coat(0xf38a2e, 0, .2), pale = coat(0xf4f6fb, 0, .3), skin = coat(0xffc699, 0, .1), umber = coat(0x9a5f3c, 0, .08);
 const night = coat(0x8dff7a, 0, 1), brick = coat(0xb4583c, 0, .05), foam = coat(0x4a5a70, 0, .05), pig = coat(0xf592b8, .16, .1), rose = coat(0xe2608f, .1, .1), clay = coat(0xd9936a, 0, .04);
 
 const { PI, sin, cos } = Math;
@@ -40,6 +40,11 @@ const baked = (p: Piece, wide: number, thick: number, at: THREE.Matrix4): void =
 const outlined = (...points: readonly (readonly [number, number])[]): readonly THREE.Vector2[] => {
   const round = new THREE.CatmullRomCurve3(points.map(([x, y]) => new THREE.Vector3(x, y, 0)), true, "catmullrom", .5).getSpacedPoints(96).slice(0, -1).map((v) => new THREE.Vector2(v.x, v.y));
   return THREE.ShapeUtils.isClockWise(round) ? round.reverse() : round;
+};
+/** An outline with its corners left as they are cut. */
+const cut = (...points: readonly (readonly [number, number])[]): readonly THREE.Vector2[] => {
+  const sheet = points.map(([x, y]) => new THREE.Vector2(x, y));
+  return THREE.ShapeUtils.isClockWise(sheet) ? sheet.reverse() : sheet;
 };
 /** Something pressed out of tin: an outline `thick` from side to side, its edges rolled over by `roll`. */
 const pressed = (outline: readonly THREE.Vector2[], thick: number, roll: number): THREE.BufferGeometry => {
@@ -135,7 +140,20 @@ const TROPHIES: Readonly<Record<string, Trophy>> = {
   toolbox: ["toolbox", -.5, .34],
   hard_hat: [(p) => { p.shape(lemon, new THREE.SphereGeometry(1, 36, 14, 0, TAU, 0, PI / 2).scale(36, 34, 42), 0, 0, 0); p.shape(lemon, new THREE.CylinderGeometry(39, 42, 5, 40).scale(1, 1, 1.2), 0, -1, 3); for (const x of [-11, 0, 11]) p.shape(gold, new THREE.TorusGeometry(1, .09, 8, 30, PI).rotateY(PI / 2).scale(30, 35.4 - Math.abs(x) * .16, 41 - Math.abs(x) * .2), x, 0, 0); disc(p, white, 0, 13, 40, 9, 5); p.box(red, 0, 13, 43, 11, 4, 2); p.box(red, 0, 13, 43, 4, 11, 2); }, -.5, .22],
   poker_chip: [(p) => { for (const [x, y, z, c, a0] of [[13, 9, -13, blue, .2], [0, 0, 0, chalk, 0]] as const) { disc(p, c, x, y, z, 37, 9); for (let k = 0; k < 8; k++) { const a = k * TAU / 8 + a0; p.box(white, x + sin(a) * 32, y + cos(a) * 32, z, 10, 11, 9.8, -a); } p.ring(white, x, y, z + 4.4, 21, 1.6); } disc(p, grape, 0, 0, 3, 18, 5); for (let k = 0; k < 5; k++) { const a = k * TAU / 5; p.tuft(gold, sin(a) * 6, cos(a) * 6, 6, 4, 11, -a); } }, -.5, .2],
-  gift_bag: [(p) => { p.box(lilac, 0, -8, 0, 54, 58, 26); p.box(chalk, 0, -8, .4, 11, 58.6, 26.4); for (const z of [-9, 9]) p.cord(chalk, 1.8, [-14, 18, z], [-13, 40, z], [13, 40, z], [14, 18, z]); for (let k = 0; k < 9; k++) p.tuft(k % 2 === 0 ? white : pool, -22 + k * 5.4, 25, (k % 3 - 1) * 6, 6, 22, (4 - k) * .1); p.cord(white, .8, [14, 24, 12], [19, 14, 15], [18, 8, 15]); p.box(gold, 18, 0, 15, 13, 17, 2, .2); }, -.5, .26],
+  // 2026-12-23: a paper bag with its folds, tissue standing out of it, a bow, and a tag nobody has written on.
+  gift_bag: [(p) => {
+    const front = cut([-29, -38], [0, -38], [29, -38], [28, -8], [27, 21], [0, 21], [-27, 21], [-28, -8]);
+    p.shape(lilac, pressed(front, 26, 1.6), 0, 0, 0);
+    for (const x of [-22, -11, 0, 11, 22]) p.shape(white, pressed(cut([x - 2.6, -37.6], [x + 2.6, -37.6], [x * .94 + 2.4, 20.6], [x * .94 - 2.4, 20.6]), 26.6, .5), 0, 0, 0);
+    p.shape(grape, pressed(cut([-26.6, 19], [26.6, 19], [26.6, 21.4], [-26.6, 21.4]), 23.4, .4), 0, 0, 0);
+    for (const x of sides) { p.shape(grape, pressed(cut([-.5, -36], [.5, -36], [.5, 19], [-.5, 19]), 1, .3).rotateY(PI / 2), x * 28.6, 0, 0); }
+    // Tissue, sheet behind sheet, each pulled up to its own points.
+    for (const [k, [x, z, a, h, c]] of ([[-15, -7, .3, 24, pool], [2, -8, -.06, 29, white], [17, -6, -.32, 23, pool], [-20, 3, .42, 18, white], [-6, 3, .1, 24, chalk], [10, 4, -.16, 22, white], [21, 3, -.5, 16, chalk]] as const).entries()) p.shape(c, pressed(cut([-9, -6], [9, -6], [10, h * .5], [6, h * .78], [2.4, h * .66], [0, h], [-4, h * .7], [-8, h * .84], [-10, h * .46]), 1.6, .7).rotateY((k % 3 - 1) * .4), x, 20, z, a);
+    for (const z of sides) { p.cord(gold, 1.5, [-13, 15, z * 13.6], [-14, 32, z * 12], [-8, 43, z * 9], [8, 43, z * 9], [14, 32, z * 12], [13, 15, z * 13.6]); for (const x of sides) p.ball(gold, x * 13, 15, z * 13.6, 2.4); }
+    for (const x of sides) { p.shape(chalk, pressed(outlined([0, 0], [x * 7, 6], [x * 15, 6.4], [x * 17, 0], [x * 15, -6.4], [x * 7, -5]), 5, 2.2), 0, 7, 16, x * .16); p.shape(chalk, pressed(cut([0, 0], [x * 5, 0], [x * 13, -19], [x * 8, -17], [x * 4, -21]), 1.8, .7), 0, 6, 15); }
+    p.ball(chalk, 0, 7, 18, 4.6, 5, 3.6);
+    p.cord(white, .8, [3, 5, 19], [13, -3, 20], [16, -9, 18]); p.shape(gold, pressed(cut([-6, -11], [6, -11], [6, 7], [0, 12], [-6, 7]), 1.8, .6), 17, -20, 15.4, .16); p.ball(ink, 15.6, -11.6, 16.4, 1.3, 1.3, .6);
+  }, -.5, .26],
   donation_box: [(p) => { p.box(teal, 0, -8, 0, 62, 48, 44); p.box(emerald, 0, 18, 0, 67, 7, 49); p.box(ink, 0, 21.6, 4, 30, 1.6, 7); disc(p, gold, 0, 30, 4, 13, 4); p.ring(cream, 0, 30, 6, 9, 1); p.box(white, 0, -9, 22, 44, 30, 2); for (const side of sides) p.ball(red, side * 4.6, -5, 24, 6.4, 6.4, 2); p.box(red, 0, -9.4, 24, 9.4, 9.4, 3.4, PI / 4); p.box(gold, 24, 10, 22, 7, 9, 3); }, -.5, .4],
   snack_bag: [(p) => { p.box(orange, 0, 0, 0, 54, 70, 12); p.ball(orange, 0, 0, 0, 25, 33, 15); for (const side of sides) { p.box(gold, 0, side * 38, 0, 58, 9, 4); for (let k = -6; k <= 6; k++) p.box(orange, k * 4.3, side * 38, 1.4, 1.6, 9, 3); } p.ball(white, 0, 4, 12, 21, 14, 3, .12); p.ball(lemon, -5, 4, 14, 10, 7, 3, .5); p.ball(gold, 7, 3, 15, 9, 6, 3, -.4); for (const [x, y, a] of [[-24, -45, .3], [20, -47, -.2], [36, -43, .7]] as const) p.ball(lemon, x, y, 16, 9, 6, 2.4, a); }, -.4, .14],
   clipboard: [(p) => { p.box(wood, 0, 0, 0, 62, 82, 4); p.box(white, 0, -4, 2.4, 53, 68, 2); p.box(steel, 0, 37, 4, 30, 11, 7); p.ring(steel, 0, 45, 4, 6, 2); for (let k = 0; k < 5; k++) { p.box(k < 3 ? chalk : slate, -18, 18 - k * 11, 4, 6, 6, 1.4); p.box(ink, 6, 18 - k * 11, 4, k % 2 === 0 ? 32 : 26, 2.8, 1); } }, -.4, .16],
@@ -145,7 +163,27 @@ const TROPHIES: Readonly<Record<string, Trophy>> = {
   popper: [(p) => { tube(p, chalk, -26, 0, 0, 2, 17, 42); tube(p, gold, 15, 0, 0, 17, 18, 4); for (const x of [-12, 2]) tube(p, lemon, x, 0, 0, 7.4 + x * .36, 9 + x * .36, 4); for (const [c, y] of [[pool, 13], [lemon, 0], [white, -13]] as const) p.cord(c, 1.8, [18, y * .4, 0], [32, y, 4], [42, y * 1.5 + 6, 0], [54, y * 1.8, 3]); for (let k = 0; k < 11; k++) p.box([chalk, lemon, pool, white, leaf][k % 5]!, 32 + (k * 7) % 31, sin(k * 2.4) * 27, cos(k) * 9, 5, 5, 1.6, k); }, -.2, .1, .75],
   padlock: ["padlock", -.42, .16],
   spare_key: [(p) => { p.ring(gold, 0, 34, 0, 17, 5); post(p, gold, 0, -44, 0, 4.4, 4.4, 62); p.ring(gold, 0, 13, 0, 5, 2.4, PI / 2); for (const [y, w] of [[-40, 18], [-30, 12], [-22, 16]] as const) p.box(gold, w / 2, y, 0, w, 6, 5); p.ring(steel, -6, 50, 0, 9, 1.8); p.cord(white, 1, [-12, 54, 0], [-24, 46, 3], [-30, 34, 3]); p.box(chalk, -32, 20, 3, 19, 28, 3, -.2); p.ball(white, -30, 30, 5, 2.4); }, -.35, .1, .3],
-  padded: [(p) => { for (let x = -1; x <= 1; x++) for (let y = -1; y <= 1; y++) { p.ball(lilac, x * 23, y * 22, -12, 13, 12.4, 7); p.ball(chalk, x * 23, y * 22, -5.4, 2.2); } p.box(lilac, 0, 0, -16, 72, 70, 6); for (let k = 0; k < 5; k++) { post(p, steel, (k - 2) * 18, -36, 12, 2.8, 2.8, 72); } for (const side of sides) p.box(navy, 0, side * 38, 0, 86, 8, 34); }, -.42, .22],
+  // 2026-12-23: a cage with its back and its sides quilted, a cushion for a floor, and sleeves on the bars.
+  padded: [(p) => {
+    const quilt = (turn: number, at: readonly [number, number, number], wide: number): void => {
+      const to = placed(...at, [0, turn, 0]);
+      p.shape(grape, new THREE.BoxGeometry(wide * 15.6, 66, 4).applyMatrix4(to), 0, 0, 0);
+      for (let x = 0; x < wide; x++) for (let y = 0; y < 4; y++) {
+        const px = (x - (wide - 1) / 2) * 15.4, py = (y - 1.5) * 16;
+        p.shape(lilac, pressed(outlined([-7.4, -7.6], [0, -8.4], [7.4, -7.6], [8, 0], [7.4, 7.6], [0, 8.4], [-7.4, 7.6], [-8, 0]), 11, 5).translate(px, py, 4.6).applyMatrix4(to), 0, 0, 0);
+        if (x > 0 && y > 0) p.shape(gold, new THREE.SphereGeometry(2, 14, 10).scale(1, 1, .7).translate(px - 7.7, py - 8, 7.6).applyMatrix4(to), 0, 0, 0);
+      }
+    };
+    quilt(0, [0, 0, -24], 5); quilt(PI / 2, [-38, 0, 0], 3); quilt(-PI / 2, [38, 0, 0], 3);
+    for (const up of [-39, 38]) { p.box(navy, 0, up, 0, 90, 8, 60); p.box(gold, 0, up - Math.sign(up) * 4.4, 0, 86, 1.6, 57); }
+    p.shape(chalk, pressed(outlined([-35, -5], [0, -6], [35, -5], [37, 0], [34, 5], [0, 7], [-34, 5], [-37, 0]), 44, 9), 0, -28, 0);
+    for (let k = -2; k <= 2; k++) {
+      const x = k * 17;
+      post(p, steel, x, -36, 26, 2.3, 2.3, 72);
+      for (const up of [-19, -6.4, 6.2]) p.shape(k % 2 === 0 ? pool : white, new THREE.CapsuleGeometry(4.6, 7, 8, 20), x, up, 26);
+    }
+    for (const x of [-42, 42]) post(p, steel, x, -36, 26, 3.4, 3.4, 72);
+  }, -.42, .22],
   confetti: [(p) => { tube(p, chalk, -24, 0, 0, 13, 15, 56); tube(p, gold, 30, 0, 0, 16.5, 18, 6); tube(p, gold, -26, 0, 0, 15, 14, 6); tube(p, pool, -6, 0, 0, 14.6, 15.2, 10); tube(p, ink, 35, 0, 0, 14, 14, 1.6); for (let k = 0; k < 22; k++) p.box([chalk, lemon, pool, white, leaf, orange][k % 6]!, 44 + (k * 11) % 47, sin(k * 2.4) * (12 + (k * 5) % 20), cos(k * 1.7) * 14, 6, 6, 1.6, k); for (const side of sides) p.box(wood, -8, -19, side * 13, 40, 8, 6); }, -.25, .12, .62],
   pleaser: [(p) => foamHand(p, lemon), -.36, .1],
   double: [(p) => { for (const [x, y, z] of [[14, 9, -12], [0, 0, 0]] as const) { disc(p, gold, x, y, z, 37, 9); p.ring(glow, x, y, z + 4.6, 31, 1.2); } cross(p, black, -13, -2, 5.4, 17, 4.4); two(p, black, 11, 0, 5.4, 32); }, -.45, .16],
@@ -169,7 +207,26 @@ const TROPHIES: Readonly<Record<string, Trophy>> = {
   earplugs: [(p) => { for (const side of sides) { post(p, orange, side * 21, -24, 0, 14, 10, 34); p.ball(orange, side * 21, -24, 0, 14, 7, 14); p.ball(orange, side * 21, 10, 0, 10, 9, 10); p.ring(lemon, side * 21, -13, 0, 13.4, 1.6, PI / 2); } p.cord(pool, 2.2, [-21, -30, 0], [-26, -44, 6], [0, -48, 16], [26, -44, 6], [21, -30, 0]); }, -.4, .28],
   mixed_bag: [(p) => { p.ball(card, 0, -14, 0, 35, 33, 28); p.ball(card, 0, -30, 0, 38, 19, 30); post(p, card, 0, 12, 0, 17, 11, 15); for (let k = 0; k < 9; k++) { const a = k * TAU / 9; p.tuft(card, sin(a) * 9, 33, cos(a) * 9, 6, 20, -sin(a) * .5); } p.ring(chalk, 0, 23, 0, 12, 3.4, PI / 2); p.cord(chalk, 2, [6, 23, 12], [12, 12, 20], [10, 4, 24]); p.box(pool, -14, 40, 0, 16, 16, 14, .5); p.ball(red, 10, 41, 3, 9); p.box(white, 1, -12, 27, 5, 9, 4); p.cord(white, 3.4, [-10, 1, 25.6], [-3, 8, 26], [6, 5, 26], [6, -3, 27.4], [1, -8, 28]); p.ball(white, 1, -22, 29, 3.4); }, -.35, .14],
   teleprompter: [(p) => { p.box(black, 0, 24, 0, 82, 52, 6); p.box(blue, 0, 24, 3, 74, 44, 3); for (let k = 0; k < 4; k++) p.box(k === 1 ? lemon : white, k % 2 === 0 ? -3 : 1, 37 - k * 9, 5, k % 2 === 0 ? 56 : 62, 4, 1.4); for (const side of sides) p.box(black, side * 42, 27, 9, 3, 48, 16); p.box(black, 0, 52, 10, 87, 3, 18); post(p, steel, 0, -34, -2, 2.6, 2.6, 34); legs(p, black, -20, 34); }, -.42, .12],
-  studio_audience: [(p) => { for (const [row, many] of [[1, 3], [0, 4]] as const) for (let k = 0; k < many; k++) { const x = (k - (many - 1) / 2) * 25, y = row * 21, z = -row * 24, c = [chalk, lemon, pool, leaf, orange, lilac, white][(k + row * 4) % 7]!; p.box(red, x, y - 21, z - 9, 23, 38, 6); p.ball(c, x, y - 19, z, 10.6, 13, 8); p.ball(skin, x, y + 3, z + 2, 9); p.ball([ink, wood, black, orange][(k + row) % 4]!, x, y + 7.4, z, 9.6, 7, 9); for (const side of sides) { p.ball(ink, x + side * 3.2, y + 2.4, z + 10.6, 1.3); if ((k + row) % 2 === 0) p.ball(c, x + side * 12, y - 3, z + 3, 3.4, 11, 3.4, side * -.35); } p.ball(ink, x, y - 1.6, z + 10, 3, 1.8, 1.4); } }, -.3, .2],
+  // 2026-12-23: five in two rows of red seats, all of them at the same joke.
+  studio_audience: [(p) => {
+    const sits = (x: number, y: number, z: number, shirt: number, face: number, hair: number, how: number): void => {
+      p.shape(red, pressed(outlined([-15, -31], [15, -31], [16, -6], [12, 6], [0, 9], [-12, 6], [-16, -6]), 7, 3), x, y, z - 11);
+      p.shape(shirt, pressed(outlined([-11, -29], [11, -29], [13, -12], [8, -4], [0, -2.4], [-8, -4], [-13, -12]), 17, 7.6), x, y, z);
+      p.box(red, x, y - 30, z + 4, 32, 7, 25);
+      post(p, face, x, y - 5, z, 4, 4, 6); p.ball(face, x, y + 9, z + 1, 12, 12.4, 11.4); for (const s of sides) p.ball(face, x + s * 12, y + 8, z, 2.6, 3.6, 2);
+      // Eyes screwed shut, a mouth wide open, its teeth along the top.
+      for (const s of sides) p.cord(ink, .95, [x + s * 7.6, y + 10.4, z + 10.4], [x + s * 5, y + 13, z + 11.8], [x + s * 2.4, y + 10.6, z + 12.4]);
+      p.shape(ink, new THREE.SphereGeometry(1, 24, 14).scale(6, 5.4, 2.4), x, y + 3.6, z + 10.4); p.ball(red, x, y + 1, z + 12, 3.8, 2, 1.2); p.box(white, x, y + 7, z + 12.2, 8, 2, 1);
+      if (how === 0) { p.shape(hair, new THREE.SphereGeometry(12.9, 28, 12, 0, TAU, 0, PI * .43), x, y + 9.6, z); p.ball(hair, x, y + 24.6, z - 2, 5.4); }
+      else if (how === 1) for (let k = 0; k < 9; k++) p.ball(hair, x + sin(k * .7 - 2.8) * 11.4, y + 13 + cos(k * .7 - 2.8) * 9, z - 2 + (k % 2) * 3, 6.4);
+      else { p.shape(hair, new THREE.SphereGeometry(12.8, 28, 12, 0, TAU, 0, PI * .4), x, y + 9.8, z); p.shape(hair, new THREE.CylinderGeometry(9, 9, 1.6, 28).scale(1, 1, 1.2), x + 2, y + 14.4, z + 11); }
+      // Two have their hands up, the rest hold on to themselves.
+      for (const s of sides) if (how === 1) { p.cord(shirt, 3.6, [x + s * 11, y - 9, z + 2], [x + s * 19, y - 1, z + 5], [x + s * 17, y + 15, z + 5]); p.ball(face, x + s * 17, y + 19, z + 5, 4.4, 5, 4); } else { p.cord(shirt, 3.8, [x + s * 11, y - 9, z + 3], [x + s * 14, y - 20, z + 9], [x + s * 4, y - 19, z + 14]); p.ball(face, x + s * 3.4, y - 19, z + 15, 4); }
+    };
+    sits(-19, 25, -30, orange, skin, black, 2); sits(20, 25, -30, white, umber, black, 1);
+    sits(-37, -8, 0, chalk, umber, wood, 0); sits(0, -8, 0, lemon, skin, orange, 1); sits(37, -8, 0, pool, skin, blue, 2);
+    p.box(slate, 0, -43, 2, 116, 9, 36); p.box(slate, 0, -22, -30, 84, 50, 26); for (let k = 0; k < 11; k++) p.ball(glow, -50 + k * 10, -43, 20.6, 1.9);
+  }, -.3, .2],
   echo_chamber: [(p) => { p.box(grape, 34, 0, 0, 7, 78, 60); for (let y = -3; y <= 3; y++) for (let z = -2; z <= 2; z++) p.shape(lilac, new THREE.CylinderGeometry(0, 7.4, 12, 4).rotateY(PI / 4).rotateZ(PI / 2), 25, y * 10.6, z * 11); for (let k = 0; k < 4; k++) p.shape(k % 2 === 0 ? pool : white, new THREE.TorusGeometry(8 + k * 7, 1.9, 10, 40).rotateY(PI / 2), -26 + k * 11, 0, 0); p.box(black, -42, 0, 0, 17, 40, 32); p.shape(steel, new THREE.CylinderGeometry(12, 12, 3, 30).rotateZ(PI / 2), -33, 0, 0); p.ball(chalk, -32, 0, 0, 4, 6, 6); }, .62, .16],
   night_light: [(p) => { p.box(cream, 0, 0, -6, 46, 62, 5); p.box(white, 0, -14, 2, 27, 27, 13); p.ball(glow, 0, 9, 6, 22, 21, 14); p.ring(gold, 0, -4, 6, 17, 1.8, PI / 2); for (const [x, y] of [[-14, 24], [15, 22], [-17, -24], [18, -22]] as const) p.ball(gold, x, y, -3, 1.8); p.ball(lemon, 5, 13, 19, 7.4, 7.4, 3); p.ball(glow, 8.4, 15, 20.6, 6.2, 6.2, 3); p.ball(lemon, -8, 5, 19, 2); }, -.4, .1],
   blackout: [(p) => { p.box(white, 0, 0, -8, 78, 78, 4); p.box(navy, 0, 0, -6, 70, 70, 4); p.ball(glow, 9, 18, -3, 8, 8, 2); for (const [x, y] of [[-6, 26], [-10, 5], [4, -10]] as const) p.ball(white, x, y, -3, 1.8, 1.8, 1); for (const side of sides) for (let k = 0; k < 5; k++) post(p, k % 2 === 0 ? grape : 0x5b2f6c, side * (17 + k * 7.4), -44, k % 2 === 0 ? 4 : 0, 5.4, 4.6, 86); tube(p, gold, -56, 45, 4, 3, 3, 112); for (const side of sides) p.ball(gold, side * 57, 45, 4, 5.4); for (const side of sides) p.ring(gold, side * 31, -6, 3, 18, 1.8, PI / 2); }, -.36, .12],
@@ -180,7 +237,21 @@ const TROPHIES: Readonly<Record<string, Trophy>> = {
   }, -.42, .2],
   prize_wheel: [(p) => { const slices = [chalk, lemon, pool, white, orange, leaf, lilac, gold]; for (const [k, c] of slices.entries()) p.shape(c, new THREE.CylinderGeometry(36, 36, 6, 8, 1, false, k * TAU / 8, TAU / 8).rotateX(PI / 2), 0, 12, 0); p.ring(black, 0, 12, 0, 37, 3); for (let k = 0; k < 16; k++) p.ball(glow, sin(k * TAU / 16) * 37, 12 + cos(k * TAU / 16) * 37, 3.4, 1.8); disc(p, black, 0, 12, 4, 8, 4); p.ball(gold, 0, 12, 7, 5); p.shape(red, new THREE.CylinderGeometry(7, 0, 17, 4), 0, 50, 4); for (const side of sides) p.box(wood, side * 14, -26, -6, 6, 74, 5, side * .36); p.box(wood, 0, -56, -5, 66, 6, 22); }, -.42, .1],
   must_go: [(p) => { p.box(wood, 0, -34, -3, 7, 62, 5); p.box(white, 0, 20, 0, 86, 58, 4); p.box(red, 0, 20, 1, 79, 51, 4); p.box(white, 0, 34, 4, 62, 9, 1.4); p.box(lemon, 0, 20, 4, 68, 11, 1.4); p.box(white, 0, 6, 4, 48, 9, 1.4); for (let k = 0; k < 10; k++) { const a = k * TAU / 10; p.tuft(lemon, 40 + sin(a) * 9, 44 + cos(a) * 9, 4, 5, 13, -a); } disc(p, lemon, 40, 44, 5, 10, 4); p.box(red, 40, 46, 8, 3.4, 10, 1.4); p.ball(red, 40, 38, 8, 2); }, -.4, .1],
-  turnstile: [(p) => { p.box(slate, 0, -14, 0, 26, 74, 30); p.box(steel, 0, 24, 0, 31, 7, 35); p.box(ink, 0, 8, 15, 17, 13, 2); p.box(leaf, -1, 8, 16.4, 9, 3.4, 1.4); p.shape(leaf, new THREE.CylinderGeometry(5, 5, 1.4, 3).rotateX(PI / 2).rotateZ(-PI / 6), 4.6, 8, 16.6); p.shape(steel, new THREE.CylinderGeometry(10, 12, 11, 26).rotateZ(-PI / 2 - .5), 16, 2, 0); for (const a of [0, TAU / 3, -TAU / 3]) p.cord(steel, 3, [20, 1, 0], [36 + cos(a) * 6, -8 + cos(a) * 26, sin(a) * 30], [44 + cos(a) * 12, -12 + cos(a) * 46, sin(a) * 52]); post(p, black, 0, -55, 0, 24, 20, 5); }, -.35, .2],
+  // 2026-12-23: three arms on a slanted hub, as they turn, with the arrow lit.
+  turnstile: [(p) => {
+    p.shape(slate, pressed(outlined([-15, -52], [15, -52], [15, -10], [15, 18], [12, 30], [0, 35], [-12, 30], [-15, 18], [-15, -10]), 34, 6), -14, 0, 0);
+    p.shape(steel, pressed(outlined([-16.4, 12], [16.4, 12], [16.4, 20], [13, 32], [0, 37.6], [-13, 32], [-16.4, 20]), 37, 5), -14, 0, 0); p.box(black, -14, -51, 0, 40, 7, 44);
+    p.shape(ink, new THREE.CylinderGeometry(11, 11, 4, 40).rotateX(PI / 2), -14, 1, 16); p.ring(gold, -14, 1, 18, 11, 1.5); p.shape(leaf, pressed(cut([-7, -2.4], [0, -2.4], [0, -6.4], [7.6, 0], [0, 6.4], [0, 2.4], [-7, 2.4]), 2.4, .8), -14, 1, 18.6);
+    for (const y of [-19, -25, -31]) p.box(ink, -14, y, 16.6, 16, 2.2, 1.6);
+    // The hub leans out and down, so one arm in three lies level across the way.
+    const axis = new THREE.Vector3(1, -1, 0).normalize(), hub = new THREE.Vector3(8, 8, 0), up = new THREE.Vector3(0, 1, 0);
+    p.shape(steel, new THREE.CylinderGeometry(11, 15, 13, 36).applyQuaternion(new THREE.Quaternion().setFromUnitVectors(up, axis)), hub.x, hub.y, 0); p.shape(gold, new THREE.SphereGeometry(8.4, 28, 16), hub.x + 5.4, hub.y - 5.4, 0);
+    for (let k = 0; k < 3; k++) {
+      const way = new THREE.Vector3(1, 0, 0).applyAxisAngle(axis, k * TAU / 3 + .22), q = new THREE.Quaternion().setFromUnitVectors(up, way), from = hub.clone().addScaledVector(axis, 5);
+      const mid = from.clone().addScaledVector(way, 29), end = from.clone().addScaledVector(way, 53);
+      p.shape(steel, new THREE.CapsuleGeometry(3.7, 50, 8, 22).applyQuaternion(q), mid.x, mid.y, mid.z); p.shape(chalk, new THREE.CapsuleGeometry(4.6, 11, 8, 22).applyQuaternion(q), end.x, end.y, end.z);
+    }
+  }, -.35, .2],
   reading_glasses: [(p) => { for (const side of sides) { p.ring(red, side * 23, 0, 0, 18, 3.4); disc(p, pool, side * 23, 0, -1, 16.4, 1.2); p.box(white, side * 23 - 5, 5, 1, 3, 11, 1, -.6); p.box(red, side * 42, 4, -26, 4, 5, 54); p.ball(red, side * 42, 0, -53, 3, 7, 5); } p.cord(red, 3, [-6, 4, 0], [0, 8, 2], [6, 4, 0]); }, -.42, .34],
   // ---- a boss's
   bullhorn: ["megaphone", .5, .12, .12],
