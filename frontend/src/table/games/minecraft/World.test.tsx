@@ -10,6 +10,7 @@ import { loadGame } from '../../module';
 import type { Move, Page, Step } from '../../types';
 import type { Ground, McBoard, Side } from './board';
 import minecraft from './index';
+import sound from './sound';
 
 vi.mock('../../module', async (real) => ({ ...(await real<object>()), loadGame: vi.fn() }));
 afterEach(() => vi.unstubAllGlobals());
@@ -130,4 +131,23 @@ it('who does something as it comes stands there before it does it, your own too'
   expect([(come.board as McBoard).lanes[1].you.mobs, (come.board as McBoard).you.hand, come.board.cards.z.health]).toEqual([['d'], ['e'], 3]);
   expect(hurt.board.cards.z.health).toBe(1);
   expect(told(comes)).toEqual([]); // and who only comes is there at once
+});
+
+it('the Warden roars before its blow, as it comes and as it strikes, and nothing falls harder', () => {
+  const mob = (name: string, side: 'you' | 'foe') => ({ name, kind: 'monster' as const, side, attack: 6, health: 6, max_health: 6, lane: 'hills', keywords: [], says: '', text: '' });
+  const stands = (mobs: string[]): McBoard => ({ ...world, lanes: world.lanes.map((l) => (l.name === 'hills' ? { ...l, you: { ...l.you, mobs }, foe: { ...l.foe, mobs: ['z'] } } : l)), cards: { ...world.cards, z: mob('Zombie', 'foe'), ...(mobs.length && { w: mob('Warden', 'you') }) } });
+  const heard = (kind: string, before: McBoard, beats: Record<string, unknown>[]) => {
+    const step = { ...page.steps[0], n: 1, by: 'you', kind, source: 'w', board: stands(['w']), beats } as unknown as Step<McBoard>;
+    let was = before;
+    return played(step, before, minecraft.beat as never).map(({ beat, board: after }) => {
+      const cues = sound.hears({ is: 'beat', step, beat, before: was, after: after as McBoard, theirs: false, usual: [] });
+      was = after as McBoard;
+      return cues?.map((c) => c.voice);
+    });
+  };
+  const hurt = { is: 'hurt', id: 'z', n: 2, left: 4 };
+  const [comes, all] = heard('play', stands([]), [{ is: 'come', id: 'w', side: 'you', place: 'lane1' }, hurt]);
+  expect([comes, all]).toEqual([expect.arrayContaining(['roar']), ['slam']]);
+  const [strikes, met] = heard('strike', stands(['w']), [{ is: 'strike', id: 'w', target: 'z', n: 6 }, hurt]);
+  expect([strikes, met]).toEqual([expect.arrayContaining(['roar']), ['slam']]);
 });

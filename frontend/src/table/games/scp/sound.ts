@@ -88,18 +88,21 @@ const voices: Record<string, Voice> = {
     lever(s, 0, 210, 0.8);
     tube(s, 0.12, 0.5);
   }), 2),
-  win: v(3000, -2, (s) => s.hall(1.4, 1600, -11, () => { // three bolts, and the light stays on
-    bolt(s, 0, 420, 0.7);
-    bolt(s, 0.24, 380, 0.85);
-    thud(s, 0.56, 84, 0.4);
-    iron(s, 0.56, 196, 1.3);
-    for (const [f, amp] of [[196, 0.5], [294, 0.42], [392, 0.3], [588, 0.14]]) s.chain(s.osc('triangle', f, 0.62, 2.2), s.swell(0.62, 0.5, 0.4, 1.2, 0.3 * amp));
+  // The last page, to its picture: the great curtain opens until 0.5 s, and by 0.8 all of it can be read.
+  win: v(2700, -4.5, (s) => s.hall(1, 1600, -11, () => { // the bolt goes back, the light catches and stays on
+    curtain(s, 0, 0.52, 0.8);
+    bolt(s, 0.5, 420, 0.8);
+    tube(s, 0.64, 0.7);
+    thud(s, 0.84, 88, 0.32, 0.8);
+    iron(s, 0.84, 196, 1.1, 0.9);
+    for (const [f, amp] of [[196, 0.5], [294, 0.42], [392, 0.3], [494, 0.2]]) s.chain(s.osc('triangle', f, 0.78, 1.8), s.swell(0.78, 0.3, 0.4, 1, 0.3 * amp));
   }), 1),
-  loss: v(3000, -3, (s) => s.hall(1.2, 900, -10, () => { // the lights go, one after the other, and the water is left
-    for (const [at, f] of [[0, 300], [0.3, 260], [0.62, 215]]) lever(s, at, f, 0.8);
-    s.chain(s.osc('sawtooth', 120, 0, 1.9, 38), s.filter('lowpass', 1100, 0.8, { to: 150, at: 0, until: 1.9 }), s.env(0, 0.02, 1.9, 0.42));
-    thud(s, 0.94, 78, 0.5, 0.9);
-    for (const [at, f] of [[1.7, 1180], [2.25, 940]]) s.tone({ type: 'sine', freq: f, to: f * 1.5, at, dur: 0.09, attack: 0.003, peak: 0.2 });
+  loss: v(2700, -6, (s) => s.hall(1, 900, -10, () => { // the lamps behind it go out, one after the other, and the water is left
+    curtain(s, 0, 0.52, 0.8);
+    for (const [at, f] of [[0.52, 300], [0.78, 260], [1.04, 215]]) lever(s, at, f, 0.8);
+    s.chain(s.osc('sawtooth', 120, 0.52, 1.2, 38), s.filter('lowpass', 1100, 0.8, { to: 150, at: 0.52, until: 1.7 }), s.env(0.52, 0.02, 1.2, 0.4));
+    thud(s, 1.3, 80, 0.4, 0.8);
+    for (const [at, f] of [[1.75, 1180], [2.12, 940]]) s.tone({ type: 'sine', freq: f, to: f * 1.5, at, dur: 0.09, attack: 0.003, peak: 0.24 });
   }), 1),
 
   // ---- matches and lamps, money, what is laid

@@ -299,13 +299,18 @@ export function Smash({ board, hall, places, cores, struck }: { board: Clankers;
         const one = canvas.current?.parentElement?.querySelector<HTMLElement>(`.clk-robot[data-thing="${CSS.escape(id)}"]:not([data-ghost])`), fig = one?.querySelector('.clk-fig'), heavy = bulkOf(board.cards[id]);
         if (!fig?.animate) return;
         if (!dead) return void (over.won !== null && fig.animate(cheers(u, heavy), { duration: 640, delay: 260 + (i % 5) * 90 }));
-        const wait = 120 + APART(all.length) * i;
+        const nth = waveOf(i, all.length), wait = 120 + APART * nth + (i % 3) * 9;
         fig.animate(drops(who === 'you' ? 1 : -1, u), { duration: DROPS, delay: wait, fill: 'backwards' });
         one!.querySelector('.clk-whole')?.animate([{ filter: 'none' }, { filter: 'brightness(1.35)', offset: 0.1 }, { filter: 'brightness(.6)', offset: 0.16 }, { filter: 'brightness(1.15)', offset: 0.3 }, {}], { duration: DROPS, delay: wait, fill: 'backwards' });
         one!.querySelectorAll('.clk-marks').forEach((m) => m.animate([{ opacity: 1 }, {}], { duration: 160, delay: wait + 60, fill: 'backwards' }));
-        const lands = (wait + DROPS * 0.6) / 1000;
-        down.push(after(lands, dust({ x: at.x, y: at.y }, sizeOf(board.cards[id] as Robot, at).w * 1.05, heavy * 0.8)));
-        say('thud', { after: lands, gain: heavy * 7 - 7, pitch: -Math.min(5, i * 0.6), pan: pan(at.x), theirs: who === 'foe' });
+        down.push(after((wait + DROPS * 0.6) / 1000, dust({ x: at.x, y: at.y }, sizeOf(board.cards[id] as Robot, at).w * 1.05, heavy * 0.8)));
+      });
+      // Those of a wave come down as one: one thud, the heavier the more they are, and each deeper than the last. (Twelve by themselves were a rattle.)
+      const waves = dead ? wavesOf(all.length) : [];
+      waves.forEach((end, i) => {
+        const fell = all.slice(waves[i - 1] ?? 0, end), ms = 120 + APART * i + DROPS * 0.6, heavy = Math.max(...fell.map(({ id }) => bulkOf(board.cards[id]))), last = i > 0 && i === waves.length - 1;
+        say('thud', { after: ms / 1000, gain: heavy * 7 - 6 + 2.2 * Math.log2(fell.length) + (last ? 2 : 0), pitch: -1.3 * i - (last ? 1 : 0), pan: pan(fell.reduce((sum, { at }) => sum + at.x, 0) / fell.length), theirs: who === 'foe' });
+        shake(2 + heavy * 2 + fell.length * 1.3 + (last ? 2 : 0), 0, ms);
       });
     }
     begin(...down);
@@ -319,11 +324,16 @@ export function Smash({ board, hall, places, cores, struck }: { board: Clankers;
   return <canvas ref={canvas} className="clk-smash" aria-hidden />;
 }
 
-/** Ms one takes to go down, and between two of `n` that do. */
-const DROPS = 460;
-const APART = (n: number): number => Math.min(95, 640 / Math.max(1, n));
+/** Ms one takes to go down, and between two waves of them. */
+const DROPS = 460, APART = 175;
+/** So many of `n` lie after each wave: never more than four, and the later ones are the larger. */
+const wavesOf = (n: number): number[] => {
+  const waves = Math.min(n, n > 6 ? 4 : 3);
+  return Array.from({ length: waves }, (_, i) => Math.max(i + 1, Math.round(n * ((i + 1) / waves) ** (n > 3 ? 1.5 : 1))));
+};
+const waveOf = (i: number, n: number): number => wavesOf(n).findIndex((end) => i < end);
 /** Ms until the last of `n` lies. */
-export const allDown = (n: number): number => (n ? 120 + APART(n) * (n - 1) + DROPS : 0);
+export const allDown = (n: number): number => (n ? 120 + APART * (wavesOf(n).length - 1) + 18 + DROPS : 0);
 /** Seconds until one that is let off its chains stands on its feet. */
 const LET_DOWN = 0.17;
 /** Seconds one falls that a card has built. */
