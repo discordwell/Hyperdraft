@@ -277,6 +277,38 @@ describe("the train's stage", () => {
     }
   });
 
+  // Regression (filmed, 2026-12-23): a dog came straight down where it had bitten, into its mate that stood there, and ran home from it.
+  it("comes home from its leap in one arc, over whoever stands under its victim", () => {
+    const d = new Director({ poses: () => ["idle", "attack", "hit"], looks: () => ({ hit: "flash", defeat: "slides", enters: "stands", leaps: true }), pictured: () => true, front: () => 90 });
+    const f = (id: string, x: number, y: number): StageFigure => ({ id, art: "blob", faces: "left", feet: { x, y }, height: 200, weight: "medium", kind: "fighter", dark: false });
+    d.place({ rect: { x: 0, y: 0, w: 1440, h: 900 }, backdrop: "b", acting: null, bandTop: null, figures: [f("engine", 300, 350), f("mate", 420, 700), f("dog", 1000, 700)] }, 0);
+    const at = (t: number) => d.sampleOf(d.rigs.get("dog")!, t, { now: 0, reduced: false, scale: 1, idles: false, level: "light" });
+    d.attack({ beat: "attack", who: "dog", at: ["engine"], hits: 1, swing: "bite", weight: "medium" }, 5000, 5400);
+    d.hit("engine", 6, false, null, 5400, 400);
+    for (let t = 5400; t < 7400; t += 10) {
+      const s = at(t);
+      if (Math.abs(s.x - 420) < 150) expect(s.y, `beside its mate ${t - 5400} ms after the blow`).toBeLessThan(700 - 60);
+      if (t > 5500) expect(Math.hypot(at(t + 10).x - s.x, at(t + 10).y - s.y), `no jump at ${t - 5400} ms`).toBeLessThan(60);
+    }
+    expect([at(7400).x, at(7400).y]).toEqual([1000, 700]);
+  });
+
+  // Regression (filmed, 2026-12-23): a beaten hound kept pace with the train and sank into the ground beside its mates.
+  it("leaves one whose looks pass behind at the ground's pace from the blow, past whoever stands in its way, on the ground nearer the eye", () => {
+    const d = new Director({ poses: () => ["idle", "hit"], looks: () => ({ hit: "flash", defeat: "slides", enters: "stands", passes: true }), pictured: () => true });
+    const f = (id: string, x: number): StageFigure => ({ id, art: "blob", faces: "left", feet: { x, y: 700 }, height: 200, weight: "medium", kind: "fighter", dark: false });
+    d.place({ rect: { x: 0, y: 0, w: 1440, h: 900 }, backdrop: "b", acting: null, bandTop: null, figures: [f("dead", 300), f("living", 700)] }, 0);
+    const at = (t: number) => d.sampleOf(d.rigs.get("dead")!, t, { now: 0, reduced: false, scale: 1, idles: false, level: "light" });
+    const gone = d.goingMs("dead", "fall", null);
+    d.beat({ beat: "defeat", who: "dead", how: "fall", weight: "medium" }, 1000, 0);
+    for (let t = 1000; t < 1000 + gone - 10; t += 10) {
+      expect(at(t + 10).x, `going at ${t - 1000} ms`).toBeGreaterThan(at(t).x);
+      expect(at(t).y - 200, "never into the ground").toBeLessThan(540);
+      if (Math.abs(at(t).x - 700) < 150) expect(at(t).y, "nearer the eye than the living").toBeGreaterThan(715);
+    }
+    expect(at(1000 + gone - 1).x).toBeGreaterThan(1440);
+  });
+
   // Regression (a player's look, 2026-12-22): machines on wheels struck along their own ground, so ladles poured on bare
   // ground under the train and the Hangman never reached it, and a crane went to its blow through his engine and back.
   describe("a figure on wheels, whose looks swerve", () => {
