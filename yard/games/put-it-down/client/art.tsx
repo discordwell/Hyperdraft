@@ -15,7 +15,7 @@ type Size = { readonly w: number; readonly h: number; readonly hand?: readonly [
 export type Painted = Size & { readonly url: string };
 /** A picture that is cut out, with its size on the board; null while it is not painted. */
 export function painted(name: string): Painted | null {
-  const [url, size] = [FINALS[name], (SIZES as Readonly<Record<string, Size>>)[name]];
+  const [url, size] = [FINALS[name], (SIZES as unknown as Readonly<Record<string, Size>>)[name]];
   return url === undefined || size === undefined ? null : { url, ...size };
 }
 /** Somebody as he stands now: `sits` on the lid, `slides`, `stands` on the landing, and what else he was painted doing. The first that is there. */

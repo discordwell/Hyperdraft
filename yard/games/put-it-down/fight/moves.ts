@@ -5,9 +5,9 @@
 import { type Body, ENDS, type End, type Fight, PLACES, type Shown, TOP, halfOf, kindOf, under as underOf } from "./beam.ts";
 import { GO_EACH, PRESS, falls, when } from "./times.ts";
 
-export const THICK = 46;
+export const THICK = 62;
 /** Its legs, wheels and all: an end at 0 stands on them. */
-export const LEG = 32;
+export const LEG = 38;
 export const BODY = 118;
 export const FOOT = 74;
 /** How far from an end the first of them stands on the floor: past the ladder, and what he says too. */

@@ -1,1 +1,134 @@
-{}
+{
+ "foe.aunt.empty": {
+  "w": 92,
+  "h": 176
+ },
+ "foe.aunt.hit": {
+  "w": 97,
+  "h": 142
+ },
+ "foe.aunt.stands": {
+  "w": 96,
+  "h": 176
+ },
+ "foe.boy.hangs": {
+  "w": 67,
+  "h": 140
+ },
+ "foe.boy.slides": {
+  "w": 116,
+  "h": 76
+ },
+ "foe.boy.stands": {
+  "w": 57,
+  "h": 148
+ },
+ "foe.crate.broken": {
+  "w": 125,
+  "h": 100
+ },
+ "foe.crate.sits": {
+  "w": 93,
+  "h": 76
+ },
+ "foe.keeper.slides": {
+  "w": 186,
+  "h": 158
+ },
+ "foe.keeper.stands": {
+  "w": 98,
+  "h": 194
+ },
+ "foe.keeper.tugs": {
+  "w": 150,
+  "h": 180
+ },
+ "foe.sitter.sits": {
+  "w": 115,
+  "h": 126
+ },
+ "foe.sitter.slides": {
+  "w": 134,
+  "h": 118
+ },
+ "foe.sitter.stands": {
+  "w": 93,
+  "h": 192
+ },
+ "foe.widow.slides": {
+  "w": 105,
+  "h": 150
+ },
+ "foe.widow.stands": {
+  "w": 64,
+  "h": 192
+ },
+ "foe.widow.walks": {
+  "w": 81,
+  "h": 188
+ },
+ "mover.0.high": {
+  "w": 76,
+  "h": 262,
+  "hand": [
+   53,
+   259
+  ]
+ },
+ "mover.0.hip": {
+  "w": 83,
+  "h": 209,
+  "hand": [
+   77,
+   104
+  ]
+ },
+ "mover.0.low": {
+  "w": 108,
+  "h": 153,
+  "hand": [
+   100,
+   64
+  ]
+ },
+ "mover.0.shoulder": {
+  "w": 98,
+  "h": 231,
+  "hand": [
+   91,
+   185
+  ]
+ },
+ "mover.1.high": {
+  "w": 75,
+  "h": 250,
+  "hand": [
+   15,
+   248
+  ]
+ },
+ "mover.1.hip": {
+  "w": 97,
+  "h": 196,
+  "hand": [
+   7,
+   108
+  ]
+ },
+ "mover.1.low": {
+  "w": 116,
+  "h": 148,
+  "hand": [
+   8,
+   62
+  ]
+ },
+ "mover.1.shoulder": {
+  "w": 99,
+  "h": 216,
+  "hand": [
+   7,
+   184
+  ]
+ }
+}

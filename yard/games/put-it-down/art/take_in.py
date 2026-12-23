@@ -19,21 +19,33 @@ HERE = Path(__file__).resolve().parent
 TOOL = HERE.parents[2] / "tools/art/codex_image.py"
 
 
-def spans(alpha, n):
-    """The n widest runs of columns that hold anything, from left to right; a gap under 6 px does not part two."""
-    full = np.flatnonzero((alpha > 40).sum(0) > 1)
-    cuts = np.flatnonzero(np.diff(full) > 6)
-    runs = list(zip(full[np.r_[0, cuts + 1]], full[np.r_[cuts, len(full) - 1]] + 1))
-    # A crumb (a flying cap, a grain of rice) goes to the nearest figure.
-    big = sorted(sorted(runs, key=lambda r: r[0] - r[1])[:n])
+def figures(alpha, n):
+    """Which of the n figures each pixel belongs to (1 to n, from left to right; 0: none). A figure is what hangs together; two may stand over
+    the same column. A crumb (a flying cap, a grain of rice) goes to the figure whose box is nearest."""
+    small = alpha[: alpha.shape[0] // 2 * 2, : alpha.shape[1] // 2 * 2].reshape(alpha.shape[0] // 2, 2, alpha.shape[1] // 2, 2).max((1, 3)) > 40
+    marks, parts = np.zeros(small.shape, int), []
+    for y, x in zip(*np.nonzero(small)):
+        if marks[y, x]:
+            continue
+        marks[y, x], todo, box, size = len(parts) + 1, [(y, x)], [y, x, y, x], 0
+        while todo:
+            v, u = todo.pop()
+            size += 1
+            box = [min(box[0], v), min(box[1], u), max(box[2], v), max(box[3], u)]
+            for q in range(max(v - 1, 0), min(v + 2, small.shape[0])):
+                for r in range(max(u - 1, 0), min(u + 2, small.shape[1])):
+                    if small[q, r] and not marks[q, r]:
+                        marks[q, r] = len(parts) + 1
+                        todo.append((q, r))
+        parts.append((size, box))
+    big = sorted(sorted(parts, reverse=True)[:n], key=lambda p: p[1][1])
     if len(big) < n:
         sys.exit(f"{n} figures were named and {len(big)} stand apart")
-    out = [list(b) for b in big]
-    for r in runs:
-        if r in big:
-            continue
-        i = min(range(n), key=lambda k: max(big[k][0] - r[1], r[0] - big[k][1]))
-        out[i] = [min(out[i][0], r[0]), max(out[i][1], r[1])]
+    far = lambda a, b: sum(max(a[d] - b[d + 2], b[d] - a[d + 2], 0) for d in (0, 1))
+    whose = np.array([0] + [0 if p[0] < 4 else 1 + min(range(n), key=lambda k: (big[k] is not p, far(big[k][1], p[1]))) for p in parts])
+    out = np.zeros(alpha.shape, int)
+    full = whose[marks].repeat(2, 0).repeat(2, 1)
+    out[: full.shape[0], : full.shape[1]] = full
     return out
 
 
@@ -62,13 +74,17 @@ def main():
     kept = HERE / "sizes.json"
     sizes = json.loads(kept.read_text()) if kept.exists() else {}
     talls = [int(t) for t in a.tall.split(",")] if a.tall else [150] * len(poses)
-    cuts = [(x, np.flatnonzero((alpha[:, x[0]:x[1]] > 40).sum(1) > 1)) for x in spans(alpha, len(poses))]
+    whose = figures(alpha, len(poses))
+    ones = []
+    for i in range(1, len(poses) + 1):
+        mine = np.asarray(im).copy()
+        mine[whose != i] = 0
+        one = Image.fromarray(mine)
+        ones.append(one.crop(Image.fromarray(np.where(mine[..., 3] > 40, 255, 0).astype("uint8")).getbbox()))
     if a.scale:
-        most = max(rows[-1] - rows[0] + 1 for _, rows in cuts)
-        talls = [round(a.scale * (rows[-1] - rows[0] + 1) / most) for _, rows in cuts]
+        talls = [round(a.scale * one.height / max(o.height for o in ones)) for one in ones]
     hands = [[float(n) for n in h.split(",")] for h in a.hands.split("/")] if a.hands else [None] * len(poses)
-    for ((x0, x1), rows), pose, tall, hand in zip(cuts, poses, talls, hands):
-        one = im.crop((int(x0), int(rows[0]), int(x1), int(rows[-1]) + 1))
+    for one, pose, tall, hand in zip(ones, poses, talls, hands):
         w = round(one.width * tall / one.height)
         name = base + (f".{pose}" if pose else "")
         one.resize((2 * w, 2 * tall), Image.LANCZOS).save(HERE / f"{name}.webp", quality=88, method=6)

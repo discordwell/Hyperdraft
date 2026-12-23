@@ -180,7 +180,7 @@ export function play({ root, air, l, was, drawn, shown, pace, glides }: Playing)
       const gone = (((i + 0.5) / keys.length) * 9 - 0.5 - from) * ev.dir;
       if (gone < 0 || gone > across + 0.4) return;
       const t = (w.wind + (w.at - w.wind) * passes(Math.min(across, gone), across)) / rate;
-      const a = key.animate([{ transform: "none", fill: INK.ivory }, { transform: "translateY(5px)", fill: INK.ochre, offset: 0.2 }, { transform: "none", fill: INK.ivory }], { duration: 260 / Math.min(2, rate), delay: t });
+      const a = key.animate([{ transform: "none", opacity: 0 }, { transform: "translateY(4px)", opacity: 1, offset: 0.2 }, { transform: "none", opacity: 0 }], { duration: 260 / Math.min(2, rate), delay: t });
       running.push(a);
     });
     if (ev.off !== undefined) ((b) => b !== undefined && ((p) => dust(p.x, p.y, w.land, 34 + 7 * ev.far))(moves.body(b, ms)))(now.who.find((x) => x.uid === ev.uid) ?? was.who.find((x) => x.uid === ev.uid));
@@ -199,7 +199,7 @@ export function play({ root, air, l, was, drawn, shown, pace, glides }: Playing)
     film(root.parentElement, ms, (t) => ({ transform: shake(t) }));
     // Every key of it goes down at once, and they come up one after another, from the end that struck.
     const keys = [...root.querySelectorAll("[data-ivory]")], low = now.h[0] <= now.floor[0];
-    keys.forEach((key, i) => running.push(key.animate([{ transform: "translateY(7px)", fill: INK.ochre }, { transform: "translateY(7px)", fill: INK.ochre, offset: 0.5 }, { transform: "none", fill: INK.ivory }], { duration: (260 + 16 * (low ? i : keys.length - i)) / rate, delay: w.at / rate })));
+    keys.forEach((key, i) => running.push(key.animate([{ transform: "translateY(4px)", opacity: 1 }, { transform: "translateY(4px)", opacity: 1, offset: 0.5 }, { transform: "none", opacity: 0 }], { duration: (260 + 16 * (low ? i : keys.length - i)) / rate, delay: w.at / rate })));
   }
 
   /** Our wound: each red square jumps from the row onto the end and drives it down a rung, and the top rung of the ladder breaks off. */

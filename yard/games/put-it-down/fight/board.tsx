@@ -54,25 +54,25 @@ export function tried(f: Fight, key: string | null): Then {
   return { fight, end, still, weigh, left, how };
 }
 
+/** How high the painted piano is for its length (../art/grand.py): its lid is seen from a little over it. */
+const GRAND = 169 / 1656;
 /** What moves with a hand that tries an end; what a moment of the fight moves is ../client/moving.ts. */
 const tries = (glides: boolean): string => (glides ? "120ms ease-out" : "0ms");
 function Grand(props: { readonly l: Lay; readonly h: readonly [number, number]; readonly glide: string; readonly ghost?: boolean; readonly down?: boolean }) {
   const { l, h } = props;
   const long = l.x[1] - l.x[0];
-  const ink = props.down === true ? INK.rust : INK.lacquer;
+  const ink = props.down === true ? "var(--hot)" : INK.ivory;
   const keys = 52;
   return (
     <svg aria-hidden="true" {...(props.ghost === true ? {} : { "data-grand": "" })} width={long} height={THICK + 60} viewBox={`0 0 ${long} ${THICK + 60}`} style={{ position: "absolute", left: 0, top: 0, overflow: "visible", transformOrigin: `${long / 2}px ${THICK}px`, transform: grandAt(l, h), transition: `transform ${props.glide}`, pointerEvents: "none" }}>
       {props.ghost === true ? (
-        <rect x={2} y={2} width={long - 4} height={THICK - 4} rx={6} fill={ink} fillOpacity={0.1} stroke={ink} strokeWidth={3} strokeDasharray="12 9" />
+        <rect x={2} y={2} width={long - 4} height={THICK - 4} rx={6} fill={ink} fillOpacity={0.16} stroke={ink} strokeWidth={3} strokeDasharray="12 9" />
       ) : (
         <g className={IDLE.piano}>
-          {LEGS.map((t) => <path key={t} d={`M${long * t - 10} ${THICK}h20l-5 ${LEG - 9}h-10Z`} fill={INK.lacquer} />)}
-          {LEGS.map((t) => <circle key={t} cx={long * t} cy={THICK + LEG - 7} r={7} fill={INK.brass} />)}
-          <rect width={long} height={THICK} rx={5} fill={INK.lacquer} />
-          <rect x={6} y={3} width={long - 12} height={5} rx={2} fill={INK.sky} opacity={0.55} />
-          {Array.from({ length: keys }, (_, i) => <rect key={i} x={12 + (i * (long - 24)) / keys} y={16} width={(long - 24) / keys - 1.5} height={24} rx={1.5} fill={INK.ivory} data-ivory="" />)}
-          {Array.from({ length: keys }, (_, i) => ([0, 1, 3, 4, 5].includes(i % 7) && i < keys - 1 ? <rect key={i} x={12 + ((i + 0.68) * (long - 24)) / keys} y={16} width={((long - 24) / keys) * 0.6} height={14} fill={INK.lacquer} /> : null))}
+          {LEGS.map((t) => <image key={t} href={whole("grand.leg")!} x={long * t - 16} y={THICK + LEG - 43} width={32} height={43} />)}
+          {/* Who sits on it sits in the middle of its lid: the back of the lid goes on behind him. */}
+          <image href={whole("grand")!} x={0} y={THICK - long * GRAND} width={long} height={long * GRAND} />
+          {Array.from({ length: keys }, (_, i) => <rect key={i} x={36 * (long / 1656) + (i * (long - 72 * (long / 1656))) / keys} y={THICK - long * 0.0465} width={(long - 72 * (long / 1656)) / keys - 1} height={long * 0.031} rx={1.5} fill={INK.ochre} opacity={0} style={{ mixBlendMode: "multiply" }} data-ivory="" />)}
         </g>
       )}
     </svg>
@@ -171,8 +171,10 @@ const picOf = (w: Body, ev: Ev | null, gone = false): Painted | null => figureOf
 const over = (w: Body, ev: Ev | null): number => Math.max(-30, (picOf(w, ev)?.h ?? BODY) - BODY);
 
 const Figure = ({ w, ev, gone = false }: { readonly w: Body; readonly ev: Ev | null; readonly gone?: boolean }) => <div className={isThing(w) ? undefined : IDLE.body} style={{ width: "100%", height: "100%", transformOrigin: "50% 100%", animationDelay: ((n) => `${-(n * 0.83) % 3.1}s, ${-(n * 3.7) % 11}s`)(Number(w.uid.slice(1))) }}>{((p) => (p === null ? <Art artKey={`foe/${w.id}`} w={BODY} h={BODY} fit="contain" /> : <Cut p={p} flip={ev?.t === "slide" && ev.uid === w.uid && ev.dir > 0} />))(picOf(w, ev, gone))}</div>;
+/** Bleached, with a pale line round him: he stands out before the painted wall and is not taken for one who is there. */
+const PALE = `grayscale(.7) brightness(1.5) contrast(.7) drop-shadow(0 0 1px ${INK.ivory}) drop-shadow(0 0 2px ${INK.ivory})`;
 /** Somebody where he will be, pale. */
-const Pale = ({ w, spot }: { readonly w: Body; readonly spot: Spot }) => <div aria-hidden="true" style={{ position: "absolute", left: 0, top: 0, width: BODY, height: BODY, transformOrigin: "50% 100%", transform: boxAt(stand(spot)), opacity: 0.32, pointerEvents: "none", zIndex: 2 }}>{((p) => (p === null ? <Art artKey={`foe/${w.id}`} w={BODY} h={BODY} fit="contain" /> : <Cut p={p} />))(figureOf(w.id, spot.turn === 0 && w.place < 0 ? "stands" : "sits", "stands"))}</div>;
+const Pale = ({ w, spot }: { readonly w: Body; readonly spot: Spot }) => <div aria-hidden="true" style={{ position: "absolute", left: 0, top: 0, width: BODY, height: BODY, transformOrigin: "50% 100%", transform: boxAt(stand(spot)), opacity: 0.62, filter: PALE, pointerEvents: "none", zIndex: 2 }}>{((p) => (p === null ? <Art artKey={`foe/${w.id}`} w={BODY} h={BODY} fit="contain" /> : <Cut p={p} />))(figureOf(w.id, spot.turn === 0 && w.place < 0 ? "stands" : "sits", "stands"))}</div>;
 /** One who is gone after this moment, and is still seen to go. */
 const Goer = ({ w, ev }: { readonly w: Body; readonly ev: Ev | null }) => (
   <div aria-hidden="true" data-goer={w.uid} style={{ position: "absolute", inset: 0, pointerEvents: "none", zIndex: 2, visibility: "hidden" }}>
@@ -238,18 +240,28 @@ const Level = (props: { readonly l: Lay; readonly f: Fight; /** A key asks for l
 ))(isLevel(props.f));
 
 /** How far down the painted landing its floor begins, and how wide it is for its height. */
-const GROUND = { from: 0.77, wide: 16 / 9 } as const;
+const GROUND = { from: 0.7, wide: 16 / 9 } as const;
 /** The landing as it is painted, set so that its floor begins where theirs does; under it the floor goes on. */
 function Landing(props: { readonly l: Lay; readonly w: number }) {
   const url = whole("bg.fight");
   if (url === null) return null;
   const { l, w } = props, h = w / GROUND.wide;
   return (
-    <div aria-hidden="true" style={{ position: "absolute", left: 0, top: 0, width: w, height: 2000, overflow: "hidden", pointerEvents: "none", background: INK.slab }}>
+    <div aria-hidden="true" style={{ position: "absolute", left: 0, top: 0, width: w, height: 2000, overflow: "hidden", pointerEvents: "none", background: INK.floor }}>
       <img src={url} alt="" draggable={false} style={{ position: "absolute", left: 0, top: l.floor - GROUND.from * h, width: w, height: h, maxWidth: "none" }} />
+      {/* Its last strip is let into the floor that goes on under the hand, and the hand's end of the floor lies in the shade. */}
+      <div style={{ position: "absolute", left: 0, top: l.floor + (1 - GROUND.from) * h - 90, width: w, height: 90, background: `linear-gradient(transparent, ${INK.floor})` }} />
+      <div style={{ position: "absolute", left: 0, top: l.floor + 40, width: w, height: 340, background: `linear-gradient(transparent, ${INK.shade})`, opacity: 0.55, mixBlendMode: "multiply" }} />
     </div>
   );
 }
+/** What the piano and the two throw on the floor under them: fainter the higher it hangs. */
+const Under = ({ l, f }: { readonly l: Lay; readonly f: Fight }) => (
+  <>
+    <div aria-hidden="true" style={{ position: "absolute", left: l.x[0] - 10, top: l.floor - 22, width: l.x[1] - l.x[0] + 20, height: 26, borderRadius: "50%", background: INK.shade, opacity: 0.62 - 0.045 * (f.h[0] + f.h[1]) / 2, filter: "blur(5px)", mixBlendMode: "multiply", pointerEvents: "none" }} />
+    {ENDS.map((e) => <div key={e} aria-hidden="true" style={{ position: "absolute", left: l.x[e] + (e === 0 ? -104 : 0), top: l.floor - f.floor[e] * l.u - 10, width: 104, height: 16, borderRadius: "50%", background: INK.shade, opacity: 0.6, filter: "blur(3px)", mixBlendMode: "multiply", pointerEvents: "none" }} />)}
+  </>
+);
 
 export function Board(props: { readonly shown: Shown; /** `tried`, while the player can act. */ readonly then: Then | null; readonly rect: Rect; readonly glides: boolean; readonly prefix: string; readonly look: (key: string | null) => void; readonly press: (key: string) => void }) {
   const { fight: f, ev } = props.shown;
@@ -302,7 +314,8 @@ export function Board(props: { readonly shown: Shown; /** `tried`, while the pla
       {then !== null && inHand(f, "back") && (f.began[0] !== now.h[0] || f.began[1] !== now.h[1]) && <svg aria-hidden="true" data-began="" width="1" height="1" style={{ position: "absolute", left: 0, top: 0, overflow: "visible", pointerEvents: "none" }}><path d={`M${l.x[0] - 20} ${yOf(l, f.began[0])}L${l.x[1] + 20} ${yOf(l, f.began[1])}`} stroke={INK.ochre} strokeWidth={4} strokeDasharray="3 9" strokeLinecap="round" /></svg>}
       {ENDS.map((e) => f.prop[e] > 0 && <Prop key={e} l={l} e={e} h={now.h[e]} goes={then !== null && end.prop[e] === 0} glide={glide} />)}
       {ENDS.map((e) => f.prop[e] === 0 && now.prop[e] > 0 && <Prop key={e} l={l} e={e} h={now.h[e]} goes={false} glide="0ms" />)}
-            {ENDS.map((e) => <Mover key={e} l={l} e={e} h={now.h[e]} floor={f.floor[e]} glide={glide} />)}
+      <Under l={l} f={now} />
+      {ENDS.map((e) => <Mover key={e} l={l} e={e} h={now.h[e]} floor={f.floor[e]} glide={glide} />)}
       <Grand l={l} h={lain(now)} glide={glide} />
       {then !== null && now !== f && <Grand l={l} h={end.h} glide="0ms" ghost down={end.down !== null} />}
       <Level l={l} f={now} asked={now.stay.near > 0 || now.stay.tune > 0 || now.just.quiet > 0 || now.who.some((w) => w.plays > 0) || inHand(f, "play", "quiet", "tune", "near")} />
@@ -313,7 +326,7 @@ export function Board(props: { readonly shown: Shown; /** `tried`, while the pla
       {then !== null && (then.still ? end : now).who.filter((x) => f.who.every((w) => w.uid !== x.uid)).map((x) => <Pale key={x.uid} w={x} spot={spotOf(l, then.still ? end : now, x)} />)}
       {ev?.t === "go" && ev.last === true && <div className="display" data-won="" style={{ position: "absolute", left: "50%", top: l.floor - TOP * l.u - 40, transform: "translateX(-50%)", padding: "10px 34px", borderRadius: 14, background: INK.lacquer, color: INK.lamp, border: `3px solid ${INK.lamp}`, fontSize: 44, lineHeight: 1.2, whiteSpace: "nowrap", zIndex: 6 }}>ALL GONE HOME</div>}
       <div ref={air} aria-hidden="true" style={{ position: "absolute", inset: 0, pointerEvents: "none", zIndex: 5 }} />
-      {then !== null && ENDS.map((e) => <div key={e} aria-hidden="true" data-end={e} {...drag(e)} style={at({ x: l.x[e] - 30, y: yOf(l, now.h[e]) - THICK / 2 - 30, w: 60, h: 60 }, { zIndex: 4, pointerEvents: "auto", borderRadius: "50%", cursor: "ns-resize", touchAction: "none", background: HUE[e], border: `4px solid ${INK.ivory}`, boxShadow: `0 3px 8px ${INK.shade}`, display: "flex", alignItems: "center", justifyContent: "center" })}><svg width="26" height="34" viewBox="0 0 26 34"><path d="M13 0l11 13H2ZM13 34l11-13H2Z" fill={INK.ivory} /></svg></div>)}
+      {then !== null && ENDS.map((e) => <div key={e} aria-hidden="true" data-end={e} {...drag(e)} style={at({ x: l.x[e] + (e === 0 ? 14 : -74), y: yOf(l, now.h[e]) - THICK / 2 - 30, w: 60, h: 60 }, { zIndex: 4, pointerEvents: "auto", borderRadius: "50%", cursor: "ns-resize", touchAction: "none", background: HUE[e], border: `4px solid ${INK.ivory}`, boxShadow: `0 3px 8px ${INK.shade}`, display: "flex", alignItems: "center", justifyContent: "center" })}><svg width="26" height="34" viewBox="0 0 26 34"><path d="M13 0l11 13H2ZM13 34l11-13H2Z" fill={INK.ivory} /></svg></div>)}
     </div>
   );
 }
