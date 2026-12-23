@@ -146,7 +146,7 @@ function Says(props: { readonly words: string; readonly f: Placed; readonly her:
 /** What a beast's rule has just done, over the beast. */
 function Did(props: { readonly words: string; readonly f: Placed }) {
   const { f } = props;
-  return <p data-region="did" role="status" style={{ ...VELLUM, position: "absolute", left: f.feet.x, top: f.feet.y - f.height * 0.62, translate: "-50% -50%", width: "max-content", margin: 0, padding: "5px 14px 7px", fontSize: "var(--fs-lg)", lineHeight: 1.15, whiteSpace: "nowrap", zIndex: "calc(var(--z-live) + 1)", pointerEvents: "none" }}>{props.words}</p>;
+  return <p data-region="did" role="status" style={{ ...VELLUM, position: "absolute", left: f.feet.x, top: f.feet.y - f.height * 0.34, translate: "-50% -50%", width: "max-content", margin: 0, padding: "5px 14px 7px", fontSize: "var(--fs-lg)", lineHeight: 1.15, whiteSpace: "nowrap", zIndex: "calc(var(--z-live) + 1)", pointerEvents: "none" }}>{props.words}</p>;
 }
 
 /** The order of this turn, and of the next, of one that gives them: a scroll that hangs from the border between her and it, clear of both. */
@@ -197,7 +197,7 @@ function OtherBlow(props: { readonly intent: Intent; readonly soft: boolean; rea
 function OnBack(props: { readonly n: number; readonly f: Placed }) {
   const { f, n } = props, heap = n > 2;
   return (
-    <span aria-hidden="true" className="display" style={{ ...VELLUM, position: "absolute", left: f.feet.x + f.height * (heap ? 0.36 : 0.3), top: f.feet.y - f.height * (heap ? 0.72 : 0.6), translate: "-50% -50%", minWidth: 34, height: 36, boxSizing: "border-box", display: "grid", placeItems: "center", fontSize: "var(--fs-xl, 24px)", lineHeight: 1, zIndex: "var(--z-live)" }}>{n}</span>
+    <span aria-hidden="true" data-goes-with={f.id} className="display" style={{ ...VELLUM, position: "absolute", left: f.feet.x + f.height * (heap ? 0.36 : 0.3), top: f.feet.y - f.height * (heap ? 0.72 : 0.6), translate: "-50% -50%", minWidth: 34, height: 36, boxSizing: "border-box", display: "grid", placeItems: "center", fontSize: "var(--fs-xl, 24px)", lineHeight: 1, zIndex: "var(--z-live)" }}>{n}</span>
   );
 }
 
@@ -519,7 +519,7 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
           <div key={e.uid}>
             <FigureTip name={e.name} line={[...traitChips(e).map((t) => `${t.title}: ${t.tip}`), plate.tip ?? ""].join(" ")} rect={bodyRect(f)} />
             <Slip f={f} statuses={plate.statuses} still={o === m.obs} />
-            <div data-tip-clear="" style={{ position: "absolute", left: f.intent.x, top: across === null || aside || phone ? f.intent.y : Math.max(f.intent.y, l.window.y + TWO_ROWS), transform: `translate(-50%, -100%)${phone && two && enemies.length > 2 ? " scale(.82)" : ""}`, transformOrigin: "50% 100%", zIndex: "var(--z-live)", display: (e.enemy as string) === SUIT ? "none" : "flex", alignItems: "center", gap: 4, ...(goes === null ? SIGN.stands : SIGN[goes]) }}>
+            <div data-tip-clear="" data-goes-with={enemyId(e.uid)} style={{ position: "absolute", left: f.intent.x, top: across === null || aside || phone ? f.intent.y : Math.max(f.intent.y, l.window.y + TWO_ROWS), transform: `translate(-50%, -100%)${phone && two && enemies.length > 2 ? " scale(.82)" : ""}`, transformOrigin: "50% 100%", zIndex: "var(--z-live)", display: (e.enemy as string) === SUIT ? "none" : "flex", alignItems: "center", gap: 4, ...(goes === null ? SIGN.stands : SIGN[goes]) }}>
               {two && <span role="img" aria-label={bare ? "Soft" : "In Shell"} style={{ display: "inline-grid", placeItems: "center", width: 26 * signs, height: 26 * signs, borderRadius: 6, background: "var(--chip)", color: "var(--on-chip)" }}><Glyph name={bare ? "soft" : "guard"} size={22 * signs} /></span>}
               <IntentRow figure={plate.figure} intent={sign} u={two ? signs : 1} style={{ transformOrigin: "50% 100%", ...(turned ? { scale: enemies.length > 1 ? "1.2" : two ? "1.45" : "1.7", outline: "3px solid var(--focus)", outlineOffset: 3, borderRadius: 6, boxShadow: "0 0 0 9px var(--paper)", ...(two ? { marginLeft: 22 } : {}) } : {}) }} />
               {missing(sign) && <Misses />}
