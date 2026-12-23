@@ -29,12 +29,12 @@ export const HAMMER = {
   hub: { pts: round(22), bevel: 4, relief: (x, y) => rib(Math.hypot(x, y) - 14, 2.6) }, pin: { pts: round(7.5, 0, 0, 7.5, 18), bevel: 2.6 },
 } as const satisfies Parts;
 
-/** Two jaws in a bent yoke, each on two pistons: drawn for the right side. */
+/** Two plates in an arch on straight legs with square feet, each on two pistons: drawn for the right side. Nothing of the frame bends inward or ends in a point: so it was read as claws (asked for so, 2026-12-23). */
 const JAW = path("M1.7 -60 L1.7 20 L34 27 Q36 12 50 2 L50 -38 Q38 -46 34 -68 L12 -66");
 export const PRESS = {
-  yoke: { pts: path("M-60 24 L-70 34 L-84 24 Q-96 -6 -90 -40 L-102 -56 Q-84 -88 -52 -104 L-46 -118 L-16 -122 L16 -122 L46 -118 L52 -104 Q84 -88 102 -56 L90 -40 Q96 -6 84 24 L70 34 L60 24 Q70 -6 64 -34 Q58 -66 30 -84 L-30 -84 Q-58 -66 -64 -34 Q-70 -6 -60 24"), bevel: 5, relief: (x, y) => rib(((Math.atan2(y + 16, Math.abs(x)) * 8) % 3.2 + 3.2) % 3.2 - 1.6, 0.35, 1.4) },
+  yoke: { pts: path("M-64 -34 L-64 14 L-56 14 L-56 34 L-102 34 L-102 14 L-94 14 L-94 -40 L-102 -56 Q-84 -88 -52 -104 L-46 -118 L-16 -122 L16 -122 L46 -118 L52 -104 Q84 -88 102 -56 L94 -40 L94 14 L102 14 L102 34 L56 34 L56 14 L64 14 L64 -34 Q58 -66 30 -84 L-30 -84 Q-58 -66 -64 -34"), bevel: 5, relief: (x, y) => (y < -56 ? rib(((Math.atan2(y + 16, Math.abs(x)) * 8) % 3.2 + 3.2) % 3.2 - 1.6, 0.35, 1.4) : 0) },
   crown: { pts: path("M-40 -78 L-46 -96 Q-34 -112 -20 -128 L20 -128 Q34 -112 46 -96 L40 -78 L22 -74 Q0 -88 -22 -74"), bevel: 4 },
-  heel: { pts: path("M56 -44 L72 -56 L96 -46 Q104 -18 94 6 L74 16 L58 6 Q66 -18 56 -44"), bevel: 4, relief: (_x, y) => rib(y + 32, 2.4) + rib(y + 4, 2.4) },
+  heel: { pts: path("M58 -46 L66 -54 L92 -54 L100 -46 L100 0 L92 8 L66 8 L58 0"), bevel: 4, relief: (_x, y) => rib(y + 32, 2.4) + rib(y + 4, 2.4) },
   jaw: { pts: JAW, keen: where(JAW, (x, y) => x < 2 && y > -70), ground: 7, bevel: 5, relief: (x, y) => (x < 14 ? 1.1 * Math.abs(((y / 9) % 1 + 1) % 1 - 0.5) : rib(x - 22, 2.4) + rib(x - 40, 2.4)) },
   sleeve: { pts: [[-9, 0], [9, 0], [9, 5], [7.5, 6], [7.5, 24], [-7.5, 24], [-7.5, 6], [-9, 5]], body: "turned", bevel: 1.8 }, rod: { pts: [[-4.4, 0], [4.4, 0], [4.4, 60], [-4.4, 60]], length: true, body: "turned", worn: -0.5 },
 } as const satisfies Parts;
@@ -43,7 +43,7 @@ export const PRESS = {
 const SLAB = path("M-46 -92 Q-30 -84 0 -84 Q30 -84 46 -92 L46 -2 L42 0 Q-6 -16 -46 -48");
 export const FALLS = {
   back: { pts: path("M-40 -190 L40 -190 L36 -176 L-36 -176"), worn: 0.8 },
-  post: { pts: path("M44 -200 L56 -210 Q72 -170 69 -110 Q66 -50 72 -14 Q77 10 92 30 L64 22 L58 32 L50 20 L40 16 L44 2"), bevel: 4, relief: (x, y) => rib(x - 49, 1.6, -1.6) + rib(((y % 46) + 46) % 46 - 23, 2.2, x > 53 ? 1.4 : 0) },
+  post: { pts: path("M44 -200 L56 -210 Q72 -170 69 -110 Q66 -50 71 -14 L73 10 L88 12 L88 32 L36 32 L36 12 L44 10"), bevel: 4, relief: (x, y) => rib(x - 49, 1.6, -1.6) + rib(((y % 46) + 46) % 46 - 23, 2.2, x > 53 ? 1.4 : 0) },
   crown: { pts: path("M-84 -190 Q-72 -214 -44 -220 Q-22 -226 0 -226 Q22 -226 44 -220 Q72 -214 84 -190 L64 -182 Q50 -196 24 -190 L18 -174 L-18 -174 L-24 -190 Q-50 -196 -64 -182"), bevel: 5, relief: (x) => rib(Math.abs(x) - 26, 2.2) },
   slab: { pts: SLAB, keen: where(SLAB, (_x, y) => y > -49).filter(([i]) => (SLAB[i] as P)[0] < 45), ground: 13, bevel: 3 },
   load: { pts: path("M-46 -116 Q-40 -124 -22 -126 L-14 -134 L14 -134 L22 -126 Q40 -124 46 -116 L50 -90 Q26 -80 0 -80 Q-26 -80 -50 -90"), bevel: 5, relief: (x, y) => rib(y + 103, 2.4) + rib(Math.abs(x) - 30, 2.2) },
