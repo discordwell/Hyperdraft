@@ -13,7 +13,7 @@ export const GAIN = { master: 8, music: -2, effects: 1, ui: -7 } as const;
  * have begun to go as its card is laid, for a string struck with the blow is as loud as it.
  */
 const STANDS_BACK: Readonly<Record<string, readonly [dB: number, ms: number]>> = {
-  "card.lay": [5, 160],
+  "card.lay": [5, 160], "blow.comes": [6, 160],
   "blow.first": [12, 160], "blow.wick": [12, 160], "blow.wall": [12, 160], "blow.ash": [12, 160], "blow.brine": [12, 160], "blow.tide": [12, 200], "blow.wing": [12, 130], "blow.stray": [8, 90], "blow.held": [9, 130],
   "weight.1": [13, 200], "weight.2": [15, 280], "weight.3": [18, 450],
   "hurt.held": [9, 160], "hurt.torn": [10, 140], "hurt.1": [12, 160], "hurt.2": [14, 240], "hurt.3": [17, 450], "hurt.4": [20, 700],
