@@ -102,8 +102,8 @@ ${F} > [data-region="lost-to-dark"] { opacity: 1 !important; border: 0 !importan
 
 /* No word of the hand under 16 px on a page 1728 wide. */
 ${CARD} .card-kind { font-size: 16px; line-height: 18px; height: 18px; }
-/* The narrow face says its name over its picture: over the water, when the card has sunk. */
-:is(${CARD}, ${FLOWN}) [data-card-spine] [data-card-name] { order: -1; margin-top: 25px; }
+/* The narrow face says its name over its picture: over the water, when the card has sunk. (A copy that flies has lost the mark of a name.) */
+:is(${CARD}, ${FLOWN}) .card[data-card-spine] > div > .card-window + .display { order: -1; margin-top: 25px; }
 
 /* The dish the energy burns in. */
 .dish > * { position: absolute; }
