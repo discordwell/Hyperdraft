@@ -164,8 +164,8 @@ export interface GameModule<B extends Board = Board> {
    * discarded, pays for something; it is held up just long enough to be known. Default: yes. */
   reads?: (step: Step<B>) => boolean;
   /** How long what this step brought is still at it on the board (a creature is woven, a small one grows into a giant), as a part of the pace:
-   * neither their `next` step begins before that nor is your turn called. Default: none. What dies or is taken off the table is waited for anyway. */
-  leaves?: (step: Step<B>, before: B, next: Step<B>) => number;
+   * neither their `next` step begins before that nor is your turn called (no `next`: this very step calls it). Default: none. What dies or is taken off the table is waited for anyway. */
+  leaves?: (step: Step<B>, before: B, next?: Step<B>) => number;
   /** How the match went, on its last page, in place of its last move. `onRound` looks back at a step. */
   Story?: ComponentType<{ steps: readonly Step<B>[]; onRound: (n: number) => void }>;
   /** The last page in the game's own stuff, over its own board, which stays lit. It comes when `ends` is over, together with the sound of the end.
