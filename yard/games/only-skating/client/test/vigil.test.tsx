@@ -1219,6 +1219,7 @@ describe("the look in the played game (T7 r5)", () => {
       });
       return n;
     };
+    const heavy: string[] = [];
     for (const id of SPOT_IDS) {
       const spot = spotOf(id), set = setHere(id);
       expect(spotOfFight(spot.fights[0]!), id).toBe(id);
@@ -1228,9 +1229,9 @@ describe("the look in the played game (T7 r5)", () => {
       expect(Object.keys(made.play ?? {}).sort(), `${id}: what moves`).toEqual([...spot.moves].sort());
       for (const move of Object.values(made.play ?? {})) for (const t of [0, 0.5, 1, 0]) move(t);
       const own = weight(PLATE[id]), act = weight(PLATE[spot.in]);
-      expect(own.triangles, `${id}: triangles`).toBeLessThanOrEqual(act.triangles);
-      expect(own.draws, `${id}: draws`).toBeLessThanOrEqual(act.draws);
+      for (const n of ["triangles", "draws"] as const) if (own[n] > act[n]) heavy.push(`${id}: ${own[n]} ${n}, its act's place ${act[n]}`);
     }
+    expect(heavy, "places heavier than their act's own").toEqual([]);
   });
 
   // The mark is chalked on the thing its trick is done to (skin/chalk.ts), so there must be a thing there, at the desk's

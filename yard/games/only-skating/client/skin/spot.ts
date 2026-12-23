@@ -82,7 +82,7 @@ const dome: Section = (deck, a, b, h, z, r) => {
   // One slab, the girder it lies on, and his cellar's vaults under that.
   box(deck, P.steel, (a+b)/2, h-3, z-3, b-a, 5, 6); box(deck, P.dusk, (a+b)/2, h-30, z-3, b-a, 42, 5);
   box(deck, P.iron, (a+b)/2, h-58, z, b-a, 9, 8); box(deck, P.shadow, (a+b)/2, h-78, z-3, b-a, 34, 5); box(deck, P.iron, (a+b)/2, h-98, z, b-a, 9, 8);
-  for (let u = a+30; u<b; u += 58) for (const e of [-66, -91]) egg(deck, P.steel, u, h+e, z+4, 3.6, 3.6, 2.6);
+  for (let u = a+40; u<b; u += 90) for (const e of [-66, -91]) egg(deck, P.steel, u, h+e, z+4, 3.6, 3.6, 2.6);
   for (let u = a+60; u<b+200; u += 400) { const c = Math.min(b, u+400); if (c-u<390) break; box(deck, P.stone, u, h-250, z-2, 54, 300, 6); for (let i = 0; i<9; i++) { const t = Math.PI*(i+.5)/9; box(deck, i%2 ? P.stone : P.slate, u+200-Math.cos(t)*182, h-190+Math.sin(t)*76, z-2, 66, 25, 6, 0, Math.atan2(.42*Math.cos(t), Math.sin(t))); } box(deck, P.deep, u+200, h-240, z-5, 330, 170, 4); if (r()<.8) { rod(deck, P.brass, [u+200, h-118, z], [u+200, h-136, z], 1.6); egg(deck, P.wick, u+200, h-141, z, 5, 6, 4); } }
 };
 const SECTION: Readonly<Record<Country, Section>> = {

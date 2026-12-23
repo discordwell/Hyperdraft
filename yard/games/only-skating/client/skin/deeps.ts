@@ -16,15 +16,17 @@ function arch(p: T.Object3D, dye: Paint, x: number, y: number, z: number, r: num
   const m = mesh(p, dye, new T.TorusGeometry(r, thick, 4, 12, Math.PI), x, y, z); m.scale.y = tall; if (side) m.rotation.y = Math.PI/2;
 }
 
-/** Light in the smoke, all of it one piece: round each lamp as far as its last number, or with `wide`, a bank of it across the way. */
-function glows(p: T.Object3D, dye: XYZ, at: readonly (readonly [number, number, number, number])[], wide = 1): void {
-  const pos: number[] = [], uv: number[] = [];
-  for (const [x, y, z, r] of at) for (const [a, b] of [[-1, -1], [1, -1], [1, 1], [-1, -1], [1, 1], [-1, 1]] as const) { pos.push(x+a*r*wide, y+b*r, z); uv.push(a, b); }
-  const geo = new T.BufferGeometry(); geo.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); geo.setAttribute('uv', new T.Float32BufferAttribute(uv, 2));
+/** Lamps of one colour, each where it is and how far its light goes in the smoke; `wide`: a bank of it, so many times as far across. */
+interface Lamps { readonly dye: XYZ; readonly at: readonly (readonly [number, number, number, number])[]; readonly wide?: number }
+/** Light in the smoke, all of it one piece. */
+function glows(p: T.Object3D, ...lamps: readonly Lamps[]): void {
+  const pos: number[] = [], uv: number[] = [], dyes: number[] = [];
+  for (const { dye, at, wide = 1 } of lamps) for (const [x, y, z, r] of at) for (const [a, b] of [[-1, -1], [1, -1], [1, 1], [-1, -1], [1, 1], [-1, 1]] as const) { pos.push(x+a*r*wide, y+b*r, z); uv.push(a, b); dyes.push(...dye); }
+  const geo = new T.BufferGeometry(); geo.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); geo.setAttribute('uv', new T.Float32BufferAttribute(uv, 2)); geo.setAttribute('dye', new T.Float32BufferAttribute(dyes, 3));
   const m = new T.Mesh(geo, new T.ShaderMaterial({
-    transparent: true, depthWrite: false, blending: T.AdditiveBlending, uniforms: { smog: { value: soot() }, dye: { value: new T.Vector3(...dye) } },
-    vertexShader: 'varying vec2 st; void main(){ st=uv; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }',
-    fragmentShader: 'uniform sampler2D smog; uniform vec3 dye; varying vec2 st; void main(){ float d=1.-min(1.,length(st)); gl_FragColor=vec4(dye*d*d*(.8+.9*(texture2D(smog,st*.23+.4,2.).g-.5)),1.); }',
+    transparent: true, depthWrite: false, blending: T.AdditiveBlending, uniforms: { smog: { value: soot() } },
+    vertexShader: 'attribute vec3 dye; varying vec2 st; varying vec3 c; void main(){ st=uv; c=dye; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }',
+    fragmentShader: 'uniform sampler2D smog; varying vec2 st; varying vec3 c; void main(){ float d=1.-min(1.,length(st)); gl_FragColor=vec4(c*d*d*(.8+.9*(texture2D(smog,st*.23+.4,2.).g-.5)),1.); }',
   }));
   m.renderOrder = 1; p.add(m);
 }
@@ -81,7 +83,7 @@ export function hall(far: T.Group): void {
   }
   // The roof is glass, on long ribs.
   for (const a of [.35, .72, 1.1, Math.PI/2, Math.PI-1.1, Math.PI-.72, Math.PI-.35]) box(g, P.dome, Math.cos(a)*X, SPRING+Math.sin(a)*X*TALL, mid, 130, 90, long, 0, a-Math.PI/2);
-  glows(g, [.62, .4, .15], Array.from({ length: 11 }, (_, i) => [-1, 1].map((s) => [s*(X-760), 2860, -2500-i*STEP, 1500] as const)).flat());
+  glows(g, { dye: [.62, .4, .15], at: Array.from({ length: 11 }, (_, i) => [-1, 1].map((s) => [s*(X-760), 2860, -2500-i*STEP, 1500] as const)).flat() });
   // The door, and what comes under and between it.
   box(g, P.slate, 0, 3800, END, 2*X+1400, 9200, 400); box(g, P.brass, 0, 2300, END+260, 4300, 5700, 120); for (const s of [-1, 1]) { box(g, P.deep, s*960, 2150, END+340, 1760, 5100, 100); for (const y of [900, 3300]) box(g, P.bronze, s*960, y, END+400, 1180, 1800, 40); } box(g, P.wick, 0, 2100, END+420, 130, 5000, 40); arch(g, P.brass, 0, 5100, END+300, 2150, 160);
 }
@@ -89,17 +91,15 @@ export function hall(far: T.Group): void {
 /** Under the floor: where he keeps what there is no room for upstairs. The pale thing let down through the ceiling is the pool, from below. */
 export function vault(far: T.Group): void {
   const g = room(far), r = random(1204), TOP = 3100, X = 2900, rows = [-5200, -10200, -15800, -22000, -29000, -37500];
-  // Somebody has left a light on, a long way in: the columns stand before it.
-  glows(g, [.2, .3, .36], [[4500, 500, -46000, 13000]], 3.4); glows(g, [.13, .2, .25], [[-9000, 300, -26000, 6500]], 3);
   under(box(g, P.stone, 0, TOP+700, -24000, 120000, 900, 46000), -.3, .3, .5);
   for (const [i, z] of rows.entries()) {
     under(box(g, P.slate, 0, TOP+110, z, 120000, 420, 560), -.4, .5, .6);
-    const n = i<2 ? 4 : i<4 ? 6 : 9;
+    const n = i<2 ? 4 : i<4 ? 6 : 8, round = i<3 ? 10 : i<4 ? 8 : 7;
     for (let j = -n; j <= n; j++) {
-      const x = (j*2+(i%2 ? 0 : 1))*X, w = 400, round = i<3 ? 10 : 8; if (i === 0 && (j === 0 || j === -1)) continue;
+      const x = (j*2+(i%2 ? 0 : 1))*X, w = 400; if (i === 0 && (j === 0 || j === -1)) continue;
       loft(g, j%3 ? P.dome : P.stone, [[FLOOR-60, w*1.7, w*1.7, x, z], [FLOOR+170, w*1.7, w*1.7, x, z], [FLOOR+200, w, w, x, z], [TOP-1250, w*.92, w*.92, x, z], [TOP-520, w*1.35, w*1.35, x, z], [TOP-60, w*2.9, w*2.9, x, z]], 1, 0, 0, round);
       // A tide mark, from the winter it leaked.
-      loft(g, P.tomb, [[FLOOR+200, w*1.03, w*1.03, x, z], [FLOOR+640+(j%2)*60, w*1.02, w*1.02, x, z]], 1, 0, 0, round);
+      if (i<4) loft(g, P.tomb, [[FLOOR+200, w*1.03, w*1.03, x, z], [FLOOR+640+(j%2)*60, w*1.02, w*1.02, x, z]], 1, 0, 0, round);
     }
   }
   // The pool, let down through it: tiles, the drain, and the wheel that shuts it.
@@ -115,7 +115,8 @@ export function vault(far: T.Group): void {
   // A bulb at every other crossing.
   const bulbs = [[-5800, -7600], [-900, -12600], [-11600, -12600], [12400, -7600], [-3500, -24000], [14500, -18000], [21000, -24000]] as const;
   for (const [x, z] of bulbs) { rod(g, P.deep, [x, TOP, z], [x, 2060, z], 30); egg(g, P.wick, x, 1880, z, 120, 170, 120); mesh(g, P.shadow, new T.ConeGeometry(380, 230, 10, 1, true), x, 2130, z); }
-  glows(g, [.6, .42, .19], bulbs.map(([x, z]) => [x, 1800, z+150, 2300] as const));
+  // Somebody has left a light on, a long way in: the columns stand before it.
+  glows(g, { dye: [.2, .3, .36], wide: 3.4, at: [[4500, 500, -46000, 13000]] }, { dye: [.13, .2, .25], wide: 3, at: [[-9000, 300, -26000, 6500]] }, { dye: [.6, .42, .19], at: bulbs.map(([x, z]) => [x, 1800, z+150, 2300] as const) });
   // What is in store: crates, and somebody under a sheet.
   for (const [x, z, w, h] of [[-9200, -7600, 1500, 1900], [-7400, -8200, 1100, 2600], [-2600, -10800, 1700, 1800], [-1200, -11300, 900, 1200], [1000, -8000, 1000, 1500], [9600, -8600, 1500, 2100], [11300, -8200, 1100, 1500], [13800, -10800, 1900, 2700]] as const) {
     const y = FLOOR+h/2; box(g, P.bark, x, y, z, w, h, 900); for (const s of [-1, 1]) { box(g, P.hide, x+s*(w/2-60), y, z+460, 120, h, 40); box(g, P.hide, x, y+s*(h/2-60), z+460, w, 120, 40); } box(g, P.hide, x, y, z+455, Math.hypot(w, h)*.92, 100, 30, 0, Math.atan2(h, w)*(r()<.5 ? 1 : -1));
