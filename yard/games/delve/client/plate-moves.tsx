@@ -72,8 +72,11 @@ function useStamped({ figure, statuses }: PlateModel): void {
     for (const { glyph, n } of statuses) {
       const had = before.get(glyph);
       if (had !== undefined && n <= had) continue;
-      const chip = document.querySelector(`[data-status-of="${CSS.escape(figure)}"][data-status="${CSS.escape(glyph)}"]`);
-      chip?.animate([{ transform: "scale(1)", opacity: had === undefined ? 0 : 1 }, { transform: "scale(1.5)", opacity: 1, offset: 0.35 }, { transform: "scale(1)", opacity: 1 }], { duration: PLATE.stamped * pace, delay: glyph === "lamp" ? 0 : STAMP.land * pace, easing: "ease-out", fill: "backwards" });
+      const chip = document.querySelector<HTMLElement>(`[data-status-of="${CSS.escape(figure)}"][data-status="${CSS.escape(glyph)}"]`), row = chip?.closest("[data-status-row],[data-marks-of]");
+      if (chip == null || row == null) continue;
+      // One that comes makes its room as it does, like the shield: the marks beside it stepped aside before the stamp was down.
+      const none = had === undefined ? { width: "0px", marginRight: `-${getComputedStyle(row).columnGap}`, opacity: 0 } : {}, whole = had === undefined ? { width: `${chip.offsetWidth}px`, marginRight: "0px", opacity: 1 } : {};
+      chip.animate([{ ...none, transform: "scale(1)" }, { ...whole, transform: "scale(1.5)", offset: 0.35 }, { ...whole, transform: "scale(1)" }], { duration: PLATE.stamped * pace, delay: glyph === "lamp" ? 0 : STAMP.land * pace, easing: "ease-out", fill: "backwards" });
     }
   });
 }
