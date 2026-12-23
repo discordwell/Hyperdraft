@@ -37,11 +37,12 @@ import type { BeastObs, Model, Shape } from "../shape.tsx";
 import { HERO, VALUE, ZONE } from "../shape.tsx";
 import { CHALK, PALETTE } from "../skin.tsx";
 import { stopNow, useMoney, useShakesHead } from "../stop-moves.ts";
+import { InHerHands, studyPlace } from "../study.tsx";
 import { cardNumbers, faceOf, forThisFight, pageObs, pileCards, presentedHand, raisedNumbers } from "../table.tsx";
 import { valueField } from "../../../../packages/shell/src/ui/plate/PlateParts.tsx";
 import { openWiki } from "../../../../packages/shell/src/wiki/store.ts";
 import type { Gone, Offer, Offered, TakeOutState } from "../views.tsx";
-import { MapButton, keptWhy, MadeMark, madeTip, useStudyPlaces, bonusTaken, bonusTip, takenWords, PILE_EMPTY, ThisFight, deckGroups, AheadItem, OwedItem, aheadNow, PlainButton, Price, Reading, Wall, choiceParts, finishWords, leaveTip, PurseAt, SHOP_HEADING, TakeOutDeck, notNow, offerWords, OPEN_TAKE_OUT, owedNow, paidAll, paidLine, paidTitle, rewardHeading, lockerSign, rewardParts, machineDoes, useShopParts, useStood, studyAll, PAGE_WORK, workOf, studyHeading, studyLeft, studyParts, takeOutOffer, takeOutOfferTip, takenOutWords, paidParts } from "../views.tsx";
+import { ASPECT, MapButton, keptWhy, MadeMark, madeTip, useStudyPlaces, bonusTaken, bonusTip, takenWords, PILE_EMPTY, ThisFight, deckGroups, AheadItem, OwedItem, aheadNow, PlainButton, Price, Reading, Wall, choiceParts, finishWords, leaveTip, PurseAt, SHOP_HEADING, TakeOutDeck, notNow, offerWords, OPEN_TAKE_OUT, owedNow, paidAll, paidLine, paidTitle, rewardHeading, lockerSign, rewardParts, betterOf, machineDoes, useShopParts, useStood, studyAll, PAGE_WORK, workOf, studyHeading, studyLeft, studyParts, takeOutOffer, takeOutOfferTip, takenOutWords, paidParts } from "../views.tsx";
 import type { BonusOffered, BonusTaken } from "../views.tsx";
 import { TO_WIKI, thingAttr, trophyPage } from "../wiki.tsx";
 import type { BarNeeds } from "./bar.tsx";
@@ -698,7 +699,7 @@ function TabBody(props: { readonly face: ReturnType<typeof faceOf>; readonly car
 export function PhoneStudy(props: Dressed) {
   const m = props.model;
   const o = pageObs(m);
-  const parts = studyParts(m);
+  const parts = useStood(m, studyParts(m)), stop = stopNow(m);
   const places = useStudyPlaces(parts.cards, o);
   const [sheet, setSheet] = useSheet<number>(m.obs);
   if (o === null || o.screen.view !== "study")
@@ -729,11 +730,12 @@ export function PhoneStudy(props: Dressed) {
             const card = o.run.deck.find((x) => x.uid === c.uid) ?? c.card;
             const face = faceOf(card, c.uid, o);
             const r: Rect = { x: (i % cols) * (tabW + 6), y: Math.floor(i / cols) * (56 + 6), w: tabW, h: 56 };
-            return c.made ? <MadeTab key={c.uid} face={face} card={card} o={o} r={r} /> : <StudyTab key={c.uid} face={face} card={card} o={o} r={r} says={work === "remove" ? (keptWhy(card, c.k, true) ?? PAGE_WORK[work].press) : PAGE_WORK[work].press} off={c.k === null} open={() => setSheet(c.uid)} />;
+            return c.made ? <MadeTab key={c.uid} uid={c.uid} face={face} card={card} o={o} r={r} /> : <StudyTab key={c.uid} uid={c.uid} face={face} card={card} o={o} r={r} says={work === "remove" ? (keptWhy(card, c.k, true) ?? PAGE_WORK[work].press) : PAGE_WORK[work].press} off={c.k === null} open={() => setSheet(c.uid)} />;
           })}
         </div>
       </div>
       <Ways l={l} legal={parts.plain} names={parts.plain.map((_, i) => `way ${i + 1}`)} back={o.screen.back === true} finish={finishWords(studyLeft(o), studyAll(o), work)} />
+      <InHerHands stop={stop} o={o} better={betterOf(stop, parts.cards)} {...onHerTable(props.box.size)} />
       {shown !== null && (
         <PhoneSheet
           room={{ x: 0, y: PHONE.bar, w: props.box.size.w, h: props.box.size.h - PHONE.bar }}
@@ -753,10 +755,10 @@ export function PhoneStudy(props: Dressed) {
 }
 
 /** A card made better on this visit, in its place (views.tsx `studyPlaces`): its tab as the deck holds it now, marked. */
-function MadeTab(props: { readonly face: ReturnType<typeof faceOf>; readonly card: CardFaceView; readonly o: Observation; readonly r: Rect }) {
+function MadeTab(props: { readonly uid: number; readonly face: ReturnType<typeof faceOf>; readonly card: CardFaceView; readonly o: Observation; readonly r: Rect }) {
   const tip = useSaid(madeTip(props.face));
   return (
-    <span {...tip} role="img" aria-label={madeTip(props.face).title} style={box(props.r)}>
+    <span {...tip} {...studyPlace(props.uid)} role="img" aria-label={madeTip(props.face).title} style={box(props.r)}>
       <span style={{ ...TAB, width: "100%", height: "100%", opacity: 0.6 }}>
         <TabBody face={props.face} card={props.card} o={props.o} w={props.r.w} />
       </span>
@@ -765,8 +767,14 @@ function MadeTab(props: { readonly face: ReturnType<typeof faceOf>; readonly car
   );
 }
 
+/** How large a card stands on a phone while Ruth works on it, and where: over the middle of the page, for its tab is too small for it. */
+const onHerTable = (size: { readonly w: number; readonly h: number }) => {
+  const h = Math.min(290, size.h - PHONE.bar - 40);
+  return { w: Math.round(h / ASPECT), h, lifts: { x: size.w / 2, y: PHONE.bar + (size.h - PHONE.bar) / 2 + 8 } };
+};
+
 /** A card on Ruth's page: a tap, or a hold, opens it as it is with the card made better beside it. */
-function StudyTab(props: { readonly face: ReturnType<typeof faceOf>; readonly card: CardFaceView; readonly o: Observation; readonly r: Rect; readonly says: string; readonly off: boolean; readonly open: () => void }) {
+function StudyTab(props: { readonly uid: number; readonly face: ReturnType<typeof faceOf>; readonly card: CardFaceView; readonly o: Observation; readonly r: Rect; readonly says: string; readonly off: boolean; readonly open: () => void }) {
   const tip = useSaid({ title: props.face.title, line: `${props.face.text} ${props.says}` });
   const open = useRef(props.open);
   useLayoutEffect(() => void (open.current = props.open));
@@ -774,7 +782,7 @@ function StudyTab(props: { readonly face: ReturnType<typeof faceOf>; readonly ca
   useEffect(() => hold.stop, [hold]);
   return (
     <span onPointerDown={hold.down} style={{ display: "contents" }}>
-      <UiButton control={`study-${props.face.title}`} label={`Read ${props.face.title}`} tip={tip} onClick={props.open} style={{ ...box(props.r), ...TAB, ...(props.off ? SHORT : {}) }}>
+      <UiButton control={`study-${props.face.title}`} label={`Read ${props.face.title}`} tip={tip} attrs={studyPlace(props.uid)} onClick={props.open} style={{ ...box(props.r), ...TAB, ...(props.off ? SHORT : {}) }}>
         <TabBody face={props.face} card={props.card} o={props.o} w={props.r.w} />
       </UiButton>
     </span>

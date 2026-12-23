@@ -48,7 +48,7 @@ export const SOUNDS = [
   "thing.arrive", "thing.arrive.boss", "fight.start", "fight.won", "card.gain", "card.remove", "card.better",
   "trophy.take", "trophy.wake", "day.chalk", "act.up", "run.won", "run.lost",
   // What is done at a stop, asked for by its own beats (client/stops.ts)
-  "vend.coin", "vend.coil", "vend.drops", "chute.shuts",
+  "vend.coin", "vend.coil", "vend.drops", "chute.shuts", "read.line", "read.stamp",
   // How one page becomes the next
   "turn.swing", "turn.shutter", "turn.lights", "turn.opens", "turn.falls", "turn.shuts",
   // The last room's lines: a word of his and of hers, the terminal's window, its keys and hers
@@ -73,8 +73,8 @@ export const CUES: { readonly [K in GameEvent["e"]]: CueOf } = {
   cardGained: ["card.gain"],
   // Asked for by its beat (client/beats.tsx), for a stop has its own: the machine's chute shuts on it (client/stops.ts).
   cardRemoved: "silent",
-  // A card's better face: Ruth reads him its page in a Rest room (story 12).
-  cardUpgraded: ["card.better"],
+  // By its beat too: in a Rest room Ruth reads him its page, and stamps it (story 12).
+  cardUpgraded: "silent",
   handFull: ["ui.full"],
   hit: "picked",
   hp: "picked",

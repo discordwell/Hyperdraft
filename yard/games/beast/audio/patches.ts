@@ -715,6 +715,19 @@ export const PATCHES: { readonly [K in BeastSound]: Patch } = {
     s.chain(s.noise(0.1, 0.4), s.filter("bandpass", 620, 3, { to: 210, at: 0.1, until: 0.5 }), s.swell(0.1, 0.05, 0.15, 0.2, 0.3));
     thump(s, 0.42, 70, 0.12, 0.35);
   }, 1),
+  // Ruth's marker along a line of the page.
+  "read.line": fx(150, -12, (s) => {
+    s.burst({ at: 0, dur: 0.12, type: "bandpass", freq: s.vary(2300, 0.05), to: s.vary(3300, 0.05), q: 2.2, attack: 0.012, peak: 0.8 });
+    s.tone({ type: "sine", freq: s.vary(1850, 0.05), to: s.vary(2250, 0.05), at: 0.01, dur: 0.1, attack: 0.01, peak: 0.12 });
+  }),
+  // Her rubber stamp comes down on it: the blow on the table, the rubber off the paper, and an "aha" on two mallet notes.
+  "read.stamp": fx(620, -3, (s) => {
+    thump(s, 0, 105, 0.13);
+    s.burst({ at: 0, dur: 0.05, type: "lowpass", freq: 1500, q: 0.7, attack: 0.0008, peak: 0.9 });
+    s.burst({ at: 0.085, dur: 0.02, type: "bandpass", freq: s.vary(1250, 0.06), q: 4, attack: 0.002, peak: 0.4 });
+    s.modal(0.1, [{ f: 587.3, decay: 0.3, amp: 0.55 }, { f: 2308, decay: 0.1, amp: 0.12 }]);
+    s.modal(0.2, [{ f: 880, decay: 0.32, amp: 0.55 }, { f: 3458, decay: 0.1, amp: 0.12 }]);
+  }, 1),
 
   // ---- How one page becomes the next (client/turns.ts): what is heard is his camera
   // It swings round: the air past it, its head turning, and the stop.

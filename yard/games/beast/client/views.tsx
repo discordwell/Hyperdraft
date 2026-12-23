@@ -86,7 +86,7 @@ import { Storeroom } from "./storeroom.tsx";
 import { TraysIn, lampOver, trayCards, traysOf } from "./trays.tsx";
 import { RaisedFace, raisedOf } from "./raised.tsx";
 import { chapterAct, seamPictures } from "./seam.ts";
-import { StudyCard, studyFit, studyRows } from "./study.tsx";
+import { InHerHands, StudyCard, studyPlace, studyFit, studyRows } from "./study.tsx";
 import type { BeastObs, GlyphName, Model, Msg, Paid, Shape } from "./shape.tsx";
 import { ART, CONTROL, DRAWER, HERO, HERO_ART, VALUE, ZONE } from "./shape.tsx";
 import type { CardNumber } from "./table.tsx";
@@ -1033,6 +1033,9 @@ export function useShopParts(m: Model): { readonly parts: ReturnType<typeof shop
   return { parts: useStood(m, shopParts(m)), stop: stopNow(m) };
 }
 
+/** The better face of the card a step on Ruth's page stamps, as the page had it. */
+export const betterOf = (stop: Stop | null, cards: readonly Offered[]): CardFaceView | null => (stop?.on === "betters" ? (cards.find((c) => c.uid === stop.card)?.card ?? null) : null);
+
 /** What the machine does as this step is told, for `Machine`; `card`: the one that goes down its chute. */
 export function machineDoes(stop: Stop | null, trays: readonly Tray[], card: Dropped | null): Does | null {
   if (stop?.on === "takesOut") return { on: "takesOut", card };
@@ -1333,7 +1336,8 @@ export function useStood<T>(m: Model, now: T): T {
 }
 
 function Study(props: Dressed) {
-  const parts = studyParts(props.model);
+  const parts = useStood(props.model, studyParts(props.model));
+  const stop = stopNow(props.model);
   const places = useStudyPlaces(parts.cards, pageObs(props.model));
   const list = useRef<HTMLDivElement | null>(null);
   return (
@@ -1349,12 +1353,15 @@ function Study(props: Dressed) {
             <div ref={list} style={{ width: "100%", display: "flex", justifyContent: "center", ...(size.scrolls ? { flex: "0 1 auto", minHeight: 0, overflowY: "auto" } : { flex: "none" }) }}>
               <div className="row" data-zone="study" data-glide="" style={{ justifyContent: "center", flex: "none", flexWrap: "wrap", alignSelf: "flex-start", ...studyRows(size) }}>
                 {places.map((c) => (
-                  <StudyCard key={c.uid} card={c.card} uid={c.uid} o={o} k={c.k} made={c.made} w={size.w} h={size.h} />
+                  <span key={c.uid} {...studyPlace(c.uid)} style={{ display: "flex", flex: "none" }}>
+                    <StudyCard card={c.card} uid={c.uid} o={o} k={c.k} made={c.made} w={size.w} h={size.h} />
+                  </span>
                 ))}
               </div>
             </div>
             <ScrollMore list={list} name="study" bare />
             <Plain legal={parts.plain} back={o.screen.view === "study" && o.screen.back === true} finish={finishWords(studyLeft(o), studyAll(o), work)} />
+            <InHerHands stop={stop} o={o} better={betterOf(stop, parts.cards)} w={size.w} h={size.h} />
           </>
         );
       }}

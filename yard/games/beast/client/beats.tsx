@@ -944,9 +944,11 @@ function eventBeats(cue: EventCue, at: At): readonly Beat[] {
       return cardBeats(e, cue, at);
     case "turnStarted":
       return [{ beat: "turn", who: HERO }];
-    // A card gone, a trophy got and prize money paid, off a stop: one done at a stop has its own (stops.ts).
+    // A card gone or made better, a trophy got and prize money paid, off a stop: one done at a stop has its own (stops.ts).
     case "cardRemoved":
       return [{ beat: "sound", sound: "card.remove" }];
+    case "cardUpgraded":
+      return [{ beat: "sound", sound: "card.better" }];
     case "relic":
       return [{ beat: "sound", sound: "trophy.take" }];
     case "gold":
