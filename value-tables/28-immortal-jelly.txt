@@ -1,0 +1,26 @@
+commit 55c9bdaca, Hard, full health; the searching bot at 6000 steps a decision (at 50000 the same fights came out alike). 46 decks as the strongest player's sixty Hard runs brought them to Carmine (152a02963 and fa97a8f35), without the cards at home, their sources as the run had them. One place of each deck: a Rockfish, a Sea Pigs (the other uncommon of its cost) or an Immortal Jelly, on the same decks and seeds. Health lost, a lost fight counted as all 80.
+boss-3: 131 pairs
+   rockfish                   costs  42.7, lost  33, turns 9.1, cast in 62%, on the floor 0.8 times
+   sea-pigs                   costs  44.9, lost  42, turns 9.1, cast in 53%, on the floor 0.6 times; against rockfish  +2.2 +-2.9, lost there and won here 15, the other way 24
+   immortal-jelly             costs  38.8, lost  31, turns 9.0, cast in 65%, on the floor 1.9 times; against rockfish  -3.9 +-3.0, lost there and won here 17, the other way 15
+decks that held no jelly, boss-3: 92 pairs
+   rockfish                   costs  46.7, lost  24, turns 9.7, cast in 61%, on the floor 0.8 times
+   sea-pigs                   costs  46.1, lost  28, turns 9.4, cast in 53%, on the floor 0.6 times; against rockfish  -0.6 +-3.1, lost there and won here 10, the other way 14
+   immortal-jelly             costs  42.2, lost  25, turns 9.4, cast in 70%, on the floor 2.0 times; against rockfish  -4.5 +-3.6, lost there and won here 11, the other way 12
+decks that held one, boss-3: 39 pairs
+   rockfish                   costs  33.4, lost   9, turns 7.8, cast in 64%, on the floor 0.8 times
+   sea-pigs                   costs  42.0, lost  14, turns 8.3, cast in 54%, on the floor 0.7 times; against rockfish  +8.6 +-6.4, lost there and won here 5, the other way 10
+   immortal-jelly             costs  30.8, lost   6, turns 8.0, cast in 54%, on the floor 1.8 times; against rockfish  -2.6 +-5.3, lost there and won here 6, the other way 3
+a3-phantom: 69 pairs
+   immortal-jelly             costs  16.9, lost   4, turns 6.6, cast in 33%, on the floor 0.9 times; against rockfish  -2.5 +-2.5, lost there and won here 3, the other way 3
+   rockfish                   costs  19.4, lost   4, turns 6.7, cast in 55%, on the floor 0.7 times
+   sea-pigs                   costs  19.5, lost   3, turns 6.8, cast in 30%, on the floor 0.3 times; against rockfish  +0.1 +-2.4, lost there and won here 2, the other way 1
+a3-wavers: 69 pairs
+   immortal-jelly             costs   0.8, lost   0, turns 5.4, cast in 19%, on the floor 0.4 times; against rockfish  -0.1 +-0.4, lost there and won here 0, the other way 0
+   rockfish                   costs   0.9, lost   0, turns 5.4, cast in 32%, on the floor 0.3 times
+   sea-pigs                   costs   0.9, lost   0, turns 5.5, cast in 12%, on the floor 0.1 times; against rockfish  -0.0 +-0.4, lost there and won here 0, the other way 0
+a3-phantom+a3-wavers: 138 pairs
+   immortal-jelly             costs   8.8, lost   4, turns 6.0, cast in 26%, on the floor 0.7 times; against rockfish  -1.3 +-1.3, lost there and won here 3, the other way 3
+   rockfish                   costs  10.2, lost   4, turns 6.0, cast in 43%, on the floor 0.5 times
+   sea-pigs                   costs  10.2, lost   3, turns 6.1, cast in 21%, on the floor 0.2 times; against rockfish  +0.0 +-1.2, lost there and won here 2, the other way 1
+jelly against sea pigs, Carmine: -6.1 +-2.6 (131 pairs); jelly against rockfish in the 85 fights where it was cast -8.8 +-3.4

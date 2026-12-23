@@ -254,3 +254,7 @@ Two copies against two Rockfish in their place, random Act 2 decks of the card's
 ## 00:05 (23 Dec) A table thrown away: decks with their sources twice
 - players/decks.ts `deckOf` lays the plain sources of a deck itself (plainSources). carmdecks, actdecks and holddecks gave it the run's cards WITH the seven plain sources, so every deck drew 14 of 29: jelly-boss, jelly-two and jelly-boss5/6 of 23:30 to 23:58 are worthless (Carmine cost 55 and won 44%); nothing was reported from them. What gave it away: the same decks lost to him 24% in their own runs. Checked since: 46 of 46 decks are the run's own, card for card.
 - The search is as fast at 6000 steps a decision as at 50000 in these fights: the cap is seldom met. slot.sh runs with --steps 50000 from here on (the strongest player's).
+
+## 00:41 Immortal Jelly (value-tables/28), pairs begun
+- 55c9bdaca: against Carmine -3.9 +-3.0 for a Rockfish, -6.1 +-2.6 for Sea Pigs (131 pairs); Four Ribbons -2.5 +-2.5; They're Not Waving -0.1. In my own sixty runs 12 of 41 winners held it and 1 of 9 who fell in Act 3: the same leaning as the players', and it is mostly who drafts it. No change proposed.
+- pairsA (w3): sail-boss 23000, sail-mid 22000. pairsB (w1): rod-boss 25000, rod-mid 24000. Commit 7c8025904. Then Ventworm: /tmp/worm2.jsonl and worm3.jsonl (21 decks each that held it, 18 and 20 practised), --practised, ways as-it-is, rockfish, spawn-and-die; a2-blackfish, a2-fangtooth, boss-3.

@@ -18,3 +18,6 @@
 - Regular: strong 13.2 +-3.4 (27 of 28), 18.8 +-3.8 (26 of 26), 24.4 +-5.2 (22 of 24); looks 19.7 +-4.3 (26 of 28), 35.5 +-4.0 (25 of 26), 56.7 +-5.4 (13 of 24).
 - The players' first 23 runs on 2871a0047 (lead, 22:41): 13 won, Carmine 48 health and ended 9 of 22, Glim 27 and 1, Broadbill 11 and none. The lead has the numbers of boss-1 and boss-3 now.
 - 22:48 pelagic/screen is 74a4d1495 with the mended test of a full water.
+
+# The maker of the three bosses, from 00:18 UTC 23 December (addendum 66)
+- 00:20 begun in ~/wt/bosses on c18f6ae2d (= pelagic/screen). Worst first: the players' faults (B1-6, G1-7, C1-7, the page's P1), then numbers and turning points: Broadbill's frenzy is milder than his sword; Glim's mouth never frightens; Carmine's second body is the same turn each time.
