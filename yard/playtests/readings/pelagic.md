@@ -1,4 +1,4 @@
-# Pelagic: the build of 23 December 2026, 03:10 (8053f23db, not hosted yet), read by 04:30
+# Pelagic: the build of 23 December 2026, 03:10 (8053f23db, not hosted yet), read by 04:28
 
 - **A strong human should win nine runs in ten or more on Hard.** Our strongest test player won 28 of 30 runs when it went boldly over the map, so 79 to 98 in 100. The player with a person's habits won 23 of the same 30 (59 to 88).
 - **The road decides, more than the fights.** The same strong player on a careful road, resting where it is hurt and passing by most hard hunts, won 20 of the 30.
