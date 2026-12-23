@@ -88,8 +88,10 @@ export const CHART: MapRules = {
   rows: 11,
   width: [2, 4],
   // The chart is shown before every stop, the one way on among them, and waits for the player's press. Regression (a
-  // player's look, 2026-12-21): the train went by itself to the water, the last shop and the Devil.
-  waits: ["rooms"],
+  // player's look, 2026-12-21): the train went by itself to the water, the last shop and the Devil. Regression (a
+  // player's look, 2026-12-23): a new act went into its first fight with its chart unseen, and a card given to the Berth
+  // there started that fight. The run's own first fight still opens from Buck's answer.
+  waits: ["rooms", "acts"],
   spacing: {
     through: { 0: "open", 10: "water" },
     beforeLast: ["water"],
