@@ -201,7 +201,15 @@ export const readKey = (key: string): { readonly end: End; readonly to: number }
 };
 
 /** What one of each that holds for the whole fight is worth to the test players, in points of health. */
-const EACH: Readonly<Record<Stay, number>> = { far: 3, rock: 6, straps: 6, round: 6, tune: 2, tuneUp: 1.5, hit: 3, high: 8, near: 2, worn: 4, wornHold: 3 };
+const EACH: Readonly<Record<Stay, number>> = { far: 2, rock: 4, straps: 4, round: 4, tune: 1.2, tuneUp: 1, hit: 2, high: 5, near: 1.2, worn: 2.5, wornHold: 2 };
+/** What next turn could take off them all by hand: one end let right down, the other two rungs up, and whoever is on it or about to get on rides that way. */
+function ride(f: Fight): number {
+  const by = (e: End): number => {
+    const steep = Math.min(f.reach[other(e)], f.h[other(e)] + 2) - f.floor[e] - 1;
+    return people(f).filter(isSomebody).reduce((n, w) => ((at) => n + Math.max(0, Math.min(w.want, steep * (e === 0 ? at + 1 : PLACES - at))))(w.place >= 0 ? w.place : w.side === 0 ? 0 : PLACES - 1), 0);
+  };
+  return Math.max(by(0), by(1));
+}
 
 export const door: FightDoor<Fight> = {
   start({ seed, foes, deck, health: left, healthMax, rules, own }) {
@@ -270,12 +278,14 @@ export const door: FightDoor<Fight> = {
     fresh(later);
     for (const w of later.who) if (w.place >= 0) w.plan = null;
     turnOver(later, null);
-    const lies = (g: Fight): number => Math.min(g.h[0] - g.floor[0], g.h[1] - g.floor[1]);
-    let v = 5 * health(f) + 1.6 * lies(f) + 0.8 * (f.h[0] + f.h[1]) + (later.down !== null ? -14 : 3 * lies(later) + 2 * health(later));
-    v -= 2.5 * Math.abs(slope(f)) + 5 * (f.floor[0] + f.floor[1]);
-    // Whoever hangs from the low end or stands under it is out of reach: nothing slides him anywhere.
-    const low = slope(f) > 0 ? 0 : 1;
-    for (const w of f.who) v -= isThing(w) ? 0.4 : 4 + w.want * 0.35 + (w.place < 0 && w.side === low && Math.abs(slope(f)) >= KINDS[w.id]!.grip ? 5 : 0);
+    // Height is there to be let go: the first four rungs of it count, and what is hoarded over them hardly does.
+    const high = (n: number): number => Math.min(n, 4) + 0.4 * Math.max(0, n - 4);
+    const lies = (g: Fight): number => high(Math.min(g.h[0] - g.floor[0], g.h[1] - g.floor[1]));
+    let v = 5 * health(f) + 0.8 * lies(f) + 0.6 * (high(f.h[0]) + high(f.h[1])) + (later.down !== null ? -6.5 : 1.2 * lies(later) + 1.8 * health(later));
+    v += 0.055 * ride(f) - 1.3 * Math.abs(slope(f)) - 6 * (f.floor[0] + f.floor[1]);
+    // Whoever hangs from the low end or stands under it is out of reach: nothing slides him anywhere. Where one of them is all there is to it, the rest count for little.
+    const low = slope(f) > 0 ? 0 : 1, chief = f.who.some((w) => KINDS[w.id]!.chief);
+    for (const w of f.who) v -= isThing(w) ? 0.5 : (chief && !KINDS[w.id]!.chief ? 0.35 : 1) * (5 + w.want * 0.32) + (w.place < 0 && w.side === low && Math.abs(slope(f)) >= KINDS[w.id]!.grip ? 5.5 : 0);
     for (const e of ENDS) v += (f.prop[e] > 0 ? 3 : 0) - 1.5 * f.owe[e];
     return v + (Object.keys(EACH) as Stay[]).reduce((n, what) => n + EACH[what] * f.stay[what], 0);
   },
