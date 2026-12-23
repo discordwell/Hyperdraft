@@ -22,6 +22,20 @@ const disc = (p: Piece, color: number, x: number, y: number, z: number, wide: nu
 const post = (p: Piece, color: number, x: number, y: number, z: number, foot: number, top: number, high: number, tilt = 0): void => p.shape(color, new THREE.CylinderGeometry(top, foot, high, 28), x, y + high / 2, z, tilt);
 /** A round thing lying across. */
 const tube = (p: Piece, color: number, x: number, y: number, z: number, starts: number, ends: number, long: number, tilt = 0): void => p.shape(color, new THREE.CylinderGeometry(ends, starts, long, 28).rotateZ(-PI / 2), x + long / 2, y, z, tilt);
+/** A thing turned on a lathe, standing on `y`: its outline from the foot up, as how wide and how high. */
+const turned = (p: Piece, color: number, outline: readonly (readonly [wide: number, up: number])[], y = 0): void => p.shape(color, new THREE.LatheGeometry(outline.map(([r, up]) => new THREE.Vector2(r, up)), 64), 0, y, 0);
+/** A biscuit with a crimped edge and its row of holes, its face to us before `at` lays it down. */
+const baked = (p: Piece, wide: number, thick: number, at: THREE.Matrix4): void => {
+  const crimped = (r: number, t: number): THREE.BufferGeometry => {
+    const g = new THREE.CylinderGeometry(r * .97, r, t, 96, 1), at3 = g.getAttribute("position");
+    for (let i = 0; i < at3.count; i++) { const [x, z] = [at3.getX(i), at3.getZ(i)], far = Math.hypot(x, z), k = far < r * .5 ? 1 : 1 + .055 * cos(16 * Math.atan2(x, z)); at3.setXYZ(i, x * k, at3.getY(i), z * k); }
+    return g.rotateX(PI / 2);
+  };
+  p.shape(card, crimped(wide, thick).applyMatrix4(at), 0, 0, 0);
+  p.shape(wood, crimped(wide * .76, thick * .3).translate(0, 0, thick * .5).applyMatrix4(at), 0, 0, 0);
+  p.shape(card, crimped(wide * .68, thick * .3).translate(0, 0, thick * .56).applyMatrix4(at), 0, 0, 0);
+  for (let k = 0; k < 7; k++) { const [x, y] = k === 6 ? [0, 0] : [sin(k * TAU / 6) * wide * .38, cos(k * TAU / 6) * wide * .38]; p.shape(ink, new THREE.CylinderGeometry(wide * .06, wide * .06, thick * .3, 10).rotateX(PI / 2).translate(x, y, thick * .62).applyMatrix4(at), 0, 0, 0); }
+};
 /** A stand's three legs under `y`. */
 const legs = (p: Piece, color: number, y: number, high: number): void => { for (const [a, z] of [[-.5, 4], [.5, 4], [0, -8]] as const) p.box(color, sin(a) * high * .5, y - high / 2, z, 3, high * 1.08, 3, a); };
 /** Lines of writing, one under another. */
@@ -53,7 +67,20 @@ const TURN = -.5, NOD = .24;
 const TROPHIES: Readonly<Record<string, Trophy>> = {
   // ---- common
   chalk: [(p) => { p.shape(chalk, new THREE.CylinderGeometry(9, 9.6, 84, 30), 0, 0, 0); p.ball(chalk, 1, 42, 0, 8.6, 3.4, 8.6); post(p, cream, 0, -38, 0, 10.6, 10.6, 34); for (const up of [-34, -8]) p.ring(teal, 0, up, 0, 10.7, 1, PI / 2); for (const [x, y] of [[17, 38], [22, 31], [15, 48]] as const) p.ball(chalk, x, y, 4, 2.4); }, -.3, .2, -.75],
-  biscuit: [(p) => { post(p, blue, 0, -20, 0, 36, 36, 34); for (const up of [-19, 13]) p.ring(gold, 0, up, 0, 36, 2, PI / 2); post(p, ink, 0, 13, 0, 33, 33, 1); for (let k = 0; k < 7; k++) { const a = k * 2.4, x = sin(a) * 17, z = cos(a) * 17; p.shape(k % 2 === 0 ? card : wood, new THREE.CylinderGeometry(12, 12, 5, 26).rotateX(PI / 2 - .5 + (k % 3) * .3), x, 17 + (k % 3) * 3, z, (k % 3 - 1) * .4); } disc(p, cream, 0, -3, 35, 12, 4); p.ball(chalk, 0, -3, 38, 6, 6, 2); }, -.3, .5],
+  // 2026-12-23: a pressed tin, its lid on, and one that was taken out before.
+  biscuit: [(p) => {
+    turned(p, blue, [[0, 0], [38, 0], [40, 2], [40, 7], [38.4, 8.6], [38.4, 10], [40, 11.6], [40, 36], [38.4, 37.6], [38.4, 39], [40, 40.6], [40, 48]]);
+    for (const [up, wide, thick] of [[1.6, 40, 1.8], [9.3, 39, 1.1], [38.3, 39, 1.1]] as const) p.ring(gold, 0, up, 0, wide, thick, PI / 2);
+    for (let k = 0; k < 26; k++) { const a = k * TAU / 26; if (cos(a) < .86) for (const [up, r] of [[23.8, 3.4], [16.4, 1.7], [31.2, 1.7]] as const) p.shape(k % 2 === 0 || up !== 23.8 ? gold : pale, new THREE.SphereGeometry(1, 14, 8).scale(r * .8, r * 1.3, 1.4).translate(0, 0, 39.8).rotateY(a), 0, up, 0); }
+    p.ball(gold, 0, 23.8, 30, 22, 14.4, 11.4); p.ball(cream, 0, 23.8, 30.6, 20, 12.6, 11.8); baked(p, 9.6, 3, new THREE.Matrix4().makeTranslation(0, 23.8, 42.4));
+    // The lid: its skirt over the tin's neck, a rolled edge, a step up to its pressed top.
+    turned(p, blue, [[41.4, 0], [42.4, .8], [42.4, 11], [41.4, 13], [38, 14.4], [34.6, 14.6], [33.4, 17], [30.6, 18.4], [0, 20]], 45);
+    p.ring(gold, 0, 46, 0, 42.2, 1.8, PI / 2); p.ring(gold, 0, 60, 0, 35.4, 1.5, PI / 2);
+    for (let k = 0; k < 20; k++) p.ball(gold, sin(k * TAU / 20) * 26, 63.8, cos(k * TAU / 20) * 26, 1.9, 1.1, 1.9);
+    p.shape(cream, new THREE.CylinderGeometry(18.6, 19.4, 1.8, 48), 0, 64.4, 0); baked(p, 14.4, 3.4, new THREE.Matrix4().makeRotationX(-PI / 2).setPosition(0, 66, 0));
+    // The one beside it, leaning on the tin.
+    baked(p, 17, 6, new THREE.Matrix4().makeRotationFromEuler(new THREE.Euler(-.42, .5, 0, "YXZ")).setPosition(30, 15.4, 42)); for (const [x, z, r] of [[3, 52, 1.9], [9, 57, 1.3], [48, 47, 1.6]] as const) p.ball(card, x, r * .7, z, r, r * .8, r);
+  }, -.3, .42],
   ring_light: [(p) => { p.ring(black, 0, 34, -4, 30, 7); p.ring(glow, 0, 34, 1, 30, 6); post(p, steel, 0, -34, -4, 2.4, 2.4, 40); legs(p, black, -26, 32); p.box(black, 0, 34, -2, 15, 27, 4); p.box(pool, 0, 34, .4, 12, 23, 2); p.box(steel, 0, 13, -3, 4, 16, 3); }, -.4, .1],
   stunt_mat: [(p) => { for (const up of [-9, 9]) { p.box(up > 0 ? blue : navy, 0, up, 0, 92, 17, 60); for (const side of sides) p.box(white, side * 34, up, 0, 7, 17.6, 60.6); } for (const a of [.6, -.6]) p.shape(lemon, new THREE.BoxGeometry(44, 2, 9).rotateY(a), 0, 18, 0); p.cord(black, 2.4, [-11, 6, 30], [-9, -1, 36], [9, -1, 36], [11, 6, 30]); }, -.55, .5],
   boombox: [(p) => {
