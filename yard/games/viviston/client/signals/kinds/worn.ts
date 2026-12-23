@@ -2,6 +2,7 @@
 // for by the lead, 2026-12-23). A skin is made once for each part, in the part's own place, and lies over its colours, so it goes with it.
 
 import type { G } from "../scene.ts";
+import { SPENDS } from "../scene.ts";
 
 const SIDE = 256;
 let tile: HTMLCanvasElement | null = null, row = 0;
@@ -66,8 +67,6 @@ export function worn(g: G, name: string, box: Box, shape: (g: G) => void, edge: 
   g.drawImage(skin, box.x, box.y, box.w, box.h);
 }
 let scrap: G | null = null;
-/** Its making takes so long of every picture, ms: none is late for it, and it still begins soon. */
-const SPENDS = 2.5;
 /** Makes the skins of what `draw` draws, some in every picture; true: they are all there. */
 export function skinned(draw: (g: G) => void): boolean {
   until = performance.now() + SPENDS; made = 0; lacks = false;
