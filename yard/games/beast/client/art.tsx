@@ -37,6 +37,7 @@ import { box, ellipse, flat, n, poly, stroke, svg } from "./lines.ts";
 import type { RoomSet } from "./sets.ts";
 import { NEAR_FOOT, drawSet, edgesOver, frontOf, hornIn, lightOf, loudspeaker, setOf, shadowUnder } from "./sets.ts";
 import { PALETTE } from "./skin.tsx";
+import { CAGE_BODY } from "./shares.ts";
 import { CONTAINMENT, drawnRoom } from "./skin/drawn-room.ts";
 import { DIRECTOR, PORTER, SMUDGE } from "./skin/names.ts";
 import { cardPictured, drawnPicture } from "./skin/pictures.ts";
@@ -1452,8 +1453,8 @@ const openCage = (size: Size, bent: CageBent = { bow: 0, gate: 1 }): string => {
   const lw = Math.max(1.5, w * 0.014);
   const rail = Math.max(5, h * 0.07);
   const bar = Math.max(5, w * 0.075);
-  // The body takes the left four fifths; the gate stands open in the last fifth.
-  const bw = w * 0.8;
+  // The body takes the left of the box; the gate stands open in the rest.
+  const bw = w * CAGE_BODY;
   // Bowed, each bar's middle goes out from the cage's own, the outer ones furthest, and the top goes up over them.
   const lift = -h * 0.1 * bent.bow;
   const top = inked(bent.bow === 0 ? box(lw, lw, bw - 2 * lw, rail) : `M${n(lw)} ${n(lw)}Q${n(bw / 2)} ${n(lw + 2 * lift)} ${n(bw - lw)} ${n(lw)}v${n(rail)}Q${n(bw / 2)} ${n(lw + rail + 2 * lift)} ${n(lw)} ${n(lw + rail)}Z`, PALETTE.steel, lw);
