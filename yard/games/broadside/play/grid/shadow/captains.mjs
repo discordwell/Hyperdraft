@@ -24,7 +24,7 @@ export const CAPTAINS = [[
     ...comes(5, like('salvo', { near: 5, pull: 3, care: 7, bite: 13, salvo: 10, alone: 2, ram: 30, wish: { meet: 14 } })),
     does: 'He stays far off and sends torpedoes, the slow ones first.',
     asks: 'Keep flights at home for his torpedoes, or be somewhere else when they arrive. One a turn leaves his bow, straight ahead: do not stay before it.',
-    deck: [...n(2, 'slow2', 'torpedo2', 'corvette'), ...n(1, 'slow', 'torpedo', 'spread', 'corvette2', 'frigate', 'gun')] },
+    deck: [...n(2, 'slow', 'torpedo', 'corvette'), ...n(1, 'slow2', 'torpedo2', 'spread', 'corvette2', 'frigate', 'gun')] }, // one strong torpedo of each kind (23 December): with two he cost whoever met him first 7.4 of 12, and half of those runs ended there
   { id: 'fullside', name: 'Full Side', hull: 11, parts: ['gundeck'], temper: like('wall', { near: 5, pull: 3, nerve: 0.3, wish: { along: 14, closed: 10 } }), far: 2, at: [0, 10, 0], rubble: [...rock(8, 5), ...rock(13, -4)],
     ...comes(5, like('wall', { near: 4, pull: 5, care: 7, bite: 12, guns: 4, ram: 30, wish: { along: 24, closed: 8, meet: 14 } })),
     does: 'He goes along beside you. Within three spaces his guns go off every turn.',
@@ -99,7 +99,7 @@ export const CAPTAINS = [[
     does: 'He begins behind you, where you have no armor, and wants to stay there.',
     asks: 'He begins behind you, where you have no armor, and wants to stay there. Swing at once, or lay mines for him.',
     deck: [...n(3, 'gun2', 'bombers2'), ...n(2, 'corvette2', 'torpedo2', 'frigate2'), ...n(1, 'over', 'ahead2', 'tug2', 'mine2')] },
-  { id: 'onepass', name: 'Second Pass' /* he comes round since 23 December; before, he went by once: One Pass */, hull: 9, parts: ['telegraph', 'magazine', 'rail', 'deck2'], temper: like('wall', { near: 6, pull: 0.8, guns: 5, ram: 8, bow: 2, stern: 18, wish: { fast: 8, gone: 30 } }), far: 3, at: [22, 9, 2], mass: [9, -5],
+  { id: 'onepass', name: 'Second Pass' /* he comes round since 23 December; before, he went by once: One Pass */, hull: 9, parts: ['telegraph', 'magazine', 'rail', 'deck2'], temper: like('wall', { near: 4, pull: 2, guns: 5, ram: 8, bow: 2, stern: 18, wish: { fast: 8, gone: 30 } }) /* he goes by close (23 December): six spaces off he cost 2.8 of 12 where he costs 3.3 now, and no other deck did it */, far: 3, at: [22, 9, 2], mass: [9, -5],
     ...comes(5, like('wall', { near: 5, pull: 3, care: 9, guns: 4, bow: 0, stern: 14, ram: 20, wish: { along: 18, fast: 6 } })),
     does: 'He goes past you fast, with all he has, and then he comes round.',
     asks: 'He goes past you fast with all he has, and from turn five on he comes round. Hit him as he goes by, and have something left for when he is back.',

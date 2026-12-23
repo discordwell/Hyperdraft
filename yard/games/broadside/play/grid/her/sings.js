@@ -25,11 +25,14 @@ const pump = (at, k, o = {}) => [{ what: 'pump', at: at + sway(0.02), k, high: 1
 const strokes = (his, at, k, o = {}) => rows(his.n, (j) => ({ what: 'stroke', at: at + j * his.gap + sway(0.015), k: k * (0.75 + 0.25 * j / his.n), high: his.rate, comes: true, p: 0.25, ...o }))
 const torch = (at, p) => ({ what: 'torch', at, k: 0.42 + 0.12 * r(), high: 0.9 + 0.2 * r(), low: 5200, p }), arc = (at, p, k = 1) => ({ what: 'arc', at, k: k * (0.18 + 0.1 * r()), high: 0.85 + 0.25 * r(), low: 5600, p }), lowered = (at, p) => [{ what: 'lowered', at, k: 0.5, high: 0.85 + 0.2 * r(), low: 1500, p }]
 
+/** The Dense Ring is full of rubble, and now and then a piece of it raps on her: once, or it skips along her, each time softer, and goes on. It is heard there and nowhere else, whatever else is played */
+const rubble = () => along(3 + 9 * r(), [11, 22], (at) => { const n = 1 + Math.floor(3.6 * r() ** 1.4), high = 0.5 + 0.55 * r(), k = 0.2 + 0.1 * r(), way = r() < 0.5 ? 1 : -1, gap = 0.26 + 0.3 * r(), p = way * (0.5 + 0.4 * r()); return rows(n, (j) => ({ what: 'rap', at: at + gap * j * (1 - 0.09 * j) + sway(0.02), k: k * 0.62 ** j, high: high * (1 + 0.07 * j), low: 1900 - 250 * j, p: p - way * 0.42 * j })) })
+
 /** What lies under a captain, in one of three ways: evenly; two close together, and then a long wait; or slower and slower until he begins again */
 const his = [
-  (h, k) => along(1, [5.4, 6.8], (at) => [...strokes(h, at, k), ...strokes(h, at + 2.9 + sway(0.2), k * 0.9, { near: 0.55 })]),
-  (h, k) => along(0.5, [9.5, 11.5], (at) => [...strokes(h, at, k), ...strokes(h, at + 3 + sway(0.2), k * 0.9), ...strokes(h, at + 6.2 + sway(0.3), k * 0.8, { near: 0.5 })]),
-  (h, k) => along(1.5, [17, 20], (at) => [0, 3.6, 8, 13.4].flatMap((d, i) => [...strokes(h, at + d + sway(0.15), k * (1 - 0.08 * i)), ...(i < 3 ? strokes(h, at + d + 1.9 + 0.3 * i, k * 0.8, { near: 0.6 }) : [])])),
+  (h, k) => along(0.4, [4.4, 5.2], (at) => [...strokes(h, at, k), ...strokes(h, at + 2.3 + sway(0.2), k * 0.9, { near: 0.35 })]),
+  (h, k) => along(0.4, [8.8, 10], (at) => [...strokes(h, at, k), ...strokes(h, at + 2.5 + sway(0.2), k * 0.9), ...strokes(h, at + 5.1 + sway(0.3), k * 0.65)]),
+  (h, k) => along(0.4, [15.4, 16.6], (at) => [0, 2.9, 6.6, 11.2].flatMap((d, i) => [...strokes(h, at + d + sway(0.15), k * (1 - 0.08 * i)), ...(i ? strokes(h, at + d + 1.8 + 0.3 * i, k * 0.8, { near: 0.35 }) : [])])),
 ]
 /** What only one who is pressed hears: a tone a narrow step beside the others, so the two of them grate, and her length that gives under it */
 const tight = (high) => [...along(1, [6.5, 9], (at) => tone(at, 7, high * (r() < 0.5 ? 1.0595 : 0.9439), 0.42, 1500, { hot: 0.9, up: 2, p: sway(0.6) })), ...along(3 * r(), [3.5, 6.5], (at) => ({ what: 'creak', at, k: 0.22 + 0.16 * r(), high: 0.6 + 0.25 * r(), low: 1000, p: sway(0.9), hot: 0.9 }))]
@@ -91,7 +94,7 @@ export function singer({ A, made, out, lowest, now, ahead }) {
   function fill() {
     const p = here; if (!p?.ways || !made.bowed) return; const t = now(); p.from ??= t - p.at; p.done ??= p.at; const till = t - p.from + ahead
     while (p.done < till) {
-      const n = Math.floor(p.done / ROUND), round = n * ROUND, a = p.done - round, b = Math.min(ROUND, till - round); if (p.nth !== n) { p.nth = n; p.score = p.ways()(p.his) }
+      const n = Math.floor(p.done / ROUND), round = n * ROUND, a = p.done - round, b = Math.min(ROUND, till - round); if (p.nth !== n) { p.nth = n; p.score = [...p.ways()(p.his), ...(act === 1 ? rubble() : [])] }
       for (const n of p.score) { const on = n.at >= a && n.at < b, into = p.fresh && n.at < a && n.at + (n.sec ?? 0) > a + 1; if (!on && !into || (n.near ?? 0) > near && hot < 0.9 || (n.hot ?? 0) > hot || n.cool && hot > 0.1) continue; const at = p.from + round + n.at; note(n, Math.max(at, t), into ? a - n.at : Math.max(0, t - at), p) }
       p.fresh = false; p.done = round + b
     }

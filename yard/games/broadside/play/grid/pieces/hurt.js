@@ -23,8 +23,8 @@ export function begin(space, { phone = false, calm = false } = {}) {
     fragmentShader: `varying vec3 vN, vC; uniform vec3 uSun; ${FLAT} void main(){ gl_FragColor = vec4(tone(back(vC), normalize(vN), uSun, 1.0), 1.0); }` }), MOST)
   plates.instanceColor = new T.InstancedBufferAttribute(new Float32Array(MOST * 3), 3); plates.frustumCulled = false; plates.count = 0; space.scene.add(plates)
 }
-/** p: the ship. x, y, z: where, in its own frame. out: [{ x, y, z }] the parts it burns out, in the order in which they go. n: how much it costs. held: armor, a gun or a Tug took it, or a part of it; lost: and that was its last. step: seconds from one part to the next; breaks: { x: [where along it], at: seconds } a great ship that is lost breaks there (../her/wreck.js); burst: { what, lost, s } the bay that goes up, what lay in it, and to which side it is open; armor: she threw all of it off */
-export function take(p, { x, y = 24, z, out = [], step = STEP, breaks = null, burst = null, armor = false }, { n = 0, held = false, lost = false } = {}) { all.push({ p, x, y, z, out, step, breaks, burst, armor, n: Math.max(n, out.length), held, lost, t0: clock, seed: n0++ % 97 }) }
+/** p: the ship. x, y, z: where, in its own frame. out: [{ x, y, z }] the parts it burns out, in the order in which they go. n: how much it costs. held: armor, a gun or a Tug took it, or a part of it; lost: and that was its last. step: seconds from one part to the next; breaks: { x: [where along it], at: seconds } a great ship that is lost breaks there (../her/wreck.js); burst: { what, lost, s } the bay that goes up, what lay in it, and to which side it is open; armor: she threw all of it off; between: it goes off between two bows */
+export function take(p, { x, y = 24, z, out = [], step = STEP, breaks = null, burst = null, armor = false, between = false }, { n = 0, held = false, lost = false } = {}) { all.push({ p, x, y, z, out, step, breaks, burst, armor, between, n: Math.max(n, out.length), held, lost, t0: clock, seed: n0++ % 97 }) }
 export const clear = () => { all = [] }
 export const busy = () => all.some((e) => clock - e.t0 < 1 + e.out.length * STEP)
 
@@ -45,6 +45,7 @@ export function frame(seconds, { light }) {
   clock = seconds; plates.count = 0; all = all.filter((e) => clock - e.t0 < (e.burst ? LONG : LAST + e.out.length * STEP) && e.p.parent)
   for (const e of all) {
     const t = clock - e.t0, at = (x, y, z) => e.p.sway.localToWorld(V(x, y, z)), w = at(e.x, e.y, e.z), a = -e.p.rotation.y, s = Math.sign(e.z) || 1, end = Math.abs(e.x) > 140 && Math.abs(e.z) < 26, c = Math.cos(a), q = Math.sin(a), d = end ? [c * Math.sign(e.x), q * Math.sign(e.x)] : [-q * s, c * s] // away from the ship there
+    if (e.between) squeezed(e, t, w, d, light)
     if (e.armor) throwsOff(e, t, w, d, light); else if (e.burst) { bursts(e, t, w, d, light, at); goes(e, t, d, light, at) } else { if (e.held) held(e, t, w, d, light); if (!e.held || e.n > 0) lands(e, t, w, d, light, at) }
   }
   plates.visible = plates.count > 0; plates.instanceMatrix.needsUpdate = plates.instanceColor.needsUpdate = true
@@ -53,6 +54,12 @@ function lands(e, t, w, d, light, at) {
   const big = Math.sqrt(Math.max(1, e.n)), colors = PLATES[e.p.side] ?? PLATES.you, shot = e.p.side === 'you' ? INK.foeShot : INK.hersShot, f = Math.max(0, 1 - t / 0.42), size = (30 + 16 * big) * k
   light.glow(w, size, shot, f); light.glow(V(w.x, w.y + 2, w.z), size * 0.62, INK.fire, f * f * 1.2); sparks(light, w, d, 0.55, 8 + 3 * e.n, 90 + 24 * big, t, e.seed, INK.fire, 3); thrown(w, d, 0.6, 8 + 6 * e.n, 26 + 8 * big, t, e.seed, colors)
   goes(e, t, d, light, at)
+}
+/** It goes off between two bows that touch: a hard white seam between them, and all of it comes out to both sides */
+function squeezed(e, t, w, d, light) {
+  const f = flash(t, 0.10, 0.20), far = 60 + 95 * smooth(0, 0.14, t), shot = e.p.side === 'you' ? INK.foeShot : INK.hersShot, o = V(w.x + d[0] * 16, w.y + 6, w.z + d[1] * 16), out = (s, a, r) => V(o.x + (-d[1] * s * Math.cos(a) + d[0] * Math.sin(a)) * r, o.y, o.z + (d[0] * s * Math.cos(a) + d[1] * Math.sin(a)) * r)
+  if (f > 0) for (const s of [-1, 1]) { light.streak(out(s, 0, far), o, 46 * k * f, shot, 1, 0.02); light.streak(out(s, 0, far * 0.86), o, 28 * k * f, INK.fire, 1, 0.02); for (const a of [-0.3, 0.3]) light.streak(out(s, a, far * 0.6), o, 15 * k * f, INK.fire, 1, 0.02) }
+  for (const s of [-1, 1]) { const side = [-d[1] * s, d[0] * s]; sparks(light, o, side, 0.35, 9, 260, t, e.seed + s, INK.fire, 3); thrown(o, side, 0.4, 9, 46, t, e.seed + 5 * s, PLATES[e.p.side] ?? PLATES.you) }
 }
 /** its parts burn out one after another, outward from where it struck */
 function goes(e, t, d, light, at) {

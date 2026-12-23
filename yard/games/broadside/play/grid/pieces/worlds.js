@@ -5,6 +5,9 @@ import { U } from '../her/look.js'
 import { INK, vec } from './palette.js'
 
 export const flat = (name, vertexShader, fragmentShader, more = {}) => { const m = new T.ShaderMaterial({ toneMapped: false, uniforms: { ...U, ...more.uniforms }, vertexShader, fragmentShader, ...more.with }); m.name = name; return m }
+/** Empty space and its stars, behind everything. */
+export const stars = () => { const m = new T.Mesh(new T.PlaneGeometry(2, 2), flat('stars', 'void main(){ gl_Position = vec4(position.xy, 1.0, 1.0); }', `uniform float uDots; float hash(vec2 p){ p = fract(p*vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x*p.y); }
+  void main(){ vec2 q = gl_FragCoord.xy/(uDots*46.0), i = floor(q); float h = hash(i), r = h > 0.93 ? 1.5 : 0.9; vec2 o = (fract(q) - 0.5 - 0.7*(vec2(hash(i + 3.1), hash(i + 9.7)) - 0.5))*46.0; gl_FragColor = vec4(mix(${vec(INK.space)}, ${vec(INK.star)}, step(0.60, h)*(h > 0.93 ? 0.95 : 0.45)*smoothstep(r + 0.5, r - 0.5, length(o))), 1.0); }`, { uniforms: { uDots: { value: 1 } }, with: { depthTest: false, depthWrite: false } })); m.renderOrder = -90; m.frustumCulled = false; return m }
 /** Under a board all of it is dark, and its lit side the most: what is left of its light. (The look hand has the last word on it.) */
 const DARK = `uniform float uDark; vec3 dark(vec3 c){ return mix(c, mix(${vec(INK.space)}, c/(1.0 + 3.0*dot(c, vec3(0.3, 0.6, 0.1))), 0.96), uDark); }`
 /** What she goes toward, another one in each act, so that one knows at a glance where she is. All of them are dark enough for a word to be read on them. */

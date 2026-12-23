@@ -45,7 +45,8 @@ export const M = { ...G, flies, turned, swap, blind, mixed, next, armor, WHERE, 
   reaches: (s, p, q, to) => { const l = q.where.map((w) => ({ w, at: besideHim(s, w, to, p) })).filter((e) => e.at); if (!l.length) return null; const e = l.find((e) => e.at.there) ?? l.find((e) => typeof e.w === 'number' && !s.him.bays[e.w]) ?? l[0]; return e.at.there ? '' : `him:${e.w}` },
   on: (a, x, y) => { const [t, o] = rel(a, x, y); return Math.abs(t) <= 3 && Math.abs(o) <= 1 },
   brings: (a, b) => C.count(a, b),
-  maySwing: (s, w) => !w || C.canWheel(s),
+  /** Not into the mass where the swing would come at once and be stopped: that is an order for nothing, and the way of this turn with it. */
+  maySwing: (s, w) => !w || (C.canWheel(s) && !(C.quick(s, w) && !C.barred(s.mass, s, w, 0)[0])),
   /** Near the mass this swing comes with this turn and not with the next. */
   atOnce: (s, w) => !!w && C.quick(s, w),
   /** The turn is over and these two swings had been ordered in it. */
