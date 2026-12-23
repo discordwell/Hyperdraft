@@ -24,6 +24,15 @@ export const EVENTS: Readonly<Record<string, Story>> = {
       { id: "hurry", price: [{ v: "card", id: "stuck" }], gain: [{ v: "gain", id: "gloves" }] },
     ],
   },
+  // On floors 2 to 7 (index.ts): later the cake is no bet.
+  wedding: {
+    says: "They come down the stairs and want a picture with it.",
+    named: { smile: "Hold it up and smile", carry: "Let them carry it a while" },
+    choices: [
+      { id: "smile", price: [{ v: "hurt", n: 1 }], gain: [{ v: "gain", id: "cake" }] },
+      { id: "carry", price: [{ v: "pay", n: 25 }], gain: [{ v: "heal", n: 5 }] },
+    ],
+  },
   soup: {
     says: "Two bowls stand on the step.",
     named: { eat: "Sit down and eat", watch: "Drink it standing" },

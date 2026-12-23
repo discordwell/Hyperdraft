@@ -108,6 +108,8 @@ export type Ev =
   | { readonly t: "lift"; readonly does: "goes" | "comes" | "rises" | "opens"; readonly uids: readonly string[]; readonly last?: true }
   /** Something on the lid does what it does. */
   | { readonly t: "thing"; readonly id: string }
+  /** The cake slides off that end. */
+  | { readonly t: "cake"; readonly off: End }
   /** `crack`: a rung is broken by hand. */
   | { readonly t: "stay" | "crack" };
 /** A moment of a step, for the board to show: the fight then, what just happened, how long it stands, and how many moments of the step came before it. */
@@ -256,6 +258,10 @@ export function slide(f: Fight, log: Log, loose = new Set<string>()): void {
   const k = slope(f);
   if (k === 0) return;
   const dir = k > 0 ? -1 : 1;
+  if (f.lid.includes("cake") && Math.abs(k) >= f.rules["cake"]!) {
+    f.lid = f.lid.filter((id) => id !== "cake");
+    say(f, log, { t: "cake", off: dir < 0 ? 0 : 1 });
+  }
   for (let again = true, guard = 0; again && guard < 60 && over(f) === null; guard++) {
     again = false;
     for (const w of onIt(f).sort((a, b) => (b.place - a.place) * dir)) {

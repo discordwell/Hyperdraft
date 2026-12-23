@@ -1,8 +1,9 @@
 // The places between the fights that are this game's own.
 
 import { expect, test } from "vitest";
-import type { RunState } from "../../../packages/run/src/index.ts";
-import { type Mine, game } from "../content/index.ts";
+import { type RunState, rulesOf } from "../../../packages/run/src/index.ts";
+import { type Mine, book, game } from "../content/index.ts";
+import { door } from "../fight/door.ts";
 
 const { rules } = game;
 /** A floor where nobody is home, come to with so much of the morning and of the health left. */
@@ -38,4 +39,31 @@ test("what there is no time for, or no need of, can't be done, and the page says
 test("a morning spent to its last minute where nobody is home is as gone as one spent in a fight", () => {
   expect(after(home(20, 5), "rest:down").own.late).toBe(true);
   expect(after(home(21, 5), "rest:down").own.late).toBe(false);
+});
+
+/** A run that has come so many floors up, the last of them where nobody is home. */
+const upTo = (floors: number, ...things: readonly string[]): RunState<Mine> => ((s) => ({ ...s, path: Array.from({ length: floors }, (_, i) => s.chart.stops.find((x) => x.row === i)!.id), artifacts: things.map((id) => ({ id, counts: {} })) }))(home(100, 16));
+
+test("the cake is handed in on floor 12 and nowhere before, tunes three keys, and is gone", () => {
+  expect(keys(upTo(7, "cake"))).not.toContain("rest:cake");
+  expect(keys(upTo(12))).not.toContain("rest:cake");
+  const s = after(upTo(12, "cake", "oil"), "rest:cake", "pick:c1", "pick:c2", "pick:c3");
+  expect([s.artifacts.map((a) => a.id), s.deck.filter((c) => c.level === 1).length, s.gold, s.place]).toEqual([["oil"], 3, 100, { at: "rest" }]);
+  expect(keys(s)).not.toContain("rest:cake");
+});
+
+test("the wedding gives the cake for a rung, and from the eighth floor on it does not come any more", () => {
+  const s = after({ ...upTo(3), place: { at: "event", id: "wedding" } }, "choose:smile");
+  expect([s.health, s.artifacts.map((a) => a.id), s.shown.events.includes("wedding")]).toEqual([15, ["cake"], false]);
+  expect(after(upTo(7), "rest:tune", "pick:c1").shown.events).toContain("wedding");
+});
+
+test("a cake that slid off in a fight is gone from the run", () => {
+  const s = upTo(3, "cake", "oil");
+  const fight = (lid: readonly string[]): RunState<Mine> => {
+    const f = door.start({ seed: 1, act: 1, rank: "fight", group: "lunch", foes: [], deck: s.deck, artifacts: s.artifacts, health: 16, healthMax: 16, rules: rulesOf(book, s) });
+    return after({ ...s, place: { at: "fight", rank: "fight", group: "lunch", then: [], fight: { ...f, lid } } as never }, "f:end");
+  };
+  expect(fight(["cake", "oil"]).artifacts.map((a) => a.id)).toEqual(["cake", "oil"]);
+  expect(fight(["oil"]).artifacts.map((a) => a.id)).toEqual(["oil"]);
 });

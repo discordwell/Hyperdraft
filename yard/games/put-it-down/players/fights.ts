@@ -11,8 +11,9 @@ import type { CardInDeck, FightAct } from "../../../packages/run/src/index.ts";
 type Line = { readonly keys: readonly FightAct[]; readonly f: Fight; readonly worth: number };
 const sig = (f: Fight): string => JSON.stringify([f.h, f.reach, f.arms, f.hold, f.shut, f.stay, f.just, f.owe, f.prop, f.laid, f.tied, f.lift, f.lid, f.skate, f.hand, f.who.map((w) => [w.uid, w.place, w.side, w.want, w.loose, w.slid, w.plays, w.plan])]);
 
-/** Won is won, and the better for every rung that is left. */
-const eye = (g: Fight): number => (over(g) === "won" ? 1000 + door.health(g).you : door.value(g));
+/** Won is won, and the better for every rung that is left, and for a cake that still stands. */
+const won = (g: Fight): number => 1000 + door.health(g).you + (g.lid.includes("cake") ? 2 : 0);
+const eye = (g: Fight): number => (over(g) === "won" ? won(g) : door.value(g));
 
 /** The turns worth most from here, the best first: a search that keeps the `wide` best at each length. */
 export function turns(f: Fight, wide: number, long = 6, worth = eye): readonly Line[] {
@@ -28,7 +29,7 @@ export function turns(f: Fight, wide: number, long = 6, worth = eye): readonly L
         const s = sig(g);
         if (seen.has(s)) continue;
         seen.add(s);
-        const line = { keys: [...p.keys, a], f: g, worth: over(g) === "won" ? 1000 + door.health(g).you : worth(door.forecast(g)) };
+        const line = { keys: [...p.keys, a], f: g, worth: over(g) === "won" ? won(g) : worth(door.forecast(g)) };
         all.push(line);
         if (over(g) === null) next.push(line);
       }

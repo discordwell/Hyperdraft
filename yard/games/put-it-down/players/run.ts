@@ -44,7 +44,7 @@ function glance(f: Fight): number {
   if (door.over(f) === "won") return 1000;
   if (f.down !== null) return -1000;
   const low = Math.min(f.h[0] - f.floor[0], f.h[1] - f.floor[1]);
-  return -f.who.reduce((n, w) => n + w.want, 0) - 9 * broken(f) - (low <= 1 ? 30 : low === 2 ? 12 : 0) + (f.h[0] + f.h[1]);
+  return -f.who.reduce((n, w) => n + w.want, 0) + (f.lid.includes("cake") ? 25 : 0) - 9 * broken(f) - (low <= 1 ? 30 : low === 2 ? 12 : 0) + (f.h[0] + f.h[1]);
 }
 /** Tries a thing, looks what the page shows for it, tries the next on top of it, and never thinks of two ways at once by more than that. */
 function looksFight(d: () => number): (f: Fight) => string {
@@ -61,7 +61,7 @@ function looksRoad(s: S, acts: readonly Act<Mine>[], d: () => number): string {
       case "take": return 10 + 10 * RARE.indexOf(CARDS[a.card]!.rarity) + (CARDS[a.card]!.cost ?? 0) + d();
       case "hold": return 10 + d();
       case "go": return (hurt ? ["hard", "fight", "unknown", "find", "shop", "rest"] : ["rest", "fight", "hard", "unknown", "shop", "find"]).indexOf(kind(a)) + d();
-      case "rest": return a.id === "down" ? (s.health <= s.healthMax - 3 ? 8 : 0) : s.gold > 90 ? 5 : 0;
+      case "rest": return a.id === "cake" ? 9 : a.id === "down" ? (s.health <= s.healthMax - 3 ? 8 : 0) : s.gold > 90 ? 5 : 0;
       case "buy": return a.ware === "artifacts" ? 6 : s.gold > 120 ? 4 + d() : 0;
       case "choose": return 2 + d();
       case "pick": return 1 + d();
@@ -93,7 +93,7 @@ function keyWorth(s: S, id: string, level = 0): number {
   // Half of what was measured is luck, and in a deck that has grown already one more takes less from the rest.
   return (0.6 * (WORTH[id] ?? 0) + 0.6 + (level > 0 ? (TUNED[id] ?? 0.6) : 0) + kin(id, s)) * again - 0.05 * Math.max(0, s.deck.length - 14);
 }
-const THINGS: Readonly<Record<string, number>> = { oil: 5, cage: 4, rice: 5, webbing: 6, skate: 5, bowl: 5, gloves: 7, watch: 2.5 };
+const THINGS: Readonly<Record<string, number>> = { oil: 5, cage: 4, rice: 5, webbing: 6, skate: 5, bowl: 6, cake: 3, gloves: 7, watch: 2.5 };
 const thingWorth = (id: string): number => THINGS[id] ?? 0;
 
 /** The minutes the floors still ahead will take, and a rung is worth the more the fewer there are. */
@@ -152,7 +152,7 @@ function knowsRoad(s: S, acts: readonly Act<Mine>[]): string {
         return gains - costs(s, w?.price ?? 0);
       }
       case "remove": return best(gone) * often(floorsLeft(s)) - costs(s, place.at === "shop" ? (place.shelf.removal ?? 0) : 0);
-      case "rest": return a.id === "down" ? Math.min(3, s.healthMax - s.health) * rung(s) * 1.4 - costs(s, 20) : best((c) => tuneWorth(s, c)) - costs(s, 30);
+      case "rest": return a.id === "cake" ? 20 : a.id === "down" ? Math.min(3, s.healthMax - s.health) * rung(s) * 1.4 - costs(s, 20) : best((c) => tuneWorth(s, c)) - costs(s, 30);
       case "choose": {
         const c = place.at === "event" ? book.events?.[place.id]?.choices.find((x) => x.id === a.id) : undefined;
         return [...(c?.price ?? []), ...(c?.gain ?? [])].reduce((n, u) => n + deed(u), 0);

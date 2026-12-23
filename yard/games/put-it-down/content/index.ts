@@ -1,7 +1,7 @@
 // Two movers, a grand piano, forty floors. The run is a Book for packages/run: what stands in it the game has,
 // and what does not it has not (packages/run/README.md lists the parts). The fight stands behind `door` (../fight).
 
-import type { Book } from "../../../packages/run/src/index.ts";
+import type { Book, RunState } from "../../../packages/run/src/index.ts";
 import { lookOf, restsOf, rows, runOf } from "../../../packages/run/src/index.ts";
 import { CARDS } from "../fight/cards.ts";
 import { door } from "../fight/door.ts";
@@ -14,9 +14,13 @@ import { words } from "./words.ts";
  * There is no money: the run's `gold` is what is left of the morning, in minutes, from seven till noon. A stop's things take some of
  * it, and so does every turn of a fight. `late`: it is all gone, people have come home, and each floor has one more of them.
  */
-export type Mine = { readonly gold: true; readonly own: { late: boolean }; readonly place: { readonly at: "rest" } };
+export type Mine = { readonly gold: true; readonly own: { late: boolean }; readonly place: { readonly at: "rest" }; readonly hands: {} };
 export const MORNING = 300;
 export const TURN_MINUTES = 5;
+/** The last floor on which the wedding comes down the stairs, and the one on which its cake is handed in. */
+const WEDDING = 7, TABLE = 12;
+/** What can be done where nobody is home: the cake is handed in on one floor alone, by whoever still has it. */
+const offeredAt = (book: Book<Mine>, s: RunState<Mine>) => restsOf(book, s).filter((r) => r.id !== "cake" || (s.path.length === TABLE && s.artifacts.some((a) => a.id === "cake")));
 
 export const book: Book<Mine> = {
   tongue: words, cards: CARDS, groups: GROUPS, door,
@@ -31,7 +35,7 @@ export const book: Book<Mine> = {
   numbers: {
     acts: 1, health: 16,
     // `offer` is the run's. The rest is the fight's own (fight/door.ts), and an artifact may bend any of them.
-    rules: { offer: 3, cards: 5, his: 5, hers: 4, far: 0, straps: 0, skate: 0, bowl: 0 },
+    rules: { offer: 3, cards: 5, his: 5, hers: 4, far: 0, straps: 0, skate: 0, bowl: 0, cake: 0 },
     foeHits: { regular: 0.75, hard: 1 },
   },
   gold: { start: MORNING, won: { fight: [0, 0], hard: [0, 0], boss: [0, 0] } },
@@ -39,6 +43,13 @@ export const book: Book<Mine> = {
   won(w, { result }) {
     w.spend("events", Math.min(w.s.gold, result.turns * TURN_MINUTES));
     w.s.own.late = w.s.gold === 0;
+    // The cake slid off.
+    if (!(result.own as { readonly lid: readonly string[] }).lid.includes("cake")) w.s.artifacts = w.s.artifacts.filter((a) => a.id !== "cake");
+  },
+  // Nobody gets married above the seventh floor: from there on the wedding counts as met.
+  hands(w) {
+    if (w.s.path.length >= WEDDING && !w.s.shown.events.includes("wedding")) w.s.shown.events.push("wedding");
+    return {};
   },
   offers: { uncommon: { fight: 35, hard: 60 }, rare: { start: 4, climb: 2, hard: 8 }, upgraded: [0.1] },
   shop: {
@@ -47,18 +58,19 @@ export const book: Book<Mine> = {
   },
   artifacts: ARTIFACTS, prizes: { find: 1, hard: true, instead: [{ v: "gold", n: 30 }] },
   // Nobody home. What is done there takes its minutes and can be done as often as the morning lasts: only going on leaves.
-  rest: [{ id: "down", does: [{ v: "pay", n: 20 }, { v: "heal", n: 3 }] }, { id: "tune", does: [{ v: "pay", n: 30 }, { v: "upgrade", n: 1 }] }],
+  rest: [{ id: "down", does: [{ v: "pay", n: 20 }, { v: "heal", n: 3 }] }, { id: "tune", does: [{ v: "pay", n: 30 }, { v: "upgrade", n: 1 }] }, { id: "cake", does: [{ v: "upgrade", n: 3 }] }],
   places: {
     rest: {
-      legal: (book, s) => [...restsOf(book, s).filter((r) => book.tongue.can(r.does, lookOf(book, s))).map((r) => ({ key: `rest:${r.id}`, do: "rest", id: r.id }) as const), { key: "leave", do: "leave" }],
+      legal: (book, s) => [...offeredAt(book, s).filter((r) => book.tongue.can(r.does, lookOf(book, s))).map((r) => ({ key: `rest:${r.id}`, do: "rest", id: r.id }) as const), { key: "leave", do: "leave" }],
       act(w, a) {
         if (a.do !== "rest") return w.leave();
+        if (a.id === "cake") w.s.artifacts = w.s.artifacts.filter((x) => x.id !== "cake");
         w.say(restsOf(w.book, w.s).find((r) => r.id === a.id)!.does);
         w.s.own.late = w.s.gold === 0;
       },
       see: (book, s, _at, can) => ({
         at: "rest",
-        offers: restsOf(book, s).map((r) => ({ id: r.id, words: book.tongue.words(r.does), open: can.has(`rest:${r.id}`), shut: book.tongue.shut(r.does, lookOf(book, s)), mends: Math.min(s.healthMax - s.health, r.does.reduce((n, u) => n + (u.v === "heal" ? Number(u["n"]) : 0), 0)) })),
+        offers: offeredAt(book, s).map((r) => ({ id: r.id, words: book.tongue.words(r.does), open: can.has(`rest:${r.id}`), shut: book.tongue.shut(r.does, lookOf(book, s)), mends: Math.min(s.healthMax - s.health, r.does.reduce((n, u) => n + (u.v === "heal" ? Number(u["n"]) : 0), 0)) })),
       }),
     },
   },

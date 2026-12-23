@@ -206,6 +206,8 @@ export const readKey = (key: string): { readonly end: End; readonly to: number }
   return uid === undefined ? null : { uid, aim: aim ?? null };
 };
 
+/** What the cake is worth to the test players as long as it stands: two rungs. */
+const CAKE = 14;
 /** What one of each that holds for the whole fight is worth to the test players, in points of health. */
 const EACH: Readonly<Record<Stay, number>> = { far: 2, rock: 4, straps: 4, round: 4, tune: 1.2, tuneUp: 1, hit: 2, high: 5, near: 1.2, worn: 2.5, wornHold: 2 };
 /** What next turn could take off them all by hand: one end let right down, the other two rungs up, and whoever is on it or about to get on rides that way. */
@@ -309,10 +311,11 @@ export const door: FightDoor<Fight> = {
       v += 0.055 * ride(f);
       for (const w of f.who) v -= isThing(w) ? 0.5 : 5 + w.want * 0.32 + (away(w) ? 5.5 : 0);
     }
+    if (f.lid.includes("cake")) v += CAKE;
     for (const e of ENDS) v += (f.prop[e] > 0 ? 3 : 0) - 1.5 * f.owe[e];
     return v + (Object.keys(EACH) as Stay[]).reduce((n, what) => n + EACH[what] * f.stay[what], 0);
   },
   guess: (f, seed) => ({ ...clone(f), dice: newDice(seed), draw: some(loose(seed), f.draw, Infinity) }),
   see,
-  result: (f) => ({ health: health(f), turns: f.turn }),
+  result: (f) => ({ health: health(f), turns: f.turn, own: { lid: f.lid } }),
 };

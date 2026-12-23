@@ -31,6 +31,7 @@ export const VERBS = {
   hers: bends("hers", (n) => `She has ${n} more strength each turn`, 16),
   tied: bends("straps", (n) => `Both hold ${n} more, every turn`, 18),
   calm: bends("bowl", (n) => `If a turn ends level, both have ${n} more strength in the next`, 9),
+  slips: verb<{ readonly n: number; readonly tunes: number }>({ rule: (r, p) => void (r["cake"] = p.n), words: (p) => `At a slope of ${p.n} it slides off and is gone. Where nobody is home on floor 12 you can hand it in, and tune ${keys(p.tunes)}`, worth: (p) => p.tunes * 3 }),
   rides: bends("skate", (n) => `It lies at one end. Whoever slides away from there rides it to the other end, and that counts ${n} places more`, 4),
 };
 
@@ -42,8 +43,8 @@ export const NAMES: Readonly<Record<string, string>> = {
   gotit: "I've Got It", tune: "Keep Playing", aswere: "As We Were", allgot: "All You've Got", myback: "Never Mind My Back",
   longway: "Long Way Down", rock: "To and Fro", round: "Round Again", near: "Near Enough", second: "Just for a Second", worn: "Already Scratched",
   grip: "New Grip", stuck: "Stuck Key",
-  oil: "Oil Tin", cage: "Birdcage", rice: "Sack of Rice", webbing: "Spare Webbing", gloves: "Rubber Gloves", watch: "A Lent Watch", skate: "Skateboard", bowl: "Goldfish Bowl",
-  door: "The Narrow Door", tuner: "The Blind Tuner", soup: "Soup for Two",
+  oil: "Oil Tin", cage: "Birdcage", rice: "Sack of Rice", webbing: "Spare Webbing", gloves: "Rubber Gloves", watch: "A Lent Watch", skate: "Skateboard", bowl: "Goldfish Bowl", cake: "The Cake",
+  door: "The Narrow Door", tuner: "The Blind Tuner", soup: "Soup for Two", wedding: "The Wedding",
 };
 export const GROUP_NAMES: Readonly<Record<string, string>> = { lunch: "Lunch", school: "No School Today", recital: "She Used to Play", rules: "House Rules", moving: "Also Moving", shore: "Shore Leave", party: "It Would Look So Nice Here", meeting: "The House Meeting", lift: "The Lift" };
 /** The kinds of stop on the map, and what each holds. */

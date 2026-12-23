@@ -42,3 +42,13 @@ test("the goldfish bowl: a turn that ends level leaves both 1 more strength in t
   expect(next.arms).toEqual([f.rules["his"]! + 1, f.rules["hers"]! + 1]);
   expect(act({ ...next, h: [5, 4], began: [5, 4], hold: [9, 9] }, "end").arms).toEqual([f.rules["his"], f.rules["hers"]]);
 });
+
+test("the cake bears a slope of 4, slides off at 5, and does so too where an end sinks when the turn is over", () => {
+  const f = landing([8, 5], [["widow", 4, 100]]);
+  f.lid = ["cake", "oil"];
+  const with5 = { ...f, rules: { ...f.rules, cake: 5 } };
+  expect(act(with5, "lift:1=4").lid).toEqual(["cake", "oil"]);
+  const gone = act(with5, "lift:1=3");
+  expect([gone.lid, door.result(gone).own]).toEqual([["oil"], { lid: ["oil"] }]);
+  expect(door.forecast({ ...with5, h: [8, 4], hold: [9, -4] }).lid).toEqual(["oil"]);
+});

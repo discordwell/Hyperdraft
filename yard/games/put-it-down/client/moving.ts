@@ -3,10 +3,10 @@
 // movement of everybody who is left alone. With the motion setting off only the numbers come and go.
 
 import { type Body, ENDS, type End, type Fight, type Shown, TOP, isThing } from "../fight/beam.ts";
-import { boardAt } from "../fight/lid.tsx";
+import { BACK, boardAt, standing } from "../fight/lid.tsx";
 import { BODY, CABIN, type Lay, type Pose, THICK, type Two, goesHome, movesOf, tilt, yOf } from "../fight/moves.ts";
 import { PRESS, falls, passes, when } from "../fight/times.ts";
-import { type Painted, painted } from "./art.tsx";
+import { type Painted, painted, shapeOf } from "./art.tsx";
 import { INK } from "./skin.tsx";
 
 /** The classes of what moves by itself, while the board says it may (`on`). */
@@ -222,6 +222,21 @@ export function play({ root, air, l, was, drawn, shown, pace, glides }: Playing)
       const x = l.x[o] + (o === 0 ? -44 : -50), y = yOf(l, was.h[o]) - THICK + 24, deep = l.floor - y - 12;
       fly({ width: "94px", height: "12px", borderRadius: "6px", background: INK.bone, border: `1px solid ${INK.lacquer}` }, 760, (t) => ((u) => ({ transform: `translate(${x}px, ${y + deep * u * u}px) rotate(${(o === 0 ? -1 : 1) * 14 * u}deg)`, opacity: 1 - Math.max(0, t - 520) / 240 }))(Math.min(1, t / 420)));
     })(was.tied);
+  }
+  if (ev.t === "cake") {
+    const long = l.x[1] - l.x[0], one = standing(was.lid, long).find((x) => x.id === "cake"), s = ev.off === 0 ? -1 : 1;
+    if (one !== undefined) {
+      const from = one.left + one.w / 2, over = ev.off === 0 ? -10 : long + 10, lean = tilt(l, now.h);
+      const on = (x: number): number => yOf(l, now.h[0] + ((now.h[1] - now.h[0]) * x) / long) - THICK - BACK;
+      const [out, ground] = [over + s * 96, l.floor - now.floor[ev.off] * l.u], part = (t: number, a: number, b: number): number => Math.max(0, Math.min(1, (t - a) / (b - a)));
+      const el = fly({ width: `${one.w}px`, height: `${one.h}px`, transformOrigin: "50% 100%" }, ms, (t) => {
+        const u = falls(part(t, w.wind, w.at)), v = part(t, w.at, w.land), flat = part(t, w.land, w.land + 90);
+        const x = t < w.at ? from + (over - from) * u : over + (out - over) * v, y = t < w.at ? on(Math.max(0, Math.min(long, x))) : on(ev.off === 0 ? 0 : long) + (ground - on(ev.off === 0 ? 0 : long)) * v * v;
+        return { transform: `translate(${l.x[0] + x - one.w / 2}px, ${y - one.h}px) rotate(${flat > 0 ? 0 : lean + s * (11 + 10 * Math.sin(t / 22) * (t < w.at ? 1 : 0) + 62 * v)}deg) scale(${1 + 0.9 * flat}, ${1 - 0.78 * flat})`, opacity: 1 - part(t, ms - 160, ms) };
+      });
+      el.innerHTML = one.url === null ? `<svg width="100%" height="100%" viewBox="0 0 100 100" preserveAspectRatio="none">${shapeOf("relic/cake")}</svg>` : `<img src="${one.url}" alt="" style="width:100%;height:100%">`;
+      for (let i = 0; i < 9; i++) ((dx) => fly({ width: `${12 + (i % 3) * 7}px`, height: `${10 + (i % 3) * 5}px`, borderRadius: "50%", background: i % 3 === 0 ? INK.rust : INK.ivory }, w.land + 460, (t) => ((u) => ({ transform: `translate(${l.x[0] + out + dx * (0.2 + u)}px, ${ground - 14 - (70 + 26 * (i % 4)) * 4 * u * (1 - u) * 0.6}px)`, opacity: t < w.land ? 0 : 1 - u * u }))(part(t, w.land, w.land + 460))))((i - 4) * 30);
+    }
   }
   if (ev.t === "weigh") for (const e of ENDS) presses(e);
   if (ev.t === "tip" && ev.sink === true) {

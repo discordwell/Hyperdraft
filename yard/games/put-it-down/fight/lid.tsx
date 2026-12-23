@@ -6,10 +6,10 @@ import { INK } from "../client/skin.tsx";
 import { type End, PLACES } from "./beam.ts";
 
 /** In px beside people of 150 to 190, from left to right as they stand. */
-const SIZES: Readonly<Record<string, readonly [w: number, h: number]>> = { gloves: [34, 32], webbing: [40, 34], cage: [62, 96], bowl: [62, 54], rice: [84, 66], oil: [30, 42], watch: [24, 26] };
+const SIZES: Readonly<Record<string, readonly [w: number, h: number]>> = { gloves: [34, 32], webbing: [40, 34], cage: [62, 96], cake: [84, 116], bowl: [62, 54], rice: [84, 66], oil: [30, 42], watch: [24, 26] };
 const ORDER = Object.keys(SIZES);
 /** How far behind the front of the lid their feet are. */
-const BACK = 13;
+export const BACK = 13;
 
 /** The skateboard: how large it is, and how far from its end its middle lies, where the last two on it stand. */
 const BOARD = [92, 24] as const;
@@ -49,18 +49,25 @@ const Bowl = ({ leans }: { readonly leans: number }) => (
   </g>
 );
 
-export function Things({ lid, long, leans }: { readonly lid: readonly string[]; readonly long: number; readonly leans: number }) {
+/** Where each stands: how far its left edge is from his end, and how large it is. */
+export function standing(lid: readonly string[], long: number): readonly { readonly id: string; readonly url: string | null; readonly left: number; readonly w: number; readonly h: number }[] {
   const all = ORDER.filter((id) => lid.includes(id)).map((id) => ((p) => ({ id, url: whole(`relic.${id}`), w: p?.w ?? SIZES[id]![0], h: p?.h ?? SIZES[id]![1] }))(painted(`relic.${id}`)));
   let x = long / 2 - all.reduce((n, { w }) => n + w + 6, -6) / 2;
+  return all.map((one) => ({ ...one, left: (x += one.w + 6) - one.w - 6 }));
+}
+/** The cake at a slope: at 3 it leans, at 4 it has moved, and more than that it does not bear. `k`: above 0 it slopes down to him. */
+const bears = (k: number): string => ((n, s) => (n < 3 ? "none" : `translateX(${s * (n > 3 ? 26 : 5)}px) rotate(${s * (n > 3 ? 11 : 5)}deg)`))(Math.abs(k), k > 0 ? -1 : 1);
+
+/** `falls`: the cake slides off, by what is held now or when the turn ends. */
+export function Things({ lid, long, leans, k, falls }: { readonly lid: readonly string[]; readonly long: number; readonly leans: number; readonly k: number; readonly falls: boolean }) {
   return (
     <>
-      {all.map(({ id, url, w, h }) => {
-        const left = x;
-        x += w + 6;
+      {standing(lid, long).map(({ id, url, left, w, h }) => {
         return (
-          <g key={id} data-thing={id} style={{ transformBox: "fill-box", transformOrigin: "50% 100%" }}>
+          <g key={id} data-thing={id} style={{ transformBox: "fill-box", transformOrigin: "50% 100%", ...(id === "cake" ? { transform: bears(k), transition: "transform 160ms ease-out" } : {}) }}>
             <ellipse cx={left + w / 2} cy={-BACK - 1} rx={w * 0.52} ry={5} fill={INK.lacquer} opacity={0.35} />
             {url !== null ? <image href={url} x={left} y={-BACK - h} width={w} height={h} /> : id === "bowl" ? <svg x={left} y={-BACK - h} width={w} height={h} viewBox="0 0 100 100" preserveAspectRatio="none"><Bowl leans={leans} /></svg> : <svg x={left} y={-BACK - h} width={w} height={h} viewBox="0 0 100 100" preserveAspectRatio="none" dangerouslySetInnerHTML={{ __html: shapeOf(`relic/${id}`) }} />}
+            {id === "cake" && falls && <g data-cake-falls="" transform={`translate(${left + w / 2} ${-BACK - h - 36})`}><rect x={-62} width={124} height={28} rx={8} fill="var(--hot)" /><text className="display" y={20} textAnchor="middle" fontSize={18} fill={INK.ivory}>SLIDES OFF</text></g>}
           </g>
         );
       })}

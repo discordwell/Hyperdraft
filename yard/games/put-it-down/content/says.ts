@@ -8,7 +8,7 @@ export const BOARD = { offer: "Take one key", find: "Take it up too" } as const;
 export const KEYS = { none: "None", leave: "Leave it", on: "Go on", walk: "Walk on", out: "Take a key out", again: "New run" } as const;
 
 /** What can be done where nobody is home, by the id of the Book's `rest`. */
-export const RESTS: Readonly<Record<string, string>> = { down: "Put it down", tune: "Tune one key" };
+export const RESTS: Readonly<Record<string, string>> = { down: "Put it down", tune: "Tune one key", cake: "Hand the cake in, tune 3 keys" };
 
 export const minutes = (n: number): string => (n === 1 ? "1 minute" : `${n} minutes`);
 export const tillNoon = (n: number): string => (n === 0 ? "It is noon" : `${minutes(n)} till noon`);
