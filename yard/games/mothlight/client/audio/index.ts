@@ -6,6 +6,7 @@ import { game } from "../../content/index.ts";
 import type { MothObs, Shape } from "../engine.tsx";
 import { weightOf } from "../table.tsx";
 import { fails, wingsHeard } from "./hurt.ts";
+import { soundsByItself } from "./itself.ts";
 import { GAIN } from "./mix.ts";
 import { BEDS, SOUNDS } from "./table.ts";
 import type { BedName } from "./table.ts";
@@ -82,6 +83,7 @@ export const audio: GameAudio<Shape> = {
   // Called at every change of the page, so Pip's wings are told here too (hurt.ts). The music sinks as Pip comes to the
   // beacon, and the sea is back as its keeper is up.
   hush: (page, obs, model) => {
+    soundsByItself();
     fails(model !== null && wingsHeard(page, obs, model.view), model?.shell.settings ?? null);
     return model?.comes?.hides === true && model.comes.who.length === 0 ? 22 : 0;
   },
