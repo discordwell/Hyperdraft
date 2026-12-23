@@ -20,7 +20,7 @@ describe("what Wheels says over the three", () => {
     [{ tally: tally({ spin: 9 }, 3, 6) }, "Six of them never got a turn. Hold it.", "hold-it"],
     [{ cards: 9 }, "You won that with nine cards. Here's sixty.", "everything-must-go"],
     [{ cards: 30 }, "Thirty cards you lugged round out there. Here's ten.", "the-same-ten"],
-    [{ hp: 64 }, "64 health left over. Here's four hundred. Use it.", "all-the-skin"],
+    [{ hp: 64 }, "64 health left over. Here's six hundred. Use it.", "all-the-skin"],
     [{}, "Take one. It never ends well.", null],
   ] as const)("is of the run: %j", (r, line, meant) => {
     expect(wheelsSays(run(r))).toEqual({ line, meant });

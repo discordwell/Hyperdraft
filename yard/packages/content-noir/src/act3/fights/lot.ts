@@ -25,8 +25,8 @@ const any = (n: number): SymbolsGoal => symbols(n, ...(SYMBOLS as readonly [(typ
 const up1: Op = { op: "rewriteStep", step: { step: "key", key: LOT }, to: { grow: 1 } };
 
 const raises = action("raises_you", "Raises You", [up1]);
-const glasses = action("raps_your_knuckles", "Raps Your Knuckles", [attack(17)], "club");
-const paddle = action("brings_the_paddle_down", "Brings the Paddle Down", [attack(17)], "club");
+const glasses = action("raps_your_knuckles", "Raps Your Knuckles", [attack(14)], "club");
+const paddle = action("brings_the_paddle_down", "Brings the Paddle Down", [attack(14)], "club");
 
 /** One who bids against you, and swings between bids; once the hammer falls there is nothing left to bid on. */
 function bidder(id: EnemyDef["id"], name: string, order: (bids: ActionDef, swings: ActionDef) => readonly [ActionDef, ActionDef], swings: ActionDef): EnemyDef {

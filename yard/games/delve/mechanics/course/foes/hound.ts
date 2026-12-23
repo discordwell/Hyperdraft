@@ -41,6 +41,7 @@ export const hound: Foe = {
     x.sign("bite", { block: at.block }, x.lands());
     x.make(undefined, x.c.built.flatMap((b) => (b.at > at.block ? [b.uid] : [])));
   },
+  past: (x) => x.me.at !== undefined,
   acts: bitten,
   after: (x) => {
     if (x.me.at !== undefined) x.sign("nears", { block: go(x) });

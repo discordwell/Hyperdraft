@@ -33,7 +33,7 @@ import { ART, CONTROL } from "../shape.tsx";
 import type { CardNumber } from "../table.tsx";
 import { cardNumbers } from "../table.tsx";
 import { bareMarks, packMarks } from "../fight.tsx";
-import { OPEN_TAKE_OUT, heldTip, WON_WORDS, AGAIN_WORDS, ENDING_TIPS, caughtAtGate, deckGroups, endingLines, endingPagesOf, gateTip, leaveTip, nanSays, offerWords, raisedTip, rewardHeading, rewardParts, viewsOf } from "../views.tsx";
+import { OPEN_TAKE_OUT, heldTip, WON_WORDS, AGAIN_WORDS, ENDING_TIPS, caughtAtGate, deckGroups, endingLines, endingPagesOf, gateTip, leaveTip, nanSays, offerWords, raisedTip, rewardHeading, rewardParts, studyAll, viewsOf } from "../views.tsx";
 
 vi.mock("../raised.tsx", () => ({
   raisedOf: (c: CardFaceView, uid: number) =>
@@ -169,7 +169,8 @@ describe("the Rest room while Ruth is held (story 6.4: he reads it himself, with
     const reading = renderView(state, study, modelOf(held(o)));
     expect(free).not.toContain("data-reading");
     expect(count(reading, "data-reading")).toBe(1);
-    const HELD_TIP = heldTip(game.content.economy.studyUpgrades);
+    // The run may hold Reading Glasses, which make it four.
+    const HELD_TIP = heldTip(studyAll(o));
     expect(html2text(reading)).toContain(`aria-label="${HELD_TIP.title}"`);
     expect(reading).toContain(`data-tip-line="${HELD_TIP.line.replaceAll("'", "&#x27;")}"`);
     // The same cards, each still its control.

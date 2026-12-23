@@ -1,10 +1,10 @@
-# Everybody Back In: the Doorman with his keys (2655b1ea1), read by 22:41 on 22 December 2026
+# Everybody Back In: the build that is live since 00:42 on 23 December 2026 (4d3f6e743), read by 01:31
 
-- **The build that is live since 22:28 (f56bcfad4) has the same fights,** with one deal more and small changes beside, so this page holds for it too.
-- **On Hard it is harder than the build of 19:12.** The strongest test player won 19 of 40 runs, so 33 to 63 in 100; on the 38 starts both builds have it won 18, where it won 25. The player with a person's habits won 7 of 40, so 9 to 32 in 100 (5 before).
-- **The Doorman, the last fight,** hangs a key on his ring for each card put to work and takes 37 health in 8 turns, where he took 31. Of all that came to him with 45 health or more 46 of 76 beat him; with less, 9 of 20.
-- **Four of the six kinds of deck do well against him, two do not:** coming with 45 health or more, Creeped Out beat him 2 times in 7 and the Crowd 2 in 5. The Show, the Volume, Bars and the Giveaway together did 22 in 34.
-- **O-5, the boss of Act 2, ends the most runs of a player with habits,** 11 of the 28 that met her. Coming with less than 45 health 16 of 34 fell to her, with more 12 of 122. She herself takes what she took.
-- **Act 3 got dearer in three rooms:** The Kennels 18 health (7 before), The Queue 14, and it ended four runs, The Mask 22. The Storm Drains and First One Out got cheaper, 16 and 12.
-- **Acts 1 and 2 cost what they did:** 5 and 7 health an ordinary fight.
-- How: 175 runs on Hard: 40 each by two test players that see only what a player sees, and 95 with the deck held to one of six kinds.
+- **A strong human should win about three runs in four on Hard.** Our strongest test player, which now looks one turn ahead, won 23 of 30 runs, so 59 to 88 in 100. On the same 30 starts of the build before (2655b1ea1) it won 16, before it looked ahead, so part of that is the player and not the build.
+- **For a player with a person's habits it is about as hard as it was:** 9 of 30, so 17 to 48 in 100, where the same player won 6 on the same starts.
+- **O-5, the boss of Act 2, ends fewer of its runs:** 5 of the 25 that met her, where it was 11 of 28. All five came to her with less than 45 health; she herself still takes about 21.
+- **The Doorman, the last fight,** met with 45 health or more, lost to the strongest player 23 times in 25, in under eight turns; before it was 17 in 25. He ended 3 of its 7 lost runs.
+- **Act 3 got cheaper in five rooms:** The Kennels 9 health (18 before), The Queue 8 (14), The Storm Drains 6 (16), The Mask 16 (22), First One Out 9 (12).
+- **What ends the runs of a player with habits is coming in worn down:** 18 of its 21 lost runs ended in a fight it entered with 33 health or less.
+- **What to change first:** the hard rooms of Act 3, for that player. They cost it 21 health (12 before) and ended five runs, three of them at Hard to Destroy, all entered with 31 health or less. The Machine Room and Hard to Destroy each cost 23 now, against 17 and 16.
+- How: 60 runs on Hard, 30 each by two test players that see only what a player sees. The six kinds of deck were not played on this build; what they did on the one before is in this page's history.

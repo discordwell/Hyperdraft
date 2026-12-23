@@ -7,7 +7,7 @@
 
 import type { CardDef, Game, Json, MechEvent, Words } from "../../../../packages/core/src/index.ts";
 import { starterTier } from "../../../../packages/core/src/index.ts";
-import type { Built, CourseCardData, CourseOp, CourseState, CourseTuning, FeedKind, FoeState, Place, Size, StatusWord, Tier, WallData, Who, Whole } from "../types.ts";
+import type { BehindView, Built, CourseCardData, CourseOp, CourseState, CourseTuning, FeedKind, FoeState, Place, Size, StatusWord, Tier, WallData, Who, Whole } from "../types.ts";
 import { COURSE, FROM_HAND, TIER_NAMES } from "../types.ts";
 import { noiseNumber, noiseTuning } from "../noise/tuning.ts";
 import { cardData, cardWidth } from "./data.ts";
@@ -713,6 +713,7 @@ export function tellAbout(ev: string, n: number, a: Named): string | null {
     if (ev === "stoned") return `${foe} stops still and loses its next move.`;
     if (ev === "snapped") return `${foe} snaps back at you.`;
     if (ev === "passedOn") return `The ${n} Cracks of what fell go on to ${foe}.`;
+    if (ev === "behind") return `${n} of ${foe}'s blow comes from behind you.`;
     if (ev === "wallHits") return `${card ?? "A wall"}${at} hits ${foe}.`;
     if (ev === "packed") return `The ${n} ore ${foe} carried ${n === 1 ? "is" : "are"} yours.`;
     return null;
@@ -936,6 +937,8 @@ export type CourseView = {
   readonly foes: readonly ({ readonly uid: number; readonly name: string; readonly front: boolean; readonly lit: boolean; readonly night: boolean; readonly snaps: number; readonly snapsPast?: true; readonly says?: string; readonly has?: string; readonly counts?: true } & Partial<Omit<FoeState, "own">>)[];
   /** A row of the hand as the text game types one, cards named as the actions name them; null when nothing can be laid. */
   readonly example: string | null;
+  /** 2026-12-23: the hole behind Wren, in a fight where blows come from it (behind.ts). */
+  readonly behind?: BehindView;
 };
 
 /**
@@ -1057,6 +1060,7 @@ export function courseLines(view: Json): string[] {
   // F8 (c): on the meadow the front foe stands in Wren's lamp, so with no foe behind it the dark says nothing (LN34).
   const dark = v.lit ? "Every foe is lit." : v.place === "fell" && !v.foes.some((f) => !f.front) ? null : DARK[v.place];
   if (dark !== null) lines.push(`  ${dark}`);
+  if (v.behind !== undefined) lines.push(`  ${v.behind.says}`);
   if (v.foes.length > 0) {
     const numbered = (f: CourseView["foes"][number]) => v.foes.filter((g) => g.name === f.name).length > 1;
     lines.push(`  Foes, front first: ${v.foes.map((f) => foeLine(f, v.place, numbered(f))).join("; ")}.`);

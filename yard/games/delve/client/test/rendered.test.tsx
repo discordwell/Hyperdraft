@@ -19,10 +19,10 @@ import { boxFor } from "../../../../packages/shell/src/layout/screens.ts";
 import { createReplayer } from "../../../../packages/shell/src/stage/timeline.ts";
 import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixture/replayer.ts";
 import { game } from "../../content/index.ts";
+import { plainPay } from "../../mechanics/course/forge.ts";
 import { PLACE_NAMES } from "../../content/fights.ts";
 import { tierName } from "../../mechanics/course/words.ts";
 import { cardData } from "../../mechanics/course/data.ts";
-import { plainPays } from "../../mechanics/course/forge.ts";
 import { KINDS, kindId } from "../../mechanics/course/kinds.ts";
 import { sizeAt } from "../../mechanics/course/tiers.ts";
 import { courseTuning } from "../../mechanics/course/tuning.ts";
@@ -2511,9 +2511,8 @@ describe("the ore a Work wins, in the Work being replayed", () => {
     expect(landed, "the ore shows on the run bar in the Work").toBe(true);
     store.settleNow();
     expect(store.obs()!.inner.screen.view).toBe("reward");
-    // The fight pays its own ore on the win page besides.
-    const paid = plainPays(game, "delve_a1_orchard").reduce((n, p) => n + p.n, 0);
-    expect(oreItems(store.obs()!).reduce((n, x) => n + x.n + x.dug, 0)).toBe(before + 1 + paid);
+    // Won, this Fight pays its own ore on top (course/forge.ts `plainPay`).
+    expect(oreItems(store.obs()!).reduce((n, x) => n + x.n + x.dug, 0)).toBe(before + 1 + plainPay(game, last.caseId)!.n);
   });
 });
 

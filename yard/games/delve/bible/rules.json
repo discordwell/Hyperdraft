@@ -123,6 +123,15 @@
       ]
     },
     {
+      "id": "course.behind",
+      "by": "course",
+      "text": "On Hard, in the fights of Acts 2 and 3 that are no boss's, from turn 3 on half of each blow a foe strikes comes from behind Wren, rounded down. That part meets her Guard first and no wall. The rest meets the Guard that is left, then her walls. Get Behind the Wall has her walls meet the whole blow. A hit that reaches past walls, a snap, the bite of a Stone Hound at its block and what a foe does as it falls come from the front, whole.",
+      "kind": "exact",
+      "examples": [
+        "behind"
+      ]
+    },
+    {
       "id": "course.face",
       "by": "course",
       "text": "While the seam holds ore the last block is its face: a card that digs, laid there, digs in place of the rest if its tier is no more than one below the seam's metal. Ore goes to the pack as the fight is won.",

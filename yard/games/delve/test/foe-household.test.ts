@@ -21,7 +21,7 @@ const fight = (row: Row, opts: { readonly hard?: boolean; readonly foes?: readon
 type Said = { readonly signs: readonly { readonly kind: string; readonly on: object; readonly n?: number }[] };
 /** The row as given in the Old Country, where he digs under a wall on her second turn. */
 const hall = (row: Row, turn = 2, foes: readonly FoePut[] = [MINER]) =>
-  foeFight(foes, row, { hard: true, len: 6, before: (es, c) => { es.enc.turn = turn; Object.assign(c, { place: "hall" }); } });
+  foeFight(foes, row, { hard: true, len: 6, lit: true, before: (es, c) => { es.enc.turn = turn; Object.assign(c, { place: "hall" }); } });
 const picks = (t: Said) => t.signs.filter((s) => s.kind === "pick").map((s) => [(s.on as { block: number }).block + 1, s.n]);
 
 describe("the King's Miner lays his pick on her course", () => {
@@ -30,7 +30,7 @@ describe("the King's Miner lays his pick on her course", () => {
     for (const [turn, block] of [[1, 4], [2, 3], [3, 5]] as const) {
       expect(stateOfFoe(f.s, f.foes[0]!)?.at, `turn ${turn}`).toBe(block - 1);
       expect(rowView(read(f.s, game), courseIn(f.s, game)).free.map((free, b) => (free ? 0 : b + 1)).filter(Boolean)).toEqual([block]);
-      expect(headOf(f, f.foes[0]!, "")).toMatchObject({ name: "Pick", nothing: null, text: "Pick 18" });
+      expect(headOf(f, f.foes[0]!, "")).toMatchObject({ name: "Pick", nothing: null, text: turn < 3 ? "Pick 18" : "Pick 18 (half of it from behind)" });
       const t = asShown({ ...f, payload: "" });
       expect([picks(t), t.lost]).toEqual([[[block, 18]], 18]);
       f = { ...f, s: t.next, payload: "" };
@@ -133,13 +133,13 @@ describe("the King's Miner lays his pick on her course", () => {
       expect(asShown(hall([null, thick, thin])).lost, "a thin wall beside it").toBe(9);
     });
 
-    it("the turn before he says so, and on every other turn he lays it on a free block, which every wall meets", () => {
+    it("the turn before he says so, and on every other turn he lays it on a free block, which every wall meets, but for what comes from behind her", () => {
       let f = hall([null, thick], 1);
       for (const [turn, at, mines] of [[1, 3, "next"], [2, 1, f.uids[1]], [3, 4, undefined], [4, 3, undefined], [5, 2, undefined]] as const) {
         expect(his(f), `turn ${turn}`).toEqual([at, mines]);
         if (mines === "next") expect(hasOf(read(f.s, game), courseIn(f.s, game), f.foes[0]!)).toBe("Next turn he digs under your thickest wall.");
         const t = asShown({ ...f, payload: "" });
-        expect(t.lost, `turn ${turn}`).toBe(typeof mines === "number" ? 18 : 0);
+        expect(t.lost, `turn ${turn}`).toBe(typeof mines === "number" ? 18 : turn < 3 ? 0 : 9);
         f = { ...f, s: t.next, payload: "" };
       }
     });
