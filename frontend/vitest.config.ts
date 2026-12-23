@@ -4,7 +4,7 @@ import path from 'path';
 
 export default defineConfig({
   plugins: [react()],
-  assetsInclude: ['**/*.md'], // or `vitest related` reads the rules' sheets as code
+  assetsInclude: ['**/*.md', '**/*.py'], // a test globs them; without this `vitest related` reads them as code and stops
   resolve: {
     alias: {
       '@': path.resolve(__dirname, './src'),

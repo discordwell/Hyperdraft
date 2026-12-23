@@ -213,7 +213,7 @@ export function tellingOf<B extends Board>(steps: readonly Step<B>[], n: number,
     if (id === null) return null;
     const card = step.board.cards[id] ?? board.cards[id], there = id in step.board.cards ? step.board : board;
     const about = card?.name ? aboutOf(game as Reader<Board>, card, id, step.board) : null, as = readAs(game as Reader<Board>, id, there)[0];
-    const says = about?.announced ?? about?.text; // Magic's `text` leaves out, at a desk, what its printed card says
+    const says = about?.announced ?? about?.text;
     const fresh = reads && !!says && !seen.has(card.name) && !seen.has(as) && !to.read(card.name, printed(game as Reader<Board>, id, there));
     if (as) seen.add(as);
     if (fresh) words.push(about!.announced === null ? 0 : says!.split(/\s+/).length); // null: it lies on the table to be read

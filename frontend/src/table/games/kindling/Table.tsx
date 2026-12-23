@@ -20,7 +20,8 @@ export function KinTable({ board }: BoardProps<KinBoard>) {
   const plan = usePlanOfWindow();
   const { aimed, table: { coming, beats, page, steps, over, lookingBack } } = usePlay<KinBoard>();
   const [dawns] = useState(() => steps.length < 2); // the candles are lit as the match begins
-  const won = lookingBack || !over || over.won === null ? undefined : over.won ? 'you' : 'foe';
+  const ended = lookingBack ? null : over;
+  const won = ended ? (ended.won === null ? undefined : ended.won ? 'you' : 'foe') : undefined;
   const room = useRef<HTMLDivElement>(null);
   // One unit of the plan, also for what the frame draws over the board: the held card, a creature as it falls.
   useLayoutEffect(() => {
@@ -51,7 +52,7 @@ export function KinTable({ board }: BoardProps<KinBoard>) {
   }, [steps, seen]);
   return (
     <PlanHere.Provider value={plan}>
-      <div ref={room} className="kin" data-own-blow="" data-own-spent="" data-own-light="" data-wide={plan.wide ? '' : undefined} data-whose={board.whose} data-turn={board.turn_of ?? board.whose} data-dawns={dawns ? '' : undefined} data-won={won} data-asks={board.deciding ?? undefined}
+      <div ref={room} className="kin" data-own-blow="" data-own-spent="" data-own-light="" data-wide={plan.wide ? '' : undefined} data-whose={board.whose} data-turn={board.turn_of ?? board.whose} data-dawns={dawns ? '' : undefined} data-won={won} data-over={ended ? '' : undefined} data-asks={board.deciding ?? undefined}
         data-aims={aimed?.kind} data-does={coming ? `${coming.by} ${coming.kind}` : undefined} data-beats={beats.length ? '' : undefined} data-held-up={coming?.by === 'you' && !page?.watch ? 'never' : beats.some((b) => b.comes || b.kind === 'place') ? 'left' : beats.some((b) => /^(fall|candles)$/.test(b.kind)) ? 'spent' : undefined}><On board={board} /></div>
     </PlanHere.Provider>
   );
@@ -126,7 +127,7 @@ function Creatures({ who, board, onPoint }: { who: Who; board: KinBoard; onPoint
   const reach = Math.abs(x1 - x0) / 2;
   return (
     <>
-      <span className="kin-ring" data-who={who} style={{ ...at(plan, half.front), ...ring(plan.ring.front) }} />
+      <span className="kin-ring" data-who={who} data-behind={board.cards[side.front ?? '']?.size === 'vast' ? '' : undefined} style={{ ...at(plan, half.front), ...ring(plan.ring.front) }} />
       {slots.map((i) => <span key={i} className="kin-ring" data-who={who} data-empty={bench[i] ? undefined : ''} style={{ ...at(plan, half.bench(i)), ...ring(plan.ring.bench) }} />)}
       {who === 'you' && <Place name="bench" className="kin-bench" label="Your bench"
         style={{ ...at(plan, [mid, y0]), width: u(reach * 2 + (plan.wide ? 110 : 44)), height: u(plan.wide ? 190 : 84) }} />}
