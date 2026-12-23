@@ -1,7 +1,7 @@
 // What goes out of her bays and stays out: launched, sent, kept beside her or with a foe, called home, lost. The numbers are in cards.mjs, the order of a turn in core.mjs.
 // A ship: { id, kind, card, x, y, face, hull, of: its whole hull, go, fuel, load, guard, sent, on: the id of whom it stays with, 'him' for the other great ship, keep: [ahead, to starboard] beside her or beside him, at: which bay of his, 'bow' or 'stern', held: turns it cannot be sent, prey: the torpedo it is sent for, boarded: turns with that foe }.
 import { CARDS, PARTS, plain } from './cards.mjs'
-import { B, D, IN, ROWS, RULES, W, bayAt, berth, blocked, breaks, cell, course, farOf, free, gone, grid, her, hitHer, inMass, inRubble, lying, reach, say, smallOf, struck, sunk, under, wake, wreck } from './core.mjs'
+import { B, D, IN, ROWS, RULES, W, bayAt, berth, blocked, breaks, cell, course, farOf, free, gone, grid, her, hitHer, inMass, inRubble, lying, pace, reach, say, smallOf, struck, sunk, under, wake, wreck } from './core.mjs'
 import { FOES, cellsOf, fid, midOf, sizeOf, trips, wideOf } from './foes.mjs'
 import { them } from './duel.mjs'
 
@@ -30,19 +30,34 @@ export const out = (s) => Math.min(mayOut(s), outside(s) + s.bays.reduce((n, c) 
 const boarded = (s, b) => !has(s, 'rail') && ((s.him?.ships ?? []).some((p) => CARDS[p.card].boards && !p.rests && partOf(s, p.x, p.y) === b) || s.foes.some((f) => FOES[f.kind].shuts && ROWS[b % 3].some((t) => { const [x, y] = cell(s, t, b < 3 ? -2 : 2); return cellsOf(f).some(([a, c]) => a === x && c === y) })))
 export const shutBy = (s, b) => s.shut[b] ?? (boarded(s, b) ? 'boarded' : null)
 export const open = (s, b) => !s.bays[b] && !shutBy(s, b)
+/** Torpedoes that wait: one lies in its bay, or in the tube, until the other great ship would be met within the run of the next two turns if it goes on as it does. RULES.waits: every torpedo. PARTS.magazine.waits: with a Magazine. Neither is on: counted for the torpedo plan (../players/, 23 December 2026). */
+export const waiting = (s) => !!s.him && !!(RULES.waits || (PARTS.magazine.waits && has(s, 'magazine')))
+/** Would a torpedo that starts at x, y meet him? Its first run goes before he does, its second after. */
+function meets(s, [x, y], face, far) {
+  const [dx, dy] = D[face], h = s.him, now = B.nums(her(h)), [ax, ay] = D[h.face], go = pace(h), g = grid(s), at = (i) => B.nums({ ...her(h), at: [h.x + ax * i, h.y + ay * i] }), next = at(go), swept = [...Array(go + 1).keys()].flatMap(at)
+  for (let i = 0; i <= 2 * far; i++) {
+    const a = x + dx * i, b = y + dy * i, n = b * W + a; if (!IN(a, b)) return false
+    if (i <= far ? now.includes(n) || (i === far && swept.includes(n)) : next.includes(n)) return true
+    if (inRubble(s, a, b) || (g[n] >= 40 && g[n] < 55)) return false // it would break there, or on a ship of its own
+  }
+  return false
+}
+/** Something else can be laid over a torpedo that has waited a turn: that one goes among the spent. */
+const over = (s, b) => !!s.bays[b]?.kept && !shutBy(s, b)
 /** Can this card go on bay b? Orders are not asked. */
 export function fits(s, id, b) {
-  const K = CARDS[id]; if (K.order || !open(s, b)) return false
+  const K = CARDS[id]; if (K.order || !(open(s, b) || over(s, b))) return false
   return !(K.gun && b === 0 && has(s, 'catapult'))
 }
 /** Her bow has a tube, and his has one. It takes a torpedo and nothing else, and it is no bay: no Pod holds it, no blow reaches what lies in it, no full side counts it. (The lead, 2026-12-23: bow against bow, three Torpedoes in the hand could only leave sideways, and nobody passed the guns.) */
-export const inTube = (s, id) => !!CARDS[id].torp && !s.tube
+export const inTube = (s, id) => !!CARDS[id].torp && (!s.tube || !!s.tube.kept)
 const whatOf = (K) => (K.ship ? 'out' : K.gun ? 'gun' : K.mine ? 'mine' : 'torpedo')
 /** How much a card can take, in its bay and out of it. */
 export const hullOf = (s, id) => (CARDS[id].ship ? CARDS[id].hull + (has(s, 'deck2') ? PARTS.deck2.hull : 0) : 1)
 /** A card goes on bay b. */
 export function load(s, id, b) {
   const K = CARDS[id], c = { card: id, what: whatOf(K), hull: hullOf(s, id) }
+  if (s.bays[b]?.kept && !s.bays[b].part) s.pile.push(s.bays[b].card)
   if (s.guns[b]) { s.pile.push(s.guns[b]); s.guns[b] = null } // an empty gun makes room for any card
   if (K.side) { const q = K.both ? [0, 1, 2, 3, 4, 5] : [0, 1, 2].map((i) => b - (b % 3) + i); for (const k of q) if (k === b || (open(s, k) && !s.guns[k])) s.bays[k] = { ...c, part: k === b ? 0 : 1 } } // the card itself lies on the bay that was pressed
   else s.bays[b] = c
@@ -55,6 +70,7 @@ function leaves(s, b) {
   const c = s.bays[b], K = CARDS[c.card], face = (s.face + (b < 3 ? 3 : 1)) % 4, [x, y] = berth(s, b)
   if (K.ship && outside(s) + pieces(c.card) > mayOut(s)) return // as many as may be are out: it waits in its bay, and goes when one is lost or comes home. (2026-12-23: with five out, a ship card could only be thrown away, and an act that does nothing is the worst trade there is.)
   if (!K.ship && (!IN(x, y) || grid(s)[y * W + x])) return // somebody lies right before it: a torpedo or a mine waits in its bay. Hitting whoever came alongside at once, a Torpedo was the answer to everything (23 December)
+  if (K.torp && waiting(s) && !meets(s, [x, y], face, K.run)) { c.kept = 1; return }
   s.bays[b] = null
   if (K.ship) for (let i = 0; i < pieces(c.card); i++) {
     const at = near(grid(s), x, y); if (!at) return
@@ -75,6 +91,7 @@ function tube(s) {
   if (!s.tube || s.over) return
   const id = s.tube.card, g = grid(s), theirs = (v) => v === 3 || (v >= 10 && v < 40) || (v >= 55 && v < 70) || (v >= 70 && !s.torps[v - 70].mine)
   const ways = (CARDS[id].side ? [0, -1, 1] : [0]).map((o) => [o, cell(s, 4, o)]).filter(([, [x, y]]) => IN(x, y) && (!g[y * W + x] || theirs(g[y * W + x]))); if (!ways.length) return
+  if (waiting(s) && !meets(s, cell(s, 4, 0), s.face, CARDS[id].run)) { s.tube.kept = 1; return }
   s.tube = null; s.pile.push(id)
   for (const [o, [x, y]] of ways) { const p = freed(s, id, cell(s, 3, o), s.face, 'bow'); if (grid(s)[y * W + x]) run(s, p, 1); else { p.x = x; p.y = y; say({ t: 'go', id: sid(p), at: [x, y] }) } }
 }
