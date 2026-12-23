@@ -7,7 +7,9 @@ import { ends } from './Fall';
 import { BurnScreen, FightScreen, DeckWindow, DoorWindow } from './Screens';
 import TERMS from './terms.json';
 import type { Hearthstone } from './types';
+import lesson from './lesson.json';
 import './hearthstone.css';
+import './lesson.css';
 
 function tell(step: Step<Hearthstone>, before: Hearthstone) {
   const card = (id: string | null | undefined) => (id ? step.board.cards[id] ?? before.cards[id] : undefined)?.name ?? 'a card';
@@ -36,7 +38,7 @@ export default defineGame<Hearthstone>({
   line: 'Burn your cards to pay for the others.',
   theme: {
     '--t-ground': '#453d3a', '--t-ink': '#f6ecd9', '--t-panel': '#f1e8d6', '--t-panel-ink': '#2b2224', '--t-accent': '#8e1527',
-    '--t-accent-ink': '#fff6e2', '--t-can': '#ffd873', '--t-aim': '#d1142f', '--t-good': '#1d7f4c', '--t-bad': '#b51028', '--t-radius': '7px',
+    '--t-accent-ink': '#fff6e2', '--t-turn-foe': '#9cc4ff', '--t-can': '#ffd873', '--t-aim': '#d1142f', '--t-good': '#1d7f4c', '--t-bad': '#b51028', '--t-radius': '7px',
     '--t-display': "'Iowan Old Style', 'Palatino Linotype', Palatino, P052, 'URW Palladio L', Georgia, serif",
     '--t-font': "'Iowan Old Style', 'Palatino Linotype', Palatino, P052, 'URW Palladio L', Georgia, serif",
   },
@@ -57,6 +59,7 @@ export default defineGame<Hearthstone>({
     { title: 'Burn a card for mana', text: 'Once a turn, drag a card into the fire. It becomes a stone that gives 1 mana every turn, and nine fit. Or take a stone back instead: it costs less now.', picture: <BurnScreen /> },
     { title: 'Bring the hero to 0', text: 'Drag a minion onto what it should attack: light shines through every one that can. Cards go fast. Once your deck is empty, every draw takes your oldest stone.', picture: <FightScreen /> },
   ],
+  lesson,
   tell,
   ends,
   turnName: (board) => (board.phase === 'mulligan' ? 'Opening hand' : `Turn ${board.turn}`),

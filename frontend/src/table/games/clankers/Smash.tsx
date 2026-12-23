@@ -7,9 +7,10 @@ import type { Beat, Who } from '../../types';
 import { bodyOf, cutOf } from './art';
 import { sideOf, styleOf, timesOf, type Blow } from './beat';
 import type { Struck } from './Board';
+import { standsAt } from './Floor';
 import { sizeOf, type Hall, type Spot } from './layout';
 import { bolted, partsOf } from './Machine';
-import { after, burst, dust, flash, glow, grit, muzzle, onward, shards, shot, weld, type At, type Paint } from './paints';
+import { after, burst, dust, flash, glow, grit, muzzle, onward, salvo, shards, shot, weld, type At, type Paint } from './paints';
 import { picture } from './pictures';
 import { fires, isShot, nowOf, settles } from './strike';
 import { bulkOf, hangs, isPart, shopOf, type Clankers, type Robot } from './types';
@@ -72,7 +73,7 @@ export function Smash({ board, hall, places, cores, struck }: { board: Clankers;
   useLayoutEffect(() => {
     if (!beat) return;
     const b = beat as Beat & Blow, { board: was, places: stood } = before.current, u = hall.phone ? 0.46 : 1, theirs = (table.coming ?? step)?.by === 'foe';
-    const clock = struck?.clock ?? timesOf({ ...b, source: null }, was, table.beatMs), s = (ms: number) => ms / 1000, holds = s(clock.gives - clock.hits);
+    const clock = struck?.clock ?? timesOf({ ...b, source: null, thrown: undefined }, was, table.beatMs), s = (ms: number) => ms / 1000, holds = s(clock.gives - clock.hits);
     const hear = (voice: string, ms: number, x: number, gain = 0) => say(voice, { after: s(ms), gain, pan: pan(x), theirs });
     const spotOf = (id: string | null | undefined) => (id ? stood.get(id) : undefined);
     const point = (id: string | null | undefined, up = 0.5): At | null => {
@@ -87,13 +88,14 @@ export function Smash({ board, hall, places, cores, struck }: { board: Clankers;
     const paints: (Paint | null)[] = [];
     const later = (ms: number, paint: Paint | null) => paints.push(paint && after(s(ms), paint));
 
-    /** One that goes at another by hand has gone there; a gun has not moved. */
-    const style = b.source && own ? styleOf(was, b.source) : 'ram', from = point(b.source, 0.6), contact = (): At => (at && from && to && !isShot(style) ? { x: at.x - way * Math.min(to.wide, to.h) * 0.3, y: at.y } : at!);
+    /** Who strikes: one that goes at another, or whose gun fires by itself. One that goes by hand has gone there; a gun has not moved. */
+    const byItself = !own && !!b.thrown && !!sideOf(was, b.thrown) && isShot(styleOf(was, b.thrown)), striker = own ? b.source! : byItself ? b.thrown! : null;
+    const style = striker ? styleOf(was, striker) : 'ram', from = point(striker ?? b.source, 0.6), contact = (): At => (at && from && to && !isShot(style) ? { x: at.x - way * Math.min(to.wide, to.h) * 0.3, y: at.y } : at!);
     const strikes = () => {
-      if (!from || !at || !own) return;
+      if (!from || !at || !striker) return;
       if (!isShot(style)) return void hear('wind', 0, from.x, -2);
       // The shot comes out of the gun that is welded on last.
-      const robot = was.cards[b.source!] as Robot, spot = spotOf(b.source), size = spot && sizeOf(robot, spot);
+      const robot = was.cards[striker] as Robot, spot = spotOf(striker), size = spot && sizeOf(robot, spot);
       const gun = size && bolted(robot, partsOf(was, robot), size.w, size.h, way as 1 | -1).filter((p) => p.card.kind === 'weapon').pop();
       const mouth = gun ? { x: spot!.x - size.w / 2 + gun.x + way * gun.w * 0.42, y: spot!.y - size.h + gun.y } : from, force = Math.max(b.hit ?? 0, b.through ?? 0), k = 0.7 + Math.min(1.1, force * 0.06);
       const leaves = fires(style, clock);
@@ -125,6 +127,12 @@ export function Smash({ board, hall, places, cores, struck }: { board: Clankers;
       hear('dies', ms + 230, core.x);
     };
 
+    const nth = way && b.thrown ? was[way > 0 ? 'foe' : 'you'].machines.indexOf(b.thrown) : -1, foot = nth < 0 ? null : standsAt(hall, way > 0 ? 'foe' : 'you', nth);
+    const throws = foot ? { x: foot.x, y: foot.y - (hall.phone ? 40 : 120) } : point(b.thrown, 0.62);
+    if (throws && at && !striker) {
+      later(0, salvo(throws, at, s(clock.hits), (0.75 + 0.3 * hardness(b.hit ?? b.through ?? 0)) * u, seed, !!foot));
+      hear(foot ? 'spray' : 'scrap', 0, throws.x);
+    }
     const force = Math.max(b.hit ?? 0, b.back ?? 0);
     if (b.kind === 'clash' && from && at) {
       strikes();
@@ -190,6 +198,15 @@ export function Smash({ board, hall, places, cores, struck }: { board: Clankers;
     }
   };
 
+  /** Nobody carried it here, a card built it: after `wait` seconds it is let fall. Returns when it is down. */
+  const falls = (id: string, wait: number): number => {
+    const one = canvas.current?.parentElement?.querySelector<HTMLElement>(`.clk-robot[data-thing="${CSS.escape(id)}"]:not([data-ghost])`), high = (hall.phone ? 66 : 170) * hall.s;
+    if (still() || !one?.animate) return 0;
+    one.animate([{ opacity: 0 }, { opacity: 0 }], { duration: wait * 1000 });
+    one.querySelector('.clk-whole')?.animate([{ transform: `translateY(${-high}px)`, opacity: 0 }, { opacity: 1, offset: 0.4 }, { transform: 'none' }], { duration: FALLS * 1000, delay: wait * 1000, easing: 'cubic-bezier(.5, 0, .9, .6)' });
+    return wait + FALLS;
+  };
+
   const shown = useRef(n);
   useEffect(() => {
     if (shown.current === n) return;
@@ -223,23 +240,25 @@ export function Smash({ board, hall, places, cores, struck }: { board: Clankers;
       for (const one of [...board.you.robots, ...board.foe.robots]) {
         const now = board.cards[one] as Robot, old = was.cards[one] as Robot | undefined, at = places.get(one);
         if (!at || !old || old.kind !== now.kind || sideOf(was, one) === null) continue;
-        const got = now.parts.find((p) => !old.parts.includes(p)), stronger = now.power > old.power, sleeps = (old.ready && !now.ready) || (!!now.stays_exhausted_next_turn && !old.stays_exhausted_next_turn);
+        const outer = now.parts[now.parts.length - 1], moved = now.parts.length === old.parts.length && outer !== old.parts[old.parts.length - 1]; // welded on anew, farther out
+        const got = now.parts.find((p) => !old.parts.includes(p)) ?? (moved ? outer : undefined), stronger = now.power > old.power, sleeps = (old.ready && !now.ready) || (!!now.stays_exhausted_next_turn && !old.stays_exhausted_next_turn);
         if (!got && !stronger && !sleeps && !(now.ready && !old.ready)) continue;
-        const wait = (got && freed ? 0.24 : 0.09) + 0.08 * nth++, { w, h } = sizeOf(now, at), mount = got ? bolted(now, partsOf(board, now), w, h, sideOf(board, one) === 'you' ? -1 : 1).find((p) => p.id === got) : undefined;
-        const middle = mount ? { x: at.x - w / 2 + mount.x, y: at.y - h + mount.y } : { x: at.x, y: at.y - at.h / 2 };
+        const wait = (got ? (freed ? 0.24 : moved ? 0.13 : 0.2) : 0.09) + 0.08 * nth++, { w, h } = sizeOf(now, at), middle = { x: at.x, y: at.y - at.h / 2 };
+        const hammered = got ?? step.targets.find((t) => now.parts.includes(t)), mount = hammered && bolted(now, partsOf(board, now), w, h, sideOf(board, one) === 'you' ? -1 : 1).find((p) => p.id === hammered);
         if (!sleeps && !got) begin(after(wait, glow(middle, at.h * 0.7)));
         if (stronger || got) {
-          begin(after(wait, weld(middle, hall.phone ? 40 : 84, at.y)));
+          begin(after(wait, weld(mount ? { x: at.x - w / 2 + mount.x, y: at.y - h + mount.y } : middle, hall.phone ? 40 : 84, at.y)));
           if (nth < 4) say('weld', { after: wait, gain: -5, pan: pan(at.x), theirs });
         }
         if (got || stronger || sleeps) feels(one, sleeps ? 1 : 0.5, wait, false);
       }
     }
     // Whatever stands on its own feet now and did not before has come down on them.
+    let made = 0;
     for (const who of ['you', 'foe'] as const) {
       board[who].robots.forEach((one) => {
         const now = board.cards[one] as Robot, there = places.get(one), old = was[who].robots.includes(one);
-        if (!there || (old ? hangs(now) || !hangs(was.cards[one] as Robot) : step.source !== one)) return;
+        if (!there || (old && (hangs(now) || !hangs(was.cards[one] as Robot)))) return;
         const lands = (after_: number) => {
           if (hangs(now)) return void say('chain', { after: after_, gain: -2, pan: pan(there.x), theirs });
           begin(after(after_, dust({ x: there.x, y: there.y }, sizeOf(now, there).w * 1.1, bulkOf(now))));
@@ -247,7 +266,8 @@ export function Smash({ board, hall, places, cores, struck }: { board: Clankers;
           say('thud', { after: after_, gain: bulkOf(now) * 8 - 6, pan: pan(there.x), theirs: who === 'foe' });
         };
         if (old) lands(LET_DOWN);
-        else waits(one, LATEST, () => lands(0));
+        else if (step.source === one) waits(one, LATEST, () => lands(0));
+        else lands(falls(one, (step.kind === 'set up' ? 0.3 : 0.1) + 0.11 * made++)); // a card built it
       });
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -261,5 +281,7 @@ export function Smash({ board, hall, places, cores, struck }: { board: Clankers;
 
 /** Seconds until one that is let off its chains stands on its feet. */
 const LET_DOWN = 0.17;
+/** Seconds one falls that a card has built. */
+const FALLS = 0.2;
 /** Ms after which what nobody saw touch down has done so: a robot on the floor, and a part, which hangs at its mount already, on the robot. */
 const LATEST = 480, JOINS = 80;

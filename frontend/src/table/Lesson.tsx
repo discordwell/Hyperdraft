@@ -46,7 +46,7 @@ export function LessonSlip({ lesson, onOver }: { lesson: Lesson; onOver: () => v
 const named = (attribute: string, value: string) => `[data-${attribute}=${JSON.stringify(value)}]`;
 
 /**
- * What is to be touched now breathes: what the move begins at, then where it goes, or its button. A board whose things must not be scaled
+ * What is to be touched now breathes: what the move begins at and its button, if it has one, then where it goes. A board whose things must not be scaled
  * lets something of its own on them move instead, with `animation-play-state: var(--t-lesson, paused)`.
  */
 function Breath({ moves }: { moves: readonly Move[] }) {
@@ -58,8 +58,8 @@ function Breath({ moves }: { moves: readonly Move[] }) {
     const spot = spotsOf(m)[hold?.picked.length ?? 0];
     return spot === undefined ? named('move', m.id) : spot.startsWith('thing:') ? named('thing', spot.slice('thing:'.length)) : named('place', spot.slice('place:'.length));
   };
-  const at = held !== null ? own.map(next) : marked && moves.includes(marked) ? [named('move', marked.id), '.t-end'] : moves.map((m) => (m.source === null ? next(m) : named('thing', m.source)));
-  const all = [...new Set(at)].map((s) => `.t-play ${s}:not([data-ghost], [data-raised])`).join(',');
+  const at = held !== null ? own.map(next) : marked && moves.includes(marked) ? [named('move', marked.id), '.t-end'] : moves.flatMap((m) => (m.source === null ? [next(m)] : [named('thing', m.source), named('move', m.id)]));
+  const all = [...new Set(at)].map((s) => `.t-play ${s}:not([data-ghost], [data-raised], [data-move] *)`).join(',');
   return <style>{`@media (prefers-reduced-motion: no-preference) { ${all} { --t-lesson: running; animation: t-lesson 1.7s ease-in-out infinite; } }`}</style>;
 }
 
