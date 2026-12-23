@@ -69,7 +69,19 @@ describe("the Pay Wagon", () => {
   });
   it("can be taken apart by its own men", () => {
     const s = edit(game, having(start("a1-boss"), 9), (es) => void (es.enc.enemies.at(-1)!.hp = 80));
+    expect(viewOf(s).ride.trick).toMatchObject({ n: 80, name: "Down it goes" });
     expect(ride(s).run.lastEncounter?.result).toBe("victory");
+  });
+  // Regression (2026-12-23, by hand): only Ride on said what the men would tear off; LAND said nothing of those it leaves.
+  it("says on LAND too what the men it leaves will tear off it, and that is what they do", () => {
+    const s = having(start("a1-boss"), 9, 20);
+    const [first, last] = foes(s, "unpaid").map((e) => viewOf(s).lands.find((l) => l.foe === e.uid)!);
+    expect([first!, last!].map((l) => [l.landing.fells.length, l.landing.trick?.n, l.landing.trick?.name])).toEqual([[1, 40, "A plate off"], [1, 40, "A plate off"]]);
+    expect(last!.words).toContain("A plate comes off the Pay Wagon: 40.");
+    const after = endTurn(game, s, `land:${last!.foe}`).state;
+    expect(one(after, "pay_wagon").hp).toBe(430 - 40 - (last!.landing.hurts[one(s, "pay_wagon").uid] ?? 0));
+    const all = having(start("a1-boss"), 9, 60);
+    expect(viewOf(all).lands[0]!.landing.trick).toBeUndefined();
   });
   it("calls a man who doesn't wait for her for each one she sent home at Pressed Men", () => {
     const s = edit(game, start("a1-boss"), (es) => {
@@ -236,6 +248,13 @@ describe("Suet the Cook", () => {
     const s = having(held, 200, now);
     expect(viewOf(s).thing?.each).toBe(now);
     expect(foes(endTurn(game, s, "thing").state, "cook")).toHaveLength(1);
+  });
+  it("goes over first and reaches him behind it: a heat he can't stand ends the fight, and the button says so", () => {
+    const well = having(start("a2-boss"), 0, 150);
+    expect(viewOf(well).thing!.landing.endsFight).toBe(false);
+    const s = edit(game, well, (es) => void (es.enc.enemies.find((e) => e.enemy === foe("cook"))!.hp = 150));
+    expect(viewOf(s).thing!.landing.endsFight).toBe(true);
+    expect(endTurn(game, s, "thing").state.run.lastEncounter?.result).toBe("victory");
   });
   it("cooks four and no more: after the last he stands in the open", () => {
     const s = tipped(start("a2-boss"), 4);

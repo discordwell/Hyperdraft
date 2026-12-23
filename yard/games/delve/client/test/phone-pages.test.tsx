@@ -5,7 +5,9 @@
 // desk's own pages are the other tests'. Run from yard/:
 //   node_modules/.bin/vitest run --config games/delve/client/vitest.config.ts test/phone-pages.test.tsx
 
-import { readsFirst } from "../places.tsx";
+import { readsFirst } from "../named.tsx";
+import { EVENTS } from "../../content/events.ts";
+import { eventAt } from "./event-at.ts";
 import { tips } from "../../../../packages/shell/src/ui/Tip.tsx";
 import { TAKE_OUT } from "../../../../packages/shell/src/ui/TakeOut.tsx";
 import { createElement } from "react";
@@ -655,12 +657,33 @@ describe("what the second touch player left open (delve-merge)", () => {
     const chooses = (pointerType: string, onWord: boolean): boolean => {
       let goes = true;
       const e = { currentTarget: { closest: () => button }, target: { closest: () => (onWord ? {} : null) }, nativeEvent: { pointerType }, preventDefault: () => {}, stopPropagation: () => void (goes = false) };
-      readsFirst({ title: "Buy a Cairn", line: "Pay 45 gold, get a Cairn." })(e as unknown as Parameters<ReturnType<typeof readsFirst>>[0]);
+      readsFirst({ title: "Buy a Cairn", line: "Pay 45 gold, get a Cairn." }).onClickCapture(e as unknown as Parameters<ReturnType<typeof readsFirst>["onClickCapture"]>[0]);
       return goes;
     };
     expect([chooses("touch", true), chooses("touch", false), chooses("mouse", true)]).toEqual([false, true, true]);
     expect(tips.get()?.words.title).toBe("Buy a Cairn");
     tips.clear();
+  });
+
+  it("has no marked word on any event's page that presses its choice, in every act it comes in, with gold and without", () => {
+    /** A button's markup without the lines that read a tapped word first. */
+    const rest = (button: string): string => {
+      const from = button.search(/<span[^>]*data-reads-first/);
+      if (from < 0) return button;
+      let depth = 0;
+      for (const m of button.slice(from).matchAll(/<span\b|<\/span>/g)) if ((depth += m[0] === "</span>" ? -1 : 1) === 0) return rest(button.slice(0, from) + button.slice(from + m.index + 7));
+      throw new Error("an unclosed line");
+    };
+    const words = new Map<string, number>();
+    for (const ev of EVENTS)
+      for (const act of ev.acts)
+        for (const gold of [0, 200]) {
+          const buttons = onPhone(eventAt(ev.id, { act, gold }), PHONE_SIZES[0]!, "touch").markup.match(/<button\b[\s\S]*?<\/button>/g) ?? [];
+          expect(buttons.map(rest).filter((b) => b.includes("data-names-card") || b.includes("data-keyword")), `${ev.id}, act ${act}, ${gold} gold`).toEqual([]);
+          words.set(ev.id, (words.get(ev.id) ?? 0) + buttons.join("").split('class="kw"').length - 1);
+        }
+    // Each event with choices to read has a marked word in them, so the page was drawn and looked at.
+    expect(EVENTS.filter((e) => e.choices.length > 0 && words.get(e.id) === 0).map((e) => e.id)).toEqual([]);
   });
 
   // Fault (5d): at 800 and 750 the opening's two lines took the whole column, the forge drew nothing, and its line of

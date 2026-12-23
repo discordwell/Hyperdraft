@@ -4,33 +4,14 @@ import type { P } from "./kit.ts";
 import { FLAME, H, Paint, W, f, nights } from "./kit.ts";
 import { blob, boat, shore } from "./places.ts";
 
+export { shark } from "./shark.ts";
+
 const N = nights[2];
 
 /** The moon with the dark across it, and its thin burning edge. */
 function eclipse(p: Paint, x: number, y: number, r: number): string {
   p.moon = [x, y];
   return `<circle cx="${x}" cy="${y}" r="${r * 4.6}" fill="${p.rad([[0, N.moon, 0.5], [0.2, N.moon, 0.3], [0.42, N.haze, 0.12], [1, N.haze, 0]])}"/><circle cx="${x}" cy="${y}" r="${r * 1.05}" fill="${N.moon}"/><circle cx="${x - r * 0.05}" cy="${y - r * 0.03}" r="${r}" fill="${N.zenith}"/><circle cx="${x + r * 0.84}" cy="${y + r * 0.56}" r="${r * 0.3}" fill="${p.rad([[0, "#fff", 1], [0.3, N.moon, 0.7], [1, N.moon, 0]])}"/>`;
-}
-
-/** The old shark, his back scarred, as long as the jetty, waiting. */
-export function shark(): string {
-  const p = new Paint(N, 400, 61), hot = { x: 206, y: 690, r: 340 };
-  p.sky(null, 0.55);
-  p.add(eclipse(p, 640, 170, 62));
-  const far = shore(p, 3);
-  p.add(far); p.haze(0.4);
-  p.water(far);
-  p.glitter(640, 200, 150, N.moon, 0.7);
-  // Him, under the clear water.
-  const body = blob([[196, 700], [300, 640], [470, 604], [660, 600], [820, 622], [930, 650], [990, 640], [1040, 596], [1030, 660], [1060, 726], [980, 692], [880, 700], [700, 742], [500, 762], [330, 752], [230, 730]] as P[]);
-  p.add(`<g opacity=".92">${p.solid(body, ["#4d3f63", "#191128"], { cool: [2, 7], coolA: 0.55, hot, more: `<path d="M196 712Q420 700 700 700T1040 680V800H196Z" fill="${N.haze}" opacity=".2"/><path d="M356 654q-12 34 2 66M378 648q-12 36 2 72M400 644q-12 38 2 78M422 640q-12 40 2 82" stroke="${N.deep}" stroke-width="5" fill="none"/><path d="M560 622l70 46M590 612l64 50M740 636l-46 52" stroke="${N.rim}" stroke-opacity=".6" stroke-width="3.500"/><path d="M212 712Q262 726 320 716" stroke="${N.deep}" stroke-width="5" fill="none"/>` })}
-    ${p.solid("M470 742Q470 830 390 868Q520 852 590 752Z", ["#3b2f50", "#150e24"], { cool: [2, 2], coolA: 0.3 })}<circle cx="282" cy="682" r="10" fill="#f6e3c4"/><circle cx="280" cy="683" r="5" fill="#120c1e"/><path d="M262 668q20 -10 40 2" stroke="${N.deep}" stroke-width="5" fill="none"/></g>`);
-  let skin = "";
-  for (let i = 0; i < 60; i++) { const x = p.between(180, 1080), y = p.between(590, 790); skin += `M${f(x)} ${f(y)}q${f(p.between(20, 60))} -6 ${f(p.between(50, 140))} 0`; }
-  p.add(`<path d="${skin}" stroke="${N.rim}" stroke-opacity=".16" stroke-width="2.500" fill="none"/>`);
-  p.add(p.solid("M560 612Q600 540 648 414Q658 392 672 414Q676 520 748 616Q650 634 560 612Z", ["#5b4b72", "#241935"], { cool: [-4, 4], coolA: 0.8, hot, more: `<path d="M680 470l-24 16l22 14M690 540l-30 6" stroke="${N.deep}" stroke-width="6" fill="none"/>` }), p.foam(540, 770, 618, 0.8), p.solid("M1000 640Q1010 560 1056 520Q1050 590 1064 650Z", ["#5b4b72", "#241935"], { cool: [-3, 3], coolA: 0.6 }), p.foam(980, 1080, 650, 0.7));
-  p.add(p.rock(20, 850, 330, 150, { hot: { x: 206, y: 700, r: 220 } }), p.pip(186, 714, 140, { look: [52, -6] }));
-  return p.svg();
 }
 
 /** The last keeper, asleep on his feet beside the light he has kept. */

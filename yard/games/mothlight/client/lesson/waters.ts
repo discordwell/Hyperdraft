@@ -53,7 +53,8 @@ const steps = (): readonly Step<Water>[] => [
   },
   {
     over: "",
-    state: water("reef", 1, 27, "beam", "fold", "fold"),
+    // A foe that only strikes, now and in the turn after.
+    state: water("pier", 0, 40, "beam", "fold", "fold"),
     ...asks(() => "End your turn with exactly 1 energy.", "Play two cards, then end your turn."),
     moves: /^(play:|end$)/,
     // The end of the turn is all it asks for.

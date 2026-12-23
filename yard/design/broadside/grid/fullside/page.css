@@ -18,3 +18,6 @@
 .tag.needs.comes.left{flex-direction:row-reverse;translate:calc(-50% + 22px) 0}.tag.needs.comes.mute{translate:0 0}
 .tag.meets{padding:3px 7px;border-radius:5px;background:#e8edf5;color:#14203a;font-size:15px;line-height:1.2;text-align:center;margin-top:58px}.tag.meets.port{margin-top:-62px}.tag.meets.good{background:#ffe39a;color:#2c2104}.tag.meets.long{z-index:3;margin-top:70px}.tag.meets.long.port{margin-top:-74px}.phone .tag.meets{font-size:11px;padding:1px 4px;margin-top:25px}.phone .tag.meets.port{margin-top:-27px}
 .tag.needs.comes{align-items:center}.tag.needs.comes:has(br) span{line-height:1.15}
+.tag.first{font:600 14px/20px Barlow;color:#cfe0ff;text-shadow:0 0 4px #000,0 0 2px #000;translate:0 22px}.phone .tag.first{font-size:11px;line-height:14px;translate:0 14px}
+.tag.bare.ice{color:#bfeeff;opacity:1;font-size:14px}.phone .tag.bare.ice{font-size:11px}.tag.chip.ice{background:#12374a;color:#d8f5ff;border:2px solid #9fe4ff}
+.phone .tag.needs em{font-size:11px;line-height:inherit;padding-right:5px}
