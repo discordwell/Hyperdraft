@@ -177,7 +177,7 @@ plate(house, P.brass, [[a, 392], [a+b, 392], [a+b, 372], [a+b*.87, 385-d*.72], [
     for (const s of [-1, 1]) cord(pool, P.nickel, [[across(.812)+s*23, -128, 40], [across(.812)+s*23, 74, 40], [across(.812)+s*23, 92, 18], [across(.812)+s*23, 74, -20]], 4.4, false);
     for (let i = 0; i<5; i++) box(pool, P.nickel, across(.812), -108+i*32, 40, 46, 5, 8);
     // The house: whoever was at the lord's when the cart drew up, sat along the edge of it, all looking at the boards.
-    ([[.462, 3, 1], [.499, 1, 0], [.652, 2, 0], [.694, 5, 1], [.731, 4, 0], [.782, 1, 1], [.953, 3, 0]] as const).forEach(([u, hat, mask], i) =>
+    ([[.462, 3, 1], [.499, 1, 0], [.652, 2, 0], [.694, 5, 1], [.731, 4, 0], [.782, 1, 1]] as const).forEach(([u, hat, mask], i) =>
       guest(pool, across(u), lip+15, 14, .84+r()*.12, { hat: again ? (hat+2)%6 : hat, mask, coat: [P.purple, P.shadow, P.horn, P.dusk][i%4]!, lean: (r()-.5)*.2, legs: true }));
 
     // ---- the springboard nobody has gone off since ----

@@ -18,7 +18,7 @@ import { gods } from "../../bible/story.ts";
 import { counterWords, settle } from "../feats.ts";
 import type { Settlement } from "../feats.ts";
 import { bailiffsStanding, bailiffsYours, featsInput, lineOf } from "../state.ts";
-import type { Bar, BarRead, EndPrice, GodTrick, Kind, LandPrice, Landing, LineState, LineView, ThingPrice } from "../types.ts";
+import type { Bar, BarRead, EndPrice, GodTrick, Kind, LandPrice, Landing, LineState, LineView, SpotDid, ThingPrice } from "../types.ts";
 import { KINDS, LINE, LINE_EV, emptyBar, leadOf, payloadText, unpackBar } from "../types.ts";
 import { away, awayWords } from "../debt/away.ts";
 import { yoursHits } from "../debt/bailiff.ts";
@@ -36,7 +36,7 @@ import { timesOf } from "./bar.ts";
 import { counted, landingOf, standsAt, timesNow } from "./landing.ts";
 import { heldUp } from "./park.ts";
 import { hatCoin, landable, landsFree, landsOnThing, rideRefusal, skateFor } from "./payload.ts";
-import { payWords, readsKinds, rowOf, spotView, would } from "./spots.ts";
+import { fallsFor, payWords, readsKinds, rowOf, spotView, would } from "./spots.ts";
 import { ENOUGH_SAYS, closesAnyway, closingHit, hadEnough, ledgerSends } from "./ride.ts";
 import { LINE_TUNING, lineTuning } from "./tuning.ts";
 import { GOD_TRICK_NAME, KIND_WORD, kindCount, numberWord, shareWord } from "./words.ts";
@@ -267,7 +267,7 @@ function named(es: EncSim, uid: number): string {
 const UNHURT = 1_000_000_000;
 
 /** A line's event on the copy, with where in the turn it came: the turn's end, their turn, or her next turn's start. */
-type Heard = { readonly ev: string; readonly n: number; readonly at: "end" | "foes" | "start" };
+type Heard = { readonly ev: string; readonly n: number; readonly told: string; readonly at: "end" | "foes" | "start" };
 
 /** What the copy of a ride did: the line after their turn and after her next turn's start, her health at each, her energy, and the line's events. */
 type RideCopy = {
@@ -285,7 +285,7 @@ function listening(heard: Heard[]): EventLog {
   return {
     enabled: true,
     emit(e: GameEvent) {
-      if (e.e === "mech" && e.by === LINE) heard.push({ ev: e.ev, n: e.n, at });
+      if (e.e === "mech" && e.by === LINE) heard.push({ ev: e.ev, n: e.n, told: e.told ?? "", at });
     },
     open(block) {
       if (block === "enemyTurn") at = "foes";
@@ -367,7 +367,10 @@ export function ridePrice(es: EncSim, s: LineState): EndPrice {
   const lost = s.cards.filter((x) => !mid.cards.some((y) => y.uid === x.uid));
   const collected = c.heard.filter((h) => h.ev === FOE_EV.collected).reduce((n, h) => n + h.n, 0);
 
-  const did = would(es, s, { t: "ride" });
+  // Where she would fall off, what that does is seen before it as well.
+  // And what the place does as her next turn starts, where the ride is what has it do so.
+  const then = c.heard.find((h) => h.ev === LINE_EV.spotDone && h.at === "start");
+  const did: SpotDid | null = would(es, s, { t: "ride" }) ?? (wiped || fell !== undefined ? fallsFor(es, s) : null) ?? (then === undefined ? null : { n: then.n, later: true, says: then.told });
   const words: string[] = [];
   const hit = wiped ? takes - atStart : takes;
   const health = s.cards.length === 0 ? `they close in for ${closing}${hit > 0 ? `, and you take ${hit}` : ""}` : `you take ${hit > 0 ? hit : "nothing"}`;
@@ -404,7 +407,7 @@ export function lineObserve(es: EncSim, s: LineState): Json {
   const parts = timesNow(es, s);
   const [waits, beats] = [holdsFor(es, s), stampOf(es, s)];
   const view: LineView = {
-    cards: s.cards.map((x) => ({ uid: x.uid, name: cardName(es, x.uid), points: x.points, plain: x.plain, ...(line.framed.has(x) ? { framed: x.framed! } : {}) })),
+    cards: s.cards.map((x) => ({ uid: x.uid, name: cardName(es, x.uid), points: line.framed.has(x) ? x.points : x.points * line.times(x), plain: x.plain, ...(line.framed.has(x) ? { framed: x.framed! } : {}) })),
     points: { tricks: line.tricks, plain: line.plain },
     times: { n: timesOf(parts), parts },
     bar: { ...s.bar },
@@ -412,7 +415,7 @@ export function lineObserve(es: EncSim, s: LineState): Json {
     grip: s.grip,
     closing: { turns: s.closing, next: closingHit(es, s), anyway: hadEnough(es) },
     held: s.held,
-    spot: { shape: s.spot.shape, kinds: [...s.spot.kinds], ultimate: s.spot.ultimate, bonus: s.spot.bonus, counts: s.spot.bonus || readsKinds(es.run.relics, Object.values(es.run.deck).map((c) => c.card)), trick: spotView(es, s) },
+    spot: { shape: s.spot.shape, kinds: [...s.spot.kinds], ultimate: s.spot.ultimate, bonus: s.spot.bonus, bare: s.spot.bare === true, counts: s.spot.bonus || readsKinds(es.run.relics, Object.values(es.run.deck).map((c) => c.card)), trick: spotView(es, s) },
     marks: { grabbedBy: s.grabbedBy, roped: s.roped, whistled: s.whistled, sand: s.sand, marked: s.marked, heckled: s.heckled },
     tearGrip: lineTuning(es.game).tearLoose.grip,
     stale: open ? staleKind(es, s) : null,
@@ -463,9 +466,12 @@ export function lineNarrate(view: Json, words: Words): readonly string[] {
   const kinds = andList(v.spot.kinds.map((k) => KIND_WORD[k].many));
   const trick = v.spot.trick;
   if (trick !== null) {
-    if (trick.state === "open") out.push(`  The spot, ${SPOT_WORDS[v.spot.shape]}: ${trick.says}${trick.note === null ? "" : ` (${trick.note})`}`, `    ${trick.rule} Pays: ${payWords(rowOf(trick.key)?.pays ?? [])}.`);
+    const row = rowOf(trick.key);
+    const pays = row === null || row.pays.length === 0 ? "" : ` Pays: ${payWords(row.pays, row.either)}.`;
+    const asks = trick.asks.length === 0 ? "" : `    It asks for ${trick.asks.map((a) => `${KIND_WORD[a.kind].one}${a.has ? " (in the line)" : ""}`).join(", then ")}.`;
+    if (trick.state === "open") out.push(`  The spot, ${SPOT_WORDS[v.spot.shape]}: ${trick.says}${trick.note === null ? "" : ` (${trick.note})`}`, `    ${trick.rule}${pays}`, ...(asks === "" ? [] : [asks]));
     else if (trick.state === "done") out.push("  The spot's trick is done.");
-  } else if (v.spot.bonus || v.spot.kinds.length > 0) out.push(`  The spot: ${SPOT_WORDS[v.spot.shape]}, for ${kinds}.${v.spot.ultimate ? " The Ultimate bonus." : ""}${v.spot.bonus ? "" : " Its bonus is eaten."}`);
+  } else if (!v.spot.bare) out.push(`  The spot: ${SPOT_WORDS[v.spot.shape]}, for ${kinds}.${v.spot.ultimate ? " The Ultimate bonus." : ""}${v.spot.bonus ? "" : " Its bonus is eaten."}`);
   if (v.thing !== null) out.push(`  Land on ${v.thing.name}: ${v.thing.words}`);
   if (v.marks.grabbedBy !== null) out.push("  Grabbed: you land only on the grabber. Riding on tears you loose, at a price.");
   if (v.marks.roped) out.push("  Roped: no grinds this turn.");
