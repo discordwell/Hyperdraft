@@ -22,7 +22,7 @@ export function obsOf(s: GameState): DelveObs {
 export const doesOf = (kind: string) => game.content.map?.kinds[kind]?.does;
 
 /** The way on a player who wants to get on takes: cards and keepsakes left, the trader left, a fight's stop where one is open. */
-function onward(o: DelveObs): string {
+export function onward(o: DelveObs): string {
   const legal = o.inner.legal;
   const of = (t: string) => legal.find((l) => l.action.t === t)?.key;
   const travel = legal.filter((l) => l.action.t === "travel");
@@ -61,9 +61,9 @@ function rowOf(s: GameState, o: DelveObs): string {
 
 /**
  * Every state of a run from a new run on seed `n`, up to and with the first `until` holds of, or the run's end: a fight's
- * turns by `rowOf`, between fights by `onward`.
+ * turns by `rowOf`, between fights by `way`.
  */
-export function played(n: number, until: (o: DelveObs, s: GameState) => boolean): { readonly states: readonly GameState[]; readonly met: boolean } {
+export function played(n: number, until: (o: DelveObs, s: GameState) => boolean, way: (o: DelveObs) => string = onward): { readonly states: readonly GameState[]; readonly met: boolean } {
   const states: GameState[] = [];
   let s = newRun(game, { seed: seed(n), difficulty: "regular" });
   for (let i = 0; i < 1500; i++) {
@@ -78,8 +78,8 @@ export function played(n: number, until: (o: DelveObs, s: GameState) => boolean)
       s = r.state;
       continue;
     }
-    const a = legalAction(game, s, onward(o));
-    if (a === null) throw new Error(`not legal: ${onward(o)}`);
+    const a = legalAction(game, s, way(o));
+    if (a === null) throw new Error(`not legal: ${way(o)}`);
     const r = step(game, s, a.action);
     if (!r.ok) throw new Error(`refused: ${JSON.stringify(r.rejected)}`);
     s = r.state;

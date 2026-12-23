@@ -14,6 +14,8 @@ import { Art } from "../../../packages/shell/src/ui/Art.tsx";
 import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
 import { BarItem, RunBar } from "../../../packages/shell/src/ui/RunBar.tsx";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
+import { FoundSign, dealsInCards } from "./found.tsx";
+import { Flights } from "./gave.tsx";
 import { namedIn } from "./named.tsx";
 import { keepsakePage } from "./things.tsx";
 import { valueField } from "../../../packages/shell/src/ui/plate/PlateParts.tsx";
@@ -248,7 +250,8 @@ export function TopBar(props: TopBarProps): ReactNode {
   const deck = run.deck.length;
   const ore = oreItems(o, model.view?.ore);
   const kit = keepersHeld(o);
-  const fold = phone ? phoneBar(rect, { rested: model.rested > 0 && !onRestPage(model), keepsakes: Math.min(1, run.relics.length), keepers: kit.length > 0, ore: ore.length, deal: run.tuning?.deal !== undefined }) : null;
+  const found = dealsInCards(o);
+  const fold = phone ? phoneBar(rect, { found, rested: model.rested > 0 && !onRestPage(model), keepsakes: Math.min(1, run.relics.length), keepers: kit.length > 0, ore: ore.length, deal: run.tuning?.deal !== undefined }) : null;
   const health = <BarItem glyph="health" n={`${hp}/${run.maxHp}`} valueOf={valueField.hp(HERO)} label={`Health ${hp} of ${run.maxHp}`} tip={{ title: `Health ${hp} of ${run.maxHp}`, line: "At 0 the run is over." }} />;
   return (
     <RunBar
@@ -276,7 +279,9 @@ export function TopBar(props: TopBarProps): ReactNode {
             ore.map((x) => <Ore key={x.metal} metal={x.metal} n={x.n} dug={x.dug} />)
           )}
           <style>{STILL_CSS}</style>
+          <Flights model={model} />
           {phone && <style>{PHONE_BAR_CSS}</style>}
+          {found && <FoundSign o={o} phone={phone} />}
           <BarItem glyph="deck" n={deck} valueOf={VALUE.deck} label={`Deck, ${deck} cards`} control={CONTROL.deck} onClick={() => send({ kind: "drawer", open: DRAWER.deck })} tip={{ title: `Your deck, ${deck} cards`, line: "Every card you own." }} />
           {/* `valueOf` named: left out, the props' type reads Object's own valueOf and fails. */}
           <BarItem glyph="stats" valueOf={undefined} label="This run" control={CONTROL.stats} onClick={() => send({ kind: "drawer", open: DRAWER.stats })} tip={{ title: "This run", line: "How far this run has come." }} />

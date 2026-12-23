@@ -2,7 +2,7 @@
 // Unit: run layer (U5).
 
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import type { CaseDef, EnemyDef, RelicDef, RelicId } from "../../src/index.ts";
+import type { CaseDef, EnemyDef, NonEmpty, RelicDef, RelicId, WaveDef } from "../../src/index.ts";
 import { actionId, cardId, enemyId, relicId, seed } from "../../src/ids.ts";
 import { effectiveCase, enemyMaxHp, symbolsWay, healAfterCase, healBetweenActs, leadLifespan } from "../../src/run/difficulty.ts";
 import { hasFlag, setFlag } from "../../src/run/flags.ts";
@@ -107,6 +107,10 @@ describe("Hard (rules 131-137)", () => {
     const hp = (d: "regular" | "hard", role: "elite" | "boss" | "minion", base: number) => enemyMaxHp(game, runAt(d), { ...enemy(base), role });
     // Rule 137 names the enemies, so a minion in an elite's case keeps its HP (the wiki engineer's finding).
     expect([hp("hard", "elite", 56), hp("hard", "boss", 100), hp("hard", "minion", 14), hp("regular", "elite", 56)]).toEqual([62, 110, 14, 56]);
+    // Regression (2026-12-23): a game cut the health of a hard fight of three ordinary foes twice, and nothing changed.
+    const inElite = (role: "elite" | "minion", everybody: boolean) =>
+      enemyMaxHp(game, runAt("regular"), { ...enemy(100), role }, { tier: "elite", beats: [], grows: { days: [1, 1], healthBps: [8000, 8000], ...(everybody ? { everybody: true } : {}) } });
+    expect([inElite("elite", false), inElite("minion", false), inElite("elite", true), inElite("minion", true)]).toEqual([80, 100, 80, 80]);
   });
 });
 
@@ -144,6 +148,13 @@ describe("souring (rule 148)", () => {
 
   it("rule 134: on Hard every wave's turn comes 1 turn earlier, never before turn 2", () => {
     expect(turns(effectiveCase(game, runAt("hard", 1), C("waves"), false))).toEqual([2, [2, 3], [3, 4], null]);
+  });
+
+  it("a wave only Hard has comes after the case's own there, and nowhere on Regular", () => {
+    const extra: CaseDef = { ...mkCase("extra", { waves: [null] }), hardWaves: mkCase("late", { waves: [2] }).waves as NonEmpty<WaveDef> };
+    const g = world({ cases: [...cases, extra], acts: [mkAct(), mkAct({ act: 2, coldOpens: ["cold"] }), mkAct({ act: 3, coldOpens: ["cold"] })] });
+    expect(turns(effectiveCase(g, sim(g, { difficulty: "hard" }).state.run, C("extra"), false))).toEqual([null, 2]);
+    expect(turns(effectiveCase(g, sim(g, { difficulty: "regular" }).state.run, C("extra"), false))).toEqual([null]);
   });
 
   it("rule 148: a soured case's waves come 1 turn earlier on top of Hard's, never before turn 2, and a coin whose two turns meet is one turn", () => {

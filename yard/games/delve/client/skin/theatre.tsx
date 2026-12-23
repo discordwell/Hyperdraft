@@ -41,12 +41,12 @@ type Scene = "title" | "reward" | "trader" | "rest";
 
 /**
  * A scene as wide as its page's shape; `clear`, the share of the width a page's own things take, for the trader's, and the
- * `place` of the act she is met in. The rest's: the share free at its left, and at its right the forge's (`right`).
+ * `place` of the act she is met in. The rest's: the share free at its left, at its right the forge's (`right`), and its act's `place`.
  */
 function sceneRaster(scene: Scene, w: number, h: number, clear: number, right: number, place: Place) {
   if (scene === "title") return entrance(w, h);
   if (scene === "reward") return chamber(w, h);
-  if (scene === "rest") return homeyard(w, h, Math.floor(w*clear), Math.floor(w*right));
+  if (scene === "rest") return homeyard(place, w, h, Math.floor(w*clear), Math.floor(w*right));
   return herPlace(place, w, h, Math.max(0, Math.floor(w*(1-clear)/2)));
 }
 
@@ -168,9 +168,9 @@ export function TraderRoom(props: { readonly place: Place; readonly clear: numbe
   return <Behind scene="trader" {...props} />;
 }
 
-/** The house at night, Keld's forge in its yard (world.ts `homeyard`; 2026-12-22): `left` and `right`, the shares of the page's width free at its left and taken by the forge at its right. */
-export function RestYard(props: { readonly left: number; readonly right: number }) {
-  return <Behind scene="rest" clear={props.left} right={props.right} />;
+/** The house, Keld's forge in its yard, on the act's own ground (world.ts `homeyard`; 2026-12-22): `left` and `right`, the shares of the page's width free at its left and taken by the forge at its right. */
+export function RestYard(props: { readonly place: Place; readonly left: number; readonly right: number }) {
+  return <Behind scene="rest" place={props.place} clear={props.left} right={props.right} />;
 }
 
 /** The number of a blow that finds her out in her row starts this far under her feet, as one at home does over her plate. */

@@ -30,6 +30,7 @@ import { compileTerms, findTerms } from "../../../../packages/wiki/src/registry.
 import { MOUNTAIN } from "../../bible/story.ts";
 import { game } from "../../content/index.ts";
 import MANIFEST from "../../game.json" with { type: "json" };
+import { cardText } from "../../mechanics/course/words.ts";
 import { wikiData } from "../../wiki/index.ts";
 import { terms } from "../../wiki/terms.ts";
 import client from "../index.tsx";
@@ -204,6 +205,27 @@ describe("the terms delve draws", () => {
     const never = [...drawn].filter(([id]) => !marked.has(id));
     expect(never, never.map(([id, at]) => `${id} at ${at}`).join("\n")).toEqual([]);
     expect(marked.size).toBeGreaterThan(10);
+  });
+
+  // 2026-12-23, as asked: a card says a rule its family shares in a word or two, and the word's tip says the rule, so the
+  // word is a term wherever the card's words stand.
+  it("marks each family word a card says, in every card's words and on every page that draws them", () => {
+    const FAMILY: readonly (readonly [said: RegExp, term: string])[] = [
+      [/^Edge\./, "edge"], [/\bStays\./, "stays-on-its-block"], [/\bFrees its block\./, "beside-the-course"], [/\bOnce a fight\./, "used-up"], [/\bCairn\./, "cairn"],
+      [/\bLight\./, "light"], [/\bLies flat\./, "lies-flat"], [/\bDigs \d+/, "dig"], [/\bNoise \d+/, "noise"], [/\bWidth \d+\.$/, "width"], [/^Wall \d+/, "wall"],
+      [/\bShake \d+ ore loose/, "ore-shaken-loose"], [/\bbeyond the seam\b/, "beyond-the-seam"], [/\bJoins a hit\b/, "joins-a-hit"], [/\bThrow down\b/, "thrown-down"],
+    ];
+    const c = compileTerms(terms);
+    const said = new Set<string>();
+    for (const def of Object.values(game.content.cards))
+      for (const tier of [0, 1, 2, 3, 4]) {
+        const text = cardText(game, def, tier) ?? "";
+        const marked = findTerms(c, text).map((h) => h.term.id);
+        for (const [re, term] of FAMILY) if (re.test(text)) expect(marked, `${def.name}: ${text}`).toContain((said.add(term), term));
+      }
+    expect(FAMILY.map(([, term]) => term).filter((term) => !said.has(term))).toEqual([]);
+    const plain = allPages().flatMap((p) => textsOf(p.markup).filter((t) => !t.inTerm && !plainly(t) && FAMILY.some(([re]) => re.test(t.text))).map((t) => `${p.form} ${p.id}: "${t.text.slice(0, 80)}"`));
+    expect(plain).toEqual([]);
   });
 
   it("marks none in a line of the story: a fight's opening, an event's telling", () => {
