@@ -293,11 +293,12 @@ function lamp(g: G, x: number, y: number, r: number, on: number, clock: number):
   g.strokeStyle = C.ink;
   g.lineWidth = Math.max(3, r * 0.34);
   g.stroke();
-  g.fillStyle = WATER.flash;
+  // Red all round and white in the middle: a white one is a pearl.
+  g.fillStyle = LAMP.glass;
   g.fill();
-  g.fillStyle = "rgba(255,255,240,.95)";
+  g.fillStyle = "rgba(255,250,226,.96)";
   g.beginPath();
-  g.ellipse(x - r * 0.26, y - r * 0.1, r * 0.24, r * 0.4, 0.3, 0, TAU);
+  g.ellipse(x, y + r * 0.16, r * 0.44, r * 0.56, 0, 0, TAU);
   g.fill();
   g.restore();
 }
@@ -328,7 +329,7 @@ function hung(g: G, s: Scene, H: Actor): void {
   });
   g.restore();
 }
-const LAMP = { thread: "#ff9b86" } as const;
+const LAMP = { thread: "#ff9b86", glass: "#ff6a52" } as const;
 
 /** In each strike that is owed for something she did, what that was, behind the number: a lamp her ink lit, or the one it ate. */
 function owed(g: G, s: Scene, act: Act): void {
