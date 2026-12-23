@@ -125,7 +125,7 @@ body[data-page-kind="title"] .hf-sea { display: none; }
 /* What cannot be pressed is of duller paper, and its words are still read, for they say why (asked for so by the lead, 2026-12-23). */
 .hf button:disabled.hf-plain { opacity: 1; color: #40303a; background: #a59f94; } .hf button:disabled.hf-plain :is(.hf-good, small) { color: #40303a; }
 /* On anything else that cannot be had the coloured words are ink: teal and red are not read on a darker card. */
-.hf button:disabled :is(em, .hf-good, .hf-bad, .hf-kin, .hf-takes, .hf-times, [data-asks]):not(.hf-plain *, [data-ground="true"] > .hf-kin) { color: var(--game-ink); }
+.hf button:disabled :is(em, .hf-good, .hf-bad, .hf-kin, .hf-takes, .hf-times, [data-asks]):not(.hf-plain *, .hf-told *, [data-ground="true"] > .hf-kin) { color: var(--game-ink); }
 .hf-why { display: block; text-align: center; color: #ffb4a8; margin-top: 4px; text-shadow: 0 1px 6px ${T("abyss", 90)}; }
 
 /* What is chosen from. */
