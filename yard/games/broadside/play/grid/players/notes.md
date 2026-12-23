@@ -24,3 +24,7 @@ The captain (match.mjs, captain.mjs, chairs.mjs), 23 December:
 - Every number of a run is measured with a player who chooses well at the stops too. A player who takes every card made act 3 look like a wall.
 - A plate gone from a bow counts 0.4 of a hull, his or hers. At 0.2 and at 0.8 he plays no better and no worse (119 matches each), and he goes for a worn bow by himself: his look ahead sees what comes through.
 - A ship that is whole may come home, for a free place or a fresh flight. It is thought of every turn and done in 1 sending of 80: a card that goes out twice costs an order twice.
+- Five sailors of one mind (plans.mjs) take what their plan wants and leave the heart of the other plans lying. They tell whether a plan wins, not whether a card is good: the best chooser (VALUES) mixes and hides it.
+- A player who never sends on the ships that are out (`forgets`) passes act 1 in 1 of 24, the same player who does in 19 of 24.
+- A card a captain leaves always, and nothing else changed, brought no plan together (0 of 44 for torpedoes, guns and the ram). A plan needs its cards offered oftener, not one card more.
+- A count of runs that is cut short lies: the runs that end early come in first. Compare whole roads only (the same seeds for every sailor).
