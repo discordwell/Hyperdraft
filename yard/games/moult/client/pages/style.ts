@@ -47,12 +47,13 @@ const FRONT = `
 .m-name-cast { color: transparent; -webkit-text-stroke: calc(2.4 * var(--u)) ${INK.line}; transform: scale(.78); }
 .m-name-new { color: ${INK.lobster}; transform: translateX(.44em); text-shadow: .075em .068em 0 ${INK.cast}; animation: m-climb 1s .25s cubic-bezier(.5, 0, .15, 1) backwards; }
 @keyframes m-climb { from { transform: translateX(0) scale(.78); text-shadow: 0 0 0 ${INK.cast}; } 35% { transform: translateX(.03em) scale(.8, .74); } }
+.m-front:has(> .m-portrait) { background: ${INK.vellum}; }
 .m-front[data-small] .m-name { font-size: calc(190 * var(--u)) !important; }
 .m-front[data-small] .m-name-new { animation: none; }
 .m-her { position: absolute; z-index: 1; pointer-events: none; right: calc(20 * var(--u)); bottom: calc(-30 * var(--u)); height: calc(860 * var(--u)); aspect-ratio: 794 / 860; }
 .m-her img { position: absolute; inset: 0; width: 100%; height: 100%; user-select: none; }
 .m-her .m-shade { filter: brightness(0); opacity: .2; transform-origin: 50% 99%; transform: skewX(-58deg) scaleY(.34); }
-.m-portrait { position: absolute; right: 0; bottom: 0; height: 100%; width: auto; user-select: none; mask-image: linear-gradient(90deg, transparent, rgba(0, 0, 0, .12) 7%, rgba(0, 0, 0, .5) 17%, #000 34%); }
+.m-portrait { position: absolute; right: 0; bottom: 0; height: 100%; width: auto; user-select: none; mask-image: linear-gradient(90deg, transparent, #000 5%); }
 .m-side { position: absolute; z-index: 2; left: calc(96 * var(--u)); top: calc(404 * var(--u)); width: calc(640 * var(--u)); display: flex; flex-direction: column; align-items: flex-start; gap: calc(30 * var(--u)); }
 .m-front[data-small] .m-side { top: calc(300 * var(--u)); }
 .m-hook { font-size: max(15px, calc(26 * var(--u))); line-height: 1.32; text-wrap: pretty; }
@@ -215,13 +216,14 @@ const SHOP = `
 .m-shop > .m-head h1 { font-size: calc(40 * var(--u)); }
 .m-shop > .m-head p { font-size: max(14px, calc(23 * var(--u))); }
 .m-shop .m-deal { position: absolute; left: calc(40 * var(--u)); top: calc(26 * var(--u)); justify-content: flex-start; overflow: visible; margin: 0; }
-.m-shelf { position: absolute; left: calc(52 * var(--u)); top: calc(398 * var(--u)); display: flex; gap: calc(20 * var(--u)); align-items: stretch; }
-.m-shelf .m-tile { width: calc(198 * var(--u)); min-height: calc(332 * var(--u)); padding: calc(12 * var(--u)) calc(14 * var(--u)) calc(14 * var(--u)); gap: calc(5 * var(--u)); }
+.m-shop .card .card-text { padding-bottom: 17px !important; }
+.m-shelf { position: absolute; left: calc(52 * var(--u)); top: calc(410 * var(--u)); display: flex; gap: calc(12 * var(--u)); align-items: stretch; }
+.m-shelf .m-tile { width: calc(206 * var(--u)); min-height: calc(328 * var(--u)); padding: calc(12 * var(--u)) calc(14 * var(--u)) calc(14 * var(--u)); gap: calc(5 * var(--u)); }
 .m-shelf .m-tile > :first-child { width: calc(92 * var(--u)) !important; height: calc(92 * var(--u)) !important; }
 .m-shelf .m-tile b { font-size: max(14px, calc(24 * var(--u))); }
-.m-shelf .m-tile [data-words] { font-size: max(12px, calc(19.5 * var(--u))); line-height: 1.16; flex: 1; }
+.m-shelf .m-tile [data-words] { font-size: max(12px, calc(21.5 * var(--u))); line-height: 1.14; flex: 1; }
 .m-shelf .m-tile .m-price { align-self: center; }
-.m-counter { position: absolute; left: calc(52 * var(--u)); top: calc(766 * var(--u)); width: calc(1070 * var(--u)); display: flex; align-items: stretch; justify-content: space-between; gap: calc(20 * var(--u)); }
+.m-counter { position: absolute; left: calc(52 * var(--u)); top: calc(770 * var(--u)); width: calc(1078 * var(--u)); display: flex; align-items: stretch; justify-content: space-between; gap: calc(20 * var(--u)); }
 .m-counter > button:first-child { background: ${INK.flake}; border: none; color: ${INK.iron}; box-shadow: calc(8 * var(--u)) calc(8 * var(--u)) 0 ${INK.fall}; padding: calc(16 * var(--u)) calc(28 * var(--u)); min-height: 0; }
 .m-remove { display: flex; align-items: center; gap: calc(20 * var(--u)); }
 .m-remove b { font-family: var(--font-display); font-weight: 600; font-size: max(17px, calc(30 * var(--u))); }

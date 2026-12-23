@@ -13,36 +13,53 @@ import { fileURLToPath } from "node:url";
 const HERE = dirname(fileURLToPath(import.meta.url));
 const OUT = join(HERE, "../client/pages/pictures");
 const TABLE = join(HERE, "../client/pages/pictures.ts");
-/** The card's white and the page's chalk (client/skin.tsx INK.flake, INK.chalk). */
+/** The card's white, and the paper of a picture that runs out into its page (client/skin.tsx INK.flake, INK.vellum). */
 const WHITE = [251, 252, 249];
-const CHALK = [232, 235, 230];
-/** The pages whose picture runs out into the page's own ground. */
+const VELLUM = [236, 233, 226];
+/** The pages painted narrower than a window, with bare paper at the left: carried on to that side until they fill one. */
 const RUNS_OUT = new Set(["title.webp"]);
 
 const [root] = process.argv.slice(2);
 if (root === undefined) throw new Error("node games/moult/tools/plates.mjs <the painter's folder>");
 const convert = (args, opts = {}) => execFileSync("convert", args, { maxBuffer: 1 << 28, ...opts });
 
+/** A picture's pixels at another size, red, green and blue in turn. */
+const pixels = (file, w, h) => convert([file, "-resize", `${w}x${h}!`, "-depth", "8", "rgb:-"]);
+
 /** The colour most of the picture's edge has, a channel at a time. */
 function groundOf(file) {
   const w = 96;
   const h = 64;
-  const px = convert([file, "-resize", `${w}x${h}!`, "-depth", "8", "rgb:-"]);
+  const px = pixels(file, w, h);
   const edge = [[], [], []];
   for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) if (x < 4 || x >= w - 4 || y < 4) for (const c of [0, 1, 2]) edge[c].push(px[(y * w + x) * 3 + c]);
   return edge.map((v) => v.sort((a, b) => a - b)[Math.floor(v.length * 0.6)]);
 }
 
 /** Makes a picture's own ground this colour, and the rest of it as much lighter. */
-function groundTo(file, colour) {
-  const gain = groundOf(file).map((g, c) => (colour[c] / Math.max(150, g)).toFixed(4));
+function groundTo(file, colour, ground = groundOf(file)) {
+  const gain = ground.map((g, c) => (colour[c] / Math.max(150, g)).toFixed(4));
   return [..."RGB"].flatMap((c, i) => ["-channel", c, "-evaluate", "multiply", gain[i]]).concat("+channel");
+}
+
+/** The paper of the picture's own upper left, laid to the left of it and run into it, until the whole is 1728 by 934. */
+function carriedOn(from, to) {
+  const [w, h] = convert([from, "-format", "%w %h", "info:"]).toString().split(" ").map(Number);
+  const wide = Math.round((h * 1728) / 934);
+  const more = wide - w;
+  const into = Math.round(w * 0.11);
+  const patch = `${Math.round(w * 0.31)}x${Math.round(h * 0.84)}+${Math.round(w * 0.09)}+${Math.round(h * 0.02)}`;
+  const px = convert([from, "-crop", patch, "+repage", "-resize", "1x1!", "-depth", "8", "rgb:-"]);
+  convert(["-size", `${wide}x${h}`, "xc:white",
+    "(", from, "-crop", patch, "+repage", "-resize", `${more + into}x${h}!`, ")", "-geometry", "+0+0", "-composite",
+    "(", from, "(", "-size", `${h}x${into}`, "gradient:black-white", "-rotate", "-90", "-background", "white", "-gravity", "west", "-extent", `${w}x${h}`, ")", "-alpha", "off", "-compose", "CopyOpacity", "-composite", ")",
+    "-gravity", "northwest", "-compose", "over", "-geometry", `+${more}+0`, "-composite", ...groundTo(from, VELLUM, [...px]), "-quality", "82", to]);
 }
 
 const MAKE = {
   card: (from, to) => convert([from, "-resize", "640x", ...groundTo(from, WHITE), "-quality", "80", to]),
   relic: (from, to) => convert([from, "-trim", "+repage", "-resize", "300x300", "-gravity", "center", "-background", "none", "-extent", "312x312", "-quality", "84", to]),
-  page: (from, to) => convert([from, "-resize", "1920x", ...(RUNS_OUT.has(basename(to)) ? groundTo(from, CHALK) : []), "-quality", "80", to]),
+  page: (from, to) => (RUNS_OUT.has(basename(to)) ? carriedOn(from, to) : convert([from, "-resize", "1920x>", "-quality", "80", to])),
 };
 MAKE.jar = MAKE.relic;
 MAKE.scene = MAKE.event = MAKE.page;

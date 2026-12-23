@@ -14,6 +14,7 @@ import { Glyph } from "../../../../packages/shell/src/ui/Glyph.tsx";
 import { useTip } from "../../../../packages/shell/src/ui/Tip.tsx";
 import { game } from "../../content/index.ts";
 import { PLACES } from "../../content/tracks.ts";
+import { standIn } from "../stage/outline.ts";
 import { PICTURES } from "../stage/pictures.ts";
 import type { Props } from "./page.tsx";
 import { Page, Said, onPhone, pageObs, roomOf, unitOf } from "./page.tsx";
@@ -222,6 +223,12 @@ function Stop({ stop: s, word, at, actionKey, here, marked: mark, off, plan, say
   );
 }
 
+/** A beast's picture as it stands, or the outline of the animal where none is painted yet. */
+function figureOf(foe: string): string {
+  const id = `foe/${foe.replaceAll("_", "-")}`;
+  return (PICTURES[`${id}/rest`] ?? PICTURES[id])?.url ?? standIn(`${id}/rest`).canvas.toDataURL();
+}
+
 /** The boss, drawn as his outline until she stands before him, and his name. */
 function Boss(props: { readonly stop: MapStopView; readonly at: Point; readonly act: number; readonly open: boolean; readonly actionKey: ActionKey | undefined; readonly onGo: () => void }) {
   const store = useStore();
@@ -229,10 +236,10 @@ function Boss(props: { readonly stop: MapStopView; readonly at: Point; readonly 
   const name = s.name ?? "Boss";
   const tip = useTip({ title: name, line: "The last of this act. Win and you are healed, and take one of three relics." });
   const foe = Object.values(game.content.cases).find((c) => c.name === s.name && c.act === props.act)?.enemies[0]?.enemy as string | undefined;
-  const pic = foe === undefined ? undefined : (PICTURES[`foe/${foe.replaceAll("_", "-")}/rest`] ?? PICTURES[`foe/${foe.replaceAll("_", "-")}`]);
+  const pic = useMemo(() => (foe === undefined ? undefined : figureOf(foe)), [foe]);
   const attrs = { "data-stop": s.id, "data-stop-kind": s.kind, "data-stop-been": open ? "next" : (s.been ?? "ahead"), style: { left: props.at.x, top: props.at.y } };
   const body = <>
-    {pic === undefined ? <Glyph name="last" size={96} /> : <img src={pic.url} alt="" draggable={false} />}
+    {pic === undefined ? <Glyph name="last" size={96} /> : <img src={pic} alt="" draggable={false} />}
     <b>{name}</b>
   </>;
   if (props.actionKey === undefined) return <span {...tip} {...attrs} className="m-boss" role="img" aria-label={name}>{body}</span>;

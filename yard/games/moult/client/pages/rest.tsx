@@ -66,7 +66,6 @@ export function Study(props: Props) {
     <Page {...props} region="study" picture="page/study-1" className="m-offer">
       <div className="m-top">
         <Heading>{left === 1 ? "Upgrade a card" : `Upgrade ${left} cards`}</Heading>
-        <p className="m-paid">Each one as it would be. What is new on it is green.</p>
         <div className="m-foot">{finish !== null && <Way k={finish} on={back === true ? "back" : "done"}>{back === true ? "Back" : "Done"}</Way>}</div>
       </div>
       <Deal

@@ -14,6 +14,8 @@ import figures from "./fonts/alegreya-sans-figures.woff2";
 export const INK = {
   /** The ground of every page. */
   chalk: "#e8ebe6",
+  /** The painter's paper, where a picture runs out into the page (tools/plates.mjs VELLUM). */
+  vellum: "#ece9e2",
   /** Paper: cards, plates, buttons. */
   flake: "#fbfcf9",
   /** Words. */

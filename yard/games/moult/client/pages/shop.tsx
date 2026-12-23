@@ -57,7 +57,7 @@ export function Shop(props: Props) {
   const open = taking && can;
   const dealer = DEALERS[o.run.act];
   const leave = legal.find((l) => l.action.t === "leaveFence");
-  const scale = phone ? 0.62 : 0.99 * u;
+  const scale = phone ? 0.62 : 1.03 * u;
   return (
     <>
       <div inert={open} style={{ display: "contents" }}>
@@ -65,7 +65,8 @@ export function Shop(props: Props) {
           <Heading line={dealer?.trade}>{dealer?.name ?? "Shop"}</Heading>
           <Deal
             zone="shop"
-            fit={{ scale, gap: phone ? 10 : 20 * u, cols: 5 }}
+            fit={{ scale, gap: phone ? 10 : 12 * u, cols: 5 }}
+            laid={160}
             cards={shop.cards.map((c, i) => ({ face: faceOf(c.card, 2000 + i), k: c.sold ? null : keyOf(legal, (a) => a.t === "buyCard" && a.card === c.card.card), gone: c.sold, under: <Price n={c.price} full={c.full} sold={c.sold} can={gold >= c.price} /> }))}
           />
           <div className="m-shelf">
