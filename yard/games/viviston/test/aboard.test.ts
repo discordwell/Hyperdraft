@@ -6,7 +6,7 @@ import { describe, expect, test } from "vitest";
 import { book } from "../content/index.ts";
 import { broughtUp } from "../rules/older.ts";
 import { asked, rulesOf } from "../rules/reckon.ts";
-import { costless, layLifeboat } from "../rules/stock.ts";
+import { costless, layLifeboat, strangers } from "../rules/stock.ts";
 import type { Ask, Asker, RunEvent, RunState } from "../rules/types.ts";
 import { begin, find, must, press, quick, wander } from "./quick.ts";
 
@@ -85,6 +85,15 @@ test("a lifeboat of an older build with nobody in it who costs nothing can be le
   const who = Object.keys(book.people).filter((p) => book.people[p]?.tier === "plain" && !costless(book, p)).slice(0, 3);
   const there = press({ ...lifeboat.s, told: { ...lifeboat.s.told, lifeboats: { [lifeboat.id]: who } } }, `go:${lifeboat.id}`);
   expect(quick.legal(there).map((a) => a.key)).toEqual([...who.map((id) => `yes:${id}`), "nobody"]);
+});
+
+// Asked for so, 2026-12-23: Hauling Hook grown to Second Cast can come in act 1 already, and with her aboard it would rest every other turn.
+test("Great-Aunt Ifeoma is met from the second act on, wherever somebody is met", () => {
+  const met = (act: number): boolean => {
+    const all = Object.keys(book.people).filter((p) => book.people[p]?.tier === "plain" && p !== "ifeoma"), s = { ...lifeboat.s, act, shown: { ...lifeboat.s.shown, people: all } };
+    return layLifeboat(book, structuredClone(s)).includes("ifeoma") && strangers(book, s).includes("ifeoma");
+  };
+  expect([1, 2, 3].map(met)).toEqual([false, true, true]);
 });
 
 test("whom she was told of is who sits there", () => {

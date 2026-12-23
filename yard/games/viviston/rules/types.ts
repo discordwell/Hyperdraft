@@ -91,6 +91,8 @@ export type Person<U extends Use = Use> = {
   readonly looks: string;
   /** One of the few who change a whole run. */
   readonly great?: true;
+  /** The acts they can be met in; absent, all. */
+  readonly acts?: readonly number[];
   readonly fight?: Worded;
   readonly run?: RunRule<U>;
 };

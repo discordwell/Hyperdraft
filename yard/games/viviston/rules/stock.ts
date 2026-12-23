@@ -64,6 +64,8 @@ export function costless(book: Pick<Book, "people">, id: string): boolean {
   const p = book.people[id];
   return (p?.fight ?? p?.run)?.asks === undefined;
 }
+/** Whether they can be met in this act. */
+export const metIn = (book: Pick<Book, "people">, id: string, act: number): boolean => book.people[id]?.acts?.includes(act) ?? true;
 /** Whether all who ask may be left. In a lifeboat one can be taken who costs nothing, and one is: only an older build's may be without. (Asked for so, 2026-12-23.) */
 export const mayRefuse = (book: Pick<Book, "people">, ask: { readonly who: readonly string[]; readonly from: Asker }): boolean => ask.from !== "lifeboat" || !ask.who.some((id) => costless(book, id));
 /** The lifeboats of this run that nobody has been laid in yet. */
@@ -91,7 +93,7 @@ export function layLifeboat(book: Book, s: RunState): string[] {
   const others = Array.from({ length: book.numbers.lifeboat - (one === null ? 0 : 1) }, () => somebody(book, s));
   return some(d, [one, ...others].filter((id) => id !== null), book.numbers.lifeboat);
 }
-export const strangers = (book: Book, s: RunState): string[] => Object.keys(book.people).filter((id) => book.people[id]?.tier === "plain" && !s.shown.people.includes(id));
+export const strangers = (book: Book, s: RunState): string[] => Object.keys(book.people).filter((id) => book.people[id]?.tier === "plain" && metIn(book, id, s.act) && !s.shown.people.includes(id));
 
 /** A signal this run has not shown, of those for the act she is in and those that `wait` their turn among them; null when none is left. */
 export function anySignal(book: Book, s: RunState, wait: readonly string[] = []): string | null {
