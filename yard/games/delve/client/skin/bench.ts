@@ -42,18 +42,19 @@ export function benchOf({ w: wide, h: high }: DesignBox["size"], phone: boolean)
   const front: Cells = { x: m, y: top.y+top.h, w: top.w, h: phone ? ROWS-top.y-top.h : 27 };
   const left = m+pad, span = w-2*left, lever = phone ? 46 : Math.round(span*.115), right = Math.round(span*(phone ? .45 : .385)), gap = phone ? 9 : Math.round(span*.026);
   const pitch = Math.floor((span-lever-right-3*gap)/BLOCKS), x = left+lever+gap+Math.floor((span-lever-right-3*gap-pitch*BLOCKS)/2), over = w-left-right;
-  const half = Math.round(right*(phone ? .28 : .27)), low = phone ? 100 : 96;
+  // The foot of its right side: two levers, each as wide as its title, and the scrap of paper, which may reach further left than what is over them.
+  const half = phone ? 44 : 31, scrap = Math.max(phone ? 72 : 34, right-2*half-8), low = phone ? 100 : 102, from = w-left-scrap-2*half-8;
   return {
     unit, w, h: ROWS, top, front,
     drawers: { x: m+3, y: front.y+(phone ? 3 : 5), w: top.w-6, h: phone ? front.h-4 : 18 },
     music: { x, pitch, foot: phone ? 42 : 45, out: phone ? 57 : 61 },
-    effects: { x, pitch, foot: phone ? 81 : 87, out: phone ? 96 : 103 },
-    sound: { x: left, y: phone ? 26 : 27, w: lever, h: 40 },
-    speed: { x: over, y: phone ? 24 : 26, w: right, h: phone ? 30 : 28 },
-    motion: { x: over, y: phone ? 58 : 60, w: right, h: phone ? 38 : 32 },
-    labels: { x: over, y: low, w: half, h: 34 },
-    record: { x: over+half+(phone ? 3 : 4), y: low, w: half, h: 34 },
-    note: { x: over+2*half+(phone ? 6 : 8), y: low, w: right-2*half-(phone ? 6 : 8), h: phone ? 37 : 33 },
+    effects: { x, pitch, foot: phone ? 81 : 84, out: phone ? 96 : 100 },
+    sound: { x: left, y: phone ? 26 : 27, w: lever, h: 42 },
+    speed: { x: over, y: phone ? 23 : 24, w: right, h: phone ? 31 : 30 },
+    motion: { x: over, y: phone ? 57 : 58, w: right, h: phone ? 41 : 36 },
+    labels: { x: from, y: low, w: half, h: phone ? 34 : 29 },
+    record: { x: from+half+4, y: low, w: half, h: phone ? 34 : 29 },
+    note: { x: w-left-scrap, y: low, w: scrap, h: phone ? 37 : 28 },
     vice: { x: left, foot: phone ? 136 : 128 },
     lamp: { x: phone ? left+88 : left+Math.round(span*.3), foot: phone ? 137 : 129 },
   };
@@ -76,7 +77,7 @@ export const benchTop = cached(3, key => {
   // Its planks: by how far the lamp reaches, in steps.
   const planks = 5, deep = top.h/planks;
   for (let y=top.y;y<foot;y++) {
-    const p = Math.floor((y-top.y)/deep), into = y-top.y-Math.round(p*deep), butt = top.x+Math.round(top.w*[.505,.2,.93,.045,.53][p]!);
+    const p = Math.floor((y-top.y)/deep), into = y-top.y-Math.round(p*deep), butt = top.x+Math.round(top.w*[.505,.125,.58,.045,.585][p]!);
     for (let x=top.x;x<top.x+top.w;x++) {
       const far = Math.hypot(x-lamp.x-5,(y-lamp.foot+9)*1.5)+noise(x>>1,y>>1,9)%9, end = x === butt;
       const grain = noise((x+p*31)>>3,y,20+p)%6 === 0 ? -1 : noise((x+p*17)>>4,y,30)%9 === 0 ? 1 : 0;
@@ -99,7 +100,8 @@ export const benchTop = cached(3, key => {
   }
   vice(put, box, b.vice.x, b.vice.foot);
   shavings(put, b);
-  pick(put, lamp.x+22, lamp.foot-9, Math.min(58,b.labels.x-lamp.x-32));
+  const room = b.labels.x-lamp.x-32;
+  if (room > 30) pick(put, lamp.x+22, lamp.foot-9, Math.min(58,room));
   lampOn(r, box, lamp.x, lamp.foot);
   return r;
 });
@@ -118,12 +120,12 @@ function groove(put: Put, { x, pitch, foot, out }: Groove) {
   put(left-1,foot+2,w+2,1,tone(I.wood,4));
   for (let i=0;i<BLOCKS;i++) {
     if (i) put(x+i*pitch-1,foot-3,1,5,tone(I.oak,-6));
-    for (const a of [1,pitch-4]) for (let y=foot+4;y<out-1;y+=3) put(x+i*pitch+a,y,1,2,tone(I.oak,1));
+    for (const a of [1,pitch-4]) for (let y=foot+4;y<out-1;y+=3) put(x+i*pitch+a,y,1,2,tone(I.wood,-3));
   }
 }
 
 /** A strip let into the planks with a hole for each choice. */
-const STRIP = { down: 8, h: 9 } as const;
+const STRIP = { down: 11, h: 9 } as const;
 function holes(put: Put, s: Cells, n: number) {
   const y = s.y+STRIP.down;
   put(s.x,y,s.w,STRIP.h,tone(I.oak,-2));

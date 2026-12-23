@@ -49,10 +49,11 @@ function arrows(e: KeyboardEvent<HTMLElement>) {
   to?.click();
 }
 
+/** With a background of its own style it is a thing on the page, and no block of the game's buttons (blocks.ts). */
 function Choice({ row, i, style, children }: { readonly row: SettingRow; readonly i: number; readonly style: CSSProperties; readonly children?: ReactNode }) {
   const o = row.options[i]!, on = o.v === row.value, tip = useTip({ title: `${row.title}: ${o.label.toLowerCase()}`, line: o.line });
   return (
-    <button type="button" {...tip} role="radio" aria-checked={on} data-selected={on ? "true" : undefined} data-setting={`${row.id}-${o.v}`} style={style} onClick={() => on || row.pick(o.v)}>
+    <button type="button" {...tip} role="radio" aria-checked={on} data-selected={on ? "true" : undefined} data-setting={`${row.id}-${o.v}`} style={{ background: "none", ...style }} onClick={() => on || row.pick(o.v)}>
       {children}<span>{o.label}</span>
     </button>
   );
@@ -72,7 +73,7 @@ function Pegs({ b, row, at }: { readonly b: Bench; readonly row: SettingRow; rea
 
 /** A lever thrown to one of two words. */
 function Lever({ b, row, at, big = false }: { readonly b: Bench; readonly row: SettingRow; readonly at: Cells; readonly big?: boolean }) {
-  const on = row.value === "on", r = lever(JSON.stringify([on, big])), foot = big ? 32 : 24;
+  const on = row.value === "on", r = lever(JSON.stringify([on, big])), foot = big ? 34 : 24;
   return (
     <div role="radiogroup" aria-label={row.title} data-bench={row.id} style={px(b, at)} onKeyDown={arrows}>
       <Title row={row} />
@@ -119,7 +120,7 @@ function Blocks({ b, row, at, heard }: { readonly b: Bench; readonly row: Settin
         push(held.current+1);
       }}
       onPointerUp={() => { held.current = null; }} onPointerCancel={() => { held.current = null; }}>
-      <h3 className="display" aria-hidden="true">{row.title}</h3>
+      <h3 className="display" aria-hidden="true" style={{ left: 3*b.unit, top: b.unit }}>{row.title}</h3>
       {Array.from({ length: BLOCKS }, (_, i) => {
         const inside = i < n, is: BlockIs = !inside ? "out" : heard ? "lit" : "still", late = inside ? i-had : had-1-i;
         return <Thing key={i} b={b} r={block(JSON.stringify([row.id, i, at.pitch, is]))} x={at.x-zone.x+i*at.pitch} foot={at.foot-zone.y+1}
@@ -133,7 +134,7 @@ function Blocks({ b, row, at, heard }: { readonly b: Bench; readonly row: Settin
 function Drawer({ b, way, at }: { readonly b: Bench; readonly way: SettingWay; readonly at: Cells }) {
   const r = drawer(JSON.stringify([at.w, at.h])), tip = useTip({ title: way.title, line: way.line });
   return (
-    <button type="button" {...tip} className="bench-drawer" data-control={way.id} aria-label={way.title} style={px(b, at)} onClick={way.go}>
+    <button type="button" {...tip} className="bench-drawer" data-control={way.id} aria-label={way.title} style={{ background: "none", ...px(b, at) }} onClick={way.go}>
       <Thing b={b} r={r} x={0} foot={at.h} />
       <b className="display">{way.title}</b>
       {way.note !== undefined && <small>{way.note}</small>}
@@ -176,7 +177,8 @@ export function SettingsBench({ box }: ViewProps<Shape>) {
 const CSS = `
 .bench{position:absolute;inset:0;z-index:var(--z-dialog);isolation:isolate;overflow:hidden;outline:none;color:${I.coal};user-select:none;-webkit-user-select:none}
 .bench button{appearance:none;font:inherit;color:inherit;background:none;border:0;border-radius:0;margin:0;padding:0;min-width:0;min-height:0;text-transform:none;letter-spacing:0;cursor:pointer}
-.bench :is(button,input):focus-visible{outline:3px solid var(--focus);outline-offset:0}
+.bench [role=radio][aria-checked]{outline:none}
+.bench button:is([data-setting],[data-control]):focus-visible{outline:3px solid var(--focus);outline-offset:0}
 .bench h2{position:absolute;margin:0;display:flex;align-items:center;font-size:var(--head);color:${I.paper};text-transform:uppercase;pointer-events:none}
 .bench h3{position:absolute;left:0;top:0;margin:0;font-size:var(--title);line-height:1;text-transform:uppercase;white-space:nowrap}
 .bench-thing{position:absolute;display:block;pointer-events:none}
@@ -194,6 +196,6 @@ const CSS = `
 .bench .bench-drawer b{position:relative;font-size:var(--title);line-height:1;text-transform:uppercase}
 .bench-drawer small{position:relative;font-size:var(--note);line-height:1.1;font-weight:600;max-width:78%;text-align:center;text-wrap:balance}
 @media (hover:hover){.bench-drawer:hover{translate:0 4px}}
-.bench .bench-close{position:absolute;right:12px;top:10px;width:52px;height:52px;font-size:26px;background:${I.work};color:${I.text}}
+.bench .bench-close{position:absolute;right:12px;top:10px;width:52px;height:52px;font-size:26px;}
 .bench[data-phone] .bench-close{top:3px;right:8px;width:44px;height:44px;font-size:20px}
 `;
