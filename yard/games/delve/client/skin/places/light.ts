@@ -1,25 +1,30 @@
 // The one light a place has (index.ts): laid over what is painted, in the light's own colour, a few steps of it, broken at
 // its edges as all light on this stone is. The lamps on the floor are the stage's own (land.ts `lamps`).
 
-import { cached, noise, type Raster } from "../voxels.ts";
+import { noise, type Raster } from "../voxels.ts";
 
 /** How strong a light is where it is strongest, in steps. */
-const STEPS = 8;
-const mixed = cached(4000, key => {
-  const [ink, to, step] = key.split(":") as [string, string, string], k = Number(step)/STEPS;
-  return "#" + [1, 3, 5].map(i => {
-    const a = parseInt(ink.slice(i, i+2), 16), b = parseInt(to.slice(i, i+2), 16);
-    return Math.round(a+(b-a)*k).toString(16).padStart(2, "0");
-  }).join("").toUpperCase();
-});
+const STEPS = 20;
+/** Each ink as it is under a light, by the light's own ink and by step. There are as many as the inks of a picture that a light falls on. */
+const lit = new Map<string, Map<string, string[]>>();
+const rgb = (ink: string) => { const n = parseInt(ink.slice(1), 16); return [n>>16, n>>8&255, n&255] as const; };
+function mixed(ink: string, to: string, step: number): string {
+  const [a, b] = [rgb(ink), rgb(to)];
+  return "#"+(a.reduce((n, v, i) => n<<8|Math.round(v+(b[i]!-v)*step/STEPS), 1)).toString(16).slice(1).toUpperCase();
+}
 
 /** Brings each cell nearer to `ink` by as much as `much` says of it, 0 to 1, told from the stage's left and up from its foot: a light in its own colour, or with a dark ink the shade beside it. */
 export function shine(r: Raster, ink: string, much: (x: number, up: number) => number) {
-  for (let y = 0; y < r.h; y++) for (let x = 0; x < r.w; x++) {
-    const at = y*r.w+x, was = r.pixels[at]!, k = much(x, r.h-1-y);
-    if (k <= 0 || was === "") continue;
-    const step = Math.min(STEPS, Math.floor(k*STEPS+(noise(x>>1, y>>1, 7)%100)/100));
-    if (step > 0) r.pixels[at] = mixed(`${was}:${ink}:${step}`);
+  const under = lit.get(ink) ?? new Map<string, string[]>();
+  lit.set(ink, under);
+  for (let y = 0, at = 0; y < r.h; y++) for (let x = 0; x < r.w; x++, at++) {
+    const k = much(x, r.h-1-y);
+    if (k <= 0) continue;
+    const was = r.pixels[at]!, step = Math.min(STEPS, Math.floor(k*STEPS+(noise(x>>1, y>>1, 7)%100)/100));
+    if (step === 0 || was === "") continue;
+    let steps = under.get(was);
+    if (steps === undefined) under.set(was, steps = []);
+    r.pixels[at] = steps[step] ??= mixed(was, ink, step);
   }
 }
 

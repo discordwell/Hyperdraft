@@ -1,64 +1,73 @@
 // The Miners (delve_fight_15): "The King's miners come out of their doors to meet you." A wall of front doors up to the roof,
-// from as many houses. One is open: its light falls on the floor, and somebody's boots stand before it.
+// each still in a piece of its own house's front. One is open: its light falls on the floor, and somebody's boots stand
+// before it.
 
-import { INK as I, GROUND } from "../../skin.tsx";
+import { INK as I, tone } from "../../skin.tsx";
 import { groundAt } from "../land.ts";
 import { noise, type Raster } from "../voxels.ts";
 import type { PlaceArt } from "./index.ts";
 import { beam, glow, shine } from "./light.ts";
 import { boots, door, doorInk, ladder } from "./parts.ts";
 
-/** The open door: its middle across the stage, how wide and how high it is, and how far up the stage its foot stands. */
-const OPEN = { at: .3, wide: 19, high: 31, foot: 41 } as const;
-/** So many shares of the width to the right of it the wall is out of its light. */
-const DIMS = .16;
+/** The open door: its middle across the stage, how wide and high it is, and how far up the stage the wall's foot stands. */
+const OPEN = { at: .33, wide: 21, high: 33, foot: 41 } as const;
+/** So many shares of the width beside it the wall is out of its light. */
+const DIMS = .15;
+/** What the houses' fronts were of. */
+const FRONTS = [I.tile, I.granite, I.oak, I.wine, I.furDeep, I.basalt, I.bark] as const;
+const FLOOR = [tone(I.wood, -3), tone(I.fur, -2), tone(I.oak, 1)] as const;
 
 export const doors: PlaceArt = {
-  paving: seed => (seed%4 === 0 ? I.bark : seed%7 === 0 ? I.oak : GROUND.hall.far),
+  paving: seed => FLOOR[seed%7 === 0 ? 1 : seed%3 === 0 ? 2 : 0]!,
   behind(r) {
     r.fill(0, 0, r.w, r.h, I.coal);
-    let n = 0;
-    for (let u = -10; u < r.w+20;) {
-      const at = Math.round(r.w*OPEN.at), open = u <= at && u+OPEN.wide+4 > at, w = open ? OPEN.wide+4 : 14+noise(n, 3)%7;
-      const f = (u+w/2)/r.w, off = Math.min(1, Math.abs(f-OPEN.at)/DIMS), light = -1-Math.round(4*off), { x, z } = groundAt(r, u, OPEN.foot, 1);
-      r.box(x, -6, z+3, w+1, r.h+40, 12, GROUND.hall.far, "rock", light-2, n);
-      let y = 0;
-      for (let row = 0; y < r.h+20; row++) {
-        const seed = noise(n, row, 5), h = open && row === 0 ? OPEN.high : 21+seed%6, less = open && row === 0 ? 0 : seed%3;
-        if (open && row === 0) way(r, x+2, z);
-        else door(r, [x+1+(less>>1), y, z], w-1-less, h-3, doorInk(n*5+row*3+seed%2), light, seed);
-        // The landing of the row over it.
-        r.box(x-1, y+h-2, z-7, w+2, 2, 9, I.oak, "grain", light-1, n);
-        r.box(x+1, y+h-5, z-3, 2, 3, 4, I.bark, "grain", light-1);
-        if (row > 0 && noise(n, row, 9)%4 === 0) ladder(r, [x+3, y, z-6], h, light+1);
-        y += h;
-      }
-      u += w;
-      n++;
+    const at = r.w*OPEN.at;
+    // The columns are told from the open one, to both sides of it.
+    column(r, at-OPEN.wide/2-3, OPEN.wide+6, 0);
+    for (const side of [-1, 1]) for (let n = side, u = at+side*(OPEN.wide/2+3); side < 0 ? u > -30 : u < r.w+10; n += side) {
+      const w = 23+noise(n, 3)%8;
+      column(r, side < 0 ? u-w : u, w, n);
+      u += side*w;
     }
   },
   burns(r) {
-    const { x, z } = groundAt(r, r.w*OPEN.at+8, OPEN.foot-10, 1);
-    return [[x, 10, z, 46]];
-  },
-  stands(r) {
-    const { x, z } = groundAt(r, r.w*OPEN.at+3, 33, 1);
-    r.box(x-3, 0, z-1, 17, 1, 9, I.shellDeep, "weave", 2);
-    r.box(x-2, .5, z, 15, 1, 7, I.scarf, "weave", 1);
-    boots(r, [x+2, 1, z+1], 1);
+    const { x, z } = groundAt(r, r.w*OPEN.at+10, OPEN.foot-12, 1);
+    return [[x, 8, z, 40]];
   },
   light(r) {
-    const at = r.w*OPEN.at+4, sill = OPEN.foot+2;
-    shine(r, I.amber, (x, up) => .5*glow([at, sill+16], 62, .8)(x, up)+(up < sill+2 ? .5*beam([at-4, sill+4], [at+44, 2], [20, 62], .75)(x, up) : 0));
+    const at = r.w*OPEN.at, sill = OPEN.foot;
+    shine(r, I.amber, (x, up) => .42*glow([at+2, sill+18], 58, .85)(x, up)+(up < sill+1 ? .42*beam([at+4, sill+3], [at+32, 2], [17, 40], .7)(x, up) : 0));
+    // The mat and the boots stand dark against it.
+    const { x, z } = groundAt(r, at-2, 31, 1);
+    r.box(x-4, 0, z-1, 19, 1, 9, I.shellDeep, "weave", -5);
+    boots(r, [x+1, 1, z-1], -6);
   },
 };
 
-/** The open way itself: lit from within, its door swung back against the wall beside it. */
+/** The fronts and doors of one column, from the floor to the roof; column 0 has the open one at its foot. */
+function column(r: Raster, u: number, w: number, n: number) {
+  const off = Math.min(1, Math.abs((u+w/2)/r.w-OPEN.at)/DIMS), light = -1-Math.round(5*off), { x, z } = groundAt(r, u, OPEN.foot, 1), out = noise(n, 8)%3*2;
+  for (let y = 0, row = 0; y < r.h+w/4; row++) {
+    const seed = noise(n, row, 5), open = n === 0 && row === 0, wide = open ? OPEN.wide : 15+seed%4, high = open ? OPEN.high : 25+(seed>>>4)%5, tall = high+4+(seed>>>7)%5;
+    const a = x+1+(open ? 2 : (seed>>>9)%Math.max(1, w-wide-2));
+    r.box(x, y-(row === 0 ? 8 : 0), z-out, w+1, tall+(row === 0 ? 8 : 0), 14, FRONTS[(seed>>>5)%FRONTS.length]!, seed%2 ? "bed" : "rock", light-3, seed);
+    if (open) way(r, a, z-out);
+    else door(r, [a, y, z-out-2], wide, high, doorInk(n*5+row*3+seed%2), light, seed, off > .7);
+    if (row > 0) {
+      // The step it still has, on two brackets.
+      r.box(a-1, y-2, z-out-7, wide+2, 2, 7, I.stone, "bed", light-1, n);
+      for (const b of [a+1, a+wide-3]) r.box(b, y-5, z-out-4, 2, 3, 4, I.bark, "grain", light-1);
+      if (off < 1 && n !== 0 && seed%3 === 0) ladder(r, [a+wide-8, y-high, z-out-12], high, light+1);
+    }
+    y += tall;
+  }
+}
+
+/** The open way itself: lit from within, and its door swung out to the left of it. */
 function way(r: Raster, x: number, z: number) {
   const { wide, high } = OPEN;
-  r.box(x, 0, z, wide, high-2, 3, I.wood, "grain", 2);
-  for (const [i, ink] of [[2, I.amber], [3, I.flame], [5, I.lamp]] as const) r.box(x+i, 0, z-1-i/10, wide-2*i, high-3-i, 1, ink, "glass", -1);
-  r.box(x+wide-3, 0, z-13, 2, high-4, 13, I.scarf, "grain", 1, 3);
-  r.box(x+wide-4, 13, z-12, 1, 2, 2, I.brass, "steel", 3);
-  r.lives("window", x+3, 0, z-1, wide-6, high-6, 1);
+  r.box(x, 0, z-3, wide, high, 3, I.wood, "grain", 1);
+  for (const [i, ink, up] of [[2, I.amber, 0], [4, I.flame, 0], [6, I.lamp, -3]] as const) r.box(x+i, 0, z-3.5-i/10, wide-2*i, high-2-i+up, 1, ink, "rock", -2);
+  r.box(x, 0, z-17, 2, high-3, 14, I.scarf, "grain", 5, 3);
+  for (const v of [4, 18]) r.box(x+1, v, z-15, 1.5, 9, 10, I.scarf, "grain", 3, 3);
 }

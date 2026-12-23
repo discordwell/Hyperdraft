@@ -2,8 +2,10 @@
 // down: each place shows one part of a house, far too many of them, and the last a place kept free. Nobody says it.
 
 import { doors } from "./doors.ts";
+import { hall } from "./hall.ts";
 import type { PlaceArt } from "./index.ts";
 
 export const COUNTRY: Readonly<Record<string, PlaceArt>> = {
   delve_fight_15: doors,
+  delve_fight_20: hall,
 };
