@@ -30,7 +30,7 @@ const SIDES = [1, -1] as const;
 const LEANS = 0.9;
 
 export function follow(driver: Cast, figure: Figure, as: Follows): Cast {
-  const model = copyOf(figure, as.tint), root = new THREE.Group(), size = as.height / figure.tall;
+  const model = copyOf(figure, as), root = new THREE.Group(), size = as.height / figure.tall;
   root.add(driver.root, model);
   model.scale.setScalar(size);
   model.position.y = as.ground - figure.low * size;

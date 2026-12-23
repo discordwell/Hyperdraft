@@ -34,8 +34,9 @@ export type Stands = {
   readonly goes: GoesBy;
   /** The mesh that comes to pieces as it lands. */
   readonly breaks?: string | undefined;
-  /** What the file's colours are multiplied by. */
+  /** What the file's colours are multiplied by, and what those of his clothes are in place of that. */
   readonly tint?: number | undefined;
+  readonly coat?: number | undefined;
   /** Told as a foot of his comes down, and whether he is on his way home. */
   readonly foot?: ((home: boolean) => void) | undefined;
   /** How it strikes (blows.ts), by what it strikes with where the stage names that, else by how (game.ts `Swing`). What stands in neither is `blow`. Absent: by the clip `attack` of its file. */
@@ -210,7 +211,7 @@ export function stand(figure: Figure, as: Stands): Cast {
   KINDS.set(figure, kind);
   const n = kind.stood++, own = (0.13 + n * 0.618) % 1, differs = (by: number, salt: number): number => by * 2 * ((0.5 + n * [0.618, 0.755, 0.57, 0.43, 0.29][salt]!) % 1 - 0.5);
   const size = (as.height / figure.tall) * (1 + differs(DIFFER.size, 0)), front = as.turn + differs(DIFFER.turn, 1), faces = as.turn <= 0 ? -1 : 1;
-  const model = copyOf(figure, as.tint, as.without);
+  const model = copyOf(figure, as);
   // From the outside in: over in the picture's plane from its soles; round its upright; and the file, its soles at 0.
   const root = new THREE.Group(), over = new THREE.Group(), round = new THREE.Group();
   root.add(over);

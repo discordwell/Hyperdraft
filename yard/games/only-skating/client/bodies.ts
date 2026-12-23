@@ -57,9 +57,9 @@ export type Wears = {
   readonly body: BodyId;
   /** How high its crown stands, as a share of the height the foe is drawn at (his weapon may stand over it), so that his plate and his number stay where they are. */
   readonly tall: number;
-  /** The parts of the file he goes without, and a tint of his own: he has to be told from the others in the same body. */
+  /** The parts of the file he goes without, and what his coat is dyed: he has to be told from the others in the same body. */
   readonly without?: readonly string[];
-  readonly tint?: number;
+  readonly coat?: number;
   /** What he does otherwise than others in it. */
   readonly strikes?: Partial<Strikes>;
 };
@@ -69,7 +69,7 @@ export const WHOSE: Readonly<Partial<Record<string, Wears>>> = {
   trooper: { body: "trooper", tall: 0.98 },
   unpaid: { body: "trooper", tall: 0.98 },
   // He carries nothing on his back; his men do. His coat is the better one.
-  sergeant: { body: "trooper", tall: 1.03, without: ["pack"], tint: 0x95767e, strikes: { guard: "order" } },
+  sergeant: { body: "trooper", tall: 1.03, without: ["pack"], coat: 0x95767e, strikes: { guard: "order" } },
   front_trooper: { body: "trooper", tall: 0.98 },
   deep_trooper: { body: "trooper", tall: 0.98 },
 };

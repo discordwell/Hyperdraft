@@ -34,11 +34,11 @@ export async function fetchBody(id: BodyId): Promise<Made> {
   const figure = await readFigure(url), body = BODIES[id] as Body;
   const made: Made = (as, key, drawn) => {
     // On the same ground as a figure drawn in code (theatre.tsx `fightCast`).
-    const at = { height: as.tall/DRAWN_SHARE, ground: FEET_DROP-.53/DRAWN_SHARE, tint: as.tint ?? body.tint };
+    const at = { height: as.tall/DRAWN_SHARE, ground: FEET_DROP-.53/DRAWN_SHARE, tint: body.tint };
     if (body.posed) return follow(drawn(), figure, { ...at, keeps: body.keeps });
     const way = wayOf(key);
     // The time of his way to her is what it is for the one drawn in code (goes.ts).
-    return stand(figure, { ...at, turn: TURN, falls: body.falls, goes: body.goes, breaks: body.breaks, without: as.without, looks: body.looks, strikes: { ...STRIKES, ...body.strikes, ...as.strikes }, paces: way ? way.reach*at.height : undefined, foot: home => heardNow([{ sound: body.foot, gain: home ? HOME : 0 }]) });
+    return stand(figure, { ...at, coat: as.coat, turn: TURN, falls: body.falls, goes: body.goes, breaks: body.breaks, without: as.without, looks: body.looks, strikes: { ...STRIKES, ...body.strikes, ...as.strikes }, paces: way ? way.reach*at.height : undefined, foot: home => heardNow([{ sound: body.foot, gain: home ? HOME : 0 }]) });
   };
   here.set(id, made);
   return made;
