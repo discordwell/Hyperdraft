@@ -170,6 +170,8 @@ const MAP = `
 .m-shape[data-on="deep"] { background: ${INK.flake}; }
 .m-boss > svg { position: absolute; left: 50%; translate: -50% 0; bottom: 12%; height: 70%; width: auto; }
 .m-boss b { position: absolute; left: calc(100% + 22 * var(--u)); top: 50%; translate: 0 -50%; font-family: var(--font-display); font-weight: 700; font-size: calc(44 * var(--u)); line-height: 1; white-space: nowrap; text-align: left; }
+/* On a map that is painted whole his name stands on vellum of its own. */
+.m-map[data-whole][data-form="desk"] .m-boss b { left: calc(100% + 12 * var(--u)); top: 24%; padding: calc(6 * var(--u)) calc(18 * var(--u)) calc(11 * var(--u)); background: ${INK.flake}; border: calc(2.4 * var(--u)) solid ${INK.iron}; font-size: calc(38 * var(--u)); }
 .m-boss[data-stop-been="next"] .m-crown { outline: calc(4 * var(--u)) solid ${INK.horn}; }
 
 .m-ahead { position: absolute; left: calc(84 * var(--u)); top: calc(34 * var(--u)); width: calc(330 * var(--u)); pointer-events: none; }

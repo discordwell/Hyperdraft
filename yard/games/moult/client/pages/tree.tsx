@@ -8,16 +8,18 @@ import { INK } from "../inks.ts";
 export type Point = { readonly x: number; readonly y: number };
 /** Gone up; hers to take; on the roads pointed at or marked; out of reach. */
 export type As = "been" | "ahead" | "lit" | "off";
-export type Bough = { readonly id: string; readonly from: Point; readonly to: Point; readonly as: As; /** How far up the tree it stands, 0 to 1: thinner the higher. */ readonly up: number };
+export type Bough = { readonly id: string; readonly from: Point; readonly to: Point; readonly as: As; /** How far up the tree it stands, 0 to 1: thinner the higher. */ readonly up: number; /** Where between its stops a street has its steps, 0 to 1 (lands.tsx); half way where it does not say. */ readonly by?: number };
+/** Which lies over which. */
+export const ORDER: readonly As[] = ["off", "ahead", "lit", "been"];
 
-const f = (n: number): string => n.toFixed(1);
-type Curve = readonly [Point, Point, Point, Point];
+export const f = (n: number): string => n.toFixed(1);
+export type Curve = readonly [Point, Point, Point, Point];
 /** It leaves a stop upwards and comes to the next from below, as a branch grows. On a phone the tree lies on its side. */
-function curve(a: Point, b: Point, lying: boolean): Curve {
+export function curve(a: Point, b: Point, lying: boolean): Curve {
   const n = lying ? (b.x - a.x) * 0.55 : (a.y - b.y) * 0.62;
   return lying ? [a, { x: a.x + n, y: a.y }, { x: b.x - n, y: b.y }, b] : [a, { x: a.x, y: a.y - n }, { x: b.x, y: b.y + n }, b];
 }
-const at = ([a, c, d, b]: Curve, t: number): Point & { readonly turn: number } => {
+export const at = ([a, c, d, b]: Curve, t: number): Point & { readonly turn: number } => {
   const s = 1 - t, p = (k: "x" | "y"): number => s ** 3 * a[k] + 3 * s * s * t * c[k] + 3 * s * t * t * d[k] + t ** 3 * b[k];
   const v = (k: "x" | "y"): number => 3 * s * s * (c[k] - a[k]) + 6 * s * t * (d[k] - c[k]) + 3 * t * t * (b[k] - d[k]);
   return { x: p("x"), y: p("y"), turn: (Math.atan2(v("y"), v("x")) * 180) / Math.PI };
@@ -50,14 +52,14 @@ function Leaves(props: { readonly b: Bough; readonly on: Curve; readonly u: numb
 
 /** `clear`: how far from a stop's middle its bough may carry a leaf. */
 export function Boughs(props: { readonly boughs: readonly Bough[]; readonly u: number; readonly w: number; readonly h: number; readonly clear: number; readonly lying: boolean; /** Where the stem stands, and the stops it bears. */ readonly root?: { readonly foot: Point; readonly bears: readonly Bough[] } }) {
-  const { u, root } = props, order: readonly As[] = ["off", "ahead", "lit", "been"];
+  const { u, root } = props;
   const wide = (b: Bough): number => (b.as === "off" ? 5 : (b.as === "been" ? 14 : 11.5) - 4.5 * b.up) * u;
-  const all = [...(root?.bears ?? []), ...props.boughs], sorted = order.flatMap((as) => all.filter((b) => b.as === as)).map((b) => ({ b, on: curve(b.from, b.to, props.lying) }));
+  const all = [...(root?.bears ?? []), ...props.boughs], sorted = ORDER.flatMap((as) => all.filter((b) => b.as === as)).map((b) => ({ b, on: curve(b.from, b.to, props.lying) }));
   const drawn = (as: As) => sorted.filter((x) => x.b.as === as);
   return (
     <svg className="m-tree" width={props.w} height={props.h} fill="none" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
       {root !== undefined && <Mound at={root.foot} u={u} />}
-      {order.map((as) => (
+      {ORDER.map((as) => (
         <g key={as} data-as={as}>
           {drawn(as).map(({ b, on }) => <path key={b.id} d={d(on)} stroke={INK.iron} strokeWidth={wide(b) + (as === "off" ? 1.6 : as === "ahead" ? 2.6 : 3.4) * u} />)}
           {drawn(as).map(({ b, on }) => <path key={b.id} data-path={b.id} d={d(on)} stroke={as === "been" ? STEM : as === "lit" ? (MANNER.book?.fillet.gold ?? INK.horn) : INK.flake} strokeWidth={wide(b)} />)}

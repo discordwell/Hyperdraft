@@ -23,7 +23,9 @@ import { LEAVES } from "../stage/leaves.ts";
 import { Page, Said, fieldIn, figureOf, onPhone, pageObs, roomOf, unitOf } from "./page.tsx";
 import type { Span } from "./routes.ts";
 import type { Bough, Point } from "./tree.tsx";
-import { Boughs } from "./tree.tsx";
+import { Boughs, ORDER } from "./tree.tsx";
+import type { Rect } from "./lands.tsx";
+import { Ground, LANDS } from "./lands.tsx";
 import { countsFrom, farFrom, reach, through, waysOf } from "./routes.ts";
 
 type Room = { readonly w: number; readonly h: number; readonly u: number; readonly phone: boolean };
@@ -34,11 +36,15 @@ const KINDS = ["fight", "hard", "event", "shop", "rest", "chest"] as const;
 
 /** How far down the page the crown's lower edge is, and how much of it the stem and its mound take; and the stem's place across it. */
 const CROWN = 172, STEM = 152;
+/** The same on a map that is painted whole, in a border (lands.tsx): the boss hangs inside it. */
+const HANGS = 206, FOOT = 134;
 const middleOf = (room: Room): number => room.w / 2 + 182 * room.u;
+/** Where such a map is: beside the counts, or on a phone up to the boss. */
+const rectOf = ({ w, h, u, phone }: Room): Rect => (phone ? { x: 6, y: 5, w: w - 152, h: h - 10 } : { x: middleOf({ w, h, u, phone }) - 610 * u, y: 10 * u, w: 1220 * u, h: h - 24 * u });
 
 /** Where each stop stands: its row up the page and its place across it, a little out of line, as boughs are. */
-export function spotsOf(map: Pick<MapView, "stops" | "rows">, room: Room): ReadonlyMap<string, Point> {
-  const { w, h, u, phone } = room;
+export function spotsOf(map: Pick<MapView, "stops" | "rows">, room: Room, act = 1): ReadonlyMap<string, Point> {
+  const { w, h, u, phone } = room, whole = LANDS[act] !== undefined, crown = whole ? HANGS : CROWN, stem = whole ? FOOT : STEM, margin = whole ? 84 : 56;
   const seed = hashId(map.stops.map((s) => s.id + s.kind).join());
   const spots = new Map(map.stops.map((s): readonly [string, Point] => {
     const n = hashId(`${seed}:${s.id}`);
@@ -47,23 +53,23 @@ export function spotsOf(map: Pick<MapView, "stops" | "rows">, room: Room): Reado
     const sway = Math.sin(s.row * 0.8 + (seed % 7));
     const place = s.col - (PLACES - 1) / 2;
     if (phone) {
-      const step = (w - 40 - 160) / (map.rows - 1);
+      const step = (w - 40 - (whole ? 182 : 160)) / (map.rows - 1);
       if (s.kind === LAST_STOP) return [s.id, { x: w - 70, y: h / 2 }];
-      return [s.id, { x: 40 + s.row * step, y: h / 2 + place * ((h - 56) / (PLACES - 1)) + off * 4 }];
+      return [s.id, { x: 40 + s.row * step, y: h / 2 + place * ((h - margin) / (PLACES - 1)) + off * 4 }];
     }
-    const foot = h - STEM * u;
-    const step = (foot - CROWN * u) / map.rows;
+    const foot = h - stem * u;
+    const step = (foot - crown * u) / map.rows;
     const mid = middleOf(room);
-    if (s.kind === LAST_STOP) return [s.id, { x: mid, y: CROWN * u }];
-    return [s.id, { x: mid + place * 126 * u + sway * 18 * u + off * 24 * u, y: foot - s.row * step + slip * 5 * u }];
+    if (s.kind === LAST_STOP) return [s.id, { x: mid, y: crown * u }];
+    return [s.id, { x: mid + place * (whole ? 146 : 126) * u + sway * 18 * u + off * 24 * u, y: foot - s.row * step + slip * 5 * u }];
   }));
-  return phone ? spots : apart(map, spots, 60 * u);
+  return phone ? spots : apart(map, spots, 60 * u, whole);
 }
 
-/** The same stops, no two of neighbouring rows nearer than `least`: the ones too near step aside, each its own way. */
-function apart(map: Pick<MapView, "stops">, spots: ReadonlyMap<string, Point>, least: number): ReadonlyMap<string, Point> {
+/** The same stops, no two of neighbouring rows nearer than `least`: the ones too near step aside, each its own way; `rows`: nor two of one row. */
+function apart(map: Pick<MapView, "stops">, spots: ReadonlyMap<string, Point>, least: number, rows: boolean): ReadonlyMap<string, Point> {
   const at = new Map(spots);
-  const near = map.stops.flatMap((a) => map.stops.filter((b) => b.row === a.row + 1 && b.kind !== LAST_STOP).map((b) => [a.id, b.id] as const));
+  const near = map.stops.flatMap((a, i) => map.stops.filter((b, k) => b.kind !== LAST_STOP && (b.row === a.row + 1 || (rows && b.row === a.row && k > i))).map((b) => [a.id, b.id] as const));
   for (let pass = 0; pass < 6; pass++)
     for (const [a, b] of near) {
       const [p, q] = [at.get(a)!, at.get(b)!];
@@ -92,7 +98,7 @@ export type ChartProps = {
 export function Chart({ map, act, relics, open, room }: ChartProps) {
   const store = useStore();
   const sign = `${act} ${map.stops.map((s) => s.id + s.kind).join()}`;
-  const spots = useMemo(() => spotsOf(map, room), [sign, room.w, room.h]);
+  const spots = useMemo(() => spotsOf(map, room, act), [sign, room.w, room.h]);
   const ways = useMemo(() => waysOf(map), [map]);
   const [over, setOver] = useState<string | null>(null);
   const [marks, setMarks] = useState<readonly string[]>(marked.get(sign) ?? []);
@@ -130,10 +136,19 @@ export function Chart({ map, act, relics, open, room }: ChartProps) {
     return { id: `${a}>${b}`, from: spots.get(a)!, to: spots.get(b)!, as: been ? "been" : on ? (plain ? "ahead" : "lit") : "off", up: map.stops.find((s) => s.id === b)!.row / map.rows };
   });
   const foot = { x: middleOf(room), y: room.h - 38 * u };
-  const bears = map.stops.filter((s) => s.row === 0).map((s): Bough => ({ id: `root>${s.id}`, from: { x: foot.x, y: foot.y - 44 * u }, to: spots.get(s.id)!, as: taken[0] === s.id ? "been" : !ahead.has(s.id) || !lit.has(s.id) ? "off" : plain ? "ahead" : "lit", up: 0 }));
+  const land = LANDS[act], streets = act === 2 && !phone, under = spots.get(last.id)!.y + 15 * u;
+  const bears = map.stops.filter((s) => s.row === 0).map((s): Bough => ({ id: `root>${s.id}`, from: { x: foot.x, y: land === undefined ? foot.y - 44 * u : room.h - 84 * u }, to: spots.get(s.id)!, as: taken[0] === s.id ? "been" : !ahead.has(s.id) || !lit.has(s.id) ? "off" : plain ? "ahead" : "lit", up: 0, by: 0.94 }));
+  // In Hasp the last streets come together in one under the boss, and one flight goes up from it.
+  const top = boughs.filter((b) => streets && b.id.endsWith(`>${last.id}`)), way = [...ORDER].reverse().find((as) => top.some((b) => b.as === as));
+  const made = [...(phone ? [] : bears), ...boughs.map((b) => (top.includes(b) ? { ...b, to: { x: b.to.x, y: under }, by: 0.06 } : b)), ...(way === undefined ? [] : [{ id: "top", from: { x: foot.x, y: under }, to: { x: foot.x, y: under - 17 * u }, as: way, up: 1 }])];
   return (
-    <div className="m-map" data-region="map" data-form={phone ? "phone" : "desk"} style={{ width: room.w, height: room.h, ["--u" as string]: `${u}px` }} onPointerMove={point} onPointerLeave={() => setOver(null)}>
-      <Boughs boughs={boughs} u={u} w={room.w} h={room.h} clear={(phone ? 19 : 27) * u} lying={phone} {...(phone ? {} : { root: { foot, bears } })} />
+    <div className="m-map" data-region="map" data-whole={land === undefined ? undefined : ""} data-form={phone ? "phone" : "desk"} style={{ width: room.w, height: room.h, ["--u" as string]: `${u}px` }} onPointerMove={point} onPointerLeave={() => setOver(null)}>
+      {land === undefined ? <Boughs boughs={boughs} u={u} w={room.w} h={room.h} clear={(phone ? 19 : 27) * u} lying={phone} {...(phone ? {} : { root: { foot, bears } })} /> : (
+        <>
+          <Ground act={act} {...rectOf(room)} u={u} lying={phone} />
+          <land.Roads roads={made} u={phone ? 0.62 : u} w={room.w} h={room.h} lying={phone} />
+        </>
+      )}
       <Boss stop={last} at={spots.get(last.id)!} act={act} open={open[last.id] !== undefined} onGo={() => go(last.id)} actionKey={open[last.id]} />
       {map.stops.filter((s) => s !== last).map((s) => (
         <Stop key={s.id} stop={s} relics={relics} word={map.kinds[s.kind] ?? s.kind} at={spots.get(s.id)!} actionKey={open[s.id]} here={s.id === map.at} marked={kept.includes(s.id)} off={s.been !== "taken" && !lit.has(s.id)} plan={ahead.has(s.id)} says={standing(s, map, far.get(s.id), roads, (ways.on.get(s.id) ?? []).map(wordOf))} act={act} met={met} on={(ways.on.get(s.id) ?? []).map(wordOf)} onGo={go} />
