@@ -730,8 +730,8 @@ export function peekOf(pointed: number | null, aim: number | null, slots: readon
 
 /** How far a whole card of the hand comes up off the table, design px: under the pointer, and picked up by a click. */
 const UP = { pointed: 10, picked: 18 } as const;
-/** A card that is up. Its place keeps the pointer, so it never sinks from under one at its foot. */
-const standsUp = (px: number): CSSProperties => ({ position: "absolute", inset: 0, transition: "transform var(--t-fast) ease-out", ...(px === 0 ? {} : { transform: `translateY(${-px}px)` }) });
+/** A card that is up, within 100 ms (asked 2026-12-23). Its place keeps the pointer, so it never sinks from under one at its foot. */
+const standsUp = (px: number): CSSProperties => ({ position: "absolute", inset: 0, transition: "transform 90ms ease-out", ...(px === 0 ? {} : { transform: `translateY(${-px}px)` }) });
 
 /**
  * The slot of a card picked to aim that the fan draws by its spine, or -1: it rises out of the fan by `PICK_LIFT`, so its
