@@ -38,14 +38,16 @@ const flown = (t) => {
   const { me, hand, ships = [], small = [] } = t.seen, runs = (id) => small.some((q) => q.id === id && !q.ship), flight = (d) => /^fighters/.test(d.card ? hand.find((c) => c.uid === d.card)?.id : ships.find((p) => p.id === d.ship)?.card)
   return may(t, 'flown') && Object.values(me.armor ?? {}).some((q) => q.hull && q.by.some((b) => runs(b.id))) && comes(t).some((q) => q.hurts > 0 && runs(q.id) && q.by.some((d) => !d.lost && flight(d))) && once(t, 'flown')
 }
+const TORN = '<g fill="none" stroke="var(--a)" stroke-width="3.6"><path d="M12 4.500A12 12 0 0 0 7 25L10.500 22"/><path d="M20 27.500A12 12 0 0 0 25 7L21.500 10"/></g>' // the ring of what she will lose, in two (../board/signs.js, torn)
 /** What stands behind "?": the signs that can be on this board now, by where one sees them, each in a line; and what was told once. */
 function legend(t) {
   const v = t.seen, him = v?.him, less = (text, cls = '') => `<i class="tag less${cls}">${text}</i>`, line = (id, says = ICONS[id].says, n = null, how = {}) => [icon(id, n, { ...how, on: true }), says], ring = (cls) => `<i class="way ${cls}"></i>`
   return [
     { title: 'On the board', rows: [
       [ring('hers'), 'Where she goes this turn; pale, where a swing would take her. What is still there is crushed.'], ...(him ? [[ring('his'), 'Where he goes, and pale, where he may lie the turn after.']] : []), [ring('place'), 'Somebody comes there.'],
-      [less('−4', ' harm'), 'What this turn takes off that side of her, or off a ship of hers.'], [less('−4'), him ? 'What it takes off him, or off a ship of his.' : 'What it takes off a ship of theirs.'], [less('3 of 5'), 'So much of what breaks it in one turn. Less than all of it does nothing.'],
-      [icon('breaks', null, { harm: true, on: true }) + icon('breaks', null, { on: true }), 'It is gone when this turn is over: red hers, pale theirs.'],
+      [less('−4', ' harm'), 'What this turn takes off that side of her, or off a ship of hers.'], [less('−4'), him ? 'What it takes off him, or off a ship of his.' : 'What it takes off a ship of theirs.'], [less('3 of 5'), `So much of what breaks it in one turn${him ? ', or of what a side of his takes off' : ''}. Less than all of it does nothing.`],
+      [icon('breaks', null, { on: true }), 'One of theirs, gone when this turn is over.'], [`<span class="ic harm"><svg class="ic-pic" viewBox="0 0 32 32" aria-hidden="true">${TORN}</svg></span>`, 'One of hers, gone when this turn is over.'],
+      ...(him ? [[`<i class="tag grips">${icon('hull', 1, { on: true })}</i>`, 'A Grapple at her: one hit breaks it. It is red when nobody can.']] : []), ...(him?.later?.in ? [line('part', 'A part of his, and in how many turns it works.', null, { turns: him.later.in, pic: port(him.later.parts[0]) })] : []),
       ...(him?.easy ? [line('sinkable')] : []), ...(v?.rubble.length ? [line('rock')] : []),
     ] },
     { title: 'On a bay of hers', rows: [line('blocked'), line('waits', 'As many small ships are out as can be. It goes by itself when there is room.'), line('early'), line('shut')] },

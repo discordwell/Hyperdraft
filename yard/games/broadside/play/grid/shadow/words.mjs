@@ -28,13 +28,13 @@ export const WORDS = {
   /** A part where it hangs: what works on its own bay says which one that is. (The lead, 2026-12-23.) */
   hung(id, bay) { const w = this.parts[id], at = (t) => t?.replace('the bay it hangs at', `her ${BAYS[bay]} bay`); return w && { ...w, text: at(w.text), brief: at(w.brief) } },
   ground: given.ground, // ground: of each act, in a sentence
-  /** How a match ends that nobody wins outright, said where it is seen: v is what `see` gives. of: the last turn. half: with so much hull left he is beaten. here: said at the wall in his hull behind which nothing need be taken, and in the last three turns it stands there by itself (now). gone: what End turn says on the last turn.
+  /** How a match ends that nobody wins outright, said where it is seen: v is what `see` gives. of: the last turn. half: with so much hull left he is beaten. here: said at the wall in his hull behind which nothing need be taken, while one points at him (in the last three turns the sign on End turn says it unasked). gone: what End turn says on the last turn.
    *  soon: the sign that stands on End turn in the two before it, the turn as it would leave him, and in how many turns (../board/icons.js). A short fight has a last turn too, and no wall. One who stays has none of it: null. */
   half: (hull) => Math.floor(hull / 2), here: (turn) => `At this line when turn ${turn} ends, he is beaten.`, // (the lead's words, 2026-12-23, letter 42: "Down to here by turn 12 and he is beaten" was not true in turn 10)
   lasts(v) {
     if (v.left == null) return null
     const of = v.turn + v.left - 1, half = v.him ? this.half(v.him.hullMax) : 0, near = v.left > 1 && v.left <= 3
-    return { of, half, near: v.left <= 4, now: v.left <= 3, ...(v.him && { here: this.here(of), when: `${v.chase == null ? '' : v.turn < v.chase ? `From turn ${v.chase} on he comes for her, one space faster than she goes. ` : 'He goes one space faster than she does. '}He breaks off after turn ${of}.` }), soon: (hull) => (!near ? null : !v.him ? { id: 'leaves', in: v.left, name: 'They break off', says: 'Whoever is left breaks off when these turns are over, and she has won.' } : { id: hull <= half ? 'beaten' : 'leaves', in: v.left }) }
+    return { of, half, near: v.left <= 4, ...(v.him && { here: this.here(of), when: `${v.chase == null ? '' : v.turn < v.chase ? `From turn ${v.chase} on he comes for her, one space faster than she goes. ` : 'He goes one space faster than she does. '}He breaks off after turn ${of}.` }), soon: (hull) => (!near ? null : !v.him ? { id: 'leaves', in: v.left, name: 'They break off', says: 'Whoever is left breaks off when these turns are over, and she has won.' } : { id: hull <= half ? 'beaten' : 'leaves', in: v.left }) }
   },
   /** What the turn at the top of the page means in this fight. */
   turns(v) { const q = this.lasts(v); return !q ? `This is turn ${v.turn}.${v.him ? ' He stays until one of them is beaten.' : ''}` : v.him ? `${q.when} With ${q.half} hull or less by then he is beaten.` : `After turn ${q.of} whoever is left breaks off, and she has won.` },

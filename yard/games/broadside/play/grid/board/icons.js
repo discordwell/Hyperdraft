@@ -92,6 +92,6 @@ export function words(text, but = []) {
 const under = (ids) => ids.map((id) => `<p class="also"><b>${esc(ALL[id].name)}.</b> ${esc(ALL[id].says)}</p>`).join('')
 /** What the box says of these signs: the first one whole, and with it whatever word it uses. */
 export function box(all) {
-  const texts = all.map(({ id, says, more, turns }) => [says || ALL[id]?.says || '', more, turns != null ? (turns > 1 ? `In ${turns} turns: this one is the first.` : 'At the end of this turn.') : ''].filter(Boolean)), own = all.map((q) => q.id)
+  const texts = all.map(({ id, says, more, turns }) => [says || ALL[id]?.says || '', more, turns != null && !says /* what is said here says when */ ? (turns > 1 ? `In ${turns} turns: this one is the first.` : 'At the end of this turn.') : ''].filter(Boolean)), own = all.map((q) => q.id)
   return all.map(({ id, n, name, his, harm, turns }, i) => `<h3 class="${his ? 'his' : ''}${harm ? ' harm' : ''}">${ICONS[id] ? drawn(id) : ''}${esc(name || ALL[id]?.name || '')}${n != null && n !== '' ? `<span>${turns != null ? '<i class="in"></i>' : ''}${esc(n)}</span>` : ''}</h3>${texts[i].map((l) => `<p>${esc(l)}</p>`).join('')}`).join('') + under(words(texts.flat().join(' '), own))
 }
