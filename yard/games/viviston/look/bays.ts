@@ -71,12 +71,12 @@ export const besideOf = (n: number): number | null => { const from = Math.floor(
 export const bayOf = (rack: number, open: number = BAYS): number => { const all = stacking(open); return all[rack % all.length]!; };
 /** Which two of a bay stand under her strip: the third and the fourth. The first two stand on it, where a hand from above is seen taking them, and any more on those (asked for so, 2026-12-23). */
 const isLow = (nth: number): boolean => nth === 2 || nth === 3;
-/** Where each of these racks' containers stands, while so many bays from her bow on hold cargo (`open`). Whatever is taken away, the others stay in their storey, on its floor or on one another; one that is away (`gone`) has the place it left. */
+/** Where each of these racks' containers stands, while so many bays from her bow on hold cargo (`open`). Whatever is taken away, the others stay in their storey, on its floor or on one another; one that is away (`gone`) has the place it left. Where two find room side by side, one that is alone in its row stands in the middle (asked for so, 2026-12-23). */
 export function standsIn(bays: Bays, racks: readonly number[], { gone = new Set(), open = BAYS }: { readonly gone?: ReadonlySet<number>; readonly open?: number } = {}): ReadonlyMap<number, Place> {
-  return new Map(bays.at.flatMap(({ places: [low, high, deck] }, i) => {
+  return new Map(bays.at.flatMap(({ places: [low, high, deck], storeys }, i) => {
     const mine = racks.filter((r) => bayOf(r, open) === i).toSorted((a, b) => a - b);
     return [mine.filter((_, n) => isLow(n)), mine.filter((_, n) => !isLow(n))].flatMap((there, up) => {
-      const all = up === 0 ? low : [...high, ...deck], last = all.at(-1)!;
+      const room = up === 0 ? low : [...high, ...deck], beside = (q: Place, those: readonly Place[]): number => those.filter((o) => o.y === q.y).length, all = room.map((q) => (beside(q, room) > 1 && beside(q, room.slice(0, there.length)) === 1 ? { ...q, x: storeys[up]!.x } : q)), last = all.at(-1)!;
       return there.map((rack) => { const n = there.filter((r) => r < rack && !gone.has(r)).length; return [rack, all[n] ?? { ...last, y: last.y - (n - all.length + 1) * last.high }] as const; });
     });
   }));
