@@ -373,6 +373,8 @@ export type DealDress = {
   readonly Card: ComponentType<{ readonly deal: Deal | null; readonly held: boolean; readonly won: number; readonly phone: boolean }>;
   /** A deal's own mark in a square of `size` px, on the wall and in the run bar: hidden, met, tried, or won with and how often. */
   readonly Mark: ComponentType<{ readonly mark: DealMark; readonly size: number }>;
+  /** What pointing at a laid deal says, for a card that does not print the deal's whole rule; that a press starts the run when absent. */
+  readonly rule?: (deal: Deal) => string;
   readonly words: {
     /** What the game calls them, over the wall ("Sponsors"). */
     readonly wall: string;
