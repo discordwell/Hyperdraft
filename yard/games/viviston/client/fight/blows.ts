@@ -40,6 +40,8 @@ export type Blow = {
   /** Half gone it tears itself out of every hand: so many seconds of a turn are that alone. And how it strikes the turn after. */ readonly tears?: number; readonly rams?: Way;
   /** So many seconds more its end has, before anything that was won goes home. */ readonly ends?: number;
   /** It strikes from afar: so much of its way down to her it goes itself. */ readonly dips?: number;
+  /** It runs along her bow first: of bays side by side it strikes the last one first (asked for so, 2026-12-23). */ readonly back?: true;
+  /** It is blunt: it keeps its bow shut. */ readonly blunt?: true;
   /** Until it strikes it hangs a little higher than the others and does not drift. */ readonly still?: true;
   /** As a boss it comes out of the picture along its keel: so many times as far from the right as from above. */ readonly slant?: number;
   /** Its mark beside the number: outlines in a square of 24 round the middle. */ readonly mark: readonly Shape[];

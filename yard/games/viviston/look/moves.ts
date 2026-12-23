@@ -14,8 +14,10 @@ const way = (turns: number, pose: (t: number) => Pose, more: Partial<Way> = {}):
 
 /** It bites: its bow is wide open as it comes, shuts on the rib, presses, and lets go. */
 export const BITES = way(0.3, (t) => ({ near: comes(t), open: t < 0 ? up(-0.6, -0.2, t) * (1 - fall(-0.09, 0, t, 1)) : 0.45 * up(WORKS, WORKS + 0.12, t) * (1 - up(0.8, 1.2, t)) }));
+/** Blunt, it comes with its bow shut and knocks: along several bays it is dragged over her bow first, and shakes as it goes (asked for so, 2026-12-23). */
+export const RAMS = way(0.3, (t) => ({ near: comes(t), open: 0, bite: 0.5 * up(-0.01, 0.02, t) * (1 - up(0.12, 0.24, t)) }), { back: true, blunt: true });
 /** It runs along her: bow first and level, and the row of teeth under it goes over the rib from the bow to past its middle. */
-export const SLIDES = way(0.1, (t) => ({ near: t < 0 ? up(-SETS, -0.02, t) : 1 - up(WORKS, WORKS + HOME, t), aside: t < 0 ? 78 + 150 * (1 - up(-0.6, 0, t)) : 78 - 236 * clamp(t / WORKS), bite: up(-0.03, 0.03, t) * (1 - up(0.5, 0.6, t)) }), { lies: 0.21 });
+export const SLIDES = way(0.1, (t) => ({ near: t < 0 ? up(-SETS, -0.02, t) : 1 - up(WORKS, WORKS + HOME, t), aside: t < 0 ? 78 + 150 * (1 - up(-0.6, 0, t)) : 78 - 236 * clamp(t / WORKS), bite: up(-0.03, 0.03, t) * (1 - up(0.5, 0.6, t)) }), { lies: 0.21, back: true });
 /** The Flayer runs along her as well: all its spines lie back until it is on her, then turn over at once and go through her against the grain, and lie down again as it leaves. */
 export const FLAYS: Way = { ...SLIDES, pose: (t) => ({ ...SLIDES.pose(t), open: up(-0.22, -0.02, t) * (1 - up(WORKS + 0.05, WORKS + 0.3, t)) }) };
 /** It comes a part of the way and throws its hook the rest: chain taut at 0.15, it hauls until the hook tears free, and winds it in. */

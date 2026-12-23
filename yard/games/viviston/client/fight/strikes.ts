@@ -17,7 +17,7 @@ export type Aim = {
 };
 /** A blow of one just now: seconds since it touched, less than 0 before that, how things stand with it, and where it strikes. */
 export type Doing = { readonly t: number; readonly p: Pose; readonly to: Spot };
-type Strike = Omit<Aim, "to"> & { to: Spot; /** When it falls, and how long before that it was known. */ readonly at: number; readonly lead: number; /** What it struck first has given way, or it strikes in more than one place: it goes on to here, one after the other. */ on: readonly { readonly to: Spot; readonly at: number }[]; /** When the same ship strikes again. */ next: number; /** For whoever is spared the movement: it is there, stands in her as it does at the end of the blow, and is home again. */ readonly still: boolean; /** So many seconds it stays where it fell, where another one waits for its turn. */ rests: number };
+type Strike = Omit<Aim, "to"> & { to: Spot; /** When it falls, and how long before that it was known. */ readonly at: number; readonly lead: number; /** What it struck first has given way, or it strikes in more than one place: it goes on to here, one after the other. */ on: readonly { readonly to: Spot; readonly at: number; /** It is dragged there along her, in one swing. */ readonly sweeps?: boolean }[]; /** When the same ship strikes again. */ next: number; /** For whoever is spared the movement: it is there, stands in her as it does at the end of the blow, and is home again. */ readonly still: boolean; /** So many seconds it stays where it fell, where another one waits for its turn. */ rests: number };
 /** A weapon that is held ready: how far it is seen, and how far its ship hangs back with it. */
 type Held = { aim: Aim; how: number; back: number };
 /** How far a ship is out of its place, how it leans there, and how far on it is with that, 0 to 1. */
@@ -27,8 +27,8 @@ type Home = (id: string) => Spot;
 const clamp = (x: number): number => Math.max(0, Math.min(1, x));
 const up = (a: number, b: number, t: number): number => { const k = clamp((t - a) / Math.max(1e-6, b - a)); return k * k * (3 - 2 * k); };
 export const turn = (p: Spot, a: number): Spot => { const c = Math.cos(a), s = Math.sin(a); return { x: c * p.x - s * p.y, y: s * p.x + c * p.y }; };
-/** So much of its way a ship goes back between two of its blows. */
-const HOPS = 0.07;
+/** So much of its way a ship goes back between two of its blows, where they are strewn along her. */
+const HOPS = 0.12;
 /** When the last of a blow falls. */
 const ends = (q: Strike): number => q.on.at(-1)?.at ?? q.at;
 const blowOf = (a: Aim): Way => (a.hand === undefined ? a.way : (a.way?.cuts ?? a.way)) ?? (a.self === true ? GOES : BLOWS[a.weapon]);
@@ -57,7 +57,7 @@ export class Strikes {
   /** A hand that is meant is struck where it is then: what it holds may strike before that, and takes it along. */
   follows(wrist: (hand: string) => Spot | null, now: number): void { for (const s of this.all) if (s.hand !== undefined && now <= s.at) s.to = wrist(s.hand) ?? s.to; }
   /** What stood in its way was not enough: the same blow goes on, to there in `lead` seconds. */
-  goesOn(id: string, to: Spot, now: number, lead: number, rests = Infinity): void { const s = this.all.findLast((q) => q.id === id); if (s !== undefined) { s.rests = Math.min(s.rests, rests); } if (s !== undefined) s.on = [...s.on, { to, at: Math.max(s.at + 0.05, now + lead) }].sort((a, b) => a.at - b.at); }
+  goesOn(id: string, to: Spot, now: number, lead: number, rests = Infinity, sweeps = false): void { const s = this.all.findLast((q) => q.id === id); if (s !== undefined) { s.rests = Math.min(s.rests, rests); } if (s !== undefined) s.on = [...s.on, { to, at: Math.max(s.at + 0.05, now + lead), sweeps }].sort((a, b) => a.at - b.at); }
   /** Who will strike this turn or the next holds the weapon drawn back, and turns to where it means to strike. The others put theirs away. */
   ready(aims: readonly Aim[], dt: number): void {
     const armed = new Set(aims.map((a) => a.id)), to = (from: number, goal: number, fast: number): number => from + (goal - from) * (1 - Math.exp(-dt * fast));
@@ -71,7 +71,7 @@ export class Strikes {
   private state(s: Strike, now: number): Doing & { readonly b: Way; readonly has: number } {
     const b = blowOf(s), had = this.all.slice(0, this.all.indexOf(s)).findLast((q) => q.id === s.id), legs = [s, ...s.on], leg = Math.max(0, legs.findLastIndex((q) => q.at <= now)), last = ends(s), there = now >= s.at && now < s.next, free = (q: Strike, next: number): number => ends(q) + Math.min(0.12, (next - ends(q)) * 0.3);
     if (s.still) return { b, t: there ? LANDED : -99, p: b.pose(there ? LANDED : -99), to: legs[leg]!.to, has: Number(there) };
-    const t = now < s.at ? ((now - s.at) * b.sets) / Math.min(b.sets, s.lead) : now < last ? 0 : now - last < s.rests && s.rests < b.stays ? ((now - last) * b.stays) / s.rests : now - last + Math.max(0, b.stays - s.rests), from = legs[leg]!, goal = legs[leg + 1] ?? from, on = goal === from ? 0 : up(from.at, goal.at, now), to = { x: from.to.x + (goal.to.x - from.to.x) * on, y: from.to.y + (goal.to.y - from.to.y) * on }, /* between two of many blows it lifts off her */ p = b.pose(t), lifts = s.on.length > 1 && now >= s.at ? HOPS * Math.sin(Math.PI * on) : 0;
+    const t = now < s.at ? ((now - s.at) * b.sets) / Math.min(b.sets, s.lead) : now < last ? 0 : now - last < s.rests && s.rests < b.stays ? ((now - last) * b.stays) / s.rests : now - last + Math.max(0, b.stays - s.rests), from = legs[leg]!, goal = legs[leg + 1] ?? from, sweeps = "sweeps" in goal && goal.sweeps === true, on = goal === from ? 0 : sweeps ? clamp((now - from.at) / Math.max(1e-6, goal.at - from.at)) : up(from.at, goal.at, now), to = { x: from.to.x + (goal.to.x - from.to.x) * on, y: from.to.y + (goal.to.y - from.to.y) * on }, /* between two of many blows it lifts off her */ p = b.pose(t), lifts = s.on.length > 1 && now >= s.at && !sweeps ? HOPS * Math.sin(Math.PI * on) : 0;
     return { b, t, p: lifts === 0 ? p : { ...p, near: p.near * (1 - lifts) }, to, has: (had === undefined ? 1 : up(free(had, s.at), s.at - 0.03, now)) * (s.next === Infinity ? 1 : 1 - up(free(s, s.next), s.next - 0.03, now)) };
   }
   /** Where the ships are that are out of their places; `home`: where one belongs. */

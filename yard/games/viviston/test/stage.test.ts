@@ -13,7 +13,7 @@ import type { Goes, Living, Shown, Stage } from "../client/fight/stage.ts";
 import { KINDS } from "../content/foes.ts";
 import { does } from "../client/fight/foretell.ts";
 import { Givers } from "../client/fight/given.ts";
-import { beats, lasts } from "../client/fight/play.ts";
+import { beats, gathered, lasts } from "../client/fight/play.ts";
 import { door as makeDoor } from "../fight/door.ts";
 import { RULES, step } from "../fight/engine.ts";
 import type { Act, State } from "../fight/types.ts";
@@ -1456,7 +1456,7 @@ test("the arrow keys come to every goal of a hand, also where two lie at one pla
 test("a ship out of reach has a broken ring without a number, and says so and until when", async () => {
   // A player (2026-12-22) planned a turn on throwing at a Tagalong, which looked as if it could be had like all others.
   for (const phone of [false, true]) for (const [foes, on, far, why] of [
-    [["bailiff", "tagalong"], {}, "f2", "Out of reach until the Snatcher is caught."],
+    [["bailiff", { kind: "tagalong", /* no blow of theirs is as large */ pull: 37 }], {}, "f2", "Out of reach until the Snatcher is caught."],
     [[{ kind: "bailiff", pull: 3 }, "tagalong"], { a0: "f1" }, null, null],
     [["properDistance", "cable"], {}, "f1", "Out of reach until the Tether is hauled in."],
     [["blockship", "monitor"], {}, "f2", "No hand gets past the Barrier, but a throw does."],
@@ -2315,6 +2315,25 @@ test("in the new look a ship that strikes many bays says so once, each bay says 
   const all = played(many), hits = all.falls.filter(({ e }) => e.t === "batter"), lost = all.falls.filter(({ e }) => e.t === "bleed");
   expect(hits.map(({ e }) => e.rib)).toEqual([0, 1, 3, 4]); expect(hits.slice(1).every(({ at }, i) => at > hits[i]!.at)).toBe(true); expect(hits.at(-1)!.at - hits[0]!.at).toBeLessThan(400);
   expect(lost.map(({ e }) => e.n), "her blood goes once").toEqual([16]); expect(all.ms - played(one).ms, "hardly longer than one blow").toBeLessThan(450);
+});
+
+// "The announced 7 lies half over the flying missile with its own 7" (asked for so, 2026-12-23).
+test("in the new look the missiles a ship is about to let go are one sign at it, nothing of them lies where others fly already, and their bays light up while it is pointed at", async () => {
+  rests = painted = whole = true; const lob = (rib: number): Act => ({ t: "lob", rib, n: 6, blunt: true }), ribs = [0, 2, 4], s = board({ hand: ["palm"], foes: [{ kind: "tagalong", hull: 90, acts: ribs.map(lob) }], things: ribs.map(() => ({ kind: "shell" as const, n: 7 })), blood: 50, turn: 2 }), see = s as unknown as Fight; s.things.forEach((q, i) => { Object.assign(q, { land: ribs[i], left: null }); });
+  const stage = up(1440, 800, false, false), its = stage as unknown as { icons: readonly (Spot & { readonly w: number; readonly h: number; readonly id: string; readonly says: string })[]; hot: string | null; ways: readonly unknown[] }; await lies(stage, s);
+  const her = (stage as unknown as { o: { her: { tell: (what: { readonly lights?: Readonly<Record<string, number>> }) => void } } }).o.her, was = her.tell; let lit: readonly string[] = []; her.tell = (what) => { if (what.lights !== undefined) lit = Object.keys(what.lights).filter((q) => q.startsWith("rib:")).sort(); was(what); };
+  expect([written.filter((q) => q.s === "6").length, written.filter((q) => q.s === "7").length], "one number of theirs, and one on each that flies").toEqual([1, 3]);
+  const sign = its.icons.find((q) => q.id === "f1" && q.says.startsWith("Lets"))!, before = its.ways.length; expect(sign.says).toBe("Lets three missiles of 6 go, each at another bay. They land next turn. What gets through takes the blood at once and leaves no wound."); expect(rules.tell(see, "f1")?.now?.match(/Lets/g), "told once").toHaveLength(1);
+  expect(lit).toEqual([]); stage.move({ x: sign.x + sign.w / 2, y: sign.y + sign.h / 2 }); frame?.(9400); frame?.(9416);
+  expect(its.hot).toBe("f1"); expect(lit).toEqual(ribs.map((r) => `rib:${r}`)); expect(its.ways.length).toBe(before + 3); stage.dispose();
+  // They leave it one after the other, in a fifth of a second.
+  const { list } = beats(step(K, s, "end").events as readonly Ev[]), goes = list.filter(({ e }) => e.t === "lob").map(({ at }) => at); expect(goes).toHaveLength(3); expect(goes[1]! - goes[0]!).toBeGreaterThan(60); expect(goes[2]! - goes[0]!).toBeLessThan(260);
+});
+
+// "One swing along her side that lands in each bay in turn, not one swing for the first. Strewn: each its own" (asked for so, 2026-12-23).
+test("blows on bays side by side are one swing along her, from the last to the first for a ship that runs bow first; strewn ones are each its own", () => {
+  const told = (ribs: readonly number[]): readonly Ev[] => ribs.map((rib) => ({ t: "wound", by: "f1", rib, n: 5 })), of = (ribs: readonly number[], back: boolean): readonly (readonly [number, boolean])[] => { const { events, sweeps } = gathered(told(ribs), (_, what) => Number(what === "back" && back)); return events.map((e) => [e.rib as number, sweeps.has(e)]); };
+  expect(of([1, 2, 3], false)).toEqual([[1, false], [2, true], [3, true]]); expect(of([1, 2, 3], true)).toEqual([[3, false], [2, true], [1, true]]); expect(of([3, 0, 2], false)).toEqual([[0, false], [2, false], [3, false]]);
 });
 
 // "Its place among the ships is kept: there stands its outline, far back, small and unlit, coming nearer with each turn" (asked for so, 2026-12-23).
