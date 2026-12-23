@@ -199,6 +199,8 @@ const STATES: Readonly<Record<string, string>> = {
   // A leaf bitten; a leaf crossed off.
   hungry: sign(m("bone", 16, 6, 16, 6, 44, 6, 44, 6, 44, 20, 56, 24, 56, 24, 56, 38, 70, 38, 70, 38, 72, 48, 82, 48, 82, 48, 82, 91, 82, 91, 16, 91, 16, 91), l(28, 58, 68, 58), l(28, 74, 60, 74)),
   fed: sign(k("bone", 14, 6, 82, 6, 82, 91, 14, 91), l(28, 24, 68, 24), l(28, 40, 68, 40), l(28, 56, 68, 56), l(28, 72, 56, 72), L(10, 6, 20, 90, 78), L(10, 88, 14, 8, 84)),
+  // The bowl, and a bone picked clean.
+  sated: sign(m("umber", 5, 46, 5, 46, 91, 46, 91, 46, 84, 74, 62, 90, 34, 90, 12, 74), w("bone", 12, 20, 32, 76, 16), o("bone", 15, 25, 8), o("bone", 21, 39, 8), o("bone", 75, 9, 8), o("bone", 81, 23, 8)),
   // A shell, and the thread down its back.
   sewn: sign(m("blue", 48, 5, 74, 14, 89, 48, 74, 82, 48, 92, 22, 82, 7, 48, 22, 14), l(48, 6, 48, 90), z("red", 10, 32, 18, 32, 18, 64, 30, 64, 30, 32, 44, 32, 44, 64, 57, 64, 57, 32, 71, 32, 71, 62, 82)),
   // It sits on her arm and has its legs round it.
