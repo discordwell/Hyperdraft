@@ -40,11 +40,19 @@ const LOYS = "His face is the one on his model sheet, line for line.";
 const matter = (p) => [HAND, CUT, BEAST, KIN, SAME, PALE, HER, PLATE, END, ...Object.values(WHO).map((w) => w.words)].map(said).filter((x) => x !== "").sort((a, b) => b.length - a.length)
   .reduce((s, x) => s.replace(x, " "), p).replace(/(In|From) the reference picture,?|of the reference picture/g, "").replace(/\s+/g, " ").trim();
 
+/** How high each stands on the page, she = 1 (the fight's builder, 23 December): a small beast wants a thicker contour on its own sheet to be drawn by the same pen. */
+const TALL = {"annis": 1.15, "antlion": 1.05, "barber-surgeon": 1.2, "bet-hannaway": 0.9, "blackbeetle": 0.62, "bombardier": 0.7, "chinch": 0.45, "chucker-out": 1.2, "chucker-out-2": 1.2, "corpse-carrier": 0.95, "courser": 0.9, "death-watch": 1.2, "doorhead": 1.2, "dowager-1": 1.2, "dowager-2": 1.2, "dubber": 0.8, "earwig": 1.0, "earwig-young": 0.25, "grub": 0.35, "headsman": 1.2, "hornet": 1.2, "ked": 0.36, "king-at-nineteen": 1.2, "kings-leg": 1.2, "kings-tongue": 1.2, "long-legs": 1.14, "loy": 0.55, "loy-her": 1.1, "loy-king": 1.2, "loy-open": 0.8, "master-gunner": 1.0, "number-nine": 1.2, "petitioner": 0.6, "pismire": 0.45, "queue-1": 1.2, "queue-2": 1.15, "queue-3": 1.0, "queue-4": 0.85, "robber": 1.2, "sabre-wasp": 0.77, "seam-louse": 0.6, "sexton": 0.72, "sexton-hen": 0.62, "sir-aubrey": 1.2, "slater": 0.76, "snail-hunter": 0.7, "spitter": 0.95, "squire": 0.98, "stag": 1.2, "taster": 0.8, "thumb-splitter": 1.2, "trapjaw": 0.8, "victualler": 1.2, "victuallers-man": 1.0, "victuallers-man-2": 1.0, "victuallers-man-3": 1.0, "vinegaroon": 1.1, "wallfish": 1.2, "watchman": 0.95};
+const pen = (k) => {
+  if (isSoft(k)) return "";
+  const id = k.split("/")[1] ?? "", tall = k.startsWith("foe/") ? (TALL[id] ?? TALL[id.replace(/-(headless|full|open|shut|bare)$/, "")] ?? 1) : 1;
+  const part = Math.round(110 * tall);
+  return ` The contour is ${tall < 0.5 ? "very thick, much thicker than on the sample, because this beast is shown small" : tall < 0.8 ? "thick, because this beast is shown small" : "firm"}: about one part in ${part} of the figure's height.`;
+};
 const kindOf = (k) => (/^ground\/|^page\/|^scene\/|^event\//.test(k) ? "scene" : /^card\//.test(k) ? "card" : /^(relic|jar)\//.test(k) ? "thing" : "figure");
 const isSoft = (k) => /^hero\/soft/.test(k);
 const OUT = "The middle of a moult, two figures touching: the old shell, ultramarine with ochre edges, FINISHED, with its firm dark contour, stands empty on its own feet with its back burst open; out of the crack climbs the woman herself, and SHE HAS NO CONTOUR.";
 const frame = (k) => ({
-  figure: `${CUT} ${LIMB}`,
+  figure: `${CUT} ${LIMB}${pen(k)}`,
   thing: `${CUT} It is drawn to be seen as small as a thumbnail: few lines, a strong plain shape.`,
   card: "A WIDE picture in landscape format, 3 to 2, to be printed as small as a matchbox: one thing happening, seen close, large in the frame, few lines, one or two strong plain shapes and nothing else. What runs out of the picture is cut off straight by its edge. On a fully transparent background with clean real alpha: the ground behind is laid in later, so no floor, no paper, no shadow.",
   scene: "",
