@@ -411,7 +411,8 @@ export function buildHero(kit: Pick<Kit, 'body' | 'joint' | 'hand'> & { readonly
     const worn = row.hand !== undefined && HEAD_WORN.has(row.hand);
     // The door he slammed is the cage's own from then on.
     const door = (row.stand ?? motion.stand) === 'door';
-    const shown = out(.02, .14, t) * (1 - over(worn ? .7 : door ? .06 : .62, worn ? .9 : door ? .2 : .82, o));
+    // His own thumb is there as he is, and stays with him (`thumb`).
+    const shown = motion.lies === true ? out(.1, .18, t) : out(.02, .14, t) * (1 - over(worn ? .7 : door ? .06 : .62, worn ? .9 : door ? .2 : .82, o));
     if (!let_go) {
       const near = place.face > 0 ? 1 : 0;
       if (worn) { if (holder.parent !== head) head.add(holder); holder.position.set(0, 0, 0); holder.quaternion.identity(); }

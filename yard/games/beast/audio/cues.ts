@@ -53,7 +53,7 @@ export const SOUNDS = [
   "thing.arrive", "thing.arrive.boss", "fight.start", "fight.won", "card.gain", "card.remove", "card.better",
   "trophy.take", "trophy.wake", "day.chalk", "act.up", "run.won", "run.lost",
   // What is done at a stop, asked for by its own beats (client/stops.ts)
-  "vend.coin", "vend.coil", "vend.drops", "chute.shuts", "read.line", "read.stamp", "locker.shuts",
+  "vend.coin", "vend.coil", "vend.drops", "chute.shuts", "read.line", "read.stamp", "locker.shuts", "plan.walks", "plan.lands",
   // SCP-3125's room: the star, what comes out of it, and what lets go at the end
   "star.tears", "star.shuts", "spider.comes", "spider.gone", "ruth.runs",
   // How one page becomes the next
@@ -97,7 +97,8 @@ export const CUES: { readonly [K in GameEvent["e"]]: CueOf } = {
   favor: "silent",
   answered: "silent",
   encounterStarted: ["fight.start"],
-  encounterEnded: "picked",
+  // By its beat (client/beats.tsx `wonBeats`): a lost fight ends the run, and the run's end is heard.
+  encounterEnded: "silent",
   runEnded: "picked",
   gold: "picked",
   // By its beat: heard as it is in the bar.
@@ -245,7 +246,7 @@ export const SCRIPT_SOUND: Readonly<Record<ScriptHeard, BeastSound>> = { opens: 
  */
 export const SIGN_SOUND: Readonly<Record<SignKind, BeastSound>> = {
   // On its feet: out of the cage, into it, or in front of another.
-  slips: "thing.runs", stepsOver: "thing.runs", pulled: "thing.runs", stepsOut: "thing.runs", walksOut: "thing.runs",
+  slips: "thing.runs", letOut: "thing.runs", stepsOver: "thing.runs", pulled: "thing.runs", stepsOut: "thing.runs", walksOut: "thing.runs",
   follows: "thing.runs", walksIn: "thing.runs", stepsIn: "thing.runs", shutsDoor: "thing.runs",
   // It gathers itself: for a blow to come, or for good.
   winds: "thing.winds", windsLong: "thing.winds", swells: "thing.winds", harder: "thing.winds", copies: "thing.winds",
@@ -276,7 +277,7 @@ export function slam(force: number): readonly (SoundAsk & { readonly sound: Beas
   return force === 0 ? [door] : [door, { sound: "door.quake", rate: 1.15 - 0.3 * force, gain: 10 * (force - 1) }];
 }
 
-/** The door that wins a boss's fight (client/boss-door.ts; 2026-12-23, as asked): a slam of its own, the lowest in the game, and the music ends with it. */
+/** The door that wins a boss's fight (client/last-door.ts; 2026-12-23, as asked): a slam of its own, the lowest in the game, and the music ends with it. */
 export const BOSS_SLAM: readonly (SoundAsk & { readonly sound: BeastSound })[] = [{ sound: "door.boss", dip: 30 }];
 
 /** From this much of a blow (client/beats.tsx `blowForce`) the room under it is heard too: 9 and more. */
@@ -376,9 +377,6 @@ export function soundOf(e: GameEvent, bosses: ReadonlySet<string> = PACK_BOSSES)
     case "defeated":
       // A caged thing rings the bell: one more subscribed (style packet 2's bell).
       return e.caged === true ? "cell.head" : null;
-    case "encounterEnded":
-      // A lost fight ends the run, and the run's end is heard.
-      return e.result === "victory" ? "fight.won" : null;
     case "runEnded":
       return e.result === "won" ? "run.won" : "run.lost";
     case "gold":

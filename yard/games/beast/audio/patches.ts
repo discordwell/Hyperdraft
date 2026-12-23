@@ -905,6 +905,16 @@ export const PATCHES: { readonly [K in BeastSound]: Patch } = {
     s.chain(s.noise(0.1, 0.4), s.filter("bandpass", 620, 3, { to: 210, at: 0.1, until: 0.5 }), s.swell(0.1, 0.05, 0.15, 0.2, 0.3));
     thump(s, 0.42, 70, 0.12, 0.35);
   }, 1),
+  // He goes to a room on the plan: chalk run along its line, squeaking round the corners, and one tap as he is there.
+  "plan.walks": fx(470, -8, (s) => {
+    chalk(s, 0, 0.14, 0.8);
+    chalk(s, 0.13, 0.17, 1);
+    chalk(s, 0.29, 0.15, 0.8);
+  }),
+  "plan.lands": fx(140, -5, (s) => {
+    s.burst({ at: 0, dur: 0.012, type: "bandpass", freq: 1900, q: 2, attack: 0.0005, peak: 0.7 });
+    s.tone({ type: "sine", freq: 210, to: 120, at: 0, dur: 0.09, peak: 0.6, attack: 0.001 });
+  }),
   // Ruth's marker along a line of the page.
   "read.line": fx(150, -12, (s) => {
     s.burst({ at: 0, dur: 0.12, type: "bandpass", freq: s.vary(2300, 0.05), to: s.vary(3300, 0.05), q: 2.2, attack: 0.012, peak: 0.8 });
