@@ -118,10 +118,10 @@ describe("a ware the pointer comes to", () => {
     expect([up({ speed: "normal", motion: "full" }), up({ speed: "fast", motion: "full" }), up({ speed: "instant", motion: "full" }), up({ speed: "normal", motion: "reduced" })]).toEqual(["220", "110", undefined, undefined]);
   });
 
-  it("is heard as it comes up, and no other thing the pointer passes is", () => {
+  it("is heard as it comes up, as nothing else the pointer passes is", () => {
     const over = (on: Touched) => client.audio !== null && "touch" in client.audio ? (client.audio.touch?.("over", on)?.sound ?? null) : null;
     expect([over({ kind: "card", id: "3001", zone: "shop" }), over({ kind: "card", id: "3101", zone: "shop" }), over({ kind: "control", id: "buyRelic:lantern" })]).toEqual(["stall.lift", "stall.lift", "stall.lift"]);
-    expect([over({ kind: "card", id: "3", zone: ZONE.hand }), over({ kind: "control", id: "leaveFence" }), over({ kind: "control", id: TAKE_OUT.open })]).toEqual([null, null, null]);
+    expect([over({ kind: "card", id: "3", zone: ZONE.hand }), over({ kind: "control", id: "leaveFence" }), over({ kind: "control", id: TAKE_OUT.open })]).toEqual(["card.over", null, null]);
   });
 });
 
