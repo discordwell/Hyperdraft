@@ -81,7 +81,7 @@ ${SAID} > .display, ${SAID} > [data-tip-head] > .display { position: absolute; w
 /* What it is, the way to the wiki and the way out stand in one row at its head. */
 ${SAID} > [data-tip-head] { height: 44px; margin: -7px -10px -37px !important; padding: 0 6px 0 10px !important; align-items: center !important; flex-wrap: nowrap !important; background: none !important; }
 ${SAID} > [data-tip-head] > div { align-items: center !important; } ${SAID} :is([data-tip-wiki], [data-tip-close]) { margin: 0 !important; } ${SAID} > [data-tip-head] > :is([data-tip-close], div) { margin-left: auto !important; }
-.tip > [data-tip-head] ~ [data-tip-beside] > .m-becomes-head { height: 37px; margin: -4px 0 0; }
+.tip > [data-tip-head] ~ * .m-becomes-head { height: 37px; margin: -11px 0 0; }
 /* The way out of anything, and the way to the wiki, are ink on the leaf and no boxes. */
 :is([data-control="drawer-close"], [data-tip-close], [data-tip-wiki]), :is([data-control="drawer-close"], [data-tip-close], [data-tip-wiki]):is(:hover, :active) { min-width: 44px; min-height: 44px; background: none !important; border: none !important; border-image: none !important; box-shadow: none !important; color: ${INK.iron}; font-size: 25px !important; line-height: 1; }
 [role="dialog"]:not([data-sheet]) [data-control="drawer-close"][data-control] { font-size: 33px !important; }
