@@ -18,9 +18,12 @@ export function stageGaveUp(): void {
   for (const fn of askers) fn();
 }
 
+/** Whether the game's own stage draws now, for what is worked out off the page (a scene). */
+export const ownStage = (): boolean => !gaveUp && !unavailable();
+
 /**
  * Whether the fight is drawn by the game's own stage now, for a page that leaves to it what it draws. Regression
  * (2026-12-22): a browser with WebGL2 and no context for it passed `unavailable`, drew the 2D stage, and the Beast's plate
  * left the Doorman's keys to a body that was not drawn.
  */
-export const useOwnStage = (): boolean => useSyncExternalStore(asked, () => !gaveUp && !unavailable(), () => !gaveUp && !unavailable());
+export const useOwnStage = (): boolean => useSyncExternalStore(asked, ownStage, ownStage);

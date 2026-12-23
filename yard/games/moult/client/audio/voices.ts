@@ -146,6 +146,13 @@ export const VOICES = {
     t.grains(0, 1.2, { rate: 5200, f: [2300, 6200], q: 0.8, size: 0.00025, peak: 0.7, rare: 3, shape: (u) => swell(u, 0.18, 0.7) });
     t.band(0, 1.1, { f: [900, 420], q: 0.6, peak: 0.12, rough: 0.6, shape: (u) => swell(u, 0.2, 0.6) });
   }),
+  /** It gives under her feet, and she goes a step down with it, in 260 ms. */
+  "sand.slips": fx(460, -6, 3, (t) => {
+    t.band(0, 0.28, { f: [1100, 560], q: 0.6, peak: 0.4, rough: 0.7, shape: (u) => swell(u, 0.2, 0.4) });
+    t.grains(0, 0.4, { rate: 5600, f: [2100, 5600], q: 0.8, size: 0.0003, peak: 0.8, rare: 2.6, shape: (u) => swell(u, 0.2, 0.7) });
+    t.strike(0.25, ground(t.vary(98, 0.06)), 0.7, 0.006, 0.4);
+    t.strike(0.27, plate(t.vary(640, 0.06), 0.026), 0.25, 0.001, 0.4);
+  }),
   /** A shovelful, at her. */
   "sand.flung": fx(560, -3, 3, (t) => {
     t.strike(0, plate(470, 0.035), 0.6, 0.003);

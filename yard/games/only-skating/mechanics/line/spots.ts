@@ -14,9 +14,10 @@ import type { ActionId, EncSim, EnemyId, EnemyUid, FallenFoe, FoeAttack, FoeTrai
 import { caseDef, emitMech, enemyByUid, gainGold } from "../../../../packages/core/src/index.ts";
 import { debtOf, featsInput } from "../state.ts";
 import { settle } from "../feats.ts";
+import { arrives } from "./arrives.ts";
 import { barLanded, withFirst } from "./bar.ts";
 import type { CardKey, PartKey } from "../../content/keys.ts";
-import type { CaseLine, Kind, Landing, LineCard, LineState, SpotDid, SpotDone, SpotNow, SpotPay, SpotSign, SpotTrickView } from "../types.ts";
+import type { CaseLine, Kind, Landing, LineCard, LineState, SpotArrival, SpotDid, SpotDone, SpotNow, SpotPay, SpotSign, SpotTrickView } from "../types.ts";
 import { LINE, LINE_EV } from "../types.ts";
 import { KIND_WORD } from "./say.ts";
 import { SPOTS1 } from "./spots1.ts";
@@ -26,7 +27,7 @@ import { SPOTS4 } from "./spots4.ts";
 import { HARD_SPOTS } from "./spots-hard.ts";
 import { BOSS_SPOTS } from "./spots-bosses.ts";
 import type { Rises, Says, SpotAt, SpotBlow, SpotEnd, SpotHeard, SpotMoment, SpotRow } from "./spot-verbs.ts";
-import { LICENCE_PAYS, LICENCE_TRAIT, TIP_PARTS, callOff, heHitsHer, holdsMark, homeTrait, isHard, kindOf, moved, payOf, placeCostsHer, stepped, theirs, useMark, waits, walkOff } from "./spot-verbs.ts";
+import { LICENCE_PAYS, LICENCE_TRAIT, TIP_PARTS, callOff, heHitsHer, holdsMark, homeTrait, isHard, kindOf, moved, payOf, placeCostsHer, placeHitsHer, stepped, theirs, useMark, waits, walkOff } from "./spot-verbs.ts";
 
 /** A fight's row by its key ("a2-gap"), or null for one with no trick. */
 export const rowOf = (key: string): SpotRow | null => SPOTS1[key] ?? SPOTS2[key] ?? SPOTS3[key] ?? SPOTS4[key] ?? HARD_SPOTS[key] ?? BOSS_SPOTS[key] ?? null;
@@ -97,13 +98,38 @@ export function landCosts(es: EncSim, s: LineState, landing: Landing): SpotBlow 
 }
 /** The place takes it. */
 export const landCost = (es: EncSim, s: LineState, cost: SpotBlow | null): void => {
-  if (cost !== null) placeCostsHer({ es, s }, cost.n);
+  if (cost?.hit === true) placeHitsHer(es, cost.n);
+  else if (cost !== null) placeCostsHer({ es, s }, cost.n);
 };
 
 /** What whoever steps into the cleared room hits her for as he comes, by the place's own rule, or null where it has none. */
 export function swingsHere(es: EncSim, s: LineState, landing: Landing | null): SpotBlow | null {
   const at = here(es, s);
   return at?.row.swings?.(at, landing) ?? null;
+}
+
+/** What each of those who step into the cleared room does besides, by the place's rule, or null where they do nothing but hit. */
+export function arrivesHere(es: EncSim, s: LineState, landing: Landing | null): SpotArrival | null {
+  const at = here(es, s);
+  return at?.row.arrives?.(at, landing) ?? null;
+}
+/** What the landing being dealt has them do, asked before its blow while the line lay there; undefined outside one. */
+let bringing: SpotArrival | null | undefined;
+/** Deals a landing's blow with what it has those do who step in on it already settled. */
+export function bringingIn<T>(es: EncSim, s: LineState, landing: Landing, deals: () => T): T {
+  const before = bringing;
+  bringing = arrivesHere(es, s, landing);
+  try {
+    return deals();
+  } finally {
+    bringing = before;
+  }
+}
+/** The others have had their turn: whoever stepped in this one does what he came to do. */
+export function spotArrivals(es: EncSim, s: LineState): void {
+  const came = s.arrivals ?? [];
+  delete s.arrivals;
+  for (const { who, what } of came) if (es.enc.outcome === null) arrives(es, s, who, what);
 }
 
 /** What this end of the turn would do at the spot, or null. Asked with the line still up; it changes nothing. */
@@ -136,15 +162,19 @@ export type ThingNow = { readonly name: string; readonly held?: true; readonly s
 
 /** Before a landing's blow: where it does the trick, those still to come don't, so a blow that clears the room has won. */
 export function beforeBlow(es: EncSim, s: LineState, l: Landing): void {
-  const at = l.trick === undefined ? null : openAt(es, s);
+  const at = openAt(es, s);
   if (at === null) return;
-  byLanding.add(at.now);
+  underWay.set(at.now, l);
+  if (l.trick === undefined) return;
   if (at.row.alone === true) callOff(es);
-  at.row.before?.(at, l.trick!);
+  at.row.before?.(at, l.trick);
 }
 
-/** The tricks a landing is doing: from before its blow until it is over, whoever goes is its own. */
-const byLanding = new WeakSet<SpotNow>();
+/** The landing under way at each spot, from before its blow until it is over: what it said it does there is all it does, whoever it fells. */
+const underWay = new WeakMap<SpotNow, Landing>();
+
+/** Where the trick's thing is left once it is done: what the log says and the page keeps. */
+const restsAt = (row: SpotRow, at: SpotAt): number => row.rests?.(at) ?? 1;
 
 /** The trick is done: the row does what it does, and each thing it pays is given. A step only brings it on. */
 function finish(at: SpotAt & { readonly row: SpotRow }, end: SpotEnd | SpotMoment, did: SpotDid): void {
@@ -158,7 +188,7 @@ function finish(at: SpotAt & { readonly row: SpotRow }, end: SpotEnd | SpotMomen
   }
   if (row.again !== true) now.state = "done";
   const pays = did.pays ?? row.pays;
-  emitMech(es, LINE, LINE_EV.spotDone, did.n, () => did.says, { own: { pays, thing: did.thing ?? row.thing } satisfies SpotDone as unknown as Json, ...(did.foe === undefined ? {} : { foe: did.foe as EnemyUid }) });
+  emitMech(es, LINE, LINE_EV.spotDone, did.n, () => did.says, { own: { pays, thing: did.thing ?? row.thing, rests: restsAt(row, at) } satisfies SpotDone as unknown as Json, ...(did.foe === undefined ? {} : { foe: did.foe as EnemyUid }) });
   row.did?.(at, end, did);
   for (const p of pays) {
     const paid = payOf(p);
@@ -173,7 +203,7 @@ function finish(at: SpotAt & { readonly row: SpotRow }, end: SpotEnd | SpotMomen
  */
 export function spotLands(at: ReturnType<typeof spotNow>, end: Extract<SpotEnd, { readonly landing: Landing }>): void {
   if (at === null) return;
-  byLanding.delete(at.now);
+  underWay.delete(at.now);
   if (end.landing.trick?.later === true) return;
   if (end.landing.trick !== undefined) finish(at, end, end.landing.trick);
   else if (at.now.state === "open" && at.es.enc.outcome === null) at.row.ended?.(at, end);
@@ -287,6 +317,8 @@ export const spotOutSays = (es: EncSim, s: LineState, uid: number): string | nul
   const at = openAt(es, s);
   return at?.row.outSays?.(at, uid) ?? null;
 };
+/** Whether a landing here goes no further than the one it is on. */
+export const spotStopsAtOne = (es: EncSim, s: LineState): boolean => openAt(es, s)?.row.stopsAtOne === true;
 /** Whether others stand before him, so that only a landing on them gets to him. */
 export const spotBehind = (es: EncSim, s: LineState, uid: number): boolean => {
   const at = openAt(es, s);
@@ -297,6 +329,12 @@ export const spotBehind = (es: EncSim, s: LineState, uid: number): boolean => {
 export const spotRises = (es: EncSim, s: LineState, enemy: EnemyId): Rises | null => {
   const at = openAt(es, s);
   return at?.row.rises?.(at, enemy) ?? null;
+};
+
+/** The health of those the place has still to bring in. */
+export const spotBrings = (es: EncSim, s: LineState): number => {
+  const at = openAt(es, s);
+  return at?.row.brings?.(at) ?? 0;
 };
 
 /** The one a boss's fight is about, while he stands: the fight is over when he is down. */
@@ -326,6 +364,8 @@ export function spotCame(es: EncSim, s: LineState, uid: EnemyUid): void {
     else heHitsHer(es, uid as number, swing.n);
   }
   licensed(es, s, [uid as number]);
+  const what = !stepped(es, uid as number) ? null : bringing === undefined ? arrivesHere(es, s, null) : bringing;
+  if (what !== null && what.n > 0 && es.enc.outcome === null) s.arrivals = [...(s.arrivals ?? []), { who: uid as number, what }];
 }
 
 /** A Privateer whose licence she has pays her as he meets her, for the rest of the act. */
@@ -361,7 +401,9 @@ export function spotGone(es: EncSim, s: LineState, uid: EnemyUid, fallen: Fallen
   const at = openAt(es, s);
   if (at === null) return;
   const did = at.row.gone?.(at, uid as number) ?? null;
-  if (did !== null && !byLanding.has(at.now) && es.enc.outcome === null) finish(at, { t: "ride" }, did);
+  const by = underWay.get(at.now);
+  const its = by !== undefined && (by.trick !== undefined || by.fells.includes(uid as number));
+  if (did !== null && !its && es.enc.outcome === null) finish(at, { t: "ride" }, did);
   if (at.row.boss !== undefined && kindOf(es, at.row.boss).length === 0 && es.enc.outcome === null) walkOff(es);
   const up = enemyByUid(es, uid) !== null;
   const debts = debtOf(es)?.standing.some((b) => b.uid === (uid as number)) === true;
@@ -378,16 +420,23 @@ export function spotView(es: EncSim, s: LineState): SpotTrickView | null {
   if (row === null) return null;
   const at: SpotAt = { es, s, now };
   const open = now.state === "open";
-  const own = open ? row.now?.(at) : undefined;
+  const still = now.state === "gone" && row.still !== undefined;
+  const note = open ? (row.note?.(at) ?? null) : null;
+  const own = open ? row.now?.(at) : still ? { says: said(row.still, isHard(es)), rule: said(row.still, isHard(es)) } : undefined;
   return {
     key: now.key,
+    here: row.foes === true ? "foes" : row.place === true && row.does === undefined && row.good === undefined ? "place" : "trick",
     state: now.state,
     n: now.n,
     on: [...now.on],
-    things: { [row.thing]: now.state === "done" ? 1 : (row.at?.(at) ?? 0), ...row.things?.(at) },
-    note: open ? (row.note?.(at) ?? null) : null,
+    things: { [row.thing]: now.state === "done" ? restsAt(row, at) : (row.at?.(at) ?? 0), ...row.things?.(at) },
+    note: note === null || typeof note === "string" ? note : note.bad,
+    noteBad: note !== null && typeof note !== "string",
+    good: open && row.good?.(at) === true,
     says: own?.says ?? said(row.says, isHard(es)),
     rule: own?.rule ?? said(row.rule, isHard(es)),
+    still,
+    pays: still ? [] : ((open ? row.paysNow?.(at) : undefined) ?? row.pays),
     chalked: open ? (row.chalked?.(at) ?? []) : [],
     asks: open ? (row.asks?.(at) ?? []) : [],
     who: open ? (row.who?.(at) ?? null) : null,

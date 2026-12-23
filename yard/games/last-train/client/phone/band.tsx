@@ -11,11 +11,13 @@ import { Art } from "../../../../packages/shell/src/ui/Art.tsx";
 import { Glyph } from "../../../../packages/shell/src/ui/Glyph.tsx";
 import { RulesText } from "../../../../packages/shell/src/ui/card/Card.tsx";
 import { CardOf, CardPage } from "../../../../packages/shell/src/ui/card/page.tsx";
+import { cardLabel } from "../../../../packages/core/src/index.ts";
 import type { CardState } from "../../../../packages/shell/src/ui/hand/Hand.tsx";
 import type { HandSpot } from "../../../../packages/shell/src/ui/hand/lay.ts";
 import type { HandCard as Held } from "../../../../packages/shell/src/ui/hand/plays.ts";
 import { at } from "../../../../packages/shell/src/ui/place.ts";
 import { WHERE_IT_GOES } from "../../../../packages/shell/src/ui/hand/words.ts";
+import { IDLE_LINE } from "../words.tsx";
 import { useTip } from "../../../../packages/shell/src/ui/Tip.tsx";
 import { UndoButton } from "../../../../packages/shell/src/ui/UndoButton.tsx";
 import type { ComesRow } from "../ahead.tsx";
@@ -26,7 +28,7 @@ import { Standing } from "../staged.tsx";
 import { BILL_IS_ON } from "../stop.tsx";
 import type { HandCard } from "../table.tsx";
 import type { PhoneTrainLayout } from "./fight.tsx";
-import { SHEET_TITLE_PX, TAB_BORDER, TAB_COST, TAB_GAP, TAB_PAD, phoneCardSheet, sheetHolds, sheetRoom } from "./fight.tsx";
+import { SHEET_TITLE_PX, TAB_BORDER, TAB_COST, TAB_GAP, TAB_MARK, TAB_PAD, phoneCardSheet, sheetHolds, sheetRoom, tabMarks } from "./fight.tsx";
 import { BAR_H, TAP, TEXT_LEAST, lineH } from "./rect.tsx";
 
 // ---- the hand: a row of name tabs ------------------------------------------------------------------------------------
@@ -38,7 +40,7 @@ export const TAB_GHOST = { w: 88, h: 128 } as const;
 export const tabSpots = (slots: readonly Rect[]): readonly HandSpot[] => slots.map((r) => ({ ...r, narrow: true, inSight: r.w }));
 
 /**
- * A hand card's tab: its cost in a disc and its name, whole. The disc is the boiler gauge's face with its figures (bone
+ * A hand card's tab: its cost in a disc, its name, whole, and what it gives under it where there is room. The disc is the boiler gauge's face with its figures (bone
  * and plum: what a card costs is the gauge's energy). Regression (last-train-phone verify r1, zoom.mjs): the cost was
  * bone on the gauge's bone face, and no cost could be read on a phone, neither on a tab nor on the sheet.
  */
@@ -46,6 +48,9 @@ export function Tab(props: CardState & { readonly card: Held; readonly spot: Han
   const { card, up } = props;
   const { face } = card;
   const asked = card.answer !== undefined;
+  const name = `${face.title}${face.upgraded ? "+" : ""}`;
+  // A sign of its own or a bill beside its name leaves the tab no room for more.
+  const gives = face.also !== undefined || face.pinned !== undefined ? [] : tabMarks(face.marks ?? [], name, props.spot, props.px);
   const style: CSSProperties = {
     width: props.spot.w,
     height: props.spot.h,
@@ -85,8 +90,20 @@ export function Tab(props: CardState & { readonly card: Held; readonly spot: Han
           <Standing art={face.pinned} h={TAB_COST} />
         </span>
       )}
-      <span className="display" style={{ flex: 1, minWidth: 0, fontSize: props.px, lineHeight: `${lineH(props.px)}px`, textAlign: "left", textTransform: "uppercase", display: "-webkit-box", WebkitLineClamp: props.lines, WebkitBoxOrient: "vertical", overflow: "hidden", overflowWrap: "normal", wordBreak: "normal", hyphens: "none" }}>
-        {face.title}
+      <span style={{ flex: 1, minWidth: 0, display: "flex", flexDirection: "column", alignItems: "stretch" }}>
+        <span className="display" style={{ fontSize: props.px, lineHeight: `${lineH(props.px)}px`, textAlign: "left", textTransform: "uppercase", display: "-webkit-box", WebkitLineClamp: props.lines, WebkitBoxOrient: "vertical", overflow: "hidden", overflowWrap: "normal", wordBreak: "normal", hyphens: "none" }}>
+          {name}
+        </span>
+        {gives.length > 0 && (
+          <span aria-hidden="true" data-tab-gives="" className="display" style={{ display: "flex", alignItems: "center", gap: TAB_MARK.gap, height: TAB_MARK.h, fontSize: TAB_MARK.px, lineHeight: 1, whiteSpace: "nowrap" }}>
+            {gives.map((m, i) => (
+              <span key={i} style={{ display: "inline-flex", alignItems: "center", gap: 2 }}>
+                {m.glyph !== undefined && <Glyph name={m.glyph} size={TAB_MARK.icon} />}
+                {m.text}
+              </span>
+            ))}
+          </span>
+        )}
       </span>
       <CardOf face={face} />
     </span>
@@ -106,14 +123,15 @@ export const SHEET_CLOSE = { title: "Close", line: "Put the card back in your ha
  * anywhere now" and not what the card lacked. UNDO stands in it, for it covers the bar's. Regression (played, 2026-12-22):
  * with a card picked up, the last play could not be taken back.
  */
-export function PhoneSheet(props: { readonly room: Rect; readonly card: HandCard; readonly held: boolean; readonly why: string | null; readonly close: () => void }) {
+export function PhoneSheet(props: { readonly room: Rect; readonly card: HandCard; readonly held: boolean; readonly idle: boolean; readonly why: string | null; readonly close: () => void }) {
   const closeTip = useTip(SHEET_CLOSE);
   const { card } = props;
+  const label = cardLabel(card);
   // A picked card says what to do next (LN4015); one only read, why it can go nowhere now, the name beginning the sentence
   // ("Brace costs 1 energy, and you have none left.").
   const next = WHERE_IT_GOES[useInputKind()];
-  const says = props.held ? next : (props.why ?? "").replace(`${card.name} `, "");
-  const title = says === "" || props.held ? card.name : `${card.name} ${says}`;
+  const says = props.held ? (props.idle ? IDLE_LINE : next) : (props.why ?? "").replace(`${label} `, "");
+  const title = says === "" || props.held ? label : `${label} ${says}`;
   const s = phoneCardSheet(sheetRoom(props.room, title, card.text));
   const px = sheetHolds(s.words, title, card.text) ?? 12;
   const rel = (r: Rect): CSSProperties => ({ position: "absolute", left: r.x - s.box.x, top: r.y - s.box.y, width: r.w, height: r.h });
@@ -122,7 +140,7 @@ export function PhoneSheet(props: { readonly room: Rect; readonly card: HandCard
       data-region="sheet"
       data-sheet-of={String(card.uid)}
       role="dialog"
-      aria-label={card.name}
+      aria-label={label}
       onContextMenu={(e) => e.preventDefault()}
       style={{ ...at(s.box), zIndex: "calc(var(--z-dialog) + 1)", background: "var(--game-band)", borderBottom: "var(--stroke-hair) solid var(--line)", ...(s.box.x > 0 ? { borderLeft: "var(--stroke-hair) solid var(--line)", borderBottomLeftRadius: 8 } : {}), color: "var(--paper)", touchAction: "manipulation" }}
     >
@@ -136,7 +154,7 @@ export function PhoneSheet(props: { readonly room: Rect; readonly card: HandCard
       </div>
       <div data-sheet-words="" style={{ ...rel(s.words), overflowY: "auto", overscrollBehavior: "contain" }}>
         <div className="display" style={{ fontSize: SHEET_TITLE_PX, lineHeight: 1.2 }}>
-          {card.name}
+          {label}
           {says !== "" && (
             <span data-sheet-why={props.held ? undefined : ""} style={{ fontSize: TEXT_LEAST, opacity: 0.8, fontFamily: "var(--font-body)", textTransform: "none" }}>
               {` ${says}`}

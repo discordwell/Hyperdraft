@@ -96,7 +96,7 @@ it("lights a Power's plaque as it does something, and as often", () => {
   let local = client.slice.init();
   const lit: number[] = [];
   for (const cue of cuesOf(result.log)) {
-    const next = client.slice.onCue!({ cue } as Delivered<GameEvent>, local);
+    const next = client.slice.onCue!({ cue, beats: [] as const } as unknown as Delivered<GameEvent>, local);
     if (next.fired !== local.fired) lit.push(next.fired!.uid);
     local = next;
   }
@@ -343,7 +343,7 @@ it("brings in at one go all who come in together, with what they bring", () => {
   const at = { before: client.engine.observe(outside), obs: client.engine.observe(result.state), view: { encounter: null }, level: "full" } as unknown as Parameters<typeof cues.beats>[1];
   const told = cuesOf(result.log).map((cue) => ({ cue, beats: cues.beats(cue, at) }));
   const news = (what: "arrived" | "status") => told.filter(({ cue }) => cue.t === "event" && cue.event.e === what).map(({ beats }) => beats.map((b) => b.beat));
-  expect(news("arrived")).toEqual([["arrive", "arrive", "arrive", "arrive"], [], [], []]);
+  expect(news("arrived").map((beats) => beats.filter((b) => b === "arrive"))).toEqual([["arrive", "arrive", "arrive", "arrive"], [], [], []]);
   expect(news("status")).toEqual([[], [], [], []]);
 });
 

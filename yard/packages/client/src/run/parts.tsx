@@ -8,7 +8,7 @@ import type { CardSymbol, CardView, JobView, LeadPay } from "@yard/core";
 import { goldBounds, goldText } from "@yard/core";
 import { useSnap } from "../shared/app/context.tsx";
 import { Glyph } from "../shared/ui/Glyph.tsx";
-import { RunBar } from "../shared/ui/RunBar.tsx";
+import { HisThings } from "../shared/ui/His.tsx";
 import { artManifest } from "../shared/assets/resolve.ts";
 import { STAGE } from "../shared/layout/encounter.ts";
 import { Art } from "../shared/ui/Art.tsx";
@@ -72,7 +72,7 @@ export function JobStamp(props: { readonly job: JobView }) {
  * `on` of `of` as filled pips. `usable`: of those on, how many can still be used; the rest are drawn hollow and dashed
  * (the days off an act's days no longer leave room for, rule 109 and ruling 22).
  */
-export function CountPips(props: { readonly on: number; readonly of: number; readonly goes?: number; readonly tip: TipWords; readonly data?: Record<string, string | number> }) {
+export function CountPips(props: { readonly on: number; readonly of: number; readonly goes?: number; /** Drawn as this symbol in place of a dot. */ readonly sym?: SymbolName; readonly tip: TipWords; readonly data?: Record<string, string | number> }) {
   const tip = useTip(props.tip);
   const data = Object.fromEntries(Object.entries(props.data ?? {}).map(([k, v]) => [`data-${k}`, v]));
   const stays = props.on - (props.goes ?? 0);
@@ -80,7 +80,9 @@ export function CountPips(props: { readonly on: number; readonly of: number; rea
   return (
     <span {...tip} {...data} className="count-pips" role="img" aria-label={`${props.tip.title}. ${props.tip.line}`} style={pad.style}>
       {Array.from({ length: props.of }, (_, i) => (
-        <span key={i} className="count-pip" data-on={i < stays ? "true" : i < props.on ? "goes" : "false"} />
+        <span key={i} className={props.sym === undefined ? "count-pip" : "count-sym"} data-on={i < stays ? "true" : i < props.on ? "goes" : "false"}>
+          {props.sym !== undefined && <Sym name={props.sym} size={30} />}
+        </span>
       ))}
       {pad.node}
     </span>
@@ -105,10 +107,10 @@ export function useAnim(): boolean {
 }
 
 /**
- * A run screen: the run bar over a body that fills the rest (SPEC §7: every run screen keeps the run bar), on a flat
- * sheet, or in the painted place `room`, its lights down.
+ * A run screen: his things at its edges (ui/His.tsx) and a body that fills the rest, on a flat sheet, in the painted place
+ * `room`, its lights down, or before a picture of its own (`behind`). `over`: the run is over, and its page tells it all.
  */
-export function RunScreen(props: { readonly region: string; readonly barHeight?: number; readonly room?: { readonly art: string; readonly act: number } | undefined; readonly children: ReactNode; readonly style?: CSSProperties }) {
+export function RunScreen(props: { readonly region: string; readonly over?: boolean; readonly behind?: ReactNode; readonly room?: { readonly art: string; readonly act: number } | undefined; readonly children: ReactNode; readonly style?: CSSProperties }) {
   const anim = useAnim();
   return (
     <div data-region={props.region} data-anim={anim ? "on" : "off"} className="run-screen" style={props.style}>
@@ -117,8 +119,9 @@ export function RunScreen(props: { readonly region: string; readonly barHeight?:
           <Art assetKey={props.room.art} act={props.room.act} fit="cover" />
         </div>
       )}
-      <RunBar style={{ height: props.barHeight ?? 36 }} />
-      <div className="run-body">{props.children}</div>
+      {props.behind}
+      <HisThings home={props.over === true} />
+      <div className="run-body" data-whole={props.over === true ? "true" : undefined}>{props.children}</div>
     </div>
   );
 }

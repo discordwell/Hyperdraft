@@ -33,6 +33,7 @@ export type Size = { readonly w: number; readonly h: number };
 
 /** A picture's own size from its first bytes, or null for a file that is no picture (a pointer to one that was not fetched). */
 export function sizeOf(file: string): Size | null {
+  if (/\.jpe?g$/.test(file)) return jpegSize(readFileSync(file));
   const b = Buffer.alloc(32);
   const f = openSync(file, "r");
   try {
@@ -51,6 +52,12 @@ export function sizeIn(b: Buffer): Size | null {
   if (kind === "VP8X") return { w: 1 + b.readUIntLE(24, 3), h: 1 + b.readUIntLE(27, 3) };
   if (kind === "VP8L") return { w: 1 + (b.readUInt32LE(21) & 0x3fff), h: 1 + ((b.readUInt32LE(21) >>> 14) & 0x3fff) };
   return kind === "VP8 " ? { w: b.readUInt16LE(26) & 0x3fff, h: b.readUInt16LE(28) & 0x3fff } : null;
+}
+
+/** A JPEG's size, from its frame's own mark (SOF0 to SOF2), which may lie past any length of others. */
+function jpegSize(b: Buffer): Size | null {
+  for (let at = 2; at + 9 < b.length && b[at] === 0xff; at += 2 + b.readUInt16BE(at + 2)) if (b[at + 1]! >= 0xc0 && b[at + 1]! <= 0xc2) return { w: b.readUInt16BE(at + 7), h: b.readUInt16BE(at + 5) };
+  return null;
 }
 
 const nameOf = (file: string): string => basename(file, extname(file));

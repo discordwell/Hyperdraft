@@ -9,6 +9,7 @@
 // A4 r3 (2026-12-19; LN470, LN481): the keepers' things are each drawn as it is taken, with no count of them.
 
 import type { CSSProperties, ReactNode } from "react";
+import { useLayoutEffect, useRef, useState } from "react";
 import type { Observation } from "../../../packages/core/src/index.ts";
 import { Art } from "../../../packages/shell/src/ui/Art.tsx";
 import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
@@ -16,6 +17,10 @@ import { BarItem, RunBar } from "../../../packages/shell/src/ui/RunBar.tsx";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { FoundSign, dealsInCards } from "./found.tsx";
 import { Flights } from "./gave.tsx";
+import { useSpent } from "./raise.tsx";
+import { useWon } from "./won.tsx";
+import { hurried } from "./hurry.ts";
+import { usePace } from "./lively.ts";
 import { namedIn } from "./named.tsx";
 import { keepsakePage } from "./things.tsx";
 import { valueField } from "../../../packages/shell/src/ui/plate/PlateParts.tsx";
@@ -23,9 +28,10 @@ import { KIT_DOES, pieceOf } from "../content/kit.ts";
 import { oreWonOf } from "../mechanics/course/ops/dig.ts";
 import { courseTuning } from "../mechanics/course/tuning.ts";
 import { TIER_NAMES } from "../mechanics/types.ts";
-import type { DelveObs, Model, TopBarProps } from "./shape.tsx";
+import type { DelveObs, Model, PaidNow, TopBarProps } from "./shape.tsx";
 import { CONTROL, DRAWER, HERO, VALUE, keepsakeArt } from "./shape.tsx";
 import { KIT_RING } from "./skin.tsx";
+import { coinsIn } from "./stall-times.ts";
 import { depthWords, keepersHeld, runCounts } from "./stats.tsx";
 import { playedGame } from "./table.tsx";
 import { useForm } from "../../../packages/shell/src/app/box.ts";
@@ -47,16 +53,20 @@ export const metalInk = (metal: number): string | undefined => {
   return name === undefined ? undefined : `var(--game-metal-${name})`;
 };
 
+/** The inks of a nugget of this metal, for the `ore` glyph. */
+export const oreInks = (metal: number): CSSProperties => {
+  const ink = metalInk(metal);
+  return ink === undefined ? {} : ({ "--ore-fill": ink, "--ore-vein": "var(--game-ink-paper)" } as CSSProperties);
+};
+
 /**
  * Ore of one metal: the nugget filled with the metal's ink, its veins paper, and the count beside it in the bar's ink,
  * with its words in a tooltip. A metal the skin has no ink for keeps the glyph's own slate.
  */
 export function OreCount(props: { readonly metal: number; readonly n: number; readonly field?: string | undefined; readonly size?: number | undefined }) {
-  const ink = metalInk(props.metal);
-  const fill = ink === undefined ? {} : ({ "--ore-fill": ink, "--ore-vein": "var(--game-ink-paper)" } as CSSProperties);
   return (
     <>
-      <span style={{ display: "inline-flex", ...fill }}>
+      <span style={{ display: "inline-flex", ...oreInks(props.metal) }}>
         <Glyph name="ore" size={props.size ?? 18} />
       </span>
       <span data-value-of={props.field}>{props.n}</span>
@@ -148,8 +158,8 @@ function Rested(props: { readonly n: number }) {
 }
 
 /** What gold is for, on the bar: the trader, where it is spent (LN28), and the events whose choices cost it. */
-// A4 r4 fixer (2026-12-20; L102): Tansy sells keepsakes beside her cards, and some events cost gold (content/events.ts).
-export const GOLD_LINE = "Spend it at the Trader on cards and keepsakes, or to take a card out of your deck. Some events cost gold too.";
+// A4 r4 fixer (2026-12-20; L102): a stall sells keepsakes beside its cards, and some events cost gold (content/events.ts).
+export const GOLD_LINE = "Spend it at a stall on cards and keepsakes, or to take a card out of your deck. Some events cost gold too.";
 
 /** The most keepsakes the bar draws one by one; past it, the rest are one chip with their count, named in its tooltip. */
 export const KEEPSAKES_SHOWN = 6;
@@ -240,15 +250,52 @@ export function onRestPage(model: Pick<Model, "rested" | "shown" | "obs">): bool
   return model.rested > 0 && view !== undefined && view !== "encounter" && view !== "reward" && view !== "fence" && view !== "over";
 }
 
+/**
+ * Wren's gold: what a stall is paid runs out of it as its coins fall into the honesty box (stall-moves.tsx; 2026-12-23, as asked: "the bar's gold runs down"),
+ * and what a fight won pays comes in as its coins land (`short`: how much is still on its way).
+ */
+function Gold(props: { readonly n: number; readonly short: number; readonly paid: PaidNow | null }) {
+  const { n, short, paid } = props;
+  const pace = usePace();
+  const at = useRef<HTMLSpanElement | null>(null);
+  const [shown, show] = useState<number | null>(null);
+  useLayoutEffect(() => {
+    const el = at.current, gold = paid?.gold ?? 0;
+    if (el === null || gold === 0 || pace === 0 || typeof el.animate !== "function") return;
+    const runs = hurried(el.animate([{ color: "var(--game-lit)" }, { color: "var(--game-lit)", offset: 0.8 }, {}], { duration: coinsIn(gold) * pace }));
+    let frame = 0;
+    const count = (): void => {
+      show(n + Math.round(gold * (1 - (runs.effect?.getComputedTiming().progress ?? 1))));
+      frame = requestAnimationFrame(count);
+    };
+    const over = (): void => {
+      cancelAnimationFrame(frame);
+      show(null);
+    };
+    runs.onfinish = over;
+    count();
+    return () => {
+      runs.cancel();
+      over();
+    };
+  }, [paid]);
+  return (
+    <span ref={at} style={{ display: "contents" }}>
+      <BarItem glyph="gold" n={(shown ?? n) - short} valueOf={VALUE.gold} label={`${n} gold`} tip={{ title: `${n} gold`, line: GOLD_LINE }} />
+    </span>
+  );
+}
+
 export function TopBar(props: TopBarProps): ReactNode {
   const { model, send, rect } = props;
   const phone = useForm() === "phone";
+  const won = useWon(model), spent = useSpent(model);
   const o = model.shown ?? model.obs;
   if (o === null) return null;
   const run = o.inner.run;
-  const hp = model.view?.inner.hp ?? run.hp;
+  const heals = won.short("health"), hp = heals > 0 ? run.hp - heals : (model.view?.inner.hp ?? run.hp);
   const deck = run.deck.length;
-  const ore = oreItems(o, model.view?.ore);
+  const ore = oreItems(o, model.view?.ore).map((x) => ({ ...x, n: x.n - won.short(`ore:${x.metal}`) - spent(x.metal) }));
   const kit = keepersHeld(o);
   const found = dealsInCards(o);
   const fold = phone ? phoneBar(rect, { found, rested: model.rested > 0 && !onRestPage(model), keepsakes: Math.min(1, run.relics.length), keepers: kit.length > 0, ore: ore.length, deal: run.tuning?.deal !== undefined }) : null;
@@ -260,7 +307,7 @@ export function TopBar(props: TopBarProps): ReactNode {
         <>
           {health}
           {model.rested > 0 && !onRestPage(model) && <Rested n={model.rested} />}
-          <BarItem glyph="gold" n={run.gold} valueOf={VALUE.gold} label={`${run.gold} gold`} tip={{ title: `${run.gold} gold`, line: GOLD_LINE }} />
+          <Gold n={run.gold} short={won.short("gold")} paid={model.paid ?? null} />
           {phone ? <PhoneKeepsakes relics={run.relics} /> : <Keepsakes relics={run.relics} />}
           {/* A4 r3 (2026-12-19; LN470, LN481): each keeper's thing as it is taken, its name and what it does; no count. */}
           {phone ? (
@@ -280,6 +327,7 @@ export function TopBar(props: TopBarProps): ReactNode {
           )}
           <style>{STILL_CSS}</style>
           <Flights model={model} />
+          {won.air}
           {phone && <style>{PHONE_BAR_CSS}</style>}
           {found && <FoundSign o={o} phone={phone} />}
           <BarItem glyph="deck" n={deck} valueOf={VALUE.deck} label={`Deck, ${deck} cards`} control={CONTROL.deck} onClick={() => send({ kind: "drawer", open: DRAWER.deck })} tip={{ title: `Your deck, ${deck} cards`, line: "Every card you own." }} />

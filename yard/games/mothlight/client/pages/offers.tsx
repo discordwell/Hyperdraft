@@ -1,7 +1,7 @@
 // The pages where a run is offered something: cards to add, relics and lanterns to carry, cards to make better. What is
 // offered is the page, as large as the window lets it be; what it means stands beside it in a few words.
 
-import type { CSSProperties, ReactNode } from "react";
+import type { CSSProperties, PointerEvent, ReactNode } from "react";
 import { useLayoutEffect, useRef, useState } from "react";
 import { useStore } from "../../../../packages/shell/src/app/context.tsx";
 import { useInputKind } from "../../../../packages/shell/src/app/input.ts";
@@ -11,6 +11,7 @@ import { ActionButton } from "../../../../packages/shell/src/ui/Button.tsx";
 import { Card, RulesText } from "../../../../packages/shell/src/ui/card/Card.tsx";
 import { valueField } from "../../../../packages/shell/src/ui/plate/PlateParts.tsx";
 import { useTip } from "../../../../packages/shell/src/ui/Tip.tsx";
+import { buttons } from "../../content/economy.ts";
 import type { Model, Shape } from "../engine.tsx";
 import { ASKS, LanternStand } from "../lantern.tsx";
 import { lanternFire } from "../relic-art/lanterns.ts";
@@ -21,9 +22,11 @@ import { Shore, unitOf } from "../shore.tsx";
 import { PHONE_LEAST, plainFace } from "../phone/face.tsx";
 import { useReading } from "../phone/sheet.tsx";
 import { HERO, barOf, faceOf, upgradesOf } from "../table.tsx";
+import type { Sum } from "../sums.ts";
 import { pour } from "../taken.ts";
 import { PHONE_SIDE, lampOn, otherOf, sideOf } from "../water.ts";
 import { Pile, pilesOf } from "./deck.tsx";
+import { ABOVE, APART, Float, SITS, floatVars } from "./float.tsx";
 
 type Box = ShoreProps["box"];
 /** What a page of a run is given: the shell's props and the run bar over it. */
@@ -71,6 +74,13 @@ export function fitCards(n: number, room: { readonly w: number; readonly h: numb
   return { face, gap, cols, size: least, scrolls: Math.ceil(n / cols) * (face.h * least + under + gap) - gap > room.h };
 }
 
+/** Cards that are the fronts of lanterns on the water, in one row, or null where a window has no room for the floats under them. On a desk the row takes some of the shore's own margin, so that no card is smaller for its lantern. */
+export function floatFit(n: number, room: { readonly w: number; readonly h: number }, u: number, phone: boolean): Fit | null {
+  const face = phone ? FACE.phone : FACE.desk, most = phone ? 1.25 : DRAWN.most * u, least = phone ? 1 : Math.min(most, DRAWN.least), sits = phone ? SITS.phone : SITS.desk, wide = room.w + (phone ? 0 : 60 * u);
+  const size = Math.min(most, wide / (face.w * (n + (n - 1) * APART)), room.h / (face.h * (1 + ABOVE) + face.w * sits));
+  return size < least ? null : { face, gap: APART * face.w * size, cols: n, size, scrolls: false };
+}
+
 /**
  * The room a page's middle has (skin/pages.ts lays it out): `sides` for a page with something standing at each side,
  * `strip` where a phone's head stands in the strip over it, as it does on a page full of cards (skin/phone.ts); `sea`
@@ -91,21 +101,44 @@ export function roomOf(box: Box, sides: boolean, strip = !sides, sea = false): {
 export type Dealt = { readonly face: CardFace; readonly k: ActionKey | null; readonly under?: ReactNode; readonly copies?: readonly (ActionKey | null)[]; readonly deed?: ReactNode; readonly now?: CardFace | undefined; readonly sold?: boolean };
 
 /** Cards laid out to choose from, each its own button. */
-export function Deal(props: { readonly cards: readonly Dealt[]; readonly zone: string; readonly fit: Fit }) {
+export function Deal(props: { readonly cards: readonly Dealt[]; readonly zone: string; readonly fit: Fit; /** Each is the front of a lantern on the water (float.tsx). */ readonly floats?: boolean }) {
   const { face, size, gap, cols, scrolls } = props.fit;
-  const w = face.w * size;
+  const w = face.w * size, floats = props.floats === true, low = face === FACE.phone;
+  /** The one pointed at, and the side of it with room for the card as it is. */
+  const [over, setOver] = useState<{ readonly uid: number; readonly side: "left" | "right" } | null>(null);
   // A copy's edge is a mouse's to press: under a finger the pile is one press, and its copies are the same card.
   const reads = useReading() !== null;
   return (
-    <div className="deal" data-zone={props.zone} data-glide="" data-scrolls={scrolls ? "" : undefined} style={{ gap, maxWidth: cols * w + (cols - 1) * gap + (scrolls ? 40 : 1) }}>
+    <div className="deal" data-zone={props.zone} data-floats={floats ? "" : undefined} data-glide="" data-scrolls={scrolls ? "" : undefined} style={{ gap, maxWidth: cols * w + (cols - 1) * gap + (scrolls ? 40 : 1), ...(floats ? floatVars(w, low) : {}) }}>
       {props.cards.map((c, n) => (
-        <div key={c.face.uid} data-sold={c.sold === true ? "" : undefined} style={{ "--n": n } as CSSProperties}>
+        <div key={c.face.uid} data-sold={c.sold === true ? "" : undefined} data-over={over?.uid === c.face.uid ? "" : undefined} style={{ "--n": n } as CSSProperties} {...(c.now === undefined || reads ? {} : { onPointerEnter: (e: PointerEvent<HTMLElement>) => setOver({ uid: c.face.uid, side: roomLeft(e.currentTarget) > w * WAS ? "left" : "right" }), onPointerLeave: () => setOver(null) })}>
+          {over?.uid === c.face.uid && c.now !== undefined && <WasCard now={c.now} becomes={c.face} side={over.side} at={face} size={size * WAS} />}
+          {floats && <Float w={w} low={low} />}
           <Pile of={1 + (c.copies?.length ?? 0)} {...(c.copies === undefined || reads ? {} : { keys: c.copies })}>
             <DealCard {...c} at={face} size={size} zone={props.zone} />
           </Pile>
           {c.under}
         </div>
       ))}
+    </div>
+  );
+}
+
+/** How large the card as it is stands beside what it would become. */
+const WAS = 0.86;
+const roomLeft = (of: HTMLElement): number => {
+  const page = of.closest<HTMLElement>(".shore"), r = of.getBoundingClientRect();
+  if (page === null || page.offsetWidth === 0) return 0;
+  const a = page.getBoundingClientRect();
+  return (r.left - a.left) / (a.width / page.offsetWidth) - 24;
+};
+
+/** The card as it is, beside the better one that is pointed at, what will change on it struck out. */
+function WasCard(props: { readonly now: CardFace; readonly becomes: CardFace; readonly side: "left" | "right"; readonly at: Fit["face"]; readonly size: number }) {
+  const { now, becomes, at, size } = props;
+  return (
+    <div className="was-card" aria-hidden="true" data-side={props.side} style={{ width: at.w * size, height: at.h * size }}>
+      <Face face={{ ...now, was: { text: becomes.text, cost: becomes.cost } }} at={at} size={size} zone="was" />
     </div>
   );
 }
@@ -153,6 +186,7 @@ export function Reward(props: PageProps) {
   const phone = props.box.form === "phone", sea = useSea();
   // Regression (750 by 340, 2026-12-22): the cards stood taller than their room, and the last line of each faded over Skip.
   const strip = phone && roomOf(props.box, true).h < FACE.phone.h;
+  const n = Math.max(1, cards.length), room = roomOf(props.box, true, strip, sea), u = unitOf(props.box), floats = floatFit(n, room, u, phone);
   return (
     <Shore
       {...props}
@@ -168,7 +202,7 @@ export function Reward(props: PageProps) {
         </OnButton>
       ))}
     >
-      <Deal zone="reward" fit={fitCards(Math.max(1, cards.length), roomOf(props.box, true, strip, sea), unitOf(props.box), phone)} cards={cards.map((f, i) => ({ face: faceOf(f, 1000 + i), k: keyOf(legal, (a) => a.t === "takeCard" && a.card === f.card) }))} />
+      <Deal zone="reward" floats={floats !== null} fit={floats ?? fitCards(n, room, u, phone)} cards={cards.map((f, i) => ({ face: faceOf(f, 1000 + i), k: keyOf(legal, (a) => a.t === "takeCard" && a.card === f.card) }))} />
     </Shore>
   );
 }
@@ -183,26 +217,30 @@ function Paid({ model }: { readonly model: Model }) {
     // Once for a fight: the next choice of the same reward stands on a page of its own.
     if (paid === null || paid === poured) return;
     poured = paid;
-    for (const coin of ref.current?.querySelectorAll<HTMLElement>("[data-pours]") ?? []) pour(coin, coin.dataset["pours"]!, paceOf(model), 420);
+    const { gold, hp } = pageObs(model)!.run;
+    for (const [value, of, now, n] of [["gold", "gold", gold, paid.gold], [valueField.hp(HERO), "health", model.view?.hp ?? hp, paid.health]] as const) {
+      const row = ref.current?.querySelector<HTMLElement>(`[data-pours="${of}"]`);
+      if (row != null) pour(row, value, { of, was: now - n, n }, paceOf(model), 420);
+    }
   }, [paid]);
   if (paid === null) return null;
   return (
     <div ref={ref} className="stand" data-region="paid">
       <div className="paid">
-        {paid.gold > 0 && <PaidRow art="found/coins" n={paid.gold} says={`${paid.gold} gold`} to="gold" />}
-        {paid.health > 0 && <PaidRow art="found/heart" n={paid.health} says={`${paid.health} health back`} to={valueField.hp(HERO)} at={1} />}
+        {paid.gold > 0 && <PaidRow art="found/button" n={paid.gold} says={buttons(paid.gold)} to="gold" counted />}
+        {paid.health > 0 && <PaidRow art="found/heart" n={paid.health} says={`${paid.health} health back`} to="health" at={1} />}
       </div>
       <div className="stand-words" />
     </div>
   );
 }
 
-function PaidRow(props: { readonly art: string; readonly n: number; readonly says: string; /** Its number on the run bar. */ readonly to: string; readonly at?: number }) {
+function PaidRow(props: { readonly art: string; readonly n: number; readonly says: string; /** Its sum on the run bar. */ readonly to: Sum; readonly at?: number; /** Few enough to lie there one by one. */ readonly counted?: boolean }) {
   const tip = useTip({ title: `+${props.says}`, line: "For winning the fight." });
   return (
     <span className="paid-row" {...tip} role="img" aria-label={props.says} style={{ "--n": props.at ?? 0 } as CSSProperties}>
-      <i data-pours={props.to}>
-        <Art artKey={props.art} w={72} h={72} fit="contain" />
+      <i data-pours={props.to} data-counted={props.counted === true ? "" : undefined}>
+        {props.counted !== true ? <Art artKey={props.art} w={72} h={72} fit="contain" /> : Array.from({ length: props.n }, (_, i) => <b key={i} data-one=""><Art artKey={props.art} w={72} h={72} fit="contain" /></b>)}
       </i>
       <span>+{props.n}</span>
     </span>
@@ -308,7 +346,9 @@ export function Study(props: PageProps) {
     return { copies: uids.slice(1).map(better), face: { ...faceOf(c), ...(was === undefined ? {} : { was: { text: was.text, cost: was.cost } }) }, now: was === undefined ? undefined : faceOf(was), deed: "Upgrade", k: better(c.uid) };
   });
   return (
+    // With more than one to be made better, each is a page of its own: the card goes, and what is left is laid out again.
     <Shore
+      key={left}
       {...props}
       region="study"
       open

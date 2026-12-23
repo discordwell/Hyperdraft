@@ -19,6 +19,7 @@ import { sizeAt } from "../mechanics/course/tiers.ts";
 import type { Leaf } from "../mechanics/course/value.ts";
 import { LEAF, courseValue, orePrice } from "../mechanics/course/value.ts";
 import type { CourseState } from "../mechanics/types.ts";
+import { alone } from "./helpers/alone.ts";
 import type { Entry } from "./helpers/course-fixture.ts";
 import { courseEvents, courseIn, deckOf, edit, fightOf, fixture, inHand, raise, read, withCourse, withTuning, work } from "./helpers/course-fixture.ts";
 import { plantedCopy } from "./helpers/planted.ts";
@@ -212,7 +213,8 @@ const THREE_WALLS: readonly Stand[] = [{ k: "wall", health: 10 }, { k: "wall", h
 /** A fight of the pack on Hard, its deck at one tier with Hard's Rubble, as the run would open it. */
 function packFight(n: number, deck: readonly Entry[], tier: number, hp = 70, seed = 1000017): GameState {
   const cards = [...deck.map((e): readonly [KindKey, number] => (typeof e === "string" ? [e, tier] : e)).map(([k, own]) => ({ card: kindId(k), upgraded: own > 0, tier: own })), { card: pack.content.hardJunk, upgraded: false, tier: 0 }];
-  return cloneState(encounterState(pack, { caseId: fightId(n), difficulty: "hard", soured: false, deck: cards, relics: [], flags: [], hp }, seed));
+  // The positions were taken before Hard brought in one more (2026-12-23, content/second.ts).
+  return alone(cloneState(encounterState(pack, { caseId: fightId(n), difficulty: "hard", soured: false, deck: cards, relics: [], flags: [], hp }, seed)));
 }
 
 // ---- round 3's mend (synthesis 6.1, 16.1 item 5, 16.3; LN64) ---------------------------------------------------------
@@ -247,7 +249,7 @@ function asRead(game: Game): Game {
     const actions = e.pattern.actions.map((a) => (byMove[a.name] === undefined ? a : { ...a, effect: a.effect.map((op) => (op.op === "attack" ? { ...op, amount: byMove[a.name]! } : op)) }));
     enemies[id] = { ...e, pattern: { ...e.pattern, actions: actions as unknown as typeof e.pattern.actions } };
   }
-  const yard = game.content.cases[fightId(18)]!;
+  const { hardWaves: _w, ...yard } = game.content.cases[fightId(18)]!;
   const front = yard.enemies.filter((e) => e.enemy === "delve_tender");
   const cases = { ...game.content.cases, [yard.id]: { ...yard, enemies: [...front, ...yard.enemies.filter((e) => !front.includes(e))] } };
   return { ...game, content: { ...game.content, cases, enemies: enemies as Game["content"]["enemies"] } };
@@ -792,9 +794,12 @@ describe("the wave at the leaf: a written wave still to come is priced as its fo
   // 2026-12-22: priced at Regular's health on Hard, the wave cost more in the room than to come once Hard's foes held
   // twice as much, and the player stood twelve turns with Picks in hand before a Crawler at 4 health.
   it("a wave to come is priced at the health its foes will have on the run's own difficulty", () => {
+    // The room with its own second wave alone, none of those who come on Hard.
+    const id = caseId("delve_a2_lamp"), { hardWaves: _, ...room } = pack.content.cases[id]!;
+    const alone: Game = { ...pack, content: { ...pack.content, cases: { ...pack.content.cases, [id]: room } } };
     for (const difficulty of ["regular", "hard"] as const) {
-      const s = encounterState(pack, { caseId: caseId("delve_a2_lamp"), difficulty, soured: false, deck: [{ card: kindId("brace"), upgraded: true }], relics: [], flags: [], hp: 70 }, 1);
-      const [es, c] = [read(s, pack), courseIn(s, pack)];
+      const s = encounterState(alone, { caseId: id, difficulty, soured: false, deck: [{ card: kindId("brace"), upgraded: true }], relics: [], flags: [], hp: 70 }, 1);
+      const [es, c] = [read(s, alone), courseIn(s, alone)];
       const crawler = enemyMaxHp(pack, s.run, pack.content.enemies[enemyId("delve_crawler")]!);
       const one = courseValue(es, c, 1, { ...LEAF, waveTerm: 0 }) - courseValue(es, c);
       expect(one, difficulty).toBeCloseTo(EVAL_WEIGHTS.enemyHp * crawler + EVAL_WEIGHTS.enemyAlive, 9);

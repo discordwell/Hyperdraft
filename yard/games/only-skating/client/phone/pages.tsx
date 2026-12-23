@@ -35,7 +35,7 @@ import { PageCard } from "../pick.tsx";
 import type { PhonePages, Shape, SkateObs } from "../shape.tsx";
 import { ART, PLATE, ZONE, isUnder, offerOf, pageObs, readHub } from "../shape.tsx";
 import { faceOf } from "../table.tsx";
-import { FightWon, PlaceBehind, WalkTail, WheelsAtTheCart, WorkAsked, atPump, fixCloser, fixKey, fixName, isWork, lossLine, lossWhere, overPictures, workOf } from "../views.tsx";
+import { FightWon, PlaceBehind, Wall, WallBoard, WalkTail, WheelsAtTheCart, WorkAsked, atPump, fixCloser, fixKey, fixName, isWork, lossLine, lossWhere, overPictures, workOf } from "../views.tsx";
 import { BARE, LookAt, WithCloser } from "../closer.tsx";
 import type { ShelfCard } from "../shop.tsx";
 import { fitsOf } from "../fit.tsx";
@@ -46,6 +46,8 @@ import type { RestThing } from "../rest.tsx";
 import { RestPlace, restClose, restThings } from "../rest.tsx";
 import { StashPlace } from "../stash.tsx";
 import { TurnedUp } from "../trace.tsx";
+import type { Owned } from "../her-board.tsx";
+import { BOARD_HIGH } from "../her-board.tsx";
 import { PartsForSale, Price, ShopWithDeck, TakeOutTile, shelfName, shopOf } from "../shop.tsx";
 import { PHONE_KERB_H, Tail } from "../kerb.tsx";
 import { KerbBar } from "../kerb-bar.tsx";
@@ -185,9 +187,9 @@ function OfferedCard(props: { readonly face: CardFaceView; readonly k: ActionKey
 }
 
 /** A row of offered cards that wraps where the page scrolls. */
-function Offered(props: { readonly onLook?: (name: string) => void; readonly cards: readonly { readonly face: CardFaceView; readonly key: ActionKey | null; readonly uid: number; readonly price?: number; readonly full?: number; readonly sold?: boolean; readonly at?: string }[]; readonly wide?: boolean; readonly zone: string; readonly size: { readonly w: number; readonly h: number }; readonly take: string }) {
+function Offered(props: { readonly onLook?: (name: string) => void; readonly cards: readonly { readonly face: CardFaceView; readonly key: ActionKey | null; readonly uid: number; readonly price?: number; readonly full?: number; readonly sold?: boolean; readonly at?: string }[]; readonly wide?: boolean; readonly gap?: number; readonly zone: string; readonly size: { readonly w: number; readonly h: number }; readonly take: string }) {
   return (
-    <div className="row" data-zone={props.zone} data-glide="" style={{ justifyContent: "center", gap: PHONE.gap, flexShrink: 0, ...(props.wide === false ? {} : { width: "100%" }) }}>
+    <div className="row" data-zone={props.zone} data-glide="" style={{ justifyContent: "center", gap: props.gap ?? PHONE.gap, flexShrink: 0, ...(props.wide === false ? {} : { width: "100%" }) }}>
       {props.cards.map((c) => (
         <OfferedCard key={c.uid} face={c.face} k={c.key} uid={c.uid} zone={props.zone} size={props.size} take={props.take} price={c.price} full={c.full} sold={c.sold} at={c.at} onLook={props.onLook} />
       ))}
@@ -199,6 +201,15 @@ function Offered(props: { readonly onLook?: (name: string) => void; readonly car
 function fewCards(room: { readonly w: number; readonly h: number }, n: number, under = PHONE.tap + PHONE.gap): { readonly w: number; readonly h: number } {
   const size = pickSize(n, { w: room.w, h: room.h - under }, PHONE.gap, cardMost(room.h));
   return size.h < SMALL.h ? SMALL : size;
+}
+
+/** The wall after a won fight, as the desk has it (views.tsx `WALL`): a sticker at its widest and at its least height, the room between two, her board at its widest and its least, and how high parts hang with their words. */
+const WALLED = { card: 200, least: 184, between: 36, board: 500, smallest: 320, parts: 236, beside: 96 } as const;
+
+/** How wide her board lies under what is offered, where that leaves it `high`; 0 where it would be too small to read. */
+function boardIn(wide: number, high: number): number {
+  const w = Math.min(WALLED.board, wide, Math.floor(high / BOARD_HIGH));
+  return w < WALLED.smallest ? 0 : w;
 }
 
 /** The room a page's own column has: the box less the bar, its edges, and the offer's column where it stands. */
@@ -317,7 +328,7 @@ function PhoneRun(props: Props) {
     <Page {...props} region="run" map={false}>
       {o !== null && map !== undefined && (
         <div style={{ position: "relative" }}>
-          <ZineBox map={map} open={stopsOpen(m.legal)} room={r} act={o.run.act} reads={readsOf(o.run)} bound={offTo(m.shown, m.obs)} />
+          <ZineBox map={map} open={stopsOpen(m.legal)} room={r} act={o.run.act} reads={readsOf(o.run, m.came)} bound={offTo(m.shown, m.obs)} />
           <div style={{ position: "absolute", left: 6, top: 4 }}>
             <PartNote part="bolt_cutters" relics={o.run.relics} phone />
           </div>
@@ -333,7 +344,7 @@ function PhoneMapDrawer(props: Props) {
   const map = layerOf(props.model).map;
   if (o === null || map === undefined) return null;
   const sheet = Math.max(360, Math.round(props.box.size.w * 0.64));
-  return <ZineBox map={map} open={{}} room={{ w: sheet - 2 * PHONE.edge - 4, h: props.box.size.h - 72 }} act={o.run.act} reads={readsOf(o.run)} />;
+  return <ZineBox map={map} open={{}} room={{ w: sheet - 2 * PHONE.edge - 4, h: props.box.size.h - 72 }} act={o.run.act} reads={readsOf(o.run, props.model.came)} />;
 }
 
 // ---- a Rest: rest, or fix a card --------------------------------------------------------------------------------------------
@@ -406,9 +417,8 @@ function PhoneRest(props: Props) {
 
 // ---- after a fight: the reward, and the opening stash -------------------------------------------------------------------------
 
-
-/** The parts a fight pays, one under another in one tray, have this much of the page across at most. */
-const PRIZE_W = 440;
+/** A part that hangs on the wall has this much of the page across. */
+const PRIZE_W = 232;
 
 function PhoneReward(props: Props) {
   const m = props.model;
@@ -428,9 +438,17 @@ function PhoneReward(props: Props) {
     );
   const r = columnRoom(props);
   // Every reward page a fight pays (a hard fight's part, then its card), with the cut a debt left unpaid took (T7 r5 p1).
-  const won = m.won != null;
+  const won = m.won != null, n = choice?.choice === "card" ? choice.options.length : 0;
   const noted = o !== null && choice?.choice === "card" ? offerNotes(o.run, choice) : 0;
-  const top = (won ? (m.beaten == null ? 32 : 42) + PHONE.gap : 0) + (noted === 0 ? 0 : 28 + PHONE.gap);
+  const notes = noted === 0 ? 0 : 28 + PHONE.gap, least = (n > 0 ? WALLED.least : WALLED.parts) + PHONE.gap;
+  // The coin stands beside her board where there is room, else in a row over what is offered.
+  const beside = won && m.beaten == null && m.place == null && r.w - boardIn(r.w, r.h - notes - least) >= 2 * WALLED.beside && boardIn(r.w, r.h - notes - least) > 0;
+  const top = (won && !beside ? (m.beaten == null ? 32 : 42) + PHONE.gap : 0) + notes;
+  const board = boardIn(r.w, r.h - top - least), high = r.h - top - (board === 0 ? 0 : Math.round(board * BOARD_HIGH) + PHONE.gap);
+  const across = n === 0 ? 0 : Math.min(WALLED.card, Math.floor((r.w - (n - 1) * PHONE.gap) / n)), tall = Math.min(high, Math.round((across * CARD.h) / CARD.w));
+  const size = tall < SMALL.h || across < SMALL.w ? SMALL : { w: across, h: tall }, between = Math.min(WALLED.between, Math.floor((r.w - n * size.w) / Math.max(1, n - 1)));
+  const coin = won && <FightWon coin={m.won!} boss={m.beaten ?? null} paid={m.place ?? null} phone {...(beside ? { at: { right: `calc(100% + ${2 * PHONE.gap}px)`, top: "50%", translate: "0 -50%" } } : {})} />;
+  const partsW = Math.min(r.w, relics.length * PRIZE_W);
   const ways = <Actions legal={legal} except={(l) => l.action.t === "takeCard" || l.action.t === "takeRelic"} moveOn={(l) => (l.action.t === "skipCard" ? "skip" : l.action.t === "leaveRelic" ? "leave" : undefined)} />;
   if (choice?.choice === "thing")
     return (
@@ -440,12 +458,22 @@ function PhoneReward(props: Props) {
       </>
     );
   return (
-    <Page {...props} region="reward" way={ways} behind={<PlaceBehind o={o} w={props.box.size.w} h={props.box.size.h - PHONE_KERB_H} region="reward" />}>
-      {won && <FightWon coin={m.won!} boss={m.beaten ?? null} later={m.later ?? null} phone />}
+    <Page {...props} region="reward" way={ways} behind={<Wall w={props.box.size.w} h={props.box.size.h - PHONE_KERB_H} />}>
+      {!beside && coin}
       {choice?.choice === "card" && o !== null && <OfferNotes run={o.run} choice={choice} phone />}
-      {choice?.choice === "card" && <Offered zone={ZONE.reward} size={fewCards({ w: r.w, h: r.h - top }, choice.options.length)} take={choice.own === true ? "Tap to keep it. The others go." : "Tap to take it into your deck."} cards={choice.options.map((f, i) => ({ face: f, key: take(f.card), uid: 1000 + i }))} />}
-      {relics.length === 1 && <QuitsHead relic={relics[0]!.relic} tall={Math.round(r.h * 0.34)} phone />}
-      {relics.length > 0 && <PrizeTray parts={relics} keep={keep} fit={(relic) => fit?.(relic) ?? null} wide={Math.min(r.w, PRIZE_W)} phone />}
+      {choice?.choice === "card" && <Offered zone={ZONE.reward} size={size} gap={between} take={choice.own === true ? "Tap to keep it. The others go." : "Tap to take it into your deck."} cards={choice.options.map((f, i) => ({ face: f, key: take(f.card), uid: 1000 + i }))} />}
+      {relics.length > 0 && (
+        <div className="row" style={{ alignItems: "center", justifyContent: "center", gap: PHONE.gap, flexShrink: 0, maxWidth: "100%" }}>
+          {relics.length === 1 && <QuitsHead relic={relics[0]!.relic} tall={Math.round(r.h * 0.34)} phone />}
+          <PrizeTray parts={relics} keep={keep} fit={(relic) => fit?.(relic) ?? null} wide={partsW} phone />
+        </div>
+      )}
+      {o !== null && board > 0 && (
+        <div style={{ position: "relative", flex: "none" }}>
+          {beside && coin}
+          <WallBoard deck={o.run.deck as unknown as readonly Owned[]} wide={board} next={n > 0} />
+        </div>
+      )}
     </Page>
   );
 }
@@ -498,7 +526,7 @@ function PhoneFix(props: Props) {
       find={(name) => fixCloser(m, name)}
       page={(look) => (
         <Page {...props} region="study" way={back && finish !== undefined ? <Tail><ActionButton actionKey={finish.key} moveOn="back">Back</ActionButton></Tail> : <Actions legal={legal} except={isWork} moveOn={(l) => (l.action.t === "finishStudy" ? "done" : undefined)} />} align={cards.length <= 3 ? "safe center" : "flex-start"} behind={<PlaceBehind o={pageObs(props.model)} w={props.box.size.w} h={props.box.size.h - PHONE_KERB_H} region="study" />}>
-          {study !== null && <WorkAsked study={study} phone />}
+          {study !== null && <WorkAsked study={study} paid={props.model.place ?? null} phone />}
           {o !== null && <FixNotes o={o} phone />}
           <Offered zone={ZONE.fix} size={size} take={LOOK_TAP} onLook={look} cards={cards.map((c) => ({ face: c, key: fixKey(m, c.uid), uid: c.uid, at: fixName(c.uid, workOf(study!)) }))} />
         </Page>

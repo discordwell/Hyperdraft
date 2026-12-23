@@ -82,13 +82,14 @@ describe("T5 r8: the defects this round's lookers found", () => {
 
   // Looker-rules 1: Party Popper drew at the first loud card of any size, so the starter's own Surprise! drew a card
   // almost every turn (LN139, LN297).
-  it("finding 1: Party Popper reads a big card, never the starter's Surprise!", () => {
-    // A3 r1 (B8, TT-0.3): every card of Loud 3 or more draws, worded from its data.
-    expect(moduleRelicText(pack, pack.content.relics[trophyId("popper")]!)).toBe("Every card of Loud 3 or more draws a card as it lands.");
-    const surprise = playKind(handOf(packFight(STARTER, { relics: ["popper"] }), ["surprise"]), "surprise");
-    expect(surprise.lines.filter((l) => l.startsWith("Party Popper"))).toEqual([]);
+  it("finding 1: Party Popper reads a big card, and the starter's Surprise! only as a fight's first", () => {
+    // A3 r1 (B8, TT-0.3): every card of Loud 3 or more draws, worded from its data; since 2026-12-23 a fight's first loud card too.
+    expect(moduleRelicText(pack, pack.content.relics[trophyId("popper")]!)).toBe("Each fight's first card with Loud draws a card, and so does every card of Loud 3 or more.");
+    const surprise = playKind(handOf(packFight(STARTER, { relics: ["popper"] }), ["surprise", "surprise"]), "surprise");
+    expect(surprise.lines.filter((l) => l.startsWith("Party Popper"))).toEqual(["Party Popper: you draw a card."]);
+    expect(playKind(surprise.state, "surprise").lines.filter((l) => l.startsWith("Party Popper"))).toEqual([]);
     // T5 r9 (looker-rules finding 2): nor the kept Hello, Everybody!, now Loud 2; a big card a deck drafts draws.
-    const hello = playKind(handOf(packFight(STARTER, { relics: ["popper"] }), ["hello"]), "hello");
+    const hello = playKind(playKind(handOf(packFight(STARTER, { relics: ["popper"] }), ["surprise", "hello"]), "surprise").state, "hello");
     expect(hello.lines.filter((l) => l.startsWith("Party Popper"))).toEqual([]);
     const scare = playKind(handOf(packFight([...STARTER, "jump_scare"], { relics: ["popper"] }), ["jump_scare"]), "jump_scare");
     expect(scare.lines).toContain("Party Popper: a card of Loud 3 or more, so you draw a card.");
@@ -102,7 +103,7 @@ describe("T5 r8: the defects this round's lookers found", () => {
     expect(pile).not.toContain("Exhausted");
   });
 
-  // Looker-screen S2: the pack stated no intro, so the text game opened on the first fight and Nan and Ruth spoke of the
+  // Looker-screen S2: the pack stated no intro, so the text game opened on the first fight and spoke of the
   // Porter and Ruth cold.
   // A4 r3: the first boss is the Grey Man (LN701).
   // A4 r3: the villain is the Doorman, in the Porter's place (LN696).

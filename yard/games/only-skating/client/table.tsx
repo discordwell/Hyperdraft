@@ -531,6 +531,7 @@ export function standing(enc: EncounterView, v: View | null): readonly EnemyView
  * in as the replay folded it (a Bailiff at her turn's start, a called Trooper), from its arrival on. T7 r2 (looker-screen
  * 3): laid out over the page's observation alone, the Bailiff was drawn only as the replay ended, every figure shrinking
  * in one frame and him standing on the third Trooper; from his arrival he walks into a place the others make for him.
+ * That place is his in the row: the Pay Wagon's men came in behind it and changed over with it as the turn ended.
  */
 export function laidFoes(m: { readonly obs: Observation | null; readonly shown: Observation | null; readonly view: View | null }): EncounterView | null {
   const page = encounterOf(m.shown ?? m.obs);
@@ -538,7 +539,15 @@ export function laidFoes(m: { readonly obs: Observation | null; readonly shown: 
   const newest = encounterOf(m.obs);
   const shown = m.view?.encounter?.enemies ?? [];
   const come = (newest?.enemies ?? []).filter((e) => !page.enemies.some((x) => x.uid === e.uid) && shown.some((x) => x.uid === e.uid));
-  return come.length === 0 ? page : { ...page, enemies: [...page.enemies, ...come] };
+  if (come.length === 0) return page;
+  // Each in his own place of the row: a man called to stand before his caller, or the end of it.
+  const enemies = [...page.enemies];
+  for (const e of [...come].reverse()) {
+    const after = shown.slice(shown.findIndex((x) => x.uid === e.uid) + 1);
+    const at = enemies.findIndex((x) => after.some((y) => y.uid === x.uid));
+    enemies.splice(at < 0 ? enemies.length : at, 0, e);
+  }
+  return { ...page, enemies };
 }
 
 /** The foes of a page as a layout stands them, each with how many chips its plate starts from: its statuses, and what a boss's own rule puts there. */
@@ -823,7 +832,7 @@ export function markChips(mech: FightMech | null, enc: EncounterView): StatusChi
   return [
     // Each chip says its name first, so its line does not (the cold read: "Whistled. Whistled: ...").
     ...(m.grabbedBy === null ? [] : [on("grabbed", `${nameIn(enc, m.grabbedBy)} has you. You land only on him, until he falls or you ride on: that tears you loose, for ${mech.line.tearGrip} Grip or a wipe-out.`)]),
-    ...(m.roped ? [on("roped", "You can't play grinds this turn.")] : []),
+    ...(m.roped ? [on(m.ropedOff === undefined ? "roped" : `no-${m.ropedOff}`, `Roped off. You can't play ${KIND_WORD[m.ropedOff ?? "grind"].many} this turn.`)] : []),
     ...(m.whistled ? [on("whistled", "You can't ride this turn.")] : []),
     ...(m.marked ? [on("marked", "Your next landing is a fifth smaller.")] : []),
     ...(m.heckled ? [on("heckled", `A trick of the same kind as the one before it scores nothing this turn.${mech.line.stale === null ? "" : ` Your last was a ${KIND_WORD[mech.line.stale].one}.`}`)] : []),
@@ -1002,6 +1011,7 @@ const STANDS: Readonly<Record<string, IntentChip["glyph"]>> = {
   at_back: "roped",
   across: "roped",
   behind_pots: "roped",
+  his_only: "roped",
   wet: "wet",
   says_hurt: "letter",
   at_front: "first",
@@ -1019,8 +1029,8 @@ const standsChips = (e: Pick<EnemyView, "traits">): IntentChip[] => (e.traits ??
 const growsChip = (g: FightMech["line"]["grows"][number], times: number): IntentChip => ({
   glyph: "grows",
   n: g.to,
-  times,
-  tip: `Harder every ${g.every ? "turn" : "time"}: ${g.to} next.`,
+  times: g.times ?? times,
+  tip: g.times === undefined ? `Harder every ${g.every ? "turn" : "time"}: ${g.to} next.` : `Ride on now, and its next turn hits you ${g.times === 1 ? "" : `${g.times} times `}for ${g.to}.`,
 });
 
 /** A call for people who are all here already: nobody comes, so it has no sign. */

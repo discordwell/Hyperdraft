@@ -1,4 +1,4 @@
-// The keys that play a card of the hand (ui/hand/keys.ts), on a hand of five places.
+// The keys that play a card of a hand a game draws itself (src/ui/hand/keys.ts), by the shared hand's own rule.
 
 import { describe, expect, it } from "vitest";
 import type { ActionKey } from "../src/game.ts";

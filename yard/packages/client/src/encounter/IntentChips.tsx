@@ -18,17 +18,20 @@
 
 import type { EnemyUid, IntentView, Statuses } from "@yard/core";
 import type { HTMLAttributes, ReactNode } from "react";
-import { useLayoutEffect, useRef, useState } from "react";
+import { useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
 import { useSnap, useStore } from "../shared/app/context.tsx";
 import type { ChipSlot } from "../shared/layout/encounter.ts";
 import { EnemyFace } from "../shared/ui/Face.tsx";
-import { MarkChip, StatusChip, SymChip } from "../shared/ui/Sym.tsx";
+import { MarkChip, StatusChip, Sym, SymChip } from "../shared/ui/Sym.tsx";
 import { useFontsIn } from "../shared/ui/fonts.ts";
 import { useTip } from "../shared/ui/Tip.tsx";
 import { tapScale } from "../shared/ui/TapPad.tsx";
 import { STATUS_SYMBOL } from "../shared/theme/symbols.ts";
+import { along } from "./Along.tsx";
 import type { Chip } from "./chips.ts";
 import { HIDDEN_CHIP, JUST_IN_TIP, intentChips, nextTurnChips } from "./chips.ts";
+import type { Deed } from "./fx/fx.ts";
+import { fxOf } from "./fx/fx.ts";
 import type { EncounterModel } from "./model.ts";
 import { stepsOf } from "./beats.ts";
 import type { Aim } from "./targeting.ts";
@@ -63,10 +66,17 @@ function rowIntent(m: EncounterModel, uid: number, plan: ScreenPlan | null, pres
   return { intent: plannedIntent(plan, actor), statuses: actor.statuses ?? statuses, acts: !plan.staged || actor.acts, justIn: actor.justIn };
 }
 
+/** What everybody who acts as this turn ends will do, but for whoever is just in; nothing while intents are hidden. */
+export const comingMoves = (m: EncounterModel, plan: ScreenPlan | null, presented: ReadonlyMap<string, IntentView | null>): (IntentView | null)[] =>
+  m.enc.intentsHidden ? [] : m.enc.enemies.map((e) => rowIntent(m, e.uid, plan, presented)).map((r) => (r.justIn ? null : r.intent));
+
 export function IntentRow(props: { readonly m: EncounterModel; readonly aim: Aim; readonly uid: number; readonly slot: ChipSlot; readonly plan: ScreenPlan | null; readonly reduced: boolean }) {
   const snap = useSnap();
   const store = useStore();
   const { m, uid, slot } = props;
+  const fx = fxOf(store);
+  const became = (): Deed | null => fx.deed(uid);
+  const deed = useSyncExternalStore(fx.subscribe, became, became);
   const { intent, statuses, acts, justIn } = rowIntent(m, uid, props.plan, snap.intents);
   const steps = stepsOf(m.enc.beats);
   const ctx = { actor: statuses, you: m.pv.statuses, meter: m.enc.meter, steps };
@@ -88,6 +98,8 @@ export function IntentRow(props: { readonly m: EncounterModel; readonly aim: Aim
       justIn={justIn}
       row={{
         "data-intent-of": uid,
+        ...along(uid),
+        "data-deed": deed ?? undefined,
         "data-nothing": intent?.nothing ?? undefined,
         "aria-label": said,
         // While aiming, or with a card raised, pressing a chip plays on its enemy; aiming, pointing at it moves the aim (SPEC §6.2); the plate is the
@@ -172,7 +184,7 @@ export function ChipRow(props: { readonly m: EncounterModel; readonly chips: rea
         gap: GAP * u,
         transform: placed && fit.k < 1 ? `scale(${fit.k})` : undefined,
         ...(placed ? tapScale(fit.k) : {}),
-        transformOrigin: "0 100%",
+        transformOrigin: placed && fit.k < 1 ? "0 100%" : "50% 100%",
         visibility: placed ? "visible" : "hidden",
         zIndex: "var(--z-live)",
         cursor: props.cursor,
@@ -201,6 +213,9 @@ export function IntentChip(props: { readonly chip: Chip; readonly u: number; rea
   const { chip: c, u } = props;
   // While aiming, a finger's tap on a chip plays on its enemy, as its row's click does; its words open on a hold.
   const tip = useTip(c.tip, { reduced: props.reduced, holderClicks: props.presses === true, ...(props.acts === true ? { acts: true } : {}) });
+  const said = `${c.sym} ${c.times ?? ""} ${c.n ?? ""}`;
+  const [shows, setShows] = useState({ said, sym: c.sym, changed: 0 });
+  if (shows.said !== said) setShows({ said, sym: c.sym, changed: shows.sym === c.sym ? shows.changed + 1 : 0 });
   const label = `${c.tip.title}. ${c.tip.line}${c.tip.math != null ? ` ${c.tip.math}` : ""}`;
   return (
     <SymChip
@@ -225,12 +240,18 @@ export function IntentChip(props: { readonly chip: Chip; readonly u: number; rea
       attrs={{
         ...tip,
         "data-chip-sym": c.sym,
+        "data-ticks": shows.changed === 0 ? undefined : shows.changed % 2 === 1 ? "odd" : "even",
         "data-chip-n": c.n ?? undefined,
         "data-chip-hit": c.hit?.perHit,
         "data-chip-hits": c.hit?.hits,
         "data-chip-later": props.later === true ? "true" : undefined,
       }}
     >
+      {c.takes?.map((s) => (
+        <span key={s} data-takes={s} style={{ marginLeft: 3 * u, display: "inline-flex" }}>
+          <Sym name={s} size={22 * u} />
+        </span>
+      ))}
       {c.riders.map((r) => (
         <span key={r.status} data-rider={r.status} style={{ marginLeft: 4 * u, display: "inline-flex" }}>
           <StatusChip sym={STATUS_SYMBOL[r.status]} n={r.stacks} kind="hurt" label={`${r.stacks} ${r.status} on you`} scale={u * 1.15} />

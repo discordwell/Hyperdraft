@@ -62,9 +62,9 @@ export function grow(es: EncSim, s: FallState, f: Follower, n: number, cause: Ca
 /** No number of a creature's passes this, so a doubling of doublings stays a whole number. */
 export const MOST = 10_000_000;
 
-/** What each kept trick that makes a Vent burn hotter counts before it: the food burned this turn, or this fight. */
+/** What each kept trick, and the Warm Stone, that makes a Vent burn hotter counts before it: the food burned this turn, or this fight. */
 function smokers(es: EncSim, s: FallState): readonly number[] {
-  const out: number[] = [];
+  const out: number[] = keepsakeStatic(es, s, "smoker") > 0 ? [s.ledger.turn.burned] : [];
   for (const k of s.kept) {
     const smokes = keptWords(es, k).armed?.["smoker"];
     if (smokes === undefined) continue;
@@ -82,11 +82,8 @@ export function vent(es: EncSim, s: FallState, n: number, cause: Cause): number 
   const burned = Math.min(n, s.fall);
   if (burned <= 0) return 0;
   s.fall -= burned;
-  const each = fallTuning(es.game).vent + keepsakeStatic(es, s, "vent_more");
-  let damage = burned * each;
-  if (s.kept.length > 0) {
-    for (const before of smokers(es, s)) damage += burned * before + (burned * (burned - 1)) / 2;
-  }
+  let damage = burned * fallTuning(es.game).vent;
+  for (const before of smokers(es, s)) damage += burned * before + (burned * (burned - 1)) / 2;
   if (owns(es.run, "black_smoker")) s.flags[BURNED] = (s.flags[BURNED] ?? 0) + burned;
   tell(es, s, FALL_EV.vent, burned, { cause });
   hit(es, s, "hunter", damage, cause);

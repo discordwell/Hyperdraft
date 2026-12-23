@@ -117,13 +117,16 @@ const SHADE = { wide: { tall: 0.17, dark: 0.62 }, foot: { tall: 0.062, dark: 0.9
 type Stage = { readonly renderer: THREE.WebGLRenderer; readonly actors: THREE.Scene; readonly camera: THREE.OrthographicCamera };
 /** What the stage has of its lamp, frame by frame. */
 export interface Keyed {
-  /** Lays each one's shadows on the floor under it, as it stands or lies now. */
+  /** How much of the light the shell puts behind each figure is left. */
+  readonly glow: number;
+  /** Lays each one's shadows on the floor under it, as it stands or lies now; none under one that is not seen. */
   lay(cast: readonly Standing[]): void;
   /**
-   * Has the shadows of this frame drawn. One that is part way to nothing is drawn apart from the rest (faint.ts), and
-   * the lamp would not see it then: where there is one, everybody is drawn once before into a corner that is wiped.
+   * Has the shadows of this frame drawn, with everybody who stands in it. Whoever is drawn apart from the rest (one part
+   * way to nothing, faint.ts; one who goes out before the page's own drawings, scene.tsx `drawFront`) would be alone in the
+   * lamp's sight then: where there is one (`apart`), everybody is drawn once before into a corner that is wiped.
    */
-  shadows(faint: boolean, phone: boolean): void;
+  shadows(apart: boolean, phone: boolean): void;
   /** Round the figures alone: the place keeps its own tones. */
   figures(on: boolean): void;
   destroy(): void;
@@ -210,7 +213,6 @@ function stand({ renderer, actors, camera }: Stage, lit: Lit): Keyed {
         spot.position.set(at + across, 0.002, 0.001);
         spot.material.opacity = SHADE.foot.dark * thin * (1 - over);
       }
-      f.halo.material.opacity *= lit.glow;
     }
   }
   function drop(f: Standing, g: Ground): void {
@@ -220,8 +222,9 @@ function stand({ renderer, actors, camera }: Stage, lit: Lit): Keyed {
   }
 
   return {
+    glow: lit.glow,
     lay,
-    shadows(faint, phone) {
+    shadows(apart, phone) {
       if (camera.right !== wide || small !== phone) {
         wide = camera.right;
         const c = key.shadow.camera;
@@ -235,7 +238,7 @@ function stand({ renderer, actors, camera }: Stage, lit: Lit): Keyed {
         }
       }
       renderer.shadowMap.needsUpdate = true;
-      if (!faint) return;
+      if (!apart) return;
       renderer.setScissor(0, 0, 1, 1);
       renderer.setScissorTest(true);
       this.figures(true);

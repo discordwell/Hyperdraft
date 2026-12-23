@@ -119,6 +119,8 @@ type PointerAt = { readonly pointerType: string; readonly clientX: number; reado
 
 /** Hover opens after this, long-press after that (ui-v2 section 9). */
 export const TIP_HOVER_MS = 250;
+/** A card of the hand answers the pointer by standing up, so its words come later: he reads the card first. */
+export const TIP_HAND_MS = 400;
 export const TIP_PRESS_MS = 400;
 
 /** How far a finger may move, in the window's px, and still be a tap or a hold (touch rule 2: a moved press is no hold). */
@@ -211,6 +213,10 @@ export class Tips {
   private last: { readonly x: number; readonly y: number } | null = null;
   /** A card is carried by the pointer (`lifted`): no hover opens and no right click holds until it is let go. */
   private carrying = false;
+  /** The anchors a card was let go over: he put it there, so they say nothing until the mouse has left them. */
+  private dropped = new Set<number>();
+  /** The anchors that say nothing while a deed is played over them (`hush`). */
+  private hushed: string | null = null;
   /** The explanations open inside the held one, depth 2 then 3 (`goIn`); empty unless the one open is held. */
   private inner: Open[] = [];
   /** The chain as last drawn (a stable value for React between changes). */
@@ -556,8 +562,14 @@ export class Tips {
    * wherever it lands: on the anchor, or on the explanation standing under the finger (its Wiki control).
    */
   private released(e: TouchAt & { readonly pointerType: string }): void {
+    const dropped = this.carrying;
     this.carrying = false;
-    if (e.pointerType === "mouse") return;
+    if (e.pointerType === "mouse") {
+      if (!dropped) return;
+      this.dropped = new Set(this.hovered.map((h) => h.id));
+      this.disarm();
+      return;
+    }
     this.touchUp(e);
     if (this.heldPress !== null && this.heldPress === e.pointerId && this.on.win !== null) swallowReleaseClick(this.on.win);
     this.fingerDown = this.heldPress = null;
@@ -651,6 +663,7 @@ export class Tips {
    * the outer's opens again as a hover does, on the mouse's move.
    */
   unhover(id: number): void {
+    this.dropped.delete(id);
     this.hovered = this.hovered.filter((x) => x.id !== id && x.el.isConnected);
     this.disarm();
     if (this.open?.pinned !== true) this.hide(id);
@@ -661,14 +674,23 @@ export class Tips {
     this.disarm();
     const show = () => {
       // The page took the element away while its tooltip waited: it opens none. Nor over a held one or a carried card.
-      if (h.el.isConnected && this.open?.pinned !== true && !this.carrying) this.show(h.id, h.words(), h.anchor(), false, h.el);
+      if (this.quiet(h.el)) this.waiting = h.id;
+      else if (h.el.isConnected && this.open?.pinned !== true && !this.carrying && !this.dropped.has(h.id)) this.show(h.id, h.words(), h.anchor(), false, h.el);
     };
     if (h.reduced) show();
     else
       this.hoverTimer = setTimeout(() => {
         this.hoverTimer = null;
         show();
-      }, TIP_HOVER_MS);
+      }, h.el.closest?.("[data-hand-uid]") == null ? TIP_HOVER_MS : TIP_HAND_MS);
+  }
+  /** While `anchors` (a selector) is set, nothing in them opens by hovering, and what one of them has open closes: a deed is played there, and he looks at it. */
+  hush(anchors: string | null): void {
+    this.hushed = anchors;
+    if (this.open !== null && !this.open.pinned && this.quiet(this.open.from ?? this.open.el)) this.clear();
+  }
+  private quiet(el: HTMLElement): boolean {
+    return this.hushed !== null && el.closest?.(this.hushed) != null;
   }
   private disarm(): void {
     if (this.hoverTimer !== null) clearTimeout(this.hoverTimer);

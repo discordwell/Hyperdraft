@@ -16,12 +16,19 @@ import { StoreContext } from "../../../../packages/shell/src/app/context.tsx";
 import { Store } from "../../../../packages/shell/src/app/store.ts";
 import { boxFor } from "../../../../packages/shell/src/layout/screens.ts";
 import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixture/replayer.ts";
+import { valueField } from "../../../../packages/shell/src/ui/plate/PlateParts.tsx";
 import { game } from "../../content/index.ts";
+import { CARD_KEYS, fight } from "../../content/keys.ts";
+import { blessingDef } from "../../mechanics/debt/blessings.ts";
+import type { BlessingId } from "../../mechanics/types.ts";
+import { BLESSINGS } from "../../mechanics/types.ts";
+import { edit, fightOf, lineIn } from "../../test/helpers/fight.ts";
+import { tricksFor } from "../../test/helpers/spots.ts";
 import client from "../index.tsx";
 import { UNSURE } from "../num.tsx";
 import type { Shape } from "../shape.tsx";
-import { VALUE } from "../shape.tsx";
-import { ahead, numbersOf, playLooked, played } from "../would.ts";
+import { FIG, VALUE } from "../shape.tsx";
+import { ahead, healthOfAll, numbersOf, playLooked, played } from "../would.ts";
 
 const engine = client.engine;
 
@@ -98,6 +105,50 @@ describe("a card's numbers before it is played", () => {
   });
 });
 
+/** Two up, a line of two tricks and Grip in her hands (The Play, Again: a landing then costs her health), these gifts held, Blood Tape on her board, and this card alone in her hand. */
+function holding(card: string, gifts: readonly BlessingId[]): GameState {
+  const s = fightOf(game, fight("a3-rewrite"), [card, "ollie", "five_o", "nose_grab", "ollie_flip", "ollie"], { difficulty: "hard", act: 3, hp: 60, parts: ["blood_tape"], debt: (r) => ({ ...r, blessings: gifts.map((id, i) => ({ id, god: blessingDef(id).god, act: 1, debt: i + 1 })) }) });
+  return edit(game, tricksFor(s, [[9, "grind"], [9, "spin"]]), (es) => {
+    lineIn(game, es.state).grip = 2;
+    const p = es.enc.piles;
+    const all = [...p.hand.map((h) => h.uid), ...p.window, ...p.unseen, ...p.discard];
+    const uid = all.find((u) => es.run.deck[u]?.card === (card as never))!;
+    es.enc.piles = { ...p, hand: [{ uid, paired: false }], window: [], unseen: all.filter((u) => u !== uid), discard: [] };
+  });
+}
+
+describe("what a card takes of her health as it is played", () => {
+  // Regression (2026-12-23, a stranger on Hard): Sticky Feet, Body Armour, Ollie 180, Hospital Flip and Stomp took 4 to 8
+  // health as they were played, a gift's price or a room's, and her plate said nothing of it before.
+  it("is what the rule takes, for every card with every gift, and is known of one that could be for any of them", () => {
+    let [plain, takes, aimed] = [0, 0, 0];
+    // Every card with none of them and with all, and every gift by itself with a card of each kind and the one that lands.
+    const each = ["ollie_180", "five_o", "nose_grab", "ollie_flip", "stomp"];
+    for (const card of CARD_KEYS)
+      for (const gifts of [[], BLESSINGS, ...(each.includes(card) ? BLESSINGS.map((g) => [g]) : [])]) {
+        const state = holding(card, gifts);
+        const all = plays(state).map((p) => ({ p, then: played(state, p.key), left: after(state, p.key).run.hp }));
+        for (const { p, then, left } of all) {
+          if (then !== null && then.hp === UNSURE) continue;
+          expect(then?.hp, `${card} with ${gifts.join()}: ${p.key}`).toBe(left);
+          plain++;
+          if (left < state.run.hp) takes++;
+        }
+        if (all.length > 1 && all.every((x) => x.left === all[0]!.left && x.then?.hp !== UNSURE)) {
+          expect(healthOfAll(all.map((x) => x.then)), `${card} with ${gifts.join()}, over nobody yet`).toBe(all[0]!.left);
+          aimed++;
+        }
+      }
+    expect(plain).toBeGreaterThan(CARD_KEYS.length);
+    expect([takes > 10, aimed > 2]).toEqual([true, true]);
+  });
+  it("is told of the last of it too", () => {
+    const dies = CARD_KEYS.map((c) => holding(c, [])).map((x) => ({ ...x, run: { ...x.run, hp: 1 } })).flatMap((x) => plays(x).map((p) => ({ x, p }))).find(({ x, p }) => after(x, p.key).run.hp <= 0);
+    expect(dies, "a card that would end her").toBeDefined();
+    expect(played(dies!.x, dies!.p.key)?.hp).toBe(0);
+  });
+});
+
 // ---- the page ---------------------------------------------------------------------------------------------------------------
 
 /** The page of a fight at rest, with a card picked up; its hand has been worked out. */
@@ -124,7 +175,7 @@ const written = (html: string) =>
   new Map([...html.matchAll(/data-value-of="([^"]+)"[^>]*>([^<]*)<\/span>(?:<span aria-hidden="true" data-would="([^"]*)")?/g)].map((m) => [m[1]!, { is: m[2]!, would: m[3] }]));
 
 /** The numbers a card's play can change that the page writes one by one. */
-const CARD_CHANGES = (name: string): boolean => [VALUE.energy, VALUE.draw, VALUE.line, VALUE.linePlain, VALUE.grip, VALUE.closing, VALUE.held, VALUE.sand, VALUE.landsThing].includes(name as never) || /^(bar|lands):/.test(name);
+const CARD_CHANGES = (name: string): boolean => [valueField.hp(FIG.hero), VALUE.energy, VALUE.draw, VALUE.line, VALUE.linePlain, VALUE.grip, VALUE.closing, VALUE.held, VALUE.sand, VALUE.landsThing].includes(name as never) || /^(bar|lands):/.test(name);
 
 describe.each([
   { form: "the desk", phone: false },
@@ -174,6 +225,20 @@ describe.each([
     expect(looked.match(/data-would-land=/g)).toHaveLength(comes(first.key).length);
     expect(looked).toContain(`data-would="${String(played(state, first.key)!.block)}"`);
     expect(await page(state, phone, null)).not.toContain("data-would-land");
+  });
+
+  it("shows her health with a card that costs her some", async () => {
+    let seen = 0;
+    for (const card of CARD_KEYS) {
+      const state = holding(card, ["bloodIn"]);
+      const [p, ...more] = plays(state);
+      if (p === undefined || more.length > 0 || seen >= 3) continue;
+      const left = after(state, p.key).run.hp;
+      if (left >= state.run.hp) continue;
+      expect(written(await page(state, phone, p.card)).get(valueField.hp(FIG.hero)), card).toEqual({ is: String(state.run.hp), would: String(left) });
+      seen++;
+    }
+    expect(seen).toBeGreaterThan(0);
   });
 
   it("comes in over 90 ms, and at once with motion off", async () => {

@@ -115,15 +115,19 @@ export function Study(props: { readonly look?: Observation; readonly frame: Fram
   const slots = obs.run.deck.filter((c) => upgrades.has(c.uid) || ticked.has(c.uid)).map((c) => ({ uid: c.uid as number, up: upgrades.get(c.uid) ?? null }));
   const picked = snap.pickedUp === null ? undefined : slots.map(({ uid, up }) => ({ key: keyOf(obs, "upgrade", (a) => a.card === uid), up, now: deck.get(uid)! })).find((x): x is typeof x & { key: string } => x.key === snap.pickedUp);
   return (
-    <RunScreen region="study">
-      <div className="room-pic" data-room={STUDY_ROOM} style={spare(props.frame) > 0 ? DESK_TO_THE_EDGES : undefined}>
-        <Art assetKey={STUDY_ROOM} act={act} fit="cover" />
-      </div>
+    <RunScreen
+      region="study"
+      behind={
+        <div className="room-pic" data-room={STUDY_ROOM} style={spare(props.frame) > 0 ? DESK_TO_THE_EDGES : undefined}>
+          <Art assetKey={STUDY_ROOM} act={act} fit="cover" />
+        </div>
+      }
+    >
       <div className="col" style={{ position: "absolute", inset: 0, gap: 0 }}>
         <header className="row study-head">
           {/* No heading (the words table, 2026-12-09): the lamp-lit desk says where you are. */}
           {/* Those left and those done this visit: the base economy's count is not the visit's when a relic moves it (screen look 5, defect 2). */}
-          {!closed && <CountPips on={s.left} of={s.left + done.length} tip={{ page: "t:study", title: `${s.left} ${s.left === 1 ? "upgrade" : "upgrades"} left`, line: "Press a card to see it large. A second press upgrades it." }} data={{ left: s.left }} />}
+          {!closed && <CountPips sym="upgrade" on={s.left} of={s.left + done.length} tip={{ page: "t:study", title: `${s.left} ${s.left === 1 ? "upgrade" : "upgrades"} left`, line: "Press a card to see it large. A second press upgrades it." }} data={{ left: s.left }} />}
           <DayMark off="study" taken={!look} />
           <span style={{ flex: 1 }} />
           {look ? <LookBack /> : <Done actionKey={keyOf(obs, "finishStudy")} left={s.left} />}

@@ -56,17 +56,18 @@ export function fieldPick(es: EncSim, place: number): CardUid | null {
   return rollFrom(es.run, rngKeys.handPick(es.enc.key, es.enc.turn, place), hand, String) ?? null;
 }
 
-/** As a card is done: under a field of k, the k-th, 2k-th, ... card played this turn discards one card from his hand at random. */
-export function fieldAfterCard(es: EncSim): void {
-  if (es.enc.outcome !== null) return;
+/** As a card is done: under a field of k, the k-th, 2k-th, ... card played this turn discards one card from his hand at random. The card, or null for none. */
+export function fieldAfterCard(es: EncSim): CardUid | null {
+  if (es.enc.outcome !== null) return null;
   const on = fieldOn(es);
-  if (on === null) return;
+  if (on === null) return null;
   const place = es.enc.turnState.played + 1;
-  if (place % on.every !== 0) return;
+  if (place % on.every !== 0) return null;
   const pick = fieldPick(es, place);
-  if (pick === null) return;
+  if (pick === null) return null;
   const name = defOf(es.game, es.run, pick).name;
   toDiscard(es, pick);
   emitMech(es, CAGE, "field", 1, () => fieldLine(name), { card: pick });
   if (on.block > 0) addBlock(es, { unit: "player" }, on.block);
+  return pick;
 }

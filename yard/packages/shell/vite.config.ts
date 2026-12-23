@@ -10,6 +10,7 @@ import react from "@vitejs/plugin-react";
 import type { Manifest } from "../core/node/manifest.ts";
 import { readManifest } from "../core/node/manifest.ts";
 import { hasPlan, shellModule, termsFile, termsModule } from "./bin/build.ts";
+import { buildFile } from "./node/build-file.ts";
 import { homeScreen } from "./node/home-screen.ts";
 import type { IconInks } from "./node/icons.ts";
 import { yardChecks } from "./node/checks.ts";
@@ -19,8 +20,6 @@ import { yardPack } from "./node/pack.ts";
 import type { Copies } from "./node/pictures.ts";
 import { picturesCache, yardPictures } from "./node/pictures.ts";
 import { yardTerms } from "./node/terms.ts";
-import type { BuildFile } from "./src/app/build.ts";
-import { BUILD_FILE } from "./src/app/build.ts";
 import type { SentTable } from "./src/art/sent.ts";
 import type { SkinSet } from "./src/game.ts";
 
@@ -32,24 +31,6 @@ const manifest = readManifest(game.id);
 /** `virtual:yard-game` is the game's client module. */
 function yardGame(module: string): Plugin {
   return { name: "yard-game", enforce: "pre", resolveId: (id) => (id === "virtual:yard-game" ? module : null) };
-}
-
-/**
- * The commit the build is made from, written beside the page as `build.json` (src/app/build.ts reads it as the page
- * starts), never into the bundle: the bundle's hashes, so the page and the build's id (loops/facts.ts `buildId`), are
- * then of the source alone, and two builds of one source have one id whatever the commit or the tree's state. With the
- * commit in the bundle, every commit and every tracked change anywhere under yard/ made a new id (the HG check saw two
- * ids for one source: one build of a dirty tree, one of a clean), and a gate after any merge made its records again.
- * Beside it the page's first script, by which a page left open finds a newer build at its address (src/app/newest.ts).
- */
-function buildFile(commit: string | null): Plugin {
-  return {
-    name: "yard-build-file",
-    generateBundle(_, bundle) {
-      const page = Object.values(bundle).find((f) => f.type === "chunk" && f.isEntry)?.fileName ?? null;
-      this.emitFile({ type: "asset", fileName: BUILD_FILE, source: `${JSON.stringify({ commit, page } satisfies BuildFile)}\n` });
-    },
-  };
 }
 
 /** The colours the home screen's icons are drawn in: the game's first skin's. */

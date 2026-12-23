@@ -1,11 +1,12 @@
 // The only element that sends an action (SPEC §6.13, §14.1): a real <button> carrying the legal action's key and its
-// name, enabled exactly while the page that stands offers the key (app/store.ts `offers`). A press sends the key through the one input path (game.ts `Input`
-// act), which reads it again against the state.
+// name, enabled exactly while the page it stands on offers the key (store.ts `Snapshot.offered`). A press sends the key
+// through the one input path (game.ts `Input` act), which reads it again against the state.
 
 import type { ButtonHTMLAttributes, CSSProperties, MouseEvent, ReactNode, Ref } from "react";
 import type { ActionKey } from "../game.ts";
 import { useSnap, useStore } from "../app/context.tsx";
 import type { TipProps, TipWords } from "./Tip.tsx";
+import { whyNot } from "./refused.ts";
 import { byPointer, useTip } from "./Tip.tsx";
 import { openWhy } from "../wiki/store.ts";
 
@@ -16,6 +17,8 @@ export function ActionButton(props: {
   readonly children: ReactNode;
   /** Shown under a disabled control. */
   readonly reason?: string | undefined;
+  /** The reason in a word or two ("9 short"): said where it is pressed while it takes no press (ui/refused.ts), and the press opens nothing. */
+  readonly short?: string | null | undefined;
   readonly danger?: boolean | undefined;
   readonly className?: string | undefined;
   readonly style?: CSSProperties | undefined;
@@ -38,13 +41,13 @@ export function ActionButton(props: {
 }) {
   const store = useStore();
   // Read through the snapshot, so the button draws again when what the page offers changes.
-  const { offers } = useSnap();
+  const { offered } = useSnap();
   const key = props.actionKey;
-  const legal = key !== null && offers.some((l) => l.key === key);
+  const legal = key !== null && offered.some((l) => l.key === key);
   const name = key !== null && legal ? store.nameOf(key) : undefined;
   const said = useTip({ title: name ?? props.reason ?? "", line: "" });
   const own = props.tip === null ? undefined : (props.tip ?? (name !== undefined || props.reason !== undefined ? said : undefined));
-  // A disabled control's reason, read by a finger (touch rule 4): its native `title` and a hover never reach one. A tap
+  // A disabled control's reason, read by a finger (touch rule 4): a hover never reaches one. A tap
   // on it opens the control's words with the reason under them (a disabled control acts on no tap, Tip.tsx `actsOf`).
   const whyTitle = own?.["data-tip"] || (props.reason ?? "");
   // For a game that gives its terms, the reason's popout offers Why?: the game's wiki, the reason at once and on the
@@ -57,6 +60,7 @@ export function ActionButton(props: {
     <button
       type="button"
       {...tip}
+      {...(legal ? {} : whyNot(props.short))}
       {...props.attrs}
       className={props.className}
       style={props.style}
@@ -67,7 +71,7 @@ export function ActionButton(props: {
       data-move-on={props.moveOn}
       aria-label={props.label ?? name}
       disabled={!legal}
-      title={!legal ? props.reason : undefined}
+      aria-description={!legal ? props.reason : undefined}
       onClick={(event) => {
         if (key === null || (props.keyboardOnly && event.detail !== 0)) return;
         props.onPressed?.();
