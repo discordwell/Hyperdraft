@@ -102,13 +102,18 @@ export function willMiss(es: EncSim, uid: CardUid): boolean {
   return inHand(es, uid)?.miss === true && missPaidExtra(es) === null;
 }
 
-/** Rule 15 with Iron Liver: the energy playing this hand card costs now, less what a module takes off (`Mechanic.costLess`), never below 0. */
+/** Rule 15 with Iron Liver: the points this hand card costs now, less what a module takes off (`Mechanic.costLess`), never below 0, whatever a deal makes of a point. */
+export function costPoints(es: EncSim, uid: CardUid, face: CardFace): number {
+  // It came back from whoever held it (engine/taken.ts).
+  if (inHand(es, uid)?.free === true) return 0;
+  return Math.max(0, mechCosts(es, uid, face) - mechCostLess(es, uid, face)) + (inHand(es, uid)?.miss === true ? (missPaidExtra(es) ?? 0) : 0);
+}
+
+/** What playing this hand card takes from the player now: a point is 1 energy, and a deal may make it gold (`goldForEnergy`) or nothing (`playsFree`). */
 export function playCost(es: EncSim, uid: CardUid, face: CardFace): number {
   // X4b: a game with no energy pool plays its cards free of energy (chassis.ts hasEnergyPool).
   if (!hasEnergyPool(es.game) || dealRule(es.game, "playsFree") === true) return 0;
-  // It came back from whoever held it (engine/taken.ts).
-  if (inHand(es, uid)?.free === true) return 0;
-  return pointOf(es.game) * (Math.max(0, mechCosts(es, uid, face) - mechCostLess(es, uid, face)) + (inHand(es, uid)?.miss === true ? (missPaidExtra(es) ?? 0) : 0));
+  return pointOf(es.game) * costPoints(es, uid, face);
 }
 
 /** Rule 168 with Rosa's Tab (part 4 V34c): whether a card with dead symbols may be spent, as 1 wild. */

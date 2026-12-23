@@ -240,6 +240,16 @@ describe("Fingers Farrow", () => {
     expect(observe(free, s).screen).toMatchObject({ hand: [{ why: null }, { why: null }, { why: null }] });
   });
 
+  // Lot Thirty-One must be followed, and there a card you spend pays what it costs. Free, no card paid anything.
+  it.each(["fingers-farrow", "big-sal"])("under %s a card is worth at the auction what it is worth in any run", (id) => {
+    const lot = (game: Game) => {
+      const v = observe(game, start(game, { case: "lot_thirty_one", deck: ["jab", "rough_up", "duck", "gumshoe"] })).screen;
+      return v.view === "encounter" ? v.hand.map((c) => c.symbols.length).sort() : null;
+    };
+    expect(lot(withNamedTuning(shipped, `deal-${id}`))).toEqual(lot(shipped));
+    expect(lot(shipped)).toEqual([1, 1, 1, 2]);
+  });
+
   it.each(["fingers-farrow", "big-sal"])("under %s nothing on offer counts the energy that is left", (id) => {
     const g = gameOf(opened(id));
     const counts = [...Object.values(content.cards), ...Object.values(content.relics)].filter((d) => JSON.stringify(d).includes('"count":"energy"')).map((d) => d.id);
