@@ -74,13 +74,21 @@ export function mount(layers: HTMLElement, page: HTMLElement, o: Omit<Options, "
   let read = false;
   /** Where the line stands. There it stays while it says the same in the same turn, whatever moves a little beside it (asked for so by the lead, 2026-12-23). Only another act may bring something under it. */
   let stood: (Lay & { readonly says: string; readonly acts: number }) | null = null;
+  /** The widths a note may have, the best one first: two or three lines, one long one, or a narrow column. */
+  const WIDE = [330, 640, 230] as const;
+  let shapes: { readonly says: string; readonly all: readonly { readonly w: number; readonly h: number }[] } | null = null, shape = 0;
+  /** Where it lies on nothing, in the shape that has room there. None: it waits. */
+  const clear = (at: Parameters<Stage["notes"]>[0], had: Spot | null): (Spot & { readonly clear: boolean }) | null => {
+    const says = `${innerWidth} ${innerHeight} ${note.textContent}`; if (shapes?.says !== says) shapes = { says, all: WIDE.map((w) => { note.style.maxWidth = `${w}px`; return { w: note.offsetWidth, h: note.offsetHeight }; }) };
+    const p = stage.notes(at, shapes.all, had === null ? null : { x: had.x, y: had.y, nth: shape }); if (p === null) return null; shape = p.nth; note.style.maxWidth = `${WIDE[shape]}px`; return { x: p.x, y: p.y, clear: true };
+  };
   const stage = new Stage(host, { ...o, tell, note(what) {
     note.style.visibility = what === null ? "hidden" : "visible";
     if (what === null) return false;
     if (note.textContent !== what.text) note.textContent = what.text;
     const says = `${what.turn} ${innerWidth} ${innerHeight} ${what.text}`, had = stood?.says === says ? still(stood, what.at) : null;
     if (had === null || (!what.moving && stood?.acts !== what.acts)) {
-      const p = what.shy && what.moving ? null : stage.beside(what.at, note.offsetWidth, note.offsetHeight, stage.readable, had);
+      const p = what.shy && what.moving ? null : (stage.clears ? clear(what.at, had) : null) ?? (stage.clears && what.shy ? null : stage.beside(what.at, note.offsetWidth, note.offsetHeight, stage.readable, had));
       // A lesson never lies on a number: it waits until there is room.
       if (p === null || (what.shy && !p.clear)) { stood = null; note.style.visibility = "hidden"; return false; }
       stood = { x: p.x, y: p.y, by: { x: what.at.x, y: what.at.y }, says, acts: what.moving ? NaN : what.acts };

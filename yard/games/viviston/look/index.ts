@@ -49,13 +49,13 @@ const drawn = () => (FLANK.bays === undefined ? import('./arms.ts') : import('./
 function armsIn(host: HTMLElement): Arms {
   const behind = canvas(), front = canvas(); /* what lies behind a held thing lies behind all things of the fight */ host.prepend(behind); host.append(front);
   let it: Arms | null = null, size: Parameters<Arms['size']> | null = null, last: Parameters<Arms['draw']> | null = null, gone = false;
-  // The shields are nobody's body: they are drawn as before, over the arms, and made after her and them or when there is one to draw, for making them holds the page up (measured 2026-12-23). None: there is no WebGL here.
+  // The shields are nobody's body: they are drawn as before, over the arms, and only a page that has one takes their drawing; that is made ready after her and them, for it holds the page up (measured 2026-12-23: on the reward page the hands came four seconds after their words, for a second one was made there). Null: there is no WebGL here.
   let shields: Covers | null | undefined;
   const cover = (): void => {
     if (shields !== undefined || gone) return;
     try { shields = takeCovers(host, 'hff-arms'); /* before what was laid over the arms since */ front.after(host.lastElementChild!); if (size !== null) shields.size(...size); } catch (e) { shields = null; console.warn('no shield can be drawn here', e); }
   };
-  void drawn().then(async (m) => { it = await m.armsOn(behind, front); if (gone) return it.dispose(); if (size !== null) it.size(...size); /* a page that stands still asks only once */ if (last !== null) it.draw(...last); front.dataset['arms'] = 'there'; await stands; if (!gone) await coversOpen(); cover(); }, (e: unknown) => console.warn('her arms did not come', e));
+  void drawn().then(async (m) => { it = await m.armsOn(behind, front); if (gone) return it.dispose(); if (size !== null) it.size(...size); /* a page that stands still asks only once */ if (last !== null) it.draw(...last); front.dataset['arms'] = 'there'; await stands; if (!gone) await coversOpen(); }, (e: unknown) => console.warn('her arms did not come', e));
   return {
     draw(arms, now, calm, over) { last = [arms, now, calm, over]; atWork.arms = arms; it?.draw(arms, now, calm); if (over !== undefined && over.length > 0) cover(); shields?.draw(over ?? [], now, calm); },
     there: () => it !== null, web: (id) => it?.web?.(id) ?? null, heel: (id) => it?.heel?.(id) ?? null, ends: (id) => it?.ends?.(id) ?? null,
