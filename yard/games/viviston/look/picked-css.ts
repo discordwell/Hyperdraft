@@ -9,7 +9,7 @@ export const LOOK_PICKED_CSS = `
 .hf[data-form="phone"] .hf-named[data-picked="deed"] > .hf-press { --up: 1px; padding: .06em .7em .1em; } .hf[data-form="phone"] .hf-named[data-picked="name"] > .hf-press { top: -.06em; bottom: -.14em; }
 /* Over the name stand the hands that it takes. */ .hf .lk-answer { --up: 0px; }
 /* Where words begin at the left, so does it. */
-:is(.lk-answer, .hf[data-form="phone"] .lk-offer) .hf-named[data-picked="deed"] > .hf-press { left: -.5em; translate: 0 calc(-50% - var(--up, 3px)); } .lk-find .lk-answer .hf-named[data-picked="deed"] > .hf-press { left: 50%; translate: -50% calc(-50% - var(--up, 3px)); }
+:where(.lk-answer, .hf[data-form="phone"] .lk-offer) .hf-named[data-picked="deed"] > .hf-press { left: -.5em; translate: 0 calc(-50% - var(--up, 3px)); } .lk-find .lk-answer .hf-named[data-picked="deed"] > .hf-press { left: 50%; translate: -50% calc(-50% - var(--up, 3px)); }
 .hf .hf-foot button, .hf .lk-place, .hf .lk-spine, .hf .lk-answer { transition: filter .2s, opacity .2s; }
 .hf:has(.hf-named[data-picked]) .hf-foot button, .lk-dock:has(.hf-named[data-picked]) :is(.lk-place:not(:has(.hf-named[data-picked])), .lk-spine) { filter: brightness(.67); } .lk-place:has(.hf-named[data-picked]) { z-index: 3; }
 :is(.lk-field, .lk-call):has(.hf-named[data-picked]) .lk-answer:not(:has(.hf-named[data-picked])), .lk-rise:has(.hf-named[data-picked]) [data-deed]:not(:has(.hf-named[data-picked])) { opacity: .67; }
