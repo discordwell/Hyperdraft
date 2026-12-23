@@ -88,16 +88,19 @@ The pool is as large as its jobs.
 
 ## 4. The look
 
-- **The picture he took is the game's `key.png`,** and it goes first into every order. From then on an order says three things: what the thing is, where on
-  the screen it stands, and whether it is cut out. It names no manner any more and takes nothing from the story. What comes back is looked at in the
-  key screen, at its place (`--place`).
+- **The picture he took is the game's `key.png`,** and it goes first into every order. From then on an order takes nothing from the story. What comes back
+  is looked at in the key screen, at its place (`--place`).
+- **People, cards, foes: a set is ordered as a table** (`pnpm yard picture --set`). Each picture has its own eye, distance, moment, light, format and
+  brush, and shows what the thing does in the game: whoever sees it half guesses the rule. The same words with another thing in them came back as
+  sixteen busts from the front with a smile, each of them good (12-23).
+- **A set is judged as a set,** on the one sheet that call makes, first in black, then in colour: could two neighbours swap heads and nobody would
+  notice? One of them is painted again. So with the foes of all games on one sheet, before he plays.
 - **Its frame is its own from the first page on:** what in this world already does what a strip, a hand, a reward page and a lost page do?
   Moult is a bound book, Pelagic's shop a fish's mouth, Harrow's settings a police form, Only Skating's cards are stickers. Four conditions:
   a stranger reads health, cost, what can be played and how the turn ends within three seconds; no press more than before; words of 16 px;
   piece by piece.
 - **A wrong key picture is replaced, never corrected in words.** What it has wrong is in everything painted after it.
 - **What he says of the look comes back to him as pictures,** four to six within half an hour, before anybody writes a page about it.
-- Before he plays, every foe of every game stands on one sheet. Two that could be swapped, and one is drawn again.
 - **A figure of a game's own** grows out of one finished painting of the whole of it, never out of blocks. The kit that makes a jointed one
   comes here when it stands.
 - **A blow has a wind-up, a contact and a consequence,** in picture and in sound; a fast setting makes the three shorter and drops none. Each
