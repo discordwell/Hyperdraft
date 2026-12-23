@@ -1,14 +1,14 @@
 {
- "commit": "49bf28d667d8acad1dc1a4122ec82093afe8da39",
+ "commit": "9f90fec14f176e58630b47934bf025d05ff49348",
  "art": "art-runs/yard-noir/final/B-frozen-pool",
  "note": "Early access, still being tuned",
  "yes": {
   "said": "I'd like you to try doubling the number of cards!",
   "at": "2026-12-21T11:04:12Z"
  },
- "moved": "2026-12-23T09:06:49Z",
+ "moved": "2026-12-23T10:11:34Z",
  "news": {
-  "said": "polish: every blow has weight",
-  "at": "2026-12-23T09:06:49Z"
+  "said": "A first lesson, in six turns",
+  "at": "2026-12-23T10:11:34Z"
  }
 }

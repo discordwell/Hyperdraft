@@ -22,12 +22,12 @@ export interface CardGame {
 const GAMES: readonly CardGame[] = [
   // owner 2026-12-22, on its name: "Nine Fires is a good name."
   { id: 'hearthstone', name: 'Nine Fires', line: 'You’re a hero with a fire to feed. Every card you burn pays for the others.',
-    news: { said: 'New: a first lesson. Polish: stones rise as minions', at: '2026-12-23T10:20:00Z' } },
+    news: { said: 'New: a first lesson. Polish: endings cut in glass', at: '2026-12-23T10:40:00Z' } },
   { id: 'mtg', name: 'Magic', line: 'You’re a wizard with twenty life. So are they. Get them to nothing first.', old: true,
     faces: ['mtg/art/Nova Hellkite', 'mtg/art/Sentinel of the Nameless City'],
     news: { said: 'Polish: creatures stand large and clear on the cloth', at: '2026-12-23T10:15:00Z' } },
   { id: 'draft', name: 'Draft', line: 'Four of you open packs. Take two cards, pass the rest, build a deck and beat the other three.',
-    news: { said: 'Polish: tear the packs, drag your picks, hear them.', at: '2026-12-23T08:12:00Z' } },
+    news: { said: 'Polish: in a fight your creatures step forward and grow', at: '2026-12-23T10:30:00Z' } },
   { id: 'yugioh', name: 'Yu-Gi-Oh!', line: 'You’re a duelist, and they’ve laid a card face down. Attack anyway, or say what it is and break it.', old: true,
     faces: ['ygo/89631139.jpg', 'ygo/2460565.jpg'],
     news: { said: 'Polish: guess right, and you see what it was', at: '2026-12-23T10:12:00Z' } },
@@ -47,7 +47,7 @@ const GAMES: readonly CardGame[] = [
     faces: ['scp/kbo/kbo-hero-warden-vela-cross.png', 'scp/eth/eth-hero-sister-redline.png'],
     news: { said: 'New: a first lesson. Burned cards burn, doors stay open', at: '2026-12-23T09:58:00Z' } },
   { id: 'clankers', name: 'Clankers', line: 'You build robots. Whatever gets knocked off one lands in the yard, and anybody can bolt it back on.', old: true,
-    news: { said: 'Polish: a crowd strikes blow on blow, ever faster', at: '2026-12-23T10:20:00Z' } },
+    news: { said: 'Polish: the crane brings what they play, and strikes', at: '2026-12-23T10:32:00Z' } },
   { id: 'finance', name: 'Finance', line: 'You’re a trader living on borrowed money. Debt makes your people hit harder, and you pay for it every day.', old: true,
     news: { said: 'Polish: who tramples goes on through into the banner', at: '2026-12-23T09:57:00Z' } },
 ];
