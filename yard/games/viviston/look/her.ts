@@ -113,13 +113,16 @@ function lights(her: HTMLCanvasElement, lane: number): { readonly picture: HTMLC
   const rows: (readonly [y: number, from: number, to: number])[] = [];
   for (let y = 0; y < F.h; y += 2) { let mid = HALF; for (let d = 0; d < 34 && !there(mid, y); d = d <= 0 ? 1 - d : -d) mid = HALF + d; if (!there(mid, y)) continue; let a = mid, b = mid; while (a > 0 && there(a - 1, y)) a--; while (b < 2 * HALF - 1 && there(b + 1, y)) b++; if (b - a <= WIDEST) rows.push([y, a, b]); }
   const [out, o] = make(), [rib, g] = make(), first = rows[0], last = rows.at(-1); if (first === undefined || last === undefined) return { picture: out, left };
-  // It runs on a little under her skin at both ends, and fades there.
-  const root = Math.max(0, first[0] - 48), foot = Math.min(F.h, last[0] + 84), lean = (last[1] + last[2] - rows.at(-6)![1] - rows.at(-6)![2]) / 20;
-  const path = new Path2D(); path.moveTo(first[1] - 4, root); for (const [y, a] of rows) path.lineTo(a, y); path.lineTo(last[1] + lean * (foot - last[0]) / 2, foot); path.lineTo(last[2] + lean * (foot - last[0]) / 2, foot); for (const [y, , b] of rows.toReversed()) path.lineTo(b, y); path.lineTo(first[2] + 4, root); path.closePath();
-  g.save(); g.clip(path); g.drawImage(her, -left, 0); g.globalCompositeOperation = 'screen'; g.fillStyle = 'rgb(214,138,58)'; g.fillRect(0, 0, 2 * HALF, F.h); g.globalCompositeOperation = 'soft-light'; g.fillStyle = 'rgba(255,240,205,.9)'; g.fillRect(0, 0, 2 * HALF, F.h); g.restore();
-  o.shadowColor = 'rgba(255,186,92,.95)'; for (const blur of [34, 12]) { o.shadowBlur = blur; o.drawImage(rib, 0, 0); }
-  const ends = o.createLinearGradient(0, root, 0, foot); ends.addColorStop(0, 'rgba(0,0,0,0)'); ends.addColorStop(48 / (foot - root), '#000'); ends.addColorStop(1 - 80 / (foot - root), '#000'); ends.addColorStop(1, 'rgba(0,0,0,0)');
-  o.shadowBlur = 0; o.globalCompositeOperation = 'destination-in'; o.fillStyle = ends; o.fillRect(0, 0, 2 * HALF, F.h);
+  const path = new Path2D(); path.moveTo(first[1], first[0]); for (const [y, a] of rows) path.lineTo(a, y); for (const [y, , b] of rows.toReversed()) path.lineTo(b, y); path.closePath();
+  // It runs on under her skin at both ends, the way it goes there, and is lost in it.
+  const [mask, m] = make(); m.fill(path); const thins = m.createLinearGradient(0, first[0], 0, last[0]), deep = 1 / (last[0] - first[0]); for (const [at, n] of [[0, 0], [22 * deep, 1], [1 - 40 * deep, 1], [1, 0]] as const) thins.addColorStop(at, `rgba(0,0,0,${n})`);
+  m.globalCompositeOperation = 'destination-in'; m.fillStyle = thins; m.fillRect(0, 0, 2 * HALF, F.h); m.globalCompositeOperation = 'source-over';
+  /* only the bar itself throws its light into the openings beside it */ o.shadowColor = 'rgba(255,186,92,.9)'; for (const blur of [34, 12]) { o.shadowBlur = blur; o.drawImage(mask, 0, 0); } o.shadowBlur = 0;
+  for (const [[y, a, b], [y2, a2, b2], far] of [[first, rows[5] ?? last, 40], [last, rows.at(-6) ?? first, 58]] as const) {
+    m.save(); m.translate((a + b) / 2, y - Math.sign(y - y2) * 12); m.transform(1, 0, (a + b - a2 - b2) / 2 / (y - y2 || 1), 1, 0, 0); m.scale(0.5 * (b - a) + 26, far); const end = m.createRadialGradient(0, 0, 0, 0, 0, 1); for (const [at, n] of [[0, 0.85], [0.25, 0.62], [0.5, 0.32], [0.75, 0.1], [1, 0]] as const) end.addColorStop(at, `rgba(0,0,0,${n})`); m.fillStyle = end; m.beginPath(); m.arc(0, 0, 1, 0, 7); m.fill(); m.restore();
+  }
+  g.drawImage(her, -left, 0); g.globalCompositeOperation = 'source-atop'; g.fillStyle = 'rgba(255,214,132,.62)'; g.fillRect(0, 0, 2 * HALF, F.h); g.globalCompositeOperation = 'soft-light'; g.fillStyle = 'rgba(255,246,220,.9)'; g.fillRect(0, 0, 2 * HALF, F.h); g.globalCompositeOperation = 'destination-in'; g.drawImage(mask, 0, 0);
+  o.globalCompositeOperation = 'destination-out'; o.fill(path); o.globalCompositeOperation = 'source-over'; o.drawImage(rib, 0, 0);
   return { picture: out, left };
 }
 

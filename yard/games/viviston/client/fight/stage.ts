@@ -747,11 +747,13 @@ export class Stage {
   private readonly anchors = new Map<string, Spot>();
   private put(id: string, at: () => Spot): Spot { const p = this.stays(id) ?? at(); this.anchors.set(id, p); return p; }
   private stays(id: string): Spot | undefined { const p = this.grab === null ? undefined : this.kept.get(id), at = this.rib(2); return p === undefined || this.afar.has(id) ? p : { x: p.x + at.x - this.keptBy.x, y: p.y + at.y - this.keptBy.y }; }
+  /** Where a hand goes that lets go: to its own place under her, and one that rests on her back to where it will lie, when it comes from a ship. From before a rib it would lie among the ribs there (asked for so, 2026-12-23). */
+  private seat(id: string): Spot | undefined { const p = this.home.get(`slot${id}`), v = this.view as Fight, back = p === undefined || !this.trial || foeOf(v, handOf(v, id)?.on) === undefined ? null : this.o.her.under(p.x); return p === undefined || back === null ? p : { x: p.x, y: back.y }; }
   /** Where what is held has to be brought for this. Two things that can be done to the same foe have a side of it each. */
   spot(m: Move): Mark | null {
     const { verb, to } = m, z = this.z, v = this.view as Fight;
     // A hand lets go at its own place under her.
-    if (to === null) { const p = this.home.get(`slot${m.who}`); return p === undefined ? null : { x: p.x, y: p.y, r: 96 * z }; }
+    if (to === null) { const p = this.seat(m.who); return p === undefined ? null : { x: p.x, y: p.y, r: 96 * z }; }
     if (verb === "put") return { ...this.frontOf(+to.slice(1)), r: 104 * this.k };
     if (to.startsWith("place")) { const p = this.home.get(to); return p === undefined ? null : { x: p.x, y: p.y, r: 60 * z }; }
     if (/^r\d$/.test(to)) return { ...this.rib(+to.slice(1)), r: 74 * z };
@@ -796,7 +798,7 @@ export class Stage {
     if (top !== null) return top.verb === "drop" && other ? null : top;
     if (other) return null;
     // As low as the hands hang, it is brought back under her, wherever that is.
-    const down = this.home.get(`slot${grab.hand ?? ""}`);
+    const down = this.seat(grab.hand ?? "");
     return down !== undefined && grab.moved && this.mouse.y > down.y - 24 * this.k ? (this.legalFor(grab.by).find((m) => m.verb === "drop") ?? null) : null;
   }
   /** Brought back to where it was taken up: never mind, whatever lies there. A player only looked at what a throw would do, and the containers went to the hand beside them (2026-12-22; asked for so by the lead). */
@@ -1814,7 +1816,7 @@ export class Stage {
     if (held && !flies && q.kind === "crate" && !this.trial) { t.strokeStyle = this.onto === q.id || quick ? C.lamp : C.bone; t.lineWidth = (this.onto === q.id ? 4 : 2.2) * z; this.bends.edge(t, q.id, p.x + j.x, p.y + j.y, this.crate(), this.crate() * BOX, this.crushed(q.id) !== null); t.stroke(); }
     const aside = q.kind === "crate" ? -(this.hung(v, q.id)?.way ?? 0) * 42 * z - (this.hung(v, q.id) === null || left === q.n ? 0 : 8 * z) : 0; write(t, q.n - this.givers.owed(q.id), p.x + j.x + aside, p.y, 34 * z);
     const was = this.rest === null || end === null || typeof q.land === "number" ? left : (thingOf(this.rest.state, q.id)?.n ?? 0);
-    if (left !== q.n || was !== left) this.then(t, left > 0 ? `→${left}` : "✕", was, left, true, p.x + aside + 22 * z, p.y - 2 * z, 26 * z, left > q.n ? C.good : "#ffb3a5", "left", left > 0 ? "serif" : "sans");
+    if (left !== q.n) this.then(t, left > 0 ? `→${left}` : "✕", was, left, true, p.x + aside + 22 * z, p.y - 2 * z, 26 * z, left > q.n ? C.good : "#ffb3a5", "left", left > 0 ? "serif" : "sans");
     if (typeof q.land === "string") {
       // Where it comes down, and when.
       const f = this.below(v, q), wait = q.air ?? 0;
