@@ -37,7 +37,7 @@ export const SPANS: Readonly<Record<string, Span>> = {
   no_grind: { left: 0.188, right: 0.263, canvas: [1216, 1200] },
   no_hands: { left: 0.188, right: 0.263, canvas: [1216, 1200] },
   no_spin: { left: 0.188, right: 0.263, canvas: [1216, 1200] },
-  oathless: { left: 0.301, right: 0.303, canvas: [2896, 2448] },
+  oathless: { left: 0.475, right: 0.404, canvas: [2544, 2496] },
   old_no: { left: 0.194, right: 0.707, canvas: [2272, 2064] },
   pay_wagon: { left: 0.734, right: 0.546, canvas: [2528, 2512] },
   player: { left: 0.471, right: 0.667, canvas: [1072, 1200], lifts: { attack: 0.11, grab: 0.2, pop: 0.062, seven_twenty: 0.159, spin: 0.159, title: 0.474 } },

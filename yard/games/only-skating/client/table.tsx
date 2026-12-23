@@ -196,8 +196,8 @@ const WIDEST: Reach = { left: 0.5, right: 0.5 };
  * Who keeps more ground in a fight than his picture takes. The places' marks lie where these leave them free: closer
  * together, one of them stands on a mark (test/vigil.test.tsx).
  */
-const SOLDIER: Reach = { left: 0.543, right: 0.29 };
-const KEEPS: Readonly<Record<string, Reach>> = { brute: { left: 0.834, right: 0.563 }, trooper: SOLDIER, unpaid: SOLDIER, front_trooper: SOLDIER };
+const SOLDIER: Reach = { left: 0.543, right: 0.3 };
+const KEEPS: Readonly<Record<string, Reach>> = { brute: { left: 0.834, right: 0.563 }, trooper: SOLDIER, unpaid: SOLDIER, front_trooper: SOLDIER, sergeant: { left: 0.415, right: 0.304 } };
 export function spanOf(art: string): Reach {
   const id = figureId(art) ?? "";
   return whoseBody(art)?.reach ?? KEEPS[id] ?? SPANS[id] ?? WIDEST;

@@ -49,3 +49,5 @@ char.deep_attendant.attack.webp -filter -diff -merge
 char.deep_attendant.hit.webp -filter -diff -merge
 char.bailiff.attack.webp -filter -diff -merge
 char.bailiff.hit.webp -filter -diff -merge
+char.oathless.attack.webp -filter -diff -merge
+char.oathless.hit.webp -filter -diff -merge
