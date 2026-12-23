@@ -8,7 +8,7 @@
 import { describe, expect, it } from "vitest";
 import type { EncounterView, GameState, IntentView, Observation, Statuses } from "../../../../packages/core/src/index.ts";
 import { NEW_PROFILE, gameForRun, newRun, observe, seed } from "../../../../packages/core/src/index.ts";
-import { LIMITS, SIZE_GRID } from "../../../../harness/targets.ts";
+import { LIMITS, PHONE_GRID, SIZE_GRID } from "../../../../harness/targets.ts";
 import type { ActionKey, Legal, Log, LogEntry, Rect } from "../../../../packages/shell/src/game.ts";
 import { boxFor } from "../../../../packages/shell/src/layout/screens.ts";
 import { CLASS } from "../../../../packages/shell/src/stage/classes.ts";
@@ -30,6 +30,7 @@ import { figureAspect, look } from "../art.tsx";
 import { gestures, handCard } from "../gestures.tsx";
 import type { CourseTurn, DelveEvent, DelveObs, DelveState, Model, NoiseView, Shape, Spot } from "../shape.tsx";
 import { CONTROL, DROP, HERO, KEY, foeFigure } from "../shape.tsx";
+import { TOLD_CHIP_H as PHONE_TOLD_H, TOLD_LINE_H } from "../phone/fight.tsx";
 import { COURSE_SPAN, HAND_STRIP, HAND_WIDEST, HIT_REACH, handFull, LINE_GAP, NIGHT_ROW, NOTHING_LINE, TOLD_CHIP_H, besideSlots, chipHeight, hpRowWidth, plateScale, cellAt, chipItem, chipWidth, faceFor, faceLine, markItem, marksByBlock, opLine, windowGlyph, fightLayout, fireMarks, fireWords, foePlate, handSlots, heroPlate, intentOf, layFor, nextInDark, darkNextLine, UNREAD_LINE, layoutOfModel, lightFired, lineScale, lookOfData, marksOf, reachingMoves, rowShown, sceneOf, standing, statusChips, statusLine, tallOf, waitingOf } from "../table.tsx";
 import { engine } from "../engine.tsx";
 import type { Refusal } from "../fight.tsx";
@@ -732,6 +733,18 @@ describe("what waits past the light", () => {
         for (const f of l.told) expect(f.intent.y).toBeLessThanOrEqual(f.feet.y - f.height);
         expect(Math.max(...l.told.map((f) => f.intent.y + f.height - f.feet.y))).toBeGreaterThanOrEqual(-10);
       }
+    });
+
+  // Regression (2026-12-23, found on the page of an Act 2 middle on Hard): of two who join on turn two, the front one's name
+  // and chip lay over the other's on a phone, which said neither who he is nor when he comes.
+  for (const { name, box } of [...boxes, ...PHONE_GRID.map(([w, h]) => ({ name: `a phone of ${w}x${h}`, box: { size: { w, h }, form: "phone" as const } }))])
+    it(`keeps two with a line over their chips clear of each other and of the run bar, at ${name}`, () => {
+      const kinds = ["delve_climber", "delve_crawler"].map((k) => figureAspect(look.figureArt(k)));
+      const h = (box.form === "phone" ? PHONE_TOLD_H : 26 * 0.8) + TOLD_LINE_H;
+      const l = fightLayout(box, [1, 2], 2, 5, 8, { foes: [wolf, wolf], told: kinds, lined: true });
+      const [a, b] = l.told.map((f) => f.intent.y).sort((x, y) => x - y);
+      expect(b! - a!).toBeGreaterThanOrEqual(h);
+      expect(a! - h).toBeGreaterThanOrEqual(l.bar.y + l.bar.h);
     });
 
   // T7 r3 fixer, 2026-12-09 (looker-first-timer F6): Wolves at the Fold's wave came in at the first Work's end with
