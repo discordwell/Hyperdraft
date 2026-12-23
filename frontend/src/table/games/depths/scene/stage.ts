@@ -289,7 +289,7 @@ export class Stage {
     if (paint !== this.painted) {
       this.painted = paint;
       this.shafts = shaftsOf(m, view.light);
-      void seaOf(m, view.light, this.scale).then((c) => {
+      void seaOf(m, view.light, this.scale).done.then((c) => {
         if (this.painted !== paint) return;
         this.fade = this.lighted ? 0 : 1; // the light goes down before your eyes; the first sea is simply there
         this.lighted = true;
