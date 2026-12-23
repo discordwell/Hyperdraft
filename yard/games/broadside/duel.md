@@ -167,14 +167,14 @@ Counted in 238 matches of the strong player, decks by lot, every captain (23 Dec
 | Gun Deck | every loaded gun works every turn without an order, within three spaces (since 23 December; before that it gave two guns every turn) | +2.0 (24 pairs, 1.0 either way) |
 | Ram | denies nothing, hits harder | +1.3 (36 pairs, 0.6 either way) |
 | Standing Patrol, Standing Escort | give one laying before the first turn | 0.4, -0.1 |
-| Magazine | gives two layings before the first turn, and 2 more on every torpedo | 1.5 (0.4 with 1 more; the players hand, 23 December) |
+| Magazine | 2 more on every torpedo, and each turns once toward the other great ship | finished torpedo deck, act 3, hull margin a match: −1.6; two lying ready and 2 more, without the turn, −9.3; all three −1.8 (23 December) |
 | Launch Rail | gives a turn: a ship is there a turn sooner | 0.3 |
 | Repair Crew | returns a bay | 0.3 |
 | Mine Rack | gives a mine every third turn | 0.3 |
 | Side Plates, Deck Guard | deny: small hits, a boarded bay | 0.3, -0.1 |
 | Bulkheads | denies: whatever a turn brings past 5 hull | 0 (88 pairs, 0.5 either way) |
 | Long Tanks | saves the way home | 0.2 |
-| Bow Thrusters, Throttle | give a move for orders | not counted |
+| Bow Thrusters, Throttle | give a move, once a fight for an order and once a turn for none | not counted |
 
 What it says:
 
