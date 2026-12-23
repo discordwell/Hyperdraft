@@ -42,6 +42,20 @@ it (`src/app/NewRun.tsx`, `src/ui/Past.tsx`): `<HowHard />` picks Regular or Har
 that does, `<Tunings />` and `<RecordNotice />` draw themselves only where they are wanted, `<GivesUp />` and `<StreakLine />`
 are as above. A whole one: `HowHardCard` in `games/beast/client/cover.tsx`.
 
+## The settings
+
+The shell draws a drawer of them. A game that wants them on a thing of its own gives `views.settings`, which stands in the
+drawer's place and is opened and shut as it is, Escape too. What there is to set comes from `useSettings()` (`src/ui/settings.ts`):
+
+- `rows`, one for each thing: its `title`, a `note` where the title does not say it, its `options` with what each does in a
+  sentence, the `value` that is on, and `pick(v)`. A volume has `slides` as well: `at` from 0 to 1, `to(n)` as it is moved, and
+  `let(n)` as it is let go, which sounds a blow of the game's own. `<Slider>` (`src/ui/Settings.tsx`) is the shell's.
+- `ways`, one for each way out: the rules, the first lesson, the guide again, the credits, the title. Each has its `go()`.
+
+Their words are in sentence case. Mark each control `data-setting="<row>-<option>"`, a slider `data-setting="<row>"`, a way
+`data-control="<way>"`, so that the harness and a player's keys find them as they do in the drawer. A row that comes later, as
+the size of the words will, is then on a page of the game's own with nothing written.
+
 ## A run begins on the newest build
 
 A tab left open keeps the build it was opened on, so every run begun in it was played on that one. Now START, and an ending's

@@ -7,6 +7,8 @@ import type { MotionLevel } from "../../../../packages/shell/src/game.ts";
 import type { Rig } from "../../../../packages/shell/src/stage/director.ts";
 import { StageDriver } from "../../../../packages/shell/src/stage/driver.ts";
 import { RETURN_MS } from "../../../../packages/shell/src/stage/timing.ts";
+import { STAMP_MS } from "../../../../packages/shell/src/stage/fx/fx.ts";
+import { numbers } from "../numbers.tsx";
 import { NEARS, BOSS_FALLS, BREAKS_OFF, COLD_TO, COMES_UP, CRACKS_ON, FELLED, FIGHT_WON, LAST_BLOW, GETS_UP, GOES_UNDER, KING_HEAVES, ROUNDS, SPILLS, STONE_FROM, STOPPED, WAKES_UP, WREN_FALLS, TOR_RISES, CRACKS_OPEN, gapesAfter, KING_COMES, ROW_LANDS } from "../foe-looks.ts";
 import { BELOW, IN_HOLE, belowOf, bossOf, holeOf, hollowOf, hourOf, ontoOf, planOf, rowOf, runOf, lowOf, spotsOf, toldOf, yardOf, type BossKey } from "../plan.ts";
 import { HERO, HERO_OUT, foeFigure } from "../shape.tsx";
@@ -66,6 +68,13 @@ const posed = cached(24, name => {
 
 /** A cue with Wren struck where she stands told of Wren herself. */
 const ofWren = (d: StageCue): StageCue => ({ ...d, beats: d.beats.map(b => b.beat === "hit" && b.who === HERO_OUT ? { ...b, who: HERO } : b.beat === "attack" && b.at.includes(HERO_OUT) ? { ...b, at: b.at.map(who => who === HERO_OUT ? HERO : who) } : b) });
+
+/** How long after its beat the number or sign that it hangs over a figure is gone (ms), or null for a beat with none. */
+function hangsFor(b: StageCue["beats"][number]): number | null {
+  if (b.beat === "status") return b.delta > 0 ? STAMP_MS : null;
+  if (b.beat !== "hit" && b.beat !== "guard" && b.beat !== "heal" || b.amount <= 0) return null;
+  return numbers.stands+(b.beat === "hit" ? (b.after ?? 0)+((b.held ?? 0) > 0 ? THROUGH : 0) : 0);
+}
 
 /** One that is felled shows the blow for so long (ms) before it does what it does as it falls. */
 const STRUCK = 90;
@@ -331,6 +340,10 @@ export class FightStage {
       if (b.beat === "own" && b.move === ROW_LANDS) this.rowLands = t;
       if (b.beat === "own" && b.move === FELLED) this.fells(b.who, t, FALLS.ms);
       if (b.beat === "own" && b.move === LAST_BLOW) endMusic();
+      // One that strikes back as it falls comes to her where she stands at home.
+      if (b.beat === "own" && (b.move === LAST_BLOW || b.move === BOSS_FALLS) && !d.beats.some(x => runOf(x) !== null)) actor.wins();
+      const hangs = hangsFor(b);
+      if (hangs !== null) actor.said(t, t+hangs);
       if (b.beat === "own" && b.move === FIGHT_WON) this.flares = t+(b.n ?? 0);
       if (b.beat === "own" && b.move === ROUNDS) this.turnRing(b.who, t+RING.after);
       if (b.beat === "own" && (b.move === GOES_UNDER || b.move === COMES_UP)) this.digs(b.who, b.move === COMES_UP, t, dur);
