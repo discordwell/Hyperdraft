@@ -2,9 +2,9 @@
 // core engine/enemy-turn.ts): whoever shows a blow lands it, and then it closes.
 
 import { describe, expect, it } from "vitest";
-import type { GameState, LogEntry } from "@yard/core";
-import { cardUid, endTurnPlan, spendPayload } from "@yard/core";
-import { block, chosen, damage, fill } from "../src/dsl.ts";
+import type { EnemyDef, GameState, LogEntry } from "@yard/core";
+import { cardUid, endTurnPlan, enemyId, spendPayload } from "@yard/core";
+import { action, attack, block, chosen, cycle, damage, fill, onceFilled } from "../src/dsl.ts";
 import { BITER, POST, act, attackCard, caseOf, edit, enc, end, flatEvents, gameWith, play, setHand, skill, start, sym, symbolsGoal } from "./verify/helpers.ts";
 
 const KEY = sym("lb_key", "key");
@@ -94,5 +94,42 @@ describe("a last swing at somebody you keep, on Hard", () => {
 
   it("is Hard's alone", () => {
     expect(closed(door(atTheDoor("regular")))).toBe(true);
+  });
+});
+
+// Regression (2026-12-23, The Last Rally played by hand): 55 was coming as the last step filled, and Closing Argument
+// ("whenever a step fills, deal 14 damage to all enemies"), played for that very moment, did nothing: what happens when a
+// step fills was left out at the last one, as if the case were over already.
+describe("what happens whenever a step fills, at the last one, on Hard", () => {
+  const steps = [{ key: "one", goals: [symbolsGoal(1, "key")] as never }];
+  const room = (enemies: Parameters<typeof caseOf>[1]["enemies"]) => ({ ...caseOf("lb", { enemies, steps }), lastBlows: true as const });
+  const beginIn = (g: ReturnType<typeof gameWith>, relics: string[] = [], difficulty: "hard" | "regular" = "hard"): GameState => edit(start(g, { case: "lb", deck: ["lb_key", "closing_argument", "lb_fill"], relics, difficulty }), (s) => { s.run.hp = 50; });
+  const lost = (g: ReturnType<typeof gameWith>, s: GameState): number => endTurnPlan(g, s, spendPayload([cardUid(1)], false))!.lost;
+
+  it("a Habit of yours that hits for it meets the men who still have a blow: whoever falls to it lands none", () => {
+    const g = gameWith({ cards: [KEY, FILL], cases: [room([BITER, BITER])] });
+    const s = edit(play(g, beginIn(g), 2), (x) => { enc(x).enemies[0]!.hp = 14; });
+    expect(lost(g, s)).toBe(3);
+    expect(flatEvents(act(g, s, { t: "endTurn", payload: spendPayload([cardUid(1)], false) }).events).filter((e) => e.e === "hit" && e["amount"] === 3).length).toBe(1);
+    // Nobody left to swing: closed at once.
+    expect(closed(play(g, edit(s, (x) => { enc(x).enemies[1]!.hp = 14; }), 3))).toBe(true);
+  });
+
+  it("a relic of yours that leaves them Shaken for it makes the blow smaller", () => {
+    const g = gameWith({ cards: [KEY, FILL], cases: [room([BITER])] });
+    expect([lost(g, beginIn(g)), lost(g, beginIn(g, ["getaway_car"]))]).toEqual([3, 2]);
+  });
+
+  it("whoever leaves when a step fills leaves, and lands nothing", () => {
+    const g = gameWith({ cards: [KEY, FILL], cases: [room([enemyId("guest_from_below")])] });
+    const s = setHand(end(g, beginIn(g)), [1]);
+    expect([endTurnPlan(g, s, spendPayload([], false))!.lost > 0, lost(g, s)]).toEqual([true, 0]);
+  });
+
+  it("nobody turns to another move for it: he has no other turn", () => {
+    const calls = action("lb_calls", "Calls", []); const signs = action("lb_signs", "Picket Sign", [attack(15)]);
+    const caller: EnemyDef = { id: enemyId("lb_caller"), name: "Caller", acts: [1], role: "test", hp: 50, pattern: cycle([], [calls], [onceFilled("one", calls, signs)]), triggers: [] };
+    const g = gameWith({ cards: [KEY, FILL], enemies: [caller], cases: [room([caller.id, BITER])] });
+    expect(lost(g, beginIn(g))).toBe(3);
   });
 });
