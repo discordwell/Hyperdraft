@@ -366,7 +366,7 @@ function aside(s, f, on) {
   if (at) { [f.x, f.y] = at; say({ t: 'shove', id: fid(f), at: midOf(f), by: 'me' }) }
 }
 /** A mine goes off under her keel, past any armor. (On the bow, where a great ship meets it, four of its five were stopped: 23 December.) */
-function blown(s, p) { const n = loses(s, p.n); say({ t: 'hit', by: `s${p.id}`, to: 'me', bay: -1, dmg: n, stopped: 0, cell: [p.x, p.y], his: 1 }) }
+function blown(s, p) { const n = loses(s, p.n); say({ t: 'hit', by: `s${p.id}`, to: 'me', bay: -1, dmg: n, n: p.n, stopped: 0, cell: [p.x, p.y], his: 1 }) }
 /** Whatever lies in the cells she comes over. ahead: who keeps a place beside her goes with her in a moment. */
 export function under(s, nums, dark, ahead = false) {
   const on = (x, y) => nums.includes(y * W + x)

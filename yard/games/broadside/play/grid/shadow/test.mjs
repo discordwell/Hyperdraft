@@ -228,6 +228,8 @@ test('what fails leaves something behind: a torpedo breaks the block it runs int
 test('a mine under a great ship brings what its card says, past the armor of the bow that comes over it', () => { // 23 December: four of its five were stopped there
   const s = rules.now(rules.start(1, 'match.headlong', 'hard', { deck: ['gun'] })), [x, y] = cell(s.him, 4, 0); s.rubble = []; s.torps = [{ id: s.next++, kind: 'mine', card: 'mine', mine: 1, x, y, face: 0, n: CARDS.mine.hits, run: 0, turns: 0, hull: 1 }]
   assert.equal(s.him.lights - press(s, 'his:', 'end').him.lights, CARDS.mine.hits)
+  // 23 December: a mine that cost a ship with Bulkheads nothing more read 'undefined held'
+  s.him.parts = ['bulkheads']; s.torps.push({ ...s.torps[0], id: s.next++, x: cell(s.him, 4, 1)[0], y: cell(s.him, 4, 1)[1] }); assert.deepEqual(rules.step(press(s, 'his:'), 'end').events.filter((e) => e.t === 'hit').map((e) => [e.dmg, e.n]), [[PARTS.bulkheads.most, CARDS.mine.hits], [0, CARDS.mine.hits]])
 })
 
 test('a bow loses one of its plates in every turn in which they stop something, his and hers, and the page says it before the turn ends', () => { // the owner, 2026-12-23: "successive damage to the front should strip armor."
