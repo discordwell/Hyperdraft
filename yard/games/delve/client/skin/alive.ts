@@ -43,6 +43,17 @@ export function flicker(seed: number, step: number): -2 | -1 | 0 | 1 {
   return noise(Math.floor(at/6), seed, 7)%3 === 0 ? 1 : 0;
 }
 
+/** So often, in steps, does a foe on the stage turn an ear, and one asleep in the rock twitch; and how far it is at each step of that. */
+export const EAR = { every: 96, goes: [1, 1, 1, 0, 1, 1, 1, 1] } as const;
+export const SLEEPER = { every: 150, goes: [1, 0, 1, 1, 0, 0, 1] } as const;
+/** How far a small move of a body is at a step: 0 nearly always, and once in each `every` steps the way it `goes`, no two bodies together. */
+export function twitch(seed: number, step: number, { every, goes }: { readonly every: number; readonly goes: readonly number[] }): number {
+  const at = step+seed%997, turn = Math.floor(at/every);
+  return goes[at-turn*every-noise(turn, seed, 11)%(every-goes.length)] ?? 0;
+}
+/** A seed of its own for each body, by its name. */
+export const seedOf = (who: string): number => [...who].reduce((n, c) => noise(n, c.charCodeAt(0), 13), 7);
+
 /** How far a lamp's light and a fire's reach over what is round them, in cells past their own. */
 const REACH = { lamp: 9, fire: 12 } as const;
 
@@ -143,6 +154,9 @@ function tuft(world: Raster, box: Lives): Thing | null {
   } };
 }
 
+type Rect = { readonly x: number; readonly y: number; readonly w: number; readonly h: number };
+const meet = (a: Rect, b: Rect): boolean => a.x < b.x+b.w && b.x < a.x+a.w && a.y < b.y+b.h && b.y < a.y+a.h;
+
 /** At most so many stars of a sky go out. */
 const STARS = 24;
 
@@ -175,14 +189,15 @@ export class Alive {
     this.things = [...lights, ...others];
   }
 
-  /** Lays all of it over the picture at `t` ms, the picture's own top left at (x, y) and each of its cells `unit`. */
-  draw(stamp: Stamp, t: number, unit: number, x = 0, y = 0) {
-    for (const o of this.at(Math.floor(t/STEP))) stamp(surface(o.r, this.light), x+o.x*unit, y+o.y*unit, o.r.w*unit, o.r.h*unit);
+  /** Lays all of it over the picture at `t` ms, the picture's own top left at (0, y) and each of its cells `unit`; nothing that touches one of `clear`, places on the stage where what moves means something. */
+  draw(stamp: Stamp, t: number, unit: number, y: number, clear: readonly Rect[]) {
+    const cells = clear.map(o => ({ x: o.x/unit, y: (o.y-y)/unit, w: o.w/unit, h: o.h/unit }));
+    for (const o of this.at(Math.floor(t/STEP), cells)) stamp(surface(o.r, this.light), o.x*unit, y+o.y*unit, o.r.w*unit, o.r.h*unit);
   }
 
-  /** What lies over the picture at a step, the lowest first, each by its top left in the picture's cells. */
-  at(step: number): readonly { readonly r: Raster; readonly x: number; readonly y: number }[] {
-    return this.things.flatMap(({ x, y, at }) => { const r = at(step); return r === null ? [] : [{ r, x, y }]; });
+  /** What lies over the picture at a step, the lowest first, each by its top left in the picture's cells: as at rest where it touches one of `clear`. */
+  at(step: number, clear: readonly Rect[] = []): readonly { readonly r: Raster; readonly x: number; readonly y: number }[] {
+    return this.things.flatMap((o) => { const r = o.at(clear.some(c => meet(o, c)) ? 0 : step); return r === null ? [] : [{ r, x: o.x, y: o.y }]; });
   }
 
   /** The way to paint it on a canvas `ctx` that has the picture on the whole of it: only what changed since the last time, whole pixels of the canvas at a time. */
@@ -196,7 +211,6 @@ export class Alive {
       const x1 = Math.min(first(a.x+a.w, cx), first(left+image.width, cx), ctx.canvas.width), y1 = Math.min(first(a.y+a.h, cy), first(top+image.height, cy), ctx.canvas.height);
       if (x1 > x0 && y1 > y0) ctx.drawImage(image, x0/cx-left, y0/cy-top, (x1-x0)/cx, (y1-y0)/cy, x0, y0, x1-x0, y1-y0);
     };
-    const meet = (a: Thing, b: Thing) => a.x < b.x+b.w && b.x < a.x+a.w && a.y < b.y+b.h && b.y < a.y+a.h;
     return (t) => {
       const step = Math.floor(t/STEP), changed = things.filter((o, i) => {
         const now = o.at(step), was = shown[i];
@@ -223,7 +237,7 @@ export function aliveIn(world: Raster, light: Lighting = 0): Alive {
   return now;
 }
 
-/** Every canvas on the page with something alive on it. */
+/** Everything on the page that is alive: a canvas with a picture on it, and who sleeps in the rock. */
 const all = new Set<(t: number) => void>();
 let frame = 0, last = 0;
 function tick(t: number) {
@@ -231,6 +245,25 @@ function tick(t: number) {
   if (document.hidden || t-last < STEP) return;
   last = t;
   for (const paint of all) paint(t);
+}
+
+/** Goes on with `paint` until it is told to stop by what this gives back. */
+function goOn(paint: (t: number) => void): () => void {
+  all.add(paint);
+  if (frame === 0) frame = requestAnimationFrame(tick);
+  return () => void all.delete(paint);
+}
+
+/** One asleep in the rock, drawn as `el` in cells `cell` px large: now and then he twitches, by one cell. */
+export function sleeps(el: HTMLElement, who: string, cell: number): () => void {
+  const seed = seedOf(who), over = goOn(t => {
+    const to = twitch(seed, Math.floor(t/STEP), SLEEPER) === 0 ? "" : `translateX(${cell}px)`;
+    if (el.style.transform !== to) el.style.transform = to;
+  });
+  return () => {
+    over();
+    el.style.transform = "";
+  };
 }
 
 /** Paints a picture on the whole of a canvas with what lives in it; `lively`: and goes on with that, until it is told to stop by what this gives back. */
@@ -243,8 +276,5 @@ export function live(ctx: CanvasRenderingContext2D, world: Raster, light: Lighti
   if (world.living.length === 0) return () => {};
   const paint = aliveIn(world, light).on(ctx, picture);
   paint(lively ? performance.now() : 0);
-  if (!lively) return () => {};
-  all.add(paint);
-  if (frame === 0) frame = requestAnimationFrame(tick);
-  return () => void all.delete(paint);
+  return lively ? goOn(paint) : () => {};
 }
