@@ -18,12 +18,13 @@ const fireInks = Object.entries(fires).map(([name, f]) => `[data-fire="${name}"]
 export const PAGE_CSS = `
 /* The type, everywhere in the game: words as they are written, never in capitals. */
 body h1, body h2, body h3, body .display, body button { text-transform: none; letter-spacing: 0.005em; }
-body .kw { font-variant-caps: normal; letter-spacing: 0; font-weight: 700; border-bottom: 1px dotted currentColor; }
 body .card { font-family: var(--font-body); font-weight: 500; letter-spacing: 0; }
 body .card .display { letter-spacing: 0; }
 body .card-text { text-wrap: pretty; box-sizing: border-box; padding: 0 3px 3px; }
-body .card-kind { font-family: var(--font-body); font-weight: 700; font-size: 10.5px; letter-spacing: 0.01em; padding: 0 7px; background: var(--kind, var(--card)); color: var(--card); }
+body .card-kind { font-family: var(--font-body); font-weight: 700; font-size: 16px; height: 19px; line-height: 18px; letter-spacing: 0.01em; padding: 0 8px; background: var(--kind, var(--card)); color: var(--card); }
 body .card-kind::first-letter { text-transform: uppercase; }
+/* A page of a few large cards draws them larger as a whole. */
+body .deal-card .card-kind { font-size: 10.5px; height: 13px; line-height: 13px; padding: 0 7px; }
 /* A long text leaves its picture a lower window: it shows the picture's middle, where the thing itself stands (card-art/kit.ts). */
 body .card-window { border-radius: 4px !important; border-color: var(--kind, var(--card-frame)); grid-template-rows: minmax(0, 1fr); }
 /* What an explanation says: a card's upgrade stands beside the card, whose own words are there to read. */

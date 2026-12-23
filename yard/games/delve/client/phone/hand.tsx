@@ -221,7 +221,7 @@ export function ListedRows(props: { readonly rows: readonly Listed[] }): ReactNo
   return (
     <ul data-listed="" style={{ listStyle: "none", margin: 0, padding: 0, display: "grid", gap: 6 }}>
       {props.rows.map((x, i) => (
-        <li key={`${x.glyph}-${i}`} style={{ display: "grid", gridTemplateColumns: "22px 1fr", gap: 6, alignItems: "start", fontSize: 13, lineHeight: 1.3 }}>
+        <li key={`${x.glyph}-${i}`} style={{ display: "grid", gridTemplateColumns: "22px 1fr", gap: 6, alignItems: "start", fontSize: "calc(var(--fs-sm) * 13 / 14)", lineHeight: 1.3 }}>
           {x.lead === undefined ? (
             <Glyph name={x.glyph} size={20} />
           ) : (

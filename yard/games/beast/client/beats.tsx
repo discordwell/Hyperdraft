@@ -1188,8 +1188,9 @@ function eventBeats(cue: EventCue, at: At): readonly Beat[] {
     // A card gone or made better, a trophy got and prize money paid, off a stop: one done at a stop has its own (stops.ts).
     case "cardRemoved":
       return [{ beat: "sound", sound: "card.remove" }];
+    // One made better as it is played sounds as its bar comes off it, once it lies there (black-bar.tsx).
     case "cardUpgraded":
-      return [{ beat: "sound", sound: "card.better" }];
+      return at.level !== "off" && cue.within.some((b) => b.block === "play") ? [] : [{ beat: "sound", sound: "card.better" }];
     case "relic":
       return [{ beat: "sound", sound: "trophy.take" }];
     case "gold":

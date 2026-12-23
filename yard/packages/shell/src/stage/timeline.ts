@@ -22,8 +22,8 @@ export type Laid<G extends GameShape> = { readonly cue: Cue<EventOf<G>>; readonl
 
 type MutLaid<G extends GameShape> = Omit<Laid<G>, "beats" | "dur" | "blows" | "plays" | "falls"> & { beats: readonly Beat[]; dur: number; blows?: Record<string, BlowAhead[]>; plays?: CardPlayed; falls?: readonly FallAhead<EventOf<G>>[] };
 
-/** A play whose card flies to where it acts, as it is laid: when it is there, who plays it and on whom, when its first effect lands, and when the hand has it back. */
-type Play = { readonly uid: number; readonly there: number; to: string | null; by: string | null; on: readonly string[]; acts: number | null; back: number | null };
+/** A play whose card flies to where it acts, as it is laid: when it is there, who plays it and on whom, when its first effect lands and whether that is a blow, and when the hand has it back. */
+type Play = { readonly uid: number; readonly there: number; to: string | null; by: string | null; on: readonly string[]; acts: number | null; blow: boolean; back: number | null };
 
 /** What a cue before a play's first effect says of it: who plays the card, and at whom a blow is aimed. */
 function reads(p: Play, beats: readonly Beat[]): void {
@@ -85,6 +85,9 @@ const lastBlowHold = (level: MotionLevel): number => LAST_BLOW_HOLD_MS[level];
 /** How long the page stands still once the last that fell with a blow has gone, before a cut turns it. */
 export const STILL_MS = 300;
 
+/** How long a played card lies on where its first effect landed: past the blow's stop, its number read (filmed 2026-12-23: it flew off in the frame the blow came). */
+export const LIES_ON_MS = 150;
+
 /** What may stand beside a blow, or between it and the fall it brings, and not come between the two. */
 const BESIDE: ReadonlySet<BeatKind> = new Set<BeatKind>(["hit", "defeat", "guard", "heal", "status", "card", "sound", "pace"]);
 
@@ -122,6 +125,7 @@ function lay<G extends GameShape>(s: LayoutState<G>, cue: Cue<EventOf<G>>, d: La
     const on = timed.map(actsOn).filter((who) => who !== undefined);
     if (on.length > 0) {
       s.play.acts = s.t = Math.max(s.t, s.play.there);
+      s.play.blow = timed.some((b) => b.beat === "hit");
       if (s.play.on.length === 0) s.play.on = on.filter((who) => who !== null);
     }
   }
@@ -247,7 +251,7 @@ function playOf<G extends GameShape>(block: Block<EventOf<G>>, start: MutLaid<G>
   if (card === null || ms <= 0) return null;
   const sent = sentFrom(start.beats, card.uid);
   if (sent !== null && !isPile(sent.to)) return null;
-  const play: Play = { uid: card.uid, there: start.at + ms, to: sent?.to ?? card.to, by: null, on: [], acts: null, back: null };
+  const play: Play = { uid: card.uid, there: start.at + ms, to: sent?.to ?? card.to, by: null, on: [], acts: null, blow: false, back: null };
   reads(play, start.beats);
   return play;
 }
@@ -266,8 +270,8 @@ function layLog<G extends GameShape>(log: Log<EventOf<G>>, within: readonly Bloc
       if (play !== null) {
         // A flight the game's own beat took over is not laid.
         if (s.play === play) {
-          const leaves = Math.max(play.acts ?? play.there, play.back ?? 0);
-          start.plays = { uid: play.uid, on: play.on, by: play.by, there: play.there - start.at, leaves: leaves - start.at, to: play.to };
+          const leaves = Math.max(play.acts === null ? play.there : play.acts + LIES_ON_MS, play.back ?? 0);
+          start.plays = { uid: play.uid, on: play.on, by: play.by, there: play.there - start.at, acts: play.acts === null ? null : { at: play.acts - start.at, blow: play.blow }, leaves: leaves - start.at, to: play.to };
           s.home = Math.max(s.home, leaves + HOME_MS);
         }
         s.play = around;
@@ -303,7 +307,7 @@ export function layoutReplay<G extends GameShape>(from: ViewOf<G>, replay: Pick<
   layLog(replay.shown, [], s, d);
   const total = Math.max(s.t, s.busy, s.home) * f;
   const sped = (blows: Readonly<Record<string, readonly BlowAhead[]>>) => Object.fromEntries(Object.entries(blows).map(([who, on]) => [who, on.map((b) => ({ ...b, at: b.at * f, dur: b.dur * f, pause: b.pause * f }))]));
-  return { cues: s.cues.map(({ blows, plays, ...c }) => ({ ...c, at: c.at * f, dur: c.dur * f, ...(blows === undefined ? {} : { blows: sped(blows) }), ...(plays === undefined ? {} : { plays: { ...plays, there: plays.there * f, leaves: plays.leaves * f } }) })), total };
+  return { cues: s.cues.map(({ blows, plays, ...c }) => ({ ...c, at: c.at * f, dur: c.dur * f, ...(blows === undefined ? {} : { blows: sped(blows) }), ...(plays === undefined ? {} : { plays: { ...plays, there: plays.there * f, acts: plays.acts && { ...plays.acts, at: plays.acts.at * f }, leaves: plays.leaves * f } }) })), total };
 }
 
 /**

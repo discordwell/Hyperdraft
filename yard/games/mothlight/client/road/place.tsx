@@ -28,14 +28,16 @@ export const upgradeWord = (cards: number, verb = "upgrade"): string => `${verb}
 
 /**
  * A picture: what it is called, and what draws it. `share`: how much of a whole one's width it has, where it is a part of
- * one. `left`: only so much of it from its left edge, at half its size, to be laid over the whole.
+ * one. `left`: only so much of it from its left edge, at half its size, to be laid over the whole. `paint`: the picture
+ * with the same paint, where only who stands in this one is another.
  */
-export type Picture = { readonly key: string; readonly svg: () => string | Promise<string>; readonly share?: number; readonly left?: number };
+export type Picture = { readonly key: string; readonly svg: () => string | Promise<string>; readonly share?: number; readonly left?: number; readonly paint?: Picture };
 /** The places' drawings are fetched with the first one asked for, on the first chart: the title waits for none of them. */
 const DRAWINGS = later(() => import("./skin/pictures/index.ts"));
 /** `out`: its left part, with the light that is taken there gone. */
 export const pictureOf = (id: string, act: number, out = false): Picture => ({
   key: `${id}-${act}${out ? "-out" : ""}`,
+  ...(id.startsWith("lost:") ? { paint: pictureOf("lost", act) } : {}),
   ...(out ? { left: OUT_W } : {}),
   svg: async () => {
     await DRAWINGS.want();
@@ -57,9 +59,25 @@ const ready = new Map<string, HTMLCanvasElement>();
 export const paintedNow = (of: Picture): HTMLCanvasElement | null => ready.get(of.key) ?? null;
 export const livesIn = (key: string): Lives | null => lives.get(key) ?? null;
 const KEPT = 11;
+/** What of a drawing is not paint: what lives in it, and who stands there. */
+function peopled(key: string, drawn: string): void {
+  const living = livesOf(drawn);
+  if (living !== null) lives.set(key, living);
+  standing.set(key, standingIn(key, drawn));
+}
+/** The paint of another picture, with those who stand in this one. */
+async function shares({ key, svg }: Picture, of: Picture): Promise<HTMLCanvasElement> {
+  const [canvas, drawn] = await Promise.all([paint(of), svg()]);
+  peopled(key, drawn);
+  await standing.get(key);
+  ready.set(key, canvas);
+  return canvas;
+}
+
 /** Paints a picture, or finds it painted; the chart asks for the next stops' before they are sailed to. */
-export function paint({ key, svg, share = 1, left }: Picture): Promise<HTMLCanvasElement> {
-  const known = painted.get(key) ?? new Promise<HTMLCanvasElement>((done, failed) => {
+export function paint(of: Picture): Promise<HTMLCanvasElement> {
+  const { key, svg, share = 1, left } = of;
+  const known = painted.get(key) ?? (of.paint !== undefined ? shares(of, of.paint) : new Promise<HTMLCanvasElement>((done, failed) => {
     const image = new Image();
     image.onload = () => {
       const canvas = document.createElement("canvas");
@@ -72,13 +90,12 @@ export function paint({ key, svg, share = 1, left }: Picture): Promise<HTMLCanva
     };
     image.onerror = () => failed(new Error(`${key} did not draw`));
     void Promise.resolve(svg()).then(drawn => {
-      const living = livesOf(drawn);
-      if (living !== null) lives.set(key, living);
+      peopled(key, drawn);
       // They stand over the whole picture, not over the part of it that has lost its light.
-      standing.set(key, left === undefined ? standingIn(key, drawn) : Promise.resolve([]));
+      if (left !== undefined) standing.set(key, Promise.resolve([]));
       image.src = svgUrl(drawn);
     }, failed);
-  });
+  }));
   // One that did not come is asked for again by the next page that wants it.
   known.catch(() => { if (painted.get(key) === known) painted.delete(key); });
   painted.delete(key);
