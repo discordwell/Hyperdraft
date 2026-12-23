@@ -102,7 +102,7 @@ function marks(t, future) {
   if (!t.over) foes = new Map(v.foes.map((q) => [q.id, { ...q, size: q.size ?? q.hull }]))
   const now = future.seen, turn = future.turns[0]
   if (now.him) captain(t, now.him, turn)
-  ahead(t, future); plan(t, future, remains(t)); stopping(t)
+  ahead(t, future); plan(t, future, remains(t)); stopping(t); meets(t, now, turn)
   const shot = new Map(); for (const h of turn.shots.flatMap((s) => s.hits).concat(turn.bumps)) if (h.to === 'me' && h.bay >= 0) shot.set(h.bay, { n: (shot.get(h.bay)?.n ?? 0) + (h.dmg || h.stopped || 0), lost: h.lost })
   const leaves = (c) => ({ ...c, out: !turn.over && ['torpedo', 'mine', 'out'].includes(c.holds) })
   const first = early(t); for (const c of now.me.bays) bay(t, now.me, leaves(c), shot.get(c.bay), HERS, first)
@@ -257,6 +257,15 @@ function stopping(t) {
     for (const d of ways) { if (d.ship) { const p = t.seen.ships.find((q) => q.id === d.ship); if (p) bright([p.cell], 5, d.lost) } const c = d.card ?? (d.keys[0] === 'fire' && 'fire'); if (c && !cards.has(c)) cards.set(c, d.lost); if (d.bay !== undefined && !lit.has(d.bay)) { lit.add(d.bay); bright(bays[d.bay].cells, 4, d.lost) } }
   }
   for (const e of t.root.querySelectorAll('.tb-hand .card[data-uid], .tb-orders [data-key="fire"]')) { const is = cards.get(e.dataset.uid ?? 'fire'); e.classList.toggle('stops', is === false); e.classList.toggle('takes', is === true) }
+}
+/** Where the two hulls meet this turn: what comes of it stands there before End turn, and at her bow that a swing does not happen. (The phone player, 2026-12-23: he lay right before her bow, "costs nothing" stood there, and he lost 1 and not 7.) */
+function meets(t, now, turn) {
+  const { flat, UP } = t.scene, e = turn.events.find((q) => q.t === 'ram'), swing = now.me.orders.some((o) => o.in === 1 && o.by === 0 && /swing$/.test(o.text)) && t.state.helm?.by
+  if (e) {
+    const who = e.by === 'him' ? turn.after.him : turn.after.me, says = e.by !== 'both' ? `ram ${e.dmg}${e.cost ? `<small>${e.by === 'him' ? 'costs him' : 'costs'} ${e.cost}</small>` : ''}` : e.dmg === e.cost ? `they touch: ${e.dmg} each` : `they touch: −${e.dmg}, him −${e.cost}` // the lead's words, 2026-12-23
+    t.tag(flat(from(who, 3.8, 0)), UP, says, `ram ${e.by === 'me' ? 'hers' : e.by === 'him' ? 'his' : 'both'}`)
+  }
+  if (swing) t.tag(flat(from(now.me, 2.2, swing * 2.6)), UP, 'no swing', 'ram both')
 }
 /** The table asks: does the board change when this card is pointed at; which ship is in the hand after this order; what does the finger find first. */
 const near = (t, uid) => comes(t).some((q) => q.by.some((d) => mine(d, uid)))
