@@ -29,11 +29,11 @@ export const open = (s) => (sealed(s) ? { ...s, him: { ...s.him, helm: null } } 
 /** What the one in this chair can know. A sealed swing is not in it, and the order it took is not missing either. */
 export function veiled(s) { const c = clone(open(s)); if (!c.him) return c; const h = c.him; h.deck = [...h.deck, ...h.hand.map((q) => q.id)].sort(); h.held = h.hand.length; h.hand = []; if (sealed(s)) h.orders++; c.seed = 1; return c }
 
-/** He takes his place. at: [ahead of her, to her starboard, face against hers]; the seed turns port and starboard about. */
-export function seat(s, { hull = 12, deck, parts = [], at = [17, 5, 2], temper = '', name = '', stays = 0 }) {
+/** He takes his place. far: so many turns he looks ahead. at: [ahead of her, to her starboard, face against hers]; the seed turns port and starboard about. */
+export function seat(s, { hull = 12, deck, parts = [], at = [17, 5, 2], temper = '', name = '', stays = 0, far = 3 }) {
   const m = rnd(s) < 0.5 ? -1 : 1, [t, o, f] = at, [x, y] = cell(s, t, o * m), face = (s.face + (m < 0 && f % 2 ? 4 - f : f)) % 4
   s.him = { x, y, face, lights: hull, lightsMax: hull, parts, speed: RULES.ahead, dash: 0, rung: 0, orders: RULES.orders, helm: null, fire: 0, bays: Array(6).fill(null), shut: Array(6).fill(null), shuts: Array(6).fill(null), ships: [], home: [], gone: [], dead: [], hand: [], deck: shuffle(s, deck.slice()), pile: [], again: 0, rerun: 0, tugged: 0, stuck: 0, took: {} }
-  s.mates = []; s.chair = 0; s.took = {}; s.captain = { name, temper, stays, deck: deck.slice() }; s.waits = 1
+  s.mates = []; s.chair = 0; s.took = {}; s.captain = { name, temper, stays, far, deck: deck.slice() }; s.waits = 1
   them(s, () => { draw(s, handOf(s)); if (parts.includes('magazine')) for (const b of PARTS.magazine.bays) s.bays[b] = { card: 'torpedo', what: 'torpedo', hull: 1, part: 1 } })
 }
 

@@ -3,7 +3,7 @@
 //   node grid/shadow/count.mjs runs   [who=looks] [plan=any,swarm,knows] [acts=3] [seeds=8]     whole runs, or their first acts: how many are won, what each kind of stop costs, where the others end
 //   node grid/shadow/count.mjs cards  [who=looks] [cards=tug,mine] [fight=...] [seeds=6] [copies=2]     each card: the same fights with it and without it, how often it is laid and how often it does something
 //   node grid/shadow/count.mjs pairs  [act=1] [plain=charge] [fight=...] [seeds=1] [more=4] [top=12] [refits=1: every card in its upgrade]     every two cards or parts together, in the middle deck of an act: ../players/pairs.mjs
-//   node grid/shadow/count.mjs match  [fight=...] [he=ram,hangar] [she=plain] [far=hard|regular] [parts=] [deck=his: she has what he has] [seeds=8]     matches against a captain, both chairs played by ../players/captain.mjs: who wins, what it costs both
+//   node grid/shadow/count.mjs match  [fight=...] [he=ram,hangar] [she=plain] [far=1|2|3] [parts=] [deck=his: she has what he has] [seeds=8]     matches against a captain, both chairs played by ../players/captain.mjs: who wins, what it costs both
 //   node grid/shadow/count.mjs wide   [fight=...] [seeds=8] [by=1,2,4]     is the search wide enough? the same fights with every step of it so many times as wide
 //   node grid/shadow/count.mjs hows   '[{"care":12},{"care":24}]' [fight=...] [seeds=8]     the same fights, each {} another way to look: what turn() takes. Short: one line each, against the first
 // Also: from=1 (first seed), cores=4, time=55 (seconds after which it begins no new fight and tells what it has: whole rounds only, so that everybody has played the same), add=tug,tug and less=gun (to the deck), how={"care":20} (what turn() takes), out=file (a line of JSON for each fight or run, written as it ends)
@@ -63,7 +63,7 @@ const JOBS = {
   match({ lineup, seed, deck, parts = [], she, he, far }) {
     let s = R.start(seed, lineup, 'hard', { deck, parts }); const acts = [], fool = {}, ms = [], had = s.lights
     while (!R.over(s) && s.turn < LONG) {
-      const seat = R.veiled(R.turned(s)), t0 = performance.now(), his = captain(seat, he ?? R.see(s).him.temper, far); ms.push(performance.now() - t0); s = R.step(s, `his:${his.join(';')}`).state
+      const seat = R.veiled(R.turned(s)), t0 = performance.now(), his = captain(seat, he ?? R.see(s).him.temper, far && +far); ms.push(performance.now() - t0); s = R.step(s, `his:${his.join(';')}`).state
       const hers = answer(R.veiled(s), she); acts.push([doing(seat, his), doing(s, hers)]); for (const k of [...hers, 'end']) if (!R.over(s)) s = R.step(s, k).state
     }
     const v = R.see(s); return { end: R.over(s) ?? 'stalled', turns: s.turn - 1, cost: had - Math.max(0, v.me.hull), his: v.him.hullMax - Math.max(0, v.him.hull), acts, fool, ms: mean(ms), longest: Math.max(...ms) }
