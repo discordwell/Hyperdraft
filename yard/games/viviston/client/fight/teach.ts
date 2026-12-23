@@ -45,7 +45,7 @@ export const asNow = <L extends Line>(said: L, now: Line | null): L => (now?.wha
 export const END = "end";
 /** The worst shot that comes to a rib with nothing in front of it as this turn ends. */
 export function open(f: Fight, rules: Rules): { readonly rib: number; readonly n: number } | null {
-  const all = rules.ends(f).events.flatMap((e) => (e.t === "wound" && typeof e.rib === "number" && (e.n ?? 0) >= 4 && rules.front(f, e.rib) === null ? [{ rib: e.rib, n: e.n as number }] : []));
+  const all = rules.ends(f).events.flatMap((e) => ((e.t === "wound" || e.t === "batter") && typeof e.rib === "number" && (e.n ?? 0) >= 4 && rules.front(f, e.rib) === null ? [{ rib: e.rib, n: e.n as number }] : []));
   return all.sort((a, b) => b.n - a.n)[0] ?? null;
 }
 /** What is new on the board now and has never been spoken of: the first of these. */

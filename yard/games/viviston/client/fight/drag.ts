@@ -40,7 +40,7 @@ export function called(m: Move, f: Fight, rules: Rules): string {
 }
 
 /** Whether a ship that stands before this rib hits the rib itself as the turn ends: it is no cover from its own shot. */
-export const passes = (end: Tried, foe: string, rib: number): boolean => end.events.some((e) => e.t === "wound" && e.by === foe && e.rib === rib);
+export const passes = (end: Tried, foe: string, rib: number): boolean => end.events.some((e) => (e.t === "wound" || e.t === "batter") && e.by === foe && e.rib === rib);
 
 /** A ship whose shots grow with every hand on it: how large this hand makes them, said before it is let go of (asked for so by a tester, 2026-12-22). */
 function louder(was: Foe, is: Foe, caught: boolean): string {
@@ -68,7 +68,7 @@ export function gripAt(m: Move, a: Hand, before: Fight, then: Fight, rules: Rule
 
 /** What will stand before that rib stops of all that comes there: "Stops 7 of 19". It was learnt by letting go of it, and taken back (asked for so, 2026-12-23). */
 function stops(id: string, rib: number, end: Tried | null): string | null {
-  const at = (end?.events ?? []).filter((e) => e.rib === rib), sum = (t: string): number => at.reduce((n, e) => n + (e.t === t && (t !== "block" || e.id === id) ? (e.n ?? 0) : 0), 0), n = sum("block"), more = sum("wound");
+  const at = (end?.events ?? []).filter((e) => e.rib === rib), sum = (t: string): number => at.reduce((n, e) => n + (e.t === t && (t !== "block" || e.id === id) ? (e.n ?? 0) : 0), 0), n = sum("block"), more = sum("wound") + sum("batter");
   return n <= 0 ? null : more > 0 ? `Stops ${n} of ${n + more}` : `Stops ${n}`;
 }
 
