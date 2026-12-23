@@ -19,7 +19,7 @@ import { pictureOf } from './station.tsx';
 import type { InHand } from './hands.tsx';
 import { Hands } from './hands.tsx';
 import { EMPTY } from './holds.ts';
-import { partIn } from './parts.ts';
+import { shownOf } from './parts.ts';
 import type { Pulled } from './pull.ts';
 import { usePull } from './pull.ts';
 import type { InRow } from './row.ts';
@@ -79,8 +79,8 @@ export function GrowPage(props: Props) {
     </Page>
   );
 }
-/** Her hand with this very part, or that is this part: a hand of her own that is not painted yet is a plain one. Null: it is held between the fingers of one. */
-export const handOf = (c: CardOffer): InHand['whole'] => partIn(c.id) ?? (faceOf(c).family === 'taken' ? null : EMPTY);
+/** As `shownOf` has it; null: it is held between the fingers of one. */
+export const handOf = (c: CardOffer): InHand['whole'] => shownOf(c.id, faceOf(c).family);
 /** Its grip, beside the hand. */
 export const GripAt = ({ face, at: { all, thing }, grows, phone, right = false, tip }: { readonly face: PartFace; readonly at: InRow; readonly grows: number; readonly phone: boolean; /** On the other side of it, where the hand beside it does not come. */ readonly right?: boolean; /** Where the fingers begin, if they are not as high as they can be. */ readonly tip?: number }) => <span className="lk-grip" style={{ [right ? 'left' : 'right']: all.w / 2 + thing.h * 0.46 * grows + (phone ? 6 : 12), top: Math.max(thing.y, tip === undefined ? 0 : tip + (phone ? 4 : 10)) - (all.y - all.h / 2) }}><Grip face={face} size={phone ? 22 : 40} /></span>;
 /** How high the fingers of a hand reach that is so large (`hands.tsx`), or the thing that lies in one. */

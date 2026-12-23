@@ -15,7 +15,7 @@ ${of('.hb-art')} { background: none; border-radius: 0; } ${of('.hb-art[data-old]
 [data-look="new"] .hb-hand { display: block; } [data-look="new"] .hb-hand > img { display: block; width: 100%; height: 100%; object-fit: contain; -webkit-mask-image: linear-gradient(#000 82%, transparent); mask-image: linear-gradient(#000 82%, transparent); }
 [data-look="new"] .hb-hand[data-old] > img { object-fit: cover; -webkit-mask-image: radial-gradient(closest-side, #000 72%, transparent); mask-image: radial-gradient(closest-side, #000 72%, transparent); }
 [data-look="new"] .hb-leaf > .hf-grip-of { left: 0; color: #fbefe3 !important; } [data-look="new"] .hb-leaf > .hf-grip-of b { text-shadow: 0 0 3px #0d0310, 0 0 8px #0d0310 !important; } [data-look="new"] .hb-leaf > .hf-grip-of[data-changed="true"] { color: #9ad6c9 !important; }
-[data-look="new"] .hb-lift:hover > * { transform: none; } [data-look="new"] .hb-lift:hover .hf-card-name { color: #f0a096; } ${of('.hb-three figure')} { grid-template-rows: 1fr auto; }
+[data-look="new"] .hb-lift:hover > * { transform: none; } [data-look="new"] .hb-lift:hover .hf-card-name { color: #f0a096; } ${of('.hb-three figure')} { grid-template-rows: 1fr auto; } ${of('.hb-leaves')} { align-items: start; }
 /* Somebody in their place: it ends softly. */
 ${of('.hf-figure[data-place]')} { object-fit: cover; -webkit-mask-image: radial-gradient(closest-side, #000 66%, transparent); mask-image: radial-gradient(closest-side, #000 66%, transparent); }
 /* What is chosen is filled as in the settings, and no louder. */
