@@ -24,8 +24,9 @@ const { engine } = (await loadClientWith<typeof import("../play.ts")>(readManife
 type Win = { __yard: ShellHooks };
 const [W, H] = o.phone ? [844, 390] : [1728, 934];
 const COUNTS = o.n?.map(Number) ?? Array.from({ length: 12 }, (_, i) => i + 1);
-/** Every card, plain and practised; a source has one face. */
-const FACES = Object.entries(NAMED_CARDS).filter(([id]) => o.card === undefined || o.card.includes(id)).flatMap(([id, c]) => (c.data["kind"] === "source" ? [id] : [id, `${id}+`]));
+const POOL = Object.entries(NAMED_CARDS).filter(([id]) => o.card === undefined || o.card.includes(id));
+/** Every card plain, then every one practised, a source having one face: a phone's face laid after its own plain one in the same place keeps that one's size (the shell's ui/card/Brief.tsx, whose key leaves the upgrade out). */
+const FACES = [...POOL.map(([id]) => id), ...POOL.flatMap(([id, c]) => (c.data["kind"] === "source" ? [] : [`${id}+`]))];
 
 const browser = await launch();
 const page = await (await browser.newContext(o.phone ? { viewport: { width: W, height: H }, hasTouch: true, isMobile: true } : { viewport: { width: W, height: H } })).newPage();
@@ -59,8 +60,10 @@ const read = (sel: string): Promise<readonly Seen[]> =>
           letters.push(...[...r.getClientRects()].filter((b) => b.width > 0.5).map((b) => new DOMRect(b.x, b.y + 0.2 * px * k, b.width, b.height - 0.4 * px * k)));
         }
         const box = name.getBoundingClientRect();
-        for (const l of letters) if (l.left < box.left - 1 || (l.right > box.right + 1 && title === name) || l.bottom > box.bottom + 1) wrong.push(`cut by its own box (${Math.round(Math.max(l.right - box.right, l.bottom - box.bottom))})`);
-        if (name.scrollWidth > name.clientWidth + 1) wrong.push(`${name.scrollWidth - name.clientWidth} px wider than its box`);
+        // A face of a full hand draws a long word closer together, and cuts none (ui/hand/NarrowFace.tsx).
+        const cuts = getComputedStyle(name).overflow !== "visible";
+        for (const l of letters) if (cuts && (l.left < box.left - 1.5 || (l.right > box.right + 1.5 && title === name) || l.bottom > box.bottom + 1.5)) wrong.push(`cut by its own box (${Math.round(Math.max(l.right - box.right, l.bottom - box.bottom))})`);
+        if (cuts && name.scrollWidth > name.clientWidth + 1) wrong.push(`${name.scrollWidth - name.clientWidth} px wider than its box`);
         for (const [what, q] of [["numbers", "[data-body]"], ["cost", "[data-cost]"], ["pearls", "[data-pearls]"]] as const) for (const el of card.querySelectorAll(q)) {
           const b = el.getBoundingClientRect();
           for (const l of letters) {

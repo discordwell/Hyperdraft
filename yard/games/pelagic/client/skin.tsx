@@ -39,12 +39,14 @@ function cost(face: CardFace) {
   if (head.free) words.push("nothing now");
   if (!words.length) return null;
   const young = head.young === undefined ? "" : `, or ${head.young} mana as a small one`;
+  // Of one row, it is as tall as a follower's numbers across from it: a name on a row of its own under it came up under them.
+  const beside = head.body !== undefined && head.body !== null && !onPhone() && (colours.length === 0 || !(generic > 0 || head.free));
   const price: CSSProperties = { display: "inline-flex", flexDirection: "column", alignItems: "center", gap: 1 };
   const pearls = (n: number) => <span style={{ display: "flex", alignItems: "center", gap: 1 }}>{mark("generic", COST_MARK)}{n}</span>;
   return <span data-cost="" aria-label={`costs ${words.join(" and ")}${head.less ? ", less than its card says" : ""}${young}`} style={{
     display: "inline-flex", alignItems: "flex-start", flex: "none", ...(onPhone() ? { flexDirection: "column", gap: 1 } : { gap: 4 }),
     background: p.ink, color: p.paper, borderRadius: 5, fontSize: "var(--pg-cost, 13px)", fontWeight: 800,
-    lineHeight: 1, padding: 1, ...(head.less ? { boxShadow: `0 0 0 1.5px ${p.ink}, 0 0 0 4px var(--game-grown)`, margin: "0 4px 0 3px" } : {}),
+    lineHeight: 1, padding: beside ? "3px 1px" : 1, ...(head.less ? { boxShadow: `0 0 0 1.5px ${p.ink}, 0 0 0 4px var(--game-grown)`, margin: "0 4px 0 3px" } : {}),
   }}>
     <span style={price}>
       {(generic > 0 || head.free) && pearls(generic)}
