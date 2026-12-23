@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import random
 import time
+from collections import Counter
 from typing import Any, Iterator, Optional
 
 from src.ai.cat_house import bets, bot as bots
@@ -18,6 +19,7 @@ from src.table.game import Dealt, Deck, Setup, TableGame
 from src.table.games._ladder import deal_from
 
 WHO = ("you", "foe")
+COUNTED = 3  # points a house gains at once from which the page counts them out on the cats they come from
 GUEST_LOOKS = 60_000  # at most, for one look at a turn: some three seconds
 
 
@@ -84,10 +86,14 @@ class Cats(TableGame):
     def beats(self, before: Any, after: Any, action: Action, seat: str) -> list[dict[str, Any]]:
         """What the move did, in order: ``leads``, ``meets`` (the answer sits down beside the lead), ``fight``, ``lies``,
         ``moves``, ``leaves``, ``returns``, ``visits``, ``points``, ``sick``, ``well``, ``picks``, ``again``, ``draws``.
-        Sides read "you" and "foe"; a cat led unseen is not named. ``set`` holds what each changed on the board."""
-        me, out, was = SEATS.index(seat), [], self._drawn(before, seat)
+        Sides read "you" and "foe"; a cat led unseen is not named. ``set`` holds what each changed on the board.
+        ``gains`` are the points of a house that rose by ``COUNTED`` or more, by the cats they come from; from several cats
+        they are a beat of their own, ``counts``, which follows the one that brought them and has the numbers in its ``set``."""
+        me, out, was, stood = SEATS.index(seat), [], self._drawn(before, seat), before
         for event in after.events or ():
-            beat = {k: v for k, v in event.items() if k != "then"}
+            gains = {WHO[side != me]: gained for side in (0, 1) if (gained := _gains(stood, event, side))}
+            stood = event["then"]
+            beat = {k: v for k, v in event.items() if k not in ("then", "among")}
             hidden = beat["kind"] == "leads" and beat["unseen"] and beat["side"] != me and not after.seen[me] >> beat["cat"] & 1
             for key, value in event.items():
                 if key in ("cat", "lead", "answer") and value is not None:
@@ -101,7 +107,16 @@ class Cats(TableGame):
             if beat["kind"] == "fight":
                 out.append(beat | {"kind": "meets"})
                 beat["set"] = {}
-            out.append(beat)
+            if not gains:
+                out.append(beat)
+            elif max(map(len, gains.values())) == 1:
+                out.append(beat | {"gains": gains})
+            else:
+                numbers = {f"{who}.{key}" for who in gains for key in ("points", "score")} | {f"cards.{who}_points" for who in gains}
+                counts = {"kind": "counts", "side": max(gains, key=lambda who: sum(n for _, parts in gains[who] for n in parts.values())),
+                          "gains": gains, "set": {k: v for k, v in beat["set"].items() if k in numbers}}
+                beat["set"] = {k: v for k, v in beat["set"].items() if k not in numbers}
+                out += [counts] if beat["kind"] == "points" else [beat, counts]
         return out
 
     def board(self, game: E.House, seat: str) -> dict[str, Any]:
@@ -200,6 +215,55 @@ def _changed(was: dict[str, Any], now: dict[str, Any]) -> dict[str, Any]:
     out = {key: now[key] for key in ("trick", "gone") if now[key] != was[key]}
     out |= {f"{who}.{key}": value for who in WHO for key, value in now[who].items() if value != was[who][key]}
     return out | {f"cards.{cid}": card for cid, card in now["cards"].items() if card != was["cards"].get(cid)}
+
+
+def _at(h: E.House, side: int) -> Iterator[tuple[int, int, int]]:
+    """Every cat that counts at a place of the side's house, with the place and as how many: one may count at two, or in both houses."""
+    for owner in (side, 1 - side):
+        for cat, place in E.cats_at(h, owner):
+            adds = h.cats[cat].power.adds
+            if owner == side:
+                yield cat, place, adds.counts
+                if adds.couch_too:
+                    yield cat, E.COUCH, adds.counts
+            elif adds.both:
+                yield cat, place, 1
+
+
+def _shares(h: E.House, side: int) -> dict[tuple[int, str], int]:
+    """The side's points by the cat that brings them and by where they stand (the keys of ``E.points``). What cats did in earlier rounds is left out: no cat brings that any more."""
+    t, out = h.totals[side], Counter()
+    each = (t[E.COUCH_EACH], E.sun_each(h, side), E.SICK_POINTS if E.sick(h, side) else E.BOWL_POINTS)
+    for cat, place, n in _at(h, side):
+        own = h.cats[cat].power.adds.own_points
+        out[cat, E.PLACES[place]] += each[place] * n if own is None or place != E.BOWL else own
+    for cat, place in E.cats_at(h, side):
+        adds = h.cats[cat].power.adds
+        if adds.on in (None, place):
+            out[cat, "more"] += adds.points
+    for cat, place, n in _at(h, 1 - side):
+        if place == E.COUCH:
+            out[cat, "more"] += t[E.RENT] * n
+    return out
+
+
+def _gains(was: E.House, event: dict[str, Any], side: int) -> list[tuple[str, dict[str, int]]]:
+    """Which cats bring the side what it has more after an event, and where it stands; nobody when that is less than ``COUNTED``."""
+    now = event["then"]
+    if E.score(now, side) - E.score(was, side) < COUNTED:
+        return []
+    more = _shares(now, side)
+    more.subtract(_shares(was, side))
+    if event["kind"] == "points" and event["side"] == side:
+        t = now.trick
+        there = [(cat, n) for cat, place, n in _at(now, side) if place == t.place] if event.get("among") else [(event["cat"], event["points"])]
+        for cat, n in there:
+            more[cat, "more"] += n
+    cats: dict[int, dict[str, int]] = {}
+    for (cat, where), n in more.items():
+        if n:
+            cats.setdefault(cat, {})[where] = n
+    return [(cat_id(cat), parts) for cat, parts in cats.items() if sum(parts.values()) > 0]
 
 
 def _says(h: E.House, side: int) -> tuple[str, str, str]:
