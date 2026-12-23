@@ -28,6 +28,8 @@ const fish = fill('M2 6L8 10Q16 2 23 12Q16 22 8 14L2 18Z' + bead(17, 11, 1.5))
 const low = fill('M2 13Q12 20 22 13Q20 22 12 22Q4 22 2 13Z' + bead(12, 10, 3))
 const fight = fill('M1 8Q12 8 11 16Q2 18 1 8ZM23 8Q12 8 13 16Q22 18 23 8Z' +
   bead(7, 13, 1.5) + bead(17, 13, 1.5))
+// Dark: a light, put out. A question stood for it, and that is the map's unknown stop (2026-12-23).
+const dark = line('M8.6 16.4C8.6 13 4.6 12.4 4.6 8A7.4 7.4 0 0 1 19.4 8C19.4 12.4 15.4 13 15.4 16.4Z', 2.3) + line('M9.6 20H14.4M10.8 23H13.2', 2.2) + line('M2 2.6L22 21', 2.6)
 // What cannot be known is a question, not a crossed eye: that is one that will die (Pelagic's screen, 2026-12-22: "90 → 90"
 // with a small crossed eye read as nothing happens).
 const hidden = line('M6 8.5C6 .5 18.5 .5 18.5 8Q18.5 12 12.2 15', 4.2) + fill(bead(12, 21.2, 2.7))
@@ -92,6 +94,7 @@ export const marks = {
   beckon: tendril,
   gape: fill('M2 3H22L18 12L15 6L12 10L9 6L6 12ZM2 21H22L18 13L14 18L12 14L9 18L6 13Z'),
   hidden,
+  dark,
   new: line('M3 16Q12 26 21 16M12 3V10M3 6L6 10M21 6L18 10'),
   tapped: low,
   grown: line('M2 5L7 9Q15 1 22 12Q15 23 7 15L2 19Z',2.6) +

@@ -36,8 +36,9 @@ describe("marks", () => {
     }
     const distinct = Object.entries(glyphs).filter(([key]) => key !== "unread");
     expect(new Set(distinct.map(([, glyph]) => glyph.svg)).size).toBe(distinct.length);
-    expect(glyphs["unread"]).toEqual(glyphs["hidden"]);
-    expect(glyphs["hidden"]?.title).toBe("Dark");
+    expect(glyphs["unread"]).toEqual(glyphs["dark"]);
+    expect(glyphs["dark"]?.title).toBe("Dark");
+    expect(glyphs["dark"]?.svg).not.toBe(glyphs["hidden"]?.svg);
     expect(glyphs["generic"]?.title).toBe("Any mana");
     expect(glyphs["fall"]?.title).toBe("The fall");
   });
@@ -48,7 +49,8 @@ describe("marks", () => {
       const lines = paths(glyph.svg);
       // Check the contents of every full-sized disc and every wide turning arc.
       const round = lines.filter(d => /[Aa](?:[89]|1\d)(?:\.\d+)? /.test(d));
-      if (round.length) expect(["glow", "generic"], key).toContain(key);
+      // Besides mana only a mouth that is open and a window with one in it are round: neither is read as a pearl at 19 px (2026-12-23).
+      if (round.length) expect(["glow", "generic", "eat", "swallow"], key).toContain(key);
       for (const d of lines) {
         expect(d, key).not.toMatch(/M[\d. ]+(L[\d. ]+){3}Z/);
       }

@@ -46,7 +46,8 @@ export const GROUPS = [
   ] },
   { name: "The hunt's turn", signs: [
     its("strike", TERM.strikeIntent), its("through", TERM.through), its("beckon", TERM.beckon), its("gape", TERM.gape), its("tail", TERM.tail), its("swallow", TERM.swallow),
-    its("eat", TERM.eatIntent), its("grow", TERM.grow), its("wait", TERM.waitIntent), its("call", TERM.call), its("hidden", TERM.dark),
+    its("eat", TERM.eatIntent), its("grow", TERM.grow), its("wait", TERM.waitIntent), its("call", TERM.call), its("dark", TERM.dark),
+    its("hidden", TERM.dark, { name: "Not known", says: "A dark strike may change this number, and nobody knows by how much." }),
   ] },
   { name: "On the hunter", signs: [
     its("frenzies", TERM.stages, { name: "Frenzy" }), its("life", TERM.hunter, { name: "Its health" }),

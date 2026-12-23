@@ -30,6 +30,7 @@ import { TABLE, cardPlace } from "../../../packages/shell/src/ui/hand/plays.ts";
 import { SECOND_BOSSES } from "../bible/story.ts";
 import type { Body, EatView, FallView, FollowerView, HunterView, KinView, MealView, PackView, PlateNumbers } from "../mechanics/fall/observe.ts";
 import type { StrikePart, StrikerAhead } from "../mechanics/fall/block.ts";
+import type { WayView } from "../mechanics/fall/gang.ts";
 import type { DeckView } from "../mechanics/fall/home.ts";
 import type { CardKind, Colour, FallPayload, KinBlock, ManaCost, OrderKind, RingAhead, StingAhead, StrikeRef, Thing, Told, Way as PlayWay } from "../mechanics/types.ts";
 import { FALL, FALL_EV, parsePayload, payloadText } from "../mechanics/types.ts";
@@ -336,8 +337,8 @@ export type PgObs = Observation & {
   readonly gang: GangView | null;
   /** Her cards, who goes down and who stays home (mechanics/fall/home.ts `deckView`), on every page of a run; null for an observation read with no run beside it. */
   readonly deck: DeckView | null;
-  /** The cards each way of the Unknown she stands at gives one of, by the way's offer (mechanics/fall/gang.ts `wayCards`); none anywhere else. */
-  readonly ways: Readonly<Record<string, readonly string[]>>;
+  /** What each way of the Unknown she stands at costs and gives, by the way's offer (mechanics/fall/gang.ts `waysHere`); none anywhere else. */
+  readonly ways: Readonly<Record<string, WayView>>;
   /** The Unknown she stands at, by its piece in the story, from its ways to the last card it asks; null anywhere else. */
   readonly unknown: string | null;
   /** The hunt the run last won, by its key (content/keys.ts `FIGHTS`), or null: the map names no act's last fight. */
@@ -689,7 +690,7 @@ export const GLYPHS = [
   // orders (3.1) and the round
   "strike", "guard", "eat", "act", "rise", "wait", "fall", "ink", "dies",
   // the hunt's intents and marks (3.2 step 3), and the hunter's three stages
-  "call", "grow", "tail", "swallow", "air", "through", "beckon", "gape", "hidden", "circles", "hunts", "frenzies", "wakes", "sword", "lamp", "clasp",
+  "call", "grow", "tail", "swallow", "air", "through", "beckon", "gape", "hidden", "dark", "circles", "hunts", "frenzies", "wakes", "sword", "lamp", "clasp",
   // what else a hunter's own rule is made of (board/signs.ts)
   "crowd", "biggest", "smallest", "away", "life", "ring", "dive",
   // how a creature stands, and her stones
