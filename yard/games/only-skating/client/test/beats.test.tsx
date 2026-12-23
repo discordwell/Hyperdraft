@@ -29,7 +29,7 @@ import { PACE } from "../pace.ts";
 import { landingOn } from "../playback.ts";
 import { fallenAt } from "../slice.tsx";
 import { BOSS_GOES, inLine } from "../skin/plays.ts";
-import { RISE } from "../skin/below/names.ts";
+import { DIE, RISE } from "../skin/below/names.ts";
 import { claimsOf, leavesAt, tookWords, upAt } from "../line.tsx";
 import { godsOfRun, turnOf } from "../turn.tsx";
 import { blessingOfGod, handUid, lineData, owing, plantHand, tricksOf } from "./pack.tsx";
@@ -329,6 +329,18 @@ describe("Old No", () => {
     expect(moves.map((m) => m.pose)).toEqual(["attack", RISE]);
     expect(moves[0]!.who).toBe(FIG.foe(read(game, s).enc.enemies.find((x) => x.enemy === foe("old_no"))!.uid));
     expect(moves[1]!.at, "the hammer is seen to fall first").toBeGreaterThan(moves[0]!.at);
+  });
+
+  // Regression (2026-12-23): he fell to pieces, the page said that he got back up, and he lay there for the rest of the
+  // fight and slid over the floor to hit her: his own end was played, and never backwards. That his body stands again is
+  // vigil.test.tsx's.
+  it("falls to pieces and gets up out of them", () => {
+    const s = edit(game, plays(fightOf(game, fight("a1-under-last"), STARTER, { seed: SEED }), ["ollie", "ollie", "ollie"], ["ollie", "ollie"]).state, (es) => {
+      es.enc.enemies.find((x) => x.enemy === foe("old_no"))!.hp = 1;
+    });
+    const him = FIG.foe(read(game, s).enc.enemies.find((x) => x.enemy === foe("old_no"))!.uid);
+    const poses = beatsOf(take(s, `endTurn:land:${him.slice(1)}`).laid, "pose").filter((b) => b.who === him).map((b) => b.pose);
+    expect(poses.slice(0, 2)).toEqual([DIE, RISE]);
   });
 });
 

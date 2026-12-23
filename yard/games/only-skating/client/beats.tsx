@@ -214,6 +214,8 @@ const HAMMER = { falls: 340, ms: 760 } as const;
 const SIGN_UP = { ms: 620, seen: 260 } as const;
 /** A Handful is on the stage, still unseen, this long before it gets up: a figure has to stand there to move. */
 const UP_AFTER = 50;
+/** Whoever of the undercity gets up again is back up in this long, by the stamp the stage has him stand with. */
+const UP_AGAIN = 720;
 
 /** A Bailiff who is paid hears the line begun, and is out of the picture this long after he turns. */
 export const PAID = { after: 700, ms: 2000 } as const;
@@ -336,7 +338,11 @@ function fellLast(uid: number, cue: EventCue, at: At): boolean {
 
 /** What comes in as the room's next wave: a Handful is what crawls together out of Brother Many, so it gets up from the floor there, on the cue after its own. One that fell in this step and is back gets up where it lies. */
 function comesIn(e: Of<"arrived">, cue: EventCue, at: At): readonly Beat[] {
-  if (fellBefore(e.enemy, cue)) return [{ beat: "arrive", who: FIG.foe(e.enemy), from: "floor" }, { beat: "sound", ...STAMP }];
+  if (fellBefore(e.enemy, cue)) {
+    // One with an end of its own went down by that, so it comes up by the same run backwards, and stands by the stamp.
+    const up: readonly Beat[] = isBelow(e.def as string) && at.level !== "off" ? [{ beat: "pose", who: FIG.foe(e.enemy), pose: RISE, as: "move", ms: UP_AGAIN }] : [];
+    return [{ beat: "arrive", who: FIG.foe(e.enemy), from: "floor" }, ...up, { beat: "sound", ...STAMP }];
+  }
   if (at.level === "off") return [{ beat: "arrive", who: FIG.foe(e.enemy), from: "right" }];
   // A sign has no turn of its own to be told after it, so it swings up as it comes in, and rings.
   if (isSign(e.def as string)) return [{ beat: "pose", who: FIG.foe(e.enemy), pose: RISE, as: "move", ms: SIGN_UP.ms }, { beat: "sound", sound: "foe.block", rate: 0.7, after: 300 }, { beat: "hold", ms: SIGN_UP.seen }];
