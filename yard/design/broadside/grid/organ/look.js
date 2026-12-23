@@ -179,6 +179,7 @@ export const bodyMat = (kind) => lit({
           em += lamp*mix(0.30, 0.20, iron)*floors*(1.0 - uClose)*seam(y - 1.0, 7.5, 0.5)*step(mix(0.35, 0.72, iron), hash(vec2(mix(vI.x*91.0, floor(vAt.x/5.3), iron), floor(y/7.5))))*h /* a gallery every hundred and fifty meters */ + rooms + al*lamp*(1.4*exp(-y/(0.12*H + 1.0))*(0.15 + 0.85*smoothstep(0.0, 0.4, air)) + (0.20 + 0.18*breath)*full1*mix(1.0, 0.45*ready, uNight) + 0.30*exp(-(H - y)/3.0)*ready)*h + lamp*edge*1.5*h; shut = 1.0 - 0.65*smoothstep(0.60, 1.0, abs(px)); }
         else if(m > 6.5) em = lamp*1.7*breath*h*(1.0 - 0.75*uNight); else { al = mix(al*mix(0.35, 1.0, ready), vec3(0.085, 0.105, 0.145), iron); metal *= 1.0 - iron; em = al*lamp*0.42*ready*h; }
         if(m > 6.5) al = mix(al, vec3(0.12, 0.15, 0.21), iron); // rime lies on the rim of a pipe that is cold
+        if(age < -1.01){ float ice1 = clamp(-1.0 - age, 0.0, 1.0), hang = soft(vec2(vAt.x*0.55, y*0.09 + 5.0)), rim1 = smoothstep(0.0, 0.22, ice1*1.25 - 0.55*(1.0 - y/H) - 0.35*hang); al = mix(al, vec3(0.62, 0.80, 0.96)*(0.55 + 0.75*hang), rim1); metal *= 1.0 - rim1; gloss = mix(gloss, 0.9, rim1); em = mix(em, vec3(0.05, 0.13, 0.22)*(0.5 + hang), rim1); } // a Water Boat has been at it: ice over the mouths, hanging down between the pipes, and no light comes through
         if(age >= 0.0) em += (m > 6.5 ? 5.0 : 0.8)*lamp*exp(-age*2.6)*(0.3 + 0.7*y/H);
       #endif
       #ifdef GUN

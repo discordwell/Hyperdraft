@@ -13,7 +13,7 @@ import * as ridges from './ridges.js'
 import * as hurt from './hurt.js'
 
 /** what the rules of the toys call them -> which ship that is */
-export const OF = { toll: 'toll', tollBoat: 'toll', pilot: 'chaser', chaser: 'chaser', breaker: 'freighter', freighter: 'freighter', laden: 'freighter', icebreaker: 'icebreaker', fireboat: 'fireboat', torpedoer: 'torpedoboat', torpedoBoat: 'torpedoboat', minelayer: 'minelayer', powder: 'powderboat', mine: 'mine', torpedo: 'torpedo', barge: 'tug', tug: 'tug', tugs: 'tug', ferry: 'ferry', depot: 'depot', bombers: 'bombers', hulk: 'hulk' }
+export const OF = { toll: 'toll', tollBoat: 'toll', pilot: 'chaser', chaser: 'chaser', breaker: 'freighter', freighter: 'freighter', laden: 'freighter', icebreaker: 'icebreaker', fireboat: 'fireboat', torpedoer: 'torpedoboat', torpedoBoat: 'torpedoboat', minelayer: 'minelayer', powder: 'powderboat', inspect: 'inspector', water: 'waterboat', mine: 'mine', torpedo: 'torpedo', barge: 'tug', tug: 'tug', tugs: 'tug', ferry: 'ferry', depot: 'depot', bombers: 'bombers', hulk: 'hulk' }
 export const has = (kind) => kind in BOATS
 /** the seconds a shot is on its way to her, and how long the next one waits when another shoots after it */
 export const FLY = 0.55, NEXT = 0.34
@@ -50,8 +50,9 @@ const DO = {
   },
   turn(p, { turn = p.at0.turn } = {}) { const a = p.at0.turn, d = wrap(turn - a), T1 = 0.35 + 0.2 * Math.abs(d); sound('tick', p); return { len: T1, end: { turn: wrap(turn) }, f: (t) => { const q = t / T1; put(p, { turn: a + d * quick(q), roll: 0.4 * Math.sign(d) * bump(q), run: 0.5 * bump(q) }) } } },
   /** at: where it ends; on: every place it lands on; deep: on the ice and not on her deck */
-  fire(p, { at: end, on = [end], deep = false } = {}) {
-    if (p.mortar) return lob(p, on, deep)
+  fire(p, { at: end, on = [end], deep = false, last = on } = {}) {
+    if (p.mortar) return lob(p, on, deep); if (p.kind === 'inspector') return across(p, end)
+    if (p.kind === 'waterboat') { const l = her ? last.filter(([x, z]) => Math.abs(local(her, x, z)[1]) < 76) : last; if (l.length) { on = l; deep = false } } // the two guns that it shuts
     const a = { ...p.at0 }, k = GUN[p.kind] ?? GUN.toll, dx = end[0] - a.x, dz = end[1] - a.z, d = Math.hypot(dx, dz) || 1, near = p.kind === 'freighter' && d < S * 2.4; sound(near ? 'tap' : 'snap', p, near ? FLY : 0)
     if (near) { const go = d - p.it.long * p.k * 0.5 - 12; return { len: 1.3, end: {}, f: (t) => { const q = t < FLY ? (t / FLY) ** 2 : 1 - 0.55 * quick((t - FLY) / 0.75); put(p, { x: a.x + dx / d * go * q, z: a.z + dz / d * go * q, turn: Math.atan2(dz, dx), run: t < FLY ? 1 : 0, roll: t > FLY ? 0.25 * Math.exp((FLY - t) * 5) * Math.sin(t * 30) : 0 }) } } }
     on.forEach((q, i) => { for (let j = 0; j < k.n; j++) shots.push({ t0: clock + (i * 0.05 + j * 0.06) * (on.length > 3 ? 0.6 : 1), a: at(p, k.from[0], k.from[1], (k.from[2] ?? 0) * (j % 2 ? -1 : 1)), b: V(q[0] + (rnd(i, j) - 0.5) * 9, deep ? 1 : 18, q[1] + (rnd(i, j + 5) - 0.5) * 9), k, light: p.it.light, last: j === k.n - 1 }) })
@@ -86,7 +87,7 @@ const DO = {
   spent(p) { return { len: 0.05, end: { sunk: true }, f: () => { if (p.burst) return; p.burst = true; prick(at(p, 2, 14, 0), p.it.light, 1.4) } } },
 }
 /** how each of them shoots: how many, from where, how high it goes, how thick, `water` for a jet */
-const GUN = { toll: { n: 1, from: [7, 3], high: 14, w: 2.2 }, chaser: { n: 2, from: [6, 1.8, 0.7], high: 4, w: 1.4 }, freighter: { n: 3, from: [2, 8, 3], high: 34, w: 1.9 }, icebreaker: { n: 3, from: [10, 5, 3], high: 8, w: 1.7 }, fireboat: { n: 2, from: [1.2, 1.8, 1.1], high: 26, w: 2.4, water: true }, torpedoboat: { n: 1, from: [8, 2], high: 0, w: 2 }, ferry: { n: 4, from: [14, 4, 5], high: 22, w: 2 } }
+const GUN = { toll: { n: 1, from: [7, 3], high: 14, w: 2.2 }, chaser: { n: 2, from: [6, 1.8, 0.7], high: 4, w: 1.4 }, freighter: { n: 3, from: [2, 8, 3], high: 34, w: 1.9 }, icebreaker: { n: 3, from: [10, 5, 3], high: 8, w: 1.7 }, fireboat: { n: 2, from: [1.2, 1.8, 1.1], high: 26, w: 2.4, water: true }, torpedoboat: { n: 1, from: [8, 2], high: 0, w: 2 }, waterboat: { n: 6, from: [13.6, 4.2, 0], high: 40, w: 3.2, water: true, soft: 0.42 }, ferry: { n: 4, from: [14, 4, 5], high: 22, w: 2 } }
 export function play(p, motion, o = {}) { if (!DO[motion]) return Promise.resolve(); return p.queue = p.queue.then(() => new Promise((done) => { p.act = { ...DO[motion](p, o), t0: null, done } })) }
 function step(p) { const a = p.act; if (!a) return put(p); a.t0 ??= clock; const t = clock - a.t0; if (t < a.len && !a.over) return a.f(t); p.act = null; Object.assign(p.at0, a.end); put(p); a.done() }
 
@@ -136,7 +137,7 @@ let pricks = []; const prick = (w, l, k = 1) => pricks.push({ w, l, k, t0: clock
 export function frame(camera, seconds, she = null, feel = null, also = null) {
   const dt = clamp(seconds - clock, 0, 0.1); clock = seconds; her = she; look = camera.position; sunAt(plumes.material.uniforms.uSun.value.copy(space.sun.position).sub(space.sun.target.position).normalize()); light.begin(); sea.k = plumes.k = 0; bits.count = 0
   for (const p of all) { step(p); if (p.parent) { rock(p, feel?.(p.position.x, p.position.z)); lie(p, dt) } }
-  shots = shots.filter(fly); charges = charges.filter(thrown); left = left.filter(drift); halves = halves.filter(roll); broken = broken.filter(closing); for (let i = pricks.length; i--;) if (!pricked(pricks[i])) pricks.splice(i, 1)
+  shots = shots.filter(fly); charges = charges.filter((e) => (e.men ? crossing : thrown)(e)); left = left.filter(drift); halves = halves.filter(roll); broken = broken.filter(closing); for (let i = pricks.length; i--;) if (!pricked(pricks[i])) pricks.splice(i, 1)
   blows.frame(seconds, { light, mark, plumes, flank, she: her }); boom.frame(seconds, { light }); ridges.frame(seconds, { she: her }); hurt.frame(seconds, { light, mark, she: her }); also?.({ light, mark, plumes, plate }); light.end(seconds); sea.end(seconds); plumes.end(seconds); bits.instanceMatrix.needsUpdate = bits.instanceColor.needsUpdate = true; bits.visible = bits.count > 0
 }
 const mark = (x, z, l, w, a, kind, more, seed, c, k) => { if (k > 0.004) sea.put([x, z, l, w], [a, kind, more, seed], [...rgb(c), k]) }
@@ -191,6 +192,20 @@ function thrown(e) {
   e.g.removeFromParent(); let [x, z] = [e.b.x, e.b.z]; if (!e.deep) for (const w of e.on) prick(V(w[0], 20, w[1]), e.light, 1.5)
   if (!e.deep && her) { const u = clamp(local(her, x, z)[0], -170, 168), s = Math.sign(local(her, e.a.x, e.a.z)[1]) || 1, w = her.localToWorld(V(u, 0, s * (Math.max(0, flank(u)) + 36))); x = w.x; z = w.z } hole(x, z, e.k, e.seed + e.t0, !e.deep && her ? plates.bursts(x, z, 26 * e.k) : 0); return false
 }
+/** They come aboard: four launches put off from the Inspection Boat, cross to her quay one behind the other, lie there, and lamps go up her side by the stairs. at: where on her */
+function across(p, end) {
+  const a0 = { ...p.at0 }, [u, v] = her ? local(her, a0.x, a0.z) : [0, 1], s = Math.sign(v) || 1, x = her ? clamp(local(her, ...end)[0], -140, 128) : 0, to = (i) => (her ? her.localToWorld(V(x + (i - 1.5) * 13, -17, s * (flank(x + (i - 1.5) * 13) + 27))) : V(end[0] + (i - 1.5) * 9, 0, end[1])), g = new T.Group(), side = her && Math.sign(Math.sin(p.rotation.y) * (her.position.x - a0.x) + Math.cos(p.rotation.y) * (her.position.z - a0.z)) || 1; space.scene.add(g); sound('dart', p)
+  charges.push({ men: Array.from({ length: 4 }, (_, i) => { const m = body('launch'); m.dress({ uFloor: -40 }) /* the ice lies lower beside her than where the marks are */; m.scale.setScalar(p.k * 1.15); g.add(m); return { m, a: at(p, 5 - 4 * i, 0, side * 4.7), b: to(i) } }), g, t0: clock, u: x, s, turn: her ? -her.rotation.y + (u < x ? 0 : Math.PI) : 0, light: p.it.light, k: p.k })
+  return { len: 0.7, end: {}, f: (t) => put(p, { roll: 0.05 * bump(t / 0.6) }) }
+}
+function crossing(e) {
+  const t = clock - e.t0, stay = 3.2; for (const [i, { m, a, b }] of e.men.entries()) {
+    const q = clamp((t - 0.07 * i) / (FLY + 0.15)), way = (q) => { const f = q * q * (3 - 2 * q), w = a.clone().lerp(b, f); w.y = lerp(a.y, b.y, clamp((f - 0.7) / 0.3)); return w }, w = way(q), h = Math.atan2(b.z - a.z, b.x - a.x), f = smooth(0.8, 1, q); m.position.copy(w); m.rotation.y = -(h + wrap(e.turn - h) * f); m.scale.setScalar(e.k * 1.15 * (1 - smooth(stay - 0.5, stay, t)))
+    if (q > 0 && q < 1) { for (let j = 0; j < 6; j++) { const u = q - j * 0.045; if (u <= 0.045) break; light.streak(way(u - 0.045), way(u), (1.6 + 0.7 * j) * size, '#e6f1ff', 0.6 * (1 - j / 6), 1.2) } mark(w.x, w.z, 10 * e.k, 6 * e.k, h, POOL, 0, 0, e.light.ice, 0.8) } light.glow(V(w.x, w.y + 3, w.z), 2.6 * e.k * (1 - smooth(stay - 0.5, stay, t)), e.light.lamp, 1)
+  }
+  if (her && t > FLY && t < stay) for (let i = 0; i < 14; i++) { const g = (t - FLY - 0.1) * 0.75 - i * 0.085; if (g <= 0 || g >= 1) continue; const x = e.u + ((i % 4) - 1.5) * 13 + 5 * Math.sin(g * 9 + i), y = lerp(-14, 21, g); light.glow(her.localToWorld(V(x, y, e.s * (flank(x) + lerp(24, 1, Math.min(1, g * 2.2))))), 3.4 * e.k, '#ffffff', 1.2 * bump(g) ** 0.4) } // with a lamp each
+  if (t < stay) return true; e.g.removeFromParent(); return false
+}
 /** What a charge leaves: a round hole with a white rim, the plates it threw about, and a column that stands over it for a moment. The ice has it again soon */
 const hole = (x, z, k, seed, low) => left.push({ x, z, low, t0: clock, warm: 0, much: 0.12, hole: true, high: calm ? 0 : 58 * k * (shine > 1 ? 0.7 : 1), floe: 23 * k, seed: rnd(seed) * 50, boats: [], plates: Array.from({ length: 15 }, (_, i) => { const a = i / 15 * 6.28 + rnd(i, seed), v = 13 + 22 * rnd(i, seed + 3); return { x: Math.cos(a) * 8, z: Math.sin(a) * 8, vx: Math.cos(a) * v, vz: Math.sin(a) * v, s: (1.5 + 2.6 * rnd(i, 5) ** 2) * k, r: rnd(i, 6) * 6 } }) })
 
@@ -200,7 +215,7 @@ export const send = (from, to) => { const k = { w: 1.4, high: 12 }; for (let i =
 function fly(e) {
   const t = clock - e.t0, { k } = e; if (t < 0) return true; const way = (q) => e.a.clone().lerp(e.b, q).add(V(0, k.high * 4 * q * (1 - q), 0)), q = t / FLY
   if (t < 0.14) light.glow(e.a, 9 * size * (1 - t / 0.14), e.light.lamp, 1)
-  if (q < 1) { const n = k.water ? 9 : 5, long = k.water ? 0.6 : 0.34; for (let i = 0; i < n; i++) { const u = q - i / n * long, v = q - (i + 1) / n * long; if (u <= 0) break; light.streak(way(Math.max(0, v)), way(u), k.w * size * (k.water ? 1 + i * 0.16 : 1), k.water ? '#d8f6ff' : e.light.drive, (1 - i / n) ** 1.2, 0.7) } light.glow(way(q), k.w * 3.4 * size, e.light.lamp, 1) }
+  if (q < 1) { const n = k.soft ? 14 : k.water ? 9 : 5, long = k.soft ? 0.95 : k.water ? 0.6 : 0.34; for (let i = 0; i < n; i++) { const u = q - i / n * long, v = q - (i + 1) / n * long; if (u <= 0) break; light.streak(way(Math.max(0, v)), way(u), k.w * size * (k.water ? 1 + i * 0.16 : 1), k.soft ? '#a9d2ec' : k.water ? '#d8f6ff' : e.light.drive, (k.soft ?? 1) * (1 - i / n) ** 1.2, 0.7) } light.glow(way(q), k.w * 3.4 * size, e.light.lamp, k.soft ? 0.12 : 1) }
   else if (!e.done) { e.done = true; prick(e.b, e.light, 0.7) }
   return q < 1
 }

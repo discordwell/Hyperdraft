@@ -72,6 +72,20 @@ const SHAPES = {
   thrower(g) { g.sides((s) => hue(g, '#5c6d82', 0.15).prism([[-1.3, 1], [1.1, 1], [0.5, 1.35], [-0.9, 1.35]].map(([x, z]) => [x, z * s]), 0, 1.5, { bev: 0.05 })); hue(g, '#8b9db3', 0.25).pipe([[-0.9, 0.7, 0], [1.9, 3.3, 0]], 0.92, 0.92, 12); hue(g, '#11160a', 0).pipe([[1.8, 3.2, 0], [1.93, 3.33, 0]], 0.72, 0.72, 10); hue(g, '#b8e81a', 1.1).pipe([[1.2, 2.65, 0], [1.5, 2.93, 0]], 0.99, 0.99, 12) },
   /** one charge: a drum with two bands, and a lamp that says it is live */
   charge(g) { hue(g, '#e9f2f6', 0.7).spun(0, 0, 0, [[0, -1.7], [1.15, -1.7], [1.15, 1.7], [0, 1.7]], 10); for (const x of [-0.95, 0.95]) hue(g, '#7fa80c', 1).spun(0, 0, 0, [[1.2, x - 0.25], [1.2, x + 0.25]], 10) },
+  /** Its people go aboard others for a living. An office lies on it from end to end, two floors of lit windows round an open yard; its foredeck is chequered, so that everybody lets it through; and what they go across in, it keeps ready at its sides: `launch`, below */
+  inspector(g) {
+    const o = lines(25, 5, 0.22, 0.9); hull(g, o, 1.2, STEEL); mark(g, o, 1.2, 4.2, '#f6fbff'); g.rim = false; for (let i = 0; i < 4; i++) for (const s of [-1, 1]) if ((i + (s > 0 ? 1 : 0)) % 2) { const x = 4.3 + i * 2.05, w = [2.45, 2.3, 1.6, 0.85]; hue(g, '#0b2a78', 0.35).prism([[x, 0], [x + 2.05, 0], [x + 2.05, s * (w[i + 1] ?? 0.1)], [x, s * w[i]]], 1.3, 1.4, { bev: 0 }) } g.rim = g.thin
+    g.sides((s) => { hue(g, '#e6eef7', 0.45, 0.95).box(-4, 1.28, s * 1.55, 13.6, 1.5, 1.1, { bev: 0.06 }); hue(g, '#f6fbff', 0.6).box(-4, 2.8, s * 1.55, 13.2, 0.12, 0.9, { bev: 0 }) }); for (const x of [-10.4, 2.4]) hue(g, '#e6eef7', 0.45, 0.95).box(x, 1.28, 0, 1.3, 2, 4.2, { bev: 0.06 }); hue(g, '#0b2a78', 0.35).box(2.4, 3.3, 0, 0.9, 0.12, 3.4, { bev: 0 }); hue(g, '#8b9db3', 0.2).box(-10.4, 3.3, 0, 0.14, 1.7, 0.14, { bev: 0 }); g.sides((s) => { for (const x of [-7.6, -0.6]) g.at(x, 0, s * 4.7, 0, () => SHAPES.launch(g)) })
+  },
+  /** thirty people and a man at the tiller */
+  launch(g) { hull(g, lines(4.6, 1.5, 0.36, 0.8), 0.7, { paint: '#f6fbff', deck: '#f6fbff', win: 0 }); hue(g, '#0b2a78', 0.35).box(-0.5, 0.74, 0, 1.7, 0.45, 0.9, { bev: 0.05 }) },
+  /** What a town drinks, in four round tanks as high as houses; a pipe as wide as a street runs over them from the pump house to the bow, and there stands what throws it. Everything it has ever spilt hangs on it as ice */
+  waterboat(g) {
+    const o = lines(30, 6, 0.17, 0.88); hull(g, o, 1.1, STEEL); mark(g, o, 1.1, 9.6, '#cfe9fb'); house(g, -12.9, 1.18, 1.1, 1.7, 5.2)
+    for (let i = 0; i < 4; i++) { const x = -8.6 + i * 5.3; hue(g, '#27323f', 0.1).at(x, 1.12, 0, 0, () => g.lathe([[2.75, 0], [2.75, 0.5], [2.4, 0.5]], 18)); hue(g, '#29b3ff', 0.75).at(x, 1.5, 0, 0, () => g.lathe([[2.5, 0], [2.42, 0.8], [2.12, 1.45], [1.55, 1.95]], 18)); hue(g, '#eef8ff', 0.7).at(x, 1.5, 0, 0, () => g.lathe([[1.55, 1.95], [0.8, 2.22], [0, 2.3]], 18)) }
+    hue(g, '#3b4b60', 0.15).box(0.9, 3.85, 0, 21, 0.28, 0.42, { bev: 0 }); hue(g, '#5c6d82', 0.2).box(11.2, 1.2, 0, 0.9, 1.9, 0.9, { bev: 0.05 }); hue(g, '#eef8ff', 0.8).pipe([[11, 3, 0], [13.6, 4.1, 0]], 0.42, 0.34, 8)
+    g.sides((s) => { for (let i = 0; i < 15; i++) { const x = -13.6 + i * 1.62, l = 0.7 + 1.1 * rnd(i, s + 4); hue(g, '#d9eefc', 0.35).prism([[x, s * 2.75], [x + 1.7, s * 2.75], [x + 1.2, s * (3.05 + 0.5 * rnd(i, s + 9))], [x + 0.4, s * (3 + 0.35 * rnd(i, s + 2))]], 1.15 - l, 1.2, { bev: 0.05, both: true }) } })
+  },
   /** a raft that waits, with its feelers out */
   mine(g) { g.rim = false; hue(g, STEEL.paint, 0.15, 0.4).lathe([[2.1, -0.6], [2.1, 0.7], [1.8, 0.9], [0, 0.9]], 12); g.rim = g.thin; hue(g, '#b8e81a', 1.1).at(0, 0.9, 0, 0, () => g.lathe([[0.8, 0], [0.7, 0.5], [0, 0.8]], 10)); for (let i = 0; i < 6; i++) { const a = i * PI / 3; hue(g, STEEL.deck, 0.2).pipe([[Math.cos(a) * 2, 0.4, Math.sin(a) * 2], [Math.cos(a) * 3.1, 0.4, Math.sin(a) * 3.1]], 0.14, 0.14, 4) } },
   /** the same raft from her own yards: warm where theirs is green */
@@ -113,6 +127,9 @@ export const BOATS = {
   torpedoboat: { long: 23, wide: 4.4, light: VIOLET, lamps: [[-8.7, 3.4, 0, 0.8], ...rail(23, 4.4, 1.45, 4)], jets: [[-11.7, 0, 0.8]], wake: [44, 2.8] },
   minelayer: { long: 25, wide: 4.4, light: LEAF, lamps: [[5.3, 3.3, 0, 0.8], ...rail(25, 4.4, 1.35, 4)], jets: [[-12.8, 0, 0.7]], wake: [40, 2.8] },
   powderboat: { long: 24, wide: 4.8, light: LEAF, lamps: [[-10.3, 3.9, 0, 0.8], ...rail(24, 4.8, 1.35, 3, -0.47, -0.36), [2.6, 2, 2, 0.4], [2.6, 2, -2, 0.4]], jets: [[-12.2, 0, 0.7]], wake: [46, 3], holes: true },
+  inspector: { long: 25, wide: 5, light: { lamp: '#ffffff', drive: '#6f9cff', ice: '#8fb4ff' }, lamps: [[-10.4, 5.1, 0, 0.9, 1.6], ...rail(25, 5, 1.45, 4, -0.45, 0.1)], jets: [[-12.8, 0, 0.7]], wake: [42, 3] },
+  waterboat: { long: 30, wide: 6.4, light: { lamp: '#e0f6ff', drive: '#4cc0ff', ice: '#7fd0ff' }, lamps: [[-12.8, 4, 0, 0.8], [13.4, 4.4, 0, 0.6], ...rail(30, 6.2, 1.3, 4, -0.47, 0.3)], jets: [[-15.2, 0, 0.8]], wake: [50, 3.4] },
+  launch: { long: 4.6, wide: 1.5, light: COLD, lamps: [[1.4, 1.1, 0, 0.5]], jets: [], wake: null },
   mine: { long: 6, wide: 6, light: LEAF, lamps: [[0, 2, 0, 1.5, 2.2], ...Array.from({ length: 6 }, (_, i) => [Math.cos(i * PI / 3) * 3.1, 0.6, Math.sin(i * PI / 3) * 3.1, 0.5])], jets: [], wake: null, still: true },
   mineOurs: { long: 6, wide: 6, light: WARM, lamps: [[0, 2, 0, 1.5, 2.2], ...Array.from({ length: 6 }, (_, i) => [Math.cos(i * PI / 3) * 3.1, 0.6, Math.sin(i * PI / 3) * 3.1, 0.5])], jets: [], wake: null, still: true },
   torpedo: { long: 12, wide: 1.5, light: { lamp: '#ffffff', drive: '#8fe0ff', ice: '#6fc0f0' }, lamps: [[5.6, 0.4, 0, 1.3]], jets: [[-6.2, 0, 1]], wake: [86, 1] },
