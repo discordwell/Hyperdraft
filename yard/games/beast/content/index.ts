@@ -269,7 +269,8 @@ export const game: Game = {
   // A run saved on an earlier build goes on (client/engine.tsx `goesOn`): the game changes several times a day.
   anyBuild: true,
   rules: { ...rules, mechanics: { defining: cage, risk: dare } },
-  tunings: withDeals(beastTunings(content), DEALS),
+  // A run lost in Act 3 on Hard lays a contract out too, one more each time (the coordinator, 2026-12-23).
+  tunings: withDeals(beastTunings(content), DEALS, { lostIn: 3 }),
   statuses: STATUSES,
   words,
   deckKinds: DECK_KINDS,

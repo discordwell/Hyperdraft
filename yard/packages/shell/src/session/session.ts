@@ -129,6 +129,11 @@ export class Session<G extends GameShape> {
     return this.observation;
   }
 
+  /** The profile of a player whose first run this is, lost where it stands: a frame of a lost ending is drawn for him (Store.openDeals). */
+  firstLost(): ProfileOf<G> {
+    return this.engine.profiles.afterRun(this.engine.profiles.fresh, this.state, "lost");
+  }
+
   /** The presented view of the current state: where a replay starts. */
   view(): ViewOf<G> {
     return this.engine.present(this.state);

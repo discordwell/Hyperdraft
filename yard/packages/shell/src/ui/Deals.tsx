@@ -104,6 +104,19 @@ export function DealOffer<G extends GameShape>(props: { readonly send: Send<G>; 
   );
 }
 
+/** The deal the run just lost laid out for the next one, for its ending to lay by its ways on (`OneDeal`); null for none, and where the ending lays out all of them (ui/Again.tsx `useEndingOffer`). */
+export const useFreshDeal = (): Deal | null => useStore().dealsNow()?.fresh ?? null;
+
+/** One deal laid by itself, filling the box `style` gives it: a press on it starts the next run on Hard with it. */
+export function OneDeal<G extends GameShape>(props: { readonly deal: Deal; readonly send: Send<G>; readonly style: CSSProperties }) {
+  const won = useStore().dealsNow()?.wall.find((m) => m.deal.id === props.deal.id)?.won ?? 0;
+  return (
+    <div data-region="deals" style={props.style}>
+      <Laid deal={props.deal} won={won} send={props.send} style={{ width: "100%", height: "100%" }} />
+    </div>
+  );
+}
+
 const times = (n: number): string => (n === 1 ? "once" : n === 2 ? "twice" : `${n} times`);
 
 /** What a mark on the wall says when pointed at: the deal by its own words and how the player has done with it. */
