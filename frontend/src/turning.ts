@@ -3,10 +3,11 @@
  * then the next page is put up under a picture of this one, its pictures and letters are waited for there, and one fades
  * into the other (a view transition; without that, or for who wants no movement, it is simply there).
  */
-import { useCallback, useEffect } from 'react';
+import { useCallback, useEffect, useSyncExternalStore } from 'react';
 import { flushSync } from 'react-dom';
 import { useNavigate } from 'react-router-dom';
 import { newer } from './anew';
+import { restsUntilMoved } from './atRest';
 
 type Need = (...of: string[]) => Promise<unknown>;
 const NEEDS: [RegExp, Need][] = [];
@@ -76,8 +77,18 @@ const frames = (n: number): Promise<void> => new Promise((then) => {
 });
 
 let turning = false;
+const lookers = new Set<() => void>();
+const turns = (on: boolean) => {
+  turning = on;
+  for (const look of [...lookers]) look();
+};
 /** A page that is put up under the picture of another needs no cover of its own. */
 export const isTurning = (): boolean => turning;
+/** Whether the page still lies under the picture of the one before. What is told, dealt or laid down as it opens waits until it can be seen. */
+export const useCovered = (): boolean => useSyncExternalStore((look) => {
+  lookers.add(look);
+  return () => void lookers.delete(look);
+}, isTurning);
 
 /** What of the old page becomes what of the new one: the box that was pressed on the shelf opens into the picture of its door. */
 const SAME = 'page-picture';
@@ -94,8 +105,9 @@ export async function turnTo(to: string, go: () => void, from?: Element | null):
   if (mine !== last || location.pathname !== address) return;
   if (old) return location.assign(to);
   turnedTo = new URL(to, location.href).pathname;
+  restsUntilMoved();
   if (calm() || document.visibilityState === 'hidden' || typeof document.startViewTransition !== 'function') return flushSync(go);
-  turning = true;
+  turns(true);
   ready = new WeakMap();
   const picture = from?.closest('.shelf-box')?.querySelector('.shelf-picture'), named: Element[] = [];
   const opens = !!picture && seen(picture) && /^\/draft\/[^/]+$/.test(new URL(to, location.href).pathname);
@@ -122,7 +134,7 @@ export async function turnTo(to: string, go: () => void, from?: Element | null):
   } catch { /* the browser gave the transition up, and the new page is there */ }
   turn.skipTransition();
   fades?.cancel(); // or it would lie on the next one's old page as well
-  turning = false;
+  turns(false);
   for (const el of named) (el as HTMLElement).style.removeProperty('view-transition-name');
 }
 

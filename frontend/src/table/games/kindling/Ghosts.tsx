@@ -4,6 +4,7 @@ import { Thing, usePlay } from '../../kit';
 import type { Who } from '../../types';
 import { measure, smoke, turned } from './figures';
 import { at, u, usePlan } from './layout';
+import { Picture } from './Picture';
 import { Bead, HauntSign } from './signs';
 import type { KinBoard } from './types';
 
@@ -23,7 +24,7 @@ export function Ghosts({ who }: { who: Who }) {
         return (
           <span key={id} className="kin-ghost-at" style={{ top, left: `clamp(${u(wide / 2)}, ${left}, 100% - ${u(wide / 2)})` }}>
             <Thing id={id} ghost={ghost} className="kin-ghost" data-who={who} data-own-way={beat?.kind === 'fall' && beat.id === id ? '' : undefined} style={{ width: u(wide), height: u(tall), '--i': i } as CSSProperties}>
-              <span className="kin-drifts"><img src={smoke(c.form)} alt="" draggable={false} data-turned={turned(c.form, plan.half[who].faces) ? '' : undefined} /></span>
+              <span className="kin-drifts"><Picture src={smoke(c.form)} turned={turned(c.form, plan.half[who].faces)} /></span>
               <span className="kin-ghost-gives">
                 {(c.gives ?? c.ghost?.gives ?? []).map((l, k) => <Bead key={k} of={l} />)}
                 {(c.haunt ?? undefined) && <HauntSign name={c.haunt!.name} words={c.haunt!.text} />}

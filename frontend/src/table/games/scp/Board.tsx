@@ -6,13 +6,14 @@ import { usePaintings } from './ahead';
 import { Corridor, HallLight } from './Corridor';
 import { warmGreat } from './curtain';
 import { Face } from './Face';
-import { House, HouseLight } from './House';
+import { House, HouseLight, wonBy } from './House';
 import { Filters, Sign } from './marks';
 import { Near } from './Near';
 import { site, type Site } from './plan';
 import { Reveal, Spread, greatPower } from './Reveal';
 import { Says } from './Says';
-import { known, placeNumber, type Run, type Scp } from './types';
+import { known, placeNumber, sideOf, type Run, type Scp, type SideName } from './types';
+import { CURTAIN } from './tempo';
 import { useLeaving } from './useLeaving';
 import type { Shown } from './words';
 
@@ -51,6 +52,17 @@ function Asks() {
   return null;
 }
 
+/** A break-in that ends with the curtain is left while the curtain covers it: what is won flies through the house, not through the corridor. */
+function useOut(covered: boolean, { coming, step }: BoardProps<Scp>['table']): boolean {
+  const acting = coming ?? step, ends = acting?.board.run === null ? acting.n : null, [out, setOut] = useState<number | null>(null);
+  useEffect(() => {
+    if (!covered || ends === null) return;
+    const timer = setTimeout(() => setOut(ends), CURTAIN.tears);
+    return () => clearTimeout(timer);
+  }, [covered, ends]);
+  return ends !== null && out === ends;
+}
+
 /** What comes down on the board is heard for what it is: iron before a cell, cloth drawn over it, somebody in the water. */
 function useLandings(own: RefObject<HTMLElement | null>, board: Scp) {
   const now = useRef(board);
@@ -67,11 +79,23 @@ function useLandings(own: RefObject<HTMLElement | null>, board: Scp) {
   }, [own]);
 }
 
+/** The crew goes under when the guards have won, and is heard to. A match that was over when it was opened has seen it. */
+function useEnd(won: SideName | null, crew: number) {
+  const been = useRef(won !== null);
+  useEffect(() => {
+    if (won === null || been.current) return;
+    been.current = true;
+    if (won === 'guards') for (let i = 0; i < Math.min(3, crew); i++) say('splash', { after: 0.75 + i * 0.13, gain: -5 - 2 * i, pan: -0.3 + 0.15 * i });
+    // Once.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [won]);
+}
+
 export function Table({ board, table }: BoardProps<Scp>) {
   const [own, s] = useSite();
   const [flame, setFlame] = useState<{ x: number; y: number } | null>(null);
   const beat = table.beat, reveal = beat?.kind === 'reveal' ? (beat as Shown) : null;
-  const scene = useLeaving<Run>(board.run, 320), veil = useLeaving(reveal, 470);
+  const scene = useLeaving<Run>(useOut(reveal !== null, table) ? null : board.run, 320), veil = useLeaving(reveal, 470);
   const run = scene.shown;
   usePaintings(table.steps);
   const hangs = run && !run.office ? board.cells[placeNumber(run.place) - 1]?.heat : undefined, at = run ? placeNumber(run.place) + 1 : 0;
@@ -88,13 +112,16 @@ export function Table({ board, table }: BoardProps<Scp>) {
     return { transformOrigin: `${s.x + ((r[0] + r[2]) / 2) * s.u}px ${s.y + ((r[1] + r[3]) / 2) * s.u}px` };
   }, [run, s]);
   useLandings(own, board);
+  const won = wonBy(table, board), burning = beat?.kind === 'burn';
+  useEnd(won, 1 + board[sideOf(board, 'thieves')].table.filter((id) => board.cards[id]?.kind === 'crew').length);
+  const pyre = useMemo(() => (burning ? { x: s.house.size[0] / 2, y: s.house.size[1] / 2 } : null), [burning, s]); // what burns lights the house, and it goes dim round it
   const onFlame = useCallback((at: { x: number; y: number } | null) => setFlame(at), []);
   const inside = scene.shown !== null && !scene.gone;
   return (
-    <div ref={own} className="scp" data-phone={s.phone ? '' : undefined} data-side={board.you.side} data-inside={inside ? '' : undefined} data-carrying={flame ? '' : undefined} data-asked={board.question?.who === 'you' ? '' : undefined}>
+    <div ref={own} className="scp" data-own-light="" data-won={won ?? undefined} data-phone={s.phone ? '' : undefined} data-side={board.you.side} data-inside={inside ? '' : undefined} data-carrying={flame ? '' : undefined} data-asked={board.question?.who === 'you' ? '' : undefined}>
       <Filters />
       <div className="scp-dive" style={dive}>
-        <HouseLight s={s} flame={flame} on={!inside} />
+        <HouseLight s={s} flame={flame ?? pyre} on={!inside} />
         <div className="scp-house" style={{ left: s.x, top: s.y }}>
           <House s={s} />
           <Near s={s} onFlame={onFlame} away={inside} />
@@ -102,7 +129,7 @@ export function Table({ board, table }: BoardProps<Scp>) {
       </div>
       <HallLight run={run} s={s} on={inside} />
       {run && <Corridor run={run} s={s} gone={scene.gone} />}
-      {(beat?.kind === 'burn' || beat?.kind === 'show') && <Spread cards={(beat.cards as string[]) ?? []} burning={beat.kind === 'burn'} />}
+      {(burning || beat?.kind === 'show') && <Spread cards={(beat!.cards as string[]) ?? []} burning={burning} />}
       {veil.shown && <Reveal key={`${veil.shown.shows} ${veil.shown.outcome}`} shown={veil.shown} gone={veil.gone} s={s} inside={board.run !== null} />}
       <Asks />
       <Says board={board} />

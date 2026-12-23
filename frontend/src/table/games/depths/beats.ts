@@ -125,7 +125,8 @@ function beatOf(raw: Raw, board: DepthsBoard, step: Step<DepthsBoard>): DepthsBe
       const side = step.board.you.boats.includes(id) ? 'you' : 'foe';
       const boats = board[side].boats;
       const says = id === step.source ? null : `${then.name} is launched`;
-      return { kind, to: id, says, set: { [`${side}.boats`]: boats.includes(id) ? boats : [...boats, id], ...(side === 'you' ? { 'you.hand': board.you.hand.filter((c) => c !== id) } : {}), cards: { ...board.cards, [id]: { ...then, damage: 0, ...(typeof then.hull === 'number' ? { left: then.hull } : {}) } } } };
+      const falls = id === step.source && then.kind !== 'dark'; // its card was held up: it goes into the water from there
+      return { kind, to: id, says, ...(falls ? { down: true, lasts: 1.5 } : {}), set: { [`${side}.boats`]: boats.includes(id) ? boats : [...boats, id], ...(side === 'you' ? { 'you.hand': board.you.hand.filter((c) => c !== id) } : {}), cards: { ...board.cards, [id]: { ...then, damage: 0, ...(typeof then.hull === 'number' ? { left: then.hull } : {}) } } } };
     }
     default:
       return null;
@@ -140,7 +141,9 @@ export function tell(step: Step<DepthsBoard>): string {
   if (boat && ['fire', 'dive', 'rise', 'guard'].includes(step.kind)) {
     const [, name, verb, rest] = boat;
     const who = name.replace(/^Contact/, 'contact');
-    if (verb === 'guards') return `guards with ${who}${rest}`;
+    if (verb === 'guards') { // what each has left is seen on the boats
+      return `guards with ${who}${rest.replace(/(takes|back for) (\d+) damage(?: \(.*?(, sinks)?\))?/g, (_, how: string, n: string, sinks?: string) => `${how} ${n}${!sinks ? '' : how === 'takes' ? ' and sinks' : ', which sinks it'}`)}`;
+    }
     return `${verb === 'rises' ? 'raises' : verb} ${who}${rest}`;
   }
   return said.replace(/^\w+/, (verb) => VERBS[verb] ?? verb);

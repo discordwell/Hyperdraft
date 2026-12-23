@@ -194,7 +194,7 @@ button.fi-pin { cursor: pointer; }
 .fi-doomed { z-index: 14; left: 50%; top: 32%; margin-left: calc(-32 * var(--u)); }
 .fi .t-fate { z-index: 15; background: none; }
 .fi .t-fate[data-kind=dies] { color: #fff; filter: drop-shadow(0 0 3px #7a0c12) drop-shadow(0 0 8px #d42a2f); }
-.fi-trader[data-gone=dies] { visibility: hidden; }
+.fi-trader[data-gone], [data-gone]:has(> .fi-waiting[data-kind=gear]) { visibility: hidden; } /* it bursts, flies home, goes into another or is put on, by itself (`Blows.tsx`, `Trader.tsx`) */
 .fi .fi-kept:is([data-can=use], [data-can=spot])::after { border-radius: 12px; }
 .fi-lines { position: absolute; inset: 0; z-index: 11; width: 100%; height: 100%; pointer-events: none; overflow: visible; }
 .fi-lines path { fill: none; stroke: #fff6e2; stroke-width: calc(5 * var(--u)); stroke-linecap: round; filter: drop-shadow(0 1px 2px rgb(20 10 40 / .6)); }
@@ -277,7 +277,7 @@ button.fi-pin { cursor: pointer; }
 .fi-opening > div { display: flex; flex-wrap: wrap; justify-content: center; gap: calc(14 * var(--u)); padding: 0 12px; }
 .fi-dealt { display: block; }
 .fi-opening[data-dealing] .fi-dealt { animation: fi-deal .34s cubic-bezier(.2, .8, .3, 1) calc(var(--nth) * 85ms + 340ms) backwards; }
-.t-table:has(.t-intro) .fi-dealt { animation-play-state: paused; } /* dealt when the match begins for you */
+.t-table:has(.t-covered) .fi-dealt { animation-play-state: paused; } /* dealt when the match begins for you */
 .fi .fi-first { display: block; width: calc(212 * var(--u)); min-height: 0; padding: 0; background: none; text-align: left; transition: transform .16s, opacity .16s; }
 .fi .fi-swapped { transform: translateY(calc(20 * var(--u))) rotate(-3deg) scale(.94); opacity: .5; }
 .fi[data-phase=deal] .fi-controls { z-index: 41; right: 50%; bottom: calc(60 * var(--u)); width: auto; height: auto; transform: translateX(50%); }
@@ -342,7 +342,7 @@ button.fi-pin { cursor: pointer; }
 [data-game=finance] .wiki-deck-art { border-radius: 10px; }
 
 /* A card they play is held up on their side, not over your Capital. */
-@media (min-width: 701px) { .t-table:has(.fi) .t-announce-card { left: auto; right: calc(212 * var(--u, 1px)); top: 50%; } }
+@media (min-width: 701px) { .t-table:has(.fi) .t-announce-card { left: auto; right: calc(16 * var(--u, 1px)); top: 57%; } }
 /* On a phone in the empty street between both rows: what it does to a Trader is seen beside it. */
 @media (max-width: 700px) { .t-table:has(.fi) .t-announce-card { top: 53%; width: 165px; } }
 
@@ -363,6 +363,7 @@ button.fi-pin { cursor: pointer; }
 /* ---- Debt goes home: its slips fly to the banner, and the number they took off stands beside it, not on what is left */
 .fi-dues { position: absolute; inset: 0; z-index: 48; pointer-events: none; --slip: calc(34 * var(--u)); }
 .fi-dues > span:not([hidden]) { position: absolute; left: 0; top: 0; width: 0; height: 0; display: grid; place-content: center; }
+.fi-dues > img { position: absolute; left: 0; top: 0; max-width: none; }
 .fi-dues .fi-star { position: static; flex: none; width: calc(170 * var(--u)); height: calc(170 * var(--u)); }
 .fi-flag[data-due] .fi-flag-cloth { animation: fi-due .5s ease-out; }
 .t-table:has(.fi) .t-float[data-of='stat:foe.capital'] { margin-left: calc(-104 * var(--u, 1px)); }

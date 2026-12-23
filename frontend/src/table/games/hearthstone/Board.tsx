@@ -9,6 +9,7 @@ import { Blows } from './Blows';
 import { Now, useDoing } from './doing';
 import { Held } from './Face';
 import { Gem } from './Gem';
+import { useFlicker } from './flicker';
 import { Kiln, Stones, at } from './Hearth';
 import { layout, type Layout } from './layout';
 import { Wall } from './Light';
@@ -110,10 +111,17 @@ function hidden({ cards, you: { hand: _drawn, ...you }, foe }: Hearthstone, now:
   return isOpen(you) || isOpen(foe) || Object.entries(cards).some(([id, card]) => id in now.cards && !now.you.hand.includes(id) && isOpen(card));
 }
 
-const MOTES = [[6, 18, 4, 260, 120, 23, 3], [17, 62, 3, 180, -90, 31, 17], [28, 34, 5, 300, 70, 27, 9], [39, 78, 3, 210, -120, 35, 26], [52, 22, 4, 240, 130, 29, 13], [63, 70, 5, 190, -60, 25, 21], [74, 40, 3, 260, 90, 33, 6], [86, 58, 4, 120, -110, 28, 15]] as const;
-const Motes = () => MOTES.map(([x, y, r, dx, dy, s, from]) => (
-  <i key={x} className="hs-mote" style={{ '--x': `${x}%`, '--y': `${y}%`, '--r': r, '--dx': dx, '--dy': dy, '--ms': `${s}s`, '--from': `-${from}s` } as CSSProperties} aria-hidden />
-));
+/** Dust in the light, over whose turn it is: where each begins, its size, how far it drifts and in how many seconds. */
+const MOTES = [[6, 18, 4, 260, 120, 23], [21, 62, 3, 180, -90, 31], [36, 34, 5, 300, 70, 27], [52, 74, 4, 240, -110, 29], [68, 30, 5, 190, 90, 25], [84, 58, 4, 160, -110, 33]] as const;
+function Motes() {
+  const own = useRef<HTMLSpanElement>(null);
+  useFlicker((s) => MOTES.forEach(([, , , dx, dy, long], i) => {
+    const mote = own.current!.children[i] as HTMLElement, way = (s / long + i * 0.37) % 1;
+    mote.style.transform = `translate(calc(${(dx * way).toFixed(2)} * var(--u)), calc(${(dy * way).toFixed(2)} * var(--u)))`;
+    mote.style.opacity = (Math.min(1, way * 7, (1 - way) * 7) * (0.6 + 0.3 * Math.sin(s * 0.8 + i * 2))).toFixed(2);
+  }));
+  return <span ref={own} className="hs-motes" aria-hidden>{MOTES.map(([x, y, r]) => <i key={x} style={{ '--x': `${x}%`, '--y': `${y}%`, '--r': r } as CSSProperties} />)}</span>;
+}
 
 /** Everything on the board, once it is known how large the board is. */
 function Stage({ board, table, l }: BoardProps<Hearthstone> & { l: Layout }) {
@@ -186,8 +194,9 @@ export function Table({ board, table }: BoardProps<Hearthstone>) {
     if (!l || stands) return;
     let live = true;
     const art = (who: 'you' | 'foe') => { const hero = board.cards[board[who].hero]; return known(hero) ? hero.art : null; };
+    const timer = setTimeout(setStands, 1500, true); // on a slow machine the rest comes as it is ready
     void Promise.all(standing(l, { you: art('you'), foe: art('foe') }).map((job) => bake(job))).then(() => live && setStands(true));
-    return () => { live = false; };
+    return () => { live = false; clearTimeout(timer); };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [l]);
   return (

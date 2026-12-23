@@ -103,8 +103,42 @@ export function listen(): void {
   });
 }
 
+let said = 0;
+/** How often something was to be heard, so that one can tell whether anything has been since. */
+export const saidSoFar = (): number => said;
+/** What waits for its thing to touch the table (`touch`). */
+const waiting = new Set<{ touch: string; heard(): void }>();
+/** One that slides there by itself lies still after this, s. */
+const THERE = 0.3;
+/** What did not wait any longer, and when: on a slow page its thing touches the table a moment later, and has been heard. */
+const early = new Map<string, number>();
+/** The thing with this id touches the table now. True: something waited for that, and is heard now or has been just before. */
+export function touched(id: string): boolean {
+  let heard = performance.now() - (early.get(id) ?? -Infinity) < 1000;
+  early.delete(id);
+  for (const one of waiting) {
+    if (one.touch !== id) continue;
+    one.heard();
+    heard = true;
+  }
+  return heard;
+}
+
 /** Lets a sound be heard: a voice of the game whose page this is, or one of the frame's. What is not there in time is not heard. */
-export function say(voice: FrameVoice | (string & {}), { theirs = false, ...cue }: Omit<Cue, 'voice'> & { theirs?: boolean } = {}): void {
+export function say(voice: FrameVoice | (string & {}), { theirs = false, touch, ...cue }: Omit<Cue, 'voice'> & { theirs?: boolean } = {}): void {
+  if (touch) {
+    const one = { touch, heard() {
+      clearTimeout(late);
+      if (waiting.delete(one)) say(voice, { ...cue, after: 0, theirs });
+    } };
+    const late = setTimeout(() => {
+      early.set(touch, performance.now());
+      one.heard();
+    }, (cue.after ?? THERE) * 1000);
+    waiting.add(one);
+    return;
+  }
+  said++;
   if (soundOn() && !document.hidden) player?.play({ voice, ...cue }, theirs);
 }
 

@@ -47,6 +47,8 @@ export function foil(x: number, y: number, n: number, way = 0): void {
   sheet.bits.add(burst(scrap, { x: x - home.left, y: y - home.top, dx: way, dy: -1, wide: 1.1, n, speed: 460, colours: FOIL, size: 0.7, falls: 1500, lives: 540 }));
 }
 
+export { useCovered } from '../../../../turning';
+
 /** The pictures of these cards, fetched and unpacked before they are turned up: at most `most` ms are waited for them. */
 export function atHand(names: readonly string[], cards: Record<string, PackCard>, most: number): Promise<unknown> {
   // The card as it lies in the pack (`MagicFace`, large), and its painting as it lies on the pile.

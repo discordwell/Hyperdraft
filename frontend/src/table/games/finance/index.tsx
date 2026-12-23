@@ -10,7 +10,9 @@ import { Slip } from './signs';
 import type { Beat } from '../../types';
 import type { Card, FinanceBoard } from './types';
 import { endMove, endWord, tell } from './words';
+import lesson from './lesson.json';
 import './finance.css';
+import './lesson.css';
 
 /** The words of its text that a stranger may not know: Attack, Health and Cash are drawn on every card. */
 const termsIn = (card: Card) => ['Rate', 'Credit', 'Debt', 'Capital'].filter((t) => card.text?.includes(t));
@@ -53,6 +55,7 @@ export default defineGame<FinanceBoard>({
     { title: 'Borrow on your Traders', text: 'Hold one over the pump: every Debt is 1 Cash now and 1 more Attack. If it dies, you pay its Debt.', picture: <BorrowScreen /> },
     { title: 'The bill comes with the weather', text: 'End your turn and each Debt costs the day’s Rate. You can see the next three days.', picture: <BillScreen /> },
   ],
+  lesson,
   tell,
   beat,
   turnName: (board) => (board.phase === 'deal' ? 'Opening hand' : `Day ${board.turn}`),

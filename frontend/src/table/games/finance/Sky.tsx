@@ -11,6 +11,8 @@ const COLOURS = ['#ff7a5c', '#ffd23e', '#7fc4ff', '#ff9ad0', '#fff6e2'];
 const LIFE = 900;
 /** One that bursts swells and trembles for so long first. */
 export const SWELLS = 110;
+/** Several that burst together go off one after another, so far apart. */
+export const POPS = 70;
 const PARTY = 230;
 
 const DROPS = { w: 720, h: 960 }, PAPERS = 15;
@@ -40,15 +42,15 @@ export function Sky({ burst, stood, party }: { party: boolean; burst: { ids: str
   const wake = useRef<() => void>(() => {});
   useLayoutEffect(() => { // in the very picture in which the balloon itself is gone
     if (!burst || still()) return;
-    for (const id of burst.ids) {
+    burst.ids.forEach((id, nth) => {
       const at = stood.current.get(id);
-      if (!at) continue;
-      const img = imageOf(at.draw, at.debt), n = 13, t0 = performance.now() + SWELLS;
+      if (!at) return;
+      const img = imageOf(at.draw, at.debt), n = 13, t0 = performance.now() + SWELLS + nth * POPS;
       for (let i = 0; i < n; i++) {
         const a = (i + 0.5) / n * Math.PI * 2, v = 0.35 + ((i * 7) % 5) * 0.09;
         scraps.current.push({ img, at, from: i / n * Math.PI * 2, to: (i + 1) / n * Math.PI * 2, dx: Math.cos(a) * v, dy: Math.sin(a) * v - 0.22, spin: ((i * 5) % 7 - 3) * 0.0013, t0 });
       }
-    }
+    });
     wake.current();
   }, [burst, stood]);
 
