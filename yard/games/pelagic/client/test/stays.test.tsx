@@ -126,7 +126,7 @@ describe("the row as it empties", () => {
       expect(row.x + row.w).toBeLessThanOrEqual(b.box.size.w);
       expect(row.y + row.h).toBeLessThanOrEqual(b.box.size.h - (form === "phone" && view === "fence" ? PHONE.tap : 0));
       const size = form === "phone" ? 15 : 16, end = stands.at(-1)!;
-      if (w === 1024) expect(row.w % end.w, "as many as are in sight stand whole").toBeLessThanOrEqual(4);
+      if (w === 1024) expect(row.w % end.w, "as many as are in sight stand whole").toBe(0);
       else expect(end.x + end.w).toBeLessThanOrEqual(row.w);
       kinds.forEach(({ card }, i) => {
         const { w: wide, one } = stands[i]!, words = wide - one.w - (form === "phone" ? 12 : 16);

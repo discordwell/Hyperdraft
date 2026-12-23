@@ -170,7 +170,7 @@ function Came(props: { readonly card: CardView; readonly lay: Lay; readonly high
     <>
       <span data-moves="" style={{ display: "flex", alignItems: "center", gap: 6 }}>
         {/* The same mark as on UNDO and under what she bought (2026-12-23, the lead). */}
-        {took !== undefined && <span data-comes-back="" style={{ display: "grid", placeItems: "center", width: lay.back, height: lay.back, borderRadius: "50%", background: "var(--ink)", color: "var(--game-glow)" }}><Arrow size={lay.back * 0.68} /></span>}
+        {took !== undefined && <span data-comes-back="" style={{ flex: "none", display: "grid", placeItems: "center", width: lay.back, height: lay.back, borderRadius: "50%", background: "var(--ink)", color: "var(--game-glow)" }}><Arrow size={lay.back * 0.68} /></span>}
         <Figure card={card.card} w={Math.round(lay.came * 1.5)} h={lay.came} />
       </span>
       <span style={{ fontWeight: 700 }}>{card.name}</span>
@@ -228,7 +228,9 @@ export function placeOfRow(box: DesignBox, view: string, kinds: readonly Asks[])
   // On a desk left of the boss, and at a stop of LEAVE; a low window's last row and its last button end just over it.
   const room = (phone ? w - PHONE.edge : map ? w * 0.72 : w - 190) - x - lay.ask;
   const stands = standsIn(kinds, room, lay);
-  const wide = Math.min(Math.floor(room), stands.reduce((n, s) => n + s.w, 0));
+  const all = stands.reduce((n, s) => n + s.w, 0), each = stands[0]?.w ?? 1;
+  // Where the row slides, those in sight stand whole in it and nothing is seen of the next.
+  const wide = all <= room ? all : Math.floor(room / each) * each;
   const at = (y: number, bank: Rect, cards: Point): Place => ({ bank, open: map, ask: { x, y }, row: { x: x + lay.ask, y, w: wide, h: row }, stands, cards });
   if (phone) {
     const high = map ? lay.high : row + 3 + PHONE.tap;
