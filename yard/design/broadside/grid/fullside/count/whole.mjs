@@ -12,12 +12,12 @@ import { QUIET, STOPS, WORKS } from '../../../run/table.mjs'
 import { queue } from './count.mjs'
 import { PLAYERS, dice } from './minds.mjs'
 const { FROM = 0, HOW = 'hard', ONLY, TRADE } = process.env, [, , a, b, c, d, e] = process.argv, R = road(toy), T = toy.ROAD, bare = (id) => id.replace('*', '')
-/** The parts that go with each trade; the others are left on the deck of whoever has them, unless they are small and there is room. */
-const FITS = [['gallery', 'passage', 'battery', 'magazine'], ['boatyard', 'deck', 'mast'], ['doors', 'bench', 'ironbow']]
+/** The parts that go with each trade, and those that help any deck where there is room. Whoever reads what one of the others takes leaves it: a Signal Mast without boats counts less, not more. */
+const FITS = [['gallery', 'passage', 'battery', 'magazine'], ['boatyard', 'deck', 'mast'], ['doors', 'bench', 'ironbow']], ANY = ['battery', 'passage', 'ironbow', 'deck', 'magazine', ...T.ways]
 /** Whoever takes boats wants some that stay out before the cards that count them. */
 const STAY = ['barge', 'fighters', 'bombers'], COUNT = ['lamp', 'castoff', 'convoy', 'spotter', 'empty', 'allboats'], among = (s, l) => s.deck.filter((id) => l.includes(bare(id))).length
 const card = (s, id, trade) => { const [t, r] = T.cards[bare(id)] ?? [trade, 'plain'], has = s.deck.filter((q) => bare(q) === bare(id)).length; return (t === trade ? 2 : -1) + (id !== bare(id)) + { plain: 0, seldom: 0.5, old: 1.5 }[r] - (has > 1 ? 1.5 : 0) - (COUNT.includes(bare(id)) && among(s, COUNT) >= among(s, STAY) ? 1.5 : 0) + (trade === 1 && STAY.includes(bare(id)) && among(s, STAY) < 5 ? 1.5 : 0) }
-const part = (s, id, trade) => (ONLY ? -9 : 0) + (FITS[trade].includes(id) ? 3 : 1) + (T.parts[id] === 'great' && FITS[trade].includes(id) ? 1 : 0) - (s.parts.some((p) => T.seats[p] === T.seats[id]) ? 2.5 : 0)
+const part = (s, id, trade) => (ONLY ? -9 : 0) + (FITS[trade].includes(id) ? 3 : ANY.includes(id) ? 1 : -1) + (T.parts[id] === 'great' && FITS[trade].includes(id) ? 1 : 0) - (s.parts.some((p) => T.seats[p] === T.seats[id]) ? 2.5 : 0)
 const hurt = (s) => 1 - s.districts / s.of
 
 /** Everything he points at here before she sails, one key at a time: the next key, or `sail`. */
