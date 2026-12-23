@@ -1,7 +1,7 @@
+/// <reference path="../play.d.ts" />
 // The game's own two players, for the harness: a state of a run in, the next key out.
 // `looks` fights three turns ahead and takes what lies there, like a newcomer. `knows` fights the same and builds one of the plans of play/grid/players/plans.mjs.
 import { fight, run } from "../content/index.ts";
-/// <reference path="../play.d.ts" />
 import { player } from "../play/grid/players/who.mjs";
 import type { Run } from "../play/run/road.mjs";
 import { sailor } from "../play/run/sailor.mjs";
