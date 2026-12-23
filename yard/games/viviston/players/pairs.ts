@@ -225,6 +225,14 @@ const stands = (half: string) => (s: State): string | undefined => {
   const a = mineOf(s, half), on = a?.on ?? null, [worst] = struck(s);
   return on === null || worst === undefined || (on[0] !== "c" && on[0] !== "f") ? undefined : `put:${on}:${worst[0]}`;
 };
+/** A hand that holds goes straight over to something else: that is one act. */
+const goesTo = (half: string, aim: "ship" | "container" | "other") => (s: State): string | undefined => {
+  const a = mineOf(s, half);
+  if (!a || a.on === null) return undefined;
+  const ships = s.foes.filter((f) => !KINDS[f.kind]?.meek && f.id !== a.on).sort((p, q) => q.most - p.most).map((f) => f.id);
+  const rest = [...s.wounds.map((_, r) => `w${r}`), ...s.things.filter((x) => x.home !== null).sort((p, q) => q.n - p.n).map((x) => x.id)];
+  return (aim === "ship" ? ships : aim === "container" ? rest.slice(5) : rest).map((id) => `move:${a.id}:${id}`).find((key) => can(k, s, key));
+};
 /** The one hand takes hold of the other. */
 const grips = (half: string, other: string) => (s: State): string | undefined => {
   const [a, b] = [mineOf(s, half), mineOf(s, other)];
@@ -257,6 +265,18 @@ export function linesOf(a: string, b: string): Line[] {
     const arm = [takes("*greatArm", "ship"), grips(q, "*greatArm")];
     out.push(wishes(...arm, ...(isPart(p) ? [grips(p, q)] : [])), wishes(...arm, ...(isPart(p) ? [takes(p, "ship")] : [])));
   }
+  // The Great Shoulder: its hand acts twice, on the ship and again, or on the ship and then on a container; or her Great Arm lies in it, or holds, and the part holds that one.
+  if (a === "crane" || b === "crane") for (const q of all.length > 0 ? all : ["*greatArm", `*${book.starter[0]}`]) {
+    const at = intoPlace(q);
+    // Away and back, or on it and away: a hand lets go of something each time it goes over.
+    for (const off of ["container", "other"] as const) out.push(wishes(at, takes(q, "ship"), goesTo(q, off), goesTo(q, "ship"), stands(q)), wishes(at, takes(q, "ship"), goesTo(q, "ship"), goesTo(q, off), stands(q)), wishes(at, takes(q, "container"), goesTo(q, "ship"), stands(q)));
+    for (const p of ["ship", "container", "wound"] as const) for (const then of ["ship", "container", "wound"] as const) {
+      out.push(wishes(at, drops(q), takes(q, p), stands(q), drops(q), takes(q, then), stands(q)), wishes(at, takes(q, p), stands(q), drops(q), takes(q, then), stands(q)), wishes(at, takes(q, p), drops(q), takes(q, then), stands(q), drops(q)));
+    }
+    if (isPart(q)) for (const hand of ["*greatArm", `*${book.starter[0]}`]) out.push(wishes(intoPlace(hand), takes(hand, "ship"), grips(q, hand)), wishes(at, takes(hand, "ship"), grips(q, hand)), wishes(at, takes(hand, "ship"), grips(q, hand), drops(q), grips(q, hand)));
+  }
+  // Ifeoma keeps the ships still on a turn without an act, never two running: so act on every other one.
+  if (a === "ifeoma" || b === "ifeoma") for (const line of out.slice()) for (const odd of [0, 1]) out.push((s) => (s.turn % 2 === odd ? line(s) : []));
   return out;
 }
 
@@ -285,7 +305,9 @@ export function fight(how: How, group: string, seed: number, a: string, b: strin
     };
     if (how === "habit" || how === "random" || how === "idle") {
       for (const key of line?.(s) ?? []) if (s.over === null && can(k, s, key)) press(key);
-      const spared = (key: string): boolean => { const [, who = ""] = key.split(":"), mine = ours(s); return mine.has(who) || s.arms.some((x) => mine.has(x.id) && heldBy(x).includes(who) && key.startsWith("throw")); };
+      // Bernadette's ship is left to the one hand that holds it: a second hand there would lose it.
+      const hers = (to: string): boolean => { const f = s.foes.find((x) => x.id === to), by = s.arms.filter((x) => heldBy(x).includes(to)); return f !== undefined && by.length === 1 && f.memo["lifted"] === by[0]?.id; };
+      const spared = (key: string): boolean => { const [verb = "", who = "", to = ""] = key.split(":"), mine = ours(s); return ((verb === "grab" || verb === "move" || verb === "pass") && s.people.some((p) => p.id === "bernadette") && hers(to)) || mine.has(who) || s.arms.some((x) => mine.has(x.id) && heldBy(x).includes(who) && key.startsWith("throw")); };
       if (next) for (let key = next(s); key !== "end"; key = next(s)) { if (!spared(key)) press(key); }
       else if (how === "random") for (let i = 0; i < 4 && s.over === null; i++) {
         const all = door.legal(s).map((x) => x.key).filter((key) => key !== "end" && !/^(put|sit|drop)/.test(key) && !spared(key));
