@@ -44,6 +44,8 @@ const fragment = `
   }
 `;
 
+/** He is gone from the moon before he rides in beside the train, and there again only once he has ridden off: never two of him. */
+const alone = (u: number): number => Math.max(0, 2.5 * u - 1.5);
 const smooth = (u: number): number => (u <= 0 ? 0 : u >= 1 ? 1 : u * u * (3 - 2 * u));
 
 export function makeHeaven(art: ArtTable, gear: Gear): { readonly root: Container; place(night: Night | null, now: boolean): readonly Promise<unknown>[]; draw(g: Going): void; destroy(): void } {
@@ -106,7 +108,7 @@ export function makeHeaven(art: ArtTable, gear: Gear): { readonly root: Containe
       moon.position.set(mix(from.moon.x, night.moon.x), mix(from.moon.y, night.moon.y));
       moon.width = moon.height = 2 * mix(from.moon.r, night.moon.r);
       const here = night.rider ?? from.rider;
-      const there = (night.rider === null ? 0 : u) + (from.rider === null ? 0 : 1 - u);
+      const there = night.rider !== null && from.rider !== null ? 1 : alone(night.rider === null ? 1 - u : u);
       const horses = gear.horses();
       if (stand === null && horses !== null) stand = horse("devil", horses, rider, { fires: false, rim: false });
       rider.visible = here !== null && there > 0.01 && stand !== null;
