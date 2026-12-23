@@ -363,14 +363,20 @@ export const PATCHES: { readonly [K in DelveSound]: Patch } = {
     glow(s, 0, 523.3, 0.35, 0.5);
     glow(s, 0.12, 659.3, 0.3, 0.5);
   }),
+  // Her breath with little health left, and the flame of her lamp as it gutters (2026-12-23, as asked: "Near death it is
+  // breath and lamp, no heart"). All of it is air: wide bands of noise and no note, for one with a pitch in it groans. Hard
+  // in through the open mouth, a catch, and a longer one out that sinks: about 1.1 s with the half second between their starts.
+  "hero.breath.in": fx(440, -19, (s) => {
+    s.chain(s.noise(0, 0.42), s.filter("bandpass", s.vary(1150, 0.05), 0.8, { to: 2300, at: 0, until: 0.36 }), s.filter("lowpass", 4200, 0.5), s.swell(0, 0.05, 0.22, 0.12));
+  }),
+  "hero.breath.out": fx(640, -19, (s) => {
+    s.chain(s.noise(0.02, 0.6), s.filter("bandpass", s.vary(950, 0.05), 0.7, { to: 450, at: 0.02, until: 0.6 }), s.filter("lowpass", 2600, 0.5), s.swell(0.02, 0.07, 0.12, 0.38));
+  }),
+  "hero.lamp": fx(520, -24, (s) => {
+    for (const [at, dur, peak] of [[0, 0.09, 0.8], [0.11, 0.06, 0.45], [0.2, 0.11, 1], [0.34, 0.07, 0.5], [0.42, 0.08, 0.3]] as const)
+      s.chain(s.noise(at, dur), s.filter("bandpass", s.vary(420, 0.15), 0.8, { to: 260, at, until: at + dur }), s.filter("lowpass", 1400, 0.5), s.swell(at, dur * 0.3, dur * 0.1, dur * 0.5, peak));
+  }),
   // A foe rises: a growl that climbs.
-  // Her heart with little health left (2026-12-23): two low beats, soft, heard under everything.
-  "hero.heart": fx(560, -13, (s) => {
-    for (const [at, f, peak] of [[0, 104, 0.8], [0.23, 92, 0.55]] as const) {
-      s.tone({ type: "sine", freq: f, to: f * 0.62, at, dur: 0.2, peak, attack: 0.012 });
-      s.tone({ type: "triangle", freq: f * 1.9, to: f * 1.2, at, dur: 0.16, peak: peak * 0.75, attack: 0.012 });
-    }
-  }, 1),
   "status.rise": fx(440, -5, (s) => {
     s.burst({ at: 0, dur: 0.35, type: "bandpass", freq: 240, to: 700, q: 5, attack: 0.01 });
     rumble(s, 0, 0.35, 110, 175, 0.6);

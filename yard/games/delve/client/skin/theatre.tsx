@@ -27,7 +27,7 @@ import { wayside, type Glows, type How, type Stop } from "./wayside.ts";
 import { chamber, entrance, garden, roadside, titleHero } from "./world.ts";
 import { batch, type Stamp } from "./batch.ts";
 import { NAME, name } from "./name.ts";
-import { knocks } from "./quiet.ts";
+import { keepsTime, knocks } from "./quiet.ts";
 import { KNOCK, TitleLife, knocksBy } from "./title.ts";
 
 /**
@@ -337,6 +337,7 @@ export function Theatre(props: StageProps) {
     let gpu = batch(gl);
     const { clock, replay, table } = latest.current;
     const stage = new FightStage(clock, replay, table, latest.current.scene);
+    keepsTime(() => stage.driver.time.now());
     let active = true, shown = "", dusty = false;
     let facts: StageProbe;
     /** What jumps off the blocks, on the page's picture over them (course.tsx), and that picture empty again after it. */

@@ -30,7 +30,7 @@ export const SOUNDS = [
   // The noise
   "noise.heard", "noise.stirs", "noise.mark", "noise.tell",
   // Bodies
-  "hit.foe", "hit.wren", "hit.guarded", "guard.up", "heal", "hero.heart", "status.rise", "status.ravenous", "status.other",
+  "hit.foe", "hit.wren", "hit.guarded", "guard.up", "heal", "hero.breath.in", "hero.breath.out", "hero.lamp", "status.rise", "status.ravenous", "status.other",
   "foe.arrive", "foe.arrive.boss", "foe.climbs", "foe.lands", "foe.fall", "foe.flee",
   // A blow, blow by blow (2026-12-23), asked for by the client's own beats (client/blow-sounds.ts): what winds up, what it lands with, what it lands on
   "swing.pick", "swing.throw", "swing.light", "wind.snarl", "wind.arm", "wind.stone", "wind.shell", "wind.boss", "wind.breath",
@@ -51,8 +51,8 @@ export const SOUNDS = [
 ] as const;
 export type DelveSound = (typeof SOUNDS)[number];
 
-/** The sounds the page times itself, by a beat of their own: the noise as it runs, and who it wakes (client/heard.ts); and her heart, on the page's own clock (client/fight.tsx). */
-export const TIMED = ["hero.heart", "noise.heard", "noise.stirs", "noise.mark", "foe.climbs", "foe.lands"] as const satisfies readonly DelveSound[];
+/** The sounds the page times itself, by a beat of their own: the noise as it runs, and who it wakes (client/heard.ts); and Wren near death, as she is seen to breathe (client/skin/hurt.ts). */
+export const TIMED = ["hero.breath.in", "hero.breath.out", "hero.lamp", "noise.heard", "noise.stirs", "noise.mark", "foe.climbs", "foe.lands"] as const satisfies readonly DelveSound[];
 
 export type Bus = "effects" | "ui";
 export const busOf = (id: DelveSound): Bus => (id.startsWith("ui.") ? "ui" : "effects");
