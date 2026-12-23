@@ -20,10 +20,10 @@ export function take(sheet, { goes = [], falls = [], marks = [], counts = [], he
       const s = t - f.t0, up = smooth(s / LIFT), q = clamp((s - LIFT) / FLY), k = q * q * (1.6 - 0.6 * q), x = lerp(0, f.b.x - f.a.x, k), y = lerp(0, f.b.y - f.a.y, k) - 10 * up * (1 - k) - 46 * bump(q), size = lerp(1 + 0.05 * up, f.small, smooth(q))
       f.one.style.transform = `translate(${x / f.zoom}px, ${y / f.zoom}px) scale(${size})`; f.one.style.opacity = q >= 1 ? '0' : String(f.how === 'hull' ? 1 - 0.5 * q : 1)
       const d = (s - LIFT - FLY) / 0.20; if (d < 0) continue
-      once(f, () => { f.lands?.(); heard(f.how === 'bay' ? 'clank' : 'tap') }); const hit = bump(clamp(d) * 0.5 + 0.5) * (d < 1 ? 1 : 0); if (f.how !== 'hull') { f.to.style.transform = `scale(${1 + (f.how === 'bay' ? 0.10 : 0.08) * hit})`; f.to.style.filter = hit ? `brightness(${1 + 1.4 * hit})` : '' }
+      once(f, () => { f.lands?.(); heard(f.how === 'bay' ? 'part' : f.how === 'hull' ? 'pressed' : 'card') }); const hit = bump(clamp(d) * 0.5 + 0.5) * (d < 1 ? 1 : 0); if (f.how !== 'hull') { f.to.style.transform = `scale(${1 + (f.how === 'bay' ? 0.10 : 0.08) * hit})`; f.to.style.filter = hit ? `brightness(${1 + 1.4 * hit})` : '' }
       if (f.how === 'bay') f.to.parentElement.style.transform = d < 1.2 ? `translateY(${3 * Math.sin(d * 9) * (1 - d / 1.2)}px)` : '' // it is heavy, and her hull feels it
     }
-    marks.forEach(({ e, is, n }, i) => { const d = t - first - i * MARK; if (d < 0) return; once(e, () => { e.className = is; n?.(); heard('tick') }); const hit = d < 0.16 ? 1 - d / 0.16 : 0; e.style.transform = hit ? `scale(${1 + 0.7 * hit})` : '' })
+    marks.forEach(({ e, is, n }, i) => { const d = t - first - i * MARK; if (d < 0) return; once(e, () => { e.className = is; n?.(); heard(is ? 'mark' : 'pressed') }); const hit = d < 0.16 ? 1 - d / 0.16 : 0; e.style.transform = hit ? `scale(${1 + 0.7 * hit})` : '' })
     for (const { e, from, to } of counts) e.textContent = String(Math.round(lerp(from, to, smooth(t / Math.max(0.3, last)))))
   }
   return { len, at, end: () => { at(len); for (const e of news) e.remove() } }
