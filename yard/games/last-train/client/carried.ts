@@ -65,7 +65,7 @@ function shelfNow(screen: GameState["screen"], had: readonly string[]): GameStat
     const seen = new Set<string>([...had, ...shelf]);
     return shelf.map((k) => {
       if (Object.hasOwn(FITTINGS, k)) return k;
-      const other = Object.entries<FittingRow>(FITTINGS).find(([x, row]) => row.rarity !== "boss" && row.needs === undefined && !seen.has(x))![0];
+      const other = Object.entries<FittingRow>(FITTINGS).find(([x, row]) => row.rarity !== "boss" && !seen.has(x))![0];
       seen.add(other);
       return other as RelicId;
     });

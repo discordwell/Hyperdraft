@@ -89,7 +89,7 @@ export const PLAY: Family<never, "cardsPlayed" | "laid", "played" | "coupled", "
     played: {
       says: () => "you play a card",
       opens: (which) => {
-        if (which.every !== undefined) return `every ${ordinal(which.every)} card you play in a turn`;
+        if (which.every !== undefined) return `every ${ordinal(which.every)} card you play${which.inFight === true ? "" : " in a turn"}`;
         if (which.first === undefined) return "whenever you play a card";
         return which.first === 1 ? "when you play your first card each turn" : `whenever you play one of your first ${numberWord(which.first)} cards each turn`;
       },

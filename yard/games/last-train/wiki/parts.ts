@@ -19,8 +19,6 @@ import type { FightKind } from "../content/fights/rows.ts";
 import { fight } from "../content/keys.ts";
 import { LEAN } from "../content/lean.ts";
 import { CHART } from "../content/map.ts";
-import { relicNeeds } from "../mechanics/train/bolted.ts";
-import { meetsNeed } from "../mechanics/train/offers.ts";
 import { foeTraitsSay } from "../mechanics/train/foe-words/table.ts";
 import { trainTuning } from "../mechanics/train/tuning.ts";
 import { numberWord } from "../mechanics/train/say.ts";
@@ -162,12 +160,10 @@ const fittings = Object.values(game.content.relics);
 const cards = Object.values(game.content.cards);
 /** How many there are of each rarity, of the ones asked for: "17 common, 15 uncommon and 5 rare". */
 const many = (of: readonly { readonly rarity: string }[], ...rarities: readonly string[]): string => and(rarities.map((r) => `${of.filter((x) => x.rarity === r).length} ${r}`));
-/** The fittings a run is offered only while its deck has a card that does what they need, each with those cards. */
-const NEEDY = fittings.flatMap((d) => {
-  const needs = relicNeeds(d);
-  if (needs === undefined) return [];
-  const meet = cards.filter((c) => c.type !== "junk" && meetsNeed(c, 0, needs)).map((c) => c.name);
-  return [`${d.name} is offered only while your deck has ${meet.length > 3 ? "a card that spends Heat" : meet.join(" or ")}.`];
+/** The fittings a run is offered only from a later act on, by that act. */
+const LATER = [2, 3].flatMap((act) => {
+  const then = fittings.filter((d) => d.acts?.[0] === act).map((d) => d.name);
+  return then.length === 0 ? [] : [`${and(then)} ${then.length === 1 ? "is" : "are"} offered only from Act ${act} on.`];
 });
 
 /** The kinds of stop drawn by their weights: every one but those an act holds a set number of, and the act's first. */
@@ -220,7 +216,7 @@ export function runParts(): OwnPart[] {
         `A hard fight's fittings and the shop's are drawn from ${many(fittings, "common", "uncommon", "rare")} ones. One is as likely as another, and you are never offered one you have.`,
         `A boss's ${numberWord(eco.offerSize ?? 0)} are drawn from ${fittings.filter((d) => d.rarity === "boss").length} that nothing else gives.`,
         `At a Wreck the loose fitting is a common one. Go under, and you choose from ${numberWord(UNDER.of)} that are uncommon or rare.`,
-        ...NEEDY,
+        ...LATER,
       ],
     },
     {
