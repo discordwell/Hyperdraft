@@ -10,7 +10,7 @@ import {
 import type { CardData, CountOf, Does, Rule } from "./kinds.ts";
 import { MOULT } from "./kinds.ts";
 import type { Fight, MoultView } from "./moult.ts";
-import { TUNING, fightOf, mightOf, moultCost, twiceOver } from "./moult.ts";
+import { TUNING, mightOf, moultCost, twiceOver } from "./moult.ts";
 import { eventAt } from "./road.ts";
 import type { Way } from "../content/cards/index.ts";
 
@@ -41,8 +41,8 @@ export type ThingRule =
   | "token"
   /** An attack that costs 2 or more costs 1 more and lands twice (Long Sledge). */
   | "sledge"
-  /** The blows of her attacks land twice, and each attack costs her n health, which she must have; once, and for nothing, for the rest of a turn in which she moulted (Gin Trap). */
-  | "trap" | "sprung"
+  /** The blows of her attacks land twice, and once for the rest of a turn in which she moulted (Gin Trap). */
+  | "trap"
   /** She walks into each fight in n less Shell (Spare Bud). */
   | "lighter"
   /** She gains no Shell for the rest of a turn in which she moulted (Camp Bed). */
@@ -306,9 +306,6 @@ export function withThings(inner: Mechanic, wears: { readonly start: RelicId; re
 
   /** Why no moult can be made now, while the chalk is wet. */
   const dries = (es: EncSim, s: Json): string | null => (of(s).things.wet === es.enc.turn ? "The chalk is still wet." : null);
-  /** The health a card costs her with the Gin Trap. */
-  const bites = (es: EncSim, card: CardUid): number => (gripped(es, card) ? sum(es, "trap") : 0);
-  const gripped = (es: EncSim, card: CardUid): boolean => has(es, "trap") && defOf(es.game, es.run, card).type === "attack" && !(has(es, "sprung") && fightOf(es)!.moultsNow > 0);
   /** Why an attack cannot be played now, with a cast standing in its way. */
   const barred = (es: EncSim, s: Json, card: CardUid): string | null => (of(s).things.behind === es.enc.turn && of(s).stand !== null && defOf(es.game, es.run, card).type === "attack" ? "Your cast stands in the way." : null);
   /** Whether the Camp Bed keeps Shell off her for the rest of this turn. */
@@ -488,7 +485,7 @@ export function withThings(inner: Mechanic, wears: { readonly start: RelicId; re
     // "Your cards cost nothing": whatever makes one dearer, a card that costs nothing stays so (the Long Sledge and Hold of a Leg asked 1 and 3, two players, 2026-12-23).
     costs: (es, s, card, face) => (once(es, card) ? 0 : inner.costs!(es, s, card, dearer(es, card, face))),
     costLess: (es, s, card, face) => (once(es, card) ? 0 : leads(es, s, card) || byLimb(es, s, card, face) ? inner.costs!(es, s, card, dearer(es, card, face)) : inner.costLess!(es, s, card, dearer(es, card, face))),
-    canPlay: (es, s, card, face) => (climbs(es, card) ? dries(es, s) : null) ?? barred(es, s, card) ?? (bites(es, card) >= es.run.hp ? "You have too little health left for it." : null) ?? bared(es, s, card) ?? (slipsOut(es, card) ? eased(es, () => inner.canPlay!(es, s, card, face)) : inner.canPlay!(es, s, card, face)),
+    canPlay: (es, s, card, face) => (climbs(es, card) ? dries(es, s) : null) ?? barred(es, s, card) ?? bared(es, s, card) ?? (slipsOut(es, card) ? eased(es, () => inner.canPlay!(es, s, card, face)) : inner.canPlay!(es, s, card, face)),
     draw: (es, s, chassis) => Math.max(1, inner.draw!(es, s, chassis) - sum(es, "fewer")),
     cardText: (game, card, tier, relics, now) => {
       const whole = inner.cardText!(game, card, tier, relics, now);
@@ -501,8 +498,8 @@ export function withThings(inner: Mechanic, wears: { readonly start: RelicId; re
       const none = (on("rasp") && played) || (on("bed") && card.type !== "habit" && fight !== null && abed(fight, fight.enc.mech![MOULT]!) && !said.includes("next two turns"));
       const words = on("grease") ? reword(said, GREASY) : none ? reword(said, RASPED) : on("bed") ? said.replace(/gain \d+ Shell straight after/, "gain 0 Shell").replace(/straight after it gain half of what you shed, \d+ at least/, "gain 0 Shell") : said;
       if (fight === null || uid === null || ("favor" in card && card.favor === true) || fight.enc.piles.hand.find((h) => h.uid === uid)?.free === true) return words;
-      const face = faceOf(fight.game, fight.run, uid), bitten = bites(fight, uid);
-      return `${words}${face !== null && byLimb(fight, fight.enc.mech![MOULT]!, uid, face) ? " Costs a limb." : ""}${bitten > 0 ? ` Costs ${bitten} health.` : ""}`;
+      const face = faceOf(fight.game, fight.run, uid);
+      return face !== null && byLimb(fight, fight.enc.mech![MOULT]!, uid, face) ? `${words} Costs a limb.` : words;
     },
     face: (run, card, face, uid) => {
       const as = inner.face?.(run, card, face, uid) ?? face;
@@ -531,10 +528,7 @@ export function withThings(inner: Mechanic, wears: { readonly start: RelicId; re
       if (defOf(es.game, es.run, card).type === "attack") at.things.led = true;
       let played = inner.playing!(es, s, card, cost, has(es, "rasp") ? noShell(effect) : effect);
       if (heavy(es, card) !== null) played = twiceOver(es, played);
-      if (!gripped(es, card)) return played;
-      const bitten = bites(es, card);
-      if (bitten > 0) does(es, at, "pays", bitten, { ...SELF, source: { src: "card", card, attack: false } });
-      return twiceOver(es, played, true);
+      return has(es, "trap") && at.moultsNow === 0 && defOf(es.game, es.run, card).type === "attack" ? twiceOver(es, played, true) : played;
     },
     hitBonus(es, s, foe, source) {
       let n = inner.hitBonus?.(es, s, foe, source) ?? 0;

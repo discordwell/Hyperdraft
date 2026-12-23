@@ -78,7 +78,9 @@ export const relics: readonly RelicDef[] = [
   // ---- a boss's: strong, and most with a price. The first five from any of them, the others from the one that had it ----------
   relic("bolt", "Broken Bolt", "boss", "Every card you have is upgraded, and every card you get. You have 35 less max health.", [thing("awake"), thing("frail", 35)]),
   relic("key", "The Key to Your Room", "boss", "You can moult 3 times each turn, for no energy. You walk into every fight having just moulted.", [rule("moults", 2), rule("freeMoult"), thing("left")], { emptiedBy: ["grease"], ways: ["quick", "suits"] }),
-  relic("trap", "Gin Trap", "boss", "Your attacks hit twice. Each attack you play costs you 2 health.", [thing("trap", 2)], { ways: ["long", "quick"] }),
+  // Its price is on the moult, for that is the choice it took away: with every attack doubled four hand players of four moulted
+  // and ended the fight on turn 1 (2026-12-23).
+  relic("trap", "Gin Trap", "boss", "Your attacks hit twice. After a moult they hit once for the rest of that turn.", [thing("trap")], { ways: ["long", "short"] }),
   relic("belt", "Long Belt", "boss", "Your hand and your energy stay from turn to turn. You draw 1 card fewer each turn.", [{ mod: "endOfTurnKeep", which: "all", to: "hand" }, { mod: "energyCarry", cap: 99 }, thing("fewer", 1)], { ways: ["quick", "butter"] }),
   relic("contract", "Dealer's Contract", "boss", "Fights leave you a jar and no card. Hard ones leave you two relics, each your choice of three.", [thing("contract", 2), thing("creel")]),
   relic("bed", "Camp Bed", "boss", "A moult gives twice the Might. You gain no Shell for the rest of that turn.", [rule("rate", 2), thing("bed")], { emptiedBy: ["grease"], ways: ["long"] }),
