@@ -12,8 +12,8 @@ export function presses(root, sc) {
   addEventListener('pointerdown', (e) => { const b = e.target.closest?.('button:disabled'); if (b) balks(b) }, true)
   let had = null
   return { gives, balks,
-    /** The dots of the orders, written anew: the one that was spent goes out, and one that is back comes on. */
-    pips(turn, n) { const was = had; had = { turn, n }; if (!was || was.n === n || n == null) return; const all = root.querySelectorAll('.pips i'), out = n < was.n; for (let i = Math.min(n, was.n), k = 0; i < Math.max(n, was.n); i++, k++) all[i]?.animate(out ? [{ backgroundColor: '#fff', scale: 1.9 }, { backgroundColor: '#fff0', scale: 1 }] : [{ backgroundColor: '#fff0', scale: 0.4 }, { backgroundColor: '#fff', scale: 1.6, offset: 0.5 }, {}], { duration: 340, delay: k * 80, fill: 'backwards', easing: 'ease-out' }) },
+    /** The dots of the orders, written anew: the one that was spent goes out, and those that are back stand full from the first moment and stir once, all together. (A fresh player, 2026-12-23: they filled one by one, and it looked like one order left.) */
+    pips(turn, n) { const was = had; had = { turn, n }; if (!was || was.n === n || n == null) return; const all = root.querySelectorAll('.pips i'), out = n < was.n; for (let i = Math.min(n, was.n), k = 0; i < Math.max(n, was.n); i++, k++) all[i]?.animate(out ? [{ backgroundColor: '#fff', scale: 1.9 }, { backgroundColor: '#fff0', scale: 1 }] : [{ backgroundColor: '#fff', scale: 1.6 }, {}], { duration: 340, delay: out ? k * 80 : 0, fill: 'backwards', easing: 'ease-out' }) },
     /** A card that was let go where it cannot lie, or over nothing, goes back to its place: from the hand of whoever held it, `from`, as it was. */
     back(card, from) { const to = card.getBoundingClientRect(); if (!to.width || !from.width) return; card.animate([{ transform: `translate(${from.x - to.x}px,${from.y - to.y}px)`, zIndex: 6 }, { transform: 'none', zIndex: 6 }], { duration: 230, easing: 'cubic-bezier(.3,.1,.2,1)' }) },
   }
