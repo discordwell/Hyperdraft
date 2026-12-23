@@ -7,7 +7,7 @@ import * as THREE from "three";
 import type { Board } from "./kit/boards.ts";
 import { board, letter } from "./kit/boards.ts";
 import { cutOut } from "./kit/cutout.ts";
-import { DAISY_DEADPAN, DEVIL_AT_HIS_BOOK } from "./kit/figures.ts";
+import { daisyDeadpan, DEVIL_AT_HIS_BOOK } from "./kit/figures.ts";
 import { hangs, person } from "./kit/people.ts";
 import { block, ground, lantern, pipe, sky, smoke, stand } from "./kit/set.ts";
 import { ball, limb, skin } from "./kit/solids.ts";
@@ -18,6 +18,8 @@ type Door = { readonly words: readonly string[]; readonly behind: Behind };
 export const WORDS = {
   // 2026-12-23, the owner's wording.
   sign: "LOSERTOWN",
+  /** On her ear: the number the Devil calls her by once the run has begun ("Back in line, nine hundred and four."). No line of the opening says it. */
+  tag: "904",
   /** The upper floor, from the left. The first three: 2026-12-23, the owner's wording. */
   above: [
     { words: ["return to", "middle school"], behind: "lockers" },
@@ -30,7 +32,7 @@ export const WORDS = {
     { words: ["called the", "teacher mom"], behind: "blackboard" },
     { words: ["reply all"], behind: "screen" },
   ],
-} as const satisfies { readonly sign: string; readonly above: readonly Door[]; readonly below: readonly Door[] };
+} as const satisfies { readonly sign: string; readonly tag: string; readonly above: readonly Door[]; readonly below: readonly Door[] };
 
 /** How far off the motel stands, and how high its floors are. */
 const OFF = 20;
@@ -130,7 +132,7 @@ export async function losertown(): Promise<HTMLCanvasElement> {
   const [lx] = stage.spot(0.612, 0, at);
   lantern(stage, [lx, dt + 0.04, -at + 0.1], 0.62, 0.7, { glass: "#ffc4da", light: "#ff86b8" });
 
-  const daisy = await cutOut(DAISY_DEADPAN, 4.6);
+  const daisy = await cutOut(daisyDeadpan(WORDS.tag), 4.6);
   const near = 2.4;
   const w = stage.width(near) * 0.365;
   const [ex, ey, ez] = stage.spot(0, 1, near);
