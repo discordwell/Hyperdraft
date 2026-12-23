@@ -445,7 +445,7 @@ Two more are there to be found. **The blood deck** is Seeing Stars, Primo, Break
 - Everything is fresh with the next line. A line ridden on is the same line, and a landing in the middle of a turn freshens nothing until the turn is over.
 - A trick past its last step is no trick: it counts for no golden hand, no third trick and nothing that counts tricks.
 - Only Primo is never stale. Its price grows by a health each time, so it ends by itself. A card like it needs a price no loop gives back; energy and cards are none, and neither is what Bail Money forgives, so she pays what her own cards ask with it too.
-- `players/loops.ts` looks for a line that still adds past its fourth lap, with every card, Style and part.
+- `pnpm sim:loops --game only-skating` looks for a turn that goes on and still adds, with every card, Style and part.
 
 **What stays**
 

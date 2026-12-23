@@ -59,7 +59,7 @@ export function ledger(B, s0, where = {}) {
         const card = a.hand.find((q) => q.uid === id), K = CARDS[card.id], T = thing(c, card.id), was = new Set(a.ships.map((p) => p.id)); T.laid++; T.orders += cost; if (!cost) t.back++; t.acts[t.acts.length - 1] = `card:${card.id}:${to}`
         const from = brought[c].get(id); if (from) { thing(c, from).gives++; brought[c].delete(id) }
         const left = b.ships.filter((p) => !was.has(p.id)); left.forEach((p, i) => { shipOf(c, p, card.id, { given: i ? card.id : null, born: turn.n, at: K.at === 'once' ? card.id : 'part:catapult' }); if (i) T.free++; t.back++ })
-        if (!K.order) { let first = true; b.bays.forEach((q, i) => { if (q && q !== a.bays[i] && !a.bays[i]) { bays[c][i] = { by: card.id, card: card.id, credit: 1, turn: turn.n, given: q.part ? card.id : null }; if (q.part) T.free++; first = false } }); if (first) for (const p of b.torps.filter((p) => !a.torps.some((q) => q.id === p.id))) add(c, { id: `s${p.id}`, what: p.kind === 'mine' ? 'mine' : 'torp', card: p.card, by: card.id, run: p.run, born: turn.n }) } // laid on the Launch Rail it is out already
+        if (!K.order) { let first = true; if (b.tube && !a.tube) { bays[c].bow = { by: card.id, card: card.id, credit: 1, turn: turn.n, given: null }; first = false } b.bays.forEach((q, i) => { if (q && q !== a.bays[i] && !a.bays[i]) { bays[c][i] = { by: card.id, card: card.id, credit: 1, turn: turn.n, given: q.part ? card.id : null }; if (q.part) T.free++; first = false } }); if (first) for (const p of b.torps.filter((p) => !a.torps.some((q) => q.id === p.id))) add(c, { id: `s${p.id}`, what: p.kind === 'mine' ? 'mine' : 'torp', card: p.card, by: card.id, run: p.run, born: turn.n }) } // laid on the Launch Rail it is out already
         else {
           const now = plain(card.id), had = new Set(a.hand.map((q) => q.uid)); laidBy[c][now] = card.id; if (now === 'hold' && K.fires) aimed[c] = card.id
           if (now === 'scramble') for (const q of b.hand) if (!had.has(q.uid)) brought[c].set(q.uid, card.id)
@@ -77,7 +77,7 @@ export function ledger(B, s0, where = {}) {
     },
     /** End turn. a: the state before it, b: after, events: what the rules told. open: orders she could still have spent, by chair. */
     end(a, b, events, open = [0, 0]) {
-      const [h, m] = turn.of, t = (c) => turn.of[c], hits = new Map(), works = new Map(), steps = new Map(), guns = [new Set(), new Set()], stirred = new Set(), shot = new Set(), parried = new Set(), after = new Map([[0, b], [1, b.him]]), lefts = [a, a.him].map((o) => (o?.ships ?? []).filter((p) => p.left).map((p) => ({ p, at: p.left })))
+      const [h, m] = turn.of, t = (c) => turn.of[c], hits = new Map(), works = new Map(), steps = new Map(), guns = [new Set(), new Set()], stirred = new Set(), shot = new Set(), parried = new Set(), after = new Map([[0, b], [1, b.him]]), ran = [{}, {}] /* what ran out of each bay, or out of the tube at the bow, this turn */, lefts = [a, a.him].map((o) => (o?.ships ?? []).filter((p) => p.left).map((p) => ({ p, at: p.left })))
       for (const f of a.foes) if (!foes.has(`f${f.id}`)) foes.set(`f${f.id}`, { id: `f${f.id}`, kind: f.kind, since: turn.n })
       const by = (e, c) => { const id = e.by; if (reg.has(id)) return reg.get(id).by; if (id === 'torpedo') return lastTorp?.by ?? 'torpedo'; if (id === 'mine') return lastMine?.by ?? 'mine'; if (id === 'rail') return 'part:rail'; if (id === 'ram') return 'part:ram'; if (CARDS[id]) return lastGun[1 - c]?.by ?? id; return id }
       const lastGun = [null, null], fired = []; let lastTorp = null, lastMine = null, sender = null, wentAny = false, lastHit = null, worker = null
@@ -90,12 +90,12 @@ export function ledger(B, s0, where = {}) {
           deed(c, r, t(c)); if (['clear', 'guard'].includes(e.how)) { blow(e.to, r.by, 1) }
         } else if (e.t === 'new') {
           const p = e.piece; if (p.id[0] === 'f') { foes.set(p.id, { id: p.id, kind: p.kind, since: turn.n + 1 }); continue }
-          const c = p.mine ? 0 : 1, load = e.bay != null ? bays[c][e.bay] : null
+          const c = p.mine ? 0 : 1, load = e.bay != null ? bays[c][e.bay] : null, more = !load && e.bay != null ? ran[c][e.bay] : null // more: the second and the third of a card that lets several run from one bay
           if (p.kind === 'mine' || p.kind === 'torpedo') {
             if (a.torps.some((q) => `s${q.id}` === p.id)) continue
             if (a.him === null && !p.mine) { add(1, { id: p.id, what: 'torp', card: 'torpedo', by: 'foe' }); shot.add('new'); continue } // out of a small foe
-            let src = load?.by; if (!load) { if (p.kind === 'torpedo') src = sender?.by ?? 'torpedo'; else { const near = lefts[c].find(({ at: [x, y] }) => Math.abs(x + a.ox - p.at[0]) + Math.abs(y + a.oy - p.at[1]) <= 1); src = near ? near.p.card : 'part:rack' } thing(c, src).free++ }
-            add(c, { id: p.id, what: p.kind === 'mine' ? 'mine' : 'torp', card: load?.card ?? p.kind, by: src, born: turn.n, given: load ? load.given : src, run: CARDS[load?.card ?? 'torpedo'].run ?? 0 }); if (load) bays[c][e.bay] = null
+            let src = load?.by; if (!load) { if (more) src = more.by; else if (p.kind === 'torpedo') src = sender?.by ?? 'torpedo'; else { const near = lefts[c].find(({ at: [x, y] }) => Math.abs(x + a.ox - p.at[0]) + Math.abs(y + a.oy - p.at[1]) <= 1); src = near ? near.p.card : 'part:rack' } thing(c, src).free++ }
+            add(c, { id: p.id, what: p.kind === 'mine' ? 'mine' : 'torp', card: (load ?? more)?.card ?? p.kind, by: src, born: turn.n, given: load ? load.given : src, run: CARDS[(load ?? more)?.card ?? 'torpedo'].run ?? 0 }); if (load) { ran[c][e.bay] = load; bays[c][e.bay] = null }
           } else {
             if (reg.has(p.id)) continue; const own = after.get(c)?.ships.find((q) => `s${q.id}` === p.id), src = load?.by ?? 'help', twin = load && load.out; if (!own && !load) continue
             const card = own?.card ?? load.card, K = CARDS[card]; add(c, { id: p.id, what: 'ship', card, by: src, given: twin ? src : null, born: turn.n, late: turn.n, vf: own?.fuel ?? K.fuel ?? null, vl: K.loads ?? null }); if (twin) thing(c, src).free++; if (load) load.out = 1
