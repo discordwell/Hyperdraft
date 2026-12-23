@@ -155,12 +155,12 @@ export function bank(act: Act, w: number, h: number, open: boolean): string {
   const r = sequence(act === 'blue' ? 31 : act === 'sparks' ? 47 : 59), k = min(1,h/100), run = SLOPE*k
   const from = open ? 0 : run, crest = act === 'sparks' ? ledges(r,w-from-run,2,8*k,110*k) : swell(r,w-from-run,2,9*k,170*k)
   // The crest as it wanders between the two ends, set where the left one is up.
-  const edge = `M${open ? -20 : -6} ${h}` + (open ? 'V6' : `C${fine(run*.4)} ${h} ${fine(run*.36)} 7 ${fine(run)} 6`) + crest.replace(/^M\S+ \S+/,'').replace(/([LC ]|^)(-?[\d.]+) (-?[\d.]+)/g,(_,c: string,x: string,y: string) => `${c}${fine(Number(x)+from)} ${y}`)
+  const edge = `M${open ? -20 : -6} ${h}` + (open ? 'V6' : `C${fine(run*.4)} ${h} ${fine(run*.36)} 7 ${fine(run)} 6`) + crest.replace(/^M\S+ [\d.-]+/,'').replace(/([LC ]|^)(-?[\d.]+) (-?[\d.]+)/g,(_,c: string,x: string,y: string) => `${c}${fine(Number(x)+from)} ${y}`)
   const land = `${edge}C${fine(w-run*.5)} 8 ${fine(w-run*.45)} ${h} ${w+6} ${h}V${h+20}H-20Z`
   const [top,foot] = loose[act], b = bed[act]
   const art = inked(act,() => gradient('bank-sands',[top,foot]) + path(land,'url(#bank-sands)',outline[act],2.6)
     + `<clipPath id="bank-land"><path d="${land}"/></clipPath><g clip-path="url(#bank-land)">${ripples(r,w,h,b.heap,b.lit,round(w/70))}</g>`
-    + put(w-run*1.05,h*.6,pebble(act === 'blue' ? '#6f8078' : act === 'sparks' ? '#6b5a7a' : '#8b7d96','#cfd3c6'),-12,.55*k)
-    + (act === 'sparks' ? put(w-run*.72,h*.74,cups('#a06f9d','#f0c6de'),4,.7*k) : act === 'bottom' ? put(w-run*.7,h*.78,scallop('#e9dde6','#b49bb4'),20,.6*k) : put(w-run*.66,h*.72,weed(r,3,190,['#3f7d5a','#6b8f3a','#2f6650']),0,.8*k)))
+    + put(w-run*.92,h*.8,pebble(act === 'blue' ? '#6f8078' : act === 'sparks' ? '#6b5a7a' : '#8b7d96','#cfd3c6'),-12,.55*k)
+    + (act === 'sparks' ? put(w-run*.6,h*.82,cups('#a06f9d','#f0c6de'),4,.7*k) : act === 'bottom' ? put(w-run*.6,h*.84,scallop('#e9dde6','#b49bb4'),20,.6*k) : put(w-run*.62,h*.8,weed(r,3,190,['#3f7d5a','#6b8f3a','#2f6650']),0,.8*k)))
   return `<svg xmlns="http://www.w3.org/2000/svg" width="100%" height="100%" viewBox="0 0 ${w} ${h}" preserveAspectRatio="none" stroke-linejoin="round" aria-hidden="true" style="display:block;overflow:visible">${art}</svg>`
 }

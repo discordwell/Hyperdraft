@@ -2,11 +2,12 @@
 // chosen for the player). Those she started with come out of her cards, one of each kind, and wait beside them on the page
 // she is on; pointing at one shows its card. A press sends it home, and it is seen to swim off. None is marked, and nothing
 // waits for an answer: as she goes on, everyone comes along. Who may stay is the module's to say (mechanics/fall/home.ts).
+// They and the question lie on a bank of the hand's sand at the page's foot (bank.tsx), which covers nothing one goes for.
 
 import type { CSSProperties } from "react";
 import { useEffect, useRef, useState } from "react";
 import type { CardView } from "../../../packages/core/src/index.ts";
-import type { DesignBox, Point } from "../../../packages/shell/src/game.ts";
+import type { DesignBox, Point, Rect } from "../../../packages/shell/src/game.ts";
 import { levelOf } from "../../../packages/shell/src/stage/level.ts";
 import { speedFactor } from "../../../packages/shell/src/stage/timing.ts";
 import { PHONE } from "../../../packages/shell/src/theme/css.ts";
@@ -16,8 +17,9 @@ import { Card } from "../../../packages/shell/src/ui/card/Card.tsx";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { game } from "../content/index.ts";
 import { cardOf } from "../mechanics/fall/data.ts";
+import { Bank } from "./bank.tsx";
 import { faceOf } from "./cards.tsx";
-import { DECK_WORDS, inOrder } from "./deck.tsx";
+import { DECK_WORDS, NOTE_HIGH, inOrder, wentOf } from "./deck.tsx";
 import { LINE_W, byHerCards } from "./frame.ts";
 import type { Model, PgObs } from "./shape.tsx";
 import { ART, THING, moveKey, pageObs } from "./shape.tsx";
@@ -32,23 +34,25 @@ export const kindsAsked = (o: PgObs | null): readonly Kind[] =>
     return card === undefined ? [] : [{ card, n }];
   }).sort((a, b) => inOrder(a.card, b.card));
 
-/** From one to the next, how large one is, how large it is written, and where its card is drawn. */
+/** At the most from one to the next, how large one is, how large it is written, how wide the question stands, and where its card is drawn. */
 const LAY = {
-  desk: { every: 142, one: { w: 104, h: 68 }, name: 17, head: 22, high: 100, card: { w: 200, h: 279 } },
-  phone: { every: 96, one: { w: 52, h: 36 }, name: 13, head: 16, high: 54, card: { w: 132, h: 184 } },
+  desk: { every: 150, one: { w: 104, h: 68 }, name: 18, head: 24, ask: 132, high: 112, card: { w: 200, h: 279 } },
+  phone: { every: 170, one: { w: 52, h: 36 }, name: 18, head: 24, ask: 124, high: 72, card: { w: 132, h: 184 } },
 } as const;
-/** ms at Normal: one comes out of her cards, the first after the card taken has set out and each so much after the last; one swims off home; one goes back in. */
-const MOVES = { comes: 420, first: 260, each: 70, off: 760, back: 240 } as const;
+/** ms at Normal: the bank comes up once the card taken has set out, and one after another out of her cards on it; one swims off home; one goes back in; the bank sinks behind them. */
+const MOVES = { rises: 360, first: 260, comes: 420, each: 70, off: 760, back: 240, sinks: 320 } as const;
 
 const CSS = `
-[data-stays] button { display: block; width: 100%; padding: 0; border: none; background: none; min-height: 0; min-width: 0; color: var(--paper); text-transform: none; }
+[data-stays] button { display: block; width: 100%; padding: 0; border: none; background: none; min-height: 0; min-width: 0; color: var(--ink); text-transform: none; }
 [data-stays] [data-one] { position: absolute; top: 0; }
 [data-stays] [data-moves] { display: block; transition: scale 130ms cubic-bezier(.3,1.5,.5,1); }
 [data-stays] button:hover:not(:focus-visible) { outline: none; }
 @media (hover: hover) { [data-stays] button:hover [data-moves] { scale: 1.16; } }
 [data-stays] button:focus-visible [data-moves] { scale: 1.16; }
 [data-stays] button:active [data-moves] { scale: .94; transition-duration: 60ms; }
-[data-stays] .stays-word { font-family: var(--font-display); line-height: 1.15; white-space: nowrap; color: var(--paper); -webkit-text-stroke: 4px var(--ink); paint-order: stroke fill; }
+[data-stays] .stays-word { font-family: var(--font-display); line-height: 1.1; color: var(--ink); }
+@keyframes stays-rises { from { transform: translateY(110%); } }
+@keyframes stays-sinks { to { transform: translateY(110%); } }
 @keyframes stays-comes { from { opacity: 0; transform: translate(var(--dx), var(--dy)) scale(.25); } 30% { opacity: 1; } }
 @keyframes stays-word { from { opacity: 0; } }
 @keyframes stays-hangs { from { transform: translate(-2px, 2px) rotate(-1.6deg); } to { transform: translate(2px, -3px) rotate(1.6deg); } }
@@ -61,6 +65,9 @@ const CSS = `
 [data-stays="alive"] [data-comes] { animation: stays-comes var(--ms) var(--late) cubic-bezier(.2,.8,.3,1) backwards; }
 [data-stays="alive"] .stays-word { animation: stays-word calc(var(--ms) * .6) var(--late) backwards; }
 [data-stays="alive"] [data-hangs] { animation: stays-hangs 2600ms var(--beat) ease-in-out infinite alternate; }
+[data-stays] [data-lies] { position: absolute; inset: 0; z-index: -1; }
+[data-stays="alive"] [data-lies="rises"] { animation: stays-rises var(--ms) var(--late) cubic-bezier(.2,.8,.3,1) backwards; }
+[data-stays] [data-lies="sinks"] { animation: stays-sinks var(--ms) var(--late) cubic-bezier(.5,0,.9,.6) forwards; }
 [data-stays] [data-goes="home"] { animation: stays-off var(--ms) linear forwards; }
 [data-stays] [data-goes="back"] { animation: stays-back var(--ms) var(--late) cubic-bezier(.5,0,.8,.5) forwards; }
 `;
@@ -78,15 +85,16 @@ function Figure(props: { readonly card: string; readonly w: number; readonly h: 
 
 const vars = (o: Readonly<Record<string, string>>): CSSProperties => o as CSSProperties;
 type Lay = (typeof LAY)[keyof typeof LAY];
+const layOf = (box: DesignBox): Lay => LAY[box.form === "phone" ? "phone" : "desk"];
 
-function One(props: { readonly kind: Kind; readonly i: number; readonly lay: Lay; readonly style: CSSProperties; readonly phone: boolean }) {
-  const { kind, i, lay, phone } = props;
+function One(props: { readonly kind: Kind; readonly i: number; readonly lay: Lay; readonly every: number; readonly style: CSSProperties; readonly phone: boolean }) {
+  const { kind, i, lay, every, phone } = props;
   const { card, n } = kind;
   const face = <Card face={faceOf(card, card.uid)} w={lay.card.w} h={lay.card.h} zone="stays" tips={false} kindWord={false} wordsFirst />;
   const tip = useTip({ title: DECK_WORDS.leave(card.name), line: "", extra: { key: `${card.uid}`, node: face } }, { page: THING.card(card.card) });
   return (
-    <span data-one={card.uid} style={{ left: i * lay.every, width: lay.every, ...props.style }}>
-      <ActionButton actionKey={moveKey(card.uid, "home")} tip={tip} label={DECK_WORDS.leave(card.name)} control="stays" style={{ height: lay.high, touchAction: phone ? "manipulation" : undefined }}>
+    <span data-one={card.uid} style={{ left: i * every, width: every, ...props.style }}>
+      <ActionButton actionKey={moveKey(card.uid, "home")} tip={tip} label={DECK_WORDS.leave(card.name)} control="stays" style={{ height: lay.one.h + 26, touchAction: phone ? "manipulation" : undefined }}>
         <span data-comes="" style={{ display: "block" }}>
           <span data-moves="">
             <span data-hangs="" style={{ display: "block", width: lay.one.w, height: lay.one.h, marginInline: "auto" }}>
@@ -94,7 +102,7 @@ function One(props: { readonly kind: Kind; readonly i: number; readonly lay: Lay
             </span>
           </span>
         </span>
-        <span className="stays-word" style={{ display: "block", textAlign: "center", fontSize: lay.name, marginTop: 4 }}>{DECK_WORDS.kind(card.name, n)}</span>
+        <span className="stays-word" style={{ display: "block", textAlign: "center", whiteSpace: "nowrap", fontSize: lay.name, marginTop: 4 }}>{DECK_WORDS.kind(card.name, n)}</span>
       </ActionButton>
     </span>
   );
@@ -125,13 +133,37 @@ function useLeaves(asked: readonly Kind[], sent: readonly number[], ms: number):
   return leaves;
 }
 
-/** Where the row stands: on a desk by her cards at the foot of the line, at the shop beside Maren; on a phone at the right of the foot. */
-export function rowAt(box: DesignBox, view: string): { readonly left: number; readonly top: number; readonly cards: Point } {
+/** Where the bank lies in the page and whether it comes in over its left edge, where the question and the first of the row stand on it, from one to the next, and where her cards are, all in the page's px. */
+export type Place = { readonly bank: Rect; readonly open: boolean; readonly ask: Point; readonly row: Point; readonly every: number; readonly cards: Point };
+
+/**
+ * At the page's foot. On the map from its left edge, where her cards are, and on a phone all the way across, where the map
+ * ends above it (`footTaken`). At a stop beside her plate, and on a phone right of Maren and round LEAVE, which stays free.
+ */
+export function placeOfRow(box: DesignBox, view: string): Place {
   const { w, h } = box.size;
-  const lay = LAY[box.form === "phone" ? "phone" : "desk"];
-  if (box.form === "phone") return { left: w - PHONE.edge - 4 * lay.every, top: h - lay.high - (view === "board" ? PHONE.gap : 2 * PHONE.gap + PHONE.tap), cards: { x: w * 0.68, y: 24 } };
-  const by = byHerCards(view);
-  return { left: by.left, top: h - lay.high - by.bottom, cards: { x: LINE_W / 2, y: h - 34 } };
+  const lay = layOf(box);
+  const map = view === "board";
+  if (box.form === "phone") {
+    const high = lay.high + (map ? 0 : PHONE.tap + 2);
+    const x = map ? PHONE.edge + 8 : 196;
+    const every = Math.min(lay.every, Math.floor((w - PHONE.edge - x - lay.ask) / 4));
+    const y = h - high + (map ? 7 : 5);
+    return { bank: map ? { x: 0, y: h - high, w: w + 80, h: high } : { x: 128, y: h - high, w: w - 128 + 80, h: high }, open: map, ask: { x, y }, row: { x: x + lay.ask, y }, every, cards: { x: w * 0.68, y: 24 } };
+  }
+  const x = byHerCards(view).left + (map ? 14 : 34);
+  const every = Math.min(lay.every, Math.floor((w * 0.72 - x - lay.ask) / 4));
+  const from = map ? 0 : x - 60;
+  const y = h - lay.high + 14;
+  return { bank: { x: from, y: h - lay.high, w: x + lay.ask + 4 * every + 72 - from, h: lay.high }, open: map, ask: { x, y }, row: { x: x + lay.ask, y }, every, cards: { x: LINE_W / 2, y: h - 34 } };
+}
+
+/** How much of the page's foot the bank takes, hers or the note's (deck.tsx): on a phone the map ends above it. */
+export function footTaken(m: Model, box: DesignBox): number {
+  const o = pageObs(m);
+  if (o === null || o.screen.view === "encounter") return 0;
+  if (kindsAsked(o).length > 0) return placeOfRow(box, o.screen.view).bank.h;
+  return wentOf(m) === null ? 0 : NOTE_HIGH[box.form === "phone" ? "phone" : "desk"];
 }
 
 export function Stays(props: { readonly m: Model; readonly box: DesignBox }) {
@@ -141,27 +173,33 @@ export function Stays(props: { readonly m: Model; readonly box: DesignBox }) {
   const { speed, motion } = m.shell.settings;
   const factor = levelOf(motion) === "off" ? 0 : speedFactor[speed];
   const asked = kindsAsked(o);
-  const leaves = useLeaves(asked, o?.deck?.sent ?? [], MOVES.off * factor);
+  const leaves = useLeaves(asked, o?.deck?.sent ?? [], (MOVES.off + 60) * factor);
   if (o === null || o.screen.view === "encounter" || (asked.length === 0 && leaves.all.length === 0)) return null;
-  const lay = LAY[phone ? "phone" : "desk"];
-  const at = rowAt(box, o.screen.view);
-  // On a phone what is sold lies over the row, and LEAVE at its left under it.
-  const under = phone && o.screen.view !== "board";
+  const lay = layOf(box);
+  const at = placeOfRow(box, o.screen.view);
+  const { bank, row, every } = at;
+  const times = (late: number, ms: number): Readonly<Record<string, string>> => ({ "--late": `${Math.round(late * factor)}ms`, "--ms": `${Math.round(ms * factor)}ms` });
   /** The way from the `i`th's place to her cards, where it comes from and goes back to. */
   const way = (i: number, late: number, ms: number): CSSProperties =>
-    vars({ "--dx": `${Math.round(at.cards.x - at.left - (i + 0.5) * lay.every)}px`, "--dy": `${Math.round(at.cards.y - at.top - lay.one.h / 2)}px`, "--late": `${Math.round(late * factor)}ms`, "--ms": `${Math.round(ms * factor)}ms`, "--beat": `${-610 * i}ms` });
+    vars({ "--dx": `${Math.round(at.cards.x - row.x - (i + 0.5) * every)}px`, "--dy": `${Math.round(at.cards.y - row.y - lay.one.h / 2)}px`, "--beat": `${-610 * i}ms`, ...times(late, ms) });
+  const over = asked.length === 0;
   return (
-    <div data-region="stays" data-stays={factor === 0 ? "still" : "alive"} role="group" aria-label={DECK_WORDS.who} style={{ position: "absolute", left: at.left, top: at.top, width: 4 * lay.every, height: lay.high, zIndex: 6 }}>
+    <div data-region="stays" data-stays={factor === 0 ? "still" : "alive"} role="group" aria-label={DECK_WORDS.who} style={{ position: "absolute", left: bank.x, top: bank.y, width: bank.w, height: bank.h, zIndex: 4, pointerEvents: "none" }}>
       <style>{CSS}</style>
-      {asked.length > 0 && (
-        <span aria-hidden="true" className="stays-word" style={{ position: "absolute", ...(phone ? { right: 0 } : { left: 18 }), ...(under ? { top: "100%" } : { bottom: "100%" }), marginBlock: 4, fontSize: lay.head, ...way(0, MOVES.first, MOVES.comes) }}>{DECK_WORDS.who}</span>
+      <span data-lies={over ? "sinks" : "rises"} style={vars(over ? times(MOVES.off - MOVES.sinks, MOVES.sinks) : times(MOVES.first - 100, MOVES.rises))}>
+        <Bank o={o} w={bank.w} h={bank.h} open={at.open} />
+      </span>
+      {!over && (
+        <span aria-hidden="true" className="stays-word" style={{ position: "absolute", left: at.ask.x - bank.x, top: at.ask.y - bank.y, height: lay.one.h + 22, width: lay.ask, display: "flex", alignItems: "center", fontSize: lay.head, ...way(0, MOVES.first, MOVES.comes) }}>{DECK_WORDS.who}</span>
       )}
-      {asked.map((kind, i) => <One key={kind.card.card} kind={kind} i={i} lay={lay} phone={phone} style={way(i, MOVES.first + i * MOVES.each, MOVES.comes)} />)}
-      {leaves.all.map((x) => (
-        <span key={`${leaves.n}:${x.i}`} data-one="" aria-hidden="true" style={{ left: x.i * lay.every + (lay.every - lay.one.w) / 2, zIndex: 1, pointerEvents: "none", ...way(x.i, x.to === "home" ? 0 : 40 * x.i, x.to === "home" ? MOVES.off : MOVES.back) }}>
-          <span data-goes={x.to} style={{ display: "block" }}><Figure card={x.card} w={lay.one.w} h={lay.one.h} /></span>
-        </span>
-      ))}
+      <div style={{ position: "absolute", left: row.x - bank.x, top: row.y - bank.y, width: 4 * every, height: lay.one.h + 26, pointerEvents: "auto" }}>
+        {asked.map((kind, i) => <One key={kind.card.card} kind={kind} i={i} lay={lay} every={every} phone={phone} style={way(i, MOVES.first + i * MOVES.each, MOVES.comes)} />)}
+        {leaves.all.map((x) => (
+          <span key={`${leaves.n}:${x.i}`} data-one="" aria-hidden="true" style={{ left: x.i * every + (every - lay.one.w) / 2, zIndex: 1, pointerEvents: "none", ...way(x.i, x.to === "home" ? 0 : 40 * x.i, x.to === "home" ? MOVES.off : MOVES.back) }}>
+            <span data-goes={x.to} style={{ display: "block" }}><Figure card={x.card} w={lay.one.w} h={lay.one.h} /></span>
+          </span>
+        ))}
+      </div>
     </div>
   );
 }
