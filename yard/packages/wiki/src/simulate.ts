@@ -297,6 +297,19 @@ export function checkClaim(claim: Claim, tracks: readonly Track[], swaps: Readon
         }
       return { claim, ok: seen > 0 && bad === 0, seen, measured: null, detail: seen === 0 ? "never seen" : `${bad} of ${seen} out of order` };
     }
+    case "rounds": {
+      let seen = 0;
+      let bad = 0;
+      const n = claim.round.length;
+      for (const t of tracks)
+        for (const [i, got] of t.actions) {
+          if (i < claim.after || setByFight.includes(got) || t.ruled?.has(i) === true) continue;
+          seen++;
+          const ids = claim.round[(i - claim.after) % n]!;
+          if (!is(got, ids[Math.min(Math.floor((i - claim.after) / n), ids.length - 1)]!)) bad++;
+        }
+      return { claim, ok: seen > 0 && bad === 0, seen, measured: null, detail: seen === 0 ? "never seen" : `${bad} of ${seen} out of order` };
+    }
     case "odds": {
       let seen = 0;
       let hits = 0;

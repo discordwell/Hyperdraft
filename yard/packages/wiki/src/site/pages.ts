@@ -17,7 +17,7 @@ import type { ExampleView } from "../examples.ts";
 import type { Term } from "../glossary.ts";
 import { familiarLine, slugOf, termAnchor, termPath } from "../glossary.ts";
 import type { CardFacts, EnemyFacts, IntentIcon, Model, PersonFacts, RelicFacts } from "../model.ts";
-import { RARITY_ORDER, relicRarity, typeNames } from "../model.ts";
+import { RARITY_ORDER, relicRarity } from "../model.ts";
 import type { Cite, OwnPart, OwnStop } from "../own.ts";
 import { placed } from "../own.ts";
 import type { Question } from "../registry.ts";
@@ -328,7 +328,7 @@ function cardItem(model: Model, from: string, c: CardFacts): string {
   const attrs = {
     "data-name": d.name.toLowerCase(),
     "data-text": `${c.head ?? ""} ${c.text} ${c.upgraded ?? ""}`.trim().toLowerCase(),
-    "data-type": d.type,
+    "data-type": c.typeName,
     "data-cost": c.cost === null ? "x" : String(c.cost),
     "data-rarity": d.rarity,
     "data-rank": String(RARITY_ORDER.indexOf(d.rarity)),
@@ -352,6 +352,9 @@ function sortSelect(options: readonly (readonly [string, string])[]): string {
   return `<label class="f">Sort <select data-sort>${options.map(([v, l]) => `<option value="${esc(v)}">${esc(l)}</option>`).join("")}</select></label>`;
 }
 
+/** The kinds of card there are by name, in the chassis's order of the types they are of. */
+const typesOf = (cards: readonly CardFacts[]): readonly string[] => [...new Set((["attack", "skill", "habit", "junk"] as const).flatMap((t) => cards.filter((c) => c.def.type === t)).map((c) => c.typeName))];
+
 function cardsIndex(model: Model): string {
   const from = "cards/index.html";
   const sorted = [...model.cards].sort((x, y) => RARITY_ORDER.indexOf(x.def.rarity) - RARITY_ORDER.indexOf(y.def.rarity) || x.def.name.localeCompare(y.def.name));
@@ -364,7 +367,7 @@ function cardsIndex(model: Model): string {
   const controls = `<form class="filters" data-gallery-for="cards" onsubmit="return false">
 <button type="button" class="fold" aria-expanded="true">Filter and sort</button>
 <label class="f f-q">Find <input type="search" data-f="q" placeholder="name or text"></label>
-${manyDecks(model) ? `${select("deck", "Deck", decks.map((d) => [d, deckName(model, d)]))}\n` : ""}${headed(model) ? "" : select("type", "Type", (["attack", "skill", "habit", "junk"] as const).filter((t) => sorted.some((c) => c.def.type === t)).map((t) => [t, typeNames(model.game)[t]]))}
+${manyDecks(model) ? `${select("deck", "Deck", decks.map((d) => [d, deckName(model, d)]))}\n` : ""}${headed(model) ? "" : select("type", "Type", typesOf(sorted).map((t) => [t, t]))}
 ${pool ? select("cost", "Cost", costs.map((c) => [String(c), String(c)])) : ""}
 ${symbolOrder(model).length === 0 ? "" : `${select("sym", "Symbol", symbolOrder(model).map((s) => [s, cap(s)]))}\n`}${select("rarity", "Rarity", rarities.map((r) => [r, cap(r)]))}
 ${select("kw", "Keyword", kws.map((t) => [t.id, t.name]))}
@@ -798,7 +801,7 @@ function casesIndex(model: Model): string {
     .map((act) => {
       const list = model.cases.filter((c) => c.def.act === act).sort((x, y) => Number(x.def.street) - Number(y.def.street) || order[x.def.tier] - order[y.def.tier] || x.def.name.localeCompare(y.def.name));
       const tiles = list
-        .map((c) => `<li>${a(from, casePath(c), `${picture(model.art.place(c.def.id), "", "pic-place")}<span class="tc-name">${esc(caseLabel(model, c))}</span><span class="tc-meta">${esc(tierSaid(model.game, c.def.tier, c.def.street))}${hasSteps(model.game) ? ` · ${c.steps.length} steps` : ""}</span>${foesLine(model, c)}`, "tile-case")}</li>`)
+        .map((c) => `<li>${a(from, casePath(c), `${picture(model.art.place(c.def.id), "", "pic-place pic-tile")}<span class="tc-name">${esc(caseLabel(model, c))}</span><span class="tc-meta">${esc(tierSaid(model.game, c.def.tier, c.def.street))}${hasSteps(model.game) ? ` · ${c.steps.length} steps` : ""}</span>${foesLine(model, c)}`, "tile-case")}</li>`)
         .join("");
       const grid = `<ul class="gallery cases-grid">${tiles}</ul>`;
       return folded(act) ? spoiler(`Act ${act}: ${list.length} ${fights(model)}.`, grid) : `<h2>Act ${act}</h2>${grid}`;

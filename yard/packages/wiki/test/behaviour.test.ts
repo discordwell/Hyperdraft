@@ -5,7 +5,7 @@ import type { ActionId, EnemyId, FlagId, PatternDef } from "@yard/core";
 import { actionId, enemiesOfCase, enemyId, enemyMaxHp, stepKey, wordsOf } from "@yard/core";
 import { BIG_SAL, CUFFLINK, GOON, MUGGER, RAGMAN, READ_THE_DEBTS, noir } from "@yard/content-noir";
 import type { Behaviour, Claim } from "../src/behaviour.ts";
-import { aboutPercent, describeEnemy, describePattern, foeHealth, foeOrder, healthBy, healthMet, longRunShares, pickOdds, plainSentence } from "../src/behaviour.ts";
+import { aboutPercent, describeEnemy, describePattern, foeHealth, foeOrder, healthBy, healthMet, longRunShares, movesOf, pickOdds, plainSentence, roundsOf } from "../src/behaviour.ts";
 import type { Sighting, Track } from "../src/simulate.ts";
 import { SEEDS, checkClaim, simulateFights } from "../src/simulate.ts";
 
@@ -131,6 +131,38 @@ describe("how a foe picks its next move, its moves named only", () => {
 
   it("says what changes it", () => {
     expect(order(RAGMAN)).toContain("Once the step “Read out their debts” fills, Two Hooks replaces Call Another Debtor, and Hooked Pole replaces Collect.");
+  });
+});
+
+// Regression (2026-12-23): Only Skating's Huntsman said his thirty moves one after another, and his Trophy Knife ten times
+// over; and ten foes' sentences failed the check, since no fight of twelve turns came to the end of such an opening.
+describe("an order that goes round with a hit that grows", () => {
+  const hit = noir.content.enemies[GOON]!.pattern.actions.find((a) => a.effect.some((op) => op.op === "attack"))!.effect;
+  /** Moves by letter: `P7` is the move P hitting for 7. */
+  const list = (xs: string) => xs.split(" ").filter((x) => x !== "");
+  const id = (x: string) => actionId(x.toLowerCase());
+  const pattern = (opener: string, round: string): PatternDef => {
+    const actions = [...new Set([...list(opener), ...list(round)])].map((x) => ({ id: id(x), name: x[0]!, effect: x.length === 1 ? [] : hit.map((op) => (op.op === "attack" ? { ...op, amount: Number(x.slice(1)) } : op)) }));
+    return { actions, opener: list(opener).map(id), then: { kind: "cycle", order: list(round).map(id) }, swaps: [] } as unknown as PatternDef;
+  };
+  const says = (p: PatternDef) => describePattern(noir, p).sentences.map(plainSentence).join(" ");
+
+  it("is said as one round, and its growing move once, with where it stops", () => {
+    expect(says(pattern("W P7 C W P9 C", "W P11 C"))).toMatch(/^Repeats in order: W.*, then P 7 \(2 more each round, up to 11\), then C[^P]*\.$/);
+    expect(says(pattern("S P7 C P9 C", "P11 C"))).toMatch(/^Always opens with S.*, then alternates P 7 \(2 more each round, up to 11\) and C/);
+    expect(movesOf(pattern("S P7 C P9 C", "P11 C")).map((m) => m.id)).toEqual(["s", "p7", "c"]);
+  });
+
+  it("is said as it is written where the rounds are no such thing", () => {
+    for (const [opener, round] of [["P7 C", "P9 C"], ["P7 C P9 C", "P12 C"], ["P7 C P9 D", "P11 C"], ["A B", "C D"]] as const) expect(roundsOf(pattern(opener, round)), `${opener} | ${round}`).toBeNull();
+  });
+
+  it("is held to every round a fight came to, and to the last number from then on", () => {
+    const [claim] = describePattern(noir, pattern("P7 C P9 C", "P11 C")).claims;
+    const played = (xs: string) => checkClaim(claim!, [track(...list(xs).map(id))]).ok;
+    expect(played("P7 C P9")).toBe(true);
+    expect(played("P7 C P9 C P11 C P11 C")).toBe(true);
+    for (const xs of ["P7 C P7", "P7 C P11", "P7 P9", "P7 C P9 C P11 C P9"]) expect(played(xs), xs).toBe(false);
   });
 });
 

@@ -21,6 +21,11 @@ export type Claim =
   | { readonly kind: "opens"; readonly actions: readonly ActionId[] }
   /** Always: from action number `after` on, the actions repeat in this order. */
   | { readonly kind: "cycle"; readonly order: readonly ActionId[]; readonly after: number }
+  /**
+   * Always: from action number `after` on, the actions repeat in this order, each place of it holding its move of the
+   * round it is: the first of its list in the first round, and its last from then on (`roundsOf`).
+   */
+  | { readonly kind: "rounds"; readonly round: readonly (readonly ActionId[])[]; readonly after: number }
   /** About: the share of actions numbered `from` to `through` (null: every one after `from`) that are this one. */
   | { readonly kind: "odds"; readonly action: ActionId; readonly percent: number; readonly exact: number; readonly from: number; readonly through: number | null }
   /** Never: this action twice in a row, from action number `after` on. */
@@ -124,6 +129,66 @@ function stepName(game: Game, key: string): string {
   return key;
 }
 
+/**
+ * An order that goes round with one move hitting harder each round, which a pack writes out round by round: the opener is
+ * the first rounds and the order it settles in is the last (Only Skating's Huntsman: thirty moves, three of them his).
+ */
+export type Rounds = { readonly lead: readonly ActionId[]; readonly round: readonly ActionId[]; readonly climbs: ReadonlyMap<ActionId, Climb> };
+/** A move that climbs, kept under its first round's id: every round's id, how much more it hits for each round, and where it stops, on Hard too. */
+export type Climb = { readonly ids: readonly ActionId[]; readonly each: boolean; readonly regular: Steps; readonly hard: Steps };
+type Steps = { readonly by: number; readonly last: number };
+
+/** A move with its hit's number taken out, and that number: two rounds of one climbing move differ in nothing else. */
+function hitOut(effect: Effect): { readonly shape: string; readonly n: number | null; readonly each: boolean } {
+  const hits = effect.flatMap((op) => (op.op === "attack" ? [op] : []));
+  const [hit] = hits;
+  if (hits.length !== 1 || hit === undefined || typeof hit.amount !== "number") return { shape: JSON.stringify(effect), n: null, each: false };
+  return { shape: JSON.stringify(effect.map((op) => (op === hit ? { ...op, amount: 0 } : op))), n: hit.amount, each: hit.times !== undefined && hit.times !== 1 };
+}
+
+/** What a number does over the rounds: the same each time (0), or so much more each time; null for anything else. */
+function stepsOf(ns: readonly (number | null)[]): Steps | null {
+  if (ns.every((n) => n === null)) return { by: 0, last: 0 };
+  const nums = ns.flatMap((n) => (n === null ? [] : [n]));
+  const by = nums[1]! - nums[0]!;
+  return nums.length === ns.length && by >= 0 && nums.every((n, i) => i === 0 || n - nums[i - 1]! === by) ? { by, last: nums.at(-1)! } : null;
+}
+
+/** The rounds of a pattern written out round by round, or null where it is no such pattern. Three rounds at the least. */
+export function roundsOf(pattern: PatternDef): Rounds | null {
+  const then = pattern.then;
+  if (then.kind !== "cycle" || pattern.ruled === true) return null;
+  const all = [...pattern.opener, ...then.order];
+  const p = then.order.length;
+  const shape = (id: ActionId): string => {
+    const a = actionOf(pattern, id);
+    return JSON.stringify([a.name, a.how ?? null, a.answer ?? null, hitOut(a.effect).shape, a.hardEffect === undefined ? null : hitOut(a.hardEffect).shape]);
+  };
+  let start = all.length - p;
+  while (start > 0 && shape(all[start - 1]!) === shape(all[start - 1 + p]!)) start--;
+  start += (all.length - start) % p;
+  const round = all.slice(start, start + p);
+  if ((all.length - start) / p < 3) return null;
+  const climbs = new Map<ActionId, Climb>();
+  for (const [j, first] of round.entries()) {
+    const ids = all.filter((_, i) => i >= start && (i - start) % p === j);
+    const over = (of: (a: ActionDef) => Effect) => stepsOf(ids.map((id) => hitOut(of(actionOf(pattern, id))).n));
+    const [regular, hard] = [over((a) => a.effect), over((a) => a.hardEffect ?? a.effect)];
+    if (regular === null || hard === null) return null;
+    if (regular.by > 0 || hard.by > 0) climbs.set(first, { ids, each: hitOut(actionOf(pattern, first).effect).each, regular, hard });
+  }
+  // A move that stands twice in a round climbs as one.
+  for (const [i, c] of climbs) if (c.ids.some((id, k) => k > 0 && climbs.has(id) && id !== i)) return null;
+  return climbs.size === 0 ? null : { lead: all.slice(0, start), round, climbs };
+}
+
+/** How a climbing move goes on after the number its page prints: " (5 more each round, up to 68)"; "" for one that does not climb. */
+export function climbSays(pattern: PatternDef, id: ActionId, on: "regular" | "hard" = "regular"): string {
+  const climb = roundsOf(pattern)?.climbs.get(id);
+  if (climb === undefined || climb[on].by === 0) return "";
+  return ` (${climb.each ? "each hit " : ""}${climb[on].by} more each round, up to ${climb[on].last})`;
+}
+
 /** `actor` words the intents as an enemy's or a Scene's (rule 155: a Scene's arrival shows only what arrives). `put`: the move a foe's own rule puts in. */
 export function describePattern(game: Game, pattern: PatternDef, actor: "enemy" | "scene" = "enemy", called: (move: ActionId) => string = () => SET_BY_FIGHT, put: FoePut | null = null): Behaviour {
   const sentences: Sentence[] = [];
@@ -132,10 +197,13 @@ export function describePattern(game: Game, pattern: PatternDef, actor: "enemy" 
   // owner's 12,000-word manual, 2026-12-03): "Punch 7 (about 50%) or Grab: 3 damage and 2 Exposed on you ... Punch
   // (about 65%) or Grab (about 35%)".
   const told = new Set<ActionId>();
+  const rounds = roundsOf(pattern);
   const part = (id: ActionId): Part => {
     if (told.has(id)) return actionOf(pattern, id).name;
     told.add(id);
-    return intentPart(game, actionOf(pattern, id), actor);
+    for (const later of rounds?.climbs.get(id)?.ids ?? []) told.add(later);
+    const said = intentPart(game, actionOf(pattern, id), actor);
+    return typeof said === "string" ? said : { ...said, intent: `${said.intent}${climbSays(pattern, id)}` };
   };
   // An action a sequence names a second time is that action "again", never its bare name, which reads as another move
   // (W1 r1 p1, looker-rules F22: Fieldstone "Roll 8 (...), then Roll, then Settle").
@@ -145,28 +213,29 @@ export function describePattern(game: Game, pattern: PatternDef, actor: "enemy" 
     return { sentences: [["The room's rule picks its move each turn: ", ...all.flatMap((id, i) => (i === 0 ? [part(id)] : [i === all.length - 1 ? " or " : ", ", part(id)])), "."]], claims, swapsBack: [], setByFight: [] };
   }
   const k = pattern.opener.length;
-  const opener = inOrder(pattern.opener);
-  if (k > 0) claims.push({ kind: "opens", actions: pattern.opener });
+  const opens = rounds?.lead ?? pattern.opener;
+  const opener = inOrder(opens);
+  if (opens.length > 0) claims.push({ kind: "opens", actions: opens });
   // ", then " between every opening action: an intent's own text may hold a comma ("1 Mack arrives, up to 1 Mack").
-  const lead: Part[] = k > 0 ? ["Always opens with ", ...opener.flatMap((p, i) => (i === 0 ? [p] : [", then ", p])), ". "] : [];
+  const lead: Part[] = opens.length > 0 ? ["Always opens with ", ...opener.flatMap((p, i) => (i === 0 ? [p] : [", then ", p])), ". "] : [];
 
   const then = pattern.then;
   if (then.kind === "cycle") {
-    const order = inOrder(then.order);
-    claims.push({ kind: "cycle", order: then.order, after: k });
+    const order = inOrder(rounds?.round ?? then.order);
+    claims.push(rounds === null ? { kind: "cycle", order: then.order, after: k } : { kind: "rounds", round: rounds.round.map((id) => rounds.climbs.get(id)?.ids ?? [id]), after: rounds.lead.length });
     // An action that sends the enemy away happens once: "then Leave: flees", not "every turn".
     const leaves = actionOf(pattern, then.order[0]).effect.some((op) => op.op === "flee" && op.target.sel === "self");
     if (order.length === 1) {
-      sentences.push(k > 0 ? [...lead.slice(0, -1), ", then ", order[0]!, leaves ? "." : " every turn."] : ["Every turn: ", order[0]!, "."]);
+      sentences.push(lead.length > 0 ? [...lead.slice(0, -1), ", then ", order[0]!, leaves ? "." : " every turn."] : ["Every turn: ", order[0]!, "."]);
     } else if (order.length === 2) {
       sentences.push(
-        k > 0
+        lead.length > 0
           ? [...lead.slice(0, -1), ", then alternates ", order[0]!, " and ", order[1]!, "."]
-          : ["Alternates ", order[0]!, " and ", order[1]!, ", starting with ", actionOf(pattern, then.order[0]!).name, "."],
+          : ["Alternates ", order[0]!, " and ", order[1]!, ", starting with ", actionOf(pattern, (rounds?.round ?? then.order)[0]!).name, "."],
       );
     } else {
       const seq = order.flatMap((p, i) => (i === 0 ? [p] : [", then ", p]));
-      sentences.push(k > 0 ? [...lead.slice(0, -1), ", then repeats in order: ", ...seq, "."] : ["Repeats in order: ", ...seq, "."]);
+      sentences.push(lead.length > 0 ? [...lead.slice(0, -1), ", then repeats in order: ", ...seq, "."] : ["Repeats in order: ", ...seq, "."]);
     }
   } else {
     const odds = pickOdds(then.options);
@@ -203,7 +272,10 @@ export function describePattern(game: Game, pattern: PatternDef, actor: "enemy" 
   claims.push(...changed.claims);
   // Hard's own sizes of a move (core `ActionDef.hardEffect`), said once after the pattern, whose order they share.
   // Regression (2026-12-22): a page gave Regular's hits alone, so a player on Hard read a number no foe hit for.
-  const hard = movesOf(pattern).flatMap((a) => hardMove(game, a, actor) ?? []);
+  const hard = movesOf(pattern).flatMap((a) => {
+    const said = hardMove(game, a, actor);
+    return said === null ? [] : { ...said, intent: `${said.intent}${climbSays(pattern, a.id, "hard")}` };
+  });
   if (hard.length > 0) sentences.push(["On Hard: ", ...hard.flatMap((p, i): Part[] => (i === 0 ? [p] : ["; ", p])), "."]);
   return { sentences, claims, swapsBack: changed.swapsBack, setByFight: changed.setByFight };
 }
@@ -311,8 +383,11 @@ function opensWith(game: Game, pattern: PatternDef): readonly (readonly ActionId
 /** Whether two ids name one move: an old id a save may still hold (2026-12-22), or one move at two places of an order. */
 const sameMove = (a: ActionDef, b: ActionDef): boolean => a.name === b.name && JSON.stringify(a.effect) === JSON.stringify(b.effect);
 
-/** A pattern's moves, each once. */
-export const movesOf = (pattern: PatternDef): readonly ActionDef[] => pattern.actions.filter((a, i, all) => all.findIndex((b) => sameMove(a, b)) === i);
+/** A pattern's moves, each once: one that climbs (`roundsOf`) as its first round has it. */
+export function movesOf(pattern: PatternDef): readonly ActionDef[] {
+  const later = new Set([...(roundsOf(pattern)?.climbs.values() ?? [])].flatMap((c) => c.ids.slice(1)));
+  return pattern.actions.filter((a, i, all) => !later.has(a.id) && all.findIndex((b) => sameMove(a, b)) === i);
+}
 
 /** A move as Hard plays it, where its words differ from Regular's; null where they are the same. */
 export function hardMove(game: Game, def: ActionDef, actor: "enemy" | "scene" = "enemy"): { readonly intent: string; readonly name: string } | null {

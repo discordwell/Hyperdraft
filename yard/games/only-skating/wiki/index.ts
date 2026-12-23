@@ -1,14 +1,22 @@
 // The wiki's data for Only Skating, on what the game declares (packages/wiki/src/pack.ts `packWiki`).
 //
+// - `drawn`, `pictures`: the signs are the client's (client/glyphs.tsx); each fight's place and each foe is a picture drawn
+//   for the wiki alone (client/skin/render/wiki.ts), and the cards' and parts' are the art run's finals, as in the game.
+// - `glyphs`, `partGlyphs`, `mechChips`, `hitGlyph`: a foe's move as the fight draws it, and what each sign means (./signs.ts).
+// - `look`: the game's own colours and letters (./look.ts).
+// - `own.cardType`: what kind of card one is, as its face says it.
 // - `own.caseParts`: what a fight's spot has of its own (mechanics/line/spots.ts), in the words of the board over the stage.
 // - `own.strongDeck`: the deck every fourth fight of the wiki's check of the foes' pages is played with.
 
 import type { OwnPart } from "../../../packages/wiki/src/own.ts";
 import type { PackWikiData } from "../../../packages/wiki/src/pack.ts";
-import type { CaseId, Game } from "../../../packages/core/src/index.ts";
+import type { CardId, CaseId, Game } from "../../../packages/core/src/index.ts";
 import { card } from "../content/keys.ts";
-import { caseLineOf } from "../mechanics/line/data.ts";
+import { game } from "../content/index.ts";
+import { cardLineOf, caseLineOf } from "../mechanics/line/data.ts";
 import { spotSays } from "../mechanics/line/spots.ts";
+import { LOOK } from "./look.ts";
+import { glyphs, hitGlyph, mechChips, partGlyphs } from "./signs.ts";
 
 export function caseParts(caseId: string, game: Game): readonly OwnPart[] {
   const key = caseLineOf(game, caseId as CaseId)?.trick;
@@ -20,4 +28,29 @@ export function caseParts(caseId: string, game: Game): readonly OwnPart[] {
 /** The two cards that bring down the first foes of a hard fight or a boss, so that the check meets whoever comes in after them. */
 const strongDeck = Array.from({ length: 10 }, (_, i) => card(i % 2 === 0 ? "tough_crowd" : "broken_record"));
 
-export const wikiData: PackWikiData = { own: { caseParts, strongDeck } };
+/** What a card's face says it is (client/table.tsx `faceKind`): a trick prints a symbol, a plain card none. */
+function cardType(id: string): string {
+  const def = game.content.cards[id as CardId]!;
+  if (def.type === "junk") return "Junk";
+  if (def.type === "habit") return "Style";
+  return (cardLineOf(game, def)?.kind ?? null) === null ? "Plain card" : "Trick";
+}
+
+/** Whose figure a foe is drawn with, where it is another's by name (client/skin/render/wiki.ts): every Bailiff's, and Velvet's by the story's name for her. */
+const figure = (foe: string): string => (foe.includes("bailiff") ? "bailiff" : foe === "velvet" ? "villain" : foe);
+const PICTURES: Readonly<Record<string, string>> = {
+  ...Object.fromEntries(Object.keys(game.content.enemies).map((id) => [`char/${id}/idle`, `foe/${figure(id)}`])),
+  ...Object.fromEntries(Object.values(game.content.cases).map((c) => [c.place.plate, `place/${c.id.replaceAll("_", "-")}`])),
+};
+
+export const wikiData: PackWikiData = {
+  drawn: "glyphs",
+  look: LOOK,
+  pictures: PICTURES,
+  glyphs,
+  partGlyphs,
+  mechChips,
+  hitGlyph,
+  sectionTitles: { line: "The line", debt: "Debts" },
+  own: { caseParts, strongDeck, cardType },
+};

@@ -87,6 +87,12 @@ export type WikiOwn = {
   readonly lines: OwnLines;
   /** The card filter's name for each deck (a card's archetype), by id; a deck not named is its id with a capital. */
   readonly deckNames: Readonly<Record<string, string>>;
+  /**
+   * What kind of card one is by the game's own word, as its face says it, by the card's id: "Trick" (Only Skating,
+   * 2026-12-23: every card of its wiki was an attack or a skill, words the game has nowhere). The cards page filters by it.
+   * Absent, the chassis's types.
+   */
+  readonly cardType?: (card: CardId) => string;
   /** The symbols the card filter offers, in order; empty, the symbols the cards carry. */
   readonly symbols: readonly string[];
   /** A table shown at the head of a rule's section, by the rule's number. */
