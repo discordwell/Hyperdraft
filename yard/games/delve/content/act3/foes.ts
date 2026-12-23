@@ -135,7 +135,7 @@ export const GREAT_BLOW = "The Great Blow";
 const STANDS_IN_THE_DARK = move("Stand in the Dark", "reach", unless("warmth", reach([10, 14])), guard(30));
 
 /** The Lamp-thief's sack: the lights in it as he comes in, what his Snatch strikes for each, how many blows at most, what one card must take from him to shake one loose, and what each light shaken loose adds to that. */
-export const THIEF = { opens: 3, snatch: [8, 12], most: [4, 3], shakes: [30, 40], step: [0, 40] } as const;
+export const THIEF = { opens: [3, 5], snatch: [8, 12], most: [4, 3], shakes: [30, 40], step: [0, 40] } as const;
 
 /** The pick the King's Miner lays on the course: what it strikes for, more a tier, and the most it can be (mechanics/course/foes/household.ts). */
 export const MINERS_PICK = { from: [12, 18], tier: [4, 6], most: [30, 30] } as const satisfies Record<string, Num>;
@@ -191,10 +191,10 @@ const FOES = {
     moves: [move("Sound the Horn", null, call("household", 2))], asides: [move("Jab", "club", hit([8, 12]))],
   },
   // An elite (story a3.thief): he takes her lights, and his Snatch strikes past walls once for each in his sack
-  // (2026-12-22, the foes' design; mechanics/course/foes/thief.ts, which counts the blows: three as he comes in).
+  // (2026-12-22, the foes' design; mechanics/course/foes/thief.ts, which counts the blows: three as he comes in, on Hard too, where his sack holds five).
   thief: {
     name: "Lamp-thief", hp: [570, 750], role: "elite",
-    moves: [move("Snatch", "reach", reach(THIEF.snatch, THIEF.opens)), move("Cosh", "club", batter([22, 36])), move("Slip Away", "fist", hit([8, 14]), guard(30))],
+    moves: [move("Snatch", "reach", reach(THIEF.snatch, THIEF.opens[0])), move("Cosh", "club", batter([22, 36])), move("Slip Away", "fist", hit([8, 14]), guard(30))],
     asides: [move("Slip In", "fist", hit([8, 14]))],
   },
   // An elite (story a3.bearer): his shield covers half the course (2026-12-22, the foes' design; mechanics/course/foes/bearer.ts).

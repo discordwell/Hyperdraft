@@ -14,6 +14,8 @@ export function turn(from: string, to: string): { readonly ms: number } | undefi
   if (HOME.has(from) && HOME.has(to)) return { ms: 160 };
   if (from === "newRun") return { ms: 480 };
   if (from === "run") return { ms: 400 };
+  // The run's end comes slowly off the stage it ended on (2026-12-23, as asked: "the turn has a breath before it").
+  if (from === "fight" && to === "ending") return { ms: 560 };
   return to === "run" ? { ms: 380 } : undefined;
 }
 

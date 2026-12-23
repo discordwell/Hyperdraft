@@ -14,7 +14,7 @@ import { LAST_STOP } from "../../../packages/core/src/index.ts";
 import { EVENT_BY_ID } from "../content/events.ts";
 import type { DugStop } from "../mechanics/types.ts";
 import { usePixels } from "./card.tsx";
-import { Painted, cellOf } from "./painted.tsx";
+import { Painted, cellOf, paintAhead } from "./painted.tsx";
 import type { DelveObs } from "./shape.tsx";
 import { VALUE } from "./shape.tsx";
 import { GROUND, RUN } from "./skin.tsx";
@@ -121,15 +121,20 @@ export const oneLine = (words: string, room: number): number => Math.floor(room 
 
 // ---- the picture -----------------------------------------------------------------------------------------------------
 
+type DigMeasure = { readonly frame: Frame; readonly cell: number };
+const pictured = (frame: Frame, dug: Dug) => ({ region: "last-dig", of: JSON.stringify([frame, dug]), parts: () => lastDig(frame, dug) }) as const;
+/** Paints the run's dig while the last turn is still played on the stage, so that the page turns to it whole. */
+export const paintDigAhead = ({ frame }: DigMeasure, dug: Dug): void => paintAhead(pictured(frame, dug));
+
 /** The run's dig over the whole page. */
-export function DigPicture(props: { readonly frame: Frame; readonly cell: number; readonly dug: Dug }) {
+export function DigPicture(props: DigMeasure & { readonly dug: Dug }) {
   const { frame, cell, dug } = props;
   // Until it is there: its sky and its three grounds, bare.
   const { fell, salt, hall } = GROUND, sky = dug.won ? RUN.sky : fell.sky, to = (n: number) => `${Math.round((100 * n) / frame.h)}%`;
   const top = frame.sky, each = (frame.h - frame.sky - frame.foot) / ACTS;
   const bare = `linear-gradient(${sky} ${to(top)}, ${fell.under} ${to(top)} ${to(top + each)}, ${salt.under} ${to(top + each)} ${to(top + 2 * each)}, ${hall.under} ${to(top + 2 * each)})`;
   // It comes in from the grass down, the way she went.
-  return <Painted region="last-dig" w={frame.w} h={frame.h} cell={cell} of={JSON.stringify([frame, dug])} parts={() => lastDig(frame, dug)} bare={bare} comes="down" />;
+  return <Painted {...pictured(frame, dug)} w={frame.w} h={frame.h} cell={cell} bare={bare} comes="down" />;
 }
 
 /** A hollow, for whoever points at it. */
