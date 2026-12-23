@@ -37,6 +37,8 @@ export function bossComes(): void {
 }
 /** One of the sounds of Wren near death (skin/hurt.ts `heardAt`). */
 export const nearDeath = (sound: DelveSound): void => hand?.play({ sound });
+/** What lives at the stall, as it is seen to stir (stall-life.tsx). */
+export const stirs = (ask: { readonly sound: DelveSound; readonly rate?: number; readonly gain?: number }): void => hand?.play(ask);
 /** The time (ms) of the fight's stage, by which she is seen to breathe (skin/theatre.tsx gives it). */
 let time = (): number => performance.now();
 export const keepsTime = (now: () => number): void => void (time = now);
