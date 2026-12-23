@@ -31,6 +31,7 @@ import { createReplayer } from "./stage/timeline.ts";
 import { installSkin } from "./theme/css.ts";
 import { installTouchPage } from "./theme/touch.ts";
 import { drags } from "./ui/drag.ts";
+import { movesOf, watchHand } from "./ui/hand/moves.ts";
 import { focusQuietly } from "./ui/Tip.tsx";
 import { PANEL } from "./wiki/Layer.tsx";
 import { wantPages } from "./wiki/pages.ts";
@@ -171,6 +172,10 @@ const goneOn = new Promise<void>((on) => {
 installTurns(store, clock);
 const root = document.getElementById("root");
 if (root === null) throw new Error("no #root");
+watchHand(root, {
+  moves: () => (clock.frozen() || document.visibilityState === "hidden" ? null : movesOf(game.handMoves, store.getSnapshot().shell.settings)),
+  away: (uid) => String(drags.get()?.uid) === uid || store.fx.flying(Number(uid)),
+});
 void ready.then(() => {
   // The page that stood before the script (app/early.ts) gives way in one draw, and what he pressed on it is done.
   const left = takeEarly(root);

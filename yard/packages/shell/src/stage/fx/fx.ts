@@ -38,12 +38,17 @@ export type Locate = (selector: string) => Rect | null;
 /** A copy of an element on the page to fly in its place, or null: with every page attribute taken off, so no reader counts it. */
 export type Capture = (selector: string) => Element | null;
 
+/** Takes every page attribute off an element and all in it, so no reader counts what is only a picture of a thing. */
+export function unmark(el: Element): void {
+  for (const x of [el, ...el.querySelectorAll("*")]) for (const a of [...x.attributes]) if (a.name.startsWith("data-") || a.name === "role" || a.name === "tabindex" || a.name === "id" || a.name.startsWith("aria-")) x.removeAttribute(a.name);
+}
+
 export function domCapture(selector: string): Element | null {
   if (typeof document === "undefined") return null;
   const el = document.querySelector(selector);
   if (el === null) return null;
   const copy = el.cloneNode(true) as Element;
-  for (const x of [copy, ...copy.querySelectorAll("*")]) for (const a of [...x.attributes]) if (a.name.startsWith("data-") || a.name === "role" || a.name === "tabindex" || a.name === "id" || a.name.startsWith("aria-")) x.removeAttribute(a.name);
+  unmark(copy);
   // Hidden where it stands while it flies (`flying`): the copy is what is seen.
   if (copy instanceof HTMLElement || copy instanceof SVGElement) copy.style.visibility = "visible";
   return copy;

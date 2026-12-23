@@ -18,6 +18,7 @@ import type { GameTerms } from "../../wiki/src/registry.ts";
 import type { Later } from "./app/later.ts";
 import type { SentTable } from "./art/sent.ts";
 import type { SortCardView, SortChoice } from "./ui/sort.ts";
+import type { HandMoves } from "./ui/hand/way.ts";
 import type { SceneryMaker } from "./stage/scenery.ts";
 import type { RunKept, RunSaid } from "./session/past.ts";
 import { loadsFinal } from "./art/names.ts";
@@ -1621,6 +1622,13 @@ export type GameClient<G extends GameShape> = {
    * or what lies over the page ("intro", "over:scene", "drawer:deck"); null for a cut, undefined for the shell's.
    */
   readonly turn?: false | ((from: string, to: string) => { readonly ms: number } | null | undefined);
+  /**
+   * How the cards of the hand move where the page only says where they stand (ui/hand/moves.ts; ui/hand/way.ts `HAND_MOVES`): those that
+   * stay glide to their new places (`glide`), the one shown large grows out of its place and goes back into it (`grows`,
+   * `back`), all in ms at Normal, and the cards beside it make way, at most by `way` of their own width. 0 for none of
+   * it. Absent: the shell's. `false`: each stands where the page puts it at once.
+   */
+  readonly handMoves?: false | Partial<HandMoves>;
   /**
    * Where a run stands and what beat it, in the game's words, for the runs the shell remembers (session/past.ts; the
    * new-run page, the endings, the marks of his last runs): off the newest observation, and `end`, the step that ended
