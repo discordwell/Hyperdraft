@@ -234,6 +234,8 @@ export type EnemyView = {
   readonly uid: EnemyUid;
   readonly enemy: EnemyId;
   readonly name: string;
+  /** The name is of several (content `EnemyDef.several`). */
+  readonly several?: true;
   readonly cast: string | null;
   readonly hp: number;
   readonly maxHp: number;
@@ -1499,7 +1501,7 @@ function encounterView(es: EncSim, legal: readonly LegalAction[]): EncounterView
     const reach = { ...(def.untouchable === true && def.healthShows !== true ? { untouchable: true as const } : {}), ...(covered && front.unit === "enemy" ? { coveredBy: front.uid } : {}) };
     const body = mechFoeBody(game, e.enemy, { es, uid: e.uid });
     const answer = answerView(es, e);
-    const view: EnemyView = { uid: e.uid, enemy: e.enemy, name: def.name, cast: e.cast, hp: e.hp, maxHp: e.maxHp, block: e.block, ...(body === null ? {} : { body }), statuses: { ...e.statuses }, intent, justIn: e.justIn, exposedFresh: e.exposedFresh, ...(answer === null ? {} : { answer }), ...((held) => (held.length === 0 ? {} : { holds: held.map(cview) }))(heldBy(es, e.uid)), ...traits, ...reach, ...moves };
+    const view: EnemyView = { uid: e.uid, enemy: e.enemy, name: def.name, ...(def.several === undefined ? {} : { several: def.several }), cast: e.cast, hp: e.hp, maxHp: e.maxHp, block: e.block, ...(body === null ? {} : { body }), statuses: { ...e.statuses }, intent, justIn: e.justIn, exposedFresh: e.exposedFresh, ...(answer === null ? {} : { answer }), ...((held) => (held.length === 0 ? {} : { holds: held.map(cview) }))(heldBy(es, e.uid)), ...traits, ...reach, ...moves };
     return hiddenNow ? { ...view, intentHidden: true } : view;
   });
   const scene = plan.actors[plan.actors.length - 1]!.intent;

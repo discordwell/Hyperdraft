@@ -21,8 +21,8 @@ Work on a branch from `origin/yard-trunk`. `main` is old.
    machine: a line `TOY: <path of its index.html>: <what it is>` in your status page), with at most seven plain lines: what is
    new, then what is weak.
 4. **He picks one by playing.** If he is away, you do, and say why in a line.
-5. **Then the world gets a toy:** the thing the game is about, painted six times from his own sentences, before a name, a line or any other picture
-   (HOW.md, the row after step 4, and its section 4).
+5. **Then the world gets a toy,** before a name, a line or any other picture: his scene in six manners, then the thing the game is about in six
+   designs in the hand he took (`pnpm yard picture` alone says how; HOW.md, the row after step 4, and under the steps).
 6. **Then the real game,** HOW.md from step 5: `pnpm yard new "<his sentence>" --game X` for a turn of cards; a fight with ground of its own on
    Student Driver's run. Say its one tension in a sentence before you make its cards, and answer the starter's counts in its own way (`own.md`). Act 1, then everything else side by side, and he gets a build whenever something is better.
 

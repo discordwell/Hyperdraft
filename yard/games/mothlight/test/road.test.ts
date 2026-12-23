@@ -1,10 +1,10 @@
 import { expect, it } from "vitest";
 import type { ActNo, GameState, MapStop, Profile, RunSetup } from "../../../packages/core/src/index.ts";
-import { caseAt, createLog, legalAction, makeMap, mapFaults, newRun, observe, relicId, seed, startEncounter, step } from "../../../packages/core/src/index.ts";
+import { caseAt, createLog, legalAction, makeMap, mapFaults, newRun, observe, relicId, seed, startEncounter, step, stopAt } from "../../../packages/core/src/index.ts";
 import { cardKey } from "../content/cards.ts";
 import { game } from "../content/index.ts";
 import type { Change } from "../content/road.ts";
-import { AMBUSH_FLAME, BED, choices } from "../content/road.ts";
+import { AMBUSH_FLAME, BED, SALE, choices } from "../content/road.ts";
 import { answersAt, carriedWords, chartDrawn, choiceAt, choiceHere, reachOf, roadOf } from "../mechanics/road.ts";
 import type { Lantern } from "../mechanics/wick.ts";
 import { flameOf, lanternOf } from "../mechanics/wick.ts";
@@ -357,4 +357,46 @@ it("counts the fight that is on among those an omen waits in", () => {
   expect([1, 2, 3, "beacon" as const].map(n => said(n))).toEqual(["next fight", "next 2 fights", "next 3 fights", "at the beacon"]);
   expect([1, 2, 3, "beacon" as const].map(n => said(n, "before"))).toEqual(["this fight", "this fight and the next", "this fight and the next 2", "at the beacon"]);
   expect(said("beacon", "beacon")).toBe("this fight");
+});
+
+// Regression (a guest, 2026-12-23): a wreck showed a Firefly Jar on day 1, was steered for, and held a Wind Chime on day 4.
+it("a wreck holds what it showed, whatever the run is shown or takes on the way, and in Act 1 nothing rare", () => {
+  const rare = Object.values(game.content.cards).find(card => card.rarity === "rare")!.id;
+  for (const on of ACTS) for (let n = 1; n <= 12; n++) {
+    const at = standing(n, on, stop => stop.kind === "wreck");
+    if (at === null) continue;
+    const holds = (state: GameState) => answersAt(game, state.run, state.run.mech!["wick"]!, at.stop, choiceAt(state.run, at.stop)!).flatMap(a => a.lines.flatMap(l => (l.relic === undefined ? [] : [l.relic])));
+    const first = holds(at.state), later = structuredClone(at.state);
+    expect(first).toHaveLength(2);
+    if (on === 1) expect(first.map(id => game.content.relics[relicId(id)]!.rarity)).not.toContain("rare");
+    const other = Object.values(game.content.relics).filter(r => !first.includes(r.id) && r.rarity === "common").map(r => r.id);
+    later.run.shown = { act: on, relics: [...first, ...other.slice(0, 4)], first: [] } as unknown as NonNullable<GameState["run"]["shown"]>;
+    later.run.deck = { ...later.run.deck, ...Object.fromEntries(Object.values(later.run.deck).slice(0, 1).map(card => [999, { ...card, uid: 999, card: rare }])) } as GameState["run"]["deck"];
+    expect(holds(later), `act ${on}, run ${n}`).toEqual(first);
+  }
+});
+
+/** A run at the first shop of a chart, with its lantern lit so many fights in a row and what it carries. */
+function atShop(lit: number, relics: string[] = []): GameState {
+  for (let n = 1; n < 40; n++) {
+    const state = act(newRun(game, { seed: seed(n), difficulty: "hard", relics: relics.map(key => relicId(`moth_${key}`)) }), "leaveRelic");
+    const { stops } = state.run.map!, shop = stops.find(s => s.kind === "shop"), before = stops.find(s => shop !== undefined && s.to.includes(shop.id));
+    if (shop === undefined || before === undefined) continue;
+    state.run.map = { ...state.run.map!, at: before.id, taken: wayTo(stops, before), done: true } as unknown as NonNullable<GameState["run"]["map"]>;
+    state.run.mech = { ...state.run.mech, wick: { ...lanternOf(state.run), lit, last: lit > 0 ? "lit" : "out" } as unknown as Lantern };
+    if (observe(game, state).legal.some(l => l.key === `travel:${shop.id}`)) return act(state, `travel:${shop.id}`);
+  }
+  throw new Error("no chart has a shop");
+}
+
+it("a shop buys the light in the lantern once, at its price a light, and nothing keeps it lit", () => {
+  const sells = (state: GameState) => observe(game, state).legal.find(l => l.key === "mech:wick:sellLight")?.key;
+  expect(sells(atShop(0))).toBeUndefined();
+  for (const relics of [[], ["fee"]]) {
+    const before = atShop(6, relics), after = act(before, "mech:wick:sellLight");
+    expect([after.run.gold - before.run.gold, lanternOf(after.run).lit, after.screen.screen]).toEqual([6 * SALE.each, 0, "fence"]);
+    expect(sells(after)).toBeUndefined();
+    // What the light had shown of the way stays shown.
+    expect(roadOf(after.run).seen).toEqual({ act: 1, row: stopAt(before.run.map!)!.row + reachOf(6) });
+  }
 });

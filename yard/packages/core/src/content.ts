@@ -282,6 +282,8 @@ export type EnemyDef = {
   readonly name: string;
   /** The name is his own ("Mr. Osgood"), so he is never one of a kind of thing: no "each", no "the". An elite and a boss always read so. */
   readonly named?: true;
+  /** The name is of several ("Rattails"): the text says that they hit, and are hit. */
+  readonly several?: true;
   readonly acts: readonly ActNo[];
   readonly role: string;
   readonly hp: number;

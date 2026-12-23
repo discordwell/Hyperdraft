@@ -1,0 +1,15 @@
+{
+  "Guess": "Say what a face-down card answers, once it has let something pass. Right: it is destroyed. Wrong: you lose 1500.",
+  "Normal Summon": "Your one summon or set of a turn, from the hand.",
+  "Tribute": "One of your own monsters given up. Level 5 and 6 cost one, level 7 and up cost two.",
+  "Tribute Summoned": "Summoned from your hand by giving up a monster or two.",
+  "Flip": "Happens when the card is turned face-up, by an attack or by you.",
+  "Pierces": "Against a monster in defence, what its ATK is above the DEF hurts the other side.",
+  "Banish": "Out of the match: not in the graveyard, and it does not come back.",
+  "Token": "A monster without a card. Once off the field it is gone.",
+  "Fusion": "Waits outside your deck until one of your cards brings it.",
+  "Quick": "Can also be played in the battle, or set face-down as an answer.",
+  "Equip": "Lies in your small row and works on one monster. When that monster goes, so does this.",
+  "Continuous": "Stays on the field, and works for as long as it does.",
+  "Counter": "A trap that undoes what is just being played or summoned."
+}

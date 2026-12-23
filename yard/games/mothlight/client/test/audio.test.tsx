@@ -5,9 +5,13 @@ import { wickOf } from "../../mechanics/wick.ts";
 import { describe, expect, it } from "vitest";
 import type { ActNo, GameState } from "../../../../packages/core/src/index.ts";
 import { createLog, newRun, seed, startEncounter } from "../../../../packages/core/src/index.ts";
+import { RecordingWorld } from "../../../../packages/shell/node/audio-world.ts";
+import { Store } from "../../../../packages/shell/src/app/store.ts";
+import { installAudio } from "../../../../packages/shell/src/audio/install.ts";
 import type { ActionKey, Beat } from "../../../../packages/shell/src/game.ts";
 import { playable } from "../../../../packages/shell/src/game.ts";
-import { layoutReplay } from "../../../../packages/shell/src/stage/timeline.ts";
+import { ManualClock } from "../../../../packages/shell/src/stage/clock.ts";
+import { createReplayer, layoutReplay } from "../../../../packages/shell/src/stage/timeline.ts";
 import { climb } from "../audio/light.ts";
 import { hz } from "../audio/kit.ts";
 import { plainBob } from "../audio/music.ts";
@@ -65,6 +69,26 @@ const felled = Object.values(game.content.cases).filter((c) => c.tier === "boss"
   return act(state, engine.legal(engine.observe(state)).find((l) => l.action.t === "play")!.key)!;
 });
 const sounds = (s: Step) => s.heard.map((h) => h.sound);
+const nameOf = new Map<unknown, string>(Object.entries(audio.sounds).map(([id, x]) => [x, id]));
+/** When a page at Normal or at Fast starts the sounds of a step that `want` names, ms after the first of them, in order. `frame`: how long each of its frames takes, ms. */
+async function apart(s: Step, speed: "normal" | "fast", want: (sound: string) => boolean, frame = 20): Promise<readonly number[]> {
+  const [world, clock] = [new RecordingWorld(), new ManualClock()];
+  const store = new Store({ game: client, clock, storage: null, strict: false, randomSeed: () => 1, replayer: createReplayer });
+  store.setSettings({ speed });
+  store.loadFixture(structuredClone(s.from));
+  store.settleNow();
+  let press = (): void => undefined;
+  installAudio(store, world, (fn) => ((press = fn), () => undefined));
+  press();
+  expect(store.press(s.key as ActionKey)).toBeNull();
+  for (let t = 0; t < 30_000 && store.getSnapshot().shell.busy; t += frame) {
+    clock.advance(frame);
+    for (let i = 0; i < 20; i++) await Promise.resolve();
+    world.now += frame / 1000;
+  }
+  const at = world.started.flatMap((x) => (x.heard && x.drawn !== null && "sound" in x.drawn && want(nameOf.get(x.drawn.sound) ?? "") ? [1000 * x.at] : [])).sort((a, b) => a - b);
+  return at.map((x) => Math.round(x - at[0]!));
+}
 const NOTES: Readonly<Record<string, number>> = { "note.low": hz("F4"), "note.mid": hz("D5"), "note.high": hz("C6") };
 /** How many semitones over C a note is struck, or null for a sound that is no note. */
 const pitchClass = (h: { readonly sound: string; readonly rate?: number }): number | null => (NOTES[h.sound] === undefined ? null : Math.round(12 * Math.log2((NOTES[h.sound]! * (h.rate ?? 1)) / hz("C4"))) % 12);
@@ -197,6 +221,20 @@ describe("the foes' voices", () => {
     });
     expect(fell.length).toBeGreaterThan(5);
     for (const { s, own } of fell) expect(s.heard.some((h) => h.sound === own.sound && Math.abs(h.rate! - own.rate * GOING) < 1e-9)).toBe(true);
+  });
+});
+
+describe("what is laid behind another sound", () => {
+  // Regression (2026-12-23): at Fast each came in half its time. The first note of the wick's figure fell before the last of
+  // the two that `wick.catch` has in it, and of three eels that one slow frame brought two were heard, the shell playing a
+  // sound once in 40 ms.
+  it("keeps its distance at Fast, where no sound plays quicker", async () => {
+    const lit = steps.find((s) => s.heard.filter((h) => h.sound === "note.high" && (h.after ?? 0) >= 290).length > 1)!;
+    const figure = (sound: string): boolean => sound === "wick.catch" || sound === "note.high";
+    expect((await apart(lit, "fast", figure)).slice(0, 3)).toEqual([0, 290, 405]);
+    const voices = (s: Step) => s.heard.filter((h) => h.sound.startsWith("voice.") && h.gain === -2);
+    const eels = felled.find((s) => voices(s).length === 3)!;
+    expect(await apart(eels, "fast", (x) => x === voices(eels)[0]!.sound, 2000)).toEqual([0, 45, 90]);
   });
 });
 

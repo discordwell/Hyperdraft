@@ -4,6 +4,7 @@
  * (`/`) draws this list first, so a game lands on the shelf when its build does, and nothing here names one.
  */
 import { useEffect, useState } from 'react';
+import { newsOf, type News } from '../shelf/news';
 
 /** One game as games.json lists it. */
 export interface ShelfGame {
@@ -21,6 +22,8 @@ export interface ShelfGame {
   note: string | null;
   /** Whether its build holds a rules wiki at `wiki/index.html` (a list written before the site said so: yes). */
   wiki: boolean;
+  /** What its newest build brought, in one line of its maker's (`news` in the game's release pin). */
+  news: News | null;
 }
 
 /** A shelf game with where it is played: a page outside this app, so a plain link. */
@@ -52,6 +55,7 @@ export async function readShelf(signal?: AbortSignal): Promise<Roguelike[]> {
     screen: g.screen ?? null,
     note: g.note ?? null,
     wiki: g.wiki !== false,
+    news: newsOf(g.news, (g as { date?: unknown }).date),
     href: `/roguelike/${g.id}/`,
   }));
 }
