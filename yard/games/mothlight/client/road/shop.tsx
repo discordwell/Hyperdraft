@@ -21,7 +21,7 @@ import { roadStyle } from "./skin/look.ts";
 import { Hung, Laid, Rail, Shade, Trader, litOf } from "./trader.tsx";
 
 /** How far from its place's middle a find's words reach, and the two boards at her stern, clear of Pip's boat under her bow: in her own px. */
-const WORDS = 152, SELLS = { left: 1266, top: 676, width: 180 } as const, BURNS = { left: 1460, top: 652, width: 214 } as const;
+const WORDS = 152, SELLS = { left: 1280, top: 676, width: 172 } as const, BURNS = { left: 1460, top: 652, width: 214 } as const;
 /** A card is drawn so much larger than it is laid out, its words with it: in a window under a screen's bars the boat is up to 8 in 100 smaller than her measures. */
 const DRAWN = 1.06;
 
