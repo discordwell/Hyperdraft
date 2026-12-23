@@ -123,7 +123,7 @@ describe("a card's symbol is what it does (ADDENDUM 10 item 3)", () => {
   // 2026-12-23, off a film: a phone's hand said names only.
   it("in a phone's hand a card shows its main sign with its number, and never what every card has", () => {
     const of = (k: KindKey) => mainSign(faceLine(cardData(game, kindId(k)), 1, 1, t));
-    expect([of("pick"), of("wall"), of("brace"), of("lamp"), of("hammer")]).toEqual([{ glyph: "hit", n: "5" }, { glyph: "wall", n: "10" }, { glyph: "guard", n: "6" }, { glyph: "lamp", n: "" }, { glyph: "hit", n: "5×2" }]);
+    expect([of("pick"), of("wall"), of("brace"), of("lamp"), of("hammer")]).toEqual([{ glyph: "hit", n: "5" }, { glyph: "wall", n: "10" }, { glyph: "guard", n: "6" }, { glyph: "lit", n: "" }, { glyph: "hit", n: "5×2" }]);
     // A tier it shows is one it gives, never its own.
     for (const k of kinds) {
       const d = cardData(game, kindId(k)), main = d === null ? null : mainSign(faceLine(d, 1, 2, t));
