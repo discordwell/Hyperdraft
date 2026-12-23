@@ -686,9 +686,11 @@ export function rewardParts(m: Model): { readonly cards: readonly Offered[]; rea
   const hub = o?.screen.view === "reward" ? (o.screen.hub ?? []) : [];
   const bonus = hub.map((h) => ({ name: h.name, price: h.price, gives: h.gives ?? null, k: legal.find((l) => (l.key as string) === (h.key as string))?.key ?? null }));
   const plain = leftOver(legal, [...cards.map((c) => c.k), ...trophies.map((t) => t.k), ...bonus.map((b) => b.k)]);
-  // While the card he took goes to his deck, the page is still the cards' and what may be done is the next one's.
-  // Regression (2026-12-23, filmed): the lockers' trophies stood under the cards then, as buttons reading TAKERELIC.
-  const behind = m.shown !== null && m.shown !== m.obs && plain.some((l) => l.action.t === "takeCard" || l.action.t === "takeRelic");
+  // While what he took goes to him, the page is still the one he took it from and what may be done is the next one's.
+  // Regression (2026-12-23, filmed): the lockers' trophies stood under the cards then, as buttons reading TAKERELIC, and
+  // the route's rooms under the lockers, as TRAVEL three times.
+  const next = m.obs?.screen;
+  const behind = m.shown !== null && m.shown !== m.obs && choice !== null && (next?.view === "reward" ? next.choice?.choice : null) !== choice.choice;
   return { cards, trophies, bonus, plain: behind ? [] : plain, behind };
 }
 

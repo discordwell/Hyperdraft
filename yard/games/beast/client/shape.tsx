@@ -316,9 +316,9 @@ export type WasCut = { readonly card: number; readonly n: number };
 /**
  * What the page itself makes heard, that no cue tells (audio.ts `modelSound`), the `n`th since it began: a thing that ran in
  * is up against the cage's bars, one more of the prices a cell pays is counted, the `step`th, or a cell shut is carried off
- * to its place or is set down in it (door.tsx; 2026-12-23).
+ * to its place or is set down in it (door.tsx; 2026-12-23), or the shutters of the lockers he left go down (storeroom.tsx).
  */
-export type Heard = { readonly n: number; readonly what: "lands" | "counts" | "goes" | "sits" | ScriptHeard; readonly step?: number };
+export type Heard = { readonly n: number; readonly what: "lands" | "counts" | "goes" | "sits" | "rolls" | ScriptHeard; readonly step?: number };
 /** The close of the last room's script: the room goes still, the machine asks, her finger is on ENTER, and it is down. */
 export type ClosePart = "still" | "asks" | "finger" | "down";
 /** What is heard of the last room's lines as they are drawn (script-stage.tsx): the window up and back, his line and hers, the machine's keys and hers, ENTER, and the ENTER that ends it. */

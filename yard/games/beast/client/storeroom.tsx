@@ -89,6 +89,8 @@ export function Storeroom(props: { readonly things: readonly TrophyOffered[]; re
     e.preventDefault();
     if (taken !== null) return;
     setTaken(i);
+    // 2026-12-23, filmed: his press was answered by no sound until the shutters were down and the page went.
+    store.send({ kind: "local", msg: { t: "heard", what: "rolls" } });
     waits.current = setTimeout(() => ((down.current = true), button.click()), SHUTTER_MS);
   };
   const inside = lockersInside(w, h, things.length);
