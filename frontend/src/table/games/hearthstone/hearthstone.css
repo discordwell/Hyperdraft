@@ -226,7 +226,6 @@
 .hs-stone { position: absolute; border-radius: 0; container-type: inline-size; --day: 0; transition: transform .2s; }
 .hs-stone[data-lit] { --day: 1; }
 .hs-stone > .hs-glass > .hs-on { transition: opacity .3s var(--waits, 0s); }
-.hs-stone > .hs-glass { filter: drop-shadow(0 0 0 transparent); }
 .hs-stone[data-lit] > .hs-glass { filter: drop-shadow(0 0 calc(7 * var(--u)) rgb(255 214 120 / .8)); }
 .hs-trough[data-who=foe] .hs-stone[data-lit] > .hs-glass { filter: drop-shadow(0 0 calc(6 * var(--u)) rgb(170 214 255 / .8)); }
 .hs-stone[data-spends] { animation: hs-spend .6s infinite alternate ease-in-out; }
@@ -293,7 +292,7 @@
 .hs-grave .hs-card { filter: grayscale(.6) brightness(.8); }
 .hs-backs { display: flex; flex: 1; justify-content: center; padding: 0 calc(10 * var(--u)); }
 .hs-behind { flex: 0 1 calc(36 * var(--u)); min-width: 0; position: relative; height: calc(48 * var(--u)); }
-.hs-behind > * { position: absolute !important; left: 0; top: 0; width: calc(36 * var(--u)) !important; height: calc(48 * var(--u)); aspect-ratio: auto; filter: drop-shadow(-1px 0 1px rgb(0 0 0 / .6)); }
+.hs-behind > * { position: absolute !important; left: 0; top: 0; width: calc(36 * var(--u)) !important; height: calc(48 * var(--u)); aspect-ratio: auto; box-shadow: -1px 0 2px rgb(0 0 0 / .6); } /* a filter here is a render pass for each card they hold, in every picture */
 
 /* ---- your hand, and the end of your turn */
 @media (hover: hover) { .t-table[data-game=hearthstone] .t-hand-card:not([data-held], :focus-visible):hover { transform: translate(var(--x), calc(var(--sink) - 5%)) rotate(var(--turn)); } }
