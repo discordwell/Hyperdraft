@@ -1,10 +1,12 @@
 // What a rule's word means, wherever a page between fights says one: under the words of the thing pointed at, each word of
 // the game in them with its meaning.
 
+import type { ReactNode } from "react";
 import type { TipExtra, TipWords } from "../../../../packages/shell/src/ui/Tip.tsx";
 import { useTip } from "../../../../packages/shell/src/ui/Tip.tsx";
 import { useTerms } from "../../../../packages/shell/src/wiki/terms.ts";
 import { termsUsed } from "../../../../packages/wiki/src/registry.ts";
+import { Words } from "../../../../packages/shell/src/ui/Words.tsx";
 
 /** The words nobody has to look up on every relic. */
 const KNOWN = new Set(["energy"]);
@@ -17,10 +19,15 @@ function useUsed(said: readonly string[]): readonly Term[] {
   const terms = useTerms();
   return terms === null ? [] : termsUsed(terms, ...said.map((x) => x.replace(A_FOES, ";"))).filter((t) => !KNOWN.has(t.id));
 }
-const meant = (used: readonly Term[]): TipExtra | undefined => used.length === 0 ? undefined : {
-  key: used.map((t) => t.id).join(),
-  node: <dl className="m-means">{used.map((t) => <div key={t.id}><dt>{t.name}</dt><dd>{t.short}</dd></div>)}</dl>,
+type Said = { readonly id: string; readonly name: string; readonly says: ReactNode };
+const listed = (all: readonly Said[], key: string): TipExtra | undefined => all.length === 0 ? undefined : {
+  key, node: <dl className="m-means">{all.map((t) => <div key={t.id}><dt>{t.name}</dt><dd>{t.says}</dd></div>)}</dl>,
 };
+const meant = (used: readonly Term[]): TipExtra | undefined => listed(used.map((t) => ({ id: t.id, name: t.name, says: t.short })), used.map((t) => t.id).join());
+
+/** A foe's own rules under its tooltip's line, each with its title set apart: "Perkin Loy: Break the shell and it comes down on you" was read as Loy speaking (a player, 2026-12-23). */
+export const rulesOf = (own: readonly { readonly glyph: string; readonly title?: string; readonly tip: string }[]): TipExtra | undefined =>
+  listed(own.map((t) => ({ id: t.glyph, name: t.title ?? "", says: <Words text={t.tip} /> })), own.map((t) => `${t.glyph}:${t.tip}`).join());
 
 /** The meanings of the game's words in these sentences, to stand under a tooltip's own line; none where they have none. */
 export const useMeanings = (...said: readonly string[]): TipExtra | undefined => meant(useUsed(said));
