@@ -108,12 +108,12 @@ export function Tapes(props: { /** The size of its count. */ readonly px?: numbe
     </g>
   );
   return (
-    <button type="button" {...tip} data-control={CONTROL.deck} aria-label={props.label} onClick={props.open} className="display" style={{ ...at(rect), padding: 0, minHeight: 0, minWidth: 0, border: "none", background: "transparent", color: PALETTE.ink, zIndex: "var(--z-live)" }}>
+    <button type="button" {...tip} data-control={CONTROL.deck} aria-label={props.label} onClick={props.open} className="display" style={{ ...at(rect), padding: 0, minHeight: 0, minWidth: 0, border: "none", background: "transparent", color: PALETTE.paper, zIndex: "var(--z-live)" }}>
+      {/* The front one is as teal as every other thing one presses: with a paper label it was not taken for a button (a first look, 2026-12-23). */}
       <svg aria-hidden="true" width={rect.w} height={rect.h} style={{ position: "absolute", inset: 0, overflow: "visible" }}>
         {spine(-6, 7, PALETTE.chalk)}
         {spine(-1, 2, PALETTE.door)}
-        <rect x="1" y="6" width={rect.w - 2} height={rect.h - 7} rx="4" style={{ fill: PALETTE.ink, stroke: PALETTE.paper }} strokeWidth="2" />
-        <rect x="8" y="10" width={rect.w - 16} height={rect.h - 15} rx="2" style={{ fill: PALETTE.paper }} />
+        <rect x="1" y="6" width={rect.w - 2} height={rect.h - 7} rx="4" style={{ fill: PALETTE.teal, stroke: PALETTE.paper }} strokeWidth="2" />
       </svg>
       <span style={{ position: "absolute", left: 8, right: 8, top: 10, height: rect.h - 15, display: "flex", alignItems: "center", justifyContent: "center", gap: 6, fontSize: props.px ?? 19, lineHeight: 1, letterSpacing: 0, fontWeight: 700 }}>
         <Glyph name="deck" size={(props.px ?? 19) - 1} />
