@@ -11,9 +11,11 @@ import type { Executed, Fight } from "./enemy-sim.ts";
 
 const FIGHTS = 400;
 
-/** The cases that hold the enemy, but for the one whose own rule changes what it does: in the dark cellar a rat bites twice. */
+/** Where the room's own rule changes what a rat does: in the dark cellar it bites twice, and in the coal cellar harder. */
+const RATS_OF_THEIR_OWN: readonly string[] = ["wine_cellar", "rats_in_the_coal_cellar_act1"];
+/** The cases that hold the enemy, but for those whose own rule changes what it does. */
 function casesWith(enemy: string): string[] {
-  return Object.values(game.content.cases).filter((c) => [...enemiesOfCase(game.content, c)].includes(enemy as never) && !(enemy === "sewer_rat" && c.id === "wine_cellar")).map((c) => c.id as string);
+  return Object.values(game.content.cases).filter((c) => [...enemiesOfCase(game.content, c)].includes(enemy as never) && !(enemy === "sewer_rat" && RATS_OF_THEIR_OWN.includes(c.id))).map((c) => c.id as string);
 }
 
 const cache = new Map<string, Fight[]>();

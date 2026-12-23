@@ -39,15 +39,15 @@ const kinds: readonly JobDef[] = [
     pays: ([[26, 38], [32, 46], [38, 56]] as const).map((g) => [way("Now", range(g), { upFront: true })]),
   },
   {
-    id: QUIET_JOB, name: "Quiet Job", says: "A client who can't have a scene.",
+    id: QUIET_JOB, name: "Quiet Job", says: "",
     pays: TIER.map(([min, max]) => [way("Nobody beaten down", { min: 2 * min, max: 2 * max }, { when: [nobodyDown], ...twoPicks }), way("Anybody beaten down", 0)]),
   },
   {
-    id: RUSH_JOB, name: "Rush Job", says: "The client has a train at midnight.",
+    id: RUSH_JOB, name: "Rush Job", says: "",
     pays: TIER.map((g, i) => [way(`Closed by turn ${TRAIN[i]!}`, range(g), { when: [byTurn(TRAIN[i]!)], ...twoPicks }), way("Later", 10)]),
   },
   {
-    id: NEIGHBOR, name: "Neighbor's Trouble", says: "They can't pay. There is one more of them than they knew.", more: 1,
+    id: NEIGHBOR, name: "Neighbor's Trouble", says: "There is one more of them than they knew.", more: 1,
     pays: always(way("What they have", { min: 5, max: 8 })),
     // A bed for the night, something mended, or Sunday dinner.
     inKind: [{ grant: "rest" }, { grant: "deck", does: "upgrade", n: 1 }, { grant: "maxHp", amount: 4 }],
@@ -58,7 +58,7 @@ const kinds: readonly JobDef[] = [
     inKind: KIND_EXHIBITS.map((flag) => ({ grant: "exhibit" as const, flag })),
   },
   {
-    id: ERRAND, name: "Crook's Errand", says: "A {man} of his stands beside this act's boss.", sends: [MUGGER, TORPEDO, USHER],
+    id: ERRAND, name: "Crook's Errand", says: "{A man} of his stands beside this act's boss.", sends: [MUGGER, TORPEDO, USHER],
     pays: ([[45, 60], [55, 70], [65, 85]] as const).map((g) => [way("For the parcel", range(g))]),
   },
   {

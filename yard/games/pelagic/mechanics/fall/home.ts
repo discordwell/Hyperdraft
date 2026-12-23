@@ -30,8 +30,8 @@ const canStay = (game: Game, c: CardInstance): boolean => {
 /** Her cards, in the order she came by them. */
 const owned = (run: RunState): CardInstance[] => deckCards(run).sort((a, b) => a.uid - b.uid);
 const castOf = (r: FallRun, c: CardInstance): number => r.cast[c.uid] ?? 0;
-/** A card of her own choosing: taken on the way or practised; and Bosun and Whisk, who came with her. */
-const hers = (c: CardInstance): boolean => gainedOnTheWay(c) || c.tier > 0 || TOGETHER.some((key) => idOf(key) === c.card);
+/** A card of her own choosing: taken on the way, practised, or put back by her; and Bosun and Whisk, who came with her. */
+const hers = (r: FallRun, c: CardInstance): boolean => gainedOnTheWay(c) || c.tier > 0 || (r.kept ?? []).includes(c.uid) || TOGETHER.some((key) => idOf(key) === c.card);
 /** All the mana a card asks as it is, whole. */
 const costOf = (game: Game, c: CardInstance): number => {
   const card = cardOf(game, c.card);
@@ -59,11 +59,11 @@ export function placed(game: Game, run: RunState, r: FallRun): FallRun {
   const home = new Set(r.home.filter((uid) => all.some((c) => c.uid === uid)));
   const least = leastIn(game, run.act);
   const down = (): CardInstance[] => mine.filter((c) => !home.has(c.uid));
-  const own = (c: CardInstance): number => Number(hers(c));
+  const own = (c: CardInstance): number => Number(hers(r, c));
   for (const one of taken) {
     const like = (c: CardInstance): number => down().filter((x) => x.card === c.card && x.tier === c.tier).length;
     const out = down()
-      .filter((c) => c.uid < one.uid && !hers(c))
+      .filter((c) => c.uid < one.uid && !hers(r, c))
       .sort((a, b) => castOf(r, a) - castOf(r, b) || like(b) - like(a) || costOf(game, a) - costOf(game, b) || a.uid - b.uid)[0];
     if (out !== undefined && down().length > least) home.add(out.uid);
   }
@@ -136,7 +136,8 @@ export function homeMenu(game: Game, run: RunState, r: FallRun): SettingOffer[] 
 export function setHome(r: FallRun, payload: string): FallRun {
   const [what, uid] = payload.split(":");
   const rest = r.home.filter((x) => x !== Number(uid));
-  if (what === DOWN) return { ...r, home: rest };
-  if (what === HOME) return { ...r, home: [...rest, Number(uid)].sort((a, b) => a - b) };
+  const kept = (r.kept ?? []).filter((x) => x !== Number(uid));
+  if (what === DOWN) return { ...r, home: rest, kept: [...kept, Number(uid)] };
+  if (what === HOME) return { ...r, home: [...rest, Number(uid)].sort((a, b) => a - b), kept };
   throw new Error(`${payload} is not a card to leave at home or to put back`);
 }

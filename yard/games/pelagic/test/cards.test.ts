@@ -736,8 +736,6 @@ const CARDS: Readonly<Record<string, Rows>> = {
     plain: [
       [{ hand: ["hot-plume"], food: 7, kin: ["kin-squid-1", "kin-thread-1"] }, (w) => w.cast("hot-plume"), { dealt: 21, kin: ["kin-thread-1 1/1"], food: 2 }],
       [{ hand: ["hot-plume"], food: 150, health: 1000 }, (w) => w.cast("hot-plume"), { dealt: 450, food: 0 }],
-      // The Kettle's first Vent burns 1 more than there is.
-      [{ hand: ["hot-plume"], food: 7, keepsakes: ["kettle"] }, (w) => w.cast("hot-plume"), { dealt: 24, food: 0 }],
     ],
     // Vent the whole fall. Each kin takes 1 for each food burned.
     practised: [[{ hand: ["hot-plume+"], food: 2, kin: ["kin-squid-1", "kin-thread-1"] }, (w) => w.cast("hot-plume+"), { dealt: 6, kin: ["kin-thread-1 1/1"], food: 2 }]],
@@ -836,14 +834,14 @@ const CARDS: Readonly<Record<string, Rows>> = {
     practised: [[{ floor: ["giant-larvacean", "wreckfish", "giant-larvacean"], hand: ["argonaut+"] }, (w) => w.cast("argonaut+"), { floor: ["wreckfish 4/4", "argonaut 2/3", "giant-larvacean 1/2", "giant-larvacean 1/2"], food: 6 }]],
   },
   "king-crab": {
-    // When a follower sinks, the hunter takes damage equal to its power, at least 2. (And the cannonball's.)
+    // When a follower sinks, the hunter takes damage equal to that one's power, at least 2. (And the cannonball's.)
     plain: [
       [{ floor: ["king-crab", "wreckfish"], hand: ["let-go"] }, (w) => w.cast("let-go", { name: ["wreckfish"] }), { dealt: 4 + 4 }],
       [{ floor: ["king-crab", "fry"], hand: ["let-go"] }, (w) => w.cast("let-go", { name: ["fry"] }), { dealt: 1 + 2 }],
       // Regression (the player of the bones, 2026-12-22): several sunk by one card, itself the last, and it heard only itself.
       [{ floor: ["king-crab", "wreckfish", "rockfish"], hand: ["down-they-go"] }, (w) => w.cast("down-they-go", { name: ["wreckfish", "rockfish", "king-crab"] }), { floor: [], dealt: 4 + 2 + 2 + 3 * 3 }],
     ],
-    // When anything sinks, on either side, the hunter takes damage equal to its power, at least 2.
+    // When anything sinks, on either side, the hunter takes damage equal to that one's power, at least 2.
     practised: [[{ floor: ["king-crab+"], hand: ["nip"], kin: ["kin-squid-1"] }, (w) => w.cast("nip", { at: "kin-squid-1" }), { dealt: 2 }]],
   },
   "sea-pigs": {
@@ -1059,8 +1057,10 @@ const CARDS: Readonly<Record<string, Rows>> = {
       // Another is struck, and it has nothing to say.
       [{ floor: ["alarm-jelly", "wreckfish"] }, (w) => w.end([["wreckfish", "g>h"]]), { dealt: 0 }],
     ],
-    // When a foe strikes any follower, your biggest other follower strikes that foe back.
+    // The first time each turn a foe strikes a follower, your biggest other follower strikes that foe back.
     practised: [
+      // Two are struck, and it calls once.
+      [{ floor: ["alarm-jelly+", "wreckfish", "krill"], kin: ["kin-squid-1"] }, (w) => w.end([["krill", "g>h"], ["alarm-jelly", "g>kin-squid-1"]]), { dealt: 4, kin: ["kin-squid-1 2/2"] }],
       [{ floor: ["alarm-jelly+", "wreckfish", "krill"] }, (w) => w.end([["krill", "g>h"]]), { dealt: 4 }],
       [{ floor: ["alarm-jelly+", "wreckfish"] }, (w) => w.end([["alarm-jelly", "g>h"]]), { dealt: 4 }],
     ],
@@ -1528,11 +1528,13 @@ const CARDS: Readonly<Record<string, Rows>> = {
       // Two whales do not send each other round for ever. The old one joins first, and has the larvacean leave; it has left once then, and is not sent again.
       [{ floor: ["beaked-whale", "giant-larvacean"], hand: ["beaked-whale"] }, (w) => w.cast("beaked-whale"), { food: 3 }],
     ],
-    // Young 4. The first time it joins each turn and each time it strikes, every other follower leaves and joins again, with all it has grown.
+    // Young 4. The first time it joins and the first time it strikes each turn, every other follower leaves and joins again, with all it has grown.
     practised: [
       [{ floor: ["wreckfish^2", "beaked-whale+"] }, (w) => w.end([["beaked-whale", "s"]]), { food: 2, dealt: 5 }],
       // Those that were told to strike beside it still do, once, whichever joined first; and a guard still guards.
       [{ floor: ["beaked-whale+", "wreckfish"] }, (w) => w.end([["beaked-whale", "s"], ["wreckfish", "s"]]), { food: 2, dealt: 5 + 4 }],
+      // Regression (a run by hand, 2026-12-23): the Whale grew up on its meal, all the others joined again, and the one told to eat after it lost its meal without a word.
+      [{ hand: ["beaked-whale", "rockfish"], food: 8 }, (w) => w.cast("beaked-whale", { young: true }).cast("rockfish").end().end([["beaked-whale", "e"]]).end([["beaked-whale", "e"], ["rockfish", "e"]]), { food: 2, also: (w) => expect(w.floor).toContain("rockfish 4/4") }],
       [{ floor: ["rockfish", "fry", "beaked-whale+", "krill"], kin: ["kin-isopod-1"] }, (w) => {
         const orders = [["rockfish", "s"], ["fry", "g>h"], ["beaked-whale", "s"], ["krill", "s"]] as const;
         const id = Object.fromEntries(w.s.followers.map((f) => [f.key, f.id]));

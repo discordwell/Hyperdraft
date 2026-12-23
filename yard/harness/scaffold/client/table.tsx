@@ -10,6 +10,7 @@ import type { HandLay } from "../../../packages/shell/src/ui/hand/lay.ts";
 import type { MarkRule } from "../../../packages/shell/src/ui/hand/marks.ts";
 import { marksOf } from "../../../packages/shell/src/ui/hand/marks.ts";
 import { game } from "../content/index.ts";
+import { art } from "./art.tsx";
 import type { Count } from "./engine.tsx";
 import { glyphs, wordGlyph } from "./glyphs.tsx";
 import { glyphOf, spokenText, terms } from "./pack.tsx";
@@ -213,10 +214,11 @@ export function intentOf(i: IntentView | null, hidden: boolean): Intent | null {
 /** The presented numbers of a figure, else the observation's. */
 type Presented = NonNullable<View["encounter"]>;
 
-/** The hero's plate. On his turn (`turn`) its bar is striped over the health that ending the turn now would cost him, and pointing at it says the number. */
+/** The hero's plate. On his turn (`turn`) its bar is striped over the health that ending the turn now would cost him, and pointing at it says the number, or that it is only the least it can be. */
 export function heroPlate(o: Observation, enc: EncounterView, v: Presented | null, hp: number, turn = false): PlateModel {
-  const loses = Math.min(hp, enc.incoming.afterBlock);
-  const after = loses === 0 ? "If you end the turn now you lose none." : loses === hp ? "If you end the turn now you die." : `If you end the turn now you have ${hp - loses}.`;
+  const loses = Math.min(hp, Math.max(0, enc.incoming.lost));
+  const least = enc.incoming.unknown.length > 0;
+  const after = loses === hp ? "If you end the turn now you die." : loses === 0 ? (least ? "Part of what ending the turn does is hidden from you." : "If you end the turn now you lose none.") : `If you end the turn now you have ${hp - loses}${least ? " or less" : ""}.`;
   return { figure: HERO, hp, maxHp: o.run.maxHp, block: v?.block ?? enc.block, owner: "hero", statuses: statusChips(v?.statuses ?? enc.statuses), intent: null, ...(turn ? { tip: `Health ${hp} of ${o.run.maxHp}. ${after}` } : {}), ...(turn && loses > 0 ? { soon: { hp, loses } } : {}) };
 }
 
@@ -239,6 +241,8 @@ export function enemyPlate(e: EnemyView, v: Presented | null, hidden: boolean, c
 export function faceOf(c: CardFaceView & { readonly uid?: number }, uid: number = c.uid ?? 0): CardFace {
   const { word, plus } = c.tierMark;
   const text = spokenText(c.card, plus > 0 ? 1 : 0, c.text);
+  // Its own picture once the art table has one (art.tsx `FINALS`), and until then what it does, as a sign.
+  const picture = art.picture(`card/${c.card}`) === null ? null : `card/${c.card}`;
   return {
     uid,
     title: word !== null ? cardLabel(c) : `${c.name}${"+".repeat(Math.max(0, plus - 1))}`,
@@ -246,7 +250,7 @@ export function faceOf(c: CardFaceView & { readonly uid?: number }, uid: number 
     marks: marksOf(text, MARKS),
     kind: c.type,
     rarity: c.rarity,
-    art: null,
+    art: picture,
     glyph: glyphOf(c.card, plus > 0 ? 1 : 0),
     cost: c.cost,
     upgraded: plus > 0,

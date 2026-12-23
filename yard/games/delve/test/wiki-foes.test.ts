@@ -98,7 +98,8 @@ describe("The King's page", () => {
     if (pattern.then.kind !== "cycle") throw new Error("The King's moves go round in order");
     const met = [...pattern.opener, ...pattern.then.order];
     expect(text.split(KIT_FLAGS.find((f) => f.id === KIT.dew)!.meaning.replace(/^You/, "you"))).toHaveLength(2);
-    expect(turns!.lines).toHaveLength(met.length + 2);
+    expect(turns!.lines).toHaveLength(met.length + 3);
+    expect(turns!.lines[1]).toContain("block his staff has cracked");
     expect(pattern.actions.some((a) => !met.includes(a.id))).toBe(true);
     for (const id of met) expect(text).toContain(`${pattern.actions.find((a) => a.id === id)!.name}: `);
     // His rule says it in the fight, so the page would have it a second time.

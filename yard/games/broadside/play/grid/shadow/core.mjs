@@ -5,7 +5,7 @@
 // What goes out of her bays is ./ships.mjs, who comes at her ./foes.mjs, the numbers of the cards ./cards.mjs.
 import { board, long } from '../rules/board.mjs'
 import { CARDS, PARTS, plain } from './cards.mjs'
-import { along, bait, bays, carried, clear, dodge, fits, hurt, left, load, lose, rails, rel, restand, run, settled, shipIn, trail, work } from './ships.mjs'
+import { along, bait, bays, busy, carried, clear, dodge, fits, hurt, left, load, lose, rails, rel, restand, rounds, run, settled, shipIn, trail, work } from './ships.mjs'
 import { FOES, breakOff, cellsOf, come, fid, foe, midOf, moves, settle, sizeOf, spot, theyAim, theyFire, theyGo, tight, trips, wideOf } from './foes.mjs'
 import { match, seat, them } from './duel.mjs'
 
@@ -17,7 +17,7 @@ export const MIDDLE = [W / 2, H / 2], ROOM = [5, 4] // so far she goes from the 
 export const RULES = {
   reach: 4, orders: 3, hand: 5, lights: 12, ahead: 2, full: 1, run: 3, told: 2, mass: 3, // mass: so near the dark mass of act 3 pulls. told: so many turns before it comes a foe is seen coming
   seen: true, // when the wheel answers at once, they choose again where to go: only who cannot leave is caught
-  armor: { port: 2, starboard: 2, bow: 4, stern: 0 }, ram: 5, ramCost: 1, strips: 1, lasts: 12, hunts: 16, apart: 26, kept: 28, scrape: 2, // a match: ./duel.mjs. strips: so many plates a bow can lose in one turn
+  armor: { port: 2, starboard: 2, bow: 4, stern: 0 }, ram: 5, ramCost: 1, strips: 1, lasts: 12, twice: 1, hunts: 16, apart: 26, kept: 28, scrape: 2, // a match: ./duel.mjs. strips: so many plates a bow can lose in one turn. twice: the orders it costs to have one ship work twice
   long: 8, // a fight that has no end of its own lasts so many turns: then they break off
 }
 export const B = board({ kind: 'square', w: W, h: H, shapes: { her: long(3, 3, 1) } })
@@ -149,7 +149,7 @@ function stand(s, foes, { rubble = [], drift = null, mass = null }) {
   return [m, a]
 }
 
-export const smallOf = (p) => ({ id: `s${p.id}`, kind: p.kind, n: p.id, at: [p.x, p.y], face: p.face, facing: [...D[p.face]], cells: [[p.x, p.y]], hull: p.hull ?? 1, hullMax: p.hull ?? 1, mine: !!p.mine, big: 1.4 })
+export const smallOf = (p) => ({ id: `s${p.id}`, kind: p.kind, n: p.id, at: [p.x, p.y], face: p.face, facing: [...D[p.face]], cells: [[p.x, p.y]], hull: p.hull ?? 1, hullMax: p.hull ?? 1, mine: !!p.mine, big: 1.4, ...(p.card && { card: p.card }) })
 
 // ---------------------------------------------------------------- hits
 /** What reaches a foe in one turn is added up. Its size breaks it; less has done nothing when the turn is over. */
@@ -225,7 +225,7 @@ export function lay(s, i, b, at) {
   else if (now === 'over') { s.helm = { by: Number(at.slice(1)), in: 1, card: 1 }; settle(s); say({ t: 'order', is: 'begins', what: 'wheel', by: s.helm.by, in: 1, now: true }) } // they see it, and choose again
   else if (now === 'scramble') for (const id of flights(s).slice(0, K.flights)) { const from = s.deck.includes(id) ? s.deck : s.pile; from.splice(from.lastIndexOf(id), 1); s.hand.push({ uid: `${s.turn}.s${s.next++}`, id, free: K.free ?? 0 }) }
   else if (now === 'aboard') { for (const p of s.ships.filter((q) => CARDS[q.card].fly && !CARDS[q.card].stays)) { s.ships = s.ships.filter((q) => q !== p); if (p.bay !== null) s.bays[p.bay] = null; s.hand.push({ uid: `${s.turn}.s${s.next++}`, id: p.card, free: K.free ?? 0 }); say({ t: 'home', id: `s${p.id}`, bay: p.bay, card: p.card }); say({ t: 'gone', id: `s${p.id}`, at: [p.x, p.y], why: 'home' }) } }
-  else if (now === 'again') s.again = 1
+  else if (now === 'again') { s.again = 1; for (const p of s.ships) if (p.twice) { p.twice = 0; s.orders += RULES.twice } } // now all of them do, and none rests: the single orders come back
   else if (now === 'rerun') s.rerun = 1
   else if (now === 'seal') s.seal = K.opens ? 2 : 1 // 2: her bays open all the same
   else if (now === 'hold') { s.aim = K.fires ? 2 : 1; if (K.fires) s.aimed = 1 } // 2: they can fire now as well, and stay loaded now as well
@@ -251,6 +251,9 @@ export const canFire = (s) => !s.fire && s.aim !== 1 && !s.over && s.orders > 0 
 /** A gun that has fired stays in its bay, empty (`guns`). One order loads it again, unless that bay is shut. (The lead, 2026-12-23: when the fleet was out there was nothing left to order.) */
 export const canLoad = (s, b) => !!s.guns[b] && !s.bays[b] && !s.shut[b] && !s.over && s.orders > 0
 export function reload(s, b) { if (!canLoad(s, b)) return false; s.orders--; s.bays[b] = { card: s.guns[b], what: 'gun', hull: 1 }; s.guns[b] = null; say({ t: 'load', id: 'me', bay: b, card: s.bays[b].card }); return true }
+/** One ship that is out works twice this turn and rests the next: what it does comes together, past armor and past a size, and is not more. Not where they all do (Again), and only for whom there is something to do. (The lead, 2026-12-23: something that is there in every turn, and grows with what she has out.) */
+export const canTwice = (s, p) => !!p && !p.twice && !p.rests && !s.again && p.bay === null && !s.over && s.orders >= RULES.twice && busy(s, p)
+export function twice(s, id) { const p = s.ships.find((q) => `s${q.id}` === id); if (!canTwice(s, p)) return false; p.twice = 1; s.orders -= RULES.twice; say({ t: 'state', id, is: 'twice' }); return true }
 export function fire(s) { if (!canFire(s)) return false; s.fire = 1; s.orders--; say({ t: 'order', is: 'given', what: 'fire', in: 1 }); return true }
 
 // ---------------------------------------------------------------- END: her ships work, torpedoes run, they fire, they go, she goes and fires, her bays open, they aim
@@ -260,7 +263,7 @@ export function end(s, weigh = false) {
   if (s.chair) { them(s, () => end(s, weigh)); return s }
   if (s.him) return match(s, weigh)
   if (s.helm) { s.helm.in--; say({ t: 'order', is: s.helm.in ? 'begins' : 'done', what: 'wheel', by: s.helm.by, in: s.helm.in }) }
-  for (let i = 0; i <= s.again; i++) work(s)
+  for (let i = 0; i <= rounds(s); i++) work(s, i)
   rails(s); drawn(s); torpedoes(s); tight(s)
   theyFire(s)
   if (s.over) return s

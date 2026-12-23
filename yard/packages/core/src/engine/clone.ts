@@ -18,7 +18,7 @@ import type {
 } from "../state.ts";
 
 /** A deep copy of plain JSON. */
-function copyJson(v: Json): Json {
+export function copyJson(v: Json): Json {
   if (v === null || typeof v !== "object") return v;
   if (Array.isArray(v)) return v.map(copyJson);
   // The spread copies the record at once; only what is itself a record or a list is copied further.

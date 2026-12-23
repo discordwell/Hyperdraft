@@ -296,7 +296,7 @@ export function checkPatterns(model: Model, files: ReadonlyMap<string, string>):
     }
     for (const a of pattern.actions) {
       const said = printed(a, actor);
-      if (said !== null && !text.includes(said)) details.push(`${who}: its page does not print “${said}”`);
+      if (said !== null && !text.includes(said) && !growsTo(text, said)) details.push(`${who}: its page does not print “${said}”`);
     }
   };
   const does = (a: ActionDef, effect: Effect): string => moveDoes(a.name, printed({ ...a, effect }, "enemy")!);
@@ -375,6 +375,25 @@ export function checkPatterns(model: Model, files: ReadonlyMap<string, string>):
     summary: `${enemies.length} enemies and ${scenes} Scenes that act, every move of each named on its page`,
     details,
   };
+}
+
+/**
+ * Whether a text that tells a move by how it grows ("Pistol 10 (3 more each time it comes, up to 37)", behaviour.ts
+ * `moveText`) tells this size of it: the first, or so many steps past it, and no further than the last.
+ */
+export function growsTo(text: string, said: string): boolean {
+  for (const [grows, by, way, last] of text.matchAll(/(\d+) (more|less) each time it comes, (?:up|down) to (\d+)/g)) {
+    const step = way === "more" ? Number(by) : -Number(by);
+    for (const m of said.matchAll(/\d+/g)) {
+      const left = (Number(last) - Number(m[0])) / step;
+      if (!Number.isInteger(left) || left < 0) continue;
+      for (let first = Number(m[0]), k = 0; first >= 0 && k < 99; first -= step, k++) {
+        const told = `${said.slice(0, m.index)}${first}${said.slice(m.index + m[0].length)}`;
+        if (text.includes(told.endsWith(")") ? `${told.slice(0, -1)}; ${grows})` : `${told} (${grows})`)) return true;
+      }
+    }
+  }
+  return false;
 }
 
 /** A card face's behaviour as data: all it holds but what it costs and shows, so whatever a face learns to do is in it. */

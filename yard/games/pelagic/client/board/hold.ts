@@ -61,8 +61,8 @@ const onHand = (s: Scene, finger: Pt, f: Fish): boolean => f.rise !== null && fi
 /** Whether `p` is over the half of the seabed where the second green button stands, for a fish that has an Act. */
 const onAct = (s: Scene, p: Pt, f: Fish): boolean => f.act !== null && p.y > s.m.bed.t && p.x > s.m.food.x && p.x < s.m.bed.r;
 
-/** Why a fish may not be put where it is held: it joined this turn, there is nothing left to eat, or its Act or its Rise cannot be done (each says why itself). A dark strike may be guarded like any other. */
-export type Refusal = "new" | "empty" | Does;
+/** Why a fish may not be put where it is held: it joined this turn, it is gone before the strike it would guard, there is nothing left to eat, or its Act or its Rise cannot be done (each says why itself). A dark strike may be guarded like any other. */
+export type Refusal = "new" | "last" | "empty" | Does;
 
 /** Whether `p` is over a place the fish may not go, and why: it shakes its head there, and let go there it is told (live.ts). */
 export function refusedAt(s: Scene, p: Pt, f: Fish, finger: Pt = p): Refusal | null {
@@ -74,8 +74,12 @@ export function refusedAt(s: Scene, p: Pt, f: Fish, finger: Pt = p): Refusal | n
   const bed = y > m.bed.t && x > m.bed.l && x < m.bed.r;
   if (f.fresh && ((x > m.zone.l && y < m.zone.b) || bed)) return "new";
   if (bed) return f.order.kind === "e" || s.may(f.id, { kind: "e" }) ? null : "empty";
+  if (f.view.last && inLane(s, p)) return "last";
   return null;
 }
+
+/** Whether `p` is in a strike's way. */
+const inLane = (s: Scene, p: Pt): boolean => [...s.lanes.values()].some(({ way: { way, wide } }) => p.x > s.m.maren.x + 96 && p.x < way.pts[0]!.x && nearWay(way, p) < wide * 0.5);
 
 /** Where in the attack zone, or on which side of the food, a fish was let go. */
 export const spotAt = (s: Scene, p: Pt, side: 1 | -1, at: number): { readonly x: number; readonly y: number; readonly side: 1 | -1; readonly at: number } => ({ ...ofZone(s.m, p), side, at });

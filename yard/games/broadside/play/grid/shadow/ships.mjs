@@ -1,7 +1,7 @@
 // What goes out of her bays and stays out: launched, sent, kept beside her or with a foe, called home, lost. The numbers are in cards.mjs, the order of a turn in core.mjs.
 // A ship: { id, kind, card, x, y, face, hull, of: its whole hull, go, fuel, load, guard, sent, on: the id of whom it stays with, 'him' for the other great ship, keep: [ahead, to starboard] beside her or beside him, at: which bay of his, 'bow' or 'stern', held: turns it cannot be sent, bay: where it is coming aboard, prey: the torpedo it is sent for, boarded: turns with that foe }.
 import { CARDS, PARTS, plain } from './cards.mjs'
-import { B, D, IN, ROWS, W, bayAt, berth, blocked, cell, course, free, gone, grid, her, hitHer, inMass, inRubble, lying, reach, say, smallOf, struck, sunk, under, wake } from './core.mjs'
+import { B, D, IN, ROWS, RULES, W, bayAt, berth, blocked, cell, course, free, gone, grid, her, hitHer, inMass, inRubble, lying, reach, say, smallOf, struck, sunk, under, wake } from './core.mjs'
 import { FOES, cellsOf, fid, midOf, sizeOf, trips, wideOf } from './foes.mjs'
 import { them } from './duel.mjs'
 
@@ -109,6 +109,7 @@ export function send(s, id, to, how) {
   const g = grid(s), all = ways(s, p, g), K = CARDS[p.card]; let at = null, f, prey = null
   if (to[0] === 'b') {
     const b = Number(to.slice(1)); if (!homes(s, p, all).includes(b)) return false
+    if (p.twice) { p.twice = 0; s.orders += RULES.twice } // whoever comes home does not work: the order comes back
     p.bay = b; p.on = null; p.prey = null; p.boarded = 0; p.sent = 1; p.keep = null; s.bays[b] = { card: p.card, what: 'home', hull: p.hull, ship: p.id }; dock(s, p); say({ t: 'go', id, at: [p.x, p.y] }); return true
   }
   if (to[0] === 'c') { const [x, y] = to.slice(1).split(',').map(Number); if (!all.has((y - s.oy) * W + x - s.ox)) return false; at = [x - s.ox, y - s.oy] }
@@ -134,6 +135,13 @@ const facing = (dx, dy) => (Math.abs(dx) >= Math.abs(dy) ? (dx < 0 ? 2 : 0) : dy
 export function dock(s, p) { [p.x, p.y] = cell(s, ROWS[p.bay % 3][p.bay % 3 === 1 ? 1 : 0], p.bay < 3 ? -1 : 1); p.face = s.face }
 
 // ---------------------------------------------------------------- what it does when the turn ends
+/** Does it work in round i of this turn? In the first all do but those that rest, for they worked twice the turn before; in the second whoever has an order to. Again: all of them, both times. */
+const works = (s, i) => (p) => p.bay === null && (!!s.again || (i ? !!p.twice : !p.rests))
+/** The rounds after the first. s: either of the two great ships. */
+export const rounds = (s) => (s.again || s.ships.some((p) => p.twice) ? 1 : 0)
+/** Is there something for it to do twice, where it lies now? */
+export const busy = (s, p) => { const K = CARDS[p.card]; if (K.sends && p.age % K.sends === 0) return true; if (!(K.hits && (!K.loads || p.load > 1)) && !K.boards && !K.shoves) return false; if (!s.him) { const f = target(s, p); return !!f && !(K.boards && sizeOf(f) > K.upto) && !(K.shoves && FOES[f.kind].fixed) }
+  const m = mark(s, p); return !!m && !(K.boards && (m.f ? sizeOf(m.f) > K.upto : m.id === 'him' && (typeof m.at !== 'number' || s.him.shut[m.at] === 'taken' || s.him.parts.includes('rail')))) && !(K.shoves && m.f && FOES[m.f.kind].fixed) }
 /** The foe it works on: the one it stays with, or else the biggest that lies beside it. */
 export const target = (s, p) => { const f = p.on !== null && s.foes.find((q) => q.id === p.on); return f && touches(f, p.x, p.y) ? f : s.foes.filter((q) => touches(q, p.x, p.y)).sort(biggest)[0] ?? null }
 /** In a match: whom it works on, the one it stays with or else the biggest beside it: { id, f: a small foe }, { id, q: a ship of the other side }, { id: 'him', at: the part of the great ship }, or null. */
@@ -152,8 +160,8 @@ export function guarded(s, q) { // q: a torpedo of theirs or a foe that is a fli
 const flight = (p) => !!CARDS[p.card].fly
 /** Small ships of both sides work, from the same board: first it is looked at what everybody does, then it is done. i: the how manieth time this turn. */
 export function fights(s, i) {
-  const both = (fn) => { const at = (c) => (what) => (c ? them(s, what) : what(s)); return [...(i <= s.again ? fn(s).map((q) => [at(0), q]) : []), ...(them(s, () => (i <= s.again ? fn(s) : [])).map((q) => [at(1), q]))] }, doIt = (list) => { for (const [there, q] of list) there(q) }
-  const mine = () => s.ships.filter((p) => p.bay === null)
+  const both = (fn) => { const at = (c) => (what) => (c ? them(s, what) : what(s)); return [...fn(s).map((q) => [at(0), q]), ...them(s, () => fn(s)).map((q) => [at(1), q])] }, doIt = (list) => { for (const [there, q] of list) there(q) }
+  const mine = () => s.ships.filter(works(s, i)), all = () => s.ships.filter((p) => p.bay === null)
   // torpedoes and flights are taken out
   doIt(both(() => {
     const out = [], cut = new Set(), take = (p, q, how) => { cut.add(q.id); out.push(() => { const torp = s.torps.includes(q); if (!torp && !s.him.ships.includes(q)) return; say({ t: 'work', id: sid(p), to: sid(q), n: 1, how }); if (torp) sunk(s, q); else them(s, () => { say({ t: 'hit', by: sid(p), to: sid(q), dmg: q.hull, stopped: 0, cell: [q.x, q.y], lost: true, card: q.card, his: 1 }); lose(s, q, 'destroyed') }) }) }
@@ -165,7 +173,7 @@ export function fights(s, i) {
   // hits
   doIt(both(() => mine().flatMap((p) => {
     const K = CARDS[p.card], m = mark(s, p); if (!K.hits || !m || (K.loads && p.load <= 0)) return []
-    const beside = (q) => q !== p && (m.id === 'him' ? partOf(s.him, q.x, q.y) === m.at : m.f ? touches(m.f, q.x, q.y) : next1(m.q, q.x, q.y)), n = m.f && K.clears && isFlight(m.f) ? sizeOf(m.f) : K.hits + (K.leads ? mine().filter(beside).length : 0), [x, y] = [p.x, p.y]; if (K.loads) p.load--
+    const beside = (q) => q !== p && (m.id === 'him' ? partOf(s.him, q.x, q.y) === m.at : m.f ? touches(m.f, q.x, q.y) : next1(m.q, q.x, q.y)), n = m.f && K.clears && isFlight(m.f) ? sizeOf(m.f) : K.hits + (K.leads ? all().filter(beside).length : 0), [x, y] = [p.x, p.y]; if (K.loads) p.load--
     return [() => {
       if (m.f ? !s.foes.includes(m.f) : m.q && !s.him.ships.includes(m.q)) return
       say({ t: 'work', id: sid(p), to: m.id, n, how: 'hit' })
@@ -187,7 +195,7 @@ export function fights(s, i) {
   })))
   // pushing: whoever was sent to the great ship pushes that one, a space
   doIt(both(() => mine().flatMap((p) => { const K = CARDS[p.card], m = K.shoves && mark(s, p), t = m && (m.f ?? m.q ?? null); if (m?.id === 'him') return [() => { if (s.ships.includes(p)) heaves(s, p) }]; return !t || (m.f && FOES[m.f.kind].fixed) ? [] : [() => { if (m.f ? s.foes.includes(t) : s.him.ships.includes(t)) drives(s, p, t, K.shoves) }] })))
-  doIt(both(() => [() => leavesBehind(s)]))
+  doIt(both(() => [() => leavesBehind(s, i)]))
 }
 /** What Pod p took blows up: n to the nearest of theirs. at: where it lay, null for a bay of the great ship. */
 function bursts(s, p, at, n) {
@@ -210,11 +218,11 @@ export function shipIn(s, id, [x, y]) {
   const p = made(s, id, at)
   s.ships.push(p); say({ t: 'new', piece: shipOf(p), due: 1 })
 }
-export function work(s) {
-  const mine = () => s.ships.filter((p) => p.bay === null)
+export function work(s, i = 0) {
+  const mine = () => s.ships.filter(works(s, i))
   for (const p of mine()) if (p.prey !== null) { const q = s.torps.find((t) => t.id === p.prey); p.prey = null; if (q) { say({ t: 'work', id: sid(p), to: sid(q), n: 1, how: 'clear' }); sunk(s, q) } }
   for (const q of [...preyOf(s), ...s.foes.filter(isFlight)]) guarded(s, q)
-  const others = (p, f) => mine().filter((q) => q !== p && touches(f, q.x, q.y)).length
+  const others = (p, f) => s.ships.filter((q) => q !== p && q.bay === null && touches(f, q.x, q.y)).length
   for (const p of mine()) {
     const K = CARDS[p.card], f = target(s, p); if (!K.hits || !f || (K.loads && p.load <= 0)) continue
     const n = K.clears && isFlight(f) ? sizeOf(f) : K.hits + (K.leads ? others(p, f) : 0); if (K.loads) p.load--
@@ -226,11 +234,11 @@ export function work(s) {
     if (p.boarded >= K.boards) { p.boarded = 0; gone(s, f, 'taken'); if (K.bursts) bursts(s, p, midOf(f), K.bursts) }
   }
   for (const p of mine()) { const K = CARDS[p.card], f = K.shoves && target(s, p); if (f && !FOES[f.kind].fixed) drives(s, p, f, K.shoves) }
-  leavesBehind(s)
+  leavesBehind(s, i)
 }
 /** Destroyers send their torpedoes, Minelayers leave their mines. */
-function leavesBehind(s) {
-  for (const p of s.ships.filter((q) => q.bay === null)) { const K = CARDS[p.card]
+function leavesBehind(s, i) {
+  for (const p of s.ships.filter(works(s, i))) { const K = CARDS[p.card]
     if (K.sends && p.age % K.sends === 0) { const [dx, dy] = D[p.face], x = p.x + dx, y = p.y + dy; if (IN(x, y)) { const q = { id: s.next++, kind: 'torpedo', x: p.x, y: p.y, face: p.face, mine: 1, card: 'torpedo', n: CARDS.torpedo.hits + (has(s, 'magazine') ? PARTS.magazine.hits : 0), run: CARDS.torpedo.run, turns: 0, hull: 1, from: p.id }; s.torps.push(q); say({ t: 'work', id: sid(p), to: null, n: q.n, how: 'send' }); say({ t: 'new', piece: smallOf(q) }) } }
     if (K.lays && p.left) { const [x, y] = p.left, [dx, dy] = D[p.face]; p.left = null; for (const [a, b] of K.lays > 1 ? [[x, y], [x - dy, y + dx], [x + dy, y - dx]] : [[x, y]]) if (IN(a, b) && !grid(s)[b * W + a]) { const q = { id: s.next++, kind: 'mine', x: a, y: b, face: p.face, mine: 1, card: 'mine', n: CARDS.mine.hits, run: 0, turns: 0, hull: 1 }; s.torps.push(q); say({ t: 'new', piece: smallOf(q) }) } } }
 }
@@ -342,10 +350,10 @@ export function bays(s) {
   for (const p of s.ships.slice()) {
     const K = CARDS[p.card], by = tended(p); if (by) { p.hull = p.of; if (K.loads && tenders.some((t) => CARDS[t.card].loads && t !== p && Math.abs(t.x - p.x) + Math.abs(t.y - p.y) <= CARDS[t.card].mends)) p.load = K.loads }
     if (K.heals && !p.struck) p.hull = p.of
-    if (p.fuel !== null && !by && --p.fuel <= 0) lose(s, p, 'fuel')
+    if (p.fuel !== null && !by && (p.fuel -= 1) <= 0) lose(s, p, 'fuel')
   }
   for (const b of [0, 3, 1, 4, 2, 5]) if (s.bays[b] && s.bays[b].what !== 'gun' && !s.over && s.seal !== 1) leaves(s, b)
-  for (const p of s.ships) { p.sent = 0; p.struck = 0; p.age++; if (p.held) p.held--; p.guard = CARDS[p.card].guards ?? 0; }
+  for (const p of s.ships) { p.sent = 0; p.prey = null; p.rests = p.twice ? 1 : 0; p.twice = 0; if (p.rests) say({ t: 'state', id: sid(p), is: 'rests' }); p.struck = 0; p.age++; if (p.held) p.held--; p.guard = CARDS[p.card].guards ?? 0; }
 }
 /** One torpedo goes n spaces. It hits the first thing in its way, whosever it is. */
 export function run(s, p, n = p.run) {

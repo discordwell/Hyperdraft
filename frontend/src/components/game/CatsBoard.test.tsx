@@ -6,7 +6,7 @@
 import { describe, expect, it } from 'vitest';
 import { render, screen } from '@testing-library/react';
 import { CatsBoard } from './CatsBoard';
-import type { CatsCard, CatsState } from '../../hooks/useCatsGame';
+import type { CatsCard, CatsState } from '../../games/catsView';
 import type { GameState, PlayerData } from '../../types';
 
 function makePlayer(id: string, name: string): PlayerData {

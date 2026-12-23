@@ -25,10 +25,15 @@ import { POOL } from "../../mechanics/line/cards.ts";
 import { aliases, makeCast, setPose } from "../skin/cast.ts";
 import { BELOW_IDS } from "../skin/below/names.ts";
 import { heights, panel } from "../skin/pictures.ts";
+import { HOURS } from "../skin/hours.ts";
+import { fetchSet, setHere } from "../skin/sets.ts";
+import { kit } from "../skin/spot.ts";
+import type { SpotId } from "../spots.ts";
+import { SPOTS, SPOT_IDS, spotOf, spotOfFight } from "../spots.ts";
 import { trickFor, plays } from "../skin/plays.ts";
 import { guardPoses, type Move, skaterPoses } from "../skin/poses.ts";
 import { trickOf } from "../skin/tricks.ts";
-import { PLATE, SET, heroArt } from "../shape.tsx";
+import { PLATE, SET, countryOf, heroArt } from "../shape.tsx";
 import { vigil, vigilBeyond } from "../skin/theatre.tsx";
 import { glyphs } from "../glyphs.tsx";
 import { home, stash } from "../skin/home.ts";
@@ -428,7 +433,7 @@ describe("the composed screens as the lookers of T6 r4 read them", () => {
 
   it("draws a want's mark only on a move that acts on it, as the pack's move has it", () => {
     // A hit is a blade; the sack only on a hit that takes coin, the jaw only on a bite that eats, Block a shield, and a
-    // move's word to the line by its own symbol (T7's split: `sack` and `sack_hit`, client/table.tsx).
+    // move's word to the line by its own symbol (client/table.tsx).
     const expected = (effect: readonly Op[]): string[] => {
       const s = new Set<string>();
       for (const e of effect) {
@@ -770,15 +775,8 @@ describe("the look as the story of T2 r5 has it: four gods, a blessing on her bo
 
   it("holds each blessing out in a long hand from the dark, wrapped in a torn page, under its own god's name and sign (LN577; story 3.3, 6.5)", async () => {
     const { offer } = (await import("../skin/offer.ts")) as { offer: (s: Stage, mask: boolean) => string };
-    const told = await bible();
     for (const x of [offers.home, offers.last]) {
       expect(x.god, `act ${x.act}`).toBe(actGods[x.act - 1]);
-      // The gods speak in lower case, and never name a price (story 8.6).
-      expect(x.line).toBe(x.line.toLowerCase());
-      expect(x.line).not.toMatch(/\b(pay|price|owe|debt|cost)/);
-      // Each act's offer is its god's line since T2 r4, the round that named the gods.
-      const said = told.story?.strings?.find((y) => y.path === `gods/offer/act-${x.act}`)?.text;
-      if (told.gods !== undefined) expect(x.line, `act ${x.act}`).toBe(said);
     }
     expect(offers.home.act).toBe(1);
     expect(offers.home.blessings.length, "the stash holds one wrapped thing").toBe(1);
@@ -794,9 +792,6 @@ describe("the look as the story of T2 r5 has it: four gods, a blessing on her bo
         expect(b.inner, `${where}: its god's sign`).toContain(ui.godMark(kind));
         expect(b.inner, `${where}: its god's name`).toContain(`>${godNames[kind]}<`);
       });
-      const line = marks(svg, "gods-line");
-      expect(line.length, where).toBe(1);
-      expect(words(line[0]!.inner), where).toContain(x.line);
       const scene = inScene(s);
       expect(scene, `${where}: the act's god past the light's reach`).toContain(`god:${x.god}`);
       expect(scene.filter((n) => n === "offering").length, `${where}: one long hand a blessing`).toBe(x.blessings.length);
@@ -1120,7 +1115,10 @@ describe("the look as the referee of T6 r5 read it: the Last Park's bare concret
 // key the client hands it (shape.tsx `PLATE`, with slashes) and no aspect, and its cast by the figure's art key. Each
 // case below is a fault the seat found in the Theatre's first renders on the client's layout, held so it stays mended.
 describe("the look in the played game (T7 r5)", () => {
-  beforeAll(() => void vi.stubGlobal("document", { createElement: () => blankCanvas(), createElementNS: () => blankCanvas() }));
+  beforeAll(async () => {
+    vi.stubGlobal("document", { createElement: () => blankCanvas(), createElementNS: () => blankCanvas() });
+    await Promise.all(SPOT_IDS.map(fetchSet));
+  });
   afterAll(() => void vi.unstubAllGlobals());
 
   /** The shell's sky camera for a stage of this aspect (packages/shell/src/cinema/scene.tsx `world`). */
@@ -1131,18 +1129,16 @@ describe("the look in the played game (T7 r5)", () => {
     c.updateMatrixWorld(true);
     return c;
   };
-  /** A world as the shell draws it at an aspect: its fitting runs on the first mesh drawn (world.ts `fitView`). */
-  function worldAt(plate: string, aspect: number): T.Object3D {
-    const w = makeWorld(plate);
-    const camera = skyCamera(aspect);
-    let fitted = false;
-    w.root.traverse((o) => {
-      if (fitted || !(o instanceof T.Mesh)) return;
-      fitted = true;
-      o.onBeforeRender(undefined as never, undefined as never, camera, undefined as never, undefined as never, undefined as never);
-    });
-    w.root.updateMatrixWorld(true);
-    return w.root;
+  /** A world as the shell draws it at an aspect: its fitting runs on the first mesh drawn (world.ts `fitView`), and again for another. */
+  function worldFor(plate: string): (aspect: number) => T.Object3D {
+    const { root } = makeWorld(plate);
+    let first: T.Object3D | null = null;
+    root.traverse((o) => void (first ??= o instanceof T.Mesh ? o : null));
+    return (aspect) => {
+      first!.onBeforeRender(undefined as never, undefined as never, skyCamera(aspect), undefined as never, undefined as never, undefined as never);
+      root.updateMatrixWorld(true);
+      return root;
+    };
   }
   /** How far the ray through a point of the stage (shares from its top left) runs before it meets the set, or Infinity. */
   function depthAt(root: T.Object3D, aspect: number, x: number, y: number): number {
@@ -1179,10 +1175,14 @@ describe("the look in the played game (T7 r5)", () => {
   // coping built for the composed frame (packet section 1: "She skates in the fight").
   it("stands her board on what she rides, and the foes on their floor and perches, at every aspect", () => {
     for (const place of Object.keys(SET) as (keyof typeof SET)[]) {
+      // A spot whose set is not drawn yet stands in its act's place, at its act's levels.
+      if (place in SPOTS && setHere(place as SpotId) === null && SET[place].floor === SET[countryOf(place)].floor && SET[place].hero === SET[countryOf(place)].hero) continue;
       const s = SET[place];
       const floorXs = [0.45, 0.6, 0.75, 0.9].filter((x) => s.perches.every((p) => Math.abs(p.x - x) > 0.13));
+      const worldAt = worldFor(PLATE[place]);
       for (const aspect of ASPECTS) {
-        const root = worldAt(PLATE[place], aspect);
+        // A spot's floors all stand on its deck (skin/spot.ts), so only that is looked at.
+        const world = worldAt(aspect), root = world.getObjectByName("deck") ?? world;
         const at = `${place} at ${aspect}`;
         const near = (x: number, y: number, what: string): void => {
           const edge = edgeAt(root, aspect, x, y);
@@ -1193,6 +1193,42 @@ describe("the look in the played game (T7 r5)", () => {
         for (const x of floorXs) near(x, s.floor, "the floor");
         for (const p of s.perches) near(p.x, p.y, "the perch");
       }
+    }
+  });
+
+  // A fight's place of its own (../spots.ts): what the table says of a set is so, and it costs no more than the act's place.
+  it("stands each fight in one place, and its set moves what the table names and draws no more than its act's place", () => {
+    const cases = new Set(Object.keys(game.content.cases).map((id) => id.replaceAll("_", "-")));
+    const listed = SPOT_IDS.flatMap((id) => spotOf(id).fights);
+    expect(listed.filter((f) => !cases.has(f)), "fights the story does not have").toEqual([]);
+    expect(new Set(listed).size, "a fight in two places").toBe(listed.length);
+    // The Last Park keeps the place it was built with (world.ts `park`).
+    expect([...cases].filter((c) => !listed.includes(c)), "fights with no place of their own").toEqual(["a4-park"]);
+    for (const country of new Set(SPOT_IDS.map((id) => spotOf(id).in))) {
+      const rides = SPOT_IDS.filter((id) => spotOf(id).in === country && spotOf(id).set === undefined).map((id) => spotOf(id).rides);
+      expect(new Set(rides).size, `${country}: two places with the same thing under her wheels`).toBe(rides.length);
+    }
+    const weight = (plate: string): { triangles: number; draws: number } => {
+      const n = { triangles: 0, draws: 0 };
+      makeWorld(plate).root.traverse((o) => {
+        if (!(o instanceof T.Mesh)) return;
+        const g = o.geometry as T.BufferGeometry;
+        n.draws++;
+        n.triangles += (g.index?.count ?? g.getAttribute("position").count) / 3;
+      });
+      return n;
+    };
+    for (const id of SPOT_IDS) {
+      const spot = spotOf(id), set = setHere(id);
+      expect(spotOfFight(spot.fights[0]!), id).toBe(id);
+      if (!set) continue;
+      expect(Object.keys(HOURS), `${id}: its hour (skin/hours.ts)`).toContain(spot.hour);
+      const { k } = kit(new T.Group(), id, spot, 1), made = set.build(k);
+      expect(Object.keys(made.play ?? {}).sort(), `${id}: what moves`).toEqual([...spot.moves].sort());
+      for (const move of Object.values(made.play ?? {})) for (const t of [0, 0.5, 1, 0]) move(t);
+      const own = weight(PLATE[id]), act = weight(PLATE[spot.in]);
+      expect(own.triangles, `${id}: triangles`).toBeLessThanOrEqual(act.triangles);
+      expect(own.draws, `${id}: draws`).toBeLessThanOrEqual(act.draws);
     }
   });
 

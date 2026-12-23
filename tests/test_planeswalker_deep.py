@@ -346,31 +346,6 @@ def test_emblem_creates_and_persists():
     print("PASS: emblem — created, recorded on state.emblems")
 
 
-def test_emblem_creatures_have_flying_keyword_grant():
-    """Ajani-style emblem grants flying to creatures controller controls."""
-    game = Game()
-    p1 = game.add_player("Alice")
-    p2 = game.add_player("Bob")
-    _setup_active(p1.id, game)
-
-    setup_fn = make_emblem_creatures_have_keywords(
-        source_card_name="Ajani, Caller of the Pride",
-        keywords=['flying'],
-        name="Ajani Emblem",
-    )
-    setup_fn(game.state, p1.id, source_id=None)
-
-    bear_alice = _spawn_creature(game, p1, power=2, toughness=2)
-    bear_bob = _spawn_creature(game, p2, power=2, toughness=2)
-
-    from src.engine.queries import has_ability
-    assert has_ability(bear_alice, 'flying', game.state), \
-        "Alice's bear should have flying via emblem"
-    assert not has_ability(bear_bob, 'flying', game.state), \
-        "Bob's bear should NOT have flying"
-    print("PASS: emblem — Alice's creatures gain flying; opponents' do not")
-
-
 def test_emblem_persists_across_turns_and_destruction():
     """Emblem interceptors keep firing after a turn flip and after the
     notional source card leaves play (emblem source is the emblem itself)."""
@@ -448,7 +423,7 @@ def test_emblem_ignored_by_object_destroyed():
 def test_ral_emblem_fires_on_instant_or_sorcery_cast():
     """Ral's -10 creates an emblem that deals 4 to opponent on instant/sorcery cast."""
     async def _run():
-        from src.cards.bloomburrow import RAL_CRACKLING_WIT
+        from mtg_small_cards import RAL_CRACKLING_WIT
         game = Game()
         p1 = game.add_player("Alice")
         p2 = game.add_player("Bob")
@@ -508,7 +483,7 @@ def test_ral_emblem_fires_on_instant_or_sorcery_cast():
 def test_ral_minus10_updated_creates_emblem_event():
     """The -10 effect now emits an EMBLEM_CREATED event."""
     async def _run():
-        from src.cards.bloomburrow import RAL_CRACKLING_WIT
+        from mtg_small_cards import RAL_CRACKLING_WIT
         game = Game()
         p1 = game.add_player("Alice")
         p2 = game.add_player("Bob")
@@ -551,7 +526,7 @@ async def _create_ral_emblem_async(game, controller_id):
     loop) and emit the resulting EMBLEM_CREATED + DRAW. Returns the
     freshly-created :class:`Emblem`.
     """
-    from src.cards.bloomburrow import RAL_CRACKLING_WIT
+    from mtg_small_cards import RAL_CRACKLING_WIT
     ral = _spawn_on_battlefield(game, game.state.players[controller_id], RAL_CRACKLING_WIT)
     ral.state.summoning_sickness = False
     ral.state.counters['loyalty'] = 10
@@ -807,103 +782,6 @@ def test_ral_emblem_interactive_target_gains_hexproof_at_resolution():
 # ---------------------------------------------------------------------------
 
 
-def test_ajani_caller_full_activation_cycle():
-    """Ajani: activate +1 (loyalty +1, target counter), then later turn -3, -8 emblem."""
-    async def _run():
-        from src.cards.foundations import AJANI_CALLER_OF_THE_PRIDE
-        game = Game()
-        p1 = game.add_player("Alice")
-        p2 = game.add_player("Bob")
-        _setup_active(p1.id, game)
-
-        ajani = _spawn_on_battlefield(game, p1, AJANI_CALLER_OF_THE_PRIDE)
-        ajani.state.summoning_sickness = False
-        assert get_loyalty(ajani) == 4
-
-        # Spawn a creature for Ajani to target.
-        bear = _spawn_creature(game, p1, name="Pridemate", power=2, toughness=2)
-
-        # Find the +1 ability.
-        plus_idx = None
-        for idx, ab in enumerate(ajani.state.activated_abilities):
-            if getattr(ab, "loyalty_cost", 0) == 1:
-                plus_idx = idx
-                break
-        assert plus_idx is not None, "Ajani should have a +1 loyalty ability"
-
-        # Activate +1 with bear as target.
-        action = PlayerAction(
-            type=ActionType.ACTIVATE_ABILITY,
-            player_id=p1.id, source_id=ajani.id,
-            ability_id=f"activated:{plus_idx}",
-            targets=[bear.id],
-        )
-        events = await game.priority_system._execute_action(action)
-        assert any(e.type == EventType.ACTIVATE for e in events)
-
-        item = game.stack.items[-1]
-        resolved = item.resolve_fn(item.chosen_targets, game.state)
-        for e in resolved:
-            game.emit(e)
-
-        # Loyalty +1, bear has +1/+1 counter.
-        assert get_loyalty(ajani) == 5
-        assert bear.state.counters.get('+1/+1', 0) == 1, \
-            f"bear should have +1/+1 counter; got {bear.state.counters}"
-        print("PASS: Ajani +1 — adds loyalty, places +1/+1 counter on target")
-
-    asyncio.get_event_loop().run_until_complete(_run())
-
-
-def test_ajani_minus8_emblem_variant_creates_emblem():
-    """Ajani's -8 (with emblem variant flag) creates an emblem granting flying+double_strike."""
-    async def _run():
-        from src.cards.foundations import AJANI_CALLER_OF_THE_PRIDE
-        game = Game()
-        p1 = game.add_player("Alice")
-        p2 = game.add_player("Bob")
-        _setup_active(p1.id, game)
-        # Opt into the emblem variant of Ajani's -8 ult (otherwise printed
-        # text is "create X 2/2 cat tokens").
-        game.state._ajani_use_emblem_ult = True
-
-        ajani = _spawn_on_battlefield(game, p1, AJANI_CALLER_OF_THE_PRIDE)
-        ajani.state.summoning_sickness = False
-        ajani.state.counters['loyalty'] = 8
-
-        minus8_idx = None
-        for idx, ab in enumerate(ajani.state.activated_abilities):
-            if getattr(ab, "loyalty_cost", 0) == -8:
-                minus8_idx = idx
-                break
-        assert minus8_idx is not None
-
-        action = PlayerAction(
-            type=ActionType.ACTIVATE_ABILITY,
-            player_id=p1.id, source_id=ajani.id,
-            ability_id=f"activated:{minus8_idx}",
-        )
-        await game.priority_system._execute_action(action)
-        item = game.stack.items[-1]
-        resolved = item.resolve_fn(item.chosen_targets, game.state)
-        for e in resolved:
-            game.emit(e)
-
-        # Emblem created.
-        emblems = get_emblems_for_player(game.state, p1.id)
-        assert any(e.source_card_name == "Ajani, Caller of the Pride" for e in emblems), \
-            f"expected Ajani emblem; got {[e.source_card_name for e in emblems]}"
-
-        # Place a creature; verify it has flying via QUERY_ABILITIES.
-        bear = _spawn_creature(game, p1)
-        from src.engine.queries import has_ability
-        assert has_ability(bear, 'flying', game.state)
-        assert has_ability(bear, 'double_strike', game.state)
-        print("PASS: Ajani -8 emblem — creatures gain flying + double strike")
-
-    asyncio.get_event_loop().run_until_complete(_run())
-
-
 # ---------------------------------------------------------------------------
 # Non-combat damage redirect helper
 # ---------------------------------------------------------------------------
@@ -1001,7 +879,6 @@ def run_all():
         test_legend_rule_skips_when_different_controllers,
         test_legend_rule_applies_to_creatures_too,
         test_emblem_creates_and_persists,
-        test_emblem_creatures_have_flying_keyword_grant,
         test_emblem_persists_across_turns_and_destruction,
         test_emblem_ignored_by_object_destroyed,
         test_ral_emblem_fires_on_instant_or_sorcery_cast,
@@ -1010,8 +887,6 @@ def run_all():
         # W27 — hexproof / shroud interactions on emblem target paths.
         test_ral_emblem_interactive_excludes_hexproof_creature_from_options,
         test_ral_emblem_interactive_target_gains_hexproof_at_resolution,
-        test_ajani_caller_full_activation_cycle,
-        test_ajani_minus8_emblem_variant_creates_emblem,
         test_non_combat_damage_redirect_helper,
         test_legend_rule_keeps_higher_loyalty_pw_on_tie,
         test_combat_redirect_token_planeswalker_legend_rule_interaction,

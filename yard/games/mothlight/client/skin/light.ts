@@ -3,12 +3,22 @@
 
 import type { Observation, View } from "../../../../packages/core/src/index.ts";
 import type { Lantern } from "../../mechanics/wick.ts";
+import { flameOf } from "../../mechanics/wick.ts";
 import { game } from "../../content/index.ts";
 
 /** One energy left: the wick catches. */
 export const CATCHES = 1;
 
+/** Where the sea is seen: under a fight, behind an open page, or not at all, under a page that covers it. */
+export const PAGE = { fight: 0, open: 1, covered: 2 } as const;
+
 export type Mood = {
+  /** One of `PAGE`. */
+  readonly page: number;
+  /** 1: this act's own beacon burns already. */
+  readonly beacon: number;
+  /** 0: the lantern Pip stands there with has gone out. */
+  readonly alive: number;
   /** Whose night it is: the act, 1 to 3. */
   readonly act: number;
   /** 0 an ordinary fight, 1 a hard one, 2 the act's keeper. */
@@ -24,6 +34,12 @@ export type Mood = {
   readonly waiting: number;
 };
 
+/** The light behind a page between fights: the lantern as the last one left it, and the act's beacon once its keeper is down. */
+export function moodBehind(o: (Observation & { readonly lantern: Lantern }) | null, covered: boolean, beacon: boolean): Mood {
+  const act = o?.run.act ?? 1, lit = o?.lantern.lit ?? 0, last = o?.lantern.last ?? null;
+  return { page: covered ? PAGE.covered : PAGE.open, act, tier: 0, flame: o === null ? 5 : flameOf(lit), energy: -1, lit, beacons: act - 1, waiting: 0, beacon: beacon ? 1 : 0, alive: lit > 0 || last === null ? 1 : 0 };
+}
+
 const TIERS: Readonly<Record<string, number>> = { normal: 0, elite: 1, boss: 2 };
 
 export function moodOf(o: Observation & { readonly lantern: Lantern }, v: View["encounter"]): Mood | null {
@@ -32,6 +48,7 @@ export function moodOf(o: Observation & { readonly lantern: Lantern }, v: View["
   const fight = game.content.cases[enc.case.id];
   const act = fight?.act ?? o.run.act;
   return {
+    page: PAGE.fight, beacon: 0, alive: 1,
     act, tier: TIERS[fight?.tier ?? "normal"] ?? 0,
     flame: (v?.statuses ?? enc.statuses)["grit"] ?? 0,
     energy: v === null || v.turn === 0 ? -1 : v.energy,
@@ -51,7 +68,7 @@ export const eclipseOf = (act: number, tier: number): number => (act < 3 ? 0 : t
 /** The beacon's own moment, in ms from the fall of its keeper: the wick, the beam coming round, the fog going. */
 export const BEACON = { wick: 350, beam: 800, sweep: 2600, fog: 1200, all: 3400 } as const;
 /** What the lantern does as a fight ends: it settles for the crossing, or gutters and goes out. */
-export const AFTER_MS = 850;
+export const AFTER_MS = 480;
 /** A lost fight's end: every light goes out, last the moon, and the foes' eyes are left. */
 export const LOST_MS = 1700;
 
@@ -82,6 +99,10 @@ export const say = {
   again: (card: string | null, hits: number) => `again:${card ?? ""}:${hits}`,
   /** What was set to come last turn comes: `hits` blows of it. */
   later: (hits: number) => `later::${hits}`,
+  /** A foe swallows `n` cards. */
+  gulp: (n: number) => `gulp:${n}`,
   /** The fight is won with the wick alight, or without; it is lost; its beacon is lit, by itself or by the lantern's lights. */
   kept: "lantern:kept", spent: "lantern:out", lost: "sky:dark", beacon: "sky:beacon", given: "sky:beacon:given",
+  /** A foe goes down with the blow just struck (fell.ts). */
+  fells: "fells",
 } as const;

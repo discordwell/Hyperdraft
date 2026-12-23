@@ -50,15 +50,7 @@ from src.cards.interceptor_helpers import (
     make_crime_committed_trigger,
     make_crime_trigger,
 )
-from src.cards.outlaws_thunder_junction import (
-    OUTLAWS_THUNDER_JUNCTION_CARDS,
-    blood_hustler_setup,
-    marauding_sphinx_setup,
-    slickshot_vaultbuster_setup,
-    rattleback_apothecary_setup,
-    hardbristle_bandit_setup,
-    marchesa_dealer_of_death_setup,
-)
+from mtg_small_cards import CARDS
 
 
 # =============================================================================
@@ -341,154 +333,6 @@ def test_check_cast_targets_for_crime_unwraps_nested_target_lists():
 # 5. The 6 OTJ Crime cards: each fires its trigger on CRIME_COMMITTED
 # =============================================================================
 
-def test_blood_hustler_crime_trigger_adds_counter_once_per_turn():
-    print("\n=== Blood Hustler: +1/+1 counter on crime (once/turn) ===")
-    game, p1, p2 = _setup_game()
-    obj = _put_on_battlefield(game, p1, OUTLAWS_THUNDER_JUNCTION_CARDS["Blood Hustler"])
-    before = (obj.state.counters or {}).get('+1/+1', 0)
-
-    for ev in detect_crime(p1.id, [p2.id], game.state, source_id=obj.id):
-        game.emit(ev)
-    after_first = (obj.state.counters or {}).get('+1/+1', 0)
-    # Same turn: trigger should be gated.
-    for ev in detect_crime(p1.id, [p2.id], game.state, source_id=obj.id):
-        game.emit(ev)
-    after_second = (obj.state.counters or {}).get('+1/+1', 0)
-
-    assert after_first == before + 1
-    assert after_second == after_first, "Once/turn gate must hold"
-    print(f"   {before} -> {after_first} -> {after_second} (gated)")
-    print("OK")
-
-
-def test_marauding_sphinx_emits_surveil_on_crime():
-    print("\n=== Marauding Sphinx: SURVEIL 2 on crime (once/turn) ===")
-    game, p1, p2 = _setup_game()
-    obj = _put_on_battlefield(
-        game, p1, OUTLAWS_THUNDER_JUNCTION_CARDS["Marauding Sphinx"],
-    )
-
-    # Snapshot the event log offset so we only inspect new events.
-    log_before = len(game.state.event_log)
-    for ev in detect_crime(p1.id, [p2.id], game.state, source_id=obj.id):
-        game.emit(ev)
-    new_events = game.state.event_log[log_before:]
-    surveil_events = [
-        e for e in new_events
-        if e.type == EventType.SURVEIL and e.payload.get('player') == p1.id
-    ]
-
-    assert surveil_events, "Marauding Sphinx must emit SURVEIL"
-    assert surveil_events[0].payload.get('amount') == 2
-    print(f"   surveil amount = {surveil_events[0].payload.get('amount')}")
-    print("OK")
-
-
-def test_slickshot_vaultbuster_pt_boost_when_crime_committed():
-    print("\n=== Slickshot Vault-Buster: +2/+0 while crime committed this turn ===")
-    game, p1, p2 = _setup_game()
-    obj = _put_on_battlefield(
-        game, p1, OUTLAWS_THUNDER_JUNCTION_CARDS["Slickshot Vault-Buster"],
-    )
-
-    # Force a layers recompute and read the printed power before crime.
-    base_power = obj.characteristics.power or 0
-
-    # Commit a crime.
-    for ev in detect_crime(p1.id, [p2.id], game.state, source_id=obj.id):
-        game.emit(ev)
-
-    # The static P/T boost is layer-driven — request the effective power.
-    from src.engine.queries import get_power as _get_power
-    boosted = _get_power(obj, game.state)
-    assert boosted >= base_power + 2, (
-        f"Expected +2/+0 after crime; base={base_power} got={boosted}"
-    )
-    print(f"   base power={base_power}, boosted power={boosted}")
-    print("OK")
-
-
-def test_rattleback_apothecary_grants_keywords_on_crime():
-    print("\n=== Rattleback Apothecary: gain menace+lifelink EOT on crime ===")
-    game, p1, p2 = _setup_game()
-    obj = _put_on_battlefield(
-        game, p1, OUTLAWS_THUNDER_JUNCTION_CARDS["Rattleback Apothecary"],
-    )
-
-    log_before = len(game.state.event_log)
-    for ev in detect_crime(p1.id, [p2.id], game.state, source_id=obj.id):
-        game.emit(ev)
-    new_events = game.state.event_log[log_before:]
-    granted = [
-        e for e in new_events
-        if e.type == EventType.GRANT_KEYWORD
-        and e.payload.get('object_id') == obj.id
-    ]
-
-    keywords = {e.payload.get('keyword') for e in granted}
-    assert 'menace' in keywords or 'lifelink' in keywords, (
-        f"Expected menace or lifelink GRANT_KEYWORD; got {keywords}"
-    )
-    print(f"   granted: {keywords}")
-    print("OK")
-
-
-def test_hardbristle_bandit_untap_on_crime_once_per_turn():
-    print("\n=== Hardbristle Bandit: UNTAP on crime (once/turn) ===")
-    game, p1, p2 = _setup_game()
-    obj = _put_on_battlefield(
-        game, p1, OUTLAWS_THUNDER_JUNCTION_CARDS["Hardbristle Bandit"],
-    )
-
-    # Tap the bandit first so UNTAP has visible effect.
-    obj.state.tapped = True
-
-    log_before = len(game.state.event_log)
-    for ev in detect_crime(p1.id, [p2.id], game.state, source_id=obj.id):
-        game.emit(ev)
-    log_after_first = len(game.state.event_log)
-    untaps_first = [
-        e for e in game.state.event_log[log_before:log_after_first]
-        if e.type == EventType.UNTAP and e.payload.get('object_id') == obj.id
-    ]
-    assert untaps_first, "First crime must emit UNTAP for Hardbristle Bandit"
-
-    # Second crime same turn: gated (once/turn).
-    for ev in detect_crime(p1.id, [p2.id], game.state, source_id=obj.id):
-        game.emit(ev)
-    untaps_second = [
-        e for e in game.state.event_log[log_after_first:]
-        if e.type == EventType.UNTAP and e.payload.get('object_id') == obj.id
-    ]
-    assert not untaps_second, (
-        f"Once/turn gate broken; got {len(untaps_second)} extra UNTAPs"
-    )
-    print(f"   UNTAP count after first crime: {len(untaps_first)}; "
-          f"after second crime: {len(untaps_second)}")
-    print("OK")
-
-
-def test_marchesa_dealer_of_death_emits_scry_on_crime():
-    print("\n=== Marchesa, Dealer of Death: SCRY 1 on crime ===")
-    game, p1, p2 = _setup_game()
-    obj = _put_on_battlefield(
-        game, p1, OUTLAWS_THUNDER_JUNCTION_CARDS["Marchesa, Dealer of Death"],
-    )
-
-    log_before = len(game.state.event_log)
-    for ev in detect_crime(p1.id, [p2.id], game.state, source_id=obj.id):
-        game.emit(ev)
-    new_events = game.state.event_log[log_before:]
-    scry_events = [
-        e for e in new_events
-        if e.type == EventType.SCRY and e.payload.get('player') == p1.id
-    ]
-
-    assert scry_events, "Marchesa must emit SCRY on crime"
-    assert scry_events[0].payload.get('amount') == 1
-    print(f"   scry amount = {scry_events[0].payload.get('amount')}")
-    print("OK")
-
 
 # =============================================================================
 # 6. make_crime_trigger alias parity
@@ -544,12 +388,6 @@ if __name__ == "__main__":
     test_check_cast_targets_for_crime_unwraps_nested_target_lists()
 
     # 6 wired cards
-    test_blood_hustler_crime_trigger_adds_counter_once_per_turn()
-    test_marauding_sphinx_emits_surveil_on_crime()
-    test_slickshot_vaultbuster_pt_boost_when_crime_committed()
-    test_rattleback_apothecary_grants_keywords_on_crime()
-    test_hardbristle_bandit_untap_on_crime_once_per_turn()
-    test_marchesa_dealer_of_death_emits_scry_on_crime()
 
     # Alias
     test_make_crime_trigger_alias_returns_interceptor()

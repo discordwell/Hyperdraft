@@ -217,7 +217,7 @@ describe("the controls the turn offers", () => {
     const t = turnOf(grabbedByTheGreedygut())!;
     expect(t.sticker).toBe(END.ride);
     expect(t.ends.map((e) => e.kind)).toEqual(["land", "ride"]);
-    expect(t.ends.find((e) => e.kind === "ride")!.words).toContain("You tear loose");
+    expect(t.ends.find((e) => e.kind === "ride")!.words).toMatch(/You drag him along|You tear loose/); // the first: what this fight's place makes of a ride out of his hold
     const whistled = edit(game, troopersWithALine(), (es) => {
       lineIn(game, es.state).whistled = true;
     });
@@ -284,8 +284,8 @@ describe("the slice", () => {
     const s = troopersWithALine();
     const inHand = read(game, s).enc.piles.hand[0]!.uid as number;
     const local = slice.update(slice.init(), { t: "aim", card: inHand }, null);
-    expect(local).toEqual({ aim: inHand, rest: null, scene: 0, said: null, answer: null, seam: null });
-    expect(slice.cancel!(local)).toEqual({ aim: null, rest: null, scene: 0, said: null, answer: null, seam: null });
+    expect(local).toEqual({ aim: inHand, rest: null, scene: 0, said: null, seam: null });
+    expect(slice.cancel!(local)).toEqual({ aim: null, rest: null, scene: 0, said: null, seam: null });
     expect(slice.cancel!(slice.init())).toBeNull();
     const obs = engine.observe(s);
     expect(slice.onSettle!(obs, local).aim).toBe(inHand);
