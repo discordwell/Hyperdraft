@@ -144,7 +144,7 @@ export function FxLayer(props: FxLayerProps) {
           const { r, pace } = it.own, { Draw } = props.numbers;
           return (
             <div key={it.id} data-fx="pop" data-fx-of={it.of} data-fx-who={it.who} data-fx-still={it.still ? "true" : undefined} style={{ position: "absolute", left: r.x, top: r.y, width: r.w, height: r.h }}>
-              <Draw of={it.of} n={it.n} w={r.w} h={r.h} age={(t - it.from) / pace} left={(it.until - t) / pace} still={it.still} />
+              <Draw who={it.who} of={it.of} n={it.n} w={r.w} h={r.h} age={(t - it.from) / pace} left={(it.until - t) / pace} still={it.still} />
             </div>
           );
         }

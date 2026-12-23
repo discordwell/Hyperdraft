@@ -167,17 +167,26 @@ function readStep(raw: Json): CageStep | string {
 /** Whether an enemy stands aside (types.ts `ThingData.aside`): the cage never reads it. */
 const readThingAside = (def: EnemyDef): boolean => parseThing(def.mech?.[CAGE])?.aside === true;
 
-/** An enemy's `mech.cage`, or null where it does not parse. */
-export function parseThing(raw: unknown): ThingData | null {
-  const r = readThing(raw as Json | undefined);
-  return typeof r === "string" ? null : r;
+/** `read`, once for each record: content never changes, and a page asks for the same few things and rooms hundreds of times (2026-12-23). */
+function readOnce<T extends object>(read: (raw: Json | undefined) => T | string): (raw: unknown) => T | null {
+  const kept = new WeakMap<object, T | null>();
+  return (raw) => {
+    const known = typeof raw === "object" && raw !== null ? kept.get(raw) : undefined;
+    if (known !== undefined) return known;
+    const r = read(raw as Json | undefined);
+    const got = typeof r === "string" ? null : r;
+    if (typeof raw === "object" && raw !== null) kept.set(raw, got);
+    return got;
+  };
 }
 
+/** An enemy's `mech.cage`, or null where it does not parse. */
+export const parseThing = readOnce<ThingData>(readThing);
+
 /** A card's `mech.cage`, or null where it does not parse. */
-export function parseCard(raw: unknown): CardData | null {
-  const r = readCard(raw as Json | undefined);
-  return typeof r === "string" ? null : r;
-}
+export const parseCard = readOnce<CardData>(readCard);
+
+const parseCase = readOnce<CaseData>(readCase);
 
 const enemiesOf = (game: Game): Readonly<Record<string, EnemyDef | undefined>> => game.content.enemies as Readonly<Record<string, EnemyDef | undefined>>;
 const casesOf = (game: Game): Readonly<Record<string, CaseDef | undefined>> => game.content.cases as Readonly<Record<string, CaseDef | undefined>>;
@@ -193,11 +202,11 @@ export function cardDataOf(game: Game, card: CardDef): CardData | null {
   return card.type === "junk" || game.content.cards[card.id] === undefined ? null : parseCard(card.mech?.[CAGE]);
 }
 
+const NO_CASE: CaseData = {};
 /** A case's cage data in this game: an empty record for a case with none, or that the game lacks, or whose data does not parse. */
 export function caseDataOf(game: Game, caseId: CaseId | string): CaseData {
   const c = casesOf(game)[caseId];
-  const r = c === undefined ? {} : readCase(c.mech?.[CAGE]);
-  return typeof r === "string" ? {} : r;
+  return (c === undefined ? null : parseCase(c.mech?.[CAGE])) ?? NO_CASE;
 }
 
 /** How much harder each key on the Doorman's ring makes his hits than the key before (types.ts `ThingData.ring`), in a room where he has one; 0 in any other. */
@@ -255,12 +264,6 @@ export function hidersIn(game: Game, caseId: CaseId | string): ReadonlySet<strin
 }
 
 /**
- * Each trophy's key with its content id, made on the first read and kept: `trophyId` checks the id's spelling every
- * time it is called, and the rules read the run's trophies on every rule (index.ts `ruleCtx`). A profile of the wiki's
- * simulated fights (2026-12-20) had about two thirds of a fight's time here, making the same ids again.
- */
-let trophyIds: readonly (readonly [TrophyKey, string])[] | null = null;
-/**
  * The run's row the run stands on, which a cell is chalked with (types.ts `Cell`): every row of the acts before this one,
  * each act's boss on a row of its own, then the plan's row plus one; 0 off the plan. Regression (a first-time player,
  * 2026-12-22): the boss of an act and the first fight of the next stood on one row, so that fight's page added his cell
@@ -278,10 +281,9 @@ let lastTrophies: { readonly of: string; readonly held: Trophies } | null = null
 export function trophiesOf(es: Pick<EncSim, "run">): Trophies {
   const of = es.run.relics.join(" ");
   if (lastTrophies?.of === of) return lastTrophies.held;
-  trophyIds ??= TROPHY_KEYS.map((k) => [k, trophyId(k)] as const);
   const held = new Set<string>(es.run.relics);
   const out = {} as Record<TrophyKey, boolean>;
-  for (const [k, id] of trophyIds) out[k] = held.has(id);
+  for (const k of TROPHY_KEYS) out[k] = held.has(trophyId(k));
   lastTrophies = { of, held: out };
   return out;
 }

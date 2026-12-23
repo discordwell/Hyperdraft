@@ -50,7 +50,7 @@ import { bodyKind, slamOf, type BodyKind } from "./skin/foe-bodies.ts";
 import { ENTERS_SOUND, type LandsSound, LANDS_SOUND } from "../audio/kinds.ts";
 import { FIRST_NAMES } from "./skin/names.ts";
 import { ANSWERS, BURSTS, BURSTS_MS, FLEES, FLEES_MS, FOE_ACTS, FOE_LEAD, RUNS_OFF, RUNS_OFF_MS, SEAMS, UNLOCKS, foeActOf } from "./skin/foe-acts.ts";
-import { INTO_THE_LIGHT, LIGHT_FALLS, LIGHT_FULL, ROOM_OPENS, STANDS_EMPTY, UNFOLDS } from "./room-door.ts";
+import { INTO_THE_LIGHT, LIGHT_FALLS, LIGHT_FULL, ROOM_OPENS, STANDS_EMPTY, UNFOLDS, WALKS_OFF } from "./room-door.ts";
 import { LAST_DOOR, THUMB_AT, THUMB_MS, WON_SOUND, lastDoor, slamFor, wonAct } from "./last-door.ts";
 import type { LastDoor } from "./last-door.ts";
 import { CHANGES, KEYS_AT, SPEAKS, STANDS_SHUT, SWELLS, SWINGS } from "./unlocks.ts";
@@ -61,7 +61,7 @@ import { GREY_MAN } from "./all-along.ts";
 import { CLOSES_ON } from "./script-lines.ts";
 import { scriptBeats } from "./script-stage.tsx";
 import { stopBeats } from "./stops.ts";
-import { ACT_LEAD, ACT_MS, CHASE, CHASE_MS, DOOR, DOOR_WINS, FALLS, FALLS_MS, WON, actNamed, goesTo, staying } from "./skin/acts.ts";
+import { ACT_LEAD, ACT_MS, CHASE, CHASE_MS, DOOR, DOOR_WINS, FALLS, FALLS_MS, LEAVES, WON, actNamed, goesTo, staying } from "./skin/acts.ts";
 import { LANDS } from "./skin/motions.ts";
 
 type At = Parameters<CueTable<Shape>["beats"]>[1];
@@ -197,7 +197,7 @@ function roomComes(who: FigureId, def: string, at: At): readonly Beat[] | null {
 }
 
 /** On the script's last turn, from one of them to the next, and with none left, him and Ruth alone in the room before the page turns, in ms at Normal. */
-const GOING = { first: 260, next: 360, quiet: 1500 } as const;
+export const GOING = { first: 260, next: 360, quiet: 1500 } as const;
 /**
  * A spider goes out of the world as the script ends (2026-12-23; skin/room-acts.ts `goesOut`): one after another from the
  * end of the line, each heard a little higher than the one before. Regression: each was there in one picture and gone in the next,
@@ -579,8 +579,8 @@ export const blowForce = (n: number): number => Math.min(1, 0.2 + Math.max(0, n 
 const lands = (sound: "hit.beast" | "fright.land", force: number, own: boolean, after = 0): readonly Beat[] =>
   struck(sound, force).slice(own ? 0 : 1).map((x, i) => ({ beat: "sound", ...x, ...(own && i === 0 ? { instead: true as const } : {}), ...(after === 0 ? {} : { after }) }));
 
-/** A landing's pop, and its `panic` stamp where it ran past the nerve. `over`: whom the blow was aimed at, where this one stepped in front. */
-const popOf = (l: Landing, at: At, over: number | null = null, heard: Heard | null = null, force = 0): readonly Beat[] => [{ beat: "hit", who: thingFigure(l.uid), amount: l.amount, blocked: false, by: null, ...(force === 0 ? {} : { force }), ...(over === null ? {} : { over: thingFigure(over) }), ...heard }, ...(l.panic > 0 ? stampOn(thingFigure(l.uid), "panic", at) : [])];
+/** A landing's pop, and the push's stamp where it ran past what the thing breaks at. `over`: whom the blow was aimed at, where this one stepped in front. */
+const popOf = (l: Landing, at: At, over: number | null = null, heard: Heard | null = null, force = 0): readonly Beat[] => [{ beat: "hit", who: thingFigure(l.uid), amount: l.amount, blocked: false, by: null, ...(force === 0 ? {} : { force }), ...(over === null ? {} : { over: thingFigure(over) }), ...heard }, ...(l.panic > 0 ? stampOn(thingFigure(l.uid), "push", at) : [])];
 
 /** The setting out for a blow, in place of its beat's own sound: the heavier the blow to come (`force`), the lower and louder. */
 const rush = (sound: BeastSound, force: number): Beat => ({ beat: "sound", sound, instead: true, rate: 1.12 - 0.3 * force, gain: 4 * (force - 1) });
@@ -759,6 +759,13 @@ function noneLater(cue: EventCue, is: (e: BeastEvent) => boolean): boolean {
   const all = cue.within[0] === undefined ? [] : flat(cue.within[0]);
   return !all.slice(all.indexOf(cue.event) + 1).some(is);
 }
+/**
+ * Whether a won fight's end is the run's (2026-12-23, asked for so): what ended it is seen, then it is quiet, and then the
+ * ending comes with its own sound. No page pays for that fight, so no till and no coin is heard, and no win before the run's.
+ */
+const wonRun = (cue: EventCue): boolean => cue.within.some((b) => b.block === "encounterEnd" && flat(b).some((e) => e.e === "runEnded" && e.result === "won"));
+/** He walks away from the open door, which stays open: his steps, the light on the empty floor, and the page turns. */
+const walksOff = (at: At): readonly Beat[] => at.level === "off" ? [] : [{ beat: "pose", who: HERO, pose: LEAVES, as: "play", ms: WALKS_OFF.ms }, { beat: "sound", sound: "room.left", after: WALKS_OFF.turns + 145 }, { beat: "hold", ms: WALKS_OFF.over, press: "over" }];
 /** The fight is won, and the stillness after its last door over: he turns to the lens and does what the fight gave him to do, and the win is heard with it (last-door.ts `wonAct`). */
 function wonBeats(at: At): readonly Beat[] {
   const last = lastFor(at);
@@ -860,7 +867,7 @@ const CAGE_BEATS: { readonly [K in CageEvent]: (e: Mech, cue: EventCue, at: At) 
     const before = earlier(cue);
     const chase = at.level !== "off" && !before.some((x) => isCage(x, "ran")) ? [{ beat: "pose", who: HERO, pose: CHASE, as: "play", ms: CHASE_MS, at: [thingFigure(foe)] } as const] : [];
     const panicked = before.some((x) => isCage(x, "panicked") && foeOf(x) === foe);
-    return [...chase, { beat: "pose", who: thingFigure(foe), ...(at.level === "off" ? { pose: "hit" } : { pose: FLEES, as: "hit", ms: FLEES_MS }) }, ...stampOn(thingFigure(foe), panicked ? "runs" : "exact", at)];
+    return [...chase, { beat: "pose", who: thingFigure(foe), ...(at.level === "off" ? { pose: "hit" } : { pose: FLEES, as: "hit", ms: FLEES_MS }) }, ...stampOn(thingFigure(foe), panicked ? "runs" : "into", at)];
   },
   // What a thing does by a rule of its own (mechanics/cage/foes): the mark it wore before it, stamped on what it touches.
   sign: (e, cue, at) => {
@@ -965,9 +972,9 @@ const CAGE_BEATS: { readonly [K in CageEvent]: (e: Mech, cue: EventCue, at: At) 
   megaphoneHit: () => [],
   spareKey: () => [],
   // The till, once the win is heard (`PAYS`).
-  paid: () => [{ beat: "sound", sound: "cash.register", after: PAYS.till }],
-  paidMixed: () => [{ beat: "sound", sound: "cash.double", after: PAYS.till }],
-  paidRungs: () => [{ beat: "sound", sound: "cash.register", after: PAYS.till }],
+  paid: (_e, cue) => (wonRun(cue) ? [] : [{ beat: "sound", sound: "cash.register", after: PAYS.till }]),
+  paidMixed: (_e, cue) => (wonRun(cue) ? [] : [{ beat: "sound", sound: "cash.double", after: PAYS.till }]),
+  paidRungs: (_e, cue) => (wonRun(cue) ? [] : [{ beat: "sound", sound: "cash.register", after: PAYS.till }]),
   idle: () => [],
 };
 
@@ -1057,8 +1064,9 @@ function cardBeats(e: Of<"cardMoved">, cue: EventCue, at: At): readonly Beat[] {
   return [{ beat: "card", uid: e.card, from, to }, ...(to === ZONE.wall ? [{ beat: "sound", sound: "card.discard", instead: true } as const] : [])];
 }
 
-/** As the turn ends, each card played (`CageTurn.played`, the step's first observation) flies from `played` to the discard pile, where it went. */
+/** As the turn ends, each card played (`CageTurn.played`, the step's first observation) flies from `played` to the discard pile, where it went; the last turn of a run ends on its ending, which no card crosses. */
 function turnEndBeats(at: At): readonly Beat[] {
+  if (at.obs?.screen.view === "over") return [];
   const before = at.before;
   const pile = before?.screen.view === "encounter" ? new Set(before.screen.discard.map((c) => c.uid as number)) : new Set<number>();
   // The one in a machine comes out of its right booth instead (signs.tsx `ComesOut`), whatever becomes of it.
@@ -1225,8 +1233,9 @@ function eventBeats(cue: EventCue, at: At): readonly Beat[] {
       if (e.how === "fled" && standing(e.enemy as number, at)?.def?.id === BOSSES_LATER.enemies.spider) return fallsApart(e.enemy as number, cue, at);
       // Ruth sits there until the page turns, with every spider gone or in its cell: she and her desk slid off to the right before the ending.
       if (standing(e.enemy as number, at)?.def?.id === BOSSES_LATER.enemies.terminal) return [hold(GOING.quiet, at)];
-      if (e.how === "fled" && standing(e.enemy as number, at)?.def?.id !== BOSSES_LATER.enemies.door) return runsOut(e.enemy as number, cue, at);
-      return [{ beat: "defeat", who: thingFigure(e.enemy as number), how: e.how === "fled" ? "flee" : "fall", weight: weightOf(thingFigure(e.enemy as number), at) }];
+      if (e.how === "fled" && standing(e.enemy as number, at)?.def?.id === BOSSES_LATER.enemies.door) return walksOff(at);
+      if (e.how === "fled") return runsOut(e.enemy as number, cue, at);
+      return [{ beat: "defeat", who: thingFigure(e.enemy as number), how: "fall", weight: weightOf(thingFigure(e.enemy as number), at) }];
     }
     case "cardMoved":
       return cardBeats(e, cue, at);
@@ -1243,8 +1252,10 @@ function eventBeats(cue: EventCue, at: At): readonly Beat[] {
     case "gold":
       if (e.delta < 0) return [{ beat: "sound", sound: "coins.out" }];
       // Prize money that comes in: with what a won fight pays, behind the till.
-      return e.delta > 0 ? [{ beat: "sound", sound: "coins.in", ...(cue.within.some((b) => b.block === "encounterEnd") ? { after: PAYS.coins } : {}) }] : [];
+      return e.delta > 0 && !wonRun(cue) ? [{ beat: "sound", sound: "coins.in", ...(cue.within.some((b) => b.block === "encounterEnd") ? { after: PAYS.coins } : {}) }] : [];
     case "encounterEnded":
+      // The page turns to the ending as the run is won, which is its sound.
+      if (wonRun(cue)) return [];
       // The win is heard as he puts his thumb up (`wonBeats`), or with the page where the fight ends without that.
       return [{ beat: "cut" }, ...(e.result === "victory" && lastFor(at) === null ? [{ beat: "sound", sound: "fight.won" } as const] : [])];
     case "encounterStarted": {

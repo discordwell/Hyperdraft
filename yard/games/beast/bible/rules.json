@@ -3,7 +3,7 @@
     {
       "id": "cage.nerve",
       "by": "cage",
-      "text": "A thing's nerve is how much Fright it takes before it runs. Nothing is killed, and Fright falls only when the cage is calmed or bursts, a thing gets out some other way, or a thing's own rule or move takes it off.",
+      "text": "A thing breaks once its Fright reaches the number shown on it, and runs. Nothing is killed, and Fright falls only when the cage is calmed or bursts, a thing gets out some other way, or a thing's own rule or move takes it off.",
       "kind": "behaviour",
       "examples": [
         "past-nerve"
@@ -21,7 +21,7 @@
     {
       "id": "cage.panic",
       "by": "cage",
-      "text": "Fright past a thing's nerve is panic. In the cage every point of it pushes the bars one harder. Calming the cage takes it off: Duck leaves each thing half its panic, rounded down, and any other calm leaves none on what it calms.",
+      "text": "Fright past what a thing breaks at is extra push: in the cage every point of it pushes the bars one harder. Calming the cage takes it off: Duck leaves each thing half its extra push, rounded down, and any other calm leaves none on what it calms.",
       "kind": "exact",
       "examples": [
         "panic-duck",
@@ -75,7 +75,7 @@
     {
       "id": "cage.loud",
       "by": "cage",
-      "text": "When a card has done its act, everything not shut in takes its Loud number as Fright, in the cage or out, its own target too. Some things do not hear it, and it says when on them. A quiet card frightens nothing. A noise that makes no panic frightens a thing as far as its nerve, and no further.",
+      "text": "When a card has done its act, everything not shut in takes its Loud number as Fright, in the cage or out, its own target too. Some things do not hear it, and it says when on them. A quiet card frightens nothing. A noise that brings no extra push frightens a thing until it breaks, and no further.",
       "kind": "behaviour",
       "examples": [
         "loud-everything"
@@ -84,7 +84,7 @@
     {
       "id": "cage.run-in",
       "by": "cage",
-      "text": "A thing runs into the cage the moment its Fright reaches its nerve, after the card that did it. Some wait, and some go along with another, whatever their Fright, and it says so on them. No card can aim at a thing in the cage.",
+      "text": "A thing runs into the cage the moment it breaks, after the card that did it. Some wait, and some go along with another, whatever their Fright, and it says so on them. No card can aim at a thing in the cage.",
       "kind": "exact",
       "examples": [
         "run-in"
@@ -106,7 +106,7 @@
     {
       "id": "cage.short",
       "by": "cage",
-      "text": "If the bars are short, you choose. Hold the door: you lose 2 health for each bar short, which Block does not stop, and the door shuts; this is not offered when it would end the run or keep nobody in. Or let the cage burst: everything in it gets out at half its nerve, rounded down, with no panic, Cornered. On the things' turn, each hit of a thing that got out breaks a bar for each point first, and only what the bars do not take reaches you. Bars it does not break stay up.",
+      "text": "If the bars are short, you choose. Hold the door: you lose 2 health for each bar short, which Block does not stop, and the door shuts; this is not offered when it would end the run or keep nobody in. Or let the cage burst: everything in it gets out at half the Fright it breaks at, rounded down, with no extra push, Cornered. On the things' turn, each hit of a thing that got out breaks a bar for each point first, and only what the bars do not take reaches you. Bars it does not break stay up.",
       "kind": "exact",
       "examples": [
         "hold-door",
@@ -132,7 +132,7 @@
     {
       "id": "cage.out",
       "by": "cage",
-      "text": "Some things get out without a burst, or let another out, and each says so on it. What gets out that way is loose at half its nerve, or at the Fright it had if that is less, with no panic, and it is not Cornered for it. A thing gets out that way twice in a fight at most.",
+      "text": "Some things get out without a burst, or let another out, and each says so on it. What gets out that way is loose at half the Fright it breaks at, or at the Fright it had if that is less, with no extra push, and it is not Cornered for it. A thing gets out that way twice in a fight at most.",
       "kind": "exact",
       "examples": [
         "slips-out"
@@ -275,7 +275,7 @@
     {
       "id": "dare.bet",
       "by": "dare",
-      "text": "A dare card bets on the next door you shut: that it holds a number of things or more, that the bars hold it with only a few to spare, or that no panic is in the cage as it shuts. It is used up when played.",
+      "text": "A dare card bets on the next door you shut: that it holds a number of things or more, that the bars hold it with only a few to spare, or that no extra push is in the cage as it shuts. It is used up when played.",
       "kind": "behaviour",
       "examples": [
         "dare-met",
@@ -310,7 +310,7 @@
     {
       "id": "dare.won",
       "by": "dare",
-      "text": "Won, a dare pays 5 prize money for each thing it bets on, 15 for a bet on bars to spare, or 10 for a bet on no panic. Some also put 14 bars up as your next fight starts.",
+      "text": "Won, a dare pays 5 prize money for each thing it bets on, 15 for a bet on bars to spare, or 10 for a bet on no extra push. Some also put 14 bars up as your next fight starts.",
       "kind": "exact",
       "examples": [
         "dare-met",

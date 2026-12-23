@@ -907,6 +907,26 @@ export const fallenOf = (m: Pick<Model, "obs" | "shown">): readonly Fallen[] => 
 const FALLEN_FLOOR = boxFor({ w: 1440, h: 900 });
 
 /**
+ * Who has run into the cage once the step is over, as soon as the first of them runs; null while none does. The plates take
+ * the row they end in then and stand still in it while the bodies run (2026-12-23, asked for so). Regression (filmed): with
+ * several running at once the plates slid over each other for 1.6 s and none could be read.
+ */
+function runsTo(m: Pick<Model, "obs" | "shown" | "told">): readonly number[] | null {
+  const ran = m.told?.ran ?? [];
+  if (ran.length === 0) return null;
+  const now = encounterOf(m.obs), here = now !== null && now.case.id === encounterOf(pageObs(m))?.case.id;
+  return [...new Set([...ran, ...(here ? cageOf(m.obs)!.things.filter((x) => x.inCage).map((x) => x.uid) : [])])];
+}
+/**
+ * What the plates do that is not in their places: they do not ride along with whoever runs in (the shell's `carryParts`), and
+ * his own signs go with him as he walks away from the last door (2026-12-23). Null most of the time.
+ */
+export function platesRule(m: Pick<Model, "told">): string | null {
+  if (m.told?.gate === "leaves") return `[data-plate-of="${HERO}"],[data-region="cage-counts"]{opacity:0!important;transition:opacity .4s}`;
+  return (m.told?.ran.length ?? 0) === 0 ? null : '[data-plate-owner="enemy"]{translate:none!important}';
+}
+
+/**
  * The layout of the model's fight in a dress (none: the whole page under a plain bar), or null off a fight. A
  * phone's fallen are laid clear of what stands on the reference floor and carried to this one by their shares of the
  * stage, so a body moves with the window as the fighters do (fallen.tsx `fallenShares`).
@@ -914,8 +934,9 @@ const FALLEN_FLOOR = boxFor({ w: 1440, h: 900 });
 export function layoutWith(dress: Dress | null): LayoutOf {
   const lay = laidIn(dress);
   return (m, box) => {
-    const l = lay(m, box) as FightLayout | null;
-    const he = changing(m);
+    const stand = lay(m, box) as FightLayout | null;
+    const he = changing(m), ends = runsTo(m);
+    const l = stand === null || ends === null ? stand : { ...stand, lines: (lay({ ...m, told: { ...m.told!, ran: ends } }, box) as FightLayout).lines };
     // The cage is as tall as what is in it, and a boss's cell sets out as tall as it stood (`carriedOff`).
     if (l !== null && carriedOff(m)) return { ...l, stood: (lay({ ...m, told: { ...m.told!, won: undefined } }, box) as FightLayout).cage };
     const own = ownKey(m);
@@ -1112,8 +1133,9 @@ export function sceneWith(dress: Dress | null): SceneOf {
     // He goes up the floor to the open door and into it (`room-light.tsx` has its light), and what is in there is folded up till the light falls.
     const way = m.told?.gate === "goes" ? l.stands.get(thingFigure(stood(m, BOSSES_LATER.enemies.door) ?? -1)) : undefined;
     if (way !== undefined) figures[0] = { ...figures[0]!, feet: { ...local(way.feet), y: local(way.feet).y + 2 }, height: IN_THE_DOOR * way.height };
-    const door = l.stands.get(ROOM_DOOR);
-    if (door !== undefined && !figures.some((f) => f.art === ROOM_DOOR_ART)) figures.splice(1, 0, { id: ROOM_DOOR, art: stanced(ROOM_DOOR_ART, "closed"), faces: "left", feet: local(door.feet), height: door.height, weight: "medium", kind: "bystander", dark: false });
+    // Walked away from, it stays open behind him. Regression (filmed, 2026-12-23): it shut, and the ending says he left it open.
+    const door = l.stands.get(ROOM_DOOR), open = enc.enemies.find((e) => (e.enemy as string) === BOSSES_LATER.enemies.door);
+    if (door !== undefined && !figures.some((f) => f.art === ROOM_DOOR_ART)) figures.splice(1, 0, { id: open === undefined ? ROOM_DOOR : thingFigure(open.uid as unknown as number), art: open === undefined ? stanced(ROOM_DOOR_ART, "closed") : ROOM_DOOR_ART, faces: "left", feet: local(door.feet), height: door.height, weight: "medium", kind: "bystander", dark: false });
     figures.push(...fallenFigures(fallenOf(m), l));
     const stored = cageOf(o)?.stored;
     if (stored !== undefined) figures.splice(1, 0, ...asleepInside(stored, { x: l.cage.x - l.stage.x, w: l.cage.w }, hero.feet.y - l.stage.y, hero.height));
@@ -1389,9 +1411,9 @@ const WORD_GLYPH: Readonly<Record<string, { readonly glyph: GlyphName; readonly 
   drawByHype: { glyph: "draw", per: "hype", as: "every" },
   // The answer the owner asked to see (LN153): its own glyph, alone where it takes all the panic (its number is 0). Duck
   // leaves half (LN743), and its half stands beside the glyph.
-  calm: { glyph: "calm", per: "panic", as: "share" },
-  barsByCalm: { glyph: "bars", per: "panic", as: "share" },
-  drawByCalm: { glyph: "draw", per: "panic", as: "every" },
+  calm: { glyph: "calm", per: "push", as: "share" },
+  barsByCalm: { glyph: "bars", per: "push", as: "share" },
+  drawByCalm: { glyph: "draw", per: "push", as: "every" },
   spook: { glyph: "spooked", bare: true },
   star: { glyph: "starstruck", bare: true },
   prize: { glyph: "gift", bare: true },
@@ -1423,7 +1445,7 @@ const WORD_GLYPH: Readonly<Record<string, { readonly glyph: GlyphName; readonly 
   hypeByNoise: { glyph: "hype", per: "noise", as: "share" },
   premiere: { glyph: "scare", per: "hype" },
   blockByHype: { glyph: "block", per: "hype" },
-  mosh: { glyph: "scare", per: "panic", as: "share" },
+  mosh: { glyph: "scare", per: "push", as: "share" },
   aimByNoise: { glyph: "scare", per: "noise" },
   calmAfter: { glyph: "calm", bare: true },
   barsOnOwnRun: { glyph: "bars", per: "push", as: "share" },
@@ -1436,7 +1458,7 @@ const WORD_GLYPH: Readonly<Record<string, { readonly glyph: GlyphName; readonly 
   passBoth: { glyph: "scare", bare: true },
   scareRun: { glyph: "scare" },
   scareRunUp: { glyph: "scare" },
-  scareByLoose: { glyph: "scare", per: "target" },
+  scareByLoose: { glyph: "scare", per: "loose" },
   scareByShut: { glyph: "scare", per: "cage" },
   cheapHold: { glyph: "hold" },
   holdNow: { glyph: "hold", bare: true },
@@ -1495,7 +1517,7 @@ const WORD_GLYPH: Readonly<Record<string, { readonly glyph: GlyphName; readonly 
   sootheRoom: { glyph: "calm", bare: true, and: { glyph: "push", n: 50, as: "share" } },
   barsByClean: { glyph: "bars", per: "cage" },
   barsByRun: { glyph: "bars", per: "runs" },
-  blockByCalm: { glyph: "block", per: "panic" },
+  blockByCalm: { glyph: "block", per: "push" },
   edge: { glyph: "oneShort", bare: true },
   hauntTwo: { glyph: "power", bare: true },
   scareByCreep: { glyph: "scare", per: "creeped", as: "share" },
@@ -1782,7 +1804,7 @@ export function chipsOf(p: PartView, i: Pick<IntentView, "name" | "text">, now: 
     case "mech":
       // A4 r3 (LN715): a spider entity's Derealizing says so, with its own glyph.
       if (p.ev === "fade") return [{ glyph: "fade", n: null, times: 1, tip: said(p.text.replace(/\.$/, "")) }];
-      if (p.ev === "winds" || p.ev === "windsLong") return [{ glyph: "winds", n: p.n, times: 1, tip: said(p.text.replace(/\.$/, "")) }];
+      if (p.ev === "winds" || p.ev === "windsLong") return [{ glyph: "winds", n: p.n, times: 1, later: true, tip: said(p.text.replace(/\.$/, "")) }];
       if (p.ev === "burn") return [{ glyph: "cell", n: null, times: 1, tip: said(p.text.replace(/\.$/, "")) }];
       if (p.ev === "swing") return [{ glyph: "swing", n: p.n, times: 1, tip: said(p.text.replace(/\.$/, "")) }];
       if (p.ev === "open") return waiting.length === 0 ? [] : [{ glyph: "call", n: null, times: 1, tip: said(`${waiting[0]!} comes in, unless ${numberWord(p.n)} things are out already`) }];
@@ -1811,7 +1833,7 @@ export function lostTip(by: LostBy, counts: number): string {
   if (by === "fell") return "It fell off whoever ran in, so it loses its next move.";
   if (by === "writes") return "His slip is full and he's writing it down, so he makes no move this turn.";
   if (by !== null && typeof by === "object") return waitsBehind(by.behind);
-  const why = by === "prize" ? "It holds a prize, so it loses its next move." : by === "stopped" ? "It stopped 1 short of its nerve, so it loses its next move." : by === "turn" ? "The Doorman hits this turn, so it waits its turn and makes no move." : "It loses its next move.";
+  const why = by === "prize" ? "It holds a prize, so it loses its next move." : by === "stopped" ? "It stopped 1 short of breaking, so it loses its next move." : by === "turn" ? "The Doorman hits this turn, so it waits its turn and makes no move." : "It loses its next move.";
   return counts > 0 ? `${why} It still counts that move: its Counted goes up by ${counts}.` : why;
 }
 

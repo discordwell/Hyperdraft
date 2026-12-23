@@ -82,7 +82,7 @@ const memoryText = (x: Asking): readonly string[] =>
  * words, 2026-12-22, as one line. Regression (a player, the same day): the Office Chair of Room for One More looked as it
  * does in any fight, and they planned their hand on its rolling the Fright on, which it does not do there.
  */
-export const PLAIN = "In here only its nerve and its push count.";
+export const PLAIN = "In here only its Fright and its push count.";
 
 /** The card a thing is behind, and the one it goes to next (cage/foes/scp_106.ts), by name. */
 const behindText = (x: Asking): readonly string[] => {
@@ -109,5 +109,5 @@ export const asksText = (x: Asking): readonly string[] => [
 ];
 
 /** For the wiki page of a thing that lets one out, itself or another: how that one stands once it is out. */
-export const IS_OUT = "A thing that gets out this way is loose at half its nerve, or at the Fright it had if that is less, with no panic, and it makes its move that turn.";
+export const IS_OUT = "A thing that gets out this way is loose at half the Fright it breaks at, or at the Fright it had if that is less, with no extra push, and it makes its move that turn.";
 export const WORN_OUT = "A thing gets out twice in a fight at most. After that it is worn out and stays in.";

@@ -143,7 +143,7 @@ export const own: OwnPlan = {
     boss: { mayPay: PAID_BY_CELL, gives: [CELLS, BEFORE_LAST, BAG] },
   },
   hidden: {
-    [LAST]: [{ title: "What the last boss does", lines: [`${first!.name} has ${first!.hp} nerve. Shut him in, and the turn after he unlocks his own cell and comes back with ${second!.hp}.`, KEYS] }],
+    [LAST]: [{ title: "What the last boss does", lines: [`${first!.name} breaks at ${first!.hp} Fright. Shut him in, and the turn after he unlocks his own cell and comes back with ${second!.hp}.`, KEYS] }],
   },
   page: (_draws, _tier, act, stop) => (UNKNOWN_KINDS.has(stop) ? { chance: fightsAtUnknown(act) } : {}),
   taken: `What a room pays more for is not counted. A room one hand long shows no cards, and the trophies it puts up are not counted.`,
