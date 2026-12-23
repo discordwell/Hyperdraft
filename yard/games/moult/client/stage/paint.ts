@@ -172,7 +172,7 @@ uniform int uSketch; uniform vec2 uLag; uniform vec4 uTone; uniform vec2 uSize; 
 // Cracked, numb, leaking.
 uniform vec3 uState; uniform float uPale; uniform float uLid;
 // How far she is cooked: her blue goes over to a boiled shell's red.
-uniform float uRed;
+uniform float uRed; uniform float uSunk;
 // How far up her shell is hard, its blue and its gold; over it is what she has put on since. And how far up a card would take it.
 uniform vec3 uHard;
 /** How much of a thing done plate by plate from below is done here, when it has come so far up. */
@@ -265,6 +265,9 @@ float scraped(float k) {
 }
 void main() {
   if (vUp < 0.0 && uTone.w > 0.5) discard;
+  // Its feet are in the sand, which lies against it a little higher here and there.
+  float sand = uSunk <= 0.0 ? -9.0 : uSunk + 0.014 * sin(vBody.x * 23.0) + 0.03 * (noise(vec2(vBody.x * 7.0, 2.0)) - 0.5);
+  if (vBody.y < sand) discard;
   if (uLeaf.w - gl_FragCoord.y - uLeaf.y < uLid * uLeaf.z) discard;
   // The leaf's own colour, once round and thin: a feeler is no wider than this line.
   if (uAim.w < 0.0) {
@@ -349,6 +352,7 @@ void main() {
   }
   vec3 col = mix(draft, full, laid * (1.0 - scraped(uDone.y)));
   col = mix(mix(col, LINE, lag * laid), skin, uPale);
+  col = mix(col, INK, 1.0 - smoothstep(0.006, 0.006 + px, vBody.y - sand));
   a *= uTone.z * mix(1.0, pen(vUv) * trace, gone);
   o = vec4(mix(col, INK, gone) * a, a);
 }`;
@@ -615,6 +619,7 @@ export function painter(canvas: HTMLCanvasElement, again: () => void): Painter {
     g.uniform2f(p.u("uLag"), (m.lag[0] * way) / wide, -m.lag[1] / def.tall);
     g.uniform2f(p.u("uSize"), wide, def.tall);
     g.uniform1f(p.u("uRed"), l.red ?? 0);
+    g.uniform1f(p.u("uSunk"), l.sunk ?? 0);
     g.uniform3f(p.u("uHard"), m.hard[0], m.hard[1], m.would);
     g.uniform4fv(p.u("uScars[0]"), scarsOf(l, wide));
     g.uniform3f(p.u("uState"), m.cracked ? 1 : 0, m.numb ? 1 : 0, m.leaking ? 1 : 0);

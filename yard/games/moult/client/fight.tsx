@@ -537,7 +537,7 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
       })}
       {enemies.map((e) => <Orders key={e.uid} e={e} at={l.window} her={placed(HERO)} f={placed(enemyId(e.uid))} />)}
       {/* One that gives up is gone as it does: it is told where it stood. */}
-      <Named name={enc.case.name} frame={miniatureOn(l.stage, hero.feet.y - l.stage.y)} between={phone && enemies[0] !== undefined ? (hero.feet.x + placed(enemyId(enemies[0].uid)).intent.x) / 2 : null} field={fieldOf(groundOf(enc))} phone={phone} />
+      <Named name={enc.case.name} frame={miniatureOn(l.stage, l.floor - l.stage.y)} between={phone && enemies[0] !== undefined ? (hero.feet.x + placed(enemyId(enemies[0].uid)).intent.x) / 2 : null} field={fieldOf(groundOf(enc))} phone={phone} />
       {deeds.map((d) => { const f = l.figures.find((x) => x.id === d.who) ?? stood.current.get(d.who); return f === undefined ? null : <Did key={d.who} words={d.words} f={f} />; })}
       {heard !== null && l.figures.some((f) => f.id === heard.who) && !(o === m.obs && enemies.some((e) => (e.enemy as string) === MAN)) && <Says words={heard.words} f={placed(heard.who)} her={hero} clear={l.window} phone={phone} />}
       {beasts?.eats === true && choice === null && (

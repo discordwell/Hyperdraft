@@ -5,6 +5,7 @@ import { useEffect, useSyncExternalStore } from "react";
 import type { CSSProperties, ReactNode } from "react";
 import type { Rect, StageProps, Theatre as ShellTheatre } from "../../../../packages/shell/src/game.ts";
 import { Theatre } from "../stage/Theatre.tsx";
+import { floorOf } from "../stage/told.ts";
 import { Border } from "./Border.tsx";
 import { INK } from "../inks.ts";
 import { chips, mendGold } from "./chips.ts";
@@ -46,7 +47,7 @@ export function Miniature(props: { readonly ground: string | null; readonly fiel
 }
 
 function Leaf(props: { readonly scene: StageProps["scene"] }) {
-  const { rect, figures, backdrop } = props.scene, feet = figures.find((f) => f.id === "player")?.feet.y ?? rect.h * 0.62;
+  const { rect, figures, backdrop } = props.scene, feet = floorOf(figures) ?? rect.h * 0.62;
   const on = onLeaf(rect.w), phone = on === LEAF_PHONE, foot = feet + on.under + BORDER * on.k, off = useSyncExternalStore(chips.subscribe, chips.now);
   useEffect(() => mendGold, []);
   return (
