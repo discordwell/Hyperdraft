@@ -37,7 +37,7 @@ Every run starts with three First Light, two Afterglow, four Cocoon and one Wing
 | **First Light** `beam` | 1 | Deal 4 damage, 3 more for each energy left. | Deal 4 damage, 5 more for each energy left. | First card of a turn |
 | **Afterglow** `wake` | 1 | Deal 4 damage, 4 more for each other card you played this turn. | Deal 4 damage, 6 more for each other card you played this turn. | Last card of a turn |
 | **Cocoon** `fold` | 1 | Gain 6 Block. | Gain 6 Block. With 1 energy left, gain 6 more. | Plain Block |
-| **Wing Dust** `dust` | 0 | Gain 2 Block. Draw a card. Burns. | Gain 2 Block. Draw 2 cards. Burns. | A free play that burns |
+| **Wing Dust** `dust` | 0 | Draw a card. With 1 energy left, draw another. Burns. | Draw 2 cards. With 1 energy left, draw another. Burns. | A free play that burns |
 
 Other cards make the Firefly, `firefly`. It costs 0 and says "Deal 4 damage. Burns. Gone when your turn ends." No page offers it, and it has no upgrade.
 
@@ -111,7 +111,7 @@ A burned card is out of the fight, and it raises every card that counts what has
 | **Tinderbox** `tinder` (Power) | 1 | uncommon | Whenever a card other than a Firefly burns, draw a card. Burn a card now. | Whenever a card other than a Firefly burns, draw a card. Burn up to 3 cards now. | Every burn draws a card back | the Wings | 5 |
 | **Salt Kiln** `kiln` | 1 | uncommon | Gain 6 Block. Burn up to 2 cards. Gain 1 Flame for each card burned this fight. Burns. | Gain 6 Block. Burn any number of cards. Gain 1 Flame for each card burned this fight. Burns. | The pile as Flame | the Wick |  |
 | **Flying Cinders** `cinders` | 2 | uncommon | Burn a card. Deal 9 damage, and again for each card burned this turn. | Burn a card. Deal 9 damage to every foe, and again for each card burned this turn. | Payoff: many small hits | the Wick |  |
-| **Letters Home** `letters` | 0 | uncommon | Stays. When this burns, gain 3 Flame and draw a card. Burns. | Stays. When this burns, gain 3 Flame and 1 energy, and draw a card. Burns. | Pays for a card that asks you to burn one | the Wick | 5, small |
+| **Letters Home** `letters` | 1 | uncommon | Stays. When this burns, gain 3 Flame and draw a card. Burns. | Stays. When this burns, gain 3 Flame and 1 energy, and draw a card. Burns. | Pays for a card that asks you to burn one | the Wick | 5, small |
 | **Ash Moths** `ashmoths` | 1 | uncommon | Burn up to 2 cards. For each, put 2 Fireflies in your hand. | Burn up to 2 cards. For each, put 3 Fireflies in your hand. | Dead cards into free plays | the Wings | 4, 5 |
 | **Daybreak** `sunrise` | 2 | rare | Burn up to 2 cards. Deal 12 damage to every foe, 5 more for each card burned this fight. | Burn up to 2 cards. Deal 12 damage to every foe, 5 more for each card burned this fight. Costs 1 less for every 3 burned. | Payoff: everyone at once |  | 6+ |
 | **Burn the Boats** `boats` (Power) | 2 | rare | Each turn, spend all your energy. Your cards cost nothing, and all but Powers burn. Whenever a card burns, deal 6 damage to every foe. | Each turn, spend all your energy. Your cards cost nothing, and all but Powers burn. Whenever a card burns, deal 8 damage to every foe. | The fight must end before the deck does | the Wings | 5, 6 |

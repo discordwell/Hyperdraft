@@ -124,6 +124,21 @@ describe("the train's stage", () => {
     expect(at("foe", true).rotation).toBeCloseTo(0, 9);
   });
 
+  // A longer train is drawn smaller, and rolled there while whoever stood on it was smaller in one frame (read off the
+  // train's own layout, 2026-12-23).
+  it("draws who rides smaller as what carries them is, and not before", () => {
+    const d = new Director({ poses: () => ["idle"], looks: () => ({ hit: "flash", defeat: "slides", enters: "stands" }), pictured: () => true });
+    const f = (id: string, x: number, y: number, height: number, rides?: string): StageFigure => ({ id, art: "blob", faces: "left", feet: { x, y }, height, weight: "medium", kind: "fighter", dark: false, ...(rides === undefined ? {} : { rides }) });
+    const at = (figures: readonly StageFigure[], t: number) => d.place({ rect: { x: 0, y: 0, w: 1440, h: 900 }, backdrop: "b", acting: null, bandTop: null, figures }, t);
+    // The rider is told before what carries it, as some games do.
+    at([f("cow", 620, 300, 80, "car"), f("car", 600, 400, 200)], 0);
+    at([f("cow", 415, 325, 60, "car"), f("car", 400, 400, 150)], 1000);
+    const drawn = (who: string, t: number): number => d.whereIs(who, t)!.height;
+    expect([drawn("car", 1000), drawn("cow", 1000)]).toEqual([200, 80]);
+    for (let t = 1000; t < 2000; t += 16) expect(drawn("cow", t) / 60, `at ${t} ms`).toBeCloseTo(drawn("car", t) / 150, 6);
+    expect([drawn("car", 2000), drawn("cow", 2000)]).toEqual([150, 60]);
+  });
+
   // Regression (played, 2026-12-21): a dog struck, or leaping at a car, at the long of its stride was drawn where the
   // stride's own drawing lies, a body's length from its place.
   it("lays a stride's drawing over its body only while the figure does nothing else", () => {

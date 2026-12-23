@@ -30,10 +30,10 @@ await page.evaluate(() => {
   let came = new Set<Animation>();
   document.startViewTransition = ((change: () => void) =>
     start(() => {
-      const { turnFrom, turnTo } = document.documentElement.dataset;
+      const { goesFrom, goesTo } = document.documentElement.dataset;
       for (const a of document.getAnimations()) {
         const on = a.effect as KeyframeEffect;
-        if (!came.has(a) && on.pseudoElement === null && /^pelagic-(words|from-below|from-above|stands-back)$/.test((a as CSSAnimation).animationName)) bent.push(`${turnFrom} to ${turnTo}: ${on.target?.outerHTML.slice(0, 60)}`);
+        if (!came.has(a) && on.pseudoElement === null && /^pelagic-(words|from-below|from-above|stands-back)$/.test((a as CSSAnimation).animationName)) bent.push(`${goesFrom} to ${goesTo}: ${on.target?.outerHTML.slice(0, 60)}`);
       }
       change();
       came = new Set(document.getAnimations());

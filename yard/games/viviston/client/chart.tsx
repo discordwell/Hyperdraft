@@ -11,12 +11,12 @@ import { healBy } from "../rules/reckon.ts";
 import { useInputKind } from "../../../packages/shell/src/app/input.ts";
 import { ActionButton } from "../../../packages/shell/src/ui/Button.tsx";
 import type { DesignBox } from "../../../packages/shell/src/game.ts";
-import { painted } from "./art.ts";
 import { PartStamp, PartTile } from "./card.tsx";
 import { CHART_CSS, partWide, partsRoom } from "./chart-css.ts";
 import type { Cost } from "../fight/cost.ts";
 import { useCost, useReckoning } from "./cost.ts";
 import { Craft } from "./craft.tsx";
+import { CITY, Quarters } from "./city.tsx";
 import { groupName, nameOf } from "./engine.ts";
 import { linesOf } from "./face.ts";
 import { calm, her, standAt, under } from "./her-layer.tsx";
@@ -109,22 +109,17 @@ function Ground({ box, act, seed, place, drawn, phone }: { readonly box: DesignB
   return createPortal(<div ref={setHost} className="pl-ground" />, under().sheet);
 }
 
-/** Viviston, the picture everybody aboard has seen: its quarters go dark one by one, and those a journey would cost
+/** Viviston, the picture everybody aboard has seen: its lights go out one by one, and those a journey would cost
  *  tremble as it is pointed at. The heart of the city is the last to go. */
-const ACROSS = 8;
-function City({ lit: has, to: then, max, r, x, y }: { readonly lit: number; /** What a journey would leave; null while none is thought of. */ readonly to: number | null; readonly max: number; readonly r: number; readonly x: number; readonly y: number }) {
+function City({ shown, lit: has, to: then, max, r, x, y }: { readonly shown: number; readonly lit: number; /** What a journey would leave; null while none is thought of. */ readonly to: number | null; readonly max: number; readonly r: number; readonly x: number; readonly y: number }) {
   // They go out here as they do in the bar.
-  const lit = useLights(has), to = then ?? lit;
-  const rows = Math.ceil(max / ACROSS);
-  const place = useMemo(() => {
-    const far = (i: number): number => Math.hypot((i % ACROSS) - 4.2, (Math.floor(i / ACROSS) - rows * 0.42) * 1.5);
-    const order = Array.from({ length: max }, (_, i) => i).sort((a, b) => far(a) - far(b));
-    return order.map((_, i) => order.indexOf(i));
-  }, [max, rows]);
+  const lit = useLights(has), to = then ?? lit, [came] = useState(lit);
+  const w = r * 2.6 - 12, h = r * 1.76, s = (w * 0.95) / 1000;
   return (
     <div className="pl-city" style={{ left: x - r * 1.3, top: y - r, width: r * 2.6 }}>
-      <span style={{ height: r * 1.76, backgroundImage: `url("${painted("sky/viviston-far") ?? ""}")`, gridTemplateColumns: `repeat(${ACROSS}, 1fr)` }}>
-        {place.map((n, i) => <i key={i} data-lit={n < Math.max(lit, to)} data-goes={n < lit && n >= to} data-comes={n >= lit && n < to} style={n < Math.min(lit, to) ? flickers(n) : undefined} />)}
+      <span style={{ height: h }}>
+        <Quarters s={s} shown={shown} far of={max} style={{ left: w * 0.02, top: h * 0.44 - s * 500 * CITY }}
+          quarter={(n) => ({ "data-lit": n < lit, "data-goes": n < lit && n >= to, "data-comes": n >= lit && n < to, "data-out": n >= lit && n < came, style: n < Math.min(lit, to) ? flickers(n) : undefined })} />
       </span>
       <b>{CHART.city(lit)}</b><small>{CHART.fires(lit)}</small>
     </div>
@@ -344,7 +339,7 @@ export function ChartPage(props: Props) {
         </svg>
         {stops.map((s) => <Stop key={s.id} stop={s} act={obs.act} at={spot(s.id)} ships={moored.get(s.id)} phone={l.phone} lit={to?.id === s.id || (sails !== null && way.includes(s.id))} next={onward === null ? null : way.includes(s.id) || onward.get(s.id)?.halts === null} live={live} onLook={lookAt} onLeave={() => { passing.current = null; }} touch={touch} />)}
         {to !== null && goal !== null && <span className="pl-tag" data-beside={beside} data-sails={sails !== null} style={{ left: Math.max(90, goal.x + beside * off), top: goal.y - (beside === 0 ? off : 0) }}><b>{stopName(to.kind, obs.act)}</b>{CHART.arrive(to.days)}</span>}
-        <City lit={model.purse.lights} to={to === null ? null : Math.max(0, to.after.lights)} max={obs.lightsMax} r={l.city} x={cityX} y={cityY} />
+        <City shown={box.scale} lit={model.purse.lights} to={to === null ? null : Math.max(0, to.after.lights)} max={obs.lightsMax} r={l.city} x={cityX} y={cityY} />
       </div>
       {feed !== null && sails === null && <div className="pl-feed"><Choice k="feed" className="hf-plain" control="feed" will={{ ...daysWill(obs, feed.days, feed.after), containers: feed.containers }}><b>{CHART.feed.title}</b><small>{CHART.feed.line(feed.n, feed.days)}</small></Choice></div>}
       <Told box={box} stop={to} obs={obs} phone={l.phone} touch={touch} left={to !== null && spot(to.id).x > box.size.w * 0.5} send={send} />
