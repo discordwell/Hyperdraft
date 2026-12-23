@@ -39,6 +39,16 @@ def constants() -> dict[str, object]:
     }
 
 
+def mined() -> dict[str, str]:
+    """Where each thing one owns comes from: what a finger on it is told (`words.json`), and the wiki."""
+    def where(kind: int) -> str:
+        first = {lane: next((d for d in range(1, C.DEEPEST + 1) if C.GROUND[lane, d][kind]), None) for lane in range(3)}
+        at = sorted((depth, C.LANES[lane]) for lane, depth in first.items() if depth)
+        return "Mined " + ", and ".join(f"in the {name}" + ("" if depth == 1 else f"{',' if len(at) == 1 else ''} from the {('second', 'third')[depth - 2]} time on")
+                                        for depth, name in at) + "."
+    return {name: where(kind) for kind, name in enumerate(C.MATERIALS)}
+
+
 # id, heading, paragraphs, questions, the test that plays it
 MANUAL = (
     ("you", "You", (
@@ -148,7 +158,7 @@ WORDS = (
     ("Block", "Stands on a square of your base and takes strikes. Some monsters climb over blocks or dig through them.", "words"),
     ("Building", "Stands on a square of your base and takes strikes, and does what it says.", "base"),
     ("Gear", "You wear it: one weapon, one armor, one tool.", "crafting"),
-    ("Graveyard", "Where cards lie once they are used or destroyed. Either side may look through both.", "words"),
+    ("Graveyard", "Where cards lie once they are used, destroyed or discarded. Either side may look through both.", "words"),
 )
 _PLAYED = {**_PROOF, "words": "test_the_keywords_do_what_they_say"}
 

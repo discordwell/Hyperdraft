@@ -177,6 +177,7 @@
 .mc .t-pile { display: inline-flex; align-items: center; gap: 6px; background: none; color: var(--bone); font: 400 20px/1 Blockhand, monospace; }
 .mc .t-pile .mc-sign { width: 18px; height: 18px; color: #6fb7f0; filter: drop-shadow(2px 2px 0 var(--ink)); }
 .mc .t-pile.mc-grave .mc-sign { color: #cfcbdc; }
+.mc-stone { position: absolute; inset: 0; }
 .mc .t-pile-count { position: static; min-width: 0; padding: 0; background: none; color: inherit; font: inherit; text-shadow: 2px 2px 0 var(--ink); }
 
 /* ---- a card: the thing itself in a niche of its own */
@@ -302,7 +303,9 @@
 .mc[data-phone] .t-controls .t-end:not([data-quiet]) { min-height: 42px; font-size: 17px; }
 .mc[data-phone][data-asked] .t-controls .t-end:not([data-quiet])::after { font-size: 17px; }
 .mc[data-phone] .t-controls .t-button small { display: none; }
-.mc[data-phone] .mc-piles { display: none; }
+.mc[data-phone] .mc-piles { position: absolute; right: 4px; bottom: calc(100% + 1px); flex-direction: column; align-items: flex-end; gap: 1px; padding: 2px 4px; background: rgb(35 26 51 / .5); }
+.mc[data-phone] .mc-piles .t-pile { gap: 3px; height: 20px; font-size: 16px; }
+.mc[data-phone] .mc-piles .mc-sign { width: 14px; height: 14px; }
 .mc[data-phone] .mc-says > span { font-size: 18px; white-space: normal; text-align: center; max-width: 340px; }
 .mc[data-phone] .mc-asked { top: 40px; width: max-content; max-width: 94%; font-size: 18px; }
 

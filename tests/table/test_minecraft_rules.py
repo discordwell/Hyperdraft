@@ -367,6 +367,6 @@ def test_the_wiki_shows_every_card_and_says_what_the_board_says():
     assert proof_faults(page) == []
     root = Path(__file__).parents[2] / "frontend"
     words = json.loads(client_source("games/minecraft/words.json"))
-    assert words == {"keywords": dict(KEYWORDS.values()), "spoken": {**SPOKEN, **{term: says for term, says, _ in wiki.WORDS}}, "decks": {name: list(dict.fromkeys(cards)) for name, cards in DECKS.items()}}
+    assert words == {"keywords": dict(KEYWORDS.values()), "spoken": {**SPOKEN, **{term: says for term, says, _ in wiki.WORDS}}, "mined": wiki.mined(), "decks": {name: list(dict.fromkeys(cards)) for name, cards in DECKS.items()}}
     for art in [c.art for c in page.cards] + [d.art for d in page.decks]:
         assert (root / "public" / art.lstrip("/")).is_file(), art
