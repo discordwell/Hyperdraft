@@ -1691,8 +1691,8 @@ export function standIns(): readonly StandIn[] {
   ];
 }
 
-/** The flat plate a fight stands before where the 3D cannot be: its room's, or the hall's for a room that has none (the Old Wing). */
-const plateOf = (key: string): string => (FINALS[key.replaceAll("/", ".")] === undefined && roomNamed(key) !== null ? ART.hall : key);
+/** The flat plate a fight stands before where the 3D cannot be: its room's, or its act's hall for a room that has none (the Old Wing, the later acts' rooms). */
+const plateOf = (key: string): string => (FINALS[key.replaceAll("/", ".")] !== undefined || roomNamed(key) === null ? key : (actPlateOf(Object.keys(ROOMS).find((c) => roomOf(c) === key) ?? "") ?? ART.hall));
 const drawnBackdrop = (key: string): Drawn => key === CONTAINMENT || key === ART.title ? drawnRoom : hall(key.replace(/\W/g, "-"));
 
 /** What a card's picture stands on until it is drawn (skin/stills.ts), a scare's hot and any other's cool, as its own ground will be. */
@@ -1759,6 +1759,19 @@ export const ROOMS: Readonly<Record<string, string>> = {
   beast_cell_nine: "nine",
   // 2026-12-23: the wing at the end of the block, for the thing that has been in it ten thousand years.
   beast_years: "old_wing",
+  // 2026-12-23, asked for so: the Offices' fights that are told in a place of their own.
+  beast_a2_meeting: "meeting",
+  beast_a2_lab: "lab",
+  beast_a2_lab_last: "lab_last",
+  beast_a2_typing: "typing",
+  beast_a2_desk: "typing",
+  beast_a2_burned: "burned",
+  // The Yard's.
+  beast_a3_floodlights: "floodlights",
+  beast_a3_kennels: "kennels",
+  beast_a3_bowls: "kennels",
+  beast_a3_storm_drains: "storm_drains",
+  beast_a3_dock: "dock",
 };
 
 /**

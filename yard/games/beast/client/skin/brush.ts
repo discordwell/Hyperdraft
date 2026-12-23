@@ -19,7 +19,7 @@ export const PLACES = [
   { deep: "#111a32", steel: "#345771", light: "#61ffda", signal: "#ff7546", label: "THE YARD" },
 ] as const;
 
-/** Act 1's rooms (skin/rooms/): the inks of each, by its name in its backdrop's key. */
+/** The rooms that are not an act's hall (skin/rooms/): the inks of each, by its name in its backdrop's key. */
 export const ROOM_INKS = {
   laundry: { deep: "#16303a", steel: "#7fb0b4", light: "#d8fff2", signal: "#ffb35c" },
   boiler: { deep: "#1c0d0c", steel: "#6b3a2c", light: "#ff8a3c", signal: "#ffd05a" },
@@ -33,10 +33,21 @@ export const ROOM_INKS = {
   lockers: { deep: "#161226", steel: "#d4a83e", light: "#ffe27a", signal: "#ffb52e" },
   nine: { deep: "#0b0b0d", steel: "#8d8982", light: "#ffecc4", signal: "#ffb84a" },
   old_wing: { deep: "#0d130d", steel: "#8f9359", light: "#f7e58c", signal: "#c9bd68" },
+  // The Offices' (2026-12-23), each with the act's violet night in it.
+  meeting: { deep: "#14122a", steel: "#5c5792", light: "#e6ecff", signal: "#ff4d5e" },
+  lab: { deep: "#0d1c26", steel: "#5c8790", light: "#a4ffb4", signal: "#58e08a" },
+  lab_last: { deep: "#0d1c26", steel: "#5c8790", light: "#a4ffb4", signal: "#58e08a" },
+  typing: { deep: "#1a1228", steel: "#6f5c8c", light: "#ffe19a", signal: "#ffbe4a" },
+  burned: { deep: "#0a111f", steel: "#55728f", light: "#ffa662", signal: "#ff6a22" },
+  // The Yard's, under its own moon.
+  floodlights: { deep: "#0c1628", steel: "#5b7f93", light: "#d8fbff", signal: "#8fe9ff" },
+  kennels: { deep: "#0d1524", steel: "#5f8290", light: "#ffc49a", signal: "#ff4f36" },
+  storm_drains: { deep: "#0a1622", steel: "#5d7f8d", light: "#ffc06a", signal: "#ff9a2e" },
+  dock: { deep: "#0c1824", steel: "#6d92a2", light: "#ffeeb4", signal: "#ffc24a" },
 } as const satisfies Readonly<Record<string, Inks>>;
 export type RoomName = keyof typeof ROOM_INKS;
 
-/** The room a backdrop is, or null for the hall and the later acts' places. */
+/** The room a backdrop is, or null for an act's hall. */
 export function roomNamed(backdrop: string): RoomName | null {
   const name = backdrop.replace(/^bg\/cells\//, "");
   return name !== backdrop && name in ROOM_INKS ? (name as RoomName) : null;
