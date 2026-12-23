@@ -16,6 +16,7 @@ import { game } from "../../content/index.ts";
 import { DEALS } from "../../deals/index.ts";
 import { TERMS } from "../deals.tsx";
 import { lostAtGate } from "../facts.tsx";
+import { ON_HARD } from "../hard.ts";
 import client from "../index.tsx";
 import type { Shape } from "../shape.tsx";
 
@@ -38,12 +39,11 @@ const controls = (html: string): string[] => [...html.matchAll(/data-control="([
 const words = (html: string): string => html.replace(/<style[\s\S]*?<\/style>/g, "").replace(/<[^>]*>/g, "\n").replace(/&#x27;/g, "'");
 
 describe("the new-run page", () => {
-  it.each([["the desk", DESK], ["a phone", PHONE]] as const)("says on %s what the difficulty he stands on does, over the title's picture", (_, box) => {
+  it.each([["the desk", DESK], ["a phone", PHONE]] as const)("says on %s what Hard does in a line of its own, whichever is picked, over the title's picture", (_, box) => {
     for (const d of ["regular", "hard"] as const) {
       const html = page(d, box);
       expect(html).toContain('data-region="cover-picture"');
-      expect(words(html)).toContain(client.words[d]!);
-      expect(words(html)).not.toContain(client.words[d === "hard" ? "regular" : "hard"]!);
+      expect(words(html)).toContain(ON_HARD);
       expect(controls(html)).toEqual(["start", "back"]);
     }
   });
@@ -59,8 +59,9 @@ describe("the new-run page", () => {
     expect(controls(desk)).toEqual(["start", "back", ...deals]);
     expect(desk).toContain('data-tip-line="Begin the run on Hard, with no sponsor."');
     // A phone has no room for the card over them: the shell's page of them, each way on once.
-    const phone = controls(page("hard", PHONE, true));
-    expect([...phone].sort()).toEqual(["back", "start", ...deals].sort());
+    const small = page("hard", PHONE, true);
+    expect(words(small)).toContain(ON_HARD);
+    expect([...controls(small)].sort()).toEqual(["back", "start", ...deals].sort());
   });
 
   // The coordinator, 2026-12-23: what each deal gives and takes is plain before the first press, in signs, a line of words each.
