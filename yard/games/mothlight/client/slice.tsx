@@ -1,8 +1,9 @@
 import type { Committed, Slice } from "../../../packages/shell/src/game.ts";
 import type { Local, Shape } from "./engine.tsx";
+import { burntBy } from "./burnt.tsx";
 import { NO_LOCKS, before, settled, told } from "./locks.tsx";
 
-const NONE: Local = { fired: null, paid: null, aim: null, rest: null, lit: null, chart: false, scene: 0, locks: NO_LOCKS };
+const NONE: Local = { burnt: [], fired: null, paid: null, aim: null, rest: null, lit: null, chart: false, scene: 0, locks: NO_LOCKS };
 
 export const cancel = (l: Local): Local | null => (l.chart ? { ...l, chart: false } : l.aim === null ? null : { ...l, aim: null });
 
@@ -25,7 +26,7 @@ function paidBy(step: Committed<Shape>, local: Local): Local["paid"] {
 
 export const slice: Slice<Shape> = {
   init: () => NONE,
-  model: (i) => ({ obs: i.obs, shown: i.shown, view: i.view, legal: i.legal, aim: i.local.aim, rest: i.local.rest, paid: i.local.paid, fired: i.local.fired, lit: i.local.lit, chart: i.local.chart, scene: i.local.scene, locks: i.local.locks, shell: i.shell }),
+  model: (i) => ({ obs: i.obs, shown: i.shown, view: i.view, legal: i.legal, aim: i.local.aim, rest: i.local.rest, paid: i.local.paid, fired: i.local.fired, burnt: i.local.burnt, lit: i.local.lit, chart: i.local.chart, scene: i.local.scene, locks: i.local.locks, shell: i.shell }),
   update: (local, msg) => {
     switch (msg.t) {
       case "aim":
@@ -50,6 +51,8 @@ export const slice: Slice<Shape> = {
     if (cue.t !== "event") return local;
     const locks = told(cue.event, local.locks);
     if (locks !== local.locks) return { ...local, locks };
+    const burnt = burntBy(cue.event, local.burnt);
+    if (burnt !== local.burnt) return { ...local, burnt };
     if (cue.event.e !== "triggered" || cue.event.by.src !== "habit") return local;
     return { ...local, fired: { uid: cue.event.by.card as number, n: (local.fired?.n ?? 0) + 1 } };
   },

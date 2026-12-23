@@ -540,6 +540,8 @@ export function narrate(events: readonly EventBlock[], before: Observation, afte
         else if (e.to === "revealed") group(looking ? "You look at" : "Scry reveals", e.card);
         else if (taking && e.from === "revealed" && e.to === "discard") break;
         else if (e.to === "discard" && (e.from === "revealed" || (e.from === "window" && !inSpend))) group("Scry discards", e.card);
+        // Used up straight from the draw pile: no line of the card played says which card it was (2026-12-23).
+        else if (e.to === "exhausted" && (e.from === "window" || e.from === "unseen")) group(`${w.exhaust ?? "Exhausted"}:`, e.card);
         break;
       }
       case "shuffled":
