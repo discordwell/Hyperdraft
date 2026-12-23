@@ -12,7 +12,10 @@ export const HIS_SIGN = "THE GREY MAN";
 export const comesInDark = (m: Pick<Model, "told">): boolean => m.told?.lamps !== undefined;
 export const unlit = (m: Pick<Model, "told">): boolean => m.told?.lamps === "out";
 
-const DARK = 0.98;
+/** The move the lamps sink for, all of the turn it comes in (content/things.ts). */
+export const WIPE_IT_CLEAN = "Wipe It Clean";
+
+export const DARK = 0.98;
 const { out, first, second, third, blink } = ALL_ALONG;
 /** How dark it is `ms` in: each stutter comes on at once, is whole for as long as a light may be short, and dies away. */
 export function darkAt(ms: number): number {

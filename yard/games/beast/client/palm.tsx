@@ -12,7 +12,7 @@ import { run, useMoves } from "./door.tsx";
 import { type Model, ZONE, thingFigure } from "./shape.tsx";
 import { ease } from "./skin/foe-pose.ts";
 import { PALM } from "./skin/room-acts.ts";
-import { type FightLayout, stood } from "./table.tsx";
+import { type FightLayout, hisStep, stood } from "./table.tsx";
 
 /** His palm with the hand half out, from his feet, and how tall a card is in it, in his heights. */
 const HELD = { across: -0.36, up: 0.58, tall: 0.22 } as const;
@@ -40,7 +40,7 @@ export function Palm(props: { readonly m: Pick<Model, "obs" | "shown" | "view" |
   const uid = stood(m, GREY_MAN);
   const his = uid === null ? undefined : l.stands.get(thingFigure(uid));
   const card = m.told?.palm ?? null;
-  const at = his === undefined ? null : { x: his.feet.x + HELD.across * his.height, y: his.feet.y - HELD.up * his.height, h: HELD.tall * his.height };
+  const at = his === undefined ? null : { x: his.feet.x + (HELD.across - hisStep(m)) * his.height, y: his.feet.y - HELD.up * his.height, h: HELD.tall * his.height };
   const palm = useRef(at);
   palm.current = at;
   useLayoutEffect(() => {

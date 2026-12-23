@@ -55,6 +55,12 @@ export const LIT_AT_LEAST = 120;
  * contact), in ms at Normal: when the lamps are back, when the blow lands, and the second dark, in which he is put back.
  */
 export const LAYS = { on: 460, hit: 720, off: 1180, ends: 1420 } as const;
+/**
+ * Wipe It Clean, his strongest (his-lights.tsx; 2026-12-23, asked for so: the lamps sink from the start of the turn it comes in,
+ * the hum stops, he stands nearer, and the blow lands in the dark), in ms at Normal: the lamps are out while he comes nearer,
+ * up to where they stay by `sunk`; at his act the blow lands `hit` in; and they stay out `back` longer while he goes to his place.
+ */
+export const WIPES = { out: 620, sunk: 980, hit: 620, home: 900, back: 460, up: 420 } as const;
 /** How far short of whom he lays his palm on he stands, and how much higher than on the floor, in his heights. */
 const PALM_ON = { short: 0.62, up: 0 } as const;
 
@@ -75,6 +81,8 @@ export const ROOM_ACTS = {
     ms: LAYS.ends + 60, aim: "him",
     at: (t, to): FoePose => (t < LAYS.on - 60 || t >= LAYS.off + 60 ? {} : palmOn(to)),
   },
+  // Nobody sees him come or go: only the blow is seen, by its number.
+  wipesClean: { ms: WIPES.home + 60, aim: "him", at: (t, to): FoePose => (t < 200 || t >= WIPES.home ? {} : palmOn(to)) },
   // SCP-3125 unfolds out of its core where it stays, one finger after another (scp_3125.ts `unfoldsAt`).
   unfolds: { ms: UNFOLDS, aim: "none", at: (t): FoePose => ({ comes: t }) },
   // Ruth runs in from the room's edge with the laptop in her arms, hops on the stool, puts it down and opens it. Her desk stands still.

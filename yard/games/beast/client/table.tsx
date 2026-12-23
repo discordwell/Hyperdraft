@@ -16,7 +16,7 @@
 
 import type { CSSProperties } from "react";
 import type { ActionId, CardDef, CardFaceView, CardUid, EncounterView, EnemyDef, EnemyView, Game, IntentView, Observation, Op, PartView, Statuses, View } from "../../../packages/core/src/index.ts";
-import { GREY_MAN, HIS_SIGN, unlit } from "./all-along.ts";
+import { GREY_MAN, HIS_SIGN, WIPE_IT_CLEAN, unlit } from "./all-along.ts";
 import { nameOver } from "./quiet.ts";
 import { cardLabel } from "../../../packages/core/src/index.ts";
 import type { CardFace, DesignBox, FigureId, Intent, IntentChip, PlateModel, Point, Rect, StageFigure, StageScene, StatusChip, Weight } from "../../../packages/shell/src/game.ts";
@@ -55,6 +55,7 @@ import { lastDoor, wonAct } from "./last-door.ts";
 import type { LastDoor } from "./last-door.ts";
 import { AT_LAPTOP, ENTER_KEY, closing, cutOf, enterStands, scriptNow } from "./script-shots.ts";
 import type { Cut } from "./script-shots.ts";
+import type { HisLamps } from "./skin/his-lights.tsx";
 import type { CagedScene } from "./skin/theatre.tsx";
 import { TAG_ABOVE } from "./skin.tsx";
 import type { Dress } from "./dress.tsx";
@@ -125,6 +126,21 @@ export function standing(m: Pick<Model, "obs" | "shown" | "view">): readonly Ene
   const woke = wokeNow(m);
   return [...enc.enemies.filter((e) => v.enemies.some((x) => x.uid === e.uid) || (e.enemy as string) === BOSSES_LATER.enemies.terminal).map((e) => woke.get(e.uid as unknown as number) ?? e), ...cameIn(m)];
 }
+
+/**
+ * How the Grey Man has the lamps of the block (skin/his-lights.tsx; 2026-12-23): `lays`, his first blow is on; `sunk`, Wipe It Clean
+ * is what he does next and he is loose to do it, all of that turn; `out`, it is on. Null: they are as they were.
+ */
+export function hisLamps(m: Pick<Model, "obs" | "shown" | "view" | "told">): HisLamps | null {
+  if (m.told?.wipes === true) return "out";
+  if (m.told?.lays === true) return "lays";
+  const him = standing(m).find((e) => (e.enemy as string) === GREY_MAN);
+  if (him === undefined || him.intentHidden === true || him.intent?.name !== WIPE_IT_CLEAN || him.intent.hesitate) return null;
+  const uid = him.uid as unknown as number;
+  return m.told?.struck?.includes(thingFigure(uid)) === true || standOf(m, uid) !== "loose" ? null : "sunk";
+}
+/** How much nearer he stands while they are down for it, in his heights: his place on the page, his plate and what is said over him stay. */
+export const hisStep = (m: Pick<Model, "obs" | "shown" | "view" | "told">): number => (["sunk", "out"].includes(hisLamps(m) ?? "") ? 0.3 : 0);
 
 /**
  * The sleepers of a one-hand room (mechanics/cage/one-hand.ts) that the card being played has woken so far, by uid, each as
@@ -1107,7 +1123,7 @@ export function sceneWith(dress: Dress | null): SceneOf {
       return readyFor(keyOf(enemy), move.intent.name);
     };
     // SCP-173 has come a step nearer to him for each move it made, as far as the room lets it (mechanics/cage/foes/scp_173.ts).
-    const nearer = (uid: number, height: number): number => Math.min(3, now(uid)?.foe?.steps ?? 0) * STEP * height;
+    const nearer = (uid: number, height: number): number => (uid === stood(m, GREY_MAN) ? hisStep(m) : Math.min(3, now(uid)?.foe?.steps ?? 0) * STEP) * height;
     // Its feet over its plate, where all it is drawn with is wider to one side of them (skin/reach.ts `CAST_FEET`).
     const onItsFeet = (p: Point, enemy: string, height: number): Point => ({ ...p, x: p.x - figureFeet(look.figureArt(enemy)) * height });
     // A heap of Left Shoes is off the floor while his next card misses it (mechanics/cage/foes/shoes.ts), loose or in the cage.
@@ -1187,9 +1203,10 @@ export function sceneWith(dress: Dress | null): SceneOf {
     const gate = cageOf(o)?.gate;
     const close = closing(m);
     if (ownStage() && (close !== null || (gate?.stage === "script" && gate.turn >= LAST_TURN - 1))) figures.push({ id: ENTER_KEY.id, art: ENTER_KEY.art, faces: "left", ...enterStands(l.stage), weight: "medium", kind: "bystander", dark: false });
+    const lamps = hisLamps(m);
     const his = !unlit(m) && standing(m).some((e) => (e.enemy as string) === GREY_MAN);
     const sign = his ? HIS_SIGN : inTheRoom(m) ? null : nameOver(m, enc.case.id as string, standing(m).map((e) => e.enemy as string));
-    return { rect: l.stage, ...(sign === null ? {} : { scenery: { sign } }), ...(cut === null ? {} : { shot: cut.shot }), ...(close === null || close === "finger" ? {} : { quiet: { alive: [] } }), backdrop: look.backdrop(enc.case.id as string, inTheRoom(m) ? "part" : gate?.stage), figures, acting: null, bandTop: l.bandTop, cage: { x: l.cage.x - l.stage.x, w: l.cage.w }, ...(won === null ? {} : { won }), ...(m.told?.lays === true ? { his: "lays" as const } : {}), ...(shutLast === null ? {} : { lights: shutLast === "boss" ? ("low" as const) : ("dim" as const) }) } satisfies CagedScene;
+    return { rect: l.stage, ...(sign === null ? {} : { scenery: { sign } }), ...(cut === null ? {} : { shot: cut.shot }), ...(close === null || close === "finger" ? {} : { quiet: { alive: [] } }), backdrop: look.backdrop(enc.case.id as string, inTheRoom(m) ? "part" : gate?.stage), figures, acting: null, bandTop: l.bandTop, cage: { x: l.cage.x - l.stage.x, w: l.cage.w }, ...(won === null ? {} : { won }), ...(lamps === null ? {} : { his: lamps }), ...(shutLast === null ? {} : { lights: shutLast === "boss" ? ("low" as const) : ("dim" as const) }) } satisfies CagedScene;
   };
 }
 

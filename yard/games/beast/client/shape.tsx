@@ -459,6 +459,8 @@ export type CageTold = {
   readonly palmAt?: number;
   /** The Grey Man's first blow of the fight is on: the lamps go out for it (skin/his-lights.tsx; 2026-12-23). */
   readonly lays?: true;
+  /** His Wipe It Clean is on, in the dark, until the next turn begins. */
+  readonly wipes?: true;
   /** The quiet before a boss (quiet.ts): the `tape` runs, then it has stopped and he is `named` over the door; `quietAt`: when that was told. */
   readonly quiet?: "tape" | "named";
   readonly quietAt?: number;

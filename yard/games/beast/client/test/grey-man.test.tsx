@@ -1,21 +1,26 @@
 // What the Grey Man does in his fight that nobody else does: his field takes a card into his palm (client/palm.tsx), and his
-// first blow has no walk, the lamps go out for it (client/skin/his-lights.tsx).
+// first blow has no walk, the lamps go out for it, and they sink for his strongest (client/skin/his-lights.tsx).
 // From yard/: node_modules/.bin/vitest run --config games/beast/client/vitest.config.ts games/beast/client/test/grey-man.test.tsx
 
 import { describe, expect, it } from "vitest";
 import type { GameState } from "../../../../packages/core/src/index.ts";
 import type { Beat, MotionLevel } from "../../../../packages/shell/src/game.ts";
+import { boxFor } from "../../../../packages/shell/src/layout/screens.ts";
 import { layoutReplay } from "../../../../packages/shell/src/stage/timeline.ts";
 import { foeFight, type ThingPut } from "../../test/helpers/foe-fight.ts";
-import { darkAt, laysDark } from "../all-along.ts";
+import { DARK, WIPE_IT_CLEAN, darkAt, laysDark } from "../all-along.ts";
 import { audioOf } from "../audio.ts";
 import { cues } from "../beats.tsx";
+import { DRESS } from "../dress.tsx";
 import client from "../index.tsx";
 import { takenAt } from "../palm.tsx";
 import type { BeastEvent, BeastState, CageTold, Model, Shape } from "../shape.tsx";
 import { ZONE, thingFigure } from "../shape.tsx";
-import { ALL_ALONG, LAYS, LIT_AT_LEAST, PALM, ROOM_ACTS } from "../skin/room-acts.ts";
+import { ALL_ALONG, LAYS, LIT_AT_LEAST, PALM, ROOM_ACTS, WIPES } from "../skin/room-acts.ts";
+import { hisDark } from "../skin/his-lights.tsx";
+import type { CagedScene } from "../skin/theatre.tsx";
 import { toldAfter } from "../slice.tsx";
+import { sceneWith } from "../table.tsx";
 
 const e = client.engine;
 type Told = { readonly at: number; readonly told: CageTold | null; readonly beats: readonly Beat[]; readonly event: BeastEvent | null };
@@ -155,5 +160,50 @@ describe("his first blow", () => {
     const off = new Fight("grey").step("endTurn:", "off");
     expect(poses(off)).not.toContain("laysHand");
     expect(off.find(strikes)?.told?.lays).toBeUndefined();
+  });
+});
+
+describe("Wipe It Clean", () => {
+  const box = boxFor({ w: 1728, h: 934 });
+  if (!box.ok) throw new Error("no box");
+  const model = (s: BeastState, told: CageTold | null = null) => ({ obs: e.observe(s), shown: e.observe(s), view: e.present(s), told, legal: [], aim: null, rest: null, scene: 0, shell: { settings: { speed: "normal", motion: "lively" } } }) as unknown as Model;
+  const look = (s: BeastState, told: CageTold | null = null) => sceneWith(DRESS)(model(s, told), box.box) as CagedScene;
+  const his = (scene: CagedScene) => scene.figures.find((f) => f.art.startsWith("enemy/beast_grey"))!;
+  const hush = (s: BeastState, told: CageTold | null = null) => audioOf({}).hush!("fight", null, model(s, told));
+
+  it("has the lamps down, the hum gone and him nearer from the start of the turn it comes in, and only while he is loose", () => {
+    const [comes, other, caught] = [{ key: "grey", move: WIPE_IT_CLEAN }, "grey", { key: "grey", move: WIPE_IT_CLEAN, in: true } as const].map((him) => new Fight(him));
+    expect([comes, other, caught].map((f) => look(f!.s).his)).toEqual(["sunk", undefined, undefined]);
+    expect([comes, other, caught].map((f) => hush(f!.s))).toEqual([80, 0, 0]);
+    expect(his(look(other!.s)).feet.x - his(look(comes!.s)).feet.x).toBeGreaterThan(0.2 * his(look(comes!.s)).height);
+    // He runs into the cage: they come up as he does.
+    expect(look(comes!.s, { ran: [comes!.him], burst: false }).his).toBeUndefined();
+  });
+
+  it("lands in the dark for as much as was shown, unheard till then, and the lamps come up as the next turn begins", () => {
+    const f = new Fight({ key: "grey", move: WIPE_IT_CLEAN }), was = f.s;
+    const { intent } = (e.observe(was).screen as Extract<ReturnType<typeof e.observe>["screen"], { view: "encounter" }>).enemies[0]!;
+    const laid = f.step("endTurn:");
+    const goes = laid.find((x) => beatsIn(x, "attack").length > 0)!, hit = laid.find((x) => beatsIn(x, "hit").length > 0)!;
+    expect(beatsIn(goes, "pose").map((b) => b.pose)).toEqual(["wipesClean"]);
+    expect(beatsIn(goes, "sound").map((b) => b.sound)).toEqual(["lamps.out"]);
+    expect(hit.at - goes.at).toBe(WIPES.hit);
+    expect(beatsIn(hit, "hit").map((b) => b.amount)).toEqual(intent!.parts.flatMap((p) => (p.part === "hit" ? [p.perHit * p.hits] : [])));
+    expect([goes, hit].map((x) => look(was, x.told).his)).toEqual(["out", "out"]);
+    expect([goes, hit].map((x) => hush(was, x.told))).toEqual([80, 80]);
+    const next = laid.find((x) => x.event?.e === "turnStarted")!;
+    expect(next.at - goes.at, "he is back in his place by then").toBeGreaterThanOrEqual(WIPES.home);
+    expect(look(was, next.told).his).toBeUndefined();
+    expect(his(look(was, next.told)).feet.x).toBe(his(look(f.s)).feet.x);
+  });
+
+  it("moves him only where it is dark: nearer as they go out, onto the Beast and home, and back before they come up", () => {
+    // How long the stage has a figure walk so short a way (stage/director.ts `walkMs`).
+    const walk = 320;
+    expect([hisDark(null, "sunk", 0), hisDark(null, "sunk", walk)].map((d) => d.him)).toEqual([DARK, DARK]);
+    expect([hisDark("out", null, 0), hisDark("out", null, walk)].map((d) => d.him)).toEqual([DARK, DARK]);
+    expect(hisDark(null, "sunk", WIPES.sunk).him, "and he is seen where he stands then").toBeLessThan(0.3);
+    expect(hisDark("out", null, WIPES.back + WIPES.up)).toEqual({ him: 0, room: 0 });
+    expect(hisDark("sunk", "out", 0)).toEqual({ him: DARK, room: DARK });
   });
 });
