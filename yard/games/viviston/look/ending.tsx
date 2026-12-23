@@ -126,9 +126,9 @@ function edgeOf(im: HTMLImageElement, foot: number): readonly { readonly x: numb
 function Guest({ id, size, named }: { readonly id: string; readonly size: number; readonly named: boolean }) {
   return <span {...useTip({ title: nameOf(id), line: lineOf(id) })} className="lk-guest"><Face id={id} size={size} />{named && <b>{nameOf(id)}</b>}</span>;
 }
-/** An even row of them, `most` beside one another; so many that their names have no room say them when they are pointed at. */
-function Guests({ people, phone, most }: { readonly people: Observation['people']; readonly phone: boolean; readonly most: number }) {
-  const n = people.length, named = n <= 2 * most, k = phone ? 0.56 : 1, size = (n <= most ? 64 : 48) * k, wide = (named ? 104 : 64) * k; if (n === 0) return null;
+/** Even rows of them, `most` beside one another; so many that their names have no room in these `rows` say them when they are pointed at. */
+function Guests({ people, phone, most, rows }: { readonly people: Observation['people']; readonly phone: boolean; readonly most: number; readonly rows: number }) {
+  const n = people.length, named = n <= rows * most, k = phone ? 0.56 : 1, size = (n <= most ? 64 : 48) * k, wide = named ? (phone ? 66 : 104) : 64 * k; if (n === 0) return null;
   return <div className="lk-guests" style={{ gridTemplateColumns: `repeat(${Math.min(n, named ? most : 6)}, ${wide}px)`, marginLeft: (size - wide) / 2 }}>{people.map(({ id }) => <Guest key={id} id={id} size={size} named={named} />)}</div>;
 }
 
@@ -136,7 +136,7 @@ function Guests({ people, phone, most }: { readonly people: Observation['people'
 function Arrived({ obs, box, at: { x, y, w } }: { readonly obs: Observation; readonly box: DesignBox; readonly at: Stand }) {
   const [host] = useState(() => Object.assign(document.createElement('div'), { className: 'lk-city' })), s = (w * box.size.w * box.scale) / 1000;
   useEffect(() => { under().hold.prepend(host); const on = shine(under().front); return () => { host.remove(); on.dispose(); }; }, [host]);
-  return createPortal(<Quarters s={s} far={false} of={obs.lightsMax} quarter={(q) => ({ 'data-lit': q < obs.lights, style: { '--nth': q } as CSSProperties })} style={{ left: x * box.size.w * box.scale + box.offset.x - s * 500, top: y * box.size.h * box.scale + box.offset.y - s * 500 * CITY }} />, host);
+  return createPortal(<Quarters s={s} far={false} of={obs.lightsMax} runs={obs.lights} quarter={(q) => ({ 'data-lit': q < obs.lights, style: { '--nth': q } as CSSProperties })} style={{ left: x * box.size.w * box.scale + box.offset.x - s * 500, top: y * box.size.h * box.scale + box.offset.y - s * 500 * CITY }} />, host);
 }
 
 /** The page of a run that has ended. */
@@ -165,7 +165,7 @@ function Ended(props: Props & { readonly obs: Observation; readonly won: boolean
     <Page {...props} at="end" dead={!won} place="end" last stand={stand} preview={false} hidden={hidden} foot={<><button type="button" className="hf-plain lk-quiet" data-control="to-title" onClick={() => send({ kind: 'title' })}>{END.title}</button><button ref={go} type="button" className="hf-go" data-control="again" data-move-on="again" onClick={() => send({ kind: 'newRun', difficulty: obs.difficulty, variant: null, again: true })}>{won ? END.again(hard) : END.fresh(hard)}<Mark name="go" size={18} /></button></>}>
       {won && <Arrived obs={obs} box={box} at={city} />}
       <div className="lk-end" data-won={won}>
-        <div className="lk-words"><h1>{won ? END.won : END.lost}{how.map((line) => <small key={line}>{line}</small>)}</h1><Guests people={obs.people} phone={phone} most={won ? 6 : 4} /></div>
+        <div className="lk-words"><h1>{won ? END.won : END.lost}{how.map((line) => <small key={line}>{line}</small>)}</h1><Guests people={obs.people} phone={phone} most={won ? 6 : 4} rows={won && phone ? 1 : 2} /></div>
         {!won && <span className="lk-far" style={{ left: city.x * w - wide / 2, top: city.y * h - (wide * CITY) / 2, width: wide, height: wide * CITY }}><Quarters s={wide / 1000} shown={box.scale} far of={obs.lightsMax} quarter={(q) => ({ 'data-lit': q < obs.lights })} /></span>}
         <p className="lk-lights" style={{ left: lights[0] * w, top: lights[1] * h }}><b>{obs.lights}</b> {END.lights(obs.lights).replace(/^\d+ /, '')}</p>
         {many > 0 && <p className="lk-cargo" style={{ left: cargo[0] * w, top: cargo[1] * h }}><b>{many}</b> {(won ? END.arrived : END.carried)(many).replace(/^\d+ /, '')}</p>}

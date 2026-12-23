@@ -103,29 +103,36 @@ function dark(c: CanvasRenderingContext2D, some: readonly Light[], s: number, ne
     windows(c, one, r, 0.9);
   }
 }
-/** One quarter with its mirror on it. */
-function lit(c: CanvasRenderingContext2D, some: readonly Light[], s: number): void {
+/** One quarter with its mirror on it. `strong`: how much of its light each of its lamps has, 0 to 1. */
+function lit(c: CanvasRenderingContext2D, some: readonly Light[], s: number, strong: (one: Light) => number = () => 1): void {
   const r = dealt(`quarter${some[0]?.quarter ?? 0}`);
   c.globalCompositeOperation = "lighter";
   // What it shines on: the flesh of the quarter is warm with it.
-  body(c, some, warms(), 1.35);
+  for (const one of some) { c.globalAlpha = strong(one); body(c, [one], warms(), 1.35); }
   c.lineCap = "round";
   c.strokeStyle = "rgba(255,206,150,.16)";
-  for (const one of some) { c.lineWidth = Math.max(0.3 / s, thick(one) * 0.5); branch(c, one); }
+  for (const one of some) { c.globalAlpha = strong(one); c.lineWidth = Math.max(0.3 / s, thick(one) * 0.5); branch(c, one); }
   for (const one of some) {
-    const big = 0.5 + 1.1 * one.bright ** 1.8, wide = 6 * Math.max(big, 0.9 / s);
-    c.globalAlpha = 0.35 + 0.6 * one.bright;
+    const k = strong(one), big = 0.5 + 1.1 * one.bright ** 1.8, wide = 6 * Math.max(big, 0.9 / s);
+    c.globalAlpha = k * (0.35 + 0.6 * one.bright);
     c.drawImage(glows(), one.x - wide, one.y - wide, wide * 2, wide * 2);
-    c.globalAlpha = 1;
+    c.globalAlpha = k;
     c.fillStyle = WARM[Math.floor(r() * WARM.length)]!;
     c.beginPath();
     c.arc(one.x, one.y, Math.max(0.45 / s, big), 0, 7);
     c.fill();
     // Near by there are windows round every lamp.
-    for (let i = 13; i > 0; i--) { c.globalAlpha = 0.25 + 0.7 * r() ** 2; windows(c, one, r, 0.7 + 0.5 * r()); }
+    for (let i = Math.ceil(13 * k); i > 0; i--) { c.globalAlpha = k * (0.25 + 0.7 * r() ** 2); windows(c, one, r, 0.7 + 0.5 * r()); }
     c.globalAlpha = 1;
   }
 }
+/** The lamps beyond the first `lit` quarters that still have some of their light, less and less of it the farther they are: so the light runs out along the branches into the dark and has no edge (asked for so, 2026-12-23). */
+function beyond(lit: number): ReadonlyMap<Light, number> {
+  const on = lights().filter((l) => l.quarter < lit), all = new Map<Light, number>();
+  for (const one of lights()) { if (one.quarter < lit) continue; let far = RUNS; for (const l of on) far = Math.min(far, Math.hypot(l.x - one.x, l.y - one.y)); if (far < RUNS) all.set(one, (1 - far / RUNS) ** 1.6); }
+  return all;
+}
+const RUNS = 105;
 const disc = (c: CanvasRenderingContext2D, { x, y }: Spot, r: number, ink: string): void => { c.fillStyle = ink; c.beginPath(); c.arc(x, y, r, 0, 7); c.fill(); };
 /** The same from far off: one light, in the ground it shines on. */
 function lamp(c: CanvasRenderingContext2D, some: readonly Light[], at: Spot): void {
@@ -148,21 +155,23 @@ function inTurn(jobs: (() => void)[], each: number): () => void {
 
 type Quarter = { readonly "data-lit": boolean; readonly "data-goes"?: boolean; readonly "data-comes"?: boolean; readonly "data-out"?: boolean; readonly style?: CSSProperties | undefined };
 /** The city, `s` pixels for each unit of it on a page that is shown `shown` times as large, and what each of its `of` quarters does, the heart first. */
-export function Quarters({ s, shown = 1, far, of, quarter, style }: { readonly s: number; readonly shown?: number; readonly far: boolean; readonly of: number; readonly quarter: (q: number) => Quarter; readonly style?: CSSProperties }): ReactNode {
+export function Quarters({ s, shown = 1, far, of, quarter, style, runs }: { readonly s: number; readonly shown?: number; readonly far: boolean; readonly of: number; readonly quarter: (q: number) => Quarter; readonly style?: CSSProperties; /** Near by: so many are lit, and their light runs out past them. */ readonly runs?: number }): ReactNode {
   const host = useRef<HTMLDivElement>(null), near = !far;
   const sheets = useMemo(() => [round(lights(), near ? GLOWS : 60), ...Array.from({ length: of }, (_, q) => (near ? round(quarterOf(q), GLOWS) : round([...quarterOf(q), lamps(of)[q]!], 76)))], [of, near]);
+  const out = useMemo(() => (runs === undefined ? null : beyond(runs)), [runs]), edge = out === null || out.size === 0 ? null : round([...out.keys()], GLOWS);
   useLayoutEffect(() => {
     if (host.current === null) return;
-    const fine = Math.min(2, devicePixelRatio) * shown * s, [base, ...quarters] = [...host.current.children] as HTMLCanvasElement[];
+    const fine = Math.min(2, devicePixelRatio) * shown * s, [base, ...rest] = [...host.current.children] as HTMLCanvasElement[], quarters = rest.slice(0, of), last = rest[of];
     const on = (el: HTMLCanvasElement, at: Sheet): CanvasRenderingContext2D => { el.width = Math.ceil(at.w * fine); el.height = Math.ceil(at.h * fine); const c = el.getContext("2d")!; c.setTransform(fine, 0, 0, fine, -at.x * fine, -at.y * fine); return c; };
     const ground = on(base!, sheets[0]!);
     // Where a light has gone out it can still be seen that there was one.
     return inTurn([() => { dark(ground, lights(), s, near); if (!near) for (const at of lamps(of)) { disc(ground, at, 9, "#0b1216"); disc(ground, at, 6, "#53656c"); } },
-      ...quarters.map((el, q) => () => { const at = sheets[q + 1]!, c = on(el, at); if (near) lit(c, quarterOf(q), s); else lamp(c, quarterOf(q), lamps(of)[q]!); })], near ? 3 : 8);
-  }, [s, shown, sheets, near, of]);
+      ...quarters.map((el, q) => () => { const at = sheets[q + 1]!, c = on(el, at); if (near) lit(c, quarterOf(q), s); else lamp(c, quarterOf(q), lamps(of)[q]!); }), ...(last === undefined || edge === null ? [] : [() => lit(on(last, edge), [...out!.keys()], s, (one) => out!.get(one)!)])], near ? 3 : 8);
+  }, [s, shown, sheets, near, of, out]);
   return (
     <div ref={host} className="hf-city" aria-hidden="true" style={style}>
       {sheets.map((at, i) => { const { style, ...is } = i === 0 ? { "data-lit": true } as Quarter : quarter(i - 1); return <canvas key={i} {...is} style={{ ...style, left: at.x * s, top: at.y * s, width: at.w * s, height: at.h * s }} />; })}
+      {edge !== null && <canvas data-lit style={{ '--nth': runs, left: edge.x * s, top: edge.y * s, width: edge.w * s, height: edge.h * s } as CSSProperties} />}
     </div>
   );
 }
