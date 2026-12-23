@@ -68,7 +68,7 @@ export const MOULT = {
 } as const;
 export type Moulting = (typeof MOULT)["first" | "again"];
 /** How long both stand locked on the blow one falls to, ms at normal speed: a boss, one that breaks and gets up as another, anybody else. And then it falls. */
-export const LAST = { boss: 420, breaks: 200, else: 110 } as const;
+export const LAST = { boss: 420, breaks: 300, else: 110 } as const;
 /** The blow that ends her, ms at normal speed: everything holds on it, she is on her knees, she is down her whole length, and so long she lies there before the leaf goes; her head is `long` from where she stood, a share of her height. A press goes on at once. */
 export const HERS = { holds: 400, knees: 230, down: 560, lies: 800, long: 0.84 } as const;
 /** The least a hit has of the replay (packages/shell stage/timing.ts), and so how long before its own cue one has begun to fall. */
