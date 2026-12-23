@@ -26,7 +26,8 @@ import { sizeOf } from "../table.tsx";
 import { BAR_ITEM, fightBarSlots, phoneBar } from "../phone/bar.tsx";
 import type { BarNeeds } from "../phone/bar.tsx";
 import type { PhoneFightLayout } from "../phone/fight.tsx";
-import { CAPTION_PX, LINE, MARK_W, TAB_IN, bandHolds, captionHolds, phoneCardSheet, phoneFightLayout, phoneHandSlots, phoneReadBand, sheetHolds } from "../phone/fight.tsx";
+import { CAPTION_PX, LINE, MARK_W, TAB_GAP, TAB_IN, TAB_LINE, bandHolds, captionHolds, phoneCardSheet, phoneFightLayout, phoneHandSlots, phoneReadBand, sheetHolds, tabName } from "../phone/fight.tsx";
+import { capsW } from "../names.ts";
 import { CAGE_BODY, HUDDLE } from "../shares.ts";
 import type { FightNeeds } from "../phone/pages.tsx";
 import { bagStep } from "../bag.tsx";
@@ -350,38 +351,39 @@ describe("the fight on a phone", () => {
     }
   });
 
-  it("names every hand card whole on its tab, a finger's size, at 11 px at the least, any hand", () => {
-    const scrollFrom = new Map<string, number>();
+  // Asked for so, 2026-12-23: all lie evenly, and no name is cut or ended by dots.
+  it("lays every hand's tabs evenly, a finger's size, each card's name whole on its tab at 11 px at the least", () => {
     for (const s of SIZES) {
       const l = fightAt(s, 3, PATTERNS[0]!);
-      for (let n = 0; n <= game.content.economy.handCap; n++) {
-        const names = NAMES.slice(0, n);
+      for (const n of [0, 1, 3, 5, 7, 8, 10, 12, 14]) {
+        const names = NAMES.slice(0, n), what = `${n} cards at ${at(s)}`;
         const tabs = phoneHandSlots(l, names);
-        expect(tabs.slots.length).toBe(n);
-        expect(tabs.px).toBeGreaterThanOrEqual(TEXT_LEAST);
-        tabs.slots.forEach((r, k) => {
-          expect(least(r), `${at(s)}: tab ${k + 1} of ${n}`).toBeGreaterThanOrEqual(TAP);
-          // In the face the tab draws it in: the display face, in capitals. Regression (beast-wiki, 2026-12-20): measured
-          // in the body face, "Surprise!" was cut mid-glyph on a tab of a hand of nine at 750 by 340 in Chromium.
-          const name = wrap(names[k]!, tabs.px, r.w - TAB_IN, "display");
-          expect(name.fits && name.lines <= tabs.lines, `${at(s)}: "${names[k]}" whole on its tab (${r.w} px)`).toBe(true);
-          if (k > 0) expect(r.x, `${at(s)}: tab ${k + 1} after tab ${k}`).toBeGreaterThan(tabs.slots[k - 1]!.x + tabs.slots[k - 1]!.w);
-        });
-        if (!tabs.scrolls) for (const r of tabs.slots) expect(r.x + r.w, `${at(s)}: ${n} tabs in the hand's row`).toBeLessThanOrEqual(l.hand.w + 0.5);
-        if (tabs.scrolls && !scrollFrom.has(at(s))) scrollFrom.set(at(s), n);
+        expect(tabs.slots.length, what).toBe(n);
+        const w = tabs.slots[0]?.w ?? TAP;
+        expect([w >= TAP, l.hand.h >= TAP], what).toEqual([true, true]);
+        expect(tabs.slots.map((r) => r.x), what).toEqual(names.map((_, k) => tabs.slots[0]!.x + k * (w + TAB_GAP)));
+        if (!tabs.scrolls) for (const r of tabs.slots) expect(r.x + r.w, what).toBeLessThanOrEqual(l.hand.w);
+        for (const name of names) {
+          const set = tabName(name, w, l.hand.h);
+          expect(set.px, `${name}, ${what}`).toBeGreaterThanOrEqual(TEXT_LEAST);
+          expect(set.lines.join(" ").replaceAll("- ", "").replaceAll("-", ""), what).toBe(name.replaceAll("-", ""));
+          for (const line of set.lines) expect(capsW(line, set.px), `${name}, ${what}`).toBeLessThanOrEqual(w - TAB_IN);
+          expect(set.lines.length * set.px * TAB_LINE, `${name}, ${what}`).toBeLessThanOrEqual(l.hand.h - TAB_IN - 11);
+        }
       }
     }
-    // The pool's five longest names stand in sight, unscrolled, at the kit's four phones; a starting hand of five never
-    // scrolls at any size. (Measured in the display face the tabs draw in, five of the longest scroll on the shell's
-    // narrowest boxes, 660 by 340 and the like, where they were cut before; beast-wiki, 2026-12-20.)
-    for (const s of PHONE_SIZES) expect(scrollFrom.get(at(s)) ?? Infinity, at(s)).toBeGreaterThan(5);
+  });
+
+  it("holds the starter's ten cards at once on the kit's four phones, and any hand of five of them", () => {
     const starter = (["surprise", "put_up_bars", "duck", "hello", "surprise"] as const).map((k) => played.content.cards[kindId(k)]!.name);
-    for (const s of SIZES) expect(phoneHandSlots(fightAt(s, 3, PATTERNS[0]!), starter).scrolls, `${at(s)}: a starting hand`).toBe(false);
-    // Regression (2026-12-22): "Duck" broke over two lines at a finger's width, where the tab's border was left out of its need.
-    for (const s of SIZES) {
-      const tabs = phoneHandSlots(fightAt(s, 3, PATTERNS[0]!), [...starter, ...starter]);
-      tabs.slots.forEach((r, k) => expect(wrap([...starter, ...starter][k]!, tabs.px, r.w - TAB_IN, "display").fits, `${at(s)}: "${[...starter, ...starter][k]}" of ten`).toBe(true));
-    }
+    for (const s of PHONE_SIZES) expect(phoneHandSlots(fightAt(s, 3, PATTERNS[0]!), [...starter, ...starter]).scrolls, at(s)).toBe(false);
+    for (const s of SIZES) expect(phoneHandSlots(fightAt(s, 3, PATTERNS[0]!), starter).scrolls, at(s)).toBe(false);
+  });
+
+  it("moves no tab before a card that is played, and brings the next to its place", () => {
+    const l = fightAt(PHONE_SIZES[0]!, 3, PATTERNS[0]!), names = ["Duck", "Encore", "Selfie", "Boo!", "Bump"];
+    const left = phoneHandSlots(l, names.filter((_, i) => i !== 2), { n: names.length, names }).slots;
+    expect(left).toEqual(phoneHandSlots(l, names).slots.slice(0, 4));
   });
 });
 

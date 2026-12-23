@@ -12,7 +12,7 @@ import type { Rect, Size } from "../../../../packages/shell/src/game.ts";
 import type { BarNeeds } from "./bar.tsx";
 import { phoneBar } from "./bar.tsx";
 import type { CardSheet, PhoneFightLayout, ReadBand } from "./fight.tsx";
-import { GAP, READ_FACE_LEAST, READ_FACE_MOST, cornerOf, phoneCardSheet, phoneHandSlots, phoneReadBand } from "./fight.tsx";
+import { GAP, READ_FACE_LEAST, READ_FACE_MOST, cornerOf, phoneCardSheet, phoneHandSlots, phoneReadBand, tabName } from "./fight.tsx";
 import type { Page, Part } from "./rect.tsx";
 import { BAR_H, FOOT, SIDE, TAP, lineH, part, textW, wrap } from "./rect.tsx";
 import { takeInLocker } from "../in-locker.ts";
@@ -94,7 +94,7 @@ export function phoneFightPage(l: PhoneFightLayout, need: FightNeeds): Page & { 
   tabs.slots.forEach((r, i) => {
     const at = { x: l.hand.x + r.x, y: l.hand.y + r.y, w: r.w, h: r.h };
     // A tab scrolled past the hand's window stands outside it: the wireframes draw it, the tests read the window.
-    if (at.x + at.w <= l.hand.x + l.hand.w + 0.5) parts.push(part(`tab ${i + 1}`, "control", at, { in: "hand", px: tabs.px }));
+    if (at.x + at.w <= l.hand.x + l.hand.w + 0.5) parts.push(part(`tab ${i + 1}`, "control", at, { in: "hand", px: tabName(need.hand[i]!, r.w, r.h).px }));
   });
   if (need.picked) parts.push(...bandParts(phoneReadBand(l.phone.band, need.free), 2));
   if (need.raised) parts.push(...sheetParts(phoneCardSheet({ x: 0, y: 0, w: size.w, h: size.h }), 3));

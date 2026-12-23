@@ -20,8 +20,8 @@ import { GREY_MAN, HIS_SIGN, unlit } from "./all-along.ts";
 import { nameOver } from "./quiet.ts";
 import { cardLabel } from "../../../packages/core/src/index.ts";
 import type { CardFace, DesignBox, FigureId, Intent, IntentChip, PlateModel, Point, Rect, StageFigure, StageScene, StatusChip, Weight } from "../../../packages/shell/src/game.ts";
-import type { HandSlot } from "../../../packages/shell/src/ui/hand.ts";
-import { handRow } from "../../../packages/shell/src/ui/hand.ts";
+import type { HandSpot } from "../../../packages/shell/src/ui/hand/lay.ts";
+import { layHand } from "../../../packages/shell/src/ui/hand/lay.ts";
 import { PROGRESS_H } from "../../../packages/shell/src/ui/RunBar.tsx";
 import { boxFor } from "../../../packages/shell/src/layout/screens.ts";
 import { foeOrder, movesAhead } from "../../../packages/wiki/src/behaviour.ts";
@@ -389,8 +389,7 @@ export function endDisc(b: Rect): Rect {
 /** UNDO, across, design px. */
 const UNDO = 56;
 
-/** The slots the table always shows, and a slot's size: a card's. */
-export const SLOTS = 5;
+/** A slot's size: a card's. */
 export const SLOT = { w: 120, h: 170, gap: 10 } as const;
 /** A card's size in a hand's row, and the gap between two. */
 export type SlotSize = { readonly w: number; readonly h: number; readonly gap: number };
@@ -515,7 +514,7 @@ export type FightLayout = Layout & {
   /** His camera, set down on the floor at his left and pointed at him (LN18, LN26; packet section 2). */
   readonly camera: Rect;
   /** The table's card slots for a hand of `n`, inside `hand`: side by side while they fit, else fanned (ui/hand.ts). */
-  slots(n: number): readonly HandSlot[];
+  slots(n: number): readonly HandSpot[];
 };
 
 /** A figure's height beside the Beast's, and how far it reaches either side of its feet for each unit of its height. */
@@ -840,7 +839,7 @@ function deskFight(i: LayoutInput): { readonly layout: FightLayout; readonly flo
     exhausted: corner !== null ? { x: corner.money.x + 58, y: corner.money.y - 50, w: corner.money.w - 58, h: 34 } : { x: win.x + 8, y: bandTop + 86 + TAG_ABOVE + OUT_CARD.h, w: HAND_X - 16, h: 34 },
     camera,
     // On the rail every card hangs from its upper edge, however tall it is.
-    slots: (count) => handSlots(count, handW, tried && count >= HAND.many ? { ...slot, gap: HAND.tight } : slot).map((r) => ({ ...r, y: 0 })),
+    slots: (count) => handSlots(count, handW, slot),
   };
   return { layout, floor };
 }
@@ -1185,48 +1184,25 @@ export const sceneOf: SceneOf = (m, box) => sceneWith(dressed)(m, box);
 
 // ---- the hand ------------------------------------------------------------------------------------------------------------
 
-/**
- * The narrowest a hand card is drawn whole, side by side, before the hand fans: its name and its Loud number still read
- * (the second game's hand cards stood at 96 px at 1024 by 768). The cards' width alone fans a hand, never their count: a
- * card's name is what a hand is played by. Regression (seen on the pages, 2026-12-22): past seven cards a hand fanned and
- * dropped its names, for the words a fight holds at rest (`screen.words-at-rest-fight`), so at 1728 by 934 a hand of
- * nine, which a deck that draws is dealt, stood as eight blank faces with 114 px of each in sight.
- */
-export const CARD_WHOLE_LEAST = 96;
-const CARD_GAP_LEAST = 4;
+/** How much larger the card that is up is, where the band has the height for it, and what it leaves free at the band's edge and foot. */
+const UP_BY = 1.18, UP_CLEAR = { top: 5, foot: 4 } as const;
 
-/**
- * The hand's slots in a row `room` wide, by the shell's rule (ui/hand.ts `handRow`; LN160): a card's size side by side
- * while that fits; else smaller, down to `CARD_WHOLE_LEAST`; else a fan, bottoms on one line. Regression (the lookers,
- * T7 r1 p1, 2026-12-11): at 1024 by 768 a hand of six fanned with 98 px of each card in sight and drew five of them as
- * spines with no name, so the hand was read by hovering each card. A card larger than `SLOT` (`slotOf`) gives a longer
- * hand its width first, down to `SLOT`'s, and keeps its height, so its words keep their room.
- */
-export function handSlots(count: number, room: number, slot: SlotSize = SLOT): readonly HandSlot[] {
-  const k = Math.max(SLOTS, count);
-  const w = Math.max(SLOT.w, Math.min(slot.w, Math.floor((room - (k - 1) * slot.gap) / k)));
-  return handRow(count, room, { w, h: slot.h }, slot.gap, SLOTS, { wholeLeast: CARD_WHOLE_LEAST });
+/** The card that is up, in the hand's px: how much larger it is, and where its top is. All of it stands in the hand's band, under what stands on the floor (2026-12-23). */
+export function upIn(l: Pick<FightLayout, "size" | "window" | "bandTop" | "hand">): { readonly by: number; readonly y: number } {
+  const band = l.window.y + l.window.h - l.bandTop;
+  return { by: Math.min(UP_BY, (band - UP_CLEAR.top - UP_CLEAR.foot) / slotOf(l.size).h), y: l.bandTop + UP_CLEAR.top - l.hand.y };
 }
 
+/** The narrowest a hand card is drawn with its words. */
+const CARD_WHOLE_LEAST = 96;
+/** So many cards at the most give of their width to stand side by side; more give a few px, and else lie one over the other at their size (asked for so, 2026-12-23). */
+const SIDE_BY_SIDE = 7, GIVES = 4;
+
 /**
- * The hand's slots with the cards in them (`filled`, by slot): a fanned card whose right-hand neighbours have been played
- * shows the face it now has room for, its whole card where nothing is left over it, else a narrow card as wide as the gap
- * to the next card, down to `CARD_WHOLE_LEAST`; nothing moves. Regression (the lookers, T7 r4, 2026-12-12): at 1024 by
- * 768 a hand of seven kept the turn's first places, and with two cards left a card was still a nameless spine.
+ * The hand's places in a row `room` wide (the shell's ui/hand/lay.ts): side by side with their words while that fits;
+ * else one over the other, the same of each in sight, so that the one that is up, `up` wide, has its room at any place.
  */
-export function revealed(slots: readonly HandSlot[], filled: readonly boolean[]): readonly HandSlot[] {
-  return slots.map((r, i) => {
-    if (!r.spine || !filled[i]) return r;
-    const j = filled.findIndex((f, k) => k > i && f);
-    // A card whose right-hand neighbour is still there keeps the fan's spine: a whole fan is the shell's (ask
-    // T7-fan-names).
-    if (j === i + 1) return r;
-    const room = j < 0 ? Infinity : slots[j]!.x - r.x - CARD_GAP_LEAST;
-    if (room >= r.w) return { ...r, spine: false };
-    if (room >= CARD_WHOLE_LEAST) return { ...r, w: Math.floor(room), spine: false };
-    return r;
-  });
-}
+export const handSlots = (count: number, room: number, slot: SlotSize = SLOT, up = Math.round(slot.w * UP_BY)): readonly HandSpot[] => layHand(Math.max(1, count), room, { h: slot.h, w: slot.w, whole: count > SIDE_BY_SIDE ? slot.w - GIVES : CARD_WHOLE_LEAST, gap: slot.gap, raised: up });
 
 /** A card in the hand as the page draws it: its face, whether it can be played now, and the pack's reason when not. */
 export type HandCard = CardFaceView & { readonly uid: number; readonly playable: boolean; readonly why?: string | null };

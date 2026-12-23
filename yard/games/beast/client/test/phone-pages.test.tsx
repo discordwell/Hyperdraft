@@ -108,12 +108,9 @@ describe("the fight on a phone", () => {
       expect(tabs.length, at(s)).toBeGreaterThan(0);
       const names = tabs.map((t) => attr(t, "aria-label")!.split(": ")[0]!);
       const slots = phoneHandSlots(l, names);
-      // A name a face draws wider than its tab breaks inside a word and is clamped with an ellipsis, never cut mid-glyph.
-      // Regression (beast-wiki, 2026-12-20): in Chromium on a machine without the DIN faces, "Mixed Company" spilled
-      // past its tab at 750 by 340 and was clipped.
-      const names0 = [...markup.matchAll(/<button[^>]*data-tab[^>]*>\s*<span class="display" style="([^"]*)"/g)].map((m) => m[1]!);
-      expect(names0.length, at(s)).toBe(tabs.length);
-      for (const st of names0) expect(st, at(s)).toMatch(/overflow-wrap:anywhere/);
+      // Each is named whole, a long word parted at most (names.ts).
+      const drawn = [...markup.matchAll(/data-tab-name=""[^>]*>(.*?)<\/span><\/span>/g)].map((m) => [...m[1]!.concat("</span>").matchAll(/>([^<]*)<\/span>/g)].map((x) => x[1]!).join(" ").replaceAll("- ", ""));
+      expect(drawn, at(s)).toEqual(names);
       tabs.forEach((t, i) => {
         near(boxOf(t), slots.slots[i]!, `${at(s)} tab ${i + 1}`);
         expect(Math.min(slots.slots[i]!.w, slots.slots[i]!.h), `${at(s)} tab ${i + 1}`).toBeGreaterThanOrEqual(TAP);

@@ -38,16 +38,15 @@ describe("the hand in a wide window", () => {
   const box = boxAt(1728, 934);
   const l = fightAt(box);
 
-  it("stands five to seven cards at their largest side by side, and more whole, inside its row", () => {
+  it("draws every card at its largest, five or twelve, seven of them side by side, inside its row", () => {
     const large = slotOf(box.size);
     expect(large.w).toBeGreaterThanOrEqual(160);
-    for (let n = 1; n <= 10; n++) {
+    for (let n = 1; n <= 12; n++) {
       const slots = l.slots(n);
       for (const [i, s] of slots.entries()) {
-        expect(s.spine, `card ${i + 1} of ${n}`).toBe(false);
         expect([s.x >= 0, s.x + s.w <= l.hand.w + 0.5, s.h <= l.hand.h], `card ${i + 1} of ${n} inside the row`).toEqual([true, true, true]);
-        if (i > 0) expect(s.x, `card ${i + 1} of ${n} clear of the one before it`).toBeGreaterThanOrEqual(slots[i - 1]!.x + slots[i - 1]!.w);
-        if (n <= 7) expect({ w: s.w, h: s.h }).toEqual({ w: large.w, h: large.h });
+        if (i > 0 && n <= 7) expect(s.x, `card ${i + 1} of ${n} clear of the one before it`).toBeGreaterThanOrEqual(slots[i - 1]!.x + slots[i - 1]!.w);
+        expect({ w: s.w, h: s.h }).toEqual({ w: large.w, h: large.h });
       }
     }
   });
@@ -67,8 +66,8 @@ describe("the hand in a wide window", () => {
     expect(readsAt(face, w, h)).toMatchObject({ name: READ, words: READ });
     const steps = keptNameSteps(false, true, READ), under = steps.findIndex((s) => s.px < READ);
     expect(steps.slice(0, under).some((s) => s.wrap)).toBe(true);
-    // A hand of ten or eleven draws its cards without their words, as the deck's drawer does, and their names are read.
-    for (const s of [...l.slots(10), ...l.slots(11), { w: DECK_LEAST, h: 150, spine: false }]) expect([s.spine, readsAt({ ...face, text: "" }, s.w, s.h)?.name], `${s.w} by ${s.h}`).toEqual([false, READ]);
+    // The deck's drawer draws its cards without their words, and their names are read.
+    expect(readsAt({ ...face, text: "" }, DECK_LEAST, 150)?.name).toBe(READ);
     // A face too small to be read there keeps the shell's own sizes.
     expect(readsAt(face, 50, 62)).toBeNull();
   });

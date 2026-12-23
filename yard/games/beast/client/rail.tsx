@@ -42,8 +42,10 @@ export function Peg(props: { readonly plays: boolean; readonly w: number; readon
 
 /** A snapshot on its peg: white to its edge, small round corners, at its own small angle. No shadow: the darkest ink is lighter than the band, and glowed round it. */
 export const hangs = (uid: number, w: number): CSSProperties => ({ ...SNAPSHOT, transform: `rotate(${tiltOf(uid, w).toFixed(2)}deg)` });
-/** The same pointed at: straight, `up` px over where it hung. */
-export const comesForward = (up: number): CSSProperties => ({ ...SNAPSHOT, transform: `translateY(${-up}px)` });
+/** One that others lie over hangs straight, so that the same of each is in sight; it swings about the peg over that. */
+export const liesUnder = (inSight: number): CSSProperties => ({ ...SNAPSHOT, transformOrigin: `${inSight / 2}px 0` });
+/** The card that is up: in his hand with its peg, straight, whole and `by` as large, its top at `y`. */
+export const heldUp = (by: number, y: number): CSSProperties => ({ ...SNAPSHOT, transformOrigin: "0 0", transform: `translateY(${y}px) scale(${by})` });
 const SNAPSHOT = { "--radius-card": "4px", borderRadius: 4, transformOrigin: "50% 0" } as CSSProperties;
 
 /** What hangs in `on` swings with the cage, a little and once; with reduced motion it hangs still. */
