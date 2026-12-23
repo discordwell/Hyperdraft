@@ -4,9 +4,12 @@
 
 import { describe, expect, it } from "vitest";
 import type { GameEvent } from "../../../../packages/core/src/index.ts";
+import { relicId } from "../../../../packages/core/src/index.ts";
 import type { ActionKey } from "../../../../packages/shell/src/game.ts";
 import { layoutReplay } from "../../../../packages/shell/src/stage/timeline.ts";
 import { HAND_MOVES } from "../../../../packages/shell/src/ui/hand/way.ts";
+import { game } from "../../content/index.ts";
+import { cardOf, keepsakeOf } from "../../mechanics/fall/data.ts";
 import { Water } from "../../test/helpers/water.ts";
 import { cues, readComes } from "../beats.tsx";
 import type { Board } from "../board/board.ts";
@@ -409,7 +412,8 @@ describe("what a keepsake does", () => {
   const beatsOf = (t: Told) => laidOf(t).laid.flatMap((c) => c.beats.map((b) => ({ at: c.at, b })));
   /** What reaches whom out of `relic`, and when it is there. */
   const reaches = (t: Told, relic: string) => beatsOf(t).flatMap(({ at, b }) => (b.beat === "own" && b.move === "works" && readDoing(b.to).kept === relic ? readDoing(b.to).to.map((to) => ({ to, at: at + (b.n ?? COMES.gives) })) : []));
-  const ends = (t: Told): Told => playedOn(t.after, engine.legal(engine.observe(t.after)).find((l) => (l.key as string).startsWith("endTurn"))!.key as ActionKey, null);
+  const first = (s: PgState, key: string): ActionKey => engine.legal(engine.observe(s)).find((l) => (l.key as string).startsWith(key))!.key as ActionKey;
+  const ends = (t: Told): Told => playedOn(t.after, first(t.after, "endTurn"), null);
   /** The last of `n` Krill cast in one turn. */
   const krill = (n: number, relic: string): Told => Array.from({ length: n - 1 }, (_, i) => i + 2).reduce((t, card) => playedOn(t.after, card, null), played({ hand: Array(n).fill("krill"), deck: ["nip"], keepsakes: [relic] }));
 
@@ -431,6 +435,33 @@ describe("what a keepsake does", () => {
     expect(Math.abs(grown.at - one!.at)).toBeLessThanOrEqual(100);
     // Regression (the film of 2026-12-23): one that grew as her turn began said what the last turn was to make of it: "5/6 → 4/5".
     expect(said.filter((x) => x.n === last && x.then !== null)).toEqual([]);
+  });
+
+  // Regression (the lead, 2026-12-23): Bill Chip's part in a strike was taken off the striker's own body, and a Herring Ball of
+  // 8/11 said "-8/0" from its blow until the turn was over.
+  const FISH = Object.keys(game.content.cards).filter((id) => cardOf(game, id)?.kind === "follower").map((id) => id.replaceAll("_", "-"));
+  const STANDING = Object.keys(game.content.relics).filter((id) => /\bstatic /.test(String(keepsakeOf(game, relicId(id))?.rule))).map((id) => id.replaceAll("_", "-"));
+  it("that stands never says less of a follower than it was and will be, as it joins and as it strikes", () => {
+    expect(STANDING).toContain("bill-chip");
+    const less: string[] = [];
+    let struck = 0;
+    for (const key of FISH) {
+      const g: Setting = { kin: [], deck: Array(8).fill("nip"), keepsakes: STANDING };
+      const cast = new Water({ hunt: "a1-first-stragglers", ...g, hand: [key], floor: ["krill"] });
+      Object.assign(cast.s.mana, MANA);
+      const before: PgState = { inner: cast.state, draft: NO_DRAFT, spending: false };
+      for (const t of [ends(played({ ...g, floor: [key, "krill"] }, "order:100:s" as ActionKey)), playedOn(before, first(before, "play:1"), null)]) {
+        const over = boardOf(modelOf(t.after))!;
+        const all = stood(t);
+        if (all.some((x) => mech(x, "strike"))) struck++;
+        for (const x of all) for (const f of x.board.fish) {
+          const ofIt = [all[0]!.board, over].flatMap((b) => b.fish.filter((o) => o.fig === f.fig).map((o) => o.plate));
+          for (const n of ["power", "toughness"] as const) if (f.plate[n] < Math.min(...ofIt.map((o) => o[n]))) less.push(`${key}, ${t.key}: ${f.fig} says ${f.plate.power}/${f.plate.toughness} at ${x.at}, ${ofIt.map((o) => `${o.power}/${o.toughness}`).join(" and ")} before and after`);
+        }
+      }
+    }
+    expect(struck).toBeGreaterThan(FISH.length / 2);
+    expect(less).toEqual([]);
   });
 
   it("in her hand comes out of the keepsake: the card it draws, and the card it takes back", () => {

@@ -11,6 +11,7 @@ import type { Stand } from "../mechanics/fall/observe.ts";
 import { plateOf, standOf } from "../mechanics/fall/observe.ts";
 import { watched } from "../mechanics/fall/stand.ts";
 import type { ToldOf } from "../mechanics/types.ts";
+import { FALL_EV } from "../mechanics/types.ts";
 import type { FallView, Model } from "./shape.tsx";
 import { mechOf } from "./shape.tsx";
 
@@ -24,7 +25,11 @@ const left = new WeakMap<object, Told>();
 /** The step that led to a state, and to its observation. */
 const steps = new WeakMap<object, Step>();
 
-/** One that joins grown by a keepsake says what it has grown by as that has come to it (beats.tsx), with whatever is told next. */
+/**
+ * One that joins grown by a keepsake says what it has grown by as that has come to it (beats.tsx), with whatever is told
+ * next. Regression (2026-12-23): a strike that a keepsake makes harder names it and by how much too, and that was taken off
+ * the striker: a Herring Ball of 8/11 said "-8/0" from its blow to the turn's end.
+ */
 function bare(s: Stand, about: MechAbout): Stand {
   const n = (about.own as Partial<ToldOf> | undefined)?.keepsake?.n ?? 0;
   const f = n === 0 ? undefined : s.followers[about.block as number];
@@ -37,16 +42,16 @@ function bare(s: Stand, about: MechAbout): Stand {
 export function lookedOn<T>(play: () => T): { readonly r: T; readonly step: Step } {
   const step: Step = { opens: null, comes: {} };
   let last: Stand | null = null;
-  const r = watched((es, s, about) => {
+  const r = watched((es, s, event) => {
     if (!es.log.enabled) return;
     const now = standOf(es, s);
     // Whoever is gone keeps the numbers it went with, for as long as it is still seen to go. Regression (the film of
     // 2026-12-23): a guard that a strike of 8 sank stood at its full 2/2 again while it sank.
     const stand: Stand = last === null ? now : { ...now, followers: { ...last.followers, ...now.followers }, kin: { ...last.kin, ...now.kin } };
     last = stand;
-    const told = about === null ? stand : bare(stand, about);
+    const told = event?.ev === FALL_EV.join ? bare(stand, event.about) : stand;
     for (const [id, f] of Object.entries(told.followers)) step.comes[id] ??= f;
-    if (about !== null) left.set(about, { step, stand: told });
+    if (event !== null) left.set(event.about, { step, stand: told });
     else step.opens ??= stand;
   }, play);
   return { r, step };
