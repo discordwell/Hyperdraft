@@ -82,9 +82,9 @@ const set: SpotSet = {
     return {
       play: {
         letter(t, where = { x: .87, y: floor }) {
-          // Out of its hole, down on the air from side to side, and into his hand.
+          // Out of its hole, across over their heads from side to side, and down into his hand.
           const e = t*t*(3-2*t), side = Math.sin(t*12)*(1-t);
-          post.visible = t>0 && t<1; k.move(held, { x: .47+(where.x-.02-.47)*e+.02*side, y: .2+(where.y-.27-.2)*e });
+          post.visible = t>0 && t<1; k.move(held, { x: .47+(where.x-.02-.47)*e+.02*side, y: .2+(where.y-.27-.2)*e**2.4 });
           post.rotation.set(.7*Math.sin(t*15)*(1-t), .5*side, .7*side);
         },
       },
