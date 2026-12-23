@@ -6,3 +6,8 @@
 2793 ['builder', 'horrors'] 6/10 10 ms {'cpu': 6.831, 'wall': 10.208, 'mb': 22.6, 'high': 72.5, 'copies': 932495}
 3094 ['horrors', 'compleated'] 10/10 11 ms {'cpu': 2.12, 'wall': 2.233, 'mb': 647.7, 'high': 708.8, 'copies': 12328}
 3288 ['compleated', 'raider'] 9/10 38 ms NOT DONE after 60 s
+4160 ['compleated', 'compleated'] 9/10 24 ms NOT DONE after 60 s
+4381 ['compleated', 'miner'] 10/10 6 ms {'cpu': 2.27, 'wall': 2.311, 'mb': 344.4, 'high': 428.4, 'copies': 107506}
+4405 ['builder', 'horrors'] 7/10 32 ms {'cpu': 1.361, 'wall': 1.384, 'mb': 1.2, 'high': 85.3, 'copies': 138532}
+4883 ['compleated', 'horrors'] 10/10 210 ms {'cpu': 2.167, 'wall': 2.286, 'mb': 23.2, 'high': 111.7, 'copies': 108665}
+4972 ['miner', 'compleated'] 10/10 30 ms {'cpu': 2.418, 'wall': 2.423, 'mb': 7.0, 'high': 96.9, 'copies': 187303}

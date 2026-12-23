@@ -319,6 +319,12 @@ def clankers_worse(k):
     from src.ai.clankers import win
     q = s.seats[1 - me]
     q.life = max(1, min(120, round(q.life - win.left(s, me) + r.uniform(-4, 10))))
+    if k >= 300:  # it attacks with all it has: how does the other side block
+        for m in [m for m in C.moves(s) if m[0] == "send"]:
+            C.do(s, m)
+        C.do(s, ("fight",))
+        seat = C.SEATS[C.to_move(s)[0]]
+        return game, seat, (a, b)[C.SEATS.index(seat)]
     return game, C.SEATS[me], (a, b)[me]
 
 
@@ -362,4 +368,11 @@ def finance_worse(k):
     f.active = 1 - me
     f.seats[me].capital = max(1, round(win.reach(f, 1 - me) + r.uniform(-12, 6)))
     f.active = me
+    if k >= 300:
+        for p in [p for p in f.seats[me].floor if f.can_attack(p)]:
+            C.apply(f, ("send", p.id))
+        C.apply(f, ("fight",))
+        from src.ai.finance.port import PORT
+        seat = PORT.decision(f).seat
+        return f, seat, mine if seat == ("p0", "p1")[me] else deep
     return f, ("p0", "p1")[me], (mine, deep)[0]
