@@ -366,6 +366,7 @@ export type RunState = {
 /** One thing the player may do now. `key` is what a press sends. */
 export type Act = { readonly key: string } & (
   | { readonly do: "go"; readonly stop: string }
+  | { readonly do: "feed" }
   | { readonly do: "graft"; readonly wreck: number; readonly card: string }
   /** With `rules.feasts` it is stripped as well, and there is no `strip`. */
   | { readonly do: "eat"; readonly wreck: number }

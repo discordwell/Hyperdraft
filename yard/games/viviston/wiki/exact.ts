@@ -426,7 +426,7 @@ export const EXACT_ARMS: Readonly<Record<string, string>> = {
   nightWatch: "The second time with the grip it has then, before it tires. If it holds nothing any more, it does not squeeze again.",
   backDoor: "At each draw, if it is free. Of the hands that were spent at the same time, the one furthest right. If there is none, one comes from the deck.",
   redArm: "It is asked when hands are drawn. A hand that is still holding something there stays.",
-  crane: "Its second act can be any act, on the same ship, wound or container too, or a throw of what it has just taken. An act that The Harrow puts off is not followed by a second. A hand that takes two places goes there by itself when it is drawn and the Great Shoulder is free. It also takes only this one place if you move it there.",
+  crane: "Its second act can be any act, on the same ship, wound or container too, or a throw of what it has just taken. When it lets go, its turn is over. An act that The Harrow puts off is not followed by a second. A hand that takes two places goes there by itself when it is drawn and the Great Shoulder is free. It also takes only this one place if you move it there.",
 };
 
 /** "Fires harder", said of the ships of one row. */
