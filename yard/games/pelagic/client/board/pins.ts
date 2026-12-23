@@ -4,10 +4,11 @@
 import type { FigureId } from "../../../../packages/shell/src/game.ts";
 import type { Board, Fish } from "./board.ts";
 import type { Measure, Pt } from "./measure.ts";
-import { along, clamp, lerp, letter } from "./measure.ts";
+import { along, clamp, lerp, letter, lifeBox } from "./measure.ts";
 import type { Rest } from "./stand.ts";
 import { placeOn } from "./saddle.ts";
-import { tipOf } from "./skin-own.ts";
+import type { Tip } from "./cast.ts";
+import { bellyOf, tipOf } from "./skin-own.ts";
 import { crowded, fishSize, lies, struckAt } from "./stand.ts";
 import type { Scene } from "./scene.ts";
 
@@ -27,7 +28,7 @@ function plateOf(c: Body, hers: boolean, m: Measure): Pin {
   return { x: lerp(c.x + (hers ? 0 : 6), side, b), y: Math.min(lerp(c.y + under, c.y, b), m.H - size * 0.73 - 3), fade: c.fade, z: c.up > 0.5 ? 1 : 0 };
 }
 
-function pins(b: Board, m: Measure, body: (id: FigureId) => Body | null, seat: (host: Fish, i: number) => Pt | null, run: (id: number) => Pt | null, tip: (h: Body) => Pt): ReadonlyMap<string, Pin> {
+function pins(b: Board, m: Measure, body: (id: FigureId) => Body | null, seat: (host: Fish, i: number) => Pt | null, run: (id: number) => Pt | null, tip: (h: Body) => Pt, belly: (h: Body) => Tip): ReadonlyMap<string, Pin> {
   const out = new Map<string, Pin>();
   const each = (fig: FigureId, hers: boolean): void => {
     const c = body(fig);
@@ -45,6 +46,12 @@ function pins(b: Board, m: Measure, body: (id: FigureId) => Body | null, seat: (
   if (b.hunter !== null) {
     const c = body(b.hunter.fig);
     if (c !== null) out.set(`fig:${b.hunter.fig}`, { x: c.x, y: c.y, fade: c.fade });
+    // On the lower wall of its belly, and over what is written of its life however full that hangs.
+    if (c !== null && b.hunter.own?.count?.what === "toughness") {
+      const q = belly(c);
+      const over = (m.hunterBar.y * m.k - lifeBox(m, { moves: true, doubt: false, marks: 0 }).h / 2 - letter(m, 20, 13) * 0.7) / m.k;
+      out.set("belly", { x: q.x, y: Math.min(q.y + q.r * 0.92, over), fade: c.fade });
+    }
     // Over the end of its tail, clear of the lines that leave it.
     if (c !== null && b.hunter.tail !== null) {
       const q = tip(c);
@@ -87,6 +94,7 @@ export function livePins(s: Scene): ReadonlyMap<string, Pin> {
       return k === undefined || f === undefined || rope === undefined ? null : { x: lerp(f.x + f.w * 0.5, k.x - k.w * 0.5, 0.5), y: lerp(f.y, k.y, 0.5) };
     },
     (h) => tipOf(s, h),
+    (h) => bellyOf(s, h),
   );
 }
 
@@ -120,5 +128,6 @@ export function restPins(b: Board, m: Measure, rest: Rest): ReadonlyMap<string, 
       return k === undefined ? { x: at.x, y: lerp(c.y, at.y, 0.8) } : { x: lerp(c.x + c.w * 0.5, k.x - k.w * 0.5, 0.5), y: lerp(c.y, k.y, 0.5) };
     },
     (h) => tipOf({ tip: null }, h),
+    (h) => bellyOf({ tip: null }, h),
   );
 }

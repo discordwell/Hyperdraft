@@ -262,7 +262,8 @@ export function joinsHunt(es: EncSim, s: FallState, key: string, of?: { readonly
   const uid = addEnemy(es, kind, { origin: arrivalOrigin(es, kind), cast: null, ownStep: null, from: null });
   const e = enemyByUid(es, uid);
   if (e !== null) e.justIn = false;
-  foeMark(s, uid);
+  const mark = foeMark(s, uid);
+  if (of !== undefined) mark.was = of.was.key;
   tell(es, s, FALL_EV.arrives, 1, { who: { e: uid }, ...(of === undefined ? { cause: ruleCause("arrives") } : { cause: ruleCause("own"), foe: of.who, was: of.was }) });
   return true;
 }

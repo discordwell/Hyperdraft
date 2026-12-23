@@ -5,10 +5,10 @@ export type Pose = 'idle' | 'attack' | 'hit' | 'recover' | 'defeat' | 'leave'
 export const moment = { idle: 0, attack: .54, hit: .32, recover: .52, defeat: 1, leave: .81 }
 /**
  * `n`: what a hunter's own rule counts, as its body shows it (strikes left, food eaten, places taken), or 1 for the turn its
- * rule speaks of and 0 for any other; it may stand between two whole numbers. `then`: what that comes to by the plan. Only a
- * fight's page gives them.
+ * rule speaks of and 0 for any other; it may stand between two whole numbers. `then`: what that comes to by the plan. `held`:
+ * how many it is drawn with inside it: 0 where the page draws who they are itself. Only a fight's page gives them.
  */
-export type Motion = { t: number, breath: number, strike: number, coil: number, recoil: number, sink: number, leave: number, n?: number, then?: number }
+export type Motion = { t: number, breath: number, strike: number, coil: number, recoil: number, sink: number, leave: number, n?: number, then?: number, held?: number }
 export type Move = (m: Motion) => void
 const ease = T.MathUtils.smoothstep
 // t is seconds for idle, normalized beat progress otherwise.
