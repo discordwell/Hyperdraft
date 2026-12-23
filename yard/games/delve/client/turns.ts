@@ -51,9 +51,16 @@ ${AT_HOME}::view-transition-new(delve-under) { mix-blend-mode: normal; animation
 /** What still hangs over the stage of a fight that is over is no part of its picture, which lies over the room it was won in (2026-12-23, as asked: "nothing of the numbers' layer is on the page"). */
 const OVER_CSS = `html[data-goes-from="fight"]:is([data-goes-to^="reward"], [data-goes-to="ending"]) [data-region="fx"] { visibility: hidden; }\n`;
 
-/** From one page of a run to the next her belt, the rock at the right edge and its two stones stay where they are: each is a picture of its own over the one that closes in or goes off, and under it the next page's takes presses. */
+/**
+ * From one page of a run to the next her belt, the rock at the right edge and its two stones stay where they are: each is a
+ * picture of its own over the one that closes in or goes off, whole until that one is all but gone, and under it the next
+ * page's takes presses.
+ */
 const IN_RUN = `html[data-goes-from]${PAGE("from", "goes")}${PAGE("to", "goes")}`;
-const STAYS_CSS = ["belt", "depth", "stone", 'stone"] + [data-region="stone'].map((piece, i) => `${IN_RUN} [data-region="run-bar"] > [data-region="${piece}"] { view-transition-name: delve-stays-${i} !important; }\n`).join("");
+const STAYS_CSS = ["belt", "depth", "stone", 'stone"] + [data-region="stone']
+  .map((piece, i) => `${IN_RUN} [data-region="run-bar"] > [data-region="${piece}"] { view-transition-name: delve-stays-${i} !important; }
+::view-transition-old(delve-stays-${i}) { animation: delve-stays var(--turn-ms) both; }\n`)
+  .join("") + "@keyframes delve-stays { 80% { opacity: 1; } to { opacity: 0; } }\n";
 
 export const TURN_CSS = `${HOME_CSS}${OVER_CSS}${STAYS_CSS}@keyframes delve-turn-into { 0% { transform: none; opacity: 1; } 45% { opacity: 1; } 100% { transform: scale(2.1); opacity: 0; } }
 @keyframes delve-turn-off { from { transform: none; opacity: 1; } 55% { opacity: 1; } to { transform: scale(0.1); opacity: 0; } }
