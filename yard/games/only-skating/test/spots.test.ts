@@ -215,7 +215,7 @@ describe("Scouts", () => {
     const hurt = (s: GameState, end: string) => s.run.hp - endTurn(game, s, end).state.run.hp;
     expect(hurt(lineFor(S, 5), `land:${him}`)).toBe(5);
     // Whoever fells him at once pays for the landing and meets the other as he steps in.
-    expect([viewOf(S).nextSwing, viewOf(S).nextDoes]).toEqual([13, "grab"]);
+    expect([viewOf(S).nextSwing, viewOf(S).nextDoes?.does]).toEqual([13, "grab"]);
     expect(hurt(lineFor(S, 500), `land:${him}`)).toBe(5 + 13);
     const next = endTurn(game, lineFor(S, 500), `land:${him}`).state;
     expect(lineIn(game, next).grabbedBy).toBe(first(next));

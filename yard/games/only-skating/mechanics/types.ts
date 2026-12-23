@@ -327,6 +327,13 @@ export type SpotTrickView = {
 /** What the place turns a foe's hit into, by its picture: `plate`, he takes `n` off somebody of his own in place of her health. */
 export type SpotSign = { readonly foe: number; readonly does: "plate"; readonly n: number; readonly says: string };
 
+/**
+ * What one who steps into the cleared room does as he comes (`line/arrives.ts`), in the word his kind has for it: `n` of it, 0
+ * for nothing as the line stands; the kind of trick or the card it is about; what it goes by, and what a landing now would bring,
+ * a sentence each.
+ */
+export type SpotArrival = { readonly does: "lift" | "rope" | "collect" | "frame" | "fee" | "hush" | "heckle" | "grab"; readonly n: number; readonly kind?: Kind; readonly card?: number; readonly asks: string; readonly says: string };
+
 /** What the line's `spotDone` carries: what the trick pays, and what moves on the stage as it is done. */
 export type SpotDone = { readonly pays: readonly SpotPay[]; readonly thing: string };
 /** What its `spotMoved` carries: how far along the row's own thing is now, or the `thing` that moves whole. */
@@ -412,9 +419,15 @@ export type LineState = {
   /** Her marks (11.4): Grabbed by that foe; Roped and Whistled for her next turn; sand and the Bought's mark on her next landing. */
   grabbedBy: number | null;
   roped: boolean;
+  /** The kind that is roped off; a fight kept from before one could be another says none, and it is grinds. */
+  ropedOff?: Kind;
   whistled: boolean;
   sand: number;
   marked: boolean;
+  /** For her next turn: its first trick scores nothing. */
+  hushed?: boolean;
+  /** Those who have stepped in this turn, and what each does once the others have had theirs (`line/arrives.ts`). */
+  arrivals?: { readonly who: number; readonly what: SpotArrival }[];
   /** For her next turn: a trick of the same kind as the one before it scores nothing (`cardop.ts` `staleKind`). */
   heckled: boolean;
   /** For her next turn: the foe who has each card her draw is short of, by uid (`cardop.ts` `lineDraw`). */
@@ -814,7 +827,7 @@ export type LineView = {
   readonly closing: { readonly turns: number; readonly next: number; readonly anyway: boolean };
   readonly held: number;
   readonly spot: { readonly shape: SpotShape; readonly kinds: readonly Kind[]; readonly ultimate: boolean; readonly bonus: boolean; /** Bare floor: neither a bonus nor a trick. */ readonly bare: boolean; /** Whether its kinds count for anything here: its bonus stands, or she holds something that reads them. */ readonly counts: boolean; readonly trick: SpotTrickView | null };
-  readonly marks: { readonly grabbedBy: number | null; readonly roped: boolean; readonly whistled: boolean; readonly sand: number; readonly marked: boolean; readonly heckled: boolean; /** The foe who has each card her draw was short of. */ readonly lifted: readonly number[] };
+  readonly marks: { readonly grabbedBy: number | null; readonly roped: boolean; /** The kind roped off (`LineState`). */ readonly ropedOff?: Kind; readonly whistled: boolean; readonly sand: number; readonly marked: boolean; readonly heckled: boolean; /** The foe who has each card her draw was short of. */ readonly lifted: readonly number[] };
   /** The Grip it takes to ride on out of a grab. */
   readonly tearGrip: number;
   /** The kind of trick that would score nothing now: the last one's, on a heckled turn. */
@@ -835,8 +848,8 @@ export type LineView = {
   readonly nextSays: string | null;
   /** That is health lost, and Block does not stop it. */
   readonly nextNoHit: boolean;
-  /** What else each of them does to her as he comes, where the place has him do it: a move of his own, by its sign. */
-  readonly nextDoes: LineFoeEv | null;
+  /** What they do to her hand, her line, her Block or her coin as they come, `n` of it between them; null where they do nothing of the kind. */
+  readonly nextDoes: SpotArrival | null;
   readonly tricksThisTurn: number;
   /** The Last Park's crowd; null in any other fight. */
   readonly crowd: CrowdView | null;

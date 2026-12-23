@@ -7,6 +7,7 @@ import { letGo } from "../debt/fight.ts";
 import { debtOf, debtsOwed } from "../state.ts";
 import type { Kind, Landing, LineState, SpotPay } from "../types.ts";
 import { KINDS, emptyBar } from "../types.ts";
+import { takesHold } from "./arrives.ts";
 import { cardLineOf, symbolsAt } from "./data.ts";
 import { lastTrick } from "./effects.ts";
 import { comesTo } from "./grows.ts";
@@ -159,7 +160,8 @@ export const SPOTS2: Readonly<Record<string, SpotRow>> = {
     did: ({ es }, _, did) => placeHits(es, did.foe!, did.n),
     landCosts: ({ es, s }) => (grabber(es, s) === null ? null : { n: held(isHard(es)), says: `With him on your jacket: you lose ${held(isHard(es))} health.` }),
     opens: ({ es, s }) => lineEnemyOp.apply(es, s, "grab", 1, theirs(es)[0] as EnemyUid),
-    swings: ({ es }) => ({ n: grabs(isHard(es)), does: "grab", says: `Who steps in hits you for ${grabs(isHard(es))} and has hold of you.` }),
+    swings: ({ es }) => ({ n: grabs(isHard(es)), says: `Who steps in hits you for ${grabs(isHard(es))}.` }),
+    arrives: takesHold,
   },
   "a2-first-swarm": {
     says: "The hole your landing stops in shuts. Run past them all and none does.",

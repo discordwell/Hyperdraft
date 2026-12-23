@@ -110,6 +110,8 @@ const PLATE_CHIPPED = 62;
 const PLATE_CHIP_SLACK = PLATE_CHIPPED - PLATE_H;
 /** How far a ring's debt badge stands over the ring on a phone (line.tsx `LandMark` with `ribbon`). */
 const RING_BADGE = 4;
+/** Where a landing's ring begins over a foe's plate, which grows up under it by a row for as many of its chips as it is wide for (measured at 844 by 390: 44 px high with none, 67 with one). */
+export const ringTop = (plate: Pick<Rect, "y" | "w">, chips: number): number => plate.y - RING_ROOM - 23 * Math.ceil(chips / Math.max(1, Math.floor(plate.w / PLATE_CHIP)));
 /** The least a fight's tallest figure is drawn, as a share of the box's height: past it a crowd stands closer than its rooms. */
 const LEAST_TALLEST = 0.16;
 
