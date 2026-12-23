@@ -50,6 +50,7 @@ import type { Span } from "./spans.ts";
 import type { SpotId } from "./spots.ts";
 import { SPOTS, spotOf } from "./spots.ts";
 import { SPANS } from "./spans.ts";
+import { REACHES } from "./reaches.ts";
 import { figureId } from "./standins.tsx";
 import type { HandRules } from "./hand-row.ts";
 import { kerbFalls } from "./kerb.tsx";
@@ -189,7 +190,7 @@ export function placeIn(enc: Pick<EncounterView, "case">, act?: number): FightPl
 
 // ---- the layout ---------------------------------------------------------------------------------------------------------
 
-/** A drawing's reach either side of its feet, as shares of its height (spans.ts, measured as the stage measures it). */
+/** A figure's reach either side of its feet, as shares of its height: a drawing's (spans.ts, measured as the stage measures it), or what one with a body out of a file has of his (reaches.ts, bodies.ts). */
 type Reach = Pick<Span, "left" | "right">;
 const WIDEST: Reach = { left: 0.5, right: 0.5 };
 /**
@@ -200,7 +201,7 @@ const SOLDIER: Reach = { left: 0.543, right: 0.3 };
 const KEEPS: Readonly<Record<string, Reach>> = { brute: { left: 0.834, right: 0.563 }, trooper: SOLDIER, unpaid: SOLDIER, front_trooper: SOLDIER, sergeant: { left: 0.415, right: 0.304 } };
 export function spanOf(art: string): Reach {
   const id = figureId(art) ?? "";
-  return whoseBody(art)?.reach ?? KEEPS[id] ?? SPANS[id] ?? WIDEST;
+  return whoseBody(art)?.reach ?? KEEPS[id] ?? REACHES[id] ?? SPANS[id] ?? WIDEST;
 }
 /** How high a foe stands as a share of its drawn height, what is over its head with it: its intent's row stands on that. One whose body is out of a file is as high as that is (bodies.ts `topOf`), in the height a figure is built in. */
 export function crestOf(enemy: string): number {
@@ -211,9 +212,11 @@ export function crestOf(enemy: string): number {
 export const mayAsk = (enemy: string): boolean => whoseBody(look.figureArt(enemy))?.body === "bailiff";
 /** The ground kept before one who stands apart, as a share of his height: across a gap from the others (The Flyover, whose far man could not be told from the two beside him). */
 const APART = 0.5;
+/** How much of it one of a swarm lies over whoever stands before it by, where there is no more room, as a share of its height: it is long and low, and its head comes to the front of the other's tail. */
+export const HEAPS = 0.55;
 /** The room a foe's drawing takes either side of its feet, in shares of its height, with the ground before one who stands apart. */
 export const roomOf = (f: Pick<LaidFoe, "enemy" | "apart">): Span => {
-  const span = spanOf(look.figureArt(f.enemy));
+  const reach = spanOf(look.figureArt(f.enemy)), span = partyOf(f.enemy) === "swarm" ? { ...reach, left: Math.max(reach.right, reach.left - HEAPS) } : reach;
   return f.apart === true ? { ...span, left: span.left + APART } : span;
 };
 /** What a place has standing on a foe it sets apart from the others (mechanics/line/spots2.ts). */
@@ -323,6 +326,9 @@ export function apart(xs: readonly number[], d: number, most = Infinity, least =
   const end = most - (xs.length - 1) * d;
   return runs.flatMap((r) => Array.from({ length: r.n }, () => Math.max(least, Math.min(r.at, end)))).map((at, i) => at + i * d);
 }
+
+/** How far a foe in a crowd steps after his health: all the way, three men stood before the Pay Wagon's wheels and the Bailiff behind it on them. */
+const FOLLOWS = 0.7;
 
 /** The window a fight's perches are chosen at (`pinsOf`): the desk's design size the composed screens are read at. */
 const PERCH_AT = { w: 1440, h: 900 } as const;
@@ -435,15 +441,17 @@ export const layoutOf: LayoutOf = (box: DesignBox, foes, place = "holy-ground") 
   const arranged = pins.length === 0 ? null : arrange(widths, from, to, pins);
   const placed = arranged === null ? { pins: [] as typeof pins, lefts: lefts0 } : { pins, lefts: arranged };
   const { lefts } = placed;
-  const feetX = lefts.map((l, i) => l + reach[i]!);
+  const rowX = lefts.map((l, i) => l + reach[i]!);
   const contactY = foes.map((_, i) => {
     const p = placed.pins.find((x) => x.i === i);
     return p === undefined ? floorY : perchY[p.perch]!;
   });
   // A foe's health stands on the stone under its feet, inside its own part between its neighbours'. Where a crowd's feet
-  // stand closer than that needs, or before their half of the stone, the parts stand apart as little as holds it.
+  // stand closer than that needs, or before their half of the stone, the parts stand apart as little as holds it, and each
+  // foe on the floor steps most of the way after his own (`FOLLOWS`).
   const theirs = theirsFrom(W, place), least = Math.min(PLATE_HOLDS + GAP, (to - theirs) / Math.max(1, foes.length));
-  const mids = apart(feetX, least, to - least / 2, theirs + least / 2);
+  const mids = apart(rowX, least, to - least / 2, theirs + least / 2);
+  const feetX = rowX.map((x, i) => (placed.pins.some((p) => p.i === i) ? x : x + (mids[i]! - x) * FOLLOWS));
   const bounds = mids.map((x, i) => ({ lo: i === 0 ? theirs : (mids[i - 1]! + x) / 2, hi: i === mids.length - 1 ? to : (x + mids[i + 1]!) / 2 }));
   const stoneY = kerb.y + kerb.iron;
   const lineX = W < LINE_FROM.under ? LINE_FROM.narrow : LINE_FROM.act;
@@ -477,6 +485,13 @@ export const layoutOf: LayoutOf = (box: DesignBox, foes, place = "holy-ground") 
     endColumn: { x: W - endW(W), y: bandTop, w: endW(W), h: BAND_H },
   } satisfies FightLayout;
 };
+
+/** Where in a foe's part of the stone his health stands on a desk: about his own middle `x`, as wide as the part leaves it there and no narrower than it holds. */
+export function healthRect(plate: Rect, x: number): Rect {
+  const least = Math.min(plate.w, PLATE_HOLDS), mid = Math.max(plate.x + least / 2, Math.min(x, plate.x + plate.w - least / 2));
+  const w = 2 * Math.min(mid - plate.x, plate.x + plate.w - mid);
+  return { ...plate, x: mid - w / 2, w };
+}
 
 /** Half a foe's row of three signs, the most he shows of what he will do. */
 const INTENT_HALF = 90;
