@@ -252,8 +252,6 @@ export type Fallen = {
   /** How many of the Beast's videos they liked, and whether they were a subscriber (LN205). */
   readonly liked: number;
   readonly subscribed: boolean;
-  /** Where on the floor, as a share of the stage's width from its left (0 to 1), clear of the figures' places. */
-  readonly at: number;
 };
 /** `games/beast/art/fallen.ts`: the fallen in a fight's room, from the run's seed, the act, the plan's row and the case; the same every time. */
 export type FallenIn = (runSeed: number, act: number, row: number, caseId: string) => readonly Fallen[];
@@ -861,7 +859,7 @@ export type ThingStand = "loose" | "cage" | "shut" | "coming";
  * between him and the room. A thing that reaches its nerve is laid inside it from the step that ran it in (the stage
  * walks it there: a re-laid figure moves, packages/shell/src/stage/director.ts), and the cage is drawn over it, bars in
  * front. A shut thing stays on the stage down in its own cage (its defeat pose is the thing sat in its cage; packet 9),
- * clear of the open cage and of every loose thing. The fallen lie on the floor clear of every figure.
+ * clear of the open cage and of every loose thing. The fallen lie on the floor beside the last figure, across none.
  */
 export type Layout = {
   readonly stage: Rect;

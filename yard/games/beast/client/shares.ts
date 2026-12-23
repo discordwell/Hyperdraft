@@ -165,6 +165,9 @@ export function lastRoom(i: LayoutInput, left: number, right: number, top: numbe
  */
 export const CAGE_BODY = 0.8;
 
+/** How far a cell round one thing alone reaches either side of it (table.tsx `cellBox`), by how far the thing does, in its heights. */
+export const cellReach = (reach: number): number => Math.max(0.4, Math.min(0.7, Math.max(0.3, reach) + 0.05));
+
 /** How far two things in the cage overlap, as a share of the narrower one's drawing: they huddle. */
 export const HUDDLE = 0.35;
 /** How far they overlap at the most, in a cage too narrow for them, before any of them is drawn smaller. */
