@@ -36,6 +36,11 @@ type Curls = Readonly<Record<string, { readonly on: string; readonly about: read
 
 const onBoard = (node: THREE.Object3D | null): boolean => node !== null && (node.name === "board" || onBoard(node.parent));
 const UP = new THREE.Vector3(0, 1, 0);
+/** How a board has turned under the feet on it. One that came half round is the same board from its other end: each foot stands on the end on its own side, its toes the way they were. */
+function underfoot(was: Stands, board: Stands): THREE.Quaternion {
+  const by = since(was, board);
+  return new THREE.Vector3(1, 0, 0).applyQuaternion(by).x < -1e-3 ? by.multiply(new THREE.Quaternion().setFromAxisAngle(UP, Math.PI)) : by;
+}
 
 const SIDES = ["-1", "1"] as const;
 const LIMBS = [["leg", "shin", "shoe"], ["sleeve", "fore", "fist"]] as const;
@@ -46,6 +51,10 @@ const READ = ["body", "crown", "board", ...LIMBS.flat().flatMap((n) => SIDES.map
 const GIVES = { arm: 1.15, leg: 1.06 } as const;
 /** How much shorter than its width a hand is drawn as a whole fist, and how far a free one closes at the most. */
 const FIST = 0.45, RELAXED = 0.4;
+/** How long a hand takes to come onto the board and off it, seconds; after a gap in the time longer than the last it is where it is to be at once. */
+const TAKES = 0.1, LETS_GO = 0.16, GAP = 0.12;
+/** How fast she goes down to the board, a second: she is most of the way in a tenth. */
+const SINKS = 20;
 /** How far a fist closes, times how far a hand does that holds the board. */
 const FISTED = 1.5;
 /** How many corners of her trunk and her head are kept over the ground, with what she has on her back. */
@@ -156,8 +165,8 @@ export function embody(drawn: THREE.Object3D, figure: Figure, as: Follows): (tim
   function looseOf(name: string): number {
     const [board, was, foot, stood] = [theirNow.get("board"), theirRest.get("board"), theirNow.get(name)!, theirRest.get(name)!];
     if (!board || !was) return 0;
-    const off = foot.at.clone().sub(board.at).applyQuaternion(board.turn.clone().invert());
-    return smooth((off.distanceTo(stood.at.clone().sub(was.at).applyQuaternion(was.turn.clone().invert())) / tall - 0.03) / 0.06);
+    const on = stood.at.clone().sub(was.at).applyQuaternion(underfoot(was, board)).add(board.at);
+    return smooth((on.distanceTo(foot.at) / tall - 0.03) / 0.06);
   }
 
   /** A sole on the board. */
@@ -170,7 +179,7 @@ export function embody(drawn: THREE.Object3D, figure: Figure, as: Follows): (tim
       it.turn.copy(own);
       return;
     }
-    const by = since(boardRest, board), up = UP.clone().applyQuaternion(by).y, over = smooth((0.2 - up) / 0.5);
+    const by = underfoot(boardRest, board), up = UP.clone().applyQuaternion(by).y, over = smooth((0.2 - up) / 0.5);
     it.at.copy(r.at).sub(boardRest.at);
     // The board on its back: she stands on its belly, her toes over the edge they were over.
     it.at.y *= 1 - 1.92 * over;
@@ -183,19 +192,33 @@ export function embody(drawn: THREE.Object3D, figure: Figure, as: Follows): (tim
     it.at.lerp(r.at.clone().add(wentOf(name)), loose);
   }
 
+  /** How much each hand was where the board has it, and when. */
+  const lay = new Map<string, { much: number; time: number }>();
+  /** A hand comes onto the board and off it in its own time: its rest is not where the drawn one's is, and it would jump. */
+  function stays(hand: string, much: number, time: number): number {
+    const was = lay.get(hand), gone = was ? time - was.time : 0;
+    const now = was && gone >= 0 && gone < GAP ? THREE.MathUtils.clamp(much, was.much - gone / LETS_GO, was.much + gone / TAKES) : much;
+    lay.set(hand, { much: now, time });
+    return now;
+  }
+
   /** A hand goes as far as the pose's; one that is far from its rest is where the pose has it (on the ground, against another hand), and one on the board lies on it just there. */
-  function fist(name: string): void {
+  function fist(name: string, time: number): void {
     const it = now.get(name), r = rest.get(name), board = now.get("board"), theirBoard = theirNow.get("board");
     if (!it || !r) return;
     const went = wentOf(name), there = theirNow.get(name)!.at;
     it.at.copy(r.at).add(went).lerp(there, smooth((went.length() / tall - 0.2) / 0.3));
     if (!board || !theirBoard) return;
     const from = there.clone().sub(theirBoard.at);
-    it.at.lerp(from.clone().add(board.at), Math.max(holds(name), 1 - smooth((from.length() / tall - 0.34) / 0.12)));
+    it.at.lerp(from.clone().add(board.at), smooth(stays(name, Math.max(holds(name), 1 - smooth((from.length() / tall - 0.34) / 0.12)), time)));
   }
 
-  /** What a hand is short of the board by, she goes down: not in a handplant, where she stands on the other one. */
-  function goesDown(upright: number): void {
+  /** How far she has gone down for a hand and for a foot, and when. */
+  const down = { hand: new THREE.Vector3(), foot: new THREE.Vector3(), time: Number.NEGATIVE_INFINITY };
+  /** What a hand is short of the board by, she goes down: not in a handplant, where she stands on the other one. She goes there and comes up again as a body does, not from one picture to the next. */
+  function goesDown(upright: number, time: number): void {
+    const gone = time - down.time, share = gone >= 0 && gone < GAP ? 1 - Math.exp(-SINKS * gone) : 1;
+    down.time = time;
     const to = new THREE.Vector3();
     for (const { c, a, long: [upper, lower], arm } of limbs) {
       const held = arm ? holds(c) : 0;
@@ -204,13 +227,15 @@ export function embody(drawn: THREE.Object3D, figure: Figure, as: Follows): (tim
       if (short > 0) to.addScaledVector(way, (held * short) / far);
     }
     to.multiplyScalar(smooth(upright * 1.4)).clampLength(0, 0.2 * tall);
-    lowers(to, 0.8);
+    lowers(down.hand.lerp(to, share), 0.8);
+    to.set(0, 0, 0);
     // And for a foot that stands on the board where her leg is too short.
     for (const { c, a, long: [upper, lower], arm } of limbs) {
       if (arm) continue;
       const way = now.get(c)!.at.clone().sub(now.get(a)!.at), far = way.length(), short = far - (upper + lower) * REACH;
-      if (short > 0) lowers(way.multiplyScalar(((1 - looseOf(c)) * short) / far).clampLength(0, 0.2 * tall), 1);
+      if (short > 0) to.addScaledVector(way, ((1 - looseOf(c)) * short) / far);
     }
+    lowers(down.foot.lerp(to.clampLength(0, 0.2 * tall), share), 1);
   }
   /** Whatever the pose is, her trunk, her head and what she has on her back lie on the ground and not in it. */
   const solid = cornersOn(["body", "crown", "hips"], ASKED);
@@ -274,10 +299,10 @@ export function embody(drawn: THREE.Object3D, figure: Figure, as: Follows): (tim
     }
     for (const side of SIDES) {
       shoe(`shoe${side}`);
-      fist(`fist${side}`);
+      fist(`fist${side}`, time);
     }
     const whole = stance.quaternion.clone().multiply(stood.turn.clone().invert());
-    goesDown(UP.clone().applyQuaternion(whole).y);
+    goesDown(UP.clone().applyQuaternion(whole).y, time);
     for (const { at, turn } of now.values()) {
       at.sub(stood.at).applyQuaternion(whole).add(stance.position);
       turn.premultiply(whole);

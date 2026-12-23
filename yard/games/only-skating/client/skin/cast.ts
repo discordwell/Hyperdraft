@@ -424,7 +424,9 @@ function buildCast(key: string, rank: number, step: Step, gods: readonly TrickMa
     for (const { s, leg, shin, sleeve, fore, fist, shoe } of sides) {
       const strideWidth = heavy ? 17.5 : devil ? 14 : old ? 7.5 : levy ? 9.5 : 10.5;
       const anchor: Pt = point(s*(heavy ? 11 : 6), 0, 0);
-      const ankle: Pt = deck ? v([s*(dealer ? sit ? 7.8 : 9.2 : 18), 5+(move === 'flip' ? 22+s*3 : 0), dealer ? -s*1.32 : 0]).applyMatrix4(
+      // A board that came half round under her is the same board from its other end: each foot stands on the end on its own side.
+      const end = scuff && trick && Math.cos(trick.shove) < -.01 ? -s : s;
+      const ankle: Pt = deck ? v([end*(dealer ? sit ? 7.8 : 9.2 : 18), 5+(move === 'flip' ? 22+s*3 : 0), dealer ? -s*1.32 : 0]).applyMatrix4(
         move === 'flip' ? new T.Matrix4().makeTranslation(...center) : deck.matrix).toArray() :
         [s*(strideWidth+6*k), heavy ? 6.89 : devil ? 4.57 : 4.12, -s*3];
       if (trick?.loose) ankle.splice(0,3,...blend(ankle,[center[0]*(1-trick.loose)+s*17,trick.feet+s*3,0],trick.loose));
