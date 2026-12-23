@@ -29,6 +29,9 @@ type Relic = MothObs["run"]["relics"][number];
 /** What comes as a page does: a breath of wind. */
 const BREATH = 0.45;
 
+/** How far apart the places are that a swinging lamp is told, in ms. */
+const SWUNG_MS = 40;
+
 /** The rope between its ends with what hangs at `loads` on it, `at` px down from where it hangs in a calm at each point. */
 function ropeOf(line: Line, loads: readonly number[], at: (along: number) => number = () => 0): string {
   const { from, to, lamp } = line, n = 40, wide = to.x - from.x;
@@ -38,25 +41,27 @@ function ropeOf(line: Line, loads: readonly number[], at: (along: number) => num
 
 /** Stirs the line and all that hangs on it: once as it comes, and at every gust after. */
 function useStirs(line: Line, loads: readonly number[], gust: Gust | null, pace: number) {
-  const { clock } = useStore(), host = useRef<HTMLDivElement>(null), run = useRef(0), seen = useRef(gust?.n ?? 0), now = useRef({ line, loads });
+  const { clock } = useStore(), host = useRef<HTMLDivElement>(null), run = useRef(0), swings = useRef<Animation[]>([]), seen = useRef(gust?.n ?? 0), now = useRef({ line, loads });
   now.current = { line, loads };
   const stir = (hard: number): void => {
     const mine = ++run.current, began = clock.now();
+    // The lamps are swung by the browser: a style written into the page at every frame has the styles of all of it worked out again.
+    for (const a of swings.current) a.cancel();
+    swings.current = [...(host.current?.querySelectorAll<HTMLElement>("[data-hangs]") ?? [])].flatMap((lamp, i) => {
+      if (typeof lamp.animate !== "function") return [];
+      const { from, to } = now.current.line, along = (Number(lamp.dataset["hangs"]) - from.x) / (to.x - from.x), n = Math.ceil(STIR_MS / SWUNG_MS);
+      return [lamp.animate(Array.from({ length: n + 1 }, (_, k): Keyframe => { const s = stirred(along, (STIR_MS * k) / n, hard, i); return { translate: `0 ${s.y.toFixed(2)}px`, rotate: `${s.turn.toFixed(2)}deg` }; }), { duration: STIR_MS })];
+    });
     const draw = (): boolean => {
       const el = host.current, { line: l, loads: on } = now.current, ms = clock.now() - began;
       if (el === null || mine !== run.current) return false;
       const over = ms >= STIR_MS;
       for (const path of el.querySelectorAll(".string-rope path")) path.setAttribute("d", ropeOf(l, on, over ? undefined : (along) => stirred(along, ms, hard).y));
-      for (const [i, lamp] of [...el.querySelectorAll<HTMLElement>("[data-hangs]")].entries()) {
-        const s = stirred((Number(lamp.dataset["hangs"]) - l.from.x) / (l.to.x - l.from.x), ms, hard, i);
-        lamp.style.translate = over ? "" : `0 ${s.y.toFixed(2)}px`;
-        lamp.style.rotate = over ? "" : `${s.turn.toFixed(2)}deg`;
-      }
       return !over;
     };
     clock.loop(draw);
   };
-  useEffect(() => { if (pace > 0) stir(BREATH); return () => { run.current++; }; }, []);
+  useEffect(() => { if (pace > 0) stir(BREATH); return () => { run.current++; for (const a of swings.current) a.cancel(); }; }, []);
   useEffect(() => {
     const n = gust?.n ?? 0, came = n > seen.current;
     seen.current = n;
