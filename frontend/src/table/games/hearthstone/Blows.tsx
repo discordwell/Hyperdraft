@@ -429,7 +429,7 @@ function show(d: Doing, { l, k, root, sheet, el, stood, stands: ends, beatMs, le
 
   // ---- a spell: its round is held up to the sun
   if (source?.kind === 'spell' && !d.rest && !d.born && d.kind !== 'hit' && d.kind !== 'trap' && d.source && !before[by].hearth.includes(d.source) && !board[by].hand.includes(d.source)) {
-    const at = origin(d.source)!, round = baked(jobOf(source.art, 'round', 'warm', k)) ?? baked(jobOf(source.art, 'round', 'cool', k));
+    const at = origin(d.source)!, round = (eye && baked(upJob(source))) ?? baked(jobOf(source.art, 'round', 'warm', k)) ?? baked(jobOf(source.art, 'round', 'cool', k));
     sheet.add(acts.cast(at, round?.on ?? null, card ? card.width * 0.96 : eye?.rect.width ?? l.card[0] * u * 0.96, GLASS[lookOf(source)], t0, 460 * slow), acts.glow(at, 190 * u * (l.phone ? 0.6 : 1), GLASS[lookOf(source)][1], t0 + 60 * slow, 420, 0.8));
     paid(at);
   }
