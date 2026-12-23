@@ -38,7 +38,7 @@ const GAMES: readonly CardGame[] = [
   { id: 'yugioh', name: 'Yu-Gi-Oh!', line: 'You’re a duelist, and they’ve laid a card face down. Attack anyway, or say what it is and break it.',
     news: { said: 'On a phone, answers are large and stay put', at: '2026-12-23T21:02:04Z' } },
   { id: 'minecraft', name: 'Minecraft', line: 'You’ve got a base with a bed in it. Dig, build, and send your mobs at theirs. Monsters come at night.',
-    news: { said: 'The red corners and the heart tell the truth', at: '2026-12-23T22:52:58Z' } },
+    news: { said: 'Point at a number: it tells whose it is', at: '2026-12-23T23:11:51Z' } },
   { id: 'cats', name: 'Cats', line: 'You’ve got a house full of cats, and everybody wants the couch. Win a round and both cats come home with you.',
     news: { said: 'Every cat wears its power as a sign', at: '2026-12-23T21:23:44Z' } },
   { id: 'depths', name: 'Depths', line: 'You’ve got a fleet of submarines. You can’t shoot what you can’t see, and shooting gives you away.',
