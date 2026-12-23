@@ -1,0 +1,4 @@
+#!/bin/bash
+# slow.sh SIZE SCENE TAG [from] [ms] [step]
+cd ~/lab/mend2-depths; $LEAD/bin/far -w 2 node ~/lab/mend2-depths/slow.mjs 8248 "$@"
+rsync -a --delete -e "ssh -F $HOME/.ssh/$WORKERS" worker2:~/lab/mend2-depths/shots/slow-$3 ~/lab/mend2-depths/shots/

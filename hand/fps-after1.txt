@@ -1,0 +1,5 @@
+hearthstone at rest 32, card held 14 {"transition on .hs-fire":1,"transition on .t-thing t-hand-card":12,"hs-lick on .":17}
+mtg at rest 61, card held 35 {}
+kindling at rest 48, card held 39 {"kin-comes on .t-place kin-form":1,"kin-comes on .kin-wants":1,"kin-lick on .kin-flame":12,"kin-breath on .kin-paper":1}
+pokemon:phone at rest 61, card held 59 {"transition on .t-thing t-hand-card":6}
+hearthstone:phone at rest 49, card held 34 {"transition on .hs-fire":1,"transition on .t-thing t-hand-card":12,"hs-lick on .":17}

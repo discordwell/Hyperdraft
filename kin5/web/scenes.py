@@ -53,13 +53,13 @@ SCENES = {
     # A small blow.
     920004: lambda: scene(("emberchick", (E,)), ("stormchaser", (E, R), 0), bench=[("downy", (E, S))], foe_bench=["sizzle", "bookdrop"], hand=["mending", "emberchick", "musketeer"], decks=("dawn", "storm")),
     # A kill in front, others wait.
-    920006: lambda: scene(("stormchaser", (E, R, R), 0), ("fenwarden", (L, M), 5), bench=["bookdrop", "sizzle"], foe_bench=["mossling", "munch", "eightlet"], hand=["temper", "bookdrop"], decks=("storm", "fen")),
+    920006: lambda: scene(("stormchaser", (E, R, R), 0), ("fenwarden", (L, M), 6), bench=["bookdrop", "sizzle"], foe_bench=["mossling", "munch", "eightlet"], hand=["temper", "bookdrop"], decks=("storm", "fen")),
     # Ready to become vast, food in the hand.
     920008: lambda: scene(("gatepaw", (L, L, S, S), 0), ("stormchaser", (E, R), 0), bench=["petal", ("twiglet", (L, S))], foe_bench=["sizzle", "bookdrop"], hand=["petal", "quillkit", "blossomstone", "mending", "twiglet"], ghosts=["quillkit"], decks=("orchard", "storm")),
     # Their front is empty and nobody is left: a blow at a candle. (Nothing in front of you is in danger.)
     920010: lambda: scene(("stormchaser", (E, R, R), 0), None, bench=["bookdrop"], foe_bench=[], hand=["temper", "sizzle", "deepbreath"], decks=("storm", "fen"), candles=(6, 4)),
     # The last blow.
-    920012: lambda: scene(("stormchaser", (E, R, R), 0), ("fenwarden", (L, M), 5), bench=["bookdrop", "sizzle"], foe_bench=["mossling"], hand=["temper"], ghosts=["sizzle"], foe_ghosts=["eightlet", "munch"], decks=("storm", "fen"), candles=(3, 1)),
+    920012: lambda: scene(("stormchaser", (E, R, R), 0), ("fenwarden", (L, M), 6), bench=["bookdrop", "sizzle"], foe_bench=["mossling"], hand=["temper"], ghosts=["sizzle"], foe_ghosts=["eightlet", "munch"], decks=("storm", "fen"), candles=(3, 1)),
     # They kill you in their turn: end the turn.
     920014: lambda: scene(("emberchick", (), 2), ("monsoon", (E, E, R, R), 0), bench=["downy", "musketeer"], foe_bench=["sizzle"], hand=["mending", "emberchick"], decks=("dawn", "storm"), candles=(2, 3)),
     920016: lambda: scene(None, ("stormchaser", (E, R), 0), bench=[], foe_bench=["sizzle"], hand=["emberchick", "musketeer", "downy"], decks=("dawn", "storm"), candles=(4, 3)),

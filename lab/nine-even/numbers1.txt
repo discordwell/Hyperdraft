@@ -1,0 +1,9 @@
+star_charts.cost=2 mirror_twin.hp=5 sky_dancer.hp=5 scroll_keeper.cost=4 rising_tide.cost=5
+lone_shadow.atk=3 red_cut.cost=1 night_smuggler.hp=4 twin_knives.hp=4 throat_cutter.hp=5
+black_storm.cost=4 stone_elder.hp=5 fox_spirits.cost=4 tide_walker.hp=2 thunder_bolt.cost=2
+soul_theft.cost=6 last_rites.cost=5 burning_prayer.cost=3 ash_reader.hp=2 mercy_turned.hp=4
+banner_bearer.hp=3 sworn_brothers.atk=4 loyal_hound.hp=3 field_marshal.cost=5 oath.cost=3
+red_hunter.hp=4 blade_rat.hp=3 beetle_keeper.hp=1 pack_mother.cost=7 trapper.hp=4
+ember_blade.cost=4 last_one_standing.cost=6 anvil_brute.hp=5 forge_maiden.hp=3 finishing_cut.cost=2
+last_fire.cost=7 burning_mare.hp=6 ash_fiend.hp=4 fire_imp.hp=3 demon_gate.cost=8
+forest_kirin.hp=5 petal_beast.cost=4 shape_walker.hp=5 wild_swing.cost=3 awaken.cost=4

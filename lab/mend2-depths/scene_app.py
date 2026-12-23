@@ -52,7 +52,37 @@ def swarm(s, me):
     s.flagship(foe).found = True
     hand(s, me, ["Drone Swarm", "Recon Drone", "Fleet Carrier", "Ditching Run"])
 
-SCENES = {9205: swarm, 9201: surface, 9202: deep, 9203: nobody, 9204: guard}
+def big(s, me):
+    foe = 1 - me
+    put(s, me, [("Black Demon", 2), ("Triton", 3), ("Deep Lurker", 1), ("Pressure Probe", 1)])
+    put(s, foe, [("Pack Leader", 2, 'seen', 'spent'), ("Wolf Cub", 1, 'seen', 'spent'), ("Hammerhead", 3, 'seen', 'spent')])
+    s.flagship(me).depth = 3
+    s.flagship(foe).found = True
+    hand(s, me, ["Dive Order", "Twin Screws", "Shadow Vector"]); hand(s, foe, ["Hammerhead"])
+
+def guarded(s, me):
+    foe = 1 - me
+    put(s, me, [("Black Demon", 2), ("Triton", 3)])
+    put(s, foe, [("Pack Leader", 2, 'seen'), ("Hammerhead", 2, 'seen')])
+    s.flagship(me).depth = 3
+    s.flagship(foe).found = True
+    hand(s, me, ["Dive Order", "Twin Screws"]); hand(s, foe, [])
+
+def last(s, me):
+    foe = 1 - me
+    put(s, me, [("Black Demon", 2)])
+    f = s.flagship(foe)
+    f.found = True; f.depth = 2; f.damage = f.card.hull - 2; f.loaded = False
+    s.flagship(me).loaded = False
+    hand(s, me, ["Dive Order"]); hand(s, foe, [])
+
+def charges(s, me):
+    foe = 1 - me
+    put(s, me, [("Escort Frigate", 0), ("Escort Frigate", 0)])
+    put(s, foe, [("Pack Leader", 2, 'seen'), ("Hammerhead", 1, 'seen')])
+    hand(s, me, ["Charge Pattern", "Star Shell", "Hunter-Killer"])
+
+SCENES = {9206: big, 9207: guarded, 9208: last, 9209: charges, 9205: swarm, 9201: surface, 9202: deep, 9203: nobody, 9204: guard}
 deal = D.Depths.deal
 def scene(self, setup):
     dealt = deal(self, setup)

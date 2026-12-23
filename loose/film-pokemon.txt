@@ -1,0 +1,22 @@
+✓ built in 11.22s
+== pokemon desk 9 11
+film {"frames":412,"sounds":63,"marks":18}{ "game": "pokemon", "size": "desk", "moves": 9, "over": null, "pressed": 0, "previews": 8, "preview_ms": { "median": 88, "worst": 111 }, "wrong": { "off the side: Boss's OrdersSupporter×2 .t-thing -46..34": 1, "off the side: Lightning Energy .t-thing -126..-46": 1 }}
+  0    0.00s they: Gardevoir                                                        0 pictures, 0 differ; heard: NOTHING
+  1    0.17s they: Gardevoir chooses: Go first                                      12 pictures, 7 differ; heard: draw@235, draw@295, draw@355, draw@415, draw@475, play@772
+  2    0.95s they: Gardevoir puts a Pokémon face down                               11 pictures, 7 differ; heard: play@-9, play@169
+  3    1.94s you: Start with Squawkabilly ex                                        30 pictures, 21 differ; heard: aim@280, lift@410, aim@649, meadow@1986, drop@2095, play@2265, back@2274, lands@2516
+  4    5.30s you: Ready                                                             4 pictures, 2 differ; heard: press@434, draw@617
+  5    5.94s they: Gardevoir is thinking                                            2 pictures, 1 differ; heard: draw@-28
+  6    6.07s they: Gardevoir                                                        2 pictures, 1 differ; heard: play@74
+  7    6.15s they: Gardevoir plays Buddy-Buddy Poffin                               13 pictures, 9 differ; heard: play@-5, lands@11, theirs@161
+  8    8.92s they: Gardevoir chooses Ralts                                          5 pictures, 3 differ; heard: lands@596, draw@623
+  9    9.56s they: Gardevoir attaches Darkness Energy to Drifloon                   39 pictures, 11 differ; heard: lands@-46, draw@-19, energy@834, end@835, turn@839, draw@1015
+ 10   10.96s you: Play Prime Catcher: pull up their Ralts (Bench 1)                 68 pictures, 14 differ; heard: over@371, lift@393, aim@692, drop@1302, play@1392, back@1394, lands@1642
+ 11   13.32s you: Play Nest Ball                                                    50 pictures, 13 differ; heard: over@210, lift@246, aim@334, drop@1337, play@1475, back@1481
+ 12   15.75s you: Put Fezandipiti ex on the Bench                                   21 pictures, 10 differ; heard: lands@1350
+ 13   17.74s you: Give Bravery Charm to Squawkabilly ex (Active)                    43 pictures, 11 differ; heard: over@378, lift@429, aim@561, drop@1349, play@1468, back@1471, heal@1649
+ 14   20.61s you: Use Squawk and Seize, Squawkabilly ex (Active)                    21 pictures, 6 differ; heard: ability@1147, castColorless@1153
+ 15   21.77s they: You use Squawk and Seize                                         13 pictures, 11 differ; heard: ability@-15, castColorless@-9
+ 16   22.86s you: Play Boss's Orders: pull up their Drifloon (Bench 1)              38 pictures, 16 differ; heard: over@439, lift@527, aim@934, drop@1441, play@1575, back@1579, lands@1826
+ 17   25.50s you: Put Miraidon ex on your Bench                                     50 pictures, 17 differ; heard: over@327, lift@452, aim@594, drop@1821, play@1924, back@1926, lands@2174
+== door pokemon desk

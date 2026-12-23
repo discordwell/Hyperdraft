@@ -18,7 +18,7 @@ for i, m in enumerate(marks):
         im = Image.open(f"{d}/{f}").convert("RGB"); s = im.resize((im.width // 6, im.height // 6)).convert("L")
         if small is not None and s.size == small.size and max(ImageChops.difference(s, small).getextrema()) < 14: continue
         picked.append((t, im)); last, small = t, s
-    heard = [s for s in F["sounds"] if m["ms"] - 80 <= s["ms"] < end]
+    upto = min(marks[i + 1]["ms"] if i + 1 < len(marks) else m["ms"] + 8000, m["ms"] + 8000); heard = [s for s in F["sounds"] if m["ms"] - 80 <= s["ms"] < upto]  # later than the pictures go: a script lets go after three seconds
     print(f"{i:3} {m['ms']/1000:7.2f}s {m['say'][:70]:70} {len(here)} pictures, {len(picked)} differ; heard: " + (", ".join(f"{s['name']}@{s['ms']-m['ms']}" for s in heard) or "NOTHING"))
     if not picked: continue
     picked = picked[:cols * 6]; w = 340 if picked[0][1].width > picked[0][1].height else 190; h = round(picked[0][1].height * w / picked[0][1].width)

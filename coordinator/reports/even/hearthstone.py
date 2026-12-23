@@ -9,7 +9,8 @@ from src.ai.hearthstone import bot as B
 from src.ai.hearthstone.judge import Judge
 
 DECKS = {c: dict(D.LISTS[c]) for c in sorted(D.LISTS)}
-NUMBERS = {}
+# "card.what": (card, served, other): its cost, Attack (atk) or health (hp)
+NUMBERS = {k: (k.split('.')[0], getattr(K.CARDS[k.split('.')[0]], k.split('.')[1]), int(v)) for k, v in (x.split('=') for x in os.environ.get('NUMBERS', '').split())}
 # What makes a deck what it is never leaves it. Everything else may, for any card of the class or for everybody that it holds fewer than two of.
 SOUL = {c: set(x.split()) for c, x in {
     "Druid": "sapling_rite spring_rain forest_kirin awaken green_star the_woods_walk petal_beast shape_walker",

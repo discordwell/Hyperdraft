@@ -1,0 +1,27 @@
+// act.mjs <desk|phone> <seed> <port> <name> "<steps>"   steps with ; between: play:Whale  attack:Fox  block:Dove:Hawk  pump:Whale:1500  coin:Whale:900  press:.t-end  end  wait:900  raise:Dove
+import { open } from '~/tools/browse.mjs'
+import { film, listenIn } from '~/tools/film.mjs'
+const [, , size, seed, port, name, steps] = process.argv, base = `http://127.0.0.1:${port}`, wait = (ms) => new Promise((r) => setTimeout(r, ms))
+const post = async (u, b) => (await fetch(base + u, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(b) })).json()
+const { page, shot, problems, close } = await open({ size, delay: 40 }); await listenIn(page)
+const { id } = await post('/api/table', { game: 'finance', level: process.env.LEVEL || 'regular', seed: +seed, deck: process.env.DECK ?? 'The Deep End', foe_deck: process.env.FOE ?? 'Vulture Fund' })
+await page.goto(base + '/draft'); await page.evaluate((p) => { localStorage.setItem('hyperdraft:table:intro', '["finance"]'); if (p) localStorage.setItem('hyperdraft:table:pace', JSON.stringify(p)) }, process.env.PACE)
+await page.goto(`${base}/play/${id}`); await page.waitForSelector('.fi'); await wait(1500); await page.mouse.click(860, 300); await wait(+(process.env.READY ?? 3500))
+const reel = await film(page, `./shots/${name}`, { width: +(process.env.WIDE ?? 864) })
+const box = async (sel) => page.evaluate((s) => { const e = document.querySelector(s); if (!e) return null; const r = e.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height * 0.5 } }, sel)
+const card = (l) => `.t-hand-card[aria-label^="${l}"]`, trader = (l) => `.fi-trader[aria-label*="${l}"]`
+const drag = async (a, b, hold = 260) => { if (!a || !b) return console.log('nothing there', JSON.stringify([a, b])); await page.mouse.move(a.x, a.y, { steps: 3 }); await wait(120); await page.mouse.down(); await page.mouse.move((a.x + b.x) / 2, (a.y + b.y) / 2, { steps: 7 }); await page.mouse.move(b.x, b.y, { steps: 7 }); await wait(hold); await page.mouse.up() }
+for (const s of steps.split(';').filter(Boolean)) {
+  const [what, a, b] = s.split(':'); reel.mark(s)
+  const street = size === 'phone' ? { x: 200, y: 360 } : { x: 864, y: 330 }, home = size === 'phone' ? { x: 200, y: 560 } : { x: 864, y: 640 }
+  if (what === 'play') { await drag(await box(card(a)), b ? await box(trader(b)) : home); await wait(1400) }
+  if (what === 'attack') { await drag(await box(trader(a)), street, 120); await wait(500) }
+  if (what === 'block') { await drag(await box(trader(a)), await box(trader(b)), 200); await wait(500) }
+  if (what === 'pump' || what === 'coin') { await drag(await box(trader(a)), await box(what === 'pump' ? '[data-place=pump]' : '[data-place=cash]'), +(b ?? 900)); await wait(1100) }
+  if (what === 'raise') { const p = await box(card(a)); await page.mouse.move(p.x, p.y, { steps: 6 }); await wait(500) }
+  if (what === 'press') { await page.locator(a).first().click(); await wait(+(b ?? 2500)) }
+  if (what === 'end') { await page.locator('.t-controls .t-end').click(); await wait(+(a ?? 3000)) }
+  if (what === 'wait') await wait(+a)
+  if (what === 'shot') await shot(`${name}-${a}`)
+}
+console.log(JSON.stringify(await reel.end()), JSON.stringify(await problems())); await close()

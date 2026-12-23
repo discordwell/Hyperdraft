@@ -2,7 +2,7 @@
 export async function slow(page, rate = 6) {
   await page.addInitScript((rate) => {
     if (window.__slow) return; const real = performance.now.bind(performance), t0 = real(), st = window.setTimeout.bind(window), si = window.setInterval.bind(window), raf = window.requestAnimationFrame.bind(window), d0 = Date.now()
-    window.__slow = { on: false, base: 0, at: 0 }; const S = window.__slow
+    window.__slow = { on: false, base: 0, at: 0, lost: 0 }; const S = window.__slow
     const now = () => S.on ? S.base + (real() - S.at) / rate : real() - S.lost
     S.lost = 0
     performance.now = now
