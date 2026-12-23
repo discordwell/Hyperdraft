@@ -786,7 +786,7 @@ export class Stage {
     this.playOn();
     this.moor(this.view);
     // It hits a little inside the edge of the hull: that gives.
-    const v = this.view, { hit, off } = this.flights.go(this.now, dt, (id) => this.p(id), (id, to) => 0.62 * this.radius(to) + 0.4 * this.radius(id), 120 * this.z, this.o.calm);
+    const v = this.view, { hit, off } = this.flights.go(this.now, dt, (id) => this.p(id), (id, to) => 0.62 * this.radius(to) + 0.4 * this.radius(id), Math.min(120 * this.z, 0.13 * this.h), this.o.calm);
     hit.forEach((h) => { this.lands(h); });
     for (const { id, way } of off) { const q = this.pos.get(id); if (q !== undefined) { q.vx = -way.x * 520 * this.z; q.vy = -way.y * 520 * this.z; } }
     const at = (this.home = this.layout(v));
