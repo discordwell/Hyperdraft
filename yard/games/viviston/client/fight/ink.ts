@@ -1,7 +1,5 @@
 // The board's colours and its writing on a canvas.
 
-import type { Mark } from "./marks.ts";
-
 // The colours and letters of the first look, whatever the pages have at the moment (asked for so, 2026-12-23).
 export const C = {
   chalk: "#f8f4ec", bone: "#ebe4d8", flesh: "#e8cbbf", wine: "#6f1d3b", plum: "#43142b", lagoon: "#8fbcb2", sheen: "#8da0b3", steel: "#1b1f25", gun: "#39424d", lamp: "#ffe6a3", abyss: "#14211f",
@@ -21,7 +19,7 @@ const STAND = new WeakMap<CanvasRenderingContext2D, Word[]>();
 export const wiped = (g: CanvasRenderingContext2D): void => void STAND.set(g, []);
 const stands = (g: CanvasRenderingContext2D, text: string, x: number, y: number, px: number, align: CanvasTextAlign): void => void STAND.get(g)?.push({ text, x, y, px, font: g.font, align });
 /** The same as marks, side by side along each. */
-export function standing(g: CanvasRenderingContext2D): readonly Mark[] {
+export function standing(g: CanvasRenderingContext2D): readonly { readonly x: number; readonly y: number; readonly r: number }[] {
   g.save();
   const all = (STAND.get(g) ?? []).flatMap(({ text, x, y, px, font: f, align }) => { g.font = f; const w = g.measureText(text).width, n = Math.max(1, Math.ceil(w / px)), left = align === "left" ? x : align === "right" ? x - w : x - w / 2; return Array.from({ length: n }, (_, i) => ({ x: left + ((i + 0.5) * w) / n, y, r: 0.62 * px })); });
   g.restore(); return all;
