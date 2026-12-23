@@ -275,6 +275,47 @@ export function molten(from: Spot, bed: Spot, picture: Picture | null, size: rea
   };
 }
 
+/** A pane that was held up to be read burns where it is, runs together into a stone and drops into its bed: one thing all the way. */
+export function melts(from: Rect, bed: Spot, pane: Picture | null, stone: Picture | null, size: readonly [number, number], t0: number, ms: number): Act {
+  const start = { x: from.x + from.w / 2, y: from.y + from.h / 2 }, high = Math.max(size[1], from.h * 0.12);
+  const trail = Array.from({ length: 40 }, () => ({ at: rnd(0.16, 0.96), x: rnd(-1, 1), y: rnd(-1, 1), r: rnd(0.03, 0.07) }));
+  const way = (t: number) => clamp((t - 0.12) / 0.88) ** 2.1, wide = (t: number) => { const s = out(clamp(t / 0.72)); return [from.w + (size[0] - from.w) * s, from.h + (size[1] - from.h) * s] as const; };
+  return {
+    t0, ms, draw(x, t) {
+      x.save();
+      x.globalCompositeOperation = 'lighter';
+      for (const e of trail) {
+        const age = (t - e.at) / 0.3;
+        if (age < 0 || age > 1) continue;
+        const p = bow(start, bed, high, way(e.at)), [w, h] = wide(e.at);
+        x.globalAlpha = 0.9 * (1 - age);
+        x.fillStyle = COLD[Math.min(4, Math.floor(age * 5))];
+        x.beginPath();
+        x.arc(p.x + e.x * w * 0.4, p.y + e.y * h * 0.3 + size[1] * 0.8 * age * age, size[0] * e.r * (1.5 - age), 0, TAU);
+        x.fill();
+      }
+      x.restore();
+      const p = bow(start, bed, high, way(t)), [w, h] = wide(t), cut = 0.5 - 0.25 * clamp(t / 0.45), turns = clamp((t - 0.3) / 0.35), hot = Math.sin(Math.PI * clamp(t * 1.15)) ** 0.7;
+      x.translate(p.x, p.y);
+      halo(x, Math.max(w, h) * 0.95, true, 0.35 + 0.5 * hot);
+      x.beginPath(); // its corners run in to the edges of the stone
+      for (const [a, b] of [[0, -0.5], [cut, -cut], [0.5, 0], [cut, cut], [0, 0.5], [-cut, cut], [-0.5, 0], [-cut, -cut]]) x.lineTo(a * w, b * h);
+      x.closePath();
+      x.clip();
+      if (pane) { x.globalAlpha = 1 - turns; x.drawImage(pane, -w / 2, -h / 2, w, h); }
+      if (stone) { x.globalAlpha = turns; x.drawImage(stone, -w / 2, -h / 2, w, h); }
+      x.globalCompositeOperation = 'lighter';
+      x.globalAlpha = 0.85 * hot;
+      const g = x.createLinearGradient(0, h / 2, 0, h / 2 - h * (0.5 + 1.2 * t)); // from its foot up
+      g.addColorStop(0, '#e6f5ff');
+      g.addColorStop(0.55, '#5aa8f4');
+      g.addColorStop(1, '#5aa8f400');
+      x.fillStyle = g;
+      x.fillRect(-w / 2, -h / 2, w, h);
+    },
+  };
+}
+
 /** It lies in its bed and cools: the glow over it goes. */
 export function cools(at: Spot, size: readonly [number, number], t0: number, ms = 900, cool = false): Act {
   return {

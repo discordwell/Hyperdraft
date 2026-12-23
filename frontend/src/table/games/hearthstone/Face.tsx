@@ -1,8 +1,11 @@
 /** A card where it is not a thing on the board: in the hand, in a pile, held up to be read. */
+import type { CSSProperties } from 'react';
 import type { FaceProps } from '../../module';
+import { useMaybePlay } from '../../here';
 import { Painting } from '../../kit';
-import { Lit, Pane, useScale } from './Pane';
+import { jobOf, Lit, Pane, SCREEN, useScale } from './Pane';
 import { Gem } from './Gem';
+import { Fire } from './Hearth';
 import { Effects, Mark } from './signs';
 import type { Edge, Shape } from './paint/pane';
 import { known, type Card } from './types';
@@ -60,8 +63,33 @@ function Large({ card }: { card: Card }) {
   );
 }
 
-export function Face({ card, size }: FaceProps<Card>) {
+/** A card of theirs that is held up to be read, in units of the board: it is the pane that goes from there to its place. */
+export const UP: Record<'pane' | 'round' | 'plate', [number, number]> = { pane: [236, 307], round: [236, 236], plate: [150, 190] };
+const upOf = (card: Card) => shapeOf(card) as keyof typeof UP;
+export const upJob = (card: Card) => jobOf(card.art, upOf(card), 'cool', SCREEN, UP[upOf(card)]);
+
+/** It is held against the light of their window. What burns has the fire at its foot, and says only what that fire does. */
+function HeldUp({ card, burns, ms }: { card: Card; burns: boolean; ms: number }) {
+  const shape = upOf(card), words = burns ? card.ember : wordsOf(card);
+  return (
+    <span className="hs-up" data-kind={card.kind} data-lit="">
+      <span className="hs-up-glass" style={{ '--stands': `${Math.round(ms)}ms` } as CSSProperties}>
+        <Pane art={card.art} shape={shape} edge="cool" size={UP[shape]} />
+        <i className="hs-up-light" data-shape={shape} aria-hidden />
+        {burns && <span className="hs-up-fire"><Fire cool /></span>}
+        {card.trap === null && <Gem kind="mana" n={card.kind === 'power' ? card.power_cost : card.cost} className="hs-cost" />}
+        {card.attack !== undefined && <Gem kind="attack" n={card.attack} className="hs-attack" />}
+        {card.health !== undefined && <Gem kind="health" n={card.health} className="hs-health" />}
+      </span>
+      <span className="hs-up-words"><b>{card.name}</b>{words}</span>
+    </span>
+  );
+}
+
+export function Face({ id, card, size }: FaceProps<Card>) {
+  const table = useMaybePlay()?.table, coming = table?.coming;
   if (!known(card)) return <Back />;
+  if (size === 'large' && coming?.by === 'foe' && table?.shows?.id === id && card.kind !== 'hero') return <HeldUp card={card} burns={coming.kind === 'burn' && coming.source === id} ms={table.standsMs} />;
   if (size === 'large') return <Large card={card} />;
   return <Held card={card} />;
 }

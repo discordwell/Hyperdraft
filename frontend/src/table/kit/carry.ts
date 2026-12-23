@@ -52,18 +52,21 @@ export interface Moves {
   lands: number;
 }
 
-/** Over the table and down on it: from (x, y) away and so much larger, to where it stands. Let go close over its place it only drops. */
-export function goesDown(x: number, y: number, grown: number, heavy: number): Moves {
+/** Over the table and down on it: from (x, y) away and so much larger, to where it stands. Let go close over its place it only drops.
+ * `off`: how far its middle lies from the point it grows from. A board that puts its things in place by `transform` has them far
+ * off, and what grows by a tenth is a tenth of that further away: every moment of the way makes up for it. */
+export function goesDown(x: number, y: number, grown: number, heavy: number, off = { x: 0, y: 0 }): Moves {
   const far = Math.hypot(x, y), near = far < 60, gives = 0.018 + 0.05 * heavy;
   const ms = near ? 230 : Math.min(460, 330 + far * 0.12), lands = near ? 0.3 : 0.62;
   const high = near ? 0 : Math.min(46, far * 0.1), over = Math.max(grown, 1.1 + 0.06 * heavy);
+  const at = (dx: number, dy: number, wide: number, tall = wide) => ({ translate: `${dx - (wide - 1) * off.x}px ${dy - (tall - 1) * off.y}px`, scale: wide === tall ? String(wide) : `${wide} ${tall}`, zIndex: 40 });
   return {
     ms, lands: ms * lands,
     frames: [
-      { translate: `${x}px ${y}px`, scale: String(grown), zIndex: 40, easing: near ? 'ease-in' : 'cubic-bezier(.3,.1,.4,1)' },
-      ...(near ? [] : [{ translate: `${x * 0.12}px ${y * 0.12 - high}px`, scale: String(over), zIndex: 40, offset: lands * 0.66, easing: 'cubic-bezier(.6,0,1,.7)' }]),
+      { ...at(x, y, grown), easing: near ? 'ease-in' : 'cubic-bezier(.3,.1,.4,1)' },
+      ...(near ? [] : [{ ...at(x * 0.12, y * 0.12 - high, over), offset: lands * 0.66, easing: 'cubic-bezier(.6,0,1,.7)' }]),
       { translate: '0 0', scale: '1', zIndex: 40, offset: lands, easing: 'ease-out' },
-      { translate: `0 ${(1 + 3 * heavy).toFixed(1)}px`, scale: `${1 + gives * 0.5} ${1 - gives}`, zIndex: 40, offset: lands + (1 - lands) * 0.3, easing: 'ease-in-out' },
+      { ...at(0, 1 + 3 * heavy, 1 + gives * 0.5, 1 - gives), offset: lands + (1 - lands) * 0.3, easing: 'ease-in-out' },
       { translate: '0 0', scale: '1', zIndex: 40 },
     ],
   };
