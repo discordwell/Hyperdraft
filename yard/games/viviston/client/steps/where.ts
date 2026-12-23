@@ -3,11 +3,15 @@
 export type Box = { readonly left: number; readonly top: number; readonly right: number; readonly bottom: number };
 const MARGIN = 8, GAP = 7;
 const within = (x: number, size: number, page: number): number => Math.max(MARGIN, Math.min(page - size - MARGIN, x));
-/** Where something of this size stands beside a card: over it, where no other card lies, or at a side, or under it; whole on the page. */
-export function beside(at: Box, w: number, h: number, page: { readonly w: number; readonly h: number }): { readonly x: number; readonly y: number } {
-  const mid = within((at.left + at.right - w) / 2, w, page.w), level = within(at.top, h, page.h);
+/**
+ * Where something of this size stands beside a card: over it, where no other card lies, or at a side, or under it; whole on the page.
+ * `large`: the same card, large enough to read, that stands beside a small one. Both stay clear, or at the least the one that is read.
+ */
+export function beside(at: Box, w: number, h: number, page: { readonly w: number; readonly h: number }, large: Box | null = null): { readonly x: number; readonly y: number } {
   const fits = (p: { readonly x: number; readonly y: number }): boolean => p.x >= MARGIN && p.y >= MARGIN && p.x + w <= page.w - MARGIN && p.y + h <= page.h - MARGIN;
-  return [{ x: mid, y: at.top - h - GAP }, { x: at.right + GAP, y: level }, { x: at.left - w - GAP, y: level }, { x: mid, y: at.bottom + GAP }].find(fits) ?? { x: mid, y: within(at.bottom + GAP, h, page.h) };
+  const round = (b: Box) => { const mid = within((b.left + b.right - w) / 2, w, page.w), level = within(b.top, h, page.h); return [{ x: mid, y: b.top - h - GAP }, { x: b.right + GAP, y: level }, { x: b.left - w - GAP, y: level }, { x: mid, y: b.bottom + GAP }]; };
+  const all = large === null ? round(at) : [...round({ left: Math.min(at.left, large.left), top: Math.min(at.top, large.top), right: Math.max(at.right, large.right), bottom: Math.max(at.bottom, large.bottom) }), ...round(large)], last = large ?? at;
+  return all.find(fits) ?? { x: within((last.left + last.right - w) / 2, w, page.w), y: within(last.bottom + GAP, h, page.h) };
 }
 /** On a card's own picture, where that is nearly as tall as this: there it covers nobody's words. */
 export function onPicture(pic: Box, w: number, h: number, page: { readonly w: number; readonly h: number }): { readonly x: number; readonly y: number } | null {
