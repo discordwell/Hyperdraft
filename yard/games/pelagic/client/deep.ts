@@ -4,7 +4,7 @@
 
 import "./bed.ts";
 
-export { WaterStage, huntLearned, huntReady } from "./board/stage.tsx";
+export { WaterStage, huntReady } from "./board/stage.tsx";
 export { Fight, fightKeys } from "./fight.tsx";
 export { cardWindowsLeft, drawing } from "./flat.tsx";
 export { Won } from "./reward.tsx";

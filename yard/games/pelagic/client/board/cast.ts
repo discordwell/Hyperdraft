@@ -13,7 +13,7 @@ import { Joint } from "../../skin/sculpt.ts";
 import { svg } from "../../skin/sea.ts";
 import { partAt } from "./end.ts";
 import type { Glass } from "./glass.ts";
-import { discard, glass, isWhole, learn, putBy } from "./glass.ts";
+import { discard, glass, isWhole, learn, learnt, putBy, sized, widen } from "./glass.ts";
 import type { Fore, Measure, Pt, Step } from "./measure.ts";
 import { FORE, SHUT, lerp } from "./measure.ts";
 import { WATER } from "./skin-paint.ts";
@@ -138,6 +138,22 @@ function foremost(art: string, of?: number): Fore {
   return fore;
 }
 
+/** An animal as the fight draws it, and what of it the page asks the place of. */
+type Made = { readonly art: string; readonly group: T.Group; readonly model: ReturnType<typeof makeCast>; readonly flip: number; readonly tip: T.Object3D | null; readonly maw: T.Object3D | null; readonly eye: T.Object3D | null; readonly arms: readonly T.Object3D[]; /** What else of it the page asks the place of: Maren's wrists, the jelly in Mother Holdfast's lap, where her arms leave her. */ readonly named: readonly T.Object3D[]; /** Its meshes, and the part each is of. */ readonly parts: readonly (readonly [T.Mesh, string | null])[]; /** Those of them that are not the ink round it. */ readonly skin: readonly T.Mesh[] };
+const partOf = (node: T.Object3D | null): string | null => (node === null ? null : ((node.userData["part"] as string | undefined) ?? partOf(node.parent)));
+function grown(art: string, act: Act, torn: boolean): Made {
+  const model = makeCast(art, act, torn);
+  // While it stands by itself, and not as it winds up for its first strike, where the frame has no time for it.
+  for (const n of [undefined, 1]) measured(art, n, model);
+  const parts: (readonly [T.Mesh, string | null])[] = [];
+  model.root.traverse((node) => node instanceof T.Mesh && parts.push([node, partOf(node)]));
+  const group = new T.Group();
+  // It rolls on its own length first, then turns in the water.
+  group.rotation.order = "ZYX";
+  group.add(model.root);
+  return { art, group, model, eye: eyeIn(art, model), flip: subjectOf(art)?.flip === false ? 1 : -1, tip: model.root.getObjectByName("tip") ?? null, maw: model.root.getObjectByName("maw") ?? null, arms: Array.from({ length: ARMS }, (_, i) => model.root.getObjectByName(`arm${i}`)).filter((x) => x !== undefined), named: NAMED.flatMap((name) => model.root.getObjectByName(name) ?? []), parts, skin: parts.flatMap(([mesh]) => (mesh.material instanceof T.Material && mesh.material.side === T.BackSide ? [] : [mesh])) };
+}
+
 /** Its colour is laid on by how much there is under it: where nothing has been drawn it is not seen. */
 const soreInk = (): T.ShaderMaterial => new T.ShaderMaterial({
   uniforms: { alpha: { value: 1 } },
@@ -189,10 +205,36 @@ function leave(on: Glass): void {
   putBy(on);
   left = on;
 }
-/** Makes, before the first hunt, what its animals are drawn on and with. */
-export const readyCast = (act: Act): void => leave(castGlass(act));
+/** Makes, before the first hunt, what its animals are drawn on and with. `large`: with the room for a picture that the last hunt had. */
+export function readyCast(act: Act, large: boolean): void {
+  leave(castGlass(act));
+  if (large && left !== null) widen(left);
+}
 /** And once the chip has had the time for it, the last of it. */
-export const learnCast = (): void => void (left !== null && learn(left));
+export const learnCast = (): boolean => left === null || learnt(left);
+
+/** Who is sure to be in the next hunt, made before it. */
+const early = new Map<string, Made>();
+const earlyKey = (art: string, act: Act, torn: boolean): string => `${art} ${act} ${torn}`;
+/** Of those made for a hunt that was not gone into, the ones the next has no use for. */
+export function readyFor(arts: readonly string[], act: Act, torn: boolean): void {
+  const keys = arts.map((art) => earlyKey(art, act, torn));
+  for (const [key, a] of early) if (!keys.includes(key)) {
+    release(a.group);
+    early.delete(key);
+  }
+}
+/** Makes one of the next hunt's and draws it once, off the page: only with the first picture of a thing does the chip take its shape and make all of what it draws it with. Regression (2026-12-23): a boss's shadow stood still as it came in. */
+export function readyOne(art: string, act: Act, torn: boolean): void {
+  const key = earlyKey(art, act, torn);
+  if (left === null || early.has(key)) return;
+  const a = grown(art, act, torn);
+  early.set(key, a);
+  a.model.hold({ t: 0, breath: 0, strike: 0, coil: 0, recoil: 0, sink: 0, leave: 0, held: 0 }, 1, 0);
+  const camera = new T.OrthographicCamera(-HIGH / 2, HIGH / 2, HIGH / 2, -HIGH / 2, 0.01, 50);
+  camera.position.z = 10;
+  left.renderer.render(a.group, camera);
+}
 
 export function cast3d(act: Act, torn: boolean): Cast & { readonly canvas: HTMLCanvasElement } {
   const on = castGlass(act);
@@ -200,10 +242,8 @@ export function cast3d(act: Act, torn: boolean): Cast & { readonly canvas: HTMLC
   const { canvas, renderer } = on;
   const camera = new T.OrthographicCamera(-1, 1, HIGH / 2, -HIGH / 2, 0.01, 50);
   camera.position.z = 10;
-  type Made = { readonly art: string; readonly group: T.Group; readonly model: ReturnType<typeof makeCast>; readonly flip: number; readonly tip: T.Object3D | null; readonly maw: T.Object3D | null; readonly eye: T.Object3D | null; readonly arms: readonly T.Object3D[]; /** What else of it the page asks the place of: Maren's wrists, the jelly in Mother Holdfast's lap, where her arms leave her. */ readonly named: readonly T.Object3D[]; /** Its meshes, and the part each is of. */ readonly parts: readonly (readonly [T.Mesh, string | null])[]; /** Those of them that are not the ink round it. */ readonly skin: readonly T.Mesh[] };
   const made = new Map<string, Made>();
   const marks = new Map<string, Pt>();
-  const partOf = (node: T.Object3D | null): string | null => (node === null ? null : ((node.userData["part"] as string | undefined) ?? partOf(node.parent)));
   let W = 0;
   let H = 0;
   let tip: Tip | null = null;
@@ -307,7 +347,7 @@ export function cast3d(act: Act, torn: boolean): Cast & { readonly canvas: HTMLC
       if (nw === W && nh === H) return;
       W = nw;
       H = nh;
-      renderer.setSize(W, H, false);
+      sized(on, W, H);
       camera.right = ((HIGH / 2) * W) / H;
       camera.left = -camera.right;
       camera.updateProjectionMatrix();
@@ -336,16 +376,8 @@ export function cast3d(act: Act, torn: boolean): Cast & { readonly canvas: HTMLC
           a = undefined;
         }
         if (a === undefined) {
-          const model = makeCast(x.art, act, torn);
-          // While it stands by itself, and not as it winds up for its first strike, where the frame has no time for it.
-          for (const n of [undefined, 1]) measured(x.art, n, model);
-          const parts: (readonly [T.Mesh, string | null])[] = [];
-          model.root.traverse((node) => node instanceof T.Mesh && parts.push([node, partOf(node)]));
-          const group = new T.Group();
-          // It rolls on its own length first, then turns in the water.
-          group.rotation.order = "ZYX";
-          group.add(model.root);
-          a = { art: x.art, group, model, eye: eyeIn(x.art, model), flip: subjectOf(x.art)?.flip === false ? 1 : -1, tip: model.root.getObjectByName("tip") ?? null, maw: model.root.getObjectByName("maw") ?? null, arms: Array.from({ length: ARMS }, (_, i) => model.root.getObjectByName(`arm${i}`)).filter((x) => x !== undefined), named: NAMED.flatMap((name) => model.root.getObjectByName(name) ?? []), parts, skin: parts.flatMap(([mesh]) => (mesh.material instanceof T.Material && mesh.material.side === T.BackSide ? [] : [mesh])) };
+          a = early.get(earlyKey(x.art, act, torn)) ?? grown(x.art, act, torn);
+          early.delete(earlyKey(x.art, act, torn));
           made.set(x.id, a);
         }
         if (x.part !== undefined) {

@@ -13,11 +13,13 @@ import { live } from "../board/live.ts";
 import { heardNow } from "../board/looms.ts";
 import { measureOf } from "../board/measure.ts";
 import { Scene } from "../board/scene.ts";
+import { sureIn } from "../board/stage.tsx";
 import { engine } from "../engine.tsx";
 import { comingOf } from "../looms.ts";
 import { dives } from "../turns.ts";
 import type { PgState } from "../shape.tsx";
-import { layoutFor } from "../table.tsx";
+import { ART } from "../shape.tsx";
+import { backdropOf, encounterOf, layoutFor, nextWater } from "../table.tsx";
 import { NO_DRAFT } from "../turn.tsx";
 import { DESK, modelOf } from "./told.ts";
 
@@ -141,5 +143,16 @@ describe("a boss", () => {
       expect(waits(hunt, "off")).toBe(0);
     }
     expect(waits("a1-first-stragglers", "light")).toBe(0);
+  });
+});
+
+// Regression (2026-12-23): his figure was made as his shadow came in, and it stood still for half a second.
+describe("what is made for a boss's hunt while the slope is at rest", () => {
+  it.each(BOSSES)("%s: his own water, and him as he is drawn in it", (hunt) => {
+    const m = modelOf(hunted(hunt)), o = m.obs!, b = boardOf(m)!;
+    const water = nextWater({ ...o, foot: hunt }, true);
+    expect(water).toBe(backdropOf(o, encounterOf(o)!.enemies));
+    expect(sureIn(water)).toEqual([ART.hero, b.hunter!.art]);
+    expect(sureIn(nextWater({ ...o, foot: hunt }, false))).toEqual([ART.hero]);
   });
 });
