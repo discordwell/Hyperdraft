@@ -59,6 +59,30 @@ const fight = (key: string, act: number, day: number, title: string, opening: Li
 const elite = (key: string, act: number, day: number, title: string, opening: Line, close: Line, more: Partial<Scene> = {}): Scene => ({
   ...fight(key, act, day, title, opening, close, more), slot: "elite",
 });
+/** One of the rooms the middle row deals from, one a run: every path runs through it, so the pool holds it no more. */
+const middle = (key: string, act: number, title: string, opening: Line, close: Line, more: Partial<Scene> = {}): Scene => ({
+  ...fight(key, act, 6, title, opening, close, more), slot: "midpoint", group: `a${act}-middle`,
+});
+/** One of the rooms the last guard post deals from, as `middle`. */
+const post = (key: string, act: number, title: string, opening: Line, close: Line, more: Partial<Scene> = {}): Scene => ({
+  ...fight(key, act, 10, title, opening, close, more), slot: "late", group: `a${act}-post`,
+});
+/**
+ * A row's rooms, one a run, each with what happens on that row whichever of them stands there: every run sees one of them,
+ * so every run sees that.
+ */
+const onRow = (row: Pick<Scene, "meets" | "names" | "states" | "lines">, rooms: readonly Scene[]): Scene[] =>
+  rooms.map((s) => ({
+    ...s,
+    meets: [...(row.meets ?? []), ...(s.meets ?? [])],
+    names: {
+      people: [...new Set([...(row.names?.people ?? []), ...(s.names?.people ?? [])])],
+      objects: [...new Set([...(row.names?.objects ?? []), ...(s.names?.objects ?? [])])],
+      facts: [...new Set([...(row.names?.facts ?? []), ...(s.names?.facts ?? [])])],
+    },
+    states: [...(row.states ?? []), ...(s.states ?? [])],
+    lines: [...(row.lines ?? []), ...(s.lines ?? [])],
+  }));
 /** A pool piece with nobody to fight. On the plan it is Unknown. */
 const find = (key: string, act: number, day: number, title: string, opening: Line, close: Line, more: Partial<Scene> = {}): Scene => ({
   key, act, day, title, slot: "pool", opening, close, fight: false, ...more,
@@ -169,26 +193,35 @@ const act1: Scene[] = [
     opening: host("A night guard's asleep on the floor by the drains, and his chair has come after me without him."), close: host("The guard's shut in, two doors down from his chair, and he's asleep again.") },
   { key: "a1-first-wheels", act: 1, day: 1, slot: "cold-open", group: "a1-first", title: "Loose Wheels", fight: true,
     opening: host("Two office chairs are rolling down the block at me, side by side, and there's nobody in either of them."), close: host("Both chairs are shut in, and I can still hear them rolling.") },
-  {
-    // Row 6, the middle room of the floor: every path runs through it. The night shift hid in these from the Grey Man.
-    key: "a1-mid", act: 1, day: 6, slot: "midpoint", title: "The Night Shift's Lockers", fight: true,
-    names: { people: ["boss-1"] }, states: ["boss-1.harm"],
-    opening: host("Every locker in the night shift's row is hanging open and empty, and things are crowding round them."),
-    close: host("The things round the lockers are shut in, and nobody has come back for the coats."),
-  },
-  {
-    // Row 10, the last guard post below the stair, and the cell beside it: the Grey Man's own, empty of him, with the
-    // room's things moved in (content/fights.ts `cell_nine`; ask T7-cell-nine-line). Its walls are his old guards' tally
-    // of the times they forgot him (A4 r3, LN701), so the drawing's tally marks stand.
-    key: "a1-late", act: 1, day: 10, slot: "late", title: "Cell Nine", fight: true,
-    names: { people: ["boss-1"], objects: ["obj.book"] }, states: ["boss-1.hunts"],
-    opening: host("Cell Nine's open, and every wall is covered in tally marks, one for each time somebody forgot him, and rats and grey hands have moved in."),
-    lines: [
-      say("keeper", "This was the Grey Man's cell. Its page says he goes after anyone who remembers him.", { when: "reading its page" }),
-      say("keeper", "I've just written him on my hand."),
-    ],
-    close: host("Everything in Cell Nine is shut in, and it's gone very quiet out there."),
-  },
+  // Row 6, the middle room of the floor, one of three a run (2026-12-23): every path runs through it, along the row of
+  // lockers the night shift hid in from the Grey Man.
+  ...onRow({ names: { people: ["boss-1"] }, states: ["boss-1.harm"], lines: [host("Every locker in the night shift's row is hanging open and empty.")] }, [
+  middle("a1-mid", 1, "The Night Shift's Lockers", host("An office chair, some grey hands and a moth are crowding round the lockers."), host("The things round the lockers are shut in, and nobody has come back for the coats.")),
+  // The plan's guard posts are its first row and its tenth, so these guards hold the boiler room. Two of them (four hit 44
+  // a turn, past Act 1's rooms; T5 r1, F7).
+  middle("a1-barricade", 1, "The Barricade", host("Two night guards have barricaded themselves in the boiler room with a moth round their lamp, and every net they've got is pointed at the door."), host("They're all shut in, and one of them wants to keep his helmet on."),
+    { optional: { name: "Leave them an enormous tip", pays: [{ kind: "tip" }] } }),
+  middle("a1-crates", 1, "A Thousand Crates", host("The deep store has a thousand crates, moths round the lamps, and a heap of left shoes that thinks I can't see it."), host("They're all shut in, and the shoes still think I can't see them."),
+    { optional: { name: "Count to ten before you start looking", pays: [{ kind: "card" }] } }),
+  ]),
+  // Row 10, the last guard post below the stair, one of three a run (2026-12-23). Ruth has the Grey Man's page open.
+  ...onRow({ names: { people: ["boss-1"], objects: ["obj.book"] }, states: ["boss-1.hunts"], lines: [
+    say("keeper", "The Grey Man's page says he goes after anyone who remembers him.", { when: "reading it" }),
+    say("keeper", "I've just written him on my hand."),
+  ] }, [
+  // The cell beside the post: the Grey Man's own, empty of him, with the room's things moved in (content/fights.ts
+  // `cell_nine`; ask T7-cell-nine-line). Its walls are his old guards' tally of the times they forgot him (A4 r3, LN701),
+  // so the drawing's tally marks stand.
+  post("a1-late", 1, "Cell Nine", host("Cell Nine's open, and every wall is covered in tally marks, one for each time somebody forgot him, and rats and grey hands have moved in."), host("Everything in Cell Nine is shut in, and it's gone very quiet out there.")),
+  // The Third Chair stands on this row since 2026-12-23, in one run of three. It had followed Two Chairs in the pool, and one
+  // run in a hundred and seventy met it. Its way in says what makes it angry (its rule: it rams him at every door that shuts
+  // without it) to someone who met no other chair.
+  post("a1-third-chair", 1, "The Third Chair", host("This is the third chair, and it always gets left until last. It's angry about that, so it's brought another chair and a night guard."), host("It's shut in now, and it's glaring at everybody.")),
+  post("a1-years", 1, "Ten Thousand Years", host("At the back of the old wing there's a cell older than the Site, and what lived in it is out in the corridor, long grey arms and all. More hands are coming up through the floor, and a night guard's on his way."), host("Its arms are back inside, and it's sitting very still."),
+    { meets: meet(["dread-3", "player"]),
+      lines: [say("dread-3", "I have waited in the dark for ten thousand years."), host("Then a hundred days will fly by!")],
+      optional: { name: "Sit in with it for a minute", pays: [{ kind: "heal" }] } }),
+  ]),
   {
     // A4 r3 (LN701): the Grey Man. The camera is the answer to him, as it is to SCP-3125 at the end (LN197).
     key: "a1-boss", act: 1, day: 12, slot: "boss", title: "The Grey Man", fight: true,
@@ -238,11 +271,6 @@ const act1: Scene[] = [
     { optional: { name: "Go through the pockets", pays: [{ kind: "gold" }] } }),
   fight("a1-chairs", 1, 3, "Two Chairs", host("Two office chairs are rolling after me down the block, side by side, and a night guard has joined in."), host("Both chairs are shut in, and they've stopped rolling."),
     { optional: { name: "Ride one to its cell", pays: [{ kind: "gold" }] } }),
-  { ...fight("a1-third-chair", 1, 6, "The Third Chair", host("There were three chairs. This one's angry about the other two, and so is the night guard."), host("It's got the cell across from them, where it can glare at them.")), slot: "follow-up", follows: "a1-chairs" },
-  // The plan's guard posts are its first row and its tenth, so these guards hold the boiler room. Three, two and then one
-  // (four hit 44 a turn, past Act 1's rooms; T5 r1, F7).
-  fight("a1-barricade", 1, 3, "The Barricade", host("Three night guards have barricaded themselves in the boiler room with a moth round their lamp, and every net they've got is pointed at the door."), host("They're all shut in, and one of them wants to keep his helmet on."),
-    { optional: { name: "Leave them an enormous tip", pays: [{ kind: "tip" }] } }),
   find("a1-prizes", 1, 3, "The Prize Cupboard", host("This cupboard's full of things nobody wanted: forty left shoes, a box of keys to nothing, and a cup for second place. The shoes are hopping about."), host("I'm taking the cup. Somebody down here is going to win it."),
     { optional: { name: "Take the lot", pays: [{ kind: "card" }] } }),
   find("a1-lost", 1, 3, "Lost Property", host("The thing in the wall is asleep on the lost property, with some rats and a chair. I get one hand, and then the door shuts."), host("Nobody's coming back for the rest tonight.")),
@@ -255,8 +283,6 @@ const act1: Scene[] = [
   find("a1-padded", 1, 4, "The Padded Cell", host("This cell's got felt on the walls, and something's come out from behind it, tapping very softly. It wants to know if the cell's taken."), host("It's got the padded cell. It tapped once, and it's gone quiet."),
     { optional: { name: "Fetch it a blanket", pays: [{ kind: "heal" }] } }),
   find("a1-more", 1, 4, "Room for One More", host("The isolation room's for one. Somebody's left three in it with the cage open, and there's a chair asleep on the floor with some left shoes. I've got time for one hand."), host("I'm leaving a note for whoever runs the isolation room.")),
-  fight("a1-crates", 1, 5, "A Thousand Crates", host("The deep store has a thousand crates, moths round the lamps, and a heap of left shoes that thinks I can't see it."), host("They're all shut in, and the shoes still think I can't see them."),
-    { optional: { name: "Count to ten before you start looking", pays: [{ kind: "card" }] } }),
   // The mirror shows whoever looks what they are most afraid of. Nobody says so: his answer is the joke.
   find("a1-mirror", 1, 5, "The Mirror", host("There's a mirror at the end of the block, and in it I'm already locked in a cell. A moth and some grey hands have come for a look too."), host("They're both shut in, and I've turned the mirror round to face the wall."),
     { lines: [host("Can I have that one?")], optional: { name: "Have a proper look first", pays: [{ kind: "tip" }] } }),
@@ -293,10 +319,6 @@ const act1: Scene[] = [
     { lines: [host("Can I have one?"), say("keeper", "No.")] }),
   fight("a1-gym", 1, 8, "The Gym", host("There's a night guard in the gym having a rest from his push-ups, and two heaps of left shoes that haven't stopped hopping."), host("They're all shut in. He's still doing push-ups, and the shoes are still hopping."),
     { lines: [host("What number are you on?")], optional: { name: "Count them with him", pays: [{ kind: "card" }] } }),
-  find("a1-years", 1, 8, "Ten Thousand Years", host("At the back of the old wing there's a cell older than the Site, and what lived in it is out in the corridor, long grey arms and all."), host("Its arms are back inside, and it's sitting very still."),
-    { meets: meet(["dread-3", "player"]),
-      lines: [say("dread-3", "I have waited in the dark for ten thousand years."), host("Then a hundred days will fly by!")],
-      optional: { name: "Sit in with it for a minute", pays: [{ kind: "heal" }] } }),
 ];
 
 // ---- 7.2 Act 2, the Offices -----------------------------------------------------------------------------------------

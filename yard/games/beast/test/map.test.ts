@@ -70,6 +70,7 @@ describe("each act's plan is made on every dev seed", () => {
 
   it("asks nothing a run cannot meet: each scene on a row of the act, each follow-up after a piece some stop deals", () => {
     expect(unmetRules(game)).toEqual([]);
+    expect(PLAN.follows).toBe(FOLLOWS);
   });
 
   it("puts every kind it names on the maps of most runs", () => {
@@ -261,11 +262,11 @@ describe("the plan as the bible writes it (story 6.1 to 6.3, synthesis 12.6)", (
 describe("the rooms each kind deals in Act 1 (story 7.1)", () => {
   const pools = kindPools(game, 1, PLAN);
 
-  it("deals the cold opens from three, the middle room and the guard post from one each, and the Hard rooms from the three", () => {
+  it("deals the cold opens, the middle room, the guard post and the Hard rooms from three each", () => {
     expect(pools.get("open")).toEqual(["catcher", "drains", "wheels"].map((key) => pieceCaseId({ key })));
     expect(ACT_ONE.act.coldOpens).toEqual(pools.get("open"));
-    expect(pools.get("middle")!.map((c) => caseOf(c).name)).toEqual(["The Night Shift's Lockers"]);
-    expect(pools.get("post")!.map((c) => caseOf(c).name)).toEqual(["Cell Nine"]);
+    expect(pools.get("middle")!.map((c) => caseOf(c).name)).toEqual(["The Night Shift's Lockers", "The Barricade", "A Thousand Crates"]);
+    expect(pools.get("post")!.map((c) => caseOf(c).name)).toEqual(["Cell Nine", "The Third Chair", "Ten Thousand Years"]);
     // A4 r3 (LN703, LN729): the three famous SCPs, SCP-173 before the middle room; the Grey Man is the boss (LN701).
     expect(pools.get("hard")!.map((c) => caseOf(c).name)).toEqual(["Keep Looking", "Don't Look", "Bear Hugs"]);
     expect(caseOf(ACT_ONE.act.boss.fallback).name).toBe("The Grey Man");
@@ -273,18 +274,18 @@ describe("the rooms each kind deals in Act 1 (story 7.1)", () => {
 
   // A4 r3: Side by Side is a plain fight (the Hard rooms are famous SCPs, LN703), and the probe's two Hard fights are
   // no pool's.
-  it("deals the pool's twelve Fight and eleven Unknown pieces as he enters, each no lower than the bible's row for it", () => {
+  it("deals the pool's nine Fight and ten Unknown pieces as he enters, each no lower than the bible's row for it", () => {
     expect(pools.get("fight")!.map((c) => caseOf(c).name).sort()).toEqual(
-      ["The Coat Rack", "The Laundry", "Two Guards", "Hall Moths", "The Drain", "Two Chairs", "The Third Chair", "The Barricade", "The Showers", "A Thousand Crates", "Side by Side", "The Gym"].sort(),
+      ["The Coat Rack", "The Laundry", "Two Guards", "Hall Moths", "The Drain", "Two Chairs", "The Showers", "Side by Side", "The Gym"].sort(),
     );
     expect(pools.get("odd")!.map((c) => caseOf(c).name).sort()).toEqual(
-      ["The Tenant", "The Prize Cupboard", "The Room With No Door", "The Padded Cell", "The Mirror", "One Wish", "Ten Thousand Years", "Feeding Time", "Lost Property", "Room for One More", "The Service Lift"].sort(),
+      ["The Tenant", "The Prize Cupboard", "The Room With No Door", "The Padded Cell", "The Mirror", "One Wish", "Feeding Time", "Lost Property", "Room for One More", "The Service Lift"].sort(),
     );
     expect([PLAN.kinds["fight"]!.dealt, PLAN.kinds["odd"]!.dealt, PLAN.kinds["hard"]!.dealt]).toEqual(["entered", "entered", undefined]);
     // Every pool piece of the bible stands from its own row (the bible's row less one), and no other piece has one.
     const probes = new Set(PIECES.filter((p) => p.kind === "probe").map((p) => p.scene));
     const pool = story.scenes.filter((s) => s.act === 1 && !probes.has(s.key) && (s.slot === "pool" || s.slot === "elite" || s.slot === "follow-up"));
-    expect(pool.length).toBe(26);
+    expect(pool.length).toBe(22);
     const byScene = new Map(PIECES.map((p) => [p.scene, pieceCaseId(p)]));
     expect(Object.fromEntries(pool.map((s) => [byScene.get(s.key)!, s.day - 1]))).toEqual(ACT_ONE.caseRows);
     expect(PLAN.caseRows).toBe(OWN_ROWS);
@@ -292,10 +293,15 @@ describe("the rooms each kind deals in Act 1 (story 7.1)", () => {
     for (const [n, map] of MAPS) for (const s of map.stops) if (s.case !== null) expect(OWN_ROWS[s.case] ?? 0, `seed ${n} ${s.id}`).toBeLessThanOrEqual(s.row);
   });
 
-  it("deals The Third Chair only after Two Chairs", () => {
-    expect(ACT_ONE.follows).toEqual({ [pieceCaseId({ key: "third_chair" })]: fightId("chairs") });
-    expect(PLAN.follows).toBe(FOLLOWS);
-    expect(FOLLOWS).toMatchObject(ACT_ONE.follows);
+  // 2026-12-23: every way runs through these two rows, and each was one fight in every run.
+  it("stands one of three rooms on the middle row and on the last guard post's, each met by about a third of the runs, and none of them anywhere else", () => {
+    const maps = MAPS.filter(([, , act]) => act === 1).map(([, m]) => m);
+    for (const [row, kind] of [[5, "middle"], [9, "post"]] as const) {
+      const met = maps.map((m) => rowOf(m, row)[0]!.case!);
+      for (const c of pools.get(kind)!) expect(met.filter((x) => x === c).length / maps.length, c).toBeGreaterThan(0.2);
+      const elsewhere = new Set(maps.flatMap((m) => m.stops.filter((s) => s.row !== row).map((s) => s.case)));
+      for (const c of pools.get(kind)!) expect(elsewhere.has(c), c).toBe(false);
+    }
   });
 
   it("sets a flag only for a Hard room walked past", () => {

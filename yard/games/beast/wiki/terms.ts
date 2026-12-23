@@ -21,7 +21,7 @@ import { FIELD_NAME } from "../mechanics/cage/field-words.ts";
 import { keptNames } from "../mechanics/cage/ops/giveaway.ts";
 import { statusNames } from "../mechanics/cage/rules.ts";
 import type { CageCardEv, TrophyKey } from "../mechanics/types.ts";
-import { acts, actsNamed, bagFree, bossHeals, bossPays, bossesBefore, cage, cellOf, dare, dareSizes, doorPrice, hardCard, hardNerve, hardPays, listedAnd, makersOf, numberWord, readMakes, restHeals, storesOffer } from "./pack.ts";
+import { acts, actsNamed, bagFree, bossHeals, bossPays, bossesBefore, cage, cellOf, dare, dareSizes, doorPrice, hardCard, hardMore, hardNerve, hardPays, listedAnd, makersOf, numberWord, readMakes, restHeals, storesOffer } from "./pack.ts";
 import { QUESTIONS } from "./questions.ts";
 
 const GAME = "beast";
@@ -1105,6 +1105,7 @@ export const terms: GameTerms = {
         `On Hard, bosses and other big things have ${hardNerve} more nerve.`,
         `On Hard, your deck starts with ${hardCard}, a card that can't be played.`,
         `On Hard, you heal ${bossHeals("hard")} your missing health after an act's boss, not all of it.`,
+        ...hardMore.map((l) => `On Hard, ${l[0]!.toLowerCase()}${l.slice(1)}`),
       ],
       rules: [],
     }),
