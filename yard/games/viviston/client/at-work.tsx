@@ -34,7 +34,7 @@ async function fire(): Promise<HTMLCanvasElement> {
 
 /** `leaves`: a button is pressed, and all of it is put away. */
 export function AtWork({ body, leaves }: { readonly body: Body; readonly leaves: boolean }): ReactNode {
-  const goes = useRef(leaves); goes.current = leaves;
+  const goes = useRef(leaves), again = useRef<(() => void) | null>(null); goes.current = leaves;
   const { racks, containers } = body, parts = useMemo(() => partsOf(body).filter((p) => p.seat !== undefined).length, [body]), many = Math.min(5, body.arms.length);
   useEffect(() => {
     // On a phone her sides are closed, and nothing of this is asked for there.
@@ -75,9 +75,12 @@ export function AtWork({ body, leaves }: { readonly body: Body; readonly leaves:
       if (!lands) hands.forEach(({ post, hand }) => { const f = falls.get(post); if (f === undefined) return; const u = out / DROPS, on = u * u, x = hand.x + (f.to.x - hand.x) * Math.min(1, u * 1.6), y = hand.y + (f.to.y - hand.y) * on; container(f.box, x, y + EDGE + HERS.box.high / 2); });
       canvas.dataset["cranes"] = "here"; if (flame !== null) flame.dataset["lit"] = "true";
     };
+    again.current = () => void her()?.tell({ stands: works.elsewhere });
     frame = requestAnimationFrame(draw);
-    return () => { gone = true; cancelAnimationFrame(frame); canvas.remove(); flame?.remove(); void her()?.tell({ sees: null }); };
+    return () => { gone = true; again.current = null; cancelAnimationFrame(frame); canvas.remove(); flame?.remove(); void her()?.tell({ sees: null }); };
   }, [racks, containers, parts, many]);
+  // As her doors begin to fall she would have every container in its own cubicle again: here they stay where they stand.
+  useLayoutEffect(() => { if (leaves) again.current?.(); }, [leaves]);
   // Before the next page says how she is there: her doors do not rise again for it, and her containers are where they belong.
   useLayoutEffect(() => () => { void her()?.tell({ stands: {} }); bear({ open: true, swings: false }); }, []);
   return null;

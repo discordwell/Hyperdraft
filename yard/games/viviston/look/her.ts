@@ -12,7 +12,7 @@ import { clamp, has, hash, herBack, layer, picture, url } from './art.ts';
 import { type Bays, cradleAt, frontOf, type Place as Stands, postOf, type Room, seatAt, standsAt } from './bays.ts';
 import { broken, cradle, frame, grown, type Make } from './cubicle.ts';
 import { AFTER, doors, lasts, type Now, nowAt, settles, shades } from './doors.ts';
-import { footAt, palmOf, restOf } from './stand.ts';
+import { craneAt, footAt, palmOf, restOf } from './stand.ts';
 import { eyeOn } from './eye.ts';
 import { eyesOn } from './eyes.ts';
 import { FOOT, machineIn, machineOf, painted, type Piece, piece, pieceOf, type Twin } from './pieces.ts';
@@ -84,6 +84,7 @@ export async function makeHer(host: HTMLElement, { still }: { readonly still: bo
 
   if (F.bays !== undefined) herBack.stands = true;
   const roots = F.bays === undefined ? [] : [...F.bays.roots.above.map((q, i) => ({ ...q, id: `above:${i}`, out: { x: 0, y: -1 } })), ...F.bays.roots.below.map((q, i) => ({ ...q, id: `below:${i}`, out: { x: 0, y: 1 } }))];
+  herBack.post = (x) => { if (!seen() || !open) return false; const X = (x - ox - shift().x) / k; return (F.bays?.roots.above ?? []).some((q) => Math.abs(q.x - X) < 6); };
   herBack.root = (x, y) => { if (!seen() || roots.length === 0) return null; const o = shift(), X = (x - ox - o.x) / k, Y = (y - oy - o.y) / k, q = roots.reduce((a, b) => (Math.hypot(b.x - X, b.y - Y) < Math.hypot(a.x - X, a.y - Y) ? b : a)); return { x: ox + q.x * k + o.x, y: oy + q.y * k + o.y, wide: q.wide * k, out: q.out, id: q.id }; };
   herBack.belly = (x) => { if (!seen()) return null; const o = shift(), Y = low[Math.round((x - ox - o.x) / k)]; return Y == null ? null : oy + Y * k + o.y; };
 
@@ -299,12 +300,12 @@ export async function makeHer(host: HTMLElement, { still }: { readonly still: bo
   /** Her cargo on its way, on sheets of its own before her: they go with her as she heaves. */
   let cargo: Promise<Cargo> | null = null;
   const hauls = (bays: Bays): Promise<Cargo> => (cargo ??= cargoOn(host, glow, {
-    has: (id) => (id.startsWith('box:') ? shows.has(Number(id.slice(4))) : stands.has(id)),
+    has: (id) => (id.startsWith('box:') ? shows.has(Number(id.slice(4))) : id.startsWith('cubicle:') ? [...shows].some((n) => elsewhere[`box:${n}`] === Number(id.slice(8))) : stands.has(id)),
     place: (id) => {
-      const q = parts.find((o) => o.id === id), p = !seen() ? undefined : id.startsWith('box:') ? standing(bays).get(Number(id.slice(4))) : q?.seat === undefined ? undefined : { ...seatAt(bays, q.seat), deck: true }; if (p === undefined) return null;
-      return { x: ox + p.x * k, y: oy + p.y * k, wide: p.wide * k, high: p.high * k, deck: p.deck, deep: id.startsWith('box:') ? 0 : FOOT * p.high * k };
+      const q = parts.find((o) => o.id === id), p = !seen() ? undefined : id.startsWith('box:') ? standing(bays).get(Number(id.slice(4))) : id.startsWith('cubicle:') ? standsAt(bays, Number(id.slice(8))) : q?.seat === undefined ? undefined : { ...seatAt(bays, q.seat), deck: true }; if (p === undefined) return null;
+      return { x: ox + p.x * k, y: oy + p.y * k, wide: p.wide * k, high: p.high * k, deck: p.deck, deep: q?.seat === undefined ? 0 : FOOT * p.high * k };
     },
-    arm: ([i, among]) => { if (!seen()) return null; const p = footOf(i, among), rests = restOf('back', among); return { root: { x: ox + p.x * k, y: oy + p.y * k }, rests: { x: ox + (p.x + rests.x * F.w) * k, y: oy + (p.y + rests.y * F.w) * k }, palm: palmOf(among) * F.w * k }; },
+    arm: ([i, among]) => { if (!seen()) return null; const p = footOf(i, among), rests = open ? craneAt(i, among) : restOf('back', among); return { root: { x: ox + p.x * k, y: oy + p.y * k }, rests: { x: ox + (p.x + rests.x * F.w) * k, y: oy + (p.y + rests.y * F.w) * k }, palm: palmOf(among) * F.w * k }; },
     look: (id) => { if (!id.startsWith('box:')) { const q = parts.find((o) => o.id === id); return q?.what === undefined ? null : { piece: pieceOf(q.what), twin: twinOf(q) }; } const paint = boxPaint(Number(id.slice(4)), racks); return { picture: boxes[paintNumber(paint)] ?? boxes[0]!, paint }; }, dot: () => k,
     back: (x) => oy + back((x - ox) / k / F.w)[1] * k,
     sinks: (id, how) => { const { [id]: was, ...others } = sinks; if (how === null && was === undefined) return; if (how !== null) fresh.add(id); if (how === 0) unheard.add(id); sinks = how === null ? others : { ...others, [id]: how }; void anew(); },
@@ -317,7 +318,8 @@ export async function makeHer(host: HTMLElement, { still }: { readonly still: bo
     paint: (box) => (box.startsWith('box:') ? boxPaint(Number(box.slice(4)), racks) : null),
     async tell(what: Told) {
       if (what.lights !== undefined) { want = what.lights; if (still) kindle(1); if (Object.keys(what).length === 1) return; }
-      if (what.stands !== undefined) elsewhere = what.stands; if (what.open !== undefined) goes(what.open, what.swings); if (what.hold !== undefined) hold = what.hold;
+      if (what.stands !== undefined) elsewhere = what.stands; if (what.open === false) elsewhere = {};
+      if (what.open !== undefined) goes(what.open, what.swings); if (what.hold !== undefined) hold = what.hold;
       if (what.pulled !== undefined) { pulled = what.pulled; if (Object.keys(what).length === 1) return; }
       if (what.sees !== undefined) { eye?.sees(what.sees?.all ?? what.sees?.near ?? what.sees?.ships?.[0]?.at ?? null); eyes?.sees(what.sees); if (still) eye?.step(performance.now() / 1000); if (Object.keys(what).length === 1) return; }
       if (what.view !== undefined) { if (dead === 'goes' && view !== null) { const o = shift(), [mx, my] = middle(); left = { x: mx + o.x, y: my + o.y, long: F.w * k * o.s, t: performance.now() / 1000 }; } view = what.view; }

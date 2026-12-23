@@ -100,7 +100,8 @@ it("a window that is said to be lit next is, and no other that stands there, als
 // The Ram said it scraped every turn and did in one of three; it said 43 and 47 came, the city being dark (2026-12-22).
 describe("a ship's line is true however dark the city is", () => {
   const every = Object.keys(KINDS).filter((kind) => /burns us for \{graze\} a turn/i.test(KINDS[kind]!.text));
-  it("is asked of most of them", () => expect(every.length).toBeGreaterThan(20));
+  // A little of it on nearly every ship asked nothing of whoever plays: it is the nature of two (asked for so, 2026-12-23).
+  it("is said by the two whose nature it is, and by nobody else", () => expect(every.sort()).toEqual(["leastSaid", "tick"]));
   it.each(every)("%s burns us every turn, as it says", (kind) => {
     let s = board({ hand: ["palm:1"], foes: [kind, "post"], blood: 9999 });
     for (let i = 0; i < 6; i++) {
@@ -252,10 +253,10 @@ describe("Champions that are left alone leave a turn later", () => {
   it("the Successor that has its job does not", () => {
     const s = board({ hand: ["palm"], foes: ["relief"] });
     for (const f of s.foes) f.memo = { ...f.memo, job: "duellist" };
-    expect(end(s).foes[0]?.acts.map((a) => a.t)).toEqual(["shot", "graze"]);
+    expect(end(s).foes[0]?.acts.map((a) => a.t)).toEqual(["shot"]);
   });
 });
 it("the Eclipse puts out a light on its turn though it is caught, and none when it is broken by then", () => {
-  const on = (hull: number): State => end(board({ hand: ["palm:30"], foes: [{ kind: "monitor", hull }, {}], on: { a0: "f1" }, turn: 3, lights: 20 }));
+  const on = (hull: number): State => end(board({ hand: ["palm:30"], foes: [{ kind: "monitor", hull }, {}], on: { a0: "f1" }, turn: Number(KINDS["monitor"]!.n["every"]), lights: 20 }));
   expect([on(83).lights, on(20).lights]).toEqual([19, 20]);
 });

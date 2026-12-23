@@ -131,7 +131,6 @@ export const CHART = {
 
 export const WRECKS = {
   title: (n: number): string => (n === 0 ? "Her hands are empty" : n === 1 ? "Choose one thing" : "Choose one thing for each wreck"),
-  wreck: "A wreck",
   graft: "Graft",
   eat: "Eat",
   strip: "Strip",
