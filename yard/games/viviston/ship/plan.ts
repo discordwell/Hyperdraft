@@ -172,7 +172,7 @@ export function plan(all: readonly Part[], seed: number, memory: Map<string, rea
       const T = tools(G);
       if (own) own.draw?.(T, G); else m.grow(G);
       const way = part.way ?? ((part.level ?? 0) > 0 && own ? (own.metal ? 'metal' : 'own') : undefined);
-      if (way && (own?.metal ?? m.origin === 'taken')) heavier(T, G, way, out === 'up'); else if (way) further(T, G, way);
+      if (way && (own?.metal ?? m.origin === 'taken')) heavier(T, G, way, out === 'up'); else if (way) further(T, G, way, part.level ?? 1);
     }
     const end = S.forms.length; S.seat = null;
     if (bay !== null) organ(S, body, bay, part.kind, own ? own.metal ?? false : m.origin === 'taken', out, F, r);
