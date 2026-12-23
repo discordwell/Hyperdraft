@@ -331,7 +331,7 @@ export type Slice<G extends GameShape> = {
   /**
    * Whether the page drawn is the one the step leads to already, while the step still plays: a game that turns its page
    * before the shell's cut says so, and the page that has come offers all its own (`Store.leaves`). Absent: the page turns
-   * at the cut. Regression (Last Train's reward, 2026-12-23): it comes as the last foe falls, and for 0.6 s its cards stood
+   * at the cut. Regression (a game's reward, 2026-12-23): it came as the last foe fell, and for 0.6 s its cards stood
    * grey and took no press, as if they were the fight's.
    */
   turned?(at: Pick<ModelInput<G>, "obs" | "shown" | "local">): boolean;
