@@ -10,6 +10,7 @@ import type { Beat, Cue, CueTable, SoundAsk, Weight } from "../../../packages/sh
 import { ACT_LEAD } from "../../../packages/shell/src/stage/weight.ts";
 import { NOTE_HZ, SWINGS } from "../audio/patches.ts";
 import type { SkateSound } from "../audio/patches.ts";
+import { game } from "../content/index.ts";
 import { DEBT, DEBT_EV, KINDS, LINE, LINE_EV } from "../mechanics/types.ts";
 import { FOE_EV } from "../mechanics/line/foes.ts";
 import type { GlyphName, Kind, Shape, SkateObs } from "./shape.tsx";
@@ -247,7 +248,7 @@ function eventAsks(e: GameEvent, at: At): readonly Ask[] {
       return [{ sound: "card.fixed" }];
     case "encounterStarted":
       // Into a boss's fight she rolls, and then he takes a step.
-      return [{ sound: "board.push" }, ...(at.obs?.screen.view === "encounter" && at.obs.screen.tier === "boss" ? [{ sound: "boss.step", after: 620, dip: 9 } satisfies Ask] : [])];
+      return [{ sound: "board.push" }, ...(at.obs?.screen.view === "encounter" && game.content.cases[at.obs.screen.case.id]?.tier === "boss" ? [{ sound: "boss.step", after: 620, dip: 9 } satisfies Ask] : [])];
     case "encounterEnded":
       return e.result === "victory" ? [{ sound: "fight.won" }] : [];
     case "runEnded":
