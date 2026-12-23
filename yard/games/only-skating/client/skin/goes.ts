@@ -2,7 +2,7 @@ import type { Object3D } from 'three';
 import type { Cast } from '../../../../packages/shell/src/cinema/scene.tsx';
 import type { Told } from '../../../../packages/shell/src/stage/director.ts';
 import { aliases } from './cast.ts';
-import { BOOT, isBelow } from './below/names.ts';
+import { BOOT, isBelow, staysPut } from './below/names.ts';
 import type { Move, Steps } from './poses.ts';
 
 /**
@@ -31,10 +31,10 @@ const WAYS: Readonly<Record<string, Way>> = {
   velvet: { on: 'rides', stride: 200, reach: .5 }, bought: { on: 'rides', stride: 200, reach: .7 },
   shrine_walker: { on: 'hops', stride: 120, jolt: 1.2, reach: .5 }, crawler: { on: 'hops', stride: 70, reach: .5 }, swarm_mother: { on: 'hops', stride: 110, jolt: 1, reach: .55 },
 };
-/** How `key`'s figure goes, or null for one that never leaves its place: the Pay Wagon shoots, and stands on its track. */
+/** How `key`'s figure goes, or null for one that never leaves its place (names.ts `staysPut`). */
 export function wayOf(key: string): Way | null {
   const raw = key.split('/').pop()!, name = aliases[raw] ?? raw;
-  if (raw === 'pay_wagon') return null;
+  if (staysPut(raw)) return null;
   return WAYS[raw] ?? WAYS[name] ?? (isBelow(name) ? { on: 'hops', stride: 88, reach: .55 } : MAN);
 }
 

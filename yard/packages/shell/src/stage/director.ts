@@ -224,7 +224,7 @@ export type Told = {
    * what it strikes with, where the game has said (game.ts Beat "attack" `with`).
    */
   readonly swing?: { readonly at: number; readonly left: number; readonly with?: string };
-  /** It shoots from where it stands: how far it is into that is the stage's own `attack`. */
+  /** It shoots or throws from where it stands: how far it is into that is the stage's own `attack`. */
   readonly shoots?: true;
   /** Its fall: how long it has been falling, and how much of that is left on one that gets up, 1 to 0. */
   readonly felled?: { readonly ms: number; readonly left: number };
@@ -1313,6 +1313,7 @@ export class Director {
       }
       case "pose": {
         const play = () => {
+          if (b.pose.startsWith("attack")) this.rigs.get(b.who)!.swung = null;
           this.showPose(b.who, b.pose, t + (b.after ?? 0), dur - (b.after ?? 0), b.as);
           this.act(b.who, b.pose, t + (b.after ?? 0), b.ms ?? null, b.at ?? [], blows);
         };
@@ -1891,7 +1892,8 @@ export class Director {
     const w = r.walk, swung = this.swungAt(r, t), swing = swung === null || r.using === null ? swung : { ...swung, with: r.using };
     const x = (at: number): number => r.slot.at(at) + r.side * r.lunge.at(at);
     const steps = w !== null && w.own === true && t >= w.t0 && t < w.t1 ? { at: (t - w.t0) / w.period, of: Math.round((w.t1 - w.t0) / w.period), way: x(w.t1) < x(w.t0) ? (-1 as const) : (1 as const) } : null;
-    const shoots = r.throws === "shot";
+    // A shot, a throw, and a strike it is only shown in (Beat "pose") have no way to her: its body goes by the stage's own `attack`.
+    const shoots = r.throws === "shot" || r.throws === "throw" || (r.swung === null && r.pose.at(t).startsWith("attack"));
     return steps === null && swing === null && !shoots ? null : { ...(steps === null ? {} : { steps }), ...(swing === null ? {} : { swing }), ...(shoots ? { shoots: true as const } : {}) };
   }
 
