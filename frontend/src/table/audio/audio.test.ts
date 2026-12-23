@@ -161,7 +161,7 @@ it('what is not there in time is not heard late', async () => {
   may = false;
   await context.suspend();
   it.play({ voice: 'hit' });
-  await rest(200);
+  await rest(160);
   may = true;
   await context.resume();
   it.settleOwed();

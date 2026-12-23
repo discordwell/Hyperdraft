@@ -43,6 +43,7 @@ const { outputFiles: [{ text: script }] } = await build({
       globalThis.sound = { own, common, drawVoice, drawRoom, gainOf, loudness, TOP, FRAME };`,
     resolveDir: table, loader: 'ts',
   },
+  resolveExtensions: ['.ts', '.tsx', '.js', '.json'], // a game may have a board.ts beside its Board.tsx
   bundle: true, write: false, format: 'iife', logLevel: 'error', jsx: 'automatic',
   define: { 'import.meta.glob': 'globalThis.Object', 'import.meta.env': '{}' }, // what Vite puts there; a palette may lean on its game's own files
   loader: { '.css': 'empty', '.png': 'empty', '.jpg': 'empty', '.webp': 'empty', '.svg': 'empty', '.woff2': 'empty', '.mp3': 'empty' },
@@ -185,7 +186,8 @@ for (const { name, ms: long, variants } of voices.filter(wanted)) {
     const lost = got.heard.most - got.left.most;
     const popped = clicks(x, got.rate, peak);
     rows.push([label, long, ms(first, got.rate), top, one(got.heard.peak), one(got.heard.most), got.level, one(Math.max(0, lost)), popped.length || '', `${one(got.set)}/${Math.round(got.took)}`]);
-    if (ms(first, got.rate) > 12) say(label, `starts ${ms(first, got.rate)} ms late`);
+    const swells = top - ms(first, got.rate) > 25; // it comes up slowly, and is meant to
+    if (ms(first, got.rate) > (swells ? 60 : 12)) say(label, `starts ${ms(first, got.rate)} ms late`);
     if (lost > 9) say(label, `a laptop does not play this: ${one(lost)} dB of it are under 200 Hz`);
     if (popped.length) say(label, `clicks at ${popped.slice(0, 4).map((s) => `${Math.round(s * 1000)} ms`).join(', ')}`);
     const tail = Math.max(...env.slice(-5, -1));
