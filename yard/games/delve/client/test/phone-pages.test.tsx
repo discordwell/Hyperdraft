@@ -54,7 +54,7 @@ import { BLOCK_LINE_TOUCH, LAY_HINT_TOUCH, TOUCH_SAYS } from "../phone/words.tsx
 import { firstFight as startFight } from "./first-fight.tsx";
 import { OPEN_REMOVAL, SHUT_REMOVAL, removalLine } from "../stall.tsx";
 import { STALL_WHYS } from "./stall-whys.ts";
-import { choiceLine, forgeRaises, forgeShort, offerWords } from "../views.tsx";
+import { choiceLine, forgeOffers, forgeRaises, offerWords } from "../views.tsx";
 import { OWN_CAPTION } from "../phone/views.tsx";
 import type { FenceView } from "../../../../packages/core/src/index.ts";
 import { gameForRun, makeMap } from "../../../../packages/core/src/index.ts";
@@ -747,20 +747,20 @@ describe("what the second touch player left open (delve-merge)", () => {
 
   // Fault (5d): at 800 and 750 the opening's two lines took the whole column, the forge drew nothing, and its line of
   // what a raise takes here was missing. A save of before the pairs (2026-12-22) offers each card alone; the pairs'
-  // opening leaves out a forge that can raise nothing, as the desk's opening does.
-  it("draws the forge, its line of what a raise takes, under the opening's lines on every phone where the opening's cards come alone", () => {
+  // opening leaves out a forge that can raise nothing, as the desk's opening does; since 2026-12-23 both do.
+  it("draws the forge under the opening's lines on every phone where the opening's cards come alone and the ore pays for a raise, and none where it pays for none", () => {
     const paired = frame(FRAME.opening);
     const s = structuredClone(paired);
     const choice = s.inner.screen.screen === "reward" ? s.inner.screen.queue[0] : undefined;
     if (choice?.choice !== "card") throw new Error("the opening offers no cards");
     for (const offer of choice.options) delete (offer as { partner?: unknown }).partner;
-    const short = forgeShort(client.engine.observe(s));
-    expect(short).not.toBeNull();
+    const held: DelveState = { ...s, inner: { ...s.inner, run: { ...s.inner.run, mech: { ...s.inner.run.mech, course: { ore: { 2: 9 } } } } } };
+    const open = client.engine.observe(held);
+    expect(forgeOffers(open, open.legal).length).toBeGreaterThan(0);
     for (const size of PHONES) {
-      expect(tagsWith(onPhone(paired, size).markup, { "data-phone-forge": null }).length, `${at(size)}, pairs`).toBe(0);
-      const { markup } = onPhone(s, size);
+      for (const [what, none] of [["pairs", paired], ["cards alone", s]] as const) expect(tagsWith(onPhone(none, size).markup, { "data-phone-forge": null }).length, `${at(size)}, ${what}`).toBe(0);
+      const { markup } = onPhone(held, size);
       expect(tagsWith(markup, { "data-phone-forge": null }).length, at(size)).toBe(1);
-      expect(textOf(markup), at(size)).toContain(html(short!));
       const lines = boxOf(tagsWith(markup, { "data-opening-lines": null })[0]!);
       const forge = boxOf(tagsWith(markup, { "data-phone-forge": null })[0]!);
       expect(forge.y, at(size)).toBeGreaterThanOrEqual(lines.y + lines.h);

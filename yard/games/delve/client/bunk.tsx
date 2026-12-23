@@ -48,7 +48,7 @@ import { faceOf, playedGame, raisedTier } from "./table.tsx";
 import { Alike, DeckOut, TAKE_OUT_WORDS, eachForFire } from "./takeout.tsx";
 import type { Faced } from "./table.tsx";
 import { FORGE_W, Forge } from "./forge.tsx";
-import { BAR, CARD, CARD_BUTTON, Gain, GoneCard, Leftover, ON_SLAB, PAD, Page, RUN_SLAB, SmallCard, forgeShort, forgeTop, pageObs, runForge, runParts } from "./views.tsx";
+import { BAR, CARD, CARD_BUTTON, Gain, GoneCard, Leftover, ON_SLAB, PAD, Page, RUN_SLAB, SmallCard, forgeTop, pageObs, runForge, runParts } from "./views.tsx";
 
 type Props = ViewProps<Shape>;
 
@@ -418,7 +418,7 @@ export function Rest(props: Props) {
           </div>
         )}
         <div style={{ position: "absolute", right: PAD, top: PAD, ...ON_SLAB, ...comes(1) }}>
-          <Forge tiles={tiles} raised={m.raised} o={o} lay={{ cols: 1, w: FORGE_W, maxH: f.maxH }} pane="left" short={forgeShort(o)} />
+          <Forge tiles={tiles} raised={m.raised} o={o} lay={{ cols: 1, w: FORGE_W, maxH: f.maxH }} pane="left" />
         </div>
         {rest.length > 0 && (
           <div style={{ position: "absolute", left: 0, right: 0, bottom: PAD, ...comes(1) }}>

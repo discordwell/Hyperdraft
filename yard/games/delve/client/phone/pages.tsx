@@ -157,7 +157,7 @@ export const TILE = { w: 140, h: 52 } as const;
 export const ROW_TILE = 60;
 /** The most room the forge's cards take in the column of a phone too short for that row: one of them whole. */
 const BESIDE = 124;
-/** The forge's head: its line ("Raise a card with ore.") in two lines at 12 px. */
+/** The forge's head: its mark and what a raise takes. */
 export const FORGE_HEAD = 2 * lineH(12) + 4;
 /** The least room the forge stands in: its head and the room round it. */
 export const FORGE_LEAST = 4 + FORGE_HEAD + 4;
@@ -169,7 +169,7 @@ function forgeParts(r: Rect, tiles: number): { readonly parts: Part[]; readonly 
   // lines over the forge on a short phone) shows the head, which says what a raise takes here, its tiles scrolling under.
   if (r.h < FORGE_LEAST) return { parts: [], scrolls: tiles > 0 };
   // The head alone is the forge's whole room then, so no tile stands cut at its foot.
-  if (r.h < FORGE_LEAST + TILE.h + 4) return { parts: [part("forge", "area", { ...r, h: FORGE_LEAST }), part("forge head", "words", { x: r.x + 8, y: r.y + 4, w: r.w - 16, h: FORGE_HEAD }, { in: "forge", px: 12 })], scrolls: tiles > 0 };
+  if (tiles === 0 || r.h < FORGE_LEAST + TILE.h + 4) return { parts: [part("forge", "area", { ...r, h: FORGE_LEAST }), part("forge head", "words", { x: r.x + 8, y: r.y + 4, w: r.w - 16, h: FORGE_HEAD }, { in: "forge", px: 12 })], scrolls: tiles > 0 };
   const parts: Part[] = [part("forge", "area", r), part("forge head", "words", { x: r.x + 8, y: r.y + 4, w: r.w - 16, h: FORGE_HEAD }, { in: "forge", px: 12 })];
   const top = r.y + 4 + FORGE_HEAD + 4;
   const fit = Math.max(0, Math.floor((r.y + r.h - 4 - top + TILE_GAP) / (TILE.h + TILE_GAP)));

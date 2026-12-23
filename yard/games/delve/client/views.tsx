@@ -209,9 +209,10 @@ type RaiseWords = { readonly card: CardView | null; /** The tier the raise takes
 
 /**
  * A forge offer's words: what it costs, then what the card will read (T7 r7 fixer, 2026-12-10, looker-first-timer F5:
- * the hover said nothing of the 3 ore, which only the screen reader's label named).
+ * the hover said nothing of the 3 ore, which only the screen reader's label named). What the card will read stands on the
+ * strip itself, and is said again to who hears the page alone (`reads`; 2026-12-23: with it the words ran to 64).
  */
-export function offerWords(offer: RaiseWords): { readonly title: string; readonly line: string; /** The line without what the card will read, for beside the card as it will be. */ readonly costs: string } {
+export function offerWords(offer: RaiseWords): { readonly title: string; readonly line: string; readonly reads: string } {
   const c = offer.card;
   const cost = `It costs ${offer.hub.price}.${otherWays(offer.ore, offer.ways ?? [])}`;
   // A raise to the top of the ladder says so: it is the ladder's jump (screens.json, Smithing).
@@ -219,8 +220,8 @@ export function offerWords(offer: RaiseWords): { readonly title: string; readonl
   const more = `${offer.fires > offer.to ? ` ${liftWords(offer.fires - offer.to)}` : ""}${top}`;
   return {
     title: c === null ? offer.hub.name : `Forge ${c.name} to ${metalName(offer.to)}`,
-    line: `${offer.hub.gives === undefined ? cost : `${cost} Then it will read: ${offer.hub.gives}`}${more}`,
-    costs: `${cost}${more}`,
+    line: `${cost}${more}`,
+    reads: offer.hub.gives === undefined ? "" : ` Then it will read: ${offer.hub.gives}`,
   };
 }
 
@@ -344,19 +345,32 @@ export const forgePlaces = (stands: readonly ForgeStand[]): readonly ForgePlace[
 /** How high the forge raises a card in the run's act: its place's metal, as a tier (course tuning `seamMetal`). */
 export const forgeTop = (o: Observation): number => courseTuning(playedGame(o)).seamMetal[Math.max(1, o.run.act) - 1] ?? 0;
 
-/** The forge's words: where ore comes from, and how high it raises a card here. */
-export function forgeWords(o: Observation): string {
-  const top = forgeTop(o);
-  return `Ore comes from the seam you dig in a fight. A raised card stays raised for the rest of the run.${top === 0 ? "" : ` Here the forge raises a card as high as ${metalName(top)}.`}`;
+/** Whether the forge lays its cards out: while the ore pays for one, and on the page one was raised on (2026-12-23, as asked: a list nobody can press lies on no page). */
+export const forgeLists = (tiles: readonly ForgeTile[], raised: unknown): boolean => raised !== null || tiles.some((t) => "open" in t);
+
+/** What the forge's mark says pointed at: with a raise to be had what one does and how high it goes here, else why there is none and where ore comes from. */
+export function forgeWords(o: DelveObs, tiles: readonly ForgeTile[]): string {
+  const open = tiles.flatMap((t) => ("open" in t ? [t.open] : [])), top = forgeTop(o.inner);
+  if (open.length === 0) return `${forgeShort(o) ?? ""} Ore comes from the seam you dig in a fight.`.trim();
+  return `Raise a card ${open.some((f) => f.hub.price === FREE) ? "for no ore" : "with ore"}${top === 0 ? "" : `, as high as ${metalName(top)} here`}. It stays raised for the rest of the run.`;
+}
+/** The price of a raise owed for nothing (course/forge.ts). */
+export const FREE = "no ore";
+
+/** What a raise takes here, beside the forge's mark while the ore is short of every one: the least of each metal. */
+export function forgePrices(o: DelveObs): readonly OrePrice[] {
+  const least = new Map<number, number>();
+  for (const { ore } of forgeRaises(o)) if (ore !== null) least.set(ore.metal, Math.min(ore.n, least.get(ore.metal) ?? Infinity));
+  return [...least].sort(([a], [b]) => a - b).map(([metal, n]) => ({ metal, n }));
 }
 
 /**
- * Why the forge offers nothing now, in a line under its mark: the ore a raise takes here, or that no card can go higher
- * here. The forge stands on every page after a fight won, so its absence never goes unsaid (T7 r5
- * fixer, 2026-12-09, looker-first-timer F5: the forge's row was on the reward page when the ore covered a raise and gone
- * when it did not, and nothing said a raise takes 3 ore).
+ * Why the forge offers nothing now: the ore a raise takes here, or that no card can go higher here. The forge stands on
+ * every page after a fight won, so its absence never goes unsaid (T7 r5 fixer, 2026-12-09, looker-first-timer F5: the
+ * forge's row was on the reward page when the ore covered a raise and gone when it did not, and nothing said a raise takes
+ * 3 ore).
  */
-export function forgeShort(o: DelveObs): string | null {
+function forgeShort(o: DelveObs): string | null {
   const t = courseTuning(playedGame(o.inner));
   const top = t.seamMetal[Math.max(1, o.inner.run.act) - 1];
   if (top === undefined) return null;
@@ -463,9 +477,6 @@ export const OPENING_RULE = "Work activates cards from left to right. Put a pick
 
 /** The run page's line under the place's name: what the player does here, and why. */
 export const RUN_LINE = "Choose your way down to the king.";
-
-/** The forge's line. */
-export const FORGE_LINE = "Raise a card with ore.";
 
 /** The height of the forge's own line over its tiles, the gap under it included. */
 const FORGE_HEAD = 38;
@@ -608,7 +619,7 @@ function Run(props: Props) {
       <RunHead o={o.inner} x={box.x + box.w / 2} />
       {rock !== null && <ActMap map={rock.map} place={placeOfAct(o.inner.run.act)} open={rock.open} places={rock.places} w={room.w} h={room.h} hero={o.inner.words?.hero ?? "Wren"} atBoss={o.atBoss} atNext={o.atNext} heads={o.heads} walk={props.model.walk ?? null} />}
       <div style={{ position: "absolute", right: PAD + EDGE, top: PAD, ...ON_SLAB }}>
-        <Forge tiles={tiles} raised={props.model.raised} o={o} lay={{ cols: 1, w: FORGE_W, maxH: runForge(room).maxH }} pane="left" short={forgeShort(o)} />
+        <Forge tiles={tiles} raised={props.model.raised} o={o} lay={{ cols: 1, w: FORGE_W, maxH: runForge(room).maxH }} pane="left" />
       </div>
       {rest.length > 0 && (
         <div style={{ position: "absolute", left: 0, right: 0, bottom: PAD }}>
@@ -704,7 +715,7 @@ const offerTall = ({ name, text }: { readonly name: string; readonly text: strin
  */
 function WonReward(props: Props & { readonly o: DelveObs }) {
   const { model: m, o } = props, { size } = props.box, { w, h } = size;
-  const { cards, relics, skip, leave, forge, dig, tiles, rest } = rewardParts(m);
+  const { cards, relics, skip, leave, dig, tiles, rest } = rewardParts(m);
   const skips = skipWords(o, relics.length), skipTip = useTip(skips.card), leaveTip = useTip(skips.relics);
   const n = cards.length || relics.length, pairBox = deskPair(w), pairs = cards.some((c) => c.partner !== null), fell = fellOn(m);
   const wide = relics.length > 0 ? offerWidth(relics.length) : pairs ? pairBox.size.w : OFFERED.most;
@@ -715,7 +726,7 @@ function WonReward(props: Props & { readonly o: DelveObs }) {
   useWayOut(wonWay(places, size, BAR));
   const next = o.next ?? null, healed = m.healed ?? 0, paid = o.paid ?? null, gained = m.gained ?? null, dug = dugOre(gained, paid), way = skip ?? leave;
   // Her pack's tiles lie on the ledge only while there is ore for one, and while one just raised is seen there.
-  const lies = forge.length > 0 || m.raised !== null ? onLedge(o, tiles, m.raised, w - 2 * PAD) : null;
+  const lies = forgeLists(tiles, m.raised) ? onLedge(o, tiles, m.raised, w - 2 * PAD) : null;
   // More rows than the ledge holds stand up over it, and it with them; what a raise adds scrolls rather than move a tile.
   const { pit } = places, clear = (pit === null ? places.lies.y : pit.y + pit.h) + 8;
   const ledge = lies === null ? places.ledge : Math.max(clear, Math.min(places.ledge, h - BAR - lies.h - 16));
@@ -870,7 +881,7 @@ function OpeningReward(props: Props) {
           Skip
         </ActionButton>
       )}
-      {forged && <Forge tiles={tiles} raised={props.model.raised} onPlate o={o} lay={lay} pane={{ upTo: (w - offered) / 2 }} short={forgeShort(o)} />}
+      {forged && <Forge tiles={tiles} raised={props.model.raised} onPlate o={o} lay={lay} pane={{ upTo: (w - offered) / 2 }} />}
       <Leftover legal={rest} />
     </Page>
   );

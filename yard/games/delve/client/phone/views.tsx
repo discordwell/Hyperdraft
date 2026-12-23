@@ -58,7 +58,7 @@ import { Given } from "../gave.tsx";
 import { EventPlace } from "../places.tsx";
 import { stopOf } from "../skin/wayside.ts";
 import { Forge } from "../forge.tsx";
-import { DarkHere, Gain, NextFight, ON_TAG, OPENING_RULE, OPENING_STORY, OfferedCard, RUN_LINE, EmptyPlace, CardForGold, WarePrice, dugWords, forgeShort, healedWords, leftOver, pageLegal, paidWords, rewardHeading, rewardKind, rewardParts, runParts, skipWords, stockLine, wareInk, wonGoldWords } from "../views.tsx";
+import { DarkHere, Gain, NextFight, ON_TAG, OPENING_RULE, OPENING_STORY, OfferedCard, RUN_LINE, EmptyPlace, CardForGold, WarePrice, dugWords, forgeLists, healedWords, leftOver, pageLegal, paidWords, rewardHeading, rewardKind, rewardParts, runParts, skipWords, stockLine, wareInk, wonGoldWords } from "../views.tsx";
 import type { ForgeTile, Stock } from "../views.tsx";
 import type { Page as Laid } from "./rect.tsx";
 import { GAP } from "./fight.tsx";
@@ -130,7 +130,7 @@ function ForgeColumn(props: { readonly r: Rect | null; readonly m: Model; readon
   if (props.r === null) return null;
   return (
     <div ref={list} data-phone-forge="" style={{ ...at(props.r), ...SLAB, padding: 1, overflowY: "auto", overflowX: "hidden", display: "flex", justifyContent: "center" }}>
-      <Forge tiles={props.tiles} raised={props.m.raised} o={props.o} lay={IN_COLUMN} short={forgeShort(props.o)} />
+      <Forge tiles={props.tiles} raised={props.m.raised} o={props.o} lay={IN_COLUMN} />
     </div>
   );
 }
@@ -178,7 +178,7 @@ function runLaid(m: Model, size: Size) {
   const widest = Math.max(1, ...[...new Set([...shape.at.values()].map((p) => p.x))].map((x) => [...shape.at.values()].filter((p) => p.x === x).length));
   // With her frame she stands at the left where she stands in a fight, and the map past her plate.
   const whole = FRAMED ? wholeOf(size, BAR_H) : size, hers = FRAMED ? hersIn({ size: whole, form: "phone" }) : null, past = hers === null ? 0 : hers.plate.x + hers.plate.w - 4;
-  const l = movedBy(phoneRunLayout({ ...size, w: size.w - past }, { tiles: tiles.length, leftover: rest.length, rows, widest }), past);
+  const l = movedBy(phoneRunLayout({ ...size, w: size.w - past }, { tiles: forgeLists(tiles, m.raised) ? tiles.length : 0, leftover: rest.length, rows, widest }), past);
   const head = rectOf(l, "place")!, clear = head.x + head.w + 16;
   const placesFrom = (top: number) => {
     const box = { ...l.map, y: l.map.y - top };
@@ -289,14 +289,15 @@ export function PhoneRest(props: Props) {
   if (o === null) return <PhonePage {...props} region="rest">{null}</PhonePage>;
   const size = props.box.size;
   const spent = spentCard(m, o);
-  const l = phoneRestLayout(size, { choosing: nights !== null, spent: spent !== null, ways: Object.keys(stops).length, tiles: tiles.length, leftover: rest.length });
+  const listed = forgeLists(tiles, m.raised) ? tiles.length : 0;
+  const l = phoneRestLayout(size, { choosing: nights !== null, spent: spent !== null, ways: Object.keys(stops).length, tiles: listed, leftover: rest.length });
   const under: Size = { w: size.w, h: size.h - BAR_H };
   const rooms = phoneNightRooms(size);
   const first = { ...rooms, y: rooms.y - BAR_H };
   const passes = m.passes ?? null;
   const place = placeOfAct(o.inner.run.act);
   const comes = (k: number): CSSProperties => (passes === null ? {} : nights !== null ? GOES : rises(k));
-  const done = rectOf(phoneRestLayout(size, { spent: true, ways: 1, tiles: tiles.length, leftover: rest.length }), "done card")!;
+  const done = rectOf(phoneRestLayout(size, { spent: true, ways: 1, tiles: listed, leftover: rest.length }), "done card")!;
   const bunk = (
     <div style={{ position: "absolute", left: 0, top: BAR_H, width: under.w, height: under.h, overflow: "hidden", isolation: "isolate" }}>
       {nights === null ? (
@@ -399,7 +400,7 @@ export function PhoneKitTaken(props: { readonly flag: string }) {
 export function PhoneReward(props: Props) {
   const m = props.model;
   const o = pageObs(m);
-  const { cards, relics, skip, leave, forge, dig, tiles, rest } = rewardParts(m);
+  const { cards, relics, skip, leave, dig, tiles, rest } = rewardParts(m);
   const skips = skipWords(o, relics.length);
   const skipTip = useTip(skips.card);
   const leaveTip = useTip(skips.relics);
@@ -424,8 +425,7 @@ export function PhoneReward(props: Props) {
   const ways = skip ?? leave;
   const relicText = relics.reduce((a, r) => Math.max(a, `${r.name} — ${r.text}`.length), 0);
   const pairs = cards.some((c) => c.partner !== null);
-  // The first morning's pairs take the forge's room while no raise is open to her, as the desk's opening does.
-  const forged = kind === "fight" ? forge.length > 0 || m.raised !== null : pairs ? forge.length > 0 : kind !== "opening" || tiles.length > 0;
+  const forged = forgeLists(tiles, m.raised);
   // With her frame she stands at the left, and the page past her plate; a row of four has no room for her there.
   const beside = FRAMED && cards.length < 4 && !pairs, past = beside ? NARROW + 12 : 0;
   const l = movedBy(phoneRewardLayout({ ...size, w: size.w - past }, { kind, cards: cards.length, relics: relics.length, gains: gains.length, waits: waits !== undefined, digOn: o.face !== undefined, next: next !== null, skip: ways !== null, tiles: forged ? tiles.length : 0, leftover: rest.length, relicChars: relicText, openingChars: OPENING_STORY.length + 1 + OPENING_RULE.length, pairs }), past);

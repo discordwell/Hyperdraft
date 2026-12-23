@@ -31,7 +31,7 @@ import { engine } from "../engine.tsx";
 import { HAND_LAID, HAND_WIDEST, cellAt, courseOf, digFires, digForecast, faceOf, fightLayout, laysNowhere, marksOf, statusWords } from "../table.tsx";
 import { LIMITS, SIZE_GRID } from "../../../../harness/targets.ts";
 import { discardOf, drawPileOf } from "../deck.tsx";
-import { FORGE_LINE, forgeOffers, forgeWords, healedWords, nextTip, nextWords, offerWords, wonGoldWords } from "../views.tsx";
+import { forgeOffers, forgeTiles, forgeWords, healedWords, nextTip, nextWords, offerWords, wonGoldWords } from "../views.tsx";
 import { dugNow, oreItems, oreWords } from "../bar.tsx";
 import { NEXT_TITLE, afterLine, aftersOf, clearsRoom, darkActing, darkWords, foeWords, nextLine, pressCard } from "../fight.tsx";
 import { PICK_KEYS } from "../hand.tsx";
@@ -1083,7 +1083,8 @@ describe("the forge", () => {
   // T7 r4 fixer, 2026-12-09 (looker-first-timer F8): once Drive Home was raised to bluesilver it was offered no more,
   // and nothing said that is as high as the Fell's forge goes.
   it("says how high it raises a card here", () => {
-    expect(forgeWords(engine.observe(frame("reward")).inner)).toContain("Here the forge raises a card as high as bluesilver.");
+    const o = engine.observe(frame("reward"));
+    expect(forgeWords(o, forgeTiles(o, o.legal))).toContain("as high as bluesilver here");
     expect(render(frame("reward"))).toContain('data-region="forge"');
   });
 });
@@ -1677,7 +1678,7 @@ describe("the page after a fight won", () => {
     expect(tagsWith(page, { "data-slab": "" })).toHaveLength(3);
     expect(tagsWith(page, { "data-way-on": "" })).toHaveLength(1);
     expect(page).not.toMatch(/<h[1-6]|Take a card\.|You won the fight|Raise a card with/);
-    expect(page).not.toContain("data-forge-short");
+    expect(page).not.toContain("data-forge-head");
     const s = frame("reward");
     const poor: DelveState = { ...s, inner: { ...s.inner, run: { ...s.inner.run, mech: { ...s.inner.run.mech, course: { ore: {} } } } } };
     expect(forgeOffers(engine.observe(poor), engine.observe(poor).legal)).toHaveLength(0);
@@ -1685,7 +1686,7 @@ describe("the page after a fight won", () => {
     expect(p).not.toContain('data-region="forge"');
     const run = frame("run");
     const p2 = render({ ...run, inner: { ...run.inner, run: { ...run.inner.run, mech: { ...run.inner.run.mech, course: { ore: { 2: 1 } } } } } });
-    expect(textOf(p2)).toContain(html("A raise here takes 3 bluesilver ore."));
+    expect(tagsWith(p2, { "data-forge-price": "2:3" })).toHaveLength(1);
     // The ore held is the run bar's, beside it (T7 r9 p1 fixer, 2026-12-11, looker-rules 10; L60).
     expect(p2).not.toContain("You have");
   });
@@ -1705,7 +1706,8 @@ describe("the page after a fight won", () => {
     expect(forgeOffers(store.obs(), store.obs()!.legal), "1 ore of 3 raises nothing").toHaveLength(0);
     const page = renderStore(store);
     expect(tagsWith(page, { "data-raised": String(offer.card!.uid) })).toHaveLength(1);
-    expect(textOf(page)).not.toContain(html(FORGE_LINE));
+    expect(page).not.toContain("data-forge-head");
+    expect(textOf(page)).not.toContain("Raise a card");
   });
 });
 
