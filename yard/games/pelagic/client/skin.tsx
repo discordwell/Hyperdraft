@@ -27,7 +27,7 @@ const title = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
  */
 const COST_MARK = 12;
 /** A colour's mark, larger than the pearl beside a number: small, nobody could say what it was (three first looks, 2026-12-23). */
-const COLOUR_MARK = 18;
+const COLOUR_MARK = 12;
 
 function cost(face: CardFace) {
   const head = headOfFace(face);
