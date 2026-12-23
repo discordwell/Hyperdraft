@@ -352,8 +352,8 @@ function playedOut(es: EncSim, a: Ahead, price: number, lot: Lot, holds = 0): Ou
   const cap = own?.word === "cap" ? own.most : Infinity;
   /** How much smaller each hit on it is for the kin that stand by it. */
   const off = (): number => (own?.word === "wards" ? own.each * kin.length : 0);
-  /** The most a turn takes off it. */
-  const most = own?.word === "jets" ? own.most : Infinity;
+  /** The most a turn takes off it, or off the body it has still to rise in. */
+  const jets = own?.word === "jets" ? own.most : own?.word === "smallest" ? own.jets : Infinity;
   /** So many of its kin hide it from her strikes. */
   const lit = own?.word === "lights" ? own.from : Infinity;
   const reach = own?.word === "tall" ? own.at : 0;
@@ -661,7 +661,8 @@ function playedOut(es: EncSim, a: Ahead, price: number, lot: Lot, holds = 0): Ou
     let force = 0;
     for (const b of mine) force += Math.max(0, Math.min(cap, b.power) + clasped - off());
     if (own?.word === "curls") force /= 2;
-    const rounds = Math.min(5, Math.max(0.5, (hunter + (rises?.health ?? 0)) / Math.max(2, force)));
+    const most = rises === null ? jets : Infinity;
+    const rounds = Math.min(5, Math.max(0.5, hunter / Math.max(2, Math.min(most, force)) + (rises?.health ?? 0) / Math.max(2, Math.min(jets, force))));
     const dear = 1 + 8 / Math.max(5, a.health - lost);
     // Under a tail that is up a strike made now is one not made in the next round, so what stays home loses nothing.
     const needed = new Set<Body>();

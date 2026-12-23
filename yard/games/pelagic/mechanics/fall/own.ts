@@ -314,16 +314,13 @@ const WORDS: { readonly [W in OwnWord]: Word<Extract<OwnRule, { readonly word: W
     },
   },
   jets: {
-    count: ({ s, own }) => ({ n: Math.min(own.most, s.flags[TOOK] ?? 0), of: own.most, what: "damage" }),
-    now: ({ s, own }) => ((s.flags[TOOK] ?? 0) >= own.most ? "It is out of reach until your next turn." : null),
-    figure: ({ s, own }) => ((s.flags[TOOK] ?? 0) >= own.most ? 1 : 0),
-    takes: ({ s, own }, n) => Math.min(n, Math.max(0, own.most - (s.flags[TOOK] ?? 0))),
-    hides: ({ s, own }) => (s.flags[TOOK] ?? 0) >= own.most,
-    hurt: ({ s }, lost) => void (s.flags[TOOK] = (s.flags[TOOK] ?? 0) + lost),
-    sends: ({ es, s, own }, all) => {
-      let left = own.most - (s.flags[TOOK] ?? 0);
-      return all.filter((f) => left > 0 && ((left -= strikePower(es, s, f)), true));
-    },
+    count: ({ s, own }) => taken(s, own.most),
+    now: ({ s, own }) => (stillTakes(s, own.most) === 0 ? "It is out of reach until your next turn." : null),
+    figure: ({ s, own }) => (stillTakes(s, own.most) === 0 ? 1 : 0),
+    takes: ({ s, own }, n) => Math.min(n, stillTakes(s, own.most)),
+    hides: ({ s, own }) => stillTakes(s, own.most) === 0,
+    hurt: ({ s }, lost) => takes(s, lost),
+    sends: ({ es, s, own }, all) => enoughFor(es, s, all, stillTakes(s, own.most)),
   },
   lights: {
     count: ({ es, s }) => ({ n: shining(es, s), of: null, what: "lights" }),
@@ -454,17 +451,19 @@ const WORDS: { readonly [W in OwnWord]: Word<Extract<OwnRule, { readonly word: W
     },
   },
   smallest: {
-    later: (own) => `When he falls he eats his pack and rises, and nothing hurts him until your next turn. Then he strikes three times a turn, and eats ${numberWord(own.risen)} and one more for each he ate.`,
+    later: (own) => `When he falls he eats his pack and rises, and nothing hurts him until your next turn. Then he strikes three times a turn, and eats ${numberWord(own.risen)} and one more for each he ate. ${jetsSaid(own.jets)}`,
     // Any guard stops a heavy strike of his, and only a thick one a light one, so which comes next is told a turn ahead.
-    now: (at) => (at.s.risen ? `He has risen: he eats ${numberWord(at.own.risen + (at.s.flags[PACK] ?? 0))} a turn, and strikes 1 harder each turn. Next turn his strikes are ${strikeNext(at, (f) => f === "heavy") > 0 ? "heavy" : "light"}.` : null),
+    now: (at) => (at.s.risen ? `He has risen: he eats ${numberWord(at.own.risen + (at.s.flags[PACK] ?? 0))} a turn, and strikes 1 harder each turn. Next turn his strikes are ${strikeNext(at, (f) => f === "heavy") > 0 ? "heavy" : "light"}. ${!rising(at.es, at.s) && mayTake(at) === 0 ? "He is out of reach until your next turn." : jetsSaid(at.own.jets)}` : null),
+    // Of his second body: it jets off as the Long Arms do, so that nobody ends it in one turn.
+    count: ({ es, s, own }) => (s.risen && !rising(es, s) ? taken(s, own.jets) : null),
     figure: ({ s, own }) => (s.risen ? own.risen + (s.flags[PACK] ?? 0) : 0),
     // A side that fells him with half its strikes would else fell him twice in a turn, and never meet what rose.
-    takes: ({ es, s }, n) => (rising(es, s) ? 0 : n),
-    hides: ({ es, s }) => rising(es, s),
-    sends: ({ es, s, e }, all) => {
-      let left = rising(es, s) ? 0 : s.risen ? Infinity : e.hp;
-      return all.filter((f) => left > 0 && ((left -= strikePower(es, s, f)), true));
+    takes: (at, n) => Math.min(n, mayTake(at)),
+    hides: (at) => mayTake(at) === 0,
+    hurt: ({ s }, lost) => {
+      if (s.risen) takes(s, lost);
     },
+    sends: (at, all) => enoughFor(at.es, at.s, all, Math.min(at.e.hp, mayTake(at))),
     // What he will eat hangs on who strikes, who sinks of it and who joins as her turn ends.
     heeds: ({ es }) => es.enc.turn > 1,
     // What he ate is in the strikes of one turn.
@@ -510,6 +509,9 @@ export const PACK = "own.pack";
 const PACK_NOW = "turn.pack";
 /** Whether he has fallen in this turn and is on his way up again. */
 const rising = (es: EncSim, s: FallState): boolean => s.risen && es.enc.turn < (s.flags[TURNED] ?? 0);
+/** How much of what comes for him now may still land on him. */
+const mayTake = ({ es, s, own }: At<Extract<OwnRule, { readonly word: "smallest" }>>): number => (rising(es, s) ? 0 : s.risen ? stillTakes(s, own.jets) : Infinity);
+const jetsSaid = (most: number): string => `He takes ${most} damage a turn at most, then jets away.`;
 /** How many he eats as the hunt's turn begins. In the turn he falls his pack is his meal, where he had one. */
 function mealsOf({ es, s, own }: At<Extract<OwnRule, { readonly word: "smallest" }>>): number {
   const pack = s.flags[PACK] ?? 0;
@@ -527,8 +529,16 @@ export const SHUT = "own.shut";
 const shutNow = (es: EncSim, s: FallState): boolean => s.flags[SHUT] === es.enc.turn;
 /** How many of that kin stand by it. */
 const standing = (es: EncSim, kin: string): number => es.enc.enemies.filter((e) => e.enemy === enemyId(idOf(kin)) && e.hp > 0).length;
-/** The flag that keeps how much health the hunter has lost this turn, of one that is then out of reach. */
+/** The flag that keeps how much health the hunter has lost this turn, of one that jets off once that is `most`: then it is out of reach until her next. */
 export const TOOK = "turn.took";
+const takes = (s: FallState, lost: number): void => void (s.flags[TOOK] = (s.flags[TOOK] ?? 0) + lost);
+const taken = (s: FallState, most: number): OwnCount => ({ n: Math.min(most, s.flags[TOOK] ?? 0), of: most, what: "damage" });
+const stillTakes = (s: FallState, most: number): number => Math.max(0, most - (s.flags[TOOK] ?? 0));
+/** The first of these whose strikes come to `n` together. */
+function enoughFor(es: EncSim, s: FallState, all: readonly Follower[], n: number): readonly Follower[] {
+  let left = n;
+  return all.filter((f) => left > 0 && ((left -= strikePower(es, s, f)), true));
+}
 /** The flag that keeps the turn of hers which the hunter began with nothing to hold before it. */
 export const BARE = "own.bare";
 const holdsOne = (es: EncSim, kin: string): boolean => standing(es, kin) > 0;

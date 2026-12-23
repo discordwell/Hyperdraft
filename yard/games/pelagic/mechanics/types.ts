@@ -373,7 +373,7 @@ export type FallFoe = {
  *   light goes out and all of them swim out; that turns it. `holds`: the card of hers that is in there from the start.
  * - `smallest`: as the hunt's turn begins he eats the smallest creature, and each strike of that turn has its power. Rising
  *   turns it: nothing hurts him for the rest of the turn he fell in, and from then on he eats `risen` a turn, and one more for
- *   each kin he ate as he fell.
+ *   each kin he ate as he fell, and loses `jets` health a turn at the most, as one that `jets` does.
  * - `blood`: a kin's strike goes for whoever has lost health this turn: Maren, the hunter himself, both or neither. With `at`
  *   health left (Hard's number) his pack goes mad: `more` of `kin` come on the next turn, and all go for both from then on;
  *   that turns it.
@@ -409,7 +409,7 @@ export type OwnRule = { readonly says: string } & (
   | { readonly word: "bites" }
   | { readonly word: "sword" }
   | { readonly word: "mouth"; readonly at: number; readonly holds: string }
-  | { readonly word: "smallest"; readonly risen: number }
+  | { readonly word: "smallest"; readonly risen: number; readonly jets: number }
   | { readonly word: "blood"; readonly at: number; readonly kin: string; readonly more: number }
   | { readonly word: "clasp"; readonly at: number; readonly most: number; readonly holds: string }
 );
