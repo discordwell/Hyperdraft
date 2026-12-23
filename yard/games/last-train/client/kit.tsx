@@ -56,16 +56,59 @@ export function Count({ n, ...rest }: Span & { readonly n: number }) {
   );
 }
 
+/** A title's words over the land: the paper's ink, with the night's round it. */
+export const OVER: CSSProperties = { color: "var(--paper)", textShadow: "0 1px 0 var(--game-ink-plum-deep), 0 0 4px var(--game-ink-plum-deep), 0 0 10px var(--game-ink-plum-deep)" };
+
 /**
  * Letters straight on a painting, with the logo's plum round them: a page's title, or a line of the story as it is
  * written (`own`: no capitals). `px`: how tall the type is; the words wrap where their box ends.
  */
 export function CutTitle(props: { readonly children: ReactNode; readonly px: number; readonly as?: "h1" | "h2" | "p" | "span"; readonly own?: boolean; readonly style?: CSSProperties }) {
   const As = props.as ?? "h2";
+  const cut = `lt-cut-${Math.round(props.px * 10)}`;
   return (
-    <As data-cut={props.own === true ? "own" : ""} className="display" style={{ fontSize: props.px, ...props.style }}>
+    <As data-cut={props.own === true ? "own" : ""} className="display" style={{ fontSize: props.px, textShadow: "none", filter: `url(#${cut})`, ...props.style }}>
+      <CutEdge id={cut} px={props.px} />
       {props.children}
     </As>
+  );
+}
+
+/**
+ * One edge round all of a title's letters, and under them: their own shape drawn down, spread, and cut off where it has
+ * thinned to a line `round` from them. Regression (a look at a won run's page, 2026-12-23): copies of the letters laid
+ * round them as shadows each stood on a whole pixel, and their edges together were ragged.
+ */
+function CutEdge(props: { readonly id: string; readonly px: number }) {
+  const round = Math.max(2.5, props.px * 0.1);
+  const under = Math.max(2, props.px * 0.085);
+  // A straight edge spread by as much as the line stands from it is thinned there to 0.159, and thins on by 0.242 / round a px.
+  const slope = round / 0.242;
+  const steps = [1, 2, 3, 4];
+  return (
+    <svg aria-hidden="true" width={0} height={0} style={{ position: "absolute" }}>
+      <filter id={props.id} x="-15%" y="-35%" width="130%" height="180%" colorInterpolationFilters="sRGB">
+        {steps.map((n) => (
+          <feOffset key={n} in="SourceAlpha" dy={(under * n) / steps.length} result={`down${n}`} />
+        ))}
+        <feMerge>
+          <feMergeNode in="SourceAlpha" />
+          {steps.map((n) => (
+            <feMergeNode key={n} in={`down${n}`} />
+          ))}
+        </feMerge>
+        <feGaussianBlur stdDeviation={round} />
+        <feComponentTransfer result="edge">
+          <feFuncA type="linear" slope={slope} intercept={0.5 - 0.159 * slope} />
+        </feComponentTransfer>
+        <feFlood style={{ floodColor: DEEP }} />
+        <feComposite operator="in" in2="edge" />
+        <feMerge>
+          <feMergeNode />
+          <feMergeNode in="SourceGraphic" />
+        </feMerge>
+      </filter>
+    </svg>
   );
 }
 
