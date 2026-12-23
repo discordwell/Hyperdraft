@@ -930,7 +930,7 @@ describe("promises 1 and 7 through the engine", () => {
   });
 
   it("F4's other way: under `seamPays` \"whole\" a seam dug in part pays nothing; loose ore always pays", () => {
-    // The close reads the fight it closes (LN117: a harder fight pays more), so it is given the fight's own sim.
+    // The close reads the fight it closes (a fight chosen on the map pays more), so it is given the fight's own sim.
     const close = (game: Game, c: Partial<CourseState>) => {
       const s = fightOf("wolf", BRACES, { game });
       return course.run!.close(read(s, game), { ...courseIn(s, game), ...c } as never, { ore: { 2: 1 } });
@@ -1174,7 +1174,7 @@ describe("promise 23: Keld's forge (the course's hub)", () => {
   });
 
   const names = (offers: readonly { readonly name: string }[]) => offers.map((o) => o.name.replace(/ #\d+/, ""));
-  // The close reads the fight it closes (LN117: a harder fight pays more), so it is given the fight's own sim.
+  // The close reads the fight it closes (a fight chosen on the map pays more), so it is given the fight's own sim.
   const close = (key: string) => {
     const s = fightOf(key, BRACES);
     return course.run!.close(read(s), { ...courseIn(s), dug: 4 } as never, { ore: { 2: 1 } });

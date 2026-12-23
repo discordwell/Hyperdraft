@@ -20,7 +20,7 @@
 // credits, then the title.
 
 import type { CSSProperties, ComponentType, ReactNode } from "react";
-import { createElement } from "react";
+import { createElement, useRef } from "react";
 import type { CardFaceView, CardView, FenceView, HubView, Json, Observation, RelicId, RunState } from "../../../packages/core/src/index.ts";
 import { relicsOffered } from "../../../packages/core/src/index.ts";
 import type { ActionKey, GameClient, Legal, Route, Size, ViewProps, Views } from "../../../packages/shell/src/game.ts";
@@ -39,6 +39,7 @@ import { Card, OFFERS, Still } from "./card.tsx";
 import { Glyph, useGlyphTitle } from "../../../packages/shell/src/ui/Glyph.tsx";
 import { ThingOffer, offerWidth } from "../../../packages/shell/src/ui/Offer.tsx";
 import { EndLine, LastRuns } from "../../../packages/shell/src/ui/Past.tsx";
+import { ScrollMore } from "../../../packages/shell/src/ui/ScrollMore.tsx";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { Words } from "../../../packages/shell/src/ui/Words.tsx";
 import { howFar } from "../../../packages/protocol/src/index.ts";
@@ -53,7 +54,7 @@ import { KIT_FLAGS } from "../content/kit.ts";
 import { DIG_ON_KEY, DigOnButton, MapOpens, RoomOpens, useOpenRoom } from "./digon.tsx";
 import { Rest, atBunk, nightKeys, nightsAt } from "./bunk.tsx";
 import { Fight, fightKeys } from "./fight.tsx";
-import { ActMap, HARDER, RunSection, Tag, layerOf, mapGlyphs, placeOfAct, stopsOpen } from "./grid.tsx";
+import { ActMap, HarderTag, OreTag, RunSection, Tag, layerOf, mapGlyphs, placeOfAct, stopsOpen } from "./grid.tsx";
 import { useOfferedNext } from "./offered.tsx";
 import { OfferedPair, deskPair } from "./pair.tsx";
 import { Peekable, inDrawer } from "./peek.tsx";
@@ -163,10 +164,18 @@ export function forgeOffers(o: DelveObs | null, legal: readonly Legal<Shape>[]):
  * (2026-12-22, over G2's of 2026-12-12, which left it to the tooltip): a player could not tell a tile's card by its
  * sign, and up to three pairs of tiles wore one.
  */
-const TILE = { w: 150, h: 100, pic: { w: 148, h: 52 } } as const;
+const TILE: TileBox = { w: 150, h: 100, pic: { w: 148, h: 52 } };
 /** On a phone the picture stands at the left, its name and marks beside it: a finger's column shows two tiles whole. */
-export const PHONE_TILE = { w: 150, h: 60, pic: { w: 60, h: 44 } } as const;
-type TileBox = typeof TILE | typeof PHONE_TILE;
+export const PHONE_TILE: TileBox = { w: 150, h: 60, pic: { w: 60, h: 44 }, beside: true };
+/** A tile's box and its picture's: the picture over the name and the marks, or `beside` them. */
+type TileBox = { readonly w: number; readonly h: number; readonly pic: { readonly w: number; readonly h: number }; readonly beside?: true };
+/** The least a tile's picture is tall where the rows need its room (`lowered`). */
+const PIC_LEAST = 28;
+/** A tile no taller than `h`, its picture lower for it, as far as that goes. */
+const lowered = (box: TileBox, h: number): TileBox => {
+  const pic = box.beside === true ? box.pic.h : Math.max(PIC_LEAST, Math.min(box.pic.h, box.pic.h - (box.h - h)));
+  return pic === box.pic.h ? box : { ...box, h: box.h - (box.pic.h - pic), pic: { ...box.pic, h: pic } };
+};
 
 /** The top of the ladder, roots-metal: a raise to it is the ladder's jump (LN10; screens.json, Smithing). */
 export const TOP_TIER = TIER_NAMES.length - 1;
@@ -209,29 +218,30 @@ const tileLook = (to: number | null, box: TileBox): CSSProperties => ({
   width: box.w,
   height: box.h,
   boxSizing: "border-box",
-  padding: box === TILE ? 0 : "0 2px 0 6px",
+  padding: box.beside === true ? "0 2px 0 6px" : 0,
   overflow: "hidden",
   border: to === TOP_TIER ? `var(--stroke) solid ${metalInk(TOP_TIER) ?? "var(--focus)"}` : "var(--stroke-hair) solid var(--line)",
   borderRadius: 0,
   display: "flex",
-  flexDirection: box === TILE ? "column" : "row",
+  flexDirection: box.beside === true ? "row" : "column",
   alignItems: "center",
-  gap: box === TILE ? 3 : 6,
+  gap: box.beside === true ? 6 : 3,
 });
 
 /** A tile's picture and its card's name, with what stands under the name. */
 function TileCard(props: { readonly card: CardView; readonly o: Observation; readonly box: TileBox; readonly children: ReactNode }) {
   const { card: c, box } = props;
+  const beside = box.beside === true;
   const sign = <Glyph name={faceOf(c, c.uid, props.o).face.glyph ?? "card"} size={36} />;
-  const name = <span data-tile-name="" className="small" style={{ fontSize: box === TILE && c.name.length < 20 ? 13 : 12, lineHeight: 1.1, ...(box === TILE ? { whiteSpace: "nowrap" } : {}) }}>{c.name}</span>;
+  const name = <span data-tile-name="" className="small" style={{ fontSize: !beside && c.name.length < 20 ? 13 : 12, lineHeight: 1.1, ...(beside ? {} : { whiteSpace: "nowrap" }) }}>{c.name}</span>;
   return (
     <>
       <span style={{ display: "grid", placeItems: "center", width: box.pic.w, height: box.pic.h, flex: "none" }}>
         <Still card={c.card} w={box.pic.w} h={box.pic.h} sign={sign} />
       </span>
-      <span className="col" style={{ gap: box === TILE ? 4 : 2, minWidth: 0, alignItems: box === TILE ? "center" : "flex-start", textAlign: box === TILE ? "center" : "left" }}>
+      <span className="col" style={{ gap: beside ? 2 : 4, minWidth: 0, alignItems: beside ? "flex-start" : "center", textAlign: beside ? "left" : "center" }}>
         {name}
-        <span className="display" style={{ display: "flex", alignItems: "center", gap: box === TILE ? 14 : 8, fontSize: "var(--fs-md)", lineHeight: 1.05 }}>{props.children}</span>
+        <span className="display" style={{ display: "flex", alignItems: "center", gap: beside ? 8 : 14, fontSize: "var(--fs-md)", lineHeight: 1.05 }}>{props.children}</span>
       </span>
     </>
   );
@@ -438,13 +448,16 @@ export type ForgeGrid = { readonly box: TileBox; readonly stands: readonly Forge
 /**
  * The grid of a forge of `cols` columns that may stand `maxH` tall in a column centred on its page. It keeps the room it
  * opened with (`kept` tiles or more), and what a raise adds stands under that: the page gives `grew` back over the forge,
- * so no tile moves, and past half the room left the row scrolls.
+ * so no tile moves, and past half the room left the row scrolls. Rows that would open taller than `maxH` have lower
+ * tiles. Regression (a fresh player, 2026-12-23): with sixteen kinds to raise the fourth row was cut under its picture,
+ * with no name, no price and nothing that said it scrolls.
  */
-export function forgeGrid(o: DelveObs, tiles: readonly ForgeTile[], raised: Raised | null, cols: number, maxH: number, kept = 0, box: TileBox = TILE): ForgeGrid {
+export function forgeGrid(o: DelveObs, tiles: readonly ForgeTile[], raised: Raised | null, cols: number, maxH: number, kept = 0, tile: TileBox = TILE): ForgeGrid {
   const stands = forgeStands(o, tiles, raised?.places);
   const first = Math.max(raised?.opened ?? stands.length, kept);
   const room = Math.max(stands.length, first);
   const wide = Math.max(1, Math.min(first, cols));
+  const box = lowered(tile, Math.floor((maxH + 6) / Math.ceil(first / wide)) - 10);
   const tall = (n: number): number => Math.ceil(n / wide) * (box.h + 10) - 10 + 4;
   const most = Math.max(box.h + 4, maxH);
   const opened = Math.min(tall(first), most);
@@ -464,6 +477,7 @@ export function Forge(props: { readonly grid: ForgeGrid; readonly o: DelveObs; r
   // the Fell's forge goes).
   const tip = useTip({ title: "The forge", line: forgeWords(props.o.inner) });
   const { box, stands, room, cols, h } = props.grid;
+  const list = useRef<HTMLDivElement>(null);
   const open = stands.filter((t) => "open" in t).length;
   return (
     <div data-region="forge" {...(props.onPlate === true ? OTHERS_CLEAR : {})} className="col" style={{ background: props.onPlate === true ? "var(--plate)" : undefined, gap: 8, alignItems: "center", flex: "none" }}>
@@ -482,16 +496,19 @@ export function Forge(props: { readonly grid: ForgeGrid; readonly o: DelveObs; r
           </span>
         )}
       </span>
-      <div data-forge-tiles={room} style={{ display: "grid", gridTemplateColumns: `repeat(${cols}, ${box.w}px)`, gap: 10, minHeight: h, alignContent: "start", maxHeight: h, overflowY: "auto", overflowX: "hidden", padding: 2 }}>
-        {stands.map((t, i) =>
-          "made" in t ? (
-            <RaisedTile key={`raised:${t.made.uid}:${t.from}`} card={t.made} o={props.o.inner} box={box} />
-          ) : "open" in t ? (
-            <ForgeButton key={t.open.key} offer={t.open} o={props.o.inner} named={i === 0} box={box} />
-          ) : (
-            <ShortTile key={`short:${t.short.card.uid}`} raise={t.short} o={props.o} named={i === 0} box={box} />
-          ),
-        )}
+      <div data-forge-tiles={room} className="col" style={{ minHeight: h, maxHeight: h, gap: 0 }}>
+        <div ref={list} style={{ display: "grid", gridTemplateColumns: `repeat(${cols}, ${box.w}px)`, gap: 10, flex: "1 1 auto", minHeight: 0, alignContent: "start", overflowY: "auto", overflowX: "hidden", padding: 2 }}>
+          {stands.map((t, i) =>
+            "made" in t ? (
+              <RaisedTile key={`raised:${t.made.uid}:${t.from}`} card={t.made} o={props.o.inner} box={box} />
+            ) : "open" in t ? (
+              <ForgeButton key={t.open.key} offer={t.open} o={props.o.inner} named={i === 0} box={box} />
+            ) : (
+              <ShortTile key={`short:${t.short.card.uid}`} raise={t.short} o={props.o} named={i === 0} box={box} />
+            ),
+          )}
+        </div>
+        {box.beside !== true && <ScrollMore list={list} name="forge" bare />}
       </div>
     </div>
   );
@@ -568,7 +585,7 @@ export function nextWords(next: Next): string {
   return `Next: ${next.name}`;
 }
 
-/** The tooltip of that line: when the next fight starts, what the act's end gives back, and for a harder fight that it is and what it pays, as its way on the run page says it. */
+/** The tooltip of that line: when the next fight starts, what the act's end gives back, whether it is a harder fight, and the ore it pays, as its way on the run page says it. */
 export function nextTip(next: Next): { readonly title: string; readonly line: string } {
   const when = "starts as soon as you take a card or skip";
   if (next.act !== null) {
@@ -578,16 +595,12 @@ export function nextTip(next: Next): { readonly title: string; readonly line: st
   // A rest the run comes to on the way (the bunk's row before a boss) is said with the fight it leads to (A1 r2, LN162).
   const rest = (next.heal ?? 0) > 0 ? ` You rest on the way and get back ${next.heal} health.` : "";
   if (next.boss) return { title: next.name, line: `The last fight of this act. It ${when}.${rest}` };
-  const pays = next.harder == null ? "" : ` Win it for ${next.harder.says} on top of what you dig.`;
+  const pays = next.pay === undefined ? "" : ` Win it for ${next.pay.says} on top of what you dig.`;
   return { title: next.name, line: `${next.harder === undefined ? "It" : "A harder fight. It"} ${when}.${rest}${pays}` };
 }
 
-/**
- * What a harder fight paid, as its reward's tooltip says it (LN117 (1), 2026-12-11, the maintainer: its ore is "named on
- * the reward and on its way before it is taken"; LN45 (3), the owner: "if you're fighting tougher enemies, you get
- * something for it"). At rest the reward draws the ore's number by its glyph (`Gain`).
- */
-export const paidWords = (ore: string): string => `The harder fight paid ${ore} on top of what you dug.`;
+/** What a plain fight chosen on the map paid, as its reward's tooltip says it. At rest the reward draws the ore's number by its glyph (`Gain`). */
+export const paidWords = (ore: string): string => `The fight paid ${ore} on top of what you dug.`;
 
 /** The gold a fight won put in the run, as its mark on the reward says it. */
 export const wonGoldWords = (n: number): string => `The fight paid ${n} gold.`;
@@ -598,28 +611,9 @@ export const dugWords = (n: number, metal: number): string => `You dug ${n} ${me
 /** The word on the tag beside the act's boss a reward's choice opens: the map's word for its stop. */
 const BOSS_TAG = "Boss";
 
-/** The tags of the harder fight a reward's choice opens: the word the run page marks its way with, and its ore by the glyph and a number. */
-function HarderTags(props: { readonly pay: OrePay | null }) {
-  return (
-    <>
-      <Tag ring="var(--hot)" attrs={{ "data-harder": "" }}>
-        {HARDER}
-      </Tag>
-      {props.pay !== null && (
-        <>
-          {" "}
-          <Tag glyph="ore" ring="var(--hot)" metal={props.pay.metal} attrs={{ "data-pay": String(props.pay.n) }}>
-            {`+${props.pay.n}`}
-          </Tag>
-        </>
-      )}
-    </>
-  );
-}
-
 /**
  * Something the reward gives, drawn as the run bar draws what it counts: the glyph (ore in its metal's ink) and "+N", with
- * no ring and no word, its sentence a tooltip. T7 r11 fixer (2026-12-11, looker-screen 2, 3): a harder fight's pay stood
+ * no ring and no word, its sentence a tooltip. T7 r11 fixer (2026-12-11, looker-screen 2, 3): a fight's pay stood
  * alone on a line as "Harder" and "+3" in the rose-ringed tags, over "Next: Bear in the Hill", the pair that marks the
  * next fight harder, so it read as Bear in the Hill's mark; and the heals were sentences, two in a row at an act's end.
  */
@@ -635,7 +629,7 @@ export function Gain(props: { readonly glyph: GlyphName; readonly n: number; rea
   );
 }
 
-/** The reward's line for the fight its choice opens at once, with a harder fight's tags where the run page would have marked its way, and the act's end's heal. */
+/** The reward's line for the fight its choice opens at once, with the tags the run page would have marked its way with, and the act's end's heal. */
 export function NextFight(props: { readonly next: Next; readonly px?: number }) {
   const tip = useTip(nextTip(props.next));
   const heal = props.next.heal ?? 0;
@@ -649,7 +643,8 @@ export function NextFight(props: { readonly next: Next; readonly px?: number }) 
           {BOSS_TAG}
         </Tag>
       )}
-      {props.next.harder !== undefined && <HarderTags pay={props.next.harder} />}
+      {props.next.harder === true && <HarderTag />}
+      {props.next.pay !== undefined && <OreTag pay={props.next.pay} />}
       {heal > 0 && <Gain glyph="health" n={heal} size={20} font="var(--fs-md)" says={nextTip(props.next)} attrs={{ "data-act-heal": String(heal) }} quiet={phone} />}
     </span>
   );
@@ -800,7 +795,7 @@ export function mapBox(room: Size): { readonly x: number; readonly y: number; re
 
 /**
  * The run layer: the act's place by name and what the digging is for, the act's map (grid.tsx `ActMap`: the shell's
- * RunMap, the stops open now its controls, the harder way marked with its ore) over the voxel run's section, and the
+ * RunMap, the stops open now its controls, each fight ahead marked with what it pays) over the voxel run's section, and the
  * forge on a slab at its right. The words and the forge stand on slabs, since the section's sky and rock are light and
  * busy (T7 r9 integrator, 2026-12-11).
  */
@@ -891,7 +886,7 @@ function Reward(props: Props) {
   const kind = rewardKind(o.inner);
   const healed = kind === "fight" ? (props.model.healed ?? 0) : 0;
   const paid = kind === "fight" ? (o.paid ?? null) : null;
-  // The gold and the ore the fight put in the run, a harder fight's pay drawn on its own mark (`paid`).
+  // The gold and the ore the fight put in the run, a plain fight's pay drawn on its own mark (`paid`).
   const gained = kind === "fight" ? (props.model.gained ?? null) : null;
   const dug = (gained?.ore ?? []).flatMap((x) => {
     const n = x.n - (paid !== null && paid.metal === x.metal ? paid.n : 0);
@@ -915,13 +910,13 @@ function Reward(props: Props) {
             {heading}
           </h2>
         )}
-        {/* What the fight gave, as marks beside the words that it was won: the health got back, and a harder fight's ore. */}
+        {/* What the fight gave, as marks beside the words that it was won: the health got back, and the ore the fight paid. */}
         {healed > 0 && <Gain glyph="health" n={healed} size={26} font="var(--fs-xl)" says={{ title: "Health", line: healedWords(healed, o.heals ?? healed, o.inner.run.maxHp) }} attrs={{ "data-healed": String(healed) }} />}
         {gained !== null && gained.gold > 0 && <Gain glyph="gold" n={gained.gold} size={26} font="var(--fs-xl)" says={{ title: "Gold", line: wonGoldWords(gained.gold) }} attrs={{ "data-won-gold": String(gained.gold) }} />}
         {dug.map((x) => (
           <Gain key={x.metal} glyph="ore" n={x.n} size={26} font="var(--fs-xl)" metal={x.metal} says={{ title: "Ore", line: dugWords(x.n, x.metal) }} attrs={{ "data-dug": String(x.n), "data-dug-metal": String(x.metal) }} />
         ))}
-        {paid !== null && <Gain glyph="ore" n={paid.n} size={26} font="var(--fs-xl)" metal={paid.metal} says={{ title: "A harder fight", line: paidWords(paid.says) }} attrs={{ "data-harder-paid": "", "data-pay": String(paid.n) }} />}
+        {paid !== null && <Gain glyph="ore" n={paid.n} size={26} font="var(--fs-xl)" metal={paid.metal} says={{ title: "Ore", line: paidWords(paid.says) }} attrs={{ "data-paid": "", "data-pay": String(paid.n) }} />}
         {/* 2026-12-22 (dig on): the face still open, with who waits for it; past a boss's fight, only who waits. */}
         {o.face !== undefined ? <DigOnButton face={o.face} k={dig} h={DIG_ON_H} room={room !== null} /> : kind === "fight" && o.atBoss !== undefined && <WaitsAhead at={o.atBoss} h={WON_H} />}
       </span>

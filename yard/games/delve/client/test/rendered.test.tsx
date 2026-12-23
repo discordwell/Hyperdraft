@@ -636,10 +636,11 @@ describe("words a newcomer has been shown", () => {
   // nothing of the three snaps that cost the 18.
   it("speaks of the noise by digging, and of the forge's raise as a person would", () => {
     const n = engine.observe(firstFight()).turn!.noise!;
-    expect(sleeperWords(n)).toEqual({ title: "Starving Wolf, asleep", line: "Each ore you dig fills a part of a wave toward it, and so do some cards. The next full wave wakes it, with 16 health." });
+    expect(sleeperWords(n)).toEqual({ title: "Starving Wolf, asleep", line: "Each ore you dig fills a third of a wave toward it, and so does the noise of some cards. The next full wave wakes it, with 16 health." });
     // Where it takes more than one, and once one of them is full.
     expect(sleeperWords({ ...n, wakesAt: 3 }).line).toContain("Each full wave stirs it, and the third from now wakes it, with 16 health.");
     expect(sleeperWords({ ...n, wakesAt: 3, marks: 1 })).toMatchObject({ title: "Starving Wolf, stirring", line: expect.stringContaining("the second from now wakes it") });
+    expect(sleeperWords({ ...n, wakesAt: 5 }).line).toContain("the fifth from now wakes it");
     // Once it is up, no next one is promised.
     expect(sleeperWords({ ...n, next: null })).toEqual({ title: "An empty hollow", line: "What slept here is up. No more noise wakes anything in this fight." });
     const forge = readFileSync(new URL("../views.tsx", import.meta.url), "utf8");

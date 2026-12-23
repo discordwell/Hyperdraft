@@ -178,6 +178,19 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
         "How much health does a wall have when it stands again?",
       ],
     },
+    {
+      id: "two-folds",
+      q: "Do two Raise the Folds add up?",
+      a: "Yes. A card laid beside a wall gives it what both Folds give, and both ring. Neither counts the other: each counts only your walls that are no Fold.",
+      also: [
+        "Does Raise the Fold stack?",
+        "Do Folds stack?",
+        "Does Raise the Fold count another Fold?",
+        "Is a second Raise the Fold worth it?",
+        "Why does my Fold count too few walls?",
+        "Why does it say one other wall stands when I have three walls?",
+      ],
+    },
   ],
   "t:stays-on-its-block": [
     {

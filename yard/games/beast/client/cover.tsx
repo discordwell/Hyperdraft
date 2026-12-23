@@ -21,6 +21,7 @@ import type { CSSProperties } from "react";
 import { useState } from "react";
 import { HowHard, NewRun, RecordNotice, Tunings, difficultyLine } from "../../../packages/shell/src/app/NewRun.tsx";
 import { useSnap, useStore } from "../../../packages/shell/src/app/context.tsx";
+import { goingOn } from "../../../packages/shell/src/app/going-on.ts";
 import { SETTINGS_DRAWER } from "../../../packages/shell/src/app/store.ts";
 import { useViewport } from "../../../packages/shell/src/app/viewport.ts";
 import type { Difficulty, ViewProps } from "../../../packages/shell/src/game.ts";
@@ -47,7 +48,6 @@ import { FOOT, TAP } from "./phone/rect.tsx";
  * (screen.tip-every-control, T7 r5, 2026-12-12): the cover's NEW RUN and SETTINGS anchored none.
  */
 export const COVER_TIPS = {
-  continue: { title: "Continue", line: "Go back to your saved run, where you left it." },
   newRun: { title: "New run", line: "Choose how hard, then start a run from the beginning." },
   settings: SETTINGS_TIP,
   credits: CREDITS_TIP,
@@ -188,7 +188,10 @@ export function Cover(props: ViewProps<Shape>) {
   const phone = props.box.form === "phone" ? phoneTitleLayout(props.box.size, { buttons, ran: finished, titleChars: words.title.length, hookChars: words.hook?.length ?? 0, refusedChars: save.kind === "stale" ? save.said.length : 0 }) : null;
   const ran = phone?.ran ?? finished;
   const phoneCard = phone?.parts.find((x) => x.name === "card")?.r ?? null;
-  const saved = save.kind === "ok";
+  // The disc takes up a run that goes on. Over one that is won it starts the next, and a plain button opens the ending.
+  const going = goingOn(save);
+  const saved = going?.first === true;
+  const onward = () => props.send({ kind: "continue" });
   // The joke follows New Run between the play disc and the button column. Below the disc, extend the paper into the
   // bottom margin by the same amount as the space under the row, keeping every control in place. A phone's card has no
   // room beside New Run or below it, so the joke is left out there.
@@ -263,12 +266,17 @@ export function Cover(props: ViewProps<Shape>) {
               CONTINUE was the small button, so the plain press threw the run away for a new-run page. */}
           <div style={{ display: "flex", alignItems: "center", gap: phone === null ? 18 : 12, marginTop: phone === null ? 4 : 0, marginBottom: chalkRoom }}>
             {saved ? (
-              <PlayDisc words={COVER_TIPS.continue} control="continue" phone={phone !== null} onClick={() => props.send({ kind: "continue" })}>
-                CONTINUE
+              <PlayDisc words={going.words} control="continue" phone={phone !== null} onClick={onward}>
+                {going.label}
               </PlayDisc>
             ) : newRun}
             <div className={phone === null ? "col" : undefined} style={others}>
               {saved && newRun}
+              {going?.first === false && (
+                <TipButton words={going.words} data-control="continue" data-move-on="continue" onClick={onward} style={other}>
+                  {going.label}
+                </TipButton>
+              )}
               <TipButton words={COVER_TIPS.settings} data-control="settings" onClick={() => props.send({ kind: "drawer", open: SETTINGS_DRAWER })} style={other}>
                 SETTINGS
               </TipButton>

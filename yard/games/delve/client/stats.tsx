@@ -123,7 +123,7 @@ export function statLines(o: DelveObs): readonly Line[] {
   if (c.lights !== null) lines.push(count("lights", "lamp", LIGHTS_TITLE, c.lights, { title: LIGHTS_TITLE, line: lightsChip(c.lights).tip }));
   lines.push(count("keepsakes", "relic", "Keepsakes", c.keepsakes, keepsakesWords(o)));
   if (c.fights !== null) lines.push(count("fights", "fight", "Fights won", c.fights, { title: `${c.fights} fights won`, line: "Every fight you won was a night you lived through." }));
-  if (c.harder !== null) lines.push(count("harder", "elite", "Hard fights won", c.harder, { title: `${c.harder} hard fights won`, line: "The hard fights on the map, the ones that pay more." }));
+  if (c.harder !== null) lines.push(count("harder", "elite", "Hard fights won", c.harder, { title: `${c.harder} hard fights won`, line: "The hard fights on the map, the ones that pay a keepsake." }));
   if (keepersShown(o)) lines.push(count("keepers", "kit", "Keepers beaten", c.keepers, keepersWords(o)));
   if (c.dug !== null) lines.push(count("dug", "ore", "Ore dug", c.dug, { title: `${c.dug} ore dug`, line: "All the ore you've dug this run." }));
   return lines;

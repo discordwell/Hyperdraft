@@ -118,7 +118,7 @@ describe("a foe's own page", () => {
 // Nine foes of Delve! said "When the fight calls for it, instead: Drive 14" of a move their game's module sets, and the
 // game had one line for all of them, which could be true of none.
 describe("a move only the fight itself sets", () => {
-  const foreman = Object.values(delve.content.enemies).find((e) => e.name === "Foreman")!;
+  const miner = Object.values(delve.content.enemies).find((e) => e.name === "King's Miner")!;
   const last = (e: EnemyDef, called?: Called): string => {
     const b = describeEnemy(delve, e, called);
     expect(b.setByFight.length).toBeGreaterThan(0);
@@ -126,16 +126,16 @@ describe("a move only the fight itself sets", () => {
   };
 
   it("is opened by the game's words for that foe and that move, or for all of them", () => {
-    const [move] = describeEnemy(delve, foreman).setByFight;
-    expect(last(foreman)).toMatch(/^When the fight calls for it, instead: /);
-    expect(last(foreman, "While the crew is out: ")).toMatch(/^While the crew is out: Drive/);
-    expect(last(foreman, (enemy, m) => (enemy === foreman.id && m === move ? "While his number stands: " : undefined))).toMatch(/^While his number stands: Drive/);
-    expect(last(foreman, () => undefined)).toMatch(/^When the fight calls for it, instead: /);
+    const [move] = describeEnemy(delve, miner).setByFight;
+    expect(last(miner)).toMatch(/^When the fight calls for it, instead: /);
+    expect(last(miner, "While the crew is out: ")).toMatch(/^While the crew is out: Pick/);
+    expect(last(miner, (enemy, m) => (enemy === miner.id && m === move ? "While his number stands: " : undefined))).toMatch(/^While his number stands: Pick/);
+    expect(last(miner, () => undefined)).toMatch(/^When the fight calls for it, instead: /);
   });
 
   it("stands in a sentence with the others of its opening, and apart from those of another", () => {
     const move = (x: string) => ({ id: x as ActionId, name: x.toUpperCase(), effect: [] });
-    const enemy: EnemyDef = { ...foreman, pattern: { actions: [move("a"), move("b"), move("c"), move("d")], opener: [], then: { kind: "cycle", order: ["a" as ActionId] }, swaps: [] } };
+    const enemy: EnemyDef = { ...miner, pattern: { actions: [move("a"), move("b"), move("c"), move("d")], opener: [], then: { kind: "cycle", order: ["a" as ActionId] }, swaps: [] } };
     const said = describeEnemy(delve, enemy, (_, m) => (m === "c" ? "While it rains: " : "At night: ")).sentences.map(plainSentence).filter((s) => /^(?:While|At)/.test(s));
     expect(said).toHaveLength(2);
     expect(said[0]).toMatch(/^At night: B\b.*; or D\b/);

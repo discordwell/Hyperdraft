@@ -15,7 +15,7 @@ import { game } from "../content/index.ts";
 import { pieceOf } from "../content/kit.ts";
 import { bossFoe, bossName, grewView, waitsView } from "../mechanics/noise/index.ts";
 import { digOnHere } from "../mechanics/course/digon.ts";
-import { harderPay, harderPayWords, oreOf } from "../mechanics/course/forge.ts";
+import { oreOf, plainPay, plainPayWords } from "../mechanics/course/forge.ts";
 import type { Came } from "../mechanics/course/names.ts";
 import { signIn, startsFire } from "../mechanics/course/forecast.ts";
 import { foeNames, namesIn } from "../mechanics/course/names.ts";
@@ -308,8 +308,9 @@ function nextFight(g: Game, state: GameState, o: Observation): Next | null {
     // A rest the run comes to on the way (the bunk's row before a boss) mends health, and the line says by how much (A1 r2,
     // 2026-12-12, LN162): a card taken changes no health, so what the step gives back is the rest's.
     const heal = Math.max(0, r.state.run.hp - state.run.hp);
-    // A harder fight the run goes straight on to says what it pays here, where its way would have (LN117 (1)).
-    return { name: next.case.name, boss, act: null, ...(heal > 0 ? { heal } : {}), ...(g.content.cases[next.case.id]?.tier === "elite" ? { harder: orePay(g, next.case.id) } : {}) };
+    // A fight the run goes straight on to says here that it is a harder one, or what it pays, where its way would have.
+    const pay = orePay(g, next.case.id);
+    return { name: next.case.name, boss, act: null, ...(heal > 0 ? { heal } : {}), ...(g.content.cases[next.case.id]?.tier === "elite" ? { harder: true } : {}), ...(pay === null ? {} : { pay }) };
   }
   // A card taken changes no health, so what the step gives back is the heal between the acts.
   return { name: next.case.name, boss, act: r.state.run.act, heal: Math.max(0, r.state.run.hp - state.run.hp) };
@@ -352,15 +353,14 @@ function faceOf(g: Game, state: GameState): { readonly face?: OpenFace } {
   return d === null ? {} : { face: { ore: d.ore, metal: d.metal, wait: d.wait, more: d.more, made: d.made, left: d.left, boss: bossName(g, state.run), foe: bossFoe(g, state.run), ...(d.made === 0 ? grewOf(g, state) : {}) } };
 }
 
-/** The ore a harder fight pays beyond what is dug in it (course/forge.ts `harderPay`), as the pages draw and say it; null for any other fight. */
+/** The ore a plain fight chosen on the map pays beyond what is dug in it (course/forge.ts `plainPay`), as the pages draw and say it; null for any other fight. */
 function orePay(g: Game, c: string): OrePay | null {
-  const more = harderPay(g, c);
-  return more === null ? null : { n: more.n, says: harderPayWords(more), metal: more.metal };
+  const more = plainPay(g, c);
+  return more === null ? null : { n: more.n, says: plainPayWords(more), metal: more.metal };
 }
 
 /**
- * On the reward of a harder fight: the ore it paid beyond what was dug (LN117 (1), 2026-12-11, the maintainer: "named
- * on the reward"). Null on every other page, and after a fight that paid none.
+ * On the reward of a plain fight chosen on the map: the ore it paid beyond what was dug. Null on every other page, and after a fight that paid none.
  */
 function paidOf(g: Game, state: GameState): OrePay | null {
   const last = state.screen.screen === "reward" ? state.run.lastEncounter : null;

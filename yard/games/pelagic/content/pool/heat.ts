@@ -24,12 +24,12 @@ export const HEAT: Cards = {
     name: "Giant Tube Worm", animal: "giant tube worm", rarity: "common", step: 3, builds: ["vent", "gulp", "sting"], starts: true,
     cost: cost(1, "heat"), body: [0, 4],
     plain: {
-      text: "It cannot eat. When you Vent, it grows 1 for each food burned.",
-      rule: ["static noeat: 1", "vents: grow(me,n)"],
+      text: "It cannot eat. As your turn ends, Vent 1. When you Vent, it grows 1 for each food burned.",
+      rule: ["static noeat: 1", "ends: vent(1)", "vents: grow(me,n)"],
     },
     practised: {
-      text: "It cannot eat. When you Vent, it and your smallest other follower grow 1 for each food burned.",
-      rule: ["static noeat: 1", "vents: grow(me,n); grow(small_other,n)"],
+      text: "It cannot eat. As your turn ends, Vent 1. When you Vent, it and your smallest other follower grow 1 for each food burned.",
+      rule: ["static noeat: 1", "ends: vent(1)", "vents: grow(me,n); grow(small_other,n)"],
     },
     fact: "No mouth, no gut, and as tall as a man in two years.",
   }),
@@ -38,12 +38,12 @@ export const HEAT: Cards = {
     name: "Eelpout", animal: "eelpout", rarity: "common", step: 2, builds: ["vent", "bones"],
     cost: cost(1, "heat"), body: [2, 2],
     plain: {
-      text: "When it sinks, Vent 2.",
-      rule: ["sinks: vent(2)"],
+      text: "When it joins, and when it sinks, Vent 2.",
+      rule: ["joins: vent(2)", "sinks: vent(2)"],
     },
     practised: {
-      text: "When it sinks, Vent as much as its power.",
-      rule: ["sinks: vent(pw(me))"],
+      text: "When it joins, and when it sinks, Vent as much as its power.",
+      rule: ["joins: vent(pw(me))", "sinks: vent(pw(me))"],
     },
     fact: "Lies among the tube worms and picks off what it likes.",
   }),
@@ -110,12 +110,12 @@ export const HEAT: Cards = {
     name: "Spout", rarity: "common", step: 3, builds: ["vent", "ink"],
     cost: cost(0, "heat"),
     plain: {
-      text: "Vent 2. If that was the last of the food, draw a card.",
-      rule: ["cast: vent(2); draw(1 if food==0 and lastvent else 0)"],
+      text: "Drop 1 food, then Vent 2. If that was the last of the food, draw a card.",
+      rule: ["cast: drop(1); vent(2); draw(1 if food==0 and lastvent else 0)"],
     },
     practised: {
-      text: "Vent 2, and 2 more for each time you Vented before it this turn. If that was the last of the food, draw a card.",
-      rule: ["cast: vent(2+2*vented); draw(1 if food==0 and lastvent else 0)"],
+      text: "Drop 1 food, then Vent 2, and 2 more for each time you Vented before it this turn. If that was the last of the food, draw a card.",
+      rule: ["cast: drop(1); vent(2+2*vented); draw(1 if food==0 and lastvent else 0)"],
     },
   }),
 
@@ -197,12 +197,12 @@ export const HEAT: Cards = {
     name: "Ventworm", animal: "pompeii worm", rarity: "uncommon", step: 2, builds: ["vent", "bones"], starts: true,
     cost: cost(2, "heat"), body: [1, 4],
     plain: {
-      text: "As your turn ends, drop 1 food, then Vent all the food you dropped this turn and what your followers left as they sank.",
-      rule: ["ends: drop(1); vent(mydropped+1)"],
+      text: "As your turn ends, drop 1 food, then Vent half the fall, rounded up.",
+      rule: ["ends: drop(1); vent((food+1)//2)"],
     },
     practised: {
-      text: "As your turn ends, drop 1 food, then Vent all the food you dropped this turn and what your followers left as they sank. Your smallest follower grows 1 for each.",
-      rule: ["ends: drop(1); vent(mydropped+1); grow(small,burnednow)"],
+      text: "As your turn ends, drop 1 food, then Vent half the fall, rounded up. Your smallest follower grows 1 for each food burned.",
+      rule: ["ends: drop(1); vent((food+1)//2); grow(small,burnednow)"],
     },
     fact: "Lives in water hot enough to cook it, with its head out in the cold.",
   }),
@@ -295,7 +295,7 @@ export const HEAT: Cards = {
 
   "deep-mantis-shrimp": follower({
     name: "Mantis Shrimp", animal: "mantis shrimp", rarity: "uncommon", step: 4, builds: ["gulp", "sting"],
-    cost: cost(2, "heat"), body: [2, 3],
+    cost: cost(2, "heat"), body: [3, 4],
     plain: {
       text: "It strikes once more for each guest it carries.",
       rule: ["static strikes: 1+guests(me)"],
@@ -324,12 +324,12 @@ export const HEAT: Cards = {
     name: "Jelly Bloom", rarity: "uncommon", step: 4, builds: ["sting", "shoal", "bones"],
     cost: cost(1, "heat"),
     plain: {
-      text: "Everything on both sides is Stung 2, yours too.",
-      rule: ["cast: sting(everything,2)"],
+      text: "Each foe is Stung 3, and each of your followers 1. Draw a card.",
+      rule: ["cast: sting(foes,3); sting(followers,1); draw(1)"],
     },
     practised: {
-      text: "Everything on both sides is Stung 2, yours too. The hunter is Stung 1 more for each follower you have.",
-      rule: ["cast: sting(everything,2); sting(hunter,yours)"],
+      text: "Each foe is Stung 3, and each of your followers 1. The hunter is Stung 1 more for each follower you have. Draw a card.",
+      rule: ["cast: sting(foes,3); sting(followers,1); sting(hunter,yours); draw(1)"],
     },
   }),
 
@@ -351,12 +351,12 @@ export const HEAT: Cards = {
     name: "Cloak Anemone", animal: "cloak anemone", rarity: "uncommon", step: 4, builds: ["bones", "gulp", "sting"],
     cost: cost(0, "heat"), body: [0, 2], keywords: ["Guest"],
     plain: {
-      text: "Guest. When its host would sink, this sinks instead.",
-      rule: ["static ward: 1"],
+      text: "Guest. When its host would sink, this sinks instead, and the host grows 2.",
+      rule: ["static ward: 1", "static ward_grows: 2"],
     },
     practised: {
-      text: "Guest. When its host would sink, this sinks instead, and goes back to your hand.",
-      rule: ["static ward: 2"],
+      text: "Guest. When its host would sink, this sinks instead and goes back to your hand, and the host grows 2.",
+      rule: ["static ward: 2", "static ward_grows: 2"],
     },
     fact: "Grows over a hermit crab's shell, and goes where the crab goes.",
   }),

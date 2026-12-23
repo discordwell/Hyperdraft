@@ -46,10 +46,10 @@ export const COURSE_TUNING: CourseTuning = {
   ravenous: 3,
   // T5 r1 closed fork dig-price on its arm forge-cheaper: a tier costs 3, 4 or 6 ore of the place's metal.
   forgeOre: [3, 4, 6],
-  // LN117 (2026-12-11, the maintainer; LN45 (3), the owner: "if you're fighting tougher enemies, you get something for
-  // it"): a harder fight pays ore worth about one working at the forge beyond what was dug, in its place's metal. A
-  // first number, each place's own forge price as it stands above; A2 tunes it.
-  harderOre: [3, 4, 6],
+  // 2026-12-23: a plain fight chosen on the map pays one raise at the forge beyond what was dug, each place's own price as
+  // it stands above. The harder fight paid it before (LN117, 2026-12-11), and pays its keepsake, its gold and its cards now
+  // (LN45 (3), the owner: "if you're fighting tougher enemies, you get something for it").
+  plainOre: [3, 4, 6],
   // 2026-12-22 (dig on): about a third of the ore a plain fight's seam holds (`seamOre`), and at most three times a fight,
   // about the whole seam again.
   digOnOre: [1, 2, 3],
