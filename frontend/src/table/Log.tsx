@@ -66,18 +66,20 @@ const lessOf = (all: readonly unknown[], those: readonly unknown[]): unknown[] =
   const left = [...those];
   return all.filter((one) => { const i = left.indexOf(one); if (i >= 0) left.splice(i, 1); return i < 0; });
 };
+const SPOKEN: Record<string, RegExp | undefined> = { you: /\byour?\b/i, foe: /\bthe(y|m|irs?)\b/i };
 /** Whether the sentence of the step says already what became of one value: of a list all that came or went, of a number what it counts and how many. */
 function saidBy(told: Told, path: string, name: string, change: Change, before: Board, board: Board, called: (id: string) => string | undefined): boolean {
   const { said, by } = told, [whom, ...field] = path.split('.'), names = (one: string | undefined) => !!one && said.toLowerCase().includes(one.toLowerCase());
   const was = listAt(before, path), is = listAt(board, path);
   if (was && is) return [...lessOf(is, was), ...lessOf(was, is)].every((one) => typeof one === 'string' && names(called(one) ?? one));
-  if (whom !== by && !names(name) && !(whom === 'you' ? /\byour?\b/i : whom === 'foe' ? /\bthe(y|m|irs?)\b/i : /$^/).test(said)) return false;
+  if (whom !== by && !names(name) && !SPOKEN[whom]?.test(said)) return false;
   const words = wordsIn(said), much = Math.abs(change.by!);
   return [...wordsIn(field.join(' ').replace(/_/g, ' '))].some((w) => w.length > 3 && words.has(w)) && (much === 1 || words.has(String(much)) || words.has(String(change.to)));
 }
 
 /** The sentence that a beat is told under, and whose step it is. */
 interface Told { said: string; by: Who | null }
+
 /** One beat as a line, or null when it has nothing to say: the game's words for it, or its names and numbers, without what the sentence over it has said. */
 export function tellBeat({ beat, board }: Played, before: Board, game: GameModule, page: Omit<Page, 'steps'>, told?: Told): string | null {
   if (beat.says === null) return null;

@@ -9,6 +9,7 @@ import { Face } from './Face';
 import { isPhone, isSmall } from './scene/places';
 import { SKY, paintSky } from './scene/sky.js';
 import { prepare } from './scene/stage';
+import { usesOf, withSigns } from './signs';
 import { World } from './World';
 import words from './words.json';
 import lesson from './lesson.json';
@@ -113,6 +114,8 @@ export default defineGame<McBoard>({
   spoken: words.spoken,
   plain: ['Bed', 'Folk', 'Monster', 'Mob', 'Guard', 'Dark', 'Block', 'Building', 'Gear', 'Graveyard'],
   wiki: true,
+  signs: withSigns,
+  uses: ({ name }) => usesOf(name),
   about: (card) => ({
     text: card.says || (card.keywords.includes('Bed') ? words.keywords.Bed : ''),
     line: [

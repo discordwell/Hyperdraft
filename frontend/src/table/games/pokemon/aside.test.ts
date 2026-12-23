@@ -2,6 +2,7 @@ import { expect, it } from 'vitest';
 import type { Step } from '../../types';
 import { isAside, lane } from './aside';
 import { beat, striker } from './beat';
+import { insideOf } from '../../Log';
 import pokemon from './index';
 import type { PkBeat, PokemonBoard } from './types';
 
@@ -58,7 +59,7 @@ it('lets their cards pass beside the one in front, on a desk and on a phone', ()
 
 it('says in words what a step of theirs did', () => {
   const says = (kind: string, beats: Partial<PkBeat>[], more: object = {}) => pokemon.tell!(step(kind, beats, more), board);
-  expect(says('pick', [{ kind: 'discard', seat: 'foe', names: ['Kirlia'], asked_by: 'Refinement' }])).toBe('throws away Kirlia for Refinement');
+  expect(says('pick', [{ kind: 'discard', seat: 'foe', names: ['Kirlia'], asked_by: 'Refinement' }])).toBe('discards Kirlia for Refinement');
   expect(says('pick', [{ kind: 'recover', seat: 'foe', names: ['Water Energy', 'Water Energy', 'Water Energy'], asked_by: 'Superior Energy Retrieval' }])).toBe('takes 3 Water Energy with Superior Energy Retrieval');
   expect(says('pick', adrena)).toBe('moves 20 damage from Kirlia to Iron Hands ex');
   expect(says('pick', [], { label: 'Put Raikou on the Bench', targets: ['monkey'] })).toBe('puts Raikou on the Bench');
@@ -67,4 +68,12 @@ it('says in words what a step of theirs did', () => {
   expect(says('pick', [], { label: '2 Ralts', board: grown })).toBe('puts 2 Ralts on the Bench');
   expect(says('pick', [], { label: 'Evolve Kirlia (Active)', targets: ['theirs'], board: grown })).toBe('evolves Kirlia into Gardevoir ex');
   expect(says('stop', [{ kind: 'ko', on: 'mine' }], { label: 'Strike for 360' })).toBe('strikes for 360 and Knocks Out Iron Hands ex');
+});
+
+// "Gone: Drifloon" of one in the discard pile, "80 hp left", and what the step's own line had said, said again (2026-12-23).
+it('the record of the match uses the words of the cards, and says nothing twice', () => {
+  const lines = (kind: string, beats: Partial<PkBeat>[]) => insideOf({ ...step(kind, beats), } as never, board, pokemon as never, { decks: { you: { name: 'Miraidon' }, foe: { name: 'Gardevoir' } } } as never).map((l) => l.says);
+  expect(lines('pick', adrena)).toEqual(['Iron Hands ex: 100 → 80 HP']);
+  expect(lines('attack', [{ kind: 'damage', on: 'mine', n: 100, left: 0 }, { kind: 'ko', on: 'mine' }, { kind: 'prize', seat: 'foe', n: 2 }])).toEqual(['Iron Hands ex: 100 → 0 HP', '2 Prize cards taken, 4 left']);
+  expect(lines('turn', [{ kind: 'counters', on: 'mine', n: 100, left: 0 }, { kind: 'ko', on: 'mine' }])).toEqual(['Iron Hands ex: 100 → 0 HP', 'Iron Hands ex is Knocked Out']);
 });
