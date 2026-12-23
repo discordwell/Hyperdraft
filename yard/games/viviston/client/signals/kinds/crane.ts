@@ -70,8 +70,9 @@ function broken(g: G, m: Sheets, t: number, now: number, left: number, holds: HT
   // The end of the dock is turned from the sun.
   flat(g, "#0d1416", [[END - 1, DECK + 1], [END + 15, DECK + 8], [END + 15, 420], [END - 1, 420]]);
   g.drawImage(m.side, LEFT, TOP, SIDE.w / FINE, SIDE.h / FINE);
-  const base = Math.atan2(JOINT.y - FOOT.y, JOINT.x - FOOT.x), down = falls(AT.gives, AT.hung, t, 1.9), jerk = rings(AT.hung, 520, t, 2);
-  const bends = mix(-0.02, 0.48, down) - 0.05 * jerk, dips = 0.02 * rings(AT.hung, 460, t, 1.5) + 0.012 * down;
+  const base = Math.atan2(JOINT.y - FOOT.y, JOINT.x - FOOT.x), down = falls(AT.gives, AT.hung, t, 1.9);
+  // It falls a little further than it stays, and is thrown back.
+  const jerk = t < AT.hung ? down : rings(AT.hung, 520, t, 2), bends = mix(-0.02, 0.48, down) + 0.05 * jerk, dips = 0.012 * down + 0.02 * jerk;
   const a = base + dips, joint = from(FOOT, a, Math.hypot(JOINT.x - FOOT.x, JOINT.y - FOOT.y)), b = a + bends, tip = from(joint, b, OUTER);
   // What stands on the tower holds the boom by two lines; the longer one tears.
   flat(g, IRON.dark, [[112, TOP - 7], [178, TOP - 7], [178, TOP + 5], [112, TOP + 5]]);
@@ -107,8 +108,8 @@ function broken(g: G, m: Sheets, t: number, now: number, left: number, holds: HT
       g.fillStyle = i % 3 === 0 ? `rgba(206,190,166,${0.8 * (1 - soft(300, 900, flies))})` : `rgba(125,74,53,${0.95 * (1 - soft(300, 900, flies))})`; g.fillRect(joint.x + Math.cos(w) * r, joint.y + Math.sin(w) * r, size, size);
     }
   }
-  // What hangs from it swings out and back, twice, less each time.
-  const swing = 0.3 * rings(AT.hung - 40, 1000, t, 2) + 0.012 * Math.sin(now * 0.9) * soft(AT.hung, AT.hung + 1200, t), hook = { x: tip.x - Math.sin(swing) * HELD.line, y: tip.y + Math.cos(swing) * HELD.line };
+  // What hangs from it is left behind as it falls, and swings back and out, twice, less each time.
+  const late = AT.hung - 40, swing = -0.28 * (t < late ? falls(AT.gives, late, t, 1.6) : rings(late, 1000, t, 2)) + 0.012 * Math.sin(now * 0.9) * soft(AT.hung, AT.hung + 1200, t), hook = { x: tip.x - Math.sin(swing) * HELD.line, y: tip.y + Math.cos(swing) * HELD.line };
   steel(g, tip, hook, 0);
   const askew = 0.2 * comes(AT.hung, AT.hung + 130, t), turn = swing * 0.8 + askew, h = HELD.w * 0.76;
   const mid = { x: hook.x - Math.sin(turn) * (HELD.legs + h / 2), y: hook.y + Math.cos(turn) * (HELD.legs + h / 2) };
