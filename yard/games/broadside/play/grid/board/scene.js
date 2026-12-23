@@ -3,7 +3,7 @@
 import * as T from 'three'
 import * as blows from '../pieces/blows.js'
 import * as ridges from '../pieces/ridges.js'
-import { stand as massAt } from '../pieces/mass.js'
+import { frame as massTurns, stand as massAt } from '../pieces/mass.js'
 import * as hurt from '../pieces/hurt.js'
 import * as boats from '../pieces/boats.js'
 import { makeCards } from '../pieces/cards.js'
@@ -374,7 +374,7 @@ export function makeScene(canvas, { kinds = {}, phone = false } = {}) {
     for (const p of on.values()) if (p.act && p.act.t0 != null) p.act.t0 -= dt * ((p.rate ?? 1) - 1)
     hover(dt); const follows = follow(dt), moved = leaning() || follows; arrives(follows)
     ship.frame(cam, clock); for (const p of on.values()) if (p.rides?.turn !== undefined && !p.act) aboard(p)
-    pieces.frame(cam, clock); boats.frame(cam, clock, on.get('me')); if (show) space.render(cam); return moved
+    pieces.frame(cam, clock); boats.frame(cam, clock, on.get('me')); massTurns(clock, calm); if (show) space.render(cam); return moved
   }
 
   const cards = makeCards({ R, space, ship, her: () => on.get('me'), board: () => [B.group, marks] })
