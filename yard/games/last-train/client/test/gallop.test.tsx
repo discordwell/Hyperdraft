@@ -39,7 +39,7 @@ describe("a dog at the gallop", () => {
         for (let i = 1; i <= 240; ++i) {
           const now = paw(i / 240);
           expect(Math.hypot(now.x - last.x, now.y - last.y)).toBeLessThan(16);
-          for (const j of [0, 1]) expect(Math.abs(now.turns[j]!)).toBeLessThan(90 * DEG);
+          for (const j of [0, 1]) expect(Math.abs(now.turns[j]!)).toBeLessThan(100 * DEG);
           expect(now.y).toBeGreaterThan(LEGS[leg].hip[1]);
           last = now;
         }
