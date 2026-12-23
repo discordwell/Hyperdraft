@@ -288,7 +288,8 @@ def _served_names():
 
 def census_position():
     """Seat 0's main phase on turn 3 of a quiet board: five basics and two Grizzly Bears a side,
-    Shock, Grizzly Bears and a Forest in each hand, full libraries (``_fund`` fills the pool)."""
+    Shock, Grizzly Bears and a Forest in each hand and one Forest more in seat 1's (Beza draws only behind it), full
+    libraries (``_fund`` fills the pool)."""
     from mtg_small_cards import CARDS
 
     game = deal(5, "mono_red_netdeck", "golgari_midrange_netdeck")
@@ -306,7 +307,7 @@ def census_position():
                                      characteristics=cd.characteristics, card_def=cd)
             obj.entered_zone_at = -1
             obj.state.summoning_sickness = False
-        for name in ("Shock", "Grizzly Bears", "Forest"):
+        for name in ("Shock", "Grizzly Bears", "Forest", "Forest")[:3 if seat == a else 4]:
             cd = CARDS[name]
             game.create_object(name=name, owner_id=seat, zone=ZoneType.HAND, characteristics=cd.characteristics,
                                card_def=cd)
