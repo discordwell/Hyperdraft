@@ -1,6 +1,6 @@
 // The rail his hand hangs on and the pegs that hold it there (hang.ts says how it hangs, and why).
 
-import type { CSSProperties, ReactNode, RefObject } from "react";
+import type { CSSProperties, RefObject } from "react";
 import { useEffect } from "react";
 import { useStore } from "../../../packages/shell/src/app/context.tsx";
 import { ATTR } from "../../../packages/shell/src/page.ts";
@@ -14,12 +14,11 @@ export const HANGS = "data-hangs";
 /** How rare a card is waits until it is pointed at: white tags beside grey ones were read as cards that can be played and cards that cannot (a first look, 2026-12-23). */
 export const HUNG_CSS = `[${HANGS}] [data-rarity-mark] { visibility: hidden; }`;
 
-/** The lowest rail of his cage across the picture, `h` high about the band's edge, with what the video has played of the room in its groove. */
-export function Rail(props: { readonly w: number; readonly h: number; readonly children?: ReactNode }) {
+/** The lowest rail of his cage across the picture, `h` high about the band's edge. */
+export function Rail(props: { readonly w: number; readonly h: number }) {
   const { w, h } = props;
   return (
     <span {...{ [ATTR.dress]: "item" }} aria-hidden="true" style={{ position: "absolute", left: 0, top: -h / 2, width: w, height: h, pointerEvents: "none", boxSizing: "border-box", borderTop: `2px solid ${PALETTE.ink}`, borderBottom: `2px solid ${PALETTE.ink}`, background: `linear-gradient(${PALETTE.paper}, ${PALETTE.steel} 30%, ${PALETTE.steelDark} 85%, ${PALETTE.concrete})` }}>
-      <span style={{ position: "absolute", left: 0, right: 0, top: h / 2 - 2, height: 0, transform: "scaleY(0.6)" }}>{props.children}</span>
     </span>
   );
 }

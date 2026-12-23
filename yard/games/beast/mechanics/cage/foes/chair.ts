@@ -10,7 +10,7 @@ function tell(x: FoeCtx): void {
 }
 
 export const chair: Foe = {
-  says: () => "Fright past what it breaks at adds nothing to its push: it rolls on to the next thing in the row.",
+  says: () => "Fright past what it breaks at is no extra push: it rolls on to the next thing in the row.",
   more: [
     "That is the next loose thing behind it, or the nearest one in front if nobody is behind. With nothing else loose, that Fright is gone.",
     "In the cage it does the same from its place in the row, so your noise rolls off it.",

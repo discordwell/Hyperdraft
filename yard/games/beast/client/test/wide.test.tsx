@@ -65,7 +65,7 @@ describe("the hand in a wide window", () => {
     expect(READ * box.scale).toBeGreaterThanOrEqual(16);
     const face = cardFace(Object.keys(game.content.cards)[0]!)!, { w, h } = slotOf(box.size);
     expect(readsAt(face, w, h)).toMatchObject({ name: READ, words: READ });
-    const steps = keptNameSteps(false, true, READ), under = steps.findIndex((s) => s.px < READ);
+    const steps = keptNameSteps(false, true, READ, true), under = steps.findIndex((s) => s.px < READ);
     expect(steps.slice(0, under).some((s) => s.wrap)).toBe(true);
     // A hand of ten or eleven draws its cards without their words, as the deck's drawer does, and their names are read.
     for (const s of [...l.slots(10), ...l.slots(11), { w: DECK_LEAST, h: 150, spine: false }]) expect([s.spine, readsAt({ ...face, text: "" }, s.w, s.h)?.name], `${s.w} by ${s.h}`).toEqual([false, READ]);

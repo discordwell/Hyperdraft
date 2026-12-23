@@ -9,7 +9,7 @@ const STEP = 420, WIDE = 540, PITCH = 1.0, NEARS = 1.7, LANE = 96 // units from 
 const NOISE = `float hash(vec2 p){ p = fract(p*vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x*p.y); }
   float soft(vec2 p){ vec2 i = floor(p), f = fract(p); f = f*f*(3.0 - 2.0*f); return mix(mix(hash(i), hash(i + vec2(1, 0)), f.x), mix(hash(i + vec2(0, 1)), hash(i + vec2(1, 1)), f.x), f.y); }`
 const slowly = (q) => { q = clamp(q); return q * q * q * (q * (6 * q - 15) + 10) }, wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a))
-/** Where a stop lies: at 0 is her quay, then the rows, the chain and the lamp. lane: 0 to 2, 1 is the middle. */
+/** Where a stop lies: at 0 is her quay, then the rows, the chain and the wall. lane: 0 to 2, 1 is the middle. */
 export const place = (at, lane = 1) => [at * STEP, (lane - 1) * WIDE], CHAIN = 236 // how far beyond her last stop the chain lies
 
 /** A crack from one stop to another: it breaks and does not bend. The same two stops always have the same one. */
@@ -78,14 +78,14 @@ function wall(x, y) {
 }
 
 /** table.scene.lend((s) => chart(s, ...)). rows: how many stops before the chain. phone: a finger, and a small page. */
-export function chart({ R, cam, space, ship, her }, { rows, calm = false, phone = false }) {
+export function chart({ R, cam, space, ship, her }, { rows, calm = false, phone = false, shows = () => {} }) {
   const { scene, sun } = space, Y = (ship.SEA ?? -19.5) + 0.4, map = sheet(rows, phone), ice = plain(map.t, map.box, Y), links = new Many(linkGeo(), stuff(IRON), 90, -4), all = new T.Group(), home = town(Y), end = wall(place(rows + 2)[0] - 40, Y)
   const house = new T.Mesh(new T.BoxGeometry(30, 26, 34), new T.MeshBasicMaterial({ color: '#7a3b2b', toneMapped: false })), roof = new T.Mesh(new T.BoxGeometry(36, 7, 40), new T.MeshBasicMaterial({ color: '#dfe6ee', toneMapped: false })); all.add(ice, home, end, links, house, roof); scene.add(all)
   const hers = new Set([her, sun.target, all, ...(ship.stays?.() ?? [])]), away = new Set(), was = { x: her.at0.x, z: her.at0.z, turn: her.at0.turn, near: cam.near, far: cam.far, back: scene.background }
   const v = new T.Vector3(), size = new T.Vector2(), chainAt = place(rows + 1)[0] + CHAIN, links1 = []
   for (let i = -26; i <= 26; i++) links1.push([chainAt - 60 + 60 * Math.cos(i / 26 * 1.5), i * 66, i])
   house.position.set(chainAt, Y + 30, 0); roof.position.set(chainAt, Y + 46, 0)
-  let W = 1, H = 1, box = [0, 0, 1, 1], span = [0, rows + 2], eye = { x: 0, z: 0, far: 6000 }, from = null, t0 = null, goes = null, turns = null, clock = 0, gone = false, stale = true, swell = 0 // stale: the picture is not what it should be. While nothing moves none is drawn
+  let W = 1, H = 1, box = [0, 0, 1, 1], span = [0, rows + 2], eye = { x: 0, z: 0, far: 6000 }, from = null, t0 = null, goes = null, turns = null, clock = 0, gone = false, stale = true, swell = 0, painted = '' // stale: the picture is not what it should be. While nothing moves none is drawn
   const px = ([x, z], y = Y) => { v.set(x, y, z).project(cam); return [((v.x + 1) / 2) * W, ((1 - v.y) / 2) * H] }
   function stand(e) { cam.aspect = W / H; cam.near = e.far * 0.12; cam.far = e.far * 6 + 3000; cam.position.set(e.x, Math.sin(PITCH) * e.far, e.z + Math.cos(PITCH) * e.far); cam.lookAt(e.x, 0, e.z); cam.setViewOffset(W, H, (W - box[0] - box[2]) / 2, (H - box[1] - box[3]) / 2, W, H); cam.updateProjectionMatrix(); cam.updateMatrixWorld(true) }
   /** The nearest the eye can come so that these columns and all three lanes lie in the free part of the page. */
@@ -98,17 +98,17 @@ export function chart({ R, cam, space, ship, her }, { rows, calm = false, phone 
   const aim = () => space.aim(cam, eye.x, eye.z, Math.max(1500, eye.far * 0.44), { far: 0.3, w: W, h: H, px: 1 })
   /** free: the part of the page the chart has, in pixels: left, top, right, bottom. columns: the first and the last that have to be seen. */
   function fit(free, columns = [0, rows + 2]) { R.getSize(size); W = size.x; H = size.y; box = free; span = columns; eye = whole(); stand(eye); aim(); stale = true }
-  const put = (x, z, turn) => ship.pose(her, { x, z, turn })
+  const put = (x, z, turn) => ship.pose(her, { x, z, turn }), moves = () => !!(goes || from || turns)
   const self = {
-    fit, px: (at, lane, x = 0) => { const [a, z] = place(at, lane); return px([a + x, z]) }, get gone() { return gone }, get still() { return !goes && !from && !turns },
+    fit, px: (at, lane, x = 0) => { const [a, z] = place(at, lane); return px([a + x, z]) }, get gone() { return gone }, get still() { return !stale && !moves() },
     /** A picture for a card is taken meanwhile: everybody who is put away for the chart is there again as long as that takes. */
     apart(f) { for (const o of away) o.visible = true; try { return f() } finally { for (const o of away) o.visible = false; stale = true } },
     /** The crack between two stops on the page, in pixels. bow: only from there on, for she lies over the beginning of it. */
     way: (from, to, bow = false) => crack(place(...from), place(...to)).slice(bow ? 3 : 0).map((p) => px(p)),
     /** cracks: [{ from: [at, lane], to: [at, lane], plain: 0 to 1 }]. been: every stop she has been to, in order: her own lane. */
-    paint(cracks, been) { map.paint(cracks.map((l) => ({ plain: l.plain, way: crack(place(...l.from), place(...l.to)) })), been.map((q) => place(...q))); stale = true },
+    paint(cracks, been) { const is = JSON.stringify([cracks, been]); if (is === painted) return; painted = is; map.paint(cracks.map((l) => ({ plain: l.plain, way: crack(place(...l.from), place(...l.to)) })), been.map((q) => place(...q))); stale = true },
     /** She lies at this stop with her bow to the next one, or straight on. */
-    lies(at, lane, to = null) { const [x, z] = place(at, lane), [a, b] = to ? place(...to) : [x + 1, z], turn = Math.atan2(b - z, a - x); if (goes) return; stale = true; if (!turns && Math.hypot(her.at0.x - x, her.at0.z - z) > 1) put(x, z, turn); else if (Math.abs(wrap(turn - her.at0.turn)) > 0.001) turns = { from: her.at0.turn, by: wrap(turn - her.at0.turn), t0: null, x, z } },
+    lies(at, lane, to = null) { const [x, z] = place(at, lane), [a, b] = to ? place(...to) : [x + 1, z], turn = Math.atan2(b - z, a - x); if (goes) return; if (!turns && Math.hypot(her.at0.x - x, her.at0.z - z) > 1 || calm) { if (Math.hypot(her.at0.x - x, her.at0.z - z, wrap(turn - her.at0.turn)) > 0.001) stale = true; put(x, z, turn) } else if (Math.abs(wrap(turn - her.at0.turn)) > 0.001) turns = { from: her.at0.turn, by: wrap(turn - her.at0.turn), t0: null, x, z } },
     /** She sails there in so many seconds. */
     sails(to, seconds, turn = 0) { const [x, z] = place(...to); turns = null; goes = { a: [her.at0.x, her.at0.z], b: [x, z], from: her.at0.turn, turn, seconds, t0: null } },
     /** The eye stands close to her first and draws back to the whole chart. */
@@ -116,14 +116,14 @@ export function chart({ R, cam, space, ship, her }, { rows, calm = false, phone 
     /** Whatever goes on is over. */
     now() { from = null; t0 = null; if (goes) { const [x, z] = goes.b; put(x, z, goes.turn); goes = null } if (turns) { put(turns.x, turns.z, turns.from + turns.by); turns = null } stand(eye); aim(); stale = true },
     frame(dt, time) {
-      if (self.still && !stale) return; stale = !self.still; swell += Math.min(dt, 0.1)
+      if (self.still) return; stale = moves(); swell += Math.min(dt, 0.1)
       clock = time; if (from) { t0 ??= clock; const q = (clock - t0) / NEARS, k = slowly(q); stand({ x: lerp(from.x, eye.x, k), z: lerp(from.z, eye.z, k), far: from.far * (eye.far / from.far) ** k }); if (q >= 1) { from = null; t0 = null; stand(eye) } aim() }
       if (goes) { goes.t0 ??= clock; const q = clamp((clock - goes.t0) / goes.seconds), k = slowly(q) * 0.55 + smooth(0, 1, q) * 0.45, [a, b] = [goes.a, goes.b], way = Math.atan2(b[1] - a[1], b[0] - a[0]); put(lerp(a[0], b[0], k), lerp(a[1], b[1], k), goes.from + wrap(way - goes.from) * smooth(0, 0.25, q) + wrap(goes.turn - way) * smooth(0.8, 1, q)); if (q >= 1) goes = null }
       if (turns) { turns.t0 ??= clock; const q = clamp((clock - turns.t0) / 0.9); put(turns.x, turns.z, turns.from + turns.by * slowly(q)); if (q >= 1) turns = null }
       for (const o of scene.children) if (o.visible && !o.isLight && !hers.has(o)) { o.visible = false; away.add(o) }
       const u = ice.material.uniforms, { x, z } = her.position, a = -her.rotation.y; u.uT.value = calm ? 0 : swell; u.uShe.value.set(x, z, Math.cos(a), Math.sin(a)); if (goes) u.uFrom.value.set(...goes.a); else u.uFrom.value.set(x, z)
       links.count = 0; const M = new T.Matrix4(), Q = new T.Quaternion(), E = new T.Euler(), S = new T.Vector3(5.6, 5.6, 5.6); for (const [a, b, i] of links1) links.add(M.compose(v.set(a, Y + 12, b), Q.setFromEuler(E.set(i % 2 ? 1.30 : 0.15, Math.PI / 2 + 0.05 * Math.sin(i), 0)), S), 0, 0, 1); links.end()
-      ship.frame(cam, clock); space.render(cam)
+      ship.frame(cam, clock); space.render(cam); if (!self.seen) { self.seen = true; shows() } // the marks wait for the ice they lie on
     },
     leave() { gone = true; for (const o of away) o.visible = true; all.removeFromParent(); all.traverse((o) => { o.geometry?.dispose(); o.material?.dispose() }); map.t.dispose(); scene.background = was.back; put(was.x, was.z, was.turn); cam.near = was.near; cam.far = was.far },
   }

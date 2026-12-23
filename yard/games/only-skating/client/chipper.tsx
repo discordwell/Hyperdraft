@@ -54,10 +54,10 @@ export function mealOf(hand: readonly HandCard[], uid: number | null): CardFace 
 /** How far in front of the foes' row it stands, down the page, of her height. */
 const NEARER = 0.03;
 
-/** Where it stands: on the ground in front of her, a little nearer than the lowest foe's soles, over her plate. */
-export function placeOf(l: Pick<FightLayout, "hero" | "foes">): Rect {
+/** Where it stands: on the ground in front of her, a little nearer than the lowest foe's soles, over the kerb. */
+export function placeOf(l: Pick<FightLayout, "hero" | "foes" | "kerb">): Rect {
   const w = Math.round(l.hero.height * WIDE), h = Math.round(w * HIGH);
-  const ground = Math.min(l.hero.plate.y - 4, Math.max(...l.foes.map((f) => f.feet.y - FEET_DROP * DRAWN_SHARE * f.height)) + l.hero.height * NEARER);
+  const ground = Math.min(l.kerb.y - 4, Math.max(...l.foes.map((f) => f.feet.y - FEET_DROP * DRAWN_SHARE * f.height)) + l.hero.height * NEARER);
   return { x: Math.round(l.hero.feet.x + l.hero.height * 0.5), y: Math.round(ground) - h, w, h };
 }
 
@@ -98,7 +98,7 @@ const restLine = (fed: boolean): string => (fed ? "It has had its card. It's hun
  * The machine. `takes`: the act that feeds it the card held now, by a drag or picked up, or null; `picked`: the name of a
  * card picked up, whose next click may be on it; `over`: a card is held over it; `meal`: the face of the card held.
  */
-export function Chipper(props: { readonly view: ChipperView; readonly layout: Pick<FightLayout, "stage" | "hero" | "foes">; readonly pops: readonly PartPop[]; readonly takes: ActionKey | null; readonly picked: string | null; readonly over: boolean; readonly meal: CardFace | null; readonly touch?: boolean }): ReactNode {
+export function Chipper(props: { readonly view: ChipperView; readonly layout: Pick<FightLayout, "stage" | "hero" | "foes" | "kerb">; readonly pops: readonly PartPop[]; readonly takes: ActionKey | null; readonly picked: string | null; readonly over: boolean; readonly meal: CardFace | null; readonly touch?: boolean }): ReactNode {
   const { view, takes, picked, over, touch = false } = props;
   const r = placeOf(props.layout);
   // What a card can be let go on: the machine, its open lid, and the air over its mouth.

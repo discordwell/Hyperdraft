@@ -6,7 +6,7 @@ import { atTheDoor } from "../table.tsx";
 import { barsMore } from "../cage.tsx";
 import { rodHeard, rodsAt } from "../door.tsx";
 import type { CageTold, PlayPreview } from "../shape.tsx";
-import { thingFigure } from "../shape.tsx";
+import { rodsOf, thingFigure } from "../shape.tsx";
 import { toldAfter } from "../slice.tsx";
 import { openCage } from "../skin/cage.ts";
 
@@ -33,6 +33,18 @@ describe("the open cage's bars", () => {
     expect(drawn(6, 6).length).toBeGreaterThan(drawn(6).length);
     expect(barsMore({ bars: 6 } as never, { bars: 12 } as unknown as PlayPreview)).toBe(6);
     expect(barsMore({ bars: 6 } as never, null)).toBe(0);
+  });
+
+  it("draws those that do not count yet pale, each in its own place, and as steel the day they do", () => {
+    const at = (up: number, old: number): string => openCage({ w: 300, h: 200 }, { bow: 0, gate: 1 }, 0.8, { up, old });
+    const pale = (s: string): number => s.split("data-pale-rod").length - 1;
+    expect([at(12, 0), at(12, 6), at(12, 12)].map(pale)).toEqual([12, 6, 0]);
+    expect(at(12, 12)).toBe(drawn(12));
+    // The six that count stand as they stood.
+    const paths = (s: string): string[] => s.match(/<path[^>]*>/g)!;
+    const beside = new Set(paths(at(12, 6)));
+    expect(paths(drawn(6)).filter((p) => !beside.has(p))).toEqual([]);
+    expect([rodsOf(null), rodsOf({ bars: 12 }), rodsOf({ bars: 12, counted: { bars: 6, by: "it", inside: false } }), rodsOf({ bars: 12, counted: { bars: 6, by: "it", inside: true } })]).toEqual([{ up: 0, old: Infinity }, { up: 12, old: Infinity }, { up: 12, old: 6 }, { up: 12, old: 6 }]);
   });
 
   it("drops them in one after another, the number with them, and takes them out the last first", () => {

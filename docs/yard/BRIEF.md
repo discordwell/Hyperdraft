@@ -5347,8 +5347,19 @@ What it asks, for every invented body, machine and place:
 
 > I genuinely like the idea of having  different art styles for many of the portraits, with a single style for the main game. This is something that's easy to do with AI but hard to do with games because they'll have a human artist with a unified style. Basically it's becomes a way to show personality; in the future of hold fast people (at least the people who are interesting enough to get imprisoned by aliens) have the long lives and resources for incredible self-expression/actualization
 
-- In HOLD FAST each portrait is the one this person had made of themself, in the
-  one art that could only be theirs. The game around it keeps one style.
-- For another game only where its world gives a reason of the same kind: a
-  picture inside the world, chosen by the one it shows. Everything else in a game
-  stays in one hand.
+> they aren't all self-portraits!
+
+- In HOLD FAST each person is shown in an art style of their own, because the
+  style shows who they are. Most of the pictures are simply a moment of a life; a
+  few are likenesses somebody had made. The game around them keeps one style.
+- For another game only where its people are as free to be themselves as these.
+  Everything else in a game stays in one hand.
+
+### 5.124 HOLD FAST: her body (2026-12-23)
+
+> I like the five open bays, although they should be open to space at the "back" and have a horizontal rib in the center because this all does need support, and our ship needs somewhere to put the upgrades that visually replace cargo capacity
+
+- Five bays, one for each place a blow can hit, open to the top, to us and to
+  space behind; uprights between them and one level rib through the middle of all
+  five. An upgrade that costs room for cargo stands in a bay where that cargo
+  was.

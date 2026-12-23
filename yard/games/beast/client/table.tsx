@@ -1839,7 +1839,8 @@ export function chipsOf(p: PartView, i: Pick<IntentView, "name" | "text">, now: 
       return [{ glyph: "mend", n: p.amount === 0 ? null : p.amount, times: 1, tip: said(p.amount === 0 ? "it takes Fright off itself, and has none on it now" : `it takes ${p.amount} Fright off itself`) }];
     case "arrives":
     case "call":
-      return [{ glyph: "call", n: p.arrivals.length, times: 1, tip: said(`${p.arrivals.length === 1 ? "one more comes" : `${p.arrivals.length} more come`} in`) }];
+      // One is the sign itself, the one person in the door.
+      return [{ glyph: "call", n: p.arrivals.length === 1 ? null : p.arrivals.length, times: 1, tip: said(`${p.arrivals.length === 1 ? "one more comes" : `${p.arrivals.length} more come`} in`) }];
     default:
       return [];
   }

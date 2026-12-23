@@ -14,7 +14,7 @@ import { phoneBar } from "./bar.tsx";
 import type { CardSheet, PhoneFightLayout, ReadBand } from "./fight.tsx";
 import { GAP, READ_FACE_LEAST, READ_FACE_MOST, cornerOf, phoneCardSheet, phoneHandSlots, phoneReadBand } from "./fight.tsx";
 import type { Page, Part } from "./rect.tsx";
-import { BAR_H, FOOT, SIDE, TAP, lineH, part, textW, wrap } from "./rect.tsx";
+import { BAR_H, FOOT, SAID_TAB, SIDE, TAP, lineH, part, textW, wrap } from "./rect.tsx";
 import { takeInLocker } from "../in-locker.ts";
 import { lockersInside } from "../low-security.tsx";
 import { restBays } from "../rest-room.tsx";
@@ -61,10 +61,10 @@ export type FightNeeds = {
 export function phoneFightPage(l: PhoneFightLayout, need: FightNeeds): Page & { readonly handScrolls: boolean } {
   const { size } = l;
   const parts: Part[] = [...phoneBar(size, need.bar).parts];
-  // The stage's picture, his camera and the video's timeline: under every part of the page.
+  // The stage's picture, his camera and the hand's rail: under every part of the page.
   parts.push(part("stage", "picture", l.stage, { layer: -1 }));
   if (l.camera.w > 24) parts.push(part("camera", "picture", l.camera, { layer: -1 }));
-  parts.push(part("timeline", "picture", l.phone.timeline, { layer: -1 }));
+  parts.push(part("rail", "picture", l.phone.rail, { layer: -1 }));
   // A choice's prompt stands where the captions stand: the hand is its choices, and the lines wait.
   parts.push(need.choice ? part("prompt", "words", l.choice, { px: 13 }) : part("captions", "words", l.phone.caption, { px: 13 }));
   parts.push(part("hero", need.free ? "control" : "explain", l.phone.heroColumn));
@@ -398,8 +398,6 @@ export function phoneTraySheet(room: Rect, things: number): { readonly faces: re
 /** A card of the deck as a tab (the deck's drawer, Ruth's page): its name in two lines at 12 px, its marks. */
 export const DRAWER_TAB = { least: 128, h: 56 } as const;
 
-/** A card of a list that says its words: its least width, and what its name, its words and its sides take. */
-export const SAID_TAB = { least: 250, name: 14, words: 15, side: 8, count: 44 } as const;
 /** What a list says of a card. */
 export type Said = { readonly title: string; readonly text: string };
 

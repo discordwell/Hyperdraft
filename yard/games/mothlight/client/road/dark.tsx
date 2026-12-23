@@ -4,11 +4,16 @@
 import type { CSSProperties, ReactNode } from "react";
 import { useState } from "react";
 import type { CardView } from "../../../../packages/core/src/index.ts";
+import { useStore } from "../../../../packages/shell/src/app/context.tsx";
 import type { DesignBox } from "../../../../packages/shell/src/game.ts";
 import { ActionButton } from "../../../../packages/shell/src/ui/Button.tsx";
 import { Glyph } from "../../../../packages/shell/src/ui/Glyph.tsx";
 import { Card, RulesText } from "../../../../packages/shell/src/ui/card/Card.tsx";
+import { useTip } from "../../../../packages/shell/src/ui/Tip.tsx";
 import { Pile, pilesOf } from "../pages/deck.tsx";
+import { Place as Large, byPlace, placeFit, usePointed } from "../pages/beside.tsx";
+import type { Pointed } from "../pages/beside.tsx";
+import { LIST_LEAST } from "../pages/face.ts";
 import { fitCards } from "../pages/offers.tsx";
 import { faceOf } from "../table.tsx";
 import { Place, Quiet, pictureOf, RelicPicture, useLightOut, wideOf } from "./place.tsx";
@@ -78,27 +83,43 @@ function Burn(props: { readonly choice: AnswerView; readonly cards: readonly Car
   return <PickCard title={`${props.choice.says}: which card?`} cards={props.cards} wide={props.wide} keyFor={uid => answerKey(props.choice.id, uid)} back={props.back} />;
 }
 
-/** Copies of a card stand in one pile, and all of them fit as large as they can be drawn. */
+/** Copies of a card stand in one pile, their words whole, and the one pointed at stands large at the left. */
 export function PickCard(props: { readonly title: ReactNode; /** The fire on the page under this one, in its px: it burns on beside the cards. */ readonly fire?: { readonly x: number; readonly y: number }; readonly cards: readonly CardView[]; readonly wide: number; readonly keyFor: (uid: number) => string; readonly back: () => void }) {
   const { fire } = props, beside = fire === undefined ? 0 : props.wide - fire.x + 140;
-  const piles = pilesOf(props.cards);
-  const { face, size, gap, cols } = fitCards(piles.length, { w: props.wide - 180 - beside, h: ROOM_H }, 1, false);
+  const piles = pilesOf(props.cards), pointed = usePointed(piles[0]?.card.uid ?? null), place = placeFit({ w: props.wide * 0.17, h: ROOM_H }, false);
+  const shown = piles.find(({ card }) => card.uid === pointed.uid)?.card ?? piles[0]?.card;
+  const { face, size, gap, cols } = fitCards(piles.length, { w: props.wide - 180 - beside - place.w - ASIDE, h: ROOM_H }, 1, false);
   const w = Math.round(face.w * Math.min(1.12, size)), h = Math.round((w * face.h) / face.w);
   return (
-    <div style={{ position: "absolute", inset: 0, background: fire === undefined ? night(0.9) : `radial-gradient(circle at ${fire.x}px ${fire.y}px, transparent 90px, ${night(0.9)} 330px)`, display: "flex", flexDirection: "column", alignItems: "center", gap: 18, padding: `40px ${60 + beside}px 34px 60px`, animation: "road-in .2s both" }}>
+    <div style={{ position: "absolute", inset: 0, background: fire === undefined ? night(0.9) : `radial-gradient(circle at ${fire.x}px ${fire.y}px, transparent 90px, ${night(0.9)} 330px)`, display: "flex", flexDirection: "column", alignItems: "center", gap: 18, padding: `${TITLE}px ${60 + beside}px 34px 60px`, animation: "road-in .2s both" }}>
       <h2 className="display" style={{ margin: 0, fontSize: 38, lineHeight: "46px" }}>{props.title}</h2>
-      <div data-zone="burn" style={{ flex: 1, minHeight: 0, overflowY: "auto", display: "flex", flexWrap: "wrap", gap, justifyContent: "center", alignContent: "safe center", width: cols * (w + gap) - gap + 42, padding: "16px 20px" }}>
+      <div style={{ flex: 1, minHeight: 0, display: "flex", alignItems: "center", gap: ASIDE }}>
+      {shown !== undefined && <Large of={{ now: faceOf(shown) }} fit={place} box={pointed.box} />}
+      <div data-zone="burn" className="pick-list" style={{ maxHeight: "100%", boxSizing: "border-box", overflowY: "auto", display: "flex", flexWrap: "wrap", gap, justifyContent: "center", alignContent: "safe center", width: cols * (w + gap) - gap + 42, padding: "16px 20px 30px" }}>
         {piles.map(({ card, uids }) => (
           <Pile key={card.uid} of={uids.length}>
-            <ActionButton actionKey={props.keyFor(card.uid)} className="road-pick" style={{ position: "relative", display: "block" }} moveOn="answer">
-              <span className="road-thing" style={{ display: "block" }}><Card face={faceOf(card)} w={w} h={h} zone="burn" tips /></span>
-            </ActionButton>
+            <Picked card={card} w={w} h={h} k={props.keyFor(card.uid)} at={pointed} />
           </Pile>
         ))}
+      </div>
       </div>
       <Quiet name="Back" control="back" onClick={props.back} />
     </div>
   );
 }
+function Picked({ card, w, h, k, at }: { readonly card: CardView; readonly w: number; readonly h: number; readonly k: string; readonly at: Pointed }) {
+  const store = useStore(), face = faceOf(card), tip = useTip({ title: store.nameOf(k) ?? face.title, line: face.text, held: "" }, byPlace(at));
+  return (
+    <div {...at.on(card.uid)}>
+      <ActionButton actionKey={k} className="road-pick" tip={tip} style={{ position: "relative", display: "block" }} moveOn="answer">
+        <span className="road-thing" style={{ display: "block" }}><Card face={face} w={w} h={h} zone="burn" textLeast={LIST_LEAST} /></span>
+      </ActionButton>
+    </div>
+  );
+}
+/** Between the card that stands large and the list. */
+const ASIDE = 44;
+/** Where the page's line stands: under the relics on their line, which hang to 66. */
+const TITLE = 74;
 /** What is left for the cards between the page's line and its way back. */
-const ROOM_H = 898 - 40 - 46 - 18 - 18 - 52 - 34 - 32;
+const ROOM_H = 898 - TITLE - 46 - 18 - 18 - 52 - 34 - 32;

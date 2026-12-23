@@ -53,7 +53,8 @@ const PERSON = (x: number, s: number): string => `${ellipse(x, 8.2 * s + (1 - s)
 export const glyphs: Readonly<Record<GlyphName, { readonly svg: string; readonly title: string }>> = {
   // ---- the run bar and the piles ----
   health: { svg: inked("M9 3h6v6h6v6h-6v6H9v-6H3V9h6Z", PALETTE.green), title: "Health" },
-  prize: { svg: [17.2, 12.6, 8].map((y) => inked(ellipse(12, y, 8, 3.2), PALETTE.steel)).join(""), title: "Prize money" },
+  // One coin from the front. As asked, 2026-12-23: three discs on each other were not read as money.
+  prize: { svg: inked(ellipse(12, 12, 9.2, 9.2), PALETTE.steel, 1.8) + line("M15 9.2c-.5-1.3-1.6-1.9-3-1.9-1.8 0-3 .9-3 2.3 0 3 6 1.7 6 4.8 0 1.4-1.2 2.3-3 2.3-1.5 0-2.6-.6-3.1-1.9", 1.9) + line("M12 5.4v13.2", 1.6), title: "Prize money" },
   trophy: {
     svg: inked("M7 3.5h10v4.5a5 5 0 0 1-10 0Z", PALETTE.steel) + line("M7 5H4.5a2.6 2.6 0 0 0 2.6 4M17 5h2.5a2.6 2.6 0 0 1-2.6 4", 1.6) + line("M12 13v4", 2) + inked("M7.5 17.5h9V21h-9Z", PALETTE.steel) + inked("M12 14.6l-3 2.2v-3.2ZM12 14.6l3 2.2v-3.2Z", PALETTE.pink, 1),
     title: "Trophies",

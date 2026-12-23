@@ -1,0 +1,43 @@
+// The window the game's page runs in, as the shell's side knows it (play.tsx opens it, menu.tsx asks it for its pages).
+
+import type { Settings } from "../../../packages/shell/src/game.ts";
+import type { Run } from "../play/run/road.mjs";
+
+/** What a player sets for the page: how loud she is and how loud the room round her, 0 to 1, and whether a turn plays quicker. */
+export type Tuned = { readonly ship: number; readonly room: number; readonly quick: boolean };
+/** The shell keeps it, under its own names. */
+export const tunedOf = ({ effects, music, speed }: Settings): Tuned => ({ ship: effects, room: music, quick: speed !== "normal" });
+
+/** What the page may ask of whoever holds the run (play/grid/board/road.js, `table.host`). */
+export type Host = {
+  /** The run as it is held now. */
+  run(): Run;
+  /** One key played, once: the run after it, or null where it was refused. */
+  step(key: string): Run | null;
+  undo(): boolean;
+  /** The next run, as hard as this one. */
+  again(): void;
+  menu(): void;
+  /** Whether sound is on; and the page's own key for it. */
+  loud(): boolean;
+  sound(on: boolean): void;
+  tuned(): Tuned;
+  /** The run that waits behind Continue while the title stands, or null. */
+  saved(): Run | null;
+  /** Whether the title stands: no run is open. */
+  front(): boolean;
+  /** The first page is drawn, and the picture of it may go. */
+  stands(): void;
+};
+
+/** What the shell asks of the page. `goesOn`: from the first page into the run; it is there once the first page is drawn. */
+export type Table = { readonly road: { back(): boolean } | null; hear(on: boolean): void; tune(is: Tuned): void; pressed(): void; /** a press beside the page that met no button: she may be heard from now on */ wakes(): void; /** the pointer has come onto a button beside the page */ pointed(): void; how(): void; lesson: (() => void) | null; goesOn?: () => void };
+/** steel: the address of the script that makes its sound beside it (play/grid/her/steel.worker.js). */
+export type PageWindow = Window & { host?: Host & { readonly steel: string }; table?: Table };
+
+let page: PageWindow | null = null;
+export const setPage = (win: PageWindow | null): void => void (page = win);
+/** The page as it stands, for the drawer that opens over it; null before it has come. */
+export const pageNow = (): Table | null => (typeof page?.table?.hear === "function" ? page.table : null); // until its script has run, `table` is the place in the page that is called so (23 December: a press on the title in that moment broke)
+
+export const MENU = "menu";

@@ -2,14 +2,15 @@
 // shell's cinema/later.tsx). Until it is here the title has the city's plate and her own final, and a fight says it is
 // loading.
 //
-// A spot's set (skin/spots/) is a smaller part behind it. The page fetches the sets of the fights the map offers
-// (sets-ahead.ts), so one is here before its fight is; where it is not (a run gone on with), the fight waits for it as it
-// waits for the city, and a set that will not come leaves the fight in its act's own place.
+// A spot's set (skin/spots/) is a smaller part behind it. The page fetches the sets of the first fights with the city
+// (first.ts) and of the fights the map offers (sets-ahead.ts), so one is here before its fight is; where it is not (a run
+// gone on with, a slow line), the page before stays until it is (`fightNeeds`), and a set that will not come leaves the
+// fight in its act's own place.
 
 import { useLayoutEffect } from "react";
 import type { Later, Now } from "../../../../packages/shell/src/app/later.ts";
 import { behind, later, useLater } from "../../../../packages/shell/src/app/later.ts";
-import { unavailable } from "../../../../packages/shell/src/cinema/available.ts";
+import { ownStage, unavailable } from "../../../../packages/shell/src/cinema/available.ts";
 import { laterPicture, laterTheatre } from "../../../../packages/shell/src/cinema/later.tsx";
 import type { StageProps } from "../../../../packages/shell/src/game.ts";
 import type { SpotId } from "../spots.ts";
@@ -36,6 +37,15 @@ export function fetchSets(ids: readonly SpotId[]): void {
   if (ids.length > 0 && !unavailable()) void behind(ids.map(setOf));
 }
 
+/** The sets of these spots, one after another, each once the city is here; whether it came or not. */
+export async function wantSets(ids: readonly SpotId[]): Promise<void> {
+  for (const id of ids) await setOf(id).want();
+}
+
+/** What comes behind the city before anything else does (first.ts). */
+let first: Later<unknown> | null = null;
+export const comesFirst = (part: Later<unknown>): void => void (first = part);
+
 const COMING: Now<never> = { it: null, lost: false };
 const settled = (part: Later<unknown>): boolean => part.now().it !== null || part.now().lost;
 
@@ -55,7 +65,12 @@ function standIn(set: Later<unknown> | null): void {
 /** What a fight is drawn with: the city, and the set of the spot she stands in. */
 const STAGE: Later<City> = {
   now: () => (standing === null || settled(standing) ? CITY.now() : COMING),
-  want: () => CITY.want(),
+  // Asked for in the same breath as the city lands, so nothing of a later minute is fetched between the two.
+  want: () =>
+    CITY.want().then((came) => {
+      if (came && first !== null && !settled(first)) void first.want();
+      return came;
+    }),
   subscribe: (t) => {
     told.add(t);
     const off = CITY.subscribe(t);
@@ -65,6 +80,16 @@ const STAGE: Later<City> = {
     };
   },
 };
+
+/** What a fight at this spot is still waiting for, while it is on its way; null once it can stand there, or where it will not come. */
+export function fightNeeds(spot: SpotId | null): Promise<unknown> | null {
+  if (!ownStage()) return null;
+  if (!settled(CITY)) return STAGE.want();
+  if (spot === null || CITY.now().it?.drawn(spot) !== true) return null;
+  const set = setOf(spot);
+  return settled(set) ? null : set.want();
+}
+
 const NEVER: Later<City> = { now: () => COMING, want: () => Promise.resolve(false), subscribe: () => () => {} };
 
 const Here = laterTheatre(STAGE, (m) => m.Theatre);

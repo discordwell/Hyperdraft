@@ -31,7 +31,7 @@ export const OVER_THE_ROW = 60;
  * How a card stands in its slot. `from`: how many places after the one pointed at (before it: less than 0), null while
  * none is. `up`: it is picked up. `spine`: only a strip of it shows, and its whole face is shown over it instead (`Peek`).
  */
-export function stands(props: { readonly from: number | null; readonly up: boolean; readonly spine: boolean; readonly away: boolean }): CSSProperties {
+export function stands(props: { readonly from: number | null; readonly up: boolean; readonly spine: boolean; readonly away: boolean; /** What the row has right of the card, and how wide it is. */ readonly end?: { readonly room: number; readonly w: number } }): CSSProperties {
   const { from, up, spine } = props;
   const large = from === 0 && !spine;
   const aside = from === null || from === 0 || spine ? 0 : Math.sign(from) * (ASIDE[Math.abs(from)] ?? 0);
@@ -39,7 +39,9 @@ export function stands(props: { readonly from: number | null; readonly up: boole
   return {
     position: "absolute",
     inset: 0,
-    transformOrigin: "50% 100%",
+    // It grows about its middle, and where the row ends sooner than that it grows the other way. Regression (2026-12-23, a
+    // stranger at 1024 by 768): the last card of a hand grew over UNDO.
+    transformOrigin: `${props.end === undefined ? "50%" : `${Math.round(Math.min(props.end.w, Math.max(props.end.w / 2, props.end.w - props.end.room / (LOOKED_AT - 1))))}px`} 100%`,
     transform: move === "" ? "none" : move,
     // The pointer moves among the cards: what a card does under it never moves what the pointer is on.
     transition: `transform ${large || up ? "var(--grab)" : "var(--let-go)"} var(--ride-ease)`,
