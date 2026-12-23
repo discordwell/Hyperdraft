@@ -1596,8 +1596,8 @@ export function judgedSoFar(open: DareView["open"], told: readonly DareTold[]): 
 }
 
 const FORFEIT_CSS = `@keyframes beast-dare-snaps { 0%, 100% { transform: none; } 20% { transform: translateX(-3px) rotate(-3deg); } 60% { transform: translateX(3px) rotate(3deg); } }
-@keyframes beast-dare-left { 45% { transform: none; opacity: 1; } 100% { transform: translate(-9px, 26px) rotate(-24deg); opacity: 0; } }
-@keyframes beast-dare-right { 45% { transform: none; opacity: 1; } 100% { transform: translate(9px, 30px) rotate(28deg); opacity: 0; } }
+@keyframes beast-dare-left { ${(50 * FORFEIT.snaps) / FORFEIT.breaks}% { transform: none; opacity: 1; } 100% { transform: translate(-9px, 26px) rotate(-24deg); opacity: 0; } }
+@keyframes beast-dare-right { ${(50 * FORFEIT.snaps) / FORFEIT.breaks}% { transform: none; opacity: 1; } 100% { transform: translate(9px, 30px) rotate(28deg); opacity: 0; } }
 @keyframes beast-forfeit-goes { 0%, 14% { transform: scale(.5); opacity: 0; } 25% { transform: scale(1); opacity: 1; animation-timing-function: cubic-bezier(.5,0,.8,.6); } 56% { transform: translate(var(--to-x), var(--to-y)) scale(1.7); opacity: 1; } 62%, 86% { transform: translate(var(--to-x), var(--to-y)) scale(1.5); opacity: 1; } 100% { transform: translate(var(--to-x), var(--to-y)) scale(1.5); opacity: 0; } }`;
 /** How long a move of the page's own takes, at the speed the replay plays at. */
 const usePaced = (ms: number): string => `${Math.round(ms * speedFactor[useSnap().shell.settings.speed])}ms`;
