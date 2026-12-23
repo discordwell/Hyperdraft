@@ -361,12 +361,13 @@ function CardChip(props: { readonly card: LineChip; readonly w: number }) {
  */
 export function spotLine(s: LineView["spot"]): string {
   if (s.trick !== null) return `Where this fight is skated. ${s.trick.rule}`;
+  if (s.bare) return "Where this fight is skated. It helps no kind of trick.";
   if (!s.bonus) return "Where this fight is skated. Its bonus is eaten for this fight.";
   const ultimate = s.ultimate ? " The second trick of a kind you play in a turn puts one more of that kind on the bar." : "";
   return `Where this fight is skated. It favours ${s.kinds.map((k) => KIND_NAME[k].many).join(" and ")}. ${s.kinds.map((k) => KIND_FOR[k]).join(" ")}${ultimate}`;
 }
-/** Whether the spot's bonus has been eaten: one with a trick of its own has none to eat. */
-export const spotEaten = (s: LineView["spot"]): boolean => !s.bonus && s.trick === null;
+/** Whether the spot's bonus has been eaten: one with a trick of its own, or bare floor, has none to eat. */
+export const spotEaten = (s: LineView["spot"]): boolean => !s.bonus && s.trick === null && !s.bare;
 
 /** The spot: its shape's symbol and the kinds that count here, the Ultimate bonus where it stands, struck out once eaten. */
 function Spot(props: { readonly line: LineView }) {

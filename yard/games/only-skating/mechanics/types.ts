@@ -373,7 +373,7 @@ export type LineState = {
   wipedOut: boolean;
   deathGrip: { armed: boolean; spent: boolean };
   /** The fight's spot: its shape and kinds, the Ultimate bonus, and whether its bonus still stands (the Teeming eat it). */
-  spot: { readonly shape: SpotShape; readonly kinds: readonly Kind[]; readonly ultimate: boolean; bonus: boolean; trick: SpotNow | null };
+  spot: { readonly shape: SpotShape; readonly kinds: readonly Kind[]; readonly ultimate: boolean; bonus: boolean; /** Bare floor (`CaseLine.bare`): it never had a bonus. */ readonly bare?: true; trick: SpotNow | null };
   /** What the act's spots have left her with (`line/spot-verbs.ts` `mark`): the run keeps it to the act's end. */
   marks: ActMarks;
   /** Her marks (11.4): Grabbed by that foe; Roped and Whistled for her next turn; sand and the Bought's mark on her next landing. */
@@ -764,7 +764,7 @@ export type LineView = {
   /** The next closing-in hit; `anyway`: a landing no longer keeps them off. */
   readonly closing: { readonly turns: number; readonly next: number; readonly anyway: boolean };
   readonly held: number;
-  readonly spot: { readonly shape: SpotShape; readonly kinds: readonly Kind[]; readonly ultimate: boolean; readonly bonus: boolean; /** Whether its kinds count for anything here: its bonus stands, or she holds something that reads them. */ readonly counts: boolean; readonly trick: SpotTrickView | null };
+  readonly spot: { readonly shape: SpotShape; readonly kinds: readonly Kind[]; readonly ultimate: boolean; readonly bonus: boolean; /** Bare floor: neither a bonus nor a trick. */ readonly bare: boolean; /** Whether its kinds count for anything here: its bonus stands, or she holds something that reads them. */ readonly counts: boolean; readonly trick: SpotTrickView | null };
   readonly marks: { readonly grabbedBy: number | null; readonly roped: boolean; readonly whistled: boolean; readonly sand: number; readonly marked: boolean; readonly heckled: boolean };
   /** The Grip it takes to ride on out of a grab. */
   readonly tearGrip: number;

@@ -49,7 +49,7 @@ export function initLine(es: EncSim, kept: LineRun | null = null): LineState {
     noSaves: false,
     wipedOut: false,
     deathGrip: { armed: false, spent: false },
-    spot: { shape: kase.spot, kinds: [...kase.kinds], ultimate, bonus: kase.trick === undefined && kase.bare !== true, trick: spotStarts(kase) },
+    spot: { shape: kase.spot, kinds: [...kase.kinds], ultimate, bonus: kase.trick === undefined && kase.bare !== true, ...(kase.bare === true ? { bare: true as const } : {}), trick: spotStarts(kase) },
     marks: kept?.marks?.act === es.run.act ? kept.marks : { act: es.run.act, of: {} },
     grabbedBy: null,
     roped: false,
