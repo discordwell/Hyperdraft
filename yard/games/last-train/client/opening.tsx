@@ -40,8 +40,9 @@ export const PAGES: readonly Page[] = [
     // 2026-12-23, the owner's wording on the sign and the doors: keep it.
     shows: "The Devil's desk under a big sign: LOSERTOWN. On the doors: return to middle school, fired on the first day, 40 and single. Daisy stands before him.",
     breaks: ["And so you were sent"],
-    desk: { keeps: [0.9, 0.5], told: { x: 48 / 1728, y: 40, px: 60 }, said: [{ mouth: [0.822, 0.553], side: "right", toward: "right", along: 18, w: 272, lines: ["Now, what am I"] }] },
-    phone: { keeps: [0.9, 0.45], told: { x: 18 / 844, y: 14, px: 28 }, said: [{ mouth: [0.822, 0.553], side: "right", toward: "right", along: 9, w: 144, lines: ["Now, what am I"] }] },
+    // Under his hat's brim, clear of the doors' signs and of who waits; of the sign that is out it leaves the most.
+    desk: { keeps: [0.9, 0.5], told: { x: 48 / 1728, y: 40, px: 60 }, said: [{ mouth: [0.812, 0.503], side: "right", toward: "right", along: 18, w: 206, lines: ["Now, what am I", "going to do"] }] },
+    phone: { keeps: [0.9, 0.37], told: { x: 18 / 844, y: 14, px: 28 }, said: [{ mouth: [0.812, 0.503], side: "right", toward: "right", along: 9, w: 110, lines: ["Now, what am I", "going to do"] }] },
   },
   {
     shows: "Daisy in the cab of a steam engine under way, and the Devil riding beside it with a hand to his hat.",
