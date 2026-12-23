@@ -307,6 +307,12 @@ export function movesLine(m: MovesView): string {
   return `Moves: ${opener.length === 0 ? "" : `${opener.join(", ")} once, then `}${rest}${tail}`;
 }
 
+/** What your next turn finds gone, where it is not the hits past Block alone: Bleeding a move lays on you, a price of the turn, less what heals you (Mothlight's lead, 2026-12-23: 32 said, 34 lost). */
+function lostInAll(v: EncounterView, w: Words): string {
+  const { lost, afterBlock, unknown } = v.incoming;
+  return lost === afterBlock || lost < 0 ? "" : `; ${unknown.length > 0 ? "at least " : ""}${lost} ${heroHealthWord(w)} lost by your next turn`;
+}
+
 /** " (18 from the Lit Stick in your hand)": what of the coming hits your own hand does as the turn ends; "" with none. */
 function fromHand(v: EncounterView): string {
   const from = v.incoming.fromHand ?? [];
@@ -393,7 +399,7 @@ function encounter(v: EncounterView, flagMeanings: Readonly<Record<string, strin
   });
   const unnamed = hidden.length > named.length ? ", and what the hidden intents bring" : "";
   // Without Block the sum of the foes' numbers is nobody's: the module's lines say what will reach the hero.
-  if (uses("block")) lines.push(allHidden && v.enemies.length > 0 && named.length === 0 ? "Incoming: unknown, enemy intents are hidden" : `Incoming: ${v.incoming.total}${fromHand(v)}, ${v.incoming.afterBlock} ${w.incomingAfter ?? "after Block"}${plainEnd === null ? "" : ` ${plainEnd}`}${named.length === 0 ? "" : `; ${named.join("; ")}`}${unnamed}`);
+  if (uses("block")) lines.push(allHidden && v.enemies.length > 0 && named.length === 0 ? "Incoming: unknown, enemy intents are hidden" : `Incoming: ${v.incoming.total}${fromHand(v)}, ${v.incoming.afterBlock} ${w.incomingAfter ?? "after Block"}${plainEnd === null ? "" : ` ${plainEnd}`}${named.length === 0 ? "" : `; ${named.join("; ")}`}${unnamed}${plainEnd === null ? lostInAll(v, w) : ""}`);
   // Each module's own lines (core mechanic.ts narrate), as the observation carries them.
   for (const l of v.mechLines ?? []) lines.push(l);
   if (v.job !== undefined) lines.push(`${v.job.name}. ${v.job.says}`);

@@ -395,3 +395,14 @@ describe("what the step's own events name", () => {
     expect(lines.join("\n")).toContain(cardLabel(shown));
   });
 });
+
+describe("what your next turn finds gone (Mothlight's lead, 2026-12-23: 32 said, 34 lost)", () => {
+  it("is said after Incoming where it is not the hits past Block alone, at least so much where something is hidden", () => {
+    const said = (lost: number, unknown: readonly unknown[] = []) => {
+      const o = fight({ heroHealth: "health" }) as Observation & { screen: EncounterView };
+      Object.assign(o.screen.incoming, { lost, unknown });
+      return renderObservation(o).split("\n").find((l) => l.startsWith("Incoming:"));
+    };
+    expect([said(3), said(5), said(5, [{}])]).toEqual(["Incoming: 3, 3 after Block", "Incoming: 3, 3 after Block; 5 health lost by your next turn", "Incoming: 3, 3 after Block; at least 5 health lost by your next turn"]);
+  });
+});
