@@ -3,6 +3,7 @@
 // table (beats.tsx) hands these events here and answers everything else itself.
 
 import type { GameEvent } from "../../../packages/core/src/index.ts";
+import { LAST_STOP } from "../../../packages/core/src/index.ts";
 import type { Beat, Cue, CueTable } from "../../../packages/shell/src/game.ts";
 import { PACE } from "./pace.ts";
 import type { Shape, SkateObs } from "./shape.tsx";
@@ -22,16 +23,22 @@ export function offTo(was: SkateObs | null, is: SkateObs | null): string | null 
   return to === (was.run.map?.at ?? null) ? null : to;
 }
 
+/** Whether she is off to the boss of the act: that way has a length of its own (turns.ts `GATE`). */
+const toGate = (at: At): boolean => {
+  const to = offTo(at.before ?? null, at.obs);
+  return to !== null && at.obs?.run.map?.stops.find((s) => s.id === to)?.kind === LAST_STOP;
+};
+
 /** What is told before a step's events. */
 export const waysPanels: CueTable<Shape>["panels"] = (step) => (step.action.t === "travel" && offTo(step.before, step.after) !== null ? [RIDE] : []);
 
 /** What she stands still for with motion off, ms: she is there at once, and it is seen that she is; nothing else moves, so nothing is waited for. */
-const STILL = { ride: PACE.way, card: 0, part: 0 } as const;
+const STILL = { ride: PACE.way, gate: PACE.way, card: 0, part: 0 } as const;
 const holds = (what: keyof typeof HOLDS, at: At): Beat => ({ beat: "hold", ms: (at.level === "off" ? STILL : HOLDS)[what], press: "ends" });
 
 /** She rides there (ride.tsx), and the page opens as she stops in the ring. */
 export const panelBeats = (cue: Extract<Cue<GameEvent>, { readonly t: "panel" }>, at: At): readonly Beat[] =>
-  cue.panel !== RIDE ? [] : cue.edge === "start" ? [holds("ride", at)] : [{ beat: "cut" }];
+  cue.panel !== RIDE ? [] : cue.edge === "start" ? [holds(toGate(at) ? "gate" : "ride", at)] : [{ beat: "cut" }];
 
 /** What of the log is `waysBeats`' wherever it stands, and what is only outside a fight. */
 const TURNS = ["day", "encounterStarted", "runEnded"] as const;

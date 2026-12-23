@@ -4,6 +4,7 @@
 import { box, cord, egg, loft, mesh, plate, ring, rod, type Pt } from '../materials.ts';
 import { P } from '../palette.ts';
 import { pierced, spoked } from '../citykit.ts';
+import { turned } from '../front-parts.ts';
 import type { Kit, SpotSet } from '../spot.ts';
 import * as T from 'three';
 
@@ -32,6 +33,8 @@ const set: SpotSet = {
     box(post, P.stone, 0, 0, 0, 250, 56, 190); box(post, P.pewter, 0, 30, 0, 230, 9, 176); box(post, P.stone, 0, -34, 10, 310, 40, 230);
     loft(post, P.bark, [[30, 46, 46], [120, 34, 34], [520, 27, 27]], .7); for (const h of [66, 210, 390]) loft(post, P.iron, [[h-8, 42-h*.026, 42-h*.026], [h+8, 42-h*.026, 42-h*.026]], .7);
     plate(post, P.brass, [[-52, 506], [0, 420], [52, 506], [40, 508], [0, 444], [-40, 508]], 40, 5, 0); // the scale of it, an arc with one honest mark
+    // The dial of it, under the arc, with nothing written on it: it says what the man with the key says.
+    const dial = new T.Group(); dial.position.set(0, 366, 40); dial.rotation.x = Math.PI/2; post.add(dial); turned(dial, P.iron, [[78, -14], [78, 6], [70, 6], [70, 2], [0, 2]], 30); turned(dial, P.brass, [[80, -4], [82, 4], [80, 8], [76, 8]], 30);
     const beam = k.part(post, 0, 528, 34), ARM = 262;
     plate(beam, P.iron, [[-ARM-14, -8], [-ARM-14, 10], [-90, 24], [0, 40], [90, 24], [ARM+14, 10], [ARM+14, -8], [90, -10], [0, -20], [-90, -10]], -12, 24, 2);
     plate(beam, P.rubbed, [[-ARM, -1], [-90, 12], [0, 24], [90, 12], [ARM, -1], [90, 4], [0, 4], [-90, 4]], 14, 3, 0);

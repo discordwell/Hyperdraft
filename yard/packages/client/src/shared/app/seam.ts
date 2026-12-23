@@ -16,6 +16,15 @@ export type CutsceneId = `${number}-${"closing" | "opening"}` | "ending";
 /** A cutscene as it plays: its pictures in order and the one on screen (`at`); `act` grades its art. */
 export type Cutscene = { readonly id: CutsceneId; readonly act: number; readonly panels: readonly EndingPanel[]; readonly at: number };
 
+/** The pictures of a scene as a profile keeps them: the same painting closes one act and ends the run with other words on it. */
+export const scenePictures = (c: Cutscene): readonly string[] => c.panels.map((p) => `${c.id}/${p.panel}`);
+
+/** A scene with a picture this profile has not seen, or null: seen once, it is the notebook's to play again (or Settings' PROLOGUE's). */
+const fresh = (c: Cutscene | null, seen: ReadonlySet<string>): Cutscene | null => (c !== null && scenePictures(c).some((p) => !seen.has(p)) ? c : null);
+
+/** A seam without the scenes this profile has seen: the close, the heal and the act's card are this run's own, and stay. */
+export const withoutSeen = (plan: SeamPlan, seen: ReadonlySet<string>): SeamPlan => ({ ...plan, closing: fresh(plan.closing, seen), opening: fresh(plan.opening, seen) });
+
 /** The seam's beats, in rule 186's order; the act's day 1 follows the last. */
 export type SeamPhase = "close" | "closing" | "heal" | "act" | "opening";
 

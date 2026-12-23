@@ -73,6 +73,7 @@ const about = (es: EncSim, s: S, e: EnemyState, mine: Own, cracked = es.enc.play
     const { n, times } = hitsOf(es, s, { ...e, enemy: def.id, statuses: byNextTurn(es, e) }, first, crackedNext(es), kept);
     return { name: def.pattern.actions.find((x) => (x.id as string) === first)!.name, n, times };
   },
+  turnsTo: (id, move) => ((as: EnemyState) => hitsOf(es, s, as, move, cracked, fresh(es, as)))({ ...e, enemy: id as EnemyId, statuses: Object.fromEntries(Object.keys(e.statuses).map((k) => [k, 0])) as unknown as EnemyState["statuses"] }),
   after: (id) => comingAfter(es, s, { ...e, enemy: id as EnemyId }),
   blowOf: (e) => { const move = shows(e); return move === null ? 0 : hitsOf(es, s, e, move).n; },
 });
