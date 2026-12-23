@@ -68,29 +68,29 @@ export const beasts1: EnemyDef[] = [
 
   // ---- hard ----
   beast("antlion", "Ant-lion", {
-    hp: 175, role: "elite",
+    hp: 190, role: "elite",
     moves: [move("sand", "Flings sand", "earth", strikes(12))],
     put: [move("jaws", "Jaws", "hook", strikes(44))],
     rules: [{ is: "pit", from: 1, deep: 3, more: 2, sand: 2, bite: 44 }],
   }),
   beast("slater", "The Slater", {
-    hp: 150, role: "elite",
+    hp: 180, role: "elite",
     moves: [
-      move("back", "Casts the back half", "club", strikes(12), does("back", 0)), move("front", "Casts the front half", "club", strikes(12), does("front", 0)),
-      move("grows", "Grows plate", null, plates(25)), move("leans", "Leans on you", "club", strikes(16)),
+      move("back", "Casts the back half", "club", strikes(14), does("back", 0)), move("front", "Casts the front half", "club", strikes(14), does("front", 0)),
+      move("grows", "Grows plate", null, plates(25)), move("leans", "Leans on you", "club", strikes(19)),
     ],
-    lunge: move("lunge", "Walks over you", "club", strikes(16)),
+    lunge: move("lunge", "Walks over you", "club", strikes(19)),
     rules: [{ is: "halves", wears: 30 }],
   }),
   beast("annis", "Annis Thrupp", {
-    hp: 120, role: "elite",
+    hp: 145, role: "elite",
     moves: [
-      move("wedge", "Wedge", "hatchet", strikes(6), cracks(2)), move("mallet", "Mallet", "club", strikes(23)),
-      move("pulls", "Pulls a plate off", null, does("strips", 10)), move("crusher", "Crusher", "club", strikes(11)),
+      move("wedge", "Wedge", "hatchet", strikes(7), cracks(2)), move("mallet", "Mallet", "club", strikes(26)),
+      move("pulls", "Pulls a plate off", null, does("strips", 10)), move("crusher", "Crusher", "club", strikes(13)),
     ],
     put: [
-      move("cutter", "Cutter", "knife", strikes(4, 3)), move("waits", "Waits for you to put something on", null, grows(3)),
-      move("cutter2", "Cutter", "knife", strikes(5, 4)), move("kicks", "Kicks your legs away", "club", strikes(14), does("trips", 1)),
+      move("cutter", "Cutter", "knife", strikes(5, 3)), move("waits", "Waits for you to put something on", null, grows(3)),
+      move("cutter2", "Cutter", "knife", strikes(6, 4)), move("kicks", "Kicks your legs away", "club", strikes(16), does("trips", 1)),
     ],
     rules: [{ is: "either", soft: { crusher: "cutter", wedge: "waits", mallet: "cutter2", pulls: "kicks" } }],
     grows: { crusher: 2, wedge: 2, mallet: 2, cutter: 1, cutter2: 1, kicks: 2 },
@@ -98,7 +98,7 @@ export const beasts1: EnemyDef[] = [
 
   // ---- bosses ----
   beast("stag", "The Stag", {
-    hp: 280, role: "boss",
+    hp: 310, role: "boss",
     moves: [
       move("shoulders", "Shoulders you", "club", strikes(14)), move("under", "Gets its horns under you", null, winds()),
       move("throws", "Throws you", "hook", fall()), move("lands", "Comes down on you", "club", strikes(15, 2)),
@@ -107,14 +107,14 @@ export const beasts1: EnemyDef[] = [
     rules: [{ is: "throws" }], grows: { shoulders: 5, lands: 3, lunge: 4 },
   }),
   beast("wallfish", "The Wallfish", {
-    hp: 260, role: "boss",
+    hp: 285, role: "boss",
     moves: [move("rasps", "Rasps", "bite", strikes(14)), move("draws", "Draws back the dart", null, winds()), move("dart", "Dart", "knife", strikes(31)), move("rolls", "Rolls over you", "club", strikes(18))],
     put: [move("shut", "Behind its door", null, does("shut", 14)), move("out", "Comes out", null, does("out", 0))],
     lunge: move("lunge", "Rears and drops", "club", strikes(20)),
     rules: [{ is: "rasps", on: "rasps" }, { is: "lid", shell: 55, heals: 14, then: "dart" }], grows: { rasps: 5, dart: 5, rolls: 5, lunge: 4 }, blind: ["shut", "out"],
   }),
   beast("hornet", "The Hornet", {
-    hp: 225, role: "boss",
+    hp: 250, role: "boss",
     moves: [move("bites", "Bites", "bite", strikes(5, 3)), move("circles", "Circles", null, winds()), move("sting", "Sting", "knife", strikes(21)), move("worries", "Bites", "bite", strikes(5, 4))],
     put: [move("carries", "Carries you off", "reach", strikes(14), past(24))],
     lunge: move("lunge", "Darts in", "bite", strikes(10, 2)),
