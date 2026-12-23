@@ -21,7 +21,10 @@ const HOME_MS = 150;
 const WIDER = 1.3; // so much wider than the card its words may be
 const READABLE = 190; // px: a card with its words printed on it can be read from this width on
 
-export const wayOf = (at: HTMLElement | null | undefined): Way => (at?.matches('.t-hand-card') ? 'hand' : at?.dataset.look !== undefined || at?.closest('.t-choice, .t-sheet') ? 'row' : 'table');
+const drawn = (at: HTMLElement) => !!at.querySelector('img, canvas, svg');
+/** A place or a sign on the board that has words but no picture of its own (a couch, a score) is a thing on the table, not one of a row. */
+const sign = (at: HTMLElement) => at.dataset.look !== undefined && !!at.closest('.t-board') && !at.closest('.t-choice, .t-sheet') && !drawn(at);
+export const wayOf = (at: HTMLElement | null | undefined): Way => (at?.matches('.t-hand-card') ? 'hand' : at && !sign(at) && (at.dataset.look !== undefined || at.closest('.t-choice, .t-sheet')) ? 'row' : 'table');
 
 /** What of a card is told in words: whatever its face does not say itself. Nothing at all: null. */
 export interface Told {
@@ -96,10 +99,12 @@ function Reads() {
   const card = id === null ? undefined : find(id) ?? [...table.steps].reverse().find((s) => id in s.board.cards)?.board.cards[id];
   const at = id === null ? null : looking?.at?.isConnected ? looking.at : el(thing(id));
   const way = wayOf(at);
-  /** Whether it is held up large, or stays what it is where it lies. A board marks with `data-small` what is too small there to tell anything. */
+  /** Whether it is held up large, or stays what it is where it lies. A board marks with `data-small` what is too small there to tell anything, and with "no" what its picture tells nothing of. */
   const up = useMemo(() => {
     const r = at?.getBoundingClientRect();
-    return !r?.width || way === 'hand' || small(r) || at!.dataset.small !== undefined || (at!.dataset.look !== undefined && !at!.querySelector('img, canvas, svg')) || (way === 'row' && (pinned || (r.width < READABLE && !!card && game.says!(card, 'row').includes('text'))));
+    if (!at || !r?.width || way === 'hand') return true;
+    if (at.dataset.small === 'no' || sign(at)) return false;
+    return small(r) || at.dataset.small !== undefined || (at.dataset.look !== undefined && !drawn(at)) || (way === 'row' && (pinned || (r.width < READABLE && !!card && game.says!(card, 'row').includes('text'))));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [at, way, pinned]);
   useEffect(() => setAsked([]), [id]);
