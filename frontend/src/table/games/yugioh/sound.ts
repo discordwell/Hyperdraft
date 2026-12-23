@@ -290,6 +290,17 @@ const voices = {
     rush(s, 0, 1, 1500, 180, 0.8, 0.5);
     thud(s, 1.04, 82, 0.4, 1);
   }, 1),
+  /** One is torn out of its hollow and drawn into an eye, which shuts on it at 0.44 s and swallows (maw.ts). */
+  swallow: voice(900, -2, (s) => {
+    clack(s, 0, 210, 0.7, 104);
+    drag(s, 0, 0.17, 240, 520, 1);
+    rush(s, 0.13, 0.31, 1700, 260, 1, 0.75);
+    s.tone({ type: 'triangle', freq: 330, to: 92, at: 0.13, dur: 0.33, attack: 0.1, peak: 0.36 });
+    clack(s, 0.44, 300, 0.9);
+    thud(s, 0.44, 96, 0.26, 1);
+    for (const [at, f] of [[0.53, 250], [0.61, 180]] as const) bubble(s, at, f, 0.55); // and down it goes
+    thud(s, 0.62, 78, 0.22, 0.6);
+  }, 2),
   bolts: voice(620, -2, (s) => {
     for (const at of [0, 0.09, 0.2]) {
       s.grains({ at, span: 0.12, count: 16, dur: [0.002, 0.008], freq: [1700, 5600], q: 0.8, db: [-12, 0], accel: 0.8 });
@@ -340,7 +351,7 @@ function hears({ is, step, beat, after, before, usual }: Moment<DuelBoard>): Cue
     case 'play': return [{ voice: card?.kind === 'trap' ? 'trap' : 'spell' }];
     case 'answer': return [{ voice: card?.kind === 'spell' ? 'spell' : 'trap' }];
     case 'use': return [{ voice: 'spell', gain: -4 }];
-    case 'works': return null; // heard as it goes off (Blow.tsx)
+    case 'works': case 'swallow': return null; // heard as it goes off (Blow.tsx, maw.ts)
     case 'negate': case 'nothing': return [{ voice: 'undone' }];
     case 'guess': return null; // Guessed says it, with the stamp
     case 'up': return [{ voice: 'turnup' }];

@@ -8,8 +8,8 @@
 import { lazy, Suspense, useEffect, useLayoutEffect, useRef } from 'react';
 import { BrowserRouter, Navigate, Routes, Route, useLocation, useNavigationType } from 'react-router-dom';
 import { anewIfOld, late } from './anew';
-import { CardShelfPage, OlderBoardsPage, ShelfPage } from './shelf/Shelf';
-import { DOOR, DRAFT, OLDER, ROGUELIKE, doorOf } from './routes';
+import { CardShelfPage, ShelfPage } from './shelf/Shelf';
+import { DOOR, DRAFT, ROGUELIKE, doorOf } from './routes';
 import { bring, bringGames, broughtOf } from './table/ahead';
 import { table } from './table/api';
 import { dressed } from './table/dress';
@@ -110,8 +110,9 @@ export function App() {
         <Routes>
           <Route path={DOOR} element={<ShelfPage />} />
           <Route path={DRAFT} element={<CardShelfPage />} />
-          <Route path={OLDER} element={<OlderBoardsPage />} />
           <Route path={`${DRAFT}/:game/wiki`} element={<DraftWiki />} />
+          {/* The games without a new board were listed here. */}
+          <Route path="/draft/older" element={<Navigate to={DRAFT} replace />} />
           <Route path={`${DRAFT}/:game`} element={<CardGameDoor />} />
           <Route path={`${DRAFT}/:game/run/:runId`} element={<CardGameRun />} />
           <Route path="/play/:matchId" element={<CardGameMatch />} />
