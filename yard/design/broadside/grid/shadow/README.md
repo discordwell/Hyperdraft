@@ -119,6 +119,8 @@ A Chaser that is there from the start costs 3 in every fight, whatever is done. 
 | This turn only | 8 | 27 | 3.7 |
 | PARK | 0 | 2 | |
 
+Those are the roads with the eight old cards. With the nine new ones in the offers, and a Chaser at each last fight, three turns ahead opens the wall on 86 of 100 (90 roads, 23 December): a full side 77, small ships 90, under her 90. She comes there with 4.6 districts, 14.7 cards, 1.6 of them drilled, and pays 1.6 in a fight, 4.2 in a hard one, 6.7 at the wall. On 60 other roads the full side won 92 with the old cards and 80 with old and new, so its new cards are the weaker choice.
+
 - **What it costs her.** Three turns ahead pays 1.8 in a fight, 3.7 in a hard one and 6.1 at the wall. A road has 3.4 fights, 1.4 hard ones and the last. She begins a fight with 9 to 11 districts all the way, because quiet water and the crew mend what a fight took.
 - **Where the others end.** Nearly all at the wall: 10 of 100 for three turns ahead and 24 for two. Whoever looks at this turn only is lost anywhere, 9 at the first stop already.
 - **The three plans.** A full side 93, small ships 80 to 87, under her 80 to 83.
