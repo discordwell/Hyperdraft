@@ -49,7 +49,10 @@ class Param {
   }
   /** When it was last sent to nothing. */
   silencedAt: number | null = null;
+  /** The least it was ever sent to on its way somewhere else. */
+  least = Infinity;
   setTargetAtTime(v: number, at = 0, tc = 0): this {
+    this.least = Math.min(this.least, v);
     if (v === 0) this.silencedAt = at;
     return this.ask("target", v, at, tc);
   }
@@ -230,6 +233,13 @@ export class RecordingWorld implements AudioWorld {
   bedLevel(bed: DrawnBed, t?: number): number {
     const b = this.bedNodes.find((x) => !x.stopped && x.what === bed);
     return b === undefined || this.out === null ? 0 : levelTo(b.node, this.out, t);
+  }
+
+  /** How low a bed heard now was ever made to stand under a sound, as a share of itself: 1 for never. */
+  bedSank(bed: DrawnBed): number {
+    let least = 1;
+    for (let at: Node | undefined = this.bedNodes.find((x) => !x.stopped && x.what === bed)?.node; at !== undefined; at = at.outs[0]) least = Math.min(least, at.gain?.least ?? 1);
+    return least;
   }
 
   /** The beds heard now: a drawn bed's object, or a file bed's address. */

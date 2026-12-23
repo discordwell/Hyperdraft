@@ -1547,6 +1547,16 @@ export type Touch = "over" | "press" | "lift" | "back" | "refused";
  */
 export type Touched = { readonly kind: "control" | "card"; readonly id: string; readonly zone?: string };
 
+/** The page's beds in the game's own hand, for a game that plays some of its sounds itself (`GameAudio.bedHand`). */
+export type BedHand = {
+  /** They give way under a sound of its own, as `SoundAsk.dip` has them do: so many dB, `after` ms from now, and back by themselves. */
+  sink(dB: number, after?: number): void;
+  /** They are over, whatever plays gone within `over` ms, and not begun again for as long as the page asks for them. Any other begins as ever. */
+  end(over: number): void;
+  /** They are not over after all, for what ended them was taken back: they begin again. */
+  again(): void;
+};
+
 /**
  * What a game gives the shell to be heard (asks G5-shell-plays, G5-shell-audio-shape): its sounds and beds, its mix,
  * and the rules that choose them. A cue of an event plays the sound `event` names for the event's own values; where it
@@ -1602,6 +1612,8 @@ export type GameAudio<G extends GameShape = GameShape> = {
    * that takes no press now, or a card let go where it cannot go. What an action then does is heard by its cues.
    */
   touch?(what: Touch, on: Touched): SoundAsk | null;
+  /** Given once, as the game's sound is installed, to a game whose own board says when the beds give way or are over. */
+  bedHand?(hand: BedHand): void;
   /**
    * Draws the page's drawn beds and the interface's sounds before the first press, once the page waits for none of its
    * pictures, so that press neither stalls nor waits. Absent: all is drawn from the first press on.
