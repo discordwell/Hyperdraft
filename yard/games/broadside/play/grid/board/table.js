@@ -70,7 +70,8 @@ export function mountTable(root, toy, words = {}, given = {}) {
   let mind = null // the captain on the other side orders first: his orders, while he thinks. `options.captain(state)` gives their key, or the rules have one of their own
   function thinks() {
     if (rules.over(S) || !V.waits) return null
-    const at = S; return mind = Promise.resolve(guide?.his?.(at) ?? options.captain?.(at) ?? 'his').then((key) => { if (S !== at) return null; mind = null; if (road && !road.plays(key)) return null; const before = bodies(V), { state, events } = rules.step(S, key); S = state; if (!guide) tape.push({ key, state }); refresh(); return { before, events } })
+    const at = S, ask = async () => guide?.his?.(at) ?? options.captain?.(at) ?? 'his', orders = (key) => { if (S !== at) return null; const { state, events } = rules.step(S, key); mind = null; if (road && !road.plays(key)) return null; const before = bodies(V); S = state; if (!guide) tape.push({ key, state }); refresh(); return { before, events } }
+    return mind = ask().then(orders).catch((e) => { wrong(e); return orders('his') }).catch(() => orders('his:')) // whatever goes wrong in his head, he answers: then with the orders the rules have for him, and at worst with none
   }
   /** With six sides the camera stands as near to her as whoever sails against her lets it: at the beginning of a turn the picture holds every one of them, where each goes next, and her own course for two turns. It
    *  moves while a turn plays, and stands while somebody thinks. (Asked for on 2026-12-22: "she is small there … make her as large as the game allows".) */
@@ -143,12 +144,15 @@ export function mountTable(root, toy, words = {}, given = {}) {
       ...(q.cells ?? []).map((c) => ({ key: `${K}c${c[0]},${c[1]}`, place: true, cells: [c], pts: [at(c)] })),
     ].filter(may)
   }
+  /** Something went wrong that the match can go on without: it is told where faults are told. */
+  const wrong = (e) => (globalThis.reportError ?? console.error)(e)
   /** Plays what happened. A new END cuts short what is still playing; anything else waits its turn behind it. */
   let last = Promise.resolve(), plays = 0
   function show(events, before, end) {
     const mine = end ? ++film : film, live = () => mine === film
     if (end) { sc.settle(before); last = Promise.resolve() }
-    plays++; last = last.then(() => (live() ? sc.run(acts(events, before).map((a) => (end ? a : { ...a, sent: true })), land, live) : null)).then(async () => { const said = end ? await mind : null; plays--; if (!live()) return; if (said?.events.length) await sc.run(acts(said.events, said.before).map((a) => ({ ...a, sent: true })), land, live); if (!live()) return; if (end) { frame(V, F, 0.9, true); await sc.arrived(); if (!live()) return } if (end || !busy) finish(end) })
+    const told = async (events, before, sent) => { try { await sc.run(acts(events, before).map((a) => (sent ? { ...a, sent } : a)), land, live) } catch (e) { wrong(e); if (live()) sc.stands() } } // a fault in the picture cuts it short and never holds the match up (a player on the phone sat before a picture that stood still, 2026-12-23)
+    plays++; last = last.then(() => (live() ? told(events, before, !end) : null)).then(async () => { const said = end ? await mind : null; plays--; if (!live()) return; if (said?.events.length) await told(said.events, said.before, true); if (!live()) return; if (end) { frame(V, F, 0.9, true); await sc.arrived(); if (!live()) return } if (end || !busy) finish(end) })
     return last
   }
   function finish(end) { if (end) { busy = swings = false; loads = null; root.classList.remove('playing') } if (busy) return; if (wide) frame(V, F, 1); else if (end) frame(V, F, 0, true); sc.settle(bodies(V)); hull = V.me.hull; his = V.him?.hull; if (end || rules.over(S)) dress(); gauge(); draw(); if (rules.over(S)) void ending() }

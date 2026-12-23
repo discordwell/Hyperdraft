@@ -26,6 +26,12 @@ try {
     for (let i = 0; i < 160; i++) { sc.tick(0.04, false); await new Promise((go) => setTimeout(go)); const now = ['him', 'me'].map((id) => sc.where(id)); met ||= was && now[1][1] - was[1][1] > 1; /* she is pushed */ far = Math.max(far, now[0][1]); if (far - now[0][1] > sc.S * 1.2) out.push(`he stands ${((far - now[0][1]) / sc.S).toFixed(1)} spaces back at step ${i}`); was = now }
     return met ? out.slice(0, 3) : ['he never reached her'] }, ram)
   if (jumps.length) throw new Error(`a great ship jumps: ${jumps.join(', ')}`)
+  // A fault in the picture or in his head never holds a match up. (23 December: a torpedo that his Destroyer let go had no place to be drawn at, and the page stood still until it was tapped.)
+  const stuck = await page.evaluate(async ([s]) => { const T = window.table, sc = T.scene, own = sc.run, w = (ms) => new Promise((go) => setTimeout(go, ms)), ready = async (n) => { for (let i = 0; i < n && (T.busy || !T.keys().includes('end')); i++) await w(50); return !T.busy && T.keys().includes('end') }, out = []
+    T.begin(s); if (!await ready(400)) return ['no turn begins']; sc.run = async () => { throw new Error('as if: the picture') }; T.press('end'); if (!await ready(200)) out.push('the picture failed and the turn never ended'); sc.run = own; if (T.state.turn !== s.turn + 1) out.push(`turn ${T.state.turn} after turn ${s.turn}`)
+    return out }, [start(5, 'match.fullside')])
+  if (stuck.length) throw new Error(stuck.join(', '))
+  for (let i = errors.length; i--;) if (/as if: /.test(errors[i])) errors.splice(i, 1)
   await page.waitForTimeout(500)
   if (errors.length) throw new Error(errors.join('\n'))
   console.log(`holds: the page opens, ${did.run} keys of a run lead to a ${did.end || 'fight'}, no error`)
