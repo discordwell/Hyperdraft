@@ -77,6 +77,8 @@ function modelSound(from: Model, to: Model): (SoundAsk & { readonly sound: Beast
 }
 /** A card the pointer comes to ticks higher and softer than one held as it comes over a thing. */
 const POINTED = { rate: 1.3, gain: -5 } as const;
+/** The least between two ticks of the pointer, ms (2026-12-23, as asked): a sweep over the hand is no rattle. */
+const TICKS = 80;
 const asked = (sound: BeastSound | null) => (sound === null ? null : { sound });
 
 /** What is heard as one page, or what lies over it, becomes the next, both by the shell's names; null for a turn with no sound of its own (the title's sheet has the press's). */
@@ -121,14 +123,20 @@ const FIELD_BED: AudioBed = {
 const FLOORS: ReadonlySet<BedId> = new Set(["deep-cells", "offices", "yard"]);
 
 export function audioOf(beds: Readonly<Partial<Record<BedId, AudioBed>>>): GameAudio<Shape> {
+  /** When the pointer last ticked. */
+  let ticked = -Infinity;
   return {
     sounds: SOUND_TABLE,
     beds: { ...(beds as Readonly<Record<string, AudioBed>>), [FIELD]: FIELD_BED, [HEART]: HEART_BED },
     event: (e) => soundOf(e, BOSSES),
     beat: beatSoundOf(HERO),
     touch: (what, on) => {
-      const a = asked(touchSound(what, on.kind));
-      return a !== null && what === "over" ? { ...a, ...POINTED } : a;
+      const sound = touchSound(what, on.kind);
+      if (what !== "over" || sound === null) return asked(sound);
+      const now = performance.now();
+      if (now - ticked < TICKS) return null;
+      ticked = now;
+      return { sound, ...(on.kind === "card" ? POINTED : {}) };
     },
     at: bedAt,
     bed: (page, where) => {
