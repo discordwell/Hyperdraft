@@ -10,6 +10,7 @@
 // where part of it cannot be known, the tag shows the known part and each cause
 // (the hidden glyph, the draw pile), and its tooltip says why.
 
+import type { CSSProperties } from "react";
 import type { EncounterView } from "@yard/core";
 import { words } from "../shared/theme/symbols.ts";
 import type { TipWords } from "../shared/ui/Tip.tsx";
@@ -19,7 +20,7 @@ import { useSnap } from "../shared/app/context.tsx";
 import type { Heart } from "./plan.ts";
 import type { EncounterModel } from "./model.ts";
 import { at, plateAt } from "./place.ts";
-import { BlockShield, HpBar, HpNumbers, RowChip, StatusRow, bare } from "./PlateParts.tsx";
+import { BlockShield, HpBar, RowChip, StatusRow, bare } from "./PlateParts.tsx";
 import type { PlayAfter } from "./targeting.ts";
 
 /** Basis points as the chip prints them: "40%". */
@@ -52,6 +53,17 @@ function Tag(props: { readonly heart: Heart; readonly u: number; readonly reduce
       ? undefined
       : heart.unknown.map((x, i) => <Sym key={i} name={x.why === "unseenCard" ? "deck" : "hidden"} size={17 * u} style={{ color: "var(--glyph)" }} />);
   return <HeartTag loss={heart.loss} then={heart.then} gold={heart.gold} causes={causes} label={`${heart.tip.title}. ${heart.tip.line}`} scale={u} attrs={{ ...tip, "data-heart-unknown": heart.unknown.map((x) => x.why).join(" ") || undefined }} />;
+}
+
+/** His health as he would write it, on a cream slip: a heart and the number, the largest on the page (frame.md 3). */
+function Health(props: { readonly hp: number; readonly max: number; readonly size: number; readonly style?: CSSProperties }) {
+  return (
+    <span className="enc-health" data-hp={props.hp} style={{ fontSize: props.size, ...props.style }}>
+      <Sym name="heart" size={props.size * 0.72} />
+      <b>{props.hp}</b>
+      <small>/{props.max}</small>
+    </span>
+  );
 }
 
 export function PlayerPlate(props: { readonly m: EncounterModel; readonly heart: Heart | null; readonly after: PlayAfter | null; readonly reduced: boolean }) {
@@ -99,15 +111,25 @@ export function PlayerPlate(props: { readonly m: EncounterModel; readonly heart:
     </>
   );
   const { tabIndex: _, ...tip } = useTip({ title: `HP ${hp} of ${max}`, line: "At 0 the run is over.", page: "t:hp" }, { reduced: props.reduced });
+  const phone = layout.phone === true;
+  const number = phone ? 38 : 50 * u;
+  const slip = phone ? 0 : number * (max >= 100 ? 3.7 : 2.92) + 8 * u;
+  const p = layout.playerPlate;
   return (
-    <div {...tip} data-region="player-plate" className={bare ? undefined : "plate"} style={plateAt(layout, layout.playerPlate, { padding: bare ? 0 : "3px 6px", zIndex: "var(--z-live)", display: "flex", flexDirection: "column", gap: 5 * u })}>
-      <span style={{ display: "flex", alignItems: "center", gap: 6 * u }}>
+    <>
+    {layout.health !== undefined && <span {...tip} data-region="his-health" style={at(layout.health, { zIndex: "var(--z-live)" })}><Health hp={hp} max={max} size={number} style={{ width: "100%" }} /></span>}
+    <div {...tip} data-region="player-plate" className={bare ? undefined : "plate"} style={plateAt(layout, p, { padding: bare ? 0 : "3px 6px", zIndex: "var(--z-live)", display: "flex", alignItems: "flex-start", gap: 8 * u })}>
+      {!phone && <Health hp={hp} max={max} size={number} style={{ minWidth: slip - 8 * u }} />}
+      <span style={{ flex: 1, minWidth: 0, display: "flex", flexDirection: "column", gap: 5 * u }}>
+      {/* As tall as a shield, so the slip stays where it lies as Block comes and goes. */}
+      <span style={{ display: "flex", alignItems: "center", gap: 6 * u, minHeight: 30 * u }}>
         {pv.block > 0 && <BlockShield m={m} n={pv.block} u={u} attr="data-block" reduced={props.reduced} />}
-        <HpNumbers hp={hp} max={max} u={u} attr="data-hp" />
         <HpBar hp={hp} max={max} loss={loss} height={12 * u} label={`HP ${hp} of ${max}${loss > 0 ? `; ending the turn now leaves ${Math.max(0, hp - loss)}` : ""}${heart?.then == null ? "" : `, then ${heart.then}`}`} />
         {heart !== null && <Tag heart={heart} u={u} reduced={props.reduced} />}
       </span>
-      <StatusRow statuses={pv.statuses} u={u} room={Math.max(layout.playerPlate.w, (layout.enemyPlates[0]?.x ?? layout.backdrop.w) - 10 * u - layout.playerPlate.x)} reduced={props.reduced} extra={extra} extras={`${pv.drunk}|${drinking.next?.drunk ?? ""}|${drink?.drunk ?? ""}|${d.chances?.miss ?? 0},${d.chances?.dead ?? 0}|${enc.nextTurn.length}`} />
+      <StatusRow statuses={pv.statuses} u={u} room={Math.max(p.w, (layout.enemyPlates[0]?.x ?? layout.backdrop.w) - 10 * u - p.x) - slip} reduced={props.reduced} extra={extra} extras={`${pv.drunk}|${drinking.next?.drunk ?? ""}|${drink?.drunk ?? ""}|${d.chances?.miss ?? 0},${d.chances?.dead ?? 0}|${enc.nextTurn.length}`} />
+      </span>
     </div>
+    </>
   );
 }

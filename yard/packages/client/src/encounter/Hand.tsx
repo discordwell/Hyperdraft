@@ -61,7 +61,7 @@ export function Hand(props: { readonly m: EncounterModel }) {
   const chosen = useSnap().selected;
   const up = carried ? null : (pointed ?? chosen);
   const aside = asideOf([...rects], up);
-  const ties: Rect[] = [];
+  const ties: (Rect & { readonly drop: number })[] = [];
   for (let i = 0; i + 1 < m.hand.length; i++) {
     const a = m.hand[i]!;
     const b = m.hand[i + 1]!;
@@ -72,7 +72,7 @@ export function Hand(props: { readonly m: EncounterModel }) {
     if (ra === undefined || rb === undefined) continue;
     const x0 = Math.min(ra.x + ra.w, rb.x) - 10;
     const x1 = Math.max(ra.x + ra.w, rb.x) + 10;
-    ties.push({ x: x0, y: ra.y + ra.h - 44, w: x1 - x0, h: 10 });
+    ties.push({ x: x0, y: ra.y + ra.h - 44, w: x1 - x0, h: 10, drop: rb.y - ra.y });
   }
   // Cuffed to somebody (mechanics case/rooms/act1/cuffed.ts): a link from each card to the one it pulls along as it is played.
   const tags = handTags(m);
@@ -107,9 +107,9 @@ export function Hand(props: { readonly m: EncounterModel }) {
       ))}
       {ties.map((t, i) => (
         <svg key={i} data-pair-tie="true" width={t.w} height={t.h} style={{ ...at(t), zIndex: 3, pointerEvents: "none", overflow: "visible" }} aria-hidden="true">
-          <path d={`M4 ${t.h / 2}H${t.w - 4}`} style={{ stroke: "var(--paper)", strokeWidth: 3 }} />
+          <path d={`M4 ${t.h / 2}L${t.w - 4} ${t.h / 2 + t.drop}`} style={{ stroke: "var(--paper)", strokeWidth: 3 }} />
           <circle cx={4} cy={t.h / 2} r={4} style={{ fill: "var(--paper)", stroke: "var(--ink)", strokeWidth: 1.5 }} />
-          <circle cx={t.w - 4} cy={t.h / 2} r={4} style={{ fill: "var(--paper)", stroke: "var(--ink)", strokeWidth: 1.5 }} />
+          <circle cx={t.w - 4} cy={t.h / 2 + t.drop} r={4} style={{ fill: "var(--paper)", stroke: "var(--ink)", strokeWidth: 1.5 }} />
         </svg>
       ))}
     </>
