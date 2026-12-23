@@ -591,7 +591,7 @@ A campaign train on the lake trestle, election eve · a room of its own, `case/t
 
 *He is worth as much as the people clapping for him.*
 
-- **Says:** "Everyone clapping mends him 8, and puts 7 on his speech." On Hard, 9.
+- **Says:** "Everyone clapping mends him 8. Everybody else in the room puts 7 on his speech." On Hard, 9. With nobody clapping, the sign under the file is struck out.
 - **Who:** Mayor Hale, 250. From T2, in turn: a speech, 12, and 7 more for each other person in the room; he strikes it from the record, 20, and 3 off the book (*answer: book*), or with the book read waves the engineer on, 20, and 3 off *Stop the train* (*answer: key*; with the train stopped too, 24); and he cuts the ribbon, 18 twice. A bandsman (14) and a committee lady (16) clap, mending him 8 each a turn, and do nothing else. A Torpedo from the gun car. On even turns the train slows at a halt and a well-wisher (16) gets on, never more than two of them.
 - **Asks:** *Through the gun car*, boot or key 3. Then together *The paymaster's book, into his own microphone*, book or lens 4: the clapping stops, everyone who was clapping leaves, and nobody else gets on; and *Stop the train*, key or boot 4, on the trestle. Beat Hale.
 - **Pays:** the boss's prize, and the close the story has: the book is stamped ASHWORTH TRUST, and he steps off the platform into the lake like a man going home.
@@ -1064,13 +1064,13 @@ Your own office, turned about · a room of its own, `case/the_other_mr_sloane`
 
 - **Says:** "He goes first: he takes the best cover in your deck and stands behind it. Then he plays your next cards at you, and any that neither hits nor covers he throws: 8."
 - **He goes first:** as T1 ends he takes the best cover left in your draw pile, and stands behind its Block through your T2. The card lies over his plate until he is put down, and then it is back in your hand, free. Beside End Turn all of T1: "First he takes your Run For It".
-- **Who:** the one from the mirror, 165, *gets up*. Big Sal says she paid you an hour ago. The three top cards of your draw pile lie face up all your turn, and from T2 he plays them as it ends: a card that hits does to you what it says, with the Grit you have; Block goes to him; anything else he throws at you for 8. They go to your discard pile. On T2 and T3 he signs your name: he plays three, and everything comes off *Which of us signed it*. With that step filled he shuts the drawer: three, and everything comes off *The open drawer*. With both filled he sits back down: three, and everything comes off *Throw him out*. (*Answer to each: boot.*) On T4 he plays two and takes nothing, and so round again.
+- **Who:** the one from the mirror, 165, *gets up*. Big Sal says she paid you an hour ago. The three top cards of your draw pile lie face up all your turn, and from T2 he plays them as it ends: a card that hits does to you what it says, with the Grit you have; Block goes to him; anything else he throws at you for 8. They go to your discard pile. On T2 and T3 he signs your name: he plays two, and everything comes off *Which of us signed it*. With that step filled he shuts the drawer: two, and everything comes off *The open drawer*. With both filled he sits back down: two, and everything comes off *Throw him out*. (*Answer to each: boot.*) On T4 he plays all three and takes nothing, and so round again.
 - **Asks:** *Which of us signed it*, book or lips 4. *The open drawer*, boot or key 4: he Hesitates, and has 3 Exposed. Then *Throw him out*: beat him, or 10 of any symbol.
 - **Pays:** an elite's prize.
 - **Breaks:** a deck of nothing but big attacks.
 - **Best:** draw the big one out from under his hand, or scry and leave him two Ducks; read what he will play before you raise your own Grit. **Wrong:** the deck that beat Act 2 by hitting for 30.
 - **Cost** 15 · **Needs** own rule (he plays your cards)
-- **Built** 2026-12-22. Two cards a turn and nothing thrown cost nothing at all. At three and 8: 12 played carefully (18 fights, one lost), 18 one turn ahead and 20 blind (8 each, one lost of each), in about four turns. It is worst for the deck it is aimed at. Since he goes first (2026-12-23, Hard, 8 boards each): 8 played carefully, 9 one turn ahead, in about four turns, nobody lost.
+- **Built** 2026-12-22. Two cards a turn and nothing thrown cost nothing at all. At three and 8: 12 played carefully (18 fights, one lost), 18 one turn ahead and 20 blind (8 each, one lost of each), in about four turns. It is worst for the deck it is aimed at. Since he goes first (2026-12-23, Hard, 8 boards each): 8 played carefully, 9 one turn ahead, in about four turns, nobody lost. Since he is at a step two turns of three (2026-12-23, Hard, 12 boards): a careful player loses next to nothing, as before, a quick one 10 where it was 6. He can be stopped on every board; stopping him saves 6 or more on 6 turns of 19, and letting him never does better by 4.
 
 #### 59. The Bailiff Calls
 The stairs of your own office · a room of its own, `case/the_bailiff_calls`
@@ -1138,7 +1138,7 @@ The department store, the street windows · plate `district/lantern_row`
 *The mannequins only move when you're not looking.*
 
 - **Says:** "They step nearer every turn. Each lens you spend holds one still; a scry holds all, the doorway too."
-- **Who:** three mannequins in evening clothes, 80 each, *get up*. One stands in the doorway on T2, and every other turn after it: 12, and the open step asks 2 more (*answer: lens*); between that he hits for 5. The other two are two steps off; two more come out of the window on T3. As your turn ends each one you are not looking at takes a step, and at arm's length hits for 16. A lens you pitch holds one, the nearest first; a scry holds the lot. The feet under each say how many steps off he is, and the whole row stands nearer as they come.
+- **Who:** three mannequins in evening clothes, 80 each, *get up*. One stands in the doorway on T2, and every other turn after it: 12, and the open step asks 2 more (*answer: lens*); between that he hits for 5. The other two are two steps off; two more come out of the window on T3. As your turn ends each one you are not looking at takes a step, and at arm's length hits for 16, a blow he shows in grey the turn before, as he takes the last step. A lens you pitch holds one, the nearest first; a scry holds the lot. The feet under each say how many steps off he is, and the whole row stands nearer as they come.
 - **Asks:** *The night gate*, key or boot 6, then *Through Housewares*, boot or lips 6. No lens: a lens only holds them.
 - **Pays:** 16 to 28 gold and a card.
 - **Rewards:** scry. And a man on the floor is not walking.
@@ -1373,7 +1373,7 @@ The House of Mirrors, Lakeside Park, shut for the winter · plate `case/under_cr
 | After Hours at Lindauer's | the One in the Doorway | stands in the doorway: 12, and 2 more on the open step; every other turn an arm out, 5 | lens |
 | The Funhouse | the Man in the Glass, from turn 1 | turns the glass round: the door takes the symbols it did not | lens |
 | The Undertaker | Amos Crale, from turn 1 | nails the box shut: 2 more | key |
-| The Other Mr. Sloane | the other one, two turns of three from turn 2 | signs your name: plays three cards of yours, and all that stood on *Which of us signed it* is his; with that filled he shuts the drawer in the same way, and with both filled he sits back down: all that stood on *Throw him out*. The third turn he plays two and takes nothing | boot |
+| The Other Mr. Sloane | the other one, two turns of three from turn 2 | signs your name: plays two cards of yours, and all that stood on *Which of us signed it* is his; with that filled he shuts the drawer in the same way, and with both filled he sits back down: all that stood on *Throw him out*. The third turn he plays three and takes nothing | boot |
 | The Ashworth House | Ashworth | shuts a window: 10, and 3 off *Open the windows* | lips |
 
 **Cut, 11.** Each was an Act 1 scene with a later act's people in it. Act 2: Rye Under the Bread, Rye on the Trolley, The Wake at the Anchor, The Raid Wagon, The Pit Mouth. Act 3: The Shell Game, Rats in the Coal Cellar, A Truck Off Pier Nine, Two Drunks Swinging, The Paddy Wagon, Coffee in the Jungle. The Act 1 originals stay, and no story flag hangs on any of the 11. Act 3's six are out of the deal (2026-12-22): they are what you walk into on the beat with the board empty, and at no other time. The Dead Cart and The Last Car Up the Hill came into the act's pool in their place.
