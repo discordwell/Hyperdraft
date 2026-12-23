@@ -74,13 +74,13 @@ export function why(m: Model): WhyState | null {
 /** The guide's words by the input in use: a finger taps, a mouse clicks, the keys pick. */
 export const by = (s: TutorialSeen<Shape>, words: { readonly touch: string; readonly mouse: string; readonly keys: string }): string => words[s.input];
 
+export const CAGE = "[data-open-cage]";
 /**
  * Every thing and every number of the fight, the cage, his hand on its rail, and on a phone the card picked up: what the
  * guide's words speak about, and never stand on. Regression (played by finger, 2026-12-23): they lay over the words of the
  * card picked up.
  */
-const FIGHT = '[data-card-read], [data-figure-tip]:not([data-figure-tip="hero"]), [data-plate-of], [data-intent-of], [data-region="cage"], [data-pile-count], [data-rail], [data-zone="hand"], [data-peg]';
-export const CAGE = "[data-open-cage]";
+const FIGHT = `${CAGE}, [data-card-read], [data-figure-tip]:not([data-figure-tip="hero"]), [data-plate-of], [data-intent-of], [data-region="cage"], [data-pile-count], [data-rail], [data-zone="hand"], [data-peg]`;
 
 /**
  * A card that can be played on a thing now, never merely the first in the hand: the first hand of most first fights
@@ -176,7 +176,7 @@ export const tutorial: readonly TutorialStep<Shape>[] = [
     },
     // Regression (a fresh player on Hard, 2026-12-22, shot 0024): it said "Put up 8 bars" with its ring round END TURN.
     at: (s) => doorAt(s.model),
-    clear: `${FIGHT}, ${CAGE}`,
+    clear: FIGHT,
     when: (s) => (cageSeen(s.model)?.door.heads ?? 0) > 0,
     done: (s) => doorDone(s.model),
   },
