@@ -129,13 +129,6 @@ test('What falls on her keeps its name from the turn it is told until it is ther
   assert.ok(struck >= 3)
 })
 
-test('a fight ends: the last lone Freighter breaks off, and so does an empty Laden one', () => { // 23 December: a fresh player waited three turns for steam, twice, with one Freighter left and no danger
-  const last = (foe, more, thrown = 0) => { const s = { ...board([foe]), many: 1, ...more }; s.foes[0].thrown = thrown; return rules.over(rules.step(s, 'end').state) }
-  assert.equal(last(['freighter', 12, 3, 2]), 'won'); assert.equal(last(['laden', 12, 3, 2], {}, 3), 'won')
-  assert.equal(last(['laden', 12, 3, 2]), null, 'its ice is still aboard'); assert.equal(last(['freighter', 12, 3, 2], { late: [{ t: 9, kind: 'toll', from: [6, 0, 2] }] }), null, 'somebody is still due')
-  assert.equal(last(['freighter', 12, 3, 2], { lights: 1 }), null, 'one hit of it can still sink her')
-})
-
 test('a fight ends: a Depot Ship left alone breaks off once its ice is thrown', () => { // 22 December: it sent Toll Boats for ever, and 2 fights of 100 did not end
   let s = { ...board([['depot', 4, -8, 1]]), lights: 99 }, n = 0
   while (!rules.over(s) && n++ < 30) s = rules.step(s, 'end').state

@@ -48,19 +48,15 @@ async function hand(name, size, touch) {
     await begin(board([['freighter', 6, 8, 3, { to: [6, 8, 3] }]], { hand: ['torpedo', 'charge'], orders: 2 })); const k = await page.locator('.card').first().boundingBox(), at = await page.evaluate(() => { const t = window.table; return t.scene.px(t.scene.flat(t.seen.me.bays[4].at), t.scene.UP) })
     await page.mouse.move(k.x + 40, k.y + 18); await page.mouse.down(); await page.mouse.move(at[0], at[1] + 6, { steps: 5 }); await page.mouse.up(); await page.waitForTimeout(1300); assert.match(await page.locator('.tag.whynot').innerText(), /A Freighter lies there/)
   }
-  await begin(board([['freighter', 18, 14, 3, { to: [18, 14, 3] }]], { hand: ['fighters', 'charge'], orders: 2, torps: [[21, 4, 2]] })); const f = await page.locator('.card').first().boundingBox(); await press(f.x + 40, f.y + 18); const rim = await page.locator('.tag.aim', { hasText: 'Torpedo' }).boundingBox(); await press(rim.x + rim.width / 2, rim.y + rim.height / 2); await page.waitForFunction(() => !window.table.state.torps.length)
+  await begin(board([['freighter', 18, 14, 3, { to: [18, 14, 3] }]], { hand: ['fighters', 'charge'], orders: 2, torps: [[21, 4, 2]] })); const f = await page.locator('.card').first().boundingBox(); await press(f.x + 40, f.y + 18); const rim = await page.locator('.tag.aim').boundingBox(); await press(rim.x + rim.width / 2, rim.y + rim.height / 2); await page.waitForFunction(() => !window.table.state.torps.length)
 
   // What the next turn costs stands there before: "The turn after: nothing" it said, and that turn sank her. And a foe a lifted card cannot go to says why.
   await begin({ ...board([['laden', 6, 9, 3, { count: 0 }], ['laden', 6, 2, 1, { count: 0 }]], { orders: 2 }), lights: 7 }); assert.match(await page.locator('.tb-end').innerText(), /next turn −8, and she is lost/); if (!touch) assert.match(await page.locator('.tb-way').innerText(), /Next turn[\s\S]*Starboard −4: Laden Freighter[\s\S]*She is lost[\s\S]*The turn after/)
-  const winched = async (foe) => { await begin(board([foe], { hand: ['winch'], orders: 2 })); const w = await page.locator('.card').first().boundingBox(), at = await page.evaluate(() => { const t = window.table; return t.scene.px(t.scene.flat(t.seen.foes[0].cells[0])) }); await press(w.x + 40, w.y + 18); await press(...at); await page.waitForTimeout(300) }
-  await winched(['depot', 6, 9, 0]); assert.match(await page.locator('.tag.whynot').innerText(), /moored/)
-  await winched(['ferry', 6, 8, 2, { to: [6, 8, 2] }]); assert.equal(await page.evaluate(() => window.table.state.foes[0].held), 2, 'the Winch holds who lies at her side already')
+  await begin(board([['ferry', 6, 8, 2, { to: [6, 8, 2] }]], { hand: ['winch'], orders: 2 })); const w = await page.locator('.card').first().boundingBox(), ferry = await page.evaluate(() => { const t = window.table; return t.scene.px(t.scene.flat(t.seen.foes[0].cells[0])) }); await press(w.x + 40, w.y + 18); await press(...ferry); await page.waitForTimeout(300); assert.match(await page.locator('.tag.whynot').innerText(), /beside her already/)
 
   // What Fire says is what Fire does.
   await page.evaluate((s) => window.table.begin(s), rules.step(lessons[2].state, 'card:1.0:2').state); assert.match(await page.locator('[data-key="fire"]').innerText(), /Fire 2 of 3 bays\s+wrecks Freighter/)
   await move('fire'); await page.locator('.tb-end').click(); await page.getByText('They are beaten').waitFor({ timeout: 70000 }); await picture('won')
-  // (23 December: a label that stepped aside for another took a style of the road's pages and lay over a third of the board, End turn too)
-  await begin(rules.step(rules.start(7, 'road.wall', 'hard', { deck: rules.DECKS.first }), 'end').state); assert.ok(await page.locator('.tag.needs.over').count(), 'one label has stepped aside'); for (const [a, b, c, d] of await boxes('.tag')) assert.ok(c - a < size.width / 3 && d - b < size.height / 3, `a label is ${Math.round(c - a)} by ${Math.round(d - b)}`)
   assert.deepEqual(errors, []); console.log(`${name}: holds`)
 }
 try { await Promise.all([hand('desk', { width: 1728, height: 934 }, false), hand('phone', { width: 844, height: 390 }, true)]) } finally { await browser.close() }

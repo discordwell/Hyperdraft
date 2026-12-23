@@ -5,7 +5,7 @@ import { LESSONS, WHERE } from './words.mjs'
 /** foes: [kind, x, y, face, { held, aims, count, to: [x, y, face] }]. bays and tugs by number: 0 to 2 port from the bow, 3 to 5 starboard. She lies along the board with her middle at `at`. */
 export function board(foes, { at = [6, 6], face = 0, bays = {}, tugs = [], hand = [], deck = [], orders = 1, steam = 0, helm = null, torps = [], wake = [], late = [] } = {}) {
   const s = newFight(1, foes.map(([kind, x, y, f]) => [0, kind, x, y, f]), { deck: [] })
-  const [ox, oy] = [s.ox, s.oy]; Object.assign(s, { many: 0, x: at[0] - ox, y: at[1] - oy, face, orders, steam, helm, late, wake: wake.map(([x, y]) => (y - oy) * W + x - ox), hand: hand.map((id, i) => ({ uid: `1.${i}`, id })), deck })
+  const [ox, oy] = [s.ox, s.oy]; Object.assign(s, { x: at[0] - ox, y: at[1] - oy, face, orders, steam, helm, late, wake: wake.map(([x, y]) => (y - oy) * W + x - ox), hand: hand.map((id, i) => ({ uid: `1.${i}`, id })), deck })
   for (const [b, c] of Object.entries(bays)) { const [card, waited = 0] = [c].flat(); s.bays[b] = { card, takes: card === 'shutter' ? 2 : 1, waited } }
   for (const b of tugs) s.tugs[b] = { id: s.next++, holds: CARDS.tug.holds, card: 'tug' }
   s.torps = torps.map(([x, y, f]) => ({ id: s.next++, kind: 'torpedo', x: x - ox, y: y - oy, face: f }))

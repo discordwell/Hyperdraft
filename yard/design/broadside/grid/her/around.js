@@ -21,7 +21,7 @@ export function ice({ small = false } = {}) {
     vertexShader: 'varying vec3 vW; void main(){ vec4 w = modelMatrix*vec4(position, 1.0); vW = w.xyz; gl_Position = projectionMatrix*viewMatrix*w; }',
     fragmentShader: `${HEAD} ${RINGED} uniform sampler2D uTrack, uShade, uGlow; varying vec3 vW;
     void main(){ vec2 p = vW.xz, q = p - uHer.xy, e = vec2(uHer.z*q.x + uHer.w*q.y, uHer.z*q.y - uHer.w*q.x)/${ROUND}.0 + 0.5; vec4 tr = vec4(0.0); if(uTracks > 0.0) tr = texture2D(uTrack, p/uTrackS + 0.5);
-      vec2 s = texture2D(uShade, e).rg; float near = -26.0*log(max(s.g, 0.01)); vec4 ice = ringed(vW, 6.0 - near, smoothstep(mix(uPress.y, uPress.x, smoothstep(0.44, 0.56, e.y)), -4.0, near)); float sh = mix(1.0, 0.34 + 0.66*s.r, uCast)*(0.50 + 0.50*shade(vW)), open = max(ice.a, 0.90*tr.r); // tr: where a shot of hers has gone, a dark line and pale broken ice along it
+      vec2 s = texture2D(uShade, e).rg; vec4 ice = ringed(vW, 6.0 + 26.0*log(max(s.g, 0.01))); float sh = mix(1.0, 0.34 + 0.66*s.r, uCast)*(0.50 + 0.50*shade(vW)), open = max(ice.a, 0.90*tr.r); // tr: where a shot of hers has gone, a dark line and pale broken ice along it
       vec3 col = ice.rgb*(vec3(0.42, 0.355, 0.32)*sh + vec3(0.10, 0.14, 0.24));
       if(tr.g > 0.004) col += tr.g*(1.0 - 0.9*tr.r)*vec3(0.050, 0.060, 0.080)*(0.25 + 1.5*smoothstep(0.35, 0.70, texture2D(uNoise, p*0.021).r*0.55 + texture2D(uNoise, p*0.083).g*0.45))*(0.30 + 0.70*sh);
       col += vec3(0.046, 0.036, 0.034)*s.g*uAlive*ice.g*5.0; col = mix(col, vec3(0.0014, 0.0020, 0.0050), open*0.97);

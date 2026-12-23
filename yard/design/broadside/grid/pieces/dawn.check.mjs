@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// The wall and the first look on a built page: node wall.check.mjs [toy, toy?ship=dam, or one half of it: toy#wall, toy#look ...]. Exits 1 when something does not hold. Half a minute for each half; two may run beside each other.
+// The first lamp and the first look on a built page: node dawn.check.mjs [toy, toy?ship=dam, or one half of it: toy#dawn, toy#look ...]. Exits 1 when something does not hold. Half a minute for each half; two may run beside each other.
 // While it plays the stage is its own. A hand on the mouse, a key or another size of the window makes the table draw its board again, and nothing of that may be seen (reported 2026-12-22: Her Shadow's marks lay on the ice).
 import assert from 'node:assert/strict'
 import { createRequire } from 'node:module'
@@ -18,19 +18,16 @@ const drawn = (page, which, t) => page.evaluate(async ([which, t]) => { table[wh
 const hand = async (page) => { for (const [x, y] of [[200, 200], [330, 170], [420, 240], [300, 120]]) await page.mouse.move(x, y, { steps: 3 }) }
 
 const halves = {
-  /** the wall, before the press; then a picture of every part of it, and what ends it */
-  async wall(page, at) {
-    await page.goto(`${at}#wall`); await page.waitForFunction(() => window.table?.dawning)
+  /** the first lamp, in the dark before the press */
+  async dawn(page, at) {
+    await page.goto(`${at}#dawn`); await page.waitForFunction(() => window.table?.dawning)
     const count = () => drawn(page, 'dawning', -1), before = await count()
     await hand(page); assert.equal(await count(), before, 'after the mouse went over the ice')
     await page.keyboard.press('Tab'); await page.keyboard.press('1'); assert.equal(await count(), before, 'after keys that choose a card')
     await page.setViewportSize({ width: 800, height: 450 }); assert.equal(await count(), before, 'after the window took another size')
-    // while she waits for it her shadows stand: painted again and again they were half of every such picture, and one could feel it (2026-12-22)
+    // in the morning her shadows stand: painted again and again they were half of every such picture, and one could feel it (2026-12-22)
     const each = await page.evaluate(async () => { const gl = document.querySelector('canvas').getContext('webgl2'), n = []; let k = 0; for (const f of ['drawArrays', 'drawElements', 'drawArraysInstanced', 'drawElementsInstanced']) { const was = gl[f].bind(gl); gl[f] = (...a) => { k++; was(...a) } } // counted at the card: what three tells leaves the shadows out
       table.dawning.at(14); for (let i = 0; i < 12; i++) { k = 0; await new Promise(requestAnimationFrame); if (i > 2) n.push(k) } return n }); assert.equal(Math.max(...each), Math.min(...each), `her shadows are painted while nothing of her moves: ${each}`)
-    for (const t of [2.5, 6, 9, 18, 22, 28, 41]) assert.ok(await drawn(page, 'dawning', t) < 40, `at ${t} seconds`) // a shader that is only asked for there is only built there
-    await page.goto('about:blank'); await page.goto(`${at}#wall`); await page.waitForFunction(() => window.table?.dawning); await page.keyboard.press('Enter'); const has = (c) => page.evaluate((c) => document.getElementById('table').classList.contains(c), c)
-    assert.ok(await has('sounding'), 'Enter fires'); await page.waitForTimeout(600); await page.keyboard.press('x'); await page.waitForFunction(() => document.getElementById('table').classList.contains('risen'), null, { timeout: 20000 }) // any key is the last picture
     return before
   },
   /** the first look, among her people. What ends it leaves the board whole, under the board's own eye, and does there what it always does */
@@ -50,7 +47,7 @@ const halves = {
 let wrong = 0
 for (const said of toys) for (const half of said.includes('#') ? [said.split('#')[1]] : Object.keys(halves)) {
   const [toy, ship] = said.split('#')[0].split('?'), page = await browser.newPage({ viewport: { width: 640, height: 360 } }), errors = [], name = `${said.split('#')[0]}#${half}`; page.setDefaultTimeout(50000); page.on('pageerror', (e) => errors.push(e.message))
-  page.on('console', (m) => m.type() === 'error' && errors.push(m.text().match(/ERROR: .*/)?.[0] ?? m.text().slice(0, 200))) // a shader that does not compile throws nothing, and what it paints is only missing (the ice, 2026-12-22)
+  page.on('console', (m) => m.type() === 'error' && errors.push(m.text().match(/ERROR: .*/)?.[0] ?? m.text().slice(0, 200))) // a shader that does not compile throws nothing, and what it paints is only missing (the ice under the first lamp, 2026-12-22)
   try { const n = await halves[half](page, `${pathToFileURL(join(here, '..', toy, 'index.html'))}${ship ? `?${ship}` : ''}`); assert.deepEqual(errors, []); console.log(`${name}: holds, ${n} things drawn`) } catch (e) { wrong++; console.log(`${name}: ${e.message}`) }
   await page.close()
 }

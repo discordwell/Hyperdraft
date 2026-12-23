@@ -29,9 +29,6 @@ export function future(rules, state, ends = 2) {
   return { state, seen, turns, cost: turns.length ? seen.me.hull - turns[0].after.me.hull : 0, over: turns.length ? turns[0].over : rules.over(state), why: turns[0]?.over === 'lost' ? rules.why?.(turns[0].state) : undefined }
 }
 
-/** Who leaves at this END without being wrecked: [{ kind, came: it was only on its way }]. */
-export const leaves = (t) => t.gone.filter((e) => e.why === 'left').map((e) => { const came = t.events.find((q) => q.t === 'new' && q.piece.id === e.id)?.piece; return { kind: (came ?? bodies(t.before).find((q) => q.id === e.id))?.kind, came: !!came } }).filter((q) => q.kind && q.kind !== 'torpedo')
-
 /** The futures the wheel can choose from, for the rows beside the board. Each says where all stand (V), what the END after it brings (F), how it ends (over), and what hit her on the way because she ran over it (crash).
  *  F goes on from `lived`, where the toy gives it: a turn that is the end of her does not make the turn after it look free. */
 export const rowsOf = (rules, state) => rules.deals(state).map((d) => {
@@ -39,17 +36,14 @@ export const rowsOf = (rules, state) => rules.deals(state).map((d) => {
   return { ...d, over: rules.over(d.state), V: rules.see(d.state), before: rules.before(d.state), shut: rules.shut?.(d.state), F: rules.over(on) ? null : future(rules, on, 1), crash: d.events.filter((e) => e.t === 'hit' && e.to === 'me' && e.who) }
 })
 
-/** This shot was the last thing that hit it before it was gone, and it did not leave by itself, or under her hull. (A player, 2026-12-23: "fire: wrecks Fire Boat" stood on a side of 1 against a 4. It was hit, stood, and turned away at END, when Bombers had taken the other one.) */
-const wreckedBy = (t, shot, e) => !['spent', 'left', 'home', 'crushed'].includes(e.why) && shot.hits.includes(t.events.slice(0, t.events.indexOf(e)).filter((h) => h.t === 'hit' && h.to === e.id).at(-1))
-
 /** What each side would take if it were told to fire now: { port: shot, starboard: shot }, for the sides that may. */
 export function sides(rules, state) {
   const out = {}, seen = rules.see(state)
   for (const k of rules.legal(state)) if (k.to?.side && !k.card && k.kind === 'fire') {
     // a side fires at END, or at once when the toy says so: then its shots are among the events of the order itself
     const first = rules.step(state, k.key), r = rules.over(first.state) ? { state: first.state, events: [] } : rules.step(first.state, 'end'), t = read([...first.events, ...r.events], seen, rules.see(r.state), [])
-    const shot = t.shots.find((q) => q.by === 'me' && q.side === k.to.side) ?? null
-    if (shot) { shot.gone = t.gone.filter((e) => wreckedBy(t, shot, e)).map((e) => e.id); shot.sunk = shot.gone.length }
+    const shot = t.shots.find((q) => q.by === 'me' && q.side === k.to.side) ?? null, hit = new Set(shot?.hits.map((h) => h.to))
+    if (shot) { shot.gone = t.gone.filter((e) => hit.has(e.id) && e.why !== 'spent').map((e) => e.id); shot.sunk = shot.gone.length }
     out[k.to.side] = { key: k.key, shot }
   }
   return out

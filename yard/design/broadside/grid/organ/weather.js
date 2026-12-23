@@ -11,7 +11,7 @@ export const calm = !!globalThis.matchMedia?.('(prefers-reduced-motion: reduce)'
 
 // ---------------------------------------------------------------- clouds that lie between her pipes: a few sheets of air one over the other, torn by the same noise that makes the shadows
 /** lies: where, on the ship it lies on: how far aft and ahead and to a side, how low and how high, and in the words of the card how wide she is, where some of it always stays, and what shines on its belly */
-const HERE = { x: [-168, 156], z: 58, y: [15, 46], wide: 'wide(vL.x)', stays: '0.10*exp(-pow((vL.x + 150.0)/22.0, 2.0))', under: 'house(vL.xz)', lives: 'living(vL.xz)', more: '' }
+const HERE = { x: [-168, 156], z: 58, y: [15, 46], wide: 'wide(vL.x)', stays: '0.17*exp(-pow((vL.x + 112.0)/50.0, 2.0))', under: 'house(vL.xz)', lives: 'living(vL.xz)', more: '' }
 export function bank(sheets, lies = {}) {
   const { x: [a, b], z, y, wide, stays, under, lives, more } = { ...HERE, ...lies }, g = new T.InstancedBufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute([a, 0, -z, b, 0, -z, b, 0, z, a, 0, z], 3)); g.setIndex([0, 2, 1, 0, 3, 2]); g.setAttribute('k', new T.InstancedBufferAttribute(new Float32Array(Array.from({ length: sheets }, (_, i) => (i + 0.5) / sheets)), 1)); g.instanceCount = sheets
   const m = new T.Mesh(g, new T.ShaderMaterial({ uniforms: { ...U, ...lies.uniforms }, defines: { SHEETS: sheets.toFixed(1) }, transparent: true, depthWrite: false, toneMapped: false, side: T.DoubleSide,
@@ -19,7 +19,7 @@ export function bank(sheets, lies = {}) {
     fragmentShader: /* glsl */`varying float vK; varying vec3 vL, vW; ${GLSL} ${more}
       float thick(vec2 p, vec2 dx, vec2 dy){ p -= uDrift.xy; return textureGrad(uSoft, p/560.0 + 0.21, dx/560.0, dy/560.0).r*0.58 + textureGrad(uSoft, p/230.0 + 0.6, dx/230.0, dy/230.0).g*0.42; } // finer than what throws the shadows: she is among them
       void main(){ vec2 at = vW.xz + vK*vec2(7.0, 10.0), dx = dFdx(vW.xz), dy = dFdy(vW.xz); float torn = mix(uTorn.y, uTorn.x, smoothstep(-34.0, 34.0, vL.z)), fine = texture2D(uSoft, (vW.xz - uDrift.xy*1.7)/64.0 + vK*0.07).g - 0.5;
-        float stays = ${stays}, n = thick(at, dx, dy) + stays + fine*0.24, d = smoothstep(0.0, 0.20, n - mix(0.72, 0.92, vK) - 0.55*torn); if(d < 0.004) discard;
+        float stays = ${stays}, n = thick(at, dx, dy) + stays + fine*0.24, d = smoothstep(0.0, 0.20, n - mix(0.56, 0.82, vK) - 0.55*torn); if(d < 0.004) discard;
         ${ONCE('d >= 0.004')} { // most of it is clear air, and there the rest is not worked out
           d *= smoothstep(1.0, 20.0, ${wide} - abs(vL.z))*smoothstep(0.0, 26.0, min(vL.x - ${a.toFixed(1)}, ${b.toFixed(1)} - vL.x)); float lee = thick(at + normalize(uSun.xz)*13.0, dx, dy) + stays, sunlit = clamp(0.34 + (n - lee)*2.4, 0.0, 1.0)*mix(0.35, 1.0, vK);
           vec3 c = mix(vec3(0.19, 0.25, 0.50), vec3(0.98, 0.80, 0.76), sunlit) + vec3(1.0, 0.56, 0.24)*0.16*(1.0 - vK)*${under}; c *= mix(0.24, 1.0, min(1.0, ${lives}))*(1.0 - 0.45*uFew); // the evening on its back, her streets under its belly
@@ -74,7 +74,7 @@ export function weather({ phone = false } = {}) {
     /** one picture of her, dt seconds after the last. hush: how far the evening holds its breath */
     tick(p, dt, light, hush) {
       if (over && over.parent !== p.sway) p.sway.add(over)
-      for (const o of [steam, over]) if (o) o.visible = U.uClose.value < 1 && !p.wall // from close by the sheets are seen from the edge and the puffs are walls: they come while the eye rises
+      for (const o of [steam, over]) if (o) o.visible = U.uClose.value < 1 // from close by the sheets are seen from the edge and the puffs are walls: they come while the eye rises
       const every = 1.9, { x, z } = p.position; if (Math.hypot(x - was.x, z - was.y) > 60 + 150 * dt) last = null; was.set(x, z) // somebody took a move back: she never was where her steam stands
       if (steam && last !== p) { last = p; steam.a.aP.array.fill(-1e6); const m = mouths(p); m.forEach((q, i) => { for (let a = i * 0.7; a < 80; a += every * (1 + 0.15 * i)) breathe(p, q, t - a, THICK[i]) }); due = m.map(() => t + every * noise()) }
       if (!calm) t += dt; U.uAir1.value = t; U.uDrift.value.x = WIND[0] * t; U.uDrift.value.y = WIND[1] * t
@@ -83,7 +83,7 @@ export function weather({ phone = false } = {}) {
         if (s > 0) roll |= 1; else roll |= 2 }
       for (const [i, bit] of [['x', 1], ['y', 2]]) { const on = roll & bit; torn[i] = on ? Math.min(1, torn[i] + dt * 1.1) : torn[i] * Math.exp(-dt / 13); if (on && torn[i] >= 1) roll &= ~bit } // a side tears the cloud over it, and it closes again in its own time
       if (steam && !calm) mouths(p).forEach((q, i) => { while (due[i] <= t) { breathe(p, q, due[i], THICK[i] * (1 - 0.7 * hush)); due[i] += every * (0.85 + noise() * 0.3) } })
-      if (without('train') || p.wall || p.close) return
+      if (without('train') || p.dawn || p.close) return
       const round = LINE.all + 24, lamp = (1 - 0.72 * hush), show = (s, off) => { const q = calm ? LINE.T0[1].t + 0.5 : (t + off) % round; if (q > LINE.all) return; const h = head(LINE, q), k0 = p.house[s > 0 ? 0 : 1] * lamp; if (k0 < 0.02) return
         for (let i = 0; i < CARS; i++) { const u = h - i * LONG / CARS, w = u - LONG / CARS * 0.80; if (w < 0) break; const f = s > 0 ? u : LINE.long - u, g = s > 0 ? w : LINE.long - w, [x0, z0] = rail(f), [x1, z1] = rail(g); light.streak(V3(p, x1, z1 * s), V3(p, x0, z0 * s), i ? 0.95 : 1.15, '#c8ffee', 1.0 * k0, 1); if (!i) { light.glow(V3(p, x0, z0 * s), 5.5, '#d8fff4', 0.9 * k0, { halo: 0.9, core: 0.6 }) } } }
       const V3 = (p, x, z) => p.sway.localToWorld(new T.Vector3(x, STREET + 2.7, z)); show(1, 0); if (!phone) show(-1, round * 0.46)

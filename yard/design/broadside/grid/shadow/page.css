@@ -17,7 +17,3 @@
 .phone .tag.needs em{font-size:10.5px}.tag.needs i{font-style:normal}.tag.needs[data-rim] i{display:none}
 .tb.wins .tb-first{display:none}
 .tb-way:not(.stands){margin-left:-8px;padding:6px 8px 4px;border-radius:7px;background:#0b1424c7}
-.phone .tb-hand:has(.card:nth-child(6)){left:8px} /* Both Watches: seven cards on a phone, and the Hook's last word was cut off */
-.tag.chip.laid{translate:0 24px}.phone .tag.chip.laid{translate:0 15px}
-/* The ice slides under the districts and the turn (a fresh player, 2026-12-23): a dark edge under them, so that they can be read over a ridge. */
-.tb-top::before{content:'';position:absolute;inset:0 -20px -16px;z-index:-1;background:linear-gradient(#060b16d9 45%,#060b1600)}

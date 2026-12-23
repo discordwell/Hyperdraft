@@ -17,7 +17,7 @@
     "Every foe has a size. What reaches it in one turn is added up. As much as its size, and it is wrecked. Less does nothing.",
     "The turn after she fires is steam. No bay takes a card, but every card that is not a small ship can go out as a Tug.",
     "With 4 districts or fewer she can darken ship, once a fight. All of them move into one, and that one is left. This turn no foe fires, and the wheel answers at once.",
-    "She has 12 districts. At none, the fight is lost. Nobody fires on turn one. When the last big ship is gone, the small ones, a Chaser too, break off a turn later. A Freighter left all alone breaks off at once."
+    "She has 12 districts. At none, the fight is lost. Nobody fires on turn one. When the last big ship is gone, the small ones break off a turn later, and you have won."
   ],
   "words": [
     { "was": "her shadow", "name": "shadow", "means": "Every space she will cover this turn. What is still there when she comes is crushed." },
@@ -45,41 +45,31 @@
     "open": "Water lies open here from the start. A foe that fires from there hits past any card. Only a Tug beside that bay stops it.",
     "brink": "Few districts are left. Once a fight she can darken ship: no foe fires, and the wheel answers at once.",
     "dark": "She is dark. No foe fires, none gets further than two spaces, and the wheel answers at once.",
-    "leave": "Only small ones are left, and a Chaser counts as one. After this turn they break off.",
+    "leave": "Nobody big is left. After this turn the small ones break off.",
     "leaveLast": "The last one has been alone for eight turns. After this turn it breaks off.",
     "leaveSpent": "They have no ice left to throw, and for eight turns nobody has given way. After this turn they break off.",
     "leaveDepot": "The Depot Ship has thrown all its ice, and nobody else big is left. After this turn they break off.",
     "ferry": "A ferry brings its chain up across her way. No card stops it. Put the wheel over now, and she lies clear of it.",
-    "ice": "Loose ice comes down two turns from now, wherever she lies by then. No card stops it. Straight on or a swing: which costs you less?",
     "depot": "The Depot Ship throws its ice to where she will be. No card stops it. Put the wheel over now, and she lies clear of it."
   },
   "cards": {
-    "charge": { "was": "Gun Deck", "name": "Charge", "text": "Counts 1.", "drilled": "For no order. Counts 1.", "goes": "On an open bay", "piece": null },
-    "doubleCharge": { "was": "new", "name": "Double Charge", "text": "Counts 2.", "drilled": "Counts 2. Once it has fired, it is back in your hand next turn.", "goes": "On an open bay", "piece": null },
-    "heldBreath": { "was": "Long Fuse", "name": "Held Breath", "text": "Counts 1, and 1 more for each turn it has waited on its bay.", "drilled": "Counts 1, and 1 more for each turn it has waited. A hit takes only the waiting.", "goes": "On an open bay", "piece": null },
-    "allHands": { "was": "All Hands", "name": "All Hands", "text": "Counts 1 for each other loaded bay, on both sides.", "drilled": "Counts 1 for each other loaded bay, on both sides, and for each small ship out.", "goes": "On an open bay", "piece": null },
-    "longRoll": { "was": "new", "name": "Long Roll", "text": "For no order. Counts 2. Fires only in a full side.", "drilled": "For no order. Counts 2. Fires only in a full side, and stays on its bay.", "goes": "On an open bay", "piece": null },
-    "escort": { "was": "new", "name": "Escort", "text": "Counts 3 for each small ship out: Tug, Torpedo, Bombers.", "drilled": "Counts 3 for each small ship out: Tug, Torpedo, Bombers. Once fired, it goes out as a Tug.", "goes": "On an open bay", "piece": null },
-    "echo": { "was": "Say Again", "name": "Say Again", "text": "Copies the card on the next bay toward the bow, and counts 1 more.", "drilled": "Copies whichever loaded bay counts most, on both sides, and counts 1 more.", "goes": "On an open bay", "piece": null },
-    "gust": { "was": "Give Way", "name": "Gust", "text": "Counts 1 and pushes 3 spaces away. Each space it cannot go counts 1 more.", "drilled": "Goes off by itself. Counts 1 and pushes 3 spaces away. Each space it cannot go counts 1 more.", "goes": "On an open bay", "piece": null },
-    "hook": { "was": "Hold Them There", "name": "Hook", "text": "Goes off by itself. Counts 1, and what it meets cannot move for two turns.", "drilled": "Goes off by itself. Counts 1, and for two turns what it meets is dragged along beside her.", "goes": "On an open bay", "piece": null },
-    "shutter": { "was": "Bulkhead", "name": "Shutter", "text": "Takes two hits. Does not fire, and stays when its side does.", "drilled": "Takes two hits, and is whole again next turn. Does not fire, and stays when its side does.", "goes": "On an open bay", "piece": null },
-    "deepNote": { "was": "new", "name": "Deep Note", "text": "Does not fire. When she crushes a foe, no other can move next turn.", "drilled": "Does not fire. When she crushes a foe or swings, no other can move next turn.", "goes": "On an open bay", "piece": null },
+    "charge": { "was": "Gun Deck", "name": "Charge", "text": "Counts 1.", "goes": "On an open bay", "piece": null },
+    "doubleCharge": { "was": "new", "name": "Double Charge", "text": "Counts 2.", "goes": "On an open bay", "piece": null },
+    "heldBreath": { "was": "Long Fuse", "name": "Held Breath", "text": "Counts 1, and 1 more for each turn it has waited on its bay.", "goes": "On an open bay", "piece": null },
+    "allHands": { "was": "All Hands", "name": "All Hands", "text": "Counts 1 for each other loaded bay, on both sides.", "goes": "On an open bay", "piece": null },
+    "longRoll": { "was": "new", "name": "Long Roll", "text": "For no order. Counts 2. Fires only in a full side.", "goes": "On an open bay", "piece": null },
+    "escort": { "was": "new", "name": "Escort", "text": "Counts 3 for each small ship out: Tug, Torpedo, Bombers.", "goes": "On an open bay", "piece": null },
+    "echo": { "was": "Say Again", "name": "Say Again", "text": "Copies the card on the next bay toward the bow, and counts 1 more.", "goes": "On an open bay", "piece": null },
+    "gust": { "was": "Give Way", "name": "Gust", "text": "Counts 1 and pushes 3 spaces away. Each space it cannot go counts 1 more.", "goes": "On an open bay", "piece": null },
+    "hook": { "was": "Hold Them There", "name": "Hook", "text": "Goes off by itself. Counts 1, and what it meets cannot move for two turns.", "goes": "On an open bay", "piece": null },
+    "shutter": { "was": "Bulkhead", "name": "Shutter", "text": "Takes two hits. Does not fire, and stays when its side does.", "goes": "On an open bay", "piece": null },
+    "deepNote": { "was": "new", "name": "Deep Note", "text": "Does not fire. When she crushes a foe, no other can move next turn.", "goes": "On an open bay", "piece": null },
     "anchor": { "was": "new", "name": "Anchor", "text": "She swings around it this turn, not the next. Nothing fires this turn. Once a fight.", "goes": "On the side she swings to", "piece": "anchor" },
-    "winch": { "was": "new", "name": "Winch", "text": "Now: pull a foe up to two spaces toward her. It cannot move for two turns.", "drilled": "Now: pull a foe up to two spaces toward her. It can neither move nor fire for two turns.", "goes": "On a foe", "piece": null },
-    "tug": { "was": "Corvette", "name": "Tug", "text": "For no order. Takes the next hit for its bay.", "drilled": "For no order. Takes the next hit on its side, whichever bay it is for.", "goes": "Beside a bay", "small": true, "piece": "tugs" },
-    "fighters": { "was": "Fighters", "name": "Fighters", "text": "Now: hit a foe for 1, or take out their torpedo. Once a fight.", "drilled": "Now: hit a foe for 1, or take out a Chaser or their torpedo. Once a fight.", "goes": "On one of these", "small": true, "piece": "fighters" },
-    "bombers": { "was": "Bombers", "name": "Bombers", "text": "Go 4 spaces a turn to the biggest foe. Hit it for 2. Once a fight.", "drilled": "Go 4 spaces a turn to the biggest foe. Hit it for 2, and come back to the spent cards.", "goes": "Out of a bay", "small": true, "piece": "bomber" },
-    "torpedo": { "was": "Torpedo", "name": "Torpedo", "text": "Runs 3 spaces a turn. Hits the first thing it meets for 4.", "drilled": "Runs 3 spaces a turn, and turns once to a foe within 3 spaces of its side. Hits for 4.", "goes": "Out of a bay", "small": true, "piece": "torpedo" },
-    "coldWater": { "was": "new", "name": "Cold Water", "text": "Counts 2. Once it has fired, there is no steam.", "drilled": "Counts 2. Once it has fired, there is no steam. It can be laid in steam too.", "goes": "On an open bay", "piece": null },
-    "closedLids": { "was": "new", "name": "Closed Lids", "text": "Foes take its side for empty, and come. Counts 2, and 2 more for each there.", "drilled": "Foes take its side for empty, and come. Counts 2, and 2 more for each. That side fires before they do.", "goes": "On an open bay", "piece": null },
-    "bothWatches": { "was": "new", "name": "Both Watches", "text": "Next turn you have three more cards, and nothing costs an order. Once a fight.", "drilled": "Next turn you have three more cards. This turn and then, nothing costs an order. Once a fight.", "goes": "On her", "piece": null },
-    "mine": { "was": "new", "name": "Mine", "text": "For no order. Lies beside its bay. Hits the first foe that stops on it for 4.", "drilled": "For no order. Lies beside its bay. Hits the first foe that stops on it for 4, and holds it for two turns.", "goes": "Out of a bay", "small": true, "piece": "mines" },
-    "powderTug": { "was": "new", "name": "Powder Tug", "text": "For no order. Goes out as a Tug. Whoever hits it is hit for 4.", "drilled": "For no order. Goes out as a Tug, for every bay of its side. Whoever hits it is hit for 4.", "goes": "Beside a bay", "small": true, "piece": "tugs" },
-    "everyBoat": { "was": "new", "name": "Every Boat", "text": "Now: a Tug goes out beside every bay. Once a fight.", "drilled": "Now: a Tug goes out beside every bay. Whoever hits one is hit for 4. Once a fight.", "goes": "On her", "piece": null },
-    "waterline": { "was": "new", "name": "Waterline", "text": "Counts 2, or 5 at a foe that lies in open water.", "drilled": "Counts 2, or 5 at a foe that lies in open water. At that one it goes off by itself.", "goes": "On an open bay", "piece": null },
-    "hardOver": { "was": "new", "name": "Hard Over", "text": "Counts 1. When she swings, it goes off by itself and counts 4.", "drilled": "Counts 1. When she swings, it goes off by itself, counts 4 and stays on its bay.", "goes": "On an open bay", "piece": null },
-    "hardFrost": { "was": "new", "name": "Hard Frost", "text": "Now: the ice closes round every foe. None moves or fires this turn. Once a fight.", "drilled": "Now: the ice closes round every foe. None moves or fires this turn, and the wheel answers at once. Once a fight.", "goes": "On her", "piece": null }
+    "winch": { "was": "new", "name": "Winch", "text": "Now: pull a foe two spaces toward her. It cannot move for two turns.", "goes": "On a foe", "piece": null },
+    "tug": { "was": "Corvette", "name": "Tug", "text": "For no order. Takes the next hit for its bay.", "goes": "Beside a bay", "small": true, "piece": "tugs" },
+    "fighters": { "was": "Fighters", "name": "Fighters", "text": "Now: take out a Line Boat or their torpedo. Once a fight.", "goes": "On one of these", "small": true, "piece": "fighters" },
+    "bombers": { "was": "Bombers", "name": "Bombers", "text": "Go 4 spaces a turn to the biggest foe. Hit it for 2. Once a fight.", "goes": "Out of a bay", "small": true, "piece": "bomber" },
+    "torpedo": { "was": "Torpedo", "name": "Torpedo", "text": "Runs 3 spaces a turn. Hits the first thing it meets for 4.", "goes": "Out of a bay", "small": true, "piece": "torpedo" }
   },
   "parts": {
     "telegraph": { "was": "Telegraph", "name": "Telegraph", "text": "An order, answered at once: she goes one space more or less, from 1 to 3.", "piece": "thruster" },
@@ -97,7 +87,6 @@
     "depotShip": { "was": "Carrier", "name": "Depot Ship", "size": 10, "hits": 3, "falls": "Its ice", "who": "A winter store, frozen in. She is coming straight at it.", "text": "Never moves. Throws ice where she will be in two turns, for 6, three times, and leaves. Crushed before that, it gives one back.", "asks": "How do you reach it?", "piece": "carrier" }
   },
   "things": {
-    "looseIce": { "was": "new", "name": "Loose Ice", "falls": "Loose ice", "who": "Pressed up by her own weight, and it does not hold.", "text": "Comes down where she would lie in two turns, one price straight on and one if she swings. No card stops it.", "piece": null },
     "theirTorpedo": { "was": "torpedo", "name": "Their Torpedo", "who": "An ice charge with an engine.", "text": "Runs 3 spaces a turn and hits the first thing it meets for 3, their own ships too.", "piece": "torpedo" }
   },
   "lineups": [

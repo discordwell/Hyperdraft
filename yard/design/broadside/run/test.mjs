@@ -33,7 +33,7 @@ test(`the chart keeps every rule of the table on ${SEEDS} seeds`, () => {
         if (lane) assert.ok(!(on(c, r, lane).includes(lane - 1) && on(c, r, lane - 1).includes(lane)), `${at}: two ways cross`)
       }))
       for (const way of ways(c)) {
-        let run = 0; const alone = way.slice(0, -1).map((lane, r) => on(c, r, lane).length === 1); assert.ok(alone.filter(Boolean).length <= T.ALONE.most && !alone.some((one, r) => one && alone[r + 1]), `${at}: orders with one answer ${alone}`)
+        let run = 0
         way.forEach((lane, r) => {
           const kind = c.rows[r][lane].kind, before = r ? c.rows[r - 1][way[r - 1]].kind : null
           run = kind === 'fight' || kind === 'hard' ? run + 1 : 0

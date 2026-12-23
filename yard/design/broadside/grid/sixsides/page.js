@@ -11,4 +11,4 @@ const led = (show) => (t, first) => { const stood = t.guided ? null : t.state; s
 const look = (t, back) => pictures(t, 'Where to be', where, back)
 const options = { refresher: led((t, back) => refresher(t, lessons, back, [['Where to be', () => look(t, back)]])), where: led(look) }
 const table = window.table = mountTable(document.getElementById('table'), rules, WORDS, options)
-if (!seen() && !/fight|wall|look/.test(location.hash)) options.refresher(table, true)
+if (!seen() && !/fight|dawn|look/.test(location.hash)) options.refresher(table, true)
