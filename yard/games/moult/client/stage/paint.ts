@@ -3,6 +3,7 @@
 // with that mask laid on it, one mesh a figure, and one batch of small shapes. Nothing is made anew from frame to frame.
 
 import { MANNER } from "../book/manner.ts";
+import { LEAVES } from "./leaves.ts";
 import { BOOK } from "./bestiary.ts";
 import type { Burst, Ink, Sink } from "./bits.ts";
 import { lay } from "./bits.ts";
@@ -143,7 +144,9 @@ uniform sampler2D uTex; uniform sampler2D uOrder; uniform bool uOrdered;
 // uDrawn: how much has its contour. uFell: the paint that has just come off, from how much to how much, and how far it has crumbled.
 uniform vec4 uDone; uniform float uDrawn; uniform vec3 uFell;
 // Where there is no paint one sees the leaf: its vellum and its ruled lines, where the page has them (uLeaf: the stage's corner in the buffer, the buffer's px for one of the page's, its height; uRule: the first ruled line under the miniature), and on them her drawing.
-uniform sampler2D uVellum; uniform sampler2D uPen; uniform bool uPenned; uniform vec4 uLeaf; uniform vec2 uRule; uniform bool uSketch; uniform vec2 uLag; uniform vec4 uTone; uniform vec2 uSize; uniform vec3 uRing;
+uniform sampler2D uVellum; uniform sampler2D uPen; uniform bool uPenned; uniform vec4 uLeaf; uniform vec2 uRule;
+// 1: a drawing and nothing else. 2: one that is not in the book yet, whose drawing is made of its old painting.
+uniform int uSketch; uniform vec2 uLag; uniform vec4 uTone; uniform vec2 uSize; uniform vec3 uRing;
 // Cracked, numb, leaking.
 uniform vec3 uState;
 out vec4 o;
@@ -173,6 +176,14 @@ float pen(vec2 q) {
   if (uPenned) {
     float once = 1.0 - texture(uPen, q).r, twice = 1.0 - texture(uPen, q + vec2(0.011, -0.006)).r;
     return max(once * (0.72 + 0.28 * noise(vBody * 14.0)), twice * 0.42 * smoothstep(0.6, 0.72, noise(vBody * 3.4 + 4.0)));
+  }
+  if (uSketch != 1) {
+    // Where a painting is darker than what is about it, or on black a thin light line, and round its outside.
+    vec4 fine = textureLod(uTex, q, 0.7), wide = textureLod(uTex, q, 3.3);
+    float here = light(fine), about = light(wide), off = uSketch == 2 ? about - here : abs(about - here);
+    float rim = 1.0;
+    for (int i = 0; i < 8; i++) { float a = float(i) * 0.7854; rim = min(rim, at(q + vec2(cos(a) / uSize.x, sin(a) / uSize.y) * 0.0055).a); }
+    return fine.a * max(0.85 * smoothstep(0.035, 0.12, off / (0.35 + about)), 0.9 * smoothstep(0.75, 0.25, rim));
   }
   vec4 c = at(q); vec2 r = vec2(0.0035) / uSize;
   return min(min(inked(c), inked(at(q + r))), min(inked(at(q - r)), inked(at(q + vec2(r.x, -r.y)))));
@@ -212,7 +223,9 @@ void main() {
   float first = order.g - order.b * 0.25, soft = clamp(fwidth(order.r), 0.0005, 0.006);
   vec2 along = vec2(vBody.x * 0.9 + vBody.y * 0.44, vBody.y * 0.9 - vBody.x * 0.44);
   float ragged = order.b * 0.25 * (0.42 * (noise(along * vec2(9.0, 46.0)) - 0.5) + 0.2 * (noise(along * vec2(30.0, 150.0)) - 0.5));
-  if (uSketch) { o = vec4(mix(leaf(), INK, pen(vUv)), 1.0) * c.a * uTone.z; return; }
+  // Scraped off, it leaves its lines in the leaf, faint, for as long as anybody is there to see it.
+  float gone = scraped(uDone.y - 1.0), trace = 0.3 * gone;
+  if (uSketch > 0) { float ink = pen(vUv), k = c.a * uTone.z * mix(1.0, ink * trace, gone); o = vec4(mix(mix(leaf(), INK, ink), INK, gone), 1.0) * k; return; }
   float laid = uDone.x >= 0.995 || order.g <= uDone.x + 0.004 ? 1.0 : first >= uDone.x - 0.002 ? 0.0 : smoothstep(-soft, soft, uDone.x - order.r + ragged);
   float drawn = uDrawn >= 0.995 || order.g <= uDrawn + 0.004 ? 1.0 : 0.0;
   if (uFell.y > uFell.x) {
@@ -245,8 +258,8 @@ void main() {
   full *= mix(1.0, 0.9, uTone.y);
   vec3 col = mix(draft, full, laid * (1.0 - scraped(uDone.y)));
   col = mix(col, LINE, lag * laid);
-  a *= uTone.z * (1.0 - scraped(uDone.y - 1.0));
-  o = vec4(col * a, a);
+  a *= uTone.z * mix(1.0, pen(vUv) * trace, gone);
+  o = vec4(mix(col, INK, gone) * a, a);
 }`;
 
 const SHADE = `#version 300 es
@@ -459,7 +472,7 @@ export function painter(canvas: HTMLCanvasElement, again: () => void): Painter {
       run.n += 1;
     }
   }
-  const sink: Sink = { poly: (pts, ink) => put(null, pts, null, ink), piece: (pic, pts, uvs, k) => put(pic, pts, uvs, [k, k, k, 1]) };
+  const sink: Sink = { poly: (pts, ink) => put(null, pts, null, ink), piece: (pic, pts, uvs, k) => (BOOK && LEAVES[pic] === undefined ? put(null, pts, null, [0.93 * k, 0.87 * k, 0.76 * k, 1]) : put(pic, pts, uvs, [k, k, k, 1])) };
 
   function table(p: Program, seen: Seen): void {
     gl!.uniform2f(p.u("uPage"), page.w, page.h);
@@ -479,7 +492,7 @@ export function painter(canvas: HTMLCanvasElement, again: () => void): Painter {
     g.bindTexture(g.TEXTURE_2D, order?.t ?? null);
     g.uniform1i(p.u("uPen"), 2);
     g.uniform1i(p.u("uPenned"), pen?.ready === true ? 1 : 0);
-    g.uniform1i(p.u("uSketch"), l.pic.startsWith("hero/soft") ? 1 : 0);
+    g.uniform1i(p.u("uSketch"), l.pic.startsWith("hero/soft") ? 1 : LEAVES[l.pic] === undefined ? 2 : 0);
     g.activeTexture(g.TEXTURE2);
     g.bindTexture(g.TEXTURE_2D, pen?.t ?? null);
     g.uniform1i(p.u("uVellum"), 3);

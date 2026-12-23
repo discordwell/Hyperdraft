@@ -78,6 +78,13 @@ function measure(file) {
     if (x < f0) f0 = x;
     if (x > f1) f1 = x;
   }
+  // Its own outline is nowhere straight along an edge: there it was cut off as it was painted, or by the sheet.
+  const cut = [["left", x0, null], ["right", x1, null], ["top", null, y0]].filter(([, at, up]) => {
+    let run = 0, most = 0;
+    for (let i = 0; i < (up === null ? ch : cw); i++) { run = a[up === null ? (y0 + i) * w + at : up * w + x0 + i] > 120 ? run + 1 : 0; most = Math.max(most, run); }
+    return most > 0.055 * (up === null ? ch : cw);
+  }).map(([side]) => side);
+  if (cut.length > 0) console.log(`CUT OFF at its ${cut.join(" and ")}: ${file}`);
   return { x: x0, y: y0, w: cw, h: ch, foot: [(f0 + f1) / 2 - x0, ch - 1].map((v, i) => v / (i === 0 ? cw : ch)) };
 }
 
