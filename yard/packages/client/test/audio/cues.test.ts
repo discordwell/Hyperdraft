@@ -48,6 +48,15 @@ describe("blows", () => {
   });
 });
 
+describe("the blow that ends it", () => {
+  it("takes the tune with it on its own frame, theirs or his", () => {
+    const at = (fells: "foe" | "last" | "augie", unit: "enemy" | "player") => soundsFor({ e: "hit", target: unit === "player" ? { unit } : { unit, uid: 1 as never }, amount: 6, attack: true, absorbed: 0 }, ctx({ blow: { fells, nth: 0, of: 1 } }));
+    expect(at("last", "enemy")[0]!.duck!.db).toBeLessThan(-30);
+    expect(at("foe", "enemy")[0]!.duck).toBeUndefined();
+    expect(at("augie", "player").some((x) => x.stopMusic === true)).toBe(true);
+  });
+});
+
 describe("a fall", () => {
   const down = (c: Partial<SoundCtx>) => soundsFor({ e: "defeated", enemy: 1 as never, how: "defeated" } as never, ctx({ kind: () => "tough", ...c }));
 
