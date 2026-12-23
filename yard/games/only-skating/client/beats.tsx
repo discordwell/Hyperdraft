@@ -282,7 +282,6 @@ function movedBeats(thing: string | undefined, at: At): readonly Beat[] {
   if (own !== undefined) return [...own.sounds.map((s): Beat => ({ beat: "sound", ...s })), hold(own.ms, at.level)];
   return [{ beat: "sound", ...PLACE }, hold(thing === undefined ? HOLD.place : HOLD.comes, at.level)];
 }
-
 /** Whether foe `uid`, whose `defeated` this is, went over on the fight's last blow. */
 function fellLast(uid: number, cue: EventCue, at: At): boolean {
   const { list, i } = placeOf(cue);

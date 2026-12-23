@@ -19,7 +19,7 @@ import { payWords, rowOf } from "../mechanics/line/spots.ts";
 import type { SpotPay, SpotTrickView } from "../mechanics/types.ts";
 import { KINDS } from "../mechanics/types.ts";
 import { HOLD } from "./beats.tsx";
-import { Claim, EdgeWord, LAND, LINE_LOOK, LandHarm, afterLine, claimsOf, tookWords, written } from "./line.tsx";
+import { BestLine, Claim, EdgeWord, LAND, LINE_LOOK, LandHarm, afterLine, claimsOf, tookWords, written } from "./line.tsx";
 import { Num, WOULD_GO, WOULD_ON_PAPER, wouldCome } from "./num.tsx";
 import { figure, whole } from "./sum.tsx";
 import type { End, FightLayout, GlyphName, LineTurn, LineView, Paid, Share } from "./shape.tsx";
@@ -278,7 +278,7 @@ export function SpotMoves(props: { readonly trick: SpotTrickView; readonly turn:
   return null;
 }
 
-/** Where a place has the rule's own numbers chalked on it, as shares of its stage, left to right: on the Bell Tower's three bells, at either lip of the Flyover's gap, and on the floor of the Deep End. */
+/** Where a place has the rule's own numbers chalked on it, as shares of its stage, left to right: on the Bell Tower's three bells, at either lip of the Flyover's gap, over the eyes in the pit, on the palm of the stone hand, on the thing under the cloth and on the floor of the Deep End. */
 const CHALKED: Readonly<Record<string, readonly Share[]>> = {
   "a1-bells": [
     { x: 0.56, y: 0.21 },
@@ -290,6 +290,9 @@ const CHALKED: Readonly<Record<string, readonly Share[]>> = {
     { x: 0.272, y: 0.585 },
     { x: 0.447, y: 0.715 },
   ],
+  "a2-road": [{ x: 0.398, y: 0.4 }],
+  "a3-oath": [{ x: 0.424, y: 0.62 }],
+  "a3-private": [{ x: 0.428, y: 0.36 }],
   "a3-boss": [{ x: 0.445, y: 0.72 }],
 };
 
@@ -362,6 +365,7 @@ function ThingMark(props: { readonly end: End; readonly name: string; readonly a
         </span>
         <LandHarm end={e} hp={props.hp} phone={p} wide={rect.w} then={props.then} />
         {e.trick !== undefined && <EdgeWord word={e.trick.name} trick {...(p ? { phone: true } : {})} />}
+        <BestLine end={e} then={props.then ?? null} over={e.trick === undefined ? 0 : 1} phone={p} />
         {claimsOf(e).map((s, i) => (
           <Claim key={i} says={s} />
         ))}

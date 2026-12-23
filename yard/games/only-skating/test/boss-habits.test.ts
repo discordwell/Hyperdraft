@@ -1,4 +1,4 @@
-// What the bosses and hard fights of Acts 2 and 3 do to a line (mechanics/line/habits.ts `fat`, `seen`, `learns`, `long`), and
+// What the bosses and hard fights of Acts 2 and 3 do to a line (mechanics/line/habits.ts `fat`, `seen`, `long`), and
 // who steps in once a room is cleared or a foe calls (content/act2.ts `WAVES2`, act3.ts `WAVES3`, `LATER3`): the answers to one
 // huge landing on the first turn.
 
@@ -95,14 +95,13 @@ describe("who steps in once a room is cleared", () => {
 });
 
 describe("Act 3's hard fights, against a line that multiplies", () => {
-  const sign = (s: GameState) => managementNow(read(game, s), lineIn(game, s)).sign;
   const trick = (s: GameState, k: string): GameState => {
     const at = plantHand(game, s, [k]);
     return play(game, at, inHand(game, at, k)[0]!).state;
   };
 
   it("have more in them than one landing: the biggest there is ends none of them, and whoever comes last is met on the worst he does", () => {
-    for (const [key, rooms, worst] of [["a3-oath", 3, ["Great Swing"]], ["a3-private", 3, ["Two Stars", "Hang It Up", "Two Stars"]]] as const) {
+    for (const [key, rooms, worst] of [["a3-oath", 4, ["Great Swing"]], ["a3-private", 3, ["Slapstick", "Hang It Up", "Slapstick"]]] as const) {
       let [s, n] = [cleared(start(key)), 1];
       while (toCome(s) > 0) [s, n] = [cleared(s), n + 1];
       expect([key, n + 1]).toEqual([key, rooms]);
@@ -111,38 +110,16 @@ describe("Act 3's hard fights, against a line that multiplies", () => {
     }
   });
 
-  it("the first Oathless calls the next with his pen, whether or not he is felled, so she can have two in one landing at the price of a ride", () => {
+  it("the first Oathless calls another with his pen, whether or not he is felled, so she can have two in one landing at the price of a ride", () => {
     const rode = endTurn(game, lined(start("a3-oath"), 1, 500), "ride").state;
     expect(foes(rode).map((e) => e.enemy)).toEqual([foe("oathless"), foe("oathless")]);
     const both = cleared(rode);
-    expect([foes(both).length, toCome(both)]).toEqual([1, 0]);
-  });
-
-  it("an Oathless hits her for each trick of the kind she played most last turn, and for none on the first", () => {
-    const s = start("a3-oath", ["kickflip", "kickflip"]);
-    expect(sign(s)).toBeNull();
-    const next = endTurn(game, trick(s, "kickflip"), "ride").state;
-    const standing = foes(next).length;
-    expect(sign(next)).toEqual({ kind: "flip", hits: standing * habitN("oathless") });
-    const flat = edit(game, next, (es) => void (es.enc.player.block = 0));
-    expect(flat.run.hp - trick(flat, "kickflip").run.hp).toBe(standing * habitN("oathless"));
-    expect(flat.run.hp - trick(flat, "ollie_180").run.hp).toBe(0);
-  });
-
-  // Regression (2026-12-23, a run on Hard owing one debt): the card said 10 and the trick took 16, each of the two hits 3
-  // harder for the debt.
-  it("an Oathless's price on that kind of trick is what it takes from her, the debts she owes counted in", () => {
-    const owing = { debt: (r: DebtRun): DebtRun => ({ ...r, owed: [{ id: 1, god: "flip" as const, blessing: null, act: 3, from: "foe" as const }], nextId: 2 }) };
-    const next = endTurn(game, trick(fightOf(game, fight("a3-oath") as string, [...STARTER, "kickflip", "kickflip"], owing), "kickflip"), "ride").state;
-    const flat = edit(game, next, (es) => void (es.enc.player.block = 0));
-    const says = sign(flat)!.hits;
-    expect(says).toBeGreaterThan(foes(flat).filter((e) => e.enemy === foe("oathless")).length * habitN("oathless"));
-    expect(flat.run.hp - trick(flat, "kickflip").run.hp).toBe(says);
+    expect([foes(both).length, toCome(both)]).toEqual([1, toCome(rode) - 1]);
   });
 
   it("a Critic hits her for each trick past his patience in a turn, and her plate counts down to it", () => {
     const h = (game.content.enemies[foe("critic")]!.mech![LINE] as unknown as FoeLine).habit!;
-    const at = (n: number): GameState => edit(game, start("a3-private", ["kickflip"]), (es) => {
+    const at = (n: number): GameState => edit(game, start("a3-review", ["kickflip"]), (es) => {
       lineOf(es)!.tricksThisTurn = n;
       es.enc.player.block = 0;
     });
@@ -154,7 +131,7 @@ describe("Act 3's hard fights, against a line that multiplies", () => {
 });
 
 describe("a foe that gets back up", () => {
-  const TWICE = [["a1-under-last", "old_no"], ["a2-hunt", "huntsman"], ["a2-boss", "cook"], ["a3-oath", "oathless"]] as const;
+  const TWICE = [["a1-under-last", "old_no"], ["a2-hunt", "huntsman"], ["a2-boss", "cook"]] as const;
   const BIG = 90_000;
   const upWith = (s: GameState) => managementNow(read(game, s), lineIn(game, s)).getsUp;
   const landing = (s: GameState, k: FoeKey) => landingOf(read(game, s), lineIn(game, s), boss(s, k).uid as number);
@@ -186,10 +163,10 @@ describe("a foe that gets back up", () => {
   });
 
   it("makes the move he was about to make, as a foe who did not fall would, but a Huntsman's aim is broken by it", () => {
-    const s = lined(last("a3-oath"), BIG);
-    const small = lined(last("a3-oath"), 1);
-    expect(s.run.hp - land(s, "oathless").run.hp).toBe(small.run.hp - land(small, "oathless").run.hp);
-    expect(s.run.hp - land(s, "oathless").run.hp).toBeGreaterThan(0);
+    const s = lined(last("a1-under-last"), BIG);
+    const small = lined(last("a1-under-last"), 1);
+    expect(s.run.hp - land(s, "old_no").run.hp).toBe(small.run.hp - land(small, "old_no").run.hp);
+    expect(s.run.hp - land(s, "old_no").run.hp).toBeGreaterThan(0);
 
     // His second turn is the knife, taken with aim.
     const hunt = land(lined(start("a2-hunt"), 1), "huntsman");

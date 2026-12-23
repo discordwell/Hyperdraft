@@ -595,7 +595,8 @@ export function Fight(props: Props) {
   const [overFoe, setOverFoe] = useState<number | null>(null);
   const [asksRide, setAsksRide] = useState(false);
   // The card she looks at: the one carried, the one under the pointer, or the one picked up.
-  const would = useWould(m, dragged ?? peek ?? m.aim, dragged === null ? (overFoe === null ? null : DROP.foe(overFoe)) : over);
+  const looksAt = dragged ?? peek ?? m.aim;
+  const would = useWould(m, looksAt, dragged === null ? (overFoe === null ? null : DROP.foe(overFoe)) : over);
   const still = levelOf(useSnap().shell.settings.motion) === "off";
   usePaceVars();
   const deal = useStore().deal();
@@ -634,6 +635,7 @@ export function Fight(props: Props) {
   const stageLit = freePlay(heldFor) !== null;
   const takes = dragged === null && !blocked() ? freePlay(aimKeys) : null;
   const held = presentedHand(m)!;
+  const looks = held.hand.find((h) => (h.uid as number) === looksAt) ?? null;
   // A choice from the hand the engine waits on: the hand's cards answer it, and DONE takes the sticker's place.
   const choice = enc.pending !== null && enc.pending.choice !== "scryPlace" ? enc.pending : null;
   const done = m.legal.find((x) => x.action.t === "doneChoosing")?.key ?? null;
@@ -741,7 +743,7 @@ export function Fight(props: Props) {
       {trick !== null && <SpotMoves trick={trick} turn={enc.turn} lit={m.shell.replayKind !== "other" && wakes(o.turn, would?.then.spot)} paid={m.paid ?? null} guard={guardOf(trick.key, enc.enemies, v?.encounter?.enemies)} l={l} />}
       {trick !== null && trick.state === "open" && <SpotThing line={mech!.line} turn={o.turn} then={would === null ? undefined : { spot: would.then.spot, end: endThen(would, END.thing)?.then }} l={l} legal={legal} name={name} hp={m.obs?.run.hp ?? null} ringed={lineHeld} ready={ready} live={m.shell.replayKind !== "other"} />}
       {mech !== null && dealt && <NextIn line={mech.line} style={{ right: 16, top: BAR_H + 10 }} />}
-      {mech !== null && <Companion line={mech.line} relics={o.run.relics} pops={m.pops ?? []} hero={l.hero} />}
+      {mech !== null && <Companion line={mech.line} relics={o.run.relics} pops={m.pops ?? []} hero={l.hero} looks={looks} />}
       {chipper !== null && dealt && <Chipper view={chipper} layout={l} pops={m.pops ?? []} takes={heldUid === null ? null : feedOf(m.legal, heldUid)} picked={dragged === null && aim !== null ? aimName : null} over={over === DROP.chipper} meal={mealOf(held.hand, heldUid)} />}
       {/* Side by side in the line's own row: under it lies the last card of a full hand. */}
       {mech !== null && dealt && (
