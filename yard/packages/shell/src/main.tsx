@@ -133,6 +133,7 @@ const store: Store<GameShape> = new Store<GameShape>({
   inTuning: import.meta.env["VITE_YARD_IN_TUNING"] === true,
   planned: import.meta.env["VITE_YARD_PLANNED"] === true,
   commit: null,
+  by: new URL(mine.script).pathname.split("/").at(-1)!,
   // A run a test or a check plays through the hooks is nobody's: it counts in no row of wins (session/past.ts).
   uncounted: hooks,
   letGo: drags.letGo,
