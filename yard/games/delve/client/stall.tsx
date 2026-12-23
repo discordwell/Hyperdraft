@@ -252,7 +252,7 @@ export const WHY = {
   noWare: (rarity: string) => `There is no ${rarity} card here to trade it for.`,
   takes: (gold: number, have: number) => `It takes ${gold} gold with it, and you have ${have}.`,
   noCard: (rarity: string) => `You have no ${rarity} card to give for it.`,
-  starting: (gold: number, have: number) => `A starting card takes ${gold} gold with it, and you have ${have}.`,
+  starting: (gold: number, have: number) => `A starting card takes ${gold} gold too, and you have ${have}.`,
 } as const;
 
 /** Why a card of the pack pays for no ware. */
@@ -485,6 +485,9 @@ const OVER = `polygon(0 0, 100% 0, ${[...OVER_STONES].reverse().map(([x, y]) => 
 const CRUSHER_LIT: CSSProperties = { filter: "drop-shadow(0 0 3px var(--game-lit)) drop-shadow(0 0 12px var(--game-lit))" };
 const CRUSHER_OVER: CSSProperties = { filter: "drop-shadow(0 0 5px var(--game-lit)) drop-shadow(0 0 22px var(--game-lit))" };
 
+/** The crusher past what the gold reaches: out of the light, as a ware is; its price reads as any other's. */
+const CRUSHER_SHORT: CSSProperties = { filter: "brightness(0.6) saturate(0.7)" };
+
 /**
  * The stone crusher beside the cart, on the desk and on a phone: a card of the pack is dragged onto it to leave the deck,
  * and a press opens the deck to pick one. Used, it stands empty over its heap, the card it took on this page going down in it.
@@ -494,15 +497,18 @@ export function Crusher(props: { readonly s: Stall; readonly held: PackCard | nu
   const { removalPrice: price } = s.fence;
   const over = useOver() === DROP.takeOut;
   const line = removalLine(s.removal, price, s.gold);
-  const tip = useTip({ title: "Take a card out", line, ...whyMore(s.removal === "short", line, "Take a card out") }, { focusable: false });
+  // Used on this page, all of it says which card went: the card's own picture in it is narrower than a finger on a phone.
+  const gone = s.removal === "used" ? props.gone : null;
+  const says = gone === null ? { title: "Take a card out", line } : { title: goneWords(gone.name).title, line: `${goneWords(gone.name).line} ${line}` };
+  const tip = useTip({ ...says, ...whyMore(s.removal === "short", line, says.title) }, { focusable: false });
   const as: Lit["as"] = held === null ? "rest" : s.takeOut(held.uid) !== null ? "lit" : "dark";
   const stock: Stock = s.removal === "used" ? "sold" : s.removal === "short" ? "short" : "open";
   const size = crusherSize(r.w);
   return (
     <span data-removal={s.removal} data-lit={as} style={{ position: "absolute", left: r.x, top: r.y + r.h - size.h, width: size.w, height: size.h }}>
-      <TakeOutPress s={s} tip={tip} open={props.open} style={{ position: "relative", display: "block", width: size.w, height: size.h, transition: EASE, ...(as === "lit" ? (over ? CRUSHER_OVER : CRUSHER_LIT) : as === "dark" ? DARK : {}) }}>
+      <TakeOutPress s={s} tip={tip} label={gone === null ? says.title : `${gone.name} is out of your deck`} open={props.open} style={{ position: "relative", display: "block", width: size.w, height: size.h, transition: EASE, ...(as === "lit" ? (over ? CRUSHER_OVER : CRUSHER_LIT) : as === "dark" ? DARK : s.removal === "short" ? CRUSHER_SHORT : {}) }}>
         <Art artKey={s.removal === "used" ? CRUSHER_SPENT_ART : CRUSHER_ART} w={size.w} h={size.h} fit="contain" />
-        {props.gone !== null && s.removal === "used" && <Crushed card={props.gone} o={props.o} in={size} />}
+        {gone !== null && <Crushed card={gone} o={props.o} in={size} />}
       </TakeOutPress>
       <span style={{ position: "absolute", left: 0, right: (size.w * 6) / CRUSHER.w, top: size.h - 14, display: "grid", justifyItems: "center", pointerEvents: "none" }}>
         <WarePrice price={price} stock={stock} claims={takeOutCosts(s)} />
@@ -518,11 +524,10 @@ function Crushed(props: { readonly card: CardView; readonly o: Observation; read
   const names = useSnap().shell.settings.labels;
   const w = Math.round((props.in.w * IN_MOUTH.w) / CRUSHER.w);
   const size = { w, h: Math.round((w * SMALL_LAYOUT.h) / SMALL_LAYOUT.w) };
-  const tip = useTip(goneWords(c.name), { focusable: false });
   const at = { x: (props.in.w * IN_MOUTH.x) / CRUSHER.w, y: props.in.h * (1 - IN_MOUTH.y / CRUSHER.h) };
   return (
-    <span style={{ position: "absolute", inset: 0, clipPath: OVER, pointerEvents: "none" }}>
-      <span {...tip} role="img" aria-label={`${c.name} is out of your deck`} data-removed={String(c.uid)} style={{ position: "absolute", left: at.x - size.w / 2, top: at.y - size.h / 2, width: size.w, height: size.h, transform: `rotate(${IN_MOUTH.leans}deg)`, pointerEvents: "auto" }}>
+    <span aria-hidden="true" style={{ position: "absolute", inset: 0, clipPath: OVER }}>
+      <span data-removed={String(c.uid)} style={{ position: "absolute", left: at.x - size.w / 2, top: at.y - size.h / 2, width: size.w, height: size.h, transform: `rotate(${IN_MOUTH.leans}deg)` }}>
         <SmallCard layout={SMALL_LAYOUT} size={size}>
           <Card face={faceFor(f.face, names)} w={SMALL_LAYOUT.w} h={SMALL_LAYOUT.h} zone="removed" kindWord={false} />
         </SmallCard>
@@ -532,16 +537,16 @@ function Crushed(props: { readonly card: CardView; readonly o: Observation; read
 }
 
 /** The crusher's box: a button that opens the deck while a card may go, else a picture that says why none may. */
-export function TakeOutPress(props: { readonly s: Stall; readonly tip: ReturnType<typeof useTip>; readonly open: () => void; readonly style: CSSProperties; readonly children: ReactNode }) {
+export function TakeOutPress(props: { readonly s: Stall; readonly tip: ReturnType<typeof useTip>; readonly label: string; readonly open: () => void; readonly style: CSSProperties; readonly children: ReactNode }) {
   const { removal } = props.s;
   if (removal === "open")
     return (
-      <UiButton control={TAKE_OUT.open} label="Take a card out" tip={props.tip} onClick={props.open} attrs={{ "data-drop": DROP.takeOut }} style={{ ...CARD_BUTTON, ...props.style }}>
+      <UiButton control={TAKE_OUT.open} label={props.label} tip={props.tip} onClick={props.open} attrs={{ "data-drop": DROP.takeOut }} style={{ ...CARD_BUTTON, ...props.style }}>
         {props.children}
       </UiButton>
     );
   return (
-    <span {...props.tip} {...(removal === "used" ? {} : { "data-drop": DROP.takeOut })} role="img" aria-label="Take a card out" style={props.style}>
+    <span {...props.tip} {...(removal === "used" ? {} : { "data-drop": DROP.takeOut })} role="img" aria-label={props.label} style={props.style}>
       {props.children}
     </span>
   );
@@ -575,7 +580,7 @@ function PackTile(props: { readonly change?: Change | undefined; readonly c: Pac
           </SmallCard>
         </UiButton>
       </Peekable>
-      {(props.c.worth?.gold ?? 0) > 0 && <AddsGold n={props.c.worth!.gold} goes style={{ position: "absolute", right: -4, top: -WORN - 3, padding: "0 5px", lineHeight: 1.1, pointerEvents: "none" }} />}
+      {(props.c.worth?.gold ?? 0) > 0 && <AddsGold n={props.c.worth!.gold} goes style={{ position: "absolute", right: -4, top: -TAG_RISE, padding: "0 5px", lineHeight: 1.1, pointerEvents: "none" }} />}
     </span>
   );
 }
@@ -598,7 +603,8 @@ const UNDER = 84;
 const ASIDE = 40;
 const PACK_GAP = 10;
 /** How far the gold a starting card wears stands over the pack's first row. */
-const WORN = 9;
+const TAG_RISE = 12;
+const WORN = TAG_RISE + 2;
 const LEAVE = 44;
 
 /** The size of the pack's cards and how many stand in a line: the largest at which all `n` stand in `room`, none wider than `most`, and at that size the most to a line. */

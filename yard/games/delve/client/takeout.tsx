@@ -23,7 +23,7 @@ import { SmallCard, SMALL_LAYOUT } from "./views.tsx";
 /** What each of the two says: over the deck, under the card picked, and on the button that takes it. */
 export const TAKE_OUT_WORDS = {
   // The button stands with a price of three figures in a phone's column, or the deck beside it moves as a card is picked.
-  trader: { ask: "Pick the card that goes in.", gone: "It's out of your deck for good.", take: "Take out" },
+  trader: { ask: "Pick the card the crusher takes.", gone: "It's out of your deck for good.", take: "Take out" },
   burn: { ask: "Pick the card you burn.", gone: "Every copy of it leaves your deck for good.", take: "Burn it" },
 } as const satisfies Readonly<Record<string, TakeOutWords>>;
 

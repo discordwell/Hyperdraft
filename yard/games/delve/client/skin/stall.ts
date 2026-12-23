@@ -39,6 +39,11 @@ function wheel(put: Put, x: number, y: number, z: number, radius: number) {
   put(I.brass, x-2, y-2, z-2, 4, 4, 4, "steel", -1);
 }
 
+/** The least a wheel reaches from its hub: where there is less room under the cart it stands on two legs, and nothing else gets small. */
+const WHEEL = 9;
+/** How wide the box money is put in is, and how high from the ground to the top of its coin on its shortest post. */
+export const HONESTY = { w: 23, h: 21 } as const;
+
 /** The box money is put in, on a post of its own: a slot in its lid with a coin going in, and a lock. Its foot is at (x, y). */
 function honesty(put: Put, x: number, y: number, z: number, tall: number) {
   put(I.oak, x+6, y, z+3, 5, tall, 4, "grain", -3);
@@ -76,12 +81,16 @@ export function cart(w: number, h: number, at: CartAt): Raster {
   for (let y = bed; y < hem+6; y += 7) put(I.bark, from+2, y, 11, wide-4, Math.min(7, hem+6-y), 2, "grain", -4-(y % 2));
   for (const x of [from, to-3]) put(I.wood, x, bed, 0, 3, hem-bed+8, 3, "grain", -2);
   // Its bed, the wheels it stands on, and the shafts it is pulled by.
-  const size = Math.max(5, Math.round((under+4-ground)/2));
+  const size = Math.min(Math.round((under+4-ground)/2), Math.floor((wide-HONESTY.w-14)/4));
   put(I.oak, from-1, under, 1, wide+2, 5, 11, "grain", -3);
-  for (const x of [from+size+3, to-size-3]) wheel(put, x, ground+size, -4, size);
-  put(I.wood, to, under+1, 2, 9, 2, 2, "grain", -1);
-  put(I.brass, to+9, under, 1, 2, 4, 4, "steel", -1);
-  honesty(put, Math.round((from+to)/2)-9, ground-2, -9, Math.max(1, Math.min(6, under-ground-19)));
+  if (size < WHEEL) for (const x of [from+6, to-10]) put(I.oak, x, ground, 0, 5, under-ground, 6, "grain", -3);
+  else {
+    for (const x of [from+size+3, to-size-3]) wheel(put, x, under+4-size, -4, size);
+    put(I.wood, to, under+1, 2, 9, 2, 2, "grain", -1);
+    put(I.brass, to+9, under, 1, 2, 4, 4, "steel", -1);
+  }
+  // Under a shelf too near the ground for it there is no box: half of one behind a price tag reads as nothing.
+  if (under+5-ground >= HONESTY.h-4) honesty(put, Math.round((from+to)/2)-9, ground-2, -9, Math.max(1, Math.min(6, under-ground-19)));
   for (const y of shelves) put(I.wood, from-1, y-board, -1, wide+2, board, 13, "grain", 0);
   // The cloth: each stripe falls from the ridge to the hem in steps, and ends in a round.
   const steps = Math.max(2, Math.round((roof-hem)/4)), n = Math.round((wide+8)/STRIPE);
@@ -116,7 +125,7 @@ export function shaded(r: Raster, x: number, y: number, w: number, deep: number)
 }
 
 /** How many cells the crusher's picture is wide and high. */
-export const CRUSHER = { w: 50, h: 74 } as const;
+export const CRUSHER = { w: 50, h: 66 } as const;
 
 /** Its two rollers, side by side with a gap a card goes down through: their middles and how far each reaches. */
 const ROLLERS = { x: [11, 33], y: 32, r: 10 } as const;

@@ -12,7 +12,7 @@ import { BAR_H, FOOT, SIDE, TAP, lineH, part, textW, wrap } from "./rect.tsx";
 import type { Page, Part } from "./rect.tsx";
 import type { PairBox } from "../pair.tsx";
 import { ROWS } from "../skin/digs.ts";
-import { CRUSHER, type CartAt } from "../skin/stall.ts";
+import { CRUSHER, HONESTY, type CartAt } from "../skin/stall.ts";
 import { GAP, phoneCardSheet, phoneHandSlots, READ_FACE_LEAST, READ_FACE_MOST, SHEET_FACE_LEAST } from "./fight.tsx";
 import type { PhoneFightLayout } from "./fight.tsx";
 
@@ -661,12 +661,15 @@ export function phoneTraderLayout(size: Size, need: TraderNeeds): Page & { reado
   const face = { w, h: Math.round(w * 1.4) };
   const keepsake = { w: keepsakeW(w), h: face.h };
   const band = WARE_CAP + face.h + WARE_PRICE;
-  const top = Math.round(c.y + Math.max(0, (c.h - band) / 2));
+  const cell = (size.h - BAR_H) / ROWS;
+  // The wares stand no lower than leaves the honesty box its whole height under their shelf, its coin in it.
+  const box = Math.ceil((HONESTY.h + 1) * cell);
+  const top = Math.round(Math.max(c.y, Math.min(c.y + (c.h - band) / 2, size.h - box - band)));
   const shelfScrolls = span > c.w + 0.5;
   const x0 = shelfScrolls ? c.x : Math.round(c.x + (c.w - span) / 2);
   const wares: WareAt[] = laid.map((l) => ({ group: l.group, r: { x: x0 + l.x, y: top + WARE_CAP, w: l.w, h: face.h }, price: { x: x0 + l.x, y: top + WARE_CAP + face.h, w: l.w, h: WARE_PRICE } }));
   const tall = Math.round((TAKE_OUT_W * CRUSHER.h) / CRUSHER.w);
-  // The crusher stands on the ground the cart's wheels do, its price on its slab.
+  // The crusher stands a little behind the cart, its price on its slab.
   const board = top + WARE_CAP + face.h;
   const ground = Math.min(size.h - FOOT - 12, board + WARE_PRICE + 22);
   parts.push(part("take out", "control", { x: all.x, y: ground - tall, w: TAKE_OUT_W, h: tall }, { px: 16 }), part("shop", "area", c));
@@ -682,9 +685,8 @@ export function phoneTraderLayout(size: Size, need: TraderNeeds): Page & { reado
   if (cap !== null && shown(cap)) parts.push(part("own caption", "words", cap, { in: "shop", px: 12 }));
   // Why nothing trades stands over what is traded for, as the caption of the two for gold does over them.
   if (need.line !== "") parts.push(part("line", "words", { x: x0, y: top, w: Math.min(c.w, laid.reduce((end, l) => (l.group === "first" ? l.x + l.w : end), 0)), h: WARE_CAP }, { in: "shop", px: 12 }));
-  const cell = (size.h - BAR_H) / ROWS;
   const up = (y: number): number => Math.round((size.h - y) / cell);
-  const cart: CartAt = { from: Math.round((c.x + 2) / cell), to: Math.round((c.x + c.w - 6) / cell), shelves: [up(board)], board: Math.round(WARE_PRICE / cell), roof: up(BAR_H + 3), hem: up(top - 1), ground: up(ground) };
+  const cart: CartAt = { from: Math.round((c.x + 2) / cell), to: Math.round((c.x + c.w - 6) / cell), shelves: [up(board)], board: Math.round(WARE_PRICE / cell), roof: up(BAR_H + 3), hem: up(top + WARE_CAP - 2), ground: 2 };
   return { size, parts, face, keepsake, wares, caption: cap, span, shelfScrolls, packScrolls: need.pack > fit, cart };
 }
 

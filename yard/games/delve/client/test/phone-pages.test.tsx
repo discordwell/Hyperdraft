@@ -408,16 +408,19 @@ describe("what a finger presses on a phone (verify-r1)", () => {
     }
   });
 
-  it("says the card the trader took out in the take-out tile's place, not a card cut to a strip", () => {
+  it("says which card the crusher took on all of the crusher, a finger's size, the card's picture going down in it", () => {
     for (const s of TWO) {
       const { markup } = onPhone(frame("trader-removed"), s, "mouse", (store) => {
         const k = store.getSnapshot().legal.find((x) => x.action.t === "inner" && (x.action.action as { readonly t: string }).t === "removeCard")!.key;
         expect(store.press(k)).toBeNull();
       });
-      const row = tagsWith(markup, { "data-gone-row": null });
-      expect(row.length, at(s)).toBe(1);
-      expect(boxOf(row[0]!).h, at(s)).toBeGreaterThanOrEqual(TAP);
-      expect(markup).not.toContain('data-card-zone="removed"');
+      const crusher = tagsWith(markup, { "data-removal": "used" });
+      expect(crusher.length, at(s)).toBe(1);
+      expect(Math.min(boxOf(crusher[0]!).w, boxOf(crusher[0]!).h), at(s)).toBeGreaterThanOrEqual(TAP);
+      expect(tagsWith(markup, { "data-removed": null }).length, at(s)).toBe(1);
+      const says = /aria-label="([^"]+) is out of your deck"/.exec(markup)?.[1];
+      expect(says, at(s)).toBeDefined();
+      expect(markup, at(s)).toContain(`The crusher took ${says}. It&#x27;s out of your deck for good.`);
     }
   });
 
@@ -763,9 +766,10 @@ describe("the lane's Trader on a phone (delve-merge, ADDENDUM-5; LN538, LN539, L
       const shut = onPhone(st, s).markup;
       const offer = tagsWith(shut, { "data-control": TAKE_OUT.open });
       expect(offer.length, at(s)).toBe(1);
-      // The press is the whole of its tile, whose box is a finger's size.
-      expect(offer[0], at(s)).toContain("width:100%;height:100%");
-      expect(boxOf(tagsWith(shut, { "data-removal": "open" })[0]!).h, at(s)).toBeGreaterThanOrEqual(TAP);
+      // The press is the whole of its picture, a finger's size.
+      const crusher = boxOf(tagsWith(shut, { "data-removal": "open" })[0]!);
+      expect(offer[0], at(s)).toContain(`width:${crusher.w}px;height:${crusher.h}px`);
+      expect(Math.min(crusher.w, crusher.h), at(s)).toBeGreaterThanOrEqual(TAP);
       expect(shut).not.toContain('data-region="take-out"');
       // The harness reaches a card of her deck through the tile, the first control of its gesture (gestures.tsx `via`).
       for (const l of removeKeys(st)) expect(client.gestures(l, engine.observe(st))).toMatchObject({ via: [`[data-control="${TAKE_OUT.open}"]`, expect.stringContaining("pick-out:")] });
