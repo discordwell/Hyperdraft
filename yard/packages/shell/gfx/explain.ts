@@ -293,7 +293,7 @@ async function heldPage(page: Page, p: Point, empty: Point | null): Promise<stri
  * that lies over a neighbour's place (there it is the neighbour that answers: that word is read in the card's held
  * explanation, or once the card is up).
  */
-async function onRaised(page: Page, s: Spot): Promise<{ readonly at: Point | null } | null> {
+export async function onRaised(page: Page, s: Pick<Spot, "kind" | "i">): Promise<{ readonly at: Point | null } | null> {
   return page.evaluate(
     ({ sel, i, word }) => {
       const el = document.querySelectorAll<HTMLElement>(sel)[i];
