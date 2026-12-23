@@ -136,23 +136,22 @@ export type Tried = Observation & { /** Of a card that strikes a foe more than o
  * The fight as it would stand if she moulted now, played on a copy: every foe's new intent, what is then coming, and what
  * the cards she holds then say. A card that it would draw is not hers to know yet, and is not in it. Null when she cannot.
  */
-function climbOf(state: GameState): EncounterView | null {
-  if (state.screen.screen !== "encounter") return null;
+function climbOf(state: GameState, now: Observation["screen"]): EncounterView | null {
+  if (now.view !== "encounter") return null;
   const g = played(state);
   const l = legalAction(g, state, MOULT_KEY);
   if (l === null) return null;
   const r = step(g, state, l.action);
   if (!r.ok) return null;
-  const now = observe(g, state).screen, after = observe(g, r.state).screen;
-  if (now.view !== "encounter" || after.view !== "encounter") return null;
+  const after = observe(g, r.state).screen;
+  if (after.view !== "encounter") return null;
   return { ...after, hand: after.hand.filter((c) => now.hand.some((h) => h.uid === c.uid)) };
 }
 
 export type Otherwise = { readonly enc: EncounterView; readonly foes: readonly number[] };
 /** The moves that would change if she ended her turn the other way, Soft or in Shell: read off a copy where she stands so. */
-function otherwiseOf(state: GameState): Otherwise | null {
-  if (state.screen.screen !== "encounter") return null;
-  const g = played(state), was = observe(g, state).screen;
+function otherwiseOf(state: GameState, was: Observation["screen"]): Otherwise | null {
+  const g = played(state);
   if (was.view !== "encounter" || was.enemies.every((e) => e.intent === null)) return null;
   const copy = structuredClone(state), es = encSim({ game: g, state: copy, log: createLog(false) });
   // Nothing of hers answers it: only who stands how is asked.
@@ -204,20 +203,20 @@ function blowsIn(events: readonly LogEntry[]): Readonly<Record<number, Blows>> {
   return Object.fromEntries([...on].flatMap(([uid, all]) => (all.length > 1 && all.every((n) => n === all[0]) ? [[uid, { n: all[0]!, times: all.length }]] : [])));
 }
 
-function triesOf(state: GameState): Required<Pick<Tried, "tries" | "blows" | "shells">> {
-  if (state.screen.screen !== "encounter") return { tries: {}, blows: {}, shells: {} };
-  const g = played(state);
-  const before = observe(g, state);
+/** `before` is the fight as it stands. What a play leaves is read off its state: a view of it for each card in the hand cost more than all the rest of the page. */
+function triesOf(state: GameState, before: Observation): Required<Pick<Tried, "tries" | "blows" | "shells">> {
+  if (before.screen.view !== "encounter") return { tries: {}, blows: {}, shells: {} };
+  const g = played(state), foes = before.screen.enemies;
   const out: Record<string, Record<number, number>> = {}, shells: Record<string, Record<number, number>> = {}, blows: Record<string, Readonly<Record<number, Blows>>> = {};
   for (const l of before.legal) {
     if (l.action.t !== "play") continue;
     const r = step(g, state, l.action);
     // A play that draws is not told: what comes off the pile is not hers to know yet.
     if (!r.ok || walk(r.events, drew)) continue;
-    const after = observe(g, r.state).screen;
+    const left = r.state.screen.screen === "encounter" ? r.state.screen.enc.enemies : [];
     blows[l.key as string] = blowsIn(r.events);
-    shells[l.key as string] = Object.fromEntries(after.view === "encounter" ? after.enemies.map((e) => [e.uid, e.block]) : []);
-    out[l.key as string] = Object.fromEntries((before.screen as Extract<Observation["screen"], { view: "encounter" }>).enemies.map((e) => [e.uid, after.view === "encounter" ? (after.enemies.find((x) => x.uid === e.uid)?.hp ?? 0) : 0]));
+    shells[l.key as string] = Object.fromEntries(left.map((e) => [e.uid, e.block]));
+    out[l.key as string] = Object.fromEntries(foes.map((e) => [e.uid, left.find((x) => x.uid === e.uid)?.hp ?? 0]));
   }
   return { tries: out, blows, shells };
 }
@@ -236,7 +235,10 @@ export const engine: Engine<Shape> = {
   variants: VARIANTS,
   newRun: (setup, profile) => newRun(game, { seed: seed(setup.seed >>> 0), difficulty: setup.difficulty, profile, ...(setup.variant === null ? {} : { tuning: setup.variant }) }),
   variantOf: (state) => state.run.tuning ?? null,
-  observe: (state) => ({ ...observe(played(state), state), ...triesOf(state), counts: countsOf(state), climb: climbOf(state), given: givenOf(state), instead: insteadIn(state), otherwise: otherwiseOf(state), event: eventAt(played(state), state), came: cameAt(played(state), state) }) as Observation,
+  observe: (state) => {
+    const g = played(state), now = observe(g, state);
+    return { ...now, ...triesOf(state, now), counts: countsOf(state), climb: climbOf(state, now.screen), given: givenOf(state), instead: insteadIn(state), otherwise: otherwiseOf(state, now.screen), event: eventAt(g, state), came: cameAt(g, state) } as Observation;
+  },
   // END TURN is offered with nothing spent. Spending cards as a turn ends is a mechanic of the chassis's first game, for
   // cards with symbols; the scaffold's cards have none, so a spend changes nothing, and the template draws no control
   // for it (every action offered has its control: packages/shell/gfx/run.ts). A game whose cards spend draws it.
