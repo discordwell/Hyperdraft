@@ -284,7 +284,7 @@ export class FightStage {
     for (const b of d.beats) {
       const plan = planOf(b);
       if (b.beat !== "pose" || plan === null) continue;
-      actor.begin(b.pose, plan, t, struck ? t+dur : null);
+      actor.begin(b.pose, plan, t, struck ? t+dur : null, landsOf(HERO));
       acts = true;
     }
     const out = hero !== undefined && actor.busy(t);
