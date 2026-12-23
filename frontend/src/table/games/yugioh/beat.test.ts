@@ -1,7 +1,8 @@
 import { expect, it } from 'vitest';
-import type { Step } from '../../types';
+import type { Beat, Step } from '../../types';
 import { patched } from '../../kit/compare';
 import { beat } from './beat';
+import { clockOf } from './strike';
 import type { DuelBoard } from './types';
 
 /** 2026-12-23: a struck monster stood cracked until the life had gone down; and the one that had broken it walked on into the empty middle. */
@@ -43,4 +44,29 @@ it('turns up a card that was guessed right before it breaks, and shows nothing o
   };
   expect(seen(true)).toEqual([['t'], undefined, 'Mirror Force']);
   expect(seen(false)).toEqual([['t'], true, undefined]);
+});
+
+/** 2026-12-23: a monster that attacked the player struck the bare floor, and the life went down a third of a second later, far from it. */
+it('takes from a life at the very moment a monster runs into it', () => {
+  const side = (id: string | null, life = 8000) => ({ monsters: [id], backs: [], hand: [], grave: [], banished: [], extra: [], life });
+  const before = { active: 'you', you: side('a'), foe: side(null, 1600), cards: { a: { name: 'Blade', stands: 'atk' } }, chain: [], clashes: {}, moment: null } as unknown as DuelBoard;
+  const told = (n: number) => {
+    const beats = [{ what: 'clash', card: 'a', target: null, attack: n, to_target: n }, { what: 'hurt', who: 'foe', n, card: 'a' }];
+    const step = { n: 1, by: 'you', kind: 'attack', source: 'a', targets: [], beats, board: before } as unknown as Step<DuelBoard>;
+    const [blow, falls] = [beat(beats[0], before, step)!, beat(beats[1], before, step)!] as [Beat & Parameters<typeof clockOf>[1], Beat];
+    const ms = 500 * blow.lasts!;
+    return { late: ms - clockOf(ms, blow).meets, life: falls.set!['foe.life'], whole: clockOf(ms, blow).whole };
+  };
+  expect(told(1500)).toEqual({ late: 0, life: 100, whole: 500 });
+  expect(told(1600)).toEqual({ late: 0, life: 0, whole: 800 });
+});
+
+/** 2026-12-23: a monster of theirs came down on the court while it was still held up beside it: one card, seen twice. */
+it('lays down the card that was held up, and leaves up a spell that brings another', () => {
+  const none = { monsters: [null], backs: [null], hand: [], grave: [], banished: [], extra: [], life: 8000 };
+  const before = { active: 'foe', you: none, foe: none, cards: {}, chain: [], clashes: {}, moment: null } as unknown as DuelBoard;
+  const after = { ...before, foe: { ...none, monsters: ['m'] }, cards: { m: { name: 'Blade' }, s: { name: 'Call' } } } as unknown as DuelBoard;
+  const lands = { what: 'land', who: 'foe', card: 'm', stands: 'atk' };
+  const lays = (source: string) => beat(lands, before, { n: 1, by: 'foe', kind: 'summon', source, targets: [], beats: [lands], board: after } as unknown as Step<DuelBoard>)!.down;
+  expect([lays('m'), lays('s')]).toEqual([true, undefined]);
 });
