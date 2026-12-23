@@ -115,7 +115,7 @@ function route({ obs }: Model): Route {
 const Reward: View<Shape> = (props) => {
   const page = props.model.obs?.page;
   if (page === undefined || !("ask" in page)) return null;
-  return page.ask === "wrecks" ? (wanted && props.box.form !== "phone" ? <HeldPage {...props} /> : AT_HER.hands[props.box.form ?? "desk"] ? <HandsPage {...props} /> : <WrecksPage {...props} />) : page.ask === "arm" ? <ArmPage {...props} /> : wanted ? <GrowPage {...props} /> : <PartsPage {...props} />;
+  return page.ask === "wrecks" ? (wanted ? <HeldPage {...props} /> : AT_HER.hands[props.box.form ?? "desk"] ? <HandsPage {...props} /> : <WrecksPage {...props} />) : page.ask === "arm" ? <ArmPage {...props} /> : wanted ? <GrowPage {...props} /> : <PartsPage {...props} />;
 };
 
 const glyphs: GlyphSet = {};
@@ -170,7 +170,7 @@ export default defineGame<Shape>({
     fight: styled(FightPage),
     reward: styled(Reward),
     rest: null,
-    services: { aboard: styled((props) => (wanted && props.box.form !== "phone" ? <AskedPage {...props} /> : <AboardPage {...props} />)), further: styled(wanted ? AskFurther : FurtherPage), home: styled(wanted ? AskHome : HomePage), room: styled(wanted ? AskRoom : RoomPage), port: styled(wanted ? DockPage : PortPage), quiet: styled(wanted ? DriftPage : QuietPage), graveyard: styled(GraveyardPage), signal: styled(wanted ? CallPage : SignalPage), seam: styled(SeamPage) },
+    services: { aboard: styled((props) => (wanted ? <AskedPage {...props} /> : <AboardPage {...props} />)), further: styled(wanted ? AskFurther : FurtherPage), home: styled(wanted ? AskHome : HomePage), room: styled(wanted ? AskRoom : RoomPage), port: styled(wanted ? DockPage : PortPage), quiet: styled(wanted ? DriftPage : QuietPage), graveyard: styled(GraveyardPage), signal: styled(wanted ? CallPage : SignalPage), seam: styled(SeamPage) },
     ending: styled(wanted ? LastPage : EndPage),
     drawers: {},
     route,

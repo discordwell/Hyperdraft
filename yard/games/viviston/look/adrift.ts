@@ -1,12 +1,13 @@
 // She has died: her arms come loose about her, and what she still carried drifts out between her ribs, one container after another, and on into the black (asked for so, 2026-12-23).
 // It is told by the time since the page stood, so it can be drawn at any moment of it; where nothing moves it is drawn as it is in the end.
-import type { Arms, Reach, Spot } from '../client/fight/arms-types.ts';
+import type { Arms, Cuff, Reach, Spot } from '../client/fight/arms-types.ts';
 import { her } from '../client/her-layer.tsx';
+import { onPage, type Painted, type Pose } from '../client/hold-hand.ts';
 import { boxPaint, paintNumber } from '../client/racks.ts';
 import { clamp, hash, layer, picture } from './art.ts';
 import { type Crate, crateOf, paintCrate } from './crate.ts';
+import { STRIP, wristIn } from './cuff.ts';
 import { FLANK as F } from './flank.ts';
-import { PALM, restsAt } from './rests.ts';
 
 /** Where a container comes to be, in the window, and how long it is there. */
 export type Berth = Spot & { readonly long: number };
@@ -16,11 +17,13 @@ export const leavesAt = (nth: number, many: number): number => GOES.first + nth 
 /** Which of them goes when: from her stern on would be a queue. */
 export const inTurn = (many: number): readonly number[] => Array.from({ length: many }, (_, i) => i).sort((a, b) => hash(`goes ${a}`) - hash(`goes ${b}`));
 
-/** How her arms float, in lengths of hers from where each grows out of her to its palm, and which way the hand hangs from its wrist: 0 up, turning as a clock does, in degrees. Those by her stern fall to the left, the others to the right. */
-const LOOSE = { left: [[-0.088, -0.052, -124], [-0.070, -0.082, -140], [-0.094, -0.066, -112]], right: [[0.078, -0.088, 132], [0.098, -0.050, 114], [0.084, -0.074, 146], [0.094, -0.062, 122]] } as const;
-const looseOf = (i: number, many: number): readonly [number, number, number] => { const left = Math.round(many * 0.4), of = i < left ? LOOSE.left : LOOSE.right; return of[(i < left ? i : i - left) % of.length]!; };
-/** ms until they float so. */
-const LOOSENS = 3200;
+/** One of her arms as it floats: the painted hand it ends in, and what lies in that; where along her it grows, 0 her middle and 1 her length; where the hand comes to be, from her middle and in her lengths, and which way it points: 0 up, turning as a clock does, in radians. `under`: it trails below her. `other`: its picture is turned over. */
+export type Float = { readonly src: string; readonly hand: Painted; readonly grows: number; readonly at: Spot; readonly way: number; readonly under: boolean; readonly other: boolean };
+/** How high the picture of a hand is, in her lengths, for one of 620 dots; and how far its wrist gives way against the arm, in radians. */
+export const HAND = 0.158;
+const SLACK = 0.55;
+/** ms until they float so, and from one to the next. */
+const LOOSENS = 3600, NEXT = 170;
 const ease = (t: number): number => { const k = clamp(t); return k * k * (3 - 2 * k); };
 
 /** Her picture on the window now, however she lies: from a dot of it to there. */
@@ -33,10 +36,10 @@ function laid(): Laid | null {
 /** The openings between her ribs, by their middles, from the stern. */
 const OPEN = (() => { const xs = F.lanes.map(([x]) => x).sort((a, b) => a - b), step = (xs.at(-1)! - xs[0]!) / (xs.length - 1); return Array.from({ length: 2 * xs.length }, (_, i) => xs[0]! - step / 4 + (i * step) / 2); })();
 
-export type Told = { readonly boxes: number; readonly racks: number; readonly arms: number; readonly ends: readonly Berth[] };
-/** `out`: so many of them have left her. */
-export function adrift(host: HTMLElement, makeArms: (host: HTMLElement) => Arms, { calm, pace, out }: { readonly calm: boolean; readonly pace: number; out(many: number): void }): { tell(told: Told): void; dispose(): void } {
-  const ground = document.createElement('div'); ground.className = 'lk-limbs'; host.append(ground); const arms = makeArms(ground), [canvas, g] = layer(host);
+export type Told = { readonly boxes: number; readonly racks: number; readonly arms: readonly Float[]; readonly ends: readonly Berth[] };
+/** `behind` her are her arms and `before` her the containers. `out`: so many of them have left her. */
+export function adrift(behind: HTMLElement, before: HTMLElement, makeArms: (host: HTMLElement) => Arms, { calm, pace, out }: { readonly calm: boolean; readonly pace: number; out(many: number): void }): { tell(told: Told): void; dispose(): void } {
+  const arms = makeArms(behind), [palms, q] = layer(behind), [canvas, g] = layer(before), hands = new Map<string, HTMLImageElement>();
   let told: Told | null = null, crates: readonly Crate[] | null = null, ribs: HTMLImageElement | null = null, frame = 0, size = '', from: number | null = null, gone = -1, drawn = '', over = false;
   void Promise.all([picture(F.picture), ...[0, 1, 2, 3, 4, 5].map((n) => picture(`box-${n}`))]).then(([own, ...boxes]) => { if (over) return; ribs = own!; crates = boxes.map(crateOf); });
 
@@ -55,21 +58,30 @@ export function adrift(host: HTMLElement, makeArms: (host: HTMLElement) => Arms,
     if (within) { const o = on.at(0, 0); g.save(); g.globalCompositeOperation = 'destination-out'; g.translate(o.x, o.y); g.rotate(on.turn); g.scale(on.k, on.k); g.drawImage(ribs!, 0, 0, F.w, F.h); g.restore(); }
     for (const put of free) put(); if (left !== gone) { gone = left; out(left); }
   }
-  function limbs(t: number, sec: number, on: Laid, many: number): void {
-    const long = F.w * on.k, middle = on.at(F.w / 2, F.h / 2), loose = calm ? 1 : ease(t / LOOSENS), all: Reach[] = [];
-    for (let i = 0; i < many; i++) {
-      const rest = restsAt(i, many, middle.x, long); if (rest === null) continue; const [x, y, hangs] = looseOf(i, many), slow = (secs: number, by: number): number => (calm ? 0 : Math.sin((2 * Math.PI * sec) / secs + i * 1.9) * by * long);
-      const to = { x: rest.root.x + x * long + slow(17, 0.006), y: rest.root.y + y * long + slow(13, 0.005) }, palm = { x: rest.palm.x + (to.x - rest.palm.x) * loose, y: rest.palm.y + (to.y - rest.palm.y) * loose };
-      all.push({ id: `loose${i}`, looks: 'plain', metal: false, root: rest.root, out: rest.out, palm, on: null, size: PALM * long, shut: 0.3, tremble: 0, tired: 0, limp: Math.max(0.01, loose), lit: 0, wrist: ((90 + (hangs - 90) * loose) * Math.PI) / 180 + (calm ? 0 : 0.05 * Math.sin(sec / 2.7 + i)) });
-    }
-    arms.draw(all, sec, calm);
+  const handOf = (src: string): HTMLImageElement => { let im = hands.get(src); if (im === undefined) { im = new Image(); im.src = src; hands.set(src, im); } return im; };
+  /** Whether all of them could be drawn. */
+  function limbs(t: number, sec: number, on: Laid, all: readonly Float[]): boolean {
+    const long = F.w * on.k, d = palms.width / innerWidth, reaches: Reach[] = []; q.setTransform(d, 0, 0, d, 0, 0); q.clearRect(0, 0, innerWidth, innerHeight); q.imageSmoothingQuality = 'high'; let whole = true;
+    all.forEach(({ src, hand, grows, at, way, under, other }, i) => {
+      const im = handOf(src), cuff = wristIn(im); if (cuff === null) { whole = false; return; }
+      // Each at its own pace, and none ever quite still.
+      const slow = (secs: number, by: number): number => (calm ? 0 : by * Math.sin((2 * Math.PI * sec) / (secs + 1.7 * i) + 2.4 * i)), loose = calm ? 1 : ease((t - i * NEXT) / LOOSENS), size = (HAND * long) / 620, side = at.x < grows ? -1 : 1;
+      const root = on.at((0.5 + grows) * F.w, under ? F.h * 0.66 : F.h * 0.16), far = on.at((0.5 + at.x + slow(17, 0.007)) * F.w, F.h / 2 + (at.y + slow(12, 0.006)) * F.w), near = { x: root.x + side * 0.03 * long, y: root.y + (under ? 0.02 : -0.02) * long }, pose: Pose = { hand, at: { x: near.x + (far.x - near.x) * loose, y: near.y + (far.y - near.y) * Math.min(1, 1.12 * loose) }, turn: on.turn + way * (0.55 + 0.45 * loose) + slow(15, 0.06), size, other };
+      const begins = onPage(pose, cuff.begins), ends = onPage(pose, cuff.whole), l = Math.max(1, Math.hypot(ends.x - begins.x, ends.y - begins.y)), half = [cuff.begins.half * size, cuff.whole.half * size] as const, x = (ends.x - begins.x) / l, y = (ends.y - begins.y) / l, wrist = { x: begins.x - 1.8 * half[0] * x, y: begins.y - 1.8 * half[0] * y };
+      // The forearm comes to the wrist a little from the side, for nobody holds the hand up; and the arm leaves her as it grew, out of her back or her belly.
+      const gap = Math.hypot(wrist.x - root.x, wrist.y - root.y), s = SLACK * (i % 2 === 0 ? 1 : 0.6) * (Math.sin(way) < 0 ? 1 : -1) * (under ? -1 : 1), [fx, fy] = [x * Math.cos(s) - y * Math.sin(s), x * Math.sin(s) + y * Math.cos(s)], elbow = { x: (wrist.x - 0.56 * gap * fx) * 0.62 + (root.x + 0.1 * side * gap) * 0.38, y: (wrist.y - 0.56 * gap * fy) * 0.62 + (root.y + (under ? 0.62 : -0.62) * gap) * 0.38 };
+      const shade: Cuff['shade'] = { of: cuff.strip, x: STRIP / 2, mid: cuff.whole.x, half: cuff.whole.half * (other ? -1 : 1) };
+      reaches.push({ id: `loose${i}`, looks: 'plain', metal: false, root, palm: begins, on: null, size: half[0] * 1.7, shut: 0, tremble: 0, tired: 0, limp: 0, lit: 0, cuff: { begins, whole: ends, half, elbow, shade, past: false, dim: 0, round: 9 } });
+      q.save(); q.translate(pose.at.x, pose.at.y); q.rotate(pose.turn); q.scale(other ? -size : size, size); q.drawImage(im, -hand.pinch.x, -hand.pinch.y); q.restore();
+    });
+    arms.draw(reaches, sec, calm); return whole;
   }
   const draw = (now: number): void => {
     frame = requestAnimationFrame(draw); if (told === null || crates === null || ribs === null) return; const on = laid(); if (on === null || her()?.coming() === true) return; from ??= now; const t = calm || pace === 0 ? 1e7 : (now - from) / pace, sec = now / 1000;
-    const as = `${innerWidth}x${innerHeight}`; if (as !== size) { size = as; const d = Math.min(2, Math.max(1, devicePixelRatio)); arms.size(innerWidth, innerHeight, d); canvas.width = Math.round(innerWidth * d); canvas.height = Math.round(innerHeight * d); drawn = ''; }
+    const as = `${innerWidth}x${innerHeight}`; if (as !== size) { size = as; const d = Math.min(2, Math.max(1, devicePixelRatio)); arms.size(innerWidth, innerHeight, d); for (const c of [canvas, palms]) { c.width = Math.round(innerWidth * d); c.height = Math.round(innerHeight * d); } drawn = ''; }
     // Where nothing moves one picture is enough.
-    const key = calm ? JSON.stringify([size, on.k, on.at(0, 0), told]) : ''; if (calm && key === drawn && arms.there?.() !== false) return; drawn = arms.there?.() === false ? '' : key; boxes(t, sec, on, told); limbs(t, sec, on, told.arms); host.dataset['stands'] = 'true';
+    const key = calm ? JSON.stringify([size, on.k, on.at(0, 0), told]) : ''; if (calm && key === drawn) return; boxes(t, sec, on, told); drawn = limbs(t, sec, on, told.arms) && arms.there?.() !== false ? key : ''; if (arms.there?.() !== false) behind.dataset['stands'] = 'true';
   };
   frame = requestAnimationFrame(draw);
-  return { tell(what) { told = what; }, dispose() { over = true; cancelAnimationFrame(frame); arms.dispose(); canvas.remove(); ground.remove(); } };
+  return { tell(what) { told = what; }, dispose() { over = true; cancelAnimationFrame(frame); arms.dispose(); } };
 }

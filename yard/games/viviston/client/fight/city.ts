@@ -3,7 +3,7 @@
 
 import type { Spot } from "./arms-types.ts";
 import { HAND } from "./finger.ts";
-import { C, write } from "./ink.ts";
+import { C, font, write } from "./ink.ts";
 
 const hash = (n: number): number => { const s = Math.sin(n * 127.1) * 43758.5453; return s - Math.floor(s); };
 /** `lights`: how many still burn; `guns`: so much they fire with her each turn; `soon`: turns until one goes, 0 for this one, null: none goes yet. `cheer`: how bright all of it is, from 0 as ever to 1: nobody is left in the way. */
@@ -27,10 +27,14 @@ export function city(t: CanvasRenderingContext2D, at: Spot, z: number, lights: n
   if (cheer > 0) { t.globalCompositeOperation = "lighter"; t.fillStyle = `rgba(255,190,100,${0.3 * cheer})`; t.fillRect(-w / 2, -h / 2, w, h); }
   t.restore();
   t.strokeStyle = cheer > 0 ? C.lamp : "rgba(235,228,216,.5)"; t.lineWidth = 1.5 * z; frame(); t.stroke();
-  if (soon !== null) write(t, soon > 0 ? "Goes out next turn" : "Goes out this turn", 0, h / 2 + 15 * z, px, C.lamp);
-  if (guns > 0 && cheer <= 0) write(t, `Burns it for ${guns}`, 0, h / 2 + 15 * z + (soon === null ? 0 : 1.25 * px), px, C.chalk);
+  // What goes out was not said (asked for so by the lead, 2026-12-23).
+  const lines = soon === null ? [] : ["A light of the city", soon > 0 ? "goes out next turn" : "goes out this turn"], row = (i: number): number => h / 2 + 15 * z + 1.2 * px * i;
+  lines.forEach((q, i) => { write(t, q, aside(t, q, px, z), row(i), px, C.lamp); });
+  if (guns > 0 && cheer <= 0) write(t, `Burns it for ${guns}`, 0, row(lines.length), px, C.chalk);
   t.restore();
 }
+/** Half of a line under the window may be wider than there is room at the edge: it moves in by the rest. */
+function aside(t: CanvasRenderingContext2D, text: string, px: number, z: number): number { t.save(); t.font = font(px); const half = t.measureText(text).width / 2; t.restore(); return Math.min(0, 110 * z - half); }
 /** A mirror of the city turns its light on a ship: a pale ray that widens on its way, seen for a moment. `q`: how far on it is, 0 to 1. */
 export function ray(t: CanvasRenderingContext2D, a: Spot, b: Spot, wide: number, q: number, z: number): void {
   const far = Math.hypot(b.x - a.x, b.y - a.y) || 1, nx = -(b.y - a.y) / far, ny = (b.x - a.x) / far, on = Math.min(1, q / 0.18) * Math.min(1, (1 - q) / 0.45);

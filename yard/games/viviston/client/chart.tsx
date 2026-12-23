@@ -24,7 +24,7 @@ import { calm, under } from "./her-layer.tsx";
 import { useLights } from "./move/arrive.tsx";
 import { pace, quick, sails as wayMs } from "./move/pace.ts";
 import type { Rest } from "./mouse.ts";
-import { mouseAt, moved } from "./mouse.ts";
+import { astray, mouseAt, moved } from "./mouse.ts";
 import { Face } from "./marks.tsx";
 import { CALLED, CALLS, badgeSize, berth, charted, cityAt, drawnIn, groundOf, herLong, isLight, layout, markOf, solidsOf } from "./berths.ts";
 import { Bare, Light, Node, STOP_PICTURES } from "./node.tsx";
@@ -213,8 +213,22 @@ export function ChartPage(props: Props) {
   useReckoning(stops);
   const passing = useRef<Passing | null>(null);
   useEffect(() => () => { passing.current = null; }, [live]);
-  if (obs === null) return null;
   const looked = stops.find((s) => s.id === local.stop && !s.been) ?? null;
+  // The card of a stop goes when the mouse has left both of them, or at once with a press on the empty chart: it stayed for good (2026-12-23).
+  const open = live && sails === null ? (looked?.id ?? null) : null;
+  useEffect(() => {
+    if (open === null) return;
+    const shuts = (): void => { passing.current = null; point.leave(); send({ kind: "local", msg: { m: "stop", stop: null } }); }, gone = astray(shuts);
+    const on = (e: globalThis.PointerEvent, what: string): boolean => e.target instanceof Element && e.target.closest(what) !== null;
+    const move = (e: globalThis.PointerEvent): void => {
+      if (e.pointerType === "touch") return; const r = document.querySelector(".pl-told")?.getBoundingClientRect();
+      gone(r === undefined || on(e, ".pl-told, .pl-stop-at, button.pl-stop") ? null : Math.hypot(Math.max(r.left - e.clientX, 0, e.clientX - r.right), Math.max(r.top - e.clientY, 0, e.clientY - r.bottom)));
+    };
+    const down = (e: globalThis.PointerEvent): void => { if (!on(e, "button, a, [data-solid], [role=dialog], .hf-bar")) shuts(); };
+    addEventListener("pointermove", move); addEventListener("pointerdown", down);
+    return () => { gone(null); removeEventListener("pointermove", move); removeEventListener("pointerdown", down); };
+  }, [open]);
+  if (obs === null) return null;
   // While she sails, the stop she goes to is still what the page tells of.
   const to = sails !== null ? (stops.find((s) => s.id === sails.way.at(-1)) ?? null) : looked;
   const way = sails?.way ?? to?.way ?? [];
@@ -310,7 +324,7 @@ export function ChartPage(props: Props) {
         <City shown={box.scale} lit={model.purse.lights} to={to === null ? null : Math.max(0, to.after.lights)} max={obs.lightsMax} r={l.city} x={cityX} y={cityY} />
       </div>
       {feed !== null && sails === null && <div className="pl-feed"><Choice k="feed" className="hf-plain" control="feed" will={{ ...daysWill(obs, feed.days, feed.after), containers: feed.containers }}><b>{CHART.feed.title}</b><small>{CHART.feed.line(feed.n, feed.days)}</small></Choice></div>}
-      {trial && to === null && sails === null && !l.phone && <button type="button" className="hf-plain pl-new" data-control="title" onClick={() => send({ kind: "title" })}>{CHART.fresh}</button>}
+      {trial && sails === null && !l.phone && <button type="button" className="hf-plain pl-new" data-control="title" onClick={() => send({ kind: "title" })}>{CHART.fresh}</button>}
       <Told box={box} stop={to} obs={obs} phone={l.phone} touch={touch} left={to !== null && spot(to.id).x > box.size.w * 0.5} send={send} />
     </Page>
   );
