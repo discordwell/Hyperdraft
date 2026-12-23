@@ -459,6 +459,13 @@ function show(beat: Beat, s: Stage) {
       const from = dropped ?? s.was(b.id) ?? at; // aimed from the hand, it comes out over the table first
       if (card && b.who === 'you') s.add(<><span className="kin-charm" style={{ left: px(at.x), top: px(at.y), '--w': px(150 * unit), '--dx': px(from.x - at.x), '--dy': px(from.y - at.y) } as CSSProperties}><Slip id={b.id ?? ''} card={card} size="hand" /><i /></span>
         <Sparks x={at.x} y={at.y} w={150 * unit} h={170 * unit} n={12} size={12 * unit} colours={['#fff3b0', COLOURS[card.gives?.[0] ?? 'sun']]} delay={200} /></>, 1100);
+      const held = b.who === 'you' ? null : document.querySelector('.t-announce-face');
+      const out = held && s.shown();
+      if (held && out) { // it goes off in their hand, and what is still held up is burnt
+        const leaves = s.ms - between(160, s.ms * 0.45, 300);
+        run(held, [{ filter: 'brightness(1)' }, { filter: 'brightness(1)', scale: '.95', offset: 0.3, easing: 'ease-in' }, { filter: 'brightness(2.4)', scale: '1.08', offset: 0.42 }, { filter: 'brightness(.42) sepia(.6)', scale: '1' }], { duration: leaves / 0.42, fill: 'forwards' });
+        s.add(<Sparks x={out.x} y={out.y} w={out.w} h={out.h * 0.7} n={14} size={14 * unit} colours={['#fff3b0', COLOURS[card?.gives?.[0] ?? 'sun']]} delay={leaves} />, leaves + 900);
+      }
       goesTo(b.who === 'you' ? at : s.shown() ?? s.rect('kin:hand:foe') ?? at, card);
       return;
     }
