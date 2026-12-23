@@ -8,7 +8,7 @@ import { fileURLToPath } from "node:url";
 import { isMainThread, parentPort, Worker, workerData } from "node:worker_threads";
 import { book, run } from "../content/index.ts";
 import type { Door } from "../fight/door.ts";
-import { leftOf } from "../fight/cost.ts";
+import { costOf, leftOf } from "../fight/cost.ts";
 import { PLAYERS, playOut } from "../fight/players.ts";
 import { meetingOf } from "../rules/reckon.ts";
 import type { State } from "../fight/types.ts";
@@ -49,7 +49,8 @@ function work(job: Job): Row[] {
 
 const flag = (name: string, or: string): string => { const i = process.argv.indexOf(`--${name}`); return i < 0 ? or : (process.argv[i + 1] ?? or); };
 const mean = (all: readonly number[]): number => all.reduce((a, b) => a + b, 0) / Math.max(1, all.length);
-const middle = (all: readonly number[]): number => { const by = [...all].sort((a, b) => a - b), i = (by.length - 1) / 2; return ((by[Math.floor(i)] ?? 0) + (by[Math.ceil(i)] ?? 0)) / 2; };
+/** What the card says, as a number: all her blood where it says that she would die. */
+const saidOf = (r: Row): number => { const cost = costOf(r.blood, r.quick); return cost === "dies" ? r.blood : cost; };
 
 if (!isMainThread && workerData && "foretold" in (workerData as object)) parentPort?.postMessage(work(workerData as Job));
 else if (import.meta.main) {
@@ -61,11 +62,11 @@ else if (import.meta.main) {
     w.once("error", bad);
   })))).flat();
   if (flag("json", "") !== "") writeFileSync(flag("json", ""), JSON.stringify(rows));
-  console.log("act rank   fights | paid by STRONG | QUICK, the middle of its fights (off by, on the mean) | lost: STRONG, QUICK | ms a fight");
+  console.log("act rank   fights | paid by STRONG | the card says (off by, on the mean) | lost: STRONG, QUICK | ms a fight");
   for (const act of [1, 2, 3]) for (const rank of ["fight", "hard", "boss"] as const) {
     const of = rows.filter((r) => r.act === act && r.rank === rank);
     if (of.length === 0) continue;
-    const paid = mean(of.map((r) => r.blood - r.left)), said = of.map((r) => r.blood - middle(r.quick));
+    const paid = mean(of.map((r) => r.blood - r.left)), said = of.map(saidOf);
     console.log(`${act}   ${rank.padEnd(6)} ${String(of.length).padStart(6)} | ${paid.toFixed(1).padStart(14)} | ${mean(said).toFixed(1)} (${mean(of.map((r, i) => Math.abs((said[i] as number) - (r.blood - r.left)))).toFixed(1)}) | ${of.filter((r) => r.left <= 0).length}, ${mean(of.map((r) => r.quick.filter((q) => q <= 0).length / r.quick.length)).toFixed(2)} | ${mean(of.map((r) => r.ms)).toFixed(0)}`);
   }
 }

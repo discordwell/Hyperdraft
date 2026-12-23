@@ -14,7 +14,7 @@ const says = (s: RunState, kind: string, blood: number): string | null => {
   return m === undefined ? null : CHART.costs(costOf(blood, Array.from({ length: DICE }, (_, i) => leftOf(book.door as Door, { ...m, blood }, i + 1))));
 };
 
-test("the card says what the middle one of the fights took, in fives, and that she would die where most of them end so", () => {
+test("the card says what the fights that went well took, in fives, and that she would die where most of them end so", () => {
   expect(CHART.costs(costOf(70, [21, 30, 27, 25, 0]))).toBe("About 45 blood.");
   expect(CHART.costs(costOf(70, [70, 69, 68, 40]))).toBe("Hardly any blood.");
   expect(CHART.costs(costOf(70, [0, 0, 0, 12, 20]))).toBe("She would most likely die there.");
