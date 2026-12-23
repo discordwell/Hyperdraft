@@ -172,7 +172,7 @@ export const caseModule: Mechanic = {
   spendLimit: (es, s, n) => ruleOf(es)?.spendLimit?.(es, s, n) ?? n,
   keepsEnergy: (es, s) => ruleOf(es)?.keepsEnergy?.(es, s) ?? false,
   keepsBlock: (es, s) => ruleOf(es)?.keepsBlock?.(es, s) ?? 0,
-  foesKeepBlock: (es, s) => ruleOf(es)?.foesKeepBlock?.(es, s) ?? false,
+  foesKeepBlock: (es, s, foe) => ruleOf(es)?.foesKeepBlock?.(es, s, foe) ?? false,
   keepsHand: (es, s) => ruleOf(es)?.keepsHand?.(es, s) ?? [],
   foes: {
     came: (es, s, foe) => ruleOf(es)?.foes?.came?.(es, s, foe),
@@ -187,7 +187,7 @@ export const caseModule: Mechanic = {
     hurt: (es, s, foe) => ruleOf(es)?.foes?.hurt?.(es, s, foe),
     answered: (es, s, foe) => ruleOf(es)?.foes?.answered?.(es, s, foe),
     reach: (es, s, foe) => ruleOf(es)?.foes?.reach?.(es, s, foe) ?? true,
-    takes: (es, s, foe, amount) => ruleOf(es)?.foes?.takes?.(es, s, foe, amount) ?? amount,
+    takes: (es, s, foe, amount, source) => ruleOf(es)?.foes?.takes?.(es, s, foe, amount, source) ?? amount,
     struck: (es, s, foe, source) => ruleOf(es)?.foes?.struck?.(es, s, foe, source),
     traits: (es, s, foe) => ruleOf(es)?.foes?.traits?.(es, s, foe) ?? [],
     acted: (es, s, foe) => ruleOf(es)?.foes?.acted?.(es, s, foe),

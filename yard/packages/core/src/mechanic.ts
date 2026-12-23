@@ -110,8 +110,11 @@ export type FoeRules<S = Json> = {
   readonly answered?: (es: EncSim, s: S, foe: EnemyUid) => void;
   /** Whether a hand of yours can reach it now, aimed at it or at all of them (engine/lookup.ts `touchable`). Changes nothing. */
   readonly reach?: (es: EncSim, s: S, foe: EnemyUid) => boolean;
-  /** What one of your hits comes to on it, its Block still to meet: read wherever one lands or its number is shown. Changes nothing. */
-  readonly takes?: (es: EncSim, s: S, foe: EnemyUid, amount: number) => number;
+  /**
+   * What one of your hits comes to on it, its Block still to meet: read wherever one lands or its number is shown. Changes
+   * nothing. `source`: what of yours it comes from, or null for a number shown of a hit that comes on a later turn.
+   */
+  readonly takes?: (es: EncSim, s: S, foe: EnemyUid, amount: number, source: EffectSource | null) => number;
   /** One of your hits has met it, its Block or its health; `source` says what of yours did it (engine/second.ts `yourDoing`). */
   readonly struck?: (es: EncSim, s: S, foe: EnemyUid, source: EffectSource) => void;
   /** What stands on it now by this rule, shown beside its kind's own traits (content TraitDef). */
@@ -855,8 +858,8 @@ export type Mechanic<S extends Json = Json, R extends Json = Json> = {
    * A3-guard-stays: a guard that stands). Absent, or 0: rule 13 drops all of it.
    */
   readonly keepsBlock?: (es: EncSim, s: S) => number;
-  /** Whether an enemy's Block stays as it acts, where rule 52 takes it away. Absent: it goes. */
-  readonly foesKeepBlock?: (es: EncSim, s: S) => boolean;
+  /** Whether the Block of this enemy stays as it acts, where rule 52 takes it away. Absent: it goes. */
+  readonly foesKeepBlock?: (es: EncSim, s: S, foe: EnemyUid) => boolean;
   /** How many cards this turn's end may take, from the chassis's own limit (engine/turn.ts `spendLimit`). Absent: as many. */
   readonly spendLimit?: (es: EncSim, s: S, chassis: number) => number;
   /**
@@ -1703,11 +1706,11 @@ export function mechSpendLimit(es: EncSim, chassis: number): number {
   return n;
 }
 
-/** Whether a module keeps the enemies' Block where they would lose it (`foesKeepBlock`). */
-export function mechFoesKeepBlock(es: EncSim): boolean {
+/** Whether a module keeps this enemy's Block where it would lose it (`foesKeepBlock`). */
+export function mechFoesKeepBlock(es: EncSim, foe: EnemyUid): boolean {
   // The engine's own rule tests play on a game built by hand with no modules.
   if ((es.game.rules as { readonly mechanics?: Mechanics }).mechanics === undefined) return false;
-  return modulesOf(es.game).some((m) => m.foesKeepBlock !== undefined && guarded(es, m, "foesKeepBlock", () => m.foesKeepBlock!(es, mechState(es, m))));
+  return modulesOf(es.game).some((m) => m.foesKeepBlock !== undefined && guarded(es, m, "foesKeepBlock", () => m.foesKeepBlock!(es, mechState(es, m), foe)));
 }
 
 /** Whether a module keeps your energy from turn to turn (`keepsEnergy`). */
@@ -1892,9 +1895,9 @@ export function mechFoeReach(es: EncSim, foe: EnemyUid): boolean {
 }
 
 /** What one of your hits comes to on this foe (`FoeRules.takes`), never below 0. */
-export function mechFoeTakes(es: EncSim, foe: EnemyUid, amount: number): number {
+export function mechFoeTakes(es: EncSim, foe: EnemyUid, amount: number, source: EffectSource | null): number {
   let n = amount;
-  foeRule(es, "takes", (rule, s) => void (n = Math.max(0, rule(es, s, foe, n))));
+  foeRule(es, "takes", (rule, s) => void (n = Math.max(0, rule(es, s, foe, n, source))));
   return n;
 }
 

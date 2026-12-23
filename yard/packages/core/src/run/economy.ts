@@ -10,7 +10,7 @@ import type { CaseTier, Content, Gold, GoldRange, Grudges, PayWay } from "../con
 import type { Game } from "../rules.ts";
 import type { RunState } from "../state.ts";
 import { relicDef } from "../engine/lookup.ts";
-import { idiv } from "../math.ts";
+import { idiv, timesWhole } from "../math.ts";
 import { mechEconomy } from "../mechanic.ts";
 
 type EconomyMod = Extract<StaticMod, { readonly mod: "economy" }>;
@@ -101,6 +101,9 @@ export function wayGold(run: Pick<RunState, "byFists">, way: PayWay): GoldRange 
   const more = way.each === undefined ? 0 : way.each.gold * grudges(run, way.each.of);
   return { min: min + more, max: max + more };
 }
+
+/** What a fight pays once the relics held have changed it (`EconomyField` goldTimes), in whole coins: what is paid and what is said both come through here. */
+export const paidGold = (game: Game, run: RunState, gold: number): number => timesWhole(gold, economyValue(game, run, "goldTimes"));
 
 /** The least and the most a `Gold` pays: a flat number is both. */
 export function goldBounds(g: Gold): GoldRange {

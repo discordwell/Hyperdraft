@@ -182,6 +182,8 @@ export async function startRun(page: Page, url: string, o: { readonly seed: numb
     await page.locator('[data-control="new-run"]').click();
     await saw();
     await page.locator(`[data-setting="difficulty-${o.difficulty}"]`).click();
+    // A START that stands where NEW RUN stood takes no press for a moment: it would be a double click's second (the Beast's play disc).
+    await still(page);
     await page.locator('[data-control="start"]').click();
   }
   await page.evaluate(() => (window as unknown as Win).__yard.setSpeed("instant"));

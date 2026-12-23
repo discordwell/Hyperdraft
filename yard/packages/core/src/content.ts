@@ -1523,7 +1523,8 @@ export type KindCount = {
  * A scene played as the run comes to a row of an act's map (run/map.ts): as the row's day starts, after the act's
  * calendar sets its flags and before the row's stops are chosen, so every route sees it whatever stop it takes. It
  * shows until the player's next action, so a save taken on it resumes on it. Two at one row play in the order listed.
- * A scene on a row of one stop plays before that stop, which the run then goes straight on to.
+ * A scene on a row of one stop plays before that stop, which the run then goes straight on to. The one the run's first
+ * choice names (`FirstChoice.scene`) plays there, and not at its row.
  */
 export type RowScene = {
   /** The game's name for it (its story's id for the scene), which the text game and a save carry. */
@@ -1858,6 +1859,12 @@ export type FirstChoice = {
    * Absent: all are drawn alike.
    */
   readonly sureRelics?: readonly RelicId[];
+  /**
+   * On a map: the scene of the act (`MapRules.scenes`, by its id) that plays as the choice opens, over its page, and so not
+   * as the run comes to its row. It shows until the player's next action, as a row's does. Absent: none (the Beast,
+   * 2026-12-23: Nan offered her trophies, and only once one was taken did a scene say who she is and "Take one.").
+   */
+  readonly scene?: string;
 };
 
 /** Builds a content table from a list, failing on a repeated id. Content packages use it at load. */

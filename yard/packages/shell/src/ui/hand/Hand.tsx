@@ -638,9 +638,14 @@ export function Hand(props: HandProps) {
             >
               <CardControl card={c} how={howSaid(c, wanted(c), isUp)} isUp={isUp} looked={looks(s)}>
                 {faceIn(c, s)}
-                {props.draw === undefined && c.answer === undefined && !playable(c) && c.face.cost !== null && (
+                {props.draw === undefined && c.over === undefined && c.answer === undefined && !playable(c) && c.face.cost !== null && (
                   <OnCard uid={c.uid}>
                     <CantMark narrow={s.narrow} ink={props.cantInk ?? "var(--hot)"} />
+                  </OnCard>
+                )}
+                {c.over !== undefined && (
+                  <OnCard uid={c.uid}>
+                    <div data-over="" style={{ position: "absolute", inset: 0, pointerEvents: "none", zIndex: 1 }}>{c.over(Math.min(s.w, s.inSight))}</div>
                   </OnCard>
                 )}
               </CardControl>
