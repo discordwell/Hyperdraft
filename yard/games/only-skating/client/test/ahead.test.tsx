@@ -15,7 +15,7 @@ import { game } from "../../content/index.ts";
 import { cutOut } from "../art.tsx";
 import client from "../index.tsx";
 import { rowOf, spotSays } from "../../mechanics/line/spots.ts";
-import { bossFoe, layerOf, mapGlyphs, spotKindsOf, stopWords, trickOf, zineGeometry } from "../grid.tsx";
+import { bossFoe, layerOf, mapGlyphs, spotKindsOf, stopWords, trickOf, whoWaits, zineGeometry } from "../grid.tsx";
 import { spotsAhead } from "../sets-ahead.ts";
 import { spotOfFight } from "../spots.ts";
 import type { Model } from "../shape.tsx";
@@ -206,6 +206,13 @@ describe("the run page's view of the act ahead", () => {
       }
       expect(stops.filter((x) => x.kind === "door").map((x) => x.who?.art)).toEqual([cutOut("many")]);
     }
+  });
+
+  // "Quiet Please, Lost Property Stash, ladder up" (2026-12-23): two names ran into the next stop's.
+  it("names everybody under a stop of the undercity where there is room, and else the greatest of them", () => {
+    const stop = { name: game.content.cases["a1_under_hush" as keyof typeof game.content.cases]!.name };
+    expect(whoWaits(stop, "Fight", false, 400)).toBe("Quiet Please, Lost Property");
+    expect(whoWaits(stop, "Fight", false, 176)).toMatch(/^(Quiet Please|Lost Property)$/);
   });
 
   // A fork between two fights is a choice by what each spot's trick asks and pays: the stop says both, at the run's

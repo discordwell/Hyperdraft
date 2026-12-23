@@ -550,11 +550,15 @@ function Pocket(props: { readonly box: NonNullable<ZineGeometry["below"]>; reado
   );
 }
 
-/** Who waits at a stop of the undercity, by the case it names: the foes there, or what the stop is. */
-function whoWaits(s: Stop, word: string, up: boolean): string {
+/** A letter's breadth in a sign under the undercity's stops, in design px. */
+const SIGN_LETTER = 8.4;
+/** Who waits at a stop of the undercity, by the case it names: the foes there, the greatest alone where all of them are broader than `room`; or what the stop is. */
+export function whoWaits(s: Pick<MapStopFacts, "name">, word: string, up: boolean, room: number): string {
   const kase = caseAt(s);
-  const foes = kase === undefined ? [] : [...new Set(kase.enemies.map((e) => game.content.enemies[e.enemy]?.name ?? ""))].map((n) => n.replace(/^The /, ""));
-  return foes.length > 0 ? foes.join(", ") : up ? `${word}, ladder up` : word;
+  if (kase === undefined) return up ? `${word}, ladder up` : word;
+  const name = (id: string): string => (game.content.enemies[id as keyof typeof game.content.enemies]?.name ?? "").replace(/^The /, "");
+  const all = [...new Set(kase.enemies.map((e) => name(String(e.enemy))))].join(", ");
+  return all.length * SIGN_LETTER <= room ? all : name(leadOf(kase.enemies)!);
 }
 
 /** Along the undercity's foot, under each of its stops, who waits there or what it is, so the whole road is read from the hole. A picture: each stop's own tooltip says it too. */
@@ -563,6 +567,7 @@ function RoadSigns(props: { readonly map: MapFacts; readonly geo: ZineGeometry }
   const { map, geo } = props, box = geo.below;
   if (box === null) return null;
   const under = new Set(map.stops.filter(isBelow).map((s) => s.id));
+  const at = map.stops.filter(isBelow).map((s) => geo.at(s.id).x).sort((a, b) => a - b), apart = Math.min(...at.slice(1).map((x, i) => x - at[i]!));
   return (
     <>
       {map.stops.filter(isBelow).map((s) => {
@@ -574,7 +579,7 @@ function RoadSigns(props: { readonly map: MapFacts; readonly geo: ZineGeometry }
         const ends = phone && up ? p.x + 6 : null;
         return (
           <span key={s.id} aria-hidden="true" data-road-sign={s.id} style={{ position: "absolute", left: ends ?? p.x, top: box.y + box.h - BELOW_NAME_H - 2, height: BELOW_NAME_H, display: "flex", alignItems: "center", transform: `translateX(${ends === null ? "-50%" : "-100%"})`, whiteSpace: "nowrap", fontSize: "var(--fs-sm)", lineHeight: 1, pointerEvents: "none", textShadow: `0 1px 2px ${POCKET.shade}`, opacity: s.been === undefined ? 1 : 0.5 }}>
-            {phone && up ? "Ladder up" : whoWaits(s as Stop, map.kinds[s.kind] ?? s.kind, up)}
+            {phone && up ? "Ladder up" : whoWaits(s as Stop, map.kinds[s.kind] ?? s.kind, up, apart)}
           </span>
         );
       })}
