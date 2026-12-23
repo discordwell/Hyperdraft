@@ -25,7 +25,7 @@ def constants() -> dict[str, object]:
         "THIEVES_ACT": _WORDS[C.ACTIONS[C.THIEVES]], "CELLS": _WORDS[C.CELLS], "DOORS": _WORDS[C.DOORS_EACH], "HEAT": C.MOST_HEAT,
         "GAIN": C.GAIN, "HAND": _WORDS[C.HAND_LIMIT], "START_CARDS": _WORDS[C.START_HAND], "START_MONEY": C.START_MONEY,
         "LIE": _WORDS[C.LIE_BURNS], "ROUNDS": C.MAX_TURNS // 2, "FRONT": FRONT.name, "FRONT_STRENGTH": FRONT.strength, "ONE": 1,
-        "TWO_HEAT": 2, "LIE_TWO": _WORDS[C.LIE_BURNS + 2],
+        "TWO_HEAT": 2, "LIE_TWO": _WORDS[C.LIE_BURNS + 2], "BURNS": C.LIE_BURNS + 1, "NEEDS": 3,
     }
 
 
@@ -97,6 +97,25 @@ MANUAL = (
     ), (
         ("Can I keep a break-in for later?", "No. Unused actions are gone."),
     ), "test_the_end_of_a_turn"),
+    ("signs", "The signs", (
+        "Point at a sign, or rest a finger on it, to read what it says there. The number beside it is always what holds now.",
+        "Both sides have {{coin}}money, {{card}}cards, {{deck}}a deck and {{bin}}what they have thrown away. {{bulb}}One action of the guards, "
+        "{{match}}one of the thieves, {{glass}}the rounds that are left.",
+        "In a cell: {{curtain}}a laid card, {{flame:{TWO_HEAT}}}the heat on it, {{flame:{ONE}/{NEEDS}}}how much of what a monster needs is there, "
+        "{{ash:{BURNS}}}how many cards a lie burns, {{moon}}a night it has been there, {{dashed}}it still has to stay for one, {{eye}}the thieves have seen it.",
+        "The points: {{padlock}}monsters locked up, {{opened}}monsters stolen. On a monster {{padlock}}is what it is worth, to either side.",
+        "The doors and their strength: {{brick:{FRONT_STRENGTH}}}a wall, {{target:{NEEDS}}}a shot, {{siren:{TWO_HEAT}}}an alarm. "
+        "{{price:{TWO_HEAT}}}Behind the bar is what closing it costs.",
+        "At a door: {{crowbar}}break it, {{person}}one of the crew, {{arrow}}walk past, {{back}}turn back, {{ajar}}open it or leave it open, {{shut}}close it. "
+        "{{ladder:+{GAIN}}}Money with a ladder is for this break-in only.",
+        "What may be behind the curtain: {{beast}}a monster, {{mask}}a lie, {{nobeast}}anything but a monster. {{life:{TWO_HEAT}}}The thieves' hand, with the cards a lie would burn. "
+        "{{skull}}That is more than they have, and the guards win. {{perhaps}}Only the worst lie would do that.",
+        "On a card a small sign says when, and the sign after it what happens. {{ladder}}When they break in, {{crowbar}}when a door is broken, {{opened}}when a monster is stolen, "
+        "{{mask}}when a lie is opened. {{hands}}Back to the hand, {{swap}}they change places, {{crack}}a door is wrecked, {{site}}the guards themselves. {{crossed}}Crossed out, it does not happen.",
+    ), (
+        ("What is the small number that comes over another?", "What that one will be after the move you are about to make."),
+        ("Why is the coin on a card red?", "You do not have the money for it now."),
+    ), "test_the_signs_as_the_wiki_tells_them"),
 )
 
 _BY_ID = {id: proof for id, _heading, _paragraphs, _questions, proof in MANUAL}

@@ -12,7 +12,11 @@ export type Card = {
   side: SideName;
   text: string;
   art: string;
+  /** Of a door: what closing it takes now, whatever is printed on it. */
   cost: number;
+  printed?: number;
+  /** Who makes it cheaper or dearer than printed. */
+  cost_by?: string[];
   need?: number;
   worth?: number;
   door?: DoorKind;
@@ -61,6 +65,14 @@ export interface Cell {
   /** The most a lie here can burn now, and what each lie it could be would take: your own or one you have seen, else every trap still unseen. */
   lie_burns?: number;
   lies?: Lie[];
+  lies_by?: LieBy[];
+}
+
+/** Whose doing it is that a lie takes something else than one card and one for each heat: so many cards more or less, or money for each card it saves. */
+export interface LieBy {
+  name: string;
+  cards?: number;
+  pays?: number;
 }
 
 /** A lie a curtain may hide. Without a name: any other card that is no monster. */
@@ -85,6 +97,7 @@ export interface Run {
   heat: number;
   lie_burns: number;
   lies?: Lie[];
+  lies_by?: LieBy[];
 }
 
 /** The guards' cards the thieves have not seen, wherever they lie: how many, and the monsters among them. In a preview it may be unsure. */

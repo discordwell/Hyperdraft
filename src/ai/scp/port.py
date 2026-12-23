@@ -120,8 +120,8 @@ class Port:
                 why = "No actions left" if s.acts < 1 else "Every cell is full"
                 out.append(Action(f"no:{c}", card.name, "lay", f"k{c}", disabled_reason=why))
             else:
-                why = ("No actions left" if s.acts < 1 else f"This costs {card.cost}, and you have {s.money[side]}"
-                       if card.cost > s.money[side] else "There is nothing to use it on")
+                why = (f"This costs {card.cost}, and you have {s.money[side]}" if card.cost > s.money[side]
+                       else "No actions left" if s.acts < 1 else "There is nothing to use it on")  # the money first: actions come back by themselves
                 out.append(Action(f"no:{c}", card.name, "play", f"k{c}", disabled_reason=why))
         if side == GUARDS:
             for p in s.laid():
