@@ -13,10 +13,12 @@ import { Arrow, CardBack, Controls, Hand, MoveButton, Painting, Pile, Place, Que
 import { changeAt, diesByDefault, fatesOf } from '../kit/compare';
 import { Tick } from '../kit/icons';
 import { still } from '../kit/motion';
+import { goingsOf, goneBy, takesOver, type Goings } from '../kit/shown';
 import { Blows } from './Blows';
 import { InAir, clockOf, metIn, useFallen, useFlying, useForetold } from './clock';
 import { Face } from './face';
 import { fit } from './fit';
+import { useHeldUp, useStepsAside } from './held';
 import { covers, keeps } from './kept';
 import { plain, type Dress } from './dress';
 import { Cost, Pip, frameOf, landColour, withSigns } from './mana';
@@ -264,11 +266,11 @@ export function Aims({ of, from = of.id }: { of: Item; from?: string }) {
 }
 
 /** Where a card is in this moment: held up to be read, let go of over the table, or lying in the hand. It is asked before the page is drawn anew. */
-interface Hangs { frame: Element; at: CSSProperties; read: boolean }
+interface Hangs { frame: Element; at: CSSProperties; read: boolean; /** The card and its face go on as they went while it was read. */ goings: [Goings, Goings] | null }
 function hangs(id: string, lies: HTMLElement | null): Hangs | null {
   const read = document.querySelector<HTMLElement>(`.t-announce-card[data-card="${id}"] .t-announce-face`), held = read ?? document.querySelector<HTMLElement>(`.t-held[data-card="${id}"]:not([hidden]) .t-held-card`) ?? lies;
-  const frame = held?.closest('.t-table'), r = held?.getBoundingClientRect(), w = held?.offsetWidth ?? 0;
-  return frame && r?.width ? { frame, read: !!read, at: { left: r.left + (r.width - w) / 2, top: r.top + (r.height - held!.offsetHeight) / 2, width: w, translate: 'none', animation: 'none' } } : null;
+  const frame = held?.closest('.t-table'), r = held?.getBoundingClientRect(), w = held?.offsetWidth ?? 0, gone = read ? goneBy(read.parentElement!) : { x: 0, y: 0 };
+  return frame && r?.width ? { frame, read: !!read, goings: read && [goingsOf(read.parentElement!), goingsOf(read)], at: { left: r.left + (r.width - w) / 2 - gone.x, top: r.top + (r.height - held!.offsetHeight) / 2 - gone.y, width: w, translate: 'none', animation: 'none' } } : null;
 }
 
 /** The spells and abilities on their way. A spell stays where it was read or let go, until it goes from there to its place or to whom
@@ -298,6 +300,19 @@ function Stack() {
     }
     was.current = new Map(hung.flatMap((it) => { const r = el(`thing:${it.id}`)?.getBoundingClientRect(); return r ? [[it.id, r]] : []; }));
   });
+  // What was read and hangs there goes on as it went.
+  const read = hung.map((it) => it.id).join();
+  useLayoutEffect(() => {
+    for (const it of hung) {
+      const card = document.querySelector(`.mx-hangs[data-card="${CSS.escape(it.id)}"]`), { goings } = stands.current.get(it.id)!;
+      if (!card || !goings) continue;
+      takesOver(card, goings[0]);
+      takesOver(card.querySelector('.t-announce-face')!, goings[1]);
+      stands.current.get(it.id)!.goings = null;
+    }
+    // Once for each.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [read]);
   // The card whose ability it is stirs as it begins.
   useLayoutEffect(() => {
     if (!out || still()) return;
@@ -649,8 +664,10 @@ function Table({ board, table }: BoardProps<MagicBoard>) {
   useEffect(() => {
     if (theirs?.art && !has(theirs, 'Land')) keeps(drawn(theirs.art));
   }, [theirs]);
+  const own = useRef<HTMLDivElement>(null);
+  useStepsAside(own, board, useHeldUp());
   return (
-    <div className="mx" data-dress={dress} data-busy={table.busy ? '' : undefined} data-fight={now ? '' : undefined} data-active={board.active} data-asked={board.ask?.kind} style={aside?.style} data-lost={table.over && !table.lookingBack && table.over.won !== null ? (table.over.won ? 'foe' : 'you') : undefined}>
+    <div ref={own} className="mx" data-dress={dress} data-busy={table.busy ? '' : undefined} data-fight={now ? '' : undefined} data-active={board.active} data-asked={board.ask?.kind} style={aside?.style} data-lost={table.over && !table.lookingBack && table.over.won !== null ? (table.over.won ? 'foe' : 'you') : undefined}>
       <Ground board={board} colours={{ you: colours('you'), foe: colours('foe') }} />
 
       <div className="mx-far" data-window="down">

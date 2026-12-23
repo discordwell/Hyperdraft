@@ -5,12 +5,12 @@ import { aboutOf } from '../module';
 import type { Step } from '../types';
 import { played as playedOf } from '../beats';
 import { TABLE, refusalOf, thing } from './acting';
-import { clearOf } from './clear';
+import { clearOf, type Box } from './clear';
 import { follow, lean, type Carried } from './carry';
 import { within } from './flies';
 import { awayBy, copyOf, still } from './motion';
 import { CardBack } from './face';
-import { comesFrom, comesUp } from './shown';
+import { GOES, comesFrom, comesUp } from './shown';
 import { Words } from './Words';
 
 /** The middle of the side of a box that faces a point: a line that ends there leaves what is inside to be read. */
@@ -205,20 +205,26 @@ export function Arrow({ from, to, good }: { from: string; to: string; good?: boo
   return <Line quiet sure good={good} from={at(from)} to={at(to)} />;
 }
 
-/** Moves what is held up off the things it is about, if it lies over them where the board's own style puts it. */
-export function standClear(box: HTMLElement, about: DOMRect[]) {
-  const comes = (box.getAnimations?.() ?? []).map((a) => ({ a, at: a.currentTime })); // measured as it will stand, not on its way there
-  for (const { a } of comes) a.currentTime = 1e5;
-  Object.assign(box.style, { left: '', top: '', right: '', bottom: '', translate: '' });
-  const own = box.getBoundingClientRect(), parts = [...box.children].map((e) => e.getBoundingClientRect()).filter((r) => r.width); // its words may be wider than it is, or hang out of its face, or a game hides them
+/** Where all of a card that is held up will be once it has come: its words may be wider than it is, or hang out of its face, or a game hides them.
+ *  `off`: where the box itself begins, from there. */
+export function standing(box: HTMLElement): Box & { off: { x: number; y: number } } {
+  const moves = (box.getAnimations?.() ?? []).map((a) => ({ a, at: a.currentTime })); // measured as it will stand, not on its way there
+  for (const { a } of moves) a.currentTime = a.id === GOES ? 0 : 1e5;
+  const own = box.getBoundingClientRect(), parts = [...box.children].map((e) => e.getBoundingClientRect()).filter((r) => r.width);
   if (!parts.length) parts.push(own);
   const left = Math.min(...parts.map((r) => r.left)), top = Math.min(...parts.map((r) => r.top));
-  const home = { left, top, width: Math.max(...parts.map((r) => r.right)) - left, height: Math.max(own.top + box.scrollHeight, ...parts.map((r) => r.bottom)) - top };
+  for (const { a, at } of moves) a.currentTime = at;
+  return { left, top, width: Math.max(...parts.map((r) => r.right)) - left, height: Math.max(own.top + box.scrollHeight, ...parts.map((r) => r.bottom)) - top, off: { x: own.left - left, y: own.top - top } };
+}
+
+/** Moves what is held up off the things it is about, if it lies over them where the board's own style puts it. */
+export function standClear(box: HTMLElement, about: DOMRect[]) {
+  Object.assign(box.style, { left: '', top: '', right: '', bottom: '', translate: '' });
+  const home = standing(box);
   const table = box.closest('.t-table'), strip = table?.querySelector('.t-strip')?.getBoundingClientRect().bottom ?? 0;
   const hand = table?.querySelector('.t-play [data-hand]')?.getBoundingClientRect(), foot = hand?.width && hand.top > window.innerHeight * 0.6 ? hand.top : window.innerHeight; // and never over your hand
   const to = clearOf(home, about, { left: 8, top: strip + 6, width: window.innerWidth - 16, height: Math.max(home.height, foot - strip - 14) });
-  if (to !== home) Object.assign(box.style, { left: `${to.left + own.left - left}px`, top: `${to.top + own.top - top}px`, right: 'auto', bottom: 'auto', translate: 'none' });
-  for (const { a, at } of comes) a.currentTime = at;
+  if (to !== home) Object.assign(box.style, { left: `${to.left + home.off.x}px`, top: `${to.top + home.off.y}px`, right: 'auto', bottom: 'auto', translate: 'none' });
 }
 
 const WAY_MS = 360; // a card out of their hand to where it is read, at the most
