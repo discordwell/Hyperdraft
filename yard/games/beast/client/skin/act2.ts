@@ -723,143 +723,9 @@ function labRat(kit: Kit) {
   });
 }
 
-const mint = 0xa9eddd, seafoam = 0x6acbbb;
-
-// Lab Four's pear-shaped hide, broad at the base. The same eyes and raised inner brows survive the growth spurt.
-function labFourBody(kit: Kit, parent: Piece, grown: boolean) {
-  const hide = kit.joint(parent, 0, 56);
-  const width = grown ? 57 : 35, depth = grown ? 39 : 30;
-  const bean = new THREE.SphereGeometry(1, 36, 24);
-  const p = bean.getAttribute('position');
-  for (let i = 0; i < p.count; i++) {
-    const y = p.getY(i);
-    p.setXYZ(i, p.getX(i) * width * (1 - .14 * y) + 3 * y * y, 43 * y, p.getZ(i) * depth * (1 - .08 * y));
-  }
-  bean.computeVertexNormals();
-  hide.shape(grown ? seafoam : mint, bean, 0, 0, 0);
-  hide.ball(grown ? mint : 0xdaf9ed, 0, -16, depth * .54, width * .69, 23.5, depth * .49);
-  const gaze = kit.joint(hide);
-  const spread = grown ? 16 : 14, up = grown ? 15 : 11, front = grown ? 34 : 26;
-  kit.eyes(gaze, up, front, spread, 11.4, false, grown ? seafoam : mint);
-  for (const side of sides) {
-    const brow = grown ? 25.8 : 20.8;
-    hide.cord(teal, 1.9, [side * (spread - 7), up + 17, brow - 1.8],
-      [side * spread, up + 14, brow], [side * (spread + 7), up + 10.5, grown ? 26.5 : 16.4]);
-    hide.ball(0x45ae9f, side * 24, up - 11, grown ? 35 : 22, 2.6, 1.95, 2.6);
-  }
-  return { hide, gaze };
-}
-
-// The same little paper label at both scales. Only the length of string around the ankle grows.
-function labFourFeet(kit: Kit, parent: Piece, grown: boolean) {
-  const radius = grown ? 13.5 : 8, reach = grown ? 32 : 18;
-  for (const side of sides) {
-    for (const end of sides) {
-      const x = side * reach - end * (grown ? 3.3 : 2.4), z = end * (grown ? 23 : 15);
-      const leg = kit.joint(parent, x, 19, z);
-      leg.ball(grown ? seafoam : mint, 0, -1, 0, radius, 15, radius);
-      leg.ball(teal, 0, -13, 1, radius * 1.12, 6, radius * 1.19);
-      if (side > 0 && end > 0) {
-        const knot: Point = [radius + (grown ? 2 : 7), grown ? -6 : -2, radius + 1];
-        leg.ring(rubber, 0, -7, 0, radius * .97, grown ? .68 : .97, PI / 2);
-        leg.cord(rubber, grown ? .62 : .89, [0, -7, radius], [radius * .7, -8, radius + 1], knot);
-        const tag = kit.joint(leg, ...knot);
-        tag.scale.setScalar(grown ? .38 : 1);
-        tag.box(cream, 7, 0, 0, 20, 12, 1.8);
-        tag.ring(steel, .4, 0, 1, 1.7, .58);
-        tag.ball(rubber, .4, 0, 1.4, 1.25);
-        kit.move((time, attack, hit) => {
-          tag.rotation.z = -.32 + .1 * sin(time * 5) + .7 * attack - .42 * hit;
-        });
-      }
-      kit.move((time, attack, hit) => {
-        const shuffle = grown ? 0 : sin(time * 8.8) * side * end;
-        const lift = grown ? (side < 0 ? 10 * attack : 0) : 2.9 * Math.max(0, shuffle);
-        leg.position.set(x + 2 * shuffle - (grown ? 5 : 0) * attack, 19 + lift, z);
-        leg.rotation.z = side * (.12 + .31 * attack + .14 * hit) + .11 * shuffle;
-      });
-    }
-  }
-}
-
-// Lab Specimen — upright mint bean with huge frightened eyes, four little teal feet and a trailing cream label.
-// Trembles and shuffles away, hops in for one panicked snap, squashes low and rebounds backwards.
-function specimen(kit: Kit) {
-  kit.turn(.37);
-  const stance = kit.joint(kit.body, 0, -50);
-  labFourFeet(kit, stance, false);
-  const { hide, gaze } = labFourBody(kit, stance, false);
-  const mouth = kit.joint(hide, 0, -8, 30.7);
-  mouth.ball(ink, 0, 0, 0, 5.1, 2.9, 1.8);
-  mouth.cord(ink, 1.25, [-6, -2.4, 0], [-3, .4, .8], [3, .4, .8], [6, -2.4, 0]);
-  kit.move((time, attack, hit) => {
-    const low = kit.stands('crouches', time);
-    const tremble = sin(time * 32), retreat = (.5 + .5 * sin(time * 3.4)) * (1 - low);
-    const dart = Math.tanh(4 * sin(time * 4.3)) * (1 - attack);
-    const snap = 6.75 * attack ** 2 * (1 - attack);
-    stance.position.set(4 * retreat - 19 * attack + 13 * hit, -50 + 16 * attack + 8 * hit, 0);
-    stance.scale.set(1 + .28 * hit, 1 - .53 * hit + .07 * snap, 1 + .16 * hit);
-    hide.position.x = 1.2 * tremble + 2 * retreat - 5 * attack;
-    hide.rotation.z = -.12 + .023 * tremble + .36 * attack - .1 * hit - .2 * low;
-    gaze.rotation.y = -.06 + .095 * dart * (1 - low) - .14 * attack;
-    gaze.position.y = .74 * sin(time * 17) + 1.8 * snap;
-    mouth.scale.set(1 + .5 * attack + 1.3 * low, 1 + 2.28 * snap - .46 * attack + 2.6 * low, 1);
-  });
-}
-
-// The One from the Vents — a mottled mint bean grown broad, blunt cream teeth, tiny ankle tag and a bent steel grille.
-// Heaves and swells, rears and lunges with its mouth open, wobbles back as the grille rattles.
-function vents(kit: Kit) {
-  kit.turn(.38);
-  const stance = kit.joint(kit.body, 0, -50);
-  labFourFeet(kit, stance, true);
-  const { hide, gaze } = labFourBody(kit, stance, true);
-  // Lay irregular patches flush with the curved flanks, leaving the pale belly clear.
-  for (const [angle, y, radius] of [
-    [-1.18, 9, 6], [-1.34, -1, 3.6], [-.93, 17, 3.1], [-.63, 34, 5],
-    [.54, 36, 4], [.97, 24, 7], [1.19, 14, 4], [.84, 11, 3], [1.32, -9, 9], [1.05, -18, 4.8],
-  ] as const) {
-    const h = y / 43, r = Math.sqrt(1 - h * h);
-    const x = 57 * (1 - .14 * h) * r * sin(angle) + 3 * h * h, z = 39 * (1 - .08 * h) * r * cos(angle);
-    const patch = new THREE.SphereGeometry(1, 14, 8).scale(radius, radius * .82, 1.6);
-    patch.rotateX(-Math.asin(h)).rotateY(Math.atan(.68 * Math.tan(angle)));
-    hide.shape(radius > 5 ? 0x249b90 : teal, patch, x, y, z);
-  }
-  const mouth = kit.joint(hide, 0, -2, 0);
-  mouth.ball(ink, 0, -8, 33, 39, 10, 12);
-  mouth.ball(rubber, 0, -14, 39.5, 21, 3.3, 3.8);
-  for (let i = -4; i <= 4; i++) {
-    hide.box(cream, i * 8, -5.8 - .22 * i ** 2, 44 - .27 * i ** 2, 7.45, 7.7, 4.2, -.066 * i);
-  }
-
-  const grille = kit.joint(hide, 36, 17, -23);
-  // One corner is still hooked on. All the crossbars buckle at the same crease.
-  for (const x of [-9, 45]) {
-    grille.box(steel, x, -8, 0, 5.6, 59, 6);
-    for (const y of [-34, 18]) grille.ball(iron, x, y, 3.1, 1.85);
-  }
-  for (let row = -4; row <= 4; row++) {
-    const y = -8 + row * 6.75, rim = Math.abs(row) === 4;
-    grille.cord(rim ? steel : 0x87a6bb, rim ? 3.1 : 1.9, [-9, y, 0], [6, y + 1, 3],
-      [17, y + 4, 9], [26, y + 2, 5], [45, y, 0]);
-  }
-  kit.move((time, attack, hit) => {
-    // Before a bite it is down on its feet with its mouth open.
-    const low = kit.stands('crouches', time);
-    const swell = sin(time * 1.43), wobble = hit * sin(time * 18);
-    stance.position.set(-11 * attack + 9 * hit, -50 + 3 * attack + 5 * hit, 0);
-    stance.scale.set(1 + .028 * swell + .054 * wobble, 1 + .18 * attack - .07 * hit, 1);
-    hide.scale.set(1 + .025 * swell, 1 + .045 * swell - .046 * wobble, 1 + .05 * swell);
-    hide.position.set(-7 * attack + 3 * wobble, 56 + 1.9 * swell + 4 * attack - 9 * low, 0);
-    hide.rotation.z = .025 * cos(time * 1.43) + .18 * attack - .15 * hit + .06 * wobble;
-    gaze.position.y = 1.6 * attack;
-    mouth.scale.y = 1 + .08 * swell + .79 * attack - .34 * hit + 1.1 * low;
-    grille.rotation.set(.08, .18, -.33 + .041 * swell - .21 * attack + .23 * hit * sin(time * 35));
-  });
-}
-
-// Head of the Table — broad flat grey face on a strained navy jacket, emerald tie, steel gavel and thick minutes.
-// Taps the gavel in its palm and shuffles the minutes, hammers down to the left, rocks back as the buttons give.
+// Head of the Table — a broad grey slab where a head should be, on a strained navy jacket, emerald tie, steel gavel and
+// thick minutes. It had a frown and brows (2026-12-22): now there is one seam across the slab, and nothing else.
+// Sits quite still with its slab to him; the top of it lifts off the seam as it hammers down to the left.
 function headOfTable(kit: Kit) {
   const { body, joint, move } = kit;
   kit.turn(.29);
@@ -1056,8 +922,6 @@ export const ACT_TWO_FIGURES: Readonly<Record<string, Build>> = {
   a2_copier: copier,
   a2_copy: wrongCopy,
   a2_lab_rat: labRat,
-  a2_specimen: specimen,
-  a2_vents: vents,
   a2_head: headOfTable,
   a2_choir: choir,
 };

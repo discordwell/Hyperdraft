@@ -326,9 +326,9 @@ const ACTS_THINGS: Readonly<Record<string, FigureData>> = {
   beast_a2_specimen: actThing({
     name: "Lab Specimen", act: 2, height: 0.3, noun: "specimen",
     kind: "one of Lab Four's small things, a small soft creature of the site",
-    look: "A small, soft, round creature the size of a cat, like a fat bean with four stubby legs, no neck, two big round eyes and a tiny mouth, with a paper label tied round one leg on a string. It is read by its silhouette: a small round body on stubby legs with two big eyes",
-    idle: `cringing low toward screen-right, its stubby legs braced, both big eyes wide open and staring toward screen-left, terrified of him; ${LEFT}`,
-    caged: "curled up into a ball at the back of the cage, peeking out over its stubby legs, sulking",
+    look: "A pale, wet, upright bulb the size of a cat, its skin whole and tight, hung over four thin legs with a joint too many. It has no eyes and no face: one long seam runs down its front, shut. A paper label is tied round one leg on a string. It is read by its silhouette: a pale bulb on thin legs",
+    idle: `standing quite still, its seam shut and turned toward screen-left, ${LEFT}`,
+    caged: "standing quite still close behind the bars, its seam shut and turned to whoever looks",
   }),
   beast_a2_masked: actThing({
     name: "Masked Man", act: 2, height: 0.74, noun: "man",
@@ -345,8 +345,8 @@ const ACTS_THINGS: Readonly<Record<string, FigureData>> = {
   beast_a2_vents: actThing({
     name: "The One from the Vents", act: 2, height: 0.9, noun: "thing",
     kind: "the last of Lab Four's small things, which got into the vents and has grown and is still growing",
-    look: "A huge, soft, round creature like a bean grown to the size of a wardrobe, with four short thick legs, no neck, two big round eyes, a wide mouth and a paper label on a string round one leg, far too small for it now. A bent square vent grille hangs off it. It is read by its silhouette: a huge round body on short legs with two big eyes",
-    caged: "squeezed into the cage, its soft body bulging out between the bars, its two big eyes looking up at the cage's top, still growing, sulking",
+    look: "A heavy, dark, wet body the size of a wardrobe on four thin legs, grown past its own pale skin, which is left on it in long torn strips. It has no eyes and no face: one long seam runs from its top to its belly. The same small paper label is on a string round one leg, and the bent square vent grille it came out through is driven into its back. It is read by its silhouette: a huge low body with a grille standing out of its back",
+    caged: "filling the cage to its bars and quite still, its seam turned to whoever looks",
     fits: "squeezed into a square cage far too small for it",
   }),
   beast_a2_white: actThing({

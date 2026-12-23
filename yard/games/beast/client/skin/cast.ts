@@ -3,6 +3,7 @@ import type { Build, Goes, Kit, Mood, Motion, Point } from './kit.ts';
 import { Piece, blue, chalk, cream, emerald, gloss, grape, ink, lilac, navy, paled, plum, pool, sides, slate, steel, teal, white } from './kit.ts';
 import { ACT_ONE_FIGURES } from './act1.ts';
 import { ACT_TWO_FIGURES } from './act2.ts';
+import { LAB_FOUR_FIGURES } from './lab_four.ts';
 import { ACT_THREE_FIGURES } from './act3.ts';
 import { GREY_MAN_FIGURES } from './grey_man.ts';
 import { O5_FIGURES } from './o5.ts';
@@ -36,7 +37,7 @@ const FIRST: ReadonlySet<string> = new Set(['hero', 'hall_moth', 'office_chair',
 
 /** Every figure of the acts, by kind: the key behind `enemy/` and `beast_` (`a2_clerk`, `third_chair`). */
 const FIGURES: Readonly<Record<string, Build>> = {
-  ...ACT_ONE_FIGURES, ...ACT_TWO_FIGURES, ...ACT_THREE_FIGURES,
+  ...ACT_ONE_FIGURES, ...ACT_TWO_FIGURES, ...LAB_FOUR_FIGURES, ...ACT_THREE_FIGURES,
   // The figure pass (2026-12-21; BRIEF 5.69): the bosses, SCP-3125's things and the famous SCPs.
   ...GREY_MAN_FIGURES, ...O5_FIGURES, ...DOORMAN_FIGURES, ...SCP_3125_FIGURES,
   ...ACT_ONE_ELITES, ...ACT_TWO_ELITES, ...ACT_THREE_ELITES,
