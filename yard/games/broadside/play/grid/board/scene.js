@@ -181,7 +181,7 @@ export function makeScene(canvas, { kinds = {}, phone = false } = {}) {
   function resize(w, h, free) { W = w; H = h; box = free; R.setPixelRatio(Math.min(globalThis.devicePixelRatio || 1, phone ? 2 : 1.5)); R.setSize(w, h, false); fit() }
 
   // ------------------------------------------------ who stands where
-  const kindOf = (b) => (b.id === 'me' ? 'her' : b.id === 'him' ? 'his' : boats.OF[b.kind] ?? kinds[b.kind]?.piece ?? (METRES[b.kind] ? b.kind : 'corvette'))
+  const kindOf = (b) => (b.id === 'me' ? 'her' : b.id === 'him' || b.great ? ship.shipOf(b.great) : boats.OF[b.kind] ?? kinds[b.kind]?.piece ?? (METRES[b.kind] ? b.kind : 'corvette'))
   const cut = (p) => { p.act = null; p.held = null; p.queue = Promise.resolve(); p.rate = 1 }
   const rest = (b) => { const [x, z] = flat(b.at); return { x, z, turn: face(b.face), hurt: b.hullMax ? (ship.has(kindOf(b)) ? 1 : 0.8) * (1 - b.hull / b.hullMax) : 0, run: 0, sunk: false } }
   function put(b) {
