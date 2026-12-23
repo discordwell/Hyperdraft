@@ -11,7 +11,7 @@ from src.engine import (
 )
 from src.engine.activated import register_activated_ability
 from src.engine.bending import make_waterbend_activated_ability
-from src.engine.queries import get_types, is_creature
+from src.engine.queries import SEALED, get_types, is_creature
 from src.engine.targeting import TargetFilter, TargetRequirement
 
 
@@ -134,6 +134,24 @@ BEZA_THE_BOUNDING_SPRING = make_creature(
     text="When Beza enters, create a Treasure token if an opponent controls more lands than you. You gain 4 life if an opponent has more life than you. Create two 1/1 blue Fish creature tokens if an opponent controls more creatures than you. Draw a card if an opponent has more cards in hand than you.",
     rarity="mythic",
     setup_interceptors=beza_the_bounding_spring_setup,
+)
+
+
+def clarion_conqueror_setup(obj: GameObject, state: GameState) -> list[Interceptor]:
+    """Activated abilities of artifacts, creatures, and planeswalkers can't be activated."""
+    kinds = {CardType.ARTIFACT, CardType.CREATURE, CardType.PLANESWALKER}
+    return [make_keyword_grant(obj, [SEALED], lambda target, st: target.zone == ZoneType.BATTLEFIELD and bool(kinds & get_types(target, st)))]
+
+
+CLARION_CONQUEROR = make_creature(
+    name="Clarion Conqueror",
+    power=3, toughness=3,
+    mana_cost="{2}{W}",
+    colors={Color.WHITE},
+    subtypes={"Dragon"},
+    text="Flying\nActivated abilities of artifacts, creatures, and planeswalkers can't be activated.",
+    rarity="rare",
+    setup_interceptors=clarion_conqueror_setup,
 )
 
 

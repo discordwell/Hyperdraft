@@ -1,6 +1,7 @@
 """White cards of the eight decks, on the engine's play path (tests/cards/mtg/mtg_card_kit.py)."""
 
 from mtg_card_kit import MTG, Table
+from src.cards.interceptor_helpers import map_token
 from src.engine.queries import get_power, get_toughness, has_ability
 from src.engine.types import CardType, Event, EventType, ZoneType
 from src.wiki.testing import card_test, covers, play
@@ -263,3 +264,24 @@ def test_no_witnesses_destroys_all_creatures_and_whoever_had_the_most_gets_a_clu
             with play(t.game):
                 t.resolve()
             assert top.zone == ZoneType.HAND and clues[0][0].zone != ZoneType.BATTLEFIELD
+
+
+@card_test(MTG, "Clarion Conqueror", text_sha="b918bcdeb15bd58d9c19fb17da61dca990649066558484c2ebeaa5d069e3354b")
+@covers("Flying", "Activated abilities of artifacts, creatures, and planeswalkers can't be activated.")
+def test_clarion_conqueror_stops_every_activated_ability_but_a_lands():
+    t = Table()
+    elves, forest, claw = t.card("Llanowar Elves"), t.card("Forest"), t.card("Hired Claw")
+    ugin = t.card("Ugin, Eye of the Storms")
+    with play(t.game):
+        t.game.emit(map_token(t.you.id, None))
+    paper = next(o for o in t.battlefield(t.you) if o.name == "Map")
+    offers = lambda card: [a.description for a in t.game.priority_system._get_activatable_abilities(card, t.you.id)]
+    mana = lambda: t.game.mana_system.get_untapped_mana_sources(t.you.id)
+    assert offers(elves) and offers(ugin) and len(mana()) == 2
+    dragon = t.card("Clarion Conqueror", owner=t.opp)
+    assert has_ability(dragon, "flying", t.state)
+    assert [offers(c) for c in (elves, claw, ugin, paper)] == [[]] * 4 and offers(forest)
+    assert len(mana()) == 1
+    with play(t.game):
+        t.game.emit(Event(type=EventType.OBJECT_DESTROYED, payload={"object_id": dragon.id}))
+    assert offers(elves) and offers(ugin) and len(mana()) == 2
