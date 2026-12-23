@@ -425,6 +425,8 @@ export function makeScene(canvas, { kinds = {}, phone = false } = {}) {
 
   const cards = makeCards({ R, space, ship, her: () => on.get('me'), board: () => [B.group, marks] })
   return {
+    /** Which guns of a great ship will fire, and at whom, as places on the board: [{ bay, at }]; [] when Fire is not ordered. They come round and stay so (../her/ship.js) */
+    aims: (id, list = []) => { const p = on.get(id); if (p && ship.has(p.kind)) ship.aims(p, list.map(({ bay, at }) => ({ bay, at: at && flat(at) }))) },
     cards: { ...cards, ...Object.fromEntries(['draw', 'above', 'stand'].map((k) => [k, (...a) => (guest?.apart ? guest.apart(() => cards[k](...a)) : cards[k](...a))])) }, shapes: (great) => ship.shapes(great === 'me' ? 'her' : ship.shipOf(great)), /** the hull of one of them, for its outline (frame.js) */ solid: (great) => ship.solid(great === 'me' ? 'her' : ship.shipOf(great)), lend: (make, { dead = false } = {}) => { home(); const h = on.get('me'); ship.swings(h, 0); if (h?.at0.hurt > 0.999 && !dead) { h.wreck = false; ship.pose(h, { hurt: 0, sunk: false }) } /* another run: she lives */; return guest = make({ R, cam, ...seenBy, her: on.get('me'), him: on.get('him') }) }, home,
     /** What stands here now goes over into what will be set next, by one way of the eye round her: called before that is set. The picture as it is now is given back. */
     flies(seconds, begins, ends) { const last = shot(); flies = { ...flight(eyed(), on.get('me').at0, calm ? 0 : seconds), begins, ends }; return last }, lands, get flying() { return !!flies },
