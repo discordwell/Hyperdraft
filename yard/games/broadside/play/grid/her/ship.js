@@ -88,13 +88,14 @@ export { DIES }
 
 // ---------------------------------------------------------------- the plates of her bow
 const adrift = new Set(), ends1 = (q) => { adrift.delete(q); q.m.removeFromParent(); q.m.geometry.dispose(); q.m.dispose() }
-/** So many of its plates stand (left) of those it began with (of): at once, as when a page is opened or a turn is taken back. Which ones, nobody asks: those that are gone already stay gone */
-export function plates(p, { of = SLABS, left = of } = {}) {
+/** So many of its plates stand of those it began with (of), as the rules say it of a bow: at once, as when a page is opened or a turn is taken back. Which ones, nobody asks: those that are gone already stay gone */
+export function plates(p, { of = SLABS, plates: left = of } = {}) {
   p.slots = of < SLABS ? [0, 3] : [0, 1, 2, 3]; const on = () => p.slots.filter((i) => p.slabs[i].on), way = ORDER.filter((i) => p.slots.includes(i)); left = Math.min(left, p.slots.length)
   if (on().length < left) for (const q of [...adrift]) if (q.p === p) ends1(q)
   while (on().length > left) p.slabs[way.find((i) => p.slabs[i].on)].on = false
   while (on().length < left) Object.assign(p.slabs[way.findLast((i) => !p.slabs[i].on)], { on: true, t0: null })
 }
+export const platesOn = (p) => p.slots.filter((i) => p.slabs[i].on).length
 /** The blow at this place costs its bow a plate: the nearest one holds it, tears at one corner, swings out and is gone for good */
 export function strip(p, at) {
   const [x, z] = own(p, at), far = (v) => Math.hypot(v.x - x, v.z - z), i = p.slots.filter((k) => p.slabs[k].on).sort((a, b) => far(p.bow[a].mid) - far(p.bow[b].mid))[0]; if (i == null) return

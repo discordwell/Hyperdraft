@@ -118,7 +118,7 @@ export function road(toy) {
   const refit = (s, id) => { s.deck = [...without(s.deck, id), refitted(id)]; if (s.taken.includes(id)) s.taken = [...without(s.taken, id), refitted(id)] }
   const strike = (s, id) => { s.deck = without(s.deck, id); if (count(s.taken, id) > count(s.deck, id)) s.taken = without(s.taken, id) }
   /** Whether a card is a ship that goes out and stays: `ROAD.ships`. */
-  const isShip = (id) => plain(id) in (T.ships ?? {}), hullOf = (id) => T.ships[id] ?? T.ships[plain(id)]
+  const isShip = (id) => plain(id) in (T.ships ?? {})
   const refits = (s) => [...new Set(s.deck)].filter((id) => REFITTED[id])
   /** Of what lies there after a fight: a card, or none. What a captain leaves: one thing of all of it, or none. */
   const takes = (s, { offer = [], one }, { card, one: which }) => { if (offer[card]) gets(s, offer[card]); if (!one || !which) return; const [what, i] = which.split(':'); if (what === 'card') gets(s, one.cards[i]); else if (what === 'crew') mend(s, one.crew) }
@@ -134,7 +134,7 @@ export function road(toy) {
       mend(s, gives.hull ?? 0); s.steel += gives.steel ?? 0; if (gives.card) gets(s, card); if (gives.refit && want.refit) refit(s, want.refit); if (gives.strike && want.strike) strike(s, want.strike)
     },
     wreck(s, { finds, shown }, { keep = {} }) { for (const [i, f] of finds.slice(0, shown).entries()) if (f.steel) s.steel += f.steel; else if (keep[i]) { s.hull -= f.hull ?? 0; if (f.card) gets(s, f.card) } },
-    quiet(s, here, { does = [] }) { for (const d of does) { const [what, id] = d.split(':'); if (what === 'mend') mend(s, QUIET.mend.hull); else if (what === 'strip') { mend(s, Math.min(QUIET.strip.most, hullOf(id))); strike(s, id) } else if (what === 'clear') strike(s, JAMMED); else refit(s, id) } },
+    quiet(s, here, { does = [] }) { for (const d of does) { const [what, id] = d.split(':'); if (what === 'mend') mend(s, QUIET.mend.hull); else if (what === 'strip') { mend(s, QUIET.strip.hull); strike(s, id) } else if (what === 'clear') strike(s, JAMMED); else refit(s, id) } },
     yard(s, { stock, rebuild, plates, strike: price }, { buys = [], builds = [], plates: n = 0, strike: out }) {
       s.steel -= n * plates; mend(s, n * YARD.plates.hull)
       for (const id of buys) s.steel -= stock.find((q) => q.id === id).price
@@ -179,7 +179,7 @@ export function road(toy) {
     if (kind === 'quiet') {
       const done = w.does ?? [], t = does(s) /* what is wrenched off her when she turns comes after the watches, and none of them can mend it */, left = QUIET.watches - watches(done), more = (d) => add(d, { does: [...done, d] })
       if (left >= QUIET.mend.watches && t.hull < t.of) more('mend')
-      if (left >= QUIET.strip.watches && t.hull < t.of) for (const id of new Set(t.deck.filter(isShip))) more(`strip:${id}`)
+      if (left >= QUIET.strip.watches) for (const id of new Set(t.deck.filter(isShip))) more(`strip:${id}`)
       if (left >= QUIET.clear.watches && t.deck.includes(JAMMED)) more('clear')
       if (left >= QUIET.refit.watches) for (const id of refits(t)) more(`refit:${id}`)
       for (const i of done.keys()) add(`not:${i}`, { does: done.filter((_, k) => k !== i) })
@@ -292,7 +292,7 @@ export function road(toy) {
     } catch { return null }
   }
 
-  return { start, legal, step, see, over, stands, replay, migrate, lineup, captain, isCard, isShip, hullOf, refitted, plain, stopAt, partOf, lies, rows: rowsOf, PARTS, REFITTED, act }
+  return { start, legal, step, see, over, stands, replay, migrate, lineup, captain, isCard, isShip, refitted, plain, stopAt, partOf, lies, rows: rowsOf, PARTS, REFITTED, act }
 }
 
 /** What has changed in a text against the old one, word by word: [[word, 1 new, 0 as it was or -1 gone]]. */
