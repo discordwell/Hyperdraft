@@ -189,6 +189,13 @@ export const heldOver = (card: CardHeld | null, phone: boolean, arm: number) => 
 };
 
 /**
+ * Whether the held card is over a place of its own, where it is drawn small (`heldOver`): there it is its picture and its
+ * name. The yard's hand draws the whole card at that size, its words a blur and its picture gone, but in a game with a
+ * face of its own (`draw`).
+ */
+export const isSmall = (card: CardHeld | null): boolean => card !== null && card.now.over !== null && card.now.over !== DROP.stage;
+
+/**
  * The layer the places lie on, under the creatures' numbers; over all of the table for a card that takes one of the spent
  * pile, which lies open there.
  */

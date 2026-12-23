@@ -41,7 +41,7 @@ import { faceInHand, faceOf } from "./cards.tsx";
 import { GANG_DRAWER } from "./gang.tsx";
 import { packOf } from "./gestures.tsx";
 import { GuideLook } from "./guide.tsx";
-import { Backs, PhoneLook, PressThrough, cardsOf, heldOver, layerOf, placesOf, ringOf, useCardHeld, useEnterFrom } from "./hand.tsx";
+import { Backs, PhoneLook, PressThrough, cardsOf, heldOver, isSmall, layerOf, placesOf, ringOf, useCardHeld, useEnterFrom } from "./hand.tsx";
 import { Ink, inkPainter } from "./ink.tsx";
 import { KeptTricks } from "./kept.tsx";
 import { colourAt, giveInk, inkKey, waysOf } from "./play.ts";
@@ -546,7 +546,7 @@ export function Fight(props: Props) {
         // The words shrink to leave room for its picture: at the hand's own least of 14 px Beaked Whale has none, and in a
         // window 800 high half the cards have none.
         least={0}
-        {...(phone ? { ghost: { w: 80, h: 104 }, draw: (c, s, on) => <Card face={c.face} w={s.w} h={s.h} zone={ZONE.hand} playable={on.playable} selected={on.up || on.picked} says={c.says} kindWord={false} brief tips={false} />, look: (c, on, close) => <PhoneLook card={c} view={viewOf(c.uid)} l={l} playable={on.playable} close={close} /> } : {})}
+        {...(phone ? { ghost: { w: 80, h: 104 }, draw: (c, s, on) => <Card face={c.face} w={s.w} h={s.h} zone={ZONE.hand} playable={on.playable} selected={on.up || on.picked} says={c.says} kindWord={false} brief tips={false} />, look: (c, on, close) => <PhoneLook card={c} view={viewOf(c.uid)} l={l} playable={on.playable} close={close} /> } : isSmall(card) ? { draw: () => undefined } : {})}
       />
       {/* What the play she holds would draw or look at. */}
       {after !== null && after.unknown.draws > 0 && last !== undefined && last.x + last.w <= l.hand.w + 1 && <Backs n={after.unknown.draws} face={cards[0]!.face} x={last.x + last.w + 8} hand={l.hand} card={{ w: last.w * BACK, h: last.h * BACK }} />}

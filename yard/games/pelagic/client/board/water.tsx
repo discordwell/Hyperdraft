@@ -507,6 +507,11 @@ export function Water(props: Props) {
   const onButton = around(buttonAt(u, "act"));
   // Where the pointer that carries a fish to a place goes: on a phone the fish rides above the finger.
   const goesTo = (r: Rect): number => (phone ? Math.min(u.H - 20 - r.h / 2, r.y + overFinger(u)) : r.y);
+  /** The middle of a strike's place, for whoever drives the page: beside a fish that stands there now, or the drag that takes that fish up is too short to be one. */
+  const besideFish = (r: Rect): Rect => {
+    const mid = { x: r.x + r.w / 2, y: goesTo(r) + r.h / 2 };
+    return b.fish.some((f) => { const a = rest.figures.get(f.fig); return a !== undefined && Math.hypot(a.x - mid.x, a.y - mid.y) * k < 3 * MOVED; }) ? { ...r, x: r.x + (4 * MOVED) / k } : r;
+  };
 
   return (
     <>
@@ -520,7 +525,7 @@ export function Water(props: Props) {
       style={{ ...at(stage), overflow: "hidden", pointerEvents: "none", touchAction: "none" }}
     >
       {/* Where a held fish may be let go, each as its own box: read by a drag's test, and by a screen reader through its button. */}
-      {b.fish.length > 0 && placesOf(b, u, ways, rest).map((q) => <div key={q.drop} data-drop={q.drop} aria-hidden="true" style={{ ...at(scaled({ ...q.rect, y: goesTo(q.rect) }, k)), pointerEvents: "none" }} />)}
+      {b.fish.length > 0 && placesOf(b, u, ways, rest).map((q) => <div key={q.drop} data-drop={q.drop} aria-hidden="true" style={{ ...at(scaled({ ...(q.order.kind === "g" ? besideFish(q.rect) : q.rect), y: goesTo(q.rect) }, k)), pointerEvents: "none" }} />)}
       {b.fish.some((f) => f.act !== null) && <div data-drop={DROP.act} aria-hidden="true" style={{ ...at(scaled({ ...onButton, y: goesTo(onButton) }, k)), pointerEvents: "none" }} />}
 
       {/* No card of words stands over Maren, or over what is about to land on her (Tip.tsx `placeTip`). */}
