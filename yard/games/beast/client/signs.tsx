@@ -18,10 +18,11 @@ import { dueOf, handUp, lostBy, worksOf } from "./shape.tsx";
 import type { CageThing, CageTold, CageTurn, FoeSign, MadeSign, PlayPreview, ThingAfter, Works } from "./shape.tsx";
 import { PALETTE } from "./skin.tsx";
 import { FOE_LEAD } from "./skin/foe-acts.ts";
+import { HeldSlip, filledBy } from "./slip.tsx";
 import { tipOf } from "./who.ts";
 
 /** A thing on the stage: its line's numbers, what the card held would make of it, its figure's box and the foot of its intent; `dial`, the setting a machine stands on, null with its move lost (`dialOf`). */
-export type Signed = { readonly x: CageThing; readonly after: ThingAfter | null; readonly box: Rect; readonly head: { readonly x: number; readonly y: number }; readonly dial?: string | null | undefined };
+export type Signed = { readonly x: CageThing; readonly after: ThingAfter | null; readonly box: Rect; readonly head: { readonly x: number; readonly y: number }; readonly dial?: string | null | undefined; /** Its move hits him as he ends the turn. */ readonly strikes?: boolean };
 export type SignsProps = {
   readonly things: readonly Signed[];
   readonly cage: Rect;
@@ -33,6 +34,8 @@ export type SignsProps = {
   readonly ends: readonly FoeSign[];
   /** The same as the turn stands, so that what only the card held would bring is drawn as that. */
   readonly endsNow: readonly FoeSign[];
+  /** The Night Guard whose hand is on the cage's door, by uid (table.tsx `atTheDoor`). */
+  readonly atDoor: number | null;
   /** The bars up and which of them count at the door (`CageView.counted`), the card held played or not; `then`: only the card held makes them so. */
   readonly bars: BarsThen;
   /** His figure's box, and his Block now and as the turn would end. */
@@ -269,6 +272,80 @@ function StepsOut(props: { readonly who: string; readonly faint: boolean; readon
         <path d="M24 62H76V46L112 72L76 98V82H24Z" fill={PALETTE.lemon} stroke={ink} strokeWidth="3.5" strokeLinejoin="round" strokeDasharray={faint ? "6 4" : undefined} />
       </svg>
     </Said>
+  );
+}
+
+/** What the Night Guard does with the cage's door once the card held is done, of the signs of its play: shuts it, or shuts it so many bars short; null where he leaves it be. */
+export const doorHeOf = (does: readonly FoeSign[]): { readonly short: number } | null => {
+  const s = does.find((x) => x.kind === "shutsDoor" || x.kind === "walksOut");
+  return s === undefined ? null : { short: s.kind === "walksOut" ? (s.n ?? 0) : 0 };
+};
+
+/**
+ * The front Night Guard's hand on the cage's door (mechanics/cage/foes/guard.ts; asked for 2026-12-23, "seen, not read"): his
+ * hooked pole is round the gate's edge for as long as he is loose. With a card held that runs something in, the way he
+ * throws the gate to, and over it that it shuts, or how many bars short it is.
+ */
+function HisDoor(props: { readonly t: Signed; readonly does: ReturnType<typeof doorHeOf>; readonly cage: Rect; readonly stage: Rect; readonly u: number }) {
+  const { t, does, cage, stage, u } = props;
+  // The gate stands open in the last fifth of the cage's box (art.tsx `openCage`).
+  const gate = { x: cage.x + cage.w - 3 * u, y: cage.y + cage.h * 0.36 };
+  const post = cage.x + cage.w * 0.79;
+  // With his net back for a blow (skin/foe-acts.ts `cocks`), his hands are a head further off.
+  const fist = t.strikes === true ? { x: t.box.x + t.box.w * 0.7, y: t.box.y + t.box.h * 0.55 } : { x: t.box.x + t.box.w * 0.44, y: t.box.y + t.box.h * 0.42 };
+  const pole = `M${fist.x + 16 * u} ${fist.y + 3 * u}L${gate.x + 13 * u} ${gate.y - 9 * u}`;
+  const hook = `M${gate.x + 13 * u} ${gate.y - 9 * u}C${gate.x + 4 * u} ${gate.y - 26 * u} ${gate.x - 17 * u} ${gate.y - 16 * u} ${gate.x - 13 * u} ${gate.y + 5 * u}`;
+  const foot = cage.y + cage.h - 10 * u;
+  const swing = `M${gate.x + 8 * u} ${foot}Q${(gate.x + post) / 2 + 10 * u} ${foot + 24 * u} ${post - 26 * u} ${foot + 6 * u}`;
+  const swung = `M${post - 9 * u} ${foot - 9 * u}L${post - 28 * u} ${foot + 6 * u}L${post - 8 * u} ${foot + 17 * u}`;
+  const tip = { title: "His hand is on the door", line: "He shuts it as soon as your card is done, if anything is in the cage. With too few bars up, it walks straight out." };
+  const at = { x: Math.min(gate.x, fist.x) - 20 * u, y: Math.min(gate.y, fist.y) - 26 * u, w: Math.abs(fist.x - gate.x) + 46 * u, h: Math.abs(fist.y - gate.y) + 52 * u };
+  const words = does === null ? null : does.short === 0
+    ? { title: `${t.x.name} shuts the door`, line: "Everything in the cage is shut in as soon as this card is done. The cell takes all your bars." }
+    : { title: `${does.short} ${does.short === 1 ? "bar" : "bars"} short`, line: `${t.x.name} shuts the door as soon as this card is done, and everything in the cage walks straight out.` };
+  return (
+    <>
+      <Said tip={tip} attrs={{ "data-his-door": String(t.x.uid) }} at={at} style={{ zIndex: 2 }}>
+        <svg width={at.w} height={at.h} viewBox={`${at.x} ${at.y} ${at.w} ${at.h}`} aria-hidden="true" style={{ position: "absolute", inset: 0, overflow: "visible" }}>
+          <g fill="none" strokeLinecap="round" strokeLinejoin="round">
+            <path d={`${pole}${hook}`} stroke={INK} strokeWidth={11 * u} />
+            <path d={`${pole}${hook}`} stroke={PALETTE.steel} strokeWidth={6 * u} />
+          </g>
+          <circle cx={fist.x} cy={fist.y} r={10 * u} fill="#FFC699" stroke={INK} strokeWidth={3 * u} />
+        </svg>
+      </Said>
+      {words !== null && does !== null && (
+        <>
+          <svg data-throws-to="" data-preview="" aria-hidden="true" style={place(stage, { pointerEvents: "none", zIndex: 2, overflow: "visible" })} viewBox={`${stage.x} ${stage.y} ${stage.w} ${stage.h}`}>
+            <g fill="none" strokeLinecap="round" strokeLinejoin="round">
+              {([[INK, 8], [PALETTE.pink, 5], [PALETTE.chalkLight, 1.4]] as const).map(([ink, w]) => (
+                <g key={ink} stroke={ink} strokeWidth={w * u}><path d={swing} /><path d={swung} /></g>
+              ))}
+            </g>
+          </svg>
+          <Said tip={words} attrs={{ [does.short === 0 ? "data-shuts-now" : "data-shuts-short"]: String(does.short), "data-preview": "" }} at={{ x: gate.x - 92 * u, y: cage.y - 40 * u, w: 148 * u, h: 34 * u }} style={{ display: "flex", justifyContent: "center" }}>
+            <Tag faint u={u}><Glyph name={does.short === 0 ? "shut" : "short"} size={19 * u} />{does.short === 0 ? "SHUTS" : `${does.short} SHORT`}</Tag>
+          </Said>
+        </>
+      )}
+    </>
+  );
+}
+
+/** The Night Guard at the cage's door, and over each thing that walks straight out of it with the card held, that it does. */
+export function AtTheDoor(props: { readonly things: readonly Signed[]; /** The front loose Night Guard, by uid (table.tsx `atTheDoor`). */ readonly him: number | null; readonly does: readonly FoeSign[]; readonly cage: Rect; readonly stage: Rect; readonly u: number }) {
+  const { things, does, cage, stage, u } = props;
+  const him = things.find((t) => t.x.uid === props.him);
+  const out = does.flatMap((s) => (s.kind === "walksOut" && "thing" in s.on ? [s.on.thing] : []));
+  return (
+    <>
+      {him !== undefined && <HisDoor t={him} does={doorHeOf(does)} cage={cage} stage={stage} u={u} />}
+      {things.filter((t) => out.includes(t.x.uid)).map((t) => (
+        <Said key={`walks-out-${t.x.uid}`} tip={{ title: "Walks straight out", line: `${t.x.name} runs in, and the door is short of bars, so it's loose again at half its nerve or less.` }} attrs={{ "data-walks-out": String(t.x.uid), "data-preview": "" }} at={tagAt(t, stage, u)} style={{ display: "flex", justifyContent: "center" }}>
+          <Tag faint u={u}>WALKS OUT</Tag>
+        </Said>
+      ))}
+    </>
   );
 }
 
@@ -561,6 +638,7 @@ export function Signs(props: SignsProps) {
       {props.things.filter((t) => missedBy(does).includes(t.x.uid)).map((t) => <Misses key={`misses-${t.x.uid}`} who={t.x.name} uid={t.x.uid} at={tagAt(t, props.stage, u)} u={u} />)}
       {ending("walksIn").flatMap(({ s, faint }) => loose.filter((t) => t.x.uid === s.foe).map((t) => <WalksIn key={`walks-${s.foe}`} t={t} faint={faint} cage={props.cage} stage={props.stage} u={u} />))}
       {ending("stepsOut").slice(0, 1).map(({ s, faint }) => <StepsOut key="steps-out" who={nameOf(s.foe)} faint={faint} cage={props.cage} u={u} />)}
+      <AtTheDoor things={props.things} him={props.atDoor} does={does} cage={props.cage} stage={props.stage} u={u} />
       {counted !== undefined && <NewBars n={props.bars.bars - counted.bars} old={counted.bars} who={counted.by} faint={props.bars.then} cage={props.cage} u={u} />}
       {rams.length > 0 && <Rams n={rams.reduce((n, { s }) => n + (s.n ?? 0), 0)} block={midRams.length > 0 ? props.block.now : props.block.end} who={nameOf(rams[0]!.s.foe)} faint={rams.every((r) => r.faint)} him={props.him} u={u} />}
       {rolls.map((r, i) => <Rolls key={`rolls-${r.from.x.uid}-${r.to.x.uid}-${i}`} {...r} stage={props.stage} u={u} />)}
@@ -629,6 +707,7 @@ export function Signs(props: SignsProps) {
         );
       })}
       {loose.map((t) => (t.dial === undefined ? null : <Machine key={`machine-${t.x.uid}`} t={t} dial={t.dial} ends={props.endsNow} small={props.small} made={props.made?.foe === t.x.uid ? props.made : undefined} pile={props.pile} still={props.still} stage={props.stage} u={u} />))}
+      {loose.map((t) => (t.x.foe?.slip === undefined ? null : <HeldSlip key={`slip-${t.x.uid}`} who={t.x.name} uid={t.x.uid} slip={t.x.foe.slip} then={filledBy(t.x.foe.slip, does, t.x.uid)} figure={t.box} u={u} />))}
       {loose.map((t) => <Due key={t.x.uid} x={t.x} after={t.after} at={tagAt(t, props.stage, u)} u={u} />)}
     </>
   );
