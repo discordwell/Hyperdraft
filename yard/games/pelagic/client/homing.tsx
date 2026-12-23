@@ -821,6 +821,17 @@ function run(clock: Clock): void {
   });
 }
 
+/** Steps taken by `act` bring what they bring unseen and unheard: they are done again (shelf.ts). */
+export function untold(act: () => void): void {
+  hushed = true;
+  try {
+    act();
+  } finally {
+    hushed = false;
+  }
+}
+let hushed = false;
+
 /**
  * Tells a step that brought something, before the page after it is drawn: the things it takes are still on the page. Nothing
  * where it has been told, or where nothing moves; `depth` is how much UNDO can take back, and less of it than before ends all.
@@ -831,6 +842,7 @@ export function tell(m: Pick<Model, "local" | "obs" | "shell">, clock: Clock, le
   // What a hunt paid waits for the page of the one that was beaten.
   if (b === null || b.hunt === true || told.has(b)) return;
   told.add(b);
+  if (hushed) return;
   const factor = speedFactor[m.shell.settings.speed];
   const app = appOf();
   if (level === "off" || factor === 0 || app === null) return heardOnly(b);

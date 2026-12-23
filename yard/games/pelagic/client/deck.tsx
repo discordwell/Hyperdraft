@@ -46,8 +46,8 @@ export const DECK_WORDS = {
   stays: (names: readonly string[]) => `${listed(names)} ${names.length === 1 ? "stays" : "stay"} home`,
   back: (names: readonly string[], act: number, least: number) => `Act ${act} needs ${least} cards: ${listed(names)} came back.`,
   grew: (name: string, body: string) => `${name} grew: it is ${body} now.`,
-  /** Asked as a card is taken (stays.tsx), and one kind of those who may, `n` of them going down. */
-  who: "Who stays home?",
+  /** Asked as a card is taken (stays.tsx), under the picture of who came: a stranger read "Who stays home?" twice (2026-12-23). And one kind of those who may, `n` of them going down. */
+  insteadOf: "instead of",
   kind: (name: string, n: number) => (n === 1 ? name : `${name} ×${n}`),
   putBack: "PUT BACK",
   putBackTip: (name: string) => ({ title: `Take ${name} down`, line: "It goes down with the rest." }),

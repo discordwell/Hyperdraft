@@ -37,7 +37,7 @@ const GOES: ReadonlySet<string | undefined> = new Set(["home", "down", "arms", "
 const PRESSES: readonly (readonly [RegExp, Ask | null])[] = [
   [/^endTurn:/, ask("ui.end")],
   [/^(start|again)$/, ask("ui.start")],
-  [/^undo$/, ask("ui.undo")],
+  [/^undo$|^shelf:/, ask("ui.undo")],
   [/^(play|ink|ink-up|order):|^aim|^follower:/, null],
   [/^(rules|plan)$/, ask("ui.open")],
   [/^(back|drawer-close|intro-skip|spend:back|skipCard|leaveRelic)$/, ask("ui.press", { rate: 0.86 })],

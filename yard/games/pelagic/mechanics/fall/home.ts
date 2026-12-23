@@ -112,7 +112,7 @@ export type Asked = { readonly uid: number; readonly n: number };
 /**
  * Her cards for the deck's page: who stays home, how often each was cast and what each has grown for the fights to come, the act's least beside how many go down that
  * it counts, and the deck's sources in words. `practice`: what the shop asks for the next one, and `dearer` for the one after it.
- * `asks`: one of each kind that may stay home for a card just taken, in the order she came by them; empty where she is not asked. `sent`: who did.
+ * `asks`: one of each kind that may stay home for a card just taken, in the order she came by them; empty where she is not asked. `came`: the cards taken that nobody went home for yet, the oldest first. `sent`: who did.
  */
 export type DeckView = {
   readonly least: number;
@@ -122,6 +122,7 @@ export type DeckView = {
   readonly practice: number;
   readonly dearer: number;
   readonly asks: readonly Asked[];
+  readonly came: readonly number[];
   readonly sent: readonly number[];
 };
 
@@ -136,7 +137,8 @@ export function deckView(game: Game, run: RunState, r: FallRun): DeckView {
   }));
   const asked = askedFor(game, run, r);
   const asks = all.filter((c) => asked.find((x) => x.card === c.card) === c).map((c): Asked => ({ uid: c.uid, n: asked.filter((x) => x.card === c.card).length }));
-  return { asks, sent: r.asks?.sent ?? [], least: leastIn(game, run.act), down: cards.filter((c) => c.stands === "counts" && !c.home).length, cards, sources: sourcesLine(game, all.filter((c) => !r.home.includes(c.uid))), practice: practicePrice(game, r), dearer: practicePrice(game, r) + fallTuning(game).practice.more };
+  const came = asks.length === 0 ? [] : all.filter((c) => counts(game, c)).slice(-r.asks!.taken).slice(r.asks!.sent.length).map((c) => c.uid as number);
+  return { asks, came, sent: r.asks?.sent ?? [], least: leastIn(game, run.act), down: cards.filter((c) => c.stands === "counts" && !c.home).length, cards, sources: sourcesLine(game, all.filter((c) => !r.home.includes(c.uid))), practice: practicePrice(game, r), dearer: practicePrice(game, r) + fallTuning(game).practice.more };
 }
 
 /** What the next practice at the shop costs. */
