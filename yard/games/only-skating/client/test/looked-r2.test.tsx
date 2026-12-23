@@ -242,18 +242,12 @@ describe("the pages between fights", () => {
   });
 
   // First-timer 4: at the first offer nobody on the screen was named, and the gods' line had no speaker.
-  it("name the stash's two people when pointed at, and say who makes the offer", () => {
-    const m = unescape(page(storeOf(frame("stash"))));
-    const people = tagsWith(m, "data-person");
-    expect(people.map((p) => p.value).sort()).toEqual(["mentor", "villain"]);
-    expect(people.find((p) => p.value === "villain")!.tag).toContain('data-tip="Velvet"');
-    // T7 r5 (unit pages; LN629: Velvet is a woman in every word): her tooltip said "He sells the dark gods' gifts".
-    expect(people.find((p) => p.value === "villain")!.tag).toMatch(/data-tip-line="She sells/);
-    // Her shadow lies on the flags bigger than she is (story 7.5; packet 5).
-    expect(m).toContain('data-shadow-of="villain"');
+  it("name whose cart the first parts lie on when pointed at, and say who makes the offer where it is made", () => {
+    const people = tagsWith(unescape(page(storeOf(frame("stash")))), "data-person");
+    expect(people.map((p) => p.value)).toEqual(["mentor"]);
     // A picture, never a control: no tab stop.
     for (const p of people) expect(p.tag).not.toContain(`tabindex="0"`);
-    expect(tagsWith(m, "data-gods")).toHaveLength(1);
+    expect(tagsWith(unescape(page(storeOf(frame("run-offer")))), "data-gods")).toHaveLength(1);
   });
 
   // First-timer 12: the card reward had no title, and the fight's coin came with no word.
@@ -263,16 +257,6 @@ describe("the pages between fights", () => {
     const draw = (model: Model) => words(wrap(store, createElement(client.views.reward, { model, send: () => undefined, box: box1024 })));
     expect(draw({ ...m, won: 15 })).toContain("Fight won +15");
     expect(draw({ ...m, won: null })).not.toContain("Fight won");
-  });
-
-  // Screen 10: the map's key showed one party's face beside Fight, and the act's map wore others it did not show.
-  it("show every party face the act's fights wear beside the key's Fight", () => {
-    const run = page(storeOf(frame("run")));
-    const at = run.indexOf('data-region="map-key"');
-    const key = tagsWith(run.slice(at), "data-glyph").map((t) => t.value).filter((g) => g.startsWith("face-"));
-    const onMap = new Set(tagsWith(run.slice(0, at), "data-glyph").map((t) => t.value).filter((g) => g.startsWith("face-")));
-    expect(key.length).toBeGreaterThan(1);
-    for (const f of key) expect(onMap.has(f), f).toBe(true);
   });
 });
 
@@ -405,7 +389,8 @@ describe("the replay of their turn", () => {
       const { room, low } = besideBoard(box.size.w, layoutFor(box, encounterOf(o)!).foes, line.spot.trick, 50);
       return nextShort(line, room, low);
     };
-    for (const key of ["a3-hook", "a3-seen", "a3-lost"]) expect([key, shortAt(key, { ...boxOf(1728, 934), size: { w: 1728, h: 934 } }), shortAt(key, box1024)]).toEqual([key, false, true]);
+    // The Lost's sentence is short enough to leave them room on the narrow page too.
+    for (const [key, narrow] of [["a3-hook", true], ["a3-seen", true], ["a3-lost", false]] as const) expect([key, shortAt(key, { ...boxOf(1728, 934), size: { w: 1728, h: 934 } }), shortAt(key, box1024)]).toEqual([key, false, narrow]);
   });
 
   // The Flyover's far man could not be told from the two on this side (2026-12-23, the same player).

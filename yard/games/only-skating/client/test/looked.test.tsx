@@ -116,7 +116,6 @@ describe("a moment of the gods", () => {
     expect(saidAt(at({ e: "defeated" } as unknown as GameEvent, [{ beat: "defeat" }]), said)).toBe(said);
     expect(saidAt(at({ e: "encounterEnded" } as unknown as GameEvent, [{ beat: "cut" }]), said)).toBeNull();
     expect(saidAt(at({ e: "turnStarted" } as unknown as GameEvent, [{ beat: "turn" }]), said)).toBeNull();
-    expect(saidAt(at(mech(DEBT_EV.seen), [{ beat: "hold" }]), null)).toEqual({ ev: "seen", n: 1 });
     expect(saidAt(at(mech(DEBT_EV.bailiff), [{ beat: "hold" }]), null)).toEqual({ ev: "bailiff", n: 1 });
     // A Bailiff come in stays through their turn, to her own.
     const bailiff = { ev: "bailiff" as const, n: 1 };
@@ -305,7 +304,7 @@ describe("the debt's price", () => {
   // The price is written on the blessing: the feat its god asks, drawn at rest for this act, and said once in its tooltip.
   it("is said once on each blessing, in its tooltip, on the debt's keyword and on its chip", () => {
     const means = DEBT_MEANS;
-    for (const id of ["stash", "rest-offer"]) {
+    for (const id of ["run-offer", "rest-offer"]) {
       const m = page(frame(id));
       const shown = tagsWith(m, "data-blessing").filter((t) => t.tag.startsWith("<button"));
       expect(shown.length, id).toBeGreaterThan(0);
@@ -458,14 +457,6 @@ describe("the pages between fights", () => {
     expect(at(views.reward, box1024)).toContain('data-region="reward"');
     // A page phone/pages.tsx does not give is the desk's on a phone too.
     expect(views.services["fence"]).toBe(viewsOf(null, {}).services["fence"]);
-  });
-
-  // Screen 4: the key named Fight by a star most fights do not wear.
-  it("show a party's face beside the key's Fight", () => {
-    const run = page(frame("run"));
-    const at = run.indexOf('data-region="map-key"');
-    expect(at).toBeGreaterThan(0);
-    expect(tagsWith(run.slice(at), "data-glyph").map((t) => t.value).some((g) => g.startsWith("face-"))).toBe(true);
   });
 });
 

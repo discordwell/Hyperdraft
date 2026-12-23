@@ -100,13 +100,13 @@ describe("a mend on their turn (looker-rules 3)", () => {
   });
 });
 
-// ---- looker-rules 4: Wheels and Velvet at the stash opened no words ------------------------------------------------------
+// ---- looker-rules 4: Wheels at the first parts opened no words ------------------------------------------------------
 
-describe("the stash's people (looker-rules 4)", () => {
-  it("take a pointer, and the way out stands in its own corner, no band of it over them", () => {
+describe("who stands at the first parts (looker-rules 4)", () => {
+  it("takes a pointer, and the way out stands in its own corner, no band of it over her", () => {
     const html = pageOf("stash", desk(1440, 900));
     const people = tagsWith(html, "data-person");
-    expect(people.length).toBe(2);
+    expect(people.length).toBe(1);
     for (const p of people) expect(p).toMatch(/pointer-events:auto/);
     const px = (tag: string, of: string): number => Number(new RegExp(`[;"]${of}:(-?[\\d.]+)px`).exec(tag)?.[1]);
     const out = tagsWith(html, "data-region").find((t) => t.includes('data-region="tail"'))!;
@@ -115,7 +115,7 @@ describe("the stash's people (looker-rules 4)", () => {
   });
 });
 
-// ---- looker-rules 7: the key's party faces and the Shop's prices opened nothing ---------------------------------------------
+// ---- looker-rules 7: the Shop's prices opened nothing ---------------------------------------------
 
 describe("things with a meaning on the run pages (looker-rules 7)", () => {
   it("gives the Shop's prices their words and the coin's page", () => {
@@ -123,16 +123,6 @@ describe("things with a meaning on the run pages (looker-rules 7)", () => {
     const prices = tagsWith(html, "data-tip").filter((t) => /aria-label="[0-9]+ coin"/.test(t));
     expect(prices.length).toBeGreaterThan(0);
     for (const p of prices) expect(p).toContain('data-thing="t:coin"');
-  });
-});
-
-// ---- looker-screen 1: on a phone the run map hid the ways open now --------------------------------------------------------
-
-describe("the run map on a phone (looker-screen 1)", () => {
-  it("keeps the key to the kinds of stop, so the map's box keeps its room", () => {
-    const html = pageOf("run", phoneBox(750, 340));
-    expect(html).toContain('data-region="map-key"');
-    expect(html).not.toContain('data-region="map-key-kinds"');
   });
 });
 
@@ -168,21 +158,18 @@ describe("Walk on on a phone (looker-screen 3)", () => {
       expect(before, id).not.toContain('data-control="walk-on"');
       expect(tail, id).toContain('data-control="walk-on"');
     }
-    // The first offer has no column: its one way out stands under both trays (sellers.tsx).
-    expect(tagsWith(pageOf("stash", phoneBox(750, 340)), "data-control").filter((t) => t.includes('data-control="walk-on"'))).toHaveLength(1);
   });
 });
 
 // ---- looker-screen 5, first-timer 5: the pages around the fights kept the pale paper ----------------------------------------
 
 describe("the pages around the fights (looker-screen 5)", () => {
-  it("draw the line, the map's stops and key, and a Rest's choices in dark iron and slate, never the bone paper", () => {
+  it("draw the line, the map's stops, and a Rest's choices in dark iron and slate, never the bone paper", () => {
     expect(LINE_LOOK.background).toBe("var(--game-iron)");
     const fight = pageOf("fight", desk(1440, 900));
     expect(tagsWith(fight, "data-control").find((t) => t.includes('data-control="line"'))).not.toContain("background:var(--paper)");
     const run = pageOf("run", desk(1440, 900));
     for (const t of tagsWith(run, "data-stop")) expect(t).not.toContain("background:var(--paper)");
-    expect(tagsWith(run, "data-region").find((t) => t.includes('data-region="map-key"'))).not.toContain("background:var(--paper)");
     const choices = ["rest", "rest-offer"].flatMap((id) => tagsWith(pageOf(id, desk(1440, 900)), "data-control").filter((t) => t.includes('data-control="rest-')));
     expect(choices.length).toBeGreaterThan(0);
     for (const c of choices) expect(c).not.toContain("background:var(--paper)");

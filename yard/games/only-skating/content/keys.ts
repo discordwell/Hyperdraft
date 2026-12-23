@@ -427,3 +427,6 @@ export type ActPack = {
   readonly leads: readonly import("../../../packages/core/src/index.ts").LeadDef[];
   readonly act: import("../../../packages/core/src/index.ts").ActDef;
 };
+
+/** The scene that says who sells for the gods and that they collect: it plays over their first offer of a run, before anything of theirs is taken. */
+export const FIRST_OFFER_SCENE = "a1-home";

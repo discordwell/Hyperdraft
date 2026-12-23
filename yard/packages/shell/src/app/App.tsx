@@ -369,6 +369,17 @@ export function mouseGoesOn(thing: string, step: string | null, came: boolean): 
   return came || thing.startsWith("card:");
 }
 
+/**
+ * A press just after a replay the player did not start: the still moment (`INERT_MS`) is for those that hurried it on, made
+ * where he last pressed. One on a thing he `came` to goes on to it, as while the replay played.
+ *
+ * Regression (a stranger's run, 2026-12-23): the map stood there after a win, and the first press on the next stop did
+ * nothing, three times over.
+ */
+export function pressInStill(store: Pick<Store<GameShape>, "isInert" | "goOn" | "lastStep">, thing: string | null, came: boolean): void {
+  if (thing !== null && store.isInert() && mouseGoesOn(thing, store.lastStep()?.key ?? null, came)) store.goOn();
+}
+
 /** The thing `replayThing` names, where it stands on the page now; null when it is gone, or under a layer that takes the press. */
 function thingNow(thing: string): HTMLElement | null {
   const [kind, name] = [thing.slice(0, thing.indexOf(":")), thing.slice(thing.indexOf(":") + 1)];
@@ -453,7 +464,7 @@ export function App() {
   const kind = pageKindOf(s, route);
   const over = s.screen === "game" ? views.over(snap.model) : null;
   const Over = over?.view;
-  const intro = s.intro ? (store.game.words.intro ?? null) : null;
+  const intro = s.intro ? store.intro : null;
   const motionOn = s.settings.speed !== "instant" && s.settings.motion !== "reduced" && !(s.settings.motion === "system" && systemReduced());
   // A piece a new window size moves by a step glides there (glide.ts; the owner, 2026-12-06, BRIEF 5.13).
   useGlide(box, motionOn);
@@ -471,6 +482,9 @@ export function App() {
     if (s.screen !== "title") void part?.want();
   }, [part, s.screen]);
   const waits = partComing && s.screen === "game" && kind === "fight" && intro === null && Over === undefined;
+  // Under the introduction, a game whose pages wait for what they need (`GameClient.needs`) draws nothing of a fight whose
+  // stage is on its way: the pictures of its hand would have the line before the one he looks at, and before the stage.
+  const covered = partComing && s.screen === "game" && kind === "fight" && intro !== null && store.game.needs !== undefined;
   const waiting = useRef(false);
   waiting.current = waits;
   // The pictures of the page he left give the line to it.
@@ -543,16 +557,18 @@ export function App() {
       ) : (
         <>
           {frame !== null && <FramePage at={frame} />}
-          {scene !== null && <StageLayer box={f} scene={scene} inert={inert.page} under={before} clears={store.clears()} frame={frame} />}
+          {scene !== null && !covered && <StageLayer box={f} scene={scene} inert={inert.page} under={before} clears={store.clears()} frame={frame} />}
           {frame !== null && <FrameLine at={frame} />}
-          <div inert={inert.page} style={{ position: "absolute", inset: 0 }}>
-            <PresenceContext.Provider value={present}>
-              <AlongContext.Provider value={store.stageAlong()}>
-                <Page box={f} />
-              </AlongContext.Provider>
-            </PresenceContext.Provider>
-            {((s.screen === "game" && kind === "ending") || s.screen === "newRun" || s.screen === "title") && <PageRules plan={s.screen !== "game"} />}
-          </div>
+          {!covered && (
+            <div inert={inert.page} style={{ position: "absolute", inset: 0 }}>
+              <PresenceContext.Provider value={present}>
+                <AlongContext.Provider value={store.stageAlong()}>
+                  <Page box={f} />
+                </AlongContext.Provider>
+              </PresenceContext.Provider>
+              {((s.screen === "game" && kind === "ending") || s.screen === "newRun" || s.screen === "title") && <PageRules plan={s.screen !== "game"} />}
+            </div>
+          )}
         </>
       )}
       {/* Cards flying, numbers and stamps, over the page and under a panel or a drawer; none stands in its place while the stage is cut to a part of it. */}
@@ -624,7 +640,10 @@ export function App() {
           swallowClick.current = true;
           return;
         }
-        if (!store.interceptsInput()) return;
+        if (!store.interceptsInput()) {
+          if (e.button === 0) pressInStill(store, replayThing(e.target), from !== null && Math.hypot(e.clientX - from.x, e.clientY - from.y) > CAME);
+          return;
+        }
         // A finger's popout's own controls (its close mark, its way on) are the popout's, not a skip.
         if (e.target instanceof Element && e.target.closest("[data-tip-open]") !== null) return;
         // Nor are the game's wiki, the Rules control that opens it (one press away at any moment), the first fight's guide
@@ -698,7 +717,7 @@ export function App() {
       onClickCapture={(e) => {
         // A key's click (detail 0) comes from the control the focus is on, so nothing has come up under it.
         const early = settling !== null && e.detail !== 0 && !clickSettled(settling, e.target, e.timeStamp);
-        if (!swallowClick.current && !early) return;
+        if (!swallowClick.current && !early && !store.waits) return;
         swallowClick.current = false;
         e.preventDefault();
         e.stopPropagation();

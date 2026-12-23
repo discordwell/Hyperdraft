@@ -1143,19 +1143,28 @@ By Act 3 her energy stops being a limit, and two cards can be a line far too big
 each has a price on the line itself. It stands on the thing from before her first card, it ticks as she plays, and a turn of
 twenty tricks is allowed. The numbers are in one place (`mechanics/line/spots-hard.ts`).
 
-- **The Oathless.** "Every five tricks on your bar make a fist. Each hits you for 4 a turn." The stone hand shuts a finger
-  for each trick on her bar, those the worm holds too, and as her turn ends, landed or ridden, its fists come down. Block
-  meets them; the landing that wins the fight comes before them. **`FIST` makes it harder**: at 6, against knights of
-  110 health who called each other, careful decks lost 47 health a fight, and at 0 they lost 14. *On the stage:* `hand` shuts, `fist` comes down.
+- **The Oathless.** "Five tricks on your bar make a fist: 4 a turn. Block can't stop the second." The stone hand shuts a
+  finger for each trick on her bar, those the worm holds too, and as her turn ends, landed or ridden, its fists come down.
+  Block meets all of them but the second of a turn, so a bar of ten costs a deck behind a wall 4 health a turn, and a bar of
+  a hundred no more than that. The landing that wins the fight comes before them. **`FIST` makes it harder**: at 6,
+  against knights of 110 health who called each other, careful decks lost 47 health a fight, and at 0 they lost 14.
+  *On the stage:* `hand` shuts, `fist` comes down.
+- **Its knights, one after another.** The first offers his pen. The second hits her as he steps in. The third steps in
+  behind his sword: no landing reaches him until he has struck, so for one turn she rides, with the bar growing under the
+  hand. The last takes the Block she has left and wears it. Nothing here has more health and nothing hits harder.
+- **Counted** (16 decks at the door of Act 3's boss, a careful player, Hard, 2026-12-23): 9.8 health and 4.2 turns with four
+  knights who did the same, 15.8 and 5.4 turns so; the middle one 8 and 15; the dearest 36 and 32. Six decks that
+  break the game: 1.5 and 4.2 turns, then 11.7 and 5.2, none lost. Tried: every fist past
+  the second going through her Block. A bar of 74 tricks lost 48 health a turn by it, and that deck was dead on turn 2.
 - **Private View.** "The mirror throws back each ×10 you land: you lose 5 health." What the guests were asked to see is a
   mirror, and it has her line in it. Block does nothing here: landing in two goes does, or riding on. **`STARES` makes it
   harder.** *On the stage:* `cloth` slips as the line's multiplier grows and is off at ×10.
 - **Why ×10, and no count of tricks.** A line can be far too big with two or three cards in it, so a count of tricks asks
   nothing of it, and what the line is multiplied by does. A middling deck lands at ×5 to ×9 and pays nothing. At ×5 for 3,
   with one more foe in each of the later rooms, careful decks lost 33 health a fight.
-- **Who comes.** Four Oathless of 60 health, one behind another, and in the Private View three rooms of two. Whoever steps
-  in hits her as he comes, so a room cleared every turn is no turn without a blow, and whoever comes last begins with the
-  worst he does.
+- **Who comes.** Four Oathless of 60 health, one behind another, and in the Private View three rooms of two. There whoever
+  steps in hits her as he comes, so a room cleared every turn is no turn without a blow, and whoever comes last begins with
+  the worst he does.
 - **Rows** (ten decks of whole runs at the door on Hard, one meeting each, by a player who plays every trick that costs
   nothing; health lost on average): the Oathless 7 for three quick decks, 24 for four careful ones, one of them dead, 40 for
   three small ones, one dead; about 5 turns. The Private View 11, 27 with two dead, and 66 with two dead; about 4 turns, the small ones more.

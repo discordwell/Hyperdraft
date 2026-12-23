@@ -18,6 +18,7 @@
 import type { CardId, Json, Tuning } from "../../../packages/core/src/index.ts";
 import type { Kind, PartyId, SpotShape } from "../bible/story.ts";
 import type { CardKey, PartKey } from "../content/keys.ts";
+import type { AskWay } from "./feats.ts";
 
 export type { Kind, PartyId, SpotShape };
 
@@ -691,7 +692,7 @@ export type Debt = { readonly id: number; readonly god: Kind; readonly blessing:
 /** A feat the gods have seen let a debt go in Act 1 (2.6, promise 21): an Ultimate of a kind, or the Hat Trick. */
 export type Seen = "hatTrick" | `ultimate-${Kind}`;
 
-/** Where the gods' offer stands (2.7): an act's stash, after its first fight, a Rest, the pump room; by the map's stop id. */
+/** Where the gods' offer stands (2.7): an act's stash, after its first fight or in Act 1 its second, a Rest, the pump room; by the map's stop id. */
 export type OfferPlace = { readonly at: "stash" | "rest" | "pump"; readonly stop: string };
 
 /** The offer under way: the blessings shown, those taken, and whether it is ended (Walk on, moving on, or the act's cap). */
@@ -743,10 +744,6 @@ export const DEBT_EV = {
   bailiff: "bailiff",
   /** A feat let a debt go; n: its id. The owner's line is said with it (LN264). */
   letGo: "letGo",
-  /** "We've seen that" (LN569): a feat seen let nothing go; n: 1. */
-  seen: "seen",
-  /** A landing held a god's feat with his Bailiff away, so it paid nothing; n: the god's place in `KINDS`. */
-  away: "away",
   /** Walk on at an offer; n: 1. */
   refused: "refused",
 } as const;
@@ -851,6 +848,8 @@ export type LineView = {
   readonly stale: Kind | null;
   /** How much of itself each card of her hand would count for now, by uid, where that is less than the whole (`line/stale.ts`). */
   readonly worn: Readonly<Record<string, number>>;
+  /** Of those, the ones she did earlier in this line and has not done in this turn. */
+  readonly wornBefore: readonly string[];
   /** What the Management's foes standing now do to her (`line/habits.ts`). */
   readonly management: ManagementView;
   /** Who steps in once the room is cleared, by name with how many: a landing carries nothing on to them. Empty with nobody left to come. */
@@ -905,7 +904,7 @@ export type LineView = {
 /** The gods as a screen reads them (`observe`'s `mech.debt`, and the board's carried line). Eight places, two an act. */
 export type DebtView = {
   readonly places: readonly { readonly act: number; readonly blessing: { readonly id: BlessingId; readonly name: string; readonly god: Kind } | null; readonly dark: boolean }[];
-  readonly owed: readonly { readonly id: number; readonly god: Kind; readonly blessing: BlessingId | null; readonly bailiff: "standing" | "out" | null; /** What pays it in this act (feats.ts `askWords`). */ readonly asks: string }[];
+  readonly owed: readonly { readonly id: number; readonly god: Kind; readonly blessing: BlessingId | null; /** The uid of its Bailiff while he stands. */ readonly stands: number | null; /** What pays it in this act (feats.ts `askWords`). */ readonly asks: string; /** The same as pictures: each way, filled by what lies on the bar (feats.ts `asked`). */ readonly ways: readonly AskWay[] }[];
   readonly letGo: number;
   readonly seen: readonly Seen[];
   /** The Bailiffs who wait, by uid: on which turn each hits, and how many of their turns go by before it. */

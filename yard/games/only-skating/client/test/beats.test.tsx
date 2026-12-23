@@ -463,7 +463,6 @@ describe("the gods' moments", () => {
   it("hold for a Bailiff come in, and stamp a debt opened", () => {
     expect(debtCue(DEBT_EV.bailiff)).toEqual([{ beat: "hold", ms: HOLD.bailiff }]);
     expect(debtCue(DEBT_EV.owed)).toEqual([{ beat: "status", who: FIG.hero, glyph: "debt", delta: 1 }]);
-    expect(debtCue(DEBT_EV.seen)).toEqual([{ beat: "hold", ms: HOLD.seen, press: "ends" }]);
   });
 
   it("hold every one of the game's own moments to one look at a number with motion off, but the gods' lines", () => {
@@ -472,7 +471,6 @@ describe("the gods' moments", () => {
     expect(only(ride.laid.filter((c) => isMech(c, LINE, LINE_EV.rode)), "rides").beats).toEqual([{ beat: "hold", ms: READ_MS }]);
     expect(debtCue(DEBT_EV.bailiff, "off")).toEqual([{ beat: "hold", ms: READ_MS }]);
     expect(debtCue(DEBT_EV.letGo, "off")).toEqual([{ beat: "hold", ms: HOLD.letGo, press: "ends" }]);
-    expect(debtCue(DEBT_EV.seen, "off")).toEqual([{ beat: "hold", ms: HOLD.seen, press: "ends" }]);
   });
 });
 

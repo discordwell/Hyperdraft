@@ -16,9 +16,10 @@ import { spokenName } from "../../../packages/protocol/src/index.ts";
 import type { ActionKey, CardFace } from "../../../packages/shell/src/game.ts";
 import { game } from "../content/index.ts";
 import { blessingDef } from "../mechanics/debt/blessings.ts";
-import { askWords } from "../mechanics/feats.ts";
+import { askWords, asked } from "../mechanics/feats.ts";
 import { debtRunOf, lineRunOf } from "../mechanics/state.ts";
 import type { DebtRun, Kind, LineState } from "../mechanics/types.ts";
+import { emptyBar } from "../mechanics/types.ts";
 import { FOE_EV } from "../mechanics/line/foes.ts";
 import { KINDS, LINE, LINE_EV } from "../mechanics/types.ts";
 import { rowOf } from "../mechanics/line/spots.ts";
@@ -245,7 +246,9 @@ export function godsOfRun(g: Game, act: number, r: DebtRun | null): Gods {
       return { act: a, blessing: b === undefined ? null : { id: b.id, name: blessingDef(b.id).name, god: b.god }, dark: b === undefined && act > a };
     });
   });
-  return { places, owed: (r?.owed ?? []).map((d) => ({ id: d.id, god: d.god, blessing: d.blessing, bailiff: null, asks: askWords(d.god, act, r?.seen ?? []) })), letGo: r?.letGo.length ?? 0, seen: [...(r?.seen ?? [])], waits: [], line: null };
+  const seen = r?.seen ?? [];
+  const ways = new Map(asked({ bar: emptyBar(), act, debts: r?.owed ?? [], seen, seenRule: true }).map((a) => [a.debt, a.ways] as const));
+  return { places, owed: (r?.owed ?? []).map((d) => ({ id: d.id, god: d.god, blessing: d.blessing, stands: null, asks: askWords(d.god, act, seen), ways: ways.get(d.id) ?? [] })), letGo: r?.letGo.length ?? 0, seen: [...(r?.seen ?? [])], waits: [], line: null };
 }
 
 /** The run's gods of a state and its observation: the fight's own view while a fight stands (a card or a foe may change them), the run's otherwise. */

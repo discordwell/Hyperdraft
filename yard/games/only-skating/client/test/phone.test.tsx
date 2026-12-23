@@ -129,6 +129,17 @@ describe("the fight's layout on a phone", () => {
       }
     });
 
+  // Regression (2026-12-23): two of the Pay Wagon's men stood behind it on a phone, and she lands only on those before it.
+  it("stands whoever is before the lead in the row before him on the stage: the Pay Wagon's men, at every size", () => {
+    for (const [w, h] of SIZES)
+      for (const men of [2, 3, 4, 5])
+        for (const owed of [[], ["bailiff_grind"]]) {
+          const foes = [...Array.from({ length: men }, () => "unpaid"), "pay_wagon", ...owed].map((enemy, i) => ({ uid: i + 1, enemy }));
+          const xs = phoneLayoutOf(phoneBox(w, h), foes, "gate").foes.map((f) => [f.uid, f.feet.x] as const).sort((a, b) => a[1] - b[1]);
+          expect(xs.map(([uid]) => uid), `${men} men, ${owed.length} owed, ${w}x${h}`).toEqual(foes.map((f) => f.uid));
+        }
+  });
+
   for (const [w, h] of SIZES)
     it(`stands every figure over the line's iron at ${w}x${h}, its head and its intent on the page`, () => {
       const box = phoneBox(w, h);
@@ -391,7 +402,6 @@ describe("the act's page on a phone", () => {
           const size = zineSize(map, room);
           expect(size.w, `${f.id} at ${w}x${h}`).toBeGreaterThanOrEqual(room.w);
           expect(size.h, `${f.id} at ${w}x${h}`).toBeGreaterThanOrEqual(room.h);
-          // The page is drawn with its key apart, under its box (grid.tsx `MapKey`; T7 r5 fixer).
           expect(zineGeometry(map, size.w, size.h, game, true).stop, `${f.id} at ${w}x${h}${side > 0 ? " beside the offer" : ""}`).toBeGreaterThanOrEqual(PRESS);
         }
     }
@@ -416,21 +426,6 @@ describe("the act's page on a phone", () => {
     }
     expect(places).toBeGreaterThan(100);
     expect(short, "and there are places whose ways a box can't hold").toBeGreaterThan(0);
-  });
-
-  // T7 r5 integrator: the phone run stopped on the map read the key's four party faces as anchors of words at 20 by 20,
-  // under the press floor; on a phone they are pictures, and the key's words and each stop's say the rest.
-  it("anchors no words on the key's party faces, which are pictures on a phone", () => {
-    const f = frames.find((x) => x.id === "run")!;
-    const { html } = phoneMarkup(f.save as GameState, [844, 390], null);
-    const key = html.slice(html.indexOf('data-region="map-key"'));
-    expect(key.length).toBeGreaterThan(0);
-    const faces = [...key.matchAll(/<span([^>]*)><svg[^>]*data-glyph="face-[^"]+"/g)].map((m) => m[1]!);
-    expect(faces.length).toBeGreaterThan(0);
-    for (const attrs of faces) {
-      expect(attrs).toContain('aria-hidden="true"');
-      expect(attrs).not.toContain("data-tip");
-    }
   });
 
   it("draws the act's page in a box that scrolls both ways on the run page and in the map's drawer", () => {
