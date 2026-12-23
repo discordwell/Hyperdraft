@@ -664,11 +664,6 @@ export const PATCHES: { readonly [K in DelveSound]: Patch } = {
     knock(s, 0, 430, 0.045, 0.8);
     s.burst({ at: 0, dur: 0.008, type: "bandpass", freq: 2600, q: 1.3, attack: 0.0005, peak: 0.45 });
   }),
-  // The pointer comes to a foe or a stop (2026-12-23, as asked: "with a soft tick"): a fingernail on stone.
-  "ui.over": fx(40, -19, (s) => {
-    knock(s, 0, 1150, 0.014, 0.6);
-    s.burst({ at: 0, dur: 0.006, type: "bandpass", freq: s.vary(3400, 0.06), q: 1.6, attack: 0.0005, peak: 0.4 });
-  }),
   // The hand is full: a dull refusal.
   "ui.full": fx(120, -2, (s) => {
     s.tone({ type: "triangle", freq: 220, to: 180, at: 0, dur: 0.07, attack: 0.001 });

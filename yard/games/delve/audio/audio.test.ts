@@ -191,7 +191,6 @@ describe("the cue table", () => {
     // What comes in on the page after a fight won (client/won.tsx).
     for (const s of ["gold.lands", "ore.lands", "card.laid"] as const) played.add(s);
     played.add(touchSound("over", { kind: "card", id: "3001", zone: "shop" }) ?? "ui.full");
-    played.add(touchSound("over", { kind: "control", id: "travel:s4" }) ?? "ui.full");
     // A blow's own, asked for by the client's beats (client/blow-sounds.ts).
     expect(SOUNDS.filter((s) => !played.has(s) && !/^(swing|wind|body|move|king)\.|^hit\.(light|flung)$|^blow\.deep$/.test(s))).toEqual([]);
   });

@@ -41,7 +41,6 @@ import { FROM_HAND } from "../mechanics/types.ts";
 import { cutFace, cutFaceBlock, figureAspect, holeAt, look } from "./art.tsx";
 import { INK } from "./skin.tsx";
 import { BOARD, stoneOn } from "./blocks.ts";
-import { pointAt } from "./skin/pointed.ts";
 import { TopBar } from "./bar.tsx";
 import { setDown } from "./beats.tsx";
 import { Chip, Course, rowFace, useDragged, workPressed } from "./course.tsx";
@@ -604,14 +603,7 @@ function FigureTip(props: { readonly figure: FigureId; readonly r: Rect; readonl
   const arrived = useArrived(props.figure);
   if (!arrived) return null;
   // `quiet`: its words are read in a column that holds it (a phone's rim), so it takes no press of its own.
-  const foe = props.figure !== HERO;
-  return <span {...tip} {...(foe ? { "data-control": `figure:${props.figure}` } : {})} onPointerEnter={(e) => {
-    tip.onPointerEnter(e);
-    if (foe && e.pointerType === "mouse") pointAt(props.figure);
-  }} onPointerLeave={(e) => {
-    tip.onPointerLeave(e);
-    pointAt(null);
-  }} data-figure-tip={props.figure} role="img" aria-label={props.words.title} aria-hidden={props.quiet === true || undefined} style={{ ...at(props.r), zIndex: 1, ...(props.quiet === true ? { pointerEvents: "none" } : {}) }} />;
+  return <span {...tip} data-figure-tip={props.figure} role="img" aria-label={props.words.title} aria-hidden={props.quiet === true || undefined} style={{ ...at(props.r), zIndex: 1, ...(props.quiet === true ? { pointerEvents: "none" } : {}) }} />;
 }
 
 /**

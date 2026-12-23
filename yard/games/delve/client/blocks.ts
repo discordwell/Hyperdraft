@@ -1,6 +1,5 @@
 // Everything on a page is a block (2026-12-23, as asked: "All buttons as WORK: down 4 px on the press, with a knock. All
-// boards of the act's stone. Pointed at, a foe's edge catches light, with a soft tick"). Here is the one look of a button
-// and of a board, for every page. A foe's edge is the stage's (skin/stage.ts), the knock and the tick are the audio's
+// boards of the act's stone"). Here is the one look of a button and of a board, for every page. The knock is the audio's
 // (audio/cues.ts `touchSound`).
 
 import type { CSSProperties } from "react";
@@ -62,7 +61,6 @@ ${SHEETS} { background: var(--board) !important; backdrop-filter: none !importan
 ${SHEETS}:not([data-form="phone"] *) { margin: auto; width: fit-content; height: fit-content; max-height: calc(100% - 88px); background: transparent !important; }
 ${SHEETS}:not([data-form="phone"] *)::before { content: ""; position: absolute; z-index: -1; inset: -100vmax; background: color-mix(in srgb, var(--ground) 60%, transparent); }
 ${SHEETS}:not([data-form="phone"] *)::after { content: ""; position: absolute; z-index: -1; inset: 0; background: var(--board); border: var(--stroke) solid var(--ink); box-shadow: ${CUT}; }
-@media (hover: hover) { [data-stop]:not(:disabled):hover { border-color: var(--game-ink-lamp) !important; } }
 `;
 }
 
