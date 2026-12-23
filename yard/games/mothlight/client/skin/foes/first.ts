@@ -69,7 +69,7 @@ export const first = (kind: Body): Build => (kit) => {
         const at = [0, 1, 2].map((i) => [tell(`next${i}`), (i - 2) * PI * 2 / 3] as const);
         cap.rotation.y = Math.atan2(at.reduce((n, [on, a]) => n + on * sin(a), 0), at.reduce((n, [on, a]) => n + on * cos(a), 0));
       });
-    } else if (act === 2) {
+    } else {
       for (let index = -2; index <= 2; index++) {
         const coral = joint(body, index * 10, 10 - index * index, index % 2 * 6);
         coral.rotation.z = -index * .31; coral.rotation.x = .5;
@@ -77,11 +77,6 @@ export const first = (kind: Body): Build => (kit) => {
         coral.oval(ink, 0, 16, 0, 4.6, 1.6, 4.6);
         coral.ring(light, 0, 17, 0, 4.6, .68, true);
       }
-    } else {
-      body.oval(pearl, 0, 24, 0, 18);
-      body.ring(gold, 0, 24, 0, 18, 1.5);
-      body.star(-6, 31, 16, 7, light);
-      body.oval(ivory, -11, 26, 15, 1.6);
     }
   } else if (kind === 'jelly') {
     const bell = joint(body, 0, 0, 0);

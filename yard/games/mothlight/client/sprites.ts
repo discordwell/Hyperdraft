@@ -43,8 +43,7 @@ function crab(act: number, strike: boolean, hurt: boolean) {
   return pair(repeat(3, index => group(`translate(${index * 15} ${index * 8})`, path("M83 147L35 152L12 188L38 167L82 175", deep) + line("M37 158L58 158", gold, 2)))
     + group(`rotate(${strike ? 9 : hurt ? -32 : -10} 44 140)`, claw))
     + (act === 1 ? group("rotate(-8 128 78)", path("M72 94L69 67L81 62L84 49H171L178 62L188 65L184 88Z", brass) + repeat(8, index => line(`M${78 + index * 14} 70v14`, ink, 4)) + line("M90 56H160", ivory))
-      : act === 2 ? repeat(5, index => group(`rotate(${index * 23 - 46} 128 132)`, path("M105 93L112 56L127 44L144 57L150 91", silk) + oval(128, 58, 11, ink, 6)))
-      : oval(128, 71, 37, deep, 37, 4) + oval(128, 71, 32, deep, 32, 2) + star(114, 55, 12))
+      : repeat(5, index => group(`rotate(${index * 23 - 46} 128 132)`, path("M105 93L112 56L127 44L144 57L150 91", silk) + oval(128, 58, 11, ink, 6))))
     + path("M47 142L36 112L54 115L51 84L73 94Q128 65 183 94L205 84L202 115L220 112L209 142Q197 188 128 191Q59 188 47 142Z", shell, 4)
     + pair(path("M57 137L69 104L123 123Q97 162 57 137", deep) + line("M70 98L108 111M68 151L92 159", ivory, 2) + oval(73, 169, 4, gold))
     + eyes(hurt, strike) + path(strike ? "M87 153L105 157L112 148L126 157L140 148L150 157L168 153Q128 207 87 153" : "M100 156L119 149L128 154L137 149L156 156Q124 172 100 156", ink);
