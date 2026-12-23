@@ -484,7 +484,7 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
   const slipAt = (card: HandCard, spot: HandSpot) => {
     const up = m.aim === card.uid, says = up ? (card.answer === undefined ? AT_A_FOE : AGAIN) : (card.why ?? undefined), as = up ? SLIP.held : SLIP.read, words = { title: nameOf(card.face), text: card.face.text }, long = entries[0]?.as.form === "long";
     const w = long ? (up ? spot.w + GAP.long : spot.w + 2 * GAP.long - 6) : as.w;
-    return { up, foot: says, ...slipLies(words, w, as, says, { hand: l.hand, mid: l.hand.x + spot.x + spot.w / 2, page: [l.window.x, l.window.x + l.window.w], plates: l.figures.filter((f) => f.face === undefined).map((f) => f.plate) }, letters) };
+    return { up, foot: says, ...slipLies(words, w, as, says, { hand: l.hand, mid: l.hand.x + spot.x + spot.w / 2, plates: l.figures.filter((f) => f.face === undefined).map((f) => f.plate) }, letters) };
   };
   // One whole card at a time: the one held, or the one the mouse, the keys or a finger is on. Whole entries can be read as
   // they stand, and while cards are marked to be given a slip over them would hide which are.

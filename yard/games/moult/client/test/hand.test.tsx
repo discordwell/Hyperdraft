@@ -126,7 +126,7 @@ describe.each([["844 by 390", 552, 101], ["740 by 360", 448, 94]] as const)("a p
       for (const [i, s] of spots.entries()) {
         expect(s.w).toBeGreaterThanOrEqual(44);
         expect(s.x + s.w).toBeLessThanOrEqual(w);
-        if (fits) expect(s.w, hand[i]!.title).toBeGreaterThanOrEqual(Math.floor(least[i]!));
+        if (fits) expect(s.w, hand[i]!.title).toBeGreaterThanOrEqual(least[i]!);
         if (i + 1 < above) expect(s.x + s.w).toBeLessThan(spots[i + 1]!.x);
       }
     }
@@ -138,15 +138,16 @@ describe.each([[1366, 768], [1440, 810], [1728, 934]])("a slip at %i px", (w, h)
   const at = boxFor({ w, h }, "desk", client.fillsWindow);
   if (!at.ok) throw new Error("no box");
   const words = ALL.map((c) => ({ title: `${c.name}+`, text: faceOf(handOf([c.id], 5)[0]!).text }));
-  it.each([["pointed at", SLIP.read, undefined], ["pointed at, and not to be played", SLIP.read, "Needs 2 energy, and you have 1."], ["taken up", SLIP.held, "Press a foe"]] as const)("%s, lies on nobody's plate, whole on the page and its words with it", (_, as, foot) => {
+  it.each([["pointed at", SLIP.read, undefined], ["pointed at, and not to be played", SLIP.read, "Needs 2 energy, and you have 1."], ["taken up", SLIP.held, "Press a foe"]] as const)("%s, lies on nobody's plate and on nothing beside the hand, whole on the page and its words with it", (_, as, foot) => {
     for (const caseId of ["a1_tempers", "a2_men", "a3_coursers"]) {
       const enc = fightOf(caseId), l = layoutOf(at.box, enc, enc.enemies);
       const plates = l.figures.map((f) => f.plate);
       for (const c of words) for (const x of [0.06, 0.3, 0.5, 0.7, 0.94]) {
-        const { laid, rect: r } = slipLies(c, as.w, as, foot, { hand: l.hand, mid: l.hand.x + l.hand.w * x, page: [l.window.x, l.window.x + l.window.w], plates }, measure);
+        const { laid, rect: r } = slipLies(c, as.w, as, foot, { hand: l.hand, mid: l.hand.x + l.hand.w * x, plates }, measure);
         for (const p of plates) if (p.x < r.x + r.w && p.x + p.w > r.x) expect(r.y, c.title).toBeGreaterThanOrEqual(p.y + p.h);
-        expect(r.x).toBeGreaterThanOrEqual(l.window.x);
-        expect(r.x + r.w).toBeLessThanOrEqual(l.window.x + l.window.w);
+        // Beside the hand stand her Shell and the moult, and Undo.
+        expect(r.x).toBeGreaterThanOrEqual(l.hand.x - 10);
+        expect(r.x + r.w).toBeLessThanOrEqual(l.hand.x + l.hand.w + 10);
         expect(r.y + laid.h).toBeLessThanOrEqual(l.window.y + l.window.h);
       }
     }

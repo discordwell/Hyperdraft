@@ -90,7 +90,7 @@ export const closeName = (name: string, w: number, head: Head, measure: Measure)
 /** On which line the words of a close entry begin. */
 export const wordsFrom = (head: Head): number => (head.beside ? head.lines : HEAD + head.lines);
 
-/** The narrowest a card is whole in, each by the measure it was found with: a hand is laid again at every move of the mouse. */
+/** What `needs` found, by the measure it was found with: a hand is laid again at every move of the mouse. */
 const known = new WeakMap<Measure, Map<string, number>>();
 /** The narrowest a close entry is written in, on `on` lines: its name on the lines of its head, and its words under it, or none of them (`px` null). */
 function needs(card: Says, px: number | null, head: Head, on: number, measure: Measure): number {
@@ -108,8 +108,8 @@ function needs(card: Says, px: number | null, head: Head, on: number, measure: M
 const sum = (of: readonly number[]): number => of.reduce((a, b) => a + b, 0);
 /** Entries so wide side by side in the middle of their row. */
 function inRow(wide: readonly number[], gap: number, room: number, h: number): readonly HandSpot[] {
-  let x = (room - sum(wide) - gap * (wide.length - 1)) / 2;
-  return wide.map((w) => ((from) => ({ x: Math.round(from), y: 0, w: Math.floor(w), h, narrow: true, inSight: Math.floor(w) }))((x += w + gap) - w - gap));
+  const x0 = (room - sum(wide) - gap * (wide.length - 1)) / 2;
+  return wide.map((w, i) => ({ x: Math.round(x0 + sum(wide.slice(0, i)) + gap * i), y: 0, w: Math.floor(w), h, narrow: true, inSight: Math.floor(w) }));
 }
 
 /** The hand in a row `room` wide and `h` high. A place whose card is not known is kept for it. */
@@ -134,8 +134,8 @@ export function layEntries(cards: readonly (Says | undefined)[], room: number, h
     return [{ head, whole, need: full.map((w, i) => (whole[i] ? Math.max(w, bare[i]!) : bare[i]!)) }];
   }).sort((a, b) => b.whole.filter(Boolean).length - a.whole.filter(Boolean).length)[0];
   if (some !== undefined) return close(least, some.head, some.need, some.whole);
-  const k = Math.ceil(n / 2), w = Math.min(WIDEST.rows, shared(GAP.rows, k)), high = Math.floor((h - GAP.rows) / 2), x0 = (room - (w + GAP.rows) * k + GAP.rows) / 2;
-  return { whole: false, at: cards.map((_, i) => ({ spot: { x: Math.round(x0 + (i % k) * (w + GAP.rows)), y: Math.floor(i / k) * (high + GAP.rows), w, h: high, narrow: true, inSight: w }, as: { form: "rows" } })) };
+  const across = Math.ceil(n / 2), high = Math.floor((h - GAP.rows) / 2), row = inRow(Array.from({ length: across }, () => Math.min(WIDEST.rows, shared(GAP.rows, across))), GAP.rows, room, high);
+  return { whole: false, at: cards.map((_, i) => ({ spot: { ...row[i % across]!, y: Math.floor(i / across) * (high + GAP.rows) }, as: { form: "rows" } })) };
 }
 
 /** A slip pointed at is large enough to read from a chair; one held hides less of the page. Its width, its words, and the highest it stands, px. */
@@ -156,15 +156,17 @@ export function slipAs(face: { readonly title: string; readonly text: string }, 
   const laid = as.px.map((px) => slipOf(face, w, px, as.most, foot, measure));
   return laid.find((l) => l.mini > 0) ?? laid.at(-1)!;
 }
+/** How far a slip may lie out over the ends of the hand. */
+const SLIP_OUT = 8;
 type Over = { readonly x: number; readonly y: number; readonly w: number; readonly h: number };
 /**
- * Where a slip lies and how it is written: on the foot of the hand, over its card, and never on what stands under the picture
- * (`plates`): a player weighs the card against that number. Under a plate it begins where the hand does, its miniature as high as
+ * Where a slip lies and how it is written: on the foot of the hand, over its card, and never on her Shell and the moult beside the
+ * hand, nor on what stands under the picture (`plates`): a player weighs the card against those numbers. Under a plate it begins where the hand does, its miniature as high as
  * is left; where its words alone are too long for that it is wider.
  */
-export function slipLies(face: { readonly title: string; readonly text: string }, w: number, as: { readonly px: readonly number[]; readonly most: number; /** How far one taken up stands out of its row at the least; null: it lies in it. */ readonly out: number | null }, foot: string | undefined, on: { readonly hand: Over; /** The middle of its card. */ readonly mid: number; /** The page, from and to. */ readonly page: readonly [number, number]; readonly plates: readonly Over[] }, measure: Measure): { readonly laid: SlipLaid; readonly rect: Over } {
-  const end = on.hand.y + on.hand.h + 5, [from, to] = on.page;
-  const lie = (laid: SlipLaid, out: number | null) => ({ laid, rect: { x: Math.max(from + 4, Math.min(to - laid.w - 4, on.mid - laid.w / 2)), y: Math.min(end - laid.h, out === null ? end : on.hand.y - out), w: laid.w, h: laid.h } });
+export function slipLies(face: { readonly title: string; readonly text: string }, w: number, as: { readonly px: readonly number[]; readonly most: number; /** How far one taken up stands out of its row at the least; null: it lies in it. */ readonly out: number | null }, foot: string | undefined, on: { readonly hand: Over; /** The middle of its card. */ readonly mid: number; readonly plates: readonly Over[] }, measure: Measure): { readonly laid: SlipLaid; readonly rect: Over } {
+  const end = on.hand.y + on.hand.h + 5;
+  const lie = (laid: SlipLaid, out: number | null) => ({ laid, rect: { x: Math.max(on.hand.x - SLIP_OUT, Math.min(on.hand.x + on.hand.w + SLIP_OUT - laid.w, on.mid - laid.w / 2)), y: Math.min(end - laid.h, out === null ? end : on.hand.y - out), w: laid.w, h: laid.h } });
   /** How far down what is written at the feet of those it would stand over goes. */
   const under = (r: Over): number => Math.max(0, ...on.plates.filter((p) => p.x < r.x + r.w && p.x + p.w > r.x).map((p) => p.y + p.h));
   const high = lie(slipAs(face, w, as, foot, measure), as.out);

@@ -168,7 +168,7 @@ function besideIn(name: string, w: number, h: number, by: (typeof BESIDE)[keyof 
 /** The narrowest a phone's card stands in: its name on two lines, and beside its initial its first figure, with its sign where there is room for all of them. */
 export function phoneNeeds(face: CardFace, h: number, sign: boolean, measure: Measure): number {
   const by = h < 70 ? BESIDE.low : BESIDE.phone, first = face.marks?.[0]?.[0];
-  return Math.max(nameNeeds(nameOf(face), by.name.at(-1)!, measure) + 1, by.initial + 5 + (first === undefined ? 0 : markWide(first, by.sum, sign || first.text === undefined, measure)) + (saysMore(face.text) ? moreWide(by.sum) : 0));
+  return Math.max(nameNeeds(nameOf(face), by.name.at(-1)!, measure) + 1, Math.ceil(by.initial + 5 + (first === undefined ? 0 : markWide(first, by.sum, sign || first.text === undefined, measure)) + (saysMore(face.text) ? moreWide(by.sum) : 0)));
 }
 
 /** A card taken up: whole, on a piece of the leaf cut out by hand. */
