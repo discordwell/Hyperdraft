@@ -1273,9 +1273,9 @@ describe("the hard rooms' own six", () => {
     let s = fight("1_race", [...flashes, "ripples"]);
     const lost = (key: string): number => { const [a] = hps(s); s = play(s, key); return a! - hps(s)[0]!; };
     expect(lost("play:1:e1")).toBe(3);
-    expect(plateOf(s)["tide"]).toContain("Half this turn, all of it next turn.");
+    expect(plateOf(s)).toEqual({ wave: "Takes half this turn, and all of it next turn." });
     s = play(laid.quiet(s), "endTurn:");
-    expect(plateOf(s)["tide"]).toContain("All of it this turn, half next turn.");
+    expect(plateOf(s)).toEqual({ tide: "Takes all of it this turn, and half next turn." });
     expect(lost(aimed(s))).toBe(5);
   });
 

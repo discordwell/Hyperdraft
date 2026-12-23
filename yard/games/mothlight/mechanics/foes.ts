@@ -593,7 +593,7 @@ function marksOf(es: EncSim, s: Fight, e: EnemyState): Mark[] {
       case "calls":
         return !answered(es, e) ? [] : halves(es, s, e) ? [{ id: "hushed", title: "Takes half", n: null, says: `${says(t)} Your next card does it half.` }] : mark(t, null);
       case "tide":
-        return mark(t, null, `${says(t)} ${isWave(es.enc.turn) ? "Half this turn, all of it next turn." : "All of it this turn, half next turn."}`);
+        return isWave(es.enc.turn) ? [{ id: "wave", title: "All wave", n: null, says: "Takes half this turn, and all of it next turn." }] : mark(t, null, "Takes all of it this turn, and half next turn.");
       case "hatches": {
         const more = t.n + 1 - es.enc.turn;
         return mark(t, more, `${more > 1 ? `In ${more} turns` : "As your next turn starts"}, a ${t.name} comes out (${healthOf(es, t.into)} health).`);
