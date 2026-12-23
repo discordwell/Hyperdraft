@@ -230,7 +230,7 @@ function tell(a: Args): void {
     const two = [watched.find((x) => x.job.board.base === "start"), watched.find((x) => x.job.board.base !== "start")].filter((x) => x !== undefined);
     for (const { job, f } of two) {
       console.log(told(job, f, job.board.case));
-      for (const alone of of("without", found.pair).filter((x) => same(x.job, job))) console.log(told(alone.job, alone.f, alone.job.board.case));
+      for (const alone of [...new Set(found.pair)].flatMap((k) => of("without", [k])).filter((x) => same(x.job, job))) console.log(told(alone.job, alone.f, alone.job.board.case));
     }
   }
 }

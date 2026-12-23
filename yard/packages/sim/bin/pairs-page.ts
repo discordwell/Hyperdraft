@@ -113,7 +113,7 @@ export function page(o: PageOf): string {
     "A very strong pair is not a fault. Only what stands under PLAYS ITSELF is worth a change: with it the same acts are right every turn and nothing is left to decide. What stands under ABSURD AND FUN is strong and still a game: leave it alone, whatever it costs and however early it comes.",
     "",
     `Build ${o.commit.slice(0, 9)}. ${cards} cards and ${o.things.length - cards} relics, ${r.pairs} pairs, all tried; ${o.seconds} seconds with ${o.workers} processes.`,
-    ...(r.none === undefined ? [] : [`With nothing added, the starting deck loses nothing in ${shareText(r.none.start)} of such long fights and usual decks in ${shareText(r.none.usual)}.`]),
+    ...(r.none === undefined ? [] : [`With nothing added, the starting deck loses nothing in ${shareText(r.none.lock.start)} long fights and wins by turn ${AT_ONCE} in ${shareText(r.none.once.start)}; usual decks in ${shareText(r.none.lock.usual)} and ${shareText(r.none.once.usual)}.`]),
     ...(r.found.length > 0 ? [] : ["", `No pair locks a foe, wins at once or never runs out.${r.alone.length === 0 ? " Nor does any one thing alone." : ""}`]),
     ...(r.alone.length === 0 ? [] : [
       "",
@@ -132,7 +132,7 @@ export function page(o: PageOf): string {
     "",
     ...list(fun, "None found."),
     "",
-    ...(r.near.length === 0 ? [] : [`Too seldom for the lists, the nearest first: ${r.near.map((x) => `${nameOf(x.pair)} (${x.kind === "once" ? "won at once" : "nothing lost"} in ${shareText(x.share)} fights)`).join(", ")}.`, ""]),
+    ...(r.near.length === 0 ? [] : [`Too seldom for the lists, the nearest first: ${r.near.map((x) => `${nameOf(x.pair)} (${x.kind === "once" ? "won at once" : "nothing lost"} in ${shareText(x.share)} fights ${x.start ? "with the starting deck" : "with usual decks"}, ${x.alone.did} with the better one alone)`).join(", ")}.`, ""]),
     "## How to read it, and what it cannot see",
     "",
     "- Lock: nothing is lost after the third turn, however long the fight. At once: the fight is won in a turn or two. For ever: health or damage comes back or grows without end.",
