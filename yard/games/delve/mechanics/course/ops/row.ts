@@ -16,7 +16,7 @@
 // The op registry (ops/index.ts) loads this family; it reads the Work, the leaf, the measure's words and the forge only
 // when a card fires, is said or is priced, so it never reads one of them while the registry is still loading.
 
-import type { CardUid, EncSim, EffectSource } from "../../../../../packages/core/src/index.ts";
+import type { CardUid, EncSim, EffectSource, RelicId } from "../../../../../packages/core/src/index.ts";
 import { emitMech, healPlayer, moveEnemy, toDrawTop, toExhausted, zoneOf } from "../../../../../packages/core/src/index.ts";
 import type { CourseCardData, CourseOp, CourseRun, CourseState, InHand, OpOf, OreByMetal, Size, Who, WorkPort } from "../../types.ts";
 import { COURSE } from "../../types.ts";
@@ -87,22 +87,22 @@ export const handStays = (c: CourseState): readonly number[] => rowMarks(c).stay
  * The first `n` cards left in the hand stay there for next turn, left to right, junk and the cards laid this Work passed
  * over: the one rule of Set Aside and Salt Pouch. Returns them.
  */
-export function stayFirst(c: CourseState, port: Pick<WorkPort, "hand" | "emit">, laid: ReadonlySet<number>, n: number): readonly number[] {
+export function stayFirst(c: CourseState, port: Pick<WorkPort, "hand" | "emit">, laid: ReadonlySet<number>, n: number, by?: RelicId): readonly number[] {
   const first = port
     .hand()
     .filter((h) => !h.junk && !laid.has(h.uid))
     .slice(0, n)
     .map((h) => h.uid);
-  stay(c, port, first);
+  stay(c, port, first, by);
   return first;
 }
 
-/** These cards of the hand stay there as the turn ends, said once. */
-export function stay(c: CourseState, port: Pick<WorkPort, "emit">, uids: readonly number[]): void {
+/** These cards of the hand stay there as the turn ends, said once; `by`: the keepsake that keeps them. */
+export function stay(c: CourseState, port: Pick<WorkPort, "emit">, uids: readonly number[], by?: RelicId): void {
   const more = uids.filter((uid) => !handStays(c).includes(uid));
   if (more.length === 0) return;
   mark(c, { stay: [...handStays(c), ...more] });
-  port.emit("stayed", more.length);
+  port.emit("stayed", more.length, by === undefined ? undefined : { relic: by });
 }
 
 /** No block freezes now (Sand the Blocks): foes/frost.ts `freeze` freezes nothing while it holds. */

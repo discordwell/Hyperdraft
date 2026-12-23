@@ -18,10 +18,11 @@
 // tuning.ts, tiers.ts, standing.ts and the edges' family, whose top levels read nothing of this file, so a family may
 // import it without a cycle through the registry.
 
-import type { CardId, CardUid, EncSim, Game, RelicId, RunState, StatusKey } from "../../../../packages/core/src/index.ts";
+import type { CardId, CardUid, EncSim, EnemyState, Game, RelicId, RunState, StatusKey } from "../../../../packages/core/src/index.ts";
 import { applyStatus, createCard, emitMech, gainPlace, loseHp, starterTier, toExhausted } from "../../../../packages/core/src/index.ts";
 import type { KeepsakeKey } from "../../content/pool/skeleton.ts";
 import type { Built, CourseCardData, CourseState, LaidCard, NoiseState, Size, WorkPort, WorkRules } from "../types.ts";
+import { acts } from "../acts.ts";
 import { setOn } from "./age.ts";
 import { trodden } from "./foes/steps.ts";
 import { fedCount, isWall } from "./ops/counts.ts";
@@ -539,15 +540,14 @@ export function standMade(es: EncSim, c: CourseState, card: string, at: number):
 /** The things the keepsakes set at a fight's start, and the lit fight (Sun-Stone). */
 function standAtStart(es: EncSim, c: CourseState, has: (key: CourseKeepsake) => boolean): void {
   if (has("sunstone")) (c as { litAlways: boolean }).litAlways = true;
-  if (has("mallet")) {
-    const at = firstFree(c);
-    if (at !== null) stand(es, c, "mallet", MADE.cairn, at);
-  }
-  if (has("crook")) {
-    const at = firstFree(c);
-    if (at !== null) stand(es, c, "crook", MADE.wall, at);
-  }
-  if (has("everlit")) stand(es, c, "everlit", MADE.lamp, -1);
+  const stands = (key: "mallet" | "crook" | "everlit", card: string, at: number | null): void => {
+    if (at === null) return;
+    acts(es, keepsakeId(key), "encounterStart");
+    stand(es, c, key, card, at);
+  };
+  if (has("mallet")) stands("mallet", MADE.cairn, firstFree(c));
+  if (has("crook")) stands("crook", MADE.wall, firstFree(c));
+  if (has("everlit")) stands("everlit", MADE.lamp, -1);
 }
 
 /** Whether a thing standing is one a keepsake made for this fight: a card of lifetime "encounter" of that kind. */
@@ -561,7 +561,7 @@ function namesStatus(d: CourseCardData, status: string): boolean {
 
 /** One ring a keepsake makes, heard as a spike's is (the noise hears the course's `rang` in a turn end). */
 function ring(es: EncSim, key: CourseKeepsake): void {
-  emitMech(es, COURSE, "rang", 1, () => `${nameOf(es, key)} rings.`);
+  emitMech(es, COURSE, "rang", 1, () => `${nameOf(es, key)} rings.`, { relic: keepsakeId(key) as RelicId });
 }
 
 /** The rings the keepsakes make after a Work that laid `row`, keepsake by keepsake. */
@@ -594,12 +594,15 @@ export const ringsAnyway = (es: EncSim, c: CourseState): number => ringsAfterWor
 /** Cracks's id in the game's status table (content/statuses.ts; skeleton `STATUS_POOL`). */
 const CRACKS: StatusKey = "cracks";
 
+const cracksOf = (e: EnemyState): number => (e.statuses as Readonly<Record<string, number>>)[CRACKS] ?? 0;
+
 /** Splitting Wedges: every foe with Cracks loses its Cracks in health now (past Guard, as Cracks's own tick). */
 function splitCracks(es: EncSim): number {
   let lost = 0;
   const by = { src: "relic" as const, relic: keepsakeId("splitting") as RelicId };
+  if (es.enc.enemies.some((e) => cracksOf(e) * KEEP.splitting.ticks > 0)) acts(es, by.relic, "turnStart");
   for (const e of [...es.enc.enemies]) {
-    const k = ((e.statuses as Readonly<Record<string, number>>)[CRACKS] ?? 0) * KEEP.splitting.ticks;
+    const k = cracksOf(e) * KEEP.splitting.ticks;
     if (k <= 0) continue;
     loseHp(es, { unit: "enemy", uid: e.uid }, k, by);
     lost += k;
@@ -614,8 +617,10 @@ function splitCracks(es: EncSim): number {
  */
 function frostCracks(es: EncSim): void {
   const ctx = { source: { src: "relic" as const, relic: keepsakeId("frostwedge") as RelicId }, target: null, subject: null, paired: false } as const;
+  const more = (e: EnemyState): number => Math.floor((cracksOf(e) * KEEP.frostwedge.halves) / 2);
+  if (es.enc.enemies.some((e) => more(e) > 0)) acts(es, ctx.source.relic, "turnStart");
   for (const e of [...es.enc.enemies]) {
-    const k = Math.floor((((e.statuses as Readonly<Record<string, number>>)[CRACKS] ?? 0) * KEEP.frostwedge.halves) / 2);
+    const k = more(e);
     if (k > 0) applyStatus(es, { unit: "enemy", uid: e.uid }, CRACKS, k, ctx);
   }
 }
