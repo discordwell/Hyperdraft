@@ -856,7 +856,7 @@ A diving suit under Pier Six · plate `case/a_truck_off_pier_nine_act1`, green, 
 - **Rewards:** heavy cards early and spending late. Anything that gives energy is air.
 - **Best:** put the big energy on the first diver, then go down on spent cards. **Wrong:** 3 a turn as always, and T4 with none.
 - **Cost** 9 played carefully, 14 blind · Comes as its own pay · Built (rule `tank`)
-- **Built** 2026-12-22. While going up was free, whoever took the first deck and left paid nothing. Played by hand to the hold: 11 with the air kept for Block, 45 with it spent on the first diver.
+- **Built** 2026-12-22. While going up was free, whoever took the first deck and left paid nothing. Played by hand to the hold: 11 with the air kept for Block, 45 with it spent on the first diver. A dive takes six turns; from the eighth on the turn itself takes air (1, then 2, then 3), and where there is not that much left he is hauled up with what he has: with everybody down there, a player with energy to spare stood in the wreck without end.
 
 #### 48. One of Each
 Registration day, the school in the Ninth Ward · a room of its own, `case/one_of_each`
