@@ -464,7 +464,7 @@ export function ZineMap(props: ZineMapProps) {
         const p = geo.at(s.id);
         const size = geo.sizeOf(s, props.open[s.id] !== undefined);
         const key = trickOf(s as Stop);
-        if (key !== null) return [<TrickTag key={`${s.id}:trick`} stop={s.id} trick={key} x={p.x} y={p.y + (at === "foot" ? 1 : -1) * size * KINDS_IN} px={Math.max(10, Math.round(size * 0.22))} faded={s.been !== undefined} />];
+        if (key !== null) return [<TrickTag key={`${s.id}:trick`} stop={s.id} trick={key} x={p.x} y={p.y + (at === "foot" ? 1 : -1) * size * KINDS_IN} px={Math.max(12, Math.round(size * 0.22))} faded={s.been !== undefined} />];
         return [<KindsTag key={`${s.id}:kinds`} stop={s.id} kinds={spotKindsOf(s as Stop, game, reads)} x={p.x} y={p.y + (at === "foot" ? 1 : -1) * size * KINDS_IN} px={Math.max(10, Math.round(size * 0.22))} faded={s.been !== undefined} />];
       })}
       {(map.shut ?? []).map((r) => {

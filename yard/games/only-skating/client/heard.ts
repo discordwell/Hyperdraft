@@ -73,7 +73,7 @@ const AIR = { pop: 0.15 * WAY, voice: 0.22 * WAY, grab: 0.3 * WAY, down: 0.79 * 
 const RAIL = { pop: 0.1 * WAY, on: 0.23 * WAY, off: 0.76 * WAY, down: 0.91 * WAY } as const;
 
 /** A trick as it is done: the tail struck, what she does up there or along the iron, the trucks down and the wheels going on. */
-function trickAsks(t: Trick, ms: number, from: number): readonly Ask[] {
+export function trickAsks(t: Trick, ms: number, from: number): readonly Ask[] {
   const at = (share: number): number => Math.round(from + ms * share), low = t.air < 0.15;
   switch (t.act) {
     case "bail":
