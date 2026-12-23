@@ -299,7 +299,7 @@ describe("the probe pack", () => {
     expect(game.content.map).toBe(PLAN);
     expect(game.words).toMatchObject({ hero: "the Beast", health: "nerve left", heroHealth: "health", caged: "is shut in", beat: "cage", pass: "win", passed: "won" });
     // LN124, LN161, LN229.
-    expect(game.words).toMatchObject({ money: "prize money", relic: "trophy", outFirst: "it is shut in first", hits: "reached", statusEnds: "ends", goal: "one", healthLost: "nerve", toldBy: "hero" });
+    expect(game.words).toMatchObject({ money: "prize money", relic: "trophy", outFirst: "it is shut in first", hits: "reached", statusEnds: "ends", goal: "one", healthLost: "nerve" });
     // A3 r1 (B6): Starstruck stacks, so its count is said; Cornered and the count are what they add.
     expect(game.words?.statusCounts).toEqual({ [CORNERED]: "adds", [COUNTED]: "adds", [BAG]: "adds" });
     for (const w of [game.words?.hardJunk, game.words?.unknownHolds, game.words?.opening]) expect(w?.trim()).toBeTruthy();

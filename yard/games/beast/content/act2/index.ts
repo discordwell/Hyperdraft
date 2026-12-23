@@ -16,8 +16,7 @@
 // close no picture shows her (story 7.2), and no pool room shows her, since a pool room can stand past the middle.
 // Each picture is the case's own plate (`bg/case/<id>`), a room of the Offices.
 //
-// Words. Each piece's way in is its scene's opening, his own line, and its way out its close (L111), read from the
-// bible, their one home. The middle room and the last guard post are come to by a row's scene, which says their way in,
+// Words. A fight says nothing (content/said.ts). The scenes are read from the bible, their one home. The middle room and the last guard post are come to by a row's scene, which says their way in,
 // and their after-the-fight lines play as he comes to the next row, as do the cold opens' sign-off (LN17) and the
 // control room's smudge on his lens (LN198, the lead-up to Act 3's boss).
 //
@@ -38,6 +37,7 @@ import { ACT_TWO_STEPS } from "./steps.ts";
 import { atTheDoor, hardWaveOf } from "../hard.ts";
 import type { OneHandRoom } from "../one-hand.ts";
 import { oneHandData } from "../one-hand.ts";
+import { saidIn } from "../said.ts";
 
 const ACT: ActNo = 2;
 
@@ -96,6 +96,8 @@ export type Piece = {
   readonly plain?: readonly ActTwoThingKey[];
   /** The room is one hand long, and which of them it is (content/one-hand.ts). */
   readonly oneHand?: OneHandRoom;
+  /** The boss's one line as he comes in (2026-12-23, the coordinator: "and only his own"); content/said.ts. */
+  readonly says?: string;
   /** How many turns each of them waits out before its own order, front first, its next hit over its head (`ThingTwo.waits`). */
   readonly waits?: readonly (0 | 1)[];
   /** Who stands in the picture and is never in the fight. */
@@ -187,7 +189,7 @@ export const ACT_TWO_PIECES: readonly Piece[] = [
   // those boards, two shuffles each, the search player beat her 67% with him there and 81% without (15 points more, 4 to
   // 27); from 30 to 44 health, 69% and 94%.
   // He is her own man and brings no net (2026-12-22): four cards a turn against a boss was too much.
-  { key: "a2_boss", scene: "a2-boss", kind: "boss", things: ["director"], calls: ["security"], plain: ["security"] },
+  { key: "a2_boss", scene: "a2-boss", kind: "boss", things: ["director"], says: "This is O-5.", calls: ["security"], plain: ["security"] },
 ];
 
 /** The kinds whose pieces the run comes to by a row's scene: its way in is said there, not in the room. */
@@ -213,9 +215,6 @@ const marksOf = (p: Piece): readonly string[] | null => (p.kind === "hard" ? [fo
 function caseOf(p: Piece): CaseDef {
   const s = sceneOf(p.scene);
   const id = pieceCaseId(p);
-  const his = (line: Scene["opening"]): string | null => (line?.by === "player" ? line.text : null);
-  const opening = SAID_BY_ROW.includes(p.kind) ? null : his(s.opening);
-  const told = his(s.close);
   // In a room one hand long each opens on its first move that hits: what he wakes there hits him, and the Head of the
   // Table's first only calls a clerk.
   const past = (k: Foe): number => (p.oneHand === undefined || k === "rats" ? 0 : [...(ACT_TWO_THINGS[k].opener ?? []), ...ACT_TWO_THINGS[k].moves].findIndex((m) => m.hit > 0));
@@ -241,7 +240,7 @@ function caseOf(p: Piece): CaseDef {
     tier: TIER[p.kind],
     street: false,
     place: { plate: `bg/case/${id}`, mirror: false, ways: [...(p.then === undefined ? [] : [p.then.via]), ...hard.ways] },
-    opening: opening === null ? null : { who: HERO, says: opening },
+    opening: saidIn(p, foeId(p.things[0])),
     people: p.people ?? [],
     enemies: p.things.map((k, i): EnemySlot => (p.waits?.[i] === 1 ? { ...slot(k), opensWith: waitIds(k === "rats" ? k : `a2_${k}`) } : slot(k))),
     waves: p.then === undefined ? [] : [{ enemies: nonEmpty(p.then.things.map(slot), `${p.key}'s second wave`), turn: null, via: p.then.via.id }],
@@ -252,7 +251,6 @@ function caseOf(p: Piece): CaseDef {
     rival: null,
     onClose: p.kind === "middle" ? [{ op: "setFlag", flag: RUTH_HELD }] : [],
     followUps: [],
-    ...(told === null ? {} : { told }),
     ...(marks === null ? {} : { marks }),
   };
 }
@@ -339,7 +337,7 @@ function beforeTheFight(s: Scene): StoryLine[] {
   return [...(s.opening === undefined ? [] : [s.opening]), ...(after < 0 ? lines : lines.slice(0, after))];
 }
 
-/** The lines a room's scene says after its fight, its close aside (the close is the case's `told`). */
+/** The lines a room's scene says after its fight, its close aside. */
 function afterTheFight(s: Scene): StoryLine[] {
   const lines = s.lines ?? [];
   const after = lines.findIndex(isAfter);

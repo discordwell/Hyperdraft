@@ -35,7 +35,7 @@ import { ART, CONTROL } from "../shape.tsx";
 import type { CardNumber } from "../table.tsx";
 import { cardNumbers } from "../table.tsx";
 import { bareMarks, packMarks } from "../fight.tsx";
-import { OPEN_TAKE_OUT, heldTip, WON_WORDS, AGAIN_WORDS, ENDING_TIPS, caughtAtGate, deckGroups, endingLines, endingPagesOf, gateTip, leaveTip, nanSays, offerWords, raisedTip, rewardHeading, rewardParts, studyAll, viewsOf } from "../views.tsx";
+import { OPEN_TAKE_OUT, studyTip, WON_WORDS, AGAIN_WORDS, ENDING_TIPS, caughtAtGate, deckGroups, endingLines, endingPagesOf, gateTip, leaveTip, nanSays, offerWords, raisedTip, rewardHeading, rewardParts, studyAll, viewsOf } from "../views.tsx";
 
 vi.mock("../raised.tsx", () => ({
   raisedOf: (c: CardFaceView, uid: number) =>
@@ -172,9 +172,9 @@ describe("the Rest room while Ruth is held (story 6.4: he reads it himself, with
     expect(free).not.toContain("data-reading");
     expect(count(reading, "data-reading")).toBe(1);
     // The run may hold Reading Glasses, which make it four.
-    const HELD_TIP = heldTip(studyAll(o));
-    expect(html2text(reading)).toContain(`aria-label="${HELD_TIP.title}"`);
-    expect(reading).toContain(`data-tip-line="${HELD_TIP.line.replaceAll("'", "&#x27;")}"`);
+    const said = studyTip(studyAll(o));
+    expect(html2text(reading)).toContain(`aria-label="${said.title}"`);
+    expect(reading).toContain(`data-tip-line="${said.line}"`);
     // The same cards, each still its control.
     expect(count(reading, "data-was=")).toBe(count(free, "data-was="));
     expect(count(reading, "data-was=")).toBeGreaterThan(0);
@@ -200,14 +200,13 @@ describe("the Rest room while Ruth is held (story 6.4: he reads it himself, with
     }
   });
 
-  it("says on the Rest room's choice that he reads it himself, and never that Ruth reads it", () => {
-    const HELD_TIP = heldTip(game.content.economy.studyUpgrades);
-    expect(offerWords("study", 10, true).tip).toEqual(HELD_TIP);
-    expect(offerWords("study", 10).tip.title).toBe("Ruth reads you a page");
+  it("says on the Rest room's choice what it does, and never that Ruth does it", () => {
+    const said = offerWords("study", 10).tip;
+    expect(`${said.title} ${said.line}`).not.toMatch(/Ruth/);
     const state = PAGES.get("choice")!;
     const markup = renderView(state, viewsOf(null).run, modelOf(held(obsOf(state))));
     const b = /<button[^>]*data-control="choose-study"[^>]*>/.exec(markup)?.[0] ?? "";
-    expect(html2text(b)).toContain(`data-tip="${HELD_TIP.title}"`);
+    expect(html2text(b)).toContain(`data-tip="${said.title}"`);
   });
 });
 

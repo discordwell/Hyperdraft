@@ -26,10 +26,8 @@
 // Rooms. Act 3 holds four to six things a room (synthesis 12.5) with three on the board at once (ask G2-gate-row), the
 // rest coming in order; a cold open and an Unknown room hold fewer, as Act 1's do. Every number is a draft's; A6 tunes.
 //
-// Words. Each room's way in is its scene's opening and its way out its close (L111), read from the bible. The middle room
-// and the last guard post are come to by a row's scene, which says their way in; what is said after their fights is
-// said too: the middle room's "Nobody leaves early." with its close, and the gate's page (the act's turn, 7.5) on the
-// Rest row's scene, before One at a Time.
+// Words. A fight says nothing (content/said.ts). The middle room and the last guard post are come to by a row's scene,
+// which says their way in, and the gate's page (the act's turn, 7.5) is read on the Rest row's scene, before One at a Time.
 
 import type { ActDef, CaseDef, CaseId, CaseTier, Condition, EndingSays, EndingSlot, EnemyDef, EnemyId, EnemySlot, FlagDef, FlagId, LeadDef, LeadKind, Line, NonEmpty, Person, PersonDef, PersonId, RowScene, Speaker, Way } from "../../../../packages/core/src/index.ts";
 import { HERO, caseId, caseSlots, flagId, leadId, personId, wayId } from "../../../../packages/core/src/index.ts";
@@ -48,6 +46,7 @@ import { ACT_THREE_STEPS } from "./steps.ts";
 import { atTheDoor, hardWaveOf } from "../hard.ts";
 import type { OneHandRoom } from "../one-hand.ts";
 import { oneHandData } from "../one-hand.ts";
+import { saidIn } from "../said.ts";
 
 // ---- the things and the people ---------------------------------------------------------------------------------------
 
@@ -127,6 +126,8 @@ export type Piece = {
   readonly hides?: readonly Foe[];
   /** The room is one hand long, and which of them it is (content/one-hand.ts). */
   readonly oneHand?: OneHandRoom;
+  /** The boss's one line as he comes in (2026-12-23, the coordinator: "and only his own"); content/said.ts. */
+  readonly says?: string;
   /** Who stands in the picture and is never in the fight. */
   readonly people?: readonly Person[];
   /** The things its boss or elite calls in, each once a fight (mechanics/types.ts `CaseData.calls`). */
@@ -225,7 +226,7 @@ export const ACT_THREE_PIECES: readonly Piece[] = [
 
   // Row 12: the front gate. The Doorman alone (LN696); his second form lets the queue through, a guard and a walker of
   // the yard at its end; then the door of SCP-3125's room (`GATE_CHAIN`; mechanics/cage/gate.ts).
-  { key: "a3_gate", scene: "a3-boss", kind: "boss", things: ["gate_one"], calls: ["gate_guard", "fence_walker"], people: [RUTH_BEHIND] },
+  { key: "a3_gate", scene: "a3-boss", kind: "boss", things: ["gate_one"], says: "After you.", calls: ["gate_guard", "fence_walker"], people: [RUTH_BEHIND] },
 ];
 
 /** The kinds whose pieces the run comes to by a row's scene: its way in is said there, not in the room. */
@@ -289,26 +290,9 @@ function marksOf(p: Piece): readonly string[] | null {
   return p.kind === "hard" ? [foeName(p.things[0])] : null;
 }
 
-/**
- * The middle room's after-the-fight line ("Nobody leaves early.", carrying it back up the hill) is his, said with his
- * way out; any other after-the-fight line is a person's and said on the next row's scene (`AFTER`).
- */
-function toldOf(s: Scene): string | null {
-  const his = (line: Scene["opening"]): string | null => (line?.by === "player" ? line.text : null);
-  const lines = s.lines ?? [];
-  const after = lines.findIndex((l) => /^after the fight/i.test(l.when ?? ""));
-  const said = after < 0 ? [] : lines.slice(after);
-  const close = his(s.close);
-  if (said.length > 0 && said.every((l) => l.by === "player")) return [...said.map((l) => l.text), ...(close === null ? [] : [close])].join(" ");
-  return close;
-}
-
 function caseOf(p: Piece): CaseDef {
   const s = sceneOf(p.scene);
   const id = pieceCaseId(p);
-  const his = (line: Scene["opening"]): string | null => (line?.by === "player" ? line.text : null);
-  const opening = SAID_BY_ROW.includes(p.kind) ? null : his(s.opening);
-  const told = toldOf(s);
   const slot = (k: Foe): EnemySlot => ({ enemy: foeId(k), cast: null, ownStep: null });
   const waits = (k: Foe, turns: number): Partial<EnemySlot> => (turns === 0 ? {} : k === "old_wing" ? { opensWith: windUpIds(k) } : actThreeOpens(k, turns));
   const behind = (first: number | undefined, i: number): number => (i >= (first ?? Infinity) ? 1 : 0);
@@ -340,7 +324,7 @@ function caseOf(p: Piece): CaseDef {
     tier: TIER[p.kind],
     street: false,
     place: { plate: `bg/case/${id}`, mirror: false, ways: [...new Map((p.then ?? []).map((w) => [w.via.id, w.via])).values(), ...hard.ways] },
-    opening: opening === null ? null : { who: HERO, says: opening },
+    opening: saidIn(p, foeId(p.things[0])),
     people: p.people ?? [],
     enemies: p.things.map((k, i): EnemySlot => ({ ...slot(k), ...opens(k, i) })),
     waves,
@@ -351,7 +335,6 @@ function caseOf(p: Piece): CaseDef {
     rival: null,
     onClose: [],
     followUps: [],
-    ...(told === null ? {} : { told }),
     ...(marks === null ? {} : { marks }),
   };
 }
@@ -429,7 +412,7 @@ function beforeTheFight(s: Scene): StoryLine[] {
   return [...(s.opening === undefined ? [] : [s.opening]), ...(after < 0 ? lines : lines.slice(0, after))];
 }
 
-/** A room's scene's lines after its fight that are not all his (his are said with his way out, `toldOf`). */
+/** A room's scene's lines after its fight that are not all his. */
 function afterTheFight(s: Scene): StoryLine[] {
   const lines = s.lines ?? [];
   const after = lines.findIndex((l) => /^after the fight/i.test(l.when ?? ""));

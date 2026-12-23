@@ -267,8 +267,6 @@ export type RewardNeeds = {
   readonly trophies: readonly string[];
   /** What the fight's cells paid (`CellsPaid`): a row of its chips. */
   readonly paid: boolean;
-  /** The room's way out said over the page (`StoryLine`), with its speaker; null for none. */
-  readonly story: string | null;
   /** The run's opening reward: Nan's picture over her three things. */
   readonly opening: boolean;
   readonly ways: number;
@@ -297,10 +295,10 @@ export const TAKE_W = 72;
 /**
  * The reward: the heading over the cards offered (each a face of at least 136, or narrower so that four or five all stand
  * in sight, a tap raising its whole face and TAKE), the fight's cells between them where those gave them,
- * or the trophies a row each (its picture, its name and words at 12 px, TAKE); in the column, what the cells paid, the
- * room's way out, Nan's picture on the opening reward, and the way on (SKIP, LEAVE IT) at its foot.
+ * or the trophies a row each (its picture, its name and words at 12 px, TAKE); in the column, what the cells paid,
+ * Nan's picture on the opening reward, and the way on (SKIP, LEAVE IT) at its foot.
  */
-export function phoneRewardLayout(size: Size, need: RewardNeeds & { readonly bonus?: number }): Page & { readonly face: { readonly w: number; readonly h: number }; readonly cardsScroll: boolean; readonly trophiesScroll: boolean; readonly storyScrolls: boolean } {
+export function phoneRewardLayout(size: Size, need: RewardNeeds & { readonly bonus?: number }): Page & { readonly face: { readonly w: number; readonly h: number }; readonly cardsScroll: boolean; readonly trophiesScroll: boolean } {
   const col = column(size);
   // A room's bonus (A4: its prize money for the crowd's thumbs-up) a finger's row each, above the ways out.
   const ways = wayParts(col, [...Array.from({ length: need.bonus ?? 0 }, (_, k) => `bonus ${k + 1}`), ...Array.from({ length: need.ways }, (_, k) => `way ${k + 1}`)]);
@@ -309,17 +307,6 @@ export function phoneRewardLayout(size: Size, need: RewardNeeds & { readonly bon
   if (need.paid) {
     parts.push(part("paid", "explain", { x: col.x, y, w: col.w, h: TAP }, { px: 13 }));
     y += TAP + GAP;
-  }
-  // The way out at 13 px where the column has room for it, else at 12; past that it scrolls in its room.
-  let storyScrolls = false;
-  if (need.story !== null) {
-    const room = ways.top - GAP - y;
-    const at = (px: number): number => wrap(need.story!, px, col.w - 8).lines * lineH(px) + 8;
-    const px = at(13) <= room ? 13 : 12;
-    const h = Math.min(room, at(px));
-    storyScrolls = at(px) > room;
-    parts.push(part("story", "words", { x: col.x, y, w: col.w, h }, { px }));
-    y += h + GAP;
   }
   if (need.opening) {
     const h = Math.min(160, ways.top - GAP - y);
@@ -372,7 +359,7 @@ export function phoneRewardLayout(size: Size, need: RewardNeeds & { readonly bon
       ry += rowH + GAP;
     }
   }
-  return { size, parts, face, cardsScroll, trophiesScroll, storyScrolls };
+  return { size, parts, face, cardsScroll, trophiesScroll };
 }
 
 // ---- the shop ---------------------------------------------------------------------------------------------------------

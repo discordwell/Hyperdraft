@@ -7,7 +7,7 @@ import { noir } from "@yard/content-noir";
 import { renderObservation } from "@yard/protocol";
 import { encounterState } from "@yard/sim";
 import { plainSentence } from "../src/behaviour.ts";
-import { caseFacts, describeScene, flagFacts, foesOf, openingFlags, paysText } from "../src/cases.ts";
+import { caseFacts, describeScene, describeWaves, flagFacts, foesOf, openingFlags, paysText } from "../src/cases.ts";
 import { foesSaid } from "../src/plan/words.ts";
 
 const scene = (id: string) => describeScene(noir, noir.content.cases[id as CaseId]!.scene.pattern!).sentences.map(plainSentence);
