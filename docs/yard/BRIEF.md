@@ -5314,3 +5314,41 @@ What it asks, for this game and for every world with strange people in it:
 - **Who somebody is, is a hint and not a costume.** "The sort who buys a big
   truck" says how he lives; it does not put a truck into the picture.
 - The ship is a whale with crane arms and not put together out of people.
+
+### 5.122 Design the body, then hide the design (2026-12-23)
+
+On pictures of terratos that had become heaps of mouths and eyes, and then on
+the ones that were right:
+
+> They should look horrifying, but the problem with horror is that it's done *primarily* to be scary. The new style terratos look like big potatoes with mouths and eyes all over. They don't need more than one mouth! This implies either parallel digestive systems (inconvenient) or branching trachea! More eyes are at least useful [...]
+>
+> the problem is that when I tell AI this I don't want, like, tentacles with optic nerves. I am providing this guidance as an example; you need to very carefully *design* the terrato forms. Do a bunch of bioengineering then hide all of that work because for players they only see the cards with, like, the warden reading his kid a bedtime story or the poker table.
+>
+> new poker night is greatly improved, although where some of the space monkey's arms are coming out of isn't quite right. Remember, function, so maybe the bulky one can have like branching tentacles instead of just bulk. But as it stands this is something that is nearly a perfect representation of my vision!
+
+And on the ship:
+
+> one reason I liked the design with hands on both top and bottom is that to really get the harbor crane look you have to see how they could be hauling cargo, and that works better if you have large exposed areas where they can clearly reach in and take the cargo.
+
+What it asks, for every invented body, machine and place:
+
+- **It is worked out before it is painted:** what it does, where the forces go,
+  why each part sits where it does, what is left out. That work goes into a file
+  for builders. The order for the picture says only what one sees.
+- **An explanation of his is an example of how to think,** never a thing to draw.
+- **What something is for can be seen in it:** a hand that hauls cargo needs
+  cargo it can reach.
+- Horror, beauty and strangeness come from a thing being right, not from the wish
+  to make an effect.
+- An image tool is tried again and again, with a better design each time and not
+  with more adjectives.
+
+### 5.123 Portraits in arts of their own (2026-12-23)
+
+> I genuinely like the idea of having  different art styles for many of the portraits, with a single style for the main game. This is something that's easy to do with AI but hard to do with games because they'll have a human artist with a unified style. Basically it's becomes a way to show personality; in the future of hold fast people (at least the people who are interesting enough to get imprisoned by aliens) have the long lives and resources for incredible self-expression/actualization
+
+- In HOLD FAST each portrait is the one this person had made of themself, in the
+  one art that could only be theirs. The game around it keeps one style.
+- For another game only where its world gives a reason of the same kind: a
+  picture inside the world, chosen by the one it shows. Everything else in a game
+  stays in one hand.

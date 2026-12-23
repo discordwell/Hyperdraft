@@ -14,7 +14,7 @@ export function wonPay(d: OpenDare, marks: readonly TurnMark[]): number {
 }
 
 /** What the next door must do, as every place that names the dare says it. */
-export const SHUTS_CLEAN = "shuts with no panic";
+export const SHUTS_CLEAN = "shuts with no extra push";
 export const CLEAN_DOOR = `the next door ${SHUTS_CLEAN}`;
 
 /** Its pay as the card and the narration say it: "10 prize money, and 5 more for each head past the first". */

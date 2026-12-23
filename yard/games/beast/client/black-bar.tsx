@@ -265,8 +265,8 @@ export const tugged = (t: number, at: Pulls): number => (t < at.snaps ? ease(t, 
 
 // ---- off her page -----------------------------------------------------------------------------------------------------------
 
-/** The width of a card whose bars are drawn as they are given here (study.tsx `STUDY_MOST`). */
-const FULL = 240;
+/** The width of a card whose bars are drawn as they are given here. */
+export const FULL = 240;
 /** The same off her page, where nobody pulls: in ms from its start. */
 export const ALONE: Pulls = { peels: 90, sticks: 330, snaps: 380, gone: 640 };
 

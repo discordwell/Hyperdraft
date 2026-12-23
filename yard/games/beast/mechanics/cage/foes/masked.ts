@@ -20,7 +20,7 @@ export const masked: Foe = {
   spent: "He has no gas left, so he burns no more cells.",
   more: [
     "With no cell shut yet he makes his other moves and keeps his gas. A prize takes the move, and he burns with the next.",
-    "A cell burned open pays nothing and counts for no step. What was in it is loose at half its nerve, with no panic and no marks, and makes no move that turn.",
+    "A cell burned open pays nothing and counts for no step. What was in it is loose at half the Fright it breaks at, with no extra push and no marks, and makes no move that turn.",
     "Two of them burn the last cell, then the one before it. One that comes out of a cell has no gas.",
   ],
   enters: (x) => {
