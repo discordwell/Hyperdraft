@@ -269,7 +269,7 @@ const KEEPSAKES: Readonly<Record<string, readonly Held[]>> = {
     [{ floor: ["rockfish", "grouper"] }, (w) => w.end([["rockfish", "s"], ["grouper", "g>h"]]), { dealt: 2 + 2 }],
     [{ floor: ["grouper"] }, (w) => w.end([["grouper", "g>h"]]), { dealt: 0 }],
   ],
-  // If you lost 3 health or less last turn, your followers join Quick, and have grown 1.
+  // If you lost 3 health or less last turn, any follower that joins is Quick and has grown 1.
   "white-glove": [
     [{ hand: ["grouper"] }, (w) => w.cast("grouper").end([["grouper", "s"]]), { dealt: 3 }],
     [{ hand: ["grouper"], last: { bled: 3 } }, (w) => w.cast("grouper").end([["grouper", "s"]]), { dealt: 3 }],
