@@ -3,6 +3,7 @@
 import { GROUND, INK as I, RUN, tone } from "../skin.tsx";
 import { DUSK, type Ground, type Hour, bedrockOf, groundOf } from "../plan.ts";
 import type { Place } from "../shape.tsx";
+import { placeOf, type Paving } from "./places/index.ts";
 import { cavern, mouthOf, ray, under, underOn } from "./under.ts";
 import { Raster, noise } from "./voxels.ts";
 
@@ -348,8 +349,8 @@ export function posts(w: number, h: number, lit: Lamps): Raster {
   return r;
 }
 
-/** The floor of a place; `grass`: how much of a floor of earth still has the meadow's on it, in eighths. */
-export function court(r: Raster, p: Ground, depth = 5, lit: Lamps = { burning: 3 }, grass = 0) {
+/** The floor of a place; `grass`: how much of a floor of earth still has the meadow's on it, in eighths; `paving`: the stone it is laid with but for its front edge, where that is not the ground's own. */
+export function court(r: Raster, p: Ground, depth = 5, lit: Lamps = { burning: 3 }, grass = 0, paving?: Paving) {
   // Ice lies in the blue rock of the caves.
   const ice = p==="ice", g=GROUND[bedrockOf(p)], { hers } = lit;
   const n = Math.ceil(r.w/24)+4;
@@ -366,7 +367,7 @@ export function court(r: Raster, p: Ground, depth = 5, lit: Lamps = { burning: 3
     // These are full quarry pavers. Irregular beds of lichen and slate
     // go through the stone, including the exposed returns of the ledge.
     const sod = p==="earth" && noise(i>>1,j>>1,6)%8 < grass;
-    const ink = sod ? (seed%5===0 ? I.hill : GROUND.fell.top) : p==="earth" ? (seed%9===0 ? I.granite : g.top) : ice ? (seed%11===0 ? I.ice : seed%3 ? I.slate : I.azure) : p==="rock" ? (seed%4 ? I.folk : I.granite) : p==="fell" && seed%5===0 ? I.hill : g.top;
+    const ink = paving !== undefined && k > -4 ? paving(seed) : sod ? (seed%5===0 ? I.hill : GROUND.fell.top) : p==="earth" ? (seed%9===0 ? I.granite : g.top) : ice ? (seed%11===0 ? I.ice : seed%3 ? I.slate : I.azure) : p==="rock" ? (seed%4 ? I.folk : I.granite) : p==="fell" && seed%5===0 ? I.hill : g.top;
     r.box(x,-12,z,12,12,12,ink,ice && seed%11===0 ? "glass" : "rock",ice ? shade-1 : shade,seed);
     if (p==="fell" && k===-4) {
       r.box(x,-10,z-1,12,3,13,I.slate,"bed",-3,seed);
@@ -415,8 +416,10 @@ export const grassAt = (hour: Hour): number => hour.round==="cave" && hour.deep=
 export function room(place: Place, w: number, h: number, yard = false, lamps?: Lamps, depth = 5, hour: Hour = DUSK): Raster {
   const r=land(w,h);
   const ground = groundOf(place,hour);
+  const own = placeOf(hour);
   const round = hour.round==="tunnel" || hour.round==="ring" ? hour.round : null, deep = hour.round==="cave" ? hour.deep : null;
-  if (round!==null) under(r,round);
+  if (own!==null) own.behind(r);
+  else if (round!==null) under(r,round);
   else if (deep!==null) {
     if (mouthOf(deep)!==null) meadow(r,hour);
   }
@@ -427,9 +430,11 @@ export function room(place: Place, w: number, h: number, yard = false, lamps?: L
   if (ground==="ice") iceCave(r);
   if (deep!==null) cavern(r,deep,postsAt(r,depth,lamps ?? {}).slice(0,lamps?.burning ?? 3));
   r.contact().layer();
-  court(r,ground,depth,lamps,grassAt(hour));
+  court(r,ground,depth,own?.burns===undefined ? lamps : { burning: 3, ...lamps, also: [...(lamps?.also ?? []), ...own.burns(r)] },grassAt(hour),own?.paving);
+  own?.stands?.(r);
   if (round!==null) underOn(r,round);
-  if (yard) cutStone(r);
+  if (yard && own===null) cutStone(r);
+  own?.light?.(r);
   if (deep!==null) ray(r,deep,open);
   // What lives outside is seen through the mouth alone.
   if (ground==="ice" || deep!==null) r.living.forEach((o,i) => {

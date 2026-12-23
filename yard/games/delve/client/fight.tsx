@@ -62,7 +62,7 @@ import { nearDeath, stageTime } from "./skin/quiet.ts";
 import { BlockSaysNo } from "./refused.tsx";
 import type { CourseTurn, DelveObs, GlyphName, HitPart, Keys, Model, NoiseView, Opening, Outcome, Place, Shape } from "./shape.tsx";
 import { CONTROL, GUARD_LINE, HERO, KEY, VALUE, ZONE, foeFigure, guardKeptLine } from "./shape.tsx";
-import { bedrockOf, groundOf, type Ground } from "./plan.ts";
+import { bedrockOf, groundOf, type Ground, type Hour } from "./plan.ts";
 import type { Came, FightLayout, Held, LineItem, Mark, Waiting } from "./table.tsx";
 import { HOLDS_CARDS, HeldCards } from "./foe-things.tsx";
 import { AtNotch, NotchCalls } from "./waits.tsx";
@@ -1223,16 +1223,15 @@ export function putsBack(back: () => void): Pick<HTMLAttributes<HTMLElement>, "o
  * and 4): the page behind the plates, the course and the hand, its blocks the plate's own size (T7 r9 integrator,
  * 2026-12-11, the look unit's `cutFace`, which no page drew: the fight stood on the run bar's flat slab).
  */
-function CutFace(props: { readonly place: Ground; readonly l: FightLayout }) {
-  const { l } = props;
+function CutFace(props: { readonly place: Ground; readonly hour: Hour; readonly l: FightLayout }) {
+  const { l, place, hour } = props;
   const top = l.stage.y + l.stage.h;
   const w = l.size.w;
   const h = Math.max(0, l.size.h - top);
   const block = cutFaceBlock(l.stage);
-  const svg = useMemo(() => cutFace(props.place, block)({ w, h }), [props.place, block, w, h]);
   return (
     <div data-region="ground" aria-hidden="true" style={{ position: "absolute", left: 0, top, width: w, height: h, pointerEvents: "none" }}>
-      <div dangerouslySetInnerHTML={{ __html: svg }} />
+      <div dangerouslySetInnerHTML={{ __html: cutFace(place, block, hour)({ w, h }) }} />
       {/* The hall's lamps go out over it as well (skin/theatre.tsx), under all that is read. */}
       <div data-dusk="" style={{ position: "absolute", inset: 0, background: INK.coal, opacity: 0 }} />
     </div>
@@ -1349,13 +1348,13 @@ export function Fight(props: Props) {
   const bare = useRef(false), won = useWon(v === null || (!busy && real.obs?.inner.screen.view === "encounter")), health = m.view?.inner.hp ?? 0;
   useNearDeath(!busy && v !== null && health > 0 && isLow(health, o?.inner.run.maxHp ?? 0), levelOf(motion) !== "off");
   if (o === null || enc === null) return <div data-region="fight" style={FIGHT}>{bar}</div>;
-  const ground = groundOf(place, hourAt(place, o.inner.run.map, enc.case.id));
+  const hour = hourAt(place, o.inner.run.map, enc.case.id), ground = groundOf(place, hour);
   if (v === null) {
     bare.current = true;
     // Regression (a film of an act's first fight, 2026-12-23): the page had no ground under the stage for 200 ms, only the bar's own flat slab, and then all of it in one frame.
     return (
       <div data-region="fight" {...stoneOn(m)} style={FIGHT}>
-        <CutFace place={ground} l={l} />
+        <CutFace place={ground} hour={hour} l={l} />
         {bar}
         <HandBand place={ground} l={l} />
         <HandFeet place={ground} l={l} feet={[]} />
@@ -1526,7 +1525,7 @@ export function Fight(props: Props) {
       {bare.current && <style>{COMES_CSS}</style>}
       {won !== null && <style>{WON_CSS}</style>}
       <UnderSheet phone={phone !== null} open={read !== undefined}>
-      <CutFace place={ground} l={l} />
+      <CutFace place={ground} hour={hour} l={l} />
       {bar}
       {phone !== null ? (
         <PhoneColumn figure={HERO} r={columnOf(phone, HERO, figureBox(hero, figureAspect("hero")))} words={heroSaid(hp, o.inner.run.maxHp)} rows={chipsListed(null, wren.statuses, [], heroNext === null ? null : nextListed(heroNext.hero, dark, heroNext.won))} />
