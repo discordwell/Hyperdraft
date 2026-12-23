@@ -68,6 +68,8 @@
 /* a ship that can be told to work twice: the button stands at the number it hits for. Plain; the page hand makes it theirs */
 .tag.work{white-space:nowrap}.tag.work.twice{padding:0;background:none}.tag.work.over{margin-top:-28px}.phone .tag.work.over{margin-top:-24px}.tag.work button{pointer-events:auto;height:26px;padding:0 9px;border:1.5px solid #8ff0c8;border-radius:13px;background:#0b1424e8;color:#8ff0c8;font:700 16px/24px "Barlow Condensed";cursor:pointer}.phone .tag.work button{height:21px;font-size:13px;line-height:18px;padding:0 7px}
 /* Hers that lie idle: a ring that breathes, a white chip, and what comes through meanwhile in the red of what burns at the bay. (Letter 26, 2026-12-23) */
+/* the one point of hull of a Grapple, at the Grapple itself (the lead, 2026-12-23, letter 47) */
+.tag.grips{translate:30px -22px;z-index:2}.tag.grips b{display:block;min-width:30px;height:30px;line-height:30px;border-radius:15px;background:#8ff0c8;color:#06231a;font:700 22px/30px "Barlow Condensed";text-align:center}.tag.grips.fast b{background:#1a0b10;color:#ffb3b8;box-shadow:inset 0 0 0 2px var(--harm)}.phone .tag.grips{translate:19px -14px}.phone .tag.grips b{min-width:21px;height:21px;border-radius:11px;font-size:15px;line-height:21px}
 .tag.idling{z-index:1}.tag.idling s{display:block!important;position:absolute;left:0;top:0;box-sizing:border-box;border:3px solid #fff;border-radius:50%;box-shadow:0 0 12px #cfe0ff,inset 0 0 10px #cfe0ff;animation:idles 1.9s ease-in-out infinite}
 @keyframes idles{0%,100%{transform:scale(.86);opacity:1}50%{transform:scale(1.16);opacity:.4}}
 @media(prefers-reduced-motion:reduce){.tag.idling s{animation:none}}
