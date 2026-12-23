@@ -45,7 +45,7 @@ import { runCounts } from "../stats.tsx";
 import { facts } from "../facts.tsx";
 import { deskPair } from "../pair.tsx";
 import { liftWords } from "../table.tsx";
-import { AGAIN_WORDS, CREDITS, ENDING, OPENING_RULE, OPENING_STORY, RUN_LINE, TOP_TIER, choiceLine, forgeOffers, forgeRaises, forgeShort, forgeTiles, mapBox, offerWords, rewardParts, route, runForge, tookWren } from "../views.tsx";
+import { AGAIN_WORDS, CREDITS, ENDING, OPENING_RULE, OPENING_STORY, RUN_LINE, TOP_TIER, choiceLine, forgeOffers, forgeRaises, forgeShort, forgeTiles, mapBox, offerWords, rewardParts, route, runForge, skipWords, tookWren } from "../views.tsx";
 import { script } from "./scripted.ts";
 
 // The peek is the bar unit's (peek.tsx). Here it is a stand-in that marks each card it wraps, so a page is read for
@@ -762,7 +762,9 @@ describe("a keepsake offered", () => {
     // The store holds the frame's own legal actions, so the page's buttons stand disabled here: each is read by its words.
     const page = viewOf(storeOf(s), client.views.reward!, model);
     for (const r of options) expect(page, r.name).toContain(`data-tip="${html(`Take ${r.name}`)}"`);
-    expect(page).toContain(`data-tip-line="${html("Take none of them.")}"`);
+    // The face is still open here, and this choice is the last: Skip says that it leaves it (digon.tsx `leavesFace`).
+    expect(page).toContain(`data-tip-line="${html(skipWords(obs, options.length).relics.line)}"`);
+    expect(skipWords(obs, options.length).relics.line).toMatch(/^Take none of them\. You leave the face/);
   });
 
   // A4 r3 (2026-12-19; LN469, LN480): Keld's bench, a prize stop whose card was taken for nothing, is an event of the
