@@ -6,11 +6,12 @@ import type { Blow } from "./blows.ts";
 import { blowOf, foeBlow } from "./blows.ts";
 import { HORIZON } from "./night.ts";
 import type { Pen } from "./pen.ts";
+import { tint } from "./pen.ts";
 import type { Own } from "./rares.ts";
 import { OWNS } from "./rares.ts";
 import type { Spot, Spots, Weather } from "./show.ts";
 import type { Cut, Gift, Look } from "./strikes.ts";
-import { GIFT_MS, burst, C, clamp, fade, fallen, foeLooks, gather, gifts, guarded, over, rise, scatter, shine, nailedOn, ripple, soft, splash, splintered, strikeOf, wardOf } from "./strikes.ts";
+import { GIFT_MS, burst, C, clamp, fade, fallen, foeLooks, gather, gifts, guarded, over, rise, scatter, shine, nailedOn, ripple, rnd, smoke, soft, splash, splintered, strikeOf, wardOf } from "./strikes.ts";
 
 /** The hero's id on the stage. */
 const HERO = "hero";
@@ -65,8 +66,43 @@ const givenBack: Gift = (c, ms) => {
     if (u > 0.8) c.pen.put("dot", x, HORIZON - 0.42, 0.13, 0.62, 0, C.warm, 0.5 * burns * (u - 0.8) * 5, 1, 0, -1.6);
   }
 };
+/** Grey Whiskers' fog goes off over the water both ways, thinner and thinner, and the harbour lies clear. */
+const LIFTS_MS = 3600, FOG = [tint("#7fa6c4"), tint("#557a99")] as const;
+const lifts: Gift = (c, ms) => {
+  gone(c, ms);
+  const { ground, half } = c.spots, size = c.to.size;
+  for (let i = 0; i < 18; i++) {
+    const p = clamp((ms - 60 - 30 * i) / (LIFTS_MS - 900 + 700 * rnd(i, 1))), side = i % 2 ? 1 : -1;
+    if (p <= 0 || p >= 1) continue;
+    const x = c.to.x + side * (size * 0.55 * rnd(i, 2) + half * (0.35 + 0.75 * rnd(i, 3)) * (1 - (1 - p) ** 1.8)), y = ground + size * (0.08 + 0.42 * rnd(i, 4)) * (1 - 0.55 * p);
+    smoke(c, x, y, size * (0.42 + 0.3 * rnd(i, 5)) * (1 + 1.3 * p), 0.6 * (1 - p) ** 1.3 * Math.min(1, p * 9), i, FOG[i % 3 ? 0 : 1]);
+  }
+};
+/** The lamp the Whale swallowed: it burns on in the dark, and as the mouth opens it goes home, up to the tower it was taken from. */
+const LAMP_MS = 2300;
+const homeward: Gift = (c, ms) => {
+  const from: readonly [number, number] = [c.to.x - 0.5 * c.to.size, c.to.y + 0.1 * c.to.size], u = soft((ms - 980) / 1000), [x, y] = over(from, c.spots.beacon, u, 0.7), s = 1.5 - 1.1 * u, burns = Math.min(1, ms / 240) * (1 - clamp((ms - LAMP_MS + 320) / 320)) * (0.9 + 0.1 * Math.sin(ms / 60));
+  for (let i = 1; i < 12 && u > 0 && u < 1; i++) { const [tx, ty] = over(from, c.spots.beacon, Math.max(0, u - 0.03 * i), 0.7); c.pen.put("dot", tx, ty, 0.5 * (1 - i / 12), 0.5 * (1 - i / 12), 0, C.warm, 0.5 * burns * (1 - i / 12), 1, 0, 2.2); }
+  c.pen.put("dot", x, y, 1.7 * s, 1.7 * s, 0, C.warm, 0.55 * burns, 1, 0, 2.3);
+  c.pen.put("star", x, y, 1.2 * s, 0.8 * s, 0, C.gold, 0.9 * burns, 1, 0, 2.4);
+  c.pen.put("orb", x, y, 0.36 * s, 0.4 * s, 0, C.gold, burns, 1, 0, 2.4);
+  shine(c, [x, y], 2.4 * s, 0.9 * burns, C.warm);
+};
+/** Where a blow leaves the ones who are too wide for it to come from their middle, in heights of theirs from there: a mouth, a lamp. */
+const FROM: Readonly<Record<string, readonly [x: number, y: number]>> = { "enemy/moth_3_whale": [-0.86, 0.12], "enemy/moth_3_heart": [-0.42, 0.06] };
+/** `n` cards go down a throat, from the water at Pip's feet. */
+const swallowed = (n: number): Gift => (c, ms) => {
+  for (let i = 0; i < Math.min(8, n); i++) {
+    const u = clamp((ms - 110 * i) / 560), [x, y] = c.from, a: readonly [number, number] = [c.pip.x + 0.2 - 0.34 * i, c.spots.ground - 0.35], b: readonly [number, number] = [x, y];
+    if (u <= 0 || u >= 1) continue;
+    const v = u ** 1.9, [px, py] = over(a, b, v, 0.75 + 0.12 * i), s = 1 - 0.5 * v, turn = v * 5 + i;
+    c.pen.put("pane", px, py, 0.4 * s * (0.35 + 0.65 * Math.abs(Math.cos(v * 6 + i))), 0.56 * s, turn * 0.3, C.gold, Math.min(1, u * 6), 0.4, 0, 2.5);
+    c.pen.put("dot", px, py, 0.9 * s, 0.9 * s, 0, C.warm, 0.4 * Math.min(1, u * 6), 1, 0, 2.4);
+    if (u > 0.05) for (let k = 0; k < 4; k++) { const [tx, ty] = over(a, b, Math.max(0, v - 0.05 * (k + 1)), 0.75 + 0.12 * i); c.pen.put("star", tx, ty, 0.13, 0.13, k, C.gold, 0.7 * (1 - k / 4), 1, 0, 2.4); }
+  }
+};
 /** The ones who leave more behind them than their own light, and for how long it is seen. */
-const LEFT: Readonly<Record<string, readonly [Gift, number]>> = { "enemy/moth_1_master": [givenBack, LAMPS_MS] };
+const LEFT: Readonly<Record<string, readonly [Gift, number]>> = { "enemy/moth_1_master": [givenBack, LAMPS_MS], "enemy/moth_1_catfish": [lifts, LIFTS_MS], "enemy/moth_3_heart": [homeward, LAMP_MS] };
 /** The one whose Block is planks. */
 const PLANKED = "enemy/moth_1_wright";
 const arrive: Gift = (c, ms) => splash(c, c.to.x, ms, 0.8 * c.to.size, C.sea);
@@ -159,6 +195,7 @@ export function makeFray() {
         const [kind, id, n] = pose.pose.split(":");
         if (kind === "again") again(id!, Number(n), t, dur, attack?.at ?? [...stood.keys()].filter((w) => w !== HERO), still);
         else if (kind === "later") acts = [{ who: HERO, look: fallen, blow: { ...NONE, power: 0.7 }, at: attack?.at ?? [], act: 1, left: Number(n), k: 0, last: null, gave: false }];
+        else if (kind === "gulp") { if (!still) add({ ...IDLE, who: pose.who, blow: NONE }, t, 1100, pose.who, swallowed(Number(id))); }
         else if (pose.who !== HERO) foe(pose.who, pose.pose, attack, t, dur, still);
         else if (id === undefined) played(pose.pose, attack, t, dur, still);
         if (kind === "later" && acts[0]!.left > 0) come(acts[0]!, t, dur, acts[0]!.at[0]!, still);
@@ -189,8 +226,9 @@ export function makeFray() {
         if (x.t0 > t) continue;
         const to = stood.get(x.to), who = stood.get(x.who);
         if (to === undefined || who === undefined) continue;
+        const [dx, dy] = FROM[who.art] ?? [0, 0];
         const c: Cut = {
-          pen, sky, spots, pip, to, last: x.last === null ? null : stood.get(x.last) ?? null, from: x.who === HERO ? [spots.lamp.x, spots.lamp.y] : [who.x, who.y],
+          pen, sky, spots, pip, to, last: x.last === null ? null : stood.get(x.last) ?? null, from: x.who === HERO ? [spots.lamp.x, spots.lamp.y] : [who.x + dx * who.size, who.y + dy * who.size],
           power: x.blow.power, k: x.k, amount: x.amount, marks: x.blow.marks, act: x.act,
         };
         x.draw(c, t - x.t0);

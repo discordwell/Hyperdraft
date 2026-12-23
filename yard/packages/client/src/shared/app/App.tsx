@@ -14,6 +14,9 @@ import { BETWEEN, FIGHT, OPENING, PICTURES, WIKI } from "./parts.ts";
 import { ahead } from "../assets/ahead.ts";
 import { knowsCase, onLearnt, timesLearnt } from "../assets/resolve.ts";
 import { undoes } from "./keys.ts";
+import { setPace } from "./pace.ts";
+import { speedFactor } from "../timeline/durations.ts";
+import { motionLevel } from "../../stage/level.ts";
 import { inputKind, kindOfPointer } from "./input.ts";
 import { swallowReleaseClick } from "../ui/click.ts";
 import { TIP_PRESS_MS, TIP_SLOP, tips } from "../ui/Tip.tsx";
@@ -24,8 +27,7 @@ import { plainLine } from "../ui/flags.ts";
 import { LiveRegion } from "../ui/LiveRegion.tsx";
 import { TipLayer } from "../ui/TipLayer.tsx";
 import { ComingFight } from "../../stage/SoftPlace.tsx";
-import { NewRun } from "../../run/NewRun.tsx";
-import { Title } from "../../run/Title.tsx";
+import { Front } from "../../run/Title.tsx";
 import { BUILD_COMMIT, pageTitle, variantShown } from "../../run/variant.ts";
 import { skin } from "../theme/skin.ts";
 import { wantPages } from "../wiki/pages.ts";
@@ -67,8 +69,7 @@ export function Screen(props: { readonly frame: Frame }) {
   useLater(PICTURES, unknown);
   if (guided) return run === null ? null : <run.GuidedEnd />;
   if (snap.screen === "encounter") return fight === null || unknown ? <ComingFight frame={frame} onHere={() => setPlaceHere(true)} /> : <fight.EncounterScreen frame={frame} />;
-  if (snap.screen === "title") return <Title />;
-  if (snap.screen === "newRun") return <NewRun />;
+  if (snap.screen === "title" || snap.screen === "newRun") return <Front />;
   if (run === null) return null;
   switch (snap.screen) {
     case "board":
@@ -136,6 +137,10 @@ export function App() {
   }, [ask !== null]);
   // A piece a new window size moves by a step glides there (glide.ts; the owner, 2026-12-06, BRIEF 5.13).
   useGlide(box, snap.settings.speed !== "instant" && snap.settings.motion !== "reduced" && !(snap.settings.motion === "system" && systemReduced()));
+
+  // How fast whatever moves between fights moves (pace.ts): not at all where nothing does.
+  const pace = document.documentElement.dataset["frozen"] !== undefined || motionLevel(snap.settings.motion, systemReduced()) === "off" ? 0 : speedFactor[snap.settings.speed];
+  useLayoutEffect(() => setPace(pace), [pace]);
 
   useEffect(() => {
     document.body.dataset["screen"] = snap.screen;

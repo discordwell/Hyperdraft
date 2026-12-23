@@ -33,9 +33,9 @@ export const HAND = {
     edge(s, 0.07, s.vary(2600, 0.06), 0.55);
   }, 4),
   // Carried: the air under a stiff card swung across the table.
-  "card.carry": fx(170, -24, (s) => paper(s, 0, 0.16, 520, 980, 1, 0.8), 4),
+  "card.carry": fx(170, -21, (s) => paper(s, 0, 0.16, 520, 980, 1, 0.8), 4),
   // Held over something that takes it.
-  "card.ready": fx(90, -19, (s) => {
+  "card.ready": fx(90, -16, (s) => {
     edge(s, 0, 1500, 0.7);
     push(s, 0, 260, 210, 0.05, 0.4);
     edge(s, 0.036, 1900, 0.4);

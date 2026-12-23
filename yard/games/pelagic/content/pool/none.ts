@@ -14,8 +14,8 @@ export const NONE: Cards = {
       rule: ["cast: mana(1+(inkedturn>0)); draw(1 if inkedturn else 0)"],
     },
     practised: {
-      text: "Gain 1 mana of any colour, or 2 if you inked this turn. When you ink, this comes back to your hand.",
-      rule: ["cast: mana(1+(inkedturn>0))", "spent ink: tohand(me)"],
+      text: "Gain 1 mana of any colour, or 2 if you inked this turn. When you ink with other cards, this comes back to your hand.",
+      rule: ["cast: mana(1+(inkedturn>0))", "spent ink if not myink: tohand(me)"],
     },
   }),
 
@@ -98,7 +98,7 @@ export const NONE: Cards = {
     plain: {
       text: "Young 4. When it joins, it strikes a kin and is not struck back.",
       rule: ["joins: fight(me,aim or big_kin)"],
-      ask: maybe("kin"),
+      ask: one("kin"),
     },
     practised: {
       text: "Young 4. When it joins, it strikes each kin and is not struck back.",
@@ -287,12 +287,12 @@ export const NONE: Cards = {
     plain: {
       text: "It joins as a copy of any creature on the floor, theirs too, with all it has grown.",
       rule: ["joins: mimic(aim,0)"],
-      ask: maybe("any"),
+      ask: one("any"),
     },
     practised: {
       text: "It joins as a copy of any creature on the floor, theirs too, with all it has grown, and is Quick.",
       rule: ["joins: mimic(aim,1)"],
-      ask: maybe("any"),
+      ask: one("any"),
     },
     fact: "Can pass for a sea snake, a flatfish or a lionfish, as it needs.",
   }),

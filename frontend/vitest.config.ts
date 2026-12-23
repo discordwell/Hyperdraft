@@ -14,5 +14,6 @@ export default defineConfig({
     globals: true,
     include: ['src/**/*.test.{ts,tsx}'],
     setupFiles: ['./src/test/setup.ts'],
+    testTimeout: 20_000, // a file's first drawing of a whole board took over five seconds on a full machine, twice (2026-12-22)
   },
 });

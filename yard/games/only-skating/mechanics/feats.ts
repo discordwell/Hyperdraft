@@ -31,8 +31,12 @@ export type FeatFound = { readonly feat: Feat; readonly kind: Kind | null; reado
 /** A debt a feat may let go now: its id and its god. */
 export type DebtAsk = { readonly id: number; readonly god: Kind };
 
-/** What `settle` reads: the bar as she lands (or as it stands, for the counter), the act, the debts it may let go, the feats seen, and whether the seen rule holds. */
-export type SettleIn = { readonly bar: BarRead; readonly act: number; readonly debts: readonly DebtAsk[]; readonly seen: readonly Seen[]; readonly seenRule: boolean };
+/**
+ * What `settle` reads: the bar as she lands (or as it stands, for the counter), the act, the debts it may let go, the feats
+ * seen, and whether the seen rule holds. `first`: what a kind's first trick on the bar brings beside itself (Grip Tape
+ * Halo's one), so that what is missing is counted in tricks she has to play.
+ */
+export type SettleIn = { readonly bar: BarRead; readonly act: number; readonly debts: readonly DebtAsk[]; readonly seen: readonly Seen[]; readonly seenRule: boolean; readonly first?: number };
 
 /**
  * What a landing on that bar lets go, and what one more would take. `letGo`: each debt let go with the feat that let it
@@ -133,7 +137,10 @@ type Packing = { readonly at: readonly number[]; readonly feats: readonly FeatFo
 const formKey = (f: FeatFound): string => `${f.feat}:${f.kind ?? f.kinds.join("+")}`;
 const placeOf = (forms: readonly FeatFound[]): Place => ({ forms, key: forms.map(formKey).join(",") });
 
-const shortOf = (bar: BarRead, need: BarRead): number => KINDS.reduce((n, k) => n + Math.max(0, need[k] - bar[k]), 0);
+/** How many tricks of a kind she has yet to play to have `need` of it, with `has` on the bar. */
+const yetOf = (has: number, need: number, first: number): number => (need <= has ? 0 : has > 0 ? need - has : Math.max(1, need - first));
+
+const shortOf = (bar: BarRead, need: BarRead, first: number): number => KINDS.reduce((n, k) => n + yetOf(bar[k], need[k], first), 0);
 
 /**
  * The way to fill `t` of the places with disjoint feats that leaves the fewest symbols missing from `bar` (a tie: the
@@ -143,14 +150,14 @@ const shortOf = (bar: BarRead, need: BarRead): number => KINDS.reduce((n, k) => 
  * Two places with one key are alike: choosing the later while the earlier is passed over, or giving the later an
  * earlier feat, only repeats a way already tried, so neither is tried.
  */
-function pack(bar: BarRead, places: readonly Place[], t: number, fit: boolean): Packing | null {
+function pack(bar: BarRead, places: readonly Place[], t: number, fit: boolean, first = 0): Packing | null {
   const live = places.flatMap((p, i) => (p.forms.length > 0 ? [i] : []));
   if (live.length < t) return null;
   let best: Packing | null = null;
   let bound = fit ? 1 : Number.POSITIVE_INFINITY;
 
   const fill = (at: readonly number[], j: number, from: number, need: Bar, feats: FeatFound[]): boolean => {
-    const short = shortOf(bar, need);
+    const short = shortOf(bar, need, first);
     if (short >= bound) return false;
     if (j === at.length) {
       best = { at: [...at], feats: [...feats], need: { ...need }, short };
@@ -212,8 +219,9 @@ function additions(n: number): Bar[] {
 }
 
 /** Whether `n` of kind `k` is the only way `n` more symbols fill `t` of the places. */
-function onlyKind(bar: BarRead, places: readonly Place[], t: number, n: number, k: Kind): boolean {
-  return additions(n).every((add) => add[k] === n || pack({ spin: bar.spin + add.spin, grind: bar.grind + add.grind, hands: bar.hands + add.hands, flip: bar.flip + add.flip }, places, t, true) === null);
+function onlyKind(bar: BarRead, places: readonly Place[], t: number, n: number, k: Kind, first: number): boolean {
+  const and = (add: Bar): BarRead => usesOf((j) => bar[j] + add[j] + (bar[j] === 0 && add[j] > 0 ? first : 0));
+  return additions(n).every((add) => add[k] === n || pack(and(add), places, t, true) === null);
 }
 
 // ---- the one function ------------------------------------------------------------------------------------------------
@@ -254,11 +262,12 @@ export function settle(i: SettleIn): Settlement {
   const owedStill = i.debts.filter((_, at) => !(paid?.at ?? []).includes(at));
   const refused = !i.seenRule || owedStill.length === 0 ? [] : (packMost(left, owedStill.map((d) => placeOf(forms.filter((f) => takes(f, d.god))))) ?? { feats: [] }).feats.filter(sees);
 
-  const next = letGo.length < places.length ? pack(i.bar, places, letGo.length + 1, false) : null;
-  const missing = next === null ? emptyBar() : less(next.need, i.bar);
+  const first = i.first ?? 0;
+  const next = letGo.length < places.length ? pack(i.bar, places, letGo.length + 1, false, first) : null;
+  const missing = next === null ? emptyBar() : { ...usesOf((k) => yetOf(i.bar[k], next.need[k], first)) };
   const short = next === null ? 0 : next.short;
   const one = kindsOn(missing);
-  const kind = short > 0 && short <= COUNTER_REACH && one.length === 1 && onlyKind(i.bar, places, letGo.length + 1, short, one[0]!) ? one[0]! : null;
+  const kind = short > 0 && short <= COUNTER_REACH && one.length === 1 && onlyKind(i.bar, places, letGo.length + 1, short, one[0]!, first) ? one[0]! : null;
   return { letGo, seen, refused, missing, short, kind };
 }
 

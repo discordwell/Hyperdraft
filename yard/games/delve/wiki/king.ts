@@ -13,7 +13,7 @@ const KING_ID = act3FoeId("stowe");
 /**
  * The King's page, turn by turn (2026-12-22, as asked): the bucket that stops his mending once, at the top, where
  * every move said it and the page had it seventeen times; and no word of the move he keeps only for a fight saved
- * before that day.
+ * before that day. How his first hits come is the staff's (2026-12-23).
  */
 export function turnsOf(enemy: string): OwnPart[] {
   if (enemy !== KING_ID) return [];
@@ -32,6 +32,7 @@ export function turnsOf(enemy: string): OwnPart[] {
       place: "moves",
       lines: [
         MENDS_SAID,
+        "From turn 2 on the first hit of each move comes up through the block his staff has cracked, past your walls and your Guard. It does not if something of yours stands there.",
         ...opener.map((id, i) => `Turn ${i + 1}, ${said(id)}`),
         `From turn ${opener.length + 1} on, these ${then.order.length} in order, round and round:`,
         ...then.order.map(said),

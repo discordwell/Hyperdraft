@@ -12,6 +12,7 @@ import type { GameEvent } from "../../../packages/core/src/index.ts";
 import type { Beat, BedAt, PageKind } from "../../../packages/shell/src/game.ts";
 import type { Colour, FallEv, ToldOf, Was } from "../mechanics/types.ts";
 import { COLOURS, FALL } from "../mechanics/types.ts";
+import { HEAVY } from "../client/blow.ts";
 import type { BedId } from "./beds.ts";
 
 export const RUNGS = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9] as const;
@@ -28,30 +29,45 @@ export const ONES = [
   // The round
   "block", "strike.light", "strike.mid", "strike.heavy", "blow.light", "blow.heavy", "guard.holds", "guard.dies", "maren.light", "maren.heavy", "heal",
   // The hunt
-  "hunt.winds", "hunt.eats", "hunt.grows", "kin.comes", "stage.circles", "stage.hunts", "stage.frenzy", "second", "flee",
+  "hunt.winds", "hunt.comes", "hunt.eats", "hunt.grows", "kin.comes", "stage.circles", "stage.hunts", "stage.frenzy", "second", "flee",
   // A hunter's own rule: its quiet turn, one of its shoal gone, its ring drawn in, its tail, and it has had enough
   "hunt.rests", "hunt.fewer", "hunt.ring", "hunt.tail", "hunt.away",
-  // A boss's, each of which turns its fight but the last two: his sword breaks, her lamp goes out; her jaws shut on one, his arm brings him one
-  "boss.sword", "boss.dark", "boss.jaws", "boss.meal",
+  // A boss's, each of which turns its fight but the last two: his sword breaks, his pack goes mad, her lamp goes out; her jaws shut on one, his arm brings him one
+  "boss.sword", "boss.mad", "boss.dark", "boss.jaws", "boss.meal",
+  // Mother Holdfast's: an arm of hers takes hold and stays, and she lets go of one to close all of them
+  "boss.holds", "boss.closes",
   // The Bottom's: they smell what lies there, its arms draw back, a strike goes into the mud, and it goes up to breathe
   "hunt.smells", "hunt.arms", "hunt.mud", "hunt.air",
+  // One that has had enough for this turn: off in its own ink
+  "hunt.jets",
   // The run
-  "fight.start", "fight.won", "run.won", "run.lost", "shuffle", "card.gain", "card.better", "card.gone", "catch.in", "catch.out", "keepsake", "day", "act.down",
+  "fight.start", "fight.won", "run.won", "run.lost", "shuffle", "card.gain", "card.through", "card.better", "card.home", "card.gone", "catch.in", "catch.out", "keepsake", "day", "act.down",
   "ui.full",
 ] as const;
 export type One = (typeof ONES)[number];
+
+/** A hunter's end (client/ends.ts `heardAs`): the blow that fells it, the way its body goes, and what lies down at last, hard or softly. */
+export const ENDS = ["end.blow", "end.over", "end.slack", "end.apart", "end.folds", "end.sleeps", "end.up", "end.lands", "end.settles"] as const;
+export type EndSound = (typeof ENDS)[number];
 
 /** What a long chain turns into (chain.ts): drops that climb for ever, a scale in one breath, and the water rising. */
 export const GATHERS = ["spray.0", "spray.1", "spray.2", "spray.3", "spray.4", "run.1", "run.2", "run.3", "run.4", "wash.1", "wash.2", "wash.3", "wash.4", "wash.5"] as const;
 export type Gather = (typeof GATHERS)[number];
 
+/** Her own hand on the page (touch.ts says which is heard when): what it does to a thing, and the water a page moves as it turns. In the order a run asks for them, which is the order they are drawn in. */
+export const HANDS = [
+  "ui.over", "ui.press", "ui.go", "ui.turn", "ui.open", "ui.close", "ui.start", "ui.whale", "ui.hollis", "ui.pack", "ui.down", "ui.picture", "ui.lift", "ui.back",
+  "ui.refused", "ui.undo", "ui.end", "ui.up", "ui.put",
+] as const;
+export type Hand = (typeof HANDS)[number];
+
 export type Cue = Ladder | One;
-export type PelagicSound = `${Ladder}.${Rung}` | One | Gather;
+export type PelagicSound = `${Ladder}.${Rung}` | One | EndSound | Gather | Hand;
 
 export const rungOf = (l: Ladder, rung: Rung): PelagicSound => `${l}.${rung}`;
 const rungs = (some: readonly Rung[]): PelagicSound[] => LADDERS.flatMap((l) => some.map((r) => rungOf(l, r)));
 /** Every sound, what the first turns need first: the shell draws the takes in this order, for some seconds after the first press. */
-export const SOUNDS: readonly PelagicSound[] = [...rungs(RUNGS.slice(0, 3)), ...ONES, ...rungs(RUNGS.slice(3)), ...GATHERS];
+export const SOUNDS: readonly PelagicSound[] = [...HANDS, ...rungs(RUNGS.slice(0, 3)), ...ONES, ...ENDS, ...rungs(RUNGS.slice(3)), ...GATHERS];
 
 const LADDER_SET: ReadonlySet<string> = new Set(LADDERS);
 export const isLadder = (c: Cue): c is Ladder => LADDER_SET.has(c);
@@ -86,8 +102,8 @@ function cloud(e: Mech): One {
 /** One of hers that a foe killed breaks, where one that sinks for any other reason goes down quietly. */
 const sank = (e: Mech): Cue => (own(e)?.was?.side === "mine" && own(e)?.cause?.by === "foe" ? "guard.dies" : "sink");
 
-/** What Maren loses. The engine's `hit` on her and the fall's `reaches` tell the same blow, and are heard once. */
-const wounded = (n: number): One => (n >= 7 ? "maren.heavy" : "maren.light");
+/** What Maren loses. The engine's `hit` on her tells it, as it lands. */
+const wounded = (n: number): One => (n >= HEAVY ? "maren.heavy" : "maren.light");
 
 /** The sound of each of the fall's events, or "silent", a choice with its reason beside it. */
 export const FALL_CUES: { readonly [K in FallEv]: Cue | "silent" | ((e: Mech) => Cue) } = {
@@ -120,13 +136,17 @@ export const FALL_CUES: { readonly [K in FallEv]: Cue | "silent" | ((e: Mech) =>
   sounds: "sounds",
   spend: "spend",
   block: "block",
-  strike: (e) => `strike.${weightOf(e.n)}`,
+  // One of which nothing lands is stopped, as a guard stops a blow.
+  strike: (e) => (e.n > 0 ? `strike.${weightOf(e.n)}` : "guard.holds"),
   blow: (e) => (e.n >= 6 ? "blow.heavy" : "blow.light"),
   // A guard that dies of it is heard as it sinks.
   guard: "guard.holds",
-  reaches: (e) => wounded(e.n),
+  // Regression (2026-12-23): it tells the blow the engine's `hit` has told, a quarter of a second after it, and each blow on Maren was heard twice.
+  reaches: "silent",
   rise: "rise",
   "hunt-eats": "hunt.eats",
+  // It does nothing, and that is what is heard.
+  "no-eats": "silent",
   "hunt-grows": "hunt.grows",
   // A kin that waits does nothing, every round it waits.
   stays: "silent",
@@ -138,13 +158,16 @@ export const FALL_CUES: { readonly [K in FallEv]: Cue | "silent" | ((e: Mech) =>
   fewer: "hunt.fewer",
   away: "hunt.away",
   ring: "hunt.ring",
+  crowds: "hunt.smells",
   smells: "hunt.smells",
-  // What it finds it eats, and that is heard; finding too little it strikes, and that is.
-  finds: "silent",
   arms: "hunt.arms",
   // It stirs up mud and comes back with nothing.
   unfound: "hunt.mud",
   air: "hunt.air",
+  feeds: "hunt.eats",
+  curls: "hunt.rests",
+  slimes: "hunt.mud",
+  jets: "hunt.jets",
   wakes: "stage.hunts",
   swallowed: "hunt.eats",
   bitten: "hurt",
@@ -172,6 +195,12 @@ export const FALL_CUES: { readonly [K in FallEv]: Cue | "silent" | ((e: Mech) =>
   // Nothing lands, and nothing more comes of it.
   missed: "silent",
   most: "silent",
+  // Blood in the water is heard as the wound that sheds it, and one of the pack that finds none strikes nobody.
+  blood: "silent",
+  circles: "silent",
+  mad: "boss.mad",
+  clasp: "boss.holds",
+  "lets-go": "boss.closes",
 };
 
 // ---- the engine's events -------------------------------------------------------------------------------------------------
@@ -180,9 +209,10 @@ export const FALL_CUES: { readonly [K in FallEv]: Cue | "silent" | ((e: Mech) =>
 export const CUES: { readonly [K in GameEvent["e"]]: readonly [One] | "silent" | "picked" } = {
   cardMoved: "picked",
   shuffled: ["shuffle"],
-  cardGained: ["card.gain"],
-  cardRemoved: ["card.gone"],
-  cardUpgraded: ["card.better"],
+  // What she gets, pays and betters between two hunts is heard as it is seen to get there (client/homing.tsx).
+  cardGained: "silent",
+  cardRemoved: "silent",
+  cardUpgraded: "silent",
   handFull: ["ui.full"],
   hit: "picked",
   hp: "picked",
@@ -193,7 +223,7 @@ export const CUES: { readonly [K in GameEvent["e"]]: readonly [One] | "silent" |
   encounterEnded: "picked",
   runEnded: "picked",
   gold: "picked",
-  relic: ["keepsake"],
+  relic: "silent",
   turnStarted: ["turn.start"],
   day: ["day"],
   actStarted: ["act.down"],
@@ -270,22 +300,25 @@ export function cueOf(e: GameEvent): Cue | null {
     case "runEnded":
       return e.result === "won" ? "run.won" : "run.lost";
     case "gold":
-      return e.delta > 0 ? "catch.in" : e.delta < 0 ? "catch.out" : null;
+      return e.delta > 0 ? "catch.in" : null;
     default:
       return null;
   }
 }
 
-/** The moments no event tells: her turn is over as the hunt sets out, a foe draws back before it strikes, and a tail comes over before it hits. */
-const OF_BEATS: Readonly<Record<string, One>> = { hunt: "turn.hunt", wind: "hunt.winds", rake: "hunt.tail" };
+/** The moments no event tells (a strike as it draws back and comes is asked for with its beat: client/blow.ts): her turn is over as the hunt sets out, and a tail comes over before it hits. */
+const OF_BEATS: Readonly<Record<string, One>> = { hunt: "turn.hunt", rake: "hunt.tail" };
 export const cueOfBeat = (b: Beat): One | null => (b.beat === "own" && Object.hasOwn(OF_BEATS, b.move) ? OF_BEATS[b.move]! : null);
 
 // ---- the beds ------------------------------------------------------------------------------------------------------------
 
 const DEPTH = { 1: { calm: "blue", fight: "blue-fight", boss: "broadbill" }, 2: { calm: "sparks", fight: "sparks-fight", boss: "glim" }, 3: { calm: "bottom", fight: "bottom-fight", boss: "carmine" } } as const satisfies Record<number, Record<"calm" | "fight" | "boss", BedId>>;
 
+/** The beds of the bosses who share a depth with its first, by the enemy's key. */
+const OTHER: Readonly<Record<string, BedId>> = { hunter_boss_1b: "gloves", hunter_boss_2b: "holdfast" };
+
 /** The water at the depth the run stands at: calm between fights, tenser in one, and each boss's own. Before a run, the top's. */
 export function bedFor(page: PageKind, at: BedAt): BedId {
   const d = DEPTH[at.act === 2 || at.act === 3 ? at.act : 1];
-  return page !== "fight" ? d.calm : at.boss ? d.boss : d.fight;
+  return page !== "fight" ? d.calm : at.boss ? (OTHER[at.who ?? ""] ?? d.boss) : d.fight;
 }

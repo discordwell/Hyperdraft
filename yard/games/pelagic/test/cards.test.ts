@@ -622,13 +622,18 @@ const CARDS: Readonly<Record<string, Rows>> = {
     practised: [[{ floor: ["ventworm+", "fry"], hand: ["scraps"] }, (w) => w.cast("scraps").end(), { dealt: 6, food: 1, floor: ["ventworm 1/4", "fry 3/3"] }]],
   },
   "vent-skate": {
-    // When you Vent 2 or more at once, a 2/2 pup joins.
+    // When you Vent, a 2/2 pup joins. (Boil Up Vents 1, twice.)
     plain: [
       [{ floor: ["vent-skate", "eelpout"], hand: ["let-go"], food: 2 }, (w) => w.cast("let-go", { name: ["eelpout"] }), { floor: ["vent-skate 1/4", "pup 2/2"] }],
-      [{ floor: ["vent-skate"], hand: ["boil-up"] }, (w) => w.cast("boil-up"), { floor: ["vent-skate 1/4"] }],
+      [{ floor: ["vent-skate"], hand: ["boil-up"] }, (w) => w.cast("boil-up"), { floor: ["vent-skate 1/4", "pup 2/2", "pup 2/2"] }],
+      // With no food it is no Vent.
+      [{ floor: ["vent-skate", "giant-tube-worm"] }, (w) => w.end(), { floor: ["vent-skate 1/4", "giant-tube-worm 0/4"] }],
     ],
-    // When you Vent 2 or more at once, a pup joins, as big as the food burned.
-    practised: [[{ floor: ["vent-skate+", "eelpout+^1"], hand: ["let-go"], food: 2 }, (w) => w.cast("let-go", { name: ["eelpout"] }), { floor: ["vent-skate 1/4", "pup 3/3"] }]],
+    // When you Vent, a pup joins, as big as the food burned, at least 2/2.
+    practised: [
+      [{ floor: ["vent-skate+", "eelpout+^1"], hand: ["let-go"], food: 2 }, (w) => w.cast("let-go", { name: ["eelpout"] }), { floor: ["vent-skate 1/4", "pup 3/3"] }],
+      [{ floor: ["vent-skate+"], hand: ["boil-up"] }, (w) => w.cast("boil-up"), { floor: ["vent-skate 1/4", "pup 2/2", "pup 2/2"] }],
+    ],
   },
   cannonball: {
     // Sink a follower, and two fry join. The hunter takes damage equal to its power.
@@ -685,18 +690,16 @@ const CARDS: Readonly<Record<string, Rows>> = {
     practised: [[{ floor: ["trench-amphipod+"], hand: ["nodule-field", "source-glow"] }, (w) => w.cast("nodule-field").cast("source-glow"), { floor: ["trench-amphipod 10/3"] }]],
   },
   spout: {
-    // Drop 1 food, then Vent 2. If that was the last of the food, draw a card.
+    // Drop 1 food, then Vent 2. Draw a card.
     plain: [
       [{ hand: ["spout"] }, (w) => w.cast("spout"), { dealt: 3, food: 0, hand: HAND(1) }],
       [{ hand: ["spout"], food: 1 }, (w) => w.cast("spout"), { dealt: 6, food: 0, hand: HAND(1) }],
-      [{ hand: ["spout"], food: 2 }, (w) => w.cast("spout"), { dealt: 6, food: 1, hand: [] }],
-      // What a Scale Worm puts back comes after.
-      [{ floor: ["scale-worm"], hand: ["spout"], food: 1 }, (w) => w.cast("spout"), { food: 2, hand: HAND(1) }],
+      [{ hand: ["spout"], food: 2 }, (w) => w.cast("spout"), { dealt: 6, food: 1, hand: HAND(1) }],
     ],
-    // Drop 1 food, then Vent 2, and 2 more for each time you Vented before it this turn. If that was the last of the food, draw a card. (Boil Up Vents twice and leaves the food as it was.)
+    // Drop 1 food, then Vent 2, and 2 more for each time you Vented before it this turn. Draw a card. (Boil Up Vents twice and leaves the food as it was.)
     practised: [
       [{ hand: ["boil-up", "spout+"], food: 5 }, (w) => w.cast("boil-up").cast("spout+"), { dealt: 6 + 18, food: 0, hand: HAND(1) }],
-      [{ hand: ["spout+"], food: 6 }, (w) => w.cast("spout+"), { dealt: 6, food: 5, hand: [] }],
+      [{ hand: ["spout+"], food: 6 }, (w) => w.cast("spout+"), { dealt: 6, food: 5, hand: HAND(1) }],
     ],
   },
   jet: {
@@ -736,8 +739,6 @@ const CARDS: Readonly<Record<string, Rows>> = {
     plain: [
       [{ hand: ["hot-plume"], food: 7, kin: ["kin-squid-1", "kin-thread-1"] }, (w) => w.cast("hot-plume"), { dealt: 21, kin: ["kin-thread-1 1/1"], food: 2 }],
       [{ hand: ["hot-plume"], food: 150, health: 1000 }, (w) => w.cast("hot-plume"), { dealt: 450, food: 0 }],
-      // The Kettle's first Vent burns 1 more than there is.
-      [{ hand: ["hot-plume"], food: 7, keepsakes: ["kettle"] }, (w) => w.cast("hot-plume"), { dealt: 24, food: 0 }],
     ],
     // Vent the whole fall. Each kin takes 1 for each food burned.
     practised: [[{ hand: ["hot-plume+"], food: 2, kin: ["kin-squid-1", "kin-thread-1"] }, (w) => w.cast("hot-plume+"), { dealt: 6, kin: ["kin-thread-1 1/1"], food: 2 }]],
@@ -836,14 +837,14 @@ const CARDS: Readonly<Record<string, Rows>> = {
     practised: [[{ floor: ["giant-larvacean", "wreckfish", "giant-larvacean"], hand: ["argonaut+"] }, (w) => w.cast("argonaut+"), { floor: ["wreckfish 4/4", "argonaut 2/3", "giant-larvacean 1/2", "giant-larvacean 1/2"], food: 6 }]],
   },
   "king-crab": {
-    // When a follower sinks, the hunter takes damage equal to its power, at least 2. (And the cannonball's.)
+    // When a follower sinks, the hunter takes damage equal to that one's power, at least 2. (And the cannonball's.)
     plain: [
       [{ floor: ["king-crab", "wreckfish"], hand: ["let-go"] }, (w) => w.cast("let-go", { name: ["wreckfish"] }), { dealt: 4 + 4 }],
       [{ floor: ["king-crab", "fry"], hand: ["let-go"] }, (w) => w.cast("let-go", { name: ["fry"] }), { dealt: 1 + 2 }],
       // Regression (the player of the bones, 2026-12-22): several sunk by one card, itself the last, and it heard only itself.
       [{ floor: ["king-crab", "wreckfish", "rockfish"], hand: ["down-they-go"] }, (w) => w.cast("down-they-go", { name: ["wreckfish", "rockfish", "king-crab"] }), { floor: [], dealt: 4 + 2 + 2 + 3 * 3 }],
     ],
-    // When anything sinks, on either side, the hunter takes damage equal to its power, at least 2.
+    // When anything sinks, on either side, the hunter takes damage equal to that one's power, at least 2.
     practised: [[{ floor: ["king-crab+"], hand: ["nip"], kin: ["kin-squid-1"] }, (w) => w.cast("nip", { at: "kin-squid-1" }), { dealt: 2 }]],
   },
   "sea-pigs": {
@@ -929,11 +930,11 @@ const CARDS: Readonly<Record<string, Rows>> = {
       [{ hand: ["change-colour"] }, (w) => w.cast("change-colour"), { paid: -1, spent: ["change-colour"] }],
       [{ hand: ["change-colour", "nip"], deck: ["krill"] }, (w) => w.ink("nip:g").cast("change-colour"), { paid: -2, hand: ["krill"] }],
     ],
-    // Gain 1 mana of any colour, or 2 if you inked this turn. When you ink, this comes back to your hand. (From the spent pile, and where it is the ink itself.)
+    // Gain 1 mana of any colour, or 2 if you inked this turn. When you ink with other cards, this comes back to your hand. (From the spent pile; not where it is of the ink itself, alone or beside others.)
     practised: [
       [{ hand: ["change-colour+", "nip"] }, (w) => w.cast("change-colour+").ink("nip:g"), { paid: -1, hand: ["change-colour+"], spent: ["nip"] }],
       [{ hand: ["change-colour+", "nip"] }, (w) => w.cast("change-colour+").ink("nip:g").cast("change-colour+"), { paid: -1 - 2 }],
-      [{ hand: ["change-colour+"] }, (w) => w.ink("change-colour+:h"), { dealt: 1, hand: ["change-colour+"], spent: [] }],
+      [{ hand: ["change-colour+"] }, (w) => w.ink("change-colour+:h"), { dealt: 1, hand: [], spent: ["change-colour+"] }],
     ],
   },
   grab: {
@@ -1530,7 +1531,7 @@ const CARDS: Readonly<Record<string, Rows>> = {
       // Two whales do not send each other round for ever. The old one joins first, and has the larvacean leave; it has left once then, and is not sent again.
       [{ floor: ["beaked-whale", "giant-larvacean"], hand: ["beaked-whale"] }, (w) => w.cast("beaked-whale"), { food: 3 }],
     ],
-    // Young 4. The first time it joins each turn and each time it strikes, every other follower leaves and joins again, with all it has grown.
+    // Young 4. The first time it joins and the first time it strikes each turn, every other follower leaves and joins again, with all it has grown.
     practised: [
       [{ floor: ["wreckfish^2", "beaked-whale+"] }, (w) => w.end([["beaked-whale", "s"]]), { food: 2, dealt: 5 }],
       // Those that were told to strike beside it still do, once, whichever joined first; and a guard still guards.

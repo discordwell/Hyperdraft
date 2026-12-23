@@ -136,6 +136,13 @@ function doctor(kit: Kit) {
     hand.rotation.set(0, .94 * (1 - a) * (1 - lift), -.84 * (1 - a) - lift * .75);
     finger.rotation.z = (.6 - lift * 1.84) * (1 - a);
     bag.rotation.z = .045 * (1 + sin(t * 2)) + .18 * a - .08 * h;
+    // Writing a full slip down (2026-12-23; mechanics/cage/foes/scp_049.ts): his beak over it, his finger along its lines.
+    const writes = kit.wears('writes', t);
+    head.rotation.x += .3 * writes;
+    head.rotation.y += -.12 * writes;
+    hand.position.x += (-7 + 4.5 * sin(t * 9)) * writes;
+    hand.position.y += (9 + 1.6 * sin(t * 23) - 5 * (.5 + .5 * sin(t * 1.4))) * writes;
+    hand.rotation.z += .5 * writes;
   });
   const upper = span(kit, body, shoulder, elbow), lower = span(kit, body, elbow, hand);
   upper.ball(cloth, 0, 10, 0, 6, 15, 6);

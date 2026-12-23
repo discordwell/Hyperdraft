@@ -1,0 +1,41 @@
+/** The pictures of the introduction and the door: the same balloons, slips and weather as on the street. */
+import type { CSSProperties } from 'react';
+import type { Deck } from '../../types';
+import { picture } from './art';
+import { Coin, Fitted, Slip, Weather, minus } from './signs';
+
+export const Door = () => (
+  <div className="fi-door" style={{ '--wide': `url(${picture('street-desk3')})`, '--tall': `url(${picture('street-phone3')})` } as CSSProperties}>
+    <Fitted name="charging-bull" debt={3} /><Fitted name="bear-cub" /><Fitted name="loan-shark" debt={2} />
+  </div>
+);
+
+export const DeckBalloon = ({ deck }: { deck: Deck }) => <span className="fi-deck"><Fitted name={deck.art ?? 'balloon'} debt={1} /></span>;
+
+export const BorrowScreen = () => (
+  <div className="fi-screen" style={{ backgroundImage: `url(${picture('street-desk0')})` }}>
+    {[0, 1, 3].map((debt) => (
+      <div key={debt} className="fi-stage" data-debt={debt}>
+        <Fitted name="charging-bull" debt={debt} />
+        <span className="fi-row">
+          <span className="fi-pin"><Fitted name="pin" /><b>{5 + debt}</b></span>
+          <span className="fi-credit">{[0, 1, 2].map((i) => <Slip key={i} open={i >= debt} />)}</span>
+          <span className="fi-patch"><b>5</b></span>
+        </span>
+        {debt > 0 && <span className="fi-stage-cash"><Coin>+{debt}</Coin></span>}
+      </div>
+    ))}
+  </div>
+);
+
+export const BillScreen = () => (
+  <div className="fi-screen fi-days" style={{ backgroundImage: `url(${picture('street-desk2')})` }}>
+    {[0, 1, 2, 3].map((rate) => (
+      <div key={rate} className="fi-flag" data-today={rate === 1 ? '' : undefined}>
+        <span className="fi-flag-cloth"><Weather rate={rate} /><b>{rate}</b></span>
+        <span className="fi-flag-slips">{rate > 0 && <span className="fi-pays"><Slip>{minus(-3 * rate)}</Slip></span>}</span>
+      </div>
+    ))}
+    <div className="fi-owing"><Fitted name="charging-bull" debt={3} /><span className="fi-credit"><Slip /><Slip /><Slip /></span></div>
+  </div>
+);

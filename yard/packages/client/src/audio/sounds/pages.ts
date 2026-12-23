@@ -117,6 +117,7 @@ export const PAGES = {
     paper(s, 0.2, 0.2, 1500, 800, 0.3);
   }),
   // Another act begins.
+  // The low note under ACT.
   "act.card": fx(4200, -3, (s) => {
     const hall = room(s, { long: 2.2, wet: 0.7, bright: 1200, near: 0.03 });
     push(hall, 0, 88, 34, 0.5, 1.1);
@@ -125,11 +126,11 @@ export const PAGES = {
     bass(hall, 0.9, 65.4, 2.4, 0.5);
     for (const [i, f] of [220, 261.6, 329.6, 493.9].entries()) vibe(hall, 0.95 + i * 0.09, f, 2.6, 0.19 - i * 0.02);
   }, 1),
-  // The telephone on his desk, twice as they rang then.
-  "phone.ring": fx(2500, -11, (s) => {
+  // The telephone on his desk: 400 ms of it, 600 of nothing, 400 again.
+  "phone.ring": fx(1900, -8, (s) => {
     const r = office(s, 0.4);
-    rings(r, 0, 0.72, 1);
-    rings(r, 1.02, 0.72, 1);
+    rings(r, 0, 0.4, 1);
+    rings(r, 1, 0.4, 1);
   }, 2),
   "phone.up": fx(420, -14, (s) => {
     metal(s, 0, 900, 0.08, 0.9);

@@ -289,7 +289,7 @@ const standingIn = (state: GameState): number[] => {
 const endOf = (payload: string, cards: number): TurnEnd => {
   const p = parsePayload(payload);
   if (p === null) return cards === 0 ? "stay" : "ride";
-  return p.t === "ride" ? (cards === 0 ? "stay" : "ride") : p.t;
+  return p.t === "ride" ? (cards === 0 ? "stay" : "ride") : p.t === "thing" ? "land" : p.t;
 };
 
 // ---- a fight's start --------------------------------------------------------------------------------------------------

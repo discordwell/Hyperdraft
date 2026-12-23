@@ -166,8 +166,7 @@ export function glaze(art: Cartoon, width: number, height: number, o: Glazing = 
       const s = art.shapes[id[p]];
       key[p] = id[p] * 8192;
       if (!s.cut) continue;
-      const X = x / sx + vx;
-      key[p] += 1 + (s.cut(s.mirrored ? art.w - X : X, y / sy + vy) & 8191);
+      key[p] += 1 + (s.cut(x / sx + vx, y / sy + vy) & 8191);
     }
   }
   // Lead runs wherever two pieces meet, thinner inside one shape.
@@ -259,14 +258,9 @@ export function glaze(art: Cartoon, width: number, height: number, o: Glazing = 
   }
   for (const m of art.marks) {
     gx.globalAlpha = m.a;
-    if (m.w === undefined) {
-      gx.fillStyle = m.col;
-      gx.fill(new Path2D(m.d));
-    } else {
-      gx.strokeStyle = m.col;
-      gx.lineWidth = m.w;
-      gx.stroke(new Path2D(m.d));
-    }
+    gx.strokeStyle = m.col;
+    gx.lineWidth = m.w;
+    gx.stroke(new Path2D(m.d));
   }
 
   // Lit, with a breath of its own light over the lead; and the same glass with no day behind it.
