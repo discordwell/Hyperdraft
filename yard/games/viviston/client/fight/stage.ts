@@ -877,7 +877,9 @@ export class Stage {
     const box = verb === "move" ? (thingOf(v, to)?.home ?? null) : null, covers = box !== null && this.legalFor(this.grab?.by ?? m.who).some((q) => q.verb === "put" && q.to === `r${box}`);
     const p = this.p(to), r = covers ? 40 * z : isWound(to) ? 78 * z : handOf(v, to) !== undefined ? 48 * z : this.radius(to) + 26 * z, twin = this.legalFor(this.grab?.by ?? m.who).filter((q) => q.to === to);
     // The middle of a ship always means to hold it, and the middle of a hand to take over what that one holds; whatever else can be done has a place of its own beside it (asked for so by the lead, 2026-12-22).
-    const i = twin.sort((a, b) => FIRST.indexOf(a.verb) - FIRST.indexOf(b.verb)).findIndex((q) => q.key === m.key);
+    // Of a hand whose gift is for a hand it is the middle that holds: put on that hand, as its sentence says, it took over what was in it (asked for so, 2026-12-23).
+    const up = handOf(v, this.grab?.by ?? m.who), gives = up !== undefined && this.o.rules.forHand(up), order = (q: Move): number => (gives && q.verb === "pass" ? FIRST.length : FIRST.indexOf(q.verb));
+    const i = twin.sort((a, b) => order(a) - order(b)).findIndex((q) => q.key === m.key);
     if (!this.flung(m) && (i <= 0 || twin.every((q) => q.verb === verb))) return { ...p, r };
     const own = 42 * z, far = r + own * 0.7, others = [...v.foes, ...v.things.filter((q) => q.home === null), ...v.arms].flatMap((q) => (q.id === to || q.id === this.grab?.hand || q.id === this.grab?.id ? [] : [this.p(q.id)]));
     const sides = [1, -1].map((side) => ({ x: p.x + side * (far + Math.floor(Math.max(0, i - 1) / 2) * 2 * own), y: p.y })).filter((q) => q.x > own && q.x < this.w - own);
