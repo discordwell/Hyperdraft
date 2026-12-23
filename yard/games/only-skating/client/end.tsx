@@ -222,7 +222,7 @@ function WonPage(props: { readonly o: SkateObs; readonly best: Best | null; read
   const tally = o.tally ?? null;
   const cards = o.run.deck.length;
   // What she says is of the run as it ended: it stands while the page does.
-  const [says] = useState(() => wheelsSays({ board: board?.id ?? null, wall: store.dealsNow()?.wall ?? [], tally, best, cards, parts: o.run.relics.length, hp: o.run.hp, maxHp: o.run.maxHp }));
+  const [says] = useState(() => wheelsSays({ board: board?.id ?? null, wall: store.dealsNow()?.wall ?? [], tally, best, cards, hp: o.run.hp, maxHp: o.run.maxHp }));
   useState(() => board !== null && keep(board.id, { deals: best?.deals ?? 0, on: best?.on ?? "", cards, kind: mostly(tally)?.kind ?? null }));
   const tall = phone ? 82 : 170;
   const title = (

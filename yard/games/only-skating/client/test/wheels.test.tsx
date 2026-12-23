@@ -10,7 +10,7 @@ import { keptRead, spelled, wheelsSays, wonWords } from "../wheels.ts";
 const wall = (won: readonly string[] = []) => dealsOf(game).map((deal) => ({ deal, won: won.includes(deal.id) ? 1 : 0, tried: false, seen: true }));
 const all = dealsOf(game).map((d) => d.id);
 const tally = (did: Partial<Record<"spin" | "grind" | "hands" | "flip", number>>, turn = 3, first = 0) => ({ did: { spin: 0, grind: 0, hands: 0, flip: 0, ...did }, turn, first });
-const run = (r: Partial<WonRun> = {}): WonRun => ({ board: null, wall: wall(), tally: tally({ spin: 20, grind: 20 }), best: { deals: 900, on: "The Receiver", of: 5000 }, cards: 18, parts: 7, hp: 20, maxHp: 70, ...r });
+const run = (r: Partial<WonRun> = {}): WonRun => ({ board: null, wall: wall(), tally: tally({ spin: 20, grind: 20 }), best: { deals: 900, on: "The Receiver", of: 5000 }, cards: 18, hp: 20, maxHp: 70, ...r });
 
 describe("what Wheels says over the three", () => {
   it.each([
@@ -18,6 +18,8 @@ describe("what Wheels says over the three", () => {
     [{ best: { deals: 1_023_000, on: "The Receiver", of: 5000 } }, "The Receiver had 5,000. You landed 1,023,000. Let's see that twice.", "encore"],
     [{ tally: tally({ grind: 31, flip: 9 }) }, "31 of your 40 tricks were grinds. He noticed.", "no"],
     [{ tally: tally({ spin: 9 }, 3, 6) }, "Six of them never got a turn. Hold it.", "hold-it"],
+    [{ cards: 9 }, "You won that with nine cards. Here's sixty.", "everything-must-go"],
+    [{ cards: 30 }, "Thirty cards you lugged round out there. Here's ten.", "the-same-ten"],
     [{ hp: 64 }, "64 health left over. Here's four hundred. Use it.", "all-the-skin"],
     [{}, "Take one. It never ends well.", null],
   ] as const)("is of the run: %j", (r, line, meant) => {

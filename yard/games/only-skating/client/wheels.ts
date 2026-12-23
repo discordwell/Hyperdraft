@@ -16,7 +16,6 @@ export type WonRun = {
   readonly tally: RunTally | null;
   readonly best: Best | null;
   readonly cards: number;
-  readonly parts: number;
   readonly hp: number;
   readonly maxHp: number;
 };
@@ -42,7 +41,6 @@ const SAW: readonly { readonly board: string; readonly says: (r: WonRun) => stri
   { board: "encore", says: ({ best }) => (best !== null && best.of > 0 && best.on !== "" && best.deals >= best.of * 5 ? `${best.on} had ${num(best.of)}. You landed ${num(best.deals)}. Let's see that twice.` : null) },
   { board: "no", says: ({ tally }) => { const m = mostly(tally); return m === null ? null : `${m.n} of your ${m.of} tricks were ${KIND_NAME[m.kind].many}. He noticed.`; } },
   { board: "hold-it", says: ({ tally }) => (tally !== null && tally.first >= 4 ? `${capitalize(spelled(tally.first))} of them never got a turn. Hold it.` : null) },
-  { board: "pick-three", says: ({ parts }) => (parts >= 12 ? `${capitalize(spelled(parts))} parts on that thing. Pick three.` : null) },
   { board: "the-same-ten", says: ({ cards }) => (cards >= 24 ? `${capitalize(spelled(cards))} cards you lugged round out there. Here's ten.` : null) },
   { board: "all-the-skin", says: ({ hp, maxHp }) => (hp * 10 >= maxHp * 8 ? `${hp} health left over. Here's four hundred. Use it.` : null) },
 ];
