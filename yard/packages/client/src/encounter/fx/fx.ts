@@ -697,6 +697,12 @@ export class EncounterFx {
         const out = (req.blocked ? 1 : -1) * chest.side * (chest.w * 0.35 + size * 0.45);
         const row = req.nth === 0 ? { x: 0, y: 0 } : { x: -chest.side * 0.75 * size * (req.nth % 3), y: -0.8 * size * Math.floor(req.nth / 3) };
         const at = { x: Math.min(this.page.w - size, Math.max(size, chest.x + out + row.x)), y: Math.max(size, chest.y + row.y) };
+        // Never over what another of them is about to do: under it.
+        const wide = 0.3 * size * String(req.n).length;
+        for (const e of this.enc?.enemies ?? []) {
+          const says = e.uid === who ? null : this.locate(`[data-intent-of="${e.uid}"]`);
+          if (says !== null && at.x + wide > says.x && at.x - wide < says.x + says.w && at.y - LOSS.rise + size / 2 > says.y && at.y - LOSS.rise - size / 2 < says.y + says.h) at.y = says.y + says.h + LOSS.rise + size / 2 + 4;
+        }
         this.items.push({ kind: "loss", id: this.id("loss"), n: req.n, size, blocked: req.blocked, his, at, from: t0, until: t0 + LOSS.up + LOSS.stays + LOSS.goes });
         return;
       }

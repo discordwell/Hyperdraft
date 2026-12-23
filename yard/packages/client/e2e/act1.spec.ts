@@ -157,14 +157,12 @@ async function wholeRun(page: Page, runSeed: number, difficulty: Difficulty, pla
   if (steps === most) return { result: "stopped", steps, screens };
   const end = mirror.obs().screen;
   expect(end.view, `${label} reached the end of the run`).toBe("over");
-  if (end.view === "over" && end.result === "lost") {
-    await expect(page.locator("body")).toHaveAttribute("data-screen", "room9");
-    await capture("room9");
-    await page.locator("[data-control=statement]").click();
-  }
-  await expect(page.locator("body")).toHaveAttribute("data-screen", "over");
-  await capture("over");
-  await check(page, mirror, errors, `${label} on the summary`, false);
+  // A lost run ends in Room 9, and there only.
+  const lost = end.view === "over" && end.result === "lost";
+  const last = lost ? "room9" : "over";
+  await expect(page.locator("body")).toHaveAttribute("data-screen", last);
+  await capture(last);
+  await check(page, mirror, errors, `${label} on its last page`, lost);
   await collectRows(page);
   return { result: end.view === "over" ? end.result : "?", steps, screens };
 }
@@ -200,7 +198,7 @@ test("an Act 1 run that ends in a death, every action clicked", async ({ page })
   const run = await wholeRun(page, s, "hard", DEATH_PLAN, "death");
   console.log(`death run: seed ${s} Hard, ${run.steps} actions, screens ${[...run.screens].join(" ")}`);
   expect(run.result).toBe("lost");
-  for (const k of ["encounter", "board", "reward", "room9", "over"]) expect(run.screens, `screen ${k} was shown`).toContain(k);
+  for (const k of ["encounter", "board", "reward", "room9"]) expect(run.screens, `screen ${k} was shown`).toContain(k);
 });
 
 test("every executable example, its script clicked", async ({ page }) => {
