@@ -47,16 +47,16 @@ def choices(d: Duel, seat: int, rng: random.Random, mind: Mind, out_of_time: Opt
     that leaves a way not to have lost next turn to what lies open, if there is one."""
     if d.active != seat or not mind.sees:
         return weigh(d, seat, rng, mind, out_of_time)
-    line, looked = win.winning(d, mind.sees)
+    line, looked = win.winning(d, mind.sees, out_of_time)
     if line is not None:
         return [line[0]]
     ranked = weigh(d, seat, rng, replace(mind, tries=max(mind.tries // 3, mind.tries - looked // 5)), out_of_time)
-    if win.leaves_out(d, ranked[0], mind.sees):
+    if win.leaves_out(d, ranked[0], mind.sees, out_of_time):
         return ranked
-    way = win.escape(d, mind.sees)
+    way = win.escape(d, mind.sees, out_of_time)
     if way is None:
         return ranked
-    better = next((m for m in ranked[1:4] if win.leaves_out(d, m, mind.sees // 4)), way[0] if way else END)
+    better = next((m for m in ranked[1:4] if win.leaves_out(d, m, mind.sees // 4, out_of_time)), way[0] if way else END)
     return [better] + [m for m in ranked if m != better]
 
 

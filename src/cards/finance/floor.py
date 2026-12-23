@@ -8,7 +8,7 @@ from __future__ import annotations
 from typing import Callable, Optional
 
 from src.engine.finance_core import (
-    CARDS, DEFAULTS, FAST, FIXTURE, FLOOR_MOST, GEAR, HIDDEN, INSURED, ONE_DAY, ORDER, SLIPS, TRADER, TRAMPLES, Ask, Card, Floor, Piece,
+    CARDS, DEFAULTS, FAST, FIXTURE, FLOOR_MOST, GEAR, HIDDEN, INSURED, LEAVE, ONE_DAY, ORDER, SLIPS, TRADER, TRAMPLES, Ask, Card, Floor, Piece,
     ready_again,
 )
 
@@ -90,11 +90,19 @@ _trader("Night Owl", 3, 2, 3, 2, "When it comes, draw a card.", play=_draws())
 
 
 def _groundhog(f, me, aims):
-    f.tape[f.day + 1] = f.tape[f.day]
-    f.tell("tape", day=f.day + 2, rate=f.tape[f.day])
+    if aims != LEAVE:
+        f.tape[f.day + 1] = f.tape[f.day]
+        f.tell("tape", day=f.day + 2, rate=f.tape[f.day])
 
 
-_trader("Groundhog", 2, 2, 2, 1, "When it comes, tomorrow's Rate becomes the same as today's.", play=_groundhog)
+def _tomorrow(f, seat):
+    held = f.copy()
+    held.tape[f.day + 1] = f.tape[f.day]
+    return f"Rate {held.rate(seat, f.day + 1)} tomorrow", f"leave the Rate at {f.rate(seat, f.day + 1)}"
+
+
+_trader("Groundhog", 2, 2, 2, 1, "When it comes, you may make tomorrow's Rate the same as today's.", play=_groundhog,
+        aim=lambda f, seat: [(), LEAVE] if f.tape[f.day + 1] != f.tape[f.day] else _nobody, ways=_tomorrow)
 
 _order("Foreclose", 1, "Destroy a Trader with 3 or more Debt.", _destroy, aim=_aim("any", lambda f, p: p.debt >= 3))
 
@@ -665,18 +673,18 @@ _hidden("Poison Pill", 1, "When they attack: each attacker gets 3 Debt, and no C
 
 DECKS: dict[str, dict[str, int]] = {
     "Bull Run": {"Day Trader": 2, "Bull Calf": 2, "Dove": 2, "Stag": 2, "Golden Calf": 2, "Charging Bull": 2, "Unicorn": 2,
-                 "Groundhog": 2, "To the Moon": 2, "Rocket Boots": 2, "Golden Parachute": 1, "Merger": 2,
-                 "Bailout": 2, "Buyout": 2, "Umbrella": 1, "Too Big to Fail": 2},
+                 "Groundhog": 2, "To the Moon": 2, "Rocket Boots": 2, "Golden Parachute": 2, "Merger": 2,
+                 "Bailout": 2, "Buyout": 2, "Umbrella": 1, "Too Big to Fail": 1},
     "Bear Raid": {"Bear Cub": 2, "Weasel": 2, "Hedgehog": 2, "Bloodhound": 2, "Grizzly": 2, "Black Swan": 2, "Toxic Loan": 2,
-                  "Margin Call": 2, "Downgrade": 2, "Rate Hike": 2, "Compound Interest": 1, "Night Owl": 1, "Bear Market": 2, "Foreclose": 2,
+                  "Margin Call": 2, "Downgrade": 1, "Rate Hike": 2, "Compound Interest": 1, "Night Owl": 2, "Bear Market": 2, "Foreclose": 2,
                   "Short Sale": 2, "Forced Sale": 2},
-    "Old Money": {"Squirrel": 2, "Hedgehog": 1, "Cash Cow": 2, "Golden Goose": 2, "Fat Cat": 2, "Hawk": 2, "Landlord": 2,
-                  "Elephant": 2, "Piggy Bank": 2, "Trust Fund": 2, "Monopoly": 1, "Dividend": 2, "Hot Tip": 2, "Short Sale": 2,
+    "Old Money": {"Squirrel": 2, "Hedgehog": 1, "Night Owl": 1, "Cash Cow": 2, "Golden Goose": 2, "Fat Cat": 2, "Hawk": 2, "Landlord": 2,
+                  "Elephant": 2, "Piggy Bank": 1, "Trust Fund": 2, "Monopoly": 1, "Dividend": 2, "Hot Tip": 2, "Short Sale": 2,
                   "Forced Sale": 2, "Crash": 2},
-    "Vulture Fund": {"Cockroach": 2, "Lemmings": 2, "Vulture": 2, "Hyena": 2, "Magpie": 2, "Zombie Company": 2,
-                     "Phoenix": 2, "Night Owl": 2, "Dead Cat Bounce": 2, "Default": 2, "Chapter Eleven": 2, "Estate Sale": 2,
+    "Vulture Fund": {"Cockroach": 2, "Hedgehog": 1, "Lemmings": 2, "Vulture": 2, "Hyena": 2, "Magpie": 2, "Zombie Company": 2,
+                     "Phoenix": 1, "Night Owl": 2, "Dead Cat Bounce": 2, "Default": 2, "Chapter Eleven": 2, "Estate Sale": 2,
                      "Crash": 2, "Short Sale": 2, "Forced Sale": 2},
-    "Quick Money": {"Hare": 2, "Grasshopper": 2, "Hummingbird": 2, "Fox": 2, "Lone Wolf": 2, "Cheetah": 2, "Overdraft": 2,
+    "Quick Money": {"Hare": 2, "Day Trader": 1, "Grasshopper": 2, "Hummingbird": 2, "Fox": 2, "Lone Wolf": 2, "Cheetah": 1, "Overdraft": 2,
                     "After Hours": 2, "Bluff": 2, "Hot Tip": 2, "Stock Split": 2, "Ticker": 2, "Short Sale": 2, "Pump and Dump": 2,
                     "Umbrella": 2},
     "The Deep End": {"Pilot Fish": 2, "Anglerfish": 2, "Jellyfish": 2, "Loan Shark": 2, "Pike": 2, "Crocodile": 2, "Whale": 2,
