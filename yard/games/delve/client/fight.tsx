@@ -186,12 +186,13 @@ const sum = (ns: readonly number[]): number => ns.reduce((a, b) => a + b, 0);
 
 /**
  * Wren's lights at the left of her plate's second row on a phone, as on a desk, and what her next turn finds of her at its
- * right. Regression (2026-12-23, at 844 by 390): the chip stood at the end of her health's row, over the red "→ 0".
+ * right. Regression (2026-12-23, at 844 by 390): the chip stood at the end of her health's row, over the red "→ 0". It
+ * takes no press, so it is hidden from a finger's reading, as a foe's line is: her column lists it.
  */
 function WrenLine(props: { readonly chips: readonly StatusChipModel[]; readonly plate: Rect }) {
   const arrived = useArrived(HERO), quietNames = useQuietNames(true), labels = useSnap().shell.settings.labels;
   return (
-    <div data-line-of={HERO} {...quietNames} style={{ ...at(statusLine(props.plate, true)), ...PLATE_INKS, display: "flex", alignItems: "center", gap: LINE_GAP, zIndex: "var(--z-live)", pointerEvents: "none", ...arrivedStyle(arrived) }}>
+    <div data-line-of={HERO} aria-hidden="true" {...quietNames} style={{ ...at(statusLine(props.plate, true)), ...PLATE_INKS, display: "flex", alignItems: "center", gap: LINE_GAP, zIndex: "var(--z-live)", pointerEvents: "none", ...arrivedStyle(arrived) }}>
       {labels && <style>{PHONE_QUIET_CSS}</style>}
       {props.chips.map((c) => <StatusChip key={c.glyph} figure={HERO} chip={c} u={PHONE.u} />)}
     </div>
