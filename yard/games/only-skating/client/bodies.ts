@@ -87,6 +87,9 @@ export const WHOSE: Readonly<Partial<Record<string, Wears>>> = {
 /** The row of whoever is drawn under a key (`enemy/brute`, `player~spin`), or null. */
 export const whoseBody = (key: string): Wears | null => WHOSE[key.slice(key.lastIndexOf("/") + 1).split("~")[0]!] ?? null;
 
+/** The bodies of all these, by their keys, each once. */
+export const bodiesOf = (keys: Iterable<string>): readonly BodyId[] => [...new Set([...keys].flatMap((key) => whoseBody(key)?.body ?? []))];
+
 /** The bodies the fight on the stage stands its foes in: those that were here as it began. */
 let standing: ReadonlySet<BodyId> = new Set();
 export const standsIn = (now: Iterable<BodyId>): void => void (standing = new Set(now));
@@ -123,7 +126,7 @@ const KNOWN = new Map<string, readonly BodyId[]>();
 export function bodiesIn(fight: string): readonly BodyId[] {
   const known = KNOWN.get(fight);
   if (known !== undefined) return known;
-  const all = [...new Set(["player", ...foesOf(fight)].flatMap((f) => whoseBody(f)?.body ?? []))];
+  const all = bodiesOf(["player", ...foesOf(fight)]);
   KNOWN.set(fight, all);
   return all;
 }

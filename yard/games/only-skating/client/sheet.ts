@@ -2,6 +2,7 @@
 // title and the new-run page round her sprayed name, and how one page gives way to the next (turns.ts). It is part of the
 // skin's stylesheet, so the title that stands before the script has it too. Colours are the skin's, by name.
 
+import { WAY_BACK } from "../../../packages/shell/src/page.ts";
 import { CURVE } from "./pace.ts";
 import { RULE } from "./skin/inks.ts";
 import { STICKERS } from "./stickers.ts";
@@ -88,8 +89,13 @@ const letters = `
 /** The live picture comes up over the still of her in one short fade, and no second one of the shell's. */
 const picture = `[data-region="cover-picture"] > div:has([data-cinema="title"]) { animation: none !important; }`;
 
-/** A picture of the story comes slowly nearer while it stands. */
+/** A picture of the story comes slowly nearer while it stands. The way on is the bone plate of the pages before it, and beside it stand bare letters as there. */
+const INTRO = '[data-region="intro"]';
 const story = `
+${INTRO} button { ${BARE}; font-size: ${gothic(28)}; }
+${INTRO} [data-control="intro-continue"] { ${PLATE}; width: 260px; height: 64px; margin-inline: 0; font-size: ${gothic(44)}; }
+[data-form="phone"] ${INTRO} button { font-size: ${gothic(20)}; }
+[data-form="phone"] ${INTRO} [data-control="intro-continue"] { width: 150px; height: 44px; font-size: ${gothic(28)}; }
 [data-region="intro-picture"], [data-region="scene-picture"] { overflow: hidden; }
 :is([data-region="intro-picture"], [data-region="scene-picture"]) > div > :first-child { animation: skate-nearer 6000ms linear both; }
 @keyframes skate-nearer { to { scale: 1.04; } }
@@ -134,6 +140,10 @@ ${RUN} > .small { order: 7; }
 [data-form="phone"] ${RUN} > [data-control="rules"] { display: none; }
 ${ON} { flex: 1; height: 100%; min-height: 0; box-sizing: border-box; padding: 0 26px 12px 34px; border: none; background: var(--tail) 0 0 / 100% 100% no-repeat; color: var(--game-bone); font-family: var(--font-display); font-size: 42px; line-height: 1; letter-spacing: 0.02em; text-transform: none; white-space: nowrap; text-shadow: 0 2px 3px var(--game-night); }
 [data-form="phone"] ${ON} { padding: 0 16px 6px 22px; font-size: 26px; }
+/* What she can't take yet lies over the page's own way on all the same: the board whole, its word dim. */
+[data-region="closer"] ${ON}:disabled { opacity: 1; color: color-mix(in srgb, var(--game-bone) 42%, transparent); }
+[data-region="closer"] [data-control="${WAY_BACK}"] { ${BARE}; font-size: ${gothic(34)}; }
+[data-form="phone"] [data-region="closer"] [data-control="${WAY_BACK}"] { font-size: ${gothic(24)}; }
 @keyframes skate-peels { 0%, 42% { opacity: 0.5; } 100% { opacity: 0; } }
 [data-region="fight"] .plate { border-color: transparent; background: none; }
 [data-region="fight"] .plate > button { background: color-mix(in srgb, var(--hot) 16%, transparent) !important; }

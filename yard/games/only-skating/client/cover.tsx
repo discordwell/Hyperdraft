@@ -125,7 +125,7 @@ export function Cover(props: ViewProps<Shape>) {
       </div>
       <div data-cover={newRun ? "new-run" : "title"} {...(leaves === null ? {} : { "data-rides-out": "" })} onClickCapture={onClickCapture} style={{ position: "absolute", left: 0, top: 0, width: words.w, height: words.h, transform: `scale(${words.k})`, transformOrigin: "0 0", "--under-name": `${words.under}px` } as CSSProperties}>
         <SprayedName scale={words.name.scale} style={{ position: "absolute", left: words.name.x, top: words.name.y }} />
-        {newRun ? <NewRun says={UNDER} /> : <Title more={store.planned && <TipButton words={PLAN_TIP} data-control="plan" onClick={() => openWiki(PLAN_PAGE)}>PLAN A RUN</TipButton>} />}
+        {newRun ? <NewRun says={UNDER} /> : <Title newRunSays={false} more={store.planned && <TipButton words={PLAN_TIP} data-control="plan" onClick={() => openWiki(PLAN_PAGE)}>PLAN A RUN</TipButton>} />}
       </div>
     </div>
   );
