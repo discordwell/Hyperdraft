@@ -987,29 +987,23 @@ test("what a ship scrapes off her is a word, and a drop at a ship is what the sh
     await lies(stage, s);
     const said = written.map((q) => q.s);
     expect(said).toContain("burns 2");
-    expect(said.filter((q) => q.startsWith("−") && !q.endsWith("next turn"))).toEqual(bleeds > 0 ? ["−5"] : []);
+    expect(said.filter((q) => /^−\d+$/.test(q))).toEqual(bleeds > 0 ? ["−5"] : []);
     expect(said.includes("→45")).toBe(bleeds > 0);
     expect(clashes()).toEqual([]);
     stage.dispose();
   }
 });
 
-test("over the blood it says what all ships scrape off her together, less one that breaks this turn, and nothing of a single ship", async () => {
-  for (const phone of [false, true]) {
-    const at = async (hold: boolean, kinds: string[]): Promise<string[]> => {
-      const s = board({ hand: ["palm:9", "palm", "palm", "palm", "palm"], foes: kinds.map((kind, i) => ({ kind, hull: hold && i === 0 ? 5 : 50 })), ...(hold ? { on: { a0: "f1" } } : {}), wounds: { 1: 9 }, crates: 5, turn: 3 }), stage = phone ? up(844, 390, true) : up();
-      await lies(stage, s);
-      const { blood } = step(K, { ...s, wounds: s.wounds.map((w) => ({ ...w, n: 0, was: 0 })) }, "end").state, said = [...written.map((q) => q.s).join(" ").matchAll(/\d ships burn us for \d+ a turn/g)].map(([q]) => q); // On one line, or on two beside a hand.
-      expect(clashes()).toEqual([]);
-      stage.dispose();
-      const n = /^(\d) ships burn us for (\d+) a turn$/.exec(said[0] ?? "");
-      if (n !== null) expect(Number(n[2])).toBe(s.blood - blood);
-      return said;
-    };
-    expect(await at(false, ["picket", "bosun", "picket"])).toHaveLength(1);
-    expect((await at(false, ["picket", "bosun", "picket"]))[0]).toMatch(/^3 ships/);
-    expect((await at(true, ["picket", "bosun", "picket"]))[0]).toMatch(/^2 ships/);
-    expect(await at(false, ["picket"])).toEqual([]);
+test("over the blood stands what makes the sum, a line each, and it adds up", async () => {
+  // "2 ships burn us for 2 a turn", "−8 next turn" and "→68" beside 70: nobody could tell what the 8 was (2026-12-23).
+  for (const phone of [false, true]) for (const [on, kinds, wounds] of [[{}, ["picket", "bosun", "picket"], { 1: 9 }], [{ a0: "f1" }, ["picket", "bosun", "picket"], { 1: 9, 3: 4 }], [{}, ["picket"], {}], [{ a1: "w1" }, ["bumboat"], { 1: 9, 2: 3 }], [{}, ["bumboat"], {}]] as const) {
+    const s = board({ hand: ["palm:9", "palm", "palm", "palm", "palm"], foes: kinds.map((kind, i) => ({ kind, hull: "a0" in on && i === 0 ? 5 : 50 })), on, wounds, crates: 5, turn: 3 }), stage = phone ? up(844, 390, true) : up();
+    await lies(stage, s);
+    const { blood } = step(K, s, "end").state, said = written.map((q) => q.s), lines = said.flatMap((q) => { const it = /^([−+])(\d+) (?:burning|wounds|back)$/.exec(q); return it === null ? [] : [(it[1] === "+" ? 1 : -1) * Number(it[2])]; }), sum = lines.reduce((n, by) => n + by, 0);
+    expect(s.blood + sum).toBe(blood);
+    expect(said.includes(`→${blood}`)).toBe(blood !== s.blood);
+    expect(clashes()).toEqual([]);
+    stage.dispose();
   }
 });
 
