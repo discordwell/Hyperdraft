@@ -55,7 +55,6 @@ import type { BeastsView } from "../mechanics/beasts.ts";
 import type { Going, Question } from "./stage/Give.tsx";
 import { GIVE_CSS, GIVEN, GiveButton, Given, askOf, goes, useMarked } from "./stage/Give.tsx";
 import { BIG, CastPlate, Shelled } from "./stage/Moult.tsx";
-import { useOver } from "./stage/over.ts";
 import { PhoneCard, PhoneLook, PhoneSheet, phoneJars, phoneSpots, tagsAt } from "./stage/phone.tsx";
 import { AGAIN, AT_A_FOE, EmptyPlaces, JAR_CSS, JarFace, JarSays, LIFTS_CSS, Lifts, jarCard, rackPlaces, rowWith, spotIn } from "./stage/Rack.tsx";
 import { BAR_H, HAND_LAY, HERO, countField, encounterOf, enemyId, enemyPlate, faceOf, handSpots, heroPlate, intentOf, landing, layoutOf, presentedHand, standing, traitChips } from "./table.tsx";
@@ -219,8 +218,8 @@ function PlaySays(props: { readonly answer: number | undefined; /** It sprays he
   );
 }
 
-/** Where a card that needs no aim is let go: all of the picture, and no line round it. Who it is for has one (`AimLine`). */
-const TABLE_RING: CSSProperties = { borderWidth: 0, outline: "none", background: "none" };
+/** No line round the place a card is let go at: the stage lights whoever it is for, by his own outline (`AimLine`). Only a page without its paintings draws one. */
+const NO_RING: CSSProperties = { borderWidth: 0, outline: "none", background: "none" };
 const FOE_RING: CSSProperties = { borderWidth: 4, borderColor: "var(--focus)", outline: "none" };
 
 /** From the middle of one foe's intent to the next one's, for two blows side by side and the next foe's own. */
@@ -350,7 +349,9 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
   const { model: m, send, box } = props;
   // The card held now, by a drag or picked up: what it would do is said over each foe while it is.
   const inHand = useHandNow((n) => (n === null ? undefined : n.by === "read" ? null : n.uid));
-  const heldUid = inHand === undefined ? m.aim : inHand, aims = useOver(heldUid !== null, box.size.w);
+  const heldUid = inHand === undefined ? m.aim : inHand;
+  // The foe the hand would send it to, and no reckoning of our own: where two figures overlap, the one that is lit is the one that is hit.
+  const over = useHandNow((n) => (n === null || n.by === "read" ? null : n.over));
   // The moult's control pointed at: the plates and the intents show the fight as it would stand after it.
   const [peeking, setPeek] = useState(false);
   // The card the mouse is on.
@@ -430,8 +431,7 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
   const all = phone ? phoneSpots(places.length, l.hand) : handSpots(places.length, l.hand.w, false), spots = places.flatMap((u, i) => (u === null ? [] : [all[i]!]));
   const heldWays = heldUid === null ? [] : waysOf(m.legal, heldUid);
   // Over one foe, what it does is what that play does, to each of them; else each says what it would do to him.
-  aims.spots.current = enemies.filter((e) => heldWays.some((w) => w.at === enemyId(e.uid))).map((e) => ({ id: enemyId(e.uid), rect: foeRect(placed(enemyId(e.uid))) }));
-  const aimed = heldWays.find((w) => w.at === aims.over);
+  const aimed = heldWays.find((w) => w.at === over);
   const tries = (o as Tried).tries, strikes = held.hand.find((h) => h.uid === heldUid)?.type === "attack";
   // The line round a beast is drawn by the stage, from its own outline; and round her, or round all it strikes, where the card needs no aim.
   const struck = (w: Way): readonly string[] => enemies.filter((e) => ((n) => n !== undefined && n !== e.hp)(tries?.[w.key as string]?.[e.uid])).map((e) => enemyId(e.uid));
@@ -464,7 +464,7 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
   // Every card in the row can be read as it stands, and one drawn large would hide which are marked.
   const reading = read === null || inHand != null || choice !== null ? null : [...cards, ...jarCards].find((c) => c.uid === read) ?? null;
   return (
-    <div ref={aims.page} data-region="fight" data-deadly={deadly ? "" : undefined} data-won={won ? "" : undefined} data-bare={painted ? undefined : ""} style={{ position: "absolute", inset: 0 }}>
+    <div data-region="fight" data-deadly={deadly ? "" : undefined} data-won={won ? "" : undefined} data-bare={painted ? undefined : ""} style={{ position: "absolute", inset: 0 }}>
       <style>{`${LIFTS_CSS} ${JAR_CSS} ${GIVE_CSS} ${NEXT_CSS} ${AIM_CSS} ${NAMED_CSS} @keyframes comes-late { from { opacity: 0; } } [data-then="less"] .card-new { color: var(--hot); } [data-then] .card-new { font-size: 1.2em; } [data-region="fight"] > * { transition: opacity .28s ease-out; } [data-region="fight"][data-won] > * { opacity: 0 !important; pointer-events: none; } [data-region="fight"][data-bare] > :not([data-region="run-bar"], [data-region="moult"], [data-region="band"], [data-region="rack"]) { opacity: 0 !important; }`}</style>
       {/* What a blow comes to is said by the stage, over whoever took it (stage/numbers.ts): the shell's own, at the plate, stands off the page. */}
       {[HERO, "cast", ...enemies.map((e) => enemyId(e.uid))].map((id) => <span key={id} data-numbers-of={id} aria-hidden="true" style={{ position: "absolute", left: -4000, top: 0, width: 8, height: 8 }} />)}
@@ -580,14 +580,14 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
           )}
         </div>
       </div>
-      <AimLine names={canGo} over={heldWays.some((w) => w.at === TABLE) ? ALL : aims.over} />
+      <AimLine names={canGo} over={heldWays.some((w) => w.at === TABLE) ? ALL : over} />
       {/* A tooltip stands off the hand wherever it can. */}
       <span data-tip-spare="" aria-hidden="true" style={{ ...at({ ...l.hand, h: l.hand.h }), pointerEvents: "none" }} />
       {/* Every card is told to the hand as a narrow one, so that pointing at it brings it up whole and large (`look`). */}
       <EmptyPlaces rack={l.rack} places={jars} full={rack.length} />
       <Hand
         cards={[...cards.map(again), ...jarCards]}
-        ring={heldWays.some((w) => w.at === TABLE) ? TABLE_RING : FOE_RING}
+        ring={painted || heldWays.some((w) => w.at === TABLE) ? NO_RING : FOE_RING}
         up={m.aim}
         onUp={(card) => choice !== null ? card !== null && picks.press(card) : send({ kind: "local", msg: card === null ? { t: "drop" } : { t: "aim", card } })}
         onGive={(card) => !marked.includes(card) && picks.press(card)}
@@ -604,6 +604,8 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
         }}
         table={{ rect: l.ground, says: "the table" }}
         places={choice !== null ? [{ name: GIVEN, says: "the table", rect: l.ground }] : enemies.map((e) => ({ name: enemyId(e.uid), says: e.name, rect: foeRect(placed(enemyId(e.uid))) }))}
+        // Over a foe a dragged card shrinks and hangs above the pointer, so that he and what it would do to him can be read.
+        heldOver={(place) => (/^e\d+$/.test(place) ? { w: HAND_LAY.w * (phone ? 0.6 : 0.62), h: HAND_LAY.h * (phone ? 0.6 : 0.62), above: phone ? 14 : 20 } : null)}
       />
       {/* The question stands over the button that answers it, clear of every plate. */}
       {choice !== null && <p role="status" data-region="choice" data-words="prompt" className="plate" style={{ position: "absolute", right: 20, width: 210, boxSizing: "border-box", bottom: box.size.h - l.hand.y - l.hand.h + 92, margin: 0, padding: "9px 12px 11px", fontSize: 18, lineHeight: 1.25, textAlign: "center", textWrap: "balance", borderColor: "var(--focus)", pointerEvents: "none" }}>{askOf(choice)}</p>}
