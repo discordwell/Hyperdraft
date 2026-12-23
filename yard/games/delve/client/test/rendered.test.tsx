@@ -1669,43 +1669,42 @@ describe("a chip's name on the stage, with Names on", () => {
 describe("the page after a fight won", () => {
   // Looker-first-timer F5: no page said the fight was won, and the forge's row was there when the ore covered a raise and
   // gone when it did not, with nothing to say a raise takes 3 ore.
-  it("says the fight is won, and says why the forge offers nothing", () => {
+  it("is the fight's own room with what is offered in its rock, and shows her tiles only while there is ore for one", () => {
     const page = render(frame("reward"));
-    expect(tagsWith(page, { "data-won": "" })).toHaveLength(1);
-    expect(page).toContain("You won the fight.");
+    // 2026-12-23, asked for: the end of a won fight is a place, with "No headline, no "TAKE A CARD.", no sheet"; its tiles
+    // lie there "only when there is ore enough for one; no panel, no sentence".
+    expect(tagsWith(page, { "data-won-room": "" })).toHaveLength(1);
+    expect(tagsWith(page, { "data-slab": "" })).toHaveLength(3);
+    expect(tagsWith(page, { "data-way-on": "" })).toHaveLength(1);
+    expect(page).not.toMatch(/<h[1-6]|Take a card\.|You won the fight|Raise a card with/);
     expect(page).not.toContain("data-forge-short");
     const s = frame("reward");
     const poor: DelveState = { ...s, inner: { ...s.inner, run: { ...s.inner.run, mech: { ...s.inner.run.mech, course: { ore: {} } } } } };
     expect(forgeOffers(engine.observe(poor), engine.observe(poor).legal)).toHaveLength(0);
     const p = render(poor);
-    expect(p).toContain('data-region="forge"');
-    expect(textOf(p)).toContain(html("A raise here takes 3 bluesilver ore."));
+    expect(p).not.toContain('data-region="forge"');
     const run = frame("run");
     const p2 = render({ ...run, inner: { ...run.inner, run: { ...run.inner.run, mech: { ...run.inner.run.mech, course: { ore: { 2: 1 } } } } } });
     expect(textOf(p2)).toContain(html("A raise here takes 3 bluesilver ore."));
     // The ore held is the run bar's, beside it (T7 r9 p1 fixer, 2026-12-11, looker-rules 10; L60).
-    for (const page of [p, p2]) expect(page).not.toContain("You have");
+    expect(p2).not.toContain("You have");
   });
 
   // T7 r11 fixer, 2026-12-11 (looker-rules 7): on Hard after Wolves at the Door, the Mattock raised left 1 ore of 4, and
   // the forge still read "Raise a card with ore." over the raised tile alone: the price line showed only while no tile
   // stood. With nothing on offer the forge says why, in place of its invitation.
-  it("says why the forge offers nothing after a raise that leaves too little ore, in place of its invitation", () => {
+  it("keeps the raised tile where it lies after a raise that leaves too little ore, with no invitation to another", () => {
     const s = frame("reward");
     const store = new Store<Shape>({ randomSeed: () => 1, strict: true, game: client, clock: new ManualClock(), storage: null, replayer: fakeReplayer });
     store.setSettings({ speed: "instant" });
     store.loadFixture({ ...s, inner: { ...s.inner, run: { ...s.inner.run, mech: { ...s.inner.run.mech, course: { ore: { 2: 4 } } } } } });
     const before = renderStore(store);
-    expect(textOf(before)).toContain(html(FORGE_LINE));
-    expect(before).not.toContain("data-forge-short");
     const offer = forgeOffers(store.obs(), store.obs()!.legal)[0]!;
     expect(store.press(offer.key)).toBeNull();
     store.settleNow();
     expect(forgeOffers(store.obs(), store.obs()!.legal), "1 ore of 3 raises nothing").toHaveLength(0);
     const page = renderStore(store);
     expect(tagsWith(page, { "data-raised": String(offer.card!.uid) })).toHaveLength(1);
-    expect(tagsWith(page, { "data-forge-short": "" })).toHaveLength(1);
-    expect(textOf(page)).toContain(html("A raise here takes 3 bluesilver ore."));
     expect(textOf(page)).not.toContain(html(FORGE_LINE));
   });
 });

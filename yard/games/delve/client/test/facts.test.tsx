@@ -161,6 +161,8 @@ describe("the scripted frames", () => {
         const back = JSON.parse(JSON.stringify(f.save)) as DelveState;
         const o = engine.observe(back);
         expect(o, f.id).toEqual(engine.observe(f.save as DelveState));
+        const c = engine.counted!(back);
+        expect([facts.truth(c), facts.where!(c)], `${f.id}, by its counts alone`).toEqual([facts.truth(o), facts.where!(o)]);
         // The wagers' frames play a deal of the game's; every other plays the variant asked for.
         expect(engine.variantOf(back), f.id).toEqual(/deal/.test(f.id) ? expect.stringMatching(/^deal-/) : v);
         engine.present(back);

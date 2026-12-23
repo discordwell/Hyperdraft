@@ -1571,18 +1571,20 @@ function routeTo(s: S, goal: (stop: Stop) => boolean): readonly string[] {
  * The scripted frames by variant, made once a page: every reader of `__yard.frames()` gets the same list. Beside them,
  * the history a device that played their finished runs keeps, which `place` puts on the cover's frames (`history`).
  */
-const made = new Map<string | null, { readonly frames: readonly FrameRecord[]; readonly history: History }>();
+const made = new Map<string | null, ReturnType<typeof script>>();
 /** The variant whose frames the page asked for last: the frames it places are of it (the page plays one variant). */
 let asked: string | null = null;
 
-function madeFor(variant: string | null): { readonly frames: readonly FrameRecord[]; readonly history: History } {
+export function madeFor(variant: string | null): ReturnType<typeof script> {
   const have = made.get(variant);
   if (have !== undefined) return have;
   const s = script(variant);
-  const m = { frames: s.frames, history: s.history };
-  made.set(variant, m);
-  return m;
+  made.set(variant, s);
+  return s;
 }
+
+/** Hands the page frames made elsewhere: a page test's, made once in a run of the tests (test/scripted.ts). */
+export const handFrames = (variant: string | null, s: ReturnType<typeof script>): void => void made.set(variant, s);
 
 /** A tag's value (`name:<value>`), or undefined where no tag names it. */
 const tagOf = (tags: readonly string[], name: string): string | undefined => tags.find((t) => t.startsWith(`${name}:`))?.slice(name.length + 1);

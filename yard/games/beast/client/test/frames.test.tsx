@@ -5,9 +5,11 @@
 
 import { describe, expect, it } from "vitest";
 import client from "../index.tsx";
+import { script } from "./scripted.ts";
 
 describe("this client's scripted frames", () => {
   it("names each frame once", () => {
+    script(); // Hands the client the run's one script, so it makes none of its own.
     const ids = client.frames.scripted().map((f) => f.id);
     expect(ids.filter((id, i) => ids.indexOf(id) !== i)).toEqual([]);
     expect(ids).toContain("rest");

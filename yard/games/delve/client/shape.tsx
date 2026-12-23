@@ -21,7 +21,7 @@
 // counts (`RunCounts`), the drawers by name (`DRAWER`), the new frames (`FRAME`, parity.ts), their controls, values and
 // glyphs, and the rest's picture (`HOUSE_ART`).
 
-import type { Action, CardView, Game, GameEvent, GameState, HubView, IntentView, Observation, Profile, View } from "../../../packages/core/src/index.ts";
+import type { CaseId, EnemyId, Action, CardView, Game, GameEvent, GameState, HubView, IntentView, Observation, Profile, View } from "../../../packages/core/src/index.ts";
 import type { ActionKey, DesignBox, Drawn, FigureId, Legal, Rect, Send, ShellState, StageScene } from "../../../packages/shell/src/game.ts";
 import type { Counted, Fire, Struck } from "../mechanics/course/forecast.ts";
 import type { FoeName } from "../mechanics/course/names.ts";
@@ -162,6 +162,8 @@ export type DelveObs = {
    * as it is gained, by its name and what it does (A4 r3, 2026-12-19; LN470, LN481); absent on every other page.
    */
   readonly kit?: string;
+  /** On the reward of a fight won: which fight it was, and the last foe it names (slabs.tsx); absent on every other page. */
+  readonly won?: { readonly fight: CaseId; readonly last: EnemyId | null };
   /**
    * In a fight: every foe that has come into it, the fallen too, with the one name it keeps there from the fight's first
    * line to its last (mechanics/course/names.ts; ADDENDUM-16 item 2): the log's, its plate's and its figure's hover's.
@@ -495,6 +497,8 @@ export type Local = {
    * Absent: none.
    */
   readonly gained?: Gained | null;
+  /** Who lies in the room after a fight won (slabs.tsx), while its reward stands. Absent: nobody known. */
+  readonly fell?: Fell | null;
   /** The health a night asleep just mended, while the page it led to stands (0: none). */
   readonly rested: number;
   /** What a night at the bunk was just spent on in place of sleep, while the page it led to stands (2026-12-22). Absent: nothing. */
@@ -572,6 +576,8 @@ export type Refused = { readonly uid: number; readonly why: string | null; reado
 export type Opening = { readonly over: string | null; readonly title: string; readonly n: number };
 /** What a fight's end put in the run: its gold, and its ore by metal, each more than none. */
 export type Gained = { readonly gold: number; readonly ore: readonly { readonly metal: number; readonly n: number }[] };
+/** The last foe of a fight won: its content id, and which of how many it was as they stood. */
+export type Fell = { readonly enemy: string; readonly i: number; readonly of: number };
 /** A place of the forge's row: the card its tile raises, at the tier it stood at. */
 export type ForgePlace = { readonly uid: number; readonly tier: number };
 /**
@@ -661,6 +667,8 @@ export type Model = {
   readonly linePassed?: string | null;
   readonly healed?: number;
   readonly gained?: Gained | null;
+  /** Who lies in the room after a fight won (slabs.tsx), while its reward stands. Absent: nobody known. */
+  readonly fell?: Fell | null;
   readonly rested: number;
   /** As `Local`'s; absent: none, and shut. */
   readonly spent?: Spent | null;
@@ -1059,9 +1067,10 @@ export type Look = {
 
 /**
  * The course's turn of a state: null off a fight's player turn (turn.tsx). Reads the state; writes nothing. "forecast"
- * leaves out where each card may be put, for a row a hand only holds a card over.
+ * leaves out where each card may be put, for a row a hand only holds a card over. `made`: the observation already made
+ * of `inner`, so it is made once.
  */
-export type TurnOf = (game: Game, inner: GameState, row: readonly Laid[], reads?: "all" | "forecast") => CourseTurn | null;
+export type TurnOf = (game: Game, inner: GameState, row: readonly Laid[], reads?: "all" | "forecast", made?: Observation) => CourseTurn | null;
 
 
 /** What the stage stands now (Views.stage): Wren, each foe that has come in, each told arrival waiting past the light. */

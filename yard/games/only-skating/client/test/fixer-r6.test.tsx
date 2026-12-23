@@ -203,9 +203,10 @@ describe("the fight's coin on the pages after it (looker-screen 6)", () => {
 // ---- looker-screen 7, first-timer 6: a run lost in Act 1 ended on "You lost" alone ---------------------------------------
 
 describe("a lost run's page (looker-screen 7)", () => {
-  it("draws the act's place as a picture and says where she fell", () => {
+  it("draws the act's place as a picture, says where she fell and lays down every card she had", () => {
     const html = pageOf("ending-lost", desk(1440, 900));
-    expect(html).toContain('data-region="end-picture"');
+    expect(html).toContain('data-region="ending-picture"');
+    expect(html.match(/data-small-card=/g)).toHaveLength(Object.keys((frameOf("ending-lost").save as GameState).run.deck).length);
     expect(html).toMatch(/data-loss-where[^>]*>Act [0-9]/);
     const s = frameOf("ending-lost").save as GameState;
     const o = pageObs(storeOf(s).getSnapshot().model);
