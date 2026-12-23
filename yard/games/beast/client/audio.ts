@@ -26,6 +26,7 @@ import { FEAR, FEAR_BED, isAfraid } from "./low-health.tsx";
 import type { BeastObs, Heard, Model, Shape } from "./shape.tsx";
 import { HERO } from "./shape.tsx";
 import { standOf } from "./table.tsx";
+import { tapeNow } from "./rewind.tsx";
 import { wonModel } from "./room-behind.tsx";
 import { endOf, moveOf, rewardPart } from "./turns.ts";
 
@@ -179,8 +180,8 @@ export function audioOf(beds: Readonly<Partial<Record<BedId, AudioBed>>>): GameA
     mix: { gain: { master: 6.2, music: -8 }, giveWay: 9 },
     // How one page becomes the next is heard as what his camera does (turns.ts; 2026-12-23), and so is each picture of a
     // story laid over a page, and of a run's end.
-    // A run that is won ends in one sound, its own (`run.won`).
-    page: (from, to, o) => (o?.screen.view === "over" && o.screen.result === "won" && from === "fight" ? null : turnSound(from, to, o?.screen.view === "over" && o.screen.result === "lost")),
+    // A run that is won ends in one sound, its own (`run.won`), and one lost to a blow stops at the fight's own picture: his desk fell in that (beats.tsx `fallsBeats`).
+    page: (from, to, o, m) => (from === "fight" && o?.screen.view === "over" && (o.screen.result === "won" || (m !== null && tapeNow(m) !== null)) ? null : turnSound(from, to, o?.screen.view === "over" && o.screen.result === "lost")),
     over: (from, to, o) => {
       // The opening's first picture comes as its page does, and is heard with it.
       if (to === "intro:0") return null;

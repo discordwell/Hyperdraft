@@ -262,6 +262,9 @@ export function wonByThisStep(m: Pick<Model, "obs" | "shown">): boolean {
   return encounterOf(pageObs(m)) !== null && now !== null && now.view !== "encounter" && !(now.view === "over" && now.result === "lost");
 }
 
+/** Whether the blow that ends the run has landed on him, in the step that is told and on the page it comes to (`Local.lost`). */
+export const fell = (m: Pick<Model, "obs" | "view" | "lost">): boolean => m.lost != null && (m.view?.hp ?? m.obs?.run.hp ?? 1) <= 0;
+
 /** The door that wins the fight (last-door.ts), from its slam until the stillness after it is over; null at any other time. */
 export const lastShut = (m: Pick<Model, "obs" | "shown" | "view" | "told">): LastDoor | null =>
   wonByThisStep(m) && m.told?.won !== true && cagedOf(m).length > (encounterOf(pageObs(m))?.caged?.length ?? 0) ? lastDoor(pageObs(m)) : null;

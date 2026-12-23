@@ -8,7 +8,7 @@
 // press on nothing ends the running back.
 
 import type { ReactNode, RefObject } from "react";
-import { useLayoutEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import type { Profile } from "../../../packages/core/src/index.ts";
 import { NEW_PROFILE } from "../../../packages/core/src/index.ts";
 import { useStore } from "../../../packages/shell/src/app/context.tsx";
@@ -18,13 +18,14 @@ import type { DesignBox, Rect, Send, StageScene } from "../../../packages/shell/
 import { levelOf } from "../../../packages/shell/src/stage/level.ts";
 import { Art } from "../../../packages/shell/src/ui/Art.tsx";
 import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
+import { sparing } from "../../../packages/shell/src/ui/spare.ts";
 import { game } from "../content/index.ts";
 import { look } from "./art.tsx";
 import { pictureNow, usePicturesOf } from "./back_in.tsx";
 import { run } from "./door.tsx";
 import type { Dress } from "./dress.tsx";
 import { engine } from "./engine.tsx";
-import { DrawnBox, cageNow } from "./fight.tsx";
+import { DrawnBox, InFront, cageNow } from "./fight.tsx";
 import { GATE_STARTS, gateStartOf } from "./gate.ts";
 import { mapGlyphs } from "./grid.tsx";
 import { HEAD } from "./corners.ts";
@@ -38,6 +39,7 @@ import type { BeastObs, KeptPlan, Model, Shape, TapeAt } from "./shape.tsx";
 import { HERO } from "./shape.tsx";
 import { PALETTE } from "./skin.tsx";
 import { floorOf, litBy } from "./skin/brush.ts";
+import { inFront } from "./skin/front.ts";
 import { TapeGround, trophies } from "./skin/site.tsx";
 import { fightLayout, pageObs, sceneOf } from "./table.tsx";
 
@@ -107,10 +109,21 @@ function stopsOf(m: Model): readonly TapeStop[] {
   return o === null ? [] : tapeOf(o, plansOf(m, o));
 }
 
-/** Has everybody the tape would show drawn while the run goes on: thirty pictures at once, as he falls, would hold the tape up. */
+let spare: (() => Promise<void>) | null = null;
+/**
+ * Has everybody the tape would show drawn while the run goes on, and the room it would halt in worked out in a fight's
+ * spare moment: thirty pictures at once, as he falls, would hold the tape up, and so would that room (filmed on a Mac,
+ * 2026-12-23: two frames of 75 and 92 ms as the page came).
+ */
 export function useTapePictures(m: Model): void {
   const o = pageObs(m);
   usePicturesOf(useMemo(() => stopsOf(m).flatMap((s) => s.met.map((x) => x.enemy)), [o, m.plans]));
+  useEffect(() => {
+    if (o?.screen.view !== "encounter") return;
+    let here = true;
+    void (spare ??= sparing(window))().then(() => void (here && firstObs(m, o)));
+    return () => void (here = false);
+  }, [m.shell.session, o?.run.act, o?.run.day, o?.screen.view]);
 }
 
 // ---- the tape ------------------------------------------------------------------------------------------------------------
@@ -310,6 +323,8 @@ export function useTape(m: Model, box: DesignBox, w: number, send: Send<Shape>):
     if (at === "still") {
       const copy = stageCopied(() => store.stageApi?.draw());
       if (copy !== null) stood.current?.replaceChildren(copy);
+      // Whoever came out before the cage to strike him was drawn over it once more with that, and stays as he stood.
+      inFront(null);
       // With no stage between the two rooms, whoever stands in the first is in his place there and does not walk in.
       say("between");
     } else {
@@ -389,9 +404,10 @@ export function Rewind(props: { readonly tape: Tape; readonly model: Model; read
   const { h } = scene.rect, top = scene.rect.y - at.y, floor = floorOf(scene.backdrop);
   const l = fightLayout(props.dress, first, box), hero = l?.stands.get(HERO) ?? null;
   const parts = box.form === "phone" ? woundBack(props.dress, tape)?.bar(pageObs(props.model)!).progress?.parts : undefined;
-  const room = (own: Model, left: number) => (
+  const room = (own: Model, left: number, out: ReactNode = null) => (
     <div key={left} style={{ position: "absolute", left: left - at.x, top: -at.y, width: 0, height: 0, ...litBy(scene.backdrop) }}>
       <RoomWon won={own} dress={props.dress} box={box} />
+      {out}
       <Pays room={own} dress={props.dress} box={box} />
     </div>
   );
@@ -407,7 +423,7 @@ export function Rewind(props: { readonly tape: Tape; readonly model: Model; read
               <>
                 {/* Its key keeps it from being taken for the halted room, with the copy of the blow still in it. */}
                 <div key="stood" ref={tape.stood} style={{ position: "absolute", left: -at.x, top: -at.y, width: 0, height: 0 }} />
-                {blow !== null && room(blow, 0)}
+                {blow !== null && room(blow, 0, <InFront stage={scene.rect} />)}
                 <div style={{ position: "absolute", left: -strip.wide, top, width: strip.wide, height: h }}>
                   {strip.acts.map((a) => (
                     <div key={a.act} data-tape-hall={a.act} style={{ position: "absolute", left: a.from, top: 0, width: a.to - a.from, height: h, overflow: "hidden" }}>

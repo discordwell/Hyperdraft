@@ -29,3 +29,9 @@ export function onKnock(on: (by: number) => void): () => void {
   hung.add(on);
   return () => void hung.delete(on);
 }
+
+/**
+ * As he hits the floor at the blow that ends the run, in ms at Normal: how long after it the rail lets go, how long it falls
+ * with all that hangs on it, and how long each plate and sign over the stage does, `each` after the one at its left.
+ */
+export const DESK = { after: 60, falls: 280, plates: 360, each: 20 } as const;
