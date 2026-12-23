@@ -1,0 +1,97 @@
+// Where all that lies on the chart of an act lies, and she at each of its stops: reckoned without a page, so that a loop can ask it of every stop of many charts.
+
+import type { SeenStop } from "../rules/observe.ts";
+import type { StopKind } from "../rules/types.ts";
+import type { At } from "./orbit.ts";
+import { ROOM } from "./orbit.ts";
+import { peopleOf } from "./peoples.ts";
+import { kept, placeOf } from "./place.ts";
+import { HULL, moor } from "./ships.ts";
+import { grow, twigs } from "./vessels.ts";
+
+/** The stops as they are painted for the new look: how wide and high each is for a badge of 64. They lie on the way as they are, without a badge; one that has no picture keeps its drawn sign, as the ship at the end of an act does that is not the Harrow. */
+export const PAINTED: Partial<Readonly<Record<StopKind, readonly [w: number, h: number]>>> = { fight: [114, 47.4], hard: [119, 37.1], port: [87, 67.9], quiet: [121.5, 51.4], lifeboat: [98, 66.6], graveyard: [124, 53.9], signal: [72, 76.3], boss: [150, 53.2] };
+/** How wide and high a stop is that is drawn `size` across. */
+export const reach = (kind: StopKind, size: number): readonly [w: number, h: number] => { const [w, h] = PAINTED[kind] ?? [64, 64]; return [(w * size) / 64, (h * size) / 64]; };
+
+
+export type Size = { readonly w: number; readonly h: number };
+/** How the page is shared out. `bar`: how high the bar is. */
+export function layout({ w, h }: Size, phone: boolean, bar: number) {
+  const strip = phone ? 0 : 214;
+  const city = phone ? 46 : 84;
+  // She can lie to the left of the first stop, where no way is.
+  // The line under the bar has its own band: no stop and no way comes up into it.
+  const [head, foot] = phone ? [44, 34] : [88, 46];
+  return { phone, bar, strip, city, cityX: w - city * 1.15 - (phone ? 8 : 26), foot, x: phone ? 40 : 146, y: bar + head, w: w - (phone ? 40 + 60 + city * 2 : 146 + 70 + city * 2 + 26), h: h - bar - strip - head - foot };
+}
+export type Layout = ReturnType<typeof layout>;
+
+/** How large the pictures of the ships are that stand at a stop, by how many they are. */
+const shipsWide = (kind: SeenStop["kind"], n: number, phone: boolean): number => (kind === "boss" ? 150 : kind === "hard" ? Math.min(112, 260 / n) : [0, 78, 64, 104][n] ?? 46) * (phone ? 0.56 : 1);
+/** How large the badge of a stop is: a prison ship is no common fight, and is seen to be none. */
+const badgeWide = (kind: SeenStop["kind"]): number => (kind === "boss" ? 70 : kind === "hard" ? 62 : 48);
+export const badgeSize = (kind: SeenStop["kind"], phone: boolean): number => badgeWide(kind) * (phone ? 0.64 : 1);
+/** Whether its own ships say what it is: a fight she can take now. */
+export const isLight = (kind: SeenStop["kind"], ships: number): boolean => kind === "fight" && ships > 0;
+/** How wide and high its mark is, where so many ships of its own lie round it. */
+export const markOf = (kind: SeenStop["kind"], ships: number, phone: boolean): readonly [w: number, h: number] => { const size = badgeSize(kind, phone); return isLight(kind, ships) ? [size * 0.6, size * 0.6] : /* another ship than the Harrow lies beside its badge */ kind === "boss" && ships > 0 ? [size, size] : reach(kind, size); };
+/** How far it reaches from its middle, its rim with it; round a mere light there is as much room as round a badge. */
+const badgeEdge = (kind: SeenStop["kind"], ships: number, phone: boolean): number => Math.max(badgeSize(kind, phone), markOf(kind, ships, phone)[0]) / 2 + (kind === "boss" || kind === "hard" ? 4 : 2);
+/** The fight the trial of the new look opens before (asked for so, 2026-12-23): its stop calls, and until it is fought its ships alone lie on the chart. */
+export const CALLS = "lookThree";
+/** How wide the ring round it is, from its middle. */
+export const CALLED = 29;
+/** Whose ships lie on the chart: of the stops she can take now, and of what ends the act, but for the Harrow, which is its own stop. */
+export const drawnIn = (stops: readonly SeenStop[]) => { const waits = stops.some((s) => s.group === CALLS && !s.been); return ({ group, foes, open, been, kind }: SeenStop): SeenStop["foes"] => (been ? [] : waits ? (group === CALLS ? foes : []) : kind === "boss" ? (peopleOf(foes[0]?.id ?? "") === "melk" ? [] : foes) : open ? foes : []); };
+
+/** Where the city of the act hangs. In the first act that is under the planet, where no stop ever lies: beside its top there was one under the city on two charts of three (asked for so, 2026-12-23: clear of the planet). */
+export const cityAt = (act: number | undefined, size: Size, l: Layout): At => (act === 1 && !l.phone ? { x: size.w - 120, y: size.h - 166 } : { x: l.cityX, y: l.y + l.h * (act === 1 ? 0.6 : act === 2 ? 0.3 : 0.44) });
+/** The stops, the ways between them, the ships beside them, and what lies behind: the same from the act's first day to its last, but for the ships. */
+export function charted(act: number, stops: readonly SeenStop[], size: Size, l: Layout) {
+  const drawnOf = drawnIn(stops), { x: cityX, y: cityY } = cityAt(act, size, l);
+  const place = placeOf(act, l);
+  const spots = new Map(stops.map((s) => [s.id, { x: l.x + s.x * l.w, y: l.y + s.y * l.h }]));
+  const between = stops.flatMap((s) => s.lanes.filter((x) => s.id < x.to).map((x) => ({ a: s.id, b: x.to, days: x.days })));
+  const ways = grow(spots, between, ROOM[l.phone ? "phone" : "desk"]);
+  const edged = stops.map((s) => ({ id: s.id, at: spots.get(s.id) ?? { x: 0, y: 0 }, edge: badgeEdge(s.kind, drawnOf(s).length, l.phone) }));
+  const moored = moor(stops.flatMap((s, i) => { const n = drawnOf(s).length, e = edged[i]; return n === 0 || e === undefined ? [] : [{ ...e, n, wide: shipsWide(s.kind, n, l.phone) }]; }), {
+    stops: edged, ways, scale: l.phone ? 0.6 : 1, page: { x0: 8, x1: size.w - 8, y0: l.bar + 10, y1: size.h - (l.phone ? 6 : l.strip + 4) },
+    not: [{ x0: cityX - l.city * 1.3, x1: cityX + l.city * 1.3, y0: cityY - l.city, y1: cityY + l.city * 1.45 }, ...(l.phone ? [] : [{ x0: 40, x1: 700, y0: 0, y1: l.bar + 58 }])],
+  });
+  // No moon stands among the ships or behind the city, and none behind Undo or in the bearing circle.
+  const drawn = [...(l.phone ? [] : [-70, 0, 70].flatMap((x) => [-40, 20, 80].map((y) => ({ x: cityX + x, y: cityY + y })))), ...[16, 40, 64].map((x) => ({ x, y: size.h - (l.phone ? 24 : 110) })), ...(l.phone ? [] : [-0.06, 0, 0.06]).flatMap((x) => [-0.06, 0, 0.06].map((y) => ({ x: size.w * 0.07 + x * size.h, y: size.h * (0.78 + y) }))), ...ways.flatMap((x) => x.fall.points), ...spots.values(), ...[...moored.values()].flatMap(({ wide, at }) => at.flatMap((c) => [-0.4, 0, 0.4].map((x) => ({ x: c.x + x * wide, y: c.y }))))];
+  return { place: kept(place, drawn, l.phone ? 14 : 24), spots, ways, moored, fine: twigs(ways, [...spots.values()], [...moored.values()].flatMap((m) => m.at), l.phone ? 0.6 : 1) };
+}
+
+type Rect = { readonly x: number; readonly y: number; /** Half as wide and as high as it is. */ readonly w: number; readonly h: number };
+/** What is not to lie under her: every stop as it is painted, the ones she can take now as they are pressed, and the ships beside them. The stop she is at is none of them. */
+export function solidsOf(at: string, stops: readonly SeenStop[], { spots, moored }: Pick<ReturnType<typeof charted>, "spots" | "moored">, phone: boolean): readonly Rect[] {
+  const drawnOf = drawnIn(stops);
+  return stops.flatMap((s) => {
+    const p = spots.get(s.id), ships = s.been ? undefined : moored.get(s.id); if (p === undefined) return [];
+    const [w, h] = s.been ? [19, 19] : markOf(s.kind, drawnOf(s).length, phone), least = s.open && !s.been ? (phone ? 44 : 60) : 0;
+    return [...(s.id === at ? [] : [{ ...p, w: Math.max(w, least) / 2, h: Math.max(h, least) / 2 }]), ...(ships?.at ?? []).map((c) => ({ ...c, w: (ships!.wide * HULL.w) / 2, h: (ships!.wide * HULL.h) / 2 }))];
+  });
+}
+/** Half of her on the chart, for her length: she is a little shorter and lower than this ellipse. */
+export const HERS = [0.56, 0.18] as const;
+export const covers = (c: At, w: number, { x, y, w: a, h: b }: Rect): boolean => (Math.max(0, Math.abs(x - c.x) - a) / (w * HERS[0])) ** 2 + (Math.max(0, Math.abs(y - c.y) - b) / (w * HERS[1])) ** 2 < 1;
+
+/** Where she lies at a stop: beside it, on whichever side she covers no stop, none of the ships beside one, and least of the ways, least of all one she can take now (`dear`), and rather above or under the way than ahead on it (asked for so, 2026-12-23). `y0`: how far up she can lie with her stern at `left`. */
+export function berth(at: At, solids: readonly Rect[], ways: readonly { readonly points: readonly At[]; readonly dear: boolean }[], w: number, ground: { readonly x0: number; readonly x1: number; readonly y0: (left: number) => number; readonly y1: number }): At {
+  const [a, b] = [w * 0.52, w * 0.18], off = w * 0.14;
+  let best: At = { x: at.x, y: at.y - b - off }, least = Infinity;
+  for (const far of [1, 1.3, 1.65, 2, 2.5, 3, 3.4]) for (let k = 0; k < 48; k++) {
+    const turn = (k / 48) * 2 * Math.PI, c = { x: at.x + Math.cos(turn) * (a + off) * far, y: at.y + Math.sin(turn) * (b + off) * far };
+    const over = (p: At, more: number): boolean => ((p.x - c.x) / (a + more)) ** 2 + ((p.y - c.y) / (b + more)) ** 2 < 1;
+    const out = c.x - a < ground.x0 || c.x + a > ground.x1 || c.y - b < ground.y0(c.x - a) || c.y + b > ground.y1;
+    const cost = (out ? 900 : 0) + solids.filter((r) => covers(c, w, r)).length * 300 + ways.reduce((sum, { points, dear }) => sum + points.filter((p) => over(p, 8)).length * (dear ? 16 : 5), 0) + (far - 1) * 14 + Math.max(0, c.x - at.x) * 0.25;
+    if (cost < least) [best, least] = [c, cost];
+  }
+  return best;
+}
+/** How long she is on the chart. */
+export const herLong = (phone: boolean): number => (phone ? 112 : 224);
+/** Where she can lie at all. `feed`: something is asked at the upper left of a phone; `behind`: something stands beside the name of the act. */
+export const groundOf = (size: Size, l: Layout, feed: boolean, behind: boolean) => ({ x0: 4, x1: size.w - l.city * 2.3 - 20, y0: (left: number): number => l.bar + (l.phone ? (feed && left < 150 ? 44 : 18) : left > 420 && !behind ? 14 : 74), y1: size.h - (l.phone ? l.foot : l.strip) });
