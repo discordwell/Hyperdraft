@@ -23,6 +23,8 @@ function files(dir: string): string[] {
 
 /** The template's colours live in its skin files: a file named skin*, or any file in a folder named skin. */
 const isSkinFile = (p: string): boolean => /(^|\/)skin[^/]*\.tsx?$/.test(p) || /(^|\/)skin\//.test(p);
+/** A client's own tests, which are no page and may name the colour they look for. */
+const isTest = (p: string): boolean => /\/client\/test\//.test(p);
 
 /** What the lint covers: the shell's sources and the template a game's client begins as. */
 function clientFiles(): { readonly f: string; readonly rel: string; readonly text: string }[] {
@@ -35,7 +37,7 @@ const KEYWORD = /\b(?:color|background|fill|stroke|border(?:-[a-z]+)?|outline|ac
 
 /** Every line of the client files outside skin files that matches `re`. */
 function linesMatching(re: RegExp, fs = clientFiles()): string[] {
-  return fs.filter((x) => !isSkinFile(x.rel)).flatMap((x) => x.text.split("\n").flatMap((line, i) => (re.test(line) ? [`${x.rel}:${i + 1}: ${line.trim()}`] : [])));
+  return fs.filter((x) => !isSkinFile(x.rel) && !isTest(x.rel)).flatMap((x) => x.text.split("\n").flatMap((line, i) => (re.test(line) ? [`${x.rel}:${i + 1}: ${line.trim()}`] : [])));
 }
 
 describe("the skins' tokens", () => {
@@ -51,6 +53,7 @@ describe("the skins' tokens", () => {
     const planted = [{ f: "x", rel: "games/x/client/views/Fight.tsx", text: 'const s = { color: "#ff0000" };' }];
     expect(linesMatching(COLOUR, planted)).toHaveLength(1);
     expect(linesMatching(COLOUR, [{ ...planted[0]!, rel: "games/x/client/skin.ts" }])).toEqual([]);
+    expect(linesMatching(COLOUR, [{ ...planted[0]!, rel: "games/x/client/test/fight.test.tsx" }])).toEqual([]);
     expect(linesMatching(KEYWORD, [{ f: "x", rel: "a.tsx", text: 'style={{ background: "black" }}' }])).toHaveLength(1);
     // A colour of the skin's own by its name there is no keyword (the Beast's `PALETTE.pink`, 2026-12-22).
     expect(linesMatching(KEYWORD, [{ f: "x", rel: "a.tsx", text: "style={{ background: held ? PALETTE.pink : PALETTE.ink }}" }])).toEqual([]);

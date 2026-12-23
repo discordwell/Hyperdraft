@@ -1,0 +1,26 @@
+// How a fight is written: its row. The rows stand in act1.ts, act2.ts and act3.ts; content/keys.ts gathers them and
+// content/fights.ts makes the game's cases of them. A fight's name and lines are the story's, by its scene (bible/story.ts).
+
+import type { NonEmpty } from "../../../../packages/core/src/index.ts";
+import type { Trouble } from "../../mechanics/types.ts";
+import type { FoeKey } from "../keys.ts";
+
+/**
+ * A fight's part in its act. `open`: the act starts on one of these. `plain`: dealt on the chart's Fight stops, none
+ * twice. `hard`: on its Hard fight stops. `boss`: the end of the line. `alone`: on no chart, opened by itself
+ * (content/starts.ts).
+ */
+export type FightKind = "open" | "plain" | "hard" | "boss" | "alone";
+
+export type FightRow = {
+  readonly kind: FightKind;
+  /** Where its trouble comes from, as the chart marks it. */
+  readonly trouble: Trouble;
+  /** The story's scene it plays, whose row is the lowest the fight stands on. */
+  readonly scene: string;
+  /** Its foes, in board order. `skip`: how many moves into its order one starts, where its kind's own start (foes/rows.ts `apart`, `waits`) is not the one. */
+  readonly room: NonEmpty<FoeKey | { readonly foe: FoeKey; readonly skip: number }>;
+  /** Beaten, it brings the back car home. */
+  readonly bringsBackCar?: true;
+};
+export type FightRows = Readonly<Record<string, FightRow>>;

@@ -13,9 +13,9 @@
 //
 // What it reads of the client: its engine (with `pack.enter` when its state is not the pack's), its views through the
 // shell's Page, `facts.truth` for the numbers a claim names and `facts.where` for the things. It runs in a test (vitest
-// transforms the client) and in a check (pages.ts loads it through vite's module runner, as the build would). It
-// builds the pack's states with the engine, which no page may carry, so nothing of the shell's src/ or bin/ imports it
-// (test/no-game.test.ts). The check reads it whole (`whole`); a client's unit test reads its first place at the narrow size (sweep-types.ts).
+// transforms the client) and in a check (harness/run/first-pages.ts loads it through vite's module runner, as the build would). It builds
+// the pack's states with the engine, which nothing the shell sends to a page imports (test/no-game.test.ts `CHECKS`).
+// The check reads it whole (`whole`); a client's unit test reads its first place at the narrow size (sweep-types.ts).
 
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
