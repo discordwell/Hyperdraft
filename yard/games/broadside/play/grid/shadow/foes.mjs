@@ -1,6 +1,6 @@
 // Who comes at her: what each foe is, how it aims, fires and moves, what falls on her from afar, who is still to come and who breaks off. Rules only, like core.mjs, which plays the turn and calls what is exported here.
 // The two files import each other. So nothing here may use anything of core.mjs before a fight begins: only inside functions.
-import { B, CARDS, D, H, IN, RULES, W, bayAt, blocked, cell, clone, course, free, gone, grid, her, hitHer, inMass, inRubble, lying, none, reach, rubbleIn, say, smallOf, struck, sunk } from './core.mjs'
+import { B, CARDS, D, H, IN, RULES, W, bayAt, barred, blocked, cell, clone, course, free, gone, grid, her, hitHer, inMass, inRubble, lying, none, pace, reach, rubbleIn, say, smallOf, struck, sunk } from './core.mjs'
 import { hurt, lure, stopper, trail } from './ships.mjs'
 
 // ---------------------------------------------------------------- what they are
@@ -198,15 +198,22 @@ const wants = (s, q) => { const b = (q.o < 0 ? 0 : 3) + bayAt(q.t); return s.bay
 const toward = (q, x, y) => D[q.d][0] * Math.sign(x - q.mx) * Math.abs(x - q.mx) + D[q.d][1] * Math.sign(y - q.my) * Math.abs(y - q.my) > Math.max(Math.abs(x - q.mx), Math.abs(y - q.my)) - 0.1 ? 1 : 0
 /** Where a Screen belongs: right before the largest of them, on the side toward her. */
 function shield(s, f, to) {
+  if (s.him) { const h = s.him, dx = to.x - h.x, dy = to.y - h.y, [fx] = D[h.face]; return Math.abs(dx) > Math.abs(dy) ? [h.x + Math.sign(dx) * (fx ? 5 : 3), h.y + Math.sign(dy) * 2] : [h.x + Math.sign(dx) * 2, h.y + Math.sign(dy) * (fx ? 3 : 5)] } // before their captain, on the side she is on
   const b = s.foes.filter((q) => !FOES[q.kind].idle).sort((a, c) => sizeOf(c) - sizeOf(a) || a.id - c.id)[0]; if (!b) return null
   const [x, y] = midOf(b), dx = to.x - x, dy = to.y - y, off = wideOf(b) / 2 + 1; return Math.abs(dx) > Math.abs(dy) ? [x + Math.sign(dx) * off, y] : [x, y + Math.sign(dy) * off]
 }
 const Q = { t: 0, o: 0, far: 0, mx: 0, my: 0, was: 0, goal: null, to: null, face: 0, d: 0, rel: 0, side: 0, hit: 0, gap: 0, fx: 0, fy: 0, port: 0, starboard: 0 }
+/** The cells their captain goes over this turn. Reckoned and not read off the board: he may be on his way out of the window, which moves only when the turn is over (23 December: with Launchers beside him the page broke). */
+function hisWay({ him: h, mass }, mark) {
+  const swings = h.helm?.in === 1 ? h.helm.by : 0, [by, go] = barred(mass, h, swings, swings ? 0 : pace(h)), [dx, dy] = D[h.face]
+  if (by) for (let t = -3; t <= 3; t++) for (let o = -1; o <= 1; o++) { mark(h.x + t, h.y + o); mark(h.x + o, h.y + t) }
+  else for (let t = -3; t <= 3 + go; t++) for (let o = -1; o <= 1; o++) mark(h.x + dx * t - dy * o, h.y + dy * t + dx * o)
+}
 /** Where foe f goes when she comes to lie at `to`: out of her black, and each kind to what it wants. Writes the place into f and into the grid. on: 1 before she goes, 0 when she has come to rest. */
 export function moves(s, f, g, to, me = 10 + s.foes.indexOf(f), on = 1) {
   const K = FOES[f.kind], M = MINDS[f.kind], z = K.wide, go = goes(s, f), T = K.leads ? outline(s)[Math.min(3, on + K.leads)] : to, [hx, hy] = D[T.face], [x0, y0, x1, y1] = T.box, half = (z - 1) / 2
   let danger = K.tough ? none : to.swept; const mark = (x, y) => { if (IN(x, y) && !danger[y * W + x]) { if (danger === to.swept || danger === none) danger = danger.slice(); danger[y * W + x] = 1 } }
-  if (s.him) course({ ...s.him, mass: s.mass }).swept.forEach((n, c) => { if (n) mark(c % W, Math.floor(c / W)) }) // his way is no place for a friend either
+  if (s.him) hisWay(s, mark) // his way is no place for a friend either
   if (go) for (const p of s.torps) if (!p.mine && p.kind !== 'mine') for (let k = 0; k <= (p.run ?? RULES.run) * 2; k++) mark(p.x + D[p.face][0] * k, p.y + D[p.face][1] * k) // they know where their own torpedoes run
   if (on && s.drift) for (const n of rubbleIn(s, 1)) mark(n % W, Math.floor(n / W)) // nor where the rubble comes to lie
   const ice = rubbleIn(s, on + (K.long ? K.long - 1 : 0)) // as it lies when this one fires
