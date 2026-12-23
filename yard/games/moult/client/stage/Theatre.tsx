@@ -15,7 +15,7 @@ import { BORDER } from "../book/sheet.ts";
 import { GROUNDS } from "../book/pictures.ts";
 import { ahead, stays } from "./ahead.ts";
 import { imageOf } from "./fetched.ts";
-import "./bestiary.ts";
+import { JARS } from "./bestiary.ts";
 import { ALL, aimed, alone, castNow, climbs, did, dry, laid, lying, meant, named, spoken, would } from "./castnow.ts";
 import { STAND, meantAfter } from "./meant.ts";
 import { CAST, Company, dirOf, emptyOf } from "./company.ts";
@@ -197,7 +197,7 @@ function Stage(props: StageProps) {
         await paint.ready();
         here();
         if (awaited().length > 0) await pageQuiet();
-        for (const some of [moves.filter((pic) => pic.startsWith("hero/")), moves.filter((pic) => !pic.startsWith("hero/")), ["cast/stand", "cast/front", "cast/fallen"]]) {
+        for (const some of [moves.filter((pic) => pic.startsWith("hero/")), moves.filter((pic) => !pic.startsWith("hero/")), ["cast/stand", "cast/front", "cast/fallen", ...JARS]]) {
           if (!active) return;
           for (const pic of some) paint.want(pic);
           await paint.ready();

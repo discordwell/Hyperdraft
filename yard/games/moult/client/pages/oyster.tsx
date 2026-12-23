@@ -40,8 +40,8 @@ export const OYSTER_CSS = `
 /* In the gap it is pulled open by it is dark. */
 .m-oyster[data-opens] img:nth-child(n + 4) { clip-path: ${cut(0, LIP)}; filter: brightness(.16); }
 .m-oyster[data-opens] img:nth-child(5) { filter: none; transform-origin: ${pct(SHUT_HINGE[0])} ${pct(SHUT_HINGE[1])}; animation: m-was ${OPENS.gives}ms both, m-pulled ${OPENS.gives - OPENS.pulled}ms ${OPENS.pulled}ms ease-in-out both; }
-.m-offer:has([data-opens]) .m-tile { animation: m-comes-out ${OPENS.comes}ms calc(${OPENS.gives + 50}ms + var(--nth, 0) * ${OPENS.apart}ms) cubic-bezier(.2, .7, .3, 1) backwards; }
-.m-tile:nth-child(2) { --nth: 1; } .m-tile:nth-child(3) { --nth: 2; } .m-tile:nth-child(4) { --nth: 3; }
+main:has([data-opens]) .m-thing-entry { animation: m-comes-out ${OPENS.comes}ms calc(${OPENS.gives + 50}ms + var(--nth, 0) * ${OPENS.apart}ms) cubic-bezier(.2, .7, .3, 1) backwards; }
+.m-thing-entry:nth-child(2) { --nth: 1; } .m-thing-entry:nth-child(3) { --nth: 2; } .m-thing-entry:nth-child(4) { --nth: 3; }
 `;
 
 /** Fetched while the map is up (coming.ts), and with its page at the latest: it has to lie there as that comes, and in the moment she takes something. */
@@ -60,7 +60,7 @@ export function useOpens(which: string | null): boolean {
     let passed = false;
     const drop = (e: Event): void => { e.preventDefault(); e.stopImmediatePropagation(); };
     const press = (e: Event): void => {
-      if (e.type === "pointerdown" ? performance.now() < gives && (e.target as Element).closest(".m-tile") !== null : passed) { passed = true; drop(e); }
+      if (e.type === "pointerdown" ? performance.now() < gives && (e.target as Element).closest(".m-thing-entry") !== null : passed) { passed = true; drop(e); }
       // The rest of the same press goes with it: a click follows at once, or not at all.
       if (!passed || e.type === "click") end.abort();
       else if (e.type === "pointerup") setTimeout(() => end.abort(), 60);
