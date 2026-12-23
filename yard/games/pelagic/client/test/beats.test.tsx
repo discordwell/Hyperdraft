@@ -217,17 +217,22 @@ describe("a turn's end", () => {
 });
 
 describe("a card played", () => {
-  it("flies once, from the hand to the floor (a follower) or the sources (a source)", () => {
-    const played = walks.filter((st) => /^play:\d+$/.test(st.key) && st.before.screen.view === "encounter");
-    const zones = new Set<string>();
-    for (const st of played) {
-      const uid = Number(st.key.slice("play:".length));
-      const flights = beats(st.laid).filter((x) => x.b.beat === "card" && x.b.uid === uid).map((x) => x.b as { from: string; to: string });
-      expect(flights.length, st.key).toBe(1);
-      expect(flights[0]!.from).toBe(ZONE.hand);
-      zones.add(flights[0]!.to);
+  it("leaves the hand as it is let go, and is seen once: a follower stands in the water at once, any other card makes one flight", () => {
+    // Regression (the lead's film, 2026-12-23): Maren moved first, so a follower let go in the water stood there as a fish
+    // while its card was back in its place in the hand, and the card then flew up a second time.
+    const kinds = new Set<string>();
+    for (const st of walks.filter((x) => /^play:\d+/.test(x.key) && x.before.screen.view === "encounter")) {
+      const uid = Number(/^play:(\d+)/.exec(st.key)![1]);
+      const { kind } = mechOf(st.before)!.fall.hand.find((x) => x.card === uid)!;
+      const moves = st.laid.flatMap((c) => (c.cue.t === "event" && c.cue.event.e === "cardMoved" && (c.cue.event.card as number) === uid ? [{ at: c.at, ...c.cue.event }] : []));
+      expect(moves[0], `${st.key} leaves the hand`).toMatchObject({ at: st.laid[0]!.at, from: "hand" });
+      // A follower whose card is spent (a young one) stands there and its card flies; a trick that wins the fight goes nowhere more.
+      const to = moves.at(-1)!.to;
+      const flights = beats(st.laid).flatMap(({ i, b }) => (b.beat === "card" && b.uid === uid ? [{ at: st.laid[i]!.at, from: b.from }] : []));
+      expect(flights, `${st.key}, a ${kind}`).toEqual(to === "resolving" || (kind === "follower" && to === "exhausted") ? [] : [{ at: st.laid[0]!.at, from: ZONE.hand }]);
+      kinds.add(String(kind));
     }
-    expect([...zones]).toEqual(expect.arrayContaining([ZONE.floor, ZONE.sources]));
+    expect([...kinds]).toEqual(expect.arrayContaining(["follower", "source", "trick"]));
   });
 });
 

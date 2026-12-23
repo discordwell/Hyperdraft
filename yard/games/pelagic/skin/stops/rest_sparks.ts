@@ -2,7 +2,7 @@ import { at, coat, define, fine, food, glow, gradient, line, oval, p, path, roun
 import { coral, mound, pipes } from '../story/growth.ts'
 import type { Den, Place } from './rest.ts'
 import { covered, practice, sleeper, turned } from './places.ts'
-import { barbell, bottle, fan } from './things.ts'
+import { barbell, bottle, bound, fan } from './things.ts'
 
 const colours = ['#6fd6ff','#7df0b4',p.glow,'#ffd27a'] as const
 /** One of the small lights of the dark, in each of its colours. */
@@ -35,7 +35,7 @@ export const sparks: Place = {
     hung([[250,336],[360,372],[470,300],[600,262],[700,300],[800,250],[930,240],[1010,262]],13) + stroke(string,line(),14) + stroke(string,'#b9a9d8',7) + trail([[1060,142],[1230,196],[1420,214],[1630,194],[1960,84]],11).map((s,i) => use(`light${(i+2)%4}`,s.x,s.y+16,.9)).join(''),
   lamp: (d: Den) => stroke('M782 214V302',line(),10) + stroke('M782 214V302','#b9a9d8',5) + (d.asleep ? '' : glow(782,372,330,300,'#efe6ff',.75)) + at(782,352,bottle,6,1.2),
   sleep: d => sleeper('sparks',{ shell: ['#8fa8d8','#e9e6f8'], shut: '#7484b8', rib: '#4c5690', soft: ['#5a3f8c','#8f74c4'], on: heap('M262 446Q262 408 300 406Q318 372 356 384Q384 390 380 420Q318 420 262 446Z') + heap('M640 372Q650 344 684 354Q716 350 728 380Q752 390 750 416Q700 390 640 372Z'), cover: quilt },d),
-  practise: d => practice('sparks',{ hoops: ['#efe6ff','#5fd9c0'], cord: '#b9a9d8', lift: barbell(136,54,['#8d7fb0','#f1ebfa'],'#d9b98a') },d),
+  practise: d => practice('sparks',{ hoops: bound.sparks, cord: '#b9a9d8', lift: barbell(136,54,['#8d7fb0','#f1ebfa'],'#d9b98a') },d),
   before: () => heap('M-30 900Q-10 822 80 836Q130 806 196 838Q262 832 300 880Q120 910 -30 900Z') + heap('M880 874Q900 842 950 850Q990 836 1024 862Q1060 862 1070 884Q970 900 880 874Z') +
     pipes(1010,872,.55,'#7fc7d8','#e4f7f4','#3a5a86') + coral(1770,850,.9,'#c77fe0','#f3d3ff',5) + mound(1690,850,.5,'#5f7fc0','#c5d8f5') + food(330,880,18) + food(860,888,16) + at(250,884,fan(44,7,'#b9a0d8','#f3e9fb',line()),-12),
 }
