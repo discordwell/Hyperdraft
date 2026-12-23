@@ -232,7 +232,7 @@ function KeepsakeForSale(props: { readonly relic: string; readonly name: string;
   return (
     // Its own ground, so that one she cannot pay for, half seen through, has nothing of the picture under its words.
     <span data-tile="" {...(props.sold ? { "aria-hidden": true, "data-empty": "" } : props.k === null ? { "data-short": "" } : {})} style={{ display: "flex", flex: `0 1 ${phone ? TILE.phone : wide ? TILE.wide : TILE.desk}px`, minWidth: 0, borderRadius: 8, background: "#1b1420", ...(props.sold ? { visibility: "hidden" } : {}) }}>
-      <ActionButton actionKey={props.k} tip={tip} attrs={{ "data-keepsake": props.relic }} style={{ flex: "1 1 auto", display: "flex", flexDirection: "column", alignItems: "stretch", gap: 4, padding: phone ? "6px 10px" : "8px 12px", minHeight: PHONE.tap, textTransform: "none", textAlign: "left", whiteSpace: "normal" }}>
+      <ActionButton actionKey={props.k} control={CONTROL.keepsake(props.relic)} tip={tip} attrs={{ "data-keepsake": props.relic }} style={{ flex: "1 1 auto", display: "flex", flexDirection: "column", alignItems: "stretch", gap: 4, padding: phone ? "6px 10px" : "8px 12px", minHeight: PHONE.tap, textTransform: "none", textAlign: "left", whiteSpace: "normal" }}>
         <span className="row" style={{ gap: 8, alignItems: "center", flexWrap: "nowrap" }}>
           <span aria-hidden="true" data-home={ART.relic(props.relic)} style={{ width: pic, height: pic, flex: "none" }}>
             <Art artKey={ART.relic(props.relic)} w={pic} h={pic} fit="contain" />

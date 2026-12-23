@@ -3,7 +3,7 @@
 // Maren, at the stop she stands on. A stop pointed at comes forward, the currents that lead to it light up and she turns to it. How the page comes in, whole the first time and at her stop when she is back from
 // it, is said by turns.ts and drawn here. Nothing waits for any of it: a stop takes a press from the first frame.
 
-import type { CSSProperties, FocusEvent, MouseEvent, PointerEvent } from "react";
+import type { CSSProperties, FocusEvent, MouseEvent, PointerEvent, ReactNode } from "react";
 import { memo, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { useLater } from "../../../packages/shell/src/app/later.ts";
 import type { ActionKey, MotionLevel, Rect } from "../../../packages/shell/src/game.ts";
@@ -122,7 +122,7 @@ export function waysTo(map: MapFacts, from: readonly string[], to: string): read
  * choice is the first thing seen. `ended`: she was beaten where she stands: all is dark but the way she took and who is at
  * the end of it (hers.tsx `Fell`), and nothing on it is open.
  */
-export function Slope(props: { readonly map: MapFacts; readonly open: Readonly<Record<string, ActionKey>>; readonly act: number; readonly foot: string; readonly rect: Rect; readonly inside: Rect; readonly level: MotionLevel; readonly ended?: Ended }) {
+export function Slope(props: { readonly map: MapFacts; readonly open: Readonly<Record<string, ActionKey>>; readonly act: number; readonly foot: string; readonly rect: Rect; readonly inside: Rect; readonly level: MotionLevel; readonly ended?: Ended; /** Her health, on her: how it is drawn about her middle. */ readonly plate?: (at: Point) => ReactNode }) {
   const { map, open, act, rect, inside, ended } = props;
   const box = useRef<HTMLDivElement>(null);
   const { it } = useLater(DEEP);
@@ -231,10 +231,11 @@ export function Slope(props: { readonly map: MapFacts; readonly open: Readonly<R
         )}
         {ended === undefined && it !== null && her !== null && (
           <>
-            <div data-her="" aria-hidden="true" style={{ position: "absolute", left: her.x - hers / 2, top: her.y - (hers * it.HER.h) / it.HER.w / 2, width: hers, height: (hers * it.HER.h) / it.HER.w, pointerEvents: "none", zIndex: 3 }}>
-              <div data-her-turns="" style={{ position: "absolute", inset: 0, transform: `rotate(${lean}deg) scaleX(${face})` }}>
+            <div data-her="" style={{ position: "absolute", left: her.x - hers / 2, top: her.y - (hers * it.HER.h) / it.HER.w / 2, width: hers, height: (hers * it.HER.h) / it.HER.w, pointerEvents: "none", zIndex: 3 }}>
+              <div data-her-turns="" aria-hidden="true" style={{ position: "absolute", inset: 0, transform: `rotate(${lean}deg) scaleX(${face})` }}>
                 <Maren act={act} w={hers} />
               </div>
+              {props.plate?.({ x: hers / 2, y: (hers * it.HER.h) / it.HER.w / 2 })}
             </div>
           </>
         )}

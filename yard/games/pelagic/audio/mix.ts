@@ -12,8 +12,9 @@ import type { AudioMix } from "../../../packages/shell/src/game.ts";
 export const MIX = {
   busPeak: { effects: -6, ui: -14 },
   momentaryUnderPeak: 12,
-  truePeak: -2,
-  gain: { master: 9.5, music: -8.5, effects: 0, ui: 0 },
+  // A whole session, title to stop, is at -20 LUFS, one loudness for all the yard's games (2026-12-23). The two go up and down together, so that a blow presses the bed down as far as before.
+  truePeak: -3.5,
+  gain: { master: 8, music: -8.5, effects: 0, ui: 0 },
   giveWay: 0,
   // One water gives way to another; it is never cut.
   crossfadeMs: 2600,
