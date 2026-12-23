@@ -421,6 +421,56 @@ const ONE: { readonly [K in One]: Patch } = {
   }, 1, 0.6, 1.2),
   // The kin scatter: flicks quicker and further, and quiet.
   flee: fx(1500, -6, (s) => { for (let i = 0; i < 16; i++) { const u = i / 16; s.rush(1.1 * u ** 0.8, 0.11, 700 + 900 * u, 1500 + 1700 * u, 0.9 * (1 - u) ** 1.3 + 0.05, 0.4, 1.5); } s.bubbles(0.1, 0.9, 12, 500, 1900, 0.35); }, 1, 0.7, 0.7),
+  // It goes under, and there is only its air coming up.
+  "hunt.rests": fx(1300, -9, (s) => { s.rush(0, 0.7, 640, 110, 0.9, 0.2, 0.7); s.tone({ type: "triangle", freq: D3, to: D2, at: 0.05, dur: 0.5, peak: 0.5, attack: 0.05 }); s.bubbles(0.45, 0.7, 8, 260, 760, 0.45); }, 2, 0.7, 0.8),
+  // One of the shoal rolls over: its light note goes out from under the others.
+  "hunt.fewer": fx(640, -8, (s) => { for (const [i, k] of [9, 7, 4].entries()) s.drop(i * 0.075, note(D4, k), 0.12, 0.8 - i * 0.12, 0.84); s.rush(0.12, 0.34, 700, 200, 0.45, 0.25); }),
+  // A ring of bubbles drawn in: from all round, and shut.
+  "hunt.ring": fx(1150, -6, (s) => { s.bubbles(0, 0.85, 34, 380, 2300, 0.6); s.rush(0, 0.85, 260, 2100, 0.8, 0.85, 0.8); s.glup(0.74, 130, 0.22, 1.2); }, 2, 0.5, 0.6),
+  // Its tail comes over like a whip, and cracks.
+  "hunt.tail": fx(560, -2, (s) => { s.rush(0, 0.24, 260, 3600, 1, 0.94, 1.2); s.burst({ at: 0.22, dur: 0.05, type: "highpass", freq: 2200, attack: 0.0006, peak: 1 }); s.boom(0.22, 96, 0.2, 0.8); s.grains({ at: 0.23, span: 0.16, count: 16, dur: [0.003, 0.01], freq: [900, 3600], q: 2, db: [-16, -5] }); }),
+  // Full to the teeth: it rolls over, lets go of what will not stay down, and swims off up to the light.
+  "hunt.away": fx(2500, -4, (s) => { s.voice(0, 0.62, 74, 50, 1.3, 10, 0.55); s.glup(0.3, 84, 0.34, 1.3); s.bubbles(0.35, 0.9, 20, 180, 900, 0.6); s.rush(0.85, 1.4, 180, 1500, 0.9, 0.35, 0.7); for (const [i, st] of [0, 7, 12].entries()) s.chain(s.osc("triangle", up(D3, st), 1.1 + i * 0.1, 1.1), s.swell(1.1 + i * 0.1, 0.35, 0.15, 0.55, 0.3)); }, 1, 0.6, 0.9),
+  // His sword goes in to the hilt and breaks: bone and steel, cracked; nothing at all for a moment; and then the water starts to run.
+  "boss.sword": fx(1900, 0, (s) => {
+    s.rush(0, 0.09, 700, 3800, 0.9, 0.96, 1.3);
+    s.boom(0.08, 58, 0.34, 1.2, 1);
+    s.burst({ at: 0.08, dur: 0.04, type: "highpass", freq: 2600, attack: 0.0005, peak: 1 });
+    for (const [f, a, d] of [[311, 0.9, 0.5], [523, 0.8, 0.42], [1247, 0.55, 0.3]] as const) s.shell(0.082, f, d, a);
+    s.shell(0.13, 830, 0.16, 0.6);
+    s.grains({ at: 0.09, span: 0.2, count: 34, dur: [0.002, 0.009], freq: [1400, 5200], q: 3, db: [-14, -3] });
+    s.press(0.1, 0.5, 0.6);
+    // The blade turns over in the water, and rings as it is caught.
+    for (const [i, at] of [0.56, 0.68, 0.79, 0.89].entries()) s.rush(at, 0.09, 1600 + 260 * i, 600, 0.36 + 0.06 * i, 0.4, 2);
+    s.glass(0.98, up(D4, 12), 0.6, 0.55);
+    s.glass(0.99, up(D4, 19), 0.5, 0.35);
+    for (let i = 0; i < 9; i++) s.rush(1.05 + 0.085 * i, 0.12, 420 + 50 * i, 1500, 0.2 + 0.05 * i, 0.3, 1.1);
+  }, 1, 0.45, 0.8),
+  // Her lamp: a filament's rise, a pop, and the dark that comes down after it, with all their air going out past her teeth.
+  "boss.dark": fx(2600, -1, (s) => {
+    s.tone({ type: "sine", freq: 1870, to: 2900, at: 0, dur: 0.27, peak: 0.5, attack: 0.16 });
+    s.tone({ type: "sine", freq: 1881, to: 2930, at: 0, dur: 0.27, peak: 0.34, attack: 0.16 });
+    s.burst({ at: 0.27, dur: 0.02, type: "highpass", freq: 3000, attack: 0.0005, peak: 0.9 });
+    s.glass(0.275, 2200, 0.12, 0.4);
+    s.boom(0.29, 40, 1.2, 1.2, 0.3);
+    s.press(0.3, 1.2, 0.7);
+    s.tone({ type: "triangle", freq: D3 * 1.5, to: D2 * 0.5, at: 0.29, dur: 1.3, peak: 0.6, attack: 0.01 });
+    s.bubbles(0.52, 0.5, 26, 240, 1700, 0.55);
+    s.rush(0.5, 0.5, 260, 1600, 0.6, 0.3, 0.8);
+    s.voice(0.8, 1.6, D2 * 0.944, D2 * 0.89, 1, 5, 0.4);
+  }, 1, 0.6, 1.2),
+  // Long teeth come together behind somebody, one after another, and it has gone down no further than that.
+  "boss.jaws": fx(620, -4, (s) => { s.rush(0, 0.24, 1100, 240, 0.7, 0.8, 1); s.boom(0.27, 88, 0.2, 0.8, 0.4); for (const [i, f] of [620, 740, 560, 830, 690].entries()) s.shell(0.265 + i * 0.024, f, 0.09, 0.62 - i * 0.06); s.bubbles(0.36, 0.18, 4, 500, 1100, 0.3); }, 2),
+  // An arm across the water, the suckers taking hold, and down.
+  "boss.meal": fx(900, -4, (s) => { s.rush(0, 0.2, 300, 1700, 0.6, 0.85, 1.4); for (let i = 0; i < 6; i++) s.drop(0.2 + i * 0.022, 420 + 70 * i, 0.03, 0.6, 0.7); s.rush(0.3, 0.3, 1300, 280, 0.55, 0.5, 1); s.bite(0.58, 0.09, 0.6); s.glup(0.64, 84, 0.24, 1.6); }, 2),
+  // Three noses draw it in, one after another.
+  "hunt.smells": fx(760, -8, (s) => { for (let i = 0; i < 3; i++) s.rush(i * 0.13, 0.26, 420, 2300, 0.7, 0.86, 1); s.bubbles(0.1, 0.5, 9, 420, 1300, 0.4); s.glup(0.5, 120, 0.2, 0.9); }),
+  // Long thin arms draw back all together, and creak.
+  "hunt.arms": fx(740, -7, (s) => { s.voice(0, 0.5, 92, 150, 0.8, 16, 0.4); s.rush(0, 0.5, 300, 1500, 0.7, 0.8, 0.9); for (let i = 0; i < 5; i++) s.drop(0.08 + i * 0.075, note(D4, i * 2), 0.07, 0.4, 0.9); }),
+  // It goes in with a soft thud, the mud closes, and there was nobody there.
+  "hunt.mud": fx(820, -6, (s) => { s.boom(0, 74, 0.2, 0.8); s.rush(0, 0.6, 900, 130, 0.9, 0.12, 0.6); s.glup(0.16, 96, 0.3, 1.1); s.bubbles(0.24, 0.5, 7, 200, 620, 0.5); }),
+  // It lets go of its last breath, turns, and all that weight goes straight up to the light.
+  "hunt.air": fx(2600, -4, (s) => { s.glup(0, 110, 0.3, 1.1); s.bubbles(0.1, 1.4, 26, 220, 1400, 0.6); s.voice(0.2, 0.9, 62, 96, 0.9, 8, 0.45); s.rush(0.8, 1.4, 160, 2100, 1, 0.5, 0.7); s.call(1, 1.2, [[0, 98], [0.5, 165], [1, 294]], 0.6); }, 2, 0.6, 0.9),
   // ---- the run
   // Over the edge: the plunge, its weight, and her air going up.
   "fight.start": fx(1900, -3, (s) => { s.rush(0, 1.2, 2100, 170, 1, 0.12, 0.6); s.boom(0.02, 58, 0.8, 0.9); s.bubbles(0.2, 1.2, 24, 260, 1500, 0.5); s.tone({ type: "triangle", freq: D3, at: 0.1, dur: 1.2, peak: 0.35, attack: 0.2 }); }, 1, 0.6, 1),

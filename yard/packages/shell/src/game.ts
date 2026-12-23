@@ -224,7 +224,7 @@ export type ShellState = {
   readonly undoDepth: number;
   readonly settings: Settings;
   /** The save slot as the title page reads it. */
-  readonly save: { readonly kind: "none" } | { readonly kind: "ok"; readonly variant: string | null } | { readonly kind: "stale"; readonly why: string; readonly said: string };
+  readonly save: { readonly kind: "none" } | { readonly kind: "ok"; readonly variant: string | null; /** It is won: going on with it opens its ending again (app/going-on.ts). */ readonly won?: true } | { readonly kind: "stale"; readonly why: string; readonly said: string };
   readonly saveError: string | null;
   /** The variant a new run starts under: the new-run page's choice. */
   readonly variant: string | null;
@@ -378,12 +378,20 @@ export type DealDress = {
     readonly wall: string;
     /** The way on with none: its name, and what it is. */
     readonly none: { readonly title: string; readonly line: string };
+    /** One of them, inside the shell's own sentences ("Choose a board"); "deal" where the game does not say. */
+    readonly one?: string;
+    /** What an ending's main control says after the game's own words for it, with none and with the one just played; ", no deal" and " with <name>" where the game does not say. */
+    readonly again?: { readonly none: string; readonly on: (name: string) => string };
     /**
      * One line in place of the wall while the player has met none of them and is offered none ("Win on Hard and your next
      * run can take a wager."). The wall of unknown marks stands there for a game that gives none.
      */
     readonly closed?: string;
   };
+  /** The widest one lies on a page, in design px, and the way on with none is drawn as one of them; 300, and none of it, where the game does not say. */
+  readonly widest?: number;
+  /** What the game remembers of the runs won with one, for its mark on the wall; null, or left out, and the shell says how often. */
+  readonly told?: (mark: DealMark) => string | null;
 };
 
 export type Views<G extends GameShape> = {

@@ -497,7 +497,7 @@ const hiderFound: ModuleExample = {
     play("Surprise1", "M1"),
     expect(left("C", 7), { check: "intent", actor: "C", is: "none" }),
     play("Selfie", "C"),
-    expect(said("found:0/Selfie"), left("C", 3), { check: "intent", actor: "C", is: "Roll Back: winds up, and hits for 3 next turn" }),
+    expect(said("found:0/Selfie"), left("C", 3), { check: "intent", actor: "C", is: "Turn to Face You: winds up, and hits for 3 next turn" }),
     play("Duck1"),
     end(),
     // A3 r1 (B6): Selfie's Starstruck lasts until the rack is caged, so its next move is a quarter softer.

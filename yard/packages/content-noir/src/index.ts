@@ -1,7 +1,7 @@
 // @yard/content-noir: the noir game as data, and the Game that runs it.
 
-import type { Content, Example, Game } from "@yard/core";
-import { indexById } from "@yard/core";
+import type { Content, Example, Game, NamedTuning } from "@yard/core";
+import { indexById, withDeals } from "@yard/core";
 import { rules } from "@yard/mechanics";
 import { door } from "./door.ts";
 import { economy, tuning } from "./economy.ts";
@@ -17,6 +17,7 @@ import { jobsOf } from "./jobs.ts";
 import { retired } from "./retired.ts";
 import { noirStatuses, noirWords } from "./words.ts";
 import { DECK_KINDS } from "./deck-kinds.ts";
+import { witnessDeals } from "./witnesses/index.ts";
 
 export const content: Content = {
   name: "noir",
@@ -40,14 +41,18 @@ export const content: Content = {
   fallEndsCase: true,
 };
 
+/** The run Augie tells himself: it sets nothing. */
+const AS_TOLD: NamedTuning = { name: "as-told", title: "As Augie tells it", about: "The case with no witness.", sets: {} };
+
 /**
  * The noir game. It has one tuning, its content as written (the owner, 2026-12-08, BRIEF 5.19: "we shouldn't have two
  * selectors for 'sort of more powerful' and 'even more powerful' ... use the extra overtuned as a base and then dial it
- * slightly down"): extra loose folded in and dialled, so it names no tunings and the new-run screen offers none. A save
+ * slightly down"): extra loose folded in and dialled, so the new-run screen offers none. The rest of its list are the
+ * witnesses (witnesses/), deals a run on Hard may be played under. A save
  * of the two tunings it had before, or of the build hosted before the doubled pool, continues on this one
  * (retired.ts).
  */
-export const noir: Game = { content, rules, retired, anyBuild: true, statuses: noirStatuses, words: noirWords, deckKinds: DECK_KINDS };
+export const noir: Game = { content, rules, retired, anyBuild: true, statuses: noirStatuses, words: noirWords, deckKinds: DECK_KINDS, tunings: withDeals({ base: content, list: [AS_TOLD] }, witnessDeals) };
 
 /**
  * The game with Act 1 as its only act (its boss then wins the run, rule 102), for the tests and tools that measure Act 1
@@ -78,5 +83,6 @@ export type { ActCity, Building, BuildingId, City, District, DistrictId as CityD
 export * from "./story/index.ts";
 export type { StateFacts, Telling } from "./telling.ts";
 export { arrivalWhy, arrivalsOf, didOf, placeOf, toldFromState, toldOf } from "./telling.ts";
+export * from "./witnesses/index.ts";
 export { wiki } from "./wiki/index.ts";
 export { noirStatuses, noirWords } from "./words.ts";

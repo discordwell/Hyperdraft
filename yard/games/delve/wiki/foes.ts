@@ -3,10 +3,10 @@
 // things of each act. All of it is read from the pack and from the foes' own rules (mechanics/course/foes/), so none of
 // it can fall behind them.
 
-import type { CaseDef, EnemyDef } from "../../../packages/core/src/index.ts";
+import type { CaseDef, EnemyDef, EnemyId } from "../../../packages/core/src/index.ts";
 import { game } from "../content/index.ts";
 import { KIT, KIT_DOES, KIT_FLAGS, pieceOf } from "../content/kit.ts";
-import { isNight } from "../mechanics/course/data.ts";
+import { caseData, isNight } from "../mechanics/course/data.ts";
 import { ruleOf } from "../mechanics/course/foes/index.ts";
 
 const FOES: readonly EnemyDef[] = Object.values(game.content.enemies);
@@ -28,6 +28,13 @@ const given = (fight: CaseDef): string[] =>
 /** The fights that give a keeper's thing, each by its id with what the plan of a run says of it after its foes. */
 export const KEEPERS: Readonly<Record<string, readonly string[]>> = Object.fromEntries(Object.values(game.content.cases).flatMap((c) => (given(c).length === 0 ? [] : [[c.id, given(c)]])));
 
+/** What a kind of foe asks in one fight in place of its own question (`mech.course.asks`), by the fight's name, for its page. */
+export const roomsOf = (enemy: EnemyId): { readonly title: string; readonly lines: readonly string[] }[] =>
+  Object.values(game.content.cases).flatMap((c) => {
+    const as = caseData(game, c.id)?.asks?.[enemy.replace(/^delve_/, "")];
+    return as === undefined ? [] : [{ title: `In ${c.name}`, lines: ruleOf(as) }];
+  });
+
 // ---- the foes whose own rule names a thing -----------------------------------------------------------------------------
 
 /** What a deck is made of, as a foe's rule names it. "The dark" of the noise's rule is no light's. */
@@ -35,7 +42,7 @@ const NAMED = { cracks: /\bCracks\b/, light: /\b(?:lights?|lit|lamplight)\b/, wa
 type Named = keyof typeof NAMED;
 
 export const foesNaming = (thing: Named, act: (first: number) => boolean): readonly string[] => [
-  ...new Set(FOES.filter((e) => act(firstAct(e)) && ruleOf(e.id).some((line) => NAMED[thing].test(line))).map((e) => e.name)),
+  ...new Set(FOES.filter((e) => act(firstAct(e)) && [...ruleOf(e.id), ...roomsOf(e.id).flatMap((r) => r.lines)].some((line) => NAMED[thing].test(line))).map((e) => e.name)),
 ];
 export const inLastAct = (first: number): boolean => first === LAST;
 

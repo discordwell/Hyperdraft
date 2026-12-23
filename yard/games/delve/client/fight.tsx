@@ -370,8 +370,9 @@ function FoeHead(props: HeadProps) {
         // On a phone each chip is a tap wide already: the row's gap set two foes' rows over each other (delve-merge, 2026-12-20).
         <IntentRow figure={props.figure} intent={props.intent} u={u} {...(phone ? { style: { gap: 0 } } : {})} />
       )}
-      {/* What this Work makes of him, beside his move: a call, a light shaken loose, a foe he gets up (signs.tsx). */}
-      {props.sign != null && <SignTag sign={props.sign} phone={phone} style={{ position: "absolute", left: "100%", top: "50%", transform: "translateY(-50%)", marginLeft: 6 }} />}
+      {/* What this Work makes of him, beside his move: a call, a light shaken loose, a foe he gets up (signs.tsx). On a
+          phone the next foe's move stands there and covered it, so it hangs under his (2026-12-23). */}
+      {props.sign != null && <SignTag sign={props.sign} phone={phone} style={{ position: "absolute", ...(phone ? { left: "50%", top: "100%", transform: "translateX(-50%)", marginTop: 2 } : { left: "100%", top: "50%", transform: "translateY(-50%)", marginLeft: 6 }) }} />}
     </div>
   );
 }
@@ -1394,8 +1395,9 @@ export function Fight(props: Props) {
         const told = signsListed(signed, signNames);
         const called = foeNameIn(m, e);
         const said = foeWords(called, plate.hp, plate.maxHp, readNow(e).intent, e.intentHidden === true, e.justIn, readNow(e).moves, asksOf(uid));
-        // What a desk's plate has no readable room for is listed in its figure's hover (2026-12-22).
-        const lined = phone === null ? foeLineHeld(plate.statuses, marks, foeAfter, statusLine(f.plate), names, (g) => named.get(g) === uid) : { shown: marks, folded: [] };
+        // What a desk's plate has no readable room for is listed in its figure's hover (2026-12-22). A phone's line leaves
+        // out the sign its foe's move wears over it: a rock of Bluesilver's five covered the rock (2026-12-23).
+        const lined = phone === null ? foeLineHeld(plate.statuses, marks, foeAfter, statusLine(f.plate), names, (g) => named.get(g) === uid) : { shown: marks.filter((k) => k.glyph !== "reach" || plate.intent?.chips.some((c) => c.glyph === "reach") !== true), folded: [] };
         const rows = phone === null ? [...told, ...chipsListed(null, [], lined.folded)] : [...told, ...chipsListed(plate.intent, plate.statuses, marks, foeAfter === null ? null : afterListed(foeAfter, after?.won === true, e.justIn))];
         const own = course?.foes.find((x) => x.uid === uid);
         const cut = cutOf(own, plate.maxHp);

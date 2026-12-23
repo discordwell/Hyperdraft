@@ -54,6 +54,7 @@ import type { Place } from "../mechanics/types.ts";
 import { PLACES } from "../mechanics/types.ts";
 import { exampleStyle, exampleWords } from "./examples.ts";
 import { called } from "./called.ts";
+import { roomsOf } from "./foes.ts";
 import { turnsOf } from "./king.ts";
 import { READINGS } from "./readings.ts";
 import { STOPS, pct, said } from "./run.ts";
@@ -200,7 +201,7 @@ function foeParts(enemyId: string): OwnPart[] {
   }
   const turns = turnsOf(enemyId);
   const rest = lines.filter((line) => !turns.some((part) => part.lines.includes(line)));
-  return [...turns, ...(rest.length === 0 ? [] : [{ title: "On the course", lines: rest }])];
+  return [...turns, ...(rest.length === 0 ? [] : [{ title: "On the course", lines: rest }]), ...roomsOf(id)];
 }
 
 /** What one of the Trader's own cards costs, by its rarity: a card's price and her markup on it. */

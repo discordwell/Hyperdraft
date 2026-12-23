@@ -276,8 +276,6 @@ export type BeastObs = Observation & {
   readonly cellHeads?: readonly number[];
   /** His Hype in a fight, as the cage holds it (`CageState.hype`), shown or not by the cage's view; absent off a fight. */
   readonly hype?: number;
-  /** On a reward page, the pages of cards still to come after it: a bonus that pays one more card (steps.ts `pay`). Absent with none. */
-  readonly cardsNext?: number;
   /** What the fight just won paid for its cells, on the reward pages after it (engine.tsx `paidOf`); absent elsewhere. */
   readonly paid?: Paid;
 };
@@ -675,6 +673,8 @@ export const SIGN_GLYPH: Readonly<Record<FoeSign["kind"], GlyphName>> = {
   swells: "push",
   copies: "push",
   overflows: "scare",
+  comesUp: "hiding",
+  caught: "scare",
   refines: "raised",
   doubles: "deck",
   wrecks: "exhausted",

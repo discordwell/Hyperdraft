@@ -1,0 +1,231 @@
+// A Rest (screens.json "Rest site": a den in the slope) and its practice. The den fills the page under the bar
+// (skin/stops/rest.ts, one an act), and its two choices are two places in it: the bed Maren sleeps in, and the yard the gang
+// practises in. Each is lit as the pointer finds it, and has a plate beside it with its word and what it gives.
+
+import type { ReactNode } from "react";
+import { useState } from "react";
+import type { CardView } from "../../../packages/core/src/index.ts";
+import type { ActionKey, DesignBox, Rect, Size, ViewProps } from "../../../packages/shell/src/game.ts";
+import { useForm } from "../../../packages/shell/src/app/box.ts";
+import { saysAttrs } from "../../../packages/shell/src/page.ts";
+import { levelOf } from "../../../packages/shell/src/stage/level.ts";
+import { ActionButton } from "../../../packages/shell/src/ui/Button.tsx";
+import { Art } from "../../../packages/shell/src/ui/Art.tsx";
+import { Card } from "../../../packages/shell/src/ui/card/Card.tsx";
+import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
+import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
+import { TERM } from "../content/term-ids.ts";
+import { frame } from "../skin/stops/frame.ts";
+import { RunBar, barHeight } from "./bar.tsx";
+import { faceOf } from "./cards.tsx";
+import { StaysHome } from "./deck.tsx";
+import type { GlyphName, Model, PgObs, Shape } from "./shape.tsx";
+import { ART, THING, VALUE, pageObs } from "./shape.tsx";
+import { CARD, Foot, MoveOn, STOP_WORDS, StopPage, Title, at, facesFor, isWide, keyWhere, othersOf, stopLayout } from "./stops.tsx";
+
+type Props = ViewProps<Shape>;
+
+/** A Rest's page: rest or practise while they are chosen at (the board), and the practice once chosen (core's Study). */
+export function Rest(props: Props) {
+  const o = pageObs(props.model);
+  if (o?.screen.view === "study") return <Practise {...props} />;
+  return <Den {...props} />;
+}
+
+/** The act's den by its picture's name; with nothing to heal her bed is shut and she sits on it. */
+const denArt = (o: PgObs, full = false) => `rest-${o.run.act}${full ? "-full" : ""}`;
+
+/** The den's two places in its picture's own measure, the same in every act: what is pressed, and the middle of its plate. */
+const PLACES = {
+  rest: { x: 50, w: 980, plate: 520, light: [0, 1080] },
+  practise: { x: 1110, w: 690, plate: 1420, light: [1080, frame.w] },
+} as const;
+const TOP = 130;
+const FOOT = 936;
+
+/** A den's two places on this page, each cut to what the window shows of it. */
+export function denLayout(r: { readonly w: number; readonly h: number }) {
+  const k = Math.max(r.w / frame.w, r.h / frame.h);
+  const x = (u: number) => r.w / 2 + (u - frame.w / 2) * k;
+  const y = (v: number) => r.h / 2 + (v - frame.h / 2) * k;
+  const edge = 8;
+  const place = (p: (typeof PLACES)[keyof typeof PLACES]) => {
+    const left = Math.max(edge, x(p.x)), top = Math.max(edge, y(TOP));
+    const press: Rect = { x: left, y: top, w: Math.min(r.w - edge, x(p.x + p.w)) - left, h: Math.min(r.h - edge, y(FOOT)) - top };
+    const from = Math.max(0, x(p.light[0]));
+    return { press, plate: x(p.plate) - left, light: { x: from, w: Math.min(r.w, x(p.light[1])) - from } };
+  };
+  return { rest: place(PLACES.rest), practise: place(PLACES.practise) };
+}
+
+const DRESS = `
+button[data-place]:is(:hover, :focus-visible):not(:disabled) { outline: none; box-shadow: none; }
+[data-place]:not([data-lights]):is(:hover, :focus-visible) > .plate { outline: 2px solid var(--focus); }
+[data-lights] > [data-light] { opacity: 0; transition: opacity 120ms ease-out; }
+[data-lights]:is(:hover, :focus-visible) > [data-light] { opacity: 1; }
+[data-lights]:is(:hover, :focus-visible) > .plate { background: var(--hot); color: var(--on-hot); border-color: var(--hot); }
+@keyframes pelagic-slept { 0%, 45% { opacity: 1; } 100% { opacity: 0; } }
+`;
+
+/** The den while rest or practise is chosen at. */
+function Den(props: Props) {
+  const m = props.model;
+  const o = pageObs(m);
+  if (o === null) return null;
+  const heal = o.screen.view === "board" ? o.screen.restHeals : 0;
+  const rest = keyWhere(m.legal, (a) => a.t === "offDuty" && a.what === "rest");
+  const study = keyWhere(m.legal, (a) => a.t === "offDuty" && a.what === "study");
+  const others = othersOf(m, new Set<string>([rest, study].flatMap((k) => (k === null ? [] : [k]))));
+  const l = stopLayout(props.box, o, others.length > 0);
+  const d = denLayout(l.body);
+  const art = denArt(o, heal === 0);
+  return (
+    <>
+      <style>{DRESS}</style>
+      <div data-region="rest" style={{ ...at(l.body), overflow: "hidden" }}>
+        <div aria-hidden="true" style={{ position: "absolute", inset: 0 }}>
+          <Art artKey={ART.stop(art)} w={l.body.w} h={l.body.h} />
+        </div>
+        {/* Made ready here, unseen, for the moment after she lies down (`Slept`). */}
+        {heal > 0 && (
+          <div aria-hidden="true" style={{ position: "absolute", inset: 0, opacity: 0, pointerEvents: "none" }}>
+            <Art artKey={ART.stop(`${art}-asleep`)} w={l.body.w} h={l.body.h} />
+          </div>
+        )}
+        {rest !== null && (
+          <Choice k={rest} at={d.rest} body={l.body} box={props.box} lit={heal > 0 ? `${art}-sleep` : null} glyph="stop-rest" word={STOP_WORDS.rest} tip={STOP_WORDS.restTip(heal)} page={THING.term(TERM.rest)} claim={heal > 0 ? saysAttrs({ what: "gains", of: VALUE.hp, n: heal, on: [rest] }) : {}}>
+            <Glyph name="health" size={props.box.form === "phone" ? 16 : 20} /> {STOP_WORDS.heal(heal)}
+          </Choice>
+        )}
+        {study !== null && (
+          <Choice k={study} at={d.practise} body={l.body} box={props.box} lit={`${art}-practise`} glyph="practise" word={STOP_WORDS.practise} tip={STOP_WORDS.practiseTip} page={THING.term(TERM.practised)} claim={{}}>
+            {STOP_WORDS.practiseLine}
+          </Choice>
+        )}
+      </div>
+      <RunBar m={m} box={props.box} send={props.send} />
+      {l.foot !== null && (
+        <div data-region="foot" className="row" style={{ ...at(l.foot), alignItems: "center", justifyContent: "flex-end", gap: l.gap, padding: `0 ${l.pad}px` }}>
+          <Foot box={props.box} others={others} />
+        </div>
+      )}
+    </>
+  );
+}
+
+/** One of a den's two places, the whole of it the control that takes it. With `lit` null it is refused: dim, and no light comes to it. */
+function Choice(props: { readonly k: ActionKey; readonly at: ReturnType<typeof denLayout>["rest"]; readonly body: Rect; readonly box: DesignBox; readonly lit: string | null; readonly glyph: GlyphName; readonly word: string; readonly tip: { readonly title: string; readonly line: string }; readonly page: string; readonly claim: Readonly<Record<string, string>>; readonly children: ReactNode }) {
+  const tip = useTip(props.tip, { page: props.page });
+  const phone = props.box.form === "phone";
+  const wide = isWide(props.box);
+  const { press, plate, light } = props.at;
+  return (
+    <ActionButton
+      actionKey={props.k}
+      tip={tip}
+      moveOn={props.word.toLowerCase()}
+      control={`rest-${props.word.toLowerCase()}`}
+      attrs={{ "data-place": "", ...(props.lit === null ? {} : { "data-lights": "" }) }}
+      style={{ position: "absolute", left: press.x, top: press.y, width: press.w, height: press.h, padding: 0, border: "none", background: "transparent", textTransform: "none" }}
+    >
+      {props.lit !== null && (
+        <span aria-hidden="true" data-light="" style={{ position: "absolute", left: light.x - press.x, top: -press.y, width: light.w, height: props.body.h, overflow: "hidden", pointerEvents: "none" }}>
+          <span style={{ position: "absolute", left: -light.x, top: 0, width: props.body.w, height: props.body.h }}>
+            <Art artKey={ART.stop(props.lit)} w={props.body.w} h={props.body.h} />
+          </span>
+        </span>
+      )}
+      <span className="plate" style={{ position: "absolute", left: plate, bottom: 0, transform: "translateX(-50%)", display: "inline-flex", alignItems: "center", gap: phone ? 8 : 14, padding: phone ? "4px 14px 4px 10px" : wide ? "10px 24px 10px 18px" : "8px 18px 8px 14px", whiteSpace: "nowrap", ...(props.lit === null ? { borderStyle: "dashed", opacity: 0.72 } : {}) }}>
+        <Glyph name={props.glyph} size={phone ? 26 : wide ? 44 : 34} />
+        <span className="col" style={{ gap: 0, alignItems: "flex-start", lineHeight: 1.2 }}>
+          <span className="display" style={{ fontSize: phone ? "var(--fs-md)" : "var(--fs-xl)" }}>
+            {props.word}
+          </span>
+          {/* A space, drawn as nothing in the column, so the word and what it gives read apart. */}{" "}
+          <span {...props.claim} style={{ display: "inline-flex", alignItems: "center", gap: 5, fontSize: phone ? "var(--fs-sm)" : wide ? "var(--fs-lg)" : "var(--fs-md)" }}>
+            {props.children}
+          </span>
+        </span>
+      </span>
+    </ActionButton>
+  );
+}
+
+/** How long the den stays over the slope once she has slept, in ms: nothing waits for it. */
+const SLEPT_MS = 900;
+
+/**
+ * The den gone dark with her asleep in it, over the slope's page as she comes out of a rest (`Local.slept`), and gone by
+ * itself. It takes no press, so a way on can be chosen at once; none with motion off.
+ */
+export function Slept(props: { readonly m: Model; readonly o: PgObs; readonly box: DesignBox }) {
+  const [over, end] = useState(false);
+  if (props.m.local.slept !== true || over || levelOf(props.m.shell.settings.motion) === "off") return null;
+  const top = barHeight(props.box, props.o);
+  const { w, h } = props.box.size;
+  return (
+    <div aria-hidden="true" data-region="slept" onAnimationEnd={() => end(true)} style={{ position: "absolute", left: 0, top, width: w, height: h - top, overflow: "hidden", background: "var(--ink)", pointerEvents: "none", opacity: 0, animation: `pelagic-slept ${SLEPT_MS}ms ease-in-out` }}>
+      <style>{DRESS}</style>
+      <Art artKey={ART.stop(`${denArt(props.o)}-asleep`)} w={w} h={h - top} />
+    </div>
+  );
+}
+
+/**
+ * The practice (core's Study): each card that can be improved, shown beside what it becomes before it is chosen
+ * (screens.json "Rest site"), the pair the button that improves it; DONE goes on, or BACK to rest or practise while no
+ * card is improved yet (StudyView.back).
+ */
+function Practise(props: Props) {
+  const m = props.model;
+  const o = pageObs(m);
+  if (o === null || o.screen.view !== "study") return null;
+  const s = o.screen;
+  const finish = keyWhere(m.legal, (a) => a.t === "finishStudy");
+  const drawn = new Set<string>(finish === null ? [] : [finish]);
+  const pairs = s.upgrades.flatMap((up) => {
+    const was = o.run.deck.find((c) => c.uid === up.uid);
+    if (was === undefined) return [];
+    const key = keyWhere(m.legal, (a) => a.t === "upgrade" && a.card === up.uid);
+    if (key !== null) drawn.add(key);
+    return [{ was, up, key }];
+  });
+  const others = othersOf(m, drawn);
+  const l = stopLayout(props.box, o, true);
+  const size = props.box.form === "phone" ? CARD : facesFor(props.box, l, pairs.length, { under: 24, pair: true });
+  const back = s.back === true;
+  const foot = (
+    <Foot box={props.box} others={others}>
+      {finish !== null && <MoveOn k={finish} word={back ? STOP_WORDS.back : STOP_WORDS.done} moveOn={back ? "back" : "done"} tip={back ? STOP_WORDS.backTip : STOP_WORDS.doneTip} box={props.box} />}
+    </Foot>
+  );
+  return (
+    <StopPage m={m} box={props.box} send={props.send} region="study" foot={foot} behind={{ art: ART.stop(denArt(o)) }} head={<Title word={STOP_WORDS.practise} thing={THING.term(TERM.practised)} box={props.box}><span>{STOP_WORDS.practiseLeft(s.left)}</span></Title>}>
+      <div className="row" data-zone="study" style={{ gap: l.gap, justifyContent: "center", flexWrap: "wrap", width: "100%" }}>
+        {pairs.map((p) => (
+          // Each pair at the printed size or over, the page scrolling past the box: a practised card's longer name and
+          // words were cut at the deck's small size (the slice's fixer, 2026-12-20, screen.clipping's 121 on this page).
+          <Pair key={p.was.uid} was={p.was} up={p.up} k={p.key} size={size} />
+        ))}
+      </div>
+    </StopPage>
+  );
+}
+
+/** A card beside what practice makes it, the pair the button that improves it. */
+function Pair(props: { readonly was: CardView; readonly up: CardView; readonly k: ActionKey | null; readonly size: Size }) {
+  const tip = useTip({ title: `Practise ${props.was.name}`, line: props.up.text }, { page: THING.card(props.was.card) });
+  const tips = useForm() !== "phone";
+  return (
+    <span style={{ display: "inline-flex" }}>
+      <ActionButton actionKey={props.k} tip={tip} style={{ display: "inline-flex", alignItems: "center", gap: 4, padding: 4, minHeight: 0, textTransform: "none" }}>
+        <Card face={faceOf(props.was, props.was.uid)} w={props.size.w} h={props.size.h} zone="study" tips={tips} kindWord={false} />
+        <span aria-hidden="true" className="display">
+          →
+        </span>
+        <StaysHome uid={props.was.uid} />
+        <Card face={faceOf(props.up, -props.up.uid)} w={props.size.w} h={props.size.h} tips={tips} kindWord={false} />
+      </ActionButton>
+    </span>
+  );
+}

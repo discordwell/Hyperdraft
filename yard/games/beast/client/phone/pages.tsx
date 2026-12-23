@@ -254,8 +254,8 @@ export function phoneRunLayout(size: Size, need: RunNeeds): Page & { readonly pl
 
 /** The room of "Pick a card" and its glyph, and of the deck's glyph before the bag's line (bag.tsx `BagLine`). */
 const HEADING_W = 156;
-/** The same where it names two pages ("Pick 1, then 1 more"): a bonus pays a second page of cards (views.tsx `rewardHeading`). */
-const HEADING_MORE_W = 258;
+/** The same of "Pick 2 cards": a bonus pays a second of them (views.tsx `rewardHeading`). */
+const HEADING_MORE_W = 172;
 const BAG_GLYPH = 24;
 /** The bag's line stands beside a heading `w` wide, to the end of its row. */
 const bagBeside = (row: Rect, w: number): Rect => ({ x: row.x + w + GAP, y: row.y, w: row.w - w - GAP, h: row.h });
@@ -276,7 +276,7 @@ export type RewardNeeds = {
   readonly cell?: boolean;
   /** What a card taken does to the bag (bag.tsx `bagWords`), beside the heading; absent for none. */
   readonly bag?: string | null;
-  /** A second page of cards follows, and the heading says so. */
+  /** More than one of the cards is his, and the heading says so. */
   readonly more?: boolean;
 };
 

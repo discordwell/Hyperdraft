@@ -7,7 +7,7 @@ import type { About, CourseEvent, CourseState, Dealt, FoeHit, WorkPort } from ".
 import { COURSE } from "../types.ts";
 import { SNAP, cardData, frontOf, isNight, snapsOf } from "./data.ts";
 import { cameLate } from "./foes/arrive.ts";
-import { foesInWork, getsIn, saysSnap, snapsPast } from "./foes/index.ts";
+import { foesInWork, getsIn, saysSnap } from "./foes/index.ts";
 import { atPoint } from "./keepsakes.ts";
 import { namesIn } from "./names.ts";
 import { poolPort } from "./ops/index.ts";
@@ -111,6 +111,7 @@ export function watchingWork<T>(w: WorkWatch, run: () => T): T {
 
 /** The port the course module gives the Work: core's verbs on this encounter. */
 export function coursePort(es: EncSim): WorkPort {
+  const foesAsk = foesInWork(es, () => courseState(es));
   return {
     foes: () => es.enc.enemies.map((e) => e.uid),
     night: (foe) => {
@@ -129,7 +130,7 @@ export function coursePort(es: EncSim): WorkPort {
       const amount = atPoint("snap", { es, c: courseState(es), n: full });
       if (amount <= 0) return;
       const e = enemyByUid(es, foe as EnemyUid);
-      if (e !== null && snapsPast(e.enemy)) saysSnap(es, foe, card, amount);
+      if (e !== null && foesAsk.snapsPast(foe)) saysSnap(es, foe, card, amount);
       else emitAbout(es, "snapped", amount, { foe });
       dealHit(es, { src: "enemy", enemy: foe as EnemyUid }, null, { unit: "player" }, amount, true, [SNAP]);
     },
@@ -194,7 +195,7 @@ export function coursePort(es: EncSim): WorkPort {
       const e = enemyByUid(es, foe as EnemyUid);
       return e === null ? 0 : e.hp + e.block;
     },
-    foesAsk: foesInWork(es, () => courseState(es)),
+    foesAsk,
     // A3 r1: the pool's verbs, each family's slice over core (ops/index.ts `poolPort`).
     ...poolPort(es),
   };

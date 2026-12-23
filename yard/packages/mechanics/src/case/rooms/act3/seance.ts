@@ -3,7 +3,7 @@
 // walks out with some of your money.
 
 import type { ActionId, EncSim, EnemyUid } from "@yard/core";
-import { defeatEnemy, rngKeys, showEnemyIntent, shuffled } from "@yard/core";
+import { defeatEnemy, inPurse, rngKeys, showEnemyIntent, shuffled } from "@yard/core";
 import { didDeed } from "../../deeds.ts";
 import { keep, roomOf, ruledFoes } from "../rule.ts";
 import type { RoomRule } from "../rule.ts";
@@ -64,6 +64,7 @@ export const seanceRule: RoomRule = {
       if (takes === 0) return;
       es.run.gold -= takes;
       es.log.emit({ e: "gold", delta: -takes, after: es.run.gold });
+      inPurse(es);
     },
     traits: (es, s, foe) => (seen(es, s).living.includes(foe) ? [{ id: "alive", name: "Alive", says: "This one did something else last turn. The dead never do." }] : []),
   },

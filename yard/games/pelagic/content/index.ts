@@ -244,4 +244,4 @@ const words: Partial<Words> = {
 const held = (m: unknown): Mechanic => m as Mechanic;
 
 /** The game, as the manifest's `pack.export` names it. */
-export const game: Game = { content, rules: { ...rules, mechanics: { defining: held(fall) } }, statuses: STATUSES, words, deckKinds: deckKinds(DECK_CARDS) };
+export const game: Game = { content, rules: { ...rules, mechanics: { defining: held(fall) } }, statuses: STATUSES, words, deckKinds: deckKinds(DECK_CARDS), anyBuild: true };

@@ -178,7 +178,7 @@ export type StepJudge =
 export const STEP_JUDGES: readonly StepJudge["judge"][] = ["first", "last", "clean", "one-cell", "or-prize"];
 
 /**
- * What a step pays (B5.14-optional-list; synthesis 12): a little healing, a little prize money, one more card to pick, or a
+ * What a step pays (B5.14-optional-list; synthesis 12): a little healing, a little prize money, a second card of those the fight gives, or a
  * tip, which names one Fight on the plan ahead before it is entered, and pays one more card where no such room is left.
  */
 export type StepPay = "heal" | "gold" | "card" | "tip";
@@ -991,6 +991,8 @@ export const ACT_KINDS = [
   "swells",
   "copies",
   "overflows",
+  "comesUp",
+  "caught",
   "refines",
   "doubles",
   "wrecks",
