@@ -561,7 +561,7 @@ export const itStuck = part({
 });
 export const growingPains = part({
   id: "growingPains", name: "Mimic Bud", family: "grown", rarity: "rare", looks: "arm", grip: 3, places: 1, n: {},
-  text: "When it grabs a hand, it becomes a copy of that hand for this fight.",
+  text: "Put it on any other hand: it becomes a copy of that hand for this fight.", gives: "hand",
   job: "whatever her best hand is, a turn late",
   on: {
     canGrab: (c, _a, _n, id) => (c.hand(id) ? true : undefined),
@@ -580,7 +580,7 @@ export const growingPains = part({
   },
   own: { name: "Settled Form", grip: 4, text: "If it holds when the fight ends, it stays that copy for good." },
   metal: {
-    name: "Borrowed Form", grip: 4, text: "When it grabs a ship, it strikes the ship with the least hull with that ship's blows each turn.",
+    name: "Borrowed Form", grip: 4, gives: "anywhere", text: "When it grabs a ship, it strikes the ship with the least hull with that ship's blows each turn.",
     on: { foesDone: (c, a) => { for (const id of c.held(a).slice()) { const f = c.foe(id); if (f) c.firesAt(f); } } },
   },
 });

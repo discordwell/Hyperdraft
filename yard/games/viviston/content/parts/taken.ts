@@ -477,7 +477,7 @@ export const niceGun = part({
 
 export const hatStand = part({
   id: "hatStand", name: "Perch", family: "taken", rarity: "uncommon", looks: "mast", grip: 4, places: 1, n: { free: 0 },
-  text: "A hand it holds takes no place, and does not tire.",
+  text: "Put it on a hand that holds something: that hand takes no place, and does not tire.", gives: "hand",
   job: "more hands than she has room for",
   on: { placesOther: (c, a, n, p, b) => (c.held(a).includes(b.id) ? n.free : p) },
   own: {
@@ -503,7 +503,7 @@ export const hatStand = part({
 const booted = (c: C, a: Hand, id: string): Hand | undefined => (a.memo["walks"] === c.s.turn && a.memo["who"] === id ? c.hand(id) : undefined);
 export const goodBoots = part({
   id: "goodBoots", name: "Overdrive", family: "taken", rarity: "uncommon", looks: "engine", grip: 4, places: 1, n: { x: 2, acts: 2, less: 1 },
-  text: "The hand it holds squeezes {x:times} a turn, and tires by {x}. For catching, that hand's grip stays as it is.",
+  text: "Put it on a hand that holds something: that hand squeezes {x:times} a turn, and tires by {x}. For catching, that hand's grip stays as it is.", gives: "hand",
   job: "everything twice, and over sooner",
   on: {
     after: (c, a, n) => { for (const b of others(c, a)) if (c.held(a).includes(b.id)) for (let i = 1; i < n.x && b.on !== null; i++) c.squeeze(b); },
@@ -511,7 +511,7 @@ export const goodBoots = part({
     tireOther: (c, a, n, t, b) => (c.held(a).includes(b.id) && !has(b, "coldHands") ? n.x : t),
   },
   own: {
-    name: "Full Burn", grip: 5, text: "Instead: the hand it holds squeezes again and again, each time with {less} grip less, then slips.",
+    name: "Full Burn", grip: 5, text: "Instead: that hand squeezes again and again, each time with {less} grip less, then slips.",
     on: {
       // The last of its grip goes as hands tire: a wreck is still held if the fight ends here.
       after: (c, a, n) => { for (const b of others(c, a)) if (c.held(a).includes(b.id)) while (b.on !== null && b.grip > n.less) { c.grip(b, -n.less); c.squeeze(b); } },
