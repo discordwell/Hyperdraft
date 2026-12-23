@@ -23,7 +23,7 @@ import { lineOf, notchesOf } from "../state.ts";
 import type { CardAct, CardLine, Clause, Do, LineTuning, Reader } from "../types.ts";
 import { CARD_ACTS, KINDS, LINE } from "../types.ts";
 import { spinTimes } from "./bar.ts";
-import { countedCard } from "./boards.ts";
+import { countedCard, countsTimes } from "./boards.ts";
 import { crowdAdds } from "./crowd.ts";
 import { cardFxOf, cardLineOf, isPlain, lineHeld } from "./data.ts";
 import { ACTS, COUNTS, MOMENTS, clauseWords, countSaid, perSaid, shareOf } from "./effects.ts";
@@ -98,7 +98,7 @@ export function dataWords(game: Game, card: ActionCardDef, d: Pick<CardLine, "ki
     if (op === own) continue;
     if (op.op === "mech" && op.id === LINE && typeof op.n === "number") {
       if (op.ev === "trick") {
-        out.push(...trickSentences(d, tier, op.n + more, plus, own?.op === "block" ? (own.amount as number) : 0));
+        out.push(...trickSentences(d, tier, op.n * countsTimes(game) + more, plus, own?.op === "block" ? (own.amount as number) : 0));
         continue;
       }
       if (op.ev === "fx") {
