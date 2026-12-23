@@ -12,3 +12,18 @@ tent dawn {} {} {} ^^^^^^^
   File "src/ai/kindling/win.py", line 132, in _guesses
 IndexError: tuple index out of range
 
+storm tent {} {} {} ^^^^^^^
+  File "$LEAD/reports/even/kindling.py", line 96, in play
+    last = i; C.do(st, move(st))
+                       ^^^^^^^^
+  File "src/ai/kindling/bot.py", line 62, in move
+  File "src/ai/kindling/bot.py", line 75, in sure
+  File "src/ai/kindling/win.py", line 28, in winning
+  File "src/ai/kindling/win.py", line 63, in line
+  File "src/ai/kindling/win.py", line 94, in beats_all
+  File "src/ai/kindling/win.py", line 51, in line
+  File "src/ai/kindling/win.py", line 121, in _able
+  File "src/ai/kindling/win.py", line 132, in _guesses
+IndexError: tuple index out of range
+
+1144 matches in 402 s, 2 broke
