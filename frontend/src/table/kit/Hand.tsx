@@ -64,7 +64,7 @@ export function Hand({ zone = 'you.hand', className = '', fan = 16, children }: 
             key={c.id} id={c.id} ghost={c.ghost} className="t-hand-card"
             data-raised={i === up && (hold === null || (play.points && play.by !== 'tap')) && !play.ways ? '' : undefined}
             style={{
-              '--x': `${Math.max(-side, Math.min(side, x))}px`, '--up-x': `max(var(--lift-from, -100vw), ${Math.max(-reach, Math.min(reach, off * step))}px)`, '--turn': `${turn}deg`,
+              '--x': `${Math.max(-side, Math.min(side, x))}px`, '--up-x': `${Math.max(-reach, Math.min(reach, off * step))}px`, '--turn': `${turn}deg`,
               '--sink': `${Math.abs(turn) ** 1.6 * 0.42}px`, zIndex: i + 1, ...(way && i === read && { '--read-x': `${way.middle}px` }),
             } as CSSProperties}
           >

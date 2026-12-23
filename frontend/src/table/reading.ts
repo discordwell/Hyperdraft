@@ -20,6 +20,9 @@ const readable = (el: Element | null): { id: string; at: HTMLElement } | null =>
 };
 /** What takes its own touch; the rest of a thing is `play.tsx`'s. */
 const OWN = 'button, a, input, select, [data-own-touch]';
+/** Pressed beside a sheet that a finger holds open: that closes it, and what lies there under its shade can be held in the same touch, to be read next. */
+export const besideRead = (e: PointerEvent): Element | null =>
+  (e.pointerType !== 'mouse' && (e.target as Element).matches?.('.t-read-shade') ? document.elementsFromPoint(e.clientX, e.clientY).find((el) => !el.closest('.t-read-shade, .t-read')) ?? null : null);
 export const dataset = (el: Element | null, name: string) => el?.closest<HTMLElement>(`[data-${name}]`)?.dataset[name] ?? null;
 
 export function useReading({ parts: [mount, panels], live, pointer, isCard, setLooking, setRaised, drop }: {
@@ -129,7 +132,7 @@ export function useReading({ parts: [mount, panels], live, pointer, isCard, setL
       pressed = false;
       pointer.current.touch = e.pointerType !== 'mouse';
       if (e.pointerType === 'mouse') return;
-      const target = e.target as Element, card = cardAt(target), { clientX: x, clientY: y, pointerId, pointerType } = e;
+      const target = besideRead(e) ?? (e.target as Element), card = cardAt(target), { clientX: x, clientY: y, pointerId, pointerType } = e;
       if (card?.at.dataset.thing !== undefined && !target.closest(OWN)) return;
       Object.assign(pressedAt, { x, y });
       press = setTimeout(() => {

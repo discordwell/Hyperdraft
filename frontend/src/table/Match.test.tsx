@@ -842,6 +842,28 @@ describe('a match in the page', () => {
     });
   });
 
+  // With one card read, the finger that was held on the next one only closed the first (2026-12-23).
+  it('from a card that is read a finger goes straight to the next, and a tap beside it only closes it', async () => {
+    await sit();
+    const bolt = screen.getByLabelText('Bolt'), imp = screen.getByLabelText('Imp'), read = () => document.querySelector('.t-read')?.getAttribute('aria-label');
+    const beside = (el: Element) => { document.elementsFromPoint = () => [document.querySelector('.t-read-shade'), el].filter((e) => e !== null); };
+    under(bolt);
+    point('pointerdown', bolt, 10, 200, 'touch');
+    await waitFor(() => expect(read()).toBe('Bolt'));
+    point('pointerup', window, 10, 200, 'touch');
+    beside(imp);
+    under(imp);
+    point('pointerdown', document.querySelector('.t-read-shade')!, 300, 60, 'touch');
+    expect(read()).toBeUndefined();
+    await waitFor(() => expect(read()).toBe('Imp'));
+    point('pointerup', window, 300, 60, 'touch');
+    beside(bolt);
+    under(bolt);
+    point('pointerdown', document.querySelector('.t-read-shade')!, 10, 200, 'touch');
+    point('pointerup', window, 10, 200, 'touch');
+    expect([read(), bolt.dataset.held]).toEqual([undefined, undefined]);
+  });
+
   // Reading a card and playing it were two holds: the card pulled while it was read stayed where it was (2026-12-23).
   it('a card that is read under a finger comes along when it is pulled, and what was read is gone', async () => {
     await sit();
@@ -857,6 +879,47 @@ describe('a match in the page', () => {
     expect(bolt.dataset.held).toBe('drag');
     point('pointercancel', window, 40, 120, 'touch');
     expect(moves()).toEqual([]);
+  });
+
+  // Taken up on a phone, the first card of the hand lay over one's own life, and the reason why another cannot be played over the button beside it (2026-12-23).
+  describe('what is said and what is held under a finger leaves free what one needs', () => {
+    const LIFE = new DOMRect(2, 600, 100, 72), END = new DOMRect(200, 640, 180, 50), UP = new DOMRect(4, 612, 132, 183);
+    const box = (el: Element) => (el.matches('.t-hand-card') ? UP : el.matches('.life') ? LIFE : el.matches('.t-controls > *') ? END : new DOMRect(0, 0, 0, 0));
+    const meets = (a: DOMRect, b: DOMRect) => Math.min(a.right, b.right) > Math.max(a.left, b.left) && Math.min(a.bottom, b.bottom) > Math.max(a.top, b.top);
+    beforeEach(() => {
+      vi.stubGlobal('innerWidth', 390);
+      vi.stubGlobal('innerHeight', 844);
+      vi.stubGlobal('DOMMatrix', class { a = 1; e = 0; f = 0; });
+      vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function rect(this: HTMLElement) { return box(this); });
+      vi.spyOn(HTMLElement.prototype, 'offsetWidth', 'get').mockImplementation(function wide(this: HTMLElement) { return this.matches('.t-hand-card') ? 88 : this.matches('.t-note') ? 160 : 0; });
+      vi.spyOn(HTMLElement.prototype, 'offsetHeight', 'get').mockImplementation(function high(this: HTMLElement) { return this.matches('.t-hand-card') ? 122 : this.matches('.t-note') ? 40 : 0; });
+      vi.mocked(loadGame).mockResolvedValue({ ...small, Board: () => <><Stat of="you.life" className="life" /><Small /></> });
+    });
+    afterEach(() => { vi.restoreAllMocks(); });
+
+    it('your life, under the card that is taken up; put back, that lies where it lay', async () => {
+      await sit();
+      const bolt = screen.getByLabelText('Bolt');
+      under(bolt);
+      point('pointerdown', bolt, 40, 760, 'touch');
+      point('pointerup', window, 40, 760, 'touch');
+      expect(bolt.dataset.held).toBe('tap');
+      const [, x, y, size] = /translate\((.+)px, (.+)px\) scale\((.+)\)/.exec(bolt.style.transform)!.map(Number);
+      const middle = { x: UP.x + UP.width / 2 + x, y: UP.y + UP.height / 2 + y };
+      expect(meets(new DOMRect(middle.x - 44 * size, middle.y - 61 * size, 88 * size, 122 * size), LIFE)).toBe(false);
+      fireEvent.keyDown(window, { key: 'Escape' });
+      expect(bolt.style.transform).toBe('');
+    });
+
+    it('the button, beside why a card cannot be played', async () => {
+      await sit();
+      const rock = screen.getByLabelText('Rock');
+      under(rock);
+      point('pointerdown', rock, 40, 760, 'touch');
+      point('pointerup', window, 40, 760, 'touch');
+      const note = await screen.findByText('Needs 3 mana'), at = new DOMRect(parseFloat(note.style.left), parseFloat(note.style.top), 160, 40);
+      expect([meets(at, END), meets(at, LIFE)]).toEqual([false, false]);
+    });
   });
 
   // On a slow phone the card's sheet opened under a drag, and the drag was lost (2026-12-22).

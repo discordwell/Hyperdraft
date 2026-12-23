@@ -3,6 +3,7 @@
  * `data-say` (or `title`), and what it is called with `aria-label`: under a pointer at rest and under a held finger that is told on the
  * game's own strip (`Inspect.tsx`). It is looked for by where it is drawn and not by what the pointer hits: much of a board lets that through.
  */
+import type { Play } from '../here';
 import type { Box } from './clear';
 
 const BIG = 0.3; // of the window: a box as large as that is only what holds the sign, which is drawn by what is in it
@@ -15,8 +16,9 @@ const PANEL = '.t-sheet, .t-choice, .t-read, .t-shade';
 /** What it means, in the game's words. */
 export const saidOf = (el: Element): string => (el as HTMLElement).dataset?.say ?? el.getAttribute('title') ?? el.getAttribute(HUSHED) ?? (el.matches('svg') ? el.querySelector(':scope > title')?.textContent : null) ?? '';
 export const nameOf = (el: Element): string => el.getAttribute('aria-label') ?? '';
-/** Says what it does itself: a button with a word on it. */
-const speaks = (el: Element): boolean => /\p{L}{2}/u.test((el as HTMLElement).innerText ?? el.textContent ?? '');
+const named = (el: Element): boolean => /\p{L}/u.test(nameOf(el)); // a bare number tells nobody anything: the place it stands on may
+/** Says what it does itself: a button with a word on it, which a pile with "3 left" is not. */
+const speaks = (el: Element): boolean => !el.matches('.t-pile') && /\p{L}{2}/u.test((el as HTMLElement).innerText ?? el.textContent ?? '');
 
 const around = (all: readonly Box[]): Box | null => {
   if (!all.length) return null;
@@ -53,7 +55,7 @@ export function signAt(root: Element, x: number, y: number, touch: boolean, isCa
   for (const el of root.querySelectorAll<HTMLElement>(`[data-say], [title], [${HUSHED}], [aria-label], svg`)) {
     if (button && !button.contains(el) && !el.contains(button)) continue;
     const said = saidOf(el);
-    if (!said && (!nameOf(el) || el.matches(NO_SIGN) || !(touch || el.matches(NAMED)) || (el.matches('button, a, [role=button]') && speaks(el)))) continue;
+    if (!said && (!named(el) || el.matches(NO_SIGN) || !(touch || el.matches(NAMED)) || (el.matches('button, a, [role=button]') && speaks(el)))) continue;
     if (el.closest(PANEL) !== panel || el.closest('.t-read, .t-note') || ofCard(el)) continue;
     const box = boxOf(el);
     if (!box || !(within(box, x, y, touch ? EDGE.finger : EDGE.mouse) || (el !== top && el.contains(top) && !vast(el))) || !shows(el)) continue; // a part of it may hang out of its box
@@ -61,6 +63,14 @@ export function signAt(root: Element, x: number, y: number, touch: boolean, isCa
     if (!best || area < best.area) best = { el, area };
   }
   return best?.el ?? null;
+}
+
+const letters = (s: string): string => s.toLowerCase().replace(/[^\p{L}\p{N}]/gu, '');
+/** What the signs a card wears say that `told` of it does not say yet: a sentence each, and mere names (its Tool, its Energy) together in one line. */
+export function wornBy(card: Element, told: readonly (string | null | undefined)[]): string[] {
+  const all = letters(told.join('')), own = [...card.querySelectorAll('[data-say], [title], [data-titled]')].filter((e) => shows(e) && !e.closest('[data-own-touch]')).map(saidOf);
+  const more = [...new Set(own)].filter((s) => s && !all.includes(letters(s))), names = more.filter((s) => s.split(/\s+/).length < 4);
+  return [...more.filter((s) => !names.includes(s)), names.join(', ')].filter(Boolean);
 }
 
 /** The browser's own grey slip does not come beside ours: a title is off its element while the mouse is there. */
@@ -79,4 +89,16 @@ export function hushed() {
       off.add(el);
     }
   };
+}
+
+const SIGN = 6000; // square px: one larger than this is a place and no sign
+const FREE = 3; // px between it and what is held clear of it
+/** What a person who has a card in hand still needs to see, on a small window: where it can go, what it is paid with and the rest of their own numbers, the signs about it, and the buttons. */
+export function neededOf({ keys, el }: Pick<Play, 'keys' | 'el'>, board: Element): Box[] {
+  const signs = [...board.querySelectorAll<HTMLElement>('[data-say], [title], .t-stat')].filter((e) => !e.closest('[data-thing], [data-place]') && e.offsetWidth * e.offsetHeight < SIGN);
+  const mine = keys().filter((key) => key.startsWith('stat:you.')).map(el);
+  return [...new Set([...board.querySelectorAll<HTMLElement>('[data-can=spot], .t-controls > *'), ...mine, ...signs])].flatMap((e) => {
+    const r = e && !e.closest('[data-hand]') ? e.getBoundingClientRect() : null;
+    return r?.width ? { left: r.left - FREE, top: r.top - FREE, width: r.width + 2 * FREE, height: r.height + 2 * FREE } : [];
+  });
 }

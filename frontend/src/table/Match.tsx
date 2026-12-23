@@ -22,7 +22,7 @@ import { AskedChoice } from './kit/Choice';
 import { Controls } from './kit/things';
 import { Inspect } from './kit/Inspect';
 import { Motion } from './kit/motion';
-import { Announce, Banner, Held, LastCards, Notes } from './kit/Over';
+import { Announce, Banner, Held, LastCards, Notes, TakenUp } from './kit/Over';
 import { Turns } from './kit/Turns';
 import { Sheet } from './kit/Sheet';
 import { BookSign, LogSign, MenuSign, PlaceSign, SoundSign } from './kit/icons';
@@ -155,6 +155,7 @@ function Framed({ table, game, pace, setPace }: { table: Table; game: GameModule
           <SpareControls />
           <Inspect />
           <LastCards />
+          <TakenUp />
           <Notes />
           {panel === 'log' && <Log table={table} game={game} tell={tell} onClose={() => setPanel(null)} />}
           {panel === 'menu' && (

@@ -13,7 +13,7 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, typ
 import { flushSync } from 'react-dom';
 import { Here, NOT_YET, POINTER, type Grip, type Look, type Note, type Play } from './here';
 import type { GameModule } from './module';
-import { PRESS_MS, dataset, useReading } from './reading';
+import { PRESS_MS, besideRead, dataset, useReading } from './reading';
 import type { Board, Move } from './types';
 import type { Table } from './useTable';
 import { agreed, changeAt, diesByDefault, fatesOf, zoneOf } from './kit/compare';
@@ -66,6 +66,8 @@ interface Press {
   hand: boolean;
   at: number;
   told?: boolean;
+  /** It began on the shade of what was read: it may read the next one or pull it along, and let go it does nothing. */
+  reads?: boolean;
   way: Way;
 }
 /** Whether a finger went from the first point to the last without a turn: no point lies off the line between them. */
@@ -719,8 +721,8 @@ export function PlayProvider({ game, table, children, strip, over }: {
         if (e.pointerId !== acting.current && !e.isPrimary) return;
         drop(); // nothing else is down: it was let go where the page did not see it
       }
-      const target = e.target as Element;
-      const touch = e.pointerType !== 'mouse';
+      const touch = e.pointerType !== 'mouse', beside = besideRead(e), target = beside ?? (e.target as Element);
+      if (!mount.contains(target)) return;
       pointer.current = { x: e.clientX, y: e.clientY, touch };
       pressedAt.current = { x: e.clientX, y: e.clientY };
       if (e.button !== 0) return;
@@ -730,7 +732,7 @@ export function PlayProvider({ game, table, children, strip, over }: {
       acting.current = e.pointerId;
       opened = null;
       const id = dataset(target, 'thing');
-      const press: Press = pressed.current = { id, target, x: e.clientX, y: e.clientY, touch, slid: false, hand: dataset(target, 'hand') !== null, at: e.timeStamp, way: { from: id, points: [{ x: e.clientX, y: e.clientY }] } };
+      const press: Press = pressed.current = { id, target, x: e.clientX, y: e.clientY, touch, slid: false, hand: dataset(target, 'hand') !== null, reads: beside !== null, at: e.timeStamp, way: { from: id, points: [{ x: e.clientX, y: e.clientY }] } };
       // A touch keeps its element until it ends; the element under it is asked for by point instead.
       if (touch && target.hasPointerCapture?.(e.pointerId)) target.releasePointerCapture(e.pointerId);
       clearTimeout(timer);
@@ -839,7 +841,7 @@ export function PlayProvider({ game, table, children, strip, over }: {
         } else drop();
         return;
       }
-      if (!was) return;
+      if (!was || was.reads) return;
       const target = was.slid ? document.elementFromPoint(e.clientX, e.clientY) : was.target;
       const out = !was.hand || dataset(target, 'hand') === null; // else it slid along the hand, and was let go in it
       const early = s.table.page!.turn === 'you' && !s.table.lookingBack && (!s.table.yours || s.sent);
@@ -910,7 +912,8 @@ export function PlayProvider({ game, table, children, strip, over }: {
       if (spot && live.current.asked.spots.has(spot)) setAim(spot);
     };
 
-    mount.addEventListener('pointerdown', down);
+    const table = mount.closest('.t-table') ?? mount; // with what is read, which lies over the board
+    table.addEventListener('pointerdown', down as EventListener);
     mount.addEventListener('focusin', focus);
     window.addEventListener('pointermove', move);
     window.addEventListener('pointerup', up);
@@ -919,7 +922,7 @@ export function PlayProvider({ game, table, children, strip, over }: {
     pull(pointer.current.x, pointer.current.y); // pulled before the last move had come back: it comes along now
     return () => {
       clearTimeout(timer);
-      mount.removeEventListener('pointerdown', down);
+      table.removeEventListener('pointerdown', down as EventListener);
       mount.removeEventListener('focusin', focus);
       window.removeEventListener('pointermove', move);
       window.removeEventListener('pointerup', up);
