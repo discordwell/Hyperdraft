@@ -423,7 +423,7 @@ describe("the gods' offer on the pack's maps", () => {
 describe("the gate's check on a planted pack", () => {
   it("break: an offer's apply that writes the line's state, caught by mechanic.contract on the pack (its hub walk, L62)", { timeout: 120_000 }, async () => {
     const pack = await loadPack();
-    const check = (await import("../../../harness/checks/mechanic/contract.check.ts")).default;
+    const check = (await import("../../../packages/lint/src/mechanic/contract.ts")).default;
     const { plan } = await import("../bible/plan.ts");
     const sly = withHub(pack, {
       ...debtHub,

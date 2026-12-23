@@ -1,6 +1,5 @@
 // The story as data (DESIGN 6.2, 8.1): what stage T2 decided in round 4, written from
-// `docs/yard/only-skating/story/synthesis.md`. The story checks of `packages/lint/src/story` read it
-// (harness/checks/story/). Section numbers are synthesis.md's.
+// `docs/yard/only-skating/story/synthesis.md`. The story checks of `packages/lint/src/story` read it. Section numbers are synthesis.md's.
 //
 // What a player is told is very little, and that is the design. The owner, 2026-12-23: "Roguelikes are usually better with
 // a story that is invisible if you have to have one", "A lot of the story is told in the gameplay". So a line is here only

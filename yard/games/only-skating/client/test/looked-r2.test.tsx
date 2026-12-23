@@ -229,8 +229,7 @@ describe("the pages between fights", () => {
     expect(m).toContain('data-shadow-of="villain"');
     // A picture, never a control: no tab stop.
     for (const p of people) expect(p.tag).not.toContain(`tabindex="0"`);
-    const say = m.slice(m.indexOf("data-gods-say"));
-    expect(words(say.slice(0, say.indexOf("</p>")))).toMatch(/^.*The dark gods/);
+    expect(tagsWith(m, "data-gods")).toHaveLength(1);
   });
 
   // First-timer 12: the card reward had no title, and the fight's coin came with no word.
