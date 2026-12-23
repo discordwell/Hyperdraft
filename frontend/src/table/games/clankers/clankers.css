@@ -399,6 +399,3 @@
   .clk-box-of-buttons .t-end { order: 2; }
 }
 @media (prefers-reduced-motion: reduce) { .clk-saw, .clk-chalk path { animation: none !important; } }
-.clk-box-of-buttons .t-reminder { right: 0; top: calc(100% + 9px); bottom: auto; padding: 0; max-width: none; background: none; color: #2b2a22; font-size: 15px; white-space: nowrap; }
-@media (min-width: 701px) { .clk-bench .clk-box-of-buttons:has(.t-reminder) { padding-bottom: calc(var(--s) * 26px); } }
-@media (max-width: 700px) { .clk-box-of-buttons .t-reminder { right: 0; top: auto; bottom: calc(100% + 3px); padding: 0 7px; background: var(--t-panel); font-size: 13px; line-height: 1.25; } /* a tab on the edge of the panel, clear of the button and of the numbers above */ }
