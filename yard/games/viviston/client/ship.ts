@@ -6,6 +6,7 @@ import type { Part } from "../ship/part.ts";
 import { grown } from "../ship/her.ts";
 import { whale } from "../look/index.ts";
 import { wanted } from "../look/wanted.ts";
+import type { Observation } from "../rules/observe.ts";
 import type { Arms, Spot } from "./fight/arms-types.ts";
 
 export type { Origin, Part } from "../ship/part.ts";
@@ -20,8 +21,6 @@ export type View =
   | { readonly is: "close"; readonly part: string; readonly at: Spot; /** 1 is ordinary. */ readonly near: number; /** One length of hers takes this many pixels at the most. */ readonly most: number };
 
 /** What she is told, in the game's own words. Only what has changed is named: all else stays as it was told last. */
-/** Somebody who looks out between two of her ribs. `head`: the middle of the face from the left and from the top of the picture, and how wide a round window over the head is, all in widths of it; `lit`: they are pointed at. */
-export type Aboard = { readonly id: string; readonly picture: HTMLImageElement; readonly head: readonly [x: number, y: number, wide: number]; readonly lit: boolean };
 export type Told = {
   /** All that is on her, by id: `box:3` a container in the third rack, `card:s4`, `person:pim`, `arm:0`, `maybe` what is only thought of, `way` how far she has come. Each says itself where it sits, how far it has grown, and whether it is lit or out of sight. */
   readonly parts?: readonly Part[];
@@ -31,6 +30,8 @@ export type Told = {
   readonly lights?: Readonly<Record<string, number>>;
   /** Her own arms hang under her. False: they are at work, and are drawn as `Arms`. */
   readonly hang?: boolean;
+  /** The edges of her empty racks are seen, for there is room in them. False: the run is over, and nothing will be put there. */
+  readonly racks?: boolean;
   readonly view?: View;
   /** She is dead, and how far it has come with her; null: she lives. */
   readonly dead?: Dead | null;
@@ -46,8 +47,6 @@ export type Told = {
   readonly golden?: Readonly<Record<string, number>>;
   /** What her eye is on, a place in the window; null: nothing. It stays as it was told last. */
   readonly sees?: Spot | null;
-  /** Who looks out between her ribs, from her bow on. It stays as it was told last. */
-  readonly aboard?: readonly Aboard[];
   /** How far she opens her mouth, 0 shut to 1. It stays as it was told last. */
   readonly gapes?: number;
 };
@@ -74,6 +73,9 @@ export type Her = Answers & {
   tell(what: Told): Promise<void>;
 };
 
+/** `goes`: now they do, and there they are in the window, from her stern on, each with the part it keeps. `at`: where the nth of them is since then; null before that, and where nothing moves. */
+export type Loosens = { goes(from: readonly (Spot & { readonly part: string | null })[]): void; at(n: number): Spot | null; /** They are drawn. */ stands(): boolean };
+
 /** A body that can stand behind the seam. */
 export type HerBody = {
   /** Makes what of her can be made before she is asked for, in pieces short enough for a press between two. */
@@ -90,6 +92,8 @@ export type HerBody = {
   readonly rests?: boolean;
   /** Her containers stand in open bays, one at each rib: only the top one of a bay can be lifted, and that is the one that is taken, whichever of them is pointed at. All of them are on her, however many she has. */
   readonly stacks?: boolean;
+  /** This run ends: her hands will leave her back, and float, or where it is won be held up (asked for so, 2026-12-23). */
+  readonly loosens?: (of: Observation, phone: boolean, won: boolean) => Loosens;
   /** A hand keeps this part in its fist and works with it: how far from the heel of the hand its working end is then, in halves of a palm, and whether it goes round a hull or over it and ends beyond; null: with this one a hand is bare. */
   readonly tool?: (part: string) => { readonly long: number; readonly past: boolean } | null;
   /** A piece of a hull that broke, the `n`th of them, so long, about where the canvas stands now, `of` a ship of that kind; false while its picture is not here. */

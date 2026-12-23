@@ -1,5 +1,5 @@
 // Her, as she is painted: one picture whose openings are cut through, and behind them what she carries. She is drawn anew when something new is told, and stays; what moves her is the page, that shifts the picture.
-import type { Aboard, Answers, Her, Part, Told, View } from '../client/ship.ts';
+import type { Answers, Her, Part, Told, View } from '../client/ship.ts';
 import type { Spot } from '../client/fight/arms-types.ts';
 import { gold } from '../client/fight/gold.ts';
 import { boxPaint, paintNumber } from '../client/racks.ts';
@@ -11,7 +11,7 @@ import { type Bays, type Room, roomIn, rootOf, standsIn, uprightAt } from './bay
 import { eyeOn } from './eye.ts';
 import { looseOf } from './parts.ts';
 import { type Grown, stow, type Stowed } from './stow.ts';
-import { FLANK as F, looksOut, onBox, SITS } from './flank.ts';
+import { FLANK as F, onBox, SITS } from './flank.ts';
 
 /** With nothing in her bay a blow ends so far over the edge of her flank, and its number stands on that and not in the hole (asked for so, 2026-12-23). */
 const EDGE = 26;
@@ -32,9 +32,8 @@ export async function makeHer(host: HTMLElement, { still }: { readonly still: bo
   const bright = document.createElement('canvas'); bright.width = F.w; bright.height = F.h; light(bright.getContext('2d')!, whale);
   const rims = edges(whale), eye = await eyeOn(host, still);
   let gape = 0, gapes = 0, lamps: readonly { readonly x: number; readonly on: number }[] = [], glows: { x: number; on: number }[] = [], eases = 0;
-  let aboard: readonly Aboard[] = [];
-  let view: View | null = null, parts: readonly Part[] = [], racks = 16, soon: Promise<void> | null = null, dead: Told['dead'] = null, k = 0, ox = 0, oy = 0, w = 0, h = 0;
-  let golden: Readonly<Record<string, number>> = {}, blow = { t: -9, harm: 0 }, /* since when she drifts off, and since when the page after it shows her where she belongs */ died = -99, lies = -99; const wounds = [0, 0, 0, 0, 0], places = new Map<string, Place>();
+  let empties = true, view: View | null = null, parts: readonly Part[] = [], racks = 16, soon: Promise<void> | null = null, dead: Told['dead'] = null, k = 0, ox = 0, oy = 0, w = 0, h = 0;
+  let golden: Readonly<Record<string, number>> = {}, blow = { t: -9, harm: 0 }, /* since when she drifts off, and where she was seen last, and when, before the page after it: from there she goes on, slower and slower, to where she lies (asked for so, 2026-12-23) */ died = -99, left: (Spot & { readonly long: number; readonly t: number }) | null = null; const wounds = [0, 0, 0, 0, 0], places = new Map<string, Place>();
   F.lanes.forEach(([x, y], i) => places.set(`rib:${i}`, { x, y, r: 30 }));
   const ribs = F.lanes.map(([x]) => (F.bays === undefined ? lights(bright, x) : { get picture() { return rims(x); }, left: x - LAMP.r }));
   // What her skin is where an arm grows out of it, as she is lit.
@@ -67,7 +66,6 @@ export async function makeHer(host: HTMLElement, { still }: { readonly still: bo
       else places.set(q.id, { x: 180 + 1000 * hash(q.id), y: 330, r: 24 });
     }
     if (F.bays !== undefined) for (const [rack, p] of boxesIn(F.bays, stowed(true))) places.set(`box:${rack}`, took(p));
-    looksOut(aboard.length).forEach((n, i) => places.set(`person:${aboard[i]!.id}`, { x: F.openings.x[n]!, y: F.openings.y + 20, r: F.openings.wide * 0.6 }));
   }
   const took = (p: Room): Place => ({ x: p.x, y: p.y, r: Math.min(p.wide, p.high) * 0.6, half: [p.wide / 2, p.high / 2] });
   const away = (q: Part): boolean => (q.hurt ?? 0) >= HIDDEN;
@@ -100,10 +98,9 @@ export async function makeHer(host: HTMLElement, { still }: { readonly still: bo
     // Deep in her it is dark. An empty rack is empty, with a hair of an edge: dim containers stood there, and were taken for hers (asked for so, 2026-12-23).
     g.save(); g.beginPath(); g.rect(x - 20, floor - up * H - 2, across * W + 40, up * H + 20); g.clip();
     g.fillStyle = '#10050d'; g.fillRect(x - 60, floor - up * H - 30, across * W + 120, up * H + 60);
-    g.strokeStyle = 'rgba(214,160,176,.10)'; g.lineWidth = 1.2; g.beginPath(); for (let r = 0; r <= up; r++) { g.moveTo(x - 20, floor - r * H); g.lineTo(x + across * W + 20, floor - r * H); } for (let c = 0; c <= across; c++) { g.moveTo(x + c * W, floor - up * H); g.lineTo(x + c * W, floor); } g.stroke();
+    if (empties) { g.strokeStyle = 'rgba(214,160,176,.10)'; g.lineWidth = 1.2; g.beginPath(); for (let r = 0; r <= up; r++) { g.moveTo(x - 20, floor - r * H); g.lineTo(x + across * W + 20, floor - r * H); } for (let c = 0; c <= across; c++) { g.moveTo(x + c * W, floor - up * H); g.lineTo(x + c * W, floor); } g.stroke(); }
     const mine = parts.filter((q) => q.kind === 'container' && (q.hurt ?? 0) < HIDDEN && q.id.startsWith('box:'));
     for (const q of mine) { const p = places.get(q.id)!, im = boxes[paintNumber(boxPaint(Number(q.id.slice(4)), racks))] ?? boxes[0]!; g.drawImage(im, p.x - W / 2 + 1, p.y - H / 2 + 1, W - 2, H - 2); if (q.lit) { g.fillStyle = `rgba(255,236,190,${0.25 * q.lit})`; g.fillRect(p.x - W / 2, p.y - H / 2, W, H); } }
-    leans();
     const shade = g.createLinearGradient(0, floor - up * H, 0, floor); shade.addColorStop(0, 'rgba(14,4,16,.72)'); shade.addColorStop(0.35, 'rgba(14,4,16,.12)'); shade.addColorStop(0.8, 'rgba(14,4,16,.05)'); shade.addColorStop(1, 'rgba(14,4,16,.45)'); g.fillStyle = shade; g.fillRect(x - 60, floor - up * H - 30, across * W + 120, up * H + 40);
     for (const q of mine) { const p = places.get(q.id)!, far = golden[q.id]; if (far !== undefined) gold(g, { x: p.x, y: p.y, r: W / 2 - 1, high: H - 2 }, far, false); }
     lamped(g);
@@ -126,16 +123,6 @@ export async function makeHer(host: HTMLElement, { still }: { readonly still: bo
   function lamped(g: CanvasRenderingContext2D): void {
     const { floor, up, h: H } = F.hold;
     for (const l of glows) if (l.on > 0.01) { g.globalCompositeOperation = 'lighter'; const lit = g.createRadialGradient(l.x, floor - up * H * 0.45, 8, l.x, floor - up * H * 0.45, LAMP.r * 1.15); lit.addColorStop(0, `rgba(${LAMP.css},${0.62 * l.on})`); lit.addColorStop(0.5, `rgba(${LAMP.css},${0.30 * l.on})`); lit.addColorStop(1, `rgba(${LAMP.css},0)`); g.fillStyle = lit; g.fillRect(l.x - LAMP.r * 1.2, floor - up * H - 14, LAMP.r * 2.4, up * H + 20); g.globalCompositeOperation = 'source-over'; }
-  }
-  /** Whoever is aboard stands behind her ribs and looks out between two of them, a little light on them out of the dark in there. */
-  function leans(): void {
-    const { x: at, y, wide } = F.openings, seats = looksOut(aboard.length), alone = seats.length < 2 || seats[0]! - seats[1]! > 1, some = aboard.some((q) => q.lit);
-    aboard.forEach(({ picture: im, head: [hx, hy, round], lit }, i) => {
-      const n = seats[i]; if (n === undefined) return; const x = at[n]!, side = wide * (alone ? 1.42 : 0.72), size = (wide * 1.26) / round, { floor, up, h: H } = F.hold;
-      g.save(); g.beginPath(); g.rect(x - side, floor - up * H - 14, 2 * side, up * H + 20); g.clip();
-      const behind = g.createRadialGradient(x, y, 6, x, y + 20, wide * 1.7); behind.addColorStop(0, lit ? 'rgba(150,84,70,.95)' : 'rgba(92,46,58,.9)'); behind.addColorStop(1, 'rgba(16,5,13,0)'); g.fillStyle = behind; g.fillRect(x - side, floor - up * H - 14, 2 * side, up * H + 20);
-      g.drawImage(im, x - hx * size, y - hy * size, size, (size * im.naturalHeight) / im.naturalWidth); if (!lit && some) { g.fillStyle = 'rgba(13,3,16,.5)'; g.fillRect(x - side, floor - up * H - 14, 2 * side, up * H + 20); } g.restore();
-    });
   }
   /** What is lit of her: her containers behind her ribs, and the ribs. */
   function shine(): void {
@@ -165,12 +152,14 @@ export async function makeHer(host: HTMLElement, { still }: { readonly still: bo
   /** Told twice in one breath, she is drawn once. */
   const anew = (): Promise<void> => (soon ??= Promise.resolve().then(paint));
   /** Where the page has shifted her just now: a slow heave, and the swing of a blow; dead, she drifts off from the eye (asked for so, 2026-12-23), smaller, and a little turned. */
-  const shift = (): Spot & { readonly s: number; readonly turn: number } => { if (still) return { x: 0, y: 0, s: 1, turn: 0 }; const t = performance.now() / 1000, age = t - blow.t, hit = age < 1.4 ? Math.min(26, 5 + blow.harm) * Math.exp(-age * 4) * Math.sin(age * 15 + 0.4) : 0, gone = dead === 'goes' || dead === 'lies' ? drifts(null, t - died, dead === 'lies' ? Math.exp(-5.5 * (t - lies)) : 1, false) : null, u = innerWidth / 1728; return { x: hit * 0.3 + (gone?.aside ?? 0) * u, y: hit + (gone?.down ?? 0) * u + (view?.is === 'whole' && gone === null ? 2.5 * Math.sin(t * 0.7) : 0), s: 1 / (1 + (gone?.far ?? 0)), turn: gone?.tilt ?? 0 }; };
+  const shift = (): Spot & { readonly s: number; readonly turn: number } => { if (still) return { x: 0, y: 0, s: 1, turn: 0 }; const t = performance.now() / 1000, age = t - blow.t, hit = age < 1.4 ? Math.min(26, 5 + blow.harm) * Math.exp(-age * 4) * Math.sin(age * 15 + 0.4) : 0, gone = dead === 'goes' || dead === 'lies' ? drifts(null, t - died, dead === 'lies' || left !== null ? 0 : 1, false) : null, u = innerWidth / 1728;
+    if (gone !== null && (dead === 'lies' || left !== null)) { const since = left === null ? 99 : (t - left.t) / 0.8, yet = (1 + since) * Math.exp(-since), [mx, my] = middle(); return { x: (gone.aside ?? 0) * u * (1 - yet) + ((left?.x ?? mx) - mx) * yet, y: gone.down * u * (1 - yet) + ((left?.y ?? my) - my) * yet, s: 1 + ((left?.long ?? F.w * k) / (F.w * k) - 1) * yet, turn: gone.tilt }; }
+    return { x: hit * 0.3 + (gone?.aside ?? 0) * u, y: hit + (gone?.down ?? 0) * u + (view?.is === 'whole' && gone === null ? 2.5 * Math.sin(t * 0.7) : 0), s: 1 / (1 + (gone?.far ?? 0)), turn: gone?.tilt ?? 0 }; };
   /** Where a place of the window is that goes with her: she turns and shrinks about her middle. */
   const moved = (x: number, y: number, { s, turn, ...o }: ReturnType<typeof shift>): Spot => { const [mx, my] = middle(), c = s * Math.cos(turn), z = s * Math.sin(turn); return { x: mx + o.x + (x - mx) * c - (y - my) * z, y: my + o.y + (x - mx) * z + (y - my) * c }; };
   const middle = (): readonly [number, number] => [ox + (F.w / 2) * k, oy + (F.h / 2) * k];
   const seen = (): boolean => view !== null && k > 0 && canvas.dataset['her'] === 'here';
-  if (!still) { let was = '', then = 0; const move = (): void => { requestAnimationFrame(move); if (host.style.visibility === 'hidden') return; const { x, y, s, turn } = shift(), now = `translate(${x.toFixed(1)}px,${y.toFixed(1)}px)${s === 1 ? '' : ` rotate(${turn.toFixed(4)}rad) scale(${s.toFixed(4)})`}`; if (now !== was) { if (s !== 1) for (const c of sheets) c.style.transformOrigin = middle().map((q) => `${q.toFixed(1)}px`).join(' '); for (const c of sheets) c.style.transform = now; was = now; if (eye !== null) { if (s !== 1) eye.canvas.style.transformOrigin = middle().map((q, i) => `${(q - parseFloat(i === 0 ? eye.canvas.style.left : eye.canvas.style.top)).toFixed(1)}px`).join(' '); eye.canvas.style.transform = now; } } eye?.step(performance.now() / 1000); const t = performance.now(); kindle((t - then) / 160); then = t; }; move(); }
+  if (!still) { let was = '', then = 0; const move = (): void => { requestAnimationFrame(move); if (host.style.visibility === 'hidden') return; const { x, y, s, turn } = shift(), now = `translate(${x.toFixed(1)}px,${y.toFixed(1)}px)${s === 1 ? '' : ` rotate(${turn.toFixed(4)}rad) scale(${s.toFixed(4)})`}`; if (now !== was) { if (s !== 1 || turn !== 0) for (const c of sheets) c.style.transformOrigin = middle().map((q) => `${q.toFixed(1)}px`).join(' '); for (const c of sheets) c.style.transform = now; was = now; if (eye !== null) { if (s !== 1 || turn !== 0) eye.canvas.style.transformOrigin = middle().map((q, i) => `${(q - parseFloat(i === 0 ? eye.canvas.style.left : eye.canvas.style.top)).toFixed(1)}px`).join(' '); eye.canvas.style.transform = now; } } eye?.step(performance.now() / 1000); const t = performance.now(); kindle((t - then) / 160); then = t; }; move(); }
   /** `rack:` and its number, whatever is in it: it is counted as the containers are, from the stern. */
   /** What a blow at this rib meets: the upper storey if something stands in it, or else the lower one. */
   const meets = (rib: number): Place | undefined => {
@@ -191,11 +180,11 @@ export async function makeHer(host: HTMLElement, { still }: { readonly still: bo
     async tell(what: Told) {
       if (what.lights !== undefined) { want = what.lights; if (still) kindle(1); if (Object.keys(what).length === 1) return; }
       if (what.sees !== undefined) { eye?.sees(what.sees); if (still) eye?.step(performance.now() / 1000); if (Object.keys(what).length === 1) return; }
-      if (what.view !== undefined) view = what.view;
-      if (what.parts !== undefined) parts = what.parts; if (what.golden !== undefined) golden = what.golden; if (what.aboard !== undefined) aboard = what.aboard;
+      if (what.view !== undefined) { if (dead === 'goes' && view !== null) { const o = shift(), [mx, my] = middle(); left = { x: mx + o.x, y: my + o.y, long: F.w * k * o.s, t: performance.now() / 1000 }; } view = what.view; }
+      if (what.parts !== undefined) parts = what.parts; if (what.golden !== undefined) golden = what.golden; if (what.racks !== undefined) empties = what.racks;
       for (const [rib, open] of Object.entries(what.wounds ?? {})) wounds[Number(rib)] = open;
       if (what.gapes !== undefined || what.lamps !== undefined) { gapes = what.gapes ?? gapes; lamps = what.lamps ?? lamps; if (view !== null && eases === 0) eases = requestAnimationFrame(ease); if (Object.keys(what).every((q) => q === 'gapes' || q === 'lamps')) return; }
-      if (what.dead !== undefined && what.dead !== dead) { const t = performance.now() / 1000; if (what.dead === 'goes') died = t; if (what.dead === 'lies') { lies = dead === 'goes' ? t : -99; if (dead !== 'goes') died = -99; } dead = what.dead; for (const c of sheets) if (c !== glow) dims(c, dead, still); if (eye !== null) dims(eye.canvas, dead, still); }
+      if (what.dead !== undefined && what.dead !== dead) { const t = performance.now() / 1000; if (what.dead === 'goes') { died = t; left = null; } else if (dead !== 'goes') { died = -99; left = null; } dead = what.dead; for (const c of sheets) if (c !== glow) dims(c, dead, still); if (eye !== null) dims(eye.canvas, dead, still); }
       if (what.struck !== undefined) { if (what.struck !== null) blow = { t: performance.now() / 1000, harm: what.struck.harm }; if (Object.keys(what).length === 1) return; }
       await anew();
     },

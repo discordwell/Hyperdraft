@@ -3,12 +3,14 @@
 import type { MouseEvent, PointerEvent as Pointed, RefObject } from 'react';
 import { useEffect, useRef, useState } from 'react';
 import type { ActionKey } from '../../../packages/shell/src/game.ts';
+import { tips } from '../../../packages/shell/src/ui/Tip.tsx';
 import type { Spot } from '../client/fight/arms-types.ts';
 import { calm } from '../client/her-layer.tsx';
 import type { Props } from '../client/parts.tsx';
 import type { Pointing } from '../client/point.ts';
 import { point, usePoint } from '../client/point.ts';
 import { sound } from '../client/sound/mouth.ts';
+import { shut } from '../client/steps/open.ts';
 import { clamp } from './art.ts';
 
 /** `far`: how far it is on its way, 0 to 1. `by`: while it is pulled, how far the pointer has gone with it on the screen. */
@@ -49,7 +51,7 @@ export function usePull({ model, send }: Pick<Props, 'model' | 'send'>, root: Re
       const el = e.currentTarget, finger = e.pointerId, from = { x: e.clientX, y: e.clientY }; let up = false, share = 0, id = ways[0].id;
       const move = (m: PointerEvent): void => {
         const by = { x: m.clientX - from.x, y: m.clientY - from.y }; if (m.pointerId !== finger || (!up && Math.hypot(by.x, by.y) < 9)) return;
-        if (!up) { up = true; taken(); el.setPointerCapture(finger); }
+        if (!up) { up = true; tips.lifted(finger); shut(); taken(); el.setPointerCapture(finger); } /* what is told of a word would lie over it */
         const was = id; share = -1; for (const w of ways) { const s = w.begins + (by.x * w.x + by.y * w.y) / (w.x * w.x + w.y * w.y); if (s > share) { share = s; id = w.id; } } share = clamp(share);
         // A captured pointer has left what it was over: what it would come to stays on the bar all the same.
         if (was !== id || point.get().el === null) tells(id);

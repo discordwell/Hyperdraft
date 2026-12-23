@@ -83,6 +83,7 @@ export function FightPage(props: Props) {
     <Page {...props} model={{ ...model, purse: fighting(model.purse, live?.now ?? null) }} {...(live === null ? {} : { goes: live.goes })} at="fight" stand={fights(box)} without="touch" bare hidden={lifted} foot={<ActionButton actionKey={`${FIGHT}end`} className={spent ? "hf-go hf-next" : "hf-go"} control="end-turn" moveOn="end-turn" tip={end}>{dims ? <span className="hf-dims">{words.title}<small>{WORDS.dims.mark}</small></span> : words.title}<Mark name="go" size={18} /></ActionButton>}>
       <Board
         see={page.fight}
+        obs={model.obs}
         next={next !== undefined && "at" in next && next.at === "fight" ? next.fight : null}
         played={model.local.played}
         clock={() => { const at = store.replayer.progress(); return at === null ? null : at.t / at.factor; }}
