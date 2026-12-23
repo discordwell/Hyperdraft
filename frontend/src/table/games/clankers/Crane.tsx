@@ -199,7 +199,10 @@ export function Crane({ board, hall, places, aside, load }: { board: Clankers; h
     if (!held || !box) return;
     const from = el(`thing:${held.id}`)?.getBoundingClientRect(), pic = hung_.current?.firstElementChild;
     if (from?.width) Object.assign(at, { x: (from.left + from.width / 2 - box.left) / s, y: (from.top + from.height / 2 - box.top) / s, v: 0 });
-    else if (held.theirs) Object.assign(at, { x: phone ? 40 : hall.mid - 540 * hall.k, y: phone ? 60 : 160, v: 0, cart: phone ? 40 : hall.mid - 540 * hall.k });
+    else if (held.theirs) {
+      const x = phone ? (held.runs ? 90 : 40) : hall.mid - 540 * hall.k; // a sheet comes in whole
+      Object.assign(at, { x, y: phone ? 60 : 160, v: 0, cart: x });
+    }
     if (hung_.current) hung_.current.style.transform = `translate(${at.x * s}px, ${at.y * s}px)`; // from the first picture on
     if (order.current) order.current.style.transform = `translate(${at.cart * s}px, 0)`;
     if (still()) return;

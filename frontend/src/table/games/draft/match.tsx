@@ -8,7 +8,7 @@ import './match.css';
 const BAYS = 8;
 const PEOPLE = ['Ada', 'Bruno', 'Cleo'];
 /** Whoever plays a ready deck has a face too, always the same for the same deck. */
-const faceOf = (name: string, deck: string): string => (isPerson(name) ? name : PEOPLE[[...deck].reduce((n, c) => n + c.charCodeAt(0), 0) % PEOPLE.length]);
+export const faceOf = (name: string, deck: string): string => (isPerson(name) ? name : PEOPLE[[...deck].reduce((n, c) => n + c.charCodeAt(0), 0) % PEOPLE.length]);
 
 function Ground() {
   const { zone, card, preview, board } = usePlay<MagicBoard>();
