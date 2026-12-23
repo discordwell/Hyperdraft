@@ -59,7 +59,7 @@ function nameOf(obs: Observation, look: Lookup, legal: LegalAction, w: Words): s
     case "play":
       return `${screen.view === "encounter" && screen.rack?.some((f) => f.card.uid === a.card) === true ? "ask" : "play"} ${look.card(a.card)}${a.target === null ? "" : ` -> ${look.enemy(a.target)}`}${wayOf(obs, legal)}`;
     case "answer": {
-      const gold = screen.view === "encounter" ? screen.enemies.find((e) => e.uid === a.enemy)?.intent?.answer?.gold : undefined;
+      const gold = screen.view === "encounter" ? screen.enemies.find((e) => e.uid === a.enemy)?.answer?.gold : undefined;
       return a.card === null ? `pay ${look.enemy(a.enemy)} ${gold ?? ""} ${w.money ?? "gold"}`.replace(/ +/g, " ") : `answer ${look.enemy(a.enemy)} with ${look.card(a.card)}`;
     }
     case "endTurn":
@@ -141,6 +141,10 @@ function nameOf(obs: Observation, look: Lookup, legal: LegalAction, w: Words): s
       return `make a second ${look.card(a.card)}`;
     case "letGo":
       return `let ${obs.run.favors?.find((f) => f.favor === a.favor)?.name ?? a.favor} go`;
+    case "leavePiece": {
+      const piece = screen.view === "study" ? screen.pieces?.find((p) => p.kind === a.kind) : undefined;
+      return `leave behind: ${piece?.name ?? a.kind}${piece?.pays === undefined ? "" : `, for ${piece.pays} ${moneyWord(w)}`}`;
+    }
     case "finishStudy":
       // While no card is fixed at a stop of one thing or another, finishing goes back to its choices (StudyView.back).
       return screen.view === "study" && screen.back === true ? studyBackWord(w) : w.finishUpgrades;
@@ -183,6 +187,17 @@ function settingsOf(obs: Observation): readonly SettingView[] | undefined {
   return v.view === "board" || v.view === "reward" || v.view === "fence" ? v.settings : undefined;
 }
 
+/** A setting as the screen lists it: its name, and what it stands at. */
+export const settingLine = (x: SettingView): string => `${x.name}${x.now === undefined ? "" : ` (${x.now})`}`;
+
+/** What is answered to a setting that was taken, since no event tells it: "Done: Add a Scaffold Basic (1 held)." None for any other action. */
+export function settingDone(action: Action, before: Observation, after: Observation): readonly string[] {
+  if (action.t !== "setting") return [];
+  const at = (obs: Observation) => settingsOf(obs)?.find((x) => x.key === actionKey(action));
+  const [was, now] = [at(before), at(after)];
+  return was === undefined ? [] : [`Done: ${now === undefined ? was.name : settingLine(now)}.`];
+}
+
 /**
  * A module's setting typed as the screen lists it, or by its key (core mechanic.ts Settings; ask T3-settings): never a
  * numbered action, so it is read here, and `step` checks it. Case and spacing are loose. Null where the command names
@@ -190,16 +205,16 @@ function settingsOf(obs: Observation): readonly SettingView[] | undefined {
  */
 function settingTyped(s: string, obs: Observation): ParseResult | null {
   const plain = (x: string) => x.toLowerCase().replace(/\s+/g, " ").trim();
-  const hit = settingsOf(obs)?.find((x) => x.key === s || plain(x.name) === plain(s));
+  const hit = settingsOf(obs)?.find((x) => x.key === s || [x.name, settingLine(x)].some((line) => plain(line) === plain(s)));
   if (hit === undefined) return null;
   const payload = hit.key.slice(`setting:${hit.by}:`.length);
   const action: Action = { t: "setting", id: hit.by, payload };
   return { ok: true, legal: { key: actionKey(action), action } };
 }
 
-/** A module's act between fights by its name and price: the action's name, and the line the screen lists it on. */
+/** A module's act between fights by its name and price, where it has one: the action's name, and the line the screen lists it on. */
 export function hubName(h: Pick<HubView, "name" | "price">): string {
-  return `${h.name} (${h.price})`;
+  return h.price === "" ? h.name : `${h.name} (${h.price})`;
 }
 
 /** Names for the observation's legal actions, in their order. Those that share a name are numbered: "burn Ember (2)". */
@@ -254,7 +269,7 @@ export function spokenName(obs: Observation, key: string, called?: (uid: number)
         : a.t === "travel"
         ? travelSaid(obs, a.stop)
         : a.t === "mech"
-        ? ((o) => (o === undefined ? nameOf(obs, look, legal, vocabularyOf(obs).words) : `${o.name}, for ${o.price}`))(screen.view === "board" || screen.view === "reward" || screen.view === "fence" ? screen.hub?.find((h) => h.key === legal.key) : undefined)
+        ? ((o) => (o === undefined ? nameOf(obs, look, legal, vocabularyOf(obs).words) : o.price === "" ? o.name : `${o.name}, for ${o.price}`))(screen.view === "board" || screen.view === "reward" || screen.view === "fence" ? screen.hub?.find((h) => h.key === legal.key) : undefined)
         : nameOf(obs, look, legal, vocabularyOf(obs).words);
   return said.charAt(0).toUpperCase() + said.slice(1);
 }

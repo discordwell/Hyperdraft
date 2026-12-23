@@ -20,8 +20,8 @@ import type { GlyphName, Landed, SkateObs } from "./shape.tsx";
 /** A number of the sum as the screen writes it: two places at most, none it does not need. */
 export const figure = (x: number): string => String(Number(x.toFixed(2)));
 
-const PART_GLYPH: Readonly<Record<Exclude<TimesPart["what"], "most">, GlyphName>> = { tricks: "trick", spin: "spin", kinds: "otherkind", grip: "grip", flips: "flip", cards: "deck", crowd: "crowd" };
-const PART_WORD: Readonly<Record<TimesPart["what"], { readonly one: string; readonly many: string }>> = { tricks: { one: "trick", many: "tricks" }, spin: KIND_WORD.spin, kinds: { one: "kind", many: "kinds" }, grip: { one: "Grip", many: "Grip" }, flips: KIND_WORD.flip, cards: { one: "cards", many: "cards" }, crowd: { one: "for the crowd", many: "for the crowd" }, most: { one: "at most", many: "at most" } };
+const PART_GLYPH: Readonly<Record<Exclude<TimesPart["what"], "most">, GlyphName>> = { tricks: "trick", spin: "spin", kinds: "otherkind", grip: "grip", flips: "flip", rides: "ride", cards: "deck", crowd: "crowd" };
+const PART_WORD: Readonly<Record<TimesPart["what"], { readonly one: string; readonly many: string }>> = { tricks: { one: "trick", many: "tricks" }, spin: KIND_WORD.spin, kinds: { one: "kind", many: "kinds" }, grip: { one: "Grip", many: "Grip" }, flips: KIND_WORD.flip, rides: { one: "ride", many: "rides" }, cards: { one: "cards", many: "cards" }, crowd: { one: "for the crowd", many: "for the crowd" }, most: { one: "at most", many: "at most" } };
 
 /** The multiplier's parts in words: "1, four tricks +1, two spins +0.5, three kinds +1". */
 export const partsSaid = (parts: readonly TimesPart[]): string => ["1", ...parts.map((p) => (p.what === "most" ? `and no more than ${p.n}` : p.what === "cards" ? `cards +${figure(p.adds)}` : `${numberWord(p.n)} ${p.n === 1 ? PART_WORD[p.what].one : PART_WORD[p.what].many} +${figure(p.adds)}`))].join(", ");
@@ -69,7 +69,7 @@ export function useSince(at: Pick<Landed, "replay" | "at"> | null): number | nul
 }
 
 /** What comes into the sum after the multiplier and the plain points, as the landing says it: "× 1.33 for Blood In". */
-const LATER: ReadonlySet<LandingItem["what"]> = new Set(["part", "blessing", "mark", "sand"]);
+const LATER: ReadonlySet<LandingItem["what"]> = new Set(["part", "blessing", "board", "mark", "sand"]);
 
 export const INK_EDGE = "0 0 3px var(--ink), 0 2px 0 var(--ink), 2px 0 0 var(--ink), -2px 0 0 var(--ink), 0 -2px 0 var(--ink)";
 export const clamp01 = (x: number): number => Math.min(1, Math.max(0, x));

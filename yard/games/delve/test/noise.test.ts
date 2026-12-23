@@ -8,12 +8,12 @@ import type { CardId, EventBlock, Game, GameState, Json, LogEntry, Mechanic, Mec
 import { CLASSIC_STATUSES, addEnemy, arrivalOrigin, caseId, cloneState, createLog, endTurnPlan, endTurnThroughEnemyTurn, indexById, legalAction, observe, startEncounter, step, wordsOf } from "../../../packages/core/src/index.ts";
 import { narrate, renderObservation } from "../../../packages/protocol/src/index.ts";
 import { EVAL_WEIGHTS, encounterState, makeBot, publicModel } from "../../../packages/sim/src/index.ts";
-import check, { contractFaults } from "../../../harness/checks/mechanic/contract.check.ts";
-import type { Ctx } from "../../../harness/checks/types.ts";
+import check, { contractFaults } from "../../../packages/lint/src/mechanic/contract.ts";
+import type { Ctx } from "../../../packages/lint/src/types.ts";
 import { plan } from "../bible/plan.ts";
 import type { NoiseFight, NoiseView } from "../mechanics/noise/index.ts";
 import { CRACKS, LEAF_PRICES, RISE, arrivalCost, arrivalLevel, marksOf, noise, noiseOre, oneOf, stirWords, weightOf, workNoise } from "../mechanics/noise/index.ts";
-import type { NoiseKeepsake } from "../mechanics/noise/keepsakes.ts";
+import type { NoiseKeepsake, NoiseSide } from "../mechanics/noise/keepsakes.ts";
 import { NOISE_KEEPSAKES, keepsakeId, noiseKeepsake } from "../mechanics/noise/keepsakes.ts";
 import { cameLate } from "../mechanics/course/foes/arrive.ts";
 import { noisePort } from "../mechanics/course/ops/noise.ts";
@@ -471,10 +471,10 @@ describe("noise.one-a-work: while only the foes the noise woke stand, a mark wak
     const next = arrivalCost(fixture, s.run, n.sends, arrivalLevel(fixture, s.run, n.level0 + n.marks + 1));
     expect([n.marks, n.told.length, n.owed]).toEqual([0, 0, null]);
     expect(noise.value!(es, es.enc.mech!["noise"]!, 1)).toBeCloseTo(-(2 / 3) * next, 6);
-    // In the third act 3 of the 9 it takes are a third of him, come at the level the third mark brings.
+    // In the third act 3 of the 12 it takes are a quarter of him, come at the level the fourth mark brings.
     const deep = work(inAct(3), "dug:3").state;
     const at = read(deep);
-    expect(noise.value!(at, at.enc.mech!["noise"]!, 1)).toBeCloseTo(-(1 / 3) * arrivalCost(fixture, deep.run, n.sends, arrivalLevel(fixture, deep.run, 3)), 6);
+    expect(noise.value!(at, at.enc.mech!["noise"]!, 1)).toBeCloseTo(-(1 / 4) * arrivalCost(fixture, deep.run, n.sends, arrivalLevel(fixture, deep.run, 4)), 6);
     const down = edit(s, (x) => void (x.enc.enemies = []));
     const ed = read(down);
     expect(noise.value!(ed, ed.enc.mech!["noise"]!, 1)).toBeCloseTo(0, 6);
@@ -621,7 +621,7 @@ describe("promise 15: everything heard goes on to the act's count", () => {
     const es = read(fight("first"));
     Object.assign(es.run, { act: 2 });
     const s = es.enc.mech!["noise"] as unknown as NoiseState;
-    expect(noise.run!.close(es, { ...s, heard: 30 } as unknown as Json, { act: 1, count: 120 })).toEqual({ act: 2, count: 30 + NOISE_TUNING.cell });
+    expect(noise.run!.close(es, { ...s, heard: 30 } as unknown as Json, { act: 1, count: 120 })).toEqual({ act: 2, count: 30 + NOISE_TUNING.cell, fight: 30 });
   });
 
   // LN28 (2026-12-09, the maintainer; synthesis 12.1): each cell opened adds to the act's count, a harder fight's two
@@ -636,9 +636,9 @@ describe("promise 15: everything heard goes on to the act's count", () => {
       expect(s.run.lastEncounter?.result).toBe("victory");
       return s;
     };
-    expect(noiseRunOf(won("first", "hit:99"))).toEqual({ act: 1, count: NOISE_TUNING.cell });
-    expect(noiseRunOf(won("pair", "hit:99"))).toEqual({ act: 1, count: NOISE_TUNING.cellHarder });
-    expect(noiseRunOf(won("pair", "dug:2,hit:99"))).toEqual({ act: 1, count: 2 * NOISE_TUNING.ore + NOISE_TUNING.cellHarder });
+    expect(noiseRunOf(won("first", "hit:99"))).toEqual({ act: 1, count: NOISE_TUNING.cell, fight: 0 });
+    expect(noiseRunOf(won("pair", "hit:99"))).toEqual({ act: 1, count: NOISE_TUNING.cellHarder, fight: 0 });
+    expect(noiseRunOf(won("pair", "dug:2,hit:99"))).toEqual({ act: 1, count: 2 * NOISE_TUNING.ore + NOISE_TUNING.cellHarder, fight: 2 * NOISE_TUNING.ore });
   });
 
   it("break: a ring not carried to the act's count (round 1), caught by promise 15", () => {
@@ -800,8 +800,8 @@ describe("the noise's words", () => {
 // uid, and the noise keepsakes read by id at their points (content/pool/skeleton.ts `KEEPSAKE_POOL`, `noise@<point>`),
 // on the fixture with the keepsakes in its content and Cracks in its statuses.
 
-/** Bottomless Sack and Night's Bargain are P-keepsakes's; the fixture holds a bare relic of each, which the noise reads by id. */
-const SIDE: readonly RelicDef[] = (["bottomless", "bargain"] as const).map((k) => ({ id: keepsakeId(k), name: KEEPSAKE_POOL[k].name, rarity: "boss", passives: { triggers: [], statics: [] } }));
+/** Bottomless Sack, Night's Bargain and Echo Stone are P-keepsakes's; the fixture holds a bare relic of each, which the noise reads by id. */
+const SIDE: readonly RelicDef[] = (["bottomless", "bargain", "echostone"] as const).map((k) => ({ id: keepsakeId(k), name: KEEPSAKE_POOL[k].name, rarity: "boss", passives: { triggers: [], statics: [] } }));
 const MUFFLE = "delve_muffle" as CardId;
 const kept: Game = {
   ...fixture,
@@ -810,7 +810,7 @@ const kept: Game = {
 };
 
 /** A fight of the fixture holding `keys`, with a Muffle in the deck beside the scaffold's starter. */
-function holding(keys: readonly (NoiseKeepsake | "bottomless" | "bargain")[], key = "first", runSeed = 7, game: Game = kept): GameState {
+function holding(keys: readonly (NoiseKeepsake | NoiseSide)[], key = "first", runSeed = 7, game: Game = kept): GameState {
   const deck = [...fixture.content.starterDeck, MUFFLE].map((card) => ({ card, upgraded: false }));
   return encounterState(game, { caseId: caseId(`scaffold_${key}`), difficulty: "regular", soured: false, deck, relics: keys.map(keepsakeId), flags: [], hp: 60 }, runSeed);
 }
@@ -845,7 +845,7 @@ describe("A3 r1 S43: Hush lowers the fight's noise, as its Work ends", () => {
 
   it("what it takes off is off the act's count too", () => {
     const won = work(fight("first", 7), "dug:2,hushed:1,hit:99").state;
-    expect(noiseRunOf(won)).toEqual({ act: 1, count: NOISE_TUNING.ore + NOISE_TUNING.cell });
+    expect(noiseRunOf(won)).toEqual({ act: 1, count: NOISE_TUNING.ore + NOISE_TUNING.cell, fight: NOISE_TUNING.ore });
   });
 
   it("the course's port says a hush as the course's `hushed`, which the noise hears as the Work ends", () => {
@@ -988,6 +988,32 @@ describe("A3 r1: the noise keepsakes, each at its point", () => {
     expect(view.next!.level).toBe(1 + NOISE_TUNING.bargainLevels);
   });
 
+  // 2026-12-22 (a player with Light the Room: "every card grew by itself each turn", and the Mason fell in three turns): a
+  // mark lifted every card a tier, and past the first it woke nobody, so the stone had no price.
+  it("Echo Stone's noise side: each Work that passes a mark wakes one more, a level heavier each, from the first and in every act", () => {
+    for (const act of [1, 2, 3]) {
+      let s = edit(holding(["echostone"]), (es) => void Object.assign(es.run, { act }), kept);
+      for (const levels of [[1], [1, 2], [1, 2, 4]]) {
+        const view = (observe(kept, s).screen as { readonly mech?: Readonly<Record<string, Json>> }).mech?.["noise"] as unknown as NoiseView;
+        expect([view.marks, view.wakesAt, view.next?.level]).toEqual([0, 1, fightOf(s).marks + 1]);
+        // The third Work passes two marks at once: one comes for both, at the level they reach.
+        s = work(s, levels.length === 3 ? "dug:6" : "dug:3", kept).state;
+        expect(woken(s), `act ${act}`).toEqual(levels);
+      }
+    }
+    // Without the stone nobody more sleeps there.
+    expect(woken(work(work(holding([]), "dug:3", kept).state, "dug:3", kept).state)).toEqual([1]);
+  });
+
+  it("Echo Stone: once only those the noise woke stand, a mark wakes nobody more", () => {
+    const s = work(holding(["echostone"]), "dug:3", kept).state;
+    const uids = new Set(fightOf(s).came!.map((c) => c.uid as number));
+    const alone = edit(s, (es) => void (es.enc.enemies = es.enc.enemies.filter((e) => uids.has(e.uid as number))), kept);
+    const view = (observe(kept, alone).screen as { readonly mech?: Readonly<Record<string, Json>> }).mech?.["noise"] as unknown as NoiseView;
+    expect(view.next).toBeNull();
+    expect(woken(work(alone, "dug:3", kept).state)).toEqual([1]);
+  });
+
   it("Bottomless Sack's noise side: every fight opens a level higher, which no earlier fight carried", () => {
     const s = holding(["bottomless"]);
     expect([fightOf(s).level0, woken(work(s, "dug:3", kept).state)]).toEqual([NOISE_TUNING.sackLevels, [NOISE_TUNING.sackLevels + 1]]);
@@ -1039,6 +1065,6 @@ describe("A3 r1: the noise keepsakes, each at its point", () => {
     const says = (key: NoiseKeepsake): string => pack.content.relics[keepsakeId(key) as keyof typeof pack.content.relics]!.says ?? "";
     expect([says("felt"), says("cloth")].map((w) => /\bkeepsake\b/.test(w))).toEqual([true, true]);
     const carried = win(work(holding(["cloth"]), "rang:1", kept).state);
-    expect(noiseRunOf(carried)).toEqual({ act: 1, count: NOISE_TUNING.cell });
+    expect(noiseRunOf(carried)).toEqual({ act: 1, count: NOISE_TUNING.cell, fight: 0 });
   });
 });

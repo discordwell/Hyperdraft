@@ -15,14 +15,16 @@ import {
 } from "../../../../packages/core/src/index.ts";
 import { STATUS } from "../../content/keys.ts";
 import { fallOf } from "../state.ts";
-import type { Cause, FallEv, FallFoe, FallState, FoeEv, HitFlag, Was, Who } from "../types.ts";
+import type { Cause, FallEv, FallFoe, FallState, FoeEv, Follower, HitFlag, Was, Who } from "../types.ts";
 import { FALL, FALL_EV, FOE_EVS, HIT_FLAGS } from "../types.ts";
 import { hasStruck } from "./block.ts";
 import { cardOf, caseOf, comesOn, foeOf, idOf } from "./data.ts";
 import { allMine, anyStatic, biggest, foeMark, foeRead, isKin, kinPower, leftOf, staticOf, stingWears, theHunter } from "./floor.ts";
-import { ownForm, ownForms, ownHears, ownTakes } from "./own.ts";
+import { WOKE, ownForm, ownForms, ownHears, ownTakes } from "./own.ts";
+import { countTurn } from "./ledger.ts";
 import { happen, hurtFrom, oneThing, tell } from "./queue.ts";
 import { fallTuning } from "./tuning.ts";
+import { drop } from "./verbs/food.ts";
 import { takenWhole } from "./verbs/join.ts";
 
 // ---- reading a foe -----------------------------------------------------------------------------------------------------
@@ -49,6 +51,17 @@ export const turnsHunt = (es: EncSim, s: FallState): void => void (s.flags[TURNE
 /** How many turns the hunter has had since, this one counted; 0 before. */
 const turnsSince = (s: FallState, turn: number): number => Math.max(0, turn - (s.flags[TURNED] ?? Infinity) + 1);
 
+/** What the hunter is to do in that turn as its turns are written and the hunt stands now, whatever its own rule makes of it; null for nothing. */
+export function writtenFor(es: EncSim, s: FallState, e: EnemyState, turn: number): ActionDef | null {
+  const pattern = patternOf(es.game, es, { actor: "enemy", uid: e.uid });
+  if (pattern === null) return null;
+  const since = turnsSince(s, turn);
+  const turned = foeData(es, e)?.turned;
+  const round = pattern.then.kind === "cycle" ? pattern.then.order : [];
+  const id = since > 0 && turned !== undefined ? pattern.actions.find((a) => a.id === `turned_${((since - 1) % turned.turns) + 1}`)?.id : (pattern.opener[turn - 1] ?? round[(turn - 1 - pattern.opener.length) % Math.max(1, round.length)]);
+  return id === undefined ? null : actionDef(pattern, id, es.run.difficulty);
+}
+
 /** The action a foe shows now, or null before it shows any. */
 export function shownAction(es: EncSim, e: EnemyState): ActionDef | null {
   return e.intent === null ? null : actionDef(patternOf(es.game, es, { actor: "enemy", uid: e.uid }), e.intent.action, es.run.difficulty);
@@ -59,6 +72,9 @@ const holds = (a: ActionDef, test: (op: Op) => boolean): boolean => opsIn(a.effe
 
 /** The floor glows while a follower of hers with Glow among its colours stands: a dark hunter's numbers show then. */
 export const glowing = (es: EncSim, s: FallState): boolean => allMine(s).some((f) => cardOf(es.game, cardId(idOf(f.key)))?.colours.includes("glow") === true);
+
+/** What each strike of a foe is stronger by in this turn alone: core adds it as it adds what a status says. */
+export const fallFoeDeals = (_es: EncSim, s: FallState, uid: EnemyUid, n: number): number => n + (foeRead(s, uid).roused ?? 0);
 
 // ---- the marks and the growth of a foe -------------------------------------------------------------------------------------
 
@@ -88,9 +104,10 @@ export function foeGrows(es: EncSim, s: FallState, uid: EnemyUid, n: number): vo
 /**
  * Damage on a foe by anything: a card's, a strike's, a Vent's, its Sting's (`stopped: false`: no shell is in its way).
  * Returns what it lost. A kin with nothing left sinks as the queue says; a hunter with nothing left falls here and now,
- * and what was left of the blow is gone. `told` tells the blow, before the fall it brings.
+ * and what was left of the blow is gone. `told` tells the blow, before the fall it brings: on a hunter the whole of it, also
+ * where it had less health left than that.
  */
-export function foeTakes(es: EncSim, s: FallState, uid: EnemyUid, n: number, by: EffectSource, o: { readonly stopped?: false; readonly told?: (lost: number) => void } = {}): number {
+export function foeTakes(es: EncSim, s: FallState, uid: EnemyUid, n: number, by: EffectSource, o: { readonly stopped?: false; readonly told?: (n: number) => void } = {}): number {
   const e = enemyByUid(es, uid);
   if (e === null || e.hp <= 0 || es.enc.outcome !== null) return 0;
   const kin = isKin(es, e);
@@ -98,8 +115,9 @@ export function foeTakes(es: EncSim, s: FallState, uid: EnemyUid, n: number, by:
   const lands = kin || whole <= 0 ? whole : ownTakes(es, s, whole);
   if (lands <= 0) return 0;
   const lost = dealHit(es, by, null, { unit: "enemy", uid }, lands, false);
-  if (lost > 0) o.told?.(lost);
+  if (lost > 0) o.told?.(kin ? lost : lands);
   if (kin) return lost;
+  if (lost > 0) countTurn(s.ledger, "hunterbled", lost);
   if (e.hp <= 0) hunterFalls(es, s, e);
   else if (lost > 0) {
     ownHears(es, s, "hurt", lost);
@@ -116,8 +134,10 @@ export function secondOf(es: EncSim, s: FallState, e: EnemyState): { readonly he
   const second = s.risen ? undefined : foeData(es, e)?.second;
   return second === undefined ? null : { ...second, health: onHealth(es, e, second.health) };
 }
+/** The kin a hunter eats if it falls now: every one that stands, or none on a turn she inked with Blot. */
+const packOf = (es: EncSim, s: FallState, hunter: EnemyUid): readonly EnemyUid[] => (blotted(es, s) ? [] : kinStanding(es, hunter));
 /** The health a hunter's second body would rise with now. */
-export const risesAt = (es: EncSim, hunter: EnemyUid, second: { readonly health: number; readonly each: number }): number => second.health + second.each * kinStanding(es, hunter).length;
+export const risesAt = (es: EncSim, s: FallState, hunter: EnemyUid, second: { readonly health: number; readonly each: number }): number => second.health + second.each * packOf(es, s, hunter).length;
 
 /** The hunter has nothing left: it rises in its second body where it has one, else the kin flee and the fight is won. */
 function hunterFalls(es: EncSim, s: FallState, e: EnemyState): void {
@@ -127,9 +147,10 @@ function hunterFalls(es: EncSim, s: FallState, e: EnemyState): void {
   if (second !== null) {
     s.risen = true;
     turnsHunt(es, s);
-    const health = risesAt(es, uid, second);
-    const ate = kinStanding(es, uid).map((k) => kinPower(es, s, enemyByUid(es, k)!));
-    defeatEnemies(es, kinStanding(es, uid), "fled");
+    const health = risesAt(es, s, uid, second);
+    const pack = packOf(es, s, uid);
+    const ate = pack.map((k) => kinPower(es, s, enemyByUid(es, k)!));
+    defeatEnemies(es, pack, "fled");
     (e as { maxHp: number }).maxHp = health;
     healEnemy(es, uid, health);
     Object.assign(foeMark(s, uid), { stung: 0, dazzled: 0 });
@@ -157,17 +178,34 @@ export function huntLeaves(es: EncSim, s: FallState, e: EnemyState, ev: FallEv, 
 
 // ---- what a foe does in the hunt's turn: eat, Grow, Rake, stun, swallow, wait, rest, go up -----------------------------------------------------------------
 
-/** Blot: on a turn she inks the hunt does not eat. */
-const blotted = (es: EncSim, s: FallState): boolean => s.ledger.turn.inked > 0 && anyStatic(es, s, "blot") > 0;
+/** Blot: on a turn she inks no foe eats. */
+export const blotted = (es: EncSim, s: FallState): boolean => s.ledger.turn.inked > 0 && anyStatic(es, s, "blot") > 0;
+/** Tells that a foe goes without its meal by it. */
+export const goesWithout = (es: EncSim, s: FallState, e: EnemyState): void => tell(es, s, FALL_EV.noEats, 0, { who: { e: e.uid }, cause: { by: "keepsake", key: "blot" } });
 
 /** The flag that keeps what the hunter ate this round: it is stronger by it from the next round on, so the strikes it shows are the strikes that come. */
 const ATE = "turn.ate";
 
-function eats(es: EncSim, s: FallState, e: EnemyState, n: number): void {
+/** The flag of a kin that has eaten before the hunt's turn, by its uid. */
+const FED_FIRST = "turn.fedfirst ";
+/** Each kin that goes for the food eats now, as her turn ends, and does not again in the hunt's. It is as quick as that, and is not tapped by it. A Dazzled one does nothing. */
+export function kinFeed(es: EncSim, s: FallState): void {
+  for (const e of es.enc.enemies) {
+    const a = isKin(es, e) && e.hp > 0 && foeRead(s, e.uid).dazzled <= 0 ? shownAction(es, e) : null;
+    for (const op of a?.effect ?? []) {
+      if (op.op !== "mech" || !isFall(op, "eat")) continue;
+      s.flags[`${FED_FIRST}${e.uid}`] = 1;
+      eats(es, s, e, Number(op.n), false);
+    }
+  }
+}
+
+function eats(es: EncSim, s: FallState, e: EnemyState, n: number, taps = true): void {
   // Going to eat is what it does this turn, whatever is left to eat: a kin is tapped by it.
-  if (isKin(es, e)) foeMark(s, e.uid).tapped = true;
-  const took = blotted(es, s) ? 0 : Math.min(n, s.fall);
+  if (taps && isKin(es, e)) foeMark(s, e.uid).tapped = true;
+  const took = Math.min(n, s.fall);
   if (took <= 0) return;
+  if (blotted(es, s)) return goesWithout(es, s, e);
   s.fall -= took;
   if (isKin(es, e)) foeGrows(es, s, e.uid, took);
   else s.flags[ATE] = (s.flags[ATE] ?? 0) + took;
@@ -175,11 +213,11 @@ function eats(es: EncSim, s: FallState, e: EnemyState, n: number): void {
   if (!isKin(es, e)) ownHears(es, s, "ate", took);
 }
 
-/** It hits every follower for `n`, all of them at once. It is a hit and no strike (rules 5). */
-function rakes(es: EncSim, s: FallState, e: EnemyState, n: number): void {
+/** It hits each of these for `n`, all of them at once. It is a hit and no strike (rules 5). */
+export function rakes(es: EncSim, s: FallState, e: EnemyState, n: number, whom: readonly Follower[] = s.followers): void {
   const cause = foeCause(es, e.uid);
   oneThing(es, s, () => {
-    for (const f of [...s.followers]) {
+    for (const f of [...whom]) {
       const takes = Math.max(0, n - staticOf(es, s, f, "shell"));
       f.damage += takes;
       hurtFrom(f, cause);
@@ -217,10 +255,14 @@ export const fallEnemyOp: NonNullable<Mechanic<FallState>["enemyOp"]> = {
     if (e === null || e.hp <= 0) return;
     acts(s, e.uid);
     const own = { who: { e: e.uid }, cause: foeCause(es, e.uid) } as const;
-    if (ev === "eat") eats(es, s, e, n);
-    else if (ev === "rake") rakes(es, s, e, n);
+    if (ev === "eat") {
+      // One that went to eat before her followers did has been, whatever has sunk since.
+      if (s.flags[`${FED_FIRST}${e.uid}`] === 1) tell(es, s, FALL_EV.fed, 0, own);
+      else eats(es, s, e, n);
+    } else if (ev === "rake") rakes(es, s, e, n);
     else if (ev === "tail") tails(es, s, e);
     else if (ev === "swallow") swallows(es, s, e);
+    else if (ev === "stir") drop(es, s, n, foeCause(es, e.uid), false);
     else if (ev === "grow") {
       foeGrows(es, s, e.uid, n);
       tell(es, s, FALL_EV.huntGrows, n, own);
@@ -239,18 +281,21 @@ export const fallEnemyOp: NonNullable<Mechanic<FallState>["enemyOp"]> = {
     if (ev === "wait") return "waits, so it can block in your next turn";
     if (ev === "rest") return "does nothing to you this turn";
     if (ev === "air") return "goes up for air, and you win";
+    if (ev === "stir") return `noses ${n} food up out of the mud, into the fall`;
     throw new Error(`the fall words no foe's ${ev}`);
   },
 };
 
 // ---- as her turn starts: who comes, how it grows, what is shown -------------------------------------------------------------------
 
+/** Blot: no kin comes after a turn she inked. */
+export const keptAway = (es: EncSim, s: FallState): boolean => s.ledger.last.inked > 0 && anyStatic(es, s, "blot") > 0;
 /**
  * The kin the hunt said would come this turn, while there is room for one; none once the hunt has turned, and none after a
  * turn she inked with Blot. They act from this round on.
  */
 export function arrive(es: EncSim, s: FallState): void {
-  if (s.flags[TURNED] !== undefined || (s.ledger.last.inked > 0 && anyStatic(es, s, "blot") > 0)) return;
+  if (s.flags[TURNED] !== undefined || keptAway(es, s)) return;
   for (const key of comesOn(caseOf(es.game, es.enc.caseId), es.enc.turn)) {
     if (!joinsHunt(es, s, key)) return;
   }
@@ -276,9 +321,11 @@ export function stageOf(foe: FallFoe, turn: number): 1 | 2 | 3 {
 
 /** The same, in a hunt that may have turned: from then on it is in its frenzy, or, where its own rule says so, hunts on without one. */
 export function stageNow(s: FallState, foe: FallFoe, turn: number): 1 | 2 | 3 {
-  if (foe.turned === undefined || turnsSince(s, turn) === 0) return stageOf(foe, turn);
+  if (foe.turned === undefined || turnsSince(s, turn) === 0) return Math.max(stageOf(foe, turn), turn >= huntsFrom(s, foe) ? 2 : 1) as 1 | 2 | 3;
   return foe.turned.frenzy ? 3 : 2;
 }
+/** The turn it begins to hunt as the hunt stands: one that slept hunts from the turn it was woken for. */
+export const huntsFrom = (s: FallState, foe: FallFoe): number => Math.min(foe.stages?.hunts ?? 2, s.flags[WOKE] ?? Infinity);
 /** The turn its frenzy begins as the hunt stands; Infinity for never. */
 export function frenziesFrom(s: FallState, foe: FallFoe): number {
   const at = foe.stages?.frenzies ?? Infinity;
@@ -316,24 +363,23 @@ function shows(es: EncSim, e: EnemyState, a: ActionDef | undefined): void {
 const turnOf = (id: string): string => /^(?:turn|frenzy)_\d+/.exec(id)?.[0] ?? id;
 /** Shows the turn in the form the hunter's own rule picks, where it picks one. Once the hunt's turn has begun it stays as it is. */
 function takesForm(es: EncSim, s: FallState, e: EnemyState): void {
-  const form = e.intent === null || s.flags[HUNTS] === 1 ? null : ownForm(es, s);
-  if (form === null) return;
+  const form = e.intent === null || s.flags[HUNTS] === 1 ? undefined : ownForm(es, s);
+  if (form === undefined) return;
   const of = turnOf(e.intent!.action);
-  shows(es, e, patternOf(es.game, es, { actor: "enemy", uid: e.uid })?.actions.find((a) => a.id === `${of}_${form}`));
+  shows(es, e, patternOf(es.game, es, { actor: "enemy", uid: e.uid })?.actions.find((a) => a.id === (form === null ? of : `${of}_${form}`)));
 }
 
 /**
  * What the hunt shows for this round. Core drew each foe's next act as the hunt's last turn ended; on turn 1 each kin waits
  * instead, and its order begins the round after. A foe shows an Eat only over food: a kin shows its next act in its place,
  * and a hunter the same turn without its Eat, since its turns are the plate's. Then its own rule picks the form. Once the
- * hunt has turned the hunter has its other turns, one after another, and the last of them again and again.
+ * hunt has turned the hunter has its other turns, one after another, round and round.
  */
 export function drawHunt(es: EncSim, s: FallState): void {
   for (const e of es.enc.enemies) {
     const pattern = patternOf(es.game, es, { actor: "enemy", uid: e.uid });
     if (pattern === null) continue;
-    const turned = isKin(es, e) ? 0 : Math.min(turnsSince(s, es.enc.turn), foeData(es, e)?.turned?.turns ?? 0);
-    if (turned > 0) shows(es, e, pattern.actions.find((x) => x.id === `turned_${turned}`));
+    if (!isKin(es, e) && turnsSince(s, es.enc.turn) > 0) shows(es, e, writtenFor(es, s, e, es.enc.turn) ?? undefined);
     else if (!isKin(es, e)) {
       const a = shownAction(es, e);
       if (a !== null && s.fall <= 0) shows(es, e, pattern.actions.find((x) => x.id === `${a.id}_dry`));
@@ -367,7 +413,7 @@ export function huntBegins(es: EncSim, s: FallState): void {
       now.stung -= wears;
       showMarks(es, s, uid);
       hurtFrom(e, cause);
-      foeTakes(es, s, uid, n, FALL_SOURCE, { stopped: false, told: (lost) => tell(es, s, FALL_EV.stung, lost, { who: { e: uid }, cause }) });
+      foeTakes(es, s, uid, n, FALL_SOURCE, { stopped: false, told: (took) => tell(es, s, FALL_EV.stung, took, { who: { e: uid }, cause }) });
     }
   });
   if (es.enc.outcome !== null) return;
@@ -415,7 +461,7 @@ export const FALL_SOURCE: EffectSource = { src: "module", id: FALL };
 const isHitFlag = (flag: string): flag is HitFlag => (HIT_FLAGS as readonly string[]).includes(flag);
 
 /** Each word of a strike as the terms name it. */
-const HIT_WORD: Readonly<Record<HitFlag, string>> = { light: "light", heavy: "heavy", through: "Through", beckon: "Beckon", gape: "Gape", sting: "Threads", sword: "sword" };
+const HIT_WORD: Readonly<Record<HitFlag, string>> = { light: "light", heavy: "heavy", through: "Through", beckon: "Beckon", gape: "Gape", sting: "Threads", sword: "sword", squeeze: "no guard stops it" };
 export const fallHitWords = (_game: Game, flag: string): string | null => (isHitFlag(flag) ? HIT_WORD[flag] : null);
 
 /** A kin's power and toughness, as printed or as they stand, and its odd rule; null for the hunter, a life total. */
@@ -425,7 +471,7 @@ export function fallFoeBody(game: Game, enemy: EnemyId, now?: { readonly es: Enc
   const e = now === undefined ? null : enemyByUid(now.es, now.uid);
   const s = now === undefined ? null : fallOf(now.es);
   const body = e === null || s === null ? `${foe.power}/${enemyDef(game.content, enemy).hp}` : `${kinPower(now!.es, s, e)}/${e.hp}`;
-  return [body, ...(foe.threads === undefined ? [] : [`Threads ${foe.threads}`]), ...(foe.shell === undefined ? [] : [`each hit on it is ${foe.shell} smaller`])].join(", ");
+  return [body, ...(foe.threads === undefined ? [] : [`Threads ${foe.threads}`]), ...(foe.shell === undefined ? [] : [`each hit on it is ${foe.shell} smaller`]), ...(foe.blind === true ? ["cannot be Dazzled"] : [])].join(", ");
 }
 
 /** A dark hunter's strikes, while the floor does not glow. */
@@ -475,7 +521,8 @@ export function foesCheck(game: Game): readonly MechFault[] {
     for (const a of actions) {
       const path = `${at}.${a.id}`;
       const ops = opsIn([...a.effect, ...(a.hardEffect ?? [])]);
-      if (foe.role === "hunter" && !a.id.endsWith("_dry") && holds(a, (op) => isFall(op, "eat")) && holds(a, (op) => op.op === "attack") && !actions.some((x) => x.id === `${a.id}_dry`))
+      // A form of a turn is its own rule's to show.
+      if (foe.role === "hunter" && a.id === turnOf(a.id) && holds(a, (op) => isFall(op, "eat")) && holds(a, (op) => op.op === "attack") && !actions.some((x) => x.id === `${a.id}_dry`))
         out.push(fault("fall.dry", path, `${e.name}'s ${a.name} eats and strikes and has no ${a.id}_dry, the same without its Eat, to show over an empty fall`));
       const forms = foe.own === undefined || a.id !== turnOf(a.id) ? [] : ownForms(e, foe.own, a);
       for (const form of forms) if (!actions.some((x) => x.id === `${a.id}_${form}`)) out.push(fault("fall.form", path, `${e.name}'s own rule may ask for ${a.id}_${form}, and it has none`));
@@ -484,7 +531,7 @@ export function foesCheck(game: Game): readonly MechFault[] {
           if (foe.role === "kin" && op.amount !== foe.power) out.push(fault("fall.kin-strike", path, `${e.name} strikes ${JSON.stringify(op.amount)} but its power is ${foe.power}: a kin strikes for its power`));
           if (op.times !== 1) out.push(fault("fall.strikes", path, `${e.name}'s ${a.name} strikes ${JSON.stringify(op.times)} times in one operation: each strike is its own, with its own guards`));
           for (const f of op.flags ?? []) if (!isHitFlag(f)) out.push(fault("fall.hit-word", path, `${e.name}'s ${a.name} carries the hit word ${f}, which the fall does not know: ${HIT_FLAGS.join(", ")}`));
-        } else if (op.op !== "mech" || op.id !== FALL || !isFoeEv(op.ev)) out.push(fault("fall.foe-op", path, `${e.name}'s ${a.name} does ${op.op}: a foe strikes, eats, Grows, Rakes, swallows, rests, waits or goes up for air, or its tail stuns`));
+        } else if (op.op !== "mech" || op.id !== FALL || !isFoeEv(op.ev)) out.push(fault("fall.foe-op", path, `${e.name}'s ${a.name} does ${op.op}: a foe strikes, eats, Grows, Rakes, stirs, swallows, rests, waits or goes up for air, or its tail stuns`));
         else if (op.ev !== "wait" && op.ev !== "rest" && op.ev !== "swallow" && op.ev !== "tail" && op.ev !== "air" && (typeof op.n !== "number" || !Number.isInteger(op.n) || op.n < 1)) out.push(fault("fall.foe-op", path, `${e.name}'s ${a.name} ${op.ev}s ${JSON.stringify(op.n)}: a whole number from 1`));
       }
     }

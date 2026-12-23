@@ -26,7 +26,7 @@ export const KIT_CARDS: Readonly<Record<KitPiece, NamedCard>> = {
   "kit-sparks": piece("The Firefly Squid", "firefly squid", [1, 1], "Shoal. When it joins, Dazzle the biggest kin.", { keywords: ["Shoal"], rule: ["joins: dazzle(big_kin)"] }),
   // Fed in Act 2 he comes 1/2; the one who stays from Act 3's frozen pack comes 1/1.
   "kit-deserter": piece("The Squid Left Behind", "squid", [1, 2], "Shoal.", { keywords: ["Shoal"] }),
-  "kit-deserter-late": piece("The Squid Left Behind", "squid", [1, 1], "Shoal.", { keywords: ["Shoal"] }),
+  "kit-deserter-late": piece("The Frozen Squid", "squid", [1, 1], "Shoal.", { keywords: ["Shoal"] }),
   "kit-unfed": piece("The One That Hasn't Eaten", "giant isopod", [1, 3], "Gulp 1.", { keywords: ["Gulp 1"] }),
   "kit-pigs": piece("The Sea Pigs", "sea pigs", [1, 2], ""),
 };
@@ -34,10 +34,17 @@ export const KIT_CARDS: Readonly<Record<KitPiece, NamedCard>> = {
 /** One of these is the same at both tiers, so there is nothing to practise. */
 const oneForm = (def: CardDef): CardDef => (def.type === "junk" ? def : { ...def, oneForm: true });
 
-/** A kin that comes to her as a card: its body and no words, for a kin that is hers loses its own habits. */
+/**
+ * A kin that comes to her as a card: its body, and what a hit on it does, as it was with the hunt. What it did there round
+ * and round it does not do for her: she gives it orders.
+ */
 const kinCard = (kin: Kin, act: ActNumber): CardDef => {
   const k = KIN_SPECS[kin];
-  const card = piece(k.name, k.name.toLowerCase(), k.bodies[act - 1]!, "");
+  const words = [
+    ...(k.shell === undefined ? [] : [{ text: `Each hit on it is ${k.shell} smaller.`, rule: [`static shell: ${k.shell}`] }]),
+    ...(k.threads === undefined ? [] : [{ text: `What hits it or blocks it is Stung ${k.threads}.`, rule: [`struck: sting(it,${k.threads})`] }]),
+  ];
+  const card = piece(k.name, k.name.toLowerCase(), k.bodies[act - 1]!, words.map((w) => w.text).join(" "), { rule: words.flatMap((w) => w.rule) });
   return oneForm(cardDefOf(kinKey(kin, act), card));
 };
 

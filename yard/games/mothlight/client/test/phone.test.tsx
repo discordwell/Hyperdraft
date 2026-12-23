@@ -13,6 +13,7 @@ import type { Clock, DesignBox, GameClient, GameShape, Rect, StatusChip } from "
 import { boxOf } from "../../../../packages/shell/src/layout/screens.ts";
 import { createReplayer } from "../../../../packages/shell/src/stage/timeline.ts";
 import { game } from "../../content/index.ts";
+import { SOLD } from "../../mechanics/road.ts";
 import { fight, play } from "../../test/table.ts";
 import client from "../index.tsx";
 import { noteFrom, phoneSpots } from "../phone/chart.tsx";
@@ -220,14 +221,34 @@ it("has every action of the road under a finger, each read before it is made", (
     for (const { key, action: a } of legal) {
       seen.add(a.t);
       if (a.t === "removeCard") expect(html, `${id}: ${key}`).toContain('data-control="burn"');
+      else if (a.t === "mech" && a.payload === SOLD) expect(html, `${id}: ${key}`).toContain('data-control="sell"');
       else if (a.t === "mech" && a.payload.includes(":")) expect(html, `${id}: ${key}`).toContain(`data-opens="ask-${a.payload.split(":")[0]}"`);
       else expect(html.includes(`data-opens="${key}"`) || ((["offDuty", "leaveFence"].includes(a.t) || key === "mech:wick:on") && html.includes(`data-action-key="${key}"`)), `${id}: ${key}`).toBe(true);
     }
   }
-  expect([...seen].sort()).toEqual(["buyCard", "leaveFence", "mech", "offDuty", "removeCard", "travel"]);
+  // Which relics the shops of these saves can sell goes by the charts and the purse.
+  expect([...seen]).toEqual(expect.arrayContaining(["buyCard", "leaveFence", "mech", "offDuty", "removeCard", "travel"]));
 });
 
 it("shows the place of the card the dark has taken from the first hand, until a card is played", () => {
   const dark = fight(Array.from({ length: 12 }, () => "fold"), { room: "2_pier", lit: 0 });
   expect([dark, play(dark, "play:1")].map((state) => drawn(state).includes('data-region="lost-to-dark"'))).toEqual([true, false]);
+});
+
+// Regression (750 by 340, 2026-12-23): it lay under the last card of a hand that is a fan, and read "st to the dark".
+it("lays the place the dark has taken over the last card, as each card lies over the one before it", () => {
+  const dark = fight(Array.from({ length: 12 }, () => "fold"), { room: "2_pier", lit: 0 });
+  const html = drawn(dark, phoneBox(750, 340)), layers = [...html.matchAll(/z-index:(\d+)[^>]*>(?=<button[^>]*data-fan="hand")/g)].map((x) => Number(x[1]));
+  expect(layers.length).toBeGreaterThan(2);
+  expect(Number(/data-region="lost-to-dark"[^>]*z-index:(\d+)/.exec(html)?.[1])).toBe(Math.max(...layers) + 1);
+});
+
+// Regression (750 by 340, 2026-12-23): the middle lantern stood over "Choose your lantern", the first words of a run.
+it("heads the lanterns in the strip on a phone too low to stand them under it", () => {
+  const first = client.engine.newRun({ seed: 3, difficulty: "regular", variant: null }, client.engine.profiles.fresh);
+  for (const [w, h] of [[750, 340], ...PHONES] as const) {
+    const html = drawn(first, phoneBox(w, h));
+    expect.soft(html, `${w} by ${h}`).toContain("Choose your lantern");
+    expect.soft(html.includes('data-strip=""'), `${w} by ${h}`).toBe(h < 390);
+  }
 });

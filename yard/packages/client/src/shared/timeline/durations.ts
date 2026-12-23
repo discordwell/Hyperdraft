@@ -87,6 +87,7 @@ export const eventTimings: { readonly [K in GameEventKind]: EventTiming<K> } = {
   stepWorked: () => fixed(0),
   // A boss holds its defeat painting before it goes (named, notes/motion-design.md 4.10).
   stoodUp: () => fixed(450),
+  keptOut: () => fixed(350),
   moved: () => fixed(350),
   defeated: (e, c) => fixed(defeatMs(e.how, c.weight?.(e.enemy) ?? null)),
   triggered: () => fixed(250),
@@ -96,6 +97,7 @@ export const eventTimings: { readonly [K in GameEventKind]: EventTiming<K> } = {
   hunch: () => fixed(400),
   floor: () => fixed(350),
   placed: (e) => fixed(120 + 60 * Math.max(0, e.n - 1)),
+  unplaced: () => fixed(0),
   symbolsLost: () => fixed(300),
   held: () => fixed(300),
   stepFilled: () => fixed(500),

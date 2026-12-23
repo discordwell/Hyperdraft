@@ -25,6 +25,7 @@ import { game } from "../../content/index.ts";
 import { fightId, trophyId } from "../../content/keys.ts";
 import type { KindKey } from "../../mechanics/cage/cards.ts";
 import { KIND_KEYS, kindId } from "../../mechanics/cage/cards.ts";
+import { CRISP } from "../../mechanics/cage/tuning.ts";
 import type { CageState } from "../../mechanics/types.ts";
 import { CAGE } from "../../mechanics/types.ts";
 import { CageCounts } from "../cage.tsx";
@@ -148,6 +149,7 @@ const UNDER = {
   "back-to-front-earmuffs": ["surprise", "put_up_bars", "duck", "hello", "jump_scare"],
   "one-more-crisp": ["surprise", "put_up_bars", "duck", "hello"],
   "a-cell-for-two": ["surprise", "put_up_bars", "duck", "hello"],
+  "shush-storage": ["surprise", "put_up_bars", "peer_pressure", "hello"],
 } as const satisfies Readonly<Record<string, readonly KindKey[]>>;
 
 describe("a turn under a deal (2026-12-22)", () => {
@@ -191,6 +193,8 @@ describe("a turn under a deal (2026-12-22)", () => {
       const t = cloneState(s as GameState) as BeastState;
       if (t.screen.screen !== "encounter") throw new Error("no fight");
       const { piles } = t.screen.enc;
+      // The last card Buffering cannot be is in his hand, so the next may be it.
+      t.screen.enc.turnState.played = CRISP.safe - 1;
       piles.unseen = [...piles.unseen].sort((a, b) => (Number(isJunk(b as unknown as number)) - Number(isJunk(a as unknown as number))) * (junkFirst ? 1 : -1));
       return { pv: engine.observe(t).turn!.previews, after: engine.step(t, playsOf(t)[0]!) };
     });

@@ -180,7 +180,7 @@ describe("a guest", () => {
     for (const id of view.aboard) expect(html, `${id} takes it`).toContain(`data-spot="${DROP.follower(id)}"`);
     // A press on it went through to the water, and the guest swam off by itself (2026-12-22).
     expect(html).toContain(`<div data-refuses="${DROP.follower(host)}"`);
-    expect(put(s, uid, DROP.follower(host), "drag"), "nothing is shown of a play that would not be made").toEqual({ t: "back", shown: null });
+    expect(put(s, uid, DROP.follower(host), "drag"), "nothing is shown of a play that would not be made").toEqual({ t: "back", why: "Full", shown: null });
   });
 
   it("rides or swims by where it is let go, so Enter alone never says which", () => {
@@ -194,10 +194,9 @@ describe("a guest", () => {
 describe("a source", () => {
   it("is laid by letting it go on the water, over the mana or on a source that lies there", () => {
     // Regression (2026-12-22): over the mana, where a player carries it first, it went back to the hand without a word.
-    const hand = fallView(engine, start).hand;
-    const uid = hand.find((x) => x.kind === "source")!.card;
-    for (const drop of [DROP.stage, DROP.pool]) expect(put(start, uid, drop, "drag"), drop).toMatchObject({ t: "play", key: `play:${uid}` });
-    expect(oneKey(given(start, uid, null).card), "Enter lays it").toBe(`play:${uid}`);
-    expect(put(start, hand.find((x) => x.kind !== "source")!.card, DROP.pool, "drag")).toMatchObject({ t: "back" });
+    const { s, uid } = holding(start, "source_glow");
+    for (const drop of [DROP.stage, DROP.pool]) expect(put(s, uid, drop, "drag"), drop).toMatchObject({ t: "play", key: `play:${uid}` });
+    expect(oneKey(given(s, uid, null).card), "Enter lays it").toBe(`play:${uid}`);
+    expect(put(s, fallView(engine, s).hand.find((x) => x.kind !== "source")!.card, DROP.pool, "drag")).toMatchObject({ t: "back" });
   });
 });

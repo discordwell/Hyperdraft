@@ -1,6 +1,6 @@
 // END TURN, in the order of rules 2, and a strike made now, in the middle of her turn (rules 5).
 //
-// The eaters eat; the strikers set out, each gulping and doing what it does as it strikes; the kin choose whom to block;
+// The eaters eat (kin that race her for the food before them); the strikers set out, each gulping and doing what it does as it strikes; the kin choose whom to block;
 // then the strikes land one after another in the order the strikers joined, each finished with all it set off before the
 // next, so one that sinks before its strike does not strike, and its numbers are read as it lands. Then what says "as your
 // turn ends", the mana and the hand; and the hunt's turn begins with its Sting.
@@ -12,9 +12,9 @@ import type { EncSim, EnemyUid, TurnEnd } from "../../../../packages/core/src/in
 import { enemyByUid } from "../../../../packages/core/src/index.ts";
 import type { Cause, Ev, FallPayload, FallState, Follower, Order } from "../types.ts";
 import { FALL_EV, parsePayload } from "../types.ts";
-import { FIRST, blocksNow, blowHeard, goesThrough, guardsSet, hitsFoe, setsForth, shellBack, strikePower, throughLoss, together } from "./block.ts";
+import { FIRST, LANDED, blocksNow, blowHeard, goesThrough, guardsSet, hitsFoe, setsForth, shellBack, strikeParts, throughLoss, together } from "./block.ts";
 import { FALL_SOURCE, foeCause, foeData, foeTakes, huntBegins, ruleCause } from "./foes.ts";
-import { anyStatic, byId, foeMark, gulpOf, keepsakeStatic, kinPower, leftOf, stands, staticOf, strikesOf, theHunter, topOf } from "./floor.ts";
+import { anyStatic, byId, foeMark, gulpOf, keepsakeOf, keepsakeStatic, kinPower, leftOf, stands, staticOf, strikesOf, theHunter, topOf } from "./floor.ts";
 import { spendExtra } from "./hand.ts";
 import { loseMana } from "./mana.ts";
 import { ownHears, ownHides } from "./own.ts";
@@ -33,6 +33,16 @@ const ordered = (s: FallState, kind: "s" | "e" | "g"): readonly Follower[] => {
   return s.followers.filter((f) => ids.has(f.id)).sort(byJoined);
 };
 export const strikersOf = (s: FallState): readonly Follower[] => ordered(s, "s");
+/** Each of `who` once, read anew after each: one that left and joined again meanwhile is another follower with the same order. */
+function eachOnce(s: FallState, who: () => readonly Follower[], act: (f: Follower) => void): void {
+  const done = new Set<string>();
+  for (;;) {
+    const f = who().find((x) => !done.has(bearerId(s, x)));
+    if (f === undefined) return;
+    done.add(bearerId(s, f));
+    act(f);
+  }
+}
 
 /** What one takes when it is told to eat. */
 export const eatsUpTo = (es: EncSim, s: FallState): number => Math.max(fallTuning(es.game).eat, anyStatic(es, s, "eat"));
@@ -58,18 +68,22 @@ function setsOut(es: EncSim, s: FallState, f: Follower, cause: Cause): boolean {
  */
 function lands(es: EncSim, s: FallState, f: Follower, cause: Cause, o: { readonly kin: EnemyUid | null; readonly unhurt?: boolean }): number {
   let took = 0;
-  const power = strikePower(es, s, f);
+  const parts = strikeParts(es, s, f);
+  const power = parts.reduce((n, p) => n + p.n, 0);
+  const first = parts.find((p) => p.by === "first");
   const met = o.kin === null ? null : enemyByUid(es, o.kin);
   const kin = met === null || met.hp <= 0 ? null : met;
   const foe = kin === null ? null : foeData(es, kin);
   const who = { f: f.id } as const;
   oneThing(es, s, () => {
     const heard: Ev[] = [];
+    const through = goesThrough(es, s, f);
+    s.flags[FIRST] = LANDED;
     let past = power;
     if (kin !== null) {
       const back = o.unhurt === true ? null : Math.max(0, kinPower(es, s, kin) - staticOf(es, s, f, "shell"));
       const room = Math.max(0, leftOf(es, s, f));
-      past = goesThrough(es, s, f) ? Math.max(0, power - (foe?.shell ?? 0) - kin.hp - throughLoss(fallTuning(es.game), 0)) : 0;
+      past = through ? Math.max(0, power - (foe?.shell ?? 0) - kin.hp - throughLoss(fallTuning(es.game), 0)) : 0;
       heard.push(...hitsFoe(es, s, f, kin, power));
       if (back !== null) {
         f.damage += back;
@@ -81,9 +95,10 @@ function lands(es: EncSim, s: FallState, f: Follower, cause: Cause, o: { readonl
       }
     }
     const hunter = theHunter(es);
-    if (past > 0 && hunter !== null && ownHides(es, s)) tell(es, s, FALL_EV.unfound, 0, { who, foe: { e: hunter }, cause });
+    if (past > 0 && hunter !== null && ownHides(es, s, f)) tell(es, s, FALL_EV.unfound, 0, { who, foe: { e: hunter }, cause });
     else if (past > 0 && hunter !== null) {
-      const own = { who, foe: { e: hunter }, cause } as const;
+      const chip = first === undefined ? undefined : keepsakeOf(es, s, "firststriker", first.n);
+      const own = { who, foe: { e: hunter }, cause, ...(chip === undefined ? {} : { keepsake: chip }) } as const;
       const lost = foeTakes(es, s, hunter, past, FALL_SOURCE, { told: (n) => tell(es, s, FALL_EV.strike, n, kin === null ? own : { ...own, past: true }) });
       took = lost;
       if (lost > 0 && es.enc.outcome !== null) s.flags[LAST_BLOW] = f.id;
@@ -131,12 +146,13 @@ const STRIKE = ruleCause("strike");
 export function setOut(es: EncSim, s: FallState, orders: readonly Order[]): ReadonlySet<string> {
   s.flags[ENDED] = 1;
   s.orders = [...ordersTaken(es, s, orders)];
+  ownHears(es, s, "feeds");
   const out = new Set<string>();
-  for (const f of ordered(s, "e")) {
-    if (!fit(es, s, f)) continue;
+  eachOnce(s, () => ordered(s, "e"), (f) => {
+    if (!fit(es, s, f)) return;
     f.tapped = true;
     oneThing(es, s, () => gulp(es, s, f, eatsUpTo(es, s), ruleCause("eat"), "eat"));
-  }
+  });
   const strikers = strikersOf(s);
   if (strikers.length > 1) happen(es, s, { what: "massstrike", who: { f: strikers[0]!.id }, n: strikers.length, cause: STRIKE });
   for (const f of strikersOf(s)) {
@@ -171,14 +187,15 @@ function guardsStand(es: EncSim, s: FallState): void {
   for (const f of ordered(s, "g")) if (fit(es, s, f)) atOnce(es, s, { what: "guards", who: { f: f.id }, n: 1, cause: ruleCause("guard") });
 }
 
-/** With the Gizzard Stone those that guard or eat gulp too, once the strikers have; a Tongue Louse has its host gulp as it guards. */
+/** With the Gizzard Stone those that guard or eat gulp too, at least so much, once the strikers have; a Tongue Louse has its host gulp as it guards. */
 function restGulps(es: EncSim, s: FallState): void {
-  const all = keepsakeStatic(es, s, "gulp_any") > 0;
-  const guards = ordered(s, "g").filter((f) => all || staticOf(es, s, f, "host_gulp_guard") > 0);
-  for (const f of [...(all ? ordered(s, "e") : []), ...guards].sort(byJoined)) {
-    const n = gulpOf(es, s, f);
+  const least = keepsakeStatic(es, s, "gulp_any");
+  const all = least > 0;
+  const guards = (): readonly Follower[] => ordered(s, "g").filter((f) => all || staticOf(es, s, f, "host_gulp_guard") > 0);
+  eachOnce(s, () => [...(all ? ordered(s, "e") : []), ...guards()].sort(byJoined), (f) => {
+    const n = Math.max(gulpOf(es, s, f), least);
     if (n > 0 && fit(es, s, f)) oneThing(es, s, () => gulp(es, s, f, n, ruleCause("gulp"), "gulp"));
-  }
+  });
 }
 
 const NONE: FallPayload = { orders: [], spend: [] };

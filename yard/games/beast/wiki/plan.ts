@@ -15,7 +15,7 @@ import { caseDataOf } from "../mechanics/cage/data.ts";
 import { oneHandOf } from "../mechanics/cage/one-hand.ts";
 import { paysWords, stepOf } from "../mechanics/cage/steps.ts";
 import { CAGE } from "../mechanics/types.ts";
-import { cellOf, numberWord } from "./pack.ts";
+import { cellOf, listedAnd, numberWord, waiting } from "./pack.ts";
 import { letIn, ONE_HAND_ROOMS, oneHandPays } from "./parts.ts";
 
 const { cases, economy, map, enemies } = game.content;
@@ -93,7 +93,7 @@ function more(c: CaseDef): string[] {
   if (hand !== null) return [`${c.name}: one hand long. ${hand}`];
   const step = stepOf(game, c.id);
   if (step === null) return [];
-  const pays = step.pays === "tip" ? "the name of a Fight ahead, or one more card to pick" : paysWords(game, { maxHp: economy.maxHp } as RunState, step.pays);
+  const pays = step.pays === "tip" ? "the name of a Fight ahead, or a second card from the same choice" : paysWords(game, { maxHp: economy.maxHp } as RunState, step.pays);
   return [step.judge.judge === "or-prize" ? `${c.name}: give up its prize money for ${pays}.` : `${c.name}: ${lower(bare(step.does))}, for ${pays}.`];
 }
 const UNKNOWN = new Set<string>(Object.values(map!.kinds).flatMap(({ hidden, does }) => (hidden === true && does.does === "fight" ? (does.cases ?? []) : [])));
@@ -107,7 +107,10 @@ const drawers = (unknown: boolean): Hidden[] =>
 /**
  * The game as its runs are dealt to hold the plan against. No room pays more for anything: the plan counts none of it, and a
  * dealt fight, won unfought, would be paid for some. And a room one hand long shows no cards, as in the game, which counts
- * a page's cards by the cage where the deal counts what the plan does (core-deal.ts `pagesAsCounted`).
+ * a page's cards by the cage where the deal counts what the plan does (core-deal.ts `pagesAsCounted`). And every trophy may
+ * come, for the plan counts those that wait for a maker (mechanics/cage/offers.ts) as if he held one. Told of the wait by
+ * `Pool.leans`, the odds of any trophy ran for minutes in the reader's browser, every one of the pool being told apart by
+ * what came of it (2026-12-23; test/run-plan.test.ts holds them to the pools core draws).
  */
 function plainly(): Game {
   const bareCase = (c: CaseDef): CaseDef => {
@@ -115,7 +118,12 @@ function plainly(): Game {
     const pays: CaseDef["pays"] = oneHandOf(game, c.id) === null ? c.pays : [{ when: [], says: "", gold: 0, card: false }];
     return { ...c, ...(pays === undefined ? {} : { pays }), mech: { ...c.mech, [CAGE]: cage } } as CaseDef;
   };
-  return { ...game, content: { ...game.content, cases: Object.fromEntries(Object.entries(cases).map(([id, c]) => [id, bareCase(c)])) as typeof cases } };
+  const { offersRelic: _waits, ...defining } = game.rules.mechanics.defining;
+  return {
+    ...game,
+    rules: { ...game.rules, mechanics: { ...game.rules.mechanics, defining } },
+    content: { ...game.content, cases: Object.fromEntries(Object.entries(cases).map(([id, c]) => [id, bareCase(c)])) as typeof cases },
+  };
 }
 
 const [first, second] = (["gate_one", "gate_two"] as const).map((k) => enemies[foeId(k)]!);
@@ -134,6 +142,6 @@ export const own: OwnPlan = {
     [LAST]: [{ title: "What the last boss does", lines: [`${first!.name} has ${first!.hp} nerve. Shut him in, and the turn after he unlocks his own cell and comes back with ${second!.hp}.`] }],
   },
   page: (_draws, _tier, act, stop) => (UNKNOWN_KINDS.has(stop) ? { chance: fightsAtUnknown(act) } : {}),
-  taken: "What a room pays more for is not counted. A room one hand long shows no cards, and the trophies it puts up are not counted.",
+  taken: `What a room pays more for is not counted. A room one hand long shows no cards, and the trophies it puts up are not counted. ${listedAnd(waiting.map((w) => w.name))} are counted as if you already had what each waits for.`,
   deal: { game: plainly() },
 };

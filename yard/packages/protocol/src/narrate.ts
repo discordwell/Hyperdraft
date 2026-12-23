@@ -16,11 +16,13 @@ type Names = {
   card(uid: CardUid): string;
   unit(u: UnitRef): string;
   enemy(uid: number): string;
+  /** The verb after a name: "Rattails" is several and "hit" (content `EnemyDef.several`), every other name "hits". */
+  does(who: string, one: string, many: string): string;
   /**
    * An enemy that arrives, by its uid and kind: as a screen names it, or by its kind and uid when no screen in the step
    * shows it (a wave that comes in and a case that closes in one spend: "Yard Bull 3", not "enemy 3").
    */
-  arrival(uid: number, def: string): string;
+  arrival(uid: number, def: string, name?: string): string;
   step(key: string): string;
   goals(key: string): string | null;
   relic(id: string): string;
@@ -98,6 +100,8 @@ function namesOf(before: Observation, after: Observation, events: readonly GameE
   const w = wordsAt(before, after);
   const cards = new Map<number, string>();
   const enemies = new Map<number, string>();
+  // The names, as they are said, that take "hit" and not "hits".
+  const several = new Set<string>();
   const steps = new Map<string, string>();
   // A step's goals as the later screen shows them, so a Rewrite says what the step asks for now.
   const goals = new Map<string, string>();
@@ -121,6 +125,7 @@ function namesOf(before: Observation, after: Observation, events: readonly GameE
         kinds.set(e.enemy, e.name);
         // By the game's own name for it, else the screen's (Words.foeNumbers): numbered where a twin stands on either screen.
         enemies.set(e.uid, called?.(e.uid) ?? foeName(e, both, w));
+        if (e.several === true) for (const said of [enemies.get(e.uid)!, e.cast ?? e.name]) several.add(said);
         // The later screen's intent wins: it is the one a card just changed.
         intents.set(e.uid, e.intent === null ? null : e.intent.text);
       }
@@ -140,9 +145,10 @@ function namesOf(before: Observation, after: Observation, events: readonly GameE
   return {
     card: (uid) => cards.get(uid) ?? `card #${uid}`,
     enemy,
-    arrival: (uid, def) => {
-      // A kind no screen named (one called in and beaten within one step): its id in words, "debtor" as "A debtor".
-      const kind = kinds.get(def);
+    does: (who, one, many) => (several.has(who) ? many : one),
+    arrival: (uid, def, own) => {
+      // A kind no screen named (one called in and beaten within one step) has the name its arrival brings; in an old log, its id in words, "debtor" as "A debtor".
+      const kind = kinds.get(def) ?? own;
       const name = enemies.get(uid) ?? called?.(uid) ?? (kind !== undefined ? foeName({ uid, name: kind, cast: null }, both, w) : twins ? `A ${def.replace(/_/g, " ")}` : `enemy ${uid}`);
       enemies.set(uid, name);
       return name;
@@ -337,7 +343,7 @@ function marksLines(screen: EncounterView, card: (uid: CardUid) => string): stri
  * always means N off health, one form whatever stopped part of it. "The Great Tor 1 hits for 16: 13 taken by your walls,
  * and you take 3.", "Night Guard 2 hits for 6 and you take 6.", "Sewer Rat 1 is hit for 6: 5 into Block, and it takes 1."
  */
-function reachedLine(e: Extract<GameEvent, { e: "hit" }>, by: string, actor: string, target: string, bw: string, w: Words): string {
+function reachedLine(e: Extract<GameEvent, { e: "hit" }>, by: string, actor: string, target: string, bw: string, w: Words, does: Names["does"]): string {
   const you = target === "you";
   const kind = e.attack ? "" : " (not an attack)";
   const hp = e.amount - (e.taken ?? 0) - e.absorbed;
@@ -347,10 +353,11 @@ function reachedLine(e: Extract<GameEvent, { e: "hit" }>, by: string, actor: str
   // A hit nothing stopped is said once, as the "taken" form says it, where the game says so (Words.hitOnce; ask delve
   // A1-foe-hit-words: "Starving Wolf 1 is hit for 5 and it takes 5."); a hit something stopped in part leads with the
   // whole hit and says what reached health.
-  if (w.hitOnce === true && shares.length === 0 && hp === e.amount) return you ? (actor !== "" ? `${actor} hits you for ${e.amount}${kind}.` : `You take ${e.amount}${kind}.`) : `${by}${target} takes ${e.amount}${kind}.`;
+  if (w.hitOnce === true && shares.length === 0 && hp === e.amount) return you ? (actor !== "" ? `${actor} ${does(actor, "hits", "hit")} you for ${e.amount}${kind}.` : `You take ${e.amount}${kind}.`) : `${by}${target} ${does(target, "takes", "take")} ${e.amount}${kind}.`;
   // The hitter leads where the line is its act ("The Great Tor 1 hits for 16"); a hit on a foe names the foe.
-  const head = you ? (actor !== "" ? `${actor} hits for ${e.amount}` : `You are hit for ${e.amount}`) : `${by}${target} is hit for ${e.amount}`;
-  const reached = hp === 0 ? `${you ? "you take" : "it takes"} nothing` : `${you ? "you take" : "it takes"} ${hp}`;
+  const head = you ? (actor !== "" ? `${actor} ${does(actor, "hits", "hit")} for ${e.amount}` : `You are hit for ${e.amount}`) : `${by}${target} ${does(target, "is", "are")} hit for ${e.amount}`;
+  const takes = you ? "you take" : does(target, "it takes", "they take");
+  const reached = `${takes} ${hp === 0 ? "nothing" : hp}`;
   return `${head}${kind}${shares.length === 0 ? "" : `: ${shares.join(", ")},`} and ${reached}.`;
 }
 
@@ -524,7 +531,7 @@ export function narrate(events: readonly EventBlock[], before: Observation, afte
           joined.delete(e.card);
         } else if (taking && !took && e.from === "window" && e.to === "hand") {
           took = true;
-          lines.push(`You take ${n.card(e.card)}.`);
+          lines.push(`${n.card(e.card)} comes to your hand.`);
         } else if (e.to === "hand" && (e.from === "window" || e.from === "unseen")) drawn.push(e.card);
         else if (e.to === "taken") lines.push(`${n.enemy(e.by!)} takes ${n.card(e.card)}.`);
         else if (e.from === "taken") lines.push(`${n.card(e.card)} comes back${e.to === "hand" ? " to your hand" : ", to your discard pile"}.`);
@@ -533,6 +540,8 @@ export function narrate(events: readonly EventBlock[], before: Observation, afte
         else if (e.to === "revealed") group(looking ? "You look at" : "Scry reveals", e.card);
         else if (taking && e.from === "revealed" && e.to === "discard") break;
         else if (e.to === "discard" && (e.from === "revealed" || (e.from === "window" && !inSpend))) group("Scry discards", e.card);
+        // Used up straight from the draw pile: no line of the card played says which card it was (2026-12-23).
+        else if (e.to === "exhausted" && (e.from === "window" || e.from === "unseen")) group(`${w.exhaust ?? "Exhausted"}:`, e.card);
         break;
       }
       case "shuffled":
@@ -560,18 +569,18 @@ export function narrate(events: readonly EventBlock[], before: Observation, afte
         // A module's step before Block (core mechanic.ts, ask T3-contract 1) took part of it first.
         // The game says where that share falls (Words.takenAfterBlock): before Block unless it names it after.
         if (w.hits === "reached") {
-          lines.push(reachedLine(e, by, actor, you ? "you" : n.unit(e.target), bw, w));
+          lines.push(reachedLine(e, by, actor, you ? "you" : n.unit(e.target), bw, w, n.does));
           break;
         }
         if (e.taken !== undefined) {
           const parts = w.takenAfterBlock === undefined ? `${e.taken} ${w.takenBeforeBlock ?? `taken before ${bw}`}, ${e.absorbed} into ${bw}` : `${e.absorbed} into ${bw}, ${e.taken} ${w.takenAfterBlock}`;
           // HG (ask T5-chassis-text 3): "you take 4: ..., 0 off your HP" said you took what nothing took off you.
-          if (hp === 0) lines.push(`${by}${you ? "you take" : `${n.unit(e.target)} takes`} nothing of ${e.amount}${kind}: ${parts}, 0 off ${you ? "your" : "its"} ${lostWord(w, you)}.`);
-          else lines.push(`${by}${you ? "you take" : `${n.unit(e.target)} takes`} ${e.amount}${kind}: ${parts}, ${hp} off ${you ? "your" : "its"} ${lostWord(w, you)}.`);
+          if (hp === 0) lines.push(`${by}${you ? "you take" : `${n.unit(e.target)} ${n.does(n.unit(e.target), "takes", "take")}`} nothing of ${e.amount}${kind}: ${parts}, 0 off ${you ? "your" : "its"} ${lostWord(w, you)}.`);
+          else lines.push(`${by}${you ? "you take" : `${n.unit(e.target)} ${n.does(n.unit(e.target), "takes", "take")}`} ${e.amount}${kind}: ${parts}, ${hp} off ${you ? "your" : "its"} ${lostWord(w, you)}.`);
         }
-        else if (e.absorbed === 0) lines.push(`${by}${you ? "you take" : `${n.unit(e.target)} takes`} ${e.amount}${kind}.`);
+        else if (e.absorbed === 0) lines.push(`${by}${you ? "you take" : `${n.unit(e.target)} ${n.does(n.unit(e.target), "takes", "take")}`} ${e.amount}${kind}.`);
         else if (hp === 0) lines.push(`${by}${you ? "your" : `${n.unit(e.target)}'s`} ${bw} stops all ${e.amount}${kind}; no ${lostWord(w, you)} lost.`);
-        else lines.push(`${by}${you ? "you take" : `${n.unit(e.target)} takes`} ${e.amount}${kind}: ${e.absorbed} into ${bw}, ${hp} off ${you ? "your" : "its"} ${lostWord(w, you)}.`);
+        else lines.push(`${by}${you ? "you take" : `${n.unit(e.target)} ${n.does(n.unit(e.target), "takes", "take")}`} ${e.amount}${kind}: ${e.absorbed} into ${bw}, ${hp} off ${you ? "your" : "its"} ${lostWord(w, you)}.`);
         break;
       }
       case "hp":
@@ -611,7 +620,7 @@ export function narrate(events: readonly EventBlock[], before: Observation, afte
         break;
       case "arrived":
         arrivedNow.add(e.enemy);
-        lines.push(`${by}${e.cast ?? n.arrival(e.enemy, e.def)} arrives (${healthWord(w)} ${e.hp}).`);
+        lines.push(`${by}${e.cast ?? n.arrival(e.enemy, e.def, e.name)} arrives (${healthWord(w)} ${e.hp}).`);
         break;
       case "waveIn":
         // A wave that brings no one (rule 55's cap, a slot its flag leaves out) is not said to come in: its enemies are
@@ -634,11 +643,15 @@ export function narrate(events: readonly EventBlock[], before: Observation, afte
         // Who has it now says so in its own words.
         if (how === "taken") break;
         const down = e.up !== undefined;
-        lines.push(`${n.enemy(e.enemy)} ${how === "fled" ? "flees" : how === "caged" ? cagedWord(w) : down ? `goes down, and gets up as turn ${e.up} starts` : "is defeated"}.`);
+        const who = n.enemy(e.enemy);
+        lines.push(`${who} ${how === "fled" ? n.does(who, "flees", "flee") : how === "caged" ? cagedWord(w) : down ? n.does(who, `goes down, and gets up as turn ${e.up} starts`, `go down, and get up as turn ${e.up} starts`) : n.does(who, "is defeated", "are defeated")}.`);
         break;
       }
       case "moved":
         lines.push(`${n.enemy(e.enemy)} moves to place ${e.at + 1} in the line.`);
+        break;
+      case "keptOut":
+        lines.push(`Your ${blockWord(w)} keeps ${e.card === null ? "the rest of it" : `the ${e.card}`} out.`);
         break;
       case "stoodUp":
         lines.push(`${n.enemy(e.enemy)} gets up (${healthWord(w)} ${e.hp}).`);
@@ -722,7 +735,7 @@ export function narrate(events: readonly EventBlock[], before: Observation, afte
         lines.push(`${n.relic(e.relic)} is used up.`);
         break;
       case "cardGained": {
-        const leaves = e.lifetime === "run" ? "" : ` (it leaves at the end of the ${e.lifetime})`;
+        const leaves = e.lifetime === "run" ? "" : ` (it leaves at the end of the ${e.lifetime === "encounter" ? w.fight : e.lifetime})`;
         joined.set(e.card, { at: lines.length, by, leaves });
         lines.push(`${by}${n.card(e.card)} joins your deck${leaves}.`);
         break;
@@ -790,7 +803,7 @@ export function narrate(events: readonly EventBlock[], before: Observation, afte
       case "favor": {
         const f = (e.how === "owed" ? after.run : before.run).favors?.find((x) => x.favor === e.favor);
         const name = f?.name ?? e.favor;
-        lines.push(e.how === "owed" ? `${name} owes you one.` : e.how === "letGo" ? `${name} no longer owes you one.` : `${name}: "${f?.says ?? ""}" That makes you even.`);
+        lines.push(e.how === "owed" ? `${name} owes you one.` : e.how === "letGo" ? `${name} no longer owes you one.` : `You and ${name} are even.`);
         break;
       }
       case "cardRemoved":
@@ -814,8 +827,8 @@ export function narrate(events: readonly EventBlock[], before: Observation, afte
         lines.push(e.replaced === null ? `Kit: ${e.piece.name}.` : `Kit: ${e.piece.name}, in place of ${e.replaced.name}.`);
         break;
       case "pieceRefused":
-        // Rule 190: the kit did not take the case's find; its gold follows.
-        lines.push(`Your kit has no room for ${e.find.name}.`);
+        // Rule 190: the kit did not take the case's find, or you left it for what the full kit holds; its gold follows.
+        lines.push(before.screen.view === "study" ? `Left behind: ${e.find.name}.` : `Your kit has no room for ${e.find.name}.`);
         break;
       default:
         break;

@@ -50,15 +50,23 @@ import { PHONE } from "../theme/css.ts";
  * A tooltip's words: a title, one line, a small line of arithmetic, and the key that presses its part (a keycap after
  * the line, drawn only while the keyboard was the last input, shared/app/input.ts). `more`: a way on from the words (a
  * refusal's Why?), drawn as a control in a held popout (`[data-tip-more]`). `held`: the line once the words are held, where
- * a sentence of `line` says how to hold them ("Right-click it to see it raised", said over the raised faces).
+ * a sentence of `line` says how to hold them ("Right-click it to see it raised", said over the raised faces). `beside`:
+ * what is drawn under the title in place of the line, for a card that stands on the page as it would become: the card as
+ * it is now, drawn by the game at the size of the one on the page. It stands level with the anchor, at its left where
+ * there is room, so the two are read line by line and left to right (`placeLevel`); the line is still the anchor's own
+ * (`data-tip-line`). (A fresh player on Hard, 2026-12-22: the Beast's page of better cards said nowhere what a card is
+ * now, so nothing on it could be weighed.)
  */
-export type TipWords = { readonly title: string; readonly line: string; readonly math?: string | null; readonly key?: string | undefined; readonly extra?: TipExtra | undefined; readonly more?: TipMore | undefined; readonly held?: string | undefined };
+export type TipWords = { readonly title: string; readonly line: string; readonly math?: string | null; readonly key?: string | undefined; readonly extra?: TipExtra | undefined; readonly beside?: TipExtra | undefined; readonly more?: TipMore | undefined; readonly held?: string | undefined };
 
 /** A popout's way on: its words on the control, and what pressing it does (the popout closes first). */
 export type TipMore = { readonly label: string; readonly go: () => void };
 
-/** Drawn under a tooltip's words (a pattern as glyphs). `key` says when it changed, so an open tooltip redraws it. */
-export type TipExtra = { readonly key: string; readonly node: ReactNode };
+/**
+ * Drawn under a tooltip's words (a pattern as glyphs, a list). `key` says when it changed, so an open tooltip redraws it.
+ * `wide`: how wide the explanation may stand for it, where its rows want a line each and the words' own width breaks them.
+ */
+export type TipExtra = { readonly key: string; readonly node: ReactNode; readonly wide?: number };
 
 /**
  * A tooltip speaks to a player: it names no rule ("(rule 28)") and no key in its words; a key is its `key`, a keycap a
@@ -441,11 +449,13 @@ export class Tips {
    * (touch rule 1). Regression (DESIGN 1.1; Tip.tsx before the YARD kit): the tap that closed a pinned tooltip went
    * through, so closing a status chip's words pressed END TURN beneath them. Only a tap on another anchor that only
    * explains goes on, and opens that one's words: reading the statuses of a row is a tap each. So does a tap on a thing a
-   * game marks `data-tip-through`, whose press can be taken back (a card in a phone's hand, which it only lifts).
+   * page marks `data-tip-through`, whose press can be taken back (a card of the hand, which it only picks up).
    *
    * A mouse's held chain (rule 5): a press on any explanation of the chain is the chain's; any other closes the whole
    * chain and presses nothing, wherever it lands. A right press closes it and goes on, to hold what it lands on or open
-   * the browser's menu there (rule 2).
+   * the browser's menu there (rule 2). Held down on a thing marked `data-tip-through` and moved, it lifts it: only its
+   * click is swallowed. Regression (a player's look, 2026-12-22): with one card's explanation open, a drag of another did
+   * nothing at all, by the mouse and by a finger.
    */
   private tapWhilePinned(id: number, e: Event): void {
     const t = elementOf(e.target);
@@ -453,8 +463,11 @@ export class Tips {
     const open = this.open;
     this.hide(id);
     const mouse = (e as Partial<globalThis.PointerEvent>).pointerType === "mouse";
-    if (!mouse && t?.closest("[data-tip-through]") != null) return;
     if (mouse && (e as Partial<globalThis.PointerEvent>).button === 2) return;
+    if (t?.closest("[data-tip-through]") != null) {
+      if (mouse && this.on.win !== null) swallowReleaseClick(this.on.win);
+      return;
+    }
     const anchor = t?.closest("[data-tip]") ?? null;
     const again = anchor !== null && (anchor === open?.from || anchor === open?.el);
     if (!mouse && anchor !== null && !again && !actsOf(anchor)) return;
@@ -956,7 +969,7 @@ export function useTip(words: TipWords, opts: TipOpts = {}): TipProps {
   // An open tooltip says what its anchor says now: a staged card moves the heart tag, a cue flips an intent.
   useLayoutEffect(() => {
     const o = tips.get();
-    if (o?.id === id.current && (o.words.title !== words.title || o.words.line !== words.line || o.words.math !== words.math || o.words.extra?.key !== words.extra?.key || o.words.more?.label !== words.more?.label)) tips.show(o.id, words, o.el, o.pinned, o.from);
+    if (o?.id === id.current && (o.words.title !== words.title || o.words.line !== words.line || o.words.math !== words.math || o.words.extra?.key !== words.extra?.key || o.words.beside?.key !== words.beside?.key || o.words.more?.label !== words.more?.label)) tips.show(o.id, words, o.el, o.pinned, o.from);
   });
   // Its anchor leaves the page: so does its tooltip (ask beast T7-tip-orphan).
   useEffect(() => () => tips.gone(id.current), []);
@@ -1045,6 +1058,8 @@ const GAP = 8;
 const WIDTH = 300;
 /** How far from its anchor a tooltip may move to keep off a part of the page: farther, it would not read as its anchor's. */
 const ASIDE = 160;
+/** The farthest from its anchor it stands where nowhere nearer is clear, so much on from beside it; past that it stands by its anchor, over what is kept clear. */
+const FAR = GAP + 2 * ASIDE;
 /** The least side of a control in a finger's popout (DESIGN 1.1 sizes: 44 CSS px, a design px on the phone form). */
 const TOUCH_MIN = 44;
 
@@ -1112,13 +1127,15 @@ export function placeTip(anchor: Box, tip: { readonly w: number; readonly h: num
   // 2026-12-22): a finger held on HIGHBALL opened its words over the foes' plates, whose health after a highball is what
   // the finger was asking. And where that covers one too, past its neighbours, else against the box's nearer side, level with the
   // anchor: a long explanation at 1024 by 768 lay over what the hovered thing would do next, and over the line that
-  // opened the fight (a first-time player, 2026-12-22).
+  // opened the fight (a first-time player, 2026-12-22). None of them farther than `FAR`: the words of last-train's lever,
+  // with a foe's plate at its left, opened in the far corner of the page (2026-12-23).
   const mid = anchor.y + anchor.h / 2;
   const level = [GAP, room.w - tip.w - GAP]
     .sort((a, b) => Math.abs(a + tip.w / 2 - anchor.x - anchor.w / 2) - Math.abs(b + tip.w / 2 - anchor.x - anchor.w / 2))
     .flatMap((x) => [mid - tip.h / 2, ...clear.flatMap((c) => [c.y + c.h + GAP, c.y - GAP - tip.h])].map((y) => ({ x, y })).sort((a, b) => Math.abs(a.y + tip.h / 2 - mid) - Math.abs(b.y + tip.h / 2 - mid)))
     .find((at) => fits(at.y) && at.y < anchor.y + anchor.h && at.y + tip.h > anchor.y && free(at));
-  return [...past].sort((a, b) => away(a) - away(b))[0] ?? side ?? open(ys.filter((y) => !fits(y)), xs)[0] ?? open([GAP], xs).find((at) => away(at) <= 2 * ASIDE) ?? pastNeighbours(anchor, tip, room, clear) ?? level ?? first;
+  const farther = [...open([GAP], xs), pastNeighbours(anchor, tip, room, clear), level].find((at) => at != null && away(at) <= FAR);
+  return [...past].sort((a, b) => away(a) - away(b))[0] ?? side ?? open(ys.filter((y) => !fits(y)), xs)[0] ?? farther ?? first;
 }
 
 /**
@@ -1136,23 +1153,76 @@ function pastNeighbours(anchor: Box, tip: { readonly w: number; readonly h: numb
   return near === undefined ? null : { x: near.x, y };
 }
 
-/** The attribute of a part of the page a tooltip covers only where every other place covers what is kept clear (`placeSparing`). */
+/**
+ * Where a tooltip that draws a picture (`TipWords.beside`), `top` px down in it, stands: beside its anchor, the picture's
+ * top level with the anchor's, at its left where that side has the room, else at its right; null where neither has.
+ */
+export function placeLevel(anchor: Box, tip: { readonly w: number; readonly h: number }, room: { readonly w: number; readonly h: number }, top: number): { readonly x: number; readonly y: number } | null {
+  const x = [anchor.x - GAP - tip.w, anchor.x + anchor.w + GAP].find((at) => at >= GAP && at + tip.w <= room.w - GAP);
+  return x === undefined ? null : { x, y: Math.max(GAP, Math.min(room.h - tip.h - GAP, anchor.y - top)) };
+}
+
+/**
+ * The attribute of a part of the page a tooltip would rather not cover (`placeSparing`). Parts that carry one name in it
+ * weigh alike (`data-tip-spare="stop"`: the stops of a map); one with no name stands alone.
+ */
 export const TIP_SPARE = "data-tip-spare";
 
 /**
- * Where a tooltip stands on a page with parts it would rather not cover (`spare`, `TIP_SPARE`) beside those it must not
- * (`clear`): clear of them all; else of all but the page's last, and so on; else where `placeTip` has it. A part its anchor
+ * Where a tooltip stands on a page with parts it would rather not cover (`spare`, `TIP_SPARE`, those that weigh alike
+ * together) beside those it must not (`clear`): clear of them all; else of all but the page's last, and so on; else where
+ * `placeTip` has it. Of parts that weigh alike it hides as little as it can before it gives them up. A part its anchor
  * stands in is left out: a card's own words may lie over the hand. Regression (a first-time player, 2026-12-22): what a
  * thing pushes opened under its number, over two cards of the hand, with the stage above it empty.
  */
-export function placeSparing(anchor: Box, tip: { readonly w: number; readonly h: number }, room: { readonly w: number; readonly h: number }, clear: readonly Box[], spare: readonly Box[], beside = false): { readonly x: number; readonly y: number } {
-  const others = spare.filter((s) => !meets(anchor, s));
+export function placeSparing(anchor: Box, tip: { readonly w: number; readonly h: number }, room: { readonly w: number; readonly h: number }, clear: readonly Box[], spare: readonly (readonly Box[])[], beside = false): { readonly x: number; readonly y: number } {
+  const others = spare.map((alike) => alike.filter((s) => !meets(anchor, s))).filter((alike) => alike.length > 0);
   for (let n = others.length; n > 0; n--) {
-    const kept = [...clear, ...others.slice(0, n)];
+    const before = [...clear, ...others.slice(0, n - 1).flat()];
+    const last = others[n - 1]!;
+    if (last.length > 1 && !beside) {
+      const at = hidingLeast(anchor, tip, room, before, last);
+      if (at !== null) return at;
+      continue;
+    }
+    const kept = [...before, ...last];
     const at = placeTip(anchor, tip, room, kept, beside);
     if (!kept.some((c) => meets({ ...at, ...tip }, c))) return at;
   }
   return placeTip(anchor, tip, room, clear, beside);
+}
+
+/** What a px between a tooltip and its anchor weighs against the px² of spared parts it hides. */
+const PER_PX = 26;
+/** How far from its anchor a tooltip may stand to hide less of them: farther off it no longer reads as its anchor's. */
+const SPARED = 220;
+
+/**
+ * Where a tooltip hides the least of many parts that weigh alike, nearer before farther: round its anchor, never on it or
+ * on a part kept clear; null where no such place is. Regression (last-train's act map, 2026-12-23): a stop's words stood on
+ * one to four of the stops it was being compared with, for every place by one of them is over another.
+ */
+function hidingLeast(anchor: Box, tip: { readonly w: number; readonly h: number }, room: { readonly w: number; readonly h: number }, clear: readonly Box[], spare: readonly Box[]): { readonly x: number; readonly y: number } | null {
+  const kept = [anchor, ...clear];
+  const cols = [anchor.x + anchor.w / 2 - tip.w / 2, anchor.x, anchor.x + anchor.w - tip.w];
+  const rows = [anchor.y - GAP - tip.h, anchor.y + anchor.h + GAP, anchor.y + anchor.h / 2 - tip.h / 2, anchor.y, anchor.y + anchor.h - tip.h];
+  for (const c of [...kept, ...spare]) {
+    cols.push(c.x - GAP - tip.w, c.x + c.w + GAP);
+    rows.push(c.y - GAP - tip.h, c.y + c.h + GAP);
+  }
+  const xs = [...new Set(cols)].filter((x) => x >= GAP && x + tip.w <= room.w - GAP);
+  const ys = [...new Set(rows)].filter((y) => y >= GAP && y + tip.h <= room.h - GAP);
+  let best: { readonly x: number; readonly y: number; readonly cost: number } | null = null;
+  for (const x of xs)
+    for (const y of ys) {
+      const away = Math.hypot(Math.max(0, anchor.x - x - tip.w, x - anchor.x - anchor.w), Math.max(0, anchor.y - y - tip.h, y - anchor.y - anchor.h));
+      const at = { x, y, w: tip.w, h: tip.h };
+      if (away > SPARED || kept.some((c) => meets(at, c))) continue;
+      const hidden = spare.reduce((n, c) => (meets(at, c) ? n + (Math.min(x + tip.w, c.x + c.w) - Math.max(x, c.x)) * (Math.min(y + tip.h, c.y + c.h) - Math.max(y, c.y)) : n), 0);
+      const cost = hidden + PER_PX * away;
+      if (best === null || cost < best.cost) best = { x, y, cost };
+    }
+  return best === null ? null : { x: best.x, y: best.y };
 }
 
 /** The attribute of an anchor whose tooltip stands over it, clear of every part kept clear, or waits (`placeOver`). */
@@ -1348,8 +1418,8 @@ const FINGER_HEAD: CSSProperties = { ...HEAD, flexWrap: "wrap", position: "stick
 /** Its title breaks between words only: as wide as its longest, and then all the room its controls leave. */
 const FINGER_TITLE: CSSProperties = { width: "min-content", flex: "1 0 auto", maxWidth: "100%", paddingTop: 6 };
 
-/** The widest an explanation stands: a held card's shows its upgrades' faces side by side, up to three, at the size they are drawn. */
-const widthFor = (ups: number, faceW: number): number => Math.max(WIDTH, Math.min(ups, 3) * (faceW + 8) - 8 + 24);
+/** The widest an explanation stands: a held card's shows its upgrades' faces side by side, up to three, at the size they are drawn; a list's as wide as it asks (`TipExtra`). */
+const widthFor = (ups: number, faceW: number, wide = 0): number => Math.max(WIDTH, wide, Math.min(ups, 3) * (faceW + 8) - 8 + 24);
 
 /** What the game says a card becomes, tier by tier; null where it cannot say, and with no game on the page. */
 const upgradesOf = (store: ContextType<typeof StoreContext>, face: CardFace): readonly CardFace[] | null => store?.game.upgradesOf?.(face, store.getSnapshot().model) ?? null;
@@ -1383,7 +1453,8 @@ function Explanation(props: {
   const card = depth === 1 ? cardFaceOf(anchor) : null;
   // A card's own words are the explanation of the card itself; an anchor round a card shows them once held.
   const cardOwn = card !== null && card.el === anchor;
-  const cardShown = card !== null && (held || cardOwn);
+  // Beside a picture the anchor's card is the page's: its words stand there, and what it becomes is not the picture's.
+  const cardShown = card !== null && o.words.beside === undefined && (held || cardOwn);
   const by = useRef("");
   // How large its upgrades' faces had to be drawn, for the card it is of: another card's start from the least size again.
   const of = card === null ? "" : `${card.face.title}|${card.face.text}`;
@@ -1392,7 +1463,7 @@ function Explanation(props: {
   const store = useContext(StoreContext);
   const own = store?.skin.card?.upgrade;
   const scale = useContext(BoxContext)?.scale ?? 1;
-  const becomes = card === null || !held ? null : upgradesOf(store, card.face);
+  const becomes = held && cardShown ? upgradesOf(store, card.face) : null;
   // A card offered says what it says on the page and nowhere else: what each upgrade changes is marked. A hand's says its
   // numbers as they are this turn, which its upgrade's, as printed, would be marked against for nothing.
   const ups = becomes !== null && card !== null && card.el.hasAttribute("data-pick") ? against(card.face, becomes) : becomes;
@@ -1406,12 +1477,13 @@ function Explanation(props: {
     return () => marked?.removeAttribute("data-held-card");
   }, [marked]);
   const faces: Faces = { at, drawn, size: sizes[Math.min(at, sizes.length - 1)] ?? sizes[0], larger: at + 1 < sizes.length ? () => setGrown({ of, at: at + 1 }) : undefined };
+  const widest = widthFor(ups?.length ?? 0, faces.size.w * (drawn ?? 1), o.words.extra?.wide);
   const style: CSSProperties = {
     position: "absolute",
     left: props.place?.x ?? 0,
     top: props.place?.y ?? 0,
     visibility: props.place !== null ? "visible" : "hidden",
-    maxWidth: widthFor(ups?.length ?? 0, faces.size.w * (drawn ?? 1)),
+    maxWidth: widest,
     padding: `${PAD.y}px ${PAD.x}px`,
     zIndex: "var(--z-tip)",
     pointerEvents: "none",
@@ -1422,8 +1494,10 @@ function Explanation(props: {
     textTransform: "none",
     // Held: touchable and scrolling inside, never past the box's edges, with a firmer edge (rule 2: plain that it stays).
     ...(held
-      ? { pointerEvents: "auto", maxWidth: `min(${widthFor(ups?.length ?? 0, faces.size.w * (drawn ?? 1))}px, calc(100% - ${2 * GAP}px))`, maxHeight: `calc(100% - ${2 * GAP}px)`, overflowY: "auto", overscrollBehavior: "contain", touchAction: "pan-y", outline: "2px solid var(--focus)", outlineOffset: 0 }
+      ? { pointerEvents: "auto", maxWidth: `min(${widest}px, calc(100% - ${2 * GAP}px))`, maxHeight: `calc(100% - ${2 * GAP}px)`, overflowY: "auto", overscrollBehavior: "contain", touchAction: "pan-y", outline: "2px solid var(--focus)", outlineOffset: 0 }
       : {}),
+    // As wide as the picture it draws, its title on as many lines as that takes.
+    ...(o.words.beside === undefined ? {} : { width: "min-content", maxWidth: `calc(100% - ${2 * GAP}px)` }),
   };
   const title = (
     <div className="display" style={{ fontSize: "var(--fs-lg)", letterSpacing: "var(--track-display)", lineHeight: 1.05, textTransform: "uppercase", ...(held ? (finger ? FINGER_TITLE : { flex: 1, minWidth: 0, paddingTop: 2 }) : {}) }}>
@@ -1500,7 +1574,12 @@ function Explanation(props: {
           title
         )}
         {/* A card's own explanation says its words as the card does, its glyphs and keywords drawn (`CardSection`). */}
-        {!cardOwn && (line !== "" || o.words.key !== undefined) && (
+        {o.words.beside !== undefined && (
+          <div data-tip-beside="" style={{ marginTop: 4, ...(card === null ? {} : lettersOf(card.el)) }}>
+            {o.words.beside.node}
+          </div>
+        )}
+        {!cardOwn && o.words.beside === undefined && (line !== "" || o.words.key !== undefined) && (
           <div style={{ fontSize: "var(--fs-sm)", lineHeight: "var(--lh-body)" }}>
             <Words text={line} not={termOf(anchor)} />
             {o.words.key !== undefined && (
@@ -1615,10 +1694,25 @@ export function TipLayer() {
     const rel = (r: DOMRect): Box => ({ x: (r.left - b.left) / scale, y: (r.top - b.top) / scale, w: r.width / scale, h: r.height / scale });
     const room = { w: host.offsetWidth, h: host.offsetHeight };
     // The parts of the page a game keeps every tooltip clear of (`data-tip-clear`), in the box's px. One that says "others"
-    // is kept clear of every tooltip but its own: a thing offered, whose own words' tooltips may stand over it.
+    // is kept clear of every tooltip but its own, of an anchor in it or drawn on it: a thing offered, or a game's hand, whose
+    // own words' tooltips may stand over it.
+    const mine = rel(root.el.getBoundingClientRect());
+    const on = (r: Box): boolean => meets({ x: mine.x + mine.w / 2, y: mine.y + mine.h / 2, w: 0, h: 0 }, r);
     const boxesOf = (attr: string): readonly Box[] =>
-      [...host.querySelectorAll(`[${attr}]`)].filter((el) => el.getAttribute(attr) !== "others" || !el.contains(root.el)).map((el) => rel(el.getBoundingClientRect()));
+      [...host.querySelectorAll(`[${attr}]`)].flatMap((el) => {
+        const r = rel(el.getBoundingClientRect());
+        return el.getAttribute(attr) === "others" && (el.contains(root.el) || on(r)) ? [] : [r];
+      });
     const clear = boxesOf("data-tip-clear");
+    // And those it would rather not cover, in the page's order; the ones by one name together (`TIP_SPARE`).
+    const spare = (): readonly (readonly Box[])[] => {
+      const by = new Map<string, Box[]>();
+      [...host.querySelectorAll(`[${TIP_SPARE}]`)].forEach((el, i) => {
+        const key = el.getAttribute(TIP_SPARE) || `${i}`;
+        by.set(key, [...(by.get(key) ?? []), rel(el.getBoundingClientRect())]);
+      });
+      return [...by.values()];
+    };
     const out: { readonly id: number; readonly x: number; readonly y: number; readonly box: Box }[] = [];
     for (let i = 0; i < shown.length; i++) {
       const o = shown[i]!;
@@ -1630,7 +1724,9 @@ export function TipLayer() {
         const beside = card !== null && (upgradesOf(store, card.face)?.length ?? 0) > 0;
         const anchor = rel(root.el.getBoundingClientRect());
         const over = !root.pinned && root.el.closest(`[${TIP_OVER}]`) !== null;
-        const p = over ? placeOver(anchor, size, room, clear) : placeSparing(anchor, size, room, clear, boxesOf(TIP_SPARE), beside);
+        const picture = phone || root.words.beside === undefined ? null : el.querySelector("[data-tip-beside]");
+        const level = picture === null ? null : placeLevel(anchor, size, room, (picture.getBoundingClientRect().top - el.getBoundingClientRect().top) / scale);
+        const p = level ?? (over ? placeOver(anchor, size, room, clear) : placeSparing(anchor, size, room, clear, spare(), beside));
         if (p === null) break;
         out.push({ id: o.id, ...p, box: { ...p, ...size } });
         continue;

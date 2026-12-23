@@ -2,7 +2,7 @@
 // at 1024 by 768 the hand's end cards' tooltips stood over the pen's count and the draw pile their own forecast changes).
 
 import { describe, expect, it } from "vitest";
-import { drawnAs, faceSizes, placeOver, placeSparing, placeTip } from "../src/ui/Tip.tsx";
+import { drawnAs, faceSizes, placeLevel, placeOver, placeSparing, placeTip } from "../src/ui/Tip.tsx";
 
 const ROOM = { w: 1024, h: 768 };
 const TIP = { w: 240, h: 60 };
@@ -15,6 +15,16 @@ describe("a tooltip's place", () => {
   it("stands beside its anchor where that is asked and a side has room, and above it where none has", () => {
     expect(placeTip({ x: 300, y: 300, w: 100, h: 140 }, TIP, ROOM, [], true)).toEqual({ x: 408, y: 340 });
     expect(placeTip({ x: 100, y: 300, w: 800, h: 140 }, TIP, ROOM, [], true)).toEqual({ x: 380, y: 232 });
+  });
+
+  it("stands level with its anchor where it draws a picture: at its left, at its right where that has no room, and nowhere where neither has", () => {
+    const tip = { w: 230, h: 340 };
+    const card = { x: 500, y: 300, w: 208, h: 295 };
+    expect(placeLevel(card, tip, ROOM, 36)).toEqual({ x: 262, y: 264 });
+    expect(placeLevel({ ...card, x: 40 }, tip, ROOM, 36)).toEqual({ x: 256, y: 264 });
+    expect(placeLevel({ ...card, x: 200, w: 700 }, tip, ROOM, 36)).toBeNull();
+    // Whole in the box, whatever that costs the level.
+    expect(placeLevel({ ...card, y: 460 }, tip, ROOM, 36)).toEqual({ x: 262, y: 420 });
   });
 
   it("leans away from a part kept clear, and covers none of it", () => {
@@ -111,6 +121,18 @@ describe("a tooltip's place", () => {
       expect(placeTip(block(0), tip, room, [all])).toEqual(placeTip(block(0), tip, room));
     });
   });
+
+  // Regression (last-train's first fight, 2026-12-23): stepping past every part kept clear, the words of the lever's handle
+  // and of a word on a card of the hand opened in the page's far corner, 1,124 and 383 px from what was pointed at.
+  it("stands by its anchor, over what is kept clear, where the nearest clear place is out of the same look", () => {
+    const room = { w: 1728, h: 934 };
+    const plates = [{ x: 284, y: 375, w: 239, h: 79 }, { x: 783, y: 633, w: 239, h: 79 }, { x: 1281, y: 633, w: 239, h: 79 }];
+    const hand = { x: 364, y: 720, w: 908, h: 208 };
+    const kept = [...plates, hand, { x: 1480, y: 716, w: 46, h: 42 }, { x: 989, y: 610, w: 27, h: 27 }, { x: 1480, y: 678, w: 236, h: 248 }];
+    const handle = { x: 1480, y: 876, w: 236, h: 50 };
+    const word = { x: 739, y: 892, w: 50, h: 19 };
+    for (const [anchor, tip] of [[handle, { w: 311, h: 80 }], [word, { w: 311, h: 140 }]] as const) expect(placeTip(anchor, tip, room, kept)).toEqual(placeTip(anchor, tip, room));
+  });
 });
 
 // Regression (a first-time player, 2026-12-22): what a thing of the Beast's pushes opened under its number, over two cards of
@@ -124,7 +146,7 @@ describe("a tooltip on a page with parts it would rather not cover", () => {
 
   it("stands clear of them where another place is, though it is farther from its anchor", () => {
     const push = { x: 827, y: 637, w: 40, h: 22 };
-    const at = placeSparing(push, words, room, plates, [hand]);
+    const at = placeSparing(push, words, room, plates, [[hand]]);
     expect([...plates, hand].filter((c) => covers(at, words, c))).toEqual([]);
     expect(covers(placeTip(push, words, room, plates), words, hand)).toBe(true);
   });
@@ -135,12 +157,12 @@ describe("a tooltip on a page with parts it would rather not cover", () => {
     const thing = { x: 460, y: 308, w: 100, h: 60 };
     const tip = { w: 300, h: 180 };
     const small = { w: 1024, h: 768 };
-    expect(covers(placeSparing(thing, tip, small, [], [sign, { x: 0, y: 0, w: 1024, h: 300 }, all]), tip, sign)).toBe(false);
+    expect(covers(placeSparing(thing, tip, small, [], [[sign], [{ x: 0, y: 0, w: 1024, h: 300 }], [all]]), tip, sign)).toBe(false);
   });
 
   it("covers the part its anchor stands in, as a card's own words may lie over the hand", () => {
     const card = { x: 475, y: 693, w: 169, h: 202 };
-    expect(placeSparing(card, words, room, plates, [hand])).toEqual(placeTip(card, words, room, plates));
+    expect(placeSparing(card, words, room, plates, [[hand]])).toEqual(placeTip(card, words, room, plates));
   });
 });
 
@@ -197,5 +219,36 @@ describe("the tooltip of what a held card is over", () => {
     const tall = { x: 700, y: 90, w: 300, h: 500 };
     expect(placeOver(tall, words, room, plates)).toEqual({ x: 8, y: 8 });
     expect(placeOver(tall, words, room, [{ x: 0, y: 0, w: 400, h: 600 }, { x: 1300, y: 0, w: 428, h: 600 }])).toBeNull();
+  });
+});
+
+// Regression (last-train's act map, 2026-12-23): resting on a stop opened its words over one to four of the stops it was
+// being compared with, as the tooltip knew of no part it should hide only where it must.
+describe("a tooltip among things weighed against each other", () => {
+  const room = { w: 1728, h: 934 };
+  const tip = { w: 312, h: 140 };
+  /** Rows of round stops with their ways between them, 116 apart along the line and 130 across it. */
+  const stops = Array.from({ length: 9 }, (_, i) => Array.from({ length: 4 }, (_, j) => ({ x: 420 + 116 * i, y: 330 + 130 * j + (i % 2) * 40, w: 72, h: 72 }))).flat();
+  type Box = (typeof stops)[number];
+  const hides = (at: { x: number; y: number }, b: Box): number => Math.max(0, Math.min(at.x + tip.w, b.x + b.w) - Math.max(at.x, b.x)) * Math.max(0, Math.min(at.y + tip.h, b.y + b.h) - Math.max(at.y, b.y));
+  const away = (at: { x: number; y: number }, b: Box): number => Math.hypot(Math.max(0, b.x - at.x - tip.w, at.x - b.x - b.w), Math.max(0, b.y - at.y - tip.h, at.y - b.y - b.h));
+
+  it("hides less of them than it did, never its own anchor or a part kept clear, and stays by its anchor", () => {
+    const clear = [stops[1]!, stops[2]!];
+    let [now, was] = [0, 0];
+    for (const anchor of stops.slice(3)) {
+      const spare = stops.filter((s) => s !== anchor && !clear.includes(s));
+      const at = placeSparing(anchor, tip, room, clear, [spare]);
+      expect(hides(at, anchor) + clear.reduce((n, c) => n + hides(at, c), 0)).toBe(0);
+      expect(away(at, anchor)).toBeLessThanOrEqual(220);
+      now += spare.reduce((n, s) => n + hides(at, s), 0);
+      const before = placeTip(anchor, tip, room, clear);
+      was += spare.reduce((n, s) => n + hides(before, s), 0);
+    }
+    expect(now).toBeLessThan(was / 2);
+  });
+
+  it("stands where any tooltip does on a page that names no part to spare", () => {
+    expect(placeSparing(stops[0]!, tip, room, [], [])).toEqual(placeTip(stops[0]!, tip, room));
   });
 });

@@ -1,5 +1,5 @@
 // Grudge Night (docs/yard/four-dollars/fights.md, 67): every ordinary case this run that ended with everybody on the
-// floor sends a man. The run writes this fight, and pays by the head for it.
+// floor sends a man, and every man has a kid brother. The run writes this fight, and pays by the head for it.
 
 import type { EnemyDef, EnemyId, EnemySlot, Grudges } from "@yard/core";
 import { caseId, enemyId, leadId } from "@yard/core";
@@ -27,16 +27,16 @@ const man = (id: EnemyId, name: string, does: string, how: "fist" | "bottle" | "
 export const grudgeNight: Fight = {
   kase: {
     id: CASE, name: "Grudge Night", act: 3, tier: "normal", street: false,
-    mech: says(`One man for every case you closed by beating everybody. ${A_ROUND} gold pays 1.`, "One man for every case you fought", { gold: { price: A_ROUND }, rule: { id: "grudge" } }),
+    mech: says(`One man for every case you closed with fists. Each has a kid brother. Each takes 1 drink: ${A_ROUND} gold pays 1.`, "Each has a kid brother", { gold: { price: A_ROUND, onceEach: true }, rule: { id: "grudge", brother: "his kid brother", share: 0.5 } }),
     place: { plate: "bg/case/closing_time_at_the_anchor", mirror: false, ways: [] },
-    opening: { who: { by: "enemy", enemy: BROTHER }, says: "You won't know me. You knew my brother, for about a minute." },
+    opening: null,
     people: [],
     enemies: [slot(BROTHER), slot(COUSIN), nth(3), nth(4), nth(5)],
     // Five is all the bar has room for.
     waves: [wave([nth(6), nth(7), nth(8)], 3)],
     scene: { name: "The Anchor, Closing Time", pattern: null },
     beats: [
-      together(step("buy_the_house_a_round", "Buy the house a round", [symbols(8, "lips", "key")], { at: 0.24, pose: "lips" })),
+      together(step("buy_the_house_a_round", "Buy the house a round", [symbols(10, "lips", "key")], { at: 0.24, pose: "lips" })),
     ],
     optional: null, rival: null, onClose: [], followUps: [],
     pays: [{ when: [], says: "By the head", gold: 0, each: { gold: EACH, of: OF }, card: true }],
@@ -53,8 +53,7 @@ export const grudgeNight: Fight = {
   spot: { district: "narrows", spot: [0.2, 0.7] },
   story: {
     speaker: "bust/fulton_kid", knows: ["street"],
-    cracked: ["You bought them a drink? My uncle says you're all right now. He said a different word yesterday."],
-    passed: ["That's all of them. They've got brothers too, you know."],
+    cracked: [],
     hands: {},
   },
 };

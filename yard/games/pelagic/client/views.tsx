@@ -22,14 +22,12 @@ import { RulesControl } from "../../../packages/shell/src/ui/RunBar.tsx";
 import { RunMap } from "../../../packages/shell/src/ui/RunMap.tsx";
 import { game } from "../content/index.ts";
 import { Catch, DepthItem, Health, KEEPSAKE_DRAWER, Keepsakes, KeepsakesDrawer, MAP_DRAWER, RunBar, barHeight, healthOf } from "./bar.tsx";
-import { frame } from "../skin/story/frame.ts";
 import type { Dress } from "./dress.tsx";
 import { DRESS } from "./dress.tsx";
 import { GANG_DRAWER, GangDrawer } from "./gang.tsx";
 import { MapKey, layerOf, mapGlyphs, mapRows, stopsOpen } from "./grid.tsx";
-import { BEGUN, HOME, TAKEN, line } from "./intro.ts";
 import { Fight, fightKeys, sceneOf } from "./later.tsx";
-import { Lines, ScenePage } from "./scenes.tsx";
+import { ScenePage } from "./scenes.tsx";
 import type { ActBegun, Model, Shape } from "./shape.tsx";
 import { ART, pageObs } from "./shape.tsx";
 import { Rest, Slept } from "./rest.tsx";
@@ -213,7 +211,7 @@ function Begun(props: Dressed) {
   return (
     <div data-region="scene-over" onClick={on} style={{ position: "absolute", inset: 0 }}>
       <ScenePage
-        picture={ART.act(act)}
+        picture={ART.act(act, pageObs(props.model)?.won ?? null)}
         region="scene-picture"
         box={props.box}
         level={levelOf(props.model.shell.settings.motion)}
@@ -222,9 +220,7 @@ function Begun(props: Dressed) {
             CONTINUE
           </TipButton>
         }
-      >
-        <Lines lines={BEGUN[act].map(line)} phone={props.box.form === "phone"} />
-      </ScenePage>
+      />
     </div>
   );
 }
@@ -246,8 +242,7 @@ export const ENDING_SAID = { won: "The run is won.", lost: "Maren's health ran o
 
 /**
  * The ending, either way: its picture over the whole window, and on the strip how the run ended, its summary (how deep
- * she got, her health, the catch, the keepsakes held) and the way back to the title. A won run's says first what is said
- * in the picture, and Old Hollis has his word in it.
+ * she got, her health, the catch, the keepsakes held) and the way back to the title.
  */
 function Ending(props: Dressed) {
   const o = pageObs(props.model);
@@ -270,7 +265,6 @@ function Ending(props: Dressed) {
         }
       >
         <div className="col" style={{ alignItems: "center", alignSelf: "center", gap: phone ? 2 : 6 }}>
-          {won && <Lines lines={HOME.map(line)} phone={phone} inRow />}
           <p data-words="result" className="display" style={{ margin: 0, fontSize: won ? (phone ? 24 : 44) : phone ? 18 : 28, lineHeight: 1.2, textAlign: "center", ...(won ? { color: "var(--hot)" } : {}) }}>
             {ENDING_SAID[result]}
           </p>
@@ -282,30 +276,6 @@ function Ending(props: Dressed) {
           </div>
         </div>
       </ScenePage>
-      {won && <HollisSays box={props.box} />}
-    </div>
-  );
-}
-
-/** Where Old Hollis swims in the won run's picture (skin/story/end.ts `won`), in the picture's own measure: his middle, and just under him. */
-const HOLLIS = { x: 1790, y: 385 } as const;
-
-/** What Old Hollis says of Carmine, whose fight has no reward's page to say it on: under him in the picture, where the window shows him. */
-function HollisSays(props: { readonly box: DesignBox }) {
-  const { w, h } = props.box.size;
-  const s = Math.max(w / frame.w, h / frame.h);
-  const x = w / 2 + (HOLLIS.x - frame.w / 2) * s;
-  const y = h / 2 + (HOLLIS.y - frame.h / 2) * s;
-  // His head is 130 before his middle: a window that cuts his tail away still shows who speaks.
-  if (x - 50 > w) return null;
-  const small = !isWide(props.box);
-  const wide = small ? 118 : 208;
-  return (
-    <div data-region="hollis" data-words="story" className="plate" style={{ position: "absolute", left: Math.min(x - wide / 2, w - wide - 8), top: y, width: wide, padding: small ? "4px 8px" : "8px 12px", fontSize: small ? "var(--fs-xs)" : "var(--fs-md)", lineHeight: 1.25, pointerEvents: "none" }}>
-      <span className="display" style={{ fontSize: "var(--fs-xs)", opacity: 0.85 }}>
-        {TAKEN.by}:{" "}
-      </span>
-      {TAKEN.text}
     </div>
   );
 }

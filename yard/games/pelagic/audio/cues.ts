@@ -127,9 +127,12 @@ export const FALL_CUES: { readonly [K in FallEv]: Cue | "silent" | ((e: Mech) =>
   reaches: (e) => wounded(e.n),
   rise: "rise",
   "hunt-eats": "hunt.eats",
+  // It does nothing, and that is what is heard.
+  "no-eats": "silent",
   "hunt-grows": "hunt.grows",
   // A kin that waits does nothing, every round it waits.
   stays: "silent",
+  fed: "silent",
   // A hunter on its quiet turn goes down, or round, and that is heard: nothing else is.
   rests: "hunt.rests",
   // The crack of the tail is heard as it comes down (OF_BEATS), once for all it stuns.
@@ -137,13 +140,18 @@ export const FALL_CUES: { readonly [K in FallEv]: Cue | "silent" | ((e: Mech) =>
   fewer: "hunt.fewer",
   away: "hunt.away",
   ring: "hunt.ring",
+  crowds: "hunt.smells",
   smells: "hunt.smells",
   arms: "hunt.arms",
   // It stirs up mud and comes back with nothing.
   unfound: "hunt.mud",
   air: "hunt.air",
+  feeds: "hunt.eats",
+  curls: "hunt.rests",
+  slimes: "hunt.mud",
   wakes: "stage.hunts",
   swallowed: "hunt.eats",
+  bitten: "hurt",
   sword: "boss.sword",
   mouth: "boss.jaws",
   "light-out": "boss.dark",
@@ -168,6 +176,12 @@ export const FALL_CUES: { readonly [K in FallEv]: Cue | "silent" | ((e: Mech) =>
   // Nothing lands, and nothing more comes of it.
   missed: "silent",
   most: "silent",
+  // Blood in the water is heard as the wound that sheds it, and one of the pack that finds none strikes nobody.
+  blood: "silent",
+  circles: "silent",
+  mad: "stage.frenzy",
+  clasp: "hunt.ring",
+  "lets-go": "hunt.arms",
 };
 
 // ---- the engine's events -------------------------------------------------------------------------------------------------
@@ -219,6 +233,7 @@ export const CUES: { readonly [K in GameEvent["e"]]: readonly [One] | "silent" |
   hunch: "silent",
   floor: "silent",
   placed: "silent",
+  unplaced: "silent",
   symbolsLost: "silent",
   held: "silent",
   stepFilled: "silent",
@@ -233,6 +248,7 @@ export const CUES: { readonly [K in GameEvent["e"]]: readonly [One] | "silent" |
   favor: "silent",
   answered: "silent",
   stoodUp: "silent",
+  keptOut: "silent",
   moved: "silent",
 };
 

@@ -14,7 +14,7 @@ import asyncio
 
 import pytest
 
-from src.cards import ALL_CARDS
+from mtg_small_cards import CARDS
 from src.engine import ActionType, Event, EventType, Game, PlayerAction
 from src.engine.stack import StackItem, StackItemType, TriggeredStackItem
 from src.engine.turn import Phase, Step
@@ -41,7 +41,7 @@ def _begin_turn(game, player):
 
 
 def _put(game, player, name, zone=ZoneType.BATTLEFIELD):
-    card_def = ALL_CARDS[name]
+    card_def = CARDS[name]
     obj = game.create_object(name=card_def.name, owner_id=player.id, zone=zone,
                              characteristics=card_def.characteristics, card_def=card_def)
     if zone == ZoneType.BATTLEFIELD:
@@ -195,8 +195,8 @@ def _session_game():
     for pid in (human, bot):
         for _ in range(5):
             game.create_object(name="Mountain", owner_id=pid, zone=ZoneType.LIBRARY,
-                               characteristics=ALL_CARDS["Mountain"].characteristics,
-                               card_def=ALL_CARDS["Mountain"])
+                               characteristics=CARDS["Mountain"].characteristics,
+                               card_def=CARDS["Mountain"])
     return session, game, human, bot
 
 
@@ -219,7 +219,7 @@ async def _asked(session, player, task, timeout=10.0):
 
 
 def _hand_card(game, pid, name):
-    card_def = ALL_CARDS[name]
+    card_def = CARDS[name]
     return game.create_object(name=name, owner_id=pid, zone=ZoneType.HAND,
                               characteristics=card_def.characteristics, card_def=card_def)
 

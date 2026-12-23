@@ -119,19 +119,20 @@ function makeWeather(first: Mood) {
 
 /** What each foe's body is told (tells.ts), every number on its way to where it was sent, by the figure's id. */
 function makeTold() {
-  const figures = new Map<string, { readonly numbers: Map<Tell, Drift>; fedAt: number }>();
+  const figures = new Map<string, { readonly numbers: Map<Tell, Drift>; fedAt: number; bracedAt: number }>();
   return {
     /** `came`: it joined a fight under way, so it is seen to get up. */
     set(t: number, id: string, next: Tells, still: boolean, came: boolean) {
       let f = figures.get(id);
       if (f === undefined) {
-        figures.set(id, (f = { numbers: new Map((Object.keys(next) as Tell[]).map((k) => [k, new Drift(next[k]!)])), fedAt: NEVER }));
+        figures.set(id, (f = { numbers: new Map((Object.keys(next) as Tell[]).map((k) => [k, new Drift(next[k]!)])), fedAt: NEVER, bracedAt: NEVER }));
         const fresh = new Drift(came && !still ? 1 : 0);
         fresh.send(t + 200, 0, 1300);
         f.numbers.set("fresh", fresh);
         return;
       }
       if (!still && (next.health ?? 0) > (f.numbers.get("health")?.to ?? 1)) f.fedAt = t;
+      if (!still && (next.block ?? 0) > (f.numbers.get("block")?.to ?? 0)) f.bracedAt = t;
       for (const k of Object.keys(next) as Tell[]) if (!f.numbers.has(k)) f.numbers.set(k, new Drift(0));
       for (const [k, n] of f.numbers) if (k !== "fresh") n.send(t, next[k] ?? 0, still ? 0 : k === "health" ? 220 : 380);
     },
@@ -140,10 +141,11 @@ function makeTold() {
     at(t: number, id: string, fell: number | undefined): Tells {
       const f = figures.get(id);
       if (f === undefined) return {};
-      const fed = t - f.fedAt;
+      const fed = t - f.fedAt, braced = t - f.bracedAt;
       return {
         ...Object.fromEntries([...f.numbers].map(([k, n]) => [k, n.at(t)])),
         fed: fed < 0 || fed > 3200 ? 0 : Math.min(1, fed / 350, (3200 - fed) / 900),
+        braced: braced < 0 || braced > 720 ? 0 : Math.min(1, braced / 90, (720 - braced) / 170),
         fallen: fell === undefined ? 0 : Math.min(1, Math.max(0, (t - fell) / 260)),
       };
     },

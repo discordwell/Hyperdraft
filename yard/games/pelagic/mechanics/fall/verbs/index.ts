@@ -10,8 +10,8 @@ import { cardId, createCard, gainPlace, healPlayer } from "../../../../../packag
 import { fallRunOf } from "../../state.ts";
 import type { Colour, FallState, Follower, Gives } from "../../types.ts";
 import { FALL_EV } from "../../types.ts";
-import { cardByUid, wholeCost, wordsOf } from "../data.ts";
-import { STING_STAYS, allMine, biggest, foeRead, growthOf, hostOf, hunterOf, isFoe, isFollower, isKin, keptWords, kinBySize, kinOf, kinPower, lastOf, leftOf, powerOf, smallest, sourcesOf, stands, topOf, toughnessOf, wordsNow } from "../floor.ts";
+import { cardByUid, foeOf, wholeCost, wordsOf } from "../data.ts";
+import { STING_STAYS, allMine, biggest, foeRead, growthOf, hostOf, hunterOf, isFoe, isFollower, isKin, keptWords, kinBySize, kinOf, kinPower, lastOf, leftOf, powerOf, sizeOf, smallest, sourcesOf, stands, topOf, toughnessOf, wordsNow } from "../floor.ts";
 import { foeGrows } from "../foes.ts";
 import { setsForth } from "../block.ts";
 import { costNow } from "../mana.ts";
@@ -23,7 +23,7 @@ import { doLine, doOwn, oneThing, tell } from "../queue.ts";
 import { fallTuning } from "../tuning.ts";
 import { costOf, dearest, draw, handOf, kindOf, lies, look, moveCard, spentOf } from "./card.ts";
 import { BURNED, drop, grow, gulp, vent } from "./food.ts";
-import { gain, lay, unlay } from "./ground.ts";
+import { SHUT, gain, lay, unlay } from "./ground.ts";
 import { RAISED, SAVES, board, cheaper, comeBack, copy, fuse, guestsLike, join, lift, rejoin, rise, sink, sinkRaised, spit, sunkAway, swallow, turnKin } from "./join.ts";
 import { cash, dazzle, doubleSting, numb, sting } from "./mark.ts";
 import type { Hit } from "./strike.ts";
@@ -78,9 +78,11 @@ const word = (w: string): Name => now(() => w);
 export const NAMES: Readonly<Record<string, Name>> = {
   // Of this turn.
   joined: turn("joined"), sunk: turn("sunk"), sunkany: turn("sunkany"), lifted: turn("lifted"), tricks: turn("tricks"), cards: turn("cards"), drawn: turn("drawn"), laid: turn("laid"),
-  vented: turn("vented"), burned: turn("burned"), eaten: turn("eaten"), dropcount: turn("dropcount"), mydropped: turn("mydropped"), struckcount: turn("struckcount"), inkedturn: turn("inked"),
+  vented: turn("vented"), burned: turn("burned"), eaten: turn("eaten"), dropcount: turn("dropcount"), mydropped: turn("mydropped"), struckcount: turn("struckcount"), inkedturn: turn("inked"), hunterbled: turn("hunterbled"),
+  inkedsources: count((c) => Object.keys(c.s.flags).filter((k) => k.startsWith(INKED) && kindOf(c.es, Number(k.slice(INKED.length))) === "source").length),
   // Of the last turn, and of the fight.
   lastjoined: count((c) => c.s.ledger.last.joined),
+  lastbled: now((c) => c.s.ledger.last.bled),
   inks: fight("inks"), inkcards: fight("inkcards"), mysunk: fight("mysunk"), allsunk: fight("allsunk"), burnedfight: count((c) => c.s.flags[BURNED] ?? 0),
   // As the line starts.
   sources: count((c) => sourcesOf(c.s)),
@@ -109,7 +111,7 @@ export const NAMES: Readonly<Record<string, Name>> = {
     return best;
   }),
   big_kin: now((c) => {
-    const kin = kinBySize(c.es, c.s).filter((e) => foeRead(c.s, e.uid).dazzled === 0);
+    const kin = kinBySize(c.es, c.s).filter((e) => foeRead(c.s, e.uid).dazzled === 0 && foeOf(c.es.game, e.enemy)?.blind !== true);
     return kin.find((e) => !foeRead(c.s, e.uid).tapped) ?? kin[0] ?? hunterOf(c.es);
   }),
   newest: now((c) => c.s.followers.reduce<Follower | null>((a, f) => (a === null || f.joined > a.joined ? f : a), null)),
@@ -246,7 +248,7 @@ export const VERBS: Readonly<Record<string, Verb>> = {
     given(c, "saves", 1);
   }),
   freejoin: v("most", 1, (c, most) => {
-    const uid = dearest(c.es, handOf(c.es), "follower", Number(most));
+    const uid = dearest(c.es, handOf(c.es).filter((x) => wholeCost(costNow(c.es, c.s, x)) <= Number(most)), "follower");
     if (uid !== null) raise(c, uid, false);
   }),
   amber: v("", 0, (c) => {
@@ -306,7 +308,9 @@ export const VERBS: Readonly<Record<string, Verb>> = {
   takeit: v("kin", 1, (c, x) => void (isFoe(x) && turnKin(c.es, c.s, x, c.cause))),
   takecard: v("kin keep", 1, (c, x, keep) => {
     const uid = isFoe(x) ? kinCard(c, x, keep ? "run" : "encounter") : null;
-    if (uid !== null) moveCard(c.es, c.s, uid, "hand", c.cause);
+    if (uid === null) return;
+    moveCard(c.es, c.s, uid, "hand", c.cause);
+    tell(c.es, c.s, FALL_EV.back, 1, { who: { c: uid }, foe: { e: Number((x as EnemyState).uid) }, cause: c.cause });
   }),
   // ---- off the floor
   sink: v("b", 1, (c, b) => void (isFollower(b) && sink(c.es, c.s, topOf(c.s, b), c.cause))),
@@ -516,7 +520,7 @@ export const VERBS: Readonly<Record<string, Verb>> = {
   regain_more: v("n", 1, (c, n) => {
     for (let i = 0; i < whole(n); i++) takeBack(c, dearestSpent(c)?.uid ?? null);
   }),
-  regaintrick: v("", 0, (c) => takeBack(c, dearest(c.es, spentOf(c.es, c.s), "trick"))),
+  regaintrick: v("", 0, (c) => takeBack(c, dearest(c.es, spentOf(c.es, c.s).filter((uid) => c.s.flags[`${INKED}${uid}`] !== 1), "trick"))),
   alltricks: v("free", 0, (c, free) => {
     for (const uid of [...spentOf(c.es, c.s)]) if (kindOf(c.es, uid) === "trick") takeBack(c, uid);
     if (!free) return;
@@ -561,6 +565,14 @@ export const VERBS: Readonly<Record<string, Verb>> = {
     cheaper(c.es, c.s, uid, { n: whole(n), until: null });
     if (lies(c.es, uid, c.s) === "hand") tell(c.es, c.s, FALL_EV.given, wholeCost(costNow(c.es, c.s, uid)), { who: { c: uid }, cause: c.cause, gives: "costs" });
   }),
+  coil: v("", 0, (c) => {
+    const waits = c.s.followers.filter((f) => leftOf(c.es, c.s, f) > 0 && !c.s.orders.some((o) => o.follower === f.id));
+    const f = waits.reduce<Follower | null>((a, b) => (a === null || sizeOf(c.es, c.s, b) > sizeOf(c.es, c.s, a) ? b : a), null);
+    if (f === null) return;
+    f.coiled = true;
+    given(c, "coils", 1, f);
+  }),
+  rejoins: v("b", 1, (c, b) => void (isFollower(b) && doOwn(c.es, c.s, b, "joins"))),
   sail: v("x", 1, (c, x) => {
     const uid = cardIn(x);
     if (uid !== null && !Object.keys(c.s.flags).some((k) => k.startsWith(SAILS))) c.s.flags[`${SAILS}${uid}`] = 1;
@@ -592,10 +604,11 @@ export const VERBS: Readonly<Record<string, Verb>> = {
     for (const uid of cards(c)) if (k < whole(n) && unlay(c.es, c.s, uid, "hand", c.cause)) k += 1;
     return k;
   }),
-  sourceback: v("", 0, (c) => takeBack(c, cardIn(c.it as Any))),
   stone: v("n", 1, (c, n) => {
     c.s.flags[MORE_MANA] = (c.s.flags[MORE_MANA] ?? 0) + whole(n);
-    gain(c.es, c.s, whole(n), c.cause);
+    // While the pool is shut, what fills it next has this in it.
+    if (c.s.flags[SHUT] === 1) tell(c.es, c.s, FALL_EV.mana, whole(n), { cause: c.cause });
+    else gain(c.es, c.s, whole(n), c.cause);
   }),
   // ---- the run and Maren
   heal: v("n most", 2, (c, n, most) => {
@@ -607,13 +620,14 @@ export const VERBS: Readonly<Record<string, Verb>> = {
     c.es.log.emit({ e: "hp", unit: { unit: "player" }, delta: healed, after: c.es.run.hp, cause: "heal" });
     tell(c.es, c.s, FALL_EV.heals, healed, { cause: c.cause });
   }),
-  homebones: v("n", 1, (c, n) => {
+  // The dearest followers left at home come to the fight: so many to her hand, and the next to her spent pile.
+  fromhome: v("hand spent", 2, (c, hand, spent) => {
     const home = fallRunOf(c.es.run).home.filter((u) => kindOf(c.es, u) === "follower");
-    for (let i = 0; i < whole(n); i++) {
+    for (let i = 0; i < whole(hand) + whole(spent); i++) {
       const uid = dearest(c.es, home);
       if (uid === null) return;
       home.splice(home.indexOf(uid), 1);
-      moveCard(c.es, c.s, uid, "spent", c.cause);
+      moveCard(c.es, c.s, uid, i < whole(hand) ? "hand" : "spent", c.cause);
     }
   }),
   growguards: v("n", 1, (c, n) => {
@@ -631,6 +645,8 @@ export const VERBS: Readonly<Record<string, Verb>> = {
 export const FREE = 99;
 /** How often she has played a card this fight that counts it (Jet), by its number: play.ts counts, once the play is over. */
 export const PLAYED = "played ";
+/** The flag of a card that went into this turn's ink, by its uid. */
+export const INKED = "turn.inkof ";
 /** The next trick that costs mana costs nothing (Everything She Knows). */
 export const NEXT_FREE = "nextfree";
 /** Mana more each turn, for the fight (Grave Goods). */

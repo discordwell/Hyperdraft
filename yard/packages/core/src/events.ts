@@ -91,8 +91,9 @@ export type GameEvent =
    * the room's own spot for one the Scene brings (SceneDef.at), or null for the right edge. `at`: its place in the row
    * from 0, for a fallen one that got up where it lay (engine/encounter.ts `raiseFallen`) and one called to stand in front of its caller (SummonOp `before`); absent, the right end.
    * `was`: its uid when a module caged it this fight, of one the module lets out again: it is among the caged no more.
+   * `name`: its kind's, since no screen shows one that falls in the step it came in (absent in a log from before 2026-12-23).
    */
-  | { readonly e: "arrived"; readonly enemy: EnemyUid; readonly def: EnemyId; readonly hp: number; readonly cast: string | null; readonly from: Mark | null; readonly at?: number; readonly was?: EnemyUid }
+  | { readonly e: "arrived"; readonly enemy: EnemyUid; readonly def: EnemyId; readonly name?: string; readonly hp: number; readonly cast: string | null; readonly from: Mark | null; readonly at?: number; readonly was?: EnemyUid }
   /**
    * Rule 58: an enemy leaves the fight. `how` is what the chassis draws: "killed", down where it stood; "fled", gone off
    * the edge. `caged` (ask T3-caged): a module took it alive and holds it (`defeatEnemies(es, uids, "caged")`); it is
@@ -108,6 +109,8 @@ export type GameEvent =
   | { readonly e: "defeated"; readonly enemy: EnemyUid; readonly how: "killed"; readonly caged?: undefined; readonly taken?: undefined; readonly up: number }
   /** Somebody who lay beaten stands again, with this health. */
   | { readonly e: "stoodUp"; readonly enemy: EnemyUid; readonly hp: number }
+  /** A part of his move that had to get through your Block (ops.ts `isThroughBlock`) did not; `card` is the name of the one it would have put in your deck, if any. */
+  | { readonly e: "keptOut"; readonly enemy: EnemyUid; readonly card: string | null }
   /** An enemy changed its place in the row, from 0, the others keeping their order (engine/damage.ts `moveEnemy`). */
   | { readonly e: "moved"; readonly enemy: EnemyUid; readonly at: number }
   /**
@@ -128,6 +131,8 @@ export type GameEvent =
   | { readonly e: "floor"; readonly wilds: number }
   /** Symbols or wilds going onto a step. `optional` marks the optional step. */
   | { readonly e: "placed"; readonly step: StepKey; readonly optional: boolean; readonly n: number; readonly after: number }
+  /** A room took `n` of what was on a step off it again (Harrow's tide): no progress, and the room says it in its own words. */
+  | { readonly e: "unplaced"; readonly step: StepKey; readonly n: number; readonly after: number }
   /** Rule 28: what no step took and no later step needs, `n` of them: the real symbols in rule 1's order, and wilds. */
   | { readonly e: "symbolsLost"; readonly n: number; readonly symbols: readonly Sym[]; readonly wilds: number }
   /**

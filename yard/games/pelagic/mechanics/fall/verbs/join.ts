@@ -1,18 +1,17 @@
 // On to the floor and off it. Joining, from anywhere and in any way, always happens the same way: the body stands, it does
 // what it does as it joins, others hear it, and then a full floor makes room (rules 4): the smallest sinks, a fry before
-// another as small, and it may be the newcomer. `whoGoes` is the one place that says who would go, so the screen can show
-// it before.
+// another as small, and it may be the newcomer. Who would go, the screen reads off the play run ahead (ahead.ts).
 //
 // A verb changes the floor at once and then says what happened: what answers does so after it, in the queue's order.
 
 import type { EncSim, EnemyId, EnemyState, RunState } from "../../../../../packages/core/src/index.ts";
 import { arrivalOrigin, addEnemy, defeatEnemies } from "../../../../../packages/core/src/index.ts";
 import { fallRunOf } from "../../state.ts";
-import type { Cause, FallState, Follower, Off, Was, Who } from "../../types.ts";
+import type { Cause, FallState, Follower, Off, ToldOf, Was, Who } from "../../types.ts";
 import { FALL_EV } from "../../types.ts";
 import { hasSunk } from "../block.ts";
-import { cardByUid, faceAt, foeOf, holds, owns, wholeCost, wordsOf } from "../data.ts";
-import { HAD, byId, causeOf, floorStatic, foeMark, foeRead, guestsMost, hostOf, isKin, keepLast, keepsakeStatic, keptStatic, kinBySize, kinPower, kinSize, lastOf, ownStatic, powerOf, sizeOf, smallest, stands, theHunter, topOf, wasOf, wordsNow, youngNeeds } from "../floor.ts";
+import { cardByUid, cardOf, faceAt, foeOf, holds, owns, wholeCost, wordsOf } from "../data.ts";
+import { HAD, byId, causeOf, floorStatic, foeMark, foeRead, guestsMost, hostOf, isKin, keepLast, keepsakeOf, keepsakeStatic, keptStatic, kinBySize, kinPower, kinSize, lastOf, ownStatic, powerOf, sizeOf, smallest, stands, theHunter, topOf, wasOf, wordsNow, youngNeeds } from "../floor.ts";
 import { foeCause, foeGrows, ruleCause } from "../foes.ts";
 import { ROSE, SANK } from "../ledger.ts";
 import { costNow } from "../mana.ts";
@@ -50,6 +49,8 @@ export type JoinOpts = {
   readonly named?: Named;
   /** Its body, where it is not the printed one (one that joins again with less toughness). */
   readonly body?: { readonly power: number; readonly toughness: number };
+  /** The keepsake that has a hand in what it does as it joins, which the log names. */
+  readonly keepsake?: ToldOf["keepsake"];
   /** The food a copy of a young one still needs. */
   readonly needs?: number | null;
   /** Of a copy: the creature it is like, whose guests it has the like of. `grown`: with what they have grown. */
@@ -92,6 +93,14 @@ export function join(es: EncSim, s: FallState, who: Newcomer, o: JoinOpts): Foll
   s.nextId += 1;
   let f: Follower;
   let growth = o.growth ?? 0;
+  let { keepsake } = o;
+  s.ledger.fight.joins += 1;
+  // Counted here and not heard: what the third brings with it as it joins is not to be taken for the third.
+  const third = s.ledger.fight.joins % 3 === 0 ? keepsakeStatic(es, s, "third_grown") : 0;
+  if (third > 0) {
+    growth += third;
+    keepsake = keepsakeOf(es, s, "third_grown", third);
+  }
   if ("card" in who) {
     const card = cardByUid(es, who.card);
     if (card === null || card.data.kind !== "follower") throw new Error(`card ${who.card} is no follower`);
@@ -104,24 +113,23 @@ export function join(es: EncSim, s: FallState, who: Newcomer, o: JoinOpts): Foll
     } else growth += grownBefore(es.run, s, who.card);
     if (lies(es, who.card, s) === "spent") {
       const n = keepsakeStatic(es, s, "fromspent");
-      if (n > 0) f.quick = true;
+      if (n > 0) {
+        f.quick = true;
+        keepsake = keepsakeOf(es, s, "fromspent", n);
+      }
       growth += n;
     }
     moveCard(es, s, who.card, "floor", o.cause);
     countJoin(es, s, who.card);
   } else {
     f = newBody(id, who.key, who.tier ?? 0, null, who.power, who.toughness);
-    if (who.key === "fry") {
-      s.ledger.fight.fries += 1;
-      if (s.ledger.fight.fries % 3 === 0 && keepsakeStatic(es, s, "third_pup") > 0) f = newBody(id, "pup", 0, null, 3, 3);
-    }
     f.young = o.needs ?? null;
   }
   f.growth = growth;
   if (o.quick === true) f.quick = true;
   if (o.like !== undefined) f.guests = guestsLike(s, o.like.of, o.like.grown, o.until ?? null);
   if (o.until !== undefined) f.until = o.until;
-  stand(es, s, f, o.cause, o.host === undefined ? null : byId(s, o.host), o.named);
+  stand(es, s, f, o.cause, o.host === undefined ? null : byId(s, o.host), o.named, keepsake);
   return f;
 }
 
@@ -131,23 +139,25 @@ function takesPlace(s: FallState, f: Follower): void {
   Object.assign(f, { joined: s.joins });
 }
 /** The body stands, aboard its host or in a place of its own, and has joined. */
-function stand(es: EncSim, s: FallState, f: Follower, cause: Cause, host: Follower | null = null, named?: Named): void {
+function stand(es: EncSim, s: FallState, f: Follower, cause: Cause, host: Follower | null = null, named?: Named, keepsake?: ToldOf["keepsake"]): void {
   takesPlace(s, f);
   if (host === null) s.followers.push(f);
   else host.guests.push(f);
   hadKeywords(es, s, f);
-  hasJoined(es, s, f, cause, named);
+  hasJoined(es, s, f, cause, named, keepsake);
   if (host === null) makeRoom(s);
 }
 /** Siphonophore, practised, has every keyword that stood this fight. */
 function hadKeywords(es: EncSim, s: FallState, f: Follower): void {
   if (owns(es.run, "siphonophore")) for (const k of wordsNow(es, f).keywords) s.flags[HAD + k] = 1;
 }
-function hasJoined(es: EncSim, s: FallState, f: Follower, cause: Cause, named?: Named): void {
+function hasJoined(es: EncSim, s: FallState, f: Follower, cause: Cause, named?: Named, keepsake?: ToldOf["keepsake"]): void {
   // "All followers join Quick" (The Night Rise): from her hand, again, off a host's back, or grown up.
   if (s.kept.length > 0 && keptStatic(es, s, "nightrise") > 0) f.quick = true;
+  const spot = keepsakeStatic(es, s, "clean_quick");
+  if (spot > 0 && s.ledger.last.bled <= spot) f.quick = true;
   const who = { f: f.id };
-  tell(es, s, FALL_EV.join, f.id, { who, cause, was: lastOf(es, s, f) });
+  tell(es, s, FALL_EV.join, f.id, { who, cause, was: lastOf(es, s, f), ...(keepsake === undefined ? {} : { keepsake }) });
   happen(es, s, { what: "joins", who, n: s.ledger.turn.joined + 1, cause }, { body: f, ...(named === undefined ? {} : { named }) });
 }
 
@@ -205,6 +215,7 @@ export function sink(es: EncSim, s: FallState, f: Follower, cause: Cause): void 
     const back = ownStatic(es, s, ward, "ward") >= 2;
     const grows = ownStatic(es, s, ward, "ward_grows");
     f.damage = 0;
+    delete f.holes;
     dies(es, s, ward, cause, back ? "hand" : "spent");
     grow(es, s, f, grows, causeOf(ward));
     return;
@@ -259,13 +270,23 @@ export function takenWhole(es: EncSim, s: FallState, f: Follower, by: Who, n: nu
 
 // ---- held by the hunter, and out of it again: in Auntie Glim's mouth, in the Lancetfish --------------------------------------
 
-/** The one of hers she had before the fight, by the uid of its card: it stays in there until she is beaten. */
+/** The one of hers she had before the fight, by the uid of its card, or less than 0 for one that is no card in the deck: its number on the floor, with a minus. */
 const FIRST_HELD = "own.first";
-/** The card of this key is in her mouth as the fight opens, where she has one: it lies in no pile of hers. */
-export function heldAtFirst(es: EncSim, s: FallState, key: string, by: Who): void {
+/**
+ * The card of this key is held as the fight opens, where she has one: it lies in no pile of hers. `always`: where her deck
+ * has none, the hunter holds one that is no card, since the story says it does.
+ */
+export function heldAtFirst(es: EncSim, s: FallState, key: string, by: Who, always = false): void {
   const uid = [...es.enc.piles.unseen, ...es.enc.piles.window].find((c) => cardByUid(es, c)?.key === key);
   const card = uid === undefined ? null : cardByUid(es, uid);
-  if (uid === undefined || card === null) return;
+  if (uid === undefined || card === null) {
+    if (!always) return;
+    const own = faceAt(cardOf(es.game, key)!, 0).body!;
+    s.flags[FIRST_HELD] = -s.nextId;
+    (s.mouth ??= []).push(newBody(s.nextId, key, 0, null, own.power, own.toughness));
+    s.nextId += 1;
+    return;
+  }
   const body = faceAt(card.data, card.tier).body!;
   (s.mouth ??= []).push(newBody(s.nextId, card.key, card.tier, uid, body.power, body.toughness));
   s.nextId += 1;
@@ -294,12 +315,18 @@ function swallowsSunk(es: EncSim, s: FallState, f: Follower, cause: Cause): void
   happen(es, s, { what: "leaves", n: f.growth, ...own }, { body: f });
 }
 /** Those that come out as her light does: all but the one she had before the fight. */
-export const willSwimOut = (s: FallState): readonly Follower[] => (s.mouth ?? []).filter((f) => f.card === null || f.card !== s.flags[FIRST_HELD]);
+export const willSwimOut = (s: FallState): readonly Follower[] => (s.mouth ?? []).filter((f) => (f.card ?? -f.id) !== s.flags[FIRST_HELD]);
 /** Her light is out: all who struck her join again, in the order they went in, unhurt and with all they had grown. */
 export function swimOut(es: EncSim, s: FallState, by: Who): void {
   const out = willSwimOut(s);
   tell(es, s, FALL_EV.lightOut, out.length, { who: by, cause: ruleCause("own") });
   for (const f of out) letGo(es, s, f);
+}
+/** She lets go of the one she had before the fight: it joins, whole. */
+export function letsGoFirst(es: EncSim, s: FallState, by: Who, n: number): void {
+  const f = (s.mouth ?? []).find((x) => (x.card ?? -x.id) === s.flags[FIRST_HELD]);
+  tell(es, s, FALL_EV.letsGo, n, { who: by, cause: ruleCause("own") });
+  if (f !== undefined) letGo(es, s, f);
 }
 /** The hunter `by` lets go of the biggest it holds, of two the same the first it swallowed. */
 export function frees(es: EncSim, s: FallState, by: Who): void {
@@ -355,6 +382,8 @@ export const SAVES = "savenext";
 
 /** The flag of a follower that joined for this turn alone, by its id (Firefly Squid). */
 export const RAISED = "turn.raised ";
+/** Whether it leaves as this turn of hers ends, before the hunt strikes: a copy in the ink on its last turn, or one that joined for this turn alone. */
+export const lastTurn = (es: EncSim, s: FallState, f: Follower): boolean => (f.until !== null && f.until <= es.enc.turn) || s.flags[`${RAISED}${f.id}`] === 1;
 /** Those that joined for this turn alone sink, one after another. */
 export function sinkRaised(es: EncSim, s: FallState, cause: Cause): void {
   for (const f of [...s.followers]) if (s.flags[`${RAISED}${f.id}`] === 1) oneThing(es, s, () => sink(es, s, f, cause));
@@ -467,12 +496,6 @@ function firstToGo(es: EncSim, s: FallState): Follower | null {
   const by = [...s.followers].sort((a, b) => a.joined - b.joined).map((f) => ({ f, key: f.key, size: sizeOf(es, s, f) }));
   return by.reduce<(typeof by)[number] | null>((first, x) => (first === null || goesBefore(x, first) ? x : first), null)?.f ?? null;
 }
-/** Who would sink to make room if one more joined a floor as it stands now; "new" is the newcomer itself, null while there is room. */
-export function whoGoes(es: EncSim, s: FallState, joining: { readonly key: string; readonly size: number }): Follower | "new" | null {
-  if (s.followers.length < floorNow(es, s)) return null;
-  const f = firstToGo(es, s);
-  return f === null || goesBefore(joining, { key: f.key, size: sizeOf(es, s, f) }) ? "new" : f;
-}
 
 // ---- guests, copies and kin that change sides ---------------------------------------------------------------------------
 
@@ -488,11 +511,13 @@ function aboard(s: FallState, host: Follower, f: Follower): void {
   without(s.followers, f);
   host.guests.push(f, ...f.guests);
   host.damage += f.damage;
+  if (f.holes !== undefined) host.holes = (host.holes ?? 0) + f.holes;
   host.stung += f.stung;
   host.more += f.more;
   host.clear ||= f.clear;
   host.wake ||= f.wake;
   Object.assign(f, { guests: [], damage: 0, stung: 0, more: 0 });
+  delete f.holes;
 }
 /** Several become one: one place, all their bodies, all they do. */
 export function fuse(es: EncSim, s: FallState, all: readonly Follower[], cause: Cause): void {

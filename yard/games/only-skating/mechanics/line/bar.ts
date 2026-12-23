@@ -15,6 +15,7 @@ import { debtTuning } from "../debt/tuning.ts";
 import { blessingWorks } from "../state.ts";
 import type { Bar, BarRead, BlessingId, CardLine, GodTrick, Kind, LineState, LineTuning, TimesPart } from "../types.ts";
 import { GOD_TRICK_OF, KINDS, barSize, emptyBar, kindsOn, leadOf } from "../types.ts";
+import { saysNo } from "./boards.ts";
 import { isPlain, symbolsAt } from "./data.ts";
 import { standing } from "./effects.ts";
 import { partDid } from "./parts.ts";
@@ -59,6 +60,7 @@ export function printOf(es: EncSim, s: LineState, d: CardLine, tier: number): Ba
   const t = lineTuning(es.game);
   const out = symbolsHere(es, s, d, tier);
   if (barSize(out) === 0) return out;
+  if (saysNo(s, kindHere(es, s, d, tier))) return emptyBar();
   if (out.spin > 0) out.spin += s.windUps;
   // 2026-12-20, LN663 (T5 r7 finding 3): the owner's Bell-Metal Bearings, built as given: the second trick of a kind she
   // plays in a turn puts a third of that kind on the bar, for any kind. Before it, the first spin trick each turn had one
@@ -114,10 +116,13 @@ export function spinTimes(t: LineTuning, spin: number, spinSpot: boolean): numbe
   return spin < t.seven20 ? 1 + c.step * spin : c.at720 + c.past * (spin - t.seven20);
 }
 
+/** What a kind's first trick on the bar brings beside itself as a landing counts it: Grip Tape Halo's one, or nothing. */
+export const withFirst = (es: EncSim): number => (holds(es, "grip_tape_halo") ? lineTuning(es.game).parts.halo : 0);
+
 /** The bar as a landing counts it: under Grip Tape Halo each kind on it is one more. Decay, Grip and what a card counts read the bar itself. */
 export function barLanded(es: EncSim, bar: BarRead): BarRead {
-  if (!holds(es, "grip_tape_halo")) return bar;
-  const more = lineTuning(es.game).parts.halo;
+  const more = withFirst(es);
+  if (more === 0) return bar;
   return Object.fromEntries(KINDS.map((k) => [k, bar[k] > 0 ? bar[k] + more : 0])) as Bar;
 }
 
@@ -186,6 +191,9 @@ export function decayOf(es: EncSim, s: LineState): { readonly takes: Bar; readon
   }
   return { takes, flipsSpent };
 }
+
+/** What a bar has most of, the first of those it has as many of. */
+export const mostOn = (bar: BarRead): Kind => KINDS.reduce((a, k) => (bar[k] > bar[a] ? k : a));
 
 /** Applies a decay `decayOf` gave. */
 export function applyDecay(s: LineState, d: { readonly takes: Bar; readonly flipsSpent: number }): void {

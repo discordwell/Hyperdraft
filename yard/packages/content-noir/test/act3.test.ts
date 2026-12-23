@@ -54,7 +54,7 @@ describe("the Ball (story v2 C8): Serve the papers, served on Ashworth", () => {
 
   // Task item 2 and the split's rulings 5 and 7 (the look, "He is alive again"): the built Ball stood the person Hale at
   // the lectern under his name. Now nobody named Hale stands in it; Ashworth is at the lectern, his portrait beside him.
-  it("stands no one named Hale; Ashworth at the lectern is the step's subject and says both his lines as a person", () => {
+  it("stands no one named Hale; Ashworth at the lectern is the step's subject", () => {
     const named = peopleIn(ball).map((p) => content.people[p.who]!.name);
     expect(named.filter((n) => /\bHale\b/.test(n))).toEqual([]);
     expect(peopleIn(ball).some((p) => p.who === "hale")).toBe(false);
@@ -70,8 +70,6 @@ describe("the Ball (story v2 C8): Serve the papers, served on Ashworth", () => {
     expect(typeof lectern === "number" ? lectern : lectern.x).toBeGreaterThanOrEqual(0.77 + 0.1);
     const serve = ball.beats[0]!.steps[0]!;
     expect(serve.subject).toEqual({ person: "ashworth" });
-    expect(ball.opening).toEqual({ who: { by: "person", person: "ashworth" }, says: "Ambrose Hale gave his whole life to this city." });
-    expect(serve.line).toEqual({ who: { by: "person", person: "ashworth" }, says: "Thank you, Mr. Sloane. I'll read every word." });
     // Beat 2 opens on the wordless panel, with nobody at the lectern: he has gone into the glass.
     const dark = ball.beats[1]!;
     expect([dark.panel, dark.line, peopleAt(ball, 1).map((p) => p.who)]).toEqual(["panel.ball", undefined, ["hale_crepe"]]);
@@ -80,7 +78,7 @@ describe("the Ball (story v2 C8): Serve the papers, served on Ashworth", () => {
 
   it("turns the way out into Back away from the mirror as the papers are served, and brings the glass's wave", () => {
     const serve = ball.beats[0]!.steps[0]!;
-    expect(printed(serve.onFill)).toEqual([{ op: "call" }, { op: "rewriteStep", step: { step: "key", key: "out_the_side_door" }, to: { name: "Back away from the mirror", goals: [{ goal: "symbols", accepts: ["book"], count: 3 }], onFill: [], startProgress: [] } }]);
+    expect(printed(serve.onFill)).toEqual([{ op: "call" }, { op: "rewriteStep", step: { step: "key", key: "out_the_side_door" }, to: { name: "Back away from the mirror", goals: [{ goal: "symbols", accepts: ["book"], count: 2 }], onFill: [], startProgress: [] } }]);
   });
 });
 
@@ -109,8 +107,7 @@ describe("Ashworth's Mirrors (story v2 C9): Graves at the door", () => {
   const mirrors = caseOf("ashworths_mirrors");
   const graves = content.enemies["graves" as never]!;
 
-  it("Graves waits in the hall, says the opening, and is the step to defeat", () => {
-    expect(mirrors.opening?.who).toEqual({ by: "enemy", enemy: "graves" });
+  it("Graves waits in the hall, and is the step to defeat", () => {
     expect(mirrors.waves[0]!.enemies.map((e) => e.enemy)).toEqual(["graves"]);
     expect(mirrors.waves[0]!.waits).toBeDefined();
     const defeat = caseSteps(mirrors).find((s) => s.key === "defeat_graves")!;

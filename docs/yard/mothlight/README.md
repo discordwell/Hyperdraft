@@ -47,14 +47,14 @@ An act is a chart of nine rows and then its beacon. Every way on is seen from th
 | --- | --- |
 | Fight | Gold and a card. |
 | Hard fight | More gold, and one of two relics. An act has two or three; a way meets one or two. |
-| Cove | Rest, or upgrade a card. Before that a warm bed heals as much as a rest for 3 gold a health, once (`BED`). |
+| Cove | Rest, or upgrade a card. Before that a warm bed heals as much as a rest for 4 gold a health, once (`BED`). |
 | Shop | Five cards, three relics, and a fire that takes a card for a price it says once asked. |
 | Wreck | One of two relics, or gold. |
 | Dark water | One of 18 choices, six an act (`choices`), or an ambush: a fight that pays better, whose foes start with more Flame. That Flame does not add to what an answer left waiting for them: the greater of the two counts. You may always sail on past a choice; that gives nothing. |
 
 A lit lantern shows what is in the dark water: one row ahead, and one more for each fight in a row it has stayed lit. What it has once shown stays on the chart.
 
-A fight added to an act in `content/coasts.ts` is on the road without another word: the lighter half of an act's ordinary fights may stand anywhere, the heavier half from row 3. Each act has 17 ordinary fights and 3 hard ones. A chart holds about 14, and what the last run met is dealt last: with 17, a run meets 0.6 of its 13 ordinary fights again in the next one, and with 12 it met 3.7. Below about 12 a way can meet one fight twice (`mapFaults` in core says what a chart breaks; `test/road.test.ts` asks it of sixty).
+A fight added to an act in `content/coasts.ts` is on the road without another word: the lighter half of an act's ordinary fights may stand anywhere, the heavier half from row 3. Each act has 21 ordinary fights and 6 hard ones. A chart holds about 14, and what the last run met is dealt last: with 17 ordinary ones a run met 0.6 of its 13 again in the next, with 12 it met 3.7, and with 3 hard ones three guests of three met the same hard fight in both their runs. Below about 12 a way can meet one fight twice (`mapFaults` in core says what a chart breaks; `test/road.test.ts` asks it of sixty).
 
 A choice is data: two lines and its answers, each a list of `Change`s. The page, the text game and the test players all read what an answer does from that list, so an answer cannot do what it does not say. `worth` in `mechanics/road.ts` puts a rough price in health on each change; the answers of one choice should come out close. An answer cannot be given when its price cannot be paid, or when nothing in it would help; if only a part would do nothing, the rest is still given and the page leaves that part out.
 
@@ -66,9 +66,11 @@ The levers, in the order they move the win rate: `healAfterCase` and `bossHealMi
 
 The painted places are drawn once each into a canvas kept off the graphics card (`client/road/place.tsx`): Chrome lost whole layers of the larger drawings when it painted them there, and took thirty times as long.
 
-## Numbers on 2026-12-22
+## Numbers on 2026-12-23
 
-The searching test player (`t2`, runs from the `dev` seeds) on Hard, after the seven strongest cards were weakened: 7 of 80 won, 2 lost in Act 1, 40 in Act 2 and 31 in Act 3. Of the ordinary fights 16 in 100 are over before a foe has moved (29, 5 and 4 by act); they cost 0.8, 7.5 and 8.3 health. A player who also looks one turn ahead (`players`) won 9 of 30 on the same build. On Regular `t2` won 34 of 60, on a build of the same evening. These are bots' numbers: they compare two builds, and do not say how often a person wins. Three people who had never seen the game won four of six Hard runs on an earlier build of the evening, before those cards were weakened.
+The searching test player (`t2`, eighty runs from the `dev` seeds) on Hard, with five engines weaker and six hard fights an act: 7 of 80 won, 1 lost in Act 1, 34 in Act 2 and 38 in Act 3 (forty of them before the Verger stood in Act 2). Of the ordinary fights 10 in 100 are over before a foe has moved (16, 6 and 3 by act); they cost 1.6, 6.3 and 10.7 health. On Regular, a few hours earlier, it won 24 of 40, and 12 of the same 40 with the carried Flame switched off (`carry` in `WICK_TUNING`). These are bots' numbers: they compare two builds, and do not say how often a person wins. Three people who had never seen the game won three of six Hard runs that night, before the five engines were weakened, and lost each of the others by a point or two.
+
+Under a deal, on forty of the same starts: The Long Night 4 won, All to Ash 9 won and 10 lost in Act 1. Under Stolen Light a player that looks one turn ahead won 4 of 29 while the beacons' foes had the extra Flame too; they have had none since, because Act 1's beacon cost 24 health of 64 there and 8 without the deal.
 
 It walks past the dark water where it can (less than one choice an act) and meets three hard fights in two acts; a person may do otherwise. It gives some choices the same answer nearly every time (the net, the cat, the gap, the hermit), and upgrades at four coves of five, so its answers do not say which of a choice's answers is best. An answer that asks for 2 lights is seldom open to it while its lantern goes out after two fights of three (`least` in `content/road.ts`).
 
@@ -78,6 +80,6 @@ The chart says what each fight you can go to now strikes for on turn 1, read fro
 
 What makes a foe of a later act cost something, in the order it helped: its hits (`HARDER` in `content/foes.ts`, and `FIERCER` on Hard alone), Flame at the start while the lantern is dark, more where it stands alone (`DARK` in `content/coasts.ts`), and only then health (`more`). More health alone makes a fight longer and hardly dearer.
 
-A foe that stood alone fell to one long turn before it had moved, however much health it had: new players won a third to a half of the late fights so (22 December). So a room of Act 2 or 3 where one foe stands brings another once it has fallen (`then` in `content/coasts.ts`, `Room` in `mechanics/foes.ts`), behind Block for half its health, which stands until it has moved: without that, six new players felled nearly every one before it did. It makes no move on the turn it comes, and the rest of your hand can strike it. In a hard fight it strikes at once, as a boss's next shape does; nothing hurts it until your next hand, and the plate says what it strikes with before the first falls.
+A foe that stood alone fell to one long turn before it had moved, however much health it had: new players won a third to a half of the late fights so (22 December). So a room of Act 2 or 3 where one foe stands brings another once it has fallen (`then` in `content/coasts.ts`, `Room` in `mechanics/foes.ts`), behind Block for three quarters of its health, which stands until it has moved: without that, six new players felled nearly every one before it did. If you hold something back as the last foe falls, the next comes with no Block (`heldBack` in `mechanics/foes.ts`): exactly 1 energy, some cards in hand, or some Block, by who comes (`BARE` in `content/coasts.ts`). It makes no move on the turn it comes, and the rest of your hand can strike it. In a hard fight it strikes at once, as a boss's next shape does; nothing hurts it until your next hand, and the plate says what it strikes with before the first falls.
 
 The two bosses of Act 1 ask the same of a run. Against the decks that 60 runs on Hard brought to them, each took about 2.9 turns and 1.6 to 1.7 health. Against decks with only three cards found, played looking one card ahead, each took about 6 turns and 12 to 13 health.

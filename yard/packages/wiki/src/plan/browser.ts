@@ -90,6 +90,7 @@ function start(root: HTMLElement): void {
     root.querySelectorAll(".pl-row[aria-current]").forEach((r) => r.removeAttribute("aria-current"));
     row?.setAttribute("aria-current", "true");
     if (strip === null || p === null) return;
+    delete strip.dataset["old"];
     let at = 1; // The first point is what the run opens with.
     strip.replaceChildren(
       ...way.map((w, act) => {
@@ -115,9 +116,9 @@ function start(root: HTMLElement): void {
             const now = p[at + i]!;
             const was = p[at + i - 1]!;
             const li = document.createElement("li");
-            const mark = stops.get(standsAt(s).kind)?.as ?? "other";
+            const { kind } = standsAt(s);
             li.tabIndex = 0;
-            li.dataset["as"] = mark;
+            li.dataset["as"] = stops.get(kind)?.as ?? "other";
             const says = [`${plan.acts[act]!.name}, stop ${i + 1}: ${stopName(s)}`, `${said(now.free)} yours to take by now${now.free - was.free > 0.0005 ? `, ${said(now.free - was.free)} of it here` : ""}`, ...(now.seen - now.free > 0.0005 ? [`${said(now.seen)} seen, shops counted`] : [])];
             li.setAttribute("aria-label", says.join(". "));
             const col = document.createElement("span");
@@ -130,7 +131,7 @@ function start(root: HTMLElement): void {
             const m = document.createElementNS("http://www.w3.org/2000/svg", "svg");
             m.setAttribute("viewBox", "0 0 16 16");
             const use = document.createElementNS("http://www.w3.org/2000/svg", "use");
-            use.setAttribute("href", `#pl-m-${mark}`);
+            use.setAttribute("href", `#pl-m-${kind}`);
             m.append(use);
             li.append(col, m);
             const show = (): void => {
@@ -225,14 +226,24 @@ function start(root: HTMLElement): void {
   /** The way of this name through every act; an act that has none of that name is gone through the usual way. */
   const named = (name: string): Way => plan.acts.map((a) => [...(a.ways.find((w) => w.name === name) ?? a.ways[0])!.stops]);
 
+  let asked = 0;
   function go(next: Way): void {
     way = next;
     worked = new Map();
     past();
     keep();
     paintMap();
-    paintStrip();
-    paintLists();
+    if (strip !== null) strip.dataset["old"] = "";
+    // The ring goes to the stop he pressed before the chances of the new way are worked out, which holds the page while a
+    // plan that keeps places counts its runs. Regression (2026-12-23): Pelagic's map stood still for 0.6 seconds.
+    const mine = ++asked;
+    requestAnimationFrame(() =>
+      setTimeout(() => {
+        if (mine !== asked) return;
+        paintStrip();
+        paintLists();
+      }),
+    );
   }
   root.addEventListener("click", (e) => {
     const at = e.target as HTMLElement;

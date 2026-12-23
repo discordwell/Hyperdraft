@@ -3,7 +3,7 @@
 // fall's own functions and tables.
 
 import type { CardId, CaseTier, Game, MapStop, Mechanic, OfferPlace, RunState } from "../../../packages/core/src/index.ts";
-import { deckCards, initialRun, rewardCards, seed } from "../../../packages/core/src/index.ts";
+import { LAST_STOP, deckCards, initialRun, rewardCards, seed } from "../../../packages/core/src/index.ts";
 import { shareWords } from "../../../packages/wiki/src/plan/core.ts";
 import type { OwnPlan } from "../../../packages/wiki/src/plan/core.ts";
 import type { Held, Hidden, Pool } from "../../../packages/wiki/src/plan/plan.ts";
@@ -21,6 +21,7 @@ import { costWords, numberWord } from "../mechanics/fall/words.ts";
 import { fallRunOf } from "../mechanics/state.ts";
 import { COLOUR_WORD } from "../mechanics/types.ts";
 import type { Build, Colour, FightDeed } from "../mechanics/types.ts";
+import { marks } from "../skin/marks.ts";
 
 /** A run as it starts, its deck with this one card taken. */
 function startedWith(card: CardId | null): RunState {
@@ -82,7 +83,7 @@ const fightName = (key: string): string => game.content.cases[fightId(key)]!.nam
 /** What brings each piece that comes to the whale: a fight won, an Unknown's way, or the third act itself. */
 function kitFrom(): Record<string, string | { readonly hidden: string }> {
   const out: Record<string, string | { readonly hidden: string }> = { [idOf(KIT_FIXED)]: { hidden: "They come to the last fight by themselves." } };
-  for (const [fight, { piece, always }] of Object.entries(KIT_FINDS)) out[idOf(piece)] = { hidden: `Comes to the last fight once you have beaten ${fightName(fight)}${always ? "" : ", unless you have met him before"}.` };
+  for (const [fight, piece] of Object.entries(KIT_FINDS)) out[idOf(piece)] = { hidden: `Comes to the last fight once you have beaten ${fightName(fight)}.` };
   for (const [piece, ways] of Object.entries(UNKNOWN_WAYS))
     for (const w of ways) if (w.gain.get === "kit") out[idOf(w.gain.piece)] = { hidden: `An Unknown brings it to the last fight: ${titleOf(piece)}.` };
   for (const [piece, kit] of Object.entries(UNKNOWN_BRINGS)) out[idOf(kit)] = { hidden: `An Unknown brings them to the last fight: ${titleOf(piece)}.` };
@@ -158,6 +159,8 @@ export const own: OwnPlan = {
       hidden: game.content.acts.map(({ act }) => ({ title: `What an Unknown may be in Act ${act}, 1 in ${unknownPool(act).length} each`, lines: unknownPool(act).map((p) => unknownLine(act, p)) })),
     },
   },
+  // Each kind's mark as the slope draws it (client/grid.tsx `mapGlyphs`), for one sign to mean one thing.
+  signs: { ...Object.fromEntries(Object.values(STOP).map((kind) => [kind, marks[`stop-${kind}`]])), [LAST_STOP]: marks["stop-last"] },
   taken: "What an Unknown gives is not counted.",
   deal: {
     game: quick(),

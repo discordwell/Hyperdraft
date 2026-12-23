@@ -50,8 +50,12 @@ What a game adds, each only where its data cannot say it:
 | `plan.ts`, `own.fights` | What one fight gives that no other does, by the fight's id: a line after its foes, shut where they are |
 | `plan.ts`, `own.pays` | What a stop of a kind pays in an act beside the money core counts, as numbers from least to most: Delve!'s ore, by its metal. The page sums it beside the way he sets (`met.ts` `paidAlong`) |
 | `plan.ts`, `mayPay` of a stop | It may pay more than the numbers say, by what he does there: the sum of a way names it. An event has it by itself, and so has a prize with money among its things |
+| `plan.ts`, `own.stops`, `apart: true` | A stop of its own for a gift no other of its kind gives: `first: { apart: true, name: "First fight", offers }` for what the first fight alone pays. Without it the offers stand at every fight |
+| `plan.ts`, `own.signs` | The marks your map draws its stops by, on the page a run is planned from: `{ fight: "<path …/>", last: …, unknown: … }` by the map's own kinds, each the inside of an SVG 24 units square in `currentColor`. State all of them or none: the page never draws some of yours and some of its own |
 | `plan.ts`, a fold's `who` | Those behind the press by id and chance: the page gives each once, with a way to its page |
 | `index.ts`, `flagActs` | The act of a flag that gives away somebody met later, where the flag's own words name nobody |
+| `index.ts`, `readings` | For each sentence that says when a foe's own rule puts a move in, whether it says that move comes now, read from its words alone: the check plays fights and holds the two against each other. `"made"` where the foe has made that move already in the player's own turn |
+| the game's look, `sheet` | Rules of the game's own at the very end of the built pages' stylesheet (`WikiLook`, `src/site/look.ts`): its faces, what its page is made of, a frame |
 | `index.ts`, `lines.called` | When a foe makes a move only the fight sets: "While the fall is empty: ". One text, or a function of the foe and its move |
 
 ## Checks

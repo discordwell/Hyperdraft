@@ -244,6 +244,14 @@ const TRAIT_GLYPH: Readonly<Record<string, string>> = {
     '<path d="M11 1.2 H13 V4.2 H11 Z M3.2 4.6 L4.6 3.2 L6.8 5.4 L5.4 6.8 Z M20.8 4.6 L19.4 3.2 L17.2 5.4 L18.6 6.8 Z M1.2 11 H4.2 V13 H1.2 Z M19.8 11 H22.8 V13 H19.8 Z"/>',
   in_the_dark:
     '<path fill-rule="evenodd" d="M12 3 C7.6 3 4.6 6.2 4.6 10.2 C4.6 12.8 5.9 14.7 7.5 16.3 V18.4 H16.5 V16.3 C18.1 14.7 19.4 12.8 19.4 10.2 C19.4 6.2 16.4 3 12 3 Z M12 5.2 C15.2 5.2 17.2 7.4 17.2 10.2 C17.2 12.2 16 13.7 14.3 15.3 V16.2 H9.7 V15.3 C8 13.7 6.8 12.2 6.8 10.2 C6.8 7.4 8.8 5.2 12 5.2 Z M8 19.6 H16 V21.8 H8 Z"/>',
+  // A lamp on its post, its beam to one side, and the arrow that turns it.
+  turns_the_lamp:
+    '<path opacity="0.5" d="M10.6 6.2 L22.6 1.6 V12.4 L10.6 9.8 Z"/><path d="M4 4.4 H10 V11.6 H4 Z M5.8 12.6 H8.2 V21.8 H5.8 Z"/>' +
+    '<path d="M11.4 19.6 A7.4 7.4 0 0 0 19.4 15.4 L21.8 16.4 L20.4 11.4 L15.6 13.6 L17.2 14.4 A5.2 5.2 0 0 1 11.4 17.2 Z"/>',
+  // An open hand, and what drips from it.
+  wet_hands:
+    '<path d="M7.2 14.4 V5.4 a1.3 1.3 0 0 1 2.6 0 V10 h.6 V3.4 a1.3 1.3 0 0 1 2.6 0 V10 h.6 V4.4 a1.3 1.3 0 0 1 2.6 0 V10.6 h.6 V6.8 a1.3 1.3 0 0 1 2.6 0 V13 C19.4 16 17.4 17.6 13.6 17.6 C10.6 17.6 8.8 16.8 7.4 14.8 L4 10.6 C3.2 9.4 4.8 8 5.8 9 Z"/>' +
+    '<path d="M8.4 18.2 C9.6 20 9.8 20.6 9.8 21.2 a1.4 1.4 0 0 1 -2.8 0 C7 20.6 7.2 20 8.4 18.2 Z M15.6 18.6 C16.8 20.4 17 21 17 21.6 a1.4 1.4 0 0 1 -2.8 0 C14.2 21 14.4 20.4 15.6 18.6 Z"/>',
   // An eye struck out.
   cant_see_you:
     '<path fill-rule="evenodd" d="M12 5.4 C17 5.4 20.8 8.6 22.6 12 C20.8 15.4 17 18.6 12 18.6 C7 18.6 3.2 15.4 1.4 12 C3.2 8.6 7 5.4 12 5.4 Z M12 7.8 C8.6 7.8 5.8 9.8 4.2 12 C5.8 14.2 8.6 16.2 12 16.2 C15.4 16.2 18.2 14.2 19.8 12 C18.2 9.8 15.4 7.8 12 7.8 Z M12 9 a3 3 0 1 0 0 6 a3 3 0 1 0 0 -6 Z"/>' +
@@ -290,9 +298,16 @@ const TRAIT_GLYPH: Readonly<Record<string, string>> = {
   // A hat held over the heart.
   wont_go_first:
     '<path d="M6.4 13 L8 4.4 C8.2 3.4 9 2.8 10 3 L12 3.6 L14 3 C15 2.8 15.8 3.4 16 4.4 L17.6 13 Z"/><path d="M1.6 14.8 H22.4 C22.4 17.6 18 19.6 12 19.6 C6 19.6 1.6 17.6 1.6 14.8 Z"/>',
-  // A bottle on its side.
-  nobody_minds:
-    '<path fill-rule="evenodd" d="M1.8 10.2 H6.8 C8 10.2 8.6 7.6 11 7.6 H20 C21.4 7.6 22.2 8.4 22.2 9.8 V14.2 C22.2 15.6 21.4 16.4 20 16.4 H11 C8.6 16.4 8 13.8 6.8 13.8 H1.8 Z M13 9.8 V14.2 H19 V9.8 Z"/>',
+  // Something said, and not twice.
+  says_it_was_you: '<path fill-rule="evenodd" d="M2.4 2.6 H21.6 V15.8 H12.6 L7 21.8 V15.8 H2.4 Z M10.8 5 V10 H13.2 V5 Z M10.8 11.4 V13.6 H13.2 V11.4 Z"/>',
+  // A bowler.
+  hard_head: '<path d="M12 4 C7.2 4 4.8 7.4 4.8 12 V14 H19.2 V12 C19.2 7.4 16.8 4 12 4 Z M1.6 15.8 H22.4 C22.4 18 19 19.4 12 19.4 C5 19.4 1.6 18 1.6 15.8 Z"/>',
+  // A crate in its slings.
+  under_the_hook: '<path d="M11 1 H13 V6.4 L20 11 H4 L11 6.4 Z"/><path fill-rule="evenodd" d="M3.4 12.4 H20.6 V22 H3.4 Z M6.4 14.8 V19.6 H17.6 V14.8 Z"/>',
+  // A miner's cap, its lamp lit.
+  nells_man: '<path fill-rule="evenodd" d="M12 5 C6.6 5 3.6 8.8 3.6 13.6 V16 H20.4 V13.6 C20.4 8.8 17.4 5 12 5 Z M12 8.4 A3 3 0 1 1 12 14.4 A3 3 0 1 1 12 8.4 Z"/><path d="M1.8 17.6 H22.2 V20.4 H1.8 Z M11 .8 H13 V3.4 H11 Z M4.6 2.2 L6.2 1.2 L7.6 3.4 L6 4.4 Z M19.4 2.2 L17.8 1.2 L16.4 3.4 L18 4.4 Z"/>',
+  // A ballot going into its box.
+  votes_the_dead: '<path fill-rule="evenodd" d="M2.4 10.4 H21.6 V21.8 H2.4 Z M6.6 12.8 V15 H17.4 V12.8 Z"/><path d="M8 1.8 H16 V8.8 H8 Z"/>',
   // A bag with its handle, and a coin cut out of it.
   has_the_money:
     '<path fill-rule="evenodd" d="M8 6.6 V4.6 C8 3 9.2 2 10.6 2 H13.4 C14.8 2 16 3 16 4.6 V6.6 H20 C21.2 6.6 22 7.4 22 8.6 V19.6 C22 20.8 21.2 21.6 20 21.6 H4 C2.8 21.6 2 20.8 2 19.6 V8.6 C2 7.4 2.8 6.6 4 6.6 Z M10.2 6.6 H13.8 V4.2 H10.2 Z M12 9.8 A4.2 4.2 0 1 0 12 18.2 A4.2 4.2 0 1 0 12 9.8 Z"/>',

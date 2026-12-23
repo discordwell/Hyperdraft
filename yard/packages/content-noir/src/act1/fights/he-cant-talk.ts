@@ -1,5 +1,6 @@
 // He Can't Talk With His Jaw Broke (fights.md 10): bring Skeets Marsh down to where he talks, and stop. The biggest
-// number in your hand is the wrong one.
+// number in your hand is the wrong one. A pal of his walks in as your first turn ends, and with him there to hear it Skeets
+// says nothing.
 
 import type { Condition } from "@yard/core";
 import { caseId, enemyId, leadId } from "@yard/core";
@@ -25,16 +26,16 @@ export const heCantTalk: Fight = {
   case: {
     id: CASE, name: "He Can't Talk With His Jaw Broke", act: 1, tier: "normal", street: false,
     grows: GROWS,
-    mech: says(`He talks at ${LOW} health or less. He can't talk at none.`, `Leave him 1 to ${LOW} health`, {
+    mech: says(`He talks at ${LOW} health or less, with no pal of his there to hear it. He can't talk at none.`, `Alone, on 1 to ${LOW} health`, {
       rule: { id: "once_gone", who: SKEETS, step: TALKS, to: rewritten("Carry him out of there", [symbols(5, "boot", "key")]) },
     }),
     place: { plate: "bg/case/he_cant_talk", mirror: false, ways: [] },
-    opening: { who: { by: "enemy", enemy: SKEETS }, says: "Not the face. I drive with my face." },
+    opening: null,
     people: [],
     enemies: [slot(SKEETS)],
     waves: [wave([slot(GOON)], 2), wave([slot(MUGGER)], 5)],
     scene: { name: "The Boiler Room", pattern: null },
-    beats: [together(step(TALKS, "Get him talking", [symbols(8, "lips", "book"), deed(`Skeets Marsh left on 1 to ${LOW} health as your turn ends`, `1\u2013${LOW}`, { did: "leaves", enemy: SKEETS, atMost: LOW })], { at: 0.4, pose: "lips" }))],
+    beats: [together(step(TALKS, "Get him talking", [symbols(8, "lips", "book"), deed(`Skeets Marsh left alone, on 1 to ${LOW} health, as your turn ends`, `1\u2013${LOW}`, { did: "leaves", enemy: SKEETS, atMost: LOW, alone: true })], { at: 0.4, pose: "lips" }))],
     optional: null, rival: null, onClose: [], followUps: [],
     pays: [
       { when: [stands, onHisLast], says: "He talks, with 1 health left", gold: { min: 32, max: 40 }, card: true },
@@ -46,12 +47,12 @@ export const heCantTalk: Fight = {
     id: leadId("a1_he_cant_talk"), act: 1, kind: "pool", title: "He Can't Talk With His Jaw Broke",
     lifespan: 4, cold: { cold: "vanish" }, target: { kind: "case", case: CASE }, reads: [],
   },
-  card: { says: "Skeets Marsh drove the car that took her. He's hiding in our boiler room. He'll talk, if you leave him something to talk with.", by: "bust/housekeeper" },
+  card: { says: "Skeets Marsh drives the car that's been after your redhead. He's hiding in our boiler room.", by: "bust/housekeeper" },
   where: { district: "flats", spot: [0.1, 0.57] },
   close: {
     speaker: "bust/housekeeper", knows: ["laundry", "street"],
-    cracked: ["He talked. My girls could hear it over the mangles. A gray car, a blanket, and he never saw who paid."],
-    passed: ["You knocked it clean out of him. He's got a face like a dropped pie, and nobody's getting a word through it."],
+    cracked: ["It's a gray Packard, he says, and he never saw the man who pays him."],
+    passed: [],
     hands: {},
   },
   comes: { channel: "door", circles: ["laundry", "street"] },

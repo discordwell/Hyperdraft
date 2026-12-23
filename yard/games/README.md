@@ -7,7 +7,7 @@
 
 | File | What is in it |
 |---|---|
-| `own.md` | the game's one tension, and what it does its own way in place of the starter's counts. Written before the cards |
+| `own.md` | his message, whole; then the game's one tension, and what it does its own way in place of the starter's counts. Written before the cards |
 | `game.json` | its name, address and what the harness should know of it |
 | `content/index.ts` | cards, foes, fights, relics, statuses, the map, the economy, and the rule of its own |
 | `content/events.ts` | the stops where nobody fights: a choice, its price, what it gives |
@@ -73,14 +73,15 @@ help them:
 
 - the title begins a run at `data-control="new-regular"` and `"new-hard"`;
 - a control that takes an action says so, `data-action-key="<key>"`. What has none, a drag on a canvas, is taken by the page's hook;
-- the pack gives a door to its fight, `game.content.door` with `forecast` and `value` (`games/broadside/rules/fight-door.ts`). A player then looks an
+- the pack gives a door to its fight, `game.content.door` with `forecast` and `value` (`packages/run/src/fight-door.ts`). A player then looks an
   action ahead. With none, players pick at random and die in the first act;
 - its own two players are `pilots` in `players/run.ts`, `{ looks: (seed) => (s) => key, knows: (seed) => (s) => key }` (`loops/heads.ts`): one that
   chooses as a newcomer does, by looks, and one that knows what things are worth. Write both with the first table of the game's balance: the
-  first act is set by the first, the last by the second. The second walks the later acts here. A single `pilot()` is read as the second.
+  first act is set by the first, the last by the second. Both walk here, and what each won is said: he lies between them. Until a game on
+  `packages/run` has its own, that package lends it two. A single `pilot()` is read as the second.
 
 `pnpm play`, `sim:runs` and `gfx:hand` read core's rules and refuse it by name: it brings players of its own (`games/broadside/players/`).
-`node loops/own-walk.ts --game X` is its sixty runs alone, in half a minute.
+`node loops/own-walk.ts --game X` is these runs alone, in a minute or two.
 
 ## A run that outlives its build
 
@@ -99,7 +100,7 @@ opened, where a card, a relic or a fight ahead of it is gone, or where one of it
 | Command | What it does |
 |---|---|
 | `pnpm yard play --game X --live` | serves it, shows each save, and says a type error over the page |
-| `pnpm yard playable --game X` | plays it through in under a minute: sixty runs of the rules and one in a browser. Before every link. `--cards` plays each card by hand too, some minutes more, and holds a build in which a card leaves nobody a way on: before a build that has new cards or a new hand goes up |
+| `pnpm yard playable --game X` | plays it through: sixty runs of the rules and one in a browser. A minute or two for a new game, ten for a long one. Before every link. `--cards` plays each card by hand too, some minutes more, and holds a build in which a card leaves nobody a way on: before a build that has new cards or a new hand goes up. Under its verdict it advises, from a few runs read beside it: how often the strongest player wins, what waiting costs, whether a boss threatens, what of the pool a run shows, and which cards nobody takes; and what the page leaves out: a source the game takes from and does not credit, a table of sounds nobody hears, two acts with no scene between them, a word of ours in what a player reads |
 | `pnpm yard land --game X -m "what changed"` | commits and pushes the game's folder out of a checkout many hands write in, once a copy of it, joined with the newest of the branch, builds and plays: the types of every project the change reaches, tests, the sixty runs, one in a browser where a turn must still end after UNDO, and a picture of a late fight to look at. It names every file that goes, and what would break another game stops it. Nobody's open files are touched. `--path` takes more along, `--hold` leaves an unfinished part as the branch has it, `--quick` is types and build alone. A small game takes two minutes on a quiet machine and four on a busy one; one whose runs are long takes five to ten |
 | `pnpm yard met --game X` | which written lines and pictures no code uses, which people, scenes and endings came in no run, and which lines come seldom or in nearly every run, with no browser. It plays for two minutes, up to 300 runs, and says how many it managed: under 50 it names nothing as unmet, and `--seconds 900` gives a game with long fights more. `--unused` is the first part alone, in seconds. Every line stands in a file, with what became of it |
 | `pnpm yard alive --wait` | for a lead with builders at work, run in the background: it ends when one of them stands still behind a tool call that was lost, and names it. Without `--wait`: when each last wrote a line, what it waits for, and which messages it has not read |

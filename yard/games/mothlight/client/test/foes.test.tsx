@@ -46,12 +46,12 @@ it("gives every foe a body of its own that stands on the water, in its place, an
 
 it("shows on a foe's body what its rule asks of you", () => {
   const before: Readonly<Record<string, readonly [Tells, Tells]>> = {
-    "1_clam": [{ shut: 2 }, { shut: 0 }], "1_gull": [{ thief: 0 }, { thief: 1 }], "1_puff": [{ swells: 0 }, { swells: 9 }], "1_snuff": [{ light: 0 }, { light: 3 }], "1_master": [{ arms: 8 }, { arms: 3 }],
+    "1_clam": [{ shut: 2 }, { shut: 0 }], "1_gull": [{ thief: 0 }, { thief: 1 }], "1_puff": [{ swells: 0 }, { swells: 9 }], "1_snuff": [{ light: 0 }, { light: 3 }], "1_master": [{ arms: 8 }, { arms: 3 }], "1_wright": [{ block: 0 }, { block: 30 }],
     "2_wax": [{ light: 0 }, { light: 2 }], "2_leech": [{ light: 0 }, { light: 3 }], "2_beadle": [{ counts: 5 }, { counts: 2 }], "2_effigy": [{ asleep: 1 }, { asleep: 0 }],
-    "2_window": [{ health: 1 }, { health: 0.4 }], "2_bell": [{ swells: 0 }, { swells: 8 }], "2_organ": [{ counts: 5 }, { counts: 1 }],
+    "2_chorister": [{ company: 0 }, { company: 0, echoes: 10 }], "2_verger": [{ locks: 2 }, { locks: 0 }], "2_window": [{ health: 1 }, { health: 0.4 }], "2_bell": [{ swells: 0 }, { swells: 8 }], "2_organ": [{ counts: 5 }, { counts: 1 }],
     "2_pipe": [{ company: 2, nth: 0 }, { company: 0, nth: 0 }], "2_organist": [{ next0: 1 }, { next0: 0, next2: 1 }],
-    "3_angler": [{ light: 0 }, { light: 3 }], "3_gloam": [{ light: 0 }, { light: 2 }], "3_weight": [{ next0: 0, next1: 1 }, { next0: 0, next1: 1, stops: 1 }],
-    "3_lamprey": [{ fed: 0 }, { fed: 1 }], "3_dial": [{ next0: 1 }, { next0: 0, next1: 1 }], "3_mourner": [{ flame: 0 }, { flame: 4 }],
+    "3_angler": [{ flame: 0 }, { flame: 8 }], "3_gloam": [{ light: 0 }, { light: 2 }], "3_weight": [{ next0: 0, next1: 1 }, { next0: 0, next1: 1, stops: 1 }],
+    "3_lamprey": [{ fed: 0 }, { fed: 1 }], "3_dial": [{ next0: 1 }, { next0: 0, next1: 1 }], "3_mourner": [{ flame: 0 }, { flame: 4 }], "3_nautilus": [{ learns: 1 }, { learns: 2 }],
     "3_last": [{ light: 0 }, { light: 2 }], "3_light": [{ crust: 10 }, { crust: 9 }], "3_keeper": [{ health: 1 }, { health: 0.4 }], "3_lit": [{ light: 0 }, { light: 3 }],
   };
   for (const [name, [one, other]] of Object.entries(before)) {
@@ -62,6 +62,14 @@ it("shows on a foe's body what its rule asks of you", () => {
   // Struck, the spines come out.
   const reach = (hit: number) => { const foe = makeFoe("moth_3_urchin"); foe.animate(4, 0, hit); return new THREE.Box3().setFromObject(foe.root, true).getSize(new THREE.Vector3()).x; };
   expect(reach(1)).toBeGreaterThan(reach(0) * 1.15);
+});
+
+it("shows a foe that is down on its knees, and up again for its last move", () => {
+  const tall = (key: string, down: number, blow = 0) => { const foe = makeFoe(key); foe.animate(4, blow, 0, null, { down }); return new THREE.Box3().setFromObject(foe.root, true).max.y; };
+  for (const key of keys.filter((k) => game.content.enemies[k as EnemyId]!.name.match(/^(Gloam|The Mourner)$/))) {
+    expect(tall(key, 1), key).toBeLessThan(tall(key, 0) - 0.2);
+    expect(tall(key, 1, 1), key).toBeGreaterThan(tall(key, 1));
+  }
 });
 
 it("hangs the two harbour lamps on one chain, whole while either lunges, and lets it go when one stands alone", () => {

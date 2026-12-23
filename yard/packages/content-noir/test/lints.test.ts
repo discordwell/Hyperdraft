@@ -89,7 +89,9 @@ const LAST_WAVE_UNTIL_TUNED: Readonly<Record<string, string>> = Object.fromEntri
     "lint 25: rosa_hears_things: last wave 48 HP against the first's 76, and 16.0 a turn against 27.0",
     "lint 25: rosa_hears_things with special_police: last wave 70 HP against the first's 102, and 25.0 a turn against 30.7",
     "lint 25: rosa_hears_things with special_police, strike_broken: last wave 70 HP against the first's 102, and 25.0 a turn against 30.7",
-  ].map((x) => [x, "its first wave's swings can be answered"]),
+  ].map((x) => [x, "its first wave's swings can be answered"]).concat([
+    ["lint 25: the_dead_cart_act3: last wave 46 HP against the first's 79, and 19.0 a turn against 20.3", "one of the dead gets off the cart every turn besides"],
+  ]),
 );
 
 describe("lint 25: an ordinary case's last wave has at least the first wave's HP or hits harder", () => {
@@ -198,6 +200,15 @@ describe("an intent's how (ui-v2 D2, 2026-12-04): the screen draws the weapon on
     ...Object.values(content.enemies).flatMap((e) => e.pattern.actions.map((a) => [`${e.name}: ${a.name}`, a] as const)),
     ...cases.flatMap((c) => (c.scene.pattern?.actions ?? []).map((a) => [`${c.name}'s Scene: ${a.name}`, a] as const)),
   ];
+
+  // Over END TURN the short form of a case's odd rule has one line of about 230 px: past 31 letters it stood in the smallest
+  // letters on the page, or lost its end (a look at every fight, 2026-12-23).
+  it("every case's odd rule has a short form of 31 letters at most", () => {
+    const shorts = (o: unknown): string[] => (o === null || typeof o !== "object" ? [] : [...("short" in o && "line" in o && typeof o.short === "string" ? [o.short] : []), ...Object.values(o).flatMap(shorts)]);
+    const all = Object.values(content.cases).flatMap((c) => shorts(c).map((says) => ({ id: c.id, says })));
+    expect(all.length).toBeGreaterThan(90);
+    expect(all.filter((x) => x.says.length > 31)).toEqual([]);
+  });
 
   it("every enemy and Scene action that hits you says how, and beside a blow at another enemy no other action does", () => {
     expect(actions.length).toBeGreaterThan(40);

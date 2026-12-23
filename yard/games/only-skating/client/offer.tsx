@@ -30,13 +30,14 @@ import { debtPrice, priceWords } from "../mechanics/debt/price.ts";
 import { outWords } from "../mechanics/debt/observe.ts";
 import { debtTuning } from "../mechanics/debt/tuning.ts";
 import type { Way } from "../mechanics/feats.ts";
+import { featsOf } from "../mechanics/feats.ts";
 import type { BlessingId } from "../mechanics/types.ts";
 import { BLESSINGS, KINDS, emptyBar } from "../mechanics/types.ts";
 import { cardLineOf, symbolsAt } from "../mechanics/line/data.ts";
 import { useForm } from "../../../packages/shell/src/app/box.ts";
 import type { CloseUp } from "./closer.tsx";
 import { LookAt } from "./closer.tsx";
-import type { Answer, Gods, Kind, OfferProps } from "./shape.tsx";
+import type { Gods, Kind, OfferProps } from "./shape.tsx";
 import { ART, TERM, VALUE, godGlyph, kindGlyph, readHub } from "./shape.tsx";
 import { scrawl } from "./standins.tsx";
 
@@ -52,7 +53,24 @@ export const godName = (k: Kind): string => gods[k].name;
 export const DEBT_MEANS = "Its god's Bailiff walks into every fight until it is paid. Pay it while he stands and he fights for you from then on. Knock him out and he's gone till the next fight.";
 
 /** The deal in two lines, beside the gods' words until she has taken her first. */
-export const DEAL_RULE = ["Take one and it works at once, for good.", "Its god's Bailiff comes to every fight until you land what he wants. Then he fights for you."] as const;
+export const DEAL_RULE = ["What you take works at once, for good.", "Its god's Bailiff comes to every fight until you land what he wants. Then he fights for you."] as const;
+
+/** In the deal's place once she holds a gift: why the next one's Bailiff hits harder than the first one's did. */
+export const HELD_RULE = "The next Bailiff hits harder for each gift you hold.";
+/** With either, while three kinds in one line still pays (Act 1): that it pays one debt and no second (price.ts `EACH_ONCE`). */
+export const ONCE_RULE = "Three kinds in one line pays one debt, once.";
+
+/** From Act 2 on, where one feat pays every debt: that each debt wants its own (price.ts `ONE_EACH`). */
+export const TWICE_RULE = "Owe two, and you land it twice.";
+
+/** The lines said beside the offer: the deal until she has taken her first gift, then what the ones she holds change. */
+export function dealLines(g: Pick<Gods, "places" | "seen">, act: number): readonly string[] {
+  const once = !featsOf(act).includes("hatTrick") ? [TWICE_RULE] : g.seen.includes("hatTrick") ? [] : [ONCE_RULE];
+  return [...(g.places.every((x) => x.blessing === null) ? DEAL_RULE : [HELD_RULE]), ...once];
+}
+
+/** Said beside the gods' words while more blessings are shown than she has places for: the one she leaves goes as she takes the other. */
+export const ONE_OF_THEM = "Take one. That's all for this act.";
 
 /** Each debt she owes with what pays it now, by its god: "The Kick: land 4 flips in one line, or a flip and two other kinds."; or that it can't be paid while his Bailiff is out. */
 export const owedWords = (g: Pick<Gods, "owed">): string => g.owed.map((d) => (d.bailiff === "out" ? outWords(d.god) : `${capital(godName(d.god))}: ${lower(d.asks)}`)).join(" ");
@@ -71,21 +89,6 @@ export function deckTricks(o: Observation): Readonly<Record<Kind, number>> {
     for (const k of KINDS) out[k] += prints[k];
   }
   return out;
-}
-
-/** What the gods say as they offer, in an act (the bible's `gods/offer/act-<n>`), or null where the bible has no line. */
-export function godsLine(act: number): string | null {
-  return story.strings?.find((x) => x.path === `gods/offer/act-${act}`)?.text ?? null;
-}
-
-/**
- * What the gods say to the step just taken on their offer: a blessing taken is answered by its own god (the bible's
- * `gods/taken/<kind>`, since T2 r4; ask T2-gods-answer), the offer walked past by the act's (`gods/refused/act-<n>`);
- * null where the bible has no line.
- */
-export function godsAnswer(act: number, answer: Answer): string | null {
-  const path = answer.t === "taken" ? `gods/taken/${answer.god}` : `gods/refused/act-${act}`;
-  return story.strings?.find((x) => x.path === path)?.text ?? null;
 }
 
 /** The offer's blessings, each by its take key, in their own order; and Walk on's key where it is listed. */
@@ -107,10 +110,10 @@ const GAP = 12;
 const DRAWN_FROM = 600;
 
 /**
- * The gods' offer in its place on a page: the gods' line (`say`, from `godsLine`) over the blessings, each its own
- * control, Walk on apart. Nothing is drawn for an offer with no act legal in it.
+ * The gods' offer in its place on a page: who offers and the deal over the blessings, each its own control, Walk on
+ * apart. Nothing is drawn for an offer with no act legal in it.
  */
-export function Offer(props: OfferProps & { readonly say?: string | null; readonly walkApart?: boolean; readonly onLook: (key: string) => void }) {
+export function Offer(props: OfferProps & { readonly walkApart?: boolean; readonly onLook: (key: string) => void }) {
   const parts = offerParts(props.offer);
   const { blessings } = parts;
   // A phone's column draws Walk on apart, at its foot, where it is always in sight (`walkApart`; phone/pages.tsx).
@@ -119,20 +122,27 @@ export function Offer(props: OfferProps & { readonly say?: string | null; readon
   const r = props.rect;
   const row = r.w >= ROW_FROM;
   const drawn = row && (r.w - (walk === null ? 0 : WALK_W + 2 * GAP)) / Math.max(1, blessings.length) - GAP >= DRAWN_FROM;
+  const oneOf = blessings.length > 1 && props.gods.places.filter((x) => x.act === props.act && x.blessing === null).length === 1;
   const box: CSSProperties = { position: "absolute", left: r.x, top: r.y, width: r.w, height: r.h, display: "flex", flexDirection: "column", gap: 10, justifyContent: row ? "flex-end" : "flex-start" };
   return (
     <div data-region="offer" style={box}>
-      {props.say !== undefined && props.say !== null && (
-        <div style={{ display: "flex", alignItems: "center", gap: 28 }}>
-          <GodsSay line={props.say} />
-          {drawn && props.gods.places.every((x) => x.blessing === null) && (
-            <div data-deal-rule="" style={{ fontSize: "var(--fs-sm)", lineHeight: 1.35 }}>
-              <div>{DEAL_RULE[0]}</div>
-              <div>{DEAL_RULE[1]}</div>
-            </div>
-          )}
-        </div>
-      )}
+      <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: row ? 28 : 4 }}>
+        <span data-gods="" className="display" style={{ padding: "4px 10px", borderLeft: `var(--stroke) solid ${GODS_INK}`, fontSize: "var(--fs-md)", lineHeight: 1.35 }}>
+          {GODS_NAME}
+        </span>
+        {oneOf && (
+          <span data-one-of="" style={{ fontSize: row ? "var(--fs-md)" : "var(--fs-sm)" }}>
+            {ONE_OF_THEM}
+          </span>
+        )}
+        {drawn && (
+          <div data-deal-rule="" style={{ fontFamily: "var(--font-display)", letterSpacing: "var(--track-display)", fontSize: "var(--fs-sm)", lineHeight: 1.35 }}>
+            {dealLines(props.gods, props.act).map((x) => (
+              <div key={x}>{x}</div>
+            ))}
+          </div>
+        )}
+      </div>
       <div style={{ display: "flex", flexDirection: row ? "row" : "column", gap: GAP, alignItems: "stretch", minHeight: 0 }}>
         {blessings.map((g) => (
           <BlessingTile key={g.id} id={g.id} view={g.view} gods={props.gods} act={props.act} deck={props.deck} row={row} drawn={drawn} onLook={props.onLook} />
@@ -146,33 +156,6 @@ export function Offer(props: OfferProps & { readonly say?: string | null; readon
 /** Who says the offer: the story's name for the dark gods, with its capital. */
 const GODS_NAME = ((n: string) => `${n.charAt(0).toUpperCase()}${n.slice(1)}`)(story.cast.find((c) => c.id === "sellers")?.name ?? "the dark gods");
 
-/**
- * The gods' line, said from the dark: story words in their violet under who says them, in their lower case (the bible's
- * `gods/` strings), never a control. T7 r2 (first-timer 4): the line had no speaker, so the first offer came from no one
- * on the screen.
- */
-function GodsSay(props: { readonly line: string }) {
-  return (
-    <p data-words="story" data-gods-say="" style={{ margin: 0, padding: "4px 10px", borderLeft: `var(--stroke) solid ${GODS_INK}`, fontSize: "var(--fs-md)", lineHeight: 1.35 }}>
-      <span className="display" style={{ marginRight: 8 }}>
-        {GODS_NAME}
-      </span>
-      {/* In the gods' violet where the look gives an ink for their words that reads on the page (packet 7), else the page's. */}
-      <span style={{ fontStyle: "italic", color: GODS_SAY_INK }}>{props.line}</span>
-    </p>
-  );
-}
-
-/** The gods' answer alone in the middle of the offer's band, clear of the picture over it, once it is closed: a gift taken, or the offer walked past. */
-export function GodsAnswer(props: { readonly rect: { readonly x: number; readonly y: number; readonly w: number; readonly h: number }; readonly line: string }) {
-  const r = props.rect;
-  return (
-    <div data-region="offer" style={{ position: "absolute", left: r.x, top: r.y, width: r.w, height: r.h, display: "flex", flexDirection: "column", justifyContent: "center" }}>
-      <GodsSay line={props.line} />
-    </div>
-  );
-}
-
 /** A gift's own picture, held out in long hands from the dark (skin/giftshots.ts). */
 export const giftArt = (id: BlessingId): string => ART.part(`gift_${id}`);
 
@@ -182,9 +165,10 @@ const GIFT_PX = { row: 104, col: 46 } as const;
 /** What a blessing of the offer is and costs: its words, its god, and its debt's price. */
 function readBlessing(view: HubView, id: BlessingId, p: Pick<OfferProps, "gods" | "act">) {
   const def = blessingDef(id, debtTuning(game));
-  const price = debtPrice(game, def.god, p.act, p.gods.places.filter((x) => x.blessing !== null).length, p.gods.seen);
+  const held = p.gods.places.filter((x) => x.blessing !== null).length;
+  const price = debtPrice(game, def.god, p.act, held, p.gods.seen);
   const already = p.gods.owed.length;
-  return { def, gives: view.gives ?? def.says, price, words: `${priceWords(price)}${already === 0 ? "" : ` You owe ${already} already.`}` };
+  return { def, gives: view.gives ?? def.says, price, words: `${priceWords(price)}${held === 0 ? "" : ` ${HELD_RULE}`}${already === 0 ? "" : ` You owe ${already} already.`}` };
 }
 
 /** A god's mark and name, in the gods' ink. */
@@ -359,9 +343,9 @@ function PriceLabel(props: { readonly children: string }) {
 /** The feats that pay it, each in its symbols. */
 function Ways(props: { readonly ways: readonly Way[]; readonly god: Kind; readonly deck: OfferProps["deck"]; readonly wide: boolean; readonly least?: number }) {
   return (
-    <span className="row" style={{ gap: 6, alignItems: "center", flexWrap: "nowrap", flexShrink: 0, minWidth: props.least ?? 0 }}>
+    <span className="row" style={{ columnGap: 6, rowGap: 2, alignItems: "center", flexWrap: props.least === undefined ? "wrap" : "nowrap", flexShrink: 0, minWidth: props.least ?? 0 }}>
       {props.ways.map((w, i) => (
-        <span key={w.feat} className="row" style={{ gap: 6, alignItems: "center", flexWrap: "nowrap" }}>
+        <span key={w.feat} className="row" style={{ gap: 6, alignItems: "center", flexWrap: "nowrap", minWidth: 0 }}>
           {i > 0 && <span>or</span>}
           <WayDrawn way={w} god={props.god} deck={props.deck} px={priceAt(props.wide).px} wide={props.wide} />
         </span>
@@ -401,31 +385,42 @@ function Hers(props: { readonly yours: number; readonly god: Kind; readonly wide
 }
 
 /**
- * A feat in the kinds' own symbols: bright where her deck holds that many tricks of the kind, an outline's shade where
- * it does not, and struck through once the gods have seen it. In a narrow place a kind she has enough of is its number
- * alone, so four kinds and the Bailiff stand in one line.
+ * A feat in the kinds' own symbols, every one of them drawn whole, with how many of the kind her deck holds where that is
+ * too few; struck through once the gods have seen it. In a narrow place a kind she has enough of is its number alone, so
+ * four kinds and the Bailiff stand in one line.
+ * Regression (2026-12-23, a fresh player's first offer): the tricks her deck lacked were drawn faint, and four grinds of
+ * which she held two read as "land 2 grinds"; and at the last offer "3/4" read as three wanted of the four she had.
  */
 function WayDrawn(props: { readonly way: Way; readonly god: Kind; readonly deck: OfferProps["deck"]; readonly px: number; readonly wide: boolean }) {
   const { way, god, deck, px } = props;
   const order = [god, ...KINDS.filter((k) => k !== god)].filter((k) => way.needs[k] > 0);
-  const others = KINDS.filter((k) => k !== god && deck[k] > 0).length;
   const counted = order.reduce((n, k) => n + way.needs[k], way.others) > DRAWN_MOST;
-  const dim = (have: boolean): CSSProperties => (have ? {} : { opacity: 0.38 });
+  const few = props.wide && !way.seen ? order.filter((k) => deck[k] < way.needs[k]) : [];
   return (
-    <span data-way={way.feat} {...(way.seen ? { "data-seen": "true" } : {})} style={{ position: "relative", display: "inline-flex", alignItems: "center", gap: counted ? 7 : 2, ...(way.seen ? { opacity: 0.45 } : {}) }}>
+    <span data-way={way.feat} {...(way.seen ? { "data-seen": "true" } : {})} style={{ position: "relative", display: "inline-flex", flexWrap: "wrap", minWidth: 0, alignItems: "center", columnGap: counted ? 7 : 2, rowGap: 2, ...(way.seen ? { opacity: 0.45 } : {}) }}>
       {counted
         ? order.map((k) => (
             <span key={k} style={{ display: "inline-flex", alignItems: "center", gap: 1 }}>
+              <span>{way.needs[k]}</span>
               <Glyph name={kindGlyph(k)} size={px} />
-              <span>
-                {props.wide || deck[k] < way.needs[k] ? `${Math.min(deck[k], way.needs[k])}/${way.needs[k]}` : way.needs[k]}
-              </span>
             </span>
           ))
-        : order.flatMap((k) => Array.from({ length: way.needs[k] }, (_, i) => <Glyph key={`${k}${i}`} name={kindGlyph(k)} size={px} style={dim(deck[k] > i)} />))}
+        : order.flatMap((k) => Array.from({ length: way.needs[k] }, (_, i) => <Glyph key={`${k}${i}`} name={kindGlyph(k)} size={px} />))}
       {Array.from({ length: way.others }, (_, i) => (
-        <Glyph key={`other${i}`} name="otherkind" size={px} style={dim(others > i)} />
+        <Glyph key={`other${i}`} name="otherkind" size={px} />
       ))}
+      {few.length > 0 && (
+        <span data-have="" style={{ marginLeft: 4, display: "inline-flex", alignItems: "center", columnGap: 5 }}>
+          <span>(have</span>
+          {few.map((k, i) => (
+            <span key={k} style={{ display: "inline-flex", alignItems: "center", gap: 1 }}>
+              {deck[k]}
+              {order.length > 1 && <Glyph name={kindGlyph(k)} size={px - 4} />}
+              {i === few.length - 1 && ")"}
+            </span>
+          ))}
+        </span>
+      )}
       {way.seen && <span aria-hidden="true" style={{ position: "absolute", left: -2, right: -2, top: "50%", borderTop: "2px solid currentColor" }} />}
     </span>
   );

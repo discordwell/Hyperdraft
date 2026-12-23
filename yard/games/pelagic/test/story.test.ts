@@ -8,7 +8,9 @@ import { describe, expect, it } from "vitest";
 import { RULES, fromBible, linesOf, sampleRuns } from "../../../packages/lint/src/story/index.ts";
 import type { Scene } from "../../../packages/lint/src/story/types.ts";
 import type { Way } from "../bible/story.ts";
-import { chart, choices, story } from "../bible/story.ts";
+import { SECOND_BOSSES, chart, choices, story, storyOf } from "../bible/story.ts";
+import { FIGHT_SPECS } from "../content/fights.ts";
+import { FIGHTS } from "../content/keys.ts";
 
 const manifest = JSON.parse(readFileSync(new URL("../game.json", import.meta.url), "utf8")) as { readonly title: string; readonly hook?: string };
 const source = readFileSync(new URL("../bible/story.ts", import.meta.url), "utf8");
@@ -52,7 +54,7 @@ describe("the story's names", () => {
   });
 
   it("keys the cast by role, never by a person's name", () => {
-    const names = story.cast.flatMap((p) => wordsOf(p.name).filter((w) => !SMALL.has(w)));
+    const names = TOLD.flatMap(([, told]) => told.cast).flatMap((p) => wordsOf(p.name).filter((w) => !SMALL.has(w)));
     expect(allNames().filter((k) => wordsOf(k).some((w) => names.includes(w)))).toEqual([]);
   });
 
@@ -67,16 +69,28 @@ describe("the story's names", () => {
   });
 });
 
-describe("the story's checks", () => {
-  const read = fromBible(story);
+/** The story of each run there can be, by which of an act's two bosses it meets. */
+const TOLD = [[], ["boss-1b"], ["boss-2b"], ["boss-1b", "boss-2b"]].map((bosses) => [bosses.join(" and ") || "the first bosses", storyOf(bosses)] as const);
 
-  it("takes every default of the method", () => {
-    expect(Object.entries(story.method).filter(([, t]) => !t.taken).map(([d]) => d)).toEqual([]);
+describe("the story's checks", () => {
+  it("has another form for each act's other boss, who stands under its own name in every place the first one did", () => {
+    const others = FIGHTS.filter((f, i) => f.tier === "boss" && FIGHTS.findIndex((x) => x.tier === "boss" && x.act === f.act) !== i);
+    expect(SECOND_BOSSES).toEqual(others.map((f) => f.key));
+    for (const { key, act } of others) {
+      const told = JSON.stringify(storyOf([key]));
+      const [first, other] = [story, storyOf([key])].map((s) => s.cast.find((p) => p.id === `boss-${act}`)!.name) as [string, string];
+      expect([other, told.includes(first.split(" ").at(-1)!), told.includes(other)]).toEqual([FIGHT_SPECS[key as keyof typeof FIGHT_SPECS]!.name, false, true]);
+    }
   });
 
-  for (const rule of RULES)
-    it(`finds nothing under ${rule.id}`, () => {
-      const r = rule.read(read);
+  // Default 5 has everybody who comes back say something; the owner, 2026-12-23, wants a story that is seen and not said.
+  it("takes every default of the method but the one that has everybody speak", () => {
+    expect(Object.entries(story.method).filter(([, t]) => !t.taken).map(([d]) => d)).toEqual(["5"]);
+  });
+
+  for (const [who, told] of TOLD)
+    it.each(RULES.filter((r) => r.method !== "5").map((r) => [r.id, r] as const))(`${who}: finds nothing under %s`, (_id, rule) => {
+      const r = rule.read(fromBible(told));
       expect(r.read).toBe(true);
       if (r.read) expect(r.found.map((f) => `${f.code} ${f.path}: ${f.message}`)).toEqual([]);
     });

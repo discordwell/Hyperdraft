@@ -7,14 +7,18 @@
 // every game on it logs: a card leaving the hand to be played, and a fight or a run ending.
 
 import type { AudioBed, AudioSound, Beat, EventOf, GameAudio, GameShape } from "../game.ts";
-import type { SharedSound } from "./patches.ts";
+import type { Patch, SharedSound } from "./patches.ts";
 import { SHARED_PATCHES } from "./patches.ts";
 import { Synth, takeSeed } from "./synth.ts";
 
-/** The nine, drawn in the page: each take seeded as the audio report's renderer seeds it, so the page plays what the report measured. */
-export const SHARED_SOUNDS: Readonly<Record<SharedSound, AudioSound>> = Object.fromEntries(
-  Object.entries(SHARED_PATCHES).map(([id, p]): [string, AudioSound] => [id, { bus: "effects", variants: p.variants, ms: p.ms, level: p.level, draw: (ctx, variant) => p.draw(new Synth(ctx, takeSeed(id, variant))) }]),
-) as Record<SharedSound, AudioSound>;
+/** Patches as sounds drawn in the page: each take seeded as the audio report's renderer seeds it, so the page plays what the report measured. */
+export const soundsFrom = <K extends string>(patches: Readonly<Record<K, Patch>>): Readonly<Record<K, AudioSound>> =>
+  Object.fromEntries(
+    Object.entries<Patch>(patches).map(([id, p]): [string, AudioSound] => [id, { bus: "effects", variants: p.variants, ms: p.ms, level: p.level, draw: (ctx, variant) => p.draw(new Synth(ctx, takeSeed(id, variant))) }]),
+  ) as Record<K, AudioSound>;
+
+/** The nine. */
+export const SHARED_SOUNDS: Readonly<Record<SharedSound, AudioSound>> = soundsFrom(SHARED_PATCHES);
 
 /** The piles every game names alike in its card beats. Any other zone is the game's own place in play: a line, a car, a bench. */
 const PILES: ReadonlySet<string> = new Set(["draw", "discard", "exhausted", "deck"]);

@@ -25,7 +25,7 @@ export function fateOf(fall: FallView, out: Outcome | null): Fate | null {
   switch (own.word) {
     case "sword": {
       const breaks = told.find((t) => t.ev === FALL_EV.sword);
-      return { word: "sword", holder: own.holder === null ? null : FIG.follower(own.holder), gives: breaks?.who !== undefined && "f" in breaks.who ? { who: FIG.follower(breaks.who.f), n: breaks.n } : null };
+      return { word: "sword", holder: own.holder === null ? null : FIG.follower(own.holder.f), gives: breaks?.who !== undefined && "f" in breaks.who ? { who: FIG.follower(breaks.who.f), n: breaks.n } : null };
     }
     case "mouth":
       return { word: "mouth", inside: fall.mouth.map((x) => ({ id: x.id, art: figureOf("follower", x.kind), name: x.name, body: x.body, stays: x.stays })), enters: out?.enters ?? [], opens: told.some((t) => t.ev === FALL_EV.lightOut) };

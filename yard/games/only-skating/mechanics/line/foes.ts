@@ -35,6 +35,7 @@ import { HIT_FLAGS, KINDS, LINE, LINE_FOE_EVS } from "../types.ts";
 import { ofTheCall } from "./crowd.ts";
 import { cardLineOf, foeLineOf, symbolsAt } from "./data.ts";
 import { collect } from "./park.ts";
+import { holdsMark } from "./spot-verbs.ts";
 
 // ---- the foes' statuses ------------------------------------------------------------------------------------------------
 
@@ -192,7 +193,7 @@ export const lineEnemyOp: { readonly apply: (es: EncSim, s: LineState, ev: strin
         net(es, s, k, by);
         return;
       case "fee":
-        if (riding(s)) takeCoin(es, k, (took) => `${foeName(es, by)} charges ${took} coin for the ride.`);
+        if (riding(s) && holdsMark(s, "licence") === 0) takeCoin(es, k, (took) => `${foeName(es, by)} charges ${took} coin for the ride.`);
         return;
       case "sand":
         if (k === 0) return;
@@ -554,10 +555,13 @@ function letGo(es: EncSim, s: LineState): void {
   emitMech(es, LINE, FOE_EV.freed, freed.length, () => `${freed.length === 1 ? "The card it took goes" : `The ${freed.length} cards it took go`} back to your discard pile.`);
 }
 
+/** How much harder a hit sworn to her debts is now (hit word `oath`). */
+export const oathsNow = (es: EncSim): number => OATH_PER * debtsOwed(es).length;
+
 /** The Lantern Men's and the Oathless's size from the gods' state: each foe carrying the word wears its size. */
 function sizeFromGods(es: EncSim): void {
   const lanterns = LANTERN_PER * blessingsHeld(es).length;
-  const oaths = OATH_PER * debtsOwed(es).length;
+  const oaths = oathsNow(es);
   for (const e of es.enc.enemies) {
     const words = hitWordsOf(es.game, e.enemy);
     if (words.has("lantern")) {

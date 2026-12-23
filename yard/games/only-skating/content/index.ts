@@ -6,9 +6,10 @@
 //
 // It imports the engine by path, not by package name: the game's folder is not a workspace package.
 
-import type { ActDef, CardDef, Content, Economy, Game, JunkCardDef, Mechanic, StatusTable, Words } from "../../../packages/core/src/index.ts";
-import { cardId, indexById } from "../../../packages/core/src/index.ts";
+import type { ActDef, CardDef, Content, Economy, Game, JunkCardDef, Mechanic, NamedTuning, StatusTable, Words } from "../../../packages/core/src/index.ts";
+import { cardId, indexById, withDeals } from "../../../packages/core/src/index.ts";
 import { rules } from "../../../packages/mechanics/src/index.ts";
+import { boards } from "../deals/index.ts";
 import { DUES_STATUS, SIGN_HERE_DEF } from "../mechanics/debt/fight.ts";
 import { debt } from "../mechanics/debt/index.ts";
 import { DEBT_TUNING } from "../mechanics/debt/tuning.ts";
@@ -25,7 +26,7 @@ import { bailiffDefs } from "./gods.ts";
 import { INTRO } from "./intro.ts";
 import type { CardKey } from "./keys.ts";
 import { STARTER, card } from "./keys.ts";
-import { MAP, PEOPLE, SEAM_HEAL, SEAM_SCENES, healsInto } from "./map.ts";
+import { AT_THE_STASH, MAP, PEOPLE, SEAM_HEAL, SEAM_SCENES, healsInto } from "./map.ts";
 import { act4 } from "./park.ts";
 import { RELICS, RUN_PARTS } from "./parts.ts";
 
@@ -92,10 +93,11 @@ const economy: Economy = {
   relicPrice: { common: 200, uncommon: 300, rare: 400 },
   // 75, and 25 more each time (2.11).
   removal: { base: 75, step: 25 },
+  deck: "changes",
   // LN538 (2026-12-19): the cart holds more than a fight's three, and other things: ten cards at a hard fight's odds, five
   // a fight could offer, three that Wheels has fixed already and two sold only here (`SHOP_ONLY`), one of the ten at half
   // price, and three parts. It stays open until she leaves it.
-  fence: { cards: 10, relics: 3, ownRelics: 1, halfPrice: 1, shopOnly: 2, fixed: 3, fixedMarkup: 5000, odds: "elite", stays: "open" },
+  fence: { cards: 10, relics: 3, ownRelics: 1, halfPrice: 1, shopOnly: 2, fixed: 3, fixedMarkup: 5000, odds: "elite", stays: "open", removal: "one" },
   // 2.11: a fight's three cards at common 60, uncommon 37 and rare 3 in a hundred; a hard fight's at 50, 40 and 10.
   offerOdds: { normal: { common: 6000, uncommon: 3700, rare: 300 }, elite: { common: 5000, uncommon: 4000, rare: 1000 } },
   rarePity: { start: 0, perCommon: 0 },
@@ -172,7 +174,7 @@ const content: Content = {
   // The run's first selection (LN545, 2026-12-19, built as given: "the first selection should have 3 random artifacts,
   // pick 1"; LN551): at the stash under the rail, after the first fight, three board parts drawn by the run's seed, one
   // taken or all left. The gods' first offer of two stands beside it (the debt's `hub` at Act 1's stash).
-  firstChoice: { at: "firstFight", relics: FIRST_PARTS, drawRelics: 3 },
+  firstChoice: { at: "firstFight", relics: FIRST_PARTS, drawRelics: 3, scene: AT_THE_STASH },
   // A part passed by is gone for the act, and no run opens on the last one's three.
   offersRelics: "fresh",
   // A day with one way on and nothing else goes straight on (core content.ts `oneWay`; `content.board-ways`).
@@ -224,9 +226,12 @@ const words: Partial<Words> = {
 /** A module typed on its own state, as the engine holds every module: its state is JSON to the engine (core mechanic.ts). */
 const held = (m: unknown): Mechanic => m as Mechanic;
 
+/** The game on her own board: every other tuning of it is a board Wheels lends out (`deals/`). */
+const AS_IT_IS: NamedTuning = { name: "as-it-is", title: "Your own board", about: "The run on your own board.", sets: {} };
+
 /**
  * The game, as the manifest's `pack.export` names it: the pack, the chassis's goals and operations, the line and the debt.
  * It changes several times a day while somebody is in the middle of a run, so a run saved by any earlier build goes on
  * where this one can still show it (`anyBuild`; client/engine.tsx `migrateSave`).
  */
-export const game: Game = { content, anyBuild: true, rules: { ...rules, mechanics: { defining: held(line), risk: held(debt) } }, statuses: STATUSES, words, deckKinds: DECK_KINDS };
+export const game: Game = { content, tunings: withDeals({ base: content, list: [AS_IT_IS] }, boards(content)), anyBuild: true, rules: { ...rules, mechanics: { defining: held(line), risk: held(debt) } }, statuses: STATUSES, words, deckKinds: DECK_KINDS };

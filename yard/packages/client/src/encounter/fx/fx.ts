@@ -340,9 +340,13 @@ export class EncounterFx {
         return;
       }
       case "taken": {
-        const [from, to] = [this.locate(`[data-hand-uid="${req.uid}"]`), this.locate(`[data-enemy-uid="${req.by}"]`)];
-        if (from === null || to === null) return;
-        this.items.push({ kind: "card", id: this.id("taken"), uid: req.uid, face: this.faceOf(req.uid), keys: [{ t: t0, r: from }, { t: t0 + dur, r: around(center(to), from.w * 0.4, from.h * 0.4) }], until: t0 + dur, mini: false });
+        const [from, pile, to] = [this.locate(`[data-hand-uid="${req.uid}"]`), this.locate("[data-pile=draw]"), this.locate(`[data-enemy-uid="${req.by}"]`)];
+        if (to === null || (from === null && pile === null)) return;
+        // Out of the draw pile it comes up to its size halfway, to be read, and is as small in his hand as one from yours.
+        const keys = from !== null
+          ? [{ t: t0, r: from }, { t: t0 + dur, r: around(center(to), from.w * 0.4, from.h * 0.4) }]
+          : [{ t: t0, r: around(center(pile!), 60, 84) }, { t: t0 + dur / 2, r: around({ x: (center(pile!).x + center(to).x) / 2, y: center(to).y }, 150, 210) }, { t: t0 + dur, r: around(center(to), 60, 84) }];
+        this.items.push({ kind: "card", id: this.id("taken"), uid: req.uid, face: this.faceOf(req.uid), keys, until: t0 + dur, mini: false });
         return;
       }
       case "back": {
@@ -473,7 +477,14 @@ export class EncounterFx {
       case "pop": {
         const at = this.locate(req.target);
         if (at === null) return;
-        this.items.push({ kind: "pop", id: this.id("pop"), text: req.text, at: { x: at.x + at.w / 2, y: at.y + (req.dir === "up" ? at.h * 0.3 : 0) }, from: t0, until: t0 + Math.max(dur, 420), dir: req.dir });
+        this.items.push({ kind: "pop", id: this.id("pop"), text: req.text, at: { x: at.x + at.w / 2, y: at.y + (req.dir === "up" ? at.h * 0.3 : 0) }, from: t0, until: t0 + Math.max(dur, req.hold ?? 420), dir: req.dir });
+        return;
+      }
+      case "junk": {
+        const card = this.store.game.content.cards[req.card];
+        const at = card?.type === "junk" ? this.locate("[data-region=player-plate]") : null;
+        if (card === undefined || at === null) return;
+        this.items.push({ kind: "pop", id: this.id("pop"), text: `+ ${card.name.toUpperCase()}`, at: { x: at.x + at.w / 2, y: at.y + at.h * 0.3 }, from: t0, until: t0 + 1200, dir: "up" });
         return;
       }
       case "light": {

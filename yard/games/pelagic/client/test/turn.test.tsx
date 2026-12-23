@@ -273,13 +273,27 @@ describe("a draft's order", () => {
 
   // A guard would else stand before a strike nobody makes, once the one whose blow wakes the Seal is called back.
   it("takes the guard back with the strike it stood before, where the hunter's strikes hang on her orders", () => {
-    const w = new Water({ hunt: "a2-seal", floor: ["grouper", "rockfish"] });
+    const w = new Water({ hunt: "a2-seal", floor: ["grouper^1", "rockfish"] });
     (w.es.enc as { enemies: unknown[] }).enemies = w.es.enc.enemies.filter((e) => e.enemy.startsWith("hunter"));
     const [a, b] = w.s.followers.map((f) => f.id) as [number, number];
     const lanes = (d: FallPayload) => outcomeOf(w.state, d)!.strikes.map((x) => x.ref);
     const strikes = ordered(w.state, { orders: [], spend: [] }, a, { kind: "s" });
     const guarded = ordered(w.state, strikes, b, { kind: "g", guards: "h" });
     const back = ordered(w.state, guarded, a, { kind: "w" });
-    expect([lanes(strikes), orderOf(guarded, b), lanes(back), orderOf(back, b)]).toEqual([["h", "h2"], { kind: "g", guards: "h" }, [], { kind: "w" }]);
+    expect([lanes(strikes)[0], orderOf(guarded, b), lanes(back), orderOf(back, b)]).toEqual(["h", { kind: "g", guards: "h" }, [], { kind: "w" }]);
+  });
+
+  // Regression (Carmine risen, played by mouse, 2026-12-23): of three strikes only the first, which would kill her, had its number; the two behind it lay there as if they did not come.
+  it("every strike is told on a turn that kills her, those behind the one she dies of too", () => {
+    const w = new Water({ hunt: "boss-3", floor: ["grouper^9"] });
+    const lanes = (hp: number) => {
+      w.state.run.hp = hp;
+      const o = outcomeOf(w.state, { orders: [], spend: [] })!;
+      return [o.after.hp, o.strikes.map((x) => [x.ref, x.comes, x.lands, x.reaches])];
+    };
+    const [left, whole] = lanes(60);
+    expect(left).toBeGreaterThan(0);
+    expect((whole as unknown[]).length).toBeGreaterThan(1);
+    expect(lanes(1)).toEqual([0, whole]);
   });
 });

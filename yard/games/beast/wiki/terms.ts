@@ -20,7 +20,7 @@ import { kindId } from "../mechanics/cage/cards.ts";
 import { FIELD_NAME } from "../mechanics/cage/field-words.ts";
 import { statusNames } from "../mechanics/cage/rules.ts";
 import type { CageCardEv, TrophyKey } from "../mechanics/types.ts";
-import { acts, actsNamed, bagFree, bossHeals, bossPays, bossesBefore, cage, cellOf, dare, dareSizes, doorPrice, hardCard, hardNerve, hardPays, listedAnd, numberWord, readMakes, restHeals, storesOffer } from "./pack.ts";
+import { acts, actsNamed, bagFree, bossHeals, bossPays, bossesBefore, cage, cellOf, dare, dareSizes, doorPrice, hardCard, hardNerve, hardPays, listedAnd, makersOf, numberWord, readMakes, restHeals, storesOffer } from "./pack.ts";
 import { QUESTIONS } from "./questions.ts";
 
 const GAME = "beast";
@@ -196,7 +196,9 @@ export const CARD_WORDS: Readonly<Record<CageCardEv, Says>> = {
   blockByCreep: { makes: [T.block], reads: [T.creeped] },
   copyCreep: { makes: [T.creeped], reads: [T.creeped] },
   contagion: { later: [T.creeped], reads: [T.creeped] },
-  creepOnDoor: { later: [T.creeped] },
+  creepGrows: { later: [T.creeped], reads: [T.creeped] },
+  creepGrowsNow: { makes: [T.creeped], later: [T.creeped], reads: [T.creeped] },
+  creepLeft: { later: [T.creeped], reads: [T.creeped] },
   doubleTick: { later: [T.fright], reads: [T.creeped] },
   creepLooseByNoise: { makes: [T.creeped], reads: [T.noise] },
   barsOnOwnRun: { makes: [T.bars], reads: [T.push] },
@@ -481,7 +483,7 @@ const MOMENTS: readonly { readonly ref: Ref; readonly terms: readonly TermId[]; 
       ["poker_chip", [T.bars], "a dare is taken"],
       ["pleaser", [T.hype], "a dare is taken"],
       ["double", [T.hype], "Hype is gained with 10 or more held"],
-      ["name_tags", [T.guest], "Everybody Back In frightens a thing into the cage"],
+      ["name_tags", [T.guest], "a thing runs in after another in the same turn"],
       ["must_go", [T.used], "a card is used up"],
       ["gift_bag", [T.block], "a card is used up"],
       ["gaffer", [T.bars], "a card is used up"],
@@ -674,7 +676,7 @@ export const terms: GameTerms = {
       short: "The open cage in the room. A thing runs into it the moment its Fright reaches its nerve.",
       page: [
         "A thing runs into the cage the moment its Fright reaches its nerve, after the card that did it.",
-        "Some things make another wait, or wait themselves. A thing that waits stays out at its nerve, more Fright on it is panic, and it runs in the moment it's let go.",
+        "Some things make another wait, or wait themselves. A thing that waits stays out at its nerve and runs in the moment it's let go. More Fright on it is panic, unless it waits until tomorrow.",
         "Some go along with another as it runs in, whatever their Fright, and it says so on them.",
         "No card can aim at a thing in the cage.",
         "As your turn ends, the door shuts on everything in the cage if your bars cover their push. If the bars are short, you hold the door or the cage bursts.",
@@ -736,7 +738,7 @@ export const terms: GameTerms = {
       name: FIELD_NAME,
       kind: "term",
       forms: ["antimemetic fields?"],
-      short: "While the thing that has it is on the board, cards you play discard a random card from your hand. It ends when that thing is shut in.",
+      short: "While the thing that has it is on the board, each card you play (every second one, with the Grey Man) discards a random card from your hand. It ends when that thing is shut in.",
       page: [
         "An antimemetic field shows on the thing that has it, and says how often it takes a card: every card you play, or every second card you play in a turn, as the Grey Man's does.",
         "While that thing is on the board, each such card discards a random card from your hand once it is done.",
@@ -898,7 +900,7 @@ export const terms: GameTerms = {
       kind: "term",
       forms: ["Special Guests?"],
       short: "In the cage it counts 1 more head for each, at its door, in its cell and in a dare.",
-      page: ["Plus One makes a thing a Special Guest: in the cage it counts 1 more head for each."],
+      page: [`${listedAnd(makersOf("Special Guest"))} make a thing a Special Guest: in the cage it counts 1 more head for each.`],
       rules: [],
     }),
     // 2026-12-22 (the cards round): the one word for what stays on a thing and shows on its line, and for nothing else.
@@ -1109,7 +1111,7 @@ export const terms: GameTerms = {
       forms: ["Bonus", "bonus", "Bonuses", "bonuses"],
       short: "An extra thing to do in a room, for a small reward.",
       page: [
-        "A thumbs up beside you in a fight means the room has a bonus. Its words say what to do and what it pays: a little health, a little prize money, one more card to pick, or the name of a fight ahead. Some ask for the room's prize money in return.",
+        "A thumbs up beside you in a fight means the room has a bonus. Its words say what to do and what it pays: a little health, a little prize money, a second card from the same choice, or the name of a fight ahead. Some ask for the room's prize money in return.",
         "Missing a bonus costs nothing.",
       ],
       rules: [],

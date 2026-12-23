@@ -38,6 +38,7 @@ import type { Frame } from "../shared/layout/screens.ts";
 import { WIDE } from "../shared/layout/screens.ts";
 import { RUN_PHONE, phoneRewardFaceScale, phoneRewardOverflows, phoneTextFloor } from "../shared/layout/run-phone.ts";
 import { caseNamed } from "./Calendar.tsx";
+import { Draft } from "./Draft.tsx";
 import { LeadCard } from "./LeadCard.tsx";
 
 /** The portrait at the head of a case's receipt, by the case's name: an elite's or a boss's (the story's `head`), or null. */
@@ -297,6 +298,7 @@ export function Reward(props: { readonly frame: Frame }) {
   const obs = snap.shown;
   if (obs === null || obs.screen.view !== "reward") return null;
   const choice = obs.screen.choice;
+  if (choice.choice !== "thing" && choice.draft !== undefined) return <Draft key={`${choice.choice}.${choice.draft.after}`} obs={obs} choice={choice} after={choice.draft.after} frame={props.frame} />;
   const r = snap.receipt;
   const act = obs.run.act;
   const taken = new Set<string>();
@@ -309,10 +311,13 @@ export function Reward(props: { readonly frame: Frame }) {
   const faceK = phone ? phoneRewardFaceScale(props.frame.size, n) : rewardFaceScale(props.frame.size.w, n);
   const floor = phone ? phoneTextFloor(faceK) : undefined;
   const scrolls = phone && phoneRewardOverflows(props.frame.size, n, faceK);
+  const leads = choice.choice === "thing" && choice.options[0]?.gives === "lead";
+  // Three leads want a phone's whole width; the case's pay stood beside the choices before this one.
+  const receipt = phone && leads ? null : obs.screen.from !== undefined ? <Giver from={obs.screen.from} act={act} /> : r !== null && <Receipt r={r} act={act} relics={obs.run.relics} />;
   return (
     <RunScreen region="reward" room={snap.room === null ? undefined : { art: snap.room, act }}>
       <div className="reward-grid">
-        <div className="reward-receipt">{obs.screen.from !== undefined ? <Giver from={obs.screen.from} act={act} /> : r !== null && <Receipt r={r} act={act} relics={obs.run.relics} />}</div>
+        <div className="reward-receipt">{receipt}</div>
         <div className="col" style={{ gap: 18, minHeight: 0, alignItems: "center", justifyContent: "center" }}>
           {choice.choice === "card" && choice.picks !== undefined && (
             <div className="display enc-line" data-picks={choice.picks} style={{ fontSize: "var(--fs-lg)" }}>
@@ -321,7 +326,7 @@ export function Reward(props: { readonly frame: Frame }) {
           )}
           {choice.choice === "thing" && (
             <div className="display enc-line" style={{ fontSize: "var(--fs-lg)" }}>
-              {choice.options[0]?.gives === "lead" ? "WHICH LEAD COMES NEXT?" : "TAKE ONE"}
+              {leads ? "WHICH LEAD COMES NEXT?" : "TAKE ONE"}
             </div>
           )}
           <div data-region="options" data-choice={choice.choice} className="row" style={{ maxWidth: "100%", gap: phone ? RUN_PHONE.offerGap : OFFER_GAP, alignItems: choice.choice === "card" ? "flex-start" : "stretch", justifyContent: scrolls ? "flex-start" : "center", flexWrap: "nowrap", ["--face-k" as string]: faceK, ...(scrolls ? { overflowX: "auto", alignSelf: "stretch" } : {}) }}>

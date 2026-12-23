@@ -7,6 +7,8 @@ import { observe } from "../../../packages/core/src/index.ts";
 import { game as pack } from "../content/index.ts";
 import type { FallView } from "../mechanics/fall/observe.ts";
 import { endAhead } from "../mechanics/fall/observe.ts";
+import { costNow } from "../mechanics/fall/mana.ts";
+import { wholeCost } from "../mechanics/fall/data.ts";
 import { FALL } from "../mechanics/types.ts";
 import { endTurn, fallIn, packWith, read } from "./helpers/fight.ts";
 import type { TestHunt } from "./helpers/hunt.ts";
@@ -54,7 +56,7 @@ describe("who will eat, before it eats", () => {
       const x = stage(h, { hp, floor: [{ power: 3, toughness: 3 }] });
       return [endAhead(read(h, x), "1:s")!.ends, endAhead(read(h, x), "")!.ends, lines(h, x).find((l) => l.startsWith("If you end the turn"))];
     };
-    expect(at(30, 3)).toEqual(["victory", null, "If you end the turn on the orders shown: you win."]);
+    expect(at(30, 3)).toEqual(["victory", null, 'If you end the turn as the first "End turn" below says: you win.']);
     expect(at(4, 30).slice(0, 2)).toEqual(["loss", "loss"]);
   });
 
@@ -69,8 +71,8 @@ describe("who will eat, before it eats", () => {
   it("stands on the screen for the orders the game proposes, in the player's words, and tells him to do nothing", () => {
     const v = view(g, s);
     expect(ahead(v.proposed!)).toMatchObject({ eats: v.eats, left: v.fallAfter, reaches: v.reaches, ends: v.ends, stings: v.stings });
-    const line = lines(g, s).find((l) => l.startsWith("If you end the turn on the orders shown"))!;
-    for (const e of v.eats) expect(line).toContain(e.n === 0 ? "there will be no food left for it" : `${e.name} ${e.foe} will eat ${e.n} food and be ${e.body!.power}/${e.body!.toughness}`);
+    const line = lines(g, s).find((l) => l.startsWith("If you end the turn as the first"))!;
+    for (const e of v.eats) expect(line).toContain(e.n === 0 ? "will find no food" : `${e.name} ${e.foe} will eat ${e.n} food and be ${e.body!.power}/${e.body!.toughness}`);
     expect(line).not.toMatch(/should|could|before it|so that/);
   });
 });
@@ -128,4 +130,15 @@ describe("a card in her hand", () => {
       expect(view(one.game, one.state).hand[0]!.aims.followers, card).toEqual([]);
     }
   });
+});
+
+// Three fights by hand (2026-12-23): the Wreckfish said it would rise to cost 3, and rose to cost 2, the Pulley's 1 left out.
+it("a follower says what it will cost once it has risen, all that changes it counted", () => {
+  const w = new Water({ floor: ["lanternfish", "nautilus"], keepsakes: ["brass-pulley"] });
+  const said = (key: string): number => view(w.game, w.state).followers.find((f) => f.id === w.follower(key).id)!.rise!.costs;
+  for (const key of ["nautilus", "lanternfish"]) {
+    const [before, card] = [said(key), w.follower(key).card!];
+    w.rise(key);
+    expect(wholeCost(costNow(w.es, w.s, card)), key).toBe(before);
+  }
 });

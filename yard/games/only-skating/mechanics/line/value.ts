@@ -40,6 +40,7 @@ import { PART_ROWS, partKey } from "./parts.ts";
 import { receiverOf, velvetOf } from "./park.ts";
 import { landable } from "./payload.ts";
 import { closingHit, fallTakes, lineKeepsBlock, rideTakes } from "./ride.ts";
+import { spotWorth } from "./spots.ts";
 import { lineTuning } from "./tuning.ts";
 
 /** The leaf's price of a point of a foe's health (packages/sim/src/eval.ts `EVAL_WEIGHTS.enemyHp`). */
@@ -123,7 +124,7 @@ const waiting = (es: EncSim): readonly { readonly enemy: EnemyId; readonly hp: n
 
 /** The health that is still to be got back up with, by the foes standing and by those of the rooms to come: owed from the first turn, so meeting one of them costs nothing. */
 const toRise = (es: EncSim, s: LineState): number =>
-  es.enc.enemies.reduce((n, e) => n + (e.hp > 0 ? getsUpWith(es, s, e) : 0), 0) + waiting(es).reduce((n, e) => n + secondPart(es.game, e.enemy, e.hp), 0);
+  es.enc.enemies.reduce((n, e) => n + (e.hp > 0 ? getsUpWith(es, s, e) : 0), 0) + waiting(es).reduce((n, e) => n + secondPart(es.game, es.run.act, e.enemy, e.hp), 0);
 
 /** The health of the foes still to come: those a cleared room brings in, the one in Velvet, and the second part of each that gets back up. */
 const toCome = (es: EncSim, s: LineState): number => inVelvet(es) + toRise(es, s) + waiting(es).reduce((n, e) => n + e.hp, 0);
@@ -229,6 +230,7 @@ export function lineValue(es: EncSim, s: LineState, runWorth?: number): number {
   // What waits for the wipe-out her next turn starts with, and the coin her cards took.
   if (due.wipeOut) v += FOE_HP * es.enc.piles.habits.reduce((n, uid) => n + saysAt(es, uid, "wipeOut", pricesOf(t)), 0);
   v += takenOut(es, s);
+  v += COIN_HP * spotWorth(es, s);
   v += callWorth(es, s, handFresh);
   // A landing on her at 1 brings it out, and reads as no loss: without this a player who can live there rides for ever.
   v -= FOE_HP * inVelvet(es);
@@ -242,7 +244,7 @@ const saysAt = (es: EncSim, uid: CardUid, on: Moment, p: Prices): number => clau
 
 /** What `value` is at a won leaf (core `wonValue`): what her cards took of the run's coin; the line ends with the fight and carries nothing else out. */
 export function lineWonValue(es: EncSim, s: LineState): number {
-  return takenOut(es, s);
+  return takenOut(es, s) + COIN_HP * spotWorth(es, s);
 }
 
 /** The fights a run still has before it from the middle of each act, which a card taken out of the deck would have been in: six or seven an act, and none after the last park. */

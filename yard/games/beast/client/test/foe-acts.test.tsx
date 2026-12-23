@@ -156,6 +156,12 @@ describe("how a thing stands while its rule holds it so", () => {
     expect(after.map(on)).toEqual([0, 1, 2, 3, 0]);
   });
 
+  it("has SCP-106's arm in the wall while he is behind a card, and out of it once he is caught", () => {
+    const f = foeFight(["scp_106"], ["surprise", "duck"]);
+    const on = (g: FoeFight) => unstanced(drawn(g)[0]!.art)[1].includes("in_wall");
+    expect([f, playIn(f, 1), playIn(f, 0, 0)].map(on)).toEqual([true, true, false]);
+  });
+
   // Regression (2026-12-22): off 1:1 its dial went to and fro between 1:1 and Fine, so on Rough it still pointed at the
   // one setting its rule is about.
   it("has SCP-914's dial at the setting of its next move", () => {
@@ -254,7 +260,7 @@ describe("how a thing stands while its rule holds it so", () => {
         f.root.traverse((x) => void (x.name === "shut" && out.push(x.visible)));
         return out;
       };
-      const EYELESS = ["shoes", "tapper", "typewriter", "storm_arm"];
+      const EYELESS = ["shoes", "tapper", "typewriter", "storm_arm", "specimen", "copy", "crawler", "chair", "head", "white"];
       for (const [id, room] of rooms) {
         const arts = drawn(room).map((x) => unstanced(x.art)[0]);
         for (const [i, key] of room.keys.entries()) {

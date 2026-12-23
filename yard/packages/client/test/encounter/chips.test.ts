@@ -8,7 +8,7 @@
 
 import { describe, expect, it } from "vitest";
 import type { EncounterView, GameState, IntentView } from "@yard/core";
-import { actionId, endTurnPlan, enemyId, observe, parseSpendPayload } from "@yard/core";
+import { actionId, cardId, endTurnPlan, enemyId, observe, parseSpendPayload } from "@yard/core";
 import { noir, wiki } from "@yard/content-noir";
 
 const glossaryShaken = wiki.terms.find((t) => t.id === "shaken")!.short;
@@ -66,6 +66,17 @@ describe("an intent's chips", () => {
     expect(punch[0]!.tip.math).toContain("your Exposed 2 by then (50% more)");
     // A Pickpocket ducking: slate, the shield and its Block, no harm.
     expect(chipsOf(e, "Pickpocket").map(look)).toEqual([{ family: "self", sym: "shield", times: null, n: "6", riders: [], byThen: null, faces: [] }]);
+  });
+
+  it("shows a card the blow brings only if it gets through as landing, or struck out while your Block stops it", () => {
+    const palm = { part: "junk", card: cardId("chalked_palm"), name: "Chalked Palm", to: "discard", through: true } as const;
+    const hit = { part: "hit", how: "fist", hits: 1, perHit: 13, byThen: [] } as const;
+    const chalk = { action: actionId("chalk"), name: "Chalk Your Palm", text: "", hesitate: false, nothing: null };
+    const e = elite();
+    const ctx = { actor: e.enemies[0]!.statuses, you: e.statuses, meter: null, steps: [] };
+    const junk = (i: Partial<IntentView>) => intentChips({ ...chalk, parts: [hit], ...i }, ctx).filter((c) => c.sym === "junk").map((c) => [c.nothing, c.tip.line]);
+    expect(junk({ parts: [hit, palm] })).toEqual([[false, "If the blow gets through your Block, a Chalked Palm goes into your discard pile. It can't be played or spent."]]);
+    expect(junk({ stopped: [palm] })).toEqual([[true, "Your Block stops the blow, so no Chalked Palm goes into your discard pile."]]);
   });
 
   // The words build's cold look (2026-12-09): the hit's math said Shaken was "25% less" while Shaken's own tooltip, the
@@ -200,9 +211,9 @@ describe("the plates", () => {
     const peacoat = e.enemies.find((x) => x.name === "The Peacoat")!;
     expect(tagsWith(markup, { "data-enemy-uid": String(peacoat.uid) })[0]).toContain('data-tip="The Peacoat"');
     expect(tagsWith(markup, { "data-enemy-block": String(peacoat.block) })).toHaveLength(peacoat.block > 0 ? 1 : 0);
-    // Augie's plate: the heart tag and the hatch for what the enemy turn takes past Block.
-    expect(tagsWith(markup, { "data-heart-tag": String(e.incoming.afterBlock) })).toHaveLength(1);
-    expect(tagsWith(markup, { "data-hp-loss": String(e.incoming.afterBlock) })).toHaveLength(1);
+    // Augie's plate: the heart tag and the hatch for the health ending the turn takes.
+    expect(tagsWith(markup, { "data-heart-tag": String(e.incoming.lost) })).toHaveLength(1);
+    expect(tagsWith(markup, { "data-hp-loss": String(e.incoming.lost) })).toHaveLength(1);
   });
 
   // The words build (BUILD-WORDS W9, 2026-12-09): the person's name shows under the face the first time a profile meets

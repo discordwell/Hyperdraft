@@ -15,7 +15,7 @@ const CASE = caseId("four_pieces_of_a_letter");
 const moves = action("move_along", "Move Along", [attack(9)], "fist");
 const page = { ...face(0, [], ["unplayable"]), held: [] };
 const cards: readonly CardDef[] = [
-  { id: TORN_PAGE, name: "Torn Page", rarity: "special", archetype: "neutral", type: "skill", symbols: ["book", "book"], base: page, upgraded: page },
+  { id: TORN_PAGE, name: "Torn Page", rarity: "special", archetype: "neutral", type: "skill", symbols: ["book", "book"], oneForm: true, base: page, upgraded: page },
 ];
 
 export const fourPieces: Fight = {
@@ -30,11 +30,11 @@ export const fourPieces: Fight = {
   case: {
     id: CASE, name: "Four Pieces of a Letter", act: 1, tier: "normal", street: false,
     grows: GROWS,
-    mech: says("Four Torn Pages are in your deck, 2 books each. Every turn he burns the card on top of your draw pile.", "He burns your top card every turn", { rule: { id: "burns", who: POPS } }),
+    mech: says("Four Torn Pages are in your deck, 2 books each. Every turn he burns the card on top of your draw pile.", "He burns your top card", { rule: { id: "burns", who: POPS } }),
     shuffledIn: [TORN_PAGE, TORN_PAGE, TORN_PAGE, TORN_PAGE],
     faceUp: 1,
     place: { plate: "bg/district/lantern_row", mirror: false, ways: [] },
-    opening: { who: { by: "enemy", enemy: POPS }, says: "Trash is trash, mister. It all goes in." },
+    opening: null,
     people: [],
     enemies: [slot(POPS), slot(HASKETT)],
     waves: [],
@@ -47,12 +47,11 @@ export const fourPieces: Fight = {
     id: leadId("a1_four_pieces_of_a_letter"), act: 1, kind: "pool", title: "Four Pieces of a Letter",
     lifespan: 3, cold: { cold: "vanish" }, target: { kind: "case", case: CASE }, reads: [],
   },
-  card: { says: "The redhead wrote a letter in the Bellweather's lobby, and tore it in four. The ash cans go in the stove tonight.", by: "bust/night_man" },
+  card: { says: "The redhead tore up a letter in our lobby. The ash cans go in the stove tonight.", by: "bust/night_man" },
   where: { district: "lantern_row", spot: [0.44, 0.63] },
   close: {
-    speaker: "bust/night_man", knows: ["lantern", "house"],
-    cracked: ["You read it right there in the alley? What did she say?"],
-    passed: ["Nobody left to feed the stove, so you had the light to read it by. What did she say?"],
+    speaker: "augie", knows: ["lantern", "house"],
+    cracked: ["It was to her mother. \"If a man in gray gloves comes, don't let him in.\""],
     hands: {},
   },
   comes: { channel: "phone", circles: ["lantern", "house"] },

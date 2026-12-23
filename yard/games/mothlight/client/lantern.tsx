@@ -99,11 +99,11 @@ export function LanternStake({ lantern, wick, would }: { readonly lantern: Lante
 /** The first hand of a fight begun in the dark is a card short (`dark` in mechanics/wick.ts): so until a card is played. */
 export const lostToDark = (enc: { readonly turn: number }, wick: WickView | null): boolean => enc.turn === 1 && wick?.dark === true && wick.played === 0;
 
-/** The empty place it leaves at the end of the hand. */
-export function LostCard({ rect, small = false }: { readonly rect: { readonly x: number; readonly y: number; readonly w: number; readonly h: number }; readonly small?: boolean }) {
+/** The empty place it leaves at the end of the hand. `over`: how many lie under it in a hand that is a fan, as they lie over each other. */
+export function LostCard({ rect, over, small = false }: { readonly rect: { readonly x: number; readonly y: number; readonly w: number; readonly h: number }; readonly over?: number; readonly small?: boolean }) {
   const tip = useTip({ title: "Your lantern is dark", line: darkRule });
   return (
-    <div {...tip} data-region="lost-to-dark" className="display" style={{ position: "absolute", left: rect.x, top: rect.y, width: rect.w, height: rect.h, boxSizing: "border-box", display: "grid", placeContent: "center", justifyItems: "center", gap: 8, border: "2px dashed var(--line)", borderRadius: 10, color: "var(--line)", fontSize: small ? 12 : 16, lineHeight: 1.2, textAlign: "center", opacity: 0.75 }}>
+    <div {...tip} data-region="lost-to-dark" className="display" style={{ position: "absolute", left: rect.x, top: rect.y, width: rect.w, height: rect.h, boxSizing: "border-box", display: "grid", placeContent: "center", justifyItems: "center", gap: 8, border: "2px dashed var(--line)", borderRadius: 10, color: "var(--line)", fontSize: small ? 12 : 16, lineHeight: 1.2, textAlign: "center", ...(over === undefined ? { opacity: 0.75 } : { zIndex: over, background: "var(--ink)" }) }}>
       <Glyph name="lantern-out" size={small ? 22 : 34} />
       <span>Lost to the dark</span>
     </div>
@@ -159,11 +159,11 @@ function Moths({ lit }: { readonly lit: number }) {
 type Said = { readonly title: string; readonly line: string };
 
 /** What the reward's page says the fight did to it, and what that brings in the next one. */
-function after({ lit, last, gave = 0, healed = 0 }: Lantern, act: number): Said | null {
+function after({ lit, last, gave = 0, healed = 0 }: Lantern, act: number, short: boolean): Said | null {
   if (last === null) return null;
   if (last === "given") return { title: "The beacon took your lights", line: `+${gave} max health. One stays lit` };
   if (last === "lit" || (last === "kept" && lit > 0)) return { title: lit === 1 && last === "lit" ? "Your lantern is lit" : "Still lit", line: `+${flameOf(lit)} Flame next fight` };
-  return { title: last === "out" ? "Your lantern went out" : "Your lantern is dark", line: healed > 0 ? `Its light healed you ${healed}` : act > 1 ? darkShort : "Win with exactly 1 energy left to light it" };
+  return { title: last === "out" ? "Your lantern went out" : "Your lantern is dark", line: healed > 0 ? `Its light healed you ${healed}` : act > 1 ? darkShort(short) : "Win with exactly 1 energy left to light it" };
 }
 
 /** The run's own lantern as it stands now. `told`: over a reward, with what the last fight did to it. */
@@ -171,7 +171,7 @@ export function LanternStand({ o, told = false }: { readonly o: MothObs; readonl
   const { lantern } = o;
   const own = o.run.relics.find((r) => lanternArt[r.relic] !== undefined)?.relic ?? null;
   const lit = lantern.lit > 0;
-  const said: Said | null = o.road.never ? null : told ? after(lantern, o.run.act) : lit ? { title: `+${flameOf(lantern.lit)} Flame`, line: "next fight" } : o.run.act > 1 ? { title: "Your lantern is dark", line: darkShort } : null;
+  const said: Said | null = o.road.never ? null : told ? after(lantern, o.run.act, o.road.short) : lit ? { title: `+${flameOf(lantern.lit)} Flame`, line: "next fight" } : o.run.act > 1 ? { title: "Your lantern is dark", line: darkShort(o.road.short) } : null;
   const tip = useTip({ title: lit ? lights(lantern.lit) : "Your lantern is dark", line: useCarryRule(o.road.never) });
   return (
     <div className="stand" data-region={told ? "lantern-after" : "lantern-stand"} role="status" data-fire={lanternFire[own ?? ""] ?? "warm"} style={{ "--lit": Math.min(6, lantern.lit) } as CSSProperties}>

@@ -1,30 +1,41 @@
 // Ten Cards (fights.md 73): the hand you wake with is the fight. All of the case's cards come on the first turn, what you
-// do not spend stays, and nothing is drawn again. With the man on the lid put down, the nails come easier.
+// do not spend stays, and nothing is drawn again. It is too dark to read them, so each counts 1 on the lid, whatever it
+// shows, and as each of your turns ends the man on the lid reaches in and takes the one on the right of your hand. Put him
+// down, and they are all yours again, free.
 
-import type { EncSim, EnemyId, StepKey } from "@yard/core";
-import { effectiveSymbols, enemyByUid } from "@yard/core";
-import { rewriteStep } from "../../progress.ts";
+import type { CardUid, EncSim, EnemyId, EnemyState } from "@yard/core";
+import { takeCard } from "@yard/core";
 import { roomOf } from "../rule.ts";
 import type { RoomRule } from "../rule.ts";
 
-/** The case's numbers: the cards in the hand, who sits on the lid, and the step that asks `less` once he is down. */
-type Numbers = { readonly cards: number; readonly lid: EnemyId; readonly nails: StepKey; readonly less: number };
+/** The case's numbers: the cards in the hand, and who sits on the lid. */
+type Numbers = { readonly cards: number; readonly lid: EnemyId };
 const numbers = (es: EncSim): Numbers => roomOf(es).rule as unknown as Numbers;
+const onTheLid = (es: EncSim): EnemyState | undefined => es.enc.enemies.find((e) => e.enemy === numbers(es).lid);
 
-/** What a symbol still in the hand is worth to a test player, in health: there will be no other. */
-const HELD = 4;
+/** The hand from the right, and what you have back from him you hold on to. */
+const fromTheRight = (es: EncSim): CardUid[] => es.enc.piles.hand.filter((h) => h.free !== true).map((h) => h.uid).reverse();
+
+/** What a card still in the hand is worth to a test player, in health: there will be no other. */
+const HELD = 5;
 
 export const tenCardsRule: RoomRule = {
   id: "ten_cards",
   draw: (es) => (es.enc.turn <= 1 ? numbers(es).cards : 0),
   keepsHand: (es) => es.enc.piles.hand.map((h) => h.uid),
-  value: (es) => HELD * es.enc.piles.hand.reduce((n, h) => n + effectiveSymbols(es, h.uid).length, 0),
-  foes: {
-    // He is the only one there is, and he does not get up.
-    gone: (es) => {
-      const { nails, less } = numbers(es);
-      rewriteStep(es, { step: "key", key: nails }, { grow: -less }, null);
+  symbolsOf: () => ["wild"],
+  hooks: {
+    turnEnd: (es) => {
+      const [he, card] = [onTheLid(es), fromTheRight(es)[0]];
+      if (he !== undefined && card !== undefined) takeCard(es, card, he.uid);
     },
-    traits: (es, _s, foe) => (enemyByUid(es, foe)?.enemy === numbers(es).lid ? [{ id: "on_the_lid", name: "Sits on the lid", n: -numbers(es).less, says: `Put him down, and the nails ask ${numbers(es).less} less.` }] : []),
+  },
+  value: (es) => HELD * es.enc.piles.hand.length,
+  foes: {
+    traits: (es, _s, foe) => (onTheLid(es)?.uid === foe ? [{ id: "on_the_lid", name: "Sits on the lid", says: "He takes the card on the right of your hand every turn. Put him down, and you get them all back, free." }] : []),
+  },
+  observe: (es) => {
+    const he = onTheLid(es);
+    return { wild: true, wants: he === undefined ? null : { by: he.uid, cards: fromTheRight(es), says: "He takes this", small: "He takes it" } };
   },
 };

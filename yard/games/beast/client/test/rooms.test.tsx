@@ -1,7 +1,7 @@
 // The rooms between fights on G2's whole screen list (the rooms unit, 2026-12-17; run/results/G2/r1/p0/architect.md):
 // a boss's trophies under its room's name, with a leave of their own; the Rest room while Ruth is held, his own
 // reading; Nan's line at Act 2's first hatch, once; the ending, the last act's own pictures or Act 1's close, then the
-// video's end card, and his block pinned on either ending's last page; the deck drawer sorted, with the raised faces on
+// video's end card, which is his block, and his block pinned on a lost run's last page; the deck drawer sorted, with the raised faces on
 // a toggle and no mark for where a copy lies; and every card these pages draw open to its raised face.
 //
 // raised.tsx is the fight unit's: here it stands in as a wrapper that marks each card it is given, and a raised face for
@@ -18,6 +18,7 @@ import { Page } from "../../../../packages/shell/src/app/App.tsx";
 import { CAPTION_WORDS } from "../../../../packages/shell/src/page.ts";
 import { StoreContext } from "../../../../packages/shell/src/app/context.tsx";
 import { Store } from "../../../../packages/shell/src/app/store.ts";
+import { STUDY_LEAST } from "../study.tsx";
 import { boxFor } from "../../../../packages/shell/src/layout/screens.ts";
 import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixture/replayer.ts";
 import { makeBot, parseFlags, publicModel } from "../../../../packages/sim/src/index.ts";
@@ -27,12 +28,14 @@ import { queueOf } from "../../mechanics/cage/data.ts";
 import { CAPTION_LINES, speakerName } from "../dress.tsx";
 import { RUTH_HELD } from "../acts.ts";
 import client from "../index.tsx";
+import { foeId } from "../../content/act3/index.ts";
+import { seats } from "../skin/back_in.ts";
 import type { BeastObs, BeastState, BlockCell, Model, Shape } from "../shape.tsx";
 import { ART, CONTROL } from "../shape.tsx";
 import type { CardNumber } from "../table.tsx";
 import { cardNumbers } from "../table.tsx";
 import { bareMarks, packMarks } from "../fight.tsx";
-import { OPEN_TAKE_OUT, STUDY_WORDS_LEAST, heldTip, WON_WORDS, AGAIN_WORDS, ENDING_TIPS, caughtAtGate, deckGroups, endingLines, endingPagesOf, gateTip, leaveTip, nanSays, offerWords, raisedTip, rewardHeading, rewardParts, viewsOf } from "../views.tsx";
+import { OPEN_TAKE_OUT, heldTip, WON_WORDS, AGAIN_WORDS, ENDING_TIPS, caughtAtGate, deckGroups, endingLines, endingPagesOf, gateTip, leaveTip, nanSays, offerWords, raisedTip, rewardHeading, rewardParts, studyAll, viewsOf } from "../views.tsx";
 
 vi.mock("../raised.tsx", () => ({
   raisedOf: (c: CardFaceView, uid: number) =>
@@ -168,7 +171,8 @@ describe("the Rest room while Ruth is held (story 6.4: he reads it himself, with
     const reading = renderView(state, study, modelOf(held(o)));
     expect(free).not.toContain("data-reading");
     expect(count(reading, "data-reading")).toBe(1);
-    const HELD_TIP = heldTip(game.content.economy.studyUpgrades);
+    // The run may hold Reading Glasses, which make it four.
+    const HELD_TIP = heldTip(studyAll(o));
     expect(html2text(reading)).toContain(`aria-label="${HELD_TIP.title}"`);
     expect(reading).toContain(`data-tip-line="${HELD_TIP.line.replaceAll("'", "&#x27;")}"`);
     // The same cards, each still its control.
@@ -180,23 +184,20 @@ describe("the Rest room while Ruth is held (story 6.4: he reads it himself, with
 
   // Regression (G2 r1 integrator, 2026-12-17): a deck of 23 on Ruth's page at 1024 by 768, under his reading, laid its
   // cards 72 wide and Duck's rules stood 28 px past their box (screen.clipping, frame study-held).
-  it("draws a crowded page's faces with their rules behind the hover where a face is too narrow for them", () => {
+  it("draws a crowded page's cards no smaller than their words are read at, in a list that scrolls", () => {
     const state = PAGES.get("study")!;
     const o = obsOf(state);
     if (o.screen.view !== "study") throw new Error("no study page");
     const ups = o.screen.upgrades;
     const crowded = { ...held(o), screen: { ...o.screen, upgrades: Array.from({ length: 23 }, (_, i) => ({ ...ups[i % ups.length]!, uid: 5000 + i })) } } as unknown as BeastObs;
     const study = viewsOf(null).services["study"]!;
-    const widths = (markup: string) => [...markup.matchAll(/data-card-zone="study"[^>]*style="[^"]*width:(\d+)px/g)].map((m) => Number(m[1]));
     for (const [w, h] of [[1024, 768], [1440, 900]] as const) {
       const markup = renderView(state, study, modelOf(crowded), w, h);
-      const each = widths(markup);
-      expect(each.length, `${w}`).toBe(23);
-      expect(count(markup, "data-rules-hover"), `${w}`).toBe(each.filter((x) => x < STUDY_WORDS_LEAST).length);
+      const each = [...markup.matchAll(/data-card-zone="study"[^>]*style="[^"]*width:(\d+)px/g)].map((m) => Number(m[1]));
+      expect(each, `${w}`).toEqual(Array.from({ length: 23 }, () => STUDY_LEAST));
+      expect(count(markup, "data-rules-hover"), `${w}`).toBe(0);
+      expect(markup, `${w}`).toMatch(/overflow-y:auto[^>]*><div[^>]*data-zone="study"/);
     }
-    expect(widths(renderView(state, study, modelOf(crowded), 1024, 768)).every((x) => x < STUDY_WORDS_LEAST)).toBe(true);
-    // A page of a smaller deck keeps its words at rest.
-    expect(count(renderView(state, study, modelOf(held(o)), 1024, 768), "data-rules-hover")).toBe(0);
   });
 
   it("says on the Rest room's choice that he reads it himself, and never that Ruth reads it", () => {
@@ -314,6 +315,38 @@ describe("the ending (screens.json 'Death and victory')", () => {
     expect(count(card, "data-block-cell=")).toBe(BLOCK.length);
     expect(card).toContain(`data-value-of="cell-days:1">${BLOCK[1]!.days}<`);
     expect(card).not.toMatch(/score/i);
+  });
+
+  // The last picture is the run's own block (the coordinator, 2026-12-23): the very things he shut in, each cell theirs.
+  it("shows a won run's last picture with the very things he shut in, and nobody who is elsewhere by then", () => {
+    const caught = (block: readonly BlockCell[]) => [...draw(over("won", DAY_ONE, block), 2).matchAll(/data-caught="([a-z0-9_]+)"/g)].map((m) => m[1]!);
+    expect(caught(BLOCK)).toEqual(BLOCK.flatMap((c) => c.kinds));
+    const boss = (kind: string): BlockCell => ({ heads: 1, kinds: [kind], classes: ["keter"], days: 0, hundred: false });
+    // The Doorman holds the Beast's own door and SCP-3125 is in its room, so neither has a cell of the block.
+    const more = [...BLOCK, boss(foeId("gate_one")), boss(foeId("gate_two")), boss(foeId("scp_3125"))];
+    for (const e of ["gate_one", "gate_two", "scp_3125"] as const) expect(game.content.enemies[foeId(e) as never], e).toBeDefined();
+    expect(caught(more)).toEqual(BLOCK.flatMap((c) => c.kinds));
+    expect(count(draw(over("won", DAY_ONE, more), 2), "data-block-cell=")).toBe(BLOCK.length);
+    // The things themselves, not a picture of his block that is the same for every run; none pinned over it.
+    expect(caught([])).toEqual([]);
+    expect(draw(over("won", DAY_ONE, []), 2)).toContain('data-back-in="0"');
+  });
+
+  it("finds every cell of a block a place of its own round his, at the desk and on a phone, however many he shut", () => {
+    for (const size of [{ w: 1705, h: 699 }, { w: 1259, h: 508 }, { w: 488, h: 340 }, { w: 420, h: 250 }])
+      for (let count = 0; count <= 60; count++) {
+        const { his, cells, spare } = seats(count, size);
+        const at = `${count} at ${size.w} by ${size.h}`;
+        expect(cells.length, at).toBe(count);
+        const all = [his, ...cells, ...spare];
+        for (const s of all) expect(s.x >= -0.01 && s.y >= 0 && s.x + s.w <= size.w + 0.01 && s.y + s.h <= size.h + 0.01, at).toBe(true);
+        for (const [i, a] of all.entries()) for (const b of all.slice(i + 1)) expect(a.x + a.w <= b.x + 0.01 || b.x + b.w <= a.x + 0.01 || a.y + a.h <= b.y + 0.01 || b.y + b.h <= a.y + 0.01, at).toBe(true);
+        // Those beside his fill first: on the end card a won run's deals lie over the ones under it.
+        const under = (s: { readonly y: number }): boolean => s.y >= his.y + his.h - 0.01;
+        if (cells.some(under)) expect(spare.every(under), at).toBe(true);
+        // His own stays the largest.
+        for (const s of cells) expect(s.h, at).toBeLessThan(his.h);
+      }
   });
 
   it("stops a lost run's video before its end card, his block pinned on its last page where it caged something", () => {

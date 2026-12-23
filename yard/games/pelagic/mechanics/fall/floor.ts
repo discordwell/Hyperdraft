@@ -105,6 +105,12 @@ export function keepsakeStatic(es: EncSim, s: FallState, name: string): number {
   for (const w of keepsakeWords(es.game, es.run)) if (w.statics !== null) n = Math.max(n, valueOf(es, s, w, name, null));
   return n;
 }
+/** The keepsake that gives it most, to be named beside what it changed; undefined where none has it. */
+export function keepsakeOf(es: EncSim, s: FallState, name: string, n?: number): { readonly key: string; readonly n?: number } | undefined {
+  const most = keepsakeStatic(es, s, name);
+  const key = most <= 0 ? undefined : keepsakeWords(es.game, es.run).find((w) => w.statics !== null && valueOf(es, s, w, name, null) === most)?.key;
+  return key === undefined ? undefined : { key, ...(n === undefined ? {} : { n }) };
+}
 /** The most any follower of hers gives this static. */
 export function floorStatic(es: EncSim, s: FallState, name: string): number {
   let n = 0;
@@ -127,10 +133,25 @@ export const anyStatic = (es: EncSim, s: FallState, name: string): number => Mat
 
 /** Whether one body borrows every keyword the others have (Siphonophore). */
 const borrows = (es: EncSim, f: Follower): boolean => wordsNow(es, f).statics?.["keywords"] !== undefined;
+/**
+ * Whether it has this keyword by something else than its own words: a keepsake, a kept trick, another follower. What a keepsake
+ * gives her biggest alone is not read here: who is biggest hangs on the size of one that borrows, and that on this.
+ */
+function given(es: EncSim, s: FallState, f: Follower, kw: KeywordName): boolean {
+  if (kw === "quick") return f.quick;
+  if (kw === "shoal") return floorStatic(es, s, "all_shoal") > 0;
+  if (kw === "gulp") return keepsakeStatic(es, s, "all_gulp") > 0;
+  return kw === "rise" && f.card !== null && (s.flags[`${PULLEY}${f.card}`] === 1 || (s.kept.length > 0 && keptStatic(es, s, "nightrise") > 0));
+}
+const GIVEN: readonly KeywordName[] = ["quick", "shoal", "gulp", "rise"];
 /** The keywords a body that borrows them has of the others now, or of any that stood this fight. */
 export function borrowed(es: EncSim, s: FallState, f: Follower): ReadonlySet<KeywordName> {
   const out = new Set<KeywordName>();
-  for (const o of allMine(s)) if (o !== f && !borrows(es, o)) for (const k of wordsOf(es.game, o.key, o.tier).keywords) out.add(k);
+  for (const o of allMine(s)) {
+    if (o === f || borrows(es, o)) continue;
+    for (const k of wordsOf(es.game, o.key, o.tier).keywords) out.add(k);
+    for (const k of GIVEN) if (given(es, s, o, k)) out.add(k);
+  }
   if (ownStatic(es, s, f, "keywords") === 2) for (const k of Object.keys(s.flags)) if (k.startsWith(HAD)) out.add(k.slice(HAD.length) as KeywordName);
   return out;
 }
@@ -156,14 +177,15 @@ function wordsSize(es: EncSim, s: FallState, f: Follower): number {
 
 export function powerOf(es: EncSim, s: FallState, f: Follower): number {
   const top = topOf(s, f);
-  let n = Math.max(0, top.power + top.growth + top.pump.power + wordsSize(es, s, top));
+  let n = Math.max(0, top.power - (top.holes ?? 0) + top.growth + top.pump.power + wordsSize(es, s, top));
   for (const g of top.guests) n += Math.max(0, g.power + g.growth + g.pump.power + wordsSize(es, s, g));
-  return Math.max(0, n + s.floorPump.power);
+  n = Math.max(0, n + s.floorPump.power);
+  return top.slimed === true ? Math.ceil(n / 2) : n;
 }
 /** Its whole toughness now, damage not taken off. */
 export function toughnessOf(es: EncSim, s: FallState, f: Follower): number {
   const top = topOf(s, f);
-  let n = top.toughness + top.growth + top.pump.toughness + wordsSize(es, s, top) + s.floorPump.toughness;
+  let n = top.toughness - (top.holes ?? 0) + top.growth + top.pump.toughness + wordsSize(es, s, top) + s.floorPump.toughness;
   if (top.guests.length > 0) {
     for (const g of top.guests) n += g.toughness + g.growth + g.pump.toughness + wordsSize(es, s, g);
     n += keepsakeStatic(es, s, "host_tough");
@@ -213,8 +235,17 @@ export function has(es: EncSim, s: FallState, f: Follower, kw: KeywordName): boo
   if (kw === "gulp") return gulpOf(es, s, top) > 0;
   if (wordsNow(es, top).keywords.has(kw) || (borrows(es, top) && borrowed(es, s, top).has(kw))) return true;
   for (const g of top.guests) if (wordsNow(es, g).keywords.has(kw) || (borrows(es, g) && borrowed(es, s, g).has(kw))) return true;
-  return kw === "shoal" && floorStatic(es, s, "all_shoal") > 0;
+  if (kw === "rise") return allIn(top).some((x) => s.flags[`${PULLEY}${x.card}`] === 1);
+  return kw === "shoal" && (floorStatic(es, s, "all_shoal") > 0 || bigGets(es, s, top, "big_shoal") > 0);
 }
+const allIn = (top: Follower): readonly Follower[] => [top, ...top.guests];
+/** The flag of the follower card that has Rise for the fight (Brass Pulley), by its uid. */
+export const PULLEY = "pulley ";
+/** What a keepsake gives her biggest follower alone; 0 for any other. */
+const bigGets = (es: EncSim, s: FallState, top: Follower, name: string): number => {
+  const n = keepsakeStatic(es, s, name);
+  return n > 0 && biggest(es, s) === top ? n : 0;
+};
 
 /** Its Gulp now, 0 without: its own, a guest's, a keepsake's, whichever is said to be. */
 export function gulpOf(es: EncSim, s: FallState, f: Follower): number {
@@ -231,7 +262,7 @@ export function gulpOf(es: EncSim, s: FallState, f: Follower): number {
   };
   read(top);
   for (const g of top.guests) read(g);
-  n = Math.max(n + more, keepsakeStatic(es, s, "all_gulp"));
+  n = Math.max(n + more, keepsakeStatic(es, s, "all_gulp"), bigGets(es, s, top, "big_gulp"));
   return n > 0 ? n + keepsakeStatic(es, s, "gulp_more") : 0;
 }
 
@@ -248,7 +279,7 @@ export function strikesOf(es: EncSim, s: FallState, f: Follower): number {
   };
   read(top);
   for (const g of top.guests) read(g);
-  if (top.guests.length >= 2) n += keepsakeStatic(es, s, "two_guests");
+  n += top.guests.length >= 2 ? keepsakeStatic(es, s, "two_guests") : bigGets(es, s, top, "big_strikes");
   return Math.min(99, Math.max(0, n + top.more));
 }
 

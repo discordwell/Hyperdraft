@@ -11,14 +11,15 @@ import { fallOf } from "../state.ts";
 import type { FallPayload, FallState, Follower, KinBlock, Order, OrderKind, StrikeRef } from "../types.ts";
 import { parsePayload, payloadText } from "../types.ts";
 import type { ShownStrike } from "./block.ts";
-import { canStillGuard, darkStrikes, kinBlocks, shownStrikes, strikesOn, throughLoss } from "./block.ts";
+import { canStillGuard, darkStrikes, kinBlocks, shownStrikes, standingThen, strikesOn, throughLoss } from "./block.ts";
 import { idOf } from "./data.ts";
 import { byId, eatsNothing, gulpOf, has, kinPower, leftOf, powerOf, ready, sizeOf, staticOf, theHunter } from "./floor.ts";
 import { handLimit } from "./hand.ts";
 import type { FallView } from "./observe.ts";
-import { ownHeeds, ownHides } from "./own.ts";
+import { ownAsleep, ownGoesAt, ownHeeds, ownHides, ownSends } from "./own.ts";
 import { eatsUpTo } from "./round.ts";
 import { fallTuning } from "./tuning.ts";
+import { lastTurn } from "./verbs/join.ts";
 import { nth, readNth } from "./words.ts";
 
 const NONE = "";
@@ -43,12 +44,15 @@ function orderProblem(es: EncSim, s: FallState, o: Order, shown: readonly ShownS
   if (o.guards !== undefined) {
     // A dark hunter's strikes are not known to the last, and those of one that heeds her orders come and go with them: any of them may be guarded.
     const open = typeof o.guards === "string" && (shown.some((x) => x.hidden === true) || ownHeeds(es, s));
+    if (shown.some((x) => x.ref === o.guards && x.flags.includes("squeeze"))) return `No guard stops a squeeze: ${who} would stand before it for nothing.`;
     if (!open && !shown.some((x) => x.ref === o.guards)) return typeof o.guards === "string" ? `The hunter shows no such strike for ${who} to guard.` : `${foeName(o.guards, es)} shows no strike for ${who} to guard.`;
   }
   if (o.kind === "g") {
-    if (o.guards === undefined) return shown.length === 0 ? `No strike is shown for ${who} to guard.` : `Say which strike ${who} guards: ${shown.map((x) => strikeName(x.ref, es)).join(", or ")}.`;
-    return f.tapped && !canStillGuard(es, s, f) ? `${who} is tapped this round.` : null;
+    if (o.guards === undefined) return shown.every((x) => x.flags.includes("squeeze")) ? `No strike is shown for ${who} to guard.` : `Say which strike ${who} guards: ${shown.filter((x) => !x.flags.includes("squeeze")).map((x) => strikeName(x.ref, es)).join(", or ")}.`;
+    if (f.tapped && !canStillGuard(es, s, f)) return `${who} is tapped this round.`;
+    return lastTurn(es, s, f) ? `${who} leaves as this turn ends, before the hunt strikes.` : null;
   }
+  if (o.guards !== undefined && lastTurn(es, s, f)) return `${who} leaves as this turn ends, before the hunt strikes.`;
   if (o.guards !== undefined && !canStillGuard(es, s, f)) return `${who} cannot ${o.kind === "s" ? "strike" : "eat"} and still guard.`;
   if (o.kind === "e" && eatsNothing(es, s, f)) return `${who} eats nothing.`;
   if (ready(es, s, f)) return null;
@@ -107,9 +111,9 @@ function readFloor(es: EncSim, s: FallState): Floor {
     strikes: worstFirst(shownStrikes(es)),
   };
 }
-/** A dark strike has no number: it is guarded as if it were the worst. */
+/** The strikes a guard can stand before, the worst first. A dark strike has no number: it is guarded as if it were the worst. */
 const worstFirst = (strikes: readonly ShownStrike[]): readonly ShownStrike[] =>
-  strikes.filter((x) => x.hidden === true || x.amount > 0).sort((a, b) => (b.hidden === true ? Infinity : b.amount) - (a.hidden === true ? Infinity : a.amount));
+  strikes.filter((x) => x.hidden === true || (x.amount > 0 && !x.flags.includes("squeeze"))).sort((a, b) => (b.hidden === true ? Infinity : b.amount) - (a.hidden === true ? Infinity : a.amount));
 /** The floor with the strikes that come of these orders. */
 const under = (fl: Floor, plan: Plan): Floor => (ownHeeds(fl.es, fl.s) ? { ...fl, strikes: worstFirst(strikesOn(fl.es, fl.s, [...plan.values()])) } : fl);
 
@@ -132,17 +136,18 @@ function eatWhileFood(fl: Floor, fs: readonly Follower[], rest: OrderKind | null
 
 /**
  * The ready followers a careful player strikes with: those with power that no kin kills as it blocks them, each read
- * against the blocks the others leave it; and none where every strike would be blocked and no kin sink, since a striker is
- * tapped and guards nothing.
+ * against the blocks the others leave it; none where every strike would be blocked and no kin sink, since a striker is
+ * tapped and guards nothing; and none at a hunter that sleeps, since what the first list says is read as what will come.
  */
 function safeStrikers(fl: Floor): readonly Follower[] {
   const { es, s } = fl;
-  if (ownHides(es, s)) return [];
+  // Regression (three players by hand, 2026-12-23): the first list woke the Hooded Seal, and it told 32 damage of a hunter that slept.
+  if (ownAsleep(es, s)) return [];
   const dies = (f: Follower, b: KinBlock): boolean => {
     const kin = enemyByUid(es, b.kin as EnemyUid);
     return b.why === "kills" || b.why === "trades" || (b.why === "saves" && kin !== null && kinPower(es, s, kin) - staticOf(es, s, f, "shell") >= leftOf(es, s, f));
   };
-  let out = fl.ready.filter((f) => powerOf(es, s, f) > 0);
+  let out = ownSends(es, s, fl.ready.filter((f) => powerOf(es, s, f) > 0 && !ownHides(es, s, f)).sort((a, b) => powerOf(es, s, b) - powerOf(es, s, a)));
   for (;;) {
     const blocks = kinBlocks(es, s, out.map((f) => order(f, "s")));
     const met = new Map(blocks.map((b) => [b.striker, b]));
@@ -183,18 +188,19 @@ function spread(fl: Floor, fs: readonly Follower[], into: Map<number, Order>, st
  * before it. Where none does, one is given up for a strike that would take as much health as it is big: the least of them,
  * since a strike stops at its first guard; or the thickest where it goes Through, and then more behind it that live through
  * what is left. A young one counts for more than the 1/1 it is, being the start of a bigger one. Where what gets by would
- * be the end of Maren, no strike is too small for a guard.
+ * be the end of Maren, no strike is too small for a guard. Where his pack bites whoever bled, every strike of his own is
+ * stopped if they all can be, and the pack, which then finds none of her blood, is left alone.
  */
 function guardAsWanted(fl: Floor, fs: readonly Follower[], into: Map<number, Order>): void {
   const { es, s } = fl;
   const t = fallTuning(es.game);
   const size = new Map(fs.map((f) => [f.id, sizeOf(es, s, f) + (f.young === null ? 0 : YOUNG)]));
   const least = [...fs].sort((a, b) => size.get(a.id)! - size.get(b.id)! || powerOf(es, s, a) - powerOf(es, s, b) || b.joined - a.joined);
-  const set = (all: boolean): { readonly guards: ReadonlyMap<number, StrikeRef>; readonly reaches: number } => {
+  const set = (all: boolean, strikes = fl.strikes): { readonly guards: ReadonlyMap<number, StrikeRef>; readonly reaches: number } => {
     const free = [...least];
     const guards = new Map<number, StrikeRef>();
     let reaches = 0;
-    for (const x of fl.strikes) {
+    for (const x of strikes) {
       const goes = x.hidden === true || x.flags.includes("through");
       let left = x.hidden === true ? DARK : x.amount;
       for (let met = 0; left > 0; met++) {
@@ -209,24 +215,27 @@ function guardAsWanted(fl: Floor, fs: readonly Follower[], into: Map<number, Ord
     }
     return { guards, reaches };
   };
+  const dry = ownGoesAt(es, s).her ? null : set(true, fl.strikes.filter((x) => typeof x.ref === "string"));
   const calm = set(false);
-  const { guards } = calm.reaches < es.run.hp ? calm : set(true);
+  const { guards } = dry?.reaches === 0 ? dry : calm.reaches < es.run.hp ? calm : set(true);
   for (const f of fs) if (guards.has(f.id)) into.set(f.id, order(f, into.get(f.id)?.kind ?? "g", guards.get(f.id)!));
 }
 
 /** A plan's guards: none; all against the hunter's biggest strike; as they are wanted; and everyone spread, nobody striking. */
 function guardPlans(floor: Floor, plan: Plan): readonly Plan[] {
   const fl = under(floor, plan);
-  const free = [...fl.ready, ...fl.rest].filter((f) => {
-    const o = plan.get(f.id);
-    return o === undefined || canStillGuard(fl.es, fl.s, f);
-  });
+  // One that is gone before the strikes come, eaten or at the end of its last turn, stops nothing: it waits, and another stands there.
+  const last = (at: Plan): readonly Follower[] => {
+    const stand = standingThen(fl.es, fl.s, [...at.values()]);
+    return [...fl.ready, ...fl.rest].filter((f) => stand?.has(f.id) !== false && !lastTurn(fl.es, fl.s, f));
+  };
+  const free = last(plan).filter((f) => !plan.has(f.id) || canStillGuard(fl.es, fl.s, f));
   const wall = new Map(plan);
   spread(fl, free, wall, fl.strikes.filter((x) => typeof x.ref === "string").slice(0, 1));
   const over = new Map(plan);
   guardAsWanted(fl, free, over);
   const all = new Map<number, Order>();
-  spread(under(floor, all), [...fl.ready, ...fl.rest], all);
+  spread(under(floor, all), last(all), all);
   return [plan, wall, over, all];
 }
 

@@ -7,6 +7,9 @@ import { game } from "../content/index.ts";
 import { FIGHTS, hunterOf } from "../content/keys.ts";
 import { strikesOn } from "../mechanics/fall/block.ts";
 import { idOf } from "../mechanics/fall/data.ts";
+import { foeMark } from "../mechanics/fall/floor.ts";
+import { showMarks } from "../mechanics/fall/foes.ts";
+import { ARMS, heldArms } from "../mechanics/fall/own.ts";
 import { enemyParts } from "../wiki/foes.ts";
 import type { Given } from "./helpers/water.ts";
 import { Water } from "./helpers/water.ts";
@@ -48,6 +51,12 @@ class Alone extends Water {
     (enc as { enemies: typeof enc.enemies }).enemies = enc.enemies.filter((e) => e.enemy.startsWith("hunter"));
     this.s.followers = [];
     run.hp = this.full;
+    // What Mother Holdfast's arms add is her rule's to say, and not her turns'.
+    const arms = heldArms(this.s);
+    if (arms === 0 || enc.enemies[0] === undefined) return;
+    foeMark(this.s, enc.enemies[0].uid).growth -= arms;
+    delete this.s.flags[ARMS];
+    showMarks(this.es, this.s, enc.enemies[0].uid);
   }
   private get full(): number {
     return game.content.economy.maxHp;
@@ -68,6 +77,8 @@ describe("a hunter's page", () => {
         lost.push(w.hurt);
         says.push(told(key, turn));
         if (w.state.screen.screen === "encounter") w.clear();
+        // What it stirs up is counted by its rule and not by its turns.
+        if (w.state.screen.screen === "encounter") w.s.fall = 0;
       }
       expect(lost).toEqual(says);
       expect(w.state.screen.screen).toBe(last === 10 ? "encounter" : "reward");
@@ -80,8 +91,7 @@ describe("a hunter's page", () => {
       for (const a of game.content.enemies[idOf(hunterOf(key)) as keyof typeof game.content.enemies]!.pattern.actions) {
         const strikes = (ops: typeof a.effect | undefined) => (ops ?? []).flatMap((op) => (op.op === "attack" ? [op.amount as number] : []));
         const more = same.includes(/^turn_(\d+)/.exec(a.id)?.[1] ?? "") ? 0 : by;
-        const last = a.id.startsWith("turned") && linesOf(key, "Turn by turn").join(" ").includes("not the last of the three");
-        expect([key, a.id, strikes(a.hardEffect)]).toEqual([key, a.id, strikes(a.effect).map((n, i) => n + (last && i === 2 ? 0 : more))]);
+        expect([key, a.id, strikes(a.hardEffect)]).toEqual([key, a.id, strikes(a.effect).map((n) => n + more)]);
       }
     }
   });
@@ -100,6 +110,7 @@ describe("a hunter's page", () => {
         w.s.followers = [];
         w.end();
         w.clear();
+        w.s.fall = 0;
       }
       w.s.followers = fry;
       w.end([["fry", "g>h2"]]);
@@ -111,7 +122,7 @@ describe("a hunter's page", () => {
   it("gives when it eats, how much, and that its strikes are stronger from the next turn on", () => {
     // The Tiger Shark, which eats every turn, is told so in one line, and is watched in its own hunt below.
     const eaters = FIGHTS.filter(({ key }) => /as turn \d+ starts/.test(linesOf(key, "What it eats").join(" ")));
-    expect(eaters.map((f) => f.key)).toEqual(["a1-shark", "a3-first-slime", "a3-unfed"]);
+    expect(eaters.map((f) => f.key)).toEqual(["a1-shark", "a3-first-slime"]);
     for (const { key } of eaters) {
       const [, turn, most] = /as turn (\d+) starts, it eats up to (\d+)/.exec(linesOf(key, "What it eats").join(" "))!.map(Number);
       const w = new Alone({ hunt: key });
@@ -181,14 +192,17 @@ describe("a hunter's page", () => {
       const said = linesOf(key, "Who comes").join(" ");
       const [, from, most] = /on turn (\d), and one more on every turn after it, while fewer than (\w+)/.exec(said) ?? [];
       if (from !== undefined) {
-        expect([key, ...come]).toEqual([key, ...Array.from({ length: NUMBER[most!]! }, (_, i) => Number(from) + i)]);
+        const start = /^(\w+) \w+ are there from the start/.exec(said);
+        const there = start === null ? 0 : NUMBER[start[1]!.toLowerCase()]!;
+        expect([key, ...come]).toEqual([key, ...Array(there).fill(1), ...Array.from({ length: NUMBER[most!]! - there }, (_, i) => Number(from) + i)]);
         continue;
       }
       const turns = [...(said.includes("from the start") ? [1] : []), ...[...said.matchAll(/turns? ([\d, and]+)/g)].flatMap(([, list]) => list!.match(/\d+/g)!.map(Number))].flatMap((turn) => {
         const [, first, more] = /^(A|Two|Three|Four) .*?(?:(one|two|three) more|\.)/.exec(said) ?? [];
         return Array(NUMBER[(turn === come[0] ? first : more)!.toLowerCase()] ?? 0).fill(turn) as number[];
       });
-      expect([key, ...turns]).toEqual([key, ...come]);
+      // Nobody sinks them here, and a hunt with six of them has room for no more.
+      expect([key, ...turns.slice(0, 6)]).toEqual([key, ...come]);
     }
   });
 });
@@ -197,6 +211,7 @@ describe("a kin's page", () => {
   /** The moves a kin's page gives it, from the turn it comes. */
   const roundOf = (id: string): string[] => {
     const [round] = enemyParts(id).find((p) => p.title === "Turn by turn")!.lines;
+    if (round!.includes("strikes for its power, and then Grows")) return ["wave"];
     return [...round!.matchAll(/\bit (strike|wait|eat|grow)s?|^It (strike)s/gi)].map(([, a, b]) => (a ?? b)!.toLowerCase());
   };
 

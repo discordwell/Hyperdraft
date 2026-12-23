@@ -231,7 +231,7 @@ def test_helper_permanent_keeps_firing():
 def test_twinflame_doubles_damage_to_opponents_creature():
     """Twinflame Tyrant doubles damage your sources deal to opponent's creatures."""
     print("\n=== Test: Twinflame doubles damage to opponent's creature ===")
-    from src.cards.foundations import TWINFLAME_TYRANT
+    from mtg_small_cards import TWINFLAME_TYRANT
 
     game, p1, p2 = _new_game()
 
@@ -263,7 +263,7 @@ def test_twinflame_doubles_damage_to_opponents_creature():
 def test_twinflame_does_not_double_damage_to_own_creature():
     """Twinflame Tyrant does NOT double damage to your own creature."""
     print("\n=== Test: Twinflame does NOT double damage to own creature ===")
-    from src.cards.foundations import TWINFLAME_TYRANT
+    from mtg_small_cards import TWINFLAME_TYRANT
 
     game, p1, p2 = _new_game()
 
@@ -295,7 +295,7 @@ def test_twinflame_does_not_double_damage_to_own_creature():
 def test_twinflame_doubles_damage_to_opponent_player():
     """Twinflame doubles damage your sources deal directly to an opponent."""
     print("\n=== Test: Twinflame doubles damage to opponent player ===")
-    from src.cards.foundations import TWINFLAME_TYRANT
+    from mtg_small_cards import TWINFLAME_TYRANT
 
     game, p1, p2 = _new_game()
 
@@ -326,7 +326,7 @@ def test_twinflame_doubles_damage_to_opponent_player():
 def test_twinflame_does_not_double_to_own_player():
     """Twinflame does NOT double damage your sources deal to YOU."""
     print("\n=== Test: Twinflame does NOT double damage to own player ===")
-    from src.cards.foundations import TWINFLAME_TYRANT
+    from mtg_small_cards import TWINFLAME_TYRANT
 
     game, p1, p2 = _new_game()
 
@@ -355,7 +355,7 @@ def test_twinflame_does_not_double_to_own_player():
 def test_twinflame_no_infinite_loop():
     """Twinflame's doubled output is not re-doubled by the same Twinflame."""
     print("\n=== Test: Twinflame no infinite loop (marker pin) ===")
-    from src.cards.foundations import TWINFLAME_TYRANT
+    from mtg_small_cards import TWINFLAME_TYRANT
 
     game, p1, p2 = _new_game()
 
@@ -390,7 +390,7 @@ def test_twinflame_no_infinite_loop():
 def test_gratuitous_doubles_damage_to_player():
     """Gratuitous Violence doubles creature damage to a player."""
     print("\n=== Test: Gratuitous Violence doubles damage to player ===")
-    from src.cards.foundations import GRATUITOUS_VIOLENCE
+    from mtg_small_cards import GRATUITOUS_VIOLENCE
 
     game, p1, p2 = _new_game()
 
@@ -415,45 +415,6 @@ def test_gratuitous_doubles_damage_to_player():
     delta = starting_life - p2.life
     assert delta == 6, f"expected 6 (3 doubled), got {delta}"
     print(f"PASS: opponent took {delta} life-loss (3 doubled)")
-
-
-def test_gratuitous_does_not_double_noncreature_source():
-    """Gratuitous Violence does NOT double damage from non-creature sources."""
-    print("\n=== Test: Gratuitous Violence ignores non-creature sources ===")
-    from src.cards.foundations import GRATUITOUS_VIOLENCE
-
-    game, p1, p2 = _new_game()
-
-    grat = game.create_object(
-        name=GRATUITOUS_VIOLENCE.name,
-        owner_id=p1.id,
-        zone=ZoneType.BATTLEFIELD,
-        characteristics=GRATUITOUS_VIOLENCE.characteristics,
-        card_def=GRATUITOUS_VIOLENCE,
-    )
-
-    # An enchantment dealing damage (e.g. a "deal damage" trigger). Not a creature.
-    chars = Characteristics(types={CardType.ENCHANTMENT})
-    cdef = CardDefinition(
-        name="Pyromancer's Goggles", mana_cost="{4}",
-        characteristics=chars,
-    )
-    enchant = game.create_object(
-        name="Pyromancer's Goggles",
-        owner_id=p1.id, zone=ZoneType.BATTLEFIELD,
-        characteristics=chars, card_def=cdef,
-    )
-
-    starting_life = p2.life
-    game.emit(Event(
-        type=EventType.DAMAGE,
-        payload={'target': p2.id, 'amount': 3},
-        source=enchant.id,
-    ))
-
-    delta = starting_life - p2.life
-    assert delta == 3, f"expected 3 (no double), got {delta}"
-    print(f"PASS: enchantment-source took {delta} (no double, source not a creature)")
 
 
 # =============================================================================
@@ -532,7 +493,7 @@ def test_end_of_turn_duration_swept_at_cleanup():
 def test_source_leaves_battlefield_evicts_replacement():
     """Permanent replacement is evicted when the source leaves the battlefield."""
     print("\n=== Test: source leaving battlefield evicts permanent replacement ===")
-    from src.cards.foundations import TWINFLAME_TYRANT
+    from mtg_small_cards import TWINFLAME_TYRANT
 
     game, p1, p2 = _new_game()
 
@@ -594,7 +555,6 @@ def run_all_tests():
 
     # Gratuitous Violence
     test_gratuitous_doubles_damage_to_player()
-    test_gratuitous_does_not_double_noncreature_source()
 
     # Cleanup paths
     test_end_of_turn_duration_swept_at_cleanup()

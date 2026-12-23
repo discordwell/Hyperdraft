@@ -7,9 +7,9 @@
 // Every accepted step and every undo writes the save synchronously (§3.5),
 // except in the guided cellar and fixtures, which never touch the slot.
 
-import type { Action, ActionKey, BoardView, CardUid, CaseId, Difficulty, EndTurnPlan, EnemyId, EnemyUid, EventBlock, Game, GameState, LeadId, LogEntry, Observation, PatternView, TuningName, View } from "@yard/core";
+import type { Action, ActionKey, BoardView, CardUid, CaseId, DealId, Difficulty, EndTurnPlan, EnemyId, EnemyUid, EventBlock, Game, GameState, LeadId, LogEntry, Observation, PatternView, TuningName, View } from "@yard/core";
 
-import { actionKey, endTurnPlan, enemyPattern, gameForRun, legalAction, lookClosedOffDuty, lookOffDuty, newRun, observe, playerEvents, playerView, scenePattern, seed, spendAction, spendPayload, step, waitingPattern, withOpenStarted } from "@yard/core";
+import { NO_DEALS, actionKey, endTurnPlan, enemyPattern, gameForRun, legalAction, lookClosedOffDuty, lookOffDuty, newRun, observe, playerEvents, playerView, scenePattern, seed, spendAction, spendPayload, step, waitingPattern, withOpenStarted } from "@yard/core";
 import type { ClientInfo, RecorderState } from "@yard/protocol";
 import { RunRecorder, actionNames, nameActions, narrate, runLogFromActions, spokenName, stateHash } from "@yard/protocol";
 import type { Replay, ReplayKind } from "../timeline/timeline.ts";
@@ -22,12 +22,14 @@ import type { ClientProfile } from "./profile.ts";
 import type { RunEnd } from "./past.ts";
 import { afterRunEnded, beaterOf } from "./profile.ts";
 import type { CaseReceipt } from "./receipt.ts";
-import { receiptOf } from "./receipt.ts";
+import { findSettled, receiptOf } from "./receipt.ts";
 import type { Envelope, KeyValueStore } from "./save.ts";
 import { envelopeOf, writeSave } from "./save.ts";
 import { isUndoable } from "./undo.ts";
 import type { RunLogBox } from "./runlog.ts";
 import { marksOf } from "./marks.ts";
+import type { LastPress } from "../../run/hindsight.ts";
+import { readBack } from "../../run/hindsight.ts";
 import type { Told } from "@yard/content-noir";
 import { noirCity, noirStory, toldFromState, toldOf } from "@yard/content-noir";
 import { plateKeyOf } from "../assets/resolve.ts";
@@ -125,6 +127,8 @@ export class Session {
   revision = 0;
   journal: JournalEntry[];
   profile: ClientProfile;
+  /** The press that lost the run, and what it was pressed on; not kept in the save, since Room 9 follows it at once. */
+  private lastPress: LastPress | null = null;
   receipt: CaseReceipt | null;
   /** What this run's end did to the player's count (past.ts), or null: it goes on, or it does not count. */
   counted: RunEnd | null;
@@ -191,7 +195,7 @@ export class Session {
    */
   closeSays(): boolean {
     const scene = this.told()?.scene ?? null;
-    return scene !== null && (scene.lines.length > 0 || scene.answer !== undefined || scene.picture !== undefined || scene.leads.length > 0 || toldAtOnce(this.journal));
+    return scene !== null && (scene.lines.length > 0 || scene.picture !== undefined || scene.leads.length > 0 || toldAtOnce(this.journal));
   }
 
   /**
@@ -387,8 +391,12 @@ export class Session {
     if (undoable) this.undoStack.push({ state: this.state, obs: before, journal: this.journal.length, receipt: this.receipt });
     else this.undoStack.length = 0;
     if (receipt !== null) this.receipt = receipt;
+    // The piece a full kit left behind, picked after the case closed: the slip says it over the choices still to come.
+    const settled = legal.action.t === "leavePiece" ? findSettled(r.events) : null;
+    if (settled !== null && this.receipt !== null) this.receipt = { ...this.receipt, find: settled };
     const ended = hasRunEnded(r.events);
-    if (ended !== null && this.mode === "run") this.profile = afterRunEnded(this.profile, r.state, ended, beaterOf(this.state, r.events, (id) => this.game.content.enemies[id as EnemyId]!.name));
+    if (ended !== null && this.mode === "run") this.profile = afterRunEnded(this.profile, r.state, ended, beaterOf(this.state, r.events, (id) => this.game.content.enemies[id as EnemyId]!.name), this.game);
+    if (ended === "lost") this.lastPress = { state: this.state, action: legal.action };
     this.state = r.state;
     this.commit(after);
     this.journal.push(entry);
@@ -397,6 +405,11 @@ export class Session {
     this.save();
     const kind: ReplayKind = OWN.has(legal.action.t) ? "own" : "other";
     return { ok: true, replay: { events, expected: playerView(r.state), kind, beats: given, marks: marksOf(before, legal.action, after) }, from: fromView, action: legal.action, before, after, lines, leftScript, runEnded: ended };
+  }
+
+  /** What Strand can prove of the run just lost (run/hindsight.ts), or null. */
+  readBack(): string | null {
+    return readBack(this.game, this.lastPress, this.obs(), this.journal);
   }
 
   /** How many steps UNDO can take back (§6.9). */
@@ -426,6 +439,15 @@ export class Session {
   markIntroSeen(version: number): void {
     if (this.profile.introSeen >= version) return;
     this.profile = { ...this.profile, introSeen: version };
+    this.save();
+  }
+
+  /** These witnesses have been called: their names are not hidden any more, whoever's turn it was. */
+  markCalled(ids: readonly DealId[]): void {
+    const book = this.profile.deals ?? NO_DEALS;
+    const fresh = ids.filter((id) => !book.seen.includes(id));
+    if (book.open && fresh.length === 0) return;
+    this.profile = { ...this.profile, deals: { ...book, open: true, seen: [...book.seen, ...fresh] } };
     this.save();
   }
 

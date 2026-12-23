@@ -19,38 +19,18 @@ import { fallTuning } from "./tuning.ts";
 /** A kit piece's key (content/keys.ts `KIT`). */
 export type KitPiece = (typeof KIT)[number];
 
-/** Each piece's kind in the story (bible/story.ts `collectible`): two of a kind are one creature met in two places. */
-export const KIT_KIND: Readonly<Record<KitPiece, string>> = {
-  "kit-first": "crowd",
-  "kit-freed": "freed",
-  "kit-sparks": "sparks",
-  "kit-deserter": "deserter",
-  "kit-deserter-late": "deserter",
-  "kit-unfed": "hungry",
-  "kit-pigs": "walkers",
-};
-
 /** The piece every run brings, once it is in the act the kit stands in. */
 export const KIT_FIXED: KitPiece = "kit-first";
 const KIT_ACT = 3;
 
-/** The pieces a won fight finds, by the fight's key: a hard fight's always, another's only while the kit has none of its kind. */
-export const KIT_FINDS: Readonly<Record<string, { readonly piece: KitPiece; readonly always: boolean }>> = {
-  "a3-unfed": { piece: "kit-unfed", always: true },
-  "a3-first-frozen": { piece: "kit-deserter-late", always: false },
-};
-
-const isPiece = (k: string): k is KitPiece => (KIT as readonly string[]).includes(k);
+/** The piece a won fight finds, by the fight's key. */
+export const KIT_FINDS: Readonly<Record<string, KitPiece>> = { "a3-unfed": "kit-unfed", "a3-first-frozen": "kit-deserter-late" };
 
 /** A piece's name, as its card says it. */
 export const kitName = (game: Game, piece: string): string => game.content.cards[cardId(idOf(piece))]?.name ?? piece;
 
-/** The run's state with a piece in the kit; as it was where it holds that piece, or with `onlyNewKind` one of its kind. */
-export function withPiece(r: FallRun, piece: KitPiece, onlyNewKind = false): FallRun {
-  if (r.kit.includes(piece)) return r;
-  if (onlyNewKind && r.kit.some((k) => isPiece(k) && KIT_KIND[k] === KIT_KIND[piece])) return r;
-  return { ...r, kit: [...r.kit, piece] };
-}
+/** The run's state with a piece in the kit; as it was where it holds that piece. */
+export const withPiece = (r: FallRun, piece: KitPiece): FallRun => (r.kit.includes(piece) ? r : { ...r, kit: [...r.kit, piece] });
 
 // ---- a fight's deeds ------------------------------------------------------------------------------------------------------
 
@@ -91,7 +71,7 @@ export function fallRunClose(es: EncSim, s: FallState | null, before: FallRun): 
   if (done.length > 0) gainGold(es, done.length * fallTuning(es.game).deedPays);
   const first = es.run.act >= KIT_ACT ? withPiece(r, KIT_FIXED) : r;
   const found = Object.entries(KIT_FINDS).find(([key]) => es.enc.caseId === idOf(key))?.[1];
-  return found === undefined ? first : withPiece(first, found.piece, !found.always);
+  return found === undefined ? first : withPiece(first, found);
 }
 
 /** Between fights, as her deck changes or a day starts: a card just taken is placed, and her plain sources follow. */
@@ -134,5 +114,5 @@ const listed = (names: readonly string[]): string => (names.length <= 1 ? names.
 /** Who comes to the whale, by name, or null with no one; null too in the fight they stand in, where they are on the floor. */
 export function fallCarried(game: Game, r: FallRun, fight?: { readonly es: EncSim; readonly s: FallState | null }): string | null {
   if (r.kit.length === 0 || (fight !== undefined && caseOf(game, fight.es.enc.caseId).kit === true)) return null;
-  return `Coming to the whale: ${listed(r.kit.map((k) => kitName(game, k)))}`;
+  return `Beside you at the whale: ${listed(r.kit.map((k) => kitName(game, k)))}`;
 }

@@ -17,13 +17,11 @@ import { useForm } from "../../../packages/shell/src/app/box.ts";
 import { PHONE } from "../../../packages/shell/src/theme/css.ts";
 import { ActionButton } from "../../../packages/shell/src/ui/Button.tsx";
 import { Card } from "../../../packages/shell/src/ui/card/Card.tsx";
-import { designRect } from "../../../packages/shell/src/ui/drag.ts";
 import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
 import { Hand } from "../../../packages/shell/src/ui/hand/Hand.tsx";
 import { NarrowFace } from "../../../packages/shell/src/ui/hand/NarrowFace.tsx";
-import { lifts } from "../../../packages/shell/src/ui/hand/plays.ts";
 import { at } from "../../../packages/shell/src/ui/place.ts";
-import { TAP_WHOLE, useTip } from "../../../packages/shell/src/ui/Tip.tsx";
+import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { game } from "../content/index.ts";
 import type { HandView } from "../mechanics/fall/observe.ts";
 import { COLOUR_WORD } from "../mechanics/types.ts";
@@ -37,17 +35,18 @@ import { live, risesSaid } from "./board/live.ts";
 import type { Measure } from "./board/measure.ts";
 import { lifeBox, lifeLeft, measureOf } from "./board/measure.ts";
 import { DOOM, LOSS, PLATE } from "./board/skin-paint.ts";
-import { lowKin } from "./board/stand.ts";
+import { homes, kinSize, lowKin } from "./board/stand.ts";
 import { Water, useHeld, useMath, useRiser } from "./board/water.tsx";
 import { faceInHand } from "./cards.tsx";
 import { GANG_DRAWER } from "./gang.tsx";
 import { packOf } from "./gestures.tsx";
-import { Backs, HandLook, PhoneLook, RING, cardsOf, placesOf, useCardHeld, useEnterFrom } from "./hand.tsx";
+import { Backs, HandLook, PhoneLook, cardsOf, heldOver, placesOf, ringOf, useCardHeld, useEnterFrom } from "./hand.tsx";
 import { Ink, inkPainter } from "./ink.tsx";
 import { KeptTricks } from "./kept.tsx";
 import { colourAt, giveInk, inkKey, waysOf } from "./play.ts";
 import type { Colour, FallView, FightLayout, GlyphName, Model, OrderChoice, PgObs, Shape, TurnView } from "./shape.tsx";
 import { CONTROL, FIG, KEY, THING, VALUE, ZONE, mechOf, pageObs } from "./shape.tsx";
+import type { Clear } from "./spent.tsx";
 import { SpentRow, spentAt, spentRow } from "./spent.tsx";
 import { StoneToken, StonesChoice } from "./stones.tsx";
 import type { HandCard } from "./table.tsx";
@@ -287,10 +286,12 @@ function Verdict(props: { readonly verdict: Board["verdict"]; readonly doubt: bo
 
 // ---- the page --------------------------------------------------------------------------------------------------------------
 
-/** Where Maren's life ends, with all it may say. */
-function lifeEnds(stage: Rect, u: Measure): number {
+/** The water between Maren's life, with all it may say, the first of the kin and the food. */
+function clearWater(stage: Rect, b: Board | null, u: Measure): Clear {
   const box = lifeBox(u, { moves: true, doubt: true, marks: 1 });
-  return stage.x + lifeLeft(u, u.marenBar.x, box, true) + box.w + 24;
+  const at = b === null ? null : homes(b, u);
+  const first = Math.min(u.W, ...(b?.kin ?? []).map((x) => at!.get(x.uid)!.x - kinSize(x).w / 2));
+  return { from: stage.x + lifeLeft(u, u.marenBar.x, box, true) + box.w + 24, to: stage.x + first * u.k - 18, foot: stage.y + (u.food.y - 30) * u.k };
 }
 
 /**
@@ -407,7 +408,7 @@ export function Fight(props: Props) {
   const plays = card !== null && cardOfHand(card.now.uid)?.playable === true ? card : null;
   /** The spent pile's cards that the held card can take. */
   const spentCards = plays === null ? [] : plays.view.aims.cards.filter((uid) => cardOfHand(uid) === null).flatMap((uid) => { const c = o.run.deck.find((x) => (x.uid as number) === uid); return c === undefined ? [] : [{ uid, face: c }]; });
-  const spentIn = spentRow(l.hand, l.bandTop, phone ? { w: 78, h: 110 } : z.card, spentCards.length, lifeEnds(l.stage, u));
+  const spentIn = spentRow(l.hand, clearWater(l.stage, board, u), phone ? { w: 78, h: 110 } : z.card, spentCards.length);
   const sources = sourcesAt(l.sources, fall.sources.length + (fall.stones.colours ?? []).length, phone ? 16 : 28, phone);
   /** A card given to Maren as ink. */
   const give = (uid: number, drop: string): void => {
@@ -435,7 +436,6 @@ export function Fight(props: Props) {
   const last = slots[row.length - 1];
   /** Where what is asked of the hand stands: over it, beside the food in the fall and not on it. */
   const ask = { x: l.stage.x + u.food.x * u.k + 32, y: l.hand.y - 40, w: 210 };
-  const roomEnd = (slots.at(-1)?.x ?? 0) + (slots.at(-1)?.w ?? 0);
   const done = m.legal.find((x) => packOf(x)?.t === "doneChoosing")?.key ?? null;
   const end = board.playing ? null : (legalKey(t?.end.key) ?? endTurnKey(m.legal));
   const endName = (t?.end.name ?? "End turn").toUpperCase();
@@ -510,20 +510,7 @@ export function Fight(props: Props) {
 
       {/* ---- the piles, the limit and the hand */}
       {!phone && piles}
-      <HandLook card={card} phone={phone} arm={armSlot(fall.ink.takes, u, m.local.arms.length).h * u.k} room={riser !== null && roomEnd > l.hand.w + 1 ? roomEnd : null} />
-      {/* A press or a pull on a card that can go nowhere says why, over it. Regression (Pelagic's screen, 2026-12-22): it refused
-          in silence. On a phone its large face says it, and a tap opens no explanation over that. */}
-      <div
-        {...{ [TAP_WHOLE]: "" }}
-        style={{ display: "contents" }}
-        onPointerDown={(e) => {
-          const at = e.target instanceof Element ? e.target.closest<HTMLElement>("[data-hand-card]") : null;
-          const why = cards.find((c) => c.uid === Number(at?.dataset["handCard"]) && c.answer === undefined && !lifts(c))?.why;
-          if (phone || e.button !== 0 || at === null || why === undefined) return;
-          const r = designRect(at);
-          live.say(why, "page", { x: r.x + r.w / 2, y: r.y - 8 });
-        }}
-      >
+      <HandLook card={card} phone={phone} />
       <Hand
         cards={cards}
         up={m.local.hand}
@@ -537,18 +524,20 @@ export function Fight(props: Props) {
           sources: fall.sources.map((s, i) => ({ uid: s.card, name: sourceName(s.colours), rect: sources.tokens[i]! })),
           spent: spentCards.map((c, i) => ({ uid: c.uid, name: c.face.name, rect: spentAt(spentIn, i) })),
         })}
-        ring={RING}
+        ring={ringOf(card)}
+        heldOver={heldOver(card, phone, armSlot(fall.ink.takes, u, m.local.arms.length).h * u.k)}
+        // Her fish have the number keys.
+        digits={false}
         askAt={ask}
         {...(choice !== null ? { ask: `${choice.choice === "topdeck" ? "ON TOP" : "SET ASIDE"} ${choice.remaining}` } : spending && t.spend !== null ? { ask: `SPEND ${t.spend.extra} ${t.spend.extra === 1 ? "CARD" : "CARDS"}` } : {})}
         draw={(c, s, on) => {
-          const own = { face: c.face, w: s.w, h: s.h, zone: ZONE.hand, playable: on.playable, selected: on.up || t?.spend?.marked.includes(c.uid) === true, says: c.says };
+          const own = { face: c.face, w: s.w, h: s.h, zone: ZONE.hand, playable: on.playable, selected: on.up || on.picked, says: c.says };
           // The words shrink to leave room for its picture: at the shared hand's least of 14 px Beaked Whale has none, and in a
           // window 800 high half the cards have none.
           return s.narrow && !phone ? <NarrowFace {...own} inSight={s.inSight} /> : <Card {...own} kindWord={false} brief={phone} tips={!phone} />;
         }}
-        {...(phone ? { ghost: { w: 80, h: 104 }, look: (c, on, close) => <PhoneLook card={c} view={viewOf(c.uid)} l={l} playable={on.playable} up={on.up} close={close} /> } : {})}
+        {...(phone ? { ghost: { w: 80, h: 104 }, look: (c, on, close) => <PhoneLook card={c} view={viewOf(c.uid)} l={l} playable={on.playable} close={close} /> } : {})}
       />
-      </div>
       {/* What the play she holds would draw or look at. */}
       {after !== null && after.unknown.draws > 0 && last !== undefined && last.x + last.w <= l.hand.w + 1 && <Backs n={after.unknown.draws} face={cards[0]!.face} x={last.x + last.w + 8} hand={l.hand} card={{ w: last.w * 0.62, h: last.h * 0.62 }} />}
       <Said l={l} k={u.k} phone={phone} width={box.size.w} />
@@ -573,7 +562,6 @@ export const fightKeys: Views<Shape>["keys"] = (e, m, send) => {
   if (t !== null && /^[1-9]$/.test(key)) {
     const f = fish[Number(key) - 1];
     if (f !== undefined) send({ kind: "local", msg: { t: "pick", follower: m.local.pick === f.id ? null : f.id } });
-    // The rest of them pick nothing: the hand's own number keys would pick a card up.
     return true;
   }
   const kind = PLACE_KEYS[key];

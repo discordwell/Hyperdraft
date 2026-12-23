@@ -1,11 +1,10 @@
-# Last Train: the build of 22 December 2026, 13:02 (79cd9ddc2), read by 13:46
+# Last Train: the build of the evening of 22 December 2026 with the harder Act 3 (9d9fe4147), read by 06:01 UTC on 23 December
 
-- The build 22f16ea82, hosted after this one, is not read: there was time for 43 runs only, too few to say anything of it. So this page stays.
-- **On Hard the strongest test player won 1 of 12 runs, so 1 to 35 in 100.** Three long runs were not finished, and long ones are won more often. The lost ones ended in Act 1 (6) and Act 3 (5).
-- The player with a person's habits won none of 13, so 0 to 23 in 100. The lost ones ended in Act 1 (6), Act 2 (3) and Act 3 (4).
-- **The Hangman Express, Act 1's boss, is still the wall:** it ended 8 of the 21 runs that met it, and took 38 of 80 health. Those that won it came with about 67 health, those it ended with about 46.
-- **A deck held to Ash won 7 of 15,** so 25 to 70 in 100, on seeds of its own; five long runs of it are still being played. With a free choice the player finds no such deck, so what it takes by itself is worse than one kind held to.
-- **The Company Town, Act 2's boss, is mended:** it ended 2 of 12, for 27 health.
-- In Act 3 the Drovers are the hardest thing: they ended 4 of the 6 runs that met them, which came with 42 of 80 health.
-- How: 40 runs on Hard by test players that see only what a player sees. Few, because one takes about ten minutes; the other kinds of deck were not forced on this build.
-- The build 07235b78b, hosted at 14:05, has the same rules, so this page stands for it: only what is seen or heard changed.
+- **A strong human should win about two runs in three on Hard.** Our strongest test player won 21 of 30 runs when it went boldly over the map (hard fights and upgrades, a rest only below half health), so 52 to 83 in 100. By its own, more careful way it won 17 of the same 30. The player with a person's habits won 12 of 30, so 25 to 58 in 100.
+- **Act 1 is no longer where a run is lost.** With habits 27 of 30 runs get out of it, where 15 of 30 did on the build read before. A hard fight there takes 17 of 80 health where it took 29, and The Hangman Express takes 13 where it took 25 and ended no run of any player.
+- **Act 3 bites now.** It ended 7 of the bold player's 9 lost runs, and only 2 were lost before it.
+- **The careful road loses to The Company Town, Act 2's boss.** It ended 8 of the 27 careful runs that met it and 2 of the 30 bold ones, which came with more upgrades. Practice pays there more than rest does.
+- **The dearest ordinary fights are Haywire in Act 2** (17 to 24 health with every player, and it ended one run) **and The Night Herd in Act 3**, which killed twice from about half health or more in the bold player's nine meetings. The Night Herd is mended since, in the build that is live now (c0b850d5d): every third turn a Night Rider sings and does not hit.
+- **The fault of the last page is gone:** nobody sold a whole deck at the last auction in 120 runs.
+- **What to change first:** Haywire, a quarter off what it hits for. The rest can stay as it is.
+- How: 120 runs on Hard, the same 30 starts for four ways of playing that see only what a player sees. The fourth chose its cards by trial fights and won 12 of 30, no better than choosing by its own, so it is not counted above. The live build differs in The Night Herd and was not played.

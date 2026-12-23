@@ -36,10 +36,14 @@ const day9Torpedo = wave([later(STRIKE_BROKEN, TORPEDO)], 2);
 const SHIP_RAIL = wayId("ship_rail");
 const narrows: Place = { plate: "bg/case/crates_off_the_molly_b", mirror: false, ways: [{ id: SHIP_RAIL, at: { x: 0.8, lift: 0.4 } }] };
 
+/** What a crate does to whoever is under it. */
+const A_CRATE = 12;
+
 export const mollyB: CaseDef = {
   id: MOLLY_B, name: "Crates Off the Molly B.", act: 2, tier: "normal", street: false,
+  mech: says(`A crate comes off the hook every turn: ${A_CRATE} to whoever it is over. Fill a step, and it swings to the next one.`, "The hook goes round", { rule: { id: "crane", hits: A_CRATE } }),
   place: narrows,
-  opening: { who: { by: "enemy", enemy: BOOTLEGGER, cast: "the dock boss" }, says: "It's fish. Keep walking." },
+  opening: null,
   people: [],
   enemies: [cast(BOOTLEGGER, "the dock boss"), cast(PRECINCT_DICK, "the harbor dick"), later(SPECIAL_POLICE, BOOTLEGGER)],
   waves: [
@@ -94,13 +98,20 @@ export const steward: CaseDef = {
 const PEEPHOLE = wayId("peephole_door");
 const backRoom: Place = { plate: "bg/case/rosa_hears_things", mirror: false, ways: [{ id: PEEPHOLE, at: { x: 0.94, lift: 0.15 } }] };
 
+/** What a drink in Rosa's back room is. */
+const A_DRINK = 2;
+
 /**
+ * The drinks are on you: whoever is standing as a turn of yours ends has one, and a man with a drink in him talks. So the
+ * more of them you leave on their feet the sooner it is over, and the more it hurts and costs until then.
+ *
  * Rosa pours every other turn, the jungle's bottle made a person (2026-12-04, drinking's third design: "a choice and
  * not a tax"). Beat 3's line is Hale on the radio behind Rosa's bar (run-whole.md R3): the third plant of "Hale is one man",
  * and the words his Act 3 intents are named from.
  */
 export const rosaHearsThings: CaseDef = {
   id: ROSA_HEARS, name: "Rosa Hears Things", act: 2, tier: "normal", street: false,
+  mech: says(`Drinks are on you: ${A_DRINK} gold a man, every turn. Each drink puts 1 on the case.`, "Drinks are on you", { rule: { id: "rounds", price: A_DRINK } }),
   place: backRoom,
   opening: null,
   people: [{ who: ROSA, at: 0.06 }],
@@ -114,9 +125,9 @@ export const rosaHearsThings: CaseDef = {
   },
   // In order: he drinks to sit in, reads the man once he is drunk enough, and then takes the figure off him.
   beats: [
-    together(step("keep_up_with_him", "Drink with him", [symbols(2, "lips")], { at: 0.18, pose: "drink" })),
-    { steps: [step("read_his_tell", "Read his tell", [symbols(3, "lens", "lips")], { at: 0.24, pose: "look" })] },
-    { steps: [step("the_payroll_figure", "The payroll figure", [symbols(3, "book")], { at: 0.3, pose: "book" })] },
+    together(step("keep_up_with_him", "Drink with him", [symbols(4, "lips")], { at: 0.18, pose: "drink" })),
+    { steps: [step("read_his_tell", "Read his tell", [symbols(5, "lens", "lips")], { at: 0.24, pose: "look" })] },
+    { steps: [step("the_payroll_figure", "The payroll figure", [symbols(5, "book")], { at: 0.3, pose: "book" })] },
   ],
   // Story v3 10.3 (story v2 BUILD R7): every optional step pays something small; Rosa hears where the act's next elite
   // will be, and tells it for one day only (the hot tip, ops/tip.ts).
@@ -160,7 +171,7 @@ const darkroom: Place = { plate: "bg/case/glass_plates", mirror: false, ways: [{
 export const glassPlates: CaseDef = {
   id: GLASS_PLATES, name: "Glass Plates", act: 2, tier: "normal", street: false,
   place: darkroom,
-  opening: { who: { by: "person", person: OSTROW }, says: "They broke the door. They want my plates." },
+  opening: null,
   people: [{ who: OSTROW, at: 0.04 }],
   enemies: [slot(PRECINCT_DICK), slot(PICKET_CAPTAIN), later(SPECIAL_POLICE, SANDHOG)],
   waves: [day9Torpedo, wave([cast(BOOTLEGGER, "the man with the kerosene"), slot(TORPEDO), later(SPECIAL_POLICE, GOON)], LAST_WAVE_TURN.normal, undefined, { via: STAIR_DOOR })],
@@ -196,7 +207,7 @@ export const lastCallAtTheGildedBell: CaseDef = {
   place: bellFloor,
   // The words table (2026-12-09) moves Strand's warning to Section Four, Act 2's cold open, and the profile's swap with
   // it (client LineBubble.tsx); here the bouncer at the coat room's half door says what he wants (BUILD-WORDS W2).
-  opening: { who: { by: "enemy", enemy: BOUNCER }, says: "Coat room's closed, pal." },
+  opening: null,
   people: [{ who: BENNY, at: { x: 0.96, lift: 0.1 } }],
   enemies: [slot(BOUNCER), cast(PRECINCT_DICK, "the dry squad dick"), slot(FLATFOOT)],
   // Coyle's gun is waiting for somebody to come out of the coat room.
@@ -227,7 +238,7 @@ export const deaconsFurnace: CaseDef = {
   grows: { days: [2, 9], healthBps: [9000, 15000] },
   goesOn: "Coyle's fall doesn't end it: the plant is on fire, and you still have to get out.",
   place: furnace,
-  opening: { who: { by: "enemy", enemy: COYLE }, says: "Put every page in the fire, boys." },
+  opening: null,
   people: [],
   enemies: [cast(BOOTLEGGER, "the stoker"), slot(BOOKKEEPER), slot(PRECINCT_DICK)],
   waves: [wave([slot(COYLE)], 2, undefined, { waits: { x: 0.9, lift: 0.1 } }), wave([cast(TORPEDO, "his choir"), slot(TORPEDO)], LAST_WAVE_TURN.elite)],
@@ -258,7 +269,7 @@ const GET_THE_MEN_OUT = "get_the_men_out_of_the_forms";
 export const pourNight: CaseDef = {
   id: POUR_NIGHT, name: "Pour Night", act: 2, tier: "elite", street: false,
   place: { plate: "bg/case/pour_night", mirror: false, ways: [] },
-  opening: { who: { by: "enemy", enemy: GUS }, says: "Ten o'clock. I ain't never been late for a pour." },
+  opening: null,
   people: [{ who: MEN_IN_THE_FORMS, at: { x: 0.1, lift: 0.04 } }],
   enemies: [slot(GUS), slot(SANDHOG), cast(PRECINCT_DICK, "Gus's detective")],
   waves: [wave([slot(PICKET_CAPTAIN), slot(TORPEDO)], LAST_WAVE_TURN.elite)],
@@ -284,7 +295,7 @@ export const pourNight: CaseDef = {
 export const bennysEnvelope: CaseDef = {
   id: BENNYS_ENVELOPE, name: "Benny's Envelope", act: 2, tier: "elite", street: false,
   place: { plate: "bg/case/last_call_at_the_gilded_bell", mirror: false, ways: [] },
-  opening: { who: { by: "enemy", enemy: BENNY_LUSK }, says: "Sit down. Let's talk about your pension." },
+  opening: null,
   people: [],
   enemies: [slot(FLATFOOT), slot(FLATFOOT), slot(PRECINCT_DICK)],
   waves: [wave([slot(BENNY_LUSK)], 2, undefined, { waits: { x: 0.88, lift: 0.08 } }), wave([cast(FLATFOOT, "Benny's driver"), slot(PRECINCT_DICK)], LAST_WAVE_TURN.elite)],
@@ -300,7 +311,6 @@ export const bennysEnvelope: CaseDef = {
         step("defeat_benny_lusk", "Defeat Benny Lusk", [defeat(BENNY_LUSK)], { at: 0.36, pose: "boot" }),
         step("out_of_the_bell", "Out the kitchen door", [symbols(4, "boot", "key")], { at: 0.1, pose: "force", faces: "left", subject: { thing: "the kitchen door", at: 0.03 }, onFill: [fleeAll(FLATFOOT), fleeAll(PRECINCT_DICK)] }),
       ],
-      line: { who: { by: "enemy", enemy: BENNY_LUSK }, says: "I got three kids. Don't make me do this." },
     },
   ],
   optional: null, rival: null, onClose: [eliteTake], followUps: [],

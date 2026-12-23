@@ -6,7 +6,7 @@ import type { BossDef, CaseDef, EnemyDef, EnemySlot, NonEmpty, Place } from "@ya
 import { caseId, stepKey, wayId } from "@yard/core";
 import { CHAIRMAN, COMPANY_GUARD, DOT, DUNNE, NELL, SHIFT_BOSS, STRAND, STRIKERS, TRAPPED_SANDHOG } from "./people.ts";
 import { LAPEL_LAMP, PAYROLL_FIGURE, PLATES_READ, RANG_BOSS, RANG_MIDPOINT, SPECIAL_POLICE, STRIKE_BROKEN, SURVEY_READ, WALT_HOME } from "./flags.ts";
-import { LAST_WAVE_TURN, action, advance, allEnemies, apply, attack, cycle, damage, defeat, fleeAll, heHesitates, later, player, rewrite, rewritten, self, setFlag, step, symbols, together, wave } from "../dsl.ts";
+import { LAST_WAVE_TURN, action, advance, allEnemies, apply, attack, cycle, damage, defeat, fleeAll, heHesitates, later, player, rewrite, rewritten, says, self, setFlag, step, symbols, together, wave } from "../dsl.ts";
 import { GOON } from "../act1/enemies.ts";
 import { CALL_THE_LINE, DEEP_SHIFT, DIVER, MAYOR_HALE, PALE_CRAWLER_ACT2, PICKET_CAPTAIN, PRECINCT_DICK, SANDHOG, SIGN, TORPEDO } from "./enemies.ts";
 
@@ -35,7 +35,7 @@ export const sectionFour: CaseDef = {
   place: { plate: "bg/case/section_four", mirror: false, ways: [] },
   // BUILD-WORDS W2 (2026-12-09): Strand's warning, moved here by the words table, in his voice at the gate; after an Act 2
   // death the profile swaps it (rule 150, client LineBubble.tsx PROFILE_LINES).
-  opening: { who: { by: "person", person: STRAND }, says: "This is company business, Mr. Sloane. Go home." },
+  opening: null,
   people: [{ who: COMPANY_GUARD, at: 0.04 }, { who: STRAND, at: 0.11 }, { who: TRAPPED_SANDHOG, at: 0.72 }],
   enemies: [],
   waves: [],
@@ -59,9 +59,16 @@ export const sectionFour: CaseDef = {
 
 const OLD_WORKINGS = wayId("old_workings");
 const deepHeading: Place = { plate: "bg/case/down_number_nine", mirror: false, ways: [{ id: OLD_WORKINGS, at: { x: 0.02, lift: 0.12 } }] };
+const THE_CAGE_GOES_UP = stepKey("up_before_the_shift_change");
 const THE_CAGE = { thing: "the cage", at: 0.08 } as const;
 
+/** The most health each man who comes up is worth. */
+const A_MAN = 2;
+
 /**
+ * They are the men who never came up, and one more comes out of the dark every turn: each of them on his feet when the
+ * cage goes up is home, so whoever you put down is one you leave there.
+ *
  * Story v2 C4, as Her Mark 5's tuning left it: below the third level, one of the deep shift and an honest Miner, who can
  * be talked up the ladder; a Pale Crawler out of the old workings at the left on turn 3; two more of the deep shift
  * last. Nell waits at the cage at the left. The close has no words: its picture carries it, with Walt beside Nell when
@@ -69,8 +76,9 @@ const THE_CAGE = { thing: "the cage", at: 0.08 } as const;
  */
 export const downNumberNine: CaseDef = {
   id: DOWN_NUMBER_NINE, name: "Down Number Nine", act: 2, tier: "normal", street: false,
+  mech: says(`One more comes out of the dark every turn. Each man on his feet when the cage goes up is ${A_MAN} more max health.`, "Bring them up", { rule: { id: "cage", men: [DEEP_SHIFT, SANDHOG], dark: DEEP_SHIFT, n: 3, room: 5, from: { x: 0.02, lift: 0.12 }, cage: THE_CAGE_GOES_UP, each: A_MAN } }),
   place: deepHeading,
-  opening: { who: { by: "enemy", enemy: SANDHOG }, says: "Turn that lamp out. They don't like the light down here." },
+  opening: null,
   people: [{ who: NELL, at: 0.06 }],
   // Her Mark 5 (Act 2 on Hard): one Deep Shift moved from the first wave to the last. The first pass's first wave (two
   // Deep Shifts and the Miner, 94 of the case's 160 HP, 21.3 shown a turn) carried the case and its last wave (one, 32
@@ -94,7 +102,7 @@ export const downNumberNine: CaseDef = {
       step("what_the_deep_shift_digs", "What the deep shift digs", [symbols(3, "lens", "book")], { at: 0.3, pose: "lens", subject: { thing: "the heading's face", at: 0.36 } }),
       step("talk_the_miner_out", "Talk the miner out", [defeat(SANDHOG), symbols(3, "lips")], { at: 0.24, pose: "lips", names: SANDHOG, onFill: [fleeAll(SANDHOG)] }),
     ),
-    together(step("up_before_the_shift_change", "Up before the shift change", [symbols(4, "boot", "key")], { at: 0.16, pose: "boot", faces: "left", subject: THE_CAGE })),
+    together(step(THE_CAGE_GOES_UP, "Up before the shift change", [symbols(4, "boot", "key")], { at: 0.16, pose: "boot", faces: "left", subject: THE_CAGE })),
   ],
   optional: { key: stepKey("say_nells_name"), name: "Say Nell's name", goal: symbols(1, "lips"), reward: [{ op: "heal", amount: 5 }, setFlag(WALT_HOME)] },
   rival: null, onClose: [], followUps: [],
@@ -140,7 +148,7 @@ export const unionHallTheLastRally: CaseDef = {
         step("the_mens_debts", "The men's debts", [symbols(3, "lens", "book")], {
           at: 0.2, pose: "book", faces: "left", subject: { thing: "the steward's file box", at: 0.06 },
           onFill: [fleeAll(SANDHOG), { op: "swapAction", actor: { actor: "enemy", enemy: PICKET_CAPTAIN }, from: CALL_THE_LINE.id, to: SIGN.id }],
-          line: { who: { by: "person", person: DUNNE }, says: "Go on, sit down in Number Nine! I hope you drown down there." },
+          line: { who: { by: "person", person: DUNNE }, says: "Sit down in Number Nine, then. Gate Nine's mine to open." },
         }),
         step("hold_the_floor", "Hold the floor", [symbols(4, "boot", "lips")], { at: 0.3, pose: "lips" }),
       ],
@@ -221,7 +229,7 @@ const draining = action("draining", "Draining", [
 export const sluiceGateNine: CaseDef = {
   id: SLUICE_GATE_NINE, name: "Sluice Gate Nine", act: 2, tier: "boss", street: false,
   place: vault,
-  opening: { who: { by: "enemy", enemy: MAYOR_HALE }, says: "Come on in, Mr. Sloane. The water's fine." },
+  opening: null,
   people: [{ who: STRIKERS, at: { x: 0.2, lift: 0.12 }, until: GET_THE_MEN_OUT }],
   // The Divers stand right of Hale, each keeping Block on him (Stand Between).
   enemies: [slot(MAYOR_HALE), slot(DIVER), slot(DIVER)],

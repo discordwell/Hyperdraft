@@ -502,9 +502,9 @@ describe("what the page says of a card it will not play, and of the page's own w
       const hand = obs.screen.view === "encounter" ? obs.screen.hand : [];
       const slots = html.split('data-hand-card="').slice(1);
       for (const h of hand) {
-        const at = slots.find((x) => x.startsWith(`${h.uid}"`))!.split(">")[0]!;
+        const at = slots.find((x) => x.startsWith(`${h.uid}"`))!;
         const idle = obs.turn?.spend?.open !== true && playsIn(m.legal, h.uid as number).length === 0;
-        expect(at.includes("data-cant"), h.name).toBe(idle);
+        expect(at.includes("data-shade"), h.name).toBe(idle);
         if (idle) shaded++;
       }
     }

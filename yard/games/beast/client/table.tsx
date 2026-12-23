@@ -44,13 +44,13 @@ import { asWho } from "./who.ts";
 import { cardPicture } from "./pictured.tsx";
 import { sleeps } from "./one-hand.tsx";
 import type { RoomNow } from "./one-hand.tsx";
-import { DOORMAN_READY, keysOn, memoryOn, readyFor, shutAs, stanced } from "./skin/foe-acts.ts";
+import { DOORMAN_READY, inWall, keysOn, memoryOn, readyFor, shutAs, stanced } from "./skin/foe-acts.ts";
 import type { Stance } from "./skin/foe-acts.ts";
 import type { CagedScene } from "./skin/theatre.tsx";
 import { TAG_ABOVE } from "./skin.tsx";
 import type { Dress } from "./dress.tsx";
 import type { BeastObs, CageThing, CageTurn, CageView, CardPick, EncounterOf, Fallen, GlyphName, Layout, LayoutOf, LostBy, Model, Placed, SceneOf, ThingAfter, ThingStand, PlayPreview } from "./shape.tsx";
-import { HERO, SCENE_FIGURE, dueOf, thingFigure } from "./shape.tsx";
+import { ART, HERO, SCENE_FIGURE, dueOf, thingFigure } from "./shape.tsx";
 import type { Floor, Lain } from "./fallen.tsx";
 import { fallenCarried, fallenColumn, fallenFigures, fallenLaid, fallenPlaces, fallenShares } from "./fallen.tsx";
 import { HUDDLE, cagedSpots, lastRoom, rowRoom, sharesOf } from "./shares.ts";
@@ -842,19 +842,34 @@ export function sceneWith(dress: Dress | null): SceneOf {
         else figures.push(prop);
       } else if (loose.has(t.figure)) {
         const up = (t.stand === "loose" && gotUp(t.uid, enemy)) || inAir(t.uid, enemy);
-        const art = stanced(up ? `${look.figureArt(enemy)}_up` : look.figureArt(enemy), stanceOf(t.uid, enemy), readyOf(t.uid, enemy, t.stand), ...keysOn(now(t.uid)?.ring), ...memoryOn(now(t.uid)?.foe?.memory));
+        const art = stanced(up ? `${look.figureArt(enemy)}_up` : look.figureArt(enemy), stanceOf(t.uid, enemy), readyOf(t.uid, enemy, t.stand), ...keysOn(now(t.uid)?.ring), ...memoryOn(now(t.uid)?.foe?.memory), ...inWall(now(t.uid)?.foe?.behind));
         const was = dark.get(t.uid);
         const feet = local(s.feet);
         figures.push({ id: t.figure, art, faces: "left", feet: { x: feet.x - (t.stand === "loose" ? nearer(t.uid, s.height) : 0), y: feet.y }, height: s.height * (keyOf(enemy) === "extra_dog" && !up ? 0.8 : 1), weight: weightOf(enemy, g), kind: "fighter", dark: false, ...(was === undefined ? {} : { was: thingFigure(was) }) });
       }
     }
     figures.push(...fallenFigures(fallenOf(m), l));
+    const stored = cageOf(o)?.stored;
+    if (stored !== undefined) figures.splice(1, 0, ...asleepInside(stored, { x: l.cage.x - l.stage.x, w: l.cage.w }, hero.feet.y - l.stage.y, hero.height));
     const aside = sceneAsideOf(g, enc.case.id as string);
     const at = l.stands.get(SCENE_FIGURE);
     // At the back, behind the things on the 2D stage, which draws in this order.
     if (aside !== null && at !== undefined) figures.splice(1, 0, { id: SCENE_FIGURE, art: aside.art, faces: "left", feet: local(at.feet), height: at.height, weight: "medium", kind: "bystander", dark: false });
     return { rect: l.stage, backdrop: look.backdrop(enc.case.id as string, cageOf(o)?.gate?.stage), figures, acting: null, bandTop: l.bandTop, cage: { x: l.cage.x - l.stage.x, w: l.cage.w } } satisfies CagedScene;
   };
+}
+
+/**
+ * Who sleeps in the cage under Shush Storage, behind whatever stands in it: those he shut in last fight side by side at
+ * its back, down on their feet, and the intern lying in front of them. Woken, they are up and shove.
+ */
+function asleepInside(stored: NonNullable<CageView["stored"]>, cage: { readonly x: number; readonly w: number }, ground: number, tall: number): StageFigure[] {
+  const still = { faces: "left", weight: "heavy", kind: "down", dark: false } as const;
+  // Inside the bars, clear of the gate that stands open at their right.
+  const each = (cage.w * 0.66) / stored.who.length;
+  const back = stored.who.map((enemy, k): StageFigure => ({ ...still, id: `asleep:${k}`, art: stanced(look.figureArt(enemy), stored.push > 0 ? "shoves" : "sleeps"), feet: { x: cage.x + cage.w * 0.1 + (k + 0.5) * each, y: ground - tall * 0.05 }, height: tall * 0.34 }));
+  // Alone he lies as long as the cage, on a phone too, where everybody else is small.
+  return [...back, { ...still, id: "asleep:intern", art: ART.fallen("scientist"), feet: { x: cage.x + cage.w * 0.42, y: ground - tall * 0.04 }, height: stored.who.length === 0 ? cage.w * 0.2 : tall * 0.17 }];
 }
 
 /** How far a thing that comes nearer goes with each step, in its own heights. */
@@ -1202,7 +1217,10 @@ const WORD_GLYPH: Readonly<Record<string, { readonly glyph: GlyphName; readonly 
   stack: { glyph: "power", bare: true },
   haunt: { glyph: "power", bare: true },
   contagion: { glyph: "power", bare: true },
-  creepOnDoor: { glyph: "power", bare: true },
+  creepGrows: { glyph: "power", bare: true },
+  creepGrowsNow: { glyph: "power", bare: true },
+  // Not the power's mark again: beside its growth's, a narrow face would show two alike.
+  creepLeft: { glyph: "creeped", bare: true },
   doubleTick: { glyph: "power", bare: true },
   barsOnRun: { glyph: "power", bare: true },
   barsUp: { glyph: "power", bare: true },
@@ -1402,6 +1420,9 @@ export function faceOf(c: CardFaceView & { readonly uid?: number }, uid: number 
     tier: c.tier,
   };
 }
+
+/** A card made better as it is read against the card it was: the shell marks the words that are new on it, and the skin its Loud number (skin.tsx `Loud`). */
+export const readAgainst = (up: BeastFace, was: BeastFace): BeastFace => ({ ...up, was: { text: was.text, cost: was.loud } });
 
 /** The face its Loud chip is drawn from: its Loud number in the cost slot, wherever the chip stands. */
 export const loudFace = (f: CardFace): CardFace => ({ ...f, cost: (f as Partial<BeastFace>).loud ?? f.cost });

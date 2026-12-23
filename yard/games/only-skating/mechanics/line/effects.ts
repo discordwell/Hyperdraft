@@ -15,10 +15,11 @@ import { card, part } from "../../content/keys.ts";
 import { blessingWorks, blessingsCounted, debtsLetGo, lineOf } from "../state.ts";
 import type { ActKey, BarRead, Clause, CountKey, Do, IfKey, Kind, LineCard, LineState, Moment, Purse, StandKey, StayKey, TimesPart } from "../types.ts";
 import { KINDS, LINE, LINE_EV, barSize, emptyBar, kindsOn } from "../types.ts";
-import { blessingSize, holds, spotPays, symbolBlock, symbolParts, timesOf, timesParts } from "./bar.ts";
+import { blessingSize, holds, spotPays, symbolBlock, symbolParts, symbolsHere, timesOf, timesParts } from "./bar.ts";
+import { countedFx, countsTimes } from "./boards.ts";
 import { POOL } from "./cards.ts";
 import { crowdPart } from "./crowd.ts";
-import { cardFxOf } from "./data.ts";
+import { cardFxOf, cardLineOf } from "./data.ts";
 import { doAgain } from "./cardop.ts";
 import { FOE_STATUS, setStacks } from "./foes.ts";
 import { spinsLost } from "./habits.ts";
@@ -113,6 +114,9 @@ function grindBlockOf(es: EncSim, s: LineState): number {
 
 /** Set while `comingAt` reads the turn, so nothing that happens on its copy asks it again. */
 let asking = false;
+
+/** Whether what happens now happens on the copy `comingAt` reads. */
+export const onlyAsked = (): boolean => asking;
 
 /**
  * What the foes' turn will hit her for if she ends hers now, before Block and without the closing-in hit: core's own
@@ -786,7 +790,11 @@ export const IFS: Readonly<Record<IfKey, { readonly said: string; readonly so: (
 export function clausesOf(es: EncSim, uid: CardUid): readonly Clause[] {
   const card = es.run.deck[uid];
   if (card === undefined) return [];
-  return cardFxOf(defOf(es.game, es.run, uid))?.fx[card.tier > 0 ? 1 : 0] ?? NONE;
+  const def = defOf(es.game, es.run, uid);
+  const fx = cardFxOf(def)?.fx[card.tier > 0 ? 1 : 0] ?? NONE;
+  if (fx.length === 0 || countsTimes(es.game, true) === 1) return fx;
+  const line = cardLineOf(es.game, def);
+  return countedFx(es.game, fx, line !== null && barSize(symbolsHere(es, lineOf(es)!, line, card.tier)) > 0);
 }
 const NONE: readonly Clause[] = [];
 
@@ -948,6 +956,8 @@ export function timesMore(es: EncSim, s: LineState, bar: BarRead, spins: number,
     { what: "cards", n: given, adds: given },
     // Two-Tone Deck's goes with what the kinds add for anybody.
     { what: "kinds", n: 2, adds: twoToned(es, bar) ? lineTuning(es.game).parts.twoTone : 0 },
+    // Training Wheels: she gets better at it each time round.
+    { what: "rides", n: s.ridden ?? 0, adds: holds(es, "training_wheels") ? lineTuning(es.game).parts.wheelsRide * (s.ridden ?? 0) : 0 },
     ...crowdPart(lineTuning(es.game), s, cards),
   ];
   // Training Wheels' limit is on the whole of it, so it comes last; each ride on the line lifts it.
@@ -962,6 +972,9 @@ export function spendGrip(es: EncSim, s: LineState, n: number, now = false): voi
   s.grip = Math.max(0, s.grip - n);
   for (let i = 0; i < n; i++) fire(es, s, "gripSpent", { now });
 }
+
+/** What a part of hers does as a Grip is spent, for one it takes something else in place of: its own clauses alone, since no Grip went. */
+export const partGrips = (es: EncSim, s: LineState, by: PartKey): void => run(es, s, by, null, "gripSpent", { now: false });
 
 /** The word a card asks her to pick cards of her hand by, to go back on top of the draw pile (`later`), and the energy each one pays. */
 const LATER_PICK = "later";

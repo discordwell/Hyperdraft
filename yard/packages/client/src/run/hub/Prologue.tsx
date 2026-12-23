@@ -6,7 +6,7 @@
 // (BRIEF 5.17): black opens every run; the words build (W3, 2026-12-09) took its line, a voice from a man the player
 // never sees.
 // The owner, 2026-12-20: the hook is told every run in one line, and 1931 is the only year spoken. Black carries it,
-// Augie's line beside his face (`noirStory.opening`), held as long as a panel with as many words.
+// Augie's line beside his face (`noirStory.opening`).
 
 import { noirStory } from "@yard/content-noir";
 import type { Passage } from "@yard/content-noir";
@@ -16,26 +16,17 @@ import type { Prologue as PrologueState } from "../../shared/app/store.ts";
 import { useSnap, useStore } from "../../shared/app/context.tsx";
 import { Art } from "../../shared/ui/Art.tsx";
 import { SetWords } from "../SetWords.tsx";
-import { Face, speakerArt, useHold } from "./parts.tsx";
+import { Face, GoOn, speakerArt, useHold } from "./parts.tsx";
 
-/** How long each beat of the opening holds (§1.4); black and a panel with words, longer (panelMs). */
-export const PROLOGUE_MS = { freeze: 1600, panel: 3000, act: ACT_CARD_MS } as const;
-
-/**
- * A panel holds long enough to read its words aloud, at 350 ms a word after a second and a half, never less than a
- * wordless panel's 3 s; a click still moves on. The words build's cold look (2026-12-09): every panel held 3 s, Ida's
- * 27-word line among them, and the reader caught one panel of four.
- */
-export function panelMs(panel: { readonly line?: string; readonly then?: { readonly line: string } } | undefined): number {
-  const words = [panel?.line, panel?.then?.line].filter((l): l is string => l !== undefined).join(" ").split(/\s+/).filter((w) => w !== "").length;
-  return words === 0 ? PROLOGUE_MS.panel : Math.max(PROLOGUE_MS.panel, 1500 + 350 * words);
-}
+/** How long the freeze and Act 1's card stand; a press goes on sooner. */
+export const PROLOGUE_MS = { freeze: 1600, act: ACT_CARD_MS } as const;
 
 export function Prologue(props: { readonly p: PrologueState }) {
   const store = useStore();
   const snap = useSnap();
   const p = props.p;
-  useHold(p.phase === "panel" ? panelMs(noirStory.intro[p.panel]) : p.phase === "black" ? panelMs(noirStory.opening) : PROLOGUE_MS[p.phase], () => store.advancePrologue(), p.phase === "panel" ? `panel${p.panel}` : p.phase);
+  // Black and the panels wait for him (the owner: a page never goes on under his hand).
+  useHold(p.phase === "freeze" || p.phase === "act" ? PROLOGUE_MS[p.phase] : null, () => store.advancePrologue(), p.phase);
   const enc = snap.encounter;
   const opening = enc === null ? null : (store.game.content.cases[enc.case.id]?.opening ?? null);
   // The frozen fight's own speech bubble already says the opening line; the caption says it only when no bubble does
@@ -61,10 +52,12 @@ export function Prologue(props: { readonly p: PrologueState }) {
       {act1 !== undefined && <ActCard card={{ act: act1.act }} />}
       {panel !== undefined && (
         <>
-          <div className="panel-pic" data-panel-pic={panel.panel} style={{ position: "relative", aspectRatio: "1672 / 941" }}>
-            <Art assetKey={panel.panel} act={act} fit="cover" />
-            {/* The words the painting leaves blank: the carbon's band, the stove's X and WITNESS (BUILD.md K10). */}
-            <SetWords picture={panel.panel} fit="cover" />
+          <div className="pic-room">
+            <div className="panel-pic" data-panel-pic={panel.panel}>
+              <Art assetKey={panel.panel} act={act} fit="cover" />
+              {/* The words the painting leaves blank: the carbon's band, the stove's X and WITNESS (BUILD.md K10). */}
+              <SetWords picture={panel.panel} fit="cover" />
+            </div>
           </div>
           {panel.line !== undefined && (
             <div className="panel-lines">
@@ -74,6 +67,7 @@ export function Prologue(props: { readonly p: PrologueState }) {
           )}
         </>
       )}
+      {(p.phase === "black" || p.phase === "panel") && <GoOn />}
     </div>
   );
 }

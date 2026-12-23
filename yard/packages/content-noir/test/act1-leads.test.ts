@@ -174,7 +174,7 @@ describe("Chalk on the Water Tower (story A1-3)", () => {
   it("its steps, optional step and hint: the brakeman is the opening voice, and the fence is through the gate bull or over it (rulings item 5)", () => {
     const v = view(begin(C.WATER_TOWER, 1, STARTER));
     expect(v.beats.flatMap((b) => b.steps).map((s) => `${s.name}: ${s.text}`)).toEqual([
-      "The chalk mark: 4 of lens or book",
+      "The chalk mark: 5 of lens or book",
       "Over the fence: Defeat the gate bull, or 3 of boot or key",
     ]);
     expect(v.optional?.text).toBe("1 of book");
@@ -185,10 +185,10 @@ describe("Chalk on the Water Tower (story A1-3)", () => {
     const s0 = start(game, { case: C.WATER_TOWER, deck: deckOf(plain("book"), plain("lens"), plain("lens"), plain("key"), plain("key"), plain("key")) });
     const withIt = end(game, s0, [1, 2], true);
     expect(withIt.run.flags).toContain(MARK_COPIED);
-    expect(caseShape(withIt)).toEqual(["1/4", "0/3"]);
+    expect(caseShape(withIt)).toEqual(["1/5", "0/3"]);
     const without = end(game, s0, [1, 2], false);
     expect(without.run.flags).not.toContain(MARK_COPIED);
-    expect(caseShape(without)).toEqual(["2/4", "0/3"]);
+    expect(caseShape(without)).toEqual(["2/5", "0/3"]);
   });
   it("closing it puts the chain's next link, The Packard on Pier Nine, on the board", () => {
     const s = closeAndSkip(C.WATER_TOWER, "boot");
@@ -203,10 +203,15 @@ describe("The Packard on Pier Nine (story A1-4)", () => {
 });
 
 describe("No Name on the Tag (story A1-5)", () => {
-  it("closing it sets joe_named", () => {
-    const s = oneSymbolRun(C.CLEAN_HANDS, "lens", 3);
-    expect(won(s)).toBe(true);
-    expect(s.run.flags).toContain(JOE_NAMED);
+  it("closing it by the name sets joe_named, and beating everybody does not", () => {
+    let s = begin(C.CLEAN_HANDS, 3, [plain("lens"), plain("lens"), ...Array<string>(8).fill(plain("lips"))], { hp: 999 });
+    for (let i = 0; i < 20 && s.screen.screen === "encounter"; i++) {
+      const open = enc(s).progress.beats[0]!.steps[0]!.filled ? "lips" : "lens";
+      s = end(game, s, view(s).hand.filter((c) => c.symbols.includes(open)).slice(0, 2).map((c) => c.uid as number));
+    }
+    expect([won(s), s.run.flags.includes(JOE_NAMED)]).toEqual([true, true]);
+    const beaten = oneSymbolRun(C.CLEAN_HANDS, "lens", 3);
+    expect([won(beaten), beaten.run.flags.includes(JOE_NAMED)]).toEqual([true, false]);
   });
 });
 
@@ -483,7 +488,7 @@ describe("engine text", () => {
   const tc = { game, combat: null };
   it("on-fill, on-close and optional rewards", () => {
     expect(clauses(withVoice(tc, "it"), S.shellGame.beats[0]!.steps[0].onFill)).toBe("the shell man flees");
-    expect(clauses(tc, C.cleanHands.onClose)).toBe("set *joe_named*");
+    expect(clauses(tc, C.cleanHands.onClose)).toBe("set *joe_named*, unless the case was passed by fighting");
     // Ruling 18 (2026-12-04): passed by fighting, the Ragman hears of it. The tickets are an exhibit with a name (Her Mark
     // 4d, item 2), so the close names them: you gain them (engine's setFlag text, 4d).
     expect(clauses(tc, C.sorkin.onClose)).toBe("gain Sorkin's pawn tickets and if the case was passed by fighting, set *ragman_warned*");

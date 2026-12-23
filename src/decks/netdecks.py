@@ -479,6 +479,37 @@ _CUTS: dict[str, list[tuple[str, dict[str, int]]]] = {
 }
 
 
+# What the matches between the eight served decks asked for: copies in place of the tournament list's, 0 for a card that
+# leaves the deck (it stays in the code). Each keeps the deck at 60 cards and at its plan.
+_RECUT: dict[str, dict[str, int]] = {
+    # It held answers and drew nothing, and Seam Rip and Day of Judgment were dead against half the field.
+    "azorius_simulacrum_netdeck": {
+        "Soul-Guide Lantern": 0, "Seam Rip": 3, "Day of Judgment": 3, "Demolition Field": 3, "Stock Up": 4, "Quantum Riddler": 4},
+    # Nothing in it won the game but four Revelations.
+    "jeskai_control_netdeck": {
+        "Rest in Peace": 0, "Ultima": 1, "Spell Snare": 1, "Consult the Star Charts": 3, "Quantum Riddler": 4,
+        "Marang River Regent": 1},
+    # Its fire stops at creatures, and what it built beside it (Talents, Monuments) blocked nobody: it died with them on
+    # the table. Now cheap bodies hold the first turns, half the fire also reaches the player, and a dragon ends it.
+    "sc32_2026_02_03_4th_izzet_lessons_netdeck": {
+        "Boomerang Basics": 0, "It'll Quench Ya!": 0, "Three Steps Ahead": 0, "Abandon Attachments": 0, "Sear": 0,
+        "Artist's Talent": 0, "Monument to Endurance": 0, "Accumulate Wisdom": 0, "Burnout Bashtronaut": 4, "Burst Lightning": 4,
+        "Iroh's Demonstration": 2, "Gran-Gran": 3, "Tersa Lightshatter": 3,
+        "Quantum Riddler": 4, "Nova Hellkite": 4, "Mountain": 5, "Island": 5},
+    # The demons lay in the hand while quick decks won; Duress took nothing from them.
+    "sc64_2026_02_02_7th_ub_netdeck": {"Duress": 0, "Winternight Stories": 0, "Doomsday Excruciator": 3, "Qarsi Revenant": 4},
+    # Ouroboroid is Simic's card. With three, this deck won 53 of 74 from the creature decks, without 18 of 35.
+    "golgari_midrange_netdeck": {"Ouroboroid": 0, "Deep-Cavern Bat": 4, "Maelstrom Pulse": 2},
+}
+
+
+def _recut(deck_id: str, mainboard: list[DeckEntry]) -> list[DeckEntry]:
+    if deck_id not in _RECUT:
+        return mainboard
+    copies = {e.card_name: e.quantity for e in mainboard} | _RECUT[deck_id]
+    return [DeckEntry(name, n) for name, n in copies.items() if n]
+
+
 def _apply_cuts(deck_id: str, mainboard: list[DeckEntry]) -> list[DeckEntry]:
     for cut, replacements in _CUTS.get(deck_id, ()):
         (entry,) = [e for e in mainboard if e.card_name == cut]
@@ -498,7 +529,7 @@ def _build_netdecks() -> dict[str, Deck]:
     decks: dict[str, Deck] = {}
     for meta in _DECKS:
         mainboard, sideboard = _parse_mtggoldfish_decklist(meta.mtggoldfish_deck_id)
-        mainboard = _apply_cuts(meta.id, mainboard)
+        mainboard = _recut(meta.id, _apply_cuts(meta.id, mainboard))
         decks[meta.id] = Deck(
             name=meta.name,
             archetype=meta.archetype,

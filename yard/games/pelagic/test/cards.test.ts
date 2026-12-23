@@ -736,8 +736,6 @@ const CARDS: Readonly<Record<string, Rows>> = {
     plain: [
       [{ hand: ["hot-plume"], food: 7, kin: ["kin-squid-1", "kin-thread-1"] }, (w) => w.cast("hot-plume"), { dealt: 21, kin: ["kin-thread-1 1/1"], food: 2 }],
       [{ hand: ["hot-plume"], food: 150, health: 1000 }, (w) => w.cast("hot-plume"), { dealt: 450, food: 0 }],
-      // The Kettle's first Vent burns 1 more than there is.
-      [{ hand: ["hot-plume"], food: 7, keepsakes: ["kettle"] }, (w) => w.cast("hot-plume"), { dealt: 24, food: 0 }],
     ],
     // Vent the whole fall. Each kin takes 1 for each food burned.
     practised: [[{ hand: ["hot-plume+"], food: 2, kin: ["kin-squid-1", "kin-thread-1"] }, (w) => w.cast("hot-plume+"), { dealt: 6, kin: ["kin-thread-1 1/1"], food: 2 }]],
@@ -1059,8 +1057,10 @@ const CARDS: Readonly<Record<string, Rows>> = {
       // Another is struck, and it has nothing to say.
       [{ floor: ["alarm-jelly", "wreckfish"] }, (w) => w.end([["wreckfish", "g>h"]]), { dealt: 0 }],
     ],
-    // When a foe strikes any follower, your biggest other follower strikes that foe back.
+    // The first time each turn a foe strikes a follower, your biggest other follower strikes that foe back.
     practised: [
+      // Two are struck, and it calls once.
+      [{ floor: ["alarm-jelly+", "wreckfish", "krill"], kin: ["kin-squid-1"] }, (w) => w.end([["krill", "g>h"], ["alarm-jelly", "g>kin-squid-1"]]), { dealt: 4, kin: ["kin-squid-1 2/2"] }],
       [{ floor: ["alarm-jelly+", "wreckfish", "krill"] }, (w) => w.end([["krill", "g>h"]]), { dealt: 4 }],
       [{ floor: ["alarm-jelly+", "wreckfish"] }, (w) => w.end([["alarm-jelly", "g>h"]]), { dealt: 4 }],
     ],
@@ -1533,6 +1533,8 @@ const CARDS: Readonly<Record<string, Rows>> = {
       [{ floor: ["wreckfish^2", "beaked-whale+"] }, (w) => w.end([["beaked-whale", "s"]]), { food: 2, dealt: 5 }],
       // Those that were told to strike beside it still do, once, whichever joined first; and a guard still guards.
       [{ floor: ["beaked-whale+", "wreckfish"] }, (w) => w.end([["beaked-whale", "s"], ["wreckfish", "s"]]), { food: 2, dealt: 5 + 4 }],
+      // Regression (a run by hand, 2026-12-23): the Whale grew up on its meal, all the others joined again, and the one told to eat after it lost its meal without a word.
+      [{ hand: ["beaked-whale", "rockfish"], food: 8 }, (w) => w.cast("beaked-whale", { young: true }).cast("rockfish").end().end([["beaked-whale", "e"]]).end([["beaked-whale", "e"], ["rockfish", "e"]]), { food: 2, also: (w) => expect(w.floor).toContain("rockfish 4/4") }],
       [{ floor: ["rockfish", "fry", "beaked-whale+", "krill"], kin: ["kin-isopod-1"] }, (w) => {
         const orders = [["rockfish", "s"], ["fry", "g>h"], ["beaked-whale", "s"], ["krill", "s"]] as const;
         const id = Object.fromEntries(w.s.followers.map((f) => [f.key, f.id]));

@@ -1,7 +1,7 @@
 // The template's pages (packages/shell/src/game.ts `Views`) on the chassis's screens: the run layer between fights (a
 // grid dug down through, grid.tsx, or the act's map), the fight (fight.tsx, over the stage), the reward, a rest, the
 // services (the Fence, Study and an event, event.tsx), the ending, the deck and map drawers, and a scene the run plays over any of them.
-// Plain pages from the shell's parts: a T7 replaces each with the game's own, one at a time. Every legal action has one
+// Plain pages from the shell's parts: a game replaces each with its own, one at a time. Every legal action has one
 // control on its page.
 
 import type { ReactNode } from "react";

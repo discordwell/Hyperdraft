@@ -11,16 +11,18 @@
 // is played again with other cards on top (`others`), and what comes the same each time is what she may be told. So
 // nothing here lists the cards a draw could matter to.
 
-import type { Action, EncSim, EnemyUid, EventLog, Game, GameState, UnseenKind } from "../../../../packages/core/src/index.ts";
+import type { Action, CardUid, EncSim, EnemyUid, EventLog, Game, GameState, UnseenKind } from "../../../../packages/core/src/index.ts";
 import { SCREEN_SEED, cannotPlay, cloneState, createLog, drive, encSim, endTurnThroughEnemyTurn, mechAct, mechHidesIntent, placeScried, playCard, redrawOtherwise, redrawPiles, scryAnswerProblem, scryMenu, settle, showEnemyIntent, startPlayerTurn, waysUnseen } from "../../../../packages/core/src/index.ts";
+import { isRefused, parseHow } from "../how.ts";
 import { fallOf } from "../state.ts";
-import type { Ahead, FallEv, FallState, Playing, Told, ToldOf } from "../types.ts";
+import type { Ahead, FallEv, FallState, Playing, Told, ToldOf, Was } from "../types.ts";
 import { FALL, FALL_EV } from "../types.ts";
-import { cardOf, faceAt, wholeCost } from "./data.ts";
-import { allMine } from "./floor.ts";
-import { ownWaits } from "./own.ts";
+import { cardOf, faceAt, keepsakeWords, wholeCost } from "./data.ts";
+import { allMine, wordsNow } from "./floor.ts";
+import { floorNow, ownWaits } from "./own.ts";
 import { fallEndTurn } from "./payload.ts";
 import { fallActs, fallPlays } from "./play.ts";
+import { creatureName } from "./say.ts";
 
 /** Why the action is not legal in her turn, or null; undefined for an action that is no fight's. */
 function problemOf(es: EncSim, s: FallState, a: Action): string | null | undefined {
@@ -71,13 +73,18 @@ const hearing = (on: (t: Told) => void, unseen: () => void = () => {}): EventLog
   take: () => [],
 });
 
-/** What her next turn does to her as it starts, the turn's start run on a copy of its own: what her own followers' Sting takes, and the place the hunter's ring does. */
-function startsAfter(game: Game, after: GameState): Pick<Playing<GameState>, "stings" | "ring"> {
+const NOTHING_STARTS = { stings: [], ring: null, back: null } as const;
+/** What her next turn does to her as it starts, the turn's start run on a copy of its own: what her own followers' Sting takes, the place the hunter's ring does, and who joins her: none of the cards `unseen` as she ends this one, which the hunt may turn up. */
+function startsAfter(game: Game, after: GameState, unseen: readonly CardUid[]): Pick<Playing<GameState>, "stings" | "ring" | "back"> {
   const then = cloneState(after);
   const told: Told[] = [];
-  const es = encSim({ game, state: then, log: hearing((t) => told.push(t)) });
+  let seen: number | null = null;
+  const es = encSim({ game, state: then, log: hearing((t) => told.push(t), () => (seen ??= told.length)) });
   const s = fallOf(es);
-  if (s === null || es.enc.outcome !== null || (!allMine(s).some((f) => f.stung > 0) && !ownWaits(es, s, "starts"))) return { stings: [], ring: null };
+  if (s === null || es.enc.outcome !== null) return NOTHING_STARTS;
+  const mine = allMine(s);
+  const hears = s.aside.length > 0 || keepsakeWords(game, es.run).some((w) => w.on.starts !== undefined) || mine.some((f) => wordsNow(es, f).on.starts !== undefined);
+  if (!hears && !mine.some((f) => f.stung > 0) && !ownWaits(es, s, "starts")) return NOTHING_STARTS;
   // A foe whose move was masked shows any, so the turn can start; the Sting comes before all of them.
   for (const e of es.enc.enemies) if (e.intent === null) showEnemyIntent(es, e.uid, es.enc.turn);
   startPlayerTurn(es);
@@ -85,12 +92,16 @@ function startsAfter(game: Game, after: GameState): Pick<Playing<GameState>, "st
   const of = (t: Told): number | null => (t.cause.by === "rule" && t.cause.key === "sting" ? fish(t) : null);
   const sunk = new Set(told.filter((t) => t.ev === FALL_EV.sink).map(of));
   const at = told.findIndex((t) => t.ev === FALL_EV.ring);
+  const ids = told.slice(0, seen ?? told.length).flatMap((t) => (t.ev === FALL_EV.join ? (fish(t) ?? []) : [])).filter((id) => !unseen.includes(s.followers.find((f) => f.id === id)?.card as CardUid));
   return {
+    back: ids.length === 0 ? null : { ids, after: then },
     stings: told.filter((t) => t.ev === FALL_EV.stung).flatMap((t) => ((f) => (f === null ? [] : [{ follower: f, n: t.n, sinks: sunk.has(f) }]))(of(t))),
     ring: at < 0 ? null : { places: told[at]!.n, sinks: told.slice(at).flatMap((t) => (t.ev === FALL_EV.room ? (fish(t) ?? []) : [])) },
   };
 }
 
+/** Health that no hunt takes. */
+const UNHURT = 1_000_000;
 /** How many other cards are tried on top at most: with the first, an answer in a few thousandths of a second on a full floor. */
 const OTHERS = 6;
 /** What of a card nobody has seen a rule reads as it comes: its kind, and how dear it is. */
@@ -132,15 +143,64 @@ export function ahead(game: Game, state: GameState, action: Action, unread: read
       hunt = told.length;
     });
     for (let looks = way === null ? [] : scryMenu(es.enc); looks.length > 0; looks = scryMenu(es.enc)) placeScried(es, looks[way! % looks.length]!);
-    return { told, after: copy, hunt, ...(ends ? startsAfter(game, copy) : { stings: [], ring: null }) };
+    return { told, after: copy, hunt, ...(ends ? startsAfter(game, copy, now.enc.piles.unseen) : NOTHING_STARTS) };
   };
 
   const first = playing((copy) => redrawPiles(copy, SCREEN_SEED), null);
+  const unknown = { draws, from };
+  // Regression (who planned by hand, 2026-12-23): "54 damage will reach you" of 63, as she had 54 left, and she thought a guard for 1 would do.
+  const falls = ends && first.after.screen.screen === "encounter" && first.after.screen.enc.outcome === "loss";
+  const whole = !falls ? null : playing((copy) => {
+    redrawPiles(copy, SCREEN_SEED);
+    copy.run.maxHp += UNHURT - copy.run.hp;
+    copy.run.hp = UNHURT;
+  }, null);
   let others: readonly Playing<GameState>[] | null = null;
   const played = (): readonly Playing<GameState>[] => {
     const kind = kindIn(game);
-    const ways = draws === 0 ? 0 : waysUnseen(state, kind);
+    const ways = unknown.draws === 0 ? 0 : waysUnseen(state, kind);
     return Array.from({ length: Math.min(ways, OTHERS) }, (_, i) => Math.floor((i * ways) / Math.min(ways, OTHERS))).map((way) => playing((copy) => redrawOtherwise(copy, way, kind), way));
   };
-  return { ...first, unknown: { draws, from }, others: () => (others ??= played()), blind: ends ? blind.map(Number) : [] };
+  return { ...first, unknown, others: () => (others ??= played()), blind: ends ? blind.map(Number) : [], whole };
+}
+
+/** Who would sink because the floor is full: a follower by its id, the card itself, or one that it brings, by its name. */
+export type Goes = number | "itself" | { readonly brings: string };
+/** Who goes where the card is cast whole (a trick and a guest too), and where it is cast young. */
+export type Room = { readonly young: boolean; readonly goes: readonly Goes[] };
+/** With this many places open no card is asked: few bring more bodies at once. */
+const OPEN = 4;
+/**
+ * Who would sink to make room if she played this card now, or could pay for it: read off the play run ahead, up to the first
+ * card nobody has seen. One that she can cast both whole and young is asked both ways, for a young one is another size.
+ * No card is asked while another is on its way to its place, as in a look it opened.
+ */
+export function roomFor(es: EncSim, s: FallState, uid: CardUid): readonly Room[] {
+  if (floorNow(es, s) - s.followers.length >= OPEN || es.enc.phase !== "player" || es.enc.pending !== null || es.enc.piles.resolving !== null) return [];
+  const state = cloneState(es.state);
+  const at = encSim({ game: es.game, state, log: createLog(false) });
+  const copy = fallOf(at)!;
+  let ways = fallPlays.menu(at, copy, uid);
+  if (ways.length === 0) {
+    copy.mana.any += 99;
+    ways = fallPlays.menu(at, copy, uid);
+  }
+  const isYoung = ({ how }: (typeof ways)[number]): boolean => {
+    const read = parseHow(how);
+    return !isRefused(read) && read.way.way === "young";
+  };
+  return [false, true].flatMap((young): Room[] => {
+    const way = ways.find((w) => isYoung(w) === young);
+    const a = way === undefined ? null : ahead(es.game, state, { t: "play", card: uid, target: way.target, how: way.how });
+    if (a === null) return [];
+    // Who it was is told as it sinks.
+    const was = (id: number): Was | undefined => a.told.find((t) => t.ev === FALL_EV.sink && t.who !== undefined && "f" in t.who && t.who.f === id)?.was;
+    const goes = a.told.slice(0, a.unknown.from ?? a.told.length).flatMap((t): Goes[] => {
+      if (t.ev !== FALL_EV.room || t.who === undefined || !("f" in t.who)) return [];
+      if (t.who.f < s.nextId) return [t.who.f];
+      const it = was(t.who.f);
+      return it === undefined || it.card === (uid as number) ? ["itself"] : [{ brings: creatureName(es.game, it.key) }];
+    });
+    return [{ young, goes }];
+  });
 }

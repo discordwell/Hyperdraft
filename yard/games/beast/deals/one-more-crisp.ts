@@ -4,11 +4,13 @@
 import type { DealFile } from "../../../packages/core/src/index.ts";
 import { PREFIX, trophyId } from "../content/keys.ts";
 import { kindId } from "../mechanics/cage/cards.ts";
+import { CRISP } from "../mechanics/cage/tuning.ts";
+import { numberWord } from "../mechanics/cage/words.ts";
 
 export const ONE_MORE_CRISP: DealFile = {
   name: "One More Crisp",
   face: "You hold one card. Play it and the next comes up, for as long as you dare. If Buffering comes up, your turn is over and the cage bursts.",
-  sets: { [`cards.${PREFIX}buffering.says`]: "When this comes up your turn is over, and the cage bursts whatever your bars. It never comes up first in a turn." },
+  sets: { [`cards.${PREFIX}buffering.says`]: `When this comes up your turn is over, and the cage bursts whatever your bars. It is never one of the first ${numberWord(CRISP.safe)} cards of a turn.` },
   // What is worth its draw alone, keeps a card for later or asks for the others in his hand: the next card comes up
   // anyway, a card draws nothing past it, and there are no others.
   leaves: [

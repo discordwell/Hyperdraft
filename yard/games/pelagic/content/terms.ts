@@ -87,12 +87,14 @@ const WHEN: Readonly<Record<string, string>> = {
   joins: TERM.join, leaves: TERM.leave, lifted: TERM.leave, sinks: TERM.sink, eats: TERM.eat, strikes: TERM.strike, hurts: TERM.strike, kills: TERM.sink,
   grows: TERM.grows, stung: TERM.stung, dazzled: TERM.dazzled, trick: TERM.trick, lays: TERM.source, vents: TERM.vent, drops: TERM.drop, ink: TERM.ink, massstrike: TERM.strike, sourcesinks: TERM.source, survives: TERM.guard, guards: TERM.guard,
 };
+/** The keywords a static gives to followers that have not got them. */
+const GIVES: Readonly<Record<string, readonly RoleOf[]>> = { all_gulp: [makes(TERM.gulp)], big_gulp: [makes(TERM.gulp)], big_shoal: [makes(TERM.shoal)], first_rise: [makes(TERM.rise)] };
 /** What a line reads by counting it, and the statics that change one word's rule. */
 const NAME: Readonly<Record<string, string>> = {
   joined: TERM.join, lastjoined: TERM.join, timesjoined: TERM.join, sunk: TERM.sink, mysunk: TERM.sink, allsunk: TERM.sink, sunkany: TERM.sink, lifted: TERM.leave, tricks: TERM.trick, food: TERM.fall, mydropped: TERM.drop,
   dropcount: TERM.drop, vented: TERM.vent, burned: TERM.vent, eaten: TERM.eat, sources: TERM.source, heat: TERM.heat, inks: TERM.ink, inkcards: TERM.ink, unspent: TERM.mana, gr: TERM.grows,
-  shoal_each: TERM.shoal, gulp_more: TERM.gulp, gulp_any: TERM.gulp, vent_more: TERM.vent, kettle: TERM.vent, eat: TERM.eat, young_less: TERM.young, twice_join: TERM.join, twice_sink: TERM.sink, fullfood: TERM.sink, keeps: TERM.grows,
-  first_thrice: TERM.join, third_pup: TERM.fry, blot: TERM.ink, ink_source_all: TERM.ink, lays: TERM.source, firsttrick_free: TERM.trick, trick_less: TERM.trick, fromspent: TERM.spent, mass_clear: TERM.block,
+  shoal_each: TERM.shoal, gulp_more: TERM.gulp, gulp_any: TERM.gulp, vent_more: TERM.vent, eat: TERM.eat, young_less: TERM.young, twice_join: TERM.join, twice_sink: TERM.sink, fullfood: TERM.sink, keeps: TERM.grows,
+  first_thrice: TERM.join, third_grown: TERM.join, inkedsources: TERM.ink, big_strikes: TERM.strike, guard_tough: TERM.guard, host_tough: TERM.guest, two_guests: TERM.guest, blot: TERM.ink, ink_source_all: TERM.ink, lays: TERM.source, firsttrick_free: TERM.trick, trick_less: TERM.trick, fromspent: TERM.spent, mass_clear: TERM.block,
 };
 const KEYWORD: Readonly<Record<KeywordName, string>> = { shoal: TERM.shoal, through: TERM.through, quick: TERM.quick, rise: TERM.rise, guest: TERM.guest, gulp: TERM.gulp, young: TERM.young };
 
@@ -104,7 +106,7 @@ function lineRoles(line: string): RoleOf[] {
     ...(heard === undefined ? [] : [reads(heard)]),
     ...(when === "act" ? [makes(TERM.act)] : []),
     ...(line.startsWith("keep: ") ? [makes(TERM.held)] : []),
-    ...(/\ball_gulp\b/.test(line) ? [makes(TERM.gulp)] : []),
+    ...(GIVES[/^static (\w+)/.exec(line)?.[1] ?? ""] ?? []),
     ...[...line.matchAll(/(\w+)\(/g)].flatMap(([, verb]) => VERB[verb!] ?? []),
     ...[...line.slice(line.indexOf(when) + when.length).matchAll(/\b[a-z_]+\b(?!\()/g)].flatMap(([name]) => (NAME[name] === undefined ? [] : [reads(NAME[name])])),
   ];

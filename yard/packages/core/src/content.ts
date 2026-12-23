@@ -100,6 +100,14 @@ type CardCommon = {
    * offer may draw it, as before.
    */
   readonly fenceOnly?: true;
+  /**
+   * The one thing the card makes, by the game's own word for it ("heat"), where making it is all the card does: it is no
+   * use until another card spends that. No reward and no shelf shows it to a deck with no card that `spends` it, unless
+   * one lies in the same offer already (run/rewards.ts `ofUse`). Absent: the card is of use by itself.
+   */
+  readonly onlyMakes?: string;
+  /** What the card spends of the things others make, by the same words. */
+  readonly spends?: readonly string[];
   /** What somebody who owes you one does tonight (`FavorDef`): thrown from the rack, never offered, sold or in a deck. */
   readonly favor?: true;
 };
@@ -274,6 +282,8 @@ export type EnemyDef = {
   readonly name: string;
   /** The name is his own ("Mr. Osgood"), so he is never one of a kind of thing: no "each", no "the". An elite and a boss always read so. */
   readonly named?: true;
+  /** The name is of several ("Rattails"): the text says that they hit, and are hit. */
+  readonly several?: true;
   readonly acts: readonly ActNo[];
   readonly role: string;
   readonly hp: number;
@@ -335,7 +345,7 @@ export type DefeatGoal = { readonly goal: "defeat"; readonly enemy: DefeatTarget
  */
 export type Deed =
   | { readonly did: "blow"; readonly enemy: EnemyId; readonly atLeast: number }
-  | { readonly did: "leaves"; readonly enemy: EnemyId; readonly atMost: number }
+  | { readonly did: "leaves"; readonly enemy: EnemyId; readonly atMost: number; /** And nobody else standing by. */ readonly alone?: true }
   | { readonly did: "downOn"; readonly enemy: EnemyId; readonly turn: number }
   | { readonly did: "busy"; readonly cards: number }
   | { readonly did: "rule" };
@@ -854,6 +864,8 @@ export type ActDef = {
   readonly gold?: { readonly [T in CaseTier]?: Gold };
   /** The share of her missing health given back as this act begins, in place of the economy's `bossHealMissing`. Absent: the economy's. */
   readonly healsIn?: Economy["bossHealMissing"];
+  /** What a won fight of this act heals, its boss's too, in place of the economy's (run/economy.ts `fightHeal`). Absent: the economy's. */
+  readonly healAfterCase?: Economy["healAfterCase"];
   /** Rules 111, 149: drawn when the pool runs out, and when walking the beat. */
   readonly street: NonEmpty<LeadId>;
   /**
@@ -980,7 +992,7 @@ export type FenceDef = {
    */
   readonly counter?: number;
   /** "none": this shop takes no card out of the deck. Absent: one a visit, for `Economy.removal`'s price. */
-  readonly removal?: "none";
+  readonly removal?: "none" | "one";
   /**
    * How many of the first shelf's `cards` are drawn from the cards sold only at the shop (`CardDef.shopOnly`), its last
    * slots (ask only-skating T3-coin-shop, LN538); absent, none.
@@ -1011,6 +1023,9 @@ export type FenceDef = {
    */
   readonly trade?: { readonly starter: number };
 };
+
+/** A deck cut down as the run goes (`Content.carves`): how many cards it starts with, and how many of them a card reward shows. */
+export type Carves = { readonly starts: number; readonly shows: number };
 
 /** What passing a card pays (`Economy.passPays`): health, never past the most she can have, and money. */
 export type PassPay = { readonly health: number; readonly gold: number };
@@ -1049,6 +1064,8 @@ export type Economy = {
   readonly cardPrice: ByRarity<number>; // 50, 75, 150 (rule 127)
   readonly relicPrice: ByRarity<number>; // 150, 250, 300
   readonly removal: { readonly base: number; readonly step: number }; // 75, 25
+  /** "stays": no card of the deck is ever taken out or doubled, by a shop, a boss, a stash or anybody. Absent: "changes". */
+  readonly deck?: "changes" | "stays";
   readonly fence: FenceDef; // 6, 3, 1 (rule 126)
   readonly offerOdds: { readonly normal: ByRarity<Bps>; readonly elite: ByRarity<Bps> }; // rule 123
   readonly rarePity: { readonly start: Bps; readonly perCommon: Bps }; // -500, +100 (rule 124)
@@ -1268,7 +1285,10 @@ export const UNKNOWN_STOP: StopKind = "unknown";
  * - `event`: no fight and nothing of the chassis's own (delve's events, A4 r3, 2026-12-19; LN469, LN480): the day ends as
  *   the stop is entered, and what happens there is the game's modules' acts between fights (`HubActs`), which a module
  *   lists while the run stands on the stop, as acts the game gives (`HubOffer.forced`) so the board waits on one. `says`
- *   is what the map's tooltip says of it.
+ *   is what the map's tooltip says of it. `waits`: its own day waits instead, while any forced act is listed, and ends once
+ *   none is (run/map.ts `eventAt`), so the next row's scene plays after what happens here; an act there may start a fight
+ *   (mechanic.ts `HubActs.starts`), and the scenes the module names show as the run comes to it (`HubActs.scenes`). `worth`:
+ *   about what one is worth to a run, in health a fight, for the sim's players as they plan a route; no page shows it.
  */
 export type StopDoes =
   | { readonly does: "fight"; readonly tier: "normal" | "elite"; readonly cases?: readonly CaseId[]; readonly pays?: StopPay }
@@ -1276,7 +1296,7 @@ export type StopDoes =
   | { readonly does: "study" }
   | { readonly does: "fence" }
   | ({ readonly does: "prize"; readonly gold?: number; readonly relics?: number; readonly oneOf?: { readonly shows: number; readonly of: readonly PrizeThing[] } } & PrizeCard)
-  | { readonly does: "event"; readonly says: string }
+  | { readonly does: "event"; readonly says: string; readonly waits?: true; readonly worth?: number }
   /**
    * One thing or another, in one stop (harness unit HR's not-built; ask beast T3-map-rules (2), the story's Rest room):
    * entering it waits on the player's choice of one of `of` before the next row, and the one taken does what a stop of
@@ -1381,12 +1401,20 @@ export type MapRules = {
   readonly width: readonly [number, number];
   readonly spacing?: Partial<MapSpacing>;
   /**
+   * The forks are shared out: a stop with one way on is given a second before its neighbour is, and seldom a third
+   * (Mothlight, 2026-12-23: 55 stops in 100 had one way on, three of them in a row on most maps; now 36, and two in a
+   * row on half of the maps at most). Absent: as they fall.
+   */
+  readonly shared?: true;
+  /**
    * A flag set when a stop holding the case is walked past (its row left behind with another of its stops taken), so
    * a later fight can read it (rule 105): what was behind a door passed by is out in the halls.
    */
   readonly passed?: Readonly<Record<CaseId, FlagId>>;
   /** Scenes each played as the run comes to a row of an act's map, whatever stop it then takes. */
   readonly scenes?: readonly RowScene[];
+  /** The scenes of no row: what is said at an event stop that waits, as its module names them (mechanic.ts `HubActs.scenes`), by id. */
+  readonly stopScenes?: Readonly<Record<string, readonly EndingSlot[]>>;
   /** The lowest row each case may stand on, by case, counted from 0 as the spacing counts (a pool piece's own row). */
   readonly caseRows?: Readonly<Record<CaseId, number>>;
   /**
@@ -1421,10 +1449,11 @@ export type MapRules = {
   /**
    * No fight stands beside one with the same foes on its row, or right after one with the same foes on a road, whatever
    * stands between them that is no fight. The foes are the case's own as the room opens, so two cases of one room are
-   * the same fight here. A stop dealt as it is entered keeps to it too; `mapFaults` names a map that does not. Absent:
-   * cases are told apart by their id alone.
+   * the same fight here. "foe": and no foe of one comes again in the next on a road, whoever else stands there (Moult,
+   * 2026-12-23: one beast came twice running in two line-ups). A stop dealt as it is entered keeps to it too; `mapFaults`
+   * names a map that does not. Absent: cases are told apart by their id alone.
    */
-  readonly apart?: true;
+  readonly apart?: true | "foe";
   /**
    * The stops that wait for the player's press when one is the one way on, and are not taken as the row comes
    * (run/map.ts `waitsAt`; days.ts `startDay`, `goOnFromBoard`): "last", the act's last fight, so the map is shown before
@@ -1433,12 +1462,14 @@ export type MapRules = {
    * one-way hop between other stops is taken at once either way. "rooms": every stop that is the one way on from a stop
    * the player has stood on this act, so the map is shown before each room after the act's first (beast LN676,
    * 2026-12-20: "the player sees the map before each room"); the act's first stop is still taken as the act opens.
+   * "acts": the first stop of an act a run comes to from the one before, so a new act opens on its map (last-train,
+   * 2026-12-23); the run's own first stop is still taken as it opens, in whichever act that is.
    * "acted": the one way on that a module's act on the board leaves, so the act ends on the map it was done on (delve,
    * 2026-12-22: a player's forge raise on the map started the next fight by itself).
    * Absent: every stop with one way on and nothing else to do before it is taken at once (WORDS.md rule 8). (delve
    * ADDENDUM 10 item 7, 2026-12-19.)
    */
-  readonly waits?: readonly ("last" | "idle" | "rooms" | "acted")[];
+  readonly waits?: readonly ("last" | "idle" | "rooms" | "acts" | "acted")[];
   /**
    * How an act after the first opens (only-skating T2 round 5, 2026-12-20; B5.14-seams: "instead of going from a force
    * battle to a force battle"). With "fork", a first row every path runs through (`spacing.through[0]`) whose kind deals
@@ -1502,7 +1533,8 @@ export type KindCount = {
  * A scene played as the run comes to a row of an act's map (run/map.ts): as the row's day starts, after the act's
  * calendar sets its flags and before the row's stops are chosen, so every route sees it whatever stop it takes. It
  * shows until the player's next action, so a save taken on it resumes on it. Two at one row play in the order listed.
- * A scene on a row of one stop plays before that stop, which the run then goes straight on to.
+ * A scene on a row of one stop plays before that stop, which the run then goes straight on to. The one the run's first
+ * choice names (`FirstChoice.scene`) plays there, and not at its row.
  */
 export type RowScene = {
   /** The game's name for it (its story's id for the scene), which the text game and a save carry. */
@@ -1531,8 +1563,6 @@ export type FavorDef = {
   readonly name: string;
   /** The card it is thrown as, act by act, the last for every act after it. */
   readonly cards: NonEmpty<CardId>;
-  /** What he says as he does it. */
-  readonly says: string;
 };
 
 /**
@@ -1598,7 +1628,10 @@ export type CallerDef = {
   readonly name: string;
   /** The portrait he is drawn by (the client's art key). */
   readonly by: string;
-  readonly says: string;
+  /** Where you go to him: the place's painting, by the client's art key. Absent when he comes to you. */
+  readonly at?: string;
+  /** Absent where his name and his answers say it. */
+  readonly says?: string;
   /** Who has nothing to offer you does not come: no relic, not that card in the deck, that case closed already, or nobody under half health. */
   readonly needs?: { readonly relic: true } | { readonly hurt: true } | { readonly card: CardId } | { readonly open: CaseId };
   /** He comes on that day, or the first morning after it, and not on one of `Callers.days`; `answered`: only if you gave that caller that answer before. */
@@ -1619,7 +1652,8 @@ export type DoorDef = {
   readonly name: string;
   /** The portrait he is drawn by (the client's art key). */
   readonly by: string;
-  readonly says: string;
+  /** Absent where his name and what he sells say it. */
+  readonly says?: string;
   /** What he sells as a picture on his price tag (the client's art key) with the sign on its corner (its symbol's name), where it is not a card or a relic, which show themselves. */
   readonly shows?: { readonly pic: string; readonly sign?: string };
   /** The acts he comes in; absent, any. */
@@ -1631,6 +1665,54 @@ export type DoorDef = {
 
 /** Who may stand at the door, each once an act; `asks`: a price against the shop's; `kinds`: the cards of each kind of deck, for a card that suits yours. */
 export type Door = { readonly asks: Bps; readonly kinds: readonly (readonly CardId[])[]; readonly list: readonly DoorDef[] };
+
+/** One page of a draft: so many laid out at once, so many of them taken. */
+export type DraftPage = { readonly shows: number; readonly picks: number };
+
+/**
+ * What a deal changes that no number of the pack holds (deals.ts `DealFile.rules`): each field is one rule, read where the
+ * thing it changes happens. A game as it is has none of them.
+ */
+export type DealRules = {
+  /** The run starts in this act with this much gold and no starter deck, and drafts one before its first morning: the card pages, then the relics, then the boss relics. */
+  readonly opens?: { readonly act: ActNo; readonly gold: number; readonly cards: { readonly pages: number } & DraftPage; readonly relics: DraftPage; readonly bossRelics: DraftPage };
+  /** So many ordinary relics, drawn, as the run starts. */
+  readonly startRelics?: number;
+  /** A case pays this in place of its cards: an ordinary one a relic of two, a card its lead promised `gold` in its place. */
+  readonly casePays?: { readonly what: "relic"; readonly gold: number };
+  /** Whoever is beaten in a case that has steps gets up after so many of your turns with this part of his health, and beating everybody closes nothing. */
+  readonly everybodyGetsUp?: { readonly after: number; readonly healthBps: Bps };
+  /** A step that asks for two symbols or more asks this part of its number, rounded up. */
+  readonly stepsAsk?: Bps;
+  /** A card reward is taken whole or passed, as a relic can make it (`Economy` "wholeOffer"). */
+  readonly cardsWhole?: true;
+  /** A card thrown away as your turn ends is out of the deck for good. What stays in the hand, or goes back on the draw pile, is not thrown away. */
+  readonly thrownIsGone?: true;
+  /** So many cards as a case starts and so many at each later turn, before what anything you hold adds. */
+  readonly draws?: { readonly first: number; readonly later: number };
+  /** Every card costs nothing to play, and none is played twice in a turn: one that comes back can be spent, and is played again next turn. */
+  readonly playsFree?: true;
+  /** Your Drunk is never less than this in a case, however it is brought down. */
+  readonly drunkAtLeast?: number;
+  /** An Attack card that does not miss does all it says twice. */
+  readonly landsTwice?: true;
+  /**
+   * There is no energy: a card costs so much gold for each point, and what gives energy gives as much for each. In a
+   * fight the energy a player has is the gold he has (engine/energy.ts `inPurse`).
+   */
+  readonly goldForEnergy?: number;
+  /**
+   * There are no relics. In place of one somebody owes you a favor, drawn so that nobody comes twice until everybody has:
+   * so many as the run starts, after a case by its tier, and one for any other relic somebody would give. `rack`: how
+   * many you carry.
+   */
+  readonly favorsForRelics?: { readonly start: number; readonly normal: number; readonly elite: number; readonly boss: number; readonly rack: number };
+};
+
+/** One rule of the deal the game is played under (content.ts `DealRules`), or undefined: no deal, or one that leaves this as it is. */
+export function dealRule<K extends keyof DealRules>(game: { readonly content: Pick<Content, "dealRules"> }, rule: K): DealRules[K] | undefined {
+  return game.content.dealRules?.[rule];
+}
 
 export type Content = {
   readonly name: string;
@@ -1704,8 +1786,16 @@ export type Content = {
    * none hashes as it did before there were deals. A deal's rule reads it by `playsDeal`.
    */
   readonly deal?: string;
+  /** What the run's deal changes that no number of the pack holds (deals.ts `DealFile.rules`); set as `deal` is, and never by a pack. */
+  readonly dealRules?: DealRules;
   /** The cards and relics a run under this deal is never offered (deals.ts `DealFile.leaves`): no reward, shop shelf, first choice or prize shows them. */
   readonly notOffered?: readonly string[];
+  /**
+   * A run under this deal is carved, not built (deals.ts `DealFile.carves`): it starts with `starts` different cards of the
+   * pool, dealt by the seed, in place of the first deck, and a card reward shows `shows` of its own cards, of which one
+   * stays and the rest go. Such a reward cannot be passed. What a shop, a stop or a caller gives is given as ever.
+   */
+  readonly carves?: Carves;
   /**
    * A day of the lead board with one way on and nothing else of the day's own to do (a forced day's one route, rules 120
    * and 132; one lead and no day off; walkBeat alone). `on`: the run goes straight on to that way's fight as the step
@@ -1781,6 +1871,12 @@ export type FirstChoice = {
    * Absent: all are drawn alike.
    */
   readonly sureRelics?: readonly RelicId[];
+  /**
+   * On a map: the scene of the act (`MapRules.scenes`, by its id) that plays as the choice opens, over its page, and so not
+   * as the run comes to its row. It shows until the player's next action, as a row's does. Absent: none (the Beast,
+   * 2026-12-23: Nan offered her trophies, and only once one was taken did a scene say who she is and "Take one.").
+   */
+  readonly scene?: string;
 };
 
 /** Builds a content table from a list, failing on a repeated id. Content packages use it at load. */

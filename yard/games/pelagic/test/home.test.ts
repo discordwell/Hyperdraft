@@ -75,6 +75,13 @@ describe("a card taken", () => {
     expect(runOf(back).home).toEqual([]);
     expect(down(g, back)).toHaveLength(leastIn(g, 1) + 1);
   });
+
+  // Two players of 2026-12-23 put the same Wreckfish back by hand after every card they took.
+  it("stays in the deck from then on when she put it back herself", () => {
+    const back = take(g, board(taking(g, cast(start, { scraps: 0 }), ["lanternfish"])), `${SETTING}:down:${uidOf(start, "scraps")}`);
+    const kept = taking(g, cast(back, { scraps: 0 }), ["glass-shrimp"]);
+    expect(runOf(kept).home).not.toContain(uidOf(start, "scraps"));
+  });
 });
 
 describe("the deck", () => {

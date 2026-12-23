@@ -8,7 +8,7 @@ import { storageKey } from "../src/game.ts";
 import { NewRun } from "../src/app/NewRun.tsx";
 import { memoryStore } from "../src/session/save.ts";
 import { AgainButton, ChooseButton } from "../src/ui/Again.tsx";
-import { DealOffer, PLAIN_DEALS, RunDeal } from "../src/ui/Deals.tsx";
+import { DealOffer, DealWall, PLAIN_DEALS, RunDeal } from "../src/ui/Deals.tsx";
 import { placeTip } from "../src/ui/Tip.tsx";
 import type { TinyShape } from "./fixture/engine.ts";
 import { engine } from "./fixture/engine.ts";
@@ -52,6 +52,16 @@ const LOST: Book = { open: false, won: {} };
 const WON: Book = { open: true, won: {} };
 const laid = (markup: string): string[] => [...markup.matchAll(/data-control="deal-([^"]*)"/g)].map((m) => m[1]!);
 const nothing: Send<TinyShape> = () => undefined;
+
+// Regression (Only Skating, 2026-12-23): its engine answered for its variants alone, and a run on a deal was refused as
+// another build's once the page was loaded again.
+describe("an engine that does not know its own deals", () => {
+  it("is named by the first store a test opens on it, and one that does is not", () => {
+    const short: GameClient<TinyShape> = { ...dealt, engine: { ...dealt.engine, contentHash: engine.contentHash } };
+    expect(() => testStore({ game: short })).toThrow(/^contentHash knows no deal-lead-boots, /);
+    expect(() => testStore({ game: dealt })).not.toThrow();
+  });
+});
 
 describe("the new-run page of a game with deals", () => {
   const page = (store: ReturnType<typeof after>) => render(store, createElement(NewRun));
@@ -175,6 +185,35 @@ describe("a run with a deal", () => {
     expect(tagsWith(offer, { "data-control": "start" })).toEqual([]);
     expect(render(store, createElement(ChooseButton<TinyShape>, { send: nothing }))).toContain("Choose a deal");
     expect(render(testStore({ game: dealt }).store, createElement(ChooseButton<TinyShape>, { send: nothing }))).toContain("Choose how hard");
+  });
+});
+
+describe("the deal a page speaks of", () => {
+  it("is laid out before the others, though its turn has not come, and is met by that", () => {
+    const { store } = testStore({ game: dealt });
+    store.openDeals(true);
+    const last = LIST.at(-1)!;
+    const plain = laid(render(store, createElement(DealOffer<TinyShape>, { send: nothing, none: false })));
+    const offer = laid(render(store, createElement(DealOffer<TinyShape>, { send: nothing, none: false, first: last.id })));
+    expect(plain.join()).not.toContain(last.id);
+    expect(offer).toHaveLength(plain.length);
+    expect(offer[0]).toContain(last.id);
+    const wall = render(store, createElement(DealWall, { met: last.id }));
+    expect(tagsWith(wall, { "data-deal-mark": last.id })).toHaveLength(1);
+  });
+});
+
+describe("a game's own words for its deals", () => {
+  it("are what the shell's controls and tips say, and how wide one lies", () => {
+    const { store } = testStore({ game: { ...dealt, views: { ...dealt.views, deals: { ...PLAIN_DEALS, widest: 500, words: { ...PLAIN_DEALS.words, one: "bell", again: { none: " in silence", on: (name: string) => ` under ${name}` } } } } } });
+    store.openDeals(true);
+    const offer = render(store, createElement(DealOffer<TinyShape>, { send: nothing }));
+    expect(offer).toContain("max-width:500px");
+    expect(offer).toContain("Start a new run on Hard with this bell.");
+    expect(offer).toContain("Start a new run on Hard in silence.");
+    expect(render(store, createElement(ChooseButton<TinyShape>, { send: nothing }))).toContain("Choose a bell");
+    store.newRun("hard", { variant: "deal-loud-bell" });
+    expect(render(store, createElement(AgainButton<TinyShape>, { label: "Shoot it again", difficulty: "hard", send: nothing }))).toContain(">Shoot it again under loud bell<");
   });
 });
 

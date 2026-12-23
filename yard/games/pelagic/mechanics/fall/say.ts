@@ -13,7 +13,7 @@ import { actText, howText, isRefused, parseAct, parseHow } from "../how.ts";
 import type { Cause, Colour, FallState, FightDeed, Follower, Gives, How, KeywordName, Thing, Told, Way, Who } from "../types.ts";
 import { fallRunOf } from "../state.ts";
 import { COLOUR_WORD, COLOURS, FALL_EV } from "../types.ts";
-import { cardByUid, faceAt, idOf } from "./data.ts";
+import { cardByUid, faceAt, foeOf, idOf } from "./data.ts";
 import { borrowed, byId, foodNeeded, has, hunterOf, isKin, kinPower, powerOf, strikesOf, topOf, toughnessOf } from "./floor.ts";
 import type { FallView } from "./observe.ts";
 import { CROWD_AT_WIN, TOGETHER, fightDeeds, kitName } from "./run.ts";
@@ -300,6 +300,9 @@ function laidGives(s: FallState, card: number): string {
   return ` and gives 1 ${x.colours.length > 2 ? "mana of any colour" : `${x.colours.map((c) => COLOUR_WORD[c]).join(" or ")} mana`}`;
 }
 
+/** Whether it is out of their reach, and not out of their sight. */
+const tall = (es: EncSim): boolean => foeOf(es.game, hunterOf(es)!.enemy)?.own?.word === "tall";
+
 /** What an event says, without its cause; "" for one that is only a sound. */
 function sentenceOf(es: EncSim, s: FallState, t: Told): string {
   const who = whoSaid(es, s, t);
@@ -335,7 +338,7 @@ function sentenceOf(es: EncSim, s: FallState, t: Told): string {
     case FALL_EV.hurt:
       return `${who} takes ${n}`;
     case FALL_EV.stuns:
-      return `its tail stuns ${who}, which stays tapped next turn`;
+      return `${t.cause.by === "rule" ? "its hooks hold" : "its tail stuns"} ${who}, which stays tapped next turn`;
     case FALL_EV.sting:
       return `${who} is Stung ${n}`;
     case FALL_EV.stung:
@@ -382,7 +385,8 @@ function sentenceOf(es: EncSim, s: FallState, t: Told): string {
     case FALL_EV.swallows:
       return `${who} swallows ${t.foe === undefined ? "a kin" : foeFrom(es, t, t.foe)}`;
     case FALL_EV.back:
-      return `${who} comes to your hand`;
+      // A kin she took is a card now: what it had grown is gone.
+      return t.foe === undefined ? `${who} comes to your hand` : `${who} comes to your hand as a card, ${now ?? "as it is printed"}`;
     case FALL_EV.given:
       return t.gives === undefined ? "" : t.gives === "run" ? grownForRun(es, f, who, n) : givenSaid(es, s, t.gives, who, n);
     case FALL_EV.heals:
@@ -400,6 +404,8 @@ function sentenceOf(es: EncSim, s: FallState, t: Told): string {
       return t.foe !== undefined && foeFrom(es, t, t.foe) === "The hunter" ? `${who} hits the hunter back for ${n}` : `${who} strikes ${t.foe === undefined ? "its blocker" : foeFrom(es, t, t.foe)} for ${n}`;
     case FALL_EV.guard:
       return `${who} guards and takes ${n}`;
+    case FALL_EV.bitten:
+      return `${t.foe === undefined ? "a kin" : foeFrom(es, t, t.foe)} bites ${who}: ${n} power and ${n} toughness gone for the fight`;
     case FALL_EV.missed:
       return `${who}'s strike misses`;
     case FALL_EV.reaches:
@@ -408,10 +414,14 @@ function sentenceOf(es: EncSim, s: FallState, t: Told): string {
       return `${who} rises to your hand, and costs ${n === 0 ? "nothing" : `${n} mana`} now`;
     case FALL_EV.huntEats:
       return `${foeOfTold(es, t, who)} eats ${n}${now === null ? "" : ` and is ${now}`}`;
+    case FALL_EV.noEats:
+      return `${foeOfTold(es, t, who)} eats nothing this turn`;
     case FALL_EV.huntGrows:
       return `${foeOfTold(es, t, who)} Grows ${n}${now === null ? "" : ` and is ${now}`}`;
     case FALL_EV.stays:
       return `${foeOfTold(es, t, who)} waits, and can block`;
+    case FALL_EV.fed:
+      return `${foeOfTold(es, t, who)} has eaten, and can still block`;
     case FALL_EV.rests:
       return `${foeOfTold(es, t, who)} strikes nothing this turn`;
     case FALL_EV.fewer:
@@ -422,18 +432,36 @@ function sentenceOf(es: EncSim, s: FallState, t: Told): string {
       return `${foeOfTold(es, t, "")} swallows ${who}`;
     case FALL_EV.frees:
       return `${foeOfTold(es, t, "")} lets ${who} go${n === 0 ? "" : `, and still holds ${numberWord(n)}`}`;
+    case FALL_EV.crowds:
+      return `the hunter sees ${n} of yours, and strikes ${n} harder this turn`;
     case FALL_EV.smells:
       return `the hunter smells ${n} food, and strikes ${n} harder this turn`;
     case FALL_EV.arms:
       return `${n === 1 ? "one of yours" : `${numberWord(n)} of yours`} struck, and the hunter strikes ${n === 1 ? "once" : `${numberWord(n)} times`} more`;
     case FALL_EV.unfound:
-      return `${who} strikes, and does not find ${t.foe === undefined ? "the hunter" : foeFrom(es, t, t.foe)}`;
+      return `${who} strikes, and does not ${tall(es) ? "reach" : "find"} ${t.foe === undefined ? "the hunter" : foeFrom(es, t, t.foe)}`;
     case FALL_EV.air:
       return "the hunter is out of breath, and goes up for air";
     case FALL_EV.ring:
       return `the ring closes a place: your floor has ${numberWord(n)}`;
+    case FALL_EV.feeds:
+      return `the hunter eats ${who}`;
+    case FALL_EV.slimes:
+      return `${who} is slimed, and has ${n} power until it eats`;
+    case FALL_EV.curls:
+      return "the hunter curls up, and nothing hurts it in your next turn";
     case FALL_EV.wakes:
       return n > es.enc.turn ? `the hunter wakes, and strikes from turn ${n}` : "the hunter wakes";
+    case FALL_EV.blood:
+      return `${foeOfTold(es, t, "")} bites ${hunterName(es)} for ${n}`;
+    case FALL_EV.mad:
+      return "his own blood is too much for them: the pack goes mad";
+    case FALL_EV.circles:
+      return `${foeOfTold(es, t, "")} circles: neither of you bled`;
+    case FALL_EV.clasp:
+      return `one of her arms has hold of you: from the next turn all strikes are ${n} stronger`;
+    case FALL_EV.letsGo:
+      return "she lets go of Whisk: she wants that arm for you";
     case FALL_EV.sword:
       return `his sword breaks off in ${who}, who keeps it: +${n} power${now === null ? "" : `, ${now}`}`;
     case FALL_EV.mouth:
@@ -460,10 +488,10 @@ function sentenceOf(es: EncSim, s: FallState, t: Told): string {
   }
 }
 
-/** The hunter by its own name, for a boss's own rule. */
+/** The hunter by its own name, for a boss's own rule: also as it falls, for what felled it may be the rule itself. */
 function hunterName(es: EncSim): string {
-  const e = hunterOf(es);
-  return e === null ? "The hunter" : enemyDef(es.game.content, e.enemy).name;
+  const e = es.enc.enemies.find((x) => !isKin(es, x));
+  return e === undefined ? "The hunter" : enemyDef(es.game.content, e.enemy).name;
 }
 
 /** What a card has grown for the rest of the run, and the body it joins with from now on. */
@@ -484,6 +512,8 @@ function givenSaid(es: EncSim, s: FallState, gives: Exclude<Gives, "run">, who: 
       return `${who === "" ? "your followers" : who} can strike and still guard this turn`;
     case "allrise":
       return `${andList(s.followers.filter((f) => has(es, s, f, "rise")).map((f) => followerSaid(es, s, f.id)))} can rise now`;
+    case "toughness":
+      return `${who} has +${n} toughness this turn`;
     case "next":
       return `${who} keeps ${n} of what it has grown for the next fight it joins`;
     case "costs":
@@ -498,6 +528,8 @@ function givenSaid(es: EncSim, s: FallState, gives: Exclude<Gives, "run">, who: 
       return `your next trick this turn happens ${n === 1 ? "once" : `${n} times`} more`;
     case "saves":
       return "the next of your followers to sink joins again";
+    case "coils":
+      return `${who} waited, and strikes twice next turn`;
     case "weaker":
       return `${who}'s strikes are weaker by its Sting`;
   }
@@ -529,5 +561,6 @@ export function saidOf(es: EncSim, s: FallState, t: Told): string {
   // A cause the sentence names already is said once: "Whisk 8 joins your floor", never "Whisk: Whisk 8 joins".
   const named = cause !== null && said.toLowerCase().split(cause.toLowerCase()).slice(1).some((after) => !/^\d/.test(after));
   const line = cause === null || named ? said : `${cause}: ${said.replace(/^The hunter/, "the hunter")}`;
-  return `${line.charAt(0).toUpperCase()}${line.slice(1)}.`;
+  const by = t.keepsake === undefined ? "" : ` (${es.game.content.relics[relicId(idOf(t.keepsake.key))]?.name ?? t.keepsake.key}${t.keepsake.n === undefined ? "" : ` +${t.keepsake.n}`})`;
+  return `${line.charAt(0).toUpperCase()}${line.slice(1)}${by}.`;
 }

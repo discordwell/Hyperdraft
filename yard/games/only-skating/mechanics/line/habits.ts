@@ -4,10 +4,11 @@
 // two Handfuls that crawl out of him are a wave of his case.
 
 import type { EncSim, EnemyId, EnemyState, EnemyUid, FallenFoe, Game, TraitDef } from "../../../../packages/core/src/index.ts";
-import { capitalize, caseDef, dealHit, defOf, emitMech, enemyByUid, enemyDef, enemyMaxHp, raiseFallen, toExhausted } from "../../../../packages/core/src/index.ts";
+import { capitalize, caseDef, computeHit, dealHit, defOf, emitMech, enemyByUid, enemyDef, enemyMaxHp, hitFactors, raiseFallen, statusTableOf, toExhausted } from "../../../../packages/core/src/index.ts";
 import type { FoeHabit, HabitKey, Kind, LineState, ManagementView } from "../types.ts";
 import { KINDS, LINE, kindsOn } from "../types.ts";
 import { barLanded } from "./bar.ts";
+import { encoreUp, isEncore } from "./boards.ts";
 import { foeLineOf } from "./data.ts";
 import { FOE_EV, FOE_STATUS, foeName, setStacks } from "./foes.ts";
 import { KIND_WORD, numberWord } from "./say.ts";
@@ -48,7 +49,7 @@ export function habitTrait(h: FoeHabit): TraitDef {
 export const KEEPS_DOWN = 3;
 
 /** The rule in a line, for a foe that gets up with this much ("half his health", "225 health"). */
-export const getsUpSays = (health: string): string => `When he falls he gets back up once, with ${health}. A landing with ${numberWord(KEEPS_DOWN)} kinds of trick keeps him down.`;
+export const getsUpSays = (health: string, forGood = true): string => `When he falls he gets back up once, with ${health}.${forGood ? ` A landing with ${numberWord(KEEPS_DOWN)} kinds of trick keeps him down.` : ""}`;
 
 /** What a foe that gets back up says of itself (`FoeLine.getsUp`). */
 export const getsUpTrait: TraitDef = { id: "gets_up", name: "Gets Back Up", says: getsUpSays("half his health") };
@@ -56,11 +57,15 @@ export const getsUpTrait: TraitDef = { id: "gets_up", name: "Gets Back Up", says
 /** The same said over him as it happens, in as few words: he gets up, or he is kept down and she learns by what. */
 export const UP_SAYS = { up: getsUpTrait.name, down: `${capitalize(numberWord(KEEPS_DOWN))} kinds: down for good` } as const;
 
-/** The health a foe of `maxHp` that falls for the first time gets back up with: half of it, or 0 for one that stays down. */
-export const secondPart = (game: Game, enemy: EnemyId, maxHp: number): number => (foeLineOf(game, enemy)?.getsUp === true ? Math.ceil(maxHp / 2) : 0);
+/** The health a foe of `maxHp` that falls for the first time gets back up with: half of it, or 0 for one that stays down. Under Encore everybody does, but for Velvet and what's in her. */
+export function secondPart(game: Game, act: number, enemy: EnemyId, maxHp: number): number {
+  const d = foeLineOf(game, enemy);
+  if (d?.getsUp === true) return Math.ceil(maxHp / 2);
+  return isEncore(game) && d?.role !== "velvet" && d?.role !== "receiver" ? Math.ceil(maxHp * encoreUp(act)) : 0;
+}
 
 /** The same of a foe on the board, in this fight: 0 once it has got up, or is kept down. */
-export const getsUpWith = (es: EncSim, s: LineState, e: EnemyState): number => (s.gotUp.includes(e.uid) || s.keptDown.includes(e.uid) ? 0 : secondPart(es.game, e.enemy, e.maxHp));
+export const getsUpWith = (es: EncSim, s: LineState, e: EnemyState): number => (s.gotUp.includes(e.uid) || s.keptDown.includes(e.uid) ? 0 : secondPart(es.game, es.run.act, e.enemy, e.maxHp));
 
 /** The foes the case set out with, one by one: the health each came with, what it gets back up with, and itself while it is on the board. */
 export function ownFoes(es: EncSim): { readonly uid: number; readonly max: number; readonly back: number; readonly on: EnemyState | undefined }[] {
@@ -71,7 +76,7 @@ export function ownFoes(es: EncSim): { readonly uid: number; readonly max: numbe
     if (slot === undefined) return [];
     const on = es.enc.enemies.find((e) => (e.uid as number) === i + 1);
     const max = on?.maxHp ?? enemyMaxHp(es.game, es.run, enemyDef(es.game.content, slot.enemy));
-    return max <= 0 ? [] : [{ uid: i + 1, max, back: secondPart(es.game, slot.enemy, max), on }];
+    return max <= 0 ? [] : [{ uid: i + 1, max, back: secondPart(es.game, es.run.act, slot.enemy, max), on }];
   });
 }
 
@@ -83,10 +88,16 @@ export function wholeFight(es: EncSim): number {
 }
 
 /** Whether what the line fells as it stands stays down. */
-export const keepsDown = (es: EncSim, s: LineState): boolean => kindsOn(barLanded(es, s.bar)).length >= KEEPS_DOWN;
+export const keepsDown = (es: EncSim, s: LineState): boolean => !isEncore(es.game) && kindsOn(barLanded(es, s.bar)).length >= KEEPS_DOWN;
 
-/** A foe has left the board: one that fell and gets back up does, and makes the move it was about to; one kept down is said to be. */
+/**
+ * A foe has left the board: one that fell and gets back up does, and makes the move it was about to; one kept down is said
+ * to be. What fells him in the wake of her landing (her Bailiffs' own hits, debt/fight.ts `yoursHit`) is part of it.
+ * Regression (2026-12-23, a fresh player with two Bailiffs on their side): the landing left Old No a few health, the
+ * Bailiffs finished him, and he got back up, so having them cost a turn. It was the same at Suet.
+ */
 export function getUp(es: EncSim, s: LineState, uid: EnemyUid, fallen: FallenFoe): void {
+  if (s.keeps && fallen.was.hp <= 0 && getsUpWith(es, s, fallen.was) > 0) s.keptDown.push(uid);
   if (s.keptDown.includes(uid)) emitMech(es, LINE, FOE_EV.staysDown, KEEPS_DOWN, () => `${fallen.was.cast ?? enemyDef(es.game.content, fallen.was.enemy).name} stays down.`, { foe: uid });
   const hp = fallen.was.hp > 0 ? 0 : getsUpWith(es, s, fallen.was);
   if (hp === 0) return;
@@ -106,6 +117,9 @@ function having(es: EncSim, does: HabitKey): { readonly foe: EnemyState; readonl
     return h?.does === does ? [{ foe, n: h.n }] : [];
   });
 }
+
+/** What a habit's hit of `n` from this foe is as it lands on her, with what makes his hits harder counted in (an Oathless is, for each debt she owes). */
+const hitOf = (es: EncSim, foe: EnemyState, n: number): number => computeHit(n, foe.statuses, es.enc.player.statuses, true, hitFactors(es.game.content.tuning), statusTableOf(es.game));
 
 /** The spins of a landing the worms in her bearings take. */
 export const spinsLost = (es: EncSim): number => having(es, "worms").reduce((n, h) => n + h.n, 0);
@@ -165,11 +179,11 @@ export function trickAgainstSign(es: EncSim, s: LineState, kind: Kind | null): v
 function patience(es: EncSim, s: LineState): ManagementView["long"] {
   const who = es.enc.enemies.flatMap((foe) => {
     const h = foe.hp > 0 ? habitOf(es.game, foe.enemy) : null;
-    return h?.does === "long" ? [h] : [];
+    return h?.does === "long" ? [{ n: h.n, hits: hitOf(es, foe, h.hits ?? 0) }] : [];
   });
   if (who.length === 0) return null;
   const n = Math.min(...who.map((h) => h.n));
-  return { left: Math.max(0, n - s.tricksThisTurn), hits: who.reduce((sum, h) => sum + (h.n === n ? (h.hits ?? 0) : 0), 0) };
+  return { left: Math.max(0, n - s.tricksThisTurn), hits: who.reduce((sum, h) => sum + (h.n === n ? h.hits : 0), 0) };
 }
 
 /** The same said to her: how many are left, or that each one costs from here. */
@@ -232,7 +246,7 @@ export function managementNow(es: EncSim, s: LineState): ManagementView {
   return {
     worms: spinsLost(es),
     hush: nth === null ? null : { nth, next: hushedNow(es, s) },
-    sign: s.sign === null || signs.length === 0 ? null : { kind: s.sign, hits: signs.reduce((n, h) => n + h.n, 0) },
+    sign: s.sign === null || signs.length === 0 ? null : { kind: s.sign, hits: signs.reduce((n, h) => n + hitOf(es, h.foe, h.n), 0) },
     long: patience(es, s),
     eats: eaten(es, s)?.uid ?? null,
     seen: having(es, "seen").map(({ foe }) => ({ uid: foe.uid as number, best: s.biggestOn[foe.uid - 1] ?? 0 })),

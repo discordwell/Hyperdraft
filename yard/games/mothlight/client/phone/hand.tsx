@@ -13,13 +13,14 @@ import { Card } from "../../../../packages/shell/src/ui/card/Card.tsx";
 import { Glyph } from "../../../../packages/shell/src/ui/Glyph.tsx";
 import type { HandSlot } from "../../../../packages/shell/src/ui/hand.ts";
 import { tips } from "../../../../packages/shell/src/ui/Tip.tsx";
+import { Lock } from "../locks.tsx";
 import type { HandCard } from "../table.tsx";
 import { faceOf } from "../table.tsx";
 import { marksOf } from "./marks.ts";
 
 const faces = new WeakMap<HandCard, CardFace>();
 /** The card's face with none of the frame's own marks on it: what stands on it at rest is drawn here. */
-function restFace(card: HandCard): CardFace {
+export function restFace(card: HandCard): CardFace {
   let face = faces.get(card);
   if (face === undefined) faces.set(card, (face = Object.assign(faceOf(card), { glyph: null })));
   return face;
@@ -58,7 +59,7 @@ export function onTwo(words: readonly string[]): string {
   return at(words.reduce((best, _, i) => (i > 0 && longer(i) < longer(best) ? i : best), 1)).join(" ");
 }
 
-function Rest({ card, width, live }: { readonly card: HandCard; readonly width: number; readonly live: boolean }) {
+export function Rest({ card, width, live }: { readonly card: HandCard; readonly width: number; readonly live: boolean }) {
   const fx = useStore().fx;
   const flying = () => fx.flying(card.uid);
   const hidden = useSyncExternalStore(fx.subscribe, flying, flying);
@@ -119,6 +120,8 @@ export function HandCardButton(props: {
   /** It can be played or chosen now. */
   readonly live: boolean;
   readonly says: Says | null;
+  /** The Verger's lock on it (locks.tsx). */
+  readonly lock: number | "sprung" | null;
   readonly onPick: () => void;
   readonly onDrag: ((e: PointerEvent<HTMLDivElement>) => void) | undefined;
 }) {
@@ -130,6 +133,7 @@ export function HandCardButton(props: {
         <Card face={restFace(card)} w={r.w} h={r.h} zone="hand" playable={props.live} kindWord={false} selected={props.lifted} spine says={props.says} onPointerDown={props.onDrag} />
       </UiButton>
       <Rest card={card} width={r.inSight} live={props.live} />
+      <Lock on={props.lock} size={30} seen={r.inSight} />
     </div>
   );
 }

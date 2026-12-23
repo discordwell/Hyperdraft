@@ -54,6 +54,7 @@ export function fallLine(a: After, now: number): string | null {
 export function reachLine(a: After, ref: StrikeRef, followerName: (id: number) => string): string | null {
   const h = a.hunt.find((x) => x.ref === ref);
   if (h === undefined || h.lands === 0 || falls(a)) return null;
+  if (h.bites !== null) return `If you end the turn now, it bites ${h.lands} power and ${h.lands} toughness out of ${followerName(h.bites)}, for good.`;
   const guards = h.guards.map((g) => `${followerName(g.follower)} takes ${g.takes}`);
   return `If you end the turn now, it strikes for ${h.lands}${guards.length === 0 ? "" : `: ${guards.join(", ")}`}, and ${h.reaches} reaches you.`;
 }

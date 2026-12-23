@@ -11,6 +11,8 @@ function houseCases(): readonly string[] {
 }
 
 export const act3Look: ActLook = {
+  asleep: ["the_midnight_incline"],
+  onHisBack: ["ten_cards"],
   settings: {
     the_civic_improvement_ball: s("crown_hill", "room", "hearth", "the Civic Improvement Ball in the Athenaeum's ballroom"),
     the_reading_room: s("crown_hill", "room", "shelves", "the Athenaeum's reading room at night"),
@@ -75,6 +77,7 @@ export const act3Look: ActLook = {
     "the undertaker's man": null,
     "the chalker": null,
     "the cart driver": null,
+    "his kid brother": null,
     "the undertaker": null,
     "the hymn-singer": null,
   },
@@ -136,6 +139,7 @@ export const act3Look: ActLook = {
     somebodys_brother: "goon",
     somebodys_cousin: "peacoat",
     somebodys_friend: "mugger",
+    cart_passenger: "hollow_man",
     lamplighter_after_tuesday: "lamplighter",
     caspar_lund_masked: "masked_guest",
   },

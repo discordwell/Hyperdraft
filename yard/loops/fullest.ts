@@ -1,6 +1,6 @@
 // The fullest moment of a fight in a later act, and that fight from its start to its end: what a page is timed on
-// (page-speed.ts --act). It is found on the engine alone, by a player good enough to get there: the game's own (`pilot`
-// of players/run.ts) where its rules are its own, else the sim's expert.
+// (page-speed.ts --act). It is found on the engine alone, by a player good enough to get there: the quick one of heads.ts
+// where a game's rules are its own, else the sim's expert.
 
 import type { Manifest } from "../packages/core/node/manifest.ts";
 import type { ActionKey } from "../packages/shell/src/engine.ts";
@@ -25,9 +25,9 @@ const LOOKS_MS = 60_000;
 
 export async function readerOf(m: Manifest, e: E): Promise<Reader> {
   if (m.rules === "own") {
-    const { pilot } = await ownGame(m);
-    if (pilot === null) throw new Error(`${m.id} has no player of its own (\`pilot\` in games/${m.id}/players/run.ts), and one that knows nothing of it does not reach a later act`);
-    return { newPick: () => { const next = pilot(); return (s) => [next(s) as ActionKey]; }, act: (s) => (s as { readonly act?: number }).act ?? null, fight: fightOf, asks: (s) => (s as { readonly place?: { readonly at?: string } }).place?.at === "fight" && fightOf(s) === null };
+    const { heads } = await ownGame(m);
+    if (heads.knows.blind) throw new Error(`${m.id} has no player of its own (\`pilots\` in games/${m.id}/players/run.ts), and one that knows nothing of it does not reach a later act`);
+    return { newPick: () => heads.quick(1), act: (s) => (s as { readonly act?: number }).act ?? null, fight: fightOf, asks: (s) => (s as { readonly place?: { readonly at?: string } }).place?.at === "fight" && fightOf(s) === null };
   }
   const pack = await loadGame(gameRefOf(m));
   const { spec } = parseFlags(["--skill", "expert", "--game", m.id]);

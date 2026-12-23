@@ -36,7 +36,7 @@ import { BITER, bigStep, caseOf, edit, enemy, gameWith, skill, start } from "../
 import { wayOut } from "../../../content-noir/test/verify/way-out.ts";
 import { assets, frameAt, render, tagsWith } from "./helpers.ts";
 
-/** What the enemy turn did to Augie: every hit on him (before Block) in order, and the HP he lost. */
+/** What ending the turn did to Augie: every hit of the enemy turn on him (before Block) in order, and the HP he is down as his next turn draws its cards. */
 type Landed = { readonly hits: readonly number[]; readonly lost: number };
 
 const isBlock = (x: LogEntry): x is EventBlock => "block" in x && "children" in x;
@@ -44,18 +44,23 @@ const isBlock = (x: LogEntry): x is EventBlock => "block" in x && "children" in 
 function landed(events: readonly EventBlock[]): Landed {
   const hits: number[] = [];
   let lost = 0;
+  let next = false;
+  let drawn = false;
   const walk = (entries: readonly LogEntry[], inTurn: boolean): void => {
     for (const x of entries) {
       if (isBlock(x)) walk(x.children, inTurn || x.block === "enemyTurn");
-      else if (inTurn) visit(x);
+      else visit(x, inTurn);
     }
   };
-  const visit = (e: GameEvent): void => {
-    if (e.e === "hit" && e.target.unit === "player") hits.push(e.amount);
-    if (e.e === "hp" && e.unit.unit === "player" && e.delta < 0) lost -= e.delta;
+  const visit = (e: GameEvent, inTurn: boolean): void => {
+    if (e.e === "turnStarted") next = true;
+    if (next && e.e === "cardMoved") drawn = true;
+    if (inTurn && e.e === "hit" && e.target.unit === "player") hits.push(e.amount);
+    if (!drawn && e.e === "hp" && e.unit.unit === "player") lost -= e.delta;
   };
   walk(events, false);
-  return { hits, lost };
+  // More health than he had is no loss: a case closed gives him some back.
+  return { hits, lost: Math.max(0, lost) };
 }
 
 /**
@@ -382,7 +387,7 @@ describe("the heart tag with a choice pending", () => {
     expect(after.legal.some((l) => l.action.t === "endTurn")).toBe(false);
     const store = shown(session);
     const tag = drawnTag(render(store));
-    expect(tag.loss).toBe(after.screen.incoming.afterBlock);
+    expect(tag.loss).toBe(after.screen.incoming.lost);
     expect(tag.loss).toBeGreaterThan(0);
   });
 });
@@ -554,7 +559,7 @@ describe("one just in (rule 54; BRIEF 5.8)", () => {
         expect(chips.length, `${frame.id}: enemy ${e.uid}'s chips`).toBeGreaterThan(0);
         for (const c of chips) expect(c, `${frame.id}: enemy ${e.uid}'s chip`).toContain('data-chip-later="true"');
       }
-      expect(drawnTag(markup).loss, `${frame.id}: the tag`).toBe(enc.incoming.afterBlock);
+      expect(drawnTag(markup).loss, `${frame.id}: the tag`).toBe(Math.max(0, enc.incoming.lost));
     }
     expect(seen, "enemies just in among the recorded states").toBeGreaterThan(0);
   });

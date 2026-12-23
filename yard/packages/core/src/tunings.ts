@@ -10,9 +10,10 @@
 // default), its content hash is the tuned content's, so a save, a replay and the trace each know which game they
 // belong to. Callers pick the game a state plays under with `gameForRun`.
 
-import type { CardDef, Content } from "./content.ts";
+import type { CardDef, Carves, Content, DealRules } from "./content.ts";
 import { indexById } from "./content.ts";
 import type { NonEmpty } from "./symbols.ts";
+import type { LegalAction } from "./actions.ts";
 import type { Game } from "./rules.ts";
 import type { GameState, RunState } from "./state.ts";
 import { contentHash } from "./rng.ts";
@@ -39,12 +40,18 @@ export type NamedTuning = {
   readonly about: string;
   /** Dotted content paths ("cards.bad_temper.base.cost") and the value each takes. The default's is empty. */
   readonly sets: Readonly<Record<string, TuningValue>>;
+  /** Made to measure the game with, by whoever names it (`--tuning core-ash`): no player is offered it. */
+  readonly measure?: true;
   /** A deal the player takes at a run's start, by its id (deals.ts), and not a tuning of the game: `title` is its name, `about` its face. */
   readonly deal?: string;
   /** What a run under that deal is never offered, by id (deals.ts `DealFile.leaves`). */
   readonly leaves?: readonly string[];
   /** The cards only a run under that deal holds (deals.ts `DealFile.adds`). */
   readonly adds?: readonly CardDef[];
+  /** That a run under that deal starts with a big deck and cuts it down (deals.ts `DealFile.carves`). */
+  readonly carves?: Carves;
+  /** What that deal changes past the pack's numbers (deals.ts `DealFile.rules`). */
+  readonly rules?: DealRules;
 };
 
 /**
@@ -60,6 +67,16 @@ export type Tunings = {
   readonly base: Content;
   /** Every tuning the game offers, the default first (it sets nothing). */
   readonly list: NonEmpty<NamedTuning>;
+  /** What the game asks of its deals past laying three out after a win on Hard (deals.ts); absent for a game that asks nothing. */
+  readonly asks?: DealAsks;
+};
+
+export type DealAsks = {
+  /**
+   * A run lost on Hard in this act, or a later one, lays one deal out for the next, and each such run one more, up to
+   * three. (2026-12-23, asked for so: with one run on Hard in ten won, half the players had met no deal in six runs.)
+   */
+  readonly lostIn: number;
 };
 
 function isLeaf(v: unknown): v is number | string | boolean {
@@ -125,7 +142,7 @@ export function tuningFaults(base: Content, t: NamedTuning): string[] {
 export function applyTuning(base: Content, t: NamedTuning): Content {
   const faults = tuningFaults(base, t);
   if (faults.length > 0) throw new Error(`tuning ${t.name} does not apply:\n  ${faults.join("\n  ")}`);
-  let content: unknown = t.deal === undefined ? base : { ...base, deal: t.deal, ...(t.leaves === undefined ? {} : { notOffered: t.leaves }) };
+  let content: unknown = t.deal === undefined ? base : { ...base, deal: t.deal, ...(t.leaves === undefined ? {} : { notOffered: t.leaves }), ...(t.carves === undefined ? {} : { carves: t.carves }), ...(t.rules === undefined ? {} : { dealRules: t.rules }) };
   if (t.adds !== undefined) content = { ...(content as Content), cards: { ...base.cards, ...indexById(t.adds) } };
   for (const [path, value] of Object.entries(t.sets)) content = setContentPath(content, path.split("."), value);
   return content as Content;
@@ -222,15 +239,31 @@ function stillHere(content: Content, run: RunState): boolean {
   return has(content.cards, Object.values(run.deck).map((c) => c.card)) && has(content.relics, run.relics) && has(content.leads, leads) && has(content.cases, cases);
 }
 
-/** The state where this game can show it and take each of its legal actions, else null. */
+/** The state where this game can show it and take each of its legal actions, and each of the next turn's first ones, and counts right in all of them, else null. */
 function playedOn(game: Game, state: GameState): GameState | null {
+  const shows = (s: GameState): boolean => counts(s) && counts(observe(game, s));
+  const after = (s: GameState, l: LegalAction): GameState | null => {
+    const r = step(game, s, l.action, { events: false });
+    return r.ok && shows(r.state) ? r.state : null;
+  };
+  const goesOn = (s: GameState): boolean => legalActions(game, s).every((l) => after(s, l) !== null);
   try {
     if (state.screen.screen === "encounter") showMovesGone(encSim({ game, state, log: createLog(false) }));
-    observe(game, state);
-    return legalActions(game, state).every((l) => step(game, state, l.action, { events: false }).ok) ? state : null;
+    if (!shows(state) || !goesOn(state)) return null;
+    // A turn saved with nothing left to play breaks at the next one's first card (Only Skating's lead, 2026-12-23).
+    const end = legalActions(game, state).find((l) => l.action.t === "endTurn");
+    const next = end === undefined ? state : after(state, end);
+    return next !== null && (next === state || goesOn(next)) ? state : null;
   } catch {
     return null;
   }
+}
+
+/** That no number in it, and none its words say, is NaN: what a sum makes of a number the save lacks ("Deal NaN damage", Moult's lead, 2026-12-23). */
+function counts(x: unknown): boolean {
+  if (typeof x === "number") return !Number.isNaN(x);
+  if (typeof x === "string") return !/\bNaN\b/.test(x);
+  return typeof x !== "object" || x === null || Object.values(x).every(counts);
 }
 
 /** What a module keeps now and did not when the run was saved (Last Train's lead, 2026-12-22), as it keeps it at a run's and a fight's start. */

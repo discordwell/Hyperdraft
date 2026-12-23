@@ -60,6 +60,7 @@ const WORD_MS = 2400;
 /** What a fish let go where it may not act is told. */
 export const REFUSED: Readonly<Record<Exclude<Refusal, Does> | "taken", string>> = {
   new: "New this turn: it can guard or wait",
+  last: "It leaves before the hunt strikes",
   empty: "Nothing to eat yet: what dies leaves food",
   taken: "The food is already spoken for",
 };

@@ -31,10 +31,9 @@ describe("Down in the Wine Cellar (encounter v2 6.1)", () => {
   const deck = ["sweet_talk", "snoop", "snoop", "duck", "duck", "case_file", "duck", "duck", "duck", "duck", "jab", "duck", "duck", "duck", "duck"];
   const cellar = () => start(noir, { case: "wine_cellar", deck, picks: [{ actor: "scene", turn: 1, action: "one_rat" }, { actor: "scene", turn: 2, action: "one_rat" }, { actor: "scene", turn: 3, action: "one_rat" }], coins: [{ wave: 0, later: true }] });
 
-  it("opens on Bridget among the barrels saying the door locked behind him, the rats at the right, Augie crouched beside her", () => {
+  it("opens on Bridget among the barrels, the rats at the right, Augie crouched beside her", () => {
     const s = cellar();
     const v = screen(s);
-    expect(v.stage.line).toMatchObject({ name: "Bridget", says: "I dropped the bottle in the dark when the rats came, and now the door won't open!" });
     expect(people(s)).toEqual([["Bridget", 0.07]]);
     expect(augie(s)).toMatchObject({ at: 0.15, pose: "lips" });
     expect(v.stage.place).toMatchObject({ plate: "bg/case/wine_cellar", mirror: false });
@@ -69,12 +68,11 @@ describe("Down in the Wine Cellar (encounter v2 6.1)", () => {
 describe("Somebody's Been in Her Room (encounter v2 6.2)", () => {
   const room = (deck: string[]) => start(noir, { case: "somebodys_been_in_her_room", deck, coins: [{ wave: 1, later: false }] });
 
-  it("the landlady's talk is the opening line, said from the doorway, and the confrontation starts on turn 1", () => {
+  it("the landlady stands in the doorway, and the confrontation starts on turn 1", () => {
     // The owner, 2026-12-04: "it might make sense to simply start the confrontation afterwards".
     const s = room(["jab", ...ducks(9)]);
     const v = screen(s);
     expect(v.turn).toBe(1);
-    expect(v.stage.line).toMatchObject({ name: "The landlady", says: "Two fellas went up an hour ago. Said they were her cousins." });
     expect(people(s)).toEqual([["The landlady", 0.04]]);
     expect(onBoard(s)).toEqual(["ragpicker"]);
     expect(targets(s)).toEqual(uids(s));
@@ -124,22 +122,22 @@ describe("Smoke Over Tar Street (encounter v2 6.3)", () => {
     expect(augie(s)).toMatchObject({ at: 0.12, pose: "lens" });
   });
 
-  it("the fire burns 6 while the door is shut and 10 from the moment it opens, by what happens, not by the turn (rule 139)", () => {
+  it("the fire burns 4 while the door is shut and 8 from the moment it opens, by what happens, not by the turn (rule 139)", () => {
     let s = street();
-    expect(screen(s).scene.intent?.text).toBe("Smoke: 6 damage to you");
-    // Turn 1: Find her fills. Turn 2: Gumshoe's key and Duck's key put 2 of 3 on the door.
+    expect(screen(s).scene.intent?.text).toBe("Smoke: 4 damage to you");
+    // Turn 1, a hand of 4: Find her fills. Turn 2, a hand of 3, the Jab the smoke kept first: Gumshoe's key is 1 of the door's 2.
     s = end(noir, s, [1, 2]);
-    expect(s.run.hp).toBe(64);
-    s = end(noir, s, [6, 7]);
-    expect(s.run.hp).toBe(58);
-    expect(screen(s).scene.intent?.text).toBe("Smoke: 6 damage to you");
+    expect(s.run.hp).toBe(66);
+    s = end(noir, s, [6]);
+    expect(s.run.hp).toBe(62);
+    expect(screen(s).scene.intent?.text).toBe("Smoke: 4 damage to you");
     expect(augie(s)).toMatchObject({ at: 0.8, pose: "force" });
-    // Turn 3: the third key opens the door; the boot moves on to the window. The fire shows 10 at once, and burns 10.
-    const r = act(noir, s, spendAction([11 as never, 12 as never]));
+    // Turn 3: a Jab's boot opens the door. The fire shows 8 at once, and burns 8.
+    const r = act(noir, s, spendAction([enc(s).piles.hand[0]!.uid]));
     expect(flatEvents(r.events).some((e) => e.e === "stepFilled" && e["step"] === "the_jammed_door")).toBe(true);
     s = r.state;
-    expect(s.run.hp).toBe(48);
-    expect(screen(s).scene.intent?.text).toBe("Flames: 10 damage to you");
+    expect(s.run.hp).toBe(54);
+    expect(screen(s).scene.intent?.text).toBe("Flames: 8 damage to you");
     // Lottie stands in her doorway once the door is open (rule 184).
     expect(people(s)).toEqual([["Lottie Brandt", 0.86]]);
     expect(open(s)).toEqual(["Out the window"]);
@@ -150,10 +148,9 @@ describe("Big Sal's Back Office (encounter v2 6.4)", () => {
   const office = (deck: string[]) => start(noir, { case: "big_sals_back_office", flags: ["ragman_paying"], deck, hp: 999 });
 
   // tune-fights (2026-12-06): one boy at the door, and Sal up from his desk on turn 2 at the latest, told on turn 1.
-  it("opens on Sal behind his desk, a waiting figure who says the opening line and gets up on turn 2, and his boy at the right", () => {
+  it("opens on Sal behind his desk, a waiting figure who gets up on turn 2, and his boy at the right", () => {
     const s = office(["jab", ...ducks(9)]);
     const v = screen(s);
-    expect(v.stage.line).toMatchObject({ who: { by: "enemy", enemy: "big_sal" }, name: "Big Sal", says: "Sloane. You come to pay, or to borrow?" });
     expect(v.stage.waiting.map((w) => [w.name, w.at, w.due])).toEqual([["Big Sal", { x: 0.5, lift: 0.1 }, true]]);
     expect(onBoard(s)).toEqual(["goon"]);
     // He is drawn but is no target until he comes in (rule 184).
@@ -165,12 +162,11 @@ describe("Big Sal's Back Office (encounter v2 6.4)", () => {
     expect(v.ifCleared).toMatchObject({ then: "next", text: "Big Sal comes in" });
   });
 
-  it("the talk done, Sal stands at once (rule 176), the camera turns round so the desk is on Augie's side, and he says so", () => {
+  it("the talk done, Sal stands at once (rule 176), the camera turns round so the desk is on Augie's side", () => {
     const r = act(noir, office(ducks(10)), spendAction([1 as never, 2 as never]));
     const ev = flatEvents(r.events);
     expect(ev.find((e) => e.e === "waveIn")).toMatchObject({ wave: 0, why: "called", from: { x: 0.5, lift: 0.1 } });
-    expect(ev.find((e) => e.e === "beatOpened")).toMatchObject({ beat: 1, line: { who: { by: "enemy", enemy: "big_sal" }, says: "Boys." } });
-    // The line was said as the beat opened, during your turn, and is gone by the next one (rule 175).
+    expect(ev.find((e) => e.e === "beatOpened")).toMatchObject({ beat: 1 });
     const s = r.state;
     expect(onBoard(s)).toEqual(["goon", "big_sal"]);
     expect(screen(s).stage.place.mirror).toBe(true);
@@ -217,12 +213,10 @@ describe("The Ragman's Loft (encounter v2 6.5)", () => {
   const deck = ["index_cards", "cross_reference", "duck", "duck", "duck", ...ducks(10)];
   const cage = () => start(noir, { case: "the_ledger_cage", deck, hp: 999 });
 
-  // The words table cuts the Loft's own question (2026-12-09): the plan's arrival line opens all three forms (BUILD-WORDS
-  // C1), so the Loft does not ask twice; Dot behind the cage's wire.
+  // Dot is behind the cage's wire.
   it("opens on the Ragman by his cage with a Debtor in front, and Read out their debts open first", () => {
     const s = cage();
     const v = screen(s);
-    expect(v.stage.line).toMatchObject({ who: { by: "enemy", enemy: "ragman" }, says: "Come about a debt, Mr. Sloane? You know this one. You witnessed it, at my stove." });
     expect(v.stage.people).toMatchObject([{ who: "dot", figure: "person.dot_cage" }]);
     expect(onBoard(s)).toEqual(["debtor", "ragman"]);
     expect(open(s)).toEqual(["Read out their debts"]);
