@@ -35,6 +35,9 @@ export interface Layout {
   wide?: { x0: number; x1: number; steps: number; foot: number; free: number; few: number };
   stack: Foot & { k: number };
   hand: Foot & { card: number; low: number };
+  /** Before the first turn: how wide a card is and the whole hand may be, how far its foot (on a phone the lower row's) stands from the table's lower edge,
+   *  the middle of the sentence over it, and the head of the answers. `aside`: on a low phone the lower row begins right of your flag, which stays whole. */
+  first: { card: number; wide: number; foot: number; says: number; answers: number; aside: boolean };
 }
 export interface Row {
   x0: number;
@@ -50,7 +53,7 @@ export interface Row {
 }
 
 function desk(w: number, h: number): Layout {
-  const u = Math.min(w / 1728, h / 894), W = w / u, H = h / u, mid = W / 2;
+  const u = Math.min(w / 1728, h / 894), W = w / u, H = h / u, mid = W / 2, says = 300 + (H - 754) * 0.42 + 17;
   return {
     phone: false, W, H, u,
     hem: { foe: { y: 276, hang: 24, ripple: [3, 40] }, you: { y: H - 420, hang: -36, ripple: [3, 33] } },
@@ -65,6 +68,7 @@ function desk(w: number, h: number): Layout {
     wide: { x0: 262, x1: W - 184, steps: 66, foot: 596, free: 240, few: 1.45 },
     stack: { x: mid, y: 414, k: 0.86 },
     hand: { x: mid, y: H - 4, card: 152, low: 128 },
+    first: { card: 206, wide: 1250, foot: H - says - 321, says, answers: says + 351, aside: false },
   };
 }
 
@@ -83,6 +87,7 @@ function phone(w: number, h: number): Layout {
     lane: { from: 6, to: 384, most: 180, top: at(148), foot: at(470), foe: at(258), you: at(430), k: 0.5 * k, few: 0.66 * k, tall: 116 * f, short: [at(256), at(384), at(362)], deep: { foot: at(404), foe: at(232), you: at(366), tall: 84 * f } },
     stack: { x: 195, y: at(334), k: 0.54 },
     hand: { x: 195, y: H - 54, card: 90, low: 0 },
+    first: { card: 90, wide: 390, foot: H - at(246) - 307, says: at(246) + 34, answers: H - 122, aside: at(246) + 307 > H - 236 },
   };
 }
 

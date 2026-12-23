@@ -97,7 +97,7 @@ export function PlaceSign({ who, house, told, late, place, size, over, up, style
         </span>
       )}
       {(!couch || house.points.couch !== 0) && (
-        <span ref={told ? undefined : bind(`stat:${who}.points.${place}`)} data-late={late} data-good={goodFor(who)} className={`cats-plate ${couch ? 'cats-pays' : ''}`} aria-label={`${place}: ${house.points[place]} points`}>
+        <span ref={told ? undefined : bind(`stat:${who}.points.${place}`)} data-late={late} data-good={goodFor(who)} data-above={couch ? '' : undefined} className={`cats-plate ${couch ? 'cats-pays' : ''}`} aria-label={`${place}: ${house.points[place]} points`}>
           <Num size="calc(var(--h) * .66)">{house.points[place]}</Num>
         </span>
       )}
@@ -124,14 +124,16 @@ function Mouths({ eat, then, holds }: { eat: number; then: number | null; holds:
   );
 }
 
-/** The house number: its points. What of them lies nowhere in the room has a plate of its own, so that they add up. */
-export function Score({ who, house, told, late, size, over, style }: { who: Who; house: House; told?: boolean; late?: number; size: number; over: PlaceName | null; style?: CSSProperties }) {
+/** The house number: its points. What of them lies nowhere in the room has a plate of its own, so that they add up. `grown`: how large the plate is while many points are counted. */
+export function Score({ who, house, told, grown, late, size, over, style }: { who: Who; house: House; told?: boolean; grown?: number; late?: number; size: number; over: PlaceName | null; style?: CSSProperties }) {
   const { board, bind, hold } = usePlay<CatsBoard>(), change = useChange(`${who}.score`, late), { score, points: { more } } = house;
   const bet = hold && betOf(board, hold, over), there = !!over && !!betAt(board, hold, over); // then the place says it
   return (
     <span className="cats-score" data-who={who} style={{ '--h': `${size}px`, ...style } as CSSProperties}>
-      <span className="cats-plate" key={score} data-look={`${who}_points`} aria-label={`${who === 'you' ? 'Your' : 'Their'} points: ${score}`}>
-        <Num size="calc(var(--h) * .7)">{score}</Num>
+      <span className="cats-grows" style={{ scale: `${grown ?? 1}` }}>
+        <span className="cats-plate" key={score} data-look={`${who}_points`} aria-label={`${who === 'you' ? 'Your' : 'Their'} points: ${score}`}>
+          <Num size="calc(var(--h) * .7)">{score}</Num>
+        </span>
       </span>
       <span ref={told ? undefined : bind(`stat:${who}.points.more`)} data-good={goodFor(who)} className="cats-more" data-look={`${who}_points`} data-none={more ? undefined : ''} aria-label={`${more} more from what cats do`}>
         <Paw /><Num size="calc(var(--h) * .26)">{signed(more)}</Num>

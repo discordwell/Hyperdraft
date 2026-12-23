@@ -31,7 +31,7 @@ const told = (by: Who, cat: string, side: Who) => {
   const other = cat === 'mine' ? 'theirs' : 'mine', home = other === 'mine' ? 'you' : 'foe';
   const beats = [{ kind: 'lies', cat: other, side: home, place: 'bowl', set: { [`${home}.bowl`]: [other] } }, { kind: 'lies', cat, side, place: 'couch', set: { [`${side}.couch`]: [cat] } }, { kind: 'counts', side, gains: { [side]: gains.foe }, set: {} }];
   const board = { phase: 'answer', cards: { mine: { owner: 'you' }, theirs: { owner: 'foe' } }, trick: { by: 'you', lead: 'mine', answer: 'theirs', winner: side }, you: { couch: [], bowl: [] }, foe: { couch: [], bowl: [] } } as unknown as CatsBoard;
-  const steps = [{ n: 0, by: null, source: null, targets: [], placement: null, board, beats: [] }, { n: 1, by, kind: 'answer', source: null, targets: [], placement: null, board: { ...board, phase: 'lead', trick: null, [side]: { couch: [cat], bowl: [] } }, beats }] as unknown as Step<CatsBoard>[];
+  const steps = [{ n: 0, by: null, source: null, targets: [], placement: null, undoes: null, board, beats: [] }, { n: 1, by, kind: 'answer', source: null, targets: [], placement: null, undoes: null, board: { ...board, phase: 'lead', trick: null, [side]: { couch: [cat], bowl: [] } }, beats }] as unknown as Step<CatsBoard>[];
   return tellingOf(steps, 1, { beat: beatOf, dies: () => false }, { others: (s) => s?.by === 'foe', read: () => true, waited: 0 });
 };
 it('begins when the cat that brings it is down, and has its time, whoever moved and wherever it lies', () => {
