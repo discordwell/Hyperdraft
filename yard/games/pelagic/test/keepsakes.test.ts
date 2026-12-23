@@ -195,7 +195,9 @@ const KEEPSAKES: Readonly<Record<string, readonly Held[]>> = {
   // The first of your follower cards to sink each turn comes back to your hand as your next turn starts, and costs nothing that turn. A fry has no card, so it is not the first.
   "torn-sail": [[{ floor: ["fry", "rockfish", "goatfish"], hand: ["let-go", "let-go", "let-go"], deck: ["nip", "scraps", "krill"] }, (w) => w.cast("let-go", { name: ["fry"] }).cast("let-go", { name: ["rockfish"] }).cast("let-go", { name: ["goatfish"] }).end().cast("rockfish"), { paid: 0, hand: ["nip", "scraps"] }]],
   // Each turn, the first kin you Dazzle joins you. The first time you Dazzle the hunter, a fry joins.
-  "scrap-of-glims-light": [[{ hand: ["bomber-worm"], kin: ["kin-squid-1", "kin-isopod-1"] }, (w) => w.cast("bomber-worm", { at: "kin-squid-1" }), { floor: ["bomber-worm 1/2", "kin-squid-1 2/2"], kin: ["kin-isopod-1 1/4"] }]],
+  "scrap-of-glims-light": [[{ hand: ["bomber-worm"], kin: ["kin-squid-1", "kin-isopod-1"] }, (w) => w.cast("bomber-worm", { at: "kin-squid-1" }), { floor: ["bomber-worm 1/2", "kin-squid-1 2/2"], kin: ["kin-isopod-1 1/4"] }],
+    // Regression (who played a run by hand, 2026-12-23): an Isopod that came over lost its shell, and nothing said so.
+    [{ hand: ["bomber-worm"], kin: ["kin-isopod-1"] }, (w) => w.cast("bomber-worm", { at: "kin-isopod-1" }).end([["kin-isopod-1", "g>h"]]), { floor: ["bomber-worm 1/2", "kin-isopod-1 1/4"], hurt: 0 }]],
   // As your turn starts, Dazzle the biggest kin, or the hunter if it is alone.
   "glims-rod": [
     [{ kin: ["kin-squid-1", "kin-isopod-1"] }, (w) => w.end(), { also: (w) => expect(["kin-squid-1", "kin-isopod-1", "hunter"].map((who) => w.mark(who, "dazzled"))).toEqual([0, 1, 0]) }],
