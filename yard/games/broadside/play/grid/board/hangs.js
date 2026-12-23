@@ -29,11 +29,11 @@ export function plates(box, what, press) {
   return `<div class="rack" style="left:${px(show[0].x)};top:${px(box.top)};grid-template-columns:${track};--head:${px(box.head)};--thing:${px(box.thing)}">${show.map((q, n) => press(q, `style="grid-column:${2 * n + 1};${q.tone ? `--tone:${q.tone}` : ''}" data-i="${q.i}"`)).join('')}</div>`
 }
 
-/** The same for a place she has come to (there.js): what one sees of it above, and under that the plates, one for each thing one can do there. wide: how wide a plate is at most; room: what of the page the place has; list: a choice wants a card of her deck named, so all of it goes up and her cards lie over her own deck. */
-const STANDS = { desk: { how: 66, top: 482, wide: 356, slim: 220, gap: 18, u: 4.1, eye: 404, room: [0.12, 108, 0.88, 458], list: { top: 292, eye: 250, room: [0.2, 104, 0.8, 278] } }, phone: { how: 40, top: 200, wide: 268, slim: 170, gap: 8, u: 1.8, eye: 190, room: [0.04, 58, 0.96, 188], list: { top: 62, eye: 100, room: [0.1, 40, 0.9, 120] } } }
-/** all: [slim or not, ...], from the left to the right. */
-export function stand(all, { W, H, k, phone, list = false }) {
-  const o = STANDS[phone ? 'phone' : 'desk'], m = list ? { ...o, ...o.list } : o, free = W - 24 * k - (all.length - 1) * m.gap * k, thin = all.filter(Boolean).length, wide = Math.min(m.wide * k, (free - thin * m.slim * k) / Math.max(1, all.length - thin)), long = (all.length - thin) * wide + thin * m.slim * k + (all.length - 1) * m.gap * k; let x = (W - long) / 2
-  const cols = all.map((slim) => { const q = { x, w: slim ? m.slim * k : wide }; x += q.w + m.gap * k; return q }), [l, a, r, b] = m.room
+/** The same for a place she has come to (there.js): what one sees of it above, and under that the plates, one for each thing one can do there. wide: how wide a plate is at most; room: what of the page the place has; list: a choice wants a card of her deck named, so all of it goes up and her cards lie over her own deck; under: its plates fill the page from side to side, so on a phone what stands there gives way: it lies behind them, and what is taken from it comes out below. */
+const STANDS = { desk: { how: 66, top: 482, wide: 356, slim: 220, gap: 18, u: 4.1, eye: 404, room: [0.12, 108, 0.88, 458], list: { top: 292, eye: 250, room: [0.2, 104, 0.8, 278] } }, phone: { how: 40, top: 200, wide: 268, slim: 170, gap: 8, u: 1.8, eye: 190, room: [0.04, 58, 0.96, 188], list: { top: 62, eye: 100, room: [0.1, 40, 0.9, 120] }, under: { room: [0.2, 72, 0.8, 142] } } }
+/** all: [slim or not, or how wide at most, ...], from the left to the right. */
+export function stand(all, { W, H, k, phone, list = false, under = false }) {
+  const o = STANDS[phone ? 'phone' : 'desk'], m = list ? { ...o, ...o.list, ...(under && o.under) } : o, free = W - 24 * k - (all.length - 1) * m.gap * k, thin = all.filter((q) => q === true).length, each = (free - thin * m.slim * k) / Math.max(1, all.length - thin), wide = all.map((q) => (q === true ? m.slim * k : Math.min((q || m.wide) * k, each))), long = wide.reduce((a, b) => a + b, (all.length - 1) * m.gap * k); let x = (W - long) / 2
+  const cols = wide.map((w) => { const q = { x, w }; x += q.w + m.gap * k; return q }), [l, a, r, b] = m.room
   return { W, H, u: m.u * k, how: m.how * k, top: m.top * k, eye: m.eye * k, room: [l * W, a * k, r * W, b * k], cols }
 }

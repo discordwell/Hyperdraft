@@ -32,11 +32,11 @@ export function road(toy) {
   /** So many of them, each once, by how likely each is. */
   const some = (die, all, n, likely) => all.map((id) => [die() ** (1 / likely(id)), id]).sort((a, b) => b[0] - a[0]).slice(0, n).map((q) => q[1])
   /** One card of these kinds, by these odds. `luck`: an old one comes likelier with each that was not. What was left lying lately comes only where there is nothing else, and another rarity than the odds name only where there is none of those at all. */
-  function draw(s, die, kinds, odds, { luck, had = [], refits = 0, ship = false } = {}) {
+  function draw(s, die, kinds, odds, { luck, had = [], refits = 0, ship = false, is = null } = {}) {
     const rarity = die.odds(luck ? { ...odds, old: odds.old + s.luck, plain: Math.max(0, odds.plain - s.luck) } : odds), late = s.refused.flat(); if (luck) s.luck = rarity === 'old' ? LUCK.start : s.luck + LUCK.adds
     const named = NEAREST[rarity].filter((r) => odds[r]), others = NEAREST[rarity].filter((r) => !odds[r])
     for (const [rs, but] of [[named, late], [named, []], [others, late], [others, []]]) for (const r of rs) {
-      const all = Object.keys(T.cards).filter((id) => (!ship || isShip(id)) && kinds.includes(T.cards[id][0]) && from(id) <= s.act + 1 && T.cards[id][1] === r && !had.map(plain).includes(id) && !but.includes(id)); if (!all.length) continue
+      const all = Object.keys(T.cards).filter((id) => (!is || id === is) && (!ship || isShip(id)) && kinds.includes(T.cards[id][0]) && from(id) <= s.act + 1 && T.cards[id][1] === r && !had.map(plain).includes(id) && !but.includes(id)); if (!all.length) continue
       const [id] = some(die, all, 1, leans(s)); return die() < refits ? refitted(id) : id
     }
     return null
@@ -219,7 +219,7 @@ export function road(toy) {
     const stop = stopAt(s), die = lots(s, 'stop'); s.want = {}; s.here = null; s.place = 'stop'
     if (stop.id) return fights(s, stop.id)
     if (stop.kind === 'quiet') s.here = {}
-    if (stop.kind === 'signal') { const gives = Object.values(SIGNALS[stop.signal].choices).map((c) => c[2]), kind = gives.find((g) => g.card)?.card; s.here = { signal: stop.signal, card: kind ? draw(s, die, [kind[0]], { [kind[1]]: 1 }, { ship: kind[2]?.ship, refits: kind[2]?.refitted }) : null, part: gives.some((g) => g.part) ? parts(s, die)[0] ?? null : null } }
+    if (stop.kind === 'signal') { const gives = Object.values(SIGNALS[stop.signal].choices).map((c) => c[2]), kind = gives.find((g) => g.card)?.card; s.here = { signal: stop.signal, card: kind ? draw(s, die, [kind[0]], { [kind[1]]: 1 }, { is: kind[2]?.is, ship: kind[2]?.ship, refits: kind[2]?.refitted }) : null, part: gives.some((g) => g.part) ? parts(s, die)[0] ?? null : null } }
     if (stop.kind === 'wreck') {
       const [price] = WRECK.looks, first = lies(s, stop), finds = [first.steel ? first : { ...first, hull: price }]
       while (finds.length < WRECK.looks.length) finds.push(sunk(s, die, finds))

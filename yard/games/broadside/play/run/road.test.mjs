@@ -193,10 +193,10 @@ test('every choice of a signal costs and gives what the table says', () => {
   }
   assert.ok(seen >= 20)
 })
-// (23 December: "one ship still in its hangar" gave an order card.)
-test('where a signal says there is a ship, what one gets is a ship', () => {
-  for (const id of Object.keys(SIGNALS)) if (Object.values(SIGNALS[id].choices).some(([, , g]) => g.card?.[2]?.ship)) {
-    let n = 0; for (let seed = 1; n < 4; seed++) { const s = goes(R, R.start(seed), (v) => v.act > SIGNALS[id].acts.at(-1) || v.choices && v.stop.signal === id, dice(seed, id)); if (s?.here?.signal === id) { n++; assert.ok(R.isShip(s.here.card), `${id}: ${s.here.card}`) } }
+// (23 December: "one ship still in its hangar" gave an order card, and whoever picked mines up had a Spread.)
+test('what a signal says lies there is what one gets', () => {
+  for (const id of Object.keys(SIGNALS)) if (Object.values(SIGNALS[id].choices).some(([, , g]) => g.card?.[2])) {
+    let n = 0; for (let seed = 1; n < 4; seed++) { const s = goes(R, R.start(seed), (v) => v.act > SIGNALS[id].acts.at(-1) || v.choices && v.stop.signal === id, dice(seed, id)); if (s?.here?.signal === id) { n++; assert.ok(id === 'mines' ? s.here.card === R.refitted('mine') : R.isShip(s.here.card), `${id}: ${s.here.card}`) } }
   }
 })
 test('a harder start that is owed already cannot be promised a second time', () => {

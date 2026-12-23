@@ -5,8 +5,8 @@ import { dots } from './dots.js'
 const esc = (t) => String(t ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]), says = (w) => w.brief || w.text
 /** When what begins, in seconds: the torch bites, the piece falls, the arc is struck, the seam is steel. The voice gets them by these names. */
 export const WELD = { cut: 0, falls: 0.25, arc: 0.43, done: 0.69 }
-/** New words on a plate of their own; the stop behind them is none of it. */
-const set = (t, more = '') => { const [, words, stop] = t.match(/^(.*?)([.,:;]*)$/); return `<ins>${esc(words.length < 9 ? words.replaceAll(' ', '\u00a0') : words) /* "Fuel 5" is one plate and not two */}${more}</ins>${stop}` }
+/** New words on a plate of their own, with the stop behind them. */
+const set = (t, more = '') => `<ins>${esc(t.length < 9 ? t.replaceAll(' ', '\u00a0') : t) /* "Fuel 5" is one plate and not two */}${more}</ins>`
 /** A line that runs once round what it lies in: a white tip, and behind it what cools. Sparks fall from where the tip is. at, takes: seconds. */
 function runs(cls, at, takes, sparks) {
   const round = (q) => (q < 0.42 ? [q / 0.42, 0] : q < 0.5 ? [1, (q - 0.42) / 0.08] : q < 0.92 ? [1 - (q - 0.5) / 0.42, 1] : [0, 1 - (q - 0.92) / 0.08]) // from the left upper corner, clockwise, as the line goes
