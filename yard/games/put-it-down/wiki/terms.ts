@@ -20,7 +20,7 @@ export const terms: GameTerms = {
     word("want", "Want", ["wants? it"], "How much one wants it put down. At 0 he goes home."),
     word("level", "Level", ["level"], "Both ends hang equally high. Nothing slides.", "A key that asks for it at the turn's end looks when everything else is done; Quiet Now looks first."),
     word("crate", "Crate", ["[Cc]rates?"], "Weighs 1 and slides at any slope. It wants nothing."),
-    word("tune", "Tune", ["[Tt]uned?"], "Makes one key better, for the rest of the run. A tuning fork stands beside its name."),
+    word("tune", "Tune", ["[Tt]uned?"], "Makes one key better, for the rest of the run. A tuning fork stands on it."),
     word("lid", "Thing on the lid", ["[Tt]hings? to take up", "[Tt]hings? on the lid"], "What people give you to take up stands on the lid until the run is over. It helps, and some of it weighs."),
   ],
   // What a player may call them who comes from another game: the ask finds the page, and nothing here says the word.

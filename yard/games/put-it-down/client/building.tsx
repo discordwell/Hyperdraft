@@ -47,7 +47,9 @@ function Gallery(props: { readonly p: Plan; readonly row: number; readonly floor
   const { p, row, floor } = props;
   const y = p.y(row);
   const wide = p.right - p.left;
-  const doors = Array.from({ length: 7 }, (_, i) => p.left + (wide * (i + 0.5)) / 7);
+  // Fewer in the drawer's narrow house, where what hangs beside the last door would hang in the air.
+  const many = Math.max(2, Math.min(7, Math.floor(wide / 100)));
+  const doors = Array.from({ length: many }, (_, i) => p.left + (wide * (i + 0.5)) / many);
   return (
     <g>
       <rect x={p.left} y={y - p.tall} width={wide} height={p.tall} fill={INK.wall} />
@@ -131,7 +133,7 @@ const CLEAR = [1, 0.62, 0.4] as const;
  */
 export function Stayed(props: { readonly left: readonly Left[]; readonly map: MapFacts; readonly act: number; readonly w: number; readonly h: number }) {
   const p = plan(props.map, props.w, props.h);
-  const wide = Math.min(56, (p.right - p.left) * 0.13);
+  const wide = Math.max(38, Math.min(56, (p.right - p.left) * 0.13));
   return props.left.map((one, i) => {
     const row = one.floor - floorOf(props.act, 0);
     if (row < 0 || row >= TO_AN_ACT) return null;

@@ -15,7 +15,7 @@ export const rungs = (n: number): string => (n === 1 ? "1 rung" : `${n} rungs`);
 
 const RUN_VERBS = runVerbs({
   gold: (n) => `Save ${n} minutes`, pay: (n) => `Takes ${n} minutes`, heal: (n) => `Get ${rungs(n)} back`, mend: (p) => `Get ${p}% of your rungs back`, hurt: (n) => `Break ${rungs(n)}`,
-  healthMax: (n) => (n < 0 ? `Lose ${rungs(-n)} for good` : `Get ${n} more ${n === 1 ? "rung" : "rungs"} for good`), card: (name, n, up) => `Get ${n === 1 ? "" : `${n} `}${name}${up ? "+" : ""}`,
+  healthMax: (n) => (n < 0 ? `Lose ${rungs(-n)} for good` : `Get ${n} more ${n === 1 ? "rung" : "rungs"} for good`), card: (name, n, up) => `Get ${n === 1 ? "" : `${n} `}${name}${up ? ", tuned" : ""}`,
   remove: (n) => `Take ${keys(n)} out of your deck`, upgrade: (n) => `Tune ${keys(n)}`, copy: () => "Copy a key of your deck",
   gain: (name) => `Get ${name}`, artifact: () => "Find a thing to take up", offer: (n) => `${n} more ${n === 1 ? "key" : "keys"} to choose from after a fight`, price: (p) => `Open doors take ${-p}% less time`,
 }, { gold: 0.25, healthMax: 2, leastMax: 15, low: { under: 0.4, times: 1.6 }, artifact: 18, remove: 6, upgrade: 7, copy: 5, offer: 8, price: 15 });
