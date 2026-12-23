@@ -71,6 +71,8 @@ export const PARTS: Readonly<Record<PartKey, PartSpec>> = {
   pit_pass: { name: "Pit Pass", rarity: "uncommon" },
   swellbow: { name: "Swellbow", rarity: "common" },
   no_skating_sign: { name: "No Skating Sign", rarity: "common", from: { fight: "a1-under-last" } },
+  // The rope round the bitten stair (line/spots2.ts, Acquired), and nowhere else.
+  velvet_rope: { name: "Velvet Rope", rarity: "uncommon", from: { fight: "a2-rubble" } },
   heavy_wheels: { name: "Heavy Wheels", rarity: "common", from: "run" },
   kicker: { name: "Kicker", rarity: "common" },
   sawdust: { name: "Sawdust", rarity: "common" },

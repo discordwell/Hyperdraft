@@ -274,17 +274,23 @@ export type CaseLine = {
  * (`line/spots.ts` `PAYS`): coin at once; one more card of three after the fight, or a rare one; a card of hers Fixed, Thrown
  * or Doubled, any or one of `of`; one of the cards offered already Fixed; a part; health at her most; the tip about the
  * act's next hard fight; so many of those still to come who don't. `here` is what it does in the fight itself, in two or
- * three words.
+ * three words. `for`: only where the trick was done with that kind (a shelf of the Larder's).
  */
-export type SpotPay =
+export type SpotPay = { readonly for?: Kind } & (
   | { readonly pays: "coin" | "fewer" | "most"; readonly n: number }
   | { readonly pays: "card" | "rare" | "fixed" | "tip" }
   | { readonly pays: "fix" | "throw" | "double"; readonly of?: readonly number[] }
   | { readonly pays: "part"; readonly part?: PartKey }
-  | { readonly pays: "here"; readonly says: string };
+  | { readonly pays: "here"; readonly says: string }
+);
 
-/** What this end of the turn would do at the spot: how much of it, for a trick that has a number; what comes of it, in a sentence; and what it pays where that isn't all the row says. */
-export type SpotDid = { readonly n: number; readonly says: string; readonly pays?: readonly SpotPay[] };
+/**
+ * What this end of the turn would do at the spot: how much of it, for a trick that has a number; what comes of it, in a
+ * sentence; what this end's button calls it, where that isn't the row's name; the foe it is done to; and what it pays
+ * where that isn't all the row says. A `step` brings the trick on and doesn't finish it: nothing is paid yet. `ends`: the
+ * fight is over with it.
+ */
+export type SpotDid = { readonly n: number; readonly says: string; readonly name?: string; readonly foe?: number; readonly step?: true; readonly ends?: true; readonly pays?: readonly SpotPay[] };
 
 /**
  * Where a spot's trick stands in a fight: open until it is done or can't be any more; the row's own count and list
