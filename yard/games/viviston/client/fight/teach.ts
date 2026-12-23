@@ -6,7 +6,7 @@ import { BAR } from "../words.ts";
 import { does } from "./foretell.ts";
 import { lit } from "./kinds.ts";
 import type { Fight, Foe, Hand, Rules, Thing } from "./seam.ts";
-import { benched, caughtIn, foeOf, handsOn } from "./seam.ts";
+import { benched, caughtIn, foeOf, goesIn, handsOn } from "./seam.ts";
 
 const KEY = "yard.look.viviston.fight.seen";
 const seen = new Set<string>(((): string[] => { try { return JSON.parse(localStorage.getItem(KEY) ?? "[]") as string[]; } catch { return []; } })());
@@ -45,7 +45,7 @@ export const asNow = <L extends Line>(said: L, now: Line | null): L => (now?.wha
 export const END = "end";
 /** The worst shot that comes to a rib with nothing in front of it as this turn ends. */
 export function open(f: Fight, rules: Rules): { readonly rib: number; readonly n: number } | null {
-  const all = rules.ends(f).events.flatMap((e) => ((e.t === "wound" || e.t === "batter") && typeof e.rib === "number" && (e.n ?? 0) >= 4 && rules.front(f, e.rib) === null ? [{ rib: e.rib, n: e.n as number }] : []));
+  const all = rules.ends(f).events.flatMap((e) => (goesIn(e) && typeof e.rib === "number" && (e.n ?? 0) >= 4 && rules.front(f, e.rib) === null ? [{ rib: e.rib, n: e.n as number }] : []));
   return all.sort((a, b) => b.n - a.n)[0] ?? null;
 }
 /** What is new on the board now and has never been spoken of: the first of these. */
