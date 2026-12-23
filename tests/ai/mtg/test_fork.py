@@ -180,7 +180,8 @@ def test_a_fork_taken_at_a_decision_plays_on_as_the_original(where):
         digests.append(digest(g))
         return g.state.turn_number >= start + 2
 
-    play_until(game, bots, note, trace=trace)
+    if play_until(game, bots, note, trace=trace) is None:   # the match ended inside the two turns
+        digests.append(digest(game))
     assert trace
     for k, action_id in enumerate(trace):
         assert digest(copy) == digests[k], f"the fork differs before its action {k}"
