@@ -175,15 +175,14 @@
   "paint": "blue",
   "night": 3,
   "measure": [
-   "coal_shovel",
+   "runaway_boiler",
    "steam_hammer"
   ],
   "also": [
-   "clinker",
    "imp"
   ],
   "place": "the bare back of the high range going by, beyond the open side of the cab",
-  "card": "An imp had crept into the fire to put it out. Now Clinker takes him out again, and he is done. At the right stands the firebox, {colour} iron with fat pale steel rivets, its round door flung wide open on a roaring lemon-white fire. At the left, large, his feet wide apart, Clinker leans back and draws his long shovel out of it. On the broad blade, in the very middle of the picture, clear against the white fire, sits the imp, bolt upright, his hands on his knees, so black with soot from his horns to his boots that only two round white eyes and a row of teeth are to be seen; his hat brim glows, and three threads of pale smoke go up from him. He is not hurt, only much surprised. Clinker looks him over, one eyebrow up. The stiff little figure on the shovel reads first, then the fire. Nobody else is in the picture.",
+  "card": "An imp had crept into the fire to put it out. Now he is fetched out again, and he is done. We stand before the open firebox: in the middle, nearly as high as the picture, is its round door hole, a thick ring of {colour} iron with fat pale steel rivets, full of roaring lemon-white fire. Before it, dark and clear against the white, sits the imp, on the broad blade of a stoker's shovel of the same blue, just drawn out toward us; its plum handle runs down to the lower right corner, into two small soot-black fists. He sits bolt upright, hands on his knees, so black with soot, horns, long ears and all, that one sees only two round white eyes and a row of teeth; his hat brim glows, and three threads of pale smoke go up from him. He is unhurt, and much surprised. The black imp in the bright round reads first. Nobody else is in the picture.",
   "car": "A toasting car: a flatcar carrying one giant stoker's shovel, lying level on a stout slate iron trestle, side-on: at the front, toward screen-left, its broad deep blade, heaped with big dark slate coals with thin lemon-white cracks; on the coals, side by side, stand two big empty slate-grey boots with their toes curled up; behind, toward screen-right, runs its thick deep plum handle, which ends in one wide loop.",
   "foot": "trestle",
   "high": 1.5,
