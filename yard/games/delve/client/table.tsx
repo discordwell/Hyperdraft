@@ -51,7 +51,7 @@ import { GUARD_LINE, HERO, KEY, foeFigure, isBlow, toldFigure } from "./shape.ts
 import type { Counted, Struck } from "../mechanics/course/forecast.ts";
 import type { BossKey, BossSeen, CourseScene } from "./plan.ts";
 import { BELOW } from "./plan.ts";
-import { chipsApart, phoneFightLayout } from "./phone/fight.tsx";
+import { TOLD_LINE_H, chipsApart, phoneFightLayout } from "./phone/fight.tsx";
 
 // ---- the views a page reads ---------------------------------------------------------------------------------------
 
@@ -206,16 +206,16 @@ const EXIT_SLIDE = 30;
 /** How far in from the one before it each later figure waiting past the light stands, as a share of a figure's width. */
 const TOLD_STEP = 0.5;
 /**
- * The height of a waiting figure's chip (fight.tsx `Told`, at 0.8) with its name under it when Names is on: each later
- * one stands this and a gap higher.
+ * The height of a waiting figure's chip (fight.tsx `Told`, at 0.8) with its name under it when Names is on, or a line over
+ * it when it is off: each later one stands this and a gap higher.
  */
 export const TOLD_CHIP_H = 26 * 0.8 + 14;
 
 /**
  * How wide each figure stands for its height (art.tsx `figureAspect`): the foes left to right, then the arrivals told;
- * and which foes are an elite or a boss (`heavy`), that may fill their place.
+ * and which foes are an elite or a boss (`heavy`), that may fill their place. `lined`: an arrival has its name or its count of turns over its chip.
  */
-export type FigureShapes = { readonly foes?: readonly number[]; readonly told?: readonly number[]; readonly heavy?: readonly boolean[]; readonly tall?: readonly (number | undefined)[] };
+export type FigureShapes = { readonly foes?: readonly number[]; readonly told?: readonly number[]; readonly heavy?: readonly boolean[]; readonly tall?: readonly (number | undefined)[]; readonly lined?: boolean };
 
 /** The room a foe's intent takes over its head, from its figure's top to the run bar: the chips and their gap. */
 const INTENT_ROOM = 50;
@@ -398,7 +398,7 @@ export function fightLayout(box: Pick<DesignBox, "size" | "form">, foes: readonl
     const height = Math.round(Math.min(foeH * 0.7, toldW / Math.max(0.1, shapes.told?.[i] ?? 1)));
     return place(toldFigure(i), rim.x + inner - toldW / 2 - i * toldW * TOLD_STEP, height, rimW);
   });
-  const chipsY = chipsApart(waiting.map((p) => p.intent.y), TOLD_CHIP_H + 4);
+  const chipsY = chipsApart(waiting.map((p) => p.intent.y), TOLD_CHIP_H + 4 + (shapes.lined === true && names ? TOLD_LINE_H : 0));
   // The band: the draw pile at the left, the hand, the discard and used-up piles and UNDO at the right. The hand stands
   // HAND_GAP from each pile, so a hand of ten at 1024 by 768 lays its cards side by side at 80 px (T7 r4 fixer).
   const pile = (x: number, y: number): Rect => ({ x, y, w: PILE_W, h: 30 });
@@ -773,7 +773,7 @@ export function layoutOfModel(m: Pick<Model, "obs" | "shown" | "view"> & { reado
   // their plates, statuses and intents blinking out, before the replay came to the tell.
   const told = (noiseOf(o)?.told.length ?? 0) + (enc === null ? 0 : wavesComing(enc).arrivals.reduce((n, a) => n + a.count, 0));
   const ahead = Math.max(0, told - (rosterOf(m).length - (enc?.enemies.length ?? 0) - late.size));
-  const shapes: FigureShapes = { foes: foes.map((e) => figureAspect(look.figureArt(e.enemy))), told: waiting.map((t) => figureAspect(look.figureArt(t.enemy))), heavy: foes.map((e) => weightOf(e.enemy) !== "medium"), tall: foes.map((e) => tallOf(e.enemy)) };
+  const shapes: FigureShapes = { foes: foes.map((e) => figureAspect(look.figureArt(e.enemy))), told: waiting.map((t) => figureAspect(look.figureArt(t.enemy))), heavy: foes.map((e) => weightOf(e.enemy) !== "medium"), tall: foes.map((e) => tallOf(e.enemy)), lined: waiting.some((t) => t.from !== "cleared") };
   const group = foes.length + ahead;
   const pack = o === null || enc === null ? 0 : Math.max(packOf(o, enc), group);
   const l = fightLayout(box, foes.map((e) => e.uid), waiting.length, courseOf(o)?.len ?? 4, courseCap(o), shapes, pack, group, m.shell?.settings?.labels === true);
