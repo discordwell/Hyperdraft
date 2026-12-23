@@ -60,14 +60,21 @@ ${P} .m-event > .m-foot { align-self: end; }
 ${P} .m-event .m-foot .m-way { min-height: 44px; }
 ${P} .m-event .m-person { right: 0; bottom: -10px; height: 320px; }
 
-${P} .m-end-how { left: 14px; top: 12px; width: 380px; padding: 12px 18px 14px; gap: 6px; z-index: 1; }
-${P} .m-end-how h1 { font-size: 26px; }
-${P} .m-beat { margin-top: 2px; padding-top: 6px; column-gap: 12px; }
-${P} .m-beat b { font-size: 46px; }
-${P} .m-killer { left: 180px; bottom: 104px; width: 210px; height: 130px; }
-${P} .m-end nav { left: 14px; bottom: 10px; width: 390px; gap: 8px; }
-${P} .m-end nav .m-way, ${P} .m-end nav .m-way.m-main { min-height: 44px; font-size: 18px; padding: 6px 14px 9px; }
-${P} .m-end-deck { width: 430px; padding: 12px 12px 0 16px; }
+${P} .m-end-how { left: 14px; top: 10px; max-width: 400px; padding: 6px 14px 9px; }
+${P} .m-end-how h1 { font-size: 30px; }
+${P} .m-where { margin-top: 0; }
+${P} .m-standing { left: 14px; bottom: 124px; }
+${P} .m-numbers { left: 14px; bottom: 62px; width: 404px; grid-template-columns: repeat(4, auto) 1fr; }
+${P} .m-numbers > div { padding: 3px 8px 5px; }
+${P} .m-numbers b { font-size: 24px; }
+${P} .m-numbers span { white-space: normal; line-height: 1.05; display: block; }
+${P} .m-numbers [data-blow] { column-gap: 8px; }
+${P} .m-numbers [data-blow] b { font-size: 34px; }
+${P} .m-numbers small { display: none; }
+${P} .m-end nav { left: 14px; bottom: 8px; gap: 8px; }
+${P} .m-end nav .m-way, ${P} .m-end nav .m-way.m-main { min-height: 44px; font-size: 16px; padding: 4px 10px 7px; }
+${P} .m-end-deck { width: 412px; padding: 10px 8px 0; }
+${P} .m-end-deck header { height: 44px; gap: 10px; padding-right: 90px; }
 ${P} .m-end-deck h2 { font-size: 20px; }
 
 [data-region^="drawer-"]:has(.m-map${P}) { padding: 0 !important; }

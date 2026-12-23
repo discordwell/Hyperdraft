@@ -35,7 +35,7 @@ export function Deck(props: Props) {
 }
 
 /** `room`: where the cards stand, a drawer over the whole page where it is not said. */
-export function Cards(props: { readonly cards: readonly Owned[]; readonly box: Props["box"]; readonly zone: string; readonly room?: { readonly w: number; readonly h: number } }) {
+export function Cards(props: { readonly cards: readonly Owned[]; readonly box: Props["box"]; readonly zone: string; readonly room?: { readonly w: number; readonly h: number }; /** The smallest a card may stand. */ readonly least?: number }) {
   const { box, zone } = props;
   const u = unitOf(box);
   const phone = onPhone(box);
@@ -43,7 +43,7 @@ export function Cards(props: { readonly cards: readonly Owned[]; readonly box: P
   return (
     <div style={sized(box)}>
       <Spread
-        cards={pilesOf(props.cards)} keyOf={({ card }) => card.uid} zone={zone} room={room} gap={phone ? 12 : 26 * u} most={phone ? 0.86 : 1.2 * u} least={phone ? 0.62 : 0.78 * u}
+        cards={pilesOf(props.cards)} keyOf={({ card }) => card.uid} zone={zone} room={room} gap={phone ? 12 : 26 * u} most={phone ? 0.86 : 1.2 * u} least={props.least ?? (phone ? 0.62 : 0.78 * u)}
         draw={({ card, n }, scale) => <><Read face={faceOf(card)} scale={scale} zone={zone} laid={laidFor(box)} />{n > 1 && <b className="m-many" aria-label={`${n} of them`}>×{n}</b>}</>}
       />
     </div>
