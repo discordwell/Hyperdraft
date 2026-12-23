@@ -63,7 +63,7 @@ export const bossRelics: readonly RelicDef[] = [
   // The doubled pool (2026-12-19).
   {
     id: relicId("old_badge"), name: "Old Badge", rarity: "boss",
-    passives: { triggers: [], statics: [{ mod: "scryBonus", n: 2 }, { mod: "drawPerTurn", delta: -1 }] },
+    passives: { triggers: [], statics: [{ mod: "energyPerTurn", delta: 1 }, { mod: "scryBonus", n: 2 }, { mod: "drawPerTurn", delta: -1 }] },
   },
   {
     id: relicId("revolver"), name: "Revolver", rarity: "boss",

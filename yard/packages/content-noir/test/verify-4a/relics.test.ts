@@ -82,12 +82,13 @@ describe("rare relics", () => {
 
   // "Whenever an Attack card misses, deal 5 damage to all enemies." (drinking's third design, 2026-12-04)
   it("Bootlegger's Truck: a Needle Beer marked to miss misses, keeps its Drink, and the Truck hits every enemy for 5", () => {
-    const s = play(edit(begin("v4_frail", ["needle_beer"], { relics: ["bootleggers_truck"] }), (e) => void (e.piles.hand[0]!.miss = true)), 1, 3);
-    expect([enc(s).enemies.map((e) => e.hp), energy(s), drunk(s), hand(s).length]).toEqual([[200 - 5], 3, 1, 4]);
+    // The Truck's own card lies before it.
+    const s = play(edit(begin("v4_frail", ["needle_beer"], { relics: ["bootleggers_truck"] }), (e) => void (e.piles.hand[1]!.miss = true)), 1, 3);
+    expect([enc(s).enemies.map((e) => e.hp), energy(s), drunk(s), hand(s).length]).toEqual([[200 - 5], 3, 1, 5]);
   });
   it("Bootlegger's Truck: a Needle Beer that lands fires nothing", () => {
     const s = play(begin("v4_frail", ["needle_beer"], { relics: ["bootleggers_truck"] }), 1, 3);
-    expect([enc(s).enemies.map((e) => e.hp), hand(s).length]).toEqual([[3, 3, 200 - 8], 4]);
+    expect([enc(s).enemies.map((e) => e.hp), hand(s).length]).toEqual([[3, 3, 200 - 8], 5]);
   });
 
   // "Unused energy carries over to your next turn, up to 10." (2026-12-06: it was 3)
@@ -297,24 +298,23 @@ describe("relics with part 4 vocabulary", () => {
     s = end(s);
     expect(energy(s)).toBe(4);
   });
-  it("Flashlight: a window of 1 gives nothing", () => {
-    let s = play(begin("v4_post", ["canvass"], { relics: ["flashlight"] }), 1);
-    s = scryDrop(s, 3);
-    expect(windowOf(s).length).toBe(1);
-    s = end(s);
-    expect(energy(s)).toBe(3);
+  it("Flashlight: turn 1 ends with the 3 cards it put there, turn 2 with none, so turn 3 has no energy more", () => {
+    const one = begin("v4_post", [], { relics: ["flashlight"] });
+    expect(windowOf(one).length).toBe(3);
+    const two = end(one);
+    expect([energy(two), windowOf(two).length, energy(end(two))]).toEqual([4, 0, 3]);
   });
 
-  // "Each time you apply any Bleeding to an enemy, deal 3 damage to it."
-  it("Switchblade: A Little Pressure's Bleeding deals 3", () => {
+  // "At the start of each case, apply 2 Bleeding to all enemies. Each time you apply any Bleeding to an enemy, deal 3 damage to it."
+  it("Switchblade: 3 with the Bleeding the case starts with, and A Little Pressure's Bleeding deals 3", () => {
     const s = play(begin("v4_post", ["a_little_pressure"], { relics: ["switchblade"] }), 1, 1);
-    expect(hp(s, 1)).toBe(197);
+    expect(hp(s, 1)).toBe(194);
   });
   it("Switchblade: Cheap Shot is 6 + 3; Sweet Talk (Shaken) gives nothing", () => {
     let s = play(begin("v4_post", ["cheap_shot", "sweet_talk"], { relics: ["switchblade"] }), 1, 1);
-    expect(hp(s, 1)).toBe(191);
+    expect(hp(s, 1)).toBe(188);
     s = play(s, 2, 1);
-    expect(hp(s, 1)).toBe(191);
+    expect(hp(s, 1)).toBe(188);
   });
 
   // "Whenever you spend a Paired card, next turn, draw 1 card."
@@ -327,14 +327,14 @@ describe("relics with part 4 vocabulary", () => {
     expect(hand(s).length).toBe(5);
   });
 
-  // "Whenever you get a Hunch, gain 4 Block."
-  it("Reading Glasses: a Hunch gives 4 Block that lasts through the enemy turn", () => {
+  // "At the end of your turn, gain 2 Block for each different symbol you spend."
+  it("Reading Glasses: four symbols spent give 8 Block that lasts through the enemy turn", () => {
     const s = end(begin("v4_biter", ["cross_reference", "f_boot"], { relics: ["reading_glasses"], hp: 70 }), [1, 2]);
     expect(s.run.hp).toBe(70 - 0);
   });
-  it("Reading Glasses: no Hunch, no Block", () => {
-    const s = end(begin("v4_biter", ["cross_reference", "f_lens"], { relics: ["reading_glasses"], hp: 70 }), [1, 2]);
-    expect(s.run.hp).toBe(67);
+  it("Reading Glasses: one symbol gives 2 Block, 1 short of the Biter's 3", () => {
+    const s = end(begin("v4_biter", ["f_lens", "f_lens"], { relics: ["reading_glasses"], hp: 70 }), [1, 2]);
+    expect(s.run.hp).toBe(69);
   });
 
   // "Whenever you spend 2 or more cards and none fits, next turn, draw 1 card."
@@ -348,7 +348,7 @@ describe("relics with part 4 vocabulary", () => {
     expect(hand(s).length).toBe(5);
   });
 
-  // "Each turn, after you draw your hand, if it shows all 5 symbols, the first card you play has Both."
+  // "Each turn, after you draw your hand, if it shows 3 or fewer different symbols, draw 1 card. If it shows all 5 symbols, the first card you play has Both."
   it("Index Box: a five-symbol hand gives Both to the first card played", () => {
     let s = begin("v4_post", ["f_boot", "f_lens", "f_lips", "f_key", "f_book"], { relics: ["index_box"] });
     expect(view(s).nextPlayHasBoth).toBe(true);
@@ -381,7 +381,7 @@ describe("relics with part 4 vocabulary", () => {
     expect(hand(s).length).toBe(4);
   });
 
-  // "At the end of your turn, if you played no Drink card this turn, your Drunk drops by 1." (the bill, 2026-12-03)
+  // "At the end of your turn, if you played no Drink card this turn, gain 3 Block and your Drunk drops by 1." (the bill, 2026-12-03)
   it("Breath Mints: the binge turn drops nothing more, the dry turn after it drops 1 more", () => {
     let s = play(play(begin("v4_post", ["bathtub_gin", "shot_of_rye"], { relics: ["breath_mints"] }), 1), 2);
     expect([drunk(s), spendLimit(s)]).toEqual([3, 2]);
@@ -391,7 +391,7 @@ describe("relics with part 4 vocabulary", () => {
     expect(drunk(s)).toBe(0);
   });
 
-  // "Whenever you play a Drink card, the leftmost card in your hand with dead symbols gets them back." (drinking's third design, 2026-12-04)
+  // "Whenever you play a Drink card, shake off your Exposed, Shaken and Bleeding and the leftmost card in your hand with dead symbols gets them back." (drinking's third design, 2026-12-04)
   it("Hair of the Dog: a Shot of Rye gives a Jab with dead symbols its boot back, and Drunk still drops each turn", () => {
     let s = play(edit(begin("v4_steps", ["shot_of_rye", "jab"], { relics: ["hair_of_the_dog"] }), (e) => void (e.piles.hand[1]!.dead = true)), 1);
     expect([enc(s).piles.hand[0]!.dead, drunk(s)]).toEqual([undefined, 1]);
@@ -416,26 +416,21 @@ describe("relics with part 4 vocabulary", () => {
     expect(enc(end(a)).player.energy).toBe(3);
   });
 
-  // "Whenever you spend 2 or more cards and none fits, gain 5 Block."
-  it("Rabbit's Foot: a Floor turn gives 5 Block against the Biter's 3", () => {
+  // "Whenever a symbol you spend fits nothing, gain 2 Block."
+  it("Rabbit's Foot: a card that shows no symbol has none to lose, so no Block against the Biter's 3", () => {
     const s = end(begin("v4_biter", ["f_none", "f_none"], { relics: ["rabbits_foot"], hp: 70 }), [1, 2]);
-    expect(s.run.hp).toBe(70);
-  });
-  it("Rabbit's Foot: no Floor, no Block", () => {
-    const s = end(begin("v4_biter", ["f_none"], { relics: ["rabbits_foot"], hp: 70 }), [1]);
     expect(s.run.hp).toBe(67);
   });
 
-  // "At the start of your turn, if 3 or more cards are Exhausted this encounter, gain 1 energy."
+  // "At the end of your turn, Exhaust the leftmost card left in your hand. At the start of your turn, if 3 or more cards are Exhausted this case, gain 1 energy."
   it("Ashtray: 3 Exhausted cards make next turn 4 energy", () => {
     let s = begin("v4_post", ["squeeze", "everybody_freeze", "bluff"], { relics: ["ashtray"] });
     s = play(play(play(s, 1, 1), 2), 3, 1);
     s = end(s);
     expect(energy(s)).toBe(4);
   });
-  it("Ashtray: 2 Exhausted cards give nothing", () => {
-    let s = begin("v4_post", ["everybody_freeze", "bluff"], { relics: ["ashtray"] });
-    s = end(play(play(s, 1), 2, 1));
+  it("Ashtray: 2 Exhausted cards, one of them its own, give nothing", () => {
+    const s = end(play(begin("v4_post", ["everybody_freeze"], { relics: ["ashtray"] }), 1));
     expect(energy(s)).toBe(3);
   });
 
@@ -581,7 +576,13 @@ describe("relics from the random third", () => {
     expect(st(end(s), 1, "exposed")).toBe(1);
     expect(st(end(end(s)), 1, "exposed")).toBe(0);
   });
-  // "The first Drink card you play in each encounter adds no Drunk."
+  // "The first Drink card you play in each case adds no Drunk. At the start of each case, add a temporary Shot of Rye to your hand."
+  it("Hip Flask: a Shot of Rye is in the hand beside the 5 drawn, and it is the free one", () => {
+    const s = begin("v4_post", [], { relics: ["hip_flask"] });
+    const rye = hand(s)[0]!;
+    expect([hand(s).length, s.run.deck[rye]!.card, s.run.deck[rye]!.lifetime]).toEqual([6, "shot_of_rye", "encounter"]);
+    expect([energy(play(s, rye)), drunk(play(s, rye))]).toEqual([4, 0]);
+  });
   it("Hip Flask: the first drink adds no Drunk, the second does", () => {
     let s = play(begin("v4_post", ["shot_of_rye", "shot_of_rye"], { relics: ["hip_flask"] }), 1);
     expect(drunk(s)).toBe(0);
@@ -593,7 +594,12 @@ describe("relics from the random third", () => {
     s = play(s, 6);
     expect(drunk(s)).toBe(0);
   });
-  // "Whenever you scry, scry 1 more."
+  // "Whenever you scry, scry 1 more. On turn 1, the first card you play has Both."
+  it("Pocket Loupe: turn 1's first card is played and spent, turn 2's is only played", () => {
+    const first = play(begin("v4_steps", ["f_lips", "f_none", "f_none", "f_none", "f_none", "f_key"], { relics: ["pocket_loupe"] }), 1);
+    expect(placed(end(first))).toEqual(["done", 0, 0]);
+    expect(placed(end(play(end(begin("v4_steps", ["f_none", "f_none", "f_none", "f_none", "f_none", "f_lips"], { relics: ["pocket_loupe"] })), 6)))).toEqual([0, 0, 0]);
+  });
   it("Pocket Loupe: Snoop reveals 4", () => {
     let s = play(begin("v4_post", ["snoop"], { relics: ["pocket_loupe"] }), 1);
     s = scryAllBack(s);

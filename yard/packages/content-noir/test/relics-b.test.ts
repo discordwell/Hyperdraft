@@ -89,18 +89,18 @@ const scryShown = (s: GameState) => {
 describe("text: every relic prints the bible's text", () => {
   const designed: Record<string, string> = {
     pawn_ticket: "At the start of each case, gain 1 energy.",
-    rabbits_foot: "Whenever you spend 2 or more cards and none fits, gain 5 Block.",
+    rabbits_foot: "Whenever a symbol you spend fits nothing, gain 2 Block.",
     umbrella: "At the start of each case, gain 8 Block.",
-    ashtray: "At the start of your turn, if 3 or more cards are Exhausted this case, gain 1 energy.",
+    ashtray: "At the end of your turn, Exhaust the leftmost card left in your hand. At the start of your turn, if 3 or more cards are Exhausted this case, gain 1 energy.",
     telephone_slug: "Whenever a step fills, next turn, gain 1 energy.",
     ward_bosss_card: "At the start of each case, apply 2 Shaken to all enemies.",
-    dime_novel: "Whenever the optional step fills, heal 6.",
+    dime_novel: "Whenever the optional step fills, heal 6. When you close a case, heal 2.",
     rubber_stamp: "When you spend 2 or more cards and none fits, you get 2 wilds, not 1.",
-    getaway_car: "Whenever a step fills, apply 1 Shaken to all enemies.",
+    getaway_car: "At the start of turn 3, apply 3 Shaken to all enemies. Whenever a step fills, apply 1 Shaken to all enemies.",
     union_card: "At the start of your turn, if there are 3 or more enemies, draw 1 card.",
     thermos: "Unused energy carries over to your next turn, up to 10.",
     typewriter: "If you played 1 or fewer cards this turn, your spend limit is 1 higher.",
-    loaded_dice: "Spend just 1 card that doesn't fit, and you get 1 wild anyway.",
+    loaded_dice: "Spend just 1 card, and you get 1 wild with it.",
     pawnbrokers_loupe: "Card rewards offer 1 more card.",
     forged_library_card: "Study upgrades 3 cards, not 2.",
     wanted_poster: "Leads stay open 1 day longer.",
@@ -117,10 +117,10 @@ describe("text: every relic prints the bible's text", () => {
     // The doubled pool (2026-12-19), as the renderer prints it (T4).
     gossip_column: "Whenever you spend 2 or more cards and none fits, apply 2 Shaken to all enemies.",
     gold_tooth: "Whenever an enemy is defeated or flees on your turn, Fill 1.",
-    sap_gloves: "At the end of your turn, if you have 10 or more Block, deal 5 damage to all enemies.",
+    sap_gloves: "At the end of your turn, if you have 5 or more Block, deal 5 damage to all enemies.",
     roll_of_nickels: "At the end of your turn, if you played 4 or more cards this turn, apply 2 Exposed to all enemies.",
     pullman_ticket: "You may take 1 more day off in each act.",
-    old_badge: "Whenever you scry, scry 2 more. Draw 1 fewer card each turn.",
+    old_badge: "Gain 1 more energy each turn. Whenever you scry, scry 2 more. Draw 1 fewer card each turn.",
     revolver: "Your boot symbols are wild. Hunch never happens.",
   };
 
@@ -131,7 +131,7 @@ describe("text: every relic prints the bible's text", () => {
     expect(bossRelics.every((r) => r.rarity === "boss")).toBe(true);
     const rarity = Object.fromEntries(neutralRelics.filter(notSample).map((r) => [r.id, r.rarity]));
     expect(rarity).toEqual({
-      pawn_ticket: "common", rabbits_foot: "common", umbrella: "common", ashtray: "common",
+      pawn_ticket: "common", rabbits_foot: "common", umbrella: "common", ashtray: "uncommon",
       telephone_slug: "uncommon", ward_bosss_card: "uncommon", dime_novel: "uncommon", rubber_stamp: "uncommon", getaway_car: "uncommon", union_card: "uncommon",
       thermos: "rare", typewriter: "rare",
       gossip_column: "common", gold_tooth: "rare", sap_gloves: "uncommon", roll_of_nickels: "common",
@@ -153,9 +153,12 @@ describe("8.3 case and neutral relics", () => {
     expect(enc(begin("r_post", ["r_boot"])).player.energy).toBe(3);
   });
 
-  it("Rabbit's Foot: a turn the Floor gives a wild gains 5 Block; a turn with no Floor gains none", () => {
-    expect(blockGained(spendAll(setHand(begin("r_ab_floor", ["r_boot", "r_boot"], ["rabbits_foot"]), [1, 2]), [1, 2]).events)).toEqual([5]);
-    expect(blockGained(spendAll(setHand(begin("r_ab", ["r_lips", "r_boot"], ["rabbits_foot"]), [1, 2]), [1, 2]).events)).toEqual([]);
+  it("Rabbit's Foot: each spent symbol that fits nothing gives 2 Block; one that fits gives none", () => {
+    const foot = (c: string, deck: string[]) => blockGained(spendAll(setHand(begin(c, deck, ["rabbits_foot"]), [1, 2]), [1, 2]).events);
+    expect(foot("r_ab_floor", ["r_boot", "r_boot"])).toEqual([2, 2]);
+    expect(foot("r_three_lips", ["r_lips", "r_boot"])).toEqual([2]);
+    expect(foot("r_three_lips", ["r_lens", "r_boot"])).toEqual([2, 2]);
+    expect(foot("r_three_lips", ["r_lips", "r_lips"])).toEqual([]);
   });
 
   it("Umbrella: 8 Block at the start of the encounter, which lasts through the enemies' turn 1 (rule 13)", () => {
@@ -169,8 +172,16 @@ describe("8.3 case and neutral relics", () => {
   it("Ashtray: 1 energy at the start of a turn once 3 cards are Exhausted; 2 are not enough", () => {
     const three = end(G, play(G, play(G, play(G, begin("r_post", ["r_exh", "r_exh", "r_exh"], ["ashtray"]), 1), 2), 3));
     expect(enc(three).player.energy).toBe(4);
-    const two = end(G, play(G, play(G, begin("r_post", ["r_exh", "r_exh"], ["ashtray"]), 1), 2));
-    expect(enc(two).player.energy).toBe(3);
+    // One is played, and one is the leftmost left in the hand.
+    const two = end(G, play(G, begin("r_post", ["r_exh", "r_exh"], ["ashtray"]), 1));
+    expect([enc(two).piles.exhausted, enc(two).player.energy]).toEqual([[1, 2], 3]);
+  });
+
+  it("Ashtray: the leftmost card left in the hand is Exhausted as the turn ends, Junk too; a hand with none left burns nothing", () => {
+    const s = setHand(begin("r_post", ["bruise", "r_lens", "r_boot"], ["ashtray"]), [1, 2, 3]);
+    expect(enc(end(G, s, [3])).piles.exhausted).toEqual([1]);
+    expect(enc(end(G, setHand(begin("r_post", ["r_lens", "r_boot"], ["ashtray"]), [1, 2]), [1])).piles.exhausted).toEqual([2]);
+    expect(enc(end(G, setHand(begin("r_post", ["r_lens", "r_boot"], ["ashtray"]), [1, 2]), [1, 2])).piles.exhausted).toEqual([]);
   });
 
   it("Telephone Slug: a filled step gives 1 energy next turn only, shown until it happens", () => {
@@ -203,12 +214,23 @@ describe("8.3 case and neutral relics", () => {
     expect([caseShape(state), state.run.hp]).toEqual([["done", "0/40"], 50]);
   });
 
+  it("Dime Novel: closing a case heals 2 after the case's heal", () => {
+    const { state, events } = spendAll(setHand(begin("r_one", ["r_lips"], ["dime_novel"], 50), [1]), [1]);
+    expect([healed(events), state.run.hp]).toEqual([[5, 2], 57]);
+  });
+
   it("Rubber Stamp: the Floor gives 2 wilds when 2 cards are spent, and 1 when Loaded Dice lets 1 card do it", () => {
     expect(wildsOf(spendAll(setHand(begin("r_ab_floor", ["r_boot", "r_boot"], ["rubber_stamp"]), [1, 2]), [1, 2]).events, "floor")).toBe(2);
     expect(wildsOf(spendAll(setHand(begin("r_ab_floor", ["r_boot", "r_boot"]), [1, 2]), [1, 2]).events, "floor")).toBe(1);
     expect(wildsOf(spendAll(setHand(begin("r_ab_floor", ["r_boot"], ["rubber_stamp", "loaded_dice"]), [1]), [1]).events, "floor")).toBe(1);
     const both = end(G, setHand(begin("r_ab_floor", ["r_boot", "r_boot"], ["rubber_stamp"]), [1, 2]), [1, 2]);
     expect(caseShape(both)).toEqual(["done", "1/40"]);
+  });
+
+  it("Getaway Car: turn 3 starts with 3 Shaken on every enemy, and no turn before it", () => {
+    const shaken = (s: GameState) => enc(s).enemies.map((e) => e.statuses.shaken);
+    const two = end(G, begin("r_two_posts", ["r_boot"], ["getaway_car"]));
+    expect([shaken(two), shaken(end(G, two)), shaken(end(G, end(G, two)))]).toEqual([[0, 0], [3, 3], [2, 2]]);
   });
 
   it("Getaway Car: a filled step applies 1 Shaken to every enemy; no fill, no Shaken", () => {
@@ -255,6 +277,18 @@ describe("8.4 Fence-only relics", () => {
     const shelf = stock.relics.filter((r) => G.content.relics[r.relic]!.rarity !== "boss");
     expect(shelf.every((r) => fenceIds.has(r.relic) && r.price === G.content.economy.relicPrice.common)).toBe(true);
     expect(shelf.length).toBe(3);
+  });
+
+  it("Loaded Dice: 1 card spent that fits comes with a wild; 2 cards spent do not", () => {
+    const dice = (c: string, spend: number[]) => { const r = spendAll(setHand(begin(c, ["r_lips", "r_lips"], ["loaded_dice"]), [1, 2]), spend); return [wildsOf(r.events, "floor"), caseShape(r.state)]; };
+    expect(dice("r_three_lips", [1])).toEqual([1, ["2/3"]]);
+    expect(dice("r_three_lips", [1, 2])).toEqual([0, ["2/3"]]);
+    expect(dice("r_three_lips", [])).toEqual([0, ["0/3"]]);
+  });
+
+  it("Loaded Dice: what waits for a turn on which none fits hears it when the 1 card did not fit, and not when it did", () => {
+    const shaken = (first: string) => applied(spendAll(setHand(begin("r_ab_floor", [first], ["loaded_dice", "gossip_column"]), [1]), [1]).events, "shaken", 1);
+    expect([shaken("r_boot"), shaken("r_lips")]).toEqual([[2], [0]]);
   });
 
   it("Loaded Dice: 1 spent card that places nothing makes the Floor give a wild; without it, nothing", () => {
@@ -379,22 +413,22 @@ describe("doubled pool: 8.3 case and neutral relics", () => {
     expect([enc(s).enemies.length, caseShape(s)]).toEqual([1, ["0/40"]]);
   });
 
-  it("Sap Gloves: a turn that ends with 10 Block or more deals 5 damage to every enemy; 9 deals nothing", () => {
+  it("Sap Gloves: a turn that ends with 5 Block or more deals 5 damage to every enemy; 4 deals nothing", () => {
     const block = (n: number) => end(G, edit(begin("r_three", ["r_boot"], ["sap_gloves"]), (c) => void (enc(c).player.block = n)));
-    expect(hp(block(10))).toEqual([195]);
-    expect(hp(block(9))).toEqual([5, 5, 200]);
+    expect(hp(block(5))).toEqual([195]);
+    expect(hp(block(4))).toEqual([5, 5, 200]);
   });
 
   it("Sap Gloves: it reads your Block as the turn's end-of-turn effects happen, before the Block your spend gives (rule 21)", () => {
-    // Filing System in play and 8 Block; Roundhouse (Spent: gain 4 Block) and a boot spent. Filing System gives 2 for
-    // each: 16 Block before the enemies act, all of it after Sap Gloves read 8.
-    const s = edit(play(G, begin("r_three", ["filing_system", "roundhouse", "r_boot"], ["sap_gloves"]), 1), (c) => void (enc(c).player.block = 8));
+    // Filing System in play and 4 Block; Roundhouse (Spent: gain 4 Block) and a boot spent. Filing System gives 2 for
+    // each: 12 Block before the enemies act, all of it after Sap Gloves read 4.
+    const s = edit(play(G, begin("r_three", ["filing_system", "roundhouse", "r_boot"], ["sap_gloves"]), 1), (c) => void (enc(c).player.block = 4));
     const r = spendAll(s, [2, 3]);
     const mine = flatEvents(r.events).filter((e) => e.e === "block" && (e["unit"] as { unit: string }).unit === "player" && (e["delta"] as number) > 0);
-    expect(mine.map((e) => e["after"])).toEqual([12, 14, 16]);
+    expect(mine.map((e) => e["after"])).toEqual([8, 10, 12]);
     expect(hp(r.state)).toEqual([5, 5, 200]);
-    // The same spend from 10 Block: Sap Gloves reads 10 and the Dummies fall.
-    expect(hp(spendAll(edit(s, (c) => void (enc(c).player.block = 10)), [2, 3]).state)).toEqual([195]);
+    // The same spend from 5 Block: Sap Gloves reads 5 and the Dummies fall.
+    expect(hp(spendAll(edit(s, (c) => void (enc(c).player.block = 5)), [2, 3]).state)).toEqual([195]);
   });
 
   it("Roll of Nickels: a turn of 4 cards played puts 2 Exposed on every enemy as it ends; 3 cards, none", () => {
@@ -450,7 +484,8 @@ describe("doubled pool: 8.4 Fence-only relics", () => {
 });
 
 describe("doubled pool: 8.5 boss relics", () => {
-  it("Old Badge: each scry shows 2 more cards, and each turn draws 4", () => {
+  it("Old Badge: 4 energy a turn, each scry shows 2 more cards, and each turn draws 4", () => {
+    expect(enc(begin("r_post", ["r_boot"], ["old_badge"])).player.energy).toBe(4);
     let s = begin("r_post", ["r_scry2", "r_boot", "r_boot", "r_boot", "r_boot"], ["old_badge"]);
     expect(handUids(s)).toEqual([1, 2, 3, 4]);
     expect(scryShown(play(G, s, 1))).toBe(4);

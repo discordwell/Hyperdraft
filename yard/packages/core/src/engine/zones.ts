@@ -42,11 +42,11 @@ const dealtOf = (es: EncSim): number | undefined => es.game.content.cases[es.enc
 
 /**
  * Where a case plays with the coming cards face up (content CaseDef.faceUp), turns up as many as are short of it: at the
- * fight's start, and wherever one has left the top of the pile. It shuffles nothing: with the pile out, none lies there.
+ * fight's start, and wherever one has left the top of the pile; or as many as are short of `want` (the `turnUp`
+ * operation). It shuffles nothing: with the pile out, none lies there.
  */
-export function turnUp(es: EncSim): void {
-  const { piles, caseId } = es.enc;
-  const want = es.game.content.cases[caseId]?.faceUp ?? 0;
+export function turnUp(es: EncSim, want = es.game.content.cases[es.enc.caseId]?.faceUp ?? 0): void {
+  const { piles } = es.enc;
   while (piles.window.length < want && piles.unseen.length > 0) {
     const uid = piles.unseen.shift()!;
     piles.window.push(uid);
@@ -264,6 +264,10 @@ export function toHandOrDiscard(es: EncSim, uid: CardUid): void {
  */
 export function discardHandAtEndOfTurn(es: EncSim): void {
   for (const h of es.enc.piles.hand.filter((x) => isFleeting(es, x.uid))) vanish(es, h.uid);
+  for (const _ of staticsOf(es, "endOfTurnExhaust")) {
+    const first = es.enc.piles.hand[0];
+    if (first !== undefined) toExhausted(es, first.uid);
+  }
   const { thrown, toTop } = handAtEndOfTurn(es);
   const forGood = dealRule(es.game, "thrownIsGone") === true;
   for (const uid of thrown) forGood ? loseForRun(es, uid) : toDiscard(es, uid);

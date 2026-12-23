@@ -74,6 +74,9 @@ export function floorWilds(es: EncSim, spent: number): number {
   return spent >= minSpent ? wilds : 0;
 }
 
+/** Whether a turn that spent this many gets the Floor's wild where its cards fit too (`floorRule` fits: the Loaded Dice). */
+const floorOnFit = (es: EncSim, spent: number): boolean => staticsOf(es, "floorRule").some((m) => m.fits === true && m.minSpent === spent);
+
 /** Fork 4's draft C Floor (tuning.floor.energy): true if the Floor needs no energy, or you have enough left, which it takes. */
 function payFloorEnergy(es: EncSim): boolean {
   const cost = es.game.content.tuning.floor?.energy ?? 0;
@@ -122,7 +125,8 @@ export function endTurnSpend(es: EncSim, spend: readonly CardUid[], optionalFirs
   const cards = [...spent, ...both].map((c) => c.uid);
   if (spend.length > 0) enc.closer = spend.at(-1)!;
 
-  // Step 2.
+  // Step 2. A trigger may count what is being spent, so it is noted first.
+  noteSpent(es, cards);
   enc.turnState.pooledWilds = 0;
   fireAtOnce(es, { on: "turnEnd" });
   if (enc.outcome !== null) return [];
@@ -136,7 +140,6 @@ export function endTurnSpend(es: EncSim, spend: readonly CardUid[], optionalFirs
   const all = inSymbolOrder(perCard.flat());
   if (block) log.emit({ e: "spent", cards, symbols: all });
   for (const c of spent) putAway(es, c.uid);
-  noteSpent(es, cards);
 
   // Step 3.
   const hunch = hunchWilds(perCard, hunchRule(es), staticTotal(es, "hunchBonus"));
@@ -150,15 +153,16 @@ export function endTurnSpend(es: EncSim, spend: readonly CardUid[], optionalFirs
   const some = enc.outcome === null && shown.length + pool.wilds > 0;
   const goes: Pool & { readonly over?: Pool } = some ? (ruleOf(es)?.tries?.(es, mechState(es, caseModule), pool) ?? pool) : pool;
   if (goes.over !== undefined) putOnOptional(es, spareTake(es.enc.progress, goes.over));
-  if (some && goes.symbols.length + goes.wilds > 0) placePool(es, goes, optionalFirst);
+  if (some && goes.symbols.length + goes.wilds > 0) placePool(es, goes, optionalFirst, all.length);
 
   // Step 5. "Nothing at all went onto the case this turn" includes a Fill played earlier this turn and symbols held (rule
   // 28), and not what the optional step took of symbols the case had no use for.
   const floor = floorWilds(es, cards.length);
-  if (enc.outcome === null && floor > 0 && !enc.turnState.placed && payFloorEnergy(es)) {
+  const none = !enc.turnState.placed;
+  if (enc.outcome === null && floor > 0 && (none || floorOnFit(es, cards.length)) && payFloorEnergy(es)) {
     log.emit({ e: "floor", wilds: floor });
     placePool(es, { symbols: [], wilds: floor }, false);
-    fireAtOnce(es, { on: "floor" });
+    if (none) fireAtOnce(es, { on: "floor" });
   }
 
   // Step 6.
@@ -191,7 +195,7 @@ export function pitchNow(es: EncSim, uid: CardUid): void {
   putAway(es, uid);
   es.enc.turnState.spentNow = [...(es.enc.turnState.spentNow ?? []), uid];
   const symbols = shows.filter((s): s is Sym => s !== "wild");
-  if (shows.length > 0) placePool(es, { symbols, wilds: shows.length - symbols.length }, false);
+  if (shows.length > 0) placePool(es, { symbols, wilds: shows.length - symbols.length }, false, shows.length);
   if (es.enc.outcome === null) {
     runAtOnce(es, faceOf(es.game, es.run, uid)?.spent ?? [], { source: { src: "card", card: uid, attack: false }, target: null, subject: { subj: "card", uid }, paired: held.paired });
     fireAtOnce(es, { on: "cardSpent", card: uid, paired: held.paired, shows });
@@ -261,9 +265,10 @@ export function placeHeld(es: EncSim): void {
  * 16, holdsNow), what is left the later steps hold, as many as they still
  * need, and the optional step takes what it can of the rest, unless it went
  * first (rule 42); what is left then is lost (rule 28): `held` and
- * `symbolsLost`. Returns how many symbols went onto the case's steps.
+ * `symbolsLost`. `spent` is how many of the pool are symbols of cards spent, whose loss the `symbolLost` hook tells of.
+ * Returns how many symbols went onto the case's steps.
  */
-function placePool(es: EncSim, pool: Pool, optionalFirst: boolean): number {
+function placePool(es: EncSim, pool: Pool, optionalFirst: boolean, spent = 0): number {
   let rest: Pool = pool;
   let placed = 0;
   let optionalTurn = optionalFirst;
@@ -328,7 +333,7 @@ function placePool(es: EncSim, pool: Pool, optionalFirst: boolean): number {
   const subs = n > 0 && es.enc.outcome === null && symbolStepOpen ? Math.floor(rest.symbols.length / n) : 0;
   if (subs > 0) {
     es.log.emit({ e: "floor", wilds: subs });
-    return placed + placePool(es, { symbols: rest.symbols.slice(subs * n), wilds: rest.wilds + subs }, false);
+    return placed + placePool(es, { symbols: rest.symbols.slice(subs * n), wilds: rest.wilds + subs }, false, spent);
   }
   if (es.enc.outcome !== null) return placed;
   // Rule 28: on a placement that holds, the held symbols and the rest together, as many as the later steps still need,
@@ -352,6 +357,7 @@ function placePool(es: EncSim, pool: Pool, optionalFirst: boolean): number {
   if (lostN > 0) {
     es.log.emit({ e: "symbolsLost", n: lostN, symbols: inSymbolOrder(lost.symbols), wilds: lost.wilds });
     ruleOf(es)?.wasted?.(es, mechState(es, caseModule), lostN);
+    for (let i = 0; i < Math.min(lostN, spent); i++) fireAtOnce(es, { on: "symbolLost" });
   }
   return placed;
 }

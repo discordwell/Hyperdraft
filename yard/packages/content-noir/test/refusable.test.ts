@@ -19,9 +19,9 @@ function* within(x: unknown): Generator<Record<string, unknown>> {
 }
 
 const costs = (m: StaticMod): boolean =>
-  ("delta" in m && m.delta < 0) || ("set" in m && m.set === 0) || m.mod === "hideIntents" || m.mod === "missPaid" || (m.mod === "hunchThreshold" && m.n > content.tuning.hunch.threshold);
+  ("delta" in m && m.delta < 0) || ("set" in m && m.set === 0) || m.mod === "hideIntents" || m.mod === "missPaid" || m.mod === "endOfTurnExhaust" || (m.mod === "hunchThreshold" && m.n > content.tuning.hunch.threshold);
 /** What it does as a case goes on that is against you: a drink, a man more, Grit on them. */
-const against = (o: Op): boolean => o.op === "setDrunk" || o.op === "summon" || o.op === "addJunk" || (o.op === "applyStatus" && o.status === "grit" && o.target.sel === "allEnemies");
+const against = (o: Op): boolean => (o.op === "setDrunk" && o.n > 0) || o.op === "summon" || o.op === "addJunk" || (o.op === "applyStatus" && o.status === "grit" && o.target.sel === "allEnemies");
 const priced = (r: RelicDef): boolean => (r.maxHp ?? 0) < 0 || r.passives.statics.some(costs) || r.passives.triggers.some((t) => t.effect.some(against));
 
 /** A dead card that is still in the deck when the case is over. */
@@ -51,7 +51,7 @@ const gives = (x: unknown, op: string): Record<string, unknown>[] => [...within(
 
 describe("whatever has a price can be left", () => {
   it("the reading finds a price where a relic's words say one", () => {
-    const worded = relics.filter((r) => /\b(fewer|no HP|can't|cannot|one more man|cost 1 more)\b|\d Drunk\b|Hunch never|Grit (to all|as you)/.test(relicText({ game: noir, combat: null }, r)));
+    const worded = relics.filter((r) => /\b(fewer(?! different)|no HP|can't|cannot|one more man|cost 1 more)\b|\d Drunk\b|Hunch never|Grit (to all|as you)/.test(relicText({ game: noir, combat: null }, r)));
     expect(relics.filter(priced).map((r) => r.id)).toEqual(expect.arrayContaining(worded.filter((r) => !["typewriter"].includes(r.id)).map((r) => r.id)));
     expect(relics.filter((r) => r.rarity === "boss" && !priced(r))).toEqual([]);
   });

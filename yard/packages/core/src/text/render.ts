@@ -439,6 +439,10 @@ export function passivesText(tc: TextCtx, passives: Passives): string {
   return [...passives.statics.map((m) => staticText(tc, m)), ...passives.triggers.map((t) => triggerText(tc, t))].join(" ");
 }
 
+/** The turn's next card, said as a turn starts. */
+const NEXT_PLAY = "the next card you play this turn";
+const FIRST_PLAY = "the first card you play";
+
 /** A trigger in words. What it does only on a condition is a sentence of its own: "..., gain 3 Block for each enemy about to attack. If no enemy is about to attack, draw 1 card." */
 export function triggerText(now: TextCtx, trigger: Trigger): string {
   // It counts the hand and the room of a turn to come, never the ones you are looking at.
@@ -446,7 +450,10 @@ export function triggerText(now: TextCtx, trigger: Trigger): string {
   const at = trigger.effect.findIndex((op, i) => i > 0 && op.op === "if");
   if (at === -1) return triggerSentence(tc, trigger);
   const enemy = trigger.on === "anyStepFilled" || trigger.on === "meterFull";
-  return [triggerSentence(tc, { ...trigger, effect: trigger.effect.slice(0, at) }), ...effectSentences(() => withVoice(tc, enemy ? "it" : "you"), trigger.effect.slice(at))].join(" ");
+  const rest = effectSentences(() => withVoice(tc, enemy ? "it" : "you"), trigger.effect.slice(at));
+  // The first sentence has said the hand is drawn, and nothing is played before it.
+  const said = trigger.on !== "turnStart" ? rest : rest.map((t) => t.replace("If your hand shows", "If it shows").replace(NEXT_PLAY, FIRST_PLAY));
+  return [triggerSentence(tc, { ...trigger, effect: trigger.effect.slice(0, at) }), ...said].join(" ");
 }
 
 function triggerSentence(tc: TextCtx, trigger: Trigger): string {
@@ -467,11 +474,12 @@ function triggerSentence(tc: TextCtx, trigger: Trigger): string {
       }
       return `At the start of each ${encounterWord(words)}, ${cond}${body}.`;
     case "turnStart":
+      if (trigger.when?.cond === "turnIs" && trigger.when.turn === 1 && only?.op === "giveBoth") return "On turn 1, the first card you play has Both.";
       if (words.encounter !== undefined && trigger.when?.cond === "turnIs") return `At the start of ${trigger.when.turn === 1 ? `each ${words.encounter}` : `turn ${trigger.when.turn}`}, ${body}.`;
       // It gives the turn's first card Both, and nothing is played before it.
       if (cond === "" && only?.op === "giveBoth") return "The first card you play each turn has Both.";
       // Turn-start effects run once the hand is drawn (rule 13), and one that reads the hand says so.
-      const does = body.replace("the next card you play this turn", "the first card you play");
+      const does = body.replace(NEXT_PLAY, FIRST_PLAY);
       if (readsHand(trigger)) return `Each turn, after you draw your hand, ${`${cond}${does}`.replaceAll("in your hand", "in it").replaceAll("your hand", "it")}.`;
       return `At the start of your turn, ${cond}${does}.`;
     case "cardDrawn":
@@ -502,7 +510,10 @@ function triggerSentence(tc: TextCtx, trigger: Trigger): string {
       return `Whenever you get a Hunch, ${cond}${body}.`;
     case "floor":
       return `Whenever you spend ${(tc.game.content.tuning.floor ?? FLOOR).minSpent} or more cards and none fits, ${cond}${body}.`;
+    case "symbolLost":
+      return `Whenever a symbol you spend fits nothing, ${cond}${body}.`;
     case "drinkPlayed":
+      if (trigger.when?.cond === "compare" && trigger.when.of.count === "drinksThisEncounter" && "exactly" in trigger.when && trigger.when.exactly === 1) return `The first time you play a Drink card in each ${encounterWord(words)}, ${body}.`;
       return `Whenever you play a Drink card, ${cond}${body}.`;
     case "pairedPlayed":
       return `Whenever you play a Paired card, ${cond}${body}.`;
@@ -570,10 +581,13 @@ export function staticText(tc: TextCtx, mod: StaticMod): string {
     case "floorRule": {
       const parts: string[] = [];
       const floor = tuning.floor ?? FLOOR;
-      if (mod.minSpent !== undefined) parts.push(`Spend just ${mod.minSpent === 1 ? "1 card that doesn't fit" : `${mod.minSpent} cards and none fits`}, and you get ${plural(floor.wilds, "wild", "wilds")} anyway.`);
+      if (mod.fits === true && mod.minSpent !== undefined) parts.push(`Spend just ${plural(mod.minSpent, "card", "cards")}, and you get ${plural(floor.wilds, "wild", "wilds")} with ${mod.minSpent === 1 ? "it" : "them"}.`);
+      else if (mod.minSpent !== undefined) parts.push(`Spend just ${mod.minSpent === 1 ? "1 card that doesn't fit" : `${mod.minSpent} cards and none fits`}, and you get ${plural(floor.wilds, "wild", "wilds")} anyway.`);
       if (mod.wilds !== undefined) parts.push(`When you spend ${floor.minSpent} or more cards and none fits, you get ${plural(mod.wilds, "wild", "wilds")}, not ${floor.wilds}.`);
       return parts.join(" ");
     }
+    case "endOfTurnExhaust":
+      return `At the end of your turn, ${wordsOf(tc.game).exhaust ?? "Exhaust"} the leftmost card left in your hand.`;
     case "endOfTurnKeep":
       return keepText(mod);
     case "economy":
@@ -675,8 +689,11 @@ export function relicText(tc: TextCtx, def: RelicDef, left = def.fights ?? 1): s
   const w = wordsOf(tc.game);
   const sort = def.against === undefined ? undefined : w.sorts?.[def.against];
   const fight = `${sort === undefined ? "" : `${sort} `}${encounterWord(w)}`;
-  return def.says?.replace("{next}", left === 1 ? `your next ${fight}` : `your next ${left} ${fight}s`) ?? moduleRelicText(tc.game, def) ?? passivesText(tc, def.passives);
+  return def.says?.replace("{next}", left === 1 ? `your next ${fight}` : `your next ${left} ${fight}s`) ?? moduleRelicText(tc.game, def) ?? [passivesText(tc, def.passives), maxHpText(def.maxHp)].filter((s) => s !== "").join(" ");
 }
+
+/** The max HP a relic gives as it is taken (RelicDef.maxHp). */
+const maxHpText = (n: number | undefined): string => (n === undefined ? "" : `Your max HP is ${Math.abs(n)} ${n < 0 ? "lower" : "higher"}.`);
 
 /** An intent as shown: "Bite 2", "Size Up: gains 1 Grit", a Scene's "1 Sewer Rat arrives". With tc.combat, numbers include statuses (rule 47). */
 export function actionText(tc: TextCtx, action: ActionDef, actor: "enemy" | "scene"): string {

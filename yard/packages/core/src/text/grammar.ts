@@ -155,8 +155,8 @@ export function unitPhrase(tc: TextCtx, sel: Sel): string {
 // Amounts (section 8, "Amounts")
 
 /** Where V6 reads its symbols: "among the other cards in your hand", "in your hand", "in your window". */
-function symbolsWhere(within: "otherCards" | "hand" | "window"): string {
-  return within === "otherCards" ? "among the other cards in your hand" : within === "hand" ? "in your hand" : "in your window";
+function symbolsWhere(within: "otherCards" | "hand" | "window" | "spent"): string {
+  return within === "spent" ? "you spend" : within === "otherCards" ? "among the other cards in your hand" : within === "hand" ? "in your hand" : "in your window";
 }
 
 /** "for each <this>". */
@@ -435,6 +435,7 @@ export function comparePhrase(tc: TextCtx, c: Count, n: number, atLeast: boolean
       return `if ${c.target.sel === "player" ? "you have" : `${unitPhrase(tc, c.target)} has`} ${n} ${more} different statuses`;
     case "differentSymbols": {
       const who = c.in === "otherCards" ? "the other cards in your hand show" : c.in === "hand" ? "your hand shows" : "your window shows";
+      if (c.in === "spent") return `if you spend ${n} ${more} different symbols`;
       if (atLeast && n === 5) return `if ${who} all 5 symbols`;
       return `if ${who} ${n} ${more} different symbols`;
     }

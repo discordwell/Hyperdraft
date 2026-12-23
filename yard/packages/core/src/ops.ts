@@ -22,9 +22,10 @@ export type Count =
    * Different symbols among cards (V6). `otherCards` and `hand` read the hand
    * as it is now: `otherCards` is the phrase for a card's own text, since the
    * played card has left the hand (rule 16), `hand` the phrase for a passive.
+   * `spent` reads the cards spent this turn, from the `turnEnd` triggers on.
    * Wilds, and symbols a static makes wild, count as no symbol (rules 2, 151).
    */
-  | { readonly count: "differentSymbols"; readonly in: "otherCards" | "hand" | "window" }
+  | { readonly count: "differentSymbols"; readonly in: "otherCards" | "hand" | "window" | "spent" }
   /** V1: the energy you have now. */
   | { readonly count: "energy" }
   /**
@@ -310,6 +311,8 @@ export type SoberUpOp = { readonly op: "soberUp" };
 export type ThisTurnOp = { readonly op: "thisTurn"; readonly rule: "hand" | "paired" | "both" | "block" | "wild" };
 /** The cards you spent last turn (EncounterState.spentLast) come back to your hand, Paired, from the discard pile or the draw pile; `free`: and cost nothing (HandCard.free). One already in your hand becomes Paired. */
 export type TakeBackOp = { readonly op: "takeBack"; readonly free?: true };
+/** The next cards of the draw pile lie in your window, as if you had scried them and kept them all. No choice, so a relic may do it. */
+export type TurnUpOp = { readonly op: "turnUp"; readonly n: number };
 /** A Hunch now, without the symbols (rule 26): its wilds are placed as a Fill's are, and what watches for a Hunch happens. */
 export type HunchOp = { readonly op: "hunch" };
 
@@ -448,6 +451,7 @@ export type Op =
   | TurnAroundOp
   | DrawUntilOp
   | HunchOp
+  | TurnUpOp
   | ComeBackOp
   | TakeGritOp
   | ShakeOffOp
@@ -499,7 +503,7 @@ export type Effect = readonly Op[];
  */
 const PASSIVE = [
   "damage", "block", "draw", "gainEnergy", "applyStatus", "fill", "spendLimit", "setPaired", "gainGrit", "setDrunk",
-  "delay", "giveBoth", "changeIntent", "meter", "heal", "if", "addDrunk", "restoreSymbols", "mech", "repeat", "hunch", "comeBack", "summon",
+  "delay", "giveBoth", "changeIntent", "meter", "heal", "if", "addDrunk", "restoreSymbols", "mech", "repeat", "hunch", "comeBack", "summon", "addCard", "turnUp", "shakeOff",
 ] as const satisfies readonly OpKind[];
 
 /** An enemy's intent's operations; `meter`, rule 60's drain, is a Scene's (Sluice Gate Nine's water going down) or a man's who starts a new page (content RivalDef `page`). */
@@ -586,6 +590,8 @@ export type Trigger =
   | { readonly on: "hunch"; readonly when: Condition | null; readonly effect: Effect }
   /** V22, rule 21 step 5: right after the Floor's wild is placed. */
   | { readonly on: "floor"; readonly when: Condition | null; readonly effect: Effect }
+  /** Once for each symbol or wild that went onto no step and is not held for a later one (rule 28's `symbolsLost`). */
+  | { readonly on: "symbolLost"; readonly when: Condition | null; readonly effect: Effect }
   /** V23: after a played card with a `drink` operation has finished (rules 16, 173). Subject: the card. */
   | { readonly on: "drinkPlayed"; readonly when: Condition | null; readonly effect: Effect }
   /** You played a card that was Paired as it left your hand. */
@@ -638,8 +644,14 @@ export type StaticMod =
   | { readonly mod: "firstDrinkFree" }
   /** V29: rule 26's 4 becomes n; 6 or more turns Hunch off. The largest in force wins. */
   | { readonly mod: "hunchThreshold"; readonly n: number }
-  /** V30: rule 29's "2 or more" (`minSpent`) and its 1 wild (`wilds`, only on a turn you spent 2 or more). */
-  | { readonly mod: "floorRule"; readonly minSpent?: number; readonly wilds?: number }
+  /**
+   * V30: rule 29's "2 or more" (`minSpent`) and its 1 wild (`wilds`, only on a turn you spent 2 or more). `fits`: a turn
+   * that spent just `minSpent` gets the wild where its cards fit too, and what watches for a turn on which none fits
+   * still waits for one.
+   */
+  | { readonly mod: "floorRule"; readonly minSpent?: number; readonly wilds?: number; readonly fits?: true }
+  /** As the turn ends, the leftmost card left in the hand is Exhausted, Junk too: one a turn for each such static. */
+  | { readonly mod: "endOfTurnExhaust" }
   /** V31, rule 21 step 7: these cards are not discarded. */
   | { readonly mod: "endOfTurnKeep"; readonly which: "leftmost" | "rightmost" | "paired" | "all"; readonly to: "hand" | "drawTop" }
   /** V32: a run number, read through run/economy.ts economyValue. */
