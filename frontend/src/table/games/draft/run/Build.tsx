@@ -11,6 +11,7 @@ import type { PartProps } from './RunPage';
 import { useOpening } from '../../../opening';
 import { Four } from './Four';
 import { Theirs } from './Theirs';
+import { useStands } from './feel';
 import { Cards, useCarried, useGlide, usePhone, useRoom } from './touch';
 
 const SPELLS = 23;
@@ -68,7 +69,7 @@ export function Build({ run, does, show }: PartProps<Settled>) {
 
   const spells = useCallback((next: string[]) => setDeck((was) => ({ spells: next, lands: byHand ? was.lands : landsFor(next, run.cards, run.least) })), [byHand, run.cards, run.least]);
   const move = (name: string) => {
-    if (still) return 'read' as const;
+    if (still || name === run.prize) return 'read' as const; // what was won lies apart: it is in the hand already
     spells(deck.spells.includes(name) ? deck.spells.filter((n) => n !== name) : [...deck.spells, name]);
   };
   const land = (c: Colour, by: number) => {
@@ -76,7 +77,9 @@ export function Build({ run, does, show }: PartProps<Settled>) {
     setByHand(true);
     setDeck((was) => ({ ...was, lands: { ...was.lands, [c]: Math.max(0, (was.lands[c] ?? 0) + by) } }));
   };
+  const stands = useStands(run.id);
   const play = () => {
+    if (!stands()) return;
     if (playing) return go(playOf(run.matches[run.matches.length - 1].match));
     open('match', async () => {
       const saved = same(deck, kept.current) ? run : await does(draft.build(run.id, deck));
@@ -107,7 +110,7 @@ export function Build({ run, does, show }: PartProps<Settled>) {
         } />
         <Rest names={rest} cards={run.cards} phone={phone} />
         {run.prize && (
-          <div className="dr-prize"><div data-card={run.prize}><MagicFace id={run.prize} card={run.cards[run.prize]} size="tiny" /></div><span><b>{run.prize}</b> starts in your hand</span></div>
+          <div className="dr-prize"><div data-card={run.prize} data-glide={run.prize} role="button" tabIndex={0} aria-label={run.prize}><MagicFace id={run.prize} card={run.cards[run.prize]} size="hand" /></div><span><b>{run.prize}</b> starts in your hand</span></div>
         )}
         {swap && (
           <div className="dr-swap">

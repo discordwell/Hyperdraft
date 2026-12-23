@@ -1,14 +1,14 @@
 {
- "commit": "6ee0a5f612e5efdb0b6675e1309a9ad9a95c2cb7",
+ "commit": "7e21e7b60720ab5d5d42712e6c05eb8b02086acd",
  "art": "art-runs/yard-beast/final/gloss",
  "note": "Early access, still being tuned",
  "yes": {
   "said": "We really should keep the site updated to the latest stable build!",
   "at": "2026-12-20T18:10:00Z"
  },
- "moved": "2026-12-23T17:48:27Z",
+ "moved": "2026-12-23T20:26:12Z",
  "news": {
-  "said": "A clicked card follows",
-  "at": "2026-12-23T17:48:27Z"
+  "said": "One Beast in every scene",
+  "at": "2026-12-23T20:26:12Z"
  }
 }

@@ -6,7 +6,7 @@ import { beat, goesOn, tell } from './beats';
 import { STUFFS, type Kind, type McBoard } from './board';
 import { Ending } from './Ending';
 import { Face } from './Face';
-import { isPhone } from './scene/places';
+import { isPhone, isSmall } from './scene/places';
 import { SKY, paintSky } from './scene/sky.js';
 import { prepare } from './scene/stage';
 import { World } from './World';
@@ -96,13 +96,14 @@ export default defineGame<McBoard>({
     '--t-ground': '#d9ecec', '--t-ink': '#231a33', '--t-panel': '#fff6df', '--t-panel-ink': '#231a33', '--t-accent': '#2c7a45', '--t-accent-ink': '#fffaf0',
     '--t-can': '#ffd45a', '--t-aim': '#e23245', '--t-good': '#1f8f4d', '--t-bad': '#c3203a', '--t-display': "Blockhand, 'Geist', sans-serif", '--t-radius': '3px', '--t-card-w': '124px',
   },
+  drifts: 'heavy', // a block
   Board: World,
   Face,
   Ending,
   Picture: Morning,
   DeckFace: ({ deck }) => <span className="mc-deck" data-deck={deck.id}>{COMPANY[deck.id]?.map((of) => <Picture key={of} of={of} className="mc-company" />)}<Picture of={`figure ${deck.id}`} /></span>,
   terms: words.keywords,
-  says: (_, where) => (where === 'hand' ? ['name'] : []),
+  says: (_, where) => (where === 'hand' && !isSmall() ? ['name'] : []),
   spoken: words.spoken,
   wiki: true,
   about: (card) => ({
@@ -114,8 +115,6 @@ export default defineGame<McBoard>({
     terms: card.keywords,
     wiki: `card-src-cards-minecraft-world-${slug(card.name)}`,
   }),
-  // on a phone it lies where two squares of your base have their numbers: once something stands there, those are read
-  reminder: (board) => (isPhone(window.innerWidth) && (board.you.base[5].piece || board.you.base[8].piece) ? null : 'Monsters come where it is dark and empty'),
   calmDeck: true,
   ends: (steps) => (steps[steps.length - 1]?.label === 'conceded' ? 500 : 1000), // they fall and jump (`Stage.fell`)
   intro: [

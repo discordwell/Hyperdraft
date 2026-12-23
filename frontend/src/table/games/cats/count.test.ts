@@ -1,0 +1,51 @@
+import { expect, it } from 'vitest';
+import { PACE_MS, tellingOf } from '../../pace';
+import type { Beat, Step } from '../../types';
+import { beatOf, landsMs, roomNow, type CatBeat } from './beats';
+import { countMs, countedIn, countsAt, sharesOf, uncounted, type Gains } from './count';
+import type { CatsBoard, House, Who } from './types';
+
+const gains: Gains = { foe: [['a', { couch: 2 }], ['b', { couch: 2, more: 1 }], ['c', { sunbeam: 2 }]] };
+const house = { score: 12, points: { couch: 4, sunbeam: 6, bowl: 0, more: 2 } } as unknown as House;
+
+it('counts cat by cat from what a house had to what it has', () => {
+  const shares = sharesOf(gains), stood = shares.map((_, i) => uncounted(house, shares.slice(i))).concat(uncounted(house, []));
+  expect(stood.map((h) => h.score)).toEqual([5, 7, 10, 12]);
+  expect(stood[0].points).toEqual({ couch: 0, sunbeam: 4, bowl: 0, more: 1 });
+  expect(stood[3]).toBe(house);
+});
+
+it('takes little more than a second for however many cats, one after another, and leaves a moment for the sum', () => {
+  for (const cats of [2, 5, 9, 14]) {
+    const ms = countMs(cats), whens = countsAt(cats, ms, 140);
+    expect(ms).toBeLessThanOrEqual(1200);
+    expect(whens[0]).toBeGreaterThanOrEqual(140);
+    expect([...whens].sort((a, b) => a - b)).toEqual(whens);
+    expect(new Set(whens).size).toBe(cats);
+    expect(ms - whens[cats - 1]).toBeGreaterThan(200);
+  }
+});
+
+/** A trick by whose end `side` has much more: its loser goes home, and then the winner, `cat`, lies down among those who are worth more now. */
+const told = (by: Who, cat: string, side: Who) => {
+  const other = cat === 'mine' ? 'theirs' : 'mine', home = other === 'mine' ? 'you' : 'foe';
+  const beats = [{ kind: 'lies', cat: other, side: home, place: 'bowl', set: { [`${home}.bowl`]: [other] } }, { kind: 'lies', cat, side, place: 'couch', set: { [`${side}.couch`]: [cat] } }, { kind: 'counts', side, gains: { [side]: gains.foe }, set: {} }];
+  const board = { phase: 'answer', cards: { mine: { owner: 'you' }, theirs: { owner: 'foe' } }, trick: { by: 'you', lead: 'mine', answer: 'theirs', winner: side }, you: { couch: [], bowl: [] }, foe: { couch: [], bowl: [] } } as unknown as CatsBoard;
+  const steps = [{ n: 0, by: null, source: null, targets: [], placement: null, undoes: null, board, beats: [] }, { n: 1, by, kind: 'answer', source: null, targets: [], placement: null, undoes: null, board: { ...board, phase: 'lead', trick: null, [side]: { couch: [cat], bowl: [] } }, beats }] as unknown as Step<CatsBoard>[];
+  return tellingOf(steps, 1, { beat: beatOf, dies: () => false }, { others: (s) => s?.by === 'foe', read: () => true, waited: 0 });
+};
+it('begins when the cat that brings it is down, and has its time, whoever moved and wherever it lies', () => {
+  for (const by of ['you', 'foe'] as const) for (const cat of ['mine', 'theirs']) for (const side of ['you', 'foe'] as const) {
+    const { beats, inside } = told(by, cat, side), [, lies, counts] = beats.map((part) => part * PACE_MS);
+    const waits = lies - landsMs(inside[1].beat as CatBeat, inside[0].board.trick, roomNow());
+    expect(waits, `${by} ${cat} ${side}`).toBeGreaterThan(0);
+    expect(waits, `${by} ${cat} ${side}`).toBeLessThan(130);
+    expect(Math.abs(counts - countMs(3)), `${by} ${cat} ${side}`).toBeLessThan(5);
+  }
+});
+
+it('is remembered with the cat that came to make it so', () => {
+  const beats = [{ kind: 'lies', cat: 'a', side: 'foe', place: 'couch' }, { kind: 'counts', side: 'foe', gains }] as unknown as Beat[];
+  expect(countedIn(beats)).toMatchObject({ who: 'foe', cats: ['a', 'b', 'c'], points: 7, came: 'a', side: 'foe', place: 'couch' });
+  expect(countedIn(beats.slice(0, 1))).toBeNull();
+});

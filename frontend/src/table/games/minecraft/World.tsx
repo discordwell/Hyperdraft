@@ -40,7 +40,7 @@ const around = (...boxes: Box[]): Box => {
 };
 
 /** A place of the frame that lies over a box of the scene; what is in it is set by the scene's measures too. */
-function Spot({ name, box, label, className = '', children, ...rest }: { name: string; box: Box; label: string; className?: string; children?: ReactNode; 'data-refuses'?: string }) {
+function Spot({ name, box, label, className = '', children, ...rest }: { name: string; box: Box; label: string; className?: string; children?: ReactNode; title?: string; 'data-refuses'?: string }) {
   const style = useBox(box);
   return (
     <Origin.Provider value={[box.left, box.top]}>
@@ -129,7 +129,9 @@ function Figure({ who, board, places, at }: { who: Who; board: McBoard; places: 
   const box = places.round(at, 16 * places.size.you, high * places.size.you);
   const out = LANES.find((n) => board.lanes[n].name === side.stands) ?? 1; // at home you stand before the hills
   const line = places.line(out);
-  const style = { ...useBox(box), ...(line !== null && { '--under': `${line + 4 - box.top - box.height}px` }) } as CSSProperties; // its number in one line with the others of the lane
+  // its number in one line with the others of the lane; seen from behind it lies on the player's own legs, not on who stands before them
+  const under = line !== null ? line + 4 - box.top - box.height : side.stands !== 'home' && board.lanes[out][who].mobs.length ? -14 : 0;
+  const style = { ...useBox(box), '--under': `${under}px` } as CSSProperties;
   return (
     <Thing id={side.id} className="mc-body mc-figure" data-own-way="" data-kind="mob" data-side={who} label={who === 'you' ? 'You' : 'The other player'} style={style}>
       <span className="mc-plate"><Stat of={`${who}.strike`} className="mc-num mc-attack" floats={false} label="Strike"><Sign of="sword" /></Stat></span>
@@ -176,7 +178,10 @@ function Square({ who, q, board, places }: Standing & { who: Who; q: number }) {
   const { piece, lit } = board[who].base[q];
   const card = piece ? board.cards[piece] : undefined;
   return (
-    <Spot name={`${who === 'you' ? 'sq' : 'foe'}${q}`} className="mc-square" box={places.squareBox(who, q)} label={`${who === 'you' ? 'Your' : 'Their'} square ${q + 1}, ${lit ? 'lit' : 'dark'}`}>
+    <Spot
+      name={`${who === 'you' ? 'sq' : 'foe'}${q}`} className="mc-square" box={places.squareBox(who, q)} label={`${who === 'you' ? 'Your' : 'Their'} square ${q + 1}, ${lit ? 'lit' : 'dark'}`}
+      title={lit || piece ? undefined : `Dark and empty: a monster can come here. ${board.clock.fog ? 'No Torch helps until the fog lifts.' : 'A Torch lights its own square and those beside it.'}`}
+    >
       {piece && known(card) && <Piece id={piece} card={card} at={places.square(who, q)} places={places} />}
     </Spot>
   );
@@ -624,18 +629,11 @@ function useNumbers(stage: Stage | null, view: View, places: Places) {
   const { el, table } = usePlay<McBoard>();
   const stood = useRef<{ places: Places; at: Map<string, { x: number; y: number }> } | null>(null);
   const { beat } = table;
-  const id = table.shows?.id;
   /** Where the card they play is held up: its figure comes down out of it. */
   const card = useRef<{ id: string; x: number; y: number } | null>(null);
-  useEffect(() => {
-    if (!id) return;
-    const stands = setTimeout(() => {
-      const face = document.querySelector(`.t-announce-card[data-card="${CSS.escape(id)}"] .t-announce-face`)?.getBoundingClientRect();
-      const home = document.querySelector('.mc')?.getBoundingClientRect();
-      card.current = face?.width && home ? { id, x: face.left + face.width / 2 - home.left, y: face.top + face.height / 2 - home.top } : null;
-    }, 200);
-    return () => clearTimeout(stands);
-  }, [id]);
+  // Read while the next picture is made, before the frame takes the card away: from here the figure goes on, wherever the card was on its way.
+  const up = document.querySelector<HTMLElement>('.t-announce-card'), face = up?.querySelector('.t-announce-face')?.getBoundingClientRect(), home = face?.width ? document.querySelector('.mc')?.getBoundingClientRect() : undefined;
+  if (face && home) card.current = { id: up!.dataset.card!, x: face.left + face.width / 2 - home.left, y: face.top + face.height / 2 - home.top };
   useEffect(() => { // the skull over a figure goes with it
     if (stage) stage.onAway = (id, x, y) => el(`thing:${id}`)?.querySelector<HTMLElement>('.t-fate')?.style.setProperty('translate', `${x.toFixed(1)}px ${y.toFixed(1)}px`);
   }, [stage, el]);
@@ -857,9 +855,8 @@ export function World({ board }: BoardProps<McBoard>) {
   else if (table.beat?.last && !last.current) last.current = view.actors.find((a) => a.id === board[fallen].id)!.at;
   const near = last.current && places.cam.project(last.current);
   const question = wanted(board);
-  const foot = places.h - (places.phone ? 0 : places.cam.project(places.L.at(places.L.cx, places.L.H[2], places.L.d))[1]);
   return (
-    <div ref={own} className="mc" data-own-blow="" data-own-light="" data-time={light.clock.now} data-fog={foggy ? '' : undefined} data-phone={places.phone ? '' : undefined} data-carry={carry ? '' : undefined} data-holding={hold ? '' : undefined} data-standing={standing ? '' : undefined} data-ready={ready ? '' : undefined} data-arriving={standing ? undefined : ''} data-asked={question ? '' : undefined} data-last={near ? '' : undefined} data-over={front ? '' : undefined} style={{ ...(front && { '--down': `${front.down}px` }), ...(near && { '--last': `${near[0].toFixed()}px ${near[1].toFixed()}px` }), '--foot': `${foot}px`, '--yes': !marked ? '"Stay as is"' : question === 'a square' ? '"Here"' : '"This one"' } as CSSProperties}>
+    <div ref={own} className="mc" data-own-blow="" data-own-light="" data-time={light.clock.now} data-fog={foggy ? '' : undefined} data-phone={places.phone ? '' : undefined} data-carry={carry ? '' : undefined} data-holding={hold ? '' : undefined} data-standing={standing ? '' : undefined} data-ready={ready ? '' : undefined} data-arriving={standing ? undefined : ''} data-asked={question ? '' : undefined} data-last={near ? '' : undefined} data-over={front ? '' : undefined} style={{ ...(front && { '--down': `${front.down}px` }), ...(near && { '--last': `${near[0].toFixed()}px ${near[1].toFixed()}px` }), '--foot': `${places.h - places.foot}px`, '--yes': !marked ? '"Stay as is"' : question === 'a square' ? '"Here"' : '"This one"' } as CSSProperties}>
       <canvas ref={skies[0]} className="mc-sky" aria-hidden />
       <canvas ref={skies[1]} className="mc-sky" aria-hidden />
       <img className="mc-painted" {...drawn(landOf(places.phone))} style={places.painted} alt="" draggable={false} />

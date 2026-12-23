@@ -3,6 +3,7 @@ import { defineGame } from '../../module';
 import { slug } from '../../kit/Inspect';
 import { beat } from './beat';
 import { Board } from './Board';
+import { drawn, signed } from './does';
 import { Ending, paintAhead } from './Ending';
 import { Face, Rows } from './Face';
 import { DeckFace, DoorHall, HitScreen, WeldScreen } from './Screens';
@@ -45,14 +46,6 @@ function tell(step: Step<Clankers>, before: Clankers) {
   }
 }
 
-/** So many turns the one rule people forget stands under the button. */
-const LEARNS = 6;
-/** What all drones do is known after the first: of one that comes the sentence is told that only it has. */
-const ofItsOwn = (text: string): string => {
-  const said = text.match(/[^.]+\.?/g)?.map((x) => x.trim()) ?? [];
-  return said.length > 2 ? said.slice(2).join(' ') : said[0] ?? text;
-};
-
 export default defineGame<Clankers>({
   id: 'clankers',
   name: 'Clankers',
@@ -64,26 +57,27 @@ export default defineGame<Clankers>({
     '--t-display': "'Barlow Semi Condensed', 'Avenir Next Condensed', 'Roboto Condensed', 'Arial Narrow', ui-sans-serif, system-ui, sans-serif",
   },
   fonts: 'https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:wght@500;600;700;800&display=swap',
+  drifts: 'swings', // on its chain
   Board,
   Face,
   Picture: DoorHall,
   DeckFace,
   Ending,
   terms: SAID.terms,
+  signs: drawn,
   about: (card) => ({
-    text: card.text,
-    announced: card.drone ? ofItsOwn(card.text) : undefined,
+    ...signed(card),
     made: card.parts?.length ? <Rows robot={card as Robot} /> : undefined,
     line: [KINDS[card.kind], card.drone && 'drone', card.mounts ? `${card.mounts} mount${card.mounts > 1 ? 's' : ''}` : null, (card.takes_mounts ?? 1) > 1 ? `takes ${card.takes_mounts} mounts` : null].filter(Boolean).join(' · '),
     wiki: card.kind === 'core' ? `deck-${shopOf(card.name)}` : `card-src-cards-clankers-${slug(card.name)}`,
   }),
   wiki: true,
-  reminder: (board) => (board.phase === 'attacked' && board.you.robots.some((id) => !(board.cards[id] as Robot).ready) ? 'Who attacked cannot block' : board.turn <= LEARNS ? 'What you weld on last is hit first' : null),
   calmDeck: true,
   intro: [
     { title: 'What you weld on last is shot off first', text: 'Each part adds its power and body at once. A new robot attacks from your next turn on.', picture: <WeldScreen /> },
     { title: 'What is left of an attack goes on', text: `Bring their workshop from ${SAID.numbers.workshop} to 0. What came off lies in the yard: ${SAID.numbers.yard} compute for either side. A robot you send to attack cannot block in their next turn.`, picture: <HitScreen /> },
   ],
+  greets: true, // the goal stands on the crane's sign over the first question, and the rest is said by the big button when it matters
   lesson,
   tell,
   beat,

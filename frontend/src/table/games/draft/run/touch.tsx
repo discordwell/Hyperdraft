@@ -9,11 +9,12 @@ import { splitAtTerms } from '../../../kit/Words';
 import { MagicFace, magic } from '../../../magic';
 import { say } from '../../../audio';
 import type { PackCard } from './api';
-import { Air, comesDown, edgeOf, pan, still, useCovered } from './feel';
+import { Air, DEAF_MS, comesDown, edgeOf, pan, still, useCovered } from './feel';
 
 const SLACK = 7;
 const REST_MS = 60; // so long the mouse has lain on a card
 const PRESS_MS = 430;
+const SPOT = 60; // px: so near is the same spot
 
 interface Carried {
   name: string;
@@ -22,12 +23,22 @@ interface Carried {
 }
 /** What the person has just moved: where it was let go, null where it was only pressed. It flies from there, and comes down with its weight. */
 const moved = new Map<string, DOMRect | null>();
+/** It goes to the next page of the run as what was taken here: it flies to its place there, and comes down with its weight. */
+export function takeAlong(name: string): void {
+  moved.set(name, null);
+  requestAnimationFrame(() => moved.delete(name));
+}
+/** Where everything lay on the page of the run that is just gone: on the next one it goes from there. */
+let left: { stood: Map<string, DOMRect>; at: number } | null = null;
+const NEXT_MS = 1000; // a slow machine takes its time to draw it
 const Carry = createContext<Carried | null>(null);
 /** What is being carried, and over what. */
 export const useCarried = () => useContext(Carry);
 
-export function Cards({ cards, onTap, onDrop, children, className }: {
+export function Cards({ cards, came = '', onTap, onDrop, children, className }: {
   cards: Record<string, PackCard>;
+  /** Another word whenever all of it is laid out anew (the next pack): for a moment nothing of that is taken. */
+  came?: string;
   /** 'read': the tap means only that it is wanted closer. */
   onTap: (name: string) => 'read' | void;
   onDrop: (name: string, place: string) => void;
@@ -40,10 +51,17 @@ export function Cards({ cards, onTap, onDrop, children, className }: {
   const [read, setRead] = useState<{ name: string; at: HTMLElement; pinned: boolean } | null>(null);
   const live = useRef({ onTap, onDrop, carried, read });
   live.current = { onTap, onDrop, carried, read };
+  /** Where a tap has just moved a card, and in which row: what lies there now has only come under the finger. */
+  const went = useRef<{ at: number; x: number; y: number; row: Element | null } | null>(null);
+  const lay = useRef(came);
+  useLayoutEffect(() => {
+    if (lay.current !== came) went.current = { at: performance.now(), x: NaN, y: NaN, row: root.current };
+    lay.current = came;
+  }, [came]);
 
   useEffect(() => {
     const el = root.current!;
-    let press: { pointer: number; name: string; el: HTMLElement; x: number; y: number; leafs: boolean } | null = null;
+    let press: { pointer: number; name: string; el: HTMLElement; x: number; y: number; leafs: boolean; deaf: boolean } | null = null;
     let timer: ReturnType<typeof setTimeout> | undefined;
     let leans: HTMLElement | null = null; // the card the pointer lies on
     let rests: { x: number; y: number } | null = null; // where the mouse has lain since it was let go: what comes under it by itself is not wanted closer
@@ -59,6 +77,10 @@ export function Cards({ cards, onTap, onDrop, children, className }: {
     };
     const cardAt = (t: EventTarget | null) => (t as Element | null)?.closest?.<HTMLElement>('[data-card]') ?? null;
     const placeAt = (x: number, y: number) => document.elementFromPoint(x, y)?.closest<HTMLElement>('[data-drop]')?.dataset.drop ?? null;
+    const deaf = (at: HTMLElement, x: number, y: number) => {
+      const last = went.current;
+      return !!last && performance.now() - last.at < DEAF_MS && (!!last.row?.contains(at) || Math.hypot(x - last.x, y - last.y) < SPOT);
+    };
     const empty = () => {
       cancelAnimationFrame(hand.frame);
       copy.current?.replaceChildren();
@@ -98,7 +120,7 @@ export function Cards({ cards, onTap, onDrop, children, className }: {
       if (live.current.read) setRead(null);
       if (!at) return;
       const touch = e.pointerType !== 'mouse';
-      press = { pointer: e.pointerId, name: at.dataset.card!, el: at, x: e.clientX, y: e.clientY, leafs: touch && at.closest('[data-leaf]') !== null };
+      press = { pointer: e.pointerId, name: at.dataset.card!, el: at, x: e.clientX, y: e.clientY, leafs: touch && at.closest('[data-leaf]') !== null, deaf: deaf(at, e.clientX, e.clientY) };
       if (touch) {
         timer = setTimeout(() => {
           if (!press) return;
@@ -170,10 +192,14 @@ export function Cards({ cards, onTap, onDrop, children, className }: {
           if (moved.delete(was.name) && was.el.isConnected) home(was.el, from);
           else delete was.el.dataset.lifted;
         });
-      } else {
+      } else if (!was.deaf) {
         moved.set(was.name, null);
+        const row = was.leafs ? was.el.closest('[data-leaf]') : null;
         if (live.current.onTap(was.name) === 'read') setRead({ name: was.name, at: was.el, pinned: true });
-        else say('take', { pan: pan(e.clientX) });
+        else {
+          went.current = { at: performance.now(), x: e.clientX, y: e.clientY, row };
+          say('take', { pan: pan(e.clientX) });
+        }
         requestAnimationFrame(() => moved.delete(was.name));
       }
     };
@@ -286,7 +312,12 @@ function Reading({ card, at, pinned, onClose }: { card: PackCard; at: HTMLElemen
 
 /** How cards come that were not there before: `out` of the packet they were in, `over` the table from the hand of a neighbour (both
  * from `at`), or laid `down` one after the other. */
-export interface Coming { how: 'out' | 'over' | 'down'; at?: DOMRect | null }
+export interface Coming {
+  how: 'out' | 'over' | 'down';
+  at?: DOMRect | null;
+  /** The page begins with it. What is the person's own lies there already. */
+  opens?: boolean;
+}
 
 /**
  * Whatever is marked `data-glide` slides from where it stood to where it stands whenever `at` changes. What the person moved
@@ -296,11 +327,18 @@ export function useGlide(root: RefObject<HTMLElement>, at: string, coming: () =>
   const stood = useRef<Map<string, DOMRect> | null>(null), sliced = useRef(new Set<string>());
   const source = useRef(coming);
   source.current = coming;
+  const before = useRef<Map<string, DOMRect> | null>(null);
+  useLayoutEffect(() => {
+    if (left && performance.now() - left.at < NEXT_MS) before.current = left.stood;
+    left = null;
+    return () => { if (stood.current) left = { stood: stood.current, at: performance.now() }; };
+  }, []);
   const [measured, measure] = useState(''); // for what `at` it has been looked at twice
   const covered = useCovered();
   useLayoutEffect(() => {
     const page = root.current;
-    if (page && covered) page.dataset.covered = source.current()?.how === 'down' ? 'lays' : '';
+    const begins = (of: Coming | null) => of?.how === 'down' || !!of?.opens;
+    if (page && covered) page.dataset.covered = begins(source.current()) ? 'lays' : '';
     if (covered) return;
     delete page?.dataset.covered;
     const all = [...root.current?.querySelectorAll<HTMLElement>('[data-glide]') ?? []];
@@ -316,10 +354,10 @@ export function useGlide(root: RefObject<HTMLElement>, at: string, coming: () =>
       running.forEach((a) => a.cancel());
       const to = el.getBoundingClientRect(), letGo = moved.get(key);
       now.set(key, to);
-      const was = letGo ?? midway ?? stood.current?.get(key);
+      const was = letGo ?? midway ?? (stood.current ?? before.current)?.get(key);
       if (!to.width) return;
       if (!was) {
-        if (stood.current || start?.how === 'down') fresh.push([el, to]); // a page that is opened in the middle of it stands as it is
+        if ((stood.current || before.current || begins(start)) && !(start?.opens && el.matches('.dr-slice'))) fresh.push([el, to]); // a page that is opened in the middle of it stands as it is
         return;
       }
       const [dx, dy] = [was.left + was.width / 2 - to.left - to.width / 2, was.top + was.height / 2 - to.top - to.height / 2], s = was.width / to.width;
@@ -345,6 +383,7 @@ export function useGlide(root: RefObject<HTMLElement>, at: string, coming: () =>
       if (el.matches('.dr-slice') && !sliced.current.has(key)) closes(el, slides, to, 300);
     });
     stood.current = now;
+    before.current = null;
     sliced.current = new Set(all.flatMap((el) => (el.matches('.dr-slice') ? [el.dataset.glide!] : [])));
     if (slid > 9 && !fresh.length && !flew) say('spread', { gain: -4 });
     if (fresh.length && start) comes(fresh, start, quiet);

@@ -43,11 +43,14 @@ export default defineGame<MagicBoard>({
   lands: (of, has) => (of.kind === 'resolve' ? SPELL.lands : magic.lands!(of, has)),
   // A creature is woven, a land opens, and who is struck down comes undone, before your turn is called. Their own next deed waits for none of it but the fall,
   // except what the creature itself does as it comes: it is whole when it does it; and what an ability takes, a life or a card out of your hand, is seen to go.
-  leaves: ({ kind, source, board }, before, next) => {
-    if (next?.by === 'foe') return next.kind === 'trigger' && next.source === source && board.foe.creatures.includes(source ?? '') ? 0.38 : before.you.hand.some((id) => board.you.exile.includes(id)) ? PULL.over / PACE_MS : kind === 'resolve' && (['you', 'foe'] as const).some((who) => board[who].life < before[who].life) ? 0.3 : 0;
+  leaves: ({ by, kind, source, board }, before, next) => {
+    // Your own turn, too, waits for what they pull out of your hand. Where a quiet step lies between, the frame rests 0.34 more by itself before a turn (`LEFT`).
+    if (by === 'foe' && before.you.hand.some((id) => board.you.exile.includes(id))) return PULL.over / PACE_MS - (next?.kind === 'still' ? 0.34 : 0);
+    if (next?.by === 'foe') return next.kind === 'trigger' && next.source === source && board.foe.creatures.includes(source ?? '') ? 0.38 : kind === 'resolve' && (['you', 'foe'] as const).some((who) => board[who].life < before[who].life) ? 0.3 : 0;
     const stand = (b: MagicBoard) => [...b.you.creatures, ...b.foe.creatures], now = stand(board);
     return kind === 'land' ? 0.3 : kind !== 'resolve' ? 0 : stand(before).some((id) => !now.includes(id)) ? 0.62 : 0.38;
   },
+  drifts: 'blown', // cloth
   Board: Table,
   Face,
   Ending,

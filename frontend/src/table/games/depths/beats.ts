@@ -1,9 +1,9 @@
 /** What the server's beats come to on the table: what each one leaves on the board, and which are worth a moment of their own. */
 import type { Beat, Step, Who } from '../../types';
 import { DEPTH_NAMES, sideOf, type Card, type DepthsBoard } from './board';
-import type { Blow, How } from './scene/stage';
+import type { Blow, How, Into } from './scene/stage';
 
-export type Happens = 'fire' | 'run' | 'strike' | 'guard' | 'hurt' | 'mend' | 'sunk' | 'found' | 'load' | 'mine' | 'light' | 'moves' | 'enter';
+export type Happens = 'goes' | 'fire' | 'run' | 'strike' | 'guard' | 'hurt' | 'mend' | 'sunk' | 'found' | 'load' | 'mine' | 'light' | 'moves' | 'enter';
 
 /** A beat of Depths: `from` and `to` are boats. The frame's own lines and lunges are not used: the water shows it. */
 export interface DepthsBeat extends Beat {
@@ -11,6 +11,9 @@ export interface DepthsBeat extends Beat {
   from?: string;
   to?: string;
   n?: number;
+  /** The card that goes to `to`, or to somewhere else on the table, before it does anything. */
+  card?: string;
+  into?: Into;
   /** A card strikes: how it looks, the boats it goes out from, everything it hits, and whose it is. */
   how?: How;
   sources?: string[];
@@ -44,10 +47,24 @@ function answerAt(step: Step<DepthsBoard>, raw: Raw): DepthsBeat['answer'] {
 
 /** What each card that does damage without a torpedo looks like. */
 const BLOWS: Record<string, How> = {
-  'Charge Pattern': 'charges', 'Hunter-Killer': 'charges', 'Heavy Torpedo': 'heavy', Hammerhead: 'heavy', 'Ditching Run': 'dive', 'Black Sea Doctrine': 'volley',
+  'Charge Pattern': 'charges', 'Hunter-Killer': 'charges', 'Heavy Torpedo': 'heavy', Hammerhead: 'heavy', 'Ditching Run': 'dive', 'Magnetic Mine': 'dive', 'Black Sea Doctrine': 'volley',
 };
 
 const QUIET = new Set(['enter', 'moves']);
+
+/** What goes out from the bow, and not from somewhere in the boat. */
+const FROM_THE_BOW = new Set(['Periscope Sweep', 'Heavy Torpedo']);
+/** What comes down over all the boats of its side, and goes into none. */
+const OVER_ALL = 'Whisper Below';
+/** Where a card does its work: in the boat of its own side that it is for, else in the Flagship, who passes it on. */
+function goesTo(step: Step<DepthsBoard>, board: DepthsBoard, by: Who, raw: Raw): { to: string; into: Into } {
+  const { flagship, boats } = board[by], has = (kind: string) => step.beats.some((b) => b.kind === kind);
+  const own = step.targets.find((id) => boats.includes(id));
+  if (own) return { to: own, into: 'hull' };
+  return { to: flagship, into: step.board[by].standing.includes(raw.source as string) ? 'orders' : has('light') ? 'sun' : has('charge') ? 'rack' : raw.card === OVER_ALL ? 'over' : FROM_THE_BOW.has(raw.card as string) ? 'bow' : 'hull' };
+}
+/** For so long a card is on its way, against the other beats. */
+const GOES = { you: 0.68, foe: 0.75 };
 
 /** Where somebody might step in, for all you know, your shot takes as long as if they had been asked: so its time never tells that nobody could.
  * As long as they mostly think, and then the way it runs when they have answered. */
@@ -85,6 +102,16 @@ function beatOf(raw: Raw, board: DepthsBoard, step: Step<DepthsBoard>): DepthsBe
     if (is && typeof is.depth === 'number') return { [boat]: { ...is, damage: was?.damage ?? 0, ...(typeof is.hull === 'number' ? { left: is.hull - (was?.damage ?? 0) } : {}) } };
     return was ? { [boat]: { ...was, seen: true } } : {};
   };
+  if (raw.kind === 'play') {
+    const card = raw.source as string, by = step.by, is = step.board.cards[card];
+    if (!by || !is) return null;
+    const side = board[by], { to, into } = goesTo(step, board, by, raw), [torpedoes, sonar] = is.price ?? [0, 0];
+    return { kind: 'goes', card, to, into, says: null, targets: [to], acts: by === 'you', down: true, lasts: GOES[by], set: { // it is paid for as it leaves the hand
+      [`${by}.torpedoes`]: Math.max(0, side.torpedoes - torpedoes), [`${by}.sonar`]: Math.max(0, side.sonar - sonar),
+      ...(by === 'you' ? { 'you.hand': side.hand.filter((id) => id !== card) } : { 'foe.hand_size': side.hand_size - 1 }),
+      ...(into === 'orders' ? { cards: { ...board.cards, [card]: is }, [`${by}.standing`]: [...side.standing, card] } : {}),
+    } };
+  }
   switch (kind) {
     case 'fire': {
       const from = raw.source as string;
@@ -130,7 +157,7 @@ function beatOf(raw: Raw, board: DepthsBoard, step: Step<DepthsBoard>): DepthsBe
     case 'load':
       return { kind, to: id, words: 'Loaded', targets: [id], says: `${called} is loaded again`, good: true, set: { [`${id}.loaded`]: true } };
     case 'mine':
-      return { kind, to: raw.by as string, from: id, blows: { [raw.by as string]: blowOn(step, raw, raw.by as string) } };
+      return { kind, to: raw.by as string, from: id, says: null, lasts: 0.8, set: { [id]: { art: 'sonar_buoy', ...now, name: 'Magnetic Mine', kind: 'mine', seen: true, known: true } } }; // she tears loose, whoever has seen her before; the blow is the strike that follows
     case 'light': {
       const cards = { ...board.cards };
       for (const [k, c] of Object.entries(step.board.cards)) {
@@ -142,7 +169,8 @@ function beatOf(raw: Raw, board: DepthsBoard, step: Step<DepthsBoard>): DepthsBe
     case 'moves': {
       if (!now) return null;
       const depth = raw.depth as number;
-      return { kind, to: id, set: then?.depth === depth ? turnsUp(id) : { [`${id}.depth`]: depth } };
+      const all = step.beats.filter((b) => b.kind === 'moves'), last = all[all.length - 1] === (raw as unknown as Beat);
+      return { kind, to: id, ...(all.length > 1 ? { lasts: last ? UNDER : TOGETHER } : {}), set: then?.depth === depth ? turnsUp(id) : { [`${id}.depth`]: depth } };
     }
     case 'enter': {
       if (!then || typeof then.depth !== 'number') return null;
@@ -156,6 +184,10 @@ function beatOf(raw: Raw, board: DepthsBoard, step: Step<DepthsBoard>): DepthsBe
       return null;
   }
 }
+
+/** Boats that one order sends down follow each other like this; what comes of it begins when the last is well on her way. */
+const TOGETHER = 0.22;
+const UNDER = 1.6;
 
 const VERBS: Record<string, string> = { Launch: 'launches', Play: 'plays', Look: 'looks', End: 'ends', Let: 'lets' };
 /** A step from its verb on, made of the table's own label. */
