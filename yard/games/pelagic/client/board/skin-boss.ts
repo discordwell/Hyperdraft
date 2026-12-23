@@ -372,10 +372,10 @@ export function paintBossUnder(g: G, s: Scene, act: Act): void {
   const H = hunterOf(s);
   const word = s.board.hunter?.fate?.word;
   if (word === "clasp") return paintHoldUnder(g, s, act);
+  if (word === "blood") paintPackUnder(g, s, act);
   if (H === undefined || H.gone) return;
   if (word === "mouth") lines(g, s, H);
   if (word === "smallest") packed(g, s);
-  if (word === "blood") paintPackUnder(g, s, act);
 }
 
 export function paintBossOver(g: G, s: Scene, act: Act): void {
@@ -394,7 +394,7 @@ export function paintBossOver(g: G, s: Scene, act: Act): void {
     const soon = fate.gives === null || s.board.playing ? undefined : s.actor(fate.gives.who);
     if (soon !== undefined && s.hand?.id !== Number(soon.id.slice(1))) outline(g, onHolder(soon), clock, 1);
   }
-  if (fate.word === "blood" && !H.gone) paintPackOver(g, s, H);
+  if (fate.word === "blood") paintPackOver(g, s, H, act);
   if (fate.word === "smallest" && !H.gone) {
     shadowed(g, s, H);
     after(g, s, H);

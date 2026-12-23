@@ -25,11 +25,15 @@ export type PackNow = Moving & {
   red: number;
   /** When his cloud burst. */
   burst: number;
+  /** When he fell, where he is on his way down, and those of his pack that were here and have gone to him. */
+  fell: number;
+  at: Pt;
+  readonly fed: Set<string>;
   /** How near his health is to where his pack goes mad, 0 to 1: they come in round him as it falls. */
   near: number;
   readonly noses: Map<number, Nose>;
 };
-export const newPack = (): PackNow => ({ v: {}, her: 0, him: 0, told: { her: false, him: false }, red: 0, burst: -9, near: 0, noses: new Map() });
+export const newPack = (): PackNow => ({ v: {}, her: 0, him: 0, told: { her: false, him: false }, red: 0, burst: -9, fell: -9, at: { x: 0, y: 0 }, fed: new Set(), near: 0, noses: new Map() });
 
 type Blood = Extract<Fate, { readonly word: "blood" }>;
 export const bloodOf = (b: Pick<Board, "hunter">): Blood | null => (b.hunter?.fate?.word === "blood" ? b.hunter.fate : null);
@@ -48,7 +52,8 @@ export const RING = { x: 58, y: 23 } as const;
 
 /** Where his pack has its teeth in him: the end of the glove he holds out, over the open water between his strikes and what is written under his life. */
 export function biteAt(m: Measure, H: Pick<Actor, "goal" | "h">): Pt {
-  const left = lifeLeft(m, m.hunterBar.x, lifeBox(m, { moves: true, doubt: false, marks: 0 }), false) / m.k;
+  // What a small screen writes toward the open water counts too: a promise, and his one mark.
+  const left = lifeLeft(m, m.hunterBar.x, lifeBox(m, { moves: true, doubt: false, marks: 1 }), false) / m.k;
   return { x: left - 25, y: H.goal.y + H.h * 0.44 };
 }
 
@@ -69,6 +74,7 @@ export function stepPack(s: Scene, dt: number): void {
   if (blood === null) return;
   const H = s.actor(b.hunter!.fig);
   const over = H === undefined || H.gone || s.past.dead.has(H.id);
+  if (H !== undefined && !H.gone) now.at = { x: H.x, y: H.y };
   const red = clamp(H?.count?.n ?? 0);
   const cloud = (who: "her" | "him"): number => (blood.bled[who] > 0 || now.told[who] ? 1 : blood.will[who] > 0 && !over ? SOON : 0) * (1 - red);
   follow(now, "her", cloud("her"), now.told.her ? 9 : 5, dt);
@@ -132,5 +138,38 @@ export function shadows(s: Scene): readonly (Pt & { readonly f: number; readonly
   return [0, 1].map((i) => {
     const a = (s.calm ? 0.4 : clock * lerp(0.3, 0.62, near)) + i * Math.PI + 2.3;
     return { x: H.goal.x + rx * Math.cos(a), y: H.goal.y + 10 + ry * Math.sin(a), f: clamp(-2.2 * Math.sin(a), -1, 1), k: (0.72 + 0.2 * Math.sin(a)) * lerp(0.85, 1.12, near), rot: 0.1 * Math.cos(a) };
+  });
+}
+
+/** How many of them are round him as he goes down, and how long he is on his way: they stay with him to the end. */
+const EAT = 3;
+const EATS = 2.6;
+/**
+ * He has bled his last, and it is his own who have him: he sinks in a cloud of it that shuts over him, and those that were
+ * not here come in from outside, round and round him and closer. `behind`, `over`: how much of the cloud is behind him and
+ * before him. `front`: this side of him.
+ */
+export function feast(s: Scene): (Pt & { readonly behind: number; readonly over: number; readonly sharks: readonly (Pt & { readonly f: number; readonly rot: number; readonly front: boolean })[] }) | null {
+  const { boss: { pack: now }, clock } = s;
+  const t = clock - now.fell;
+  if (s.calm || t < 0 || t > 6 || bloodOf(s.board) === null) return null;
+  const { x, y } = now.at;
+  const sharks = Array.from({ length: Math.max(0, EAT - now.fed.size) }, (_, i) => {
+    const a = 0.7 - i * (TAU / EAT) + 5.4 * t;
+    const r = lerp(6.4, 1, smooth(0, 0.6, t)) * (0.72 + 0.28 * Math.cos(3 * a + i));
+    return { x: x + r * 150 * Math.cos(a), y: y + r * 78 * Math.sin(a), f: clamp(-2.4 * Math.sin(a), -1, 1), rot: 0.35 * Math.cos(a), front: Math.sin(a) > 0 };
+  });
+  return { x, y, behind: smooth(0, 0.5, t), over: smooth(0.75, 1.35, t), sharks };
+}
+/** One of his that is here goes for him too: in and through him and round again, as he goes down from `from` to `to` in `secs`. `n`: which of them it is. */
+export function feeds(from: Pt, to: Pt, secs: number, n: number): readonly (Pt & { readonly at: number; readonly secs: number; readonly f: number; readonly rot: number })[] {
+  const bout = 0.34;
+  return Array.from({ length: Math.ceil(EATS / bout) }, (_, j) => {
+    const u = Math.min(1, ((j + 1) * bout) / secs);
+    const down = u ** 1.7;
+    const side = (j + n) % 2 === 0 ? 1 : -1;
+    // Once the cloud has shut they are round the outside of it.
+    const wide = lerp(140, 224, smooth(0.6, 1, u)) + 18 * n;
+    return { x: lerp(from.x, to.x, down) + side * wide, y: lerp(from.y, to.y, down) - 74 * smooth(0.6, 1, u) + 58 * Math.sin(2.1 * n + 1.7 * j), at: bout * j, secs: bout, f: side, rot: -side * 0.22 };
   });
 }
