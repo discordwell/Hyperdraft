@@ -120,9 +120,10 @@ export function voice(): Voice {
       // They are about to strike: she holds her breath.
       case "ends": return n > 0 ? sound.brace({ gain: -4 }) : undefined;
       case "enter": return sound.comes(whose(id));
-      // Before a boss there is nothing: its music, which the shell begins with the page, waits until it pushes in, and comes with it (asked for so, 2026-12-23).
-      case "hushed": return sound.still(0);
-      case "pushes": sound.again(); return sound.comes({ ...whose(id), gain: 2, rate: GREAT });
+      // Before a boss she holds her breath: its music, which the shell begins with the page, waits until it is there, and nothing goes on by itself; her heart beats once, low (asked for so, 2026-12-23).
+      case "hushed": sound.hold(true); return sound.still(0);
+      case "beats": return sound.once({ gain: 2, rate: 0.8 });
+      case "pushes": sound.hold(false); sound.again(); return sound.comes({ ...whose(id), gain: 2, rate: GREAT });
       case "undone": return sound.again();
       // The music goes. Her heart beats twice more; then nothing is heard, until she goes.
       case "lost": sound.blood(null); sound.open(0); sound.creeps(null); return sound.still(500);

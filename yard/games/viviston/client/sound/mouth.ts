@@ -60,6 +60,8 @@ export function say(sound: Sound, { rate = 1, step, dip = 0, ...how }: How = {})
 // Her heart, which goes on for as long as somebody says how much blood she has.
 
 let share: number | null = null;
+/** Nothing goes on by itself: a boss is about to come. */
+let held = false;
 /** What her open wounds take each turn, those with a hand on them not counted. */
 let leaks = 0;
 let beating: ReturnType<typeof setTimeout> | undefined;
@@ -67,7 +69,7 @@ let beating: ReturnType<typeof setTimeout> | undefined;
 const away = (times: number): number => -Math.min(9, times * 0.45);
 let beats = 0;
 function beat(): void {
-  if (share === null) return;
+  if (share === null || held) return;
   // Full, it is every four seconds and hardly there. Nearly empty, it is all there is.
   const low = (1 - share) ** 1.6, far = away(beats++);
   say("heart", { gain: mix(-11, 1, low) + far, rate: mix(0.94, 1.1, low) });
@@ -85,7 +87,7 @@ let near: number | null = null;
 let creeping: ReturnType<typeof setTimeout> | undefined;
 let pulses = 0;
 function creep(): void {
-  if (near === null) return;
+  if (near === null || held) return;
   say("creeps", { gain: mix(-10, 0, near) + away(pulses++), rate: mix(0.9, 1.12, near) });
   creeping = setTimeout(creep, mix(4600, 1500, near) * (0.96 + Math.random() * 0.08));
 }
@@ -121,6 +123,14 @@ export const sound = {
   },
   /** One beat of her heart, and none after it but those that are asked for. */
   beat: (how?: How): void => { sound.blood(null); sound.open(0); say("heart", how); },
+  /** One beat, whatever goes on by itself. */
+  once: (how?: How): void => say("heart", how),
+  /** She holds her breath: until it is told false, neither her heart nor what creeps is heard by itself. Then they take a moment (asked for so, 2026-12-23). */
+  hold(on: boolean): void {
+    if (held === on) return;
+    held = on; clearTimeout(beating); clearTimeout(creeping);
+    if (!on) { beating = setTimeout(beat, 900); creeping = setTimeout(creep, 900); }
+  },
   breath: (how?: How): void => say("breath", how),
   groan: (how?: How): void => say("groan", how),
   // Her hands.
