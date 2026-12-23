@@ -25,7 +25,8 @@ import client from "../index.tsx";
 import { PhoneFight, nameInSight, phoneLayoutFor, skateAt, tapPick } from "../phone/fight.tsx";
 import { CARD_W_LEAST, INTENT_ROOM, perchOf, phoneCard, phoneHandRow, phoneLayoutOf, phonePerchOf } from "../phone/table.ts";
 import type { Shape } from "../shape.tsx";
-import { CONTROL, DRAWN_SHARE, FORMS_LAID, KINDS, mechOf, pageObs } from "../shape.tsx";
+import { CONTROL, DRAWN_SHARE, FIG, FORMS_LAID, KINDS, mechOf, pageObs } from "../shape.tsx";
+import { asksFor } from "../table.tsx";
 import { handUid, lay } from "./pack.tsx";
 
 function phoneBox(w: number, h: number): DesignBox {
@@ -88,21 +89,21 @@ const lineOf = (state: GameState) => {
 // ---- the verifier's finding 7: removing the counter passed every client test (LN615) -----------------------------------
 
 describe("the counter of the next debt (LN615)", () => {
-  it("draws how many more to land for the next debt under the bar on a desk, and on each kind a phone's line holds", () => {
+  it("draws how many more to land for the next debt on him who collects it, on a desk and on a phone", () => {
     const s = frame("line-counter");
     const line = lineOf(s);
     expect(line.counter, "the frame's line counts toward a debt").not.toBeNull();
-    const d = fightMarkup(s, Fight, desk).html;
-    const counter = tagsWith(d, "data-counter");
-    expect(counter).toHaveLength(1);
-    expect(textAt(d, counter[0]!.at, "span").replace(/\s+/g, " ")).toBe(line.counter!.replace(/\s+/g, " "));
-    const p = fightMarkup(s, PhoneFight, phoneBox(844, 390)).html;
-    const missing = KINDS.filter((k) => line.missing[k] > 0);
-    expect(missing.length).toBeGreaterThan(0);
-    for (const k of missing) {
-      const cell = tagsWith(p, "data-bar-kind").find((t) => t.value === k)!;
-      expect(cell.tag, k).toContain(` data-missing="${line.missing[k]}"`);
-      expect(textAt(p, cell.at, "span"), k).toContain(`+${line.missing[k]}`);
+    expect(line.asks, "the Bailiff who collects it stands here").not.toBeNull();
+    const asked = asksFor(line);
+    expect(asked.length).toBeGreaterThan(0);
+    for (const html of [fightMarkup(s, Fight, desk).html, fightMarkup(s, PhoneFight, phoneBox(844, 390)).html]) {
+      const chips = tagsWith(html, "data-status-of").filter((t) => t.value === FIG.foe(line.asks!));
+      for (const { glyph, n } of asked) {
+        const chip = chips.find((t) => t.tag.includes(`data-status="${glyph}"`));
+        expect(chip, glyph).toBeDefined();
+        expect(textAt(html, chip!.at, "span")).toBe(String(n));
+        expect(chip!.tag).toContain(line.counter!);
+      }
     }
   });
 });

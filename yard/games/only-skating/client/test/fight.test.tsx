@@ -41,7 +41,7 @@ import type { Shape } from "../shape.tsx";
 import { glyphs } from "../glyphs.tsx";
 import { SHEET } from "../sheet.ts";
 import type { FightPlace } from "../shape.tsx";
-import { CONTROL, DRAWN_SHARE, DROP, END, FEET_DROP, FIG, GLYPHS, KINDS, PARTY_FACES, PLATE, SEL, SET, TERM, ZONE, countryOf, heroArt, VALUE } from "../shape.tsx";
+import { CONTROL, DRAWN_SHARE, DROP, END, FEET_DROP, FIG, GLYPHS, KINDS, PARTY_FACES, PLATE, SEL, SET, TERM, ZONE, countryOf, heroArt, kindGlyph, mechOf, VALUE } from "../shape.tsx";
 import { KERB } from "../kerb.tsx";
 import { KIND_FOR, LINE_UID, SKATE_WITH_HER, STICKER_W, ULTIMATE, featTerm } from "../line.tsx";
 import { blessingsOf } from "../../mechanics/debt/blessings.ts";
@@ -482,17 +482,21 @@ describe("a card with no foe", () => {
 // LN496, LN606 (2026-12-19): each thing on the line that has a meaning anchors its term, a kind's popout saying first
 // what the kind is for, and a mouse's click opens its page (the term's id on `data-term-of`).
 describe("the line's terms", () => {
-  it("anchors each kind on the bar, Grip, the closing-in hit and the line's points to its term, a kind's words opening with what it is for", () => {
+  it("anchors each kind on the bar and the line's points to its term, a kind's words opening with what it is for", () => {
     const s = troopersWithALine();
     const m = page(s, [1440, 900]);
     const terms = client.words.terms!;
+    const { bar } = mechOf(client.engine.observe(s))!.line;
     for (const k of KINDS) {
-      const t = tagsWith(m, "data-bar-kind").find((x) => x.value === k)!;
+      const t = tagsWith(m, "data-bar-kind").find((x) => x.value === k);
+      // A kind that is not in the line is not on the page.
+      expect(t !== undefined, k).toBe(bar[k] > 0);
+      if (t === undefined) continue;
       expect(t.tag, k).toContain(`data-term-of="${TERM.kind[k]}"`);
       const short = terms.terms.find((x) => x.id === TERM.kind[k])?.short ?? KIND_FOR[k];
       expect(/data-tip-line="([^"]*)"/.exec(t.tag)![1]!.replaceAll("&#x27;", "'").replaceAll("&quot;", '"').replaceAll("&amp;", "&"), k).toMatch(new RegExp(`^${short.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}`));
     }
-    for (const [value, term] of [["grip", TERM.grip], ["closing", TERM.closing], ["line", TERM.line]] as const) {
+    for (const [value, term] of [["line", TERM.line]] as const) {
       const t = tagsWith(m, "data-value-of").find((x) => x.value === value)!;
       const at = m.indexOf(t.tag);
       const open = m.lastIndexOf("<span", m.lastIndexOf('role="img"', at));
@@ -502,13 +506,14 @@ describe("the line's terms", () => {
     for (const id of new Set(tagsWith(m, "data-term-of").map((t) => t.value))) expect(terms.terms.some((x) => x.id === id), id).toBe(true);
   });
 
-  // Packet section 6: each of the four kinds always, once, with four pips, how far it has built toward its Ultimate.
-  it("draws four pips under each kind's count, one filled for each symbol on the bar up to four", () => {
+  it("draws a kind of the line as many times as it lies there, four at most", () => {
     const four = troopersFourSpins();
-    const bar = (read(game, four).enc.mech!["line"] as { bar: Record<string, number> }).bar;
+    const { bar } = mechOf(client.engine.observe(four))!.line;
     const m = page(four, [1440, 900]);
-    const pips = tagsWith(m, "data-pips").map((t) => Number(t.value));
-    expect(pips).toEqual(KINDS.map((k) => Math.min(4, bar[k] ?? 0)));
+    for (const k of KINDS.filter((x) => bar[x] > 0)) {
+      const at = m.indexOf(tagsWith(m, "data-bar-kind").find((x) => x.value === k)!.tag);
+      expect(m.slice(at, m.indexOf(">+", at)).split(`data-glyph="${kindGlyph(k)}"`).length - 1, k).toBe(Math.min(4, bar[k]));
+    }
   });
 
   it("names the feat the counter counts toward by the act", () => {

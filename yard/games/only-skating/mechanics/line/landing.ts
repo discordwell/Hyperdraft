@@ -92,8 +92,10 @@ export function tallyOf(es: EncSim, s: LineState, whole: readonly TimesPart[], l
   let plain = 0;
   return s.cards.map((c, i) => {
     for (const k of KINDS) bar[k] += puts[i]![k];
-    if (c.plain) plain += c.points;
-    else tricks += c.points * line.times(c);
+    if (c.plain) {
+      plain += c.points - (c.into ?? 0);
+      tricks += c.into ?? 0;
+    } else tricks += c.points * line.times(c);
     const last = i === s.cards.length - 1;
     const read = barLanded(es, bar);
     const spins = spinsCounted(es, s, read);

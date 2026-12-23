@@ -175,7 +175,7 @@ const written = (html: string) =>
   new Map([...html.matchAll(/data-value-of="([^"]+)"[^>]*>([^<]*)<\/span>(?:<span aria-hidden="true" data-would="([^"]*)")?/g)].map((m) => [m[1]!, { is: m[2]!, would: m[3] }]));
 
 /** The numbers a card's play can change that the page writes one by one. */
-const CARD_CHANGES = (name: string): boolean => [valueField.hp(FIG.hero), VALUE.energy, VALUE.draw, VALUE.line, VALUE.linePlain, VALUE.grip, VALUE.closing, VALUE.held, VALUE.sand, VALUE.landsThing].includes(name as never) || /^(bar|lands):/.test(name);
+const CARD_CHANGES = (name: string): boolean => [valueField.hp(FIG.hero), VALUE.energy, VALUE.draw, VALUE.line, VALUE.linePlain, VALUE.grip, VALUE.held, VALUE.sand, VALUE.landsThing].includes(name as never) || /^(bar|lands):/.test(name);
 
 describe.each([
   { form: "the desk", phone: false },

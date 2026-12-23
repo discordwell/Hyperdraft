@@ -17,6 +17,7 @@ import { engine, stateOf } from "./engine.tsx";
 import { alsoFall, leavesAt, sumOf, upAt } from "./line.tsx";
 import type { N } from "./num.tsx";
 import { UNSURE } from "./num.tsx";
+import type { TimesPart } from "../mechanics/types.ts";
 import type { End, Kind, Model, SkateObs } from "./shape.tsx";
 import { DROP, mechOf, pageObs } from "./shape.tsx";
 import { wouldDo } from "./spot-board.tsx";
@@ -56,7 +57,7 @@ export type Numbers = {
   readonly draw: N;
   /** What each card of the hand costs, by uid. */
   readonly costs: Readonly<Record<string, Maybe<number | null>>>;
-  readonly line: { readonly points: N; readonly times: N; readonly plain: N; readonly bar: Readonly<Record<Kind, N>>; readonly missing: Readonly<Record<Kind, N>>; readonly grip: N; readonly closing: N; readonly held: N; readonly sand: N; readonly counter: string | null };
+  readonly line: { readonly points: N; readonly times: N; readonly plain: N; readonly parts: Maybe<readonly TimesPart[]>; readonly bar: Readonly<Record<Kind, N>>; readonly grip: N; readonly held: N; readonly sand: N };
   readonly spot: { readonly state: string; readonly does: Maybe<boolean>; readonly asks: readonly Maybe<boolean>[]; readonly note: string | null; readonly noteBad: Maybe<boolean> } | null;
   /** Those who stand against her, by uid: the health each has, and whether a landing on him puts him down for good. */
   readonly foes: Readonly<Record<string, Maybe<{ readonly hp: N; readonly goesDown: Maybe<boolean> }>>>;
@@ -81,7 +82,7 @@ export function numbersOf(o: SkateObs): Numbers | null {
     block: o.screen.block,
     draw: o.screen.unseenCount,
     costs: Object.fromEntries(o.screen.hand.map((c) => [c.uid, c.cost])),
-    line: { ...sumOf(v), bar: { ...v.bar }, missing: { ...v.missing }, grip: v.grip, closing: v.closing.next, held: v.held, sand: v.marks.sand, counter: v.counter },
+    line: { ...sumOf(v), parts: v.times.parts, bar: { ...v.bar }, grip: v.grip, held: v.held, sand: v.marks.sand },
     spot: trick === null ? null : { state: trick.state, does: wouldDo(o.turn, trick), asks: trick.asks.map((a) => a.has), note: trick.note, noteBad: trick.noteBad },
     foes: Object.fromEntries(o.screen.enemies.map((e) => [e.uid, { hp: e.hp, goesDown: ends.some(([, x]) => x.foe === (e.uid as number) && x.down === true) }])),
     ends: Object.fromEntries(ends),

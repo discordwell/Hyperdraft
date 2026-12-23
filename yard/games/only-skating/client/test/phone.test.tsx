@@ -347,12 +347,12 @@ describe("every page of a run on a phone", () => {
     }
   });
 
-  it("draws the line on a phone with each kind it has or a debt asks for, a tap's size", () => {
+  it("draws the line on a phone with each kind it has, a tap's size", () => {
     const f = frames.find((x) => x.id === "line-counter")!;
     const { html, store } = phoneMarkup(f.save as GameState, [844, 390], null);
     const line = mechOf(pageObs(store.getSnapshot().model)!)!.line;
     expect(html).toContain('data-control="line"');
-    for (const k of KINDS) expect(drawn(html, { "data-bar-kind": k }), k).toBe(line.bar[k] > 0 || line.missing[k] > 0);
+    for (const k of KINDS) expect(drawn(html, { "data-bar-kind": k }), k).toBe(line.bar[k] > 0);
     // Each count of the line is a tap wide and high (its box, phone/line.tsx `cellLook`).
     const cells = [...html.matchAll(/<span[^>]*data-bar-kind="[a-z]+"[^>]*>/g)].map((m) => m[0]);
     for (const c of cells) {

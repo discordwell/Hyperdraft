@@ -518,7 +518,6 @@ export const VALUE = {
   linePlain: "line:plain",
   bar: (k: Kind): string => `bar:${k}`,
   grip: "grip",
-  closing: "closing",
   held: "held",
   sand: "sand",
   debts: "debts",

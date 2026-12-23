@@ -709,7 +709,7 @@ export function cardGlyph(c: Pick<CardFaceView, "type" | "card">): GlyphName {
 
 /**
  * What a card gives as icons, for a face too small for its words (the shell's `CardFace.marks`; mechanics/line/glance.ts):
- * on the first row what it puts on the line, as the line's own sticker of it reads; under it its Block, its cards and
+ * on the first row what it puts on the line, as the line's own sticker of it reads, a plain card's number alone; under it its Block, its cards and
  * its energy, and "…" where there is more to it than these say. Its points are the ones its words say.
  */
 export function cardMarks(c: Pick<CardFaceView, "type" | "card" | "tier"> & { readonly text?: string }, her?: Her, uid?: number): readonly (readonly CardMark[])[] {
@@ -717,7 +717,7 @@ export function cardMarks(c: Pick<CardFaceView, "type" | "card" | "tier"> & { re
   if (def === undefined) return [[{ glyph: cardGlyph(c) }]];
   const g = glanceOf(game, def, c.tier, her, uid);
   const kinds = g.line?.symbols ?? [];
-  const points = pointsSaid(c.text ?? "") ?? g.line?.points ?? 0;
+  const points = pointsSaid(c.text ?? "")?.n ?? g.line?.points ?? 0;
   // Past four symbols, as many of each kind: each kind once and how many times ("Say Your Prayers+", eight).
   const each = [...new Set(kinds)];
   const times = kinds.length / Math.max(1, each.length);
@@ -727,7 +727,7 @@ export function cardMarks(c: Pick<CardFaceView, "type" | "card" | "tier"> & { re
     const n = kinds.filter((x) => x === k).length;
     return n > 2 ? [{ glyph: kindGlyph(k) }, { text: `×${n}` }] : Array.from({ length: n }, () => ({ glyph: kindGlyph(k) }));
   };
-  const icons: CardMark[] = many ? [...each.map((k) => ({ glyph: kindGlyph(k) })), { text: `×${times}` }] : kinds.length > 0 ? each.flatMap(counted) : g.line !== null ? [{ glyph: "plain" }] : c.type === "habit" || c.type === "junk" ? [{ glyph: cardGlyph(c) }] : [];
+  const icons: CardMark[] = many ? [...each.map((k) => ({ glyph: kindGlyph(k) })), { text: `×${times}` }] : kinds.length > 0 ? each.flatMap(counted) : g.line !== null ? (points > 0 ? [] : [{ glyph: "plain" }]) : c.type === "habit" || c.type === "junk" ? [{ glyph: cardGlyph(c) }] : [];
   const line = [...icons, ...(g.line !== null && points > 0 ? [{ text: `+${points}` }] : [])];
   const some = (glyph: GlyphName, n: number): CardMark[] => (n > 0 ? [{ glyph, text: String(n) }] : []);
   const rows = [line, [...some("guard", g.block), ...some("draw", g.draw), ...some("energy", g.energy)]].filter((row) => row.length > 0);
@@ -759,13 +759,15 @@ export function faceKind(c: Pick<CardFaceView, "type" | "card">): string {
  */
 export const faceOf = (c: Parameters<FaceOf>[0], uid: number = c.uid ?? 0, her?: Her): ReturnType<FaceOf> => {
   const { word, plus } = c.tierMark;
-  const signs = signsPinned(symbolsOf(c, her, uid), c.text);
+  const own = pointsSaid(c.text);
+  const signs = signsPinned(symbolsOf(c, her, uid), c.text, own);
   const face = {
     uid,
     id: c.card as string,
     tier: c.tier,
     title: word !== null ? cardLabel(c) : `${c.name}${"+".repeat(Math.max(0, plus - 1))}`,
-    text: c.text,
+    // Its own points are the number on its name's strip (signs.tsx), and its rule is the rest of its words.
+    text: own?.rest ?? c.text,
     kind: faceKind(c),
     rarity: c.rarity,
     art: look.cardArt(c.card as string),
@@ -894,7 +896,18 @@ export const collectsFor = (god: Kind): string => `This Bailiff collects your de
 /** Whether foe `uid` has a second part to come, so its empty bar is not its end. */
 export const risesAgain = (mech: FightMech | null, uid: number): boolean => mech?.line.management.getsUp.some((x) => x.uid === uid) ?? false;
 
-/** What a foe holds of hers, as chips under its plate: a trick seized from her discard pile, a trick of her line in its frame, and a Bailiff's god's mark (not on a phone: `foePlate`). */
+/**
+ * The tricks a debt still asks for, by the sign and how many: of one kind, of each kind it is short of, or of any other
+ * kind where she may choose. On him who collects it, whose chip's words say the rest.
+ */
+export function asksFor(v: Pick<LineView, "bar" | "missing">): readonly { readonly glyph: GlyphName; readonly n: number }[] {
+  const wanted = KINDS.filter((k) => v.missing[k] > 0);
+  const free = KINDS.filter((k) => v.bar[k] === 0).length;
+  if (wanted.length > 0 && free > wanted.length && wanted.every((k) => v.missing[k] === 1 && v.bar[k] === 0)) return [{ glyph: "otherkind", n: wanted.length }];
+  return wanted.map((k) => ({ glyph: kindGlyph(k), n: v.missing[k] }));
+}
+
+/** What a foe holds of hers, as chips under its plate: a trick seized from her discard pile, a trick of her line in its frame, a Bailiff's god's mark (not on a phone: `foePlate`), and what the debt he collects still asks. */
 function holdsChips(e: EnemyView, seized: readonly Seized[], mech: FightMech | null, phone = false): StatusChip[] {
   const framed = (mech?.line.cards ?? []).filter((c) => c.framed === (e.uid as number));
   const held = seized.filter((x) => x.by === (e.uid as number));
@@ -912,6 +925,8 @@ function holdsChips(e: EnemyView, seized: readonly Seized[], mech: FightMech | n
     ...(lifted === 0 ? [] : [{ glyph: "shorthanded", n: lifted, tip: `Took ${lifted === 1 ? "a card" : `${lifted} cards`} of this turn's hand.` }]),
     ...(framed.length === 0 ? [] : [{ glyph: "framed", n: framed.length, tip: `Has ${framed.map((c) => `${c.name} (${c.points})`).join(", ")} in a frame. Land on it, or beat it, and ${framed.length === 1 ? "it counts" : "they count"}.` }]),
     ...(god === null ? [] : [{ glyph: godGlyph(god), n: 1, shown: "none" as const, tip: collectsFor(god) }]),
+    // What the debt he collects still asks of the line she has.
+    ...(mech === null || mech.line.asks !== (e.uid as number) || mech.line.counter === null ? [] : asksFor(mech.line).map(({ glyph, n }) => ({ glyph, n, title: "The debt he collects", tip: `${mech.line.counter!}.` }))),
   ];
 }
 

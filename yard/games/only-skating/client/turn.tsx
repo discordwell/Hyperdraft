@@ -24,6 +24,7 @@ import { KINDS, LINE, LINE_EV } from "../mechanics/types.ts";
 import { rowOf } from "../mechanics/line/spots.ts";
 import type { End, FightMech, Gods, GodsOf, LineTurn, Seized, TurnOf, Took, UpgradesOf } from "./shape.tsx";
 import { mechOf, planHides, readEnd } from "./shape.tsx";
+import { fixedFrom } from "./signs.tsx";
 import { faceOf, viewOfFace } from "./table.tsx";
 
 /** What one end's step did. */
@@ -308,5 +309,6 @@ export const upgradesOf: UpgradesOf = (card) => {
 export function upgradeFaces(face: CardFace): readonly CardFace[] | null {
   const view = viewOfFace(face);
   if (view === undefined) return null;
-  return upgradesOf(view).map((f, i) => faceOf(f, -1 - i));
+  const ups = upgradesOf(view).map((f, i) => faceOf(f, -1 - i));
+  return ups.map((f, i) => fixedFrom(ups[i - 1] ?? face, f));
 }

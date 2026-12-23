@@ -17,7 +17,7 @@ import { SCREEN_SEED, actionDef, andList, capitalize, cardLabel, cloneState, def
 import { gods } from "../../bible/story.ts";
 import { counterWords, settle } from "../feats.ts";
 import type { Settlement } from "../feats.ts";
-import { featsInput, lineOf } from "../state.ts";
+import { debtOf, featsInput, lineOf } from "../state.ts";
 import type { Bar, BarRead, Blow, EndPrice, GodTrick, Kind, LandPrice, Landing, LineState, LineView, Lot, SpotMoved, ThingPrice } from "../types.ts";
 import { KINDS, LINE, LINE_EV, emptyBar, leadOf, payloadText, unpackBar } from "../types.ts";
 import { away, awayWords } from "../debt/away.ts";
@@ -81,12 +81,12 @@ const settlementNow = (es: EncSim, s: LineState): { readonly settled: Settlement
  * The counter under the bar and its outlines (promise 22), from `feats.ts` `settle` on `state.ts` `featsInput`; with nothing
  * left to count, that the feat the bar holds pays nobody while his Bailiff is away (`debt/away.ts`). No outlines then.
  */
-export function counterOf(es: EncSim, s: LineState): { readonly words: string | null; readonly missing: Bar } {
+export function counterOf(es: EncSim, s: LineState): { readonly words: string | null; readonly missing: Bar; readonly by: number | null } {
   const { settled, owed } = settlementNow(es, s);
   const words = counterWords(settled, owed);
-  if (words !== null) return { words, missing: { ...settled.missing } };
+  if (words !== null) return { words, missing: { ...settled.missing }, by: debtOf(es)?.standing.find((b) => b.debt === settled.asks)?.uid ?? null };
   const unpaid = away(es, barLanded(es, s.bar))[0];
-  return { words: unpaid === undefined ? null : awayWords(unpaid.god), missing: emptyBar() };
+  return { words: unpaid === undefined ? null : awayWords(unpaid.god), missing: emptyBar(), by: null };
 }
 
 // ---- the Land button (2.3, promise 3) -------------------------------------------------------------------------------------
@@ -449,7 +449,7 @@ export function lineObserve(es: EncSim, s: LineState): Json {
   const [waits, beats] = [holdsFor(es, s), stampOf(es, s)];
   const ride = ridePrice(es, s);
   const view: LineView = {
-    cards: s.cards.map((x) => ({ uid: x.uid, name: cardName(es, x.uid), points: line.framed.has(x) ? x.points : x.points * line.times(x), plain: x.plain, ...(line.framed.has(x) ? { framed: x.framed! } : {}), ...(x.share === undefined ? {} : { stale: x.share }) })),
+    cards: s.cards.map((x) => ({ uid: x.uid, name: cardName(es, x.uid), points: line.framed.has(x) ? x.points : x.points * line.times(x), plain: x.plain, ...((x.into ?? 0) > 0 ? { into: x.into! } : {}), ...(line.framed.has(x) ? { framed: x.framed! } : {}), ...(x.share === undefined ? {} : { stale: x.share }) })),
     points: { tricks: line.tricks, plain: line.plain },
     times: { n: timesOf(parts), parts },
     bar: { ...s.bar },
@@ -476,6 +476,7 @@ export function lineObserve(es: EncSim, s: LineState): Json {
     skate: skate === null ? null : payloadText({ t: "skate", foe: skate as number }),
     counter: counter.words,
     missing: counter.missing,
+    asks: counter.by,
     notches: s.notches,
     company: { meals: s.company.meals.map((m) => ({ name: m.card === null ? null : (es.game.content.cards[m.card as CardId]?.name ?? null), bar: m.bar })), feeds, goes: feeds && mealGoes(es, s), before: s.company.before, stamped: s.company.stamped, fresh: s.company.fresh ?? [], waits: waits === null ? null : { ...waits, name: cardName(es, waits.uid), full: waitedAll(es, waits) }, takes: takesNow(es, s) },
     grows: growing(es, ride.nextBlow),
@@ -547,7 +548,7 @@ export function lineTell(ev: MechEvent, words: Words): string | null {
   if (ev.by !== LINE) return null;
   switch (ev.ev) {
     case LINE_EV.trick:
-      return `+${ev.n} to the line.`;
+      return `+${ev.n} points.`;
     case LINE_EV.landed: {
       const bar = barWords(unpackBar(ev.n));
       return bar === "" ? "You land the line." : `You land the line with ${bar}.`;

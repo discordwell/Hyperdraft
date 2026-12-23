@@ -55,6 +55,8 @@ export type Settlement = {
   readonly missing: Bar;
   readonly short: number;
   readonly kind: Kind | null;
+  /** The debt that is short of them, by id; null where nothing is. */
+  readonly asks: number | null;
 };
 
 /**
@@ -268,7 +270,8 @@ export function settle(i: SettleIn): Settlement {
   const short = next === null ? 0 : next.short;
   const one = kindsOn(missing);
   const kind = short > 0 && short <= COUNTER_REACH && one.length === 1 && onlyKind(i.bar, places, letGo.length + 1, short, one[0]!, first) ? one[0]! : null;
-  return { letGo, seen, refused, missing, short, kind };
+  const asks = short === 0 ? null : (i.debts[next!.at.find((at) => !(paid?.at ?? []).includes(at)) ?? next!.at[0]!]?.id ?? null);
+  return { letGo, seen, refused, missing, short, kind, asks };
 }
 
 // ---- the counter's words -------------------------------------------------------------------------------------------

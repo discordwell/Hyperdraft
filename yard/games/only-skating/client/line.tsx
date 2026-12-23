@@ -50,8 +50,9 @@ import { part } from "../content/keys.ts";
 import { story } from "../bible/story.ts";
 import { staleLine } from "../mechanics/line/stale.ts";
 import { GOD_TRICK_NAME, KIND_WORD } from "../mechanics/line/words.ts";
-import type { Lot, SpotArrival } from "../mechanics/types.ts";
+import type { Lot, SpotArrival, TimesPart } from "../mechanics/types.ts";
 import { GOD_TRICK_OF } from "../mechanics/types.ts";
+import type { KindPart } from "./sum.tsx";
 import { SumParts, figure, partsSaid, said, whole, wholeFigure } from "./sum.tsx";
 import { FRAMED_EDGE, KIND_INK } from "./skin.tsx";
 import type { Aside, N, Takes, Worse } from "./num.tsx";
@@ -179,9 +180,6 @@ export function landingAt(ends: ReadonlyMap<number, End>, target: string | null)
   return foe === null ? undefined : ends.get(foe);
 }
 
-/** The line's points: its tricks' and its plain cards'. */
-export const pointsOf = (v: Pick<LineView, "points">): number => v.points.tricks + v.points.plain;
-
 /** What the line is drawn as while it is dragged: a taped cut-out of it, its points and its bar. */
 export function lineFace(line: LineView): CardFace {
   const bar = KINDS.filter((k) => line.bar[k] > 0).map((k) => `${line.bar[k]} ${line.bar[k] === 1 ? KIND_NAME[k].one : KIND_NAME[k].many}`);
@@ -192,16 +190,13 @@ export function lineFace(line: LineView): CardFace {
  * A small number with its glyph, with the tooltip that says it, anchoring its term where it has one (`useTermTip`; the
  * line `lead` opens with, given the term's short). `valueOf` names the field the facts' truth gives.
  */
-function Count(props: { /** The colour of what a card looked at would make it (`wayInk`). */ readonly ink: string; readonly glyph: GlyphName; readonly n: number | string; /** How it comes to a new number: down onto its place, as each count of the row does. */ readonly takes?: Takes; /** What a card looked at would make it, as the page writes it, and where the old one goes. */ readonly would?: string | undefined; readonly by?: Aside; readonly valueOf?: string; readonly title: string; readonly line: string; readonly term?: string | null; readonly lead?: (short: string | null) => string; readonly style?: CSSProperties | undefined; readonly children?: ReactNode; readonly attrs?: Readonly<Record<string, string>> }) {
+function Count(props: { /** The colour of what a card looked at would make it (`wayInk`). */ readonly ink: string; readonly glyph: GlyphName; readonly n: number | string; /** What a card looked at would make it, as the page writes it. */ readonly would?: string | undefined; readonly valueOf?: string; readonly title: string; readonly line: string; readonly term?: string | null; readonly lead?: (short: string | null) => string; readonly style?: CSSProperties | undefined; readonly children?: ReactNode; readonly attrs?: Readonly<Record<string, string>> }) {
   const { tip, attrs } = useTermTip(props.term ?? null, (t) => ({ title: props.title, line: props.lead === undefined ? props.line : `${props.lead(t?.short ?? null)} ${props.line}`.trim() }));
   const now = typeof props.n === "number" ? figure(props.n) : props.n;
-  const by = props.by ?? OVER;
-  const gives = by.to === "left" && props.would !== undefined && props.would !== now;
   return (
     <span {...tip} {...attrs} {...props.attrs} role="img" aria-label={`${props.title}: ${props.n}`} className="display" style={{ display: "inline-flex", alignItems: "center", gap: 3, fontSize: "var(--fs-lg)", lineHeight: 1, flex: "none", ...props.style }}>
-      {/* The sign makes room for what the number was. */}
-      <Glyph name={props.glyph} size={20} style={gives ? { opacity: 0 } : {}} />
-      <Num now={now} would={props.would} by={by} takes={props.takes ?? COUNTS} ink={props.ink} holds={by.to === "left"} attrs={{ "data-value-of": typeof props.n === "number" && !wholeFigure(props.n) ? undefined : props.valueOf }} />
+      <Glyph name={props.glyph} size={20} />
+      <Num now={now} would={props.would} by={OVER} takes={COUNTS} ink={props.ink} attrs={{ "data-value-of": typeof props.n === "number" && !wholeFigure(props.n) ? undefined : props.valueOf }} />
       {props.children}
     </span>
   );
@@ -213,9 +208,8 @@ export const RUNS_UP: Takes = { roll: PACE.flip };
 /** How long after a card is there the multiplier and its kind are with it, ms at Normal. */
 const THEN_THE_KIND = 60;
 export const TIMES: Takes = { after: THEN_THE_KIND, slam: 1.35, fresh: 1.35 };
-/** Where a number of the strip steps aside to as a card is looked at: the points to where their sign stands, any other over its place. */
+/** Where a number of the strip steps aside to as a card is looked at: over its place. */
 const OVER: Aside = { to: "over", size: 0.62 };
-const BESIDE: Aside = { to: "left", size: 0.62, gap: 3 };
 /** A number after a card, as the strip writes it. */
 export const written = (n: N | undefined, sign = ""): string | undefined => (n === undefined ? undefined : n === UNSURE ? UNSURE : `${sign}${figure(n)}`);
 
@@ -299,9 +293,8 @@ const GLYPH_W = 23;
 const FIGURE_W = 12;
 /** The room "×" takes before the multiplier, and "+" before the plain cards' points. */
 const SIGN_W = 13;
-/** Between two of the row's items, and between two kinds. */
+/** Between two of the row's items. */
 const GAP = 8;
-const KIND_GAP = 6;
 
 const wide = (n: number): number => figure(n).length * FIGURE_W;
 
@@ -311,38 +304,52 @@ type Sum = ReturnType<typeof sumOf>;
  * never under `SUM_W`, so what a card looked at would add (would.ts) comes without moving what stands beside it.
  */
 const sumW = (sum: Sum): number => {
-  const parts = [GLYPH_W + figure(sum.points).length * 18, ...(sum.times === 1 ? [] : [((SIGN_W + wide(sum.times)) * timesLook(sum.times, TIMES_PX.least, TIMES_PX.most).px) / TIMES_PX.least]), ...(sum.plain > 0 ? [SIGN_W + wide(sum.plain)] : [])];
+  const at = (w: number, px: number): number => (w * px) / COUNT_PX, px = timesLook(sum.times, TIMES_PX.least, TIMES_PX.most).px;
+  const parts = [...(showsTricks(sum) ? [at(wide(sum.points), px)] : []), ...(sum.times === 1 ? [] : [at(SIGN_W + wide(sum.times), px)]), ...(sum.plain > 0 ? [6 + at(SIGN_W + wide(sum.plain), TIMES_PX.least)] : [])];
   return Math.max(SUM_W, parts.reduce((n, w) => n + w + GAP, 27 - GAP));
 };
 const SUM_W = 156;
-/** Before the points: what they were steps aside to where their sign stands, and three digits are wider than that. */
-const sumPad = (sum: Sum): number => Math.max(0, (figure(sum.points).length - 2) * 9);
+/** The size the counts are written at, which the widths of a figure and a sign are for. */
+const COUNT_PX = 20;
 
 /**
- * The room the counts a line draws now take beside its chips: the row's padding, the spot, the points with their
- * multiplier and the plain cards' once dealt, the four kinds, Grip, the closing-in hit, and what Dead Hang holds and the
- * sand where they stand. Every number has a longest form (sum.tsx `figure`), so it has a most.
+ * The room the row takes beside its chips: its padding, the spot, and the points with their multiplier and the plain
+ * cards' once dealt. Every number has a longest form (sum.tsx `figure`), so it has a most.
  */
-export function countsW(v: Pick<LineView, "bar" | "held" | "marks" | "missing" | "spot" | "times" | "points"> & Partial<Pick<LineView, "grip" | "closing">>, dealt: boolean): number {
-  const sum = sumOf(v);
-  const outlines = KINDS.reduce((n, k) => n + Math.min(3, v.missing[k]), 0);
-  const items = [
-    28 + 14 * ((v.spot.counts ? Math.min(4, v.spot.kinds.length) : 0) + (v.spot.ultimate ? 1 : 0)),
-    dealt ? sumPad(sum) + sumW(sum) : 32,
-    KINDS.reduce((n, k) => n + GLYPH_W + wide(v.bar[k]), 0) + 16 * outlines + 3 * KIND_GAP,
-    GLYPH_W + wide(v.grip ?? 0),
-    GLYPH_W + wide(v.closing?.next ?? 0),
-    ...(v.held > 0 ? [GLYPH_W + wide(v.held)] : []),
-    ...(v.marks.sand > 0 ? [GLYPH_W + SIGN_W + wide(v.marks.sand)] : []),
-  ];
+export function countsW(v: Pick<LineView, "spot" | "times" | "points">, dealt: boolean): number {
+  const items = [28 + 14 * ((v.spot.counts ? Math.min(4, v.spot.kinds.length) : 0) + (v.spot.ultimate ? 1 : 0)), dealt ? sumW(sumOf(v)) : 32];
   return 24 + items.reduce((n, w) => n + w, 0) + GAP * items.length;
 }
+/** The room of what stands past the sum: Grip while it matters, what Dead Hang holds, and the sand. */
+export const marksW = (v: Pick<LineView, "held" | "marks" | "grip">, grips: boolean): number =>
+  [...(grips ? [GLYPH_W + wide(v.grip)] : []), ...(v.held > 0 ? [GLYPH_W + wide(v.held)] : []), ...(v.marks.sand > 0 ? [GLYPH_W + SIGN_W + wide(v.marks.sand)] : [])].reduce((n, w) => n + w + GAP, 0);
 const CHIP_GAP = 4;
 const CHIP_MOST = 54;
 const CHIP_LEAST = 24;
 
+/** What of a card's points the multiplier works on, and what goes on after it. */
+export const splitOf = (t: Pick<LineChip, "points" | "plain" | "into">): { readonly line: number; readonly after: number } => {
+  const line = t.plain ? (t.into ?? 0) : t.points;
+  return { line, after: t.points - line };
+};
+/** What a card of the line adds, in words: "+4 to the line", "+6 damage". */
+export const addsWords = (t: Pick<LineChip, "points" | "plain" | "into">): string => {
+  const { line, after } = splitOf(t);
+  return [...(line > 0 || after === 0 ? [`+${line} to the line`] : []), ...(after > 0 ? [`+${after} damage`] : [])].join(" and ");
+};
+/** The same as it is written on a sticker: what the multiplier takes in its gold, what goes on after it in bone. */
+function Adds(props: { readonly line: number; readonly after: number }) {
+  return (
+    <span style={{ whiteSpace: "nowrap" }}>
+      {(props.line > 0 || props.after === 0) && <span style={{ color: "var(--game-spin)" }}>+{figure(props.line)}</span>}
+      {props.after > 0 && <span style={{ color: "var(--game-bone)" }}>+{figure(props.after)}</span>}
+    </span>
+  );
+}
+const addsText = (s: { readonly line: number; readonly after: number }): string => `${s.line > 0 || s.after === 0 ? `+${figure(s.line)}` : ""}${s.after > 0 ? `+${figure(s.after)}` : ""}`;
+
 /** One card of the line as its chip draws it: its uid, name, points, whether it is plain, the kind its card is filed under, what it does from the line (`says`), and who has it in a frame (`framed`). */
-export type LineChip = { readonly uid: number; readonly name: string; readonly points: number; readonly plain: boolean; readonly kind: Kind | null; /** Its picture. */ readonly art?: string | null; readonly says?: string; readonly framed?: string; /** How much of itself it counts for, where that is less than the whole. */ readonly stale?: number };
+export type LineChip = { readonly uid: number; readonly name: string; readonly points: number; readonly plain: boolean; /** A plain card: how many of its points the multiplier works on, where it does on any. */ readonly into?: number; readonly kind: Kind | null; /** Its picture. */ readonly art?: string | null; readonly says?: string; readonly framed?: string; /** How much of itself it counts for, where that is less than the whole. */ readonly stale?: number };
 
 /**
  * The cards drawn as chips in `room` px, oldest first, and the newest the row has no room for, drawn as one chip with
@@ -359,9 +366,23 @@ export function chipsIn(room: number, cards: readonly LineChip[]): { readonly sh
   return { shown: { cards: cards.slice(0, k), w: CHIP_LEAST }, more: cards.slice(k) };
 }
 
+/** A card of the line is this wide at the least where five or fewer lie there: its sign and its number beside each other. */
+const CHIP_READS = 34;
+/**
+ * The row along the iron from `from` on: its width, and its cards as they fit (`chipsIn`). The sum stands still at `to`,
+ * the end of her part of the iron, and what else is counted comes after it. A sum grown past the room beside a few cards
+ * goes on over the foes' part, up to `most`.
+ */
+export function rowIn(at: { readonly from: number; readonly to: number; readonly most: number }, sums: number, marks: number, cards: readonly LineChip[]): { readonly w: number } & ReturnType<typeof chipsIn> {
+  const w = Math.min(at.most - at.from, Math.max(at.to - at.from, sums + Math.min(cards.length, 5) * (CHIP_READS + CHIP_GAP)) + marks);
+  return { w, ...chipsIn(Math.max(CHIP_LEAST, w - sums - marks), cards) };
+}
+
+/** What all these cards add together. */
+const allOf = (cards: readonly LineChip[]): ReturnType<typeof splitOf> => cards.map(splitOf).reduce((a, b) => ({ line: a.line + b.line, after: a.after + b.after }), { line: 0, after: 0 });
 /** The more chip's width: "+N" of the cards it stands for, in the display face at the chip's size, with its padding. */
 export function moreChipW(cards: readonly LineChip[]): number {
-  const text = `+${figure(cards.reduce((n, t) => n + t.points, 0))}`;
+  const text = addsText(allOf(cards));
   return Math.max(MORE_LEAST, Math.ceil(text.length * MORE_CHAR) + MORE_PAD);
 }
 /** The more chip's least width, its padding either side together, and a digit's width at its size (the display face's widest, Arial's 0.56 em at 18 px). */
@@ -373,36 +394,35 @@ const CHIP = { display: "inline-flex", alignItems: "center", justifyContent: "ce
 
 /** The newest cards the row has no room for, as one dashed chip: their points together, their names behind the hover. */
 function MoreChip(props: { readonly cards: readonly LineChip[] }) {
-  const adds = props.cards.reduce((n, t) => n + t.points, 0);
-  const tip = useTip({ title: `${props.cards.length} more cards`, line: `${props.cards.map((t) => t.name).join(", ")}. Together they add ${whole(adds)}.` });
+  const all = allOf(props.cards), adds = addsWords({ points: all.line + all.after, plain: true, into: all.line });
+  const tip = useTip({ title: `${props.cards.length} more cards`, line: `${props.cards.map((t) => t.name).join(", ")}. Together: ${adds}.` });
   return (
-    <span {...tip} role="img" aria-label={`${props.cards.length} more cards, +${adds}`} className="display" style={{ ...CHIP, width: moreChipW(props.cards), minWidth: 0, boxSizing: "border-box", padding: "0 4px", border: "var(--stroke-hair) dashed var(--chip-frame)" }}>
-      +{figure(adds)}
+    <span {...tip} role="img" aria-label={`${props.cards.length} more cards, ${adds}`} className="display" style={{ ...CHIP, width: moreChipW(props.cards), minWidth: 0, boxSizing: "border-box", padding: "0 4px", border: "var(--stroke-hair) dashed var(--chip-frame)" }}>
+      <Adds {...all} />
     </span>
   );
 }
 
 /**
  * The line's sum as it is written, "4 ×1.58 +10": the multiplier raises the tricks' points alone, so the plain cards'
- * stand after it. With no multiplier it is one number.
+ * stand after it, and are never written into them, multiplied or not.
  */
-export function sumOf(v: Pick<LineView, "times" | "points">): { readonly points: number; readonly times: number; readonly plain: number } {
-  const times = v.times.n;
-  return times === 1 ? { points: pointsOf(v), times, plain: 0 } : { points: v.points.tricks, times, plain: v.points.plain };
-}
+export const sumOf = (v: Pick<LineView, "times" | "points">): { readonly points: number; readonly times: number; readonly plain: number } => ({ points: v.points.tricks, times: v.times.n, plain: v.points.plain });
+/** Whether the points the multiplier works on are written: not in a line of plain cards alone. */
+export const showsTricks = (s: Pick<ReturnType<typeof sumOf>, "points" | "times" | "plain">): boolean => s.points > 0 || s.times !== 1 || s.plain === 0;
 /** The line's sum in words, as the bar writes it, and what it lands for where every foe would take the same: "9 ×2.33 +4 = 25". */
 export function sumWords(v: Pick<LineView, "times" | "points" | "lands">): string {
   const s = sumOf(v);
-  const written = `${figure(s.points)}${s.times === 1 ? "" : ` ×${figure(s.times)}`}${s.plain > 0 ? ` +${figure(s.plain)}` : ""}`;
+  const written = !showsTricks(s) ? figure(s.plain) : `${figure(s.points)}${s.times === 1 ? "" : ` ×${figure(s.times)}`}${s.plain > 0 ? ` +${figure(s.plain)}` : ""}`;
   const deals = [...new Set(v.lands.map((l) => l.landing.deals))];
   return deals.length !== 1 || String(deals[0]) === written ? written : `${written} = ${whole(deals[0]!)}`;
 }
-/** The plain cards' points, after the multiplier. */
+/** What the plain cards add, after the multiplier: bone, where what is multiplied is gold with it. */
 function Plain(props: { readonly ink: string; readonly n: number; readonly would?: string | undefined }) {
-  const tip = useTip({ title: `+${whole(props.n)}`, line: "What your plain cards add, after the multiplier." }, { focusable: false });
+  const tip = useTip({ title: `+${whole(props.n)}`, line: "Damage from your plain cards. The multiplier doesn't touch it." }, { focusable: false });
   return (
-    <span {...tip} className="display" style={{ fontSize: "var(--fs-lg)", lineHeight: 1, whiteSpace: "nowrap" }}>
-      <Num now={`+${figure(props.n)}`} would={props.would} by={OVER} takes={RUNS_UP} ink={props.ink} holds attrs={{ "data-value-of": wholeFigure(props.n) ? VALUE.linePlain : undefined }} />
+    <span {...tip} className="display" style={{ fontSize: TIMES_PX.least, marginLeft: 6, color: "var(--game-bone)", lineHeight: 1, whiteSpace: "nowrap" }}>
+      <Num now={`+${figure(props.n)}`} would={props.would} by={overIt(TIMES_PX.least)} takes={RUNS_UP} ink={props.ink} holds attrs={{ "data-value-of": wholeFigure(props.n) ? VALUE.linePlain : undefined }} />
     </span>
   );
 }
@@ -417,19 +437,34 @@ export function timesLook(n: number, least: number, most: number): { readonly px
   return { px: Math.round(least + (most - least) * k), light: `0 1px 3px var(--game-night), ${glow(8, 90)}, ${glow(22, 80)}` };
 }
 /** The desk's multiplier, in the row's own px: the least is the size of the plain cards' points after it, the most fills the iron. */
-const TIMES_PX = { least: 20, most: 42 } as const;
+const TIMES_PX = { least: 26, most: 42 } as const;
+/** What it was steps aside over it, at one size and to one height, however large it stands. */
+const overIt = (px: number): Aside => ({ to: "over", size: (OVER.size * COUNT_PX) / px, gap: -0.4 * (px - COUNT_PX) });
+
+/** The tricks' points, in the size and the gold of the multiplier that takes them: the two are read as one. */
+function Tricks(props: { readonly line: LineView; readonly then: N | undefined }) {
+  const { points: n, times, plain } = sumOf(props.line), look = timesLook(times, TIMES_PX.least, TIMES_PX.most);
+  const { tip, attrs } = useTermTip(TERM.line, () => ({ title: "The line", line: `What your tricks add up to: ${n}${times === 1 ? "" : `, times ${figure(times)}`}.${plain > 0 ? ` Your plain cards put ${plain} damage on top.` : ""} Nothing hits until you land it.` }));
+  return (
+    <span {...tip} {...attrs} role="img" aria-label={`The line: ${n}`} className="display" style={{ fontSize: look.px, textShadow: look.light, lineHeight: 1, whiteSpace: "nowrap", color: "var(--game-spin)" }}>
+      <Num now={figure(n)} would={written(props.then)} by={overIt(look.px)} takes={RUNS_UP} ink={wayInk(n, props.then)} holds attrs={{ "data-value-of": wholeFigure(n) ? VALUE.line : undefined }} />
+    </span>
+  );
+}
+
+/** What the multiplier would be made of, where all of it can be known. */
+const knownParts = (parts: Numbers["line"]["parts"]): readonly TimesPart[] | undefined => (parts === UNSURE || parts.some((p) => p === undefined || (p as unknown) === UNSURE || (Object.values(p) as readonly unknown[]).includes(UNSURE) || Object.values(p.of ?? {}).includes(UNSURE as never)) ? undefined : parts);
 
 /** The multiplier beside the line's points, "×3.5", and over the iron above it what it is made of, in symbols; in words behind the hover. */
-function Times(props: { readonly ink: string; readonly line: LineView; readonly then: N | undefined }) {
+function Times(props: { readonly ink: string; readonly line: LineView; readonly then: N | undefined; /** What it would be made of with the card looked at. */ readonly parts?: readonly TimesPart[] | undefined }) {
   const said = figure(props.line.times.n);
   const parts = props.line.times.parts;
-  const look = timesLook(props.line.times.n, TIMES_PX.least, TIMES_PX.most), more = look.px - TIMES_PX.least;
-  const tip = useTip({ title: `×${said}`, line: `${partsSaid(parts)}. Your tricks' points are multiplied by it when you land.${props.line.points.plain > 0 ? ` The ${props.line.points.plain} from plain cards add after.` : ""}` }, { focusable: false });
+  const look = timesLook(props.line.times.n, TIMES_PX.least, TIMES_PX.most), more = look.px - COUNT_PX;
+  const tip = useTip({ title: `×${said}`, line: `${partsSaid(parts)}. Your tricks' points are multiplied by it when you land.${props.line.points.plain > 0 ? ` The ${props.line.points.plain} damage of your plain cards isn't.` : ""}` }, { focusable: false });
   return (
     <span {...tip} data-line-times={said} role="img" aria-label={`times ${said}: ${partsSaid(parts)}`} className="display" style={{ position: "relative", fontSize: look.px, textShadow: look.light, lineHeight: 1, whiteSpace: "nowrap", color: "var(--game-spin)" }}>
-      {/* What it is steps aside at one size and to one height, however large it stands. */}
-      <Num now={`×${said}`} would={written(props.then, "×")} by={{ to: "over", size: (OVER.size * TIMES_PX.least) / look.px, gap: -0.4 * more }} {...(typeof props.then === "number" ? { size: timesLook(props.then, TIMES_PX.least, TIMES_PX.most).px } : {})} takes={TIMES} ink={props.ink} holds />
-      <SumParts parts={parts} glyph={15} style={{ position: "absolute", bottom: LINE_ROW_H - 8 + more / 2, right: -8, fontSize: "var(--fs-sm)", color: "var(--paper)", textShadow: "0 1px 2px var(--ink)" }} />
+      <Num now={`×${said}`} would={written(props.then, "×")} by={overIt(look.px)} {...(typeof props.then === "number" ? { size: timesLook(props.then, TIMES_PX.least, TIMES_PX.most).px } : {})} takes={TIMES} ink={props.ink} holds />
+      <SumParts parts={props.parts ?? parts} was={props.parts === undefined ? undefined : parts} of={(k, signs) => <KindOf line={props.line} part={k}>{signs}</KindOf>} glyph={19} style={{ position: "absolute", bottom: LINE_ROW_H - 8 + more / 2, right: -8, fontSize: "var(--fs-md)", color: "var(--paper)", textShadow: "0 1px 2px var(--ink)" }} />
     </span>
   );
 }
@@ -478,15 +513,15 @@ export function useKnock(cards: number): { readonly current: HTMLDivElement | nu
 /** A stale trick is worn: the ink rubbed thin, more so the staler it is, with its edge broken. */
 const wornLook = (share: number): CSSProperties => ({ opacity: 0.35 + 0.5 * share, borderStyle: "dashed", backgroundImage: "repeating-linear-gradient(115deg, transparent 0 5px, var(--ink) 5px 6px)" });
 
-/** A card in the line, stuck on the iron: its picture, askew, with its kind's symbol and its points at the foot of it. */
+/** A card in the line, stuck on the iron: its picture, askew, and at the foot of it a trick's kind and what it adds, as the sum beside it takes it (`Adds`). */
 export function Stuck(props: { readonly card: LineChip; readonly w: number; readonly h: number }) {
-  const { card: t, w, h } = props, adds = `+${figure(t.points)}`, glyph = w >= 40 ? 15 : 13;
+  const { card: t, w, h } = props, adds = splitOf(t), glyph = w >= 40 ? 15 : 13, fits = w >= (t.plain ? 0 : glyph) + 6 + addsText(adds).length * STUCK_FIGURE;
   return (
     <>
       {t.art != null && <span style={{ position: "absolute", inset: 0 }}><Art artKey={t.art} w={w} h={h} fit="cover" /></span>}
       <span style={{ position: "absolute", left: 0, right: 0, bottom: 0, height: Math.round(h * 0.46), display: "flex", alignItems: "center", justifyContent: "center", gap: 1, background: "color-mix(in srgb, var(--ink) 78%, transparent)", color: "var(--paper)", fontSize: Math.round(h * 0.42), textShadow: "none" }}>
-        <Glyph name={t.plain ? "plain" : kindGlyph(t.kind)} size={glyph} />
-        {w >= glyph + 6 + adds.length * STUCK_FIGURE && <span>{adds}</span>}
+        {t.plain ? !fits && <Glyph name="plain" size={glyph} /> : <Glyph name={kindGlyph(t.kind)} size={glyph} />}
+        {fits && <Adds {...adds} />}
       </span>
     </>
   );
@@ -499,10 +534,11 @@ const STUCK_FIGURE = 7.5;
 /** One card in the line on a desk, its name behind the hover. */
 function CardChip(props: { readonly card: LineChip; readonly w: number }) {
   const t = props.card;
-  const what = t.plain ? "A plain card: its points add after the multiplier." : `A ${t.kind === null ? "trick" : `${KIND_NAME[t.kind].one} trick`}: its points are multiplied when you land.`;
-  const tip = useTip({ title: t.name, line: `${t.stale === undefined ? "" : `${staleLine(t.stale)} `}${what} It adds ${t.points} to the line.${t.says === undefined ? "" : ` ${t.says}`}${t.framed === undefined ? "" : ` ${t.framed} has it in a frame: it counts only if you land there.`}` });
+  const what = t.plain ? "A plain card" : `A ${t.kind === null ? "trick" : `${KIND_NAME[t.kind].one} trick`}`;
+  const goes = splitOf(t).after > 0 ? "The multiplier doesn't touch the damage." : "It is multiplied when you land.";
+  const tip = useTip({ title: t.name, line: `${t.stale === undefined ? "" : `${staleLine(t.stale)} `}${what}: ${addsWords(t)}. ${goes}${t.says === undefined ? "" : ` ${t.says}`}${t.framed === undefined ? "" : ` ${t.framed} has it in a frame: it counts only if you land there.`}` });
   return (
-    <span {...tip} role="img" aria-label={`${t.name}: adds ${t.points} to the line`} className="display" style={stuckLook(t, props.w, CHIP.height)} {...(t.stale === undefined ? {} : { "data-worn": String(t.stale) })}>
+    <span {...tip} role="img" aria-label={`${t.name}: ${addsWords(t)}`} className="display" style={stuckLook(t, props.w, CHIP.height)} {...(t.stale === undefined ? {} : { "data-worn": String(t.stale) })}>
       <Stuck card={t} w={props.w} h={CHIP.height} />
     </span>
   );
@@ -545,46 +581,19 @@ function Spot(props: { readonly line: LineView }) {
 /** 2026-12-19, LN509 (the owner's number, as shape.tsx `ultimatesOn` and mechanics/feats.ts read it): four of a kind is an Ultimate. */
 export const ULTIMATE_AT = 4;
 
-/**
- * How far a kind has built toward its Ultimate (packet section 6: "each of the four kinds always, once, with four pips"):
- * four pips in a row under its count, one filled for each symbol on the bar up to four, drawn by eye with no word. They
- * take no room in the row (a long line's chips keep theirs: T7 r2, looker-screen 4).
- */
-function Pips(props: { readonly n: number; readonly at: number; /** How many a card looked at would make of them: one more is lit, one fewer is crossed. */ readonly then: N }) {
-  const then = props.then === UNSURE ? props.n : props.then;
-  return (
-    <span data-pips={Math.min(props.n, props.at)} aria-hidden="true" style={{ position: "absolute", left: "50%", bottom: -8, transform: "translateX(-50%)", display: "flex", gap: 2, pointerEvents: "none" }}>
-      {Array.from({ length: props.at }, (_, i) => (
-        <span key={i} style={{ width: 4, height: 4, borderRadius: "50%", boxSizing: "border-box", border: "1px solid currentColor", transition: "background var(--short) var(--fall-ease)", background: i < Math.min(props.n, then) ? "currentColor" : "transparent", ...(i >= props.n && i < then ? { ...wouldCome(), background: "currentColor", outline: "1px solid" } : i < props.n && i >= then ? { opacity: 0.45 } : {}) }} />
-      ))}
-    </span>
-  );
+/** What a kind on the bar is, under the pointer: what the kind is for (LN606), and how many of it lie there, leading or enough for its Ultimate. */
+export function kindSaid(v: Pick<LineView, "bar" | "lead">, k: Kind): string {
+  const n = v.bar[k], name = KIND_NAME[k];
+  return n === 0 ? `No ${name.many} on the bar.` : `${n} ${n === 1 ? name.one : name.many} on the bar${v.lead === k ? `, leading the line: ${GOD_TRICK_WORDS[k]}` : n >= ULTIMATE_AT ? `: land them for an ${ULTIMATE}.` : "."}`;
 }
-
-/** One kind on the bar: its symbol and count, ringed while it leads, the symbols the counter is missing drawn as outlines. */
-function KindCount(props: { readonly line: LineView; readonly kind: Kind; readonly then: Numbers["line"] | null }) {
-  const v = props.line;
-  const k = props.kind;
-  const n = v.bar[k];
-  const lead = v.lead === k;
-  const missing = v.missing[k];
-  const name = KIND_NAME[k];
-  const said = n === 0 ? `No ${name.many} on the bar.` : `${n} ${n === 1 ? name.one : name.many} on the bar${lead ? `, leading the line: ${GOD_TRICK_WORDS[k]}` : n >= 4 ? `: land them for an ${ULTIMATE}.` : "."}`;
-  const line = `${said}${missing > 0 ? ` ${missing} more to clear the next debt.` : ""}`;
-  // LN606: what the kind is for comes first, the term's own words where the game gives them, as a small tutorial says it.
+/** One kind over the multiplier, by its signs and what they add to it (sum.tsx `SumParts`), ringed while it leads. */
+function KindOf(props: { readonly line: LineView; readonly part: KindPart; readonly children: ReactNode }) {
+  const { kind: k } = props.part, v = props.line, lead = v.lead === k;
+  const { tip, attrs } = useTermTip(TERM.kind[k], (t) => ({ title: KIND_NAME[k].title, line: `${t?.short ?? KIND_FOR[k]} ${kindSaid(v, k)}` }));
   return (
-    <Count glyph={kindGlyph(k)} n={n} ink={wayInk(n, props.then?.bar[k])} would={written(props.then?.bar[k])} valueOf={VALUE.bar(k)} title={name.title} line={line} term={TERM.kind[k]} lead={(short) => short ?? KIND_FOR[k]} attrs={{ "data-bar-kind": k, ...(lead ? { "data-lead": "true" } : {}) }} style={{ position: "relative", ...(lead ? { outline: "var(--stroke-base) solid var(--hot)", outlineOffset: 1, borderRadius: 4 } : {}), ...(n === 0 && missing === 0 ? { opacity: 0.5 } : {}) }}>
-      <Pips n={n} at={ULTIMATE_AT} then={props.then === null ? n : props.then.bar[k]} />
-      {Array.from({ length: Math.min(3, missing) }, (_, i) => {
-        // One the card would bring is there already, whole.
-        const had = props.then !== null && props.then.missing[k] !== UNSURE && i >= props.then.missing[k];
-        return (
-          <span key={i} data-missing={k} {...(had ? { "data-would-have": "" } : {})} aria-hidden="true" style={{ display: "inline-flex", border: "var(--stroke-hair) dashed currentColor", borderRadius: 3, ...(had ? { ...wouldCome(), borderStyle: "solid", outline: "1px solid" } : { opacity: 0.55 }) }}>
-            <Glyph name={kindGlyph(k)} size={11} />
-          </span>
-        );
-      })}
-    </Count>
+    <span {...tip} {...attrs} data-bar-kind={k} {...(lead ? { "data-lead": "true" } : {})} role="img" aria-label={`${KIND_NAME[k].title}: ${v.bar[k]}`} style={lead ? { outline: "2px solid var(--hot)", outlineOffset: 2, borderRadius: 4 } : {}}>
+      {props.children}
+    </span>
   );
 }
 
@@ -608,38 +617,15 @@ export const LINE_ROW_H = 40;
 /** How much larger it stands on an iron `h` high. */
 export const lineScale = (h: number): number => Math.max(1, Math.min(1.2, (h - 6) / LINE_ROW_H));
 
-/**
- * What the counter's "more" are, where its words name no kind: each missing kind's own symbol where only those would do,
- * the sign of any other kind where she may choose, or nothing where neither says it truly.
- */
-export function missingKinds(v: Pick<LineView, "bar" | "missing">): readonly GlyphName[] {
-  const wanted = KINDS.filter((k) => v.missing[k] > 0);
-  if (!wanted.every((k) => v.missing[k] === 1 && v.bar[k] === 0)) return [];
-  const free = KINDS.filter((k) => v.bar[k] === 0).length;
-  return wanted.map((k) => (free > wanted.length ? "otherkind" : kindGlyph(k)));
-}
+/** Whether a card in her hand speaks of Grip: then what she holds of it matters, none too. */
+export const speaksOfGrip = (hand: readonly { readonly text?: string | undefined }[]): boolean => hand.some((c) => /\bGrip\b/.test(c.text ?? ""));
 
-/**
- * The counter under the bar (2.6, LN615): the line's own words, their rule words marked, the kinds it is short of drawn
- * after "more" where the words name none, anchoring the term of the feat it counts toward (`feat`, `featTerm`). It is said
- * over the iron, one row over what the multiplier is made of.
- */
-function Counter(props: { /** Where its words start, from the line's own start. */ readonly from: number; readonly words: string; readonly what: readonly GlyphName[]; readonly feat: string | null; /** Fewer of them once the card looked at is played, or none. */ readonly nearer: boolean }) {
+/** What the bar holds pays nobody while his Bailiff is away (debt/away.ts), in the line's own words over the iron: he who would say it on his plate is not here. */
+function Counter(props: { /** Where its words start, from the line's own start. */ readonly from: number; readonly words: string; readonly feat: string | null }) {
   const { tip, attrs } = useTermTip(props.feat, (t) => ({ title: t?.name ?? "The next debt", line: t?.short ?? props.words }));
-  const [head, tail] = props.words.split(/(?<= more)(?= to clear)/);
   return (
-    <span {...tip} {...attrs} data-words="line" data-counter="" style={{ position: "absolute", left: props.from, bottom: "calc(100% + 24px)", fontSize: "var(--fs-md)", lineHeight: 1.1, whiteSpace: "nowrap", color: "var(--paper)", textShadow: "0 1px 2px var(--ink)", transition: "opacity var(--would-ms, 0ms)", ...(props.nearer ? { opacity: 0.45 } : {}) }}>
-      {tail === undefined || props.what.length === 0 ? (
-        <Words text={props.words} />
-      ) : (
-        <>
-          <Words text={head!} />
-          {props.what.map((g, i) => (
-            <Glyph key={i} name={g} size={15} style={{ margin: "0 1px", verticalAlign: "-2px" }} />
-          ))}
-          <Words text={tail} />
-        </>
-      )}
+    <span {...tip} {...attrs} data-words="line" data-counter="" style={{ position: "absolute", left: props.from, bottom: "calc(100% + 24px)", fontSize: "var(--fs-md)", lineHeight: 1.1, whiteSpace: "nowrap", color: "var(--paper)", textShadow: "0 1px 2px var(--ink)" }}>
+      <Words text={props.words} />
     </span>
   );
 }
@@ -649,7 +635,7 @@ function Counter(props: { /** Where its words start, from the line's own start. 
  * else springs back. With nothing open to land it on, it is not lifted. `held` says it is being dragged, so the page rings
  * every foe it can land on (LN503). `feat`: the term of the feat the counter counts toward (`featTerm`), or none.
  */
-export function Line(props: { readonly line: LineView; /** How far along the page what the next debt asks is said, over the iron. */ readonly asksAt: number; readonly cards: readonly LineChip[]; readonly turn: LineTurn | null; readonly rect: Rect; readonly dealt: boolean; readonly land: (key: ActionKey) => void; readonly blocked: () => boolean; readonly feat?: string | null; /** What it would be with the card looked at, and the place that card would take. */ readonly then?: Numbers["line"] | null; readonly gets?: Gets | null }) {
+export function Line(props: { readonly line: LineView; /** How far along the page it is said, over the iron, that a debt's Bailiff is away. */ readonly asksAt: number; /** How far along the page its sum ends, while its cards leave it the room: where the foes' part of the stone begins. */ readonly to: number; /** A card in her hand speaks of Grip. */ readonly gripSaid: boolean; readonly cards: readonly LineChip[]; readonly turn: LineTurn | null; readonly rect: Rect; readonly dealt: boolean; readonly land: (key: ActionKey) => void; readonly blocked: () => boolean; readonly feat?: string | null; /** What it would be with the card looked at, and the place that card would take. */ readonly then?: Numbers["line"] | null; readonly gets?: Gets | null }) {
   const v = props.line;
   const then = props.then ?? null;
   const ends = landings(props.turn);
@@ -677,17 +663,13 @@ export function Line(props: { readonly line: LineView; /** How far along the pag
       },
     });
   };
-  // A first trick over plain cards: its points and their multiplier come before what stands there, which is added after them
-  // and is not made smaller by them.
-  const tricks = then !== null && sum.points > 0 && v.points.tricks === 0 && typeof then.points === "number" && typeof then.plain === "number" && then.plain > 0;
   const gets = props.gets ?? null;
   const next = gets?.open === true && !props.cards.some((c) => c.uid === gets.uid) ? [NO_CHIP] : [];
   const r = props.rect, k = lineScale(r.h);
-  const { shown, more } = chipsIn(Math.max(CHIP_LEAST, r.w / k - countsW(v, props.dealt)), [...props.cards, ...next]);
+  const grips = v.grip > 0 || props.gripSaid || (then !== null && then.grip !== v.grip);
+  const { w, shown, more } = rowIn({ from: 0, to: (props.to - r.x) / k, most: r.w / k }, countsW(v, props.dealt), marksW(v, grips), [...props.cards, ...next]);
   const chips = shown.cards.filter((t) => t !== NO_CHIP);
   const piled = more.filter((t) => t !== NO_CHIP);
-  // The bar and the multiplier are with the card a moment after its points are.
-  const late = useLater(v, `${v.times.n}|${KINDS.map((k) => `${v.bar[k]}/${v.missing[k]}`).join()}`, THEN_THE_KIND);
   const row = useKnock(v.cards.length);
   return (
     <div data-goes="" style={{ ...at(r), zIndex: "var(--z-live)" }}>
@@ -701,7 +683,7 @@ export function Line(props: { readonly line: LineView; /** How far along the pag
         data-tip-clear="others"
         role="group"
         aria-label={named}
-        style={{ position: "absolute", left: 0, top: 0, width: r.w / k, height: LINE_ROW_H, display: "flex", alignItems: "center", gap: 8, padding: "0 10px", boxSizing: "border-box", whiteSpace: "nowrap", color: "var(--paper)", textShadow: "0 1px 3px var(--game-night)", cursor: ends.size > 0 ? "grab" : "default", touchAction: "none", userSelect: "none", willChange: "transform" }}
+        style={{ position: "absolute", left: 0, top: 0, width: w, height: LINE_ROW_H, display: "flex", alignItems: "center", gap: 8, padding: "0 10px", boxSizing: "border-box", whiteSpace: "nowrap", color: "var(--paper)", textShadow: "0 1px 3px var(--game-night)", cursor: ends.size > 0 ? "grab" : "default", touchAction: "none", userSelect: "none", willChange: "transform" }}
       >
         <Spot line={v} />
         <span data-line-tricks="" style={{ flex: "1 1 auto", minWidth: 0, display: "flex", alignItems: "center", gap: CHIP_GAP }}>
@@ -712,28 +694,20 @@ export function Line(props: { readonly line: LineView; /** How far along the pag
           {gets !== null && !props.cards.some((c) => c.uid === gets.uid) && <Place key="next" gets={gets} w={shown.w} />}
         </span>
         {props.dealt ? (
-          <span style={{ display: "inline-flex", alignItems: "center", gap: GAP, flex: "none", minWidth: sumW(sum), paddingLeft: sumPad(sum), boxSizing: "content-box" }}>
-            {tricks && <Comes n={then!.points} not={0} sign="" />}
-            {tricks && <Comes n={then!.times} not={1} sign="×" />}
-            <Count glyph="line" n={sum.points} takes={RUNS_UP} would={tricks ? (then!.plain === sum.points ? undefined : written(then!.plain, "+")) : written(then?.points)} by={BESIDE} ink={wayInk(sum.points, tricks ? undefined : then?.points)} valueOf={VALUE.line} title="The line" term={TERM.line} line={`What your cards add up to: ${v.points.tricks} from tricks, which the multiplier beside them raises, and ${v.points.plain} from plain cards, added after. Nothing hits until you land it.`} style={{ fontSize: 31 }} />
-            {sum.times !== 1 ? <Times line={v} ink={wayInk(sum.times, then?.times)} then={then?.times} /> : !tricks && <Comes n={then?.times} not={1} sign="×" />}
-            {sum.plain > 0 ? <Plain n={sum.plain} ink={wayInk(sum.plain, then?.plain)} would={written(then?.plain, "+")} /> : !tricks && <Comes n={then?.plain} not={0} sign="+" />}
+          <span style={{ display: "inline-flex", alignItems: "center", gap: 5, flex: "none", minWidth: sumW(sum), boxSizing: "content-box" }}>
+            {showsTricks(sum) ? <Tricks line={v} then={then?.points} /> : <Comes n={then?.points} not={0} sign="" />}
+            {sum.times !== 1 ? <Times line={v} ink={wayInk(sum.times, then?.times)} then={then?.times} parts={then === null ? undefined : knownParts(then.parts)} /> : <Comes n={then?.times} not={1} sign="×" />}
+            {sum.plain > 0 ? <Plain n={sum.plain} ink={wayInk(sum.plain, then?.plain)} would={written(then?.plain, "+")} /> : <Comes n={then?.plain} not={0} sign="+" />}
           </span>
         ) : (
           <span style={{ minWidth: "2em" }} />
         )}
-        <span data-line-bar="" style={{ display: "inline-flex", alignItems: "center", gap: 6, flex: "none" }}>
-          {KINDS.map((k) => (
-            <KindCount key={k} line={late} kind={k} then={then} />
-          ))}
-        </span>
-        <Count glyph="grip" n={v.grip} ink={wayInk(v.grip, then?.grip)} would={written(then?.grip)} valueOf={VALUE.grip} title="Grip" term={TERM.grip} line="Each Grip covers one turn of theirs that takes your health while you ride, so you don't wipe out. Hand tricks give it." />
-        <Count glyph="closing" n={v.closing.next} ink={wayInk(v.closing.next, then?.closing, "more")} would={written(then?.closing)} valueOf={VALUE.closing} title="Closing in" term={TERM.closing} line={closingWords(v.closing)} />
+        {grips && <Count glyph="grip" n={v.grip} ink={wayInk(v.grip, then?.grip)} would={written(then?.grip)} valueOf={VALUE.grip} title="Grip" term={TERM.grip} line="Each Grip covers one turn of theirs that takes your health while you ride, so you don't wipe out. Hand tricks give it." />}
         {v.held > 0 && <Count glyph="held" n={v.held} ink={wayInk(v.held, then?.held, "more")} would={written(then?.held)} valueOf={VALUE.held} title="Hanging" term={TERM.godTrick.hands} line={`Dead Hang has ${v.held} hanging over you. It all lands on you when you come down, unless your landing ends the fight, and as soon as it is more than your health.`} />}
         {v.marks.sand > 0 && <Count glyph="sand" n={`−${v.marks.sand}`} ink={wayInk(v.marks.sand, then?.sand, "more")} would={written(then?.sand, "−")} valueOf={VALUE.sand} title="Sand" line={`Your next landing deals ${v.marks.sand} less.`} />}
       </div>
       </div>
-      {v.counter !== null && <Counter from={props.asksAt - r.x} words={v.counter} what={missingKinds(v)} feat={props.feat ?? null} nearer={then !== null && KINDS.some((k) => then.missing[k] !== UNSURE && then.missing[k] < v.missing[k])} />}
+      {v.counter !== null && v.asks === null && <Counter from={props.asksAt - r.x} words={v.counter} feat={props.feat ?? null} />}
     </div>
   );
 }

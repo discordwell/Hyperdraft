@@ -385,6 +385,7 @@ function landOn(es: EncSim, s: LineState, foe: EnemyUid, mid?: { readonly all: b
   if (es.enc.outcome === null && bolted !== null) partDid(es, "bolts", bolted.points);
   const puts = heldPuts(s);
   const { mult, trickPoints } = s;
+  const counted = landed.reduce((n, c) => n + (c.into ?? 0), 0);
   freshLine(es, s);
   if (es.enc.outcome === null) wormsStart(es, s);
   if (es.enc.outcome === null && barSize(lies) > 0 && holds(es, "folded_deck")) {
@@ -396,6 +397,8 @@ function landOn(es: EncSim, s: LineState, foe: EnemyUid, mid?: { readonly all: b
     if (!stays.cards.has(c)) return;
     Object.assign(c.put, puts[i]);
     c.kept = true;
+    // What a plain card counted was the landing's: what stays of it is plain.
+    delete c.into;
     s.cards.push(c);
     if (c.plain) s.plainPoints += c.points;
     else s.trickPoints += c.points;
@@ -405,7 +408,7 @@ function landOn(es: EncSim, s: LineState, foe: EnemyUid, mid?: { readonly all: b
   // The whole line but the cards that leave it: what is on the bar and in the sum with no card of its own stays too.
   if (stays.rest) {
     s.mult = mult;
-    s.trickPoints = landed.reduce((n, c) => n - (stays.cards.has(c) || c.plain ? 0 : c.points), trickPoints);
+    s.trickPoints = landed.reduce((n, c) => n - (stays.cards.has(c) || c.plain ? 0 : c.points), trickPoints - counted);
     for (const k of KINDS) s.bar[k] = landed.reduce((n, c, i) => n - (stays.cards.has(c) ? 0 : puts[i]![k]), lies[k]);
   }
   // What a landed card does as it lands is done on the empty line her next turn starts from.

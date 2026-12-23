@@ -261,6 +261,7 @@ export function addPoints(s: LineState, mine: LineCard | null, n: number): void 
   const to = mine ?? [...s.cards].reverse().find((c) => !c.plain) ?? null;
   if (to?.stale === true || to?.share === 0) return;
   if (to !== null) to.points += n;
+  if (to?.plain === true) to.into = (to.into ?? 0) + n;
   s.trickPoints += n;
 }
 

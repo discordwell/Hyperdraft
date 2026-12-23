@@ -43,7 +43,7 @@ import { script } from "../facts.tsx";
 import { lineChips } from "../fight.tsx";
 import { glyphs } from "../glyphs.tsx";
 import client, { termsOf } from "../index.tsx";
-import { LAND_TO_END, Sticker, afterLine, chipsIn, countsW, nextShort, offWords } from "../line.tsx";
+import { LAND_TO_END, Sticker, afterLine, countsW, nextShort, offWords, rowIn } from "../line.tsx";
 import type { End, Model, Shape } from "../shape.tsx";
 import { ART, FIG, mechOf } from "../shape.tsx";
 import { healedBefore, saidAt, seamFromContent, seamOf, slice } from "../slice.tsx";
@@ -437,7 +437,7 @@ describe("the replay of their turn", () => {
     const line = mechOf(o)!.line;
     expect(line.cards.length).toBe(5);
     const l = layoutFor(box1024, encounterOf(o)!);
-    const { shown, more } = chipsIn(l.line.w - countsW(line, true), lineChips(line, o));
+    const { shown, more } = rowIn({ from: l.line.x, to: l.hero.plate.w, most: l.line.x + l.line.w }, countsW(line, true), 0, lineChips(line, o));
     expect(more).toEqual([]);
     expect(shown.w).toBeGreaterThanOrEqual(34);
   });

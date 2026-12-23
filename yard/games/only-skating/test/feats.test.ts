@@ -342,7 +342,7 @@ describe("promise 19: the settlement, against a search of every way", () => {
 
 describe("the settlement's own shape", () => {
   it("lets nothing go and misses nothing on an empty list, and never uses a symbol twice", () => {
-    expect(settle(input(each(5), 2, []))).toEqual({ letGo: [], seen: [], refused: [], missing: emptyBar(), short: 0, kind: null });
+    expect(settle(input(each(5), 2, []))).toEqual({ letGo: [], seen: [], refused: [], missing: emptyBar(), short: 0, kind: null, asks: null });
     for (const b of bars(4)) {
       const s = settle(input(b, 1, asks("spin", "grind", "hands")));
       const used = s.letGo.reduce((u, l) => plus(u, { ...l.feat.uses }), emptyBar());
