@@ -130,7 +130,6 @@ function apart(t) {
   for (const e of t.root.querySelectorAll('.tag.ns')) { const b = box(e); let by = 0; for (const q of still) if (over({ left: b.left, right: b.right, top: b.top + by, bottom: b.bottom + by }, q)) by = up(b) ? q.top - b.bottom - 1 : q.bottom - b.top + 1; e.style.translate = by ? `0 ${by.toFixed(0)}px` : '' } // the numbers of the shots give way outward
   // what is written at a small ship or a torpedo stands outward of the bays, and nothing of it over anything else
   for (const e of [...t.root.querySelectorAll('.tag:is(.runs,.own,.work)')]) { e.style.marginTop = ''; if (e.classList.contains('own')) { e.classList.remove('up'); e.classList.toggle('up', up(box(e))) } const b = box(e), out = up(b); let by = 0; for (let k = 0; k < 6; k++) { const q = still.find((c) => over({ left: b.left, right: b.right, top: b.top + by, bottom: b.bottom + by }, c) > 6); if (!q) break; by = out ? q.top - b.bottom - 1 : q.bottom - b.top + 1 } if (by) e.style.marginTop = `${by.toFixed(0)}px`; still.push(box(e)) }
-  for (const e of t.root.querySelectorAll('.tag.armorword')) { e.style.margin = ''; const b = box(e), low = (t.root.querySelector('.tb-hand .card:not(.up)')?.getBoundingClientRect().top ?? innerHeight) - 12, dx = Math.max(8 - b.left, Math.min(0, innerWidth - 8 - b.right)), dy = Math.max(70 - b.top, Math.min(0, low - b.bottom)); e.style.margin = `${dy.toFixed(0)}px 0 0 ${dx.toFixed(0)}px`; still.push(box(e)) } // a whole line stays in the picture and off the cards
   const rims = []; for (const e of t.root.querySelectorAll('.tag.needs[data-rim]')) { e.classList.remove(...SIDES, 'tight', 'low'); e.style.marginTop = e.style.marginLeft = ''; const aside = innerWidth - 6 - box(e).right; if (aside < 0) e.style.marginLeft = `${aside.toFixed(0)}px`; const b = box(e), way = b.top < innerHeight / 2 ? 1 : -1; let by = 0; for (let k = 0; k < 6; k++) { const q = rims.find((c) => over({ left: b.left, right: b.right, top: b.top + by, bottom: b.bottom + by }, c)); if (!q) break; by = way > 0 ? q.bottom - b.top + 2 : q.top - b.bottom - 2 } if (by) e.style.marginTop = `${by.toFixed(0)}px`; rims.push(box(e)) } // who lies outside the picture: one name under the other
   const all = [...t.root.querySelectorAll('.tag.needs:not([data-rim])')], taken = [...t.root.querySelectorAll('.tag:is(.hit,.ns,.soon,.chip,.runs,.own,.work,.armor,.when,.fullside,.needs[data-rim]), .tb-first:not(:empty)')].map(box), bar = [...t.root.querySelectorAll('.tb-top > *, .tb-left > *, .tb-right > *, .tb-hand .card, .tb-info:not([hidden])')].map(box)
   const ships = t.seen.foes.map((q) => { const [x, y] = t.scene.px(t.scene.flat(q.at), 4), r = q.cells.length > 1 ? 20 : 12; return { left: x - r, right: x + r, top: y - r, bottom: y + r } })
@@ -146,12 +145,12 @@ function apart(t) {
   clear(t); for (const e of all) leads(t, e, box(e))
 }
 /** Last of all: no words lie on other words, under a panel or outside the picture. Who comes later in this order gives way, by as little as it takes. (Letters 8 and 14, 2026-12-23: "labels of two things must not lie on each other"; "Chaser" stood half beyond the left edge.) */
-const FIRST = ['chip', 'hit', 'when', 'needs', 'work', 'runs', 'own', 'soon', 'ns', 'armor', 'fullside', 'armorword'], rank = (e) => { const i = FIRST.findIndex((c) => e.classList.contains(c)); return i < 0 ? 99 : i }
+const FIRST = ['chip', 'hit', 'when', 'needs', 'work', 'runs', 'own', 'soon', 'ns', 'armor', 'fullside'], rank = (e) => { const i = FIRST.findIndex((c) => e.classList.contains(c)); return i < 0 ? 99 : i }
 function clear(t) {
   const phone = t.root.classList.contains('phone'), room = { left: 4, top: 4, right: innerWidth - 4, bottom: innerHeight - 4 }, plain = (b) => ({ left: b.left, right: b.right, top: b.top, bottom: b.bottom })
   const whole = (e) => [e, ...e.querySelectorAll('b,i,em,span,u')].map((q) => q.getBoundingClientRect()).filter((b) => b.width > 1 && b.height > 1).map(plain).reduce((a, b) => ({ left: Math.min(a.left, b.left), right: Math.max(a.right, b.right), top: Math.min(a.top, b.top), bottom: Math.max(a.bottom, b.bottom) }), { left: 1e9, right: -1e9, top: 1e9, bottom: -1e9 })
   const stand = [...t.root.querySelectorAll('.tb-top > *, .tb-left > section > *, .tb-right > *, .tb-hand .card, .tb-hand .piles, .tb-info:not([hidden]), .tb-first:not(:empty), .tb-guide')].map((e) => plain(e.getBoundingClientRect())).filter((b) => b.right > b.left)
-  const all = [...t.root.querySelectorAll('.tag:not(.fly)')].filter((e) => e.style.visibility !== 'hidden' && e.textContent.trim()).sort((a, b) => rank(a) - rank(b)), boxes = all.map(whole), moves = []
+  const all = [...t.root.querySelectorAll('.tag:not(.fly,.armorword)')].filter((e) => e.style.visibility !== 'hidden' && e.textContent.trim()).sort((a, b) => rank(a) - rank(b)), boxes = all.map(whole), moves = []
   /** The nearest free place for this box, not farther off than `far`: { x, y, bad: how much of it still lies on something }. */
   const seek = (r, far) => {
     const wide = r.right - r.left, high = r.bottom - r.top, rail = 3, inside = ([x, y]) => [Math.max(room.left - r.left, Math.min(room.right - r.right, x)), Math.max(room.top - r.top, Math.min(room.bottom - r.bottom, y))]
@@ -171,6 +170,17 @@ function clear(t) {
     if (best.x || best.y) moves.push([all[i], best.x, best.y]); stand.push({ left: r.left + best.x, right: r.right + best.x, top: r.top + best.y, bottom: r.bottom + best.y })
   })
   for (const [e, x, y] of moves) { e.style.left = `${x.toFixed(0)}px`; e.style.top = `${y.toFixed(0)}px` }
+  const e = t.root.querySelector('.tag.armorword'); if (e) alone(t, e, stand)
+}
+/** What is told once, beside the thing it is told of, lies over nothing: nobody of hers or his, no way of a torpedo, no word, no card. Where no such place is near it waits, and is told on a later turn. It keeps its place for as long as nothing is ordered, and gives way to whatever is lit there. (The lead, 2026-12-23: the word on armor lay over the torpedo that was lit and over two of her ships.) */
+let lone = null
+function alone(t, e, stand) {
+  const { px, flat, poly, UP } = t.scene, rect = (pts, more) => ({ left: Math.min(...pts.map((p) => p[0])) - more, right: Math.max(...pts.map((p) => p[0])) + more, top: Math.min(...pts.map((p) => p[1])) - more, bottom: Math.max(...pts.map((p) => p[1])) + more }), cell = (c) => rect(poly(c).flatMap((q) => [px(q, 0), px(q, UP)]), 3)
+  const them = [...bodies(t.seen).flatMap((q) => [...q.cells, ...(q.run ?? []).slice(0, 2).flatMap((l) => l.cells)]), ...t.seen.me.bays.flatMap((b) => b.cells)].map(cell), wide = e.offsetWidth, high = e.offsetHeight, hits = ([x, y], all) => all.some((q) => x + wide / 2 > q.left && x - wide / 2 < q.right && y + high / 2 > q.top && y - high / 2 < q.bottom)
+  const phone = t.root.classList.contains('phone'), [cx, cy] = px(e.pos, e.h), far = phone ? 150 : 210, near = (q, g) => Math.min(...g.cells.map((c) => { const [x, y] = px(flat(c), UP); return Math.hypot(Math.max(0, Math.abs(x - q[0]) - wide / 2), Math.max(0, Math.abs(y - q[1]) - high / 2)) })), his = (q) => near(q, t.seen.him) < Math.min(phone ? 60 : 90, near(q, t.seen.me)) /* "this side" is read of the ship it stands at */, had = lone?.state === t.state && lone.size === innerWidth ? lone : null, low = Math.min(innerHeight, t.root.querySelector('.tb-hand')?.getBoundingClientRect().top ?? innerHeight) - 8
+  let at = had?.at; if (!at) for (let d = 0; d <= far && !at; d += 8) for (let i = 0; i < Math.max(1, d / 3) && !at; i++) { const a = i / Math.max(1, d / 3) * 2 * Math.PI, q = [cx + d * Math.cos(a), cy + d * Math.sin(a)]; if (q[0] - wide / 2 > 8 && q[0] + wide / 2 < innerWidth - 8 && q[1] - high / 2 > (phone ? 40 : 66) && q[1] + high / 2 < low && his(q) && !hits(q, them) && !hits(q, stand)) at = q }
+  if (!at) { e.remove(); said.delete('armor'); return }
+  lone = { state: t.state, size: innerWidth, at }; e.style.margin = `${(at[1] - cy).toFixed(0)}px 0 0 ${(at[0] - cx).toFixed(0)}px`; e.style.visibility = had && hits(at, stand) ? 'hidden' : ''
 }
 /** A label that had to stand off from its foe is tied to it by a thin line. */
 function leads(t, e, b) {
