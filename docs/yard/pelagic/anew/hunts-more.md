@@ -326,9 +326,9 @@ A daggertooth is a thin, soft fish as long as your arm with teeth like slivers o
 
 - **Kin.** None.
 - **The rule.** Each that takes health off it, once its strikes of the turn are done, is hit for as many as struck this turn, itself too. All of them strike first with all they have. It is a hit and no strike: no guard stops it, Shell makes it smaller, and one that a kin blocks is counted and not cut.
-- **Turns.** grow(1) / light(7), light(5) / heavy(11, gape), light(5), light(4) / light(8), light(6), light(4) / heavy(12, gape), light(6), light(4)
-- **Frenzy.** From turn 6: light(8), light(5), heavy(11, gape); grows 1.
-- **What it asks.** How many to send. Turn 4, five of hers can strike, 4/6, 3/4, 3/4, 3/3 and 1/1: all five do 14 and four of them are gone; the three thickest do 10 and all live, and the others stand in front of the 9 and the 7. In an ordinary hunt one more striker is always more; here it is one more tooth in everybody.
+- **Turns.** grow(1) / light(8), light(5) / heavy(11, gape), light(6), light(4) / light(8), light(6), light(5), light(3) / heavy(12, gape), light(7), light(5)
+- **Frenzy.** From turn 6: light(8), light(6), heavy(11, gape); grows 1.
+- **What it asks.** How many to send. Turn 4, five of hers can strike, 4/6, 3/4, 3/4, 3/3 and 1/1: all five do 14 and four of them are gone; the three thickest do 10 and all live, and the others stand in front of the 9, the 7 and the 6. In an ordinary hunt one more striker is always more; here it is one more tooth in everybody.
 - **Who shines.** Lifts The Big One and thick bodies, who can go four together, tricks and Vent, which nothing cuts, and Rise. Shoal and fry think: many small ones may go together on the last turn, when it does not matter who lives.
 - **What is seen.** As many teeth stand out of its mouth as she has told to strike it, one more with each order; each of hers that is going wears the number it will take, and who will sink of it is marked before END TURN.
 - **Engine.** Word K, `cuts`: at the moment one of hers is done striking (round.ts `strikes`), a Rake on that one alone, for as many as have set out this turn. The orders that the game proposes never send one that it would sink.
@@ -341,8 +341,8 @@ A giant squid that is touched does not stay to fight. It empties its whole mantl
 
 - **Kin.** None.
 - **The rule.** It loses 20 health a turn at the most, by strikes, tricks, Vents and Sting together. What is more is lost, and a strike that comes after finds nothing. As her next turn starts it is back.
-- **Turns.** grow(1) / light(5), light(4), light(2) / heavy(9), light(5), light(2) / light(5), light(5), light(4), light(2) / heavy(11), light(5), light(4) / light(6), light(5), light(4), light(3)
-- **Frenzy.** From turn 7: heavy(10), light(5), light(4), light(4); grows 1.
+- **Turns.** grow(1) / light(6), light(5), light(3) / heavy(10), light(6), light(3) / light(6), light(6), light(5), light(3) / heavy(12), light(6), light(4) / light(7), light(6), light(5), light(4)
+- **Frenzy.** From turn 7: heavy(10), light(6), light(5), light(4); grows 1.
 - **What it asks.** Exactly 20, with as few as can make it, and everybody else in front of its arms: three or four of them every turn, so that one wall is not enough. A floor that can do 40 has twenty to spare for guarding or for growing, and saves its tricks for the turn after.
 - **Who shines.** Lifts whoever has many bodies, some to strike and more to guard, and Dazzle, which dims every arm. A deck that wins in one great turn has to win in five good ones.
 - **What is seen.** The plate counts, 0 of 20 damage, and by her orders what it will come to. At 20 it is gone out of the light in one pulse, and a strike sent after it goes through ink.
