@@ -678,8 +678,6 @@ export type EncounterState = {
   unpaid?: true;
   /** Relics somebody here has tagged (ops.ts TagOp), in the order tagged: off for this fight. Absent: none. */
   tagged?: RelicId[];
-  /** Every tag has come off (ops.ts UntagOp), and nobody ties another in this fight. */
-  tagsOver?: true;
   /** Cards of yours that somebody holds, in the order taken (engine/taken.ts): in no pile until they come back. Absent until one is. */
   taken?: { readonly card: CardUid; readonly by: EnemyUid; /** He took it to keep: it leaves the deck as the case closes. */ readonly keeps?: true }[];
   /** Cuffs closed on you (ops.ts CuffOp); the second ends the fight. Absent: none. */
