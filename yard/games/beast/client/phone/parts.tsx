@@ -77,7 +77,8 @@ export function wordsIn(host: Element | null, r: Rect, skip: Element | null): Li
   const seen = new Set<string>();
   const found: { readonly y: number; readonly x: number; readonly row: Listed }[] = [];
   for (const el of host.querySelectorAll<HTMLElement>("[data-tip]")) {
-    if (skip?.contains(el) === true || el.closest("[data-column-of]") !== null || el.closest('[data-zone="hand"]') !== null || el.closest('[data-region="run-bar"]') !== null) continue;
+    // The folded signs' own mark says how many: the column lists the signs themselves.
+    if (skip?.contains(el) === true || el.matches("[data-more-signs]") || el.closest("[data-column-of]") !== null || el.closest('[data-zone="hand"]') !== null || el.closest('[data-region="run-bar"]') !== null) continue;
     const title = el.getAttribute("data-tip") ?? "";
     if (title === "") continue;
     const q = el.getBoundingClientRect();

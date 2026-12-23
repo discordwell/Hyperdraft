@@ -12,6 +12,8 @@ import { PELAGIC, game } from "../content/index.ts";
 import { FIGHTS, KIT, STARTER, STOP } from "../content/keys.ts";
 import { cardOf, idOf } from "../mechanics/fall/data.ts";
 import { KIT_FINDS } from "../mechanics/fall/run.ts";
+import type { FallFoe } from "../mechanics/types.ts";
+import { FALL } from "../mechanics/types.ts";
 import { collecting } from "./helpers/run.ts";
 
 /** A small seeded generator: the same seed types the same commands. */
@@ -25,10 +27,17 @@ function typist(n: number): () => number {
   };
 }
 
-/** The pack with health enough that no fight is lost, and hunters a player who picks at random can sink, so that he still
- *  sees every act: a frenzied hunter takes every body he has each turn, which would end the fight for anybody else. */
+/** The pack with health enough that no fight is lost, and hunters a player who picks at random can sink, the body that rises
+ *  too, so that he still sees every act: a frenzied hunter takes every body he has each turn, which would end the fight for
+ *  anybody else. */
 const sturdy = (g: Game): Game => {
-  const enemies = Object.fromEntries(Object.entries(g.content.enemies).map(([k, e]) => [k, { ...e, hp: Math.min(e.hp, 40), hardBaseHp: Math.min(e.hardBaseHp ?? e.hp, 40) }]));
+  const enemies = Object.fromEntries(
+    Object.entries(g.content.enemies).map(([k, e]) => {
+      const foe = e.mech?.[FALL] as FallFoe | undefined;
+      const mech = foe?.second === undefined ? e.mech : { ...e.mech, [FALL]: { ...foe, second: { health: 10, each: 0 } } };
+      return [k, { ...e, hp: Math.min(e.hp, 40), hardBaseHp: Math.min(e.hardBaseHp ?? e.hp, 40), ...(mech === undefined ? {} : { mech }) }];
+    }),
+  );
   return { ...g, content: { ...g.content, enemies, economy: { ...g.content.economy, maxHp: 1_000_000 } } };
 };
 

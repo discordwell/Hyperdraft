@@ -6,14 +6,14 @@
 
 import type { ActNo, ActDef, BossDef } from "../content.ts";
 import type { Game } from "../rules.ts";
-import type { CaseId, LeadId, Seed } from "../ids.ts";
+import type { CaseId, LeadId, RelicId, Seed } from "../ids.ts";
 import type { Deal, DealtPlaces, GameState, RunState } from "../state.ts";
 import type { Difficulty } from "../content.ts";
 import { rngKeys } from "../rng-keys.ts";
 import { rollBelow } from "../rng.ts";
 import { leadDef } from "../engine/lookup.ts";
 
-/** When the player last met each case and each caller, by id, as the number of the run it was in (Profile `met`); one not in it was never met. */
+/** When the player last met each case, each caller and each relic of a first choice, by id, as the number of the run it was in (Profile `met`); one not in it was never met. */
 export type MetCases = Readonly<Record<string, number>>;
 
 /** How many of an act's openings are on its first board. */
@@ -29,6 +29,13 @@ export const casesOfBoss = (b: BossDef): readonly CaseId[] => [...b.variants.map
 export function casesOfLead(game: Game, id: LeadId): readonly CaseId[] {
   const t = leadDef(game.content, id).target;
   return t.kind === "case" ? [t.case] : t.routes.map((r) => r.case);
+}
+
+/** Every case a run of the game can deal, in any act. */
+export function casesDealt(game: Game): readonly CaseId[] {
+  const leads = (Object.keys(game.content.leads) as LeadId[]).flatMap((id) => casesOfLead(game, id));
+  const placed = game.content.acts.flatMap((a) => [...a.coldOpens, ...lateCasesOf(a), ...bossesOf(a).flatMap(casesOfBoss)]);
+  return [...new Set([...leads, ...placed])];
 }
 
 /** `all` with the one met longest ago first and, among those met alike, in an order the seed rolls. */
@@ -59,14 +66,17 @@ export function dealFor(game: Game, setup: { readonly seed: Seed; readonly diffi
     places[act.act] = { ...(boss === undefined ? {} : { boss }), ...(midpoint === undefined ? {} : { midpoint }), ...(late === undefined ? {} : { late }), ...(elites === undefined ? {} : { elites }), ...(openings === undefined ? {} : { openings }), ...(callers === undefined ? {} : { callers }) };
   }
   const runs = setup.runsPlayed ?? 0;
-  const last = runs === 0 ? [] : (Object.keys(met) as CaseId[]).filter((c) => met[c] === runs).sort((a, b) => (a < b ? -1 : a > b ? 1 : 0));
-  return Object.keys(places).length === 0 && last.length === 0 ? undefined : { places, last };
+  const lastMet = runs === 0 ? [] : Object.keys(met).filter((c) => met[c] === runs).sort((a, b) => (a < b ? -1 : a > b ? 1 : 0));
+  const isRelic = (id: string): boolean => game.content.relics[id as RelicId] !== undefined;
+  const relics = lastMet.filter(isRelic) as RelicId[];
+  const last = lastMet.filter((id) => !isRelic(id)) as CaseId[];
+  return Object.keys(places).length === 0 && lastMet.length === 0 ? undefined : { places, last, ...(relics.length === 0 ? {} : { relics }) };
 }
 
-/** The cases this run met, each one closed and the one it was lost in, and the callers. */
+/** The cases this run met, each one closed and the one it was lost in, the callers, and the relics of its first choice. */
 export function metIn(state: GameState): readonly string[] {
   const lost = state.screen.screen === "encounter" ? state.screen.enc.caseId : state.run.lastEncounter?.case;
-  return [...new Set([...state.run.closed, ...(lost === undefined ? [] : [lost]), ...(state.run.called ?? []).map((c) => c.id)])];
+  return [...new Set([...state.run.closed, ...(lost === undefined ? [] : [lost]), ...(state.run.called ?? []).map((c) => c.id), ...(state.run.shown?.first ?? [])])];
 }
 
 const dealt = new WeakMap<ActDef, Map<string, ActDef>>();

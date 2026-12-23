@@ -33,7 +33,7 @@ import { cardFxOf, cardLineOf, costShown, kindOf } from "../mechanics/line/data.
 import type { Her } from "../mechanics/line/data.ts";
 import { glanceOf } from "../mechanics/line/glance.ts";
 import { lineHitWords } from "../mechanics/line/foes.ts";
-import { getsUpSays } from "../mechanics/line/habits.ts";
+import { getsUpSays, longSays } from "../mechanics/line/habits.ts";
 import { DEBT_MEANS, godName, owedWords } from "./offer.tsx";
 import { phoneLayoutOf } from "./phone/table.ts";
 import type { Fallen, FaceOf, FightLayout, FightMech, FightPlace, GlyphName, Gods, Kind, LayoutOf, Model, PartyId, SceneOf, Seized, SetLevels, Share, Turned } from "./shape.tsx";
@@ -756,6 +756,7 @@ export function managementChips(v: ManagementView): StatusChip[] {
   return [
     ...(v.worms > 0 ? [{ glyph: "worms", n: v.worms, tip: `Worms in your bearings: ${v.worms === 1 ? "one spin" : `${v.worms} spins`} of each landing ${v.worms === 1 ? "counts" : "count"} for nothing. Beat what they came from.` }] : []),
     ...(v.hush === null ? [] : [{ glyph: "hush", n: v.hush.nth, tip: `Shh: ${v.hush.next ? "your next trick scores nothing." : `trick number ${v.hush.nth} each turn scores nothing.`}` }]),
+    ...(v.long === null ? [] : [{ glyph: "long", n: v.long.left, tip: `Too long: ${longSays(v.long)}` }]),
     ...(v.sign === null ? [] : [{ glyph: `no-${v.sign.kind}`, n: v.sign.hits, tip: `NO ${KIND_WORD[v.sign.kind].many.toUpperCase()}. Each one you play hits you for ${v.sign.hits}.` }]),
   ];
 }
@@ -837,7 +838,7 @@ function holdsChips(e: EnemyView, seized: readonly Seized[], mech: FightMech | n
     // A boss's rule stands on his plate from the first turn (line/habits.ts).
     ...(seen === undefined ? [] : [{ glyph: "seen", n: seen.best, tip: `A landing no bigger than your best on him does half.${seen.best === 0 ? "" : ` Your best is ${seen.best}.`}` }]),
     ...(fat === undefined ? [] : [{ glyph: "fat", n: fat.per, tip: `Every ${fat.per} health a landing takes off him hits you for 1. Block stops it.` }]),
-    ...(up === undefined ? [] : [{ glyph: "gets_up", n: up.with, tip: getsUpSays(`${up.with} health`) }]),
+    ...(up === undefined ? [] : [{ glyph: "gets_up", n: up.with, tip: getsUpSays(`${up.with} health`, mech?.line.board?.on !== "encore") }]),
     ...(held.length === 0 ? [] : [{ glyph: "seized", n: held.length, tip: `Has taken ${held.map((x) => x.card).join(", ")} from your discard pile. Beat it to get ${held.length === 1 ? "that card" : "them"} back.` }]),
     ...(framed.length === 0 ? [] : [{ glyph: "framed", n: framed.length, tip: `Has ${framed.map((c) => `${c.name} (${c.points})`).join(", ")} in a frame. Land on it, or beat it, and ${framed.length === 1 ? "it counts" : "they count"}.` }]),
     ...(god === null ? [] : [{ glyph: godGlyph(god), n: 1, shown: "none" as const, tip: collectsFor(god) }]),
@@ -968,6 +969,14 @@ function chipOf(p: PartView, i: IntentView, party: PartyId | null, traits = "", 
   }
 }
 
+/** Beside a hit that grows by itself: what it will be the next time, unless something is done about it. */
+const growsChip = (g: FightMech["line"]["grows"][number], times: number): IntentChip => ({
+  glyph: "grows",
+  n: g.to,
+  times,
+  tip: `Harder every ${g.every ? "turn" : "time"}: ${g.to} next.`,
+});
+
 /**
  * A foe's intent as chips, each with its own part's words as its tooltip; the unread stamp while it is hidden (the
  * Forewarned on a ridden line, or every intent hidden). Null for a foe with none. The facts give the same chips as the
@@ -980,7 +989,9 @@ export function intentOf(e: EnemyView, enc: Pick<EncounterView, "intentsHidden" 
   const i = e.intent;
   const traits = traitWords(e);
   const spare = (enc.mech as Partial<FightMech> | undefined)?.line?.ride.collected ?? 0;
-  const chips = i.parts.map((p) => chipOf(p, i, party, traits, spare));
+  const grows = (enc.mech as Partial<FightMech> | undefined)?.line?.grows?.find((g) => g.uid === (e.uid as number));
+  const first = i.parts.findIndex((p) => p.part === "hit");
+  const chips = i.parts.flatMap((p, k) => [chipOf(p, i, party, traits, spare), ...(grows !== undefined && p.part === "hit" && k === first ? [growsChip(grows, p.hits)] : [])]);
   // A foe just in sits out the coming turn (core rule 54): its move shown is the one after. A waiting mark stands first
   // and each chip says so, so it is not read as this turn's hit (T7 r1 p1 fixer, 2026-12-15; the first-timer's found 10).
   if (!e.justIn) return { chips, unread: false };

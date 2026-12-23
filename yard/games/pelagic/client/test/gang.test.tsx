@@ -92,7 +92,7 @@ describe("the deck's page", () => {
     const at = step(game, s, legalActions(game, s).find((l) => l.action.t === "travel")!.action);
     if (!at.ok || at.state.screen.screen !== "encounter") throw new Error("the first stop is no fight");
     const markup = page(storeAt(at.state));
-    expect(row(markup, "down").length).toBeGreaterThan(0);
+    expect(markup).toContain("data-deck-card");
     expect(markup).not.toContain("data-action-key");
   });
 });

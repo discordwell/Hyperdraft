@@ -50,7 +50,7 @@ export const LANTERN_PER = 2;
 export const OATH_PER = 3;
 
 export const STRONGBOX = FOE_STATUS.strongbox;
-export const STRONGBOX_STATUS: StatusDef = { id: STRONGBOX, behaviour: "hitBonus", ticks: "never", name: "Strongbox", note: "Each of its hits deals 1 more for each Strongbox: the coin it has taken from you." };
+export const STRONGBOX_STATUS: StatusDef = { id: STRONGBOX, behaviour: "hitBonus", ticks: "never", name: "Taken Coin", note: `Each of its hits deals 1 more for each Taken Coin: 1 for every ${STRONGBOX_PER} coin it takes from you.` };
 
 /** The statuses a game whose foes say the line's words states in its table (the pack's, the fixture's). */
 export const FOE_STATUSES: StatusTable = [
@@ -167,6 +167,8 @@ const linePoints = (s: LineState): number => s.trickPoints + s.plainPoints;
 export const lineEnemyOp: { readonly apply: (es: EncSim, s: LineState, ev: string, n: number, by: EnemyUid | null) => void; readonly text: (ev: string, n: number) => string } = {
   apply(es, s, ev, n, by) {
     if (!isFoeEv(ev)) throw new Error(`the line takes no foe's word "${ev}"`);
+    // A foe felled in the middle of its own move, by a landing that answers its hit (Kick Out), does none of what is left of it.
+    if (by !== null && !es.enc.enemies.some((e) => e.uid === by)) return;
     const k = Math.max(0, n);
     switch (ev) {
       case "polish":
@@ -269,7 +271,7 @@ export const lineEnemyOp: { readonly apply: (es: EncSim, s: LineState, ev: strin
       case "collect":
         return "takes the Block you have left, and wears it";
       case "load":
-        return `takes up to ${n} of your coin into its strongbox: its hits are 1 more for each ${STRONGBOX_PER} it holds`;
+        return `takes up to ${n} of your coin: its hits are 1 more for each ${STRONGBOX_PER} it holds`;
       case "wages":
         return `loses ${n} of its own health for each one it calls`;
       case "aim":
@@ -513,7 +515,7 @@ function penance(es: EncSim, s: LineState, k: number, by: EnemyUid | null): void
 /** The Pay Wagon's load: up to `k` of her coin into its strongbox, a stack of `strongbox` for each `STRONGBOX_PER`. */
 function load(es: EncSim, k: number, by: EnemyUid): void {
   needStatus(es.game, FOE_STATUS.strongbox, "a load");
-  const took = takeCoin(es, k, (t) => `${t} of your coin goes into the strongbox.`);
+  const took = takeCoin(es, k, (t) => `${t} of your coin goes into the wagon.`);
   const stacks = Math.floor(took / STRONGBOX_PER);
   if (stacks > 0) changeStacks(es, { unit: "enemy", uid: by }, STRONGBOX, stacks);
 }
@@ -552,10 +554,13 @@ function letGo(es: EncSim, s: LineState): void {
   emitMech(es, LINE, FOE_EV.freed, freed.length, () => `${freed.length === 1 ? "The card it took goes" : `The ${freed.length} cards it took go`} back to your discard pile.`);
 }
 
+/** How much harder a hit sworn to her debts is now (hit word `oath`). */
+export const oathsNow = (es: EncSim): number => OATH_PER * debtsOwed(es).length;
+
 /** The Lantern Men's and the Oathless's size from the gods' state: each foe carrying the word wears its size. */
 function sizeFromGods(es: EncSim): void {
   const lanterns = LANTERN_PER * blessingsHeld(es).length;
-  const oaths = OATH_PER * debtsOwed(es).length;
+  const oaths = oathsNow(es);
   for (const e of es.enc.enemies) {
     const words = hitWordsOf(es.game, e.enemy);
     if (words.has("lantern")) {

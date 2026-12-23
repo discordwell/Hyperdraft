@@ -2,7 +2,7 @@
 
 import type { CaseId, FlagId, JobId, LeadId } from "../ids.ts";
 import type { ActDef, CaseDef, CaseTier, ColdOutcome, Content, Gold, GoldRange, LeadDef, PayWay, StopPay } from "../content.ts";
-import { goldRange } from "../content.ts";
+import { dealRule, goldRange } from "../content.ts";
 import { SYMBOLS } from "../symbols.ts";
 import type { Sym } from "../symbols.ts";
 import type { Game, Sim } from "../rules.ts";
@@ -350,7 +350,7 @@ function lastDayOf(game: Game, run: RunState, lead: LeadDef, day: number): numbe
  * open is never later than that. A lifespan that runs past it ends there, and
  * the lead goes cold as the next day starts (rule 115), with its line.
  */
-function lastOpenDay(game: Game, run: RunState, day: number): number {
+export function lastOpenDay(game: Game, run: RunState, day: number): number {
   return Math.min(day, lastFreeDay(game, run));
 }
 
@@ -776,7 +776,26 @@ const goldPay = (g: GoldRange): Pick<LeadPay, "gold" | "goldRange"> => ({ gold: 
 /** Every pay a case can end in: one, by its tier, or one for each of its own ways (content `CaseDef.pays`), in their order. */
 export function rewardsOf(game: Game, run: RunState, kase: PaidCase, soured: boolean, stop?: StopPay): LeadPay[] {
   const pay = rewardOf(game, run, kase, soured, stop);
-  return kase.pays === undefined ? [pay] : kase.pays.map((w) => payOfWay(game, run, pay, w, kase.pays!.length > 1));
+  return (kase.pays === undefined ? [pay] : kase.pays.map((w) => payOfWay(game, run, pay, w, kase.pays!.length > 1))).map((p, i) => underDeal(game, p, kase, soured, kase.pays?.[i]));
+}
+
+const inFavors = (n: number): string => (n === 1 ? "a favor" : `${n} favors`);
+
+/** What the run's deal pays in place of a card or a relic (content `DealRules` casePays, favorsForRelics), as `closeCase` pays it. */
+function underDeal(game: Game, pay: LeadPay, kase: PaidCase, soured: boolean, way: PayWay | undefined): LeadPay {
+  const relics = dealRule(game, "casePays");
+  if (relics !== undefined) {
+    // A card it promises by name is gold here, and an ordinary case's own card is a relic.
+    const promised = [...kase.onClose.flatMap((op) => (op.op === "reward" ? [op.grant] : [])), ...(way?.gives ?? [])].filter((g) => g.grant === "card");
+    const names = promised.map((g) => grantText(game.content, g));
+    const gives = [...(pay.gives ?? []).filter((g) => !names.includes(g)), ...(promised.length === 0 ? [] : [`${relics.gold * promised.length} gold more`])];
+    const { gives: _gives, picks: _picks, ...rest } = pay;
+    return { ...rest, card: false, takes: [], relic: pay.relic || (kase.tier === "normal" && pay.card), ...(gives.length === 0 ? {} : { gives }) };
+  }
+  const favors = dealRule(game, "favorsForRelics");
+  if (favors === undefined) return pay;
+  const n = (soured ? 0 : favors[kase.tier]) + (way?.relic === true ? 1 : 0);
+  return { ...pay, relic: false, ...(n === 0 ? {} : { gives: [inFavors(n), ...(pay.gives ?? [])] }) };
 }
 
 /** One way's pay over what its case would pay by its tier; named by how it is come by where there is more than one. */

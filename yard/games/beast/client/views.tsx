@@ -779,16 +779,16 @@ export function Heading(props: { readonly glyph: GlyphName; readonly words: stri
 }
 
 /** A reward page's heading by what it offers: a card, a fight's trophy, a boss's, or the Stores' trophy (no fight's). */
-export function rewardHeading(o: (Observation & { readonly wonLast?: string | null; readonly cardsNext?: number }) | null): { readonly glyph: GlyphName; readonly words: string } | null {
+export function rewardHeading(o: (Observation & { readonly wonLast?: string | null }) | null): { readonly glyph: GlyphName; readonly words: string } | null {
   if (o === null || o.screen.view !== "reward") return null;
   // Nan's three things, the run's own first choice (LN125, content `firstChoice`): under the game's words for it, never
   // as a fight's reward or the Stores'.
   const opening = wordsOf(gameAt(o)).opening;
   if (o.screen.opening === true && opening !== undefined) return { glyph: "trophy", words: opening };
   const c = o.screen.choice.choice;
-  // Regression (a first-time player, One Wish, 2026-12-22): its bonus paid a second page of cards, and he read the first as
-  // the bonus not paid.
-  if (c === "card") return { glyph: "deck", words: (o.cardsNext ?? 0) > 0 ? `Pick 1, then ${o.cardsNext} more` : "Pick a card" };
+  // Regression (a first-time player, One Wish, 2026-12-22): its bonus paid a second card, and he read the page as the bonus
+  // not paid.
+  if (o.screen.choice.choice === "card") return { glyph: "deck", words: (o.screen.choice.picks ?? 1) > 1 ? `Pick ${o.screen.choice.picks} cards` : "Pick a card" };
   // One trophy offered is taken or left, not picked (the looker-rules, T7 r4, 2026-12-12: "pick a trophy" over one).
   const one = o.screen.choice.options.length === 1;
   const pick = one ? "a trophy" : "pick a trophy";
@@ -1254,7 +1254,7 @@ export const takenOutWords = (gone: string | null): string => (gone === null ? "
 // ---- Ruth's page (a card made better) -----------------------------------------------------------------------------------
 
 /** What the page does to the cards on it: Ruth makes them better, and a room one hand long may pay one out of his deck or a second one of a card (core `StudyView.does`). */
-export const workOf = (o: Observation | null): DeckWork => (o?.screen.view === "study" && o.screen.does !== undefined && o.screen.does !== "letGo" ? o.screen.does : "upgrade");
+export const workOf = (o: Observation | null): DeckWork => (o?.screen.view === "study" && o.screen.does !== undefined && o.screen.does !== "letGo" && o.screen.does !== "leavePiece" ? o.screen.does : "upgrade");
 /** The page's picture word, and what a card on it says a press does; Ruth's says what the card is now in its place. */
 export const PAGE_WORK: Readonly<Record<DeckWork, { readonly glyph: GlyphName; readonly press: string; readonly act: string; readonly says: (title: string) => string }>> = {
   upgrade: { glyph: "page", press: "Click it to see it made better.", act: "MAKE BETTER", says: (title) => title },

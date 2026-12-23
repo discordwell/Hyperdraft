@@ -8,7 +8,7 @@ const crew: Record<string, Animal> = {
 
 // A kind of kin has a body for each act, and one figure for them all, on her side too.
 const hunt: Record<string, Animal> = {
-  kin_squid: 'pack_squid', kin_thread: 'thread', kin_light: 'little_light', kin_drawn: 'lightfish', kin_hagfish: 'slime_eel', kin_isopod: 'isopod',
+  kin_squid: 'pack_squid', kin_thread: 'thread', kin_light: 'little_light', kin_drawn: 'lightfish', kin_hagfish: 'slime_eel', kin_isopod: 'isopod', kin_pack: 'pack_squid',
   hunter_a1_first_stragglers: 'pack_leader', hunter_a1_first_threads: 'jelly', hunter_a1_first_fangs: 'lancetfish', hunter_a1_long: 'siphonophore',
   hunter_a1_shark: 'blue_shark', hunter_a1_biggest: 'biggest', hunter_boss_1: 'broadbill',
   hunter_a2_first_lamp: 'dragonfish', hunter_a2_first_teeth: 'daggertooth', hunter_a2_first_cold: 'kit_deserter', hunter_a2_fangtooth: 'fangtooth',

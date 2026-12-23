@@ -627,7 +627,7 @@ export const KEEPSAKE_WORDS: Readonly<Record<CourseKeepsake, string>> = {
   crook: "Each fight starts with a Drystone Wall on the first free block.",
   everlit: `Each fight starts with a Lampstone beside the course. It rings ${times(KEEP.everlit.rings)} at every Work.`,
   splitting: `As your turn starts, every foe with Cracks loses its Cracks in health. A Work that lays a Cracks card rings ${times(KEEP.splitting.rings)}.`,
-  echostone: `Every card fires ${tiers(KEEP.echostone.tiers)} higher for each time the dark has heard you this fight.`,
+  echostone: `Every card fires ${tiers(KEEP.echostone.tiers)} higher for each time the dark has heard you this fight. Each Work it hears wakes one thing more.`,
   stamp: `Your Picks fire ${tiers(KEEP.stamp.tiers)} higher and no longer dig.`,
   // 2026-12-22 (the cards round): it had Set the Foot count as two Cairns.
   dovetail: "Every wall counts as a Cairn too.",

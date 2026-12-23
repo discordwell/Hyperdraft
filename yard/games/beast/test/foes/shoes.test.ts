@@ -109,7 +109,7 @@ describe("Left Shoes", () => {
   }, 300_000);
 
   it("says its rule, and that his next card misses it, on its hover", () => {
-    expect(lineOf(foeFight(["shoes"]), 0).foe?.says).toBe("The heap hops: every second card you play finds it in the air and misses.");
+    expect(lineOf(foeFight(["shoes"]), 0).foe?.says).toBe("The heap leaps as you play: every second card finds it in the air and misses.");
     expect(press(foeFight(["shoes"])).signs).toEqual([]);
   });
 });

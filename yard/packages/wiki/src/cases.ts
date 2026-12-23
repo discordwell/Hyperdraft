@@ -6,15 +6,16 @@
 // content: step, goal and effect text is the engine's, and the Scene's
 // sentences carry claims the simulator checks like an enemy's.
 
-import type { ActionDef, ActionId, ActNo, CaseDef, CaseId, CaseTier, Condition, Effect, EncounterView, EnemyDef, FlagId, Game, Gold, LeadDef, PatternDef, PieceKind, StartFrom, StepKey, Sym } from "@yard/core";
-import { LAST_WAVE_AGAIN, OPENINGS, actRulesOf, actionText, andList, article, asClause, bossesOf, capitalize, caseHint, caseSlots, caseSteps, casesOfBoss, clauses, comesAs, conditionText, enemyCount, favorDef, goesByName, goldRange, goldText, healthWord, lateCasesOf, midSentence, observe, opsIn, orList, passSaid, pluralOf, relicWord, withVoice, wordsOf } from "@yard/core";
+import type { ActionDef, ActionId, ActNo, CaseDef, CaseId, CaseTier, Condition, Effect, EncounterView, EnemyDef, EnemyId, EnemySlot, FlagId, Game, Gold, LeadDef, PatternDef, PieceKind, StartFrom, StepKey, Sym } from "@yard/core";
+import { LAST_WAVE_AGAIN, OPENINGS, actRulesOf, actionText, andList, article, asClause, bossesOf, capitalize, caseHint, caseSlots, caseSteps, casesOfBoss, clauses, comesAs, conditionText, enemiesOfCase, enemyCount, favorDef, goesByName, goldRange, goldText, healthWord, lateCasesOf, mechFoeBody, midSentence, observe, opsIn, orList, passSaid, pluralOf, relicWord, withVoice, wordsOf } from "@yard/core";
 import { encounterState } from "@yard/sim";
 import type { Behaviour, Part, Sentence } from "./behaviour.ts";
-import { aboutPercent, describePattern, pickOdds } from "./behaviour.ts";
+import { aboutPercent, describePattern, healthIn, pickOdds } from "./behaviour.ts";
 import { slugOf } from "./glossary.ts";
 import { flagsSaid } from "./flag-words.ts";
 import { healsBetween } from "./heals.ts";
 import type { WikiOwn } from "./own.ts";
+import type { Foe, Foes } from "./plan/plan.ts";
 
 export type StepFacts = {
   readonly key: StepKey;
@@ -66,8 +67,8 @@ const noDot = (s: string) => s.replace(/[.\s]+$/, "");
  * cite them; another game's words name none (core Words.ruleNumbers), and the citations, numbers of the first game's
  * rules, are left out (" (rule 178)", " (rules 96 and 100)", " (rules 21-29)", ", rule 176)").
  */
-export function asCited(game: Game, text: string): string {
-  if (wordsOf(game).ruleNumbers) return text;
+export const asCited = (game: Game, text: string): string => (wordsOf(game).ruleNumbers ? text : uncited(text));
+function uncited(text: string): string {
   const n = String.raw`rules? \d+(?:(?:, | and | to |-|–)\d+)*`;
   return text.replace(new RegExp(String.raw` \(${n}\)`, "g"), "").replace(new RegExp(`, ${n}\\)`, "g"), ")");
 }
@@ -246,6 +247,46 @@ export function describeWaves(game: Game, c: CaseDef): string[] {
     const onIn = w.onIn === undefined || w.onIn.length === 0 ? "" : ` The first time it comes in, ${clauses(tc, w.onIn)}.`;
     return `${when}: ${who} ${n === 1 ? "comes" : "come"} in${cap}${flags.length === 0 ? "" : ` (${flags.join("; ")})`}.${onIn}${last}`;
   });
+}
+
+/** What must be so for whoever a slot names to be there, as a clause that cites no rule: "only if you have the King's horn", "from day 5"; null for one who always is. */
+function slotOnly(game: Game, slot: EnemySlot): string | null {
+  const of = [
+    ...(slot.ifFlag === undefined ? [] : [slotWhen(game, slot.ifFlag)]),
+    ...(slot.ifFists === undefined ? [] : [`only if you have closed ${slot.ifFists} ordinary ${wordsOf(game).fight}s by beating everybody`]),
+  ];
+  return of.length === 0 ? null : uncited(of.join(" and "));
+}
+
+/**
+ * Who is in a fight and how much each can take there, for a page that sets fights side by side: those it opens with, each
+ * kind once, then every later wave, then those a move or a step of it calls in. Regression (2026-12-22, hyperdraft): a
+ * reader who planned a run of Delve! had to open seventeen pages for the foes of its first act.
+ */
+export function foesOf(game: Game, c: CaseDef): readonly Foes[] {
+  const { enemies } = game.content;
+  const said = (id: EnemyId, difficulty: "regular" | "hard"): string => [...new Set(healthIn(game, enemies[id]!, difficulty, c))].sort((a, b) => a - b).join(" to ");
+  const group = (slots: readonly EnemySlot[]): readonly Foe[] => {
+    const by = new Map<string, Foe>();
+    for (const slot of slots) {
+      const only = slotOnly(game, slot);
+      const key = `${slot.enemy} ${only}`;
+      const had = by.get(key);
+      // A creature with a body of its own is said by it (core mechanic.ts `foeBody`), and no setting changes it here.
+      const body = mechFoeBody(game, slot.enemy);
+      const [health, hard] = body === null ? [said(slot.enemy, "regular"), said(slot.enemy, "hard")] : [body, body];
+      by.set(key, had === undefined ? { name: enemies[slot.enemy]!.name, page: `e:${slot.enemy}`, health, ...(hard === health ? {} : { hard }), ...(only === null ? {} : { only }) } : { ...had, n: (had.n ?? 1) + 1 });
+    }
+    return [...by.values()];
+  };
+  const when = ({ turn }: CaseDef["waves"][number]): string => (turn === null ? "Once the room is clear" : `On turn ${typeof turn === "number" ? turn : turn.join(" or ")}, or once the room is clear`);
+  const slots = caseSlots(c);
+  const called = [...enemiesOfCase(game.content, c)].filter((id) => enemies[id] !== undefined && !slots.some((s) => s.enemy === id));
+  return [
+    ...(c.enemies.length === 0 ? [] : [{ foes: group(c.enemies) }]),
+    ...c.waves.map((w) => ({ when: when(w), foes: group(w.enemies) })),
+    ...(called.length === 0 ? [] : [{ when: "May be called in", foes: group(called.map((enemy) => ({ enemy, cast: null, ownStep: null }))) }]),
+  ];
 }
 
 /** "the Mugger", but "The Butler" as named. */
@@ -579,7 +620,8 @@ export function flagFacts(game: Game, own?: Pick<WikiOwn, "enemyParts">): FlagFa
     for (const e of Object.values(content.enemies)) {
       // A move whose own words turn on the flag ("unless you have the King's horn") is named, its page saying how (W1 r1
       // p1, looker-rules F14: the horn's and the bucket's entries said nothing of what they change).
-      const reads = e.pattern.actions.filter((a) => readsIn(a.effect).includes(f.id)).map((a) => `“${a.name}”`);
+      // Each name once: a move may stand under two ids (behaviour.ts `movesOf`).
+      const reads = [...new Set(e.pattern.actions.filter((a) => readsIn(a.effect).includes(f.id)).map((a) => `“${a.name}”`))];
       if (reads.length > 0) say(changes, met(e), `what ${enemySaid(game, e.id)} does in ${andList(reads)}, as its page says`);
       // A foe's own rule, which its game's module plays and no move's effect holds, that names the thing you hold
       // (2026-12-22: the King's call for one more miner went from his move into his rule, and the horn changed nothing).

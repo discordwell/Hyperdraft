@@ -18,7 +18,8 @@ describe("action names", () => {
     ]);
   });
 
-  it("keeps names unique: two actions that would share a name get their keys", () => {
+  // Regression (ask mothlight, 2026-12-22): burning one of two alike read "… [mech:wick:light:1]" in the list of choices.
+  it("keeps names unique: actions that would share a name are numbered, and none shows its key", () => {
     const obs = encounterObservation();
     const twice: Observation = {
       ...obs,
@@ -28,8 +29,8 @@ describe("action names", () => {
     const names = actionNames(twice).map((n) => n.name);
     expect(new Set(names).size).toBe(names.length);
     expect(names).toContain("end turn, optional step first");
-    expect(names).toContain("end turn [endTurn::]");
-    expect(names).toContain("end turn [endTurn::b]");
+    expect(names).toContain("end turn (1)");
+    expect(names).toContain("end turn (2)");
   });
 
   it("names board, reward and fence actions from what the screen shows", () => {
@@ -233,7 +234,7 @@ describe("the Ashworth Study screen", () => {
     // The flags' meanings in the words table's words (2026-12-09).
     expect(lines).toContain("  [now]  Optional: Pocket the cufflink: 1 of key, 0 of 1. Reward: gives 10 gold and sets *cufflink* (You took a cufflink off Mr. Ashworth's desk).");
     // The Rewrite by its step's name (Words.rewriteBy, 4d item 3).
-    expect(lines).toContain('  Rival: The butler burns the letter: "The locked cabinet" now asks 3 of book, and set *letter_burned* (The butler burned the letter). Meter 0 of 4');
+    expect(lines).toContain('  Rival: The butler burns the letter: "The locked cabinet" now asks 4 of book, and set *letter_burned* (The butler burned the letter). Meter 0 of 2');
   });
 
   it("shows the Scene doing nothing on turn 1", () => {
@@ -280,7 +281,7 @@ describe("narrating a beat that opens and fills in the spend that closes the cas
     for (const a of actions) {
       const before = observe(noir, state);
       const action =
-        a.do === "play" ? { t: "play" as const, card: uid(a.card), target: a.target === null ? null : (Number(a.target.slice(1)) as never) } : a.do === "endTurn" ? { t: "endTurn" as const, payload: examplePayload(a, uid) } : null;
+        a.do === "play" ? { t: "play" as const, card: uid(a.card), target: a.target === null ? null : (wineCellarExample.setup.enemies[a.target] as never) } : a.do === "endTurn" ? { t: "endTurn" as const, payload: examplePayload(a, uid) } : null;
       if (action === null) throw new Error("the cellar's script holds no scry");
       const r = step(noir, state, action);
       if (!r.ok) throw new Error("rejected");

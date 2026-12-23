@@ -34,10 +34,14 @@ const day9Torpedo = wave([later(STRIKE_BROKEN, TORPEDO)], 2);
 // A2-1. Crates Off the Molly B. (hint boot): the act's straight fight.
 
 const SHIP_RAIL = wayId("ship_rail");
-const narrows: Place = { plate: "bg/district/narrows", mirror: true, ways: [{ id: SHIP_RAIL, at: { x: 0.8, lift: 0.4 } }] };
+const narrows: Place = { plate: "bg/case/crates_off_the_molly_b", mirror: false, ways: [{ id: SHIP_RAIL, at: { x: 0.8, lift: 0.4 } }] };
+
+/** What a crate does to whoever is under it. */
+const A_CRATE = 12;
 
 export const mollyB: CaseDef = {
   id: MOLLY_B, name: "Crates Off the Molly B.", act: 2, tier: "normal", street: false,
+  mech: says(`A crate comes off the hook every turn: ${A_CRATE} to whoever it is over. Fill a step, and it swings to the next one.`, "The hook goes round", { rule: { id: "crane", hits: A_CRATE } }),
   place: narrows,
   opening: { who: { by: "enemy", enemy: BOOTLEGGER, cast: "the dock boss" }, says: "It's fish. Keep walking." },
   people: [],
@@ -49,9 +53,9 @@ export const mollyB: CaseDef = {
   scene: { name: "Pier Nine", pattern: null },
   // In order: the door stops the line, the crate shows what is in it, and the stencil says where it goes.
   beats: inOrder(
-    step("the_loading_door", "The loading door", [symbols(3, "boot", "key")], { at: 0.3, pose: "force", subject: { thing: "the loading door", at: 0.38 } }),
-    step("a_crate_cracked", "Crack a crate", [symbols(3, "boot", "lens")], { at: 0.24, pose: "boot" }),
-    step("the_stencil", "Where it's headed", [symbols(3, "lens", "book")], { at: 0.22, pose: "look" }),
+    step("the_loading_door", "The loading door", [symbols(3, "boot", "key")], { at: 0.32, pose: "force", faces: "left", subject: { thing: "the loading door", at: 0.2 } }),
+    step("a_crate_cracked", "Crack a crate", [symbols(3, "boot", "lens")], { at: 0.32, pose: "boot", subject: { thing: "the crates in the net", at: 0.45 } }),
+    step("the_stencil", "Where it's headed", [symbols(3, "lens", "book")], { at: 0.32, pose: "look", subject: { thing: "the crates in the net", at: 0.45 } }),
   ),
   optional: null, rival: null, onClose: [], followUps: [],
 };
@@ -60,7 +64,7 @@ export const mollyB: CaseDef = {
 // A2-2. The Steward in the Footing (hint key): starts the chain to A2-8.
 
 const TRENCH_LADDER = wayId("trench_ladder");
-const cutMirrored: Place = { plate: "bg/district/cut", mirror: true, ways: [{ id: TRENCH_LADDER, at: { x: 0.92, lift: 0.3 } }] };
+const theFooting: Place = { plate: "bg/case/the_steward_in_the_footing", mirror: false, ways: [{ id: TRENCH_LADDER, at: { x: 0.9, lift: 0.3 } }] };
 export const A2_8 = leadId("a2_8_glass_plates");
 
 /**
@@ -70,20 +74,20 @@ export const A2_8 = leadId("a2_8_glass_plates");
  */
 export const steward: CaseDef = {
   id: STEWARD, name: "The Steward's Report", act: 2, tier: "normal", street: false,
-  place: cutMirrored,
+  place: theFooting,
   opening: null,
   people: [],
   enemies: [cast(PICKET_CAPTAIN, "the walking delegate"), slot(SANDHOG), cast(FLATFOOT, "the company cop")],
   // Nobody watches the clock here: what you do brings them, one as each step fills.
   waves: [day9Torpedo, wave([cast(SANDHOG, "the gang boss")], null, undefined, { via: TRENCH_LADDER }), wave([slot(TORPEDO)], null, undefined, { via: TRENCH_LADDER })],
   scene: { name: "The Cut", pattern: null },
-  // Together, then in order: the office and the men are two jobs in one yard; the survey is inside the office.
+  // Together, then in order: the office and the men are two jobs in one yard; the survey is read at the telescope on the trench's edge.
   beats: [
     together(
-      step("the_site_office", "The site office", [symbols(2, "key")], { at: 0.06, pose: "key", subject: { thing: "the office door", at: 0.14 }, onFill: [call] }),
+      step("the_site_office", "The site office", [symbols(2, "key")], { at: 0.12, pose: "key", subject: { thing: "the office door", at: { x: 0.21, lift: 0.42 } }, onFill: [call] }),
       step("the_men_who_wont_say_his_name", "The men who won't say his name", [symbols(3, "lips")], { at: 0.3, pose: "lips", onFill: [fleeAll(SANDHOG), call] }),
     ),
-    together(step("the_survey", "The survey", [symbols(4, "lens", "book")], { at: 0.12, pose: "book", faces: "left", subject: { thing: "the drafting table", at: 0.06 } })),
+    together(step("the_survey", "The survey", [symbols(4, "lens", "book")], { at: 0.36, pose: "book", subject: { thing: "the surveyor's telescope", at: { x: 0.49, lift: 0.42 } } })),
   ],
   optional: null, rival: null, onClose: [setFlag(SURVEY_READ)], followUps: [A2_8],
 };
@@ -94,13 +98,20 @@ export const steward: CaseDef = {
 const PEEPHOLE = wayId("peephole_door");
 const backRoom: Place = { plate: "bg/case/rosa_hears_things", mirror: false, ways: [{ id: PEEPHOLE, at: { x: 0.94, lift: 0.15 } }] };
 
+/** What a drink in Rosa's back room is. */
+const A_DRINK = 2;
+
 /**
+ * The drinks are on you: whoever is standing as a turn of yours ends has one, and a man with a drink in him talks. So the
+ * more of them you leave on their feet the sooner it is over, and the more it hurts and costs until then.
+ *
  * Rosa pours every other turn, the jungle's bottle made a person (2026-12-04, drinking's third design: "a choice and
  * not a tax"). Beat 3's line is Hale on the radio behind Rosa's bar (run-whole.md R3): the third plant of "Hale is one man",
  * and the words his Act 3 intents are named from.
  */
 export const rosaHearsThings: CaseDef = {
   id: ROSA_HEARS, name: "Rosa Hears Things", act: 2, tier: "normal", street: false,
+  mech: says(`Drinks are on you: ${A_DRINK} gold a man, every turn. Each drink puts 1 on the case.`, "Drinks are on you", { rule: { id: "rounds", price: A_DRINK } }),
   place: backRoom,
   opening: null,
   people: [{ who: ROSA, at: 0.06 }],
@@ -114,9 +125,9 @@ export const rosaHearsThings: CaseDef = {
   },
   // In order: he drinks to sit in, reads the man once he is drunk enough, and then takes the figure off him.
   beats: [
-    together(step("keep_up_with_him", "Drink with him", [symbols(2, "lips")], { at: 0.18, pose: "drink" })),
-    { steps: [step("read_his_tell", "Read his tell", [symbols(3, "lens", "lips")], { at: 0.24, pose: "look" })] },
-    { steps: [step("the_payroll_figure", "The payroll figure", [symbols(3, "book")], { at: 0.3, pose: "book" })] },
+    together(step("keep_up_with_him", "Drink with him", [symbols(4, "lips")], { at: 0.18, pose: "drink" })),
+    { steps: [step("read_his_tell", "Read his tell", [symbols(5, "lens", "lips")], { at: 0.24, pose: "look" })] },
+    { steps: [step("the_payroll_figure", "The payroll figure", [symbols(5, "book")], { at: 0.3, pose: "book" })] },
   ],
   // Story v3 10.3 (story v2 BUILD R7): every optional step pays something small; Rosa hears where the act's next elite
   // will be, and tells it for one day only (the hot tip, ops/tip.ts).
@@ -225,6 +236,7 @@ export const deaconsFurnace: CaseDef = {
   mech: says(`Put nothing on the pages in a turn, and one more burns. It asks 1 more, up to ${BURNS}.`, "Leave the pages, and one burns", { rule: { id: "burning", step: PAGES, most: BURNS } }),
   // His Sermon grows his choir as it is: with the act's whole growth on him too he cost half as much again as the other hard cases.
   grows: { days: [2, 9], healthBps: [9000, 15000] },
+  goesOn: "Coyle's fall doesn't end it: the plant is on fire, and you still have to get out.",
   place: furnace,
   opening: { who: { by: "enemy", enemy: COYLE }, says: "Put every page in the fire, boys." },
   people: [],
@@ -297,7 +309,7 @@ export const bennysEnvelope: CaseDef = {
     {
       steps: [
         step("defeat_benny_lusk", "Defeat Benny Lusk", [defeat(BENNY_LUSK)], { at: 0.36, pose: "boot" }),
-        step("out_of_the_bell", "Out the kitchen door", [symbols(4, "boot", "key")], { at: 0.1, pose: "force", faces: "left", subject: { thing: "the kitchen door", at: 0.03 } }),
+        step("out_of_the_bell", "Out the kitchen door", [symbols(4, "boot", "key")], { at: 0.1, pose: "force", faces: "left", subject: { thing: "the kitchen door", at: 0.03 }, onFill: [fleeAll(FLATFOOT), fleeAll(PRECINCT_DICK)] }),
       ],
       line: { who: { by: "enemy", enemy: BENNY_LUSK }, says: "I got three kids. Don't make me do this." },
     },

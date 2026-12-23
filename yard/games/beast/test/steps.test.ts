@@ -4,7 +4,7 @@
 // optional objective pays something small"). Each test here fails on the build before the fix: the cases carried no step.
 
 import { describe, expect, it } from "vitest";
-import type { CaseId, GameState, RunState } from "../../../packages/core/src/index.ts";
+import type { CaseId, GameState, LegalAction, RunState } from "../../../packages/core/src/index.ts";
 import { caseId, cloneState, createLog, deckCards, encSim, finishEncounter, legalActions, mapView, newRun, observe, seed, startEncounter, step } from "../../../packages/core/src/index.ts";
 import { renderObservation } from "../../../packages/protocol/src/index.ts";
 import { seedsOf } from "../../../packages/sim/src/index.ts";
@@ -58,6 +58,16 @@ const nowOf = (state: GameState): ReturnType<typeof stepNow> => {
   return stepNow(es, es.enc.mech![CAGE] as unknown as CageState, caseDataOf(game, es.enc.caseId).step!);
 };
 
+/** How many of the cards on the reward page are his to take. */
+const picksOf = (state: GameState): number => {
+  const o = observe(game, state);
+  return o.screen.view === "reward" && o.screen.choice.choice === "card" ? (o.screen.choice.picks ?? 1) : 0;
+};
+const took = (state: GameState, l: LegalAction): GameState => {
+  const r = step(game, state, l.action);
+  if (!r.ok) throw new Error(r.rejected.reason);
+  return r.state;
+};
 const choicesOf = (state: GameState): number => (state.screen.screen === "reward" ? state.screen.queue.length + state.screen.later.length : 0);
 const blockOf = (run: RunState) => run.mech![CAGE] as unknown as { readonly owed?: { readonly prize: number } };
 
@@ -121,10 +131,22 @@ describe("paying a step as the fight is won", () => {
     expect(paid(fightIn("laundry"), [room]).run.gold).toBe(plain + stepAmount(game, game.content.economy.maxHp, "gold"));
   });
 
-  it("a step that pays a card adds one more card to pick after the room's own", () => {
+  // The coordinator, 2026-12-22: choices that come one after another, the earlier ones gone, feel bad. It was a page of other
+  // cards, dealt once he had taken one of the first.
+  it("a step that pays a card has him take two of the same cards, and none after them", () => {
     const j = stepIn("crates").judge as { readonly thing: string };
     const others = game.content.cases[CASE("crates")]!.enemies.map((x) => x.enemy as string).filter((e) => e !== j.thing);
-    expect(choicesOf(paid(fightIn("crates"), [others, [j.thing]]))).toBe(choicesOf(paid(fightIn("crates"), [[j.thing], others])) + 1);
+    const [met, lost] = [paid(fightIn("crates"), [others, [j.thing]]), paid(fightIn("crates"), [[j.thing], others])];
+    expect([picksOf(met), picksOf(lost)]).toEqual([2, 1]);
+    expect(choicesOf(met)).toBe(choicesOf(lost));
+    const cards = Object.keys(met.run.deck).length;
+    let s = met;
+    for (const left of [1, 0]) {
+      const offered = legalActions(game, s).filter((l) => l.action.t === "takeCard");
+      s = took(s, offered[0]!);
+      expect(legalActions(game, s).filter((l) => l.action.t === "takeCard")).toHaveLength(left === 0 ? 0 : offered.length - 1);
+    }
+    expect(Object.keys(s.run.deck).length).toBe(cards + 2);
   });
 
   it("tells the text game what it asks and pays while the fight goes on", () => {
@@ -135,6 +157,13 @@ describe("paying a step as the fight is won", () => {
 });
 
 describe("a step taken in place of the prize money", () => {
+  // Regression (a player, 2026-12-22): the Padded Cell offered 7 health for its 1 prize money, which nobody weighs.
+  it("stands in no room of one thing, whose prize money is 1 whatever he does", () => {
+    const swaps = Object.values(game.content.cases).filter((c) => caseDataOf(game, c.id).step?.judge.judge === "or-prize");
+    expect(swaps.length).toBeGreaterThan(0);
+    for (const c of swaps) expect(c.enemies.length + c.waves.reduce((n, w) => n + w.enemies.length, 0), c.name).toBeGreaterThan(1);
+  });
+
   const won = (): GameState => {
     const room = game.content.cases[CASE("barricade")]!.enemies.map((x) => x.enemy as string);
     return paid(fightIn("barricade"), [room]);
@@ -199,14 +228,14 @@ describe("a tip with no Fight left ahead", () => {
     for (const s of map.stops) if (s.case === null && s.kind === "fight") dealt[s.id] = CASE("tenant");
     map.dealt = dealt;
     expect(stopToTell(game, state.run)).toBeNull();
-    expect(paysWords(game, state.run, "tip")).toBe("one more card to pick, since no Fight is left ahead to name");
+    expect(paysWords(game, state.run, "tip")).toBe("a second card from the same choice, since no Fight is left ahead to name");
     const room = game.content.cases[CASE("barricade")]!.enemies.map((x) => x.enemy as string);
     const after = paid(state, [room]);
     const before = choicesOf(after);
     const offer = legalActions(game, after).find((l) => l.action.t === "mech")!;
     const r = step(game, after, offer.action);
     if (!r.ok) throw new Error("refused");
-    expect(choicesOf(r.state)).toBe(before + 1);
+    expect([picksOf(after), picksOf(r.state), choicesOf(r.state)]).toEqual([1, 2, before]);
   });
 });
 

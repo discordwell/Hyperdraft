@@ -5,6 +5,7 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { ArtTable, StageProps, StageScene, StageTable } from "../src/game.ts";
+import { stageGaveUp, useOwnStage } from "../src/cinema/available.ts";
 import { Stage } from "../src/stage/Stage.tsx";
 import { tinySkin } from "./fixture/game.tsx";
 
@@ -33,5 +34,14 @@ describe("a game's own stage with no WebGL2, or on a page opened with ?nowebgl",
     vi.stubGlobal("location", { search: "" });
     vi.stubGlobal("WebGL2RenderingContext", class {});
     expect(ownDraws(table)).toBe(true);
+  });
+
+  it("is told to the page once it gave up, so the page draws what it had left to that stage", () => {
+    vi.stubGlobal("location", { search: "" });
+    vi.stubGlobal("WebGL2RenderingContext", class {});
+    const Page = () => createElement("i", null, String(useOwnStage()));
+    expect(renderToStaticMarkup(createElement(Page))).toBe("<i>true</i>");
+    stageGaveUp();
+    expect(renderToStaticMarkup(createElement(Page))).toBe("<i>false</i>");
   });
 });

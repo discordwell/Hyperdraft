@@ -29,7 +29,7 @@ const tenantOut = wave([later(TENANTS_OUT, GUEST_FROM_BELOW)], 2);
 // A3-1. The Man in the Rain (hint lips): kill the man or say his name, and the ending remembers.
 
 const MAN_IN_THE_RAIN_NAME = "the man in the rain";
-const jungleInTheRain: Place = { plate: "bg/case/the_jungle_under_the_viaduct", mirror: false, ways: [] };
+const jungleInTheRain: Place = { plate: "bg/case/the_man_in_the_rain", mirror: false, ways: [] };
 
 /**
  * Act3-staged.md section 3.3. Old Tuesday at his fire at the end of the block, out of the fight. Saying Joe's name sends
@@ -41,7 +41,7 @@ export const manInTheRain: CaseDef = {
   id: MAN_IN_THE_RAIN, name: "The Man in the Rain", act: 3, tier: "normal", street: false,
   place: jungleInTheRain,
   opening: { who: { by: "person", person: TUESDAY }, says: "That's Whistling Joe. I buried him myself in August." },
-  people: [{ who: TUESDAY, at: 0.03 }],
+  people: [{ who: TUESDAY, at: 0.07 }],
   // Everybody is here when you walk in, the hearse man too, and nobody comes later.
   enemies: [cast(HOLLOW_MAN, MAN_IN_THE_RAIN_NAME), cast(USHER, "the hearse man"), later(LEAGUE_KNOWS, LAMPLIGHTER)],
   waves: [tenantOut],
@@ -70,7 +70,7 @@ const lamplight = action("lamplight", "Caught in the Light", [apply("exposed", 2
 /** A room that helps the enemy: the new lamp Exposes you every enemy turn until it is put out (rule 139). */
 export const lamplightersRound: CaseDef = {
   id: LAMPLIGHTERS_ROUND, name: "The New Lamp", act: 3, tier: "normal", street: false,
-  place: { plate: "bg/case/chalk_on_the_water_tower", mirror: false, ways: [{ id: YARD_OFFICE, at: { x: 0.8, lift: 0.4 } }] },
+  place: { plate: "bg/case/the_lamplighters_round", mirror: false, ways: [{ id: YARD_OFFICE, at: { x: 0.92, lift: 0.5 } }] },
   opening: null,
   people: [],
   enemies: [slot(LAMPLIGHTER), cast(MASKED_GUEST, "a masked gentleman")],
@@ -123,7 +123,7 @@ export const stopPress: CaseDef = {
 const STUDY_MIRROR = wayId("mirror");
 /** Ashworth's gate at the top of Crown Hill: the act's painting under a case key (act3-staged.md section 9 ask 7). */
 const ashworthsGate: Place = { plate: "bg/case/ashworths_gate", mirror: false, ways: [] };
-const studyLit: Place = { plate: "bg/case/ashworth_study", mirror: false, ways: [{ id: STUDY_MIRROR, at: { x: 0.5, lift: 0.45 }, overlay: "fx.mirror_door" }] };
+const studyLit: Place = { plate: "bg/case/ashworths_mirrors", mirror: false, ways: [{ id: STUDY_MIRROR, at: { x: 0.5, lift: 0.45 }, overlay: "fx.mirror_door" }] };
 
 /** Breaking the thing the enemies come out of, as the last beat: until the mirror is broken its Tenants come back each time the room is cleared. */
 export const ashworthsMirrors: CaseDef = {
@@ -144,7 +144,7 @@ export const ashworthsMirrors: CaseDef = {
     { steps: [step("what_the_glass_shows", "Look in the mirror", [symbols(3, "lens", "book")], { at: 0.36, pose: "look", subject: { thing: "the mirror", at: { x: 0.5, lift: 0.45 } } })], place: studyLit },
     // Graves is beaten for good only when nothing else is left to do (rule 6), so his step stands with the last.
     together(
-      step("break_it", "Break it", [symbols(4, "boot", "key")], { at: 0.38, pose: "force", subject: { thing: "the mirror", at: { x: 0.5, lift: 0.45 } } }),
+      step("break_it", "Break it", [symbols(4, "boot", "key")], { at: 0.38, pose: "force", subject: { thing: "the mirror", at: { x: 0.5, lift: 0.45 } }, onFill: [fleeAll(GUEST_FROM_BELOW)] }),
       step("defeat_graves", "Defeat Graves", [defeat(GRAVES)], { at: 0.38, pose: "boot" }),
     ),
   ],
@@ -188,7 +188,7 @@ export const athenaeumChoir: CaseDef = {
 // ---------------------------------------------------------------------------
 // A3-6. Every Death in Harrow (elite, Hard; hint book)
 
-/** A fight against the next draw: the Recorder's book puts a Chalked Palm on top of the draw pile every other turn. */
+/** A fight against the next draw: the Recorder's book puts a Chalked Palm on top of the draw pile every other turn, unless your Block stops the blow. */
 export const everyDeath: CaseDef = {
   id: EVERY_DEATH, name: "Every Death in Harrow", act: 3, tier: "elite", street: false,
   place: { plate: "bg/case/every_death_in_harrow", mirror: false, ways: [] },

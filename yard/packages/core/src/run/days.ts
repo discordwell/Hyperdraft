@@ -28,6 +28,7 @@ import {
   routeCase,
 } from "./leads.ts";
 import { openStudy, rest } from "./off-duty.ts";
+import { doorOpens } from "./door.ts";
 import { healRun, panelsOf } from "./rewards.ts";
 import { healBetweenActs } from "./difficulty.ts";
 import { economyValue } from "./economy.ts";
@@ -87,7 +88,7 @@ export function startDay(sim: Sim): void {
   if (onMap(game)) {
     const map = ensureMap(sim);
     if (scenes.length > 0) map.scenes = scenes.map((x) => x.scene);
-    for (const x of rowScenes(mapRulesOf(game)!, run.act, run.day - 1)) playSceneAct(sim, x);
+    for (const x of rowScenes(game, run.act, run.day - 1)) playSceneAct(sim, x);
     const next = openStops(game, run);
     sim.log.close();
     state.screen = { screen: "board" };
@@ -110,6 +111,7 @@ export function startDay(sim: Sim): void {
   else if (run.day === lastDay - 1 && late !== undefined) playCase(sim, late, false);
   else {
     state.screen = { screen: "board" };
+    doorOpens(sim);
     goStraightOn(sim);
   }
 }

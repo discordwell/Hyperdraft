@@ -17,7 +17,8 @@ import { debtTuning } from "../debt/tuning.ts";
 import type { BarRead, CardLanding, Landing, LinePayload, LineState } from "../types.ts";
 import { KINDS, LINE, LINE_EV, barSize, kindsOn, packBar, parsePayload, payloadText } from "../types.ts";
 import { barLanded, blessingSize } from "./bar.ts";
-import { stamps, takesLeft, wormsStart } from "./company.ts";
+import { RIDE_FIRST, mustRide } from "./boards.ts";
+import { stamps, stampsFor, takesLeft, wormsStart } from "./company.ts";
 import { crowdAsks, crowdCount, crowdPicks } from "./crowd.ts";
 import { foeLineOf } from "./data.ts";
 import { fire, lastTrick, spinsCounted, standing as standing_, staysNow, stood, twoToned } from "./effects.ts";
@@ -93,7 +94,7 @@ export function skateFor(es: EncSim, s: LineState): EnemyUid | null {
 function menuOf(es: EncSim): readonly string[] {
   const s = lineOfFight(es);
   if (s === null) return [payloadText({ t: "ride" })];
-  const out = holdsCard(s) ? landable(es, s).map((foe) => payloadText({ t: "land", foe })) : [];
+  const out = holdsCard(s) && !mustRide(es, s) ? landable(es, s).map((foe) => payloadText({ t: "land", foe })) : [];
   if (rideRefusal(es, s) === null) out.push(payloadText({ t: "ride" }));
   const v = skateFor(es, s);
   if (v !== null) out.push(payloadText({ t: "skate", foe: v }));
@@ -114,6 +115,7 @@ function problemOf(es: EncSim, payload: string): string | null {
     case "land": {
       if (!holdsCard(s)) return "Your line is empty: there is nothing to land. Ride on to stay on.";
       if (!standing(es, p.foe)) return `No foe ${p.foe} stands to land on.`;
+      if (mustRide(es, s)) return RIDE_FIRST;
       const g = grabber(es, s);
       return g !== null && g !== p.foe ? `${foeLabel(es, g)} has you Grabbed: you can land only on ${foeLabel(es, g)}.` : null;
     }
@@ -209,7 +211,7 @@ function emitLanded(es: EncSim, s: LineState, foe: EnemyUid, bar: BarRead, own?:
  */
 export function landMidTurn(es: EncSim, s: LineState, aim: EnemyUid | "all" | null): number {
   const open = landable(es, s);
-  if (!holdsCard(s) || open.length === 0) return 0;
+  if (!holdsCard(s) || open.length === 0 || mustRide(es, s)) return 0;
   const hp = (uid: EnemyUid): number => enemyByUid(es, uid)?.hp ?? 0;
   const least = [...open].sort((a, b) => hp(a) - hp(b))[0]!;
   const foe = aim !== null && aim !== "all" && open.includes(aim) ? aim : least;
@@ -267,7 +269,7 @@ function landOn(es: EncSim, s: LineState, foe: EnemyUid, mid?: { readonly all: b
   if (holds(es, "grip_tape_halo")) partDid(es, "grip_tape_halo", barSize(bar) - barSize(lies));
   if (twoToned(es, bar)) partDid(es, "two_tone_deck", t.adds.kinds[2] + t.parts.twoTone);
   if (landing.fells.length > 0) notchLast(es, s);
-  stamps(es, s, landing.deals);
+  const stamped = stampsFor(es, s, landing.deals);
   if (es.enc.outcome === "victory") {
     s.over = Math.floor(landing.deals / whole);
     if (holds(es, "hat_on_the_ground")) {
@@ -336,6 +338,7 @@ function landOn(es: EncSim, s: LineState, foe: EnemyUid, mid?: { readonly all: b
     for (const uid of fallen) fire(es, s, "fell", { bar: lies, foe: uid as EnemyUid, lost: started.get(uid) ?? 0 }, landed);
     fallen = up.filter((uid) => !standing(es, uid));
   }
+  stamps(es, s, landing.deals, stamped);
 }
 
 /** Skates with Velvet (promise 32): the line's feats are landed for the gods, and the fight is won with the secret ending. */

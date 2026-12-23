@@ -74,6 +74,19 @@ describe("the plan of a run", () => {
     }
   });
 
+  // 2026-12-22: Velvet Rope, Collector's Shelf and The Seeker's Lamp come only to a run that holds what makes their mark.
+  it("draws the trophies core draws, but for the three that wait for a maker of their mark", () => {
+    const { pools: _pools, sets: _sets, ...bare } = own;
+    const cores = corePlan(source, bare).pools;
+    for (const pool of ["found", "sold", "boss"]) {
+      const { holds, ...rest } = plan.pools[pool]!;
+      expect({ ...rest, holds: holds.map(({ weight: _w, leans: _l, ...h }) => h) }, pool).toEqual(cores[pool]);
+    }
+    const waits = new Map(["found", "sold", "boss"].flatMap((p) => plan.pools[p]!.holds.filter((h) => h.weight === 0).map((h) => [h.id, plan.sets![h.leans!.once]])));
+    const guests = ["c:beast_plus_one", "c:beast_knitted", "r:beast_name_tags"];
+    expect(Object.fromEntries(waits)).toEqual({ "r:beast_velvet_rope": guests, "r:beast_collector_shelf": guests, "r:beast_seekers_lamp": ["c:beast_peekaboo", "c:beast_musical_chairs"] });
+  });
+
   it("agrees with ten thousand runs down the usual way", () => {
     expect(held(plan, deal, { runs: 10_000 }).apart).toEqual([]);
   }, FULL);

@@ -79,9 +79,13 @@ export type Where = "next" | "right";
 
 /**
  * Which foes: the front one, the farthest, every one, every lit one, every night thing (2.11); A3 r1 (S44) every foe
- * that arrived this fight (the noise records each arrival's uid; Ambush).
+ * that came in this fight, however it did (course/foes/arrive.ts `cameLate`; Ambush).
  */
-export type Who = "front" | "farthest" | "every" | "lit" | "night" | "arrived";
+export type Who = "front" | "farthest" | "every" | FoeKind;
+
+/** The kinds of foe a card may name with none of them there. */
+export type FoeKind = "lit" | "night" | "arrived";
+export const FOE_KINDS: readonly FoeKind[] = ["lit", "night", "arrived"];
 
 /**
  * A whole number given for each tier, wood to roots-metal (2026-12-22, the rule for the forge: a raise changes every
@@ -156,8 +160,8 @@ export type TodayOp =
    * Hit foes once for a count times `per` (Burst the Vein: the ore dug; a spike: its own number). A3 r1 S15b: `per` is a
    * number or a Size read at the card's tier (Burst the Vein and Lamp in the Eyes M a count), and any `Count`. `after`: it
    * hits, and counts, after this Work (Burst the Vein: the digger on the face fires last). `climbs`: each of the count
-   * adds `per` more than the one before it, still in one hit (Burst the Vein; standing.ts `perCount`). `burns`: the ore of
-   * its Work goes up in the hit and is paid no more (Burst the Vein; ops/dig.ts `burnOre`).
+   * adds `per` more than the one before it, still in one hit (Burst the Vein; standing.ts `perCount`). `burns`: half the ore
+   * of its Work goes up in the hit and is paid no more (Burst the Vein; ops/dig.ts `burnOre`).
    */
   | { readonly op: "hitPer"; readonly who: Who; readonly count: Count; readonly per: number | Size; readonly after?: true; readonly climbs?: true; readonly burns?: true }
   /** Wren gains Guard. */
@@ -247,7 +251,7 @@ export type PoolOp =
   // ---- counts (family `counts`, part P-counts: S11 to S13) ----
   /**
    * S11: the cards there fire `per` tiers higher for each of `count` (or rise(k) tiers with `per` "rise"), counting
-   * from the `from`th (Capstone, Read the Stones, Light the Room from the second light, Tinker's Kit, Night Eyes).
+   * from the `from`th (Capstone, Read the Stones, Light the Room from the third light, Tinker's Kit, Night Eyes).
    */
   | { readonly op: "tierPer"; readonly at: Where; readonly count: Count; readonly per: Whole | "rise"; readonly from?: number }
   /** S12: while this stands, every thing of the kind counts twice (Mirror Stone: every light). */
@@ -464,6 +468,8 @@ export type CourseCaseData = {
   readonly litWhen?: string;
   /** 2026-12-22: where the fight's Crawlers start, if not over block 4 and block 2: over the last block (course/foes/crawler.ts). */
   readonly over?: "last";
+  /** What a kind of foe asks in this fight in place of its kind's own question, by their keys (course/foes): `{ pebble: "veined" }`. */
+  readonly asks?: Readonly<Record<string, string>>;
 };
 
 /** `mech.noise` on a case: the kind the place sends when the noise wakes something (6.2). */
@@ -643,7 +649,9 @@ export type FoeSign = {
     /** It strikes past this one wall of hers, from under it. */
     | "past"
     /** As it falls: it drops on her, its last shock runs along the blocks, or he goes over onto the foe behind him. */
-    | "drops" | "runs" | "topples";
+    | "drops" | "runs" | "topples"
+    /** What is in it is hers as it falls, for this card of hers; or it is lost. */
+    | "opens" | "crumbles";
   /** What it does it to: a block or a run of them (from 0), a card or thing by its uid, a light, another foe. */
   readonly on: { readonly block: number; readonly to?: number } | { readonly card: number } | { readonly light: number } | { readonly foe: number };
   /** The number that will happen. */
@@ -657,6 +665,8 @@ export type FoeSign = {
 export type FoeState = {
   /** Its key: whose question it is. */
   readonly ask: string;
+  /** The question it asks in this fight in place of its kind's own, by its key (`CourseCaseData.asks`). */
+  readonly as?: string;
   /** The block it is over, lights or has marked now, and the one it moves to. */
   at?: number;
   next?: number;
@@ -897,8 +907,6 @@ export type PoolPort = {
   readonly hush: (n: number) => void;
   /** Who this Work wakes, or who waited here, comes in a turn later (Brace the Door). */
   readonly holdBack: () => void;
-  /** The foes standing that arrived this fight. */
-  readonly arrived: () => readonly FoeRef[];
 };
 
 /** The port's verbs from before the pool. */
@@ -907,6 +915,8 @@ export type BasePort = {
   readonly foes: () => readonly FoeRef[];
   /** Whether a foe is a night thing (its `mech.course.night`). */
   readonly night: (foe: FoeRef) => boolean;
+  /** The foes standing that came in this fight, however they did: not there when it began. */
+  readonly arrived: () => readonly FoeRef[];
   /** What a foe snaps back for when a card's hit lands on it in the open (its `mech.course.snaps`); 0 for none. */
   readonly snaps: (foe: FoeRef) => number;
   /** The foe snaps back at Wren for `amount` at a hit of `card`'s: a hit of its own, through her Guard (core `dealHit` from the enemy). */
@@ -944,8 +954,8 @@ export type BasePort = {
    * tier of that fire. It is no fire more. What it deals until the next `acts` or `fired` is that fire's.
    */
   readonly acts: (at: number, card: number, tier: number, times: number) => void;
-  /** What the card firing now, or acting after this Work, read of a count (2026-12-22): the page's laid face shows it. A port that shows nothing has none. */
-  readonly counts?: (card: number, count: Count, n: number) => void;
+  /** What the card firing now, or acting after this Work, read of a count, or how many foes it found of a kind it names (2026-12-22): the page's laid face shows it. A port that shows nothing has none. */
+  readonly counts?: (card: number, count: Count | FoeKind, n: number) => void;
   /** The fight has ended (every foe down): the Work stops. */
   readonly over: () => boolean;
   /**
@@ -1245,6 +1255,8 @@ export type NoiseTuning = {
   readonly ring: number;
   /** Noise to a mark (2.10). */
   readonly mark: number;
+  /** The mark of a fight that wakes who sleeps by the seam, by act, the first act's first; each before it stirs him (2026-12-22). */
+  readonly wakesAt: readonly number[];
   /** Noise of the act's count to a level (fork F10). */
   readonly actStep: number;
   /** The health a kind comes in at on Hard, at its first level, where that is not its own there (content/foes.ts): by the kind's id. */

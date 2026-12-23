@@ -57,7 +57,7 @@ describe("a rest the run went straight on from", () => {
   });
 });
 
-// LN674 (the Mac's browser check of the hosted build, 2026-12-20): after Fetch it a blanket, a bonus taken on an Unknown
+// LN674 (the Mac's browser check of the hosted build, 2026-12-20): after Wash the night off, a bonus taken on an Unknown
 // room's reward page in place of its prize money, the page said "YOU SLEPT." with the health and GO ON. Every heal off a
 // fight was read as the Rest room's sleep: a bonus's, and the heal between acts, which stood over the act's seam.
 describe("a heal off a fight", () => {
@@ -96,19 +96,19 @@ describe("a heal off a fight", () => {
   }
 
   it("names the bonus that healed him on its reward page, and never says he slept", () => {
-    const state = wonIn("padded");
+    const state = wonIn("showers");
     const o = engine.observe(state);
     const offer = o.screen.view === "reward" ? (o.screen.hub ?? [])[0] : undefined;
-    expect(offer?.name).toBe("Fetch it a blanket");
+    expect(offer?.name).toBe("Wash the night off");
     const s = stepOn(state, offer!.key as string);
-    expect(s.local.rest).toEqual({ heal: s.state.run.hp - state.run.hp, by: { bonus: "Fetch it a blanket" } });
+    expect(s.local.rest).toEqual({ heal: s.state.run.hp - state.run.hp, by: { bonus: "Wash the night off" } });
     expect(s.local.rest!.heal).toBeGreaterThan(0);
     // Regression (a fresh player on Hard, 2026-12-22, shots 0098 to 0100): this stood over the whole reward page, and took
     // the press on a card made next. Its place on the page says it, as the step is drawn and after (test/bonus.test.tsx).
     expect(overOf(s.model as Model)).toBeNull();
     expect(overOf({ ...(s.model as Model), shown: engine.observe(state) })).toBeNull();
     const words = healedWords(s.local.rest!.by);
-    expect(words.said).toContain("Fetch it a blanket");
+    expect(words.said).toContain("Wash the night off");
     expect(words.label(7)).not.toMatch(/slept|sleep/i);
   });
 

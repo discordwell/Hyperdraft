@@ -9,7 +9,7 @@
 // draft's; A6 tunes them. Each moves in a fixed cycle the screen shows, a hit or a hit of several, so a player reads
 // what comes next from what came before (fights.first-turn: no first move is more than a cold open's).
 //
-// - The Third Chair: the angry one of the three, bigger than an Office Chair and slower to scare.
+// - The Third Chair: the one of the three that stands and waits, bigger than an Office Chair and slower to scare.
 // - Left Shoes: forty of them, hopping, in the prize cupboard: many small kicks.
 // - The Thing in the Wall: it taps in the padded cell's wall and wants that cell, and walks in by itself after a turn
 //   without a sound. It hid until 2026-12-22, when its question took that place.
@@ -61,9 +61,9 @@ type ActOneThing = Thing & { readonly hides?: true; readonly opener?: readonly M
 /** Each thing as content/things.ts writes the eight: nerve, push, class, its moves in order. Draft numbers (A6). */
 export const ACT_ONE_THINGS: Readonly<Record<ActOneThingKey, ActOneThing>> = {
   // Two quick wheels and then the big one: 8, 10, 8, 10 a turn alone.
-  third_chair: { name: "The Third Chair", role: "regular", nerve: 16, push: 5, cls: "safe", moves: [move("Wheel Round", "club", 4, 2), move("Swivel and Charge", "club", 10)], winds: ["Glare at You", "Charge Right Over You"] },
+  third_chair: { name: "The Third Chair", role: "regular", nerve: 16, push: 5, cls: "safe", moves: [move("Wheel Round", "club", 4, 2), move("Swivel and Charge", "club", 10)], winds: ["Stand Quite Still", "Come Straight at You"] },
   // Three little kicks, then a stamp: 6 a turn. What it asks is in mechanics/cage/foes/shoes.ts (2026-12-22).
-  shoes: { name: "Left Shoes", role: "regular", nerve: 9, push: 3, cls: "safe", moves: [move("Kick", "club", 2, 3), move("Stamp", "club", 6)], winds: ["Line Up in Pairs", "Stampede"], waits: true },
+  shoes: { name: "Left Shoes", role: "regular", nerve: 9, push: 3, cls: "safe", moves: [move("Kick", "club", 2, 3), move("Stamp", "club", 6)], winds: ["Every Toe to You", "All at Once"], waits: true },
   // A tap, two taps, a knock. Alone in its room. More nerve than a shout gets through in two turns, for a turn without a
   // sound brings it in by itself (mechanics/cage/foes/tapper.ts).
   tapper: { name: "The Thing in the Wall", role: "regular", nerve: 36, push: 10, cls: "euclid", moves: [move("Tap", "reach", 3), move("Tap Tap", "reach", 3, 2), move("Knock", "reach", 8)] },

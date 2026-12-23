@@ -50,6 +50,19 @@ describe("Hype's words", () => {
   });
 });
 
+// Regression (a player, 2026-12-22): the Office Chair of Room for One More does not roll its Fright on, as its own page says it does.
+it("says of each room one hand long whose own question is not asked in it, and of no other", () => {
+  let said = 0;
+  for (const id of new Set(ONE_HAND.flat())) {
+    const names = [...new Set((caseDataOf(game, id).plain ?? []).filter((e) => saysOf(e, false) !== null))].map((e) => game.content.enemies[e as keyof typeof game.content.enemies]!.name.replace(/^The /, ""));
+    const line = caseParts(game, id).flatMap((p) => p.lines).filter((l) => l.includes("in here only"));
+    expect(line.length, id).toBe(names.length === 0 ? 0 : 1);
+    for (const n of names) expect(line[0], id).toContain(n);
+    said += names.length;
+  }
+  expect(said).toBeGreaterThan(0);
+});
+
 describe("the run's page on Hard", () => {
   it("names every thing whose own rule is another there, in the act it is met in", () => {
     const parts = runParts(game).filter((p) => p.title.startsWith("On Hard in Act"));

@@ -8,13 +8,14 @@ import type { ActionDef, EnemyDef, PatternDef } from "@yard/core";
 import { enemyId, stepKey } from "@yard/core";
 import { CHALKED_PALM } from "../cards/junk.ts";
 import { LETTER_BURNED, LETTER_FOUND } from "../act1/flags.ts";
-import { action, advance, allEnemies, apply, attack, cycle, gainBlock, player, self, summon } from "../dsl.ts";
+import { HESITATES, action, advance, allEnemies, apply, attack, cycle, gainBlock, onceFilled, player, self, summon, throughBlock } from "../dsl.ts";
 
 export const LAMPLIGHTER = enemyId("lamplighter");
 export const MASKED_GUEST = enemyId("masked_guest");
 export const USHER = enemyId("usher");
 export const CHORISTER = enemyId("chorister");
 export const HOLLOW_MAN = enemyId("hollow_man");
+export const CART_PASSENGER = enemyId("cart_passenger");
 export const GUEST_FROM_BELOW = enemyId("guest_from_below");
 export const PALE_CRAWLER = enemyId("pale_crawler");
 /** Story v2 C10 (the split's ruling 12): the Alderman's Reflection, out of the glass when his meter fills. */
@@ -52,8 +53,11 @@ export const GETS_UP: NonNullable<EnemyDef["getsUp"]> = { after: 2, healthBps: 5
 // Since nobody swings on turn 1 (Tuning.firstInWait) a fight has one turn of blows fewer, so every regular's hits are a
 // quarter harder again, and the elites', whose fights are long, as they were.
 const brassPole = action("brass_pole", "Brass Pole", [attack(14)], "club");
-/** Rule 145 (run-whole.md R7): the first Chalked Palm an encounter adds stays the act, any later one leaves with the encounter. */
-const chalkYourPalm = action("chalk_your_palm", "Chalk Your Palm", [attack(6), { op: "addJunk", card: CHALKED_PALM, to: "discard" }], "fist");
+/**
+ * The chalk on your hand is a dead card for the rest of the act (rule 145: one a case), so it can be refused: Block the
+ * blow and the palm stays clean (the owner, 2026-12-22: "It would be nice to be able to avoid taking them if we desire").
+ */
+const chalkYourPalm = action("chalk_your_palm", "Chalk Your Palm", [attack(9), throughBlock({ op: "addJunk", card: CHALKED_PALM, to: "discard" })], "fist");
 /** Advance 1 on its case's meter; with no meter, a Flare: so a Lamplighter is never two quiet turns (lint 16). */
 const lightALamp = action("light_a_lamp", "Light a Lamp", [{ op: "if", cond: { cond: "hasMeter" }, then: [advance(1)], else: [attack(8)] }], "flame");
 export const HOLD_THE_NOTE = action("hold_the_note", "Hold the Note", [apply("grit", 1, allEnemies)]);
@@ -82,6 +86,8 @@ export const act3Enemies: readonly EnemyDef[] = [
   { id: CHORISTER, name: "Chorister", acts: [3], role: "support", hp: 48, getsUp: GETS_UP, pattern: cycle([HOLD_THE_NOTE], [HYMNAL, HOLD_THE_NOTE]), triggers: [] },
   // Grows: nothing. He waits, and the people around him grow. He leaves when named (the Man in the Rain's step).
   { id: HOLLOW_MAN, name: "Dead Man", acts: [3], role: "wall", hp: 96, getsUp: GETS_UP, pattern: cycle([stands], [action("reaches", "Reaches for You", [attack(19)], "reach"), stands]), triggers: [] },
+  // He was paid for. He got off again.
+  { id: CART_PASSENGER, name: "Passenger", acts: [3], role: "minion", hp: 30, getsUp: GETS_UP, pattern: cycle([], [action("wants_to_go_home", "Wants to Go Home", [attack(9)], "reach")]), triggers: [] },
   // A Tenant. Grows: +2 Grit a strike. Rule 140: when any step fills, it goes back into the dark.
   {
     id: GUEST_FROM_BELOW, name: "Faceless Guest", acts: [3], role: "tenant", hp: 31, getsUp: GETS_UP,
@@ -112,6 +118,8 @@ const crescendo = action("crescendo", "Crescendo", [attack(8, 3)], "club");
 export const DOWNBEAT = action("downbeat", "Downbeat", [apply("grit", 1, allEnemies)]);
 export const DOWNBEAT_ALONE = action("downbeat_alone", "Nobody Sings", [apply("grit", 2, self)]);
 /** Story v2 C9: Graves's knife, twice in his cycle. */
+const ringForHelp = action("ring_for_help", "Ring for Help", [summon(GUEST_FROM_BELOW, 1, 1)]);
+const enterIt = action("enter_it_in_the_book", "Enter It in the Book", [attack(9), throughBlock({ op: "addJunk", card: CHALKED_PALM, to: "drawTop" }), apply("grit", 1, self)], "club");
 const carvingKnife = action("carving_knife", "Carving Knife", [attack(18)], "knife");
 
 export const act3Elites: readonly EnemyDef[] = [
@@ -120,8 +128,9 @@ export const act3Elites: readonly EnemyDef[] = [
   // hand), letter_burned lets him open on Grit (the papers burned, nothing left to hide); the two never both hold.
   {
     id: GRAVES, name: "Graves", acts: [3], role: "elite", hp: 100, getsUp: GETS_UP,
-    pattern: cycle([aLongLook], [carvingKnife, action("turn_away", "Bar the Door", [gainBlock(18), apply("grit", 2, self)]), carvingKnife, action("ring_for_help", "Ring for Help", [summon(GUEST_FROM_BELOW, 1, 1)])], [
-      { when: { swap: "flag", flag: LETTER_FOUND }, from: aLongLook, to: action("hesitate", "Hesitate", []) },
+    pattern: cycle([aLongLook], [carvingKnife, action("turn_away", "Bar the Door", [gainBlock(18), apply("grit", 2, self)]), carvingKnife, ringForHelp], [
+      onceFilled("break_it", ringForHelp),
+      { when: { swap: "flag", flag: LETTER_FOUND }, from: aLongLook, to: HESITATES },
       { when: { swap: "flag", flag: LETTER_BURNED }, from: aLongLook, to: action("nothing_to_hide", "Stand Firm", [apply("grit", 2, self)]) },
     ]),
     triggers: [],
@@ -132,10 +141,10 @@ export const act3Elites: readonly EnemyDef[] = [
     pattern: cycle([], [crescendo, DOWNBEAT, crescendo, action("rest", "Rest", [])], [{ when: { swap: "stepFilled", step: stepKey("break_the_hymn") }, from: DOWNBEAT, to: DOWNBEAT_ALONE }]),
     triggers: [],
   },
-  // Grows: every other action. His book puts a dead card on top of your next draw.
+  // Grows: every other action. His book puts a dead card on top of your next draw, if it gets through your Block.
   {
     id: PENHALLOW, name: "The County Recorder", acts: [3], role: "elite", hp: 144, getsUp: GETS_UP,
-    pattern: cycle([], [action("strike_through", "Strike Through", [attack(21)], "knife"), action("enter_it_in_the_book", "Enter It in the Book", [{ op: "addJunk", card: CHALKED_PALM, to: "drawTop" }, apply("grit", 1, self)])]),
+    pattern: cycle([], [action("strike_through", "Strike Through", [attack(21)], "knife"), enterIt], [onceFilled("the_signature", enterIt)]),
     triggers: [],
   },
 ];

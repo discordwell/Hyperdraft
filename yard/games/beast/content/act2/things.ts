@@ -121,16 +121,16 @@ export const ACT_TWO_THINGS: Readonly<Record<ActTwoThingKey, ThingTwo>> = {
   // from the decks of players' Hard runs put up 12 on turn one (6 in the worst fifth), and the Typing Pool took 17 health.
   typewriter: { name: "Typewriter", role: "regular", nerve: 12, push: 4, cls: "safe", moves: [hit("Clatter", "club", 2, 3), hit("Carriage Return", "club", 8)] },
   // Lab Two's rats, the size of cats. 6, 8. What each asks is in mechanics/cage/foes/lab_rat.ts (2026-12-22).
-  lab_rat: { name: "Lab Rat", role: "regular", nerve: 14, push: 5, cls: "euclid", moves: [hit("Nip and Nip", "bite", 3, 2), hit("Pounce", "bite", 8)] },
+  lab_rat: { name: "Lab Rat", role: "regular", nerve: 14, push: 5, cls: "euclid", moves: [hit("Bite Twice", "bite", 3, 2), hit("Pounce", "bite", 8)] },
   // Lab Four's small things, terrified of him: a nip, then two in a panic. Four of them a room hit 12, 16.
-  specimen: { name: "Lab Specimen", role: "regular", nerve: 9, push: 3, cls: "safe", moves: [hit("Nip", "bite", 3), hit("Bite in a Panic", "bite", 2, 2)] },
+  specimen: { name: "Lab Specimen", role: "regular", nerve: 9, push: 3, cls: "safe", moves: [hit("Nip", "bite", 3), hit("Bite and Hold On", "bite", 2, 2)] },
   // The burn team's men in masks: a torch twice, then a crowbar, 10, 9; and once a fight the torch on a cell's door
   // (mechanics/cage/foes/masked.ts). 2026-12-22: his push is 4, 8 before. The noise that brings him in has brought the two
   // Lab Specimens in and panics them, so Burned Open's door asked for 20 bars where players had 11 up, and took 17 health.
   masked: { name: "Masked Man", role: "regular", nerve: 21, push: 4, cls: "euclid", moves: [hit("Torch", "flame", 5, 2), hit("Crowbar", "club", 9)], apart: [{ ...hit("Burn It Open", "flame", 6), cage: { ev: "burn", n: 1 } }] },
-  // The thing at the head of the table minutes it, then tables it. While it is loose no
+  // The thing at the head of the table calls the room to order, then brings its gavel down. While it is loose no
   // two aimed cards go in a row (mechanics/cage/foes/head.ts).
-  head: { name: "Head of the Table", role: "regular", nerve: 24, push: 9, cls: "euclid", moves: [hit("Minute That", "club", 7), hit("Table It", "club", 11)] },
+  head: { name: "Head of the Table", role: "regular", nerve: 24, push: 9, cls: "euclid", moves: [hit("Call to Order", "club", 7), hit("Bring It Down", "club", 11)] },
   // The last one from Lab Four, still growing: each move bigger than the last, then full grown. Two cards a turn reach it
   // (mechanics/cage/foes/vents.ts), so its hits grow by 5 a turn and it is a race: 5, 10, 15 and 20, from 5, 8, 11 and 14;
   // its push is 12, from 14 (2026-12-22). It costs a reader 10 health on Hard, and 12 one who doesn't mind its rule.
@@ -157,9 +157,10 @@ export const ACT_TWO_THINGS: Readonly<Record<ActTwoThingKey, ThingTwo>> = {
     moves: [{ name: "1:1", how: null, hit: 0, times: 1, mend: 8 }, hit("Fine", "knife", 3, 3), hit("Very Fine", "knife", 12), hit("Rough", "club", 8), cuts("Coarse", "club", 4, 3)],
     apart: [calls("A Wrong Copy", 0)],
   },
-  // A wrong copy of the Beast, out of SCP-914: it has his catchphrase wrong and his prize wrong. It pushes harder
+  // A wrong copy of the Beast, out of SCP-914: it says his own words back to him, flat, and holds out a hand with nothing in
+  // it (2026-12-22, the coordinator: a thing is never the joke; it had "Subscribe and Like!"). It pushes harder
   // for every card it copies (mechanics/cage/foes/copy.ts), so its own push is 3, from 6, and its hits 4 (2026-12-22).
-  copy: { name: "Wrong Copy", role: "regular", nerve: 15, push: 3, cls: "euclid", moves: [hit("Subscribe and Like!", "fist", 4), hit("Wrong Prize", "fist", 4)] },
+  copy: { name: "Wrong Copy", role: "regular", nerve: 15, push: 3, cls: "euclid", moves: [hit("Everybody Back In", "fist", 4), hit("Hold Out a Hand", "fist", 4)] },
   // SCP-049 (LN703): he diagnoses the Pestilence, cures one more of the staff (a call: the cured one gets up as his
   // patient and joins the fight), then his touch and his bone saw, round and round. 5, nothing, then 12 and 6.
   // A4 r3, the fixer (2026-12-21; LN746, `BIG_TURN.elite`): 46/17 to 160/24.
@@ -174,17 +175,20 @@ export const ACT_TWO_THINGS: Readonly<Record<ActTwoThingKey, ThingTwo>> = {
   // in the cage it pushes only with its panic (mechanics/cage/foes/patient.ts), so its own push is 0, from 7 (2026-12-22).
   patient: { name: "Cured Patient", role: "regular", nerve: 18, push: 0, cls: "euclid", moves: [hit("Shamble", "fist", 5), hit("Grab", "fist", 8)] },
   // SCP-106 (LN703), alone: every hit rots bars off the cage. Out of the wall first, then corrosion, a turn his pocket
-  // opens, his pocket dimension and the rot, round and round. 7, 8, none, 14, 9; 2, 3, none, 2 and 4 bars.
+  // opens, his pocket dimension and the rot, round and round. 9, 12, none, 16, 11; 2, 3, none, 2 and 4 bars.
   // A4 r3, the fixer (2026-12-21; LN746, `BIG_TURN.elite`): 62/22 to 170/30, the biggest, as he stands alone.
   // 2026-12-22, the Hard tuning: kept. 47 arrivals: 81% won, and all 26 at 35 health or more, for 19 health.
   // 2026-12-22, the players' runs: he ended 8 of the 33 that met him. The 14 of his pocket dimension did it: in 18 of the
   // 40 turns it came no play kept its loss to 5. So it is said a whole turn ahead, as the first blows of Act 1 are.
   // At those runs' own doors, four shuffles each, he costs who comes in with 45 health or more 15 where he cost 21, and
   // ends none of 60 fights where he ended 8. Under 45 he ends 15 of 72 where he ended 27.
+  // 2026-12-23, his place behind a card of the hand (mechanics/cage/foes/scp_106.ts): each of his hits 2 more (7, 4 twice,
+  // 14 and 9 before), for the card he is behind frightens him twice and he goes in sooner, after 4.8 turns where it took
+  // 6.5. On 24 doors of real Hard runs at 45 health or more a careful player loses 13 to him, 12 before, and no run.
   scp_106: {
     name: "SCP-106", role: "elite", nerve: 170, push: 30, cls: "keter",
-    opener: [rots("Out of the Wall", "reach", 7, 1, 2)],
-    moves: [rots("Corrode", "reach", 4, 2, 3), ...woundUp("Open the Pocket", rots("Pocket Dimension", "reach", 14, 1, 2)), rots("Rot the Bars", "reach", 9, 1, 4)],
+    opener: [rots("Out of the Wall", "reach", 9, 1, 2)],
+    moves: [rots("Corrode", "reach", 6, 2, 3), ...woundUp("Open the Pocket", rots("Pocket Dimension", "reach", 16, 1, 2)), rots("Rot the Bars", "reach", 11, 1, 4)],
   },
   // O-5 (LN702: the site director, renamed) calls her guard to the lift, then holds him, tells him to stand aside,
   // reaches for the switch and brings the shutters down. Her hits rise by her own rule (mechanics/cage/foes/director.ts).

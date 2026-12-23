@@ -39,7 +39,7 @@ import type { CaseData } from "../../mechanics/types.ts";
 import { CAGE } from "../../mechanics/types.ts";
 import { PREFIX, thingId } from "../keys.ts";
 import type { ActThreeThingKey } from "./things.ts";
-import { ACT_THREE_ENEMIES, ACT_THREE_THINGS, actThreeFirst, actThreeThingId, actThreeWaits } from "./things.ts";
+import { ACT_THREE_ENEMIES, ACT_THREE_THINGS, actThreeFirst, actThreeOpens, actThreeThingId } from "./things.ts";
 import { ACT_ONE_THINGS, actOneThingId } from "../act1/things.ts";
 import { ACT_TWO_THINGS, actTwoThingId } from "../act2/things.ts";
 import { windUpIds } from "../things.ts";
@@ -105,7 +105,7 @@ export type Piece = {
   readonly things: NonEmpty<Foe>;
   /**
    * Only so many of them, from the front, hit on turn one: each other waits that turn, its next hit over its head, and then
-   * goes its own way (things.ts `actThreeWaits`). 2026-12-22: the act's two first rooms opened on 15 and 21, two of its Hard
+   * goes its own way (things.ts `actThreeOpens`). 2026-12-22: the act's two first rooms opened on 15 and 21, two of its Hard
    * rooms on 20 and Over the Fence on 18, which no hand could stop.
    */
   readonly hitFirst?: 1 | 2;
@@ -119,8 +119,8 @@ export type Piece = {
    * `EnemySlot.skip`), so one hits on turn one and both on turn two.
    */
   readonly twoOnTwo?: true;
-  /** The waves after it, "in order": each comes in by its way once the room is clear. */
-  readonly then?: readonly { readonly things: NonEmpty<Foe>; readonly via: Way }[];
+  /** The waves after it, "in order": each comes in by its way once the room is clear. `hitFirst`: as the first wave's, on the turn it comes in. */
+  readonly then?: readonly { readonly things: NonEmpty<Foe>; readonly via: Way; readonly hitFirst?: 1 }[];
   /** The things that hide in it beside any that hide by their own data (synthesis 10). */
   readonly hides?: readonly Foe[];
   /** The room is one hand long, and which of them it is (content/one-hand.ts). */
@@ -174,9 +174,9 @@ export const ACT_THREE_PIECES: readonly Piece[] = [
 
   // Row 3. Two car-sized moths at the lights, then one more off the pole (`LIGHTER`: three at once before).
   { key: "a3_floodlights", scene: "a3-floodlights", kind: "fight", things: ["big_moth", "big_moth"], then: [{ things: ["big_moth"], via: POLE_TOP }], people: [RUTH_BEHIND] },
-  // The tracking dogs: two out, two more down the run (`LIGHTER`: three and two before). He counts them back in, and there
-  // is one too many.
-  { key: "a3_kennels", scene: "a3-kennels", kind: "fight", things: ["kennel_dog", "kennel_dog"], then: [{ things: ["kennel_dog", "kennel_dog"], via: RUN }], people: [RUTH_BEHIND] },
+  // The tracking dogs: two out, two more down the run (`LIGHTER`: three and two before), one of which growls as it comes in
+  // (2026-12-22: both bit at once, with no turn to see it coming). He counts them back in, and there is one too many.
+  { key: "a3_kennels", scene: "a3-kennels", kind: "fight", things: ["kennel_dog", "kennel_dog"], then: [{ things: ["kennel_dog", "kennel_dog"], via: RUN, hitFirst: 1 }], people: [RUTH_BEHIND] },
   // One hand long (content/one-more.ts): three in the van's open cage already, two asleep against its wheels.
   { key: "a3_more", scene: "a3-more", kind: "odd", oneHand: "more", things: ["kennel_dog", "crawler", "big_moth", "crawler", "storm_arm"], people: [RUTH_BEHIND] },
 
@@ -308,9 +308,11 @@ function caseOf(p: Piece): CaseDef {
   const opening = SAID_BY_ROW.includes(p.kind) ? null : his(s.opening);
   const told = toldOf(s);
   const slot = (k: Foe): EnemySlot => ({ enemy: foeId(k), cast: null, ownStep: null });
+  const waits = (k: Foe, turns: number): Partial<EnemySlot> => (turns === 0 ? {} : k === "old_wing" ? { opensWith: windUpIds(k) } : actThreeOpens(k, turns));
+  const behind = (first: number | undefined, i: number): number => (i >= (first ?? Infinity) ? 1 : 0);
   const opens = (k: Foe, i: number): Partial<EnemySlot> => {
-    const turns = p.waits?.[i] ?? (i >= (p.hitFirst ?? Infinity) ? 1 : 0);
-    if (turns > 0) return { opensWith: k === "old_wing" ? windUpIds(k) : actThreeWaits(k, turns) };
+    const turns = p.waits?.[i] ?? behind(p.hitFirst, i);
+    if (turns > 0) return waits(k, turns);
     if (p.twoOnTwo !== true) return {};
     return i === 0 ? { opensWith: actThreeFirst(k) } : { skip: 1 };
   };
@@ -325,7 +327,7 @@ function caseOf(p: Piece): CaseDef {
   };
   const data: CaseData | null = Object.keys(own).length === 0 ? null : own;
   const marks = marksOf(p);
-  const waves = (p.then ?? []).map((w) => ({ enemies: nonEmpty(w.things.map(slot), `${p.key}'s wave`), turn: null, via: w.via.id }));
+  const waves = (p.then ?? []).map((w) => ({ enemies: nonEmpty(w.things.map((k, i) => ({ ...slot(k), ...waits(k, behind(w.hitFirst, i)) })), `${p.key}'s wave`), turn: null, via: w.via.id }));
   return {
     id,
     name: s.title,

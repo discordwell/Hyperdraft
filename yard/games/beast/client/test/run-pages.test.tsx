@@ -177,7 +177,8 @@ type Seen = "board" | "card" | "opening" | "eliteRelic" | "prizeRelic" | "fence"
 /**
  * Seeds' runs played by the sim's expert on Regular, taking each kind of stop it has not taken yet where the plan
  * offers one, and Ruth's page at the first Rest room, until every page of `want` has been met: the first state of each. A
- * page a one-hand room paid is not hers: it makes one card better and has no way back.
+ * page a one-hand room paid is not hers: it makes one card better and has no way back. A Rest room's two are of a run
+ * without Reading Glasses, which make one card more better there.
  */
 function pagesOf(want: readonly Seen[]): ReadonlyMap<Seen, GameState> {
   const found = new Map<Seen, GameState>();
@@ -196,7 +197,8 @@ function pagesOf(want: readonly Seen[]): ReadonlyMap<Seen, GameState> {
       const ruths = o.screen.view === "study" && o.screen.back === true;
       const seen: Seen | null =
         v === "reward" ? (o.screen.opening === true ? "opening" : o.screen.choice.choice === "card" ? "card" : o.screen.choice.choice === "prizeRelic" ? "prizeRelic" : "eliteRelic") : choosing ? "choice" : v === "board" || v === "fence" ? v : ruths ? "study" : null;
-      if (seen !== null && !found.has(seen)) found.set(seen, s);
+      const glasses = (seen === "choice" || seen === "study") && s.run.relics.includes(trophyId("reading_glasses"));
+      if (seen !== null && !glasses && !found.has(seen)) found.set(seen, s);
       if (v === "board" && !found.has("walkedHard") && o.run.map?.stops.some((x) => x.kind === "hard" && x.been === "passed")) found.set("walkedHard", s);
       if (v === "board" && !found.has("cells") && !choosing && ((s.run.mech?.[CAGE] as { cells?: unknown[] } | undefined)?.cells?.length ?? 0) >= 3) found.set("cells", s);
       if (v === "encounter" && !found.has("boss") && o.run.map?.stops.some((x) => x.kind === LAST_STOP && x.been === "taken")) found.set("boss", s);
@@ -415,10 +417,9 @@ describe("the run on the Site's plan", () => {
     // as the range it is drawn from. Regression (A5): the plan said the range's middle as if it were the pay.
     const { min, max } = goldBounds(game.content.economy.gold.elite);
     expect(min).toBeLessThan(max);
-    // Regression (a fresh player on Hard, 2026-12-22, shots 0120 and 0137): it said that range alone, and 16 came, since
-    // the cells pay too, at every fight.
-    for (const s of ahead("hard")) expect(s.says).toBe(`win a trophy, a card, ${min} to ${max} prize money and what the cells you shut there pay`);
-    for (const s of ahead("fight")) expect(s.says).toBe("win a card and what the cells you shut there pay");
+    for (const s of ahead("hard")) expect(s.says).toBe(`win a trophy, a card and ${min} to ${max} prize money on top of what your cage pays`);
+    // Regression (a fresh player on Hard, 2026-12-22, shots 0120 and 0137): a plain fight said "a card" alone, and its cells pay too.
+    for (const s of ahead("fight")) expect(s.says).toBe("win a card on top of what your cage pays");
     for (const s of ahead(UNKNOWN_STOP)) expect(s.says).toBe(unknownSays());
     // A Rest room's heal and Ruth's cards are the core's own numbers (its words: "heal 21 at most, or make 1 card
     // better"), each said once, with "or" between.
@@ -430,7 +431,7 @@ describe("the run on the Site's plan", () => {
     }
     // Act 1's boss ends the act; the last act's, the run (A4: three acts in the pack).
     expect(stopSays(o, { id: "x", kind: LAST_STOP })).toBe("the last fight of the act");
-    expect(plan.stops.find((s) => s.kind === LAST_STOP)!.says).toMatch(/^the last fight of the act; win .* prize money and what the cells you shut there pay$/);
+    expect(plan.stops.find((s) => s.kind === LAST_STOP)!.says).toMatch(/^the last fight of the act; win .* prize money on top of what your cage pays$/);
     expect(stopSays({ ...o, run: { ...o.run, act: 3 } } as typeof o, { id: "x", kind: LAST_STOP })).toBe("the last fight; win it and the run is won");
   });
 

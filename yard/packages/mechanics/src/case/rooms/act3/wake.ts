@@ -1,6 +1,7 @@
 // The Wake for Augie Sloane (fights.md 50): five mourners sit with your five best cards in their laps, the best with the
-// last of the row. Give one the symbol he weeps for, or beat him, and his comes back, free; from then on he is on his
-// feet. From the second turn the row gets up by itself too, one a turn from your end, and one on his feet can only be beaten.
+// last of the row. Give one the symbol he weeps for, and his comes back, free; from then on he is on his feet. Beat him,
+// and the next one along picks it up: what they hold comes back by fists alone with the last of them. From the second turn
+// the row gets up by itself too, one a turn from your end, and one on his feet can only be beaten.
 
 import type { ActionId, CardUid, EncSim, EnemyId } from "@yard/core";
 import { dearestFirst, defOf, giveBack, heldBy, rouse, takeCard } from "@yard/core";
@@ -46,5 +47,10 @@ export const wakeRule: RoomRule = {
       return he !== undefined && heldBy(es, foe).length > 0 && es.enc.turn + 1 < he.up ? he.weeps : numbers(es).stands;
     },
     answered: (es, _, foe) => giveBack(es, foe),
+    // The next along the row, and round to the front of it.
+    heir: (es, _, foe) => {
+      const row = es.enc.enemies.filter((e) => e.enemy === numbers(es).who && e.hp > 0);
+      return (row.find((e) => e.uid > foe) ?? row[0])?.uid ?? null;
+    },
   },
 };

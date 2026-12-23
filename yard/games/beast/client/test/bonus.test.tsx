@@ -112,7 +112,7 @@ describe("a room's bonus on the reward page", () => {
   // Regression (a fresh player on Hard, 2026-12-22, shots 0098 to 0100): once taken, the offer left the page, so the cards
   // slid 31 px, and what it healed stood over the page and took the next press, made on a card.
   it("keeps its place once it is taken, and says there what was given and what it healed, with the cards still to press", () => {
-    const state = wonIn("padded");
+    const state = wonIn("showers");
     state.run.hp = 40;
     const phone = { w: 844, h: 390 };
     const store = new Store<Shape>({ randomSeed: () => 1, strict: true, game: client, clock: new ManualClock(), storage: null, replayer: fakeReplayer });
@@ -130,7 +130,7 @@ describe("a room's bonus on the reward page", () => {
     const [desk, held] = [drawn({ w: 1440, h: 900 }), drawn(phone, "phone")];
     for (const markup of [desk, held]) {
       expect(markup).toMatch(/data-region="bonus"[^>]*>(?:(?!<button).)*data-bonus-taken=""/);
-      expect(markup).toContain(html("You gave up this room's 1 prize money for it, and healed 7."));
+      expect(markup).toContain(html(`You gave up ${offer.price} for it, and healed 7.`));
       expect(markup).not.toContain('data-control="go-on"');
     }
     expect(cards(desk)).toEqual(cards(offered));
@@ -144,7 +144,7 @@ describe("a room's bonus on the reward page", () => {
   // Regression (seen on the pages, 2026-12-23): Nan's opening after the first fight's cards offers the bonus too, and has
   // no pay line, so the bonus taken there left the page, and what it healed was said nowhere.
   it("keeps its place on Nan's three things too, where the first fight's bonus is still on offer", () => {
-    const state = wonIn("padded", true);
+    const state = wonIn("showers", true);
     state.run.hp = 40;
     const clock = new ManualClock();
     const store = new Store<Shape>({ randomSeed: () => 1, strict: true, game: client, clock, storage: null, replayer: fakeReplayer });
@@ -159,7 +159,7 @@ describe("a room's bonus on the reward page", () => {
     store.send({ kind: "act", key: rewardParts(at).bonus[0]!.k! });
     const m = store.getSnapshot().model!;
     expect(m.obs?.screen.view === "reward" && m.obs.screen.opening).toBe(true);
-    expect(bonusTaken(m)).toEqual({ name: "Fetch it a blanket", gave: 1, healed: 7 });
+    expect(bonusTaken(m)).toEqual({ name: "Wash the night off", gave: Number(/\d+/.exec(rewardParts(at).bonus[0]!.price)![0]), healed: 7 });
     expect(client.views.over(m)).toBeNull();
   });
 

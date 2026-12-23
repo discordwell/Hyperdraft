@@ -141,6 +141,10 @@ function nameOf(obs: Observation, look: Lookup, legal: LegalAction, w: Words): s
       return `make a second ${look.card(a.card)}`;
     case "letGo":
       return `let ${obs.run.favors?.find((f) => f.favor === a.favor)?.name ?? a.favor} go`;
+    case "leavePiece": {
+      const piece = screen.view === "study" ? screen.pieces?.find((p) => p.kind === a.kind) : undefined;
+      return `leave ${piece?.name ?? a.kind} behind${piece?.pays === undefined ? "" : ` for ${piece.pays} ${moneyWord(w)}`}`;
+    }
     case "finishStudy":
       // While no card is fixed at a stop of one thing or another, finishing goes back to its choices (StudyView.back).
       return screen.view === "study" && screen.back === true ? studyBackWord(w) : w.finishUpgrades;
@@ -202,14 +206,14 @@ export function hubName(h: Pick<HubView, "name" | "price">): string {
   return `${h.name} (${h.price})`;
 }
 
-/** Names for the observation's legal actions, in their order. A name two actions share gets the action's key appended. */
+/** Names for the observation's legal actions, in their order. Those that share a name are numbered: "burn Ember (2)". */
 export function actionNames(obs: Observation): NamedAction[] {
   const look = lookupOf(obs);
   const w = vocabularyOf(obs).words;
   const named = obs.legal.map((legal) => ({ name: nameOf(obs, look, legal, w), legal }));
-  const seen = new Map<string, number>();
-  for (const n of named) seen.set(n.name, (seen.get(n.name) ?? 0) + 1);
-  return named.map((n) => ((seen.get(n.name) ?? 0) > 1 ? { name: `${n.name} [${n.legal.key}]`, legal: n.legal } : n));
+  const alike = new Map<string, NamedAction[]>();
+  for (const n of named) alike.set(n.name, [...(alike.get(n.name) ?? []), n]);
+  return named.map((n) => ((all) => (all.length > 1 ? { name: `${n.name} (${all.indexOf(n) + 1})`, legal: n.legal } : n))(alike.get(n.name)!));
 }
 
 /** A look's answer the observation does not list, though the step takes it (any order of any cards shown: core scryMenu), by its key; null for any other key. */

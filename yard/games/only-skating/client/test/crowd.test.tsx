@@ -51,7 +51,7 @@ describe("the crowd on the page", () => {
       const m = page(asked, size);
       expect(m, `${size}`).toContain(CROWD_ASKS);
       expect([...m.matchAll(/data-action-key="mech:line:call:(\w+)"/g)].map((x) => x[1])).toEqual(["flip", "spin", "grind", "hands"]);
-      expect(m).toContain("3 in your deck");
+      expect(m).toContain("3 cards in your deck");
       expect(m).toContain('data-card-zone="hand"');
       expect(sign(m)).toBeNull();
     }

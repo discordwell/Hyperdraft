@@ -40,6 +40,16 @@ describe("pictures a game draws in code", () => {
     }
   });
 
+  // Regression (2026-12-22): the Doorman's page showed an empty frame. The style never painted him, and only a game that
+  // draws every picture in code could give the wiki a drawing.
+  it("fill the keys a game with finals draws one by one, and leave its others empty", () => {
+    const files = pages();
+    fillPictures(files, new Map(), undefined, { "card/drawn": "<svg/>" });
+    expect(files.get("cards/x.html")).toBe('<img data-art="card/the_prize" alt=""><img src="../art/card.drawn.svg" data-art="card/drawn" alt=""><img src="../art/card.drawn.svg" data-art="card/drawn" alt="">');
+    expect(files.get("art/card.drawn.svg")).toBe("<svg/>");
+    expect(files.get("cases/y.html")).toBe(pages().get("cases/y.html"));
+  });
+
   it("leave a key no final fills empty where the game draws none", () => {
     const files = pages();
     expect(fillPictures(files, new Map()).size).toBe(0);

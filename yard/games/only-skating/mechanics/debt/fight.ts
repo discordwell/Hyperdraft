@@ -28,7 +28,8 @@ import { featName, settle } from "../feats.ts";
 import { blessingWorks, debtRunOf, featsInput } from "../state.ts";
 import type { BlessingId, Debt, DebtFrom, DebtState, Kind } from "../types.ts";
 import { DEBT, DEBT_EV, DEBT_FOE_EVS, KINDS, LINE, LINE_EV, dueFlag, emptyBar, unpackBar } from "../types.ts";
-import { DUES, DUES_STATUS, SIGNED_GOD, bailiffName, bailiffOf, bringBailiff, faceHit, godOf, leastHit, markOut, seatRails, sendOff, sizeHits, sizePlaced, walkIn, yoursHits } from "./bailiff.ts";
+import { away, awayWords } from "./away.ts";
+import { DUES, DUES_STATUS, SIGNED_GOD, bailiffName, bailiffOf, bringBailiff, faceHit, godOf, leastHit, markOut, seatRails, sendOff, sizeHits, sizePlaced, waitsFirst, walkIn, yoursHits } from "./bailiff.ts";
 import { hurtable } from "../line/effects.ts";
 import { blessingNumbers } from "./blessings.ts";
 import { foeLabel } from "../line/payload.ts";
@@ -102,9 +103,10 @@ export function openDebt(es: EncSim, s: DebtState, god: Kind, blessing: Blessing
   return debt;
 }
 
-/** Her turn's start: Bailiffs knocked out are marked out (promise 45); every Bailiff's hit is set for this turn, doubling (promise 45); Callus's Block. */
+/** Her turn's start: Bailiffs knocked out are marked out (promise 45); the one a fight opens with waits turn 1 out; every Bailiff's hit is set for this turn, doubling (promise 45); Callus's Block. */
 export function debtTurnStart(es: EncSim, s: DebtState): void {
   markOut(es, s);
+  waitsFirst(es, s);
   sizeHits(es, s);
   if (blessingWorks(es, "callus")) addBlock(es, { unit: "player" }, sized(es.game, "callus", "block"));
 }
@@ -138,22 +140,27 @@ export function debtHears(es: EncSim, s: DebtState, heard: readonly MechEvent[])
   if (landed === undefined) return;
   const bar = unpackBar(landed.n);
   if (s.owed.length > 0) {
+    const unpaid = away(es, bar)[0];
     // `featsInput` reads the debt's own list of who stood, so a Bailiff the landing felled still takes his feat (7.1).
     const settlement = settle(featsInput(es, bar));
     for (const seen of settlement.seen) if (!s.seen.includes(seen)) s.seen.push(seen);
     for (const { debt: id, feat } of settlement.letGo) letGo(es, s, id, featName(feat));
     if (settlement.refused.length > 0) emitMech(es, DEBT, DEBT_EV.seen, 1, () => "“We've seen that.”");
+    else if (unpaid !== undefined) emitMech(es, DEBT, DEBT_EV.away, KINDS.indexOf(unpaid.god), () => awayWords(unpaid.god));
   }
   for (const k of KINDS) s.landed[k] += bar[k];
   yoursHit(es, landed.about?.foe ?? null);
 }
 
-/** Every Bailiff on her side hits once: the foe she landed on, or if it is down the one with the most health. */
+/**
+ * Every Bailiff on her side hits once: the foe she landed on, or if it is down the one with the most health of those it
+ * was landed among. Who steps in as a landing clears the room was not there for it, so nothing of it carries on to them.
+ */
 function yoursHit(es: EncSim, on: EnemyUid | null): void {
   for (const { hits: n, ...his } of yoursHits(es, emptyBar())) {
     if (es.enc.outcome !== null) return;
     const open = es.enc.enemies.filter((e) => hurtable(es, e.uid) > 0);
-    const foe = open.find((e) => e.uid === on) ?? open.sort((a, b) => b.hp - a.hp)[0];
+    const foe = open.find((e) => e.uid === on) ?? open.filter((e) => !e.justIn).sort((a, b) => b.hp - a.hp)[0];
     if (n <= 0 || foe === undefined) continue;
     emitMech(es, DEBT, DEBT_EV.helps, his.debt, () => `${capital(bailiffName(his.god))} hits ${foeLabel(es, foe.uid)} for you.`, { foe: foe.uid });
     dealHit(es, { src: "module", id: DEBT }, null, { unit: "enemy", uid: foe.uid }, Math.min(n, hurtable(es, foe.uid) + foe.block), false);

@@ -11,7 +11,7 @@ import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { TERM } from "../content/term-ids.ts";
 import { FALL } from "../mechanics/types.ts";
 import type { PgObs, Shape } from "./shape.tsx";
-import { CONTROL, THING, VALUE, pageObs } from "./shape.tsx";
+import { ART, CONTROL, THING, VALUE, pageObs } from "./shape.tsx";
 import type { StepCard } from "./stops.tsx";
 import { StepPairs, StopPage, Title, facesFor, stopLayout } from "./stops.tsx";
 
@@ -114,7 +114,7 @@ export function Practise(props: ViewProps<Shape>) {
     title
   );
   return (
-    <StopPage m={props.model} box={props.box} send={props.send} region="practise" foot={foot} head={head}>
+    <StopPage m={props.model} box={props.box} send={props.send} region="practise" foot={foot} head={head} behind={{ art: ART.stop(`shop-${o.run.act}`) }}>
       <StepPairs cards={cards} size={facesFor(props.box, l, cards.length, { under: 48, pair: true })} gap={l.gap} />
     </StopPage>
   );

@@ -14,15 +14,16 @@ import { BODIES, FLINCH, GIVES, NEXT_DOWN, SETTLES, bodyKind, flinchOf, slamOf }
 import { engine } from "../engine.tsx";
 import type { BeastState, Model } from "../shape.tsx";
 
-/** Every kind but stone, which takes no notice of anything. */
-const KINDS = (Object.keys(BODIES) as BodyKind[]).filter((k) => k !== "stone");
+/** Every kind but stone, which takes no notice of anything, and a person, who does all but one thing as what stands does. */
+const KINDS = (Object.keys(BODIES) as BodyKind[]).filter((k) => k !== "stone" && k !== "person");
 const kindOf = (key: string): BodyKind => bodyKind(castKind(look.figureArt(thingId(key)))!);
 
 describe("the kinds of body", () => {
-  it("are the things' own: wings, wheels, four feet, a heap, arms, a rug, long legs, and the rest on two feet", () => {
+  it("are the things' own: wings, wheels, four feet, a heap, arms, a rug, long legs, two feet, and the staff's", () => {
     const by = Object.fromEntries(KINDS.map((k) => [k, Object.keys(READY).filter((key) => kindOf(key) === k)]));
     for (const k of KINDS) expect(by[k], k).not.toEqual([]);
-    expect([kindOf("moth"), kindOf("chair"), kindOf("specimen"), kindOf("rats"), kindOf("hands"), kindOf("crawler"), kindOf("fence_walker"), kindOf("guard")]).toEqual(["wings", "wheels", "paws", "heap", "arms", "rug", "legs", "stands"]);
+    expect([kindOf("moth"), kindOf("chair"), kindOf("specimen"), kindOf("rats"), kindOf("hands"), kindOf("crawler"), kindOf("fence_walker"), kindOf("white")]).toEqual(["wings", "wheels", "paws", "heap", "arms", "rug", "legs", "stands"]);
+    expect(Object.keys(READY).filter((key) => kindOf(key) === "person")).toEqual(["guard", "clerk", "security", "gate_guard", "masked", "director"]);
   });
 });
 
@@ -124,14 +125,33 @@ describe("behind the door as it slams", () => {
         expect(shut(250 + nth * NEXT_DOWN, nth * NEXT_DOWN).down, k).toBeLessThan(0.01);
         expect(shut(345 + nth * NEXT_DOWN, nth * NEXT_DOWN).down, k).toBe(1);
       }
-      expect(shut(5000, 0), k).toMatchObject({ down: 1 });
-      expect(shut(5000, 0).eyes, k).toBeLessThan(0.7);
     }
   });
 
-  it("no two kinds of body lie the same way", () => {
-    const lies = KINDS.map((k) => { const p: FoePose = BODIES[k].shut(700, 0); return [p.tall, p.wide, p.tip, p.across].map((x) => (x ?? 0).toFixed(2)).join(" "); });
-    expect(new Set(lies).size).toBe(KINDS.length);
+  // 2026-12-22: a thing sat down on its behind there and sulked.
+  it("a thing is still from then on, as tall as it was, near the bars and turned to him, each kind of body its own way, and only one of the staff sits down and sulks", () => {
+    const stays = KINDS.map((k) => {
+      const [p, later]: readonly FoePose[] = [BODIES[k].shut(700, 0), BODIES[k].shut(5000, 0)];
+      expect(later, k).toEqual(p);
+      expect(p, k).toMatchObject({ down: 1, eyes: 1, up: 0 });
+      expect([p!.across! < 0, p!.spin! < 0, p!.tall! >= 0.9], k).toEqual([true, true, true]);
+      return [p!.tall, p!.wide, p!.tip, p!.across].map((x) => (x ?? 0).toFixed(2)).join(" ");
+    });
+    expect(new Set(stays).size).toBe(KINDS.length);
+    const person = BODIES.person.shut(700, 0);
+    expect([person.tall! < 0.85, person.eyes! < 0.7]).toEqual([true, true]);
+  });
+
+  it("nothing of a thing moves in there but to strike, and it goes on moving once it is out", () => {
+    const key = "enemy/beast_a2_white", f = makeCast(key);
+    const limbs = (time: number): string => { f.root.position.set(0, 0, 0); f.root.scale.set(1, 1, 1); f.root.rotation.set(0, 0, 0); f.animate(time, 0, 0); const out: string[] = []; f.root.traverse((x) => void out.push([...x.position.toArray(), x.rotation.x, x.rotation.y, x.rotation.z, ...x.scale.toArray()].map((n) => n.toFixed(4)).join())); return out.join("|"); };
+    expect(limbs(1)).not.toBe(limbs(1.4));
+    f.becomes!(stanced(key, shutAs(0)));
+    for (const t of [1.5, 1.8, 2.4]) limbs(t);
+    expect(limbs(3)).toBe(limbs(4.1));
+    f.becomes!(key);
+    limbs(4.2);
+    expect(limbs(5)).not.toBe(limbs(5.4));
   });
 
   it("one seen shut starts; one that was in there as the page opened is down from the first", () => {
@@ -142,8 +162,9 @@ describe("behind the door as it slams", () => {
     expect(seen.becomes!(stanced(key, shutAs(0)))).toBe(true);
     middle(seen, 2);
     expect(middle(seen, 2.12)).toBeGreaterThan(0.2);
-    expect(middle(found, 2.12)).toBeLessThan(0);
-    expect(middle(seen, 3)).toBeLessThan(0);
+    // There from the first, and not up with a start.
+    expect(middle(found, 2.12)).toBeCloseTo(middle(found, 3), 4);
+    expect(middle(seen, 3)).toBeCloseTo(middle(found, 3), 4);
   });
 });
 

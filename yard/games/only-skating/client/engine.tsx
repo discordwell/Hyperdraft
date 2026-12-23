@@ -11,15 +11,18 @@
 // harness's own TypeScript project (harness/tsconfig.json, `**/*.ts`) does not compile it without the DOM.
 
 import type { Action, EventBlock, GameEvent, GameState, LogEntry, Profile } from "../../../packages/core/src/index.ts";
-import { NEW_PROFILE, SCHEMA, contentHash, foldEvents, gameForRun, legalAction, newRun, observe, playerEvents, playerView, profileAfterRun, seed, statusTableOf, step, variantsOf } from "../../../packages/core/src/index.ts";
+import { NEW_PROFILE, SCHEMA, contentHash, continueRetired, dealTable, foldEvents, gameForRun, legalAction, newRun, observe, parseDealBook, playerEvents, playerView, profileAfterRun, seed, statusTableOf, step, variantsOf } from "../../../packages/core/src/index.ts";
 import { coreMarks, coreOpening, narrate, spokenName } from "../../../packages/protocol/src/index.ts";
 import type { ActionKey, Engine, Log, Variant } from "../../../packages/shell/src/game.ts";
 import { game } from "../content/index.ts";
 import { heldBy } from "../mechanics/line/fit.ts";
+import { lineRunOf } from "../mechanics/state.ts";
+import type { Chance } from "./chance.ts";
+import { chanceOf } from "./chance.ts";
 import type { Shape } from "./shape.tsx";
 import { undoable, walk } from "./undo.ts";
 import { traceIn } from "./trace.tsx";
-import { godsIn, seizedOf, turnIn } from "./turn.tsx";
+import { freeInDeck, godsIn, seizedOf, turnIn } from "./turn.tsx";
 
 export type { Local, Model, Msg, Shape } from "./shape.tsx";
 
@@ -29,6 +32,8 @@ const asBlocks = (log: Log<GameEvent>): EventBlock[] => log as unknown as EventB
 const OWN: ReadonlySet<Action["t"]> = new Set(["play", "scryPlace", "chooseCard", "doneChoosing"]);
 
 const played = (state: GameState) => gameForRun(game, state.run);
+/** What a lost run's last step left: what would have kept her up, for the page that says it. */
+const lost = new WeakMap<GameState, Chance>();
 
 const VARIANTS: readonly Variant[] = variantsOf(game).map((v) => ({ name: v.name, title: v.title, isDefault: v.isDefault }));
 
@@ -36,13 +41,17 @@ export const engine: Engine<Shape> = {
   schema: SCHEMA,
   contentHash: (variant) => (variant === null ? contentHash(gameForRun(game, {}).content) : VARIANTS.some((v) => v.name === variant) ? contentHash(gameForRun(game, { tuning: variant }).content) : null),
   variants: VARIANTS,
+  deals: dealTable(game),
   newRun: (setup, profile) => newRun(game, { seed: seed(setup.seed >>> 0), difficulty: setup.difficulty, profile, ...(setup.variant === null ? {} : { tuning: setup.variant }) }),
   variantOf: (state) => state.run.tuning ?? null,
+  // A run an earlier build saved goes on where this one can still show it and play it (the game says `anyBuild`).
+  migrateSave: (state) => continueRetired(game, state as GameState),
   observe: (state) => {
     const g = played(state);
     const obs = observe(g, state);
     const trace = traceIn(g, state, obs);
-    return { ...obs, turn: turnIn(g, state, obs), gods: godsIn(g, state, obs), seized: seizedOf(state, obs), held: heldBy(state.run), ...(trace === null ? {} : { trace }) };
+    const tally = obs.screen.view === "over" ? lineRunOf(state.run)?.tally : undefined;
+    return { ...freeInDeck(state, obs), turn: turnIn(g, state, obs), gods: godsIn(g, state, obs), seized: seizedOf(state, obs), held: heldBy(state.run), ...(trace === null ? {} : { trace }), ...(lost.has(state) ? { chance: lost.get(state)! } : {}), ...(tally === undefined ? {} : { tally }) };
   },
   // Every end of the turn is offered, a landing on each foe and the ride among them: each is a control of its own
   // (shape.tsx `END`; every action offered has its control: packages/shell/gfx/run.ts).
@@ -53,6 +62,8 @@ export const engine: Engine<Shape> = {
     if (l === null) return { ok: false, reason: "That is no longer possible." };
     const r = step(g, state, l.action);
     if (!r.ok) return { ok: false, reason: "That is no longer possible." };
+    const chance = r.state.screen.screen === "over" ? chanceOf(g, state, key) : null;
+    if (chance !== null) lost.set(r.state, chance);
     return { ok: true, state: r.state, action: l.action, log: r.events };
   },
   present: (state) => playerView(state),
@@ -88,11 +99,11 @@ export const engine: Engine<Shape> = {
     fresh: NEW_PROFILE,
     parse: (raw) => {
       const r = (typeof raw === "object" && raw !== null ? raw : {}) as Partial<Profile>;
-      return { runsPlayed: typeof r.runsPlayed === "number" ? r.runsPlayed : 0, coldOpensSeen: Array.isArray(r.coldOpensSeen) ? r.coldOpensSeen : [] };
+      return { runsPlayed: typeof r.runsPlayed === "number" ? r.runsPlayed : 0, coldOpensSeen: Array.isArray(r.coldOpensSeen) ? r.coldOpensSeen : [], ...(r.deals === undefined ? {} : { deals: parseDealBook(r.deals) }) };
     },
     // A cold open counts as seen once started, so abandoning the run for a new one does not deal it again (rule 150).
     started: (profile, state) => (profile.coldOpensSeen.includes(state.run.coldOpen) ? profile : { ...profile, coldOpensSeen: [...profile.coldOpensSeen, state.run.coldOpen] }),
-    afterRun: (profile, state) => profileAfterRun(profile, state),
+    afterRun: (profile, state) => profileAfterRun(profile, state, game),
   },
   // No `pack`: the state is the pack's and every key is the pack's, so a player of the sim plays this engine as it is
   // (`pnpm full`).

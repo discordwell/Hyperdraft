@@ -214,7 +214,8 @@ export function fillWilds(es: EncSim, n: number, on: "case" | "optional" = "case
     ts.pooledWilds += n;
     return;
   }
-  placePool(es, { symbols: [], wilds: n }, false);
+  const takes = ruleOf(es)?.fills?.(es, mechState(es, caseModule), n) ?? n;
+  if (takes > 0) placePool(es, { symbols: [], wilds: takes }, false);
 }
 
 /** V15: how many wilds the optional step can take now, 0 with no open optional step. */
@@ -283,7 +284,7 @@ function placePool(es: EncSim, pool: Pool, optionalFirst: boolean): number {
       putOnOptional(es, plan.optional);
       continue;
     }
-    let filledOne = false;
+    let again = false;
     for (const p of plan.steps) {
       // The plan reaches the next beat only past fills, after which it is planned again.
       const s = openSteps(es.enc.progress).find((x) => x.key === p.key);
@@ -294,9 +295,12 @@ function placePool(es: EncSim, pool: Pool, optionalFirst: boolean): number {
       const worth = n > 0 ? countsFor(es, pays, n) : n;
       const had = s.placed;
       // Nothing happens after the symbol that closes the case (rule 39), so what the case has no use for goes before it.
-      if (closes(es, s, worth)) {
+      // That can change the case (the wheel, grabbed, may leave nobody driving), so the rest is planned again.
+      if (closes(es, s, worth) && takeSize(plan.optional) > 0) {
         rest = without(rest, plan.optional);
         putOnOptional(es, plan.optional);
+        again = true;
+        break;
       }
       s.placed = pays === undefined ? s.placed + worth : Math.min(stepSize(s.def) ?? 0, s.placed + worth);
       placed += n;
@@ -310,11 +314,11 @@ function placePool(es: EncSim, pool: Pool, optionalFirst: boolean): number {
       settle(es);
       // A payroll takes one symbol at a time: the next may be worth more, or less.
       if (s.filled || es.enc.outcome !== null || (pays !== undefined && n > 0)) {
-        filledOne = true;
+        again = true;
         break;
       }
     }
-    if (!filledOne) break;
+    if (!again) break;
   }
   if (placed > 0) es.enc.turnState.placed = true;
   // Fork 4's draft A substitution (tuning.substitution): every n symbols the case could not use become 1 wild
@@ -345,7 +349,10 @@ function placePool(es: EncSim, pool: Pool, optionalFirst: boolean): number {
   putOnOptional(es, spare);
   const lost = without(waste, spare);
   const lostN = lost.symbols.length + lost.wilds;
-  if (lostN > 0) es.log.emit({ e: "symbolsLost", n: lostN, symbols: inSymbolOrder(lost.symbols), wilds: lost.wilds });
+  if (lostN > 0) {
+    es.log.emit({ e: "symbolsLost", n: lostN, symbols: inSymbolOrder(lost.symbols), wilds: lost.wilds });
+    ruleOf(es)?.wasted?.(es, mechState(es, caseModule), lostN);
+  }
   return placed;
 }
 
