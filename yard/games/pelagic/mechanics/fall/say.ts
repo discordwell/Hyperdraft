@@ -420,8 +420,6 @@ function sentenceOf(es: EncSim, s: FallState, t: Told): string {
       return `${foeOfTold(es, t, who)} Grows ${n}${now === null ? "" : ` and is ${now}`}`;
     case FALL_EV.stays:
       return `${foeOfTold(es, t, who)} waits, and can block`;
-    case FALL_EV.fed:
-      return `${foeOfTold(es, t, who)} has eaten, and can still block`;
     case FALL_EV.rests:
       return `${foeOfTold(es, t, who)} strikes nothing this turn`;
     case FALL_EV.fewer:
@@ -448,6 +446,12 @@ function sentenceOf(es: EncSim, s: FallState, t: Told): string {
       return `the hunter eats ${who}`;
     case FALL_EV.slimes:
       return `${who} is slimed, and has ${n} power until it eats`;
+    case FALL_EV.lamps:
+      return `the hunter has ${n === 1 ? "one lamp" : `${numberWord(n)} lamps`} lit: ${n === 1 ? "one strike" : `${numberWord(n)} strikes`} more next turn`;
+    case FALL_EV.cannibal:
+      return `the hunter eats ${who}, and strikes once more each turn`;
+    case FALL_EV.fattens:
+      return "the hunter sleeps on, and puts on fat";
     case FALL_EV.curls:
       return "the hunter curls up, and nothing hurts it in your next turn";
     case FALL_EV.jets:
@@ -455,9 +459,9 @@ function sentenceOf(es: EncSim, s: FallState, t: Told): string {
     case FALL_EV.wakes:
       return n > es.enc.turn ? `the hunter wakes, and strikes from turn ${n}` : "the hunter wakes";
     case FALL_EV.blood:
-      return `${foeOfTold(es, t, "")} bites ${hunterName(es)} for ${n}`;
+      return `${who} bites ${hunterName(es)} for ${n}`;
     case FALL_EV.mad:
-      return "his own blood is too much for them: the pack goes mad";
+      return "he cannot stop bleeding: more of his pack smell it";
     case FALL_EV.circles:
       return `${foeOfTold(es, t, "")} circles: neither of you bled`;
     case FALL_EV.clasp:

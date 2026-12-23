@@ -10,10 +10,10 @@
 // known window that the next hand is drawn from.
 
 import type { DelayedEffect, Amount, CardFace, CardSymbol, CardUid, DefeatTarget, DownState, Effect, EncSim, Goal, PayWay, Statuses, StepDef, StepState, SummonOp, Sym } from "@yard/core";
-import { activeTriggers, caseDef, caseHere, deadSpendable, deedOpen, defOf, drunkChances, drunkFree, effectiveSymbols, endsWith, enemyDef, enemyMaxHp, faceOf, hereOf, isLastAct, lying, mayGetUp, mechValue, mechWonValue, missPaidExtra, openBeatIndex, playedEffect, progressSteps, slotComes, standingHealth, standingOr, staticTotal, wayPaid, waysHere } from "@yard/core";
+import { activeTriggers, caseDef, caseHere, deadSpendable, deedOpen, defOf, drunkChances, drunkFree, effectiveSymbols, endsWith, enemyDef, enemyMaxHp, faceOf, hereOf, isLastAct, lying, mayGetUp, mechValue, missPaidExtra, openBeatIndex, playedEffect, progressSteps, slotComes, standingHealth, standingOr, staticTotal, wayPaid, waysHere } from "@yard/core";
 import type { Clock } from "./clock.ts";
 import { cameAnyway, timeCost } from "./clock.ts";
-import { lastingValue } from "./lasting.ts";
+import { lastingValue, wonWorth } from "./lasting.ts";
 
 export type EvalWeights = {
   readonly win: number;
@@ -922,11 +922,11 @@ function fightValue(es: EncSim, w: EvalWeights, ctx: LeafContext): number {
   if (es.game.rules.mechanics.defining.lines === undefined) v += enc.delayed.reduce((n, d) => n + w.delayed + blowSet(es, d, w), 0);
   v += w.carried * enc.player.energy;
   v += cameAnyway(ctx.clock, es, w);
-  // A3 r2 (delve's fixer): under the win as a won leaf now would hold the modules' worth (core `mechWonValue`), not the
+  // A3 r2 (delve's fixer): under the win as a won leaf now would hold the modules' worth (lasting.ts `wonWorth`), not the
   // open state's own worth, part of which is the fight yet to come. What a won leaf pays for being hounded, an open one
   // pays too: unpaid here, every open state outranked the win by it, and a fight one spend from its end was never closed.
   const dogged = hounded(es) ? HOUNDED : 0;
-  return underTheWin(v - dogged, w.win + w.hp * hp + (mechWonValue(es) ?? mechValue(es)) + owed - paid - dogged);
+  return underTheWin(v - dogged, w.win + w.hp * hp + wonWorth(es) + owed - paid - dogged);
 }
 
 /** A blow set for later turns on somebody standing (the `delay` operation), as health he has lost, what is over his health not counted. */

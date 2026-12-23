@@ -2,7 +2,7 @@
 // was, what was checked is what moves, and a red check or a private word moves nothing. The check itself is scripted here.
 
 import { execFileSync } from "node:child_process";
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { expect, it } from "vitest";
 import { testDir } from "../../packages/tmp/src/test.ts";
@@ -96,6 +96,23 @@ it("lands what is staged in the game's folder as the disk has it, keeps what was
   const blob = /yard\/games\/one\/rules\.ts had another version staged.*`git show (\w+)`/.exec(said)?.[1];
   expect(git(h.here, "show", blob!)).toBe("new\n");
   for (const l of ["  new: cards.ts", "  changed: rules.ts", "  renamed: docs/yard/HOW.md -> docs/yard/WHY.md", "held, and as main has it there: yard/games/one/page.ts", "changed since the snapshot, and not landed yet: yard/games/one/cards.ts"]) expect(h.said).toContain(l);
+});
+
+// Asked by a lead (2026-12-23), whose art run git ignores: it lands where it is named, and no key inside it does.
+it("takes a folder that git ignores where it is named, but for what other rules keep out", async () => {
+  const h = hands();
+  put(h.here, ".gitignore", "art-runs/*\n*.pem\nart-runs/yard-one/play-build-*/\n");
+  for (const f of ["asks/1.json", "asks/old.json", "asks/open.json", "a.pem", "play-build-3/index.html"]) put(h.here, `art-runs/yard-one/${f}`, "new\n");
+  put(h.here, "art-runs/yard-two/1.json", "new\n");
+  const art = (): (string | null)[] => ["yard-one/asks/1.json", "yard-one/asks/old.json", "yard-one/asks/open.json", "yard-one/a.pem", "yard-one/play-build-3/index.html", "yard-two/1.json"].map((f) => h.on(`art-runs/${f}`));
+  const go = () => h.go(() => GREEN, { paths: [".gitignore", "art-runs/yard-one"], hold: ["page.ts", "art-runs/yard-one/asks/open.json"] });
+  expect((await go()).why).toBeNull();
+  expect(art()).toEqual(["new\n", "new\n", null, null, null, null]);
+  // What git holds of it by now lands as anything does: changed, or gone.
+  put(h.here, "art-runs/yard-one/asks/1.json", "newer\n");
+  rmSync(join(h.here, "art-runs/yard-one/asks/old.json"));
+  expect((await go()).why).toBeNull();
+  expect(art()).toEqual(["newer\n", null, null, null, null, null]);
 });
 
 // Regression (2026-12-22): twice a landing left the branch with another game that did not compile, and said "clean".
