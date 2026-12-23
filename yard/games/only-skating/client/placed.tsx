@@ -12,30 +12,33 @@ import type { TipWords } from "../../../packages/shell/src/ui/Tip.tsx";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { useLit } from "./cell.tsx";
 import { BARE, LookAt } from "./closer.tsx";
-import type { PlaceFrame } from "./skin/hole.ts";
+import type { Frame } from "./skin/hole.ts";
 
 export type Room = { readonly w: number; readonly h: number };
 /** A place as it lies on a page's room: how large its picture is drawn and from where, its room's left, width and top, and its ledge. */
 export type Laid = { readonly k: number; readonly left: number; readonly up: number; readonly x: number; readonly w: number; readonly top: number; readonly ledge: number };
 
-/** The picture covers the room and looks at the place's middle; `foot` is what the page needs under the ledge, for its words and the way on. */
-export function placeIn(frame: PlaceFrame, room: Room, foot: number): Laid {
-  const k = Math.max(room.w / frame.w, room.h / frame.h), w = frame.w * k, h = frame.h * k;
+/** The picture covers the room with the place's middle at `centre` of it; `foot` is what the page needs under the ledge, for its words and the way on. Where things hang, the pipe they hang from is in sight first (`hangs`). */
+export function placeIn(frame: Frame, room: Room, foot: number, centre = room.w / 2, hangs = false): Laid {
+  const k = Math.max(room.w / frame.w, room.h / frame.h, centre / (frame.w * frame.mid), (room.w - centre) / (frame.w * (1 - frame.mid))), w = frame.w * k, h = frame.h * k;
   const held = (at: number, least: number): number => Math.min(0, Math.max(least, at));
-  const left = held(room.w / 2 - frame.mid * w, room.w - w);
-  const up = held(Math.min((room.h - h) / 2, room.h - foot - frame.ledge * h), room.h - h);
+  const left = held(centre - frame.mid * w, room.w - w);
+  const low = Math.min((room.h - h) / 2, room.h - foot - frame.ledge * h);
+  const up = held(hangs ? Math.max(low, PIPE * k - frame.top * h) : low, room.h - h);
   const x = Math.max(EDGE, left + frame.left * w), right = Math.min(room.w - EDGE, left + frame.right * w);
   return { k, left, up, x, w: right - x, top: up + frame.top * h, ledge: up + frame.ledge * h };
 }
 const EDGE = 8;
+/** What a pipe that things hang from needs over the line they hang on. */
+const PIPE = 40;
 
 /** The place's picture under a page, never a control. */
-export function PlacePicture(props: { readonly frame: PlaceFrame; readonly at: Laid }) {
+export function PlacePicture(props: { readonly art: string; readonly frame: Frame; readonly at: Laid }) {
   const { frame, at } = props, w = Math.round(frame.w * at.k), h = Math.round(frame.h * at.k);
   return (
     <div aria-hidden="true" style={{ position: "absolute", left: at.left, top: at.up, width: w, height: h, pointerEvents: "none" }}>
       <style>{LIT_NOT_BOXED}</style>
-      <Art artKey={`thing/${frame.key}`} w={w} h={h} fit="fill" />
+      <Art artKey={props.art} w={w} h={h} fit="fill" />
     </div>
   );
 }
@@ -51,9 +54,10 @@ export type Placed = {
   readonly foot: number;
   readonly wide: number;
   readonly tall: number;
-  /** The room under the line, its words at the foot of it, and their letter. */
+  /** The room its words have beyond the line, at the far edge of it, and their letter: under what stands, and over what hangs where somebody is under it (`wordOver`). */
   readonly under: number;
   readonly letter: number;
+  readonly wordOver?: boolean;
   readonly label: string;
   readonly tip: TipWords | null;
   readonly word?: ReactNode;
@@ -69,24 +73,24 @@ export type Placed = {
 
 /** One thing of a place. */
 export function PlacedThing(props: Placed) {
-  const { foot, wide, tall, under, word, does } = props;
+  const { foot, wide, tall, under, word, does } = props, over = props.wordOver === true, below = over ? 0 : under;
   const [on, lit] = useLit();
   const tip = useTip(props.tip ?? { title: props.label, line: "" });
   const style: CSSProperties = { ...BARE, position: "relative", width: "100%", height: "100%", minWidth: 0, minHeight: 0, display: "block", textTransform: "none", color: "inherit" };
   const inner = (
     <>
-      <span aria-hidden="true" style={{ position: "absolute", left: "-12%", right: "-12%", top: "-8%", bottom: under - tall * 0.1, background: LAMPLIGHT, opacity: on ? 1 : 0, transition: "opacity 120ms" }} />
-      {props.hangs !== true && <span aria-hidden="true" style={{ position: "absolute", left: "8%", right: "8%", bottom: under - tall * 0.05, height: tall * 0.12, background: SHADOW }} />}
-      <span style={{ position: "absolute", left: 0, right: 0, bottom: under, height: tall, display: "flex", alignItems: "flex-end", justifyContent: "center", transformOrigin: props.hangs === true ? "50% 0%" : "50% 100%", transition: "transform 120ms, filter 120ms", transform: on ? "scale(1.05)" : "none", filter: on ? "brightness(1.35)" : "none" }}>{props.children}</span>
+      <span aria-hidden="true" style={{ position: "absolute", left: "-12%", right: "-12%", top: "-8%", bottom: below - tall * 0.1, background: LAMPLIGHT, opacity: on ? 1 : 0, transition: "opacity 120ms" }} />
+      {props.hangs !== true && <span aria-hidden="true" style={{ position: "absolute", left: "8%", right: "8%", bottom: below - tall * 0.05, height: tall * 0.12, background: SHADOW }} />}
+      <span style={{ position: "absolute", left: 0, right: 0, bottom: below, height: tall, display: "flex", alignItems: props.hangs === true ? "flex-start" : "flex-end", justifyContent: "center", transformOrigin: props.hangs === true ? "50% 0%" : "50% 100%", transition: "transform 120ms, filter 120ms", transform: on ? "scale(1.05)" : "none", filter: on ? "brightness(1.35)" : "none" }}>{props.children}</span>
       {word !== undefined && (
-        <span className="display" style={{ position: "absolute", left: "-10%", right: "-10%", bottom: 0, display: "flex", alignItems: "center", justifyContent: "center", gap: "0.28em", fontSize: props.letter, lineHeight: 1.3, whiteSpace: "nowrap", color: on ? "var(--hot)" : "var(--game-bone)", textShadow: "0 2px 4px var(--ink), 0 0 12px var(--ink)" }}>
+        <span className="display" style={{ position: "absolute", left: "-10%", right: "-10%", [over ? "top" : "bottom"]: 0, display: "flex", alignItems: "center", justifyContent: "center", gap: "0.28em", fontSize: props.letter, lineHeight: 1.3, whiteSpace: "nowrap", color: on ? "var(--hot)" : "var(--game-bone)", textShadow: "0 2px 4px var(--ink), 0 0 12px var(--ink)" }}>
           {word}
         </span>
       )}
     </>
   );
   return (
-    <div {...lit} data-placed="" style={{ position: "absolute", left: Math.round(props.x - wide / 2), top: Math.round(foot - tall), width: wide, height: Math.round(tall + under) }}>
+    <div {...lit} data-placed="" style={{ position: "absolute", left: Math.round(props.x - wide / 2), top: Math.round(foot - tall - (over ? under : 0)), width: wide, height: Math.round(tall + under) }}>
       {"takes" in does ? (
         <ActionButton actionKey={does.takes} {...(props.tip === null ? {} : { tip })} moveOn={props.moveOn} {...(props.control === undefined ? {} : { control: props.control })} style={style}>
           {inner}

@@ -32,7 +32,7 @@ describe("a god's offer", () => {
     for (const god of KINDS) {
       const says = priceWords(debtPrice(game, god, 1, 0, []));
       // The Carver's is the size of his hit, which the price gives as it is.
-      if (god === "spin") expect(debtPrice(game, god, 1, 0, []).now.bailiff.hit).toBeGreaterThan(debtPrice(game, "grind", 1, 0, []).now.bailiff.hit);
+      if (god === "spin") expect(debtPrice(game, god, 1, 0, []).bailiff.hit).toBeGreaterThan(debtPrice(game, "grind", 1, 0, []).bailiff.hit);
       else expect(says).toContain(MANNER[god]);
     }
   });

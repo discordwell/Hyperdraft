@@ -313,8 +313,8 @@ describe("every page of a run on a phone", () => {
             if (!drawn(html, { "data-card-uid": fed, "data-card-zone": "hand" }) || !drawn(html, { "data-drop": DROP.chipper })) missing.push(`${f.id}: ${l.key} (its card and the machine)`);
             continue;
           }
-          // A stash's card and its coin are looked at before they are taken.
-          if (a.t === "takeThing" && drawn(html, { "data-control": CLOSER.at(l.key as string) })) continue;
+          // A Stash's card and its coin, one of Wheels's first parts, and sleep are looked at before they are hers.
+          if ((a.t === "takeThing" || a.t === "takeRelic" || a.t === "offDuty") && drawn(html, { "data-control": CLOSER.at(l.key as string) })) continue;
           // The first offer has one way out: Walk on turns the gods down and leaves the parts (sellers.tsx).
           if (a.t === "leaveRelic" && drawn(html, { "data-control": "walk-on", "data-action-key": HUB.walk })) continue;
           if (!drawn(html, { "data-action-key": l.key as string })) missing.push(`${f.id}: ${l.key}`);

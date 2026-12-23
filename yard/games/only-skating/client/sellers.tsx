@@ -18,10 +18,11 @@ import { RulesText } from "../../../packages/shell/src/ui/card/Card.tsx";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { story } from "../bible/story.ts";
 import { cellStyle, picStyle, useLit } from "./cell.tsx";
-import { BARE, WithCloser } from "./closer.tsx";
+import type { CloseUp } from "./closer.tsx";
+import { BARE, LookAt, PartPicture, WithCloser } from "./closer.tsx";
 import type { Fit } from "../mechanics/line/fit.ts";
 import { FitStrip, fitsOf } from "./fit.tsx";
-import { GODS_INK, GiftCell, GodsName, blessingCloser, deckTricks, offerParts } from "./offer.tsx";
+import { GODS_INK, GiftCell, GodsHead, TRAY_HEAD, TrayHead, blessingCloser, deckTricks, offerParts } from "./offer.tsx";
 import type { Shape, SkateObs } from "./shape.tsx";
 import { ART, offerOf } from "./shape.tsx";
 
@@ -71,13 +72,13 @@ function HomePerson(props: { readonly id: string; readonly pose: string; readonl
 }
 
 /** One of them, `h` tall, her feet at `feet` and herself `x` across. */
-function Person(props: { readonly who: (typeof HOME_PEOPLE)[keyof typeof HOME_PEOPLE]; readonly x: number; readonly feet: number; readonly h: number }) {
+export function Person(props: { readonly who: Omit<(typeof HOME_PEOPLE)[keyof typeof HOME_PEOPLE], "shadow"> & { readonly shadow: boolean }; readonly x: number; readonly feet: number; readonly h: number }) {
   const p = props.who, w = Math.round((props.h / p.shows) * PERSON_CANVAS.aspect);
   return <HomePerson id={p.id} pose={p.pose} who={p.who} shadow={p.shadow} shows={p.shows} w={w} h={props.h} box={{ top: props.feet - props.h, left: Math.round(props.x - w * p.body) }} />;
 }
 
 /** What a page of the two sellers measures, in its own room under the bar: the way out's band, a tray's height on a desk, the page's edge and the room between the trays; and on a phone, the strip each seller stands in. */
-const DESK = { way: 92, tray: 344, edge: 28, between: 52, wide: 300 } as const;
+const DESK = { way: 92, tray: 356 + TRAY_HEAD.desk, edge: 28, between: 52, wide: 300 } as const;
 const HAND = { way: 56, edge: 8, between: 8, seller: 92 } as const;
 
 /** The first parts and the first gifts, each on its seller's side, and the one way past both. */
@@ -99,16 +100,21 @@ export function Sellers(props: { readonly o: SkateObs; readonly parts: readonly 
   const rect: Rect = { x: right, y: trayY, w: giftsW, h: trayH };
   const offer = { offer: listed, gods: o.gods, act: o.run.act, deck: deckTricks(o), rect };
   const tall = phone ? Math.round(h * 0.86) : trayY - 10;
-  const tray = (x: number, wide: number, look: CSSProperties, name: string, things: ReactNode) => (
-    <div data-region={name} style={{ position: "absolute", left: x, top: trayY, width: wide, height: trayH, display: "flex", flexDirection: phone ? "column" : "row", borderRadius: "var(--radius)", boxSizing: "border-box", ...look }}>
-      {things}
+  const tray = (x: number, wide: number, look: CSSProperties, name: string, head: ReactNode, things: ReactNode) => (
+    <div data-region={name} style={{ position: "absolute", left: x, top: trayY, width: wide, height: trayH, display: "flex", flexDirection: "column", borderRadius: "var(--radius)", boxSizing: "border-box", overflow: "hidden", ...look }}>
+      {head}
+      <div style={{ flex: 1, minHeight: 0, display: "flex", flexDirection: phone ? "column" : "row" }}>{things}</div>
     </div>
   );
+  const partClose = (key: string): CloseUp | null => {
+    const p = parts.find((x) => keep(x.relic) === key);
+    return p === undefined ? null : { key, show: { picture: <PartPicture art={ART.part(p.relic)} />, name: p.name, text: p.text, under: <FitStrip fit={fit(p.relic)} left /> }, take: "Take it" };
+  };
   return (
     <WithCloser
       room={props.room}
       zone="offer"
-      find={(key) => blessingCloser(offer, key)}
+      find={(key) => blessingCloser(offer, key) ?? partClose(key)}
       page={(look) => (
         <div data-region="reward" style={{ position: "absolute", left: 0, top, width: w, height: h, overflow: "hidden" }}>
           <div data-region="home" aria-hidden="true" style={{ position: "absolute", inset: 0, pointerEvents: "none" }}>
@@ -116,13 +122,16 @@ export function Sellers(props: { readonly o: SkateObs; readonly parts: readonly 
             <Person who={HOME_PEOPLE.wheels} x={phone ? HAND.seller * 0.52 : left + partsW * 0.56} feet={phone ? h - 14 : trayY + 6} h={tall} />
             <Person who={HOME_PEOPLE.velvet} x={phone ? w - HAND.seller * 0.52 : right + giftsW * 0.5} feet={phone ? h - 14 : trayY + 6} h={tall} />
           </div>
-          {tray(left, partsW, WHEELS_TRAY, "options", parts.map((p, i) => <PartCell key={p.relic} part={p} k={keep(p.relic)} fit={fit(p.relic)} wide={partsW / parts.length} phone={phone} first={i === 0} />))}
-          {gifts.length > 0 && tray(right, giftsW, GODS_TRAY, "offer", (
-            <>
-              <GodsName gods={o.gods} act={o.run.act} gifts={gifts.length} phone={phone} />
-              {gifts.map((g, i) => <GiftCell key={g.id} id={g.id} view={g.view} gods={o.gods} act={o.run.act} deck={offer.deck} wide={giftsW / gifts.length} phone={phone} first={i === 0} onLook={look} />)}
-            </>
-          ))}
+          {tray(left, partsW, WHEELS_TRAY, "options", <TrayHead phone={phone} ink="var(--game-iron-edge)">{ONE_FREE}</TrayHead>, <Parts parts={parts} keep={keep} fit={fit} wide={partsW / parts.length} phone={phone} onLook={look} />)}
+          {gifts.length > 0 &&
+            tray(
+              right,
+              giftsW,
+              GODS_TRAY,
+              "offer",
+              <GodsHead gods={o.gods} act={o.run.act} gifts={gifts.length} phone={phone} />,
+              gifts.map((g, i) => <GiftCell key={g.id} id={g.id} view={g.view} gods={o.gods} act={o.run.act} deck={offer.deck} wide={giftsW / gifts.length} phone={phone} first={i === 0} onLook={look} />),
+            )}
           <div style={{ position: "absolute", left: 0, right: 0, bottom: 0, height: at.way, display: "flex", alignItems: "center", justifyContent: "center", pointerEvents: "none" }}>
             <WayOut leave={leave} walk={walk} phone={phone} />
           </div>
@@ -136,29 +145,75 @@ const TRAY = (edge: string, ground: string): CSSProperties => ({ background: `li
 const WHEELS_TRAY = TRAY("var(--game-iron-edge)", "var(--game-slate)");
 const GODS_TRAY = TRAY(GODS_INK, "var(--game-gods-ground)");
 
-/** A part in Wheels's tray, the whole of its cell the button that takes it. */
-function PartCell(props: { readonly part: { readonly relic: string; readonly name: string; readonly text: string }; readonly k: ActionKey | null; readonly fit: Fit | null; readonly wide: number; readonly phone: boolean; readonly first: boolean }) {
-  const { part: p, phone } = props;
-  const [on, lit] = useLit();
-  const tip = useTip({ title: `Take ${p.name}`, line: "It works for the rest of the run." }, { page: `r:${p.relic}` });
+/** On the head of Wheels's tray: one of what is in it is hers, for nothing. */
+const ONE_FREE = "Take one. It's free.";
+/** On the head of a prize of several parts. */
+const ONE = "Take one.";
+
+const TILL_THE_END = "It works for the rest of the run.";
+
+type Part = { readonly relic: string; readonly name: string; readonly text: string };
+type PartsProps = { readonly fit: (relic: string) => Fit | null; readonly keep: (relic: string) => ActionKey | null; readonly wide: number; readonly phone: boolean; /** A press brings it up close first; absent, a press takes it. */ readonly onLook?: (key: string) => void };
+
+/** Parts in a tray, one of them for the taking: while one is lit the others go back into the dark, since to take it is to leave them. */
+function Parts(props: PartsProps & { readonly parts: readonly Part[] }) {
+  const [lit, setLit] = useState<string | null>(null);
+  return props.parts.map((p, i) => <PartCell key={p.relic} {...props} part={p} first={i === 0} back={lit !== null && lit !== p.relic} onLit={(on) => setLit(on ? p.relic : null)} />);
+}
+
+/** The parts a fight pays, in a tray of their own, `wide` across; a press takes one. */
+export function PrizeTray(props: Omit<PartsProps, "wide" | "onLook"> & { readonly parts: readonly Part[]; readonly wide: number }) {
+  const { wide, ...rest } = props;
+  return (
+    <div data-region="options" style={{ width: wide, flexShrink: 0, boxSizing: "border-box", borderRadius: "var(--radius)", overflow: "hidden", ...WHEELS_TRAY }}>
+      {props.parts.length > 1 && (
+        <TrayHead phone={props.phone} ink="var(--game-iron-edge)">
+          {ONE}
+        </TrayHead>
+      )}
+      <div style={{ display: "flex", flexDirection: props.phone ? "column" : "row" }}>
+        <Parts {...rest} wide={props.phone ? wide : wide / props.parts.length} />
+      </div>
+    </div>
+  );
+}
+
+/** A part in a tray, the whole of its cell the control that brings it up close, where it is taken, or that takes it. */
+function PartCell(props: PartsProps & { readonly part: Part; readonly first: boolean; readonly back: boolean; readonly onLit: (on: boolean) => void }) {
+  const { part: p, phone, back, onLit, onLook } = props;
+  const [on, lit] = useLit(onLit);
+  const k = props.keep(p.relic);
   const small = phone || props.wide < 220;
-  const px = phone ? 68 : small ? 104 : 160;
+  const px = phone ? 60 : small ? 104 : 160;
+  const style: CSSProperties = { ...BARE, flex: 1, minWidth: 0, color: "inherit", display: "flex", flexDirection: phone ? "row" : "column", alignItems: "center", justifyContent: "flex-start", gap: phone ? 10 : 8, padding: phone ? "2px 8px" : "16px 14px 10px", textTransform: "none", whiteSpace: "normal", textAlign: phone ? "left" : "center", transition: "filter 120ms", ...(back ? { filter: "brightness(0.5)" } : {}) };
+  const said = useTip({ title: `Take ${p.name}`, line: TILL_THE_END }, { page: `r:${p.relic}` });
+  const inner = (
+    <>
+      <span aria-hidden="true" style={picStyle(on, px)}>
+        <Art artKey={ART.part(p.relic)} w={px} h={px} fit="contain" />
+      </span>
+      <span style={{ display: "flex", flexDirection: "column", alignItems: phone ? "flex-start" : "center", gap: phone ? 1 : 6, minWidth: 0 }}>
+        <span className="display" style={{ fontSize: small ? "var(--fs-md)" : "var(--fs-lg)", lineHeight: 1.1, color: on ? "var(--hot)" : "inherit" }}>
+          {p.name}
+        </span>{" "}
+        <span data-words="rules" style={{ fontSize: small ? "var(--fs-sm)" : "var(--fs-md)", lineHeight: phone ? 1.2 : 1.3 }}>
+          <RulesText text={p.text} size={small ? 13 : 16} tips />
+        </span>
+        <FitStrip fit={props.fit(p.relic)} phone={phone} left={phone} />
+      </span>
+    </>
+  );
   return (
     <div {...lit} data-offer={ART.part(p.relic)} style={{ ...cellStyle(on, props.first, phone), /* One under another, each part gets the room its words need. */ ...(phone ? { flexBasis: "auto" } : {}) }}>
-      <ActionButton actionKey={props.k} tip={tip} moveOn="relic" style={{ ...BARE, flex: 1, minWidth: 0, color: "inherit", display: "flex", flexDirection: phone ? "row" : "column", alignItems: "center", justifyContent: phone ? "flex-start" : "flex-start", gap: phone ? 10 : 8, padding: phone ? "4px 8px 4px 8px" : "16px 14px 10px", textTransform: "none", whiteSpace: "normal", textAlign: phone ? "left" : "center" }}>
-        <span aria-hidden="true" style={picStyle(on, px)}>
-          <Art artKey={ART.part(p.relic)} w={px} h={px} fit="contain" />
-        </span>
-        <span style={{ display: "flex", flexDirection: "column", alignItems: phone ? "flex-start" : "center", gap: phone ? 1 : 6, minWidth: 0 }}>
-          <span className="display" style={{ fontSize: small ? "var(--fs-md)" : "var(--fs-lg)", lineHeight: 1.1, color: on ? "var(--hot)" : "inherit" }}>
-            {p.name}
-          </span>{" "}
-          <span data-words="rules" style={{ fontSize: small ? "var(--fs-sm)" : "var(--fs-md)", lineHeight: phone ? 1.2 : 1.3 }}>
-            <RulesText text={p.text} size={small ? 13 : 16} tips />
-          </span>
-          <FitStrip fit={props.fit} phone={phone} left={phone} />
-        </span>
-      </ActionButton>
+      {k === null || onLook === undefined ? (
+        <ActionButton actionKey={k} tip={said} moveOn="relic" style={style}>
+          {inner}
+        </ActionButton>
+      ) : (
+        <LookAt at={k} label={`${p.name}. ${p.text}`} tip={{ title: p.name, line: TILL_THE_END }} page={`r:${p.relic}`} onLook={onLook} style={style}>
+          {inner}
+        </LookAt>
+      )}
     </div>
   );
 }

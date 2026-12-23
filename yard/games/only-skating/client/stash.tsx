@@ -8,7 +8,7 @@
 
 import type { ReactNode } from "react";
 import type { DeckWork, ThingView } from "../../../packages/core/src/index.ts";
-import type { Legal } from "../../../packages/shell/src/game.ts";
+import type { ActionKey, Legal } from "../../../packages/shell/src/game.ts";
 import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
 import { numberWord } from "../mechanics/line/say.ts";
 import type { CloseUp } from "./closer.tsx";
@@ -51,7 +51,7 @@ export function StashPlace(props: { readonly things: readonly ThingView[]; reado
   const scale = Math.max(room.w / HIDE.w, room.h / HIDE.h);
   const at = placeIn(HIDE, room, word(scale) + UNDER.way + UNDER.edge);
   const under = word(at.k), slot = at.w / Math.max(3, things.length), start = at.x + (at.w - slot * things.length) / 2;
-  const keyOf = (i: number): string | null => props.legal.find((l) => l.action.t === "takeThing" && l.action.at === i)?.key ?? null;
+  const keyOf = (i: number): ActionKey | null => props.legal.find((l) => l.action.t === "takeThing" && l.action.at === i)?.key ?? null;
   // No taller than the hole under the bar, no wider than its share of the ledge.
   const fits = (px: number): number => Math.round(Math.min(px * at.k, slot, at.ledge - EDGE_TOP));
   const find = (key: string): CloseUp | null => {
@@ -67,7 +67,7 @@ export function StashPlace(props: { readonly things: readonly ThingView[]; reado
       find={find}
       page={(look) => (
         <div data-region="reward" style={{ position: "absolute", left: 0, top, width: room.w, height: room.h, overflow: "hidden" }}>
-          <PlacePicture frame={HIDE} at={at} />
+          <PlacePicture art="thing/hide" frame={HIDE} at={at} />
           {props.behind}
           <div data-region="options" data-zone={ZONE.reward} style={{ position: "absolute", inset: 0 }}>
             {things.map((t, i) => {
