@@ -116,7 +116,7 @@ export const NIGHT_LINE = "One night. Pick one.";
 /** Each choice by its name, and what it gives in a line under it. */
 export const NIGHT_WORDS = {
   sleep: { title: "Sleep", line: null },
-  sit: { title: "Raise a card", line: "One tier, for no ore." },
+  sit: { title: "Raise a card", line: "For no ore." },
   burn: { title: "Burn a card", line: "Every copy of it leaves your deck for good." },
 } as const satisfies Readonly<Record<"sleep" | NightWork, { readonly title: string; readonly line: string | null }>>;
 
