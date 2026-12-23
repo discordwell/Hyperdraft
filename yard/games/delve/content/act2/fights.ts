@@ -54,8 +54,6 @@ export type ActTwoFight = {
    * one after the other, a third and a fourth foe cost the strongest player nothing more. Empty: nobody.
    */
   readonly hard?: readonly InActTwo[];
-  /** What a foe of the second wave does first, by its place in `then` (as `turnOne`). */
-  readonly thenOpens?: TurnOne;
   /** What who joins on Hard does first, by his place among them (as `turnOne`): on turn two, the turn that takes the most. */
   readonly hardOpens?: TurnOne;
   /** The turn the second wave is in the room at the latest, whether the first has fallen or not (core `WaveDef.turn`). Absent: it waits for the cleared room. */
@@ -100,8 +98,7 @@ export const FIGHTS_TWO: readonly ActTwoFight[] = [
   // open, 2 of 14 runs lost there, where as the probe pack's middle fight they cost 16).
   // Nobody more on Hard (2026-12-23): with a third Watch in on turn two, two of them struck together, 44 in one turn, and nine
   // whole runs of the strongest paid nothing here or 62 and more.
-  // The second lowers his spear first (2026-12-23), as in A Lamp on the Stair: one blow fewer late, where the room cost most.
-  { key: "a2.open.watch", id: kept(11), slot: "cold-open", foes: ["watch"], then: ["watch"], after: true, thenOpens: { 0: { opensWith: [actionId("watch_4")] } }, sends: "crawler", hard: [] },
+  { key: "a2.open.watch", id: kept(11), slot: "cold-open", foes: ["watch"], then: ["watch"], after: true, sends: "crawler", hard: [] },
 
   // ---- the middle fights, one a run: the Mason has taken Marl (story 7.2, boss-2.harm) ----------------------------------
   // Three since 2026-12-23, as asked: the same fight stood there in every run. Each asks one thing of the row she lays, and
@@ -182,7 +179,7 @@ function caseOf(f: ActTwoFight): CaseDef {
   const noise: NoiseCaseData = { sends: foeIdTwo(f.sends) };
   // Who else comes on Hard (content/second.ts).
   const joins = f.hard ?? (f.slot === "elite" ? [f.sends] : f.by === undefined && (f.slot === "cold-open" || f.slot === "pool") ? [f.foes[0]!] : undefined);
-  const waves: WaveDef[] = f.then === undefined ? [] : [{ enemies: slotsTwo(f.then, f.thenOpens) as [EnemySlot, ...EnemySlot[]], turn: f.by ?? null, ...(f.after === true ? { afterTurnEnd: true } : {}) }];
+  const waves: WaveDef[] = f.then === undefined ? [] : [{ enemies: slotsTwo(f.then) as [EnemySlot, ...EnemySlot[]], turn: f.by ?? null, ...(f.after === true ? { afterTurnEnd: true } : {}) }];
   return {
     id: f.id, name: nameOf(f), act: 2, tier: tierOf(f.slot), street: false,
     place: { plate: `bg/case/${f.id}`, mirror: false, ways: [] },
