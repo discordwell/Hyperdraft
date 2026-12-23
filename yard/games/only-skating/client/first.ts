@@ -45,7 +45,7 @@ comesFirst(
 
 /** How long a fight that could stand there waits for its hand's pictures at most, in ms: five of them on a line of 75 KB a second. */
 const PICTURES_AT_MOST = 1500;
-/** The fight whose pictures were waited for last: they are waited for once. */
+/** The fight that was waited for last: its place, who is in it and his hand are waited for once, as it begins. */
 let waited: string | null = null;
 
 /** The shell's `GameClient.needs`: a fight stands there whole or not yet, with its place, who is in it and the pictures in her hand. Every other page is here with the script. */
@@ -53,8 +53,8 @@ export const needs: NonNullable<GameClient<Shape>["needs"]> = (page, obs) => {
   const enc = page.split(":")[0] === "fight" ? encounterOf(obs) : null;
   if (obs === null || enc === null) return null;
   const place = placeIn(enc, obs.run.act);
-  const parts = fightNeeds(SPOT_IDS.find((id) => id === place) ?? null, enc.enemies.map((e) => e.enemy as string));
   const fight = `${obs.run.act}:${obs.run.map?.at ?? ""}:${enc.case.id}`;
+  const parts = waited === fight ? null : fightNeeds(SPOT_IDS.find((id) => id === place) ?? null, enc.enemies.map((e) => e.enemy as string));
   const left = waited === fight || sparing() ? [] : picturesOf(enc.hand).filter((url) => !hasCome(url));
   const pictures = left.length === 0 ? null : preloadArt(left);
   if (parts !== null) return parts;
