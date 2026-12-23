@@ -68,8 +68,9 @@ export function figureOfActor(a: Actor, s: Scene): Figure {
     // Where Maren falls the light is hers alone.
     dark: clamp(Math.max(a.haunt, a.id === FIG.hero ? 0 : (a.side === "hers" ? 0.5 : 0.86) * darkOf(s.actor(FIG.hero)?.end ?? null, clock))),
     ...(s.blows.marks.has(a.id) ? { sores: s.blows.marks.get(a.id)!.map((q) => ({ on: q.on, look: q.look, alpha: soreness(q, s.clock) })) } : {}),
-    // The light that blinds the hunter is on its eye wherever its body has that: one that has dived stands on its nose.
-    ...(end === null && a.id === s.board.hunter?.fig && s.glows.some((q) => q.kind === "blind" && q.who === a.id) ? { eye: true } : {}),
+    // What lies on its eye goes with that, wherever its body has it: the cross of one that will die, its lids, the light that
+    // blinds it. Regression (2026-12-23): Broadbill's cross stood still while his head went on, and lay on his cheek.
+    ...(end === null && (a.dead > 0.03 || a.sleep > 0.03 || a.doze > 0.03 || s.glows.some((q) => q.kind === "blind" && q.who === a.id)) ? { eye: true } : {}),
     ...(end === null ? {} : { eye: true, ...(end.apart > 0 ? { apart: { k: end.apart, long: a.w, up: a.end!.goes === "up", ...(a.end!.each === undefined ? {} : { flat: a.end!.each }) } } : {}) }),
   };
 }
@@ -436,15 +437,12 @@ export function paintOver(g: G, s: Scene, act: Act): void {
     const e = a.id === FIG.hero ? null : eyeAt(a.art);
     // A beaten hunter's lids come down, wherever its eye has gone to by then.
     if (a.end !== null) {
-      const eye = s.marks.get("eye");
+      const eye = s.marks.get(`eye:${a.id}`);
       if (e !== null && eye !== undefined) shut(g, eye.x, eye.y, Math.max(e.r * a.h * 1.05, 4), a.rot, laidAt(a.end, s.calm ? Infinity : clock).lids);
       continue;
     }
     if (e === null || (gone < 0.05 && slept < 0.05 && dozes < 0.05)) continue;
-    const ex = a.f * e.x * a.w;
-    const ey = e.y * a.h * Math.cos(Math.PI * clamp(a.roll, 0, 1.12));
-    const x = a.x + ex * Math.cos(a.rot) - ey * Math.sin(a.rot);
-    const y = a.y + ex * Math.sin(a.rot) + ey * Math.cos(a.rot);
+    const { x, y } = s.marks.get(`eye:${a.id}`) ?? eyeOn(a);
     if (gone > 0.05) crossed(g, x, y, Math.max(e.r * a.h * 1.12, 7.5), gone);
     else shut(g, x, y, Math.max(e.r * a.h, 4), a.rot, Math.max(slept, dozes));
   }
@@ -531,7 +529,7 @@ function ink(g: G, s: Scene): void {
     const on = smooth(0, 0.1, t) * (1 - smooth(0.5, 0.9, t));
     const big = q.who === s.board.hunter?.fig;
     if (q.kind === "off") slidesOff(g, a, t / 0.76);
-    else if (q.kind === "blind") blinded(g, (big ? s.marks.get("eye") : undefined) ?? eyeOn(a), big ? 118 : 60, clock, on);
+    else if (q.kind === "blind") blinded(g, s.marks.get(`eye:${a.id}`) ?? eyeOn(a), big ? 118 : 60, clock, on);
     else scald(g, q.on?.() ?? a, a.w * (big ? 0.6 : 0.92), a.h * (big ? 0.7 : 1), clock, on * (big ? 0.62 : 1));
   }
   for (const c of s.clouds) {
