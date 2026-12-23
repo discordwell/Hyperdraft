@@ -101,7 +101,7 @@ const THE_FOREMAN = stepKey("the_foreman");
  */
 export const stopPress: CaseDef = {
   id: STOP_PRESS, name: "Stop the Presses", act: 3, tier: "normal", street: false,
-  mech: says("The paper prints what you do. Hit anybody, and one more of them comes in. Hit nobody, and a step asks 1 more. The foreman can stop it.", "The paper prints what you do", { rule: { id: "headline", foreman: THE_FOREMAN, loud: "SLOANE RUNS WILD", quiet: "NOTHING TO SEE" } }),
+  mech: says("The paper prints what you do. Hit anybody, and one more of them comes in. Hit nobody, and a step asks 1 more. The foreman can stop it.", "The paper prints what you do", { pic: "newspaper" }, { rule: { id: "headline", foreman: THE_FOREMAN, loud: "SLOANE RUNS WILD", quiet: "NOTHING TO SEE" } }),
   place: { plate: "bg/case/stop_press", mirror: false, ways: [] },
   opening: null,
   people: [{ who: FOREMAN, at: 0.05 }],
@@ -207,11 +207,10 @@ export const everyDeath: CaseDef = {
   // (the art run staged it at 0.62, where the Recorder stands and hides it whole).
   people: [{ who: BLACK_CANDLE, at: 0.46 }],
   enemies: [{ ...slot(PENHALLOW), hardAtIt: FINDS_YOUR_PAGE.id }, slot(LAMPLIGHTER)],
-  // On Hard they are called the moment the October books are found, and each does what he comes for.
   waves: [wave([{ ...slot(LAMPLIGHTER), hardAtIt: HOLDS_THE_LAMP.id }, cast(USHER, "the night clerk")], LAST_WAVE_TURN.elite)],
   scene: { name: "The Recorder's Office", pattern: null },
   beats: [
-    together(step("the_october_ledgers", "Find the October books", [symbols(5, "book")], { at: 0.2, pose: "book", faces: "left", subject: { thing: "the ledger shelves", at: { x: 0.06, lift: 0.3 } }, hardOnFill: [call] })),
+    together(step("the_october_ledgers", "Find the October books", [symbols(5, "book")], { at: 0.2, pose: "book", faces: "left", subject: { thing: "the ledger shelves", at: { x: 0.06, lift: 0.3 } } })),
     {
       steps: [
         step("the_signature", "Compare the signatures", [symbols(5, "lens", "book")], { at: 0.34, pose: "look", subject: { thing: "the counter", at: 0.45 } }),

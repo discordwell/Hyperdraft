@@ -10,11 +10,11 @@ import type { HowDone } from "@yard/core";
 import { noir } from "@yard/content-noir";
 import { initAssets, morePoses, resolveAsset } from "../../src/shared/assets/resolve.ts";
 import { AUGIE_POSES, artIdOf } from "../../src/shared/assets/catalog.ts";
-import { ACT_LEAD, BOSS_LANDS_MS, stopOf } from "../../src/shared/theme/weight.ts";
+import { ACT_LEAD, BOSS_LANDS_MS, STAGGER_AT, stopOf } from "../../src/shared/theme/weight.ts";
 import type { PoseArt } from "../../src/stage/actors.ts";
 import { ActorView, posesOf } from "../../src/stage/actors.ts";
 import type { DirectorEnv, Fx, Rig, Who } from "../../src/stage/director.ts";
-import { BLEND, CLASS, Director, FALL_MS, RAISE_MS, RECOVER_HOLD, REACH, STAGGER_AT, own } from "../../src/stage/director.ts";
+import { BLEND, CLASS, Director, FALL_MS, RAISE_MS, RECOVER_HOLD, REACH, own } from "../../src/stage/director.ts";
 import type { Spot } from "../../src/stage/effects.ts";
 import { FxLayer } from "../../src/stage/effects.ts";
 import type { Sample } from "../../src/stage/rig.ts";
@@ -349,7 +349,8 @@ describe("Augie's stagger", () => {
     await art();
     const d = stage([{ uid: 9, id: "goon" }], { painted: true, how: "fist" });
     const h = blow(d, 9, 16);
-    const back = h.t + stopOf(16, "medium") + CLASS.medium.hold;
+    // As the Goon turns for home.
+    const back = h.t + h.dur;
     expect(look(d, "augie", back - 1).pose).toBe("stagger");
     const s = look(d, "augie", back);
     expect(s).toMatchObject({ pose: "idle", from: { pose: "stagger", left: 1, fall: false } });

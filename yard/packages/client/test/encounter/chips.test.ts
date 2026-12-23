@@ -7,7 +7,7 @@
 // slight tooltip says the rest, and nothing on a plate is a word.
 
 import { describe, expect, it } from "vitest";
-import type { EncounterView, GameState, IntentView } from "@yard/core";
+import type { EncounterView, EnemyDef, GameState, IntentView } from "@yard/core";
 import { actionId, cardId, endTurnPlan, enemyId, observe, parseSpendPayload, progressSteps, step } from "@yard/core";
 import { noir, wiki } from "@yard/content-noir";
 
@@ -331,11 +331,17 @@ describe("a man who goes for the case", () => {
     expect({ n, takes: [...takes!].sort(), tile }).toEqual({ n: null, takes: ["book", "boot", "lips"], tile: [[null, false, "lens"]] });
   });
 
+  /** The game with something else to stop his hand on the drawer than on the signature. */
+  const drawerByKey = ((): typeof noir => {
+    const him = noir.content.enemies["the_other_sloane" as never] as EnemyDef;
+    const actions = him.pattern.actions.map((a) => (a.id === "shuts_the_drawer" ? { ...a, answer: { symbol: "key" as const } } : a));
+    return { ...noir, content: { ...noir.content, enemies: { ...noir.content.enemies, [him.id]: { ...him, pattern: { ...him.pattern, actions } } } } };
+  })();
   /** The Other Mr. Sloane's second turn, one symbol short on `key`, with a card that brings it pitched. */
   async function lastOne(key: string, card: string): Promise<string> {
     await assets();
     const { firstTurnState } = await import("../../src/shared/hooks/fixtures.ts");
-    const next = step(noir, firstTurnState(noir, "the_other_mr_sloane"), { t: "endTurn", payload: "" as never });
+    const next = step(drawerByKey, firstTurnState(drawerByKey, "the_other_mr_sloane"), { t: "endTurn", payload: "" as never });
     if (!next.ok || next.state.screen.screen !== "encounter") throw new Error("no second turn");
     const state = structuredClone(next.state) as GameState;
     if (state.screen.screen !== "encounter") throw new Error("no fight");
@@ -345,22 +351,23 @@ describe("a man who goes for the case", () => {
     const { uid } = enc.piles.hand[0]!;
     state.run.deck[uid] = { ...state.run.deck[uid]!, card: cardId(card) };
     const { store } = testStore();
-    store.load(new Session(noir, state, { mode: "fixture", store: null, profile: NEW_CLIENT_PROFILE }));
+    store.load(new Session(drawerByKey, state, { mode: "fixture", store: null, profile: NEW_CLIENT_PROFILE }));
     store.timeline.finish();
-    expect(render(store), "a book stops him").toContain('data-answer-of="');
+    expect(render(store), "a boot stops him").toContain('data-answer-of="');
     store.setStaging([uid], false);
     return render(store);
   }
   // Played, 2026-12-23: with the pitch that fills the Other Mr. Sloane's signature his move is at the drawer instead, and the
-  // tab there asked for the key that stops it on another turn, while he took a book.
+  // tab there asked for the key that stops it on another turn, while he took what stops the signature.
   it("asks on the step for what he takes this turn, though the pitch makes another move of his", async () => {
     const markup = await lastOne("which_of_us_signed_it", "case_file");
     const tab = /data-rewrite-coming="[^"]*"[^>]*/.exec(markup.slice(markup.indexOf('data-step-key="the_open_drawer"')))?.[0];
-    expect(tab).toContain('data-stop="book"');
+    expect(tab).toContain('data-stop="boot"');
   });
-  // Played, 2026-12-23: the drawer full, he Hesitates, and the box beside his pause still asked for a book.
+  // Played, 2026-12-23: the drawer full, he Hesitates, and the box beside his pause still asked for a card.
   it("asks for nothing where the pitch makes him Hesitate", async () => {
-    expect(await lastOne("the_open_drawer", "jab")).not.toContain('data-answer-of="');
+    // The grey one beside it is for his next turn, and stays.
+    expect((await lastOne("the_open_drawer", "jab")).replaceAll(/data-answer-of="[0-9]+" data-answer-later/g, "")).not.toContain('data-answer-of="');
   });
 });
 

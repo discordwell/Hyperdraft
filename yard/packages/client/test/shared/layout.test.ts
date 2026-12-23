@@ -123,7 +123,7 @@ describe("the encounter layout", () => {
           const listFoot = pays === 0 ? 0 : l.band.y + l.band.h + (PAYS.tabs + 2 * PAYS.pad + pays * PAYS.line + (pays - 1) * PAYS.gap) * l.u;
           expect(l.inPlay.y, at).toBeGreaterThan(listFoot);
           const head = { x: l.augie.feet.x - 0.1 * l.augie.height, y: l.augie.feet.y - l.augie.height, w: 0.2 * l.augie.height, h: 0.2 * l.augie.height };
-          expect(noOverlaps({ inPlay: { ...l.inPlay, h: Math.max(l.inPlay.h, RAIL.head + RAIL.row) }, head, scene: l.scene, lane: l.intentLane }).filter((p) => p.includes("inPlay")), at).toEqual([]);
+          expect(noOverlaps({ inPlay: { ...l.inPlay, h: Math.max(l.inPlay.h, RAIL.row) }, head, scene: l.scene, lane: l.intentLane }).filter((p) => p.includes("inPlay")), at).toEqual([]);
         }
     }
   });

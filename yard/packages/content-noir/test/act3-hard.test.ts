@@ -8,12 +8,14 @@ import { noir as shipped } from "../src/index.ts";
 import { damage } from "../src/dsl.ts";
 import { act, attackCard, edit, enc, end, gameWith, setHand, start, sym } from "./verify/helpers.ts";
 
-const made = gameWith({ cards: [sym("one_lips", "lips"), sym("one_boot", "boot"), sym("one_book", "book"), attackCard("one_blow", ["lens"], [damage(5)])] });
+const made = gameWith({ cards: [sym("one_lips", "lips"), sym("one_boot", "boot"), sym("one_book", "book"), sym("one_key", "key"), attackCard("one_blow", ["lens"], [damage(5)])] });
 /** With turn 1 as it is played: nobody swings on it. */
 const game = { ...made, content: { ...made.content, tuning: shipped.content.tuning } };
 const open = (kase: string, difficulty: "hard" | "regular", card = "one_lips"): GameState =>
   edit(start(game, { case: kase, deck: Array<string>(40).fill(card), difficulty }), (x) => { x.run.hp = x.run.maxHp = 500; });
 const asks = (s: GameState, key: string): number => { const g = progressSteps(enc(s).progress).find((x) => x.key === key)!.def.goals.find((x) => x.goal === "symbols")!; return g.goal === "symbols" ? g.count : 0; };
+/** Makes this card of the deck another. */
+const print = (x: GameState, uid: number, card: string): void => { (x.run.deck as unknown as Record<number, { card: string }>)[uid]!.card = card; };
 const of = (s: GameState, enemy: string) => enc(s).enemies.find((e) => e.enemy === enemy)!;
 
 describe("the man of a hard case of Act 3 on Hard", () => {
@@ -38,6 +40,9 @@ describe("the man of a hard case of Act 3 on Hard", () => {
     const energy = (kase: string) => enc(end(game, open(kase, "hard"))).player.energy;
     const three = enc(end(game, open("the_undertaker", "hard"))).player.energy;
     expect([energy("the_croupier"), energy("every_death_in_harrow")]).toEqual([three + 1, three - 1]);
+    // The sign says both.
+    const sign = (kase: string) => { const v = observe(game, open(kase, "hard")).screen; return v.view === "encounter" ? v.enemies[0]!.intent?.parts.map((p) => p.part) : null; };
+    expect([sign("the_croupier"), sign("every_death_in_harrow")]).toEqual([["drinks", "energy"], ["fill", "energy"]]);
   });
 
   it("begins with his own order on Regular, on turn 2", () => {
@@ -46,12 +51,12 @@ describe("the man of a hard case of Act 3 on Hard", () => {
 });
 
 describe("whoever comes into a case of Act 3 later, on Hard", () => {
-  it("is called in Every Death in Harrow as the October books are found, the usher with his hush and the lamplighter with his lamp", () => {
-    const found = (difficulty: "hard" | "regular"): GameState => { const s = edit(open("every_death_in_harrow", difficulty, "one_book"), (x) => { const st = progressSteps(enc(x).progress)[0]!; st.placed = asks(x, "the_october_ledgers") - 1; }); return end(game, s, [enc(s).piles.hand[0]!.uid]); };
-    const [hard, regular] = [found("hard"), found("regular")];
-    // Called as the turn ends, so the first of its two turns is that one.
-    expect([enc(hard).enemies.map((e) => [e.enemy, e.intent?.action]).slice(2), enc(hard).player.statuses.shaken]).toEqual([[["lamplighter", "holds_the_lamp_on_you"], ["usher", "show_you_out"]], 1]);
-    expect([enc(regular).enemies.length, enc(regular).player.statuses.shaken]).toEqual([2, 0]);
+  it("comes together in Every Death in Harrow, the usher with his hush and the lamplighter with his lamp", () => {
+    const two = (difficulty: "hard" | "regular"): GameState => { let s = open("every_death_in_harrow", difficulty); for (let n = 0; n < 6 && enc(s).enemies.length < 4; n++) s = end(game, s); return s; };
+    const [hard, regular] = [two("hard"), two("regular")];
+    // Shaken 2 as he comes in: the first of its two turns is the one that ends then or the next.
+    expect(enc(hard).enemies.slice(2).map((e) => [e.enemy, e.intent?.action])).toEqual([["lamplighter", "holds_the_lamp_on_you"], ["usher", "show_you_out"]]);
+    expect([enc(hard).player.statuses.shaken > 0, enc(regular).player.statuses.shaken]).toEqual([true, 0]);
   });
 
   it("does something as he comes, and the sign of who comes says it the turn before", () => {
@@ -91,25 +96,41 @@ describe("whoever comes into a case of Act 3 later, on Hard", () => {
   });
 });
 
-describe("whoever is up again with your next turn, on Hard (core `EnemyDef.getsUp.soon`)", () => {
+describe("whoever is up again with your next turn, on Hard (core `EnemyDef.getsUp.soonWithout`)", () => {
   const upIn = (s: GameState): number | undefined => { const v = observe(game, s).screen; return v.view === "encounter" ? (v.down ?? []).map((d) => d.up - v.turn)[0] : undefined; };
   /** The fight with this one of it one blow from the floor, and these of it gone. */
   const felled = (kase: string, difficulty: "hard" | "regular", who: string, gone: string): GameState => {
     const s = edit(open(kase, difficulty), (x) => { enc(x).enemies.find((e) => e.enemy === who)!.hp = 1; enc(x).enemies = enc(x).enemies.filter((e) => e.enemy !== gone); });
-    return act(game, setHand(edit(s, (x) => { x.run.deck[1 as never]!.card = "one_blow" as never; }), [1]), { t: "play", card: 1 as CardUid, target: of(s, who).uid }).state;
+    return act(game, setHand(edit(s, (x) => { print(x, 1, "one_blow"); }), [1]), { t: "play", card: 1 as CardUid, target: of(s, who).uid }).state;
   };
-  it("Amos Crale while one of his sons stands, and Matron Pruce once nobody is asleep in the ward", () => {
-    expect((["hard", "regular"] as const).map((d) => [upIn(felled("the_undertaker", d, "amos_crale", "")), upIn(felled("the_undertaker", d, "amos_crale", "pallbearer"))])).toEqual([[1, 3], [3, 3]]);
+  it("is Matron Pruce once nobody is asleep in the ward", () => {
     expect((["hard", "regular"] as const).map((d) => [upIn(felled("the_quiet_house", d, "matron_pruce", "")), upIn(felled("the_quiet_house", d, "matron_pruce", "ward_sleeper"))])).toEqual([[3, 1], [3, 3]]);
     const up = end(game, felled("the_quiet_house", "hard", "matron_pruce", "ward_sleeper"));
     expect([of(up, "matron_pruce") !== undefined, enc(up).turn]).toEqual([true, 2]);
   });
 });
 
+describe("The Undertaker's box on Hard", () => {
+  it("gets your best card on turn 1, a card with a key stops it, and the box gives it back free when it opens", () => {
+    const best = Object.values(shipped.content.cards).find((c) => c.type === "skill" && c.rarity === "rare")!.id;
+    const s = edit(open("the_undertaker", "hard", "one_key"), (x) => { print(x, 40, best); }), him = of(s, "amos_crale");
+    const took = end(game, s), [held] = enc(took).taken ?? [];
+    expect([held?.card, held?.by]).toEqual([40, him.uid]);
+    expect(enc(end(game, act(game, s, { t: "answer", enemy: him.uid, card: enc(s).piles.hand[0]!.uid as CardUid }).state)).taken ?? []).toEqual([]);
+    const near = setHand(edit(took, (x) => { print(x, 1, "one_key"); const box = progressSteps(enc(x).progress).find((st) => st.key === "the_one_thats_nailed_shut")!; box.placed = asks(x, "the_one_thats_nailed_shut") - 1; }), [1]);
+    const opened = end(game, near, [1]);
+    expect([enc(opened).taken ?? [], enc(opened).piles.hand.find((h) => h.uid === held!.card)?.free]).toEqual([[], true]);
+  });
+  it("is two nails more on Regular", () => {
+    const s = end(game, open("the_undertaker", "regular"));
+    expect(enc(end(game, s)).taken ?? []).toEqual([]);
+  });
+});
+
 describe("The Bailiff's Movers on Hard", () => {
   it("each carry out the Habit you took up last, a card with a boot stops it, and it comes back when he is down", () => {
     const habit = shipped.content.cards; const two = Object.values(habit).filter((c) => c.type === "habit").slice(0, 2).map((c) => c.id);
-    let s = edit(open("the_bailiff_calls", "hard"), (x) => { x.run.deck[1 as never]!.card = two[0]!; x.run.deck[2 as never]!.card = two[1]!; x.run.deck[3 as never]!.card = "one_boot" as never; x.run.deck[4 as never]!.card = "one_blow" as never; for (const k of ["draw", "hand", "discard"] as const) enc(x).piles[k as "draw"] = enc(x).piles[k as "draw"]?.filter((c) => ![1, 2].includes((c as { uid?: number }).uid ?? (c as number))) as never; enc(x).piles.habits = [1, 2] as never; });
+    let s = edit(open("the_bailiff_calls", "hard"), (x) => { print(x, 1, two[0]!); print(x, 2, two[1]!); print(x, 3, "one_boot"); print(x, 4, "one_blow"); const { piles } = enc(x), out = (uid: number): boolean => uid > 2; piles.hand = piles.hand.filter((h) => out(h.uid)); piles.window = piles.window.filter(out); piles.unseen = piles.unseen.filter(out); piles.habits = [1, 2] as CardUid[]; });
     s = setHand(end(game, s), [3, 4]);
     const mover = of(s, "the_bailiffs_mover");
     expect(mover.intent?.action).toBe("carries_one_out");

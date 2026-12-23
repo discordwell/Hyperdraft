@@ -155,16 +155,14 @@ export function Receipt(props: { readonly r: CaseReceipt; readonly act: number; 
       )}
       {r.grudges !== undefined && (
         <div className="receipt-find-row">
-          <Fact sym="fist" tip={{ title: `${r.grudges} ${r.grudges === 1 ? "case" : "cases"} closed with your fists`, line: "Somebody's brother keeps count." }} data={{ grudges: r.grudges }}>
-            <span className="receipt-exhibit-name">Closed with your fists: {r.grudges}</span>
-          </Fact>
+          <Fact sym="fist" n={r.grudges} tip={{ title: `${r.grudges} ${r.grudges === 1 ? "case" : "cases"} closed with your fists`, line: "Somebody's brother keeps count." }} data={{ grudges: r.grudges }} />
         </div>
       )}
       {(exhibits.length > 0 || r.favors !== undefined) && (
         <div className="receipt-exhibits">
           {(r.favors ?? []).map((f) => (
             <Fact key={f} sym="owed" tip={{ page: "t:favor", title: `${favors[f]?.name ?? "Somebody"} owes you one`, line: "" }} data={{ "receipt-favor": f }}>
-              <span className="receipt-exhibit-name">{favors[f]?.name ?? "Somebody"} owes you one</span>
+              <span className="receipt-exhibit-name">{favors[f]?.name ?? "Somebody"}</span>
             </Fact>
           ))}
           {exhibits.map((f) => (
