@@ -22,6 +22,8 @@ export type Cast = {
   readonly box?: number;
   readonly s?: number;
   readonly t?: number;
+  /** In a fight, all the others on her back are there as well. */
+  readonly all?: true;
   /** A rib. 0: with no wound and nothing in front of it; else its wound in the plain example. */
   readonly w?: number;
   /** People aboard, by who they are in the plain example. */
@@ -223,6 +225,183 @@ export const SCENES: Readonly<Record<string, Scenes>> = {
       { says: "A hand takes places", acts: ["grab:b:f"] },
       { says: "Held, it takes none", acts: ["grab:me:b"] },
       { says: "Let go: still none", acts: ["drop:me"] },
+    ] },
+  },
+  ticklishBit: {
+    as: { cast: { b: "palm", f: [24, 9], box: 7, deck: true }, steps: [
+      { says: "Every hand holds", acts: ["grab:b:box", "grab:me:f"], arrow: null },
+      { says: "Let go: all do", acts: ["drop:me"] },
+      { says: "As many, and one", acts: [], hands: true },
+    ] },
+    own: { cast: { b: "palm", f: [24, 9], box: 7, deck: true }, steps: [
+      { says: "Every hand holds", acts: ["grab:b:box", "grab:me:f"], arrow: null },
+      { says: "Let go: all do", acts: ["drop:me"], hands: true },
+      { says: "The container stays", acts: ["end"], now: { me: "gone", b: "gone" } },
+    ] },
+    metal: { cast: { b: "palm", f: [24, 9], g: [24, 9], deck: true }, steps: [
+      { says: "Every hand holds", acts: ["grab:b:g", "grab:me:f"], arrow: null },
+      { says: "Let go: ships hurt", acts: ["drop:me"], during: true, hits: ["f", "g"] },
+      { says: "As many, and one", acts: [], hands: true },
+    ] },
+  },
+  nip: {
+    as: { cast: { w: 0, deck: true, blood: 40 }, steps: [
+      { says: "Grab an unguarded rib", acts: ["grab:me:w"], during: true },
+      { says: "A wound, new hands", acts: [], hands: true },
+      { says: "Turn ends: it bleeds", acts: ["end"], during: true, now: { me: "gone" } },
+    ] },
+    own: { cast: { w: 3, deck: true, blood: 40 }, steps: [
+      { says: "Grab a wound", acts: ["grab:me:w"], during: true },
+      { says: "It doubles, hands come", acts: [], hands: true },
+      { says: "Turn ends: it bleeds", acts: ["end"], during: true },
+    ] },
+    metal: { cast: { b: "palm", f: [24, 3], deck: true }, steps: [
+      { says: "Grab a caught ship", acts: ["grab:b:f", "grab:me:f"], during: true },
+      { says: "New hands come", acts: [], hands: true },
+      { says: "Let go: it bleeds", acts: ["drop:me", "drop:b", "end"], during: true, hits: ["f"], now: { me: "gone", b: "gone" } },
+    ] },
+  },
+  dinnerGong: {
+    as: { cast: { b: "palm", f: [24, 9], g: [24, 9], box: 7, blow: { by: "g", ns: [4], at: "box" } }, steps: [
+      { says: "Hold a container", acts: ["grab:b:f", "grab:me:box"], arrow: null },
+      { says: "A blow hits it", acts: ["end"], during: true, arrow: ["g", "box"], hits: ["box"] },
+      { says: "Others squeeze again", acts: [], arrow: ["b", "f"], hits: ["f"], since: "block" },
+    ] },
+    own: { cast: { b: "palm", g: [24, 9], box: 7, w: 9, blow: { by: "g", ns: [4], at: "box" } }, steps: [
+      { says: "Hold a container", acts: ["grab:b:w", "grab:me:box"], arrow: null },
+      { says: "A blow hits it", acts: ["end"], during: true, arrow: ["g", "box"], hits: ["box"] },
+      { says: "The wound closes more", acts: [], arrow: ["b", "w"], hits: ["w"], since: "block" },
+    ] },
+    metal: { cast: { b: "palm", f: [24, 9], g: [24, 9], box: 9, blow: { by: "g", ns: [4, 4], at: "box" } }, steps: [
+      { says: "Two blows will come", acts: ["grab:b:f", "grab:me:box"], arrow: null },
+      { says: "Only the first comes", acts: ["end"], during: true, arrow: ["g", "box"], hits: ["box"] },
+      { says: "Others squeeze again", acts: [], arrow: ["b", "f"], hits: ["f"], since: "block" },
+    ] },
+  },
+  fatLip: {
+    as: { cast: { f: [24, 9], box: 5, blow: { by: "f", ns: [4], at: "box" } }, steps: [
+      { says: "Hold a container", acts: ["grab:me:box"] },
+      { says: "A blow: it grows", acts: ["end"], during: true, arrow: ["f", "box"], hits: ["box"] },
+      { says: "Throw it back", acts: ["throw:box:f"], during: true, hits: ["f"] },
+    ] },
+    own: { cast: { b: "palm", f: [24, 9], box: 5 }, steps: [
+      { says: "Hold it with another", acts: ["grab:me:box", "grab:b:box"] },
+      { says: "It grows each turn", acts: ["end"], during: true, hits: ["box"] },
+      { says: "Throw it", acts: ["throw:box:f"], during: true, hits: ["f"] },
+    ] },
+    metal: { cast: { f: [24, 9], box: 5, blow: { by: "f", ns: [4], at: "box" } }, steps: [
+      { says: "Hold a container", acts: ["grab:me:box"] },
+      { says: "A blow: it grows", acts: ["end"], during: true, arrow: ["f", "box"], hits: ["box"] },
+      { says: "The striker loses, too", acts: [], arrow: ["box", "f"], hits: ["f"] },
+    ] },
+  },
+  neverLetGo: {
+    as: { cast: { b: "palm", f: [3, 9], box: 7 }, steps: [
+      { says: "Hold a container", acts: ["grab:b:f", "grab:me:box"], arrow: null },
+      { says: "Won: it keeps it", acts: ["end"], now: { f: "wreck" } },
+      { says: "Next fight: still held", acts: ["next"], now: { b: "gone", f: "here" } },
+    ] },
+    own: { cast: { b: "palm", c: "palm", f: [3, 9], box: 7 }, steps: [
+      { says: "Hold a holding hand", acts: ["grab:c:f", "grab:b:box", "grab:me:b"] },
+      { says: "Won: it keeps both", acts: ["end"], now: { f: "wreck" } },
+      { says: "Next fight: still held", acts: ["next"], now: { c: "gone", f: "here" } },
+    ] },
+  },
+  bigLoudOne: {
+    as: { cast: { f: [36, 9], box: 7, deck: true }, steps: [
+      { says: "Throw it, slowly", acts: ["grab:me:box", "end", "throw:box:f"] },
+      { says: "Next turn: twice", acts: ["end"], now: { me: "gone" } },
+      { says: "Then it hits", acts: ["end"], during: true, arrow: ["box", "f"], hits: ["f"] },
+    ] },
+    own: { cast: { f: [36, 9], g: [30, 9], box: 7, deck: true }, steps: [
+      { says: "Throw it, slowly", acts: ["grab:me:box", "end", "throw:box:f"] },
+      { says: "Next turn: twice", acts: ["end"], now: { me: "gone" } },
+      { says: "It hits every ship", acts: ["end"], during: true, arrow: null, hits: ["f", "g"] },
+    ] },
+    metal: { cast: { f: [36, 9], box: 7, blow: { by: "f", ns: [6] }, deck: true }, steps: [
+      { says: "Throw it, slowly", acts: ["grab:me:box", "end", "throw:box:f"] },
+      { says: "Next turn: twice", acts: ["end"], now: { me: "gone" } },
+      { says: "It hits: no blow", acts: ["end"], during: true, arrow: ["box", "f"], hits: ["f"] },
+    ] },
+  },
+  churchOrgan: {
+    as: { cast: { f: [36, 9], box: 7, s: 7, t: 7, all: true }, steps: [
+      { says: "Hold a container", acts: ["grab:me:box", "end"], arrow: null },
+      { says: "Throw it: all follow", acts: ["throw:box:f"], during: true, hits: ["f"] },
+      { says: "Her back is empty", acts: [] },
+    ] },
+    own: { cast: { f: [18, 9], box: 7, s: 7, t: 7, all: true }, steps: [
+      { says: "Hold a container", acts: ["grab:me:box", "end"], arrow: null },
+      { says: "Throw it: all follow", acts: ["throw:box:f"], during: true, hits: ["f"], now: { f: "wreck" } },
+      { says: "It breaks: all back", acts: [] },
+    ] },
+    metal: { cast: { b: "palm", f: [40, 9], box: 7, s: 7, t: 7, all: true }, steps: [
+      { says: "Hold two containers", acts: ["grab:me:box", "grab:b:s", "end"], arrow: null },
+      { says: "Throw one: all follow", acts: ["throw:box:f"], during: true, hits: ["f"] },
+      { says: "Nothing is left", acts: [] },
+    ] },
+  },
+  jackInTheBox: {
+    as: { cast: { b: "palm", f: [24, 9], box: 7, lies: true, deck: true }, steps: [
+      { says: "Another hand holds", acts: ["grab:b:box", "end"], arrow: null },
+      { says: "Throw it: it breaks", acts: ["throw:box:f"], during: true, hits: ["f"], now: { me: "here" } },
+      { says: "This hand comes out", acts: [] },
+    ] },
+    own: { cast: { b: "palm", f: [24, 9], box: 5, lies: true, deck: true, blow: { by: "f", ns: [6], at: "box" } }, steps: [
+      { says: "Another hand holds", acts: ["grab:b:box"], arrow: null },
+      { says: "A blow breaks it", acts: ["end"], during: true, arrow: ["f", "box"], hits: ["box"], now: { me: "here", b: "gone" } },
+      { says: "It holds the striker", acts: [] },
+    ] },
+    metal: { cast: { b: "palm", f: [3, 9], g: [24, 9], lies: true, deck: true }, steps: [
+      { says: "Another hand squeezes", acts: ["grab:b:f"] },
+      { says: "The ship breaks", acts: ["end"], during: true, hits: ["f"], now: { f: "wreck", me: "here" } },
+      { says: "This hand comes out", acts: [] },
+    ] },
+  },
+  boa: {
+    as: { cast: { f: [40, 20] }, steps: [
+      { says: "First turn", acts: ["grab:me:f", "end"], during: true, arrow: ["me", "f"], hits: ["f"] },
+      { says: "Next turn: twice", acts: ["end"], during: true, arrow: ["me", "f"], hits: ["f"] },
+      { says: "Then four times", acts: ["end"], during: true, arrow: ["me", "f"], hits: ["f"] },
+    ] },
+    own: { cast: { f: [16, 20], g: [40, 20] }, steps: [
+      { says: "Squeeze until it breaks", acts: ["grab:me:f", "end", "end"], during: true, arrow: ["me", "f"], hits: ["f"], now: { f: "wreck" } },
+      { says: "Grab the next ship", acts: ["grab:me:g"] },
+      { says: "Four times at once", acts: ["end"], during: true, arrow: ["me", "g"], hits: ["g"] },
+    ] },
+    metal: { cast: { f: [60, 30] }, steps: [
+      { says: "Hold: no squeeze yet", acts: ["grab:me:f", "end"], arrow: null },
+      { says: "Its grip doubles", acts: ["end"], arrow: null },
+      { says: "Let go: all, twice", acts: ["drop:me"], during: true, hits: ["f"] },
+    ] },
+  },
+  bilgePump: {
+    as: { cast: { box: 7, w: 9, blood: 4 }, steps: [
+      { says: "It holds anything", acts: ["grab:me:w"] },
+      { says: "Her blood runs out", acts: ["end"], during: true },
+      { says: "A container instead", acts: [] },
+    ] },
+    metal: { cast: { f: [24, 9], box: 7, w: 9, blood: 4 }, steps: [
+      { says: "It holds anything", acts: ["grab:me:w"] },
+      { says: "Blood out: one thrown", acts: ["end"], during: true, arrow: ["box", "f"], hits: ["f"] },
+      { says: "She lives", acts: [] },
+    ] },
+  },
+  lap: {
+    as: { cast: { p: "colin", w: 9 }, steps: [
+      { says: "Hold one of us", acts: ["grab:me:p"] },
+      { says: "What they do: twice", acts: ["end"], during: true, arrow: ["p", "w"], hits: ["w"] },
+      { says: "And again next turn", acts: ["end"], during: true, arrow: ["p", "w"], hits: ["w"] },
+    ] },
+    own: { cast: { p: "usher", q: "colin", w: 9 }, steps: [
+      { says: "Hold one of us", acts: ["grab:me:p"] },
+      { says: "Next turn, another, too", acts: ["end", "grab:me:q"] },
+      { says: "Both do it twice", acts: ["end"], during: true, arrow: ["q", "w"], hits: ["w"] },
+    ] },
+    metal: { cast: { b: "greatArm", f: [60, 20], p: "tam" }, steps: [
+      { says: "Hold one of us", acts: ["grab:b:f", "grab:me:p", "end", "end"], arrow: null },
+      { says: "What they do: twice", acts: ["end"], during: true, arrow: ["p", "f"], hits: ["f"], by: "p" },
+      { says: "They ask for nothing", acts: [], arrow: null },
     ] },
   },
 };

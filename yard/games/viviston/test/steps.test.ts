@@ -63,32 +63,42 @@ describe("held and caught", () => {
 });
 
 const ways = [null, "own", "metal"] as const, played = Object.keys(SCENES).flatMap((card) => ways.map((way) => [card, way] as const));
-type Turned = { readonly before: ReturnType<typeof board>; readonly after: ReturnType<typeof board>; readonly id: (r: Role) => string | undefined };
+type Of = (r: Role) => string | undefined;
+/** Who is who before the last act and after it (a ship that breaks is a wreck), and the blows that came in it. */
+type Turned = { readonly before: ReturnType<typeof board>; readonly after: ReturnType<typeof board>; readonly was: Of; readonly is: Of; readonly came: ((id: string) => number) | null };
 /** The same acts on a board of the tests' own, one state for each step, and the one before its last act; null from where the next fight begins. */
 function again(card: string, way: "own" | "metal" | null): readonly (Turned | null)[] {
   const { cast, steps: all } = sceneOf(card, way), me = cast.me ?? `${card}${way === null ? "" : `+${way}`}`;
   const others = (["b", "c"] as const).flatMap((r) => cast[r] ?? []), ships = (["f", "g"] as const).filter((r) => cast[r] !== undefined), boxes = (["t", "s", "box"] as const).filter((r) => cast[r] !== undefined);
   const ids = new Map<Role, string>([["me", cast.lies ? `a${others.length}` : "a0"], ...(["b", "c"] as const).filter((r) => cast[r] !== undefined).map((r, i) => [r, `a${i + (cast.lies ? 0 : 1)}`] as [Role, string]), ...ships.map((r, i) => [r, `f${i + 1}`] as [Role, string]), ...boxes.map((r, i) => [r, `c${i}`] as [Role, string]), ["w", cast.w === 0 ? "r4" : "w4"], ["p", `q${cast.p}`], ["q", `q${cast.q}`]]);
-  const homes = board({ hand: [], crates: boxes.length }).things.map((x) => x.home ?? 0), at = cast.blow?.at === undefined ? 0 : cast.blow.at === "w" ? 4 : homes[boxes.indexOf(cast.blow.at as "box")] ?? 0;
+  const homes = board({ hand: [], crates: boxes.length }).things.map((x) => x.home ?? 0), at = cast.blow?.at === undefined ? 3 : cast.blow.at === "w" ? 4 : homes[boxes.indexOf(cast.blow.at as "box")] ?? 0;
   let s = board({
     hand: cast.lies ? others : [me, ...others], gone: cast.lies ? [me] : [], crates: boxes.length, people: [cast.p, cast.q].flatMap((q) => q ?? []), deck: cast.deck ? Array.from({ length: 30 }, () => "palm") : [],
-    foes: ships.map((r) => ({ hull: cast[r]?.[0] ?? 0, pull: cast[r]?.[1] ?? 0, acts: r === cast.blow?.by ? cast.blow.ns.map((n) => ({ t: "shot", rib: at, n })) : [] })),
+    foes: ships.map((r) => ({ hull: cast[r]?.[0] ?? 0, pull: cast[r]?.[1] ?? 0, acts: r === cast.blow?.by ? cast.blow.ns.map((n) => ({ t: "shot", rib: at, n })) : [] })).concat(ships.length > 0 ? [] : [{ hull: 99, pull: 99, acts: [] }]),
     ...(cast.w ? { wounds: { 4: cast.w } } : {}), ...(cast.blood === undefined ? {} : { blood: cast.blood }),
   });
   boxes.forEach((r, i) => { const x = s.things[i]; if (x !== undefined) x.n = cast[r] ?? x.n; });
-  let before = s, over = false;
+  let before = s, over = false, was = new Map(ids), came: Turned["came"] = null;
+  // What she holds stands where the blow will come. Where the scene is about something else, the blow comes where nothing is.
+  const aside = () => { if (cast.blow === undefined || cast.blow.at !== undefined) return; const rib = [3, 2, 1, 0].find((r) => ask(s).front(r) === undefined); s = { ...s, foes: s.foes.map((x) => ({ ...x, acts: x.acts.map((a) => ({ ...a, rib })) })) } as typeof s; };
   return all.map(({ acts }) => {
     for (const act of acts) {
       over ||= act === "next";
       if (over) return null;
+      aside();
       const [verb = "", ...who] = act.split(":") as [string, ...Role[]], key = [verb, ...who.map((r) => ids.get(r))].join(":");
-      for (const e of events(s, key) as readonly { t: string; id?: string; wreck?: string | null }[]) if (e.t === "break" && e.wreck) for (const [r, id] of ids) if (id === e.id) ids.set(r, e.wreck);
+      const all = events(s, key) as readonly { t: string; id?: string; by?: string | null; wreck?: string | null }[];
+      was = new Map(ids);
+      came = verb === "end" ? (id) => all.filter((e) => e.t === "aim" && e.by === id).length : null;
+      for (const e of all) if (e.t === "break" && e.wreck) for (const [r, id] of ids) if (id === e.id) ids.set(r, e.wreck);
       before = s;
       s = press(s, key);
+      // One that is made anew takes the part of one that is gone.
+      for (const e of all) if (e.t === "stow" && e.id && ![...ids.values()].includes(e.id)) { const r = boxes.find((q) => !s.things.some((x) => x.id === ids.get(q))); if (r !== undefined) ids.set(r, e.id); }
       if (ids.get("w") === "r4" && (s.wounds[4]?.n ?? 0) > 0) ids.set("w", "w4");
     }
-    const now = new Map(ids);
-    return { before, after: s, id: (r: Role) => now.get(r) };
+    const now = new Map(ids), then = was;
+    return { before, after: s, was: (r: Role) => then.get(r), is: (r: Role) => now.get(r), came };
   });
 }
 const sceneOf = (card: string, way: "own" | "metal" | null) => { const it = SCENES[card]; if (it === undefined) throw new Error(card); return (way === null ? undefined : it[way]) ?? it.as; };
@@ -113,19 +123,22 @@ describe("the steps of a card", () => {
     all.forEach((frame, i) => {
       const run = runs[i], step = scene.steps[i];
       if (run === null || run === undefined || step === undefined) return;
-      const { before, after, id } = run, s = step.during ? before : after, f = ask(s);
+      const { before, after, was, is, came } = run, s = step.during ? before : after, f = ask(s), id = step.during ? was : is;
       for (const b of frame.bodies) {
-        if (b.gone) { expect(numberOf(after, id(b.role))).toBeUndefined(); continue; }
-        const sum = b.hits.reduce((p, q) => p + q, 0), foe = s.foes.find((x) => x.id === id(b.role)), had = numberOf(before, id(b.role)) ?? 0, has = numberOf(after, id(b.role)) ?? 0;
+        if (b.gone) { expect(numberOf(after, is(b.role))).toBeUndefined(); continue; }
+        const sum = b.hits.reduce((p, q) => p + q, 0), foe = s.foes.find((x) => x.id === id(b.role)), had = numberOf(before, was(b.role)) ?? 0, has = numberOf(after, was(b.role)) ?? 0;
         // Beside a change stands the number from before it, and the change is what the engine did, or that part of it which the step is about.
         if (b.n !== null) expect(step.during ? b.n : b.n + sum, `${frame.says}: ${b.role}`).toBe(numberOf(s, id(b.role)));
-        if (sum !== 0 && numberOf(after, id(b.role)) !== undefined && b.is !== "rib" && foe !== undefined) { if (step.by === undefined && step.since === undefined) expect(sum, `${frame.says}: ${b.role}`).toBe(has - had); else expect(Math.abs(sum)).toBeLessThanOrEqual(Math.abs(has - had)); }
+        if (sum !== 0 && numberOf(after, was(b.role)) !== undefined && b.is !== "rib" && foe !== undefined) { if (step.by === undefined && step.since === undefined) expect(sum, `${frame.says}: ${b.role}`).toBe(has - had); else expect(Math.abs(sum)).toBeLessThanOrEqual(Math.abs(has - had)); }
         if (foe !== undefined) {
           expect(written(b).ring, `${frame.says}: ${b.role}`).toBe(f.caught(foe) ? "caught" : f.gripOn(foe.id) === 0 ? null : `${f.gripOn(foe.id)} of ${f.pullOf(foe)}`);
-          expect(b.blows, `${frame.says}: ${b.role}`).toEqual(f.caught(foe) || foe.still > 0 ? [] : foe.acts.map((x) => x.n));
+          expect(b.blows, `${frame.says}: ${b.role}`).toEqual(step.during && came !== null ? foe.acts.slice(0, came(foe.id)).map((x) => x.n) : f.caught(foe) || foe.still > 0 ? [] : foe.acts.map((x) => x.n));
         }
       }
-      if (frame.blood !== null) expect([frame.blood.n, frame.blood.by]).toEqual([s.blood, step.during ? after.blood - before.blood : 0]);
+      // Where a container has saved her, it took more than she had: what the wound bled, as it is when the turn is over.
+      const bled = step.during ? after.blood - before.blood : 0, saved = after.things.length < before.things.length;
+      if (frame.blood !== null) expect([frame.blood.n, frame.blood.by]).toEqual([s.blood, saved && bled !== 0 ? -(after.wounds[4]?.n ?? 0) : bled]);
+      if (frame.blood !== null && saved && bled !== 0) expect(frame.blood.n + frame.blood.by).toBeLessThanOrEqual(0);
       if (frame.places !== null) expect(frame.places.n).toBe(f.taken());
     });
   });
