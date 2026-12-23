@@ -3,7 +3,7 @@
 // the road has left waiting; what the run adds up to, and how its last fight ended.
 
 import type { GameState, Observation, RunState } from "../../../../packages/core/src/index.ts";
-import { gameForRun } from "../../../../packages/core/src/index.ts";
+import { favorsOf, gameForRun } from "../../../../packages/core/src/index.ts";
 import type { Engine } from "../../../../packages/shell/src/game.ts";
 import { game } from "../../content/index.ts";
 import { MOULT } from "../../mechanics/kinds.ts";
@@ -17,6 +17,7 @@ import type { Shape } from "../engine.tsx";
 type Jar = JarOnShelf & { readonly sold: boolean };
 /** The fight a run ended in: its name, the turn it was, who it is fought against, and who took the last of her health with what. */
 export type Last = { readonly fight: string; readonly turn: number; readonly foes: readonly string[]; readonly by: { readonly foe: string; readonly name: string; readonly named: boolean; readonly move: string | null } | null };
+export type Paid = { readonly gold: number; readonly jars: readonly string[] };
 export type More = {
   readonly jars: readonly Jar[];
   /** None in a fight: there they are on her already. */
@@ -24,8 +25,10 @@ export type More = {
   /** Null for a run begun before the rules kept one: nobody knows then, and the page leaves its numbers out. */
   readonly tally: Tally | null;
   readonly last: Last | null;
+  /** What the fight at this stop paid beside its choice, while the choice is on the page: gold, and the jars left in its litter, by id. */
+  readonly paid: Paid | null;
 };
-const NOTHING: More = { jars: [], owed: [], tally: null, last: null };
+const NOTHING: More = { jars: [], owed: [], tally: null, last: null, paid: null };
 
 export const moreOf = (o: Observation | null): More => (o as { readonly more?: More } | null)?.more ?? NOTHING;
 
@@ -50,6 +53,11 @@ function lastOf(run: RunState): Last | null {
   };
 }
 
+function paidBy(run: RunState): Paid | null {
+  const had = tallyOf(run)?.had;
+  return had === undefined || had.stop !== (run.map?.at ?? null) ? null : { gold: run.gold - had.gold, jars: favorsOf(run).slice(had.jars) };
+}
+
 export const withMore = (inner: Engine<Shape>): Engine<Shape> => ({
   ...inner,
   observe: (state: GameState) => {
@@ -59,6 +67,7 @@ export const withMore = (inner: Engine<Shape>): Engine<Shape> => ({
       owed: screen === "encounter" ? [] : (((run.mech?.[MOULT] ?? {}) as { readonly owed?: readonly Owed[] }).owed ?? []),
       tally: tallyOf(run),
       last: screen === "over" ? lastOf(run) : null,
+      paid: screen === "reward" ? paidBy(run) : null,
     };
     return { ...inner.observe(state), more } as Observation;
   },

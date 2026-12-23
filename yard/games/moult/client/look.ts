@@ -27,7 +27,7 @@ function plate(kind: CardKind, rarity: keyof typeof RIBS, narrow = false): strin
   const k = KINDS[kind];
   const rib = rarity === "rare" ? INK.hornDark : rarity === "uncommon" ? INK.verdigris : INK.iron;
   const ribs = Array.from({ length: RIBS[rarity] }, (_, i) => `<path d="${edge(59.5 + i * 4.6)}" fill="none" stroke="${rib}" stroke-width="${rarity === "rare" ? 2.2 : 1.7}"/>`).join("");
-  return sheet(`<path d="${CARD_SHAPE}" fill="${INK.flake}"/>${ribs}<path d="M9 0H191L200 9V54C167 65 133 65 100 54C67 65 33 65 0 54V9Z" fill="${k.lame}"/>${narrow ? "" : `<g transform="translate(90 252) scale(.84)" opacity=".55">${DRAWN[k.glyph]!.svg.replaceAll("currentColor", k.lame === INK.horn ? INK.hornDark : k.lame)}</g>`}`);
+  return sheet(`<path d="${CARD_SHAPE}" fill="${INK.flake}"/>${ribs}<path d="M9 0H191L200 9V54C167 65 133 65 100 54C67 65 33 65 0 54V9Z" fill="${k.lame}"/>${narrow ? "" : `<g transform="translate(91.6 255) scale(.7)" opacity=".55">${DRAWN[k.glyph]!.svg.replaceAll("currentColor", k.lame === INK.horn ? INK.hornDark : k.lame)}</g>`}`);
 }
 
 const plates = (Object.keys(KINDS) as CardKind[]).flatMap((k) => (Object.keys(RIBS) as (keyof typeof RIBS)[]).map((r) => `.card[data-card-kind="${k}"][data-rarity="${r}"]::after { background-image: ${plate(k, r)}; } .card[data-card-spine][data-card-kind="${k}"][data-rarity="${r}"]::after { background-image: ${plate(k, r, true)}; }`)).join("\n");

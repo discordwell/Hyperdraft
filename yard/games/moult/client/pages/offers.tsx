@@ -13,9 +13,9 @@ import { game } from "../../content/index.ts";
 import { cardFace } from "../pack.tsx";
 import { faceOf } from "../table.tsx";
 import { Deal, fitCards } from "./face.tsx";
-import type { Paid } from "./feats.ts";
-import { featsOf } from "./feats.ts";
 import { useTipOn } from "./meaning.tsx";
+import type { Paid } from "./more.ts";
+import { moreOf } from "./more.ts";
 import type { Props } from "./page.tsx";
 import { Heading, Page, Way, inAct, keyOf, onPhone, pageObs, roomOf, unitOf } from "./page.tsx";
 
@@ -38,12 +38,12 @@ export function Reward(props: Props) {
     <Page {...props} region="reward" picture={inAct(chest ? "chest" : "reward", model)} className="m-offer">
       <div className="m-top">
         <Heading>{cards.length > 0 ? "Take a card" : relics.length > 1 ? (boss ? "Take one of these off it" : "Take one") : "Take it with you"}</Heading>
-        <PaidOut paid={featsOf(model).paid} />
+        <PaidOut paid={moreOf(o).paid} />
       </div>
       {cards.length > 0 && (
         <Deal
           zone="reward"
-          fit={fitCards(cards.length, { w: room.w - (phone ? 60 : 160 * u), h: room.h - (phone ? 84 : 236 * u) }, phone ? 16 : 52 * u, 1.92 * (phone ? 1 : u), phone ? 0.7 : 0.9)}
+          fit={fitCards(cards.length, { w: room.w - (phone ? 60 : 160 * u), h: room.h - (phone ? 84 : 292 * u) }, phone ? 16 : 52 * u, 1.92 * (phone ? 1 : u), phone ? 0.7 : 0.9)}
           {...(phone ? { laid: 172 } : {})}
           cards={cards.map((f, i) => ({ face: faceOf(f, 1000 + i), k: keyOf(legal, (a) => a.t === "takeCard" && a.card === f.card) }))}
         />
@@ -85,7 +85,7 @@ function JarFound(props: { readonly id: string; readonly name: string }) {
   const tip = useTipOn({ title: props.name, line: `${does} Used once, on your turn, for nothing.`.trim() }, does);
   return (
     <span {...tip}>
-      <Art artKey={`jar/${props.id}`} w={34} h={34} fit="contain" />
+      <i className="m-jar"><Art artKey={`jar/${props.id}`} w={58} h={58} fit="contain" /></i>
       And a jar: {props.name}
     </span>
   );

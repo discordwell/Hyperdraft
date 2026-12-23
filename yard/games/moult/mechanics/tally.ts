@@ -3,6 +3,7 @@
 // run closed and opened again, taken back a step or played from its seed says the same. Nothing here changes a fight.
 
 import type { CardId, EncSim, Json, Mechanic, RunState } from "../../../packages/core/src/index.ts";
+import { favorsOf } from "../../../packages/core/src/index.ts";
 import { MOULT } from "./kinds.ts";
 import type { Fight } from "./moult.ts";
 
@@ -14,6 +15,8 @@ export type Tally = {
   readonly cast: "stands" | "lies" | null;
   /** Whose blow she died of, and the move it was. */
   readonly by?: { readonly foe: string; readonly move: string | null };
+  /** What she had as the last fight ended, before it paid, and the stop it was at. */
+  readonly had?: { readonly gold: number; readonly jars: number; readonly stop: string | null };
 };
 type InFight = { might: number; blow: Blow; by?: Tally["by"] };
 const NO_BLOW: Blow = { n: 0, card: null };
@@ -69,6 +72,7 @@ export function withTally(inner: Mechanic): Mechanic {
       ...inner.run!,
       init: (game, run) => ({ ...(inner.run!.init(game, run) as object), tally: NONE }) as unknown as Json,
       close: (es, s, r) => {
+        const had = { gold: es.run.gold, jars: favorsOf(es.run).length, stop: es.run.map?.at ?? null };
         const next = (inner.run!.close!(es, s, r) ?? r) as { readonly tally?: Tally };
         if (next.tally === undefined || s === null) return next as Json;
         const { tally: was } = next, { tally: now, moults, cast, stand } = of(s);
@@ -77,7 +81,7 @@ export function withTally(inner: Mechanic): Mechanic {
           tally: {
             fights: was.fights + (es.enc.outcome === "victory" ? 1 : 0), turns: was.turns + es.enc.turn, moults: was.moults + moults,
             might: Math.max(was.might, now.might), blow: harder(was.blow, now.blow),
-            cast: stand !== null ? "stands" : cast > 0 ? "lies" : null, ...(now.by === undefined ? {} : { by: now.by }),
+            cast: stand !== null ? "stands" : cast > 0 ? "lies" : null, had, ...(now.by === undefined ? {} : { by: now.by }),
           } satisfies Tally,
         } as unknown as Json;
       },
