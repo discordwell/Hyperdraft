@@ -6,7 +6,7 @@
 import { clamp, dice, ease, part } from "./shape.ts";
 
 export type Burst = {
-  readonly kind: "chips" | "drops" | "dust" | "litter" | "limb" | "claw" | "sand" | "spray" | "dart" | "jar" | "crack" | "gauntlet";
+  readonly kind: "chips" | "drops" | "dust" | "litter" | "limb" | "claw" | "sand" | "spray" | "dart" | "jar" | "crack" | "gauntlet" | "flakes";
   readonly t: number; readonly x: number; readonly y: number;
   readonly dir: number; readonly force: number; readonly size: number; readonly seed: number;
   /** The ground it is thrown up off (`LITTER`). */
@@ -112,6 +112,19 @@ export function lay(b: Burst, t: number, out: Sink): boolean {
         }
         if (at.down) blob(out, thin(DARK, 0.35), at.x + 3, at.y + size * 0.32, size * 0.9, size * 0.26);
         out.piece(b.of ?? "hero/idle", p, q, at.down ? 0.86 : 1.06);
+      }
+      return true;
+    }
+    case "flakes": {
+      // Leaf gold off the ground of the page: thin, so it hardly falls; it turns over, and its back is the red earth it was laid on.
+      if (u > 1300) return false;
+      const n = 14 + Math.round(22 * b.force);
+      for (let i = 0; i < n; i++) {
+        const way = (rnd() - 0.5) * 2.4 + d * 0.5, up = 0.25 + 0.7 * rnd(), slow = 1 - Math.exp(-u / 190), size = b.size * (0.014 + 0.034 * rnd() * rnd()), turn = rnd() * 6 + u * 0.006 * (rnd() - 0.5), over = Math.cos(u * (0.006 + 0.008 * rnd()) + rnd() * 6);
+        const x = b.x + b.size * (0.42 * way * slow * (0.4 + b.force) + 0.02 * Math.sin(u * 0.008 + i)), y = b.y - b.size * 0.4 * up * slow * (0.4 + b.force) + b.size * 0.00042 * u * (0.5 + rnd() * 0.6);
+        const p: number[] = [], sides = 4 + Math.floor(rnd() * 2), gone = 1 - part(u, 900 + 300 * rnd(), 1300);
+        for (let j = 0; j < sides; j++) { const a = (j / sides) * Math.PI * 2, r = size * (0.7 + 0.6 * rnd()); const cx = Math.cos(a) * r, cy = Math.sin(a) * r * over; p.push(x + cx * Math.cos(turn) - cy * Math.sin(turn), y + cx * Math.sin(turn) + cy * Math.cos(turn)); }
+        out.poly(p, thin(over > 0 ? (rnd() < 0.4 ? [1, 0.93, 0.68, 1] : [0.72, 0.5, 0.14, 1]) : [0.5, 0.2, 0.13, 1], gone));
       }
       return true;
     }

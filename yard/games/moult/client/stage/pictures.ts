@@ -1,7 +1,13 @@
 // Made by tools/figures.mjs from the painter's pictures; mended by hand in tools/mend.json. Do not edit.
 
 /** A picture cut to its outline: its size in px, where it stands (shares of its width and height), and its height against its figure's at rest. */
-export type Pic = { readonly url: string; readonly w: number; readonly h: number; readonly foot: readonly [number, number]; readonly tall: number };
+export type Pic = {
+  readonly url: string; readonly w: number; readonly h: number; readonly foot: readonly [number, number]; readonly tall: number;
+  /** In what order she is painted, plate by plate, and her drawing in pen (tools/figures.mjs, ordered and penned). */
+  readonly order?: string; readonly pen?: string;
+  /** What of it turns on a pin, over the rest in this order: a picture as large as the whole, where the pin goes through it, where it strikes, and how much of the turn it makes. */
+  readonly arm?: readonly { readonly url: string; readonly pin: readonly [number, number]; readonly tip?: readonly [number, number]; readonly share: number }[];
+};
 
 export const PICTURES: Readonly<Record<string, Pic>> = {
   "cast/fallen": { url: new URL("../pictures/cast/fallen.webp", import.meta.url).href, w: 982, h: 616, foot: [0.592, 0.999], tall: 0.616 },

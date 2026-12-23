@@ -9,6 +9,8 @@ import { frameEnd } from "../../../../packages/shell/src/stage/frame-end.ts";
 import { graphicsOf } from "../../../../packages/shell/src/stage/graphics.ts";
 import { levelOf } from "../../../../packages/shell/src/stage/level.ts";
 import { SHARP } from "../../../../packages/shell/src/stage/resolution.ts";
+import { BORDER } from "../book/sheet.ts";
+import { BOOK } from "./bestiary.ts";
 import { alone, castNow, did, spoken } from "./castnow.ts";
 import { CAST, Company } from "./company.ts";
 import { flatPainter } from "./flat.ts";
@@ -28,6 +30,10 @@ export function groundAt(pic: string, w: number, feet: number): Ground {
   const high = (w * def.h) / def.w;
   return { pic, x: 0, y: feet - high * 0.83, w, h: high };
 }
+
+/** On a leaf a blow goes out over the border, and over the head of the page too: how much of the page above its rect the stage has. */
+const RULED = 30 + BORDER;
+const above = (y: number): number => (BOOK ? y : 0);
 
 function Stage(props: StageProps) {
   const latest = useRef(props);
@@ -61,15 +67,16 @@ function Stage(props: StageProps) {
     const draw = (): void => {
       end.drew();
       const p = latest.current, now = time.now();
-      const { w, h } = p.scene.rect;
+      const { w, h } = p.scene.rect, head = above(p.scene.rect.y);
       company.still = levelOf(p.motion()) === "off";
       const dpr = typeof devicePixelRatio === "number" ? devicePixelRatio : 1;
-      const per = SHARP * Math.min(PER_MOST, dpr * p.scale, Math.sqrt(PIXELS_MOST / (w * h)));
-      paint.size(w, h, per);
+      const per = SHARP * Math.min(PER_MOST, dpr * p.scale, Math.sqrt(PIXELS_MOST / (w * (h + head))));
       const feet = p.scene.figures.find((f) => f.id === "player")?.feet.y ?? h * 0.8;
+      // The leaf's first ruled line, as book/Leaf.tsx lays it.
+      paint.size(w, h + head, per, head, feet + RULED);
       const moving = company.moving(now);
       const seen = company.at(p.frozen && p.holding?.() !== true && !moving ? 0 : now);
-      paint.draw(seen, groundAt(p.scene.backdrop, w, feet), seen.t);
+      paint.draw(head === 0 ? seen : { ...seen, shove: { ...seen.shove, y: seen.shove.y + head } }, groundAt(p.scene.backdrop, w, feet), seen.t);
       numbers.show(seen.numbers, now, company.still);
       // The page goes with the table under it.
       const page = document.querySelector<HTMLElement>('[data-region="fight"]'), { x, y } = seen.shove;
@@ -163,9 +170,9 @@ function Stage(props: StageProps) {
   useLayoutEffect(() => { update.current(); }, [props.scene, props.scale, props.form]);
   const { rect } = props.scene;
   return (
-    <div data-region="stage" aria-hidden="true" style={{ position: "absolute", left: rect.x, top: rect.y, width: rect.w, height: rect.h, overflow: "hidden" }}>
+    <div data-region="stage" aria-hidden="true" style={{ position: "absolute", left: rect.x, top: rect.y - above(rect.y), width: rect.w, height: rect.h + above(rect.y), overflow: "hidden" }}>
       <canvas key={flat ? "flat" : "webgl"} ref={canvas} data-stage={flat ? "flat" : "webgl"} style={{ display: "block", width: "100%", height: "100%" }} />
-      <div ref={over} style={{ position: "absolute", inset: 0, pointerEvents: "none" }} />
+      <div ref={over} style={{ position: "absolute", inset: `${above(rect.y)}px 0 0`, pointerEvents: "none" }} />
     </div>
   );
 }

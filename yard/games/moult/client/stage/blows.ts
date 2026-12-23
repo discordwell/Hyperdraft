@@ -5,6 +5,7 @@
 // it stays where it landed for `stay`, and goes home in `back`. All in ms at normal speed. The page's numbers, the
 // victim's recoil and what flies off come at contact.
 
+import { BOOK } from "./bestiary.ts";
 import type { Bent } from "./shape.ts";
 
 /** The kind of blow it is; "none" strikes nobody. */
@@ -22,6 +23,8 @@ export type Blow = {
   readonly draw: Bent; readonly hit: Bent;
   /** The pictures at the top of the wind-up and on contact; without the picture its shape says it. */
   readonly poses: readonly [draw: string, hit: string];
+  /** In the bestiary, where her great claw is on a pin (pictures.ts `arm`): how far it is turned, up and forward, drawn back, as it meets, and gone through. */
+  readonly arm?: readonly [drawn: number, meets: number, through: number];
   readonly mark: Mark;
   /** How high on the victim it lands, a share of the victim's height. */
   readonly at: number;
@@ -44,9 +47,9 @@ const make = (b: Blow) => (more: Partial<Blow> = {}): Blow => ({ ...b, ...more }
 
 // ---- the parts of her -----------------------------------------------------------------------------------------------
 
-/** The great claw: slow, a real wait at the top, and then all at once. */
+/** The great claw: slow, a real wait at the top, and then all at once. In the bestiary it goes on up through what it meets, and out over the border. */
 export const claw = make({
-  wind: 250, wait: 210, go: 80, stop: 130, stay: 130, back: 380, step: 1, leap: 0,
+  wind: 250, wait: 210, go: 80, stop: 130, stay: BOOK ? 330 : 130, arm: [-1.5, 0.95, 2.35], back: 380, step: 1, leap: 0,
   draw: { x: -0.1, lean: -0.24, bend: -0.12, sy: 0.95, sx: 1.04, rear: 0.08 }, hit: { lean: 0.3, reach: 0.1, sy: 0.95, sx: 1.06, rear: -0.04 },
   poses: ["windup", "crush"], mark: "crush", at: 0.5, force: 0.85,
 });

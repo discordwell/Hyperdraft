@@ -2,6 +2,7 @@
 // leaned, stretched and turned, and its shadow the same picture in the shadow's ink laid down along the ground.
 
 import type { Ink, Sink } from "./bits.ts";
+import { BOOK } from "./bestiary.ts";
 import { lay } from "./bits.ts";
 import type { Look, Seen } from "./company.ts";
 import type { Ground, Painter } from "./paint.ts";
@@ -24,7 +25,7 @@ function inked(img: CanvasImageSource, w: number, h: number, ink: string): HTMLC
 }
 
 export function flatPainter(canvas: HTMLCanvasElement, again: () => void): Painter {
-  const g = canvas.getContext("2d", { alpha: false })!;
+  const g = canvas.getContext("2d", { alpha: BOOK })!;
   const held = new Map<string, Held | null>();
   const waits = new Set<Promise<void>>();
   let page = { w: 1, h: 1 }, per = 1, dead = false;
@@ -96,10 +97,14 @@ export function flatPainter(canvas: HTMLCanvasElement, again: () => void): Paint
   function draw(seen: Seen, ground: Ground, t: number): void {
     const k = per * (1 + seen.shove.near);
     g.setTransform(per, 0, 0, per, 0, 0);
-    g.fillStyle = "#cbcabf";
-    g.fillRect(0, 0, page.w, page.h);
+    // On a leaf the page draws the ground (book/Leaf.tsx); and here she is finished or bare, and nothing between.
+    if (BOOK) g.clearRect(0, 0, page.w, page.h);
+    else {
+      g.fillStyle = "#cbcabf";
+      g.fillRect(0, 0, page.w, page.h);
+    }
     g.setTransform(k, 0, 0, k, per * (seen.shove.x - seen.shove.cx * seen.shove.near), per * (seen.shove.y - seen.shove.cy * seen.shove.near));
-    const under = has(ground.pic);
+    const under = BOOK ? null : has(ground.pic);
     if (under !== null) {
       g.save();
       g.translate(0, 2 * (ground.y + ground.h));
@@ -111,7 +116,7 @@ export function flatPainter(canvas: HTMLCanvasElement, again: () => void): Paint
     g.globalAlpha = 0.42;
     for (const l of seen.looks) {
       const h = has(l.pic);
-      if (h === null || l.shade <= 0) continue;
+      if (h === null || l.shade <= 0 || BOOK) continue;
       g.save();
       const at = stand(l, true);
       g.drawImage(h.dark, -at.foot[0] * at.w, -at.foot[1] * at.h, at.w, at.h);
@@ -121,7 +126,7 @@ export function flatPainter(canvas: HTMLCanvasElement, again: () => void): Paint
     for (const b of seen.bursts) if (b.lies === true && t - b.t > 900) lay(b, t, sink);
     for (const l of seen.looks) {
       const h = has(l.pic);
-      if (h === null) continue;
+      if (h === null || l.made?.fell !== undefined || (l.made?.scraped ?? 0) >= 2) continue;
       g.save();
       if (l.s.sink > 0) { g.beginPath(); g.rect(l.x - l.tall * 3, l.y - l.tall * 3, l.tall * 6, l.tall * 3); g.clip(); }
       const at = stand(l, false);

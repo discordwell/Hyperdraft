@@ -1,7 +1,10 @@
 // Cuts the painter's figures to their own outline, finds their feet, and writes them where the client takes them from,
 // with the table of what stands how large (client/stage/pictures.ts).
 //
-//   node games/moult/tools/figures.mjs <the painter's folder> [name ...]
+//   node games/moult/tools/figures.mjs [--book] <the painter's folder> [name ...]
+//
+// With --book the folder is the bestiary's (client/book/manner.ts): its figures go to client/pictures/book and their table is
+// client/stage/leaves.ts; MEND calls them `book/<name>`, and may say what of them turns on a pin (`pins`).
 //
 // The folder holds hero/, foe/, cast/ and ground/ as webp or png; a beast's rest picture may lie at foe/<id>.webp. Names
 // (`hero/crush`, `foe/stag/low`) cut those alone. What the script cannot see is in MEND, by hand: a pose painted larger
@@ -12,9 +15,10 @@ import { dirname, join, relative } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
-const OUT = join(HERE, "../client/pictures");
-const TABLE = join(HERE, "../client/stage/pictures.ts");
-const KEPT = join(HERE, "figures.json");
+const BOOK = process.argv.includes("--book");
+const OUT = join(HERE, BOOK ? "../client/pictures/book" : "../client/pictures");
+const TABLE = join(HERE, BOOK ? "../client/stage/leaves.ts" : "../client/stage/pictures.ts");
+const KEPT = join(HERE, BOOK ? "leaves.json" : "figures.json");
 
 /** A figure's sheet is sent this high at most, in px: twice what she stands on a laptop's screen, times her height against hers. */
 const HIGH = 860;
@@ -30,9 +34,10 @@ export const TALL = { hero: 1, cast: 1, watchman: 0.95, trapjaw: 0.8, "corpse-ca
  * By picture: `by`, how much larger it is to be drawn than its px say against its sheet's; `foot`, where it stands, as
  * shares of the cut picture's width and height. By the painter's own name: `as`, the name it has here; `skip`, not taken.
  */
-const MEND = existsSync(join(HERE, "mend.json")) ? JSON.parse(readFileSync(join(HERE, "mend.json"), "utf8")) : {};
+const MENDS = existsSync(join(HERE, "mend.json")) ? JSON.parse(readFileSync(join(HERE, "mend.json"), "utf8")) : {};
+const MEND = BOOK ? Object.fromEntries(Object.entries(MENDS).filter(([k]) => k.startsWith("book/")).map(([k, v]) => [k.slice(5), v])) : MENDS;
 
-const [root, ...only] = process.argv.slice(2);
+const [root, ...only] = process.argv.slice(2).filter((a) => a !== "--book");
 if (root === undefined) throw new Error("node games/moult/tools/figures.mjs <the painter's folder> [name ...]");
 
 /** Every picture in the folder: its name here and its file. A beast alone at foe/<id> is its rest. */
@@ -44,7 +49,7 @@ function found() {
       if (statSync(at).isDirectory()) walk(at);
       else if (/\.(webp|png)$/.test(f)) {
         const name = relative(root, at).replace(/\.\w+$/, "");
-        if (!/^(hero|foe|cast|ground)\//.test(name)) continue;
+        if (!/^(hero|foe|cast|ground)\//.test(name) || (BOOK && name.startsWith("ground/"))) continue;
         if (MEND[name]?.skip === true) continue;
         out.push({ name: MEND[name]?.as ?? (/^foe\/[^/]+$/.test(name) ? `${name}/rest` : name), file: at });
       }
@@ -109,23 +114,163 @@ for (const { name, file } of all) {
   run([file, "-crop", `${w}x${h}+${x}+${y}`, "+repage", "-resize", `${size[0]}x${size[1]}!`, "-quality", String(QUALITY), "-define", "webp:alpha-quality=85", to]);
   Object.assign(k, { w: size[0], h: size[1], sent: k.at });
 }
+/**
+ * What turns on a pin, cut off its figure (`pins`: by the piece's name its `ring`, its `pin` and its `tip`, px of the cut sheet of `wide`
+ * across, laid over the figure in this order). `off`, a wider ring, is taken out of the figure, and `under` painted where it was: a shape,
+ * its colour, and the line round it. A piece without `off` stays on the figure too: it covers a joint.
+ */
+for (const [name, { pins }] of Object.entries(MEND)) {
+  const k = kept[name];
+  if (pins === undefined || k === undefined || (only.length > 0 && !only.includes(name))) continue;
+  const whole = join(OUT, `${name}.webp`), by = k.w / pins.wide, line = (ring) => ring.map(([x, y]) => `${(x * by).toFixed(1)},${(y * by).toFixed(1)}`).join(" ");
+  const { file } = all.find((f) => f.name === name), [x, y, w, h] = k.cut, cut = [file, "-crop", `${w}x${h}+${x}+${y}`, "+repage", "-resize", `${k.w}x${k.h}!`];
+  const ring = (points, out) => ["(", "-size", `${k.w}x${k.h}`, `xc:${out ? "white" : "black"}`, "-fill", out ? "black" : "white", "-draw", `polygon ${line(points)}`, "-blur", "0x0.7", ")"];
+  for (const piece of pins.pieces) run([...cut, "(", "+clone", "-alpha", "extract", ...ring(piece.ring, false), "-compose", "Multiply", "-composite", ")", "-compose", "CopyOpacity", "-composite", "-quality", String(QUALITY), "-define", "webp:alpha-quality=85", join(OUT, `${name}.${piece.name}.webp`)]);
+  const off = pins.pieces.find((p) => p.off !== undefined).off, under = pins.under;
+  run(["-size", `${k.w}x${k.h}`, "xc:none", ...(under === undefined ? [] : ["-fill", under.fill, "-stroke", "#2b1c13", "-strokewidth", String(7 * by), "-draw", `polygon ${line(under.ring)}`]), "(", ...cut, "(", "+clone", "-alpha", "extract", ...ring(off, true), "-compose", "Multiply", "-composite", ")", "-compose", "CopyOpacity", "-composite", ")", "-compose", "Over", "-composite", "-quality", String(QUALITY), "-define", "webp:alpha-quality=85", whole]);
+  Object.assign(k, { sent: null });
+}
+/**
+ * In what order she is painted, plate by plate from below (paint.ts `TEMPERA`): what the contour shuts in is a piece, those of
+ * no size go with their neighbour, and those inside a ring of MEND `one` are one. By their area one after another they make up
+ * all of her, so as much of her is painted as she has of the Shell hers holds. Beside each hard pose of hers a picture half as
+ * large: red, when a point is painted; green, when its piece is done and the contour round it drawn; blue, how long that piece takes, times 4.
+ */
+function ordered(name, k) {
+  const { file } = all.find((f) => f.name === name), [x, y, w0, h0] = k.cut, [w, h] = [k.w, k.h], n = w * h;
+  const px = run([file, "-crop", `${w0}x${h0}+${x}+${y}`, "+repage", "-resize", `${w}x${h}!`, "-alpha", "on", "-depth", "8", "rgba:-"]);
+  const open = new Uint8Array(n), solid = new Uint8Array(n), piece = new Int32Array(n).fill(-1), pieces = [];
+  for (let i = 0; i < n; i++) {
+    const [r, g, b, a] = [px[i * 4], px[i * 4 + 1], px[i * 4 + 2], px[i * 4 + 3]];
+    solid[i] = a > 100 ? 1 : 0;
+    open[i] = a > 200 && 0.65 * Math.max(r, g, b) + 0.35 * (0.3 * r + 0.59 * g + 0.11 * b) > 76 ? 1 : 0;
+  }
+  const wide = MEND[name]?.pins?.wide ?? MEND[name]?.wide ?? w, rings = (MEND[name]?.one ?? []).map((ring) => ring.map(([a, b]) => [(a * w) / wide, (b * w) / wide]));
+  const within = (ring, a, b) => { let c = false; for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) { const [xi, yi] = ring[i], [xj, yj] = ring[j]; if (yi > b !== yj > b && a < ((xj - xi) * (b - yi)) / (yj - yi) + xi) c = !c; } return c; };
+  const about = (i) => [i % w > 0 ? i - 1 : i, i % w < w - 1 ? i + 1 : i, i >= w ? i - w : i, i < n - w ? i + w : i];
+  for (let i = 0; i < n; i++) {
+    if (open[i] === 0 || piece[i] >= 0) continue;
+    const at = pieces.length, all = [i];
+    piece[i] = at;
+    for (let q = 0; q < all.length; q++) for (const j of about(all[q])) if (open[j] === 1 && piece[j] < 0) { piece[j] = at; all.push(j); }
+    pieces.push(all);
+  }
+  const least = n * 0.0016, groups = [];
+  const ring = new Map();
+  for (const all of pieces) {
+    if (all.length < least) { for (const i of all) piece[i] = -1; continue; }
+    const mx = all.reduce((v, i) => v + (i % w), 0) / all.length, my = all.reduce((v, i) => v + Math.floor(i / w), 0) / all.length, r = rings.findIndex((x) => within(x, mx, my));
+    if (r >= 0 && ring.has(r)) ring.get(r).push(...all);
+    else { const own = [...all]; groups.push(own); if (r >= 0) ring.set(r, own); }
+  }
+  // From below: by where the middle of each is.
+  const middle = (all) => all.reduce((v, i) => v + Math.floor(i / w), 0) / all.length;
+  const order = groups.map((all) => ({ all, y: middle(all) })).sort((a, b) => b.y - a.y).map(({ all }) => all);
+  piece.fill(-1);
+  order.forEach((all, j) => { for (const i of all) piece[i] = j; });
+  // A contour goes with the piece it was drawn round first; the rest with whatever is nearest.
+  for (let j = 0; j < order.length; j++) {
+    let edge = order[j];
+    for (let r = 0; r < Math.max(3, Math.round(h / 95)); r++) { const next = []; for (const i of edge) for (const q of about(i)) if (solid[q] === 1 && piece[q] < 0) { piece[q] = j; next.push(q); } edge = next; }
+  }
+  let edge = [];
+  for (let i = 0; i < n; i++) if (piece[i] >= 0) edge.push(i);
+  while (edge.length > 0) { const next = []; for (const i of edge) for (const q of about(i)) if (piece[q] < 0) { piece[q] = piece[i]; next.push(q); } edge = next; }
+  const total = order.reduce((v, all) => v + all.length, 0), when = [];
+  let sum = 0;
+  for (const all of order) {
+    let [top, low] = [h, 0];
+    for (const i of all) { const v = Math.floor(i / w); if (v < top) top = v; if (v > low) low = v; }
+    when.push({ from: sum / total, to: (sum + all.length) / total, top, low });
+    sum += all.length;
+  }
+  const out = Buffer.alloc(n * 3);
+  for (let i = 0; i < n; i++) {
+    const p = when[piece[i]], up = Math.min(1, Math.max(0, (p.low - Math.floor(i / w)) / Math.max(1, p.low - p.top)));
+    out[i * 3] = Math.round(255 * (p.from + (p.to - p.from) * up));
+    out[i * 3 + 1] = Math.round(255 * p.to);
+    out[i * 3 + 2] = Math.min(255, Math.round(255 * 4 * (p.to - p.from)));
+  }
+  run(["-size", `${w}x${h}`, "-depth", "8", "rgb:-", "-sample", "50%", "-define", "webp:lossless=true", join(OUT, `${name}.order.webp`)], { input: out });
+  console.log(`${name}: ${order.length} pieces, ${when.map((p) => Math.round(p.to * 100)).join(" ")}`);
+}
+/**
+ * Her drawing: the lines of the picture as a pen draws them, all of one thinness, dark on white. Of a hard pose the middles of
+ * its contours; of a bare one, which is a drawing already, its own lines.
+ */
+function penned(name, k) {
+  const { file } = all.find((f) => f.name === name), [x, y, w0, h0] = k.cut, [w, h] = [k.w, k.h], n = w * h, bare = name.startsWith("hero/soft");
+  const px = run([file, "-crop", `${w0}x${h0}+${x}+${y}`, "+repage", "-resize", `${w}x${h}!`, "-alpha", "on", "-depth", "8", "rgba:-"]);
+  const lum = new Float32Array(n), a = new Float32Array(n), out = Buffer.alloc(n);
+  for (let i = 0; i < n; i++) { a[i] = px[i * 4 + 3] / 255; lum[i] = (0.65 * Math.max(px[i * 4], px[i * 4 + 1], px[i * 4 + 2]) + 0.35 * (0.3 * px[i * 4] + 0.59 * px[i * 4 + 1] + 0.11 * px[i * 4 + 2])) / 255; }
+  if (bare) {
+    const lit = [...lum].filter((_, i) => a[i] > 0.9 && i % 7 === 0).sort((p, q) => p - q), paper = lit[Math.floor(lit.length * 0.75)], dark = lit[Math.floor(lit.length * 0.03)];
+    for (let i = 0; i < n; i++) out[i] = Math.round(255 * (1 - a[i] * Math.min(1, Math.max(0, (paper * 0.93 - lum[i]) / Math.max(0.05, paper * 0.93 - dark)))));
+  } else {
+    // Thinned to one point wide (Zhang and Suen), and drawn again with a nib that gives a little.
+    const on = new Uint8Array(n);
+    for (let i = 0; i < n; i++) on[i] = a[i] > 0.5 && lum[i] < 0.265 ? 1 : 0;
+    for (let changed = true; changed;) {
+      changed = false;
+      for (const step of [0, 1]) {
+        const off = [];
+        for (let v = 1; v < h - 1; v++) for (let u = 1; u < w - 1; u++) {
+          const i = v * w + u;
+          if (on[i] === 0) continue;
+          const p = [on[i - w], on[i - w + 1], on[i + 1], on[i + w + 1], on[i + w], on[i + w - 1], on[i - 1], on[i - w - 1]], many = p.reduce((x, y) => x + y, 0);
+          if (many < 2 || many > 6) continue;
+          let turns = 0;
+          for (let j = 0; j < 8; j++) if (p[j] === 0 && p[(j + 1) % 8] === 1) turns += 1;
+          if (turns !== 1) continue;
+          if (step === 0 ? p[0] * p[2] * p[4] === 0 && p[2] * p[4] * p[6] === 0 : p[0] * p[2] * p[6] === 0 && p[0] * p[4] * p[6] === 0) off.push(i);
+        }
+        for (const i of off) on[i] = 0;
+        if (off.length > 0) changed = true;
+      }
+    }
+    const thick = new Float32Array(n);
+    for (let v = 2; v < h - 2; v++) for (let u = 2; u < w - 2; u++) if (on[v * w + u] === 1) {
+      const r = 1.15 + 0.4 * Math.sin(u * 0.031 + v * 0.023);
+      for (let dv = -2; dv <= 2; dv++) for (let du = -2; du <= 2; du++) { const i = (v + dv) * w + u + du, d = Math.max(0, Math.min(1, r + 0.5 - Math.hypot(du, dv))); if (d > thick[i]) thick[i] = d; }
+    }
+    for (let i = 0; i < n; i++) out[i] = Math.round(255 * (1 - thick[i]));
+  }
+  run(["-size", `${w}x${h}`, "-depth", "8", "gray:-", "-quality", "82", join(OUT, `${name}.pen.webp`)], { input: out });
+}
+if (BOOK) for (const [name, k] of Object.entries(kept)) if (name.startsWith("hero/") && k.w !== undefined && all.some((f) => f.name === name) && (only.length === 0 || only.includes(name))) { penned(name, k); if (!name.startsWith("hero/soft")) ordered(name, k); }
 writeFileSync(KEPT, `${JSON.stringify(Object.fromEntries(Object.entries(kept).sort(([a], [b]) => (a < b ? -1 : 1))), null, 1)}\n`);
 
 const rows = Object.entries(kept).sort(([a], [b]) => (a < b ? -1 : 1)).flatMap(([name, k]) => {
   if (!existsSync(join(OUT, `${name}.webp`))) return [];
-  const url = `new URL("../pictures/${name}.webp", import.meta.url).href`;
+  const at = (n) => `new URL("../pictures/${BOOK ? "book/" : ""}${n}.webp", import.meta.url).href`, url = at(name);
   if (name.startsWith("ground/")) return [`  "${name}": { url: ${url}, w: ${k.w}, h: ${k.h}, foot: [0.5, 1], tall: 1 },`];
   const sheet = kept[sheetOf(name)];
   if (sheet === undefined) return [];
   const mend = MEND[name] ?? {};
   const tall = Math.round((k.cut[3] / sheet.cut[3]) * (mend.by ?? 1) * 1000) / 1000;
   const foot = mend.foot ?? k.foot;
-  return [`  "${name}": { url: ${url}, w: ${k.w}, h: ${k.h}, foot: [${foot.join(", ")}], tall: ${tall} },`];
+  const round = (v) => Math.round(v * 1000) / 1000, pieces = (mend.pins?.pieces ?? []).map((p) => `{ url: ${at(`${name}.${p.name}`)}, pin: [${round(p.pin[0] / mend.pins.wide)}, ${round((p.pin[1] * k.w) / mend.pins.wide / k.h)}]${p.tip === undefined ? "" : `, tip: [${round(p.tip[0] / mend.pins.wide)}, ${round((p.tip[1] * k.w) / mend.pins.wide / k.h)}]`}, share: ${p.share ?? 1} }`);
+  return [`  "${name}": { url: ${url}, w: ${k.w}, h: ${k.h}, foot: [${foot.join(", ")}], tall: ${tall}${existsSync(join(OUT, `${name}.order.webp`)) ? `, order: ${at(`${name}.order`)}` : ""}${existsSync(join(OUT, `${name}.pen.webp`)) ? `, pen: ${at(`${name}.pen`)}` : ""}${pieces.length === 0 ? "" : `, arm: [${pieces.join(", ")}]`} },`];
 });
-writeFileSync(TABLE, `// Made by tools/figures.mjs from the painter's pictures; mended by hand in tools/mend.json. Do not edit.
+if (BOOK) writeFileSync(TABLE, `// Made by tools/figures.mjs --book from the painter's pictures; mended by hand in tools/mend.json. Do not edit.
+
+import type { Pic } from "./pictures.ts";
+
+/** The bestiary's figures, by the names the painted ones have (pictures.ts). */
+export const LEAVES: Readonly<Record<string, Pic>> = {
+${rows.join("\n")}
+};
+`);
+else writeFileSync(TABLE, `// Made by tools/figures.mjs from the painter's pictures; mended by hand in tools/mend.json. Do not edit.
 
 /** A picture cut to its outline: its size in px, where it stands (shares of its width and height), and its height against its figure's at rest. */
-export type Pic = { readonly url: string; readonly w: number; readonly h: number; readonly foot: readonly [number, number]; readonly tall: number };
+export type Pic = {
+  readonly url: string; readonly w: number; readonly h: number; readonly foot: readonly [number, number]; readonly tall: number;
+  /** In what order she is painted, plate by plate, and her drawing in pen (tools/figures.mjs, ordered and penned). */
+  readonly order?: string; readonly pen?: string;
+  /** What of it turns on a pin, over the rest in this order: a picture as large as the whole, where the pin goes through it, where it strikes, and how much of the turn it makes. */
+  readonly arm?: readonly { readonly url: string; readonly pin: readonly [number, number]; readonly tip?: readonly [number, number]; readonly share: number }[];
+};
 
 export const PICTURES: Readonly<Record<string, Pic>> = {
 ${rows.join("\n")}

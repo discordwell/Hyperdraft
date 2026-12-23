@@ -2,13 +2,18 @@
 // as its picture on a mesh fine enough to bend. One frame is the shadows into a small mask, the ground once over the page
 // with that mask laid on it, one mesh a figure, and one batch of small shapes. Nothing is made anew from frame to frame.
 
+import { MANNER } from "../book/manner.ts";
+import { BOOK } from "./bestiary.ts";
 import type { Burst, Ink, Sink } from "./bits.ts";
 import { lay } from "./bits.ts";
-import type { Look, Seen } from "./company.ts";
+import type { Look, Made, Seen } from "./company.ts";
 import { PICTURES } from "./pictures.ts";
 import { standIn } from "./outline.ts";
 
 const COLS = 18, ROWS = 26;
+/** How much larger than its picture a leaf's figure is drawn; and one that is finished, and whole. */
+const PAD = 0.08;
+const WHOLE: Made = { done: 1, drawn: 1, scraped: 0, lag: [0, 0], cracked: false, numb: false, leaking: false, dice: 0 };
 /** The light: from the upper left and a little before, so a shadow falls right, and slightly back. */
 const FALLS = { right: 0.62, back: 0.17 };
 
@@ -18,16 +23,23 @@ layout(location=0) in vec2 corner;
 uniform vec2 uPage; uniform vec4 uTable; uniform vec3 uPunch;
 uniform vec4 uPlace; uniform vec4 uPic;
 uniform vec4 uMove; uniform vec4 uTurn; uniform vec4 uFront; uniform vec4 uMore;
-uniform float uSmear; uniform bool uShade; uniform vec2 uFalls; uniform vec4 uWing;
+uniform float uSmear; uniform bool uShade; uniform vec2 uFalls; uniform vec4 uWing; uniform vec4 uPin; uniform float uPad;
 out vec2 vUv; out float vUp; out vec2 vBody;
 float bump(float x, float c, float w) { float q = (x - c) / w; return exp(-q * q); }
 void main() {
   // Wings that beat go above the picture's own edge: its sheet is taken higher.
   vec2 at = vec2(corner.x, uWing.z > 0.0 ? corner.y * 1.3 - 0.3 : corner.y);
+  // A leaf's figure is drawn a little larger than its picture: the line can lag past the colour's edge.
+  at += (at - 0.5) * uPad;
   // uPlace: feet x, feet y, height of the figure at rest px, face. uPic: width (under 0 for one turned round) and height against it, foot x and y.
   float H = uPlace.z, face = uPlace.w;
   float fx = (at.x - uPic.z) * uPic.x * face, up = (uPic.w - at.y) * uPic.y;
   vUv = at; vBody = vec2(fx, up);
+  // A limb on its pin: where that goes through it, how far it is turned (up and forward), and how much larger it is drawn.
+  if (uPin.w > 0.0) {
+    vec2 arm = (vec2(fx, up) - uPin.xy) * uPin.w; float ac = cos(uPin.z), as = sin(uPin.z);
+    fx = uPin.x + arm.x * ac - arm.y * as; up = uPin.y + arm.x * as + arm.y * ac;
+  }
   float lean = uTurn.x, bend = uTurn.y, rot = uTurn.z, about = uTurn.w;
   float reach = uFront.x, rear = uFront.y, breath = uFront.z, shake = uFront.w;
   float swing = uMore.x, sink = uMore.y, time = uMore.z, hover = uMore.w;
@@ -119,6 +131,124 @@ void main() {
   o = c * uTone.z;
 }`;
 
+/**
+ * A figure of the bestiary (book/manner.ts): flat colour in one dark contour. How much of her is finished is how much of it
+ * she has: from the feet up the colour is laid, and a little under that its contour drawn; above, she is the lead point's drawing on vellum.
+ */
+const TEMPERA = `#version 300 es
+precision highp float;
+in vec2 vUv; in float vUp; in vec2 vBody;
+uniform sampler2D uTex; uniform sampler2D uOrder; uniform bool uOrdered;
+// uDone: how much of it is painted; how far its scraping off the leaf has come (1 the colour, 2 the drawing too); its own dice; the time.
+// uDrawn: how much has its contour. uFell: the paint that has just come off, from how much to how much, and how far it has crumbled.
+uniform vec4 uDone; uniform float uDrawn; uniform vec3 uFell;
+// Where there is no paint one sees the leaf: its vellum and its ruled lines, where the page has them (uLeaf: the stage's corner in the buffer, the buffer's px for one of the page's, its height; uRule: the first ruled line under the miniature), and on them her drawing.
+uniform sampler2D uVellum; uniform sampler2D uPen; uniform bool uPenned; uniform vec4 uLeaf; uniform vec2 uRule; uniform bool uSketch; uniform vec2 uLag; uniform vec4 uTone; uniform vec2 uSize; uniform vec3 uRing;
+// Cracked, numb, leaking.
+uniform vec3 uState;
+out vec4 o;
+const vec3 INK = vec3(0.36, 0.215, 0.125), LINE = vec3(0.17, 0.11, 0.075), RULE = vec3(0.541, 0.435, 0.314);
+float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7)) + uDone.z) * 43758.5453); }
+float noise(vec2 p) {
+  vec2 i = floor(p), f = p - i; f = f * f * (3.0 - 2.0 * f);
+  return mix(mix(hash(i), hash(i + vec2(1.0, 0.0)), f.x), mix(hash(i + vec2(0.0, 1.0)), hash(i + 1.0), f.x), f.y);
+}
+vec4 at(vec2 q) { return q.x < 0.0 || q.y < 0.0 || q.x > 1.0 || q.y > 1.0 ? vec4(0.0) : texture(uTex, q); }
+float light(vec4 c) { vec3 v = c.rgb / max(c.a, 0.01); return 0.65 * max(v.r, max(v.g, v.b)) + 0.35 * dot(v, vec3(0.3, 0.59, 0.11)); }
+/** How much of the contour's black there is. */
+float inked(vec4 c) { return c.a * smoothstep(0.27, 0.18, light(c)); }
+vec3 leaf() {
+  vec2 p = (vec2(gl_FragCoord.x, uLeaf.w - gl_FragCoord.y) - uLeaf.xy) / uLeaf.z;
+  vec3 c = texture(uVellum, p / uRule.y).rgb;
+  float y = mod(p.y - uRule.x, 26.0), line = step(25.0, y);
+  // The two lines that bound the text run up the leaf beside her.
+  line = max(line, step(abs(p.x - 256.5), 0.5) + step(abs(p.x - 260.5), 0.5));
+  c = mix(c, RULE, 0.3 * line);
+  // Pricked by a compass where it was measured.
+  float prick = length(p - vec2(256.0, uRule.x - 26.0 * 9.0));
+  return mix(c, LINE, 0.7 * smoothstep(1.7, 0.9, prick));
+}
+/** The pen's line at a point of her: thin and sure, and here and there drawn a second time, where an arm was put right. */
+float pen(vec2 q) {
+  if (uPenned) {
+    float once = 1.0 - texture(uPen, q).r, twice = 1.0 - texture(uPen, q + vec2(0.011, -0.006)).r;
+    return max(once * (0.72 + 0.28 * noise(vBody * 14.0)), twice * 0.42 * smoothstep(0.6, 0.72, noise(vBody * 3.4 + 4.0)));
+  }
+  vec4 c = at(q); vec2 r = vec2(0.0035) / uSize;
+  return min(min(inked(c), inked(at(q + r))), min(inked(at(q - r)), inked(at(q + vec2(r.x, -r.y)))));
+}
+/** The colour as it was before the contour went on: under a line, the deepest of what lies beside it. */
+vec3 plain(vec4 c) {
+  vec3 best = c.rgb / max(c.a, 0.01); float v = 9.0;
+  for (int i = 0; i < 12; i++) {
+    float a = float(i) * 1.0472, r = i < 6 ? 0.009 : 0.016; vec4 n = at(vUv + vec2(cos(a) / uSize.x, sin(a) / uSize.y) * r); float l = light(n);
+    if (n.a > 0.95 && l > 0.36 && l < v) { v = l; best = n.rgb / n.a; }
+  }
+  return best;
+}
+/** A knife's strokes over it, one beside another, to and fro: 1 where they have been, all of it at k = 1. */
+float scraped(float k) {
+  if (k <= 0.0) return 0.0;
+  if (k >= 1.0) return 1.0;
+  vec2 p = vec2(vBody.x * 0.83 + (vBody.y - 0.45) * 0.56, (vBody.y - 0.45) * 0.83 - vBody.x * 0.56);
+  float band = p.y / 0.13 + 0.25 * (noise(vec2(p.x * 7.0, 3.0)) - 0.5), n = floor(band);
+  float goes = clamp(k * 1.7 - 0.7 * hash(vec2(n, 5.0)), 0.0, 1.0), side = mod(n, 2.0) * 2.0 - 1.0;
+  return step(p.x * side + 0.08 * (noise(vec2(p.x * 3.0, band * 9.0)) - 0.5), mix(-1.3, 1.3, goes));
+}
+void main() {
+  if (vUp < 0.0 && uTone.w > 0.5) discard;
+  if (uRing.z > 0.5) {
+    float e = length(vec2(vBody.x * 1.25, (vBody.y - uRing.y) * 0.95)) - uRing.x;
+    if (uRing.z < 1.5 ? e > 0.0 : e < 0.0) discard;
+  }
+  vec4 c = at(vUv);
+  float lag = dot(uLag, uLag) > 0.0 ? inked(at(vUv + uLag)) : 0.0;
+  float a = max(c.a, lag);
+  if (a < 0.004) discard;
+  vec3 full = c.rgb / max(c.a, 0.01);
+  float line = inked(c), px = fwidth(vBody.y);
+  // Plate by plate from below, each laid on from its own foot up, and the last one as far as the brush has come: ragged.
+  vec3 order = uOrdered ? texture(uOrder, vUv).rgb : vec3(vBody.y / uSize.y, vBody.y / uSize.y, 0.2);
+  float first = order.g - order.b * 0.25, soft = clamp(fwidth(order.r), 0.0005, 0.006);
+  vec2 along = vec2(vBody.x * 0.9 + vBody.y * 0.44, vBody.y * 0.9 - vBody.x * 0.44);
+  float ragged = order.b * 0.25 * (0.42 * (noise(along * vec2(9.0, 46.0)) - 0.5) + 0.2 * (noise(along * vec2(30.0, 150.0)) - 0.5));
+  if (uSketch) { o = vec4(mix(leaf(), INK, pen(vUv)), 1.0) * c.a * uTone.z; return; }
+  float laid = uDone.x >= 0.995 || order.g <= uDone.x + 0.004 ? 1.0 : first >= uDone.x - 0.002 ? 0.0 : smoothstep(-soft, soft, uDone.x - order.r + ragged);
+  float drawn = uDrawn >= 0.995 || order.g <= uDrawn + 0.004 ? 1.0 : 0.0;
+  if (uFell.y > uFell.x) {
+    // What has come off her: the plates that had their colour a moment ago, crumbling as they fall.
+    if (c.a < 0.1 || order.g <= uFell.x + 0.004 || order.r > uFell.y || noise(vBody * 26.0) * 0.75 + noise(vBody * 9.0) * 0.35 < uFell.z * 1.15) discard;
+    o = vec4(full, 1.0);
+    return;
+  }
+  // Struck, it jumps as one piece, and its contour comes after it.
+  if (line > 0.02 && (lag > 0.0 || uLag != vec2(0.0) || drawn < 1.0)) full = mix(plain(c), full, uLag == vec2(0.0) ? drawn : 0.0);
+  vec3 skin = leaf(), draft = mix(skin, INK, pen(vUv) * (1.0 - 0.45 * step(0.001, uDone.y)));
+  float n = uState.y * smoothstep(0.3, 0.4, vBody.x / uSize.x + (noise(vBody * 20.0) - 0.5) * 0.1);
+  full = mix(full, vec3(dot(full, vec3(0.32, 0.5, 0.18))) * 1.05 + 0.03, n * 0.92);
+  if (uState.x > 0.0) {
+    // The paint has cracked: a net of thin lines with the vellum in them, closer in some places than in others.
+    vec2 p = vBody * 11.0, i = floor(p), f = p - i; float d1 = 9.0, d2 = 9.0;
+    for (int y = -1; y <= 1; y++) for (int x = -1; x <= 1; x++) { vec2 g = vec2(float(x), float(y)); float d = length(g + 0.85 * vec2(hash(i + g), hash(i + g + 31.0)) - f); if (d < d1) { d2 = d1; d1 = d; } else if (d < d2) d2 = d; }
+    float wide = 0.02 + 0.075 * smoothstep(0.42, 0.75, noise(vBody * 4.0 + 9.0));
+    full = mix(full, skin, smoothstep(wide, wide * 0.5, d2 - d1));
+  }
+  if (uState.z > 0.0) {
+    // It runs from it, and dries.
+    for (int j = 0; j < 4; j++) {
+      float f = float(j), x = (hash(vec2(f, 2.0)) - 0.5) * 0.9 * uSize.x, top = uSize.y * (0.72 - 0.13 * f), k = fract(uDone.w / 2600.0 + hash(vec2(f, 4.0))), low = top - 0.3 * uSize.y * smoothstep(0.0, 0.8, k);
+      float w = 0.008 + 0.004 * hash(vec2(f, 6.0)), here = abs(vBody.x - x - 0.006 * sin(vBody.y * 40.0));
+      float run = step(low, vBody.y) * step(vBody.y, top) * smoothstep(w + px, w, here), drop = smoothstep(0.017 + px, 0.017, length((vBody - vec2(x, low)) * vec2(1.0, 0.8)));
+      full = mix(full, vec3(0.36, 0.47, 0.16), max(run, drop) * (1.0 - smoothstep(0.86, 1.0, k)));
+    }
+  }
+  full *= mix(1.0, 0.9, uTone.y);
+  vec3 col = mix(draft, full, laid * (1.0 - scraped(uDone.y)));
+  col = mix(col, LINE, lag * laid);
+  a *= uTone.z * (1.0 - scraped(uDone.y - 1.0));
+  o = vec4(col * a, a);
+}`;
+
 const SHADE = `#version 300 es
 precision mediump float;
 in vec2 vUv; in float vUp; in vec2 vBody;
@@ -174,8 +304,8 @@ const BITS_MOST = 6000;
 
 export type Ground = { readonly pic: string; readonly x: number; readonly y: number; readonly w: number; readonly h: number };
 export type Painter = {
-  /** The page's size in design px, and the buffer's pixels for each of them. */
-  size(w: number, h: number, per: number): void;
+  /** The page's size in design px, and the buffer's pixels for each of them; of a leaf besides how much of it is above the stage, and its first ruled line under the miniature. */
+  size(w: number, h: number, per: number, head?: number, ruled?: number): void;
   draw(seen: Seen, ground: Ground, t: number): void;
   /** Have a picture ready before it is asked for. */
   want(pic: string): void;
@@ -187,9 +317,9 @@ export type Painter = {
 };
 
 export function painter(canvas: HTMLCanvasElement, again: () => void): Painter {
-  const gl = canvas.getContext("webgl2", { alpha: false, antialias: false, premultipliedAlpha: true, powerPreference: "high-performance" });
+  const gl = canvas.getContext("webgl2", { alpha: BOOK, antialias: false, premultipliedAlpha: true, powerPreference: "high-performance" });
   if (gl === null) throw new Error("no WebGL2");
-  let page = { w: 1, h: 1 }, per = 1, dead = false;
+  let page = { w: 1, h: 1, head: 0, ruled: 0 }, per = 1, dead = false;
   const texes = new Map<string, Tex>();
   const waits = new Set<Promise<void>>();
   let count = { draws: 0, triangles: 0, pixels: 0 };
@@ -212,7 +342,7 @@ export function painter(canvas: HTMLCanvasElement, again: () => void): Painter {
 
   function build() {
     const g = gl!;
-    const figure = program(BEND, FIGURE), shade = program(BEND, SHADE), floor = program(FLOOR_V, FLOOR), bit = program(BIT_V, BIT);
+    const figure = program(BEND, BOOK ? TEMPERA : FIGURE), shade = program(BEND, SHADE), floor = program(FLOOR_V, FLOOR), bit = program(BIT_V, BIT);
     const grid = g.createVertexArray()!;
     g.bindVertexArray(grid);
     const pts = new Float32Array((COLS + 1) * (ROWS + 1) * 2), idx = new Uint16Array(COLS * ROWS * 6);
@@ -268,17 +398,19 @@ export function painter(canvas: HTMLCanvasElement, again: () => void): Painter {
     if (had !== undefined) return had;
     const tex: Tex = { t: gl!.createTexture()!, ready: false };
     texes.set(pic, tex);
-    const def = PICTURES[pic];
-    if (def === undefined) {
+    // `<name>#<n>`: the nth of what turns on a pin; `<name>#order`: in what order it is painted.
+    const [name, part] = pic.split("#") as [string, string?], whole = PICTURES[name], url = pic === "leaf" ? MANNER.book?.vellum.url : part === undefined ? whole?.url : part === "order" ? whole?.order : part === "pen" ? whole?.pen : whole?.arm?.[Number(part)]?.url;
+    if (url === undefined) {
       if (!pic.startsWith("ground/")) upload(tex, standIn(pic).canvas);
       return tex;
     }
     const img = new Image();
     img.decoding = "async";
-    img.src = def.url;
+    img.src = url;
     const wait: Promise<void> = img.decode().then(() => {
       if (dead || texes.get(pic) !== tex || gl!.isContextLost()) return;
       upload(tex, img);
+      if (pic === "leaf") for (const k of [gl!.TEXTURE_WRAP_S, gl!.TEXTURE_WRAP_T]) gl!.texParameteri(gl!.TEXTURE_2D, k, gl!.REPEAT);
       again();
     }).catch(() => undefined).finally(() => waits.delete(wait));
     waits.add(wait);
@@ -286,13 +418,13 @@ export function painter(canvas: HTMLCanvasElement, again: () => void): Painter {
   }
 
   // The browser gives its graphics back empty: everything is made again.
-  const restored = (): void => { texes.clear(); kit = build(); size(page.w, page.h, per); };
+  const restored = (): void => { texes.clear(); kit = build(); size(page.w, page.h, per, page.head, page.ruled); };
   const lost = (e: Event): void => e.preventDefault();
   canvas.addEventListener("webglcontextlost", lost);
   canvas.addEventListener("webglcontextrestored", restored);
 
-  function size(w: number, h: number, p: number): void {
-    page = { w, h };
+  function size(w: number, h: number, p: number, head = 0, ruled = 0): void {
+    page = { w, h, head, ruled };
     per = p;
     const bw = Math.max(2, Math.round(w * p)), bh = Math.max(2, Math.round(h * p));
     if (canvas.width !== bw) canvas.width = bw;
@@ -334,6 +466,32 @@ export function painter(canvas: HTMLCanvasElement, again: () => void): Painter {
     gl!.uniform4f(p.u("uTable"), seen.shove.x, seen.shove.y, 0, 0);
     gl!.uniform3f(p.u("uPunch"), seen.shove.cx, seen.shove.cy, seen.shove.near);
   }
+  /** What a leaf's figure has besides: how far it is finished, and what has been done to its paint. */
+  function made(l: Look, t: number): void {
+    const g = gl!, p = kit.figure, def = PICTURES[l.pic] ?? standIn(l.pic), m = l.made ?? WHOLE, wide = (def.tall * def.w) / def.h, way = l.turned === true ? -l.face : l.face;
+    const order = PICTURES[l.pic]?.order === undefined ? null : textured(`${l.pic}#order`), pen = PICTURES[l.pic]?.pen === undefined ? null : textured(`${l.pic}#pen`), skin = textured("leaf");
+    g.uniform4f(p.u("uDone"), m.done, m.scraped, m.dice, t % 100000);
+    g.uniform1f(p.u("uDrawn"), m.drawn);
+    g.uniform3f(p.u("uFell"), m.fell?.[0] ?? 0, m.fell?.[1] ?? 0, m.fell?.[2] ?? 0);
+    g.uniform1i(p.u("uOrder"), 1);
+    g.uniform1i(p.u("uOrdered"), order?.ready === true ? 1 : 0);
+    g.activeTexture(g.TEXTURE1);
+    g.bindTexture(g.TEXTURE_2D, order?.t ?? null);
+    g.uniform1i(p.u("uPen"), 2);
+    g.uniform1i(p.u("uPenned"), pen?.ready === true ? 1 : 0);
+    g.uniform1i(p.u("uSketch"), l.pic.startsWith("hero/soft") ? 1 : 0);
+    g.activeTexture(g.TEXTURE2);
+    g.bindTexture(g.TEXTURE_2D, pen?.t ?? null);
+    g.uniform1i(p.u("uVellum"), 3);
+    g.activeTexture(g.TEXTURE3);
+    g.bindTexture(g.TEXTURE_2D, skin.t);
+    g.uniform4f(p.u("uLeaf"), 0, page.head * per, per, canvas.height);
+    g.uniform2f(p.u("uRule"), page.ruled, MANNER.book?.vellum.px ?? 1024);
+    g.activeTexture(g.TEXTURE0);
+    g.uniform2f(p.u("uLag"), (m.lag[0] * way) / wide, -m.lag[1] / def.tall);
+    g.uniform2f(p.u("uSize"), wide, def.tall);
+    g.uniform3f(p.u("uState"), m.cracked ? 1 : 0, m.numb ? 1 : 0, m.leaking ? 1 : 0);
+  }
   function mesh(p: Program, l: Look, t: number): void {
     const g = gl!, def = PICTURES[l.pic] ?? standIn(l.pic), s = l.s, high = def.tall, wide = (def.tall * def.w) / def.h;
     g.uniform4f(p.u("uPlace"), l.x, l.y, l.tall, l.face);
@@ -344,7 +502,9 @@ export function painter(canvas: HTMLCanvasElement, again: () => void): Painter {
     g.uniform4f(p.u("uMore"), l.swing, s.sink, t % 100000, l.hover ?? 0);
     const w = l.wings;
     g.uniform4f(p.u("uWing"), w?.hung[0] ?? 0, w?.hung[1] ?? 0, w === undefined ? 0 : 1, Math.floor(t / 34) % 2 === 0 ? 1 : -1);
-    g.uniform1f(p.u("uSmear"), l.smear);
+    g.uniform1f(p.u("uSmear"), BOOK ? 0 : l.smear);
+    g.uniform1f(p.u("uPad"), BOOK ? PAD : 0);
+    g.uniform4f(p.u("uPin"), 0, 0, 0, 0);
     g.drawElements(g.TRIANGLES, COLS * ROWS * 6, g.UNSIGNED_SHORT, 0);
     count.draws += 1;
     count.triangles += COLS * ROWS * 2;
@@ -379,6 +539,19 @@ export function painter(canvas: HTMLCanvasElement, again: () => void): Painter {
     if (g.isContextLost()) return;
     count = { draws: 0, triangles: 0, pixels: 0 };
     g.activeTexture(g.TEXTURE0);
+    if (BOOK) {
+      g.viewport(0, 0, canvas.width, canvas.height);
+      g.clearColor(0, 0, 0, 0);
+      g.clear(g.COLOR_BUFFER_BIT);
+      g.blendFunc(g.ONE, g.ONE_MINUS_SRC_ALPHA);
+    } else laid(seen, ground, t);
+    lies(seen, t, true);
+    everybody(seen, t);
+  }
+
+  /** The painted ground, and on it the shadow of everybody. */
+  function laid(seen: Seen, ground: Ground, t: number): void {
+    const g = gl!;
     // The shadows, each the darkest there and no darker for two.
     g.bindFramebuffer(g.FRAMEBUFFER, kit.maskTo);
     g.viewport(0, 0, kit.maskW, kit.maskH);
@@ -421,8 +594,11 @@ export function painter(canvas: HTMLCanvasElement, again: () => void): Painter {
     count.draws += 1;
     count.triangles += 2;
     count.pixels += canvas.width * canvas.height;
-    lies(seen, t, true);
-    // Everybody, from the back.
+  }
+
+  function everybody(seen: Seen, t: number): void {
+    const g = gl!;
+    // From the back.
     g.useProgram(kit.figure.p);
     table(kit.figure, seen);
     g.uniform1i(kit.figure.u("uTex"), 0);
@@ -439,7 +615,17 @@ export function painter(canvas: HTMLCanvasElement, again: () => void): Painter {
       g.uniform1f(kit.figure.u("uWorn"), l.worn ?? 0);
       if (l.wings !== undefined) g.uniform4f(kit.figure.u("uEdge"), ...l.wings.low);
       g.uniform1f(kit.figure.u("uWide"), (def.tall * def.w * l.tall) / def.h);
+      if (BOOK) made(l, t);
       mesh(kit.figure, l, t);
+      // Over it whatever turns on a pin, each with its share of the turn.
+      for (const [i, a] of (PICTURES[l.pic]?.arm ?? []).entries()) {
+        const limb = textured(`${l.pic}#${i}`), wide = (def.tall * def.w) / def.h;
+        if (!limb.ready) continue;
+        g.bindTexture(g.TEXTURE_2D, limb.t);
+        g.uniform4f(kit.figure.u("uPin"), (a.pin[0] - def.foot[0]) * wide * (l.turned === true ? -l.face : l.face), (def.foot[1] - a.pin[1]) * def.tall, (l.arm?.turn ?? 0) * a.share, 1 + ((l.arm?.large ?? 1) - 1) * a.share);
+        g.drawElements(g.TRIANGLES, COLS * ROWS * 6, g.UNSIGNED_SHORT, 0);
+        count.draws += 1;
+      }
     }
     lies(seen, t, false);
     g.bindVertexArray(null);
