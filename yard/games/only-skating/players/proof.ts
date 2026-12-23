@@ -242,10 +242,10 @@ function goesNext(state: GameState, legal: readonly LegalAction[], may: (after: 
   return best;
 }
 
-/** The ways her turn could end now, best first by what each takes off the fight against what it costs her: all that is left of the fight is worth `WHOLE` health, and one that wins it is worth more than any other. */
+/** The ways her turn could end now, best first by what each takes off the fight against what it costs her: all that is left of the fight is worth `WHOLE` health, and one that wins it is worth more than any other. `all`: on every foe, not only the one it takes most from. */
 type End = { readonly key: ActionKey; readonly worth: number; readonly lost: number; readonly wins: boolean };
 const WHOLE = 60;
-function bestEnd(state: GameState): End | null {
+function bestEnd(state: GameState, all: boolean): End | null {
   const line = lineView(observe(game, state));
   if (line === null) return null;
   const left = leftOf(state);
@@ -259,12 +259,13 @@ function bestEnd(state: GameState): End | null {
   for (const l of line.lands) if (l.landing.endsFight) return { key: actionKey({ t: "endTurn", payload: `land:${l.foe}` }), worth: 1000, lost: 0, wins: true };
   // A line ridden on is there to be landed next turn, and may be broken by then.
   tries("ride", Math.max(0, ...line.lands.map((l) => l.landing.takes)) / 2, false);
-  for (const l of line.lands) tries(`land:${l.foe}`, l.landing.takes, false);
+  const most = [...line.lands].sort((a, b) => b.landing.takes - a.landing.takes);
+  for (const l of all ? most : most.slice(0, 1)) tries(`land:${l.foe}`, l.landing.takes, false);
   return best;
 }
 
 /** How often in a turn the `free` player looks ahead again, where a draw was not what it had reckoned with. */
-const LOOKS = 6;
+const LOOKS = 3;
 /**
  * A person with a deck of free cards: every trick that costs no energy and no health, and takes nothing off what the line
  * would deal, is done first, drawing as it goes; but the turn is ended where it stands best, which a place that asks for six
@@ -296,7 +297,7 @@ class FreeBot implements Bot {
   decide(obs: Observation, model: PublicModel): Decision {
     const state = model.sample(0);
     if (state.screen.screen !== "encounter" || state.screen.enc.pending !== null) return this.inner.decide(obs, model);
-    const now = bestEnd(state);
+    const now = bestEnd(state, true);
     if (now === null) return this.inner.decide(obs, model);
     if (now.wins) return { key: now.key, steps: 0, search: null };
     if (state.screen.enc.turn !== this.turn) (this.turn = state.screen.enc.turn), (this.looks = 0), (this.hand = "");
@@ -305,7 +306,7 @@ class FreeBot implements Bot {
     if (handOf(state) !== this.hand && this.looks < LOOKS) {
       this.looks += 1;
       this.aim = now.worth;
-      for (let on: Next | null = next; on !== null; on = this.free(on.state)) this.aim = Math.max(this.aim, bestEnd(on.state)?.worth ?? this.aim);
+      for (let on: Next | null = next; on !== null; on = this.free(on.state)) this.aim = Math.max(this.aim, bestEnd(on.state, false)?.worth ?? this.aim);
     }
     if (now.worth >= this.aim - 0.5) return now.lost > 0 ? this.inner.decide(obs, model) : { key: now.key, steps: 0, search: null };
     this.hand = handOf(next.state);
@@ -389,7 +390,7 @@ export const lapsOf = (laps: readonly Lap[]): string =>
 /** A fight lost is worse than any that goes on (rows.ts `LIVES`), told to each player of last-park.ts. */
 const LIVES = "--eval loss=-100000";
 /** The careful player with a narrow search, for what `free` leaves her. */
-const QUICKER = [...playerFlags("reference"), "--beam 4 --distinct 1 --samples 1 --max-nodes 40 --max-steps 500", LIVES].join(" ");
+const QUICKER = [...playerFlags("reference"), "--beam 3 --distinct 1 --samples 0 --max-nodes 16 --max-steps 120", LIVES].join(" ");
 export const playerNamed = (name: string): Bot => (name === "free" ? new FreeBot(playerBy(QUICKER)) : playerBy(name === "strongest" ? [...playerFlags("lookahead"), LIVES].join(" ") : name));
 
 type Job = { readonly fight?: { readonly deck: Deck; readonly key: string; readonly shuffle: number; readonly label: string }; readonly loop?: { readonly deck: Deck; readonly key: string }; readonly run?: { readonly seed: number; readonly doors: boolean } };
