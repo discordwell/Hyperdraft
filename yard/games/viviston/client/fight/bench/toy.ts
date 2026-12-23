@@ -28,6 +28,8 @@ export const toy: Rules & { start: typeof R.start; legal(f: Fight): string[]; st
   changes: () => false, tosses: () => false, forHand: () => false,
   who: (kind) => R.FOES?.[kind]?.name ?? kind,
   notice: () => null,
+  signs: () => ({ icons: [], words: null }),
+  means: () => "",
   best: () => null,
   arm: () => null,
   pays: () => 1,
