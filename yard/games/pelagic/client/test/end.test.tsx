@@ -10,6 +10,7 @@ import { payloadText } from "../../mechanics/types.ts";
 import { Water } from "../../test/helpers/water.ts";
 import { cues } from "../beats.tsx";
 import { boardOf } from "../board/board.ts";
+import { figureOfActor } from "../board/draw.ts";
 import { measureOf } from "../board/measure.ts";
 import { Scene } from "../board/scene.ts";
 import { engine } from "../engine.tsx";
@@ -67,5 +68,19 @@ describe("a beaten hunter", () => {
     const blow = all.filter(({ b, at: t }) => b.beat === "own" && b.move === "land" && t <= falls[0]!.at).at(-1)!;
     expect(falls[0]!.at - blow.at).toBeLessThanOrEqual(1);
     expect(all.filter(({ b, at: t }) => t > falls[0]!.at && b.beat === "defeat")).toEqual([]);
+  });
+});
+
+describe("one that will die", () => {
+  it("has its cross where its body has the eye now, and one that will live asks for none", () => {
+    const m = modelOf(hunted("boss-1", ["rockfish"]));
+    const b = boardOf(m)!;
+    const s = new Scene(b, measureOf(layoutFor(m, DESK)!.stage, false), new Map());
+    s.settle();
+    const him = s.actor(b.hunter!.fig)!;
+    him.dead = 0;
+    expect(figureOfActor(him, s).eye).toBeUndefined();
+    him.dead = 1;
+    expect(figureOfActor(him, s).eye).toBe(true);
   });
 });
