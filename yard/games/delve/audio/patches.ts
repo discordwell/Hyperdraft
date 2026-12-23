@@ -169,9 +169,12 @@ export const PATCHES: { readonly [K in DelveSound]: Patch } = {
     ]);
     s.burst({ at: 0, dur: 0.015, type: "bandpass", freq: 900, q: 1.2, attack: 0.0005, peak: 0.6 });
   }),
-  "fire.stone": fx(130, -5, (s) => {
-    knock(s, 0, 820, 0.04);
-    s.burst({ at: 0, dur: 0.008, type: "bandpass", freq: 3600, q: 1.2, attack: 0.0004, peak: 0.7 });
+  // Under the clack is the block's own weight (2026-12-23): the clack alone was a tick of 12 ms, softer than a card drawn,
+  // and it is the sound of the Work.
+  "fire.stone": fx(200, -5, (s) => {
+    knock(s, 0, 820, 0.05, 0.55);
+    knock(s, 0.002, 262, 0.13);
+    s.burst({ at: 0, dur: 0.008, type: "bandpass", freq: 3600, q: 1.2, attack: 0.0004, peak: 0.45 });
   }),
   "fire.metal": fx(420, -6, (s) => iron(s, 0, 820, 0.34)),
   // A thing stands on the course: set down, then settling, a few crumbs.
