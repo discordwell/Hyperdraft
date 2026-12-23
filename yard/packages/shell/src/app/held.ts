@@ -16,9 +16,12 @@ export const lived = (ms: number): number => (since === null ? ms : Math.min(ms,
 /** Whether a menu holds the page: a press or Space is the menu's then, and hurries no replay on that stands under it. */
 export const pageHeld = (): boolean => since !== null;
 
-/** What moves by itself in a document: all but what is in `menu`. */
-const movingUnder = (menu: Element): readonly Animation[] =>
-  document.getAnimations().filter((a) => a.playState === "running" && !menu.contains((a.effect as KeyframeEffect | null)?.target ?? null));
+/** What moves by itself in a document: all but what is in `menu`, and but a page's turn, whose picture would lie over the menu for as long as it is open and take its presses. */
+export const movingUnder = (menu: Element): readonly Animation[] =>
+  document.getAnimations().filter((a) => {
+    const e = a.effect as KeyframeEffect | null;
+    return a.playState === "running" && e?.pseudoElement?.startsWith("::view-transition") !== true && !menu.contains(e?.target ?? null);
+  });
 
 /**
  * Holds the page still under `menu`, which goes on moving, until what this returns is called. A page whose clock a test

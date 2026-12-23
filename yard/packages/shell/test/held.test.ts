@@ -1,7 +1,7 @@
 // The page held still under a menu laid over the whole of it (app/held.ts).
 
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
-import { holdPage, lived } from "../src/app/held.ts";
+import { holdPage, lived, movingUnder } from "../src/app/held.ts";
 import { routeKey } from "../src/app/keys.ts";
 import { BrowserClock, ManualClock } from "../src/stage/clock.ts";
 import { testStore } from "./helpers.ts";
@@ -58,4 +58,15 @@ it("gives a press and Space to the menu while a foe's replay stands under it, an
   expect(space.preventDefault).not.toHaveBeenCalled();
   go();
   expect([store.interceptsInput(), routeKey(store, space)]).toEqual([true, true]);
+});
+
+it("lets a page's turn end under the menu, whose picture would lie over it and take its presses", () => {
+  const [html, sign] = [{}, {}], a = (target: object, pseudoElement: string | null = null) => ({ playState: "running", effect: { target, pseudoElement } });
+  const [turn, dust, own] = [a(html, "::view-transition-old(root)"), a(html, "::before"), a(sign)];
+  vi.stubGlobal("document", { getAnimations: () => [turn, dust, own] });
+  try {
+    expect(movingUnder({ contains: (x: unknown) => x === sign } as unknown as Element)).toEqual([dust]);
+  } finally {
+    vi.unstubAllGlobals();
+  }
 });
