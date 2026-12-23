@@ -22,7 +22,7 @@ const S = 50, UP = 21, PITCH = 0.9, TAU = Math.PI * 2
 const LATE = 1.0, AFTER = 0.8 // how many seconds after her the picture begins to come round, and how long after her it is there
 const HULL = [[-3.6, 1.6, 0], [3.7, 1.2, 0], [-3.6, -1.2, 1], [-2.4, -1, 2.1], [2.6, -1.2, 1], [3.6, -0.6, 1.6]] // how far she reaches, in cells: ahead, to starboard and up; both ships
 /** How each of hers goes when it is sent: seconds before it is under way and seconds for a space. What is small flashes, what is heavy crawls. */
-const WEIGHT = { fighters: [0.12, 0.05], lead: [0.12, 0.05], drones: [0.14, 0.06], guard: [0.16, 0.07], bombers: [0.24, 0.1], boarding: [0.26, 0.13], corvette: [0.4, 0.2], decoy: [0.4, 0.2], minelayer: [0.42, 0.22], tender: [0.5, 0.28], destroyer: [0.5, 0.3], frigate: [0.65, 0.4], tug: [0.6, 0.42] }
+const WEIGHT = { fighters: [0.12, 0.05], lead: [0.12, 0.05], drones: [0.14, 0.06], guard: [0.16, 0.07], bombers: [0.24, 0.1], boat: [0.26, 0.13], corvette: [0.4, 0.2], decoy: [0.4, 0.2], layer: [0.42, 0.22], tender: [0.5, 0.28], destroyer: [0.5, 0.3], frigate: [0.65, 0.4], tug: [0.6, 0.42] }
 const slowly = (q) => { q = Math.min(1, Math.max(0, q)); return q * q * q * (q * (6 * q - 15) + 10) }
 const wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a)), quickly = (q) => { q = Math.min(1, Math.max(0, q)); return 1 - (1 - q) ** 3 }
 
@@ -123,8 +123,11 @@ export function makeScene(canvas, { kinds = {}, phone = false } = {}) {
   /** Where the middle of the free part of the page looks at, on an open board. */
   const lens = () => { cam.near = eye.far * 0.12; cam.far = eye.far * 6 + 3000; cam.setViewOffset(W, H, (W - box[0] - box[2]) / 2, (H - box[1] - box[3]) / 2, W, H); cam.updateProjectionMatrix() }
   /** The nearest the camera can come, looking down as steeply as it does, so that everything wanted lies in the free part of the page: { far, u, v }. */
+  const frustum = () => ({ k: H / 2 / Math.tan((cam.fov * Math.PI) / 360), n: Math.sin(pitch), c: Math.cos(pitch), wide: box[2] - box[0], deep: box[3] - box[1] })
+  /** Does the picture as it stands hold everything that is wanted? */
+  function holds({ far, u, v }) { const { k, n, c, wide, deep } = frustum(); return wants.every(({ x, z, y, pad }) => { const q = k / (far - (z - v) * c - y * n), X = (x - u) * q, Y = ((z - v) * n - y * c) * q; return X - pad[0] >= -wide / 2 - 2 && X + pad[2] <= wide / 2 + 2 && Y - pad[1] >= -deep / 2 - 2 && Y + pad[3] <= deep / 2 + 2 }) }
   function nearest() {
-    const k = H / 2 / Math.tan((cam.fov * Math.PI) / 360), n = Math.sin(pitch), c = Math.cos(pitch), wide = box[2] - box[0], deep = box[3] - box[1]
+    const { k, n, c, wide, deep } = frustum()
     const at = (far) => { // the middle for this distance, and whether all of it has room
       let u = 0, v = 0, fits = false
       for (let i = 0; i < 8; i++) {
@@ -135,19 +138,20 @@ export function makeScene(canvas, { kinds = {}, phone = false } = {}) {
       }
       return { far, u, v, fits }
     }
-    let lo = 200, hi = 4000; for (let i = 0; i < 24; i++) { const d = (lo + hi) / 2; if (at(d).fits) hi = d; else lo = d }
+    let lo = 200, hi = 9000; for (let i = 0; i < 26; i++) { const d = (lo + hi) / 2; if (at(d).fits) hi = d; else lo = d }
     const { far, u, v } = at(hi); return { far, u, v }
   }
   /** On an open board, what the picture has to hold: the whole of her with her pipes, as she lies at `her`, and cells round her. The camera comes as near as they let it, in s seconds, and never moves while nothing
    *  has changed. places: [{ at, pad }], pad: the room round it for what is written there, in pixels: left, over, right, under. */
-  function hold(her, places, s = 0) {
+  function hold(her, places, s = 0, calm = false) {
     if (!B?.open) return
     const [x, z] = flat(her.at), c = Math.cos(face(her.face)), n = Math.sin(face(her.face))
     wants = [...HULL.map(([a, b, h]) => ({ x: a * S, z: b * S, y: h * S, pad: [6, 4, 6, 4] })), ...places.map(({ at, pad }) => { const [a, b] = flat(at); return { x: (a - x) * c + (b - z) * n, z: (b - z) * c - (a - x) * n, y: 0, pad } })]
-    if (!guest) nears(s)
+    if (guest) return; const now = goes?.to ?? eye; if (calm && s && holds(now) && now.far < nearest().far * (calm === 'thinks' ? 9 : 1.3)) return // calm: it stays where it is as long as everything is in it; 'thinks': and does not come nearer either
+    nears(s, calm ? 1.05 : 1)
   }
-  function nears(s) {
-    const to = nearest(), now = goes?.to ?? eye; if (s && Math.abs(to.far / now.far - 1) < 0.004 && Math.hypot(to.u - now.u, to.v - now.v) < 1) return
+  function nears(s, air = 1) {
+    const to = nearest(); to.far *= air; const now = goes?.to ?? eye; if (s && Math.abs(to.far / now.far - 1) < 0.004 && Math.hypot(to.u - now.u, to.v - now.v) < 1) return
     if (!s) { goes = null; Object.assign(eye, to); lens(); return sky() }
     goes = { from: { far: eye.far, u: eye.u, v: eye.v }, to, t0: clock, t1: clock + s }
   }

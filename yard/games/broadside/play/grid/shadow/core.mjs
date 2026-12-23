@@ -6,17 +6,17 @@
 import { board, long } from '../rules/board.mjs'
 import { CARDS, PARTS, plain } from './cards.mjs'
 import { along, bays, clear, fits, hurt, left, load, run, settled, trail, work } from './ships.mjs'
-import { FOES, breakOff, cellsOf, come, fid, foe, loosen, midOf, moves, settle, sizeOf, spot, theyAim, theyFire, theyGo, tight, trips, wideOf } from './foes.mjs'
+import { FOES, breakOff, cellsOf, come, fid, foe, midOf, moves, settle, sizeOf, spot, theyAim, theyFire, theyGo, tight, trips, wideOf } from './foes.mjs'
 
 export { CARDS, PARTS, plain }
-export { FOES, bodyOf, cellsOf, fid, inWake, lineOf, midOf, settle, sizeOf, throwsIce, trips, wideOf } from './foes.mjs' // who comes at her is there
+export { FOES, bodyOf, cellsOf, fid, inWake, lineOf, midOf, settle, sizeOf, trips, wideOf } from './foes.mjs' // who comes at her is there
 
 export const W = 32, H = 28
 const MIDDLE = [W / 2, H / 2], ROOM = [5, 4] // so far she goes from the middle of the window before it follows
 export const RULES = {
   reach: 4, orders: 3, hand: 5, lights: 12, ahead: 2, full: 2, run: 3, told: 2, // told: so many turns before it comes a foe is seen coming
   seen: true, // when the wheel answers at once, they choose again where to go: only who cannot leave is caught
-  alone: 8, // so many turns the last big ship stays by itself, or several that have nothing left to throw; then they break off. A bay full of what never fires could not hurt it, and it could not hurt her: 1 fight in 400 never ended (22 December)
+  long: 8, // a fight that has no end of its own lasts so many turns: then they break off
 }
 export const B = board({ kind: 'square', w: W, h: H, shapes: { her: long(3, 3, 1) } })
 export const D = B.dirs, IN = (x, y) => x >= 0 && y >= 0 && x < W && y < H
@@ -61,37 +61,32 @@ export function course(s, by = s.helm?.in === 1 ? s.helm.by : 0, go = pace(s)) {
 }
 
 const each = (list) => list.map((q) => q && { ...q })
-export const clone = (s) => ({ ...s, helm: s.helm && { ...s.helm }, bays: each(s.bays), shut: s.shut.slice(), hand: s.hand.slice(), deck: s.deck.slice(), pile: s.pile.slice(), home: s.home.slice(), gone: s.gone.slice(), dead: s.dead.slice(),
+export const clone = (s) => ({ ...s, helm: s.helm && { ...s.helm }, bays: each(s.bays), shut: s.shut.slice(), shuts: s.shuts.slice(), hand: s.hand.slice(), deck: s.deck.slice(), pile: s.pile.slice(), home: s.home.slice(), gone: s.gone.slice(), dead: s.dead.slice(),
   foes: each(s.foes), ships: each(s.ships), torps: each(s.torps), late: s.late.slice(), wake: s.wake.slice(), ridge: s.ridge.slice(), chains: each(s.chains) })
 export function rnd(s) { s.seed = (s.seed * 1664525 + 1013904223) >>> 0; return s.seed / 4294967296 }
 export const shuffle = (s, a) => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(rnd(s) * (i + 1)); [a[i], a[j]] = [a[j], a[i]] } return a }
 function draw(s, n) { for (let i = 0; i < n; i++) { if (!s.deck.length) { s.deck = shuffle(s, s.pile); s.pile = [] } if (!s.deck.length) return; s.hand.push({ uid: `${s.turn}.${i}`, id: s.deck.pop() }) } }
 const handOf = (s) => (has(s, 'deck2') ? PARTS.deck2.hand : RULES.hand)
 
-/** foes: [0, kind, x, y, face], there from the start, the seed moves each a little; or [the turn at whose end it comes, kind, ahead of her, to her starboard, face against hers]. */
-export function newFight(seed, foes, { deck, lights = RULES.lights, parts = [], left = lights, taken = [], place = null }) {
-  const s = { seed: (seed * 7919 + 13) >>> 0, turn: 1, delay: 2, ox: -8, oy: -8, x: 12, y: 0, face: 0, lights: left, lightsMax: lights, parts, speed: RULES.ahead, dash: 0, rung: 0, orders: RULES.orders, helm: null, fire: 0, steam: 0,
-    bays: Array(6).fill(null), shut: Array(6).fill(0), ships: [], home: [], gone: [], dead: [], hand: [], deck: [], pile: [], foes: [], torps: [], late: [], wake: [], ridge: [], chains: [],
-    again: 0, rerun: 0, strung: parts.length ? -1 : 0, alone: 0, big: 0, many: foes.length > 1 ? 1 : 0, healed: 0, tugged: 0, next: 1, over: null }
+/** foes: [the turn at whose end it comes, 0 for there from the start; kind; ahead of her; to her starboard; face against hers]. place: the ridges, [ahead of her, to her starboard]. */
+export function newFight(seed, foes, { deck, lights = RULES.lights, parts = [], left = lights, taken = [], place = [] }) {
+  const s = { seed: (seed * 7919 + 13) >>> 0, turn: 1, delay: 2, ox: -8, oy: -8, x: 12, y: 0, face: 0, lights: left, lightsMax: lights, parts, speed: RULES.ahead, dash: 0, rung: 0, orders: RULES.orders, helm: null, fire: 0,
+    bays: Array(6).fill(null), shut: Array(6).fill(null), shuts: Array(6).fill(null), ships: [], home: [], gone: [], dead: [], hand: [], deck: [], pile: [], foes: [], torps: [], late: [], wake: [], ridge: [], chains: [],
+    again: 0, rerun: 0, many: foes.length > 1 ? 1 : 0, healed: 0, tugged: 0, next: 1, over: null }
   for (let i = 0; i < 5; i++) rnd(s)
   s.y = 12 + Math.floor(rnd(s) * 4)
-  if (place) stand(s, foes, place)
-  else for (const [t, kind, x, y, face] of foes) {
-    const a = Math.floor(rnd(s) * 3) - 1
-    if (t) s.late.push({ t, kind, from: [x, y + a, face] }); else s.foes.push(foe(s, kind, x - s.ox, y + a - s.oy, face))
-  }
+  stand(s, foes, place)
   s.deck = shuffle(s, deck.slice()); for (const c of taken) { s.deck.splice(s.deck.indexOf(c), 1); s.deck.push(c) } draw(s, handOf(s)) // what was just taken lies in the first hand
   if (has(s, 'magazine')) for (const b of PARTS.magazine.bays) s.bays[b] = { card: 'torpedo', what: 'torpedo', hull: 1, part: 1 }
   spot(s); const g = grid(s), to = course(s); for (const f of s.foes) { moves(s, f, g, to); f.aims = 0 } // nobody has aimed yet on turn one
   settle(s)
   return s
 }
-/** A place on the road: its ice and everybody on it are told from her, [ahead, to her starboard], and stay together: the seed only turns port and starboard about and moves the whole by a space. place: { ridge, open, falls }: open is water that lies open from the start, like her wake. falls: { on, by, every }: `loosen`, on turn one and every so many turns after it. */
-function stand(s, foes, { ridge = [], open = [], falls }) {
-  const m = rnd(s) < 0.5 ? -1 : 1, a = Math.floor(rnd(s) * 3) - 1, put = (list) => list.map(([t, o]) => cell(s, t, o * m + a)).filter(([x, y]) => IN(x, y)).map(([x, y]) => y * W + x)
-  s.ridge = put(ridge); s.wake = put(open)
-  if (falls) { s.loose = falls; loosen(s) }
-  for (const [t, kind, x, y, face, fast] of foes) { const o = (m < 0 ? -y - (FOES[kind].wide - 1) : y) + a, f = m < 0 && face % 2 ? 4 - face : face; if (t) s.late.push({ t, kind, from: [x, o, f] }); else s.foes.push({ ...foe(s, kind, s.x + x, s.y + o, f), held: fast ? 99 : 0 }) } // fast: in the ice, and never moves
+/** The ridges and everybody who is there stay together: the seed turns port and starboard about and moves the whole by a space, and nothing else. */
+function stand(s, foes, ridge) {
+  const m = rnd(s) < 0.5 ? -1 : 1, a = Math.floor(rnd(s) * 3) - 1
+  s.ridge = ridge.map(([t, o]) => cell(s, t, o * m + a)).filter(([x, y]) => IN(x, y)).map(([x, y]) => y * W + x)
+  for (const [t, kind, x, y, face = 2] of foes) { const o = (m < 0 ? -y - (FOES[kind].wide - 1) : y) + a, f = m < 0 && face % 2 ? 4 - face : face; if (t) s.late.push({ t, kind, from: [x, o, f] }); else s.foes.push(foe(s, kind, s.x + x, s.y + o, f)) }
 }
 
 export const smallOf = (p) => ({ id: `s${p.id}`, kind: p.kind, n: p.id, at: [p.x, p.y], face: p.face, facing: [...D[p.face]], cells: [[p.x, p.y]], hull: p.hull ?? 1, hullMax: p.hull ?? 1, mine: !!p.mine, big: 1.4 })
@@ -110,17 +105,17 @@ export function sunk(s, p, why = 'destroyed') { s.torps = s.torps.filter((q) => 
 /** A shot that meets a torpedo: most are gone with the first. */
 export function struck(s, p) { p.hull = (p.hull ?? 1) - 1; if (p.hull <= 0) sunk(s, p); else say({ t: 'hit', by: null, to: `s${p.id}`, dmg: 1, stopped: 0, cell: [p.x, p.y] }) }
 /** A shot that flies along face `way` and lands on her cell [x, y]: what lies in that bay takes it whole; an empty bay, her bow and her stern cost hull. A bay that was hit is shut next turn. */
-export function hitHer(s, x, y, way, n, by, { ice = 0 } = {}) {
+export function hitHer(s, x, y, way, n, by, through = false) {
   const [dx, dy] = D[s.face], t = (x - s.x) * dx + (y - s.y) * dy, rel = (way - s.face + 4) % 4, across = rel % 2 === 1, b = across ? (rel === 1 ? 0 : 3) + bayAt(t) : -1
-  const e = { t: 'hit', by, to: 'me', cell: [x, y], bay: b, dmg: 0, stopped: 0, card: null, lost: false, past: ice ? 'ice' : null }, c = across && !ice ? s.bays[b] : null // past: what let it by whatever lies there
+  const e = { t: 'hit', by, to: 'me', cell: [x, y], bay: b, dmg: 0, stopped: 0, card: null, lost: false }, c = across ? s.bays[b] : null
   if (rel === 2 && has(s, 'ram')) n *= 2
-  if (!c || has(s, 'bunkers')) { e.dmg = n; s.lights -= n }
+  e.dmg = !c || has(s, 'bunkers') ? n : through ? Math.max(0, n - (c.what === 'home' ? s.ships.find((q) => q.id === c.ship).hull : c.hull)) : 0; s.lights -= e.dmg // through: what is left of it goes on into her
   if (c) {
     e.card = c.card; e.stopped = n
     if (c.what === 'home') { const p = s.ships.find((q) => q.id === c.ship); e.lost = p.hull <= n; say(e); hurt(s, p, n, by) }
     else { c.hull -= n; e.lost = c.hull <= 0; say(e); if (e.lost) { s.bays[b] = null; if (c.what === 'out') { s.gone.push(c.card); if (CARDS[c.card].great) s.dead.push(c.card) } else if (!c.part) s.pile.push(c.card) } }
   } else say(e)
-  if (across && !has(s, 'crew')) { s.shut[b] = 2; say({ t: 'shut', bay: b, why: 'hit' }) }
+  if (across && !has(s, 'crew')) { s.shuts[b] = 'hit'; say({ t: 'shut', bay: b, why: 'hit' }) }
   if (s.lights <= 0) s.over = 'lost'
 }
 
@@ -190,16 +185,14 @@ export function end(s, weigh = false) {
   come(s)
   breakOff(s)
   if (!s.foes.length && !s.late.length) s.over = 'won'
-  s.steam = s.fire === 2 ? 1 : 0; s.fire = 0; s.again = 0; s.rerun = 0; s.dash = 0; s.stuck = 0; s.rung = 0; s.turn++
-  for (let b = 0; b < 6; b++) if (s.shut[b]) s.shut[b]--
+  s.fire = 0; s.again = 0; s.rerun = 0; s.dash = 0; s.stuck = 0; s.rung = 0; s.turn++
+  s.shut = s.shuts; s.shuts = Array(6).fill(null) // shut: why a bay does not open this turn. shuts: why not next turn
   if (s.over || weigh) return s
   if (!s.healed && s.foes.some((f) => f.took)) s.healed = s.turn // the first turn on which somebody stands there whole again: it is said once
   theyAim(s)
   s.orders = RULES.orders
   s.pile.push(...s.hand.map((c) => c.id)); s.hand = []; draw(s, handOf(s)); s.home.forEach((id, i) => s.hand.push({ uid: `${s.turn}.h${i}`, id })); s.home = [] // who has come aboard lies in the hand on top of it
   follow(s); spot(s); settle(s)
-  if (s.loose?.every && (s.turn - 1) % s.loose.every === 0) s.due = 1
-  if (s.due && !s.helm && !s.leave) { s.due = 0; loosen(s) } // while she is swinging only the dear one of its two prices could be paid: it waits a turn
   return s
 }
 /** A Grapple that draws: a space nearer to her, as long as there is room. */
@@ -250,7 +243,7 @@ function aside(s, f, on) {
 /** Whatever lies in the cells she comes over. ahead: who keeps a place beside her goes with her in a moment. */
 function under(s, nums, dark, ahead = false) {
   const on = (x, y) => nums.includes(y * W + x)
-  for (const p of s.torps.slice()) if (on(p.x, p.y)) { if (p.mine || p.kind === 'mine') { sunk(s, p, 'left'); continue } const n = p.n ?? 3; say({ t: 'hit', by: `s${p.id}`, to: 'me', dmg: n, stopped: 0, cell: [p.x, p.y] }); sunk(s, p, 'spent'); s.lights -= n; if (s.lights <= 0) s.over = 'lost' }
+  for (const p of s.torps.slice()) if (on(p.x, p.y)) { if (p.mine) { sunk(s, p, 'left'); continue } const n = p.n ?? 3; say({ t: 'hit', by: `s${p.id}`, to: 'me', dmg: n, stopped: 0, cell: [p.x, p.y] }); sunk(s, p, 'spent'); s.lights -= n; if (s.lights <= 0) s.over = 'lost' }
   clear(s, on, dark, ahead)
   for (const f of s.foes.slice()) if (cellsOf(f).some(([x, y]) => on(x, y))) {
     if (FOES[f.kind].tough) { aside(s, f, on); f.shoved = 1; if (has(s, 'ram')) reach(s, f, PARTS.ram.hits, 'ram'); continue }
@@ -263,15 +256,14 @@ function look(s, b, n, full) {
   const g = grid(s), o = b < 3 ? -1 : 1, side = b < 3 ? 'port' : 'starboard', way = (s.face + (b < 3 ? 3 : 1)) % 4, ends = new Map(), broken = [], card = s.bays[b].card, K = CARDS[card], far1 = 1 + (K.reach ?? (K.itself ? 1 : RULES.reach)); let met = null; const more = []
   for (let far = 2; far <= far1; far++) for (const t of ROWS[b % 3]) {
     const [x, y] = cell(s, t, o * far); if (!IN(x, y) || ends.has(t)) continue
-    const v = g[y * W + x]; if (!v) continue; if (v === 2) { if (full) broken.push(y * W + x); else ends.set(t, far); continue } if (v >= 40 && v < 70) return false // a ship of hers is in the way: the bay waits
+    const v = g[y * W + x]; if (!v) continue; if (v === 2) { if (full) broken.push(y * W + x); else ends.set(t, far); continue } if (v >= 40 && v < 70) { if (CARDS[s.ships[v - 40].card].fly) continue; return false } // a ship of hers is in the way: the bay waits. Flights keep clear of her guns
     if (v >= 70 && s.torps[v - 70].mine) continue
     const q = v >= 70 ? { p: s.torps[v - 70], at: [x, y] } : { f: s.foes[v - 10], at: [x, y] }
     if (!met) met = q; else if (q.f && q.f !== met.f && K.through && !more.some((r) => r.f === q.f)) more.push(q)
     if (!K.through) ends.set(t, far)
   }
   if (!met) return false
-  if (s.fire) s.fire = 2
-  s.bays[b] = null; s.pile.push(card)
+  s.bays[b] = null; s.pile.push(card); s.shuts[b] ??= 'steam' // only the bay that fired: with all six shut, a turn with five cards and three orders had nothing to do in it (23 December)
   if (broken.length) s.ridge = s.ridge.filter((n) => !broken.includes(n))
   for (const t of ROWS[b % 3]) { const cells = []; for (let far = 2; far <= (ends.get(t) ?? far1); far++) { const c = cell(s, t, o * far); if (IN(...c)) cells.push(c) } say({ t: 'gun', id: 'me', side, bay: b, from: cell(s, t, o), face: way, cells, shot: Math.max(1, n), full, card }) }
   for (const q of [met, ...more]) {

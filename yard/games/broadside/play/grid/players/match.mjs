@@ -1,0 +1,126 @@
+// One turn of a match, thought through from either chair: thinking(M, s, temper, how) yields now and then and returns { keys, v }. M: the rules of a match (chairs.mjs). s: what the one in the chair may know, `veiled`.
+// Whoever orders first does not know her swing, and whoever orders second does not know his. So nobody hopes: every plan is a row of numbers, one for each way the other may go, and each of those is what comes of it after a good answer.
+//   1. plans     ships and cards, a beam as in looks.mjs, but it begins with whole strikes: what can reach one side of the other goes there together, for armor is only passed together
+//   2. ways      each of the best plans, with every order to the wheel, against every order to the other's: played on by a quick hand on both sides until the swing has come round
+//   3. deeper    the best few once more, one turn further, with the swings of the next turn as well
+//   4. one way   out of the best plan's rows and columns the odds with which he should swing, and the seed of the fight draws from them: he cannot be read, and the same fight gives the same keys
+// Steps are counted, never time: `how` is so many of each.
+import { sendings, look } from './sends.mjs'
+import { SHIP } from './looks.mjs'
+
+export const HARD = { ships: 8, sets: 4, cards: 5, plans: 20, last: 5, far: 3 }
+export const REGULAR = { ships: 5, sets: 2, cards: 3, plans: 6, last: 0, far: 2 } // the swing of this turn has come round, and no more
+const SWINGS = [0, -1, 1], LOST = 2000
+
+// ---------------------------------------------------------------- what a position is worth
+const shipWorth = (M, id) => SHIP[M.plain(id)] ?? 0
+const outWorth = (M, l) => { let v = 0; for (const p of l) { const K = M.shipOf(p.card); v += shipWorth(M, p.card) * (K.once && !p.load ? 0.5 : 1) * (0.5 + (0.5 * p.hull) / K.hull) * (p.fuel === null || p.fuel > 1 ? 1 : 0.5) } return v }
+/** The armor that a shot flying along `way` meets on a great ship that looks along `face`. */
+const faced = (M, face, way) => M.armor[(way - face + 4) % 4]
+/** What the guns of a side bring to where the other lies: { n: past the armor, k: loaded, armor }, or null when the other is not before that side. */
+function bears(M, a, b) {
+  const [t, o] = M.rel(a, b.x, b.y), q = o < 0 ? 0 : 3; if (Math.abs(o) < 2 || Math.abs(o) > 8 || Math.abs(t) > 5) return null
+  let k = 0; for (let i = q; i < q + 3; i++) k += M.brings(a, i)
+  const armor = faced(M, b.face, (a.face + (o < 0 ? 3 : 1)) % 4); return { k, armor, n: Math.max(0, k - armor) }
+}
+/** How near the bow of a is to going into b: 0 not at all, 1 now. From ahead it is bow against bow. */
+function rams(M, a, b) {
+  const [t, o] = M.rel(a, b.x, b.y), across = (a.face + b.face) % 2, half = across ? 3 : 1; if (t < 3 || t > 14 || Math.abs(o) > half + 1) return 0
+  return (1 - (t - 4) / 11) * ((b.face + 2) % 4 === a.face ? -0.3 : 1)
+}
+/** Torpedoes on their way to b, by the turn and the side they arrive on: what of it comes past the armor, how many come with others, how many alone. */
+function arriving(M, torps, b, then) {
+  const by = new Map(), at = [b, then, M.ahead(then), M.ahead(M.ahead(then))]
+  for (const p of torps) for (let i = 1, x = p.x, y = p.y; i <= p.run * 3; i++) { const [dx, dy] = M.D[p.face], turn = Math.ceil(i / p.run); x += dx; y += dy; if (M.on(at[turn - 1], x, y)) { const k = `${turn}:${(p.face - at[turn - 1].face + 4) % 4}`, e = by.get(k) ?? { n: 0, l: 0, armor: faced(M, at[turn - 1].face, p.face) }; e.n += p.n ?? 4; e.l++; by.set(k, e); break } }
+  let past = 0, together = 0, alone = 0; for (const e of by.values()) { past += Math.max(0, e.n - e.armor); if (e.l > 1) together += e.l; else alone++ } return { past, together, alone }
+}
+/** From the chair: what s is worth to somebody of this temper. */
+export function worth(M, s, T) {
+  if (s.over) return s.over === 'won' ? LOST + s.lights * T.care - s.turn : s.over === 'lost' ? -LOST + s.turn : (s.lights * T.care - M.him(s).lights * T.bite) / 2
+  const h = M.him(s), mine = M.ships(s, 1), his = M.ships(s, 0); let v = s.lights * T.care - h.lights * T.bite + outWorth(M, mine) * T.ships - outWorth(M, his) * T.hunt
+  for (const f of s.foes) v -= (M.FOES[f.kind].worth ?? 5) * 1.5
+  const a = arriving(M, M.torps(s, 1), h, M.next(h)), b = arriving(M, M.torps(s, 0), s, M.next(s)); v += a.past * T.bite * 0.45 + a.together * T.salvo + a.alone * T.alone - b.past * T.care * 0.45 - b.together
+  const g = bears(M, s, h), e = bears(M, h, s); if (g) v += (g.n * 1.5 + g.k * 0.4) * T.guns + (g.armor ? 0 : T.stern); if (e) v -= (e.n * 1.5 + e.k * 0.4) * T.care * 0.1 + (e.armor ? 0 : T.stern) - (e.armor > 2 ? T.bow : 0)
+  v += rams(M, s, h) * T.ram - rams(M, h, s) * T.care * 0.6
+  const d = Math.abs(h.x - s.x) + Math.abs(h.y - s.y); return v - Math.abs(d - T.near) * T.pull
+}
+
+// ---------------------------------------------------------------- a quick hand, in the chair it is given
+/** What can reach each side of the other this turn, together with what is there: [{ keys, n: past the armor }], the best first. */
+export function strikes(M, s) {
+  const free = M.ships(s, 1).filter((p) => !p.sent && p.bay === null), out = []
+  for (const q of M.sides(s)) {
+    let n = 0; const keys = []
+    for (const p of free) { const K = M.shipOf(p.card), k = K.works || (p.load > 0 ? K.once : 0); if (!k) continue; const to = M.reaches(s, p, q); if (to === null) continue; n += k; if (to) keys.push(`send:s${p.id}:${to}`) }
+    if (n) out.push({ keys, n: n - q.armor, side: q.side })
+  }
+  return out.sort((a, b) => b.n - a.n)
+}
+/** Orders of a turn without the wheel, done to s itself: what is out strikes together or comes home, the hand goes out on the side where the other lies, and the guns fire when he is before them. keep: orders to leave. */
+export function quick(M, s, keep = 0) {
+  if (s.over) return s
+  const [best] = strikes(M, s); if (best && best.n > 0) for (const k of best.keys) M.act(s, k)
+  for (const p of M.ships(s, 1)) if (!p.sent && p.bay === null) { const K = M.shipOf(p.card); if (!K.stays && ((p.fuel !== null && p.fuel <= 1) || (K.once && !p.load))) for (let b = 0; b < 6; b++) if (!s.bays[b] && M.act(s, `send:s${p.id}:b${b}`)) break }
+  const h = M.him(s), [, o] = M.rel(M.next(s), h.x, h.y), bays = o < 0 ? [1, 0, 2, 4, 3, 5] : [4, 3, 5, 1, 0, 2], g = bears(M, s, h) ?? bears(M, M.next(s), M.next(h))
+  if (g?.k > g?.armor && s.orders > keep) M.act(s, 'fire')
+  for (const c of s.hand.slice().sort((a, b) => (shipWorth(M, b.id) || 6) - (shipWorth(M, a.id) || 6))) { if (M.isOrder(c.id) || s.orders - M.CARDS[c.id].cost < keep) continue; for (const b of bays) if (!s.bays[b] && M.act(s, `card:${c.uid}:${b}`)) break }
+  return s
+}
+
+// ---------------------------------------------------------------- a turn
+/** The odds of a small game: rows are mine, columns the other's, numbers are what it is worth to me. Each side answers the other's past, so often that it settles. */
+export function odds(A) {
+  const n = A.length, m = A[0].length, r = Array(n).fill(0), c = Array(m).fill(0), at = Array(n).fill(0), of = Array(m).fill(0), ROUNDS = 240; let i = 0
+  for (let k = 0; k < ROUNDS; k++) { r[i]++; for (let j = 0; j < m; j++) of[j] += A[i][j]; let j = 0; for (let q = 1; q < m; q++) if (of[q] < of[j]) j = q; c[j]++; for (let q = 0; q < n; q++) at[q] += A[q][j]; i = 0; for (let q = 1; q < n; q++) if (at[q] > at[i]) i = q }
+  return { rows: r.map((x) => x / ROUNDS), cols: c.map((x) => x / ROUNDS), v: (Math.max(...at) + Math.min(...of)) / 2 / ROUNDS }
+}
+/** first: the one in the chair orders before the other, who will see all but the swing. Otherwise the other's open orders are in s already, and only that swing is not known. */
+export function* thinking(M, s, T, how = HARD, first = true) {
+  const root = M.clone(s), see = look(M, root), stats = thinking.stats; let steps = 0; const beat = () => ++steps % 24 === 0
+  const fire = root.bays.some((c) => c?.what === 'gun') || root.hand.some((c) => M.gunOf(c.id)), start = { keys: [], said: [], mid: root }
+  const name = (mid, k) => { const [w, a, b] = k.split(':'); return w === 'card' ? `${mid.hand.find((c) => c.uid === a)?.id}:${b}` : k }
+  const more = (p, keys) => { const mid = M.clone(p.mid), said = p.said.slice(); for (const k of keys) { said.push(name(mid, k)); if (!M.act(mid, k)) return null } return { keys: [...p.keys, ...keys], said, mid } }
+  const weigh = (p) => { const c = M.clone(p.mid); M.end(c, true); stats.ends++; p.b = worth(M, c, T) + M.nearly(c) * T.bite * 0.3 - p.keys.length * 0.05; return p }
+  // 1. plans
+  const seen = new Set(), all = [], add = (p, keys) => { const q = more(p, keys); if (!q) return null; const k = q.said.slice().sort().join(); if (seen.has(k)) return null; seen.add(k); all.push(weigh(q)); return q }
+  all.push(weigh(start)); let front = [start, ...strikes(M, root).map((q) => q.keys.length && add(start, q.keys)).filter(Boolean)]
+  for (const p of M.ships(root, 1)) {
+    const next = front.slice(); for (const q of front) if (!q.keys.some((k) => k.startsWith(`send:s${p.id}:`))) for (const { key } of sendings(M, root, p, see)) if (key) { const r = add(q, [key]); if (r) next.push(r); if (beat()) yield }
+    front = next.sort((a, b) => b.b - a.b).slice(0, how.ships)
+  }
+  for (const set of new Set([...front.slice(0, how.sets), start])) {
+    let lay = [set, ...(fire ? [add(set, ['fire'])] : [])].filter(Boolean)
+    for (let i = 0; i < 6; i++) {
+      const next = []; for (const p of lay) { const kinds = new Set(); for (const c of p.mid.hand) { if (kinds.has(c.id)) continue; kinds.add(c.id); for (const keys of M.lays(p.mid, c)) { const q = add(p, keys); if (q) next.push(q); if (beat()) yield } } }
+      if (!next.length) break; lay = next.sort((a, b) => b.b - a.b).slice(0, how.cards)
+    }
+  }
+  // 2. ways: the other's answer is given once for each number of orders a swing leaves, for that is all it changes this turn
+  const table = (p, far) => {
+    const mine = SWINGS.filter((w) => M.maySwing(p.mid, w)), A = []
+    const ends = new Map(), ended = (w, h) => { const k = `${w ? 1 : 0}${h ? 1 : 0}`; if (!ends.has(k)) { let c = M.clone(p.mid); if (first) { c = M.turned(c); quick(M, c, h ? 1 : 0); c = M.turned(c) } M.end(c); stats.ends++; ends.set(k, c) } return ends.get(k) }
+    const theirs = SWINGS.filter((h) => M.maySwing(M.turned(p.mid), h))
+    for (const w of mine) A.push(theirs.map((h) => { const c = M.clone(ended(w, h)); if (c.over) return worth(M, c, T); M.swung(c, w, h); return on(c, far - 1) }))
+    return { mine, A }
+  }
+  /** Played on by the quick hand of both, whoever orders first first; at more than one turn the swings of that turn are weighed as well. */
+  const on = (c, far) => {
+    if (c.over || !far) return worth(M, c, T)
+    let d = M.clone(c); if (first) { quick(M, d); d = M.turned(quick(M, M.turned(d))) } else { d = M.turned(quick(M, M.turned(d))); quick(M, d) }
+    M.end(d, far === 1); stats.ends++; if (far === 1 || d.over) return worth(M, d, T)
+    const mine = SWINGS.filter((w) => !d.helm || !w), theirs = SWINGS.filter((h) => !M.him(d).helm || !h), rows = mine.map((w) => theirs.map((h) => { const e = M.clone(d); M.swung(e, w, h); return on(e, 1) }))
+    return Math.max(...rows.map((r) => 0.5 * Math.min(...r) + (0.5 * r.reduce((a, b) => a + b, 0)) / r.length))
+  }
+  const list = all.sort((a, b) => b.b - a.b).slice(0, how.plans); if (!list.includes(start)) list.push(start)
+  const judge = (p, far) => { const t = table(p, far), g = odds(t.A); Object.assign(p, t, { odds: g, v: 0.8 * g.v + 0.2 * p.b - p.keys.length * 0.05 }) }
+  for (const p of list) { judge(p, Math.min(2, how.far)); yield }
+  list.sort((a, b) => b.v - a.v)
+  // 3. deeper
+  if (how.far > 2 && how.last) { const few = list.slice(0, how.last); for (const p of few) { judge(p, how.far); yield } list.splice(0, few.length, ...few.sort((a, b) => b.v - a.v)) }
+  // 4. one way
+  const p = list[0], w = p.mine[drawn(s, p.odds.rows)]; return { keys: M.real(s, [...p.keys, ...(w ? [`wheel:${w}`] : [])]), v: p.v, plan: p, steps }
+}
+thinking.stats = { ends: 0 }
+/** One of the rows, by the seed and the turn of the fight. A row with less than one in six is not taken: it was only tried on the way to the odds. */
+function drawn(s, rows) { const l = rows.map((x) => (x < 1 / 6 ? 0 : x)), all = l.reduce((a, b) => a + b, 0); let u = ((Math.imul(s.seed ^ (s.turn * 0x9e3779b1), 2654435761) >>> 0) / 4294967296) * all; for (let i = 0; i < l.length; i++) { if (l[i] && u < l[i]) return i; u -= l[i] } return l.indexOf(Math.max(...l)) }
+export function think(...of) { const it = thinking(...of); for (;;) { const r = it.next(); if (r.done) return r.value } }
