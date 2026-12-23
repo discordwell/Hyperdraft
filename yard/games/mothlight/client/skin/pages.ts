@@ -48,6 +48,7 @@ ${BARE}:has(.tip[data-pinned] [data-upgrade]) :is(.deck-pile:not(:has([data-held
 /* A card's rarity: its frame's colour, and a word before its kind where a card is read whole. It was a diamond or a star in the foot of the frame: "small signs without words" (a stranger, 2026-12-23). */
 .card[data-rarity="uncommon"] .card-kind::before { content: "Uncommon "; }
 .card[data-rarity="rare"] .card-kind::before { content: "Rare "; }
+[data-zone="hand"] .card-kind::before { content: none !important; }
 .card { --kind: #44607c; isolation: isolate; }
 .card[data-card-kind="attack" i] { --kind: #a8404a; }
 .card[data-card-kind="skill" i] { --kind: #1f7183; }
@@ -347,8 +348,6 @@ ${SHEET}[data-sheet] { padding: 6px 12px 0 !important; }
 /* What is stamped on a plate as it changes (its Flame, each turn) goes over the name there and not across it. */
 [data-region="app"]:has([data-keeper-name]) [data-fx="stamp"] { margin-top: -24px; }
 ${SWELL_CSS}
-/* A button gives under the finger. */
-:is([data-control="end-turn"], [data-control="done-choosing"], [data-control="undo"], .harbour nav button, .road-main, .road-quiet):is(:active, [data-down]):not(:disabled) { translate: 0 2px; }
 /* What the end of a turn would do is said once the turn is yours. */
 [data-control="end-turn"] :is(small, [data-region="turn-cost"]) { transition: opacity 180ms ease-out; }
 [data-waits] [data-control="end-turn"] :is(small, [data-region="turn-cost"]) { opacity: 0; transition-duration: 90ms; }
