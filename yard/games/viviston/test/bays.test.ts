@@ -1,7 +1,7 @@
 // Her open hold as a player sees it: how many boxes stand in each bay, where on her strip the piece of each part stands that joined her, and that nothing that is read lies on anything else.
 
 import { expect, test } from "vitest";
-import { bayOf, baysOf, besideOf, type Place, type Room, rootOf, seatAt, standsIn, uprightAt } from "../look/bays.ts";
+import { bayOf, baysOf, besideOf, lowerOf, type Place, type Room, seatAt, standOf, standsIn } from "../look/bays.ts";
 import { FLANK } from "../look/flank.ts";
 import { machineOf } from "../look/pieces.ts";
 import { BAYS, machinesOf } from "../rules/reckon.ts";
@@ -12,7 +12,7 @@ const RIBS = [1140, 910, 680, 450, 220];
 const made = (across: number, back: number): ReturnType<typeof baysOf> => baysOf({ across, back: [[0, back], [1700, back]], roots: { above: RIBS.toReversed().map((x) => ({ x, y: back, wide: 40 })), below: [] }, columns: RIBS.map((x) => ({ high: at(x + 115, 70, 170, 120), low: at(x + 115, 240, 170, 120), wound: at(x, 155, 60, 50), belly: 420 })) });
 /** One abreast and open at the top; two abreast under a closed back; and her as she is painted. */
 const bays = made(1, 10), wide = made(2, -20), her = FLANK.bays!, first = (n: number): readonly number[] => Array.from({ length: n }, (_, i) => i);
-const boxes = (n: number, on = bays, open = BAYS): readonly Place[] => { const all = standsIn(on, first(n), { open }); return first(n).map((r) => all.get(r)!); };
+const boxes = (n: number, on = bays, open = BAYS): readonly Place[] => { const at = standsIn(on, first(n), { open }); return first(n).map((rack) => at.get(rack)!); };
 const pieces = (parts: number, on = bays): readonly Room[] => first(parts).map((n) => seatAt(on, n));
 const inBay = <R extends Room>(all: readonly R[], on = bays): readonly (readonly R[])[] => on.at.map(({ storeys: [{ x, wide: w }] }) => all.filter((p) => Math.abs(p.x - x) < w / 2));
 /** How much of the way along her and down lies between two things. */
@@ -68,15 +68,18 @@ test("what finds no room in a bay under a closed back stands on that", () => {
   expect(over[0]!.y + over[0]!.high / 2).toBe(-20); expect(stood.slice(0, -over.length).some((p) => p.deck)).toBe(false);
 });
 
-test("every arm stands on a rib and never over an open bay; as many as there are ribs have one each, and one more hand moves none of the others", () => {
-  for (const on of [bays, her]) for (let many = 1; many <= 2 * on.roots.above.length; many++) {
-    const tops = on.roots.above.map((u) => u.x);
-    const at = Array.from({ length: many }, (_, i) => rootOf(on, i, many)!), whose = at.map((p) => uprightAt(on, p.x).x);
-    for (const p of at) expect(Math.min(...tops.map((x) => Math.abs(x - p.x)))).toBeLessThan(23);
-    expect(at.map((p) => p.x)).toEqual(at.map((p) => p.x).toSorted((a, b) => a - b)); expect(new Set(at.map((p) => p.x)).size).toBe(many);
-    expect(Math.max(...tops.map((x) => whose.filter((w) => Math.abs(w - x) < 23).length))).toBe(Math.ceil(many / tops.length));
+test("the first arms stand on her upper ribs and hang over the bay beside, the next reach up from under her, and one more hand moves no arm off its rib", () => {
+  for (const body of [bays, FLANK.bays!]) {
+  const { above } = body.roots, below = lowerOf(body.roots), ribs = above.length, on = (many: number) => Array.from({ length: many }, (_, i) => standOf(body, i, many)!);
+  for (let many = 1; many <= 2 * ribs + below.length; many++) {
+    const at = on(many); expect(new Set(at.map((p) => `${p.x} ${p.y}`)).size).toBe(many); expect(at.map((p) => p.below)).toEqual(at.map((_, i) => i >= ribs && i < ribs + below.length));
+    for (const p of at) { expect((p.below ? below : above).some((q) => q.y === p.y && Math.abs(q.x - p.x) <= 14)).toBe(true); expect(above.every((q) => Math.abs(q.x - p.hangs) > 40)).toBe(true); }
+    const hands = (under: boolean): number[] => at.filter((p) => p.below === under).map((p) => p.hangs).sort((a, b) => a - b); for (const all of [hands(false), hands(true)]) all.slice(1).forEach((x, i) => expect(x - all[i]!).toBeGreaterThan(70));
+    if (many > ribs) expect(at.slice(0, -1).map((p) => [p.x, p.y])).toEqual(on(many - 1).map((p) => [p.x, p.y]));
   }
-  // A hand that springs up in the middle of a turn takes the next rib, and where none is left she is told so.
-  for (const many of [1, 3]) { const next = rootOf(bays, many, many)!; expect(next.x).toBeGreaterThan(rootOf(bays, many - 1, many)!.x); }
-  expect(rootOf(bays, 5, 5)).toBeNull();
+  // From her stern to her bow, as the keys that pick them go.
+  expect(on(ribs).map((p) => p.x)).toEqual(above.map((p) => p.x));
+  // A hand that springs up in the middle of a turn has a rib too.
+  for (let many = 1; many < ribs; many++) expect(on(many).map((p) => p.x)).not.toContain(standOf(body, many, many)!.x);
+  }
 });

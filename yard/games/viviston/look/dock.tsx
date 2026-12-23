@@ -179,7 +179,9 @@ const deep = (o: Offer, w: number, size: number, name: number): number => (o.way
 /** How much wider the letters of a name are than those of a sentence. */
 const NAMED = 1.1;
 /** How much of their height her arms at rest have room for under the station (asked for so, 2026-12-23). */
-const HIGH = 0.55;
+const HIGH = 0.3;
+/** So far a collar goes from the wrist, for the height of a hand, and there what it costs begins; and how wide a container is there (`.lk-cost` in dock-css.ts). */
+const COST = 0.2, BOX = 58;
 /** So wide is somebody at the most, and their words at the least; how wide what they cost is. */
 const ROOM = { desk: { most: 0.27, words: 200, box: 62 }, phone: { most: 140, words: 0, box: 0 } } as const;
 /** Whoever comes in over a side of the page stands at that edge of it, and nobody hangs down into the second row of a phone. */
@@ -197,7 +199,7 @@ function placed(row: readonly Offer[], high: number, box: DesignBox): readonly P
     if (phone) return { stands, x: 0, cost: 0, wide: Math.max(PHONE.hand, stands.wide) };
     const by = beside(stands, bw), wide = Math.max(words, by.wide), at = (wide - by.wide) * (stands.end === 'first' ? 0 : stands.end === 'last' ? 1 : 0.5); return { stands, x: at + by.from, cost: at + by.x, wide };
   });
-  return standing(row.map((o, i) => ({ room: own[i]?.wide ?? null, reach: o.reach ?? null })), { first: own[0]?.stands.end === 'first', last: own.at(-1)?.stands.end === 'last' }, { w, gap, side, high, beside: phone ? PHONE : null }).map((at, i) => ({ ...at, own: own[i]! }));
+  return standing(row.map((o, i) => ({ room: own[i]?.wide ?? null, reach: o.reach ?? null, foot: phone ? { left: 0, right: 0 } : { left: COST * high, right: COST * high + BOX } })), { first: own[0]?.stands.end === 'first', last: own.at(-1)?.stands.end === 'last' }, { w, gap, side, high, beside: phone ? PHONE : null }).map((at, i) => ({ ...at, own: own[i]! }));
 }
 /** On a phone the words of each stand beside its hand, and every row is as high as the longest of them: in the largest letters in which both rows have room. */
 function byHand(rows: readonly (readonly Offer[])[], places: readonly (readonly Place[])[]): { readonly letters: number; readonly highs: readonly number[] } {
