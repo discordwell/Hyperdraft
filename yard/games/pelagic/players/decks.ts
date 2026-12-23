@@ -56,7 +56,10 @@ const KIT_OF_MOST: readonly KitPiece[] = ["kit-first", "kit-deserter-late", "kit
 
 const starterWith = (more: readonly string[]): Deck => ({ cards: [...STARTER_CARDS, ...more], keepsakes: [], act: 1 });
 
-/** What the bold player held in whole runs on Hard (made from the runs' logs): six decks from the middle of each act, `mid-1.1` to `mid-3.6`, and six as its boss's fight opens, `end-1.1` to `end-3.6`. */
+/** What the bold player held in whole runs on Hard (made from the runs' logs): six decks from the middle of each act, `mid-1.1` to `mid-3.6`, and six as its boss's fight opens, `end-1.1` to `end-3.6`.
+ * `hand-2.1` to `hand-2.4` and `hand-3.1` to `hand-3.4`: what four careful players who won on Hard by hand (2026-12-23) held
+ * before Auntie Glim and before Carmine. They are the strongest decks here: a hunt is measured against these first. (The
+ * Greenland Shark of the third had grown 13 and 34 by then, which a deck does not say.) */
 const OF_RUNS: Readonly<Record<string, Deck>> = Object.fromEntries(
   Object.entries(RUNS as Readonly<Record<string, readonly { readonly cards: string; readonly keepsakes: string; readonly kit?: string }[]>>).flatMap(([group, decks]) =>
     decks.map((d, i) => [`${group}.${i + 1}`, { cards: words(d.cards), keepsakes: words(d.keepsakes), act: Number(group.at(-1)) as Deck["act"], ...(d.kit === undefined ? {} : { kit: words(d.kit) as readonly KitPiece[] }) }] as const),

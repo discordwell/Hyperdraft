@@ -69,7 +69,7 @@ export const PROMISES = [
   "A full course always leaves a way to clear a block: when no block is free, a card may be laid over a thing that stands, which goes to the discard pile.",
   "The dark hides a foe's next move and never the order of its moves.",
   // T5 r10 (2026-12-11, the fixer; LN111): the Fold that does not count rings nothing, as a second Temper does not.
-  "While Raise the Fold stands, each card laid next to a wall gives it w(w+1)/2 times the Fold's size, and never less than once, at each fire, w the other walls standing, and the wall strikes the front foe for it and for nothing it gains by itself; every Fold standing counts, what each gives adds up, and each rings.",
+  "While Raise the Fold stands, each card laid just left of a wall mends it w(w+1)/2 times the Fold's size, and never less than once, at each fire, w the other walls standing, and each card laid just right of a wall has it strike the front foe for as much, and for nothing the wall gains; every Fold standing counts, what each gives adds up, and each rings.",
   // A3 r2 (bold R1; LN297, LN301): a card works an edge and no metal does. A4 r2 (2026-12-18; LN449, LN456): no card
   // marks an edge; Temper counts every edge to its right, 2 tiers for each (`temperBar` "every", `temperShape` "flat").
   "Temper stands on its block for the fight; at every Work, the one it is set in among them, every edge to its right fires 2k tiers higher, k the edges to its right, whatever their metal; no rule forbids a first-Work kill; every Temper standing lifts and their lifts add up; it rings when set and in each Work it lifts an edge.",
@@ -135,15 +135,15 @@ export const plan: Plan = {
   },
   mechanics: { defining: "course", risk: "noise" },
   // LN94 (2026-12-11): for each count `course.scales` names, the words a card's own text says it grows with it, read off
-  // the cards as T4 round 4 words them (course/words.ts), for the gate `mechanic.scales-said`.
+  // the cards as they are worded since 2026-12-23 (course/words.ts), for the gate `mechanic.scales-said`.
   scalesSaid: {
-    [SCALES.cairn]: "each Cairn standing on the course",
-    [SCALES.wall]: "with more drystone walls on the course",
+    [SCALES.cairn]: /per Cairn|with (?:each|one) Cairn/,
+    [SCALES.wall]: /per wall|beside walls give \d+, \d+ with two others/,
     // A4 r2 (LN456): Temper's steps by the edges to its right, and Edge on Edge's cards of the hand by the edges side by side.
-    [SCALES.edges]: /with one edge\b[^.]*, \d+ with two|for each edge (there|laid|in an unbroken row|you lay this Work)\b/,
-    [SCALES.oreDug]: "for each ore dug this fight",
+    [SCALES.edges]: /per edge (?:there|you lay this Work|in a row to its right)\b/,
+    [SCALES.oreDug]: "per ore dug this fight",
     [SCALES.toppled]: /each hits for their total health/,
-    [SCALES.turns]: /\d+ more each time it fires/,
+    [SCALES.turns]: /(?<!Wall \d+), \+\d+ each fire/,
   },
   // Section 7 and 17.2, and the pool (A3 r1 synthesis, 2026-12-12): seven systems; the first five multiply inside one
   // Work.

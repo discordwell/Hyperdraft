@@ -5,7 +5,7 @@
 
 import { describe, expect, it } from "vitest";
 import type { CardDef, Difficulty, EventBlock, Game, GameEvent, GameState, LogEntry, RngKey } from "../../../packages/core/src/index.ts";
-import { cardTextAt, cloneState, foundTier, legalAction, newRun, observe, rollCardOffer, seed, step, topTier, unusedParts } from "../../../packages/core/src/index.ts";
+import { cardTextAt, cloneState, fightHeal, foundTier, legalAction, newRun, observe, rollCardOffer, seed, step, topTier, unusedParts } from "../../../packages/core/src/index.ts";
 import { actionNames, narrate, parseCommand, renderObservation } from "../../../packages/protocol/src/index.ts";
 import type { Bot } from "../../../packages/sim/src/index.ts";
 import { encounterState, makeBot, publicModel } from "../../../packages/sim/src/index.ts";
@@ -180,6 +180,8 @@ describe("the probe pack ports the simulation", () => {
     expect(unusedParts(game)).toEqual(expect.arrayContaining(["energy", "drunk", "spendLimit"]));
     expect(tuning.topTier).toBe(TIER_NAMES.length - 1);
     expect(economy.healAfterCase.regular).toBe(Math.round(economy.maxHp / 4));
+    // 2026-12-23: on Hard the later acts give back less, so what a room costs there is not whole again by the next door.
+    expect(([1, 2, 3] as const).map((act) => fightHeal(game.content, act))).toEqual([12, 8, 6].map((hard) => ({ regular: 18, hard })));
     const given = Object.values(game.content.cases).flatMap((c) => c.onClose.flatMap((op) => (op.op === "setFlag" ? [op.flag] : [])));
     // A4: the horn is given on the King's Stair too, where the Horn-blower comes up it (content/act2/fights.ts).
     expect([...new Set(given)].sort()).toEqual(PIECES.map((p) => KIT[p]).sort());
@@ -287,13 +289,13 @@ describe("the probe pack", () => {
       // Drive Home is a move from T3 round 4 (synthesis 16.1 item 2); A3 r1's pool adds its own edges, so the list is the
       // game's (words.ts `edgeNames`).
       const edges = edgeNames(game);
-      // T5 r10 looker-first-timer F5: the starter holds no Cairn, so Drive Home's words say where Cairns come from.
-      const unseen = k === "drive" ? " You find Cairns among the rewards." : "";
-      // Ask T7-width-opening (A1): the words open on what the card does and end on its width. A3 r1 (the integrator): a
+      // Ask T7-width-opening (A1): the words open on what the card does and end on its width, said of a card wider than
+      // one block (2026-12-23, as asked for shorter words). A3 r1 (the integrator): a
       // thing that counts as a Cairn says so by its own name's measure (words.ts `fieldText`).
-      // 2026-12-22: a card with one text at every tier says no forge raises it.
-      const never = new Set(Array.from({ length: topTier(game) + 1 }, (_, tier) => courseText(KINDS[k].course, tier, t))).size === 1 ? " No forge raises it." : "";
-      for (let tier = 0; tier <= topTier(game); tier++) expect([k, tier, cardTextAt(tc, def, tier)]).toEqual([k, tier, `${courseText(KINDS[k].course, tier, t, edges, undefined, undefined, def.name)}${unseen}${never} Width ${KINDS[k].width}.`]);
+      // 2026-12-22: a card with one text at every tier says the forge can't raise it.
+      const never = new Set(Array.from({ length: topTier(game) + 1 }, (_, tier) => courseText(KINDS[k].course, tier, t))).size === 1 ? " The forge can't raise it." : "";
+      const wide = KINDS[k].width === 1 ? "" : ` Width ${KINDS[k].width}.`;
+      for (let tier = 0; tier <= topTier(game); tier++) expect([k, tier, cardTextAt(tc, def, tier)]).toEqual([k, tier, `${courseText(KINDS[k].course, tier, t, edges, undefined, undefined, def.name)}${never}${wide}`]);
     }
   });
 

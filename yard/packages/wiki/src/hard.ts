@@ -7,7 +7,7 @@ import type { ActNo, Bps, CaseId, EnemyDef, Game } from "@yard/core";
 import { andList, capitalize, caseSteps, enemiesOfCase, firstEliteBy, heroHealthWord, initialRun, moneyWord, orList, seed, wordsOf } from "@yard/core";
 import { changesOnHard, healthMet } from "./behaviour.ts";
 import { healthSaid, tierSaid } from "./cases.ts";
-import { healsBetween } from "./heals.ts";
+import { fightHealSaid, healsBetween } from "./heals.ts";
 import type { WikiOwn } from "./own.ts";
 import { numberWord, shareWords } from "./plan/core-words.ts";
 
@@ -47,9 +47,9 @@ export function healGroups(game: Game): readonly { readonly into: readonly ActNo
 
 /** What he heals on Hard, where that is less. */
 function heals(game: Game): string[] {
-  const { healAfterCase } = game.content.economy;
   const w = wordsOf(game);
-  const after = healAfterCase.hard === healAfterCase.regular ? [] : [`After a ${w.fight} you heal ${healAfterCase.hard === 0 ? "nothing" : healAfterCase.hard}, not ${healAfterCase.regular}.`];
+  const [regular, hard] = (["regular", "hard"] as const).map((on) => fightHealSaid(game, on, "nothing"));
+  const after = hard === regular ? [] : [`After a ${w.fight} you heal ${hard}, not ${regular}.`];
   const groups = healGroups(game);
   const other = groups.filter((g) => g.regular !== g.hard);
   const [only] = groups;
