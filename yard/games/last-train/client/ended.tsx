@@ -115,7 +115,9 @@ function Won(props: Props & { readonly o: Observation }) {
     </div>
   );
   const after = c.x + cars.length * (c.each + c.gap);
-  const words: CSSProperties = { color: "var(--game-ink-plum-deep)", fontSize: l.said.px, fontWeight: 600, lineHeight: 1.3 };
+  // A pale rim, for the trees that stand behind the line's end on a phone.
+  const rim = "0 0 .2em color-mix(in srgb, var(--game-ink-white) 75%, transparent)";
+  const words: CSSProperties = { color: "var(--game-ink-plum-deep)", textShadow: `${rim}, ${rim}`, fontSize: l.said.px, fontWeight: 600, lineHeight: 1.3 };
   return (
     <>
       <div aria-hidden="true" style={at(l.field)}>
