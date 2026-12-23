@@ -96,10 +96,13 @@ def find_rollout(workdir, since):
     """The rollout whose session ran in our unique workdir."""
     want = os.path.realpath(workdir)
     for f in glob.glob(str(CODEX_HOME / "sessions/*/*/*/rollout-*.jsonl")):
-        if os.path.getmtime(f) < since - 5:
+        try:
+            if os.path.getmtime(f) < since - 5:
+                continue
+            with open(f) as fh:
+                meta = json.loads(fh.readline() or "{}").get("payload", {})
+        except FileNotFoundError:  # another picture's session, removed between the listing and the look (its run cleans up after itself)
             continue
-        with open(f) as fh:
-            meta = json.loads(fh.readline()).get("payload", {})
         if os.path.realpath(meta.get("cwd", "")) == want:
             return Path(f)
     return None
