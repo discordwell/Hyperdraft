@@ -34,6 +34,7 @@ import { levelOf } from "../../../packages/shell/src/stage/level.ts";
 import { speedFactor } from "../../../packages/shell/src/stage/timing.ts";
 import { DragLayer } from "../../../packages/shell/src/ui/DragLayer.tsx";
 import { designRect, drags, startDrag } from "../../../packages/shell/src/ui/drag.ts";
+import { OVER_FINGER, refusals, whyNot } from "../../../packages/shell/src/ui/refused.ts";
 import { Art } from "../../../packages/shell/src/ui/Art.tsx";
 import { Glyph, useGlyphTitle } from "../../../packages/shell/src/ui/Glyph.tsx";
 import { ThingHeld } from "../../../packages/shell/src/ui/Offer.tsx";
@@ -44,7 +45,7 @@ import { arrivedStyle, useArrived } from "../../../packages/shell/src/ui/presenc
 import { BarItem } from "../../../packages/shell/src/ui/RunBar.tsx";
 import type { TipWords } from "../../../packages/shell/src/ui/Tip.tsx";
 import { TAKES_CLICKS, TIP_OVER, TIP_SPARE, focusQuietly, useTip } from "../../../packages/shell/src/ui/Tip.tsx";
-import { useInputKind } from "../../../packages/shell/src/app/input.ts";
+import { inputKind, useInputKind } from "../../../packages/shell/src/app/input.ts";
 import type { HandKey } from "../../../packages/shell/src/ui/hand/now.ts";
 import { HAND_KEYS, takeHandKeys } from "../../../packages/shell/src/ui/hand/now.ts";
 import { keyDoes } from "../../../packages/shell/src/ui/hand/keys.ts";
@@ -102,6 +103,7 @@ import { RoomLight } from "./room-light.tsx";
 import { comesInDark } from "./all-along.ts";
 import { Lamps } from "./lamps.tsx";
 import { inQuiet } from "./quiet.ts";
+import { staysUp } from "./skin/no.ts";
 import { Tape } from "./tape.tsx";
 import { ScriptOver, inCut, GateSays } from "./script-stage.tsx";
 import { Fear, lowPlate } from "./low-health.tsx";
@@ -1228,7 +1230,7 @@ function DeadCard(props: { readonly name: string; readonly card: Pick<HandCard, 
   // Its more opens the wiki on the engine's own reason (the YARD kit's design 2.3: a refused action's Why).
   const tip = useSaid({ title: props.name, line: raiseLine(dead.line, props.raise), more: { label: "Why?", go: () => openWhy(whyReason(props.card, props.g), `Play ${props.name}`) } }, { anchor: () => handTipAnchor() });
   return (
-    <span {...tip} data-unplayable={dead.never ? "never" : "now"} style={{ display: "block", width: "100%", height: "100%", ...DEAD_FADE }}>
+    <span {...tip} {...whyNot(dead.line)} data-unplayable={dead.never ? "never" : "now"} style={{ display: "block", width: "100%", height: "100%", ...DEAD_FADE }}>
       {props.children}
     </span>
   );
@@ -2029,9 +2031,11 @@ export function captionRows(said: readonly Said[], w: number): readonly number[]
   return rows;
 }
 
-/** A refused drop's words, shown over the stage for a moment. */
-type Refusal = { readonly why: string; readonly n: number };
-const REFUSAL_MS = 2600;
+/**
+ * Says why a card went nowhere, over the point it was let go at: once, and where it happened, as the shell says every
+ * refusal (its ui/refused.ts, 2026-12-23). It stood in a row of its own in the middle of the stage.
+ */
+export const saysWhyAt = (why: string, at: { readonly x: number; readonly y: number }): void => refusals.say(why, { x: at.x, y: at.y - (inputKind() === "touch" ? OVER_FINGER : 0) });
 
 /**
  * The cards played this turn, out and face up until the turn ends (2.2; core `playedStaysOut`), in the piles' column:
@@ -2193,7 +2197,6 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
     return watchPointed(window, () => stillPointed(cardEls.current.get(pointed)), () => setPeek((p) => (p === pointed ? null : p)), nextFrame);
   }, [pointed]);
   const [overThing, setOverThing] = useState<number | null>(null);
-  const [refusal, setRefusal] = useState<Refusal | null>(null);
   // Whether the 3D stage draws: it draws no cell round a shut thing, and hangs the Doorman's keys on him.
   const theatre = useOwnStage();
   // Where a cell just shut is on its way from the cage's place to its own.
@@ -2210,11 +2213,6 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
   useLayoutEffect(() => takeHandKeys((e) => handKeys.current(e)), []);
   const drag = useSyncExternalStore(drags.subscribe, drags.get, drags.get);
   const back = useSyncExternalStore(drags.subscribe, drags.getBack, drags.getBack);
-  useEffect(() => {
-    if (refusal === null) return;
-    const t = setTimeout(() => setRefusal((r) => (r?.n === refusal.n ? null : r)), REFUSAL_MS);
-    return () => clearTimeout(t);
-  }, [refusal]);
   // Kept with the page's own state, whose changes the shell voices (audio.ts `model`).
   const playsOn = overOf(m.legal, drag, m.aim, overThing);
   useEffect(() => props.send({ kind: "local", msg: { t: "over", on: playsOn } }), [playsOn]);
@@ -2253,7 +2251,6 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
   const held = presentedHand(m)!;
   const nextHand = dealt ? (cage?.nextHand ?? null) : null;
   const act = (key: ActionKey) => send({ kind: "act", key });
-  const say = (why: string) => setRefusal((r) => ({ why, n: (r?.n ?? 0) + 1 }));
   // An aimed card held or pointed at with no thing chosen yet: each thing it can be aimed at shows what it would do there.
   // On a phone a finger rests over nothing before it taps, so there each thing the card can go to, ringed, shows what a
   // tap on it does. Regression (the picked card's look at 712 by 300, 2026-12-22): Surprise! picked showed its noise, 1,
@@ -2297,16 +2294,17 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
       event: e.nativeEvent,
       card: designRect(cardOf(e.currentTarget)),
       blocked: () => latest.current.shell.replayKind === "other",
-      onDrop: (c, target) => {
+      onDrop: (c, target, at) => {
         const r = dropKey(latest.current.legal, c, target);
         if (r === null) return "none";
-        // It goes back to its place in the hand, and stands picked there.
+        // It goes back to its place in the hand, and stands picked there: no No of his.
         if ("up" in r) {
+          staysUp(c);
           send({ kind: "local", msg: { t: "aim", card: c } });
           return "none";
         }
         if ("why" in r) {
-          say(r.why);
+          saysWhyAt(r.why, at);
           return "none";
         }
         act(r.key);
@@ -2409,7 +2407,7 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
   const barObs: BeastObs = shutNow === null ? o : { ...o, inCells: o.inCells + (tally === null ? shutNow.heads : Math.round((shutNow.heads * counted) / tally.prices.length)) };
   // On a phone the same fight, laid out and played for a finger (phone/play.tsx).
   if ("phone" in l)
-    return <PhoneFight bits={{ m, room, send, dress, l: l as PhoneFightLayout, o, enc, dealt, cage, dare, shownTurn, aimKeys, freeAim, preview, doors: doors === null ? null : { ...doors, faint: doorsNew }, barsThen, places: kept, missed: missedBy(preview?.does ?? sureOf(heldPlays)), heldPlays, aimedAt, tight, burst, tally, barObs, calming, pick, pickOn, things, caged, said, held, heroModel, landed, ahead, choice, done, enemyOf, inCage, coming, comers, total, played, theatre, refusal, say, lens, firstOn, lit, turnKey, machines: signed.filter((t) => t.dial !== undefined && !t.x.inCage), signed, small: smallCard, lineOf: (uid) => lineOf(cage, uid), over, overThing: drag === null ? overThing : dragOver, goesTo }} />;
+    return <PhoneFight bits={{ m, room, send, dress, l: l as PhoneFightLayout, o, enc, dealt, cage, dare, shownTurn, aimKeys, freeAim, preview, doors: doors === null ? null : { ...doors, faint: doorsNew }, barsThen, places: kept, missed: missedBy(preview?.does ?? sureOf(heldPlays)), heldPlays, aimedAt, tight, burst, tally, barObs, calming, pick, pickOn, things, caged, said, held, heroModel, landed, ahead, choice, done, enemyOf, inCage, coming, comers, total, played, theatre, lens, firstOn, lit, turnKey, machines: signed.filter((t) => t.dial !== undefined && !t.x.inCage), signed, small: smallCard, lineOf: (uid) => lineOf(cage, uid), over, overThing: drag === null ? overThing : dragOver, goesTo }} />;
   const cut = fightCut(m, l);
   const backdrop = look.backdrop(enc.case.id as string, cage?.gate?.stage);
   // The door that wins the fight is shutting on what stands in the cage.
@@ -2582,11 +2580,6 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
       <RoomLight m={m} l={l} />
       <Lamps m={m} l={l} />
       <Tape m={m} kase={enc.case.id as string} />
-      {refusal !== null && (
-        <span data-region="refusal" role="status" className="display" style={{ ...at(l.refusal), display: "flex", alignItems: "center", justifyContent: "center", fontSize: "var(--fs-md)", zIndex: "var(--z-live)", pointerEvents: "none" }}>
-          <span style={{ padding: "3px 12px", borderRadius: "var(--radius)", background: "var(--tip)", color: "var(--on-tip)" }}><Words text={refusal.why} /></span>
-        </span>
-      )}
       </div>
       <div
         data-region="band"
