@@ -76,7 +76,9 @@ export const QUARRY_KINDS = {
   // farthest foe; and Drill the Line counts the edges of its Work, so it is the common that joins the two roads.
   scoring: { name: "Scoring Iron", width: 1, type: "attack", rarity: "common", course: { kind: "edge", arch: "quarry", ops: [{ op: "hit", who: "front", size: s(1) }, { op: "statusByNext", at: "next", status: "cracks", stacks: "dealt" }] } },
   drillline: { name: "Drill the Line", width: 1, type: "skill", rarity: "common", course: { kind: "move", arch: "quarry", ops: [{ op: "statusPer", who: "every", status: "cracks", count: "edges", per: D }] } },
-  freezethaw: { name: "Freeze and Thaw", width: 1, type: "skill", rarity: "rare", course: { kind: "stands", arch: "quarry", ops: [{ op: "status", who: "every", status: "cracks", stacks: s(1) }] } },
+  // 2026-12-23, by what an act costs: it leaves its block after its Work, so one act goes on for the fight. It adds only to
+  // what is cracked, so a deck with no other Cracks has no use for it, and one with them cracks each new foe first.
+  freezethaw: { name: "Freeze and Thaw", width: 1, type: "skill", rarity: "rare", course: { kind: "stands", arch: "quarry", beside: true, ops: [{ op: "status", who: "every", status: "cracks", stacks: s(1), from: 1 }] } },
   // A4 r3 (2026-12-19; the owner's LN465: "we need a common that does damage and cracks"; LN478): a common edge that hits
   // the front foe and cracks it, in one card, beside Wedge, Plug Drill and Scoring Iron, the commons that already start
   // Cracks. Numbers on measurement: run/results/A4/r3/p0/author-act-one.md.

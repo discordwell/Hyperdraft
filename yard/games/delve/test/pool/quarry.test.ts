@@ -189,13 +189,14 @@ describe("P-quarry: each quarry card does what its words say (the pack's cards o
     expect(cracksOn(packWork([lay(1, "wedge", 0), lay(2, "brace", 1), lay(3, "pick", 2)], { foes: [{ hp: 99 }] }).f, 100)).toBe(M());
   });
 
-  it("Freeze and Thaw stays on its block and gives every foe M Cracks at every Work, the one it is set in and each after (LN452)", () => {
+  it("Freeze and Thaw leaves its block and gives every foe with Cracks M more at every Work, and a foe with none nothing (2026-12-23)", () => {
     const f = fakeFight([{}, {}]);
     const c = courseOf("hall");
-    workFn(c, [lay(1, "freezethaw", 0)], f.port, rulesWith("hall", []));
-    expect([c.built.map((b) => [b.uid, b.at]), cracksOn(f, 100), cracksOn(f, 101)]).toEqual([[[1, 0]], M(), M()]);
+    // The Wedge cracks the front foe before it: the other has none to grow.
+    workFn(c, [lay(2, "wedge", 0), lay(3, "pick", 1), lay(1, "freezethaw", 2)], f.port, rulesWith("hall", []));
+    expect([c.built.map((b) => [b.uid, b.at]), cracksOn(f, 100), cracksOn(f, 101)]).toEqual([[[1, -1]], 2 * M(), 0]);
     workFn(c, [], f.port, rulesWith("hall", []));
-    expect([cracksOn(f, 100), cracksOn(f, 101)]).toEqual([2 * M(), 2 * M()]);
+    expect([cracksOn(f, 100), cracksOn(f, 101)]).toEqual([3 * M(), 0]);
   });
 
   // A4 r3 (2026-12-19; the owner's LN465: "we need a common that does damage and cracks"; LN478).
@@ -275,7 +276,7 @@ describe("P-quarry: the quarry cards' words, from their effects (L52)", () => {
     // A4 r2 (LN452): the starters of Cracks.
     expect(text("scoring")).toBe(`Edge. Hit the front foe for ${M()}. The next card's first hit gives as many Cracks as it deals.`);
     expect(text("drillline")).toBe("Every foe gains 2 Cracks per edge you lay this Work.");
-    expect(text("freezethaw")).toBe(`Stays. Every foe gains ${M()} Cracks.`);
+    expect(text("freezethaw")).toBe(`Frees its block. Every foe with Cracks gains ${M()} more.`);
     // A4 r3 (LN465): the common that hits and cracks.
     expect(text("spalling")).toBe(`Edge. The front foe gains ${M()} Cracks. Hit it for as many as it holds.`);
   });

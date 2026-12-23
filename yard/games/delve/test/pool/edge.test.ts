@@ -99,11 +99,13 @@ describe("A4 r2: the smith's cards act on what the row shows (LN456)", () => {
     ]);
   });
 
-  it("Keld's Mark stands, and after each Work in which an edge to its right fired, every edge fires a tier higher and no move does", () => {
+  it("Keld's Mark leaves its block, and after each Work with a later edge every edge fires a tier higher and no move does (2026-12-23)", () => {
     const { f, c } = works([[lay(1, "pick", 0), lay(2, "mark", 1), lay(3, "pick", 2), lay(4, "brace", 3)], [lay(1, "pick", 0), lay(3, "pick", 2), lay(4, "brace", 3)], [lay(1, "pick", 0)], [lay(3, "pick", 2)]]);
-    // The third Work has no edge to its right, so the fourth fires where the third did.
-    expect([tiersOf(f, 1), tiersOf(f, 3), tiersOf(f, 4)]).toEqual([[STONE, STONE + 1, STONE + 2], [STONE, STONE + 1, STONE + 2], [STONE, STONE]]);
-    expect([c.edgeUp, c.built.find((b) => b.uid === 2)?.n, c.kept]).toEqual([3, 3, undefined]);
+    // Beside the course every block is to its right, so the third Work's one edge on block 1 earns a tier too.
+    expect([tiersOf(f, 1), tiersOf(f, 3), tiersOf(f, 4)]).toEqual([[STONE, STONE + 1, STONE + 2], [STONE, STONE + 1, STONE + 3], [STONE, STONE]]);
+    expect([c.edgeUp, c.built.find((b) => b.uid === 2), c.kept]).toEqual([4, expect.objectContaining({ at: -1, n: 4 }), undefined]);
+    // In the Work it is laid an edge before it earns nothing, and a Work with no edge none either.
+    expect(works([[lay(1, "pick", 0), lay(2, "mark", 1)], [lay(4, "brace", 0)]]).c.edgeUp).toBeUndefined();
   });
 
   it("Keld's Heirloom fires a tier higher each time it has fired, for the rest of the fight: its reason to be a rare", () => {
@@ -181,7 +183,7 @@ describe("A4 r2: the smith's words (LN445, LN449, LN450, LN451)", () => {
   it("each smith card says what it does to what the row shows", () => {
     expect(say(KINDS.hone.course)).toBe("The next card gains a tier each fire, all fight.");
     expect(say(KINDS.anvil.course)).toBe("Stays. Every edge to its right fires two tiers higher.");
-    expect(say(KINDS.mark.course)).toBe("Stays. After a Work with an edge to its right, your edges fire a tier higher all fight. Noise 2.");
+    expect(say(KINDS.mark.course)).toBe("Frees its block. After a Work with a later edge, your edges fire a tier higher all fight. Noise 2.");
     expect(say(KINDS.drawedge.course)).toBe("The next card is an edge this Work, counts as one more and gains a tier.");
     expect(say(KINDS.edgeonedge.course)).toBe("Edges left in your hand fire too, one per edge in a row to its right.");
     expect(say(KINDS.heirloom.course)).toMatch(/^Edge\. Hit the front foe for \d+, \+1 tier each fire\. Returns next turn\. The forge raises it two tiers\./);

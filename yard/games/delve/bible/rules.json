@@ -41,7 +41,7 @@
     {
       "id": "course.stands",
       "by": "course",
-      "text": "A card that stands is built when the Work reaches it, keeps its block for the fight and fires at every Work. A Lampstone, Light the Room, a Glowworm Jar, an Ore Cart, a Fault Line and a Prospector's Lamp keep their block only for the Work they are laid. Then they stand beside the course: they hold no block, they fire there as each later Work starts, and a light there still lights.",
+      "text": "A card that stands is built when the Work reaches it, keeps its block for the fight and fires at every Work. A Lampstone, Light the Room, Keld's Mark, a Glowworm Jar, an Ore Cart, a Fault Line, Freeze and Thaw and a Prospector's Lamp keep their block only for the Work they are laid. Then they stand beside the course: they hold no block, they fire there as each later Work starts, and a light there still lights.",
       "kind": "behaviour",
       "examples": [
         "stands",
@@ -417,7 +417,7 @@
     {
       "id": "course.forge-more",
       "by": "course",
-      "text": "A card whose words say it rises two tiers a raise rises both for one raise's price, past the metal of the ore it is paid in. A raise Keld owes for nothing costs no ore, and is for a card below the metal of the act's own seams.",
+      "text": "A card whose words say it rises two tiers a raise rises both for one raise's price, past the metal of the ore it is paid in. A raise the forge owes costs no ore, and is for a card below the metal of the act's own seams.",
       "kind": "exact",
       "examples": [
         "forge-step",

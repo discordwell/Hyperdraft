@@ -608,7 +608,7 @@ export const terms: GameTerms = {
       forms: ["Frees its block", "beside the course"],
       short: "After the Work it is laid in, it stands beside the course for the rest of the fight. It holds no block, and fires as each later Work starts. A light there stays lit.",
       page: [
-        "A Lampstone, Light the Room, a Glowworm Jar, an Ore Cart and a Prospector's Lamp keep their block only for the Work they are laid.",
+        "A Lampstone, Light the Room, a Glowworm Jar, an Ore Cart, a Prospector's Lamp, a Fault Line, Keld's Mark and Freeze and Thaw keep their block only for the Work they are laid.",
         "Then they stand beside the course: they hold no block, and they fire there as each later Work starts.",
         "A light beside the course still lights.",
       ],

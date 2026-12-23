@@ -31,7 +31,9 @@ export const EDGE_KINDS = {
   anvil: { name: "Anvil", width: 1, type: "skill", rarity: "uncommon", course: { kind: "stands", arch: "edge", ops: [{ op: "liftEdges", at: "right", n: 2 }, LIFT_NEXT] } },
   // 2026-12-22: it stands and pays after each Work, so it starts behind the Anvil and ends ahead, over every edge wherever it
   // is laid. Loud while it does. It was a move that gave the edges to its right a tier each.
-  mark: { name: "Keld's Mark", width: 1, type: "skill", rarity: "rare", course: { kind: "stands", arch: "edge", ops: [{ op: "edgesKeep", at: "right", n: [1, 1, 2, 2, 3] }, { op: "noise", n: [2, 2, 2, 1, 0] }] } },
+  // 2026-12-23, by what an act costs: it leaves its block after its Work, so it asks one act and a noise for the fight, and
+  // the block it held is one more edge.
+  mark: { name: "Keld's Mark", width: 1, type: "skill", rarity: "rare", course: { kind: "stands", arch: "edge", beside: true, ops: [{ op: "edgesKeep", at: "right", n: [1, 1, 2, 2, 3] }, { op: "noise", n: [2, 2, 2, 1, 0] }] } },
   // 2026-12-22: the converter: Drive Home, Hail of Stones or a Mattock under whatever counts edges, for one Work, so nothing
   // lasts that the row does not show (LN456). It doubled an edge, as Swing Through doubles any card.
   drawedge: { name: "Draw the Edge", width: 1, type: "skill", rarity: "common", course: { kind: "move", arch: "edge", ops: [{ op: "asEdge", at: "next", n: [1, 1, 2, 3, 4] }] } },
