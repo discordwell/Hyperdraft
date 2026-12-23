@@ -1,5 +1,6 @@
-// The golden hand's own two sounds, the Last Park's crowd, the Bailiffs' two and Wheels' boards' two, drawn in the page by its synth
-// (packages/shell/src/game.ts `AudioSound`): what audio.ts lays over the shell's nine.
+// The sounds with voices in them, the golden hand's two, the Last Park's crowd and a Bailiff gone over to her, each drawn in
+// the page beside what it belongs to; and the moments that ask for them, for a Bailiff's knock and for Wheels' boards. Every
+// other sound is audio/patches.ts's.
 
 import type { AudioSound, EventOf, PageKind, SoundAsk } from "../../../packages/shell/src/game.ts";
 import { SCENE_OVER } from "../../../packages/shell/src/page.ts";
@@ -97,7 +98,7 @@ function golden(greeting: Greeting): AudioSound {
     bus: "effects",
     variants: 1,
     ms: MS,
-    level: 0,
+    level: -4,
     draw(ctx) {
       const out = ctx.destination;
       // It opens: air rushing in, and voices coming up under it.
@@ -159,7 +160,7 @@ function crowdNoise(loud: number, roar: boolean): AudioSound {
     variants: 1,
     ms: Math.round(end * 1000),
     // A small crowd sits well under a hit; a full one is as loud as anything.
-    level: Math.round((1 - k) * 14) + (roar ? 0 : 5),
+    level: -Math.round((1 - k) * 14) - (roar ? 4 : 9),
     draw(ctx) {
       const out = ctx.destination;
       const rise = roar ? 0.09 : 0.05;
@@ -211,33 +212,12 @@ export function crowdSound(e: EventOf<Shape>): string | null {
   return e.ev === LINE_EV.called ? "crowd.roar.3" : e.ev === LINE_EV.cheered ? `crowd.cheer.${at(e.n)}` : e.ev === LINE_EV.roared ? `crowd.roar.${at(e.n)}` : null;
 }
 
-/** A Bailiff at the door for what she owes: three knocks, each heavier than the one before, on something hollow. */
-const KNOCKS: AudioSound = {
-  bus: "effects",
-  variants: 1,
-  ms: 900,
-  level: 4,
-  draw(ctx) {
-    const out = ctx.destination, end = 0.9;
-    [0, 0.21, 0.42].forEach((at, i) => {
-      const o = ctx.createOscillator(), hit = noise(ctx, 0.1);
-      o.frequency.setValueAtTime(128 - i * 8, at);
-      o.frequency.exponentialRampToValueAtTime(62, at + 0.16);
-      o.connect(shaped(ctx, out, [[0, 0], [at, 0], [at + 0.004, 0.62 + 0.16 * i], [at + 0.22, 0], [end, 0]]));
-      o.start(at);
-      o.stop(at + 0.24);
-      hit.connect(filter(ctx, shaped(ctx, out, [[0, 0], [at, 0], [at + 0.002, 0.42], [at + 0.05, 0], [end, 0]]), "bandpass", 620, 1.2));
-      hit.start(at);
-    });
-  },
-};
-
 /** He changes sides: his chain runs out on the stones, and the gods' voices open from under it, a fifth and then the third over it. */
 const TURNED: AudioSound = {
   bus: "effects",
   variants: 1,
   ms: 2100,
-  level: 0,
+  level: -4,
   draw(ctx) {
     const out = ctx.destination, end = 2.1, down = 0.62;
     // Links, falling faster and faster, and the last of it in a heap.
@@ -256,81 +236,13 @@ const TURNED: AudioSound = {
   },
 };
 
-export const DEBT_SOUNDS: Readonly<Record<string, AudioSound>> = { "bailiff.knocks": KNOCKS, "bailiff.turned": TURNED };
+export const DEBT_SOUNDS: Readonly<Record<string, AudioSound>> = { "bailiff.turned": TURNED };
 
 /** The sound of a Bailiff come for her, and of one gone over to her; null for any other event. */
 export function debtSound(e: EventOf<Shape>): string | null {
   if (e.e !== "mech" || e.by !== DEBT) return null;
   return e.ev === DEBT_EV.bailiff ? "bailiff.knocks" : e.ev === DEBT_EV.turned ? "bailiff.turned" : null;
 }
-
-/** Hard wheels rolling on concrete, as loud as `points` has them: a low rumble, and a tick at each crack in the ground. */
-function rolling(ctx: BaseAudioContext, out: AudioNode, points: readonly (readonly [number, number])[], cracks: readonly number[]): void {
-  const end = points.at(-1)![0], from = points[0]![0];
-  const level = shaped(ctx, out, [[0, 0], ...points]);
-  for (const [hz, q, loud] of [[190, 0.8, 1], [840, 1.6, 0.35]] as const) {
-    const g = ctx.createGain(), n = noise(ctx, end - from);
-    g.gain.value = loud;
-    g.connect(level);
-    n.connect(filter(ctx, g, "bandpass", hz, q));
-    n.start(from);
-  }
-  for (const at of cracks) for (const late of [0, 0.034]) knock(ctx, level, at + late, 1250, 0.8);
-}
-
-/** Seven plies of maple struck once: a short crack and the tock under it. */
-function knock(ctx: BaseAudioContext, out: AudioNode, at: number, hz: number, level: number): void {
-  const crack = noise(ctx, 0.06), tock = ctx.createOscillator();
-  crack.connect(filter(ctx, shaped(ctx, out, [[0, 0], [at, 0], [at + 0.0015, level], [at + 0.045, 0]]), "bandpass", hz, 0.9));
-  crack.start(at);
-  tock.frequency.setValueAtTime(hz * 0.34, at);
-  tock.frequency.exponentialRampToValueAtTime(hz * 0.19, at + 0.08);
-  tock.connect(shaped(ctx, out, [[0, 0], [at, 0], [at + 0.002, level * 0.7], [at + 0.09, 0]]));
-  tock.start(at);
-  tock.stop(at + 0.1);
-}
-
-/** When each of the three has landed off the cart, in seconds from the page's coming (end.tsx `COMES`). */
-const OFF_AT = [0.66, 0.827, 0.994] as const;
-
-/** Wheels rolls in with her cart, and the three come off it one after the other, each a little higher. */
-const OFF_THE_CART: AudioSound = {
-  bus: "effects",
-  variants: 1,
-  ms: 1300,
-  level: 5,
-  draw(ctx) {
-    const out = ctx.destination;
-    rolling(ctx, out, [[0, 0.1], [0.12, 0.42], [0.46, 0.2], [0.62, 0]], [0.09, 0.2, 0.36]);
-    OFF_AT.forEach((at, i) => {
-      knock(ctx, out, at, 1300 + 260 * i, 1);
-      // Its wheels, a moment behind the deck.
-      knock(ctx, out, at + 0.041, 2500 + 200 * i, 0.38);
-      knock(ctx, out, at + 0.068, 2900 + 200 * i, 0.22);
-    });
-  },
-};
-
-/** A board dropped on the ground, back wheels and then front, and rolling. */
-const DROPPED: AudioSound = {
-  bus: "effects",
-  variants: 1,
-  ms: 1250,
-  level: 2,
-  draw(ctx) {
-    const out = ctx.destination, thud = ctx.createOscillator();
-    knock(ctx, out, 0, 1050, 1);
-    knock(ctx, out, 0.062, 1500, 0.85);
-    thud.frequency.setValueAtTime(140, 0);
-    thud.frequency.exponentialRampToValueAtTime(52, 0.16);
-    thud.connect(shaped(ctx, out, [[0, 0], [0.003, 0.8], [0.2, 0], [1.25, 0]]));
-    thud.start(0);
-    thud.stop(0.22);
-    rolling(ctx, out, [[0.09, 0], [0.16, 0.5], [0.5, 0.34], [1.22, 0]], [0.34, 0.6, 0.94]);
-  },
-};
-
-export const BOARD_SOUNDS: Readonly<Record<string, AudioSound>> = { "boards.off": OFF_THE_CART, "boards.dropped": DROPPED };
 
 /** The sound of a run dropping in on one of her boards from the pages a run is started on, or null: a saved one taken up again, from the title, has dropped in before. */
 export function droppedSound(from: PageKind, to: PageKind, o: SkateObs | null): SoundAsk | null {
@@ -341,3 +253,6 @@ export function droppedSound(from: PageKind, to: PageKind, o: SkateObs | null): 
 export function offeredSound(from: string | null, to: string | null, o: SkateObs | null): SoundAsk | null {
   return to === null && from?.startsWith(SCENE_OVER) === true && o?.screen.view === "over" && o.screen.result === "won" && o.run.difficulty === "hard" ? { sound: "boards.off" } : null;
 }
+
+/** All that are drawn here. */
+export const OWN_SOUNDS: Readonly<Record<string, AudioSound>> = { ...HAND_SOUNDS, ...CROWD_SOUNDS, ...DEBT_SOUNDS };

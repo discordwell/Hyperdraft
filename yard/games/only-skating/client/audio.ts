@@ -1,18 +1,39 @@
 /// <reference path="../../../packages/shell/node_modules/vite/client.d.ts" />
-// Only Skating's sound: the shell's nine sounds, by its beats, over one track (packages/shell/src/audio/shared.ts;
-// audio/track.ts), the golden hand's own, the Last Park's crowd, the Bailiffs' and Wheels' boards (sounds.ts). The track's files are built, not committed: a checkout that has not built them plays no music.
+// Only Skating's sound: its own (audio/patches.ts; sounds.ts), each drawn in the page, over the air of the place she is in
+// (audio/beds.ts) and one track (audio/track.ts). What a fight sounds like is laid on its beats (heard.ts); here is what a
+// page sounds like as it turns, and a card as it is picked up. The track's files are built, not committed: a checkout that
+// has not built them plays no music.
 
-import { sharedAudio } from "../../../packages/shell/src/audio/shared.ts";
-import type { GameAudio } from "../../../packages/shell/src/game.ts";
-import type { Shape } from "./shape.tsx";
-import { BOARD_SOUNDS, CROWD_SOUNDS, DEBT_SOUNDS, HAND_SOUNDS, crowdSound, debtSound, droppedSound, handSound, offeredSound } from "./sounds.ts";
+import { sharedAudio, soundsFrom } from "../../../packages/shell/src/audio/shared.ts";
+import type { GameAudio, ModelOf, PageKind, SoundAsk } from "../../../packages/shell/src/game.ts";
+import { AIR, airOf } from "../audio/beds.ts";
+import { MIX } from "../audio/mix.ts";
+import { PATCHES } from "../audio/patches.ts";
+import type { Shape, SkateObs } from "./shape.tsx";
+import { isUnder } from "./shape.tsx";
+import { OWN_SOUNDS, droppedSound, offeredSound } from "./sounds.ts";
 
 const shared: GameAudio<Shape> = sharedAudio(import.meta.glob<string>("../audio/built/*.{webm,m4a}", { eager: true, query: "?url", import: "default" }));
 
+/** Off to the next stop her wheels take her there; any other page is one of the zine's, turned. A fight won has its own sound (heard.ts). */
+function turned(from: PageKind, to: PageKind, o: SkateObs | null): SoundAsk | null {
+  return droppedSound(from, to, o) ?? (to === "fight" || from === "fight" ? null : from === "run" ? { sound: "board.push" } : { sound: "page.turn" });
+}
+
+/** A card picked up out of the hand, or put back in it: one that is played is heard as it flies. */
+function handled(from: ModelOf<Shape>, to: ModelOf<Shape>): SoundAsk | null {
+  if (from.aim === to.aim || to.shell.busy || from.obs !== to.obs) return null;
+  return { sound: to.aim === null ? "card.back" : "card.lift" };
+}
+
 export const audio: GameAudio<Shape> = {
-  ...shared,
-  sounds: { ...shared.sounds, ...HAND_SOUNDS, ...CROWD_SOUNDS, ...DEBT_SOUNDS, ...BOARD_SOUNDS },
-  event: (e) => handSound(e) ?? crowdSound(e) ?? debtSound(e) ?? shared.event?.(e) ?? null,
-  page: droppedSound,
-  over: offeredSound,
+  sounds: { ...soundsFrom(PATCHES), ...OWN_SOUNDS },
+  beds: { ...AIR, ...shared.beds },
+  // `part`: below the city's streets, where the act's own air does not reach.
+  at: (o) => ({ act: o.run.act, boss: false, part: isUnder(o) ? 1 : 0 }),
+  bed: (page, at) => [airOf(at.act, at.part === 1), ...[shared.bed(page, at) ?? []].flat()],
+  mix: MIX,
+  page: turned,
+  over: (from, to, o) => offeredSound(from, to, o) ?? (to === null && from?.startsWith("intro:") !== true ? null : { sound: "page.turn" }),
+  model: handled,
 };
