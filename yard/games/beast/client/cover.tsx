@@ -14,8 +14,11 @@
 // device's past videos and the Site's book (history.tsx), each drawn only once the device holds something for it, so
 // neither opens a page with nothing on it.
 //
-// NEW RUN turns the card over and leaves the picture as it stands (2026-12-22: the shell's own page was a bare green one
-// between the cover and the run): how hard, on the title's paper, and the play disc in its place, which starts the run.
+// NEW RUN leaves the picture as it stands (2026-12-22: the shell's own page was a bare green one between the cover and
+// the run): how hard, where the hook stood, and the play disc in its place, which starts the run.
+//
+// 2026-12-23: the name stands on the wall itself in the letters of its ON AIR sign, as large as the wall takes, over the
+// dark the lamps leave at the hall's near end. It stood on a sheet of white paper laid over the 3D Site.
 
 import type { CSSProperties } from "react";
 import { useState } from "react";
@@ -39,6 +42,7 @@ import { NO_HISTORY } from "./history.tsx";
 import type { Shape } from "./shape.tsx";
 import { ART, CONTROL, DRAWER, HERO_ART } from "./shape.tsx";
 import { CHALK } from "./skin.tsx";
+import { DEEP_CELLS } from "./skin/brush.ts";
 import { Broadcast } from "./skin/site.tsx";
 import { phoneTitleLayout } from "./phone/pages.tsx";
 import { FOOT, TAP } from "./phone/rect.tsx";
@@ -59,7 +63,7 @@ export const COVER_TIPS = {
 export const COVER_LINE = "Like & shut the door";
 
 /** The play disc's size on the cover, in design px. */
-export const COVER_DISC = 76;
+export const COVER_DISC = 88;
 /** The disc on a phone's cover (phone/pages.tsx `COVER_DISC`). */
 const PHONE_DISC = 64;
 
@@ -91,16 +95,30 @@ const CONTRACTS = { h: 280, gap: 20 } as const;
 const VEIL = "color-mix(in srgb, var(--ground) 86%, transparent)";
 /** The lines the shell centres under its own title, set as the card is. */
 const LEFT: CSSProperties = { textAlign: "left", maxWidth: "none" };
-/** The two difficulties across the card: the skin's picked button is paper, which on paper read as the one not picked. */
-const onPaper = (picked: boolean): CSSProperties => ({ flex: 1, ...(picked ? { background: "var(--btn)", color: "var(--on-btn)" } : { background: "transparent", color: "var(--on-plate)" }) });
+
+/** The letters of the wall's ON AIR sign (skin/world.ts `paintedWall`). */
+const LETTERS = "#fff5d8";
+const { deep: DARK, light: LAMP } = DEEP_CELLS;
+/** The name on the wall: the sign's letters, their own shade under them, the lamps' light about them. */
+const NAME: CSSProperties = { margin: 0, fontWeight: 900, lineHeight: 0.94, letterSpacing: "0.01em", textShadow: `0 0.035em 0 ${DARK}, 0 0.07em 0.09em #01040acc, 0 0 0.5em ${LAMP}40` };
+/** The most a letter of the name takes across, of its size, in the widest fallback face. */
+const LETTER = 0.72;
+/** The hall's near end, where no lamp reaches: his words stand in it. On a phone they fill the page's left half. */
+const dusk = (phone: boolean): CSSProperties => ({ position: "absolute", inset: 0, pointerEvents: "none", background: `radial-gradient(ellipse ${phone ? "84% 150%" : "66% 96%"} at 0% 100%, #030a14f7 0%, #030a14e8 48%, #030a148c 74%, #030a1400 100%)` });
+/** His line across the wall under it, as his hand slopes. */
+const CHALKED: CSSProperties = { fontSize: 32, fontWeight: 700, lineHeight: 1, transform: "rotate(-3deg)", transformOrigin: "0 100%", marginTop: 18 };
+/** The two difficulties side by side, as wide as one another. */
+const ACROSS = (): CSSProperties => ({ flex: "1 1 0", maxWidth: 240 });
+/** The controls stand at the foot of the words' column, and the name at its head. */
+const AT_FOOT: CSSProperties = { marginTop: "auto" };
 
 /**
- * The new-run page's card, on the title's paper. What the picked difficulty does is written under the two of them in two
+ * The new-run page's words, where the title's stood. What the picked difficulty does is written under the two of them in two
  * lines' room, and the wall of sponsors, Hard's, keeps its room beside the disc, so nothing moves under the pointer that
  * picks. A player who has won on Hard has their contracts across the page's foot, each a way to start beside the disc's;
  * a phone, which has no room for both, has the shell's own page of them over the hall.
  */
-function HowHardCard(props: ViewProps<Shape> & { readonly paper: CSSProperties; readonly titleSize: string | number }) {
+function HowHardCard(props: ViewProps<Shape> & { readonly card: CSSProperties; readonly width: number; readonly high: number; readonly titleSize: number }) {
   const store = useStore();
   const [difficulty, setDifficulty] = useState<Difficulty>(store.lastDifficulty);
   const [variant, setVariant] = useState<string | null>(props.model.shell.variant);
@@ -118,22 +136,24 @@ function HowHardCard(props: ViewProps<Shape> & { readonly paper: CSSProperties; 
   const small = phone ? 13 : "var(--fs-md)";
   const { w: W, h: H } = props.box.size;
   const foot = Math.round(H * 0.06);
+  // Over the contracts the name has one line.
+  const nameSize = offered ? `min(var(--fs-title), ${Math.floor(props.width / (words.title.length * LETTER))}px)` : props.titleSize;
   // A phone's card is as wide as the row at its foot, clear of the ways to the rules at the page's top right, and the
   // lowest phone's is set closer, so that all of it stands there.
-  const at: CSSProperties = phone ? { width: Math.max(410, Math.round(W * 0.56)), ...(H < 320 ? { gap: 4, padding: "6px 16px" } : {}) } : { bottom: foot + (offered ? CONTRACTS.h + CONTRACTS.gap : 0) };
+  const at: CSSProperties = phone ? { width: Math.max(410, Math.round(W * 0.56)), ...(H < 320 ? { gap: 4, padding: "6px 16px" } : {}) } : offered ? { bottom: foot + CONTRACTS.h + CONTRACTS.gap } : { bottom: foot, minHeight: props.high };
   return (
     <>
-      <div data-region="new-run" className="col" style={{ ...props.paper, ...at }}>
-        <h2 className="display" style={{ margin: 0, fontSize: props.titleSize, lineHeight: 1, whiteSpace: "nowrap" }}>
+      <div data-region="new-run" className="col" style={{ ...props.card, ...at }}>
+        <h2 className="display" style={{ ...NAME, fontSize: nameSize }}>
           {words.title}
         </h2>
-        <HowHard difficulty={difficulty} onPick={setDifficulty} look={onPaper} />
+        <HowHard difficulty={difficulty} onPick={setDifficulty} look={ACROSS} />
         <p style={{ margin: 0, fontSize: small, lineHeight: 1.35, minHeight: "2.7em" }}>{signs ? "Sign with a sponsor below, or start without one." : difficultyLine(words, difficulty)}</p>
         <StreakLine difficulty={difficulty} style={{ fontSize: small }} />
         <Tunings variant={variant} onPick={setVariant} />
         <RecordNotice style={LEFT} />
         <GivesUp style={LEFT} />
-        <div style={{ display: "flex", alignItems: "center", gap: phone ? 12 : 18 }}>
+        <div style={{ ...AT_FOOT, display: "flex", alignItems: "center", gap: phone ? 12 : 18 }}>
           <div data-tip-clear="" style={{ display: "flex", alignItems: "center", gap: phone ? 12 : 18 }}>
             <PlayDisc words={{ title: "Start", line: `Begin the run on ${hard ? "Hard" : "Regular"}${signs ? ", with no sponsor" : ""}.` }} control="start" phone={phone} onClick={() => props.send(signs ? { kind: "newRun", difficulty, variant: store.withoutDeal(), again: true } : { kind: "newRun", difficulty, variant })}>
               START
@@ -147,7 +167,7 @@ function HowHardCard(props: ViewProps<Shape> & { readonly paper: CSSProperties; 
           </div>
         </div>
       </div>
-      {signs && <DealOffer none={false} send={props.send} style={{ position: "absolute", left: props.paper.left, right: props.paper.left, bottom: foot, height: CONTRACTS.h, justifyContent: "flex-start" }} />}
+      {signs && <DealOffer none={false} send={props.send} style={{ position: "absolute", left: props.card.left, right: props.card.left, bottom: foot, height: CONTRACTS.h, justifyContent: "flex-start" }} />}
     </>
   );
 }
@@ -177,7 +197,7 @@ export function Cover(props: ViewProps<Shape>) {
   const history = props.model.history ?? NO_HISTORY;
   const { w: W, h: H } = props.box.size;
   const edge = Math.round(Math.max(16, W * 0.03));
-  const cardW = Math.min(560, Math.round(W * 0.5));
+  const cardW = Math.min(760, Math.round(W * 0.44));
   const him = Math.round(H * 0.56);
   const boxW = Math.round(him * HERO_ASPECT);
   // On a phone the card is laid out for a finger (phone/pages.tsx `phoneTitleLayout`): the title on one line at most 30
@@ -192,17 +212,19 @@ export function Cover(props: ViewProps<Shape>) {
   const going = goingOn(save);
   const saved = going?.first === true;
   const onward = () => props.send({ kind: "continue" });
-  // The joke follows New Run between the play disc and the button column. Below the disc, extend the paper into the
-  // bottom margin by the same amount as the space under the row, keeping every control in place. A phone's card has no
-  // room beside New Run or below it, so the joke is left out there.
+  // The joke stands beside New Run, or under the disc in room of its own at the page's foot, so that every control keeps
+  // its place. A phone's card has no room beside New Run or below it, so the joke is left out there.
   const chalkRoom = saved || phone !== null ? 0 : 36;
   const card: CSSProperties =
     phone === null || phoneCard === null
-      ? { position: "absolute", left: edge, bottom: Math.round(H * 0.06) - chalkRoom, width: cardW, gap: 10, padding: "18px 22px", boxSizing: "border-box", background: "var(--plate)", color: "var(--on-plate)", border: "var(--stroke) solid var(--plate-frame)", borderRadius: "var(--radius)" }
-      : { position: "absolute", left: phoneCard.x, bottom: FOOT, width: phoneCard.w, maxHeight: H - 2 * FOOT, overflowY: "auto", gap: 6, padding: "12px 16px", boxSizing: "border-box", background: "var(--plate)", color: "var(--on-plate)", border: "var(--stroke) solid var(--plate-frame)", borderRadius: "var(--radius)" };
-  // Allow for the wider Arial fallback and the display face's letter spacing on this one line.
-  const titleSize = phone === null ? `min(var(--fs-title), ${Math.floor((cardW - 48) / (Math.max(8, words.title.length) * 0.66))}px)` : phone.titlePx;
-  const others: CSSProperties = phone === null ? { gap: 10, alignItems: "stretch", minWidth: 180 } : { display: "grid", gridTemplateColumns: `repeat(${phone.cols}, minmax(0, 1fr))`, gap: 8, flex: 1, minWidth: 0 };
+      ? { position: "absolute", left: edge, bottom: Math.round(H * 0.06) - chalkRoom, width: cardW, gap: 14, color: LETTERS }
+      : { position: "absolute", left: phoneCard.x, bottom: FOOT, width: phoneCard.w, maxHeight: H - 2 * FOOT, overflowY: "auto", gap: 6, padding: "12px 16px", boxSizing: "border-box", color: LETTERS };
+  // A desk's name goes over as many lines as it has long words, each whole on the wall left of his raised hand.
+  const longest = Math.max(...words.title.split(" ").map((x) => x.length));
+  const titleSize = phone?.titlePx ?? Math.floor(Math.min(H * 0.115, (W / 2 - H * 0.13 - edge) / (longest * LETTER)));
+  // As high on the one page as on the other, so the name stands still as NEW RUN is pressed.
+  const high = Math.round(titleSize * 1.88) + (finished ? 325 : 290);
+  const others: CSSProperties = phone === null ? { display: "grid", gridTemplateColumns: "repeat(2, minmax(150px, auto))", gap: 10 } : { display: "grid", gridTemplateColumns: `repeat(${phone.cols}, minmax(0, 1fr))`, gap: 8, flex: 1, minWidth: 0 };
   const other: CSSProperties | undefined = phone === null ? undefined : { minHeight: TAP, padding: "0 6px", fontSize: 13, whiteSpace: "nowrap" };
   const ask = () => props.send({ kind: "newRunPage" });
   const newRunButton = saved ? (
@@ -237,19 +259,20 @@ export function Cover(props: ViewProps<Shape>) {
             open it frozen) the 3D title kept moving on the browser's own frames, so two photographs of one cover
             differed and the contrast read off it was another page's. It stands still there, as at motion off. */}
         <Broadcast still={store.clock.frozen() || levelOf(snap.shell.settings.motion) === "off"} />
+        <div style={dusk(phone !== null)} />
       </div>
       {asks ? (
-        <HowHardCard {...props} paper={card} titleSize={titleSize} />
+        <HowHardCard {...props} card={card} width={cardW} high={high} titleSize={titleSize} />
       ) : (
-        <div data-region="cover" className="col" style={card}>
-          <h1 className="display" style={{ margin: 0, fontSize: titleSize, lineHeight: 1, whiteSpace: "nowrap" }}>
+        <div data-region="cover" className="col" style={phone === null ? { ...card, minHeight: high + chalkRoom } : card}>
+          <h1 className="display" style={{ ...NAME, fontSize: titleSize }}>
             {words.title}
           </h1>
-          <p className="display" data-cover-line="" style={{ margin: 0, color: CHALK, fontSize: phone === null ? "var(--fs-lg)" : 14 }}>
+          <p className="display" data-cover-line="" style={{ margin: 0, color: CHALK, ...(phone === null ? CHALKED : { fontSize: 14 }) }}>
             {COVER_LINE}
           </p>
           {words.hook !== null && (
-            <p data-words="story" style={{ margin: 0, fontSize: phone === null ? "var(--fs-md)" : 13 }}>
+            <p data-words="story" style={{ margin: 0, fontSize: phone === null ? "var(--fs-lg)" : 13, maxWidth: "32em", textWrap: "balance" }}>
               {words.hook}
             </p>
           )}
@@ -264,20 +287,21 @@ export function Cover(props: ViewProps<Shape>) {
           {/* The play disc takes up the run a save holds, and starts one where there is none; the other is a plain button.
               Regression (the looker-screen, T7 r1 p1, 2026-12-11): with a run saved, the big disc said NEW RUN and
               CONTINUE was the small button, so the plain press threw the run away for a new-run page. */}
-          <div style={{ display: "flex", alignItems: "center", gap: phone === null ? 18 : 12, marginTop: phone === null ? 4 : 0, marginBottom: chalkRoom }}>
+          <div style={{ display: "flex", alignItems: "center", gap: phone === null ? 18 : 12, ...AT_FOOT, marginBottom: chalkRoom }}>
             {saved ? (
               <PlayDisc words={going.words} control="continue" phone={phone !== null} onClick={onward}>
                 {going.label}
               </PlayDisc>
             ) : newRun}
-            <div className={phone === null ? "col" : undefined} style={others}>
+            <div style={others}>
               {saved && newRun}
               {going?.first === false && (
                 <TipButton words={going.words} data-control="continue" data-move-on="continue" onClick={onward} style={other}>
                   {going.label}
                 </TipButton>
               )}
-              <TipButton words={COVER_TIPS.settings} data-control="settings" onClick={() => props.send({ kind: "drawer", open: SETTINGS_DRAWER })} style={other}>
+              {/* Beside New Run the joke has the row's other half. */}
+              <TipButton words={COVER_TIPS.settings} data-control="settings" onClick={() => props.send({ kind: "drawer", open: SETTINGS_DRAWER })} style={saved && phone === null ? { gridColumnStart: 1 } : other}>
                 SETTINGS
               </TipButton>
               {/* Regression (T7 r10, dress): the shell's title has reached the credits since round 1 (B5.26-licence;
