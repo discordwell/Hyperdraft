@@ -38,7 +38,7 @@ export const STOPS = {
 export const RESTS: Readonly<Record<string, string>> = { sit: "Sit down", mend: "Mend your things" };
 
 /** The map: its name, which way it runs (`up`, `down` or `across`), and the title of the page between two acts. */
-export const WAY = { name: "The way down", runs: "down", seam: "Further down" } as const;
+export const WAY = { name: "The building", runs: "up", seam: "Further up" } as const;
 /** The last page's title. */
 export const ENDINGS = { won: "The cellar is yours again", lost: "They have the inn too" };
 /** A card picked out of the deck: the question, what comes of it, and the button. */

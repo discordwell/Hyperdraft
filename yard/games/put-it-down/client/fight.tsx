@@ -16,10 +16,11 @@ import { levelOf } from "../../../packages/shell/src/stage/level.ts";
 import { Board, placesOf, playOf, tried } from "../fight/board.tsx";
 import { cardOf } from "../fight/door.ts";
 import { FIGHT } from "./engine.ts";
+import { Key } from "./key.tsx";
 import type { Props } from "./parts.tsx";
 import { BAR_H, Bar, Behind, faceOf, key, uidOf } from "./parts.tsx";
 
-const HAND = { h: 186, w: 156, whole: 140 } as const;
+const HAND = { h: 250, w: 186, whole: 140, gap: 3 } as const;
 /** The room at each end of the hand's row: the piles, and UNDO with END TURN. */
 const SIDE = 260;
 
@@ -78,7 +79,8 @@ export function FightPage(props: Props) {
         spots={layHand(cards.length, w - 2 * SIDE, HAND)}
         table={{ rect: board, says: "the floor" }}
         places={placesOf(f, board)}
-        kindWord={() => false}
+        draw={({ face }, at, how) => <Key face={face} w={at.w} h={at.h} zone="hand" playable={how.playable} selected={how.up || how.picked} tips />}
+        ghost={{ w: 130, h: 175 }}
       />
     </div>
   );

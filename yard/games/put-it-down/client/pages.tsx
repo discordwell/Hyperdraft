@@ -8,18 +8,21 @@ import { EndingParts } from "../../../packages/shell/src/app/Ending.tsx";
 import { Title } from "../../../packages/shell/src/app/Title.tsx";
 import { Art } from "../../../packages/shell/src/ui/Art.tsx";
 import { ActionButton } from "../../../packages/shell/src/ui/Button.tsx";
-import { Card } from "../../../packages/shell/src/ui/card/Card.tsx";
 import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
 import { ThingOffer, offerWidth } from "../../../packages/shell/src/ui/Offer.tsx";
 import { RunMap } from "../../../packages/shell/src/ui/RunMap.tsx";
 import { TAKE_OUT, TakeOut } from "../../../packages/shell/src/ui/TakeOut.tsx";
+import { UndoButton } from "../../../packages/shell/src/ui/UndoButton.tsx";
 import type { Page as RunPage } from "../../../packages/run/src/index.ts";
 import type { Mine } from "../content/index.ts";
 import { EVENTS } from "../content/events.ts";
 import { ENDINGS, PICKS, RESTS, SHUT, STOPS, WAY, words } from "../content/words.ts";
 import type { Fight } from "../fight/door.ts";
+import { Building, plan } from "./building.tsx";
 import type { Model } from "./engine.ts";
+import { Key } from "./key.tsx";
 import type { Props } from "./parts.tsx";
+import { INK } from "./skin.tsx";
 import { BAR_H, Bar, Behind, CardButton, GoOn, Gold, Page, Pile, faceOf, key, thingOf, uidOf } from "./parts.tsx";
 
 /** The page the run is on, when it is the one asked for. */
@@ -47,18 +50,36 @@ export function mapOf(m: Model): MapFacts | undefined {
   };
 }
 
-export function MapPage(props: Props) {
-  const { w, h } = props.box.size;
-  const map = mapOf(props.model);
-  if (map === undefined) return null;
+/** The building, and the stops on it as large as a finger. `open`: those that can be gone to now. */
+function House(props: { readonly map: MapFacts; readonly act: number; readonly open: Readonly<Record<string, ReturnType<typeof key>>>; readonly w: number; readonly h: number }) {
+  const { map, w, h } = props;
+  const p = plan(map, w, h);
+  const size = Math.min(52, Math.max(40, Math.round(p.tall * 0.78)));
   return (
-    <Page {...props} region="run" picture="bg/map">
-      <RunMap map={map} open={Object.fromEntries((map.next ?? []).map((id) => [id, key(`go:${id}`)]))} w={Math.min(1100, w - 160)} h={h - BAR_H - 48} direction={WAY.runs} backdrop="map/act1" />
-    </Page>
+    <div style={{ position: "relative", width: w, height: h }}>
+      <Building map={map} act={props.act} w={w} h={h} spent={0} />
+      <RunMap
+        map={map} open={props.open} w={w} h={h} direction={WAY.runs} legend={false} style={{ position: "absolute", inset: 0 }}
+        drawn={{ at: p.at, size, glyph: 0.62, look: (s, how) => ({ background: how.open ? INK.ochre : s.been === undefined ? INK.lacquer : INK.shade, color: how.open ? INK.lacquer : INK.ivory, border: `2px solid ${how.open ? INK.ivory : INK.bone}`, borderRadius: "8px 8px 2px 2px", opacity: s.been === "passed" ? 0.45 : 1 }) }}
+      />
+    </div>
   );
 }
 
-export const MapDrawer = (props: Props) => ((map) => map === undefined ? null : <RunMap map={map} open={{}} w={330} h={Math.max(480, props.box.size.h - 140)} direction={WAY.runs} backdrop="map/act1" />)(mapOf(props.model));
+export function MapPage(props: Props) {
+  const { w, h } = props.box.size;
+  const map = mapOf(props.model);
+  if (map === undefined || props.model.obs === null) return null;
+  return (
+    <div data-region="run" style={{ position: "absolute", inset: 0 }}>
+      <div style={{ position: "absolute", top: BAR_H, left: 0 }}><House map={map} act={props.model.obs.act} open={Object.fromEntries((map.next ?? []).map((id) => [id, key(`go:${id}`)]))} w={w} h={h - BAR_H} /></div>
+      <Bar {...props} />
+      <UndoButton style={{ position: "absolute", right: 20, bottom: 20 }} />
+    </div>
+  );
+}
+
+export const MapDrawer = (props: Props) => ((map) => map === undefined || props.model.obs === null ? null : <House map={map} act={props.model.obs.act} open={{}} w={620} h={Math.max(480, props.box.size.h - 140)} />)(mapOf(props.model));
 
 // ---------------------------------------------------------------------------
 // What a fight or a find leaves.
@@ -148,7 +169,7 @@ export function PickPage(props: Props) {
         price={page.price > 0 ? <Gold n={page.price} /> : null}
         onBack={() => props.send(legal.has("back") ? { kind: "act", key: key("back") } : { kind: "undo" })}
         cards={obs.deck.map((c) => ({ uid: uidOf(c.uid), copy: `${c.id}+${c.level}`, face: faceOf(c.id, c.level, uidOf(c.uid)), key: page.cards.includes(c.uid) ? key(`pick:${c.uid}`) : null, why: page.why === "upgrade" ? "It gets no better." : null }))}
-        draw={({ face }, at) => <Card face={at.large && page.why === "upgrade" ? { ...faceOf(face.id!, face.tier! + 1, face.uid), was: face } : face} w={at.w} h={at.h} zone={at.zone} selected={at.selected} tips pick kindWord={false} />}
+        draw={({ face }, at) => <Key face={at.large && page.why === "upgrade" ? { ...faceOf(face.id!, face.tier! + 1, face.uid), was: face } : face} w={at.w} h={at.h} zone={at.zone} selected={at.selected} tips />}
       />
     </>
   );
@@ -184,7 +205,7 @@ const Side = (props: { readonly of: Uses }) => props.of.map((u, i) => {
   return (
     <span key={i} className="col" style={{ alignItems: "center", gap: 8, flex: 1 }}>
       <span style={{ fontSize: "var(--fs-lg)" }}>{words.words([u])}</span>
-      {u.v === "card" && <Card face={faceOf(id, Number(u["up"] ?? 0), 3000 + i)} w={122} h={170} zone="event" tips kindWord={false} />}
+      {u.v === "card" && <Key face={faceOf(id, Number(u["up"] ?? 0), 3000 + i)} w={150} h={210} zone="event" tips />}
       {u.v === "gain" && <><Art artKey={`relic/${id}`} w={96} h={96} style={{ width: 96, height: 96 }} fit="contain" /><span data-words="rules">{words.artifactWords(id)}</span></>}
     </span>
   );

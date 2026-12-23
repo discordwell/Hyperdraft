@@ -7,7 +7,6 @@ import type { MarkRule } from "../../../packages/shell/src/ui/hand/marks.ts";
 import { marksOf } from "../../../packages/shell/src/ui/hand/marks.ts";
 import { Art } from "../../../packages/shell/src/ui/Art.tsx";
 import { ActionButton } from "../../../packages/shell/src/ui/Button.tsx";
-import { Card } from "../../../packages/shell/src/ui/card/Card.tsx";
 import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
 import type { Thing } from "../../../packages/shell/src/ui/Offer.tsx";
 import { ThingHeld } from "../../../packages/shell/src/ui/Offer.tsx";
@@ -15,6 +14,7 @@ import { BarItem, RunBar } from "../../../packages/shell/src/ui/RunBar.tsx";
 import { UndoButton } from "../../../packages/shell/src/ui/UndoButton.tsx";
 import { WAY, words } from "../content/words.ts";
 import type { Shape } from "./engine.ts";
+import { Key } from "./key.tsx";
 
 export type Props = ViewProps<Shape>;
 export const BAR_H = 36;
@@ -106,7 +106,7 @@ const CARD = { w: 210, h: 292 } as const;
 export function CardButton(props: { readonly id: string; readonly level: number; readonly at: string; readonly uid: number; readonly zone: string }) {
   return (
     <ActionButton actionKey={props.at} style={BARE}>
-      <Card face={faceOf(props.id, props.level, props.uid)} {...CARD} zone={props.zone} tips pick />
+      <Key face={faceOf(props.id, props.level, props.uid)} {...CARD} zone={props.zone} tips />
     </ActionButton>
   );
 }
@@ -124,7 +124,7 @@ export function Pile(props: { readonly cards: readonly { readonly id: string; re
     <div className="row" data-zone={props.zone} style={{ gap: 8, marginTop: 8 }}>
       {each.map(({ face, n }) => (
         <span key={face.title} style={{ position: "relative", display: "inline-flex" }}>
-          <Card face={face} w={112} h={156} zone={props.zone} kindWord={false} tips />
+          <Key face={face} w={150} h={210} zone={props.zone} tips />
           {n > 1 && <b className="display" style={{ position: "absolute", right: 4, bottom: 4, padding: "0 6px", borderRadius: 6, background: "var(--ink)", color: "var(--paper)" }}>x{n}</b>}
         </span>
       ))}
