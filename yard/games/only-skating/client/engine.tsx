@@ -22,7 +22,7 @@ import { chanceOf } from "./chance.ts";
 import type { Shape } from "./shape.tsx";
 import { undoable, walk } from "./undo.ts";
 import { traceIn } from "./trace.tsx";
-import { godsIn, seizedOf, turnIn } from "./turn.tsx";
+import { freeInDeck, godsIn, seizedOf, turnIn } from "./turn.tsx";
 
 export type { Local, Model, Msg, Shape } from "./shape.tsx";
 
@@ -51,7 +51,7 @@ export const engine: Engine<Shape> = {
     const obs = observe(g, state);
     const trace = traceIn(g, state, obs);
     const tally = obs.screen.view === "over" ? lineRunOf(state.run)?.tally : undefined;
-    return { ...obs, turn: turnIn(g, state, obs), gods: godsIn(g, state, obs), seized: seizedOf(state, obs), held: heldBy(state.run), ...(trace === null ? {} : { trace }), ...(lost.has(state) ? { chance: lost.get(state)! } : {}), ...(tally === undefined ? {} : { tally }) };
+    return { ...freeInDeck(state, obs), turn: turnIn(g, state, obs), gods: godsIn(g, state, obs), seized: seizedOf(state, obs), held: heldBy(state.run), ...(trace === null ? {} : { trace }), ...(lost.has(state) ? { chance: lost.get(state)! } : {}), ...(tally === undefined ? {} : { tally }) };
   },
   // Every end of the turn is offered, a landing on each foe and the ride among them: each is a control of its own
   // (shape.tsx `END`; every action offered has its control: packages/shell/gfx/run.ts).
