@@ -36,7 +36,7 @@ import { DigStage, pickArt } from "./skin/digstage.ts";
 import { bufferSize } from "./skin/theatre.tsx";
 import { faceOf, pageObs } from "./table.tsx";
 import { keepsakePage } from "./things.tsx";
-import { BAR, Gain, Leftover, ON_SLAB, leftOver } from "./views.tsx";
+import { BAR, Gain, Leftover, ON_SLAB, leftOver, pageLegal } from "./views.tsx";
 import { WaitFigure, nextWords } from "./waits.tsx";
 
 // ---- where it stands -----------------------------------------------------------------------------------------------------
@@ -325,7 +325,7 @@ export function DigPage(props: ViewProps<Shape> & { readonly ev: EventPage; read
   const place = placeOfAct(props.act);
   const l = digLayout(props.box.size, phone, v, place !== "fell");
   const level = levelOf(useSnap().shell.settings.motion);
-  const legal = props.model.legal;
+  const legal = pageLegal(props.model);
   const mech = new Map(legal.flatMap((x) => (x.action.t === "inner" && x.action.action.t === "mech" ? [[x.action.action.payload, x.key] as const] : [])));
   const out = mech.get(v.out.payload) ?? null;
   const swings = v.blocks.flatMap((b, at) => (b.swing === null ? [] : [{ b, at, k: mech.get(b.swing.payload) ?? null }]));

@@ -27,6 +27,7 @@ import { useComes } from "./won.tsx";
 import type { OpenFace } from "./shape.tsx";
 import { INK, METAL } from "./skin.tsx";
 import { DIG, digRoom } from "./skin/digs.ts";
+import type { DigRoom } from "./skin/digs.ts";
 import type { OpenRoom } from "./skin/theatre.tsx";
 import { FoeHead } from "./heads.tsx";
 import { GrowingFigure, Rise, WaitFigure, grewWords, useGrowing } from "./waits.tsx";
@@ -184,6 +185,9 @@ export function useOpenRoom(face: OpenFace | undefined, page: { readonly w: numb
   const name = TIER_NAMES[face.metal];
   return { room, made: face.made, of: face.made + face.left, ore: face.ore, ink: name === undefined ? INK.slateLight : METAL[name], who: look.figureArt(face.wait.kind), lively };
 }
+
+/** The dark way out of that room, in parts of a window `h` px tall with a bar of `bar` at its top, for the page to close in on as she goes on (walk.tsx). */
+export const wayThrough = (room: DigRoom, h: number, bar: number): { readonly x: number; readonly y: number } => ({ x: room.hole / room.w, y: (bar + 0.63 * (h - bar)) / h });
 
 /** The plate his health stands on: dark, as a foe's own is in a fight. */
 const HIS_PLATE: CSSProperties = { display: "flex", background: "var(--plate)", color: "var(--paper)", border: "var(--stroke-hair) solid var(--ink)", borderRadius: 4 };

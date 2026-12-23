@@ -13,7 +13,7 @@ import { isBlock } from "../../../packages/shell/src/game.ts";
 import type { UnitRef } from "../../../packages/core/src/index.ts";
 import type { KeepsakeKey } from "../content/pool/skeleton.ts";
 import { KEEP, keepsakeId } from "../mechanics/course/keepsakes.ts";
-import { COURSE } from "../mechanics/types.ts";
+import { COURSE, NOISE } from "../mechanics/types.ts";
 import { useLively } from "./lively.ts";
 import { isPhone } from "./phone/fight.tsx";
 import { type DelveEvent, type DelveObs, type DelveView, type GlyphName, HERO, ZONE, foeFigure, keepsakeArt, turnIn } from "./shape.tsx";
@@ -22,7 +22,7 @@ import { type FightLayout, blockAt } from "./table.tsx";
 /** Where what a keepsake gives lands: on somebody, on a block of the course (below 0: beside it), or in the hand. */
 type Lands = { readonly on: FigureId } | { readonly block: number } | { readonly hand: true };
 /** What one gives: its sign, or its own picture where that has none, to each it is for. */
-export type Gift = { readonly relic: string; readonly sign: GlyphName | null; readonly to: readonly Lands[]; /** Each lands so long after the one before: a status is stamped on one foe after another (ms at Normal). */ readonly each: number };
+export type Gift = { readonly relic: string; readonly sign: GlyphName | null; readonly to: readonly Lands[]; /** On its way so long, and each lands so long after the one before: a status is stamped on one foe after another (ms at Normal). */ readonly ms: number; readonly each: number };
 type GiftBeat = Extract<Beat, { readonly beat: "hold" }> & { readonly gift: Gift };
 const giftOf = (b: Beat): Gift | null => (b.beat === "hold" && "gift" in b ? (b as GiftBeat).gift : null);
 
@@ -64,23 +64,35 @@ export function giftBeats(relic: string, { list, i }: { readonly list: Log<Delve
     sign ??= lands.sign;
     stamped ||= !isBlock(x) && x.e === "status";
   }
-  const gives: GiftBeat = { beat: "hold", ms: FLIES, gift: { relic, sign, to: [...to.values()], each: stamped ? STAMP.gap : 0 } };
+  // Of many that act in a row, as a fight opens, each is quicker, and no more than half as long.
+  const row = list.filter((x) => !isBlock(x) && x.e === "triggered").length, ms = Math.round(FLIES * Math.max(0.5, Math.min(1, 3 / row)));
+  const gives: GiftBeat = { beat: "hold", ms, gift: { relic, sign, to: [...to.values()], ms, each: stamped ? STAMP.gap : 0 } };
   return to.size === 0 ? [] : [gives];
 }
 
 /** The keepsake `relic` does something with nothing to give: it is seen to stir. */
-const stirBeat = (relic: string): Beat => ({ beat: "hold", ms: 0, gift: { relic, sign: null, to: [], each: 0 } }) as GiftBeat;
+const stirBeat = (relic: string): Beat => ({ beat: "hold", ms: 0, gift: { relic, sign: null, to: [], ms: 0, each: 0 } }) as GiftBeat;
+
+/** What the log tells of the event's place in it: a foe's own act, and whether its move reaches past walls; else whether block 1 has fired just once before in this Work. */
+export type Within = { readonly theirs: true; readonly past: boolean } | { readonly theirs: false; readonly again: boolean };
 
 /**
- * The keepsakes that have a part in what the event tells and give nothing by themselves: the one its rule names, and those
- * that change a blow on her as it lands (`theirs`: in a foe's own act; else it is a snap) or a card as it fires.
+ * The keepsakes that have a part in what the event tells and give nothing by themselves: the one its rule names, those
+ * that change a blow on her as it lands (one outside a foe's own act is a snap), a card as it fires, and what the dark
+ * sends or hears.
  */
-export function partBeats(e: DelveEvent, at: { readonly view: DelveView; readonly before?: DelveObs | null; readonly level?: MotionLevel }, theirs: boolean): readonly Beat[] {
+export function partBeats(e: DelveEvent, at: { readonly view: DelveView; readonly before?: DelveObs | null; readonly level?: MotionLevel }, within: Within): readonly Beat[] {
   if (at.level === "off" || at.before == null) return [];
   const has = (key: KeepsakeKey): boolean => at.before!.inner.run.relics.some((r) => r.relic === keepsakeId(key));
   const parts = ((): readonly KeepsakeKey[] => {
-    if (e.e === "hit" && e.attack && e.target.unit === "player") return !theirs ? ["apron"] : turnIn(at.view) <= KEEP.pocketmirror.turns ? ["hardhat", "pocketmirror"] : ["hardhat"];
-    return e.e === "mech" && e.by === COURSE && e.ev === "fired" && e.about?.block === 0 ? ["plumb"] : [];
+    if (e.e === "hit" && e.attack && e.target.unit === "player") {
+      if (!within.theirs) return ["apron"];
+      return ["hardhat", ...(turnIn(at.view) <= KEEP.pocketmirror.turns ? (["pocketmirror"] as const) : []), ...(within.past ? (["apron"] as const) : [])];
+    }
+    if (e.e !== "mech") return [];
+    if (e.by === COURSE) return e.ev === "fired" && e.about?.block === 0 ? ["plumb", ...(!within.theirs && within.again ? (["doublehook"] as const) : [])] : [];
+    // A mark passed lifts every card under the Echo Stone; who comes in is heavier for the Night's Bargain.
+    return e.by !== NOISE ? [] : e.ev === "marked" ? ["echostone"] : e.ev === "arrived" ? ["bargain"] : [];
   })();
   return [...(e.e === "mech" && e.about?.relic !== undefined ? [stirBeat(e.about.relic)] : []), ...parts.filter(has).map((key) => stirBeat(keepsakeId(key)))];
 }
@@ -124,7 +136,7 @@ export function Gifts(props: { readonly l: FightLayout }) {
         const row = inRow(gift.relic), from = keptAt(gift.relic);
         if (row === null || from === null) continue;
         document.querySelector(row)!.animate([{ transform: "none" }, { transform: "translateY(2px) scale(.85)", offset: 0.15 }, { transform: "translateY(4px) scale(1.4) rotate(-10deg)", offset: 0.45 }, { transform: "translateY(1px) scale(1.1) rotate(6deg)", offset: 0.75 }, { transform: "none" }], { duration: STIRS * k, easing: "ease-out" });
-        if (gift.to.length > 0) setFlights((was) => [...was.slice(-3), { key: `${d.at}-${++n}`, gift, from, to: gift.to.flatMap((to) => placeOf(to, at.current) ?? []), ms: FLIES * k, each: gift.each * k }]);
+        if (gift.to.length > 0) setFlights((was) => [...was.slice(-3), { key: `${d.at}-${++n}`, gift, from, to: gift.to.flatMap((to) => placeOf(to, at.current) ?? []), ms: gift.ms * k, each: gift.each * k }]);
       }
     });
   }, [store, lively, k]);
