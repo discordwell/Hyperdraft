@@ -32,7 +32,7 @@ const GAMES: readonly CardGame[] = [
   { id: 'yugioh', name: 'Yu-Gi-Oh!', line: 'You’re a duelist, and they’ve laid a card face down. Attack anyway, or say what it is and break it.', old: true,
     news: { said: 'The court lies bare until you lift a card', at: '2026-12-23T15:05:00Z' } },
   { id: 'kindling', name: 'Kindling', line: 'You’ve got six candles. Feed small creatures until they’re enormous: each one that falls puts candles out.',
-    news: { said: 'The shadows on the wall stay with whoever is fed', at: '2026-12-23T15:25:00Z' } },
+    news: { said: 'A full hand still shows every paw and heart', at: '2026-12-23T15:53:48Z' } },
   { id: 'pokemon', name: 'Pokémon', line: 'You’re a trainer. Raise something small into something huge and knock theirs out.', old: true, yields: 'kindling',
     faces: ['pokemon/sv3-223', 'pokemon/sv1-244'],
     news: { said: 'Evolutions open large; a first lesson on the court', at: '2026-12-23T15:05:00Z' } },
@@ -49,7 +49,7 @@ const GAMES: readonly CardGame[] = [
   { id: 'clankers', name: 'Clankers', line: 'You build robots. Whatever gets knocked off one lands in the yard, and anybody can bolt it back on.', old: true,
     news: { said: 'Their sign says in large letters what they build', at: '2026-12-23T14:47:02Z' } },
   { id: 'finance', name: 'Finance', line: 'You’re a trader living on borrowed money. Debt makes your people hit harder, and you pay for it every day.', old: true,
-    news: { said: 'What a balloon can do hangs beside it on canvas', at: '2026-12-23T15:09:00Z' } },
+    news: { said: 'The bull paws until they choose who blocks', at: '2026-12-23T15:52:15Z' } },
 ];
 
 /** What the frame all of them share has brought: said over every game whose own news is older. */
