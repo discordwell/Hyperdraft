@@ -14,7 +14,7 @@ import { FALL } from "../mechanics/types.ts";
 import type { PgObs, Shape } from "./shape.tsx";
 import { ART, CONTROL, THING, VALUE, pageObs } from "./shape.tsx";
 import type { StepCard } from "./stops.tsx";
-import { StepPairs, StopPage, Title, facesFor, stopLayout } from "./stops.tsx";
+import { StepPairs, StopPage, Title, facesFor, kindsOf, stopLayout } from "./stops.tsx";
 
 export const PRACTISE_WORDS = {
   practise: "PRACTISE",
@@ -104,7 +104,7 @@ export function Practise(props: ViewProps<Shape>) {
   );
   return (
     <StopPage m={props.model} box={props.box} send={props.send} region="practise" foot={foot} head={head} behind={{ art: ART.stop(`shop-${o.run.act}`) }}>
-      <StepPairs cards={cards} deck={o.run.deck} size={facesFor(props.box, l, cards.length, { under: 48, pair: true })} gap={l.gap} />
+      <StepPairs cards={cards} deck={o.run.deck} size={facesFor(props.box, l, kindsOf(cards, (c) => c.face).length, { under: 48, pair: true })} gap={l.gap} />
     </StopPage>
   );
 }
