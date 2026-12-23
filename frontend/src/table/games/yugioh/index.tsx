@@ -5,12 +5,15 @@ import { beat } from './beat';
 import { Table } from './Board';
 import { Face, lineOf } from './Face';
 import { AnswerScreen, Court, DeckStone, StrengthScreen } from './intro';
+import { layCourt } from './paintings';
 import { MOMENTS, Sign, wordsOf } from './signs';
 import { ends } from './Ruin';
 import { Story } from './Story';
 import terms from './terms.json';
 import type { Card, DuelBoard } from './types';
 import './yugioh.css';
+
+layCourt();
 
 const GUESSES: Record<string, string> = { attack: 'An attack', summon: 'A summon', neither: 'Neither' };
 
