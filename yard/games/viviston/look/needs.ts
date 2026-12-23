@@ -25,10 +25,17 @@ export function brings(obs: Observation): Promise<void> {
   return page.ask !== 'wrecks' ? all([]) : all([holds(false), holds(true), ...page.wrecks.flatMap((w) => w.parts.flatMap((c) => partIn(c.id)?.src ?? []))].map((src) => sentFor(src)));
 }
 let opened = false;
+/** Until this page is seen whole nothing is fetched that is not on it: the pictures of everybody she may ever meet stood in the way of the first fight (measured 2026-12-23). */
+let opening: Promise<void> = Promise.resolve();
+export const pageStands = (): Promise<void> => opening;
+async function opens(obs: Observation): Promise<void> {
+  await brings(obs); if (!('at' in obs.page) || obs.page.at !== 'fight') return;
+  for (let i = 0; i < 40 && document.querySelector<HTMLElement>('.hf-dark')?.dataset['up'] !== 'true'; i++) await new Promise((done) => setTimeout(done, 200));
+}
 /** `newest`: where the run is already, while the page before still plays its end. */
 export function useNeeds(newest: Observation | null): void {
   const at = newest === null ? '' : 'at' in newest.page ? newest.page.at : newest.page.ask;
-  useEffect(() => { if (newest !== null) void brings(newest); }, [at]);
+  useEffect(() => { if (newest !== null) opening = opens(newest); }, [at]);
   // While the chart is read, and once: what the card needs long for as a fight opens.
   useEffect(() => { if (at !== 'chart' || opened) return; const soon = setTimeout(() => idle(() => { opened = true; void drawingsOpen(); }), 900); return () => clearTimeout(soon); }, [at]);
 }
