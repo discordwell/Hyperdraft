@@ -16,8 +16,6 @@ ${of('.hb-art')} { background: none; border-radius: 0; } ${of('.hb-art[data-old]
 [data-look="new"] .hb-hand[data-old] > img { object-fit: cover; -webkit-mask-image: radial-gradient(closest-side, #000 72%, transparent); mask-image: radial-gradient(closest-side, #000 72%, transparent); }
 [data-look="new"] .hb-leaf > .hf-grip-of { left: 0; color: #fbefe3 !important; } [data-look="new"] .hb-leaf > .hf-grip-of b { text-shadow: 0 0 3px #0d0310, 0 0 8px #0d0310 !important; } [data-look="new"] .hb-leaf > .hf-grip-of[data-changed="true"] { color: #9ad6c9 !important; }
 [data-look="new"] .hb-lift:hover > * { transform: none; } [data-look="new"] .hb-lift:hover .hf-card-name { color: #f0a096; } ${of('.hb-three figure')} { grid-template-rows: 1fr auto; } ${of('.hb-leaves')} { align-items: start; }
-/* Somebody in their place: it ends softly. */
-${of('.hf-figure[data-place]')} { object-fit: cover; -webkit-mask-image: radial-gradient(closest-side, #000 66%, transparent); mask-image: radial-gradient(closest-side, #000 66%, transparent); }
 /* What is chosen is filled as in the settings, and no louder. */
 ${of('.hb-views [aria-pressed="true"], .hb-sift [aria-pressed="true"]')} { background: #6f1d3b !important; color: #fbefe3; }
 /* A stop has the room its picture takes. The ways between them are cords of hers, on the black: no frame, and no plate under a stop. */

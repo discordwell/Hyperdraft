@@ -39,12 +39,12 @@ export const BAR = {
   lights: { title: "Lights", line: (n: number, dark: number): string => (n <= 0 ? `No light of Viviston is left. None burns the last ship for us, and each day costs ${dark} blood.` : `${lights(n)} of Viviston. In the last fight each burns the last ship for 1, every turn. One goes out each day.`) },
   // The lead, 2026-12-22: "The siege tightens", with these marks and this effect: the mark we are past, and the next.
   siege: (marks: readonly { readonly lights: number; readonly harder: number }[]): string => `The siege tightens: ${marks.map((m, i) => `with ${m.lights === 0 ? "none" : `${m.lights} or fewer`}${i === 0 ? " their blows are" : ","} ${m.harder} larger`).join("; ")}.`,
-  // The lead, 2026-12-22: "their shots +2", apart from the lights, which are ours.
-  shots: (n: number): string => `their blows +${n}`,
-  // The lead, 2026-12-23: why, in one sentence, where it is pointed at and the first time it is so.
+  // The lead, 2026-12-23: why, in one sentence, where the mark of a blow and its +1 are pointed at, and the first time it is so.
+  blows: "Their blows",
   harder: (n: number): string => `The darker the city, the harder they strike: every blow is ${n} larger now.`,
   darker: (lights: number, harder: number): string => `With ${lights === 0 ? "no light" : `${lights} lights`} left it is ${harder}.`,
-  day: "Day",
+  // On the bar it is a mark and its number (asked for so, 2026-12-23).
+  day: (n: number, costs: number | null): { readonly title: string; readonly line: string } => ({ title: `Day ${n}`, line: costs === null ? "Each day one light of the city goes out." : CHART.dark(costs) }),
   her: { title: "Her", line: "All of her: every part, and both ways it can grow." },
   wiki: { title: "The wiki", line: "Every part, person, ship and stop, with the odds." },
   sound: { on: { title: "Sound is on", line: "Press to turn it off." }, off: { title: "Sound is off", line: "Press to turn it on." } },
@@ -86,7 +86,7 @@ export const BERTH = "The berth", BERTH_LINE = "The last ship lies across it. Th
 
 export const CHART = {
   act: ["The Approach", "The Cordon", "The Shadow"],
-  // The lead, 2026-12-22: by the city the count, and the one line that says whose lights they are.
+  // The lead, 2026-12-22: by the city the count, and the one line that says whose lights they are; a lit window and its number stand there, and these words where it is pointed at (asked for so, 2026-12-23).
   city: (n: number): string => `Viviston, ${lights(n)}`,
   // For somebody who has not heard of the last ship yet (the lead, 2026-12-23).
   helps: (n: number): string => (n <= 0 ? "None is left to help in the last fight." : n === 1 ? "It helps in the last fight." : "Every light left helps in the last fight."),
@@ -129,10 +129,13 @@ export const CHART = {
 
 export const WRECKS = {
   title: (n: number): string => (n === 0 ? "Her hands are empty" : n === 1 ? "Choose one thing" : "Choose one thing for each wreck"),
+  wreck: "A wreck",
   graft: "Graft",
   eat: "Eat",
   strip: "Strip",
   gives: { eat: (n: number): string => `+${n} blood`, strip: (n: number): string => `+${boxes(n)}` },
+  /** What the drop and the container at a wreck mean, said when one points at them (asked for so, 2026-12-23). `strip`: null: no rack is free. */
+  worth: (eat: number, strip: number | null, feasts: boolean): string => (strip === null ? `She eats it for ${eat} blood. No rack is free for a container.` : `She eats it for ${eat} blood${strip === 0 ? "" : `, ${feasts ? "and" : "or"} strips it for ${boxes(strip)}`}.`),
   fate: { graft: "grafted", eat: "eaten", strip: "stripped" },
 } as const;
 
