@@ -2,7 +2,8 @@
 // the game, on Hard, with mixed cards laid at random and the noise's arrivals coming in. Regression (2026-12-22, a run
 // played through in the browser): a Hall Miner brought into the King's fight stands in front of him, and nothing told his
 // place, so the replay ended with the two the wrong way round (mechanics/course/foes/arrive.ts). At each step the page's
-// forecast of the row is asked for too: a Horn-blower whose call the dark hid stopped it (2026-12-22, foes/hornblower.ts).
+// whole reading of the fight is made too, its forecast of the row as it lies in it: a Horn-blower whose call the dark hid
+// stopped that (2026-12-22, foes/hornblower.ts).
 
 import { describe, expect, it } from "vitest";
 import type { ActionKey, Log, LogEntry } from "../../../../packages/shell/src/game.ts";
@@ -13,7 +14,6 @@ import type { KindKey } from "../../mechanics/course/kinds.ts";
 import { KINDS, kindId } from "../../mechanics/course/kinds.ts";
 import { engine } from "../engine.tsx";
 import type { DelveEvent, DelveState } from "../shape.tsx";
-import { turnOf } from "../turn.tsx";
 
 const events = (log: Log<DelveEvent>): DelveEvent[] => log.flatMap((x: LogEntry<DelveEvent>): DelveEvent[] => ("children" in x ? events(x.children) : [x]));
 const kinds = (Object.keys(KINDS) as KindKey[]).filter((k) => kindId(k) in game.content.cards);
@@ -28,20 +28,21 @@ function played(caseId: (typeof CASES)[number]["id"], seed: number, steps: numbe
   // Health for every turn: most hits are heavier than a mixed deck can hold.
   let s: DelveState = { inner: { ...inner, run: { ...inner.run, hp: 9000, maxHp: 9000 } }, row: [] };
   const came: string[] = [];
+  // Each state's page is read once: what a step ends on is what the next begins with (2026-12-23).
+  let before = engine.observe(s);
   for (let n = 0; n < steps; n++) {
-    const before = engine.observe(s);
     if (before.inner.screen.view !== "encounter") break;
     const legal = before.legal.map((l) => l.key);
     const lays = legal.filter((k) => /^lay/.test(k)), work = legal.filter((k) => /^work/.test(k));
     const key: ActionKey = lays.length > 0 && next() < 0.7 ? pick(lays) : (work[0] ?? pick(legal));
-    // What the page shows of the turn before Work, on the row as it lies, in the dark too.
-    turnOf(game, s.inner, s.row, "forecast");
     const r = engine.step(s, key);
     if (!r.ok) throw new Error(`${key} was refused: ${r.reason}`);
-    const shown = events(engine.shown(r.log, before, engine.observe(r.state)));
+    const after = engine.observe(r.state);
+    const shown = events(engine.shown(r.log, before, after));
     came.push(...shown.flatMap((e) => (e.e === "arrived" ? [(e as DelveEvent & { readonly def: string }).def] : [])));
     expect(engine.differ(shown.reduce((v, e) => engine.fold(v, e), engine.present(s)), engine.present(r.state)), `${caseId} seed ${seed}, step ${n}: ${key}`).toBeNull();
     s = r.state;
+    before = after;
   }
   return came;
 }

@@ -5428,3 +5428,127 @@ For every game:
   out those cases before the page is painted, and paint both from one design.
 - **Where the arrangement is open, draw two or three** of the same moment side by
   side, with the real pieces of the game, and say which one you would build.
+
+### 5.127 HOLD FAST: blast doors on top, open sides, a cubicle for every crate (2026-12-23)
+
+The hatches of 5.126 had been built into her sides. That was a misreading:
+
+> I like 3 for the "where do hands go"
+>
+> when I mentioned hatches I wanted hatches on the top because when we're playing, sometimes you have things that modify the number of hands. Certainly they're going to be modified by how many you have active, Some people change by turn. Are there big hands? It needs to be kind of continuous and feel large. When I say shutters I actually think that fully open sides are good, showing the containers so you can physically pick out the containers. I kind of like that conceit, the containers thing again, because we are going to have things that will modify the total rack space. We will have to have, like, "Oh here storing X, here's a default storage, here's an extra storage."
+>
+> I'm thinking that it should look a little bit like blast doors that open from the top and they are closed when you're in a fight. The sides are open so you can see your containers and pick them out.
+>
+> Again this is all just a conceit so that we can have concept art where they really are evocative of harbor cranes, which I love, where it's like a pillar and it's reaching in from the top. We can also have gameplay.
+>
+> Having marked, the hands have to be able to grow from wherever. Again they do have to have places for enemy ships. We are going to see it from the side but I think that having something where it's like this is a door that's closed (and the hands are kind of coming out from the side when you're looking at it in the side view). When you're looking at it in the overall view, the hands are on the poles. I think that's fine.
+
+> Essentially they can access it either. We're building kind of a cubicle framework around these crates. Again this literally is just because I like the idea of a whale with harbor cranes on it. I know it's a lot of effort but I've kind of taken to this game.
+
+- "3" is: free hands hang below her, a hand that works stands above her back, and
+  what blocks has a row of its own over that.
+- Along her back runs one long armoured line, shut in a fight, open from the top
+  at a dock and in the great pictures, where cranes stand on the posts and reach
+  straight down.
+- Her sides are open always. One rack is one cubicle, the crate in it is picked
+  out itself, and storage that was added looks added.
+- A card that takes two places is a hand half as large again.
+
+### 5.128 A price that comes later (2026-12-23)
+
+On Last Train's Cinders, the dead cards a highball throws:
+
+> One thought about cinders: if you want to make a cinder deck, then cinders shouldn't replace card draw. This is for Last Train.
+
+> Actually maybe it's fine; if you're building a cinder deck it looks like cards have ways to deal with it
+
+> I don't know. I feel like how Spire does it is good, where if something's giving you a debuff now, it adds it to your hand. If you're the Ironclad and you play, there's a card that gives you wounds right now. Sometimes they will give you debuffs in your discard pile. I think, I don't know. We have to figure out how to work it but with the case where you have Cinder stuff on the train and then you use highball like with Spire it works because, I don't know. Look at exactly how the debuffs work. Usually it's like you have to pay the price kind of later. I think intuitively, if you take a cinder and you have no way to deal with cinders, what that means is you shouldn't penalize you now (other than maybe the 2 damage, because you see it now) but it does become a dead draw later on.
+
+> I don't know. Maybe then it becomes too punishing and it would be better if Cinder cleared itself. I don't have a great answer here so I'm actually asking you to put your game design hat on.
+
+- The answer being built: a highball drops its Cinders into an ash pan. They come
+  into the draw pile with the next shuffle, each is one dead draw and burns itself
+  up, and the cards that burn Cinders reach into the pan as well as the hand.
+- For every game: when a strong act of the player's own carries a price, the
+  price is seen now and paid later, and it clears itself. Never on top of the draw
+  pile, where it is certain, whole and at once. The deck built for it takes the
+  price as fuel.
+
+### 5.129 Icon, number, hover, wiki (2026-12-23)
+
+On a stranger's complaint that one learns what a creature does only by pointing at
+it:
+
+> What bothers people most is that you only learn what a creature does when you hover over it.
+> this is fine because it's expected for new players. Having a lot of text becomes annoying when you've played the game a bit, you have an idea of how most things work; an icon with numbers is all you need. Generally, icons + damage numbers + hover explanation + wiki is good pracitice
+
+- A page is made for the tenth hour. On it stand icons and numbers; pointing (or a
+  finger held) explains in a sentence or two; the wiki has the rest.
+- A report from somebody's first hour that asks for words on the page is answered
+  with a better icon and a better explanation, never with the words.
+- Still a trouble: an icon that reads wrong once it is known, two icons for one
+  thing, a number that is not what then happens, nothing under the pointer.
+
+### 5.130 After the figures, the page around them (2026-12-23)
+
+Only Skating, with its new sculpted figures in the fight:
+
+> Good work; this looks *much* better, though you will still need to do a UI pass I'm noticing a few nits in the interface
+
+- When one part of a page becomes good, the rest is seen anew. A new look ends with a
+  pass over the interface: letters, lines, signs, buttons, badges, all of the stuff
+  the world is made of.
+
+HOLD FAST, with armoured back and signs instead of sentences:
+
+> hold fast blast doors look pretty good. IMO having the numbered ring is sufficient for "how much grip does it take to catch," the rest are fine
+
+- One thing says a thing once. The ring with its number needs no second sign beside it.
+
+### 5.131 A little that always gets through is no mechanic (2026-12-23)
+
+> actual question why does nearly every foe have chip damage mechanics?
+
+There was no good answer. 25 of 40 ships in HOLD FAST took one or two blood a turn,
+"even caught", because a perfect turn would otherwise have been free. It asked
+nothing of the player, made the ships alike and spoiled the game's best moment, a ship
+that is caught.
+
+- Damage nobody can answer, laid over many foes to mend a sum, comes out.
+- A foe gets its weight from what it does itself. At most two or three keep such a
+  burn, large enough that one plays otherwise because of it.
+
+> Yeah no chip damage will require a full rebalancing; I'm thinking to spread the damage a bit more as well.
+
+- A perfect turn is not free when there is more to answer than one has means, and the
+  player chooses what to let through: more blows, smaller, on more places and from more
+  foes. That is a choice; a little that always gets through is a tax.
+- What is spread hurts at once and leaves nothing behind. Damage that goes on by itself
+  comes in one place at a time, or it buries whoever is behind.
+
+### 5.132 Snowballing, what costs something, and stowing (2026-12-23)
+
+> There is a case for how HOLD FAST tends towards snowballing, because your damage resource and your defense resource are the same (grip) much more than the typical attack/block. Additionally, the bleed mechanic means that instead of just taking a few bad hits that damage is progressive
+>
+> Removing chip damage in most cases will make the game easier so I'd like you to balance around both of these. Maybe add in some direct shots that deal damage right away instead or (or in addition to) opening a wound.
+>
+> hands going limp is *not* a real cost. If anything it's a benefit because when a hand goes limp you simply draw a new one. It's a similar principle as why thin decks are good--you're not losing a hand you're drawing an average hand / with shuffles you're drawing your average card!
+>
+> I'd like to try allowing players to stow containers (and wrecks) into the ship midfight! It'll take an extra turn; where you can throw, go limp, and redraw immediately or let go and go limp immediately your hand takes a turn, stows it, then persists with 2 less grip strength into the next turn (almost always a significant cost, since it's worse than drawing new, but some combos might have a value for it!)
+
+For every game:
+
+- Ask of each game whether what attacks and what defends is the same thing. Where it is,
+  whoever leads gains twice, and the lead must be answered in the second half of the
+  fight, not by a harder first turn.
+- Damage that goes on by itself is worth much early and nothing in the last turn; damage
+  at once is worth the same in every turn. A game wants both.
+- **In a game that fills the hand up again, a card used up is no price.** What costs
+  something is a place that stays filled with a weak card, a card that cannot be put
+  down, a place that stays empty.
+- The gap between a player who knows the parts and one who goes by looks shows the
+  snowball. Bring the upper one down; do not press the whole game.
+
+In HOLD FAST: a hand that holds a container or a wreck may stow it as its act. It stays
+for the next turn with 2 less grip. Blunt weapons take blood at once, blades open a
+wound. In some fights a ship comes later.

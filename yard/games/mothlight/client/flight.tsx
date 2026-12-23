@@ -21,9 +21,12 @@ export type PlayedCard = { readonly uid: number; readonly to: "discard" | "exhau
 const flat = (x: GameEvent | Block<GameEvent>): GameEvent[] => ("children" in x ? x.children.flatMap(flat) : [x]);
 const LIES: Readonly<Record<string, PlayedCard["to"]>> = { exhausted: "exhausted", habits: "habits", unseen: "draw", window: "draw" };
 
-/** The card a play of the step begins with, and where it will lie, or the one a thief takes; `before` for any other cue. `beats`: what the stage shows for the cue. */
+/** The card a play of the step begins with, and where it will lie, or the one a thief takes, or the Sexton; `before` for any other cue. `beats`: what the stage shows for the cue. */
 export function playedBy(cue: Cue<GameEvent>, before: PlayedCard | null, beats: readonly Beat[] = []): PlayedCard | null {
-  if (cue.t === "event" && cue.event.e === "mech" && cue.event.by === "foes" && cue.event.ev === "steals" && cue.event.about?.card !== undefined && cue.event.about.foe !== undefined) return { uid: cue.event.about.card as number, to: "taken", by: beakOf(enemyId(cue.event.about.foe)) };
+  if (cue.t === "event" && cue.event.e === "mech" && cue.event.by === "foes" && cue.event.about?.card !== undefined && cue.event.about.foe !== undefined) {
+    if (cue.event.ev === "steals") return { uid: cue.event.about.card as number, to: "taken", by: beakOf(enemyId(cue.event.about.foe)) };
+    if (cue.event.ev === "buries") return { uid: cue.event.about.card as number, to: "taken" };
+  }
   if (cue.t !== "block" || cue.edge !== "start" || cue.block.block !== "play") return before;
   const moved = flat(cue.block).filter((e) => e.e === "cardMoved"), up = moved.find((e) => e.to === "resolving" && e.from === "hand");
   if (up === undefined) return before;

@@ -81,7 +81,7 @@ export const whole = (es: EncSim, id: string): Coming => ({ enemy: id as EnemyId
 /** A rule: its words, and what it answers. The first group changes nothing; the second may write `mine` and the fight. */
 export type RuleOf<R> = {
   /** Null for a rule that is told by another's words. */
-  readonly words: { readonly name: string; readonly says: (r: R) => string } | null;
+  readonly words: { readonly name: string; /** On the fight's page: two plain sentences at most (test/words.test.ts). */ readonly says: (r: R) => string; /** What is true of it as well, and is seen there as it happens: the wiki alone has it. */ readonly more?: (r: R) => string } | null;
   /** Its own count as it comes in. */
   readonly from?: (r: R) => number;
   /** Its move may turn into another in the middle of her turn. */
@@ -114,6 +114,8 @@ export type RuleOf<R> = {
   readonly lunges?: (a: At, r: R) => string | null;
   /** The card she plays now would do nothing. */
   readonly eats?: (a: At, r: R) => boolean;
+  /** Whom it cuts as this turn ends, where that is whoever has it the worst, and how deep. */
+  readonly cuts?: (a: At, r: R) => { readonly on: EnemyUid | "her"; readonly n: number } | null;
   /** The cards she still holds stay in her hand as this turn ends. */
   readonly keepsHand?: (a: At, r: R) => boolean;
   readonly marks?: (a: At, r: R) => readonly FoeTrait[];
@@ -151,10 +153,12 @@ export type RuleOf<R> = {
   readonly ate?: (a: At, r: R, card: CardUid) => void;
   /** Of the Might a moult gives her now, what it takes for itself. */
   readonly sips?: (a: At, r: R) => number;
+  /** The health a moult that gives so much Might costs her now, by it. */
+  readonly tears?: (a: At, r: R, gives: number) => number;
   /** She plays a card, and it has done nothing yet. */
   readonly plays?: (a: At, r: R, card: CardUid) => void;
-  /** She has climbed out. True: it is gone with the old shell. */
-  readonly moulted?: (a: At, r: R) => void | true;
+  /** She has climbed out, and got so much Might. True: it is gone with the old shell. */
+  readonly moulted?: (a: At, r: R, gave: number) => void | true;
   /** She has ended her turn: from here to `begun` nothing that happens is her doing. */
   readonly closing?: (a: At, r: R) => void;
   /** Her turn is over. */

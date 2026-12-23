@@ -96,7 +96,8 @@ export function headOf(b: Body, length: number): { readonly x: number; readonly 
   return { x: b.x+b.hx+Math.sin(b.ta*rad)*Math.cos(b.tz*rad)*length, y: b.y+b.hy+Math.cos(b.ta*rad)*length };
 }
 
-export function wren(m: Model, p: Body, hands: Hands) {
+/** Her blocks. `only` her arms, from the shoulder to what they hold, where the picture has no more of her in it. */
+export function wren(m: Model, p: Body, hands: Hands, only?: "arms") {
   const b = m.add.bind(m);
   const whole = (build: () => void) => p.roll === 0 ? build() : m.turn({ o: [MID-p.x, HIP+4+p.y, DEEP], axes: facing(0, p.roll) }, () => m.joint(p.x-MID, -HIP-4-p.y, -DEEP, build));
   whole(() => {
@@ -105,7 +106,7 @@ export function wren(m: Model, p: Body, hands: Hands) {
     const front = [-low[2][0], -low[2][1], -low[2][2]] as V3;
 
     // Legs. A foot keeps its side of her as she turns.
-    for (const side of [-1,1]) {
+    if (only === undefined) for (const side of [-1,1]) {
       const lead = side < 0;
       const out = side*4;
       const hip = at({ o: hips, axes: low }, out, 0, 0);
@@ -129,7 +130,7 @@ export function wren(m: Model, p: Body, hands: Hands) {
     }
 
     // Trunk, pack and scarf.
-    m.turn(trunk, () => m.joint(-MID,-HIP,-DEEP, () => {
+    if (only === undefined) m.turn(trunk, () => m.joint(-MID,-HIP,-DEEP, () => {
       m.joint(0,p.bag,0, () => {
         b(I.pack, 4,11,6, 10,10,5, "hide");
         b(I.oak, 10,12,6, 4,2,6, "grain");
@@ -142,15 +143,17 @@ export function wren(m: Model, p: Body, hands: Hands) {
       for (const y of [15,18]) b(I.brass, 4,y,-1, 1,1,1, "steel");
       b(I.scarf, -1,18,-1, 12,3,9, "weave");
     }));
-    // The scarf flies in the plane of the stage whichever way she faces.
-    const knot = at(trunk, 4,9,2);
-    const fall = (angle: number): V3 => [Math.sin(-angle*rad), -Math.cos(angle*rad), 0];
-    const fold = plus(knot, fall(p.s1), 8), tip = plus(fold, fall(p.s2), 5);
-    along(m, knot, fold, [0,0,1], n => b(I.scarf, -1.5,-n-1,-1.5, 3,n+1,3, "weave"));
-    along(m, fold, tip, [0,0,1], n => b(I.scarf, -1,-n,-1.5, 2,n+1,3, "weave", -1));
+    if (only === undefined) {
+      // The scarf flies in the plane of the stage whichever way she faces.
+      const knot = at(trunk, 4,9,2);
+      const fall = (angle: number): V3 => [Math.sin(-angle*rad), -Math.cos(angle*rad), 0];
+      const fold = plus(knot, fall(p.s1), 8), tip = plus(fold, fall(p.s2), 5);
+      along(m, knot, fold, [0,0,1], n => b(I.scarf, -1.5,-n-1,-1.5, 3,n+1,3, "weave"));
+      along(m, fold, tip, [0,0,1], n => b(I.scarf, -1,-n,-1.5, 2,n+1,3, "weave", -1));
 
-    // Head.
-    m.turn({ o: at(trunk, 0,NECK-HIP,0), axes: facing(p.look, p.lean/2+p.nod) }, () => m.joint(-MID,0,-DEEP, () => face(m, p.shut > .5, p.lamp)));
+      // Head.
+      m.turn({ o: at(trunk, 0,NECK-HIP,0), axes: facing(p.look, p.lean/2+p.nod) }, () => m.joint(-MID,0,-DEEP, () => face(m, p.shut > .5, p.lamp)));
+    }
 
     // Arms: the tool's hand first, then the other on its haft or by itself.
     const grip: V3 = [MID-p.x-p.hx, p.y+p.hy, DEEP+p.hz];
