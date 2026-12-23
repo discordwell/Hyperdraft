@@ -40,7 +40,7 @@ export type Laid = { readonly url: string; readonly px: number };
 export type ByKind = { readonly attack: string; readonly skill: string; readonly habit: string; readonly junk: string };
 export type Manner = { readonly id: "book"; readonly ink: Inks; readonly book: Book };
 
-const SKIN = "#ecdfc4", NONE = "transparent", RED = "#94281a", BLUE = "#213a70", GREEN = "#2b573f", BROWN = "#443022", GOLD = "#d6a94d";
+const SKIN = "#ecdfc4", NONE = "transparent", RED = "#94281a", BLUE = "#213a70", GREEN = "#244c37", BROWN = "#443022", GOLD = "#d6a94d";
 const LEAF: Inks = {
   chalk: SKIN, vellum: SKIN, flake: SKIN, iron: "#2a1c13", cast: NONE, fall: NONE, hollow: "#d9c9a6", line: "#8a6f50",
   lobster: BLUE, sky: "#2d5796", verdigris: GREEN, horn: GOLD, hornDark: RED, chafer: "#5d7a2b", umber: BROWN,

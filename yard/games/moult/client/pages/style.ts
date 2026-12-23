@@ -219,12 +219,12 @@ button.m-tile.m-tile.m-tile[data-gone] { background: none; box-shadow: none; }
 [data-as="rows"] .m-tile b { align-self: end; margin-top: calc(14 * var(--u)); }
 
 .m-price { display: inline-flex; align-items: center; gap: calc(8 * var(--u)); font-family: var(--font-display); font-weight: 600; font-size: max(17px, calc(32 * var(--u))); line-height: 1; color: ${INK.iron}; }
-.m-price s { font-size: .72em; opacity: .7; }
+.m-price s { font-size: .72em; color: ${INK.umber}; }
 .m-price b[data-half] { color: ${INK.verdigris}; font-size: inherit !important; }
 .m-price b { font-size: inherit !important; }
 .m-price.m-no { font-family: var(--font-body); font-weight: 700; font-size: max(13px, calc(20 * var(--u))); }
-.m-price[data-short] { color: ${INK.line}; }
-.m-price[data-short] b[data-half] { color: ${INK.line}; }
+.m-price[data-short], .m-price[data-short] b[data-half] { color: ${INK.umber}; font-weight: 500; }
+.m-price[data-short] svg { opacity: .4; }
 .m-price.m-sold { font-size: max(14px, calc(22 * var(--u))); color: ${INK.umber}; }
 `;
 

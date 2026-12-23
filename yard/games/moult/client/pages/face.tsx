@@ -42,7 +42,7 @@ function useName(h: number): RefObject<HTMLSpanElement | null> {
     const name = el.current?.querySelector<HTMLElement>("[data-card-name]");
     if (name == null) return;
     const line = name.parentElement!, bar = line.parentElement!;
-    const fit = (): void => el.current?.style.setProperty("--grown", String(Math.min(GROWS, (HEAD * h) / Math.max(1, name.offsetHeight), (bar.offsetWidth - (line.offsetLeft - bar.offsetLeft) - 4) / Math.max(1, name.offsetWidth))));
+    const fit = (): void => el.current?.style.setProperty("--grown", String(Math.min(GROWS, (HEAD * h) / Math.max(1, name.offsetHeight), (bar.offsetWidth - (line.offsetLeft - bar.offsetLeft) - 6) / Math.max(1, [...line.children].reduce((n, e) => n + (e as HTMLElement).offsetWidth, 0)))));
     fit();
     const seen = new ResizeObserver(fit);
     seen.observe(name);
