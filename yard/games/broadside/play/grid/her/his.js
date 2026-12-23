@@ -3,6 +3,7 @@
 import { barrel, bake, bell, cut, hue, KIND, mirror, plate, rail, rect } from './build.js'
 import { INK } from '../pieces/palette.js'
 import { BAYS, HIS, MOUTH } from './line.js'
+import { plated } from './bow.js'
 
 export const DECK = 12, FLOOR = 1, BACK = 22, WIDE = 58
 /** down from the slit along his middle */
@@ -58,9 +59,10 @@ const gate = (g) => { for (let i = 0; i < 2; i++) hue(g, i ? O.slab : O.side).bo
 
 const ENGINES = [[-181, -2, -15.5, 9.6], [-181, -2, 15.5, 9.6], [-174, -4, -38, 6.6], [-174, -4, 38, 6.6]]
 let same = null // what moves is the same on all of them
-/** a ship of his side: its hull, and where its engines are, if they are others */
-export const built = (hull, engines = ENGINES) => { let made = null; return {
-  side: HIS.side, shapes: () => (made ??= { hull: bake(hull, 13, 1.3), ...(same ??= { lid: bake(lid, 8), gate: bake(gate, 8), great: bake(great, 6, 0), rail: bake((g) => rail(g, INK.himEdge, O.slab), 5, 1) }) }),
+const INKS = { slab: INK.foe, edge: INK.himEdge, wall: O.side, dark: INK.himDark, rib: O.side }, DIM = { ...INKS, slab: O.slab, edge: INK.foe, wall: O.deep, rib: INK.himDark, dark: INK.space }
+/** a ship of his side: its hull, where its engines are, if they are others, and where the plates of its bow lie (bow.js; dim: he is painted black) */
+export const built = (hull, engines = ENGINES, bow = { line: [[180, 0], [180, 14], [120, 57]] }) => { let made = null; return {
+  side: HIS.side, shapes: () => { if (made) return made; const all = bake(hull, 13, 1.3); return made = { hull: all, ...plated(all, bow, bow.dim ? DIM : INKS), ...(same ??= { lid: bake(lid, 8), gate: bake(gate, 8), great: bake(great, 6, 0), rail: bake((g) => rail(g, INK.himEdge, O.slab), 5, 1) }) } },
   deck: DECK, floor: FLOOR, back: BACK, lid: { y: DECK - 0.7, in: -20, shut: BACK - 0.5 }, gate: { z: WIDE - 2.4, down: -3, up: DECK - 1.2 }, besides: null, great: GREAT,
   muzzles: GREAT.at.map((x) => [x, GREAT.in + GREAT.out, GREAT.y, 0.8]),
   engines, jets: [[126, 2, 50], [-140, -2, 55]], edge: INK.himEdge, burns: [INK.foe, INK.fire]
