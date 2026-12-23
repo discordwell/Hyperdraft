@@ -140,6 +140,20 @@ const keysOf = (s: LtState): string[] => client.engine.legal(client.engine.obser
 const handOf = (s: LtState): number[] => (s.inner.screen.screen === "encounter" ? s.inner.screen.enc.piles.hand.map((h) => h.uid as number) : []);
 
 describe("a fight opens once it can be seen", () => {
+  // Regression (a film, 2026-12-23): 2.9 s went by from the press to a card in the hand. The foes came one after another, and
+  // the hand waited until the last of them was drawn; no press hurried any of it.
+  it("deals the hand as the foes ride in, however many come and whether they are drawn yet or not", async () => {
+    // Her first, which Buck's cards are left for.
+    const s = newRun(game, { seed: seed(21), difficulty: "regular" });
+    const key = observe(game, s).legal.find((l) => l.key.endsWith(":pass"))!.key as string as ActionKey;
+    const { store, run } = opened(s);
+    store.press(key);
+    store.setPresent([FIG.hero]);
+    await run(RUN.all + 700);
+    expect(foesShown(store).length).toBeGreaterThan(0);
+    expect(turnShown(store)).toBe(1);
+  });
+
   it("plays nothing of the fight behind the pictures over it, however long they stand", () =>
     straightOn(async () => {
       const { state, key } = beforePicture();

@@ -9,7 +9,8 @@ import type { Beat, FigureId, StageFigure, StageScene } from "../../../../packag
 import type { Camera, Carry, Scenery, SceneryFrame, SceneryMaker, SceneryView } from "../../../../packages/shell/src/stage/scenery.ts";
 import { aspectOf, sentShare } from "../art.tsx";
 import type { Running } from "../scene.tsx";
-import { FIG, flatcarOfFigure } from "../shape.tsx";
+import { ART, FIG, flatcarOfFigure } from "../shape.tsx";
+import { deckAt } from "../going.ts";
 import { Cows } from "./cows.ts";
 import { Fires } from "./fire.ts";
 import { Kit } from "./flames.ts";
@@ -25,10 +26,17 @@ import { smokeAtlas } from "./smoke-atlas.ts";
 import { makeSmoke } from "./smoke.ts";
 import { Travel } from "./travel.ts";
 import { Under } from "./under.ts";
+import { Unload } from "./unload.ts";
 import { Wide } from "./wide.ts";
 
-/** The camera's drawing back as a fight opens: how near it starts at most, and how long it takes, by the train's length. */
-const OPEN = { nearest: 1.9, least: 1.16, ms: 900, car: 95 } as const;
+/**
+ * The camera's drawing back as a fight opens where no train was seen before it: how near it starts at most, and how long it
+ * takes, by the train's length. From the strip over the chart the train grows from where it stands, with no camera.
+ * Regression (a film, 2026-12-23): it was drawn as near there too, so in one frame the train stood 60 px off and larger.
+ */
+const OPEN = { nearest: 1.9, least: 1.16, ms: 760, car: 40 } as const;
+/** A carriage with nothing on it, by its art: the desk's train draws one lower (layout.tsx `BARE`). */
+const isBare = (art: string): boolean => art === ART.empty || art === ART.flat;
 /** How long the land takes to a new page's rail and scale, and to the train's new scale on the same rail: the shell's own times (stage/director.ts `beat`). */
 const MOVE_MS = 700;
 const SHUNT_MS = 320;
@@ -79,12 +87,13 @@ export const makeScenery: SceneryMaker = ({ art }): Scenery => {
   const fires = new Fires(outlines, atlas, kit);
   const cows = new Cows(art, outlines);
   const wide = new Wide(outlines, atlas, kit);
+  const unload = new Unload();
   const back = new Container();
   const front = new Container();
   const under = new Under();
   const pass = new Pass();
   back.addChild(land.back, light.root, under.root, smoke.back, wide.back, fires.back, cows.back, pass.back);
-  front.addChild(pass.front, fires.front, cows.front, wide.front, land.front, smoke.front);
+  front.addChild(pass.front, fires.front, cows.front, wide.front, land.front, smoke.front, unload.front);
   /** Each figure's own layer, parted: its drawing as its fire has it, its running gear, the flames on it, who rides it. */
   const layers = new WeakMap<Container, { readonly burned: Container; readonly gear: Container; readonly flames: Container; readonly herd: Container }>();
 
@@ -124,6 +133,7 @@ export const makeScenery: SceneryMaker = ({ art }): Scenery => {
     front,
     place(s, v) {
       const was = running;
+      const stood = scene;
       const first = scene === null;
       const now = first || !moving || snapped;
       snapped = false;
@@ -144,9 +154,18 @@ export const makeScenery: SceneryMaker = ({ art }): Scenery => {
       const stands = now || was.page !== "fight" || was.fight !== running.fight;
       fires.place(aboard.loads, travel.clock, stands);
       cows.place(aboard, travel.clock, stands);
+      if (running.page === "run") {
+        // What stands on the carriages of the strip, bare as she runs to a fight.
+        const bare = new Set(s.figures.filter((f) => isBare(f.art)).map((f) => f.id));
+        const loads = (stood?.figures ?? []).filter((f) => bare.has(f.id) && !isBare(f.art));
+        const deck = loads.length > 0 && !now && s.hidden !== true ? deckAt() : null;
+        if (deck !== null) unload.start(loads.map((f) => ({ who: f.id, art: f.art })), deck, outlines, travel.clock);
+        if (s.hidden !== true) for (const f of s.figures) if (flatcarOfFigure(f.id) !== null && !isBare(f.art)) void outlines.load(f.art);
+      }
+      const fromStrip = was.page === "run" && stood !== null && stood.hidden !== true;
       if (running.page === "fight" && (was.page !== "fight" || first || was.fight !== running.fight) && !now) {
         const k = running.engine / FULL_ENGINE;
-        opening = { at: travel.clock, zoom: Math.min(OPEN.nearest, Math.max(OPEN.least, 1 / k)), ms: OPEN.ms + OPEN.car * running.flatcars };
+        if (!fromStrip) opening = { at: travel.clock, zoom: Math.min(OPEN.nearest, Math.max(OPEN.least, 1 / k)), ms: OPEN.ms + OPEN.car * running.flatcars };
         travel.open(2.3);
       }
       // What they stand on, and the herd's painting: a still stage draws once these are in.
@@ -190,7 +209,9 @@ export const makeScenery: SceneryMaker = ({ art }): Scenery => {
         ride.kick(b.who, place(b.who) ?? 0, 9);
         ride.jolt(9, place(b.who) ?? 0);
       } else if (b.cue === "won") {
+        // It runs free as long as a highball is held, and settles by itself.
         travel.whistle();
+        travel.ran();
         fires.flare(travel.clock);
         ride.jolt(-6);
         const e = figure(FIG.engine);
@@ -209,6 +230,7 @@ export const makeScenery: SceneryMaker = ({ art }): Scenery => {
       fires.settle();
       cows.settle();
       wide.settle();
+      unload.clear();
     },
     frame(f: SceneryFrame) {
       if (scene === null) return;
@@ -259,6 +281,7 @@ export const makeScenery: SceneryMaker = ({ art }): Scenery => {
       cows.draw(going, (card) => fires.hotOf(card));
       light.draw(going, night);
       smoke.draw(going);
+      unload.draw(going);
     },
     carry(who) {
       const f = scene?.figures.find((x) => x.id === who);
@@ -295,6 +318,7 @@ export const makeScenery: SceneryMaker = ({ art }): Scenery => {
       atlas.destroy();
       under.destroy();
       pass.destroy();
+      unload.destroy();
       back.destroy({ children: true });
       front.destroy({ children: true });
     },

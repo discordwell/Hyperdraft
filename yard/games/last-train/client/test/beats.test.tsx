@@ -168,9 +168,8 @@ describe("the cue table on the train's whistle", () => {
     expect(paces(won.laid).at(-1)).toEqual({ beat: "pace", rate: 1 });
     // The burning train is held on the land it won on: the page has turned to the pay as the foe fell (slice.tsx), and no cut takes the land away.
     const held = first(won.laid, (b) => b.beat === "scenery" && b.cue === "won");
-    expect(held.i).toBeGreaterThan(first(won.laid, (b) => b.beat === "defeat").i);
+    expect(held.i).toBe(first(won.laid, (b) => b.beat === "defeat").i);
     expect(beats(won.laid).some((x) => x.b.beat === "cut")).toBe(false);
-    expect(held.b).toMatchObject({ ms: 900 });
   });
 
   it("leaves a felled foe behind, at its weight, the win and its money heard with his fall, and no cut after it", () => {

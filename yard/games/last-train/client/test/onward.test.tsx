@@ -10,11 +10,11 @@ import { boxFor } from "../../../../packages/shell/src/layout/screens.ts";
 import { game } from "../../content/index.ts";
 import { cues } from "../beats.tsx";
 import { engine } from "../engine.tsx";
-import { GOES, arrives, countAt, dragsTakeNothing, gaveBy, shownNow } from "../going.ts";
+import { GOES, arrives, countAt, dragsTakeNothing, gaveBy, opensAt, shownNow } from "../going.ts";
 import { route } from "../pages.tsx";
 import { stageScene } from "../scene.tsx";
 import type { Local, LtEvent, LtObs, LtState, LtView, Model, Shape } from "../shape.tsx";
-import { FIG, keptDeck, pageObs } from "../shape.tsx";
+import { ART, FIG, keptDeck, pageObs } from "../shape.tsx";
 import { slice } from "../slice.tsx";
 import { TURNS, turn } from "../turn.tsx";
 import { drawnAt } from "./page-at.tsx";
@@ -73,9 +73,44 @@ describe("the last blow", () => {
     expect(after.filter((b) => b.beat === "cut" || b.beat === "hold")).toEqual([]);
   });
 
-  it("has the whole offer standing within 500 ms, half of it at Fast", () => {
-    expect(GOES.after + 2 * GOES.apart + GOES.rises).toBeLessThanOrEqual(500);
-    expect(TURNS.won).toBeLessThanOrEqual(500);
+  it("is followed by the open land for a moment, and then by the whole offer, 1.2 s after it and half of that at Fast", () => {
+    // The page turns about 160 ms after the blow lands.
+    const whole = 160 + GOES.after + 2 * GOES.apart + GOES.rises;
+    expect(whole).toBeGreaterThan(1100);
+    expect(whole).toBeLessThanOrEqual(1250);
+    // The hand is down and the ground clear long before.
+    expect(TURNS.won).toBeLessThanOrEqual(GOES.after - 200);
+  });
+
+  it("keeps nobody waiting: any press or key brings the offer at once, and only while it is still to come", () => {
+    const page = new EventTarget();
+    const moves = [120, 120, 120].map((currentTime) => ({ currentTime }) as { currentTime: number });
+    opensAt(moves, 700, page);
+    page.dispatchEvent(new Event("pointerdown"));
+    expect(moves.map((x) => x.currentTime)).toEqual([700, 700, 700]);
+    page.dispatchEvent(new Event("keydown"));
+    expect(moves[0]!.currentTime).toBe(700);
+    const come = [{ currentTime: 900 }];
+    opensAt(come, 700, page);
+    page.dispatchEvent(new Event("keydown"));
+    expect(come[0]!.currentTime).toBe(900);
+  });
+});
+
+describe("the way to a fight", () => {
+  // Regression (a film, 2026-12-23): the train that stood loaded over the chart was another train, bare, in the frame the fight
+  // opened in. What stands on it is put off as she rolls there (rail/unload.ts), so the fight opens on the train that came.
+  it("is run with the train the fight opens on: what stood on its carriages is put off as she sets out", () => {
+    // The run played on from its first fight to the next.
+    const player = enginePlayer(engine, game, makeBot(game, { bot: "greedy" }));
+    let c = WON as { readonly step: Committed<Shape>; readonly state: LtState };
+    for (let n = 0; n < 60 && !(c.step.before.inner.screen.view === "board" && c.step.after.inner.screen.view === "encounter"); n++) c = take(c.state, player.next(c.state)[0]!);
+    const { before, after } = c.step;
+    const box = boxFor({ w: 1728, h: 934 }, "desk", true);
+    if (!box.ok) throw new Error("no box");
+    const cars = (obs: LtObs): readonly string[] => stageScene({ obs, shown: before, before, view: null, legal: [], shell: SHELL } as unknown as Model, box.box, "run")!.figures.filter((f) => String(f.id).startsWith("car:")).map((f) => f.art);
+    expect(cars(before).some((art) => art !== ART.flat)).toBe(true);
+    expect(cars(after)).toEqual(cars(before).map(() => ART.flat));
   });
 });
 
@@ -142,13 +177,14 @@ describe("what is taken", () => {
 
   // Regression (a film, 2026-12-23): a press where the last foe had stood took a card that was not on the page yet.
   it("takes no press before it is seen, and none waits longer than that", () => {
-    for (const along of [false, true])
-      for (const i of [0, 1, 2]) {
-        const { delay, duration, seen } = arrives(i, { along, afterFight: true }, 1);
-        // Whole at three tenths of its way (going.ts `useComes`).
-        expect(seen).toBeGreaterThanOrEqual(delay + 0.3 * duration);
-        expect(seen).toBeLessThanOrEqual(400);
-      }
+    for (const afterFight of [false, true])
+      for (const along of [false, true])
+        for (const i of [0, 1, 2]) {
+          const { delay, duration, seen } = arrives(i, { along, afterFight }, 1);
+          // Whole at three tenths of its way (going.ts `useComes`).
+          expect(seen).toBeGreaterThanOrEqual(delay + 0.3 * duration);
+          expect(seen - (afterFight ? GOES.after : 0)).toBeLessThanOrEqual(300);
+        }
   });
 
   it("is gone from the page with the press, whatever the step has still to play", () => {

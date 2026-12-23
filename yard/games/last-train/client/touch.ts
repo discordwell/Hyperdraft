@@ -19,6 +19,7 @@ import { inputKind } from "../../../packages/shell/src/app/input.ts";
 import type { InputKind } from "../../../packages/shell/src/app/input.ts";
 import type { HandSound } from "../audio/hand.ts";
 import type { TrainSound } from "../audio/patches.ts";
+import { COMES_HEARD } from "./going.ts";
 import { INTRO } from "./intro.ts";
 import type { Model } from "./shape.tsx";
 import { FALLS_HOME_MS, ZONE } from "./shape.tsx";
@@ -68,6 +69,9 @@ function pressed(on: Touched): Ask | null {
 /** The lever in the hand (lever.tsx), by what is said of it: its grip taken, a tooth its arm has come to, the arm let go of to fall home, and pulled by a key. */
 export const LEVER_HEARD = { grip: "lever:grip", tooth: "lever:tooth", falls: "lever:falls", keyed: "lever:keyed" } as const;
 const LIFTED: Readonly<Record<string, Ask>> = { [LEVER_HEARD.grip]: ask("hand.grip"), [LEVER_HEARD.tooth]: ask("lever.notch", { gain: -7 }) };
+
+/** What the page itself moves, by what is said of it: what a fight paid comes up (going.ts `useComes`). */
+const MOVED: Readonly<Record<string, Ask>> = { [COMES_HEARD]: ask("hand.slide", { gain: -7 }) };
 
 /** The lever pulled by its key: heard as a press on a notch is. The page takes a thing said to be lifted for one held until the pointer lets go, and nothing is held here. */
 export const pullsByKey = (): void => sayTouch("back", { kind: "control", id: LEVER_HEARD.keyed });
@@ -138,6 +142,7 @@ export function hand(now: () => number, kind: () => InputKind = inputKind) {
       case "back":
         if (on.kind === "card") return wander(ask("hand.back"));
         if (on.id === LEVER_HEARD.keyed) return ask("hand.grip");
+        if (MOVED[on.id] !== undefined) return MOVED[on.id]!;
         // The arm falls home and lies down there, as it does when a turn has played out.
         return on.id === LEVER_HEARD.falls ? ask("lever.drop", { after: FALLS_HOME_MS, real: true, gain: -10, rate: 0.9 }) : null;
       case "refused":

@@ -251,8 +251,9 @@ function endBeats(b: Block<LtEvent>): readonly Beat[] {
   return [light, waits(LANDS_MS.end + (told.some((e) => e.ev === "couple") ? 0 : KNOCKS_MS)), instep("lever.drop", LANDS_MS.end)];
 }
 
-/** A fight won with fire on the train: it burns on, on the land under what the fight paid, whatever burned up in the winning. */
+/** A fight that pays nothing, a start's, won with fire on the train: it burns on, whatever burned up in the winning. In a run she runs free from the fall itself (`paidBeats`). */
 function wonBeats(b: Block<LtEvent>, at: At): readonly Beat[] {
+  if (paysHere(at)) return [];
   const burning = Object.keys(at.view.riding.alight).length > 0 || (at.before?.fight?.train.flatcars.some((f) => f.alight !== null) ?? false);
   return b.label === "victory" && burning ? [STEADY, { beat: "scenery", cue: "won", ms: WON_MS }] : [];
 }
@@ -429,9 +430,16 @@ function leavesBeats(at: At): readonly Beat[] {
 const paysHere = (at: At): boolean => at.before?.inner.screen.view === "encounter" && at.obs?.inner.screen.view === "reward" && at.obs.start === undefined;
 /** Whether the foe that falls is the last one standing of such a fight: the page turns to what it paid on this very fall. */
 const winsIt = (uid: number | null, at: At): boolean => paysHere(at) && (at.view.inner.encounter?.enemies ?? []).every((e) => (e.uid as number) === uid || e.hp <= 0);
-/** What is heard then: the fight won, and its money and the health it healed as each gets to the bar (going.ts). The page has turned long before the events that say so. */
+/** How long after the fall that wins a fight Daisy whistles, ms: he is off the line, and her hand is down. */
+const FREE_MS = 170;
+/**
+ * What comes then, on the land that lies open until what the fight paid is offered (going.ts `GOES.after`): the hand put
+ * down, the fight won, a long whistle and the train running free; and its money and the health it healed as each gets to
+ * the bar (going.ts). The page has turned long before the events that say so.
+ */
 const paidBeats = (at: At): readonly Beat[] => [
   heard("case.closed", { after: 60 }),
+  ...(at.level === "off" ? [] : [heard("card.slide", { rate: 0.72, gain: -3 }), heard("whistle.long", { after: FREE_MS, gain: -2, dip: 9 }), { beat: "scenery", cue: "won", after: FREE_MS } as const]),
   ...((at.obs?.inner.run.gold ?? 0) > (at.before?.inner.run.gold ?? 0) ? [there("scrip.in", GOES.comes, at)] : []),
   ...((at.obs?.inner.run.hp ?? 0) > at.view.inner.hp ? [there("status.bleed", GOES.comes + GOES.behind, at)] : []),
 ];
@@ -444,6 +452,15 @@ const byHand = (at: At): boolean => ["reward", "fence", "study"].includes(at.bef
 const there = (sound: Sound, ms: number, at: At, how: Omit<SoundAsk, "sound" | "after"> = {}): Beat => heard(sound, { ...how, after: at.level === "off" ? 0 : ms });
 /** The same for a card or a fitting. Where it is there at once, the press that was heard to take it has said so. */
 const lands = (...a: Parameters<typeof there>): readonly Beat[] => (a[2].level === "off" && byHand(a[2]) ? [] : [there(...a)]);
+
+type Arrived = Extract<GameEvent, { e: "arrived" }>;
+/** The foes a fight's opening brings, in order. */
+const comeIn = (b: Block<LtEvent>): readonly Arrived[] => b.children.filter((x): x is Arrived => !isBlock(x) && x.e === "arrived");
+/**
+ * One on the line ahead is come up on, from the left; any other comes up from behind. Regression (played, 2026-12-21): the
+ * Yard Bull slid in from the right, through the whole train, to his gate in front of it.
+ */
+const arrives = (g: Arrived): Beat => ({ beat: "arrive", who: FIG.foe(g.enemy as number), from: troubleOf(String(g.def)) === "ahead" ? "left" : "right" });
 
 function eventBeats(e: LtEvent, at: At, within: readonly Block<LtEvent>[] = []): readonly Beat[] {
   switch (e.e) {
@@ -479,10 +496,11 @@ function eventBeats(e: LtEvent, at: At, within: readonly Block<LtEvent>[] = []):
       if (g.cause !== "heal" || g.delta <= 0 || winsIt(null, at)) return [];
       // Between fights the press that heals her has a sound of its own (touch.ts), and her health is heard after it, as the bar counts it.
       return [{ beat: "heal", who: whoOf(g.unit), amount: g.delta }, ...(at.before?.inner.screen.view === "encounter" ? [] : [heard("status.bleed", { after: GOES.comes + GOES.behind, gain: -4 })])];
-    case "arrived":
-      // One on the line ahead is come up on, from the left; any other comes up from behind. Regression (played, 2026-12-21): the
-      // Yard Bull slid in from the right, through the whole train, to his gate in front of it.
-      return [{ beat: "arrive", who: FIG.foe(g.enemy as number), from: troubleOf(String(g.def)) === "ahead" ? "left" : "right" }];
+    case "arrived": {
+      // Those a fight opens with ride in together, and the hand is dealt as they do; one who comes later comes alone.
+      const opening = within.at(-1)?.block === "encounterStart" ? comeIn(within.at(-1)!) : [];
+      return opening.length === 0 ? [arrives(g)] : opening[0] === e ? opening.map(arrives) : [];
+    }
     case "defeated":
       // Left behind: it falls away to the right, and the train never stops.
       return [...(winsIt(g.enemy as number, at) ? paidBeats(at) : []), { beat: "defeat", who: FIG.foe(g.enemy as number), how: "fall", weight: foeWeight(g.enemy as number, at) }];

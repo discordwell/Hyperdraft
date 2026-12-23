@@ -20,6 +20,7 @@ import { levelOf } from "../../../packages/shell/src/stage/level.ts";
 import { speedFactor } from "../../../packages/shell/src/stage/timing.ts";
 import { lastPress, swallowAgain, swallowReleaseClick } from "../../../packages/shell/src/ui/click.ts";
 import { valueField } from "../../../packages/shell/src/ui/plate/PlateParts.tsx";
+import { sayTouch } from "../../../packages/shell/src/audio/touch.ts";
 import { fellAt } from "./land.tsx";
 import { stopOf } from "./stop.tsx";
 import type { LtObs, Model } from "./shape.tsx";
@@ -43,8 +44,8 @@ export const GOES = {
   /** An offered card comes up, each so long behind the one before it. */
   rises: 230,
   apart: 55,
-  /** How long after its page an offer begins to come: the pay goes over the land first. */
-  after: 110,
+  /** How long the land lies open after the blow that wins a fight, her train running free on it, before what it paid is offered. A press ends it (`useComes`). */
+  after: 700,
   /** A carriage with fittings is run in. */
   runs: 440,
 } as const;
@@ -229,6 +230,14 @@ function fly(box: HTMLElement, from: Placed, to: Spot, size: number, ms: number,
 function gives(at: Element | null, ms: number, delay: number): void {
   const item = at?.closest("button, [role=img]") ?? at;
   if (item instanceof HTMLElement) item.animate([{ translate: "0 0" }, { translate: "0 3px", offset: 0.3 }, { translate: "0 0" }], { duration: ms, delay, easing: "ease-out" });
+}
+
+/** Where the deck's count stands in the bar, in `app`'s px; null where the page has none. */
+export function deckAt(): Spot | null {
+  const [deck, app] = [valueAt(VALUE.deck), appOf()];
+  if (deck === null || app === null) return null;
+  const { x, y } = standsAt(deck.closest("button, [role=img]") ?? deck, app);
+  return { x, y };
 }
 
 // ---- what a page lets go ----------------------------------------------------------------------------------------------
@@ -545,13 +554,15 @@ export function useComes(page: RefObject<HTMLElement | null>, m: Model, key: str
     const pace = paceOf(m.shell);
     if (el === null || pace === 0 || m.before === undefined || m.before === pageObs(m)) return;
     const afterFight = m.before.inner.screen.view === "encounter";
+    const moves: Animation[] = [];
     el.querySelectorAll<HTMLElement>("[data-comes]").forEach((x, i) => {
       const along = x.dataset["comes"] === "along";
       const { delay, duration, seen } = arrives(i, { along, afterFight }, pace);
       // Its controls stand under it all the while; until it is seen a press goes by them, and no pointer lights them up.
-      for (const c of [x, ...x.querySelectorAll("button")]) c.animate([{ pointerEvents: "none" }, { pointerEvents: "none" }], { duration: seen });
+      for (const c of [x, ...x.querySelectorAll("button")]) moves.push(c.animate([{ pointerEvents: "none" }, { pointerEvents: "none" }], { duration: seen }));
       for (const part of drawnOf(x)) {
         const comes = part.animate([{ translate: along ? "100vw 0" : "0 42vh", opacity: along ? 1 : 0 }, { opacity: 1, offset: 0.3 }, { translate: "0 0", opacity: 1 }], { duration, delay, easing: "cubic-bezier(.16, .84, .3, 1)", fill: "backwards" });
+        moves.push(comes);
         // On its way it lies over what stands lower, SKIP or a card, and takes no press of theirs.
         if (part instanceof HTMLElement) {
           part.style.pointerEvents = "none";
@@ -559,7 +570,36 @@ export function useComes(page: RefObject<HTMLElement | null>, m: Model, key: str
         }
       }
     });
+    if (!afterFight || moves.length === 0) return;
+    // The way past the offer comes with it.
+    const { delay: opens, seen } = arrives(0, { along: false, afterFight }, pace);
+    for (const way of (appOf() ?? el).querySelectorAll<HTMLElement>("[data-move-on]")) moves.push(way.animate([{ opacity: 0, pointerEvents: "none" }, { opacity: 0, pointerEvents: "none", offset: opens / seen }, { opacity: 1, pointerEvents: "none" }], { duration: seen }));
+    // Heard as the first of it comes up.
+    const begins = el.animate([], { duration: opens });
+    moves.push(begins);
+    begins.onfinish = () => sayTouch("back", { kind: "control", id: COMES_HEARD });
+    return opensAt(moves, opens);
   }, [key]);
+}
+
+/** What a page says as an offer begins to come up on it (touch.ts). */
+export const COMES_HEARD = "offer:comes";
+
+/**
+ * Any press or key while the land still lies open brings what is offered at once: `moves` go on to `opens`, in ms from
+ * their start. Returns what ends the listening.
+ */
+export function opensAt(moves: readonly Pick<Animation, "currentTime">[], opens: number, on: EventTarget = window): () => void {
+  const press = (): void => {
+    end();
+    const left = opens - Number(moves[0]!.currentTime ?? opens);
+    if (left > 0) for (const a of moves) if (a.currentTime !== null) a.currentTime = Number(a.currentTime) + left;
+  };
+  const end = (): void => {
+    for (const type of ["pointerdown", "keydown"]) on.removeEventListener(type, press, { capture: true });
+  };
+  for (const type of ["pointerdown", "keydown"]) on.addEventListener(type, press, { capture: true });
+  return end;
 }
 
 /** How far a press goes before it is a drag, in px. */
