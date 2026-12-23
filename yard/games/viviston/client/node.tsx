@@ -24,8 +24,8 @@ const SIGNS: Readonly<Record<StopKind, ReactNode>> = {
 export const isStop = (kind: string): kind is StopKind => Object.hasOwn(SIGNS, kind);
 const FOUGHT: ReadonlySet<StopKind> = new Set(["fight", "hard", "boss"]);
 
-/** The stops as they are painted for the new look: how wide and high each is for a badge of 64. They lie on the way as they are, without a badge; one that has no picture yet keeps its drawn sign. */
-const PAINTED: Partial<Readonly<Record<StopKind, readonly [w: number, h: number]>>> = { fight: [114, 47.4], hard: [119, 37.1], port: [87, 67.9], quiet: [121.5, 51.4] };
+/** The stops as they are painted for the new look: how wide and high each is for a badge of 64. They lie on the way as they are, without a badge; one that has no picture keeps its drawn sign, as the ship at the end of an act does that is not the Harrow. */
+const PAINTED: Partial<Readonly<Record<StopKind, readonly [w: number, h: number]>>> = { fight: [114, 47.4], hard: [119, 37.1], port: [87, 67.9], quiet: [121.5, 51.4], lifeboat: [98, 66.6], graveyard: [124, 53.9], signal: [72, 76.3], boss: [150, 53.2] };
 /** What the chart fetches before it is seen. */
 export const STOP_PICTURES: readonly string[] = Object.keys(PAINTED).map((kind) => `stop-${kind}`);
 /** How wide and high a stop is that is drawn `size` across. */
@@ -33,7 +33,7 @@ export const reach = (kind: StopKind, size: number): readonly [w: number, h: num
 
 /** A stop, `size` across, on the chart and wherever the wiki shows one. `whose`: its rim has the colour of a people. */
 export function Node({ kind, size, whose, className }: { readonly kind: StopKind; readonly size: number; readonly whose?: string | undefined; readonly className?: string }) {
-  const paint = PAINTED[kind];
+  const paint = kind === "boss" && whose !== "melk" ? undefined : PAINTED[kind];
   if (paint !== undefined) return <svg className={className} viewBox="0 0 64 64" width={size} height={size} aria-hidden="true" style={{ flex: "none" }}><image href={url(`stop-${kind}`)} x={32 - paint[0] / 2} y={32 - paint[1] / 2} width={paint[0]} height={paint[1]} /></svg>;
   return (
     <svg className={className} viewBox="0 0 64 64" width={size} height={size} aria-hidden="true" style={{ flex: "none", ...(FOUGHT.has(kind) ? FOUGHT_IN : ELSE_IN) }}>
