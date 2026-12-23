@@ -7,13 +7,13 @@ export const CSS = `
 .hf[data-page="fight"] :is(.hf-foot, .hf-undo, .hf-says) { transition: opacity .4s; } body:has(#hff[data-over="lost"]) .hf[data-page="fight"] :is(.hf-foot, .hf-undo, .hf-says) { opacity: 0; }
 .hff-touch { position: fixed; inset: 0; z-index: 1; touch-action: none; cursor: default; }
 .hff-touch[data-hand="open"] { cursor: grab; } .hff-touch[data-hand="shut"] { cursor: grabbing; }
-.hff-tell { position: fixed; z-index: 6; pointer-events: none; max-width: 300px; padding: 9px 14px 11px; background: var(--game-chalk); color: var(--game-ink); border-radius: 3px 14px 4px 12px; box-shadow: 0 6px 22px rgba(8,16,16,.45); font: 400 16px/1.32 "Averia Sans", sans-serif; visibility: hidden; }
+.hff-tell { position: fixed; z-index: 6; pointer-events: none; max-width: 300px; padding: 9px 14px 11px; background: var(--game-chalk); color: var(--game-ink); border-radius: 3px 14px 4px 12px; box-shadow: 0 6px 22px rgba(8,16,16,.45); font: 400 16.5px/1.32 "Averia Sans", sans-serif; visibility: hidden; }
 /* It is paper: what is drawn and written on it from elsewhere is in ink. */
-.hff-tell { --game-panel: var(--game-chalk); --game-bone: var(--game-ink); --game-ash: #6e5a5e; }
+.hff-tell { --game-panel: var(--game-chalk); --game-bone: var(--game-ink); --game-ash: #5c494e; }
 .hff-tell b { display: block; font: 700 19px/1.2 "Averia Serif", serif; margin-bottom: 2px; }
 .hff-tell img { float: right; width: 96px; height: 78px; object-fit: cover; margin: -2px -6px 4px 10px; border-radius: 3px 12px 4px 10px; }
 .hff-tell:not(:has(> :not(img, b))) { display: flex; flex-direction: row-reverse; align-items: center; } .hff-tell:not(:has(> :not(img, b))) :is(b, img) { margin-bottom: 0; }
-.hff-tell p { margin: 0; } .hff-tell p + p { margin-top: 5px; } .hff-tell .now { color: var(--game-hurt); font-weight: 700; } .hff-tell .next { color: var(--game-faded, #6e5a5e); }
+.hff-tell p { margin: 0; } .hff-tell p + p { margin-top: 5px; } .hff-tell .now { color: var(--game-hurt); font-weight: 700; } .hff-tell .next { color: var(--game-faded, #5c494e); }
 .hff-tell[data-form="phone"] { max-width: 210px; font-size: 13px; padding: 6px 10px 7px; } .hff-tell[data-form="phone"] b { font-size: 15px; } .hff-tell[data-form="phone"] img { width: 62px; height: 50px; }
 .hff-tell[data-tall] { max-width: 370px; }
 .hff-note { position: fixed; z-index: 7; visibility: hidden; border: 0; cursor: pointer; padding: 7px 15px 8px; background: var(--game-lamp, #ffd27a); color: #1c1710; border-radius: 14px 4px 15px 5px; box-shadow: 0 5px 18px rgba(8,16,16,.5); font: 700 18px/1.2 "Averia Serif", serif; max-width: 330px; text-align: left; text-transform: none; letter-spacing: 0; }
