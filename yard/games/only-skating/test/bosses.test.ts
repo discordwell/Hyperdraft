@@ -192,6 +192,16 @@ describe("Suet the Cook", () => {
     // The splash, whoever brings it, and Suet's own cleaver, less the Block she had: the two who stood there are gone.
     expect(after.run.hp).toBe(90 - 1 - (POT.swing[1] + Math.round(4 * LEVEL[2].boss.hit) - viewOf(s).closing.next));
   });
+  it("comes down on Suet behind it as well, and says so before it does: whom it fells, and that it ends the fight", () => {
+    const s = edit(game, having(start("a2-boss"), 200, 5000), (es) => {
+      es.enc.enemies.find((e) => e.enemy === foe("cook"))!.hp = heat(start("a2-boss"))!;
+      (es.enc.mech!["line"] as unknown as ReturnType<typeof lineIn>).held = 9;
+    });
+    const { landing, words } = viewOf(s).thing!;
+    expect([landing.fells, landing.endsFight, landing.heldLands]).toEqual([[...foes(s, "brute"), cook(s)].map((e) => e.uid), true, 0]);
+    expect(words).toContain("Suet the Cook");
+    expect(endTurn(game, s, "thing").state.run.lastEncounter?.result).toBe("victory");
+  });
   it("gets hotter for each turn she leaves it", () => {
     expect(heat(ride(having(start("a2-boss"), 99)))).toBe(POT.heat[1] + POT.grows[1]);
   });

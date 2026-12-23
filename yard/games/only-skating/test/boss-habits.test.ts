@@ -232,4 +232,22 @@ describe("the test player in a fight with more in it than one landing", () => {
     for (let i = 0; i < 9 && s.screen.screen === "encounter" && s.screen.enc.turn === 1; i++) s = act(game, s, player.decide(observe(game, s), publicModel(game, s)).key as string).state;
     expect(s.run.hp).toBeGreaterThan(0);
   });
+
+  // 2026-12-23: a pot goes over at one landing of all its heat. With nobody but Suet left behind one, the test player read a line
+  // short of it as worth nothing: it kept its tricks in her hand and rode on, turn after turn, until they had closed in.
+  it("plays its tricks towards a pot that one turn's cards can't tip", () => {
+    const HAND = ["ollie", "ollie", "ollie"];
+    const alone = edit(game, fightOf(game, fight("a2-boss") as string, [...STARTER], { difficulty: "hard", hp: 80, act: 2 }), (es) => {
+      es.enc.enemies = es.enc.enemies.filter((e) => e.enemy === foe("cook"));
+      es.enc.player.block = 500;
+    });
+    let s = plantHand(game, alone, HAND);
+    const player = playerOf("careful");
+    for (let i = 0; i < 9; i++) {
+      const key = player.decide(observe(game, s), publicModel(game, s)).key as string;
+      if (key.startsWith("endTurn")) break;
+      s = act(game, s, key).state;
+    }
+    expect(lineIn(game, s).cards.length).toBeGreaterThan(1);
+  });
 });
