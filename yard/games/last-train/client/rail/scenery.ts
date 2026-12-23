@@ -296,7 +296,7 @@ export const makeScenery: SceneryMaker = ({ art }): Scenery => {
         thrown.clear();
       }
       if (running.page === "fight") for (const f of s.figures) arts.set(f.id, f.art);
-      falls.place(running.page === "fight" ? foes().map((f) => f.art) : []);
+      falls.place(running.page === "fight" ? s.figures.map((f) => f.art) : []);
       arrival.place((running.comes ?? null) as Comer | null, s.figures, v, travel.clock, !still);
       plates.place(running.page === "fight" ? (running.block ?? 0) : 0, stage, now || was.page !== "fight" || was.fight !== running.fight, figure(FIG.engine));
       lost.holds(running.hooked === undefined ? {} : (JSON.parse(running.hooked) as Readonly<Record<string, readonly string[]>>), !now);
@@ -504,7 +504,7 @@ export const makeScenery: SceneryMaker = ({ art }): Scenery => {
       }
       if (goes) {
         // The car he stands on goes with him, and comes after him where he was thrown.
-        if (man !== undefined && falls.has(who)) gear.dress(who, { ...at, pose: "hit" }, on.gear, going, false, { ...man, x: man.x + falls.rolls(who, stage) });
+        if (man !== undefined && falls.has(who) && !falls.offHers(who)) gear.dress(who, { ...at, pose: "hit" }, on.gear, going, false, { ...man, x: man.x + falls.rolls(who, stage) });
         on.gear.visible = false;
         return "away";
       }

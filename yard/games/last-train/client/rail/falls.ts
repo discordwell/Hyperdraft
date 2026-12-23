@@ -70,6 +70,8 @@ type Way = {
   readonly lies: number;
   /** Back to front. */
   readonly parts: readonly Part[];
+  /** Where he stood on her train he falls from it to the ground beside it: from when, and by when. */
+  readonly drops?: readonly [from: number, by: number];
   /** What is thrown up where a part goes through the ground. */
   readonly earth?: { readonly on: string; readonly at: Place; readonly from: number; readonly to: number };
   readonly bursts?: readonly Burst[];
@@ -205,6 +207,7 @@ const LAST: Way = {
     { name: "legs", cut: box(-0.02, 0.745, 1.02, 1.02), about: [0.55, 1], tall: [[0, 1], [300, 0.42, "in"], [700, 0.3, "in"]], x: [[300, 0], [700, -0.12]], left: [480, 900] },
     { name: "body", cut: box(-0.02, -0.02, 1.02, 0.79), about: [0.42, 0.75], y: [[0, 0], [300, 0.148, "in"], [480, 0.145], [700, 0.185, "in"], [745, 0.17, "out"], [790, 0.185, "in"]], turn: [[0, 0], [300, 5, "in"], [420, 1, "out"], [700, -82, "in"], [745, -75, "out"], [790, -81, "in"]], left: [480, 900] },
   ],
+  drops: [330, 700],
   bursts: [{ on: "body", at: [0.42, 0.3], t: 700, ms: 220, r: 0.07 }],
   jolts: [700],
 };
@@ -219,6 +222,8 @@ const waysOf = (art: string): readonly Way[] => [FALLS[art], COMES[art], ...(art
 const DARK = { from: 620, by: 1400 } as const;
 /** How long a fall is drawn: by then the land has it off the page. */
 const GONE_MS = 6000;
+/** How far under the rail he lies who fell from her train, by his own height. */
+const BESIDE = 0.62;
 /** The clods of earth: how many ms one after another, and how long each is seen. */
 const CLOD = { every: 34, ms: 620 } as const;
 const HISS_EVERY = 90;
@@ -226,7 +231,7 @@ const HISS_EVERY = 90;
 /** A part cut out: its picture, and where the picture's painted part lies in it. */
 type Cut = { readonly texture: Texture; readonly art: PoseArt };
 type Base = { readonly x: number; readonly y: number; readonly turn: number; readonly k: number };
-type Under = { readonly way: Way; readonly who: FigureId; readonly base: Base; from: number; readonly sprites: ReadonlyMap<string, Container>; readonly far: Map<string, number>; readonly clods: Point[]; readonly lead: Point; readonly rail: number; shook: number; ran: number };
+type Under = { readonly way: Way; readonly who: FigureId; readonly base: Base; from: number; readonly sprites: ReadonlyMap<string, Container>; readonly far: Map<string, number>; readonly clods: Point[]; readonly lead: Point; readonly drop: number; readonly rail: number; shook: number; ran: number };
 
 const long = (art: PoseArt): number => Math.max(art.right - art.left, art.bottom - art.top);
 
@@ -302,6 +307,11 @@ export class Falls {
     return this.under.some((u) => u.who === who);
   }
 
+  /** Whether `who` falls from her train, with no car of his own under him. */
+  offHers(who: FigureId): boolean {
+    return this.under.some((u) => u.who === who && u.drop > 0);
+  }
+
   /** How far the land has taken `who`, and how far the car he will stand on is behind him, px. */
   rolls(who: FigureId, t: number): number {
     const u = this.under.find((x) => x.who === who);
@@ -343,7 +353,8 @@ export class Falls {
     const { art: a } = this.cuts.get(Falls.key(way, way.parts[0]!))!;
     const high = at.k * (1 - way.parts[0]!.about[1]) * (a.bottom - a.top);
     const lead = way === THROWN && this.saddle !== null ? { x: this.saddle.x - at.x, y: this.saddle.y - at.y + high } : { x: 0, y: 0 };
-    this.under.push({ way, who, base: at, from: t, sprites, far: new Map(), clods: [], lead, rail, shook: 0, ran: 0 });
+    const drop = way.drops === undefined ? 0 : Math.max(0, rail + BESIDE * at.k * (a.bottom - a.top) - at.y);
+    this.under.push({ way, who, base: at, from: t, sprites, far: new Map(), clods: [], lead, drop, rail, shook: 0, ran: 0 });
     return true;
   }
 
@@ -421,8 +432,10 @@ export class Falls {
       const now = g.moving ? t - u.from : u.way.lies;
       const unit = this.unit(u);
       const root = [...u.sprites.values()][0]!.parent!;
-      root.y = u.base.y + g.rail - u.rail;
-      const row = Math.max(0, (u.base.y - g.rail) / Math.max(1, g.view.height - g.rail));
+      const { drops } = u.way;
+      const feet = u.base.y + (drops === undefined ? 0 : u.drop * EASE.in(over(now, drops[0], drops[1] - drops[0])));
+      root.y = feet + g.rail - u.rail;
+      const row = Math.max(0, (feet - g.rail) / Math.max(1, g.view.height - g.rail));
       const land = g.speed * g.scale * (1 + row * DEPTH);
       const { into } = u.way;
       const met = into === undefined || now >= into.by + 40 ? undefined : this.under.find((o) => o.way.art === into.art);
