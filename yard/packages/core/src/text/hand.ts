@@ -37,8 +37,8 @@ import type { EffectCtx } from "../state.ts";
 import type { EncSim, EventLog, LandedHit, TextCtx } from "../rules.ts";
 import { cloneState } from "../engine/clone.ts";
 import { createLog } from "../engine/log.ts";
-import { defOf, encSim, faceOf } from "../engine/lookup.ts";
-import { namesChosen, needsTarget, playedEffect, startCardPlay, targetsOf } from "../engine/encounter.ts";
+import { defOf, encSim } from "../engine/lookup.ts";
+import { faceNow, namesChosen, needsTarget, playedEffect, startCardPlay, targetsOf } from "../engine/encounter.ts";
 import { evalCondition, runEffect } from "../engine/interpreter.ts";
 import { SCREEN_SEED, redrawPiles } from "../engine/public-sample.ts";
 import type { PartCtx } from "./render.ts";
@@ -59,7 +59,7 @@ export function handCardText(es: EncSim, uid: CardUid): { readonly text: string;
   if (words !== null) return { text: words, against: [] };
   const upgraded = tier > 0;
   const later: TextCtx = { game: es.game, combat: { es, ctx: { source: { src: "card", card: uid, attack: def.type === "attack" }, target: null, subject: null, paired: false }, countsUnknown: true } };
-  const face = faceOf(es.game, es.run, uid);
+  const face = faceNow(es, uid);
   if (face === null) return { text: cardText(later, def, upgraded), against: [] };
   const aimed = needsTarget(face);
   const blind = effectSentences(playParts(es, uid, null), face.effect);
@@ -86,7 +86,7 @@ export function partsNow(es: EncSim, uid: CardUid): (part: number) => EncSim {
  * (`countsUnknown`), and the only enemy there is as the target, where there is one alone.
  */
 export function partsInHand(es: EncSim, uid: CardUid): PartCtx {
-  const face = faceOf(es.game, es.run, uid);
+  const face = faceNow(es, uid);
   const [only, ...others] = face !== null && needsTarget(face) ? targetsOf(es, uid, face) : [];
   return playParts(es, uid, only !== undefined && others.length === 0 ? only : null);
 }

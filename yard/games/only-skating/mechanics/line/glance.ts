@@ -40,3 +40,9 @@ export function glanceOf(game: Game, card: CardDef, tier: number, her: Her = PRI
   const kinds = [...KINDS].sort((a, b) => Number(b === line.kind) - Number(a === line.kind));
   return { line: { symbols: kinds.flatMap((k) => Array.from({ length: bar[k] }, () => k)), points: pointsAt(line, tier) + (held?.more ?? 0) }, block, draw, energy, more };
 }
+
+/** The points a card's own words say it adds to the line, or null where they say none. A board, a part and a notch are all in them, wherever the card is shown. */
+export function pointsSaid(text: string): number | null {
+  const m = /\+(\d+) to the line[.,]/.exec(text);
+  return m === null ? null : Number(m[1]);
+}

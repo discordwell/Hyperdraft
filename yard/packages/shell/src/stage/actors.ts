@@ -4,16 +4,17 @@
 // Every pose comes through the game's art table: its picture in that pose (`ArtTable.figure`), else its stand-in, the
 // drawing made in code that stands in for it (`ArtTable.standIn`), the same for every pose, leaning as the pose would
 // (rig.ts). A drawing has its alpha measured once at load: the feet go on the middle of the bottom rows, and one scale
-// per figure, from its idle, makes it the height the scene gives it. Nothing is mirrored.
+// per figure, from its idle, makes it the height the scene gives it. A picture is drawn as it is, or left for right
+// where the scene has the figure face the other way than its picture does (`ArtTable.drawnFacing`).
 
 import type { Texture } from "pixi.js";
 import { ColorMatrixFilter, Container, Graphics, Mesh, MeshPlane, Sprite, Texture as PixiTexture } from "pixi.js";
 import { hasCome, quiet } from "../art/coming.ts";
-import type { ArtTable, StageTable } from "../game.ts";
+import type { ArtTable, StageFigure, StageTable } from "../game.ts";
 import type { Rig } from "./director.ts";
 import { POOL_REST } from "./director.ts";
 import type { Measured } from "./drawing.ts";
-import { STAND_IN_BOX, measure, raster, svgUrl } from "./drawing.ts";
+import { STAND_IN_BOX, measure, raster, svgUrl, turnsAbout } from "./drawing.ts";
 import type { Fills, Spot } from "./effects.ts";
 import { pixiColor, towardMatrix } from "./effects.ts";
 import type { StageTokens } from "./light.ts";
@@ -31,8 +32,8 @@ export type PoseArt = Measured & {
 const caches = new WeakMap<ArtTable, Map<string, Promise<PoseArt | null>>>();
 
 /** A pose's drawing for a figure, through the art table: its picture, else its stand-in. Loaded once a table. */
-export function loadPose(art: ArtTable, key: string, pose: string): Promise<PoseArt | null> {
-  return loadDrawing(art, key, pose, art.figure(key, pose));
+export function loadPose(art: ArtTable, key: string, pose: string, faces?: StageFigure["faces"]): Promise<PoseArt | null> {
+  return loadDrawing(art, key, pose, art.figure(key, pose), faces);
 }
 
 /** A figure's stand-in, which is drawn until its picture is here. */
@@ -40,17 +41,18 @@ export function loadStandIn(art: ArtTable, key: string): Promise<PoseArt | null>
   return loadDrawing(art, key, "", null);
 }
 
-function loadDrawing(art: ArtTable, key: string, pose: string, url: string | null): Promise<PoseArt | null> {
+function loadDrawing(art: ArtTable, key: string, pose: string, url: string | null, faces?: StageFigure["faces"]): Promise<PoseArt | null> {
   let cache = caches.get(art);
   if (cache === undefined) {
     cache = new Map();
     caches.set(art, cache);
   }
-  const id = url === null ? `${key}|stand-in` : `${key}|${pose}`;
+  const mirrored = url !== null && turnsAbout(art, key, faces);
+  const id = url === null ? `${key}|stand-in` : `${key}|${pose}${mirrored ? "|mirrored" : ""}`;
   let p = cache.get(id);
   if (p === undefined) {
     const src = url ?? svgUrl(art.standIn(key)(STAND_IN_BOX));
-    p = raster(src)
+    p = raster(src, undefined, mirrored)
       .then((c): PoseArt => ({ ...measure(c), texture: PixiTexture.from(c), status: url === null ? "standin" : "picture" }))
       .catch(() => null);
     cache.set(id, p);
@@ -58,9 +60,9 @@ function loadDrawing(art: ArtTable, key: string, pose: string, url: string | nul
   return p;
 }
 
-/** Loads every pose of the figures named, through the same table the stage draws from (`ShellParts.load`). */
+/** Loads every pose of the figures named, through the same table the stage draws from (`ShellParts.load`); one that may stand facing either way, both ways. */
 export function loadFigures(game: { readonly art: ArtTable; readonly stage: Pick<StageTable, "poses"> }, figures: readonly string[]): void {
-  for (const key of figures) for (const pose of game.stage.poses(key)) void loadPose(game.art, key, pose);
+  for (const key of figures) for (const pose of game.stage.poses(key)) for (const faces of game.art.drawnFacing?.(key) == null ? (["left"] as const) : (["left", "right"] as const)) void loadPose(game.art, key, pose, faces);
 }
 
 /** The outline's width round a figure, in the stage's pixels: thin. */
@@ -176,19 +178,20 @@ export class ActorView {
    * stands in the figure's place, as tall. Its other poses are asked for once the page waits for no picture, so on a
    * slow line no blow's drawing holds back a figure, a card or the place itself.
    */
-  load(art: ArtTable, key: string, poses: readonly string[]): readonly Promise<void>[] {
-    if (this.loading === key) return [];
-    this.loading = key;
+  load(art: ArtTable, key: string, poses: readonly string[], faces: StageFigure["faces"]): readonly Promise<void>[] {
+    const id = turnsAbout(art, key, faces) ? `${key}|mirrored` : key;
+    if (this.loading === id) return [];
+    this.loading = id;
     this.arts.clear();
     this.idle = null;
     this.landed = false;
-    const mine = () => !this.destroyed && this.loading === key;
+    const mine = () => !this.destroyed && this.loading === id;
     const here = (pose: string) => {
       const url = art.figure(key, pose);
       return url === null || hasCome(url);
     };
     const idle = poses[0] ?? "idle";
-    const first = loadPose(art, key, idle).then((a) => {
+    const first = loadPose(art, key, idle, faces).then((a) => {
       if (a === null || !mine()) return;
       this.arts.set(idle, a);
       this.idle = a;
@@ -206,7 +209,7 @@ export class ActorView {
         await quiet();
       }
       if (!mine()) return;
-      const a = await loadPose(art, key, pose);
+      const a = await loadPose(art, key, pose, faces);
       if (a !== null && mine()) this.arts.set(pose, a);
     });
     // Neither its picture nor its stand-in will come once both have been asked for and neither is here.
@@ -570,7 +573,7 @@ export class ActorView {
     const front = s.x + r.side * w * 0.5;
     const art = this.arts.get(s.pose) ?? idle;
     const edge = art === null || k === 0 ? front : s.x + ((r.side === 1 ? art.right : art.left) - art.feetX) * k * s.sx;
-    return { x: s.x, feetY: r.feetY, chestY: s.y - h * 0.6, headY: s.y - h * 0.9, front, skin: (front - edge) * r.side > 0 ? edge + (s.x - edge) * IN_SKIN : front, width: w, height: h, side: r.side, tip: this.tip(s, r) };
+    return { x: s.x, feetY: r.looks.leaps === "swerves" ? s.ground : r.feetY, chestY: s.y - h * 0.6, headY: s.y - h * 0.9, front, skin: (front - edge) * r.side > 0 ? edge + (s.x - edge) * IN_SKIN : front, width: w, height: h, side: r.side, tip: this.tip(s, r) };
   }
 
   /**

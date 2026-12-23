@@ -45,6 +45,23 @@ export const SLOP = 24;
 /** The same for a card from the hand, which only a deliberate drop lands: the line between two targets side by side is no place of its own. */
 export const SEAM = 4;
 const THRESHOLD = 6;
+/** The mouse's other button, among `buttons`. */
+const RIGHT = 2;
+
+/** Swallows the menu the button now down asks for, on its press or on its release: nothing on the page opens by it. */
+function swallowMenu(): void {
+  const menu = (e: Event) => {
+    e.preventDefault();
+    e.stopImmediatePropagation();
+    done();
+  };
+  const done = () => {
+    window.removeEventListener("contextmenu", menu, { capture: true });
+    window.removeEventListener("pointerdown", done, { capture: true });
+  };
+  window.addEventListener("contextmenu", menu, { capture: true });
+  window.addEventListener("pointerdown", done, { capture: true });
+}
 
 function inside(r: Rect, x: number, y: number, slop: number): boolean {
   return x >= r.x - slop && x <= r.x + r.w + slop && y >= r.y - slop && y <= r.y + r.h + slop;
@@ -236,6 +253,8 @@ export function startDrag(opts: {
   readonly away?: boolean;
   /** What is under a point of the page, in design px, in the place of the page's `data-drop` boxes: the card's own places. */
   readonly over?: (x: number, y: number) => string | null;
+  /** A card that can go nowhere: where a press would have lifted it this is asked in its place, once, and nothing is lifted. */
+  readonly refuse?: (at: { readonly x: number; readonly y: number }) => void;
   /** The card lifted sprang back with nothing asked of `onDrop`: Escape, or a pointer taken away. */
   readonly onLost?: () => void;
   readonly store?: DragStore;
@@ -269,6 +288,13 @@ export function startDrag(opts: {
   let client = { x: e.clientX, y: e.clientY };
   const move = (ev: PointerEvent) => {
     if (ev.pointerId !== e.pointerId) return;
+    // The other button pressed while a mouse holds a card puts it back, as Escape does. Regression (a player's look,
+    // 2026-12-22): it opened the words of what lay under the card, and the release played it there.
+    if (dragging && ev.pointerType === "mouse" && (ev.buttons & RIGHT) !== 0) {
+      swallowMenu();
+      swallowReleaseClick();
+      return cancel(new Event("lost"));
+    }
     // The button came up outside the window, where no release reached the page: the card is not held any more.
     if (ev.pointerType === "mouse" && ev.buttons === 0) return cancel(new Event("lost"));
     client = { x: ev.clientX, y: ev.clientY };
@@ -284,6 +310,12 @@ export function startDrag(opts: {
       if (row !== null && inRow(ev) && (slidFrom !== null || slides(row, dx, dy))) {
         slidFrom ??= row.scrollLeft;
         row.scrollLeft = slidFrom - dx;
+        return;
+      }
+      if (opts.refuse !== undefined) {
+        stop();
+        swallowReleaseClick();
+        opts.refuse(p);
         return;
       }
       dragging = true;
