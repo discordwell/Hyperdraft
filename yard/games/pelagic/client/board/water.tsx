@@ -1026,7 +1026,7 @@ function LaneNumbers(props: { readonly way: LaneWay; readonly u: Measure; readon
       {says && lane.comes && !fallen(b) && (
         <span {...tip} ref={live.pin(`lane:${lane.ref}`)} data-tip-clear="" style={{ ...stop, transform: placed(from, k) }}>
           <Tag size={big} tone="strike">
-            {lane.hidden ? <Glyph name="hidden" size={Math.round(big * 1.1)} /> : (
+            {lane.hidden ? <><Glyph name="hidden" size={Math.round(big * 0.95)} /><Glyph name="dark" size={big} /></> : (
               <>
                 <span data-strike-of={String(lane.ref)}>{lane.amount}</span>
                 {flags.map((g) => <Glyph key={g} name={g} size={Math.round(big * 0.86)} />)}

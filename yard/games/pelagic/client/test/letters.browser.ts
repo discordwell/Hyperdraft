@@ -79,11 +79,13 @@ const PAGES: Readonly<Record<string, Page>> = {
   "unknown 1": { state: () => stood(1, STOP.unknown) },
   "unknown 2": { state: () => stood(2, STOP.unknown) },
   "unknown 3": { state: () => stood(3, STOP.unknown) },
+  "the cleaners' practise": { state: () => come(STOP.shop), then: press('[data-control="removal"]') },
+  "a way's cards": { state: () => stood(3, STOP.unknown), then: press('[data-control="way"]:has-text("follower")') },
   gang: { state: () => stood(1, STOP.fight), then: press('[data-control="gang"], [data-zone="deck"] button') },
   rules: { state: () => stood(1, STOP.fight), then: press('[data-control="rules"]') },
   settings: { state: () => stood(1, STOP.fight), then: press('[data-control="settings"]') },
   "who stays home": { state: () => offered(fresh(game), ["lanternfish"]), then: async () => void (await page.evaluate((k) => (window as unknown as Win).__yard.act(k), `takeCard:${id("lanternfish")}`)) },
-  "the last page": { state: () => { const s = stood(3, STOP.fight); return { ...s, screen: { screen: "over", result: "victory" } } as unknown as GameState; } },
+  "the last page": { state: () => { const s = stood(3, STOP.fight); return { ...s, screen: { screen: "over", result: "won" } } as unknown as GameState; } },
   "after a loss": { state: () => { const s = hunt(1); return { ...s, run: { ...s.run, hp: 0 }, screen: { screen: "over", result: "defeat" } } as unknown as GameState; } },
 };
 
