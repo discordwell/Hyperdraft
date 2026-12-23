@@ -7,13 +7,13 @@
 // none. The rules are audio/cues.ts's, given as they are.
 
 import type { GameEvent } from "../../../packages/core/src/index.ts";
-import type { AudioBed, AudioSound, GameAudio } from "../../../packages/shell/src/game.ts";
+import type { AudioBed, AudioSound, GameAudio, SoundAsk } from "../../../packages/shell/src/game.ts";
 import { Synth, hashString } from "../../../packages/client/tools/audio/synth.ts";
 import { bedAt } from "../../../harness/scaffold/client/audio.ts";
 import { game } from "../content/index.ts";
 import type { BedId } from "../audio/beds.ts";
 import type { DelveSound } from "../audio/cues.ts";
-import { SOUNDS, beatSound, bedFor, busOf, soundOf } from "../audio/cues.ts";
+import { SOUNDS, beatSound, bedFor, busOf, pageSound, soundOf, touchSound } from "../audio/cues.ts";
 import { PATCHES } from "../audio/patches.ts";
 import type { DelveEvent, Shape } from "./shape.tsx";
 
@@ -50,12 +50,16 @@ const BEDS = bedsOf(import.meta.glob<string>("../audio/built/*.{webm,m4a}", { ea
  * audio spec (gfx/input/audio.spec.ts) found no step of a fight's first action whose sound an event named.
  */
 export function eventSound(e: DelveEvent): DelveSound | null {
+  // Her steps over the map are its beats' (walk.tsx), and a card or a keepsake is heard as it comes where it is kept (taken.tsx).
+  if (e.e === "walk" || e.e === "cardGained" || e.e === "relic") return null;
   if (e.e !== "row") return soundOf(e as GameEvent);
   // A card moved along the course is heard as it is set down.
   if (e.to?.startsWith("block:") === true) return "row.lay";
   if (e.from?.startsWith("block:") === true && e.to === "hand") return "row.lift";
   return null;
 }
+
+const asked = (sound: DelveSound | null): SoundAsk | null => (sound === null ? null : { sound });
 
 export function audioOf(beds: Readonly<Partial<Record<BedId, AudioBed>>>): GameAudio<Shape> {
   const at = bedAt(game);
@@ -64,6 +68,8 @@ export function audioOf(beds: Readonly<Partial<Record<BedId, AudioBed>>>): GameA
     beds: beds as Readonly<Record<string, AudioBed>>,
     event: eventSound,
     beat: beatSound,
+    page: (from, to) => asked(pageSound(from, to)),
+    touch: (what, on) => asked(touchSound(what, on)),
     at: (o) => at(o.inner),
     bed: (page, where) => {
       const id = bedFor(page, where);

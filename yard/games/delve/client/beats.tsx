@@ -36,6 +36,8 @@ import { herBlows, lastActOf, playOf, stoppedBy, struckBy } from "./plays.ts";
 import type { DelveEvent, GlyphName, Laid, Shape } from "./shape.tsx";
 import { HERO, HERO_OUT, ZONE, foeFigure, turnIn } from "./shape.tsx";
 import { VILLAIN, courseOf } from "./table.tsx";
+import { gainBeats } from "./taken.tsx";
+import { walkBeats } from "./walk.tsx";
 
 type At = Parameters<CueTable<Shape>["beats"]>[1];
 type EventCue = Extract<Cue<DelveEvent>, { readonly t: "event" }>;
@@ -697,6 +699,11 @@ function eventBeats(cue: EventCue, at: At): readonly Beat[] {
   const e = cue.event;
   if (e.e === "row") return dropped || e.card === null || e.from === null || e.to === null ? [] : [{ beat: "card", uid: e.card, from: e.from, to: e.to }, ...(e.back ?? []).map((l): Beat => ({ beat: "card", uid: l.uid, from: ZONE.block(l.at), to: ZONE.hand }))];
   switch (e.e) {
+    case "walk":
+      return walkBeats(at.level ?? "light");
+    case "cardGained":
+    case "relic":
+      return gainBeats(e, at.before, at.level ?? "light");
     case "mech":
       return mechBeats(e, cue, at);
     case "hit":

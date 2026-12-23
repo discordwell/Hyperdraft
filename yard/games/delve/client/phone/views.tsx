@@ -41,6 +41,7 @@ import { SHAKE_CSS, shake } from "../refused.tsx";
 import { TRADE } from "../trade.tsx";
 import { faceFor, faceOf, pageObs } from "../table.tsx";
 import { DigOnButton, MapOpens, RoomOpens } from "../digon.tsx";
+import { Taken } from "../taken.tsx";
 import { WaitsAhead } from "../waits.tsx";
 import { choiceLine } from "../views.tsx";
 import { DigPage } from "../dig.tsx";
@@ -136,7 +137,7 @@ export function PhoneRun(props: Props) {
         <RunSection act={o.inner.run.act} room={{ w: size.w, h: size.h - BAR_H }} clear={size.w - l.map.x - l.map.w} />
       </div>
       <PlaceHead o={o} r={rectOf(l, "place")!} />
-      <PhoneMap map={map} open={stops} box={l.map} keyBox={rectOf(l, "key")!} hero={o.inner.words?.hero ?? "Wren"} atBoss={o.atBoss} atNext={o.atNext} />
+      <PhoneMap map={map} open={stops} box={l.map} keyBox={rectOf(l, "key")!} hero={o.inner.words?.hero ?? "Wren"} walk={m.walk ?? null} atBoss={o.atBoss} atNext={o.atNext} />
       <ForgeColumn r={rectOf(l, "forge")} m={m} o={o} tiles={tiles} />
       <Ways l={l} keys={rest.map((x, i) => [`leftover ${i + 1}`, x.key] as const)} />
       <MapOpens />
@@ -364,6 +365,7 @@ export function PhoneReward(props: Props) {
   return (
     <PhonePage {...props} region="reward">
       {kind === "fight" && <RoomOpens />}
+      <Taken model={props.model} />
       {heading !== null && (
         <h2 {...{ [kind === "fight" ? "data-won" : "data-reward-of"]: kind === "fight" ? "" : kind }} className="display" style={{ ...at(head), margin: 0, fontSize: pairs || next !== null ? 15 : 18, display: "flex", alignItems: "center", lineHeight: 1.15 }}>
           {heading}

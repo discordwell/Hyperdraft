@@ -26,6 +26,7 @@ import { GUARD_LINE } from "./shape.tsx";
 import { skins } from "./skin.tsx";
 import { Descent } from "./skin/theatre.tsx";
 import { slice } from "./slice.tsx";
+import { TURN_CSS, turn } from "./turns.ts";
 import { runSaid, views } from "./views.tsx";
 import { hardLine } from "./hard.ts";
 import { cardFace, tutorial, upgradesOf, why } from "./wiki.tsx";
@@ -112,6 +113,14 @@ export const words: GameWords = {
     edge: `A card whose words open with Edge, like a Pick, a Mattock or a Chisel. Not every card that hits is an edge. Temper lifts edges.${((bar) => (bar === null ? "" : ` ${bar}.`))(edgeBarWords(COURSE_TUNING, starterTier(game)))}`,
   },
 };
+
+// The turns' dress stands with the document, over whichever two pages turn.
+if (typeof document !== "undefined") {
+  const dress = document.createElement("style");
+  dress.dataset["turns"] = "";
+  dress.textContent = TURN_CSS;
+  document.head.append(dress);
+}
 
 export default defineGame<Shape>({
   id,
