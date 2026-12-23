@@ -136,6 +136,39 @@ describe("a game that lays its cards at the turn's end, its module working throu
   });
 });
 
+describe("a game whose laid cards go off again as each turn begins, under another word than the one that lays them", () => {
+  it("each of those is the card's own work", () => {
+    let stands: CardUid | undefined;
+    const goesOff = (es: EncSim): void => {
+      const front = es.enc.enemies[0];
+      if (stands === undefined || front === undefined) return;
+      emitMech(es, "cairn", "firing", 0, undefined, { card: stands, block: 0 });
+      dealHit(es, { src: "card", card: stands, attack: true }, { unit: "player" }, { unit: "enemy", uid: front.uid }, 1, true);
+    };
+    const { turnStart, turnEnd } = cairn.hooks;
+    const module: Mechanic = { ...cairn, hooks: { ...cairn.hooks, turnStart: (es, s) => (turnStart?.(es, s), goesOff(es)), turnEnd: (es, s, end) => (turnEnd!(es, s, end), goesOff(es)) } };
+    const game: Game = { ...fixture, rules: { ...fixture.rules, mechanics: { ...fixture.rules.mechanics, defining: module } } };
+    const before = newRun(game, { seed: seed(5), difficulty: "regular" });
+    const begin = (sim: Sim): void => startEncounter(sim, { caseId: caseId("scaffold_first"), soured: false, street: null });
+    const record = new ActsRecord(game);
+    record.opens(before, begin);
+    let state = cloneState(before);
+    begin({ game, state, log: createLog(false) });
+    for (const lays of [true, false]) {
+      if (state.screen.screen !== "encounter") throw new Error("the fight is over");
+      if (lays) stands = state.screen.enc.piles.hand.map((h) => h.uid).find((uid) => state.run.deck[uid]!.card.includes("strike"));
+      const action: Action = { t: "endTurn", payload: lays ? `${stands}` : "" };
+      record.step(state, observe(game, state), action);
+      const next = step(game, state, action, { events: false });
+      if (!next.ok) throw new Error("refused");
+      state = next.state;
+    }
+    const [one, two] = record.finish().turns;
+    expect([one!.self, two!.self]).toEqual([0, 1]);
+    expect(two!.by).toEqual({ [`card:${state.run.deck[stands!]!.card}`]: { self: 1 } });
+  });
+});
+
 describe("what a module does with nobody's name on it, by its own words", () => {
   type Says = (es: EncSim, foe: EnemyUid, hit: () => void) => void;
   const relic = "hand_bell";

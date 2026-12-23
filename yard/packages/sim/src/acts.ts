@@ -303,17 +303,24 @@ export class ActsRecord {
 
   /**
    * A turn's end. Where a game lays its cards there, its module works through them with no operation's source, and says of
-   * each that its turn has come: what follows is that card's doing till the next is named. A card named so that was not
+   * each that its turn has come: the first word that names it, and any a deed with no source follows on. What follows is
+   * that card's doing till the next is named. A card named so that was not
    * laid this turn stands from an earlier one, and works by itself.
    */
   private work(entries: readonly LogEntry[], before: GameState): void {
     const met = new Set<number>();
-    for (const e of flat(entries)) {
+    const events = flat(entries);
+    events.forEach((e, i) => {
       const card = aboutOf(e)?.card;
-      if (card === undefined || met.has(card)) continue;
+      if (card === undefined || !this.playedOn.has(card)) return;
+      const next = events[i + 1];
+      const deed = next !== undefined && next.e !== "mech" && this.ears.by.get(next) === undefined && didSomething(next);
+      if (deed || (this.laid.has(card) && !met.has(card))) this.works.add(wordOf(e));
       met.add(card);
-      if (this.laid.has(card)) this.works.add(wordOf(e));
-    }
+    });
+    // What the laid cards cost is paid before anything of them is told.
+    const paid = this.laid.size === 0 ? 0 : events.slice(0, Math.max(0, events.findIndex((e) => e.e === "mech"))).reduce((n, e) => n - (e.e === "energy" ? Math.min(0, e.delta) : 0), 0);
+    if (this.row !== null) (this.row.energy.paid += paid), (this.row.energy.left -= paid);
     this.walk(entries, "end", before);
     this.laid.clear();
   }
