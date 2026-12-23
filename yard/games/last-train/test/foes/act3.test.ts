@@ -1,5 +1,5 @@
 // The foes and fights of Act 3, Over the Moon: every foe's numbers written out for each difficulty (Regular's are 15% less
-// health and 15% less on each hit, the boss a quarter less and 30%), so a number that drifts in content/foes/act3.ts fails here by name; how the fights with
+// health and 15% less on each hit, the boss has a share of its own), so a number that drifts in content/foes/act3.ts fails here by name; how the fights with
 // several foes open; that what a foe shows, number and carriage, is what it then does, on a train that is whole, short,
 // burning or not there; the Devil's two halves; and, for each fight, the question it asks: a line of play that answers it
 // and one that does not, over the same shuffles.

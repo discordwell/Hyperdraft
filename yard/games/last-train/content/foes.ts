@@ -51,8 +51,8 @@ export const HARD: Readonly<Record<FoeKey, Foe>> = FOE_ROWS;
  * Regular's share of a foe's health on Hard, and of each of its hits, in ten thousandths: by act, and for the bosses of
  * Acts 2 and 3. A hit is always at least 1 less than Hard's, and in Act 1 it is that. At their acts' shares, and again with
  * only their hits less, the two bosses took from Regular more than one in four of the runs it had won (24 and 18 runs,
- * 2026-12-23). At the Devil's share the Company Town cost less than the hard fights before it (58 runs, 2026-12-23), and a
- * boss is never lighter than those: it has half of what that share took off it back.
+ * 2026-12-23). At the Devil's share the Company Town cost less than the hard fights before it, and a boss is never lighter
+ * than those: it has half of what that share took off it back (24 runs: 15 health where it cost 7, and none ended there).
  */
 const REGULAR = { hpBps: 8500, hitBps: { 1: 10000, 2: 9000, 3: 8500 }, boss: { 2: { hpBps: 8750, hitBps: 8500 }, 3: { hpBps: 7500, hitBps: 7000 } } } as const;
 

@@ -1,5 +1,5 @@
 // The foes and fights of Act 2, the Steerworks: every foe's numbers written out for each difficulty (Regular's are 15% less
-// health and 10% less on each hit, the boss and its models an eighth less and 15%), so a number that drifts in content/foes/act2.ts fails here by name; what each move does
+// health and 10% less on each hit, the boss and its models have a share of their own), so a number that drifts in content/foes/act2.ts fails here by name; what each move does
 // to a whole train, one short, one alight and none; what a fight sets a foe up with; and, for each fight, the question it
 // asks: the same deck and seeds, played by one plan that answers it and one that does not.
 
