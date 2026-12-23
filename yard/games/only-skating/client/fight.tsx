@@ -886,7 +886,7 @@ export function Fight(props: Props) {
             const drawn = faceOf(full === null ? h : { ...h, cost: full }, h.uid, herOf(o, mech));
             // A place too narrow for its words shows none of them; looked at, the card is whole.
             const slim = p.narrow && !large;
-            const card = { face: drawn, w: slim ? p.w : laidW(p, HAND_ROW), h: SLOT_MOST.h, zone: ZONE.hand, playable: choice === null ? h.playable : chosen !== null, kindWord: false, tips: true, selected: aim === h.uid, says: choice !== null ? choiceSays(h.uid, chosen) : full === null ? costSays(drawn, plays) : null };
+            const card = { face: drawn, w: slim ? p.w : laidW(p), h: SLOT_MOST.h, zone: ZONE.hand, playable: choice === null ? h.playable : chosen !== null, kindWord: false, tips: true, selected: aim === h.uid, says: choice !== null ? choiceSays(h.uid, chosen) : full === null ? costSays(drawn, plays) : null };
             const face = (
               <>
                 {slim ? <HandSlim {...card} inSight={p.inSight} counts={mech?.line.worn[String(h.uid)]} /> : <HandFace {...card} upright={large} counts={mech?.line.worn[String(h.uid)]} />}
@@ -957,7 +957,7 @@ export function Fight(props: Props) {
         }}
         draw={(face, w, h) => {
           const p = drags.get()?.from === ZONE.line ? undefined : lies.row.spots[0];
-          const own = p === undefined ? { w, h } : { w: laidW(p, HAND_ROW), h: SLOT_MOST.h };
+          const own = p === undefined ? { w, h } : { w: laidW(p), h: SLOT_MOST.h };
           return (
             <Carried w={w} h={h} own={own}>
               {p === undefined ? <Card face={face} w={w} h={h} kindWord={false} /> : <HandFace face={face} w={own.w} h={own.h} kindWord={false} counts={mech?.line.worn[String(inTheAir())]} />}
