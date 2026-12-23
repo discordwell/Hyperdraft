@@ -642,7 +642,7 @@ export const terms: GameTerms = {
       page: [
         `The spikes are ${listed(SPIKES)}.`,
         "A spike either adds to its own number each time it activates, or reads a count; neither has a top.",
-        "It rings each time it activates, but a Temper with no tool to lift is silent after the Work it was laid in. Its noise goes on to the act's count.",
+        "It rings each time it activates, but a Temper rings only when it lifts a tool. Its noise goes on to the act's count.",
       ],
       rules: ["course.spike", "noise.heard"],
     }),
@@ -660,7 +660,7 @@ export const terms: GameTerms = {
       name: "wall",
       kind: "term",
       forms: ["walls?"],
-      short: "It takes the hits on Wren after her Guard. It stands with its first number as its health and gains the second each turn after. With none left it breaks.",
+      short: "It takes what gets past your Guard. Its first number is its health, and it gains the second each turn after. With none left it breaks.",
       page: [
         "A wall stands with the health its card says when it first activates, and gains its second number each time after.",
         "A hit on Wren meets her Guard first, then her walls, the standing wall nearest the foes first, then her.",
@@ -1007,7 +1007,7 @@ export const terms: GameTerms = {
       name: "noise",
       kind: "term",
       forms: ["noise"],
-      short: "Digging makes it, and a card marked Noise makes that much each time it activates. Each time the fight's noise comes to a multiple of 3, the dark hears you.",
+      short: "Digging makes it, and a card marked Noise makes that much each time it activates, or when it says so. Each time the fight's noise comes to a multiple of 3, the dark hears you.",
       page: [
         "Each ore dug makes one noise, and each ring is one noise.",
         "Each time the fight's noise comes to a multiple of 3, the dark hears you.",
@@ -1022,7 +1022,7 @@ export const terms: GameTerms = {
       kind: "term",
       forms: ["rings?"],
       short: "The noise a card makes of its own. Each ring is one noise.",
-      page: ["A spike rings one noise each time it activates, but a Temper with no tool to lift is silent after the Work it was laid in.", "A card that says it makes noise rings as a spike does.", "A ring goes on to the act's count, as dug ore does."],
+      page: ["A spike rings one noise each time it activates, but a Temper only when it lifts a tool.", "A card that says it makes noise rings as a spike does.", "A ring goes on to the act's count, as dug ore does."],
       rules: ["noise.heard", "noise.act-count"],
     }),
     row({

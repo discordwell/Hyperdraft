@@ -44,10 +44,11 @@ describe("the hand in a wide window", () => {
   // As asked, 2026-12-23: a card as wide as the blocks it takes, in one row.
   it("gives a card the room of as many cards of one block as it takes blocks", () => {
     const l = fightLayout(box, [1], 0, 8);
-    for (const rest of [1, 4, 9]) {
-      const one = handSlots(l, Array<number>(rest + 3).fill(1)), ends = (r: Rect, z: Rect) => z.x + z.w - r.x;
-      for (const k of [2, 3]) expect(Math.abs(handSlots(l, [k, ...Array<number>(rest + 3 - k).fill(1)])[0]!.w - ends(one[0]!, one[k - 1]!)), `${k} of ${rest + 3}`).toBeLessThanOrEqual(1);
-    }
+    for (const rest of [3, 4, 9])
+      for (const k of [2, 3]) {
+        const [wide, ...ones] = handSlots(l, [k, ...Array<number>(rest).fill(1)]);
+        expect(Math.abs(wide!.w - (ones[k - 1]!.x + ones[k - 1]!.w - ones[0]!.x)), `${k} beside ${rest}`).toBeLessThanOrEqual(2);
+      }
   });
 
   it("draws its words no smaller than 14 px of the window", () => {

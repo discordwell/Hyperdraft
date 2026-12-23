@@ -114,7 +114,10 @@ export const FIGHTS_TWO: readonly ActTwoFight[] = [
   // On Hard a climber comes out of the ravine on turn two, and grabs her past her walls in a turn no card has hit it
   // (2026-12-23: the lightest room of thirty whole runs, 7 health in 26 meetings, asked for at about 15). Two of them took
   // 36 in eight fights of those runs' decks, most of it at once on turn two, and she lost two of the eight.
-  { key: "a2.mid", id: own("lamp"), slot: "midpoint", foes: ["watch", "crawler"], turnOne: { 0: { opensWith: [actionId("watch_4")] } }, then: ["crawler"], after: true, hard: ["climber"], sends: "crawler", over: "last" },
+  // 2026-12-23, later, as asked ("new foes should not attack right away"): it climbs out on turn two and grabs from turn three. It comes in
+  // behind the Watch, where few cards reach it, and grabbed for 29 past every wall in the turn it was first seen in: 72 that turn
+  // with nothing laid, 49 so. The test player with a person's habits lost 5 of its 8 meetings here, one of them from all 70 health.
+  { key: "a2.mid", id: own("lamp"), slot: "midpoint", foes: ["watch", "crawler"], turnOne: { 0: { opensWith: [actionId("watch_4")] } }, then: ["crawler"], after: true, hard: ["climber"], hardOpens: { 0: { opensWith: [actionId("climber_3")] } }, sends: "crawler", over: "last" },
   // How long her row runs unbroken: the eel's Shock grows with every block of it, and the hod-carrier behind her gap drops a
   // stone on each block she leaves. The eel coils on turn one, and bites on turn two, so her Shock is seen coming to turn
   // three (2026-12-23): on turn two it met a full row before any wall, up to 47 on Hard, and what the room cost was nothing
