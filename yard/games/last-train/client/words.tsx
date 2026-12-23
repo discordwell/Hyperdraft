@@ -36,11 +36,17 @@ const TRAIN = trainTuning(game);
  */
 export const END_TURN_LINE = `The cards you laid couple${TRAIN.firesAtCoupling ? " and activate once" : ""}, then the foes act. Your whole train activates as your next turn starts, after the draw.`;
 
-/** What a Highball does, in the same order. */
-export const HIGHBALL_LINE = `The cards you laid couple${TRAIN.firesAtCoupling ? " and activate" : ""}, then your whole train makes one more pass before the foes act, and your Drag is gone.`;
+/**
+ * What a Highball does, in the same order: `passes`, the passes it makes. Regression (a player's run, 2026-12-23): it said
+ * one more pass with Till the Cows Come Home coupled, which makes it two.
+ */
+export const highballLine = (passes: number): string => `The cards you laid couple${TRAIN.firesAtCoupling ? " and activate" : ""}, then your whole train makes ${passes === 1 ? "one more pass" : `${passes} more passes`} before the foes act, and your Drag is gone.`;
 
-/** What Wide open does, and what it costs him a turn later. Regression (a player's look, 2026-12-22): "activates twice, in it and in your next turn's" took three readings. */
-export const WIDE_LINE = `Sets your whole train alight. Every carriage activates twice now and twice next turn, then burns up: it is destroyed and deals ${TRAIN.burnUp} damage to every foe.`;
+const often = (n: number): string => (n === 2 ? "twice" : `${n} times`);
+
+/** What Wide open does, and what it costs him later (shape.tsx `FightObs.makes`). Regression (a player's look, 2026-12-22): "activates twice, in it and in your next turn's" took three readings. */
+export const wideLine = (m: { readonly passes: number; readonly alight: number; readonly turns: number }): string =>
+  `Sets your whole train alight. Every carriage activates ${often(m.passes * m.alight)} now and ${often(m.alight)} ${m.turns === 1 ? "next turn" : `on each of your next ${m.turns} turns`}, then burns up: it is destroyed and deals ${TRAIN.burnUp} damage to every foe.`;
 
 /** Why it can't be pulled again: all there is to say of it then. */
 export const ALIGHT_ALREADY = "Your whole train is alight already.";
@@ -50,7 +56,6 @@ export const IDLE_LINE = "No carriage is coupled yet, so played now it does noth
 
 /** The Cinders a pull throws. Regression (two players' looks, 2026-12-21): "It can throw Cinders", where the number is known. */
 export const throwsLine = (cinders: number): string => ` It throws ${cinders === 0 ? "no Cinder" : cinders === 1 ? "1 Cinder" : `${cinders} Cinders`} onto your next draw.`;
-export const highballLine = (cinders: number): string => `${HIGHBALL_LINE}${throwsLine(cinders)}`;
 
 /** The arm's grip, pointed at: the two ways to pull it. */
 export const LEVER_GRIP = { mouse: "Pull it to a notch and let go, or press the notch itself.", touch: "Pull it to a notch and let go, or tap the notch itself.", keys: "Press a notch to end the turn there." } as const;

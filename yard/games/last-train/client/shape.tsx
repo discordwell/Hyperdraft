@@ -139,6 +139,8 @@ export type FightObs = {
   readonly wide: TurnAhead | null;
   /** What each pull of the lever past End turn takes and throws now, and why it cannot be made (null: it can). */
   readonly pulls: Readonly<Record<Pull, PullPrice>>;
+  /** What a pull makes, the cards laid coupled first: `passes` a Highball makes, how often a carriage `alight` activates in one, and the `turns` it burns on after this one. */
+  readonly makes: { readonly passes: number; readonly alight: number; readonly turns: number };
   /** Why the sight cannot be set on a foe now, by its uid; a foe not here can be reached. */
   readonly unreached: Readonly<Record<string, string>>;
   /** The foe the carriages' hits land on first now (aim.ts `aimOf`), or null. */

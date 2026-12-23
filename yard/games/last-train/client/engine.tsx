@@ -63,7 +63,7 @@ import { boltedOf } from "../mechanics/train/bolted.ts";
 import { berthCards, fightFlatcars } from "../mechanics/train/runstate.ts";
 import { trainTuning } from "../mechanics/train/tuning.ts";
 import type { Lever, TrainCtx, TrainRun } from "../mechanics/types.ts";
-import { ASH, LEVERS, TRAIN } from "../mechanics/types.ts";
+import { ASH, LEVERS, TRAIN, at } from "../mechanics/types.ts";
 import { keepAhead } from "./ahead.tsx";
 import type { Riding } from "./rail/parts.ts";
 import { NO_RIDING, ridingAfter, ridingNext } from "./rail/parts.ts";
@@ -190,6 +190,8 @@ function fightOf(g: Game, s: LtState, o: Observation, legal: readonly Legal<Shap
   if (train === undefined || ts === null) return null;
   const ctx = ctxOf(es, ts);
   const decoy = decoyAt(ctx);
+  // What holds once the cards laid are coupled, as they are before the lever's pass.
+  const then: TrainCtx = { ...ctx, s: { ...ts, cars: { ...ts.cars, ...Object.fromEntries(ts.laid.map((l) => [at(l.flatcar), l.card])) } } };
   const ahead = (lever: Lever) => (legal.some((l) => l.key === endKey(lever)) ? turnAhead(g, s.inner, payloadOf({ lays: [], lever })) : null);
   const fight: FightObs = {
     train,
@@ -201,6 +203,7 @@ function fightOf(g: Game, s: LtState, o: Observation, legal: readonly Legal<Shap
     highball: ahead("highball"),
     wide: ahead("wide"),
     pulls: { highball: pullPrice(g, s.inner, ctx, "highball"), wide: pullPrice(g, s.inner, ctx, "wide") },
+    makes: { passes: 1 + holding(then, "morePasses", 0), alight: holding(then, "alightTimes", 2), turns: 1 + holding(then, "burnLate", 0) },
     unreached: Object.fromEntries(sights(g, s.inner).flatMap((x) => (x.why === null ? [] : [[String(x.foe), sentence(x.why)]]))),
     aim: aimOf(ctx),
     aimed: carsAimed(es, ts),
