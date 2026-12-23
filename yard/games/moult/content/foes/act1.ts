@@ -124,7 +124,7 @@ export const fights1: CaseDef[] = [
   fight(1, "a1_heap", "Bombardier and Corpse-carrier", "normal", "bombardier@refills", "corpse_carrier"),
   fight(1, "a1_sextons", "The Sextons", "normal", "sexton", "sexton_hen@digs"),
   fight(1, "a1_pismires", "Four Pismires", "normal", "pismire", "pismire", "pismire", "pismire"),
-  fight(1, "a1_keds", "Squire and Three Keds", "normal", "ked", "ked", "ked", "squire@watches"),
+  fight(1, "a1_keds", "Squire and three Keds", "normal", "ked", "ked", "ked", "squire@watches"),
   fight(1, "a1_longface", "Snail-hunter and Trap-jaw", "normal", "snail_hunter", "trapjaw@stings"),
   fight(1, "a1_flies", "Snail-hunter and Keds", "normal", "snail_hunter@squeaks", "ked", "ked"),
   fight(1, "a1_waiting", "Watchman and Squire", "normal", "watchman", "squire@watches"),

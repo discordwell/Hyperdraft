@@ -33,7 +33,7 @@ export function climbWords(v: MoultView, now: EncounterView, then: EncounterView
   const smell = turned.map((e) => `${e.name} smells it: ${(e.intent?.text ?? "it goes for you").replace(/\.$/, "")}.`).join(" ");
   const cost = coming(then.incoming).afterBlock;
   const was = coming(now.incoming).afterBlock;
-  return `${v.moult.health > 0 ? `Costs ${v.moult.health} health. ` : ""}${gives}${smell === "" ? "" : ` ${smell}`} End the turn then and you lose ${cost}${was === cost ? "" : `, not ${was}`}.`;
+  return `${v.moult.health > 0 ? `Costs ${v.moult.health} health. ` : ""}${gives}${smell === "" ? "" : ` ${smell}`} End the turn then and you lose ${cost} health${was === cost ? "" : `, not ${was}`}.`;
 }
 
 /** M climbs out, as the control does, when nothing lies over the page and no field is being typed in. */

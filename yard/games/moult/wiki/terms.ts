@@ -39,7 +39,7 @@ const STOPS: readonly GameTerm[] = [
   stop("stop-fight", "Fight", "A beast or several. Pays gold and a card.", [`${gold(eco.gold.normal)} gold, and one card of ${eco.offerSize}, or none.`]),
   stop("stop-hard", "Hard fight", "A worse beast. Pays more gold, a better card and a relic.", [`${gold(eco.gold.elite)} gold, one card of ${eco.offerSize} or none, and a relic. You do not choose the relic.`]),
   stop("stop-event", "Event", "Somebody is there, or something is. You choose what to do about it.", ["You can always walk on."]),
-  stop("stop-shop", "Shop", "Cards and relics for gold, and a card taken out of your deck.", [`One card is at half price. Taking a card out costs ${eco.removal.base} gold, and ${eco.removal.step} more each time you do it.`]),
+  stop("stop-shop", "Shop", "Cards, relics and jars for gold, and a card taken out of your deck.", [`One card is at half price. Taking a card out costs ${eco.removal.base} gold, and ${eco.removal.step} more each time you do it.`]),
   stop("stop-rest", "Rest", `Heal ${eco.restHeal / 100}% of your health, or upgrade a card.`),
   stop("stop-chest", "Chest", "Three relics. You take one."),
 ];

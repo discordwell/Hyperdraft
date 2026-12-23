@@ -168,7 +168,7 @@ export const KING: Table<KingRule> = {
     marks: ({ mine }) => (mine.in ? [{ id: "fed", name: "Has had its taste", says: "Your cards work for the rest of this turn." }] : [{ id: "hungry", name: "Tastes the next card", says: "It will do nothing." }]),
   },
   heads: {
-    words: { name: "Wants the head", says: (r) => `If its blow reaches your health and leaves you under ${r.under}, you are dead. Each turn that is ${r.more} more.` },
+    words: { name: "Wants the head", says: (r) => `If its blow reaches your health and leaves you under ${r.under}, you are dead. That number rises by ${r.more} each turn.` },
     marks: (a, r) => [{ id: "line", name: "Dead under", n: lineOf(a, r), says: `If its blow reaches your health and leaves you under ${lineOf(a, r)}, you are dead.` }],
     landed(a, r, hit) {
       if ((hit.lost ?? 0) <= 0 || a.es.run.hp <= 0 || a.es.run.hp >= lineOf(a, r)) return;
@@ -191,7 +191,7 @@ export const KING: Table<KingRule> = {
   // ---- hard fights ----
   // n: hits on the Sac since its last blow.
   minds: {
-    words: { name: "Minds the Sac", says: (r) => `Each hit on the Sac makes its next blow ${r.more} harder. Kill the Sac and it gives up. Kill it first and the Sac grows into you.` },
+    words: { name: "Minds the Sac", says: (r) => `Each hit on the Sac makes its next blow ${r.more} harder. Kill the Sac and Sir Aubrey gives up. Kill Sir Aubrey first and the Sac grows into you.` },
     size: (a, r, _move, n) => n + r.more * a.mine.n,
     blow(a, r, hit) {
       if ((enemyByUid(a.es, hit.foe)?.enemy as string | undefined) !== r.what) return;
@@ -236,12 +236,12 @@ export const KING: Table<KingRule> = {
     },
     turn: (a, r) => void (a.es.enc.turn > 1 && tears(a, r.of)),
     dusk: (a, r) => tears(a, r.of),
-    marks: (a) => (a.mine.in ? [{ id: "bare", name: "Bare hands", says: "Your hits on it do all they say." }] : []),
+    marks: (a) => (a.mine.in ? [{ id: "bare", name: "Bare hands", says: "Your hits on it do full damage." }] : []),
   },
   goesWith: { words: null, mourns: (a, r) => void (a.es.enc.enemies.every((e) => r.these.includes(e.enemy)) && defeatEnemies(a.es, a.es.enc.enemies.map((e) => e.uid), "fled")) },
   // n: her hardest blow this turn; done: it is settled on whom it comes down, and that is `at`.
   scratches: {
-    words: { name: "The King scratches", says: (r) => `Every third turn the leg comes down for ${r.n} on whoever struck the hardest single blow that turn, you or a louse. A tie goes to the lice. Nothing reaches it.` },
+    words: { name: "The King scratches", says: (r) => `Every third turn the leg comes down for ${r.n} on whoever struck the hardest single blow that turn, you or a lord. If you tie, it is the lord. You cannot hit the leg.` },
     live: true,
     put: (a, r, picked) => (picked !== r.on ? null : scratched(a) === null ? r.on : "scrapes"),
     open: () => false,
@@ -316,7 +316,7 @@ export const KING: Table<KingRule> = {
   },
   empty: { words: { name: "Empty", says: () => "There is nobody in it. While it stands you cannot reach what is behind it." }, bars: () => true },
   suit: {
-    words: { name: "The suit", says: () => "While it has Shell on you cannot reach the lords inside it. Without, you can." },
+    words: { name: "The suit", says: () => "While the suit has Shell, you cannot reach the lords inside it. Without, you can." },
     begins: (a, r) => addBlock(a.es, unit(a.e), r.shell),
     takes: (a, _r, n) => Math.min(n, a.e.block),
     open: (a) => a.e.block > 0,

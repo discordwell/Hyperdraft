@@ -265,7 +265,7 @@ function whyNotMoult(es: EncSim, s: Fight): string | null {
   if (stuck !== null) return stuck;
   const health = moultHealth(es, s);
   if (health === Infinity) return "You have moulted this turn.";
-  if (es.run.hp <= health) return `Another moult costs ${health} health.`;
+  if (es.run.hp <= health) return "Another moult would kill you.";
   if (es.enc.player.energy < moultCost(es)) return `A moult costs ${moultCost(es)} energy.`;
   return null;
 }

@@ -75,7 +75,7 @@ export const EVENTS: readonly EventDef[] = [
     ],
     choices: [
       { label: "Eat, and put it on her bill", pays: [], gets: [{ health: 10 }], after: "You sign for it. The landlord holds it up against hers, and says yours is close." },
-      { label: "Get as far as the landing", pays: [{ health: 16 }], gets: [{ find: "relic" }], after: "The man on the landing was asleep, and then he wasn’t. This was outside her door, to be cleaned." },
+      { label: "Get as far as the landing", pays: [{ health: 16 }], gets: [{ find: "relic" }], after: "The man on the landing was a light sleeper. This was outside her door, to be cleaned." },
       { label: "Wrestle the room for money", pays: [{ limb: 1, lasts: 2 }], gets: [{ gold: 70 }], after: "Nobody in there had seen an arm come off before. They paid up." },
     ],
   },
@@ -89,7 +89,7 @@ export const EVENTS: readonly EventDef[] = [
     choices: [
       { label: "Mind the door till it’s light", pays: [{ health: 18 }], gets: [{ better: 2 }], after: "“Was there anything?” says the voice in the morning. You say there wasn’t, and wipe down the door." },
       { label: "Buy his old plate, and wear it over yours", pays: [{ gold: 30 }], gets: [{ wears: 6, lasts: 5 }], after: "He passes it out round the door, a piece at a time. It’s still warm." },
-      { label: "Open it", pays: [{ curse: "grit_in" }], gets: [{ gold: 95 }], after: "The rent was on the table, in a jug. He had been paid up." },
+      { label: "Open it", pays: [{ curse: "grit_in" }], gets: [{ gold: 95 }], after: "The rent was on the table, in a jug, counted." },
     ],
   },
   // Snails and woodlice rasp chalk for the lime in it: it is what a shell is made of.
@@ -111,8 +111,8 @@ export const EVENTS: readonly EventDef[] = [
       "“Can you lock a door?” He can. “And leave it locked?” He looks along the bench at the others. It has been asked already this morning, by a Dame Gunnora Tull.",
     ],
     choices: [
-      { label: "Take him on for the week, with a pole", pays: [{ gold: 30 }], gets: [{ foesCracked: 2, lasts: 4 }], after: "“What do I do with the pole?” he says. You tell him. He writes it down." },
-      { label: "Buy him a drink, and ask what she taught him", pays: [{ gold: 25 }], gets: [{ draft: "uncommon" }], after: "“She said it was her own, that one,” he says. It’s yours. You’d forgotten it." },
+      { label: "Take him on for the week, with a pole", pays: [{ gold: 30 }], gets: [{ foesCracked: 2, lasts: 4 }], after: "“What do I do with the pole?” he says. He writes down what you tell him." },
+      { label: "Buy him a drink, and ask what she taught him", pays: [{ gold: 25 }], gets: [{ draft: "uncommon" }], after: "“She said it was her own, that one,” he says. It’s yours, and you’d forgotten it." },
     ],
   },
   {
@@ -217,7 +217,7 @@ export const EVENTS: readonly EventDef[] = [
     ],
     choices: [
       { label: "Have it put on", pays: [{ most: 8 }], gets: [{ might: 1, lasts: "run" }], after: "“It’ll want to do things its own way at first,” he says. “Let it.”" },
-      { label: "Sell him the pair of yours", pays: [{ limb: 2, lasts: 3 }], gets: [{ gold: 150 }], after: "“I’ve a man waiting for these,” he says. “Well. He’s lying down.”" },
+      { label: "Sell him the pair of yours", pays: [{ limb: 2, lasts: 3 }], gets: [{ gold: 150 }], after: "“I’ve a man waiting for these,” he says. “He’s had to lie down.”" },
       { label: "Have him look at the rest of you", pays: [{ gold: 70 }], gets: [{ health: 28 }], after: "“You’ve a very good heart,” he says. “If you ever wanted to.”" },
     ],
   },
@@ -241,7 +241,7 @@ export const EVENTS: readonly EventDef[] = [
     choices: [
       { label: "Get your left up", pays: [{ most: 4 }], gets: [{ wears: 6, lasts: 5 }], after: "Six hundred people put their left up. They think it’s the salute." },
       { label: "Sign two hundred round the corner", pays: [{ limb: 1, lasts: 2 }], gets: [{ gold: 80 }], after: "Nobody brings one back. By the end your own G is going." },
-      { label: "Say that it’s you", pays: [{ health: 8 }], gets: [{ might: 2, lasts: 3 }], after: "“There’s always one,” says a man, and hits you with his hat. The others hadn’t brought hats." },
+      { label: "Say that it’s you", pays: [{ health: 8 }], gets: [{ might: 2, lasts: 3 }], after: "“There’s always one,” says a man, and six of them see you to the corner." },
     ],
   },
   {
@@ -289,7 +289,7 @@ export const EVENTS: readonly EventDef[] = [
       "“It’s to loosen him. It’s malt. We did try wine, and he came up in lumps.”",
     ],
     choices: [
-      { label: "Have a bucket down your own", pays: [{ wears: 6, lasts: 5 }], gets: [{ might: 2, lasts: 5 }], after: "You see what he means about the King. You don’t say anything either." },
+      { label: "Have a bucket down your own", pays: [{ wears: 6, lasts: 5 }], gets: [{ might: 2, lasts: 5 }], after: "It’s cold, and it finds every joint. “Does it hurt?” says the man with the bucket." },
       { label: "Carry one off with you", pays: [{ holds: 4, lasts: 5 }], gets: [{ foesCracked: 2, lasts: 4 }], after: "“I’ll need the bucket back,” he says. “They’re the King’s.”" },
     ],
   },
@@ -297,7 +297,7 @@ export const EVENTS: readonly EventDef[] = [
     id: "neck", act: 3, name: "Spoken For", who: "pask", leave: "Leave him to his sums",
     says: [
       "“He’s spoken for, the King. Every yard of him. Dame Gunnora put her name down in August. She’s been up twice to measure the neck.”",
-      "“It’s the biggest there’s ever been, and I’ve five carts.”",
+      "“The King’s the biggest there’s ever been, and I’ve five carts.”",
     ],
     choices: [
       { label: "Show him where it will split, and be paid in plate", pays: [{ health: 6 }], gets: [{ wears: 10, lasts: "run" }], after: "The King moved while you were up there. Pask had his chalk on the place already." },
@@ -324,7 +324,7 @@ export const EVENTS: readonly EventDef[] = [
     ],
     choices: [
       { label: "Lose the small one, and stop minding it", pays: [{ limb: 1, lasts: "run" }], gets: [{ might: 2, lasts: "run" }], after: "“That’s you done with it,” he says. “I’ll see it goes to somebody.”" },
-      { label: "Be set properly, by daylight", pays: [{ gold: 90 }], gets: [{ health: 32 }], after: "“Who did this last?” he says. He did." },
+      { label: "Be set properly, by daylight", pays: [{ gold: 90 }], gets: [{ health: 32 }], after: "“Who did this last?” he says. You tell him it was him." },
     ],
   },
   {
@@ -335,7 +335,7 @@ export const EVENTS: readonly EventDef[] = [
     ],
     choices: [
       { label: "Take the other end of the tape", pays: [{ wears: 6, lasts: 1 }], gets: [{ gold: 150 }], after: "“Call it four hundred,” she says. “I’ll have to charge for the river.”" },
-      { label: "Let her see to your back", pays: [{ gold: 65 }], gets: [{ wears: 5, lasts: "run" }], after: "“There’s a gap there you could post a letter through,” she says. There was." },
+      { label: "Let her see to your back", pays: [{ gold: 65 }], gets: [{ wears: 5, lasts: "run" }], after: "“You had a gap there you could post a letter through,” she says." },
     ],
   },
   {
@@ -356,7 +356,7 @@ export const EVENTS: readonly EventDef[] = [
       "Nobody is to sit down until further notice. “There was further notice,” says an old lord. “In June. It was about hats.”",
     ],
     choices: [
-      { label: "Be leaned on, for money", pays: [{ health: 3 }], gets: [{ gold: 160 }], after: "There were nine of them by dinner, and one was asleep." },
+      { label: "Be leaned on, for money", pays: [{ health: 3 }], gets: [{ gold: 160 }], after: "There were seven of them by dinner, and one was asleep." },
       { label: "Sit down", pays: [{ foesMight: 1, lasts: 2 }], gets: [{ health: 34 }], after: "They all sit. Then the door opens, and they are all up again, and you aren’t." },
     ],
   },

@@ -84,7 +84,7 @@ function PaidOut(props: { readonly paid: Paid | null }) {
 
 function JarFound(props: { readonly id: string; readonly name: string }) {
   const does = cardFace(`jar_${props.id}`)?.text ?? "";
-  const tip = useTipOn({ title: props.name, line: `${does} Used once, on your turn, for nothing.`.trim() }, does);
+  const tip = useTipOn({ title: props.name, line: `${does} Used once, on your turn. Costs nothing.`.trim() }, does);
   return (
     <span {...tip}>
       <i className="m-jar"><Art artKey={`jar/${props.id}`} w={58} h={58} fit="contain" /></i>

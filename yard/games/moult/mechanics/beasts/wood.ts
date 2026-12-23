@@ -153,7 +153,7 @@ export const WOOD: Table<WoodRule> = {
       say(a, "dresses", cast, "Gets into your cast.");
     },
     fell: (a) => void (a.mine.in && a.e.block > 0 && (a.s.cast = a.e.block)),
-    marks: ({ mine }) => (mine.in ? [{ id: "cast", name: "In your cast", says: "It dies, and the cast lies there again with what is left in it." }] : []),
+    marks: ({ mine }) => (mine.in ? [{ id: "cast", name: "In your cast", says: "Kill it and the cast lies there again, with what is left in it." }] : []),
     worth: (a) => (a.mine.in ? -6 : 0),
   },
   // n: steps down; more: what its sand has grown by.
@@ -208,7 +208,7 @@ export const WOOD: Table<WoodRule> = {
   },
   // in: it is behind its lid; done: it has had it.
   lid: {
-    words: { name: "Shuts its door", says: (r) => `At half its health it goes in, once, behind a lid of ${r.shell} Shell, and no hit takes it lower before that. In there it heals ${r.heals} a turn and cannot smell you.` },
+    words: { name: "Shuts its door", says: (r) => `At half its health it goes in, once, behind a lid of ${r.shell} Shell. The hit that sends it in takes it no lower than half. In there it heals ${r.heals} a turn and cannot smell you.` },
     put: (a) => (a.mine.in ? "shut" : null),
     // The blow that would have carried it past half meets the door.
     takes: ({ e, mine }, _r, n) => (mine.done ? n : Math.min(n, e.block + Math.max(0, e.hp - Math.floor(e.maxHp / 2)))),

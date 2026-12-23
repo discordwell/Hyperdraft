@@ -23,7 +23,7 @@ export const GIVEN = "given";
 /** What the hand is asked, over its row. */
 export function askOf(q: Question): string {
   if (q.choice === "exhaustFromHand") return "Press the cards to stuff in. They are gone for this fight.";
-  return q.remaining === 1 ? "Press the card that goes on top of your draw pile" : `Press ${q.remaining} cards for the top of your draw pile, the first to be drawn last`;
+  return q.remaining === 1 ? "Press the card that goes on top of your draw pile" : `Press ${q.remaining} cards for the top of your draw pile. The last one is drawn first`;
 }
 
 /** What a marked card says on itself. */
