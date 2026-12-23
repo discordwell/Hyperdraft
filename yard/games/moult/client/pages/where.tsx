@@ -70,15 +70,20 @@ export function madeOf(id: string): readonly (string | undefined)[] {
   return PAINTED.has(`event/${id}`) ? [pictureOf(`event/${id}`)] : of === undefined ? [] : [GROUNDS[`ground/${of.ground}`], ...(of.who ?? []).map((one) => paintedAs(one.of)).filter((it) => it?.drawn === false).map((it) => it!.url)];
 }
 
+/** The shape of a painted one's frame, its width for its height: that of most of them. */
+const TALL = 0.58;
+
 /** The picture beside an event, and beside what came of it. */
 export function WhereAt(props: { readonly id: EventAt["id"]; readonly box: Props["box"]; readonly act: number }) {
   const { id, box, act } = props, of = EVENTS[id], own = PAINTED.has(`event/${id}`);
-  return <Beside box={box} act={act} whole picture={own ? `event/${id}` : undefined} {...(own || of === undefined ? {} : { placed: (room: Room) => <Placed of={of} room={room} rim={onPhone(box) ? 1 : 2} /> })} from={1018} fromPhone={592} under={50} />;
+  return <Beside box={box} act={act} {...(own ? { picture: `event/${id}`, shape: TALL } : of === undefined ? {} : { placed: (room: Room) => <Placed of={of} room={room} rim={onPhone(box) ? 1 : 2} /> })} from={1018} fromPhone={592} under={50} />;
 }
 
 /** The leaf is left bare round them, as in a fight (stage/paint.ts, SPARED). */
 const RIM = [["var(--rim)", "0"], ["calc(-1 * var(--rim))", "0"], ["0", "var(--rim)"], ["0", "calc(-1 * var(--rim))"]].map(([x, y]) => `drop-shadow(${x} ${y} 0 ${INK.chalk})`).join(" ");
 export const WHERE_CSS = `
+.m-beside:not([data-drawn]) > .m-picture[data-of^="event/"] { object-fit: contain; }
+.m-beside > .b-floor + .m-picture { translate: 0 calc(-10 * var(--u)); } [data-form="phone"] .m-beside > .b-floor + .m-picture { translate: 0 -3px; } [data-form="phone"] .m-beside > .b-floor:has(+ .m-picture) { height: 26px; background-size: auto 26px; }
 .m-place { overflow: hidden; }
 .m-place > img { position: absolute; left: 50%; bottom: 0; width: auto; max-width: none; user-select: none; }
 /* Behind somebody a ground is washed pale (tools/plates.mjs). With nobody before it, most of that is taken off again. */
