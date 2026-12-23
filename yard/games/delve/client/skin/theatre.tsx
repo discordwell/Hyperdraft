@@ -27,6 +27,7 @@ import { cached, type Raster } from "./voxels.ts";
 import { wayside, type Glows, type How, type Stop } from "./wayside.ts";
 import { entrance, garden, roadside, titleHero } from "./world.ts";
 import { batch, type Stamp } from "./batch.ts";
+import { benchTop, type Bench } from "./bench.ts";
 import { NAME, name } from "./name.ts";
 import { keepsTime, knocks, nearing } from "./quiet.ts";
 import { KNOCK, TitleLife, knocksBy } from "./title.ts";
@@ -51,8 +52,8 @@ export function fitCanvas(canvas: HTMLCanvasElement, w: number, h: number, scale
   }
 }
 
-/** The scenes painted whole behind a page: the title's mine entrance, the garden a run begins in, the reward room, the stall by the road, the bunk at night, an event's place, and The King's hall. */
-type Scene = "title" | "garden" | "reward" | "trader" | "rest" | "event" | "king";
+/** The scenes painted whole behind a page: the title's mine entrance, the garden a run begins in, the reward room, the stall by the road, the bunk at night, an event's place, The King's hall, and her workbench. */
+type Scene = "title" | "garden" | "reward" | "trader" | "rest" | "event" | "king" | "bench";
 
 /** A scene as wide as its page's shape, in texels. The page paints it again when it is given another. */
 type Painting = (w: number, h: number) => Raster;
@@ -256,6 +257,12 @@ const hall: Painting = (w, h) => placeRoom("hall", w, h);
 /** The King's hall as his fight has it, with nobody in it (king-page.tsx). */
 export function KingsHall() {
   return <Behind scene="king" place="hall" paints={hall} />;
+}
+
+/** Her workbench, the settings' (bench.ts), with nothing on it that moves. */
+export function Workbench({ bench }: { readonly bench: Bench }) {
+  const paints = useMemo((): Painting => () => benchTop(JSON.stringify(bench)), [bench]);
+  return <Behind scene="bench" paints={paints} />;
 }
 
 /** The trader's stall by the road (world.ts `roadside`; 2026-12-23), on the act's own ground, its cart where the page's wares stand on it. Nobody is there. */
