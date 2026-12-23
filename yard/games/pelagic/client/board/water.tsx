@@ -1125,7 +1125,7 @@ function Named(props: { readonly name: string; readonly u: Measure; readonly at:
   if (looming === "dark") return null;
   const large = looming === "in";
   // Large, it has the open water between the two of them, and is no wider than that.
-  const [from, till] = [u.maren.x + 150, u.hunterBar.x - 190];
+  const [from, till] = [u.maren.x + 165, u.hunterBar.x - 210];
   const [small, big] = [letter(u, 17, 11), Math.min(letter(u, 118, 46), ((till - from) * u.k) / (0.82 * props.name.length))];
   const to = { x: ((from + till) / 2) * u.k - at.x, y: u.H * u.k * 0.62 - at.y };
   return (

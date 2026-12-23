@@ -176,6 +176,7 @@ export function WaterStage(props: StageProps) {
     replay.setGoing((who, how) => (who === "hero" ? 1900 : how === "flee" ? 900 : 560));
     replay.setPlaced(() => live.scene === null || live.scene.placed());
     const off = replay.subscribe((d) => {
+      live.cued(d);
       const s = live.scene;
       if (s === null) return;
       if (d.snap) {

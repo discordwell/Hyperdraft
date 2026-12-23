@@ -3,12 +3,13 @@
 //   node_modules/.bin/vitest run --config games/pelagic/client/vitest.config.ts test/looms.test.tsx
 
 import { describe, expect, it } from "vitest";
-import type { Block, MotionLevel } from "../../../../packages/shell/src/game.ts";
+import type { Beat, Block, MotionLevel } from "../../../../packages/shell/src/game.ts";
 import type { GameEvent } from "../../../../packages/core/src/index.ts";
 import { FIGHTS } from "../../content/keys.ts";
 import { Water } from "../../test/helpers/water.ts";
 import { cues } from "../beats.tsx";
 import { boardOf } from "../board/board.ts";
+import { live } from "../board/live.ts";
 import { measureOf } from "../board/measure.ts";
 import { Scene } from "../board/scene.ts";
 import { engine } from "../engine.tsx";
@@ -30,6 +31,13 @@ function opened(hunt: string) {
   s.dive();
   s.meets();
   return { s, a: s.actor(b.hunter!.fig)!, how: comingOf(b.hunter!.foe.enemy as string) };
+}
+
+/** What the page plays as all of that hunt's have come. */
+function begins(hunt: string, level: MotionLevel): readonly Beat[] {
+  const s = hunted(hunt);
+  const block = { block: "encounterStart", detail: "", children: [] } as unknown as Block<GameEvent>;
+  return cues.beats({ t: "block", block, edge: "end", within: [] }, { view: engine.present(s), obs: engine.observe(s), before: null, level });
 }
 
 describe("a boss", () => {
@@ -61,12 +69,27 @@ describe("a boss", () => {
     }
   });
 
-  it("is waited for where it is seen to come, and with motion off, or for any other hunter, nothing is", () => {
-    const waits = (hunt: string, level: MotionLevel): number => {
-      const s = hunted(hunt);
-      const block = { block: "encounterStart", detail: "", children: [] } as unknown as Block<GameEvent>;
-      return cues.beats({ t: "block", block, edge: "end", within: [] }, { view: engine.present(s), obs: engine.observe(s), before: null, level }).reduce((ms, b) => ms + (b.beat === "own" ? b.ms : 0), 0);
+  it.each(BOSSES)("is not begun behind a press that came before the page had it: %s", (hunt) => {
+    const m = modelOf(hunted(hunt));
+    const b = boardOf(m)!;
+    const u = measureOf(layoutFor(m, DESK)!.stage, false);
+    const beats = (level: MotionLevel): readonly Beat[] => begins(hunt, level);
+    const shown = (...cued: { readonly beats: readonly Beat[]; readonly snap: boolean }[]): boolean => {
+      live.show({ ...b, hunter: null }, u, () => false, (_, place) => place);
+      for (const d of cued) live.cued(d);
+      live.show(b, u, () => false, (_, place) => place);
+      const on = live.scene!.looms !== null;
+      live.leave();
+      return on;
     };
+    expect(shown({ beats: beats("light"), snap: false })).toBe(true);
+    expect(shown({ beats: beats("light"), snap: true })).toBe(false);
+    expect(shown({ beats: beats("light"), snap: false }, { beats: [], snap: true })).toBe(false);
+    expect(shown({ beats: beats("off"), snap: false })).toBe(false);
+  });
+
+  it("is waited for where it is seen to come, and with motion off, or for any other hunter, nothing is", () => {
+    const waits = (hunt: string, level: MotionLevel): number => begins(hunt, level).reduce((ms, b) => ms + (b.beat === "own" ? b.ms : 0), 0);
     for (const hunt of BOSSES) {
       expect(waits(hunt, "light")).toBeGreaterThan(1500);
       expect(waits(hunt, "light")).toBeLessThan(2400);
