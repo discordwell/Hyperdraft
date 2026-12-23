@@ -12,13 +12,13 @@
 // The copy reads nothing hidden, as `forecastTurn`'s does: the draw pile is drawn again from what is public, a foe
 // whose move is hidden makes none, and she cannot fall in it, so every hit counts.
 
-import type { AmountNow, CardUid, EncSim, EnemyState, EnemyUid, EventLog, GameEvent, Json, MechEvent, Words } from "../../../../packages/core/src/index.ts";
-import { SCREEN_SEED, actionDef, andList, capitalize, cardLabel, cloneState, defOf, encSim, endTurnThroughEnemyTurn, enemyDef, intentHidden, mechKeptBlock, redrawPiles, startPlayerTurn, tierMark, wordsOf } from "../../../../packages/core/src/index.ts";
+import type { AmountNow, CardUid, EncSim, EnemyId, EnemyState, EnemyUid, EventLog, GameEvent, Json, MechEvent, Words } from "../../../../packages/core/src/index.ts";
+import { SCREEN_SEED, actionDef, andList, capitalize, cardLabel, cloneState, defOf, encSim, endTurnThroughEnemyTurn, enemyDef, intentHidden, mechKeptBlock, onInAt, redrawPiles, startPlayerTurn, tierMark, wordsOf } from "../../../../packages/core/src/index.ts";
 import { gods } from "../../bible/story.ts";
 import { counterWords, settle } from "../feats.ts";
 import type { Settlement } from "../feats.ts";
 import { bailiffsStanding, bailiffsYours, featsInput, lineOf } from "../state.ts";
-import type { Bar, BarRead, EndPrice, GodTrick, Kind, LandPrice, Landing, LineState, LineView, ThingPrice } from "../types.ts";
+import type { Bar, BarRead, EndPrice, GodTrick, Kind, LandPrice, Landing, LineState, LineView, SpotDid, ThingPrice } from "../types.ts";
 import { KINDS, LINE, LINE_EV, emptyBar, leadOf, payloadText, unpackBar } from "../types.ts";
 import { away, awayWords } from "../debt/away.ts";
 import { yoursHits } from "../debt/bailiff.ts";
@@ -183,6 +183,8 @@ export function landPrice(es: EncSim, s: LineState, foe: number): LandPrice {
   const goesOn = landsFree(es, s);
   const cleared = landing.up.length === 0 && landing.fells.length === es.enc.enemies.length;
   const anyway = goesOn || cleared ? 0 : closesAnyway(es, s);
+  const swing = cleared ? nextIn(es).nextSwing : 0;
+  if (swing > 0) words.push(`Who steps in hits you for ${swing}.`);
   if (anyway > 0) words.push(`They close in for ${anyway} all the same.`);
   if (goesOn) words.push("Your turn goes on.");
   return { payload: payloadText({ t: "land", foe }), foe, words: words.join(" "), landing, letsGo: settled.letGo.length, brings, goesOn };
@@ -238,8 +240,19 @@ function stillStands(es: EncSim, s: LineState, foe: EnemyState, deals: number): 
   return [...(seenShare(es, s, foe.uid, deals) > 1 ? [`${name} has seen better.`] : []), `${name} stands at ${left}.`, ...(back > 0 ? [`Hot fat hits you for ${back}.`] : [])];
 }
 
+/** What a wave's blow as it steps in (core `WaveDef.onIn`) comes to with these of it here. */
+function stepsIn(es: EncSim, wave: number, come: readonly EnemyId[]): number {
+  return (onInAt(es, wave) ?? []).reduce((n, op) => {
+    if (op.op !== "attack") return n;
+    const { amount } = op;
+    const named = typeof amount === "number" || amount.of.count !== "enemiesNamed" ? null : amount.of.enemy;
+    const one = typeof amount === "number" ? amount : amount.base + amount.per * come.filter((x) => x === named).length;
+    return n + one * (typeof op.times === "number" ? op.times : 1);
+  }, 0);
+}
+
 /** The wave a cleared room brings, each kind of foe once with its count, or nobody; and what they hit for first, all told. */
-function nextIn(es: EncSim): Pick<LineView, "next" | "nextHits"> {
+function nextIn(es: EncSim): Pick<LineView, "next" | "nextHits" | "nextSwing"> {
   const i = es.enc.waves.findIndex((w) => w.came === 0);
   // Those of them who still come (a place can keep some away, spot-verbs.ts `onlyCome`).
   const slots = (es.game.content.cases[es.enc.caseId]?.waves[i]?.enemies ?? []).filter((_, k) => es.enc.waves[i]!.brings?.includes(k) !== false);
@@ -252,6 +265,7 @@ function nextIn(es: EncSim): Pick<LineView, "next" | "nextHits"> {
   return {
     next: [...new Set(names)].map((name) => ({ name, n: names.filter((x) => x === name).length })),
     nextHits: slots.length === 0 || hits.includes(null) ? null : hits.reduce<number>((n, x) => n + x!, 0),
+    nextSwing: slots.length === 0 ? 0 : stepsIn(es, i, slots.map((x) => x.enemy)),
   };
 }
 
@@ -267,7 +281,7 @@ function named(es: EncSim, uid: number): string {
 const UNHURT = 1_000_000_000;
 
 /** A line's event on the copy, with where in the turn it came: the turn's end, their turn, or her next turn's start. */
-type Heard = { readonly ev: string; readonly n: number; readonly at: "end" | "foes" | "start" };
+type Heard = { readonly ev: string; readonly n: number; readonly told: string; readonly at: "end" | "foes" | "start" };
 
 /** What the copy of a ride did: the line after their turn and after her next turn's start, her health at each, her energy, and the line's events. */
 type RideCopy = {
@@ -285,7 +299,7 @@ function listening(heard: Heard[]): EventLog {
   return {
     enabled: true,
     emit(e: GameEvent) {
-      if (e.e === "mech" && e.by === LINE) heard.push({ ev: e.ev, n: e.n, at });
+      if (e.e === "mech" && e.by === LINE) heard.push({ ev: e.ev, n: e.n, told: e.told ?? "", at });
     },
     open(block) {
       if (block === "enemyTurn") at = "foes";
@@ -368,7 +382,9 @@ export function ridePrice(es: EncSim, s: LineState): EndPrice {
   const collected = c.heard.filter((h) => h.ev === FOE_EV.collected).reduce((n, h) => n + h.n, 0);
 
   // Where she would fall off, what that does is seen before it as well.
-  const did = would(es, s, { t: "ride" }) ?? (wiped || fell !== undefined ? fallsFor(es, s) : null);
+  // And what the place does as her next turn starts, where the ride is what has it do so.
+  const then = c.heard.find((h) => h.ev === LINE_EV.spotDone && h.at === "start");
+  const did: SpotDid | null = would(es, s, { t: "ride" }) ?? (wiped || fell !== undefined ? fallsFor(es, s) : null) ?? (then === undefined ? null : { n: then.n, later: true, says: then.told });
   const words: string[] = [];
   const hit = wiped ? takes - atStart : takes;
   const health = s.cards.length === 0 ? `they close in for ${closing}${hit > 0 ? `, and you take ${hit}` : ""}` : `you take ${hit > 0 ? hit : "nothing"}`;
