@@ -662,7 +662,7 @@ export const terms: GameTerms = {
       short: "The open cage in the room. A thing runs into it the moment it breaks.",
       page: [
         "A thing runs into the cage the moment it breaks, after the card that did it.",
-        "Some things make another wait, or wait themselves. A thing that waits stays out once broken and runs in the moment it's let go. More Fright on it is extra push, unless it waits until tomorrow.",
+        "Some things make another wait, or wait themselves. A thing that waits stays out once broken and runs in the moment it's let go. More Fright on it is extra push, unless it waits until your next turn.",
         "Some go along with another as it runs in, whatever their Fright, and it says so on them.",
         "No card can aim at a thing in the cage.",
         "As your turn ends, the door shuts on everything in the cage if your bars cover their push. If the bars are short, you hold the door or the cage bursts.",
