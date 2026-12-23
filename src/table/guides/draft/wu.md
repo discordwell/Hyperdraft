@@ -1,21 +1,27 @@
 ## The plan
 
-Creatures that do something as they enter, used twice. Trade off the early ones, win in the air. Soulherder and Brago, King Eternal turn every one of them into a card a turn; the rest of the deck is there to live until then.
-
-You are the slower deck against All out and Sacrifice, and the faster one against nobody: block, take a card here and there, and attack with flyers when their flyers are gone.
+Creatures that do something as they enter, used twice, until they have nothing left that attacks well; then win in the air. Time is yours: a match that is over by your sixth turn you nearly always lose, one that reaches your eighth you win six times in ten.
 
 ## What to keep
 
-Early bodies that bring something (Wall of Omens, Thraben Inspector, Charming Prince) with lands for both colours. Ephemerate alone does nothing.
+Three lands and a creature for two mana. With your first creature on the table by the second turn you win six in ten, later four in ten. Five lands lose two in three.
+
+## The turns that decide it
+
+The third to the sixth. Soulherder is the card that wins most, early or late: it uses Wall of Omens, Blade Splicer or Charming Prince at the end of the same turn it came, and every turn after. With one of them beside it by the sixth turn you win three in four.
 
 ## Lines
 
-Ephemerate answers a removal spell and gives the creature's effect again, and once more on your next turn for nothing.
+Ephemerate answers a removal spell, gives the creature's effect again, and once more on your next turn for nothing.
 
-Restoration Angel at the end of their turn, or as a blocker that also saves a creature and uses it again.
+Restoration Angel comes at the end of their turn, or as a blocker that also saves a creature and uses it again.
 
 Kor Skyfisher picks up a tapped land, or a Journey to Nowhere to move it to a better target.
 
+## What to fear
+
+Sacrifice: Zealous Conscripts takes your best blocker and hits you with it, and Flametongue Kavu kills what you waited with. Heavyweights: Rancor makes your walls useless. Counters: Swords to Plowshares on Soulherder.
+
 ## Traps
 
-A token or a stolen creature sent away does not come back to you. Banisher Priest and Journey to Nowhere let their prisoner go when they leave; blinked, they may choose again.
+Send away the Splicer, never the Golem: a token does not come back. A creature you stole with Keiga goes home to its owner when Soulherder or Ephemerate sends it away; with Restoration Angel it comes back to you.

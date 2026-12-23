@@ -1,0 +1,72 @@
+/**
+ * How long the other side's turns are, worked out from matches that were played: on Hard, by the bot, against cards nobody
+ * has read before. Until 2026-12-22 every step waited as long as every other, and a turn took 15 seconds and up to 40.
+ */
+import { describe, expect, it } from 'vitest';
+import { loadGame } from './module';
+import { Falls, fallsOn, tellingOf } from './pace';
+import type { Board, Step } from './types';
+import { PACE_MS } from './useTable';
+
+const recorded = import.meta.glob<Recorded[]>('./recorded/*.json', { eager: true, import: 'default' });
+/** A step as it was sent, with what it changed on the board in place of the whole board. */
+type Recorded = Partial<Step> & { put?: Record<string, unknown>; gone?: Record<string, string[]> };
+
+function stepsOf(kept: readonly Recorded[]): Step[] {
+  const steps: Step[] = [];
+  kept.forEach(({ put = {}, gone = {}, ...step }, n) => {
+    let board = step.board ?? steps[n - 1].board;
+    for (const [key, value] of Object.entries(put)) {
+      board = { ...board, [key]: /^(you|foe|cards)$/.test(key) ? { ...(board[key as 'you']), ...(value as object) } : value };
+    }
+    for (const [key, ids] of Object.entries(gone)) {
+      board = { ...board, [key]: Object.fromEntries(Object.entries(board[key as 'you']).filter(([id]) => !ids.includes(id))) } as Board;
+    }
+    steps.push({ n, by: null, kind: '', label: `step ${n}`, source: null, targets: [], placement: null, beats: [], undoes: null, ...step, board });
+  });
+  return steps;
+}
+
+/** What is told between two moves of the person, in seconds; with the shortest time anything had that fell on them. */
+async function turnsOf(game: string, read: boolean) {
+  const module = (await loadGame(game))!;
+  const steps = stepsOf(recorded[`./recorded/${game}.json`]);
+  const turns: number[] = [];
+  let waited = 0, blow = Infinity;
+  for (let n = 1; n <= steps.length; n++) {
+    if (steps[n]?.by !== 'foe' && waited) {
+      turns.push(waited * PACE_MS / 1000);
+      waited = 0;
+    }
+    if (steps[n]?.by !== 'foe') continue;
+    const told = tellingOf(steps, n, module, { others: (s) => s?.by === 'foe', read: () => read, waited });
+    const all = told.before + told.stands + told.beats.reduce((sum, b) => sum + b, 0);
+    waited += all;
+    if (fallsOn(steps[n - 1].board, steps[n].board, [], module.dies) === Falls.OnYou) blow = Math.min(blow, all * PACE_MS / 1000);
+  }
+  return { turns: turns.sort((a, b) => a - b), blow };
+}
+
+describe('the length of the other side\'s turn', () => {
+  it.each(['hearthstone', 'depths', 'yugioh'])('%s: most take a few seconds, none is endless, and what falls on you is seen', async (game) => {
+    const { turns, blow } = await turnsOf(game, false);
+    expect(turns.length).toBeGreaterThan(3);
+    expect(turns[turns.length >> 1]).toBeLessThan(7);
+    expect(turns[turns.length - 1]).toBeLessThan(15);
+    expect(blow).toBeGreaterThan(0.45);
+    const later = await turnsOf(game, true); // the next match with the same cards
+    expect(later.turns[turns.length - 1]).toBeLessThan(turns[turns.length - 1]);
+  }, 20_000);
+
+  it('what their last deed took from you is seen before your turn is called', () => {
+    const side = { life: 20, hand: [], graveyard: [] };
+    const board = (mine: string[]) => ({ cards: { a: { name: 'Bashtronaut' } }, you: { ...side, battlefield: mine, exile: mine.length ? [] : ['a'] }, foe: side } as unknown as Board);
+    const steps = stepsOf([
+      { board: board(['a']) }, { by: 'foe', kind: 'cast', board: board(['a']) },
+      { by: 'foe', kind: 'choose', board: board([]) }, { by: 'you', kind: 'turn', board: board([]) }, { by: 'you', kind: 'land', board: board([]) },
+    ]);
+    const told = (n: number) => tellingOf(steps, n, {}, { others: (s) => s?.by === 'foe', read: () => true, waited: 0 });
+    expect(told(3).before * PACE_MS).toBeGreaterThan(300);
+    expect(told(4).before).toBe(0); // your own move never waits
+  });
+});

@@ -1,5 +1,8 @@
 # The YARD harness: the build plan
 
+> **Old.** The stages, gates and readers here are gone (tag `yard-before-out-2`); a game is made by [HOW.md](../HOW.md). The page stays for
+> the sections that comments in the code name.
+
 2026-12-07. This is how `DESIGN.md` gets built. Section numbers such as 3.8
 are `DESIGN.md`'s. L and P numbers are rows of `owner-ledger.md`. Paths are on
 the one trunk, under `yard/` unless they start with `docs/` or `.claude/`.

@@ -1,11 +1,12 @@
 // A checkout's module graph, read from its files: what a module imports by relative path, followed to every module it
-// reaches inside `yard/` and `docs/yard/`, and the folders it imports from outside them. A stop's play copy reads what a
-// game's client imports (play-copy.ts), and a gate's records are stamped with the code that made them (loops/made.ts).
+// reaches inside `yard/` and `docs/yard/`, and the folders it imports from outside them. `pnpm yard playable`
+// reads which files a game runs (playable.ts).
 
-import { createHash } from "node:crypto";
 import { existsSync, readFileSync, statSync } from "node:fs";
 import { dirname, join, normalize } from "node:path";
-import { LANE_PATHS } from "./disk.ts";
+
+/** The folders a graph is followed in: the yard and its documents. */
+const YARD_PATHS: readonly string[] = ["yard", "docs/yard"];
 
 export const MODULE = /\.(?:ts|tsx|mts|js|jsx|mjs)$/;
 const EXTENSIONS = ["", ".ts", ".tsx", ".js", ".jsx", ".mjs", "/index.ts", "/index.tsx", "/index.js"];
@@ -40,7 +41,7 @@ export function moduleGraph(root: string, entries: readonly string[]): { readonl
         const glob = /[*{]/.test(spec);
         const target = normalize(join(dirname(file), glob ? spec.slice(0, spec.search(/[*{]/)) : spec)).replace(/\/+$/, "");
         if (target.startsWith("..")) continue;
-        if (!inside(target, LANE_PATHS)) {
+        if (!inside(target, YARD_PATHS)) {
           outside.add(glob || !/\.[a-z0-9]+$/i.test(target) ? target : dirname(target));
           continue;
         }
@@ -73,11 +74,4 @@ export function reached(root: string, all: readonly string[], changed: readonly 
       for (const importer of by.get(f.slice(0, f.length - x.length)) ?? []) if (!seen.has(importer)) seen.add(importer), queue.push(importer);
     }
   return seen;
-}
-
-/** What a module graph holds: each file's path and text, hashed; a file changed anywhere in it changes the hash. */
-export function graphHash(root: string, entries: readonly string[]): string {
-  const h = createHash("sha256");
-  for (const f of [...moduleGraph(root, entries).files].sort()) h.update(f).update("\0").update(readFileSync(join(root, f))).update("\0");
-  return h.digest("hex").slice(0, 12);
 }

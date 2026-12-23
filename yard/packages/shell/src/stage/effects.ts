@@ -83,6 +83,9 @@ function star(x: number, y: number, r: number, inner: number, n: number, turn: n
  */
 export type Spot = { readonly x: number; readonly feetY: number; readonly chestY: number; readonly headY: number; readonly front: number; readonly skin: number; readonly width: number; readonly height: number; readonly side: 1 | -1; readonly tip: { readonly x: number; readonly y: number } | null };
 
+/** How far from a figure's middle toward its front a blow from over it lands (`Fx` `over`). Regression (a player's look, 2026-12-22): shot from the train above, the first of two foes standing close had the star burst on the second. */
+const ON_BODY = 0.3;
+
 /** Passing marks over the figures, redrawn each frame from the director's data. */
 export class FxLayer {
   readonly root = new Container();
@@ -135,7 +138,7 @@ export class FxLayer {
           const e = t - f.t0;
           const full = 67;
           const grow = e < full ? 1 : Math.max(0, 1 - (e - full) / Math.max(1, f.t1 - f.t0 - full));
-          const { x, y } = this.at(f, sp, spots) ?? { x: sp.skin, y: sp.feetY - sp.height * f.high };
+          const { x, y } = this.at(f, sp, spots) ?? { x: f.over === true ? sp.x + (sp.skin - sp.x) * ON_BODY : sp.skin, y: sp.feetY - sp.height * f.high };
           const r = f.size * k * grow;
           if (r > 0.5) {
             L.poly(star(x, y, r, 0.42, 7, e * 0.002)).fill({ color: PAPER }).stroke({ color: INK, width: Math.max(2.5, 4 * k), join: "miter" });
@@ -164,7 +167,7 @@ export class FxLayer {
         case "guard": {
           // An arc where Block stopped it, facing the blow, drawn from its own start (an arc goes on from the last
           // point drawn, and after a striker's speed lines it drew a line across the stage).
-          const { x, y } = this.at(f, sp, spots) ?? { x: sp.skin, y: sp.feetY - sp.height * f.high };
+          const { x, y } = this.at(f, sp, spots) ?? { x: f.over === true ? sp.x + (sp.skin - sp.x) * ON_BODY : sp.skin, y: sp.feetY - sp.height * f.high };
           const r = Math.max(14, sp.height * 0.09);
           const a0 = f.toward === 1 ? Math.PI * 0.6 : -Math.PI * 0.4;
           const sx = x + Math.cos(a0) * r;

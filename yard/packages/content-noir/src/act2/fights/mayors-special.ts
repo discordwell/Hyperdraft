@@ -50,7 +50,7 @@ export const mayorsSpecial: Fight = {
     id: MAYORS_SPECIAL, name: "The Mayor's Special", act: 2, tier: "boss", street: false,
     mech: says(`Everyone clapping mends him ${MENDS}, and puts ${EACH} on his speech.`, `Each clap: mends ${MENDS}, speech +${EACH}`),
     place: { plate: "bg/case/the_mayors_special", mirror: false, ways: [] },
-    opening: { who: { by: "enemy", enemy: HALE }, says: "Clap, folks! Every hand does me good." },
+    opening: null,
     people: [],
     enemies: [slot(HALE), slot(BANDSMAN), slot(LADY), slot(TORPEDO), later(RANG_BOSS, TORPEDO)],
     waves: [wave([slot(TORPEDO), slot(TORPEDO)], LAST_WAVE_TURN.boss)],
@@ -74,7 +74,7 @@ export const mayorsSpecial: Fight = {
   spot: { district: "flats", spot: [0.2, 0.3] },
   story: {
     speaker: "bust/bandsman", knows: [],
-    cracked: ["We kept playing till he hit the floor, mister. Nobody told us to stop."],
+    cracked: [],
     hands: {},
   },
 };

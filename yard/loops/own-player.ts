@@ -2,7 +2,7 @@
 // know of it is what the shell knows, its client's `Engine`: a run to begin, the actions on offer, a step, an end.
 //
 // One picks from whatever is offered. The other sees further where the pack has a `door` to its fight (`FightDoor`,
-// games/broadside/rules/fight-door.ts: `forecast`, the fight if the turn ended now, and `value`, how good that is for the
+// packages/run/src/fight-door.ts: `forecast`, the fight if the turn ended now, and `value`, how good that is for the
 // player). It takes the action after which the turn's end is worth most, so it wins fights and meets the later acts.
 
 import { rand } from "../packages/sim/src/index.ts";

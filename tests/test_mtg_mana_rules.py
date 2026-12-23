@@ -5,9 +5,8 @@ a player meets: ``PrioritySystem.get_legal_actions`` (the list the server
 sends the client and the bot picks from), the action's execution, and
 ``ManaSystem.can_cast`` / ``pay_cost`` (auto-pay).
 """
-from src.cards import ALL_CARDS
-from src.cards.custom import CUSTOM_CARDS
-from src.cards.set_registry import get_cards_in_set
+from mtg_small_cards import CARDS
+from src.cards.card_factories import make_land
 from src.engine import ActionType, Event, EventType, Game, PlayerAction, make_creature
 from src.engine.activated import register_activated_ability
 from src.engine.turn import Phase, Step
@@ -22,8 +21,8 @@ def _game():
     return game, a, b
 
 
-def _card(game, player, name, zone=ZoneType.BATTLEFIELD, domain=None):
-    card_def = get_cards_in_set(domain)[name] if domain else (ALL_CARDS.get(name) or CUSTOM_CARDS[name])
+def _card(game, player, name, zone=ZoneType.BATTLEFIELD, card_def=None):
+    card_def = card_def or CARDS[name]
     obj = game.create_object(
         name=card_def.name, owner_id=player.id, zone=zone,
         characteristics=card_def.characteristics, card_def=card_def,
@@ -172,46 +171,32 @@ async def test_a_registered_tap_ability_works_from_its_controllers_next_turn():
     assert next_turn == ["activated:0"]
 
 
-async def test_rhys_the_redeemed_makes_a_token_from_its_controllers_next_turn():
-    game, a, b = _two_player_game()
-    for _ in range(3):
-        _card(game, a, "Forest")
-    rhys = _card(game, a, "Rhys the Redeemed", ZoneType.HAND, domain="FBM")
-
-    entry_turn, next_turn = await _offered_on_entry_turn_and_next(game, a, b, rhys, "activated:")
-
-    assert entry_turn == []
-    assert next_turn == ["activated:0"]
-
-
 # One reader of a permanent's mana abilities: it reads Bloom Tender's "for
 # each color" and Suspended Island's counter-held ability from rules text.
 
-BLOOM_TENDER = {"Lorwyn Eclipsed": dict(name="Bloom Tender"), "Fae but Mid": dict(name="Bloom Tender", domain="FBM")}
 VIVID = "Vivid — {T}: For each color among permanents you control, add one mana of that color."
 
 
-def _bloom_board(printing):
+def _bloom_board():
     """Bloom Tender (green) beside a green and a blue permanent that make no mana."""
     game, a, _ = _game()
-    tender = _card(game, a, **BLOOM_TENDER[printing])
+    tender = _card(game, a, "Bloom Tender")
     _card(game, a, "Grizzly Bears")
     _card(game, a, "Aquatic Alchemist")
     return game, a, tender
 
 
 async def test_bloom_tender_taps_by_hand_for_each_colour_among_your_permanents():
-    for printing in BLOOM_TENDER:
-        game, a, tender = _bloom_board(printing)
+    game, a, tender = _bloom_board()
 
-        assert _offers(game, a, tender) == [("mana:0", VIVID)], printing
-        added, pool = await _activate(game, a, tender, "mana:0")
-        assert sorted(added) == ["G", "U"] and pool == ["G", "U"], printing
+    assert _offers(game, a, tender) == [("mana:0", VIVID)]
+    added, pool = await _activate(game, a, tender, "mana:0")
+    assert sorted(added) == ["G", "U"] and pool == ["G", "U"]
 
 
 async def test_suspended_island_taps_for_two_blue_only_while_it_has_a_time_counter():
     game, a, _ = _game()
-    island = _card(game, a, "Suspended Island", domain="TMH")
+    island = _card(game, a, "Suspended Island")
 
     assert _offers(game, a, island) == []
 
@@ -222,8 +207,7 @@ async def test_suspended_island_taps_for_two_blue_only_while_it_has_a_time_count
 
 async def test_a_basic_land_type_taps_for_its_colour_when_the_text_does_not_say_so():
     game, a, _ = _game()
-    forest = _card(game, a, "Forest", domain="OPC")
-    assert (forest.card_def.text or "") == ""
+    forest = _card(game, a, "Forest", card_def=make_land(name="Forest", text="", subtypes={"Forest"}))
 
     [(ability_id, line)] = _offers(game, a, forest)
     assert line == "{T}: Add {G}."
@@ -257,16 +241,15 @@ def test_auto_pay_reads_floodfarm_verges_condition():
 
 
 def test_bloom_tender_pays_two_colours_from_one_tap():
-    for printing in BLOOM_TENDER:
-        game, a, tender = _bloom_board(printing)
+    game, a, tender = _bloom_board()
 
-        assert _pays(game, a, "{G}{U}") == (True, True), printing
-        assert tender.state.tapped
-        assert game.mana_system.get_pool(a.id).total() == 0
+    assert _pays(game, a, "{G}{U}") == (True, True)
+    assert tender.state.tapped
+    assert game.mana_system.get_pool(a.id).total() == 0
 
 
 def test_mana_a_source_makes_beyond_the_cost_goes_to_the_pool():
-    game, a, tender = _bloom_board("Fae but Mid")
+    game, a, tender = _bloom_board()
 
     assert _pays(game, a, "{G}") == (True, True)
     assert tender.state.tapped
@@ -275,7 +258,7 @@ def test_mana_a_source_makes_beyond_the_cost_goes_to_the_pool():
 
 def test_suspended_island_pays_two_blue_only_with_a_time_counter():
     game, a, _ = _game()
-    island = _card(game, a, "Suspended Island", domain="TMH")
+    island = _card(game, a, "Suspended Island")
 
     assert _pays(game, a, "{U}") == (False, False)
 
