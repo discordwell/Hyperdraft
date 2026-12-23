@@ -37,7 +37,8 @@ describe("the table", () => {
   it("each row's fight knows it, and has no bonus for a kind beside it but in a hard fight or at a boss's", () => {
     for (const key of spotKeys()) {
       const { boss, hard, last } = rowOf(key)!;
-      expect(FIGHTS[key]?.tier, key).toBe(boss !== undefined || last === true ? "boss" : hard === true ? "elite" : "normal");
+      // A hard fight can hang on one of them too (`boss`: once he is gone, whoever is left goes): Old No's has since he puts up signs.
+      expect(FIGHTS[key]?.tier, key).toBe(hard === true ? "elite" : boss !== undefined || last === true ? "boss" : "normal");
       expect(caseLineOf(game, fight(key))?.trick, key).toBe(key);
       expect(lineIn(game, spotFight(key)).spot.bonus, key).toBe(boss !== undefined || hard === true || last === true);
     }

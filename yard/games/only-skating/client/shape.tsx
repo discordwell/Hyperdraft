@@ -501,6 +501,8 @@ export const ZONE = {
   /** The Wood Chipper: what it eats flies there, and what comes out flies from there. */
   chipper: "chipper",
 } as const;
+/** The place before a foe where he holds what he gives her: a card he hands her flies from there. */
+export const handsOf = (uid: number): string => `hands-${uid}`;
 
 /** Drop targets (`data-drop`): a play with no foe, a foe (an aimed card, and the line to land), the Wood Chipper (a card to feed it), the spot's thing (the line to land). */
 export const DROP = {

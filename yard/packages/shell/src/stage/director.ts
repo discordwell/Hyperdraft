@@ -241,8 +241,8 @@ export type Told = {
   readonly swing?: { readonly at: number; readonly left: number; readonly by?: Swing; readonly with?: string; readonly held?: number; readonly went?: number; readonly gone?: number; readonly off?: number; readonly rises?: number; readonly again?: true };
   /** It shoots or throws from where it stands: how far it is into that is the stage's own `attack`. */
   readonly shoots?: true;
-  /** Its fall: how long it has been falling, and how much of that is left on one that gets up, 1 to 0. */
-  readonly felled?: { readonly ms: number; readonly left: number };
+  /** Its fall: how long it has been falling, and how much of that is left on one that gets up, 1 to 0; and how far through the time that takes it is, 0 to 1. */
+  readonly felled?: { readonly ms: number; readonly left: number; readonly up?: number };
   /** What it will strike with next, as the scene has it (game.ts StageFigure `ready`). */
   readonly ready?: string;
   /** For one that watches (`Cast.watches`): the move of its own (game.ts Beat "pose") that the one it faces is in the middle of, when that began and how long ago. */
@@ -569,6 +569,8 @@ export type DirectorEnv = {
   watches?(who: FigureId): boolean;
   /** When `who` knocks on the ground as it goes down by itself, or null for the stage's topple. Absent: null. */
   falls?(who: FigureId): readonly Knock[] | null;
+  /** How long it takes to get up again from there by itself, ms, or null for as long as any other. */
+  rises?(who: FigureId): number | null;
   /** A figure goes on as `who` (StageFigure.was): what is drawn of `was` is its drawing from here. Absent: drawn anew. */
   renamed?(was: FigureId, who: FigureId): void;
 };
@@ -2024,7 +2026,10 @@ export class Director {
   private ofItsBody(r: Rig, t: number): Pick<Told, "steps" | "swing" | "felled"> | null {
     const falls = this.env.falls?.(r.who) ?? null, gait = this.env.gait?.(r.who) ?? null;
     if (falls !== null && r.fellAt !== null) return t < r.fellAt ? null : { felled: { ms: this.reduced ? Number.POSITIVE_INFINITY : t - r.fellAt, left: 1 } };
-    if (falls !== null && r.rose !== null && t < r.rose.t + GETS_UP_MS) return { felled: { ms: t - r.rose.fellAt, left: 1 - ease.inOut((t - r.rose.t) / GETS_UP_MS) } };
+    if (falls !== null && r.rose !== null && t < r.rose.t + this.risesIn(r)) {
+      const up = Math.max(0, (t - r.rose.t) / this.risesIn(r));
+      return { felled: { ms: t - r.rose.fellAt, left: 1 - ease.inOut(up), up } };
+    }
     if (gait === null) return null;
     // With motion off one that strikes with its own body is in the blow as it lands for as long as its pose is.
     if (this.reduced) return this.byItself(r) && r.throws !== null && r.pose.at(t) === this.strikePose(r) ? { swing: { at: 1, left: 1, held: 1, by: r.throws, ...(r.using === null ? {} : { with: r.using }) } } : null;
@@ -2954,6 +2959,11 @@ export class Director {
     return this.env.falls?.(r.who)?.at(-1)?.at ?? GOES_DOWN.fall;
   }
 
+  /** How long one that lies takes to be on its feet again, ms: by its own body, where that says. */
+  private risesIn(r: Rig): number {
+    return this.env.rises?.(r.who) ?? GETS_UP_MS;
+  }
+
   /**
    * One goes over on its back, faster and faster, and lies there in the dark. It is still in the scene, so its place and
    * its plate stand. In the moment of a blow it is held first as long as the blow is, and goes over from the lean it has,
@@ -3035,7 +3045,7 @@ export class Director {
     r.ink.cut(t, false);
     r.stone.cut(t, false);
     const lit = r.who === this.light ? 1 : POOL_REST;
-    r.lowUntil = this.reduced || (r.spin.at(t) === 0 && r.rose === null) ? Number.NEGATIVE_INFINITY : t + GETS_UP_MS;
+    r.lowUntil = this.reduced || (r.spin.at(t) === 0 && r.rose === null) ? Number.NEGATIVE_INFINITY : t + this.risesIn(r);
     if (this.reduced) {
       for (const c of [r.drain, r.split, r.squash, r.tilt, r.spin, r.lift, r.lunge, r.knock]) c.place(0);
       r.value.place(r.bright);
@@ -3044,7 +3054,7 @@ export class Director {
       r.pose.cut(t, r.rest);
       return;
     }
-    const ms = GETS_UP_MS;
+    const ms = this.risesIn(r);
     r.alpha.to(t, ms * 0.3, 1, ease.out);
     r.drain.to(t, ms * 0.5, 0, ease.out);
     r.split.to(t, ms * 0.5, 0, ease.out);
