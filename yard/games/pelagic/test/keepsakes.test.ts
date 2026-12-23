@@ -4,6 +4,7 @@
 import { describe, expect, it } from "vitest";
 import { createLog, encSim, initialRun, legalActions, relicId, relicPool, seed } from "../../../packages/core/src/index.ts";
 import { game } from "../content/index.ts";
+import { HUNTER_SPECS } from "../content/foes.ts";
 import { SLICE_KEEPSAKES } from "../content/keepsakes.ts";
 import { STARTER } from "../content/keys.ts";
 import { idOf } from "../mechanics/fall/data.ts";
@@ -20,6 +21,8 @@ type Held = readonly [given: Omit<Given, "keepsakes">, does: Row[1], after: Row[
 const nothing = (): void => {};
 /** Her mana, whatever it was: this much, of any colour. */
 const leave = (w: Water, any: number): void => void (w.s.mana = { glow: 0, drift: 0, heat: 0, any });
+/** All a hunter strikes for on a turn, as it is written. */
+const strikesOf = (hunt: string, turn: number): number => HUNTER_SPECS[hunt]!.turns[turn - 1]!.reduce((n, m) => n + (m.does === "strike" ? m.n : 0), 0);
 const six = Array(6).fill("moray") as string[];
 
 const KEEPSAKES: Readonly<Record<string, readonly Held[]>> = {
@@ -249,7 +252,7 @@ const KEEPSAKES: Readonly<Record<string, readonly Held[]>> = {
     // The Cold Squid goes without its own dead as well: it strikes no more for it.
     [{ hunt: "a2-first-cold", health: 90, hand: ["grouper", "jet"] }, (w) => { expect(saidAs(w, () => w.ink("grouper").cast("jet", { at: "kin-squid-2" }))).toContain("Blot: the hunter eats nothing this turn."); }, { also: (w) => expect(w.s.flags["own.dead"]).toBeUndefined() }],
     // Regression (who played a run by hand, 2026-12-23): Carmine ate all the same, and his pack as he fell.
-    [{ hunt: "boss-3", health: 200, hand: ["grouper"], floor: ["krill"] }, (w) => { expect(saidAs(w, () => w.ink("grouper").end())).toContain("Blot: the hunter eats nothing this turn."); }, { floor: ["krill 1/1", "ghost 0/3"], also: (w) => expect(w.hurt).toBe(7 + 5 + 2 + 2) }],
+    [{ hunt: "boss-3", health: 200, hand: ["grouper"], floor: ["krill"] }, (w) => { expect(saidAs(w, () => w.ink("grouper").end())).toContain("Blot: the hunter eats nothing this turn."); }, { floor: ["krill 1/1", "ghost 0/3"], also: (w) => expect(w.hurt).toBe(strikesOf("boss-3", 2) + 2 + 2) }],
     [{ hunt: "boss-3", health: 1, hand: ["grouper"], floor: ["rockfish^9", "fry", "fry"] }, (w) => w.ink("grouper").end([["fry", "s"], ["fry", "s"], ["rockfish", "s"]]), { also: (w) => expect(w.es.enc.enemies.map((e) => [e.hp, e.maxHp])).toEqual([[98, 98], [3, 3], [3, 3]]) }],
   ],
 

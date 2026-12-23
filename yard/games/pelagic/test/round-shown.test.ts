@@ -92,7 +92,7 @@ function playOne(seed: number, seen: Seen): void {
   const pick = <T>(xs: readonly T[]): T => xs[roll(xs.length)]!;
   const deck = [...SOURCES, ...SOURCES, ...Array.from({ length: 16 }, () => pick(CARDS))];
   const fight = pick(roll(3) > 0 ? WITH_KIN : FIGHTS);
-  let s = fightOf(game, idOf(fight.key), deck, { seed: seed + 1, act: fight.act, hp: 80 + roll(160), keepsakes: [...new Set(Array.from({ length: roll(5) }, () => pick(KEEPSAKES)))], practised: deck.map((_, i) => i).filter(() => roll(3) === 0) });
+  let s = fightOf(game, idOf(fight.key), deck, { seed: seed + 1, act: fight.act, hp: 160 + roll(160), keepsakes: [...new Set(Array.from({ length: roll(5) }, () => pick(KEEPSAKES)))], practised: deck.map((_, i) => i).filter(() => roll(3) === 0) });
   /** Who has blocked since her turn started. */
   let blocked = new Set<number>();
   for (let i = 0; i < 400 && s.screen.screen === "encounter"; i++) {

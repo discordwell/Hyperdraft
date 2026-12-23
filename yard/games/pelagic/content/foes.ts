@@ -160,17 +160,17 @@ export const HUNTER_SPECS: Readonly<Record<FightKey, HunterSpec>> = {
   // ends the hunt before them, and pays on the turns with three strikes.
   // Bodies to stop many small strikes.
   "a1-first-stragglers": { name: "Pack Squid", health: 20, how: "reach",
-    turns: [[grow(1)], [light(2), light(2)], [heavy(7), light(4)], [light(5), light(4), light(3)], [heavy(8), light(4), light(3)], [light(4), light(3), light(2)], [heavy(6), light(3)]],
-    frenzy: [[light(4), heavy(5)]] },
+    turns: [[grow(1)], [light(2), light(2)], [heavy(7), light(4)], [light(5), light(4), light(3)], [heavy(8), light(4), light(3)], [light(5), light(4), light(3)], [heavy(8), light(4)]],
+    frenzy: [[light(6), heavy(9)]] },
   // One strong striker: many small ones are stung.
   "a1-first-threads": { name: "Jelly", health: 20, how: "reach",
-    turns: [[grow(1)], [light(2), light(2)], [heavy(7), light(3)], [light(4, "sting"), light(3), light(3)], [heavy(8), light(3), light(3)], [light(4, "sting"), light(3), light(2)], [heavy(7), light(2)]],
-    frenzy: [[light(4), heavy(6)]] },
+    turns: [[grow(1)], [light(2), light(2)], [heavy(7), light(3)], [light(4, "sting"), light(3), light(3)], [heavy(8), light(3), light(3)], [light(4, "sting"), light(3), light(3)], [heavy(8), light(3)]],
+    frenzy: [[light(5), heavy(9)]] },
   // Who is to go down its throat, and who is to strike it out again: one big bite a turn, which any body stops.
   "a1-first-fangs": { name: "Lancetfish", health: 24,
     own: { word: "keeps", each: 6, most: 3, says: "It swallows whole what it sinks, and every 6 damage frees one." },
-    turns: [[grow(1)], [light(5)], [heavy(8), light(5)], [light(8), light(6), light(4)], [heavy(11), light(6), light(4)], [light(8), light(5)], [heavy(10), light(5)]],
-    frenzy: [[light(6), heavy(9)]] },
+    turns: [[grow(1)], [light(5)], [heavy(8), light(5)], [light(8), light(6), light(4)], [heavy(11), light(6), light(4)], [light(9), light(6)], [heavy(11), light(6)]],
+    frenzy: [[light(9), heavy(12)]] },
   // Strike before you guard: what she takes off it is a strike that never comes. (Nothing grows on turn 1.)
   "a1-barracudinas": { name: "Barracudinas", several: true, health: 24,
     own: { word: "fewer", each: 4, says: "They strike once for every 4 health left, or part of 4." },

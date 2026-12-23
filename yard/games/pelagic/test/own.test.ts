@@ -549,7 +549,7 @@ describe("the Lizardfish", () => {
 
 describe("the Phantom Jelly", () => {
   it("brings one more arm down as each turn ends, and none on a turn she inks: told before the turn ends, and struck with in the next", () => {
-    const deep = (): Water => new Water({ hunt: "a3-phantom", floor: ["wreckfish"], hand: ["scraps", "scraps", "rockfish"], health: 400 });
+    const deep = (): Water => new Water({ hunt: "a3-phantom", first: "set", floor: ["wreckfish"], hand: ["scraps", "scraps", "rockfish"], health: 400 });
     const stays = "next arm stays up in the ink";
     const [plain, w] = [deep(), deep()];
     const arms = (x: Water): readonly number[] => [own(x).count!.n, own(x).next!, endAhead(x.es, "")!.own!.count!.n];
@@ -558,7 +558,7 @@ describe("the Phantom Jelly", () => {
     expect(heard.filter((x) => x.includes(stays))).toHaveLength(1);
     expect(arms(w)).toEqual([3, 3, 3]);
     const [without, held]: [number[], number[]] = [[], []];
-    for (let turn = 3; turn <= 4; turn++) {
+    for (let turn = 2; turn <= 3; turn++) {
       for (const x of [plain, w]) x.end();
       without.push(comes(plain).length);
       held.push(comes(w).length);
@@ -602,7 +602,7 @@ describe("the Goosebeak", () => {
   it("goes up the moment its last breath is spent, and shows the turn before that it will", () => {
     const w = new Water({ hunt: "a3-goosebeak", floor: ["sperm-whale^20", "leatherback^20", "wreckfish^20"], health: 400 }).end();
     (w.state.run as { hp: number }).hp = 400;
-    for (; own(w).count!.n > 1; w.end([["sperm-whale", "g>h"], ["leatherback", "g>h2"], ["wreckfish", "g>h3"]]));
+    for (; own(w).count!.n > 1; w.end([["sperm-whale", "g>h"], ["leatherback", "g>h2"], ["wreckfish", "g>h2"]]));
     expect([w.es.enc.turn, own(w).now]).toEqual([5, "It goes up for air this turn, and you win."]);
     // The rest of its strikes do not come.
     const [stands, held] = ["", `${w.follower("sperm-whale").id}:g>h`].map((x) => endAhead(w.es, x)!);
@@ -1012,6 +1012,7 @@ describe("Carmine", () => {
 
   it("nothing hurts him for the rest of the turn he falls in, and the orders the game sets send nobody after him; the next turn hurts", () => {
     const w = alone(carmine(["grouper^3", "moray^3", "rockfish^3"], 1));
+    (w.state.run as { hp: number }).hp = 400;
     const up = fallView(w.es, w.s).hunter!.second!.now;
     const strikers = (text: string): number => parsed(text).filter((o) => o.kind === "s").length;
     expect(fallEndTurn.menu(w.es).map(strikers)).toContain(1);
@@ -1046,6 +1047,7 @@ describe("Carmine", () => {
 
   it("rises as he falls with his pack in him, and eats two a turn and one more for each; nothing more comes to him", () => {
     const w = carmine(["fry", "fry", "fry", "grouper^3", "moray", "rockfish"], 1);
+    (w.state.run as { hp: number }).hp = 400;
     // Two of the three are blocked, and the third fells him.
     const strike = w.s.followers.slice(0, 3).map((f) => `${f.id}:s`).join(",");
     expect(endAhead(w.es, strike)).toMatchObject({ own: { turned: 3, now: "He has risen: he eats four a turn, and strikes 1 harder each turn. He takes 45 damage a turn at most, then jets away. Next turn his strikes are light." }, meals: [] });
