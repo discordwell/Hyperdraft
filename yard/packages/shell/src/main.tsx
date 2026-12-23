@@ -7,7 +7,7 @@ import { flushSync } from "react-dom";
 import { createRoot } from "react-dom/client";
 import game from "virtual:yard-game";
 import { App } from "./app/App.tsx";
-import { installAudio, pageShown, windowPresses } from "./audio/install.ts";
+import { installAudio, pageShown, pageTouched, windowPresses } from "./audio/install.ts";
 import { browserWorld } from "./audio/player.ts";
 import { readBuildCommit } from "./app/build.ts";
 import { PartsContext, StoreContext } from "./app/context.tsx";
@@ -92,6 +92,12 @@ const store: Store<GameShape> = new Store<GameShape>({
     url.searchParams.set("variant", name);
     history.replaceState(history.state, "", url);
   },
+  onStart: (name) => {
+    const url = new URL(location.href);
+    if (name === null) url.searchParams.delete("start");
+    else url.searchParams.set("start", name);
+    history.replaceState(history.state, "", url);
+  },
   clientInfo: (): ClientInfo => {
     const coarse = typeof matchMedia === "function" && matchMedia("(pointer: coarse)").matches;
     return { speed: store.getSnapshot().shell.settings.speed, input: coarse ? "touch" : "mouse", width: innerWidth, height: innerHeight, dpr: devicePixelRatio };
@@ -132,11 +138,15 @@ keepRun(store, {
   coarse: typeof matchMedia === "function" && matchMedia("(pointer: coarse)").matches,
 });
 
+// One of the game's starts by the page's address (`?start=<name>`): the page opens on it, and on the title for a name the game has none by.
+const start = params.get("start");
+if (start !== null) store.openStart(start);
+
 // Every face loaded before the first layout (FontSet.load): a layout measured on a fallback face moved chips. A test's
 // `ready()` waits for the commit too, so a run it records names it.
 const ready = store.skin.fonts.load(document.fonts);
 // The game's sound, when its client gives a table the shell plays (audio/install.ts): nothing sounds before a press.
-const audio = installAudio(store, browserWorld(), windowPresses, pageShown);
+const audio = installAudio(store, browserWorld(), windowPresses, pageShown, pageTouched);
 // What the title is drawn without, nearest first (app/later.ts); the wiki file comes after it, so a click on a thing
 // opens its page (LN496; ui/Tip.tsx). A page under test is ready once it has the parts.
 // Regression (2026-12-21): the file was asked for when an explanation was first held, so until then a click on a foe, a

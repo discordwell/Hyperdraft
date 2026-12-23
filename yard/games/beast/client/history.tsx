@@ -235,7 +235,7 @@ const ENDED: Readonly<Record<PastVideo["result"], string>> = { won: "Won", lost:
 /** The tooltips of the drawers' controls (B5.4-tip-every-control). */
 export const HISTORY_TIPS = {
   video: (v: PastVideo) => ({ title: `Video #${v.n}`, line: `${ENDED[v.result]} on ${SETTING[v.difficulty]}${dealOf(v) === null ? "" : ` with ${dealOf(v)!.name}`}. Click to see the plans he chalked.` }),
-  list: { title: "All videos", line: "Back to the list of your past videos." },
+  list: { title: "All videos", line: "" },
   sheet: (act: number, place: string) => ({ title: `Act ${act}: ${place}`, line: `Show the plan he chalked in Act ${act}.` }),
 } as const;
 
@@ -567,7 +567,7 @@ function BookPage(props: { readonly enemy: EnemyDef; readonly fit: BookFit }) {
   const e = props.enemy;
   const f = props.fit;
   const cls = classOf(e);
-  const clsTip = useTip(cls === null ? { title: "No class", line: "The Site gives it no class." } : { title: CLASS_WORD[cls], line: CLASS_LINE[cls] });
+  const clsTip = useTip(cls === null ? { title: "No class", line: "" } : { title: CLASS_WORD[cls], line: CLASS_LINE[cls] });
   // On a phone the page is the one thing a finger reads: a tap opens its class and its moves together, as its marks are
   // too small to tap one by one (the YARD kit, beast stage 2).
   const phone = useForm() === "phone";

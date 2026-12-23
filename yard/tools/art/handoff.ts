@@ -490,7 +490,7 @@ export function handoffPage(h: Handoff): string {
   out.push("## The world, in the owner's words", "");
   // 2026-12-23, the owner, of ships painted like sailing ships: "it just didn't fit my sci-fi bioengineering concept".
   if (h.world === null) out.push(`Nobody has written them down (\`yard/games/${h.game}/own.md\`). Ask the game's lead for them before you paint.`, "");
-  else out.push(...h.world.split("\n").map((l) => `> ${l}`.trimEnd()), "", "Every picture below belongs to that world. What stands on one screen is made by one hand.", "");
+  else out.push(...h.world.split("\n").map((l) => `> ${l}`.trimEnd()), "", "Every picture below belongs to that world, in the hand of the game's `key.png`.", "");
   out.push("## Where things are", "");
   out.push(`- The style: \`${h.style}\`, its packet ${h.packet === null ? "not written yet" : `\`${h.packet}\``}.`);
   out.push(`- A finished picture goes in \`${h.finals}/\` as \`<file>.webp\` or \`<file>.png\`, the file named as below: the art checks and the game read it there.`);

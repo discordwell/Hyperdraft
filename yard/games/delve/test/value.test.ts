@@ -561,11 +561,11 @@ const lastBlock = (game: Game = fixture): GameState =>
 
 /**
  * The Fold's road bonus is paid only while the deck holds a drystone wall (break V8): the Great Tor, two Hones standing
- * and two blocks free, the Fold and a Mattock in hand, which holds both; `wall` puts a drystone wall in the draw pile,
+ * and two blocks free, the Fold and a wooden Mattock in hand, which holds both; `wall` puts a drystone wall in the draw pile,
  * else a Brace.
  */
 const foldAlone = (wall: boolean, game: Game = fixture): GameState =>
-  atTheTor(["fold", wall ? "wall" : "brace", "hone", "hone", "hone", "pick", "pick", "mattock", "chisel", "brace", "brace", "brace"], [{ k: "hone" }, { k: "hone" }], ["fold", "mattock"], null, game);
+  atTheTor(["fold", wall ? "wall" : "brace", "hone", "hone", "hone", "pick", "pick", ["mattock", 0], "chisel", "brace", "brace", "brace"], [{ k: "hone" }, { k: "hone" }], ["fold", "mattock"], null, game);
 
 describe("the mason's road at the leaf: a wall standing is worth what cards laid next to it will give it under a Fold", () => {
   it("16.0 item 8: with a Fold in the deck and one wall standing, the player builds a second wall in a fight with turns left", () => {
@@ -616,7 +616,7 @@ describe("the mason's road at the leaf: a wall standing is worth what cards laid
   }, 60_000);
 
   it("break: walls paid as if a card could always be laid beside them, caught by the fourth wall on the last block", async () => {
-    const planted = await plantedLeaf(fixture, ["(n, w) => n + freeBeside(r.c, w)", "(n) => n + 2"], ["isOtherWall(d) && freeBeside(c, thing) > 0", "isOtherWall(d)"]);
+    const planted = await plantedLeaf(fixture, ["mends: FOLD_LAID * walls.filter((w) => freeLeft(r.c, w)).length, hits: FOLD_LAID * walls.filter((w) => freeRight(r.c, w)).length", "mends: FOLD_LAID * walls.length, hits: FOLD_LAID * walls.length"], ["isOtherWall(d) && freeBeside(c, thing) > 0", "isOtherWall(d)"]);
     expect(laid(planted, lastBlock(planted))).toEqual(["wall"]);
   }, 60_000);
 
@@ -626,7 +626,7 @@ describe("the mason's road at the leaf: a wall standing is worth what cards laid
   }, 60_000);
 
   it("break: the Fold's road bonus paid with no wall in the deck, caught by the Fold set where the Mattock goes", async () => {
-    const planted = await plantedLeaf(fixture, ["onCourse(thing) && deckHolds(es, isOtherWall) && givenAt(r) > 0) {", "onCourse(thing) && givenAt(r) > 0) {"]);
+    const planted = await plantedLeaf(fixture, ["onCourse(thing) && deckHolds(es, isOtherWall) && c.built.some(", "onCourse(thing) && c.built.some("]);
     expect(laid(planted, foldAlone(false, planted))).toEqual(["fold"]);
   }, 60_000);
 });

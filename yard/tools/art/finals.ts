@@ -207,7 +207,7 @@ export function layoutCharacter(idlePx: number, poses: ReadonlyMap<string, Figur
     const w = Math.max(1, Math.round((f.box[2] - f.box[0]) * s));
     const h = Math.max(1, Math.round((f.box[3] - f.box[1]) * s));
     const feet = Math.min(w, Math.max(0, Math.round((f.feetX - f.box[0]) * s)));
-    const stand = Math.min(h, Math.max(1, Math.round((f.box[3] - (f.lift ?? 0) - f.box[1]) * s)));
+    const stand = Math.max(1, Math.round((f.box[3] - (f.lift ?? 0) - f.box[1]) * s));
     return { pose, box: f.box, w, h, feet, stand };
   });
   const anchor = Math.max(least.left, PAD + Math.max(...placed.map((p) => p.feet)));
@@ -442,6 +442,8 @@ export function makeFinals(o: {
   readonly room?: (id: string, idlePx: number) => Room;
   /** The middle of a figure's feet in its raw picture, by row key, over the one measured from its alpha: the built route's, from the model. */
   readonly feet?: Readonly<Record<string, number>>;
+  /** How far under the lowest of a figure the floor lies, in its raw picture's pixels, by row key: one who hangs over it. */
+  readonly hangs?: Readonly<Record<string, number>>;
 }): Report {
   const t = o.table;
   const heightOf = (id: string): Height | undefined => o.heights?.[id] ?? t.height(id);
@@ -500,7 +502,8 @@ export function makeFinals(o: {
       // A fall in several pieces stands on its largest piece (finals.py stand): its feet there, its lowest row on the baseline.
       // The built route's feet, from the model, stand over both measures from the alpha.
       const feetX = isFigure(r) && heightOf(r.contentId)?.anchor === "body" && x.body_x !== undefined ? x.body_x : (o.feet?.[r.key] ?? x.stand_x ?? x.feet_x);
-      const lift = x.lift === undefined ? {} : { lift: x.lift };
+      const hangs = o.hangs?.[r.key];
+      const lift = hangs !== undefined ? { lift: -hangs } : x.lift === undefined ? {} : { lift: x.lift };
       const d = drawnScale[r.key];
       if (d === undefined) return { box: x.box, feetX, ...lift };
       const sha = createHash("sha256").update(readFileSync(join(o.from, `${r.file}.png`))).digest("hex");
@@ -538,8 +541,10 @@ export function makeFinals(o: {
         push(r, p);
         for (const e of enemies) push({ ...r, file: `char.${e}.${pose}` }, p);
       }
+      // One who hangs over the floor is as tall as his head stands over it: what is laid over his head goes by that.
+      const height = (figures.get("idle")!.lift ?? 0) < 0 ? (lay.baseline - lay.poses.get("idle")!.at[1]) / SPRITE_PX_PER_UNIT : h.share * heroHeight;
       const lifted = Object.entries(t.lifts?.(id) ?? {}).filter(([pose]) => lay.poses.has(pose));
-      characters[id] = { height: round4(h.share * heroHeight), canvas: lay.canvas, baseline: lay.baseline, anchor: lay.anchor, facing: list[0]!.facing, poses: [...lay.poses.keys()], ...(lifted.length === 0 ? {} : { lifts: Object.fromEntries(lifted) }) };
+      characters[id] = { height: round4(height), canvas: lay.canvas, baseline: lay.baseline, anchor: lay.anchor, facing: list[0]!.facing, poses: [...lay.poses.keys()], ...(lifted.length === 0 ? {} : { lifts: Object.fromEntries(lifted) }) };
       for (const e of enemies) characters[e] = characters[id];
     }
     // A character that wears another's art (the first game's Debtor on the Mugger) gets that one's entry.

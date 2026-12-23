@@ -410,9 +410,10 @@ Only the yard's own, in `yard/tools/art`. No new pipeline.
 | The pictures | `python3 yard/tools/art/codex_image.py batch <jobs file>` |
 | The places' horizon, ground shade, roadbed and rail | `python3 art-runs/yard-last-train/style/night-line/compose/plates.py`, from `raw/night-line/painted/` into `raw/night-line/`; it holds a row for each of the three acts' places, and a fight's place has none yet |
 | The finals and their manifest | `pnpm art:finals --game last-train` |
+| The grown game's pictures, from the painter's files to every table that draws them | `node games/last-train/art/take-in.ts --asks <the asks' folder> --from <the painted files>` (its header says what it does) |
 | The composed screens | `python3 art-runs/yard-last-train/style/night-line/compose/screens.py` |
 | The references | `node art-runs/yard-last-train/style/night-line/compose/refs.mts` |
-| The checks | `pnpm yard art check <folder> --game last-train`; `pnpm yard check --stage T6 --game last-train`; `python3 art-runs/yard-last-train/style/night-line/compose/test_style.py` |
+| The checks | `pnpm yard art check <folder> --game last-train`; `python3 art-runs/yard-last-train/style/night-line/compose/test_style.py` |
 
 A vehicle's picture is asked for in a vehicle's own words (the art tables' `vehicles`): the catalog's figure grammar
 says "character" and "person". A car is painted from the coal car, passed by path, so the train is one train.

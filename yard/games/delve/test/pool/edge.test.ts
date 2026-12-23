@@ -157,12 +157,12 @@ describe("A4 r2: the smith's words (LN445, LN449, LN450, LN451)", () => {
   const say = (data: Parameters<typeof courseText>[0]) => courseText(data, STONE, SHIPPED);
 
   it("each smith card says what it does to what the row shows", () => {
-    expect(say(KINDS.hone.course)).toBe("The next card gains a tier each time it fires, for the rest of the fight.");
-    expect(say(KINDS.anvil.course)).toBe("Stays on its block. Every edge to its right fires two tiers higher.");
-    expect(say(KINDS.mark.course)).toBe("Stays on its block. After each Work in which an edge to its right fires, your edges fire a tier higher for the rest of the fight. It makes 2 noise as it fires.");
-    expect(say(KINDS.drawedge.course)).toBe("The next card is an edge this Work. It counts as one edge more, and gains a tier.");
-    expect(say(KINDS.edgeonedge.course)).toBe("After this Work, edges left in your hand fire, the widest first, one for each edge in an unbroken row just right of this card.");
-    expect(say(KINDS.heirloom.course)).toMatch(/^Edge\. Hit the front foe for \d+\. Each time it fires, it fires a tier higher for the rest of the fight\. It comes back to your hand next turn\. The forge raises it two tiers a time\./);
+    expect(say(KINDS.hone.course)).toBe("The next card gains a tier each fire, all fight.");
+    expect(say(KINDS.anvil.course)).toBe("Stays. Every edge to its right fires two tiers higher.");
+    expect(say(KINDS.mark.course)).toBe("Stays. After a Work with an edge to its right, your edges fire a tier higher all fight. Noise 2.");
+    expect(say(KINDS.drawedge.course)).toBe("The next card is an edge this Work, counts as one more and gains a tier.");
+    expect(say(KINDS.edgeonedge.course)).toBe("Edges left in your hand fire too, one per edge in a row to its right.");
+    expect(say(KINDS.heirloom.course)).toMatch(/^Edge\. Hit the front foe for \d+, \+1 tier each fire\. Returns next turn\. The forge raises it two tiers\./);
   });
 
   it("what Temper counts is said only where it is fewer than every edge, by the metal a card shows", () => {

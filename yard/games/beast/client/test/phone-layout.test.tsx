@@ -10,7 +10,7 @@ import { cardTextAt, gameForRun, relicText, topTier } from "../../../../packages
 import type { RelicDef } from "../../../../packages/core/src/index.ts";
 import type { Rect, Size } from "../../../../packages/shell/src/game.ts";
 import { SAVE_REFUSED } from "../../../../packages/shell/src/game.ts";
-import { FIGURE_BAND, FIGURE_LEAST } from "../../../../harness/checks/screen/figure-size.check.ts";
+import { FIGURE_BAND, FIGURE_LEAST } from "../../../../packages/shell/gfx/page-reads.ts";
 import { fallenIn } from "../../art/fallen.ts";
 import { game } from "../../content/index.ts";
 import { kindId } from "../../mechanics/cage/cards.ts";
@@ -27,7 +27,7 @@ import { BAR_ITEM, fightBarSlots, phoneBar } from "../phone/bar.tsx";
 import type { BarNeeds } from "../phone/bar.tsx";
 import type { PhoneFightLayout } from "../phone/fight.tsx";
 import { CAPTION_PX, LINE, TAB_IN, bandHolds, captionHolds, phoneCardSheet, phoneFightLayout, phoneHandSlots, phoneReadBand, sheetHolds } from "../phone/fight.tsx";
-import { HUDDLE } from "../shares.ts";
+import { CAGE_BODY, HUDDLE } from "../shares.ts";
 import type { FightNeeds } from "../phone/pages.tsx";
 import { bagStep } from "../bag.tsx";
 import type { Tagged } from "../in-locker.ts";
@@ -232,7 +232,7 @@ describe("the fight on a phone", () => {
             expect(t.box.y, `${where}: ${t.figure} under the captions`).toBeGreaterThanOrEqual(capBottom - 0.5);
             expect(holds(t.box, l.stage), `${where}: ${t.figure} on the stage`).toBe(true);
             if (t.stand === "cage") {
-              expect(holds(t.box, l.cage), `${where}: ${t.figure} in the cage`).toBe(true);
+              expect(holds(t.box, { ...l.cage, w: l.cage.w * CAGE_BODY }), `${where}: ${t.figure} between the cage's bars`).toBe(true);
               continue;
             }
             for (const r of [hero, l.cage, l.dares, l.phone.mark, l.ends]) expect(overlap(t.box, r), `${where}: ${t.figure} clear of ${JSON.stringify(r)}`).toBe(false);

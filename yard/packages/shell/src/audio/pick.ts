@@ -1,11 +1,10 @@
 // What a game's sound table asks for (game.ts `GameAudio`), read pure: the sounds a cue plays, the bed under a page, and
-// the mix with the first game's numbers where the game leaves a part out. The player (player.ts) plays what these say;
-// the heard check (harness/checks/audio) holds the page to them.
+// the mix with the first game's numbers where the game leaves a part out. The player (player.ts) plays what these say.
 
-import type { AudioMix, BedAt, Delivered, EventOf, GameAudio, GameShape, ObsOf, PageKind, SoundAsk, SoundBus } from "../game.ts";
+import type { AudioMix, Beat, BedAt, Delivered, EventOf, GameAudio, GameShape, ObsOf, PageKind, SoundAsk, SoundBus } from "../game.ts";
 
-/** A sound a cue asks for, and which rule named it: the event's own values, one of its beats, or the page's turning. */
-export type Asked = SoundAsk & { readonly from: "event" | "beat" | "page" };
+/** A sound a cue asks for, and which rule named it: the event's own values, one of its beats, the page's turning, or the player's hand on it. */
+export type Asked = SoundAsk & { readonly from: "event" | "beat" | "page" | "touch" };
 
 /**
  * The sounds a delivered cue plays: every one its cue table asks for by a `sound` beat, as it asks; then the one `event`
@@ -56,6 +55,8 @@ export type Mix = {
   readonly crossfadeMs: number;
   readonly groundUnder: number;
   readonly ringOn: boolean;
+  readonly giveWay: number;
+  readonly voices: number;
 };
 
 export const MIX: Mix = {
@@ -66,6 +67,8 @@ export const MIX: Mix = {
   crossfadeMs: 700,
   groundUnder: 0,
   ringOn: false,
+  giveWay: 6,
+  voices: 6,
 };
 
 export function mixOf(m: AudioMix | undefined): Mix {
@@ -78,5 +81,34 @@ export function mixOf(m: AudioMix | undefined): Mix {
     crossfadeMs: m.crossfadeMs ?? MIX.crossfadeMs,
     groundUnder: m.groundUnder ?? MIX.groundUnder,
     ringOn: m.ringOn ?? MIX.ringOn,
+    giveWay: m.giveWay ?? MIX.giveWay,
+    voices: m.voices ?? MIX.voices,
   };
+}
+
+/** What a blow takes that the beds give way to whole, and the share of it the lightest gets. */
+const HEAVY = 18;
+const LEAST = 1 / 3;
+
+/** How far the beds give way to a cue's beats, 0 to 1 of the mix's `giveWay`: by the heaviest blow in it that gets through, or a figure's fall. Pure. */
+export function wayGiven(beats: readonly Beat[]): number {
+  let most = 0;
+  for (const b of beats) {
+    if (b.beat === "defeat" && b.how !== "flee") most = Math.max(most, b.weight === "boss" ? 1 : 0.8);
+    if (b.beat !== "hit" || b.blocked || b.amount <= 0) continue;
+    const heavy = b.by === "heavy" || b.by === "boss" ? 0.6 : 0;
+    most = Math.max(most, LEAST + (1 - LEAST) * Math.max(heavy, Math.min(1, b.amount / HEAVY)));
+  }
+  return most;
+}
+
+/**
+ * A cue's sounds with the way the beds give to its blow: on the first of its effects, where the cue has a blow and none
+ * of its sounds says how far the beds sink itself (`SoundAsk.dip`). A blow with no sound of its own moves nothing. Pure.
+ */
+export function givingWay(asked: readonly Asked[], beats: readonly Beat[], mix: Pick<Mix, "giveWay">, isEffect: (sound: string) => boolean): readonly Asked[] {
+  if (mix.giveWay <= 0 || asked.some((a) => a.dip !== undefined)) return asked;
+  const way = wayGiven(beats);
+  const first = way === 0 ? -1 : asked.findIndex((a) => isEffect(a.sound));
+  return first < 0 ? asked : asked.map((a, i) => (i === first ? { ...a, dip: mix.giveWay * way } : a));
 }

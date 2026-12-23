@@ -33,18 +33,23 @@ import { hashId } from "../../../packages/shell/src/art/seed.ts";
 import type { CageBent, FallenRole, Look } from "./shape.tsx";
 import { ART, HERO_ART, THING_ART } from "./shape.tsx";
 import { chalk, eye, inked } from "./ink.ts";
-import { box, ellipse, flat, n, poly, stroke, svg } from "./lines.ts";
+import type { Drawn as DrawnOver, Him, Others } from "./lines.ts";
+import { box, ellipse, flat, laid, n, poly, stroke, svg } from "./lines.ts";
 import type { RoomSet } from "./sets.ts";
 import { NEAR_FOOT, drawSet, edgesOver, frontOf, hornIn, lightOf, loudspeaker, setOf, shadowUnder } from "./sets.ts";
 import { PALETTE } from "./skin.tsx";
+import { CAGE_BODY } from "./shares.ts";
 import { CONTAINMENT, drawnRoom } from "./skin/drawn-room.ts";
 import { DIRECTOR, PORTER, SMUDGE } from "./skin/names.ts";
 import { cardPictured, drawnPicture } from "./skin/pictures.ts";
-import { DOORMAN_DRAWN, doormanAtHisDoor, greyManLetOut } from "./skin/after_you.ts";
-import { type Him, afterYou, dayOne, gateShut, hisPage, morning, notGoing, roomLeftOpen, roomShut, spiderKept, stillWaiting } from "./skin/day_one.ts";
+import { DOORMAN_DRAWN, greyManLetOut, noAfterYou } from "./skin/after_you.ts";
+import { lockedIn } from "./skin/locked_in.ts";
+import { afterYou, dayOne, gateShut, hisPage, morning, notGoing, roomLeftOpen, roomShut, spiderKept, stillWaiting } from "./skin/day_one.ts";
 import { greyManShutIn } from "./skin/shut_in.ts";
+import type { View } from "./framing.ts";
 import { PAGE_KEPT, carriedOn, layIn, standIn } from "./framing.ts";
 import { unstanced } from "./skin/foe-acts.ts";
+import { everyDoorShut, everyoneLeaves, heldByTheBook, letOut, onEveryScreen } from "./skin/leaving.ts";
 import { CAST_AIR, CAST_REACH } from "./skin/reach.ts";
 import { Theatre } from "./skin/site.tsx";
 import { BOSSES_LATER } from "./acts.ts";
@@ -100,7 +105,7 @@ const PAINTED: Readonly<Record<string, string>> = Object.fromEntries(
   // the Thing from the Bottom and the Site's guard, standing and caught (the Director, the
   // office security and Gus in Acts 2 and 3), and him waving (the end card, his own reading). His poses with the camera
   // in a scene of his own (`STAGED`): waving at somebody, his hand held out, hugging it.
-  Object.entries(import.meta.glob("../../../../art-runs/yard-beast/final/gloss/char.{player.host,player.idle,player.defeat,player.camidle,player.camhit,player.camattack,keeper.idle,runner.idle,beast_guard.idle,beast_guard.defeat,beast_moth.idle,beast_hands.idle}.webp", { eager: true, query: "?url", import: "default" }) as Record<string, string>).map(
+  Object.entries(import.meta.glob("../../../../art-runs/yard-beast/final/gloss/char.{player.host,player.idle,player.defeat,player.camidle,player.camhit,player.camattack,keeper.idle,runner.idle,beast_guard.{idle,attack,defeat},fence_walker.attack,kennel_dog.attack,beast_moth.{idle,attack},beast_eyes.attack,beast_hands.idle}.webp", { eager: true, query: "?url", import: "default" }) as Record<string, string>).map(
     ([path, url]) => [path.split("/").at(-1)!.replace(/\.webp$/, ""), url] as const,
   ),
 );
@@ -124,12 +129,17 @@ export const PLATE = { w: 1672, h: 941 } as const;
  * The ending's (skin/day_one.ts): a picture for each of its moments. Each is laid in its frame so that what its page
  * names stays in it (framing.ts `PAGE_KEPT`), the opening's first page too, which has its painting as it is.
  */
-const asPainted = (painting: string, { w, h }: Size): string => `<image href="${painting}" width="${w}" height="${h}"/>`;
-const REDRAWN: Readonly<Record<string, { readonly painting: string; readonly on: (painting: string, size: Size, him: Him) => string } | undefined>> = {
-  [ART.intro(1)]: { painting: "panel.intro_1", on: asPainted },
-  [ART.intro(2)]: { painting: "panel.intro_2", on: doormanAtHisDoor },
+const REDRAWN: Readonly<Record<string, { readonly painting: string; readonly on: DrawnOver } | undefined>> = {
+  [ART.intro(1)]: { painting: "panel.intro_1", on: laid },
+  [ART.intro(2)]: { painting: "panel.intro_2", on: noAfterYou },
   [ART.intro(3)]: { painting: "panel.intro_3", on: greyManLetOut },
   [ART.close(1)]: { painting: "panel.act1_close", on: greyManShutIn },
+  [ART.lost]: { painting: "panel.intro_1", on: lockedIn },
+  "scene/a2-close": { painting: "panel.act1_close", on: letOut },
+  "scene/a2-close-book": { painting: "panel.act1_close", on: heldByTheBook },
+  "scene/a3-open": { painting: "bg.yard.gate", on: everyoneLeaves },
+  "scene/a3-home": { painting: "panel.intro_1", on: everyDoorShut },
+  "scene/a3-end": { painting: "bg.yard.gate", on: onEveryScreen },
   "scene/a3-end-room-open": { painting: "bg.yard.gate", on: roomLeftOpen },
   "scene/a3-end-room-shut": { painting: "bg.yard.gate", on: roomShut },
   "scene/a3-end-kept": { painting: "bg.yard.gate", on: spiderKept },
@@ -147,8 +157,14 @@ const himIn: Him = (pose, x, foot, tall, left = false) => {
   return `<g data-who="player">${(hero > 0 ? painted(HERO_ART, pose, x, foot, tall / hero, left) : null) ?? ""}</g>`;
 };
 
+/** Everybody else painted, `tall` in the drawing's measure, and a painting of the story's by its name. */
+const othersIn: Others = {
+  as: (who, pose, x, foot, tall, left = false) => painted(who, pose, x, foot, tall / (MANIFEST?.characters?.[who]?.height ?? 1), left) ?? "",
+  painting: (name) => FINALS[name] ?? "",
+};
+
 /** His cell on day one as markup in the plates' measure (`PLATE`), for the ending's last picture (back_in.tsx); null until its painting is kept. */
-export const dayOneCell = (): string | null => (FINALS["panel.intro_1"] === undefined ? null : dayOne(FINALS["panel.intro_1"], PLATE, himIn));
+export const dayOneCell = (): string | null => (FINALS["panel.intro_1"] === undefined ? null : dayOne(FINALS["panel.intro_1"], PLATE, himIn, othersIn));
 
 /** The art run's id of a fallen person's figure, by role: `char.fallen_<role>.<pose>` (art/tables.ts `cast`). */
 const FALLEN_PREFIX = "fallen/";
@@ -909,6 +925,13 @@ export function smudgeIn(scene: Scene | undefined): "lens" | "standing" | "caged
 /** How tall it is drawn by a story picture's height. */
 const lensShare = (grown: number): number => 0.13 + 0.2 * grown;
 
+/** SCP-3125 on his lens in a story picture's upper left corner, larger every day; nothing on a day it is not there. */
+function onHisLens(scene: Scene | undefined, view: View): string {
+  if (scene === undefined || smudgeIn(scene) !== "lens") return "";
+  const grown = lensGrown(scene.act, scene.day)!, tall = view.h * lensShare(grown);
+  return smudgeAt("smudge-lens", view.x + view.w * 0.03 + tall / 2, view.y + view.h * 0.04 + tall, tall, grown);
+}
+
 /** SCP-3125 on his lens over a fight's picture, as far as it has `grown` (`lensGrown`), drawn to `size`. */
 export function lensSmudgeSvg(size: Size, grown: number): string {
   const d = smudge("lens-smudge", grown);
@@ -1027,7 +1050,6 @@ const STAGED: Readonly<Record<string, Staging>> = {
  * his figure's.
  */
 function panel(key: string): Drawn {
-  if (key === ART.lost) return lostPanel;
   if (key === ART.endCard) return endCard;
   if (key === ART.reading) return reading;
   const redrawn = REDRAWN[key];
@@ -1035,7 +1057,7 @@ function panel(key: string): Drawn {
   if (redrawn !== undefined && painting !== undefined) {
     return (size) => {
       const view = layIn(PLATE, size, PAGE_KEPT[key] ?? {});
-      return svg(size, carriedOn(redrawn.on(painting, PLATE, himIn), PLATE, view), `${n(view.x)} ${n(view.y)} ${n(view.w)} ${n(view.h)}`, "none");
+      return svg(size, carriedOn(redrawn.on(painting, PLATE, himIn, othersIn), PLATE, view) + onHisLens(sceneOf(key), view), `${n(view.x)} ${n(view.y)} ${n(view.w)} ${n(view.h)}`, "none");
     };
   }
   const scene = sceneOf(key);
@@ -1106,11 +1128,7 @@ function panel(key: string): Drawn {
     const host = painted(HERO_ART, staged?.pose ?? "host", fx, foot, s, staged?.left === true);
     out += `${shadowUnder(place, fx, foot, fh * 0.4)}<g data-who="player">${host ?? `<g transform="translate(${n(fx - (fh * 124) / 400)} ${n(foot - fh)}) scale(${n(fh / 200)})">${him.body}</g>`}</g>`;
     out += room === null ? edgesOver(place, size) : frontOf(room, place, size);
-    // On his lens, in the picture's upper left corner over the wall or the sky, on no figure: larger every day.
-    if (it === "lens") {
-      const grown = lensGrown(scene!.act, scene!.day)!, tall = h * lensShare(grown);
-      out += smudgeAt("smudge-lens", w * 0.03 + tall / 2, h * 0.04 + tall, tall, grown);
-    }
+    out += onHisLens(scene, { x: 0, y: 0, w, h });
     return svg(size, out, `0 0 ${n(w)} ${n(h)}`, "none");
   };
 }
@@ -1207,31 +1225,6 @@ const reading: Drawn = (size) => {
   const k = s / (MANIFEST?.stage?.spritePxPerUnit ?? 1);
   out += `<g data-who="player">${him ?? ""}</g>`;
   out += upsideDownBook(fx + 451 * k, h * 0.92 - 456 * k, 340 * k);
-  return svg(size, out, `0 0 ${n(w)} ${n(h)}`, "none");
-};
-
-/**
- * The lost ending's picture until it is painted: the hall, and him behind a shut cage with a padlock on it, sulking (story
- * `loss/report`: "The Beast is back in his cell. This time it has a lock."). Regression (the lookers, T7 r1 p1,
- * 2026-12-11): the lost ending stood its words over his block with the door wide open and no Beast.
- */
-const lostPanel: Drawn = (size) => {
-  const { w, h } = size;
-  let out = inner(hall("panel-loss")(size));
-  const fh = h * 0.56;
-  const fx = w * 0.5;
-  // Him sat on the floor of the cell, sulking, as the style painted him (packet section 7). Regression (the
-  // looker-rules, T7 r2, 2026-12-11): the drawing in code grinned behind the padlock under "Hey! Who locked this?".
-  // Stood a little right of the middle: his sulk reaches further left of its foot than right, and at 0.12 left of the
-  // middle it poked out past the cage's left post (the looker-rules, T7 r4, 2026-12-12).
-  const sulk = painted(HERO_ART, "defeat", fx + fh * 0.06, h * 0.92, storyScale(h, 0.5));
-  out += `<g data-who="player">${sulk ?? `<g transform="translate(${n(fx - (fh * 124) / 400)} ${n(h * 0.92 - fh)}) scale(${n(fh / 200)})">${beast().body}</g>`}</g>`;
-  const cw = fh * 0.9;
-  out += `<g data-lock="" transform="translate(${n(fx - cw / 2)} ${n(h * 0.92 - fh * 1.04)})">${inner(cell({ w: cw, h: fh * 1.04 }))}</g>`;
-  const lx = fx + cw * 0.08;
-  const ly = h * 0.92 - fh * 0.5;
-  const s = h / 200;
-  out += stroke(`M${n(lx - 6 * s)} ${n(ly)}V${n(ly - 7 * s)}a${n(6 * s)} ${n(6 * s)} 0 0 1 ${n(12 * s)} 0V${n(ly)}`, PALETTE.steelDark, 3 * s) + inked(box(lx - 9 * s, ly, 18 * s, 14 * s), PALETTE.steel, 1.6 * s);
   return svg(size, out, `0 0 ${n(w)} ${n(h)}`, "none");
 };
 
@@ -1452,8 +1445,8 @@ const openCage = (size: Size, bent: CageBent = { bow: 0, gate: 1 }): string => {
   const lw = Math.max(1.5, w * 0.014);
   const rail = Math.max(5, h * 0.07);
   const bar = Math.max(5, w * 0.075);
-  // The body takes the left four fifths; the gate stands open in the last fifth.
-  const bw = w * 0.8;
+  // The body takes the left of the box; the gate stands open in the rest.
+  const bw = w * CAGE_BODY;
   // Bowed, each bar's middle goes out from the cage's own, the outer ones furthest, and the top goes up over them.
   const lift = -h * 0.1 * bent.bow;
   const top = inked(bent.bow === 0 ? box(lw, lw, bw - 2 * lw, rail) : `M${n(lw)} ${n(lw)}Q${n(bw / 2)} ${n(lw + 2 * lift)} ${n(bw - lw)} ${n(lw)}v${n(rail)}Q${n(bw / 2)} ${n(lw + rail + 2 * lift)} ${n(lw)} ${n(lw + rail)}Z`, PALETTE.steel, lw);

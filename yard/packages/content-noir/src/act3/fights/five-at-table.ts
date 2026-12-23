@@ -31,7 +31,7 @@ export const fiveAtTable: Fight = {
     id: CASE, name: "Five at Table", act: 3, tier: "normal", street: false,
     mech: says(`Three of these five are dead, and the dead do the same thing every turn. Spend any card on one to say so. Wrong costs ${INSULT} gold.`, "The dead repeat", { rule: { id: "seance", dead: 3, loud: raps.id, acts: [raps.id, kicks.id, stares.id, weeps.id], insult: INSULT } }),
     place: { plate: "bg/case/five_at_table", mirror: false, ways: [] },
-    opening: { who: { by: "enemy", enemy: five[1].id }, says: "Is there anybody here? Knock once if you are not." },
+    opening: null,
     people: [{ who: ZOFIA, at: { x: 0.08, lift: 0.05 } }],
     enemies: five.map((e) => slot(e.id)),
     waves: [],
@@ -45,11 +45,11 @@ export const fiveAtTable: Fight = {
   leads: [
     {
       def: { id: leadId("a3_69_five_at_table"), act: 3, kind: "pool", title: "Five at Table", lifespan: 4, cold: { cold: "vanish" }, target: { kind: "case", case: CASE }, reads: [] },
-      says: "I'm a fraud, darling, ask anybody. Last night I said is anybody there, and somebody was. Three of them.",
-      by: "bust/dot",
+      says: "I'm a fraud, darling, ask anybody. Last night I said is anybody there, and somebody was.",
+      by: "bust/madame_zofia",
       story: { channel: "phone", circles: ["street"] },
     },
   ],
   spot: { district: "flats", spot: [0.28, 0.14] },
-  story: { speaker: "bust/dot", knows: ["street"], cracked: ["She's refunding everybody. She says it's bad for business when it works."], passed: ["She says you hit a dead man and he took it personally."], hands: {} },
+  story: { speaker: "bust/madame_zofia", knows: ["street"], cracked: [], hands: {} },
 };

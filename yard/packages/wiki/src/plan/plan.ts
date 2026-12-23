@@ -71,8 +71,11 @@ export type Held = {
    * in its order, any one of them enough. A game that offers nothing he could not use any more. Absent: nothing need.
    */
   readonly atLast?: readonly (readonly StopId[])[];
-  /** Its weight once he has taken anything of a set (`RunPlan.sets`): a game that deals by what the deck can pay for. */
-  readonly leans?: { readonly once: string; readonly weight: number };
+  /**
+   * Its weight once he has taken anything of a set (`RunPlan.sets`): a game that deals by what the deck can pay for.
+   * `beside`: it has that weight as well once a thing of the set lies in the same offer.
+   */
+  readonly leans?: { readonly once: string; readonly weight: number; readonly beside?: true };
 };
 
 /** One thing drawn. Its rarity is rolled by `odds`, then one of that rarity by weight; with no `odds`, any of the pool. */
@@ -140,6 +143,11 @@ export type Stop = {
   readonly name: string;
   /** What it is, for its mark on the page and for the counts ("fights", "hard fights"). */
   readonly as: "fight" | "hard" | "boss" | "shop" | "event" | "rest" | "treasure" | "other";
+  /**
+   * The game's own mark of it, as its map draws it: the inside of an SVG 24 units square, in `currentColor`. The page
+   * draws the game's where every stop has one, and its own (`as`) where one has none, never some of each.
+   */
+  readonly sign?: string;
   /** What it pays or does besides its offers, a line each with the game's own numbers: "Pays 26 to 36 gold.", "Heals three tenths of your health, or improves one card." */
   readonly gives?: readonly string[];
   readonly offers?: readonly Offer[];
@@ -287,6 +295,8 @@ export function planFaults(plan: RunPlan): string[] {
   const stops = new Set(plan.stops.map((s) => s.id));
   const share = (n: number): boolean => Number.isFinite(n) && n >= 0 && n <= 1;
   if (things.size !== plan.things.length) out.push("two things have one id");
+  const bare = plan.stops.filter((s) => s.sign === undefined).map((s) => s.name);
+  if (bare.length > 0 && bare.length < plan.stops.length) out.push(`${bare.join(", ")}: no sign of the game's, which the other stops have, so the page draws its own for all`);
   for (const t of plan.things) {
     if (!kinds.has(t.kind)) out.push(`${t.id} is a ${t.kind}, which is none of the plan's kinds`);
     if (t.forms.length === 0) out.push(`${t.id} says nothing: it has no form`);

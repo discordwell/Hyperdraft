@@ -22,6 +22,7 @@ import { CARDS as POOL_CARDS } from "../content/pool/skeleton.ts";
 import { KIND_KEYS, STARTER, cardDefOf, kindId } from "../mechanics/cage/cards.ts";
 import { cagePort } from "../mechanics/cage/port.ts";
 import type { KindKey } from "../mechanics/cage/cards.ts";
+import { HARD_PUSH } from "../content/hard.ts";
 import { CAGE_TUNING } from "../mechanics/cage/tuning.ts";
 import { DARE_TUNING } from "../mechanics/dare/tuning.ts";
 import type { BeastTuning, ThingData, TrophyKey } from "../mechanics/types.ts";
@@ -180,14 +181,14 @@ describe("the probe pack", () => {
     const says = (k: (typeof BUILT_TROPHY_KEYS)[number]): string => moduleRelicText(game, game.content.relics[trophyId(k)]!)!;
     expect([says("biscuit"), says("bullhorn"), says("chalk"), says("ring_light"), says("pleaser"), says("spare_key"), says("padlock"), says("popper"), says("mixed_bag")]).toEqual([
       expect.stringContaining(`${CAGE_TUNING.tin} Hype`),
-      expect.stringContaining(`Loud ${CAGE_TUNING.bullhorn} more`),
-      expect.stringContaining(`${CAGE_TUNING.chalk} Fright for each head past the first`),
+      expect.stringContaining(`Loud +${CAGE_TUNING.bullhorn}`),
+      expect.stringContaining(`${CAGE_TUNING.chalk} for each head past the first`),
       expect.stringContaining(`Hype +${CAGE_TUNING.ringLight}`),
       expect.stringContaining(`Hype +${CAGE_TUNING.pleaser}`),
       expect.stringContaining(`${CAGE_TUNING.spareKey} health`),
       "Each door leaves standing half the bars it did not need.",
       "Every card of Loud 3 or more draws a card as it lands.",
-      "A cell pays its prize money once more for each class in it past the first.",
+      "A cell pays once more for each class in it past the first.",
     ]);
   });
 
@@ -292,7 +293,7 @@ describe("the probe pack", () => {
   it("states the chassis's fields off, the better face as tier 1, a played card kept out, Starstruck a quarter softer, and both modules' tunings", () => {
     const t = game.content.tuning as BeastTuning;
     expect([t.spendLimit, t.draw, t.topTier, t.starterTier, t.playedStaysOut, t.shakenBps]).toEqual([0, 5, 1, 0, true, 7500]);
-    expect(t.mech).toEqual({ cage: CAGE_TUNING, dare: DARE_TUNING });
+    expect(t.mech).toEqual({ cage: { ...CAGE_TUNING, hardPush: HARD_PUSH }, dare: DARE_TUNING });
     expect(t.runWorth).toBeUndefined();
   });
 

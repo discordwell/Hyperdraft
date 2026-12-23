@@ -1,10 +1,9 @@
-# Mothlight: the build of 23 December 2026, 02:30 (f371d472f), read by 03:00
+# Mothlight: the build of 23 December 2026 with the freer road (4eea5487d), read by 06:40
 
-- **Hard is about where it should be:** the test player that looks one turn ahead won 8 of 30 runs, so 14 to 44 in 100. From the same thirty starts it won 5 on the build before (98faf11e3); luck could explain the difference.
-- **Runs end by wearing down, not at one room.** All 22 lost runs ended in a fight they entered with 33 health or less. Eleven ended in Act 2 and eleven in Act 3, none in Act 1.
-- **The four rooms of Act 3 this page named are mended.** Together they ended 2 of the 21 runs that met them, where it was 10 of 27. Last Pier ended 0 of 9 (3 of 6 before), and Noon Hole takes 9 health (22).
-- **The hard fights of Act 2 now end the most:** 6 of the 35 met, where it was 2 of 36. West Window ended 3 of the 6 that met it, for 16 health in under three turns.
-- **The sixth hard fight of each act is sound.** Of the hard fights not met on the build before, none costs more than 16 health, and three ended a run each, all entered with 15 or less.
-- **The Block on the next foe is not felt by this player.** Ordinary fights last as long as before, and one in ten is still over on the first turn.
-- **What to look at first:** West Window, and what heals a run between the second and the eighth day of Act 2.
-- How: 30 runs on Hard, no deal, by one test player that sees only what a player sees. The three new deals, Regular and the player with a person's habits were not played on this build.
+- **A strong human should win about two runs in five on Hard.** Our strongest test player won 12 of 30 going boldly over the map, so 25 to 58 in 100; on the build before it won 10 of the same 30. The player with a person's habits won 3 of 30, as before.
+- **One thing broke a run and is mended.** With Whalebone, Anchor Light and an upgraded Spray, blocking an attack could fell the foe that had just struck, and the game stopped there. One run in 20 that held Whalebone met it. The mend is in the shared engine (bdfb4ce95) and reaches players with the next build.
+- **Act 3 is where runs end now:** 15 of the strong player's 18 lost runs and 15 of the other's 27. Its ordinary rooms take 12 of 64 health each and ended 20 of 137 meetings. Moon Pools (4 of 9) and Glass Shallows (4 of 12) are the worst, then Two Lights (3 of 7).
+- **The last bosses are the hardest fights, as they should be:** The Last Beacon takes 26 health and ended 3 of 9, The Light That Walks 28 and 1 of 7.
+- **The freer road is used, but the decks are hardly better.** The player with habits practises 2.3 times a run where it did 1.9, and ends with 4.4 better cards where it had 4.2.
+- **Candlemas is the room to fear in Act 2:** 17 to 27 health in three turns, and it ended 4 of 9 meetings. The build live since 06:22 has it 15 in 100 lighter.
+- **What to change first:** Moon Pools and Glass Shallows down a step. Nothing else needs it. (How: 60 runs on Hard from the same 30 starts, by players that see only what a player sees; single cards and Regular were not played on this build.)

@@ -48,7 +48,7 @@ import { FOOT, TAP } from "./phone/rect.tsx";
  * (screen.tip-every-control, T7 r5, 2026-12-12): the cover's NEW RUN and SETTINGS anchored none.
  */
 export const COVER_TIPS = {
-  newRun: { title: "New run", line: "Choose how hard, then start a run from the beginning." },
+  newRun: { title: "New run", line: "" },
   settings: SETTINGS_TIP,
   credits: CREDITS_TIP,
   videos: { title: "Past videos", line: "Your finished runs on this device: how each ended, and the plans he chalked." },
@@ -138,7 +138,7 @@ function HowHardCard(props: ViewProps<Shape> & { readonly paper: CSSProperties; 
             <PlayDisc words={{ title: "Start", line: `Begin the run on ${hard ? "Hard" : "Regular"}${signs ? ", with no sponsor" : ""}.` }} control="start" phone={phone} onClick={() => props.send(signs ? { kind: "newRun", difficulty, variant: store.withoutDeal(), again: true } : { kind: "newRun", difficulty, variant })}>
               START
             </PlayDisc>
-            <TipButton words={{ title: "Back", line: "Return to the title." }} data-control="back" onClick={() => props.send({ kind: "title" })}>
+            <TipButton words={{ title: "Back", line: "" }} data-control="back" onClick={() => props.send({ kind: "title" })}>
               BACK
             </TipButton>
           </div>

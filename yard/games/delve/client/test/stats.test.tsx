@@ -172,7 +172,7 @@ describe("the run panel's health, deck, lights and keepsakes (ADDENDUM 10 item 6
   });
 
   // A4 r4 fixer (2026-12-20; L102): with none carried the line said "A fight won can give you one." A plain fight gives
-  // none: a harder fight offers one (economy `eliteRelicOffer`), an Act 1 or 2 boss its own, the Trader sells three, and
+  // none: a harder fight pays one (economy `eliteRelicOffer`), an Act 1 or 2 boss its own, the Trader sells three, and
   // some events give one. Each source is read off the pack, and the line names it.
   it("says where a keepsake comes from while Wren carries none, each source the pack has", () => {
     const eco = game.content.economy;

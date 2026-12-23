@@ -24,8 +24,7 @@ A game with `audio: null` gets the shell's nine sounds and one track from these 
    (`client/test/words.test.tsx`, "the credits") also expects that `audio/table.ts` does not exist, and that line goes.
 5. `games/<id>/client/index.tsx`: `import { audio } from "./audio.ts";` and `audio,` for `audio: null`.
 
-Then `node tools/audio/build.ts --game <id>`, `node tools/audio/report.ts --game <id>`, and
-`pnpm yard check --check audio.heard --game <id>`. The built track and its download are git-ignored; commit neither.
+Then `node tools/audio/build.ts --game <id>` and `node tools/audio/report.ts --game <id>`, and play a fight with the sound on. The built track and its download are git-ignored; commit neither.
 
 - **Tracks taken:** Last Train `drunken-saloon`, Only Skating `passenger`, Mothlight `moil`. Pelagic: `shadows-gather`, a
   slow drone that pulses like something large breathing. Nearly all of it lies under 200 Hz, so a phone's speaker plays
@@ -35,4 +34,32 @@ Then `node tools/audio/build.ts --game <id>`, `node tools/audio/report.ts --game
   told only by a `pose`, a `stamp` or a `hold` is silent.
 - **Tried on Pelagic** (`6ba2c6e96` with the shared commit `c6f21fc5f` picked onto it): these lines typecheck, the report
   passes, and 40 acts play in Chromium and in WebKit with sound and track. Its client suite then fails in that one test.
-- **More than nine:** write a `GameAudio` of the game's own, or spread `sharedAudio(…)` and answer `event` and `beat` first.
+- **More than nine:** draw them as patches in `games/<id>/audio/patches.ts`, and hand them to both sides, as Last Train
+  does. The report: `sharedTable(import.meta.dirname, TRACK, PATCHES)`. The page: spread `sharedAudio(…)`, give
+  `sounds: soundsFrom({ ...SHARED_PATCHES, ...PATCHES })`, and answer `event` and `beat` first. A sound that depends on
+  more than its one event (the third of a run, 200 ms late, the music down under it) is a `sound` beat in the game's cue
+  table. `node games/last-train/audio/listen.ts --out <dir>` writes each sound and whole turns with the track as files.
+- **Behind its cue:** `after`, ms at Normal. At Fast, and once a press hurries the replay, it comes as much sooner as the
+  replay does, so a sound laid behind a blow stays with it.
+- **In step with a control of the game's own:** a control moves by the page's clock, which Fast does not hurry. Say
+  `real: true` beside the sound's `after`, and it goes by that clock too; so does one laid behind another sound, which
+  plays no quicker at Fast. Wait for it with a `hold` that is `real`, and start a drawing with it by the `after` of its
+  `scenery` beat. A control that moves once no cue is left to tell it (a lever falling home) is heard through `model`.
+
+## The mix, for every game
+
+Nothing is asked for; each line may be turned another way in `GameAudio.mix`.
+
+- **The beds give way to a blow:** up to 6 dB for a heavy one, 3 for a light one, back within a second (`giveWay`, dB; 0:
+  never). A sound that says its own `dip` is left to say it, and `dip: 0` asks for none.
+- **A sound does not pile up on itself.** Asked for again within 120 ms at the same pitch, it is 3 dB softer each time, to
+  9 dB; no more than six of one sound play over each other (`voices`), and the oldest dies away for the next.
+- **Nothing clips.** All that sounds together stays under `truePeak`, and a sound cut short fades in 50 ms.
+
+## The player's own hand
+
+`GameAudio.touch(what, on)` gives a sound for what the pointer, a finger or a key does on the page: `over` (the mouse comes
+to a thing that can be pressed), `press` (a control), `lift` (a card of the hand picked up), `back` (put back, or let go over
+nothing), `refused` (pressed and cannot be, or let go where it cannot go). `on` is a control by its action's key or its
+`data-control` name, or a card by its uid and `zone`. It is read off the page's own marks, so a hand of the game's own is
+heard as the shared one is. A page with the shared sounds hears a card lifted and put back.

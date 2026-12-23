@@ -25,19 +25,13 @@ rule("Cloudblazer", etb(_blazer))
 
 
 def _brago(c):
-    chosen = []
-    while True:
-        able = [o.id for o in mine(c.g, c.ctl) if not o.card.land and o.id not in chosen]
-        one = c.pick(able, "Leaves and returns", optional=True) if able else None
-        if one is None:
-            break
-        chosen.append(one)
-    held = [c.exile(i) for i in chosen]
+    held = [c.exile(i) for i in c.tg]
     for h in held:
         c.back(h)
 
 
-rule("Brago, King Eternal", connects(_brago))
+LEAVES = aim(lambda g, s, src, o: o.ctl == s and not o.card.land, "Leaves and returns", good=True, optional=True)
+rule("Brago, King Eternal", connects(_brago, *[LEAVES] * 30))      # "any number"
 # blue black: ninjas
 rule("Ingenious Infiltrator", Trigger("hits player", lambda g, me, e: e["combat"] and e["o"].ctl == me.ctl
                                       and named(e["o"], "Ninja"), draws(1)))
@@ -70,7 +64,9 @@ rule("Leafkin Avenger", acts=(
     Act("{7}{R}", lambda c: c.hurt(c.t(), seen(c.g, c.me).p if c.src else c.item.seen.card.p), specs=(PLAYER,), stops="end",
         label="Damage equal to its power")))
 rule("Bloodbraid Elf")
-rule("Rhythm of the Wild", makes="riot")
+rule("Ghor-Clan Rampager", acts=(
+    Act("{R}{G}", lambda c: c.pump(c.t(), 4, 4, "trample"), zone="hand", pay=discard_self, stops="blocks", label="Bloodrush: +4/+4 and trample",
+        specs=(aim(lambda g, s, src, o: o.id in g.att, "Target attacking creature", good=True),)),))
 # green white: everyone grows
 rule("Good-Fortune Unicorn", arrives(lambda g, me, o: o.ctl == me.ctl, lambda c: c.put(
     c.ev["id"] if on_bf(c.g, c.ev["id"], c.ev["o"].stamp) else None)))
@@ -120,16 +116,37 @@ def _electrolyze(c):
 rule("Electrolyze", stops=frozenset(ANYTIME.split()), modes=(
     Mode(_electrolyze, (ANY,), label="2 damage"), Mode(_electrolyze, (SPARK, SPARK), True, label="1 and 1")))
 # black green: the graveyard
-rule("Rhizome Lurcher", enters=lambda g, o, x: in_grave(g, o.ctl, _creature_card))
+def _feed(c):
+    put_card(c.g, (one := c.pick([i for i in c.g.hand[c.ctl] if c.g.obj[i].card.creature], "Discard a creature card")), "grave")
+    note(c.g, "discard", c.ctl, one)
 
 
-def _izoni(c):
-    c.gain(1)
-    c.draw(1)
+rule("Lotleth Troll", acts=(
+    Act("", lambda c: c.put(c.me if c.src else None), pay=_feed, stops="blocks", label="Discard a creature card: +1/+1 counter",
+        can=lambda g, me, seat: any(g.obj[i].card.creature for i in g.hand[seat])),
+    Act("{B}", regenerate, stops=TRICK, can=lambda g, me, seat: not me.regen, label="Regenerate")))
 
 
-rule("Izoni, Thousand-Eyed", etb(lambda c: c.token("Insect", in_grave(c.g, c.ctl, _creature_card))),
-     acts=(Act("{B}{G}", _izoni, pay=sac_another, can=has_another, stops=TRICK, label="Sacrifice another creature: draw a card"),))
+def _lich(g, o):
+    n = 2 + in_grave(g, o.ctl if o.zone == "bf" else o.owner, _creature_card)
+    return n, n
+
+
+def _swamp_and_forest(c):
+    for land in ("Swamp", "Forest"):
+        c.sacrifice(lambda o: land in o.card.subs, f"Sacrifice a {land}")
+
+
+def _return(c):
+    if c.g.obj[c.me].zone == "grave":
+        c.to_hand(c.me)
+
+
+rule("Jarad, Golgari Lich Lord", pt=_lich, acts=(
+    Act("{1}{B}{G}", lambda c: c.lose(max(0, c.data.p)), pay=sac_another, can=has_another, stops="end stack",
+        label="Sacrifice another creature: they lose life equal to its power"),
+    Act("", _return, zone="grave", pay=_swamp_and_forest, label="Sacrifice a Swamp and a Forest: back to your hand",
+        can=lambda g, me, seat: all(any(land in o.card.subs for o in mine(g, seat)) for land in ("Swamp", "Forest")))))
 
 
 # red white: all at once
@@ -169,12 +186,7 @@ rule("Figure of Destiny", acts=(
 rule("Shambleshark", stops=frozenset("attack blocks end".split()))
 
 
-def _fathom(c):
-    for _ in range(c.ev["n"]):
-        may_draw(c)
-
-
-rule("Fathom Mage", Trigger("counters", lambda g, me, e: e["id"] == me.id, _fathom))
+rule("Shardless Agent")
 rule("Zegana, Utopian Speaker", Trigger("enters", lambda g, me, e: e["id"] == me.id and any(
     o.plus and o.id != me.id for o in creatures(g, me.ctl)), draws(1)),
      acts=(Act("{4}{G}{U}", adapt(4), can=lambda g, me, seat: not me.plus, stops="end", label="Adapt 4"),),
@@ -193,13 +205,18 @@ rule("Reflector Mage", etb(_reflect, THEIRS))
 rule("Silver-Fur Master", makes="ninjutsu-1", stat=(team(1, 1, others=True, ok=lambda o: named(o, "Ninja") or named(o, "Rogue")),))
 
 
-def _blightning(c):
-    if c.t() is not None:
-        c.hurt(c.t(), 3)
-        c.discard(2, seat_of(c.t()))
+def _drink(c):
+    c.data = c.sacrifice(is_creature)
 
 
-rule("Blightning", **spell(_blightning, PLAYER))
+def _harden(c):
+    c.pump(c.me if c.src else None, 0, 0, "indestructible")
+    if named(c.data, "Human"):
+        c.put(c.me if c.src else None)
+
+
+rule("Falkenrath Aristocrat", acts=(Act("", _harden, pay=_drink, can=has_creature, stops=TRICK,
+                                        label="Sacrifice a creature: indestructible"),))
 
 
 def _ambush(c):
@@ -224,14 +241,17 @@ rule("Putrefy", **spell(lambda c: c.destroy(c.t(), regenerate=False), aim(
     lambda g, s, src, o: is_creature(o) or "Artifact" in o.card.types, "Target artifact or creature"), stops=ANYTIME))
 
 
-def _spores(c):
-    c.mill(3)
-    lands = [i for i in c.g.grave[c.ctl] if c.g.obj[i].card.land]
-    one = c.pick(lands, "A land goes on top of your library", optional=True) if lands else None
-    if one is not None:
-        put_card(c.g, one, "lib")
+rule("Dreg Mangler")
+def _safe(c):
+    for o in mine(c.g, c.ctl):
+        if is_creature(o):
+            c.pump(o.id, 0, 0, "indestructible")
+        else:
+            o.ekw += ("indestructible",)
 
 
-rule("Glowspore Shaman", etb(_spores))
-rule("Skyknight Legionnaire")
+rule("Boros Charm", stops=frozenset(ANYTIME.split()), modes=(
+    Mode(lambda c: c.hurt(c.t(), 4), (PLAYER,), label="4 damage"),
+    Mode(_safe, label="Yours are indestructible"),
+    Mode(lambda c: c.pump(c.t(), 0, 0, "double strike"), (GOOD,), label="Double strike")))
 rule("Master Biomancer", makes="strong young")
