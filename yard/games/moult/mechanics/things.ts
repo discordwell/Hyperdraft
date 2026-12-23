@@ -3,7 +3,7 @@
 // `ThingDoes`, and content/relics.ts and content/potions.ts are written in both. What is carried from fight to fight
 // (the shell she walked out in, trophies, the shop's jars) is kept in the run's state beside the events she has met.
 
-import type { CardFace, CardUid, Effect, EffectCtx, EncSim, EnemyUid, FavorId, Game, HubActs, HubOffer, Json, Mechanic, Op, RelicId, RunState, Seed, Sim, StaticMod, StopId, UnitRef } from "../../../packages/core/src/index.ts";
+import type { CardFace, CardUid, Effect, EffectCtx, EncSim, EnemyUid, FavorId, Game, HubActs, HubOffer, Json, MapStop, Mechanic, Op, RelicId, RunState, Seed, Sim, StaticMod, StopId, UnitRef } from "../../../packages/core/src/index.ts";
 import {
   RACK, activeTriggers, addBlock, applyStatus, cardDef, changeStacks, caseDef, deckCards, defOf, drawFrom, economyValue, faceOf, favorsOf, gainFavor, gainGold, isFavor, loseBlock, lowerMostHealth, modulesOf, playCost, pushEffect, raiseTier, relicId, relicPool, rngKeys, rollFenceStock, rollRelics, seed, staticsOf, stopAt, toHandOrDiscard,
 } from "../../../packages/core/src/index.ts";
@@ -45,6 +45,8 @@ export type ThingRule =
   | "trap"
   /** She gains no Shell for the rest of a turn in which she moulted (Camp Bed). */
   | "bed"
+  /** Where no road leads her to a stop, going there costs n health (Climbing Irons). */
+  | "climb"
   /** She draws n cards fewer each turn (Long Belt). */
   | "fewer"
   /** Shell she would gain is the next hit on her missing (Axle Grease). */
@@ -190,6 +192,10 @@ export function promised(game: Game, run: Pick<RunState, "relics">, kind: string
   const pays = [...(/^[\d to]+ gold/.exec(says) ?? []), ...(kind === "hard" ? ["three relics"] : [])];
   return pays.length === 0 ? "Pays nothing." : `Pays ${pays.join(" and ")}, but no card.`;
 }
+
+/** What going to this stop next costs her in health: the climb, where no road leads there from the stop she stands on. The map shows it before she goes. */
+export const climb = (game: Game, run: RunState, to: Pick<MapStop, "id">): number => climbed(held(game, run, "climb"), run.map === undefined ? null : stopAt(run.map), to);
+const climbed = (n: number, from: MapStop | null | undefined, to: Pick<MapStop, "id">): number => (from == null || from.to.includes(to.id) ? 0 : n);
 
 /** How many cards a rest upgrades for her with these relics on. */
 export const upgradesAtRest = (game: Game, run: Pick<RunState, "relics">): number => (held(game, run, "awake") > 0 ? 0 : economyValue(game, run as RunState, "studyUpgrades"));
@@ -405,6 +411,15 @@ export function withThings(inner: Mechanic, wears: { readonly start: RelicId; re
         if (!run.relics.includes(wears.start)) run.relics = [wears.start, ...run.relics];
         return inner.run?.init(game, run) ?? { met: [] };
       },
+      setsOut: (sim, r, to) => {
+        const { run } = sim.state, { stops, taken } = run.map!;
+        const n = climbed(held(sim.game, run, "climb"), stops.find((s) => s.id === taken.at(-2)), to);
+        if (n > 0) {
+          run.hp -= n;
+          sim.log.emit({ e: "hp", unit: PLAYER, delta: -n, after: run.hp, cause: "damage" });
+        }
+        return inner.run?.setsOut?.(sim, r, to) ?? r;
+      },
       settle: (sim, r, after) => {
         const paid = after === "pass" ? held(sim.game, sim.state.run, "ticket") : 0;
         if (paid > 0) gainGold(sim, paid);
@@ -551,6 +566,8 @@ export function withThings(inner: Mechanic, wears: { readonly start: RelicId; re
       trapped(es, at);
       return answer;
     },
+    // Nobody climbs with the last of her health.
+    economy: (game, run, field) => (inner.economy?.(game, run, field) ?? 0) - (field === "anyStop" && held(game, run, "climb") >= run.hp ? 1 : 0),
     foes: {
       ...inner.foes,
       acted(es, s, foe) {

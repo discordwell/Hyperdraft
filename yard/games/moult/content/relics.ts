@@ -58,7 +58,8 @@ export const relics: readonly RelicDef[] = [
   relic("grindstone", "Knife-grinder's Wheel", "uncommon", "When you upgrade at a rest, upgrade 2 cards.", [change("studyUpgrades", { delta: 1 })], { emptiedBy: ["bolt"] }),
   relic("cord", "Trophy Cord", "uncommon", "For each hard fight you win from now on, your first moult in a fight gives 2 more Might.", [thing("trophy", 2), on("moulted", [thingDoes("trophies")])], { emptiedBy: ["grease"] }),
   relic("gaff", "Gaff", "uncommon", "Your first attack each fight costs nothing. Attacks that cost nothing deal 4 more damage.", [thing("gaff", 4)]),
-  relic("irons", "Climbing Irons", "uncommon", "On the road you can go to any stop in the next row.", [change("anyStop", { set: 1 })]),
+  // The lead's words (2026-12-23).
+  relic("irons", "Climbing Irons", "uncommon", "On the road you can go to any stop in the next row. Where no road leads you there, the climb costs 5 health.", [change("anyStop", { delta: 1 }), thing("climb", 5)]),
 
   // ---- the shop's own --------------------------------------------------------------------------------------------------
   relic("ticket", "Weighbridge Ticket", "fence", "When you take none of the cards after a fight, gain 15 gold.", [thing("ticket", 15)], { emptiedBy: ["contract"] }),

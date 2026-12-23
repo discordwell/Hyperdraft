@@ -2,7 +2,9 @@
 // its end with each of them and with none, on the same seed.
 //
 //   node games/moult/players/prizes.ts play --act 1 --seeds 1-8 --things none,key,trap --minutes 8 > prizes.jsonl
-//   node games/moult/players/prizes.ts read prizes.jsonl more.jsonl
+//   node games/moult/players/prizes.ts read prizes.jsonl more.jsonl [--table] [--as try_rasp=rasp,...]    `--as`: how it
+//                                                          stands if what was tried took the place of what is there
+//   ... --things bed+shoehorn                              the two together, the first of them from the boss
 //   node games/moult/players/prizes.ts save --act 1 --seeds 1-40 > at.jsonl      the runs as they stand at that choice,
 //   node games/moult/players/prizes.ts play --from at.jsonl --things ...         and on from there without playing them again
 
@@ -67,13 +69,14 @@ function* prizes({ seed: n, at }: Kept, things: readonly string[]): Generator<Li
   for (const thing of things) {
     const mine = structuredClone(at);
     // None: the Horn is taken and laid down again before anything reads it.
-    const takes = relicId(thing === "none" ? "horn" : thing);
+    const [first, ...others] = thing.split("+") as [string, ...string[]], takes = relicId(first === "none" ? "horn" : first);
     (choosing(mine.screen)!.queue[0] as unknown as { options: unknown[] }).options = [takes];
     const base = { seed: n, thing, way, offered };
     try {
       const done = step(game, mine, { t: "takeRelic", relic: takes });
       if (!done.ok) throw new Error("the relic is refused");
-      if (thing === "none") done.state.run.relics = done.state.run.relics.filter((r) => r !== takes);
+      if (first === "none") done.state.run.relics = done.state.run.relics.filter((r) => r !== takes);
+      done.state.run.relics.push(...others.map((r) => relicId(r)).filter((r) => !done.state.run.relics.includes(r)));
       const end = on(done.state, make(), rand(n * 7919 + 1), () => false);
       yield { ...base, won: end.screen.screen === "over" && end.screen.result === "won", act: end.run.act, row: end.run.day, hp: end.run.hp };
     } catch (e) { yield { ...base, won: false, act: 0, row: 0, hp: 0, broke: String((e as Error).stack).slice(0, 600) }; }
@@ -102,7 +105,9 @@ if (mode === "play" || mode === "save") {
     }
   }
 } else {
-  const lines = argv.filter((a) => a.endsWith(".jsonl")).flatMap((f) => readFileSync(f, "utf8").split("\n").flatMap((l) => { try { return [JSON.parse(l) as Line]; } catch { return []; } }));
+  const read = argv.filter((a) => a.endsWith(".jsonl")).flatMap((f) => readFileSync(f, "utf8").split("\n").flatMap((l) => { try { return [JSON.parse(l) as Line]; } catch { return []; } }));
+  const as = new Map(flag("as", "").split(",").filter(Boolean).map((x) => x.split("=") as [string, string])), gone = new Set(as.values());
+  const lines = read.flatMap((l) => (gone.has(l.thing) ? [] : [{ ...l, thing: as.get(l.thing) ?? l.thing }]));
   const none = new Map(lines.filter((l) => l.thing === "none").map((l) => [l.seed, l]));
   const pct = (ls: readonly Line[], f: (l: Line) => boolean): string => (ls.length === 0 ? "-" : `${Math.round((100 * ls.filter(f).length) / ls.length)}`);
   // How far a run came, a won one furthest: a finer measure than won or lost.
