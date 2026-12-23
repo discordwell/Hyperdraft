@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type RefObject } from 'react';
+import { say } from '../../audio';
 import type { BoardProps } from '../../module';
 import { MoveButton, usePlay } from '../../kit';
 import { usePaintings } from './ahead';
@@ -11,7 +12,7 @@ import { Near } from './Near';
 import { site, type Site } from './plan';
 import { Reveal, Spread, greatPower } from './Reveal';
 import { Says } from './Says';
-import { placeNumber, type Run, type Scp } from './types';
+import { known, placeNumber, type Run, type Scp } from './types';
 import { useLeaving } from './useLeaving';
 import type { Shown } from './words';
 
@@ -50,6 +51,22 @@ function Asks() {
   return null;
 }
 
+/** What comes down on the board is heard for what it is: iron before a cell, cloth drawn over it, somebody in the water. */
+function useLandings(own: RefObject<HTMLElement | null>, board: Scp) {
+  const now = useRef(board);
+  now.current = board;
+  useEffect(() => {
+    const el = own.current;
+    const lands = ({ detail: { id, x } }: HTMLElementEventMap['t-lands']) => {
+      const card = now.current.cards[id], cell = now.current.cells.some((c) => c.card === id);
+      const voice = cell ? 'curtain' : !known(card) ? null : card.kind === 'door' ? 'door-set' : card.kind === 'crew' ? 'splash' : null;
+      if (voice) say(voice, { pan: (x / window.innerWidth - 0.5) * 0.8 });
+    };
+    el?.addEventListener('t-lands', lands);
+    return () => el?.removeEventListener('t-lands', lands);
+  }, [own]);
+}
+
 export function Table({ board, table }: BoardProps<Scp>) {
   const [own, s] = useSite();
   const [flame, setFlame] = useState<{ x: number; y: number } | null>(null);
@@ -70,6 +87,7 @@ export function Table({ board, table }: BoardProps<Scp>) {
     const p = placeNumber(run.place), r = s.phone ? s.house.halls[p] : s.house.shafts[p];
     return { transformOrigin: `${s.x + ((r[0] + r[2]) / 2) * s.u}px ${s.y + ((r[1] + r[3]) / 2) * s.u}px` };
   }, [run, s]);
+  useLandings(own, board);
   const onFlame = useCallback((at: { x: number; y: number } | null) => setFlame(at), []);
   const inside = scene.shown !== null && !scene.gone;
   return (
