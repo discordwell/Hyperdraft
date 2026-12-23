@@ -15,6 +15,7 @@ import type { MothObs, Shape } from "../engine.tsx";
 import { FELT_MS, comersWith, fallBy, felledByBlow } from "../fell.ts";
 import { BEACON, say } from "../skin/light.ts";
 import { HEAVY, HUSHED, HUSH_MS, TORN_MS } from "../skin/quake.ts";
+import { HURT } from "../skin/tells.ts";
 import { enemyId, marksOf, weightOf } from "../table.tsx";
 import { comesIn, risesIn } from "../rises.tsx";
 import { climb, struck } from "./light.ts";
@@ -45,9 +46,6 @@ const foeOf = (uid: number, at: At): string | null => [at.obs, at.before].flatMa
 
 /** How much of your health `n` is. */
 const share = (n: number, at: At): number => n / Math.max(1, (at.obs ?? at.before)?.run.maxHp ?? 1);
-/** Under this share of it the heart is heard. */
-const LOW = 0.25;
-
 /** How many cards the turn has played, this one with them. */
 const playNumber = (at: At): number => (fightOf(at.before) === null ? 0 : wickOf(fightOf(at.before)!)?.played ?? 0);
 /** How far a card's rise is over the first of the turn, in semitones: on the notes the climb is of (light.ts). The fifth is an octave up. */
@@ -116,10 +114,10 @@ function hurt(e: Event<"hit">, at: At): Ask[] {
   return e.absorbed > 0 ? [{ sound: "hurt.torn", rate: semitones(-Math.min(4, e.absorbed / 6)) }, { ...felt, after: TORN_MS }] : [felt];
 }
 
-/** Your health going under a quarter, or going down further from there. */
+/** Your health going under a third, where the heart begins to be heard (hurt.ts), or going down further from there. */
 function low(e: Event<"hp">, at: At): Ask[] {
-  if (e.unit.unit !== "player" || e.delta >= 0 || e.after <= 0 || share(e.after, at) >= LOW) return [];
-  return [{ sound: "hurt.low", after: 600, gain: share(e.after - e.delta, at) >= LOW ? 0 : -6 }];
+  if (e.unit.unit !== "player" || e.delta >= 0 || e.after <= 0 || share(e.after, at) >= HURT) return [];
+  return [{ sound: "hurt.low", after: 600, gain: share(e.after - e.delta, at) >= HURT ? 0 : -6 }];
 }
 
 /** Foe `def` heard: `rate` over its own, `gain` under a blow. */
