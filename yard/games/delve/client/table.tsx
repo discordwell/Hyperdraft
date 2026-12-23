@@ -29,7 +29,7 @@ import type { Grows } from "../mechanics/course/words.ts";
 import { raisesFrom } from "../mechanics/course/forge.ts";
 import { KEEP, faceTiers, keptData } from "../mechanics/course/keepsakes.ts";
 import { COURSE_TUNING, courseTuning } from "../mechanics/course/tuning.ts";
-import { driveTimes, foldGives, goesBeside, perCount, temperTiers, toppleHits } from "../mechanics/course/standing.ts";
+import { driveTimes, foldGives, goesBeside, perCount, temperStep, toppleHits } from "../mechanics/course/standing.ts";
 import { digAt, idleAt, magnitudeAt, settled, sizeAt, stepsAt } from "../mechanics/course/tiers.ts";
 import { kindNamed } from "../mechanics/course/who.ts";
 import { NOISE } from "../mechanics/types.ts";
@@ -52,7 +52,7 @@ import { HERO, KEY, foeFigure, isBlow, toldFigure } from "./shape.tsx";
 import type { Counted, Struck } from "../mechanics/course/forecast.ts";
 import type { BossKey, BossSeen, CourseScene } from "./plan.ts";
 import { BELOW } from "./plan.ts";
-import { chipsApart, phoneFightLayout } from "./phone/fight.tsx";
+import { TOLD_LINE_H, chipsApart, phoneFightLayout } from "./phone/fight.tsx";
 
 // ---- the views a page reads ---------------------------------------------------------------------------------------
 
@@ -207,16 +207,16 @@ const EXIT_SLIDE = 30;
 /** How far in from the one before it each later figure waiting past the light stands, as a share of a figure's width. */
 const TOLD_STEP = 0.5;
 /**
- * The height of a waiting figure's chip (fight.tsx `Told`, at 0.8) with its name under it when Names is on: each later
- * one stands this and a gap higher.
+ * The height of a waiting figure's chip (fight.tsx `Told`, at 0.8) with its name under it when Names is on, or a line over
+ * it when it is off: each later one stands this and a gap higher.
  */
 export const TOLD_CHIP_H = 26 * 0.8 + 14;
 
 /**
  * How wide each figure stands for its height (art.tsx `figureAspect`): the foes left to right, then the arrivals told;
- * and which foes are an elite or a boss (`heavy`), that may fill their place.
+ * and which foes are an elite or a boss (`heavy`), that may fill their place. `lined`: an arrival has its name or its count of turns over its chip.
  */
-export type FigureShapes = { readonly foes?: readonly number[]; readonly told?: readonly number[]; readonly heavy?: readonly boolean[]; readonly tall?: readonly (number | undefined)[] };
+export type FigureShapes = { readonly foes?: readonly number[]; readonly told?: readonly number[]; readonly heavy?: readonly boolean[]; readonly tall?: readonly (number | undefined)[]; readonly lined?: boolean };
 
 /** The room a foe's intent takes over its head, from its figure's top to the run bar: the chips and their gap. */
 const INTENT_ROOM = 50;
@@ -399,7 +399,7 @@ export function fightLayout(box: Pick<DesignBox, "size" | "form">, foes: readonl
     const height = Math.round(Math.min(foeH * 0.7, toldW / Math.max(0.1, shapes.told?.[i] ?? 1)));
     return place(toldFigure(i), rim.x + inner - toldW / 2 - i * toldW * TOLD_STEP, height, rimW);
   });
-  const chipsY = chipsApart(waiting.map((p) => p.intent.y), TOLD_CHIP_H + 4);
+  const chipsY = chipsApart(waiting.map((p) => p.intent.y), TOLD_CHIP_H + 4 + (shapes.lined === true && names ? TOLD_LINE_H : 0));
   // The band: the draw pile at the left, the hand, the discard and used-up piles and UNDO at the right. The hand stands
   // HAND_GAP from each pile, so a hand of ten at 1024 by 768 lays its cards side by side at 80 px (T7 r4 fixer).
   const pile = (x: number, y: number): Rect => ({ x, y, w: PILE_W, h: 30 });
@@ -788,7 +788,7 @@ export function layoutOfModel(m: Pick<Model, "obs" | "shown" | "view"> & { reado
   // their plates, statuses and intents blinking out, before the replay came to the tell.
   const told = (noiseOf(o)?.told.length ?? 0) + (o === null || enc === null ? 0 : wavesComing(o.inner, enc).length);
   const ahead = Math.max(0, told - (rosterOf(m).length - (enc?.enemies.length ?? 0) - late.size));
-  const shapes: FigureShapes = { foes: foes.map((e) => figureAspect(look.figureArt(e.enemy))), told: waiting.map((t) => figureAspect(look.figureArt(t.enemy))), heavy: foes.map((e) => weightOf(e.enemy) !== "medium"), tall: foes.map((e) => tallOf(e.enemy)) };
+  const shapes: FigureShapes = { foes: foes.map((e) => figureAspect(look.figureArt(e.enemy))), told: waiting.map((t) => figureAspect(look.figureArt(t.enemy))), heavy: foes.map((e) => weightOf(e.enemy) !== "medium"), tall: foes.map((e) => tallOf(e.enemy)), lined: waiting.some((t) => t.from !== "cleared") };
   const group = foes.length + ahead;
   const pack = o === null || enc === null ? 0 : Math.max(packOf(o, enc), group);
   const l = fightLayout(box, foes.map((e) => e.uid), waiting.length, courseOf(o)?.len ?? 4, courseCap(o), shapes, pack, group, m.shell?.settings?.labels === true);
@@ -1630,8 +1630,9 @@ export function opLine(raw: CourseOp, tier: number, t: CourseTuning, counted?: n
     case "muffle":
       return `${g("noise")}0 ${REACH[op.at]}`;
     case "topple":
-      // Its hits, each for the health of the walls it throws, for one, two and three of them.
-      return `←${g("wall")}${g("hit")}×${steps([1, 2, 3].map((k) => toppleHits(op, t, k, own)))}${g("wall")}`;
+      // What it hits for in all, in healths of a wall, for one, two and three alike: each hits for all of them, so two are
+      // four (2026-12-23: the face said only how many hit, and no player took it in 41 offers).
+      return `←${g("wall")}${g("hit")}×${steps([1, 2, 3].map((k) => k * toppleHits(op, t, k, own)))}${g("wall")}`;
     case "stone":
       return `${g("stone")}${WHO[op.who]} ${g("hit")}${n(op.size)}`;
     case "light":
@@ -1639,8 +1640,11 @@ export function opLine(raw: CourseOp, tier: number, t: CourseTuning, counted?: n
       return `${g("lit")}${(op.n ?? 1) === 1 ? "" : `×${op.n}`}${op.fallen === true ? " +1 a fall" : ""}`;
     case "edgeTier":
       // The tiers it lifts each edge to its right, for one, two and three edges it counts laid there.
-      if (op.at === "next") return `${g("tier")}+${temperTiers(t, 1, false)}${g("edge")} ${REACH.next}`;
-      return `${g("tier")}+${steps([1, 2, 3].map((k) => temperTiers(t, k, false)))}${g("edge")}`;
+      // Laid, the tiers it lifts them by this Work (its `Scale`). 2026-12-23 (`temperGrows`): one, and then its step for each edge a Work.
+      if (counted !== undefined) return `${g("tier")}+${counted}${g("edge")}${op.at === "next" ? ` ${REACH.next}` : ""}`;
+      if (t.temperGrows) return `${g("tier")}+${t.temperFirst}${THEN}then +${temperStep(t, 1)}${g("edge")}${op.at === "next" ? ` ${REACH.next}` : ""}`;
+      if (op.at === "next") return `${g("tier")}+${temperStep(t, 1)}${g("edge")} ${REACH.next}`;
+      return `${g("tier")}+${steps([1, 2, 3].map((k) => temperStep(t, k)))}${g("edge")}`;
     case "foldMend": {
       // Laid, what a card next to a wall gives it by the walls it counts this Work. Regression (a fresh player, 2026-12-22):
       // a laid Fold still said its three numbers, too small to read, over the chip that counts the walls.
@@ -1716,8 +1720,8 @@ function runs(each: readonly string[]): string[] {
 /** The ops whose whole work is Guard as they fire: a laid card shows the Guard they give in one number. */
 const GIVES_GUARD: ReadonlySet<CourseOp["op"]> = new Set<CourseOp["op"]>(["guard", "guardPer", "guardRise", "guardIfDigs"]);
 
-/** What a laid card reads of each count in the Work as laid (`CourseTurn.counted`), how many hits Drive Home makes and how many of its size the Fold gives (their `Scale`s). */
-export type LaidCounts = Counted & { readonly times?: number; readonly gives?: number };
+/** What a laid card reads of each count in the Work as laid (`CourseTurn.counted`), how many hits Drive Home makes, how many of its size the Fold gives and by how many tiers Temper lifts (their `Scale`s). */
+export type LaidCounts = Counted & { readonly times?: number; readonly gives?: number; readonly lifts?: number };
 
 /**
  * The hits a wall deals in the Work as laid, in words: under a Fold a wall hits for a card laid to its right, and no word of
@@ -1893,7 +1897,7 @@ export function faceLine(data: CourseCardData | null, tier: number, width: numbe
   const lifts = (at: Where): number[] => data.ops.flatMap((op) => (counted === undefined || !("at" in op) || op.at !== at || idleAt(op, own) ? [] : op.op === "tier" ? [stepsAt(op.n, own)] : op.op === "tierPer" ? [tierPerTiers(settled(op, own), counted[op.count] ?? 0)] : []));
   const lifted = new Set<Where>();
   for (const op of data.ops) {
-    const read = op.op === "hitStanding" ? counted?.times : op.op === "foldMend" ? counted?.gives : "count" in op ? counted?.[op.count] : undefined;
+    const read = op.op === "hitStanding" ? counted?.times : op.op === "foldMend" ? counted?.gives : op.op === "edgeTier" ? counted?.lifts : "count" in op ? counted?.[op.count] : undefined;
     const line = countedRise(opLine(withRise(op, rise), tier, t, read, own), op, rise);
     if (line === "") continue;
     const kind = kindNamed(op);
@@ -2152,7 +2156,7 @@ export function faceOf(c: CardFaceView, uid: number, o: Observation, width?: num
   const why = firesAt !== undefined && firesAt > base + kept ? `This Work raises it to ${tierName(tier)}.` : [...(back > 0 ? [`It came back ${higher(back)}`] : []), ...(kept > 0 ? [`It fires ${higher(kept)}`] : []), ...(lift > 0 ? [liftWords(lift)] : [])].join(" ");
   const says = [...(why === "" ? [] : [why]), text ?? c.text].join(" ");
   // A3 r1 B2: Drive Home's face reads its hits (each of its size), so its count is how many it makes.
-  const read = scale?.op === "hitStanding" ? { ...counted, times: scale.times } : scale?.op === "foldMend" ? { ...counted, gives: scale.counts ? scale.gives : 0 } : counted;
+  const read = scale?.op === "hitStanding" ? { ...counted, times: scale.times } : scale?.op === "foldMend" ? { ...counted, gives: scale.counts ? scale.gives : 0 } : scale?.op === "edgeTier" ? { ...counted, lifts: scale.counts ? scale.tiers : 0 } : counted;
   return {
     // Not drawn as upgraded: every card has a tier (the starter's is slate), and the face says it by its tier mark.
     // Its pack id and its own tier: the page it opens (`c:<id>`) and the upgrades a right-click shows (client/wiki.tsx).
@@ -2387,9 +2391,9 @@ export function scaleWords(name: string, s: Scale, size: number, bar = ""): Said
       // A3 r3 (2026-12-18; LN426): the line follows the pool's rule. Temper keeps its block and reads the row to its
       // right (rule course.temper-row). A4 r2 (LN456): it counts the edges there, as the game's own sentence says.
       if (!s.counts) return { title, line: "Two of these don't add up: only one counts, so this one raises nothing." };
-      if (s.next === true) return { title, line: `${s.count === 0 ? "The next card is no edge it counts, so it raises nothing." : `The next card is an edge${s.count === 1 ? "" : ` and counts as ${s.count}`}, so it fires ${s.tiers} tiers higher.`} ${bar}`.trimEnd() };
+      if (s.next === true) return { title, line: `${s.count === 0 ? "The next card is no edge it counts, so it raises nothing." : `The next card is an edge${s.count === 1 ? "" : ` and counts as ${s.count}`}, so it fires ${s.tiers === 1 ? "a tier" : `${s.tiers} tiers`} higher.`} ${bar}`.trimEnd() };
       if (s.count === 0 || s.tiers === 0) return { title, line: `${s.count === 0 ? "No edge it counts is laid to its right" : "Not enough edges are laid to its right in the Work it is laid"}, so it raises nothing. ${bar}`.trimEnd() };
-      return { title, line: `${s.count === 1 ? "One edge is laid" : `${s.count} edges are laid`} to its right, so each edge laid there fires ${s.tiers} tiers higher. ${bar}`.trimEnd() };
+      return { title, line: `${s.count === 1 ? "One edge is laid" : `${s.count} edges are laid`} to its right, so each edge laid there fires ${s.tiers === 1 ? "a tier" : `${s.tiers} tiers`} higher. ${bar}`.trimEnd() };
     }
   }
 }

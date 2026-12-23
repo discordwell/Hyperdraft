@@ -135,7 +135,7 @@ export function garden(w: number, h: number) {
 }
 
 // The sky a while after sunrise: the night's blue still overhead, the day's under it, and pale down at the hills.
-function morning(r: Raster) {
+export function morning(r: Raster) {
   const part = (ink: string, k: number) => parseInt(ink.slice(k,k+2),16);
   const between = (a: string, b: string, t: number) => "#"+[1,3,5].map(k => Math.round(part(a,k)+(part(b,k)-part(a,k))*t).toString(16).padStart(2,"0")).join("");
   const stops = [GROUND.fell.sky,RUN.sky,RUN.skyLow,I.moon], bands = 12, foot = Math.round(r.h*.56), high = (r.h-foot)/bands;

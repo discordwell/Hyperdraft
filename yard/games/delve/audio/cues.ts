@@ -18,7 +18,7 @@ import type { BedId } from "./beds.ts";
 /** Every sound the game plays, each a synthesized patch (patches.ts). `ui.` sounds are on the interface's bus. */
 export const SOUNDS = [
   // Cards
-  "card.over", "card.lift", "card.home", "card.take", "card.laid", "card.draw", "card.discard", "card.shuffle", "card.gain", "card.remove", "card.spent",
+  "card.over", "card.lift", "card.home", "card.pass", "card.take", "card.laid", "card.draw", "card.discard", "card.shuffle", "card.gain", "card.remove", "card.spent",
   // The course: what the player lays and lifts, and what a Work does block by block
   "row.lay", "row.lift", "fire.wood", "fire.stone", "fire.metal",
   "course.built", "course.dug", "course.quiet", "course.loosed", "course.rang", "course.walled", "course.flat", "course.broke", "course.stood",
@@ -41,6 +41,8 @@ export const SOUNDS = [
   "stall.lift", "stall.slot", "stall.coin", "stall.mill",
   // Going on (2026-12-23): her steps over the map, into a place and back to the map
   "walk.step", "page.in", "page.out",
+  // A night at the bunk, asked for by its own beats (client/nights.ts)
+  "night.bed", "night.lamp", "night.burn",
   // The interface
   "ui.full", "ui.press",
 ] as const;
@@ -62,7 +64,8 @@ export const CUES: { readonly [K in GameEvent["e"]]: CueOf } = {
   cardMoved: "picked",
   shuffled: ["card.shuffle"],
   cardGained: ["card.gain"],
-  cardRemoved: ["card.remove"],
+  // Asked for by its beat: a card taken out is torn (client/beats.tsx), one given to the bunk's fire burns (client/nights.ts).
+  cardRemoved: "silent",
   // The forge raises a card a tier: the one card upgrade the game has.
   cardUpgraded: ["forge.raise"],
   handFull: ["ui.full"],
