@@ -73,13 +73,13 @@ function over(k, { as = k, more = "" } = {}) {
   const old = OLD.get(as);
   if (old === undefined) throw new Error(`no such picture: ${as}`);
   const kind = kindOf(k), soft = isSoft(k) || k === "hero/out" || old.prompt.includes(PALE), she = sheIn(as), loy = loyIn(k);
-  // hero/out has both of her: the finished shell and the unfinished woman.
   const card = k.startsWith("card/"), piece = k === "card/grit_in" || old.prompt.includes("The woman herself is not in the picture");
+  // hero/out has both of her: the finished shell and the unfinished woman.
   const face = !she ? "" : piece ? "Every blue thing in the picture is a piece of that woman's shell, ultramarine with ochre edges, as on her own sheet. The woman herself is not in the picture: no face, no figure." : card ? `If her face is to be seen at all, it is the one on the model sheet and no other. ${FACE.split(": ")[1].replace(/^./, (c) => `She is ${c}`)}` : FACE;
   const who = [face, she && !isSoft(k) && !soft && !card ? SHELL : "", card && she && !piece && !soft ? "Whatever is seen of her shell is ultramarine with ochre edges, the great claw on her right arm, the small slender one on her left." : "", soft ? BARE : "", loy ? LOYS : ""].join(" ");
   const again = painted.has(as);
   const model = again ? [`../in/${as}.png`] : (old.refs ?? []).map((r) => r.replace("../in/", "../book/").replace("hero/soft-a", "hero/soft"));
-  const sheets = [...(she ? ["../book/hero/head.png", ...(k === "hero/idle" || soft ? [] : ["../book/hero/idle.png"])] : []), ...(loy && !k.startsWith("person/") ? ["../book/person/loy-head.png"] : [])].filter((r) => !model.includes(r));
+  const sheets = [...(she ? [...(piece ? [] : ["../book/hero/head.png"]), ...(k === "hero/idle" || soft ? [] : ["../book/hero/idle.png"])] : []), ...(loy && !k.startsWith("person/") ? ["../book/person/loy-head.png"] : [])].filter((r) => !model.includes(r));
   const refs = [...new Set([...model, ...sheets, SAMPLE])];
   const what = again ? (isSoft(k) ? "" : k === "hero/out" ? OUT : matter(old.prompt)) : old.prompt.replace(PALE, "").replace(BEAST, BEAST).replace(said(PLATE), "Every beast in it is the real animal, very large, with no human expression.").replace(CUT, "").replace(END, "");
   const lead = /^ground\//.test(k) ? "The FIRST reference picture shows the place that is meant, in another manner and another format: make it again from the beginning, the same things in it, as this book would paint it." : again ? "Make the FIRST reference picture again from the beginning in another manner: the same figures in the same pose, seen from the same side, with the same proportions and the same parts in the same places, filling the sheet the same way." : "";
