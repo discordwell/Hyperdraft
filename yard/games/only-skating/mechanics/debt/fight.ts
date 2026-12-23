@@ -2,9 +2,9 @@
 // feats heard and settled, the Bailiffs on her side, the blessings that touch the chassis, and the Oathless's Sign Here.
 // Every member runs under the engine's L62 comparison of the line's state (promise 27). Unit `debt-fight`.
 //
-// **They come for her.** The oldest debt's Bailiff comes in as a fight opens (`debtInit`, before the first intents show), so
-// he hits in their first turn as the case's foes do (7.1), and one more walks in at the end of each of her turns, oldest debt
-// first (`waiting`): a short fight meets one, a long one meets them all. At the Last Park the rails' Bailiffs sit down too.
+// **They come for her.** As a fight opens (`debtInit`, before the first intents show) as many Bailiffs stand there as the
+// act's number, the oldest debts' first (`atTheDoor`), and one more walks in at the end of each of her turns (`waiting`): a
+// short fight in Act 1 meets one, a long one meets them all. At the Last Park the rails' Bailiffs sit down too.
 // Each one's hit is set again at every turn's start (`bailiff.ts` `sizeHits`). One knocked out is gone for the fight and his
 // debt stands.
 //
@@ -29,7 +29,7 @@ import { blessingWorks, debtRunOf, featsInput } from "../state.ts";
 import type { BlessingId, Debt, DebtFrom, DebtState, Kind } from "../types.ts";
 import { DEBT, DEBT_EV, DEBT_FOE_EVS, KINDS, LINE, LINE_EV, dueFlag, emptyBar, unpackBar } from "../types.ts";
 import { away, awayWords } from "./away.ts";
-import { DUES, DUES_STATUS, SIGNED_GOD, bailiffName, bailiffOf, bringBailiff, faceHit, godOf, leastHit, markOut, seatRails, sendOff, sizeHits, sizePlaced, waitsFirst, walkIn, yoursHits } from "./bailiff.ts";
+import { DUES, DUES_STATUS, SIGNED_GOD, atTheDoor, bailiffName, bailiffOf, bringBailiff, faceHit, godOf, leastHit, markOut, seatRails, sendOff, sizeHits, sizePlaced, waitsFirst, walkIn, yoursHits } from "./bailiff.ts";
 import { hurtable } from "../line/effects.ts";
 import { blessingNumbers } from "./blessings.ts";
 import { foeLabel } from "../line/payload.ts";
@@ -70,7 +70,7 @@ const capital = (t: string): string => t.charAt(0).toUpperCase() + t.slice(1);
 
 // ---- the members ------------------------------------------------------------------------------------------------------------
 
-/** The debt as a fight opens: the run's state copied, the oldest owed debt's Bailiff in, the park's rails' Bailiffs seated, Overgrowth's Block. */
+/** The debt as a fight opens: the run's state copied, the Bailiffs at the door in (`atTheDoor`), the oldest debts' first, the park's rails' Bailiffs seated, Overgrowth's Block. */
 export function debtInit(es: EncSim): DebtState {
   const r = debtRunOf(es.run);
   const s: DebtState = {
@@ -87,7 +87,7 @@ export function debtInit(es: EncSim): DebtState {
   };
   // Promise 44: a debt's Bailiff comes to every fight until it goes. Promise 28 follows: none outlives the run.
   sizePlaced(es);
-  if (s.owed[0] !== undefined) bringBailiff(es, s, s.owed[0]);
+  for (const debt of s.owed.slice(0, atTheDoor(es.game, es.run.act))) bringBailiff(es, s, debt);
   seatRails(es, s);
   s.arrived = true;
   if (blessingWorks(es, "overgrowth")) addBlock(es, { unit: "player" }, sized(es.game, "overgrowth", "block"));

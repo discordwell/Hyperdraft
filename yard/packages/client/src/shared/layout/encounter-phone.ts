@@ -231,24 +231,23 @@ export function phoneEncounterLayout(f: Frame, c: EncounterCounts): EncounterLay
   const pw = Math.min(AUGIE_PLATE.w * u, (enemyPlates[0]?.x ?? W_) - 2 * GAP - (E.edge + leftColumnW + 2 * GAP));
   const plateTo = (enemyPlates[0]?.x ?? W_) - 2 * GAP - pw;
   const playerPlate = rect(Math.max(E.edge + leftColumnW + 2 * GAP, Math.min(plateTo, augieX - AUGIE_PLATE.left * pw)), plateY, pw, plateH);
-  // The IN PLAY rail beside the left column, from under the strip to over the plate.
-  const rail = rect(E.edge + leftColumnW + 2 * GAP, below + GAP, 110, Math.max(0, playerPlate.y - GAP - (below + GAP)));
-  // Who owes you one, at its foot, with no heading, or before the detective where he stands there; in more columns
-  // than one where that is too low for them and a tap of the rail over them.
-  const owed = c.owed ?? 0;
-  const owedAt = (x: number): Rect[] => {
-    const high = Math.max(1, Math.floor((rail.h - ((c.inPlay ?? 0) > 0 ? PHONE.tap : 0)) / (PHONE.tap + OWED.gap)));
-    const columns = Math.ceil(owed / high);
-    return favorRects(x, playerPlate.y - GAP, columns > 1 ? 92 : rail.w, PHONE.tap, owed, columns);
-  };
-  const inMargin = owedAt(rail.x);
-  const before = owedAt(ahead.from + 2 * GAP);
-  const onHim = inMargin.some((r) => right(r) > augieBack + GAP) && before.every((r) => right(r) <= ahead.to);
-  const favors = onHim ? before : inMargin;
-  const inPlay = !favors.some((r) => lieOver(rail, r)) ? rail : { ...rail, h: Math.max(PHONE.tap, Math.min(...favors.map((r) => r.y)) - GAP - rail.y) };
   // The left column: the piles over the energy, from the bottom row's foot up.
   const columnH = Math.min(tableTop - below, 3 * (PHONE.tap + GAP) + E.row + 8);
   const leftColumn = rect(E.edge, H_ - E.edge - columnH, leftColumnW, columnH);
+  // Beside the left column, from under the strip to over the plate: the cards in play, or who owes you one from its foot
+  // up, with no heading, or before the detective where he stands there; in more columns than one where that is too low for them.
+  const margin = rect(E.edge + leftColumnW + 2 * GAP, below + GAP, 110, Math.max(0, playerPlate.y - GAP - (below + GAP)));
+  const owed = c.owed ?? 0;
+  const owedAt = (x: number): Rect[] => {
+    const columns = Math.ceil(owed / Math.max(1, Math.floor(margin.h / (PHONE.tap + OWED.gap))));
+    return favorRects(x, playerPlate.y - GAP, columns > 1 ? 92 : margin.w, PHONE.tap, owed, columns);
+  };
+  const inMargin = owedAt(margin.x);
+  const before = owedAt(ahead.from + 2 * GAP);
+  const onHim = (r: Rect): boolean => right(r) > augieBack + GAP;
+  const favors = inMargin.some(onHim) && before.every((r) => right(r) <= ahead.to) ? before : inMargin;
+  // The cards in play: where they would lie on him or on those, a count of them over the left column (InPlayRail.tsx).
+  const inPlay = !onHim(margin) && !favors.some((r) => lieOver(margin, r)) ? margin : { ...margin, x: E.edge, w: leftColumnW, h: PHONE.tap };
 
   return {
     u,

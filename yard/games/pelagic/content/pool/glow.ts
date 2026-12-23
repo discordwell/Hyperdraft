@@ -139,8 +139,8 @@ export const GLOW: Cards = {
       rule: ["struck if not raked: answer(big_other,it)"],
     },
     practised: {
-      text: "When a foe strikes any follower, your biggest other follower strikes that foe back.",
-      rule: ["struck yours if not raked: answer(big_other,it)"],
+      text: "The first time each turn a foe strikes a follower, your biggest other follower strikes that foe back.",
+      rule: ["struck yours if not raked once: answer(big_other,it)"],
     },
     fact: "When something bites it, it flashes to call a bigger hunter.",
   }),

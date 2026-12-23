@@ -142,7 +142,7 @@ export async function main(argv: readonly string[]): Promise<void> {
     state = result.state;
     if (state.screen.screen === "over") rec?.finish(state, new Date().toISOString());
     flush();
-    named = show(narrate(result.events, before, observe(game, state)));
+    named = show(narrate(result.events, before, observe(game, state), { content: game.content }));
     if (state.screen.screen === "over") break;
   }
   lines.close();

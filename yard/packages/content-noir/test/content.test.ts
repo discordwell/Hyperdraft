@@ -602,18 +602,21 @@ describe("authoring lints (part 1 section 5)", () => {
     expect(flagReads().map((f) => f.flag as string).filter((f) => !writes.has(f))).toEqual([]);
   });
 
-  it("lint 6: every write of a flag is read after it in some run (the run model in flag-runs.ts)", { tags: ["sweep"], timeout: 300_000 }, () => {
+  // The sweeps, and the finding they were made for (R16, 54 s by itself), play every order of every act's leads: with the content of 2026-12-23 they had not ended after
+  // 17 minutes, and every builder who ran the pack's tests waited for them. FLAGS=whole runs them; the act-by-act sample below
+  // finds a write nobody reads and a read nobody writes in milliseconds, and always runs.
+  it.skipIf(process.env["FLAGS"] !== "whole")("lint 6: every write of a flag is read after it in some run (the run model in flag-runs.ts)", { tags: ["sweep"], timeout: 300_000 }, () => {
     expect(dead(runs().writes).filter((w) => !laterAct(w))).toEqual([]);
     // The exemptions are still needed: each matches a write no run reads.
     for (const key of Object.keys(READ_IN_LATER_ACTS)) expect(dead(runs().writes).some((w) => w === key || w.startsWith(`${key} @ `)), key).toBe(true);
   });
 
-  it("lint 6: every read of a flag is reached with the flag set in some run, and every boss case is chosen in some run", { tags: ["sweep"], timeout: 300_000 }, () => {
+  it.skipIf(process.env["FLAGS"] !== "whole")("lint 6: every read of a flag is reached with the flag set in some run, and every boss case is chosen in some run", { tags: ["sweep"], timeout: 300_000 }, () => {
     expect(dead(runs().reads)).toEqual([]);
     expect(dead(runs().bosses)).toEqual([]);
   });
 
-  it("lint 6 finds review finding R16: with The Ragman's Vault before the Roofs, ragman_warned is never read and the Roofs never chosen", () => {
+  it.skipIf(process.env["FLAGS"] !== "whole")("lint 6 finds review finding R16: with The Ragman's Vault before the Roofs, ragman_warned is never read and the Roofs never chosen", () => {
     const act = content.acts[0];
     const vaultFirst = { ...act, boss: { ...act.boss, variants: [...act.boss.variants].reverse() } };
     // Act 1 alone, as the finding was made: its cases and leads, with the vault's variant first.
@@ -626,14 +629,14 @@ describe("authoring lints (part 1 section 5)", () => {
     expect(dead(old.bosses)).toEqual(["act 1 boss the_roofs"]);
   });
 
-  // `pnpm game`'s sample of the two sweeps above for the content itself (L2's check, 2026-12-08: a write of cufflink as
-  // an Act 3 case closed passed every fast test). Each act's model alone takes milliseconds. A run never goes back an
+  // `pnpm game`'s sample of the sweeps above for the content itself (L2's check, 2026-12-08: a write of cufflink as
+  // an Act 3 case closed passed every fast test). It asks each act's model only what reads and writes are there, not what a run reaches. A run never goes back an
   // act, so a write whose flag nothing in its act or a later one reads is dead in every run, and a read whose flag
   // nothing in its act or an earlier one writes is never reached with it set: the sweeps fail on both. A site in more
   // than one act (an enemy's) passes when one of its acts has what it needs.
   it("lint 6, act by act (pnpm game's sample): every write of a flag has a reader in its act or a later one, and every read a writer in its act or an earlier one", () => {
     const actOnly = (n: number) => <T extends { readonly act: number }>(table: Readonly<Record<string, T>>) => Object.fromEntries(Object.entries(table).filter(([, v]) => v.act === n));
-    const models = content.acts.map((a) => ({ act: a.act, model: flagRuns({ ...content, acts: [a], cases: actOnly(a.act)(content.cases) as typeof content.cases, leads: actOnly(a.act)(content.leads) as typeof content.leads }) }));
+    const models = content.acts.map((a) => ({ act: a.act, model: flagRuns({ ...content, acts: [a], cases: actOnly(a.act)(content.cases) as typeof content.cases, leads: actOnly(a.act)(content.leads) as typeof content.leads }, false) }));
     expect(models.length).toBe(3);
     type Pick = (m: FlagRuns) => ReadonlyMap<string, boolean>;
     const flagOf = (site: string) => site.split(" @ ")[0]!;

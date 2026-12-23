@@ -16,7 +16,7 @@
 import type { CSSProperties } from "react";
 import { Fragment, useLayoutEffect, useRef, useState } from "react";
 import type { ActNo, CaseId, Content, EnemyId, FlagId, LeadDef, LeadId, LeadPay, LeadView, Observation, OfferSlot, PersonId, Sym } from "@yard/core";
-import { joinedLine } from "@yard/core";
+import { behindLine, joinedLine } from "@yard/core";
 import type { CardWords } from "@yard/content-noir";
 import { cardWords, leadPictures, noirStory, sceneThatTold } from "@yard/content-noir";
 import { useSnap } from "../shared/app/context.tsx";
@@ -122,6 +122,20 @@ export function CasePicture(props: { readonly content: Content; readonly caseId:
   return <Art assetKey={plate} act={props.act} fit="cover" style={{ objectPosition: `${Math.round(cropX(props.content, props.caseId) * 100)}% 58%` }} />;
 }
 
+/**
+ * What a lead's days say, on every page that tells one: the days left, today counted, and the words. All of it reads
+ * `LeadView.lastDay`, the day its arrival named and going cold reads. Regression (a player's log, 2026-12-23): the
+ * bottom line said "open until day 10" and its card, on day 9, "Today is the last day it is open".
+ */
+export function daysOf(l: LeadView, day: number): { readonly left: number; readonly title: string; readonly line: string; readonly after: string } {
+  const left = l.lastDay - day + 1;
+  const c = l.goesCold;
+  const after = c.cold === "vanishes" ? `After day ${l.lastDay} it comes off the map.` : c.cold === "sours" ? `After day ${l.lastDay} it gets harder and pays no card. It stays ${c.days} more ${c.days === 1 ? "day" : "days"}.` : "";
+  if (c.cold === "never") return { left, title: `Until day ${l.lastDay}`, line: `It never goes cold, but you have to follow it by day ${l.lastDay}.`, after };
+  if (left <= 1) return { left, title: "Last day", line: "Today is the last day it is open.", after };
+  return { left, title: `Until day ${l.lastDay}`, line: `Open ${left} days, counting today.${behindLine(l)}`, after };
+}
+
 /** The days a lead is still open as dots, today's included, the last day's red; its words a tooltip. */
 export function DayPips(props: { readonly left: number; readonly tip: { readonly title: string; readonly line: string } }) {
   const tip = useTip({ ...props.tip, page: "t:lead" });
@@ -144,7 +158,7 @@ export function DayPips(props: { readonly left: number; readonly tip: { readonly
  */
 export function OpenDays(props: { readonly lead: LeadView; readonly day: number; readonly tip?: { readonly title: string; readonly line: string } }) {
   const { lead: l, tip } = props;
-  const left = l.lastDay - props.day + 1;
+  const { left } = daysOf(l, props.day);
   if (l.goesCold.cold === "never") return <ByDay left={left} last={l.lastDay} tip={tip ?? null} />;
   if (tip !== undefined) return <DayPips left={left} tip={tip} />;
   return (
@@ -261,13 +275,6 @@ function Pays(props: { readonly lead: LeadView; readonly phone: boolean }) {
 /** What it asks for most and how long it waits: at the head of the facts on a desk, beside FOLLOW on a phone. */
 function When(props: { readonly lead: LeadView; readonly day: number }) {
   const l = props.lead;
-  const left = l.lastDay - props.day + 1;
-  const daysTip =
-    l.goesCold.cold === "never"
-      ? { title: `Until day ${l.lastDay}`, line: `It never goes cold, but you have to follow it by day ${l.lastDay}.` }
-      : left <= 1
-        ? { title: "Last day", line: "Today is the last day it is open." }
-        : { title: `Until day ${l.lastDay}`, line: `Open ${left} days, counting today.` };
   return (
     <>
       {l.routes.length === 0 &&
@@ -276,13 +283,13 @@ function When(props: { readonly lead: LeadView; readonly day: number }) {
             <Fact sym={h} tip={{ title: `Hint: ${h}`, line: "The symbol its case asks for most." }} data={{ hint: h }} />
           </span>
         ))}
-      <OpenDays lead={l} day={props.day} tip={daysTip} />
+      <OpenDays lead={l} day={props.day} tip={daysOf(l, props.day)} />
     </>
   );
 }
 
 /** What it leads to beside its pay, and what becomes of it if it is left: marks, each with its words as a tooltip. */
-function Fate(props: { readonly lead: LeadView; readonly phone: boolean }) {
+function Fate(props: { readonly lead: LeadView; readonly day: number; readonly phone: boolean }) {
   const l = props.lead;
   const size = props.phone ? 15 : 20;
   const c = l.goesCold;
@@ -293,8 +300,8 @@ function Fate(props: { readonly lead: LeadView; readonly phone: boolean }) {
       {l.soured && <Fact size={size} sym="sour" tone="spot" tip={{ title: "Soured", line: "A harder case than it was, and it pays no card." }} data={{ soured: "true" }} />}
       {/* The hot tip's elite (story v2 BUILD K6; story v3 10.3's words): open today only. */}
       {l.tip === true && <Fact size={size} sym="tip" tone="spot" tip={{ title: "Hot tip, today only", line: "Follow it today, or it is gone for the rest of the act." }} data={{ "hot-tip": "true" }} />}
-      {c.cold === "vanishes" && <Fact size={size} sym="vanish" tip={{ title: "Goes cold", line: `After day ${l.lastDay} it comes off the map.` }} data={{ cold: "vanishes" }} />}
-      {c.cold === "sours" && <Fact size={size} tone="spot" sym="sour" tip={{ title: "Goes sour", line: `After day ${l.lastDay} it gets harder and pays no card. It stays ${c.days} more ${c.days === 1 ? "day" : "days"}.` }} data={{ cold: "sours" }} />}
+      {c.cold === "vanishes" && <Fact size={size} sym="vanish" tip={{ title: "Goes cold", line: daysOf(l, props.day).after }} data={{ cold: "vanishes" }} />}
+      {c.cold === "sours" && <Fact size={size} tone="spot" sym="sour" tip={{ title: "Goes sour", line: daysOf(l, props.day).after }} data={{ cold: "sours" }} />}
       {c.cold === "consequence" && (
         <Fact size={size} sym="consequence" tone="hot" tip={{ title: "If it goes cold", line: `${c.says}${c.cases.length > 0 ? ` (${c.cases.join(", ")})` : ""}` }} data={{ cold: "consequence" }} />
       )}
@@ -320,7 +327,7 @@ function Facts(props: { readonly lead: LeadView; readonly day: number; readonly 
       {!props.phone && <When lead={l} day={props.day} />}
       <Pays lead={l} phone={props.phone} />
       {!(props.phone && l.pays.length > 1) && <Find lead={l} act={props.act} />}
-      {!props.phone && <Fate lead={l} phone={false} />}
+      {!props.phone && <Fate lead={l} day={props.day} phone={false} />}
     </div>
   );
 }
@@ -430,10 +437,10 @@ function Marks(props: { readonly content: Content; readonly obs: Observation; re
 }
 
 /** A lead card's words from the session: the newest close that told the lead, else its arrival at the office. */
-export function useCardWords(lead: LeadId, act: number): CardWords {
+export function useCardWords(lead: LeadId): CardWords {
   const snap = useSnap();
   const scenes = [...snap.journal.map((j) => j.told?.scene ?? null), snap.told?.scene ?? null];
-  return cardWords(noirStory, lead, act as ActNo, sceneThatTold(scenes, lead));
+  return cardWords(lead, sceneThatTold(scenes, lead));
 }
 
 /**
@@ -479,7 +486,7 @@ export function LeadCard(props: LeadCardProps) {
   const act = obs.run.act;
   const def = props.content.leads[l.lead];
   const cases = def === undefined ? [] : leadCases(def);
-  const words = useCardWords(l.lead, act);
+  const words = useCardWords(l.lead);
   const split = l.routes.length > 0;
   const phone = useForm() === "phone";
   const says = words.says.join(" ");
@@ -543,7 +550,7 @@ export function LeadCard(props: LeadCardProps) {
           {phone && (
             <span className="lead-when">
               <When lead={l} day={obs.run.day} />
-              <Fate lead={l} phone />
+              <Fate lead={l} day={props.obs.run.day} phone />
               {l.pays.length > 1 && <Find lead={l} act={act} />}
             </span>
           )}

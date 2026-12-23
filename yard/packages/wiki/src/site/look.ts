@@ -39,8 +39,10 @@ export type WikiLook = {
   readonly name?: { readonly svg: string; readonly shape: number };
   /** Who stands on the front page, by an art key of the game's. */
   readonly front?: string;
-  /** The faces, each a CSS font stack of what a device has: the page fetches none. */
+  /** The faces, each a CSS font stack of what a device has: the page fetches none, but one that `sheet` brings. */
   readonly faces: { readonly display: string; readonly text: string; readonly label: string };
+  /** The game's own rules, after all the others: its faces, what its page is made of, a frame. */
+  readonly sheet?: string;
 };
 
 const HEADS = [
@@ -148,5 +150,5 @@ ${HEADS.map(([px, of]) => `${of} { font-size: ${px}px; }`).join("\n")}
 ${look.name === undefined ? "" : `html:root { --name: url("data:image/svg+xml,${encodeURIComponent(look.name.svg).replace(/'/g, "%27")}"); }
 ${named(".brand-name", 38, look.name.shape)}
 ${named("main:has(.lead-tile) > h1", 76, look.name.shape)}
-`}`;
+`}${look.sheet ?? ""}`;
 }

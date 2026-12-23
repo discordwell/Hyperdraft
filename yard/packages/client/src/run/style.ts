@@ -215,7 +215,10 @@ span.ware[data-cannot="true"]:focus-visible { outline: 2px solid var(--paper); o
 .fence-rosa .rosa-line { color: var(--paper); }
 .rosa-gold .fact { --cut: var(--ink); }
 .ware-remove { justify-content: center; }
-.remove-face { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; width: 100%; flex: 1; min-height: 100px; background: var(--paper); color: var(--on-paper); border-radius: var(--radius); font-family: var(--font-display); font-size: var(--fs-xl); letter-spacing: var(--track-display); }
+.remove-face { display: flex; flex-direction: column; width: 100%; flex: 1; min-height: 100px; overflow: hidden; border: var(--stroke) solid var(--paper); background: var(--paper); color: var(--on-paper); border-radius: var(--radius); font-family: var(--font-display); font-size: var(--fs-lg); letter-spacing: var(--track-display); }
+.remove-pic { position: relative; flex: 1; min-height: 0; }
+.remove-pic img { position: absolute; inset: 0; display: block; width: 100%; height: 100%; }
+.remove-said { flex: none; display: flex; align-items: center; justify-content: center; gap: 6px; padding: 4px 6px; }
 .remove-face .fact { --cut: var(--paper); }
 button.ware-remove { color: var(--paper); }
 .dialog { position: absolute; z-index: var(--z-dialog); background: var(--ground); color: var(--paper); border: var(--stroke) solid var(--paper); border-radius: var(--radius); display: flex; flex-direction: column; gap: 12px; padding: 16px; }
@@ -229,6 +232,7 @@ button.ware-remove { color: var(--paper); }
 .picked-up { left: 50%; top: 50%; transform: translate(-50%, -50%); padding: 20px 24px; gap: 18px; }
 .study-head { align-items: center; gap: 18px; padding: 12px 16px; border-bottom: var(--stroke-hair) solid var(--paper); flex-wrap: nowrap; }
 .study-head .count-pip { width: 20px; height: 20px; }
+.study-grid[data-closed="true"] .study-slot { filter: brightness(0.6) saturate(0.6); }
 .study-head h1 { line-height: 1; }
 .study-slot { position: relative; display: flex; justify-content: center; }
 .study-slot[data-done="true"] > :first-child { opacity: 0.55; }
@@ -239,6 +243,19 @@ button.study-card:hover:not(:disabled) { outline: var(--stroke) solid var(--spot
 
 /* The summary (SPEC §7.8, screen R4): the run as a row of days, the deck, the relics. */
 .over-days { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 10px; }
+/* A run past its first act: an act to a row, so its deck and its relics stand on the page under it. */
+@media (min-width: 1600px) {
+  .over-days[data-acts="true"] { grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 6px; }
+  .over-days[data-acts="true"] .day-tile { padding: 3px; gap: 2px; }
+}
+/* Who finished him, or whoever came home with him. */
+.end-people { display: flex; flex-wrap: wrap; justify-content: center; gap: 14px 18px; margin-block: auto; }
+.end-face { margin: 0; display: flex; flex-direction: column; align-items: center; gap: 8px; }
+.end-face figcaption { font-family: var(--font-display); font-size: var(--fs-lg); letter-spacing: 0.04em; text-transform: uppercase; }
+[data-form="phone"] .end-people { flex-wrap: nowrap; justify-content: flex-start; gap: 8px; }
+[data-form="phone"] .end-face { flex-direction: row; }
+/* On a phone several stand in one row, their names a tap away. */
+[data-form="phone"] .end-face:not(:only-child) figcaption { display: none; }
 .day-tile { position: relative; display: flex; flex-direction: column; gap: 4px; padding: 4px; background: var(--ground); border: var(--stroke-hair) solid var(--line); border-radius: var(--radius); }
 .day-tile:focus-visible { outline: 2px solid var(--paper); outline-offset: 2px; }
 .day-pic { position: relative; display: block; width: 100%; aspect-ratio: 16 / 9; overflow: hidden; border-radius: 2px; }
@@ -309,6 +326,10 @@ button.study-card:hover:not(:disabled) { outline: var(--stroke) solid var(--spot
 [data-form="phone"] .btn-big { min-height: 48px; }
 [data-form="phone"] .reward-grid { grid-template-columns: 176px minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) auto; padding: 8px; gap: 12px; }
 [data-form="phone"] .reward-receipt { grid-row: 1 / -1; max-width: none; }
+/* Nothing on the receipt: what is offered has the whole width. */
+[data-form="phone"] .reward-grid:has(> .reward-receipt:empty) { grid-template-columns: minmax(0, 1fr); }
+[data-form="phone"] .reward-receipt:empty { display: none; }
+[data-form="phone"] .reward-receipt:empty ~ .reward-foot { grid-column: 1; }
 [data-form="phone"] .reward-grid .receipt { flex-direction: column; flex-wrap: nowrap; align-items: stretch; gap: 6px; padding: 10px 10px 16px; clip-path: var(--receipt-edge); }
 [data-form="phone"] .reward-grid .receipt-head { width: 56px; height: 56px; }
 [data-form="phone"] .reward-grid .receipt .display { font-size: var(--fs-lg) !important; }
@@ -335,7 +356,7 @@ button.study-card:hover:not(:disabled) { outline: var(--stroke) solid var(--spot
    RUN and TITLE stand on the screen (unit hermark-phone, verify r1: TITLE ran 27 px past the foot of a 390 window). */
 [data-form="phone"] .over-grid { grid-template-columns: 280px minmax(0, 1fr); gap: 16px; padding: 12px; }
 [data-form="phone"] .over-grid > section:first-child { overflow-y: auto; gap: 10px !important; }
-[data-form="phone"] .over-ending { width: auto !important; height: 112px; flex: none; align-self: flex-start; }
+[data-form="phone"] .over-ending { width: auto !important; height: 78px; flex: none; align-self: flex-start; }
 /* A day's tile on a phone is some 55 px within its padding: what the case cost and what its close healed stand closer and
    smaller there. Regression (2026-12-21, at 750 by 340): "−7 +5" ran over both edges of its tile. */
 [data-form="phone"] .day-hp { gap: 2px; justify-content: space-evenly; }
@@ -365,8 +386,6 @@ button.study-card:hover:not(:disabled) { outline: var(--stroke) solid var(--spot
 .won-strand blockquote { margin: 0; display: flex; flex-direction: column; gap: 6px; font-family: var(--font-body); font-style: italic; }
 .won-kept { font-family: var(--font-body); font-style: italic; font-size: clamp(16px, 1.2vw, 26px); line-height: 1.3; opacity: 0.85; }
 .won-call { font-family: var(--font-body); font-style: italic; font-size: clamp(19px, 1.62vw, 34px); line-height: 1.25; }
-.won-last { display: flex; flex-direction: column; gap: 8px; }
-.won-last-word { display: flex; gap: 12px; align-items: center; }
 .bench { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: clamp(10px, 1.16vw, 24px); }
 .called { display: grid; grid-template-columns: auto minmax(0, 1fr); grid-template-rows: auto 1fr; gap: clamp(8px, 1.6vh, 20px) clamp(10px, 1.05vw, 22px); padding: clamp(10px, 1vw, 22px); align-items: start; text-align: left; background: var(--ground); color: var(--paper); border: var(--stroke) solid var(--line); text-transform: none; letter-spacing: normal; white-space: normal; cursor: pointer; }
 .called[data-first="true"] { border-color: var(--spot); }
@@ -374,7 +393,6 @@ button.study-card:hover:not(:disabled) { outline: var(--stroke) solid var(--spot
 .called-face { width: clamp(72px, 8.56vw, 180px); aspect-ratio: 1; border: var(--stroke) solid var(--paper); background: var(--ink); overflow: hidden; }
 .called-who { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
 .called-name { font-size: clamp(22px, 2.2vw, 46px); line-height: 1; text-transform: uppercase; }
-.called-says { font-family: var(--font-body); font-style: italic; font-size: clamp(15px, 1.33vw, 28px); line-height: 1.25; }
 .called-rule { grid-column: 1 / -1; font-family: var(--font-body); font-size: clamp(14px, 1.1vw, 23px); line-height: 1.4; }
 .won-foot { display: flex; gap: 10px; }
 /* The folder on the new-run page: everybody who tells it another way, small, a signature under one who has signed. */
@@ -400,7 +418,6 @@ button.filed:hover:not(:disabled), button.filed:focus-visible { border-color: va
 [data-form="phone"] .called-face { width: 52px; }
 [data-form="phone"] .called-who { display: contents; }
 [data-form="phone"] .called-name { font-size: 21px; }
-[data-form="phone"] .called-says { grid-column: 1 / -1; font-size: 14.5px; line-height: 1.2; }
 [data-form="phone"] .called-rule { font-size: 13.5px; line-height: 1.3; align-self: start; }
 [data-form="phone"] .won-sheet { position: absolute; inset: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 12px; padding: 10px; }
 [data-form="phone"] .won-sheet > button { position: sticky; bottom: 0; align-self: flex-start; background: var(--ink); }
@@ -462,12 +479,6 @@ button.filed:hover:not(:disabled), button.filed:focus-visible { border-color: va
 [data-form="phone"] .lead-when .hint-disc .fact { width: 28px; height: 28px; }
 [data-form="phone"] .lead-when .lead-fate { gap: 3px; margin-left: 0; }
 [data-form="phone"] .lead-when .by-day { font-size: 12px; white-space: normal; text-align: center; }
-/* Three to pick one of, in the room a card reward has: its name first, then its picture; what is said waits for the board. */
-[data-form="phone"] .lead[data-pick] .lead-title { order: -1; font-size: var(--fs-md); }
-[data-form="phone"] .lead[data-pick] :is(.lead-hook, .lead-job, .lead-ready, .pay-way) { display: none; }
-[data-form="phone"] .lead[data-pick] .lead-pays[data-ways="true"] { flex: none; }
-[data-form="phone"] .lead[data-pick] .lead-pays[data-ways="true"] .pay:not(:last-child) { display: none; }
-[data-form="phone"] .lead[data-pick] .lead-pics { flex: 1 1 auto; aspect-ratio: auto; min-height: 0; }
 
 /* Title rain (SPEC §7.9). */
 .run-screen [data-coming] { animation: yard-coming 700ms ease-in-out infinite alternate; }

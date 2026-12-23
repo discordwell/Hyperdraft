@@ -157,7 +157,7 @@ export function applyBatch(game: Game, state: GameState, commands: readonly stri
       before: stateHash(current),
       after: stateHash(result.state),
       at: where(current),
-      happened: narrate(result.events, before, observe(game, result.state)),
+      happened: narrate(result.events, before, observe(game, result.state), { content: game.content }),
       ...((): { story?: readonly string[] } => {
         const story = storyOf?.(current, result.state, parsed.legal.action, result.events) ?? [];
         return story.length === 0 ? {} : { story };

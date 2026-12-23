@@ -630,7 +630,7 @@ function viewEncounterExample(real: Game, ex: ModuleExample, words: ExampleWords
       if (state !== null && (act.do === "stop" || act.do === "scene")) {
         try {
           const moved = playBetween(game, state, act);
-          narration = narrate(moved.events, observe(game, state), observe(game, moved.state));
+          narration = narrate(moved.events, observe(game, state), observe(game, moved.state), { content: game.content });
           state = moved.state;
         } catch {
           state = null;
@@ -644,7 +644,7 @@ function viewEncounterExample(real: Game, ex: ModuleExample, words: ExampleWords
           if (named !== undefined && own === null) text = `${named}.`;
           const result = step(game, state, action);
           if (result.ok) {
-            narration = narrate(result.events, before, observe(game, result.state));
+            narration = narrate(result.events, before, observe(game, result.state), { content: game.content });
             state = result.state;
             noteMade(state);
           } else state = null;
@@ -737,7 +737,7 @@ function runSetupLines(game: Game, names: CardNames, setup: RunExampleSetup, dec
   }
   if (start !== null && startEvents.length > 0) {
     const obs = observe(game, start);
-    const said = narrate(startEvents, obs, obs);
+    const said = narrate(startEvents, obs, obs, { content: game.content });
     if (said.length > 0) lines.push(`As it starts: ${said.join(" ")}`);
   }
   return lines;
@@ -758,7 +758,7 @@ function viewRunExample(game: Game, ex: RunExample): ExampleView {
   ex.script.forEach((s, at) => {
     if ("act" in s) {
       const t = byAt.get(at);
-      const narration = t === undefined ? [] : narrate(t.events, observe(game, t.before), observe(game, t.after));
+      const narration = t === undefined ? [] : narrate(t.events, observe(game, t.before), observe(game, t.after), { content: game.content });
       if (t !== undefined) {
         current = playingIn(t.after) ?? playingIn(t.before) ?? current;
         const now = playingIn(t.after);

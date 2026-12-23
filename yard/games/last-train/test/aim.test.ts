@@ -90,7 +90,7 @@ describe("a foe in the train's way", () => {
     onFlatcar(ctx, f, 1, addCard(f, 3, "scalding_jet"));
     ctx.s.heat = 2;
     runTrain(ctx, "run");
-    expect(f.foes.map((x) => x.hp)).toEqual([21, 11, 0, 37]);
+    expect(f.foes.map((x) => x.hp)).toEqual([19, 9, 0, 35]);
   });
 
   it("keeps the sight off a foe behind it, and says who stands in the way", () => {

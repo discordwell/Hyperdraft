@@ -3,7 +3,7 @@
 
 import { describe, expect, it } from "vitest";
 import type { EncounterView, GameState } from "@yard/core";
-import { SCHEMA, cardUid, caseDef, caseId, coming, contentHash, createLog, effectiveCase, enemyDef, enemyId, enemyMaxHp, endTurnPlan, initialRun, leadId, legalActions, observe, progressSteps, publicSample, seed, spendPayload, startEncounter } from "@yard/core";
+import { SCHEMA, cardUid, caseDef, caseId, coming, contentHash, createLog, effectiveCase, endTurnPlan, enemyDef, enemyId, enemyMaxHp, foldEvents, initialRun, leadId, legalActions, observe, progressSteps, projectView, publicSample, seed, spendPayload, startEncounter, spendAction, statusTableOf } from "@yard/core";
 import { noir } from "../src/index.ts";
 import { flat } from "./verify-4a/enemy-sim.ts";
 import { JOE_NAMED } from "../src/act1/flags.ts";
@@ -145,6 +145,23 @@ describe("a hard case gets ready while it is left", () => {
       expect(see(two).enemies.map((e) => [e.enemy, e.hp]).find(([e]) => e === "big_sal")).toEqual(["big_sal", sal(day).who.health]);
       expect(see(two).enemies).toHaveLength(sal(day).people);
     }
+  });
+});
+
+describe("The Packard on Pier Nine", () => {
+  // Regression (2026-12-23, found by the test players' census): the tide took 1 off the crates and no event said so, so a
+  // page that plays a turn's events stood 1 too high until the state put it right.
+  it("the tide takes 1 off the crates on a turn you spend nothing on them, and the turn's events add up to it", () => {
+    const open = edit(at("the_gray_homburg", DUCKS), (c) => {
+      const { beats } = enc(c).progress;
+      beats[0]!.steps[0]!.filled = true;
+      beats[1]!.steps[0]!.placed = 2;
+    });
+    const crates = (x: GameState) => enc(x).progress.beats[1]!.steps[0]!.placed;
+    const two = end(noir, open, []);
+    const r = act(noir, two, spendAction([], false));
+    expect([crates(two), crates(r.state)]).toEqual([2, 1]);
+    expect(foldEvents(projectView(two), r.events, statusTableOf(noir))).toEqual(projectView(r.state));
   });
 });
 

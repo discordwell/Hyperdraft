@@ -78,21 +78,15 @@ export type BubblePlace = { readonly x: number; readonly y: number; readonly tai
 
 /**
  * A voice with no figure in the picture speaks from its left edge, under the case band, moved right past whatever stands
- * there: the IN PLAY rail, the guide's panel, a chip row. Regression (Her Mark 4b, 2026-12-10): Dunne's shout from off
+ * there: the IN PLAY rail, the guide's panel, a chip row; where nowhere is clear, on as little of them as can be. Regression (Her Mark 4b, 2026-12-10): Dunne's shout from off
  * the rally's reverse shot stood on the rail and hid its IN PLAY label (contrast 2.8 to 1).
  */
 export function voicePlace(width: number, u: number, top: number, w: number, h: number, blocks: readonly Rect[]): BubblePlace {
-  let x = 12 * u;
-  for (let moved = true; moved; ) {
-    moved = false;
-    for (const b of blocks) {
-      if (overlaps({ x, y: top, w, h }, b) && b.x + b.w + GAP * u > x) {
-        x = b.x + b.w + GAP * u;
-        moved = true;
-      }
-    }
-  }
-  return { x: Math.max(8, Math.min(width - 8 - w, x)), y: top, tail: null };
+  const last = Math.max(8, width - 8 - w);
+  const covers = (x: number): number => blocks.reduce((sum, b) => sum + Math.max(0, Math.min(x + w, b.x + b.w) - Math.max(x, b.x)) * Math.max(0, Math.min(top + h, b.y + b.h) - Math.max(top, b.y)), 0);
+  const tried = [12 * u, ...blocks.map((b) => b.x + b.w + GAP * u).sort((a, b) => a - b)].filter((x) => x <= last);
+  const x = tried.reduce((best, at) => (covers(at) < covers(best) ? at : best), Math.min(12 * u, last));
+  return { x, y: top, tail: null };
 }
 
 /**
@@ -109,7 +103,7 @@ export function bubblePlace(m: EncounterModel, line: Line, w: number, h: number,
   if (head === null) {
     // Under the band as it is drawn, which a step of many tiles makes taller than the layout's.
     const foot = Math.max(l.band.y + l.band.h, ...walls.filter((b) => b.y < l.band.y + l.band.h && b.x < 12 * u + w).map(bottom)) + 6 * u;
-    return voicePlace(l.backdrop.w, u, foot, w, h, [...(sceneChips ? [l.scene] : []), ...blocks, ...walls]);
+    return voicePlace(l.backdrop.w, u, foot, w, h, [...(sceneChips && blocks.length === 0 ? [l.scene] : []), ...blocks, ...walls]);
   }
   const augieSays = line.who.by === "augie";
   const own = faceBox(head.x, head.top, head.h);

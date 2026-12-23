@@ -12,7 +12,7 @@ import type { KindKey } from "../../mechanics/cage/cards.ts";
 import type { CrowdState } from "../../mechanics/cage/ops/crowd.ts";
 import { CROWD_TROPHIES, crowd, guestTip, guestsOf } from "../../mechanics/cage/ops/crowd.ts";
 import { poolRelicText, trophyRule } from "../../mechanics/cage/ops/index.ts";
-import { applyCardEv, cagePush, endOfTurn, holdPrice } from "../../mechanics/cage/rules.ts";
+import { applyCardEv, cagePush, endOfTurn, holdPrice, turnStartRules } from "../../mechanics/cage/rules.ts";
 import { cageCardWorth, cellPay } from "../../mechanics/cage/value.ts";
 import { cageCardText, cageOpText, cageView } from "../../mechanics/cage/words.ts";
 import type { CageState, PoolCardEv, TrophyKey } from "../../mechanics/types.ts";
@@ -228,21 +228,26 @@ describe("the chain and the crowd's bill", () => {
     expect(r.s.bars).toBe(4 + 4 + 6);
   });
 
-  it("Name Tags: a thing Everybody Back In's Fright runs in is a guest, and the thing that started the chain is not", () => {
-    const echo = { scaffold: 0, echo: 50, wild: 0, amp: 0 };
-    const specs = [{ nerve: 10, push: 3, fright: 9 }, { nerve: 10, push: 3, fright: 4 }, { nerve: 30, push: 5 }];
-    const r = room(specs, ["name_tags"], { s: { powers: { ...echo } } });
+  it("Name Tags: each thing that runs in after another this turn is a guest, and the first is not", () => {
+    const specs = [{ nerve: 10, push: 3, fright: 9 }, { nerve: 10, push: 3, fright: 9 }, { nerve: 10, push: 5 }, { nerve: 10, push: 5 }];
+    const r = room(specs, ["name_tags"]);
     applyCardEv(r.s, r.port, "loud", 1, null, r.ctx);
-    expect(r.s.inCage).toEqual([1, 2]);
-    expect([guestsOf(r.s, 1), guestsOf(r.s, 2), guestsOf(r.s, 3)]).toEqual([0, 1, 0]);
+    expect([r.s.inCage, [1, 2, 3].map((u) => guestsOf(r.s, u))]).toEqual([[1, 2], [0, 1, 0]]);
     expect(r.said("crowd:tagged")).toEqual([{ ev: "crowd:tagged", n: 1, foe: 2 }]);
-    // The next card's own Fright is no run-in's: what it runs in is no guest.
-    applyCardEv(r.s, r.port, "aimed", 0, 3, r.ctx);
-    applyCardEv(r.s, r.port, "scare", 30, 3, r.ctx);
-    applyCardEv(r.s, r.port, "loud", 0, 3, r.ctx);
-    expect([r.s.inCage, guestsOf(r.s, 3)]).toEqual([[1, 2, 3], 0]);
-    // Without the trophy, the chain makes no guest.
-    const plain = room(specs, [], { s: { powers: { ...echo } } });
+    // One that a later card runs in the same turn came after another too.
+    const runs = (uid: number): void => {
+      applyCardEv(r.s, r.port, "aimed", 0, uid, r.ctx);
+      applyCardEv(r.s, r.port, "scare", 30, uid, r.ctx);
+      applyCardEv(r.s, r.port, "loud", 0, uid, r.ctx);
+    };
+    runs(3);
+    expect(guestsOf(r.s, 3)).toBe(1);
+    // The first of the next turn did not.
+    turnStartRules(r.s, r.port, r.ctx, 2);
+    runs(4);
+    expect([r.s.inCage, guestsOf(r.s, 4)]).toEqual([[1, 2, 3, 4], 0]);
+    // Without the trophy nobody is.
+    const plain = room(specs, []);
     applyCardEv(plain.s, plain.port, "loud", 1, null, plain.ctx);
     expect([plain.s.inCage, guestsOf(plain.s, 2)]).toEqual([[1, 2], 0]);
   });
@@ -314,7 +319,7 @@ describe("the Crowd's trophies (synthesis 6; the fixer's F1)", () => {
   it("each is worded from its numbers and the pack's cards, and is worth something to a run", () => {
     expect((["velvet_rope", "name_tags", "collector_shelf", "clown_car"] as const).map((k) => poolRelicText(game, k))).toEqual([
       "A Special Guest pushes half as hard in the cage.",
-      "A thing frightened into the cage by Everybody Back In becomes a Special Guest.",
+      "Each thing that runs into the cage after the first in a turn becomes a Special Guest.",
       "Each Special Guest counts as two more heads in the cage, not one.",
       "Things push a quarter less in the cage. Price: holding the door costs twice as much.",
     ]);

@@ -31,8 +31,8 @@ export function augieOffers(unseen: number): string {
   return `${unseen} ${unseen === 1 ? "case" : "cases"} in Harrow you've never seen, and somebody else at the end.`;
 }
 
-/** Somebody on the bench: a face, a name, what they say, and what is different the way they tell it. The whole of it is the button. */
-function Called(props: { readonly id: string; readonly name: string; readonly face: string; readonly says: string; readonly rule: string; readonly first: boolean; readonly act: number; readonly onCall: () => void }) {
+/** Somebody on the bench: a face, a name, and what is different the way they tell it. The whole of it is the button. */
+function Called(props: { readonly id: string; readonly name: string; readonly face: string; readonly rule: string; readonly first: boolean; readonly act: number; readonly onCall: () => void }) {
   return (
     <button type="button" className="called" data-control="witness" data-witness={props.id} data-first={props.first ? "true" : undefined} data-move-on="again" onClick={props.onCall}>
       <span className="called-face" aria-hidden="true">
@@ -40,9 +40,6 @@ function Called(props: { readonly id: string; readonly name: string; readonly fa
       </span>
       <span className="called-who">
         <span className="called-name display">{props.name}</span>
-        <span className="called-says" data-words="story">
-          “{props.says}”
-        </span>
       </span>
       <span className="called-rule" data-words="rules">
         {props.rule}
@@ -60,9 +57,9 @@ export function Bench(props: { readonly witnesses: readonly DealOffer[]; readonl
     <div className="bench" data-region="bench">
       {props.witnesses.map((d) => {
         const w = witnessOf(d.tuning);
-        return w === null ? null : <Called key={d.id} id={d.id} name={w.name} face={w.face} says={w.says} rule={d.face} first={d.id === props.first} act={props.act} onCall={() => store.callWitness(d.tuning)} />;
+        return w === null ? null : <Called key={d.id} id={d.id} name={w.name} face={w.face} rule={d.face} first={d.id === props.first} act={props.act} onCall={() => store.callWitness(d.tuning)} />;
       })}
-      <Called id="augie" name="Augie Sloane" face="bust/augie" says="I'll tell it again." rule={augieOffers(unseen)} first={props.first === null} act={props.act} onCall={() => store.callWitness(null)} />
+      <Called id="augie" name="Augie Sloane" face="bust/augie" rule={augieOffers(unseen)} first={props.first === null} act={props.act} onCall={() => store.callWitness(null)} />
     </div>
   );
 }
@@ -109,12 +106,7 @@ export function WonOnHard(props: { readonly run: RunView }) {
         <Art assetKey="bust/strand_statement" act={run.act} fit="contain" />
       </span>
       <blockquote data-words="story">
-        {teller !== null && phone && (
-          <span className="won-kept">
-            “{kept}” {teller.name}: “{teller.last}”
-          </span>
-        )}
-        <span className="won-kept">“{kept === null || teller !== null ? "" : `${kept} `}Next witness.”</span>
+        <span className="won-kept">“{kept === null ? "" : `${kept} `}Next witness.”</span>
         {bench.call !== null && <span className="won-call">“{bench.call.says}”</span>}
       </blockquote>
     </div>
@@ -145,20 +137,6 @@ export function WonOnHard(props: { readonly run: RunView }) {
             <h1>You won.</h1>
             <EndCount end={snap.runEnd} />
             {!phone && <DeckPeek run={run} />}
-            {/* Whoever told it has the last word, after Strand has put it away. */}
-            {teller !== null && !phone && (
-              <div className="won-last" data-region="last-word">
-                <span className="won-kept">“{kept}”</span>
-                <span className="won-last-word">
-                  <span className="won-bust" aria-hidden="true">
-                    <Portrait art={teller.face} act={run.act} />
-                  </span>
-                  <span className="won-call" data-words="story">
-                    “{teller.last}”
-                  </span>
-                </span>
-              </div>
-            )}
           </div>
           {phone ? strand : <StatementDays run={run} journal={journal} won />}
         </div>
