@@ -402,6 +402,8 @@ export function makeScene(canvas, { kinds = {}, phone = false } = {}) {
     lift, cast: ship.cast,
     over: (cells) => { const p = on.get('me'); if (p) ship.over(p, cells && flat(cells.reduce((a, c) => [a[0] + c[0] / cells.length, a[1] + c[1] / cells.length], [0, 0]))) },
     until: (who, bay) => ship.until(on.get(who), bay),
+    /** the mouth in a bow: what is laid there, and that it leaves (../her/tube.js) */
+    tubed: (who, q, o) => ship.tubed(on.get(who), q, o), fires: (who) => ship.fires(on.get(who)),
     jolt, falls, heaps, mass,
     sound: (name, later) => sound(name, on.get('me'), later),
     field, open, hold, lean, dies,

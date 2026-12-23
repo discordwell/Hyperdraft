@@ -2,7 +2,8 @@
 // Each is one slab over the front edge, with the bright line of the bow on it; under it is the bare frame, black, with its ribs. Where they lie on a ship is one line along the front of its bow, `bow` of a build; how high, they find out from the hull itself.
 import * as T from 'three'
 import { INK } from '../pieces/palette.js'
-import { bake, hue, KIND, plate } from './build.js'
+import { bake, hue, joined, KIND, plate } from './build.js'
+import { half, placed, shapes as leaves, tube } from './tube.js'
 
 /** port behind, port in front, starboard in front, starboard behind; and which go first when nobody saw where the blow fell */
 export const SLABS = 4, ORDER = [2, 1, 3, 0]
@@ -13,6 +14,8 @@ function parts(l, n) {
   for (let i = 1; i < l.length; i++) { const [a, b] = [l[i - 1], l[i]], d = Math.hypot(b[0] - a[0], b[1] - a[1]); while (out.length < n && gone + d > all * out.length / n + 1e-6) { const k = (all * out.length / n - gone) / d, q = [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k]; out.at(-1).push(q); out.push([q]) } out.at(-1).push(b); gone += d }
   return out
 }
+/** what of the line lies further than z from the middle: there the tube is */
+const beside = (l, z) => { const i = l.findIndex((q) => q[1] >= z); if (i < 1) return l; const [a, b] = [l[i - 1], l[i]], k = (z - a[1]) / (b[1] - a[1]); return [[a[0] + (b[0] - a[0]) * k, z], ...l.slice(i)] }
 /** the line without its last bit at either end, so that nothing under a slab looks out beside it */
 const short = (l, d) => { const to = (a, b) => { const k = Math.min(0.4, d / (Math.hypot(b[0] - a[0], b[1] - a[1]) || 1)); return [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k] }; return [to(l[0], l[1]), ...l.slice(1, -1), to(l.at(-1), l.at(-2))] }
 /** the line d further out. At the middle of the ship it stays there: both halves meet */
@@ -32,9 +35,10 @@ function face(high, line, wide) {
   let y = fit(l); const rest = l.map((v) => v[1] - y(v[0], v[2])), far = [...rest].sort((a, b) => a - b)[Math.floor(rest.length * 0.75)]; l = l.filter((v, i) => rest[i] <= far + 0.5); y = fit(l)
   return { y, up: Math.max(0, ...l.map((v) => v[1] - y(v[0], v[2]))) }
 }
-/** hull: its shape; bow: { line: along its front from the middle to the shoulder on starboard, or `all` from port to starboard, wide: how far back they reach }. ink: { slab, edge, wall, dark, rib }. Gives the shapes for `shapes()`, and of each slab its middle, its two ends and which way is out */
+/** hull: its shape; bow: { line: along its front from the middle to the shoulder on starboard, or `all` from port to starboard, wide: how far back they reach }. ink: { slab, edge, wall, dark, rib, tube }. Gives the hull with the tube in it (tube.js), the shapes for `shapes()`, and of each slab its middle, its two ends and which way is out */
 export function plated(hull, { line, all, wide = 22 }, ink) {
-  const half = line && parts(line, 2), flip = (l) => l.map(([x, z]) => [x, -z]).reverse(), lines = all ? parts(all, SLABS) : [flip(half[1]), flip(half[0]), half[0], half[1]], high = top(hull), shapes = {}, at = []
+  const high = top(hull), mouth = placed(high, ink.tube.wide), two = line && parts(beside(line, half(mouth.wide) - 5), 2), flip = (l) => l.map(([x, z]) => [x, -z]).reverse(), lines = all ? parts(all, SLABS) : [flip(two[1]), flip(two[0]), two[0], two[1]], at = []
+  const shapes = { hull: joined([hull, bake((g) => tube(g, mouth, ink.tube), 8, 1)]), ...leaves(mouth, ink.tube) }
   const band = (l, a, b) => [...off(l, a), ...off(l, b).reverse()], bares = [[], []]
   lines.forEach((l, i) => {
     const { y, up } = face(high, l, wide), low = Math.min(...off(l, 0).map(([x, z]) => y(x, z)))
@@ -49,7 +53,7 @@ export function plated(hull, { line, all, wide = 22 }, ink) {
     const [a, b] = [l[0], l.at(-1)], h = ([x, z]) => V(x, y(x, z) + up, z), m = off(l, -wide * 0.4), mid = m.reduce((s, q) => [s[0] + q[0] / m.length, s[1] + q[1] / m.length], [0, 0]), w = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1
     at.push({ mid: h(mid), ends: [h(off(l, -wide * 0.5)[0]), h(off(l, -wide * 0.5).at(-1))], out: V((b[1] - a[1]) / w, 0, (a[0] - b[0]) / w) })
   })
-  bares.forEach((l, k) => { shapes[`bare${k}`] = bake((g) => l.forEach((f) => f(g)), 8, 1) }); shapes.at = at; return shapes
+  bares.forEach((l, k) => { shapes[`bare${k}`] = bake((g) => l.forEach((f) => f(g)), 8, 1) }); return { ...shapes, at, mouth }
 }
 
 const UP = V(0, 1, 0), Q = new T.Quaternion(), R = new T.Quaternion(), M = new T.Matrix4(), A = V(), ONE = V(1, 1, 1)

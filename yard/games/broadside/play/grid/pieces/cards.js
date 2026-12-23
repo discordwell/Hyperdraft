@@ -7,6 +7,7 @@ import { slabs } from '../her/slabs.js'
 import { BAYS } from '../her/line.js'
 import { steel } from '../her/steel.js'
 import { FIT, fitted } from '../her/fit.js'
+import { hinge } from '../her/tube.js'
 import { body, BOATS, boatOf, SUN } from './hulls.js'
 import { Light } from './light.js'
 import { INK } from './palette.js'
@@ -88,7 +89,7 @@ export function makeCards({ R }) {
         return b
       },
       /** all of her, with her turrets */
-      her(o = {}) { const g = new T.Group(), s = slabs.shapes(), hull = o.parts?.length ? fitted(s.hull, o.parts, true) : s.hull; if (hull !== s.hull) gone.push(hull); g.add(metal(hull, o.run)); for (const { x, s: side } of BAYS) { const b = metal(s.besides); b.position.set(x, slabs.besides.y, side * slabs.besides.in); if (side < 0) b.rotation.y = PI; g.add(b) } for (let i = 0; i < 4; i++) if (i % 3 === 0 || !o.parts?.some((q) => q.id === 'ram')) g.add(metal(s[`slab${i}`])); return put(g, o) }, // a picture of her has a whole bow
+      her(o = {}) { const g = new T.Group(), s = slabs.shapes(), hull = o.parts?.length ? fitted(s.hull, o.parts, true) : s.hull; if (hull !== s.hull) gone.push(hull); g.add(metal(hull, o.run)); for (const { x, s: side } of BAYS) { const b = metal(s.besides); b.position.set(x, slabs.besides.y, side * slabs.besides.in); if (side < 0) b.rotation.y = PI; g.add(b) } for (const [i, side] of [1, -1].entries()) { const b = metal(s[`leaf${i}`]); b.position.set(...hinge(s.mouth, side)); if (side < 0) b.rotation.y = PI; g.add(b) } for (let i = 0; i < 4; i++) if (i % 3 === 0 || !o.parts?.some((q) => q.id === 'ram')) g.add(metal(s[`slab${i}`])); return put(g, o) }, // a picture of her has a whole bow
       flame(from, to, r) { far.push(to); shine.push(() => { const p = V(...from), q = V(...to); light.streak(q, p, r * 1.6, INK.hersShot, 1, 0.03); light.streak(p.clone().lerp(q, 0.55), p, r, INK.fire, 1, 0.06) }) },
       burst(p, size, color = INK.fire) { if (size >= 16) far.push([p[0] + size * 0.4, p[1], p[2]]); shine.push(() => light.glow(V(...p), size, color)) },
       line(from, to, w, color = INK.fire, thin = 0.1) { shine.push(() => light.streak(V(...from), V(...to), w, color, 1, thin)) },
