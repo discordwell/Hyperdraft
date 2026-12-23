@@ -8,6 +8,8 @@ import { Store } from "../../../../packages/shell/src/app/store.ts";
 import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixture/replayer.ts";
 import { standing } from "../../test/helpers/road-stops.ts";
 import client from "../index.tsx";
+import { bent } from "../by-hand.ts";
+import { READER, SHED, SHELTER, TOWER } from "../station-cuts.ts";
 import type { Model, Shape } from "../shape.tsx";
 import type { PageKind } from "../../../../packages/shell/src/game.ts";
 import { stageScene } from "../scene.tsx";
@@ -145,6 +147,28 @@ describe("her card", () => {
       for (const r of [...L.fittings.map((f) => f.r), leverAt(boxAt(size, "desk")).r]) expect(meets(L.purse, r)).toBe(false);
       // Its foot is under the page's, and its balance (clopper.tsx, a quarter of its width) stands on the page.
       expect(L.purse.y + 0.24 * L.purse.h + 0.25 * L.purse.w).toBeLessThan(boxAt(size, "desk").size.h);
+    }
+  });
+});
+
+describe("its lines, bent as a hand draws them", () => {
+  const ends = (d: string): readonly number[] => d.match(/-?\d*\.?\d+/g)!.map(Number).slice(-2);
+
+  it("meet where they met as they were written", () => {
+    // One field over the whole drawing: a post that ends on a beam ends on it still.
+    expect(ends(bent("M10 0V200", 2.4))).toEqual(ends(bent("M300 200H10", 2.4)));
+    expect(bent("M0 0l9 0l3 4", 2)).toBe(bent("M0 0H9L12 4", 2));
+  });
+
+  it("stay near where they were written, in every drawing", () => {
+    for (const cut of [SHELTER, READER, TOWER, SHED]) {
+      expect(cut.hand).toBeGreaterThan(0);
+      for (const [, d] of cut.of.matchAll(/<path d="([^"]+)"/g)) {
+        const [was, is] = [d!, bent(d!, cut.hand!)].map((x) => x.match(/-?\d*\.?\d+|[A-Za-z]/g)!);
+        expect(is, d).not.toContain("NaN");
+        const first = [1, 2].map((i) => Math.abs(Number(was![i]) - Number(is![i])));
+        expect(Math.max(...first), d).toBeLessThanOrEqual(cut.hand! * 1.7);
+      }
     }
   });
 });
