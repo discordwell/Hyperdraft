@@ -100,7 +100,7 @@ function fought(game: Game, usual: readonly Usual[], job: FightJob, pair: readon
 // ---- laying it in a build -------------------------------------------------------------------------------------------
 
 /** What goes in, and under which name. */
-const LAID = { "acts-fights.ts": "pairs-play.ts", "pairs-play.ts": "pairs-own.ts", "pairs-worker.ts": "pairs-worker.ts", "../src/acts.ts": "acts.ts" } as const;
+const LAID = { "acts-fights.ts": "pairs-play.ts", "pairs-play.ts": "pairs-own.ts", "pairs-worker.ts": "pairs-worker.ts", "../src/acts.ts": "acts.ts", "../src/kit-record.ts": "kit-record.ts" } as const;
 
 function files(dir: string): { readonly name: string; readonly text: string }[] {
   return Object.entries(LAID).map(([from, name]) => {

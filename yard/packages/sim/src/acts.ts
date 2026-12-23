@@ -13,6 +13,7 @@
 
 import * as core from "@yard/core";
 import type { Action, EffectSource, EnemyState, EventBlock, Game, GameEvent, GameState, HabitFace, LegalAction, LogEntry, Observation, Sim } from "@yard/core";
+import { cardName } from "./kit-record.ts";
 
 /** What a thing did to a turn. Absent: nought. Shares of a foe's fall need not be whole numbers. */
 export type Did = {
@@ -215,7 +216,10 @@ export class ActsRecord {
       if (a.t === "play") this.playable.add(a.card);
       if (a.t === "mech") this.pressable.add(buttonKey(a));
     }
-    const card = (uid: number): string => named(run.deck[uid as never]);
+    const card = (uid: number): string => {
+      const c = run.deck[uid as never] as { readonly card: string } | undefined;
+      return c === undefined ? "?" : cardName(this.game, c);
+    };
     const did = (thing: Thing, says: string): void => {
       row.done++;
       row.did.push(says);
@@ -329,12 +333,10 @@ export class ActsRecord {
     if (e.e === "arrived") {
       this.foes.splice(e.at ?? this.foes.length, 0, { uid: e.enemy, name: e.def, action: "", held: false, justIn: true });
       if (e.was !== undefined) this.fallen.delete(e.was);
+      this.up(e.enemy);
       return;
     }
-    if (e.e === "stoodUp") {
-      this.fallen.delete(e.enemy);
-      return;
-    }
+    if (e.e === "stoodUp") return this.up(e.enemy);
     if (e.e === "intent" && e.actor !== null) return this.intent(e, e.actor, where, state);
     if (e.e === "defeated") return this.fell(e.enemy, e.how === "fled" && (e as { readonly taken?: true }).taken !== true && where === "foe");
     if (e.e === "encounterEnded") return this.ended(e.result === "victory");
@@ -419,6 +421,12 @@ export class ActsRecord {
     if (this.meant.has(uid) && !this.acted.has(uid) && !this.denied.has(uid)) this.denied.set(uid, "dead");
     // One that walks off by its own move is nobody's doing.
     if (!ownFeet) this.fallen.add(uid);
+  }
+
+  /** One that fell stands again and may act yet. */
+  private up(uid: number): void {
+    this.fallen.delete(uid);
+    if (this.denied.get(uid) === "dead") this.denied.delete(uid);
   }
 
   private theirTurn(block: EventBlock, before: GameState): void {
@@ -601,8 +609,6 @@ function didSomething(e: GameEvent): boolean {
 
 const cardKey = (id: string | undefined): string => `card:${id ?? "?"}`;
 
-/** A card as a row says it: its id, and a "+" for each tier above the first. */
-const named = (c: { readonly card: string; readonly tier?: number; readonly upgraded?: boolean } | undefined): string => (c === undefined ? "?" : `${c.card}${"+".repeat(c.tier ?? (c.upgraded === true ? 1 : 0))}`);
 
 /** A button of the game's own, by its module and what it asks for, without the numbers that say which copy or foe. */
 export function buttonKey(a: Extract<Action, { readonly t: "mech" }>): string {
