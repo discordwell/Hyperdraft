@@ -225,7 +225,8 @@ export function Board({ board, table }: BoardProps<DepthsBoard>) {
   };
 
   // The stage hears first what happened, then how things stand.
-  const told = useRef<{ beat: unknown; step: number | null }>({ beat: null, step: null });
+  const raised = table.shows?.id ?? null; // from where a card is held up, its boats go in
+  const told = useRef<{ beat: unknown; step: number | null; raised: string | null }>({ beat: null, step: null, raised: null });
   useLayoutEffect(() => {
     const s = stage.current ??= new Stage(sea.current!, live.current!, still(), say);
     const n = table.step?.n ?? null;
@@ -244,8 +245,13 @@ export function Board({ board, table }: BoardProps<DepthsBoard>) {
       else if (beat.kind === 'found') s.ping(flag(sideOf(board, beat.to!) === 'you' ? 'foe' : 'you'), beat.to!);
       if (beat.answer) s.answer(beat.answer.by, beat.answer.at, table.beatMs, beat.answer.blow);
     }
-    told.current = { beat, step: n };
+    if (raised !== null && raised !== told.current.raised) {
+      const at = document.querySelector('.t-announce-face')?.getBoundingClientRect();
+      if (at?.width) s.raise({ who: table.coming?.by === 'you' ? 'you' : 'foe', at: { x: at.left + at.width / 2, y: at.top + at.height / 2 } });
+    }
+    told.current = { beat, step: n, raised };
     s.set(view);
+    if (raised === null) s.raise(null);
   });
   useLayoutEffect(() => {
     const s = stage.current!;
@@ -256,12 +262,6 @@ export function Board({ board, table }: BoardProps<DepthsBoard>) {
       s.stop();
     };
   }, []);
-
-  const raised = table.shows?.id ?? null;
-  useEffect(() => { // where their card is held up, the boat goes in
-    const at = raised === null ? null : document.querySelector('.t-announce-face')?.getBoundingClientRect();
-    if (at?.width) stage.current?.raise(raised!, { x: at.left + at.width / 2, y: at.top + at.height / 2 });
-  }, [raised]);
 
   const { notes } = play;
   const lately = useRef<string | null>(null); // last in the hand
@@ -274,6 +274,9 @@ export function Board({ board, table }: BoardProps<DepthsBoard>) {
 
   const last = table.steps[table.steps.length - 1]?.board; // the other side's cards are known here before they are shown
   useEffect(() => fetchPaintings(last?.cards ?? {}), [last]);
+  useEffect(() => {
+    if (last) stage.current?.foresee([...last.foe.boats, ...last.you.hand].flatMap((id) => (last.cards[id]?.kind === 'boat' ? [hullOf(last.cards[id])] : [])));
+  }, [last]);
 
   const then = forecast(play, held, shot);
   const may = risks(board, held, mark, shot, aim);

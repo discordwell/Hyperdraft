@@ -1,14 +1,14 @@
 {
- "commit": "a48d37243f10681433a3e4fcb62f8cc1e84fd99c",
+ "commit": "49bf28d667d8acad1dc1a4122ec82093afe8da39",
  "art": "art-runs/yard-noir/final/B-frozen-pool",
  "note": "Early access, still being tuned",
  "yes": {
   "said": "I'd like you to try doubling the number of cards!",
   "at": "2026-12-21T11:04:12Z"
  },
- "moved": "2026-12-23T07:50:40Z",
+ "moved": "2026-12-23T09:06:49Z",
  "news": {
-  "said": "Jimmy gives you one more pitch",
-  "at": "2026-12-23T07:50:40Z"
+  "said": "polish: every blow has weight",
+  "at": "2026-12-23T09:06:49Z"
  }
 }

@@ -104,7 +104,7 @@ export function Blow() {
 
 // ------------------------------------------------------------------------------------------------ the great cards
 
-const LASTS = 900;
+const LASTS = 900, HOLE = 1200;
 
 /** What a great card does to the court while it works; it stays a moment longer than the beat that brings it. */
 export function Sky() {
@@ -114,7 +114,7 @@ export function Sky() {
   useEffect(() => {
     if (!kind || !key) return;
     const by = beat!.who ?? 'you', other: Side = by === 'you' ? 'foe' : 'you', base = own.current?.getBoundingClientRect();
-    const aimed = board.chain.find((l) => l.card === beat!.card)?.targets ?? [], hit = kind === 'quake' && !aimed.length && board.moment?.cards ? board.moment.cards : aimed;
+    const aimed = board.chain.find((l) => l.card === beat!.card)?.targets ?? [], one = kind === 'quake' || (kind === 'hole' && board.cards[beat!.card!]?.kind === 'trap'), hit = one && !aimed.length && board.moment?.cards ? board.moment.cards : aimed;
     const ids = hit.length ? hit : kind === 'bolts' || kind === 'swords' ? board[other].monsters.filter((id): id is string => id !== null) : [];
     const spots = ids.flatMap((id) => {
       const at = el(`thing:${id}`), r = (at?.querySelector('.yg-body') ?? at)?.getBoundingClientRect(); // an attacker stands before its target
@@ -124,7 +124,7 @@ export function Sky() {
   }, [key]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
     if (!now) return;
-    const end = setTimeout(() => setNow(null), LASTS);
+    const end = setTimeout(() => setNow(null), now.kind === 'hole' ? HOLE : LASTS);
     return () => clearTimeout(end);
   }, [now]);
   const water = court.project(0, 0, -14)[1];

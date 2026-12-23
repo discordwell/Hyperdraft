@@ -1,7 +1,7 @@
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { Link, MemoryRouter } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { needs, turnTo, useTurningLinks } from './turning';
+import { needs, turnTo, useCovered, useTurningLinks } from './turning';
 
 vi.mock('./anew', () => ({ newer: () => Promise.resolve(false) }));
 
@@ -63,13 +63,18 @@ describe('from page to page', () => {
     document.documentElement.animate = vi.fn(() => ({ finished: Promise.resolve(), cancel: () => {} })) as never;
     const board = document.createElement('div');
     board.setAttribute('data-arriving', '');
+    const Told = () => <p>{useCovered() ? 'behind it' : 'seen'}</p>; // a match began to deal and to tell behind the door (2026-12-23)
+    render(<Told />);
+    expect(screen.getByText('seen')).toBeInTheDocument();
     void turnTo('/quick', () => document.body.append(board));
     await later(300);
     expect(board.isConnected).toBe(true);
     expect(skip).not.toHaveBeenCalled();
+    expect(screen.getByText('behind it')).toBeInTheDocument();
     board.removeAttribute('data-arriving');
     await later(100);
     expect(skip).toHaveBeenCalledTimes(1);
+    expect(screen.getByText('seen')).toBeInTheDocument();
   });
 
   it('fetches where a link leads as soon as it is pointed at, once, and leaves a new tab to the browser', async () => {

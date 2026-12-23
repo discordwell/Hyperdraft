@@ -62,13 +62,16 @@ function beatOf(raw: Raw, board: DepthsBoard, step: Step<DepthsBoard>): DepthsBe
   // What you did yourself is where you put it already; it only waits for its turn when more comes of it.
   if (step.by === 'you' && QUIET.has(kind) && !step.beats.some((b) => !QUIET.has(b.kind) && b.kind !== 'draw' && b.kind !== 'charge')) return null;
   /** The boat as the step leaves it, but as hurt as it is now. */
-  const turnedUp = (): Record<string, unknown> => (then && typeof then.depth === 'number'
-    ? { [id]: { ...then, damage: now?.damage ?? 0, ...(typeof then.hull === 'number' ? { left: then.hull - (now?.damage ?? 0) } : {}) } } : now ? { [id]: { ...now, seen: true } } : {});
+  const turnsUp = (boat: string): Record<string, unknown> => {
+    const [is, was] = [step.board.cards[boat], board.cards[boat]];
+    if (is && typeof is.depth === 'number') return { [boat]: { ...is, damage: was?.damage ?? 0, ...(typeof is.hull === 'number' ? { left: is.hull - (was?.damage ?? 0) } : {}) } };
+    return was ? { [boat]: { ...was, seen: true } } : {};
+  };
   switch (kind) {
     case 'fire': {
       const from = raw.source as string;
-      const seen = step.board.cards[from]?.seen;
-      return { kind, from, to: id, set: { [`${from}.loaded`]: false, ...(seen ? { [`${from}.seen`]: true } : {}) } };
+      const found = !!step.board.cards[from]?.seen && !board.cards[from]?.seen; // it gives itself away: from here on it is the boat it is
+      return { kind, from, to: id, set: { ...(found ? turnsUp(from) : {}), [`${from}.loaded`]: false } };
     }
     case 'strike': {
       const card = raw.card as string;
@@ -102,7 +105,7 @@ function beatOf(raw: Raw, board: DepthsBoard, step: Step<DepthsBoard>): DepthsBe
       return { kind, to: id, ...(now?.flagship ? { lasts: 7 } : {}), says: `${(raw.card as string) ?? now?.name} sinks`, set: now?.flagship ? {} : { [`${side}.boats`]: boats.filter((b) => b !== id) } };
     }
     case 'found':
-      return { kind, to: id, set: turnedUp(), says: `${then?.name ?? called} is found` };
+      return { kind, to: id, set: turnsUp(id), says: `${then?.name ?? called} is found` };
     case 'load':
       return { kind, to: id, words: 'Loaded', targets: [id], says: `${called} is loaded again`, good: true, set: { [`${id}.loaded`]: true } };
     case 'mine':
@@ -118,7 +121,7 @@ function beatOf(raw: Raw, board: DepthsBoard, step: Step<DepthsBoard>): DepthsBe
     case 'moves': {
       if (!now) return null;
       const depth = raw.depth as number;
-      return { kind, to: id, set: then?.depth === depth ? turnedUp() : { [`${id}.depth`]: depth } };
+      return { kind, to: id, set: then?.depth === depth ? turnsUp(id) : { [`${id}.depth`]: depth } };
     }
     case 'enter': {
       if (!then || typeof then.depth !== 'number') return null;
@@ -141,7 +144,9 @@ export function tell(step: Step<DepthsBoard>): string {
   if (boat && ['fire', 'dive', 'rise', 'guard'].includes(step.kind)) {
     const [, name, verb, rest] = boat;
     const who = name.replace(/^Contact/, 'contact');
-    if (verb === 'guards') return `guards with ${who}${rest}`;
+    if (verb === 'guards') { // what each has left is seen on the boats
+      return `guards with ${who}${rest.replace(/(takes|back for) (\d+) damage(?: \(.*?(, sinks)?\))?/g, (_, how: string, n: string, sinks?: string) => `${how} ${n}${!sinks ? '' : how === 'takes' ? ' and sinks' : ', which sinks it'}`)}`;
+    }
     return `${verb === 'rises' ? 'raises' : verb} ${who}${rest}`;
   }
   return said.replace(/^\w+/, (verb) => VERBS[verb] ?? verb);
