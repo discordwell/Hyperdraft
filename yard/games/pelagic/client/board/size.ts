@@ -2,7 +2,9 @@
 // body for every follower and kin, more for Maren, a hunter and a boss, so none is lost beside another.
 
 import { subjectOf } from "../../skin/cast.ts";
+import { goes } from "../../skin/goes.ts";
 import { eyeOf, profile } from "../../skin/profile.ts";
+import { beaten, lain } from "../../skin/stops/beaten.ts";
 
 export type Size = { readonly w: number; readonly h: number };
 export type Role = "maren" | "fish" | "kin" | "hunter" | "boss";
@@ -37,6 +39,14 @@ export function sizeOf(art: string, role: Role): Size {
     known.set(key, (size = { w: w * k, h: h * k }));
   }
   return size;
+}
+
+/** How much longer one is as it lies beaten on its page than as it swims: its jaw has dropped, or its arms have. */
+export function laidLonger(art: string, hunt: string): number {
+  const subject = subjectOf(art);
+  if (subject === null) return 1;
+  const held = (beaten[hunt]?.who?.[0] ?? lain[goes(hunt)]).held ?? {};
+  return profile(subject.id, "blue", false, held).w / profile(subject.id, "blue").w;
 }
 
 /** Where an animal's near eye is on its drawing, from its middle in its own widths and heights, and how big; null: none is seen. */

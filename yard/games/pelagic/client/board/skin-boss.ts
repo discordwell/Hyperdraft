@@ -12,6 +12,7 @@ import { SWORD } from "../../skin/hunters.ts";
 import type { BladeAt } from "./boss.ts";
 import { INSIDE, WHISK, heldIn, inFlight, jawsOf, mawOf, onHolder, seatOf } from "./boss.ts";
 import type { Figure } from "./cast.ts";
+import { lampOf } from "./end.ts";
 import type { Pt } from "./measure.ts";
 import { TAU, clamp, lerp, smooth } from "./measure.ts";
 import type { Actor, Scene } from "./scene.ts";
@@ -151,7 +152,8 @@ function lampLight(g: G, s: Scene, H: Actor): void {
   }
   const at = tipOf(s, H);
   const flare = Math.max(0, 1 - (clock - boss.flare) / 0.32) * (clock >= boss.flare ? 1 : 0);
-  const on = Math.max(lit > 0.02 ? 0.24 + 0.76 * lit : 0, flare * 1.5);
+  const ends = H.end === null || H.end.dark === undefined || s.calm ? 0 : lampOf(H.end, clock).lamp;
+  const on = Math.max(H.end === null && lit > 0.02 ? 0.24 + 0.76 * lit : 0, flare * 1.5, ends * 1.2);
   if (on < 0.02) return;
   const gives = !goes ? 1 : s.calm ? 0.2 : 0.2 + 0.16 * Math.max(0, Math.sin(clock * 19) * Math.sin(clock * 7.3));
   const R = (150 + 330 * on) * (s.calm ? 1 : 1 + 0.025 * Math.sin(clock * 2.1));

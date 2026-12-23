@@ -48,6 +48,8 @@ export const lain: Readonly<Record<Goes,Body>> = {
   folds: { angle: 176, deep: .12, held: { recoil: 1, leave: .8 } },
   sleeps: { flip: true, angle: -2, deep: .36, held: { sink: .4 } },
   up: { angle: 176, y: 270 },
+  ploughs: { flip: true, angle: -8, deep: .28 },
+  dims: { flip: true, angle: -6, deep: .24, held: { strike: .9 }, lid: 'open', out: ['#14101f','#8a86a4'] },
 }
 
 /**
@@ -100,7 +102,6 @@ export const beaten: Readonly<Record<string,Beaten>> = {
 
   // What stood head up or head down in the water lies along the ground, the many each where it came down.
   'a1-barracudinas': { who: strewn(needle,[[60,58,-96],[250,74,-84],[-90,34,-88],[330,28,-97],[150,12,-91],[-10,-8,-84]]) },
-  'a1-mackerel': { who: [{ flip: true, angle: -6, deep: .2, held: { sink: 1 } }] },
   'a2-first-cold': { who: [{ flip: true, angle: -8, deep: .26, out: blanched }] },
   'a2-seal': { who: [{ w: 420, flip: true, angle: 62, y: 60 }] },
   'a2-cookies': { who: [{ angle: 192, deep: .2 }] },
