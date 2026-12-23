@@ -7,7 +7,7 @@
 
 import { HOLD } from "../../skin/pool/holdfast.ts";
 import type { Act } from "../../skin/palette.ts";
-import { p as C, outline } from "../../skin/palette.ts";
+import { p as C, hers, outline } from "../../skin/palette.ts";
 import { FIG } from "../shape.tsx";
 import type { Figure } from "./cast.ts";
 import type { Reach, RingAt } from "./holdfast.ts";
@@ -31,7 +31,7 @@ const LIGHT = {
   limp: { hide: "#8d6473", warm: "#c7a49b", cup: "#dccabf", rim: "#8d6473" },
 } as const;
 /** Maren's own skin, for the arm she leaves (skin/cephalopods.ts `maren`). */
-const MAREN = { hide: C.rose, warm: "#b98ca4", cup: C.pink, rim: "#aa6287" } as const;
+const MAREN = { hide: hers.back, warm: hers.pale, cup: hers.ring, rim: hers.deep } as const;
 type Tone = { readonly hide: string; readonly warm: string; readonly cup: string; readonly rim: string };
 
 const hunterOf = (s: Scene): Actor | undefined => (s.board.hunter === null ? undefined : s.actor(s.board.hunter.fig));
