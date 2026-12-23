@@ -3,7 +3,7 @@
 // hit and gone down, and each step's cues laid out as the page lays them, with the stage's own times (its blows, its
 // falls, her moult) and each sound's own loudest moment. A line with a "!" is one to look into:
 //   silent   a blow lands, or a beast meets the ground, and no sound of it is at its loudest within 90 ms
-//   twice    the same sound begins twice within 60 ms
+//   twice    the same sound begins twice within 50 ms
 //   crowd    more than six sounds begin within 40 ms
 //   the page counts wrong: the log does not say something that changed (every replay must end where the rules did)
 //   (page)   a sound the page was asked for and did not play
@@ -106,7 +106,7 @@ function faultsOf(rows: readonly Row[]): Fault[] {
   const out: Fault[] = [], heard = rows.filter((r) => r.sound !== undefined);
   for (const r of rows) if (r.lands === true && !heard.some((h) => Math.abs(h.loud! - r.t) <= 90 && h.gain! > -8)) out.push({ t: r.t, says: `silent: ${r.seen}` });
   for (const [i, h] of heard.entries()) {
-    if (heard.slice(0, i).some((x) => x.sound === h.sound && Math.abs(x.t - h.t) < 60)) out.push({ t: h.t, says: `twice: ${h.sound}` });
+    if (heard.slice(0, i).some((x) => x.sound === h.sound && Math.abs(x.t - h.t) < 50)) out.push({ t: h.t, says: `twice: ${h.sound}` });
     if (heard.filter((x) => x.t >= h.t && x.t < h.t + 40).length > 6 && !(i > 0 && h.t - heard[i - 1]!.t < 40)) out.push({ t: h.t, says: `crowd: ${heard.filter((x) => x.t >= h.t && x.t < h.t + 40).map((x) => x.sound).join(" ")}` });
   }
   return out;

@@ -14,8 +14,8 @@ const slip = (t: Take, at: number, dur: number, from: number, to: number, peak: 
   t.band(at, dur, { f: [from * 0.8, to * 0.8], q: 0.9, peak: 0.5 * peak, shape: (u) => swell(u, 0.35, 0.4), rough: 0.9 });
   t.strike(at + dur * 0.86, skin(t.vary(620, 0.06), 0.02), 0.4 * peak, 0.0009, 0.5);
 };
-/** A great leaf goes over: it bends and does not want to, it goes through the air, it lies down. */
-const leaf = (t: Take, at: number, dur: number, peak: number): void => {
+/** A great leaf goes over: it bends and does not want to, it goes through the air, it lies down at 8 in 10 of its time, as the page's does at 420 ms (pages/leaf.ts). */
+export const leaf = (t: Take, at: number, dur: number, peak: number): void => {
   t.creak(at, dur * 0.42, { slips: [46, 150], body: skin(t.vary(520, 0.06), 0.012), peak: 0.35 * peak, rise: 0.5, fall: 0.3, loose: 0.6 });
   t.band(at + dur * 0.2, dur * 0.6, { f: [520, 1500], q: 0.7, peak: 0.42 * peak, rough: 0.7, shape: (u) => swell(u, 0.6, 0.2) });
   t.strike(at + dur * 0.8, skin(t.vary(210, 0.05), 0.06), 0.9 * peak, 0.004, 0.6);
@@ -30,12 +30,6 @@ const quill = (t: Take, at: number, dur: number, peak: number): void => {
 const scrape = (t: Take, at: number, dur: number, peak: number): void => {
   t.creak(at, dur, { slips: [300, 170], body: [{ f: t.vary(1450, 0.08), t: 0.01, a: 1 }, { f: 2700, t: 0.006, a: 0.7 }, { f: 480, t: 0.018, a: 0.7 }], peak: 0.7 * peak, rise: 0.12, fall: 0.35, loose: 0.55 });
   t.band(at, dur, { f: [2600, 1500], q: 0.8, peak: 0.3 * peak, rough: 1, shape: (u) => swell(u, 0.15, 0.5) });
-};
-/** One foot in beech leaves. */
-export const step = (t: Take, at: number, peak: number): void => {
-  t.strike(at, ground(t.vary(86, 0.08)), 0.5 * peak, 0.006, 0.4);
-  t.grains(at - 0.02 < 0 ? 0 : at - 0.02, 0.2, { rate: 1300, f: [1300, 4100], peak: 0.75 * peak, shape: (u) => swell(u, 0.18, 0.75) });
-  t.grains(at + 0.12, 0.16, { rate: 420, f: [1700, 4600], peak: 0.45 * peak, shape: (u) => swell(u, 0.3, 0.6) });
 };
 /** Coins of the country: thick, dull, in a bag. */
 const coin = (t: Take, at: number, peak: number): void => t.strike(at, [{ f: t.vary(1480, 0.12), t: 0.035, a: 1 }, { f: t.vary(2350, 0.12), t: 0.025, a: 0.7 }, { f: t.vary(3900, 0.1), t: 0.015, a: 0.3 }, { f: 320, t: 0.02, a: 0.5 }], peak, 0.0005);
@@ -70,6 +64,11 @@ export const THINGS = {
     slip(t, 0, 0.05, 1500, 2300, 0.6);
     t.strike(0.05, skin(t.vary(270, 0.05), 0.045), 1, 0.0022, 0.5);
     t.band(0.05, 0.05, { f: [1500, 800], q: 0.6, peak: 0.25, shape: (u) => (1 - u) ** 2 });
+  }),
+  /** Set down for her to take, on a leaf that lies on a table. */
+  "card.dealt": fx(150, -9, 4, (t) => {
+    slip(t, 0, 0.04, 1900, 1300, 0.5);
+    t.strike(0.036, skin(t.vary(350, 0.05), 0.035), 1, 0.0016, 0.5);
   }),
   "card.drop": fx(140, -15, 4, (t) => slip(t, 0, 0.09, 1500, 900, 1)),
   /** Used up: what was written on it is scraped off. */
@@ -139,8 +138,11 @@ export const THINGS = {
     t.wet(0.2, 0.2, { f: [620, 340], peak: 0.3, bubbles: 4 });
     t.trunks(-18);
   }),
-  "gold.in": fx(380, -11, 3, (t) => { for (let i = 0; i < 6; i++) coin(t, 0.045 * i + t.between(0, 0.02), 0.9 - 0.09 * i); t.thump(0.02, 130, 0.08, 0.2); }),
-  "gold.out": fx(300, -12, 2, (t) => { for (let i = 0; i < 3; i++) coin(t, 0.075 * i, 0.8); t.strike(0.2, timber(280, 0.05), 0.5, 0.0014); }),
+  /** One coin into the purse, and what goes in after the sixth. */
+  "gold.coin": fx(90, -10, 6, (t) => coin(t, 0, 1)),
+  "gold.handful": fx(420, -11, 3, (t) => { for (let i = 0; i < 9; i++) coin(t, 0.028 * i + t.between(0, 0.02), 0.85 - 0.07 * i); t.thump(0.05, 130, 0.09, 0.3); }),
+  /** A coin of hers on somebody's board. */
+  "gold.paid": fx(140, -11, 6, (t) => { coin(t, 0, 0.8); t.strike(0.003, timber(t.vary(280, 0.06), 0.05), 0.6, 0.0014); }),
 
   // ---- turns, pages, the road ----
   /** Her knuckle on her own breastplate: go on, then. */
@@ -167,12 +169,9 @@ export const THINGS = {
     t.band(0.05, 2.6, { f: [90, 230], q: 0.8, peak: 0.5, type: "low", rough: 0.5, shape: (u) => swell(u, 0.3, 0.5) });
     t.creak(0, 2.7, { slips: [58.3, 58.3], body: gutBox, peak: 0.45, rise: 0.35, fall: 0.45, loose: 0.02 });
   }),
-  "page": fx(470, -14, 3, (t) => leaf(t, 0, t.vary(0.4, 0.06), 1), "ui"),
+  "page": fx(560, -10, 3, (t) => leaf(t, 0, t.vary(0.49, 0.04), 1), "ui"),
   /** Something laid over the page, or taken off it: the corner of a leaf. */
   "corner": fx(170, -16, 3, (t) => slip(t, 0, 0.12, 900, 1700, 1), "ui"),
-  /** The way chosen on the tree is painted in: a stroke, and the feet go. */
-  "pen": fx(240, -13, 3, (t) => quill(t, 0, 0.19, 1)),
-  "road": fx(1250, -9, 3, (t) => { step(t, 0.03, 0.8); step(t, 0.45, 1); step(t, 0.87, 0.7); }),
   /** Something in the leaves stops moving, and then it does not. */
   "fight.begins": fx(900, -4, 2, (t) => {
     t.grains(0, 0.24, { rate: 700, f: [1400, 3900], peak: 0.5, shape: (u) => swell(u, 0.5, 0.1) });
@@ -189,12 +188,11 @@ export const THINGS = {
     t.strike(1.0, hollow(82, 0.24), 0.4, 0.003);
     t.trunks(-13);
   }),
-  /** It is dead, and it is worth money: she raps along it to hear where it will split. */
-  "fight.won": fx(1500, -6, 2, (t) => {
-    [[0.05, 236], [0.24, 214], [0.43, 226], [0.62, 168]].forEach(([at, f], i) => t.strike(at!, hollow(f!, 0.09), 0.6 + 0.08 * i, 0.0012));
-    t.crack(0.98, { f: 560, bits: 9, spread: 0.16, peak: 1, give: 0.8 });
-    t.creak(1.04, 0.26, { slips: [120, 40], body: plate(420, 0.025), peak: 0.4, rise: 0.1, fall: 0.6 });
-    t.trunks(-17);
+  /** It is over: she draws herself up, plate by plate, and lets her breath go. Then the leaf turns. */
+  "fight.won": fx(900, -9, 3, (t) => {
+    [330, 392, 455, 540].forEach((f, i) => t.strike(0.02 + 0.055 * i, plate(t.vary(f, 0.04), 0.04), 0.5 + 0.12 * i, 0.0011, 0.3));
+    t.creak(0, 0.24, { slips: [130, 52], body: plate(610, 0.02), peak: 0.35, rise: 0.3, fall: 0.4 });
+    t.breath(0.24, 0.5, { peak: 0.6 });
   }),
   /** She sits down in the leaves and does not get up. */
   "run.lost": fx(3000, -4, 1, (t) => {

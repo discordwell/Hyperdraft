@@ -13,7 +13,8 @@ import { LANDS_MS, MOULT as MOULT_MS, cardBlow, moveBlow } from "../stage/told.t
 import { MOULT, viewOf } from "./view.ts";
 import type { Shape } from "../engine.tsx";
 import { HUSK, beastOf } from "../stage/beasts.ts";
-import type { Foe } from "./foes.ts";
+import { COIN, DEALS, WALK_MS, WALK_STEPS } from "../pages/times.ts";
+import type { Fall, Foe } from "./foes.ts";
 import { FALLS, GREAT, STUFF, foeOf } from "./foes.ts";
 import type { SoundName } from "./table.ts";
 
@@ -245,7 +246,7 @@ function landing(id: string | null): number {
   return f.ms * f.lands;
 }
 /** How long after that its fall begins to be heard, so that it is heard to land then. */
-const comesDown = (id: string | null, foe: Foe, rate: number): number => Math.max(0, Math.round(landing(id) - FALLS[foe.falls] / rate));
+const comesDown = (id: string | null, falls: Fall, rate: number): number => Math.max(0, Math.round(landing(id) - FALLS[falls] / rate));
 /** Whether what goes down here stands up again as something else in the same step (beats.tsx `becomes`). */
 const rises = (uid: number, within: Within): boolean => {
   const all = within[0] === undefined ? [] : flat(within[0]), down = all.findIndex((x) => x.e === "defeated" && x.enemy === uid);
@@ -258,6 +259,24 @@ const isJunk = (id: string): boolean => (game.content.cards as Readonly<Record<s
 const tierOf = (at: At): string | null => {
   const roles = (fightOf(at.obs) ?? fightOf(at.before))?.enemies.map((x) => (game.content.enemies as Readonly<Record<string, { readonly role: string } | undefined>>)[x.enemy]?.role) ?? [];
   return roles.includes("boss") ? "boss" : roles.includes("elite") ? "elite" : null;
+};
+
+/** From the page's turning, as a fight ends, to what the run is told it has won, ms (beats.tsx: the cut, and the shell's own hold on it). */
+const TURNED_MS = 300;
+/**
+ * Gold goes one coin after another, as many as are seen (pages/goes.tsx), and what is more than six of them in a handful. What a
+ * won fight pays is heard as each comes to the purse.
+ */
+function coins(delta: number, won: boolean): Ask[] {
+  if (delta === 0) return [];
+  const n = held(Math.round(Math.abs(delta) / 6), 1, COIN.most), first = won ? COIN.after + COIN.goes - TURNED_MS : 0;
+  const out = Array.from({ length: n }, (_, k): Ask => ({ sound: delta > 0 ? "gold.coin" : "gold.paid", after: first + COIN.apart * k, rate: semitones((k * 5) % 7 / 3), gain: -0.6 * k }));
+  return Math.abs(delta) / 6 > COIN.most + 1 ? [...out, { sound: "gold.handful", after: first + COIN.apart * n, gain: delta > 0 ? 0 : -4 }] : out;
+}
+/** The cards a won fight leaves are dealt (pages/style.ts), each heard as it lies. */
+const deals = (at: At): Ask[] => {
+  const s = at.obs?.screen, n = s?.view === "reward" && s.choice.choice === "card" ? Math.min(4, s.choice.options.length) : 0;
+  return Array.from({ length: n }, (_, k): Ask => ({ sound: "card.dealt", after: DEALS.after + DEALS.apart * k + Math.round(DEALS.comes * 0.7), rate: semitones(-k), gain: -k }));
 };
 
 /** He sits on the floor with nothing on: nothing is played over what comes of it. */
@@ -277,7 +296,7 @@ function ofEvent(e: GameEvent, within: Within, at: At): Ask[] {
     case "cardUpgraded": return [{ sound: "card.better" }];
     case "cardRemoved": return fightOf(at.before) === null ? [{ sound: "card.gone" }] : [];
     case "relic": return [{ sound: atOyster(at.before) ? "oyster.shuts" : "relic" }];
-    case "gold": return e.delta === 0 || overHim(at) ? [] : [{ sound: e.delta > 0 ? "gold.in" : "gold.out", after: Math.max(0, lastDown(at) - 800) }];
+    case "gold": return overHim(at) ? [] : coins(e.delta, inside(within, "encounterEnd") !== null);
     case "mech": return own(e, within, at);
     case "arrived": {
       const foe = foeOf(e.def);
@@ -292,15 +311,15 @@ function ofEvent(e: GameEvent, within: Within, at: At): Ask[] {
       // The shell he was in breaks, and stands there, leaning, till she has ended her turn: it comes down with him (`tumbles`).
       if (foe.oneMan === true && id !== "loy_open" && rises(e.enemy, within)) return [{ sound: "shell.breaks", rate: foe.size * 0.85 }];
       if (foe.oneMan !== true && rises(e.enemy, within)) return foe.rises === undefined ? [] : [{ sound: foe.rises, rate: foe.size, dip: 8 }];
-      if (e.how === "fled") return foe.goes === undefined ? [] : [{ sound: foe.goes, rate: foe.size, gain: -3 }];
+      if (e.how === "fled") return foe.goes === undefined ? [] : [{ sound: foe.goes, rate: foe.size, gain: -3, after: foe.goes in FALLS ? comesDown(id, foe.goes as Fall, foe.size) : 0 }];
       // As it lies there: company.ts SCRAPES_MS, from a moment after it is down. Of several at once, the first two.
       const dead = (within[0] === undefined ? [] : flat(within[0])).filter((x) => x.e === "defeated" && x.how === "killed").indexOf(e);
       const scraped: Ask[] = dead < 2 ? [{ sound: "scraped", after: Math.round(landing(id)) + 140 + 70 * dead, gain: -4 * dead }] : [];
-      if (GREAT.has(foe.falls)) return [{ sound: foe.falls, after: comesDown(id, foe, 1), dip: 12, alone: 4200 }, ...scraped];
-      return [...scraped, { sound: foe.falls, rate: foe.size, after: comesDown(id, foe, foe.size) }, ...(foe.oneMan === true ? [] : [{ sound: foe.voice, rate: foe.size * 0.86, gain: -9 } as const])];
+      if (GREAT.has(foe.falls)) return [{ sound: foe.falls, after: comesDown(id, foe.falls, 1), dip: 12, alone: 4200 }, ...scraped];
+      return [...scraped, { sound: foe.falls, rate: foe.size, after: comesDown(id, foe.falls, foe.size) }, ...(foe.oneMan === true ? [] : [{ sound: foe.voice, rate: foe.size * 0.86, gain: -9 } as const])];
     }
+    case "encounterEnded": return e.result === "victory" ? deals(at) : [];
     case "encounterStarted": return [{ sound: tierOf(at) === null ? "fight.begins" : "fight.hard", dip: 4 }];
-    case "day": return [{ sound: "pen" }, { sound: "road", after: 130 }];
     // The last of it is a man on a floor, and then pictures.
     case "runEnded": return e.result === "won" && overHim(at) ? [] : [e.result === "won" ? { sound: "run.won", after: 1200, dip: 12, alone: 4200 } : { sound: "run.lost", dip: 14, alone: 5200 }];
     default: return [];
@@ -328,11 +347,18 @@ export function soundsFor(cue: Cue<GameEvent>, at: At, seen: readonly Beat[]): r
     if (!flat(cue.block).some((e) => e.e === "cardMoved" && e.to === "resolving")) return [];
     return [{ sound: "card.lay" }, ...drawsBack(cue.block, at)];
   }
-  // The road to an oyster ends with its page (the leaf turns first), and there it is pulled open.
-  if (block === "day") return cue.block.label === "travel" && atOyster(at.obs) ? [{ sound: "oyster.opens", after: 180 }] : [];
+  // She walks there on the map (pages/walker.tsx), on what the act is made of. The road to an oyster ends with its page, and there it is pulled open.
+  if (block === "day") {
+    if (cue.block.label !== "travel" || at.level === "off") return [];
+    const act = (at.before ?? at.obs)?.run.act, foot = act === 2 ? "foot.stone" : act === 3 ? "foot.shell" : "foot.wood";
+    return [
+      ...Array.from({ length: WALK_STEPS }, (_, k): Ask => ({ sound: foot, after: Math.round((WALK_MS * (k + 1)) / WALK_STEPS), rate: k % 2 === 0 ? 1 : 0.94, gain: k % 2 === 0 ? 0 : -2 })),
+      ...(atOyster(at.obs) ? [{ sound: "oyster.opens", after: WALK_MS + 180 } as const] : []),
+    ];
+  }
   if (block === "endTurn") return [{ sound: "turn.over" }];
   if (block === "enemyTurn") return theirs(cue.block, at, 0);
-  if (block === "encounterEnd") return tierOf(at) === "boss" ? [] : flat(cue.block).some((e) => e.e === "encounterEnded" && e.result === "victory") ? [{ sound: "fight.won", after: Math.max(620, lastDown(at) - 50) }] : [];
+  if (block === "encounterEnd") return tierOf(at) === "boss" ? [] : flat(cue.block).some((e) => e.e === "encounterEnded" && e.result === "victory") ? [{ sound: "fight.won" }] : [];
   if (block !== "enemyAct") return [];
   const who = actor(cue.within, cue.block, at);
   if (who === null) return [];
