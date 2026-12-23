@@ -1,10 +1,11 @@
 /** A Pokémon in play: its card, standing up, with what is on it as it is now. The Active's attacks are pressed, or pulled at the other side, on the card itself. */
 import { createPortal } from 'react-dom';
 import { useEffect, useRef, useState, type CSSProperties, type PointerEvent as ReactPointerEvent, type ReactNode, type SyntheticEvent } from 'react';
-import { Arrow, Painting, Thing, pic, useArrival, usePlay } from '../../kit';
+import { Arrow, Painting, Thing, useArrival, usePlay } from '../../kit';
 import type { Play } from '../../here';
 import type { Move, Who } from '../../types';
 import { Evolving, useEvolves } from './Evolve';
+import { Ground } from './Ground';
 import { LaidOn, useLaid } from './lay';
 import { ahead, hasCome, layers, painted } from './pictures';
 import { Bead, COLOURS, CONDITIONS, ConditionSign, EyeSign, FlagSign, Glyph, PersonSign } from './signs';
@@ -147,7 +148,7 @@ function StrikeFace({ a, was }: { a: Strike; was?: Strike }) {
   return (
     <>
       <span className="pk-cost">{a.cost.map((t, i) => <Bead key={i} type={t} empty={empty[i]} />)}</span>
-      <span className="pk-strike-name">{a.name}{a.paid && (a.cannot ?? a.nothing) && <small className="pk-why">{a.cannot ?? a.nothing}</small>}</span>
+      <span className="pk-strike-name" data-long={/\S{11}/.test(a.name) && n ? '' : undefined}>{a.name}{a.paid && (a.cannot ?? a.nothing) && <small className="pk-why">{a.cannot ?? a.nothing}</small>}</span>
       <span className="pk-force" data-new={old !== n ? '' : undefined} data-twice={a.attacks_twice && n ? '' : undefined}>
         {upTo && <small>up to</small>}{n === 0 && !a.nothing ? '' : a.attacks_twice && n ? `${n}+${n}` : n}
         {a.weakness && !!n && <em title="Weakness: twice the damage">×2</em>}
@@ -255,7 +256,7 @@ function Strikes({ id, card, whose }: { id: string; card: Card; whose: Who }) {
   const shown = later ?? card;
   return (
     <>
-      {card.art && <span className="pk-foot" aria-hidden><i style={{ backgroundImage: `url("${pic(card.art, 80)}")` }} /></span>}
+      <Ground card={card}><Scan card={card} width={FRONT} /></Ground>
       <div className="pk-strikes">
         <AbilityTag id={id} card={card} active />
         {(shown.attacks ?? []).map((a, i) => {
@@ -415,7 +416,7 @@ export function Mon({ id, ghost = false, active = false, comes }: { id: string; 
   const tool = card.tool ?? (then && typeof then.tool?.name === 'string' ? then.tool : null);
   const notes = card.notes ?? [], worn = evolves?.was ?? card; // its Hit Points climb when it is back in its place
   return (
-    <Thing id={id} ghost={ghost} className={`pk-mon ${active ? 'pk-active' : 'pk-benched'}`} data-side={whose} data-fallen={card.fallen ? '' : undefined}
+    <Thing id={id} ghost={ghost} className={`pk-mon ${active ? 'pk-active' : 'pk-benched'}`} data-side={whose} data-small={active ? undefined : ''} data-fallen={card.fallen ? '' : undefined}
       data-evolves={evolves ? (evolves.open ? 'open' : 'glows') : undefined} data-great={evolves?.is.stage === 'Stage 2' ? '' : undefined} data-leaves={comes ? '' : undefined} data-new={!board.cards[id] ? '' : undefined}
       style={{ '--type': COLOURS[card.type ?? 'Colorless'] } as CSSProperties}>
       <div className="pk-stand">
