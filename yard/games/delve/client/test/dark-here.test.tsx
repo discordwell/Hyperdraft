@@ -87,9 +87,11 @@ describe("what the dark does here", () => {
         const lists = /data-lists="([^"]*)"[^>]*data-folded/.exec(line)?.[1] ?? "";
         const say = (what: string) => wrong.push(`${f.id}: ${e.name} ${what}; its line reads ${glyphs(under).join(" ")} and lists ${lists}`);
         if (e.justIn) continue;
-        if (glyphs(head).includes("unread") !== (e.intentHidden === true && !glyphs(head).includes("act"))) say("says over its head that its move is hidden where it shows, or not where it is");
-        if (glyphs(under).includes("unread")) say("says under its feet too that its move is hidden");
-        if (place === "fell" && !under.includes('data-does="past-guard"') && !lists.includes("In the dark")) say("does not say its hits pass her Guard");
+        if (glyphs(head).includes("unread") !== (e.intentHidden === true)) say("says over its head that its move is hidden where it shows, or not where it is");
+        // 2026-12-23, as asked: "one sign, no star and no closed eye. The three small signs on his plate go behind the press."
+        if (e.intentHidden === true && glyphs(head).length !== 1) say(`wears ${glyphs(head).join(" ")} over its head`);
+        if (glyphs(under).some((g) => g === "unread" || g === "dark" || g === "reach")) say("says of the dark under its feet");
+        if (place === "fell" && !lists.includes("In the dark")) say("does not say its hits pass her Guard");
         if (place === "salt" && onCourse(uid)!.night && !line.includes('data-status="ravenous"')) say("is not Ravenous");
         if (place !== "fell" && !lists.includes("In the d")) say("does not list the dark");
         seen[place]++;

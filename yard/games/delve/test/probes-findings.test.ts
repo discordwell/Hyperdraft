@@ -257,6 +257,6 @@ describe("the findings' other parts", () => {
     // T5 r3 (LN32 (3)): it read "unknown command"; the course names the card it cannot find.
     expect(none.stop?.stop === "rejected" ? none.stop.reason : "").toMatch(/Nothing Card #99999 is not a card in your hand/);
     const zero = applyBatch(pack, state, [`Work: ${a} on 0`], 1);
-    expect(zero.stop?.stop === "rejected" ? zero.stop.reason : "").toMatch(/block 0: the course's blocks are counted from 1/);
+    expect(zero.stop?.stop === "rejected" ? zero.stop.reason : "").toMatch(/block 0: blocks are counted from 1/);
   });
 });

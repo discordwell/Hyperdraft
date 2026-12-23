@@ -9,7 +9,7 @@ export const thaw: Foe = {
   more: [
     "They freeze as its turn comes, and thaw as your next Work ends. A wide card freezes every block it lay on, and a hit that only takes its Guard counts.",
     "A block where something stands does not freeze, and the last free block never does: if every free block struck it, the leftmost stays open.",
-    "Cracks freeze nothing, and neither do the blows of things that stand on your course. If it loses its turn, nothing freezes.",
+    "Cracks freeze nothing, and neither do the blows of things that stand on your blocks. If it loses its turn, nothing freezes.",
   ],
   readies: ({ me }) => {
     delete me.own;

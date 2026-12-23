@@ -52,7 +52,7 @@ export const eel: Foe = {
     "A block counts if you laid a card on it this Work or something of yours is on it, a wall that is down too. A wide card counts each of its blocks.",
     "An empty block, a frozen one or a foe's stone breaks the stretch. With nothing laid and nothing standing there is no Shock.",
     "The Shock is one hit, so Rise and Ravenous add to it once. Two Lake Eels that shock in one turn each run the same stretch.",
-    `On Hard, felled in your Work, it Shocks once more as it falls: ${LAST[1]} for each block from the card that felled it back toward you, to the first empty one. Guard and walls to the left of that card meet it. Felled by Cracks, in the foes' turn, from beside the course or with its move lost, it does not.`,
+    `On Hard, felled in your Work, it Shocks once more as it falls: ${LAST[1]} for each block from the card that felled it back toward you, to the first empty one. Guard and walls to the left of that card meet it. Felled by Cracks, in the foes' turn, from beside the blocks or with its move lost, it does not.`,
     "Of two who open a fight together the second opens on Bite or on Coil, so one of them shocks each turn.",
   ],
   starts: (x, laid) => void (x.me.own = { laid: laid.flatMap(blocksOf) }),

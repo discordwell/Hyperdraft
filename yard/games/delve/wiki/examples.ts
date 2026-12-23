@@ -82,10 +82,10 @@ function courseShown(path: string, is: Json, m: ExampleMoment): string | null {
     return foeAt[2] === "lit" ? `${who} is ${is === true ? "lit" : "in the dark"}.` : `${who} is ${is === true ? "the front foe" : "not the front foe"}.`;
   }
   const beside = /^beside\.(\d+)\.name$/.exec(path);
-  if (beside !== null) return is === null ? "Nothing stands beside the course." : `${String(is)} stands beside the course.`;
+  if (beside !== null) return is === null ? "Nothing stands beside the blocks." : `${String(is)} stands beside the blocks.`;
   switch (path) {
     case "len":
-      return `The course has ${String(is)} blocks.`;
+      return `There are ${String(is)} blocks.`;
     case "lit":
       return is === true ? "Every foe is lit." : "Not every foe is lit.";
     case "lights":
