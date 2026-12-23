@@ -81,6 +81,7 @@ export function value(k: Known, s: State, w: { readonly [K in keyof typeof WORTH
   const [hull, haul] = [w.hull * late, w.haul * late];
   /** A foe that is still to come. */
   const owed = (id: string): number => { const kind = k.foes.get(id); return kind === undefined ? 0 : kind.bars ? Math.min(w.lengths, kind.hull) * haul * kind.bars : w.foe + kind.hull * hull; };
+  for (const x of s.comes ?? []) v -= owed(x.kind);
   for (const x of s.foes) {
     const kind = f.kind(x);
     for (const id of kind.hooks.owes?.(f, x, kind.n) ?? []) v -= owed(id);

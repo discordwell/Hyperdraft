@@ -12,7 +12,7 @@ import { outlineOf, partIn } from "./parts.ts";
 import type { InRow, Sized } from "./row.ts";
 import { rowOf } from "./row.ts";
 import { wideOf } from "./slim.ts";
-import { standsOf, unitOf } from "./stand.ts";
+import { standsOf } from "./stand.ts";
 
 /** One thing in her hands: a part that can be had, or (`card` null) the wreck it is on. */
 export type HandSpot = InRow & {
@@ -35,7 +35,7 @@ export type Laid = { readonly up: readonly HandSpot[]; readonly waiting: readonl
 
 /** How wide every hand of hers is there over its knuckles, whatever it has, on a page 1440 wide: as wide as one that holds a part out to her at a dock (asked for so, 2026-12-23). On a phone all of it is larger, or nobody sees what it is. */
 const PALM = { desk: 44, phone: 54 } as const;
-export const palmOf = (box: Pick<DesignBox, "size" | "form">): number => PALM[box.form === "phone" ? "phone" : "desk"] * unitOf(box.size);
+export const palmOf = (box: Pick<DesignBox, "size" | "form">): number => PALM[box.form === "phone" ? "phone" : "desk"] * /* the fight has a page of its own for a low window, and what is read here has not */ Math.min(box.size.w / 1440, box.size.h / 800);
 
 /** What a hand takes up with what is in it, in pixels from the middle of that. */
 type Room = { readonly left: number; readonly right: number; readonly top: number; readonly foot: number };
@@ -71,7 +71,7 @@ export function layOf(box: Pick<DesignBox, "size" | "form">, wrecks: readonly He
   const slot = (wreck: number): number => (wreck + wrecks.length - 1) % wrecks.length, atBow = (wreck: number): boolean => both && slot(wreck) % 2 === 1;
   const waiting = waits.map((wreck, i): HandSpot => {
     const bow = atBow(wreck), far = waits.filter((x) => atBow(x) === bow && slot(x) < slot(wreck)).length;
-    const thing: Sized = { x: bow ? bowAt : phone ? w * 0.196 : w * 0.146, y: h * (phone ? (bow ? 0.565 : 0.572) : 0.52) - far * Math.max(high + 4, /* clear of the hand under it, if it has one of its own */ arms - cards.length >= waits.length ? 1.55 * palm : tall * 0.62), w: wide, h: tall };
+    const thing: Sized = { x: bow ? bowAt : phone ? w * 0.196 : w * 0.146, y: h * (phone ? (bow ? 0.575 : 0.585) : 0.52) - far * Math.max(high + 4, /* clear of the hand under it, if it has one of its own */ arms - cards.length >= waits.length ? 1.55 * palm : tall * 0.62), w: wide, h: tall };
     return { id: `${wreck}:wreck`, wreck, foe: wrecks[wreck]?.foe ?? "", card: null, words: 0, /* a hand of its own as long as there are any (asked for so, 2026-12-23) */ arm: Math.min(arms - 1, cards.length + i), waits: true, thing, dot: hold, leans: 0, grip: { x: 0, y: 0, side: 1 }, /* its name and what it is good for stand beside it, out over the dark: over it lies the next one, and under it is her skin */ all: { ...thing, x: thing.x + ((bow ? 1 : -1) * words) / 2, w: wide + words, h: Math.max(44, high) }, end: bow ? "bow" : "stern" };
   });
   return { up, waiting };

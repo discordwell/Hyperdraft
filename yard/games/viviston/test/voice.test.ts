@@ -28,6 +28,42 @@ test("whoever strikes her is heard by the weapon it has, and by whose it is", ()
 test("a blow that is held at her shield is not in the rib", () => {
   expect(of([foe("f1", "picket")], { t: "blank", by: "f1", rib: 2, n: 5 }).map(([name]) => name)).toEqual(["stops"]);
 });
+test("a blunt blow that gets through is heard by what it does to all of her, the more it costs the louder call, and no wound with it; a ram is heard in it, an edge is not", () => {
+  const there = [foe("f1", "picket"), foe("f2", "boom")], names = (by: string, n: number): unknown[] => of(there, { t: "batter", by, rib: 2, n }).map(([name, what, k]) => [name, name === "batter" ? what : k]);
+  for (const n of [3, 9, 30]) expect([names("f1", n), names("f2", n)]).toEqual([[["blow", n], ["batter", n]], [["batter", n]]]);
+});
+test("blows of one ship that come one after another are softer after the first, of both kinds, and with what it strikes is heard once; those of another ship, or a turn later, are heard whole", () => {
+  vi.useFakeTimers({ toFake: ["performance"] });
+  const v = voice(); v.knows(fight([foe("f1", "picket"), foe("f2", "picket")]));
+  const less = (t: string, by: string, ms: number): number => { vi.advanceTimersByTime(ms); heard.length = 0; v.say({ t, by, rib: 1, n: 5 }); return (heard.at(-1)?.at(-1) as { less?: number }).less ?? 0; };
+  for (const t of ["wound", "batter"]) {
+    vi.advanceTimersByTime(9000);
+    const [first, ...others] = [less(t, "f1", 400), less(t, "f1", 400), less(t, "f1", 400), less(t, "f1", 400)];
+    expect(first).toBe(0);
+    for (const l of others) expect(l).toBeGreaterThan(0);
+    expect([less(t, "f2", 400), less(t, "f1", 400), less(t, "f1", 9000)]).toEqual([0, 0, 0]);
+  }
+  const weapons = (...all: readonly Ev[]): number => { vi.advanceTimersByTime(9000); heard.length = 0; for (const e of all) { vi.advanceTimersByTime(105); v.say(e); } return heard.filter(([name]) => name === "blow").length; }, one = (t: string, by = "f1"): Ev => ({ t, by, rib: 1, n: 5 });
+  expect([weapons(one("wound"), one("wound"), one("wound")), weapons(one("block"), one("batter")), weapons(one("batter"), one("batter", "f2"))]).toEqual([1, 1, 2]);
+  vi.useRealTimers();
+});
+test("a ship that was on its way is heard to arrive when it comes, once; one that another ship calls only comes alongside", () => {
+  const v = voice(), soon = { ...fight([foe("f1", "picket")]), comes: [{ kind: "wrecker", in: 2, slot: 1 }] } as Fight, names = (e: Ev): unknown[] => { heard.length = 0; v.say(e); return heard.map(([name]) => name); };
+  v.knows(soon);
+  expect(names({ t: "enter", id: "f5", kind: "clerk" })).toEqual(["comes"]);
+  // The board after that turn is told before the turn is played.
+  v.knows(fight([foe("f1", "picket"), foe("f6", "wrecker")]));
+  expect(names({ t: "enter", id: "f6", kind: "wrecker" })).toEqual(["arrives"]);
+  expect(names({ t: "enter", id: "f7", kind: "wrecker" })).toEqual(["comes"]);
+});
+test("a container is put away with another sound than a wreck, once, as it stands: a hand that only begins to carry it in is not heard", () => {
+  const names = (...all: readonly Ev[]): unknown[] => { const v = voice(); v.knows(fight([])); heard.length = 0; all.forEach(v.say); return heard.filter(([name]) => name === "stows").map(([, what]) => what); };
+  expect(names({ t: "stow", id: "c1", rib: 2, arm: "a1" })).toEqual([]);
+  expect(names({ t: "stow", id: "c1", rib: 2, arm: "a1" }, { t: "stowed", id: "c1", rib: 2, arm: "a1" })).toEqual(["box"]);
+  expect(names({ t: "stow", id: "k4", rib: 2, arm: "a1" }, { t: "stowed", id: "k4", rib: 2, arm: "a1" })).toEqual(["wreck"]);
+  // What is hers after a fight comes in by itself.
+  expect(names({ t: "stow", id: "k4" })).toEqual(["wreck"]);
+});
 test("a missile taken out of its flight is the one's who sent it, and is taken once", () => {
   const v = voice(), there = [foe("f1", "picket"), foe("f3", "turretA")];
   const all = (...es: readonly Ev[]): unknown[][] => { heard.length = 0; es.forEach(v.say); return [...heard]; };
@@ -113,7 +149,7 @@ test("in the new look the last ship of the act is not heard before it shuts its 
   const names = (...all: readonly Ev[]): unknown[] => { heard.length = 0; all.forEach(v.say); return heard.map(([name]) => name); };
   expect(names({ t: "hushed" }, { t: "shadows", id: "f1", n: 1200 }, { t: "beats", id: "f1" })).toEqual(["hold", "still"]);
   expect(names({ t: "snaps", id: "f1" }, { t: "pushes", id: "f1" })).toEqual(["snaps", "hold", "again"]);
-  const jaw = (n: number): unknown => { heard.length = 0; v.say({ t: "wound", by: "f1", rib: 1, n }); return (heard.find(([name]) => name === "bite")?.[3] as { gain?: number }).gain; };
+  const jaw = (n: number): unknown => { v.say({ t: "ends", n: 1 }); heard.length = 0; v.say({ t: "wound", by: "f1", rib: 1, n }); return (heard.find(([name]) => name === "bite")?.[3] as { gain?: number }).gain; };
   expect([jaw(3), jaw(30)]).toEqual([0, 0]);
 });
 test("while the last ship of the act stands open and waits the music stands back: from when it tears itself loose until its ram has touched her, is held again, is undone, or is broken; and what follows its ram is a bite again", async () => {

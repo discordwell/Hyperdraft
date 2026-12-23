@@ -14,7 +14,7 @@ export type Flank = {
   /** the skin an arm grows out of */ skin: readonly [number, number, number];
   /** her hide where an arm leaves her, and her skin from its elbow on: each arm goes from the one to the other (asked for so, 2026-12-23). Left out, an arm is as it is painted */ tones?: Tones; /** the strip along her middle, where the pieces of her parts stand */ strip?: Colour;
   /** her hold is open: five bays, one at each rib, and what stands in them. Left out, her containers lie behind her ribs as `hold` says */ bays?: Bays;
-  /** the line of her back with the doors of it shut, those doors, and the plate of a cubicle */ armour?: Painted['armour']; doors?: Painted['doors']; plate?: Painted['plate']; /** her body without the posts in the middle of her bays: a machine stands in one of those */ postless?: string;
+  /** the line of her back with the doors of it shut, those doors, and the plates in the cubicles that are not open yet */ armour?: Painted['armour']; doors?: Painted['doors']; closed?: Painted['closed']; /** her body without the posts in the middle of her bays: a machine stands in one of those */ postless?: string;
   /** what is taken in goes in here */ hatch?: Room; /** the panes she looks out of */ eyes?: Painted['eyes'];
 };
 /** Painted bare. Ten openings, and every other rib between them is a lane. */
@@ -29,7 +29,7 @@ export const BARE: Flank = {
 };
 /** Her hold open to us and to the sky behind her: five columns of two places, and arms above and below. All its numbers came with its painting (`body/make.py`). */
 const opened = (body: Painted): Flank => { const bays = baysOf(body), low = body.columns.map((c) => c.low), floor = Math.max(...low.map((r) => r.y + r.high / 2)), top = Math.min(...body.columns.map(({ high }) => high.y - high.high / 2)); return {
-  picture: body.picture, w: body.w, h: body.h, back: body.back, wounds: body.columns.map((c) => c.wound), bays, hatch: body.hatch, eyes: body.eyes, armour: body.armour, doors: body.doors, plate: body.plate, postless: body.bare,
+  picture: body.picture, w: body.w, h: body.h, back: body.back, wounds: body.columns.map((c) => c.wound), bays, hatch: body.hatch, eyes: body.eyes, armour: body.armour, doors: body.doors, closed: body.closed, postless: body.bare,
   hold: { x: Math.min(...low.map((r) => r.x - r.wide / 2)), floor, across: 5, up: 4, w: bays.box.wide, h: (floor - top) / 4 },
   skin: [0.32, 0.21, 0.36],
   tones: body.tones, strip: body.tones.strip,
