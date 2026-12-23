@@ -143,7 +143,8 @@ describe("a boss's trophies (screens.json 'Boss relic choice': one of three from
     for (const t of parts.trophies) expect(t.k, t.name).not.toBeNull();
     expect(parts.plain.map((l) => l.action.t)).toEqual(["leaveRelic"]);
     const markup = renderPage(s);
-    expect(html2text(markup)).toContain(`>${boss}'s room: pick a trophy<`);
+    // On the page the lockers' sign says whose room; the words name the choice to what reads it.
+    expect(html2text(markup)).toContain(`aria-label="${boss}'s room: pick a trophy"`);
     for (const t of parts.trophies) expect(markup).toContain(`data-action-key="${t.k}"`);
     // The leave of three says "them", as the engine's name does, and says what it does behind its hover.
     const leave = new RegExp(`<button[^>]*data-action-key="${parts.plain[0]!.key}"[^>]*>`).exec(markup)?.[0] ?? "";

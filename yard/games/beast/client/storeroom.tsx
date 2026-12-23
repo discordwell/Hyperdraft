@@ -42,7 +42,7 @@ function InLocker(props: { readonly t: TrophyOffered; readonly size: Size; reado
   const box: CSSProperties = { width: "100%", height: "100%", boxSizing: "border-box", display: "flex", flexDirection: "column", alignItems: "stretch", visibility: props.out ? "hidden" : undefined };
   const picture = (
     <span aria-hidden="true" style={{ flex: 1, minHeight: 0, display: "grid", placeItems: "center" }}>
-      <Art artKey={`relic/${t.relic}`} w={at.thing} h={at.thing} fit="contain" />
+      <Art artKey={`relic/${t.relic}`} w={at.thing} h={at.thing} fit="contain" style={{ width: at.thing, height: at.thing }} />
     </span>
   );
   const tag: CSSProperties = { flex: "none", boxSizing: "border-box", padding: at.pad, display: "flex", flexDirection: "column", gap: at.pad, background: PALETTE.paper, color: PALETTE.ink, textAlign: "center" };
