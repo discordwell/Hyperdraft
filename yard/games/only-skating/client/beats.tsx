@@ -950,7 +950,8 @@ function debtBeats(e: Mech, cue: EventCue, at: At): readonly Beat[] {
       // The gods' line stands until she acts (slice.tsx `toRead`), so the turn goes on under it once it has come; where
       // the page goes with the fight it is read here, his walk off (his `defeated`, next) being part of that.
       const { list, i } = placeOf(cue), walks = at.level !== "off" && list.slice(i + 1).some((x) => !isBlock(x) && x.e === "defeated" && x.enemy === e.about?.foe);
-      return [!isWon(at) ? hold(PAID.after, at.level) : { beat: "hold", ms: HOLD.letGo - (walks ? PAID.ms : 0), press: "ends" }];
+      const stays = at.obs === null || at.obs.screen.view === "encounter";
+      return [stays ? hold(PAID.after, at.level) : { beat: "hold", ms: HOLD.letGo - (walks ? PAID.ms : 0), press: "ends" }];
     }
     default:
       // A Bailiff's coming in is his `arrived`; nothing else of the debt's is watched.
