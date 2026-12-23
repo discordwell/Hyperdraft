@@ -6,6 +6,9 @@
 import type { PoseName } from './paint/poses';
 import type { PlaceName, Who } from './types';
 
+/** The board in this window, under the frame's strip. */
+export const windowBox = () => ({ w: window.innerWidth, h: window.innerHeight - (window.innerWidth < 700 ? 44 : 40) });
+
 export type Dot = [number, number];
 export interface Area { x: number; y: number; w: number; h: number }
 /** Someone's three places. `base` lines are where feet stand. */

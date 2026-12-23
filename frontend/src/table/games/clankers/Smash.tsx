@@ -210,7 +210,31 @@ export function Smash({ board, hall, places, cores, struck }: { board: Clankers;
         say('weld', { gain: bulkOf(at.card) * 4 - 2, pan: pan(seam.x), theirs });
         feels(id!, bulkOf(at.card), 0.03, false);
       });
-    } else if (step.kind === 'run' && spot && !step.beats.length) begin(glow({ x: spot.x, y: spot.y - spot.h / 2 }, spot.h * 0.7));
+    } else if (/^(run|act|pick)$/.test(step.kind)) {
+      // What a program did to robots besides hitting them (the beats have shown that) is seen on each of them, one after another: stronger, awake again, or put to sleep.
+      let nth = 0, freed = false;
+      for (const one of [...was.you.robots, ...was.foe.robots]) { // a part unbolted, on its way to another robot or into a hand
+        const at = before.current.places.get(one), now = board.cards[one] as Robot | undefined;
+        if (!at || !now?.parts || !(was.cards[one] as Robot).parts.some((p) => !now.parts.includes(p) && !board.yard.includes(p))) continue;
+        freed = true;
+        begin(weld({ x: at.x, y: at.y - at.h / 2 }, hall.phone ? 30 : 60, at.y));
+        say('clunk', { gain: -2, pan: pan(at.x), theirs });
+      }
+      for (const one of [...board.you.robots, ...board.foe.robots]) {
+        const now = board.cards[one] as Robot, old = was.cards[one] as Robot | undefined, at = places.get(one);
+        if (!at || !old || old.kind !== now.kind || sideOf(was, one) === null) continue;
+        const got = now.parts.find((p) => !old.parts.includes(p)), stronger = now.power > old.power, sleeps = (old.ready && !now.ready) || (!!now.stays_exhausted_next_turn && !old.stays_exhausted_next_turn);
+        if (!got && !stronger && !sleeps && !(now.ready && !old.ready)) continue;
+        const wait = (got && freed ? 0.24 : 0.09) + 0.08 * nth++, { w, h } = sizeOf(now, at), mount = got ? bolted(now, partsOf(board, now), w, h, sideOf(board, one) === 'you' ? -1 : 1).find((p) => p.id === got) : undefined;
+        const middle = mount ? { x: at.x - w / 2 + mount.x, y: at.y - h + mount.y } : { x: at.x, y: at.y - at.h / 2 };
+        if (!sleeps && !got) begin(after(wait, glow(middle, at.h * 0.7)));
+        if (stronger || got) {
+          begin(after(wait, weld(middle, hall.phone ? 40 : 84, at.y)));
+          if (nth < 4) say('weld', { after: wait, gain: -5, pan: pan(at.x), theirs });
+        }
+        if (got || stronger || sleeps) feels(one, sleeps ? 1 : 0.5, wait, false);
+      }
+    }
     // Whatever stands on its own feet now and did not before has come down on them.
     for (const who of ['you', 'foe'] as const) {
       board[who].robots.forEach((one) => {
