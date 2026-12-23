@@ -8,7 +8,9 @@ import { createReplayer } from "../../../../packages/shell/src/stage/timeline.ts
 import { game } from "../../content/index.ts";
 import { courseIn } from "../../test/helpers/course-fixture.ts";
 import { type FoePut, foeFight, type Row } from "../../test/helpers/foe-fight.ts";
+import { Effects } from "../../../../packages/shell/src/stage/fx/fx.ts";
 import { stage as table } from "../art.tsx";
+import { numbers } from "../numbers.tsx";
 import { cues } from "../beats.tsx";
 import { engine } from "../engine.tsx";
 import { BOSS_FALLS, handSinksAfter, COMES_UP, KING_CALLS, KING_CRASHES, KING_DARKENS, KING_HEAVES, KING_HELD, KING_SETS, KING_STRIKES, MASON_BREAKS, MASON_CALLS, MASON_HAULS, MASON_RINGS, MASON_SPEARS, MASON_STANDS, MASON_STEPS, ROUNDS, TOR_GATHERS, TOR_HAILS, TOR_RAMS, TOR_SLAMS, TOR_SNAPS, WAKES_UP } from "../foe-looks.ts";
@@ -70,7 +72,7 @@ function standing(s: DelveState) {
     }
     return r.state;
   };
-  return { stage, seen, works, rests, now: () => now };
+  return { stage, seen, works, rests, replay, now: () => now };
 }
 const lay = (f: ReturnType<typeof foeFight>): DelveState => ({ inner: f.s, row: f.uids.flatMap((uid, at) => (uid === null ? [] : [{ uid: uid as unknown as number, at }])) });
 const hits = (seen: ReturnType<typeof played>["seen"], who: (id: string) => boolean) => seen.filter((c) => c.beats.some((b) => b.beat === "hit" && who(b.who))).map((c) => c.t);
@@ -488,6 +490,22 @@ describe("the last foe of a fight falls", () => {
     near(ends[0]!, blows[1]!);
     expect(heardAt(seen, "fight.won")).toHaveLength(1);
     near(cutAt(seen), blows[1]! + 1500);
+  });
+
+  // Found 2026-12-23 in a film: she walked off, and the number of a wound stayed hanging in the air. Asked for: "gone before she takes the first step".
+  it.each([["a wolf", [{ key: "wolf", hp: 2 }], ["pick"]], ["two wolves", [{ key: "wolf", hp: 2 }, { key: "wolf", hp: 2 }], ["pick", "brace", "pick"]], ["one who strikes her first", [{ key: "eel", hp: 2 }, { key: "wolf", hp: 2 }], ["pick", null, null, "pick"]], ["a boss", [{ key: "tor", hp: 2 }], ["pick"]]] as const)("has no number hang over the stage as she walks off from %s, and has her home as the page turns", (_, foes, row) => {
+    const s = lay(foeFight(foes, row, { lit: true, len: 5 })), page = standing(s), home = page.stage.actor.ground.home;
+    const fx = new Effects(page.replay as never, { now: page.now, loop: () => {}, frozen: () => false } as never, { level: () => "light", numbers: { stands: numbers.stands, then: numbers.then!, place: (said) => (said.n > 0 ? { x: 0, y: 0, w: 1, h: 1 } : null) }, locate: (what) => (what.includes("card") ? null : { x: 0, y: 0, w: 9, h: 9 }) });
+    const told: { readonly t: number; readonly x: number; readonly hang: number }[] = [];
+    page.works(s, ({ actor }, t) => void told.push({ t, x: actor.x(page.stage.driver.time.now()), hang: fx.active().length }));
+    const blow = hits(page.seen, (who) => !who.startsWith(HERO)).at(-1)!, after = told.filter((x) => x.t > blow + STEP), out = after[0]!.x;
+    const cut = page.seen.find((c) => c.beats.some((b) => b.beat === "cut"))!.t;
+    expect(told.some((x) => x.hang > 0)).toBe(true);
+    expect(Math.abs(out - home)).toBeGreaterThan(100);
+    const sets = after.find((x) => x.x !== out)!;
+    expect(sets.hang, `${sets.t - blow} ms after the blow`).toBe(0);
+    expect(after.filter((x) => x.t >= sets.t && x.t < cut && x.hang > 0)).toEqual([]);
+    expect(told.findLast((x) => x.t < cut)!.x).toBe(home);
   });
 
   it.each([["crawler", [null, null, null, "pick"]], ["eel", [null, "brace", "brace", "pick"]], ["watch", ["pick", null, null, null, "brace"]]] as const)("lets a %s do the last thing it does before the chime, and turns the page no later for it than its act takes", (key, row) => {

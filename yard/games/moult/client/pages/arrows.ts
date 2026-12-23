@@ -31,8 +31,9 @@ export function installArrows(doc: Document | undefined = globalThis.document): 
   doc?.addEventListener("keydown", (e) => {
     const way = WAY[e.key];
     if (way === undefined || e.defaultPrevented || e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
-    if (e.target instanceof Element && e.target.matches("input, textarea, select")) return;
-    const all = [...(onTop(doc)?.querySelectorAll<HTMLElement>('button:not(:disabled):not([tabindex="-1"])') ?? [])].map(spotOf).filter((s) => s.r.width > 0);
+    // A volume is moved by left and right, and left by up and down.
+    if (e.target instanceof Element && e.target.matches("input, textarea, select") && !(way[0] === 0 && e.target.matches('[type="range"]'))) return;
+    const all = [...(onTop(doc)?.querySelectorAll<HTMLElement>('button:not(:disabled):not([tabindex="-1"]), input[type="range"]') ?? [])].map(spotOf).filter((s) => s.r.width > 0);
     if (all.length === 0) return;
     const from = all.find((s) => s.el === doc.activeElement);
     const next = from === undefined

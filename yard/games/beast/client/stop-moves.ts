@@ -4,9 +4,10 @@
 import type { RefObject } from "react";
 import { useLayoutEffect, useRef, useState } from "react";
 import { useStore } from "../../../packages/shell/src/app/context.tsx";
+import { valueField } from "../../../packages/shell/src/ui/plate/PlateParts.tsx";
 import { run, useMoves } from "./door.tsx";
 import type { BeastObs, Model } from "./shape.tsx";
-import { VALUE } from "./shape.tsx";
+import { HERO, VALUE } from "./shape.tsx";
 import type { Stop } from "./stops.ts";
 import { STOPS, stopOf } from "./stops.ts";
 import { ease, leap } from "./skin/foe-pose.ts";
@@ -36,6 +37,9 @@ export function kept(hands: Hands, what: "deck" | "trophies"): Spot | null {
   return row.hasAttribute("data-held-more") ? has : { ...has, x: has.x + has.w / 2 + 10 };
 }
 
+/** His health where the bar says it; null with no bar on the page. */
+export const healthIn = (): HTMLElement | null => document.querySelector<HTMLElement>(`[data-region="run-bar"] [data-value-of="${valueField.hp(HERO)}"]`)?.parentElement ?? null;
+
 /** What a hand on a thing changes of it, and gives back. */
 const TAKEN = ["transform", "transform-origin", "clip-path", "opacity", "visibility", "z-index", "position"] as const;
 
@@ -44,6 +48,9 @@ export const jumps = (u: number): string => (u <= 0 || u >= 1 ? "" : `scale(${1 
 
 /** What the step now told does at a stop, as the page that told it still stands; null at rest. */
 export const stopNow = (m: Pick<Model, "obs" | "shown">): Stop | null => stopOf(m.shown, m.obs);
+
+/** What the sleep now told heals him, as the Rest room still stands; null off one. */
+export const sleepsNow = (m: Pick<Model, "obs" | "shown">): number | null => ((stop) => (stop?.on === "sleeps" ? stop.heals : null))(stopNow(m));
 
 /** The room of the plan he is on his way to, as the page that told it still stands; null at rest. */
 export const walksTo = (m: Pick<Model, "obs" | "shown">): string | null => ((stop) => (stop?.on === "walks" ? stop.to : null))(stopNow(m));

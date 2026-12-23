@@ -17,6 +17,8 @@ export type ClientProfile = Profile & {
    * play while it is below the content's version, so a new intro reaches every profile once.
    */
   readonly introSeen: number;
+  /** The pictures between two acts already shown, each as `sceneKey` names it: a scene plays while one of its pictures is new. */
+  readonly scenesSeen?: readonly string[];
   /** First-time teaching lines already shown, by id (§8); each shows once a profile. */
   readonly taught: readonly string[];
   /**
@@ -113,6 +115,7 @@ export function parseProfile(raw: unknown): ClientProfile {
     room9Seen: Array.isArray(r.room9Seen) ? r.room9Seen : [],
     // A profile saved before the intro had versions stored `true`, for the first intro.
     introSeen: introSeenOf(r.introSeen),
+    ...(Array.isArray(r.scenesSeen) ? { scenesSeen: r.scenesSeen.filter((t): t is string => typeof t === "string") } : {}),
     taught: Array.isArray(r.taught) ? r.taught.filter((t): t is string => typeof t === "string") : [],
     named: Array.isArray(r.named) ? r.named.filter((t): t is string => typeof t === "string") : [],
   };

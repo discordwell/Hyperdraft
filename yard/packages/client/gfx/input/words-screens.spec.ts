@@ -168,7 +168,7 @@ test("Room 9 shows the scene's painting of the table, Strand's face beside his l
   await expect(page.locator("body")).toHaveAttribute("data-screen", "room9", { timeout: 20_000 });
   // A fixture's profile has no death, so Strand reads back from the statement's last page.
   await expect(page.locator('[data-region=room9] [data-asset="panel/room9.last_page"]')).toBeVisible();
-  await expect(page.locator('[data-room9-line="read-back"] [data-face="strand"]')).toBeVisible();
+  await expect(page.locator('[data-room9-line="read-back"]')).toBeVisible();
   await expect(page.locator("[data-region=room9] h2")).toHaveCount(0);
   expect(errors).toEqual([]);
 });

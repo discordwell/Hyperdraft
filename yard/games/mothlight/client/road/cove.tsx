@@ -7,7 +7,7 @@ import { useTip } from "../../../../packages/shell/src/ui/Tip.tsx";
 import { buttons } from "../../content/economy.ts";
 import { bedOf } from "../../mechanics/road.ts";
 import { Place, pictureOf, upgradeWord, wideOf } from "./place.tsx";
-import { night, roadStyle, shadowText } from "./skin/look.ts";
+import { night, roadStyle } from "./skin/look.ts";
 
 /** The bed as the page offers it: what it does, or why it cannot be had now. */
 export type Bed = { readonly key: ActionKey | null; readonly does: string };
@@ -26,10 +26,9 @@ export function Cove(props: { readonly box: DesignBox; readonly act: number; rea
   return (
     <Place box={props.box} region="cove" picture={pictureOf("cove", props.act)} shade={`linear-gradient(0deg, ${night(0.85)}, transparent 42%)`}>
       <style>{roadStyle}</style>
-      <h2 className="display" style={{ position: "absolute", left: 0, right: 0, top: 44, margin: 0, textAlign: "center", fontSize: 50, textShadow: shadowText }}>A quiet cove</h2>
-      <Do x={400 * k} actionKey={props.bed.key} control="bed" name="A warm bed" does={props.bed.does} />
-      <Do x={864 * k} actionKey={props.rest} control="rest" name="Rest" does={restSaid(props)} />
-      <Do x={1328 * k} actionKey={props.study} control="study" name="Practise" does={upgradeWord(props.upgrades, "Upgrade")} />
+      <Do x={436 * k} actionKey={props.bed.key} control="bed" name="A warm bed" does={props.bed.does} />
+      <Do x={880 * k} actionKey={props.rest} control="rest" name="Rest" does={restSaid(props)} />
+      <Do x={1324 * k} actionKey={props.study} control="study" name="Practise" does={upgradeWord(props.upgrades, "Upgrade")} />
     </Place>
   );
 }

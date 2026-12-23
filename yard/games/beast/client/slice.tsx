@@ -14,8 +14,8 @@ import type { GameEvent, View } from "../../../packages/core/src/index.ts";
 import type { Block, Committed, Delivered, Log, Slice } from "../../../packages/shell/src/game.ts";
 import { CAGE, DARE } from "../mechanics/types.ts";
 import { BOSSES_LATER } from "./acts.ts";
-import { NO_HISTORY, historyAfter, plansAfter, readHistory, readPlans, writeHistory } from "./history.tsx";
-import { seamAt, seamOf } from "./seam.ts";
+import { NO_HISTORY, historyAfter, plansAfter, readHistory, readPlans, withScenes, writeHistory } from "./history.tsx";
+import { playing, seamAt, seamOf, unseen } from "./seam.ts";
 import { outIn, signIn } from "../mechanics/cage/foes/forecast.ts";
 import { HERO, isMade } from "./shape.tsx";
 import type { BeastEvent, BeastObs, CageTold, DareTold, Healed, Local, PastVideo, Shape, WasCut, WonRoom } from "./shape.tsx";
@@ -87,6 +87,7 @@ export function toldAfter(told: CageTold | null, d: Pick<Delivered<BeastEvent>, 
     const was = told ?? { ran: [], burst: false };
     return { ...was, dares: [...(was.dares ?? []), { now: dare, n: e.n }] };
   }
+  if (e.e === "cardUpgraded" && d.cue.within.some((b) => b.block === "play")) return { ...(told ?? { ran: [], burst: false }), better: e.card as unknown as number };
   if (e.e === "arrived" && e.def === BOSSES_LATER.enemies.unlocked) return { ...(told ?? { ran: [], burst: false }), gate: "open" };
   if (e.e === "arrived" && e.def === BOSSES_LATER.enemies.scp3125) return { ...(told ?? { ran: [], burst: false }), gate: "goes" };
   if (e.e !== "mech" || e.by !== CAGE) return told;
@@ -237,8 +238,13 @@ export const slice: Slice<Shape> = {
         return { ...local, rest: { heal: msg.heal, by: "rest" } };
       case "restSeen":
         return { ...local, rest: null };
-      case "scene":
-        return { ...local, scene: msg.to ?? local.scene + 1 };
+      case "scene": {
+        const scene = msg.to ?? local.scene + 1;
+        const was = local.history ?? NO_HISTORY;
+        const plays = playing(local.seam ?? null, obs, was.scenes);
+        const history = scene < plays.pictures ? was : withScenes(was, plays.ids);
+        return { ...local, scene, ...(history === was ? {} : { history }) };
+      }
       case "raised":
         return { ...local, raised: !(local.raised ?? false) };
       case "video":
@@ -259,7 +265,7 @@ export const slice: Slice<Shape> = {
   // once the run ends, the device's history move on with the step (history.tsx). The deck's toggle stays as it was.
   onStep: (step, local) => {
     const healed = healedOf(step);
-    const seam = seamOf(step.shown);
+    const seam = unseen(seamOf(step.shown), local.history?.scenes);
     const plans = plansAfter(local.plans ?? [], step);
     const history = historyAfter(local.history ?? NO_HISTORY, step, plans);
     // Each G2 field is set only where it holds something, so a step with none leaves the slice's four fields alone.
