@@ -802,7 +802,7 @@ const said = (): CSSProperties => ({ ...TAB, justifyContent: "flex-start", paddi
 /** The same as a list of the shell's draws it, in its column's width. */
 export function SaidTab(props: { readonly face: Pick<CardFace, "title" | "text">; readonly n: number; readonly selected: boolean }) {
   return (
-    <span style={{ ...SAID, height: "100%", minHeight: TAP, border: "var(--stroke) solid var(--card-frame)", ...(props.selected ? { outline: "var(--stroke) solid var(--focus)", outlineOffset: 0 } : {}) }}>
+    <span style={{ ...said(), height: "100%", minHeight: TAP, border: "var(--stroke) solid var(--card-frame)", ...(props.selected ? { outline: "var(--stroke) solid var(--focus)", outlineOffset: 0 } : {}) }}>
       <SaidBody face={props.face} n={props.n} />
     </span>
   );
