@@ -19,9 +19,11 @@ import { bringBailiff } from "../../mechanics/debt/bailiff.ts";
 import type { Kind } from "../../mechanics/types.ts";
 import { debtIn, edit, endTurn, fightOf, flat, lineIn, read } from "../../test/helpers/fight.ts";
 import { lineFor, tricksFor, unhurt } from "../../test/helpers/spots.ts";
+import { volley } from "../blows.ts";
 import client from "../index.tsx";
 import { LandHarm } from "../line.tsx";
 import type { End, Shape } from "../shape.tsx";
+import { ThrownCards } from "../thrown.tsx";
 import { turnOf } from "../turn.tsx";
 
 const inFight = (s: GameState): boolean => s.screen.screen === "encounter";
@@ -116,6 +118,25 @@ describe("a landing's button", () => {
     expect(foot(e, s.run.hp, 218)).toContain(`data-land-two="${THREE.length}+${inHand}"`);
     const thrown = flat(endTurn(game, s, e.key.replace("endTurn:", "")).events).find((x) => x.e === "mech" && x.ev === "thrown") as unknown as { readonly about: { readonly own: { readonly landed: readonly number[]; readonly hand: readonly number[] } } };
     expect([thrown.about.own.landed.length, thrown.about.own.hand.length]).toEqual([THREE.length, inHand]);
+  });
+
+  // Regression (seen on film, 2026-12-23, after a player there saw one card fly): those of the landing were still on their way
+  // to their pile, where the page hides a card, and struck her unseen.
+  it("shows every card the Receiver hits her with on its way, those of the landing too", () => {
+    const s = unhurt(fightOf(game, fight("a4-park"), DECK, { difficulty: "hard", act: 4 } as never)), deck = client.engine.observe(s).run.deck;
+    const landed = deck.slice(0, 3).map((c) => c.uid as number);
+    const thrown = (t: number): string => {
+      const going = new Store<Shape>({ randomSeed: () => 1, strict: true, game: client, clock: new ManualClock(), storage: null, replayer: (...of) => ({ ...fakeReplayer(...of), progress: () => ({ replay: 1, t, factor: 1, total: 9999 }) }) });
+      going.fx.flying = (uid) => landed.includes(uid);
+      const at = { feet: { x: 1500, y: 500 }, height: 300, plate: { x: 0, y: 0, w: 0, h: 0 } };
+      const flung = { landed, hand: [], n: 3, foe: 5, replay: 1, at: 0 };
+      return renderToStaticMarkup(createElement(StoreContext.Provider, { value: going as unknown as Store<GameShape> }, createElement(ThrownCards, { flung, deck, l: { hero: at, foes: [{ ...at, uid: 5, intent: at.feet, land: at.feet }] } })));
+    };
+    const cards = (m: string): readonly string[] => [...m.matchAll(/<[^>]*data-card-uid="[^"]*"[^>]*>/g)].map((x) => x[0]);
+    expect(cards(thrown(200))).toHaveLength(3);
+    expect(cards(thrown(200)).filter((c) => c.includes("visibility:hidden"))).toEqual([]);
+    // And they go one after another.
+    expect([1, 2, 3].map((n) => cards(thrown(volley(3).lands[n - 1]! + 1)).length)).toEqual([2, 1, 0]);
   });
 
   it("says 0 where her turn goes on, as everywhere", () => {
