@@ -35,6 +35,15 @@ function screw(s: Synth, at: number, dur: number, from: number, to: number, freq
   s.osc('sine', from, at, dur, to).connect(depth).connect(beat.gain);
   s.chain(s.noise(at, dur), s.filter('bandpass', freq, 1.1, { to: freq * (to / from) ** 0.6, at, until: at + dur }), beat, s.swell(at, dur * attack, dur * 0.25, dur * (0.75 - attack), peak));
 }
+/** A torpedo that comes closer for `dur` seconds: its screws, and its sonar sooner and sooner after its own echo. */
+function homes(s: Synth, dur: number, count: number): void {
+  screw(s, 0, dur + 0.03, 16, 40, 560, 1, 0.9);
+  s.tone({ type: 'triangle', freq: 190, to: 420, at: 0, dur: dur + 0.02, attack: dur * 0.85, peak: 0.2 });
+  for (let i = 0; i < count; i++) {
+    const at = dur * (1 - (1 - i / count) ** 1.8);
+    s.tone({ type: 'sine', freq: 1480 + 50 * i, at, dur: 0.045, attack: 0.003, peak: 0.14 + (0.3 * i) / count });
+  }
+}
 /** Steel that gives: a long low complaint, its pitch sliding and never quite steady. */
 function groan(s: Synth, at: number, dur: number, from: number, to: number, peak = 1): void {
   const o = s.osc('sawtooth', from, at, dur, to);
@@ -177,11 +186,12 @@ const voices = { // drawn in this order: what is heard first comes first
     s.burst({ at: 0, dur: 0.6, type: 'bandpass', freq: 800, to: 1700, q: 0.7, attack: 0.12, peak: 0.8 });
     thud(s, 0, 140, 0.1, 0.5);
   }),
-  runs: v(520, -13, (s) => { // it goes home
-    knock(s, 0, 1200, 0.4);
-    screw(s, 0, 0.48, 19, 36, 520, 1, 0.62);
-    s.tone({ type: 'triangle', freq: 210, to: 390, at: 0, dur: 0.46, attack: 0.25, peak: 0.16 });
-  }),
+  seeks: v(300, -20, (s) => s.hall(0.4, 1800, -12, () => { // its own sonar, while nobody has decided who takes it
+    s.tone({ type: 'sine', freq: s.vary(1480, 0.004), at: 0, dur: 0.07, attack: 0.003, peak: 0.8 });
+    knock(s, 0, 700, 0.3, 0.01);
+  })),
+  runs: v(400, -11, (s) => homes(s, 0.33, 5)), // it goes home, and is there as this ends
+  closes: v(570, -11, (s) => homes(s, 0.5, 7)),
   barrels: v(700, -8, (s) => {
     for (let i = 0; i < 4; i++) {
       splash(s, i * 0.05 + s.between(0, 0.012), 0.2, 1700 - 160 * i, 420, 0.75, 2);

@@ -32,8 +32,9 @@ const played = (ends: number, frames: Frame[], grown = 1): Keyframe[] =>
 /** When a shot leaves: a gun fires as soon as it has drawn back, a mortar's shell is longer in the air. */
 export const fires = (style: Style, { winds }: Clock): number => (style === 'lob' ? winds * 0.45 : winds);
 export const isShot = (style: Style): boolean => style === 'gun' || style === 'lob';
-/** Before everybody else for as long as it is out; the next one that comes goes before one that walks home. */
-export const inFront = (row: number, over: number): Keyframe[] => [{ zIndex: over }, { zIndex: over - 1, offset: 0.55 }, { zIndex: over - 10, offset: 0.9 }, { zIndex: row }];
+/** Before everybody else for as long as it is out; the next one that comes goes before one that walks home. Whoever sets out while another still strikes (`lead`: for that part of the time) stays behind that one: a gun that fires is not hidden. */
+export const inFront = (row: number, over: number, lead = 0): Keyframe[] => [...(lead ? [{ zIndex: over - 2 }, { zIndex: over - 2, offset: lead * 0.96 }] : []), { zIndex: over, offset: lead },
+  { zIndex: over - 1, offset: lead + (1 - lead) * 0.55 }, { zIndex: over - 10, offset: lead + (1 - lead) * 0.9 }, { zIndex: row }];
 
 export function strike(style: Style, clock: Clock, { way, go, goY, u, grown = 1, lead = 0 }: Aim): Keyframe[] {
   const hits = clock.hits + lead, gives = clock.gives + lead, ends = clock.ends + lead, back = -way * u, left = ends - gives;

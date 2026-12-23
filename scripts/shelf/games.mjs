@@ -6,7 +6,7 @@
  *   blows, at: for a card game, the kinds of move that are its blows, and one before which it is photographed too;
  *   seed, turns, level, decks: for a card game, the match to play and the turns to look at (SEED=11 before the command
  *   tries another deal); unready: what stands in its board only until it is all drawn; hide: what stays off the picture,
- *   such as paintings that are not ours to publish; kept: it has no box while Kindling stands there, and is never taken by `--stale`;
+ *   such as paintings that are not ours to publish; dress: styles laid over the board for the picture, to show it as it is for a moment only; kept: it has no box while Kindling stands there, and is never taken by `--stale`;
  *   crop: the part of the board that says at the size of a box what the game is, [left, top, width] as shares of it; full: how full a board is, where counting what lies under `you` does not tell. */
 export const RECIPES = {
   // Early fights: a picture gives away no later boss.
@@ -27,7 +27,11 @@ export const RECIPES = {
   kindling: { seed: 5, decks: { deck: 'tent', foe_deck: 'orchard' }, pick: 'turn4-played', crop: [0.15, 0, 0.7] },
   clankers: { seed: 7, decks: { deck: 'ethos', foe_deck: 'forge' }, pick: 'turn5', crop: [0.32, 0.17, 0.55] },
   scp: { seed: 5, pick: 'back1', crop: [0, 0.1, 0.72], decks: { deck: 'graves', foe_deck: 'nightshift' }, turns: [2, 3, 4], blows: /^(run|break|open|take)$/, at: 'back', unready: '.scp-light:not([data-lit])' },
-  yugioh: { seed: 13, decks: { deck: 'warrior', foe_deck: 'dragon' }, turns: [5], pick: 'turn5', crop: [0.12, 0.16, 0.68] },
+  yugioh: { // its cards are printed paintings; the court, the stones and the light under them are ours: three lie face-down, and stir
+    seed: 3, decks: { deck: 'warrior', foe_deck: 'goat' }, turns: [1], pick: 'turn1', crop: [0.25, 0.02, 0.5],
+    hide: '.yg-hand, .yg-corner, .yg-mon, .yg-back[data-side=you], .yg-danger, .yg-edge, .yg-passed, .yg-pits, .t-overlay',
+    dress: '.yg-hush { opacity: 1; } .yg-back[data-side=foe] .yg-glim { opacity: 1; scale: 1.15; } .yg-back[data-side=foe]:nth-child(2n + 1 of .yg-back) .yg-body { translate: 0 -9px; rotate: -4deg; } .yg-back[data-side=foe]:nth-child(2n of .yg-back) .yg-body { translate: 0 -20px; rotate: 5deg; }',
+  },
   depths: { seed: 21, decks: { deck: 'carrier', foe_deck: 'deep' }, pick: 'turn4', crop: [0, 0, 0.78], unready: '.dp-sea:first-child:not([data-dry])' },
   minecraft: {
     seed: 9, turns: [5], decks: { deck: 'builder', foe_deck: 'raider' }, pick: 'turn5', crop: [0.12, 0.22, 0.62], unready: '.mc:not([data-ready])',

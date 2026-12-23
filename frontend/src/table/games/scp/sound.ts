@@ -6,6 +6,7 @@
 import type { Cue, Moment, Palette, Voice } from '../../audio';
 import { MODES, bubble, chain, creak, drone, embers, flame, glass, knock, paper, scrape, slap, splash, struck, thud } from '../../audio/stuff';
 import type { Synth } from '../../audio/synth';
+import { fromOffice } from './sent';
 import { known, sideOf, type Scp } from './types';
 
 const v = (ms: number, level: number, draw: (s: Synth) => void, variants: 1 | 2 | 3 = 3): Voice => ({ ms, level, variants, draw });
@@ -149,6 +150,13 @@ const voices: Record<string, Voice> = {
     const f = s.vary(220, 0.04);
     for (const x of [f, f * 1.51]) s.chain(s.osc('triangle', x, 0.03, 0.42, x * 1.26), s.swell(0.03, 0.1, 0.05, 0.24, 0.16));
   }),
+  fuse: v(420, -15, (s) => { // it runs along the floor to where the lamps are
+    s.burst({ at: 0, dur: 0.38, type: 'bandpass', freq: 420, to: 1700, q: 1.2, attack: 0.3 });
+    embers(s, 0.02, 0.34, 12, 0.7);
+  }),
+  confers: v(560, -21, (s) => { // cards that are gone through, behind a window
+    for (const [i, at] of [0, 0.1, 0.19, 0.27, 0.34].entries()) paper(s, at + s.between(0, 0.015), 0.07, 1500 + 160 * i, 2700 + 200 * i);
+  }),
   wreck: v(1000, -3, (s) => s.hall(0.6, 1400, -12, () => {
     creak(s, 0, 0.16, 90, 0.7);
     thud(s, 0.17, 92, 0.3);
@@ -172,6 +180,25 @@ const voices: Record<string, Voice> = {
       boot(s, at, 0.35);
     }
   }, 3),
+  rung: v(200, -13, (s) => { // one of them, while the guards are asked
+    struck(s, { at: 0, f: s.vary(440, 0.07), ring: 0.09, peak: 0.8, modes: MODES.bar, dull: 0.7 });
+    boot(s, 0.01, 0.4);
+  }),
+  step: v(170, -13, (s) => boot(s, 0, 0.9)),
+  tries: v(260, -11, (s) => { // it is shaken, and holds
+    for (const [at, amp] of [[0, 1], [0.07, 0.6], [0.125, 0.8]]) {
+      struck(s, { at, f: s.vary(300, 0.05), ring: 0.07, peak: amp, modes: MODES.casting, dull: 1.2 });
+      knock(s, at, 1500, 0.5 * amp, 0.009);
+    }
+  }),
+  out: v(300, -9, (s) => { // a lamp goes, and what hummed in it
+    lever(s, 0, s.vary(280, 0.05), 0.8);
+    s.chain(s.osc('sawtooth', 120, 0.02, 0.24, 48), s.filter('lowpass', 900, 0.7, { to: 200, at: 0.02, until: 0.24 }), s.env(0.02, 0.01, 0.22, 0.25));
+  }, 2),
+  lever: v(240, -13, (s) => { // a hand on it, above them
+    lever(s, 0, s.vary(300, 0.05), 0.7);
+    creak(s, 0.03, 0.14, 130, 0.35);
+  }),
   away: v(900, -13, (s) => {
     for (let i = 0; i < 4; i++) boot(s, i * 0.19 + s.between(0, 0.02), 0.95 - i * 0.22);
   }, 2),
@@ -315,6 +342,10 @@ const SELF = new Set(['run', 'close', 'break', 'way', 'take', 'open', 'reveal', 
 
 function ofMove({ step, before, after, usual, theirs }: Moment<Scp>): Cue[] {
   const card = step.source ? after.cards[step.source] ?? before.cards[step.source] : undefined;
+  if (fromOffice(step)) { // what comes out of the office says itself on its way (`Sent.tsx`)
+    if (step.kind === 'end_turn') return usual.filter((cue) => cue.voice !== 'draw');
+    if (step.source === null) return [];
+  }
   switch (step.kind) {
     case 'gain': return purse(before, after, theirs ? 'foe' : 'you');
     case 'draw': return [{ voice: 'draw' }];
@@ -337,7 +368,7 @@ const bared = (before: Scp, after: Scp): Cue[] => {
 function ofBeat({ step, beat, before, after, usual }: Moment<Scp>): Cue[] {
   const drawn = usual.filter((cue) => cue.voice === 'draw');
   if (!beat) return step.kind === 'draw' || SELF.has(step.kind) ? [] : [...drawn, ...bared(before, after)];
-  if (SELF.has(String(beat.kind))) return [];
+  if (SELF.has(String(beat.kind)) || beat.sent) return [];
   switch (beat.kind) {
     case 'back': return [{ voice: 'away', pan: -0.3 }];
     case 'burn': return [{ voice: 'ashes' }];

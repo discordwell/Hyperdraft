@@ -85,7 +85,7 @@ export function Asked({ board }: { board: PokemonBoard }) {
   const { ask } = board;
   if (table.lookingBack) return null;
   if (!ask) {
-    const wait = board.foe_is_asked && !table.over ? 'They choose' : board.second_attack && table.yours ? 'Attack once more' : null;
+    const wait = board.foe_is_asked && board.whose_turn !== 'foe' && !table.over ? 'They choose' : board.second_attack && table.yours ? 'Attack once more' : null;
     return wait ? <div className="pk-asked"><strong>{wait}</strong></div> : null;
   }
   const { moves } = table;

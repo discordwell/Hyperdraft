@@ -1,0 +1,74 @@
+/** What the guards do while you look on from the drain: all of it comes out of the office's window, along the upper corridor or the
+ *  floor. Which way it goes and when it is there hang on what both sides know: a hidden card goes as any other does. */
+import { played } from '../../beats';
+import type { Beat, Step } from '../../types';
+import { known, placesOf, type Scp } from './types';
+import { beat as told } from './words';
+
+export type Sent = { what: 'card' | 'heat'; place: number } | { what: 'door'; place: number; i: number } | { what: 'draw' | 'coin'; n: number };
+
+/** What has a picture of its own (the corridor, the great curtain) does not come out of the window. */
+const ELSEWHERE = /^(lock|run|close|leave|end_turn|undo)$/;
+/** A step of the guards that the thieves see from outside. What a turn of theirs begins with is told with the end of yours. */
+export const fromOffice = ({ by, kind, board }: Pick<Step<Scp>, 'by' | 'kind' | 'board'>): boolean =>
+  board.you.side === 'thieves' && board.run === null && (by === 'foe' ? !ELSEWHERE.test(kind) : by === 'you' && kind === 'end_turn');
+
+/** How long it is on its way, in what a step or a beat has: the same for all of it. */
+export const wayMs = (has: number): number => Math.min(380, has * 0.72);
+export const lands = (of: Beat | Step<Scp>, has: number): number | null => (('board' in of ? fromOffice(of as Step<Scp>) : of.sent) ? wayMs(has) : null);
+
+/** What a card of theirs does goes the same way: such a beat is marked. */
+export const beat = (raw: Record<string, unknown>, board: Scp, step: Step<Scp>): Beat | null => {
+  const own = told(raw, board, step);
+  return own && fromOffice(step) && /^(heat|money|draw)$/.test(own.kind) ? { ...own, sent: true } : own;
+};
+
+const FREE = /^(lay|door|heat|gain|draw)$/;
+/** One after the other, without a pause: the last one is there, and the next sets out. */
+export const goesOn = (step: Step<Scp>, last: Step<Scp>): boolean | undefined => ([step, last].every((s) => FREE.test(s.kind) && s.by === 'foe' && s.source === null && fromOffice(s)) || undefined);
+/** Until then, in parts of the pace. */
+export const leaves = (step: Step<Scp>, before: Scp): number => (
+  fromOffice(step) && sentOf(before, step.board).length && !played(step, before, beat).length ? (step.kind === 'end_turn' ? 0.33 : 0.385) : 0);
+
+/** What has come out of the office on the way from one board to the next. */
+export function sentOf(was: Scp, is: Scp): Sent[] {
+  const before = placesOf(was), sent: Sent[] = [];
+  placesOf(is).forEach((cell, place) => {
+    const old = before[place], laid = cell.card !== null && cell.card !== old.card && !known(is.cards[cell.card]);
+    if (laid) sent.push({ what: 'card', place });
+    else if (place > 0 && cell.card !== null && cell.heat > old.heat) sent.push({ what: 'heat', place });
+    if (cell.doors.length > old.doors.length && !known(is.cards[cell.doors[old.doors.length]])) sent.push({ what: 'door', place, i: old.doors.length });
+  });
+  const cards = is.foe.hand_size - was.foe.hand_size, money = is.foe.money - was.foe.money;
+  if (cards > 0 && is.foe.library < was.foe.library) sent.push({ what: 'draw', n: cards });
+  if (money > 0) sent.push({ what: 'coin', n: money });
+  return sent;
+}
+
+/** The house while that is on its way: what it goes to is still as it was. */
+export function until(was: Scp, is: Scp, sent: readonly Sent[]): Scp {
+  const waits = (place: number) => sent.some((s) => 'place' in s && s.place === place);
+  return {
+    ...is,
+    office: waits(0) ? { ...is.office, doors: was.office.doors } : is.office,
+    cells: is.cells.map((cell, i) => (waits(i + 1) ? was.cells[i] : cell)),
+    foe: sent.some((s) => s.what === 'draw') ? { ...is.foe, hand: was.foe.hand, hand_size: was.foe.hand_size } : is.foe,
+  };
+}
+
+/** A point of a way: where, how large, how far turned. */
+export type Point = [x: number, y: number, size: number, turn: number];
+/** `n` points along the round line through `points`, as far apart as something is that sets out slowly, flies, and comes to rest. */
+export function along(points: readonly Point[], n = 14): Point[] {
+  const far = points.slice(1).map(([x, y], i) => Math.max(1, Math.hypot(x - points[i][0], y - points[i][1]))), all = far.reduce((a, b) => a + b, 0);
+  return Array.from({ length: n + 1 }, (_, k): Point => {
+    const t = k / n, eased = t ** 1.5 / (t ** 1.5 + (1 - t) ** 1.5);
+    let left = eased * all, i = 0;
+    while (i < far.length - 1 && left > far[i]) left -= far[i++];
+    const f = Math.min(1, left / far[i]), f2 = f * f, f3 = f2 * f;
+    const leans = (j: number, q: number) => (j === 0 || j === far.length ? (points[Math.min(j + 1, far.length)][q] - points[Math.max(j - 1, 0)][q]) / far[Math.min(j, far.length - 1)] : (points[j + 1][q] - points[j - 1][q]) / (far[j - 1] + far[j]));
+    return [0, 1, 2, 3].map((q) => (
+      (2 * f3 - 3 * f2 + 1) * points[i][q] + (f3 - 2 * f2 + f) * far[i] * leans(i, q) + (3 * f2 - 2 * f3) * points[i + 1][q] + (f3 - f2) * far[i] * leans(i + 1, q)
+    )) as Point;
+  });
+}

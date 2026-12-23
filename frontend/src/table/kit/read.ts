@@ -39,16 +39,21 @@ export function makesWay({ n, up, wide, card, box, step }: { n: number; up: numb
 /** Beside a thing on the table, wholly in `room`, never over the thing itself nor under the `finger` that points at it, and over as little else as may be. */
 export function besideOf(at: Box, own: { width: number; height: number }, others: readonly Box[], room: Box, finger?: { x: number; y: number }): Box & { side: Side } {
   const { width: w, height: h } = own, right = at.left + at.width, foot = at.top + at.height;
-  const across = [at.left + at.width / 2 - w / 2, at.left, right - w], down = [at.top + at.height / 2 - h / 2, at.top, foot - h];
-  const places: { side: Side; left: number; top: number }[] = [
-    ...down.map((top) => ({ side: 'right' as const, left: right + GAP, top })), ...down.map((top) => ({ side: 'left' as const, left: at.left - GAP - w, top })),
-    ...across.map((left) => ({ side: 'above' as const, left, top: at.top - GAP - h })), ...across.map((left) => ({ side: 'below' as const, left, top: foot + GAP })),
+  // Level with its middle, its head or its foot; or a little further along where something else lies in the way.
+  const along = (from: number, size: number, much: number, of: (o: Box) => [number, number]) => {
+    const past = others.flatMap((o) => [of(o)[0] - GAP / 2 - much, of(o)[0] + of(o)[1] + GAP / 2]).filter((v) => v < from + size - GAP && v + much > from + GAP);
+    return [from + size / 2 - much / 2, from, from + size - much, ...past];
+  };
+  const across = along(at.left, at.width, w, (o) => [o.left, o.width]), down = along(at.top, at.height, h, (o) => [o.top, o.height]);
+  const sides: [Side, { left: number; top: number }[]][] = [
+    ['right', down.map((top) => ({ left: right + GAP, top }))], ['left', down.map((top) => ({ left: at.left - GAP - w, top }))],
+    ['above', across.map((left) => ({ left, top: at.top - GAP - h }))], ['below', across.map((left) => ({ left, top: foot + GAP }))],
   ];
   const mine = finger ? [at, { left: finger.x - 40, top: finger.y - 60, width: 80, height: 110 }] : [at];
-  const weighed = places.map((p, i) => {
-    const box = { ...p, width: w, height: h, left: within(p.left, room.left, room.left + room.width - w), top: within(p.top, room.top, room.top + room.height - h) };
-    return { box, bad: covered(box, mine) * 100 + covered(box, others) + i * w * h * 0.004 }; // the first of two that are as good
-  });
+  const weighed = sides.flatMap(([side, places], n) => places.map((p, i) => {
+    const box = { side, width: w, height: h, left: within(p.left, room.left, room.left + room.width - w), top: within(p.top, room.top, room.top + room.height - h) };
+    return { box, bad: covered(box, mine) * 100 + covered(box, others) + (n * 3 + Math.min(i, 3)) * w * h * 0.004 }; // the first of two that are as good
+  }));
   return weighed.reduce((best, one) => (one.bad < best.bad ? one : best)).box;
 }
 
@@ -59,7 +64,7 @@ export function amongOf(at: Box, own: { width: number; height: number }, others:
   const close = ([['below', at.top + at.height + joined], ['above', at.top - joined - h]] as const).map(([side, top]) => ({ side, left, top, width: w, height: h }));
   const free = close.find((b) => fits(b) && !covered(b, all));
   if (free) return free;
-  const to = clearOf(close[0], all, room);
+  const to = clearOf({ ...close[0], top: within(close[0].top, room.top, room.top + room.height - h) }, all, room); // from a place that is in the window
   if (!covered(to, all)) return { ...to, side: to.top + h <= at.top ? 'above' : to.left >= at.left + at.width ? 'right' : to.left + w <= at.left ? 'left' : 'below' };
   return besideOf(at, own, others, room);
 }
