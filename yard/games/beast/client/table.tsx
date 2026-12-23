@@ -1149,8 +1149,7 @@ const WORD_GLYPH: Readonly<Record<string, { readonly glyph: GlyphName; readonly 
   megaphone: { glyph: "power", bare: true },
   louder: { glyph: "power", bare: true },
   // The pool's words (A3 r1 and r2; mechanics/types.ts `POOL_WORDS`), each on the glyph of what it gives or counts. A
-  // word that gives a mark with no glyph yet (Jittery, On Camera, Creeped Out, Special Guest) or only takes one off
-  // draws nothing here, and its card's words say it. Regression (ask A3-r2-client-moved, 2026-12-18): Peer Pressure,
+  // word that only takes a mark off draws nothing here, and its card's words say it. Regression (ask A3-r2-client-moved, 2026-12-18): Peer Pressure,
   // aimed since A3 r2 and frightening 3 more for each head in the cage, showed its 2 and dropped its 3 a head.
   starLoose: { glyph: "starstruck", bare: true },
   scareByStar: { glyph: "scare", per: "starstruck" },
@@ -1242,7 +1241,28 @@ const WORD_GLYPH: Readonly<Record<string, { readonly glyph: GlyphName; readonly 
   blockByCalm: { glyph: "block", per: "panic" },
   edge: { glyph: "oneShort", bare: true },
   hauntTwo: { glyph: "power", bare: true },
-  scareByCreep: { glyph: "scare", bare: true },
+  scareByCreep: { glyph: "scare", per: "creeped", as: "share" },
+  tickNow: { glyph: "scare", per: "creeped", as: "share" },
+  // The marks a thing wears (shape.tsx `FAMILY_GLYPH`). Regression (a fresh player, 2026-12-23): they drew nothing, so
+  // Ghost Story, Night Terrors, Cold Spot and four more stood in the deck's list with no sign at all.
+  creep: { glyph: "creeped" },
+  creepLoose: { glyph: "creeped" },
+  creepOthers: { glyph: "creeped" },
+  creepByQuiet: { glyph: "creeped", per: "quiet", as: "every" },
+  creepLooseByNoise: { glyph: "creeped", per: "noise", as: "share" },
+  creepByFright: { glyph: "creeped", per: "scare", as: "share" },
+  creepByGuests: { glyph: "creeped", per: "guest" },
+  doubleCreep: { glyph: "creeped", bare: true },
+  copyCreep: { glyph: "creeped", per: "creeped", as: "share" },
+  blockByCreep: { glyph: "block", per: "creeped", as: "share" },
+  jitter: { glyph: "jittery" },
+  jitterLoose: { glyph: "jittery" },
+  onCamera: { glyph: "onCamera" },
+  onCameraLoose: { glyph: "onCamera" },
+  guest: { glyph: "guest", bare: true },
+  scareByGuests: { glyph: "scare", per: "guest" },
+  // Up to Eleven: each card he plays after it is so much louder. Counted by the card, so it is not read as its own Loud beside it.
+  loudUp: { glyph: "loud", per: "played" },
 };
 
 /**
@@ -1294,6 +1314,21 @@ export function cardNumbers(o: Pick<Observation, "run"> | null, c: OfCard): read
   return face === null ? [] : actsOf(face).slice(0, 3);
 }
 
+/** Two numbers of a face that are drawn the same. */
+const drawnAs = (x: CardNumber): string => JSON.stringify([x.glyph, x.n, x.per, x.as, x.times]);
+
+/**
+ * The numbers of a card made better (`c`, at its raised tier), each the card did not have before marked as new; where
+ * the raise changed only words that no number says, the raise's own mark, new. Regression (a fresh player on Hard,
+ * 2026-12-23): with MADE BETTER on, Plus One and 53 other cards stood in the deck's list with the signs they had without it.
+ */
+export function raisedNumbers(o: Pick<Observation, "run"> | null, c: OfCard): readonly CardNumber[] {
+  const was = { ...c, tier: c.tier - 1 };
+  const had = new Set(cardNumbers(o, was).map(drawnAs));
+  const now = cardNumbers(o, c).map((x): CardNumber => (had.has(drawnAs(x)) ? x : { ...x, fresh: true }));
+  return now.some((x) => x.fresh === true) || loudNumber(o, c) !== loudNumber(o, was) ? now : [...now.slice(0, 2), { glyph: "raised", n: null, fresh: true }];
+}
+
 /**
  * What a card in the hand does now, as its narrow face, its spine or its tab shows it: a number its count makes now
  * stands in place of its rule ("18", not "6" and "3 for each Hype"), so it moves on the card as the count moves (the
@@ -1309,9 +1344,10 @@ export function handNumbers(o: BeastObs | null, h: Pick<CardFaceView, "card" | "
  * A number a narrow face shows: its glyph and number (null: a mark with none); a scaler's is so much for each `per`, or
  * as `as` says: "share", its number a share of `per` in percent ("half the push"); "every", one for every so much `per`
  * ("a card for every 4 Hype"); "most", its number or fewer of `per` (a bet on 2 bars to spare or fewer). `times`: how
- * many times the card does it. `now`: the number its count makes now, in a card of the hand.
+ * many times the card does it. `now`: the number its count makes now, in a card of the hand. `fresh`: new on a card made
+ * better (`raisedNumbers`).
  */
-export type CardNumber = { readonly glyph: GlyphName; readonly n: number | null; readonly per?: GlyphName; readonly scaled?: boolean; readonly as?: "share" | "every" | "most"; readonly times?: number; readonly now?: true };
+export type CardNumber = { readonly glyph: GlyphName; readonly n: number | null; readonly per?: GlyphName; readonly scaled?: boolean; readonly as?: "share" | "every" | "most"; readonly times?: number; readonly now?: true; readonly fresh?: true };
 
 /** A share in percent as a face writes it: ½ for 50, ¾ for 75, ⅓ for 33 (an exact third, rules.ts `shareFloor`); a share with no fraction of its own, in percent. */
 export function shareMark(pct: number): string {

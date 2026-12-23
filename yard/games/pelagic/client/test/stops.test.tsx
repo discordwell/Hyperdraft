@@ -20,11 +20,14 @@ import { PHONE } from "../../../../packages/shell/src/theme/css.ts";
 import { saysIn } from "../../../../harness/checks/page/sweep.tsx";
 import { PHONE_GRID, SIZE_GRID } from "../../../../harness/targets.ts";
 import { game } from "../../content/index.ts";
-import { STOP } from "../../content/keys.ts";
+import { FIGHTS, STOP } from "../../content/keys.ts";
+import { beaten } from "../../skin/stops/beaten.ts";
+import { stopArt } from "../../skin/stops/index.ts";
 import client from "../index.tsx";
 import type { PgObs, PgState, Shape } from "../shape.tsx";
 import { VALUE } from "../shape.tsx";
 import { STOP_WORDS, stopLayout, unknownNow } from "../stops.tsx";
+import { wonAt } from "./won.ts";
 
 const still: Clock = { now: () => 0, loop: () => undefined, frozen: () => true };
 
@@ -106,6 +109,7 @@ const PAGES: readonly { readonly name: string; readonly state: () => GameState; 
   { name: "an Unknown", state: () => atStop(STOP.unknown), region: "unknown" },
   { name: "a fight's reward", state: () => onReward({ choice: "card", options: cardsOffered() }), region: "reward" },
   { name: "a boss's keepsake", state: () => onReward({ choice: "bossRelic", options: bossKeepsakes() }), region: "reward" },
+  { name: "a hard hunter's keepsakes", state: () => wonAt("a1-long"), region: "reward" },
 ];
 
 /** Three cards the pack offers (the cleaners' first), as a reward offers them. */
@@ -170,6 +174,17 @@ describe("a boss's keepsake (LN2045)", () => {
       }
       expect(buttonOf(markup, "leaveRelic")).toContain(STOP_WORDS.leave);
     }
+  });
+});
+
+describe("the place a keepsake lies in", () => {
+  it("is where the hunter of the hunt just won went down, each hard one's and each boss's its own", () => {
+    for (const { key, tier } of FIGHTS) if (tier !== "normal") expect(draw(storeAt(wonAt(key)), [1440, 900]), key).toContain(`data-art="stop/fallen-${key}"`);
+  });
+
+  it("is drawn for a hunt that says nothing of how its hunter lies, and every row that does is a hunt's", () => {
+    for (const name of ["a1", "a2-new", "boss-2-new"]) expect(stopArt(`fallen-${name}`)?.({ w: 1440, h: 900 }).body, name).toContain("<use");
+    expect(Object.keys(beaten).filter((key) => !FIGHTS.some((f) => f.key === key))).toEqual([]);
   });
 });
 
