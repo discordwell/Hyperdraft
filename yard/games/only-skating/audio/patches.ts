@@ -313,8 +313,8 @@ export const PATCHES = {
   "land.rise.3": fx(510, -8, (s) => rising(s, 0.51, 1), 1),
   "land.hit.1": fx(520, -7, (s) => landed(s, 0.08, 0.3)),
   "land.hit.2": fx(900, -4, (s) => landed(s, 0.38, 0.65)),
-  "land.hit.3": fx(1500, -3, (s) => landed(s, 0.68, 1.2), 2),
-  "land.hit.4": fx(2500, -1, (s) => landed(s, 1, 2.1), 2),
+  "land.hit.3": fx(1500, -3.5, (s) => landed(s, 0.68, 1.2), 2),
+  "land.hit.4": fx(2500, -2.5, (s) => landed(s, 1, 2.1), 2),
 
   // ---- A blow of hers that is no landing: the deck's edge into them.
   "her.strike": fx(260, -8, (s0) => {
