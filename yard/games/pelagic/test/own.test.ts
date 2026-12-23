@@ -534,6 +534,41 @@ describe("Broadbill", () => {
   });
 });
 
+describe("Gloves", () => {
+  /** Whom each of his pack goes at by the plan. */
+  const pack = (w: Water, text = ""): readonly unknown[] => endAhead(w.es, text)!.pack.map((x) => [x.her, x.him !== null]);
+
+  it("his pack bites whoever bled this turn, even him, and circles while neither has; the plan says which", () => {
+    const w = new Water({ hunt: "boss-1b", floor: ["sperm-whale", "sperm-whale"] });
+    const [a, b] = w.s.followers.map((f) => f.id) as [number, number];
+    expect([comes(w).length, w.kin.length]).toEqual([2, 1]);
+    const guards = strikesOn(w.es, w.s, []).flatMap((x) => (typeof x.ref === "string" ? [x.ref] : [])).map((ref, i) => `${[a, b][i]!}:g>${ref}`).join(",");
+    // Nothing of his gets through: a guard's hurt is not her blood.
+    expect([pack(w, ""), pack(w, guards), pack(w, `${a}:s`)]).toEqual([[[true, false]], [[false, false]], [[true, true]]]);
+    const calm = new Water({ hunt: "boss-1b", floor: ["sperm-whale", "sperm-whale"] });
+    const heard = saidAs(calm, () => calm.take({ t: "endTurn", payload: guards }));
+    expect([calm.hurt, calm.dealt, heard.some((x) => /circles: neither of you bled/.test(x))]).toEqual([0, 0, true]);
+    // He bleeds: the bite of his own takes health off him beside her strike.
+    const strike = w.s.followers[0]!.power;
+    w.take({ t: "endTurn", payload: `${a}:s` });
+    expect(w.dealt).toBe(strike + 2);
+  });
+
+  it("at his mark his pack goes mad from the next turn on: more come, and all of them bite both", () => {
+    const w = new Water({ hunt: "boss-1b", floor: ["sperm-whale"], health: 200 });
+    const e = w.es.enc.enemies[0]! as { hp: number };
+    const mark = Number(/^At (\d+) health/.exec(own(w).later!)![1]);
+    e.hp = mark + 1;
+    const id = w.follower("sperm-whale").id;
+    expect([endAhead(w.es, "")!.own!.turned, endAhead(w.es, `${id}:s`)!.own!.turned]).toEqual([null, w.es.enc.turn + 1]);
+    // The rest of them stay away from then on.
+    const before = w.kin.length;
+    w.take({ t: "endTurn", payload: `${id}:s` });
+    expect([w.kin.length, own(w).now]).toEqual([before + 2, "His pack is mad: it bites you both every turn."]);
+    expect(new Set(pack(w).map(String))).toEqual(new Set(["true,true"]));
+  });
+});
+
 describe("Auntie Glim", () => {
   /** Who is in her mouth, and whether for the whole fight. */
   const inside = (w: Water): readonly unknown[] => fallView(w.es, w.s).mouth.map((m) => [m.name, m.stays]);
@@ -591,6 +626,42 @@ describe("Auntie Glim", () => {
     w.s.followers = new Water({ floor: ["grouper"] }).s.followers;
     alone(w).end([["grouper", "s"]]);
     expect([own(w).now, inside(w), w.floor.length]).toEqual(["Her light is out.", [["Whisk", true]], 1]);
+  });
+});
+
+describe("Mother Holdfast", () => {
+  const mother = (floor: readonly string[]): Water => new Water({ hunt: "boss-2b", floor });
+
+  it("holds on with each strike that reaches Maren, and from the next turn everyone strikes harder by as many", () => {
+    const w = mother(["sperm-whale"]);
+    const held = own(w).count!.n;
+    const id = w.follower("sperm-whale").id;
+    const open = comes(w).length;
+    const arms = (text: string): number => endAhead(w.es, text)!.own!.count!.n;
+    expect([open > 0, arms(""), arms(`${id}:g>h`)]).toEqual([true, held + open, held + open - 1]);
+    // It is said of the orders on the screen too.
+    const bare = mother([]);
+    expect(renderObservation(observe(bare.game, bare.state))).toContain(`Two arms take hold of you: from the next turn all strikes are ${own(bare).count!.n + 2} stronger, yours and hers.`);
+    const heard = saidAs(w, () => w.end());
+    expect(heard.some((x) => /arm/.test(x))).toBe(true);
+    expect([own(w).count!.n, own(w).now]).toEqual([held + open, `All strikes are ${held + open} stronger, yours and hers.`]);
+    const f = w.follower("sperm-whale");
+    const dealt = w.dealt;
+    w.end([["sperm-whale", "s"]]);
+    expect(w.dealt - dealt).toBe(f.power + held + open);
+  });
+
+  it("with the fifth arm lets go of Whisk, who joins the fight, and squeezes past any guard", () => {
+    const w = mother(["sperm-whale"]);
+    const inside = (): readonly string[] => fallView(w.es, w.s).mouth.map((m) => m.name);
+    expect(inside()).toEqual(["Whisk"]);
+    while (own(w).turned === null && w.state.screen.screen === "encounter") w.end();
+    expect([own(w).count!.n >= 5, inside(), w.s.followers.some((f) => f.key === "goatfish"), w.es.enc.outcome]).toEqual([true, [], true, null]);
+    const squeeze = fallView(w.es, w.s).strikes.find((x) => x.flags.includes("squeeze"))!;
+    expect(squeeze.n).toBeGreaterThan(0);
+    // An order to guard it is refused.
+    const { ref } = strikesOn(w.es, w.s, []).find((x) => x.flags.includes("squeeze"))!;
+    expect(endAhead(w.es, `${w.follower("sperm-whale").id}:g>${String(ref)}`)).toBeNull();
   });
 });
 

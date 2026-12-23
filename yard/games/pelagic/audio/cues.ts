@@ -174,6 +174,12 @@ export const FALL_CUES: { readonly [K in FallEv]: Cue | "silent" | ((e: Mech) =>
   // Nothing lands, and nothing more comes of it.
   missed: "silent",
   most: "silent",
+  // Blood in the water is heard as the wound that sheds it, and one of the pack that finds none strikes nobody.
+  blood: "silent",
+  circles: "silent",
+  mad: "stage.frenzy",
+  clasp: "hunt.ring",
+  "lets-go": "hunt.arms",
 };
 
 // ---- the engine's events -------------------------------------------------------------------------------------------------

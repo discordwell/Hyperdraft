@@ -21,6 +21,7 @@ import { hasStruck } from "./block.ts";
 import { cardOf, caseOf, comesOn, foeOf, idOf } from "./data.ts";
 import { allMine, anyStatic, biggest, foeMark, foeRead, isKin, kinPower, leftOf, staticOf, stingWears, theHunter } from "./floor.ts";
 import { WOKE, ownForm, ownForms, ownHears, ownTakes } from "./own.ts";
+import { countTurn } from "./ledger.ts";
 import { happen, hurtFrom, oneThing, tell } from "./queue.ts";
 import { fallTuning } from "./tuning.ts";
 import { drop } from "./verbs/food.ts";
@@ -115,6 +116,7 @@ export function foeTakes(es: EncSim, s: FallState, uid: EnemyUid, n: number, by:
   const lost = dealHit(es, by, null, { unit: "enemy", uid }, lands, false);
   if (lost > 0) o.told?.(lost);
   if (kin) return lost;
+  if (lost > 0) countTurn(s.ledger, "hunterbled", lost);
   if (e.hp <= 0) hunterFalls(es, s, e);
   else if (lost > 0) {
     ownHears(es, s, "hurt", lost);
@@ -452,7 +454,7 @@ export const FALL_SOURCE: EffectSource = { src: "module", id: FALL };
 const isHitFlag = (flag: string): flag is HitFlag => (HIT_FLAGS as readonly string[]).includes(flag);
 
 /** Each word of a strike as the terms name it. */
-const HIT_WORD: Readonly<Record<HitFlag, string>> = { light: "light", heavy: "heavy", through: "Through", beckon: "Beckon", gape: "Gape", sting: "Threads", sword: "sword" };
+const HIT_WORD: Readonly<Record<HitFlag, string>> = { light: "light", heavy: "heavy", through: "Through", beckon: "Beckon", gape: "Gape", sting: "Threads", sword: "sword", squeeze: "no guard stops it" };
 export const fallHitWords = (_game: Game, flag: string): string | null => (isHitFlag(flag) ? HIT_WORD[flag] : null);
 
 /** A kin's power and toughness, as printed or as they stand, and its odd rule; null for the hunter, a life total. */

@@ -116,7 +116,8 @@ describe("what an action is said to do", () => {
 
   it("is what it does past a card nobody has seen too, as far as that hangs on no card", () => {
     const n = { drew: 0, past: 0, left: 0 };
-    for (let seed = 1; seed <= 75; seed++)
+    // As many fights as it takes to see enough: which they are changes with every hunt and card that is added.
+    for (let seed = 1; seed <= 400 && (n.drew <= 150 || n.past <= 200); seed++)
       playOne(seed, (a, said, did) => {
         if (said.unknown.from === null || said.blind.length > 0) return;
         n.drew += 1;

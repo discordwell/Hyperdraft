@@ -163,7 +163,7 @@ describe("a turn's end", () => {
       }
       for (const x of moves.filter((q) => q.b.move === "struck")) expect(moves.some((q) => q.i < x.i && q.b.move === "wind" && q.b.who === x.b.to), `${st.key}: ${x.b.to} drew back first`).toBe(true);
       // One that strikes twice draws back twice, each time for the lane its blow then comes down.
-      const refs = eventsOf(st).flatMap((e) => (e.e === "mech" && (e.ev === "guard" || e.ev === "bitten" || e.ev === "reaches" || e.ev === "missed") ? [String((e.about?.own as { strike: { ref: unknown } }).strike.ref)] : []));
+      const refs = eventsOf(st).flatMap((e) => (e.e === "mech" && (e.ev === "guard" || e.ev === "bitten" || e.ev === "reaches" || e.ev === "missed" || e.ev === "blood" || e.ev === "circles") ? [String((e.about?.own as { strike: { ref: unknown } }).strike.ref)] : []));
       expect(moves.filter((q) => q.b.move === "wind" && q.b.to !== undefined).map((q) => q.b.to), st.key).toEqual(refs.filter((x, i) => refs.indexOf(x) === i));
     }
     expect(guards + reached).toBeGreaterThan(20);

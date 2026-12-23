@@ -2,10 +2,11 @@
 // (mechanics/fall/lines.ts); `fight:`, `won:` and `run:` lines are read outside a turn. The pack makes each a relic whose
 // `mech` is its rule. One that waits for a part of the game not there yet says for what, and is in no offer until it comes.
 
-import type { ActNo, RelicDef } from "../../../packages/core/src/index.ts";
+import type { RelicDef } from "../../../packages/core/src/index.ts";
 import { FALL_TUNING } from "../mechanics/fall/tuning.ts";
 import type { Keepsake } from "../mechanics/types.ts";
 import { FALL } from "../mechanics/types.ts";
+import type { FightKey } from "./foes.ts";
 import type { Step } from "./pool/form.ts";
 import { STEPS_IN } from "./pool.ts";
 
@@ -16,14 +17,14 @@ export type NamedKeepsake = {
   readonly name: string;
   readonly rarity: RelicDef["rarity"];
   readonly data: { readonly [FALL]: Keepsake };
-  /** The act whose boss alone gives it. */
-  readonly act?: ActNo;
+  /** The boss that alone gives it, by its fight. */
+  readonly of?: FightKey;
   /** What the game must have before it is offered. */
   readonly waits?: Waits;
 };
 
 const keepsake = (name: string, rarity: RelicDef["rarity"], text: string, ...rule: readonly string[]): NamedKeepsake => ({ name, rarity, data: { [FALL]: { rule, text } } });
-const boss = (act: ActNo, name: string, text: string, ...rule: readonly string[]): NamedKeepsake => ({ ...keepsake(name, "boss", text, ...rule), act });
+const boss = (of: FightKey, name: string, text: string, ...rule: readonly string[]): NamedKeepsake => ({ ...keepsake(name, "boss", text, ...rule), of });
 const waits = (what: Waits, k: NamedKeepsake): NamedKeepsake => ({ ...k, waits: what });
 
 export const NAMED_KEEPSAKES: Readonly<Record<string, NamedKeepsake>> = {
@@ -118,11 +119,15 @@ export const NAMED_KEEPSAKES: Readonly<Record<string, NamedKeepsake>> = {
 
   // ---- the bosses' own -------------------------------------------------------------------------------------------
 
-  // `sails` and `dazzles_kin` are read by the bot alone, for the turns to come (mechanics/fall/value.ts).
-  "bill-chip": boss(1, "Bill Chip", "Your first strike each turn has Through, and +2 power for each turn of the fight so far.", "static firststriker: 2*turn"),
-  "torn-sail": boss(1, "Torn Sail", "The first of your follower cards to sink each turn comes back to your hand as your next turn starts, and costs nothing that turn.", "sinks yours: sail(it)", "static sails: 1"),
-  "scrap-of-glims-light": boss(2, "Scrap of Glim's Light", "Each turn, the first kin you Dazzle joins you. The first time you Dazzle the hunter, a fry joins.", "dazzled kin once: takeit(it)", "dazzled any if it is hunter once: fry(1)"),
-  "glims-rod": boss(2, "Glim's Rod", "As your turn starts, Dazzle the biggest kin, or the hunter if it is alone.", "starts: dazzle(big_kin)", "static dazzles_kin: 1"),
+  // `sails`, `dazzles_kin`, `guards_bite`, `coils` and `rejoins` are read by the bot alone, for the turns to come (mechanics/fall/value.ts).
+  "bill-chip": boss("boss-1", "Bill Chip", "Your first strike each turn has Through, and +2 power for each turn of the fight so far.", "static firststriker: 2*turn"),
+  "torn-sail": boss("boss-1", "Torn Sail", "The first of your follower cards to sink each turn comes back to your hand as your next turn starts, and costs nothing that turn.", "sinks yours: sail(it)", "static sails: 1"),
+  "silkys-tooth": boss("boss-1b", "Silky's Tooth", "If the hunter has lost health this turn, each of your guards bites it for 2.", "guards yours if hunterbled>0: hit(hunter,2)", "static guards_bite: 2"),
+  "white-glove": boss("boss-1b", "White Glove", "If you lost no health last turn, your followers join Quick.", "static clean_quick: 1"),
+  "scrap-of-glims-light": boss("boss-2", "Scrap of Glim's Light", "Each turn, the first kin you Dazzle joins you. The first time you Dazzle the hunter, a fry joins.", "dazzled kin once: takeit(it)", "dazzled any if it is hunter once: fry(1)"),
+  "glims-rod": boss("boss-2", "Glim's Rod", "As your turn starts, Dazzle the biggest kin, or the hunter if it is alone.", "starts: dazzle(big_kin)", "static dazzles_kin: 1"),
+  "rolled-up-arm": boss("boss-2b", "Rolled-Up Arm", "Your biggest follower to wait each turn strikes twice the next.", "ends: coil()", "static coils: 1"),
+  "yellow-bell": boss("boss-2b", "Yellow Bell", "The first of your followers to sink each turn does again what it did as it joined.", "sinks yours once: rejoins(it)", "static rejoins: 1"),
 };
 
 const here = (w: Waits | undefined): boolean => w === undefined || (w === "home" ? FALL_TUNING.collection : w !== "run" && STEPS_IN.includes(w));

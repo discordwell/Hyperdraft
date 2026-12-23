@@ -15,7 +15,7 @@ export function paysOf(key: string): readonly RewardChoice[] {
   const card: RewardChoice = { choice: "card", options: ["rockfish", "wreckfish", "nip"].map((k) => ({ card: id(k), tier: 0 })) };
   if (f.tier === "normal") return [card];
   const run = { ...fresh(game).run, act: f.act };
-  return [f.tier === "boss" ? { choice: "bossRelic", options: relicPool(game, run, ["boss"]) } : { choice: "eliteRelic", options: relicPool(game, run, ["common"]).slice(0, 2) }, card];
+  return [f.tier === "boss" ? { choice: "bossRelic", options: Object.values(game.content.relics).filter((r) => r.place?.at === "case" && r.place.cases.includes(fightId(key))).map((r) => r.id) } : { choice: "eliteRelic", options: relicPool(game, run, ["common"]).slice(0, 2) }, card];
 }
 
 /**
