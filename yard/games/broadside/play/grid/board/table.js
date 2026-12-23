@@ -167,7 +167,7 @@ export function mountTable(root, toy, words = {}, given = {}) {
   function show(events, before, end) {
     const mine = end ? ++film : film, live = () => mine === film
     if (end) { sc.settle(before); last = Promise.resolve() }
-    const won = end && !V.him && rules.over(S) === 'won', told = async (events, before, sent) => { try { await sc.run(acts(events, before).map((a) => (sent ? { ...a, sent } : a)), land, live, won) } catch (e) { wrong(e); if (live()) sc.stands() } } // a fault in the picture cuts it short and never holds the match up (a player on the phone sat before a picture that stood still, 2026-12-23)
+    const won = end && !V.him && rules.over(S) === 'won', told = async (events, before, sent) => { try { await sc.run(acts(events, before).map((a) => (sent ? { ...a, sent } : a)), land, live, won, !sent) } catch (e) { wrong(e); if (live()) sc.stands() } } // a fault in the picture cuts it short and never holds the match up (a player on the phone sat before a picture that stood still, 2026-12-23)
     plays++; last = last.then(() => (live() ? told(events, before, !end) : null)).then(async () => { const said = end ? await mind : null; plays--; if (!live()) return; if (said?.events.length) await told(said.events, said.before, true); if (!live()) return; if (won) { await sc.rests(); if (!live()) return } if (end) { frame(V, F, 0.9, true); await sc.arrived(); if (!live()) return } if (end || !busy) finish(end) })
     return last
   }
