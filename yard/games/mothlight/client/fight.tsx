@@ -128,13 +128,11 @@ function EndTurn({ o, enc, action, dress }: { readonly o: Shape["obs"]; readonly
   const wick = wickSaid(wickOf(enc), enc);
   const tip = useTip({ title: "End turn", line: `${cost.line} ${wick.line}` });
   return (
-    <ActionButton actionKey={action} moveOn="end-turn" control="end-turn" tip={tip} style={{ minWidth: 140, minHeight: 64, fontSize: "var(--fs-xl)" }}>
-      <span style={{ display: "inline-flex", flexDirection: "column", alignItems: "center", gap: 2, lineHeight: 1.1 }}>
-        {dress?.endTurn}
-        <span>END TURN</span>
-        <small data-region="turn-cost" style={{ fontSize: 17 }}>{cost.short}</small>
-        {dress?.endTurn === undefined && <small data-region="turn-wick" style={{ fontSize: 15, color: wick.lit ? "var(--focus)" : wick.out ? "var(--danger)" : undefined }}>{wick.short}</small>}
-      </span>
+    <ActionButton actionKey={action} moveOn="end-turn" control="end-turn" tip={tip} className="turn-ends" attrs={wick.lit && action !== null ? { "data-lit": "" } : undefined}>
+      {dress?.endTurn}
+      <b>End turn</b>
+      <small data-region="turn-cost">{cost.short}</small>
+      {dress?.endTurn === undefined && <small data-region="turn-wick" data-lit={wick.lit ? "" : undefined} data-out={wick.out ? "" : undefined}>{wick.short}</small>}
     </ActionButton>
   );
 }
@@ -256,8 +254,8 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
             {choice === null && <LanternStake lantern={o.lantern} wick={wickOf(enc)} would={wonBy(enemies.map((e) => onFoe(e.uid)))} />}
           </div>
           {done !== null ? (
-            <ActionButton actionKey={done} moveOn="done" control="done-choosing" style={{ minHeight: 64, fontSize: "var(--fs-xl)" }}>
-              DONE
+            <ActionButton actionKey={done} moveOn="done" control="done-choosing" className="turn-ends">
+              <b>Done</b>
             </ActionButton>
           ) : choice !== null ? null : <EndTurn o={o} enc={enc} action={end} dress={dress} />}
         </div>
