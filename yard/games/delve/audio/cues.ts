@@ -25,16 +25,19 @@ export const SOUNDS = [
   "course.mended", "course.toppled", "course.cleared", "course.widened", "course.frost", "course.shied", "course.beside", "course.stoned", "course.nothing",
   "ore.pay",
   // The noise
-  "noise.heard", "noise.mark", "noise.tell",
+  "noise.heard", "noise.stirs", "noise.mark", "noise.tell",
   // Bodies
   "hit.foe", "hit.wren", "hit.guarded", "guard.up", "heal", "status.rise", "status.ravenous", "status.other",
-  "foe.arrive", "foe.arrive.boss", "foe.fall", "foe.flee",
+  "foe.arrive", "foe.arrive.boss", "foe.climbs", "foe.lands", "foe.fall", "foe.flee",
   // The run
   "fight.start", "fight.won", "forge.raise", "keepsake.take", "keepsake.wake", "kit.take", "day.dawn", "act.deeper", "run.won", "run.lost",
   // The interface
   "ui.full",
 ] as const;
 export type DelveSound = (typeof SOUNDS)[number];
+
+/** The sounds the page times itself, by a beat of their own: the noise as it runs, and who it wakes (client/heard.ts). */
+export const TIMED = ["noise.heard", "noise.stirs", "noise.mark", "foe.climbs", "foe.lands"] as const satisfies readonly DelveSound[];
 
 export type Bus = "effects" | "ui";
 export const busOf = (id: DelveSound): Bus => (id.startsWith("ui.") ? "ui" : "effects");
@@ -235,7 +238,8 @@ export function soundOf(e: GameEvent): DelveSound | null {
       if (e.by === NOISE) return NOISE_SOUND[e.ev as NoiseEvent] ?? null;
       return null;
     case "arrived":
-      return isBoss(e.def) ? "foe.arrive.boss" : "foe.arrive";
+      // Any other is heard by how it comes, which its beat says: it walks in (`arrive`), gets up, or runs in out of its hollow.
+      return isBoss(e.def) ? "foe.arrive.boss" : null;
     case "defeated":
       return e.how === "fled" ? "foe.flee" : "foe.fall";
     case "encounterEnded":

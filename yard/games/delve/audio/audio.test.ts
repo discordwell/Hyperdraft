@@ -16,7 +16,7 @@ import { COURSE, COURSE_EVENTS, NOISE, NOISE_EVENTS } from "../mechanics/types.t
 import { BEDS } from "./beds.ts";
 import { CREDITS, credits } from "./credits.ts";
 import type { DelveSound } from "./cues.ts";
-import { CUES, PAGE_BEDS, SOUNDS, beatSound, bedFor, fireSound, soundOf } from "./cues.ts";
+import { CUES, PAGE_BEDS, SOUNDS, TIMED, beatSound, bedFor, fireSound, soundOf } from "./cues.ts";
 import { PATCHES } from "./patches.ts";
 import { audio } from "./table.ts";
 
@@ -160,12 +160,12 @@ describe("the cue table", () => {
   });
 
   test("every patch is played by some event or beat: none is left over", () => {
-    const played = new Set<DelveSound>();
+    const played = new Set<DelveSound>(TIMED);
     for (const e of EVENTS) {
       const s = soundOf(e);
       if (s !== null) played.add(s);
     }
-    for (const b of [card("hand", "block:2"), card("block:2", "hand")]) {
+    for (const b of [card("hand", "block:2"), card("block:2", "hand"), { beat: "arrive", who: "foe:1", from: "right" }] as const) {
       const s = beatSound(b);
       if (s !== null) played.add(s);
     }
