@@ -8,7 +8,7 @@ export const DECK = 12, FLOOR = 1, BACK = 22, WIDE = 58
 /** down from the slit along his middle */
 const SLOPE = (x, z) => 17.4 - 0.27 * Math.abs(z)
 export const O = { side: INK.himToo, deck: INK.him, slab: INK.himToo, edge: INK.him, red: INK.foe, deep: INK.himDark, dark: INK.himDark, steel: INK.himToo }
-const GREAT = { long: 96, at: [-13, 0, 13], y: 7.5, r: 2.1, in: 42, out: 62 }
+const GREAT = { tail: 69, long: 96, at: [-13, 0, 13], y: 7.5, r: 2.1, in: 42, out: 62 }
 
 /** the spine: one low beam from end to end, and on it long planes that slope down from the slit between them. to: how far forward they go */
 export function spine(g, to = 132) {
