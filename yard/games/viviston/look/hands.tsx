@@ -11,11 +11,12 @@ import type { Painted, Pose } from "../client/hold-hand.ts";
 import { highOf, laidOn, onPage, otherHand, takenBy, turned } from "../client/hold-hand.ts";
 import { pace } from "../client/move/pace.ts";
 import { body } from "../client/ship.ts";
-import { between, elbowOf, growsAt, hangs, pointsTo, sideOf } from "./crane.ts";
+import { between, elbowOf, growsAt, hangs, pointsTo, risesTo, sideOf } from "./crane.ts";
 import { STRIP, wristIn } from "./cuff.ts";
+import { FLANK } from "./flank.ts";
 import { HOLD, holds as handPicture } from "./holds.ts";
 import type { Sized } from "./row.ts";
-import { NEAR, rootAt } from "./row.ts";
+import { NEAR, nearest, rootAt } from "./row.ts";
 
 /** One thing that she holds. */
 export type InHand = {
@@ -40,6 +41,8 @@ export type InHand = {
   readonly outer?: true;
   /** It lies in a hand along her back. */
   readonly waits?: boolean;
+  /** Its picture may be seen from the other side, so that its hand is over the upright her arm comes from, and no arm goes across another (asked for so, 2026-12-23). */
+  readonly turns?: true;
   /** It is only there to be looked at beside the others: always quieter than they. */
   readonly quiet?: true;
 };
@@ -73,12 +76,29 @@ function holdsOf(things: readonly InHand[], arms: number): readonly Hold[] {
   // The arm of what waits lies behind the arms that hold something up.
   return [...all.filter(waits), ...all.filter((x) => !waits(x)), ...things.filter((t) => t.arm === null).map((t): Hold => ({ arm: -1, has: [t] }))];
 }
-/** How large the picture of a hand is for how high the thing in it is. */
-const sizeOf = (t: InHand, hand: Painted): number => (t.whole !== null ? (t.thing.h * 1.5) / highOf(hand) : t.thing.h * (t.waits === true ? 0.0025 : 0.0019));
-/** What is long in its picture stands lower, clear of the words over it. */
-const sinksBy = (t: InHand): number => (t.whole === null ? 0 : Math.max(0, t.whole.hand.pinch.y * sizeOf(t, t.whole.hand) - 0.57 * t.thing.h));
+/** How large the picture of a hand is for how high the thing in it is; one that is very long is smaller, or its wrist would hang down into her. */
+const sizeOf = (t: InHand, hand: Painted): number => (t.whole !== null ? (t.thing.h * 1.5) / Math.max(highOf(hand), hand.wrist.y) : t.thing.h * (t.waits === true ? 0.0025 : 0.0019));
+/**
+ * How large such a picture is drawn, and how far beneath its place its thing is then. What is long in its picture stands lower, clear of the words over it.
+ * `foot`: how far beneath the place the upright is: over that some of her arm is seen first, or it would hang down beside it (asked for so, 2026-12-23).
+ */
+function fitsOver(t: InHand, hand: Painted, foot: number | null): { readonly size: number; readonly down: number } {
+  const most = sizeOf(t, hand); if (t.whole === null) return { size: most, down: 0 };
+  const top = Math.min(hand.pinch.y * most, 0.57 * t.thing.h), size = foot === null ? most : Math.max(0.7 * most, Math.min(most, (foot + top - ARM_SEEN * t.thing.h) / (hand.wrist.y + ROUND * hand.half)));
+  return { size, down: hand.pinch.y * size - top };
+}
+/** So much of her arm stands under the picture of a hand at least, for how high its place is; and so far beyond the end of the picture the arm turns into it, in halves of the wrist. */
+const ARM_SEEN = 0.34, ROUND = 1.8;
+/** So many uprights she has, where an arm stands: none in the body that she still has on a phone. */
+const UPRIGHTS = FLANK.bays?.roots.above.length ?? 0;
+/** Which upright each of them stands on, by its id: the nearest to what it holds, each its own and none across another. Whoever has one keeps it (asked for so, 2026-12-23). */
+function standsOn(holds: readonly Hold[], tops: readonly Spot[], x: (t: Sized) => number, had: ReadonlyMap<string, number>): ReadonlyMap<string, number> {
+  if (tops.length === 0 || holds.every(({ has: [t] }) => had.has(t.id))) return had;
+  const all = holds.map(({ has: [t] }) => ({ id: t.id, x: x(t.thing) })).sort((a, b) => a.x - b.x), at = nearest(all.map((t) => tops.reduce((best, p, i) => (Math.abs(p.x - t.x) < Math.abs(tops[best]!.x - t.x) ? i : best), 0)), tops.length);
+  return new Map(all.flatMap(({ id }, i) => { const n = at[i]; return n == null ? [] : [[id, n] as const]; }));
+}
 /** How an arm stood in the last picture. */
-type Stood = { readonly turn: number; readonly grows: number; readonly side: 1 | -1; readonly dim: number };
+type Stood = { /** What it held, and whether that was seen from its other side: it stays so. */ readonly of: string; readonly other: boolean; /** How high on the page its upright is; she sways, and its hand does not grow and shrink for that. */ readonly foot: number | null; readonly turn: number; readonly grows: number; readonly side: 1 | -1; readonly dim: number };
 
 /**
  * Her hands and what is in them: sixty times a second, and none of it through the page. The hands are painted ones, laid behind and before the thing, and the arms go over into them (`cuff.ts`).
@@ -118,7 +138,7 @@ export function Hands({ things, arms, box, root, near = null, lifted = null, at,
     for (const x of [behindHer, beforeHer]) x.style.visibility = "hidden";
     put([behindHer, beforeHer]);
     const behind = body.arms(back), alone = body.arms(lone), before = body.arms(fore), still = calm(), seats = new Map<string, Seat>(), stood = new Map<number, Stood>(), pictures = new Map<string, HTMLElement>(), sizes = new Map<string, InHand>();
-    let size = "", frame = 0, last = 0, folded = false, empty = true, bent: Spot | null = null;
+    let on: ReadonlyMap<string, number> = new Map(), size = "", frame = 0, last = 0, folded = false, empty = true, bent: Spot | null = null;
     /** On which side of the arm that carries each of the others stands clear of it. */
     const clears = new Map<number, 1 | -1>();
     /** So far another hand leans away from where that arm bends (asked for so, 2026-12-23). */
@@ -147,12 +167,16 @@ export function Hands({ things, arms, box, root, near = null, lifted = null, at,
       const share = (quick: number): number => (still ? 1 : 1 - Math.exp(-dt * quick)), backAt = (x: number): Spot => ship.under(x) ?? stern;
       lets(new Set(holds.flatMap((x) => x.has.map((q) => q.id))));
       for (const arm of stood.keys()) if (!holds.some((x) => x.arm === arm)) stood.delete(arm);
+      const tops = Array.from({ length: UPRIGHTS }, (_, i) => ship.place(`arm:${i}/${UPRIGHTS}`)).filter((p) => p !== null); on = standsOn(holds, tops, (t) => t.x * k + box.offset.x, on);
       const drawn = holds.flatMap(({ arm, has }, i): (Reach & { readonly cuff: Cuff; readonly before: boolean })[] => {
-        const [mine] = has, { whole } = mine, hand = whole?.hand ?? HOLD, up = mine.id === lifted, fronted = mine.id === out, host = fronted ? beforeHer : behindHer, other = whole === null && (mine.outer === true || otherHand(mine.find, mine.thing.x < box.size.w * 0.545));
-        const size = sizeOf(mine, hand) * k, long = Math.hypot(hand.wrist.x - hand.pinch.x, hand.wrist.y - hand.pinch.y) * size, was = stood.get(arm), own = stern.x + (bow.x - stern.x) * rootAt(Math.max(0, arm), arms), all = [...host.querySelectorAll<HTMLImageElement>(`[data-hand="${arm}"] > img`)], imgs = all.filter((el) => el.dataset["ghost"] === undefined);
+        const [mine] = has, { whole } = mine, hand = whole?.hand ?? HOLD, up = mine.id === lifted, fronted = mine.id === out, host = fronted ? beforeHer : behindHer;
+        const was = stood.get(arm), upright = tops[on.get(mine.id) ?? -1], stays = was?.foot ?? null, foot = upright === undefined ? null : stays === null || still ? upright.y : Math.abs(upright.y - stays) < 14 * k ? stays : stays + (upright.y - stays) * share(5);
+        // Its hand is far to the side in some pictures: that side is the one its arm comes from.
+        const reach = (hand.wrist.x - hand.pinch.x) * sizeOf(mine, hand) * k, off = upright === undefined ? 0 : upright.x - mine.thing.x * k - box.offset.x, other = was?.of === mine.id ? was.other : whole === null ? mine.outer === true || otherHand(mine.find, mine.thing.x < box.size.w * 0.545) : mine.turns === true && Math.abs(reach) > 0.3 * mine.thing.h * k && reach * off < 0;
+        const sits = fitsOver(mine, hand, foot === null ? null : (foot - box.offset.y) / k - mine.thing.y), size = sits.size * k, long = Math.hypot(hand.wrist.x - hand.pinch.x, hand.wrist.y - hand.pinch.y) * size, own = upright?.x ?? stern.x + (bow.x - stern.x) * rootAt(Math.max(0, arm), arms), all = [...host.querySelectorAll<HTMLImageElement>(`[data-hand="${arm}"] > img`)], imgs = all.filter((el) => el.dataset["ghost"] === undefined);
         let g: Spot = { x: 0, y: 0 }, over = 0;
         has.forEach((q, j) => {
-          const wants = (q.grows ?? 1) * (q.id === near && lifted === null ? NEAR : 1) * (q.breathes === true && !still ? 1 + 0.05 * Math.sin(t / 900 + i) : 1), home = { x: q.thing.x * k + box.offset.x + (lifted === null || fronted || q.waits === true ? 0 : clear(arm, q.thing.x * k + box.offset.x, k)), y: q.thing.y * k + box.offset.y - (wants - 1) * long + sinksBy(q) * k + (still ? 0 : Math.sin(t / 1150 + i * 1.7) * 3.2 * k) }, had = seats.get(q.id);
+          const wants = (q.grows ?? 1) * (q.id === near && lifted === null ? NEAR : 1) * (q.breathes === true && !still ? 1 + 0.05 * Math.sin(t / 900 + i) : 1), home = { x: q.thing.x * k + box.offset.x + (lifted === null || fronted || q.waits === true ? 0 : clear(arm, q.thing.x * k + box.offset.x, k)), y: q.thing.y * k + box.offset.y - (wants - 1) * long + (j === 0 ? sits.down : 0) * k + (still ? 0 : Math.sin(t / 1150 + i * 1.7) * 3.2 * k) }, had = seats.get(q.id);
           // It comes up from behind her in the hand that has it.
           const from: Seat = still ? { ...home, s: wants } : had ?? { x: home.x, y: home.y + 190 * k, s: 0.8 }, to = up && at !== undefined ? at.current : home, a = share(up ? 26 : 9);
           const p: Seat = { x: from.x + (to.x - from.x) * a, y: from.y + (to.y - from.y) * a, s: from.s + (wants - from.s) * share(9) };
@@ -170,20 +194,20 @@ export function Hands({ things, arms, box, root, near = null, lifted = null, at,
         });
         if (arm < 0) return [];
         const large = size * (seats.get(mine.id)?.s ?? 1);
-        const side = sideOf(g.x, own, was?.side, k), wants = fronted ? growsAt(own, g.x, side, over, k) : own, grows = was === undefined || still ? wants : was.grows + (wants - was.grows) * share(9), spot = backAt(grows), sway = still ? 0 : 0.045 * Math.sin(t / 1900 + i * 2.1);
+        const side = sideOf(g.x, own, was?.side, k), wants = fronted && upright === undefined ? growsAt(own, g.x, side, over, k) : own, grows = was === undefined || still || upright !== undefined ? wants : was.grows + (wants - was.grows) * share(9), spot = upright ?? backAt(grows), sway = still ? 0 : 0.045 * Math.sin(t / 1900 + i * 2.1);
         // It leans the way its arm comes; one that waits lies along her back.
-        const stands = sway + (mine.waits === true ? (other ? -1.36 : 1.36) : 0.6 * Math.max(-0.9, Math.min(0.9, Math.atan2(g.x - spot.x, 1.5 * Math.max(1, spot.y + 130 * k - g.y))))), to = pointsTo(stands, g.x, spot.x, side, over, k), turn = was === undefined || still ? to : turned(was.turn, to, share(fronted ? 13 : 7)), dims = quiets * (lifted !== null ? (up ? 0 : 1) : mine.quiet === true ? STILL : near !== null && !has.some((q) => q.id === near) ? QUIET : 0), dim = was === undefined || still ? dims : was.dim + (dims - was.dim) * share(14);
-        stood.set(arm, { turn, grows, side, dim });
+        const stands = sway + (mine.waits === true ? (other ? -1 : 1) * (upright === undefined ? 1.36 : 0.95) : 0.6 * Math.max(-0.9, Math.min(0.9, Math.atan2(g.x - spot.x, 1.5 * Math.max(1, spot.y + 130 * k - g.y))))), to = pointsTo(stands, g.x, spot.x, side, over, k), turn = was === undefined || still ? to : turned(was.turn, to, share(fronted ? 13 : 7)), dims = quiets * (lifted !== null ? (up ? 0 : 1) : mine.quiet === true ? STILL : near !== null && !has.some((q) => q.id === near) ? QUIET : 0), dim = was === undefined || still ? dims : was.dim + (dims - was.dim) * share(14);
+        stood.set(arm, { of: mine.id, other, foot, turn, grows, side, dim });
         const pose: Pose = { hand, at: g, turn, size: large, other };
         for (const el of imgs) el.style.transform = laidOn(pose);
-        const foot = onPage(pose, hand.wrist), much = mine.becomes ?? 1;
-        for (const el of all) if (el.dataset["ghost"] !== undefined) el.style.transform = laidOn({ ...pose, size: large * much, at: between(foot, g, much) });
+        const wristAt = onPage(pose, hand.wrist), much = mine.becomes ?? 1;
+        for (const el of all) if (el.dataset["ghost"] !== undefined) el.style.transform = laidOn({ ...pose, size: large * much, at: between(wristAt, g, much) });
         const cuff = imgs[0] === undefined ? null : wristIn(imgs[0], hand);
         if (cuff === null) return [];
         const begins = onPage(pose, cuff.begins), ends = onPage(pose, cuff.whole), half = [cuff.begins.half * large, cuff.whole.half * large] as const, far = Math.max(1, Math.hypot(ends.x - begins.x, ends.y - begins.y)), [x, y] = [(ends.x - begins.x) / far, (ends.y - begins.y) / far];
-        // Deep behind her back: where it begins is never seen.
-        const base = { x: spot.x, y: spot.y + (mine.waits === true ? 24 : 60) * k }, wrist = { x: begins.x - x * 1.8 * half[0], y: begins.y - y * 1.8 * half[0] };
-        const bends = elbowOf({ root: base, wrist, x, y, back: backAt(wrist.x).y, over, k }), /* behind her it never comes out under her */ elbow = over > 0 ? bends : { x: bends.x, y: Math.min(bends.y, backAt(bends.x).y + 2.5 * half[0]) };
+        // On its upright, or deep behind her back, where it is not seen how it begins.
+        const base = { x: spot.x, y: spot.y + (upright !== undefined ? 0 : mine.waits === true ? 24 : 60) * k }, wrist = { x: begins.x - x * ROUND * half[0], y: begins.y - y * ROUND * half[0] };
+        const bends = elbowOf({ root: base, wrist, x, y, back: backAt(wrist.x).y, over, k }), /* behind her it never comes out under her */ elbow = upright !== undefined ? between(risesTo(base, wrist), bends, over) : over > 0 ? bends : { x: bends.x, y: Math.min(bends.y, backAt(bends.x).y + 2.5 * half[0]) };
         if (fronted) bent = over > 0.3 ? elbow : null;
         return [{ id: `h${arm}`, looks: "plain", metal: false, root: base, palm: begins, on: null, size: half[0] * 1.7, shut: 0, tremble: 0, tired: 0, limp: 0, lit: 0, before: fronted, cuff: { begins, whole: ends, half, elbow, shade: { of: cuff.strip, x: STRIP / 2, mid: cuff.whole.x, half: cuff.whole.half * (other ? -1 : 1) }, past: false, dim } }];
       });

@@ -19,6 +19,11 @@ export function pointsTo(up: number, at: number, grows: number, side: 1 | -1, ov
   return mix(up, side * (Math.PI - Math.min(1, Math.abs(at - grows) / (430 * k)) * 0.42), over);
 }
 
+/** Of an arm that stands on an upright: it goes up first, the more the flatter its way is, and never sinks before it rises (asked for so, 2026-12-23). */
+export function risesTo(root: Spot, wrist: Spot): Spot {
+  const x = wrist.x - root.x, y = wrist.y - root.y, flat = Math.abs(x) / Math.max(1, Math.abs(x) + Math.abs(y));
+  return { x: root.x + (0.5 - 0.35 * flat) * x, y: root.y + (0.5 + 0.35 * flat) * y };
+}
 /** Its elbow. `wrist`: where the arm begins to turn into the hand, that goes on along `x`, `y`. Standing up it is nearly straight; hanging its forearm comes down over her back. */
 export function elbowOf({ root, wrist, x, y, back, over, k }: { readonly root: Spot; readonly wrist: Spot; readonly x: number; readonly y: number; readonly back: number; readonly over: number; readonly k: number }): Spot {
   const gap = Math.hypot(wrist.x - root.x, wrist.y - root.y), stands = between(between(root, wrist, 0.6), { x: wrist.x - x * 0.4 * gap, y: wrist.y - y * 0.4 * gap }, 0.6);

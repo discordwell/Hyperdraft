@@ -1,9 +1,12 @@
 // Where she lies, and in a fight all that depends on where her hands are.
 import type { DesignBox } from '../../../packages/shell/src/game.ts';
+import type { Spot } from '../client/fight/arms-types.ts';
 import type { Stand } from '../client/her-layer.tsx';
 import { FLANK as F, SITS } from './flank.ts';
 
-export const lies = ({ form, size: { w, h } }: DesignBox): Stand => ({ x: w * 0.5, y: h * (form === 'phone' ? 0.54 : 0.57), w: w * 0.8 });
+/** So much of a page is asked for here. */
+type Page = Pick<DesignBox, 'size' | 'form'>;
+export const lies = ({ form, size: { w, h } }: Page): Stand => ({ x: w * 0.5, y: h * (form === 'phone' ? 0.54 : 0.57), w: w * 0.8 });
 /** THE ONE NUMBER FOR WHERE HER HANDS ARE IN A FIGHT (asked for so, 2026-12-23). 1: all of them on her back. 2: all of them under her. 3: a free hand hangs under her, and one that works comes up from behind her back. It is 3 unless the address says `?hands=1` or `?hands=2`. */
 export const HANDS: 1 | 2 | 3 = ((said) => (said === '1' ? 1 : said === '2' ? 2 : 3))(new URLSearchParams(globalThis.location?.search ?? '').get('hands'));
 /** What follows from it, each in the pixels of a page 1440 wide and 800 high. Whoever has to know one of these asks here. */
@@ -34,4 +37,6 @@ export const fights = (box: DesignBox): Stand => {
   return { x: (PAGE.x / PAGE.w) * size.w - SITS.x * long, y: (ARRANGED.back / PAGE.h) * size.h + (F.h / 2 - mid) * k - SITS.y * long, w: long };
 };
 /** Where her hands stand up in a row she lies a little lower and is a little smaller: they need the room over her. */
-export const standsOf = (box: DesignBox): Stand => { const at = lies(box), { w, h } = box.size; return { ...at, y: h * 0.605, w: w * (box.form === 'phone' ? 0.7 : 0.74) }; };
+export const standsOf = (box: Page): Stand => { const at = lies(box), { w, h } = box.size; return { ...at, y: h * 0.605, w: w * (box.form === 'phone' ? 0.7 : 0.74) }; };
+/** Where the uprights are that her arms stand on, from the stern on, as she lies there, in the page's own pixels: by the table of her body. None in the body that has none. */
+export const uprightsAt = ({ x, y, w }: Stand): readonly Spot[] => (F.bays?.roots.above ?? []).map((r) => ({ x: x + (SITS.x + r.x / F.w - 0.5) * w, y: y + (SITS.y + (r.y - F.h / 2) / F.w) * w }));
