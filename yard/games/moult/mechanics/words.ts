@@ -56,6 +56,9 @@ export function cardWords(game: Game, card: CardDef, tier: number, held?: readon
 }
 const has = (face: CardFace, word: CardFace["keywords"][number]): boolean => face.keywords.includes(word);
 
+/** A space no line breaks at: what stands in brackets stays together on the card. */
+const NB = "\u00a0";
+const hitsOf = (n: number): string => `(${n}${NB}${n === 1 ? "hit" : "hits"})`;
 const often = (n: number): string => (n === 2 ? "twice" : `${["", "", "", "three", "four", "five", "six", "seven", "eight"][n] ?? n} times`);
 const isBlow = (op: Op): boolean => op.op === "damage" || (op.op === "mech" && (op.ev === "pierce" || op.ev === "pierceAll" || op.ev === "topple"));
 
@@ -70,10 +73,10 @@ function behind(words: string, effect: Effect, es: EncSim, card: CardUid, at: (k
   let late = "";
   const said = words.replace(blow ? /[^.]*\b(?:damage|hit it for)\b[^.]*\./ : /[^.]*\bShell\b[^.]*\./, (sentence) => {
     let out = sentence;
-    if (times > 1 && /\(\d+ hits?\)/.test(out)) out = out.replace(/\((\d+) hits?\)/, (_all, n: string) => `(${Number(n) * times} ${Number(n) * times === 1 ? "hit" : "hits"})`);
+    if (times > 1 && /\(\d+\shits?\)/.test(out)) out = out.replace(/\((\d+)\shits?\)/, (_all, n: string) => hitsOf(Number(n) * times));
     else if (times > 1 && /\b(?:again|twice|each)\b|,/.test(out)) late = ` Hits ${often(times)}.`;
     else if (times > 1) out = `${out.slice(0, -1)}, ${often(times)}.`;
-    return might > 1 ? `${out} (Might ×${might})` : out;
+    return might > 1 ? `${out} (Might${NB}×${might})` : out;
   });
   return `${said}${late}${!alone && happens > 1 ? ` Happens ${often(happens)}.` : ""}`;
 }
@@ -130,8 +133,7 @@ const aimed = (a: Amount): boolean => typeof a !== "number" && a.of.count === "m
 function fill(how: "#" | "=" | "%" | "*", op: Op, now: Now | null): string {
   if (how === "*") {
     if (now === null || op.op !== "damage" || aimed(op.times)) return "";
-    const n = evalAmount(now.es, op.times, now.ctx);
-    return ` (${n} ${n === 1 ? "hit" : "hits"})`;
+    return ` ${hitsOf(evalAmount(now.es, op.times, now.ctx))}`;
   }
   const a = amountOf(op);
   const base = typeof a === "number" ? a : a.base;
