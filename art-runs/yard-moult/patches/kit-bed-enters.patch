@@ -1,0 +1,72 @@
+--- a/yard/packages/shell/src/game.ts
++++ b/yard/packages/shell/src/game.ts
+@@ -1456,11 +1456,13 @@
+  * several tasks, so that the page never stops for it. With `tail`, it is drawn that much longer and what runs past its
+  * end is laid over its start, so a note let go at the end rings on into the next round and the loop has no join. `rate`:
+  * the sample rate it is drawn and kept at (absent, 48 kHz): a dark sound needs less. `layerOf`: the loop, as long as this
+- * one, that it is a layer of: it joins that one in step, wherever it stands.
++ * one, that it is a layer of: it joins that one in step, wherever it stands. `enters`: a layer with a beginning that is to
++ * be heard (a boss's own part, the last page's tune) starts at it, on the next multiple of so many seconds of the loop it
++ * lies on, once the tunes before it are gone.
+  */
+ export type AudioBed =
+   | { readonly files: readonly string[] }
+-  | { readonly seconds: number; readonly tail?: number; readonly rate?: number; readonly layerOf?: string; draw(ctx: BaseAudioContext): void | Promise<void> };
++  | { readonly seconds: number; readonly tail?: number; readonly rate?: number; readonly layerOf?: string; readonly enters?: number; draw(ctx: BaseAudioContext): void | Promise<void> };
+ 
+ /** How the shell mixes a game's sound. A part left out is the first game's (audio/mix.ts `MIX`). */
+ export type AudioMix = {
+--- a/yard/packages/shell/src/audio/player.ts
++++ b/yard/packages/shell/src/audio/player.ts
+@@ -117,8 +117,8 @@
+ const BURST = { within: 0.12, step: 3, most: 9 } as const;
+ /** How fast a sound cut short dies away (a time constant, s), and how long it is left to: a wave cut dead clicks. */
+ const CUT = { fade: 0.012, over: 0.07 } as const;
+-/** How fast a tune comes in at its own beginning, and how fast one stops for a sound that wants to be alone, s. */
+-const TUNE = { in: 0.25, stop: 0.5 } as const;
++/** How fast a tune comes in at its own beginning, how fast one stops for a sound that wants to be alone, and how fast a layer that `enters` does, s: its first stroke is to be heard whole. */
++const TUNE = { in: 0.25, stop: 0.5, enters: 0.03 } as const;
+ 
+ type Buses = { readonly master: GainNode; readonly music: GainNode; readonly effects: GainNode; readonly ui: GainNode; readonly dip: GainNode };
+ /**
+@@ -485,6 +485,13 @@
+     now.stop = (until) => src.stop(until + 0.05);
+     const under = bed.layerOf === undefined ? null : (this.beds.get(bed.layerOf)?.loop ?? null);
+     const tune = id !== this.ground;
++    // A layer that enters is in step by its beat, and begins at its beginning.
++    if (under !== null && bed.enters !== undefined) {
++      const beats = Math.ceil((Math.max(ctx.currentTime, under.from, this.tunesFrom) - under.from) / bed.enters - 1e-6);
++      now.loop = { from: under.from + beats * bed.enters };
++      src.start(now.loop.from);
++      return fadeIn(now.loop.from, TUNE.enters);
++    }
+     const at = under !== null ? Math.max(ctx.currentTime, under.from) : tune ? Math.max(ctx.currentTime, this.tunesFrom) : ctx.currentTime;
+     now.loop = under ?? { from: at };
+     src.start(at, (at - now.loop.from) % bed.seconds);
+--- a/yard/packages/shell/test/audio-asks.test.ts
++++ b/yard/packages/shell/test/audio-asks.test.ts
+@@ -198,6 +198,24 @@
+     expect(beds(p.world, BEDS.drums)[0]!.from).toBeCloseTo(2.5, 5);
+   });
+ 
++  // Regression (Moult, 2026-12-23): a boss's part came in wherever the ground of the road stood, in the middle of a phrase.
++  it("begin at their beginning, one that enters, on the ground's next beat once the tune before it is gone", async () => {
++    let boss = false;
++    const own: DrawnBed = { ...loop(6), layerOf: "sea", enters: 0.9 };
++    const p = page(table({ beds: { ...BEDS, own }, bed: () => (boss ? ["sea", "own"] : ["sea", "music"]), mix: { crossfadeMs: 700 } }));
++    p.press();
++    await flush();
++    const from = beds(p.world, BEDS.sea)[0]!.at;
++    p.world.now += 8.5;
++    boss = true;
++    p.store.newRun("regular");
++    await flush();
++    const [it] = beds(p.world, own);
++    // Gone at 9.2 s of the ground's clock; the eleventh beat is at 9.9.
++    expect(it!.at - from).toBeCloseTo(9.9, 5);
++    expect(it!.from ?? 0).toBe(0);
++  });
++
+   it("wait, a layer drawn first, for the loop it lies on", async () => {
+     let done: (() => void) | null = null;
+     class Slow extends RecordingWorld {
