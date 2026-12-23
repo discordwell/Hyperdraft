@@ -13,7 +13,7 @@ import type { EventChoiceView, EventPage } from "./event.ts";
 import { changes } from "./found.tsx";
 import { Given } from "./gave.tsx";
 import { placeOfAct } from "./grid.tsx";
-import { Named, namedIn } from "./named.tsx";
+import { Named, heldBy, namedIn } from "./named.tsx";
 import { Digging } from "./place-moves.tsx";
 import type { Dug } from "./place-times.ts";
 import type { DelveObs, PaidNow } from "./shape.tsx";
@@ -64,7 +64,7 @@ export function EventPlace(props: { readonly stop: Stop; readonly ev: EventPage;
   useStopAhead(stop, place, rooms, page.w, page.h, WAYS[stop]);
   // What is dug out there is seen before the page says what it came to: the choices make room for it.
   const digs = props.dug !== null && chosen === null;
-  const card = ev.gave.some((g) => g.k === "card");
+  const card = ev.gave.some((g) => g.k === "card"), held = heldBy(o);
   return (
     <>
       <div role="img" aria-label={ev.name} data-event-art={ev.id} style={{ position: "absolute", inset: 0, zIndex: -1 }}>
@@ -88,7 +88,7 @@ export function EventPlace(props: { readonly stop: Stop; readonly ev: EventPage;
         <div data-region="choices" style={{ transition: "opacity 160ms ease-out", ...(digs ? { opacity: 0, pointerEvents: "none" } : {}) }}>
           {ev.choices.map((c, i) => (
             <div key={c.payload} {...lights(i)} style={spot(i)}>
-              <SpotButton c={c} k={keyOf(c.payload)} at={at} form={form} />
+              <SpotButton c={c} k={keyOf(c.payload)} at={at} form={form} held={held} />
             </div>
           ))}
         </div>
@@ -141,10 +141,10 @@ const pressed = (at: Spots): CSSProperties => ({ ...CARD_BUTTON, width: at.w, he
 const slab = (at: Spots): CSSProperties => ({ ...ON_SLAB, width: "100%", height: at.words, boxSizing: "border-box", flex: "none", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 4, padding: "4px 6px", textAlign: "center" });
 
 /** One choice: its name, and under it what it costs and gives, as rules words. */
-function SpotButton(props: { readonly c: EventChoiceView; readonly k: ActionKey | null; readonly at: Spots; readonly form: Form }) {
-  const { c, at } = props;
+function SpotButton(props: { readonly c: EventChoiceView; readonly k: ActionKey | null; readonly at: Spots; readonly form: Form; readonly held: readonly string[] }) {
+  const { c, at, held } = props;
   const f = LOOK[props.form], says = saysOf(c), tells = says ?? choiceLine(c);
-  const tip = useTip({ title: c.label, line: tells, ...namedIn(tells) });
+  const tip = useTip({ title: c.label, line: tells, ...namedIn(tells, held) });
   return (
     <ActionButton actionKey={props.k} reason={c.short ?? undefined} tip={tip} {...(c.walk ? { moveOn: "leave" } : {})} attrs={{ "data-choice": c.payload, ...changes(c.deck ?? {}) }} style={pressed(at)}>
       <span style={slab(at)}>
@@ -153,7 +153,7 @@ function SpotButton(props: { readonly c: EventChoiceView; readonly k: ActionKey 
         </span>
         {says !== null && (
           <span data-words="rules" style={{ fontSize: f.line, lineHeight: 1.32, textWrap: "balance" }}>
-            <Named text={says} />
+            <Named text={says} held={held} />
           </span>
         )}
       </span>

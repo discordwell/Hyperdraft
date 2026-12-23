@@ -40,10 +40,10 @@ export function cardFace(id: string): CardFace | null {
   return def === undefined ? null : packFace(game, def, game.content.tuning.starterTier ?? 0, []);
 }
 
-/** The same at a tier of its own, by the page of the last fight's packs (king-page.tsx). */
-export function cardFaceAt(id: string, tier: number): CardFace | null {
+/** The same at a tier of its own, by the page of the last fight's packs (king-page.tsx) and where a sentence says its metal (named.tsx), as the keepsakes `held` leave it. */
+export function cardFaceAt(id: string, tier: number, held: readonly string[] = []): CardFace | null {
   const def = defOf(game, id);
-  return def === undefined ? null : packFace(game, def, tier, []);
+  return def === undefined ? null : packFace(game, def, tier, held);
 }
 
 /**
