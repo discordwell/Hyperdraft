@@ -1216,7 +1216,7 @@ export class Stage {
       // On a phone the end of the turn fills its corner: a line about it stands beside it, not on it.
       if (this.phone) for (const x of [136, 82, 30]) read.push({ x: this.w - x, y: this.h - 25, r: 20 });
     }
-    return beside(at, w, h, numbers, read, 14 * z, { x: 8, y: this.bar + 6, right: this.w - 8, low: this.h - 8 }, had, more.length > 0 ? 12 : 5);
+    return beside(at, w, h, numbers, read, 14 * z, { x: 8, y: this.bar + 6, right: this.w - 8, low: this.h - 8 }, had, more.length > 0);
   }
   /** Of the playing turn (play.ts). */
   add(fx: Fx): void { if (this.fx.length < 90) this.fx.push(fx.k === "say" && (fx.of === undefined || isWound(fx.of.id)) ? this.besides(fx) : fx); }
@@ -1540,7 +1540,7 @@ export class Stage {
   /** What no card lies on, whatever it is about: her other hands, where they hang or hold, and the ribs that are struck or open; that of a ship on no rib at all (asked for so, 2026-12-23). */
   private spares(v: Fight, id: string): readonly Mark[] {
     const { z } = this, ship = foeOf(v, id.startsWith("x") ? id.slice(1).split(".")[0] : id) !== undefined, struck = new Set(v.foes.flatMap((f) => f.acts.flatMap((a) => { const to = this.aim(f, a); return typeof to === "number" ? [to] : []; })));
-    const hands = v.arms.filter((a) => a.id !== id).flatMap((a) => { const p = this.home.get(a.id) ?? this.p(a.id), r = this.palm(a.id); return (a.on === null ? [0, 1.7, 3] : [0]).map((down) => ({ x: p.x, y: p.y + down * r, r: 1.5 * r })); });
+    const hands = v.arms.filter((a) => a.id !== id).flatMap((a) => { const p = this.home.get(a.id) ?? this.p(a.id), r = this.palm(a.id); return (a.on === null ? [-2.4, 0, 1.7, 3] : [0]).map((down) => ({ x: p.x, y: p.y + down * r, r: 1.5 * r })); });
     return [...hands, ...v.wounds.flatMap((w, rib) => (ship || w.n > 0 || struck.has(rib) ? [{ ...this.rib(rib), r: 38 * z }] : []))];
   }
   /** Whether all there is to say of a hand stands under it: then it has no card, which would only say its name and its grip again (asked for so, 2026-12-23). */

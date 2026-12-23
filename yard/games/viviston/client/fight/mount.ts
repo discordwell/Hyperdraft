@@ -17,7 +17,7 @@ import { Stage } from "./stage.ts";
 export type Mounted = { show(s: Shown): void; size(w: number, h: number, bar: number, phone: boolean): void; dispose(): void; readonly stage: Stage };
 
 /** Milliseconds a card stays when the pointer has left what it is about (asked for so, 2026-12-23: within 100 all is back). While the pointer comes nearer to a card with a word on it that opens, they begin anew. */
-const LEAVES = 70;
+const LEAVES = 50;
 
 /** `layers`: where the canvases go, over her and under the page. `page`: where the touch and the small card go. */
 export function mount(layers: HTMLElement, page: HTMLElement, o: Omit<Options, "tell" | "note">): Mounted {

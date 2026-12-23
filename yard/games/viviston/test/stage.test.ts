@@ -197,6 +197,7 @@ test("the card of what is pointed at lies on no other hand, no struck rib and no
       expect(s.arms.filter((a) => a.id !== id && over(seen.p(a.id), 24 * seen.z)).map((a) => a.id), `${w}: ${id} over hands`).toEqual([]);
       expect([0, 1, 2, 3, 4].filter((rib) => (rib === 1 || id[0] === "f" || s.foes.some((f) => f.acts.some((a) => a.rib === rib))) && over(seen.rib(rib), 20 * seen.z)), `${w}: ${id} over ribs`).toEqual([]);
       expect(s.foes.filter((f) => over(seen.mark(f), 14 * seen.z)).map((f) => f.id), `${w}: ${id} over numbers`).toEqual([]);
+      expect(over(at, at.r + 260 * seen.z), `${w}: ${id} far from its card`).toBe(true);
     }
     stage.dispose();
   }
