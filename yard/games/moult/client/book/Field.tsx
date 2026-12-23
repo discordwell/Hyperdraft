@@ -50,7 +50,7 @@ export function Field(props: { readonly of: FieldOf; readonly quiet?: boolean; r
   const lively = props.of === "gold" && props.quiet !== true, { field, patch, tooled } = useGleam(lively);
   return (
     <div ref={field} className="b-field" data-field={props.of}>
-      {lively && <>{props.small !== true && <><i data-worn="1" /><i data-worn="2" /><i data-worn="3" /></>}<div ref={patch} className="b-gleam"><div ref={tooled} /></div></>}
+      {lively && <>{props.small !== true && <><i data-worn="joins" /><i data-worn="corner" /></>}<div ref={patch} className="b-gleam"><div ref={tooled} /></div></>}
     </div>
   );
 }

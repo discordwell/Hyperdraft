@@ -25,7 +25,7 @@ export type Book = {
   readonly vellum: Laid; readonly gold: Laid; readonly blue: Laid; readonly dark: Laid;
   /** The sheets the gold was laid in, over it. */
   readonly sheets: Laid;
-  /** Three worn places side by side, each a third of it. */
+  /** The worn joins, and under them the worn corner. */
   readonly worn: Laid;
   /** The gold's tooling alone, as it catches the light. */
   readonly gleam: Laid;
@@ -55,7 +55,7 @@ export const MANNER: Manner = {
     vellum: { url: new URL("./vellum.webp", import.meta.url).href, px: 1024 },
     gold: { url: new URL("./gold.webp", import.meta.url).href, px: 252 },
     sheets: { url: new URL("./sheets.webp", import.meta.url).href, px: 1204 },
-    worn: { url: new URL("./worn.webp", import.meta.url).href, px: 672 },
+    worn: { url: new URL("./worn.webp", import.meta.url).href, px: 1204 },
     gleam: { url: new URL("./gleam.webp", import.meta.url).href, px: 252 },
     blue: { url: new URL("./blue.webp", import.meta.url).href, px: 336 },
     dark: { url: new URL("./dark.webp", import.meta.url).href, px: 336 },

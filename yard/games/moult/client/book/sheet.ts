@@ -55,8 +55,9 @@ ${SHEETS} { background: ${INK.flake} ${at(b.vellum)} !important; color: ${ink}; 
 .b-miniature > * { position: absolute; inset: var(--in); }
 .b-field[data-field="gold"] { background: ${at(b.sheets)}, ${at(b.gold)}; } .b-field[data-field="blue"] { background: ${at(b.blue)}; } .b-field[data-field="dark"] { background: ${at(b.dark)}; }
 .b-field { overflow: hidden; }
-.b-field > i { position: absolute; width: 224px; height: 120px; background: url("${b.worn.url}") 0 0 / ${b.worn.px}px 120px no-repeat; opacity: .8; }
-.b-field > [data-worn="1"] { left: 32%; top: -66px; } .b-field > [data-worn="2"] { left: -118px; top: 24%; background-position: -224px 0; } .b-field > [data-worn="3"] { right: -122px; top: 13%; background-position: -448px 0; }
+/* Worn to its red ground: finely along the joins of the sheets, which lie at the same place, and where a hand has rubbed one corner; only over the heads of whoever stands there. */
+.b-field > i { position: absolute; left: 0; top: 0; height: 100px; background: url("${b.worn.url}") 0 0 / ${b.worn.px}px 200px; }
+.b-field > [data-worn="joins"] { right: 0; } .b-field > [data-worn="corner"] { width: 170px; background-position: 0 -100px; }
 /* The lit patch goes one way and the tooling in it as far the other, so that the scrolls stand still under the light. */
 .b-gleam { position: absolute; left: 0; top: 0; width: 760px; height: 620px; overflow: hidden; opacity: 0; will-change: transform, opacity; mask-image: radial-gradient(closest-side, #000 0, rgb(0 0 0 / .62) 38%, transparent 100%); transition: transform 1.1s cubic-bezier(.2, .55, .3, 1), opacity .7s; background: radial-gradient(closest-side, rgb(255 240 190 / .5), transparent); }
 .b-gleam > div { position: absolute; left: -2400px; top: -1200px; width: 5200px; height: 3000px; background: url("${b.gleam.url}") 2400px 1200px / ${b.gleam.px}px; will-change: transform; transition: transform 1.1s cubic-bezier(.2, .55, .3, 1); }
