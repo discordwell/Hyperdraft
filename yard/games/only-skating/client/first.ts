@@ -43,12 +43,18 @@ comesFirst(
   }),
 );
 
+/** The fight that was waited for last: it is waited for once, as it begins. */
+let waited: string | null = null;
+
 /** The shell's `GameClient.needs`: a fight comes with its place and who is in it. Its cards are dealt a second later, so their pictures are asked for as it comes, and nothing waits for them. */
 export const needs: NonNullable<GameClient<Shape>["needs"]> = (page, obs) => {
   const enc = page.split(":")[0] === "fight" ? encounterOf(obs) : null;
   if (obs === null || enc === null) return null;
   const place = placeIn(enc, obs.run.act);
-  const parts = fightNeeds(SPOT_IDS.find((id) => id === place) ?? null, enc.enemies.map((e) => e.enemy as string));
-  if (parts === null && !sparing()) void preloadArt(picturesOf(enc.hand).filter((url) => !hasCome(url)));
-  return parts;
+  const fight = `${obs.run.act}:${obs.run.map?.at ?? ""}:${enc.case.id}`;
+  const parts = waited === fight ? null : fightNeeds(SPOT_IDS.find((id) => id === place) ?? null, enc.enemies.map((e) => e.enemy as string));
+  if (parts !== null) return parts;
+  waited = fight;
+  if (!sparing()) void preloadArt(picturesOf(enc.hand).filter((url) => !hasCome(url)));
+  return null;
 };

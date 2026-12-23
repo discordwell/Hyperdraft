@@ -126,8 +126,10 @@ export interface Cinema {
   titleSees?:{ readonly wheel:string; readonly press:string; readonly ms:number };
   /** How bright a blow's light is on the hero, 1 when not given: a hero who is much of the picture is lost in a whole one. */
   blow?:number;
-  /** One strong lamp and what goes with it (keyed.ts `keyed`), in place of the shell's own three lamps, the same everywhere or by the place; never on the title. */
+  /** One strong lamp and what goes with it (keyed.ts `keyed`), in place of the shell's own three lamps, the same everywhere or by the place; the title's hero has `titleLit`'s. */
   lit?:Lighting|((backdrop:string)=>Lighting);
+  /** The lamp its title's hero stands in, instead of the shell's own three. */
+  titleLit?: Lighting;
 }
 
 /** Everything of it that lies on the graphics card. */
@@ -414,7 +416,7 @@ export function world(canvas:HTMLCanvasElement, style:Cinema, backdrop:string, t
   camera.position.z = 10;
   const lamp = new THREE.PointLight(style.accent, 3, 7);
   actors.add(lamp);
-  const lit = title ? undefined : litAt(style,backdrop);
+  const lit = title ? style.titleLit : litAt(style,backdrop);
   const keyed = lit?.stand({renderer,actors,camera});
   for (const scene of style.lightWorld ? [sky,actors] : [actors]) if (!keyed || scene !== actors) light(scene,style);
   const specks = new THREE.BufferGeometry();
