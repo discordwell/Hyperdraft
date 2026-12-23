@@ -4,7 +4,7 @@ import { describe, expect, it } from "vitest";
 import { GROUPS } from "../content/groups.ts";
 import { NUMBERS } from "../content/numbers.ts";
 import { start } from "../fight/engine.ts";
-import { player, playOut, PLAYERS } from "../fight/players.ts";
+import { player, playOut, PLAYERS, value, WORTH } from "../fight/players.ts";
 import type { State } from "../fight/types.ts";
 import { run } from "../content/index.ts";
 import { PARTS } from "../content/cards.ts";
@@ -43,6 +43,14 @@ describe("the quick player", () => {
     s = press(s, next(s));
     expect(s.foes).toEqual([]);
   });
+});
+
+// 2026-12-23: it did not see that fewer hands would come, thought less of a rested hand than of a fresh one, and three times too much of one that was out for a turn.
+it("thinks as much of a hand that stays with 3 grip as of a new one, and of one that is out or does not come as one hand less for that turn", () => {
+  const s = board({ hand: ["palm:3", "palm:3"], places: ["plain", "plain"], foes: [{ hull: 30, acts: [] }] }), [a, b] = s.arms as [(typeof s.arms)[number], (typeof s.arms)[number]], all = value(K, s);
+  expect(value(K, { ...s, arms: [a] })).toBeCloseTo(all);
+  expect(value(K, { ...s, places: [...s.places, "plain", "plain"], more: -1 })).toBeCloseTo(all + WORTH.free);
+  for (const out of [1, 2]) expect(value(K, { ...s, arms: [a, { ...b, out }] }), `${out}`).toBeCloseTo(all - out * WORTH.free);
 });
 
 it("sees that a ship can be caught and thrown at another in one turn, whichever hand is the strongest", () => {

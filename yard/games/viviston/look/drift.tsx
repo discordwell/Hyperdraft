@@ -115,7 +115,7 @@ export function Dust({ obs }: { readonly obs: Observation }) {
   return null;
 }
 /** These very words (asked for so, 2026-12-23); where no container is left it is a part that goes. */
-export const full = (containers: number): string => `No rack is free. One ${containers > 0 ? 'container' : 'part'} is cut loose for it; you say which.`;
+export const full = (containers: number): string => `No cubicle is free. One ${containers > 0 ? 'container' : 'part'} is cut loose for it; you say which.`;
 /** These very words, for "Grow further" and "Grow" were not told apart (asked for so, 2026-12-23). */
 const SAYS = {
   title: { heal: QUIET.heal.title, further: 'One hand stronger', grow: 'A new hand' },

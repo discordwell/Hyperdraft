@@ -9,6 +9,7 @@ import type { Cuff, Reach, Spot } from "../client/fight/arms-types.ts";
 import { bear, calm, her, under } from "../client/her-layer.tsx";
 import type { Painted, Pose } from "../client/hold-hand.ts";
 import { highOf, laidOn, onPage, otherHand, takenBy, turned } from "../client/hold-hand.ts";
+import { ease, mixed } from "../client/move/flights.ts";
 import { pace } from "../client/move/pace.ts";
 import { body } from "../client/ship.ts";
 import { between, elbowOf, feetOf, hangs, pointsTo, postBy, reachesFrom, sideOf } from "./crane.ts";
@@ -41,6 +42,8 @@ export type InHand = {
   readonly breathes?: boolean;
   /** So much larger it can become: that stands behind it, faintly. Only for a picture of its own (`whole`). */
   readonly becomes?: number;
+  /** Where it is as it comes, on the screen, and how large beside its size on the page; without it, down behind her. */
+  readonly from?: () => (Spot & { readonly s: number }) | null;
   /** Nothing stands beyond it towards her bow: her hand comes to it from there. */
   readonly outer?: true;
   /** It lies in a hand along her back. */
@@ -55,17 +58,22 @@ export type InHand = {
 /** How much quieter than the one that is pointed at (`NEAR`) the others are: 1 is as quiet as while one is pulled. */
 const QUIET = 0.5, STILL = 0.95;
 
-/** What leaves her hands goes on by itself: to her mouth, or away over her back. */
-function goesOff(el: HTMLElement, at: Seat, to: Spot | null, w: number, h: number, nth: number): void {
+/** Where what leaves her hands goes: null: away over her back. `s`: it is put down there, and is so large then. */
+type Off = { readonly to: (Spot & { readonly s?: number }) | null };
+/** What leaves her hands goes on by itself: to her mouth, back into its cubicle, or away over her back. */
+function goesOff(el: HTMLElement, at: Seat, to: Off["to"], w: number, h: number, nth: number): void {
   const k = pace();
   if (k === 0 || document.hidden) return;
   const { front } = under(), by = (p: Spot, s: number, turn: number): string => `translate(${p.x - w / 2}px, ${p.y - h / 2}px) scale(${s}) rotate(${turn}deg)`, away = nth % 2 === 0 ? 1 : -1;
   front.append(el);
   const end = to ?? { x: at.x + away * innerWidth * 0.05, y: at.y - innerHeight * 0.2 };
-  el.animate([{ transform: by(at, at.s, 0), opacity: 1 }, { opacity: to === null ? 0.7 : 1, offset: 0.55 }, { transform: by(end, to === null ? 0.72 * at.s : 0.16, away * (to === null ? 26 : 12)), opacity: 0 }], { duration: (to === null ? 900 : 480) * k, easing: to === null ? "cubic-bezier(.3,.1,.6,1)" : "ease-in", fill: "forwards" }).finished.then(() => el.remove(), () => el.remove());
+  el.animate([{ transform: by(at, at.s, 0), opacity: 1 }, { opacity: to === null ? 0.7 : 1, offset: to?.s === undefined ? 0.55 : 0.8 }, { transform: by(end, to === null ? 0.72 * at.s : (to.s ?? 0.16), away * (to === null ? 26 : to.s === undefined ? 12 : 0)), opacity: 0 }], { duration: (to === null ? 900 : 480) * k, easing: to === null ? "cubic-bezier(.3,.1,.6,1)" : "ease-in", fill: "forwards" }).finished.then(() => el.remove(), () => el.remove());
 }
 /** Where a thing is, and how large beside its size on the page. */
 type Seat = Spot & { readonly s: number };
+/** So long a hand takes to bring something out of her, ms as drawn; and where it is after so much of that, 0 to 1: first straight up, for there her bays are open, and then over to its place (asked for so, 2026-12-23). */
+const LIFTS = 700;
+const rises = (from: Seat, to: Seat, u: number): Seat => ({ x: mixed(from.x, to.x, ease(Math.max(0, (u - 0.3) / 0.7))), y: mixed(from.y, to.y, ease(Math.min(1, u / 0.85))), s: mixed(from.s, to.s, ease(u)) });
 /** A hand that keeps what it has goes down behind her with it. */
 function sinks(el: HTMLElement, by: number): void {
   const k = pace(), at = el.style.transform || "translate(0, 0)";
@@ -124,8 +132,8 @@ export function Hands({ things, arms, box, root, near = null, lifted = null, bef
   readonly at?: { readonly current: Spot };
   /** It is on its way over her, and so before her. One that was only pressed is still held up behind her: before her the end of its forearm would be seen (asked for so, 2026-12-23). */
   readonly before?: boolean;
-  /** What becomes of one that is not there any more, asked as it goes: null: nothing here; `to`: it flies there, or, with null, away over her back. A hand that is one picture with it goes down behind her. */
-  readonly leaves?: (id: string) => { readonly to: Spot | null } | null;
+  /** What becomes of one that is not there any more, asked as it goes: null: nothing here; `to`: it flies there, and is put down there if that says how large it is then; or, with null, away over her back. A hand that is one picture with it goes down behind her. */
+  readonly leaves?: (id: string) => Off | null;
   /** Other arms of hers beside these, `t` in seconds. One whose hand lies on her (`on.is` "wound") is before her, the others behind her. */
   readonly also?: (t: number) => readonly Reach[];
 }): ReactNode {
@@ -143,7 +151,7 @@ export function Hands({ things, arms, box, root, near = null, lifted = null, bef
     // No hand is seen without its arm: until both can be drawn there is none (2026-12-23).
     for (const x of [behindHer, beforeHer]) x.style.visibility = "hidden";
     put([behindHer, beforeHer]);
-    const behind = body.arms(back), alone = body.arms(lone), before = body.arms(fore), still = calm(), seats = new Map<string, Seat>(), stood = new Map<number, Stood>(), pictures = new Map<string, HTMLElement>(), sizes = new Map<string, InHand>();
+    const behind = body.arms(back), alone = body.arms(lone), before = body.arms(fore), still = calm(), seats = new Map<string, Seat>(), brought = new Map<string, { readonly from: Seat; readonly t: number }>(), stood = new Map<number, Stood>(), pictures = new Map<string, HTMLElement>(), sizes = new Map<string, InHand>();
     let size = "", frame = 0, last = 0, folded = false, empty = true, bent: Spot | null = null;
     /** On which side of the arm that carries each of the others stands clear of it. */
     const clears = new Map<number, 1 | -1>();
@@ -183,8 +191,10 @@ export function Hands({ things, arms, box, root, near = null, lifted = null, bef
         has.forEach((q, j) => {
           const wants = (q.grows ?? 1) * (q.id === near && lifted === null ? NEAR : 1) * (q.breathes === true && !still ? 1 + 0.05 * Math.sin(t / 900 + i) : 1), home = { x: q.thing.x * k + box.offset.x + (lifted === null || fronted || q.waits === true ? 0 : clear(arm, q.thing.x * k + box.offset.x, k)), y: q.thing.y * k + box.offset.y - (wants - 1) * long + (j === 0 ? down : 0) * k + (still ? 0 : Math.sin(t / 1150 + i * 1.7) * 3.2 * k) }, had = seats.get(q.id);
           // It comes up from behind her in the hand that has it.
+          const comes = had === undefined && !still && pace() > 0 ? (q.from?.() ?? null) : null; if (comes !== null) brought.set(q.id, { from: comes, t }); if (up) brought.delete(q.id);
+          const lift = brought.get(q.id), u = lift === undefined ? 1 : (t - lift.t) / (LIFTS * pace()); if (!(u < 1)) brought.delete(q.id);
           const from: Seat = still ? { ...home, s: wants } : had ?? { x: home.x, y: home.y + 190 * k, s: 0.8 }, to = up && at !== undefined ? at.current : home, a = share(up ? 26 : 9);
-          const p: Seat = { x: from.x + (to.x - from.x) * a, y: from.y + (to.y - from.y) * a, s: from.s + (wants - from.s) * share(9) };
+          const p: Seat = lift !== undefined && u < 1 ? rises(lift.from, { ...home, s: wants }, u) : { x: from.x + (to.x - from.x) * a, y: from.y + (to.y - from.y) * a, s: from.s + (wants - from.s) * share(9) };
           seats.set(q.id, p); sizes.set(q.id, q);
           if (fronted && !up && Math.hypot(p.x - home.x, p.y - home.y) < 24 * k) bring(null);
           if (j === 0 && fronted) over = hangs(p, { back: backAt(p.x).y, long, home: home.y, k });
@@ -232,7 +242,7 @@ export function Hands({ things, arms, box, root, near = null, lifted = null, bef
       <span key={has[0].id} data-hand={arm} className="hf-hold-hand" {...(whole === null ? {} : { "data-whole": "" })} {...(lit ? { "data-lit": "" } : lifted !== null ? { "data-off": "" } : quiet ? { "data-quiet": "" } : {})} style={{ "--dims": has[0].quiet === true ? STILL / QUIET : dims } as CSSProperties}>
         {arm >= 0 && whole !== null && has[0].becomes !== undefined && <img data-ghost="" src={whole.src} alt="" decoding="sync" />}
         {arm >= 0 && <img src={(whole ?? slim.plain).src} alt="" decoding="sync" />}
-        {has.map((t) => <span key={t.id} data-find={t.id} className="hf-hold-seen" {...(lifted === t.id ? { "data-lit": "" } : {})} style={{ width: t.thing.w * box.scale, height: t.thing.h * box.scale, "--more": t.more ?? 1 } as CSSProperties}>{whole === null && t.looks}</span>)}
+        {has.map((t) => <span key={t.id} data-find={t.id} className="hf-hold-seen" {...(lifted === t.id ? { "data-lit": "" } : {})} style={{ width: t.thing.w * box.scale, height: t.thing.h * box.scale, "--more": t.more ?? 1, /* until it has its place */ transform: "translate(-999px, -999px)" } as CSSProperties}>{whole === null && t.looks}</span>)}
         {arm >= 0 && whole === null && <img src={handPicture(true)} alt="" decoding="sync" />}
       </span>
     );

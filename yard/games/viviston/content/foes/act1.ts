@@ -2,11 +2,11 @@
 
 import { type Act, type C, foe, type Hand, type SeenFoe, type SeenThing } from "../../fight/types.ts";
 import { CARRIES } from "../parts/found.ts";
-import { dropsWhenCaught, takesOrFires } from "./common.ts";
+import { dropsWhenCaught, row, strewn, takesOrFires } from "./common.ts";
 
 /** Is a hand free on the turn it matters? */
 export const picket = foe({
-  act: 1, hull: 36, pull: 8, wreck: 6, parts: CARRIES.picket, n: { hit: 15, every: 2 },
+  act: 1, hull: 36, pull: 8, wreck: 6, parts: CARRIES.picket, n: { hit: 18, every: 2 },
   text: "Strikes every other turn.",
   plan: (f, turn, roll, n) => {
     const past = (turn + f.slot) % n.every;
@@ -17,9 +17,9 @@ export const picket = foe({
 
 /** What can't be held? */
 export const greaser = foe({
-  act: 1, hull: 20, pull: 99, wreck: 5, parts: CARRIES.greaser, n: { first: 5, hit: 8, share: 2 },
-  text: "Slides out of every hand. Squeezing does half, a throw or a hit does all.",
-  plan: (_f, turn, roll, n) => [{ t: "shot", rib: roll(5), n: turn === 1 ? n.first : n.hit }],
+  act: 1, hull: 20, pull: 99, wreck: 5, parts: CARRIES.greaser, n: { first: 3, hit: 5, bays: 2, share: 2 },
+  text: "Strikes {bays:word} bays side by side. Slides out of every hand. Squeezing does half, a throw or a hit does all.",
+  plan: (_f, turn, roll, n) => row(roll, n.bays, turn === 1 ? n.first : n.hit),
   on: {
     caught: () => false,
     squeezed: (_c, _f, n, x) => Math.ceil(x / n.share),
@@ -29,7 +29,7 @@ export const greaser = foe({
 
 /** What takes a thing out of your hand? */
 export const bailiff = foe({
-  act: 1, hull: 30, pull: 7, wreck: 5, parts: CARRIES.bailiff, n: { hit: 7 },
+  act: 1, blunt: true, hull: 30, pull: 7, wreck: 5, parts: CARRIES.bailiff, n: { hit: 7 },
   text: "Takes the container, wreck or missile we've held longest, and leaves with it a turn later, unless it's caught or broken by then. With none in our hands, it strikes.",
   plan: (f, _turn, roll, n) => [f.has.length > 0 ? { t: "leave" } : { t: "shot", rib: roll(5), n: n.hit }],
   on: {
@@ -53,9 +53,9 @@ const hidden = (c: C, f: SeenFoe): boolean => {
 
 /** What hides behind another? */
 export const tagalong = foe({
-  act: 1, hull: 20, pull: 5, wreck: 4, parts: CARRIES.tagalong, n: { first: 5, hit: 8 },
-  text: "Out of reach until the other ship with the most hull is caught. While a hand holds it, it stays in reach.",
-  plan: (_f, turn, roll, n) => [{ t: "shot", rib: roll(5), n: turn === 1 ? n.first : n.hit }],
+  act: 1, blunt: true, hull: 20, pull: 5, wreck: 4, parts: CARRIES.tagalong, n: { hit: 5, every: 2, blows: 3 },
+  text: "Lets {blows:word} missiles go every other turn. Out of reach until the other ship with the most hull is caught. While a hand holds it, it stays in reach.",
+  plan: (f, turn, roll, n) => ((turn + f.slot) % n.every === 1 ? strewn(roll, n.blows, n.hit, "lob") : [{ t: "load", n: n.hit, in: 1 }]),
   on: {
     canGrab: (c, f, _n, g) => (g.id === f.id && hidden(c, f) ? false : undefined),
     canHit: (c, f, _n, g) => (g.id === f.id && hidden(c, f) ? false : undefined),
@@ -75,9 +75,9 @@ export const bumboat = foe({
 
 /** Which wreck do you want enough to hold now? */
 export const wrecker = foe({
-  act: 1, hull: 36, pull: 7, wreck: 7, parts: CARRIES.wrecker, n: { first: 5, hit: 6, more: 3 },
-  text: "Takes a loose wreck instead of striking. Each one makes its blow {more:hits} larger.",
-  plan: (f, turn, roll, n) => [{ t: "shot", rib: roll(5), n: (turn === 1 ? n.first : n.hit) + n.more * f.has.length }],
+  act: 1, blunt: true, hull: 36, pull: 7, wreck: 7, parts: CARRIES.wrecker, n: { first: 4, hit: 5, more: 2.5, bays: 2 },
+  text: "Strikes {bays:word} bays side by side. Takes a loose wreck instead of striking. Each one makes its blows {more:hits} larger.",
+  plan: (f, turn, roll, n) => row(roll, n.bays, (turn === 1 ? n.first : n.hit) + n.more * f.has.length),
   on: {
     look: (c, f) => {
       let prey: SeenThing | undefined;
@@ -109,7 +109,7 @@ export const limpet = foe({
 
 /** How long do you hold a thing that hurts to hold? */
 export const fireship = foe({
-  act: 1, hull: 24, pull: 7, wreck: 6, parts: CARRIES.fireship, n: { fuse: 3, first: 8, more: 4, tires: 2 }, light: true,
+  act: 1, blunt: true, hull: 24, pull: 7, wreck: 6, parts: CARRIES.fireship, n: { fuse: 3, first: 12, more: 5, tires: 2 }, light: true,
   text: "Goes off after {fuse:word} turns, caught or not, {more} harder each turn. Thrown at a ship, it goes off there. Hands on it tire by {tires} a turn.",
   plan: (_f, _turn, roll, n) => [{ t: "blast", rib: roll(5), n: n.first, in: n.fuse - 1, always: true }],
   on: {

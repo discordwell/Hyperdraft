@@ -1,7 +1,7 @@
 // Which ship looks how: from the kind in the rules to its pictures and its numbers. The fight, the chart and "Hers now" all ask here; how it is drawn is in corvettes.ts.
 
 import type { Way } from '../client/fight/blows.ts';
-import { BITES, CHOPS, CUTS, DARTS, DRILLS, FLAYS, FORKS, GOES_OFF, HOOKS, KNOCKS, LETS_GO, LOOMS, NOOSES, RAKES, RUBS, SAWS, SLIDES, STABS, STAYS, STOOPS, SWINGS } from './moves.ts';
+import { BITES, CHOPS, CUTS, DARTS, DRILLS, FLAYS, FORKS, GOES_OFF, HOOKS, KNOCKS, LETS_GO, LOOMS, NOOSES, RAKES, RUBS, SAWS, SLIDES, SPEARS, STABS, STAYS, STOOPS, SWINGS } from './moves.ts';
 import { CRUSHED, SHEET } from './splinter.ts';
 
 export type P = readonly [number, number];
@@ -23,6 +23,12 @@ type Made =
   | { readonly t: 'noose'; readonly rest: string; readonly strikes: string; readonly at: P; readonly to: number; readonly eye: P; readonly hand: string; readonly wrist: P }
   /** One picture with round tanks in it, from the bow on, and one where they are full: what it has drunk fills them one after the other. */
   | { readonly t: 'drinks'; readonly rest: string; readonly strikes: string; readonly round: readonly P[]; readonly r: number }
+  /** One picture, and one of it with all its blades on end: they stand up only where it rubs, over so many dots, and lie down again behind that. */
+  | { readonly t: 'rasp'; readonly rest: string; readonly strikes: string; readonly wide: number }
+  /** One picture, and what glows on its drum as that runs, with its place. */
+  | { readonly t: 'reel'; readonly rest: string; readonly strikes: string; readonly at: P }
+  /** One picture, one of it as it shoots a spar out of its bow, and that spar by itself, its point to the left and so high in its picture; and where a spar can come out: the first one, and the second of the same turn. */
+  | { readonly t: 'spears'; readonly rest: string; readonly strikes: string; readonly spar: string; readonly high: number; readonly roots: readonly [P, P] }
   /** One picture of two blades that stand open about a round joint, and one where they are one point; they shut by so much, in radians. */
   | { readonly t: 'shears'; readonly rest: string; readonly strikes: string; readonly hinge: P; readonly round: number; readonly shuts: number }
   /** One picture with small ships under its keel, from the bow on; under `y` it is taken from the other one, where the perches are empty, for all that have flown. Each has its place from one of `at` to the next, and its own middle is so high as `sits`. */
@@ -44,6 +50,7 @@ export type Ship = {
   /** What strikes with, on it: this comes to the rib, and the dashed line begins here. */ readonly bow: P;
   /** The middle of the back end of each engine, and how high its flame is. */ readonly fires: readonly (readonly [number, number, number])[];
   /** How it hangs there, in radians, if not as the Melk do; the middle of its glass, that is lit from inside; and its flame, if it is not theirs. */ readonly turn?: number; readonly glass?: P; readonly flame?: string; /** From where to where it is no more than a spar. */ readonly spar?: P; /** Its toothed line leaves its drum here and runs to the next one of its kind. */ readonly line?: P;
+  /** A tether is made fast to it here. */ readonly tied?: P;
   /** Her hand does not tire it: its engine burns on in there, and it shakes. */ readonly pulls?: true;
   /** What it has on her for as long as it is there: feeds.ts. */ readonly feeds?: 'drinks' | 'rubs';
   /** How thick its hull is where a hand crushes it. */ readonly thick: number;
@@ -97,14 +104,16 @@ const OWN: Readonly<Record<string, Ship>> = {
   cutter: { made: { t: 'shears', rest: 'shrike', strikes: 'shrike-strikes', hinge: [816, 83], round: 46, shuts: 0.093 }, way: STABS, w: 1100, mid: [552, 84], bow: [330, 84], fires: [[1096, 59, 50], [1096, 104, 50]], ...BITAXI, glass: [760, 84], thick: 150, left: { x: 740, hulls: [[84, 90]] }, long: { far: 5.2, held: 5.6 } },
   // Lyrebird: blades spread like a fan, and hardly any ship behind them; as it strikes they are one comb as wide as two bays, and it goes into the one with half of its points and then into the other (asked for so, 2026-12-23).
   bouncer: { made: { t: 'fan', rest: 'lyrebird', strikes: 'lyrebird-strikes', root: 850, y: 292, tip: 64, neck: 660, cuts: [190, 210, 229, 248, 268, 288, 306, 324, 342], halves: [219, 315] }, way: FORKS, w: 1240, mid: [620, 150], bow: [64, 267], fires: [[1236, 305, 54]], ...BITAXI, glass: [980, 298], thick: 200, bare: 247, left: { x: 700, hulls: [[290, 150]] }, long: { far: 5.1, held: 5.3 } },
-  // Albatross: a frame and a drum, and a toothed line from the one of them to the other.
-  boom: whole('albatross', null, SAWS, { w: 1200, mid: [602, 190], bow: [145, 316], line: [145, 314], fires: [[1196, 193, 56]], ...BITAXI, glass: [636, 192], thick: 250, left: { x: 640, hulls: [[22, 31, 0], [193, 250], [361, 28, 0]] }, long: { far: 4.25, held: 4.7 } }),
+  // Albatross: a frame and a drum, and a toothed line from the one of them to the other: that and both drums are hot as it saws (asked for so, 2026-12-23).
+  boom: { made: { t: 'reel', rest: 'albatross', strikes: 'albatross-hot', at: [50, 125] }, way: SAWS, w: 1200, mid: [602, 190], bow: [145, 316], line: [145, 314], fires: [[1196, 193, 56]], ...BITAXI, glass: [636, 192], thick: 250, left: { x: 640, hulls: [[22, 31, 0], [193, 250], [361, 28, 0]] }, long: { far: 4.25, held: 4.7 } },
   // Oxpecker: a hollow drill, and behind it four tanks for what it drinks: they are a little fuller every turn, and its line stands in her until it breaks (asked for so, 2026-12-23).
   tick: { made: { t: 'drinks', rest: 'oxpecker', strikes: 'oxpecker-strikes', round: [[432, 129], [577, 129], [722, 129], [868, 129]], r: 65 }, feeds: 'drinks', way: DRILLS, w: 1240, mid: [622, 122], bow: [6, 138], fires: [[1236, 137, 58]], ...BITAXI, glass: [1022, 138], thick: 150, left: { x: 649, hulls: [[138, 150]] }, long: { far: 5.3, held: 5.6 } },
   // Magpie: a boom with a winch, and one open loop of cable, the size of a wrist: it goes out on its cable, shuts round what it takes, and what it has hangs in it (asked for so, 2026-12-23).
   pressBoat: { made: { t: 'noose', rest: 'magpie', strikes: 'magpie-strikes', at: [61, 100], to: 119, eye: [97, 91], hand: 'hand-hang', wrist: [84, 62] }, way: NOOSES, w: 1240, mid: [622, 91], bow: [60, 99], fires: [[1236, 93, 54]], ...BITAXI, glass: [899, 106], spar: [160, 620], thick: 110, left: { x: 700, hulls: [[109, 62]] }, long: { far: 5.8, held: 6 } },
-  // Eider: loose blades, layer on layer, and no hull to be seen.
-  leastSaid: whole('eider', null, RUBS, { w: 1240, mid: [622, 102], bow: [420, 178], fires: [[1236, 111, 50]], ...BITAXI, glass: [744, 112], thick: 160, left: { x: 700, hulls: [[105, 170]] }, long: { far: 5.6, held: 5.8 } }),
+  // Eider: loose blades, layer on layer, and no hull to be seen. They stand up where it rubs along her, and some of them lie against her until it breaks (asked for so, 2026-12-23).
+  leastSaid: { made: { t: 'rasp', rest: 'eider', strikes: 'eider-strikes', wide: 620 }, way: RUBS, feeds: 'rubs', w: 1240, mid: [623, 153], bow: [421, 229], fires: [[1238, 163, 50]], ...BITAXI, glass: [745, 163], thick: 160, left: { x: 701, hulls: [[156, 170]] }, long: { far: 5.6, held: 5.8 } },
+  // Winter Garden: four windows on a wood, and a bow of long spars. It stays where it is; one spar shoots out as far as she is, and for a great blow a thick one. A tether of four strands holds it (asked for so, 2026-12-23).
+  properDistance: { made: { t: 'spears', rest: 'winter-garden', strikes: 'winter-garden-strikes', spar: 'garden-spar', high: 24, roots: [[423, 140], [352, 242]] }, tied: [1398, 296], way: SPEARS, w: 1500, mid: [752, 185], bow: [4, 262], fires: [[1502, 265, 66]], ...BITAXI, turn: -0.1, glass: [636, 180], thick: 215, left: { x: 742, hulls: [[180, 190], [306, 34, 0]] }, long: { far: 5.6, held: 5.8 } },
   // Rookery: one long gallery, and eight small ships on perches under its keel.
   loft: { made: { t: 'perches', rest: 'rookery', empty: 'rookery-perches', y: 160, at: [0, 192, 326, 459, 592, 726, 860, 995, 1245], sits: 203, lets: 'pigeon' }, way: STAYS, w: 1245, mid: [622, 104], bow: [3, 144], fires: [[1238, 79, 40], [1238, 102, 40]], ...BITAXI, glass: [560, 105], thick: 112, left: { x: 566, hulls: [[100, 112]] }, long: { far: 6.2, held: 6.4 } },
   // Rook: a point, a pane of glass and an engine, and nothing smaller flies.
@@ -124,11 +133,11 @@ export const isPainted = (kind: string): boolean => kind in OWN || LIKE_RAIDERS.
 /** All of it as it hangs there quietly, for a page: one or more pictures of the same size, the lowest first. */
 export const forPage = ({ made }: Ship): readonly string[] => (made.t === 'jaws' ? [made.body, made.beak, made.jaw] : made.t === 'tool' ? [made.page] : [made.rest]);
 /** What it is laid together of on the board. */
-const parts = ({ made }: Ship): readonly string[] => (made.t === 'rake' ? [made.rest, made.open] : made.t === 'perches' ? [made.rest, made.empty] : made.t === 'jaws' ? [made.body, made.beak, made.jaw] : made.t === 'noose' ? [made.rest, made.strikes, made.hand] : made.t === 'tool' ? [made.hull, made.tool, ...(made.line === null ? [] : [made.line])] : 'strikes' in made && made.strikes !== null ? [made.rest, made.strikes] : [made.rest]);
+const parts = ({ made }: Ship): readonly string[] => (made.t === 'rake' ? [made.rest, made.open] : made.t === 'perches' ? [made.rest, made.empty] : made.t === 'jaws' ? [made.body, made.beak, made.jaw] : made.t === 'spears' ? [made.rest, made.strikes, made.spar] : made.t === 'noose' ? [made.rest, made.strikes, made.hand] : made.t === 'tool' ? [made.hull, made.tool, ...(made.line === null ? [] : [made.line])] : 'strikes' in made && made.strikes !== null ? [made.rest, made.strikes] : [made.rest]);
 export const isBeaten = (left: Ship['left']): left is Beaten => typeof left !== 'string' && 'bow' in left;
 const lies = (left: Ship['left']): readonly string[] => (typeof left === 'string' ? [left] : isBeaten(left) ? [left.bow, left.hull] : []);
 /** All that a ship of this kind is drawn with, whichever of its fight it is: as it hangs there, strikes, tears, and what is left of it. */
-export const picturesOf = (kind: string): readonly string[] => [...new Set((OWN[kind] !== undefined ? [OWN[kind]] : LIKE_RAIDERS.has(kind) ? RAIDERS : []).flatMap((s) => [s.flame ?? 'fire', ...(s.glass === undefined ? ['burst', 'torn'] : [CRUSHED.name, SHEET]), ...parts(s), ...lies(s.left), ...(s.feeds === 'rubs' ? ['eider-blade'] : []), ...(s.great === undefined ? [] : [s.great.tine, 'harrow-plates'])]))];
+export const picturesOf = (kind: string): readonly string[] => [...new Set((OWN[kind] !== undefined ? [OWN[kind]] : LIKE_RAIDERS.has(kind) ? RAIDERS : []).flatMap((s) => [s.flame ?? 'fire', ...(s.glass === undefined ? ['burst', 'torn'] : [CRUSHED.name, SHEET]), ...parts(s), ...lies(s.left), ...(s.feeds === 'rubs' ? ['eider-blade'] : []), ...(s.tied === undefined ? [] : ['tether']), ...(s.great === undefined ? [] : [s.great.tine, 'harrow-plates'])]))];
 /** The kinds of the same people as this one: they are met in the same act. */
 export const kinOf = (kind: string): readonly string[] => [...LIKE_RAIDERS, ...Object.keys(OWN)].filter((k) => (OWN[k]?.glass === undefined) === (OWN[kind]?.glass === undefined));
 /** The pictures that what is left of it is made of. */

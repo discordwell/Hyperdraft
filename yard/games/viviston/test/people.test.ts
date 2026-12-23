@@ -13,7 +13,7 @@ import { copy, forecast, keys, lay, start, step } from "../fight/engine.ts";
 import { tell } from "../fight/words.ts";
 import type { Act, Foe, State } from "../fight/types.ts";
 import { resultOf } from "../fight/door.ts";
-import { allowed, ask, board, type Board, end, K, night, press } from "./board.ts";
+import { allowed, ask, board, type Board, end, K, night, press, stowKey } from "./board.ts";
 import * as run from "./quick.ts";
 
 const POST = { hull: 100, pull: 99 };
@@ -97,6 +97,11 @@ describe("pim", () => {
     expect(press(board(o), "grab:a0:c0", "throw:c0:f1").foes[0]?.hull).toBe(93);
     expect(allowed(press(board({ ...o, people: [] }), "grab:a0:c0"), "throw:c0:f1")).toBe(false);
     expect(allowed(press(board({ ...o, foes: [{ hull: 50, pull: 1 }, POST] }), "grab:a0:f1"), "throw:f1:f2")).toBe(false);
+  });
+  it("lets any hand stow a wreck the turn it grabs it", () => {
+    const at = (people: string[]) => press(board({ ...o, people, things: [{ kind: "wreck", n: 5 }] }), "grab:a1:k2"), s = at(["pim"]), id = s.things.find((x) => x.kind === "wreck")!.id;
+    expect(press(s, stowKey(s, id)).arms[1]).toMatchObject({ on: null, limp: false, acted: true, grip: 1 });
+    expect(stowKey(at([]), id)).toContain("no hand can");
   });
   it("takes nothing out of a hand: a container is held as long as its grip lasts", () => {
     const s = press(board(o), "grab:a0:c0");
@@ -305,6 +310,8 @@ describe("abernathys", () => {
     expect(stowed(board({ ...o, people: ["abernathys"] }))).toEqual([["crate", 7]]);
     expect(stowed(lap(o, "abernathys"))).toEqual([["crate", 7], ["crate", 7]]);
     expect(stowed(lap(o, "abernathys", "+metal"))).toEqual([["wreck", 4], ["wreck", 9]]);
+    // With no cubicle free it goes on drifting (2026-12-23: words brought it in all the same).
+    expect(stowed(board({ ...o, cubicles: [0], crates: 1, people: ["abernathys"] }))).toEqual([["crate", 7]]);
   });
 });
 
@@ -348,16 +355,12 @@ describe("fatoumata", () => {
   it("has one more place", () => {
     expect(begin({ people: ["fatoumata"] }).arms.length).toBe(6);
   });
-  it("takes the smallest thing in her hands, a wreck before a container", () => {
-    const o: Board = { hand: ["palm", "palm", "palm"], foes: [WON], on: { a0: "f1" }, things: [{ kind: "crate", in: "a1" }, { kind: "wreck", n: 7, in: "a2" }], people: ["fatoumata"] };
-    // The last foe leaves a wreck of 6 in a0: that is the smallest.
-    const s = end(board(o));
-    expect(["a0", "a1", "a2"].map((a) => inHand(s, a)?.memo["pays"])).toEqual([0, undefined, undefined]);
-    const t = end(board({ ...o, things: [{ kind: "crate", n: 6, in: "a1" }, { kind: "crate", n: 5, in: "a2" }] }));
-    expect(["a0", "a1", "a2"].map((a) => inHand(t, a)?.memo["pays"])).toEqual([undefined, undefined, 0]);
-    const even = end(board({ ...o, things: [{ kind: "crate", n: 6, in: "a1" }] }));
-    expect(["a0", "a1"].map((a) => inHand(even, a)?.memo["pays"])).toEqual([0, undefined]);
-    expect([paid(s), paid(t), paid(even)]).toEqual([{ containers: 1, wrecks: ["post"] }, { containers: 1, wrecks: ["post"] }, { containers: 1, wrecks: [] }]);
+  it("takes the smallest wreck, in a hand or in a cubicle, and no container", () => {
+    const o: Board = { hand: ["palm", "palm", "palm"], foes: [WON], on: { a0: "f1" }, things: [{ kind: "crate", n: 1, in: "a1" }, { kind: "wreck", n: 7, of: "pike", in: "a2" }], people: ["fatoumata"] };
+    // The last foe leaves a wreck of 6 in a0.
+    expect(paid(end(board(o)))).toEqual({ containers: 1, wrecks: ["pike"] });
+    const s = board({ ...o, things: [{ kind: "wreck", n: 3, of: "pike", in: "a2" }], cubicles: [0] });
+    expect(paid(end(press(s, `stow:${s.things[0]!.id}:0`)))).toEqual({ containers: 0, wrecks: ["post"] });
   });
 });
 
@@ -541,12 +544,15 @@ describe("bernadette", () => {
 });
 
 describe("usher", () => {
-  it("keeps the first hand that let go, rested, and one fewer comes", () => {
-    const o: Board = { hand: ["palm", "palm"], deck: ["palm", "palm", "palm", "palm"], foes: [POST], on: { a0: "f1", a1: "f1" }, people: ["usher"] };
+  it("keeps the first hand that let go, rested, beside as many new ones as ever", () => {
+    const o: Board = { hand: ["palm", "palm"], deck: Array.from({ length: 14 }, () => "palm"), foes: [POST], on: { a0: "f1", a1: "f1" }, people: ["usher"] };
     const s = end(press(end(board(o)), "drop:a1", "drop:a0"));
     expect(s.arms.find((a) => a.id === "a1")).toMatchObject({ on: null, grip: 3, limp: false, acted: false });
-    expect([s.arms.some((a) => a.id === "a0"), s.arms.length]).toEqual([false, 5]);
+    expect([s.arms.some((a) => a.id === "a0"), s.arms.length]).toEqual([false, 1 + 5]);
+    // For that one turn.
+    expect(end(s).arms.length).toBe(5);
   });
+  it("asks for nothing", () => expect(tongue.personAsks("usher")).toBeNull());
 });
 
 describe("wilf", () => {
