@@ -27,8 +27,8 @@ export type Rank = "plain" | "elite" | "boss";
  */
 export const LEVEL: Readonly<Record<1 | 2 | 3, Readonly<Record<Rank, ActLevel>>>> = {
   1: { plain: { hp: 1.4, hit: 1.1 }, elite: { hp: 1.68, hit: 1.43 }, boss: { hp: 1.68, hit: 1.65 } },
-  2: { plain: { hp: 4, hit: 2.1 }, elite: { hp: 5, hit: 1.9 }, boss: { hp: 6.5, hit: 1.9 } },
-  3: { plain: { hp: 6.2, hit: 1.5 }, elite: { hp: 4.8, hit: 1.75 }, boss: { hp: 9.5, hit: 3 } },
+  2: { plain: { hp: 4, hit: 2.1 }, elite: { hp: 5, hit: 1.9 }, boss: { hp: 5, hit: 1.6 } },
+  3: { plain: { hp: 6.2, hit: 1.5 }, elite: { hp: 4.8, hit: 1.75 }, boss: { hp: 9.5, hit: 2.4 } },
 };
 /**
  * What whoever steps into a cleared room of Act 3 hits for as he does (act3.ts), of his first hit. A deck that clears a
