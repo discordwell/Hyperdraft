@@ -14,7 +14,7 @@ export const LEAVES: Readonly<Record<string, readonly string[]>> = {
   ],
   corpse_carrier: [
     "Commonly mistaken for a heap of dead ants, which is what it is wearing. The bug underneath drinks an ant dry and glues the husk to its back, and spiders that would eat it walk past.",
-    "A great blow knocks off one body and so does a slight one. Use slight ones until you see the animal, which is small, and then hit it hard. A man who shows you all his dead has something behind them.",
+    "A great blow knocks off one body and so does a slight one. Use slight ones until you see the animal, which is small, and then hit it hard.",
   ],
   bombardier: [
     "This beetle keeps two waters apart in its belly and mixes them when it is annoyed. What comes out is boiling, and the tail can point it at you wherever you stand. Every knock makes it worse.",
@@ -54,7 +54,7 @@ export const LEAVES: Readonly<Record<string, readonly string[]>> = {
   ],
   slater: [
     "The Slater, or woodlouse, casts in two halves, the back first and the front some days later, so nobody has ever found one soft all over. Then it eats the cast for the lime. It will eat yours as well, if you leave it lying.",
-    "All the plate it throws off goes into its weight, and it leans on people. Break the plate while it is still on the beast. Those who waited for it to undress were flattened.",
+    "All the plate it throws off goes into its weight, and it leans on people. Break the plate while it is still on the beast.",
   ],
   annis: [
     "A breaker opens dead beasts for the dealers and is paid by the pound. This one has a blunt claw that cracks shell and a narrow quick one for what is inside. She settles which you need, and holds it up where you can see it.",
@@ -70,7 +70,7 @@ export const LEAVES: Readonly<Record<string, readonly string[]>> = {
   ],
   hornet: [
     "She lives on sap and windfalls herself. The hunting is for her children, who eat meat. Of what she catches she wants only the middle, and bites off the rest because it is awkward to carry.",
-    "To lose an arm to her is therefore the first step of a journey. She takes another each time she gets through your plate, until she can lift what is left. Cast, and they grow again, and she puts you down.",
+    "She takes an arm each time she gets through your plate, until she can lift what is left. Cast, and they grow again, and she puts you down.",
   ],
 
   // ---- Hasp ----
@@ -84,7 +84,7 @@ export const LEAVES: Readonly<Record<string, readonly string[]>> = {
   ],
   chinch: [
     "Chinch is the old name for a bedbug. It can go a year without a meal, and is then so flat that no blow does it much harm. Full, it is round and tight, splits at a knock, and wants only to lie still.",
-    "The way to kill one is therefore to let it bite you. People put this off, and it grows hungrier. What has to be suffered is best suffered early.",
+    "The way to kill one is therefore to let it bite you. People put this off, and it grows hungrier.",
   ],
   dubber: [
     "A small man who picks locks for a living and makes no distinction between a door and a person. He works on his knees, with a bodkin, and undoes one strap after another. After each of them your shell hangs looser and will hold less.",
@@ -104,7 +104,7 @@ export const LEAVES: Readonly<Record<string, readonly string[]>> = {
   ],
   chucker_out: [
     "He keeps the door of a lodging house, and one of his claws is as big as the rest of him. A fiddler crab that loses such a claw grows another as large but with little strength in it, and waves it as before. Other crabs cannot tell by looking.",
-    "Where two men keep a door, one of them is bluffing. Hit him hard, once, and listen to the claw. It is cheaper than finding out the other way.",
+    "Where two men keep a door, one of them is bluffing. Hit him hard, once, and listen to the claw.",
   ],
   earwig: [
     "It does not go into ears. The mother sits on her eggs for weeks and licks them clean, and without her they go mouldy and die. She takes no notice of people until one of them strikes her, or casts in the same room, and then the pincers come over from behind.",
@@ -128,11 +128,11 @@ export const LEAVES: Readonly<Record<string, readonly string[]>> = {
   ],
   queue_3: [
     "A hermit crab in too small a shell grows slowly until it finds a bigger one. So with the third man, who stands in a tight suit behind two others and is not very dangerous yet.",
-    "Deal with the man behind him, then with him, before you go near the front. It is dull work. Those who prefer to begin with the big one have it all to do again.",
+    "Deal with the man behind him, then with him, before you go near the front. Those who prefer to begin with the big one have it all to do again.",
   ],
   queue_4: [
     "The last man is in his shirt and has only his fists. He is the one to begin with, since nobody is behind him to take his place. Mostly he is overlooked, and is next seen in armour.",
-    "He also moves up when somebody casts, whether or not anybody has died, so finish with him before you undress. Trouble is cheapest at the back of the line, where it has nothing on.",
+    "He also moves up when somebody casts, whether or not anybody has died, so finish with him before you undress.",
   ],
   death_watch: [
     "It knocks on the beam with its head, and another of its kind knocks back. People sitting up at night with the dying heard it and gave it the name. As a grub it eats the timber for ten years; as a beetle it eats nothing, and is dead in weeks.",
@@ -173,7 +173,7 @@ export const LEAVES: Readonly<Record<string, readonly string[]>> = {
     "The King’s gunner is deaf from his. Every day he loads some more, and when it is full he fires. He also fires if anybody casts, with whatever is in it. Set it off early, therefore, and he has to begin again.",
   ],
   barber_surgeon: [
-    "The banded shrimp keeps a stall, waves its long white feelers to show that it is open, and picks lice and dead flesh off its customers. The King’s barber has the feelers and the manner.",
+    "The banded shrimp keeps a stall, waves its long white feelers to show that it is open, and picks lice and dead flesh off its customers.",
     "He takes an arm off you, very neatly, and you are the better for it. The next day he takes another. When none can be spared he picks up the razor. Cast before that and grow more, though he will cut you for it.",
   ],
   taster: [
@@ -222,7 +222,7 @@ export const LEAVES: Readonly<Record<string, readonly string[]>> = {
   ],
   kings_tongue: [
     "This louse gets into a mouth, drinks from the tongue until it withers and drops off, holds on to the stump, and is the tongue from then on. The King’s has been there twenty years, and gives his orders.",
-    "There is one a day. Break it and the guards come. Some cost more to keep than to break, and it tells you today what it will forbid tomorrow. Look now and then at what is giving the orders.",
+    "There is one a day. Break it and the guards come. Some cost more to keep than to break, and it tells you today what it will forbid tomorrow.",
   ],
   dowager_1: [
     "A lobster never stops growing. Each cast costs it more than the last, and one of them kills it. The King’s mother is ninety and has not finished.",
@@ -234,10 +234,10 @@ export const LEAVES: Readonly<Record<string, readonly string[]>> = {
   ],
   dowager_3: [
     "Of the old lobsters a good many die in casting, because there is by then too much to get out. This is the Dowager’s last size. She does not fit in the room.",
-    "Nobody climbs out of this one, and there will be no quiet day. The stick now goes through ordinary plate. Whatever you have been keeping, use it. She has buried a number of people who were still saving something.",
+    "Nobody climbs out of this one, and there will be no quiet day. The stick now goes through ordinary plate. Whatever you have been keeping, use it.",
   ],
   dowager_empty_1: [
-    "A cast is whole. It has the feelers, the skin of the eyes and the lining of the stomach, and it stands as she stood. Servants have bowed to this one.",
+    "A cast is whole. It has the feelers, the skin of the eyes and the lining of the stomach, and it stands as she stood.",
     "There is nobody in it and it will not strike, but there is no way round it either. Knock it over with small blows, and keep the great one, because she is behind it with nothing hard on and will not be so for long.",
   ],
   dowager_empty_2: [
@@ -304,7 +304,7 @@ export const LEAVES: Readonly<Record<string, readonly string[]>> = {
   ],
   loy: [
     "A small man of forty-odd in a shirt, with a gauntlet on his left hand. He was born without plate, as some people are, and carried a knight’s armour for a living until he put it on.",
-    "The rest of what is told of him in this book is shells. They were the King’s, and a knight’s, and those of whatever large beasts had been broken for him. None of them grew on him. This is what was inside.",
+    "The rest of what is told of him in this book is shells. They were the King’s, and a knight’s, and those of whatever large beasts had been broken for him. None of them grew on him.",
   ],
 };
 
@@ -315,14 +315,14 @@ export const PLACES: Readonly<Record<"wood" | "hasp" | "king" | "moult", readonl
   ],
   hasp: [
     "Hasp has four hundred rooms, let by the three days to people who need to cast. The walls are thick, and what you pay for is the lock. Everything that eats soft people has moved there too, and lives in the panelling or has a trade.",
-    "In the wood they run at you. Here most of them wait until you have undressed, or until you are busy. Look behind the door before you lock it.",
+    "In the wood they run at you. Here most of them wait until you have undressed, or until you are busy.",
   ],
   king: [
     "The King is the largest animal there is, and still growing. The palace is built over him. By the second floor you are walking on his back, and people own acres of it.",
-    "A lobster has its lodgers too, in the gills and round the mouth, and they are the same sort that live here. When he casts they all go with the old shell, so few of them are in any hurry for it. Keep off the seams.",
+    "A lobster has its lodgers too, in the gills and round the mouth, and they are the same sort that live here. When he casts they all go with the old shell, so few of them are in any hurry for it.",
   ],
   moult: [
     "Plate does not stretch. A person who has outgrown it splits down the back, climbs out, and is soft for three days until the new plate is hard. Most people do it nine times in a life, and hit harder after each.",
-    "The old shell keeps everything that was outside, down to the skin of the eyes, and whatever had hold of it. Lost limbs come back with the new one. Beasts smell it, and come. Lock the door.",
+    "The old shell keeps everything that was outside, down to the skin of the eyes, and whatever had hold of it. Lost limbs come back with the new one. Beasts smell it, and come.",
   ],
 };
