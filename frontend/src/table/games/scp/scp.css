@@ -705,6 +705,7 @@
 .scp[data-phone] .scp-office-card { width: calc(32 * var(--u)); margin-left: calc(-10 * var(--u)); }
 .scp[data-phone] .scp-stake { flex-flow: row wrap; align-content: center; gap: calc(3 * var(--u)) calc(7 * var(--u)); padding: 0 0 calc(26 * var(--u)); white-space: nowrap; }
 .scp[data-phone] .scp-stake small { font-size: calc(11 * var(--u)); }
+.scp[data-phone] .scp-stake > .scp-life { zoom: 1; }
 .scp[data-phone] .scp-stake b { font-size: calc(22 * var(--u)); }
 .scp[data-phone] .scp-life { gap: calc(2 * var(--u)); }
 .scp[data-phone] .scp-life i { width: calc(9 * var(--u)); height: calc(13 * var(--u)); border-width: 1.4px; }

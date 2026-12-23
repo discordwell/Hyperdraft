@@ -19,9 +19,11 @@ const there = (x: number, y: number, turn: number, u: number) => ({ transform: `
 const HOME = { transform: 'none' };
 const jerks = (by: number, u: number): Keyframe[] => [HOME, there(by, 0, 0, u), there(-0.7 * by, 0, 0, u), there(0.5 * by, 0, 0, u), HOME];
 
-export function useWaits(own: RefObject<HTMLElement>, u: number, last: boolean) {
+/** Returns what a pressed button says: under a pointer that has not moved it is never seen aimed. */
+export function useWaits(own: RefObject<HTMLElement>, u: number, last: boolean): (kind: string | undefined) => void {
   const { board, table, aimed, marked, sent } = usePlay<Scp>(), meant = useRef<string | null>(null);
-  if (!sent) meant.current = (marked ?? aimed)?.kind ?? null;
+  const now = marked ?? aimed;
+  if (now && !sent) meant.current = now.kind;
   const thieves = board[board.active].side === 'thieves' ? board.active : board.active === 'you' ? 'foe' : 'you';
   // Yours is on its way; or the other side is asked. Of the thieves only their feet are seen, of the guards the open door.
   const stirs = !board.run || table.lookingBack || table.over ? null : sent ? OF[meant.current ?? ''] ?? null : !table.thinking ? null : thieves === 'foe' ? 'steps' : last ? null : 'leaves';
@@ -45,4 +47,7 @@ export function useWaits(own: RefObject<HTMLElement>, u: number, last: boolean) 
       moves.forEach((m) => m.cancel());
     };
   }, [stirs, own, u]);
+  return (kind) => {
+    if (kind && !sent) meant.current = kind;
+  };
 }
