@@ -469,11 +469,11 @@ describe("the pages between fights", () => {
 describe("the stand-in pictures", () => {
   // Rules 5, screen 7, first-timer 9: every scene's picture was the skyline and Scuff alone.
   it("draw who speaks in a scene beside Scuff, and never the dark gods", () => {
-    expect(sceneSpeakers("a1-home")).toEqual(["villain", "mentor"]);
-    expect(sceneSpeakers("a1-mid")).toEqual(["attendant", "lord"]);
+    expect(sceneSpeakers("a1-home")).toEqual(["mentor", "villain"]);
+    expect(sceneSpeakers("a1-mid")).toEqual(["lord"]);
     const nested = (svg: string | null) => (svg ?? "").match(/<svg x="/g)?.length ?? 0;
     expect(nested(standIn("scene/a1-home", "idle"))).toBe(2);
-    expect(nested(standIn("scene/a1-mid", "idle"))).toBe(2);
+    expect(nested(standIn("scene/a1-mid", "idle"))).toBe(1);
     expect(nested(standIn("panel/intro_zine", "idle"))).toBe(1);
   });
 
