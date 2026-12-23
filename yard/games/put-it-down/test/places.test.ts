@@ -3,6 +3,7 @@
 import { expect, test } from "vitest";
 import { type RunState, rulesOf } from "../../../packages/run/src/index.ts";
 import { type Mine, book, game } from "../content/index.ts";
+import { EVENTS } from "../content/events.ts";
 import { door } from "../fight/door.ts";
 import { GROUPS } from "../fight/foes.ts";
 
@@ -81,4 +82,15 @@ test("whoever gives in to the first thing one tries is met on the first floor an
     }
     expect(met).toEqual(met.map((_, i) => i === 0));
   }
+});
+
+test("every trade at every stop can be made by whoever has its price, and gives what its key says", () => {
+  for (const [id, story] of Object.entries(EVENTS))
+    for (const choice of story.choices) {
+      const from: RunState<Mine> = { ...home(200, 8), place: { at: "event", id } };
+      const to = after(from, `choose:${choice.id}`);
+      const [pays, gives] = [new Set<string>(choice.price.map((u) => u.v)), new Set<string>(choice.gain.map((u) => u.v))];
+      expect.soft({ id: `${id}:${choice.id}`, minutes: to.gold < from.gold, rungs: to.health < from.health, more: to.health > from.health, keys: to.deck.length > from.deck.length, things: to.artifacts.length > from.artifacts.length, asks: to.asks.length > 0 })
+        .toEqual({ id: `${id}:${choice.id}`, minutes: pays.has("pay"), rungs: pays.has("hurt"), more: gives.has("heal"), keys: gives.has("card") || pays.has("card"), things: gives.has("gain"), asks: ["upgrade", "remove", "artifact"].some((v) => gives.has(v)) });
+    }
 });

@@ -52,6 +52,9 @@ const SHAPES: Readonly<Record<string, string>> = {
   "stop/door": fill("M0 0h100v100H0Z", INK.wall) + fill("M30 12h40v88H30Z", INK.rust) + dot(62, 58, 4, INK.brass),
   "stop/tuner": fill("M0 0h100v100H0Z", INK.band) + line("M40 10v34q0 12 10 12t10-12V10M50 56v36", INK.lacquer, 8),
   "stop/wedding": fill("M0 0h100v100H0Z", INK.wall) + fill("M0 100V84h22V68h22V52h22V36h34v64Z", INK.slab) + fill("M30 68q-2-28 8-28t8 28Z", INK.lacquer) + fill("M44 70q0-30 10-30t16 30Z", INK.ivory) + dot(38, 33, 6, INK.skin) + dot(54, 33, 6, INK.skin) + fill("M47 32q7-13 15 1l4 18-8-14Z", INK.linen) + fill("M74 36V26h20v10Z", INK.ivory) + fill("M78 26V18h12v8Z", INK.linen) + line("M84 18v-7", INK.rust, 3),
+  "stop/exam": fill("M0 0h100v100H0Z", INK.band) + fill("M8 60h84v18H8Z", INK.ivory) + fill("M18 60h8v11h-8ZM34 60h8v11h-8ZM58 60h8v11h-8ZM74 60h8v11h-8Z", INK.lacquer) + fill("M34 24h32v22H34Z", INK.linen),
+  "stop/dentist": fill("M0 0h100v100H0Z", INK.lacquer) + dot(50, 34, 24, INK.skin) + dot(50, 14, 9, INK.ivory) + fill("M8 70h84v18H8Z", INK.ivory),
+  "stop/cards": fill("M0 0h100v100H0Z", INK.band) + fill("M14 26h72v52H14Z", INK.lacquer) + fill("M30 40h12v18H30ZM46 46h12v18H46ZM62 40h12v18H62Z", INK.ivory),
   "stop/soup": fill("M0 0h100v100H0Z", INK.slab) + fill("M8 56h38q-2 24-19 24T8 56ZM54 56h38q-2 24-19 24T54 56Z", INK.ivory) + line("M20 46q-6-8 0-14M30 46q-6-8 0-14M66 46q-6-8 0-14M76 46q-6-8 0-14", INK.ivory, 3),
 };
 

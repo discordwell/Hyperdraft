@@ -24,7 +24,7 @@ RARER = {
 # A page shows the middle of its picture, wider than it was painted: with shares behind the name, only from here to there of its height, and from
 # there on of its width, so that the faces stand in that middle and what is on the board (at its right) stands before nobody.
 PAGES = {"places/shop": ("bg.shop", 0.04, 0.74), "places/rest": "bg.rest", "places/won": "bg.won", "places/lost": "bg.lost", "places/offer": ("bg.offer", 0.04, 0.9, 0.14)}
-STOPS = {"places/narrow-door": ("stop.door", 0, 0.76), "places/blind-tuner": "stop.tuner", "places/soup": "stop.soup", "stops/wedding": "stop.wedding", "stops/dentist": "stop.dentist", "stops/exam": "stop.exam", "stops/card-players": "stop.cards", "stops/echo": "stop.echo", "stops/basket": "stop.basket"}
+STOPS = {"places/narrow-door": ("stop.door", 0, 0.76), "places/blind-tuner": "stop.tuner", "places/soup": "stop.soup", "stops/wedding": "stop.wedding", "stops/dentist": ("stop.dentist", 0.02, 0.88), "stops/exam": "stop.exam", "stops/card-players": ("stop.cards", 0, 0.82), "stops/echo": "stop.echo", "stops/basket": "stop.basket"}
 def main():
     sets = Path(sys.argv[1]) / "sets"
     jobs = [(f"{of}/{k}", f"card.{v if isinstance(v, str) else v[0]}", None if isinstance(v, str) else v[1], 640) for of, them in (("keys", KEYS), ("keys2", RARER)) for k, v in them.items()]

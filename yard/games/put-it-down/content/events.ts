@@ -33,6 +33,30 @@ export const EVENTS: Readonly<Record<string, Story>> = {
       { id: "carry", price: [{ v: "pay", n: 25 }], gain: [{ v: "heal", n: 5 }] },
     ],
   },
+  exam: {
+    says: "Hers is tomorrow, and yours is the only piano on the stairs.",
+    named: { turn: "Turn her pages to the end", carry: "Carry it on while she plays" },
+    choices: [
+      { id: "turn", price: [{ v: "pay", n: 25 }], gain: [{ v: "card", id: "tune" }] },
+      { id: "carry", price: [{ v: "hurt", n: 2 }], gain: [{ v: "card", id: "play" }] },
+    ],
+  },
+  dentist: {
+    says: "He has never seen so many teeth in one mouth, and he has found the bad one.",
+    named: { pull: "Let him pull it", fill: "Have him fill two" },
+    choices: [
+      { id: "pull", price: [{ v: "hurt", n: 2 }], gain: [{ v: "remove", n: 1 }] },
+      { id: "fill", price: [{ v: "pay", n: 40 }], gain: [{ v: "upgrade", n: 2 }] },
+    ],
+  },
+  cards: {
+    says: "They took the lid for a table, and nobody gets up before the last trick.",
+    named: { wait: "Wait for the last trick", lift: "Lift it, cards and all" },
+    choices: [
+      { id: "wait", price: [{ v: "pay", n: 40 }], gain: [{ v: "artifact" }] },
+      { id: "lift", price: [{ v: "hurt", n: 2 }], gain: [{ v: "card", id: "through" }] },
+    ],
+  },
   soup: {
     says: "Two bowls stand on the step.",
     named: { eat: "Sit down and eat", watch: "Drink it standing" },
