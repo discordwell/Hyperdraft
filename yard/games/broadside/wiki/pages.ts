@@ -36,8 +36,8 @@ const cardPage = (id: string): Page => {
 const partPage = ([id, size]: readonly [string, "small" | "great"]): Page => page({ id: partId(id), kind: "trophy", title: WORDS.parts[id]!.name, shelf: "parts", lines: [WORDS.parts[id]!.text, `${YARD.price[size]} steel in a Foundry.`, "It sits at one of her six bays, one part at each. A part that takes the place of another sends that one off for good, for no steel."] });
 const foePage = ([kind, f]: readonly [string, (typeof FOES)[string]]): Page => page({ id: `e:${kind}`, kind: "foe", title: WORDS.kinds[kind]!.name, shelf: "foes", lines: [`Size ${f.size}. ${f.hits === 0 ? "" : `Hits for ${f.hits}. `}${f.go === 0 ? "It stays where it is." : `Goes ${f.go}.`}`, WORDS.kinds[kind]!.text] });
 const captainPage = (id: string, act: number): Page => {
-  const c = run.captain(id);
-  return page({ id: captainId(id), kind: "foe", title: c.name, shelf: "captains", under: ACTS[act]!.name, lines: [...shipOf(id), c.asks, ...(c.chase ? [`From turn ${c.chase} on he comes for her and goes one space faster than she does.`] : []), c.stays ? "He holds the end of the act and does not get away: all his hull has to go." : `Down to ${WORDS.half(c.hull)} hull by turn ${RULES.lasts} and he is beaten. With more he gets away.`] }, [...new Set(c.deck.map(cardId)), ...c.parts.map(partId)]);
+  const c = run.captain(id), later = ROAD.again[id], then = later === undefined ? undefined : run.captain(later);
+  return page({ id: captainId(id), kind: "foe", title: c.name, shelf: "captains", under: ACTS[act]!.name, lines: [...shipOf(id), c.asks, ...(c.chase ? [`From turn ${c.chase} on he comes for her and goes one space faster than she does.`] : []), c.stays ? "He holds the end of the act and does not get away: all his hull has to go." : `Down to ${WORDS.half(c.hull)} hull by turn ${RULES.lasts} and he is beaten. With more he gets away.`, ...(then === undefined ? [] : [`Met an act later: ${then.now} ${shipOf(later!).join(" ")}`])] }, [...new Set(c.deck.map(cardId)), ...c.parts.map(partId)]);
 };
 
 /** Every page, in the order it stands on its shelf. */

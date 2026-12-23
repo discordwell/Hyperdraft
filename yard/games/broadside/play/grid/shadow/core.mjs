@@ -129,7 +129,7 @@ export function ready(s) {
   for (const part of ['patrol', 'escort']) if (has(s, part)) shipIn(s, PARTS[part].ship, berth(s, PARTS[part].bay))
 }
 
-/** foes: [the turn at whose end it comes, 0 for there from the start; kind; ahead of her; to her starboard; face against hers]. ground: ./ground.mjs, places as [ahead of her, to her starboard]. */
+/** foes: [the turn at whose end it comes, 0 for there from the start; kind; ahead of her; to her starboard; face against hers]. ground: ./ground.mjs, places as [ahead of her, to her starboard]. captain.brings: ships of his that are out beside him from the start, by their cards. */
 export function newFight(seed, foes, { deck, lights = RULES.lights, parts = [], left = lights, taken = [], ground = {}, captain = null }) {
   const s = { seed: (seed * 7919 + 13) >>> 0, turn: 1, delay: 2, ox: 4 - MIDDLE[0], oy: 6 - MIDDLE[1], x: MIDDLE[0], y: 0, face: 0, lights: left, lightsMax: lights, parts, speed: RULES.ahead, dash: 0, rung: 0, orders: RULES.orders, crew: RULES.orders, still: 0, helm: null, fire: 0,
     bays: Array(6).fill(null), tube: null, guns: Array(6).fill(null), shut: Array(6).fill(null), shuts: Array(6).fill(null), ships: [], gone: [], dead: [], hand: [], deck: [], pile: [], foes: [], torps: [], late: [], wake: [], rubble: [], drift: null, mass: null, chains: [],
@@ -139,7 +139,7 @@ export function newFight(seed, foes, { deck, lights = RULES.lights, parts = [], 
   const turned = stand(s, foes, ground)
   s.deck = shuffle(s, deck.slice()); for (const c of taken) { s.deck.splice(s.deck.indexOf(c), 1); s.deck.push(c) } draw(s, RULES.hand) // what was just taken lies in the first hand
   ready(s)
-  if (captain) { seat(s, turned, captain); follow(s); them(s, () => ready(s)) } // the window lies about both from the start: he may begin far off, and only there his ships have a place
+  if (captain) { seat(s, turned, captain); follow(s); them(s, () => { ready(s); (captain.brings ?? []).forEach((id, i) => shipIn(s, id, berth(s, [2, 5, 0, 3][i]))) }) } // the window lies about both from the start: he may begin far off, and only there his ships have a place
   spot(s); const g = grid(s), to = course(s); for (const f of s.foes) { moves(s, f, g, to); f.aims = 0 } // nobody has aimed yet on turn one
   settle(s)
   return s
@@ -172,7 +172,7 @@ export function struck(s, p) { p.hull = (p.hull ?? 1) - 1; if (p.hull <= 0) sunk
 const SIDES = ['stern', 'port', 'bow', 'starboard']
 /** The plates on a side of a great ship, whichever of the two it is, in a match. A bow loses them for good (worn).
  *  The owner, 2026-12-23: "successive damage to the front should strip armor." */
-export const platesOf = (q, side) => Math.max(0, RULES.armor[side] - (side === 'bow' ? (has(q, 'ram') ? PARTS.ram.less : 0) + (q.worn ?? 0) : 0)) + (has(q, 'plates') && (side === 'port' || side === 'starboard') ? PARTS.plates.armor : 0)
+export const platesOf = (q, side) => Math.max(0, RULES.armor[side] - (side === 'bow' ? q.worn ?? 0 : 0)) + (has(q, 'plates') && (side === 'port' || side === 'starboard') ? PARTS.plates.armor : 0)
 const sealing = (s) => (s.seal ? CARDS.seal.armor : 0)
 /** What stands on a side of her: in a match always something, and more while her bays are sealed. */
 export const armorAt = (s, side) => (s.him ? platesOf(s, side) : has(s, 'plates') && (side === 'port' || side === 'starboard') ? PARTS.plates.armor : 0) + sealing(s)
@@ -405,7 +405,7 @@ function look(s, b, n, full, far1, stays) {
     for (const t of ROWS[b % 3]) say({ t: 'gun', id: 'me', side, bay: b, from: cell(s, t, o), face: way, cells: cells1(t), shot: Math.max(1, n), full, card })
     for (const q of [met, ...more]) {
       if (q.p) { if (s.torps.includes(q.p)) sunk(s, q.p); continue }
-      if (q.him) { them(s, () => hitHer(s, ...q.at, way, n, card)); break }
+      if (q.him) { them(s, () => hitHer(s, ...q.at, way, n, card, !!K.through)); break }
       if (q.q) { them(s, () => hurt(s, q.q, n, card)); if (s.him.ships.includes(q.q)) { if (K.hold) q.q.held = Math.max(q.q.held ?? 0, 1); break } continue }
       reach(s, q.f, n, card, q.at); if (!s.foes.includes(q.f)) continue
       if (K.hold) { q.f.held = Math.max(q.f.held, 1); say({ t: 'state', id: fid(q.f), is: 'held' }) }

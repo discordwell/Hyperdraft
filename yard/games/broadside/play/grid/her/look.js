@@ -2,6 +2,7 @@
 import * as T from 'three'
 import { LIGHT } from '../pieces/palette.js'
 import { HERS, HIS } from './line.js'
+import { own as scars } from './scars.js'
 
 export const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x)), lerp = (a, b, t) => a + (b - a) * t, smooth = (a, b, x) => { const t = clamp((x - a) / (b - a)); return t * t * (3 - 2 * t) }
 export const rng = (a) => () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296 }
@@ -15,7 +16,7 @@ export const U = {
   uRim: { value: [new T.Vector3(), new T.Vector3()] }, // from where a little light comes back, as it lies from where the table is looked at
 }
 /** what each great ship has of its own: which of its twelve parts still stand (six to starboard from the stern, then six to port), its shots: how many places are in use, the seconds since each (below 0: none) and where on it; how hard its engines burn; uEng: of each of them where it hangs, and what of it still burns (lives.js); uDark: 1 when any part of it is out; uEnd: when it is lost, where along it it was struck, and how far from there all of it is out; uBreak: where along it it broke, twice, and how hot the torn ends still are, from 1 to 0 (wreck.js); uBay: of each bay how far it is shot out, how hot it still is in there, whether its armor throws something off just now, and how far the light in it is turned up */
-export const ownU = () => ({ uLives: { value: new Float32Array(LIGHTS).fill(1) }, uShots: { value: 0 }, uShot: { value: new Float32Array(SHOTS).fill(-1) }, uGun: { value: Array.from({ length: SHOTS }, () => new T.Vector2()) }, uRun: { value: 0 }, uEng: { value: Array.from({ length: 8 }, () => new T.Vector2(1e5, 1)) }, uDark: { value: 0 }, uEnd: { value: new T.Vector2() }, uBreak: { value: new T.Vector3(1e5, 1e5, 0) }, uBay: { value: Array.from({ length: 6 }, () => new T.Vector4()) } })
+export const ownU = () => ({ uLives: { value: new Float32Array(LIGHTS).fill(1) }, uShots: { value: 0 }, uShot: { value: new Float32Array(SHOTS).fill(-1) }, uGun: { value: Array.from({ length: SHOTS }, () => new T.Vector2()) }, uRun: { value: 0 }, uEng: { value: Array.from({ length: 8 }, () => new T.Vector2(1e5, 1)) }, uDark: { value: 0 }, uEnd: { value: new T.Vector2() }, uBreak: { value: new T.Vector3(1e5, 1e5, 0) }, uBay: { value: Array.from({ length: 6 }, () => new T.Vector4()) }, ...scars() })
 
 export const GLSL = /* glsl */`
   uniform float uT, uHush, uCast; uniform vec3 uSun, uRim[2]; uniform mat4 uHers, uHis; uniform vec2 uThere; uniform vec4 uEye;

@@ -50,6 +50,7 @@ export function mountTable(root, toy, words = {}, given = {}) {
 
   // ------------------------------------------------ the fight
   /** guide: { only(key), changed(shown), his(state) } while somebody leads through a position: refresher.js. */
+  let since = null // what the last order brought: the run keeps what it took from her hull
   let tape = [] // the fight as it began and as it stood after every order, his too: what a match is looked back over from (back.js)
   let losses = [] // what each END of this fight took from her: the last page names the worst
   let away = [] // who gets away when the time is up, and how near it was
@@ -87,7 +88,7 @@ export function mountTable(root, toy, words = {}, given = {}) {
   function thinks() {
     mind = null // and what he said stays here until he is asked again: he answers while the turn still plays, and show() plays it after the turn
     if (rules.over(S) || !V.waits) return null
-    const at = S, ask = async () => guide?.his?.(at) ?? options.captain?.(at) ?? 'his', orders = (key) => { if (S !== at) return null; const { state, events } = rules.step(S, key); if (road && !road.plays(key)) return null; const before = bodies(V); S = state; if (!guide) tape.push({ key, state }); refresh(); return { before, events } }
+    const at = S, ask = async () => guide?.his?.(at) ?? options.captain?.(at) ?? 'his', orders = (key) => { if (S !== at) return null; const { state, events } = rules.step(S, key); if (road && !road.plays(key)) return null; const before = bodies(V); S = state; since = events; if (!guide) tape.push({ key, state }); refresh(); return { before, events } }
     return mind = ask().then(orders).catch((e) => { wrong(e); return orders('his') }).catch(() => orders('his:')) // whatever goes wrong in his head, he answers: then with the orders the rules have for him, and at worst with none
   }
   /** With six sides the camera stands as near to her as whoever sails against her lets it: at the beginning of a turn the picture holds every one of them, where each goes next, and her own course for two turns. It
@@ -124,7 +125,7 @@ export function mountTable(root, toy, words = {}, given = {}) {
     standing.sort((a, b) => ORDER.indexOf(keyOf(a)) - ORDER.indexOf(keyOf(b)))
     sc.parts?.(V.me.parts ?? [])
     if (!busy) { hull = V.me.hull; if (wide) frame(V, F, 0.6) }
-    road?.keep(S)
+    road?.keep(S, since); since = null
     if (!busy || !rules.over(S)) dress() // how a fight ends is not told before it is seen
   }
   let ahead = null // what a toy says of the fight as a whole, on its first turn
@@ -140,7 +141,7 @@ export function mountTable(root, toy, words = {}, given = {}) {
     if (end) { sc.falls(V.falls); past = []; losses.push(...lostTo(events, before, V.turn)); away = rules.why?.(state) === 'late' ? escaped(rules.see(state).foes, events) : [] } else past.push({ S, row, text: name(a), ship: a.ship })
     if (events.some((e) => e.t === 'draw')) past = [] // what has been seen cannot be unseen
     const next = !end && !led && options.takes?.(api, key) // a ship that went out in the same moment and has something to do there is in the hand at once
-    S = state; lifted = null; focus = null; ends = false; laid = a.card ?? null; if (!guide) tape.push({ key, state })
+    S = state; since = events; lifted = null; focus = null; ends = false; laid = a.card ?? null; if (!guide) tape.push({ key, state })
     if (end) { root.classList.add('playing'); busy = true; swings = false; cardsOf.sink(); hull = V.me.hull; his = V.him?.hull; loads = V.me.sides?.map((q) => ({ ...q, on: [...q.on] })) }
     refresh(); if (end) thinks(); if (!busy && !events.some((e) => e.t === 'gun')) sc.arm(V.me) // what is laid in a gun is seen at once; what fires is open when it has fired
     if (next && sendable(ship(next))) { lifted = next; about() }
@@ -442,16 +443,18 @@ export function mountTable(root, toy, words = {}, given = {}) {
   let lifts = { high: 0 } // how high the lifts stand, all of them, until the turn is over: none goes down because the longest one was laid
   function fit() {
     if (!V) return // the letters have come, and there is no match yet
+    const pays = below.querySelector('.crew'); let beside = 0; const paid = (over) => { pays?.classList.toggle('over', over); beside = pays && !over ? pays.offsetWidth + (phone ? 4 : 10) : 0; root.style.setProperty('--pays', `${beside}px`) }
     const all = [...hand.querySelectorAll('.lift')], w = innerWidth, side = phone ? 124 : 244, lip = phone ? 14 : 24, places = [...hand.children], full = places.reduce((n, e) => n + parseFloat(getComputedStyle(e).getPropertyValue('--wide')), 0) + (places.length - 1) * (phone ? 5 : 12) > w - 2 * side
-    const words = (broad) => { hand.classList.toggle('broad', broad); const each = hand.clientWidth / places.length, tight = each < (phone ? 92 : 150), most = !phone ? 212 : !tight ? 118 : w < 760 ? 138 : 130; hand.classList.toggle('tight', tight) /* so many that each is as wide as the next */; let high = 0, over = 0; hand.classList.add('fits')
+    const words = (broad) => { hand.classList.toggle('broad', broad); paid(false); if (broad && hand.clientWidth / places.length < (phone ? 112 : 175) /* their words need the width */) paid(true); const each = hand.clientWidth / places.length, tight = each < (phone ? 92 : 150), most = !phone ? 212 : !tight ? 118 : w < 760 ? 138 : 130; hand.classList.toggle('tight', tight) /* so many that each is as wide as the next */; let high = 0, over = 0; hand.classList.add('fits')
       for (const c of all) { const p = c.querySelector('.brief'); p.style.fontSize = ''; const least = innerWidth < 1400 ? 8 : 16; for (let n = parseFloat(getComputedStyle(p).fontSize); n > least && c.offsetHeight > most; n -= 0.5) p.style.fontSize = `${n - 0.5}px`; high = Math.max(high, c.offsetHeight); over = Math.max(over, -c.querySelector('.thing').offsetTop) }
       const of = `${V.turn} ${w} ${innerHeight} ${tight}`; if (lifts.of !== of) lifts = { of, high: 0 }; lifts.high = Math.max(lifts.high, high); hand.classList.remove('fits'); root.style.setProperty('--row', `${lifts.high}px`); return lifts.high + over }
     const ends = () => Math.max(0, ...[...left.querySelectorAll('button')].map((b) => b.getBoundingClientRect().bottom)); const was = lane; if (lane !== V.turn) { lane = null; left.classList.remove('strip') }
-    let tall = words(full); if (full && ends() > innerHeight - tall - lip) { if (phone && (w - 2 * side) / places.length < 92 /* beside her orders the words would be too small */) { lane = V.turn; left.classList.add('strip') } else tall = words(false) }
+    let tall = words(full); if (full && ends() > innerHeight - tall - lip - (pays?.classList.contains('over') ? pays.offsetHeight + 4 : 0)) { if (phone && (w - 2 * side) / places.length < 92 /* beside her orders the words would be too small */) { lane = V.turn; left.classList.add('strip') } else tall = words(false) }
     if (!lane !== !was) sc.frees(room(), root.classList.contains('enters') ? 0 : 0.4) // the picture makes room for them, or has it back
     root.style.setProperty('--tall', `${tall + (phone ? 6 : 4)}px`)
     // the line that tells something stands under her orders, where nothing can be pressed; is there no room, below the bar (the lead, 2026-12-23: over the hand it lay on a space she could move to)
-    const low = hand.classList.contains('broad') ? tall + (phone ? 10 : 17) : 20; first.style.bottom = `${low + (phone ? 6 : 14)}px`; first.classList.remove('high'); first.classList.toggle('high', !lane && !!first.textContent && innerHeight - low - first.offsetHeight - (phone ? 10 : 24) < Math.max(ends(), left.getBoundingClientRect().bottom))
+    const from = hand.offsetLeft + (hand.firstElementChild?.offsetLeft ?? 0) - beside, high = (pays?.offsetHeight ?? 0) + lip, over = pays?.classList.contains('over'), up = tall + (phone ? 10 : 17), low = over ? up + pays.offsetHeight + 2 : hand.classList.contains('broad') ? up : pays && from < first.offsetLeft + first.offsetWidth ? high : phone ? 34 : 68; if (pays) pays.style.cssText = over ? `left:${phone ? 8 : 20}px;bottom:${up + 2}px` : `left:${Math.round(from)}px`
+     first.style.bottom = `${low + (phone ? 6 : 14)}px`; first.classList.remove('high'); first.classList.toggle('high', !lane && !!first.textContent && innerHeight - low - first.offsetHeight - (phone ? 10 : 24) < Math.max(ends(), left.getBoundingClientRect().bottom))
   }
   { const seen = new ResizeObserver(fit); seen.observe(hand); seen.observe(left) }
   /** Why a grey card cannot be played, for the card as a whole. (A fresh player, 2026-12-23: Corvette and Guard Flight were grey and nobody said why.) */
@@ -485,7 +488,7 @@ export function mountTable(root, toy, words = {}, given = {}) {
     left.innerHTML = `<section class="tb-orders${two ? ' two' : ''}">${list.map((k) => `<button data-key="${esc(k.key)}"${two ? ` aria-label="${esc(k.text)}"` : ''} ${k.to?.wheel ? `data-wheel="${k.to.wheel}"` : ''} ${legal.some((q) => q.key === k.key) ? '' : `disabled${k.key === 'fire' ? '' /* it says so itself */ : ` data-why="${esc(rules.closed?.(S, k.key) ?? '')}"`}`}>${two && k.brief ? `<span>${esc(k.brief)}</span>` : esc(k.text)}${k.to?.wheel && rules.OPEN && !wide ? comes(k.to.wheel) : ''}${k.to?.wheel && V.idle?.wheel ? `<small>${esc(V.idle.wheel)}</small>` : ''}<kbd>${keyOf(k)}</kbd></button>`).join('')}</section>${rules.deals ? D.length && rows() || '' : '<section class="tb-way"></section>'}`; way()
     const undoes = past.at(-1), can = legal.some((k) => k.kind === 'end')
     right.innerHTML = `<button data-do="undo" ${undoes ? '' : 'disabled'}>${undoes ? `Undo ${esc(undoes.text)}` : 'Undo'}</button><button class="tb-end" data-do="end" ${can ? '' : 'disabled'}><b>End turn</b><span></span></button>`; cost()
-    const slots = places(laid), n = slots.length; laid = null; hand.style.setProperty('--n', n)
+    const slots = rules.over(S) ? [] : places(laid) /* a match that is over deals no hand (the sound hand, 2026-12-23: five lifts were called up after his end) */, n = slots.length; laid = null; hand.style.setProperty('--n', n)
     cardsOf.lay(V.piles, () => {
       if (road?.state?.place !== 'stop') api.things?.now(faced()) // no hand is dealt without its pictures, and not the first one only (the lead, 2026-12-23)
       hand.innerHTML = (slots.length ? slots : Array(5).fill(null) /* an empty hand has its places */).map((c, i) => { if (!c) return slot(row[i] ? formed(row[i].id) : 'mount'); const now = cards[c.id] ?? { name: c.id, text: '' }, w = { ...now, ...(c.cost != null && c.cost !== now.cost && { cost: c.cost, ...(now.was && { was: { ...now.was, cost: c.cost } }) } /* what a part of hers takes off is no weld */), ...c.as }, can = legal.some((k) => k.card === c.uid); return lift(c.id, w, formed(c.id), { cls: `${c.as ? ' as' : ''}${w.was ? ' welded' : ''}${can ? '' : ' off'}${lifted === c.uid ? ' up' : ''}`, uid: c.uid, key: i + 1, why: can ? '' : grey(c.uid) }) }).join('')
@@ -512,7 +515,7 @@ export function mountTable(root, toy, words = {}, given = {}) {
   }
   function cost() {
     const e = right.querySelector('.tb-end span'), f = peek?.F ?? F; dims(f); if (!e || !f?.turns) return
-    const lost = f.over === 'lost', won = f.over === 'won', so = phone ? String : some; /* on the phone the number is enough */ const breaks = won && f.turns.length && V.him && f.turns[0].after.him?.hull <= 0; const holds = breaks && f.turns[0].events.some((q) => q.t === 'holds' && q.id === 'me'); e.textContent = holds ? 'He breaks, she holds with 1' /* both fall, and she does not (the lead, 2026-12-23: "not 'lost', but that he falls and she holds with 1") */ : breaks ? `He breaks${f.cost > 0 ? `, costs ${so(f.cost)}` : ''}` /* the lead's words, 2026-12-23 */ : V.him && words.gone && (won || f.over === 'away') ? `${words.gone[f.over]}${f.cost > 0 ? `, costs ${so(f.cost)}` : ''}` : won ? `${f.turns.length ? (ran(f.turns.at(-1).gone) ? words.ran?.(leaves(f.turns.at(-1)).map((q) => ({ ...q, name: kinds[q.kind].name }))) ?? 'the last ones run: you win' : 'wins the fight') : 'that order wins the fight'}${f.cost > 0 ? `, costs ${so(f.cost)}` : ''}` : lost ? (f.why === 'late' && words.away ? words.away(f.turns[0].after.foes.map((b) => kinds[b.kind].name), phone) : 'she is lost') : f.cost > 0 ? `costs ${so(f.cost)}` : f.cost < 0 ? `brings ${so(-f.cost)} back` : phone ? 'costs nothing' : `costs no ${her}`; e.className = won ? 'good' : lost || f.cost > 0 ? 'bad' : ''
+    const lost = f.over === 'lost', won = f.over === 'won', so = phone ? String : some; /* on the phone the number is enough */ const breaks = won && f.turns.length && V.him && f.turns[0].after.him?.hull <= 0; const holds = breaks && f.turns[0].events.some((q) => q.t === 'holds' && q.id === 'me'); e.textContent = holds ? 'He breaks, she holds with 1' /* both fall, and she does not (the lead, 2026-12-23: "not 'lost', but that he falls and she holds with 1") */ : breaks ? `He breaks${f.cost > 0 ? `, costs ${so(f.cost)}` : ''}` /* the lead's words, 2026-12-23 */ : V.him && words.gone && (won || f.over === 'away') ? `${words.gone[f.over]}${f.cost > 0 ? `, costs ${so(f.cost)}` : ''}` : won ? `${f.turns.length ? (ran(f.turns.at(-1).gone) ? words.ran?.(leaves(f.turns.at(-1)).map((q) => ({ ...q, name: kinds[q.kind].name }))) ?? 'the last ones run: you win' : 'wins the fight') : 'that order wins the fight'}${f.cost > 0 ? `, costs ${so(f.cost)}` : ''}` : lost ? (f.why === 'late' && words.away ? words.away(f.turns[0].after.foes.map((b) => kinds[b.kind].name), phone) : 'she is lost') : f.cost > 0 ? `costs ${so(f.cost)}` : f.cost < 0 ? `brings ${so(-f.cost)} back` : `costs no ${her}` /* the same words at the desk and on the phone: the lead's, 2026-12-23, letter 38 */; e.className = won ? 'good' : lost || f.cost > 0 ? 'bad' : ''
     const why = lost ? options.undone?.(api, f, !peek) ?? [] : [], idle = options.idles?.(api, f) ?? 0, [now, next] = options.held?.(f) ?? [], soon = f.over !== 'away' && lasts()?.soon(f.turns[0]?.after.him?.hull ?? V.him?.hull), b = e.parentElement
     // At most two short lines more, the worst first, and only what has room: "End turn" and what it costs stand whole in every case. What is left out is told at the ship it concerns. (The lead, 2026-12-23: five lines pushed "End turn" out over its edge, "she was held, rammed and lost, and nothing had said held", and "1 ship idle" are his words)
     const more = (won ? [] : lost ? why.map((l) => ['', l]) : [['', options.then?.(f)], [`soon${/^beaten/.test(soon) ? ' good' : ''}`, soon], ['idle', idle && `${idle} ${idle === 1 ? 'ship' : 'ships'} idle`], ['held', now && `held by ${now}`], ['held', next && `next turn held${phone ? '' : ` by ${next}`}`]]).filter(([, l]) => l)
@@ -792,12 +795,12 @@ export function mountTable(root, toy, words = {}, given = {}) {
   }
   /** From the first page into the run its holder has now. lessons: they come before it. */
   api.goes = (lessons = null) => { fronts = false; root.classList.remove('front'); api.passes(); const made = road ??= makeRoad(api, rules, words); if (lessons) lessons(api, true); else made.back() }
-  /** The last page of a run stands where the first one stood. after: 'won' or 'lost'. */
+  /** The last page of a run. after: 'won' or 'lost'; stage: what is behind it (after.js), told by `leaves` that somebody else has the stage; opens(): it can be read. */
   let stood = null
-  api.ends = (html, after) => {
-    const words = () => { root.classList.add('last'); open(html, 'ends') }; if (stood && !stood.gone) return words()
+  api.ends = (html, { after, stage, opens }) => {
+    const words = () => { root.classList.add('last'); open(html, 'ends'); opens() }; if (stood && !stood.gone) return words()
     if (sc.flying) words(); else api.passes(words, after !== 'lost')
-    stood = sc.lend((stage) => title(stage, { after, leaves: () => root.classList.remove('last') }), { dead: after === 'lost' })
+    stood = sc.lend((has) => stage(has, () => root.classList.remove('last')), { dead: after === 'lost' })
   }
   if (!options.front) { begin(options.state); if (rules.ROAD && !options.state) { road = makeRoad(api, rules, words); road.open() } if (rules.over(S) && !road?.on && panel.hidden) result() } requestAnimationFrame(tick)
   const pic = ([id, w]) => w.pic ?? id, fine = Math.min(2, Math.max(1.5, devicePixelRatio)); let shown = false, pictured = !options.front // pictured: the shaders of the cards are there
