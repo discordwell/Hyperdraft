@@ -38,11 +38,11 @@
 .t-ending:not([data-again]) .pk-screen h2 { animation: pk-screen-lights .7s .12s linear backwards; }
 .t-ending:not([data-again]) .pk-screen-did { animation: pk-screen-did .4s .3s cubic-bezier(.2, .8, .3, 1.2) backwards; }
 .t-ending:not([data-again]) .pk-screen-says p { animation: t-in .3s .42s backwards; }
-.pk-screen-rays { animation: pk-screen-rays 60s linear infinite; }
+.t-ending:not([data-again]) .pk-screen-rays { animation: pk-screen-rays 7s cubic-bezier(.1, .5, .3, 1) backwards; } /* they come to rest: a turning layer of this size would cost every picture */
 @keyframes pk-screen-comes { 0% { transform: translateY(-112%); } 62% { transform: translateY(1.6%); } 80% { transform: translateY(-.6%); } 100% { transform: none; } }
 @keyframes pk-screen-lights { 0%, 18% { opacity: .1; } 20%, 26% { opacity: 1; } 27%, 36% { opacity: .25; } 38%, 100% { opacity: 1; } } /* the lamps catch */
 @keyframes pk-screen-did { from { opacity: 0; transform: scale(.7) rotate(6deg); } }
-@keyframes pk-screen-rays { to { transform: rotate(1turn); } }
+@keyframes pk-screen-rays { from { transform: rotate(-70deg); } }
 
 @media (max-width: 700px) {
   .pk-final { --p: min(calc(100vw / 390), calc((100dvh - 44px) / 800)); --u: calc(.62 * var(--p)); }
