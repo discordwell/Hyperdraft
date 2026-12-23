@@ -18,9 +18,9 @@ export const CARDS = {
   runup: { name: 'Run-up', cells: [{}, {}, { h: 5 }] },
   swing: { name: 'Swing', stays: 1, grows: 'step', cells: [{ h: 1 }] },
   // words
-  chorus: { name: 'Chorus', both: 1, cells: [{ s: 2 }] },
+  chorus: { name: 'Chorus', both: 1, cells: [{ s: 1 }] },
   refrain: { name: 'Refrain', stays: 1, grows: 'heard', cells: [{ s: 1 }] },
-  swear: { name: 'Heave and swear', cells: [{ h: 1, s: 2 }] },
+  swear: { name: 'Swear', cells: [{ h: 1, s: 2 }] },
   // alone
   stubborn: { name: 'Stubborn', stays: 1, grows: 'alone', cells: [{ h: 1 }] },
   strap: { name: 'Strap', stays: 1, cells: [{ b: 1 }, { b: 1 }] },
@@ -33,20 +33,20 @@ export const CARDS = {
 
 export const DECKS = {
   plain: ['heave', 'heave', 'heave', 'heave', 'up', 'no', 'no', 'push', 'push', 'breathe', 'brace'],
-  step: ['heave', 'heave', 'heave', 'both', 'both', 'swing', 'swing', 'runup', 'no', 'push', 'brace'],
+  step: ['heave', 'heave', 'both', 'both', 'swing', 'swing', 'runup', 'no', 'push', 'push', 'breathe'],
   words: ['heave', 'heave', 'no', 'chorus', 'chorus', 'refrain', 'refrain', 'swear', 'swear', 'push', 'breathe'],
   alone: ['heave', 'heave', 'stubborn', 'stubborn', 'strap', 'digin', 'digin', 'letgo', 'letgo', 'push', 'breathe'],
 }
 
 // The people of the floor. `plan` gives the beats of a bar from the number of the bar, so the next bar can be seen as well.
 export const PEOPLE = {
-  sitter: { name: 'Sitter', will: 12, n: 1, plan: (f, t) => [{ kind: 'sit', beat: [2, 0, 1][(t + f.at) % 3], len: 2 }] },
-  grabber: { name: 'Grabber', will: 9, n: 4, plan: (f, t) => [{ kind: 'grab', beat: (f.at + t) % 4, len: 1, row: (f.at + t + 1) % 2 }] },
-  puller: { name: 'Puller', will: 10, n: 4, plan: (f, t) => [{ kind: 'pull', beat: (f.at + 3 * t) % 4, len: 1 }] },
-  watcher: { name: 'Watcher', will: 10, n: 3, plan: (f, t) => [0, 2].map((b) => ({ kind: 'look', beat: b + (f.at + t) % 2, len: 1 })) },
+  sitter: { name: 'Sitter', will: 18, n: 2, plan: (f, t) => [{ kind: 'sit', beat: [2, 0, 1][(t + f.at) % 3], len: 2 }] },
+  grabber: { name: 'Grabber', will: 20, n: 5, plan: (f, t) => (f.twice ? [0, 2] : [0]).map((k) => ({ kind: 'grab', beat: (f.at + t + k) % 4, len: 1, row: (f.at + t + 1 + k / 2) % 2 })) },
+  puller: { name: 'Puller', will: 28, n: 9, plan: (f, t) => [{ kind: 'pull', beat: (f.at + 3 * t) % 4, len: 1 }] },
+  watcher: { name: 'Watcher', will: 28, n: 6, plan: (f, t) => [0, 2].map((b) => ({ kind: 'look', beat: b + (f.at + t) % 2, len: 1 })) },
   keeper: {
-    name: 'Keeper', will: 36, n: 4, plan: (f, t, last) => [
-      ...last.map((beat) => ({ kind: 'sit', beat, len: 1 })),
+    name: 'Keeper', will: 85, n: 6, plan: (f, t, last) => [
+      ...last.map((beat) => ({ kind: 'sit', beat, len: 1, n: 1 })),
       { kind: 'grab', beat: (f.at + t) % 4, len: 1, row: t % 2 },
       { kind: 'pull', beat: (f.at + t + 2) % 4, len: 1 },
     ],
@@ -54,9 +54,9 @@ export const PEOPLE = {
 }
 
 export const FIGHTS = {
-  first: { goal: 32, people: ['sitter', 'grabber'] },
-  hard: { goal: 44, people: ['puller', 'watcher', 'grabber'] },
-  boss: { goal: 60, people: ['keeper'] },
+  first: { goal: 40, people: ['sitter', 'grabber'] },
+  hard: { goal: 72, people: ['puller', 'watcher', 'grabber'] },
+  boss: { goal: 72, people: ['keeper'] },
 }
 export const HEALTH = 30, FALL = 6, SLIP = 3, ALONE = [2, 1], GOOD = { h: [0, 1], s: [1, 0], p: [1, 0] }
 
@@ -67,7 +67,7 @@ export function start({ seed = 1, fight = 'first', deck = 'plain', health = HEAL
   const f = FIGHTS[fight], s = { rng: seed | 0, fight, turn: 0, health, max: Math.max(HEALTH, health), pos: 0, goal: f.goal, last: [3], over: null, lays: [], stays: [], hand: [], drop: [] }
   s.pile = shuffle(s, (Array.isArray(deck) ? deck : DECKS[deck]).map((card, id) => ({ id, card })))
   s.people = f.people.map((kind) => ({ kind, will: PEOPLE[kind].will, n: PEOPLE[kind].n, at: Math.floor(roll(s) * 12) }))
-  if (fight === 'first') { s.people[0].at = 0; s.people[1].at = 1 }
+  if (fight === 'first') { s.people[0].at = 0; s.people[1].at = 1 } else for (const f of s.people) { f.twice = 1; if (f.kind === 'grabber') f.n = 8 }
   s.marks = marks(s); deal(s)
   return s
 }
@@ -131,7 +131,7 @@ export function bar(s) {
     const back = two.some((c) => c?.cell.back)
     e.twice = !!(e.said[0] && e.said[1])
     for (const who of new Set(here.map((m) => m.who))) {
-      const mine = here.filter((m) => m.who === who), n = word + push + (back ? 2 * mine[0].n : 0)
+      const mine = here.filter((m) => m.who === who), n = word + push + (back ? mine[0].n : 0)
       if (n) { will[who] = Math.max(0, will[who] - n); e.reached.push({ who, n }) }
       if (will[who] <= 0) e.gone.push(who)
       if (push || back) for (const m of mine) { off.add(m); e.acts.push({ who, kind: m.kind, n: 0, missed: 1 }) }
@@ -158,7 +158,7 @@ export function bar(s) {
         if (!on[row] || on[1 - row]) { alone[row] = 0; continue }
         held[row]++
         if (two[row]?.cell.b) continue
-        const n = ALONE[row] * ++alone[row] + (sits ? sits.n : 0); health -= n; e.hurt.push({ n, why: 'alone', row })
+        const n = ALONE[row] * 2 ** alone[row]++ + (sits ? sits.n : 0); health -= n; e.hurt.push({ n, why: 'alone', row })
       }
       for (const c of two) if (c?.cell.r && health > 0) { const n = Math.min(s.max - health, c.cell.r); health += n; e.rest = (e.rest || 0) + n }
     }
@@ -166,8 +166,11 @@ export function bar(s) {
     health = Math.max(0, health)
     beats.push(Object.assign(e, { health, pos, will: [...will] }))
   }
+  // the piano is heavy: each bar takes one more of their strength than the bar before
+  let weight = 0
+  if (!won && health > 0) { weight = Math.min(health, s.turn); health -= weight }
   for (const l of [...s.stays, ...s.lays]) if (CARDS[l.card].grows === 'alone' && held[l.row]) grown.set(l, held[l.row])
-  return { health, pos, will, beats, heaved, grown, over: won ? 'won' : health <= 0 ? 'lost' : null }
+  return { health, pos, will, beats, heaved, grown, weight, over: won ? 'won' : health <= 0 ? 'lost' : null }
 }
 
 function end(s) {
@@ -179,7 +182,6 @@ function end(s) {
   n.drop = [...s.drop, ...s.hand, ...s.lays.filter((l) => l.id !== undefined && !CARDS[l.card].stays).map(card), ...s.stays.filter(under).map(card)]
   n.stays = [...s.stays.filter((o) => !under(o)), ...kept].map(grow)
   n.hand = []; n.pile = [...s.pile]; n.turn++; n.last = r.heaved
-  n.people = n.people.map((f) => ({ ...f, n: f.n + 1 }))
   n.marks = marks(n); deal(n)
   return { state: n, events: r.beats }
 }
@@ -187,6 +189,6 @@ function end(s) {
 // What 'end' would do now: the same bar, and the beats the people have next time.
 export function forecast(s) {
   const r = bar(s)
-  const next = r.over ? [] : marks({ ...s, people: s.people.map((f, i) => ({ ...f, will: r.will[i], n: f.n + 1 })) }, s.turn + 1, r.heaved)
-  return { health: r.health, pos: r.pos, will: r.will, beats: r.beats, over: r.over, next }
+  const next = r.over ? [] : marks({ ...s, people: s.people.map((f, i) => ({ ...f, will: r.will[i] })) }, s.turn + 1, r.heaved)
+  return { health: r.health, pos: r.pos, will: r.will, beats: r.beats, weight: r.weight, over: r.over, next }
 }

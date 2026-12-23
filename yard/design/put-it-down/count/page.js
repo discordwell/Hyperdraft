@@ -22,9 +22,11 @@ function measure() {
 // ---- state of the page
 const Q = new URLSearchParams(location.search)
 let fight = Q.get('fight') || 'first', deck = Q.get('deck') || 'plain', seed = +(Q.get('seed') || 1 + Math.floor(Math.random() * 9999))
-let S, past = [], drag = null, hover = null, playing = null, menu = false, picked = null, ghost = null
+let lesson = null, S, past = [], drag = null, hover = null, playing = null, menu = false, picked = null, ghost = null
 const shown = () => drag?.next || S
-const begin = () => { S = start({ seed, fight, deck }); past = []; playing = null; menu = false; picked = null; draw(); peek() }
+let order = []
+const deal0 = () => { order = [...S.hand, ...S.lays].map((c) => c.id) }
+const begin = () => { lesson = null; S = start({ seed, fight, deck }); past = []; playing = null; menu = false; picked = null; deal0(); draw() }
 
 // ---- small drawing words
 const t = (x, y, s, size, o = {}) => `<text x="${x}" y="${y}" font-size="${size}" text-anchor="${o.a || 'middle'}" ${o.w ? `font-weight="${o.w}"` : ''} fill="${o.c || INK}" ${o.o ? `opacity="${o.o}"` : ''}>${s}</text>`
@@ -131,7 +133,7 @@ function scene(v = {}) {
   const live = S.people.map((q, i) => i).filter((i) => will[i] > 0), busy = e ? new Set([...marksOn(e.b).map((m) => m.who)]) : new Set()
   const wide = Math.min(78, 210 / live.length)
   live.forEach((i, n) => {
-    const q = S.people[i], X = 1732 - wide * (live.length - n) + wide / 2 - 8, Y = ground(1500), k = (q.kind === 'keeper' ? 1.15 : .8) * Math.max(.85, L.k), after = v.live ? will[i] : f.will[i]
+    const q = S.people[i], X = 1732 - wide * (live.length - n) + wide / 2 - (q.kind === 'keeper' ? 42 : 8), Y = ground(1500), k = (q.kind === 'keeper' ? 1.15 : .8) * Math.max(.85, L.k), after = v.live ? will[i] : f.will[i]
     s += `<g data-folk="${i}" opacity="${busy.has(i) ? .25 : 1}">${box(X - wide / 2, Y - 190 * L.k, wide, 190 * L.k, 0, 'transparent')}${folk(q.kind, X, Y, k)}</g>`
     const top = Y - (q.kind === 'keeper' ? 158 : 116) * Math.max(.85, L.k) - 8
     s += t(X, top, will[i], 30) + (after < will[i] ? t(X, top - 30, after <= 0 ? 'gone' : after, 26, { c: GOODC }) : '')
@@ -155,7 +157,7 @@ function cellFace(c, x, y, w, h, row, plus, val, dark) {
   if (c.off) s += `<path d="${Array.from({ length: Math.ceil((w + h) / 16) }, (_, i) => { const q = i * 16; return `M${x + Math.max(0, q - h)} ${y + Math.min(h, q)}L${x + Math.min(w, q)} ${y + Math.max(0, q - w)}` }).join('')}" stroke="${dark ? '#4b4e57' : '#e0dac9'}" stroke-width="6"/>`
   if (!k) return s + [-16, 0, 16].map((d) => `<circle cx="${cx + d}" cy="${cy}" r="4.5" fill="${ink}" opacity=".45"/>`).join('')
   const num = (base, g) => { const n = base + (plus || 0) + (row === undefined ? 0 : g[row]); return n }
-  if (k === 'both') return s + at(cx - 52, cy, .9 * z, ICON.heave(ink)) + t(cx - 24, cy + 12, num(c.h, GOOD.h), 36 * z, { a: 'start', c: ink }) + at(cx + 26, cy, .8 * z, ICON.say(ink)) + t(cx + 52, cy + 12, num(c.s, GOOD.s), 36 * z, { a: 'start', c: ink })
+  if (k === 'both') return s + at(cx - 50, cy, .72 * z, ICON.heave(ink)) + t(cx - 32, cy + 12, num(c.h, GOOD.h), 36 * z, { a: 'start', c: ink }) + at(cx + 18, cy, .7 * z, ICON.say(ink)) + t(cx + 38, cy + 12, num(c.s, GOOD.s), 36 * z, { a: 'start', c: ink })
   const n = val ?? (c.lift ? '' : c.h ? num(c.h, GOOD.h) + (c.dig ? '+' : '') : c.s ? num(c.s, GOOD.s) : c.p ? num(c.p, GOOD.p) : c.r ? c.r : '')
   return s + at(cx - (n === '' ? 0 : 20), cy, z, ICON[k](ink)) + (n === '' ? '' : t(cx + 12, cy + 14, n, 42 * z, { a: 'start', c: ink, w: 700 }))
 }
@@ -165,7 +167,7 @@ function piece(name, x, y, cw, rh, o = {}) {
   let s = box(x + 5, y + 6 + 7, w, h, 12, dark ? '#000' : c.stays ? '#93701f' : SIDE) + box(x + 5, y + 6, w, h, 12, dark ? '#33363e' : IVORY, `stroke="${ring}" stroke-width="${c.stays ? 5 : 2}"`)
   const id = 'c' + Math.random().toString(36).slice(2, 8)
   let faces = ''
-  for (let r = 0; r < rows; r++) c.cells.forEach((cell, i) => { const row = c.both ? r : o.row; faces += cellFace(cell, x + 5 + i * cw, y + 6 + r * rh, cw - (i === n - 1 ? 10 : 0), rh - 12, row, o.plus, o.vals?.[c.both ? r : 0]?.[i], dark) })
+  for (let r = 0; r < rows; r++) c.cells.forEach((cell, i) => { const row = c.both ? r : o.row; faces += cellFace(cell, x + 5 + i * cw, y + 6 + r * rh + (rows > 1 && rh < 80 ? 9 - r * 7 : 0), cw - (i === n - 1 ? 10 : 0), rh - 12, row, o.plus, o.vals?.[c.both ? r : 0]?.[i], dark) })
   s += `<clipPath id="${id}">${box(x + 7, y + 8, w - 4, h - 4, 10, '#000')}</clipPath><g clip-path="url(#${id})">${faces}</g>`
   for (let i = 1; i < n; i++) s += `<path d="M${x + i * cw} ${y + 16}v${h - 20}" stroke="${ring}" stroke-width="2" stroke-dasharray="5 6"/>`
   if (c.both) s += `<path d="M${x + 14} ${y + rh}h${w - 18}" stroke="${ring}" stroke-width="2" stroke-dasharray="5 6"/>`
@@ -181,7 +183,7 @@ function text(name, plus = 0) {
   if (k.p) parts.push(`Whoever acts on that beat does not, and loses ${k.p}. Hands off.`)
   if (k.r) parts.push(`${k.r} strength back on each beat. Hands off.`)
   if (k.b) parts.push('Alone costs him nothing here, and nobody can grab him.')
-  if (k.back) parts.push('Whoever acts on that beat falls over: he does not, and loses twice his number. Hands off.')
+  if (k.back) parts.push('Whoever acts on that beat falls over: he does not, and loses his own number. Hands off.')
   if (c.stays) parts.push('Stays on the bar.' + (c.grows === 'step' ? ' +1 whenever both heave on its beat.' : c.grows === 'heard' ? ' +1 whenever somebody hears it.' : c.grows === 'alone' ? ' +1 for each beat he holds it alone.' : ''))
   else if (k.h || k.s) parts.push('Both on the same beat: double.')
   return parts
@@ -220,6 +222,7 @@ function barView(now) {
     }
   }
   // people: on which beats, and where they will be next time
+  let over = ''
   for (const m of st.marks) {
     const q = S.people[m.who]; if (q.will <= 0) continue
     const X = cx(m.beat), w = BW * m.len, both = st.marks.filter((o) => o !== m && o.beat < m.beat + m.len && m.beat < o.beat + o.len), k = both.length ? 1 / (both.length + 1) : 1
@@ -227,11 +230,11 @@ function barView(now) {
     const gone = f.beats.some((e) => e.b >= m.beat && e.b < m.beat + m.len && (e.gone.includes(m.who) || e.acts.some((a) => a.who === m.who && a.kind === m.kind && a.missed))) || f.beats.some((e) => e.b < m.beat && e.will[m.who] <= 0)
     const [c, d] = FOLK[q.kind], tight = ww < 170, y = L.lane + 14
     s += `<g data-mark="${st.marks.indexOf(m)}" opacity="${gone ? .38 : 1}">${box(x, y + 6, ww, 52, 12, d)}${box(x, y, ww, 52, 12, c)}`
-    s += folk(q.kind, x + 30, y + 47, q.kind === 'keeper' ? .32 : .42, 'style="filter:brightness(1.7)"') + at(x + (tight ? 78 : 92), y + 26, .8, ICON[m.kind](IVORY)) + t(x + (tight ? 98 : 118), y + 38, m.n, 34, { c: IVORY, a: 'start', w: 700 })
-    if (m.kind === 'grab') s += at(x + ww - 24, y + 26, .8, `<path d="M-12-22 H12 V22 H-12Z" fill="${d}"/>` + (m.row ? `<rect x="-9" y="2" width="18" height="17" rx="3" fill="${MOVER[1].c}"/>` : `<rect x="-9" y="-19" width="18" height="17" rx="3" fill="${MOVER[0].c}"/>`))
+    s += folk(q.kind, x + (tight ? 22 : 30), y + 47, q.kind === 'keeper' ? .32 : .4, 'style="filter:brightness(1.7)"') + at(x + (tight ? 62 : 92), y + 26, tight ? .68 : .8, ICON[m.kind](IVORY)) + t(x + (tight ? 84 : 118), y + 38, m.n, 34, { c: IVORY, a: 'start', w: 700 })
+    if (m.kind === 'grab' && !tight) s += at(x + ww - 24, y + 26, .8, `<path d="M-12-22 H12 V22 H-12Z" fill="${d}"/>` + (m.row ? `<rect x="-9" y="2" width="18" height="17" rx="3" fill="${MOVER[1].c}"/>` : `<rect x="-9" y="-19" width="18" height="17" rx="3" fill="${MOVER[0].c}"/>`))
     if (gone) s += line(`M${x + 12} ${y + 26}h${ww - 24}`, IVORY, 6)
     s += '</g>'
-    if (m.kind === 'grab' && !gone) s += `<rect x="${X + 6}" y="${ry(m.row) + 6}" width="${BW - 12}" height="${RH - 12}" rx="12" fill="none" stroke="${c}" stroke-width="6" stroke-dasharray="14 10" pointer-events="none"/>`
+    if (m.kind === 'grab' && !gone) over += `<rect x="${X + 6}" y="${ry(m.row) + 6}" width="${BW - 12}" height="${RH - 12}" rx="12" fill="none" stroke="${c}" stroke-width="6" stroke-dasharray="14 10" pointer-events="none"/>`
   }
   for (const m of f.next) { const q = S.people[m.who], [c] = FOLK[q.kind]; s += box(cx(m.beat) + 14 + m.who * 9, L.lane - 1, BW * m.len - 28 - m.who * 18, 8, 4, c, 'opacity=".55"') }
   // what lies there
@@ -243,8 +246,10 @@ function barView(now) {
   }
   st.stays.forEach((l, i) => { if (g[l.row].some((q) => q?.from === l)) s += show(l, i, 'stay') })
   st.lays.forEach((l, i) => { s += `<g ${drag?.next && i === st.lays.length - 1 ? 'opacity=".72"' : ''}>${show(l, i, 'lay')}</g>` })
+  s += over
   // twice, where both do the same
   f.beats.forEach((e, b) => { if (e.step || e.twice) s += `<g pointer-events="none"><circle cx="${cx(b) + BW - 30}" cy="${L.rows + RH}" r="25" fill="${BRASS}"/>${t(cx(b) + BW - 30, L.rows + RH + 10, '&#215;2', 28, { c: '#fff', w: 700 })}</g>` })
+  if (st.turn) s += `<g data-weight="1">${box(24, L.lane + 14, 208, 56, 12, INK)}${at(66, L.lane + 62, .19, piano())}${t(112, L.lane + 53, '&#8722;' + st.turn, 34, { a: 'start', c: IVORY, w: 700 })}</g>`
   // who
   for (const row of [0, 1]) s += `<g data-who="${row}">${box(24, ry(row) + 5, 208, RH - 10, 14, MOVER[row].d)}${box(24, ry(row), 208, RH - 12, 14, MOVER[row].c)}${t(40, ry(row) + 33, ROW[row], 27, { a: 'start', c: '#fff', w: 700 })}${(row ? ['heave'] : ['say', 'push']).map((k, i) => at(56 + i * 88, ry(row) + 54, .56, ICON[k]('#fff')) + t(76 + i * 88, ry(row) + 63, '+1', 25, { a: 'start', c: '#fff' })).join('')}</g>`
   layer.bar.innerHTML = s
@@ -252,15 +257,19 @@ function barView(now) {
 
 // ---- hand, buttons
 let slots = []
+const whole = () => [...S.hand, ...S.lays.filter((l) => l.id !== undefined)].sort((a, b) => order.indexOf(a.id) - order.indexOf(b.id))
 function handView() {
-  const cards = [{ id: 'lift', card: 'lift' }, ...S.hand].filter((c) => c.id !== 'lift' || !S.lays.some((l) => l.card === 'lift'))
+  // the hand keeps its places for the whole turn: what is on the bar leaves its place empty
+  const cards = [{ id: 'lift', card: 'lift' }, ...whole()], lies = (c) => c.id === 'lift' ? S.lays.some((l) => l.card === 'lift') : !S.hand.some((h) => h.id === c.id)
   const n = cards.reduce((a, c) => a + CARDS[c.card].cells.length, 0), gap = 22, cw = Math.min(158, (1580 - gap * cards.length) / Math.max(1, n)), hh = H - L.hand - 14
   let x = 44, s = ''; slots = []
-  cards.forEach((c) => {
+  cards.forEach((c, i) => {
     const card = CARDS[c.card], w = cw * card.cells.length, rh = card.both ? hh / 2 : Math.min(hh * .72, 100), y = L.hand + (card.both ? 0 : (hh - rh) / 2)
-    slots.push({ ...c, x, y, w, h: rh * (card.both ? 2 : 1), cw, rh })
-    const key = c.id === 'lift' ? 'L' : S.hand.findIndex((h) => h.id === c.id) + 1
-    s += `<g data-card="${c.id}" opacity="${drag?.id === c.id ? .15 : 1}" ${picked === c.id ? 'transform="translate(0 -12)"' : ''}>${piece(c.card, x, y, cw, rh)}${t(x + w - 24, y + 28, key, 19, { o: .5, c: c.card === 'lift' ? IVORY : INK })}</g>`
+    if (lies(c)) s += box(x + 5, y + 6, w - 10, rh * (card.both ? 2 : 1) - 12, 12, 'none', 'stroke="#c4beaf" stroke-width="3" stroke-dasharray="8 8"')
+    else {
+      slots.push({ ...c, x, y, w, h: rh * (card.both ? 2 : 1), cw, rh })
+      s += `<g data-card="${c.id}" opacity="${drag?.id === c.id ? .15 : 1}" ${picked === c.id ? 'transform="translate(0 -12)"' : ''}>${piece(c.card, x, y, cw, rh)}${t(x + w - 24, y + 28, i || 'L', 19, { o: .5, c: c.card === 'lift' ? IVORY : INK })}</g>`
+    }
     x += w + gap
   })
   layer.hand.innerHTML = s
@@ -273,7 +282,7 @@ function sideView() {
     ${t(X + 131, L.lane + 42, 'Bar ' + (S.turn + 1), 26, { o: .55 })}`
 }
 function menuView() {
-  if (!menu && !(S.over && !playing)) { layer.menu.innerHTML = ''; return }
+  if (!menu && !(S.over && !playing)) { layer.menu.innerHTML = lessonView(); return }
   const btn = (x, y, w, name, act, on) => `<g data-do="${act}">${box(x, y + 6, w, 62, 14, on ? '#7d611c' : '#a9a290')}${box(x, y, w, 62, 14, on ? BRASS : IVORY)}${t(x + w / 2, y + 41, name, 28, { c: on ? '#fff' : INK })}</g>`
   let s = `<rect data-do="shut" x="0" y="0" width="${W}" height="${H}" fill="#25272c" opacity=".45"/>`
   if (menu) {
@@ -288,7 +297,7 @@ function menuView() {
   }
   layer.menu.innerHTML = s
 }
-function draw() { if (!playing) scene(hover && forecast(shown()).beats[hover.beat] ? poseOf(hover.beat) : {}); barView(playing?.b); handView(); sideView(); menuView() }
+function draw() { if (playing) { barView(playing.b); handView(); sideView(); return } if (!playing) scene(hover && forecast(shown()).beats[hover.beat] ? poseOf(hover.beat) : {}); barView(playing?.b); handView(); sideView(); menuView() }
 const poseOf = (b) => { const f = forecast(shown()), e = f.beats[b]; return { f, e, p: e.pos, state: shown() } }
 
 // ---- a word on what is under the finger
@@ -303,13 +312,14 @@ function about(el) {
   if (l || y) { const q = l ? S.lays[+l.dataset.lay] : S.stays[+y.dataset.stay]; return q && [text(q.card, q.plus), cx(q.beat) + CARDS[q.card].cells.length * BW / 2, ry(CARDS[q.card].both ? 0 : q.row)] }
   if (m) { const q = S.marks[+m.dataset.mark]; return [FOLKTEXT[q.kind](q.n, q.row), cx(q.beat) + BW / 2, L.lane + 6] }
   if (f) { const i = +f.dataset.folk, q = S.people[i], mine = S.marks.filter((o) => o.who === i); return [[PEOPLE[q.kind].name + '. ' + q.will + ' more words and he goes.', ...mine.filter((o, k) => mine.findIndex((p) => p.kind === o.kind) === k).flatMap((o) => FOLKTEXT[o.kind](o.n, o.row))], 1600, ground(1500) - 60] }
-  if (w) return [+w.dataset.who ? ['The one below heaves 1 more.', 'Holding it alone costs 1, then 2, then 3.'] : ['The one above speaks and pushes 1 more.', 'Holding it alone costs 2, then 4, then 6.'], 230, ry(+w.dataset.who)]
+  if (el?.closest?.('[data-weight]')) return [['It is heavy. Each bar takes', 'one more strength than the last.'], 200, L.lane + 10]
+  if (w) return [+w.dataset.who ? ['The one below heaves 1 more.', 'Holding it alone costs 1, then 2, then 4.'] : ['The one above speaks and pushes 1 more.', 'Holding it alone costs 2, then 4, then 8.'], 230, ry(+w.dataset.who)]
   return null
 }
 
 // ---- touch
 const point = (ev) => { const m = $.getScreenCTM(); return { x: (ev.clientX - m.e) / m.a, y: (ev.clientY - m.f) / m.d } }
-const set = (n) => { past.push(S); S = n; peek() }
+const set = (n) => { past.push(S); S = n; learn() }
 // Lay card `id` at row, beat on state s; whatever is in the way goes back to the hand.
 function put(s, id, row, beat) {
   const name = id === 'lift' || id === 'off' ? id : s.hand.find((h) => h.id === id)?.card, c = CARDS[name]
@@ -328,7 +338,7 @@ $.addEventListener('pointerdown', (ev) => {
   const p = point(ev), el = ev.target, c = el.closest('[data-card]'), l = el.closest('[data-lay]'), d = el.closest('[data-do]:not([data-cell])')
   tip()
   if (d) { act(d.dataset.do); return }
-  if (S.over || menu) return
+  if (S.over || menu || lesson?.busy) return
   const lift = (id, card, dx, base, from) => { drag = { id, card, dx, base, from, x0: p.x, y0: p.y, moved: false }; try { $.setPointerCapture(ev.pointerId) } catch { } }
   if (c) { const s = slots.find((q) => String(q.id) === c.dataset.card); lift(s.id, s.card, (p.x - s.x) / s.cw, S); const a = about(el); if (a) tip(...a) }
   else if (l) { const i = +l.dataset.lay, q = S.lays[i]; lift(q.id ?? q.card, q.card, (p.x - cx(q.beat)) / BW, take(S, i), i) }
@@ -366,11 +376,12 @@ const drop = (ev) => {
 $.addEventListener('pointerup', drop); $.addEventListener('pointercancel', drop)
 function act(what) {
   const [a, b] = what.split(':')
-  if (a === 'end') { if (!S.over && !menu) endTurn() }
-  else if (a === 'undo') { if (past.length) { S = past.pop(); draw(); peek() } }
+  if (a === 'end') { if (!S.over && !menu && !lesson?.busy && (!lesson || STEPS[lesson.i].end)) endTurn() }
+  else if (a === 'undo') { if (past.length) { S = past.pop(); draw() } }
   else if (a === 'menu') { menu = !menu; draw() }
   else if (a === 'shut') { if (menu) { menu = false; draw() } }
   else if (a === 'fight') { fight = b; begin() } else if (a === 'deck') { deck = b; begin() }
+  else if (a === 'teach') teach(b === 'end' ? 99 : 0)
   else if (a === 'seed') { seed = 1 + Math.floor(Math.random() * 9999); begin() } else if (a === 'again') begin()
   else if (a === 'next') { fight = fight === 'first' ? 'hard' : 'boss'; begin() }
 }
@@ -382,7 +393,7 @@ addEventListener('keydown', (ev) => {
   else if (k === 'escape') { picked = null; menu = false; draw() }
   else if (k === 'l' || (k >= '1' && k <= '5')) {
     // the key takes the card up; pressed again it moves to its next place on the bar
-    const c = k === 'l' ? { id: 'lift', card: 'lift' } : S.hand[+k - 1]; if (!c) return
+    const c = k === 'l' ? { id: 'lift', card: 'lift' } : S.hand.find((h) => h.id === whole()[+k - 1]?.id); if (!c) return
     picked = picked === c.id ? null : c.id; draw()
   }
 })
@@ -396,34 +407,67 @@ function note(freqs, len = .5, vol = .1, type = 'triangle') {
   for (const q of freqs) { const o = audio.createOscillator(), g = audio.createGain(), n = audio.currentTime; o.type = type; o.frequency.value = q; g.gain.setValueAtTime(vol, n); g.gain.exponentialRampToValueAtTime(.0001, n + len); o.connect(g).connect(audio.destination); o.start(n); o.stop(n + len) }
 }
 const ease = (x) => 1 - Math.pow(1 - x, 3)
-// After each change the outline runs through the bar once, so that the four beats are seen without asking.
-let peeking = 0
-function peek() { peeking++ }
 function endTurn() {
-  const before = S, r = step(S, 'end'), beats = r.events
+  const before = S, r = { ...step(S, 'end'), weight: forecast(S).weight }, beats = [...r.events]
   picked = null; hover = null; tip(); past = []
   playing = { fast: false, b: 0 }
   let b = 0, u = 0, last = performance.now(), pos = before.pos, health = before.health, will = before.people.map((q) => q.will), rang = -1
   const frame = (now) => {
-    const e = beats[b]; u += Math.min(60, now - last) / (playing.fast ? 130 : 640); last = now
+    const e = beats[b]; u += Math.min(130, now - last) / (playing.fast ? 130 : 640); last = now
     if (rang !== b) {
-      rang = b; playing.b = b; barView(b)
-      if (e.up) note(e.step ? [130.8, 196, 261.6, 329.6, 392] : [130.8, 196], .9, .09); else note([[196, 220, 246.9, 261.6][b]], .25, .06)
+      rang = b; playing.b = e.b; barView(e.b)
+      if (e.up) note(e.step ? [130.8, 196, 261.6, 329.6, 392] : [130.8, 196], .9, .09); else if (e.b >= 0) note([[196, 220, 246.9, 261.6][b]], .25, .06)
       if (e.hurt.length || e.down) note([61, 65], .5, .16, 'sawtooth')
     }
     const x = Math.min(1, u), m = ease(Math.min(1, Math.max(0, (x - .18) / .6)))
     const p = pos + (e.pos - pos) * m, d = e.hurt.reduce((a, h) => a + h.n, 0)
-    const cxx = feet(p) - 290 * L.k, fy = ground(cxx) - 250 * L.k - 26 * m
+    const cxx = Math.max(560, feet(p) - 290 * L.k), fy = ground(cxx) - 250 * L.k - 26 * m
     let fl = e.up ? t(cxx, Math.max(60, fy), '&#9650; ' + e.up, 66 * (e.step ? 1.25 : 1), { c: GOODC, w: 700 }) : e.stopped ? t(cxx, Math.max(60, fy), 'stuck', 56, { c: '#7d7768', w: 700 }) : e.down ? t(cxx, Math.max(60, fy), '&#9660; ' + e.down, 60, { c: BAD, w: 700 }) : ''
-    if (d) fl += t(400, 108 - 14 * m, '&#8722;' + d, 60, { c: BAD, w: 700 })
+    if (d) fl += t(150, 104 - 10 * m, '&#8722;' + d, 56, { a: 'start', c: BAD, w: 700 }) + t(-900, 0, '', 1, { c: BAD, w: 700 })
     if (e.gone.length) fl += t(1600, ground(1500) - 190 * L.k, 'gives up', 34, { c: GOODC })
     scene({ live: 1, f: { beats: [], will: e.will, health: 0 }, e, p, health: m > .5 ? e.health : health, will: m > .5 ? e.will : will, lift: e.up ? Math.sin(Math.min(1, x / .8) * Math.PI) * (e.step ? 34 : 16) : 0, tilt: e.up && !e.step ? (e.h[1] ? 4 : -4) * Math.sin(x * Math.PI) : 0, float: fl })
     if (u >= 1) { pos = e.pos; health = e.health; will = e.will; b++; u = 0 }
+    if (b === beats.length && r.weight) { beats.push({ ...e, up: 0, h: [0, 0], said: [0, 0], pushed: [0, 0], acts: [], gone: [], reached: [], hurt: [{ n: r.weight, why: 'weight' }], on: [1, 1], fall: 0, step: 0, stopped: 0, down: 0, b: -1, health: e.health - r.weight }); r.weight = 0; u = .3 }
     if (b < beats.length) requestAnimationFrame(frame)
-    else { playing = null; S = r.state; if (S.over) note(S.over === 'won' ? [261.6, 329.6, 392, 523.2] : [98, 104, 110], 1.6, .1); draw() }
+    else { playing = null; S = r.state; deal0(); if (S.over) note(S.over === 'won' ? [261.6, 329.6, 392, 523.2] : [98, 104, 110], 1.6, .1); draw(); if (lesson) teach(lesson.i + 1) }
   }
   sideView(); requestAnimationFrame(frame)
 }
 
+// ---- six small steps on the real board, before the first fight. A wrong move is seen, and runs back.
+const set0 = (hand, marks, will = [18, 20]) => { const s = start({ fight: 'first', seed: 3 }); return { ...s, hand: hand.map((card, i) => ({ id: 90 + i, card })), marks, people: s.people.map((q, i) => ({ ...q, will: will[i] })) } }
+const SIT = { who: 0, kind: 'sit', beat: 2, len: 2, n: 2 }, GRAB = { who: 1, kind: 'grab', beat: 1, len: 1, n: 5, row: 0 }
+const STEPS = [
+  { say: 'Drag HEAVE onto the bar.', at: () => set0(['heave', 'heave'], []), ok: (s) => s.lays.some((l) => l.card === 'heave'), point: ['card', 90] },
+  { say: 'Now the other one, so that both heave on the same beat.', ok: (s) => forecast(s).beats.some((e) => e.step && e.up >= 10), point: ['card', 91] },
+  { say: 'END TURN plays it, beat by beat.', end: 1, ok: () => false, point: ['end'] },
+  { say: 'She sits on it on 3 and 4. Drag LIFT to 2.', more: 'It heaves more for every quiet beat before it.', at: () => set0([], [SIT]), ok: (s) => forecast(s).beats.some((e) => e.up >= 6), point: ['card', 'lift'] },
+  { say: 'He grabs the one above on 2, unless his hands are off.', more: 'Press that beat.', at: () => set0([], [GRAB, SIT]), ok: (s) => s.lays.some((l) => l.card === 'off' && l.row === 0 && l.beat === 1), point: ['cell', 0, 1] },
+  { say: 'Now drag SAY NO to a beat on which one of them acts.', more: 'A word reaches only who acts on its beat. At 0 he goes.', at: () => set0(['no'], [GRAB, SIT]), ok: (s) => forecast(s).beats.some((e) => e.reached.length), point: ['card', 90] },
+]
+function teach(i) {
+  menu = false; past = []; picked = null
+  if (i >= STEPS.length) { lesson = null; try { localStorage.setItem('count-taught', '1') } catch { } fight = 'first'; begin(); return }
+  lesson = { i, busy: false }; if (STEPS[i].at) { S = STEPS[i].at(); deal0() } draw()
+}
+function lessonView() {
+  if (!lesson) return ''
+  const q = STEPS[lesson.i], two = !!q.more, w = Math.max(q.say.length, (q.more || '').length) * 14.6 + 60, x = Math.max(360, W / 2 - w / 2), [k, a, b] = q.point
+  let ring = ''
+  if (!lesson.busy) {
+    const z = k === 'card' ? slots.find((o) => o.id === a) : k === 'end' ? { x: 1440, y: L.rows - 4, w: 262, h: 2 * RH - 58 } : { x: cx(b), y: ry(a), w: BW, h: RH }
+    if (z) ring = `<rect x="${z.x - 7}" y="${z.y - 5}" width="${z.w + 12}" height="${z.h + 14}" rx="18" fill="none" stroke="${BRASS}" stroke-width="7" pointer-events="none"><animate attributeName="stroke-opacity" values="1;.25;1" dur="1.4s" repeatCount="indefinite"/></rect>`
+  }
+  return ring + `<g pointer-events="none">${box(x, 14, w, two ? 96 : 62, 14, INK)}${t(x + w / 2, 54, q.say, 29, { c: IVORY })}${two ? t(x + w / 2, 92, q.more, 26, { c: IVORY, o: .8 }) : ''}</g><g data-do="teach:end">${box(x + w + 14, 14, 96, 62, 14, '#c8c3b6')}${t(x + w + 62, 55, 'Skip', 27)}</g>`
+}
+// After each move of a lesson: right goes on, wrong is looked at for a moment and runs back.
+function learn() {
+  if (!lesson || lesson.busy || !past.length) return
+  const q = STEPS[lesson.i], good = q.ok(S), l = lesson; l.busy = true; draw()
+  setTimeout(() => { if (lesson !== l) return; if (good) teach(l.i + 1); else { S = past[0]; past = []; l.busy = false; draw() } }, good ? 1300 : 1500)
+}
+
 measure(); begin()
+let taught = false; try { taught = !!localStorage.getItem('count-taught') } catch { }
+if (!taught && !Q.has('fight')) teach(0)
 window.count = { get state() { return S }, forecast: () => forecast(S), legal: () => legal(S), open(f, d, n) { fight = f; deck = d; seed = n; begin() } }
