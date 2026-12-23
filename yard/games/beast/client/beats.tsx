@@ -47,6 +47,7 @@ import { slam } from "../audio/cues.ts";
 import { slamOf } from "./skin/foe-bodies.ts";
 import { ANSWERS, BURSTS, BURSTS_MS, FLEES, FLEES_MS, FOE_ACTS, FOE_LEAD, foeActOf } from "./skin/foe-acts.ts";
 import { scriptBeats } from "./script-stage.tsx";
+import { stopBeats } from "./stops.ts";
 import { ACT_LEAD, ACT_MS, CHASE, CHASE_MS, DOOR, actNamed, goesTo, staying } from "./skin/acts.ts";
 
 type At = Parameters<CueTable<Shape>["beats"]>[1];
@@ -943,8 +944,14 @@ function eventBeats(cue: EventCue, at: At): readonly Beat[] {
       return cardBeats(e, cue, at);
     case "turnStarted":
       return [{ beat: "turn", who: HERO }];
-    // Prize money that comes in: with what a won fight pays, behind the till.
+    // A card gone, a trophy got and prize money paid, off a stop: one done at a stop has its own (stops.ts).
+    case "cardRemoved":
+      return [{ beat: "sound", sound: "card.remove" }];
+    case "relic":
+      return [{ beat: "sound", sound: "trophy.take" }];
     case "gold":
+      if (e.delta < 0) return [{ beat: "sound", sound: "coins.out" }];
+      // Prize money that comes in: with what a won fight pays, behind the till.
       return e.delta > 0 ? [{ beat: "sound", sound: "coins.in", ...(cue.within.some((b) => b.block === "encounterEnd") ? { after: PAYS.coins } : {}) }] : [];
     case "encounterStarted":
     case "encounterEnded":
@@ -959,6 +966,8 @@ function eventBeats(cue: EventCue, at: At): readonly Beat[] {
 
 export const cues: CueTable<Shape> = {
   beats: (cue, at) => {
+    const stop = stopBeats(cue, at);
+    if (stop !== null) return stop;
     if (cue.t === "event") return eventBeats(cue, at);
     if (cue.t !== "block") return [];
     const b = cue.block;

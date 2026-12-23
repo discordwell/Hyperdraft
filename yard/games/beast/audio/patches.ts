@@ -686,6 +686,36 @@ export const PATCHES: { readonly [K in BeastSound]: Patch } = {
     s.burst({ at: 1.25, dur: 0.01, type: "bandpass", freq: 1500, q: 2, attack: 0.0005, peak: 0.5 });
   }, 1),
 
+  // ---- What is done at a stop (client/stops.ts)
+  // One coin into the machine: it rings on the slot's lip, rolls down inside, and a relay takes it.
+  "vend.coin": fx(330, -6, (s) => {
+    coins(s, 0, 0.01, 1, 1);
+    for (const [at, f, amp] of [[0.05, 2700, 0.4], [0.095, 2300, 0.32], [0.13, 1950, 0.26]] as const) s.modal(at, [{ f: s.vary(f, 0.04), decay: 0.04, amp }]);
+    latch(s, 0.17, 0.8);
+  }, 2),
+  // Its coils turn: a small motor pulls, the wire rubs, and stops.
+  "vend.coil": fx(300, -8, (s) => {
+    const o = s.osc("sawtooth", s.vary(86, 0.04), 0, 0.25, 104);
+    s.chain(o, s.filter("bandpass", 520, 1.3), s.swell(0, 0.03, 0.17, 0.05, 0.9));
+    s.grains({ at: 0.02, span: 0.2, count: 22, dur: [0.004, 0.009], freq: [1500, 3300], q: 6, db: [-16, -5] });
+    s.burst({ at: 0.24, dur: 0.014, type: "bandpass", freq: 1500, q: 2, attack: 0.0005, peak: 0.5 });
+  }, 2),
+  // What he bought hits the tray: a box on tin, and the flap before it knocked.
+  "vend.drops": fx(360, -3, (s) => {
+    thump(s, 0, 92, 0.14);
+    s.modal(0, [{ f: s.vary(270, 0.04), decay: 0.24, amp: 0.9 }, { f: s.vary(690, 0.04), decay: 0.15, amp: 0.7 }]);
+    s.burst({ at: 0, dur: 0.05, type: "lowpass", freq: 1300, q: 0.8, attack: 0.0008, peak: 0.45 });
+    steel(s, 0.07, s.vary(930, 0.05), 0.1, 0.5);
+  }),
+  // The chute's flap falls shut on a card: sheet steel on its frame, and what went down it, further off.
+  "chute.shuts": fx(620, -3, (s) => {
+    thump(s, 0, 120, 0.12, 0.55);
+    steel(s, 0, s.vary(330, 0.03), 0.4, 1.1);
+    steel(s, 0.062, s.vary(345, 0.03), 0.2, 0.7);
+    s.chain(s.noise(0.1, 0.4), s.filter("bandpass", 620, 3, { to: 210, at: 0.1, until: 0.5 }), s.swell(0.1, 0.05, 0.15, 0.2, 0.3));
+    thump(s, 0.42, 70, 0.12, 0.35);
+  }, 1),
+
   // ---- How one page becomes the next (client/turns.ts): what is heard is his camera
   // It swings round: the air past it, its head turning, and the stop.
   "turn.swing": fx(300, -7, (s) => {

@@ -73,12 +73,14 @@ import { BagLine, DeckItem, bagWords, deckCount, planNote } from "./bag.tsx";
 import { DeskBar } from "./desk-bar.tsx";
 import { gateAsked, gateStartOf } from "./gate.ts";
 import { BLOCK_W, BehindItem, BlockCard, CellsItem, SitePlan, layerOf, numberWord } from "./grid.tsx";
-import { useMoves } from "./door.tsx";
 import { Book, Videos } from "./history.tsx";
 import { useCardsNext } from "./cards-next.ts";
 import { CardsCell, shutInOf } from "./offer.tsx";
 import type { Tray } from "./trays.tsx";
 import { Machine, machineInside } from "./machine.tsx";
+import { stopNow, useMoney, useShakesHead } from "./stop-moves.ts";
+import type { Stop } from "./stops.ts";
+import type { Does, Dropped } from "./vending.tsx";
 import { RestBehind, RoomBehind, stageScene } from "./room-behind.tsx";
 import { Storeroom } from "./storeroom.tsx";
 import { TraysIn, lampOver, trayCards, traysOf } from "./trays.tsx";
@@ -138,6 +140,7 @@ export function MapButton(props: { readonly send: Props["send"]; readonly o: Obs
  * on the page's right, covered it at every size. The fight bar keeps it on its left too.
  */
 function Bar(props: Dressed) {
+  const gold = useMoney(props.model) ?? 0;
   // On a phone, the phone's bar (phone/views.tsx): a finger's height, folded to the row.
   if (props.box.form === "phone") return <PhoneBar {...props} />;
   const o = pageObs(props.model);
@@ -152,12 +155,12 @@ function Bar(props: Dressed) {
       act={chapterAct(props.model)}
       w={props.box.size.w}
       style={{ position: "absolute", left: 0, top: 0, right: 0, height: barHeight(props.dress, o) }}
-      counts={[`${hp}/${o.run.maxHp}`, o.run.gold, block.length || null, behindCount(gameAt(o), o), owedNow(o)?.n || null, ahead === 0 ? null : `+${ahead}`]}
+      counts={[`${hp}/${o.run.maxHp}`, gold, block.length || null, behindCount(gameAt(o), o), owedNow(o)?.n || null, ahead === 0 ? null : `+${ahead}`]}
       deck={deckCount(o)}
       left={
         <>
           <BarItem glyph="health" n={`${hp}/${o.run.maxHp}`} valueOf={valueField.hp(HERO)} label={`Health ${hp} of ${o.run.maxHp}`} tip={{ title: `Health ${hp} of ${o.run.maxHp}`, line: "At 0 the run is over." }} />
-          <BarItem glyph="prize" n={o.run.gold} valueOf={VALUE.prize} label={`Prize money ${o.run.gold}`} tip={{ title: `${o.run.gold} prize money`, line: PRIZE_LINE }} />
+          <BarItem glyph="prize" n={gold} valueOf={VALUE.prize} label={`Prize money ${o.run.gold}`} tip={{ title: `${o.run.gold} prize money`, line: PRIZE_LINE }} />
         </>
       }
       right={
@@ -1022,11 +1025,30 @@ const FOOT_H = 44;
 /** The largest the machine is drawn: past it a card in a hatch is no larger. */
 const MACHINE_MOST = { w: 1500, h: 860 } as const;
 
+/**
+ * The Shop's parts as its page draws them: while a step made there is told, those of the page it was made on, for the
+ * actions are the next page's by then and every tray would stand out of reach.
+ */
+export function useShopParts(m: Model): { readonly parts: ReturnType<typeof shopParts>; readonly stop: Stop | null } {
+  return { parts: useStood(m, shopParts(m)), stop: stopNow(m) };
+}
+
+/** What the machine does as this step is told, for `Machine`; `card`: the one that goes down its chute. */
+export function machineDoes(stop: Stop | null, trays: readonly Tray[], card: Dropped | null): Does | null {
+  if (stop?.on === "takesOut") return { on: "takesOut", card };
+  const hatch = stop?.on === "buys" ? trays.findIndex((t) => t.id === stop.tray) : -1;
+  return hatch < 0 ? null : { on: "buys", tray: trays[hatch]!.id, hatch };
+}
+
+/** The card just taken out of his deck: its name, and itself as it stood beside the deck, on its way down the chute. */
+export type Gone = { readonly name: string; readonly card: Dropped };
+
 /** His prize money on the machine's plate by the coin slot, for the eye: the run bar says it to everything else. */
-export function PurseAt(props: { readonly gold: number; readonly size: number }) {
+export function PurseAt(props: { readonly model: Model; readonly size: number }) {
+  const gold = useMoney(props.model);
   return (
     <span aria-hidden="true" className="display" style={{ display: "grid", placeItems: "center", height: "100%", color: PALETTE.highlight, fontSize: props.size, lineHeight: 1 }}>
-      {props.gold}
+      {gold}
     </span>
   );
 }
@@ -1039,11 +1061,10 @@ export function PurseAt(props: { readonly gold: number; readonly size: number })
 export const SHOP_BODY: CSSProperties = { justifyContent: "flex-start" };
 
 function Shop(props: Dressed) {
-  const parts = shopParts(props.model);
+  const { parts, stop } = useShopParts(props.model);
   // The card taken out, by name, for the take-out's place once it is done (the page keeps no word of which: the engine's
   // shop says only that its removal is used).
-  const [gone, setGone] = useState<string | null>(null);
-  const moves = useMoves();
+  const [gone, setGone] = useState<Gone | null>(null);
   // The tray under the pointer, for what its cards would do to the bag.
   const [over, setOver] = useState<string | null>(null);
   return (
@@ -1064,9 +1085,10 @@ function Shop(props: Dressed) {
                 h={h}
                 n={n}
                 lamps={parts.trays.map(lampOver)}
-                still={!moves}
-                slot={<PurseAt gold={o.run.gold} size={Math.min(20, inside.slot.h * 0.6)} />}
-                chute={<TakeOutOffer offer={offer} n={o.screen.removalPrice} gold={o.run.gold} gone={gone} w={inside.chute.w} h={inside.chute.h} send={props.send} />}
+                shut={offer === "used"}
+                does={machineDoes(stop, parts.trays, gone?.card ?? null)}
+                slot={<PurseAt model={props.model} size={Math.min(20, inside.slot.h * 0.6)} />}
+                chute={<TakeOutOffer offer={offer} n={o.screen.removalPrice} gold={o.run.gold} gone={gone?.name ?? null} w={inside.chute.w} h={inside.chute.h} send={props.send} />}
               >
                 <TraysIn trays={parts.trays} o={o} window={inside.window} hatches={inside.hatches} onOver={setOver} />
               </Machine>
@@ -1120,8 +1142,10 @@ function TakeOutOffer(props: { readonly offer: TakeOutState; readonly n: number;
   const words = takeOutOfferTip(offer, n, props.gold, props.gone);
   const tip = useTip(words);
   const used = offer === "used";
+  const head = useRef<HTMLSpanElement>(null);
+  useShakesHead(head, offer === "short");
   const box = (
-    <span className="col" data-take-out={offer} {...(used ? { "data-taken-out": "" } : {})} style={{ width: props.w, height: props.h, boxSizing: "border-box", alignItems: "center", justifyContent: "center", gap: 6, padding: 6, color: PALETTE.paper, opacity: offer === "open" ? 1 : 0.6, textAlign: "center" }}>
+    <span ref={head} className="col" data-take-out={offer} {...(used ? { "data-taken-out": "" } : {})} style={{ width: props.w, height: props.h, boxSizing: "border-box", alignItems: "center", justifyContent: "center", gap: 6, padding: 6, color: PALETTE.paper, opacity: offer === "open" ? 1 : used ? 0.85 : 0.6, textAlign: "center" }}>
       <Glyph name="discard" size={Math.round(Math.min(40, props.h * 0.28))} />
       <span className="display" style={{ fontSize: "var(--fs-md)", lineHeight: 1.15 }}>
         {used ? takenOutWords(props.gone) : "Take a card out"}
@@ -1130,7 +1154,7 @@ function TakeOutOffer(props: { readonly offer: TakeOutState; readonly n: number;
     </span>
   );
   const button = (
-    <UiButton control={TAKE_OUT.open} label="Take a card out" tip={tip} disabled={offer !== "open"} onClick={() => props.send({ kind: "local", msg: OPEN_TAKE_OUT })} style={{ padding: 0, border: "none", background: "transparent", minHeight: 0, minWidth: 0, textTransform: "none", display: "block" }}>
+    <UiButton control={TAKE_OUT.open} label="Take a card out" tip={tip} disabled={offer !== "open"} onClick={() => props.send({ kind: "local", msg: OPEN_TAKE_OUT })} style={{ padding: 0, border: "none", background: "transparent", minHeight: 0, minWidth: 0, textTransform: "none", display: "block", opacity: 1 }}>
       {box}
     </UiButton>
   );
@@ -1144,7 +1168,7 @@ function TakeOutOffer(props: { readonly offer: TakeOutState; readonly n: number;
  * Round 1's drag of a card onto the button is gone with the page it was on: no button stands before a card is picked, and
  * a drag over the deck scrolls it on a phone.
  */
-export function TakeOutDeck(props: { readonly o: Observation; readonly parts: Pick<ReturnType<typeof shopParts>, "remove" | "removal">; readonly top: number; readonly send: Props["send"]; readonly onTaken: (name: string) => void }) {
+export function TakeOutDeck(props: { readonly o: Observation; readonly parts: Pick<ReturnType<typeof shopParts>, "remove" | "removal">; readonly top: number; readonly send: Props["send"]; readonly onTaken: (gone: Gone) => void }) {
   const { o, parts } = props;
   const g = gameAt(o);
   const anyOut = parts.remove.some((c) => c.k !== null);
@@ -1158,7 +1182,10 @@ export function TakeOutDeck(props: { readonly o: Observation; readonly parts: Pi
       zone="remove"
       top={props.top}
       onBack={() => props.send({ kind: "local", msg: SHUT_TAKE_OUT })}
-      onTaken={(uid) => props.onTaken(cardOf(uid).face.title)}
+      onTaken={(uid) => {
+        const { face } = cardOf(uid), at = document.querySelector("[data-take-out-large]")?.getBoundingClientRect() ?? null, [w, h] = [200, 279];
+        props.onTaken({ name: face.title, card: { w, h, from: at, face: <Card face={small(face, w)} w={w} h={h} zone="chute" /> } });
+      }}
       draw={({ uid, face, why }, at) =>
         at.large ? (
           <LoudOver face={small(face, at.w)} w={at.w} h={at.h}>
@@ -1296,6 +1323,13 @@ export function Reading(props: { readonly w: number; readonly h: number; readonl
       <Art artKey={ART.reading} w={props.w} h={props.h} fit="cover" />
     </span>
   );
+}
+
+/** A page's parts as they stood where a step was made on it, for as long as the step is told: its actions are the next page's by then. */
+export function useStood<T>(m: Model, now: T): T {
+  const stood = useRef(now);
+  if (stopNow(m) === null) stood.current = now;
+  return stood.current;
 }
 
 function Study(props: Dressed) {

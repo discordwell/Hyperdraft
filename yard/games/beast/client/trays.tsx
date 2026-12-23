@@ -2,7 +2,7 @@
 // bought whole or not at all, one price tag a tray (core `FenceDef.trays`).
 
 import type { CSSProperties } from "react";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import type { CardFaceView, FenceView, Observation } from "../../../packages/core/src/index.ts";
 import { andList } from "../../../packages/core/src/index.ts";
 import type { ActionKey, Legal, Rect } from "../../../packages/shell/src/game.ts";
@@ -19,6 +19,7 @@ import { Card } from "./pictured.tsx";
 import { RaisedFace } from "./raised.tsx";
 import type { Shape } from "./shape.tsx";
 import { PALETTE } from "./skin.tsx";
+import { useShakesHead } from "./stop-moves.ts";
 import { faceOf } from "./table.tsx";
 import { HalfMark, NotNow, OwnCaption, Price, UNSEEN, notNow, small } from "./views.tsx";
 import { thingAttr, trophyPage } from "./wiki.tsx";
@@ -80,7 +81,7 @@ export function TraysIn(props: { readonly trays: readonly Tray[]; readonly o: Ob
         const r = props.hatches[i]!;
         const thing = trayThing(r);
         return (
-          <div key={t.id} style={{ position: "absolute", left: r.x - props.window.x, top: r.y - props.window.y, width: r.w, height: r.h + TAG_IN, display: "flex", alignItems: "flex-end", justifyContent: "center" }}>
+          <div key={t.id} data-in-hatch="" style={{ position: "absolute", left: r.x - props.window.x, top: r.y - props.window.y, width: r.w, height: r.h + TAG_IN, display: "flex", alignItems: "flex-end", justifyContent: "center" }}>
             <TrayForSale t={t} o={props.o} w={thing.w} h={thing.h} onOver={props.onOver} />
           </div>
         );
@@ -100,13 +101,17 @@ function TrayForSale(props: { readonly t: Tray; readonly o: Observation; readonl
   const size = { width: n * w + (n - 1) * GAP, height: h + TAG };
   const short = notNow(t.sold, t.price, props.o.run.gold);
   const why = useTip({ title: trayName(t), line: short });
+  const head = useRef<HTMLSpanElement>(null);
+  useShakesHead(head, t.k === null && !t.sold);
   if (t.sold) return <SoldTray what={trayName(t)} size={size} />;
   const off = t.k === null;
   const button = (
     <ActionButton actionKey={t.k} reason={short} {...(off ? { tip: why } : {})} control={`tray-${t.id}`} style={{ position: "relative", ...size, padding: 0, border: "none", background: "transparent", minHeight: 0, minWidth: 0, textTransform: "none", display: "block", textAlign: "left", ...(over && !off ? { outline: "none" } : {}) }}>
       <span style={{ position: "absolute", left: 0, top: 0, display: "flex", gap: GAP, borderRadius: "var(--radius-card)", ...(over && !off ? { outline: `3px solid ${PALETTE.pink}`, outlineOffset: 3 } : {}), ...(off ? SHORT : {}) }}>
         {t.things.map((x) => (
-          <ThingOnTray key={thingName(x)} t={x} o={props.o} w={w} h={h} short={off ? short : null} />
+          <span key={thingName(x)} data-thing={x.on} style={{ display: "block" }}>
+            <ThingOnTray t={x} o={props.o} w={w} h={h} short={off ? short : null} />
+          </span>
         ))}
       </span>
       <span style={{ position: "absolute", left: 0, right: 0, bottom: 0, height: TAG, display: "flex", alignItems: "center", justifyContent: "center", gap: 8 }}>
@@ -117,7 +122,7 @@ function TrayForSale(props: { readonly t: Tray; readonly o: Observation; readonl
     </ActionButton>
   );
   return (
-    <span data-tray={t.id} {...(off ? { "data-short": "" } : {})} onPointerEnter={() => (setOver(true), props.onOver(t.id))} onPointerLeave={() => (setOver(false), props.onOver(null))} style={{ display: "inline-flex", flex: "none" }}>
+    <span ref={head} data-tray={t.id} {...(off ? { "data-short": "" } : {})} onPointerEnter={() => (setOver(true), props.onOver(t.id))} onPointerLeave={() => (setOver(false), props.onOver(null))} style={{ display: "inline-flex", flex: "none" }}>
       {off ? <NotNow title={trayName(t)} why={short}>{button}</NotNow> : button}
     </span>
   );
