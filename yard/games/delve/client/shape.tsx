@@ -476,7 +476,7 @@ export const turnIn = (v: DelveView): number => v.inner.encounter?.turn ?? 0;
 export type Local = {
   /** A hand card picked up by a click, waiting for a block's click; a drag needs none. */
   readonly aim: number | null;
-  /** The card the forge raised on this page, and the tier it went to, until a step that is no forge's. */
+  /** The card the forge raised on this page, and the tier it went to, while the page stands. */
   readonly raised: Raised | null;
   /** The walk over the map the step under way began with, while its page stands (walk.tsx). Absent or null: none. */
   readonly walk?: WalkEvent | null;
@@ -576,9 +576,10 @@ export type Gained = { readonly gold: number; readonly ore: readonly { readonly 
 export type ForgePlace = { readonly uid: number; readonly tier: number };
 /**
  * The card the forge raised on this page: its uid, the tier it went to, and the places of the forge's row before it, which
- * every tile keeps while the page is open (views.tsx `forgeStands`); `opened`: how many the row opened with.
+ * every tile keeps while the page is open (views.tsx `forgeStands`); `opened`: how many the row opened with; `paid`: the ore
+ * it took, null for a raise that takes none.
  */
-export type Raised = { readonly uid: number; readonly tier: number; readonly places: readonly ForgePlace[]; readonly opened: number };
+export type Raised = { readonly uid: number; readonly tier: number; readonly places: readonly ForgePlace[]; readonly opened: number; readonly paid: { readonly metal: number; readonly n: number } | null };
 /** The nights at the bunk that take a card: at the forge, or by the fire (content/map.ts `bunk`; mechanics/course/bunk.ts). */
 export type NightWork = "sit" | "burn";
 /** How a night at the bunk is spent. */

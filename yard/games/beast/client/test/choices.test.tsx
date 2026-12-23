@@ -38,14 +38,16 @@ describe("every choice Beast can wait on has an answer", () => {
 // The cage asks for cards of the hand by its own words (core `Mechanic.handChoice`; 2026-12-22): core's choice of a hand
 // card, whose card goes where the cage says.
 describe("the cage's own choices of a hand card", () => {
-  for (const [k, says] of [["read_rules", "DISCARD"], ["cardboard_box", "IN THE BOX"]] as const satisfies readonly (readonly [KindKey, string])[])
-    it(`${k}: the page, the text game and the sim's players answer it, and the page says ${says}`, () => {
+  for (const [k, says] of [["read_rules", "DISCARD"], ["cardboard_box", "IN THE BOX"], ["clear_shelves", "USE UP"]] as const satisfies readonly (readonly [KindKey, string])[])
+    it(`${k}: the page, the text game and the sim's players answer it, and the page says ${says}, up to as many as it takes`, () => {
       const deck = Array.from({ length: 10 }, () => ({ card: kindId(k), upgraded: false }));
       const s = encounterState(game, { caseId: fightId("moths"), difficulty: "regular", soured: false, deck, relics: [], flags: [], hp: game.content.economy.maxHp }, 1);
       const r = step(game, s, legalActions(game, s).find((l) => l.action.t === "play")!.action);
       if (!r.ok) throw new Error(r.rejected.reason);
       const f = answersOn(client, game, r.state, "exhaustFromHand", k);
       for (const read of [f.page, f.text, f.sim]) expect(read.ok, read.why).toBe("answers");
-      expect(renderState(client, r.state as never, [1280, 800])).toContain(`${says} <`);
+      const markup = renderState(client, r.state as never, [1280, 800]);
+      expect(markup).toContain(`>${says}<`);
+      expect(markup).toContain("UP TO <");
     });
 });

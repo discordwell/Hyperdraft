@@ -6,7 +6,7 @@
 // tips backward; below 0 they come down at her.
 
 import type { FigureId } from "../../../../packages/shell/src/game.ts";
-import { COMES_UP, DIGS_SEAM, FREEZES, GNAWS, GOES_UNDER, KING_CALLS, KING_CRASHES, KING_DARKENS, KING_HEAVES, KING_HELD, KING_SETS, KING_STRIKES, MASON_BREAKS, MASON_CALLS, MASON_HAULS, MASON_RINGS, MASON_SPEARS, MASON_STANDS, MASON_STEPS, ROLLS_INTO, STOPPED, TAKES_TOLL, TOR_GATHERS, TOR_HAILS, TOR_RAMS, TOR_SLAMS, TOR_SNAPS, WAKES_UP } from "../foe-looks.ts";
+import { COMES_UP, DIGS_SEAM, FREEZES, GNAWS, GOES_UNDER, KING_CALLS, KING_CRASHES, KING_DARKENS, KING_HEAVES, KING_HELD, KING_NOTCH, KING_SETS, KING_STRIKES, MASON_BREAKS, MASON_CALLS, MASON_HAULS, MASON_RINGS, MASON_SPEARS, MASON_STANDS, MASON_STEPS, ROLLS_INTO, STOPPED, TAKES_TOLL, TOR_GATHERS, TOR_HAILS, TOR_RAMS, TOR_SLAMS, TOR_SNAPS, WAKES_UP } from "../foe-looks.ts";
 import { poseAt, type Motion } from "./motions.ts";
 
 export type Blow = {
@@ -206,6 +206,7 @@ export const OWN_MOVES: Readonly<Record<string, { readonly blow: BlowName; reado
   [KING_HEAVES]: { blow: "drive", held: .7, home: true },
   [KING_HELD]: { blow: "drive", held: .7, home: true },
   [KING_SETS]: { blow: "plant", held: 1, home: true, ms: STAFF.sets },
+  [KING_NOTCH]: { blow: "stand", held: 1, home: true, ms: 760 },
   [MASON_RINGS]: { blow: "knell", held: 1, ms: 1000 },
   [TAKES_TOLL]: { blow: "pocket", held: 1 },
   [STOPPED]: { blow: "jar", held: 1 },

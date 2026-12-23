@@ -25,7 +25,7 @@ import { fightId } from "../content/fights.ts";
 import { game } from "../content/index.ts";
 import { FIGHTS } from "../content/keys.ts";
 import { strikeName } from "../mechanics/fall/payload.ts";
-import { wayCards } from "../mechanics/fall/gang.ts";
+import { unknownAt, wayCards } from "../mechanics/fall/gang.ts";
 import { deckView } from "../mechanics/fall/home.ts";
 import { theHunter } from "../mechanics/fall/floor.ts";
 import { fallOf, fallRunOf } from "../mechanics/state.ts";
@@ -34,6 +34,8 @@ import type { FallPayload, Order, StrikeRef, Thing } from "../mechanics/types.ts
 import { COLOUR_WORD, FALL } from "../mechanics/types.ts";
 import type { ClientKey, Kept, OrderChoice, PgAction, PgObs, PgState, Shape } from "./shape.tsx";
 import { KEY, draftOf, mechOf, readKey } from "./shape.tsx";
+import { cameBy, lookedOn, sameStep, toldBy } from "./told.ts";
+import { turnedBy } from "./turned.ts";
 import type { TurnKeys } from "./turn.tsx";
 import { NO_DRAFT, drafting, gangOf, onTurn, orderOf, ordered, outcomeOf, planned, played, pressed, quiet, redraft, sameFight, sameOrder, spendOf, turnKeys, turnKeysOf, turnOf, unreadBy, winsOf } from "./turn.tsx";
 
@@ -50,6 +52,12 @@ const clientOf = (a: PgAction): ClientKey | null => (a.t === "client" ? a.key : 
 /** A hunt's key by its case. */
 const hunted = (id: string): string | null => FIGHTS.find((f) => fightId(f.key) === id)?.key ?? null;
 const packOf = (a: PgAction): Action | null => (a.t === "pack" ? a.action : null);
+
+/** Who a run was lost to: the hunter of the hunt it ended in; null where no hunt ended it. */
+const beater = (s: GameState): string | null => {
+  const last = s.run.lastEncounter;
+  return s.screen.screen !== "over" || last === null || last.result !== "loss" ? null : (game.content.cases[last.case]?.enemies[0]?.enemy ?? null);
+};
 
 /**
  * A new turn's draft with each order carried into it that its follower would now die of let go: it comes home and waits,
@@ -139,11 +147,23 @@ function clientStep(s: PgState, d: FallPayload, k: ClientKey): PgState {
 
 /** A step of the pack's: its state, the draft carried on (`redraft`), no spend step. */
 function packStep(s: PgState, a: Action): Stepped<Shape> | { readonly ok: false; readonly reason: string } {
-  const r = step(played(s.inner), s.inner, a);
+  const { r, step: by } = lookedOn(() => step(played(s.inner), s.inner, a));
   if (!r.ok) return { ok: false, reason: (r.rejected.reason === "illegal" && r.rejected.why) || REFUSED };
   const carried = s.draft !== null && sameFight(s.inner, r.state) ? s.draft : null;
   const draft = redraft(carried, r.state);
-  return { ok: true, state: { inner: r.state, draft: a.t === "endTurn" ? safely(draft, r.state) : draft, spending: false }, action: { t: "pack", action: a }, log: [...r.events, ...litBy(s.inner, r.state)] as unknown as Log<GameEvent> };
+  const now = cameBy(by, { inner: r.state, draft: a.t === "endTurn" ? safely(draft, r.state) : draft, spending: false });
+  const { state, events } = s.stands === true ? stoodOver(s.inner, r) : r;
+  return { ok: true, state: s.stands === true ? { ...now, inner: state, stands: true } : now, action: { t: "pack", action: a }, log: [...events, ...litBy(s.inner, r.state)] as unknown as Log<GameEvent> };
+}
+
+/** The lesson's fight, which this step may have won or lost: it stands as its events left it, and no reward and no ending follow. */
+function stoodOver(was: GameState, r: { readonly state: GameState; readonly events: readonly EventBlock[] }): { readonly state: GameState; readonly events: readonly EventBlock[] } {
+  if (was.screen.screen !== "encounter" || r.state.screen.screen === "encounter") return r;
+  const events = r.events.filter((b) => b.block !== "encounterEnd");
+  const seen = foldPlayerEvents(playerView(was), events, STATUSES).encounter!.enemies;
+  const { enc } = was.screen;
+  const enemies = enc.enemies.flatMap((e) => seen.filter((x) => x.uid === e.uid).map((x) => ({ ...e, hp: x.hp, statuses: x.statuses })));
+  return { events, state: { ...r.state, run: { ...r.state.run, gold: was.run.gold }, screen: { screen: "encounter", enc: { ...enc, enemies, outcome: enemies.length === 0 ? "victory" : "loss" } } } };
 }
 
 /**
@@ -426,15 +446,15 @@ export const engine: Engine<Shape> = {
     const o = observe(played(s.inner), s.inner);
     const turn = turnOf(s.inner, s);
     const { run } = s.inner;
-    return { ...o, turn, plan: planned(s.inner, s.draft, turn), gang: gangOf(o), deck: deckView(played(s.inner), run, fallRunOf(run)), ways: wayCards(played(s.inner), run, fallRunOf(run)), won: run.lastEncounter?.result === "victory" ? hunted(run.lastEncounter.case) : null, foot: hunted(bossCase(game, run))! };
+    return sameStep(s, { ...o, turn, plan: planned(s.inner, s.draft, turn), gang: gangOf(o), deck: deckView(played(s.inner), run, fallRunOf(run)), ways: wayCards(played(s.inner), run, fallRunOf(run)), unknown: unknownAt(played(s.inner), run, fallRunOf(run))?.piece ?? null, won: run.lastEncounter?.result === "victory" ? hunted(run.lastEncounter.case) : null, foot: hunted(bossCase(game, run))!, beatBy: beater(s.inner) });
   },
   legal: legalOf,
   step: stepOf,
   present: (s) => playerView(s.inner),
   // The game's own statuses: a fight's start and a foe coming in hold each of them at 0, as the engine gives them (X4c).
-  fold: (view, event) => foldPlayerEvents(view, [{ block: "play", label: "", children: [event] }], STATUSES),
+  fold: ({ told, turned, ...view }, event) => ({ ...foldPlayerEvents(view, [{ block: "play", label: "", children: [event] }], STATUSES), told: (event.e === "mech" ? toldBy(event.about) : null) ?? told, turned: turnedBy(turned, event) }),
   differ: (a, b) => {
-    const keys = (Object.keys(a) as (keyof View)[]).filter((k) => JSON.stringify(a[k]) !== JSON.stringify(b[k]));
+    const keys = (Object.keys(b) as (keyof View)[]).filter((k) => JSON.stringify(a[k]) !== JSON.stringify(b[k]));
     return keys.length === 0 ? null : `the presented ${keys.join(", ")} differ`;
   },
   shown: (log, before, after) => playerEvents(packBlocks(log), before, after) as unknown as Log<GameEvent>,

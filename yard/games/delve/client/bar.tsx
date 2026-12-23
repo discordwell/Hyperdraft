@@ -17,6 +17,7 @@ import { BarItem, RunBar } from "../../../packages/shell/src/ui/RunBar.tsx";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { FoundSign, dealsInCards } from "./found.tsx";
 import { Flights } from "./gave.tsx";
+import { useSpent } from "./raise.tsx";
 import { useWon } from "./won.tsx";
 import { hurried } from "./hurry.ts";
 import { usePace } from "./lively.ts";
@@ -52,16 +53,20 @@ export const metalInk = (metal: number): string | undefined => {
   return name === undefined ? undefined : `var(--game-metal-${name})`;
 };
 
+/** The inks of a nugget of this metal, for the `ore` glyph. */
+export const oreInks = (metal: number): CSSProperties => {
+  const ink = metalInk(metal);
+  return ink === undefined ? {} : ({ "--ore-fill": ink, "--ore-vein": "var(--game-ink-paper)" } as CSSProperties);
+};
+
 /**
  * Ore of one metal: the nugget filled with the metal's ink, its veins paper, and the count beside it in the bar's ink,
  * with its words in a tooltip. A metal the skin has no ink for keeps the glyph's own slate.
  */
 export function OreCount(props: { readonly metal: number; readonly n: number; readonly field?: string | undefined; readonly size?: number | undefined }) {
-  const ink = metalInk(props.metal);
-  const fill = ink === undefined ? {} : ({ "--ore-fill": ink, "--ore-vein": "var(--game-ink-paper)" } as CSSProperties);
   return (
     <>
-      <span style={{ display: "inline-flex", ...fill }}>
+      <span style={{ display: "inline-flex", ...oreInks(props.metal) }}>
         <Glyph name="ore" size={props.size ?? 18} />
       </span>
       <span data-value-of={props.field}>{props.n}</span>
@@ -284,13 +289,13 @@ function Gold(props: { readonly n: number; readonly short: number; readonly paid
 export function TopBar(props: TopBarProps): ReactNode {
   const { model, send, rect } = props;
   const phone = useForm() === "phone";
-  const won = useWon(model);
+  const won = useWon(model), spent = useSpent(model);
   const o = model.shown ?? model.obs;
   if (o === null) return null;
   const run = o.inner.run;
   const heals = won.short("health"), hp = heals > 0 ? run.hp - heals : (model.view?.inner.hp ?? run.hp);
   const deck = run.deck.length;
-  const ore = oreItems(o, model.view?.ore).map((x) => ({ ...x, n: x.n - won.short(`ore:${x.metal}`) }));
+  const ore = oreItems(o, model.view?.ore).map((x) => ({ ...x, n: x.n - won.short(`ore:${x.metal}`) - spent(x.metal) }));
   const kit = keepersHeld(o);
   const found = dealsInCards(o);
   const fold = phone ? phoneBar(rect, { found, rested: model.rested > 0 && !onRestPage(model), keepsakes: Math.min(1, run.relics.length), keepers: kit.length > 0, ore: ore.length, deal: run.tuning?.deal !== undefined }) : null;

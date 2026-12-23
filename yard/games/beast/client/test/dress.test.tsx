@@ -26,7 +26,7 @@ import { game } from "../../content/index.ts";
 import { COVER_DISC, COVER_LINE, COVER_TIPS, Cover } from "../cover.tsx";
 import { BOSSES_LATER, atAct, gameAt, gameOf, packRun } from "../acts.ts";
 import { story } from "../../bible/story.ts";
-import { CARRIED, CHAPTER_NARROW, ChannelMark, DRESS, DRESS_TIPS, DRESSED_BAR, DiscFace, FIGHT_LINES, CAPTION_LINES, IN_CELLS_FIELD, INKS, JOKE, LIKES, SubscribeJoke, WATCHING, beatsOf, likes, watching, captions, captionsOf, route, speakerName } from "../dress.tsx";
+import { CARRIED, CHAPTER_NARROW, ChannelMark, DRESS, DRESS_TIPS, DRESSED_BAR, DiscFace, FIGHT_LINES, CAPTION_LINES, IN_CELLS_FIELD, INKS, JOKE, LIKES, SubscribeJoke, WATCHING, beatsOf, likes, watching, captions, captionsOf, route, speakerName, givenBack } from "../dress.tsx";
 import type { BeastObs, Shape } from "../shape.tsx";
 import { GLYPHS } from "../shape.tsx";
 import { CHALK, PALETTE } from "../skin.tsx";
@@ -236,6 +236,26 @@ describe("the lines said over a fight", () => {
     expect(captions(at(gate("one", 0), 1))).toEqual([]);
   });
 
+  // Regression (seen on film, 2026-12-23): its last line stood on for three seconds after the door had shut on it.
+  it("say nothing more of SCP-3125's part once the door has shut on it", () => {
+    const o = opening();
+    if (o.screen.view !== "encounter") throw new Error("not a fight");
+    const part = o.screen.enemies[0]!;
+    const mech = { ...(o.screen.mech ?? {}), cage: { ...((o.screen.mech?.["cage"] as object | undefined) ?? {}), gate: { stage: "part", turn: 1 } } };
+    const room = { ...o, screen: { ...o.screen, case: { id: BOSSES_LATER.cases.gate, name: "The Front Gate" }, mech, enemies: [{ ...part, enemy: BOSSES_LATER.enemies.scp3125 }] } } as BeastObs;
+    const page = at(room, 1);
+    const has = (enemies: readonly { readonly uid: unknown }[]) => ({ ...page, view: { ...page.view!, encounter: { ...page.view!.encounter!, enemies } } }) as typeof page;
+    expect(captions(has([{ uid: part.uid }]))).not.toEqual([]);
+    expect(captions(has([]))).toEqual([]);
+    // Then all its field took comes back, but what he has drawn again since.
+    const [drawn] = room.screen.view === "encounter" ? room.screen.hand : [];
+    const kept = drawn!.uid as unknown as number;
+    const gate = { stage: "part", turn: 1, taken: [901, kept, 902] };
+    const took = (page: ReturnType<typeof has>) => ({ ...page, shown: { ...room, screen: { ...room.screen, mech: { ...mech, cage: { ...mech.cage, gate } } } } as unknown as BeastObs });
+    expect(givenBack(took(has([{ uid: part.uid }])))).toEqual([]);
+    expect(givenBack(took(has([])))).toEqual([901, 902]);
+  });
+
   it("say nothing before the fight's first turn folds in, or off a fight", () => {
     const o = inRoom(opening(), "boss");
     expect(captions(at(o, 0))).toEqual([]);
@@ -420,7 +440,8 @@ describe("the cover", () => {
     const store = titleStore({ ...client, words: { ...client.words, title: "Everybody Back In" } });
     for (const [w, h] of SIZE_GRID) {
       const html = cover(store, w, h);
-      const column = Number(/data-region="cover"[^>]*width:(\d+)px/.exec(html)![1]);
+      const [most, share] = /data-region="cover"[^>]*width:min\((\d+)px, (\d+)%\)/.exec(html)!.slice(1).map(Number);
+      const column = Math.min(most!, (share! / 100) * w);
       const size = Number(/<h1[^>]*font-size:(\d+)px/.exec(html)![1]);
       expect(size * 6.37).toBeLessThanOrEqual(column);
     }
