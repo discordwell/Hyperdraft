@@ -225,9 +225,9 @@ What a still page doesn't show is the drawn stage behind it and the fold itself,
 
 Read from the page's own markup at 174 set moments of the desk. Names, buttons (UNDO, BACK, LEAVE, SKATE WITH HER), card
 words, captions and the lesson stay. So does what a choice on offer does: a blessing, a part, a shelf, the four answers in
-the park. Everything else that is a word today:
+the park. Everything else that was a word, and what stands there now:
 
-| Where | The words today | What stands there instead |
+| Where | The words it had | What stands there |
 | --- | --- | --- |
 | Under the wheel, every turn | Energy | nothing: the wheel is the picture |
 | The board, every fight | the name, the sentence, the note, "It pays …" | the sentence large at the start, then the sign |
@@ -254,7 +254,7 @@ the park. Everything else that is a word today:
 | A part on offer | "Now: +9 Block" | the shield and +9 |
 | The shop's shelves | "Only sold here", "Fixed already" | the wrench on the card; the other goes |
 | The shop | "Take a card out" | one word on the button, and its price in coin |
-| A stash | "Fix two" | the wrench ×2 |
+| A stash | "Fix two", "Take one out", "Double one" | the wrench ×2, the deck −1, the deck +1 |
 
 LAND, RIDE ON and NEXT IN lose their words only where what the button does is still seen on it: its arrow, the blow it
 lands, the health it costs. Where one of the three is missing, the word stays until it is there.
@@ -262,7 +262,9 @@ lands, the health it costs. Where one of the three is missing, the word stays un
 ## Icons that say the wrong thing
 
 A fault here is an icon that misleads somebody who knows it: two icons for one thing, one icon for two, a number that is
-not what then happens, something that has no explanation or that a finger cannot reach.
+not what then happens, something that has no explanation or that a finger cannot reach. These were found and are mended; the
+list stays so that none of them comes back. One is kept apart on purpose: `framed` in 5, since what he frames counts again
+if it is landed on him, and what is seized does not.
 
 1. **`waits` (two people) means four things.** "Just in", "lost its turn", "Bailiffs take turns: his is turn 3", and next in
    line. All of them say that he does not hit this turn: in a fight that is the struck sword, with the turns until he does
