@@ -326,9 +326,9 @@ export function countsW(v: Pick<LineView, "spot" | "times" | "points">, dealt: b
 /** The room of what stands past the sum: Grip while it matters, what Dead Hang holds, and the sand. */
 export const marksW = (v: Pick<LineView, "held" | "marks" | "grip">, grips: boolean): number =>
   [...(grips ? [GLYPH_W + wide(v.grip)] : []), ...(v.held > 0 ? [GLYPH_W + wide(v.held)] : []), ...(v.marks.sand > 0 ? [GLYPH_W + SIGN_W + wide(v.marks.sand)] : [])].reduce((n, w) => n + w + GAP, 0);
-const CHIP_GAP = 4;
-const CHIP_MOST = 54;
-const CHIP_LEAST = 24;
+/** A card of the line on the iron: between two of them, and as wide as it is drawn, at the most and at the least, where it still says all it gives (`stuckLay`). */
+export type ChipRow = { readonly gap: number; readonly most: number; readonly least: number };
+const DESK_CHIPS: ChipRow = { gap: 4, most: 54, least: 30 };
 
 /** What of a card's points the multiplier works on, and what goes on after it. */
 export const splitOf = (t: Pick<LineChip, "points" | "plain" | "into">): { readonly line: number; readonly after: number } => {
@@ -341,32 +341,28 @@ export const addsWords = (t: Pick<LineChip, "points" | "plain" | "into">): strin
   return [...(line > 0 || after === 0 ? [`+${line} to the line`] : []), ...(after > 0 ? [`+${after} damage`] : [])].join(" and ");
 };
 /** The same as it is written on a sticker: what the multiplier takes in its gold, what goes on after it in bone. */
-function Adds(props: { readonly line: number; readonly after: number }) {
-  return (
-    <span style={{ whiteSpace: "nowrap" }}>
-      {(props.line > 0 || props.after === 0) && <span style={{ color: "var(--game-spin)" }}>+{figure(props.line)}</span>}
-      {props.after > 0 && <span style={{ color: "var(--game-bone)" }}>+{figure(props.after)}</span>}
-    </span>
-  );
-}
-const addsText = (s: { readonly line: number; readonly after: number }): string => `${s.line > 0 || s.after === 0 ? `+${figure(s.line)}` : ""}${s.after > 0 ? `+${figure(s.after)}` : ""}`;
+const addsOn = (s: { readonly line: number; readonly after: number }): readonly { readonly text: string; readonly ink: string }[] => [
+  ...(s.line > 0 || s.after === 0 ? [{ text: `+${figure(s.line)}`, ink: "var(--game-spin)" }] : []),
+  ...(s.after > 0 ? [{ text: `+${figure(s.after)}`, ink: "var(--game-bone)" }] : []),
+];
+const Adds = (props: { readonly adds: ReturnType<typeof addsOn> }) => props.adds.map(({ text, ink }) => <span key={ink} style={{ color: ink, whiteSpace: "nowrap" }}>{text}</span>);
 
-/** One card of the line as its chip draws it: its uid, name, points, whether it is plain, the kind its card is filed under, what it does from the line (`says`), and who has it in a frame (`framed`). */
-export type LineChip = { readonly uid: number; readonly name: string; readonly points: number; readonly plain: boolean; /** A plain card: how many of its points the multiplier works on, where it does on any. */ readonly into?: number; readonly kind: Kind | null; /** Its picture. */ readonly art?: string | null; readonly says?: string; readonly framed?: string; /** How much of itself it counts for, where that is less than the whole. */ readonly stale?: number };
+/** One card of the line as its chip draws it: its uid, name, points, whether it is plain, the kind its card is filed under, what it put on the bar (`put`), what it does from the line (`says`), and who has it in a frame (`framed`). */
+export type LineChip = { readonly uid: number; readonly name: string; readonly points: number; readonly plain: boolean; /** A plain card: how many of its points the multiplier works on, where it does on any. */ readonly into?: number; readonly kind: Kind | null; readonly put: LineView["cards"][number]["put"]; /** Its picture. */ readonly art?: string | null; readonly says?: string; readonly framed?: string; /** How much of itself it counts for, where that is less than the whole. */ readonly stale?: number };
 
 /**
  * The cards drawn as chips in `room` px, oldest first, and the newest the row has no room for, drawn as one chip with
- * their count: each chip as wide as the row holds them, from CHIP_MOST down to CHIP_LEAST, so no chip is cut.
+ * what they add: each chip as wide as the row holds them, from `most` down to `least`, so no chip is cut.
  */
-export function chipsIn(room: number, cards: readonly LineChip[]): { readonly shown: { readonly cards: readonly LineChip[]; readonly w: number }; readonly more: readonly LineChip[] } {
+export function chipsIn(room: number, cards: readonly LineChip[], { gap, most, least }: ChipRow = DESK_CHIPS): { readonly shown: { readonly cards: readonly LineChip[]; readonly w: number }; readonly more: readonly LineChip[] } {
   const n = cards.length;
-  const fits = (k: number) => Math.floor((room - CHIP_GAP * Math.max(0, k - 1)) / Math.max(1, k));
-  if (n === 0 || fits(n) >= CHIP_LEAST) return { shown: { cards, w: Math.min(CHIP_MOST, Math.max(CHIP_LEAST, fits(n))) }, more: [] };
+  const fits = (k: number) => Math.floor((room - gap * Math.max(0, k - 1)) / Math.max(1, k));
+  if (n === 0 || fits(n) >= least) return { shown: { cards, w: Math.min(most, Math.max(least, fits(n))) }, more: [] };
   // The more chip keeps the room its own number draws in (`moreChipW`): T7 r5 p1 (looker-screen 7) found it kept a card
   // chip's 24 px while it drew "+75" in 38, and ran under the line's points count at every size.
-  let k = Math.max(0, Math.floor((room + CHIP_GAP) / (CHIP_LEAST + CHIP_GAP)) - 1);
-  while (k > 0 && k * (CHIP_LEAST + CHIP_GAP) + moreChipW(cards.slice(k)) > room) k--;
-  return { shown: { cards: cards.slice(0, k), w: CHIP_LEAST }, more: cards.slice(k) };
+  let k = Math.max(0, Math.floor((room + gap) / (least + gap)) - 1);
+  while (k > 0 && k * (least + gap) + moreChipW(cards.slice(k)) > room) k--;
+  return { shown: { cards: cards.slice(0, k), w: least }, more: cards.slice(k) };
 }
 
 /** A card of the line is this wide at the least, its sign and its number beside each other, until more than so many lie there. */
@@ -377,15 +373,15 @@ const CHIP_READS = { w: 34, cards: 8 } as const;
  * beside it, it goes on over the foes' part, up to `most`.
  */
 export function rowIn(at: { readonly from: number; readonly to: number; readonly most: number }, sums: number, marks: number, cards: readonly LineChip[]): { readonly w: number } & ReturnType<typeof chipsIn> {
-  const w = Math.min(at.most - at.from, Math.max(at.to - at.from, sums + Math.min(cards.length, CHIP_READS.cards) * (CHIP_READS.w + CHIP_GAP)) + marks);
-  return { w, ...chipsIn(Math.max(CHIP_LEAST, w - sums - marks), cards) };
+  const w = Math.min(at.most - at.from, Math.max(at.to - at.from, sums + Math.min(cards.length, CHIP_READS.cards) * (CHIP_READS.w + DESK_CHIPS.gap)) + marks);
+  return { w, ...chipsIn(Math.max(DESK_CHIPS.least, w - sums - marks), cards) };
 }
 
 /** What all these cards add together. */
 const allOf = (cards: readonly LineChip[]): ReturnType<typeof splitOf> => cards.map(splitOf).reduce((a, b) => ({ line: a.line + b.line, after: a.after + b.after }), { line: 0, after: 0 });
 /** The more chip's width: "+N" of the cards it stands for, in the display face at the chip's size, with its padding. */
 export function moreChipW(cards: readonly LineChip[]): number {
-  const text = addsText(allOf(cards));
+  const text = addsOn(allOf(cards)).map((x) => x.text).join("");
   return Math.max(MORE_LEAST, Math.ceil(text.length * MORE_CHAR) + MORE_PAD);
 }
 /** The more chip's least width, its padding either side together, and a digit's width at its size (the display face's widest, Arial's 0.56 em at 18 px). */
@@ -395,13 +391,13 @@ const MORE_CHAR = 10.5;
 
 const CHIP = { display: "inline-flex", alignItems: "center", justifyContent: "center", height: 40, flex: "none", transition: "width var(--short) var(--ride-ease)", background: "var(--chip)", color: "var(--on-chip)", borderRadius: 4, fontSize: "var(--fs-md)", lineHeight: 1 } as const satisfies CSSProperties;
 
-/** The newest cards the row has no room for, as one dashed chip: their points together, their names behind the hover. */
-function MoreChip(props: { readonly cards: readonly LineChip[] }) {
+/** The newest cards the row has no room for, as one dashed chip: their points together, their names behind the hover. `bare`: what stands round it says them. */
+export function MoreChip(props: { readonly cards: readonly LineChip[]; readonly h?: number; readonly bare?: boolean }) {
   const all = allOf(props.cards), adds = addsWords({ points: all.line + all.after, plain: true, into: all.line });
   const tip = useTip({ title: `${props.cards.length} more cards`, line: `${props.cards.map((t) => t.name).join(", ")}. Together: ${adds}.` });
   return (
-    <span {...tip} role="img" aria-label={`${props.cards.length} more cards, ${adds}`} className="display" style={{ ...CHIP, width: moreChipW(props.cards), minWidth: 0, boxSizing: "border-box", padding: "0 4px", border: "var(--stroke-hair) dashed var(--chip-frame)" }}>
-      <Adds {...all} />
+    <span {...(props.bare === true ? {} : tip)} data-more={props.cards.length} role="img" aria-label={`${props.cards.length} more cards, ${adds}`} className="display" style={{ ...CHIP, height: props.h ?? CHIP.height, width: moreChipW(props.cards), minWidth: 0, boxSizing: "border-box", padding: "0 4px", border: "var(--stroke-hair) dashed var(--chip-frame)" }}>
+      <Adds adds={addsOn(all)} />
     </span>
   );
 }
@@ -491,7 +487,8 @@ export function HandStamp(props: { readonly stamp: Stamp; readonly left: number;
 /** The card that would go on the line next, and its kind: `open` while it is in her hand or on its way, so its place stands empty at the line's end. */
 export type Gets = { readonly uid: number; readonly kind: Kind | null; readonly open: boolean };
 
-const NO_CHIP: LineChip = { uid: -1, name: "", points: 0, plain: true, kind: null };
+/** The empty place of a card that is on its way, among those that lie there. */
+export const NO_CHIP: LineChip = { uid: -1, name: "", points: 0, plain: true, kind: null, put: {} };
 
 /** The empty place of the card that goes on next, edged in its kind: where it flies to. While she only looks at the card it is known and not seen. */
 export function Place(props: { readonly gets: Gets; readonly w: number; readonly h?: number }) {
@@ -518,24 +515,58 @@ const wornLook = (share: number): CSSProperties => ({ opacity: 0.35 + 0.5 * shar
 
 const SAME_CARD: CSSProperties = { opacity: 1, zIndex: 1, outline: "3px solid var(--hot)", outlineOffset: 1, boxShadow: "0 0 14px 2px var(--hot)" };
 
-/** A card in the line, stuck on the iron: its picture, askew, and at the foot of it a trick's kind and what it adds, as the sum beside it takes it (`Adds`). */
+/** A figure's width in the page's letters, as a share of their size. */
+const FIGURE = 0.47;
+/** What a sticker keeps free of its width: its edge at both sides, and a hair. */
+const STUCK_EDGE = 6;
+/** More signs than this are each drawn once, with how many. */
+const EACH_SIGN = 3;
+
+/**
+ * What a sticker of the line says in `w` by `h` px: all its card gives, whatever the width, so that the stickers add up to
+ * the sum beside them. Its number stands at the foot, as large as it fits there, its two parts one over the other where
+ * they don't fit side by side; the signs of what it put on the bar stand before the number, or over it where the foot is
+ * full. Regression (the owner's Mac, 2026-12-23): of six cards up the last showed its grind and not its +11.
+ */
+export function stuckLay(t: Pick<LineChip, "points" | "plain" | "into" | "put">, w: number, h: number) {
+  const room = w - STUCK_EDGE, most = Math.max(14, Math.round(h * 0.42));
+  const adds = addsOn(splitOf(t)), all = KINDS.map((k) => ({ k, n: t.put[k] ?? 0 })).filter((x) => x.n > 0);
+  const signs = all.reduce((n, x) => n + x.n, 0) > EACH_SIGN ? all : all.flatMap(({ k, n }) => Array.from({ length: n }, () => ({ k, n: 1 })));
+  const sized = (texts: readonly string[]): number => Math.min(most, Math.floor(room / (Math.max(...texts.map((x) => x.length)) * FIGURE)));
+  const one = sized([adds.map((x) => x.text).join("")]), apart = adds.length > 1 && one < 13, px = apart ? Math.min(Math.floor((h - 4) / 2), sized(adds.map((x) => x.text))) : one;
+  const wide = (sign: number): number => signs.reduce((n, x) => n + sign + (x.n > 1 ? (1 + String(x.n).length) * sign * 0.5 : 0) + 1, 0);
+  const beside = !apart && wide(15) + adds.reduce((n, x) => n + x.text.length, 0) * FIGURE * px <= room;
+  if (beside || signs.length === 0) return { adds, apart, px, signs, sign: 15, beside };
+  // One over the other in the height there is inside its edge, the signs in what the number leaves them.
+  const high = h - 4, foot = Math.min(px, Math.round(high * 0.54));
+  let sign = Math.min(15, high - foot - 1);
+  while (sign > 8 && wide(sign) > room) sign--;
+  return { adds, apart, px: foot, signs, sign, beside };
+}
+
+/** A card in the line, stuck on the iron: its picture, askew, and on it what it gives (`stuckLay`), its points as the sum beside it takes them. */
 export function Stuck(props: { readonly card: LineChip; readonly w: number; readonly h: number }) {
-  const { card: t, w, h } = props, adds = splitOf(t), glyph = w >= 40 ? 15 : 13, fits = w >= (t.plain ? 0 : glyph) + 6 + addsText(adds).length * STUCK_FIGURE;
+  const { card: t, w, h } = props, { adds, apart, px, signs, sign, beside } = stuckLay(t, w, h);
+  const put = signs.map(({ k, n }, i) => (
+    <span key={i} data-puts={`${k}:${n}`} style={{ display: "inline-flex", alignItems: "center", fontSize: sign * 0.9 }}>
+      <Glyph name={kindGlyph(k)} size={sign} />
+      {n > 1 && `×${n}`}
+    </span>
+  ));
+  const row: CSSProperties = { position: "absolute", left: 0, right: 0, display: "flex", alignItems: "center", justifyContent: "center", gap: 1, color: "var(--paper)", textShadow: "none" };
   return (
     <>
       {t.art != null && <span style={{ position: "absolute", inset: 0 }}><Art artKey={t.art} w={w} h={h} fit="cover" /></span>}
-      <span style={{ position: "absolute", left: 0, right: 0, bottom: 0, height: Math.round(h * 0.46), display: "flex", alignItems: "center", justifyContent: "center", gap: 1, background: "color-mix(in srgb, var(--ink) 78%, transparent)", color: "var(--paper)", fontSize: Math.round(h * 0.42), textShadow: "none" }}>
-        {t.plain ? !fits && <Glyph name="plain" size={glyph} /> : <Glyph name={kindGlyph(t.kind)} size={glyph} />}
-        {fits && <Adds {...adds} />}
+      {!beside && put.length > 0 && <span style={{ ...row, bottom: px + 1, filter: "drop-shadow(0 0 1px var(--ink)) drop-shadow(0 0 2px var(--ink))" }}>{put}</span>}
+      <span data-adds={adds.map((x) => x.text).join("")} style={{ ...row, bottom: 0, minHeight: px + 1, flexDirection: apart ? "column" : "row", background: "color-mix(in srgb, var(--ink) 78%, transparent)", fontSize: px }}>
+        {beside && put}
+        <Adds adds={adds} />
       </span>
     </>
   );
 }
 /** How a card stuck on the iron lies: its edge, and which way it leans. `same`: the very card lies in her hand again, and she looks at it there: this is where it was used. */
 export const stuckLook = (t: LineChip, w: number, h: number, same: boolean): CSSProperties => ({ position: "relative", display: "block", flex: "none", boxSizing: "border-box", width: w, height: h, overflow: "hidden", borderRadius: 3, background: "var(--chip)", lineHeight: 1, transition: "width var(--short) var(--ride-ease)", border: t.framed === undefined ? "2px solid var(--game-bone)" : FRAMED_EDGE, rotate: `${((t.uid * 7) % 5) - 2}deg`, ...(t.stale === undefined ? {} : wornLook(t.stale)), ...(same ? SAME_CARD : {}) });
-/** A figure's width at a stuck card's foot: one too narrow for its number shows its kind alone. */
-const STUCK_FIGURE = 7.5;
-
 /** One card in the line on a desk, its name behind the hover. */
 function CardChip(props: { readonly card: LineChip; readonly w: number; readonly same: boolean }) {
   const t = props.card;
@@ -674,7 +705,7 @@ export function Line(props: { readonly line: LineView; /** How far along the pag
         style={{ position: "absolute", left: 0, top: 0, width: w, height: LINE_ROW_H, display: "flex", alignItems: "center", gap: 8, padding: "0 10px", boxSizing: "border-box", whiteSpace: "nowrap", color: "var(--paper)", textShadow: "0 1px 3px var(--game-night)", cursor: ends.size > 0 ? "grab" : "default", touchAction: "none", userSelect: "none", willChange: "transform" }}
       >
         <Spot line={v} />
-        <span data-line-tricks="" style={{ flex: "1 1 auto", minWidth: 0, display: "flex", alignItems: "center", gap: CHIP_GAP }}>
+        <span data-line-tricks="" style={{ flex: "1 1 auto", minWidth: 0, display: "flex", alignItems: "center", gap: DESK_CHIPS.gap }}>
           {chips.map((t, i) => (
             <CardChip key={`${t.uid}:${chips.slice(0, i).filter((x) => x.uid === t.uid).length}`} card={t} w={shown.w} same={t.uid === props.same} />
           ))}

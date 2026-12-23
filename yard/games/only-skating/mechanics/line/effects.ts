@@ -279,6 +279,10 @@ const nextTurn = (c: Clause): string => ((c.next === true || !NOW.has(c.on)) && 
 /** Puts symbols on the bar that no trick's print puts there: each hand trick gives its Grip, and the spot and her parts their Block, as ever. True where there were any. */
 function putMore(at: At, add: BarRead): boolean {
   for (const k of KINDS) at.s.bar[k] += add[k];
+  if (at.mine !== null && barSize(add) > 0) {
+    at.mine.also ??= emptyBar();
+    for (const k of KINDS) at.mine.also[k] += add[k];
+  }
   countFlips(at.s, add);
   at.s.grip += add.hands;
   addBlock(at.es, PLAYER, symbolBlock(at.es, at.s, add));
