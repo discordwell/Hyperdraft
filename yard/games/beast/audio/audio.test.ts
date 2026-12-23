@@ -287,7 +287,8 @@ describe("the mechanic's own sounds", () => {
     "a stop": ["vend.coin", "vend.coil", "vend.drops", "chute.shuts", "read.line", "read.stamp", "locker.shuts", "card.gain", "card.remove", "trophy.take", "ui.press", "vend.back"],
     "the turns of a page": ["turn.swing", "turn.shutter", "turn.lights", "turn.opens", "turn.falls", "turn.shuts", "day.chalk", "door.locked"],
     "the lamps of the block": ["lamps.out", "lamps.contact"],
-    "the quiet before a boss": ["fight.start", "tape.long", "tape.short", "thing.arrive.boss"],
+    // One of his tapes: the other is the same tape run shorter, and no fight has both.
+    "the quiet before a boss": ["fight.start", "tape.long", "thing.arrive.boss"],
   };
   for (const [group, ids] of Object.entries(NEIGHBOURS))
     test(`each sound of ${group} differs from its neighbours by ear`, async () => {

@@ -3,13 +3,15 @@
 // shows the lens his empty palms (hero.ts). It is told once, here, by what is heard of it (audio.ts), so the two are
 // always together; it holds nothing up. No three here.
 
+import type { Touched } from "../../../../packages/shell/src/game.ts";
+
 export type Refuses = "machine" | "him";
 
 /** How long one is seen and heard, in ms: another press meanwhile is refused all the same, and not told on top of it. */
 export const NO_MS = 340;
 
 /** Whose No a control's is, by its id: a tray's (`tray-`, a phone's `buy-`) and the chute's are the machine's. */
-export const refusedBy = (kind: "control" | "card", id: string): Refuses => (kind === "control" && /^(tray-|buy-|take-out)/.test(id) ? "machine" : "him");
+export const refusedBy = (kind: Touched["kind"], id: string): Refuses => (kind === "control" && /^(tray-|buy-|take-out)/.test(id) ? "machine" : "him");
 
 let last: { readonly by: Refuses; readonly at: number } | null = null;
 const hears = new Set<(by: Refuses) => void>();
