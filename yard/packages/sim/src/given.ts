@@ -64,6 +64,8 @@ function holds(state: GameState, g: Given): true | false {
 function given(game: Game, state: GameState, g: Given, had: boolean): GameState {
   const its = structuredClone(state);
   const change = <T>(of: readonly T[], what: readonly T[]): T[] => (had ? of.filter((x) => !what.includes(x)) : [...of, ...what.filter((x) => !of.includes(x))]);
+  const strange = (g.relics ?? []).filter((r) => !Object.hasOwn(game.content.relics, r));
+  if (strange.length > 0) throw new Error(`${g.id}: this build has no ${strange.join(", ")}`);
   its.run.relics = change(its.run.relics, (g.relics ?? []) as readonly RelicId[]);
   const like = Object.values(its.run.deck)[0]!;
   for (const c of g.cards ?? []) {
