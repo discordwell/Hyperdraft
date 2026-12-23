@@ -50,6 +50,7 @@ import { behindLights, farOff, glareAt, jets, jetted, lampAt, newSparks, rests, 
 import { RUN, homeward, metIn, planKey, runOf, scoreOf, swellsOf } from "./rehearse.ts";
 import type { Over } from "./numbers.ts";
 import { STANDS, makeRoom, writtenNow } from "./numbers.ts";
+import { overHer } from "./pins.ts";
 import { WATER, armOf, heapAt, late, quick } from "./skin-paint.ts";
 import type { Size } from "./size.ts";
 import type { LaneWay, Spots } from "./stand.ts";
@@ -2521,7 +2522,7 @@ export class Scene {
     }
     const pack = b.fish.filter((f) => sameKind(f.order, "s"));
     const crowd = crowded(pack.filter((f) => f.id !== hand?.id).length);
-    const packed = attackers(pack, this.spots, m, hand?.id ?? null, holders(b));
+    const packed = attackers(pack, this.spots, m, hand?.id ?? null, holders(b), b.maren.arms);
     const yOf = (fish: number): number => (hand?.id === fish ? hand.y : (packed.get(fish)?.y ?? this.actor(FIG.follower(fish))?.y ?? 0));
     const line = this.lineup.filter((k) => holdOf.has(k));
     for (const k of holdOf.keys()) if (!line.includes(k)) {
@@ -2607,7 +2608,7 @@ export class Scene {
           const s = guardSpot(l.way, post.j, post.n, m);
           // One that he will eat stops nothing: it hangs there, and what it stood against goes by.
           const comes = (l.way.lane.comes || l.way.lane.hidden) && f.eaten === null;
-          Object.assign(g, { x: s.x, y: s.y, rot: comes ? s.rot : 0, z: 3, s: 1.05, tense: comes ? 1 : 0, beside: this.lanes.size > 1 || post.n > 1 });
+          Object.assign(g, { x: s.x, y: s.y, rot: comes ? s.rot : 0, z: 3, s: 1.05, tense: comes ? 1 : 0, beside: (this.lanes.size > 1 || post.n > 1) && !overHer(b, m, f, s) });
           // It leans into the strike it stands against. In front of one that never comes it has nothing to do: it hangs there and sleeps.
           if (comes && !this.calm) g.x += 3 * Math.sin(this.clock * 2.6 + c.seed);
           if (!comes && !b.playing && f.eaten === null) {

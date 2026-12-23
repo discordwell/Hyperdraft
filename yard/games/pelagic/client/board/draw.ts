@@ -441,6 +441,9 @@ export function paintOver(g: G, s: Scene, act: Act): void {
       if (e !== null && eye !== undefined) shut(g, eye.x, eye.y, Math.max(e.r * a.h * 1.05, 4), a.rot, laidAt(a.end, s.calm ? Infinity : clock).lids);
       continue;
     }
+    // One that has no eye in sight has the same cross in the middle of it. Regression (a stranger's play, 2026-12-23): of a
+    // Herring Ball and a Basket Star that would die only the red numbers said so, and he nearly missed it.
+    if (e === null && gone > 0.05 && a.id !== FIG.hero) crossed(g, a.x, a.y, clamp(Math.min(a.w, a.h) * 0.17, 9, 17), gone);
     if (e === null || (gone < 0.05 && slept < 0.05 && dozes < 0.05)) continue;
     const { x, y } = s.marks.get(eyeMark(a.id)) ?? eyeOn(a);
     if (gone > 0.05) crossed(g, x, y, Math.max(e.r * a.h * 1.12, 7.5), gone);
