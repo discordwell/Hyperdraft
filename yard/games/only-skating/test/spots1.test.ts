@@ -108,7 +108,7 @@ describe("Pressed Men", () => {
     expect(landing(s, him).landing.trick?.says).toBe("His two men go home, and it's over.");
     // Regression (2026-12-23, a fresh player): its tag said "They go home" and not how many, and what it pays was never seen.
     expect(landing(s, him).landing.trick?.name).toBe("2 go home");
-    expect(landing(s, him).landing.trick?.pays).toEqual([{ pays: "here", says: "2 men fewer at the Pay Wagon", later: true }]);
+    expect(landing(s, him).landing.trick?.pays).toEqual([{ pays: "here", says: "2 plates off the Pay Wagon", later: true }]);
     expect(landing(s, him).landing.endsFight).toBe(true);
     const out = endTurn(game, s, `land:${him}`);
     expect(over(out.state)).toBe(true);
@@ -116,7 +116,7 @@ describe("Pressed Men", () => {
     const boss = unhurt(nextFight(game, out.state, fight("a1-boss")));
     expect(holdsMark(lineIn(game, boss), "home")).toBe(2);
     const wagon = (at: typeof boss) => spotTraits(read(game, at), lineIn(game, at), standing(at).find((e) => e.enemy === "pay_wagon")!.uid as never).find((t) => t.id === "sent_home");
-    expect(wagon(boss)?.name).toBe("2 men fewer");
+    expect(wagon(boss)?.name).toBe("2 plates off");
     // What the men do there is test/bosses.test.ts's.
   });
   it("is worth one man with one of them down, and nothing with none left", () => {

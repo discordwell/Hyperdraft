@@ -10,6 +10,7 @@
 
 import type { AugiePose, CardUid, CardView, Content, EncounterView, EnemyUid, Facing, HandCardView, Mark, Observation, StepKey, View } from "@yard/core";
 import type { CaseView } from "@yard/mechanics";
+import { witnessOf } from "@yard/content-noir";
 import type { Snapshot } from "../shared/app/store.ts";
 import { legalOf } from "../shared/app/legal.ts";
 import type { EncounterLayout } from "../shared/layout/encounter.ts";
@@ -22,6 +23,8 @@ import type { Lying } from "../stage/scene.ts";
 import { arrivalsOf, leanOf, roomIntentOf, standersOf, standingOf, wokenIn } from "../stage/scene.ts";
 import { stepsOf } from "./beats.ts";
 import { payLines } from "./pays.ts";
+import type { Serves } from "./serves.ts";
+import { servesOf } from "./serves.ts";
 
 export type Presented = NonNullable<View["encounter"]>;
 
@@ -62,6 +65,8 @@ export type EncounterModel = {
   readonly faceOf: (uid: number) => CardView | HandCardView | null;
   /** The hand as presented, in core order; staged cards keep their slot. */
   readonly hand: readonly HandSlot[];
+  /** What of it serves the open step: the cards that stand up, and the symbols it takes. */
+  readonly serves: Serves;
   readonly playsOf: (uid: number) => readonly PlayOption[];
   readonly enemyName: (uid: number) => string;
   /** An enemy's kind (its EnemyId), a dying one's included, or null when no observation of this session named it. */
@@ -158,11 +163,15 @@ export function encounterModel(snap: Snapshot, frame: Frame, content: Content, a
   const drawnAs = (uid: number): string | null => snap.knownEnemies.get(uid)?.figure ?? kindOf(uid);
   const augie = augieOf(enc, pv, placing);
   const row = rowOf(pv);
+  const faceOf = (uid: number) => faces.get(uid) ?? null;
+  const serves = servesOf(enc, pv.beats, hand.map((h) => h.uid), faceOf);
   const says = (enc.mech?.["case"] as CaseView | undefined)?.says?.line;
   const near = ((enc.mech?.["case"] as CaseView | undefined)?.now as { readonly near?: number } | undefined)?.near;
   const whole = encounterLayout(frame, {
     ...figureCounts(content, enc.case.id, row.map((e) => drawnAs(e.uid))),
     hand: hand.length,
+    stands: hand.map((h) => serves.up.has(h.uid)),
+    kept: obs.run.relics.length + (witnessOf(obs.run.tuning?.name) === null ? 0 : 1),
     spendSlots: Math.max(enc.spendLimit, snap.staging.spend.length),
     augie: augie.at,
     pose: augie.pose,
@@ -190,8 +199,9 @@ export function encounterModel(snap: Snapshot, frame: Frame, content: Content, a
     act: obs.run.act,
     layout,
     lying,
-    faceOf: (uid) => faces.get(uid) ?? null,
+    faceOf,
     hand,
+    serves,
     playsOf: (uid) => plays.get(uid) ?? [],
     enemyName: (uid) => names.get(uid) ?? `Enemy ${uid}`,
     kindOf,

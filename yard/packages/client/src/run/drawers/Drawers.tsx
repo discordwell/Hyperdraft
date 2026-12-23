@@ -138,7 +138,10 @@ function DrawerOf(props: { readonly kind: DrawerKind }) {
       );
     case "casebook":
       return (
-        <Drawer title={`CASEBOOK ${inCasebook(store.game.content, obs.run)}`} kind="casebook">
+        <Drawer title={`CASEBOOK ${inCasebook(store.game.content, obs.run) || ""}`} kind="casebook" wide>
+          {/* On its left page what he learned, on its right what happened. */}
+          <div className="casebook-pages" style={{ display: "flex", gap: 36, alignItems: "flex-start" }}>
+          <div style={{ flex: "1 1 0", minWidth: 0 }}>
           {/* The open leads, each as its card says it (BUILD-WORDS W5: the same speech, never a longer one). */}
           {obs.screen.view === "board" && obs.screen.leads.length > 0 && (
             <div className="col" data-casebook-leads="true" style={{ gap: 12, marginBottom: 18 }}>
@@ -169,6 +172,13 @@ function DrawerOf(props: { readonly kind: DrawerKind }) {
             </ol>
           )}
           <FoundInRun journal={snap.journal} />
+          </div>
+          {snap.journal.length > 0 && (
+            <div data-casebook-log="true" style={{ flex: "1.3 1 0", minWidth: 0 }}>
+              <LogLines />
+            </div>
+          )}
+          </div>
         </Drawer>
       );
     case "log":
@@ -213,6 +223,14 @@ const SAID = /“|^In the casebook: /;
  * no words (the ending's ledger, its last image) leaves no empty line.
  */
 function Log() {
+  return (
+    <Drawer title="LOG" kind="log">
+      <LogLines />
+    </Drawer>
+  );
+}
+
+function LogLines() {
   const snap = useSnap();
   const meanings = snap.obs?.run.flagMeanings ?? {};
   const end = useRef<HTMLDivElement>(null);
@@ -221,7 +239,6 @@ function Log() {
     end.current?.scrollIntoView({ block: "end" });
   }, [lines.length]);
   return (
-    <Drawer title="LOG" kind="log">
       <div className="type" style={{ fontSize: "var(--fs-sm)", lineHeight: 1.45 }}>
         {lines.map((l) =>
           l.head ? (
@@ -236,7 +253,6 @@ function Log() {
         )}
         <div ref={end} />
       </div>
-    </Drawer>
   );
 }
 

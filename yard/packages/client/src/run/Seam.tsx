@@ -5,6 +5,8 @@
 // cutscenes of a seam: the heal, shown as the HP bar filling with no words.
 
 import type { Content, EndingPanel } from "@yard/core";
+import { actCardKeys, filesOf } from "../shared/assets/next.ts";
+import { useStanding } from "../shared/assets/ready.ts";
 import { catalogRow } from "../shared/assets/resolve.ts";
 import type { Beat, Cutscene } from "../shared/app/seam.ts";
 import { useStore } from "../shared/app/context.tsx";
@@ -105,6 +107,10 @@ function pageOf(b: Beat): Page | null {
   return scene.panels[scene.at] === undefined ? null : { key: `${scene.id}.${scene.at}`, shows: <Sheet scene={scene} /> };
 }
 
+/** The pictures a beat is drawn with. */
+const picturesOf = (b: Beat | null): string[] =>
+  b === null || b.at === "heal" ? [] : b.at === "act" ? filesOf(actCardKeys(b.act), b.act) : filesOf([b.scene.panels[b.scene.at]?.panel.replace(".", "/") ?? ""], b.scene.act);
+
 /** How long the heal between acts holds: the bar fills in HEAL_FILL_MS, then stands a moment; in ms at Normal. */
 export const HEAL_FILL_MS = 1200;
 export const HEAL_MS = 1800;
@@ -118,10 +124,16 @@ export const HEAL_MS = 1800;
 export function Beats(props: { readonly beat: Beat | null; readonly next: () => void }) {
   const store = useStore();
   const pace = usePace();
-  const b = props.beat;
+  // Each comes sharp: the one before it stands until its pictures are here. The first comes at once, for the page under it
+  // is the next act's already.
+  const b = useStanding(props.beat, picturesOf(props.beat));
   const page = b === null ? null : pageOf(b);
-  useHold(b === null || b.at === "cutscene" ? null : (b.at === "heal" ? HEAL_MS : ACT_CARD_MS) * (pace === 0 ? 1 : pace), props.next, b?.at);
-  const pages = <Laid page={page} />;
+  useHold(b === null || b !== props.beat || b.at === "cutscene" ? null : (b.at === "heal" ? HEAL_MS : ACT_CARD_MS) * (pace === 0 ? 1 : pace), props.next, b?.at);
+  const pages = (
+    <div className="laid-pages">
+      <Laid page={page} />
+    </div>
+  );
   if (b === null || page === null) return <div key="beats" className="cutscene" data-over="true">{pages}</div>;
   const panel = b.at === "cutscene" ? b.scene.panels[b.scene.at]! : null;
   return (

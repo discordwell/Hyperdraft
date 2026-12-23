@@ -1,4 +1,4 @@
-// Where a run stops for something else than a fight or a choice: the wreck, the cove, the night market; and open sea.
+// Where a run stops for something else than a fight or a choice: the wreck, the cove, and open sea, the trading boat's too (trader.ts).
 
 import type { P } from "./kit.ts";
 import { FLAME, H, Paint, W, f, nights } from "./kit.ts";
@@ -83,34 +83,13 @@ export function cove(act: Act): string {
   return p.svg();
 }
 
-/** The night market: a boat with a striped roof, a cloth for the cards, a counter, and a brazier for what you give up. */
+/** The act's open sea at night, for the trading boat to come alongside on (trader.ts): its moon stands over her stern. */
 export function shop(act: Act): string {
-  const p = new Paint(nights[act - 1]!, 520, 130 + act), n = p.night, hot = { x: 736, y: 60, r: 900 };
-  moon(p, act, 1570, 130, 42);
+  const p = new Paint(nights[act - 1]!, 446, 130 + act), n = p.night;
+  moon(p, act, 1552, 104, 40);
   const far = shore(p, act);
-  p.add(far); p.haze(0.5); p.water(far); p.glitter(1570, 260, 80, n.moon, 0.6);
-  // The boat, straight on: posts, a back of planks, the shelf the finds stand on.
-  p.add(p.solid(`M20 640H1452L1404 ${H + 10}H70Z`, ["#4b3440", "#120e1a"], { cool: [0, 4], coolA: 0.4, hot: { x: 736, y: 640, r: 620, a: 0.7 }, more: `<path d="M20 716H1452M20 790H1452M20 862H1452" stroke="${n.deep}" stroke-width="4" stroke-opacity=".7"/>` }));
-  p.add(p.solid("M70 96H1402V640H70Z", ["#2c2136", "#1b1424"], { hot: { x: 736, y: 300, r: 760, a: 0.62 }, more: `<path d="${Array.from({ length: 12 }, (_, i) => `M${182 + i * 111} 96V640`).join("")}" stroke="${n.deep}" stroke-width="4" stroke-opacity=".5"/>` }));
-  p.add(`<rect x="88" y="124" width="1296" height="352" rx="6" fill="${n.deep}" opacity=".5"/>`);
-  p.add(p.solid("M70 476H1402V492H70Z", ["#7d5842", "#33232a"], { hot: { x: 736, y: 420, r: 760 }, edge: [0, 3] }));
-  p.add(p.solid("M30 638H1442V664H30Z", ["#94694a", "#3d2829"], { hot: { x: 736, y: 600, r: 800 }, edge: [0, 4] }));
-  for (const x of [46, 1396]) p.add(p.solid(`M${x} 60H${x + 30}V650H${x}Z`, ["#6b4b42", "#241a24"], { hot: { x: 736, y: 250, r: 800 }, edge: [x < 700 ? -3 : 3, 0] }));
-  // The roof, striped, its hem scalloped, lanterns under it.
-  let stripes = "", hem = "";
-  for (let i = 0; i < 14; i++) {
-    const a = 20 + i * 102.3, b = a + 102.3, A = 90 + i * 92.3, B = A + 92.3;
-    stripes += `<path d="M${f(A)} 0H${f(B)}L${f(b)} 76H${f(a)}Z" fill="${i % 2 === 0 ? "#8e3b38" : "#cdbba2"}"/>`;
-    hem += `<path d="M${f(a)} 74H${f(b)}V92Q${f(b)} 122 ${f((a + b) / 2)} 122Q${f(a)} 122 ${f(a)} 92Z" fill="${i % 2 === 0 ? "#7a2f30" : "#b7a48c"}"/>`;
-  }
-  p.add(`<g>${stripes}${hem}<path d="M90 0H1382L1452 76V92H20V76Z" fill="${p.lin([[0, n.zenith, 0.72], [1, n.zenith, 0.3]])}"/><path d="M20 76H1452" stroke="${n.deep}" stroke-width="4" stroke-opacity=".6"/></g>`);
-  for (const x of [212 + 131, 212 + 393, 212 + 655, 212 + 917]) p.add(p.glow(x, 118, 150, 0.7), `<path d="M${x} 78v20" stroke="#241d33" stroke-width="3"/>`, p.lantern(x, 146, 50));
-  // The brazier on its own raft, where a card can go into the fire.
-  const fire = { x: 1572, y: 560, r: 300 };
-  p.add(p.solid(`M1462 800H1690L1672 844H1480Z`, ["#5b4038", "#17111d"], { hot: fire, edge: [0, 4] }), p.foam(1450, 1700, 846, 0.7), p.glow(1572, 540, 260, 0.9));
-  p.add(p.solid("M1498 590Q1506 652 1552 658L1536 800H1550L1572 664L1594 800H1608L1592 658Q1638 652 1646 590Z", ["#4d4152", "#1a1422"], { hot: fire, edge: [0, 4], more: `<path d="M1530 604v30M1556 606v38M1588 606v38M1614 604v30" stroke="${FLAME.edge}" stroke-width="7" stroke-linecap="round"/>` }), p.solid("M1486 580H1658V596H1486Z", ["#6b5a66", "#2b2130"], { hot: fire, edge: [0, 3] }));
-  p.add(p.flame(1536, 584, 74), p.flame(1608, 584, 70), p.flame(1572, 586, 124), p.sparks(1572, 520, 90, 250, 34));
-  p.add(`<g transform="rotate(-16 1596 420)"><rect x="1574" y="388" width="42" height="58" rx="5" fill="#d9c9a8" stroke="#33202a" stroke-width="3"/><path d="M1574 430q10 -14 18 0t24 -6v18q0 4 -5 4h-32q-5 0 -5 -4Z" fill="${FLAME.ember}"/></g>`);
+  p.add(far); p.haze(0.5); p.water(far); p.glitter(1552, 420, 90, n.moon, 0.55);
+  p.add(`<rect y="600" width="${W}" height="${H - 600}" fill="${p.lin([[0, n.deep, 0], [1, n.deep, 0.6]])}"/>`);
   return p.svg();
 }
 

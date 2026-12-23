@@ -8,7 +8,7 @@ import { sayTried } from "../audio/touch.ts";
 import { useSnap, useStore } from "../app/context.tsx";
 import type { Settings } from "../game.ts";
 import { lessonOf, playable } from "../game.ts";
-import { LESSON_TIP as PLAYED, playLesson } from "../lesson/play.ts";
+import { LESSON_TIP as PLAYED, askLesson, lessonTip } from "../lesson/play.ts";
 import { openWiki } from "../wiki/store.ts";
 import { guideAgain } from "../wiki/taught.ts";
 import { CREDITS_DRAWER, CREDITS_TIP } from "./Credits.tsx";
@@ -111,12 +111,12 @@ export function useSettings(): { readonly rows: readonly SettingRow[]; readonly 
     ...(skins.length > 1 ? [{ id: "skin", title: "Look", options: skins.map((k) => ({ v: k.id, label: k.title, line: `Draw the game in its ${k.title} look.` })), value: skin, pick: (v) => v !== skin && switchSkin(() => set({ skin: v })) } satisfies SettingRow as SettingRow] : []),
   ];
   const first = lessonOf(game), guided = (game.tutorial ?? []).length > 0 && first !== "boards" && first !== "coached";
-  const opens = { lesson: () => playLesson(store), boards: () => store.send({ kind: "boards", open: true }), coached: () => store.openCoached() };
+  const opens = { lesson: () => askLesson(store), boards: () => store.send({ kind: "boards", open: true }), coached: () => store.openCoached() };
   const run = shell.mode === "run";
   const ways: SettingWay[] = [
     ...(game.words.terms === undefined ? [] : [{ id: "rules" as const, ...RULES_TIP, go: () => openWiki() }]),
-    ...(first === null || shell.coached !== null ? [] : [{ id: "lesson" as const, ...LESSON_WAY[first], go: opens[first] }]),
-    ...(guided ? [{ id: "guide-again" as const, title: "Show the guide again", line: "The next fight shows the first steps again.", go: () => (guideAgain(store.deviceStore(), game.ns), store.openDrawer(null)) }] : []),
+    ...(first === null || shell.coached !== null ? [] : [{ id: "lesson" as const, ...(first === "lesson" ? lessonTip(store) : LESSON_WAY[first]), go: opens[first] }]),
+    ...(guided ? [{ id: "guide-again" as const, title: "Show the guide again", line: "The next fight shows the first steps again.", go: () => (guideAgain(store.deviceStore(), game.ns), store.tellAgain(), store.openDrawer(null)) }] : []),
     ...((game.words.credits ?? []).length === 0 ? [] : [{ id: "credits" as const, ...CREDITS_TIP, go: () => store.openDrawer(CREDITS_DRAWER) }]),
     ...(obs === null ? [] : [{ id: "to-title" as const, title: "Back to the title", line: run ? "Stop here. Your run is saved." : "Leave this and go to the title.", ...(run ? { note: "The run is saved after every action. Continue on the title returns to this moment." } : {}), go: () => store.send({ kind: "title" }) }]),
   ];
