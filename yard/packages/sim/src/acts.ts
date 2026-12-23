@@ -12,7 +12,7 @@
 // A kit file (kit.ts).
 
 import * as core from "@yard/core";
-import type { Action, EffectSource, EnemyState, EventBlock, Game, GameEvent, GameState, HabitFace, LegalAction, LogEntry, Observation } from "@yard/core";
+import type { Action, EffectSource, EnemyState, EventBlock, Game, GameEvent, GameState, HabitFace, LegalAction, LogEntry, Observation, Sim } from "@yard/core";
 
 /** What a thing did to a turn. Absent: nought. Shares of a foe's fall need not be whole numbers. */
 export type Did = {
@@ -150,11 +150,19 @@ export class ActsRecord {
   private open = new Map<string, number>();
   private began = false;
 
-  constructor(game: Game, start: GameState) {
+  constructor(game: Game, start?: GameState) {
     this.game = game;
     this.ears = overheard(game);
     if (!this.ears.whole) this.unsaid.add("which thing did what: this build's operations cannot be overheard");
-    if (start.screen.screen === "encounter") this.enter(start);
+    if (start?.screen.screen === "encounter") this.enter(start);
+  }
+
+  /** A fight begun outside a run: `begin` is done to a copy of `before`, as it was done to the fight's own state. */
+  opens(before: GameState, begin: (sim: Sim) => void): void {
+    const sim: Sim = { game: this.ears.game, state: core.cloneState(before), log: core.createLog(true) };
+    begin(sim);
+    this.walk(sim.log.take(), "other", before);
+    this.look(sim.state);
   }
 
   /** One step of the run: the state it was taken in, what was seen of it, and the act. */
@@ -206,7 +214,7 @@ export class ActsRecord {
       const open = left.filter((c) => plays.has(c.uid));
       let purse = obs.screen.energy;
       for (const cost of open.map((c) => c.cost ?? 0).sort((x, y) => x - y)) if (cost <= purse) (purse -= cost), row.idle++;
-      row.idle += most - laid.length;
+      row.idle = Math.min(left.length, row.idle + most - laid.length);
       row.energy.left = obs.screen.energy;
       const says = (cs: typeof left): string[] => cs.map((c) => card(c.uid));
       if (open.length > 0) row.could = says(open);
@@ -398,11 +406,17 @@ export class ActsRecord {
       const events = flat(x.children);
       this.walk(x.children, "foe", before);
       if (this.denied.has(uid)) continue;
-      if (held) this.denied.set(uid, "held");
+      if (held) this.keptStill(uid);
       else if (action === HESITATES) this.meant.delete(uid);
       else if (this.cameToNothing(before, foe, events)) this.denied.set(uid, "other");
       else this.acted.add(uid);
     }
+  }
+
+  private keptStill(uid: number): void {
+    this.denied.set(uid, "held");
+    const by = this.heldBy.get(uid);
+    if (by !== undefined && by !== "nobody" && this.row !== null) add((this.row.by ??= {}), by, "held", 1);
   }
 
   /** Whether a foe's move, which has something in it, did nothing: a blow of it found nobody, and there was no more to it. */
@@ -427,9 +441,9 @@ export class ActsRecord {
     if (at.screen.screen !== "encounter") return;
     this.enterEvents(at.screen.enc.caseId, at);
     this.sync(at.screen.enc.enemies);
+    this.openRow(at.screen.enc.turn);
     for (const h of at.screen.enc.piles.hand) this.hand.add(h.uid);
     this.energy = at.screen.enc.player.energy;
-    this.openRow(at.screen.enc.turn);
     this.row!.fresh = this.hand.size;
     this.row!.energy.fresh = this.energy;
     this.look(at);
@@ -507,8 +521,6 @@ export class ActsRecord {
           foes.now++;
           shares(uid);
         }
-        const by = how === "held" ? this.heldBy.get(uid) : undefined;
-        if (by !== undefined && by !== "nobody") add((row.by ??= {}), by, "held", 1);
       }
       for (const uid of this.fallen)
         if (!this.denied.has(uid) && !this.acted.has(uid)) {
