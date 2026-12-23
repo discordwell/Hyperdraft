@@ -318,7 +318,7 @@ export class Company {
     return this.red.from + (this.red.to - this.red.from) * ease.both(part(t, this.red.t, this.red.t + REDDENS_MS));
   }
   /** What of it came off her last. */
-  private fell = { left: 0, had: 0, t: Number.NEGATIVE_INFINITY };
+  private fell = { left: 0, had: 0, hard: 1, t: Number.NEGATIVE_INFINITY };
   /** Her plates coming over her, from the middle outward. */
   private plated = Number.NEGATIVE_INFINITY;
   /** After how many moults she had the shell that she last stood in. */
@@ -547,7 +547,7 @@ export class Company {
     this.due = [];
     this.later = [];
     this.tint = { ...this.tint, from: this.tint.to, t: Number.NEGATIVE_INFINITY };
-    this.fell = { left: 0, had: 0, t: Number.NEGATIVE_INFINITY };
+    this.fell = { left: 0, had: 0, hard: 1, t: Number.NEGATIVE_INFINITY };
     this.plated = Number.NEGATIVE_INFINITY;
     this.cast.t = Number.NEGATIVE_INFINITY;
     this.cast.over = Number.NEGATIVE_INFINITY;
@@ -750,7 +750,7 @@ export class Company {
         const m = b.move === "moult" ? MOULT.again : MOULT.first;
         // The page may have said already that she has none.
         this.kept = t - this.fell.t < 200 ? this.fell.had : this.colour(t);
-        this.fell = { left: 0, had: 0, t: Number.NEGATIVE_INFINITY };
+        this.fell = { left: 0, had: 0, hard: 1, t: Number.NEGATIVE_INFINITY };
         // It goes red with the shell, and she is pale again.
         this.castRed = this.redness(t);
         this.cooled = true;
@@ -1298,12 +1298,14 @@ export class Company {
       case "dies": {
         // To her knees, over backward, and down her whole length, with her head to the left; and then she does not move.
         const knees = ease.in(part(u, 0, HERS.knees)), over = ease.in(part(u, HERS.knees - 40, HERS.down)), down = has(`hero/${this.soft ? "soft-" : ""}down`);
-        if (down && u > HERS.down * 0.86) return { pose: "down", s: add(shape(), { sy: 0.9, sx: 1.04 }, settle(part(u, HERS.down * 0.86, HERS.down + 260), 2)), gx: d.from.gx, gy: 0, smear: 0 };
+        // Her head comes down within the picture.
+        const lies = Math.max(d.from.gx, this.sides[0] - a.x + HERS.long * a.tall);
+        if (down && u > HERS.down * 0.86) return { pose: "down", s: add(shape(), { sy: 0.9, sx: 1.04 }, settle(part(u, HERS.down * 0.86, HERS.down + 260), 2)), gx: lies, gy: 0, smear: 0 };
         const s = add(mix(d.from.s, shape(), knees), { bend: 0.1, sink: 0.17 }, knees * (1 - over));
         add(s, { rot: -1.95 }, over);
         s.y += 0.25 * Math.sqrt(over);
         if (u > HERS.down) add(s, { sx: 0.94, y: 0.02 }, settle(part(u, HERS.down, HERS.down + 260), 2));
-        return { pose: "hurt", s, gx: d.from.gx + 0.42 * a.tall * over, gy: 0, smear: 0 };
+        return { pose: "hurt", s, gx: d.from.gx + (lies - d.from.gx + 0.42 * a.tall) * over, gy: 0, smear: 0 };
       }
       case "moult": return this.moulting(a, d, t, rest);
     }
@@ -1455,7 +1457,11 @@ export class Company {
   private paints(level: number, t: number, quiet: boolean): void {
     if (level === this.tint.to) return;
     const had = this.colour(t);
-    if (level < had && !quiet && this.actors.get(HERO)?.doing?.is !== "moult") this.fell = { left: level, had, t };
+    if (level < had && !quiet && this.actors.get(HERO)?.doing?.is !== "moult") {
+      this.fell = { left: level, had, hard: this.hard.to, t };
+      // What is knocked off is pale as long as it has pale to lose.
+      if (level >= this.hard.to - 0.001) this.bursts = this.bursts.map((b) => (b.kind === "chips" && b.of?.startsWith("hero/") === true && Math.abs(b.t - t) < 60 ? { ...b, pale: true } : b));
+    }
     this.tint = { from: quiet || level < had ? level : had, to: level, t };
   }
   private made(a: Actor, t: number, pic: string): Made {
@@ -1502,7 +1508,7 @@ export class Company {
       if (u < 0 || u >= FALLS_MS || this.still || a.doing?.is === "moult") return [her];
       // The paint that was on her comes down in its pieces, and is dust before it is on the ground.
       const s = { ...her.s, y: her.s.y - 0.00000125 * u * u, x: her.s.x - 0.00012 * u };
-      return [her, { ...her, pic: this.soft ? hard : her.pic, s, made: { ...her.made!, fell: [this.fell.left, this.fell.had, u / FALLS_MS] } }];
+      return [her, { ...her, pic: this.soft ? hard : her.pic, s, made: { ...her.made!, hard: [this.fell.hard, this.fell.hard], fell: [this.fell.left, this.fell.had, u / FALLS_MS] } }];
     }
     const k = part(t, this.plated, this.plated + 380);
     if (this.soft || k >= 1 || this.still) return [her];

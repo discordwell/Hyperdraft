@@ -204,6 +204,11 @@ float pen(vec2 q) {
   vec4 c = at(q); vec2 r = vec2(0.0035) / uSize;
   return min(min(inked(c), inked(at(q + r))), min(inked(at(q - r)), inked(at(q + vec2(r.x, -r.y)))));
 }
+/** Boiled, her blue is a lobster's red. */
+vec3 cooked(vec3 v) {
+  float blue = smoothstep(0.015, 0.1, v.b - v.r), lit = dot(v, vec3(0.3, 0.5, 0.2));
+  return mix(v, mix(vec3(0.34, 0.05, 0.03), vec3(0.95, 0.46, 0.28), smoothstep(0.08, 0.6, lit)), blue * clamp(uRed * (1.0 + 0.16 * (noise(vBody * 6.0) - 0.5) * (1.0 - uRed)), 0.0, 1.0));
+}
 /** The colour as it was before the contour went on: under a line, the deepest of what lies beside it. */
 vec3 plain(vec4 c) {
   vec3 best = c.rgb / max(c.a, 0.01); float v = 9.0;
@@ -258,30 +263,30 @@ void main() {
   if (uSketch == 3 ? texture(uOrder, vUv).r > 0.5 : uSketch > 0) { float ink = pen(vUv), k = c.a * uTone.z * mix(1.0, ink * trace, gone); o = vec4(mix(mix(leaf(), INK, ink), INK, gone), 1.0) * k; return; }
   float laid = upTo(uDone.x, order, first, soft, ragged), dry = upTo(uHard.x, order, first, soft, ragged), gilt = upTo(uHard.y, order, first, soft, ragged), would = uHard.z > uDone.x ? upTo(uHard.z, order, first, soft, ragged) : 0.0;
   float drawn = uDrawn >= 0.995 || order.g <= uDrawn + 0.004 ? 1.0 : 0.0;
+  // A new shell: the blue let down with white and laid thin on the vellum, its edges drawn and not yet gold.
+  vec3 pale = vec3(0.0), under = leaf(); float gold = 0.0;
+  if (min(dry, gilt) < 1.0 || would > laid) {
+    vec3 own = uLag == vec2(0.0) ? full : plain(c);
+    gold = smoothstep(0.4, 0.54, (own.r - own.b) / max(own.r, 0.05)) * smoothstep(0.42, 0.55, light(c));
+    float shell = smoothstep(-0.03, 0.05, own.b - own.r);
+    pale = mix(mix(vec3(0.4, 0.55, 0.79), vec3(0.71, 0.81, 0.92), smoothstep(0.12, 0.5, dot(own, vec3(0.3, 0.5, 0.2)))), vec3(0.93, 0.68, 0.58), uRed);
+    // Her face and her hair have no shell: they are let down in their own colour.
+    pale = mix(mix(own, under, 0.5), mix(mix(pale, under, 0.16 + 0.22 * noise(along * vec2(5.0, 22.0))), INK, 0.85 * max(pen(vUv), 0.6 * gold)), max(gold, shell));
+  }
   if (uFell.y > uFell.x) {
     // What has come off her: the plates that had their colour a moment ago, crumbling as they fall.
     if (c.a < 0.1 || order.g <= uFell.x + 0.004 || order.r > uFell.y || noise(vBody * 26.0) * 0.75 + noise(vBody * 9.0) * 0.35 < uFell.z * 1.15) discard;
-    o = vec4(dry < 0.5 ? mix(vec3(0.62, 0.73, 0.87), full, 0.2) : full, 1.0);
+    o = vec4(dry < 0.5 ? pale : cooked(full), 1.0);
     return;
   }
   // Struck, it jumps as one piece, and its contour comes after it.
   if (line > 0.02 && (lag > 0.0 || uLag != vec2(0.0) || drawn < 1.0)) full = mix(plain(c), full, uLag == vec2(0.0) ? drawn : 0.0);
-  if (uRed > 0.0) {
-    float blue = smoothstep(0.015, 0.1, full.b - full.r), lit = dot(full, vec3(0.3, 0.5, 0.2));
-    full = mix(full, mix(vec3(0.34, 0.05, 0.03), vec3(0.95, 0.46, 0.28), smoothstep(0.08, 0.6, lit)), blue * clamp(uRed + 0.16 * (noise(vBody * 6.0) - 0.5) * (1.0 - uRed), 0.0, 1.0));
-  }
+  if (uRed > 0.0) full = cooked(full);
   if (min(dry, gilt) < 1.0 || would > laid) {
-    // A new shell: the blue let down with white and laid thin on the vellum, its edges drawn and not yet gold.
-    vec3 pale = mix(vec3(0.4, 0.55, 0.79), vec3(0.71, 0.81, 0.92), smoothstep(0.12, 0.5, dot(full, vec3(0.3, 0.5, 0.2)))), under = leaf();
-    float gold = smoothstep(0.4, 0.54, (full.r - full.b) / max(full.r, 0.05)) * smoothstep(0.42, 0.55, light(c));
-    if (uRed > 0.0) pale = mix(pale, vec3(0.93, 0.68, 0.58), uRed);
-    // Her face and her hair have no shell: they are let down in their own colour.
-    pale = mix(mix(full, under, 0.5), pale, max(gold, smoothstep(-0.03, 0.05, max(full.b - full.r, (full.r - full.b) * uRed - 0.1))));
-    pale = mix(mix(pale, under, 0.16 + 0.22 * noise(along * vec2(5.0, 22.0))), INK, 0.85 * max(pen(vUv), 0.6 * gold));
     full = mix(pale, mix(full, mix(full, vec3(0.16, 0.2, 0.42), gold), 1.0 - gilt), dry * laid);
     if (would > laid) { full = mix(under, pale, 0.62); laid = max(laid, would); }
   }
-  vec3 skin = leaf(), draft = mix(skin, INK, pen(vUv) * (1.0 - 0.45 * step(0.001, uDone.y)));
+  vec3 skin = under, draft = mix(skin, INK, pen(vUv) * (1.0 - 0.45 * step(0.001, uDone.y)));
   float n = uState.y * smoothstep(0.3, 0.4, vBody.x / uSize.x + (noise(vBody * 20.0) - 0.5) * 0.1);
   full = mix(full, vec3(dot(full, vec3(0.32, 0.5, 0.18))) * 1.05 + 0.03, n * 0.92);
   if (uState.x > 0.0) {
