@@ -15,8 +15,9 @@ import { DigScene, ROWS, type DigRoom } from "./digs.ts";
 import { COURSE_UP } from "./pieces.ts";
 import { FightStage } from "./stage.ts";
 import { bunkhouse, type Glow, type Rooms } from "./bunkhouse.ts";
+import type { CartAt } from "./stall.ts";
 import type { Raster } from "./voxels.ts";
-import { chamber, entrance, garden, herPlace, titleHero } from "./world.ts";
+import { chamber, entrance, garden, roadside, titleHero } from "./world.ts";
 import { batch, type Stamp } from "./batch.ts";
 
 /**
@@ -38,7 +39,7 @@ function size(canvas: HTMLCanvasElement, w: number, h: number, scale: number, fo
   }
 }
 
-/** The scenes painted whole behind a page: the title's mine entrance, the garden a run begins in, the reward room, Tansy's door, and the bunk at night. */
+/** The scenes painted whole behind a page: the title's mine entrance, the garden a run begins in, the reward room, the stall by the road, and the bunk at night. */
 type Scene = "title" | "garden" | "reward" | "trader" | "rest";
 
 /** A scene as wide as its page's shape, in texels. The page paints it again when it is given another. */
@@ -159,12 +160,10 @@ function Digging(props: OpenRoom) {
   </div>;
 }
 
-/**
- * ADDENDUM-13 item 3 (2026-12-20): Tansy's place behind her shelves (world.ts `herPlace`): the house's door at night in
- * Act 1, and the act's own hall further down. `clear`: the share of the page's width between the door's side and the same at the right.
- */
-export function TraderRoom({ place, clear }: { readonly place: Place; readonly clear: number }) {
-  const paints = useMemo((): Painting => (w, h) => herPlace(place, w, h, Math.max(0, Math.floor(w*(1-clear)/2))), [place, clear]);
+/** The trader's stall by the road (world.ts `roadside`; 2026-12-23), on the act's own ground, its cart where the page's wares stand on it. Nobody is there. */
+export function RoadsideStall({ place, cart }: { readonly place: Place; readonly cart: CartAt }) {
+  const stands = JSON.stringify(cart);
+  const paints = useMemo((): Painting => (w, h) => roadside(place, w, h, JSON.parse(stands) as CartAt), [place, stands]);
   return <Behind scene="trader" place={place} paints={paints} />;
 }
 

@@ -11,6 +11,7 @@ import type { GameState } from "../../../../packages/core/src/index.ts";
 import { caseId, cloneState, endTurnPlan, legalAction, observe, step } from "../../../../packages/core/src/index.ts";
 import { encounterState } from "../../../../packages/sim/src/index.ts";
 import { renderObservation } from "../../../../packages/protocol/src/index.ts";
+import { foeIdTwo } from "../../content/act2/foes.ts";
 import { game } from "../../content/index.ts";
 import type { KindKey } from "../../mechanics/course/kinds.ts";
 import { kindId } from "../../mechanics/course/kinds.ts";
@@ -157,14 +158,14 @@ describe("the dark draws in on a fight that stands still (rule noise.draws-in)",
 
   it("a foe another called in does not count while the fight's own stand: felling each Watch the Foreman calls is no way to wait", () => {
     let s = board("delve_a2_foreman", 9, ["shaken", 0], [{ kind: "wall", at: 1, health: 90_000 }, { kind: "hurdle", at: 3, health: 90_000 }]);
-    const own = fightOf(s).enemies.map((e) => e.uid);
+    // On Hard one more of the fight's own comes in as turn two starts; only the Watch is called.
+    const watch = foeIdTwo("watch");
     let felled = 0;
     for (let t = 1; t <= 6; t++) {
       s = cloneState(work(s, ""));
       const enc = fightOf(s);
-      const called = enc.enemies.filter((e) => !own.includes(e.uid));
-      felled += called.length;
-      enc.enemies = enc.enemies.filter((e) => own.includes(e.uid));
+      felled += enc.enemies.filter((e) => e.enemy === watch).length;
+      enc.enemies = enc.enemies.filter((e) => e.enemy !== watch);
     }
     expect(felled, "he called some in").toBeGreaterThan(0);
     expect(noiseOf(s).draws).toMatchObject({ still: 6, rise: 2 });
