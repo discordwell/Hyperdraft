@@ -5,4 +5,4 @@
 /* The row it hangs in is taken off the court, which is drawn as much smaller; and it says already what the court asks before the first turn. */
 @media (min-width: 701px) { .t-lesson ~ .t-play .pk { --u: min(calc(100vw / 1728), calc((100dvh - 100px) / 894)); } }
 @media (max-width: 700px) { .t-lesson ~ .t-play .pk { --p: min(calc(100vw / 390), calc((100dvh - 108px) / 800)); } .t-table[data-game=pokemon] .t-lesson-steps { --t-panel-ink: #fff; } .t-table[data-game=pokemon] .t-lesson > p { padding: 13px 10px 7px 12px; font-size: 16px; } }
-.t-lesson ~ .t-play .pk-asked[data-place] { display: none; }
+.t-lesson ~ .t-play .pk[data-phase=setup] .pk-asked[data-place] { display: none; }
