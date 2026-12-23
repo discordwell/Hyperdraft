@@ -67,7 +67,7 @@ it("Least Said is hurt by a hand of any size, for no more than it lets through",
   expect(end(s).foes[0]?.hull).toBe(s.foes[0]!.hull - least);
 });
 
-// With 13 hull left on the ship and 24 on a window, the city turned to the window and one hull was missing (player three, 2026-12-22).
+// With 13 hull left on the ship and 24 on a window, the city turned to the window and one hull was missing (2026-12-22).
 it("the city fires at the last ship itself, however little it has left, and never at a window", () => {
   const s = board({ hand: ["palm:1"], foes: ["everythingInItsPlace", "station"], city: 9, blood: 900 });
   const worn = { ...s, foes: s.foes.map((f) => (f.kind === "everythingInItsPlace" ? { ...f, hull: 13 } : f)) };
@@ -75,7 +75,7 @@ it("the city fires at the last ship itself, however little it has left, and neve
   expect(end(worn).foes.find((f) => f.id === "f1")?.hull).toBe(4);
 });
 
-// The last ship was gone, two windows hung in the sky, and the button said "This ends us" (player seven, 2026-12-22).
+// The last ship was gone, two windows hung in the sky, and the button said "This ends us" (2026-12-22).
 it("who breaks the last ship is not killed by the wounds of that same turn, whatever windows are left", () => {
   const s = board({ hand: ["palm:1"], foes: ["everythingInItsPlace", "station", "station"], city: 9, blood: 12, wounds: { 1: 30, 3: 12 } });
   const worn = { ...s, foes: s.foes.map((f) => (f.kind === "everythingInItsPlace" ? { ...f, hull: 9 } : f)) };
@@ -84,7 +84,7 @@ it("who breaks the last ship is not killed by the wounds of that same turn, what
   expect(end(s).over).toBe("lost");
 });
 
-// "Lit next" stood on a window whose light went to one that was opened as the turn ended; and to who sees the next turn, all four windows were said to fire (player ten, 2026-12-22).
+// "Lit next" stood on a window whose light went to one that was opened as the turn ended; and to who sees the next turn, all four windows were said to fire (2026-12-22).
 it("a window that is said to be lit next is, and no other that stands there, also when one more is opened", () => {
   let s = end(board({ hand: ["palm:1"], foes: ["everythingInItsPlace", "station", "station", "station", "station"], blood: 9999, people: ["seer"] }));
   const windows = (x: State) => x.foes.filter((f) => f.kind === "station"), marked = (x: State, t: string) => windows(x).filter((f) => f.acts[0]?.t === t).map((f) => f.id);
@@ -169,7 +169,7 @@ describe("a Tagalong", () => {
     expect(press(s, "strike:a1:f2").foes[1]!.hull).toBeLessThan(s.foes[1]!.hull);
   });
   it("is out of reach again when the hand lets go", () => expect(reach(press(at({ a0: "f2" }), "drop:a0"))).toEqual([false, false, false]));
-  // Player four, 2026-12-22: does it keep off only hands, or blows and throws too? The wiki says so now ("Out of reach").
+  // 2026-12-22: does it keep off only hands, or blows and throws too? The wiki says so now ("Out of reach").
   it("out of reach, loses all the same what goes to every ship or to the weakest", () => {
     const foes = [{ kind: "wrecker", acts: [] }, { kind: "tagalong", acts: [], hull: 9 }];
     const every = board({ hand: ["whip", "palm"], foes, crates: 1, turn: 3 }), weakest = board({ hand: ["seam+metal"], foes, wounds: { 0: 6 }, turn: 3 });

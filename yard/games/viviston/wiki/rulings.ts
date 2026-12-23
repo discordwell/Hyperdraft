@@ -112,7 +112,7 @@ export const RULED_PEOPLE: Readonly<Record<string, readonly string[]>> = {
   bernadette: ["A ship that is caught as it is grabbed without her is the first one too.", "A ship that nothing can catch is not the first.", "If another hand takes it over, she no longer holds it."],
   usher: ["Whatever the reason. A hand that holds something again by the end of the turn just holds it."],
   wilf: ["Not a ship. If the first container, wreck or missile thrown comes back by itself, that was the one. One with the number 1 does not come back."],
-  ifeoma: ["A missile that is on its way already still lands.", "On a Cradle it may be two turns running."],
+  ifeoma: ["A missile that is on its way already still lands.", "On a Cradle she keeps one turn more."],
 };
 export const RULED_ARMS: Readonly<Record<string, readonly string[]>> = {
   davit: ["If a ship cuts its grip to nothing, it holds on at 1."],

@@ -103,7 +103,7 @@ function port(g: CanvasRenderingContext2D, f: Foe, e: Eye, painted: boolean): vo
 }
 
 /** What is written at a ship besides its number: who it is, and the little it takes from her whatever she does. */
-/** `by`: who has just called it. `n`: what it burns off her this turn, in a word: a drop with "−2" at a ship was read as what the ship loses (player two, 2026-12-22). */
+/** `by`: who has just called it. `n`: what it burns off her this turn, in a word: a drop with "−2" at a ship was read as what the ship loses (2026-12-22). */
 export function tag(t: CanvasRenderingContext2D, f: Foe, name: string, by: string | null, held: boolean, n: number, phone: boolean, e: Eye, far: string | null = null): void {
   const { z } = e, p = e.p(f.id), r = e.r(f.id);
   if (n > 0) { const m = e.mark(f); write(t, `burns ${n}`, m.x + 10 * z, m.y + 37 * z, phone ? 11 : 17 * z, "#ff9384", "center", "sans", 700); }
@@ -114,7 +114,7 @@ export function tag(t: CanvasRenderingContext2D, f: Foe, name: string, by: strin
   const says = f.kind === "station" ? (lit(f) ? `${name}, open` : next(f) ? `${name}, open next` : name) : name;
   const y = p.y + (f.kind === "everythingInItsPlace" ? 96 * z : r + 31 * z), px = phone ? 11 : 16 * z;
   if (name === "") return;
-  // The hook and her fin are below it. A hand of 8 was put on it, and it went from 6 to 5: how much a hand does is said (player four, 2026-12-22).
+  // The hook and her fin are below it. A hand of 8 was put on it, and it went from 6 to 5: how much a hand does is said (2026-12-22).
   if (f.kind === "cable") { write(t, `${f.hull} to haul in: 1 a hand, each turn`, p.x, Math.max(phone ? 43 : 76 * z, p.y - r - 34 * z), px, C.lamp, "center", "sans", 400); return; }
   write(t, says, p.x, y, px, f.kind === "station" && lit(f) ? C.lamp : C.bone, "center", "sans", 400);
   if (by !== null) write(t, `Sent by ${by}`, p.x, y + 1.25 * px, px, C.lamp, "center", "sans", 400);

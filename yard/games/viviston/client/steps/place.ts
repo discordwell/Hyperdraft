@@ -63,7 +63,8 @@ export function beside(b: Body, at: ReadonlyMap<Role, Spot>, of: number, from: S
   const p = at.get(b.role) ?? { x: 0, y: 0 }, right = p.x >= W / 2, below = [...at.entries()].some(([r, q]) => r !== b.role && Math.abs(q.x - p.x) < 20 && q.y > p.y + 20);
   if (b.is === "ship") return of > 1 ? { x: p.x + (right ? 24 : -24), y: p.y + 14 } : !below ? { x: p.x + 14, y: p.y + 28 } : from !== null && from.x < p.x - 20 ? { x: p.x - 46, y: p.y + (written(b).ring === null ? -12 : 3) } : { x: p.x - 28, y: p.y + 28 };
   if (b.is === "wound" || b.is === "rib") return below ? { x: p.x + (right ? -28 : 28), y: p.y + 19 } : { x: p.x, y: p.y + 32 };
-  return from === null || from.x <= p.x ? { x: p.x + 25, y: p.y } : { x: p.x - 11, y: p.y - 17 };
+  const under = [...at.entries()].some(([r, q]) => r !== b.role && Math.abs(q.x - p.x) < 20 && q.y < p.y && q.y > p.y - 40);
+  return from === null || from.x <= p.x ? { x: p.x + 25, y: p.y } : under ? { x: p.x - 25, y: p.y } : { x: p.x - 11, y: p.y - 17 };
 }
 
 /** The number on it, and for a ship that is held how far that is from catching it. */

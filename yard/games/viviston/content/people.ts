@@ -83,8 +83,9 @@ export const PEOPLE = {
   },
   keepDry: {
     tier: "ship", looks: "container",
+    // One of the two comes back: with both lost he helped nobody (asked for so, 2026-12-23).
     fight: rule({
-      n: { x: 2, all: 14 }, text: "A hand that takes a container off your back takes {x:word}, as one container of {all}.",
+      n: { x: 2, all: 14 }, text: "A hand that takes a container off your back takes {x:word}, as one container of {all}. If it breaks, one of them is on your back again.",
       on: {
         grab: (c, a, _n, id, from) => {
           const x = c.thing(id);
@@ -93,10 +94,17 @@ export const PEOPLE = {
           const [next] = c.back().map((y, i) => ({ y, i, far: Math.abs((y.home ?? from) - from) })).sort((p, q) => p.far - q.far || (p.y.home ?? 0) - (q.y.home ?? 0) || q.i - p.i);
           if (!next) return;
           const both = c.bundle([x, next.y]);
-          if (both && !c.held(a).includes(both.id)) c.give(a, both.id);
+          if (!both) return;
+          if (!c.held(a).includes(both.id)) c.give(a, both.id);
+          c.note("keepDry", "pairs", `${String(c.noted("keepDry", "pairs") ?? "")},${both.id},`);
+        },
+        anyBroke: (c, _a, _n, what) => {
+          const pairs = String(c.noted("keepDry", "pairs") ?? "");
+          if (!pairs.includes(`,${what.id},`)) return;
+          c.note("keepDry", "pairs", pairs.replace(`,${what.id},`, ""));
+          c.stow(c.crate({ stands: true }));
         },
       },
-      asks: { text: "If it breaks, both containers are lost.", on: {} },
     }),
   },
   sixtieth: {
@@ -412,26 +420,18 @@ export const PEOPLE = {
   ifeoma: {
     // Not in the first act: asked for so by the lead, 2026-12-23. Hauling Hook grown to Second Cast stands there too, and would rest every other turn.
     tier: "plain", looks: "eye", acts: [2, 3],
+    // Her words: asked for so by the lead, 2026-12-23. As often as every other turn, every other turn was one.
     fight: rule({
-      n: { turns: 1 }, text: "On a turn when none of your hands acts, no ship acts and no wound bleeds.",
+      n: { quiet: 2 }, text: "The first {quiet:word} turns of a fight on which none of your hands acts, no ship acts and no wound bleeds.",
       on: {
         ends: (c, _a, n) => {
-          const [turn, times] = String(c.noted("ifeoma", "rested") ?? "").split(":");
-          if (c.s.did.some((d) => d.verb !== "drop") || (turn === `${c.s.turn - 1}` && Number(times) > c.holders("qifeoma").length)) return;
+          const had = Number(c.noted("ifeoma", "had") ?? 0);
+          if (c.noted("ifeoma", "quiet") === c.s.turn || c.s.did.some((d) => d.verb !== "drop") || had >= n.quiet + c.holders("qifeoma").length) return;
           c.note("ifeoma", "quiet", c.s.turn);
-          for (const f of c.s.foes) c.still(f, n.turns);
+          c.note("ifeoma", "had", had + 1);
+          for (const f of c.s.foes) c.still(f, 1);
         },
         bleeds: (c, _a, _n, b) => (c.noted("ifeoma", "quiet") === c.s.turn ? 0 : b),
-      },
-      asks: {
-        text: "Not again on the very next turn.",
-        on: {
-          ends: (c) => {
-            if (c.noted("ifeoma", "quiet") !== c.s.turn) return;
-            const [turn, times] = String(c.noted("ifeoma", "rested") ?? "").split(":");
-            c.note("ifeoma", "rested", `${c.s.turn}:${turn === `${c.s.turn - 1}` ? Number(times) + 1 : 1}`);
-          },
-        },
       },
     }),
   },
