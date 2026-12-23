@@ -122,8 +122,8 @@ export type SpotRow = {
   readonly landCosts?: (at: SpotAt, landing: Landing) => SpotBlow | null;
   /** What each of those who step into the cleared room does to her as he comes, in place of what the act has them do (content/act3.ts `swingsIn`): after this landing, or as the line stands where it is null. */
   readonly swings?: (at: SpotAt, landing: Landing | null) => SpotBlow;
-  /** What each of them does besides, once the others have had their turn: to her hand, her line, her Block or her coin (`arrives.ts`). Asked like `swings`. */
-  readonly arrives?: (at: SpotAt, landing: Landing | null) => SpotArrival;
+  /** What each of them does besides, once the others have had their turn: to her hand, her line, her Block or her coin (`arrives.ts`). Asked like `swings`; null for one who only hits. */
+  readonly arrives?: (at: SpotAt, landing: Landing | null) => SpotArrival | null;
   /** A landing here stops at the one it is on, whatever is left of it. */
   readonly stopsAtOne?: true;
   /** The kind of trick whose next one scores nothing here, or null. */
@@ -148,6 +148,8 @@ export type SpotRow = {
   readonly asks?: (at: SpotAt) => readonly { readonly kind: Kind; readonly has: boolean }[];
   readonly who?: (at: SpotAt) => number | null;
   readonly worth?: (at: SpotAt) => number;
+  /** The health of those it has still to bring in, each as he comes. The test player owes it from the first turn, so that having one come costs it nothing. */
+  readonly brings?: (at: SpotAt) => number;
 };
 
 /** What a place does to her, and the sentence that says it before: on the button, or on the sign of who is next in. */

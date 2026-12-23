@@ -331,6 +331,12 @@ export const spotRises = (es: EncSim, s: LineState, enemy: EnemyId): Rises | nul
   return at?.row.rises?.(at, enemy) ?? null;
 };
 
+/** The health of those the place has still to bring in. */
+export const spotBrings = (es: EncSim, s: LineState): number => {
+  const at = openAt(es, s);
+  return at?.row.brings?.(at) ?? 0;
+};
+
 /** The one a boss's fight is about, while he stands: the fight is over when he is down. */
 export function bossHere(es: EncSim, s: LineState): number | null {
   const k = openAt(es, s)?.row.boss;

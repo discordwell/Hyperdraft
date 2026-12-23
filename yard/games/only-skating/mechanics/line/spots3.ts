@@ -267,8 +267,8 @@ export const SPOTS3: Readonly<Record<string, SpotRow>> = {
     at: ({ es, now }) => (now.n > 0 && es.enc.turn <= now.n + 1 ? 1 : 0),
   },
   "a3-review": {
-    says: (h) => `First landing: a star from ${star(h)} up. Each Critic to come cuts a card a star.`,
-    rule: (h) => `Your first landing of the fight and no other: a star if it is for ${star(h)} or more, two for ${star(h) * 2}, three for ${number(star(h) * 4)}, and so on, with no last one. Each is ${STAR.coin} coin, and every Critic who steps in has read of it: he cuts a card out of your next hand for each star, and leaves you one.`,
+    says: (h) => `First landing: a star from ${star(h)} up. The next Critic cuts a card a star.`,
+    rule: (h) => `Your first landing of the fight and no other: a star if it is for ${star(h)} or more, two for ${star(h) * 2}, three for ${number(star(h) * 4)}, and so on, with no last one. Each is ${STAR.coin} coin, and the next Critic to step in has read of it: he cuts a card out of your next hand for each star, and leaves you one.`,
     name: "A good review",
     thing: "stars",
     pays: [{ pays: "coin", n: STAR.coin, each: "a star" }],
@@ -282,7 +282,7 @@ export const SPOTS3: Readonly<Record<string, SpotRow>> = {
     ended: ({ now }, end) => {
       if (end.t === "land") now.state = "gone";
     },
-    arrives: (at, landing) => cuts(at.s.landings === 0 && at.now.n === 0 ? stars(isHard(at.es), landing?.deals ?? landsFor(at)) : at.now.n, "A Critic cuts a card out of your next hand for each star your first landing was given."),
+    arrives: (at, landing) => !firstRoom(at.es) ? null : cuts(at.s.landings === 0 && at.now.n === 0 ? stars(isHard(at.es), landing?.deals ?? landsFor(at)) : at.now.n, "A Critic cuts a card out of your next hand for each star your first landing was given."),
     at: (at) => Math.min(1, stars(isHard(at.es), landsFor(at)) / STAR.shown),
     rests: ({ now }) => Math.min(1, now.n / STAR.shown),
     note: (at) => {
