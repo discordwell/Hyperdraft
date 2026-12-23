@@ -93,6 +93,8 @@ export type RuleOf<R> = {
   /** Whether she can hit it at all; whether it keeps her from every other foe. */
   readonly open?: (a: At, r: R) => boolean;
   readonly bars?: (a: At, r: R) => boolean;
+  /** It has come to do so in this turn of hers, at a hit. */
+  readonly shutNow?: (a: At, r: R) => boolean;
   /** It has grown into her: she cannot moult, and Shell she would gain goes on it. */
   readonly roots?: (a: At, r: R) => boolean;
   /** Its lunge, once it has smelled her, where that is not the usual one. */
@@ -134,6 +136,10 @@ export type RuleOf<R> = {
   readonly settled?: (a: At, r: R) => void;
   /** The card it kept from doing anything. */
   readonly ate?: (a: At, r: R, card: CardUid) => void;
+  /** Of the Might a moult gives her now, what it takes for itself. */
+  readonly sips?: (a: At, r: R) => number;
+  /** She plays a card, and it has done nothing yet. */
+  readonly plays?: (a: At, r: R, card: CardUid) => void;
   /** She has climbed out. True: it is gone with the old shell. */
   readonly moulted?: (a: At, r: R) => void | true;
   /** She has ended her turn: from here to `begun` nothing that happens is her doing. */

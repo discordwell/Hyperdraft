@@ -33,6 +33,9 @@ const swells = quiet({ wind: 620, stay: 300, draw: { sy: 0.95 }, hit: { sx: 1.08
 const feet = point({ wind: 260, wait: 60, go: 70, stop: 50, stay: 40, back: 420, step: 0.6, draw: { rear: 0.08, shake: 0.01 }, hit: { reach: 0.14, shake: 0.03 }, mark: "rake", at: 0.4, force: 0.45 });
 const tongueLunge = rush({ wind: 130, wait: 0, go: 170, stop: 200, back: 620, step: 0.85, draw: {}, hit: { reach: 0.4, lean: 0.1, rot: 0.03 }, poses: ["rest", "strike"], mark: "press", at: 0.6, force: 0.95 });
 
+/** They come past it, and it only draws back for them. */
+const guards = rush({ wind: 120, wait: 0, go: 110, stop: 170, back: 320, step: 0, draw: { reach: -0.04 }, hit: { reach: -0.08, sy: 1.02 }, poses: ["rest", "rest"], mark: "press", at: 0.7, force: 0.9 });
+
 /** With a stick, from the elbow; hit, she remarks on it. Broken, she comes out of herself larger. */
 const dowager = (size: number): Beast => ({
   ...PLAIN, breath: [3600 + 700 * size, 0.012], heavy: 0.8 / size, hurt: { x: -0.05, rear: 0.03, bend: -0.05 }, falls: { ms: 1300 + 260 * size, reels: { lean: -0.05 }, to: { sy: 0.72, bend: 0.2, lean: 0.1 }, pose: "dead", lands: 0.65, force: 0.3 * size, how: "sits", stays: true },
@@ -169,7 +172,7 @@ export const ACT3: Readonly<Record<string, Beast>> = {
   },
   kings_tongue: {
     ...PLAIN, sheds: "wet", breath: [4400, 0.014], heavy: 0.15, hurt: { reach: -0.05, sy: 0.97 }, falls: { ms: 2400, reels: { reach: -0.06, shake: 0.01 }, to: { sy: 0.6, sx: 1.1, bend: 0.14 }, pose: "dead", lands: 0.6, force: 0.9, how: "sinks", stays: true },
-    moves: { licks, licks_g: licks, swells, swells_g: swells, laps, laps_g: laps, feet, feet_g: feet, lunge: tongueLunge, lunge_g: tongueLunge },
+    moves: { licks, licks_g: licks, swells, swells_g: swells, laps, laps_g: laps, feet, feet_g: feet, lunge: tongueLunge, lunge_g: tongueLunge, guards },
   },
   dowager_1: dowager(1), dowager_2: dowager(2), dowager_3: dowager(3), dowager_empty_1: empty, dowager_empty_2: empty,
   // Each part on time and none of them together. Hit, it rings; dead, it comes down a joint at a time.
