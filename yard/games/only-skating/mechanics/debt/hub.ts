@@ -4,7 +4,8 @@
 // - **Where** (`offerPlace`): an act's stash, its first fight's stop once it is won (in Act 1 its reward is the run's first
 //   selection, and the offer stands beside the three parts: promise 33; in Acts 2 and 3 it stands on the map); every Rest; the pump room, Act 4's Rest. Never
 //   at another stop, and never at the boss.
-// - **What is shown** (`shownAt`): `shown` of the twelve she does not hold, any god's in any act (LN632), drawn by
+// - **What is shown** (`shownAt`): `shown` of the twelve she does not hold, any god's in any act (LN632) and each from the
+//   first act it is shown in (`BlessingDef.from`), drawn by
 //   the act's map, the act and the stop, and at the pump room by the fights she has won too, since Act 4's map is one
 //   road, the same in every run. The draw reads what the run's seed laid, never the seed itself, so a searching player's
 //   public samples (which draw the seed again) are shown what the truth shows.
@@ -91,14 +92,14 @@ function godsSeed(map: MapState, run: RunState, place: OfferPlace): Seed {
   return seed(h);
 }
 
-/** The blessings shown at a place: drawn by the act's map from the twelve she does not hold, `shown` of them. */
+/** The blessings shown at a place: drawn by the act's map from those of the act she does not hold, `shown` of them. */
 export function shownAt(game: Game, run: RunState, r: DebtRun, place: OfferPlace): readonly BlessingId[] {
   if (run.map === undefined) throw new Error("debt/hub.ts: the gods offer nothing off the map");
   const t = debtTuning(game);
   const held = new Set(r.blessings.map((b) => b.id));
-  const ids = blessingsOf(t).map((b) => b.id);
-  return shuffled(godsSeed(run.map, run, place), godsKey(run, place), ids)
-    .filter((id) => !held.has(id) && godsMayShow(game, id))
+  const from = new Map(blessingsOf(t).map((b) => [b.id, b.from]));
+  return shuffled(godsSeed(run.map, run, place), godsKey(run, place), [...from.keys()])
+    .filter((id) => from.get(id)! <= Number(run.act) && !held.has(id) && godsMayShow(game, id))
     .slice(0, t.shown);
 }
 
