@@ -62,6 +62,7 @@ export function AnswerSlot(props: { readonly m: EncounterModel; readonly uid: nu
         color: hot ? "var(--aim-halo)" : "var(--paper)",
         border: `var(--stroke) ${takes ? "solid" : "dashed"} ${takes ? "var(--aim-ring)" : "var(--paper)"}`,
         boxShadow: "0 0 0 1.5px var(--chip-ring)",
+        position: "relative",
         display: "inline-flex",
         alignItems: "center",
         justifyContent: "center",
@@ -78,6 +79,12 @@ export function AnswerSlot(props: { readonly m: EncounterModel; readonly uid: nu
       }}
     >
       <Sym name={a.symbol ?? "coin"} size={26 * u} />
+      {/* The spend slots' own mark: a symbol asked for here is spent here, and not on the case. */}
+      {a.symbol !== null && (
+        <span aria-hidden="true" data-spent-here="true" style={{ position: "absolute", right: -9 * u, top: -9 * u, display: "grid", placeItems: "center", width: Math.max(16, 22 * u), height: Math.max(16, 22 * u), borderRadius: "50%", background: "var(--spot)", color: "var(--on-spot)", boxShadow: "0 0 0 1.5px var(--chip-ring)" }}>
+          <Sym name="spend" size={Math.max(11, 15 * u)} />
+        </span>
+      )}
       {a.gold !== null && <span style={{ fontFamily: "var(--font-display)", fontSize: 28 * u, lineHeight: 1, opacity: afford ? 1 : 0.5 }}>{a.gold}</span>}
       {a.gold !== null && a.cards.length > 0 && (
         <>

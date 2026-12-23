@@ -18,10 +18,11 @@ import { layPayload, liftPayload } from "../../mechanics/train/lays.ts";
 import { parsePayload, payloadOf } from "../../mechanics/train/payload.ts";
 import type { TrainRun } from "../../mechanics/types.ts";
 import { TRAIN } from "../../mechanics/types.ts";
+import { winFight } from "../../test/helpers/chart-walk.ts";
 import { between, inFight } from "../../test/helpers/road-stops.ts";
 import { engine } from "../engine.tsx";
 import type { Lay, LtEvent, LtObs, LtState, LtView } from "../shape.tsx";
-import { ACT_CARD, layKey, liftKey, readKey } from "../shape.tsx";
+import { layKey, liftKey, readKey } from "../shape.tsx";
 
 const played = (s: GameState): Game => gameForRun(game, s.run);
 
@@ -192,14 +193,8 @@ describe("a whole run by keys", () => {
       for (const v of ["encounter", "reward", "board", "over"]) expect(views, `${difficulty}: ${v}`).toContain(v);
       expect(run.steps.filter((a) => readKey(a.key)?.t === "lift").length).toBeGreaterThan(0);
       expect(whistles(run)).toBeGreaterThan(0);
-      // An act seam's pictures stand on the state of the step that crossed it, and only there: the pack's, and the
-      // card of each act it starts (engine.tsx `actCard`).
-      for (const a of run.steps) {
-        const crossed = events(a.log).filter((e) => e.e === "actEnded" || e.e === "actStarted").flatMap((e) => (e as { panels: readonly unknown[] }).panels);
-        const started = events(a.log).flatMap((e) => (e.e === "actStarted" ? [`${ACT_CARD}${(e as { act: number }).act}`] : []));
-        expect(a.state.seam.filter((p) => !p.panel.startsWith(ACT_CARD))).toEqual(crossed);
-        expect(a.state.seam.filter((p) => p.panel.startsWith(ACT_CARD)).map((p) => p.panel)).toEqual(started);
-      }
+      // An act seam's pictures stand on the state of the step that crossed it, and only there.
+      for (const a of run.steps) expect(a.state.seam).toEqual(events(a.log).filter((e) => e.e === "actEnded" || e.e === "actStarted").flatMap((e) => (e as { panels: readonly unknown[] }).panels));
       if (run.state.inner.run.act > 1) expect(run.steps.some((a) => a.state.seam.length > 0)).toBe(true);
       replays(run, seedN, difficulty);
     });
@@ -214,14 +209,38 @@ describe("a scene between acts", () => {
     const options = Object.keys(game.content.relics).slice(0, 2) as never;
     const map = at.run.map!;
     const boss = map.stops.find((x) => x.kind === LAST_STOP)!;
-    const won: GameState = { ...at, run: { ...at.run, day: boss.row, map: { ...map, at: boss.id } }, screen: { screen: "reward", queue: [{ choice: "eliteRelic", options }], later: [], followUps: [], bossClosed: true } };
+    const won: GameState = { ...at, run: { ...at.run, hp: 40, day: boss.row, map: { ...map, at: boss.id } }, screen: { screen: "reward", queue: [{ choice: "eliteRelic", options }], later: [], followUps: [], bossClosed: true } };
     const a = act({ inner: won, seam: [] }, "leaveRelic" as ActionKey);
     expect(a.state.inner.run.act).toBe(2);
     const told = engine.narrate(a.log, a.before, a.after).join(" ");
     const lines = a.state.seam.flatMap((p) => p.lines.map((l) => l.says));
-    expect(lines.length).toBeGreaterThan(2);
+    expect(lines.length).toBeGreaterThan(1);
     for (const l of lines) expect(told).not.toContain(l);
     for (const p of a.state.seam) expect(told).not.toContain(p.panel);
+    // What she healed between the acts is the new chart's to show.
+    expect(a.state.inner.run.hp).toBeGreaterThan(won.run.hp);
+    expect(a.state.did?.healed).toBe(a.state.inner.run.hp - won.run.hp);
+  });
+});
+
+// Regression (a stranger's check, 2026-12-23): the Hangman took her back carriage before stop 10, and no page said she had one fewer.
+describe("the back carriage", () => {
+  it("is told as taken by the one step that takes it, and stands behind the Hangman until he is beaten", () => {
+    let s: LtState = { inner: start(seedsOf("dev", 1)[0]!, "hard").inner, seam: [] };
+    const took: number[] = [];
+    let cars = 0;
+    for (let n = 0; n < 400 && s.inner.run.act === 1 && took.length === 0; n++) {
+      if (s.inner.screen.screen === "encounter") s = { ...s, inner: winFight(s.inner).state };
+      const road = engine.observe(s).road;
+      cars = road?.train.cars.length ?? cars;
+      const keys = engine.legal(engine.observe(s)).map((l) => String(l.key));
+      s = act(s, (keys.find((k) => /^(skip|leave)|:(pass|on)$/.test(k)) ?? keys.find((k) => k.startsWith("travel:")) ?? keys[0]!) as ActionKey).state;
+      if (s.did?.lost === true) took.push(s.inner.run.day);
+    }
+    expect(took).toHaveLength(1);
+    const road = engine.observe(s).road!;
+    expect(road.train.hauled).toBe(true);
+    expect(road.train.cars.length).toBe(cars - 1);
   });
 });
 

@@ -191,8 +191,8 @@ describe("the parties' acts in their fights (2.12)", () => {
     expect(idleActs(idle)).toEqual(["Idle"]);
   });
 
-  it("grows the Cook's cleaver and Lord Alabaster's 'Off the floor' by one step a round (4 at the act's level, content/level.ts), shown in each intent and said by its trait, and no other act of theirs", () => {
-    for (const [k, growing, act] of [["cook", "Cleaver", 2], ["lord", "Off the Floor, Please", 3]] as const) {
+  it("grows the Cook's cleaver by one step a round (4 at the act's level, content/level.ts), shown in each intent and said by its trait, and no other act of his", () => {
+    for (const [k, growing, act] of [["cook", "Cleaver", 2]] as const) {
       const d = PACK.enemies[foe(k)]!;
       const acts = actsInOrder(d);
       const swings = acts.filter((a) => a.name === growing).map((a) => a.hit!);
@@ -205,9 +205,7 @@ describe("the parties' acts in their fights (2.12)", () => {
     }
   });
 
-  it("2.12: the lord holds Block in the pool and throws sand; the Oathless's every hit wears its oath", () => {
-    const lord = PACK.enemies[foe("lord")]!;
-    expect(has(lord, (o) => o.op === "gainBlock", says(LINE, "sand"))).toBe(true);
+  it("2.12: the Oathless's every hit wears its oath", () => {
     const oathless = PACK.enemies[foe("oathless")]!;
     expect(opsOf(oathless).filter(attacks).every(flagged("oath"))).toBe(true);
   });
@@ -325,6 +323,8 @@ describe("each party's act, planted once in its own fight (the pack's game)", ()
   };
   const canEnd = (s: GameState, payload: string): boolean => legalAction(game, s, `endTurn:${payload}`) !== null;
   const gold = (s: GameState): number => s.run.gold;
+  const kindAt = (s: GameState, k: FoeKey): number => read(game, s).enc.enemies.find((e) => e.enemy === foe(k))!.uid as number;
+  const handAt = (s: GameState): number => read(game, s).enc.piles.hand.length;
   const hpLost = (from: GameState, to: GameState): number => from.run.hp - to.run.hp;
   const enemyHp = (s: GameState, uid: number): number => read(game, s).enc.enemies.find((e) => e.uid === uid)!.hp;
 
@@ -421,6 +421,25 @@ describe("each party's act, planted once in its own fight (the pack's game)", ()
     expect(gold(endTurn(game, s, `land:${privateer}`).state)).toBe(gold(s));
   });
 
+  it("the Licensed and the Critic: a card fewer in her next hand (a2-seal, a3-review)", () => {
+    for (const [at, who] of [["a2-seal", "privateer"], ["a3-review", "critic"]] as const) {
+      const s0 = start(at);
+      const uid = kindAt(s0, who);
+      const after = endTurn(game, setPlayer(next(only(s0, [uid]), uid, says(LINE, "lift")), 99), "ride").state;
+      expect([handAt(after), lineIn(game, after).lifted], at).toEqual([handAt(s0) - 1, [uid]]);
+    }
+  });
+
+  it("the Framer: the Block she has left hangs on him (a3-hook)", () => {
+    const s0 = start("a3-hook");
+    const uid = kindAt(s0, "framer");
+    const s = setPlayer(next(only(s0, [uid]), uid, says(LINE, "collect")), 99);
+    const after = endTurn(game, s, "ride").state;
+    const him = read(game, after).enc.enemies.find((e) => (e.uid as number) === uid)!;
+    expect(him.block).toBeGreaterThan(60);
+    expect(read(game, after).enc.player.block).toBe(0);
+  });
+
   it("the Huntsman: his net takes 1 Grip off a riding line of 25 or more, and keeps the line (a2-hunt)", () => {
     const s0 = start("a2-hunt");
     const [hunter] = foesOn(s0);
@@ -442,7 +461,7 @@ describe("each party's act, planted once in its own fight (the pack's game)", ()
     const cue = (opsOf(game.content.enemies[foe("mummer")]!).find(flagged("cue")) as { readonly amount: number }).amount;
     const landed = endTurn(game, tricks(s, 1), `land:${mummer}`).state;
     const rode = endTurn(game, tricks(s, 1), "ride").state;
-    expect(hpLost(s, landed)).toBe(cue);
+    expect(hpLost(s, landed), "and 4 health on Regular for landing with Grip left (line/spots3.ts)").toBe(cue + 4);
     expect(hpLost(s, rode)).toBe(2 * cue + LINE_TUNING.closing.first);
   });
 

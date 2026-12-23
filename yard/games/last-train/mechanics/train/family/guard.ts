@@ -4,7 +4,7 @@ import type { Act, ActOf, Foes, HoldOf, Till, TrainCtx } from "../../types.ts";
 import { SCALE_COUNTS, at, carsNamed, flatActs } from "../../types.ts";
 import type { Doing } from "../acts.ts";
 import { amount, cowsOf, shareOf } from "../acts.ts";
-import { counted, shareSaid, withCows } from "../face.ts";
+import { counted, shareForEach, shareSaid, withCows } from "../face.ts";
 import type { Family, Part, Saying } from "../rows.ts";
 import { giveBlock } from "../run.ts";
 import { sideOf } from "../side.ts";
@@ -60,10 +60,10 @@ function ofItsFoe(ctx: TrainCtx, d: Doing, is: (foe: number) => boolean): number
 
 /** The carriages kept safe, by number where the card stands on the train. */
 function safeSays(a: HoldOf<"safe">, w: Saying): string {
-  if (a.who === "all") return "no carriage can be boarded or destroyed";
-  if (w.place === null || !isCarName(a.who)) return `${carriagesOf(a.who, w)} can't be boarded or destroyed`;
+  if (a.who === "all") return "no carriage can be destroyed or climbed aboard";
+  if (w.place === null || !isCarName(a.who)) return `${carriagesOf(a.who, w)} can't be destroyed or climbed aboard`;
   const f = reach(a.who, w.place);
-  return f === null ? `it stands with no carriage ${SIDE[a.who]} to keep safe` : `carriage ${f} can't be boarded or destroyed`;
+  return f === null ? `it stands with no carriage ${SIDE[a.who]} to keep safe` : `carriage ${f} can't be destroyed or climbed aboard`;
 }
 
 /** The damage of a typical turn of the foes'. */
@@ -84,7 +84,10 @@ export const GUARD: Family<
       does: (ctx, a, d) => giveBlock(ctx, amount(ctx, d, a, cowsOf(ctx, d)) + shareOf(ctx, d, a.equal), d.at.face === "coupled" ? d.at.card : null),
       says: (a, w) => {
         const c = withCows(a, w);
-        return a.equal === undefined ? counted(c, w, (n) => `gain ${n} Block`) : clause(`gain Block equal to ${shareSaid(a.equal)}${c.n === 0 ? "" : `, and ${c.n} more`}`);
+        if (a.equal === undefined) return counted(c, w, (n) => `gain ${n} Block`);
+        const each = shareForEach(a.equal);
+        // A cow aboard adds once to a share, however many are counted, so what it adds is said after them.
+        return clause(`${each === null ? `gain Block equal to ${shareSaid(a.equal)}` : `gain ${each.n} Block for each ${each.each}`}${c.n === 0 ? "" : `, and ${c.n} more`}`);
       },
       worth: (a, v) => (v.count(a) + (a.equal === undefined ? 0 : (tallyRow(a.equal.of).mean * a.equal.bps) / 10000)) * PRICE.block,
     },
@@ -133,9 +136,9 @@ export const GUARD: Family<
     // By the side in force: a Copycow makes what the one ahead of it makes.
     wallCars: {
       reads: (ctx) => coupledFlatcars(ctx).filter((f) => flatActs(sideOf(ctx, ctx.s.cars[at(f)]!) ?? []).some((a) => a.do === "block")).length,
-      each: "carriage on your train that makes Block",
-      many: "carriages on your train that make Block",
-      asks: (least) => `if ${least === 1 ? "a carriage on your train makes" : `${numberWord(least)} carriages on your train make`} Block`,
+      each: "carriage that can gain you Block",
+      many: "carriages that can gain you Block",
+      asks: (least) => `if ${least === 1 ? "a carriage" : `${numberWord(least)} carriages`} can gain you Block`,
       mean: 2,
       grows: SCALE_COUNTS.cars,
     },
@@ -184,7 +187,7 @@ export const GUARD: Family<
       },
       worth: (a) => (a.rest === true ? HITS / 2 : HITS / 3) * PRICE.block,
     },
-    safe: { stack: "any", says: (a, w) => alone(`${until(a)}${safeSays(a, w)}`), worth: (a) => 2 * turnsOf(a) },
+    safe: { stack: "any", says: (a, w) => alone(`${safeSays(a, w)}${a.till === undefined ? "" : ` ${LASTS[a.till]}`}`), worth: (a) => 2 * turnsOf(a) },
     seeTwo: { stack: "any", says: () => alone("you see each foe's next two moves, not one"), worth: () => 0.5 },
   },
 };

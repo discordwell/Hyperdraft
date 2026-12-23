@@ -42,7 +42,7 @@ describe("the Last Park's case (2.10; content/park.ts)", () => {
   });
 
   it("wears every kind and the Ultimate bonus in every arm (LN616)", () => {
-    expect(CASE.mech![LINE] as unknown as CaseLine).toEqual({ spot: "bowl", kinds: [...KINDS], ultimate: "always", park: true });
+    expect(CASE.mech![LINE] as unknown as CaseLine).toEqual({ spot: "bowl", kinds: [...KINDS], ultimate: "always", park: true, trick: PARK });
   });
 
   it("puts Velvet in front and the rails' Bailiffs behind her, and leaves the Receiver off the board (LN620, LN633)", () => {
@@ -80,11 +80,13 @@ describe("the Last Park's foes (2.10)", () => {
     for (const a of v.pattern.actions.filter((x) => own.includes(x.id))) for (const n of hitsOf(a)) expect(n, a.name).toBeLessThan(act3Least);
   });
 
-  it("LN601: makes the Receiver the run's largest foe on either setting, every act of its a hit that then takes her Block", () => {
+  it("LN601: makes the Receiver the run's largest foe on either setting, all its parts together, every act of its a hit that then takes her Block", () => {
     const r = byId("receiver");
+    expect([r.hp, r.hardBaseHp]).toEqual([PARK_LEVEL.regular.parts[0], PARK_LEVEL.hard.parts[0]]);
+    const all = (at: "regular" | "hard"): number => PARK_LEVEL[at].parts.reduce((n, x) => n + x, 0);
     for (const d of OTHERS) {
-      expect(r.hp, d.id).toBeGreaterThan(d.hp);
-      expect(r.hardBaseHp, d.id).toBeGreaterThan(d.hardBaseHp ?? d.hp);
+      expect(all("regular"), d.id).toBeGreaterThan(d.hp);
+      expect(all("hard"), d.id).toBeGreaterThan(d.hardBaseHp ?? d.hp);
     }
     for (const a of r.pattern.actions) for (const effect of [a.effect, a.hardEffect!]) expect([effect[0]!.op, (effect.at(-1) as { ev?: string }).ev], a.name).toEqual(["attack", "collect"]);
     expect(r.traits?.map((t) => [t.says, t.hardSays])).toEqual([[`It hits ${INTEREST.n} harder every turn.`, `It hits ${INTEREST.hard} harder every turn.`], ["Whatever Block you have left after it hits, it takes and wears. It hits harder by half the Block it wears.", undefined]]);
@@ -150,7 +152,7 @@ describe("the Last Park, fought directly (the pack's game)", () => {
     const lined = play(game, s, inHand(game, s, "ollie")[0]!).state;
     const after = endTurn(game, lined, `land:${velvet.uid}`).state;
     const receiver = read(game, after).enc.enemies.find((e) => e.enemy === foe("receiver"));
-    expect(receiver?.hp).toBe(PARK_LEVEL.regular.hp);
+    expect(receiver?.hp).toBe(PARK_LEVEL.regular.parts[0]);
   });
 
   /** Velvet alone at 1 with the arm out, her turn begun, `block` hers. */

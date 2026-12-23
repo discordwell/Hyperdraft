@@ -8,6 +8,8 @@ type Path = (d: string, fill: string) => void;
 type Glow = (x: number, y: number, rx: number, ry: number, color: string, opacity: number) => void;
 type Point = [number, number];
 type Stripe = [number, number, ...string[]];
+/** The light its working lamps wash the walls with. */
+export const LAMPS = "#80d8ff";
 export const shades: Record<string, Stripe> = {
   tile: [60, 750, "#152639", "#506777", "#2e4253", "#19283e", "#1f3144", "#46677a", "#0a1829"],
   floor: [650, 1080, "#203448", "#142737", "#132336", "#071122"],
@@ -129,7 +131,7 @@ export function walls(path: Path, glow: Glow) {
     glow(605*side,720,349,170,"#4660cc",.11);
     glow(468*side,664,248,43,"#9569ff",.23);
     glow(459*side,742,226,254,"#935bfc",.09);
-    glow(1050*side,224,332,500,"#80d8ff",.22);
+    glow(1050*side,224,332,500,LAMPS,.22);
     glow(822*side,707,560,230,"#44d4fe",.21);
     glow(838*side,708,460,51,"#77e6ff",.37);
     glow(955*side,810,240,288,"#4cdeeb",.14);

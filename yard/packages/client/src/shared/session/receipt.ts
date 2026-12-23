@@ -3,6 +3,7 @@
 // reward screen still shows it.
 
 import type { EncounterWay, EventBlock, FindDef, FlagId, KitPiece, LogEntry, Observation, PartView, RelicId } from "@yard/core";
+import type { Finding } from "./found.ts";
 
 export type CaseReceipt = {
   readonly caseName: string;
@@ -34,6 +35,8 @@ export type CaseReceipt = {
   readonly flags?: readonly FlagId[];
   /** Closed with his fists: how many ordinary cases of the run now are, who all remember it (Grudge Night, fights.md 67). */
   readonly grudges?: number;
+  /** What the case told him, in the order he found it, then the questions left open (found.ts). Absent for a case that asks nothing. */
+  readonly findings?: readonly Finding[];
 };
 
 function find(entries: readonly LogEntry[], kind: EventBlock["block"]): EventBlock | null {
