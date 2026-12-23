@@ -443,8 +443,8 @@ describe("the pages between fights on a phone", () => {
       // A fight's fullest cell gives two to five cards (mechanics/cage/pays.ts `cageOffer`), and is drawn over them.
       for (const cards of [1, 2, 3, 4, 5]) {
         const page = phoneRewardLayout(s, { bar: RUN_BAR, cell: true, cards, paid: true, ways: 1 });
-        // The Doorman's rule on the run's first card, and the bag's longest figures after it (bag.tsx, 2026-12-22).
-        for (const bag of ["The Doorman, your last fight, lets 25 cards in free. Each one over makes every hit of his 1 harder. 10 → 11 of 25 free", "28 cards, 25 free. Doorman's hits +3 → +4"]) keep(phoneRewardLayout(s, { bar: RUN_BAR, cell: true, cards, paid: true, ways: 1, bag }), `the reward, ${cards} cards, with the bag's line`);
+        // The bag's longest figures (bag.tsx, 2026-12-22).
+        keep(phoneRewardLayout(s, { bar: RUN_BAR, cell: true, cards, paid: true, ways: 1, bag: "28 cards, 25 free. Doorman's hits +3 → +4" }), `the reward, ${cards} cards, with the bag's line`);
         keep(page, `the reward, ${cards} cards`);
         expect(page.cardsScroll, `${at(s)}: ${cards} cards in sight`).toBe(false);
         expect(page.face.w, `${at(s)}: ${cards} cards' faces`).toBeGreaterThanOrEqual(cards > 3 ? 88 : 136);
