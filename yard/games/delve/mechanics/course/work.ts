@@ -611,11 +611,12 @@ const fireCourse: WorkFn = (c, row, port, r, up = 0) => {
       self.n += s.data.spike.grows;
       let rings = true;
       if (isTemper(s.data)) {
-        // Temper's number is its lift this Work (promise 29). It rings as it is set, and after that in a Work it lifts an
-        // edge (the tuning's `temperRings`): under `temperCopies` "add" every Temper that lifts, since every one counts
-        // (A3 r1 cap 4); under "largest" only one that lifts higher than a Temper before it did.
+        // Temper's number is its lift this Work (promise 29). It rings in a Work it lifts an edge, the one it is laid in
+        // too, and is quiet in any other (as asked, 2026-12-23: "Noise 1 when it lifts."): under `temperCopies` "add" every
+        // Temper that lifts, since every one counts (A3 r1 cap 4); under "largest" only one that lifts higher than a Temper
+        // before it did. With the tuning's `temperRings` off it rings as it is set, and then no more.
         self.n = temperLift(self, end);
-        rings = builtNow.includes(self) || (t.temperRings && self.n > (t.temperCopies === "add" ? 0 : temperBest));
+        rings = t.temperRings ? self.n > (t.temperCopies === "add" ? 0 : temperBest) : builtNow.includes(self);
         temperBest = Math.max(temperBest, self.n);
       }
       // T5 r10 (LN111; 2026-12-11, the fixer): a Fold that the Work does not count, beside a larger one, rings nothing,

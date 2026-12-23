@@ -83,7 +83,11 @@ export const COURSE_TUNING: CourseTuning = {
   // other five pairs pay 4.0 to 11.0 in 2.9 to 4.1. With 2 at stone it cost 3.1.
   temperPer: [1, 1, 2, 4, 8],
   temperShape: "same",
-  temperGrows: true,
+  // 2026-12-23, later, as asked: above stone it gains more each turn than it starts with ("counts late"); it had gained 1, 1, 2, 4, 8. On Hard
+  // the strongest player won 1 of 14 runs that opened with it and 5 of 14 of the same starts with a card of its own choice, and Act 2 was where
+  // it fell short. What a tool beside a level 2 Temper hits for on turns one to four: a stone Pick 12, 48, 84, 120 (it was 12, 36, 60, 84), a
+  // level 2 Pick 24, 60, 96, 132 (24, 48, 72, 96). Beside a stone one a stone Pick still hits for 8, 12, 24, 36.
+  temperGrows: [1, 1, 3, 6, 12],
   temperRings: true,
   // A3 r2 (bold R1; LN297, LN301, LN302): a worked edge was one a card worked, and no metal worked one: the forge's
   // raises of the starter's own edges fed Temper for free, and the run was a cruise once they came (47 of 100 Hard runs
