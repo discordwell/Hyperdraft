@@ -1,7 +1,7 @@
 // The road's pages on a phone: the night market, a cove, what stands in the dark water, and the last page. Each stands
 // over its own picture, out to the window's edges, and what is offered is read before it is taken (sheet.tsx).
 
-import type { ReactNode } from "react";
+import type { CSSProperties, ReactNode } from "react";
 import { useState } from "react";
 import type { CardView, FenceView } from "../../../../packages/core/src/index.ts";
 import { LAST_STOP } from "../../../../packages/core/src/index.ts";
@@ -25,8 +25,9 @@ import { bedShown, restSaid } from "../road/cove.tsx";
 import { nameOfAnswer, GLYPH, answerKey } from "../road/dark.tsx";
 import { stopsOpen } from "../grid.tsx";
 import { useArrival } from "../road/arrive.ts";
-import { burnedWords, endedWords } from "../road/ending.tsx";
+import { burnedWords, endedWords, lostTo } from "../road/ending.tsx";
 import { Deeds } from "../road/deeds.tsx";
+import { standsOver } from "../road/figure.ts";
 import { deedNow, moves, obsOf } from "../road/index.tsx";
 import type { Picture } from "../road/place.tsx";
 import { Mark, Painted, RelicPicture, pictureOf, upgradeWord, useLightOut } from "../road/place.tsx";
@@ -107,8 +108,9 @@ function Market(props: PageProps & { readonly act: number; readonly lights: numb
   const { legal } = model;
   const [picked, setPicked] = useState<string | null>(null);
   const [burning, setBurning] = useState(false);
-  const [selling, setSelling] = useState(false);
-  const light = lightSale(legal, props.lights);
+  // How many lights there were as the sale was asked for: sold, the next one is asked for anew.
+  const [asked, setAsked] = useState(0);
+  const light = lightSale(legal, { lit: props.lights }), selling = light !== null && asked === light.lights;
   const shelves = useBelow(40);
   const ground = <Ground box={box} of={pictureOf("shop", props.act)}><i className="road-flare" style={fireOn(box)} /></Ground>;
   const burnKey = (uid: number) => keyOf(legal, (a) => a.t === "removeCard" && a.card === uid);
@@ -139,10 +141,10 @@ function Market(props: PageProps & { readonly act: number; readonly lights: numb
             </button>
           )}
           {!stock.removalUsed && (
-            <button type="button" className="quiet" data-control="burn" onClick={() => { setSelling(false); setBurning(!burning); }}>Remove a card</button>
+            <button type="button" className="quiet" data-control="burn" onClick={() => { setAsked(0); setBurning(!burning); }}>Remove a card</button>
           )}
-          {light !== null && !selling && <button type="button" className="quiet" data-control="sell" onClick={() => { setBurning(false); setSelling(true); }}>{SELL.name}</button>}
-          {light !== null && selling && <ActionButton actionKey={light.key} control="sell" className="go"><span className="ph-deed">{SELL.sure} <Glyph name="gold" size={18} />+{light.gold}</span></ActionButton>}
+          {light !== null && !selling && <button type="button" className="quiet" data-control="sell" onClick={() => { setBurning(false); setAsked(light.lights); }}>{SELL.name}</button>}
+          {light !== null && selling && <ActionButton actionKey={light.key} control="sell" className="go"><span className="ph-deed">{light.sure} <Glyph name="gold" size={18} />+{light.gold}</span></ActionButton>}
           {burning && !stock.removalUsed ? <span className="ph-dear">It costs {stock.removalPrice} gold. You have {gold}.</span> : buying !== undefined && relic(picked) !== null && <ActionButton actionKey={relic(picked)} className="go" attrs={{ "data-at-once": "" }}><span className="ph-deed">Buy it <Gold n={buying.price} /></span></ActionButton>}
           {leave !== null && <OnButton k={leave} moveOn="leave">Sail on</OnButton>}
         </>
@@ -156,7 +158,7 @@ function Market(props: PageProps & { readonly act: number; readonly lights: numb
         />
         <div className="things" data-of="relic">
           {finds.map((r) => (
-            <Thing key={r.relic} relic={r} k={relic(r.relic)} picked={picked === r.relic} pick={() => { setBurning(false); setSelling(false); setPicked(picked === r.relic ? null : r.relic); }} under={price(r.price)} />
+            <Thing key={r.relic} relic={r} k={relic(r.relic)} picked={picked === r.relic} pick={() => { setBurning(false); setAsked(0); setPicked(picked === r.relic ? null : r.relic); }} under={price(r.price)} />
           ))}
         </div>
       </div>
@@ -251,19 +253,21 @@ function AnswerRow({ answer, given, picked, pick }: { readonly answer: AnswerVie
 
 export function PhoneEnding(props: ViewProps<Shape>) {
   const { send, box } = props;
-  const beaten = useStore().ended()?.by?.foe != null;
+  const beaten = useStore().ended()?.by?.foe ?? null;
   const o = obsOf(props);
   const offer = useEndingOffer(o?.screen.view === "over" && o.screen.result === "won", o?.run.difficulty ?? "regular");
   const comes = useArrival('[data-region="way"] > i', ".deck-pile");
   if (o?.screen.view !== "over") return null;
-  const { run, road } = o, won = o.screen.result === "won";
+  const { run, road } = o, won = o.screen.result === "won", foe = won ? null : beaten ?? road.lostTo?.foes[0] ?? null, stands = standsOver(foe);
+  // The name stands in the sky left of whoever bears it.
+  const beside: CSSProperties | undefined = stands ? { position: "absolute", right: "19%", top: 2, margin: 0 } : undefined;
   return (
     <Shore
       box={box}
       model={props.model}
       region="ending"
       wide
-      ground={<Ground box={box} of={pictureOf(won ? "won" : "lost", run.act)} shade={`linear-gradient(180deg, transparent 20%, ${night(0.72)} 52%, ${night(0.92)})`} />}
+      ground={<Ground box={box} of={pictureOf(won ? "won" : lostTo(foe), run.act)} shade={`linear-gradient(180deg, transparent 20%, ${night(0.72)} 52%, ${night(0.92)})`} />}
       foot={
         <>
           <button type="button" className="quiet" data-control="to-title" data-move-on="title" onClick={() => send({ kind: "title" })}>Title</button>
@@ -273,16 +277,16 @@ export function PhoneEnding(props: ViewProps<Shape>) {
       }
     >
       <div ref={comes} className="ph-last" data-scrolls="">
-        <header>
+        <header style={{ position: "relative", ...(stands ? { minHeight: windowIn(box).h / 2 - 26 } : {}) }}>
           <div>
             <h1>{won ? "She sees your light." : "Your light went out."}</h1>
             <p>{endedWords(won, run, road)} {burnedWords(road)}</p>
             <RunDeal />
             <EndLine />
           </div>
-          {beaten ? <BeatBy size={84} /> : road.lostTo !== null && (
-            <span className="ph-lost-to display">
-              <span>{road.lostTo.foes.map((foe) => <FoePicture key={foe} foe={foe} px={72} />)}</span>
+          {beaten !== null ? <BeatBy size={stands ? 0 : 84} style={beside} /> : !won && road.lostTo !== null && (
+            <span className="ph-lost-to display" style={beside}>
+              {!stands && <span>{road.lostTo.foes.map((foe) => <FoePicture key={foe} foe={foe} px={72} />)}</span>}
               {road.lostTo.names.join(", ")}
             </span>
           )}
