@@ -1,0 +1,209 @@
+// The landing put in motion: each moment of the fight as the page's own animations, read frame by frame from ../fight/moves.ts, and what
+// flies through the air in it for a moment: a number that falls, a rung that breaks, a weight that presses, dust, a rope. And the small
+// movement of everybody who is left alone. With the motion setting off only the numbers come and go.
+
+import { type Body, ENDS, type End, type Fight, type Shown, TOP, isThing } from "../fight/beam.ts";
+import { BODY, type Lay, type Pose, THICK, type Two, goesHome, movesOf, tilt, yOf } from "../fight/moves.ts";
+import { PRESS, passes, when } from "../fight/times.ts";
+import { INK } from "./skin.tsx";
+
+/** The classes of what moves by itself, while the board says it may (`on`). */
+export const IDLE = { on: "pid-on", body: "pid-body", mover: "pid-mover", piano: "pid-piano" } as const;
+const STYLE = `
+@keyframes pid-breathe { to { scale: 1.014 .972 } }
+@keyframes pid-shift { 0%, 38% { rotate: 0deg; translate: 0 } 44%, 60% { rotate: 2.6deg; translate: 3px 0 } 66%, 82% { rotate: -1.8deg; translate: -2px 0 } 90%, 100% { rotate: 0deg; translate: 0 } }
+@keyframes pid-bear { to { scale: 1.012 .982 } }
+@keyframes pid-sway { from { rotate: -.11deg; translate: 0 -.7px } to { rotate: .11deg; translate: 0 .9px } }
+.${IDLE.on} .${IDLE.body} { animation: pid-breathe 1.55s ease-in-out infinite alternate, pid-shift 11s ease-in-out infinite }
+.${IDLE.on} .${IDLE.mover} { transform-origin: 50% 100%; animation: pid-bear 1.3s ease-in-out infinite alternate }
+.${IDLE.on} .${IDLE.piano} { transform-box: fill-box; transform-origin: 50% 50%; animation: pid-sway 2.6s ease-in-out infinite alternate }
+`;
+if (typeof document !== "undefined" && document.getElementById("pid-moving") === null) document.head.append(Object.assign(document.createElement("style"), { id: "pid-moving", textContent: STYLE }));
+
+/** The place of each thing that moves, as the page's own transform: read by the board at rest, and frame by frame in `play`. */
+export const grandAt = (l: Lay, h: Two): string => `translate(${l.x[0]}px, ${(yOf(l, h[0]) + yOf(l, h[1])) / 2 - THICK}px) rotate(${tilt(l, h)}deg)`;
+export const boxAt = (p: Pose): string => `translate(${p.x - BODY / 2}px, ${p.y - p.up - BODY + 2}px) rotate(${p.turn}deg) scale(${p.sx * p.face}, ${p.sy})`;
+export const shadeAt = (p: Pose): string => `translate(${p.x - BODY / 2}px, ${p.y - 7}px) rotate(${Math.abs(p.turn) < 40 ? p.turn : 0}deg) scale(${Math.max(0.3, 1 - p.up / 190)}, 1)`;
+export const chipAt = (p: Pose): string => `translate(${p.x - BODY / 2}px, ${p.y - p.up - BODY - 26}px)`;
+/** One of the two: the box he stands in, squashed as his knees bend, and the arm from his shoulder to the piano's end. */
+export const TALL = [176, 142] as const, WIDE = [40, 56] as const;
+export function moverAt(l: Lay, e: End, h: number, floor: number, knee = 0, back = 0): { readonly box: string; readonly arm: string } {
+  const s = e === 0 ? 1 : -1, x = l.x[e] - s * 46, ground = l.floor - floor * l.u;
+  const hand = Math.min(ground - 14, yOf(l, h) - 6);
+  const sy = Math.max(74, Math.min(TALL[e], ground - hand + 34) * (1 - 0.3 * knee)) / TALL[e];
+  const sx = 1 + (1 - sy) * 0.3 + knee * 0.12;
+  const lean = (-s * back * Math.PI) / 180, up = (TALL[e] - 58) * sy, side = s * WIDE[e] * 0.3 * sx;
+  const from = [x + side * Math.cos(lean) + up * Math.sin(lean), ground - up * Math.cos(lean) + side * Math.sin(lean)] as const;
+  const to = [l.x[e] + s * 12, hand] as const;
+  return {
+    box: `translate(${x - 60}px, ${ground - TALL[e]}px) rotate(${-s * back}deg) scale(${sx}, ${sy})`,
+    arm: `translate(${from[0]}px, ${from[1] - 7}px) rotate(${(Math.atan2(to[1] - from[1], to[0] - from[0]) * 180) / Math.PI}deg) scaleX(${Math.hypot(to[0] - from[0], to[1] - from[1]) / 100})`,
+  };
+}
+
+
+const FRAME = 1000 / 60;
+/** The first frame at or after a time: a number falls on the frame its blow lands on. */
+const onFrame = (t: number): number => Math.ceil(t / FRAME) * FRAME;
+/** How long a number that fell can be read, whatever the pace. */
+const READ = 900;
+
+let running: Animation[] = [];
+let last = { began: 0, ms: 0 };
+
+/** The moments are over: what still holds its last place lets go of it. */
+export function settle(): void {
+  for (const a of running) if (a.playState === "finished") a.cancel();
+}
+
+export type Playing = { readonly root: HTMLElement; readonly air: HTMLElement; readonly l: Lay; readonly was: Fight; /** How high the ends were drawn till now. */ readonly drawn: Two; readonly shown: Shown; /** 1 at Normal, less where all goes faster. */ readonly pace: number; readonly glides: boolean };
+
+export function play({ root, air, l, was, drawn, shown, pace, glides }: Playing): void {
+  const { fight: now, ev } = shown;
+  if (ev === null) return;
+  // A press during a replay plays the rest of it faster: the moment before was cut short, so this one will be.
+  const began = performance.now(), hurried = last.ms > 0 && began - last.began < last.ms * 0.45;
+  last = { began, ms: shown.ms * pace };
+  const rate = (hurried ? 4 : 1) / pace;
+  for (const a of running) a.cancel();
+  running = [];
+  const w = when(ev), moves = movesOf(l, was, drawn, shown);
+  const find = (mark: string): HTMLElement | null => root.querySelector<HTMLElement>(`[${mark}]`);
+  const film = (el: Element | null, ms: number, at: (t: number) => Keyframe, own = false): Animation | null => {
+    if (el === null) return null;
+    const n = Math.max(1, Math.ceil(ms / FRAME));
+    const a = el.animate(Array.from({ length: n + 1 }, (_, i) => at(Math.min(ms, i * FRAME))), { duration: ms, fill: "both" });
+    a.playbackRate = rate;
+    if (own) return a;
+    running.push(a);
+    // Then it is where the page has it, but for the end that is still coming down (`settle`) and the one that lies on the floor.
+    if (ev.t !== "weigh" && !(ev.t === "tip" && ev.sink === true)) a.onfinish = () => a.cancel();
+    return a;
+  };
+  /** A thing of the air: there for as long as it moves. */
+  const fly = (style: Partial<CSSStyleDeclaration>, ms: number, at: (t: number) => Keyframe, text = ""): HTMLElement => {
+    const el = document.createElement("div");
+    Object.assign(el.style, { position: "absolute", left: "0", top: "0" }, style);
+    el.textContent = text;
+    air.append(el);
+    film(el, ms, at, true)!.onfinish = () => el.remove();
+    return el;
+  };
+  const dust = (x: number, y: number, from: number, size: number): void => {
+    for (let i = 0; i < 6; i++) {
+      const out = (i < 3 ? -1 : 1) * (0.5 + (i % 3) * 0.45), up = 0.25 + ((i * 7) % 5) * 0.14;
+      fly({ width: "26px", height: "26px", borderRadius: "50%", background: INK.bone }, from + 460, (t) => ((u) => ({ transform: `translate(${x - 13 + out * size * (1 - (1 - u) ** 3)}px, ${y - 16 - up * size * u}px) scale(${0.5 + (u * size) / 60})`, opacity: t < from ? 0 : 0.75 * (1 - u) }))(Math.max(0, (t - from) / 460)));
+    }
+  };
+
+  const lost = "lost" in ev ? ev.lost : {};
+  for (const [uid, n] of Object.entries(lost)) {
+    const b = now.who.find((x) => x.uid === uid) ?? was.who.find((x) => x.uid === uid);
+    if (b === undefined || n <= 0) continue;
+    const from = glides ? onFrame(moves.falls.get(uid) ?? 0) : 0;
+    const p = moves.body(b, glides ? from : shown.ms);
+    for (const older of air.querySelectorAll<HTMLElement>(`[data-fell="${uid}"]`)) older.style.marginTop = `${Number.parseFloat(older.style.marginTop || "0") - 44}px`;
+    const size = Math.min(76, 36 + 3.4 * n);
+    const el = document.createElement("span");
+    el.className = "display";
+    el.dataset["fell"] = uid;
+    el.textContent = `-${n}`;
+    Object.assign(el.style, { position: "absolute", left: `${p.x - 80}px`, top: `${p.y - p.up - BODY - 34 - size}px`, width: "160px", textAlign: "center", fontSize: `${size}px`, lineHeight: "1", color: "var(--hot)", webkitTextStroke: `7px ${INK.ivory}`, paintOrder: "stroke fill" });
+    air.append(el);
+    const a = el.animate(glides ? [{ opacity: 1, transform: "translateY(26px) scale(.5)" }, { opacity: 1, transform: "translateY(-6px) scale(1.18)", offset: 0.08 }, { opacity: 1, transform: "none", offset: 0.17 }, { opacity: 1, transform: "none", offset: 0.82 }, { opacity: 0, transform: "translateY(-14px)" }] : [{ opacity: 1 }, { opacity: 1 }], { duration: READ, delay: from / rate, fill: "forwards" });
+    if (from > 0) el.animate([{ visibility: "hidden" }, { visibility: "hidden" }], { duration: from / rate });
+    a.onfinish = () => el.remove();
+    const number = find(`data-number="${uid}"`), old = find(`data-was="${uid}"`), had = was.who.find((x) => x.uid === uid)?.want;
+    if (!glides || number === null || old === null || had === undefined || had === now.who.find((x) => x.uid === uid)?.want) continue;
+    old.textContent = String(had);
+    film(old, shown.ms, (t) => ({ opacity: t < from ? 1 : 0, easing: "step-end" }));
+    film(number, shown.ms, (t) => ({ scale: t < from ? "1" : String(1 + 0.6 * Math.max(0, 1 - (t - from) / 200)) }));
+  }
+  if (!glides) return;
+
+  const ms = shown.ms < w.ms ? w.ms : shown.ms;
+  film(find("data-grand"), ms, (t) => ({ transform: grandAt(l, moves.h(t)) }));
+  for (const e of ENDS) {
+    film(find(`data-mover="${e}"`), ms, (t) => ({ transform: moverAt(l, e, moves.h(t)[e], moves.floor(t)[e], moves.knee(e, t), moves.back(e, t)).box }));
+    film(find(`data-arm="${e}"`), ms, (t) => ({ transform: moverAt(l, e, moves.h(t)[e], moves.floor(t)[e], moves.knee(e, t), moves.back(e, t)).arm }));
+    if (was.floor[e] !== now.floor[e]) film(root.querySelector(`[data-floor="${e}"] > div`), ms, (t) => ({ transform: `translateY(${(TOP - moves.floor(t)[e]) * l.u}px)` }));
+  }
+  const carry = (b: Body, over: number, own: boolean, box: Element | null, shade: Element | null, pose: (t: number) => Pose): void => {
+    film(box, over, (t) => ((p) => ({ transform: boxAt(p), opacity: p.there }))(pose(t)), own);
+    film(shade, over, (t) => ((p) => ({ transform: shadeAt(p), opacity: 0.22 * p.there * Math.max(0.35, 1 - p.up / 160) }))(pose(t)), own);
+    if (!own) film(find(`data-chip="${b.uid}"`), over, (t) => ((p) => ({ transform: chipAt(p), opacity: p.there }))(pose(t)));
+  };
+  for (const b of now.who) carry(b, ms, false, find(`data-box="${b.uid}"`), find(`data-shade="${b.uid}"`), (t) => moves.body(b, t));
+
+  // Who goes home walks on while the next thing happens; a crate that fell breaks where it lies.
+  for (const b of was.who.filter((x) => now.who.every((y) => y.uid !== x.uid))) {
+    const goer = find(`data-goer="${b.uid}"`), box = goer?.querySelector("[data-box]"), shade = goer?.querySelector("[data-shade]");
+    if (goer == null || box == null || shade == null) continue;
+    const [body, under] = [box.cloneNode(true) as HTMLElement, shade.cloneNode(true) as HTMLElement];
+    air.append(under, body);
+    const home = ev.t === "go" ? goesHome(l, was, b, ev.uids.indexOf(b.uid), ev.last === true) : { ms, pose: (t: number) => moves.body(b, t) };
+    carry(b, home.ms, true, body, under, home.pose);
+    for (const el of [body, under]) for (const a of el.getAnimations()) a.onfinish = () => el.remove();
+    if (isThing(b)) for (let i = 0; i < 5; i++) {
+      const at = moves.body(b, w.land + 60), out = (i - 2) * 34;
+      fly({ width: "44px", height: "9px", borderRadius: "2px", background: i % 2 === 0 ? INK.ochre : INK.brass }, w.land + 620, (t) => ((u) => ({ transform: `translate(${at.x - 22 + out * (0.3 + u * 1.5)}px, ${at.y - 30 - 90 * 4 * u * (1 - u) * (0.6 + (i % 3) * 0.3) + 24 * u}px) rotate(${out * 6 * u}deg)`, opacity: t < w.land + 110 ? 0 : 1 - Math.max(0, u - 0.75) * 4 }))(Math.max(0, Math.min(1, (t - w.land - 110) / 510))));
+    }
+  }
+
+  if (ev.t === "slide") {
+    // The keys go down under him as he comes past them.
+    const from = was.who.find((x) => x.uid === ev.uid)?.place ?? 0, keys = [...root.querySelectorAll("[data-ivory]")];
+    const across = ev.off === undefined ? ev.far : ev.far - 0.4;
+    keys.forEach((key, i) => {
+      const gone = (((i + 0.5) / keys.length) * 9 - 0.5 - from) * ev.dir;
+      if (gone < 0 || gone > across + 0.4) return;
+      const t = (w.wind + (w.at - w.wind) * passes(Math.min(across, gone), across)) / rate;
+      const a = key.animate([{ transform: "none", fill: INK.ivory }, { transform: "translateY(5px)", fill: INK.ochre, offset: 0.2 }, { transform: "none", fill: INK.ivory }], { duration: 260 / Math.min(2, rate), delay: t });
+      running.push(a);
+    });
+    if (ev.off !== undefined) ((b) => b !== undefined && ((p) => dust(p.x, p.y, w.land, 34 + 7 * ev.far))(moves.body(b, ms)))(now.who.find((x) => x.uid === ev.uid) ?? was.who.find((x) => x.uid === ev.uid));
+  }
+  if (ev.t === "act" && ev.does === "tug") {
+    const b = now.who.find((x) => x.uid === ev.uid)!, e = b.side;
+    fly({ width: "100px", height: "6px", borderRadius: "3px", background: INK.brass, transformOrigin: "0 50%" }, ms, (t) => {
+      const p = moves.body(b, t), x = p.x + (e === 0 ? 30 : -30), y = p.y - 62, to = [l.x[e], yOf(l, moves.h(t)[e]) - THICK / 2] as const;
+      return { transform: `translate(${x}px, ${y}px) rotate(${(Math.atan2(to[1] - y, to[0] - x) * 180) / Math.PI}deg) scaleX(${Math.hypot(to[0] - x, to[1] - y) / 100})`, opacity: t > w.wind - 20 && t < ms - 90 ? 1 : 0, easing: "step-end" };
+    });
+  }
+  if (ev.t === "weigh") for (const e of ENDS) presses(e);
+  if (ev.t === "tip" && ev.sink === true) {
+    for (const e of ENDS) if (now.h[e] <= now.floor[e]) for (const [out, size] of [[0, 90], [60, 60], [-60, 60]] as const) dust(l.x[e] + out, l.floor - now.floor[e] * l.u, w.at, size);
+    const shake = (t: number): string => ((u) => (u <= 0 || u >= 1 ? "none" : `translate(${15 * Math.sin(u * Math.PI * 5) * (1 - u) ** 2}px, ${13 * Math.cos(u * Math.PI * 4) * (1 - u) ** 2}px)`))((t - w.at) / 420);
+    film(root.parentElement, ms, (t) => ({ transform: shake(t) }));
+    // Every key of it goes down at once, and they come up one after another, from the end that struck.
+    const keys = [...root.querySelectorAll("[data-ivory]")], low = now.h[0] <= now.floor[0];
+    keys.forEach((key, i) => running.push(key.animate([{ transform: "translateY(7px)", fill: INK.ochre }, { transform: "translateY(7px)", fill: INK.ochre, offset: 0.5 }, { transform: "none", fill: INK.ivory }], { duration: (260 + 16 * (low ? i : keys.length - i)) / rate, delay: w.at / rate })));
+  }
+
+  /** Our wound: each red square jumps from the row onto the end and drives it down a rung, and the top rung of the ladder breaks off. */
+  function presses(e: End): void {
+    if (ev?.t !== "weigh") return;
+    const n = Math.min(PRESS.most, ev.short[e]);
+    for (let k = 0; k < n; k++) {
+      const hits = onFrame(PRESS.first + PRESS.each * k), leaves = hits - 320;
+      const at = ev.held[e] + k, x0 = e === 0 ? l.x[0] - 122 + at * 26 + 10 : l.x[1] + 122 - (ev.heavy[1] - at) * 26 + 16, y0 = l.floor + 25;
+      const x1 = l.x[e] + (e === 0 ? 1 : -1) * (24 + 6 * (k % 2));
+      film(find(`data-red="${e}-${k}"`), ms, (t) => ({ opacity: t < leaves ? 1 : 0, easing: "step-end" }));
+      fly({ width: "34px", height: "34px", boxSizing: "border-box", borderRadius: "5px", background: "var(--hot)", border: `3px solid ${INK.ivory}`, transformOrigin: "50% 100%" }, ms, (t) => {
+        const u = Math.max(0, Math.min(1, (t - leaves) / 320)), lid = yOf(l, moves.h(t)[e]) - THICK - 30 * k;
+        const flat = t < hits ? 0 : 0.5 * Math.max(0, 1 - (t - hits) / 150);
+        return { transform: `translate(${x0 + (x1 - x0) * u - 17}px, ${y0 + (lid - y0) * u ** 0.8 - 150 * 4 * u * (1 - u) - 34}px) scale(${0.6 + 0.4 * u + flat * 0.5}, ${0.6 + 0.4 * u - flat * 0.8}) rotate(${t < hits ? 180 * u : 0}deg)`, opacity: t < leaves ? 0 : 1 - Math.max(0, (t - ms + 170) / 170) };
+      });
+      const high = was.reach[e] - k;
+      if (high <= 0) continue;
+      const x = e === 0 ? l.x[0] - 120 : l.x[1] + 80, y = yOf(l, high) - 5, deep = l.floor - y - 8;
+      film(find(`data-rung="${e}-${high}"`), ms, (t) => ({ opacity: t < hits ? 0 : 1, easing: "step-end" }));
+      const wood = { height: "11px", borderRadius: "4px", background: "var(--hot)", border: `1px solid ${INK.lacquer}`, boxSizing: "border-box" };
+      fly({ ...wood, width: "40px" }, hits, (t) => ({ transform: `translate(${x}px, ${y + (t > hits - 220 ? 2.2 * Math.sin(t * 0.7) : 0)}px)` }));
+      for (const side of [-1, 1]) {
+        fly({ ...wood, width: "21px" }, hits + 820, (t) => ((u) => ({ transform: `translate(${x + (side < 0 ? 0 : 20) + side * 46 * u}px, ${y - 70 * u * (1 - u) * 2 + deep * u ** 2.2}px) rotate(${side * (24 + 330 * u)}deg) scale(1.15)`, opacity: t < hits ? 0 : 1 - Math.max(0, u - 0.88) * 8 }))(Math.max(0, Math.min(1, (t - hits) / 760))));
+        for (let i = 0; i < 4; i++) fly({ width: "13px", height: "4px", background: i % 2 === 0 ? INK.ivory : "var(--hot)" }, hits + 420, (t) => ((u) => ({ transform: `translate(${x + 20 + side * (18 + 30 * i) * u}px, ${y + (i - 2.4) * 34 * u + 110 * u * u}px) rotate(${side * 400 * u + i * 40}deg)`, opacity: t < hits ? 0 : 1 - u * u }))(Math.max(0, Math.min(1, (t - hits) / 400))));
+      }
+    }
+  }
+}

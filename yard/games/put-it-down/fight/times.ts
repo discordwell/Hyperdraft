@@ -1,0 +1,67 @@
+// When things happen inside one moment of the fight: how long somebody draws back, when he hits, when it is over. The rules say each
+// moment's length by it (beam.ts `say`), the board moves by it (moves.ts) and the sounds fall by it (../client/sound.ts), so that a blow is
+// seen and heard at one time. All in ms at Normal; a faster setting makes all of it shorter and leaves nothing out.
+
+import type { Ev } from "./beam.ts";
+
+export type When = {
+  /** The draw-back is over and it begins. */
+  readonly wind: number;
+  /** The contact. */
+  readonly at: number;
+  /** For one who goes over the end: he is on the floor. Else the contact again. */
+  readonly land: number;
+  /** All of it. */
+  readonly ms: number;
+};
+
+/** Each slide after the first in a row comes quicker. */
+const quick = (chain: number): number => Math.max(0.58, 1 - 0.14 * chain);
+/** How far down the lid one is, 0 to 1, at a share of the slide: hardly at first, then faster and faster. */
+export const falls = (u: number): number => u ** 2.1;
+/** The share of the slide at which he passes the `i`th of `far` places. */
+export const passes = (i: number, far: number): number => (i / far) ** (1 / 2.1);
+/** A weight nobody holds presses one rung down at a time, and this is when the first and each next one does. */
+export const PRESS = { first: 420, each: 170, most: 6 } as const;
+/** How much later each of several goes home. */
+export const GO_EACH = 130;
+
+export function when(ev: Ev | null): When {
+  const plain = (wind: number, at: number, ms: number): When => ({ wind, at, land: at, ms });
+  if (ev === null) return plain(0, 0, 0);
+  switch (ev.t) {
+    case "slide": {
+      const q = quick(ev.chain);
+      const wind = Math.round(120 * q), at = wind + Math.round((ev.far === 0 ? 60 : 90 + 180 * Math.sqrt(ev.far)) * q);
+      const land = ev.off === undefined ? at : at + Math.round(330 * Math.max(0.75, q));
+      return { wind, at, land, ms: land + (ev.off !== undefined ? 260 : ev.hit !== undefined ? 210 + 12 * ev.far : 150) };
+    }
+    case "tip": {
+      if (ev.sink === true) return plain(110, 280, 2000);
+      const far = Math.max(Math.abs(ev.to[0] - ev.from[0]), Math.abs(ev.to[1] - ev.from[1]));
+      return far === 0 ? plain(40, 90, 160) : plain(70, 170 + 34 * far, 260 + 34 * far);
+    }
+    case "weigh": {
+      const most = Math.min(PRESS.most, Math.max(...ev.short));
+      return most === 0 ? plain(60, 140, 280) : plain(PRESS.first - 120, PRESS.first, PRESS.first + PRESS.each * (most - 1) + 760);
+    }
+    case "act":
+      switch (ev.does) {
+        case "on": return plain(110, 370, 520);
+        case "hang": return plain(100, 260, 560);
+        case "tug": return ev.far > 0 ? plain(460, 580, 900) : plain(80, 200, 520);
+        case "put": return plain(120, 380, 980);
+        case "settle": return plain(110, 210, 460);
+        case "walk": return ev.far === 0 ? plain(60, 120, 260) : plain(50, 50 + 150 * ev.far, 130 + 150 * ev.far);
+        case "run": return ev.far === 0 ? plain(60, 120, 260) : plain(90, 90 + 68 * ev.far, 210 + 68 * ev.far);
+        case "jump": return plain(140, 460, 700);
+        case "rise": return plain(100, 560, 680);
+        case "open": return plain(180, 420, 680);
+      }
+      break;
+    case "go": return ev.last === true ? plain(420, 420, 1900) : plain(160, 160, 620 + GO_EACH * (ev.uids.length - 1));
+    case "tell": return ev.music === true ? plain(60, 180, 620) : plain(60, 140, 480);
+    case "stay": return plain(0, 230, 360);
+  }
+  return plain(0, 0, 160);
+}
