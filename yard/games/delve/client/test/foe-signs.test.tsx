@@ -214,7 +214,7 @@ describe("the Shield-bearer on the page", () => {
 // 2026-12-23, as asked: "what lies there plainly stilled, and said before the press: which blocks each notch of this Work will cost her".
 describe("a notch of The King's on the page before Work", () => {
   it("dims the last block with its 0, stands a man on it faint, and says which card breaks the notch", () => {
-    const s = laid([{ key: "stowe" }], ["pick", "pick", null, "brace"], { len: 4, before: (es) => void Object.assign(es.enc.enemies[0]!, { hp: 301, maxHp: 400 }) }), brace = s.row.at(-1)!.uid;
+    const s = laid([{ key: "stowe" }], ["pick", "pick", null, "brace"], { len: 4, before: (es) => void Object.assign(es.enc.enemies[0]!, { hp: 201, maxHp: 300 }) }), brace = s.row.at(-1)!.uid;
     for (const box of ["desk", "phone"] as const) {
       const page = render(s, box);
       expect([...page.matchAll(/data-sign-dim="(\d+)"/g)].map((x) => Number(x[1])), box).toEqual([brace]);
@@ -277,7 +277,7 @@ describe("The King's staff on the page before Work", () => {
       const m = { obs: engine.observe(x), shown: null, view: engine.present(x) };
       return signsListed(signsAt(signsOn(signsOf(m)), at, uid), namesOn(m)).map((l) => l.line);
     };
-    expect(says(s, 1, null)).toEqual(["The King's blow comes up through block 2 at you for 19, past your walls and your Guard. Anything of yours that stands here holds it off you."]);
+    expect(says(s, 1, null)).toEqual(["The King's blow comes up through block 2 at you for 19, past your walls and your Guard. Anything of yours that stands here holds it off you.", "The King's staff cracks block 2. His next blow comes up through it, unless something stands there."]);
     expect(says(lay(s, wall, 1), 1, wall)).toContain("Drystone Wall holds The King's blow of 19 off you.");
     expect(says(lay(s, pick, 3), 3, pick)).toContain("The King's staff cracks block 4. His next blow comes up through it, unless something stands there.");
   });

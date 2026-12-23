@@ -103,8 +103,12 @@ export const KING = {
   // 1005. A little over a fifth more since, so that he lasts: on 105 decks of the test players on Hard he ends 34 in 100
   // of them where he ended 29, and 48 in 100 of the wins over him cost nothing where 56 did.
   hp: [980, 1230],
-  /** The parts his health bar is cut in: at each notch between two a Hall Miner steps in front of him (as asked, 2026-12-22). */
-  parts: 4,
+  /**
+   * The parts his health bar is cut in: at each notch between two a Hall Miner steps in front of him (as asked, 2026-12-22).
+   * Two notches where he had three (as asked, 2026-12-23): with a man on her course at each he ended 53 of the 103 who
+   * came to him, 21 of the 32 who came with walls.
+   */
+  parts: 3,
   /** The Guard his men give him at each notch, until his turn. */
   closes: [120, 300],
   /** One Hall Miner comes when none has empty arms, while fewer than this many stand, unless the kit holds the horn (story 7.4). */

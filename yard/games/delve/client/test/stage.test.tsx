@@ -203,7 +203,7 @@ describe("The King's fight", () => {
   // 2026-12-23, as asked: "seen on the stage a turn before it lands."
   it.each([["at her where nothing stands", [], KING_HEAVES], ["under a wall that holds it", [null, { stands: { kind: "wall", health: 60 } }], KING_HELD]] as const)("brings his blow up through the block, %s, and strikes for the rest of his move after it", (_, row, is) => {
     const f = foeFight([{ key: "stowe", move: "Blow" }], row, { hard: true, lit: true, len: 5, before: (_es, c) => void (Object.values(c.foes!)[0]!.at = 1) }), high: number[] = [];
-    const { seen } = played(lay(f), (stage) => void high.push(stage.shaken().get(1)?.up ?? 0));
+    const { seen } = played({ inner: f.s, row: [] }, (stage) => void high.push(stage.shaken().get(1)?.up ?? 0));
     expect(own(seen).slice(0, 2)).toEqual([is, KING_STRIKES]);
     const beats = seen.flatMap((c) => c.beats), strikes = beats.flatMap((b) => (b.beat === "attack" && b.who === foeFigure(f.foes[0]!) ? [b.hits] : []));
     expect([strikes, beats.filter((b) => b.beat === "hit" && b.who === HERO).length]).toEqual([[1], is === KING_HEAVES ? 2 : 1]);
@@ -229,7 +229,7 @@ describe("The King's fight", () => {
   // Regression (2026-12-22, seen in the film): a Miner fell onto him, his bar dropped past a notch, and his plate was gone for
   // half a second while the line made room for the one who stepped in.
   it("keeps his plate in sight as a Miner steps in front of him, and it goes with him", () => {
-    const f = foeFight([{ key: "hallminer", hp: 2 }, { key: "hallminer" }, { key: "stowe", full: 800, hp: 650 }], [null, null, null, null, "pick"], { lit: true, len: 5 }), king = foeFigure(f.foes[2]!);
+    const f = foeFight([{ key: "hallminer", hp: 2 }, { key: "hallminer" }, { key: "stowe", full: 800, hp: 600 }], [null, null, null, null, "pick"], { lit: true, len: 5 }), king = foeFigure(f.foes[2]!);
     let was: number | null = null, most = 0, all = 0;
     const { state } = played(lay(f), (stage, t) => {
       const { director } = stage.driver;
