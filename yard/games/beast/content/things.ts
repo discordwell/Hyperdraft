@@ -3,10 +3,10 @@
 // its `mech.cage` (types.ts `ThingData`). Its push is the simulation's: its weight times `WMUL` (0.6), rounded, about a
 // third of its nerve (2.1). Its moves are the simulation's hits, v0.5's less a fifth, in order, cycling.
 //
-// 2026-12-22: what each common thing asks of him is a rule of its own, in mechanics/cage/foes. The night guard's cut of the
-// bars was his second move's until then. The Grey Man counts (12.4): his data's `counts` is 1, and the cage writes the count, at each
-// turn's start, for every move of the turn before, a move a prize took included (LN249; types.ts `ThingData`). So no
-// move of his carries a count operation, which core's `hesitate` would skip with the move.
+// 2026-12-22: what each common thing asks of him is a rule of its own, in mechanics/cage/foes. The Grey Man counts
+// (12.4): his data's `counts` is 1, and the cage writes the count, at each turn's start, for every move of the turn
+// before, a move a prize took included (LN249; types.ts `ThingData`). So no move of his carries a count operation,
+// which core's `hesitate` would skip with the move.
 //
 // None of the eight hides by its own data: a room's hiders are its case's (content/fights.ts). None is the Doorman or
 // SCP-3125: those and their words (`open`, `forget`) are A4's. Round 1's pen numbers and the Counting Man's v0.5 ramp

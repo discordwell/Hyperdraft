@@ -1,7 +1,7 @@
 // What the player has done over all runs: how many, how many were won, and the wins in a row on each difficulty. A lost run
 // ends the row, and so does one given up for another.
 
-import type { Difficulty } from "../rules/types.ts";
+import type { Difficulty } from "../../../packages/run/src/types.ts";
 
 export type Row = { readonly now: number; readonly best: number };
 export type Profile = {

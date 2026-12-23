@@ -20,6 +20,7 @@ import { ORE_OFF_BREAK } from "../mechanics/course/foes/maren.ts";
 import { KING } from "../content/act3/index.ts";
 import { RISE } from "../content/statuses.ts";
 import { cardData } from "../mechanics/course/data.ts";
+import { BEHIND, behindWall, fromBehind } from "../mechanics/course/behind.ts";
 import { canDig } from "../mechanics/course/ops/dig.ts";
 import { tierPerTiers } from "../mechanics/course/ops/counts.ts";
 import { isPoolOp } from "../mechanics/course/ops/index.ts";
@@ -46,7 +47,7 @@ import { poolLine } from "./ops/index.tsx";
 import { REACH, THEN, WHO } from "./ops/line.tsx";
 import { statusGlyph } from "./ops/status.tsx";
 import type { Beside, BuiltLook, CourseTurn, CourseView, DelveObs, Fire, GlyphName, Idle, Laid, Material, Model, NoiseView, Outcome, Place, Scale, Spot, WallsHit } from "./shape.tsx";
-import { GUARD_LINE, HERO, KEY, foeFigure, toldFigure } from "./shape.tsx";
+import { GUARD_LINE, HERO, KEY, foeFigure, isBlow, toldFigure } from "./shape.tsx";
 import type { Counted, Struck } from "../mechanics/course/forecast.ts";
 import type { BossKey, BossSeen, CourseScene } from "./plan.ts";
 import { BELOW } from "./plan.ts";
@@ -894,7 +895,7 @@ export function sceneOf(m: Model, box: DesignBox): StageScene | null {
   });
   // Where each block of the course is, across the stage: Wren goes to the block her card lies on (plan.ts).
   const spots = Array.from({ length: course?.len ?? 0 }, (_, i) => cellAt(l.course, i)).map((r) => r.x + r.w / 2 - l.stage.x);
-  const scene: CourseScene = { rect: l.stage, backdrop: look.backdrop(place), figures: [...figures, ...waiting], acting: null, bandTop: l.bandTop, spots, row: cellAt(l.course, 0).y - l.stage.y, yard: course?.foes.some((f) => f.ask === "maren") === true, boss: bossSeen(m, box.form), below: [...belowOn(m)] };
+  const scene: CourseScene = { rect: l.stage, backdrop: look.backdrop(place), figures: [...figures, ...waiting], acting: null, bandTop: l.bandTop, spots, row: cellAt(l.course, 0).y - l.stage.y, yard: course?.foes.some((f) => f.ask === "maren") === true, boss: bossSeen(m, box.form), hole: course?.behind === undefined ? null : { boards: course.behind.boards }, below: [...belowOn(m)] };
   return scene;
 }
 
@@ -960,6 +961,8 @@ const OWN_MARK: Readonly<Record<string, GlyphName>> = { eats: "claim", fells: "j
 function partsOf(p: PartView): { readonly glyph: string; readonly n: number | null; readonly times: number; readonly line: string }[] | null {
   switch (p.part) {
     case "hit":
+      if (!isBlow(p)) return [];
+      if (p.flags?.includes(BEHIND) === true) return [{ glyph: "behind", n: p.perHit, times: p.hits, line: `${p.hits > 1 ? `Each time it hits you for ${p.perHit} more` : `It hits you for ${p.perHit} more`} from behind. Your walls do not stop that, your Guard does.` }];
       return [{ glyph: "hit", n: p.perHit, times: p.hits, line: p.hits > 1 ? `It hits you ${p.hits} times for ${p.perHit}.` : `It hits you for ${p.perHit}.` }, ...flagParts(p.flags ?? [], p.hits).map((x) => ({ ...x, times: 1 }))];
     case "block":
       return [{ glyph: "guard", n: p.amount, times: 1, line: p.to === "self" ? `It gains ${p.amount} Guard.` : `It gives ${p.amount} Guard to the foe beside it.` }];
@@ -987,6 +990,23 @@ function partsOf(p: PartView): { readonly glyph: string; readonly n: number | nu
     default:
       return null;
   }
+}
+
+/**
+ * A foe's move with each hit that comes from both sides as two: what comes from the front, then what comes from behind
+ * (course/behind.ts), so its plan shows two numbers whose sum is the blow.
+ */
+export function bothSides(i: IntentView | null, course: Pick<CourseView, "behind"> | null | undefined): IntentView | null {
+  const part = course?.behind?.part;
+  if (i === null || part === undefined) return i;
+  return {
+    ...i,
+    parts: i.parts.flatMap((p) => {
+      if (p.part !== "hit" || p.flags?.includes(BEHIND) !== true) return [p];
+      const rear = fromBehind(p.perHit, part), front = { ...p, perHit: p.perHit - rear, flags: p.flags.filter((f) => f !== BEHIND) };
+      return rear === 0 ? [front] : [front, { ...p, perHit: rear, flags: [BEHIND] }];
+    }),
+  };
 }
 
 /** A sentence as the text game's move words end it: a full stop where it has none. */
@@ -1260,7 +1280,7 @@ function reachLine(reach: Reach, unseen: boolean): string {
 
 /**
  * What a standing wall says of the foes standing whose moves pass it, or null with none, or while a card on the course
- * holds those moves to the walls: "But the Lamp-thief's Snatch reaches past it."
+ * holds those moves to the walls: "But the Lamp-thief's Snatch reaches past it." Then what of every blow comes from behind her.
  */
 export function pastWalls(o: DelveObs): string | null {
   const e = encounterOf(o.inner);
@@ -1268,7 +1288,9 @@ export function pastWalls(o: DelveObs): string | null {
   const g = playedGame(o.inner);
   const kinds = [...new Set(e.enemies.map((x) => x.enemy as string))];
   const names = kinds.flatMap((k) => reachNames(reachingMoves(o.inner, k), `the ${(g.content.enemies[k as keyof typeof g.content.enemies]?.name ?? k).replace(/^The /, "")}'s`));
-  return names.length === 0 ? null : `But ${listed(names)} ${names.length === 1 ? "reaches" : "reach"} past it.`;
+  const hole = courseOf(o)?.behind;
+  const said = [...(names.length === 0 ? [] : [`But ${listed(names)} ${names.length === 1 ? "reaches" : "reach"} past it.`]), ...(hole === undefined ? [] : [behindWall(hole)])];
+  return said.length === 0 ? null : said.join(" ");
 }
 
 /**
@@ -1291,11 +1313,11 @@ export type FigureHeld = { readonly figure: FigureId; readonly statuses: Readonl
 export function figuresOf(o: Observation): readonly FigureHeld[] {
   if (o.screen.view !== "encounter") return [];
   const held = (s: Statuses): Readonly<Record<string, number>> => Object.fromEntries(Object.entries(s as unknown as Readonly<Record<string, number>>).filter(([, n]) => n !== 0));
-  const e = o.screen;
+  const e = o.screen, course = e.mech?.[COURSE] as CourseView | undefined;
   return [
     { figure: HERO, statuses: held(e.statuses), intent: null },
     ...e.enemies.map((x) => {
-      const i = intentOf(x.intent, x.intentHidden === true, x.justIn, x.intentHidden === true ? nextOf(x.moves) : undefined);
+      const i = intentOf(bothSides(x.intent, course), x.intentHidden === true, x.justIn, x.intentHidden === true ? nextOf(x.moves) : undefined);
       return { figure: foeFigure(x.uid as unknown as number), statuses: held(x.statuses), intent: i === null ? null : { unread: i.unread, chips: i.chips.map((c) => ({ glyph: c.glyph, n: c.n, times: c.times })) } };
     }),
   ];
@@ -1636,7 +1658,7 @@ const GIVES_GUARD: ReadonlySet<CourseOp["op"]> = new Set<CourseOp["op"]>(["guard
 export type LaidCounts = Counted & { readonly times?: number; readonly gives?: number };
 
 /**
- * The hits a wall deals in the Work as laid, in words: under a Fold a wall hits for the health cards give it, and no word of
+ * The hits a wall deals in the Work as laid, in words: under a Fold a wall hits for a card laid to its right, and no word of
  * its own says so (a Turf Wall and a Gate Hurdle say their own hit, for their health). Empty for a wall that deals none, and for any other card. (The owner's fresh player,
  * 2026-12-22: under Raise the Fold a laid Drystone Wall's face showed a hit of 5 its words never spoke of.)
  */
@@ -1646,7 +1668,7 @@ export function wallHits(o: DelveObs, uid: number): string {
   const data = c === undefined ? null : cardData(playedGame(o.inner), c.card);
   if (data?.wall === undefined || dealt.length === 0) return "";
   const own = data.ops.some((op) => op.op === "strikeOff");
-  return ` In this Work it hits for ${dealt.map((d) => d.amount).join(" and ")}${own ? "" : ", for the health cards give it"}.`;
+  return ` In this Work it hits for ${dealt.map((d) => d.amount).join(" and ")}${own ? "" : ", for the card laid to its right"}.`;
 }
 
 /**
@@ -1840,7 +1862,7 @@ export function faceLine(data: CourseCardData | null, tier: number, width: numbe
     if (line !== "") parts.push(line);
   }
   if (rings !== "" && data.wall !== undefined) parts.push(rings);
-  if (data.digs !== undefined) parts.push(`${g("seam")}${data.digs * digAt(t, tier)}`);
+  if (data.digs !== undefined) parts.push(`${g("digs")}${data.digs * digAt(t, tier)}`);
   if (data.usedUp === true) parts.push(g("exhausted"));
   return sameHits(parts).flatMap((p) => p.split(THEN)).map(held).join(" ");
 }
@@ -2308,7 +2330,7 @@ export function scaleWords(name: string, s: Scale, size: number, bar = ""): Said
         : s.count === 0 ? "No other wall stands" : s.count === 1 ? "One other wall stands" : `${s.count} other walls stand`;
       if (!s.counts) return { title, line: "Two of these don't add up: only the larger counts, so this one is a plain wall that makes no noise." };
       const more = s.folds === undefined ? "" : s.folds === 1 ? " The other Fold gives its own on top." : " The other Folds give their own on top.";
-      return { title, line: `${stand}, so each card you lay next to a wall gives that wall ${s.gives * size} health${s.hitsNone === true ? "" : ", and the wall hits the front foe for it"}.${more}` };
+      return { title, line: `${stand}: each card you lay just left of a wall mends it ${s.gives * size}${s.hitsNone === true ? "" : `; just right, that wall hits for ${s.gives * size}`}.${more}` };
     }
     case "edgeTier": {
       const title = `${name}: ${plural(s.count, "edge", "edges")}`;

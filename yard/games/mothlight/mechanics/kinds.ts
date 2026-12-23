@@ -50,7 +50,7 @@ export type CountOf =
   /** The Bleeding of all foes; the Flame that came; 1 for a card drawn once a card had been played this turn; a Firefly's extra damage. */
   | "allBleeding" | "came" | "drew" | "brighter"
   /** Cards played that cost nothing this turn; cards played last turn; 1 for a Cocoon just played, for a Firefly just burned; the cards this play burned, Fireflies left out. */
-  | "free" | "lastPlays" | "cocoon" | "firefly" | "burntCards";
+  | "free" | "lastPlays" | "ended" | "cocoon" | "firefly" | "burntCards";
 
 /** Where an ambush's own Flame says it comes from. */
 export const AMBUSH = "Ambush";

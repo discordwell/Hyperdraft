@@ -10,6 +10,7 @@ import {
 } from "../../../packages/core/src/index.ts";
 import type { CardData, CountOf, Does, Happened, Need, Rule, Side } from "./kinds.ts";
 import { MARKS, WICK } from "./kinds.ts";
+import { giveFirefly, isFirefly, make } from "./made.ts";
 import { cardWords, lineWords } from "./words.ts";
 import { DECK_KINDS, completes, kindsIn } from "../content/deck-kinds.ts";
 import { deckWorth, leftStanding, relicInDeck, thrown, turnsLeft, unarmed } from "./worth.ts";
@@ -88,6 +89,8 @@ type Play = {
   twins: boolean;
   again: boolean;
   back: boolean;
+  /** The Black Candle lit it: it burns once it is done. */
+  burns: boolean;
   spent: number;
   /**
    * The energy its words had still to give as a foe last fell to it. A fight that is won stops the card there, so
@@ -124,6 +127,7 @@ export type Fight = {
   stayed: Record<string, number>;
   /** Cards played this turn, or since an upgraded Every Third Wave came into play. */
   plays: number;
+  /** 99 before the first turn has ended: neither few nor many. */
   lastPlays: number;
   /** Cards burned this turn. */
   ashes?: number;
@@ -147,7 +151,7 @@ export type Fight = {
   now: Event | null;
 };
 
-const noPlay = (): Play => ({ card: null, cost: 0, habits: 0, landed: false, third: false, twins: false, again: false, back: false, spent: 0, owed: 0, burnt: 0, flies: 0, out: 0, dropped: 0, dealt: {}, marked: [] });
+const noPlay = (): Play => ({ card: null, cost: 0, habits: 0, landed: false, third: false, twins: false, again: false, back: false, burns: false, spent: 0, owed: 0, burnt: 0, flies: 0, out: 0, dropped: 0, dealt: {}, marked: [] });
 const PLAYER: UnitRef = { unit: "player" };
 const SELF: EffectCtx = { source: { src: "module", id: WICK }, target: null, subject: null, paired: false };
 const own = (ev: Does, n = 1): Op => ({ op: "mech", id: WICK, ev, n });
@@ -266,13 +270,6 @@ const faceCost = (es: EncSim, uid: CardUid): number => {
   return def.type === "junk" ? 0 : (es.run.deck[uid]!.tier > 0 ? def.upgraded : def.base).cost;
 };
 
-function make(es: EncSim, name: "firefly" | "shadow", put: (uid: CardUid) => void): void {
-  const def = key(name);
-  const uid = createCard(es.run, def, 0, "encounter", gainPlace(es.state));
-  es.log.emit({ e: "cardGained", card: uid, def, tier: 0, lifetime: "encounter" });
-  put(uid);
-}
-
 function putOut(es: EncSim, s: Fight, n: number): void {
   const out = Math.min(n, s.lit);
   s.play.out = out;
@@ -303,7 +300,7 @@ const DOES: { readonly [K in Does]: (es: EncSim, s: Fight, n: number, ctx: Effec
   burnHand: (es, s) => burn(es, s, es.enc.piles.hand.map((h) => h.uid)),
   burnTop: (es, s, n) => burn(es, s, [...es.enc.piles.window, ...es.enc.piles.unseen].slice(0, n)),
   firefly(es, _s, n) {
-    for (let k = 0; k < n && es.enc.piles.hand.length < es.game.content.economy.handCap; k++) make(es, "firefly", (uid) => toHandOrDiscard(es, uid));
+    for (let k = 0; k < n; k++) giveFirefly(es);
   },
   brighter: (_es, s, n) => void (s.brighter += n),
   shadow(es, _s, n) {
@@ -358,11 +355,12 @@ function again(es: EncSim, s: Fight, ctx: EffectCtx): void {
   // What spends all but 1 has nothing left to spend a second time, so the candle waits for a card that has.
   // A Power doubled held for the whole fight, and two of them settled it by turn 2 (a guest, 2026-12-23).
   const power = ctx.source.src === "card" && defOf(es.game, es.run, ctx.source.card).type === "habit";
-  const candle = p.landed && p.spent === 0 && !power && !s.candled && holds(es, "candle"), free = p.third || candle;
+  const candle = p.landed && p.spent === 0 && !power && !p.third && !s.candled && holds(es, "candle"), free = p.third || candle;
   if (ctx.source.src !== "card" || p.again || !(free || p.twins)) return;
   // Twin Stars waits for a card that would not happen twice without it.
   if (!free) s.twice -= 1;
-  if (candle) s.candled = true;
+  // The candle burns what it lights: taken by three guests of three wherever it stood, it settled most of their late fights, and one card fewer a turn cost most on the first hand in the dark (2026-12-23).
+  if (candle) s.candled = p.burns = true;
   const { card } = ctx.source;
   const def = defOf(es.game, es.run, card);
   Object.assign(p, { again: true, marked: [], dealt: {}, burnt: 0, flies: 0, out: 0, dropped: 0 });
@@ -379,7 +377,6 @@ function copyPower(es: EncSim, card: CardUid): void {
   es.log.emit({ e: "cardMoved", card: uid, from: "deck", to: "habits", index: es.enc.piles.habits.push(uid) - 1 });
 }
 
-const isFirefly = (es: EncSim, card: CardUid): boolean => es.run.deck[card]?.card === key("firefly");
 
 const COUNTS: { readonly [K in CountOf]: (es: EncSim, s: Fight, ctx: EffectCtx) => number } = {
   spark: (es) => (countsAsOne(es) ? 1 : 0),
@@ -414,6 +411,7 @@ const COUNTS: { readonly [K in CountOf]: (es: EncSim, s: Fight, ctx: EffectCtx) 
   brighter: (_es, s) => s.brighter,
   free: (_es, s) => s.free,
   lastPlays: (_es, s) => s.lastPlays,
+  ended: (_es, s) => s.ended ?? 1,
   cocoon: (es, s) => (s.now?.card !== undefined && es.run.deck[s.now.card]?.card === key("fold") ? 1 : 0),
 };
 /** The Block the foes would leave you if your turn ended now. */
@@ -625,7 +623,7 @@ const mechanic: Mechanic<Fight & Json, Lantern> = {
   },
   playedTo: (es, s, card) => {
     if (defOf(es.game, es.run, card).type === "habit") return null;
-    if (holds(es, "boats") || everyCardBurns(es.game)) return "exhausted";
+    if (s.play.burns || holds(es, "boats") || everyCardBurns(es.game)) return "exhausted";
     return s.play.back ? "hand" : null;
   },
   hitBonus: (es, _s, foe, source) => {

@@ -1,6 +1,6 @@
 // `yard new`: the folder it writes is a game of its own name that plays, and a name that cannot be used is refused.
 
-import { existsSync, mkdirSync, readFileSync, readdirSync, realpathSync, symlinkSync, writeFileSync } from "node:fs";
+import { existsSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
 import { describe, expect, it } from "vitest";
@@ -11,18 +11,9 @@ import { checkFrames } from "../../packages/shell/gfx/frames.ts";
 import { typeErrors } from "../../packages/shell/node/type-errors.ts";
 import type { Engine, GameShape } from "../../packages/shell/src/engine.ts";
 import type { Intent } from "../../packages/shell/src/game.ts";
-import { testDir } from "../../packages/tmp/src/test.ts";
 import { refusal, titleOf, writeGame } from "../cmd/new.ts";
 import { worldOf } from "../run/own.ts";
-import { YARD } from "./git.ts";
-
-/** A yard with no games in it, whose every other part is this one's. */
-function emptyYard(): string {
-  const yard = join(realpathSync(testDir("yard-new-")), "yard");
-  mkdirSync(join(yard, "games"), { recursive: true });
-  for (const l of ["package.json", "packages", "harness", "node_modules", "tsconfig.base.json"]) symlinkSync(join(YARD, l), join(yard, l));
-  return yard;
-}
+import { emptyYard } from "./empty-yard.ts";
 
 const LAMPS = { id: "relit-lamps", title: "The Lamps", sentence: `a keeper sails out to relight the "last" lamps` };
 

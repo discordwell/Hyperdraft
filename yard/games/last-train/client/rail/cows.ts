@@ -9,6 +9,7 @@
 // the air, her legs going, for as long as that takes. A frame that is not moving draws every cow where she stands.
 
 import { Container, Geometry, GlProgram, Mesh, Shader, UniformGroup } from "pixi.js";
+import { again } from "../../../../packages/shell/src/art/again.ts";
 import type { ArtTable, FigureId } from "../../../../packages/shell/src/game.ts";
 import { loadPose } from "../../../../packages/shell/src/stage/actors.ts";
 import type { CowSheet } from "./cow-cuts.ts";
@@ -252,6 +253,7 @@ export class Cows {
   private heading: { readonly who: FigureId; readonly at: number } | null = null;
   private sheet: CowSheet | null = null;
   private gone = false;
+  private askNoMore = (): void => {};
   private readonly behind: Drove;
   private readonly above: Drove;
   private made = 0;
@@ -261,9 +263,16 @@ export class Cows {
     const sheet = (): CowSheet | null => this.sheet;
     this.behind = new Drove(40, sheet);
     this.above = new Drove(48, sheet);
-    this.ready = loadPose(art, "herd", "idle").then((p) => {
-      if (p !== null && !this.gone) this.sheet = cowSheet(p.texture.source.resource as HTMLCanvasElement);
-    });
+    this.ready = this.paint(art);
+  }
+
+  /** The herd's painting, asked for again where the line refused it. */
+  private async paint(art: ArtTable): Promise<void> {
+    const p = await loadPose(art, "herd", "idle");
+    if (this.gone) return;
+    if (p !== null) return void (this.sheet = cowSheet(p.texture.source.resource as HTMLCanvasElement));
+    const url = art.figure("herd", "idle");
+    if (url !== null) this.askNoMore = again(url, () => void this.paint(art));
   }
 
   /** Who is aboard now. `now`: each stands where she should, with no leap (a page opened on a fight, motion off). */
@@ -516,6 +525,7 @@ export class Cows {
 
   destroy(): void {
     this.gone = true;
+    this.askNoMore();
     this.clear();
     this.behind.destroy();
     this.above.destroy();
