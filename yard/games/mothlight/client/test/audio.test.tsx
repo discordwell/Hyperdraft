@@ -21,6 +21,7 @@ import { SCORES } from "../audio/tune.ts";
 import { GOING, voiceOf } from "../audio/voices.ts";
 import { cardKey } from "../../content/cards.ts";
 import { game } from "../../content/index.ts";
+import { fight as table, withEnergy } from "../../test/table.ts";
 import type { Rise, Trait } from "../../mechanics/foes.ts";
 import client from "../index.tsx";
 
@@ -293,7 +294,8 @@ describe("what is laid behind another sound", () => {
   // the two that `wick.catch` has in it, and of three eels that one slow frame brought two were heard, the shell playing a
   // sound once in 40 ms.
   it("keeps its distance at Fast, where no sound plays quicker", async () => {
-    const lit = steps.find((s) => s.heard.filter((h) => h.sound === "note.high" && (h.after ?? 0) >= 290).length > 1)!;
+    // A fight won on 1 energy, the lantern lit before it: the wick catches, and there is a note for each light.
+    const last = withEnergy(table(["beam", "fold", "fold", "fold"], { room: "1_steps", hp: 1, lit: 2 }), 2), lit = act(last, engine.legal(engine.observe(last)).find((l) => l.key.startsWith("play:1:"))!.key)!;
     const figure = (sound: string): boolean => sound === "wick.catch" || sound === "note.high";
     expect((await apart(lit, "fast", figure)).slice(0, 3)).toEqual([0, 290, 405]);
     const voices = (s: Step) => s.heard.filter((h) => h.sound.startsWith("voice.") && h.gain === -2);

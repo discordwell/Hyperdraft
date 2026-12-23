@@ -6,6 +6,7 @@ import { describe, expect, it } from "vitest";
 import type { CardFace } from "../src/game.ts";
 import type { Asks, Settable } from "../src/ui/card/Card.tsx";
 import { Card, levelOf, shareFace, standsTall } from "../src/ui/card/Card.tsx";
+import { wordsOf } from "../src/ui/card/faces.ts";
 import { render, testStore } from "./helpers.ts";
 
 const face: CardFace = { uid: 1, title: "Beam", first: "Hit 9", text: "every foe.\nDraw a card.", kind: "attack", rarity: "common", art: null, glyph: null, cost: 1, upgraded: false };
@@ -50,6 +51,13 @@ describe("the last line of a face of words", () => {
     const window = (html: string) => /<div class="card-window"[^>]*style="([^"]*)"/.exec(html)![1]!.replace(/ /g, "");
     expect(window(render(testStore().store, createElement(Card, { face, w: 152, h: 212, windowMost: 0 })))).toMatch(/height:0.*border:0/);
     expect(window(drawn(face))).not.toContain("border:0");
+  });
+});
+
+describe("what a card says, held", () => {
+  it("is all of it as one text, and the game's own whole words where its face draws a part of them apart", () => {
+    expect(wordsOf(face)).toBe("Hit 9 every foe.\nDraw a card.");
+    expect(wordsOf({ text: "Gain 3 Block.", said: "+4. Gain 3 Block." })).toBe("+4. Gain 3 Block.");
   });
 });
 

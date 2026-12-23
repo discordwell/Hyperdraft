@@ -11,7 +11,7 @@ import { FIGURE_LEAST } from "../../../../packages/shell/gfx/page-reads.ts";
 import { game } from "../../content/index.ts";
 import { cardData, cardWidth } from "../../mechanics/course/data.ts";
 import { courseTuning } from "../../mechanics/course/tuning.ts";
-import { cardText, faceWords, tierName } from "../../mechanics/course/words.ts";
+import { cardText, faceWords, levelName } from "../../mechanics/course/words.ts";
 import { TIER_NAMES } from "../../mechanics/types.ts";
 import { HERO } from "../shape.tsx";
 import { hitRoom, tallOf } from "../table.tsx";
@@ -61,7 +61,7 @@ const LONGEST = (() => {
       if (t === null) continue;
       const data = cardData(played, c.id);
       const dug = data !== null && (data.wall?.healthPer?.count === "oreDug" || data.ops.some((op) => op.op === "hitPer" && (op.count === "oreDug" || op.count === "oreBeyond"))) ? " So far you have dug 999 ore beyond the seam's own in this fight." : "";
-      const text = `This Work raises it to ${tierName(top)}. ${t}${dug}`;
+      const text = `This Work raises it to ${levelName(top)}. ${t}${dug}`;
       if (text.length > worst.text.length) worst = { name: c.name, text };
     }
   return worst;
