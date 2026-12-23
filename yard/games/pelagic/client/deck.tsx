@@ -32,6 +32,9 @@ const listed = (names: readonly string[], last = "and"): string => (names.length
 export const DECK_WORDS = {
   home: "Staying home",
   down: "Going down",
+  /** Looked back at from the page a run ends on. */
+  stayed: "Stayed home",
+  went: "Went down",
   cards: (n: number) => (n === 1 ? "1 card" : `${n} cards`),
   /** The act's least and how many are over it. */
   needs: (act: number, least: number, spare: number) => `Act ${act} needs ${least}: ${spare <= 0 ? "none" : spare} to spare`,
