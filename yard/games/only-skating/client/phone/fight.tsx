@@ -52,11 +52,11 @@ import { HandStamp } from "../line.tsx";
 import type { FightLayout, Shape, SkateObs } from "../shape.tsx";
 import { DROP, VALUE, ZONE, mechOf, pageObs } from "../shape.tsx";
 import type { HandCard } from "../table.tsx";
-import { encounterOf, faceOf, foePlate, heroPlate, inPlayRect, intentOf, laidFoes, nameInSight, nameNeeds, overFallen, placeIn, presentedHand, standing } from "../table.tsx";
+import { encounterOf, faceOf, foePlate, heroPlate, inPlayRect, intentOf, laidFoes, layoutFor, nameInSight, nameNeeds, overFallen, presentedHand, standing } from "../table.tsx";
 import { LETTER } from "../closer.tsx";
 import { PhoneBar } from "./bar.tsx";
 import { PhoneLine } from "./line.tsx";
-import { BAND_PAD, CARD_W_LEAST, END_W, PILE, RING, RING_ROOM, STICKER_H, WHEEL, phoneCard, phoneHandRow, phoneLayoutOf } from "./table.ts";
+import { BAND_PAD, CARD_W_LEAST, END_W, PILE, RING, RING_ROOM, STICKER_H, WHEEL, phoneCard, phoneHandRow } from "./table.ts";
 
 type Props = ViewProps<Shape>;
 
@@ -74,7 +74,7 @@ const NEXT_IN_X = 200;
 export function phoneLayoutFor(m: Props["model"], box: Props["box"]): FightLayout | null {
   const enc = laidFoes(m);
   if (pageObs(m) === null || enc === null) return null;
-  return phoneLayoutOf(box, enc.enemies.map((e) => ({ uid: e.uid as number, enemy: e.enemy as string })), placeIn(enc));
+  return layoutFor(box, enc);
 }
 
 /**

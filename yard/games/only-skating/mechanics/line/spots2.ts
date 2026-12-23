@@ -9,6 +9,7 @@ import type { Kind, Landing, LineState, SpotPay } from "../types.ts";
 import { KINDS, emptyBar } from "../types.ts";
 import { cardLineOf, symbolsAt } from "./data.ts";
 import { lastTrick } from "./effects.ts";
+import { comesTo } from "./grows.ts";
 import { landingOf } from "./landing.ts";
 import { grabber } from "./ride.ts";
 import { KIND_WORD, numberWord } from "./say.ts";
@@ -36,6 +37,9 @@ export function rising(s: LineState): number {
   return best;
 }
 const FLOATER = 4;
+
+/** The Crater's links: that many up, and nothing reaches her. */
+const LINKS = 3;
 
 /** The kind all the line's tricks are of, two or more of them, or null. */
 function oneKind(s: LineState): Kind | null {
@@ -169,8 +173,8 @@ export const SPOTS2: Readonly<Record<string, SpotRow>> = {
     at: (at) => (reader(at) === null ? 0 : 1 - Math.min(1, at.now.n / pages(at))),
   },
   "a2-bowl": {
-    says: "Ride before you land: one ride, a card comes Fixed; two, a part.",
-    rule: "Your first landing here pays for the rides before it, each with a line up. One: a card you are offered after the fight is already Fixed. Two: a part. Three or more: both. None: nothing.",
+    says: "Each ride before you land: hits reach you a third less, and more prize.",
+    rule: "Each ride with a line up, before your first landing here, lifts you a link: while you are up there each hit on you is a third less, two links two thirds, and at three nothing reaches you. Your first landing pays for the links. One: a card you are offered after the fight is already Fixed. Two: a part. Three: both. None: nothing.",
     name: "Down from the top",
     thing: "chains",
     pays: [{ pays: "fixed" }, { pays: "part" }],
@@ -183,7 +187,11 @@ export const SPOTS2: Readonly<Record<string, SpotRow>> = {
     ended: ({ now }, end) => {
       if (end.t === "land") now.state = "gone";
     },
-    at: ({ s }) => Math.min(1, s.ridden / 3),
+    attack: ({ es, s }, uid, as) => {
+      const him = enemyByUid(es, uid as EnemyUid);
+      return him === null || s.ridden === 0 ? null : { ...as, amount: as.amount - Math.round((comesTo(es, him, as.amount) * Math.min(LINKS, s.ridden)) / LINKS) };
+    },
+    at: ({ s }) => Math.min(1, s.ridden / LINKS),
     note: ({ s }) => (s.ridden === 0 ? null : `${numberWord(s.ridden)} up`),
     worth: ({ s }) => (s.ridden === 0 ? 0 : s.ridden === 1 ? 0.2 : 0.8),
   },
@@ -358,7 +366,7 @@ export const SPOTS2: Readonly<Record<string, SpotRow>> = {
       const far = end.t === "land" ? goesFar(end.landing) : 0;
       return far >= from && far <= to ? { n: far, says: "Over the gap: nobody else comes." } : null;
     },
-    chalked: gap,
+    chalked: ({ es }) => gap(isHard(es)),
     note: (at) => {
       const far = farNow(at);
       return far === 0 ? null : far > gap(isHard(at.es))[1] ? `${far} now: too far` : `${far} now`;

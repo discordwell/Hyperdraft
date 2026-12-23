@@ -51,9 +51,10 @@ describe("a room's hardest blows", () => {
   it("fall in different turns, and a Greedygut ties his bib on in front of her before he bites", () => {
     expect(turns(spotFight("a2-larder"), 6)).toEqual([["Grab", "Grab"], ["Take a Bite", "Bib Up"], ["Bib Up", "Take a Bite"], ["Grab", "Bib Up"], ["Take a Bite", "Grab"], ["Bib Up", "Take a Bite"]]);
     expect(turns(spotFight("a2-gravy"), 3)).toEqual([["Grab", "Pass It On"], ["Bib Up", "Lash Out"], ["Take a Bite", "Pass It On"]]);
+    expect(turns(spotFight("a2-trench"), 3).map((x) => x[0])).toEqual(["Grab", "Bib Up", "Take a Bite"]);
   });
   it("don't leave the turns before them free: who steps in swings as he comes, and the sign says it from the first turn", () => {
-    for (const [key, swing] of [["a2-gravy", 13], ["a2-larder", 13]] as const) expect(viewOf(spotFight(key)).nextSwing, key).toBe(swing);
+    for (const [key, swing] of [["a2-gravy", 13], ["a2-larder", 13], ["a2-bowl", 13], ["a2-trench", 22]] as const) expect(viewOf(spotFight(key)).nextSwing, key).toBe(swing);
   });
 });
 
@@ -261,6 +262,19 @@ describe("The Crater", () => {
       const after = endTurn(game, s, `land:${first(s)}`).state;
       expect(trickNow(after)!.state).toBe(pays === undefined ? "gone" : "done");
       expect(grants(after).map((g) => g.grant)).toEqual(pays ?? []);
+    }
+  });
+  it("lifts her a link with each ride, and with each a third less of every hit reaches her, a Bailiff's too", () => {
+    const hits = (s: GameState) => forecastTurn(read(game, edit(game, s, (es) => void (es.enc.player.block = 0))), { payload: "ride" }).hits;
+    const plain = (s: GameState) => hits(edit(game, s, (es) => void (lineIn(game, es.state).spot.trick!.state = "gone")));
+    for (const from of [S, unhurt(withGrip(spotFight("a2-bowl", { debt: owing }), 9))]) {
+      let s = from;
+      for (const up of [1, 2, 3]) {
+        s = lineFor(s, 20);
+        // Each hit is rounded by itself.
+        expect(Math.abs(hits(s) - (plain(s) * (3 - up)) / 3), `${up} up`).toBeLessThanOrEqual(2);
+        s = ride(s);
+      }
     }
   });
 });

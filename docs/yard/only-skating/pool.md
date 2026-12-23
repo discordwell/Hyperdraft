@@ -289,7 +289,7 @@ A part that only does something beside something else you have is not offered to
 | **Pit Pass** | uncommon | When a foe hits you, it takes 4. When they close in, every foe takes four times the hit. | dealt anywhere | The ride's clock runs for them too, and much faster. Until then whoever hits her pays for it. |  |
 | **Swellbow** | common | Gain 20 Block when you wipe out, and on the turn after you are first hurt in a fight. | dealt anywhere | Falling on purpose is a wall, and the first hit of a fight is answered by one. | `wipeOut` |
 | **No Skating Sign** | common | You are only offered the kind you hold most of, and cards of no kind. | Old No's own | Every page is about what you already do most. |  |
-| **Heavy Wheels** | common | Your tricks have 4 more points, or 15 more if their printed cost is 2 or more. | the run list | Every trick lands a little harder; fewer, bigger ones much harder: the 540, the Madonna, the Laser Flip. |  |
+| **Heavy Wheels** | common | Your tricks have 2 more points, or 15 more if their printed cost is 2 or more. | the run list | Every trick lands a little harder; fewer, bigger ones much harder: the 540, the Madonna, the Laser Flip. |  |
 | **Kicker** | common | What carries on past a foe you fell is multiplied by 3. | dealt anywhere | Aim at the smallest first. |  |
 
 ### Landing 4
@@ -298,7 +298,7 @@ A part that only does something beside something else you have is not offered to
 |---|---|---|---|---|---|
 | **Loose Trucks** | boss | 1 more energy every turn. Each fight starts with a wipe-out. | any boss | An energy for 4 health a fight, unless falling is the plan. | `wipe` |
 | **Twin Tail** | boss | Your tricks that cost 0 happen twice. | any boss | A deck of free tricks, and the plain ones too with Razor Tail and Locals Only. |  |
-| **Sawdust** | common | When you lose a symbol from the bar, +8 to the line. When you land, your next line starts with 3 points for each symbol on the bar. | dealt anywhere, from Act 2 on | Decay pays. A landing with a full bar starts the next line. | `shed` |
+| **Sawdust** | common | When you lose a symbol from the bar, +8 to the line. When you land, your next line starts with 2 points for each symbol on the bar. | dealt anywhere, from Act 2 on | Decay pays. A landing with a full bar starts the next line. | `shed` |
 | **Pro Model** | rare | Each fight starts with all your Styles in play. | dealt anywhere, from Act 2 on | Every Style she drafts is in play from the first turn, and none of them is ever a dead draw. |  |
 | **Crossed Ledger** | rare | Bailiffs you owe hit the other foes, not you, while any stand. Those on your side hit twice as hard. | dealt anywhere, while a debt is owed | Owe more, on purpose. Pay, and he hits twice as hard for her. |  |
 | **Worn-In Deck** | rare | On your first shuffle each turn, put two spins, two grinds, two hand tricks and two flips on the bar. | the run list, for a deck of 15 or fewer | A deck small enough to go round starts every bar full. | `shuffle` |

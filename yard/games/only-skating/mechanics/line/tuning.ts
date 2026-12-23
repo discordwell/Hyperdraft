@@ -78,7 +78,7 @@ export const LINE_TUNING: LineTuning = {
     pitTimes: 4,
     localsPoints: 5,
     razorOff: 1,
-    heavyLight: 4,
+    heavyLight: 2,
     heavyPoints: 15,
     heavyCost: 2,
     kicker: 3,
