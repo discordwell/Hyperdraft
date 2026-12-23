@@ -112,28 +112,31 @@ export function UndoControl(props: { readonly rect: Rect; readonly phone: boolea
     zIndex: 13,
   };
   const word = phone ? 13 : 16;
-  const small: CSSProperties = { fontSize: 11, maxWidth: props.rect.w - 8, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", textTransform: "none", letterSpacing: 0 };
+  // A name longer than the button is wide takes the word's place beside its arrow, on two lines.
+  const long = !phone && face !== null && face.who.length > 13;
+  const small: CSSProperties = { fontSize: phone ? 11 : 16, maxWidth: props.rect.w - 8, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", textTransform: "none", letterSpacing: 0 };
   return (
     <button type="button" {...tip} className="display" data-control="undo" data-kept={kept ?? undefined} disabled={depth === 0} aria-label={kept === null ? "Undo" : `Can't undo: ${KEPT_WORDS[kept].short}`} onClick={() => store.send({ kind: "undo" })} style={style}>
       {kept === null ? (
         <>
-          <span data-words="undo" style={{ fontSize: word, display: "inline-flex", alignItems: "center", gap: phone ? 3 : 6 }}>
-            <Arrow size={phone ? 14 : 18} />
-            UNDO
-          </span>
+          {!long && (
+            <span data-words="undo" style={{ fontSize: word, display: "inline-flex", alignItems: "center", gap: phone ? 3 : 6 }}>
+              <Arrow size={phone ? 14 : 18} />
+              UNDO
+            </span>
+          )}
           {/* What a press takes back, by its card's or its fish's own name (the owner's page, 2026-12-21); its tooltip says it whole. */}
           {face !== null && (
-            <span data-words="undo-name" data-did={face.did ?? undefined} style={{ display: "inline-flex", alignItems: "center", justifyContent: "center", gap: phone ? 3 : 2, maxWidth: props.rect.w - (phone ? 6 : 3) }}>
-              {/* One line on a desk: "Swimming Cucumber" on two lay on the button's edge (the player of 2026-12-22). A name
-                  longer than the button, "The One That Hasn't Eaten", takes two of its small lines and stays inside. */}
-              <span style={{ fontSize: phone || face.who.length > 14 ? 11 : 12, lineHeight: 1.05, textAlign: "center", textTransform: "none", letterSpacing: 0, whiteSpace: phone || face.who.length > 18 ? "normal" : "nowrap" }}>{face.who}</span>
-              {face.did !== null && <Glyph name={face.did} size={phone || face.who.length > 14 ? 12 : 14} style={{ flex: "none" }} />}
+            <span data-words="undo-name" data-did={face.did ?? undefined} style={{ display: "inline-flex", alignItems: "center", justifyContent: "center", gap: phone ? 3 : 4, maxWidth: props.rect.w - (phone ? 6 : 3) }}>
+              {long && <Arrow size={16} />}
+              <span style={{ fontSize: phone ? 11 : 16, lineHeight: 1.05, textAlign: "center", textWrap: "balance", textTransform: "none", letterSpacing: 0, whiteSpace: phone || long ? "normal" : "nowrap" }}>{face.who}</span>
+              {face.did !== null && <Glyph name={face.did} size={phone ? 12 : 16} style={{ flex: "none" }} />}
             </span>
           )}
         </>
       ) : (
         <>
-          <span data-words="undo" style={{ fontSize: phone ? 11 : 12, letterSpacing: phone ? 0 : undefined, whiteSpace: "nowrap" }}>
+          <span data-words="undo" style={{ fontSize: phone ? 11 : 16, letterSpacing: phone ? 0 : undefined, whiteSpace: "nowrap" }}>
             CAN'T UNDO
           </span>
           <span data-words="undo-kept" style={small}>

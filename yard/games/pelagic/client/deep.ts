@@ -8,6 +8,7 @@ export { WaterStage, huntLearned, huntReady } from "./board/stage.tsx";
 export { Fight, fightKeys } from "./fight.tsx";
 export { cardWindowsLeft, drawing } from "./flat.tsx";
 export { picturesIn } from "../skin/alive.ts";
+export { bank } from "../skin/shore.ts";
 export { HER, HIGH, herAlive, slopeAlive, wideFor } from "../skin/slope.ts";
 export { frame as storyFrame } from "../skin/story/frame.ts";
 export { stopPictures } from "../skin/map/stops.ts";

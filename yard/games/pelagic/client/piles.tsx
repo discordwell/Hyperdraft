@@ -9,6 +9,7 @@ import { Card } from "../../../packages/shell/src/ui/card/Card.tsx";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { faceOf } from "./cards.tsx";
 import { DECK_WORDS, Ground, Sources, behind, deckLayout, inOrder, useDeckCss } from "./deck.tsx";
+import { readable } from "./letters.ts";
 import type { PgObs, Shape } from "./shape.tsx";
 import { THING, pageObs } from "./shape.tsx";
 
@@ -76,7 +77,7 @@ function Lying(props: { readonly c: CardView; readonly w: number; readonly h: nu
   return (
     <span data-deck-card={c.uid} style={{ width: w, touchAction: phone ? "pan-x" : undefined }}>
       <UiButton tip={tip} label={c.name} onClick={() => undefined}>
-        <Card face={faceOf(c, c.uid as number)} w={w} h={h} zone={props.zone} tips={!phone} kindWord={false} brief={phone ? true : "cut"} />
+        <Card face={faceOf(c, c.uid as number)} w={w} h={h} zone={props.zone} tips={!phone} kindWord={false} brief={phone ? true : "cut"} {...readable(phone, w)} />
       </UiButton>
     </span>
   );

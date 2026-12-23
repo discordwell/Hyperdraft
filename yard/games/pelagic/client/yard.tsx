@@ -13,7 +13,7 @@ import { useLater } from "../../../packages/shell/src/app/later.ts";
 import { ActionButton } from "../../../packages/shell/src/ui/Button.tsx";
 import { Card } from "../../../packages/shell/src/ui/card/Card.tsx";
 import { betterThan, faceOf, upgradesOf } from "./cards.tsx";
-import { StaysHome, inOrder } from "./deck.tsx";
+import { DECK_WORDS, StaysHome, inOrder } from "./deck.tsx";
 import { DEEP } from "./later.tsx";
 import { paceOf } from "./offered.tsx";
 import type { Model, PgFace, Shape } from "./shape.tsx";
@@ -30,6 +30,23 @@ export const learners = (cards: readonly StepCard[]): readonly Learner[] =>
     const up = upgradesOf(faceOf(c.face, c.uid))?.[0];
     return up === undefined ? [] : [{ was: c.face as CardView, up, k: c.key }];
   });
+
+/** One kind of card on the stones, by the one of it that is practised, and how many of it there are. */
+type Kind = Learner & { readonly n: number };
+/**
+ * One of each kind, and how many of it there are: three Rockfish are one stone (2026-12-23). One that differs from its like
+ * (a Greenland Shark grown for the run) is a kind of its own. Of its kind the one that goes down: what is practised at home
+ * goes down with nobody.
+ */
+export function kindsOf(all: readonly Learner[], home: (uid: number) => boolean): readonly Kind[] {
+  const kinds = new Map<string, Kind>();
+  for (const x of [...all].sort((a, b) => Number(home(a.was.uid)) - Number(home(b.was.uid)))) {
+    const kind = JSON.stringify(faceOf(x.was, 0));
+    const has = kinds.get(kind);
+    kinds.set(kind, has === undefined ? { ...x, n: 1 } : { ...has, n: has.n + 1 });
+  }
+  return [...kinds.values()].sort((a, b) => inOrder(a.was, b.was));
+}
 
 /** A card's face is laid out at this share of the size it is drawn at, so that its words are larger than the shell's largest. */
 const DRAWN = 1.25;
@@ -125,17 +142,19 @@ type YardPage = {
 
 export function YardPage(props: YardPage) {
   const { m, box, send, region, zone, title, under, foot, behind, met } = props;
-  const all = [...props.all].sort((a, b) => inOrder(a.was, b.was));
-  const act = pageObs(m)!.run.act;
+  const o = pageObs(m)!;
+  const home = new Set((o.deck?.cards ?? []).flatMap((c) => (c.home ? [c.uid] : [])));
+  const all = kindsOf(props.all, (uid) => home.has(uid));
+  const act = o.run.act;
   const pairs = useRef<HTMLDivElement>(null);
   const [at, slid] = useState(0);
   const page = { m, box, send, region, ...(behind === undefined ? {} : { behind }), ...(met === undefined ? {} : { met }) };
   if (box.form !== "phone") {
-    const l = stopLayout(box, pageObs(m), foot !== null);
+    const l = stopLayout(box, o, foot !== null);
     const room = { w: l.body.w - 2 * (l.pad + l.side), h: l.body.h - 2 * l.pad - l.head - l.gap - under };
     return <StopPage {...page} head={title} foot={foot}>{all.length > 0 && <Stones all={all} zone={zone} act={act} room={room} settings={m.shell.settings} />}</StopPage>;
   }
-  const l = stopLayout(box, pageObs(m), true);
+  const l = stopLayout(box, o, true);
   return (
     <StopPage {...page} head={null} foot={<><Strip all={all} at={at} to={(i) => void pairs.current?.scrollTo({ left: i * pairs.current.clientWidth, behavior: "smooth" })} />{foot}</>}>
       <Slides all={all} zone={zone} act={act} room={{ w: l.body.w - 2 * l.pad, h: l.body.h - 2 * l.pad }} title={title} pairs={pairs} slid={slid} />
@@ -143,7 +162,7 @@ export function YardPage(props: YardPage) {
   );
 }
 
-type Lies = { readonly all: readonly Learner[]; readonly zone: string; readonly act: number; /** The room for them. */ readonly room: Size };
+type Lies = { readonly all: readonly Kind[]; readonly zone: string; readonly act: number; /** The room for them. */ readonly room: Size };
 
 function Stones({ all, zone, act, room, settings }: Lies & { readonly settings: Pick<Settings, "motion" | "speed"> }) {
   const [shown, show] = useState<number | null>(null);
@@ -191,7 +210,7 @@ function Stones({ all, zone, act, room, settings }: Lies & { readonly settings: 
             >
               <ActionButton actionKey={x.k} tip={null}>
                 <span data-lifts="" style={{ height: lay.figure }}><Figure card={x.was.card} w={Math.min(lay.every - 14, 118)} h={lay.figure} /></span>
-                <span className="yard-name">{x.was.name}</span>
+                <span className="yard-name">{DECK_WORDS.kind(x.was.name, x.n)}</span>
               </ActionButton>
             </span>
           );
@@ -226,16 +245,16 @@ function Slides({ all, zone, act, room, title, pairs, slid }: Lies & { readonly 
 
 /** One of the gang at a phone's foot. */
 const STRIP = { every: 94, figure: 32, high: 54 } as const;
-function Strip(props: { readonly all: readonly Learner[]; readonly at: number; readonly to: (i: number) => void }) {
+function Strip(props: { readonly all: readonly Kind[]; readonly at: number; readonly to: (i: number) => void }) {
   const strip = useRef<HTMLDivElement>(null);
   // `scrollTo` gives a promise in some browsers, which is no clean-up.
   useEffect(() => void strip.current?.scrollTo({ left: (props.at + 0.5) * STRIP.every - strip.current.clientWidth / 2, behavior: "smooth" }), [props.at]);
   return (
     <div ref={strip} data-yard="still" style={{ flex: "1 1 0", minWidth: 0, display: "flex", overflowX: "auto", scrollbarWidth: "none", height: STRIP.high }}>
       {props.all.map((x, i) => (
-        <button key={x.was.uid} type="button" aria-label={x.was.name} data-learner={x.was.uid} {...(i === props.at ? { "data-up": "" } : {})} onClick={() => props.to(i)} style={{ flex: `0 0 ${STRIP.every}px`, padding: 0, border: "none", background: "none", color: "var(--paper)", textTransform: "none", minHeight: STRIP.high, minWidth: 0 }}>
+        <button key={x.was.uid} type="button" aria-label={DECK_WORDS.kind(x.was.name, x.n)} data-learner={x.was.uid} {...(i === props.at ? { "data-up": "" } : {})} onClick={() => props.to(i)} style={{ flex: `0 0 ${STRIP.every}px`, padding: 0, border: "none", background: "none", color: "var(--paper)", textTransform: "none", minHeight: STRIP.high, minWidth: 0 }}>
           <span style={{ display: "block", height: STRIP.figure, paddingTop: 3, scale: i === props.at ? "1.12" : undefined }}><Figure card={x.was.card} w={STRIP.every - 26} h={STRIP.figure - 3} /></span>
-          <span className="yard-name" style={{ fontSize: 12, marginTop: 5, whiteSpace: "nowrap", letterSpacing: 0 }}>{x.was.name}</span>
+          <span className="yard-name" style={{ fontSize: 12, marginTop: 5, whiteSpace: "nowrap", letterSpacing: 0 }}>{DECK_WORDS.kind(x.was.name, x.n)}</span>
         </button>
       ))}
     </div>

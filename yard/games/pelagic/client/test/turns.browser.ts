@@ -71,7 +71,10 @@ waited.forEach((ms, i) => {
   if (ms === null) fault(walk[i], "never took its press");
   else if (ms > Number(o.most)) fault(walk[i], `took its press after ${ms} ms`);
 });
+// As long as the last turn takes, which a busy machine draws out: only what stays is left.
 await page.waitForTimeout(2500);
+await page.waitForFunction(() => document.documentElement.dataset["turnFrom"] === undefined && document.querySelectorAll("[data-scene], [data-slope]").length === 0, null, { timeout: 12_000 }).catch(() => undefined);
+await page.waitForTimeout(300);
 const left = await page.evaluate(() => ({
   hunt: document.querySelector('[data-region="stage"] canvas') !== null,
   scenes: document.querySelectorAll("[data-scene], [data-slope]").length,

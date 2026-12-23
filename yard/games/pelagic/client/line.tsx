@@ -1,8 +1,9 @@
 // The sounding line: what stands round every page of a run on a desk (the lead's frame, 2026-12-23, in place of the strip on
-// top that five other games have too). A line hangs into the water down the page's left side. On it, from its top: the snail
-// and the seahorse that open the settings and the rules, the net with her catch, her keepsakes in the order she found them,
-// each on a knot of its own, and at its end a lead that hangs as deep as she is, the metres under it; pressed, it opens the
-// map. At its foot stand her cards, but in a hunt, where her piles are (fight.tsx). A phone has the shell's strip (bar.tsx).
+// top that five other games have too). A line hangs into the water down the page's left side. On it, from its top: the net
+// with her catch, the largest number of the line, for it is what one looks for (the lead, 2026-12-23: 24 px or so, and the
+// metres 18 or more), the snail and the seahorse that open the settings and the rules, her keepsakes in the order she found
+// them, each on a knot of its own, and at its end a lead that hangs as deep as she is, the metres under it; pressed, it opens
+// the map. At its foot stand her cards, but in a hunt, where her piles are (fight.tsx). A phone has the shell's strip (bar.tsx).
 //
 // Everything that was pressed or read on the strip is here under the same labels and marks. What moves is each picture
 // inside its place, by the compositor alone, and never the place: it is pressed where it stands.
@@ -46,8 +47,10 @@ export function depthNow(run: Pick<Observation["run"], "act" | "map">): { readon
 
 // ---- where each thing hangs --------------------------------------------------------------------------------------------------
 
-/** From the top: the snail, the seahorse, the net, and under it the first keepsake; what the lead takes with its metres; a keepsake's picture. */
-const AT = { snail: 6, horse: 48, net: 96, first: 172, deeds: 20, lead: 62, foot: 10, picture: 36 } as const;
+/** From the top: the net, the snail, the seahorse, and under it the first keepsake; what deeds under the net push down; what the lead takes with its metres; a keepsake's picture. */
+const AT = { net: 0, snail: 82, horse: 120, first: 176, deeds: 18, lead: 64, foot: 10, picture: 36 } as const;
+/** How large the numbers on it are, in px. */
+const SIZE = { catch: 26, long: 21, metres: 18 } as const;
 /** From one keepsake to the next: as they hang with room, and as close as they come before the lead is held down by them. */
 const EVERY = { most: 50, least: 27 } as const;
 
@@ -96,18 +99,18 @@ function Pressed(props: { readonly control: string; readonly label: string; read
   );
 }
 
-/** Her catch, in its net: what is in it is a fish for so much, and the number stands before it on every page. */
+/** Her catch, in its net: what is in it is a fish for so much, and the number stands on a plate tied under it, as her health does under her. */
 function Net(props: { readonly n: number }) {
   const say = SAY.catch(props.n);
   const tip = useTip(say.tip);
   const long = props.n > 999;
   return (
-    <span {...tip} role="img" aria-label={say.label} data-tied="" style={{ position: "absolute", left: 0, top: AT.net, width: LINE_W, height: 70, pointerEvents: "auto" }}>
+    <span {...tip} role="img" aria-label={say.label} data-tied="" style={{ position: "absolute", left: 0, top: AT.net, width: LINE_W, height: 82, pointerEvents: "auto" }}>
       <span data-net="" style={{ display: "block" }}><Sways html={netArt(props.n)} i={1} far={3} /></span>
       {/* The fish that stands by every price. What swims to the net and out of it is a copy of it (homing.tsx). */}
-      <span style={{ position: "absolute", left: 0, width: LINE_W, top: 47, display: "flex", gap: 2, alignItems: "center", justifyContent: "center" }}>
-        <span aria-hidden="true" style={{ flex: "none", lineHeight: 0, filter: "drop-shadow(0 0 1px var(--ink)) drop-shadow(0 0 1.5px var(--ink))" }}><Glyph name="catch" size={long ? 13 : 16} /></span>
-        <span className="line-number" data-value-of={VALUE.gold} style={{ display: "inline-block", fontSize: long ? 16 : 19 }}>{props.n}</span>
+      <span style={{ position: "absolute", left: 1, minWidth: LINE_W - 2, height: 33, top: 48, boxSizing: "border-box", display: "flex", gap: 3, alignItems: "center", justifyContent: "center", padding: "0 6px 0 4px", background: "var(--ink)", border: "2px solid var(--line)", borderRadius: 11 }}>
+        <span aria-hidden="true" style={{ flex: "none", lineHeight: 0 }}><Glyph name="catch" size={long ? 15 : 19} /></span>
+        <span data-value-of={VALUE.gold} style={{ display: "inline-block", lineHeight: 1, fontWeight: 800, fontVariantNumeric: "tabular-nums", fontSize: long ? SIZE.long : SIZE.catch }}>{props.n}</span>
       </span>
     </span>
   );
@@ -183,6 +186,7 @@ export function Line(props: { readonly o: Observation; readonly now: Observation
   const { metres, share } = depthNow(o.run);
   // Her cards stand under the lead at its deepest.
   const at = hung(relics.length + things.length, props.foot ?? box.size.h - 62, share, deeds.length > 0);
+  const down = deeds.length > 0 ? AT.deeds : 0;
   const { end, line } = useLetDown(at.lead, share, level === "off" || frozen);
   // Each page has a line of its own, and it sways on from where the last one was.
   const whole = useRef<HTMLDivElement>(null);
@@ -196,21 +200,23 @@ export function Line(props: { readonly o: Observation; readonly now: Observation
   return (
     <div ref={whole} data-region="run-bar" data-line={level === "off" || frozen ? "" : "alive"} className="display" style={{ position: "absolute", left: 0, top: 0, width: LINE_W, height: box.size.h, zIndex: 5, pointerEvents: "none", textTransform: "none", color: "var(--paper)" }}>
       <style>{CSS}</style>
+      {/* What is said of one thing on it stands beside the line and not over the others. */}
+      <span aria-hidden="true" data-tip-clear="" style={{ position: "absolute", left: 0, top: 0, width: LINE_W, height: at.lead + AT.lead }} />
       {/* The water is darker where it hangs, so that it reads before anything a page has there. */}
       <span aria-hidden="true" style={{ position: "absolute", left: 0, top: 0, width: 96, height: props.foot ?? "100%", background: "linear-gradient(to right, color-mix(in srgb, var(--ink) 58%, transparent), color-mix(in srgb, var(--ink) 40%, transparent) 45%, transparent)" }} />
       <div ref={line} aria-hidden="true" style={{ position: "absolute", left: LINE_W / 2 - 6, top: 0, width: 12, height: at.lead + 3, overflow: "hidden" }}>
         <div dangerouslySetInnerHTML={picture(lineArt(box.size.h))} />
       </div>
-      <Pressed control="settings" label="Settings" tip={SETTINGS_TIP} at={{ left: 0, top: AT.snail, width: LINE_W, height: 41 }} onClick={() => store.send({ kind: "drawer", open: SETTINGS_DRAWER })}>
+      <Net n={now.run.gold} />
+      {deeds.length > 0 && <span style={{ position: "absolute", left: 0, right: 0, top: AT.net + 82, display: "flex", justifyContent: "center", pointerEvents: "auto", fontSize: 16 }} className="line-number"><Deeds deeds={deeds} /></span>}
+      <Pressed control="settings" label="Settings" tip={SETTINGS_TIP} at={{ left: 0, top: AT.snail + down, width: LINE_W, height: 38 }} onClick={() => store.send({ kind: "drawer", open: SETTINGS_DRAWER })}>
         <Sways html={snailArt} i={3} far={0} style={{ marginLeft: LINE_W / 2 - 22, width: 34 }} />
       </Pressed>
       {store.game.words.terms !== undefined && (
-        <Pressed control="rules" label="Rules" tip={RULES_TIP} at={{ left: 0, top: AT.horse, width: LINE_W, height: 47 }} onClick={() => openWiki()}>
+        <Pressed control="rules" label="Rules" tip={RULES_TIP} at={{ left: 0, top: AT.horse + down, width: LINE_W, height: 47 }} onClick={() => openWiki()}>
           <Sways html={seahorseArt} i={4} far={3} style={{ marginLeft: LINE_W / 2 - 4, width: 28 }} />
         </Pressed>
       )}
-      <Net n={now.run.gold} />
-      {deeds.length > 0 && <span style={{ position: "absolute", left: 0, right: 0, top: AT.net + 71, display: "flex", justifyContent: "center", pointerEvents: "auto", fontSize: 16 }} className="line-number"><Deeds deeds={deeds} /></span>}
       {relics.length > 0 && (
         <span data-region="relics">
           {relics.map((r, i) => (
@@ -225,7 +231,7 @@ export function Line(props: { readonly o: Observation; readonly now: Observation
       {knot(AT.net + 2)}
       <div ref={end} style={{ position: "absolute", left: 0, top: at.lead, width: LINE_W, height: AT.lead }}>
         {o.run.map === undefined ? <Depth name={name}>{lead}</Depth> : <Pressed control="map" label={SAY.map.label} tip={{ title: name, line: SAY.map.tip.line }} at={{ left: 0, top: 0, width: LINE_W, height: AT.lead }} onClick={() => send({ kind: "drawer", open: MAP_DRAWER })}>{lead}</Pressed>}
-        <span role="img" aria-label={`${name}, ${metres} metres`} style={{ position: "absolute", left: 0, right: 0, top: 44, textAlign: "center" }}><span className="line-number" style={{ fontSize: 16 }}>{metres} m</span></span>
+        <span role="img" aria-label={`${name}, ${metres} metres`} style={{ position: "absolute", left: 0, minWidth: LINE_W, top: 44, display: "flex", justifyContent: "center" }}><span className="line-number" style={{ fontSize: SIZE.metres }}>{metres} m</span></span>
       </div>
       {!hunt && (
         <span data-zone="deck" style={{ position: "absolute", left: 0, bottom: 4, width: LINE_W, height: 56 }}>

@@ -28,7 +28,8 @@
 //                      "never go to rest", "always skipCard", "last act:x event" or "any ..."; several with "; " between
 //   --draft HOW        who takes a card at a reward, in the player's place: random, random:P, none, first (the sim's own),
 //                      or trials: the player itself, that takes the card which does best in trial fights of its deck with
-//                      each card offered, or none (src/trial-draft.ts). --draft own: strongest by its own choice, whatever
+//                      each card offered, or none (src/trial-draft.ts), or deck: by trials too, and a deck that is chosen
+//                      from a collection made better by them between fights (src/deck-trials.ts). --draft own: strongest by its own choice, whatever
 //                      was measured
 //   --seeds POOL       dev or confirm; --from K starts K seeds in (default 0); --runs N (default 20)
 //   --acts             each row says, turn by turn, what there was to do, what was done and what the foes did, and every

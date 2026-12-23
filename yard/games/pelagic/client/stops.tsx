@@ -36,6 +36,7 @@ import { RunBar, barHeight, lostNow } from "./bar.tsx";
 import { faceOf } from "./cards.tsx";
 import { DRESS } from "./dress.tsx";
 import { LINE_W } from "./frame.ts";
+import { readable } from "./letters.ts";
 import { Lying } from "./lying.tsx";
 import { Pass } from "./pass.tsx";
 import { YardPage, learners } from "./yard.tsx";
@@ -44,6 +45,7 @@ import { SaidLine } from "./said.tsx";
 import type { Out } from "./reward.tsx";
 import type { GlyphName, Model, PgObs, Shape } from "./shape.tsx";
 import { ART, THING, pageObs, placeOf } from "./shape.tsx";
+import { footTaken } from "./stays.tsx";
 
 type Props = ViewProps<Shape>;
 
@@ -209,6 +211,9 @@ function underHer(piece: string, { w, h }: Rect): Point | undefined {
   return { x: x * k, y: Math.min(h - 30, h / 2 + (y + high * 0.6 - frame.h / 2) * k) };
 }
 
+/** On a phone the arrow to what lies below stands left of the sand and not under it. */
+const MORE_BY_SAND = "[data-scroll-more] { justify-content: flex-start !important; padding-left: 22px; }";
+
 /**
  * A stop's page: the bar, the act's water, the body that scrolls (its title, what the page offers), and the foot. A page
  * with a story to tell (`met`) shows its picture and keeps the body to the words' own place.
@@ -218,6 +223,8 @@ export function StopPage(props: { readonly m: Model; readonly box: DesignBox; re
   const o = pageObs(props.m);
   const l = stopLayout(props.box, o, props.foot !== null);
   const met = props.met;
+  // On a phone what the page holds can be scrolled out from behind the sand at its foot (stays.tsx).
+  const sand = props.box.form === "phone" ? Math.max(0, footTaken(props.m, props.box) - (props.box.size.h - l.body.y - l.body.h)) : 0;
   return (
     <>
       <Water m={props.m} o={o} box={props.box} top={barHeight(props.box, o)} behind={props.behind} />
@@ -230,17 +237,18 @@ export function StopPage(props: { readonly m: Model; readonly box: DesignBox; re
       )}
       <RunBar m={props.m} box={props.box} send={props.send} her={met === undefined || met.dim === true ? undefined : underHer(met.piece, met.picture)} />
       <div data-region={props.region} className="col" style={{ ...at(met?.words ?? l.body), gap: 0, ...(met?.over === true ? { justifyContent: "center" } : {}) }}>
-        <div ref={list} data-scroll={props.region} className={met?.over === true ? "plate col" : "col"} style={{ flex: met?.over === true ? "0 1 auto" : "1 1 auto", minHeight: 0, overflowX: "hidden", overflowY: "auto", overscrollBehavior: "contain", padding: l.pad, ...(met === undefined || met.dim === true ? { paddingInline: l.pad + l.side } : {}) }}>
+        <div ref={list} data-scroll={props.region} className={met?.over === true ? "plate col" : "col"} style={{ flex: met?.over === true ? "0 1 auto" : "1 1 auto", minHeight: 0, overflowX: "hidden", overflowY: "auto", overscrollBehavior: "contain", padding: l.pad, paddingBottom: l.pad + sand, ...(met === undefined || met.dim === true ? { paddingInline: l.pad + l.side } : {}) }}>
           {/* Centred where it is short, from its top where it scrolls. */}
           <div className="col" style={{ marginBlock: "auto", alignItems: "center", gap: l.gap, width: "100%" }}>
             {props.head}
             {props.children}
           </div>
         </div>
+        {sand > 0 && <style>{MORE_BY_SAND}</style>}
         <ScrollMore list={list} name={props.region} />
       </div>
       {l.foot !== null && (
-        <div data-region="foot" className="row" style={{ ...at(l.foot), alignItems: "center", justifyContent: props.box.form === "phone" ? "center" : "flex-end", gap: l.gap, padding: `0 ${l.pad}px`, flexWrap: "nowrap" }}>
+        <div data-region="foot" className="row" style={{ ...at(l.foot), ...(props.box.form === "phone" ? { zIndex: 5 } : {}), alignItems: "center", justifyContent: props.box.form === "phone" ? "center" : "flex-end", gap: l.gap, padding: `0 ${l.pad}px`, flexWrap: "nowrap" }}>
           {props.foot}
         </div>
       )}
@@ -399,7 +407,7 @@ function OfferedCard(props: { readonly c: Offer; readonly zone: string; readonly
     <span className="col" data-offered="" {...(c.short === true ? { "data-short": "", ...whyNot(c.lacks) } : {})} {...props.out} style={{ alignItems: "center", gap: 4, ...props.out?.style }}>
       <ActionButton actionKey={c.key} tip={c.tip === null ? undefined : tip} style={{ padding: 0, border: "none", background: "transparent", minHeight: 0, minWidth: 0, textTransform: "none" }}>
         {/* No kind word: the head says the kind (cards.tsx); a word on the face too was the template's double. */}
-        <Card face={faceOf(c.face, c.uid)} w={props.size.w} h={props.size.h} zone={props.zone} tips={tips} kindWord={false} />
+        <Card face={faceOf(c.face, c.uid)} w={props.size.w} h={props.size.h} zone={props.zone} tips={tips} kindWord={false} {...readable(!tips, props.size.w)} />
       </ActionButton>
       {c.under}
     </span>

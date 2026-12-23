@@ -197,7 +197,7 @@ function Practise(props: Props) {
   const s = o.screen;
   const finish = keyWhere(m.legal, (a) => a.t === "finishStudy");
   const drawn = new Set<string>(finish === null ? [] : [finish]);
-  const pairs = s.upgrades.flatMap((up) => {
+  const each = s.upgrades.flatMap((up) => {
     const was = o.run.deck.find((c) => c.uid === up.uid);
     if (was === undefined) return [];
     const key = keyWhere(m.legal, (a) => a.t === "upgrade" && a.card === up.uid);
@@ -212,5 +212,5 @@ function Practise(props: Props) {
     </Foot>
   );
   const title = <Title word={STOP_WORDS.practise} thing={THING.term(TERM.practised)} box={props.box}><span>{STOP_WORDS.practiseLeft(s.left)}</span></Title>;
-  return <YardPage m={m} box={props.box} send={props.send} region="study" zone="study" all={pairs} title={title} under={26} foot={foot} behind={{ art: ART.stop(denArt(o)) }} />;
+  return <YardPage m={m} box={props.box} send={props.send} region="study" zone="study" all={each} title={title} under={26} foot={foot} behind={{ art: ART.stop(denArt(o)) }} />;
 }

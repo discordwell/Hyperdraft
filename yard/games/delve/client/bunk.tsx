@@ -410,7 +410,7 @@ export function Rest(props: Props) {
             </div>
             {layer.map !== undefined && (
               <div style={{ ...ON_SLAB, padding: `${RUN_SLAB}px ${RUN_SLAB * 2}px`, ...comes(1) }}>
-                <WaysOn map={layer.map} open={stops} heads={o.heads} />
+                <WaysOn map={layer.map} place={placeOfAct(o.inner.run.act)} open={stops} heads={o.heads} />
               </div>
             )}
           </div>

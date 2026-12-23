@@ -15,8 +15,10 @@ export const bed: Readonly<Record<Act,{ readonly heap: string, readonly lit: str
   sparks: { heap: '#5d4d6a', lit: '#a796a6', hollow: '#2e2439' },
   bottom: { heap: '#a392a9', lit: '#e3dbe4', hollow: '#5d5068' },
 }
+/** The same as a hunt's own water colours it (waters.ts); null: it has none. */
+export const bedIn = (act: Act, own: Water | null): (typeof bed)[Act] => ({ heap: inWater(own,bed[act].heap), lit: inWater(own,bed[act].lit), hollow: inWater(own,bed[act].hollow) })
 
-const { round, sin } = Math
+const { min, round, sin } = Math
 const fine = (v: number) => round(v*10)/10
 type Rand = () => number
 
@@ -138,4 +140,27 @@ export function shore(act: Act, w: number, h: number, water: Water | null, k = 1
   const art = inked(act,() => lands[act](sequence(act === 'blue' ? 219 : act === 'sparks' ? 88 : 417),w,h,k))
   const lit = water === null ? art : art.replace(/#[0-9a-f]{6}/g, ink => inWater(water,ink))
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h+LIP}" viewBox="0 ${-LIP} ${w} ${h+LIP}" stroke-linejoin="round" aria-hidden="true" style="display:block;overflow:visible">${lit}</svg>`
+}
+
+/** The same ground where it is dry and light, from its top to its foot: words in ink are read on it. */
+const loose: Readonly<Record<Act,readonly [top: string, foot: string]>> = { blue: ['#e6dca8','#bfb37b'], sparks: ['#c8b9ca','#ab9aad'], bottom: ['#e9e2ea','#bfb1c4'] }
+/** How far a bank's ends slope, for one 100 px high. */
+const SLOPE = 78
+
+/**
+ * A bank of it `w` wide and `h` high, lying at the foot of a page (client/bank.tsx): both ends run out into the page's foot,
+ * or with `open` it comes in over the page's left edge.
+ */
+export function bank(act: Act, w: number, h: number, open: boolean): string {
+  const r = sequence(act === 'blue' ? 31 : act === 'sparks' ? 47 : 59), k = min(1,h/100), run = SLOPE*k
+  const from = open ? 0 : run, crest = act === 'sparks' ? ledges(r,w-from-run,2,8*k,110*k) : swell(r,w-from-run,2,9*k,170*k)
+  // The crest as it wanders between the two ends, set where the left one is up.
+  const edge = `M${open ? -20 : -6} ${h}` + (open ? 'V6' : `C${fine(run*.4)} ${h} ${fine(run*.36)} 7 ${fine(run)} 6`) + crest.replace(/^M\S+ [\d.-]+/,'').replace(/([LC ]|^)(-?[\d.]+) (-?[\d.]+)/g,(_,c: string,x: string,y: string) => `${c}${fine(Number(x)+from)} ${y}`)
+  const land = `${edge}C${fine(w-run*.5)} 8 ${fine(w-run*.45)} ${h} ${w+6} ${h}V${h+20}H-20Z`
+  const [top,foot] = loose[act], b = bed[act]
+  const art = inked(act,() => gradient('bank-sands',[top,foot]) + path(land,'url(#bank-sands)',outline[act],2.6)
+    + `<clipPath id="bank-land"><path d="${land}"/></clipPath><g clip-path="url(#bank-land)">${ripples(r,w,h,b.heap,b.lit,round(w/70))}</g>`
+    + put(w-run*.74,h*.82,pebble(act === 'blue' ? '#6f8078' : act === 'sparks' ? '#6b5a7a' : '#8b7d96','#cfd3c6'),-12,.55*k)
+    + (act === 'sparks' ? put(w-run*.46,h*.86,cups('#a06f9d','#f0c6de'),4,.7*k) : act === 'bottom' ? put(w-run*.46,h*.88,scallop('#e9dde6','#b49bb4'),20,.6*k) : put(w-run*.46,h*.86,weed(r,3,190,['#3f7d5a','#6b8f3a','#2f6650']),0,.8*k)))
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="100%" height="100%" viewBox="0 0 ${w} ${h}" preserveAspectRatio="none" stroke-linejoin="round" aria-hidden="true" style="display:block;overflow:visible">${art}</svg>`
 }
