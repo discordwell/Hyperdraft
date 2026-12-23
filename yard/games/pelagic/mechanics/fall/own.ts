@@ -466,7 +466,7 @@ const WORDS: { readonly [W in OwnWord]: Word<Extract<OwnRule, { readonly word: W
   },
   bites: { bites: true },
   sword: {
-    later: () => "Then he slashes three times one turn and rams the next, each turn stronger.",
+    later: () => "Then he slashes three times or rams by turns, each turn stronger.",
     // One that looks at the sword and thinks of waiting has to know what the next one is.
     now: (at) => {
       // Without it he slashes with the stump on one turn and rams on the next, and each asks for other guards.
