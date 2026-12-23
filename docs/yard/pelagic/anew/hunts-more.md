@@ -166,7 +166,7 @@ The lancetfish has a mouth like a drawer of knives and watery muscles that tire 
 
 What a turn asks was seen by hand on Hard: to wake the Seal, or feed the floor one turn more; to stop feeding at 4 against the Oarfish, and let the big one guard; to spend sources in the ink while the Blackfish is strong; whom to make the biggest, a bait or the third meal that sends the Swallower away; and whether 10 damage is worth a Pram.
 
-**Mended on 23 December, after a player who had not seen the design played all eight by hand.** A Cracked Stone woke the Seal on turn 1 with its 1 damage, before she had done anything: now it sleeps through any hit under 3, and strikes for 2 or 3 more once it is awake, since it wakes later. The Cookiecutters were a plain hunt with a crowd in it: they have a rule now, and come two at a time on turns 3, 4 and 5. The Cold Squid, the act's dullest old hunt, has a rule too (its section is the last of this act). The Oarfish cost good players 20 health and ended runs: it strikes for 1 to 3 less and frenzies on turn 7, since a deck of few big bodies needs that long for nine hits. The Swallower's plate says that its floating away is a win. The Pram Bug's kin is a Pram, since a Barrel Shrimp is one of hers. By the searching bot on Hard, drafted decks and finished ones: Seal 4.6, Oarfish 4.4, Cookiecutters 6.8, Cold Squid 6.0 health.
+**Mended on 23 December, after a player who had not seen the design played all eight by hand.** A Cracked Stone woke the Seal on turn 1 with its 1 damage, before she had done anything: now it sleeps through any hit under 3, and strikes for 2 or 3 more once it is awake, since it wakes later. The Cookiecutters were a plain hunt with a crowd in it: they have a rule now, and come two at a time on turns 3, 4 and 5. The Cold Squid, the act's dullest old hunt, has a rule too (its section is the last of this act). The Oarfish cost good players 20 health and ended runs: one strike of each turn is 1 less, and it frenzies on turn 7, since a deck of few big bodies needs that long for nine hits. The Swallower's plate says that its floating away is a win. The Pram Bug's kin is a Pram, since a Barrel Shrimp is one of hers. By the searching bot on Hard, drafted decks and finished ones: Seal 6.1, Oarfish 4.0 (8.8 before), Cookiecutters 6.8, Cold Squid 6.0 health.
 
 ### Don't Wake It (`a2-seal`, plain)
 
@@ -191,8 +191,8 @@ A hooded seal can dive deeper than a kilometre, and on some dives it stops swimm
 The oarfish is the longest fish that has bones, a silver ribbon of up to eleven metres with a red crest, and many a sailor's sea serpent may have been one. Nearly every big one ever found had lost the end of its tail, and had lived on without it.
 
 - **Kin.** None.
-- **Turns.** grow(1) / light(5), light(3) / heavy(9), light(3) / light(6), light(3) / heavy(10), light(3) / light(6), light(4)
-- **Frenzy.** From turn 7: light(6), heavy(9); grows 1.
+- **Turns.** grow(1) / light(6), light(3) / heavy(10), light(4) / light(7), light(4) / heavy(11), light(4) / light(7), light(5)
+- **Frenzy.** From turn 7: light(7), heavy(10); grows 1.
 - **What it asks.** She counts strikers and not their strength: it takes nine hits, however big. Turn 5, it has 17: Sea Cucumber 6/8, Herring Ball 2/5 and Coelacanth 7/6 strike with 15 and take 10 (4, 2 and 4). So the food goes to the Ball, whose 2 can still become 4, and the Coelacanth, worth no more than a 4/4 on the attack, is the one to stand in front of the 11.
 - **Who shines.** Lifts Shoal, followers that strike two or three times, thorns and tricks: each is a hit of its own. The Big One's strike is worth 4, so it stands guard and shares its food out; a great heap of Sting is one hit a turn.
 - **What is seen.** A silver ribbon across the whole water, marked off in nine bands, and nine marks on its health bar. A hit breaks off one band at most, which drifts away still shining, however hard the blow.
