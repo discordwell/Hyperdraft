@@ -21,7 +21,7 @@ const COMPANY: Record<string, [string, string]> = {
   miner: ['Ender Dragon', 'stuff diamond'],
   raider: ['Ravager', 'Creeper'],
   compleated: ['Vorinclex, Voice of Hunger', 'Phyrexian Walker'],
-  horrors: ['The Old Watcher', 'Cave Dweller'],
+  horrors: ['Lost Soul', 'Cave Dweller'],
 };
 
 /** Behind the door: a morning in this world. */
