@@ -10,6 +10,7 @@ import type { BoardProps } from '../module';
 import { Arrow, CardBack, Controls, Hand, MoveButton, Painting, Pile, Place, Question, Skull, Stat, Thing, usePlay } from '../kit';
 import { Blows } from './Blows';
 import { Face } from './face';
+import { fit } from './fit';
 import { plain, type Dress } from './dress';
 import { Cost, Pip, frameOf, landColour, withSigns } from './mana';
 import { ranks } from './ranks';
@@ -213,22 +214,53 @@ function Stack() {
 
 // ------------------------------------------------------------------------------------------------ the hand and its questions
 
-/** Cards that can be used from a graveyard or from exile, or aimed at there: they come up when they matter. */
+/** Cards that can be used from a graveyard or from exile, or aimed at there: they come up when they matter. Those to be aimed at
+ *  lie at the side, theirs over yours as the piles do, all of them in view, and leave the middle to the fight they decide. */
 export function Buried() {
   const { board, table, asked, hold, card, game: { Face } } = usePlay<MagicBoard>();
   const lying = new Set([...board.you.graveyard, ...board.foe.graveyard, ...board.you.exile, ...board.foe.exile]);
   const free = new Set([...board.you.exile, ...board.foe.exile]);
   const own = table.moves.filter((m) => m.source !== null && !m.why_not && m.kind !== 'pass'); // letting something happen uses no card
   const used = [...new Set(own.map((m) => m.source!).filter((id) => lying.has(id)))];
+  const alike: string[][] = []; // cards of one name lie on one another
+  for (const id of used) {
+    const like = alike.find(([first]) => card(first)?.name === card(id)?.name && free.has(first) === free.has(id));
+    if (like) like.push(id); else alike.push([id]);
+  }
   const aimed = [...new Set(own.flatMap((m) => m.targets).filter((id) => lying.has(id) && !used.includes(id)))];
-  const open = hold !== null && aimed.some((id) => asked.spots.has(`thing:${id}`));
+  const spots = aimed.filter((id) => asked.spots.has(`thing:${id}`)), open = hold !== null && spots.length > 0;
+  const theirs = new Set([...board.foe.graveyard, ...board.foe.exile]), off = (id: string) => open && !spots.includes(id);
+  const groups = [aimed.filter((id) => theirs.has(id)), aimed.filter((id) => !theirs.has(id))];
+  const room = useRef<HTMLDivElement>(null), [size, setSize] = useState({ card: 0, across: 1 }), many = groups.map((ids) => ids.filter((id) => !off(id)).length).join();
+  useLayoutEffect(() => {
+    const box = room.current;
+    if (!box || !open) return;
+    const small = window.innerWidth < 700, laid = fit(many.split(',').map(Number).filter(Boolean), box.clientWidth - 16, box.clientHeight - 16, small ? { most: 92, least: 44, gap: 5, head: 20 } : { most: 132, least: 56, gap: 8, head: 27 });
+    setSize((was) => (was.card === laid.card && was.across === laid.across ? was : laid));
+  }, [open, many]);
   if (!used.length && !aimed.length) return null;
   return (
     <>
-      {used.length > 0 && <div className="mx-again" title={used.every((id) => free.has(id)) ? 'These lie apart, and you may play them' : 'From the graveyard'}>{used.map((id) => <Thing key={id} id={id} className="mx-again-card" data-free={free.has(id) ? '' : undefined}><Face id={id} card={card(id)} size="hand" /></Thing>)}</div>}
+      {used.length > 0 && (
+        <div className="mx-again" style={{ '--n': alike.length } as CSSProperties} title={used.every((id) => free.has(id)) ? 'These lie apart, and you may play them' : 'From the graveyard'}>
+          {alike.map((ids, i) => (
+            <div key={ids[0]} className="mx-again-kind" style={{ '--i': i } as CSSProperties}>
+              {ids.map((id) => <Thing key={id} id={id} className="mx-again-card" data-free={free.has(id) ? '' : undefined}><Face id={id} card={card(id)} size="hand" /></Thing>)}
+              {ids.length > 1 && <b className="mx-again-count">×{ids.length}</b>}
+            </div>
+          ))}
+        </div>
+      )}
       {aimed.length > 0 && (
-        <div className="mx-buried" data-open={open ? '' : undefined}>
-          {aimed.map((id) => <Thing key={id} id={id} className="mx-buried-card" data-off={open && !asked.spots.has(`thing:${id}`) ? '' : undefined}><Face id={id} card={card(id)} size="hand" /></Thing>)}
+        <div ref={room} className="mx-buried" data-open={open ? '' : undefined}>
+          <div className="mx-laid" style={{ '--card': `${size.card}px`, '--across': size.across } as CSSProperties}>
+            {groups.map((ids, i) => ids.length > 0 && (
+              <section key={i} data-off={ids.every(off) ? '' : undefined}>
+                <b>{i ? 'Yours' : 'Theirs'}</b>
+                {ids.map((id) => <Thing key={id} id={id} className="mx-buried-card" data-off={off(id) ? '' : undefined}><Face id={id} card={card(id)} size="hand" /></Thing>)}
+              </section>
+            ))}
+          </div>
         </div>
       )}
     </>
@@ -271,7 +303,7 @@ function asking(prompt: string, text = ''): string {
   return prompt.length < 5 || !said || said.length > 130 ? prompt : said[0].toUpperCase() + said.slice(1);
 }
 
-const TO: Readonly<Record<string, string>> = { top: 'Leave it on top', bottom: 'Put it on the bottom', grave: 'Into the graveyard' };
+const TO: Readonly<Record<string, string>> = { top: 'Keep it on top', bottom: 'Put it on the bottom', grave: 'Into the graveyard' };
 
 /** The top cards of the library, looked at: each with where it comes to lie, and the answers that begin with it under it. */
 function LookedAt({ moves }: { moves: Move[] }) {

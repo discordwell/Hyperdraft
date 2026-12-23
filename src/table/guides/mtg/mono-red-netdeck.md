@@ -38,4 +38,4 @@ Lightning Helix and Jeskai Revelation give life back, unless Sunspine Lynx stand
 
 ## What the matches showed
 
-It wins quickly or not: of 14 matches that were over by turn 10, counting both sides' turns, it won 13, of 12 that went to turn 20 it won 4. No one card decides it. Sunspine Lynx made the most difference (40 of 63 when cast, 29 of 55 without), Hexing Squelcher and the small burn a little, Nova Hellkite none: do not wait for it. Fear Golgari, whose creatures are as large and come as early. The control decks fear you.
+It wins quickly or not: of 22 matches that were over by turn 10, counting both sides' turns, it won 20, of 15 that went to turn 20 it won 4. No one card decides it, and Nova Hellkite did not (45 of 84 when cast, 34 of 54 without): do not wait for it. Fear Golgari, whose creatures are as large and come as early (5 of 15). The control decks fear you.

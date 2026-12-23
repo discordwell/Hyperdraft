@@ -11,7 +11,7 @@ Three or four lands with both colours and two answers that cost three or less. S
 ## Lines
 
 - Day of Judgment on turn four for two good creatures or three small ones. Before it, answer only what would kill you.
-- Seam Rip takes the best thing that costs two or less for one mana: a Sentinel costs three, a Cub two.
+- Seam Rip takes the best thing that costs two or less for one mana: an Ascension costs three, a Cub two.
 - Ugin exiles something when cast, even if he is countered.
 - Quantum Riddler for two mana (warp) on turn two or three draws a card, and comes back for five as a 4/6 that stops what small creatures you left alive.
 - Three Steps Ahead with five mana counters and draws two; with eight it does all three.
@@ -35,4 +35,4 @@ Life is all that counts: answer each creature the turn it comes, even one for on
 
 ## What the matches showed
 
-It never won before turn 13, and its wins came on turn 21 in the middle, counting both sides' turns: the first six are only about living. Marang River Regent decided most (39 of 63 when cast, 13 of 54 without), then Ugin (25 of 43). A Day of Judgment cast late, from behind, seldom saved the match (25 of 62): cast it before their second good creature strikes, not after. Dimir and Mono-Red are the hard opponents, and fifteen of its seventeen losses to Dimir were an empty library: leave Stock Up and Quantum Riddler in hand once twelve cards are left.
+It never won before turn 13, and its wins came on turn 21 in the middle, counting both sides' turns: the first six are only about living. Marang River Regent decided most (41 of 67 when cast, 12 of 60 without), then Ugin (24 of 42). A Day of Judgment cast late, from behind, seldom saved the match (25 of 61): cast it before their second good creature strikes, not after. Dimir, Landfall and Mono-Red are the hard opponents, and fifteen of its seventeen losses to Dimir were an empty library: leave Stock Up and Quantum Riddler in hand once twelve cards are left.

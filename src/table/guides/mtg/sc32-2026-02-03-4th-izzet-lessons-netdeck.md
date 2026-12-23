@@ -29,4 +29,4 @@ Their creatures outgrow fire by turn four. Kill each at once, the small ones fir
 
 ## What the matches showed
 
-It won about four matches in ten. Mono-Red, Simic and Dimir are close to even; Landfall and Golgari are the hard opponents, whose creatures outgrow the fire. Do not let it get long: of 28 matches that went to turn 20, counting both sides' turns, it won 6. Nova Hellkite decides most (36 of 79 when cast, 11 of 36 without), then Combustion Technique with Lessons in the graveyard (31 of 65, 16 of 50). Burnout Bashtronaut alone wins nothing (26 of 74): it holds the first turns.
+It won about four matches in ten. Mono-Red, Simic and Dimir are close to even; Landfall and Golgari are the hard opponents. Do not let it get long: of 27 matches that went to turn 20, counting both sides' turns, it won 8. Nova Hellkite decides most (38 of 81 when cast, 14 of 40 without), then Combustion Technique with Lessons in the graveyard (32 of 64, 20 of 57). Burnout Bashtronaut alone wins nothing (28 of 73): it holds the first turns.
