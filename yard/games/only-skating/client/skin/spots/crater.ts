@@ -61,7 +61,7 @@ const set: SpotSet = {
     const up = sheet(k.pin(.18, .56, 1.9), 1500, 1040, [0, 0, 0], clock, true, `
       float from=1.+.16*push; vec2 u=vec2(q.x*1.44,st.y); float haze=.72+.55*puff(vec2(u.x*1.2,u.y*.9-time*.02));
       float one=1.-smoothstep(.0,.05+u.y*.2,abs(u.x+.1+u.y*.52)), two=1.-smoothstep(.0,.05+u.y*.24,abs(u.x-.16-u.y*.36));
-      c=vec3(.66,.78,.95); a=(one*.42+two*.5)*haze*(1.-u.y*.9)*from+.5*from*exp(-length(vec2(u.x*1.5,u.y*2.6))*2.5);`);
+      c=vec3(.7,.86,.86); a=(one*.8+two*.95)*haze*(1.-u.y*.82)*from+.8*from*exp(-length(vec2(u.x*1.5,u.y*2.6))*2.5);`);
     up.renderOrder = 1;
 
     // ---- the ground the Attendants have swept, with a runner on it ----
