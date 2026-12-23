@@ -144,7 +144,8 @@ const copyGun = (c) => c && { ...c }
 export const clone = (s) => ({ ...s, hand: s.hand.slice(), deck: s.deck.slice(), pile: s.pile.slice(), back: s.back.slice(), out: s.out.slice(), open: { ...s.open }, helm: s.helm && { ...s.helm }, guns: { L: s.guns.L.map(copyGun), R: s.guns.R.map(copyGun) }, pieces: s.pieces.map((p) => ({ ...p })), late: s.late.slice(), fallen: s.fallen?.slice() ?? [], gaps: { ...s.gaps } })
 export function rnd(s) { s.seed = (s.seed * 1664525 + 1013904223) >>> 0; return s.seed / 4294967296 }
 export const shuffle = (s, a) => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(rnd(s) * (i + 1)); [a[i], a[j]] = [a[j], a[i]] } return a }
-const uid = (s, id) => ({ uid: `${s.turn}.${s.hand.length}`, id })
+/** No two cards of a turn have the same uid. (Found 2026-12-23: it was the length of the hand, and a card drawn in the middle of a turn, by the Boat Yard or Boats Away, got the uid of one that lay there: a press on one played the other.) */
+const uid = (s, id) => { if (s.dealtOn !== s.turn) { s.dealtOn = s.turn; s.dealt = 0 } return { uid: `${s.turn}.${s.dealt++}`, id } }
 export function draw(s, n) { while (n-- > 0) { if (!s.deck.length) { s.deck = shuffle(s, s.pile); s.pile = [] } if (!s.deck.length) return; s.hand.push(uid(s, s.deck.pop())) } }
 
 /** lineup: [the turn at whose end it comes (0: there from the start), kind, f, l, turns until its first shot, 1: on her emptier side]; the seed mirrors it and moves it by a gun or so. hard: a loaded gun stops 1 of a hit, not all of it. */
