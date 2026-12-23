@@ -5,7 +5,7 @@
 // **They come for her.** As a fight opens (`debtInit`, before the first intents show) as many Bailiffs stand there as the
 // act's number, the oldest debts' first (`atTheDoor`), and one more walks in at the end of each of her turns (`waiting`): a
 // short fight in Act 1 meets one, a long one meets them all. At the Last Park the rails' Bailiffs sit down too.
-// Each one's hit is set again at every turn's start (`bailiff.ts` `sizeHits`). One knocked out is gone for the fight and his
+// They take turns, one hit of theirs a turn (`bailiff.ts` `lineUp`). Each one's hit is set again at every turn's start (`sizeHits`). One knocked out is gone for the fight and his
 // debt stands.
 //
 // **They come over to her.** At her turn's end the debt hears the line's `landed`, reads the bar it carries, and settles it by
@@ -29,7 +29,7 @@ import { blessingWorks, debtRunOf, featsInput } from "../state.ts";
 import type { BlessingId, Debt, DebtFrom, DebtState, Kind } from "../types.ts";
 import { DEBT, DEBT_EV, DEBT_FOE_EVS, KINDS, LINE, LINE_EV, dueFlag, emptyBar, unpackBar } from "../types.ts";
 import { away, awayWords } from "./away.ts";
-import { DUES, DUES_STATUS, SIGNED_GOD, atTheDoor, bailiffName, bailiffOf, bringBailiff, faceHit, godOf, leastHit, markOut, seatRails, sendOff, sizeHits, sizePlaced, waitsFirst, walkIn, yoursHits } from "./bailiff.ts";
+import { DUES, DUES_STATUS, SIGNED_GOD, atTheDoor, bailiffName, bailiffOf, bringBailiff, faceHit, godOf, leastHit, lineAtDoor, lineUp, markOut, seatRails, sendOff, sizeHits, sizePlaced, standsBy, waitsFirst, walkIn, yoursHits } from "./bailiff.ts";
 import { hurtable } from "../line/effects.ts";
 import { blessingNumbers } from "./blessings.ts";
 import { foeLabel } from "../line/payload.ts";
@@ -90,6 +90,7 @@ export function debtInit(es: EncSim): DebtState {
   // Promise 44: a debt's Bailiff comes to every fight until it goes. Promise 28 follows: none outlives the run.
   sizePlaced(es);
   for (const debt of s.owed.slice(0, atTheDoor(es.game, es.run.act))) bringBailiff(es, s, debt);
+  lineAtDoor(es, s);
   seatRails(es, s);
   s.arrived = true;
   if (blessingWorks(es, "overgrowth")) addBlock(es, { unit: "player" }, sized(es.game, "overgrowth", "block"));
@@ -105,9 +106,10 @@ export function openDebt(es: EncSim, s: DebtState, god: Kind, blessing: Blessing
   return debt;
 }
 
-/** Her turn's start: Bailiffs knocked out are marked out (promise 45); the one a fight opens with waits turn 1 out; every Bailiff's hit is set for this turn, doubling (promise 45); Callus's Block. */
+/** Her turn's start: Bailiffs knocked out are marked out (promise 45); the one who had his turn goes to the back of the line; the one a fight opens with waits turn 1 out; every Bailiff's hit is set for this turn, doubling (promise 45); Callus's Block. */
 export function debtTurnStart(es: EncSim, s: DebtState): void {
   markOut(es, s);
+  lineUp(es, s);
   waitsFirst(es, s);
   sizeHits(es, s);
   if (blessingWorks(es, "callus")) addBlock(es, { unit: "player" }, sized(es.game, "callus", "block"));
@@ -162,7 +164,7 @@ function yoursHit(es: EncSim, on: EnemyUid | null): void {
   for (const { hits: n, ...his } of yoursHits(es, emptyBar())) {
     if (es.enc.outcome !== null) return;
     const open = es.enc.enemies.filter((e) => hurtable(es, e.uid) > 0);
-    const foe = open.find((e) => e.uid === on) ?? open.filter((e) => !e.justIn).sort((a, b) => b.hp - a.hp)[0];
+    const foe = open.find((e) => e.uid === on) ?? open.filter((e) => !e.justIn || standsBy(es, e)).sort((a, b) => b.hp - a.hp)[0];
     if (n <= 0 || foe === undefined) continue;
     emitMech(es, DEBT, DEBT_EV.helps, his.debt, () => `${capital(bailiffName(his.god))} hits ${foeLabel(es, foe.uid)} for you.`, { foe: foe.uid });
     dealHit(es, { src: "module", id: DEBT }, null, { unit: "enemy", uid: foe.uid }, Math.min(n, hurtable(es, foe.uid) + foe.block), false);

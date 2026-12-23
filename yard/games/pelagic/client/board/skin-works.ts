@@ -15,7 +15,7 @@ import { sizeOf } from "./size.ts";
 import type { G, Look } from "./skin-paint.ts";
 import { current, inkCloud, late } from "./skin-paint.ts";
 import type { Work } from "./works.ts";
-import { armRoot, passed, run, siphon } from "./works.ts";
+import { armRoot, low, passed, run, siphon } from "./works.ts";
 
 /** Water hot enough to hurt, the bed's own silt as it is torn up, and her ink. */
 const HOT: Look = { tail: "rgba(255,232,190,.5)", mid: "rgba(255,176,98,.92)", head: "rgba(244,104,52,.96)", edge: "#fff6dc", dart: "#fffbe0", still: "rgba(255,246,220,.6)" };
@@ -127,8 +127,11 @@ function stream(g: G, s: Scene, w: Work, L: Look): void {
 function column(g: G, s: Scene, w: Work, L: Look): void {
   const { g: gathers, u, t } = passed(s, w);
   const k = force(w.n ?? 3);
-  const deep = Math.min(s.m.food.y + 26, w.into.y + 360);
-  const to = { x: w.into.x, y: w.into.y - 10 };
+  const from = Math.min(s.m.food.y + 26, w.into.y + 360);
+  // Whoever lies on the bed itself is under it: it comes up out of there, through it.
+  const lies = w.into.y > from - 150;
+  const deep = lies ? w.into.y + 30 : from;
+  const to = { x: w.into.x, y: w.into.y - (lies ? 210 : 10) };
   const foot = { x: to.x - 16, y: deep };
   const wide = 34 + 60 * k;
   const way = swimway(foot, { x: foot.x + 18, y: lerp(deep, to.y, 0.35) }, { x: to.x - 20, y: lerp(deep, to.y, 0.7) }, to);
@@ -183,13 +186,15 @@ function biter(s: Scene, w: Work): Figure {
   const { g, u, t } = passed(s, w);
   const { into: q, from } = w;
   const way = Math.atan2(q.dy, q.dx);
-  const start = run(q, from);
+  const start = run(s, q, from);
+  // It hangs under whoever it bit, or, there being no room there, stands on its head over it.
+  const side = low(s, q) ? 1 : -1;
   const v = u ** 1.8;
   const b = clamp((t - HANGS) / 0.52);
   const hang = smooth(0, 0.12, t);
   const shake = t > 0 && b === 0 ? 0.42 * Math.sin(t * 42) * (1 - (0.7 * t) / HANGS) : 0;
-  const rot = b > 0 ? lerp(-1.25, 0.5, smooth(0, 0.3, b)) * (b > 0.14 ? -1 : 1) : lerp(way, -1.25, hang) + shake;
-  const nose = b > 0 ? { x: q.x - 620 * b ** 1.5, y: q.y + 40 * b + 200 * b * b } : { x: lerp(lerp(from.x, start.x, late(g)), q.x + q.dx * 10, v), y: lerp(lerp(from.y, start.y, late(g)), q.y + q.dy * 10, v) };
+  const rot = b > 0 ? side * lerp(1.25, -0.5, smooth(0, 0.3, b)) * (b > 0.14 ? -1 : 1) : lerp(way, side * 1.25, hang) + shake;
+  const nose = b > 0 ? { x: q.x - 620 * b ** 1.5, y: q.y - side * (40 * b + 200 * b * b) } : { x: lerp(lerp(from.x, start.x, late(g)), q.x + q.dx * 10, v), y: lerp(lerp(from.y, start.y, late(g)), q.y + q.dy * 10, v) };
   const h = sizeOf(BITER, "fish").h * lerp(0.3, 1, late(g)) * (1 - 0.35 * b) * (1 - smooth(0.82, 1, b));
   const f = 1 - 2 * smooth(0, 0.28, b);
   const at = s.fore(BITER).at;

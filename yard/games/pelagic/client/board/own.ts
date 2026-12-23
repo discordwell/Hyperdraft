@@ -39,6 +39,32 @@ export type Own = {
   /** The health at which it does, where that is what turns it; null once it has. */
   readonly at: number | null;
 };
+/** A long rule in one row: pointing at it, or a tap, says all of it. */
+export function shortRule(own: Own): string | null {
+  switch (own.word) {
+    case "carries": return own.now === null ? "Its Sponge meets your biggest striker" : "It has no Sponge now";
+    case "sword": return own.turned ? "His sword is broken" : "A guard that lives keeps his sword";
+    case "mouth": return own.turned ? "Her light is out" : "Strikers stay in her mouth";
+    case "smallest": return own.turned ? `He eats the ${own.wears} smallest each turn` : "He eats the smallest each turn";
+    case "blood": return own.turned ? "He cannot stop bleeding" : "His pack bites whoever bled";
+    case "clasp": return own.turned ? "She squeezes, and no guard stops it" : "A strike that reaches you holds on";
+    case "barrels": return "It takes your smallest each turn";
+    case "bites": return "The small ones bite your biggest";
+    case "sleeps": return own.wakes !== null ? "This wakes it" : own.until !== null ? "It grows till something wakes it" : "It is awake";
+    // While there is nothing to count, what would be.
+    case "lamps": return "Your ink strikes you next turn";
+    case "cannibal": return "It eats its own dead, and strikes more";
+    default: return null;
+  }
+}
+/**
+ * What is written of it under its life. Of a boss's one line (the lead's list, 2026-12-23), and how its fight will turn, as
+ * the owner asked on 2026-12-21, but only the head of that: what comes of it, and what is so now, is on pointing.
+ */
+export function plateOf(own: Own, boss: boolean): Pick<Own, "says" | "now" | "later"> {
+  if (boss) return { says: shortRule(own) ?? own.says, now: null, later: own.later?.split(/[,:]/)[0]!.replace(/\.$/, "") ?? null };
+  return { says: own.says, now: own.wakes === null ? own.now : `This wakes it: it strikes from turn ${own.wakes}.`, later: own.later };
+}
 /** Whom of hers will stay tapped by the plan: each that struck, under a tail nobody can guard; or each that guards and lives, on its hooks. */
 export type Tail = { readonly by: "tail" | "hooks"; readonly on: readonly number[] };
 

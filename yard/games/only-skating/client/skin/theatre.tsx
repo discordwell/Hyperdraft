@@ -5,6 +5,7 @@ import { DRAWN_SHARE, FEET_DROP, heroGodsOf } from '../shape.tsx';
 import { isParty } from './parties.ts';
 import { makeCast } from './cast.ts';
 import { goldenHand } from './golden.ts';
+import { withMachine } from './machine.ts';
 import { marksOf } from './marks.ts';
 import { FIVE_OVER, plays, trickFor } from './plays.ts';
 import { mix } from './poses.ts';
@@ -91,7 +92,8 @@ function cinema(mode: Step): Cinema & { step: Step } {
     },
     makeWorld(name, title) {
       ranks.clear();
-      return makeWorld(name, title, mode);
+      const world = makeWorld(name, title, mode);
+      return title ? world : withMachine(world, name, mode);
     },
     // The shell also adds the lamp colour to every mote. Keep that rose
     // down in the ash, leaving the brighter edge to the rim alone.

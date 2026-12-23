@@ -1,0 +1,153 @@
+// What a water of the lesson (waters.ts) has on the page beside its sentence, which the shell draws (packages/shell/src/
+// lesson/lesson.tsx) and this file dresses: the move, shown in the water, and the way from one water to the next.
+
+import { useEffect, useLayoutEffect, useState } from "react";
+import type { DesignBox, Rect } from "../../../../packages/shell/src/game.ts";
+import { useStore } from "../../../../packages/shell/src/app/context.tsx";
+import { sayTouch } from "../../../../packages/shell/src/audio/touch.ts";
+import type { Said } from "../../../../packages/shell/src/lesson/lead.ts";
+import { lessonLeft, playLesson } from "../../../../packages/shell/src/lesson/play.ts";
+import { levelOf } from "../../../../packages/shell/src/stage/level.ts";
+import { PHONE } from "../../../../packages/shell/src/theme/css.ts";
+import { designRect } from "../../../../packages/shell/src/ui/drag.ts";
+import { HOMING } from "../../audio/touch.ts";
+import { live } from "../board/live.ts";
+import { useHeld } from "../board/water.tsx";
+import { useCardHeld } from "../hand.tsx";
+import type { Model } from "../shape.tsx";
+import { dives } from "../turns.ts";
+import { lesson, misses } from "./waters.ts";
+
+type At = { readonly x: number; readonly y: number };
+
+/**
+ * The sentence stands in the run bar's place, which is empty in the lesson, with SKIP and how far she is at the page's
+ * corners, the same through all of it. What this turn has no use for is off the page: MATH, the piles and the hand's limit.
+ * Nor is a refusal given a reason before ink is taught: a source let go on Maren was told "She has inked this turn", to
+ * somebody who had never heard of ink. It goes home, and the bubbles show its way.
+ */
+const css = (phone: boolean, over: string): string => `
+[data-region="lesson"] { inset: 0 0 auto; transform: none; width: auto; max-width: none; display: grid; grid-template-columns: 1fr auto 1fr; gap: 0 12px; padding: ${phone ? "4px 6px" : "8px 14px"}; background: none; border: none; box-shadow: none; pointer-events: none; }
+[data-region="lesson"] b, [data-region="lesson"] button:not([data-is="skip"]) { display: none; }
+[data-region="lesson"] small { color: var(--paper); font-size: ${phone ? PHONE.text : 18}px; }
+[data-region="lesson"] p { grid-column: 2; padding: ${phone ? "5px 14px 6px" : "9px 26px 11px"}; border: 2.5px solid var(--ink); border-radius: 999px; background: var(--paper); font-size: ${phone ? 17 : 27}px; line-height: 1.15; }
+[data-region="lesson"] > span:last-child { grid-column: 3; justify-self: end; }
+[data-region="lesson"] button { min-height: ${PHONE.tap}px; font-size: ${phone ? 15 : 18}px; pointer-events: auto; }
+body:has([data-region="lesson-look"][data-plays]) [data-region="lesson"] p, [data-region="lesson"] p:empty { display: none; }
+body:has([data-region="lesson"]) :is([data-control="math"], [data-region="piles"] > *) { visibility: hidden; }
+${over === "Ink" ? "" : '[data-region="refused"] { visibility: hidden; }'}
+body:has([data-region="lesson"][data-waits="end"]) [data-control="end-turn"]:not(:disabled) { outline: none; }
+@keyframes pg-lesson-goes { 0%, 90%, 100% { opacity: 0; transform: scale(.4); } 25%, 55% { opacity: 1; transform: none; } }
+@keyframes pg-lesson-breathes { 50% { transform: scale(var(--breath)); opacity: .6; } }
+[data-region="lesson-look"] * { transform-box: fill-box; transform-origin: center; }
+`;
+
+const FISH = '[data-figure-of="f1"]';
+const CARD = '[data-hand-card]:not([data-cant])';
+/** What is taken hold of in each water, and where it goes. */
+const MOVES: Readonly<Record<string, { readonly take: string; readonly to: string }>> = {
+  Strike: { take: FISH, to: '[data-drop="place:s"]' },
+  Guard: { take: FISH, to: '[data-drop^="place:g"]' },
+  Cards: { take: CARD, to: '[data-region="water"]' },
+  Ink: { take: CARD, to: '[data-region="ink"]' },
+};
+const ENDS = { take: null, to: '[data-control="end-turn"]' };
+
+/**
+ * The lesson of one who has never had it, as its first hunt comes on the page. The shell begins it once that hunt has
+ * come in whole (packages/shell/src/lesson/lesson.tsx): a hunter was met, and a hand dealt, that were gone the next moment.
+ */
+export function useFirst(m: Model): void {
+  const store = useStore();
+  const due = m.shell.mode === "run" && m.obs !== null && (lesson.at(m.obs)?.turn ?? 2) <= 1 && store.lesson() === null && !("__yard" in globalThis) && !lessonLeft(store);
+  useLayoutEffect(() => {
+    if (due) playLesson(store);
+  }, [due, store]);
+}
+
+/** How long what came of a turn is looked at before it goes on. */
+const SEEN_MS = { good: 450, wrong: 650 };
+
+/** Goes on by itself: to the next water, with everyone coming in as they do in a hunt; or, after a wrong move, back to how this one stood. */
+function useTide(said: Said): void {
+  useEffect(() => {
+    const on = said.buttons.find((b) => b.is === "on");
+    if (said.good === null || on === undefined) return;
+    const { good, over } = said;
+    const t = setTimeout(() => {
+      misses(good ? null : over);
+      if (good) dives();
+      live.anew();
+      on.go();
+      sayTouch("back", { kind: "control", id: `${HOMING}${good ? "ui.down" : "ui.undo"}` });
+    }, good ? SEEN_MS.good : SEEN_MS.wrong);
+    return () => clearTimeout(t);
+  }, [said]);
+}
+
+/** Where a move goes: the place itself, not where a finger that carries a fish there is; and of the whole water the clear middle of it. */
+function placeOf(to: Element, whole: boolean): Rect {
+  const r = designRect(to);
+  if (!whole) return { ...r, y: r.y - Number((to as HTMLElement).dataset["below"] ?? 0) };
+  const d = r.h * 0.36;
+  return { x: r.x + (r.w - d) / 2, y: r.y + r.h * 0.58 - d / 2, w: d, h: d };
+}
+const middle = (r: Rect): At => ({ x: r.x + r.w / 2, y: r.y + r.h / 2 });
+
+/** The bubbles from what is taken to the middle of where it goes, in a bend, one after another. */
+function trail(from: Rect, to: Rect, gap: number): readonly At[] {
+  const [a, b] = [middle(from), middle(to)];
+  const long = Math.hypot(b.x - a.x, b.y - a.y);
+  // One that goes straight up bends out, so as not to run over Maren.
+  const top = { x: (a.x + b.x) / 2 + Math.max(0, Math.abs(b.y - a.y) - 2 * Math.abs(b.x - a.x)) * 0.8, y: Math.min(a.y, b.y) - long * 0.12 };
+  const n = Math.floor(long / gap);
+  const clear = (p: At, r: Rect, most: number): boolean => Math.hypot((p.x - r.x - r.w / 2) / Math.min(most, r.w / 2 + 10), (p.y - r.y - r.h / 2) / Math.min(most, r.h / 2 + 10)) > 1;
+  return Array.from({ length: n }, (_, i) => {
+    const t = (i + 1) / (n + 1), s = 1 - t;
+    return { x: s * s * a.x + 2 * s * t * top.x + t * t * b.x, y: s * s * a.y + 2 * s * t * top.y + t * t * b.y };
+  }).filter((p) => clear(p, from, 1e4) && clear(p, to, gap * 1.6));
+}
+
+export function LessonLook(props: { readonly m: Model; readonly box: DesignBox; readonly said: Said }) {
+  const { m, box, said } = props;
+  const [fish, card] = [useHeld(), useCardHeld(m)];
+  const holds = fish !== null || card !== null;
+  const plays = m.shell.busy;
+  const still = levelOf(m.shell.settings.motion) === "off";
+  useTide(said);
+  // Over, or skipped: the run's hunt comes in as any other.
+  useLayoutEffect(() => () => {
+    dives();
+    live.anew();
+  }, []);
+  const [at, setAt] = useState<{ readonly take: Rect | null; readonly to: Rect } | null>(null);
+  const move = said.waits === null || plays ? null : said.waits === "end" ? ENDS : (MOVES[said.over] ?? null);
+  useLayoutEffect(() => {
+    if (move === null) return setAt(null);
+    const look = (): void => {
+      const [take, to] = [move.take === null ? null : document.querySelector(move.take), document.querySelector(move.to)];
+      setAt(to === null || (move.take !== null && take === null && !holds) ? null : { take: take === null ? null : designRect(take), to: placeOf(to, move === MOVES["Cards"]) });
+    };
+    look();
+    const t = setInterval(look, 200);
+    return () => clearInterval(t);
+  }, [move, said, holds]);
+  const phone = box.form === "phone";
+  const wide = phone ? 3 : 4;
+  return (
+    <>
+      <style>{css(phone, said.over)}</style>
+      <svg data-region="lesson-look" data-plays={plays ? "" : undefined} aria-hidden="true" width={box.size.w} height={box.size.h} style={{ position: "absolute", inset: 0, zIndex: 12, pointerEvents: "none", overflow: "visible" }}>
+        {at !== null && (
+          <>
+            {!holds && at.take !== null && trail(at.take, at.to, phone ? 20 : 34).map((p, i) => <circle key={i} cx={p.x} cy={p.y} r={phone ? 4 : 7} style={{ fill: "var(--paper)", stroke: "var(--ink)", strokeWidth: phone ? 1.5 : 2, ...(still ? {} : { animation: `pg-lesson-goes 1.8s ${i * 70}ms ease-in-out infinite backwards` }) }} />)}
+            <g style={{ ["--breath" as never]: 1 + (phone ? 8 : 14) / Math.max(at.to.w, at.to.h), ...(still ? {} : { animation: "pg-lesson-breathes 1.6s ease-in-out infinite" }) }}>
+              {/* Light on dark, so that it is seen on every water. */}
+              {([["var(--ink)", wide * 2, 0.55], ["var(--game-glow)", wide, 1]] as const).map(([stroke, strokeWidth, opacity]) => <rect key={stroke} x={at.to.x - wide} y={at.to.y - wide} width={at.to.w + 2 * wide} height={at.to.h + 2 * wide} rx={Math.min(at.to.w, at.to.h) / 2 + wide} style={{ fill: "none", stroke, strokeWidth, opacity }} />)}
+            </g>
+          </>
+        )}
+      </svg>
+    </>
+  );
+}

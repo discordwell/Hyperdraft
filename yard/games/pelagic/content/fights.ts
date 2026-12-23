@@ -69,7 +69,7 @@ export const FIGHT_SPECS: Readonly<Record<FightKey, FightSpec>> = {
   "a2-first-cold": { name: "Cold Squid", kin: { 1: ["kin-squid", "kin-squid"], 3: "kin-squid", 4: "kin-squid" } },
   "a2-seal": { name: "Don't Wake It", kin: { 1: "kin-light", 2: "kin-light", 3: "kin-light" } },
   "a2-oarfish": { name: "A Sea Serpent", kin: {} },
-  "a2-cookies": { name: "Round Holes", kin: { 1: ["kin-cookie", "kin-cookie"], 2: ["kin-cookie", "kin-cookie"], 3: ["kin-cookie", "kin-cookie"], 4: ["kin-cookie", "kin-cookie"], 5: ["kin-cookie", "kin-cookie"] } },
+  "a2-cookies": { name: "Round Holes", kin: { 1: ["kin-cookie", "kin-cookie"], 2: "kin-cookie", 3: "kin-cookie", 4: "kin-cookie", 5: "kin-cookie" } },
   "a2-blackfish": { name: "One Long Run", kin: {} },
   "a2-fangtooth": { name: "Fangtooth", kin: {} },
   "a2-red": { name: "A Red Light", kin: { 1: ["kin-drawn", "kin-drawn"], 2: "kin-drawn", 3: "kin-drawn", 4: "kin-drawn", 5: "kin-drawn" } },
