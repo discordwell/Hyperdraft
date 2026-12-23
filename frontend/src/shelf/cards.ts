@@ -39,7 +39,7 @@ const GAMES: readonly CardGame[] = [
   { id: 'minecraft', name: 'Minecraft', line: 'You’ve got a base with a bed in it. Dig, build, and send your mobs at theirs. Monsters come at night.', old: true,
     news: { said: 'Polish: light falls on whose turn it is', at: '2026-12-23T07:11:00Z' } },
   { id: 'cats', name: 'Cats', line: 'You’ve got a house full of cats, and everybody wants the couch. Win a round and both cats come home with you.', old: true,
-    news: { said: 'Polish: the losing house goes dark. Five have new cats', at: '2026-12-23T07:45:00Z' } },
+    news: { said: 'Polish: points come home with the cats. New cats, too', at: '2026-12-23T08:30:00Z' } },
   { id: 'depths', name: 'Depths', line: 'You’ve got a fleet of submarines. You can’t shoot what you can’t see, and shooting gives you away.', old: true,
     faces: ['card/depths/submarine_fleet/pack_leader_u_99.png', 'card/depths/submarine_fleet/light_carrier_shoho.png'],
     news: { said: 'New: a first lesson; their cards turn into boats', at: '2026-12-23T08:22:00Z' } },
@@ -49,7 +49,7 @@ const GAMES: readonly CardGame[] = [
   { id: 'clankers', name: 'Clankers', line: 'You build robots. Whatever gets knocked off one lands in the yard, and anybody can bolt it back on.', old: true,
     news: { said: 'Polish: sparks fly where a program works', at: '2026-12-23T08:25:00Z' } },
   { id: 'finance', name: 'Finance', line: 'You’re a trader living on borrowed money. Debt makes your people hit harder, and you pay for it every day.', old: true,
-    news: { said: 'Polish: a Crash bursts them all, one after another', at: '2026-12-23T08:31:00Z' } },
+    news: { said: 'New: two Cash on day one, closer decks', at: '2026-12-23T08:32:00Z' } },
 ];
 
 /** What the frame all of them share has brought: said over every game whose own news is older. */
