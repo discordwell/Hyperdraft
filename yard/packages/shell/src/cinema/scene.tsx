@@ -3,11 +3,11 @@ import * as THREE from "three";
 import { useDesignBox } from "../app/box.ts";
 import type { Rect, StageScene } from "../game.ts";
 import type { Form } from "../layout/screens.ts";
-import type { Act, Told } from "../stage/director.ts";
+import type { Act, Gait, Told } from "../stage/director.ts";
 import { stageResolution } from "../stage/resolution.ts";
 import { unavailable } from "./available.ts";
 import { drawFaint } from "./faint.ts";
-import { type Sight, LENS, TAPS, atLens, intoLens, ownBusiness, watchSomebody } from "./sight.ts";
+import { type Sight, LENS, TAPS, atLens, intoLens, lookout, ownBusiness, watchSomebody } from "./sight.ts";
 
 /**
  * A figure of the stage. The shell darkens one that is out of the light (waiting, or lying on the floor) through its own
@@ -44,6 +44,18 @@ export interface Cast {
    * at does (2026-12-23, as asked: it "looks straight into the lens, once", and never after the pointer).
    */
   lens?(held:number): void;
+  /** It goes on legs of its own: the shell leaves out its bob and its lean on the way, and tells it of its strides and its blow (`Told`). */
+  readonly gait?:Gait;
+  /** How far before its middle its blow ends as it lands, in the units it is built in: it stops that far short of whom it strikes. `using`: what it strikes with, where the game has said (game.ts Beat "attack" `with`). Absent: reckoned from its height. */
+  reach?(using:string|null):number;
+  /** `false`: its blows trail no light and none grows behind it for them. Absent: they do. */
+  readonly trails?:false;
+  /**
+   * Where its Block takes a blow, before its middle and up from it, in its heights: a small light there, an arc turned
+   * to the blow and sparks off it to the sides, and none of a blow's light on the figure; a blow Block held in part has
+   * both. Absent: the blow's own light, in the guard's colour.
+   */
+  readonly ward?:readonly [before:number,up:number];
 }
 
 /** One shot this frame, in the units the cast stands in: the stage five high, right and up from its middle. */
@@ -246,16 +258,25 @@ function actor(key: string, style: Cinema) {
   const sparks = new THREE.Points(particles, new THREE.PointsMaterial({map, color:style.accent, size:18, sizeAttenuation:false, transparent:true, depthWrite:false, ...lit}));
   sparks.frustumCulled = false;
   group.add(sparks);
+  const ward = model.ward ? warded(model.ward,map,lit) : null;
+  if (ward) group.add(ward.root);
   const darken = dimmer(model.root);
   let lastLight = 1;
   /** Answers with how far it stands from its place, across and up. `hit`: the light of the blow on it; `bend`: how far that blow has it out of its stance. */
   function animate(time:number, attack:number, hit:number, guard:number, alpha:number, light:number, act:Act|null, away:number, force:number, told:Told|null, bend:number) {
+    // One on legs of its own leaves no streak of light where it goes, only where it strikes.
+    if (model.gait && !told?.swing && !told?.shoots) attack = 0;
     if (light !== lastLight) {
       darken(light);
       lastLight = light;
     }
     const direction = hero ? 1 : -1;
     const [across,up] = moves.animate(time,attack,bend,act,away,told);
+    if (model.trails === false) attack = 0;
+    if (ward) {
+      ward.draw(across,up,guard,alpha);
+      guard = 0;
+    }
     // Its light goes with it; its shadow stays on the ground under it, thinner the higher it is.
     halo.position.set(across,up,-.55);
     const aloft = 1 / (1 + Math.max(0,up));
@@ -300,7 +321,47 @@ function actor(key: string, style: Cinema) {
     held = on ? Math.min(1,held+ms/TO_THE_LENS) : Math.max(0,held-ms/TO_THE_LENS);
     model.lens?.(held);
   };
-  return { group, root: model.root, muzzle: model.muzzle, animate, lens, sees, key, becomes, plays: moves.plays, body: moves.body, stands: [0,0] as readonly [across:number,up:number], alpha: 1 };
+  return { group, root: model.root, gait: model.gait, reach: model.reach, muzzle: model.muzzle, animate, lens, sees, key, becomes, plays: moves.plays, body: moves.body, stands: [0,0] as readonly [across:number,up:number], alpha: 1 };
+}
+
+/** How far round the blow the arc of a Block goes and of how wide a ring it is, in the figure's heights, and how many sparks fly off it, half to each side. */
+const WARD = { arc: 1.2, wide: .75, sparks: 22 } as const;
+
+/** What is seen where Block takes a blow (`Cast.ward`): `draw` it for a figure standing `across` and `up` from its place, `power` 1 as it lands to 0. */
+function warded([before,high]: NonNullable<Cast["ward"]>, map: THREE.Texture, lit: object) {
+  const root = new THREE.Group();
+  root.position.z = .62;
+  const spot = new THREE.Sprite(new THREE.SpriteMaterial({map, color:0xf4f1e2, transparent:true, depthWrite:false, ...lit}));
+  const arc = new THREE.Mesh(new THREE.RingGeometry(WARD.wide,WARD.wide+.03,40,1,-WARD.arc/2,WARD.arc), new THREE.MeshBasicMaterial({color:0xcfe6ea, transparent:true, depthWrite:false, side:THREE.DoubleSide, ...lit}));
+  const lines = new THREE.BufferGeometry(), ends = new THREE.BufferAttribute(new Float32Array(WARD.sparks*6),3);
+  lines.setAttribute("position",ends);
+  const sparks = new THREE.LineSegments(lines, new THREE.LineBasicMaterial({color:0xffd9a0, transparent:true, depthWrite:false, ...lit}));
+  sparks.frustumCulled = false;
+  root.add(spot,arc,sparks);
+  root.visible = false;
+  function draw(across:number, up:number, power:number, alpha:number) {
+    root.visible = power > 0;
+    if (!root.visible) return;
+    root.position.x = across + before;
+    root.position.y = up + high;
+    const gone = 1 - power;
+    spot.scale.setScalar(.34 + .3 * gone);
+    spot.material.opacity = power * power * alpha;
+    arc.position.x = -WARD.wide;
+    arc.scale.setScalar(1 + .12 * gone);
+    arc.material.opacity = .85 * power * alpha;
+    sparks.material.opacity = Math.min(1,1.6 * power) * alpha;
+    for (let i = 0; i < WARD.sparks; i++) {
+      // Along the board, up it and down it, and a little back at him.
+      const side = i % 2 ? 1 : -1, wild = Math.sin(i*73.1), far = (.16 + .5 * Math.abs(Math.sin(i*31.7))) * Math.sqrt(gone + .02);
+      const x = far * (.18 + .5 * Math.abs(wild)), y = side * far * (.9 - .3 * wild) - .35 * gone * gone, long = .05 + .07 * power;
+      const l = Math.hypot(x,y) || 1;
+      ends.setXYZ(2*i,x,y,0);
+      ends.setXYZ(2*i+1,x + long*x/l,y + long*y/l,0);
+    }
+    ends.needsUpdate = true;
+  }
+  return { root, draw };
 }
 
 /** The light the cast stands in: a cool rim from behind, the key from over the left, and the sky's. */
@@ -344,28 +405,36 @@ export function world(canvas:HTMLCanvasElement, style:Cinema, backdrop:string, t
   // window's pixel ratio alone, a stage in a box scaled to 1.2 drew 1440 buffer pixels across where 1728 show
   // (gfx/input/resize.spec.ts "stretch" at 1920 by 1080).
   // The 3D caps are the function's (1.6 on desk, 1.5 on a phone, the buffer 2048 px across at most).
-  function size(scale = 1, form: Form = "desk") {
+  // `whole`: the stage's own share of the canvas from its top, where the place goes on under its foot (game.ts `below`).
+  let wholeNow = 1;
+  function size(scale = 1, form: Form = "desk", whole = 1) {
     const ratio = stageResolution(devicePixelRatio || 1,scale,form,"three",canvas.clientWidth);
     const nextWidth = Math.max(1,Math.round(canvas.clientWidth * ratio));
     const nextHeight = Math.max(1,Math.round(canvas.clientHeight * ratio));
-    if (width === nextWidth && height === nextHeight) return;
+    if (width === nextWidth && height === nextHeight && wholeNow === whole) return;
+    wholeNow = whole;
     width = nextWidth;
     height = nextHeight;
     renderer.setSize(width,height,false);
-    seaCamera.aspect = width / height;
+    seaCamera.aspect = width / (height * wholeNow);
     seaCamera.updateProjectionMatrix();
     camera.top = 2.5;
     camera.bottom = -2.5;
     camera.right = 2.5 * seaCamera.aspect;
     camera.left = -camera.right;
     camera.updateProjectionMatrix();
+    uncut();
+  }
+  /** All of the stage, and what is under its foot. */
+  function uncut() {
+    for (const eye of [camera,seaCamera]) if (wholeNow < 1) eye.setViewOffset(width,height*wholeNow,0,0,width,height); else if (eye.view?.enabled) eye.clearViewOffset();
   }
   // A camera that comes nearer draws who stands before it larger, and the place behind them less so.
   const BEHIND = .45;
   /** Cuts the picture to a part of one `w` by `h` (game.ts `Shot`), or back to all of it. */
   function look(part: Rect | null, w:number, h:number) {
     if (part === null) {
-      if (camera.view?.enabled) for (const eye of [camera,seaCamera]) eye.clearViewOffset();
+      if (camera.view?.enabled) uncut();
       return;
     }
     const wide = part.w + (w - part.w) * BEHIND, tall = part.h + (h - part.h) * BEHIND;
@@ -422,6 +491,9 @@ export function world(canvas:HTMLCanvasElement, style:Cinema, backdrop:string, t
     cast.delete(was);
     cast.set(id,figure);
   }
+  const gait = (id:string) => cast.get(id)?.gait ?? null;
+  /** How far before its middle the blow of the figure standing as `id` ends, in the units it is built in, or null where it does not say. */
+  const reach = (id:string, using:string|null) => cast.get(id)?.reach?.(using) ?? null;
   /** Has the figure standing as `id` look into the lens, or no more (`actor`'s `lens`). */
   function lens(id:string, on:boolean, ms:number) {
     cast.get(id)?.lens(on,ms);
@@ -456,10 +528,10 @@ export function world(canvas:HTMLCanvasElement, style:Cinema, backdrop:string, t
     if (shaken || quake[0] !== 0 || quake[1] !== 0) {
       shaken = quake[0] !== 0 || quake[1] !== 0;
       for (const eye of [seaCamera,camera]) {
-        if (shaken) eye.setViewOffset(width,height,-quake[0]*width,-quake[1]*height,width,height);
-        else eye.clearViewOffset();
+        if (shaken) eye.setViewOffset(width,height*wholeNow,-quake[0]*width,-quake[1]*height*wholeNow,width,height);
         eye.updateProjectionMatrix();
       }
+      if (!shaken) uncut();
     }
     const zoom = 1 + .045 * jolt;
     if (camera.zoom !== zoom) {
@@ -495,7 +567,7 @@ export function world(canvas:HTMLCanvasElement, style:Cinema, backdrop:string, t
   const body = (id:string) => cast.get(id)?.body ?? {low:-.5,high:.5};
   /** How bright the motes are, 0 to 1. */
   const dust = (light:number) => { motes.material.opacity = light; };
-  return {size,look,lens,sees,place,rename,plays,built,stands,body,draw,dust,camera,shots,mouthOf,chestOf,
+  return {size,look,lens,sees,place,rename,plays,gait,reach,built,stands,body,draw,dust,camera,shots,mouthOf,chestOf,
     /** Where the figures stand, for one a game builds, moves and takes away itself. */
     actors, destroy() {
     release(actors);
@@ -505,6 +577,15 @@ export function world(canvas:HTMLCanvasElement, style:Cinema, backdrop:string, t
 }
 
 export { unavailable };
+
+/** How long he takes from the breath his picture stood at to his own, in seconds. */
+const SETTLES = 1.4;
+/** How much larger than itself `el` stands now, and from what height of `canvas` it grows, a share of it from its top. */
+function swollen(el:HTMLElement, canvas:HTMLElement): {by:number; from:number} {
+  const {transform,transformOrigin} = getComputedStyle(el), y = Number.parseFloat(transformOrigin.split(" ")[1] ?? "");
+  const by = transform === "none" ? 0 : new DOMMatrix(transform).a-1, tall = canvas.clientHeight;
+  return tall > 0 && Number.isFinite(y) ? {by,from:y/tall} : {by:0,from:0};
+}
 
 export function makeTitle(style:Cinema) {
   /** `onHeard`: the blow of its own move as it is pressed (`titleSees`), and each knock on the lens, as they land. */
@@ -538,9 +619,11 @@ export function makeTitle(style:Cinema) {
         y:((1-(y-box.top)/Math.max(1,box.height)*2)*scene.camera.top-up)/tall,
       };
     };
-    let came:number | null = null, pressed:number | null = null;
+    let pressed:number | null = null;
+    const eye = lookout(performance.now());
     const leave = sees === undefined ? undefined : watchSomebody({
-      comes: () => { came = performance.now(); },
+      comes: () => eye.comes(performance.now()),
+      stirs: () => eye.stirs(performance.now()),
       press: (x,y,on) => {
         // Only where nothing of the page is under it: what the picture lies in, and no control, card or window over it.
         if (pressed !== null || !on.contains(canvas)) return;
@@ -552,6 +635,10 @@ export function makeTitle(style:Cinema) {
     // Its time begins with its first picture, which is the still one, so what lies under it (a game's picture of its title)
     // goes on in it and nothing jumps. The first picture takes long to draw, so the time runs from the frame after it.
     let opened:number | null = null;
+    // The picture under it may breathe (`data-breathes`): it stops as the first picture is drawn, which has him as large as he is there, and he goes on from that.
+    const under = still ? null : document.querySelector<HTMLElement>("[data-breathes]");
+    for (const a of under?.getAnimations() ?? []) a.pause();
+    const swells = under === null ? {by:0,from:0} : swollen(under,canvas);
     /** Draws it as it is at `ms`, on the page's clock. */
     const draw = (ms:number) => {
       scene.size(fit.current.scale, fit.current.form);
@@ -562,7 +649,7 @@ export function makeTitle(style:Cinema) {
         if (on !== undefined) wheel = fromHim(on.x+on.width/2,on.y+on.height/2);
         const by = Math.min(100,Math.max(0,ms-drawn))/LENS.hand;
         points = Math.min(1,Math.max(0,points+(on === undefined ? -by : by)));
-        const since = came === null ? null : ms-came, comes = atLens(since);
+        const since = eye.since(ms,free === 1 && pressed === null), comes = atLens(since);
         // While he shows the wheel or plays his own move he does not come up to the lens, and goes back if he was there.
         free = Math.min(1,Math.max(0,free+(on === undefined && pressed === null ? by : -by)));
         close = {near:comes.near*free,knock:comes.knock*free};
@@ -579,7 +666,8 @@ export function makeTitle(style:Cinema) {
         if (pressed !== null) act = {name:sees.press,began:pressed,at:Math.max(0,ms-pressed)/sees.ms,to:null,blows:{landed:0,of:0,next:0}};
       }
       drawn = ms;
-      const hero = scene.place("hero","hero",across(),up-.1*tall*close.near,tall*(1+TAPS.near*close.near),time,0,0,0,1,1,act);
+      const swell = swells.by*(1-Math.min(1,time/SETTLES))**2, foot = (1-2*swells.from)*scene.camera.top;
+      const hero = scene.place("hero","hero",across(),up+(up-foot)*swell-.1*tall*close.near,tall*(1+swell)*(1+TAPS.near*close.near),time,0,0,0,1,1,act);
       // The motes lie by the window's width, so a picture of the title has none, and they come out over it.
       if (style.titleAcross !== undefined) scene.dust(Math.min(1,time/1.5));
       hero.rotation.y = (style.turn ?? -.52) + Math.sin(time*.6)*.09;
@@ -587,7 +675,8 @@ export function makeTitle(style:Cinema) {
     };
     let previous = performance.now();
     function tick(ms:number) {
-      opened ??= ms;
+      // Nobody can have touched him before he stood there: a slow machine is seconds at its first picture.
+      if (opened === null) { opened = ms; eye.stirs(ms); }
       if (ms - previous >= 32) { draw(ms); previous = ms; }
       frame = requestAnimationFrame(tick);
     }
@@ -596,7 +685,7 @@ export function makeTitle(style:Cinema) {
     redraw.current = () => draw(previous);
     const resize = new ResizeObserver(() => draw(previous));
     resize.observe(canvas);
-    return () => { cancelAnimationFrame(frame); leave?.(); resize.disconnect(); redraw.current = () => {}; scene.destroy(); };
+    return () => { cancelAnimationFrame(frame); leave?.(); resize.disconnect(); redraw.current = () => {}; scene.destroy(); for (const a of under?.getAnimations() ?? []) a.play(); };
   },[still]);
   // A new scale or form leaves the canvas's own size as it was, so no resize is seen: drawn again at its resolution.
   useLayoutEffect(() => { redraw.current(); },[fit.current.scale,fit.current.form]);

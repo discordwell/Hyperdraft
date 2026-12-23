@@ -46,6 +46,10 @@ export const PAGE_KEPT: Readonly<Record<string, Kept | undefined>> = {
   "scene/a3-end-waiting": { ...HIM_ON_HIS_BED, ...DOORMAN_ON_THE_BED },
   "scene/a3-end-morning": { ...HIM_ON_HIS_BED, ...DOORMAN_ON_THE_BED, ...RUTH_AT_THE_DOOR },
   "scene/a3-end-page": { "his picture": [255, 205, 716, 697], "what the page calls him": [890, 193, 1405, 487], "her pencil": [1158, 602, 1522, 712] },
+  // Painted whole alone (whole.ts): until then these are drawn for their frame's own shape (art.tsx).
+  "panel/end_card": { "him": [690, 330, 1190, 880], "the one stroke": [105, 120, 135, 235] },
+  "panel/together": { "his head": [270, 240, 582, 450], "his hand with the camera": [595, 208, 796, 440], "his thumb": [360, 415, 482, 606], "the two in the cage": [935, 595, 1440, 862], "the cage's upper rail": [850, 385, 1525, 430] },
+  "panel/reading": { "his raised hand": [418, 338, 568, 482], "his head": [546, 382, 754, 545], "the book, upside down": [766, 468, 978, 625] },
 };
 
 /** A painted figure in its canvas: how far its drawing reaches to its left and its right, and what of it must stay. */

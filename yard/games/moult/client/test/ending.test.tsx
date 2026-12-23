@@ -99,7 +99,7 @@ describe("the last page", () => {
     again.loadFixture(old);
     for (let i = 0; i < 3000 && !over(again); i++) press(again, next(again, i));
     expect(over(again)).toBe(true);
-    expect(told(page(again))).toEqual([expect.stringMatching(/on turn \d/), "nothing", "nothing"]);
+    expect(told(page(again))).toEqual([expect.stringMatching(/on turn\s\d/), "nothing", "nothing"]);
   });
 
   // The King's Tongue stood up over "New run" (2026-12-23).

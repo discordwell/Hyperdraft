@@ -161,6 +161,8 @@ export function start(game: Game, opts: {
   coins?: { wave: number; later: boolean }[];
   /** Rules 189-193 (Her Mark 4c): the kit's pieces as the encounter starts, by kind, each named for its kind. */
   kit?: PieceKind[];
+  /** Regular unless it says. */
+  difficulty?: "regular" | "hard";
 }): GameState {
   const deck = opts.deck.map((d, i) => {
     const e = typeof d === "string" ? { card: d, upgraded: false } : d;
@@ -172,7 +174,7 @@ export function start(game: Game, opts: {
   for (let i = 1; i <= maxEnemies; i++) enemies[`e${i}`] = i;
   return buildExampleState(game, {
     case: caseId(opts.case),
-    difficulty: "regular",
+    difficulty: opts.difficulty ?? "regular",
     hp: opts.hp ?? 70,
     gold: 99,
     deck,

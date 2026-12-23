@@ -7,7 +7,6 @@ Times are ms at Normal. Fast halves all of them and leaves no part out. Places a
 ## Good already. Leave it, and measure the rest by it
 
 - Her tricks, each with its own voice. The line gone through again at a landing, the sum climbing with it. The light of a big one.
-- The foes' turn: each draws back, comes and strikes, one after the other. Block sounds hard.
 - The way into a fight: she rolls in, they step up, the cards are dealt.
 - LAND with its number and what it leaves the foe.
 - The title's living picture, and that it stands at once.
@@ -133,16 +132,18 @@ How: his wreck is drawn (`pose` "defeat" in `cast.ts`, `parties.ts`, `receiver.t
 Sound: `boss.rolls`, `boss.step` on the jolt. `boss.falls` with its two low knocks on the two jolts.
 Why: each act leads up to him.
 
-**11. Their blow into her (120).**
-Good, and three things to add. Her plate jolts 4 for 60. Coin a foe takes (20): three to six coins leave her at the contact and fly to him, 260, 40 apart, instead of a stamp at his plate (`lootOf`; the coins of `PayFlight` are there). On her: Grabbed, Roped, Whistled and Sanded come from the one who does it, 200, and land on her as the stamp.
-Files: `beats.tsx`, `spot-board.tsx`, `fight.tsx`.
-Why: one must see who did it.
+**11. Their blow into her (120).** (`COMES` in `beats.tsx`, `skin/goes.ts`)
+He draws back on his own spot for 150, weapon over his shoulder. Then he walks to her, strides of 88 to 130 by his weight, the heavy ones shaking the ground a little, and strikes in a pose clearly other than the one he walked in. He stops where his weapon ends in her and his body does not, by what he strikes with (`Way.reach`, `Way.kicks`, measured on the figures as drawn). Then he turns round and walks home. The next one draws back while he goes. Her turn starts when the last one is home, 350 after his blow. One on wheels rolls, one of the undercity hops, and the Pay Wagon and whoever shoots stay where they are.
+The cyan is hers alone: no foe trails it and no blow of theirs flashes it.
+Block takes all of it: her board is up between them before he comes, the board has the light and the sparks go off sideways, nothing white is on her, she stands, and he bounces off it. Block takes some of it: the board gives and she is hit, both seen. The contact, the number and her bar are one frame.
+She comes off her board (a bail): he is home first. The health it costs stands as a number at her body on the frame she comes off.
+A debt let go: the god's line begins, 500 later the horned one turns and walks off, and 250 after that the new turn goes on under him. His line stands until she acts.
+Still to do: her plate jolts 4 for 60. Coin a foe takes (20): three to six coins leave her at the contact and fly to him, 260, 40 apart, instead of a stamp at his plate (`lootOf`; the coins of `PayFlight` are there). Grabbed, Roped, Whistled and Sanded come from the one who does it, 200, and land on her as the stamp.
+Why: one must see who did it, with what, and what it cost.
 
-**12. RIDE ON (5 to 40, as he plays).**
-Now: nothing for the first 300, and then a blow against her Block from nobody.
-Shall be: on the press she pushes off, and the street runs under her for 300. The foe in front puts his boot forward, 120, and shoves her at 300: small, no light, her board jerks back 20. For each ride since she last landed the row stands 16 nearer, four times at most.
-How: an `attack` of the first foe on `closedIn`, instead of `hold(HOLD.ride)`. The nearer row in `table.tsx`, the figures only.
-Sound: `board.push` on the press. Today it comes 880 later.
+**12. RIDE ON (5 to 40, as he plays).** (`theirTurn` in `beats.tsx`, `skin/street.ts`)
+Her push is first and alone for 200, and the street runs back under her with it. Then the front one comes, once: his boot, and his blow from the same stand beside her, for which he only draws back again (90). Only then he goes home. With two or more of them the boot is the front one's alone and the others come after him. Where he has no blow of his own to follow it, he walks home at once and what comes next starts 60 after his boot, so her push costs the turn nothing. The Pay Wagon never leaves its track: it lurches at her from there.
+Still to do: for each ride since she last landed the row stands 16 nearer, four times at most (`table.tsx`, the figures only).
 Why: the other half of the one choice this game has.
 
 **13. Low and wide foes (15).**

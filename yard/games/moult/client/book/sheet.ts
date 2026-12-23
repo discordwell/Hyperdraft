@@ -4,6 +4,7 @@
 import { LINE } from "../hand/lay.ts";
 import { INK } from "../inks.ts";
 import type { Book, Laid } from "./manner.ts";
+import { BORDER } from "./on.ts";
 import { FLOOR_CSS } from "./places.tsx";
 
 type Kind = keyof Book["initial"];
@@ -11,9 +12,6 @@ type Rarity = "starter" | "common" | "uncommon" | "rare" | "special";
 
 const url = (svg: string): string => `url("data:image/svg+xml,${svg.replace(/"/g, "'").replace(/[%#<>{}]/g, (c) => `%${c.charCodeAt(0).toString(16).padStart(2, "0")}`)}")`;
 const at = (l: Laid): string => `url("${l.url}") 0 0 / ${l.px}px`;
-
-/** How wide the painted border of a miniature is, px. */
-export const BORDER = 26;
 
 /** A frame of lines one inside the other, from the outside in, as a border-image: it takes no room, and its lines are as thick on every size. */
 function frame(lines: readonly (readonly [colour: string, px: number])[], out = 0): string {
@@ -46,7 +44,7 @@ export function bookCss(b: Book): string {
 
   const SHEETS = ':root, body, .m-page, .m-told, .m-front, .m-out, .m-large, [data-region^="drawer-"], [data-region="take-out"], [data-region="wiki"] > [role="dialog"]';
   /** The one way on of a page. */
-  const MAIN = ".m-way.m-main, .m-spread > .m-more, .m-take.m-take:not(:disabled)";
+  const MAIN = ".m-way.m-main, .m-take.m-take:not(:disabled)";
   return `
 ${SHEETS} { background: ${INK.flake} ${at(b.vellum)} !important; color: ${ink}; }
 .b-leaf { position: absolute; background: ${at(b.vellum)}; overflow: hidden; }
@@ -78,20 +76,21 @@ ${SHEETS} { background: ${INK.flake} ${at(b.vellum)} !important; color: ${ink}; 
 /* What is worn off the field lies over it and its light, and under whatever is painted on it. */
 .b-wear > canvas { display: block; width: 100%; height: 100%; }
 ${FLOOR_CSS}
-.b-ground { width: calc(100% - 2 * var(--in)); height: calc(100% - 2 * var(--in)); object-fit: cover; object-position: 50% 100%; }
+/* A fight has a plain ground under its painting. */
+.b-miniature > :is(.b-falls, .b-floor) { bottom: calc(var(--in) + var(--foot, 0px)); }
+.b-miniature > .b-feet { top: auto; border-top: 1.6px solid ${ink}; box-sizing: border-box; }
+.b-ground { width: calc(100% - 2 * var(--in)); height: calc(100% - 2 * var(--in) - var(--foot, 0px)); object-fit: cover; object-position: 50% 100%; }
 .b-along { display: flex; justify-content: center; align-items: flex-end; overflow: hidden; }
 /* Where they meet a hair of each is cut off: some are painted no further than that. */
 .b-along > img { flex: none; width: 46%; clip-path: inset(0 .5%); margin: 0 calc(-.23% - .5px); }
 .b-along > img:nth-child(odd) { transform: scaleX(-1); }
 .b-miniature > .b-border { inset: 0; width: 100%; height: 100%; overflow: visible; }
-.b-miniature > .b-chips { width: 100%; height: 100%; overflow: visible; fill: #8a4a32; stroke: ${low}; stroke-width: 1.4; }
 
 button { border-radius: 0 !important; box-shadow: none !important; }
 button[data-control="end-turn"], button[data-control="moult"], button[data-control="undo"], button[data-control="give"] { background: ${b.initial.skill}; color: ${INK.flake}; border: none; border-image: ${panel}; text-transform: lowercase; }
 button[data-control="undo"] { background: ${b.initial.junk}; }
 ${MAIN} { background: ${b.initial.skill}; color: ${INK.flake}; border: none; border-image: ${panel}; }
 ${MAIN.split(", ").map((s) => `${s}:hover:not(:disabled)`).join(", ")} { background: ${b.initial.skill}; color: ${INK.flake}; border-image: ${panelOver}; }
-.m-many { background: ${INK.flake} ${at(b.vellum)}; border-image: ${line}; }
 button[data-control="end-turn"]:hover:not(:disabled), button[data-control="moult"]:hover:not(:disabled), button[data-control="undo"]:hover:not(:disabled) { border-image: ${panelOver}; }
 button[data-control="end-turn"]::first-letter, button[data-control="undo"] > span::first-letter { text-transform: uppercase; }
 button[data-control="undo"] > span { display: block; }
@@ -100,6 +99,7 @@ button[data-control="moult"] { text-transform: none; }
 /* Her own control has the outline of a plate with two corners struck off, and End turn, when nothing is left to play, a gold edge: neither is taken for the other in passing. */
 button[data-control="moult"]:not(:disabled) { clip-path: polygon(14px 0, 100% 0, 100% calc(100% - 14px), calc(100% - 14px) 100%, 0 100%, 0 14px); background: linear-gradient(135deg, ${ink} 11.5px, ${INK.flake} 11.5px 13px, transparent 13px) 0 0, linear-gradient(315deg, ${ink} 11.5px, ${INK.flake} 11.5px 13px, transparent 13px) 0 0, ${b.initial.skill}; }
 button[data-control="moult"]:focus-visible { outline-offset: -6px; }
+button[data-control="end-turn"][data-dies]:not(.m-corner) { background: ${b.initial.attack}; }
 button[data-control="end-turn"][data-spent]:not(:disabled) { border-image: ${frame([[ink, 1.8], [lit, 5], [ink, 1.4]])}; }
 
 .tip { background: ${INK.flake} ${at(b.vellum)} !important; color: ${ink} !important; border: none !important; border-radius: 0; box-shadow: none !important; border-image: ${line} !important; }
@@ -122,7 +122,7 @@ button[data-control="end-turn"][data-spent]:not(:disabled) { border-image: ${fra
 .card.card.card .card-cost { flex: none; width: 36px !important; height: 36px !important; display: inline-grid !important; place-items: center; padding: 0 !important; line-height: 1 !important; color: ${INK.flake}; font-size: 29px !important; border-radius: 0; border-image: ${frame([[ink, 1.6], ["none", 1.8], [INK.flake, 1]])}; }
 .card.card.card[data-rarity="rare"] .card-cost { border-image: ${frame([[ink, 1.6], [gold, 3.2], [ink, 0.8]])}; }
 .card.card.card .card-cost[data-playable="false"] { opacity: 1; background: ${INK.line} !important; }
-.card.card.card.card > div > .card-window { overflow: hidden !important; max-height: min(var(--row, 999px), 64cqw); color: ${ink} !important; }
+.card.card.card.card > div > .card-window { overflow: hidden !important; max-height: 64cqw; color: ${ink} !important; }
 /* Its frame is drawn over the picture. */
 [data-region="rack"] > span { opacity: .42 !important; }
 .card.card .card-window::after { content: ""; position: absolute; inset: 0; border-image: ${frame([[ink, 1.6]])}; pointer-events: none; }
@@ -132,36 +132,21 @@ button[data-control="end-turn"][data-spent]:not(:disabled) { border-image: ${fra
 .card.card .card-text { font-weight: 500; margin-bottom: 2px; }
 ${kinds}
 
-/* Captions: a figure's numbers are written under its miniature, on the vellum. */
-[data-form="phone"] [data-region="fight"] [data-plate-of] { translate: 0 5px; }
 .plate { background: none; border: none; border-radius: 0; }
-[data-plate-of] .display { background: none !important; }
-[data-plate-of] .display span { opacity: 1 !important; }
-[data-hp-bar] { border: 1.6px solid ${ink} !important; border-radius: 0 !important; background: ${INK.hollow} !important; }
-/* Health is green on everybody, and blue is Shell (the lead, 2026-12-23). */
-[data-hp-bar="hero"] { --hp-hero: ${INK.chafer}; }
-[data-hp-bar="hero"] > span:first-child, [data-hp-bar="enemy"] > span:first-child { background: ${INK.chafer} !important; }
-[data-hp-bar="boss"] > span:first-child { background: ${b.initial.junk} !important; }
-[data-hp-soon] { background: repeating-linear-gradient(135deg, ${b.initial.attack} 0 3px, ${INK.hollow} 3px 6px) !important; }
-[data-status] > .display { background: none !important; border-color: transparent !important; padding-left: 0 !important; }
-/* As large as on a phone, and so read as soon as the bar over them (a stranger, 2026-12-23). */
-[data-form="desk"] [data-status] > .display { font-size: 21px !important; min-height: 26px !important; border-width: 0 !important; padding-top: 0 !important; padding-bottom: 0 !important; } [data-form="desk"] [data-status] > .display svg[data-glyph] { width: 26px; height: 26px; }
-[data-form="desk"] [data-status-row] { gap: 0 var(--signs-apart, 4px) !important; }
-/* A second row of them stands close under the first, and the hand under it (plates.ts). */
-[data-form="desk"] [data-sign-rows]:not([data-sign-rows="1"]) [data-status-row] { margin-top: -4px; }
 
-/* She would not live through it: the label itself is red. */
-[data-deadly] [data-intent-of] [data-chip-glyph="hit"] > .display { background: ${b.initial.attack} !important; color: ${INK.flake} !important; border-image: ${frame([[ink, 1.8], ["none", 1.6], [INK.flake, 1.4]])} !important; }
-[data-deadly] [data-intent-of] [data-chip-glyph="hit"] .display > :first-child { background: ${INK.flake}; }
+/* She would not live through it: the sign itself is red. */
+[data-deadly] [data-intent-joined]:has([data-chip-glyph="hit"][data-chip-n]) > .display { background: ${b.initial.attack} !important; border-image: ${frame([[ink, 1.8], ["none", 1.6], [INK.flake, 1.4]])} !important; } [data-deadly] [data-intent-joined]:has([data-chip-glyph="hit"][data-chip-n]) [data-chip-glyph] { color: ${INK.flake} !important; }
+[data-deadly] [data-intent-joined] [data-chip-glyph="hit"] > span > :first-child { background: ${INK.flake}; }
 /* Energy and the two piles, in one row under her Shell. */
 [data-region="band"] > .col.plate { flex-direction: row; align-items: center; padding: 0 !important; }
 /* What a foe means to do: a small painted panel over its head. A blow is red. */
-[data-intent-of] [data-chip-glyph] > .display { background: ${INK.flake} ${at(b.vellum)} !important; border-color: transparent !important; border-radius: 0 !important; border-image: ${line} !important; padding: 3px 8px !important; font-size: 25px !important; }
-[data-intent-of] [data-chip-glyph="hit"] > .display { color: ${b.initial.attack} !important; font-weight: 700 !important; border-image: ${frame([[ink, 1.8], ["none", 1.6], [b.initial.attack, 1.6]])} !important; }
+[data-intent-of] [data-chip-glyph] > .display, [data-intent-joined] > .display { background: ${INK.flake} ${at(b.vellum)} !important; border-color: transparent !important; border-radius: 0 !important; border-image: ${line} !important; padding: 3px 8px !important; font-size: 25px !important; }
+[data-intent-joined] > .display { gap: 9px !important; } [data-intent-joined] [data-chip-glyph="hit"] { color: ${b.initial.attack}; font-weight: 700; }
+[data-intent-joined]:has([data-chip-glyph="hit"][data-chip-n]) > .display { border-image: ${frame([[ink, 1.8], ["none", 1.6], [b.initial.attack, 1.6]])} !important; }
 [data-intent-of] [data-chip-glyph] svg { width: 26px; height: 26px; }
 [data-region="answers"] > b { color: ${b.initial.attack}; font-weight: 700; }
-/* A foe with two blows: which way she ends the turn, and the other blow, small. */
-[data-region="other-blow"], [data-region="fight"] [data-tip-clear] > [role="img"][aria-label="Soft"], [data-region="fight"] [data-tip-clear] > [role="img"][aria-label="In Shell"] { background: ${INK.flake} ${at(b.vellum)} !important; border: none !important; border-radius: 0 !important; border-image: ${line} !important; opacity: 1 !important; }
+/* The other blow of a foe that stands there alone, small. */
+[data-region="other-blow"] { background: ${INK.flake} ${at(b.vellum)} !important; border: none !important; border-radius: 0 !important; border-image: ${line} !important; opacity: 1 !important; }
 [data-region="other-blow"] { font-size: 18px !important; padding: 3px 7px 4px !important; }
 
 `;

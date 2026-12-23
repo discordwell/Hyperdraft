@@ -89,6 +89,15 @@ class Batch(unittest.TestCase):
             self.assertIn("no key picture", err)
             self.assertEqual(self.run_batch(self.jobs(1), "--game", "lamp")[0], 2)
 
+    def test_five_orders_that_no_table_made_are_told_of_it_and_painted(self):
+        codex_image.generate = lambda prompt, out, *_: (out.parent.mkdir(parents=True, exist_ok=True), out.write_bytes(b"png"), {"mode": "t", "wall_seconds": 0, "tool_seconds": 0})[2]
+        f = self.jobs(5)
+        code, lines, err = self.run_batch(f)
+        self.assertEqual((code, lines[-1]["failed"]), (0, 0))
+        self.assertIn("5 orders and no table", err)
+        f.write_text(json.dumps([{**j, "row": j["prompt"]} for j in json.loads(f.read_text())]))
+        self.assertNotIn("no table", self.run_batch(f)[2])
+
     def test_a_batch_run_again_makes_only_what_is_missing(self):
         f = self.jobs(300)
         self.fake()
