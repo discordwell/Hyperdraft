@@ -56,6 +56,7 @@ import type { LastDoor } from "./last-door.ts";
 import { CHANGES, KEYS_AT, SPEAKS, STANDS_SHUT, SWELLS, SWINGS } from "./unlocks.ts";
 import { ALL_ALONG, ROOM_ACTS, roomMove } from "./skin/room-acts.ts";
 import { GREY_MAN } from "./all-along.ts";
+import { CLOSES_ON } from "./script-lines.ts";
 import { scriptBeats } from "./script-stage.tsx";
 import { stopBeats } from "./stops.ts";
 import { ACT_LEAD, ACT_MS, CHASE, CHASE_MS, DOOR, DOOR_WINS, FALLS, FALLS_MS, THUMB, actNamed, goesTo, staying } from "./skin/acts.ts";
@@ -789,6 +790,15 @@ function partOfBurst(cue: EventCue): boolean {
 }
 
 /**
+ * What only makes a thing hit harder, as the script's last turn opens: nothing in the room hits any more, and the close is next.
+ * Regression (the last fight, filmed whole, 2026-12-23): seven such stamps ran over the spiders between the last blow and the close.
+ */
+function forNothing(e: Of<"status">, cue: EventCue): boolean {
+  const { list, i } = placeOf(cue);
+  return (e.status === COUNTED || e.status === CORNERED) && list.slice(i + 1).some((x) => isCage(x, "script") && x.n === CLOSES_ON);
+}
+
+/**
  * A burst: everything in the cage comes out at once in its attack pose (LN28), with its Cornered stamp and the nerve it
  * got back. Who was in it: those in it at the burst, and those its parts name.
  */
@@ -1153,7 +1163,7 @@ function eventBeats(cue: EventCue, at: At): readonly Beat[] {
       return e.delta > 0 ? [{ beat: "guard", who: whoOf(e.unit), amount: e.delta }] : [];
     // A status gained slams its stamp on; one lost leaves the plate with the fold, and holds nothing.
     case "status":
-      return e.delta <= 0 || partOfBurst(cue) ? [] : [{ beat: "status", who: whoOf(e.unit), glyph: glyphOfStatus(e.status), delta: e.delta }];
+      return e.delta <= 0 || partOfBurst(cue) || forNothing(e, cue) ? [] : [{ beat: "status", who: whoOf(e.unit), glyph: glyphOfStatus(e.status), delta: e.delta }];
     case "hp":
       // A thing's Fright lands; his health lost to a held door is the door's hit (`held`); a thing's nerve given back by
       // a burst is the burst's; and nerve a thing came in without (mechanics/cage/port.ts `nerveGone`) is no landing.

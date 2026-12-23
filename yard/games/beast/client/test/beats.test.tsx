@@ -693,6 +693,13 @@ describe("beast's cue table on the cage", () => {
     expect(laid.filter((c) => c.seq < burst.seq).flatMap((c) => c.beats)).toEqual([]);
   });
 
+  it("stamps no count and no Cornered as the last room's script comes to its close, on whose turn nothing hits", () => {
+    const { view, obs, things } = handOpen();
+    const opens = (turn: number) => layOut(view, [block("turnStart", { e: "turnStarted", turn: 9 } as BeastEvent, status(things[0]!, COUNTED, 5), status(things[0]!, CORNERED, 2), cage("script", turn))], obs, obs);
+    expect(all(opens(7), "status").map((x) => x.b.glyph)).toEqual(["counted", "cornered"]);
+    expect(all(opens(8), "status")).toEqual([]);
+  });
+
   it("holds nothing for a status lost", () => {
     const { view, obs, things } = handOpen();
     const log = [block("turnStart", { e: "turnStarted", turn: 3 } as BeastEvent, status(things[0]!, CORNERED, -1))];
