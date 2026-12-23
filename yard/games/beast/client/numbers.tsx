@@ -55,12 +55,20 @@ export function freeAt(size: { readonly w: number; readonly h: number }, at: { r
 
 const seen = (what: string): readonly Rect[] => [...document.querySelectorAll(what)].flatMap((el) => placeIn(el) ?? []).filter((r) => r.w > 0 && r.h > 0);
 
+/**
+ * Where a figure's numbers are born: over its chest, or its plate's edge for one in the cage. `said.at` is where the shell
+ * puts its stamp (fight.tsx `NumbersOf`), which stands clear of the number. Regression (filmed, 2026-12-23): Cornered came
+ * down on the "+63" of its own burst, and neither was read.
+ */
+const landsOn = (who: string): Rect | undefined => seen(`[data-lands-on="${who}"]`)[0] ?? seen(`[data-plate-of="${who}"]`)[0];
+
 function place(said: NumberSaid, taken: readonly Rect[]): Rect | null {
   if (said.n <= 0) return null;
+  const on = landsOn(said.who), at = on === undefined ? said.at : { x: on.x + on.w / 2, y: on.y };
   const his = seen(`[data-figure-tip="${HERO}"]`)[0]?.h ?? HIS;
   const px = numberPx(said.of, said.n, his);
   const page = seen('[data-region="app"]')[0] ?? { x: 0, y: 0, w: 1440, h: 900 };
-  return freeAt(boxOf(said.of, said.n, px), { x: said.at.x, y: said.at.y - 0.35 * px }, { x: 6, y: 6, w: page.w - 12, h: page.h - 12 }, [...seen(KEEPS), ...taken]);
+  return freeAt(boxOf(said.of, said.n, px), { x: at.x, y: at.y - 0.35 * px }, { x: 6, y: 6, w: page.w - 12, h: page.h - 12 }, [...seen(KEEPS), ...taken]);
 }
 
 // ---- its picture --------------------------------------------------------------------------------------------------

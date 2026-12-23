@@ -1,7 +1,11 @@
 // The numbers of a fight (numbers.tsx; 2026-12-23). From yard/:
 //   node_modules/.bin/vitest run --config games/beast/client/vitest.config.ts games/beast/client/test/numbers.test.tsx
 
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
 import { expect, it } from "vitest";
+import { StampsOver } from "../cage.tsx";
+import { NumbersOf } from "../fight.tsx";
 import { freeAt, numberPx, numbers } from "../numbers.tsx";
 
 it("writes a heavier blow larger, twice as large at 20 as at 3, and none too small to read on a phone", () => {
@@ -19,4 +23,22 @@ it("stands over the wound, beside what is there and on the page", () => {
   const second = freeAt(size, at, room, [first]);
   expect(second.x + 80 <= first.x || second.x >= first.x + 80 || second.y + 40 <= first.y || second.y >= first.y + 40).toBe(true);
   expect(freeAt(size, { x: 5, y: 5 }, room, [])).toMatchObject({ x: 0, y: 0 });
+});
+
+// Regression (filmed, 2026-12-23): Cornered came down on the "+63" of the burst it came with, and neither was read.
+it("leaves a number clear of the stamp that comes down with it, on a thing out on the floor and on one in the cage", () => {
+  const room = { x: 0, y: 0, w: 1440, h: 800 };
+  const px = (style: string, of: string): number => Number(new RegExp(`(?:^|;)${of}:(-?[\\d.]+)px`).exec(style)?.[1] ?? 0);
+  const marks = (m: string, of: string) => [...m.matchAll(new RegExp(`${of}="e1"[^>]*style="([^"]*)"`, "g"))].map(([, s]) => ({ y: px(s!, "top"), h: px(s!, "height") }));
+  // The shell's stamp: its size by the mark it comes down on, and its foot 6 px over that (packages/shell/src/stage/fx/fx.ts).
+  const stamp = (m: { readonly y: number; readonly h: number }) => ({ foot: m.y - 6, head: m.y - 6 - Math.max(28, Math.min(48, m.h * 1.4)) });
+  const burst = numberPx("heal", 63, 300), size = { w: 90, h: burst * 0.9 };
+  for (const tall of [130, 200, 300]) {
+    const m = renderToStaticMarkup(createElement(NumbersOf, { figure: "e1", box: { x: 400, y: 200, w: 120, h: tall } }));
+    const [on] = marks(m, "data-lands-on"), [by] = marks(m, "data-numbers-of");
+    expect(freeAt(size, { x: 460, y: on!.y - 0.35 * burst }, room, []).y, `${tall} tall`).toBeGreaterThanOrEqual(stamp(by!).foot);
+  }
+  const plate = { x: 400, y: 300, w: 120, h: 50 };
+  const [over] = marks(renderToStaticMarkup(createElement(StampsOver, { figure: "e1" })), "data-numbers-of");
+  expect(freeAt(size, { x: 460, y: plate.y - 0.35 * burst }, room, [plate]).y).toBeGreaterThanOrEqual(stamp({ y: plate.y + over!.y, h: over!.h }).foot);
 });

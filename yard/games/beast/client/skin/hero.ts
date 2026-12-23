@@ -13,6 +13,7 @@ import { BACK, ROOM, meets, placeFor, type Place, type Room } from './places.ts'
 import { HEAD_WORN, LETTERED, PAIRED, buildProp, type PropName } from './props.ts';
 import { LIT_Z, isDark, makeFlies } from './flies.ts';
 import { mouthOf } from './saying.ts';
+import { STEPS_FAR } from '../room-door.ts';
 
 // The Beast: Codex's figure of beast-v0.5 (LN367) as he stood in cast.ts, with legs that step and hair that swings
 // (2026-12-22), and the acts he plays for his cards (acts.ts has the table, motions.ts the motions). At rest he is the
@@ -54,6 +55,14 @@ const running = (phase: number, creeps: boolean): Loose => {
   Object.assign(s, creeps
     ? { yaw: 1.05, bow: 0.3, lean: 0.06, nod: -0.16, jaw: 0, eyes: 1.2, crouch: 0.35, curl: 1.1, near: [24, 20 + 5 * w, 34], far: [-24, 20 - 5 * w, 34], stepNear: 0.6 * w, stepFar: -0.6 * w, liftNear: 15 * max(0, c), liftFar: 15 * max(0, -c), up: 0 }
     : { yaw: 1.15, bow: 0.34, lean: -0.05, nod: -0.2, jaw: 0.35, eyes: 1, crouch: 0.05, curl: 0.9, near: [32, -4 - 10 * w, 6 - 30 * w], far: [-32, -4 + 10 * w, 6 + 30 * w], stepNear: 1.05 * w, stepFar: -1.05 * w, liftNear: 13 * max(0, c), liftFar: 13 * max(0, -c), up: 0.07 * abs(w) });
+  return s;
+};
+
+/** How he walks when nothing hurries him: upright, his weight over each foot in turn, his arms hanging. */
+const walking = (phase: number): Loose => {
+  const w = sin(phase), c = cos(phase);
+  const s = loose(READY);
+  Object.assign(s, { yaw: 1.2, bow: .1, lean: .05 * w, nod: .1, tilt: -.04 * w, jaw: .05, eyes: .9, crouch: .06 + .1 * abs(w), curl: .5, near: [31, -24, 6 - 13 * w], far: [-31, -24, 6 + 13 * w], stepNear: .62 * w, stepFar: -.62 * w, liftNear: 7 * max(0, c), liftFar: 7 * max(0, -c) });
   return s;
 };
 
@@ -422,6 +431,10 @@ export function buildHero(kit: Pick<Kit, 'body' | 'joint' | 'hand'> & { readonly
       const run = far < .06 ? 0 : (left.x - spot.x) / far;
       const legs = over(.01, .08, run) * (1 - over(.9, 1, run));
       if (legs > 0) s = blend(s, Object.assign(mirrored(running((left.x - spot.x) / .55 * PI, false)), { near: [...s.near], far: [...s.far] }), legs);
+    } else if (motion.off !== undefined) {
+      const far = motion.off(t);
+      spot.x = -far;
+      s = blend(s, mirrored(walking(far / STEPS_FAR * PI)), over(0, .3, far));
     } else if (moving > 0 && !(leaps && goes)) {
       let run = running(u * steps * PI, creeps && goes);
       if (way < 0) run = mirrored(run);

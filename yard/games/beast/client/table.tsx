@@ -887,6 +887,26 @@ export const fallenOf = (m: Pick<Model, "obs" | "shown">): readonly Fallen[] => 
 const FALLEN_FLOOR = boxFor({ w: 1440, h: 900 });
 
 /**
+ * Who has run into the cage once the step is over, as soon as the first of them runs; null while none does. The plates take
+ * the row they end in then and stand still in it while the bodies run (2026-12-23, asked for so). Regression (filmed): with
+ * several running at once the plates slid over each other for 1.6 s and none could be read.
+ */
+function runsTo(m: Pick<Model, "obs" | "shown" | "told">): readonly number[] | null {
+  const ran = m.told?.ran ?? [];
+  if (ran.length === 0) return null;
+  const now = encounterOf(m.obs), here = now !== null && now.case.id === encounterOf(pageObs(m))?.case.id;
+  return [...new Set([...ran, ...(here ? cageOf(m.obs)!.things.filter((x) => x.inCage).map((x) => x.uid) : [])])];
+}
+/**
+ * What the plates do that is not in their places: they do not ride along with whoever runs in (the shell's `carryParts`), and
+ * his own signs go with him as he walks away from the last door (2026-12-23). Null most of the time.
+ */
+export function platesRule(m: Pick<Model, "told">): string | null {
+  if (m.told?.gate === "leaves") return `[data-plate-of="${HERO}"],[data-region="cage-counts"]{opacity:0!important;transition:opacity .4s}`;
+  return (m.told?.ran.length ?? 0) === 0 ? null : '[data-plate-owner="enemy"]{translate:none!important}';
+}
+
+/**
  * The layout of the model's fight in a dress (none: the whole page under a plain bar), or null off a fight. A
  * phone's fallen are laid clear of what stands on the reference floor and carried to this one by their shares of the
  * stage, so a body moves with the window as the fighters do (fallen.tsx `fallenShares`).
@@ -894,8 +914,9 @@ const FALLEN_FLOOR = boxFor({ w: 1440, h: 900 });
 export function layoutWith(dress: Dress | null): LayoutOf {
   const lay = laidIn(dress);
   return (m, box) => {
-    const l = lay(m, box) as FightLayout | null;
-    const he = changing(m);
+    const stand = lay(m, box) as FightLayout | null;
+    const he = changing(m), ends = runsTo(m);
+    const l = stand === null || ends === null ? stand : { ...stand, lines: (lay({ ...m, told: { ...m.told!, ran: ends } }, box) as FightLayout).lines };
     // The cage is as tall as what is in it, and a boss's cell sets out as tall as it stood (`carriedOff`).
     if (l !== null && carriedOff(m)) return { ...l, stood: (lay({ ...m, told: { ...m.told!, won: undefined } }, box) as FightLayout).cage };
     const own = ownKey(m);
@@ -1092,8 +1113,9 @@ export function sceneWith(dress: Dress | null): SceneOf {
     // He goes up the floor to the open door and into it (`room-light.tsx` has its light), and what is in there is folded up till the light falls.
     const way = m.told?.gate === "goes" ? l.stands.get(thingFigure(stood(m, BOSSES_LATER.enemies.door) ?? -1)) : undefined;
     if (way !== undefined) figures[0] = { ...figures[0]!, feet: { ...local(way.feet), y: local(way.feet).y + 2 }, height: IN_THE_DOOR * way.height };
-    const door = l.stands.get(ROOM_DOOR);
-    if (door !== undefined && !figures.some((f) => f.art === ROOM_DOOR_ART)) figures.splice(1, 0, { id: ROOM_DOOR, art: stanced(ROOM_DOOR_ART, "closed"), faces: "left", feet: local(door.feet), height: door.height, weight: "medium", kind: "bystander", dark: false });
+    // Walked away from, it stays open behind him. Regression (filmed, 2026-12-23): it shut, and the ending says he left it open.
+    const door = l.stands.get(ROOM_DOOR), open = enc.enemies.find((e) => (e.enemy as string) === BOSSES_LATER.enemies.door);
+    if (door !== undefined && !figures.some((f) => f.art === ROOM_DOOR_ART)) figures.splice(1, 0, { id: open === undefined ? ROOM_DOOR : thingFigure(open.uid as unknown as number), art: open === undefined ? stanced(ROOM_DOOR_ART, "closed") : ROOM_DOOR_ART, faces: "left", feet: local(door.feet), height: door.height, weight: "medium", kind: "bystander", dark: false });
     figures.push(...fallenFigures(fallenOf(m), l));
     const stored = cageOf(o)?.stored;
     if (stored !== undefined) figures.splice(1, 0, ...asleepInside(stored, { x: l.cage.x - l.stage.x, w: l.cage.w }, hero.feet.y - l.stage.y, hero.height));
