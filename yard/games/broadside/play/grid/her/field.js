@@ -1,7 +1,7 @@
 // field.js: what she goes through: the ring of a great planet, seen from just above it. Plates of ice from the size of a house to the size of a town, each a thing of its own, with a thickness and an edge, a little higher or lower than the next; between them there is nothing, and a long way under them more of the ring, and then stars.
 // Where she comes the plates are pushed out of her way; the small ones break off, turn and drift away; a large one is cut. Nothing closes behind her. All of it follows from where she is and has been (ring.js), so a move that is taken back takes it back too.
 import * as T from 'three'
-import { GLSL, ICE, LIT_F, LIT_V, rng, U } from '../organ/look.js'
+import { GLSL, ICE, LIT_F, LIT_V, rng, U } from './look.js'
 import { lane } from './ring.js'
 
 const W = 1280, HALF = 60, FAR = 160 // the square of plates that is repeated; ring.js: half as wide as her lane, and how far from it the picture of it knows
@@ -28,10 +28,13 @@ function plates(seed, least, most, tries, wild = 1) {
   const g = new T.InstancedBufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(P, 3)); g.setAttribute('plate', new T.Float32BufferAttribute(C, 3)); g.setAttribute('part', new T.Float32BufferAttribute(K, 2)); g.setAttribute('tile', new T.InstancedBufferAttribute(new Float32Array(128), 2)); g.setIndex(I); g.instanceCount = 0; return g
 }
 
-const CUT = /* glsl */`uniform sampler2D uLane; uniform vec4 uLaneAt, uLaneOf; uniform float uLaneUp, uLoose;
-  /** how far she has been from here: x, below 0 it is in her lane or in her; y the same for where she comes down next */
-  vec2 lane(vec2 p){ vec2 s = p + (cameraPosition.xz - p)*uLaneUp*${ICE.toFixed(1)}/(${ICE.toFixed(1)} - cameraPosition.y), l = (s - uLaneAt.xy)*uLaneAt.z; vec4 d = abs(l.x) > 0.49 || abs(l.y) > 0.49 ? vec4(1.0) : textureLod(uLane, l + 0.5, 0.0); return vec2(min(d.x, min(d.y, d.z)), d.a)*${FAR}.0 - ${HALF}.0; }
-  float cut(vec2 p){ return uLaneOf.w <= 0.0 ? 99.0 : min(lane(p).x, uOn < 0.5 ? 99.0 : beside((uInv*vec4(p.x, ${ICE.toFixed(1)}, p.y, 1.0)).xz) - 3.0); }`
+const CUT = /* glsl */`uniform sampler2D uLane; uniform vec4 uLaneAt; uniform float uLaneUp, uLoose;
+  /** how far a great ship has been from here: x, below 0 it is in a lane; y the same for where one comes down next */
+  vec2 lane(vec2 p){ vec2 s = p + (cameraPosition.xz - p)*uLaneUp*${ICE.toFixed(1)}/(${ICE.toFixed(1)} - cameraPosition.y), l = (s - uLaneAt.xy)*uLaneAt.z; return (abs(l.x) > 0.49 || abs(l.y) > 0.49 ? vec2(1.0) : textureLod(uLane, l + 0.5, 0.0).xy)*${FAR}.0 - ${HALF}.0; }
+  vec2 frame(mat4 m, vec2 p){ return (m*vec4(p.x, ${ICE.toFixed(1)}, p.y, 1.0)).xz; }
+  float cut(vec2 p){ float d = lane(p).x; if(uThere.x > 0.5) d = min(d, besideHer(frame(uHers, p)) - 3.0); if(uThere.y > 0.5) d = min(d, besideHim(frame(uHis, p)) - 3.0); return d; }
+  /** how far the nearer of the two is */
+  float off(vec2 p){ return min(uThere.x > 0.5 ? length(frame(uHers, p)) : 1e4, uThere.y > 0.5 ? length(frame(uHis, p)) : 1e4); }`
 const stuff = (deep) => new T.ShaderMaterial({ lights: true, toneMapped: false, side: T.DoubleSide, defines: deep ? { DEEP: 1 } : {}, uniforms: { ...T.UniformsUtils.clone(T.UniformsLib.lights), ...U, uLoose: LOOSE, uDown: { value: deep || 0 } },
   vertexShader: /* glsl */`attribute vec3 plate; attribute vec2 part, tile; uniform float uDown; varying vec3 vP; varying vec4 vI; varying vec2 vK; ${LIT_V}${GLSL}${CUT}
     vec3 turned(vec3 p, vec3 k, float a){ float c = cos(a), s = sin(a); return p*c + cross(k, p)*s + k*dot(k, p)*(1.0 - c); }
@@ -40,11 +43,11 @@ const stuff = (deep) => new T.ShaderMaterial({ lights: true, toneMapped: false, 
       #ifdef DEEP
         size *= step(0.74, h2); at.y -= uDown;
       #else
-        float off = cut(c), need = R*0.86 + 1.5 - off; vI.w = lane(c).y;
-        if(need > 0.0 && R < 48.0){ vec2 e = vec2(5.0, 0.0), n = vec2(cut(c + e) - cut(c - e), cut(c + e.yx) - cut(c - e.yx)); n = length(n) > 0.4 ? normalize(n) : normalize(vec2(h - 0.5, h2 - 0.5) + 1e-3); float k = clamp(need/70.0, 0.0, 1.0), away = smoothstep(0.0, 900.0, length(c - uLaneOf.xy));
+        float free = cut(c), need = R*0.86 + 1.5 - free; vI.w = lane(c).y;
+        if(need > 0.0 && R < 48.0){ vec2 e = vec2(5.0, 0.0), n = vec2(cut(c + e) - cut(c - e), cut(c + e.yx) - cut(c - e.yx)); n = length(n) > 0.4 ? normalize(n) : normalize(vec2(h - 0.5, h2 - 0.5) + 1e-3); float k = clamp(need/70.0, 0.0, 1.0), away = smoothstep(0.0, 900.0, off(c));
           at.xz += n*need; if(h3 < 0.62){ size *= mix(1.0, 0.30 + 0.35*h, k); at.xz += n*k*(12.0 + 130.0*h2*away) + vec2(-n.y, n.x)*(h - 0.5)*k*40.0; at.y += k*(h - 0.42)*(46.0 + 190.0*away); tilt += k*(2.0 + 7.0*(h2 - 0.5)) + uT*k*0.16*(h2 - 0.5); } else { float small = smoothstep(46.0, 12.0, R); at.y += k*(2.0 + 14.0*h2)*small - k*6.0*(1.0 - small); tilt += k*(0.12 + 0.75*small)*(h - 0.3); } }
         else if(R >= 48.0) vI.z = 1.0; /* too large to give way: it is cut */
-        float under = smoothstep(6.0, -10.0, vI.w)*smoothstep(-4.0, 10.0, off); size *= 1.0 - 0.10*under; tilt += under*0.12*(h2 - 0.5); at.y -= under*4.0*h;
+        float under = smoothstep(6.0, -10.0, vI.w)*smoothstep(-4.0, 10.0, free); size *= 1.0 - 0.10*under; tilt += under*0.12*(h2 - 0.5); at.y -= under*4.0*h;
       #endif
       p = turned(p*size, axis, tilt); vec4 worldPosition = vec4(at + p + vec3(0.0, ${ICE.toFixed(1)}, 0.0), 1.0); vP = worldPosition.xyz; vec3 transformedNormal = normalize(mat3(viewMatrix)*vec3(0.0, 1.0, 0.0));
       #include <shadowmap_vertex>

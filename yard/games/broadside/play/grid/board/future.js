@@ -1,8 +1,8 @@
 // What will happen, read from END played on copies. Everything the board shows of the future comes from here, so it cannot say one thing and do another.
 import { coming } from '../rules/orders.mjs'
 
-/** A ship of hers that is out, as a body on the board. It looks at the foe it is with, and otherwise where she looks. */
-const bodyOf = (q, seen) => { const f = seen.foes.find((b) => b.id === q.on), dx = f && f.at[0] - q.cell[0], dy = f && f.at[1] - q.cell[1]; return { id: q.id, kind: q.kind, at: q.cell, face: q.face ?? (f ? (Math.abs(dx) >= Math.abs(dy) ? (dx > 0 ? 0 : 2) : dy > 0 ? 1 : 3) : seen.me.face), cells: [q.cell], hull: q.hull, hullMax: q.of, mine: true, big: 1.4, ship: true } }
+/** A ship of hers or of his that is out, as a body on the board. It looks at the foe it is with, and otherwise where she looks. */
+const bodyOf = (q, seen) => { const f = seen.foes.find((b) => b.id === q.on), dx = f && f.at[0] - q.cell[0], dy = f && f.at[1] - q.cell[1]; return { id: q.id, kind: q.kind, at: q.cell, face: q.face ?? (f ? (Math.abs(dx) >= Math.abs(dy) ? (dx > 0 ? 0 : 2) : dy > 0 ? 1 : 3) : seen.me.face), cells: [q.cell], hull: q.hull, hullMax: q.of, mine: q.mine !== false, big: 1.4, ship: true } }
 export const bodies = (seen) => { const small = seen.small ?? [], ships = (seen.ships ?? []).filter((q) => q.cell && !small.some((b) => b.id === q.id)); return [{ ...seen.me, id: 'me', mine: true }, ...(seen.him ? [{ ...seen.him, id: 'him', mine: false }] : []), ...seen.foes, ...small, ...ships.map((q) => bodyOf(q, seen))] }
 
 /** One END: where everybody goes, who fires in what order at which cells, who is hurt and who is gone. */
