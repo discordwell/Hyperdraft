@@ -17,12 +17,13 @@ import { isPhoneLayout } from "../phone/fight.tsx";
 import { FREE_FLATCAR_LINE } from "../phone/words.tsx";
 import { KINDS } from "../words.tsx";
 import { TAP } from "../phone/rect.tsx";
-import { PHONES, attr, boxOf, drawnAt, esc, frameOf, onPhone, overOnPhone, scripted, tagValue, tagsWith, workshopWord } from "./page-at.tsx";
+import { FITTINGS, PHONES, attr, boxAt, boxOf, drawnAt, esc, frameOf, onPhone, overOnPhone, scripted, tagValue, tagsWith, workshopWord } from "./page-at.tsx";
 import { skinVars } from "../../../../packages/shell/src/theme/css.ts";
 import { nightLine } from "../skin.tsx";
 import { PHONE_SIZES, SIDE, TEXT_LEAST } from "../phone/rect.tsx";
 import { mapOf } from "../chart.tsx";
-import { WAY_PX, phoneIntroLayout, phoneSceneLayout, phoneSeamPanel, phoneShopLayout } from "../phone/pages.tsx";
+import { WAY_PX, phoneIntroLayout } from "../phone/pages.tsx";
+import { PLATE, shopLay } from "../near.ts";
 import { INTRO_LINES, introRule } from "../phone/intro.tsx";
 import { INTRO } from "../intro.ts";
 import { BAR_H, textW } from "../phone/rect.tsx";
@@ -39,6 +40,8 @@ import { StoreContext } from "../../../../packages/shell/src/app/context.tsx";
 import type { Store } from "../../../../packages/shell/src/app/store.ts";
 import { HELD_AT, HELD_AT_RULE } from "../fight.tsx";
 import { seamPictures } from "../pages.tsx";
+import { plateAt, plates } from "../scenes.tsx";
+import { wrap } from "../phone/rect.tsx";
 import { pageObs } from "../shape.tsx";
 
 afterEach(() => setInputKind("mouse", undefined));
@@ -278,23 +281,28 @@ describe("the pages between fights on a phone", () => {
       }
   });
 
-  // Regression (2026-12-22): at 712 by 300 the window's foot cut every price at the shop in half.
-  it("stands every price at the shop whole on the page, at every phone size", () => {
-    for (const size of PHONES) {
-      const l = phoneShopLayout(size, { cards: 5, relics: 2, removal: true, sells: true });
-      const prices = l.parts.filter((p) => p.name.startsWith("price"));
-      expect(prices.length).toBeGreaterThan(0);
-      for (const p of prices) {
-        expect(p.r.h, `${size.w}x${size.h}`).toBeGreaterThanOrEqual(20);
-        expect(p.r.y + p.r.h, `${size.w}x${size.h}`).toBeLessThanOrEqual(size.h);
+  // Regressions: at 712 by 300 the window's foot cut every price at the shop in half (2026-12-22), and the last lines of 28
+  // of the 46 fittings (2026-12-23). Every two fittings the shop may hold side by side, at every phone size.
+  it("stands every price at the shop whole on the page, and every fitting's words on its plate, at every phone size", () => {
+    for (const size of PHONES)
+      for (const [i, one] of FITTINGS.entries()) {
+        const l = shopLay(boxAt(size), 5, [one, FITTINGS[(i + 7) % FITTINGS.length]!]);
+        const where = `${one.name} at ${size.w}x${size.h}`;
+        for (const y of [...l.prices.map((p) => p.y), ...l.fittings.map((f) => f.price.y)]) expect(y + 24, where).toBeLessThanOrEqual(l.leave.y + 4);
+        for (const f of l.fittings) {
+          expect(f.px.words, where).toBeGreaterThanOrEqual(TEXT_LEAST);
+          expect(f.r.x + f.r.w, where).toBeLessThanOrEqual(size.w);
+        }
+        const t = PLATE.phone;
+        const plate = l.fittings[0]!.r;
+        const lines = wrap(one.text, l.fittings[0]!.px.words * 0.95, plate.w - t.left - t.right - 2 * t.border).lines;
+        expect(t.top + t.name + lines * l.fittings[0]!.px.words * PLATE.line + t.foot + 2 * t.border, where).toBeLessThanOrEqual(plate.h + 0.5);
       }
-    }
   });
 
   // Regression (last-train-phone, the frames in Chromium and WebKit at 750 to 932 wide): the piles' counts, the reward's
-  // pay, the shop's prices and a Berth's heading were tooltips a finger opens 35 to 41 px tall, and a pile of copies at
-  // the shop's removal and the engine shed gave each copy under the top a 40 px strip.
-  it("stands every tooltip and every copy in a pile a finger's size", () => {
+  // pay, the shop's prices and a Berth's heading were tooltips a finger opens 35 to 41 px tall.
+  it("stands every tooltip and every card of a deck laid out a finger's size", () => {
     const least = (tag: string): number => {
       const px = (k: string) => Number(new RegExp(`(?:^|[;"])${k}:(-?[\\d.]+)px`).exec(tag)?.[1] ?? 0);
       return Math.min(Math.max(px("width"), px("min-width")), Math.max(px("height"), px("min-height")));
@@ -306,13 +314,12 @@ describe("the pages between fights on a phone", () => {
         // The anchors sized by their words alone: the piles' counts, the pay, the prices, a Berth's heading.
         const sized = /^(Draw pile|Discard pile|Cinders|Paid|Healed|A carriage picked up|No room for a carriage|Costs|Remove a card:)/;
         const anchors = [...markup.matchAll(/<span [^>]*tabindex="0"[^>]*>/g)].map((m) => m[0]).filter((t) => attr(t, "data-tip") !== undefined && (sized.test(attr(t, "aria-label") ?? "") || attr(t, "data-region") === "berth-head"));
-        // On the shortest page a price is words alone (phone/pages.tsx `phoneShopLayout`).
-        if (id === "reward" || (id === "shop" && size.h >= 320) || id.startsWith("fight")) expect(anchors.length, where).toBeGreaterThan(0);
+        if (id === "reward" || id.startsWith("fight")) expect(anchors.length, where).toBeGreaterThan(0);
         for (const t of anchors) expect(least(t), `${where}: ${attr(t, "aria-label") ?? attr(t, "data-tip")}`).toBeGreaterThanOrEqual(TAP);
         for (const t of [...markup.matchAll(/<button [^>]*data-action-key="upgrade:[^"]*"[^>]*>/g)].map((m) => m[0])) expect(least(t), `${where}: ${attr(t, "aria-label")}`).toBeGreaterThanOrEqual(TAP);
-        const strips = [...markup.matchAll(/<button [^>]*data-control="pick-out:[^>]*[;"]width:(\d+)px[^>]*>/g)].map((m) => Number(m[1]));
-        expect(strips.length > 0, where).toBe(id === "shop-remove");
-        for (const w of strips) expect(w, where).toBeGreaterThanOrEqual(TAP);
+        const picks = [...markup.matchAll(/<button [^>]*data-control="pick-out:[^>]*[;"]width:([\d.]+)px[^>]*>/g)].map((m) => Number(m[1]));
+        expect(picks.length > 0, where).toBe(id === "shop-remove");
+        for (const w of picks) expect(w, where).toBeGreaterThanOrEqual(TAP);
       }
   });
 
@@ -423,40 +430,28 @@ describe("what a finger reads and presses on a phone (verify r1)", () => {
   // Regression (last-train-phone verify r1, seam.mjs in Chromium and WebKit): the act seam's words stood in a column
   // centred in a window that hid what spilled, so a long line ran off its top and bottom, out of reach, and CONTINUE
   // stood over the last line (seam-1-3 at 844 by 390: the speaker wholly hidden, the first line cut).
-  it("keeps every word of a scene in reach on a phone: its lines in a box a finger scrolls, CONTINUE apart from them", () => {
+  it("keeps every word of a scene on the page on a phone, its plate whole over CONTINUE and at 14 px or more", () => {
     const seams = scripted.filter((f) => f.id.startsWith("seam")).map((f) => f.id);
     expect(seams.length).toBeGreaterThan(0);
     for (const id of seams)
       for (const size of PHONES) {
         const markup = overOnPhone(id, size);
         const where = `${id} ${size.w}x${size.h}`;
-        const lines = markup.indexOf("data-scene-lines");
-        expect(lines, where).toBeGreaterThan(0);
-        // The nearest box round the lines that holds them scrolls; CONTINUE is not inside it.
-        const open = [...markup.slice(0, lines).matchAll(/<div [^>]*>/g)].map((m) => m[0]).reverse().find((t) => styleOf(t, "overflow-y") !== undefined || styleOf(t, "overflow") !== undefined);
-        expect(open === undefined ? undefined : (styleOf(open, "overflow-y") ?? styleOf(open, "overflow")), where).toBe("auto");
-        const scroller = markup.lastIndexOf(open!, lines);
-        const goOn = markup.indexOf('data-control="scene-continue"');
-        expect(goOn, where).toBeGreaterThan(0);
-        // CONTINUE comes after the scroller's own close: count the divs opened and shut between them.
-        const between = markup.slice(scroller, goOn);
-        expect((between.match(/<div[ >]/g) ?? []).length, where).toBeLessThanOrEqual((between.match(/<\/div>/g) ?? []).length);
-      }
-  });
-
-  it("fits every act seam's words beside its picture at the kit's phones, its words at 14 px or more, CONTINUE under them", () => {
-    for (const f of scripted.filter((x) => x.id.startsWith("seam")))
-      for (const size of PHONE_SIZES) {
-        const { model } = onPhone(f.id, size, "touch");
-        const panel = phoneSeamPanel(size);
-        const s = phoneSceneLayout(panel, seamPictures(pageObs(model)).map((p) => p.lines));
-        const where = `${f.id} ${size.w}x${size.h}`;
-        expect(s.fits, where).toBe(true);
-        expect(s.px, where).toBeGreaterThanOrEqual(14);
-        expect(s.namePx, where).toBeGreaterThanOrEqual(TEXT_LEAST);
-        expect(s.go.h, where).toBeGreaterThanOrEqual(TAP);
-        expect(s.words.y + s.words.h, where).toBeLessThanOrEqual(s.go.y);
-        expect(s.go.y + s.go.h, where).toBeLessThanOrEqual(panel.h);
+        const drawn = [...markup.matchAll(/<div [^>]*data-say="[^"]*"[^>]*>/g)].map((m) => m[0]);
+        expect(drawn.length, where).toBeGreaterThan(0);
+        for (const t of drawn) expect(parseFloat(styleOf(t, "font-size")!), where).toBeGreaterThanOrEqual(14);
+        expect(markup, where).toContain('data-control="scene-continue"');
+        const area = { w: size.w, h: size.h - BAR_H };
+        for (const f of scripted.filter((x) => x.id === id))
+          for (const picture of seamPictures(pageObs(onPhone(f.id, size).model)))
+            for (const [i, said] of plates(picture.lines).entries()) {
+              const at = plateAt(picture, said, i, area, true, size.h / 390);
+              const what = `${where}: ${said.says[0]}`;
+              expect(at.top, what).toBeGreaterThanOrEqual(0);
+              expect(at.left, what).toBeGreaterThanOrEqual(0);
+              expect(at.left + at.w, what).toBeLessThanOrEqual(area.w);
+              expect(at.top + at.h, what).toBeLessThanOrEqual(area.h - 58);
+            }
       }
   });
 

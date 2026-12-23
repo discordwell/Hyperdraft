@@ -8,12 +8,12 @@ import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixtu
 import { game } from "../../content/index.ts";
 import { story } from "../../bible/story.ts";
 import { take, winFight } from "../../test/helpers/chart-walk.ts";
-import { giftOf } from "../gift.tsx";
+import { giftLay, giftOf } from "../gift.tsx";
 import { client } from "../index.tsx";
-import { PHONE_FACE, phoneGiftLayout } from "../phone/pages.tsx";
 import { PHONE_GRID, TAP, inside, least, meets } from "../phone/rect.tsx";
+import { boxFor } from "../../../../packages/shell/src/layout/screens.ts";
 import type { Shape } from "../shape.tsx";
-import { esc, redrawOver, tagsWith } from "./page-at.tsx";
+import { boxAt, esc, redrawOver, tagsWith } from "./page-at.tsx";
 
 const SAYS = story.scenes.find((s) => s.key === "a1-switch")!.lines!.at(-1)!.text;
 
@@ -41,21 +41,25 @@ describe("Buck's cards", () => {
     store.send({ kind: "local", msg: { t: "seam" } });
     const at = (kind: "mouse" | "touch"): string => (setInputKind(kind, undefined), redrawOver(store, { w: 844, h: 390 }, "phone"));
     expect(at("touch")).toContain("Tap to take, hold to read.");
-    expect(at("mouse")).toContain("Take one of these cards.");
+    expect(at("mouse")).not.toContain("Tap to take");
   });
 
-  // Regression (a player's look, 2026-12-23): on a phone he said who he was in a picture the size of a stamp, beside the cards.
-  it("come on a phone after he has said who he is, in a picture as large as any other scene's", () => {
-    const store = atSwitch();
+  // Regression (a player's look, 2026-12-23): on a phone he said who he was in a picture the size of a stamp, beside the
+  // cards. The cab is the whole page, he stands in it as tall as they do, and says who he is and what they are at once.
+  it("lie in one picture with him and all he says, on a desk and on a phone", () => {
     const said = story.scenes.find((s) => s.key === "a1-switch")!.lines!;
-    const markup = redrawOver(store, { w: 844, h: 390 }, "phone");
-    expect(markup).toContain(esc(said[0]!.text));
-    expect(markup).not.toContain(esc(SAYS));
-    expect(tagsWith(markup, { "data-control": "scene-continue" })).toHaveLength(1);
-    for (const c of giftOf(model(store))!.cards) expect(controls(markup, c.key)).toBe(0);
-    // On a desk both stand in one picture.
-    const desk = redrawOver(store, { w: 1728, h: 934 }, "desk");
-    for (const l of said) expect(desk).toContain(esc(l.text));
+    for (const [size, form] of [[{ w: 1728, h: 934 }, "desk"], [{ w: 844, h: 390 }, "phone"]] as const) {
+      const store = atSwitch();
+      const markup = redrawOver(store, size, form);
+      for (const l of said) expect(markup).toContain(esc(l.text));
+      for (const c of giftOf(model(store))!.cards) expect(controls(markup, c.key)).toBe(1);
+      expect(tagsWith(markup, { "data-stood": "ox" })).toHaveLength(1);
+      expect(tagsWith(markup, { "data-control": "scene-continue" })).toHaveLength(0);
+    }
+    for (const size of PHONE_GRID) {
+      const l = giftLay(boxAt(size), 3, said.map((x) => x.text));
+      expect(l.folk.ox.h).toBeGreaterThan(l.cards[0]!.h * 0.8);
+    }
   });
 
   it("are three whole cards in the last picture of his scene, each its own control, and none before it", () => {
@@ -92,15 +96,24 @@ describe("Buck's cards", () => {
     }
   });
 
-  it("stand whole beside the picture on every phone, nothing over another", () => {
-    for (const s of PHONE_GRID) {
-      const l = phoneGiftLayout(s, [{ by: "Buck", text: SAYS }]);
-      expect(l.face.w).toBeGreaterThanOrEqual(PHONE_FACE.w);
-      for (const p of l.parts) {
-        expect(inside(p.r, s), `${p.name} at ${s.w}x${s.h}`).toBe(true);
-        if (p.kind === "control") expect(least(p.r)).toBeGreaterThanOrEqual(TAP);
-        for (const q of l.parts) if (p !== q) expect(meets(p.r, q.r), `${p.name} over ${q.name} at ${s.w}x${s.h}`).toBe(false);
+  it("stand whole on the cab's floor at every size, with what he says and the way past them clear of them", () => {
+    const said = story.scenes.find((s) => s.key === "a1-switch")!.lines!.map((l) => l.text);
+    const desks = ([[1024, 768], [1280, 720], [1366, 768], [1440, 900], [1728, 934], [1920, 1080], [2560, 1080]] as const).map(([w, h]) => {
+      const b = boxFor({ w, h }, "desk", true);
+      if (!b.ok) throw new Error("no box");
+      return b.box;
+    });
+    for (const box of [...desks, ...PHONE_GRID.map((size) => boxAt(size))]) {
+      const l = giftLay(box, 3, said);
+      const where = `${box.form ?? "desk"} ${box.size.w}x${box.size.h}`;
+      const parts = [...l.cards, l.says, l.leave];
+      for (const [i, p] of parts.entries()) {
+        expect(inside(p, box.size), `${i} at ${where}`).toBe(true);
+        expect(p.y, `${i} at ${where}`).toBeGreaterThanOrEqual(l.top);
+        for (const q of parts.slice(i + 1)) expect(meets(p, q), `${i} at ${where}`).toBe(false);
       }
+      expect(least(l.leave), where).toBeGreaterThanOrEqual(TAP);
+      expect(l.cards[0]!.w, where).toBeGreaterThanOrEqual(box.form === "phone" ? 130 : 200);
     }
   });
 });

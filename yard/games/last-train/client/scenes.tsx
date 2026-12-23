@@ -19,7 +19,7 @@ import { nearOf } from "./near.ts";
 import { textW } from "./phone/rect.tsx";
 import { castName } from "./said.ts";
 import type { Model } from "./shape.tsx";
-import { Front, Moving, moves, painted, shownOf } from "./staged.tsx";
+import { Front, Moving, PAINTED_LOW, moves, painted, shownOf } from "./staged.tsx";
 
 /**
  * Where a plate points in a painting, as shares of it: the mouth, or the head just over it. `side`: the mouth is under the
@@ -28,7 +28,7 @@ import { Front, Moving, moves, painted, shownOf } from "./staged.tsx";
  */
 type Mouth = { readonly at: readonly [x: number, y: number]; readonly side: "above" | "below"; readonly grows: "left" | "right"; readonly unseen?: true };
 /** Who speaks in each painting, by the bible's cast. */
-const MOUTHS: Readonly<Record<string, Readonly<Record<string, Mouth>>>> = {
+export const MOUTHS: Readonly<Record<string, Readonly<Record<string, Mouth>>>> = {
   "panel/a1_mid": { villain: { at: [0.69, 0.2], side: "below", grows: "right" }, player: { at: [0.458, 0.275], side: "above", grows: "right" } },
   "panel/a1_late": { stoker: { at: [0.345, 0.42], side: "below", grows: "left", unseen: true }, ox: { at: [0.583, 0.35], side: "below", grows: "left" }, player: { at: [0.375, 0.42], side: "below", grows: "left" } },
   "panel/a1_close": { villain: { at: [0.6, 0.2], side: "below", grows: "left" } },
@@ -98,54 +98,50 @@ export function plateSize(says: readonly string[], px: number, most: number, pad
   return { w: Math.ceil(w + pad.x) + 2, h: Math.ceil(lines * px * 1.2 + (says.length - 1) * px * 0.35 + pad.y) };
 }
 
+/** Where a plate stands over `area`, how large its type is and where its corner is drawn out; `i`: how many plates came before it. */
+export function plateAt(p: StoryPicture, said: { readonly by: string | null; readonly says: readonly string[] }, i: number, area: Size, phone: boolean, s: number) {
+  const { by, says } = said;
+  const t = PLATE[phone ? "phone" : "desk"];
+  const k = phone ? Math.max(1, s) : s;
+  const px = Math.max(t.least, t.px * k);
+  const mouth = mouthOf(p.picture, by);
+  const named = by !== null && (mouth === null || mouth.unseen === true);
+  const { w, h } = plateSize(named ? [`${by}  ${says[0]}`, ...says.slice(1)] : says, px, Math.min(t.w * k, area.w - 2 * EDGE), t.pad);
+  if (mouth === null) return { px, named, w, h, left: (area.w - w) / 2, top: area.h - (phone ? 64 : 120 * s) - (i + 1) * (h + 8), mouth: undefined };
+  const on = shownOf(area, p.low ?? PAINTED_LOW[p.picture ?? ""] ?? 0.5);
+  const [x, y] = [((mouth.at[0] - on.from) / on.w) * area.w, ((mouth.at[1] - on.top) / on.h) * area.h];
+  const right = mouth.grows === "right";
+  const left = Math.max(EDGE, Math.min(area.w - EDGE - w, right ? x - ALONG * k : x + ALONG * k - w));
+  const at = Math.max(6, Math.min(w - t.tail.w - 6, right ? x - left : x - left - t.tail.w));
+  const top = Math.max(6, Math.min(area.h - h - 6, mouth.side === "below" ? y - t.tail.h - h : y + t.tail.h));
+  return { px, named, w, h, left, top, mouth: { side: mouth.side, at, toward: right ? "left" : "right" } as const };
+}
+
 /** What is said, `i` plates in, `ms` after the painting began to come. */
 const SAID = { first: 0.55, each: 160 } as const;
 
 /** What is said in the painting over `area`, each speaker's words in one plate. `ms`: how long the painting takes to come, 0 for no movement. */
 function Spoken(props: { readonly picture: StoryPicture; readonly area: Size; readonly phone: boolean; readonly s: number; readonly ms: number }) {
-  const { area, phone, s, ms } = props;
-  const t = PLATE[phone ? "phone" : "desk"];
-  const k = phone ? Math.max(1, s) : s;
-  const px = Math.max(t.least, t.px * k);
-  const { picture, lines } = props.picture;
-  const on = shownOf(area, props.picture.low ?? 0.5);
+  const { area, ms } = props;
   return (
     <>
-      {plates(lines).map(({ by, says }, i) => {
-        const mouth = mouthOf(picture, by);
-        const named = by !== null && (mouth === null || mouth.unseen === true);
-        const size = plateSize(named ? [`${by}  ${says[0]}`, ...says.slice(1)] : says, px, Math.min(t.w * k, area.w - 2 * EDGE), t.pad);
+      {plates(props.picture.lines).map((said, i) => {
+        const { by, says } = said;
+        const { px, named, w, h, left, top, mouth } = plateAt(props.picture, said, i, area, props.phone, props.s);
         const comes: CSSProperties = ms === 0 ? {} : { animation: `lt-said ${Math.round(ms * 0.45)}ms cubic-bezier(.2, .8, .3, 1) ${Math.round(ms * SAID.first + i * SAID.each * (ms / GOES.closes))}ms both` };
-        const words = (
-          <>
-            {named ? (
-              <span className="display" data-words="screen" style={{ fontSize: "0.8em", marginRight: ".5em", opacity: 0.8 }}>{by}</span>
-            ) : (
-              by !== null && <span className="sr-only" data-words="screen">{`${by}: `}</span>
-            )}
-            {says.map((line, j) => (
-              <span key={j} data-words="story" style={{ display: j === 0 && named ? "inline" : "block", ...(j > 0 ? { marginTop: ".35em" } : {}) }}>
-                {line}
-              </span>
-            ))}
-          </>
-        );
-        const style: CSSProperties = { fontSize: px, width: size.w, maxWidth: "none" };
-        if (mouth === null)
-          return (
-            <div key={i} {...{ [ATTR.caption]: "" }} style={{ position: "absolute", left: (area.w - size.w) / 2, bottom: (phone ? 64 : 120 * s) + i * (size.h + 8), ...comes }}>
-              <Say style={style}>{words}</Say>
-            </div>
-          );
-        const [x, y] = [((mouth.at[0] - on.from) / on.w) * area.w, ((mouth.at[1] - on.top) / on.h) * area.h];
-        const right = mouth.grows === "right";
-        const left = Math.max(EDGE, Math.min(area.w - EDGE - size.w, right ? x - ALONG * k : x + ALONG * k - size.w));
-        const at = Math.max(6, Math.min(size.w - t.tail.w - 6, right ? x - left : x - left - t.tail.w));
-        const over = Math.max(6, Math.min(area.h - size.h - 6, mouth.side === "below" ? y - t.tail.h - size.h : y + t.tail.h));
         return (
-          <div key={i} {...{ [ATTR.caption]: "" }} style={{ position: "absolute", left, ...(mouth.side === "below" ? { bottom: area.h - over - size.h } : { top: over }), transformOrigin: `${at}px ${mouth.side === "below" ? "100%" : "0"}`, ...comes }}>
-            <Say mouth={{ side: mouth.side, at, toward: right ? "left" : "right" }} style={style}>
-              {words}
+          <div key={i} {...{ [ATTR.caption]: "" }} style={{ position: "absolute", left, ...(mouth?.side === "above" ? { top } : { bottom: area.h - top - h }), transformOrigin: mouth === undefined ? undefined : `${mouth.at}px ${mouth.side === "below" ? "100%" : "0"}`, ...comes }}>
+            <Say {...(mouth === undefined ? {} : { mouth })} style={{ fontSize: px, width: w, maxWidth: "none" }}>
+              {named ? (
+                <span className="display" data-words="screen" style={{ fontSize: "0.8em", marginRight: ".5em", opacity: 0.8 }}>{by}</span>
+              ) : (
+                by !== null && <span className="sr-only" data-words="screen">{`${by}: `}</span>
+              )}
+              {says.map((line, j) => (
+                <span key={j} data-words="story" style={{ display: j === 0 && named ? "inline" : "block", ...(j > 0 ? { marginTop: ".35em" } : {}) }}>
+                  {line}
+                </span>
+              ))}
             </Say>
           </div>
         );

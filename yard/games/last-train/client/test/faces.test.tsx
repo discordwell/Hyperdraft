@@ -18,7 +18,6 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { boxFor } from "../../../../packages/shell/src/layout/screens.ts";
-import { TAKE_OUT_FACES } from "../../../../packages/shell/src/ui/TakeOut.tsx";
 import type { DesignBox } from "../../../../packages/shell/src/game.ts";
 import { SIZE_GRID } from "../../../../harness/targets.ts";
 import type { FaceMetrics, FaceWords, Measured } from "../../art/faces.ts";
@@ -26,12 +25,14 @@ import { CHECKS, faceTexts, marksOf, titleWide, wordsHigh } from "../../art/face
 import { game } from "../../content/index.ts";
 import { cardSides } from "../sides.ts";
 import { FOOT, WORDS_READ, cutOf, nameAt, nameMost, nameWide, wordSizes, wordsAt, wordsMost } from "../ticket.tsx";
-import { FACE_LEAST, FACE_RATIO, OUT_FACE, SHOP_CARD, drawerFace } from "../faces.ts";
+import { BILLED_CARD, FACE_LEAST, FACE_RATIO, drawerFace } from "../faces.ts";
 import { BERTH_FACE, deckRow } from "../chart.tsx";
-import { crateOf, shedRows } from "../pages.tsx";
+import { benchLay, shopLay } from "../near.ts";
+import { giftLay } from "../gift.tsx";
 import { OFFER_FACE, landLay, offerLay, offerAsks } from "../land.tsx";
 import { terms } from "../../wiki/terms.ts";
 import client from "../index.tsx";
+import { FITTINGS } from "./page-at.tsx";
 import { HAND_LAY, HAND_X, SLOT, endColumn } from "../layout.tsx";
 import { layHand } from "../../../../packages/shell/src/ui/hand/lay.ts";
 
@@ -63,8 +64,8 @@ const boxOf = (w: number, h: number): DesignBox => {
 };
 
 const FENCE = game.content.economy.fence;
-/** The deck a run starts with, as the copies of each card: the piles the Cash Cow's pick and the shed draw. */
-const STARTER = Object.values(game.content.starterDeck.reduce<Record<string, number>>((n, c) => ({ ...n, [String(c)]: (n[String(c)] ?? 0) + 1 }), {}));
+/** The shop's shelf at its fullest. */
+const shelf = (box: DesignBox) => shopLay(box, FENCE.cards, FITTINGS.slice(0, FENCE.relics)).cards[0]!;
 
 /** A hand of `n` as the page lays it: a card's size in it. */
 const handFace = (n: number, box: DesignBox): { readonly w: number; readonly h: number } => {
@@ -80,13 +81,13 @@ function sizesAt(box: DesignBox): readonly { readonly where: string; readonly w:
   return [
     { where: "the hand", ...handFace(5, box), foot: FOOT },
     { where: "the deck drawer", ...drawerFace(box) },
-    { where: "the Cash Cow's crate", ...crateOf(box, FENCE.cards, FENCE.relics).card },
+    { where: "the Cash Cow's car", ...shelf(box) },
+    { where: "Buck's cab", ...giftLay(box, 3, ["a line of his"]).cards[0]! },
     { where: "the reward", ...offered(box, 0) },
     { where: "the reward over a Berth's row", ...offered(box, deckRow(1, box.size).h) },
     { where: "a Berth's row", ...BERTH_FACE },
-    { where: "the deck opened at the Cash Cow's", ...OUT_FACE.desk },
-    { where: "the card picked at the Cash Cow's", ...TAKE_OUT_FACES.desk.big },
-    { where: "the engine shed", ...shedRows(box, STARTER).face },
+    { where: "the card his bill goes on", ...BILLED_CARD },
+    ...(["shop", "shed"] as const).flatMap((what) => [5, 7, 14, 30].map((n) => ({ where: `${n} kinds on the bench of the ${what}`, ...benchLay(box, n, what).face }))),
   ];
 }
 
@@ -135,9 +136,8 @@ describe("a card's ticket, at every size the client draws one", () => {
     expect(small).toEqual([]);
   });
 
-  it("draws the crate and the reward at their full size where the page is wide enough", () => {
-    expect(crateOf(boxOf(1440, 900), FENCE.cards, FENCE.relics).card).toEqual(SHOP_CARD);
-    expect(crateOf(boxOf(1728, 934), FENCE.cards, FENCE.relics).card).toEqual(OFFER_FACE.card);
+  it("draws the reward and what the Cash Cow sells at their full size where the page is wide enough", () => {
+    expect(shelf(boxOf(1728, 934)).w).toBeGreaterThanOrEqual(185);
     const reward = (w: number, h: number, below: number) => offered(boxOf(w, h), below);
     const drawn = (c: { readonly w: number; readonly grown: number }) => Math.round(c.w * c.grown);
     expect([reward(1728, 934, 0), reward(1440, 900, 0)].map(drawn)).toEqual([314, 314]);
