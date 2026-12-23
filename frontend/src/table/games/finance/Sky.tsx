@@ -41,11 +41,11 @@ export function Sky({ burst, stood, party }: { party: boolean; burst: Burst | nu
   const scraps = useRef<Scrap[]>([]);
   const wake = useRef<() => void>(() => {});
   useLayoutEffect(() => { // in the very picture in which the balloon itself is gone
-    if (!burst || still()) return;
+    if (!burst) return;
     burst.ids.forEach((id, nth) => {
       const at = stood.current.get(id);
       if (!at) return;
-      const img = imageOf(at.draw, at.debt), n = burst.ids.length > 6 ? 9 : 13, since = performance.now(), t0 = since + burst.at[nth];
+      const img = imageOf(at.draw, at.debt), n = still() ? 1 : burst.ids.length > 6 ? 9 : 13, since = performance.now(), t0 = since + burst.at[nth];
       for (let i = 0; i < n; i++) {
         const a = (i + 0.5) / n * Math.PI * 2, v = 0.35 + ((i * 7) % 5) * 0.09;
         scraps.current.push({ img, at, from: i / n * Math.PI * 2, to: (i + 1) / n * Math.PI * 2, dx: Math.cos(a) * v, dy: Math.sin(a) * v - 0.22, spin: ((i * 5) % 7 - 3) * 0.0013, t0, since, first: !i });
@@ -57,16 +57,17 @@ export function Sky({ burst, stood, party }: { party: boolean; burst: Burst | nu
   useEffect(() => {
     const c = own.current;
     const g = c?.getContext?.('2d');
-    if (!c || !g || still()) return;
+    if (!c || !g) return;
+    const calm = still(), paper = party && !calm; // calm: each of a string only hangs there until its turn, and is gone
     let frame = 0, last = 0;
-    const bits = Array.from({ length: party ? PARTY : 0 }, () => ({ x: Math.random(), y: -0.1 - Math.random() * 1.3, v: (0.6 + Math.random() * 0.6) * 7, k: Math.random() }));
+    const bits = Array.from({ length: paper ? PARTY : 0 }, () => ({ x: Math.random(), y: -0.1 - Math.random() * 1.3, v: (0.6 + Math.random() * 0.6) * 7, k: Math.random() }));
     const draw = (now: number) => {
       const flying = scraps.current.length > 0;
-      c.hidden = !flying && !party;
+      c.hidden = !flying && !paper;
       if (c.hidden) { frame = 0; return; }
       frame = requestAnimationFrame(draw);
       if (!flying && now - last < 33) return; // the whole street is drawn again each time, and a weak computer feels that
-      const w = c.clientWidth, h = c.clientHeight, dpr = party ? 1 : Math.min(2, window.devicePixelRatio || 1);
+      const w = c.clientWidth, h = c.clientHeight, dpr = paper ? 1 : Math.min(2, window.devicePixelRatio || 1);
       if (c.width !== Math.round(w * dpr) || c.height !== Math.round(h * dpr)) { c.width = Math.round(w * dpr); c.height = Math.round(h * dpr); }
       const dt = Math.min(100, now - last);
       last = now;
@@ -84,13 +85,13 @@ export function Sky({ burst, stood, party }: { party: boolean; burst: Burst | nu
         g.fillRect(-wide / 2, -tall / 2, wide, tall);
         g.restore();
       });
-      scraps.current = scraps.current.filter((s) => now - s.t0 < LIFE);
+      scraps.current = scraps.current.filter((s) => now - s.t0 < (calm ? 0 : LIFE));
       for (const s of scraps.current) {
         const { x, y, w: sw, h: sh } = s.at;
         if (!s.img.complete || !s.img.naturalWidth) continue;
         if (now < s.t0) { // whole yet: the nearer its turn is, the fuller it gets and the harder it trembles
           if (!s.first) continue;
-          const near = (now - s.since) / (s.t0 - s.since || 1), full = 1 + 0.1 * near ** 2 + 0.1 * Math.max(0, 1 - (s.t0 - now) / SWELLS), wild = 1 + 3.5 * near;
+          const near = calm ? 0 : (now - s.since) / (s.t0 - s.since || 1), full = calm ? 1 : 1 + 0.1 * near ** 2 + 0.1 * Math.max(0, 1 - (s.t0 - now) / SWELLS), wild = calm ? 0 : 1 + 3.5 * near;
           g.save();
           g.translate(x + sw / 2 + Math.sin(now / 9 + x) * wild, y + sh / 2 + Math.cos(now / 7 + y) * wild * 0.6);
           g.rotate(Math.sin(now / 23 + x) * 0.05 * near);
