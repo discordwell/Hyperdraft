@@ -15,7 +15,7 @@ export const INTRO: IntroData = {
     { picture: "scene/open-1", lines: ["You outgrow a shell. You climb out and lie soft three days. Somebody minds the door."] },
     { picture: "scene/open-2", lines: ["Perkin Loy minded mine."] },
     { picture: "scene/open-3", lines: ["He’s been Dame Gunnora Tull eleven years. They say I’ve improved."] },
-    { picture: "scene/open-4", lines: ["The King casts Friday. I’m on the door, apparently."] },
+    { picture: "scene/open-4", lines: ["The King climbs out Friday. I’m on the door, apparently."] },
   ],
 };
 

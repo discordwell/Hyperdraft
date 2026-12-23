@@ -2,7 +2,7 @@
 // the painter leaves the picture bare. The opening is told so, and what comes between the acts and at the end of a run.
 // A picture that is not painted yet is the wood, and in the opening her in it.
 
-import type { ReactNode } from "react";
+import type { ReactNode, SyntheticEvent } from "react";
 import { useEffect, useRef } from "react";
 import type { IntroDrawn, IntroLine } from "../../../../packages/shell/src/game.ts";
 import { introLine } from "../../../../packages/shell/src/game.ts";
@@ -12,10 +12,17 @@ import type { Props } from "./page.tsx";
 import { Her, sized } from "./page.tsx";
 import { PLATES } from "./pictures.ts";
 
+/** How long a picture has been up before a press goes on from it, in ms. A stranger's second press on Start took the opening's first picture away before it was read; a key held down went through all four. */
+const STANDS_MS = 450;
+
 function Told(props: { readonly box: Props["box"]; readonly picture: string | null; readonly lines: readonly IntroLine[]; readonly her?: boolean; readonly children: ReactNode }) {
   const painted = props.picture === null ? undefined : PLATES[props.picture];
+  const first = props.lines[0];
+  const came = useRef(0);
+  useEffect(() => { came.current = performance.now(); }, [props.picture, first === undefined ? "" : introLine(first).text]);
+  const drop = (e: SyntheticEvent): void => { e.preventDefault(); e.stopPropagation(); };
   return (
-    <div className="m-page m-told" data-form={props.box.form} data-her={painted === undefined && props.her === true ? "" : undefined} style={sized(props.box)}>
+    <div className="m-page m-told" onClickCapture={(e) => { if (performance.now() - came.current < STANDS_MS) drop(e); }} onKeyDownCapture={(e) => { if (e.repeat) drop(e); }} data-form={props.box.form} data-her={painted === undefined && props.her === true ? "" : undefined} style={sized(props.box)}>
       <img key={props.picture} className="m-ground" src={painted ?? PICTURES["ground/hanger-wood"]?.url} alt="" draggable={false} />
       {painted === undefined && props.her === true && <Her />}
       <div className="m-plate" data-region="scene">
