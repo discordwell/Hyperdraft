@@ -21,9 +21,9 @@ export function others(runs, least = 30) {
   } return out
 }
 /** All jobs after the runs. */
-export function jobs(runs, B, { pairs = 16, turns = 32, forks = 30, stops = [], first = null } = {}) {
+export function jobs(runs, B, { pairs = 16, turns = 32, forks = 30, stops = [], first = null, only = null } = {}) {
   const best = runs.filter((r) => r.player === 'strongest'), at = best.flatMap((r) => r.stops.map((s, i) => ({ r, s, i }))), row = (s, chair) => s.rows.map((q) => (chair ? q.him : q))
-  const things = held(runs, B, 8, pairs).map(({ chair, thing, at }) => at.map(({ r, s, i }) => ({ key: `${chair ? 'his' : 'hers'} ${thing} ${id(r, i)}`, do: 'again', match: s.match, [chair ? 'his' : 'without']: thing })))
+  const things = held(runs, B, 8, pairs).filter((h) => !only || only.includes(`${h.chair ? 'his:' : ''}${h.thing}`)).map(({ chair, thing, at }) => at.map(({ r, s, i }) => ({ key: `${chair ? 'his' : 'hers'} ${thing} ${id(r, i)}`, do: 'again', match: s.match, [chair ? 'his' : 'without']: thing })))
   const turned = others(runs).map(({ name, chair, open }) => even(at.filter(({ s }) => s.his && row(s, chair).some((q) => q?.open?.some((k) => k.startsWith(open)))), turns).map(({ r, s, i }) => ({ key: `turn ${name} ${id(r, i)}`, do: 'again', match: s.match, turn: name, was: s.keys })))
   const simple = even(at.filter(({ s }) => s.his), turns).map(({ r, s, i }) => ({ key: `who simple ${id(r, i)}`, do: 'again', match: s.match, who: 'simple' })) // the simple player in the strongest one's fights: the same deck, hull and shuffles
   const runsOf = stops.map((stop) => best.slice(0, forks).map((r) => ({ key: `stop ${stop} ${r.seed}`, do: 'run', player: 'strongest', stop, seed: r.seed, book: false, was: { choices: r.choices.map(({ did }) => ({ did })), stops: r.stops.map(({ keys }) => ({ keys })) } })))
