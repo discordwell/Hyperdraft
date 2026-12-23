@@ -5,7 +5,7 @@
 // overtakes their replay.
 
 import { describe, expect, it } from "vitest";
-import type { AudioSound, Beat, BedHand, CueTable, GameAudio, GameClient, Speed } from "../src/game.ts";
+import type { AudioMix, AudioSound, Beat, BedHand, CueTable, GameAudio, GameClient, Speed } from "../src/game.ts";
 import { installAudio } from "../src/audio/install.ts";
 import { foldTail } from "../src/audio/player.ts";
 import type { DrawnBed } from "../src/audio/player.ts";
@@ -148,6 +148,21 @@ describe("a sound a cue table asks for", () => {
     expect(blow).toMatchObject({ rate: 1.5, heard: true });
     expect(blow!.at - own!.at).toBeCloseTo(0.04, 5);
     expect(p.player.probe().log.find((l) => l.sound === "blow")).toMatchObject({ from: "beat", outcome: "played", rate: 1.5, gain: -6 });
+  });
+
+  // Regression (the lead of Delve!, 2026-12-23): a card that burned tore as well, and a cue table had no way to stop it.
+  it("plays in place of the event's own where it says so", async () => {
+    const burns: CueTable<TinyShape> = { ...tiny.cues, beats: (cue, at) => [...tiny.cues.beats(cue, at), ...(cue.t === "event" && cue.event.e === "hit" ? [{ beat: "sound", sound: "blow", instead: true } as const] : [])] };
+    const p = page(table({ event: (e) => (e.e === "hit" ? "page" : null), beat: () => "page" }), burns);
+    p.press();
+    await flush();
+    p.store.newRun("regular");
+    p.player.probe();
+    await p.play(p.hit());
+    const hit = p.player.probe().log.find((l) => l.sound === "blow")!;
+    expect(p.player.probe(false).log).toEqual([]);
+    expect([hit.outcome, takes(p.world, SOUNDS.blow).length]).toEqual(["played", 1]);
+    expect(takes(p.world, SOUNDS.page).some((s) => Math.abs(s.at - takes(p.world, SOUNDS.blow)[0]!.at) < 0.01)).toBe(false);
   });
 
   // Regression (the lead of Moult, 2026-12-23): at Fast a sound laid behind a blow came as the next thing had begun.
@@ -372,6 +387,24 @@ describe("the beds a page plays", () => {
     expect(p.world.bedsHeard()).toEqual([BEDS.theme, BEDS.calm]);
   });
 
+  it("come up sooner than the last page's go, for a game that asks so", async () => {
+    const turns = async (mix: AudioMix) => {
+      const p = page(table({ mix, bed: (at) => (at === "fight" ? "calm" : "sea") }));
+      p.press();
+      await flush();
+      p.world.now = 10;
+      p.store.newRun("regular");
+      await flush();
+      const whole = p.world.bedLevel(BEDS.calm, 20);
+      return { up: [0.3, 0.6, 1].map((s) => p.world.bedLevel(BEDS.calm, 10 + s) / whole), gone: beds(p.world, BEDS.sea)[0]!.cut!.at };
+    };
+    const [slow, quick] = [await turns({ crossfadeMs: 2000 }), await turns({ crossfadeMs: 2000, riseMs: 600 })];
+    [0.15, 0.3, 0.5].forEach((v, i) => expect(slow.up[i]).toBeCloseTo(v, 5));
+    [0.5, 1, 1].forEach((v, i) => expect(quick.up[i]).toBeCloseTo(v, 5));
+    expect(slow.gone).toBeCloseTo(12.05, 5);
+    expect(quick.gone).toBe(slow.gone);
+  });
+
   // Regression (the same check): his music stopped on the press that would beat him or lose to him, a second and more
   // before the blow was seen to land.
   it("sink where they are the ground of a tune, for a game that asks so, and come back when it is gone", async () => {
@@ -400,6 +433,34 @@ describe("the beds a page plays", () => {
     p.store.settleNow();
     await flush();
     expect(p.world.bedsHeard()).toEqual([BEDS.sea]);
+  });
+
+  // Regression (the lead of Delve!, 2026-12-23): a dip came back by itself after 0.12 s, so no game could make the quiet
+  // that follows a last blow.
+  it("stand down for as long as the page asks for quiet, through a blow too, and come back once it asks for none", async () => {
+    let quiet = 0;
+    const p = page(table({ bed: () => ["sea"], hush: (at, obs, model) => (at === "fight" && obs !== null && model !== null ? quiet : 0) }), struck);
+    p.press();
+    p.store.newRun("regular");
+    await flush();
+    p.world.now = 5;
+    const level = (after: number) => Math.round(20 * Math.log10(p.world.bedLevel(BEDS.sea, p.world.now + after) / alone)) + 0;
+    const alone = p.world.bedLevel(BEDS.sea, 5);
+    quiet = 12;
+    p.store.setSettings({ labels: true });
+    expect([level(0), level(0.4), level(60)]).toEqual([0, -12, -12]);
+    p.world.now = 10;
+    // A blow asks for 9 dB, and what it asks is there already.
+    await p.play(p.hit());
+    expect([level(0), level(60)]).toEqual([-12, -12]);
+    quiet = 0;
+    p.store.setSettings({ labels: false });
+    expect([level(0), level(3)]).toEqual([-12, 0]);
+    // With no quiet asked for, a blow takes them down and lets them come back.
+    p.world.now = 60;
+    await p.play(p.hit());
+    const blow = takes(p.world, SOUNDS.blow).at(-1)!.at - p.world.now;
+    expect([level(blow + 0.1), level(blow + 4)]).toEqual([-9, 0]);
   });
 
   it("stop for a sound that wants to be alone, and begin again once it is over", async () => {
@@ -465,6 +526,20 @@ describe("a page that turns", () => {
     await flush();
     expect(turns).toEqual(["title fight, a run", "fight title, no run"]);
     expect(takes(p.world, SOUNDS.page)).toHaveLength(1);
+  });
+
+  it("is heard at each of several moments where its table lists them, told the model the page then shows", async () => {
+    const models: boolean[] = [];
+    const p = page(table({ page: (_, to, __, model) => (models.push(model !== null), to === "title" ? null : [{ sound: "page" }, { sound: "blow", after: 200, real: true }]) }));
+    p.press();
+    await flush();
+    p.store.newRun("regular");
+    await flush();
+    expect(p.player.probe().log.map((x) => x.sound)).toEqual(["page", "blow"]);
+    p.store.toTitle();
+    await flush();
+    expect(p.player.probe().log).toEqual([]);
+    expect(models).toEqual([true, false]);
   });
 
   it("and so does what lies over it: a panel opened, turned and closed", async () => {

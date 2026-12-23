@@ -16,7 +16,7 @@ export const grown: HerBody = {
   arms: (host) => makeArms(host, () => (drawn?.isConnected === true ? drawn : null)),
   make(host, { still, quality }) {
     const ship = createShip(host, { bare: true, still, quality }), canvas = host.lastElementChild as HTMLCanvasElement; drawn = canvas;
-    const place: Answers['place'] = (id) => { const at = ship.place(id); return at.r === 0 ? null : at; };
+    const place: Answers['place'] = (id, level) => { const at = ship.place(id, level); return at.r === 0 ? null : at; };
     return {
       place, under: ship.under, pick: ship.pick, paint: ship.paint,
       coming: () => canvas.dataset['her'] === 'coming', canvas: () => canvas,
@@ -27,7 +27,7 @@ export const grown: HerBody = {
         }
         for (const [rib, open] of Object.entries(wounds ?? {})) ship.wound(Number(rib), open);
         if (hang !== undefined) ship.arms(hang);
-        if (struck !== undefined) ship.hit(struck.at, struck.how);
+        if (struck === null) ship.lies(); else if (struck !== undefined) ship.hit(struck.at, struck.harm, struck.room);
         if (parts !== undefined) await ship.set([...parts]);
       },
     };

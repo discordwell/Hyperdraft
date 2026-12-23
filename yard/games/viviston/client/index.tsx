@@ -19,7 +19,9 @@ import { answers } from "./move/answer.ts";
 import { MOVE_CSS } from "./move/css.ts";
 import { softly } from "./move/leave.ts";
 import { ARRIVED, sails, turns } from "./move/pace.ts";
-import { AboardPage, ArmPage, FurtherPage, GraveyardPage, HomePage, PartsPage, PortPage, QuietPage, RoomPage, SeamPage, SignalPage, WrecksPage } from "./pages.tsx";
+import { DOCK_CSS } from "./dock-css.ts";
+import { PortPage } from "./dock-page.tsx";
+import { AboardPage, ArmPage, FurtherPage, GraveyardPage, HomePage, PartsPage, QuietPage, RoomPage, SeamPage, SignalPage, WrecksPage } from "./pages.tsx";
 import { behindOf, meetsLast } from "./say.ts";
 import { heard } from "./sound/heard.ts";
 import { SOUND } from "./sound/index.ts";
@@ -47,7 +49,7 @@ function spare(work: Iterator<unknown>): void {
 /** The game's own style sheet, put in once; and with the first page the pictures of the next ones are sent for. */
 function dress(): void {
   if (document.getElementById("hf-css") !== null) return;
-  document.head.append(Object.assign(document.createElement("style"), { id: "hf-css", textContent: CSS + MOVE_CSS }));
+  document.head.append(Object.assign(document.createElement("style"), { id: "hf-css", textContent: CSS + DOCK_CSS + MOVE_CSS }));
   listen();
   softly();
   answers(sound);
@@ -123,8 +125,8 @@ export default defineGame<Shape>({
     beats(cue, at) {
       if (cue.t !== "event") return [];
       // She sails while the days go by.
-      if (cue.event.e === "sailed") return [{ beat: "hold", ms: sails(cue.event.days) + ARRIVED }, ...heard(cue.event, at.before ?? null)];
-      if (cue.event.e !== "fought") return [...heard(cue.event, at.before ?? null)];
+      if (cue.event.e === "sailed") return [{ beat: "hold", ms: sails(cue.event.days) + ARRIVED }, ...heard(cue.event, at.before ?? null, at.obs)];
+      if (cue.event.e !== "fought") return [...heard(cue.event, at.before ?? null, at.obs)];
       const ms = board.ms(cue.event);
       return ms > 0 ? [{ beat: "hold", ms }] : [];
     },

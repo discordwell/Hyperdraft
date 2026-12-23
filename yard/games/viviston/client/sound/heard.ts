@@ -9,21 +9,29 @@ import { ARRIVED, lands, quick, sails } from "../move/pace.ts";
 import type { People } from "../peoples.ts";
 import { peopleOf } from "../peoples.ts";
 import type { Sound } from "./index.ts";
+import { varied } from "./varied.ts";
 
 type Ask = SoundAsk & { readonly sound: Sound };
 /** Between two lights that go out together, at the least while she sails, and how many are heard one by one. */
 const LIGHT = 450, NEAREST = 230, MOST = 6;
-/** The last journey: from where it began, and how long it is until she is there. What awaits her is heard then and not as she leaves. */
-let journey: { readonly from: Observation | null; readonly ms: number } = { from: null, ms: 0 };
+/** A slow machine may have her arrive so much later than was reckoned. ms */
+const LATE = 1500;
+/** The last journey: from where it began and to where, and how long it is until she is there. What awaits her is heard then and not as she leaves. */
+let journey: { readonly from: Observation | null; readonly to: Observation | null; readonly ms: number; readonly until: number } = { from: null, to: null, ms: 0, until: 0 };
+/** Where she is as far as the music goes: once she has set out, where she will be. Only a boss's waits for him. */
+export const bound = (o: Observation): Observation => {
+  const { from, to, until } = journey;
+  return o === from && to !== null && performance.now() < until && !("at" in to.page && to.page.at === "fight" && to.page.rank === "boss") ? to : o;
+};
 
 /** Who one meets in a group: whose the first of them is. */
 export const met = (group: string): People => peopleOf(GROUPS[group]?.foes[0] ?? "") ?? "melk";
 
-function asks(e: PageEvent, before: Observation | null): readonly Ask[] {
+function asks(e: PageEvent, before: Observation | null, last: Observation | null): readonly Ask[] {
   const at = before === null ? null : "ask" in before.page ? before.page.ask : before.page.at;
   const there = before !== null && journey.from === before ? journey.ms : 0;
   switch (e.e) {
-    case "sailed": journey = { from: before, ms: (sails(e.days) + ARRIVED) * quick() }; return [{ sound: "breath" }];
+    case "sailed": { const ms = (sails(e.days) + ARRIVED) * quick(); journey = { from: before, to: last, ms, until: performance.now() + ms + LATE }; } return [{ sound: "breath" }];
     case "days": {
       // At sea each light goes out with its day.
       const all = there > 0 ? sails(e.n) * quick() : 0, n = Math.min(MOST, e.lights, all > 0 ? Math.max(1, Math.floor(all / NEAREST)) : MOST);
@@ -48,6 +56,7 @@ function asks(e: PageEvent, before: Observation | null): readonly Ask[] {
     default: return [];
   }
 }
-export const heard = (e: PageEvent, before: Observation | null): readonly Beat[] => asks(e, before).map((a): Beat => ({ beat: "sound", ...a }));
+/** What is heard of this. `before`: as the step began; `last`: as it ends. */
+export const heard = (e: PageEvent, before: Observation | null, last: Observation | null = null): readonly Beat[] => asks(e, before, last).map((a): Beat => ({ beat: "sound", ...a, rate: varied(a.sound, a.rate, a.after) }));
 /** What the shell has to have drawn for it. */
 export const HEARD = ["breath", "day", "eat", "seal", "leaves", "rack", "home", "grow", "aboard", "groan", "radio", "comes.melk", "comes.bitaxi", "comes.court", "absolute"] as const satisfies readonly Sound[];

@@ -31,6 +31,7 @@ import { useNumbers } from "./move/arrive.tsx";
 import { leaving } from "./move/leave.ts";
 import type { Will } from "./point.ts";
 import { point, usePoint } from "./point.ts";
+import { Collars, Station } from "./station.tsx";
 import { Water } from "./water.tsx";
 import { BAR, FURTHER, ROOM, SAID, UNDO, WHY, days } from "./words.ts";
 import { Said } from "./steps/said.tsx";
@@ -48,16 +49,17 @@ export const bodyOf = (obs: Observation): Body => ({ deck: obs.deck, people: obs
 
 /** Where what is chosen from begins, unless a page says otherwise. */
 export const restOf = (box: DesignBox): number => (isPhone(box) ? 146 : box.size.h * 0.455);
-/** Nothing is written over her: what the page is stands above her, and under her what is chosen from (at `rest`). */
-export function overhead(box: DesignBox, rest: number, bare: boolean): Stand {
+/** Nothing is written over her: what the page is stands above her, and under her what is chosen from (at `rest`). `room`: all of her fits there, or her body and not her hands (`reaching`). */
+export function overhead(box: DesignBox, rest: number, bare: boolean, room: (box: DesignBox, top: number, bottom: number) => Stand = within): Stand {
   const top = barOf(box) + (bare ? 0 : isPhone(box) ? 24 : 64);
   const bottom = rest - (isPhone(box) ? 4 : 12);
-  return within(box, top, bottom);
+  return room(box, top, bottom);
 }
 
 // ---------------------------------------------------------------------------
 // The page.
 
+const DOCKED: ReadonlySet<string> = new Set(["port", "room", "further", "home"]);
 export function Page(props: Props & { readonly at: string; readonly children: ReactNode; readonly stand?: Stand; readonly foot?: ReactNode; /** Whose light it lies in, where that is not the page's own. */ readonly place?: string; /** Nothing can be taken back here. */ readonly last?: boolean; /** Where the page's own things begin, under her. */ readonly rest?: number; /** No words stand beside her. */ readonly bare?: boolean; readonly preview?: boolean; /** Parts of her out of sight for now. */ readonly hidden?: readonly string[]; /** She is not drawn, or not touched. */ readonly without?: "her" | "touch"; readonly body?: Body; /** What the bar says will change, while nothing is pointed at. */ readonly goes?: Will }) {
   const { box, model, send, at, stand, without, rest = restOf(props.box), bare = false } = props;
   const { obs } = model;
@@ -66,9 +68,12 @@ export function Page(props: Props & { readonly at: string; readonly children: Re
   useTouch(without === undefined && !model.shell.busy);
   if (obs === null) return null;
   const view = stand ?? overhead(box, rest, bare);
+  // What is asked at a dock is asked in the dock.
+  const docked = DOCKED.has(at) && obs.chart.stops.find((s) => s.id === obs.chart.at)?.kind === "port";
   return (
     <div ref={leaving} className="hf" data-form={box.form ?? "desk"} data-page={at} data-act={obs.act} style={{ width: box.size.w, height: box.size.h, "--bar": `${barOf(box)}px`, "--rest": `${rest}px` } as CSSProperties}>
-      <Water place={props.place ?? at} act={obs.act} />
+      <Water place={docked ? "port" : (props.place ?? at)} act={obs.act} />
+      {docked && <><Station box={box} stand={view} /><Collars stand={view} /></>}
       <Her {...(props.body ?? bodyOf(obs))} size={box} view={view} away={without === "her"} {...(props.hidden === undefined ? {} : { hidden: props.hidden })} {...(props.preview === undefined ? {} : { preview: props.preview })} />
       <Tendon box={box} />
       <Bar {...props} obs={obs} />
@@ -353,8 +358,9 @@ function Crew({ people, phone, spare, steady }: { readonly people: readonly Held
     return () => eye.disconnect();
   }, [phone, spare, people.length]);
   const { shown, size, step, more } = crewRow(people.length, room, phone ? 26 : 36);
-  const rest = people.slice(shown);
-  const tip = useTip({ title: BAR.more(more), line: `${rest.map((p) => nameOf(p.id)).join(", ")}.` });
+  // What a few of them do has room under their names; of many, the names have.
+  const rest = people.slice(shown), few = rest.length <= (phone ? 2 : 4);
+  const tip = useTip({ title: BAR.more(more), line: "", extra: { key: rest.map((p) => p.id).join(" "), node: <span className="hf-rest" data-few={few}>{rest.map((p) => <span key={p.id}><Face id={p.id} size={34} /><b>{nameOf(p.id)}</b>{few && <i>{lineOf(p.id)}</i>}</span>)}</span>, wide: 460 } });
   return (
     <span ref={at} className="hf-crew">
       {people.slice(0, shown).map((p, i) => <PersonMark key={p.id} held={p} size={size} step={i === 0 ? size : step} />)}
