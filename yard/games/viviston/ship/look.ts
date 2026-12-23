@@ -219,7 +219,9 @@ void main(){
   vec3 cWet = mix(C(.52,.20,.235), C(.29,.105,.155), smoothstep(.35,.65,mid)); cWet = mix(cWet, C(.20,.13,.19), smoothstep(.46,.70,big+.3*(1.-ao))*.6); cWet = mix(cWet, C(.72,.46,.45), vein*.35 + po*.15); cWet = mix(cWet, vec3(dot(cWet,vec3(.3,.5,.2))), .30*dark); cWet *= mix(1.,.60,dark);
   cWet = mix(cWet, C(.035,.033,.04), ink*(1.-smoothstep(.6,.9,glow)));
   cSkin = mix(cSkin, mix(C(.13,.21,.07), C(.34,.44,.16), smoothstep(.30,.75,fine*.5+mid*.5))*(.75+.4*fi), ink);               // what is green on her
-  vec3 cBone = mix(C(.88,.835,.73), C(.62,.52,.44), sat((1.-ao)*1.1+(.5-fi)*.9)); float gum = 1.-smoothstep(.55,.99,vMat.y); cBone = mix(cBone, mix(C(.62,.45,.42), C(.26,.155,.17), dark), gum*.85); cBone = mix(cBone, C(.60,.56,.51), dark*.5); cBone = mix(cBone, C(.36,.32,.31), dark*.5*smoothstep(.42,.6,mid)); cBone *= .82+.3*po2; cBone = mix(cBone, C(.93,.92,.88)*(.88+.14*mid)*mix(1.,.82,dark), ink);
+  vec3 cBone = mix(C(.88,.835,.73), C(.62,.52,.44), sat((1.-ao)*1.1+(.5-fi)*.9)); float gum = 1.-smoothstep(.55,.99,vMat.y); cBone = mix(cBone, mix(C(.62,.45,.42), C(.26,.155,.17), dark), gum*.85); cBone = mix(cBone, C(.60,.56,.51), dark*.5); cBone = mix(cBone, C(.36,.32,.31), dark*.5*smoothstep(.42,.6,mid)); cBone *= .82+.3*po2;
+  // late, bare bone has gone the way of the rest of her: a third darker, dirty where it lies deep and worn pale where it stands out, and blood runs over it
+  cBone = mix(cBone, C(.34,.27,.255), dark*sat(.30 + .75*smoothstep(.40,.64,big*.6+mid*.4) - .35*curve + .6*(1.-ao))*.62); cBone = mix(cBone, C(.40,.17,.19), dark*vein*.42); cBone *= 1.-.22*dark; cBone = mix(cBone, C(.93,.92,.88)*(.88+.14*mid)*mix(1.,.82,dark), ink);
   vec3 cTen = mix(C(.86,.79,.70), C(.68,.44,.42), smoothstep(.62,.36,fi)*.9); cTen = mix(cTen, C(.42,.345,.35), dark*.75); cTen = mix(cTen, C(.085,.075,.08)*(.7+.6*po2), ink);
   vec3 base = cSkin*skin + cWet*wet + cBone*bone + cTen*ten;
   base *= mix(vec3(1.), mix(vec3(.62,.50,.52), vec3(1.40,1.40,1.36), paint), .32+.16*dark+.45*ten+.3*bone);

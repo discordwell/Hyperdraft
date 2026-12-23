@@ -216,7 +216,7 @@ export const MODELS: Record<string, Kind> = {
 };
 
 /** A kind that has a drawing among the single things: that one stands for all of its kind. */
-const like = (what: string, origin: Origin, about: string, where: Kind['where'], mass: number): Kind => ({ origin, about, where, mass, ...(THINGS[what]!.up ? { out: 'up' as const } : {}), grow: (g) => THINGS[what]!.draw(tools(g), g) });
+const like = (what: string, origin: Origin, about: string, where: Kind['where'], mass: number): Kind => ({ origin, about, where, mass, ...(THINGS[what]!.up ? { out: 'up' as const } : {}), grow: (g) => THINGS[what]!.draw?.(tools(g), g) });
 const SIDE = [0.9, -0.9, 0.5, -0.5, 1.4, -1.4], BACK = [0, 0.2, -0.2, 0.4, -0.4];
 Object.assign(MODELS, {
   tongue: like('whip', 'grown', 'a long wet lash', [0.05, 0.8, SIDE], 0.2), fan: like('ticklishBit', 'grown', 'a tuft of feelers that flinch', [0.1, 0.85, SIDE], 0.2),
