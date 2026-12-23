@@ -12,6 +12,7 @@ import type { Burst } from "./bits.ts";
 import { lasts } from "./bits.ts";
 import type { Blow } from "./blows.ts";
 import { CHIPS, ROCKS, ROCKS_MS, lead, weighs } from "./blows.ts";
+import type { Held } from "./limbs.ts";
 import { limbsOf } from "./limbs.ts";
 import { outlineOf, tallOf } from "./outline.ts";
 import { PICTURES } from "./pictures.ts";
@@ -69,7 +70,7 @@ export type Look = {
   /** A part of what is drawn already: seen by itself only where it is aimed at. */
   readonly inside?: true;
 };
-export type Arm = { readonly turn: number; readonly large: number; /** A foe's parts, each by itself (limbs.ts). */ readonly turns?: readonly number[] };
+export type Arm = { readonly turn: number; readonly large: number; /** A foe's parts, each by itself (limbs.ts). */ readonly turns?: readonly Held[] };
 export type Seen = {
   readonly looks: readonly Look[];
   /** The table's knock, px, and how much nearer it comes about a point. */

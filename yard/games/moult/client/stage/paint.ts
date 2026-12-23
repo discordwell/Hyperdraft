@@ -9,6 +9,7 @@ import type { Burst, Ink, Sink } from "./bits.ts";
 import { lay } from "./bits.ts";
 import type { Look, Made, Seen } from "./company.ts";
 import { imageOf } from "./ahead.ts";
+import { onPins } from "./limbs.ts";
 import { PICTURES } from "./pictures.ts";
 import { standIn } from "./outline.ts";
 
@@ -29,7 +30,7 @@ layout(location=0) in vec2 corner;
 uniform vec2 uPage; uniform vec4 uTable; uniform vec3 uPunch;
 uniform vec4 uPlace; uniform vec4 uPic;
 uniform vec4 uMove; uniform vec4 uTurn; uniform vec4 uFront; uniform vec4 uMore;
-uniform float uSmear; uniform bool uShade; uniform vec2 uFalls; uniform vec4 uWing; uniform vec4 uPin; uniform float uPad;
+uniform float uSmear; uniform bool uShade; uniform vec2 uFalls; uniform vec4 uWing; uniform vec4 uPin; uniform vec2 uOut; uniform float uPad;
 out vec2 vUv; out float vUp; out vec2 vBody;
 float bump(float x, float c, float w) { float q = (x - c) / w; return exp(-q * q); }
 void main() {
@@ -41,10 +42,10 @@ void main() {
   float H = uPlace.z, face = uPlace.w;
   float fx = (at.x - uPic.z) * uPic.x * face, up = (uPic.w - at.y) * uPic.y;
   vUv = at; vBody = vec2(fx, up);
-  // A limb on its pin: where that goes through it, how far it is turned (up and forward), and how much larger it is drawn.
+  // A limb on its pin: where that goes through it, how far it is turned (up and forward), and how much larger it is drawn; uOut: how far from there.
   if (uPin.w > 0.0) {
     vec2 arm = (vec2(fx, up) - uPin.xy) * uPin.w; float ac = cos(uPin.z), as = sin(uPin.z);
-    fx = uPin.x + arm.x * ac - arm.y * as; up = uPin.y + arm.x * as + arm.y * ac;
+    fx = uPin.x + uOut.x + arm.x * ac - arm.y * as; up = uPin.y + uOut.y + arm.x * as + arm.y * ac;
   }
   float lean = uTurn.x, bend = uTurn.y, rot = uTurn.z, about = uTurn.w;
   float reach = uFront.x, rear = uFront.y, breath = uFront.z, shake = uFront.w;
@@ -647,15 +648,19 @@ export function painter(canvas: HTMLCanvasElement, again: () => void): Painter {
     g.uniform4f(kit.figure.u("uStain"), 0.72, 0.16, 0.1, 0);
     g.bindVertexArray(kit.grid);
     /** It, and over it whatever turns on a pin, each with its share of the turn. */
-    const pieces = (l: Look): void => {
+    const pieces = (l: Look, pad = 0): void => {
       const def = PICTURES[l.pic] ?? standIn(l.pic);
       g.bindTexture(g.TEXTURE_2D, textured(l.pic).t);
-      mesh(kit.figure, l, t);
-      for (const [i, a] of (PICTURES[l.pic]?.arm ?? []).entries()) {
-        const limb = textured(`${l.pic}#${i}`), wide = (def.tall * def.w) / def.h;
+      mesh(kit.figure, l, t, pad);
+      const arms = PICTURES[l.pic]?.arm ?? [], wide = (def.tall * def.w) / def.h;
+      const pins = arms.map((a) => ({ x: (a.pin[0] - def.foot[0]) * wide * (l.turned === true ? -l.face : l.face), y: (def.foot[1] - a.pin[1]) * def.tall, on: a.on }));
+      const at = l.arm?.turns === undefined ? arms.map((a) => ({ turn: (l.arm?.turn ?? 0) * a.share, large: 1 + ((l.arm?.large ?? 1) - 1) * a.share, x: 0, y: 0 })) : onPins(l.arm.turns, pins);
+      for (const i of arms.keys()) {
+        const limb = textured(`${l.pic}#${i}`);
         if (!limb.ready) continue;
         g.bindTexture(g.TEXTURE_2D, limb.t);
-        g.uniform4f(kit.figure.u("uPin"), (a.pin[0] - def.foot[0]) * wide * (l.turned === true ? -l.face : l.face), (def.foot[1] - a.pin[1]) * def.tall, l.arm?.turns?.[i] ?? (l.arm?.turn ?? 0) * a.share, 1 + ((l.arm?.large ?? 1) - 1) * a.share);
+        g.uniform4f(kit.figure.u("uPin"), pins[i]!.x, pins[i]!.y, at[i]!.turn, at[i]!.large);
+        g.uniform2f(kit.figure.u("uOut"), at[i]!.x, at[i]!.y);
         g.drawElements(g.TRIANGLES, COLS * ROWS * 6, g.UNSIGNED_SHORT, 0);
         count.draws += 1;
       }
@@ -678,7 +683,7 @@ export function painter(canvas: HTMLCanvasElement, again: () => void): Painter {
           // Dark without and light within, so that it is seen on the gold, on the green, and round a pale beast.
           for (const [ink, px] of l.aim === 2 ? [[AIMS.edge, 8], [AIMS.over, 6]] as const : [[AIMS.edge, 5], [AIMS.can, 3.5]] as const) {
             g.uniform4f(kit.figure.u("uAim"), ink[0], ink[1], ink[2], px / l.tall);
-            mesh(kit.figure, l, t, 0.36);
+            pieces(l, 0.36);
           }
         } else if (ground.dark) {
           g.uniform4f(kit.figure.u("uAim"), 0, 0, 0, -SPARED[ground.w < 1000 ? 1 : 0] / l.tall);

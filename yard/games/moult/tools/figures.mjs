@@ -132,7 +132,10 @@ for (const [name, { holes, wide }] of Object.entries(MEND)) {
 /**
  * What turns on a pin, cut off its figure (`pins`: by the piece's name its `ring`, its `pin` and its `tip`, px of the cut sheet of `wide`
  * across, laid over the figure in this order). A piece with `off` is taken out of the figure, so many px wider than itself, and `under` laid where it was, inside
- * its ring: the other side of her, turned over about half of `flop`; `fills` are rings of one `ink` there. A piece without `off` stays on the figure too: it covers a joint.
+ * its ring: the other side of her, turned over about half of `flop`. A piece without `off` stays on the figure too: it covers a joint. A piece may ride `on`
+ * another, by its name; `less` are rings that are not its own, `clear` the places from which a ground of one colour within its ring is taken off (`fuzz`, in 100).
+ * `gone` are rings of the sheet that do not stay on the figure besides. What a piece lay over is laid under the figure, or under another piece, where that says so itself: `fills`, rings of one `ink`, `strokes`, lines of one, and
+ * `patches`, rings filled with the sheet from `by` beside them.
  */
 for (const [name, { pins }] of Object.entries(MEND)) {
   const k = kept[name];
@@ -140,12 +143,17 @@ for (const [name, { pins }] of Object.entries(MEND)) {
   const whole = join(OUT, `${name}.webp`), by = k.w / pins.wide, line = (ring) => ring.map(([x, y]) => `${(x * by).toFixed(1)},${(y * by).toFixed(1)}`).join(" ");
   const { file } = all.find((f) => f.name === name), [x, y, w, h] = k.cut, cut = [file, "-crop", `${w}x${h}+${x}+${y}`, "+repage", "-resize", `${k.w}x${k.h}!`];
   const ring = (points, out, wider = 0) => ["(", "-size", `${k.w}x${k.h}`, "xc:black", "-fill", "white", "-draw", `polygon ${line(points)}`, ...(wider === 0 ? [] : ["-morphology", "Dilate", `Disk:${(wider * by).toFixed(1)}`]), ...(out ? ["-negate"] : []), "-blur", "0x0.7", ")"];
-  for (const piece of pins.pieces) run([...cut, "(", "+clone", "-alpha", "extract", ...ring(piece.ring, false), "-compose", "Multiply", "-composite", ")", "-compose", "CopyOpacity", "-composite", "-quality", String(QUALITY), "-define", "webp:alpha-quality=85", join(OUT, `${name}.${piece.name}.webp`)]);
   const offs = pins.pieces.filter((p) => p.off !== undefined), under = pins.under;
   const blank = ["-size", `${k.w}x${k.h}`, "xc:none"], masked = (points, out, wider) => ["(", "+clone", "-alpha", "extract", ...ring(points, out, wider), "-compose", "Multiply", "-composite", ")", "-compose", "CopyOpacity", "-composite"];
+  const cleared = ({ clear }) => (clear === undefined ? [] : ["(", ...cut, "-alpha", "off", "-fuzz", `${clear.fuzz}%`, "-fill", "#ff00ff", ...clear.at.flatMap(([u, v]) => ["-draw", `color ${Math.round(u * by)},${Math.round(v * by)} floodfill`]), "-fuzz", "0%", "-fill", "white", "+opaque", "#ff00ff", "-fill", "black", "-opaque", "#ff00ff", "-morphology", "Close", "Disk:1.5", "-morphology", "Dilate", "Disk:1.5", "-blur", "0x0.7", ")", "-compose", "Multiply", "-composite"]);
+  const below = ({ fills = [], strokes = [], patches = [] }) => [
+    ...fills.flatMap(({ ring, ink }) => ["-fill", ink, "-stroke", "none", "-draw", `polygon ${line(ring)}`]),
+    ...strokes.flatMap(({ line: along, ink, wide }) => ["-fill", "none", "-stroke", ink, "-strokewidth", (wide * by).toFixed(1), "-draw", `polyline ${line(along)}`]), "-stroke", "none",
+    ...patches.flatMap(({ ring: r, by: [u, v] }) => ["(", ...blank, "(", ...cut, ")", "-geometry", `${u > 0 ? "-" : "+"}${Math.abs(Math.round(u * by))}${v > 0 ? "-" : "+"}${Math.abs(Math.round(v * by))}`, "-compose", "Over", "-composite", "-geometry", "+0+0", ...masked(r, false), ")", "-compose", "Over", "-composite"]),
+  ];
+  for (const piece of pins.pieces) run([...blank, ...below(piece), "(", ...cut, "(", "+clone", "-alpha", "extract", ...ring(piece.ring, false), "-compose", "Multiply", "-composite", ...(piece.less ?? []).flatMap((r) => [...ring(r, true), "-compose", "Multiply", "-composite"]), ...cleared(piece), ")", "-compose", "CopyOpacity", "-composite", ")", "-compose", "Over", "-composite", "-quality", String(QUALITY), "-define", "webp:alpha-quality=85", join(OUT, `${name}.${piece.name}.webp`)]);
   const beneath = under === undefined ? [] : ["(", ...blank, "(", ...cut, "-flop", ")", "-geometry", `${Math.round(under.flop * by - k.w) < 0 ? "" : "+"}${Math.round(under.flop * by - k.w)}+0`, "-compose", "Over", "-composite", "-geometry", "+0+0", ...masked(under.ring, false), ")", "-compose", "Over", "-composite"];
-  const fills = (pins.fills ?? []).flatMap(({ ring, ink }) => ["-fill", ink, "-stroke", "none", "-draw", `polygon ${line(ring)}`]);
-  run([...blank, ...beneath, ...fills, "(", ...cut, ...offs.flatMap((p) => masked(p.ring, true, p.off)), ")", "-compose", "Over", "-composite", "-quality", String(QUALITY), "-define", "webp:alpha-quality=85", whole]);
+  run([...blank, ...beneath, ...below(pins), "(", ...cut, ...offs.flatMap((p) => masked(p.ring, true, p.off)), ...(pins.gone ?? []).flatMap((r) => masked(r, true)), ")", "-compose", "Over", "-composite", "-quality", String(QUALITY), "-define", "webp:alpha-quality=85", whole]);
   Object.assign(k, { sent: null });
 }
 /**
@@ -332,7 +340,7 @@ const rows = Object.entries(kept).sort(([a], [b]) => (a < b ? -1 : 1)).flatMap((
   const mend = MEND[name] ?? {};
   const tall = mend.tall ?? Math.round((k.cut[3] / sheet.cut[3]) * (mend.by ?? 1) * 1000) / 1000;
   const foot = mend.foot ?? k.foot;
-  const round = (v) => Math.round(v * 1000) / 1000, pieces = (mend.pins?.pieces ?? []).map((p) => `{ url: ${at(`${name}.${p.name}`)}, pin: [${round(p.pin[0] / mend.pins.wide)}, ${round((p.pin[1] * k.w) / mend.pins.wide / k.h)}]${p.tip === undefined ? "" : `, tip: [${round(p.tip[0] / mend.pins.wide)}, ${round((p.tip[1] * k.w) / mend.pins.wide / k.h)}]`}, share: ${p.share ?? 1} }`);
+  const round = (v) => Math.round(v * 1000) / 1000, pieces = (mend.pins?.pieces ?? []).map((p) => `{ url: ${at(`${name}.${p.name}`)}, pin: [${round(p.pin[0] / mend.pins.wide)}, ${round((p.pin[1] * k.w) / mend.pins.wide / k.h)}]${p.tip === undefined ? "" : `, tip: [${round(p.tip[0] / mend.pins.wide)}, ${round((p.tip[1] * k.w) / mend.pins.wide / k.h)}]`}, share: ${p.share ?? 1}${p.on === undefined ? "" : `, on: ${mend.pins.pieces.findIndex((q) => q.name === p.on)}`} }`);
   return [[name, url], ...(mend.short === undefined ? [] : [[without(name), at(without(name))]]), ...(mend.empty === undefined ? [] : [[emptied(name), at(emptied(name))]]), ...partsOf(name).map((n) => [n, at(n), []])].map(([name_, url_, own = pieces]) => `  "${name_}": { url: ${url_}, w: ${k.w}, h: ${k.h}, foot: [${foot.join(", ")}], tall: ${tall}${existsSync(join(OUT, `${name}.order.webp`)) ? `, order: ${at(`${name}.order`)}` : ""}${existsSync(join(OUT, `${name}.pen.webp`)) ? `, pen: ${at(`${name}.pen`)}` : ""}${own.length === 0 ? "" : `, arm: [${own.join(", ")}]`} },`);
 });
 if (BOOK) writeFileSync(TABLE, `// Made by tools/figures.mjs --book from the painter's pictures; mended by hand in tools/mend.json. Do not edit.
@@ -351,8 +359,8 @@ export type Pic = {
   readonly url: string; readonly w: number; readonly h: number; readonly foot: readonly [number, number]; readonly tall: number;
   /** In what order she is painted, plate by plate, and her drawing in pen (tools/figures.mjs, ordered and penned). */
   readonly order?: string; readonly pen?: string;
-  /** What of it turns on a pin, over the rest in this order: a picture as large as the whole, where the pin goes through it, where it strikes, and how much of the turn it makes. */
-  readonly arm?: readonly { readonly url: string; readonly pin: readonly [number, number]; readonly tip?: readonly [number, number]; readonly share: number }[];
+  /** What of it turns on a pin, over the rest in this order: a picture as large as the whole, where the pin goes through it, where it strikes, how much of the turn it makes, and which of them it rides on. */
+  readonly arm?: readonly { readonly url: string; readonly pin: readonly [number, number]; readonly tip?: readonly [number, number]; readonly share: number; readonly on?: number }[];
 };
 
 export const PICTURES: Readonly<Record<string, Pic>> = {

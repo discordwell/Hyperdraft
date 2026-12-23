@@ -6,6 +6,7 @@
 // victim's recoil and what flies off come at contact.
 
 import { BOOK } from "./bestiary.ts";
+import type { Turned } from "./limbs.ts";
 import type { Bent } from "./shape.ts";
 
 /** The kind of blow it is; "none" strikes nobody. */
@@ -25,8 +26,8 @@ export type Blow = {
   readonly poses: readonly [draw: string, hit: string];
   /** In the bestiary, where her great claw is on a pin (pictures.ts `arm`): how far it is turned, up and forward, drawn back, as it meets, and gone through. */
   readonly arm?: readonly [drawn: number, meets: number, through: number];
-  /** A foe's parts on pins (limbs.ts), by their order: how far each is turned, up and forward, drawn back, as it meets, and gone through. */
-  readonly limbs?: readonly (readonly [drawn: number, meets: number, through: number])[];
+  /** A foe's parts on pins (limbs.ts), by their order: how each is held drawn back, as it meets, and gone through. */
+  readonly limbs?: readonly (readonly [drawn: Turned, meets: Turned, through: Turned])[];
   readonly mark: Mark;
   /** How high on the victim it lands, a share of the victim's height. */
   readonly at: number;

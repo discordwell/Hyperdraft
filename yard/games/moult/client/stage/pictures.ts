@@ -5,8 +5,8 @@ export type Pic = {
   readonly url: string; readonly w: number; readonly h: number; readonly foot: readonly [number, number]; readonly tall: number;
   /** In what order she is painted, plate by plate, and her drawing in pen (tools/figures.mjs, ordered and penned). */
   readonly order?: string; readonly pen?: string;
-  /** What of it turns on a pin, over the rest in this order: a picture as large as the whole, where the pin goes through it, where it strikes, and how much of the turn it makes. */
-  readonly arm?: readonly { readonly url: string; readonly pin: readonly [number, number]; readonly tip?: readonly [number, number]; readonly share: number }[];
+  /** What of it turns on a pin, over the rest in this order: a picture as large as the whole, where the pin goes through it, where it strikes, how much of the turn it makes, and which of them it rides on. */
+  readonly arm?: readonly { readonly url: string; readonly pin: readonly [number, number]; readonly tip?: readonly [number, number]; readonly share: number; readonly on?: number }[];
 };
 
 export const PICTURES: Readonly<Record<string, Pic>> = {

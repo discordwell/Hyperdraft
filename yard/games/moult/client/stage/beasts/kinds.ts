@@ -1,6 +1,7 @@
 // What every beast's line is made from: the four ways one strikes, what one does that strikes nobody, and how one goes down.
 
 import type { Blow } from "../blows.ts";
+import type { Turned } from "../limbs.ts";
 import type { Bent } from "../shape.ts";
 
 export const make = (b: Blow) => (more: Partial<Blow> = {}): Blow => ({ ...b, ...more });
@@ -56,8 +57,8 @@ export type Beast = {
   readonly hangs?: number;
   /** Its wings in its picture, beating: where they are hung, and their lower edge from one point to another (paint.ts). */
   readonly wings?: Wings;
-  /** Its parts on pins (limbs.ts), in the order of its picture's: how far each sways at rest, what a hit does to it, and where it hangs when it is dead; radians, up and forward. */
-  readonly limbs?: readonly { readonly sways: number; readonly struck: number; readonly hangs: number }[];
+  /** Its parts on pins (limbs.ts), in the order of its picture's: how far each sways at rest, what a hit does to it, and where it hangs when it is dead. */
+  readonly limbs?: readonly { readonly sways: Turned; readonly struck: Turned; readonly hangs: Turned }[];
   /** What comes off it when it is hit. */
   readonly sheds?: "chips" | "wet" | "bodies";
 };
