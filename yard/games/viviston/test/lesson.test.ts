@@ -31,7 +31,7 @@ import type { RunState } from "../rules/types.ts";
 
 const { known } = book.door as Door, six = steps();
 /** What whoever learns is asked to do in each step, one after the other. */
-const RIGHT = [["grab:a0:f1", END, END], ["grab:a0:c8", END], ["grab:a0:f1", "grab:a1:f1", END], ["throw:f1:f2"], ["grab:a0:w2", END, END], ["drop:a0", END]] as const;
+const RIGHT = [["grab:a0:f1", END, END], ["grab:a0:c8", END], ["grab:a0:f1", "grab:a1:f1", "grab:a2:f1", END], ["throw:f1:f2"], ["grab:a0:w2", END, END], ["drop:a0", END]] as const;
 const open = (l: Step<State>, s: State): string[] => keys(known, s).filter((k) => opens(l, s, k));
 const press = (l: Step<State>, s: State, key: string): State => { expect(open(l, s)).toContain(key); return step(known, s, key).state; };
 
@@ -96,14 +96,14 @@ describe("who leads through it", () => {
     expect(t.said()).toMatchObject({ text: "One.", good: true });
     t.go("Next");
     await t.press("add1"); await t.press(END);
-    expect(t.words()).toEqual(["Done", "Skip"]);
+    expect(t.words()).toEqual(["Done"]);
     t.go("Done");
     expect(t.left).toEqual(["done"]);
   });
 
   it("can be skipped at every moment", async () => {
     for (const before of [[], ["add1"], ["add1", END]]) {
-      const t = counts([l("One")]);
+      const t = counts([l("One"), l("Two")]);
       for (const key of before) await t.press(key);
       t.go("Skip");
       expect(t.left).toEqual(["skipped"]);
