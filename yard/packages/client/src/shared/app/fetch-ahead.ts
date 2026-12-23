@@ -38,8 +38,9 @@ export function installFetchAhead(store: Store): void {
   let unheard = () => {};
   const follow = () => {
     const snap = store.getSnapshot();
-    const here = hereOf(snap);
-    const now = [timesLearnt(), here.screen, here.act, here.encounter?.case.id, here.prologue !== null, here.deck.length, here.reading, ...here.leads].join(" ");
+    const tomorrow = store.currentSession()?.tomorrowsRoom() ?? undefined;
+    const here = { ...hereOf(snap), ...(tomorrow === undefined ? {} : { tomorrow }) };
+    const now = [timesLearnt(), tomorrow, here.screen, here.act, here.encounter?.case.id, here.prologue !== null, here.deck.length, here.reading, ...here.leads].join(" ");
     if (now === was) return;
     was = now;
     unheard();

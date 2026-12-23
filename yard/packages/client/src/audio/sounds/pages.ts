@@ -57,9 +57,9 @@ export const PAGES = {
   }, 4),
   // It will not go down.
   "ui.no": fx(170, -17, (s) => {
-    push(s, 0, 150, 105, 0.07, 0.9);
-    wood(s, 0, 160, 0.6, 0.04);
-    edge(s, 0.06, 900, 0.4);
+    push(s, 0, 150, 105, 0.07, 0.5);
+    wood(s, 0, 210, 1, 0.04);
+    edge(s, 0.06, 900, 0.5);
   }),
   // A desk's drawer, out on its runners, and in.
   "ui.drawer": fx(460, -14, (s) => {
