@@ -48,20 +48,42 @@ export function talks(all: readonly Says[], most: number, q = 1): ReadonlyMap<st
   const own = (uid: string): number => all.find((w) => w.uid === uid)!.head;
   if (plain !== null) row.forEach((w, i) => out.set(w.uid, { aside: plain[i]! - w.x, up: own(w.uid) - w.head, beside: 0, w: w.w, h: w.h }));
   else {
-    // Each over whoever of those before him is in his way; every second one first, so that they stay low.
-    const placed: { readonly x: number; readonly foot: number; readonly w: number; readonly h: number }[] = [];
-    for (const w of [...row.filter((_, i) => i % 2 === 0), ...row.filter((_, i) => i % 2 === 1)]) {
-      const x = Math.max(w.from + w.w / 2, Math.min(w.to - w.w / 2, w.x));
-      let foot = w.head;
-      for (let o = undefined as (typeof placed)[number] | undefined, n = 0; n <= row.length; n++) {
-        o = placed.find((q) => Math.abs(q.x - x) < (q.w + w.w) / 2 + APART && foot > q.foot - q.h && foot - w.h < q.foot);
-        if (o === undefined) break;
-        foot = o.foot - o.h - APART;
-      }
-      foot = Math.max(foot, Math.min(w.head, topOf(w) + w.h + OVER));
-      placed.push({ x, foot, w: w.w, h: w.h });
-      out.set(w.uid, { aside: x - w.x, up: own(w.uid) - foot, beside: 0, w: w.w, h: w.h });
-    }
+    // Not all fit into one row: whoever comes first stands lowest, and the others over or beside those. Of all the orders the one in which
+    // nobody's words lie over another's, or over his way to them, and all are as near to their heads as can be.
+    const best = orders(row).map((order) => stacked(order, said, topOf)).reduce((a, b) => (b.cost < a.cost ? b : a));
+    for (const { w, x, foot } of best.at) out.set(w.uid, { aside: x - w.x, up: own(w.uid) - foot, beside: 0, w: w.w, h: w.h });
   }
   return out;
+}
+
+type Placed = { readonly w: Says; readonly x: number; readonly foot: number };
+const orders = (row: readonly Says[]): readonly (readonly Says[])[] => (row.length < 2 || row.length > 5 ? [row] : row.flatMap((w) => orders(row.filter((o) => o !== w)).map((rest) => [w, ...rest])));
+/** One after the other, each where it costs him least: on his head, beside one who stands there, or over one. */
+function stacked(order: readonly Says[], all: readonly Says[], topOf: (w: Says) => number): { readonly at: readonly Placed[]; readonly cost: number } {
+  const at: Placed[] = [];
+  let cost = 0;
+  for (const w of order) {
+    const within = (x: number): number => Math.max(w.from + w.w / 2, Math.min(w.to - w.w / 2, x));
+    const xs = [w.x, w.from, w.to, ...at.flatMap((o) => [o.x - (o.w.w + w.w) / 2 - APART, o.x + (o.w.w + w.w) / 2 + APART])].map(within);
+    const tries = xs.flatMap((x) => {
+      // Over nobody's face.
+      const head = Math.min(w.head, ...all.filter((o) => Math.abs(o.x - x) < w.w / 2 + 14).map((o) => o.head));
+      return [head, ...at.map((o) => Math.min(head, o.foot - o.w.h - APART))].map((foot) => {
+        const lies = at.filter((o) => Math.abs(o.x - x) < (o.w.w + w.w) / 2 + APART - 1 && foot > o.foot - o.w.h - APART + 1 && foot - w.h < o.foot + APART - 1).length;
+        const crosses = at.filter((o) => crossed(w, x, foot, o) || crossed(o.w, o.x, o.foot, { w, x, foot })).length;
+        return { w, x, foot, cost: Math.abs(x - w.x) + (w.head - foot) + lies * 4000 + crosses * 400 + Math.max(0, topOf(w) + w.h + OVER - foot) * 100 };
+      });
+    });
+    const one = tries.reduce((a, b) => (b.cost < a.cost ? b : a));
+    at.push(one);
+    cost += one.cost;
+  }
+  return { at, cost };
+}
+/** Whether the way from his head to his words goes through another's. */
+function crossed(w: Says, x: number, foot: number, o: Placed): boolean {
+  const [top, low] = [Math.max(foot, o.foot - o.w.h), Math.min(w.head, o.foot)];
+  if (low - top < 2 || w.head - foot < 2) return false;
+  const near = Math.max(x - w.w / 2 + 16, Math.min(x + w.w / 2 - 16, w.x)), at = (y: number): number => w.x + ((near - w.x) * (w.head - y)) / (w.head - foot);
+  return Math.min(at(top), at(low)) < o.x + o.w.w / 2 + 6 && Math.max(at(top), at(low)) > o.x - o.w.w / 2 - 6;
 }

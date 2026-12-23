@@ -374,8 +374,8 @@ export function Board(props: { readonly shown: Shown; /** `tried`, while the pla
     else if (was !== null && k > 0) play({ root: root.current!, air: air.current!, l, was, drawn, shown: props.shown, pace: k, quick: replayer.progress()?.rate ?? 1, q, glides: props.glides });
   }, [props.shown]);
   const drawnNow = now === f ? f : { ...f, h: now.h };
-  /** How near to the piano's end the words of whoever stands on the landing may come: up to the ladder; on a phone over it, and over the mover's head. */
-  const past = phone === undefined ? 126 : 6;
+  /** How near to the piano's end the words of whoever stands on the landing may come: over the ladder, and not over the mover's head; on a phone over that too. */
+  const past = phone === undefined ? 100 : 6;
   const leaves = (w: Body): number => then?.left[w.uid] ?? w.want;
   /** What each says, and how much room it takes; `two`: with what will be left under the number, on a phone where others stand close. */
   const saysOf = (w: Body, two = false): Says => {

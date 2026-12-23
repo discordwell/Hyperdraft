@@ -70,3 +70,12 @@ test("two who stand close and are both asked for their numbers say them beside e
   const boxes = all.map((s) => ((t) => ({ x: s.x + t.aside - t.w / 2, y: s.head - t.up - t.h, w: t.w, h: t.h }))(out.get(s.uid)!));
   for (const [i, a] of boxes.entries()) for (const b of boxes.slice(i + 1)) expect(apart(a, b)).toBe(true);
 });
+
+test("three at one end, each asked for a long number in the little room beside the ladder, say it whole: one over the two others", () => {
+  // As it came in a run on a window of 1440 by 800: the tall one stands between two boys.
+  const says = (uid: string, x: number, head: number) => ({ uid, x, head, w: 114, h: 78, from: 1169, to: 1434 });
+  const all = [says("boy", 1272, 262), says("man", 1326, 240), says("other", 1360, 262)], out = talks(all, 40);
+  const boxes = all.map((s) => ((t) => ({ x: s.x + t.aside - t.w / 2, y: s.head - t.up - t.h - 8, w: t.w, h: t.h }))(out.get(s.uid)!));
+  for (const [i, a] of boxes.entries()) for (const b of boxes.slice(i + 1)) expect(apart(a, b)).toBe(true);
+  for (const b of boxes) expect(b.y >= 36 && b.x >= 1169 && b.x + b.w <= 1434).toBe(true);
+});
