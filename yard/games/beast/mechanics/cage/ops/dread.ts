@@ -15,9 +15,9 @@
 // writes does (`mine`).
 //
 // Words, each n its card's number:
-// - `creep n` (aimed): it gains Creeped Out n. `creepLoose n`: every loose thing does. `creepOthers n` (aimed): every
-//   loose thing but the card's thing does (Look Behind You).
+// - `creep n` (aimed): it gains Creeped Out n. `creepLoose n`: every loose thing does.
 // - `doubleCreep` (aimed): its Creeped Out doubles, the stacks added credited to the card (Night Terrors).
+//   `doubleCreepLoose`: every loose thing's does (Look Behind You).
 // - `haunt n` (power): each landing first gives every loose thing n (Overnight Challenge). `hauntTwo n`: his second card
 //   each turn gives every loose thing n too.
 // - `tickNow n`: every loose thing takes n percent of its Creeped Out as Fright now, each stack's share credited to its
@@ -278,15 +278,17 @@ function apply(ev: PoolCardEv, w: WordAct): void {
       return;
     case "creepLoose":
       return giveLoose(w, w.n);
-    case "creepOthers":
-      if (w.aim === undefined) return;
-      for (const th of reached()) if (th.uid !== w.aim.uid) give(w, th.uid, w.n, src);
-      return;
     case "doubleCreep": {
       if (w.aim === undefined) return;
       const has = creepOf(w.s, w.aim.uid);
       if (has === 0) return none(w, w.aim.uid);
       give(w, w.aim.uid, has, src);
+      return;
+    }
+    case "doubleCreepLoose": {
+      const all = reached().map((th) => [th.uid, creepOf(w.s, th.uid)] as const);
+      if (all.every(([, has]) => has === 0)) return none(w, null);
+      for (const [uid, has] of all) give(w, uid, has, src);
       return;
     }
     case "scareByCreep": {
@@ -479,10 +481,11 @@ function text(ev: PoolCardEv, k: number, q: Quantity, who: Who, said: Said): str
       return `give ${who} Creeped Out ${num}`;
     case "creepLoose":
       return `give every loose thing Creeped Out ${num}`;
-    case "creepOthers":
-      return a ? `pick a thing, and give every other loose thing Creeped Out ${num}` : `give every other loose thing Creeped Out ${num}`;
     case "doubleCreep":
       return a ? "double a thing's Creeped Out" : "double its Creeped Out";
+    case "doubleCreepLoose":
+      // The coordinator's words, 2026-12-23.
+      return "all Creeped Out doubles";
     case "haunt":
       return `this fight, each turn's first card gives every loose thing Creeped Out ${num} before it lands`;
     case "hauntTwo":
@@ -561,6 +564,7 @@ const GROWS: Partial<Readonly<Record<PoolCardEv, ScalesCount>>> = {
   copyCreep: "its Creeped Out",
   contagion: "its Creeped Out",
   tickNow: "Creeped Out on what is loose",
+  doubleCreepLoose: "Creeped Out on what is loose",
   blockByCreep: "Creeped Out on what is loose",
   doubleTick: "Creeped Out on what is loose",
   creepGrows: "Creeped Out on what is loose",
@@ -593,10 +597,10 @@ function worth(ev: PoolCardEv, n: number, k: CardFight): number {
       return fright(n * f.ticks);
     case "creepLoose":
       return fright(n * f.ticks) * f.loose;
-    case "creepOthers":
-      return fright(n * f.ticks) * (f.loose - 1);
     case "doubleCreep":
       return fright(f.stack * f.ticks);
+    case "doubleCreepLoose":
+      return fright(f.stack * f.ticks) * f.loose;
     case "haunt":
       return fright(piled(n)) * f.loose;
     // The second card's give lands from the next turn on: a turn's give fewer than twice the first's.

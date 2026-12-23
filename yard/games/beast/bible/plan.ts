@@ -107,7 +107,7 @@ const SCALES_SAID = {
   // reader. A part that words its reader otherwise says so in its report, and the integrator moves the words here.
   // A3 r1's integrator (P-dread's report): Contagious copies all of it; the better faces say "¾ of".
   "its Creeped Out": /(?:\bby|\bcopies|\bdouble|\btwice|\bhalf|\b1½ times|¾ of|⅓ of|¼ of) its Creeped Out\b/i,
-  "Creeped Out on what is loose": /\bthe loose Creeped Out\b|\ball Creeped Out becomes\b|\bCreeped Out (?:lands once more|doubles) (?:now and )?each turn\b/i,
+  "Creeped Out on what is loose": /\bthe loose Creeped Out\b|\ball Creeped Out (?:becomes|doubles)\b|\bCreeped Out (?:lands once more|doubles) (?:now and )?each turn\b/i,
   "Fright on what is loose": /(?:\bhalf|¾ of|⅓ of|¼ of) its Fright\b/i,
   // 2026-12-22: Slam the Door's better face reads the heads its own door shut in.
   "heads in the cage": /\bfor each head (?:in the cage|shut in)\b/i,
@@ -163,8 +163,8 @@ export const WAITING = {
  * common, 55 uncommon, 30 rare; the probe's 49 kept and 72 new. 2026-12-22, a build starts on more than rares: Everybody
  * Back In, Speaker Stack and Biggest Giveaway Ever went from rare to uncommon, Stage Dive from uncommon to common); 62
  * trophies (17 common, 19 uncommon, 12 rare, 12 boss, 2 on the Shop's own shelf; the probe's 15 kept and 47 new: A3 r2 adds
- * Feedback Loop, judge-bold B19, and Everything Must Go, its referee's G2); 84 scalers (2026-12-23: Nightmare Fuel doubles
- * Creeped Out; 2026-12-22: Selfie's better face
+ * Feedback Loop, judge-bold B19, and Everything Must Go, its referee's G2); 85 scalers (2026-12-23: Nightmare Fuel doubles
+ * Creeped Out, and so does Look Behind You; 2026-12-22: Selfie's better face
  * reads Starstruck, and Take Cover's his Block; in the cards round Found You!, Lean on It, Wait For It and Cold Spot each read a count of this turn or
  * hand; Put Up Bars' better face reads the things in the cage with no panic, Duck's the panic it calms and Under the Bed's
  * the Creeped Out on its thing; Shout-Out reads marks, Free Samples heads loose, Lose Count what a thing's hits lose, and
@@ -176,7 +176,7 @@ export const WAITING = {
  * Double Take, Previously On and Turn It Up, T5 r8, LN250). A5 (2026-12-19, LN538, LN541): the Shop's own 4 cards, sold on its
  * second shelf and never by a fight (2 uncommon, 2 rare).
  */
-const DECIDED = { cards: 129, relics: 62, scalers: 84 } as const;
+const DECIDED = { cards: 129, relics: 62, scalers: 85 } as const;
 const waitingCards = Object.values(WAITING.cards);
 
 export const plan: Plan = {

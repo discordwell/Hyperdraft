@@ -132,11 +132,16 @@ describe("P-dread: each word played", () => {
     expect([creepOf(r.s, 1), creepOf(r.s, 2), creepOf(r.s, 3)]).toEqual([1, 1, 0]);
   });
 
-  it("creepOthers: Look Behind You frightens its thing and gives every other loose thing Creeped Out", () => {
-    const r = fakeRoom([BIG, BIG, BIG]);
+  it("doubleCreepLoose: Look Behind You frightens its thing and doubles the stack on every loose thing, and none in the cage", () => {
+    const r = fakeRoom([BIG, BIG, BIG, { nerve: 10, push: 3, fright: 10 }], { inside: [4] });
+    playKind(r, "under_bed", 1);
+    playKind(r, "monster_vents", 2);
+    const before = [1, 2, 3, 4].map((uid) => creepOf(r.s, uid));
+    const fright = r.fright(1);
     playKind(r, "look_behind", 1);
-    expect([creepOf(r.s, 1), creepOf(r.s, 2), creepOf(r.s, 3)]).toEqual([0, 2, 2]);
-    expect(r.fright(1)).toBe(7 + 1);
+    expect(before.slice(0, 2)).toEqual([4, 3]);
+    expect([1, 2, 3, 4].map((uid) => creepOf(r.s, uid))).toEqual([2 * 4, 2 * 3, 0, 0]);
+    expect(r.fright(1) - fright).toBe(5 + 1);
   });
 
   it("doubleCreep: Night Terrors gives 2 and doubles the stack", () => {
@@ -610,7 +615,7 @@ describe("P-dread: words and worth", () => {
     const said: Readonly<Record<keyof typeof DREAD_KINDS, readonly [string, string]>> = {
       under_bed: ["Give a thing Creeped Out 4. Frighten it 2.", "Give a thing Creeped Out 4. Frighten it by its Creeped Out."],
       cold_spot: ["Give every loose thing Creeped Out 1, +1 for every 2 quiet cards played before it this turn.", "Give every loose thing Creeped Out 1, +1 for each quiet card played before it this turn."],
-      look_behind: ["Give every other loose thing Creeped Out 2.", "Give every other loose thing Creeped Out 4."],
+      look_behind: ["Frighten a thing 5. All Creeped Out doubles.", "Frighten a thing 9. All Creeped Out doubles."],
       overnight: ["each turn's first card gives every loose thing Creeped Out 1 before it lands", "your first 2 cards each turn both give every loose thing Creeped Out 1"],
       night_terrors: ["Double its Creeped Out.", "Give a thing Creeped Out 4."],
       flicker: ["All Creeped Out becomes triple Fright.", "All Creeped Out becomes quadruple Fright."],

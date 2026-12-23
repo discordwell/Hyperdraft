@@ -24,7 +24,7 @@ const says =
 const GUESTS: Makers = { mark: "Special Guest", brings: says("guest"), trophies: ["name_tags"] };
 const JITTERY: Makers = { mark: "Jittery", brings: says("jitter", "jitterLoose"), trophies: [] };
 /** Those that give it to a thing with none of it: what doubles, copies or passes on Creeped Out needs one of these first. */
-const CREEPED: Makers = { mark: "Creeped Out", brings: says("creep", "creepLoose", "creepOthers", "creepByFright", "creepByQuiet", "creepLooseByNoise", "haunt", "hauntTwo"), trophies: ["creepy_doll", "glow_stick"] };
+const CREEPED: Makers = { mark: "Creeped Out", brings: says("creep", "creepLoose", "creepByFright", "creepByQuiet", "creepLooseByNoise", "haunt", "hauntTwo"), trophies: ["creepy_doll", "glow_stick"] };
 const USED: Makers = { mark: "Used up", brings: usesUp, trophies: [] };
 /** Those that turn Hype into something else, for that is what gives Hype a use; Go Viral only doubles it. */
 const HYPE: Makers = { mark: "Hype", brings: says("scareByHype", "barsByHype", "blockByHype", "drawByHype", "reveal", "cooldown", "megaphone", "premiere", "hypeBlock"), trophies: ["teleprompter"] };

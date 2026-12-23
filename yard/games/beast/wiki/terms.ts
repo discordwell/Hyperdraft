@@ -186,8 +186,8 @@ export const CARD_WORDS: Readonly<Record<CageCardEv, Says>> = {
   loudAsTop: NONE,
   creep: CREEP,
   creepLoose: CREEP,
-  creepOthers: CREEP,
   doubleCreep: { makes: [T.creeped], reads: [T.creeped] },
+  doubleCreepLoose: { makes: [T.creeped], reads: [T.creeped] },
   haunt: { later: [T.creeped] },
   hauntTwo: { later: [T.creeped] },
   // The stack lands as Fright now, and then the thing has none.
