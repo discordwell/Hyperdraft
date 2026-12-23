@@ -684,16 +684,16 @@ export class ActorView {
 
   /**
    * `s` moved in as far as its drawing would stand out past `edge`, the stage's edge behind it (director.ts `edgeBehind`;
-   * null: nothing holds it): as it is drawn then, its lean, its turn and its way back into its rest drawing with it. One
-   * whose rest drawing has its place out there stands out as far as that. Regression (a player's look, 2026-12-23): the
-   * first foe of the line, struck 24 px from the page's edge, came back into his rest drawing with his head where the
-   * struck one had it, up to 150 px out of the page.
+   * null: nothing holds it, nor one the scenery takes past it, `Sample.past`): as it is drawn then, its lean, its turn and
+   * its way back into its rest drawing with it. One whose rest drawing has its place out there stands out as far as that.
+   * Regression (a player's look, 2026-12-23): the first foe of the line, struck 24 px from the page's edge, came back into
+   * his rest drawing with his head where the struck one had it, up to 150 px out of the page.
    */
   inside(r: Rig, s: Sample, edge: number | null): Sample {
     const art = this.arts.get(s.pose) ?? this.idle;
     const idle = this.idle;
     const k = this.scaleOf(r);
-    if (edge === null || art === null || idle === null || k === 0) return s;
+    if (edge === null || s.past === true || art === null || idle === null || k === 0) return s;
     const end = (a: PoseArt) => (r.side === 1 ? { x: a.left, y: a.ends.left } : { x: a.right, y: a.ends.right });
     const [tail, head] = [end(art), { x: r.side === 1 ? art.headLeft : art.headRight, y: art.top }];
     const behind = Math.max(...[tail, head].map((p) => -r.side * this.off(s, art, k, p.x, p.y).x));

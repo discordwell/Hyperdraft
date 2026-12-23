@@ -1,24 +1,37 @@
 // A run's last page (ended.tsx, ends.ts, punched.tsx), and what the client keeps for it (engine.tsx `went`). From yard/:
 //   node_modules/.bin/vitest run --config games/last-train/client/vitest.config.ts test/ended.test.tsx
 
+import { Texture } from "pixi.js";
 import { describe, expect, it } from "vitest";
 import type { GameState } from "../../../../packages/core/src/index.ts";
 import { LAST_STOP } from "../../../../packages/core/src/index.ts";
 import type { Rect, Size } from "../../../../packages/shell/src/game.ts";
 import type { Form } from "../../../../packages/shell/src/layout/screens.ts";
+import type { PoseArt } from "../../../../packages/shell/src/stage/actors.ts";
+import { ActorView } from "../../../../packages/shell/src/stage/actors.ts";
+import { Director } from "../../../../packages/shell/src/stage/director.ts";
+import type { StageTokens } from "../../../../packages/shell/src/stage/light.ts";
 import { game } from "../../content/index.ts";
 import { trainRunOf } from "../../mechanics/road/state.ts";
+import { stage } from "../art.tsx";
 import { answerAt } from "../ended.tsx";
 import { STOPS, lostLayout, lostRail, wonLayout } from "../ends.ts";
 import type { FieldSeen } from "../last-field.ts";
-import { ROLLS, downAt } from "../last-field.ts";
+import { ROLLS, downAt, herdAt } from "../last-field.ts";
 import { picturesOver } from "../pages.tsx";
+import { INK_OF } from "../front.ts";
 import { PLACE } from "../phone/fight.tsx";
 import { PHONE_GRID, TAP, TEXT_LEAST, inside, least, meets, textW } from "../phone/rect.tsx";
+import { FULL_ENGINE } from "../rail/parts.ts";
+import { Ride } from "../rail/ride.ts";
+import { Travel } from "../rail/travel.ts";
+import { deckUp } from "../reach.ts";
 import type { Running } from "../scene.tsx";
 import { stageScene } from "../scene.tsx";
 import type { LtState } from "../shape.tsx";
 import { pageObs } from "../shape.tsx";
+import { SIZES } from "../sizes.tsx";
+import { nightLine } from "../skin.tsx";
 import { aspectDrawn } from "../staged.tsx";
 import { PHONES, drawnAt, frameOf, redraw, tagsWith } from "./page-at.tsx";
 
@@ -139,6 +152,114 @@ describe("the last field", () => {
         expect([down.x, down.y, down.h].map((n) => Math.round(n)), `${g.art} comes to stand there, ${form}`).toEqual([g.x, g.feet, g.h].map((n) => Math.round(n)));
       }
     }
+  });
+});
+
+/** A figure's picture as the stage has it, its foot where the stage finds it: the engine's by its wheels, a carriage's in its middle. */
+function pictureOf(art: string): PoseArt {
+  const { w, h, box: [left, top, right, bottom] } = SIZES[`char.${art}.idle`]!;
+  const middle = (top + bottom) / 2;
+  return { texture: Texture.WHITE, status: "picture", width: w, height: h, top, bottom, left, right, feetX: art === "engine" ? INK_OF.engine.feetX : (left + right) / 2, headLeft: left, headRight: right, ends: { left: middle, right: middle } };
+}
+
+type Vehicle = { readonly left: number; readonly right: number; readonly rail: number; readonly dx: number; readonly dy: number };
+type Rolled = { readonly t: number; readonly stopped: number | null; readonly train: readonly Vehicle[]; readonly herd: readonly { readonly g: FieldSeen["herd"][number]; readonly at: ReturnType<typeof herdAt> }[] };
+
+/** A won run's page as the stage draws it from the moment she sets off until all of them are down, a frame each 16 ms. */
+function rolled(size: Size, form: Form, riders: readonly string[]): { /** How large she is drawn, by the desk's train. */ readonly k: number; readonly built: readonly string[]; readonly frames: readonly Rolled[] } {
+  const { store } = drawnAt("ending-won", size, form);
+  const won = frameOf("ending-won").save!;
+  const { run } = won.inner;
+  store.loadFixture({ ...won, inner: { ...won.inner, run: { ...run, mech: { ...run.mech, train: { ...trainRunOf(run)!, riders } } } } } as unknown as LtState);
+  store.settleNow();
+  const { model, box } = redraw(store, size, form);
+  const scene = stageScene({ ...model, seamAt: picturesOver(model).length }, box, "ending")!;
+  const running = scene.scenery as unknown as Running;
+  const seen = JSON.parse(running.field!) as FieldSeen;
+  const scale = running.engine / FULL_ENGINE;
+  const travel = new Travel();
+  const ride = new Ride(travel);
+  const views = scene.figures.map((f) => {
+    const view = new ActorView({ ...nightLine.tokens.stage, keyline: null } as StageTokens);
+    const inner = view as unknown as { arts: Map<string, PoseArt>; idle: PoseArt };
+    inner.idle = pictureOf(f.art);
+    inner.arts.set("idle", inner.idle);
+    return { f, view, w: f.height * aspectDrawn(f.art) };
+  });
+  const sway = (who: string) => {
+    const n = views.findIndex((v) => v.f.id === who);
+    const { f, w } = views[n]!;
+    return travel.brings(ride.vehicle(who, n, f.feet.x, w, scale), scale);
+  };
+  const d = new Director({ poses: stage.poses, looks: stage.looks, pictured: () => true, sway });
+  d.place(scene, 0);
+  d.snap();
+  travel.arrives((size.w - (views[0]!.f.feet.x - views[0]!.w / 2)) / scale, ROLLS.ms);
+  const frames: Rolled[] = [];
+  for (let t = 16; t <= ROLLS.ms + ROLLS.down + (seen.herd.length + 1) * ROLLS.apart; t += 16) {
+    const stood = travel.stands;
+    travel.step(16);
+    if (!stood && travel.stands) ride.jolt(6);
+    ride.step(t);
+    const train = views.map(({ f, view, w }): Vehicle => {
+      const rig = d.rigs.get(f.id)!;
+      const at = d.sampleOf(rig, t, { now: t, reduced: false, level: "light" });
+      const s = view.inside(rig, at, d.edgeBehind(rig, t, at.pose));
+      const drawn = view.box(s, rig)!;
+      return { left: drawn.x, right: drawn.x + drawn.w, rail: s.y, dx: s.x - f.feet.x, dy: s.y - f.feet.y };
+    });
+    frames.push({ t, stopped: travel.arrived, train, herd: seen.herd.map((g, i) => ({ g, at: herdAt(g, i, travel.arrived, 1, (n) => train[n]!) })) });
+  }
+  return { k: views[0]!.w / 1155, built: views.map((v) => v.f.art), frames };
+}
+
+// Regression (a film of a won run's page, 2026-12-23): the first carriage stood in the tender until the engine had drawn
+// it out, held inside the page's edge by the stage, and three of the herd rode in the air behind the coal and over the gap.
+describe("her train as it rolls into the last field", () => {
+  /** How far the couplers give, and how far off the boards' far edge a hoof may be; px of the desk's train. */
+  const [SLACK, BOARDS] = [8, 12];
+  /** The cab's floor and the tender's coal, from the engine's front, and how high the coal lies, over the tender's rim and at its top (char.engine.idle). */
+  const [FLOOR, COAL, HEAP] = [[640, 880], [880, 1155], [178, 232]] as const;
+  const RIDERS = [[], ["mabel", "old_milkers"], ["nell", "cow_on_the_line", "lookout", "lamplighter"], ["ezra", "top_pen", "night_shift"]];
+
+  it("keeps every vehicle its coupler's length behind the one before it, from past the page's edge until she stands", () => {
+    for (const [form, size] of [["desk", { w: 1728, h: 934 }], ["desk", { w: 1024, h: 768 }], ["phone", { w: 844, h: 390 }]] as const) {
+      const { k, frames } = rolled(size, form, []);
+      const last = frames.at(-1)!.train;
+      expect(last.length, form).toBeGreaterThan(4);
+      expect(frames[0]!.train[0]!.left, `she comes from past the edge, ${form}`).toBeGreaterThan(size.w * 0.9);
+      for (const { t, train } of frames)
+        for (let n = 1; n < train.length; n++) {
+          const rests = last[n]!.left - last[n - 1]!.right;
+          expect(Math.abs(train[n]!.left - train[n - 1]!.right - rests), `vehicle ${n} at ${t} ms, ${form} ${size.w}`).toBeLessThanOrEqual(SLACK * k);
+        }
+    }
+  });
+
+  it("has the boards, the coal, the cab's floor or the grass under each of the herd, but for the step down", () => {
+    for (const [form, size] of [["desk", { w: 1728, h: 934 }], ["phone", { w: 844, h: 390 }]] as const)
+      for (const riders of RIDERS) {
+        const { k, built, frames } = rolled(size, form, riders);
+        const aloft = new Map<number, number>();
+        for (const { t, stopped, train, herd } of frames)
+          for (const [i, { g, at }] of herd.entries()) {
+            const where = `${g.art} on ${g.from.on} at ${t} ms, ${form}, with ${riders.join(", ")}`;
+            if (at.rides) {
+              const { on } = g.from;
+              const v = train[typeof on === "number" ? on : 0]!;
+              const legs = 0.35 * at.h * aspectDrawn(g.art);
+              const [from, to] = typeof on === "number" ? [0, v.right - v.left] : (on === "cab" ? FLOOR : COAL).map((x) => x * k);
+              expect(at.x - legs - v.left, where).toBeGreaterThanOrEqual(from!);
+              expect(at.x + legs - v.left, where).toBeLessThanOrEqual(to!);
+              const up = (v.rail - at.y) / k;
+              if (typeof on === "number") expect(Math.abs(up - (deckUp(built[on]!) * (v.right - v.left)) / k), where).toBeLessThanOrEqual(BOARDS);
+              else if (on === "coal") expect(up > HEAP[0] && up < HEAP[1], `${where}: ${up}`).toBe(true);
+            } else if (Math.abs(at.y - g.feet) > 0.5) aloft.set(i, (aloft.get(i) ?? 0) + 16);
+            if (stopped === null) expect(at.rides, `${where}: nobody leaves her before she stands`).toBe(true);
+          }
+        for (const [i, ms] of aloft) expect(ms, `${frames[0]!.herd[i]!.g.art} on her way down, ${form}`).toBeLessThanOrEqual(ROLLS.down + 16);
+        for (const { g, at } of frames.at(-1)!.herd) expect([Math.round(at.x), Math.round(at.y), at.rides], `${g.art} in the grass, ${form}`).toEqual([Math.round(g.x), Math.round(g.feet), false]);
+      }
   });
 });
 

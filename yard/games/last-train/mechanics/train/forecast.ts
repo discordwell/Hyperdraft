@@ -22,11 +22,13 @@ import { CINDER } from "../../content/keys.ts";
 import type { Act, AshState, EndStep, Landing, Lay, TrainState } from "../types.ts";
 import { trainRunOf } from "../road/state.ts";
 import { ASH, TRAIN, at, countsOf, flatActs, hearsOf } from "../types.ts";
+import { ashIn, panOf } from "../ash/pan.ts";
 import { aimPayload } from "./aim.ts";
 import { boltedOf } from "./bolted.ts";
 import { standsUpWith } from "./family/road.ts";
 import { cardData } from "./data.ts";
 import { layPayload, liftPayload } from "./lays.ts";
+import { parsePayload } from "./payload.ts";
 import { tierOf } from "./side.ts";
 
 export function forecastWork(game: Game, state: GameState, payload: string): { readonly events: readonly EventBlock[]; readonly after: GameState } | null {
@@ -115,8 +117,10 @@ export type TurnAhead = {
   readonly heat: Left;
   /** The Cinders in the hand that burn as the turn ends. */
   readonly burned: number;
-  /** The Cinders thrown onto the next draw. */
+  /** The Cinders the turn's end throws, and those a carriage throws in the foes' turn and the pass. */
   readonly cinders: number;
+  /** The Cinders in the ash pan then. `tips`: a draw by then shuffles, and what is in the pan goes into the draw pile with it. */
+  readonly pan: Left & { readonly tips: boolean };
   /** What the train gives as the turn ends and in the foes' turn: there as the next turn starts, past its own cards and energy. */
   readonly next: { readonly draw: number; readonly energy: number; readonly block: number };
   /** The flatcars a card off the top of the draw pile couples on by then: which card it is nobody knows, so what it would do is in no number here. */
@@ -147,7 +151,7 @@ type Mech = Extract<GameEvent, { readonly e: "mech" }>;
 const byTrain = (e: GameEvent): e is Mech => e.e === "mech" && e.by === TRAIN;
 const flatcarOf = (e: Mech): number | null => (e.about?.block === undefined ? null : e.about.block + 1);
 /** What the turn's end tells past a car's loss: what was done for the last car lost ends there, as it does where a step of the turn's end begins. */
-const STEPS: ReadonlySet<string> = new Set(["couple", "out", "highball", "throw", "later", "laterEnergy", "laterBlock"]);
+const STEPS: ReadonlySet<string> = new Set(["couple", "out", "highball", "later", "laterEnergy", "laterBlock"]);
 /** When a carriage acts in each step of the turn's end. */
 const STEP_AT: Readonly<Record<EndStep, When>> = { laid: "laid", lever: "highball", end: "end", hand: "end" };
 
@@ -203,6 +207,8 @@ type Read = {
   readonly heat: number;
   readonly burned: number;
   readonly cinders: number;
+  readonly pan: number;
+  readonly tips: boolean;
   readonly next: TurnAhead["next"];
   readonly fromPile: readonly number[];
   readonly drag: number;
@@ -260,11 +266,8 @@ function readOn(game: Game, state: GameState, payload: string, draw: Draw, befor
   const now = es.enc.enemies.filter((e) => e.hp > 0).map((e) => ({ uid: e.uid as number, hp: e.hp, justIn: e.justIn }));
   const known = new Set(now.map((e) => e.uid));
   const s = es.enc.mech?.[TRAIN] as unknown as TrainState;
-  const billed = (): number => {
-    const a = es.enc.mech?.[ASH] as unknown as AshState | undefined;
-    return a === undefined ? 0 : a.thrown + a.owed;
-  };
-  const was = billed();
+  const thrown = ashIn(es)?.thrown ?? 0;
+  let tips = false;
   // On this copy the cards that come off the draw pile are told apart (types.ts `blind`), beside those an act taken first drew.
   s.blind ??= [];
 
@@ -444,6 +447,7 @@ function readOn(game: Game, state: GameState, payload: string, draw: Draw, befor
     switch (e.e) {
       case "mech":
         if (e.by === ASH && e.ev === "burned") why = "cinders";
+        if (e.by === ASH && e.ev === "tipped") tips = true;
         if (byTrain(e)) onTrain(e);
         break;
       case "hit": {
@@ -544,7 +548,9 @@ function readOn(game: Game, state: GameState, payload: string, draw: Draw, befor
     daisy: { ...daisy, falls: es.enc.outcome === "loss" },
     heat: s.heat,
     burned,
-    cinders: billed() - was,
+    cinders: (ashIn(es)?.thrown ?? 0) - thrown,
+    pan: panOf(es),
+    tips,
     next,
     fromPile: coupledNow().filter((f) => blind.includes(s.cars[at(f)]!)),
     drag: s.drag,
@@ -590,11 +596,11 @@ function readOn(game: Game, state: GameState, payload: string, draw: Draw, befor
 const readsCinders = (a: Act): boolean => a.do === "burn" || (a.do === "discard" && a.what === "cinder") || (a.do === "on" && hearsOf(a).includes("cinderDrawn")) || countsOf(a).includes("cinders");
 
 /**
- * Whether the next pass may turn on which cards come up: a car coupled then, or a fitting, burns or counts the hand's
- * Cinders where a Cinder may lie under the cards that come up: in a pile now, on a carriage a foe can send to the
- * discard pile, or thrown to a full hand by then; a long draw shuffles that pile in again. One that discards a Cinder
- * sends there what the lever has only just thrown. A card that comes up and couples does nothing in any reading (types.ts
- * `blind`), and every other car does the same whatever is drawn. `played`: a card played first.
+ * Whether the next pass may turn on which cards come up: a car coupled then, or a fitting, burns or counts Cinders where
+ * one may lie under the cards that come up: in a pile now, on a carriage a foe can send to the discard pile, or in the ash
+ * pan by then, for a draw that shuffles takes them all in. One that discards a Cinder sends there what the lever has only
+ * just thrown. A card that comes up and couples does nothing in any reading (types.ts `blind`), and every other car does the
+ * same whatever is drawn. `played`: a card played first.
  */
 function turnsOnTheDraw(game: Game, state: GameState, payload: string, played: number | null = null): boolean {
   if (state.screen.screen !== "encounter") return false;
@@ -612,9 +618,9 @@ function turnsOnTheDraw(game: Game, state: GameState, payload: string, played: n
   const first = card === undefined ? [] : (cardData(game.content.cards[card.card]!)?.played[tierOf(card.tier)] ?? []);
   const acts = flatActs([...first, ...sides, ...(train?.lasting ?? []).map((l) => l.rule), ...boltedOf(game, state.run, enc.tier).flatMap((b) => b.rules)]);
   if (acts.some((a) => a.do === "discard")) return true;
-  // A Cinder thrown to a full hand goes to the discard pile.
-  const thrown = acts.some((a) => a.do === "throw" && a.to === "hand");
-  return acts.some(readsCinders) && (thrown || [...enc.piles.window, ...enc.piles.unseen, ...enc.piles.discard, ...(cars as CardUid[])].some((uid) => deck[uid]?.card === CINDER));
+  // A pass of the lever's or a card's throws some, and one thrown to a full hand goes to the discard pile.
+  const throws = parsePayload(payload)?.lever !== "end" || acts.some((a) => a.do === "throw" || a.do === "highball");
+  return acts.some(readsCinders) && (throws || panIn(state) > 0 || [...enc.piles.window, ...enc.piles.unseen, ...enc.piles.discard, ...(cars as CardUid[])].some((uid) => deck[uid]?.card === CINDER));
 }
 
 /** The most health she can have where it is known only as far as `n`: all of hers where something may heal her, and what she stands up again with where that may be yet to come. */
@@ -686,6 +692,7 @@ function aheadOf(game: Game, state: GameState, payload: string, before: Before):
     heat: { n: r.heat, sure: !r.unseen && r.blinded === null && same((x) => x.heat) },
     burned: r.burned,
     cinders: r.cinders,
+    pan: { n: r.pan, sure: !r.unseen && r.blinded === null && same((x) => x.pan), tips: r.tips },
     next: r.next,
     fromPile: r.fromPile,
     drag: r.drag,
@@ -696,7 +703,8 @@ function aheadOf(game: Game, state: GameState, payload: string, before: Before):
     acts: r.acts,
     cows: r.cows,
     arrives: r.arrives.map((x) => ({ ...x, hp: r.hp.get(x.foe)! })),
-    fire: fireOf(r, same, health),
+    // Where some draw wins the fight and some other does not, the fires are told off one that goes on.
+    fire: fireOf([r, ...others].find((x) => x.burnt !== null) ?? r, same, health),
   };
 }
 
@@ -708,7 +716,7 @@ function fireOf(r: Read, same: (f: (x: Read) => unknown) => boolean, health: (ui
       ? null
       : Object.fromEntries(
           [...r.burnt.keys()].map((uid) => {
-            const n = health(uid, (x) => x.burnt?.get(uid));
+            const n = health(uid, (x) => (x.burnt ?? x.hp).get(uid));
             const before = r.burntBlind === null ? 0 : (r.burntBlind.get(uid) ?? n.n);
             return [String(uid), before > 0 ? { n: Math.max(n.n, before), sure: false, falls: false } : { ...n, falls: n.sure && n.n <= 0 }];
           }),
@@ -786,6 +794,7 @@ function over(state: GameState, stood: readonly number[], hp: number): TurnAhead
     heat: { n: s?.heat ?? 0, sure: true },
     burned: 0,
     cinders: 0,
+    pan: { n: panIn(state), sure: true, tips: false },
     next: { draw: 0, energy: 0, block: 0 },
     fromPile: [],
     drag: s?.drag ?? 0,
@@ -800,6 +809,8 @@ function over(state: GameState, stood: readonly number[], hp: number): TurnAhead
   };
 }
 
+/** The Cinders in the ash pan of a fight; 0 off one. */
+const panIn = (state: GameState): number => (state.screen.screen === "encounter" ? ((state.screen.enc.mech?.[ASH] as unknown as AshState | undefined)?.pan ?? 0) : 0);
 /** The train of a fight on a public copy, or null off one. */
 const trainOn = (state: GameState): TrainState | null => (state.screen.screen === "encounter" ? ((state.screen.enc.mech?.[TRAIN] ?? null) as unknown as TrainState | null) : null);
 
@@ -892,6 +903,7 @@ export function playAhead(game: Game, state: GameState, play: string, payload: s
     foes: Object.fromEntries(Object.entries(t.foes).map(([uid, f]) => [uid, same((x) => x.foes[uid]?.falls) ? { ...f, ...most((x) => x.foes[uid], hpOf(uid)) } : { ...most((x) => x.foes[uid], hpOf(uid)), sure: false, falls: null }])),
     daisy: { ...t.daisy, ...spared, falls: t.daisy.falls && !chance && same((x) => x.daisy.falls) },
     heat: { ...t.heat, sure: t.heat.sure && same((x) => x.heat.n) },
+    pan: { ...t.pan, sure: t.pan.sure && same((x) => x.pan.n) },
     fire: fire === null || same((x) => JSON.stringify(x.fire)) ? fire : { gone: fire.gone.map((g) => (g.at === "this" ? g : { ...g, sure: false })), foes: fire.foes === null ? null : Object.fromEntries(Object.entries(fire.foes).map(([uid]) => [uid, { ...most((x) => x.fire?.foes?.[uid], hpOf(uid)), sure: false, falls: false }])) },
     now: {
       // One hit on some draws alone is among them, for it may be. Not sure, it is hit for this much or more.

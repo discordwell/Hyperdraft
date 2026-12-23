@@ -373,8 +373,8 @@ function startScene(o: LtObs, m: Model, box: DesignBox): StageScene {
 
 /** The page of a run won: the last field, her train in it with everything the run built, and whoever rode with her in the grass. */
 function fieldScene(m: Model, box: DesignBox): StageScene {
-  const { rail, k, engine, cars, field, herd } = wonLayout(box.size, pastOf(box), formOf(box), (pageObs(m)?.aboard ?? []).map((a) => a.key));
   const built = trainBuilt(m);
+  const { rail, k, engine, cars, field, herd } = wonLayout(box.size, pastOf(box), formOf(box), (pageObs(m)?.aboard ?? []).map((a) => a.key), built);
   const { settings } = m.shell;
   const seen: FieldSeen = { at: field, herd, speed: levelOf(settings.motion) === "off" ? 0 : speedFactor[settings.speed] };
   const car = (id: FigureId, art: string, x: number, w: number): StageFigure => ({ ...figure({ id, art, feet: { x: x + w / 2, y: rail + 2 * k }, height: w / aspectDrawn(art), box: { x, y: rail, w, h: 0 } }, "medium"), bare: true });

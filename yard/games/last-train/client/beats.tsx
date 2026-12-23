@@ -35,6 +35,7 @@ import type { EnemyView, GameEvent, Observation, UnitRef, Zone } from "../../../
 import type { Beat, Block, CueTable, FigureId, LogEntry, OwnMove, SoundAsk, Swing, Weight } from "../../../packages/shell/src/game.ts";
 import { game } from "../content/index.ts";
 import type { FoeKey } from "../content/keys.ts";
+import { CINDER } from "../content/keys.ts";
 import { KINDS as CARDS } from "../mechanics/train/cards.ts";
 import { ASH, TRAIN } from "../mechanics/types.ts";
 import type { Sound } from "./audio.ts";
@@ -601,18 +602,23 @@ function trainBeats(e: Mech, parent: Block<LtEvent> | undefined, inTurn: boolean
     case "swap":
     case "build":
     case "boiler":
-    case "throw":
       return [{ beat: "hold", ms: 150 }];
     default:
       return [];
   }
 }
 
-const THROWN_WAITS_MS = 60;
-/** The Cinders burned in the hand, and the coal thrown for a highball: it flies under what comes next, and the turn waits a blink, no more (coal.tsx). */
+const DROPPED_WAITS_MS = 60;
+/** The Cinders burned in the hand, and those that drop into the ash pan: they fall under what comes next, and the turn waits a blink, no more (coal.tsx). */
 function ashBeats(e: Mech, at: At): readonly Beat[] {
   if (e.ev === "burned") return [{ beat: "hold", ms: 150 }];
-  return e.ev === "thrown" && at.level !== "off" ? [{ beat: "status", who: FIG.engine, glyph: "cinder", delta: e.n, ms: THROWN_WAITS_MS }] : [];
+  return e.ev === "dropped" && at.level !== "off" ? [{ beat: "status", who: FIG.engine, glyph: "cinder", delta: e.n, ms: DROPPED_WAITS_MS }] : [];
+}
+
+/** Whether a card is a Cinder of the ash pan on its way to the discard pile: it was no card, so none flies from the deck. */
+function outOfThePan(e: Extract<GameEvent, { e: "cardMoved" }>, parent: Block<LtEvent> | undefined): boolean {
+  const made = beside(e, parent).before.find((x) => x.e === "cardGained" && (x as Extract<GameEvent, { e: "cardGained" }>).card === e.card) as Extract<GameEvent, { e: "cardGained" }> | undefined;
+  return e.from === "deck" && e.to === "discard" && made?.def === CINDER;
 }
 
 /** A card of a hand dealt or thrown away: how long it flies, and the next goes. */
@@ -808,7 +814,7 @@ function eventBeats(e: LtEvent, at: At, within: readonly Block<LtEvent>[] = []):
     case "cardMoved": {
       const from = PILE[g.from];
       const to = PILE[g.to];
-      return from === undefined || to === undefined || from === to ? [] : [{ beat: "card", uid: g.card as number, from, to, ...(within.some((b) => b.block === "endTurn" || b.block === "turnStart") ? ofAHand(g, within.at(-1)) : {}) }, ...inARun(g, within.at(-1))];
+      return from === undefined || to === undefined || from === to || outOfThePan(g, within.at(-1)) ? [] : [{ beat: "card", uid: g.card as number, from, to, ...(within.some((b) => b.block === "endTurn" || b.block === "turnStart") ? ofAHand(g, within.at(-1)) : {}) }, ...inARun(g, within.at(-1))];
     }
     case "turnStarted":
       return [{ beat: "turn", who: FIG.hero }];
