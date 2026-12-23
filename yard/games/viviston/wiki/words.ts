@@ -57,6 +57,8 @@ export const PARTS_SAY = {
   carrier: "Carried by", anyone: "Any ship", anything: "Anything",
   family: { start: "She sets out with it.", taken: "Cut out of ships.", grown: "She grows it herself." },
   ranks: { hard: "A prison ship", boss: "It lies across the way out" }, signalOnly: "Only a choice that comes later brings it. It is not on any wreck, and nobody sells it.",
+  // The lead asked for such a line, 2026-12-23.
+  rests: "It does not come at present. It is not on any wreck, and nobody sells it. A run that has it keeps it.", restsShort: "Does not come at present",
   rarity: { starter: "Starter", common: "Common", uncommon: "Uncommon", rare: "Rare", burden: "Made in a fight" }, made: "Some parts make it in a fight. It is gone when the fight is over, and no deck has it.",
   as: { null: "Before it grows further", own: "Further, our own way", metal: "Further, the metal's way" },
   same: "It does not grow further.",

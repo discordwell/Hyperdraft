@@ -9,6 +9,7 @@ import { expectOf } from "../../../packages/shell/src/session/session.ts";
 import { type Shape, engine } from "../client/engine.ts";
 import { profiles } from "../client/streak.ts";
 import { book, run } from "../content/index.ts";
+import { RESTS } from "../content/parts/found.ts";
 import type { RunState } from "../rules/types.ts";
 
 const game = { id: "viviston", ns: namespaceOf("viviston"), engine };
@@ -151,4 +152,41 @@ test.each(["ngaire", "pim", "keepDry", "ifeoma"])("a run saved with %s aboard, w
     s = r.state;
   }
   expect(ended).toBeGreaterThan(1);
+});
+
+// Six parts rest since 23 December 2026, and every ship has another row. What had been laid out before that lies there as it was.
+test("parts that rest now stay where an older build had laid them, and in the deck of whoever has them", () => {
+  const card = (id: string) => ({ id, level: 0 as const, way: null }), [one, two] = RESTS as readonly [string, string];
+  const goes = (from: RunState, first: string): RunState => {
+    let s = from, dice = 7;
+    for (let i = 0; i < 80 && run.ended(s) === null; i++) {
+      const { legal } = run.observe(s);
+      dice = (dice * 48271) % 2147483647;
+      const r = run.step(s, i === 0 ? first : legal[dice % legal.length]!.key);
+      if (!r.ok) throw new Error(r.why);
+      s = r.state;
+      if (i === 0) expect(s.deck.map((c) => c.id)).toEqual(expect.arrayContaining([...RESTS]));
+    }
+    return s;
+  };
+  const joined = RESTS.map((id, i) => ({ uid: `rest${i}`, id, level: 0, way: null, from: "picket" }));
+  for (const what of ["3 ask wrecks", "3 graveyard", "3 port"]) {
+    const saved = structuredClone(old.saves[what]) as any;
+    saved.deck = [...saved.deck.filter((c: { from: string }) => c.from === "start"), ...joined];
+    saved.containers = 0;
+    delete saved.shown.left;
+    if (what === "3 ask wrecks") saved.asks[0].wrecks = saved.asks[0].wrecks.map((w: object) => ({ ...w, parts: [card(one), card(two)], fate: null }));
+    if (what === "3 graveyard") for (const t of saved.place.things) if (t.card) t.card = card(one);
+    if (what === "3 port") for (const d of saved.place.deals) if (d.goods.kind === "part") d.goods.card = card(two);
+    const s = inTheSlot(saved);
+    expect(s, what).toEqual(saved);
+    if (what === "3 ask wrecks") {
+      const after = goes(s, `graft:0:${one}`);
+      expect(after.shown.left).toBeDefined();
+    } else if (what === "3 port") {
+      const { legal } = run.observe({ ...s, containers: 9 }), deal = legal.find((a) => a.do === "deal" && s.place.at === "port" && s.place.deals[a.deal]?.goods.kind === "part");
+      const bought = goes({ ...s, containers: 9 }, deal!.key);
+      expect(bought.tally.paid).toBeGreaterThan(s.tally.paid);
+    } else goes(s, run.observe(s).legal[0]!.key);
+  }
 });

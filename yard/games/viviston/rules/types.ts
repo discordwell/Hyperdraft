@@ -357,7 +357,7 @@ export type RunState = {
   /** What was chosen at each signal, in order; null: passed by. */
   chosen: { readonly signal: string; readonly choice: string | null }[];
   /** What this run has shown already: signals, people, traders and arms never repeat, groups not within an act. */
-  shown: { signals: string[]; people: string[]; traders: string[]; arms: string[]; groups: string[]; /** Not again before all of it has been seen. */ salvage: string[] };
+  shown: { signals: string[]; people: string[]; traders: string[]; arms: string[]; groups: string[]; /** Not again before all of it has been seen. */ salvage: string[]; /** Parts she left lying on wrecks in this act, and how often. A run saved before 2026-12-23 has none. */ left?: Record<string, number> };
   story: Line[];
   /** The number of the next part to join. */
   nextUid: number;
