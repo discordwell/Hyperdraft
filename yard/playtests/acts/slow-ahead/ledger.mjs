@@ -16,7 +16,7 @@ const count = () => ({ laid: 0, orders: 0, sent: 0, did: 0, gives: 0, saves: 0, 
 const sum = (l, f) => l.reduce((n, x) => n + f(x), 0)
 
 export function ledger(B, s0, where = {}) {
-  const { CARDS, FOES, R } = B, things = [new Map(), new Map()], reg = new Map(), foes = new Map(), dead = [[], []], held = new Map(), bays = [Array(6).fill(null), Array(6).fill(null)], brought = [new Map(), new Map()], rows = []
+  const { CARDS, FOES, R } = B, things = [new Map(), new Map()], reg = new Map(), foes = new Map(), dead = [[], []], held = new Map(), stood = new Map() /* it meant to stay where it was in this turn */, bays = [Array(6).fill(null), Array(6).fill(null)], brought = [new Map(), new Map()], rows = []
   const thing = (c, id) => { if (!things[c].has(id)) things[c].set(id, count()); return things[c].get(id) }
   let turn = null, laidBy = [{}, {}]
   const plain = (id) => CARDS[id]?.of ?? id
@@ -56,7 +56,7 @@ export function ledger(B, s0, where = {}) {
           const now = plain(card.id), had = new Set(a.hand.map((q) => q.uid)); laidBy[c][now] = card.id
           if (now === 'scramble') for (const q of b.hand) if (!had.has(q.uid)) brought[c].set(q.uid, card.id)
           if (now === 'aboard') for (const p of a.ships) if (!b.ships.some((q) => q.id === p.id)) { T.returns++; const r = reg.get(`s${p.id}`); if (r) r.gone = 'home' }
-          if (now === 'grapple') held.set(to, card.id)
+          if (now === 'grapple') { held.set(to, card.id); const f = a.foes.find((q) => `f${q.id}` === to); if (f && (!f.to || (f.to.x === f.x && f.to.y === f.y && f.to.face === f.face))) stood.set(to, turn.n) }
         }
       } else if (what === 'send') {
         const r = reg.get(id); if (r) { if (r.born === turn.n && r.sent !== turn.n) thing(c, r.at ?? r.by).gives++; r.sent = turn.n; if (!r.credit) r.credit = 1; thing(c, r.by).sent++; t.acts[t.acts.length - 1] = `send:${r.card}:${to[0] === 'b' ? 'home' : to[0] === 'c' ? 'place' : to[0] === 'f' ? 'foe' : to === 'him' ? `him:${how}` : a.torps.some((p) => `s${p.id}` === to) ? 'torpedo' : 'ship'}` }
@@ -116,7 +116,7 @@ export function ledger(B, s0, where = {}) {
         }
       }
       // The small foes: one act each a turn, if it goes, fires or sends something.
-      let did = 0; for (const f of a.foes) { const id = `f${f.id}`, q = foes.get(id); if (stirred.has(id) || (f.aims && !q.early)) did++; else if (q.gone && q.early && q.gone !== 'left' && f.aims) denied(1, 'dead', dead[1].find((d) => d.id === id)?.by ?? []); else if (f.held) denied(1, 'held', [{ thing: held.get(id) ?? 'held' }]) }
+      let did = 0; for (const f of a.foes) { const id = `f${f.id}`, q = foes.get(id); if (stirred.has(id) || (f.aims && !q.early)) did++; else if (q.gone && q.early && q.gone !== 'left' && f.aims) denied(1, 'dead', dead[1].find((d) => d.id === id)?.by ?? []); else if (f.held && stood.get(id) !== turn.n) denied(1, 'held', [{ thing: held.get(id) ?? 'held' }]) }
       // Whoever is dead since an earlier turn, and whoever is held and did nothing.
       for (const c of [0, 1]) {
         for (const d of dead[c]) if (d.turn < turn.n && (d.fuel === null || turn.n - d.turn < d.fuel)) denied(c, 'dead', d.by)
