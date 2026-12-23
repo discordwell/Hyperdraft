@@ -21,11 +21,11 @@ export function Fight() {
   if (!fight || !clash || !from) return null;
   const side: Side = board.you.monsters.includes(fight.a) ? 'you' : 'foe';
   const [dx, dy] = reach(court, from, to, side), a = flat(court, from, from.h), mid = (a[0][0] + a[1][0] + a[2][0] + a[3][0]) / 4 + dx;
-  // Over the edge of the two that meet, where nothing stands beside them, else on the side of the middle: the numbers never reach your life.
+  // Over the edge of the two that meet, where nothing stands beside them, else on the side of the middle: the numbers never reach a life.
   const [left, right] = fight.t && !court.phone ? beside(board[side === 'you' ? 'foe' : 'you'].monsters, fight.t) : [null, null];
   const x = mid + (left && !right ? 1 : right && !left ? -1 : mid < court.W * 0.45 ? 1 : -1) * (a[1][0] - a[0][0]) * 0.54;
-  const y = side === 'you' ? Math.max(a[0][1] + dy, 74 * court.s) : a[2][1] + dy;
-  const target = fight.t ? board.cards[fight.t] : undefined, beat = table.beat as { what?: string; lasts?: number; last?: boolean } | null, hits = beat?.what === 'clash';
+  const y = !fight.t ? (a[0][1] + a[2][1]) / 2 + dy + (side === 'you' ? 1 : -1) * 26 * court.s : side === 'you' ? Math.max(a[0][1] + dy, 74 * court.s) : a[2][1] + dy;
+  const target = fight.t ? board.cards[fight.t] : undefined, beat = table.beat as { what?: string; lasts?: number; last?: boolean; rams?: boolean } | null, hits = beat?.what === 'clash';
   const own = <span className="yg-big" data-tone="attack" data-who={side} data-ends={!hits ? undefined : clash.attacker_falls ? 'broken' : !fight.t || clash.target_falls ? 'wins' : 'held'} key="a"><Sign name="blade" />{clash.attack}</span>;
   const their = fight.t && (
     <span className="yg-big" data-tone={target?.stands === 'atk' ? 'attack' : 'guard'} data-who={side === 'you' ? 'foe' : 'you'} data-ends={!hits ? undefined : clash.target_falls ? 'broken' : 'wins'} key="t">

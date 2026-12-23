@@ -1,5 +1,6 @@
 import { defineGame } from '../../module';
 import { Table } from './Board';
+import { Ending } from './Ending';
 import { Face } from './Face';
 import { BreakScreen, DeckPicture, DoorPicture, HouseScreen } from './Screens';
 import { Story } from './Story';
@@ -31,6 +32,7 @@ export default defineGame<Scp>({
   Board: Table,
   Face: (p) => (p.size === 'large' && p.card?.hidden && p.card.laid ? <Curtained id={p.id} /> : <Face {...p} />),
   Story,
+  Ending,
   Picture: DoorPicture,
   DeckFace: DeckPicture,
   terms: TERMS,
