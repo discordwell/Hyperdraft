@@ -11,7 +11,7 @@ export const EVENTS: readonly EventDef[] = [
     id: "heap", act: 1, name: "The Heap", leave: "Get off and run",
     says: [
       "You trod in something. To a pismire you now smell dead, and four of them have put you on the heap with the others. You got off. They have put you back.",
-      "Pismires carry out whatever smells dead. This morning that is a shrew, eleven of their own, and you. You have said you are well. One of them has gone back for your glove.",
+      "Pismires carry out whatever smells dead. This morning that is a shrew, six of their own, and you. You have said you are well. One of them has gone back for your glove.",
     ],
     choices: [
       { label: "Lie there till dark", pays: [{ wears: 6, lasts: 2 }], gets: [{ health: 18 }] },
@@ -22,7 +22,7 @@ export const EVENTS: readonly EventDef[] = [
   {
     id: "scales", act: 1, name: "Plate by the Pound", who: "pask", leave: "Keep it on",
     says: [
-      "“Blue. Fluted. Grown, not bought. I’d go eleven a pound for what you stand in. You’d want it back, they all do. I don’t do back.”",
+      "“Blue. Fluted. Grown, not bought. I’d go seven a pound for what you stand in. You’d want it back, they all do. I don’t do back.”",
       "“Forty-one pound, on you. Thirty-eight off. There’s always a bit stays with the person. I pay on the thirty-eight.”",
     ],
     choices: [
@@ -35,7 +35,7 @@ export const EVENTS: readonly EventDef[] = [
     id: "stones", act: 1, name: "Good for the Stomach", leave: "Keep yours",
     says: [
       "He sells stones for the stomach, out of a tray. “They’re out of crayfish,” he says. You know what they’re out of. You have two.",
-      "The tray says CRAB’S EYES. They are not eyes. “Lovely for the stomach,” he says, “and I can tell you where it’s been.” He can’t. You could.",
+      "The tray says CRAB’S EYES. They are not eyes. “Lovely for the stomach,” he says. “Do you get stones at all?”",
     ],
     choices: [
       { label: "Sell him your own", pays: [{ card: "eyes" }], gets: [{ gold: 75 }] },
@@ -46,8 +46,8 @@ export const EVENTS: readonly EventDef[] = [
   {
     id: "mantel", act: 1, name: "A Space over the Mantel", who: "walkelin", leave: "Leave him to it",
     says: [
-      "He has lost his horse and the beast. He looks at your claw. “I’ve nine guests coming and a space over the mantel. Did I kill anything this morning, do you think?”",
-      "“You’d know. I put the spear in and it went on eating. Is that usual?” He has a clean spear, and nine guests at six.",
+      "He has lost his horse and the beast. He looks at your claw. “I’ve twelve guests coming and a space over the mantel. Did I kill anything this morning, do you think?”",
+      "“You’d know. I put the spear in and it went on eating. Is that usual?” He has a clean spear, and twelve guests at six.",
     ],
     choices: [
       { label: "Sell him an arm for the wall", pays: [{ limb: 1, lasts: 5 }], gets: [{ gold: 110 }] },
@@ -57,7 +57,7 @@ export const EVENTS: readonly EventDef[] = [
   {
     id: "trestle", act: 1, name: "Plates Set, Limbs Off", who: "lugg", leave: "Stay as you are",
     says: [
-      "“I can set it or have it off,” he says. “Off’s cheaper. You’ll grow another, you people always do.” He has a saw, and a boy to hold things.",
+      "“I can set it or have it off,” he says. “Off’s cheaper. You’ll grow another, you people always do.”",
       "“Does that hurt? That’s only where I’m holding it. Does that?” He has set nine since breakfast, on a trestle by the road. You ask how they are. “They were all right when they left.”",
     ],
     choices: [
@@ -82,7 +82,7 @@ export const EVENTS: readonly EventDef[] = [
   {
     id: "foot", act: 1, name: "A Hut with the Door Shut", leave: "Say it was nobody",
     says: [
-      "The door is held shut by one bare foot. “Two days gone,” says whoever is on the other end of it. “It’s meant to be three. Are you stopping out there long? Only something’s been at the wood.”",
+      "“Two days gone,” says whoever is on the other end of the foot. “It’s meant to be three. Are you stopping out there long? Only something’s been at the wood.”",
       "“I’ve nothing on,” says a voice behind the door. “If it’s about the rent, I’m paid up. If it’s the other thing, I’ve got a spade.” He has not got a spade.",
     ],
     choices: [
@@ -95,7 +95,7 @@ export const EVENTS: readonly EventDef[] = [
   {
     id: "lick", act: 1, name: "The Lick", leave: "Go round",
     says: [
-      "A chalk bank, worn into hollows by tongues. Everything in the wood comes here for its plate. There is a hollow at your height, and it is wet.",
+      "The hollows are from tongues. Everything in the wood comes here for its plate. There is one at your height, and it is wet.",
       "Shell is chalk, so they come here and lick it, and nobody fights at the bank. There is a snail in your place. It has seen you. It is not hurrying.",
     ],
     choices: [
@@ -106,7 +106,7 @@ export const EVENTS: readonly EventDef[] = [
   {
     id: "squires", act: 1, name: "Squires, by the Year", leave: "You’ve had one",
     says: [
-      "Nine of them on a bench, with their references on their knees. The one at the end has very good ones. You read them. They are from you.",
+      "They have their references on their knees. The one at the end has very good ones. You read them. They are from you.",
       "“Can you lock a door?” He can. “And leave it locked?” He looks along the bench at the others. It has been asked already this morning, by a Dame Gunnora Tull.",
     ],
     choices: [
@@ -117,8 +117,8 @@ export const EVENTS: readonly EventDef[] = [
   {
     id: "weight", act: 1, name: "A Penny to Guess the Weight", leave: "Let them guess",
     says: [
-      "A dead stag on a trestle, and a penny a go to say what it weighs. It has been up since Tuesday. You know from here, to the pound. The man has seen your claw, and is putting the lid on the box.",
-      "They have had a dead stag on a trestle since Tuesday, a penny a guess. “Not her,” says the man with the box, to everybody, before you have opened your mouth.",
+      "The stag has been dead since Sunday. You know from here, to the pound. The man has seen your claw, and is putting the lid on the box.",
+      "“Not her,” says the man with the box, to everybody, before you have opened your mouth.",
     ],
     choices: [
       { label: "Say it, and take the box", pays: [{ health: 6 }], gets: [{ gold: 50 }] },
@@ -129,7 +129,7 @@ export const EVENTS: readonly EventDef[] = [
   {
     id: "yard", act: 2, name: "The Yard", who: "cheale", leave: "Say good morning",
     says: [
-      "“Good morning, Yard. Eleven’s complained. He can see you asleep from his window, and he says it isn’t decent, a person just lying there where people can get at them.”",
+      "“Good morning, Yard. Fourteen’s complained. He can see you asleep from his window, and he says it isn’t decent, a person just lying there where people can get at them.”",
       "“No guests, and nothing boiled after nine. That’s none of it you, you’re the yard.” She looks up at the sky. “I do have to charge for the three days.”",
     ],
     choices: [
@@ -142,8 +142,8 @@ export const EVENTS: readonly EventDef[] = [
   {
     id: "dent", act: 2, name: "Number Twelve", who: "cheale", leave: "Say it looks comfortable",
     says: [
-      "“And this is Twelve, where Dame Gunnora Tull lay soft eleven years ago, and walked out a new woman. It’s a shilling. Don’t touch the bed.” There is a dent in the bed. It is yours.",
-      "“Her squire stood there, where you are. Three days and he never sat down. You don’t get that now.” The lock on Twelve was never forced. It was opened with the key.",
+      "“And this is Twelve, where Dame Gunnora Tull lay soft eleven years ago, and walked out a new woman. It’s a shilling. Don’t touch the bed.” The dent in it is yours.",
+      "“Her squire stood there, where you are. Three days and he never sat down. You don’t get that now.” There is not a scratch on the lock of Twelve. He had the key.",
     ],
     choices: [
       { label: "Lie down in it", pays: [{ gold: 60 }], gets: [{ most: 7 }] },
@@ -154,7 +154,7 @@ export const EVENTS: readonly EventDef[] = [
     id: "butter", act: 2, name: "Soft, with Butter", leave: "Just the soup",
     says: [
       "The bill of fare says KNIGHT, SOFT, WITH BUTTER. You ask if it’s fresh. “He was upstairs on Tuesday,” says the waiter. “He rang down about the noise.”",
-      "“It’s a very young knight, madam. You can cut him with a spoon.” The next table is having one between two. They have put his ring on the side of the plate.",
+      "“It’s a very young knight, madam. You can cut him with a spoon.” The next table is having one between two.",
     ],
     choices: [
       { label: "Eat what’s put in front of you", pays: [{ curse: "grub_in" }], gets: [{ health: 32 }] },
@@ -177,7 +177,7 @@ export const EVENTS: readonly EventDef[] = [
     id: "locks", act: 2, name: "Good Locks", leave: "You sleep in the yard",
     says: [
       "“I’ve sold four hundred locks in this town, and my brother’s opened most of them. He says they’re good locks. We don’t talk about it at meals.”",
-      "“That’s the best there is. It took my brother a week.” There is a brother, at the back, with his feet up. “Eight days,” he says.",
+      "“That’s the best there is. It took my brother a week.” “Eight days,” says his brother.",
     ],
     choices: [
       { label: "Buy the one that took eight days", pays: [{ gold: 80 }], gets: [{ holds: 12, lasts: "run" }] },
@@ -189,7 +189,7 @@ export const EVENTS: readonly EventDef[] = [
     id: "cupboard", act: 2, name: "Left in the Rooms", who: "cheale", leave: "Shut the cupboard",
     says: [
       "“People leave them. I hold them a month, and after that it’s storage. That was a Four. That was a Twenty, and very clean he was. I could do you the Twenty.”",
-      "She has nine people in a cupboard, standing up, with their backs open. “Not that one,” she says. “That’s Sixteen, he’s still in it. He’s behind with the rent.”",
+      "“I keep them in the cupboard till they’re sent for. Not that one, that’s Sixteen, he’s still in it. He’s behind with the rent.”",
     ],
     choices: [
       { label: "Wear the Twenty over your own", pays: [{ gold: 80 }], gets: [{ wears: 8, lasts: 5 }] },
@@ -211,8 +211,8 @@ export const EVENTS: readonly EventDef[] = [
   {
     id: "left", act: 2, name: "A Left, Hardly Used", who: "lugg", leave: "Keep the one you have",
     says: [
-      "“I did nine in the wood, and eight have written to thank me.” And the ninth? “His wife wrote.” He has an arm on the table, longer than yours. “It’s a left,” he says.",
-      "“It’s a left. One owner. He’d only just got it how he liked it.” He holds it up against yours, and it is a foot too long. “You’d lean,” he says. “People lean.”",
+      "“I did nine in the wood, and eight have written to thank me.” And the ninth? “His wife wrote.”",
+      "“It’s a left. One owner. He’d only just got it how he liked it.” It is a foot longer than yours. “You’d lean,” he says. “People lean.”",
     ],
     choices: [
       { label: "Have it put on", pays: [{ most: 8 }], gets: [{ might: 1, lasts: "run" }] },
@@ -224,7 +224,7 @@ export const EVENTS: readonly EventDef[] = [
     id: "fourth", act: 2, name: "The Fourth Plate", who: "thrupp", leave: "You went in where you went in",
     says: [
       "“Is this yours? You went in at the third plate.” She has been taking it apart since six. “Everybody goes in at the third. Go in at the fourth and it comes off like a lid.”",
-      "“Lift.” She is inside a beetle to the shoulder. “Higher. They sent me a boy for this, and he’s gone home.” You lift. “You can stop on if you like,” she says.",
+      "“Lift. Higher. They sent me a boy for this, and he’s gone home.” You lift. “You can stop on if you like,” she says.",
     ],
     choices: [
       { label: "Have her show you the fourth", pays: [{ gold: 55 }], gets: [{ better: 2 }] },
@@ -246,8 +246,8 @@ export const EVENTS: readonly EventDef[] = [
   {
     id: "song", act: 2, name: "Nine Verses", leave: "Finish your drink",
     says: [
-      "They are singing about you in the taproom. You have the wrong arm in it, and a sister. There are nine verses, and a hat.",
-      "The taproom can’t agree which of Dame Gunnora Tull’s arms was the big one. It is going to a show of hands.",
+      "They are singing about you in the taproom. You have the wrong arm in it, and a sister. There are nine verses, and you die in the last.",
+      "The taproom can’t agree which of Dame Gunnora Tull’s arms was the big one. You have it on the table in front of you.",
     ],
     choices: [
       { label: "Learn one of your own blows off it", pays: [{ gold: 50 }], gets: [{ draft: "uncommon" }] },
@@ -259,7 +259,7 @@ export const EVENTS: readonly EventDef[] = [
   {
     id: "clerk", act: 3, name: "Somebody Else", who: "clerk", leave: "Go round by the kitchens",
     says: [
-      "“Dame Gunnora Tull went in at ten past nine. I’ve got her down here.” The clerk turns the list round, so that you can see it. “You’ll have to be somebody else.”",
+      "“Dame Gunnora Tull went in at ten past nine. I’ve got her down here. You’ll have to be somebody else.”",
       "“Name?” You tell him. “She’s in,” says the clerk. He is sorry about it, and goes down the list with his pen. “I’ve a Sir Lambert Voyle who hasn’t turned up.”",
     ],
     choices: [
@@ -273,7 +273,7 @@ export const EVENTS: readonly EventDef[] = [
     id: "rooms", act: 3, name: "The Champion’s Rooms", leave: "Leave it as you found it",
     says: [
       "In the champion’s desk are eleven years of letters to you, with copies of the answers. They are good answers. Your mother died in the spring. You sent lilies.",
-      "The champion’s bedroom has hinges, and no door. “She had it off the first winter,” says the maid. “And the one at the bottom of the stairs. She says it’s for the air.”",
+      "“She had the door off the first winter,” says the maid. “And the one at the bottom of the stairs. She says it’s for the air.”",
     ],
     choices: [
       { label: "Sit down and read all of it", pays: [{ wears: 10, lasts: 2 }], gets: [{ most: 9 }] },
@@ -285,7 +285,7 @@ export const EVENTS: readonly EventDef[] = [
     id: "vinegar", act: 3, name: "Forty Gallons of Malt", leave: "Mind the buckets",
     says: [
       "“Does it hurt him?” you ask. The man with the bucket stops to think. He has poured vinegar down the King since Monday. “He’s never said.”",
-      "“It’s to loosen him. It’s malt. We did try wine, and he came up in lumps.” They hand the buckets along a chain, up the stairs, and tip them down the King.",
+      "“It’s to loosen him. It’s malt. We did try wine, and he came up in lumps.”",
     ],
     choices: [
       { label: "Have a bucket down your own", pays: [{ wears: 10, lasts: 5 }], gets: [{ might: 2, lasts: 5 }] },
@@ -296,7 +296,7 @@ export const EVENTS: readonly EventDef[] = [
     id: "neck", act: 3, name: "Spoken For", who: "pask", leave: "Leave him to his sums",
     says: [
       "“He’s spoken for, the King. Every yard of him. Dame Gunnora put her name down in August. She’s been up twice to measure the neck.”",
-      "“It’s the biggest there’s ever been, and I’ve nine carts.” He has paced the King from the collar to the hip, written it up one sleeve, and started on the other.",
+      "“It’s the biggest there’s ever been, and I’ve five carts.”",
     ],
     choices: [
       { label: "Show him where it will split", pays: [{ health: 16 }], gets: [{ gold: 135 }] },
@@ -304,9 +304,9 @@ export const EVENTS: readonly EventDef[] = [
     ],
   },
   {
-    id: "stairs", act: 3, name: "Mind the Ninth Step", who: "walkelin", leave: "Wipe your feet",
+    id: "stairs", act: 3, name: "Mind the Sixth Step", who: "walkelin", leave: "Wipe your feet",
     says: [
-      "“Up to the eighth it’s the Crown’s. From the rug on, it’s me.” He has asked you to use the edge.",
+      "“Up to the fifth it’s the Crown’s. From the rug on, it’s me.” He has asked you to use the edge.",
       "“If it all comes off on Friday, do I own it where it falls, or do I own what’s underneath? I’ve asked. They gave me a glass of sherry.”",
     ],
     choices: [
@@ -318,8 +318,8 @@ export const EVENTS: readonly EventDef[] = [
   {
     id: "saw", act: 3, name: "A Second Opinion", who: "lugg", leave: "Say you’d ask somebody else",
     says: [
-      "“They want a price for his left arm. They think he’d come out quicker.” He looks along the ceiling, and then at the saw. “I’ve told them I’ve only the one.”",
-      "“I had a letter from a man’s wife. She was upset to begin with. She’s written again. She says it’s quieter.” He is boiling things, in the King’s second-best kettle.",
+      "“They want a price for his left arm. They think he’d come out quicker. I’ve told them I’ve only the one saw.”",
+      "“I had a letter from a man’s wife. She was upset to begin with. She’s written again. She says it’s quieter.”",
     ],
     choices: [
       { label: "Lose the small one, and stop minding it", pays: [{ limb: 1, lasts: "run" }], gets: [{ might: 2, lasts: "run" }] },
@@ -329,7 +329,7 @@ export const EVENTS: readonly EventDef[] = [
   {
     id: "tape", act: 3, name: "Nothing That Size", who: "cheale", leave: "Wish her luck",
     says: [
-      "“He’ll want three days, and nobody’s thought where. I’ve said I’ve nothing that size.” She has a tape measure, and has got as far as one ear. “I’ve said there’s the yard.”",
+      "“He’ll want three days, and nobody’s thought where. I’ve said I’ve nothing that size. I’ve said there’s the yard.”",
       "“I’ve let him the town. All four hundred, three days, in advance. He’s to have his feet in the river, and no visitors. I’ve come to go through the rules with him.”",
     ],
     choices: [
@@ -340,8 +340,8 @@ export const EVENTS: readonly EventDef[] = [
   {
     id: "price", act: 3, name: "What He Weighs", who: "thrupp", leave: "Say you never touched him",
     says: [
-      "“They want him priced. I said what’s he weigh, and they said it’s treason to know.” She puts her pencil down. “You’d know,” she says.",
-      "“Fourth plate,” she says, looking up at the King. “Same as anything. You’d want a ladder.”",
+      "“They want him priced. I said what’s he weigh, and they said it’s treason to know. You’d know.”",
+      "“Fourth plate,” she says. “Same as anything. You’d want a ladder.”",
     ],
     choices: [
       { label: "Tell her, to the pound", pays: [{ foesMight: 1, lasts: 3 }], gets: [{ gold: 130 }] },
@@ -352,7 +352,7 @@ export const EVENTS: readonly EventDef[] = [
     id: "notice", act: 3, name: "Until Further Notice", leave: "Stand up straight",
     says: [
       "Nobody is to sit down until further notice. It has been up since March, and it is signed by the King. An old lord asks whether you would mind being leaned on.",
-      "Nobody is to sit down until further notice. “There was further notice,” says an old lord, holding on to a curtain. “In June. It was about hats.”",
+      "Nobody is to sit down until further notice. “There was further notice,” says an old lord. “In June. It was about hats.”",
     ],
     choices: [
       { label: "Be leaned on, for money", pays: [{ health: 15 }], gets: [{ gold: 130 }] },
@@ -362,8 +362,8 @@ export const EVENTS: readonly EventDef[] = [
   {
     id: "four", act: 3, name: "The King at Four", leave: "Walk on to the King at Five",
     says: [
-      "They keep his old ones in a gallery, smallest first. At four he was as big as a cow. There is a dent in that one, low down, the size of a man’s boot.",
-      "“He didn’t want to come out of that one,” says the attendant, at the King at Four. It has been opened from the outside, with something. “He’s been no trouble since.”",
+      "They keep his old ones. At four he was as big as a cow. There is a dent in that one, low down, the size of a man’s boot.",
+      "“He didn’t want to come out of that one,” says the attendant. “He’s been no trouble since.”",
     ],
     choices: [
       { label: "Get in, and sleep there. It has no door", pays: [{ gold: 55 }], gets: [{ health: 36 }] },

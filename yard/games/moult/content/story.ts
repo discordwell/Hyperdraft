@@ -12,10 +12,10 @@ import { PEOPLE } from "./people.ts";
 export const INTRO: IntroData = {
   who: "Dame Gunnora Tull", doing: "going to see the man who has been her for eleven years",
   screens: [
-    { picture: "scene/open-1", lines: ["You outgrow a shell. You climb out and lie soft three days. Somebody minds the door."] },
-    { picture: "scene/open-2", lines: ["Perkin Loy minded mine."] },
+    { picture: "scene/open-1", lines: ["You outgrow your shell and climb out, and for three days you’re soft. Somebody minds the door."] },
+    { picture: "scene/open-2", lines: ["Perkin Loy minded mine. He unlocked it, and walked out in my shell."] },
     { picture: "scene/open-3", lines: ["He’s been Dame Gunnora Tull eleven years. They say I’ve improved."] },
-    { picture: "scene/open-4", lines: ["The King climbs out Friday. I’m on the door, apparently."] },
+    { picture: "scene/open-4", lines: ["On Friday the King climbs out, and Dame Gunnora Tull minds his door. I thought I’d be there."] },
   ],
 };
 
@@ -50,18 +50,18 @@ const SOLD: readonly EndingSlot[] = [
 /** The way into Hasp. */
 const HASP: readonly EndingSlot[] = [
   [shown({ panel: "scene/hasp", says: [["cheale", "Three days, in advance. No beasts, and no screaming after ten. You’ll want a good lock."], ["her", "Have you one without a door?"]] })],
-  [shown({ panel: "scene/yard", says: [["cheale", "That’s the yard. It’s the same price."]] })],
+  [shown({ panel: "scene/yard", says: [["cheale", "It’s the same price."]] })],
 ];
 
 /** After the boss of Hasp: what the landlady has to say about it, who is wearing it, and where the road goes from there. */
 const KING: readonly EndingSlot[] = [
   byBoss([
     ["number_nine", { panel: "scene/left-nine", says: [["cheale", "Forty-three years it had that room, and never once came down to breakfast. Dame Gunnora’s taken it, with the door."]] }],
-    ["robber", { panel: "scene/left-robber", says: [["cheale", "Those are my spoons, and those are Thirty’s trousers. The rest went off on two carts. Dame Gunnora signed for it."]] }],
+    ["robber", { panel: "scene/left-robber", says: [["cheale", "Those are Thirty’s trousers. The rest went off on two carts. Dame Gunnora signed for it."]] }],
     ["victualler", { panel: "scene/left-victualler", says: [["cheale", "He had fourteen of mine over the winter and never settled up. I’ve kept the copper. Dame Gunnora wanted the rest."]] }],
   ]),
   byBoss([
-    ["number_nine", { panel: "scene/loy-nine", says: [["loy", "It comes with a door, ma’am. I’ve had the lock taken off. I thought you’d want to know."]] }],
+    ["number_nine", { panel: "scene/loy-nine", says: [["loy", "I’ve had the lock taken off, ma’am. I thought you’d want to know."]] }],
     ["robber", { panel: "scene/loy-robber", says: [["loy", "Nobody’s touched me since Tuesday, ma’am. They can’t reach. I’d no idea it was so quiet."]] }],
     ["victualler", { panel: "scene/loy-victualler", says: [["loy", "He spoke very highly of you, ma’am. He said you were nearly done."]] }],
   ]),
@@ -99,7 +99,7 @@ const ENDS: readonly EndingSlot[] = [
   ],
   [
     shown({ panel: "scene/gone-off", says: [["her", "I’m Dame Gunnora Tull again. They say I’ve gone off."]] }, [{ cond: "flag", flag: LEFT.dead, set: true }]),
-    shown({ panel: "scene/speeches", says: [["her", "There are two of me now. One of us does the speeches."]] }),
+    shown({ panel: "scene/speeches", says: [["her", "One of us does the speeches."]] }),
   ],
 ];
 
