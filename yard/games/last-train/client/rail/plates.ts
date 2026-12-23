@@ -46,7 +46,9 @@ function plateOf(i: number): Graphics {
 
 function sparkOf(): Graphics {
   const g = new Graphics();
-  g.poly([0, -6, 16, -3, 110, 0, 16, 3]).fill({ color: INK.lemon }).stroke({ color: INK.plum, width: 5, join: "miter" });
+  // Bright through and through: an edge of plum round a thing this thin leaves nothing of it but the edge.
+  g.poly([0, 0, 24, -8, 110, 0, 24, 8]).fill({ color: INK.lemon });
+  g.poly([8, 0, 26, -4, 74, 0, 26, 4]).fill({ color: INK.white });
   g.visible = false;
   return g;
 }
