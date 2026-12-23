@@ -2,6 +2,7 @@
 // long a turn takes is known beforehand (`lasts`), because the page waits for it.
 
 import type { Spot } from "./arms-types.ts";
+import { gifts } from "./given.ts";
 import type { Ev, Fight, Hand, Thing } from "./seam.ts";
 import { foeOf, holds, thingOf } from "./seam.ts";
 import type { Stage } from "./stage.ts";
@@ -136,6 +137,7 @@ function happen(e: Ev, s: Stage, v: Fight, later: readonly Beat[]): void {
     case "grip": setHand(v, e.arm, { grip: e.now ?? 0 }); break;
     case "slip": setHand(v, e.arm, { limp: true }); break;
     case "letgo": setHand(v, e.arm, { on: null, limp: true }); break;
+    case "person": for (const g of gifts([e, ...later.slice(0, 1).map((b) => b.e)])) s.gives(g.who, g.thing); break;
     case "give": { const a = v.arms.find((q) => q.id === e.arm); if (a !== undefined && e.to != null && !holds(a, e.to)) setHand(v, a.id, { on: e.to }); break; }
     case "put": if (thing !== undefined) thing.rib = ribAt; else if (foe !== undefined) foe.rib = ribAt; break;
     case "stow": if (thing !== undefined) { thing.home = ribAt; thing.rib = null; thing.left = null; } break;

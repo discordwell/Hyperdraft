@@ -1,0 +1,140 @@
+// What opens by a card: a word's meaning past the card's edge, by the pointer or a tap; beside the card its three steps,
+// where it has some; by the keys, or by a finger that rests on the card, all of its words at once with them. One pair of ears for the whole page, for the cards are drawn
+// in many places and some of them without React. What opens is only looked at: no press ever lands on it.
+
+import type { Moment } from "./explain.ts";
+import { meaning } from "./explain.ts";
+import { lastBy, uses } from "./by.ts";
+import { CSS } from "./css.ts";
+import { steps } from "./play.ts";
+import { Shelf } from "./put.ts";
+import { beside, onPicture, past } from "./where.ts";
+
+/** Milliseconds a pointer rests on a word before it speaks, and is away before it falls silent; and a finger on a card. */
+const REST = 140, AWAY = 160, HOLD = 400;
+/** The same before a card shows its steps: longer, so that a pointer on its way past opens nothing. */
+const DWELL = 260;
+/** What a finger or the keys can be on that has words, or a press of its own. */
+const ACTS = "button, a[href], [role=button], [data-control]";
+/** What a word stands on. */
+const CARD = ".hff-tell, [data-card], button";
+
+/** A card that lies in a fight knows the numbers of its words. */
+const moments = new WeakMap<Element, Moment>();
+export const during = (card: Element, now: Moment): void => void moments.set(card, now);
+const nowOf = (el: Element): Moment | undefined => { for (let at: Element | null = el; at !== null; at = at.parentElement) { const it = moments.get(at); if (it !== undefined) return it; } return undefined; };
+
+const make = (tag: string, className: string, ...inside: readonly (string | Node)[]): HTMLElement => { const el = document.createElement(tag); if (className !== "") el.className = className; el.append(...inside); return el; };
+/** One word and what it means. */
+export function means(word: string, now?: Moment): HTMLElement | null {
+  const it = meaning(word, now);
+  return it === null ? null : make("span", "hs-means", make("b", "", it.name), it.says, ...it.now.map((line) => make("i", "", line)));
+}
+/** The words that stand on something, each once. */
+export const wordsOn = (el: Element): readonly string[] => [...new Set([...el.querySelectorAll<HTMLElement>("[data-word]")].map((x) => x.dataset["word"] ?? ""))].filter((x) => x !== "");
+
+/** Something that opens: over one word, or beside one card. */
+class Opens {
+  /** What it stands by; null: it is shut. */
+  at: Element | null = null;
+  /** Made as it first opens: the build loads this file where there is no page. */
+  private el: HTMLElement | null = null;
+  private wait: ReturnType<typeof setTimeout> | undefined;
+  later(ms: number, f: () => void): void { clearTimeout(this.wait); this.wait = setTimeout(f, ms); }
+  stay(): void { clearTimeout(this.wait); }
+  shut(): void {
+    this.stay();
+    this.at?.removeAttribute("data-open");
+    this.at = null;
+    this.el?.remove();
+  }
+  open(at: Element, inside: readonly (Node | null)[], place: (w: number, h: number, page: { readonly w: number; readonly h: number }) => { readonly x: number; readonly y: number }): void {
+    const all = inside.filter((x) => x !== null);
+    this.shut();
+    if (all.length === 0 || !at.isConnected) return;
+    const el = (this.el ??= make("div", "hs-open"));
+    el.setAttribute("role", "tooltip");
+    el.replaceChildren(...all);
+    document.body.append(el);
+    this.at = at;
+    const p = place(el.offsetWidth, el.offsetHeight, { w: innerWidth, h: innerHeight });
+    el.style.left = `${p.x}px`; el.style.top = `${p.y}px`;
+  }
+}
+const word = new Opens(), card = new Opens(), both = [word, card] as const;
+const shut = (): void => { for (const x of both) x.shut(); };
+
+const openWord = (el: HTMLElement): void => {
+  // A word that is broken over two lines is two boxes, and the first of them is where it begins.
+  word.open(el, [means(el.dataset["word"] ?? "", nowOf(el))], (w, h, page) => past(el.getClientRects()[0] ?? el.getBoundingClientRect(), el.closest(CARD)?.getBoundingClientRect() ?? null, w, h, page));
+  if (word.at === el) el.dataset["open"] = "";
+};
+/** The steps of the one card in here; null: it has none, or they are on the page beside it already. */
+const stepsIn = (el: Element): HTMLElement | null => {
+  const [it, more] = el.matches("[data-card]") ? [el] : el.querySelectorAll("[data-card]");
+  if (!(it instanceof HTMLElement) || more !== undefined || it.closest("figure")?.querySelector(".hs-steps") != null) return null;
+  const { card: id = "", way } = it.dataset;
+  return shelf().put(steps(id, way === "own" || way === "metal" ? way : null));
+};
+let made: Shelf | null = null;
+const shelf = (): Shelf => (made ??= new Shelf());
+const openCard = (el: Element, words: boolean): void => card.open(el, [...(words ? wordsOn(el).map((w) => means(w, nowOf(el))) : []), stepsIn(el)], (w, h, page) => {
+  const pic = words ? null : el.querySelector(".hf-organ")?.getBoundingClientRect();
+  return (pic == null ? null : onPicture(pic, w, h, page)) ?? beside(el.getBoundingClientRect(), w, h, page);
+});
+const over = (e: Event, css: string): HTMLElement | null => (e.target instanceof Element ? e.target.closest<HTMLElement>(css) : null);
+
+let up = false;
+/** Puts the ears on the page, once. */
+export function listen(): void {
+  if (up) return;
+  up = true;
+  document.head.append(Object.assign(document.createElement("style"), { id: "hs-css", textContent: CSS }));
+  const on = <K extends keyof WindowEventMap>(type: K, f: (e: WindowEventMap[K]) => void): void => addEventListener(type, f, { capture: true, passive: true });
+  let down = { x: 0, y: 0 }, held = false;
+  on("pointerover", (e) => {
+    if (e.pointerType !== "mouse") return;
+    for (const [it, el, open, rest] of [[word, over(e, "[data-word]"), openWord, REST], [card, over(e, "[data-card]"), (at: HTMLElement) => openCard(at, false), DWELL]] as const) {
+      if (el === null) it.later(it.at === null ? 0 : AWAY, () => it.shut()); else if (el === it.at) it.stay(); else it.later(rest, () => open(el));
+    }
+  });
+  on("pointermove", (e) => {
+    if (e.pointerType === "mouse") uses("mouse");
+    else if (Math.hypot(e.clientX - down.x, e.clientY - down.y) > 10) card.stay();
+  });
+  on("pointerdown", (e) => {
+    shut();
+    held = false;
+    uses(e.pointerType === "mouse" ? "mouse" : "finger");
+    if (e.pointerType === "mouse" || !(e.target instanceof Element)) return;
+    down = { x: e.clientX, y: e.clientY };
+    const on = e.target.closest(ACTS);
+    // A tap on a card is the card's: its words open when the finger stays.
+    if (on !== null && (wordsOn(on).length > 0 || stepsIn(on) !== null)) card.later(HOLD, () => { held = true; openCard(on, true); });
+  });
+  on("pointerup", (e) => { if (e.pointerType !== "mouse" && !held) card.stay(); });
+  on("pointercancel", () => card.stay());
+  addEventListener("click", (e) => {
+    // The finger that opened the words did not mean to press.
+    if (held) { held = false; e.stopPropagation(); e.preventDefault(); return; }
+    const el = over(e, "[data-word]");
+    if (el !== null && lastBy() === "finger" && el.closest(ACTS) === null) openWord(el);
+  }, { capture: true });
+  on("keydown", (e) => {
+    uses("keys");
+    // Words on a card that is not a press can be reached by themselves.
+    if (e.key === "Tab") for (const el of document.querySelectorAll<HTMLElement>("[data-word]")) if (el.closest(ACTS) === null) el.tabIndex = 0;
+    if (e.key === "Escape") shut();
+  });
+  on("focusin", (e) => {
+    const el = e.target;
+    if (!(el instanceof HTMLElement) || !el.matches(":focus-visible")) return;
+    // The page may still be being drawn as it gives something the focus.
+    if (el.dataset["word"] !== undefined) word.later(0, () => openWord(el)); else card.later(0, () => openCard(el, true));
+  });
+  on("focusout", () => { if (lastBy() === "keys") shut(); });
+  on("scroll", shut);
+  on("resize", shut);
+  // Its card is gone from the page: so is what stood beside it.
+  new MutationObserver(() => { for (const x of both) if (x.at !== null && !x.at.isConnected) x.shut(); }).observe(document.body, { childList: true, subtree: true });
+}

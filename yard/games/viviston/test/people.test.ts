@@ -2,10 +2,13 @@
 
 import { describe, expect, it } from "vitest";
 import { tongue } from "../content/index.ts";
+import { loose } from "../rules/dice.ts";
 import type { RunState } from "../rules/types.ts";
 import { ARMS } from "../content/arms.ts";
+import { PARTS } from "../content/cards.ts";
+import { KINDS } from "../content/foes.ts";
 import { PEOPLE } from "../content/people.ts";
-import { copy, forecast, lay, start, step } from "../fight/engine.ts";
+import { copy, forecast, keys, lay, start, step } from "../fight/engine.ts";
 import { tell } from "../fight/words.ts";
 import type { Act, Foe, State } from "../fight/types.ts";
 import { resultOf } from "../fight/door.ts";
@@ -45,7 +48,7 @@ describe("what everybody says", () => {
       const asks = tongue.personAsks(id);
       if (asks !== null) expect(asks, id).toMatch(/^[A-Z][^{}|]+\.$/);
     }
-    expect(tongue.personGives("tam")).toBe("When the third turn of a fight ends, every ship is hurt by 9.");
+    expect(tongue.personGives("tam")).toBe("Once a fight, as the third turn ends, every ship of theirs is hurt by 9.");
     expect(tongue.personAsks("tam")).toBe("Then hands on ships let go.");
     expect(tongue.personAsks("wilf")).toBeNull();
   });
@@ -167,7 +170,7 @@ describe("sixtieth", () => {
   it("lets no foe act on the first turn, for one hand", () => {
     const s = begin({ people: ["sixtieth"], acts: [shot(2, 9)] });
     expect([s.arms.length, wounds(night(s))[2]]).toEqual([4, 0]);
-    expect(tongue.personAsks("sixtieth")).toBe("On that turn she has one hand fewer.");
+    expect(tongue.personAsks("sixtieth")).toBe("On that turn there is one hand fewer.");
     const next = end(s);
     expect(next.arms.length).toBe(5);
     (next.foes[0] as Foe).acts = [shot(2, 9)];
@@ -361,33 +364,66 @@ describe("sunny", () => {
 });
 
 describe("junho", () => {
-  it("catches the first thing each turn that would drift", () => {
-    const o: Board = { hand: ["palm", "palm", "palm", "palm"], foes: [POST], crates: 2, on: { a0: "c0", a1: "c1" }, people: ["junho"] };
-    const s = press(board(o), "drop:a0");
-    expect([held(s, "a0"), held(s, "a2"), s.arms[2]?.acted]).toEqual([null, "c0", false]);
-    const t = press(s, "drop:a1");
-    expect([held(t, "a3"), thing(t, "c1")?.left]).toEqual([null, 2]);
-    // The next turn he is ready again.
-    expect(ask(press(end(s), "drop:a1")).adrift()).toEqual([]);
+  const four: Board = { hand: ["palm", "palm", "palm", "palm"], foes: [POST], crates: 2, on: { a0: "c0", a1: "c1" }, people: ["junho"] };
+  it("catches everything that would drift, each in an empty hand that can throw it at once", () => {
+    const s = press(press(board(four), "drop:a0"), "drop:a1");
+    expect([held(s, "a2"), held(s, "a3"), ask(s).adrift()]).toEqual(["c0", "c1", []]);
+    expect([allowed(s, "throw:c0:f1"), allowed(s, "throw:c1:f1")]).toEqual([true, true]);
   });
-  it("puts the wreck of the ship a throw breaks into an empty hand, which throws it at the next ship in the same turn, as his card says", () => {
-    const s = press(board({ hand: ["palm", "palm"], foes: [{ hull: 7, pull: 99 }, POST], crates: 1, on: { a0: "c0" }, turn: 2, people: ["junho"] }), "throw:c0:f1");
-    const wreck = inHand(s, "a1");
-    expect(wreck?.kind).toBe("wreck");
-    expect(press(s, `throw:${wreck?.id}:f2`).foes.map((f) => f.hull)).toEqual([100 - 6]);
+  it("puts the wreck of the ship a throw breaks into an empty hand, which throws it at the next ship in the same turn, and so on, as his card says", () => {
+    let s = board({ hand: ["palm", "palm", "palm"], foes: [{ hull: 6, pull: 99 }, { hull: 5, pull: 99 }, POST], crates: 1, on: { a0: "c0" }, turn: 2, people: ["junho"] });
+    for (const [key, hand] of [["throw:c0:f1", "a1"], ["throw:k4:f2", "a2"]] as const) { s = press(s, key); expect(inHand(s, hand)?.kind).toBe("wreck"); }
+    expect(press(s, `throw:${held(s, "a2")}:f3`).foes.map((f) => f.hull)).toEqual([100 - 6]);
     expect(tongue.personGives("junho")).toContain("can throw it at once");
   });
-  it("gives it to a hand that has let go already, when there is no other", () => {
-    const o: Board = { hand: ["palm", "palm"], foes: [{ hull: 7, pull: 99 }, POST], crates: 1, on: { a0: "c0", a1: "c0" }, turn: 2, people: ["junho"] };
-    const s = press(board(o), "throw:c0:f1");
+  it("catches the same one once a turn, on a Lap twice, and next turn again", () => {
+    const s = press(press(board(four), "drop:a0"), "drop:a2");
+    expect([held(s, "a3"), ask(s).adrift().map((x) => x.id)]).toEqual([null, ["c0"]]);
+    const t = end(press(board(four), "drop:a0"));
+    expect(ask(press(t, "drop:a2")).adrift()).toEqual([]);
+    let l = lap({ hand: ["palm", "palm", "palm", "palm"], foes: [POST], crates: 1, on: { a1: "c0" } }, "junho");
+    for (const hand of ["a1", "a2"]) l = press(l, `drop:${hand}`);
+    expect(held(l, "a3")).toBe("c0");
+    expect(ask(press(l, "drop:a3")).adrift()).toHaveLength(1);
+  });
+  it("gives it to a hand that has let go already, when there is no other, but not to the one just opened to be rid of it", () => {
+    const s = press(board({ hand: ["palm", "palm"], foes: [{ hull: 7, pull: 99 }, POST], crates: 1, on: { a0: "c0", a1: "c0" }, turn: 2, people: ["junho"] }), "throw:c0:f1");
     // The wreck of the foe the container broke. It is held, and not thrown before the next turn.
     expect([inHand(s, "a0")?.kind, allowed(s, `throw:${held(s, "a0")}:f2`)]).toEqual(["wreck", false]);
     expect(allowed(end(s), `throw:${held(s, "a0")}:f2`)).toBe(true);
+    expect(ask(press(board({ hand: ["palm"], foes: [POST], crates: 1, on: { a0: "c0" }, people: ["junho"] }), "drop:a0")).adrift()).toHaveLength(1);
   });
-  it("lets it drift when every hand is full, or has slipped", () => {
-    const full: Board = { hand: ["palm", "palm"], foes: [{ hull: 7, pull: 99 }, POST], crates: 2, on: { a0: "c0", a1: "f2" }, people: ["junho"] };
-    expect(ask(press(board({ ...full, hand: ["palm"], on: { a0: "c0" } }), "drop:a0")).adrift()).toEqual([]);
-    expect(ask(night(end(board({ hand: ["palm"], foes: [POST], crates: 1, on: { a0: "c0" }, people: ["junho"] }), 2))).adrift()).toHaveLength(1);
+  it("catches what slips as the turn ends too, and lets it drift when every hand is full or has slipped", () => {
+    const o: Board = { hand: ["palm:1", "palm"], foes: [POST], crates: 1, on: { a0: "c0" }, people: ["junho"] };
+    expect(held(night(board(o)), "a1")).toBe("c0");
+    expect(ask(night(board({ ...o, hand: ["palm:1"] }))).adrift()).toHaveLength(1);
+    expect(ask(night(board({ ...o, crates: 2, on: { a0: "c0", a1: "c1" } }))).adrift()).toHaveLength(1);
+  });
+  // Letting go costs nothing, and what he gives may be let go of again: with every part, every kind of ship and one more person beside him, a turn must run out of things to do.
+  it("ends, whatever she lets go of and throws", () => {
+    const parts = Object.keys(PARTS), ships = Object.keys(KINDS), others = Object.entries(PEOPLE).flatMap(([id, p]) => ("fight" in p && id !== "junho" ? [id] : []));
+    let boards = 0, caught = 0;
+    for (let seed = 1; seed <= 240; seed++) {
+      const d = loose(seed), of = <T,>(l: readonly T[]): T => l[Math.floor(d() * l.length)] as T, some = <T,>(most: number, one: () => T): T[] => Array.from({ length: Math.floor(d() * (most + 1)) }, one);
+      let s: State;
+      try {
+        s = board({
+          hand: ["palm", "palm", ...some(5, () => (d() < 0.35 ? "palm" : `${of(parts)}${of(["", "+own", "+metal", "+both"])}`))], deck: some(6, () => of(parts)), people: ["junho", ...(d() < 0.6 ? [of(others)] : [])], crates: Math.floor(d() * 6),
+          foes: ["picket", ...some(3, () => (d() < 0.5 ? { hull: 1 + Math.floor(d() * 9), pull: 1 + Math.floor(d() * 6) } : of(ships)))], things: some(3, () => ({ kind: of(["wreck", "shell", "crate", "plate", "gun"] as const), n: 1 + Math.floor(d() * 9) })), turn: 2 + Math.floor(d() * 3), seed,
+        });
+      } catch { continue; /* a part that has no place on this board */ }
+      boards++;
+      let acts = 0;
+      // Standing a container before another rib and changing seats are free and can be done for ever; that is not his.
+      for (; acts < 200 && s.over === null; acts++) {
+        const all = keys(K, s).filter((k) => !/^(put|sit|end)/.test(k)), opens = all.filter((k) => /^(drop|throw)/.test(k));
+        if (all.length === 0) break;
+        const r = step(K, s, of(opens.length > 0 && d() < 0.8 ? opens : all));
+        caught += (r.events as readonly { readonly t: string; readonly id?: string }[]).filter((e) => e.t === "person" && e.id === "junho").length; s = r.state;
+      }
+      expect(acts, `seed ${seed}`).toBeLessThan(200);
+    }
+    expect([boards > 150, caught > 150]).toEqual([true, true]);
   });
 });
 

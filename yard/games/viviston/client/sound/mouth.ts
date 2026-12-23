@@ -11,7 +11,9 @@ import type { Shape } from "../engine.ts";
 import type { Sound } from "./index.ts";
 import { SAID, SOUND, begin, tell } from "./index.ts";
 import { mix } from "./kit.ts";
+import { blowOf } from "./strikes.ts";
 import type { People } from "../peoples.ts";
+import type { Takes, Weapon } from "../weapons.ts";
 
 const settings = (): Settings => readSettings(localStorage, namespaceOf("viviston"));
 let mouth: AudioPlayer<Shape> | null = null;
@@ -65,10 +67,21 @@ function beat(): void {
   beating = setTimeout(beat, mix(4100, 860, low) * (leaks > 0 ? 0.72 : 1) * (0.97 + Math.random() * 0.06));
 }
 
+// ---------------------------------------------------------------------------
+// What creeps through the dark toward her, for as long as somebody says how near it is.
+
+let near: number | null = null;
+let creeping: ReturnType<typeof setTimeout> | undefined;
+function creep(): void {
+  if (near === null) return;
+  say("creeps", { gain: mix(-10, 0, near), rate: mix(0.9, 1.12, near) });
+  creeping = setTimeout(creep, mix(4600, 1500, near) * (0.96 + Math.random() * 0.08));
+}
+
 /** Never twice the same; but the same within one moment, for the shell makes one sound of two that are alike. */
 const varied = (): number => 0.96 + 0.08 * ((Math.floor(performance.now() / 150) * 0.618) % 1);
 /** The Melk and the Bitaxi are varied; the Court is always the same. */
-function theirs(what: "comes" | "shot" | "grip" | "squeeze" | "caught" | "hull", { whose = "melk", rate = 1, ...how }: Whose): void {
+function theirs(what: "comes" | "grip" | "squeeze" | "caught" | "hull", { whose = "melk", rate = 1, ...how }: Whose): void {
   say(`${what}.${whose}`, { ...how, rate: whose === "court" ? rate : rate * varied() });
 }
 const size = (n: number, some: number, much: number): 1 | 2 | 3 => (n >= much ? 3 : n >= some ? 2 : 1);
@@ -122,13 +135,27 @@ export const sound = {
   stops: (how?: How): void => say("stops", how),
   /** A hand goes slowly through one. */
   through: (how?: How): void => say("through", how),
+  /** Hers gives, before whatever comes slowly is through it. */
+  dints: (how: How = {}): void => say("through", { gain: -5, rate: 1.5, ...how }),
   /** Hers and theirs rub, being so near, and burn. */
   burn: (how?: How): void => say("burn", how),
   // Them. `harm`: what it does. `whose`: by ear one knows who it is.
   /** One of them comes alongside. */
   comes: (how: Whose = {}): void => theirs("comes", how),
-  /** They strike her: the heavier it is, the lower and the slower. */
-  shot: (harm = 8, how: Whose = {}): void => { const k = size(harm, 7, 15) - 1; theirs("shot", { gain: [-5, -2.5, 0][k]!, dip: harm >= 7 ? 4 : 0, ...how, rate: (how.rate ?? 1) * [1.16, 1, 0.86][k]! }); },
+  /** A weapon of theirs in one of her ribs: the heavier the blow, the lower and the slower. */
+  blow(weapon: Weapon, harm = 8, { whose = "melk", rate = 1, ...how }: Whose = {}): void {
+    const k = size(harm, 7, 15) - 1;
+    say(blowOf(weapon, whose), { gain: [-5, -2.5, 0][k]!, dip: harm >= 7 ? 4 : 0, ...how, rate: rate * [1.1, 1, 0.92][k]! * (whose === "court" ? 1 : varied()) });
+  },
+  /** They take something of ours, or keep it off, each with a tool of their own. */
+  taking: (tool: Takes, how?: How): void => say(tool, how),
+  /** How near something is that creeps toward her, 0 to 1: a low pulse, until it is told null. */
+  creeps(now: number | null): void {
+    const was = near;
+    near = now;
+    if (near === null) clearTimeout(creeping);
+    else if (was === null) creeping = setTimeout(creep, 1200);
+  },
   /** They do something to her that is no blow. */
   holds: (how: Whose = {}): void => theirs("grip", { gain: -5, ...how, rate: (how.rate ?? 1) * 1.22 }),
   /** Something lands on one of them, and it holds: what it took off the hull. */
@@ -138,12 +165,6 @@ export const sound = {
   hull: (how: Whose = {}): void => theirs("hull", { dip: 6, ...how }),
   /** The last ship. */
   absolute: (how: How = {}): void => say("absolute", { dip: 5, ...how }),
-  // Old names of these, for whoever still calls them.
-  bell: (how?: How): void => sound.brace(how),
-  clicks: (how?: Whose): void => sound.holds(how),
-  chord: (how?: Whose): void => sound.comes(how),
-  gun: (harm?: number, how?: Whose): void => sound.shot(harm, how),
-  dreadnought: (how?: How): void => sound.absolute(how),
   // The radio.
   radio: (how?: How): void => say("radio", how),
   /** One word: a quarter of the city is about to fire. */

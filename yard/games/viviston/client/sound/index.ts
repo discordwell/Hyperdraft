@@ -13,13 +13,14 @@ import { HEARD } from "./heard.ts";
 import { Bench, away, body, seedOf } from "./kit.ts";
 import { PAGE } from "./page.ts";
 import { press } from "./press.ts";
+import { STRIKES, TAKING } from "./strikes.ts";
 import { THEM } from "./them.ts";
 
 // ---------------------------------------------------------------------------
 // The sounds.
 
 /** What is heard first comes first: they are drawn in this order after the first press. */
-const DRAWN = { ...PAGE, ...FLESH, ...THEM } as const satisfies Record<string, Drawn>;
+const DRAWN = { ...PAGE, ...FLESH, ...STRIKES, ...TAKING, ...THEM } as const satisfies Record<string, Drawn>;
 export type Sound = keyof typeof DRAWN;
 
 const TAKE = 7919;
