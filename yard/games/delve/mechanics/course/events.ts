@@ -19,6 +19,7 @@ import { actMetal, cardsOfKind, change, getWord, keepsakesLeft, priceWord, worth
 import { DIG_ON, digOnApply, digOnMenu } from "./digon.ts";
 import type { Dig } from "./digsite.ts";
 import { digApply, digAt, digMenu } from "./digsite.ts";
+import { nightDug } from "./dug.ts";
 import { forgeApply, forgeMenu, oreOf } from "./forge.ts";
 import { kindId } from "./kinds.ts";
 
@@ -245,6 +246,13 @@ export function eventApply(sim: Sim, r: Json | null, payload: string): Json {
   return withMet(next, { act: run.act, stop: here.stop, event: here.def.id, choice: i, ...(fell === null ? {} : { fell }), ...(walksOn(c) ? { on: true as const } : {}) });
 }
 
+/** What the choice taken at an event gave, its price aside: its own, or the gamble's way's; nothing before one is taken. */
+export function gotAt(here: EventHere): readonly Change[] {
+  const m = here.met;
+  const c = m?.choice === undefined ? undefined : here.def.choices[m.choice];
+  return c === undefined ? [] : (betOf(c)?.[m!.fell ?? 0]?.gets ?? givesOf(c));
+}
+
 /** What was said as the choice taken at an event fell: its own words, or the gamble's way's; null before one is taken. */
 export function saidAt(here: EventHere): string | null {
   const m = here.met;
@@ -268,7 +276,8 @@ export const courseHub: HubActs = {
   apply: (sim, r, payload) => {
     if (payload.startsWith("event:")) return eventApply(sim, r, payload);
     if (payload === DIG_ON) return digOnApply(sim, r);
-    return NIGHT_ACT.test(payload) ? bunkApply(sim, r, payload) : forgeApply(sim, r, payload);
+    const night = NIGHT_ACT.exec(payload);
+    return night === null ? forgeApply(sim, r, payload) : nightDug(bunkApply(sim, r, payload), night[1] as "sit" | "burn");
   },
   trap: (_game, payload) => payload === DIG_ON || isTrap(payload),
 };

@@ -104,6 +104,47 @@ describe("The Mason", () => {
     for (const put of [{ key: "maren", move: "Spear" }, { ...BREAK, stilled: true as const }]) expect(asShown(foeFight([put], [], HARD)).signs).toEqual([]);
   });
 
+  // 2026-12-23: strong decks felled him in three or four turns and lost nothing to him in 52 fights of 285.
+  describe("his steps", () => {
+    const stonesOf = (s: GameState) => Object.keys(courseIn(s, game).stones ?? {}).map(Number);
+    const step = (move: string, row: Row = []) => foeFight([{ key: "maren", move }], row, HARD);
+    const next = (f: FoeFight, s: GameState, row: Parameters<typeof nextTurn>[2] = []) => asShown(nextTurn(f, s, row));
+
+    it("lays two after First Step and after Stand and Jab, on the free blocks nearest her, and none after another move", () => {
+      for (const move of ["First Step", "Stand and Jab"]) expect(stonesOf(asShown(step(move)).next), move).toEqual([0, 1]);
+      for (const move of ["Break", "Spear", "Call the Watch"]) expect(stonesOf(asShown(step(move)).next), move).toEqual([]);
+      // What stands has been pushed to blocks 2 and 4 by then.
+      expect(stonesOf(asShown(step("First Step", stood("cairn", null, "cairn"))).next)).toEqual([0, 2]);
+      // Four things fill all but the block his push bares.
+      expect(stonesOf(asShown(step("First Step", stood("cairn", "cairn", "cairn", "cairn"))).next)).toEqual([0]);
+    });
+
+    it("treads each one left on his next move, a blow past her walls and into her Guard, and it is gone", () => {
+      // The wall takes the whole of his Break, and none of his steps.
+      const f = step("First Step", [{ stands: { kind: "wall", health: 90 } }]), s = asShown(f).next;
+      const t = next(f, s);
+      // His Rise of 3 is in each.
+      expect(t.signs.flatMap((x) => (x.kind === "treads" ? [[x.on, x.n]] : []))).toEqual([[{ block: 0 }, 13], [{ block: 2 }, 13]]);
+      expect([t.lost, stonesOf(t.next)]).toEqual([26, []]);
+      expect(next(f, s, [null, null, null, "brace"]).lost).toBeLessThan(26);
+    });
+
+    it("treads none that a card lies on: one that digs breaks it and fires, any other is spent", () => {
+      const f = step("First Step"), s = asShown(f).next;
+      const t = next(f, s, ["cairn", "pick"]);
+      expect([t.signs.some((x) => x.kind === "treads"), t.lost]).toEqual([false, 41]);
+      expect(courseIn(t.next, game).built).toEqual([]);
+      expect(t.hits.map(([foe]) => foe)).toEqual([f.foes[0]]);
+    });
+
+    it("leaves them where they lie when he loses his move", () => {
+      const f = step("First Step"), s = asShown(f).next;
+      const held = edit(s, (es) => void (es.enc.enemies[0]!.intent = { ...es.enc.enemies[0]!.intent!, hesitate: true }), game);
+      const t = next(f, held);
+      expect([t.lost, stonesOf(t.next)]).toEqual([0, [0, 1]]);
+    });
+  });
+
   it("opens on First Step and calls a Stair Watch only when none stands", () => {
     const first = asShown(foeFight([{ key: "maren", move: "First Step" }], [], HARD));
     const him = read(first.next, game).enc.enemies[0]!;

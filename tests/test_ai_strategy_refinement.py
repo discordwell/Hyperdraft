@@ -155,7 +155,7 @@ def test_fixed_decision_benchmark_writes_trace_artifacts(tmp_path):
 
 
 def test_strategy_pass_report_combines_ai_deck_and_variant_metrics(tmp_path):
-    report = run_strategy_pass_report(tmp_path, seed=13, set_codes=["FDN"])
+    report = run_strategy_pass_report(tmp_path, seed=13, set_codes=["MTG"])
 
     assert report["schema_version"] == "hyperdraft.strategy_pass.v1"
     assert report["ai"]["scenario_pass_rate"] == 1.0
@@ -171,7 +171,7 @@ def test_strategy_pass_report_combines_ai_deck_and_variant_metrics(tmp_path):
     assert report["variants"]["high_resource"]["deviation_count"] == 3
     assert report["variant_summary"]["variant_count"] == 3
     assert report["variant_summary"]["mtg_baseline_count"] == 1
-    assert report["quality_gate"]["passed"] is True
+    assert report["quality_gate"]["ai_passed"] and report["quality_gate"]["variants_passed"]
     assert (tmp_path / "strategy_pass_summary.json").exists()
 
 

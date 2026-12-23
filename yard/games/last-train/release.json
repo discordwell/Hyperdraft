@@ -1,10 +1,14 @@
 {
- "commit": "f385bf984a3d70946d20c552e76df49c8bccf2f0",
+ "commit": "9d9fe414732086c2e46ce5c4ca09df1ed3db733c",
  "art": "art-runs/yard-last-train/final/night-line",
  "note": "Early access, still being tuned",
  "yes": {
   "said": "We really should keep the site updated to the latest stable build!",
   "at": "2026-12-20T18:02:55Z"
  },
- "moved": "2026-12-22T06:58:00Z"
+ "moved": "2026-12-23T04:21:05Z",
+ "news": {
+  "said": "The Milk Train hits softer",
+  "at": "2026-12-23T04:21:05Z"
+ }
 }

@@ -19,8 +19,10 @@ import type { Weight } from "../shared/theme/weight.ts";
 import { ACT_LEAD, heavyBlow, hitPause, stepOutMs, weightOf } from "../shared/theme/weight.ts";
 import type { AugiePose } from "../shared/theme/poses.ts";
 import { Channel, Steps, ease, strides } from "./motion.ts";
+import type { Ease } from "./motion.ts";
 import type { IdleSeed } from "./rig.ts";
 import { hash01, idleSeed, shakeAt } from "./rig.ts";
+import { mannerOf } from "./manner.ts";
 import type { StagePerson, StageScene } from "./scene.ts";
 
 /** A figure on the stage: "augie", an enemy by its uid, or one in the picture but not in the fight, by its scene key ("p:landlady", "w:1:0"). */
@@ -228,6 +230,9 @@ const RIGID: ReadonlySet<string> = new Set(["lamplighter", "ragpicker", "ragman"
 /** How a blow is thrown (4.6), from the intent's `how` and the attacker's class; Augie's Attack at every enemy sweeps. */
 export type Throw = "blow" | "raise" | "shot" | "throw" | "bite" | "sweep";
 
+/** How a figure gets from one place to another in `steps` strides: one who glides, in none. */
+const gaitOf = (r: Rig, steps: number): Ease => (mannerOf(r.id)?.goes === "glides" ? ease.inOut : strides(steps));
+
 /** A blow struck hand to hand: its figure goes to its victim. A shot, a thrown bottle and a call stay where they stand. */
 function melee(t: Throw | null): boolean {
   return t === "blow" || t === "raise" || t === "bite";
@@ -238,6 +243,8 @@ const PUNCH_MS = 260;
 /** Going down to the floor, and getting up off it (ms at Normal), and how dark one lying there is drawn. */
 const LIE_MS = 340;
 const STAND_MS = 620;
+/** One who goes down through the floor, and comes up through it again (manner.ts `sinks`). */
+const SINK_MS = 1300;
 const LYING_VALUE = 0.55;
 /** How dark one out of the light is drawn, and how long the light takes going from one man to the next (ms at Normal). */
 const DARK_VALUE = 0.16;
@@ -258,6 +265,8 @@ export const JOINTED_FALL_MS = 340;
  */
 const FALLEN_HOLD = 170;
 const FALLEN_DRAIN = 220;
+/** One who is paint, beaten: how soon he begins to run off his picture, and how long he takes. */
+const RUN = { from: 300, ms: 950 } as const;
 /** How long Augie settles on in a card's painting after its first beat: past the end of most plays, which cut it short. */
 const SETTLE_MS = 700;
 /** A hit of this much or more that gets through puts Augie on one knee, where his stagger is painted (art top-up 4). */
@@ -282,7 +291,7 @@ export type Rig = {
   /** The catalog id: "augie", an enemy id, or a person id. */
   id: string;
   role: string;
-  /** The pose it stands in at rest: Augie's step's pose (encounter v2 2.6), "seated" for one who sits to wait, "idle" for everyone else. */
+  /** The pose it stands in at rest: Augie's step's pose (encounter v2 2.6), "seated" or "asleep" for one painted waiting so, "idle" for everyone else. */
   rest: string;
   /** A waiting figure's wave. */
   wave: number | null;
@@ -290,6 +299,8 @@ export type Rig = {
   clip: readonly { readonly x: number; readonly y: number }[] | null;
   /** The foot of the pole a figure stands on top of, on the canvas (scene.ts `StagePerson.pole`); null for none. */
   pole: NonNullable<StagePerson["pole"]> | null;
+  /** Asleep on his feet (scene.ts `StagePerson.asleep`). */
+  asleep: boolean;
   /** Where the face of a figure seen from the chest up through an opening shows, on the canvas; null otherwise. */
   face: { readonly x: number; readonly y: number } | null;
   /** +1 faces right (Augie), -1 faces left (enemies): the way toward the other side. */
@@ -471,6 +482,7 @@ function newRig(who: Who, side: 1 | -1, kind: FigureKind = "fighter"): Rig {
     wave: null,
     clip: null,
     pole: null,
+    asleep: false,
     face: null,
     side,
     weight: "medium",
@@ -609,6 +621,9 @@ export class Director {
   private rowKnown = false;
   private rowJump = false;
 
+  /** When the last card was played (manner.ts `listens`). */
+  heard = Number.NEGATIVE_INFINITY;
+
   constructor(env: DirectorEnv) {
     this.env = env;
   }
@@ -633,13 +648,14 @@ export class Director {
     this.placeNow = { plate: scene.plateKey, mirror: scene.mirror };
     const live = new Set<Who>(["augie"]);
     this.putAugie(scene, t);
+    this.rigs.get("augie")!.lie.place(scene.augie.lies === true ? 1 : 0);
     for (const e of scene.enemies) {
       live.add(e.uid);
       const known = this.rigs.has(e.uid);
       this.put(e.uid, e.id, e.role, e.feet.x, e.feet.y, e.height, -1, t);
       this.lay(e.uid, e.down === true, known ? t : null);
       this.darken(e.uid, e.dark === true, known ? t : null);
-      if (e.sits !== undefined) this.seat(e.uid, e.sits, known ? t : null);
+      if (e.rests !== undefined) this.settle(e.uid, e.rests, known ? t : null);
     }
     for (const p of scene.people) {
       // Painted into the plate (the trapped sandhog in Section Four): placed for its name, never drawn over the painting.
@@ -647,7 +663,7 @@ export class Director {
       const key = p.key as Who;
       live.add(key);
       this.putExtra(key, "person", p.drawn, "person", null, p.feet.x, p.feet.y, p.height, false, t);
-      Object.assign(this.rigs.get(key)!, { clip: p.clip, face: p.face, pole: p.pole ?? null });
+      Object.assign(this.rigs.get(key)!, { clip: p.clip, face: p.face, pole: p.pole ?? null, asleep: p.asleep === true });
     }
     for (const w of scene.waiting) {
       if (this.cameIn.has(w.wave)) continue;
@@ -777,7 +793,7 @@ export class Director {
         const at = Math.max(t, r.walk?.t1 ?? t, this.exitsEnd());
         const ms = Math.max(beat.slide, walkMs(shift, this.width));
         const steps = Math.max(1, Math.round(ms / this.strideMs(r)));
-        r.slot.to(at, ms, x, strides(steps));
+        r.slot.to(at, ms, x, gaitOf(r, steps));
         this.stride(r, at, ms, steps);
       }
     }
@@ -925,7 +941,7 @@ export class Director {
     const ms = from === null ? beat.walk : walkMs(Math.hypot(x - start.x, start.y - r.feetY), this.width);
     // In strides, down and forward with each (`STRIDE`).
     const steps = Math.max(1, Math.round(ms / this.strideMs(r)));
-    const gait = strides(steps);
+    const gait = gaitOf(r, steps);
     r.slot.place(start.x);
     r.slot.to(t, ms, x, gait);
     r.dy.set(t, start.y - r.feetY).to(t, ms, 0, gait);
@@ -988,6 +1004,7 @@ export class Director {
 
   /** A card leaves the hand to resolve: Augie takes its pose (§8.2). An attack winds up and waits for its hit. */
   playCard(card: number, t: number): void {
+    this.heard = t;
     const a = this.rigs.get("augie");
     if (a === undefined) return;
     this.light("augie", t);
@@ -1207,7 +1224,9 @@ export class Director {
 
   /** How far Augie goes toward `v` before his blow on it, a figure's width short (ui-v2 section 9), in px as drawn; 0 for one behind him. */
   private approachTo(a: Rig, v: Rig): number {
-    return Math.max(0, v.slot.final() - a.slot.final() - 0.3 * a.height - (v.role === "swarm" ? 0.5 : 0.3) * v.height);
+    // Before the head of one who lies along the floor, and never standing on him.
+    const reach = mannerOf(v.id)?.goes === "hauls" ? 0.75 * (this.env.front?.(v.who, v.rest) ?? v.height) : (v.role === "swarm" ? 0.5 : 0.3) * v.height;
+    return Math.max(0, v.slot.final() - a.slot.final() - 0.3 * a.height - reach);
   }
 
   /**
@@ -1355,7 +1374,7 @@ export class Director {
    */
   private goOut(r: Rig, t0: number, ms: number): void {
     const steps = Math.max(1, Math.round(ms / 110));
-    r.lunge.to(t0, ms, r.approach, strides(steps));
+    r.lunge.to(t0, ms, r.approach, gaitOf(r, steps));
     this.stride(r, t0, ms, steps);
     r.tilt.to(t0, Math.min(90, ms / 2), this.lv(4 * DEG), ease.out);
   }
@@ -1379,7 +1398,7 @@ export class Director {
   private walkHome(r: Rig, t: number, ms?: number): void {
     const walk = this.walkBack(r);
     const steps = Math.max(2, Math.round(walk / STRIDE.ms));
-    r.lunge.to(t, walk, 0, strides(steps));
+    r.lunge.to(t, walk, 0, gaitOf(r, steps));
     this.stride(r, t, walk, steps);
     r.homing = t + walk;
     this.home(r, t, ms);
@@ -1535,7 +1554,7 @@ export class Director {
    * faster and faster (rig.ts `sample`'s `from`), landing with a squash and dust, and a heavy's or a boss's stage shake.
    */
   private fallInto(r: Rig, t: number, ms: number = FALL_MS): void {
-    if (this.reduced) return;
+    if (this.reduced || mannerOf(r.id) !== null) return;
     r.fall = { t0: t, ms };
     const land = t + ms;
     r.squash.set(land, 0.07).to(land, 220, 0, ease.out);
@@ -1546,7 +1565,7 @@ export class Director {
 
   /** Dust at a figure's feet (4.9), `size` times half its width. */
   private dust(r: Rig, t: number, size: number): void {
-    if (this.reduced) return;
+    if (this.reduced || mannerOf(r.id) !== null) return;
     this.fx.push({ kind: "dust", who: r.who, t0: t, t1: t + 300, size });
   }
 
@@ -2093,7 +2112,13 @@ export class Director {
       r.leaveAt = t + beat.reducedHold;
       return;
     }
-    if (how === "killed" && (falls || jointed) && !boss) {
+    if (how === "killed" && falls && !jointed && mannerOf(r.id) !== null) {
+      // One who is paint runs down off his own picture in his own colours: there is no man in him to go dark.
+      r.pose.cut(t, "defeat");
+      r.knock.set(t, r.knock.at(t));
+      r.drain.to(t + RUN.from, RUN.ms, 1, ease.in);
+      r.leaveAt = t + RUN.from + RUN.ms;
+    } else if (how === "killed" && (falls || jointed) && !boss) {
       const ms = jointed ? JOINTED_FALL_MS : FALL_MS;
       r.pose.cut(t, "defeat");
       r.knock.set(t, r.knock.at(t));
@@ -2146,8 +2171,10 @@ export class Director {
       r.pool.place(down ? 0 : POOL_REST);
       return;
     }
-    r.lie.to(t + (down ? 60 : 0), down ? LIE_MS : STAND_MS, down ? 1 : 0, down ? ease.in : ease.inOut);
-    r.value.to(t, down ? LIE_MS : STAND_MS, down ? LYING_VALUE : 1, ease.out);
+    const sinks = mannerOf(r.id)?.sinks !== undefined;
+    const ms = sinks ? SINK_MS : down ? LIE_MS : STAND_MS;
+    r.lie.to(t + (down ? 60 : 0), ms, down ? 1 : 0, down && !sinks ? ease.in : ease.inOut);
+    r.value.to(t, ms, down ? LYING_VALUE : 1, ease.out);
     r.pool.to(t, down ? beat.lampOff : STAND_MS, down ? 0 : POOL_REST, ease.in);
   }
 
@@ -2164,10 +2191,9 @@ export class Director {
     r.pool.to(t, BEAM_MS, pool, ease.inOut);
   }
 
-  /** He sits down to wait, or gets up to act (scene.ts `sits`). `t` null: at once. In the middle of an act he does so after it. */
-  private seat(uid: number, sits: boolean, t: number | null): void {
+  /** He sits down to wait, or gets up to act (scene.ts `rests`). `t` null: at once. In the middle of an act he does so after it. */
+  private settle(uid: number, rest: string, t: number | null): void {
     const r = this.rigs.get(uid);
-    const rest = sits ? "seated" : "idle";
     if (r === undefined || r.rest === rest) return;
     const from = r.rest;
     r.rest = rest;

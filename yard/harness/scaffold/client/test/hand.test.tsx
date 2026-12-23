@@ -5,7 +5,7 @@
 
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import type { GameState } from "../../../../packages/core/src/index.ts";
 import type { GameShape } from "../../../../packages/shell/src/game.ts";
 import { Page } from "../../../../packages/shell/src/app/App.tsx";
@@ -17,6 +17,7 @@ import { TABLE } from "../../../../packages/shell/src/ui/hand/plays.ts";
 import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixture/replayer.ts";
 import { SIZE_GRID } from "../../../../harness/targets.ts";
 import { game } from "../../content/index.ts";
+import { art } from "../art.tsx";
 import { DRESS } from "../dress.tsx";
 import type { Shape } from "../engine.tsx";
 import { withHand } from "../facts.tsx";
@@ -94,5 +95,16 @@ describe("the hand", () => {
       expect(keysOf(pageOf(s, free), "play-here"), id).toEqual([waysOf(legal, free)[0]!.key]);
       expect([...keysOf(pageOf(s), "aim-at"), ...keysOf(pageOf(s), "play-here")], id).toEqual([]);
     }
+  });
+
+  // Regression (2026-12-23): a new game's card whose picture stood in `FINALS` was still drawn with the sign for a hit.
+  it("draws a card with its own picture once the art table has it, and with its sign until then", () => {
+    const picture = vi.spyOn(art, "picture");
+    const cardId = client.engine.observe(saveOf("fight")).run.deck[0]!.card;
+    const drawn = () => pageOf(saveOf("fight")).includes('src="/its-own.png"');
+    expect(drawn()).toBe(false);
+    picture.mockImplementation((key) => (key === `card/${cardId}` ? "/its-own.png" : null));
+    expect(drawn()).toBe(true);
+    picture.mockRestore();
   });
 });

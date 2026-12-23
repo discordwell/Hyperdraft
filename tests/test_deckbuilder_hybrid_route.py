@@ -62,18 +62,18 @@ _ensure_stub_builder_module()
 
 # -----------------------------------------------------------------------------
 # Fixtures: a tiny but real-card-backed mono-red skeleton that the polish
-# validator can sanity-check against the FDN pool.
+# validator can sanity-check against the Magic pool.
 # -----------------------------------------------------------------------------
 
 def _build_mono_red_skeleton() -> Deck:
     """
-    Build a 60-card mono-red skeleton using real FDN cards + Mountains.
+    Build a 60-card mono-red skeleton using real Magic cards + Mountains.
 
     The exact card mix is irrelevant to the test logic; what matters is that:
-    - At least one real red FDN card is included (so a same-color swap can land).
+    - At least one real red Magic card is included (so a same-color swap can land).
     - The skeleton is colors=['R'] for the color-identity validator.
     """
-    fdn = get_cards_in_set("FDN")
+    fdn = get_cards_in_set("MTG")
     red_creatures = [
         name for name, card_def in fdn.items()
         if card_def.characteristics.colors
@@ -133,7 +133,7 @@ def test_hybrid_build_returns_skeleton_when_llm_unavailable():
                 "name": "Test Aggro",
                 "archetype": "Aggro",
                 "colors": ["R"],
-                "set_codes": ["FDN"],
+                "set_codes": ["MTG"],
                 "polish": True,
             },
         )
@@ -154,7 +154,7 @@ def test_hybrid_build_returns_skeleton_when_llm_unavailable():
     call_kwargs = mock_builder.call_args.kwargs
     assert call_kwargs["archetype"] == "Aggro"
     assert call_kwargs["colors"] == ["R"]
-    assert call_kwargs["set_codes"] == ["FDN"]
+    assert call_kwargs["set_codes"] == ["MTG"]
 
 
 # -----------------------------------------------------------------------------
@@ -172,7 +172,7 @@ def test_hybrid_build_drops_off_color_swap_and_applies_valid_swap():
     """
     skeleton = _build_mono_red_skeleton()
 
-    fdn = get_cards_in_set("FDN")
+    fdn = get_cards_in_set("MTG")
     # Find a valid in-color replacement: a red card NOT in the skeleton.
     skeleton_names = {e.card_name for e in skeleton.mainboard}
     in_color_choice = None
@@ -183,21 +183,21 @@ def test_hybrid_build_drops_off_color_swap_and_applies_valid_swap():
         if cols == {"R"}:
             in_color_choice = name
             break
-    assert in_color_choice is not None, "FDN should have at least one mono-red replacement"
+    assert in_color_choice is not None, "Magic should have at least one mono-red replacement"
 
-    # Find an off-color (green) card present in FDN.
+    # Find an off-color (green) card present in Magic.
     off_color_choice = None
     for name, card_def in sorted(fdn.items()):
         cols = {c.value for c in card_def.characteristics.colors or set()}
         if cols == {"G"}:
             off_color_choice = name
             break
-    assert off_color_choice is not None, "FDN should have a mono-green card to test rejection"
+    assert off_color_choice is not None, "Magic should have a mono-green card to test rejection"
 
     # Pick the "out" card: the first non-Mountain skeleton entry.
     out_card = next(e for e in skeleton.mainboard if e.card_name != "Mountain")
 
-    # Pick a sideboard candidate (any red card from FDN with qty=8 to test clamping).
+    # Pick a sideboard candidate (any red card from Magic with qty=8 to test clamping).
     sb_card = None
     for name, card_def in sorted(fdn.items()):
         cols = {c.value for c in card_def.characteristics.colors or set()}
@@ -249,7 +249,7 @@ def test_hybrid_build_drops_off_color_swap_and_applies_valid_swap():
                 "name": "Test Aggro",
                 "archetype": "Aggro",
                 "colors": ["R"],
-                "set_codes": ["FDN"],
+                "set_codes": ["MTG"],
                 "polish": True,
             },
         )

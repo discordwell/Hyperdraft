@@ -135,6 +135,14 @@ export const KING_CALLS = "king-calls";
 export const KING_DARKENS = "king-darkens";
 export const KING_STRIKES = "king-strikes";
 export const KING_CRASHES = "king-crashes";
+/**
+ * His staff (2026-12-23, as asked: "something he DOES each turn that a strong deck has to answer, seen on the stage a turn
+ * before it lands"): he drives its foot into the floor, and the blow runs under it to the block it cracked (the beat's `n`)
+ * and up through it at her, or under what of hers holds it there; and as his act ends it comes down once more and cracks the next.
+ */
+export const KING_HEAVES = "king-heaves";
+export const KING_HELD = "king-held";
+export const KING_SETS = "king-sets";
 /** The Great Tor falls on her with both fists, gathers boulders out of the ground, rams her shoulder first, and hurls rocks up that come down on the whole course. */
 export const TOR_SLAMS = "tor-slams";
 export const TOR_GATHERS = "tor-gathers";

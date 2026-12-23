@@ -33,7 +33,7 @@ export const boxFortyOne: BossFight = {
     id: BOX_FORTY_ONE, name: "Box Forty-One", act: 1, tier: "normal", street: false,
     mech: says(`They only dig, till you hit one. ${DIRT} shovelfuls and the lid asks ${HEAVIER} more.`, `Hit a digger and he hits you: ${SHOVEL}`),
     place: { plate: "bg/case/box_forty_one", mirror: false, ways: [] },
-    opening: { who: { by: "enemy", enemy: DIGGER }, says: "Forty-one. Forty-two's by the fence." },
+    opening: { who: { by: "enemy", enemy: DIGGER }, says: "Dot Pruitt? That's Forty-One, mister. We're just filling it in." },
     people: [],
     enemies: [digger("Dominic"), digger("Cap")],
     waves: [wave([slot(RAGPICKER)], 3), wave([slot(RAGPICKER)], 5)],
@@ -52,8 +52,7 @@ export const boxFortyOne: BossFight = {
   where: { district: "flats", spot: [0.05, 0.36] },
   close: {
     speaker: "bust/dominic", knows: ["street", "flats"],
-    cracked: ["Boots. That's all that's in there, a pair of boots. And the slip's signed the day before you say she ran."],
-    passed: ["All right, all right! It's boots, mister. Some fella in gray gloves signed for her. We only dig."],
+    cracked: ["Boots. That's all that's in there. Some fella in gray gloves signed for her."],
     hands: {},
   },
 };

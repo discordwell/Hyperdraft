@@ -9,7 +9,7 @@
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
-import { renderFrame } from "../../../../harness/checks/page/sweep.tsx";
+import { renderFrame } from "../../../../packages/shell/node/sweep.tsx";
 import { PHONE_GRID } from "../../../../harness/targets.ts";
 import { Page } from "../../../../packages/shell/src/app/App.tsx";
 import { StoreContext } from "../../../../packages/shell/src/app/context.tsx";
@@ -24,7 +24,7 @@ import { PARK } from "../../content/park.ts";
 import { debtTuning } from "../../mechanics/debt/tuning.ts";
 import { script } from "../facts.tsx";
 import type { Shape } from "../shape.tsx";
-import { COMPOSED, END, PLATE, composeTag, offerOf, readEnd, readHub } from "../shape.tsx";
+import { COMPOSED, END, PLATE, composeTag, offerOf, readEnd, readHub, flatPlate } from "../shape.tsx";
 import client from "../index.tsx";
 
 const { frames, missed } = script();
@@ -191,12 +191,12 @@ describe("the scripted frames", () => {
     expect((after.screen.view === "encounter" ? after.screen.enemies : []).map((e) => e.enemy)).toContain("receiver");
   });
 
-  it("stand each composed fight in its place: Act 1's on the Holy Stair, the Last Park's in the park", () => {
+  it("stand each composed fight in its place: Act 1's in Holy Ground, the Last Park's in the park", () => {
     // The park's case id is `a4_park` (content/keys.ts `fight`) and its page key `a4-park` (shape.tsx `placeOfFight`
     // reads the page key), and core fights it as Act 3's: a place read off the case id as it stands, or off the act,
     // stands the Last Park's frames on the Deep End's plate.
     const of = (name: (typeof COMPOSED)[number]) => frames.find((f) => f.tags.includes(composeTag(name)))!;
-    for (const name of ["fight", "hard", "boss"] as const) expect(plateOf(of(name)), name).toBe(PLATE["holy-ground"]);
+    for (const name of ["fight", "hard", "boss"] as const) expect(flatPlate(plateOf(of(name)) ?? ""), name).toBe(PLATE["holy-ground"]);
     for (const id of ["last", "last-velvet", "last-receiver"]) expect(plateOf(byId(id)), id).toBe(PLATE["last-park"]);
   });
 
