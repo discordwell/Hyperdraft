@@ -221,8 +221,8 @@ describe("All the Skin You've Got", () => {
     expect(plays(game, table(game, ["kickflip"], { hp: 9 }), "kickflip").run.hp).toBe(9);
   });
 
-  it("starts with four hundred health, and nothing in the pack gives any back", () => {
-    expect(newRun(game, { seed: seed(1), difficulty: "hard", tuning: "deal-all-the-skin" }).run).toMatchObject({ hp: 400, maxHp: 400 });
+  it("starts with six hundred health, and nothing in the pack gives any back", () => {
+    expect(newRun(game, { seed: seed(1), difficulty: "hard", tuning: "deal-all-the-skin" }).run).toMatchObject({ hp: 600, maxHp: 600 });
     const { economy, acts, cards, relics, notOffered } = g.content;
     expect([economy.restHeal, economy.bossHealMissing.hard, ...acts.map((a) => a.healsIn?.hard ?? 0)].every((n) => n === 0)).toBe(true);
     const left = new Set<string>(notOffered ?? []);
