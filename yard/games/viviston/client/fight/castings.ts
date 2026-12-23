@@ -1,7 +1,7 @@
 // The parts their weapons are put together from. Each is cast once, in the metal of its ship (metal.ts), with its edges broken, its cutting edges ground and its round bodies round. How it is lit
 // by the sun of the hulls is worked out for the way it is turned, and that picture is kept: so whatever hangs there costs one small picture a part (asked for so, 2026-12-23).
 import type { Metal, Stock } from "./metal.ts";
-import { FINE } from "./metal.ts";
+import { FINE, within } from "./metal.ts";
 
 export type G = CanvasRenderingContext2D;
 export type P = readonly [number, number];
@@ -110,10 +110,6 @@ function shadow(whole: Uint8ClampedArray, w: number, h: number, k: number, lengt
   }
   for (let i = 0; i < a.length; i++) a[i] = 0.8 * (a[i] as number); return a;
 }
-/** How many milliseconds of a frame go into new castings and pictures: what is not made yet is seen as it was made before, or a frame later. */
-const MOST = 5, FRAME = 14;
-let frame = -Infinity, spent = 0;
-function within<T>(make: () => T): T | null { const t = performance.now(); if (t - frame > FRAME) { frame = t; spent = 0; } if (spent > MOST) return null; const made = make(); spent += performance.now() - t; return made; }
 /** Made for the next power of two above the size it is seen at. */
 function castingOf(m: Stock, part: Part, seen: number): Casting | null {
   const k = 2 ** Math.ceil(Math.log2(clamp(seen, 0.26, 4)) - 0.04); let sizes = m.made.get(part); if (sizes === undefined) m.made.set(part, (sizes = new Map())); const had = sizes.get(k); if (had !== undefined) return had;
