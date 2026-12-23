@@ -19,7 +19,7 @@ import type { FallView } from "./observe.ts";
 import { CROWD_AT_WIN, TOGETHER, fightDeeds, kitName } from "./run.ts";
 import { fallTuning } from "./tuning.ts";
 import { lies } from "./verbs/card.ts";
-import { PACK, ownAway, ownFinds } from "./own.ts";
+import { PACK, ownAway } from "./own.ts";
 import { grownBefore } from "./verbs/join.ts";
 import { nth, numberWord } from "./words.ts";
 
@@ -429,8 +429,6 @@ function sentenceOf(es: EncSim, s: FallState, t: Told): string {
       return `${foeOfTold(es, t, "")} lets ${who} go${n === 0 ? "" : `, and still holds ${numberWord(n)}`}`;
     case FALL_EV.smells:
       return `the hunter smells ${n} food, and strikes ${n} harder this turn`;
-    case FALL_EV.finds:
-      return ownFinds(es, n);
     case FALL_EV.arms:
       return `${n === 1 ? "one of yours" : `${numberWord(n)} of yours`} struck, and the hunter strikes ${n === 1 ? "once" : `${numberWord(n)} times`} more`;
     case FALL_EV.unfound:
@@ -440,7 +438,7 @@ function sentenceOf(es: EncSim, s: FallState, t: Told): string {
     case FALL_EV.ring:
       return `the ring closes a place: your floor has ${numberWord(n)}`;
     case FALL_EV.feeds:
-      return `${who} gets ${n} health back`;
+      return `the hunter eats ${t.foe === undefined ? "one of yours" : foeFrom(es, t, t.foe)}`;
     case FALL_EV.curls:
       return "the hunter curls up, and nothing more hurts it this turn";
     case FALL_EV.wakes:

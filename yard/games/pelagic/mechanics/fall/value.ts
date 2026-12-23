@@ -347,7 +347,6 @@ function playedOut(es: EncSim, a: Ahead, price: number, lot: Lot, holds = 0): Ou
     mine.splice(at, 1);
     if (a.sails && back === null && b.card !== null) back = { ...b, power: b.printed, toughness: b.card, stung: 0, fresh: true, busy: false, stunned: false };
     food += Math.min(3, b.toughness);
-    if (own?.word === "feeds") hunter = Math.min(a.hunter.full, hunter + own.each);
     gives(b.deeds.sinks, 1, null);
   };
   /** Places on her floor in the turn that is played: a ring closes them one a turn. One too many sinks the smallest. */
@@ -526,10 +525,7 @@ function playedOut(es: EncSim, a: Ahead, price: number, lot: Lot, holds = 0): Ou
     // What the hunt will do this round.
     const h = turned !== null && turn >= turned && a.hunter.pattern.turned.length > 0 ? a.hunter.pattern.turned[(turn - turned) % a.hunter.pattern.turned.length]! : woke !== null && turn < a.hunter.frenzies ? (a.hunter.pattern.awake[(turn - woke) % a.hunter.pattern.awake.length] ?? WAITS) : actAt(a.hunter.pattern, a.hunter.taken + k - 1);
     // Of one that strikes once for so much health it has, as many as it has now: what she takes off it first is not seen here.
-    // One that is hungry takes the food that lies there, before hers do, and leaves its heavy strike out.
-    const fed = own?.word === "hungry" && h.strikes.some((x) => x.heavy) && food >= own.at ? own.at : 0;
-    food -= fed;
-    const made = own?.word === "fewer" ? h.strikes.slice(0, strikesLeft(hunter, own.each)) : fed > 0 ? h.strikes.filter((x) => !x.heavy) : h.strikes;
+    const made = own?.word === "fewer" ? h.strikes.slice(0, strikesLeft(hunter, own.each)) : h.strikes;
     // Whom he eats before he strikes, as the floor stands now: they guard nothing, and their power is in his strikes.
     const meals: (Body | Kin)[] = [];
     if (own?.word === "smallest") {
@@ -727,11 +723,12 @@ function playedOut(es: EncSim, a: Ahead, price: number, lot: Lot, holds = 0): Ou
         continue;
       }
       sinks(b);
+      if (own?.word === "feeds") hunter = Math.min(a.hunter.full, hunter + own.each);
       if (barrel !== null && kin.length < a.floor) kin.push({ power: foeOf(es.game, barrel.id)?.power ?? 0, health: barrel.hp, pattern: patternRead(es, barrel.id), taken: 0, tapped: false, shell: 0 });
     }
     fallen.length = 0;
     if (h.rakes > 0) for (const b of [...mine]) if (b.toughness <= h.rakes) sinks(b);
-    growth += h.grows + fed;
+    growth += h.grows;
     food += h.stirs;
     const ate = Math.min(h.eats, food);
     food -= ate;

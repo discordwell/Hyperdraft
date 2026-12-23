@@ -45,8 +45,6 @@ type Moments = {
   readonly swallowed: readonly [n: number, f: Follower];
   /** One of hers has sunk of what the hunter did, and all that set off is done. */
   readonly sank: readonly [f: Follower];
-  /** One of hers has sunk, whoever did it, and all that set off is done. */
-  readonly died: readonly [f: Follower];
   /** It has fallen and risen again, and ate the `kin` that stood by it, `power` in all. */
   readonly rose: readonly [kin: number, power: number];
   /** The round is over. */
@@ -112,7 +110,6 @@ function strikeNext(at: At<OwnRule>, word: (flag: string) => boolean): number {
   return n === 0 ? 0 : n + foeRead(s, e.uid).growth + growsNow(s, foeOf(es.game, e.enemy)!, es.enc.turn + 1);
 }
 const strikesIn = (a: ActionDef): boolean => a.effect.some((op) => op.op === "attack");
-const heavyIn = (a: ActionDef): boolean => a.effect.some((op) => op.op === "attack" && op.flags?.includes("heavy") === true);
 const WORDS: { readonly [W in OwnWord]: Word<Extract<OwnRule, { readonly word: W }>> } = {
   fewer: {
     count: ({ e, own }) => ({ n: strikesLeft(e.hp, own.each), of: strikesLeft(e.maxHp, own.each), what: "strikes", each: own.each }),
@@ -183,25 +180,11 @@ const WORDS: { readonly [W in OwnWord]: Word<Extract<OwnRule, { readonly word: W
   buried: { hides: true, bitten: true },
   ribbons: { count: ({ es, e, own }) => ({ n: (shownAction(es, e)?.effect ?? []).filter((op) => op.op === "attack").length, of: own.of, what: "arms" }) },
   breath: { count: ({ es, own }) => ({ n: Math.max(0, own.at - es.enc.turn + 1), of: own.at, what: "breaths" }) },
-  hungry: {
-    count: ({ s, own }) => ({ n: Math.min(own.at, s.fall), of: own.at, what: "food" }),
-    // What it has inside it.
-    figure: ({ s }) => s.flags[EATEN] ?? 0,
-    // Whether it eats hangs on what her orders leave in the fall.
-    heeds: ({ es }) => es.enc.turn > 1,
-    form: ({ es, s, own }) => (s.fall >= own.at && !blotted(es, s) ? "fed" : null),
-    forms: (_, own, turn) => (heavyIn(turn) ? ["fed"] : []),
-    begins: ({ es, s, e, own }) => {
-      const a = shownAction(es, e);
-      if (a !== null && strikesIn(a)) tell(es, s, FALL_EV.finds, blotted(es, s) ? 0 : Math.min(own.at, s.fall), { who: { e: e.uid }, cause: ruleCause("own") });
-    },
-    ate: ({ s }, n) => void (s.flags[EATEN] = (s.flags[EATEN] ?? 0) + n),
-  },
   feeds: {
     count: ({ s }) => ({ n: s.flags[FED] ?? 0, of: null, what: "health back" }),
     // How many it has eaten.
     figure: ({ s, own }) => Math.ceil((s.flags[FED] ?? 0) / own.each),
-    died: ({ es, s, e, own }, f) => {
+    sank: ({ es, s, e, own }, f) => {
       const n = Math.min(own.each, e.maxHp - e.hp);
       if (n <= 0 || e.hp <= 0) return;
       healEnemy(es, e.uid, n);
@@ -491,11 +474,6 @@ export const ownWaits = (es: EncSim, s: FallState, moment: keyof Moments): boole
 export function ownAway(es: EncSim, n: number): string {
   const own = es.enc.defeated.map((d) => foeOf(es.game, d.enemy)?.own).find((x) => x !== undefined);
   return (own === undefined ? undefined : (WORDS[own.word] as Word<OwnRule>).away?.(n)) ?? "the hunter goes away";
-}
-/** What the log says as the hungry one looks in the fall and finds so much. */
-export function ownFinds(es: EncSim, n: number): string {
-  const own = theHunter(es) === null ? undefined : foeOf(es.game, enemyByUid(es, theHunter(es)!)!.enemy)?.own;
-  return own?.word === "hungry" && n >= own.at ? `the hunter finds ${n} food, and eats instead of its heavy strike` : `the hunter finds ${n === 0 ? "no" : `only ${n}`} food, and strikes with all it has`;
 }
 /** One of the rule's moments is here. */
 export function ownHears<M extends keyof Moments>(es: EncSim, s: FallState, moment: M, ...x: Moments[M]): void {

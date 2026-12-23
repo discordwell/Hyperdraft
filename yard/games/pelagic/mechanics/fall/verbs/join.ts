@@ -251,7 +251,6 @@ function dies(es: EncSim, s: FallState, f: Follower, cause: Cause, to: "spent" |
   }
   swimOn(es, s, f, guests, cause);
   if (to === "spent" && byHunter(es, cause)) ownHears(es, s, "sank", f);
-  ownHears(es, s, "died", f);
 }
 
 /**

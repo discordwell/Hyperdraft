@@ -64,11 +64,6 @@ export function ownOf(view: HunterView | null, foe: EnemyView, key: Ahead["now"]
   // it to smell when it strikes, the arms that come down on whoever she sends (the owner, 2026-12-21: "I want to make the
   // mechanic something that a human will infer, without text, simply from how the visual elements work").
   const heeds = own.word === "arms" ? (end?.figure ?? 0) : own.word === "smells" ? (smelt(foe, out) ?? end?.figure ?? wears) : null;
-  // What the hungry one finds as its turn begins, and what it has inside it by then.
-  if (own.word === "hungry") {
-    const found = out === null ? (end?.count?.n ?? n) : (out.told.find((t) => t.ev === FALL_EV.finds)?.n ?? n);
-    return { ...says, then: found === n ? null : found, wears, will: end?.figure ?? wears };
-  }
   if (heeds !== null) return { ...says, then: own.count === null || heeds === n ? null : heeds, wears: heeds, will: heeds };
   // Gone, it has all it counted up to, and none of what it counted down.
   const then = ring?.places ?? (full && own.count!.what === "breaths" ? 0 : full || frees ? most : (end?.count?.n ?? n));
