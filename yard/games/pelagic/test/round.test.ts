@@ -83,9 +83,9 @@ describe("the strikes of a round", () => {
 describe("the keepsakes that change a round", () => {
   const wall: TestHunt = { kin: { wall: { power: 1, toughness: 8 } }, comes: { 2: ["wall"] } };
 
-  it("Sea Glass: nothing blocks three who strike together, and two are blocked", () => {
-    const [g, s] = at(wall, { keepsakes: ["sea_glass"], floor: [body(2, 2), body(2, 2), body(2, 2)] });
-    expect([hurt(g, s, "1:s,2:s,3:s"), hurt(g, s, "1:s,2:s")]).toEqual([6, 2]);
+  it("Sea Glass: nothing blocks two who strike together, and one alone is blocked", () => {
+    const [g, s] = at(wall, { keepsakes: ["sea_glass"], floor: [body(2, 2), body(2, 2)] });
+    expect([hurt(g, s, "1:s,2:s"), hurt(g, s, "1:s")]).toEqual([4, 0]);
   });
 
   it("Bill Chip: the first to strike has Through and 2 more for each turn of the fight, and only the first", () => {

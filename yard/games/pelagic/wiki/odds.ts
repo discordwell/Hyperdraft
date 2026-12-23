@@ -6,7 +6,8 @@ import type { CardId, Game, RelicRarity } from "../../../packages/core/src/index
 import { andList, nearestRarity, rewardCards } from "../../../packages/core/src/index.ts";
 import { choices, story } from "../bible/story.ts";
 import { UNKNOWNS_A_PAGE } from "../content/map.ts";
-import { STOP } from "../content/keys.ts";
+import { fightId } from "../content/fights.ts";
+import { FIGHTS, STOP } from "../content/keys.ts";
 import { cardOf, idOf } from "../mechanics/fall/data.ts";
 import { UNKNOWN_WAYS, built, gainWords, priceWords, unknownPool } from "../mechanics/fall/gang.ts";
 import { LEAN } from "../mechanics/fall/lean.ts";
@@ -76,7 +77,7 @@ function keepsakes(game: Game): OddsPart {
   const first = pool.filter((r) => r.acts === undefined || r.acts.includes(1));
   const later = pool.filter((r) => !first.includes(r)).map((r) => r.name).sort();
   const share = (of: string, from: typeof pool): Shares => ({ of, rows: RARITIES.map((r) => ({ what: RARITY_NAME[r], bps: Math.round((WHOLE * from.filter((x) => x.rarity === r).length) / from.length) })) });
-  const ofBoss = Math.min(offerSize, ...([1, 2] as const).map((act) => all.filter((r) => r.rarity === "boss" && (r.acts === undefined || r.acts.includes(act))).length));
+  const ofBoss = Math.min(offerSize, ...FIGHTS.filter((f) => f.tier === "boss" && f.act < 3).map((f) => all.filter((r) => r.place?.at === "case" && r.place.cases.includes(fightId(f.key))).length));
   return {
     id: "keepsakes",
     title: "Keepsakes",

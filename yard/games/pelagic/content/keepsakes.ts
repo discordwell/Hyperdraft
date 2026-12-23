@@ -11,6 +11,7 @@ import type { ActNo, RelicDef } from "../../../packages/core/src/index.ts";
 import { FALL_TUNING } from "../mechanics/fall/tuning.ts";
 import type { Keepsake } from "../mechanics/types.ts";
 import { FALL } from "../mechanics/types.ts";
+import type { FightKey } from "./foes.ts";
 import type { Step } from "./pool/form.ts";
 import { STEPS_IN } from "./pool.ts";
 
@@ -21,14 +22,16 @@ export type NamedKeepsake = {
   readonly name: string;
   readonly rarity: RelicDef["rarity"];
   readonly data: { readonly [FALL]: Keepsake };
-  /** The acts it can be met in; every act without. A boss's own is met in its boss's alone. */
+  /** The acts it can be met in; every act without. */
   readonly acts?: readonly ActNo[];
+  /** The boss that alone gives it, by its fight. */
+  readonly of?: FightKey;
   /** What the game must have before it is offered. */
   readonly waits?: Waits;
 };
 
 const keepsake = (name: string, rarity: RelicDef["rarity"], text: string, ...rule: readonly string[]): NamedKeepsake => ({ name, rarity, data: { [FALL]: { rule, text } } });
-const boss = (act: ActNo, name: string, text: string, ...rule: readonly string[]): NamedKeepsake => ({ ...keepsake(name, "boss", text, ...rule), acts: [act] });
+const boss = (of: FightKey, name: string, text: string, ...rule: readonly string[]): NamedKeepsake => ({ ...keepsake(name, "boss", text, ...rule), of });
 /** Half of a pair that breaks the game, and the other half is on the first pages of Act 1: this one is not met before Act 2. */
 const fromActTwo = (k: NamedKeepsake): NamedKeepsake => ({ ...k, acts: [2, 3] });
 const waits = (what: Waits, k: NamedKeepsake): NamedKeepsake => ({ ...k, waits: what });
@@ -50,7 +53,7 @@ export const NAMED_KEEPSAKES: Readonly<Record<string, NamedKeepsake>> = {
   // ---- many small ones -------------------------------------------------------------------------------------------
 
   "bright-pebble": keepsake("Bright Pebble", "common", "Each fight starts with a fry on your floor.", "fight: fry(1)"),
-  "sea-glass": keepsake("Sea Glass", "uncommon", "When three or more followers strike together, nothing can block them.", "static mass_clear: 3"),
+  "sea-glass": keepsake("Sea Glass", "uncommon", "When two or more followers strike together, nothing can block them.", "static mass_clear: 2"),
   "mermaids-purse": keepsake("Mermaid's Purse", "uncommon", "Every third follower to join you in a fight has grown 2.", "static third_grown: 2"),
   "full-net": keepsake("Full Net", "uncommon", "The first time each turn a follower finds no room on your floor, draw a card.", "noroom once: draw(1)"),
   "lantern-shard": fromActTwo(keepsake("Lantern Shard", "rare", "Your biggest follower has Shoal. Shoal gives +2 for each other striker, not +1.", "static big_shoal: 1", "static shoal_each: 2")),
@@ -107,7 +110,7 @@ export const NAMED_KEEPSAKES: Readonly<Record<string, NamedKeepsake>> = {
   squirt: keepsake("Squirt", "uncommon", "When you ink, each foe takes 1 for each ink this fight.", "ink: hit(foes,inks)"),
   cuttlebone: keepsake("Cuttlebone", "uncommon", "When you ink, take the dearest trick in your spent pile back to your hand, but none you just inked.", "ink: regaintrick()"),
   "music-box": keepsake("Music Box", "uncommon", "Your first trick each turn costs 1 less.", "static trick_less: 1"),
-  "moon-snail-collar": keepsake("Moon Snail Collar", "uncommon", "When you play your fourth card in a turn, gain three mana of any colour.", "plays if n==4: mana(3)"),
+  "moon-snail-collar": keepsake("Moon Snail Collar", "uncommon", "When you play your third card in a turn, gain 2 mana of any colour.", "plays if n==3: mana(2)"),
   inkwell: fromActTwo(keepsake("Inkwell", "rare", "A source you ink with does what all three colours do.", "static ink_source_all: 1")),
   blot: keepsake("Blot", "rare", "On a turn you ink, no foe eats and no kin arrives.", "static blot: 1"),
 
@@ -125,11 +128,15 @@ export const NAMED_KEEPSAKES: Readonly<Record<string, NamedKeepsake>> = {
 
   // ---- the bosses' own -------------------------------------------------------------------------------------------
 
-  // `sails` and `dazzles_kin` are read by the bot alone, for the turns to come (mechanics/fall/value.ts).
-  "bill-chip": boss(1, "Bill Chip", "Your first strike each turn has Through, and +2 power for each turn of the fight so far.", "static firststriker: 2*turn"),
-  "torn-sail": boss(1, "Torn Sail", "The first of your follower cards to sink each turn comes back to your hand as your next turn starts, and costs nothing that turn.", "sinks yours: sail(it)", "static sails: 1"),
-  "scrap-of-glims-light": boss(2, "Scrap of Glim's Light", "Each turn, the first kin you Dazzle joins you. The first time you Dazzle the hunter, a fry joins.", "dazzled kin once: takeit(it)", "dazzled any if it is hunter once: fry(1)"),
-  "glims-rod": boss(2, "Glim's Rod", "As your turn starts, Dazzle the biggest kin, or the hunter if it is alone.", "starts: dazzle(big_kin)", "static dazzles_kin: 1"),
+  // `sails`, `dazzles_kin`, `guards_bite`, `coils` and `rejoins` are read by the bot alone, for the turns to come (mechanics/fall/value.ts).
+  "bill-chip": boss("boss-1", "Bill Chip", "Your first strike each turn has Through, and +2 power for each turn of the fight so far.", "static firststriker: 2*turn"),
+  "torn-sail": boss("boss-1", "Torn Sail", "The first of your follower cards to sink each turn comes back to your hand as your next turn starts, and costs nothing that turn.", "sinks yours: sail(it)", "static sails: 1"),
+  "silkys-tooth": boss("boss-1b", "Silky's Tooth", "If the hunter has lost health this turn, each of your guards bites it for 2.", "guards yours if hunterbled>0: hit(hunter,2)", "static guards_bite: 2"),
+  "white-glove": boss("boss-1b", "White Glove", "If you lost no health last turn, your followers join Quick.", "static clean_quick: 1"),
+  "scrap-of-glims-light": boss("boss-2", "Scrap of Glim's Light", "Each turn, the first kin you Dazzle joins you. The first time you Dazzle the hunter, a fry joins.", "dazzled kin once: takeit(it)", "dazzled any if it is hunter once: fry(1)"),
+  "glims-rod": boss("boss-2", "Glim's Rod", "As your turn starts, Dazzle the biggest kin, or the hunter if it is alone.", "starts: dazzle(big_kin)", "static dazzles_kin: 1"),
+  "rolled-up-arm": boss("boss-2b", "Rolled-Up Arm", "Your biggest follower to wait each turn strikes twice the next.", "ends: coil()", "static coils: 1"),
+  "yellow-bell": boss("boss-2b", "Yellow Bell", "The first of your followers to sink each turn does again what it did as it joined.", "sinks yours once: rejoins(it)", "static rejoins: 1"),
 };
 
 const here = (w: Waits | undefined): boolean => w === undefined || (w === "home" ? FALL_TUNING.collection : w !== "run" && STEPS_IN.includes(w));

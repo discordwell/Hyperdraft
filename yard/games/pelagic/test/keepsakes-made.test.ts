@@ -41,7 +41,7 @@ const TWO = ["nip", "scraps", "krill", "moray"];
 const KEEPSAKES: Readonly<Record<string, readonly Test[]>> = {
   "ships-bell": [[{ hand: ["plain", "big"] }, (w) => w.cast("plain").cast("big"), { paid: 2 - 1 + 5, also: (w) => expect([w.follower("plain").quick, w.follower("big").quick]).toEqual([true, false]) }]],
   "sailors-ledger": [[{}, (w) => { w.es.run.hp -= 20; const was = w.state.run.hp; w.end(); expect(w.state.run.hp).toBe(was + 10 - 4); w.end(); }, {}]],
-  "sea-glass": [[{ floor: ["wee", "wee", "wee"], kin: ["kin-isopod-1"] }, (w) => w.end(Array(3).fill(["wee", "s"]) as [string, string][]), { dealt: 3 }], [{ floor: ["wee", "wee"], kin: ["kin-isopod-1"] }, (w) => w.end(Array(2).fill(["wee", "s"]) as [string, string][]), { dealt: 1 }]],
+  "sea-glass": [[{ floor: ["wee", "wee"], kin: ["kin-isopod-1"] }, (w) => w.end(Array(2).fill(["wee", "s"]) as [string, string][]), { dealt: 2 }], [{ floor: ["wee"], kin: ["kin-isopod-1"] }, (w) => w.end([["wee", "s"]]), { dealt: 0 }]],
   "mermaids-purse": [[{ hand: ["wee", "plain", "big", "still"] }, (w) => w.cast("wee").cast("still").cast("plain").cast("big"), { floor: ["wee 1/1", "plain 2/2", "big 7/7"] }]],
   "full-net": [[{ floor: Array(6).fill("big") as string[], hand: ["wee", "wee"], deck: TWO }, (w) => w.cast("wee").cast("wee"), { hand: ["nip"] }]],
   "lantern-shard": [[{ floor: ["shoaler", "plain", "wee"] }, (w) => w.end([["shoaler", "s"], ["plain", "s"], ["wee", "s"]]), { dealt: 1 + 4 + 2 + 4 + 1 }]],
@@ -77,7 +77,7 @@ const KEEPSAKES: Readonly<Record<string, readonly Test[]>> = {
   squirt: [[{ hand: ["nip", "scraps"], kin: [S1], fight: { inks: 1 } }, (w) => w.ink("nip:g", "scraps:g"), { dealt: 2, kin: [] }]],
   cuttlebone: [[{ hand: ["nip"], spent: ["black-water", "big", "still"] }, (w) => w.ink("nip:h"), { hand: ["black-water"], spent: ["big", "nip", "still"] }]],
   "music-box": [[{ hand: ["nip", "scraps"] }, (w) => w.cast("nip", { at: "hunter" }).cast("scraps"), { paid: 1 }]],
-  "moon-snail-collar": [[{ hand: ["still", "still", "still", "still"] }, (w) => w.cast("still").cast("still").cast("still").cast("still"), { paid: -3 }]],
+  "moon-snail-collar": [[{ hand: ["still", "still", "still"] }, (w) => w.cast("still").cast("still").cast("still"), { paid: -2 }]],
   inkwell: [[{ hand: ["source-glow"] }, (w) => w.ink("source-glow"), { dealt: 1, floor: ["ghost 0/3"], also: marks("dazzled", { hunter: 1 }) }]],
   "pearl-shell": [[{ hand: ["source-glow"] }, (w) => w.cast("source-glow"), { food: 1 }]],
   "cracked-stone": [[{ hand: ["source-glow"], kin: [S1] }, (w) => w.cast("source-glow"), { dealt: 1, kin: [`${S1} 2/1`] }]],

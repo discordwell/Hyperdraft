@@ -41,10 +41,10 @@ const KEEPSAKES: Readonly<Record<string, readonly Held[]>> = {
   // ---- many small ones
   // Each fight starts with a fry on your floor.
   "bright-pebble": [[{ first: "dealt" }, nothing, { floor: ["fry 1/1"] }]],
-  // When three or more followers strike together, nothing can block them.
+  // When two or more followers strike together, nothing can block them.
   "sea-glass": [
-    [{ floor: ["rockfish", "rockfish", "rockfish"], kin: ["kin-isopod-1"] }, (w) => w.end([["rockfish", "s"], ["rockfish", "s"], ["rockfish", "s"]]), { dealt: 6 }],
-    [{ floor: ["rockfish", "rockfish"], kin: ["kin-isopod-1"] }, (w) => w.end([["rockfish", "s"], ["rockfish", "s"]]), { dealt: 2 }],
+    [{ floor: ["rockfish", "rockfish"], kin: ["kin-isopod-1"] }, (w) => w.end([["rockfish", "s"], ["rockfish", "s"]]), { dealt: 4 }],
+    [{ floor: ["rockfish", "rockfish"], kin: ["kin-isopod-1"] }, (w) => w.end([["rockfish", "s"]]), { dealt: 0 }],
   ],
   // Every third follower to join you in a fight has grown 2. (A Herring Ball brings two fry as it joins: here the third is itself, and they are the fourth and fifth.)
   "mermaids-purse": [
@@ -221,8 +221,8 @@ const KEEPSAKES: Readonly<Record<string, readonly Held[]>> = {
   ],
   // Your first trick each turn costs 1 less.
   "music-box": [[{ hand: ["nip", "nip"] }, (w) => w.cast("nip", { at: "hunter" }).cast("nip", { at: "hunter" }), { paid: 1 }]],
-  // When you play your fourth card in a turn, gain three mana of any colour. (The source gives its own as it is laid.)
-  "moon-snail-collar": [[{ hand: ["nip", "nip", "scraps", "source-glow"] }, (w) => { w.cast("nip", { at: "hunter" }).cast("nip", { at: "hunter" }).cast("scraps"); expect(w.paid).toBe(3); w.cast("source-glow"); }, { paid: 3 - 3 - 1 }]],
+  // When you play your third card in a turn, gain 2 mana of any colour. (The source gives its own as it is laid.)
+  "moon-snail-collar": [[{ hand: ["nip", "scraps", "source-glow"] }, (w) => { w.cast("nip", { at: "hunter" }).cast("scraps"); expect(w.paid).toBe(2); w.cast("source-glow"); }, { paid: 2 - 2 - 1 }]],
   // A source you ink with does what all three colours do.
   inkwell: [[{ hand: ["source-glow"], kin: ["kin-squid-1", "kin-isopod-3"] }, (w) => w.ink("source-glow"), { floor: ["ghost 0/3"], dealt: 1, also: (w) => expect(w.mark("kin-isopod-3", "dazzled")).toBe(1) }]],
   // On a turn you ink, the hunt neither eats nor Calls. (A Hagfish eats on turn 3.)
@@ -264,6 +264,16 @@ const KEEPSAKES: Readonly<Record<string, readonly Held[]>> = {
     [{ floor: ["rockfish", "goatfish"], deck: ["nip", "scraps", "nip"] }, (w) => w.end([["rockfish", "g>h"], ["goatfish", "g>h"]]).cast("rockfish"), { paid: 0, hand: ["nip", "scraps"] }],
     [{ floor: ["fry", "rockfish", "goatfish"], hand: ["let-go", "let-go", "let-go"], deck: ["nip", "scraps", "krill"] }, (w) => w.cast("let-go", { name: ["fry"] }).cast("let-go", { name: ["rockfish"] }).cast("let-go", { name: ["goatfish"] }).end().cast("rockfish"), { paid: 0, hand: ["nip", "scraps"] }],
   ],
+  // If the hunter has lost health this turn, each of your guards bites it for 2.
+  "silkys-tooth": [
+    [{ floor: ["rockfish", "grouper"] }, (w) => w.end([["rockfish", "s"], ["grouper", "g>h"]]), { dealt: 2 + 2 }],
+    [{ floor: ["grouper"] }, (w) => w.end([["grouper", "g>h"]]), { dealt: 0 }],
+  ],
+  // If you lost no health last turn, your followers join Quick.
+  "white-glove": [
+    [{ hand: ["grouper"] }, (w) => w.cast("grouper").end([["grouper", "s"]]), { dealt: 2 }],
+    [{ hand: ["grouper"], last: { bled: 3 } }, (w) => w.cast("grouper"), { also: (w) => expect(() => w.end([["grouper", "s"]])).toThrow() }],
+  ],
   // Each turn, the first kin you Dazzle joins you. The first time you Dazzle the hunter, a fry joins.
   "scrap-of-glims-light": [
     [{ hand: ["source-glow"], kin: ["kin-squid-1", "kin-isopod-1"] }, (w) => w.ink("source-glow"), { floor: ["fry 1/1", "kin-squid-1 2/2"], kin: ["kin-isopod-1 1/4"] }],
@@ -273,6 +283,13 @@ const KEEPSAKES: Readonly<Record<string, readonly Held[]>> = {
   "glims-rod": [
     [{ kin: ["kin-squid-1", "kin-isopod-1"] }, (w) => w.end(), { also: (w) => expect(["kin-squid-1", "kin-isopod-1", "hunter"].map((who) => w.mark(who, "dazzled"))).toEqual([0, 1, 0]) }],
     [{}, (w) => w.end(), { also: (w) => expect(w.mark("hunter", "dazzled")).toBe(1) }],
+  ],
+  // Your biggest follower to wait each turn strikes twice the next.
+  "rolled-up-arm": [[{ floor: ["grouper", "wreckfish"] }, (w) => w.end().end([["grouper", "s"], ["wreckfish", "s"]]), { dealt: 2 + 4 + 4 }]],
+  // The first of your followers to sink each turn does again what it did as it joined. (Let Go drops 3 for each; a Wreckfish 2 as it joins.)
+  "yellow-bell": [
+    [{ floor: ["wreckfish"] }, (w) => w.end().end([["wreckfish", "g>h"]]), { food: 3 + 2 }],
+    [{ floor: ["wreckfish", "wreckfish"], hand: ["let-go", "let-go"] }, (w) => w.cast("let-go", { name: ["wreckfish"] }).cast("let-go", { name: ["wreckfish"] }), { food: 3 + 2 + 3 }],
   ],
 };
 

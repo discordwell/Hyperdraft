@@ -333,12 +333,12 @@ A giant squid that is touched does not stay to fight. It empties its whole mantl
 - **Shell and Legs** (Giant Isopod, an old hunt that had no sentence). "Strike it, and nothing hurts it in your next turn." (Word O, `curls`.) A Vent, a trick and Sting do not curl it up, and do nothing to it either while it is curled. So she holds back until one turn can carry everything, and stands guard with everybody on the turn after.
 - **Long Legs** (an old hunt). "Nobody with less than 4 power can reach it." (Word P, `tall`, in place of a sentence about its Isopods; none come any more.) A sea spider's body hangs between eight legs ten times as long, and what is small swims under it. A floor of six small ones on turn 3 does nothing, so somebody has to eat first, and she picks who. The rest have a use, since four strikes come. A Vent, a trick and Sting reach it as ever.
 - **Frozen Squid** (an old hunt that had no sentence). "Whoever guards against it stays tapped in your next turn." (Word Q, `hooks`.) The hooks on a colossal squid's arms turn in their sockets and do not let go. A thick guard is what any other hunt wants there; here it pays with its next turn, and a thin one that sinks pays nothing.
-- **Hagfish** (an old hunt that had no sentence). "Its slime halves a striker's power until it eats." (Word R, `slimes`.) A shark that bites a hagfish lets go with its mouth full. So hers strike one turn and eat the next, not all of them on the same turn, and Gulp washes it off by itself. The slime is on the follower's own number, on guard too.
+- **Hagfish** (an old hunt that had no sentence). "Its slime halves your strikers' power until they eat." (Word R, `slimes`.) A shark that bites a hagfish lets go with its mouth full. So hers strike one turn and eat the next, not all of them on the same turn, and Gulp washes it off by itself. The slime is on the follower's own number, on guard too.
 - **The Carrier.** Its Sponge has no eyes, and nothing Dazzles it (`blind`, a kin's own). Glim's Rod used to put it off its one task on every turn.
-- **Four Ribbons.** The first arm is down on turn 1, though it does nothing yet, so two strike on turn 2, three on turn 3 and all four from turn 4. The hunt was over with two of them still rolled up.
-- **Eleven Arms.** It strikes harder by itself, 9 and 6 on turn 2, so that sending nobody is no answer either. An arm is 4 as it was.
-- **One Breath.** 240 health. The decks that win a run took 160 off it by turn 5, and the breath that the hunt is about was never counted out.
-- **The Rattails and the Lizardfish** keep their rules and their strikes, with more health.
+- **Four Ribbons.** The first arm is down on turn 1, though it does nothing yet, so two strike on turn 2, three on turn 3 and all four from turn 4, and it has 150 health. The hunt was over with two of them still rolled up.
+- **Eleven Arms.** It strikes harder by itself, 10 and 7 on turn 2 and 16 and 9 on turn 3, so that sending nobody is no answer either. An arm is 3 and not 4: at 4 a floor of small ones lost whatever it did.
+- **One Breath.** 240 health, and strikes a step harder. The decks that win a run took 160 off it by turn 5, and the breath that the hunt is about was never counted out.
+- **The Rattails and the Lizardfish** keep their rules, with more health, and the first strike of the Rattails is 1 harder on turns 2 to 4.
 
 What the crab's plate said when the Sponge was gone, what the Rattails had "Grown", and why a kin let her strikers by are mended with them.
 
