@@ -154,3 +154,16 @@ it('opens an eye on every shape that a launch may find, in place of the price of
   expect(on().querySelector('.dp-eye[data-open]')).not.toBeNull();
   expect(on().querySelector('.dp-look')).toBeNull();
 });
+
+// On 2026-12-23 a Coastal Raider held over the Surface showed the 2 of its card, and lay there with 4.
+it('a boat held over a depth has the power and the hull it will have there', async () => {
+  const id = dealt.you.hand[0], there = [{ power: 4, left: 3, loaded: true }, { power: 2, left: 1, loaded: true }, null, null, null];
+  const sea = { ...dealt, cards: { ...dealt.cards, [id]: { ...dealt.cards[id], name: 'Coastal Raider', kind: 'boat', art: 'coastal_raider', price: [2, 0], power: 2, hull: 3, top: 0, floor: 1, there } as Card } };
+  open(sea, [0, 1].map((depth) => ({ ...move('launch', id, 'Launch Coastal Raider', `depth_${depth}`), id: `launch:${id}:${depth}` })));
+  const card = await waitFor(() => { const el = document.querySelector<HTMLElement>(`.t-hand-card[data-thing="${id}"]`)!; expect(el.dataset.can).toBe('use'); return el; });
+  await act(async () => tap(card, 100, 700));
+  for (const depth of [0, 1]) {
+    await act(async () => tap(document.querySelector('.dp')!, 200, height(depth)));
+    expect([...document.querySelectorAll('.dp-ghost .dp-plate')].map((e) => e.textContent)).toEqual([there[depth]!.left, there[depth]!.power].map(String));
+  }
+});

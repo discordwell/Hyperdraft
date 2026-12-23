@@ -11,8 +11,9 @@ import { draft, type Picking } from './api';
 import { atHand, foil, goesTo, pan, still, useCovered, useStands } from './feel';
 import { Slices } from './piles';
 import type { PartProps } from './RunPage';
-import { Cards, fit, useCarried, useGlide, usePhone, useRoom, type Coming } from './touch';
-import { Window, countOf } from './Window';
+import { GoneOf, some } from './signs';
+import { Cards, asCard, fit, useCarried, useGlide, usePhone, useRoom, type Coming } from './touch';
+import { Window, coloursOf, countOf } from './Window';
 
 const LEAVE_MS = 380;
 const SEEN_MS = 1100; // what an AI took lies lifted out for so long before the pack goes on
@@ -156,17 +157,20 @@ function handOn(root: HTMLElement | null, toward: number | null, passing: 'left'
 
 type Seat = Picking['around'][number];
 /** The way the packs go, from this place on. */
-const Way = ({ to }: { to: 'left' | 'right' | 'up' | 'down' }) => <svg className="dr-way" data-to={to} viewBox="0 0 34 18" aria-hidden><path d="M2 2L9 9L2 16M12 2L19 9L12 16M22 2L29 9L22 16" fill="none" stroke="currentColor" strokeWidth="4.5" /></svg>;
+const Way = ({ to }: { to: 'left' | 'right' | 'up' | 'down' }) => <svg className="dr-way" data-to={to} viewBox="0 0 34 18" aria-hidden data-say="This way the packs go round. With each new pack they turn."><path d="M2 2L9 9L2 16M12 2L19 9L12 16M22 2L29 9L22 16" fill="none" stroke="currentColor" strokeWidth="4.5" /></svg>;
 
 /** Somebody at the table: what they have taken lies in front of them, their colours once those can be seen, and the pack they hold. */
 function Who({ one, run, sealed, flip }: { one: Seat; run: Picking; sealed: boolean; flip?: boolean }) {
+  const next = run.passing === 'left' ? 1 : 3, on = run.pack.length > run.take;
+  const theirs = sealed ? `${one.name}’s pack is still shut.` : `${one.name} holds a pack of ${some(run.pack.length, 'card')}.${!on ? '' : one.seat === next ? ` Your pack goes to ${one.name} next.` : one.seat === 4 - next ? ' It comes to you next.' : ''}`;
+  const mostly = coloursOf(one.colours);
   return (
-    <div className="dr-who" data-seat={one.seat}>
+    <div className="dr-who" data-seat={one.seat} data-say={`${one.name} has taken ${some(one.taken, 'card')}${mostly && `, most of them ${mostly}`}.`}>
       <span className="dr-bust"><Person name={one.name} flip={flip} /></span>
       <span className="dr-who-is"><b>{one.name}</b><span>{[...one.colours].map((c) => <Pip key={c} of={c} />)}</span>
-        <span className="dr-who-pile" aria-label={`${one.taken} cards taken`}>{Array.from({ length: Math.ceil(one.taken / 2) }, (_, i) => <i key={i} />)}</span>
+        <span className="dr-who-pile" aria-hidden>{Array.from({ length: Math.ceil(one.taken / 2) }, (_, i) => <i key={i} />)}</span>
       </span>
-      <span key={run.picks.made} className="dr-packet" data-packet={one.seat} aria-hidden>{sealed ? <Booster nth={run.round} /> : <><Back /><b>{run.pack.length}</b></>}</span>
+      <span key={run.picks.made} className="dr-packet" data-packet={one.seat} aria-hidden data-say={theirs}>{sealed ? <Booster nth={run.round} /> : <><Back /><b>{run.pack.length}</b></>}</span>
     </div>
   );
 }
@@ -295,7 +299,7 @@ function Pack({ run, taken, phone }: { run: Picking; taken: string[]; phone: boo
     <div ref={own} className="dr-pack" data-pack="" data-drop="pack" style={{ '--w': `${size.width}px`, '--across': size.across } as CSSProperties}>
       <div ref={leaf} className="dr-pack-cards" data-leaf="" onScroll={phone ? see : undefined}>
         {(phone ? left : run.pack).map((n) => (taken.includes(n) ? <span key={n} className="dr-hole" /> : (
-          <div key={n} className="dr-pack-card" data-pack-card="" data-card={n} data-glide={n} role="button" tabIndex={0} aria-label={`Take ${n}`}>
+          <div key={n} {...asCard(n, `Take ${n}`)} className="dr-pack-card" data-pack-card="" data-glide={n}>
             <MagicFace id={n} card={run.cards[n]} size="large" />
           </div>
         )))}
@@ -303,14 +307,14 @@ function Pack({ run, taken, phone }: { run: Picking; taken: string[]; phone: boo
       {phone && (
         <div className="dr-thumbs">
           {left.map((n, i) => (
-            <button key={n} type="button" aria-label={n} aria-current={i === at} onClick={() => leaf.current?.scrollTo({ left: i * (size.width + 10), behavior: 'smooth' })}>
+            <button key={n} {...asCard(n)} type="button" aria-current={i === at} onClick={() => leaf.current?.scrollTo({ left: i * (size.width + 10), behavior: 'smooth' })}>
               <MagicFace id={n} card={run.cards[n]} size="tiny" />
             </button>
           ))}
         </div>
       )}
       {run.gone.length > 0 && !phone && (
-        <div className="dr-went"><span>{run.guest ? 'Gone since last time' : 'Gone since you had it'}</span>{run.gone.map((n) => <div key={n} data-card={n} className="dr-went-card"><MagicFace id={n} card={run.cards[n]} size="tiny" /></div>)}</div>
+        <div className="dr-went"><GoneOf count={run.gone.length} watch={run.guest !== null} />{run.gone.map((n) => <div key={n} {...asCard(n)} className="dr-went-card"><MagicFace id={n} card={run.cards[n]} size="tiny" /></div>)}</div>
       )}
     </div>
   );
@@ -325,7 +329,7 @@ function Mine({ run, taken, phone, sealed, children }: { run: Picking; taken: st
   return (
     <div className="dr-mine" data-drop="mine" data-over={carried?.over === 'mine' ? '' : undefined}>
       <Slices names={names} cards={run.cards} fresh={taken} ghost={over} across={!phone} />
-      {plan && <p className="dr-plan"><Tag>{[...plan.colours].map((c) => <Pip key={c} of={c} />)} {plan.name}</Tag>{!phone && <span>{plan.line}</span>}</p>}
+      {plan && <p className="dr-plan" aria-label={plan.name} data-say={`What most of your cards would make together. ${plan.line}`}><Tag>{[...plan.colours].map((c) => <Pip key={c} of={c} />)} {plan.name}</Tag></p>}
       {phone && <div className="dr-heads">{run.around.map((one, k) => <Who key={one.seat} one={one} run={run} sealed={sealed} flip={k === 0} />)}<Way to={run.passing} /></div>}
       {children}
       {!phone && <><Way to={run.passing} /><Who one={near} run={run} sealed={sealed} /></>}
