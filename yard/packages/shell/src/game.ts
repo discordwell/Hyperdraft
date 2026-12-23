@@ -526,6 +526,22 @@ export type Delivered<E extends GameEvent> = {
    * move into an attack: a stage carries a figure to where its next blow lands, on the frame it lands.
    */
   readonly blows?: Readonly<Record<FigureId, readonly BlowAhead[]>>;
+  /** The card a play that starts here takes out of the hand, where the overlay flies it (stage/fx/fx.ts). */
+  readonly plays?: CardPlayed;
+};
+
+/** A card on its way out of the hand: to the figures its play acts on, and on to where it ends. */
+export type CardPlayed = {
+  readonly uid: number;
+  /** Who takes its first effect; empty where it acts on nobody, and then it goes to `by`, who plays it. */
+  readonly on: readonly FigureId[];
+  readonly by: FigureId | null;
+  /** When it is there, ms after the play's cue on the replay's clock; no effect of it lands sooner. */
+  readonly there: number;
+  /** When it goes on: as its first effect lands, or as the hand has it back. */
+  readonly leaves: number;
+  /** Where it ends, by the name a `card` beat gives it: a pile, or the hand; null for a card that lies in neither. */
+  readonly to: string | null;
 };
 
 /** A blow the replay has laid out: on whom, when it lands, its hit's window and the pause it holds (ms, the replay's clock). */
@@ -593,6 +609,11 @@ export type Replayer<G extends GameShape> = {
    * the last walk has ended.
    */
   setPlaced(placed: (() => boolean) | null): void;
+  /**
+   * How long a card played out of the hand flies to where it acts, in ms at Normal, 0 for one that does not fly; null for
+   * none. Its play's first effect waits for it, and a `card` beat of the game's own that takes it to a pile is this flight.
+   */
+  setPlays?(plays: ((uid: number) => number) | null): void;
   /** Folds that did not end on the expected view, newest last. */
   readonly errors: readonly string[];
 };
@@ -1645,8 +1666,9 @@ export type GameClient<G extends GameShape> = {
   /**
    * How the cards of the hand move where the page only says where they stand (ui/hand/moves.ts; ui/hand/way.ts `HAND_MOVES`): those that
    * stay glide to their new places (`glide`), the one shown large grows out of its place and goes back into it (`grows`,
-   * `back`), all in ms at Normal, and the cards beside it make way, at most by `way` of their own width. 0 for none of
-   * it. Absent: the shell's. `false`: each stands where the page puts it at once.
+   * `back`), all in ms at Normal, and the cards beside it make way, at most by `way` of their own width. A card played
+   * goes to where it acts in `plays`, and on to its pile. 0 for none of it. Absent: the shell's. `false`: each stands where
+   * the page puts it at once, and a card played flies only by a `card` beat of the game's.
    */
   readonly handMoves?: false | Partial<HandMoves>;
   /**

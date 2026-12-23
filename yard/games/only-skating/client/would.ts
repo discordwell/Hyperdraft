@@ -26,7 +26,8 @@ type Maybe<T> = T | typeof UNSURE;
 /** What one end of the turn comes to, as its button says it. */
 export type EndNumbers = {
   readonly deals: N | null;
-  /** The foe it is landed on: what it leaves him at, the health he gets back up with, and whether it puts him down for good. */
+  /** The foe it is landed on, what it leaves him at, the health he gets back up with, and whether it puts him down for good. */
+  readonly foe: number | null;
   readonly leaves: N;
   readonly up: N | null;
   readonly down: Maybe<boolean>;
@@ -46,6 +47,8 @@ export type Numbers = {
   readonly draw: N;
   readonly line: { readonly points: N; readonly times: N; readonly plain: N; readonly bar: Readonly<Record<Kind, N>>; readonly missing: Readonly<Record<Kind, N>>; readonly grip: N; readonly closing: N; readonly held: N; readonly sand: N; readonly counter: string | null };
   readonly spot: { readonly state: string; readonly does: Maybe<boolean>; readonly asks: readonly Maybe<boolean>[]; readonly note: string | null } | null;
+  /** Those who stand against her, by uid: the health each has, and whether a landing on him puts him down for good. */
+  readonly foes: Readonly<Record<string, Maybe<{ readonly hp: N; readonly goesDown: Maybe<boolean> }>>>;
   /** Each end of the turn open then, by its key. */
   readonly ends: Readonly<Record<string, Maybe<EndNumbers>>>;
 };
@@ -59,13 +62,14 @@ export function numbersOf(o: SkateObs): Numbers | null {
   const hp = new Map(o.screen.enemies.map((e) => [e.uid as number, e.hp]));
   const ends = (o.turn?.ends ?? []).map((e): [string, EndNumbers] => {
     const on = e.took.find((t) => t.uid === e.foe);
-    return [e.key, { deals: e.deals, leaves: e.foe === null ? 0 : leavesAt(e, hp.get(e.foe) ?? 0), up: upAt(e), down: on?.falls === true && (on.up === undefined || on.twice === true), also: alsoFall(e).length, wins: e.wins, goesOn: e.goesOn === true, letsGo: e.letsGo, trick: e.trick !== undefined, after: e.after }];
+    return [e.key, { deals: e.deals, foe: e.foe, leaves: e.foe === null ? 0 : leavesAt(e, hp.get(e.foe) ?? 0), up: upAt(e), down: on?.falls === true && (on.up === undefined || on.twice === true), also: alsoFall(e).length, wins: e.wins, goesOn: e.goesOn === true, letsGo: e.letsGo, trick: e.trick !== undefined, after: e.after }];
   });
   return {
     energy: o.screen.energy,
     draw: o.screen.unseenCount,
     line: { ...sumOf(v), bar: { ...v.bar }, missing: { ...v.missing }, grip: v.grip, closing: v.closing.next, held: v.held, sand: v.marks.sand, counter: v.counter },
     spot: trick === null ? null : { state: trick.state, does: wouldDo(o.turn), asks: trick.asks.map((a) => a.has), note: trick.note },
+    foes: Object.fromEntries(o.screen.enemies.map((e) => [e.uid, { hp: e.hp, goesDown: ends.some(([, x]) => x.foe === (e.uid as number) && x.down === true) }])),
     ends: Object.fromEntries(ends),
   };
 }
@@ -88,15 +92,20 @@ const WAYS = 12;
 
 /**
  * A card's play looked ahead, one copy at a time, each `yield` a place to stop for the page: what the fight's numbers are
- * after it, or null where it leaves no fight to number.
+ * after it, or null where she does not live through it.
  */
 export function* playing(state: GameState, key: string): Generator<undefined, Numbers | null> {
   const g = gameForRun(game, state.run);
   const play = legalAction(g, state, key);
   if (play === null || play.action.t !== "play") return null;
   let all: Numbers | null = null;
+  /** The fight won with it: none of them stands, and nothing is left to count. */
+  const won = (s: GameState): Numbers | null => {
+    const now = s.run.hp > 0 ? numbersOf(engine.observe(state)) : null;
+    return now === null ? null : { ...now, foes: {} };
+  };
   const meet = (s: GameState): boolean => {
-    const n = numbersOf(engine.observe(s));
+    const n = numbersOf(engine.observe(s)) ?? won(s);
     all = n === null ? null : all === null ? n : (common(all as Json, n as Json) as Numbers);
     return n !== null;
   };
@@ -238,6 +247,17 @@ export function useWould(m: Model, uid: number | null, over: string | null): Wou
   return now === null ? null : { now, then: then! };
 }
 
+/**
+ * Whether the card changes that he goes down: true where it puts him down itself or a landing on him then does, false where
+ * a landing on him no longer does, null where it is as it was or cannot be known.
+ */
+export function fallsWith(w: Would | null, uid: number): boolean | null {
+  const [now, then] = [w?.now.foes[uid], w?.then.foes[uid]];
+  if (w === null || now === undefined || now === UNSURE || then === UNSURE) return null;
+  if (then === undefined) return true;
+  return then.goesDown === now.goesDown || then.goesDown === UNSURE ? null : then.goesDown;
+}
+
 /** The end of this key with the card played: undefined where nothing is looked at, null where the card takes it away. */
 export function endThen(w: Would | null, key: string): { readonly now: EndNumbers; readonly then: EndNumbers | null } | undefined {
   const now = w?.now.ends[key];
@@ -245,4 +265,4 @@ export function endThen(w: Would | null, key: string): { readonly now: EndNumber
   const then = w.then.ends[key];
   return { now, then: then === undefined ? null : then === UNSURE ? NOTHING_SURE : then };
 }
-const NOTHING_SURE: EndNumbers = { deals: UNSURE, leaves: UNSURE, up: null, down: false, also: 0, wins: false, goesOn: false, letsGo: 0, trick: false, after: UNSURE };
+const NOTHING_SURE: EndNumbers = { deals: UNSURE, foe: null, leaves: UNSURE, up: null, down: false, also: 0, wins: false, goesOn: false, letsGo: 0, trick: false, after: UNSURE };

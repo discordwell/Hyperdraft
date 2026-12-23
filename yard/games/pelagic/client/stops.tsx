@@ -17,6 +17,7 @@ import { mechCardHead, mechCardText, relicsOffered, tierMark } from "../../../pa
 import type { ActionKey, DesignBox, Legal, Rect, Send, Size, ViewProps } from "../../../packages/shell/src/game.ts";
 import { useForm } from "../../../packages/shell/src/app/box.ts";
 import { useStore } from "../../../packages/shell/src/app/context.tsx";
+import { levelOf } from "../../../packages/shell/src/stage/level.ts";
 import { PHONE, pressRoom } from "../../../packages/shell/src/theme/css.ts";
 import { Art } from "../../../packages/shell/src/ui/Art.tsx";
 import { ActionButton } from "../../../packages/shell/src/ui/Button.tsx";
@@ -31,11 +32,12 @@ import { terms } from "../wiki/terms.ts";
 import { FALL } from "../mechanics/types.ts";
 import { frame } from "../skin/unknowns/frame.ts";
 import { RunBar, barHeight } from "./bar.tsx";
-import { faceOf, upgradesOf } from "./cards.tsx";
+import { betterThan, faceOf, upgradesOf } from "./cards.tsx";
 import { StaysHome } from "./deck.tsx";
 import { DRESS } from "./dress.tsx";
 import { Lying } from "./lying.tsx";
 import { Pass } from "./pass.tsx";
+import { Place } from "./place.tsx";
 import { SaidLine } from "./said.tsx";
 import type { GlyphName, Model, PgFace, PgObs, Shape } from "./shape.tsx";
 import { ART, THING, pageObs, placeOf } from "./shape.tsx";
@@ -168,13 +170,13 @@ export const at = (r: Rect) => ({ position: "absolute", left: r.x, top: r.y, wid
  * The act's own water behind a page between fights (the lead, 2026-12-22: at 1728 by 934 these pages were a small island
  * on a flat ground): the place she has just fought in, dim, with no one in it. The picture is the stage's own flat one.
  */
-function Water(props: { readonly o: Observation | null; readonly box: DesignBox; readonly top: number; readonly behind: Behind | undefined }) {
+function Water(props: { readonly m: Model; readonly o: Observation | null; readonly box: DesignBox; readonly top: number; readonly behind: Behind | undefined }) {
   if (props.o === null) return null;
   const w = props.box.size.w;
   const h = props.box.size.h - props.top;
   return (
     <div aria-hidden="true" data-region="water-behind" style={{ position: "absolute", left: 0, top: props.top, width: w, height: h, overflow: "hidden", pointerEvents: "none", opacity: props.behind?.lit === true ? 1 : 0.28 }}>
-      <Art artKey={props.behind?.art ?? placeOf(props.o)} w={w} h={h} fit="cover" />
+      <Place art={props.behind?.art ?? placeOf(props.o)} w={w} h={h} still={props.behind?.lit !== true || levelOf(props.m.shell.settings.motion) === "off"} />
     </div>
   );
 }
@@ -196,7 +198,7 @@ export function StopPage(props: { readonly m: Model; readonly box: DesignBox; re
   const met = props.met;
   return (
     <>
-      <Water o={o} box={props.box} top={barHeight(props.box, o)} behind={props.behind} />
+      <Water m={props.m} o={o} box={props.box} top={barHeight(props.box, o)} behind={props.behind} />
       {met !== undefined && (
         <div aria-hidden="true" data-region="met" style={{ ...at(met.picture), overflow: "hidden" }}>
           <Art artKey={met.art} w={met.picture.w} h={met.picture.h} style={{ objectPosition: "left center" }} />
@@ -292,6 +294,9 @@ export function gangKeys(o: PgObs | null): ReadonlySet<string> {
 
 /** The legal keys a page draws no control of its own for, and the gang's page does not either: each gets one in the foot. */
 export function othersOf(m: Model, drawn: ReadonlySet<string>): readonly ActionKey[] {
+  // Regression (2026-12-23): a page that goes stood for its whole turn with the next page's ways in its foot, "Go to the
+  // fight on the left" beside "Put Rockfish in the deck": it is drawn as its step found it, and what is legal is the next's.
+  if (pageObs(m) !== m.obs) return [];
   const gang = gangKeys(pageObs(m));
   return m.legal.map((l) => l.key).filter((k) => !drawn.has(k) && !gang.has(k));
 }
@@ -333,18 +338,25 @@ export function MoveOn(props: { readonly k: ActionKey; readonly word: string; re
 // ---- cards offered ----------------------------------------------------------------------------------------------------------
 
 /** A card offered on a page: its face, the key that takes it (null: it cannot be taken now), and anything under it. */
-export type Offer = { readonly face: CardFaceView; readonly uid: number; readonly key: ActionKey | null; readonly tip: { readonly title: string; readonly line: string } | null; readonly under?: ReactNode };
+export type Offer = { readonly face: CardFaceView; readonly uid: number; readonly key: ActionKey | null; readonly tip: { readonly title: string; readonly line: string } | null; readonly under?: ReactNode; /** It has been taken, and its place stands empty. */ readonly gone?: boolean; /** She has not the catch for it. */ readonly short?: boolean };
 
 /**
  * Cards offered, each the button that takes it, in rows that wrap: drawn as the hand draws them, with its wiki page on
  * the button that carries its words (`useTip`'s `page`) and what it does when pointed at or held.
  */
+const OFFERED = `
+[data-offered] .card { transition: translate 140ms cubic-bezier(.2,.9,.3,1.4), box-shadow 140ms ease-out; }
+[data-offered] > button:enabled:is(:hover, :focus-visible) .card { translate: 0 -7px; box-shadow: 0 12px 22px -8px var(--ink); }
+[data-offered] > button:enabled:is(:hover, :focus-visible) { outline: none; box-shadow: none; }
+[data-offered] > button:enabled:is(:hover, :focus-visible) .card { outline: 3px solid var(--focus); outline-offset: 1px; }
+[data-price] { transition: transform 140ms cubic-bezier(.2,.9,.3,1.4), color 140ms ease-out; }
+:is([data-offered], [data-tile]):has(button:enabled:is(:hover, :focus-visible)) [data-price] { transform: scale(1.22); color: var(--game-glow); }
+`;
 export function Offered(props: { readonly cards: readonly Offer[]; readonly zone: string; readonly size: Size; readonly gap: number }) {
   return (
     <div className="row" data-zone={props.zone} data-glide="" style={{ justifyContent: "center", alignItems: "flex-start", gap: props.gap, flexWrap: "wrap", width: "100%" }}>
-      {props.cards.map((c) => (
-        <OfferedCard key={c.uid} c={c} zone={props.zone} size={props.size} />
-      ))}
+      <style>{OFFERED}</style>
+      {props.cards.map((c) => (c.gone === true ? <span key={c.uid} aria-hidden="true" data-empty="" style={{ width: props.size.w, height: props.size.h, flex: "none" }} /> : <OfferedCard key={c.uid} c={c} zone={props.zone} size={props.size} />))}
     </div>
   );
 }
@@ -356,7 +368,7 @@ function OfferedCard(props: { readonly c: Offer; readonly zone: string; readonly
   // 2026-12-20: a tap on Pumice for sale opened "Vent"); its words are read whole on its face.
   const tips = useForm() !== "phone";
   return (
-    <span className="col" style={{ alignItems: "center", gap: 4 }}>
+    <span className="col" data-offered="" {...(c.short === true ? { "data-short": "" } : {})} style={{ alignItems: "center", gap: 4 }}>
       <ActionButton actionKey={c.key} tip={c.tip === null ? undefined : tip} style={{ padding: 0, border: "none", background: "transparent", minHeight: 0, minWidth: 0, textTransform: "none" }}>
         {/* No kind word: the head says the kind (cards.tsx); a word on the face too was the template's double. */}
         <Card face={faceOf(c.face, c.uid)} w={props.size.w} h={props.size.h} zone={props.zone} tips={tips} kindWord={false} />
@@ -611,7 +623,7 @@ function PracticePair(props: { readonly was: CardView; readonly up: PgFace; read
   const tips = useForm() !== "phone";
   return (
     <span style={{ display: "inline-flex" }}>
-      <ActionButton actionKey={props.k} tip={tip} style={{ display: "inline-flex", alignItems: "center", gap: 4, padding: 4, minHeight: 0, textTransform: "none" }}>
+      <ActionButton actionKey={props.k} tip={tip} attrs={{ "data-pair": String(props.was.uid) }} style={{ display: "inline-flex", alignItems: "center", gap: 4, padding: 4, minHeight: 0, textTransform: "none" }}>
         <Card face={faceOf(props.was, props.was.uid)} w={props.size.w} h={props.size.h} zone="unknown" tips={tips} kindWord={false} />
         <span className="col" style={{ alignItems: "center", gap: 2, flex: "none" }}>
           <span aria-hidden="true" className="display">
@@ -620,7 +632,7 @@ function PracticePair(props: { readonly was: CardView; readonly up: PgFace; read
           {props.like > 1 && <span style={{ fontSize: "var(--fs-sm)", whiteSpace: "nowrap" }}>{STOP_WORDS.like(props.like)}</span>}
         </span>
         <StaysHome uid={props.was.uid} />
-        <Card face={props.up} w={props.size.w} h={props.size.h} tips={tips} kindWord={false} />
+        <Card face={betterThan(props.up, props.was)} w={props.size.w} h={props.size.h} tips={tips} kindWord={false} />
       </ActionButton>
     </span>
   );
