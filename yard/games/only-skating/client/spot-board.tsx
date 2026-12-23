@@ -294,7 +294,7 @@ export function SpotMoves(props: { readonly trick: SpotTrickView; readonly turn:
 const LOOSE = "pram";
 
 /** Where a new best is cut on the Stairs of Old: on the low wall, after her name (skin/spots/old-stairs.ts `hers`), as shares of the stage. */
-const BY_HER_NAME: Share = { x: 0.288, y: 0.676 };
+const BY_HER_NAME: Share = { x: 0.267, y: 0.671 };
 
 /** The number of a new best, cut into the stone beside her name as the chisel goes over it. */
 function NewNumber(props: { readonly paid: Paid; readonly stage: Rect }) {
@@ -303,7 +303,7 @@ function NewNumber(props: { readonly paid: Paid; readonly stage: Rect }) {
   const ms = useSince(paid);
   const cut = still ? 1 : clamp01((ms ?? 0) / (HOLD.trick * 0.8));
   return (
-    <span aria-hidden="true" data-new-best={paid.n} className="display" style={{ position: "absolute", left: stage.x + BY_HER_NAME.x * stage.w, top: stage.y + BY_HER_NAME.y * stage.h, transform: "translateY(-50%)", clipPath: `inset(-10% ${Math.round((1 - cut) * 100)}% -10% -5%)`, fontSize: Math.round(stage.h * 0.055), lineHeight: 1, color: "var(--on-paper)", textShadow: "1px 2px 0 var(--paper)", pointerEvents: "none", zIndex: "var(--z-live)" }}>
+    <span aria-hidden="true" data-new-best={paid.n} className="display" style={{ position: "absolute", left: stage.x + BY_HER_NAME.x * stage.w, top: stage.y + BY_HER_NAME.y * stage.h, transform: "translateY(-50%)", clipPath: `inset(-10% ${Math.round((1 - cut) * 100)}% -10% -5%)`, fontSize: Math.round(stage.h * 0.045), lineHeight: 1, color: "var(--on-paper)", textShadow: "1px 2px 0 var(--paper)", pointerEvents: "none", zIndex: "var(--z-live)" }}>
       {figure(paid.n)}
     </span>
   );

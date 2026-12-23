@@ -172,16 +172,16 @@ Built on 2026-12-23 in `mechanics/line/spots-bosses.ts`, where all his numbers a
 - **On the stage, before a card:** the Deep End, white from the coping to the drain without a line on it, two Attendants
   with their cloths, and the lord at the far side with his lens. The number on the floor is 0. Two sand carts stand full.
 - **The rule:** each trick she does leaves a black mark on the plaster, and it stays. As her turn ends each Attendant
-  still standing rubs two of them out. Then every mark left costs him 80, and her 1. No Block helps.
+  still standing rubs one of them out. Then every mark left costs him 80, and her 1. No Block helps.
 - **He won't set foot on a clean floor,** in case the first mark on it is his. She can't land on him until there are four.
   The marks reach him wherever he stands.
 - **He has it filled in.** When he falls, to a landing of any size or to the marks, those marks cost her what they cost,
   the sand comes down over them, and at her next turn he gets up beside a clean floor. There are two loads, so there are
-  three floors: 1,700 health, then 2,400, then 3,400. A mark costs her 1 on the first, 2 on the second and 3 on the
+  three floors: 600 health, then 900, then 1,300. A mark costs her 1 on the first, 2 on the second and 3 on the
   last, and the sentence on the board says which. When he falls on the last it is over, and those marks cost nothing.
 - **What she sees as she plays:** a mark at each trick, the number on the floor going up by 1, and under it how many more
   he waits for, then how many the cloths will rub out. Land and Ride say what the marks will take from both of them.
-- **What he does himself:** he calls his Attendants back up to two and hits for 10, then comes for her with 14, turn about.
+- **What he does himself:** he calls an Attendant back, up to two of them, and hits for 10, then comes for her with 14, turn about.
 - **Why:** he took this place out of the world so that nobody would leave a mark on it. He can't look at one.
 - **It asks a small deck** whether to fell the Attendants. While they rub she is safe and he is slow to go; without them
   it is quick, and it hurts both.
@@ -191,16 +191,9 @@ Built on 2026-12-23 in `mechanics/line/spots-bosses.ts`, where all his numbers a
 - **No turn-1 kill.** Turn 3 is the soonest.
 - **On Regular:** 65 in 100 of his health, a mark costs him 52, three marks bring him out, and one costs her 1, 1 and 2.
 
-| Counted | Floors | A mark costs her | Turns | Health | Runs it ended |
-|---|---|---|---|---|---|
-| a plain hand from the careful one's doors | 1,700, 2,400, 3,400 | 1, 2, 3 | 4.7 | 31 | 5 of 24 |
-| the same from the blind one's | the same | 1, 2, 3 | 5.4 | 37 | 6 of 24 |
-| careful's | the same | 1, 3, 5 | 4.9 | 38 | 6 of 24 |
-| blind's | the same | 1, 3, 5 | 5.3 | 38 | 7 of 24 |
-
-The plain hand plays the best-looking card each time and looks no further, so it pays more than a person would.
-- **Tried first:** three floors of the same health, the lord in reach from the start, a mark at 1 all through. At 2,400
-  each it was 6 to 7 turns for a middling deck, and shorter equal floors asked nothing new on the second and the third.
+  each cloth: 6 to 7 turns. Then 1,700, 2,400 and 3,400 with both Attendants back at every call and 20 for his own blow:
+  7 to 10 turns, and half of the runs ended there. With every blow at once that was 64 in a turn, which is a whole run's
+  health; now it is 58 at the most beside the marks, and it is said a turn ahead.
 - **To make it harder or easier:** `LORD.her`, what a mark costs her on each floor. It is what he asks of every deck.
   `LORD.wants` is how many she must make before she can land on him, and is felt most by a deck that needs few.
   `LORD.floor` only makes him longer, and asks a very strong deck little.
