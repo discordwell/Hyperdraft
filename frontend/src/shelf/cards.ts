@@ -43,7 +43,7 @@ const GAMES: readonly CardGame[] = [
     news: { said: 'Many points at once are counted cat by cat', at: '2026-12-23T19:10:01Z' } },
   { id: 'depths', name: 'Depths', line: 'You’ve got a fleet of submarines. You can’t shoot what you can’t see, and shooting gives you away.',
     faces: ['card/depths/submarine_fleet/pack_leader_u_99.png', 'card/depths/submarine_fleet/light_carrier_shoho.png'],
-    news: { said: 'Your orders go aboard the boat they are for', at: '2026-12-23T19:18:02Z' } },
+    news: { said: 'Mines hang on chains, and tear loose to strike', at: '2026-12-23T19:33:56Z' } },
   { id: 'scp', name: 'SCP: Subvert', line: 'You guard the monsters, or you’re the one breaking in to steal them. Some of the cells are traps.',
     faces: ['scp/kbo/kbo-hero-warden-vela-cross.png', 'scp/eth/eth-hero-sister-redline.png'],
     news: { said: 'Guards see the thieves look behind their curtains', at: '2026-12-23T19:08:34Z' } },
