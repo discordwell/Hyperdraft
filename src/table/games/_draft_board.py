@@ -15,7 +15,8 @@ STEP = {"mulligan": "mulligan", "untap": "upkeep", "draw": "draw", "main1": "mai
         "attack": "attackers", "attacked": "attackers", "blocks": "blockers", "blocked": "blockers", "damage": "damage",
         "end of combat": "end_combat", "main2": "main2", "to end": "end", "end": "end", "cleanup": "cleanup"}
 FIGHTING = ("attacked", "blocks", "blocked", "damage", "end of combat")
-SIGNED = frozenset({"must attack", "stays tapped", "evoked"})     # marks of a creature that its board shows as words
+MARKS = frozenset({"must attack", "stays tapped", "evoked"})
+BEGINS = ("They begin. You draw a card on your first turn.", "You begin, and draw no card on that turn.")
 HIDDEN = {"too big for power 2": "can't be blocked by power 2 or less", "unblockable": "can't be blocked", "cannot block": "can't block"}
 ENDINGS = 24        # as many ways an open choice can go are played out for a preview of a fight
 
@@ -73,6 +74,11 @@ def side(game: DraftGame, s: int, me: int, show: Any) -> dict[str, Any]:
     }
 
 
+def _passing(g: D.Game, o: D.Obj) -> set[str]:
+    """What is on a creature for a while and stands on no card: it will be saved once, it is only borrowed."""
+    return ({"regenerate"} if o.regen else set()) | ({"goes back"} if any(i == o.id != until for i, _, until in g.steal) else set())
+
+
 def card(g: D.Game, o: D.Obj, me: int, here: list[tuple]) -> dict[str, Any]:
     """One card as it is now. What is none or no is left out."""
     c = o.card
@@ -96,7 +102,7 @@ def card(g: D.Game, o: D.Obj, me: int, here: list[tuple]) -> dict[str, Any]:
             out["modes"] = [way_words(c, w) for w in found]
     if v is not None:
         out.update(power=v.p, toughness=v.t, base=[c.p, c.t] if c.creature else [v.p, v.t], sick=D.sick(g, o),
-                   keywords=sorted(HIDDEN.get(k, k) for k in v.kw | (o.marks & SIGNED) | ({"regenerate"} if o.regen else set())))
+                   keywords=sorted(HIDDEN.get(k, k) for k in v.kw | (o.marks & MARKS) | _passing(g, o)))
     elif c.creature or "Vehicle" in c.subs:
         out.update(power=c.p, toughness=c.t, base=[c.p, c.t], keywords=sorted(HIDDEN.get(k, k) for k in c.kw))
     if o.zone == "bf":
@@ -138,7 +144,8 @@ def ask(game: DraftGame, me: int, show: Any) -> Optional[dict[str, Any]]:
                         "card": show(on) if on in g.obj else None})
     source = a.source if a.source in g.obj and visible(g, a.source, me) else None
     waits = D.being_aimed(g, a.seat) if a.window == "trigger" else None        # its targets are asked for one after another
-    return {"kind": "divide" if a.window == "order" else kind, "prompt": a.prompt, "source": show(source) if source else None,
+    prompt = a.prompt if a.kind != "mulligan" else BEGINS[g.active == me]
+    return {"kind": "divide" if a.window == "order" else kind, "prompt": prompt, "source": show(source) if source else None,
             "options": options, "picked": [t for t in waits.tg if t is not None] if waits else [], "least": int(None not in a.options),
             "most": len(waits.specs) if waits else 1}
 

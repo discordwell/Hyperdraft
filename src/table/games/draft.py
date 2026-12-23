@@ -139,7 +139,7 @@ class DraftTable(TableGame):
 
     def foresee(self, game: DraftGame, action: Action, seat: str) -> tuple[Result, bool]:
         """The move, and what it sets going if the other side lets it all happen: not sure where that side has a card
-        and mana, or something on the table, to answer with."""
+        and mana, or something on the table, to answer with, nor of "up to two" before the second is chosen."""
         g, asked = game.g, []
 
         def hear(kind: str, _source: Optional[str], facts: dict[str, Any]) -> None:
@@ -151,7 +151,7 @@ class DraftTable(TableGame):
             result = self.hand.apply(game, action)
         finally:
             g.witness = None
-        return result, not asked
+        return result, not asked and _no_more(game, SEAT_INDEX[seat]) is None
 
     def heard(self, game: DraftGame, action: Action) -> str:
         return _said(game, action, 1 - game.g.ask.seat)
