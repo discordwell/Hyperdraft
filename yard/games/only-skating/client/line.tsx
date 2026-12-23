@@ -237,6 +237,8 @@ type NextLine = Pick<LineView, "next" | "nextThen" | "nextHits" | "nextSwing" | 
 const lotNames = (lot: Lot): string => lot.map((x) => (x.n === 1 ? x.name : `${x.name} ×${x.n}`)).join(", ");
 /** What she has to meet first: what they do as they step in, where they do something. */
 const meetsFirst = (l: NextLine): number => (l.nextSwing > 0 ? l.nextSwing : l.nextDoes !== null ? 0 : (l.nextHits ?? 0));
+/** The number beside what they do as they step in, for all of them together: 6 coin each is 12 for two. None where the deed has no number. */
+const doesMuch = ({ next, nextDoes: d }: NextLine): number => (d === null || !COUNTED_DEEDS.has(d.does) ? 0 : d.n * (EACH_DEEDS.has(d.does) ? heads([next]) : 1));
 const thenWords = (l: NextLine): string => `Then ${l.nextThen.length === 1 ? lotNames(l.nextThen[0]!) : `${l.nextThen.length} more lots`}`;
 
 /**
@@ -246,8 +248,8 @@ const thenWords = (l: NextLine): string => `Then ${l.nextThen.length === 1 ? lot
  */
 export function nextShort(l: NextLine, room: number, low: boolean): boolean {
   const NEXT = { sides: 16, letter: 6.1, then: 7.1, mark: 30, digit: 8.5 } as const;
-  const hits = meetsFirst(l);
-  const row = NEXT.sides + `Next in: ${lotNames(l.next)}`.length * NEXT.letter + (hits > 0 ? NEXT.mark + `${l.nextNoHit ? "−" : ""}${hits}`.length * NEXT.digit : 0) + (l.nextDoes === null ? 0 : NEXT.mark + `${l.nextDoes.n}`.length * NEXT.digit);
+  const hits = meetsFirst(l), much = doesMuch(l);
+  const row = NEXT.sides + `Next in: ${lotNames(l.next)}`.length * NEXT.letter + (hits > 0 ? NEXT.mark + `${l.nextNoHit ? "−" : ""}${hits}`.length * NEXT.digit : 0) + (l.nextDoes === null ? 0 : NEXT.mark + (much > 0 ? `${much}`.length : 0) * NEXT.digit);
   const under = l.nextThen.length === 0 ? 0 : NEXT.sides + thenWords(l).length * NEXT.then;
   return Math.max(row, under) > room || (low && under > 0);
 }
@@ -267,7 +269,7 @@ export function NextIn(props: { readonly line: NextLine; readonly style: CSSProp
   if (next.length === 0) return null;
   const first = meetsFirst(props.line);
   const size = props.short === true ? 16 : 22;
-  const much = nextDoes === null || !COUNTED_DEEDS.has(nextDoes.does) ? 0 : nextDoes.n * (EACH_DEEDS.has(nextDoes.does) ? next.reduce((n, x) => n + x.n, 0) : 1);
+  const much = doesMuch(props.line);
   return (
     <span {...tip} {...attrs} data-next-in="" className="display" style={{ position: "absolute", padding: "4px 8px", background: "var(--ink)", color: "var(--paper)", fontSize: "var(--fs-sm)", lineHeight: 1.1, whiteSpace: "nowrap", zIndex: "var(--z-live)", ...props.style }}>
       Next in: {props.short === true ? `${heads([next])}${nextThen.length === 0 ? "" : `+${heads(nextThen)}`}` : who}

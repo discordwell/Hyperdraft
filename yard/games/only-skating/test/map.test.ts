@@ -19,7 +19,7 @@ import { game as scaffold } from "../../../harness/scaffold/content/index.ts";
 import { plan } from "../bible/plan.ts";
 import { page, story } from "../bible/story.ts";
 import { caseDefOf, firstsOf } from "../content/act1.ts";
-import { FIGHTS, FIGHT_KEYS, NEWCOMER, fight } from "../content/keys.ts";
+import { FIGHTS, FIGHT_KEYS, FIRST_OFFER_SCENE, NEWCOMER, fight } from "../content/keys.ts";
 import { act4 } from "../content/park.ts";
 import { AGAIN, FIRSTS, FOLLOWS, HARD, MAP, OWN_ROWS, PEOPLE, PLAIN, SCENES, STASH, STORY_ROWS, WEIGHTS, rowOfDay } from "../content/map.ts";
 import { game as pack } from "../content/index.ts";
@@ -321,9 +321,8 @@ describe("the fights each kind deals (story 7)", () => {
 });
 
 describe("the scenes by row (story 7)", () => {
-  it("play each act's home as the run comes to its first row after the first fight, its midpoint and its late scene to the rows after them", () => {
+  it("play a later act's home as the run comes to its first row after the first fight, each act's midpoint and late scene to the rows after them", () => {
     expect(SCENES.map((s) => [s.id, s.act, s.row])).toEqual([
-      ["a1-home", 1, 1],
       ["a1-mid", 1, 5],
       ["a1-late", 1, 8],
       ["a2-home", 2, 1],
@@ -334,13 +333,13 @@ describe("the scenes by row (story 7)", () => {
       ["a3-late", 3, 8],
     ]);
     expect(MAP.scenes).toBe(SCENES);
-    // Velvet is met before she has sold anything: her scene waits for the stash, not for the map after it.
-    expect(pack.content.firstChoice?.scene).toBe("a1-home");
+    // Velvet's waits for the gods' first offer (mechanics/debt/hub.ts `opens`; hub.test.ts), whatever row that stands on.
+    expect(Object.keys(MAP.stopScenes!)).toEqual([FIRST_OFFER_SCENE]);
   });
 
   // A scene whose words went is its picture; one with neither is not played (content/map.ts `panelsOf`).
   it("say the story's words in order, two to a picture, each by its speaker; a scene with no words is its picture alone", () => {
-    const said = (id: string) => SCENES.find((s) => s.id === id)!.panels.flatMap((slot) => {
+    const said = (id: string) => (MAP.stopScenes![id] ?? SCENES.find((s) => s.id === id)!.panels).flatMap((slot) => {
       const says = slot[0].says;
       return says === null ? [] : "who" in says ? [says] : [...says];
     });
