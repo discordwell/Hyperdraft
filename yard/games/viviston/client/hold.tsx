@@ -123,7 +123,7 @@ export function HandsPage(props: Props) {
                   <span className="hf-hold-told" style={{ fontSize: phone ? 12 : 18 }}><b>{nameOf(t.foe)}</b>
                     <span className="hf-ends">
                       <Choice k={`eat:${t.wreck}`} className="hf-plain" control={`eat-${t.wreck}`} will={wills.mouth}><b>{WRECKS.eat}</b><span className="hf-good">{WRECKS.gives.eat(page.eat)}{page.feasts && page.strip.n > 0 ? `, ${WRECKS.gives.strip(page.strip.n)}` : ""}</span></Choice>
-                      {!page.feasts && <Choice k={`strip:${t.wreck}`} className="hf-plain" control={`strip-${t.wreck}`} can={page.strip} quiet will={wills.racks}><b>{WRECKS.strip}</b><span className="hf-good">{page.strip.open ? WRECKS.gives.strip(page.strip.n) : "no free rack"}</span></Choice>}
+                      {!page.feasts && <Choice k={`strip:${t.wreck}`} className="hf-plain" control={`strip-${t.wreck}`} can={page.strip} quiet will={wills.racks}><b>{WRECKS.strip}</b><span className="hf-good">{page.strip.open ? WRECKS.gives.strip(page.strip.n) : "no free cubicle"}</span></Choice>}
                     </span>
                   </span>
                 </>}
@@ -132,12 +132,12 @@ export function HandsPage(props: Props) {
         </section>
         {waiting.map((t) => <button key={t.id} type="button" className="hf-waits" data-control={`wreck-${t.wreck}`} {...off(t)} {...(now === null ? {} : { "data-off": "" })} style={place(t.all)} onClick={() => { point.leave(); choose(t.wreck); }}><Find t={t} held={false} /><b>{nameOf(t.foe)}</b></button>)}
         <Goals now={now} goal={lifted?.goal ?? null} can={can} box={box} obs={obs} says={{
-          ribs: page.graft.overboard ? <Exchange obs={obs} room={page.graft} /> : <>{obs.racks.free} → <u>{obs.racks.free - 1}</u> {obs.racks.free === 2 ? "free rack" : "free racks"}</>,
+          ribs: page.graft.overboard ? <Exchange obs={obs} room={page.graft} /> : <>{obs.racks.free} → <u>{obs.racks.free - 1}</u> {obs.racks.free === 2 ? "free cubicle" : "free cubicles"}</>,
           mouth: <><Mark name="blood" size={phone ? 13 : 19} />{obs.blood} → <u>{obs.blood + page.eat}</u></>,
           racks: <><Box i={obs.containers} racks={obs.racks.all} size={phone ? 9 : 14} />{obs.containers} → <u>{obs.containers + page.strip.n}</u></>,
         }} />
         {/* These words, and only the first two times (asked for so, 2026-12-23). */}
-        {says && page.strip.open && !page.feasts && <p className="hf-pull" {...(waiting.length > 0 ? { "data-aside": "" } : {})}>Take one: pull it to her ribs to keep it, to her mouth for blood, to her racks for a container.</p>}
+        {says && page.strip.open && !page.feasts && <p className="hf-pull" {...(waiting.length > 0 ? { "data-aside": "" } : {})}>Take one: pull it to her ribs to keep it, to her mouth for blood, to her cubicles for a container.</p>}
       </div>
     </Page>
   );

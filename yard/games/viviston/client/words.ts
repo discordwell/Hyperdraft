@@ -39,7 +39,7 @@ export const BAR = {
   blood: { title: "Blood", line: "At nothing she dies. Eating wrecks brings it back, and so does the drift." },
   /** What her containers are for, and that none thrown is a fault: where they are pointed at, and beside them the first time one is gone (asked for so, 2026-12-23). */
   cargo: (relights: number): string => `Throw them, pay with them: each container left at the end is ${relights === 1 ? "one more light" : `${relights} more lights`} for the city.`,
-  racks: (relights: number): { readonly title: string; readonly line: string } => ({ title: "Containers", line: `${BAR.cargo(relights)} Each takes a rack, and so does a part that joins her: when none is free, you say what is cut loose.` }),
+  racks: (relights: number): { readonly title: string; readonly line: string } => ({ title: "Containers", line: `${BAR.cargo(relights)} Each takes a cubicle, and so does a part that joins her: when none is free, you say what is cut loose.` }),
   // The lead, 2026-12-22: the lights say both ways in numbers, what each does for us and what fewer of them cost.
   lights: { title: "Lights", line: (n: number, dark: number): string => (n <= 0 ? `No light of Viviston is left. None burns the last ship for us, and each day costs ${dark} blood.` : `${lights(n)} of Viviston. In the last fight each burns the last ship for 1, every turn. One goes out each day.`) },
   // The lead, 2026-12-22: "The siege tightens", with these marks and this effect: the mark we are past, and the next.
@@ -62,7 +62,7 @@ const amid = (name: string): string => name.replace(/^(An?|The) /, (x) => x.toLo
 export const UNDO = { word: "Undo", yet: "Nothing to undo", kept: "You saw something new", can: { title: "Undo", line: "Takes back the last thing you did." } } as const;
 
 export const WHY: Readonly<Record<No, string>> = {
-  racks: "No rack is free.",
+  racks: "No cubicle is free.",
   containers: "Too few containers.",
   whole: "Her blood is full.",
   hands: "Too few free hands.",
@@ -139,14 +139,14 @@ export const WRECKS = {
   strip: "Strip",
   gives: { eat: (n: number): string => `+${n} blood`, strip: (n: number): string => `+${boxes(n)}` },
   /** What the drop and the container at a wreck mean, said when one points at them (asked for so, 2026-12-23). `strip`: null: no rack is free. */
-  worth: (eat: number, strip: number | null, feasts: boolean): string => (strip === null ? `She eats it for ${eat} blood. No rack is free for a container.` : `She eats it for ${eat} blood${strip === 0 ? "" : `, ${feasts ? "and" : "or"} strips it for ${boxes(strip)}`}.`),
+  worth: (eat: number, strip: number | null, feasts: boolean): string => (strip === null ? `She eats it for ${eat} blood. No cubicle is free for a container.` : `She eats it for ${eat} blood${strip === 0 ? "" : `, ${feasts ? "and" : "or"} strips it for ${boxes(strip)}`}.`),
   fate: { graft: "grafted", eat: "eaten", strip: "stripped" },
 } as const;
 
 export const ROOM = {
-  takes: (n: number): string => `A part takes a rack for good. ${n === 1 ? "One is" : `${n} are`} free.`,
-  overboard: "No rack is free. You say what is cut loose for it.",
-  title: "What goes?", waits: (name: string): string => `${name} needs a rack, and none is free: what you press is cut loose.`, lost: "We hold more than she has racks for: what you press is cut loose.", goes: "Cut loose", container: "A container",
+  takes: (n: number): string => `A part takes a cubicle for good. ${n === 1 ? "One is" : `${n} are`} free.`,
+  overboard: "No cubicle is free. You say what is cut loose for it.",
+  title: "What goes?", waits: (name: string): string => `${name} needs a cubicle, and none is free: what you press is cut loose.`, lost: "We hold more than she has cubicles for: what you press is cut loose.", goes: "Cut loose", container: "A container",
 } as const;
 
 /**
@@ -172,7 +172,7 @@ export const FURTHER = {
   can: ["Can grow further into", "or into"],
   pays: (d: number, price: number): string => [d > 0 ? `It takes ${days(d)}` : "", price > 0 ? `${d > 0 ? "and costs" : "It costs"} ${boxes(price)}` : ""].filter((x) => x !== "").join(" ") + (d > 0 || price > 0 ? "." : ""),
 } as const;
-export const HOME = { title: "Which part goes home?", pays: (n: number): string => (n === 0 ? "" : `It costs ${boxes(n)}. `), frees: "Only a part that joined on the way leaves a rack free.", none: "It has no rack.", bye: "Goes home" } as const;
+export const HOME = { title: "Which part goes home?", pays: (n: number): string => (n === 0 ? "" : `It costs ${boxes(n)}. `), frees: "Only a part that joined on the way leaves a cubicle free.", none: "It has no cubicle.", bye: "Goes home" } as const;
 export const PORT = {
   title: "A dock", leave: "Undock",
   // It stands under the trader's name and has no verb: some of them are one ("The Nerve Surgeon") and some are many ("The Volunteers").
@@ -180,7 +180,7 @@ export const PORT = {
   /** What came of a deal that is done. */
   done: "Paid.",
   // It is an offer, and not a sum. What the next one costs is told to whoever points at it (these words asked for so, 2026-12-23).
-  home: { title: "A part goes home", wants: (n: number): string => (n === 0 ? "free" : `for ${boxes(n)}`), done: "Done.", name: "Leave a part here", line: "It stays for good. If it had a rack, that is free again.", next: (n: number): string => `The next one to stay costs ${boxes(n)}.` },
+  home: { title: "A part goes home", wants: (n: number): string => (n === 0 ? "free" : `for ${boxes(n)}`), done: "Done.", name: "Leave a part here", line: "It stays for good. If it had a cubicle, that is free again.", next: (n: number): string => `The next one to stay costs ${boxes(n)}.` },
   surgery: "One part grows further", surgeryIs: "You choose which, and which of its two ways.",
   blood: (n: number): string => (n > 0 ? `+${n} blood` : "Blood"), bloodIs: (to: number, most: number): string => `That makes ${to} of ${most}.`, bloodFull: (n: number): string => `Up to ${n}. We lack none.`,
 } as const;
@@ -190,8 +190,8 @@ export const QUIET = {
 } as const;
 export const GRAVES = {
   title: "A wreck field", held: (held: number, all: number): string => `${held} of ${all} hands full`, done: "Take them", /** What is taken hangs in her hands already (asked for so, 2026-12-23). */ on: "Go on", nothing: "Take nothing", lift: "Lift", down: "Put down",
-  overboard: (n: number): string => `${n === 1 ? "one rack" : `${n} racks`} too few: you say what is cut loose`,
-  behind: (n: number): string => `${boxes(n)} ${n === 1 ? "stays" : "stay"} here: no rack is free`,
+  overboard: (n: number): string => `${n === 1 ? "one cubicle" : `${n} cubicles`} too few: you say what is cut loose`,
+  behind: (n: number): string => `${boxes(n)} ${n === 1 ? "stays" : "stay"} here: no cubicle is free`,
 } as const;
 export const SIGNAL = { leave: "Go on", /** Beside choices, "Go on" did not say that it takes none of them (2026-12-23). */ none: "None of these" } as const;
 export const SEAM = {
@@ -223,7 +223,7 @@ export const FIGHT = { end: { title: "End the turn", line: "Then the ships do wh
   in: { title: "Go in", line: "The last ship is broken." }, lost: { title: "This ends us", line: "Too little blood is left for the end of this turn. Hold a wound, or stop a blow." } } as const;
 export const SAID = {
   blood: (n: number): string => (n > 0 ? `${n} blood back` : `${-n} blood lost`),
-  behind: (n: number): string => `${boxes(n)} found no rack and ${n === 1 ? "was" : "were"} left behind.`,
+  behind: (n: number): string => `${boxes(n)} found no cubicle and ${n === 1 ? "was" : "were"} left behind.`,
   containers: (n: number): string => (n > 0 ? `${boxes(n)} taken on` : `${boxes(-n)} gone`),
   days: (n: number): string => `${days(n)} went by`, relit: (n: number): string => `${lights(n)} came on again for what we carry`,
   joined: (name: string): string => `${name} joined`, home: (name: string): string => `${name} went home`, overboard: (name: string): string => `${name} was cut loose`, furthered: (name: string): string => `${name} grew further`,

@@ -58,8 +58,8 @@ const brings = (id: string): string[] => (SIGNALS as Readonly<Record<string, { r
 export const RUN_WORDS: RunWords = {
   containers: (n, came) => {
     const got = now(came)?.containers ?? n;
-    if (came === "then") return `Take on ${many(n, "container")}, as far as racks are free by then`;
-    return got === n ? `Take on ${many(n, "container")}` : got === 0 ? "No rack is free: no container" : `Take on ${got} of ${many(n, "container")} (${is(got, "rack", "racks")} free)`;
+    if (came === "then") return `Take on ${many(n, "container")}, as far as cubicles are free by then`;
+    return got === n ? `Take on ${many(n, "container")}` : got === 0 ? "No cubicle is free: no container" : `Take on ${got} of ${many(n, "container")} (${is(got, "cubicle", "cubicles")} free)`;
   },
   pay: (n) => `Give ${many(n, "container")}`,
   heal: (n, came) => {
@@ -78,7 +78,7 @@ export const RUN_WORDS: RunWords = {
     if (n < 0) return `${many(-n, "light")} of the city ${n === -1 ? "goes" : "go"} out`;
     return got === 0 ? "Every light is lit: none" : `${many(got, "light")} of the city ${got === 1 ? "is" : "are"} lit again${got === n ? "" : ", and then all of them are"}`;
   },
-  card: (name, way, came) => `${name}${further(way)} joins us${(now(came)?.over ?? 0) > 0 ? `: no rack is free, ${goes(now(came)?.over ?? 0)}` : ""}`,
+  card: (name, way, came) => `${name}${further(way)} joins us${(now(came)?.over ?? 0) > 0 ? `: no cubicle is free, ${goes(now(came)?.over ?? 0)}` : ""}`,
   lose: (name) => `${name} leaves us`,
   further: () => "One part grows further",
   twin: () => "It has a twin, as it was before",
@@ -87,7 +87,7 @@ export const RUN_WORDS: RunWords = {
   person: (came) => {
     const it = now(came);
     if (it === null || it.people > 0) return asks("Somebody");
-    return it.containers > 0 ? `Nobody is left to come aboard: take on ${many(it.containers, "container")} for it` : "Nobody is left to come aboard, and no rack is free: nothing";
+    return it.containers > 0 ? `Nobody is left to come aboard: take on ${many(it.containers, "container")} for it` : "Nobody is left to come aboard, and no cubicle is free: nothing";
   },
   gain: (name) => asks(name),
   fight: (rank) => (rank === "hard" ? "Beat a prison ship first" : "Win a fight first"),
