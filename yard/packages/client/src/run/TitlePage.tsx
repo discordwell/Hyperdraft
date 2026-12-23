@@ -18,6 +18,7 @@ import { Sym } from "../shared/ui/Sym.tsx";
 import type { TipWords } from "../shared/ui/Tip.tsx";
 import { useTip } from "../shared/ui/Tip.tsx";
 import type { Past } from "../shared/session/past.ts";
+import { shade } from "./front.ts";
 import { Streaks, streakRows } from "./Streak.tsx";
 import { TITLE_TINY } from "./title-still.gen.ts";
 import TITLE_STILL from "./title-still.webp";
@@ -35,12 +36,6 @@ export function TitleStill(props: { readonly at?: string; readonly sharp?: strin
   const stills = [...(props.sharp === undefined ? [] : [props.sharp]), TITLE_STILL, TITLE_TINY];
   return <div data-title-still="" aria-hidden="true" style={{ position: "absolute", inset: 0, background: stills.map((s) => `${at} url(${s})`).join(", ") }} />;
 }
-
-/** How strongly the title's dark covers the picture, from the page's left edge to where it is gone: shares of the shade's own width. */
-const SHADE = [[96, 0], [92, 24], [66, 40], [25, 52], [0, 62]] as const;
-/** The same colour as the phone's panel, which is all but shut. */
-const DARK = skin.title.cover.slice(0, 7);
-const shade = `linear-gradient(100deg, ${SHADE.map(([much, at]) => `color-mix(in srgb, ${DARK} ${much}%, transparent) ${at}%`).join(", ")})`;
 
 /** The words over what is `behind` them: the title's own and the new run's. `size`: the name's on a phone, or none there. */
 export function TitleBackdrop(props: { readonly region: string; readonly still: boolean; readonly behind: ReactNode; readonly size?: number | undefined; readonly children: ReactNode }) {

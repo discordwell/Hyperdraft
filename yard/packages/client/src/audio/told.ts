@@ -1,6 +1,6 @@
 // What each thing a picture tells (door.ts) sounds like, and which of them are heard already: the page itself hears every
-// pointer and press (hand.ts) and every page that turns (pages.ts), so a picture that tells one of those too is not heard
-// twice.
+// pointer and press (hand.ts) and every page that turns (pages.ts), and a card gained is an event, so a picture that tells
+// one of those too is not heard twice.
 
 import type { DoorName, Told } from "./door.ts";
 import type { Heard } from "./cues.ts";
@@ -49,10 +49,10 @@ const TOLD: { readonly [N in DoorName]: (t: Told) => readonly Heard[] } = {
   paperDown: row("news.down", 0),
 };
 
-export type Already = "hand" | "page";
-const HEARD_BY: Partial<Readonly<Record<DoorName, Already>>> = { over: "hand", press: "hand", lift: "hand", open: "page", close: "page", book: "page", bookShut: "page", turn: "page", place: "page", painting: "page", act: "page", shop: "page" };
+export type Already = "hand" | "page" | "gain";
+const HEARD_BY: Partial<Readonly<Record<DoorName, Already>>> = { over: "hand", press: "hand", lift: "hand", open: "page", close: "page", book: "page", bookShut: "page", turn: "page", place: "page", painting: "page", act: "page", shop: "page", fly: "gain" };
 /** How long after the page has heard one of a kind a picture's telling of it is the same one, ms. */
-const SAME: Readonly<Record<Already, number>> = { hand: 90, page: 450 };
+export const SAME: Readonly<Record<Already, number>> = { hand: 90, page: 450, gain: 60 };
 
 /** What to play for a telling, `since` the page itself last heard something of that kind, ms. */
 export function toldSounds(name: DoorName, t: Told, since: (what: Already) => number): readonly Heard[] {

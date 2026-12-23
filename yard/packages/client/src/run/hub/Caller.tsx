@@ -2,13 +2,14 @@
 // an answer before a lead is picked: who it is and what he says, and his answers, each with what it costs, what it brings and what comes of it
 // another day. An answer that cannot be paid for stands there shut. The run's bar over it holds what they are paid with.
 
-import type { BoardView } from "@yard/core";
-import { noirCity } from "@yard/content-noir";
+import type { BoardView, RunView } from "@yard/core";
+import type { Frame } from "../../shared/layout/screens.ts";
 import { ActionButton } from "../../shared/ui/Button.tsx";
 import { CALLER_ART } from "../../shared/assets/hub-art.ts";
 import { Art } from "../../shared/ui/Art.tsx";
 import { Calls } from "../../shared/ui/Calls.tsx";
 import { RunBar } from "../../shared/ui/RunBar.tsx";
+import { OfficeStill } from "./Office.tsx";
 import { Face } from "./parts.tsx";
 
 const capital = (s: string): string => s.charAt(0).toUpperCase() + s.slice(1);
@@ -20,7 +21,8 @@ const PAINTED_FOR_IT: ReadonlySet<string> = new Set(CALLER_ART);
 /** Where a hand comes down at the left, his name and his words stand at the right. */
 const HAND_AT_LEFT: ReadonlySet<string> = new Set(["dayoff/precinct"]);
 
-export function Caller(props: { readonly caller: NonNullable<BoardView["caller"]>; readonly act: number }) {
+export function Caller(props: { readonly caller: NonNullable<BoardView["caller"]>; readonly run: Pick<RunView, "act" | "day">; readonly frame: Frame }) {
+  const { act, day } = props.run;
   const { name, by, at, says, ways } = props.caller;
   const there = at === undefined ? undefined : PAINTED_FOR_IT.has(at) ? "dark" : PAINTED_THERE.has(at) ? "" : undefined;
   const words = at !== undefined && HAND_AT_LEFT.has(at) ? "right" : undefined;
@@ -28,12 +30,12 @@ export function Caller(props: { readonly caller: NonNullable<BoardView["caller"]
     <div className="hub" data-region="caller">
       <Calls by="knock" />
       <div className="caller-room" data-there={there} aria-hidden="true">
-        <Art assetKey={at ?? noirCity.office.picture} act={props.act} fit="cover" />
+        {at === undefined ? <OfficeStill frame={props.frame} act={act} day={day} /> : <Art assetKey={at} act={act} fit="cover" />}
       </div>
       <RunBar style={{ position: "absolute", left: 0, right: 0, top: 0, height: 36, zIndex: 5 }} />
       <div className="caller" data-there={there} data-words-at={words}>
         <div className="caller-who">
-          {there === undefined && <Face art={by} act={props.act} className="caller-face" />}
+          {there === undefined && <Face art={by} act={act} className="caller-face" />}
           <h1>{name}</h1>
           {says !== undefined && <p data-words="story">{says}</p>}
         </div>

@@ -149,7 +149,7 @@ export class Aim {
       if (!el.matches(`button:enabled:is(${CONTROLS})`) || el.closest(FIGHT) !== null || el.getAnimations().some((a) => a.id === "settles")) continue;
       const under = this.last === null || holds(el.getBoundingClientRect(), this.last);
       const ms = under || by - this.pressedAt >= SETTLE_MS ? SETTLE_MS : forGood(el) ? STAND_MS : 0;
-      if (ms > 0) el.animate([{ opacity: DIM, offset: 0 }], { duration: ms, id: "settles" });
+      if (ms > 0) el.animate([{ filter: `brightness(${DIM})`, composite: "add", offset: 0 }], { duration: ms, id: "settles" });
     }
   }
   private pressedAt = -Infinity;

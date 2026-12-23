@@ -10,14 +10,17 @@ import { noirStory, witnessOf } from "@yard/content-noir";
 import type { DrawerKind } from "../../shared/app/store.ts";
 import { inCasebook, known, plainLine } from "../../shared/ui/flags.ts";
 import { useSnap, useStore } from "../../shared/app/context.tsx";
-import { Drawer } from "../../shared/ui/Drawer.tsx";
-import { CardFace } from "../../shared/ui/CardFace.tsx";
+import { usePace } from "../../shared/app/pace.ts";
+import { useFrameNow } from "../../shared/layout/phone.ts";
+import { phoneTextFloor } from "../../shared/layout/run-phone.ts";
+import { Drawer, DrawerIs } from "../../shared/ui/Drawer.tsx";
+import { ScaledCard } from "../../shared/ui/card/Card.tsx";
 import { Portrait } from "../../shared/ui/Face.tsx";
 import { RelicTile } from "../../shared/ui/RelicTile.tsx";
 import { Settings } from "../Settings.tsx";
 import { Credits } from "../Credits.tsx";
 import { SYMBOL_ORDER } from "../parts.tsx";
-import { Face, SpeakerFace, StoryLines } from "../hub/parts.tsx";
+import { Face, SpeakerFace, StoryLines, useHold } from "../hub/parts.tsx";
 import { useCardWords } from "../LeadCard.tsx";
 import { Words } from "../../shared/ui/Words.tsx";
 
@@ -37,19 +40,48 @@ export function sortedDeck(cards: readonly CardView[], by: Sort): CardView[] {
   return [...cards].sort((a, b) => key(a) - key(b) || a.name.localeCompare(b.name) || Number(a.upgraded) - Number(b.upgraded) || a.uid - b.uid);
 }
 
+/** The cards themselves, as the hand draws them, at their own size. */
 function Faces(props: { readonly cards: readonly CardView[]; readonly act: number }) {
+  const phone = useFrameNow()?.form === "phone";
   return (
-    <div className="row" style={{ gap: 8 }}>
+    <div className="drawer-cards">
       {props.cards.map((c) => (
         <div key={c.uid} data-card-uid={c.uid}>
-          <CardFace face={c} act={props.act} />
+          <ScaledCard face={c} act={props.act} textFloor={phone ? phoneTextFloor(1) : undefined} />
         </div>
       ))}
     </div>
   );
 }
 
-export function Drawers(props: { readonly kind: DrawerKind }) {
+/** How long a drawer takes over the page, and back off it, in ms at Normal (shared/theme/css.ts `.drawer`). */
+const COMES = 200;
+const GOES = 130;
+
+/** The drawer that is open, and for a moment the one it came over, or the one just put away on its way back. */
+export function Drawers(props: { readonly kind: DrawerKind | null }) {
+  const pace = usePace();
+  const [now, setNow] = useState<{ readonly top: DrawerKind | null; readonly was: DrawerKind | null }>({ top: props.kind, was: null });
+  const seen = now.top === props.kind ? now : { top: props.kind, was: pace === 0 ? null : now.top };
+  if (seen !== now) setNow(seen);
+  useHold(seen.was === null ? null : (seen.top === null ? GOES : COMES) * pace, () => setNow((n) => ({ ...n, was: null })), seen);
+  return (
+    <>
+      {seen.was !== null && (
+        <DrawerIs.Provider key={seen.was} value={seen.top === null ? "going" : "under"}>
+          <DrawerOf kind={seen.was} />
+        </DrawerIs.Provider>
+      )}
+      {seen.top !== null && (
+        <DrawerIs.Provider key={seen.top} value="open">
+          <DrawerOf kind={seen.top} />
+        </DrawerIs.Provider>
+      )}
+    </>
+  );
+}
+
+function DrawerOf(props: { readonly kind: DrawerKind }) {
   const store = useStore();
   const snap = useSnap();
   const [sort, setSort] = useState<Sort>("type");
@@ -64,7 +96,7 @@ export function Drawers(props: { readonly kind: DrawerKind }) {
   switch (props.kind) {
     case "deck":
       return (
-        <Drawer title={`DECK ${obs.run.deck.length}`} kind="deck">
+        <Drawer title={`DECK ${obs.run.deck.length}`} kind="deck" wide>
           <div className="row" role="radiogroup" aria-label="Sort by" style={{ gap: 6, alignItems: "center", marginBottom: 10 }}>
             <span className="kicker">SORT BY</span>
             {(["symbol", "type", "cost"] as const).map((s) => (
@@ -147,7 +179,7 @@ export function Drawers(props: { readonly kind: DrawerKind }) {
       const shown = new Set<number>([...enc.hand, ...enc.window, ...enc.discard, ...enc.exhausted, ...enc.habits].map((c) => c.uid));
       const unseen = obs.run.deck.filter((c) => !shown.has(c.uid)).sort((a, b) => (a.name < b.name ? -1 : a.name > b.name ? 1 : 0));
       return (
-        <Drawer title={`DRAW ${enc.window.length + enc.unseenCount}`} kind="draw">
+        <Drawer title={`DRAW ${enc.window.length + enc.unseenCount}`} kind="draw" wide>
           <h3>WINDOW</h3>
           <Faces cards={enc.window} act={act} />
           <h3>ORDER UNKNOWN</h3>
@@ -157,13 +189,13 @@ export function Drawers(props: { readonly kind: DrawerKind }) {
     }
     case "discard":
       return enc === null ? null : (
-        <Drawer title={`DISCARD ${enc.discard.length}`} kind="discard">
+        <Drawer title={`DISCARD ${enc.discard.length}`} kind="discard" wide>
           <Faces cards={enc.discard} act={act} />
         </Drawer>
       );
     case "exhausted":
       return enc === null ? null : (
-        <Drawer title={`EXHAUSTED ${enc.exhausted.length}`} kind="exhausted">
+        <Drawer title={`EXHAUSTED ${enc.exhausted.length}`} kind="exhausted" wide>
           <Faces cards={enc.exhausted} act={act} />
         </Drawer>
       );
@@ -330,7 +362,7 @@ function Help() {
       <table style={{ borderCollapse: "collapse" }}>
         <tbody>
           {KEYS.map(([k, v]) => (
-            <tr key={k} style={{ borderBottom: "var(--stroke-hair) dashed var(--paper)" }}>
+            <tr key={k} style={{ borderBottom: "var(--stroke-hair) dashed currentColor" }}>
               <td className="display" style={{ padding: "6px 10px 6px 0", verticalAlign: "top" }}>
                 {k}
               </td>
