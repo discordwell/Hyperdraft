@@ -132,6 +132,7 @@ So a page that wants to think while the last turn is shown calls `captain` itsel
 - `ships`: hers and then his. **`mine`: `true` or `false`.** Of his: `next`, `does`, `work`, `hit`, `ends`, `on` as for hers, and `cells`, `foes`, `bays` empty. `on` is `null`, `'him'`, `'me'`, `f7` or `s9`; with a great ship `at` its bay, `'bow'` or `'stern'`. `ends` can be `'crushed'` as well. `foes` of hers holds `'him'` and ids of his ships when it can get to them, and `him` the bays it can get to: `[0, 1, 'bow']`.
 - `small`: torpedoes and mines of both, `mine` as before.
 - `ram`: `null`, or what the two bows do this turn as things stand: `{ by: 'me' | 'him' | 'both', side: 'port' | 'starboard' | 'bow' | 'stern', to: n, cost: n }`.
+- `later`: `{ sure, most, by: [{ id, n }] }`, what the turn after this one can take of her hull. `sure`: what comes as things stand (`losses(state)[1].n`). `most`: the most he could bring with the ships he has out and the guns in his bays, past her armor, each ship where it does most; cards he has not laid are not in it, nor what moves his whole ship out of turn. `by`: who brings it, each with its whole blow before armor; his guns are `guns`, a ram is `ram`. `null` while he orders and when the match is over. (`later.mjs`)
 - `left`: turns until he gets away; `null` when he does not. `chase`: the turn from which on he comes for her and makes one space more than she does (`cone` reckons with it the turn before); `null` for whoever does not.
 - `foes`: small foes that stand on his side.
 

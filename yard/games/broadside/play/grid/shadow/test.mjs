@@ -399,3 +399,23 @@ test('a great ship that is lost, his or hers, is told as the last thing of the t
     assert.equal(rules.over(state), who === 'him' ? 'won' : 'lost'); assert.deepEqual([told.at(-1).do, told.at(-1).id], ['dies', who]); assert.ok(bodies(rules.see(state)).some((q) => q.id === who && q.hull <= 0))
   }
 })
+test('what his ships that are out and his loaded guns bring next turn is never more than the most that is told', () => { // a fresh player, 2026-12-23: "next turn -1", and it was 7
+  const names = Object.keys(rules.CAPTAIN_OF), kinds = ['send', 'twice', 'fire', 'load']; let turns = 0, worse = 0
+  for (let seed = 1; turns < 200; seed++) {
+    const die = dice(seed * 31), deck = Array.from({ length: 14 }, () => ALL[Math.floor(die() * ALL.length)]), pick = (list) => list[Math.floor(die() * list.length)]
+    let s = rules.start(seed, names[seed % names.length], 'hard', { deck, parts: Object.keys(PARTS).filter(() => die() < 0.1) })
+    for (let i = 0; i < 120 && !rules.over(s); i++) {
+      if (s.waits) { s = press(s, `his:${hisKeys(s, die).join(';')}`); continue }
+      const { key } = pick(rules.legal(s)); if (key !== 'end') { s = press(s, key); continue }
+      const { sure, most } = rules.see(s).later ?? {}, next = press(s, 'end'); if (most === undefined || rules.over(next)) { s = next; continue }
+      turns++; assert.ok(most >= sure)
+      for (let j = 0; j < 6; j++) {
+        const keys = []; let t = rules.turned(next); for (let k = 0; k < 9; k++) { const may = rules.legal(t).filter((q) => kinds.includes(q.kind)); if (!may.length) break; const q = pick(may); keys.push(q.key); t = press(t, q.key) }
+        const { events } = rules.step(rules.afloat(press(next, `his:${keys.join(';')}`)), 'end'), n = events.reduce((a, e) => a + (e.t === 'hit' && e.to === 'me' ? e.dmg : e.t === 'ram' ? (e.to === 'him' ? e.cost : e.dmg) : 0), 0)
+        assert.ok(n <= most, `${seed}, turn ${s.turn}: told ${sure} to ${most}, came ${n} by ${keys.join(' ')}`); if (n > sure) worse++
+      }
+      s = next
+    }
+  }
+  assert.ok(worse > 40, `more than what was sure came ${worse} times`)
+})
