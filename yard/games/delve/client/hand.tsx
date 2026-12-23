@@ -16,6 +16,7 @@ import type { Row } from "../../../packages/shell/src/ui/hand/row.ts";
 import { goAside, inSight, placeAt } from "../../../packages/shell/src/ui/hand/row.ts";
 import { KeptRow, moved } from "../../../packages/shell/src/ui/hand/use-row.ts";
 import { at } from "../../../packages/shell/src/ui/place.ts";
+import { tips } from "../../../packages/shell/src/ui/Tip.tsx";
 import { Card } from "./card.tsx";
 import { useDragged } from "./course.tsx";
 import { MORE_COMES } from "./found.tsx";
@@ -133,7 +134,7 @@ export type HandItem = {
 type Pressed = (e: PointerEvent<HTMLElement>, uid: number) => void;
 
 /** A hand card, drawn with its peek (peek.tsx `Peekable`; G2): a right-click or a long press shows it raised a level. */
-function HandCard(props: { readonly item: HandItem; readonly o: Observation; readonly stand: Stand; readonly z: number; readonly raised: boolean; readonly aimed: boolean; readonly onDown: Pressed | undefined; readonly onPick: Pressed; readonly onFocus: (uid: number | null) => void }) {
+function HandCard(props: { readonly item: HandItem; readonly o: Observation; readonly stand: Stand; readonly z: number; readonly raised: boolean; readonly aimed: boolean; readonly onDown: Pressed | undefined; readonly onPick: Pressed; readonly onFocus: (uid: number | null) => void; /** Whether the pointer's own move read it. */ readonly readBy: (uid: number) => boolean }) {
   const { item, stand, raised, aimed } = props, { uid, faced } = item;
   const tip = useSaid(faced.said);
   const moves = useMoves();
@@ -180,6 +181,11 @@ function HandCard(props: { readonly item: HandItem; readonly o: Observation; rea
       data-hand-card={uid}
       data-raised={raised ? "" : undefined}
       data-under={under ? "" : undefined}
+      onPointerEnter={(e) => {
+        tip.onPointerEnter(e);
+        // It may come up under a pointer already at rest, from where it stood aside for another.
+        if (e.pointerType === "mouse" && props.readBy(uid)) tips.cameUp();
+      }}
       onKeyDown={(e) => {
         if (!PICK_KEYS.has(e.key) || e.ctrlKey || e.metaKey || e.altKey) return;
         e.preventDefault();
@@ -247,6 +253,8 @@ export function HandRow(props: { readonly l: FightLayout; readonly ground: Groun
   const root = useRef<HTMLDivElement>(null), ref = useRef<KeptHand | null>(null);
   const [focused, setFocused] = useState<number | null>(null), [, draw] = useReducer((n: number) => n + 1, 0);
   const { kept, lay } = (ref.current ??= keptHand(draw)), row = lay(l, items.map((c) => [c.uid, c.takes] as const));
+  /** The card a move of the pointer last read: not one that came under it as another was laid. */
+  const read = useRef<number | null>(null);
   /** What the pointer does to the row, which is drawn anew where that changed it. */
   const tell = (what: () => void) => {
     const on = kept.on, was = kept.now;
@@ -277,6 +285,7 @@ export function HandRow(props: { readonly l: FightLayout; readonly ground: Groun
           if (e.pointerType !== "mouse" || drags || !moved(e) || !e.currentTarget.contains(e.target as Node)) return;
           const x = designPoint(e.clientX, e.clientY).x - designRect(e.currentTarget).x, i = placeAt(row.spots, x + (row.off ?? 0));
           tell(() => (i === null ? kept.left() : kept.reads(row.uids[i]!, x)));
+          read.current = kept.on;
         }}
         onPointerLeave={() => tell(() => kept.left())}
         style={at(l.hand)}
@@ -298,6 +307,7 @@ export function HandRow(props: { readonly l: FightLayout; readonly ground: Groun
               }}
               onPick={(e, uid) => props.onPick(meant(e, uid))}
               onFocus={setFocused}
+              readBy={(uid) => read.current === uid && kept.on === uid}
             />
           ))}
         </CardsLevel>

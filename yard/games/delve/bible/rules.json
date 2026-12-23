@@ -105,7 +105,7 @@
     {
       "id": "course.temper-row",
       "by": "course",
-      "text": "Temper stands on its block for the fight. Every tool to its right gains levels by Temper's own metal: a level at stone or under, 2 at bluesilver, 4 at lake-iron, 8 at roots-metal. Each Work it has stood adds as much again: at stone a level, then 2, then 3. One laid on the last block to dig is lifted too. Every Temper standing lifts, and their lifts add up. It rings as it is laid and in each Work it lifts a tool.",
+      "text": "Temper stands on its block for the fight. Every tool to its right gains levels by Temper's own metal: a level at stone or under, 2 at bluesilver, 4 at lake-iron, 8 at roots-metal. Each Work it has stood adds more: a level at stone or under, 3 at bluesilver, 6 at lake-iron, 12 at roots-metal. So at bluesilver it gives 2, then 5, then 8. One laid on the last block to dig is lifted too. Every Temper standing lifts, and their lifts add up. It rings only in a Work it lifts a tool.",
       "kind": "exact",
       "examples": [
         "temper-row",
@@ -305,7 +305,7 @@
     {
       "id": "noise.heard",
       "by": "noise",
-      "text": "Each ore dug makes one noise, unless a Muffle to its left quiets the dig. A spike rings one noise each time it activates, and a card that says it makes noise does as it activates too. A Temper with no tool to lift rings nothing after the Work it was laid in. Struck Lode's ring is the ore it shakes loose: that is no dig, so a Muffle does not quiet it.",
+      "text": "Each ore dug makes one noise, unless a Muffle to its left quiets the dig. A spike rings one noise each time it activates, and a card that says it makes noise does as it activates too. A Temper rings only in a Work it lifts a tool. Struck Lode's ring is the ore it shakes loose: that is no dig, so a Muffle does not quiet it.",
       "kind": "behaviour",
       "examples": [
         "noise-heard",
@@ -762,7 +762,7 @@
     },
     {
       "n": 29,
-      "text": "Temper stands on its block for the fight; at every Work every tool to its right, whatever its metal and however many there are, activates s(w + 1) levels higher, s the step of Temper's own metal (1 at wood and at stone, 2 at bluesilver, 4 at lake-iron, 8 at roots-metal) and w the Works it has stood before this one, none in the Work it is set; no rule forbids a first-Work kill; every Temper standing lifts and their lifts add up; it rings when set and in each Work it lifts a tool.",
+      "text": "Temper stands on its block for the fight; at every Work every tool to its right, whatever its metal and however many there are, activates s + gw levels higher, s and g by Temper's own metal (1 and 1 at wood and at stone, 2 and 3 at bluesilver, 4 and 6 at lake-iron, 8 and 12 at roots-metal) and w the Works it has stood before this one, none in the Work it is set; no rule forbids a first-Work kill; every Temper standing lifts and their lifts add up; it rings only in a Work it lifts a tool.",
       "rules": [
         "course.temper-row"
       ],

@@ -116,6 +116,25 @@ describe("a tooltip and a page that changes under a still mouse", () => {
     expect(open()).toBeNull();
   });
 
+  // Regression (2026-12-23): the pointer went to the place of a card that stood aside, the card came up under it, and its
+  // words stayed shut until the mouse moved again.
+  it("opens what comes up under the mouse in answer to its move, after the hover's wait and with no further move", () => {
+    const [aside, card] = [anchor("Set a Prop"), anchor("Cave-In")];
+    tips.hover(aside);
+    move();
+    tips.unhover(aside.id);
+    tips.hover(card);
+    tips.cameUp();
+    expect(open()).toBeNull();
+    wait();
+    expect(open()).toBe("Cave-In");
+    // With nothing newly entered there is nothing to open.
+    tips.clear();
+    tips.cameUp();
+    wait();
+    expect(open()).toBeNull();
+  });
+
   it("opens the outer anchor's again on the move after its inner one leaves, not on the leave alone", () => {
     const card = anchor("Pick");
     const corner = anchor("Uncommon");
