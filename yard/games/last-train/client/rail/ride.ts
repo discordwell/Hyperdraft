@@ -7,10 +7,13 @@ import type { FigureId } from "../../../../packages/shell/src/game.ts";
 import type { Carry } from "../../../../packages/shell/src/stage/scenery.ts";
 import FOES from "./foes.json" with { type: "json" };
 import type { Travel } from "./travel.ts";
+import { beatOf, boundPose, cycleLift, periodFor } from "./gait.ts";
 
 const DEG = Math.PI / 180;
 /** A horse's bound, in ms of `Travel.stride`. */
 export const BOUND = 470;
+/** How tall the heeler is painted, in the px his bound is measured in (gait.ts). */
+const PAINTED = 538;
 /** Between two joints of the rail, in px at scale 1. */
 export const JOINT = 366;
 
@@ -29,7 +32,7 @@ export type Gait = "paws" | "hooves" | "air" | "legs" | "wheels" | "trolley";
  * stands ahead of the train and is painted with its back to it, so the stage draws it left for right. The other parts are
  * art/take-in.ts's alone, which takes what is of one picture away with that picture.
  */
-export type Rig = "engine" | "town" | "model" | "horse";
+export type Rig = "engine" | "town" | "model" | "horse" | "runner";
 type Foe = { readonly gait: Gait; readonly rails?: boolean; readonly stretch?: number; readonly rig?: Rig; readonly mirrored?: boolean; readonly wheels?: Readonly<Record<string, readonly (readonly number[])[]>> };
 const foeOf = (art: string): Foe | undefined => (FOES as Readonly<Record<string, unknown>>)[art.replace(/^enemy\//, "")] as Foe | undefined;
 export const gaitOf = (art: string): Gait | null => foeOf(art)?.gait ?? null;
@@ -138,6 +141,11 @@ export class Ride {
         return { dx: drift, dy: -(0.5 + 0.5 * Math.sin(p)) * 0.035 * height, turn: Math.cos(p) * 1.4 * DEG, ...still };
       }
       case "legs": {
+        if (rigOf(art) === "runner") {
+          // Its body rises and pitches with its own legs (runner.ts).
+          const u = beatOf(stride, periodFor(art, salt), rush, salt);
+          return { dx: drift, dy: (-cycleLift(u, rush) * height) / PAINTED, turn: boundPose(u, rush).pitch, ...still };
+        }
         const p = beat(330) * Math.PI;
         return { dx: drift, dy: -Math.abs(Math.sin(p)) * 0.05 * height, turn: Math.cos(p) * 1.8 * DEG, ...still };
       }

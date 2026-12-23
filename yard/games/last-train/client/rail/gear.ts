@@ -3,6 +3,7 @@ import { Container, ImageSource, Rectangle, Sprite, Texture } from "pixi.js";
 import { again } from "../../../../packages/shell/src/art/again.ts";
 import { drawnPose, figureSheet, paintedId } from "../art.tsx";
 import { horse } from "./horse.ts";
+import { runner } from "./runner.ts";
 import { BOUND, TROLLEY_DECK, rigOf } from "./ride.ts";
 import { SIZES } from "../sizes.tsx";
 import { CUTS, FLAT_WHEELS } from "./gear-cuts.ts";
@@ -290,6 +291,15 @@ function rider(id: string, sheet: Texture, group: Container): Run {
   };
 }
 
+function runningFigure(sheet: Texture, group: Container, who: string): Run {
+  const stand = runner(sheet, group, saltOf(who));
+  return (g, _at, pose) => {
+    const on = pose === "idle";
+    stand(g.stride, g.rush, on);
+    return on;
+  };
+}
+
 /** A sheet's picture, once it is in: one the line refused is asked for again, and until it comes the painted figures stand alone. */
 function sheetOf(name: string, then: (source: ImageSource) => void): () => void {
   const url = fileOf(name);
@@ -322,6 +332,19 @@ export function makeGear(): Gear {
   const sheet = {} as Sheet;
   let ready = false;
   let horses: Texture | null = null;
+  const runners = new Map<string, Texture>();
+  const runnerDrops = new Map<string, () => void>();
+  const askRunner = (id: string): Texture | null => {
+    const here = runners.get(id);
+    if (here !== undefined) return here;
+    if (runnerDrops.has(id) || fileOf(`run-${id}`) === undefined) return null;
+    runnerDrops.set(id, sheetOf(`run-${id}`, (source) => {
+      // Drawn far smaller than painted: this keeps its thin outline whole (as the stage does with the paintings).
+      source.style.mipmapFilter = "nearest";
+      runners.set(id, new Texture({ source }));
+    }));
+    return runners.get(id) ?? null;
+  };
   const drop = [
     sheetOf("running", (source) => {
       for (const key of Object.keys(CUTS) as Part[]) {
@@ -334,15 +357,17 @@ export function makeGear(): Gear {
       horses = new Texture({ source });
     }),
   ];
-  const rigs = new WeakMap<Container, { art: string; run: Run | null }>();
+  const rigs = new WeakMap<Container, { art: string; runner: boolean; run: Run | null }>();
   return {
     dress(who, art, layer, g) {
       const id = paintedId(art.art);
       const runs = id !== null && rigOf(id) === "horse";
-      layer.visible = g.moving && (runs ? horses !== null : ready);
+      const runnerSheet = id !== null && rigOf(id) === "runner" ? askRunner(id) : null;
+      const running = runnerSheet !== null;
+      layer.visible = g.moving && (running || (runs ? horses !== null : ready));
       if (!layer.visible) return false;
       let rig = rigs.get(layer);
-      if (!rig || rig.art !== art.art) {
+      if (!rig || rig.art !== art.art || rig.runner !== running) {
         for (const child of layer.removeChildren()) child.destroy({ children: true });
         const group = layer.addChild(new Container());
         const paint: Paint = (part, x, y, scale = 1) => {
@@ -352,7 +377,11 @@ export function makeGear(): Gear {
           sprite.scale.set(scale);
           return sprite;
         };
-        rig = { art: art.art, run: runs ? rider(id, horses!, group) : assemble(paint, group, art.art) };
+        rig = {
+          art: art.art,
+          runner: running,
+          run: running ? runningFigure(runnerSheet!, group, who) : runs ? rider(id, horses!, group) : assemble(paint, group, art.art),
+        };
         rigs.set(layer, rig);
       }
       if (rig.run === null) return false;
@@ -365,7 +394,9 @@ export function makeGear(): Gear {
     destroy() {
       for (const texture of Object.values(sheet)) texture.destroy();
       horses?.destroy();
+      for (const texture of runners.values()) texture.destroy();
       for (const off of drop) off();
+      for (const off of runnerDrops.values()) off();
     },
   };
 }
