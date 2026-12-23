@@ -4,14 +4,17 @@ import type { ReactNode } from 'react';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { CardOffer } from '../rules/types.ts';
 import { tongue } from '../content/game.ts';
+import { painted } from '../client/art.ts';
 import { Does, Grip } from '../client/card.tsx';
 import { nameOf } from '../client/engine.ts';
 import { faceOf, lineOf, linesOf, piles, waysOf } from '../client/face.ts';
 import { lettersIn } from '../client/fit.ts';
 import type { Reach } from '../client/fight/arms-types.ts';
+import { HEADS } from '../client/heads.ts';
 import { personPart } from '../client/her.ts';
 import { Her, her, placeOf } from '../client/her-layer.tsx';
 import { Mark } from '../client/marks.tsx';
+import type { Aboard } from '../client/ship.ts';
 import type { Props } from '../client/parts.tsx';
 import { bodyOf, isPhone } from '../client/parts.tsx';
 import { point } from '../client/point.ts';
@@ -25,7 +28,7 @@ import { FLANK } from './flank.ts';
 import { inHand, wayOf } from './asked.tsx';
 import { greatReach } from './great.ts';
 import { HERS, manyOf } from './many.ts';
-import { faceIn } from './people.ts';
+import { paintedFace } from './people.ts';
 import { imageOf, useThere } from './there.ts';
 
 const HINT = { desk: 'Point at one: what it does, and both ways it can grow.', phone: 'Tap one: what it does, and both ways it can grow.' } as const;
@@ -33,6 +36,7 @@ const HINT = { desk: 'Point at one: what it does, and both ways it can grow.', p
 const REST = 0.86;
 /** Those she set out with, then those she grew, then what was taken. */
 const order = (c: CardOffer): string => { const v = tongue.card(c.id, c.way); return `${{ start: 0, grown: 1, taken: 2 }[v.family]}${c.id}${c.level}`; };
+function faceIn(id: string): { readonly src: string; readonly head: Aboard['head'] } | null { const own = paintedFace(id), old = painted(`whole/${id}`); if (own !== null) return own; const [x, y, wide] = HEADS[id] ?? [0.5, 0.2, 0.5]; return old === null ? null : { src: old, head: [x, y, wide] }; }
 
 /** One thing on the page that can be pointed at: a part, a person, or an arm. */
 type One = { readonly is: 'part'; readonly id: string; readonly card: CardOffer } | { readonly is: 'person' | 'arm'; readonly id: string; readonly kind: string };

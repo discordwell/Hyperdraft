@@ -10,13 +10,13 @@ import { EndPage } from '../client/ending.tsx';
 import { groupName, groupSaid, nameOf } from '../client/engine.ts';
 import { type Pile, faceOf, lineOf } from '../client/face.ts';
 import { TILT } from '../ship/dead.ts';
-import { boxPart, personPart } from '../client/her.ts';
+import { boxPart } from '../client/her.ts';
 import type { Stand } from '../client/her-layer.tsx';
-import { bear, calm, placeOf, under } from '../client/her-layer.tsx';
+import { calm, under } from '../client/her-layer.tsx';
 import { onPage } from '../client/hold-hand.ts';
 import type { Spot } from '../client/fight/arms-types.ts';
 import { keepLook } from '../client/last.ts';
-import { Mark } from '../client/marks.tsx';
+import { Face, Mark } from '../client/marks.tsx';
 import { pace } from '../client/move/pace.ts';
 import { reach } from '../client/berths.ts';
 import { Node } from '../client/node.tsx';
@@ -29,11 +29,10 @@ import { stopLine, stopName } from '../client/stop.ts';
 import { CHART, END } from '../client/words.ts';
 import { type Berth, adrift, inTurn } from './adrift.ts';
 import { hash } from './art.ts';
-import { FLANK, SITS } from './flank.ts';
+import { SITS } from './flank.ts';
 import { floating } from './floats.ts';
 import { whale } from './index.ts';
 import { type Float, HAND, type Limbs, keptBy, limbsNow } from './limbs.ts';
-import { faceIn } from './people.ts';
 import { imageOf, useThere } from './there.ts';
 
 type At = readonly [x: number, y: number];
@@ -51,7 +50,7 @@ function berths(many: number, box: DesignBox): readonly Berth[] {
   const all = inTurn(many).map((i, nth) => { const t = many === 1 ? 0.45 : 1 - (0.92 * nth) / (many - 1), [x, y] = along(trail, t), side = (nth % 2 === 0 ? 1 : -1) * hash(`side ${i}`) * wide * w * Math.min(1, many / 5); return { x: x * w + side * 0.5, y: y * h + side, long: long * (0.74 + 0.48 * hash(`near ${i}`)) }; });
   for (let turn = 0; turn < 60; turn++) {
     for (const a of all) for (const b of all) { const dx = (b.x - a.x) || 0.1, dy = b.y - a.y, far = Math.hypot(dx, dy), least = 0.62 * (a.long + b.long); if (a === b || far >= least) continue; const by = (least - far) / far / 5; a.x -= dx * by; a.y -= dy * by; b.x += dx * by; b.y += dy * by; }
-    for (const a of all) { a.x = Math.max(a.long * 0.6, a.x); a.y = Math.min(h * low, Math.max(h * 0.235, a.y)); }
+    for (const a of all) { a.x = Math.max(a.long * 0.6, a.x); a.y = Math.min(h * low, Math.max(h * (a.x < w * 0.3 ? 0.37 : 0.235), a.y)); }
   }
   return all.map(({ x, y, long: l }) => ({ x: x * box.scale + box.offset.x, y: y * box.scale + box.offset.y, long: l * box.scale }));
 }
@@ -97,11 +96,15 @@ function edgeOf(im: HTMLImageElement, foot: number): readonly { readonly x: numb
   for (let x = 0; x < w; x += 8) for (const y of line(h, (i) => is(x, i))) all.push({ x, y });
   edges.set(im.src, all); return all;
 }
-/** Whoever is aboard looks out between her ribs, where she draws them herself (asked for so, 2026-12-23). What is said of one of them; somebody who is alone has their name beside them. */
-function Leans({ id, alone, stand, box: { scale, offset } }: { readonly id: string; readonly alone: boolean; readonly stand: Stand; readonly box: DesignBox }) {
-  const el = useRef<HTMLSpanElement>(null), tip = useTip({ title: nameOf(id), line: lineOf(id) }), k = stand.w / FLANK.w;
-  useEffect(() => { let frame = 0; const draw = (): void => { frame = requestAnimationFrame(draw); const p = placeOf(personPart(id)); if (p !== null && el.current !== null) el.current.style.transform = `translate(${((p.x - offset.x) / scale).toFixed(1)}px, ${((p.y - offset.y) / scale).toFixed(1)}px)`; }; draw(); return () => cancelAnimationFrame(frame); }, [id, scale, offset]);
-  return <span ref={el} className="lk-leans"><i {...tip} style={{ width: 84 * k, height: 176 * k }} />{alone && <b style={{ left: 146 * k }}>{nameOf(id)}</b>}</span>;
+/** What somebody is called in a row of many: "Lucian", but "Miss Lunt". */
+const called = (id: string): string => { const name = nameOf(id), [first = name] = name.split(' '); return /^(The|Miss|Little|Doctor|Old)$/.test(first) ? name : first; };
+/** One who was aboard, at a round window of their own: they are guests of hers and no part of her (asked for so, 2026-12-23). */
+function Guest({ id, size, named }: { readonly id: string; readonly size: number; readonly named: boolean }) {
+  return <span {...useTip({ title: nameOf(id), line: lineOf(id) })} className="lk-guest"><Face id={id} size={size} />{named && <b>{called(id)}</b>}</span>;
+}
+/** A short row of them, or two; so many that their names have no room say them when they are pointed at. */
+function Guests({ people, phone }: { readonly people: Observation['people']; readonly phone: boolean }) {
+  const n = people.length, size = (n < 5 ? 64 : 48) * (phone ? 0.56 : 1); return n === 0 ? null : <div className="lk-guests" style={{ gridTemplateColumns: `repeat(${n < 5 ? n : n < 9 ? 4 : 6}, auto)` }}>{people.map(({ id }) => <Guest key={id} id={id} size={size} named={n < 9} />)}</div>;
 }
 
 /** The page of a run that is lost; one that is won has the page it had. */
@@ -109,12 +112,10 @@ export function LastPage(props: Props) {
   const { page } = props.model.obs ?? { page: null }; return page !== null && 'at' in page && page.at === 'end' && !page.won ? <Lost {...props} obs={props.model.obs!} /> : <EndPage {...props} />;
 }
 function Lost(props: Props & { readonly obs: Observation }) {
-  const { box, model, send, obs } = props, { w, h } = box.size, phone = isPhone(box), lay = layOf(box), many = obs.containers, faces = useMemo(() => obs.people.flatMap(({ id }) => { const f = faceIn(id); return f === null ? [] : [{ id, ...f }]; }), [obs]);
+  const { box, model, send, obs } = props, { w, h } = box.size, phone = isPhone(box), lay = layOf(box), many = obs.containers;
   const stand = useMemo((): Stand => ({ x: lay.her.x * w, y: lay.her.y * h, w: lay.her.w * w }), [lay, w, h]), [keeps] = useState(keptBy), arms = useMemo(() => floating(obs, phone, keeps), [obs, phone, keeps]), things = useMemo(() => arms.map((_, i) => () => limbs.current?.thing(i) ?? null), [arms]), [out, setOut] = useState(0), told = useRef<ReturnType<typeof adrift> | null>(null), limbs = useRef<Limbs | null>(null), go = useRef<HTMLButtonElement>(null);
   useEffect(() => keepLook(box, stand), [box, stand]);
-  const there = useThere([...arms.map((a) => a.float.src), ...faces.map((f) => f.src)]), seen = faces.filter((f) => there([f.src])), looks = seen.map((f) => f.id).join();
-  useEffect(() => { bear({ aboard: seen.flatMap(({ id, src, head }) => { const picture = imageOf(src); return picture === null ? [] : [{ id, picture, head, lit: false }]; }) }); }, [looks]);
-  useEffect(() => () => { bear({ aboard: [] }); }, []);
+  const there = useThere(arms.map((a) => a.float.src));
   useEffect(() => {
     const host = Object.assign(document.createElement('div'), { className: 'lk-adrift' }); under().front.append(host); const how = { calm: calm(), pace: pace() }, it = (told.current = adrift(host, { ...how, out: setOut })), own = (limbs.current = limbsNow(whale.arms)); go.current?.focus({ preventScroll: true });
     return () => { it.dispose(); own.dispose(); host.remove(); told.current = limbs.current = null; };
@@ -126,7 +127,7 @@ function Lost(props: Props & { readonly obs: Observation }) {
   return (
     <Page {...props} at="end" dead place="end" last stand={stand} preview={false} hidden={hidden} foot={<><button type="button" className="hf-plain lk-quiet" data-control="to-title" onClick={() => send({ kind: 'title' })}>{END.title}</button><button ref={go} type="button" className="hf-go" data-control="again" data-move-on="again" onClick={() => send({ kind: 'newRun', difficulty: obs.difficulty, variant: null, again: true })}>{END.fresh(obs.difficulty === 'hard')}<Mark name="go" size={18} /></button></>}>
       <div className="lk-end">
-        <h1>{END.lost}{how.map((line) => <small key={line}>{line}</small>)}</h1>
+        <div className="lk-words"><h1>{END.lost}{how.map((line) => <small key={line}>{line}</small>)}</h1><Guests people={obs.people} phone={phone} /></div>
         <div className="lk-far" style={{ left: city.x * w - wide / 2, top: city.y * h - (wide * CITY) / 2, width: wide }}>
           <span style={{ height: wide * CITY }}><Quarters s={wide / 1000} shown={box.scale} far of={obs.lightsMax} quarter={(q) => ({ 'data-lit': q < obs.lights })} /></span>
           <p><b>{obs.lights}</b> {END.lights(obs.lights).replace(/^\d+ /, '')}</p>
@@ -134,7 +135,6 @@ function Lost(props: Props & { readonly obs: Observation }) {
         {many > 0 && <p className="lk-cargo" style={{ left: lay.road[0][0] * w, top: lay.cargo * h }}><b>{many}</b> {END.carried(many).replace(/^\d+ /, '')}</p>}
         <Road obs={obs} box={box} />
         {arms.map(({ float, pile }, i) => pile !== null && there([float.src]) && <Held key={pile.card.uid} float={float} pile={pile} stand={stand} props={props} now={things[i]!} />)}
-        {seen.map(({ id }) => <Leans key={id} id={id} alone={seen.length === 1} stand={stand} box={box} />)}
       </div>
     </Page>
   );
