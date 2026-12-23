@@ -117,7 +117,7 @@ export const EXACT_PARTS: Readonly<Record<string, Exact>> = {
     metal: "While it stands there with no hand on it.",
   },
   frontDoor: {
-    as: "Nothing goes through to her either. At 0 grip it slips at once, and the next blow finds the bay unguarded. A missile that lands is a blow too. It costs the grip also while another hand holds this one. A blow at a wound it holds goes in as always.",
+    as: "Nothing goes through to her either. The next blow of the turn finds what it holds as if any hand held it. A missile that lands is a blow too. It costs the grip also while another hand holds this one. A blow at a wound it holds goes in as always.",
     own: "The grip it has at that moment, with all that is added to it.",
     metal: "The one with the most grip pays. If there is no other hand on it, this one does.",
   },
@@ -250,8 +250,8 @@ export const EXACT_PARTS: Readonly<Record<string, Exact>> = {
   },
   sundayBest: {
     as: "What was struck loses nothing, and nothing goes through. The ship is hurt by the blow's number. For a missile that is the ship that let it go. Something you threw does not come back. A blow at a wound it holds goes in as always.",
-    own: "It still tires when the turn ends, like any hand.",
-    metal: "For containers, wrecks, missiles and caught ships in any of her hands, one blow each, for as long as this hand has grip left.",
+    own: "It need not be the same ship that strikes again. Grown both ways, the second goes back only from what it holds itself.",
+    metal: "For containers, wrecks, missiles and caught ships in any of her hands, one blow each, for as long as this hand is out and has not let go.",
   },
   goodSilver: {
     as: "This hand is one of them. The squeezes of all hands as the turn ends are one hurt together. A throw, a hit, the city's light and what the ship bleeds are a hurt each.",
@@ -333,7 +333,7 @@ export const EXACT_PARTS: Readonly<Record<string, Exact>> = {
   },
   milkTeeth: {
     as: "Only when it slips. They are there for the next turn, empty, and stay until each has let go once.",
-    own: "Three of them on one ship have three each. Every Finger there is one of them, whatever made it.",
+    own: "Four of them on one ship have four each. Every Finger there is one of them, whatever made it.",
     metal: "All of them, so nothing is let go of.",
   },
   heaveHo: {
@@ -342,9 +342,9 @@ export const EXACT_PARTS: Readonly<Record<string, Exact>> = {
     metal: "Every hand that was on it. If the ship broke, only the strongest, and it holds the wreck.",
   },
   fatLip: {
-    as: "Nothing goes through. A caught ship that stands there gains hull. It costs the grip also while another hand holds this one. At 0 it slips at once. A blow at a wound it holds goes in as always, and costs no grip.",
+    as: "Half is rounded up. Nothing goes through. A caught ship that stands there gains hull. It costs the grip also while another hand holds this one. At 0 it slips at once. A blow at a wound it holds goes in as always, and costs no grip.",
     own: "When the turn ends. Only a container, wreck or missile, not a ship.",
-    metal: "By as much as the blow made it larger. The higher cost in grip belongs to this way alone.",
+    metal: "Rounded up as well. The higher cost in grip belongs to this way alone.",
   },
   // Grown, rare.
   midwife: {

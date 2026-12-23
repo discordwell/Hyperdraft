@@ -97,7 +97,7 @@ describe("signals", () => {
         }
       }
       // Who goes home, and a fight that has to be won first, come before anything is given.
-      if (has(choice.price, "home") || has(choice.price, "fight")) expect({ containers: pressed.containers, promises: pressed.promises, asks: pressed.asks.length }).toEqual({ containers: s.containers, promises: [], asks: has(choice.price, "home") ? 1 : 0 });
+      if (has(choice.price, "home") || has(choice.price, "fight")) expect({ containers: pressed.containers, promises: pressed.promises, asks: pressed.asks.length }).toEqual({ containers: s.containers - sum(choice.price, "pay"), promises: [], asks: has(choice.price, "home") ? 1 : 0 });
       if (page && "at" in page && page.at === "signal" && !has(uses, "home") && !has(uses, "fight") && joins === 0) {
         const said = page.choices.find((c) => c.id === choice.id)?.after;
         expect(said).toEqual({ blood: after.blood, bloodMax: after.bloodMax, containers: after.containers, racks: after.racks, lights: after.lights, day: after.day });

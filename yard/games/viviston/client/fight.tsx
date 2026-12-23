@@ -13,9 +13,11 @@ import { Board, ms, useLifted } from "./fight/board.tsx";
 import { useSetDown } from "../look/brings.ts";
 import { brings } from "../look/needs.ts";
 import { wanted } from "../look/wanted.ts";
+import { drowns } from "./fight/entry.ts";
 import { rules } from "./fight/rules.ts";
 import type { Fight } from "./fight/seam.ts";
 import { untouched } from "./fight/seam.ts";
+import { leads } from "./fight/teach.ts";
 import type { Told } from "./ship.ts";
 import { under } from "./her-layer.tsx";
 import { fights } from "../look/stand.ts";
@@ -51,7 +53,7 @@ function Dark({ of, up, lift }: { readonly of: Props["model"]["obs"]; readonly u
     void (of === null ? Promise.resolve() : brings(of)).then(() => { there = true; });
     const look = (): void => {
       // Her arms carry numbers: these are not seen before them.
-      if ((there && under().her.dataset["here"] === "true" && document.querySelector(".hff-look[data-arms]") !== null) || performance.now() - t0 > LONGEST) frame = requestAnimationFrame(() => { frame = requestAnimationFrame(() => lift(true)); });
+      if ((there && under().her.dataset["here"] === "true" && document.querySelector(".hff-look[data-arms]") !== null) || performance.now() - t0 > LONGEST) lift(true);
       else frame = requestAnimationFrame(look);
     };
     look();
@@ -71,7 +73,7 @@ function useDoors(fight: Fight | null, up: boolean, busy: boolean, won: boolean 
   // They rise while the last ship still drifts, and are shut at once where that is taken back (asked for so, 2026-12-23).
   const open = won ?? ends, [rose, rises] = useState(open); useEffect(() => { if (open) rises(true); }, [open]);
   if (open || rose) return { open, swings: open };
-  return { open: !shut, swings: begins && (fight?.foes.some((f) => f.kind === "usualChannels") === true ? "unheard" : true) };
+  return { open: !shut, swings: begins && (fight?.foes.some((f) => drowns(f.kind)) === true ? "unheard" : true) };
 }
 /** `ms`: how long an act plays before the page goes on. */
 export const board: { ms(step: Fought, before: BoardProps["see"] | null): number } = { ms };
@@ -85,7 +87,7 @@ export function FightPage(props: Props) {
   // No hand has an order left but to let go or to be pulled elsewhere, which costs nothing: the button is what comes next (asked for so by the lead, 2026-12-23).
   const orders = [...model.legal].flatMap((k) => (k.startsWith(FIGHT) ? [k.slice(FIGHT.length).split(":")[0] ?? ""] : [])), spent = over === null && orders.includes("end") && orders.every((verb) => ["end", "drop", "put", "sit"].includes(verb));
   const end = useTip({ ...words, ...(dims ? { line: WORDS.dims.line((fight.city ?? 0) > 0) } : {}), key: "Space" });
-  const [up, clears] = useState(false), [live, tell] = useState<{ readonly now: Living; readonly goes: Will } | null>(null);
+  const /* between two steps of the lesson she stays where she is, and all of them was fetched before the first (asked for so, 2026-12-23) */ [up, clears] = useState(() => leads() && (fight?.turn ?? 1) > 1), [live, tell] = useState<{ readonly now: Living; readonly goes: Will } | null>(null);
   const [lifted, lift] = useLifted(), { gone: down, busy } = useSetDown(fight, model.obs?.containers ?? 0, isPhone(box), up), doors = useDoors(fight, up, busy, live?.now.won ?? null);
   // What the board shows at this moment, and what will be different when the turn ends: the bar goes by it while she fights.
   // What her blood comes to is said large on the board, and would push the whole bar about.

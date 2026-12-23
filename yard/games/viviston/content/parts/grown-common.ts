@@ -148,7 +148,7 @@ export const everybodyPull = part({
   now: { text: "+{sum} now.", n: (c, a, n) => ({ sum: pulled(c, a, n, a.on) }) },
   on: { power: (c, a, n, g, on) => g + pulled(c, a, n, on) },
   own: {
-    name: "Paired Tendon", n: { same: 3 }, text: "Instead: +{same} grip for each other hand on what this one holds, +{each} for each hand on anything else. It still slips when its own grip runs out.",
+    name: "Paired Tendon", n: { same: 2 }, text: "Instead: +{same} grip for each other hand on what this one holds, +{each} for each hand on anything else. It still slips when its own grip runs out.",
     // Its own, so that grown both ways it has this and the next.
     now: { text: "+{sum} now.", n: (c, a, n) => ({ sum: pulled(c, a, n, a.on) + (a.way === "both" ? laden(c, n) : 0) }) },
     on: { power: (c, a, n, g, on) => g + pulled(c, a, n, on) },

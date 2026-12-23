@@ -77,17 +77,30 @@ describe("the container", () => {
   // It hung over another rib, and the box said that it stood in front of the rib and that the turn could be ended (2026-12-23).
   it("is where it belongs only before the rib that is struck", () => {
     expect(struck).toBe(cover.state.foes[0]?.acts[0]?.rib);
-    expect(told(cover, at(struck))).toMatchObject({ waits: "end", text: "The container stands in front of the bay. End the turn." });
-    for (const r of others) { expect(told(cover, at(r))).toMatchObject({ waits: "order", text: "Drag it in front of the bay that is struck." }); expect(open(cover, at(r))).not.toContain(END); }
+    expect(told(cover, at(struck))).toMatchObject({ waits: "end", text: "The hammer gets through. End the turn." });
+    for (const r of others) { expect(told(cover, at(r))).toMatchObject({ waits: "order", text: "Drag it in front of the edge." }); expect(open(cover, at(r))).not.toContain(END); }
   });
 
   it("is not there while it is carried over another rib, or through the air", () => {
-    const away = { waits: "order", text: "Drag it in front of the bay that is struck." };
+    const away = { waits: "order", text: "Drag it in front of the edge." };
     for (const r of others) expect(told(cover, at(struck), at(r))).toMatchObject(away);
     expect(told(cover, at(struck), null)).toMatchObject(away);
     expect(told(cover, at(struck), at(struck))).toMatchObject({ waits: "end" });
     // It is let go of first: over the right rib it does not stand there yet.
     expect(told(cover, at(others[0] as number), at(struck))).toMatchObject(away);
+  });
+});
+
+describe("an edge and a hammer in one turn", () => {
+  it("says of both what they do: the container keeps the wound out, and the hammer takes blood once and leaves none", () => {
+    const two = six[1] as Step<State>, [edge, hammer] = two.state.foes.map((f) => f.acts.map((a) => a.n!)) as [number[], number[]], blood = hammer.reduce((n, x) => n + x, 0), held = press(two, two.state, "grab:a0:c8"), after = press(two, held, END);
+    expect(told(two, two.state).text).toBe(`An edge comes for ${edge[0]}, a hammer for ${hammer.join(" and ")}. Drag the hand onto a container.`);
+    expect(told(two, press(two, held, "put:c8:1")).text).toBe("Drag it in front of the edge.");
+    expect(told(two, held).text).toBe("The hammer gets through. End the turn.");
+    expect(told(two, after)).toMatchObject({ good: true, text: `The container took the blow. The hammer took ${blood} blood, and leaves no wound.` });
+    expect([two.state.blood - after.blood, after.wounds.every((w) => w.n === 0)]).toEqual([blood, true]);
+    // Pointed at, that ship says that it strikes two bays: here it does.
+    expect(hammer).toHaveLength(known.foes.get("wrecker")!.n["bays"]!);
   });
 });
 

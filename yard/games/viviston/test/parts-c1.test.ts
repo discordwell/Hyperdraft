@@ -172,16 +172,16 @@ describe("taken commons", () => {
     expect(end(press(s, "grab:a0:c0", "drop:a0", "grab:a1:c0")).blood).toBe(62);
   });
 
-  it("Somebody's Front Door: each hit costs 1 grip and nothing else; its grip gone, the rib is bare", () => {
-    const s = night(press(board({ hand: ["frontDoor"], crates: 1, foes: [{ shots: [shot(0, 30), shot(0, 40), shot(0, 50), shot(0, 7)] }] }), "grab:a0:c0"));
-    expect(s.things[0]?.n).toBe(7);
-    expect(wound(s, 0)).toBe(7);
-    expect(inPlay(s, "a0")).toBe(false);
+  it("Somebody's Front Door: the first hit of a turn costs 1 grip and nothing else, the next goes through", () => {
+    const s = night(press(board({ hand: ["frontDoor"], crates: 1, foes: [{ shots: [shot(0, 30), shot(0, 4)] }] }), "grab:a0:c0"));
+    expect([s.things[0]?.n, wound(s, 0), arm(s, "a0").grip]).toEqual([3, 0, 3 - 1 - 1]);
+    expect(end(s).things[0]?.n, "and again next turn").toBe(undefined);
   });
   it("Somebody's Front Door, On the Latch: a hit smaller than its grip is free", () => {
-    const s = press(board({ hand: ["frontDoor+own:3"], crates: 1, foes: [{ shots: [shot(0, 2), shot(0, 2), shot(0, 3)] }] }), "grab:a0:c0", "end");
-    expect(arm(s, "a0").grip).toBe(3 - 1 - 1);
-    expect(inHand(s, "a0")?.n).toBe(7);
+    const s = press(board({ hand: ["frontDoor+own:3"], crates: 1, foes: [{ shots: [shot(0, 2)] }] }), "grab:a0:c0", "end");
+    expect([arm(s, "a0").grip, inHand(s, "a0")?.n]).toEqual([3 - 1, 7]);
+    // 2 is not smaller than 2.
+    expect(inPlay(night(s), "a0")).toBe(false);
   });
   it("Somebody's Front Door, Tradesmen's Entrance: another hand on it pays", () => {
     const s = press(board({ hand: ["frontDoor+metal:3", "palm"], crates: 1, foes: [{ shots: [shot(0, 20)] }] }), "grab:a0:c0", "grab:a1:c0", "end");

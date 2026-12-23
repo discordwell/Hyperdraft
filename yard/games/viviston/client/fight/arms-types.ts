@@ -64,6 +64,8 @@ export type Reach = {
   readonly passes?: boolean;
   /** How far it has come out from behind her, 0 to 1: the whole arm slides, and what is still behind her line is not seen. Without it, wholly (asked for so, 2026-12-23). */
   readonly comes?: number;
+  /** Its hand has been taken off: what draws back into her is the arm alone (asked for so, 2026-12-23). */
+  readonly bare?: true;
   /** Another number: it has gone back into her and comes out elsewhere, and is not drawn on from how it was. */
   readonly anew?: number;
   /** What people aboard have left on it (asked for by the lead, 2026-12-23): white chalk on its palm, a small steady warm light under its skin, a broad band of worn orange webbing round its wrist. */

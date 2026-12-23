@@ -10,6 +10,7 @@ import { pace } from '../client/move/pace.ts';
 import { placeOf } from '../client/pages.tsx';
 import type { Props } from '../client/parts.tsx';
 import { Go, Page, barOf, isPhone } from '../client/parts.tsx';
+import { lastBoss } from '../client/say.ts';
 import { CHART, SEAM } from '../client/words.ts';
 import { picture } from './art.ts';
 import { fitted } from './calls/call.ts';
@@ -26,9 +27,10 @@ const PLATES: readonly Piece[] = ([[2, 716, 214, 44, 20], [0, 455, 420, 52, 80],
 const HARROW: readonly Piece[] = [{ src: 'harrow-hull', at: [190, 330], wide: 640, turn: 13, by: -7 }, { src: 'harrow-bow', at: [560, 300], wide: 150, turn: 64, by: 24 }, { src: 'harrow-tine', at: [650, 420], wide: 96, turn: -38, by: 50 }, { src: 'harrow-tine', at: [730, 176], wide: 80, turn: 120, by: -44 }, ...PLATES];
 /** Half as large and half as far from her, for she is so small there. */
 const small = (p: Piece): Piece => ({ ...p, at: [140 + 0.5 * (p.at[0] - 190), 300 + 0.5 * (p.at[1] - 330)], wide: 0.5 * p.wide });
-const BEHIND: Readonly<Record<1 | 2, readonly Piece[]>> = {
-  1: HARROW.map(small),
-  2: [{ src: 'adrift-garden', at: [330, 330], wide: 236, turn: -16, by: 14 }, { src: 'adrift-stern', at: [110, 376], wide: 270, turn: 158, by: -20 }, { src: 'adrift-reel', at: [560, 400], wide: 250, turn: 32, by: 34 }, { src: 'adrift-bow', at: [644, 216], wide: 270, turn: -34, by: -30 }],
+/** By the ship; of one that has no pieces yet none are seen. */
+const BEHIND: Readonly<Record<string, readonly Piece[]>> = {
+  usualChannels: HARROW.map(small),
+  properDistance: [{ src: 'adrift-garden', at: [330, 330], wide: 236, turn: -16, by: 14 }, { src: 'adrift-stern', at: [110, 376], wide: 270, turn: 158, by: -20 }, { src: 'adrift-reel', at: [560, 400], wide: 250, turn: 32, by: 34 }, { src: 'adrift-bow', at: [644, 216], wide: 270, turn: -34, by: -30 }],
 };
 /** So many quarters of the city come on one after the other, ms apart; and when her blood goes up, ms. */
 const LIGHTS = 38, HEALS = 2700;
@@ -87,7 +89,7 @@ export function CrossingPage(props: Props) {
             {act === 1 ? <Plain box={laid} on={on} lit={lights / lightsMax} comes={(lights + more) / lightsMax} past={past} /> : <div className="lk-ahead"><Night box={laid} />
               <Quarters s={city.w / 1000} shown={laid.scale} far of={lightsMax} quarter={(q) => ({ 'data-lit': on && q < lights, 'data-comes': q >= lights && q < lights + more, style: { transitionDelay: past ? '0s' : `calc(${1100 + q * LIGHTS}ms * var(--pace, 1))` } })} style={{ left: city.x - city.w / 2, top: city.y - city.w * 0.287 }} />
             </div>}
-            {BEHIND[act].map((p, i) => <i key={i} className="lk-piece" style={{ left: p.at[0], top: p.at[1], '--turn': `${p.turn}deg`, '--by': `${p.by}deg` } as CSSProperties}><Wreck {...p} k={laid.scale} /></i>)}
+            {(BEHIND[lastBoss(obs) ?? ''] ?? []).map((p, i) => <i key={i} className="lk-piece" style={{ left: p.at[0], top: p.at[1], '--turn': `${p.turn}deg`, '--by': `${p.by}deg` } as CSSProperties}><Wreck {...p} k={laid.scale} /></i>)}
           </div>
         </div>, under().hold)}
       {createPortal(<div ref={setHost} className="lk-cross-hands" />, under().front)}

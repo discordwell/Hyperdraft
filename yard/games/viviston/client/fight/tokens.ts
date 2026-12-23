@@ -41,11 +41,12 @@ const wide = (g: CanvasRenderingContext2D, { icon: which, n, dots = 0, of, size 
 };
 /** How wide so many of them are, side by side. */
 export const broad = (g: CanvasRenderingContext2D, all: readonly Token[], px: number, apart = APART): number => all.reduce((n, q) => n + wide(g, q, px).all, apart * px * Math.max(0, all.length - 1));
-/** After a number that comes on so many bays: a small mark for each, a stroke for a cut and a block for a blunt one. A turn is a round dot (asked for so, 2026-12-23). */
-export function each(g: CanvasRenderingContext2D, times: number, cuts: boolean, x: number, y: number, px: number, color: string): void {
+/** After a number that comes on so many bays: a small mark for each, a stroke for a cut, a block for a blunt one and a point that looks down for a missile. A turn is a round dot (asked for so, 2026-12-23). */
+export function each(g: CanvasRenderingContext2D, times: number, as: "edge" | "block" | "missile", x: number, y: number, px: number, color: string): void {
   const wide = 0.26 * px, step = 0.4 * px; g.save(); g.shadowBlur = 0; g.lineCap = "butt"; g.setLineDash([]);
   for (const [more, tone] of [[0.11 * px, DARK], [0, color]] as const) for (let i = 0; i < times; i++) {
-    const at = x + 0.28 * px + step * i; if (!cuts) { g.fillStyle = tone; g.fillRect(at - more, y - 0.5 * wide - more, wide + 2 * more, wide + 2 * more); continue; }
+    const at = x + 0.28 * px + step * i; if (as === "missile") { const m = 1.7 * more; g.fillStyle = tone; g.beginPath(); g.moveTo(at - 0.03 * px - m, y - 0.2 * px - more); g.lineTo(at + wide + 0.03 * px + m, y - 0.2 * px - more); g.lineTo(at + wide / 2, y + 0.22 * px + 1.5 * m); g.closePath(); g.fill(); continue; }
+    if (as === "block") { g.fillStyle = tone; g.fillRect(at - more, y - 0.5 * wide - more, wide + 2 * more, wide + 2 * more); continue; }
     g.strokeStyle = tone; g.lineWidth = 0.13 * px + 2 * more; g.beginPath(); g.moveTo(at + wide + 0.6 * more, y - 0.22 * px - more); g.lineTo(at - 0.6 * more, y + 0.22 * px + more); g.stroke();
   }
   g.restore();
