@@ -52,7 +52,8 @@ const DRESS = `
 [data-her-turns] { transition: transform 240ms cubic-bezier(.3,1.3,.5,1); }
 [data-part="waits"] { transition: scale 600ms cubic-bezier(.2,.8,.3,1), translate 600ms cubic-bezier(.2,.8,.3,1); }
 [data-slope-wakes] [data-part="waits"] { scale: 1.1; translate: -46px -10px; }
-[data-part="whale"] { translate: 0 var(--whale-at); rotate: var(--whale-turn); animation: slope-sinks 5200ms 300ms cubic-bezier(.2,.5,.3,1) backwards; }
+[data-part="whale"] { translate: 0 var(--whale-at); rotate: var(--whale-turn); }
+[data-slope="alive"]:not([data-ended]) [data-part="whale"] { animation: slope-sinks 5200ms 300ms cubic-bezier(.2,.5,.3,1) backwards; }
 @keyframes slope-sinks { from { translate: 0 var(--whale-was); } }
 [data-comes="whole"] [data-wipe] { overflow: hidden; animation: slope-down ${DOWN_MS}ms linear both; }
 [data-comes="whole"] [data-wipe] > div { animation: slope-down-in ${DOWN_MS}ms linear both; }
