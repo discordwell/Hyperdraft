@@ -1,5 +1,5 @@
 // Who stands at a stop of the map, or what it is, as a picture: a fight's biggest foe, Wheels at her cart, the hammock of
-// a Rest, a Stash's coins, and Scuff where she stands. The ring under them is the stop (grid.tsx). Pictures, never controls.
+// a Rest, a Stash's coins, and Scuff where she stands. The ring under them is the stop (grid.tsx). And a foe small, as a sign. Pictures, never controls.
 
 import type { ReactNode } from "react";
 import type { Game } from "../../../packages/core/src/index.ts";
@@ -47,4 +47,11 @@ export function StopFigure(props: { readonly who: Stands; readonly most: { reado
       style={{ position: "absolute", left: -broad / 2, top: -tall, width: broad, height: tall, maxWidth: "none", objectFit: "contain", objectPosition: "50% 100%", pointerEvents: "none", filter: dark === true ? "brightness(0) drop-shadow(0 0 1px var(--paper)) drop-shadow(0 0 1px var(--paper))" : "drop-shadow(0 2px 3px rgb(0 0 0 / .7))" }}
     />
   );
+}
+
+/** A foe as a sign beside a number: the top of his picture in a square of `size` px, light behind him, since most of them wear black. Who he is, the sign he stands in says under the pointer. */
+export function FoeSign(props: { readonly foe: string; readonly size: number }): ReactNode {
+  const { foe, size } = props, url = useStore().game.art.picture(cutOut(foe));
+  if (url === null) return null;
+  return <img src={url} alt="" aria-hidden="true" draggable={false} data-foe-sign={foe} style={{ flex: "none", width: size, height: size, objectFit: "cover", objectPosition: "50% 0", borderRadius: Math.round(size / 6), background: "color-mix(in srgb, var(--paper) 62%, var(--game-iron))", verticalAlign: "middle" }} />;
 }

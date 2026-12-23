@@ -19,17 +19,20 @@ import { game } from "../../content/index.ts";
 import { STARTER, fight } from "../../content/keys.ts";
 import type { LineState } from "../../mechanics/types.ts";
 import { LINE } from "../../mechanics/types.ts";
-import { edit, endTurn as endTurnIn, fightOf } from "../../test/helpers/fight.ts";
+import { edit, endTurn as endTurnIn, fightOf, read } from "../../test/helpers/fight.ts";
+import { lineFor, unhurt } from "../../test/helpers/spots.ts";
 import { script } from "../facts.tsx";
 import client from "../index.tsx";
-import { Sticker, rideLines } from "../line.tsx";
+import { Sticker, rideHurts, rideLines } from "../line.tsx";
 import type { End, Shape } from "../shape.tsx";
 import { turnOf } from "../turn.tsx";
 
 const store = new Store<Shape>({ randomSeed: () => 1, strict: true, game: client, clock: new ManualClock(), storage: null, replayer: fakeReplayer });
+const drawnFor = (s: GameState): string =>
+  renderToStaticMarkup(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, createElement(Sticker, { turn: turnOf(s), foes: read(gameOf(s), s).enc.enemies.map((e) => ({ uid: e.uid as number, name: "him", foe: String(e.enemy) })), open: true, hp: s.run.hp })));
 /** The button on the page for a state: its number and signs, as she reads them. */
 function face(s: GameState): { readonly said: string } {
-  const m = renderToStaticMarkup(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, createElement(Sticker, { turn: turnOf(s), open: true, hp: s.run.hp })));
+  const m = drawnFor(s);
   const at = m.indexOf("data-ride-takes");
   const row = m.slice(m.indexOf(">", at) + 1).split(/<span[^>]*(?:data-does-trick| hidden)/)[0]!;
   return { said: row.replace(/<[^>]*>/g, " ").replace(/\s+/g, " ").trim() };
@@ -58,6 +61,31 @@ function* rides(): Generator<{ readonly at: string; readonly s: GameState }> {
     }
   }
 }
+
+describe("what RIDE ON does to them", () => {
+  /** What the button says it takes off them: each kind of foe, how much, how many of them and how many it puts down. */
+  const theirs = (s: GameState): readonly string[] => [...drawnFor(s).matchAll(/data-hurts="([^"]*)"/g)].map((m) => m[1]!);
+  const hold = (hp: number): GameState =>
+    edit(game, lineFor(unhurt(fightOf(game, fight("a2-first-scouts"), STARTER, { act: 2 })), 60), (es) => void (es.enc.enemies.find((e) => (e.enemy as string) === "brute")!.hp = hp));
+
+  // Regression (2026-12-23, a player at Scouts, in hand): the sticker said what the ride takes off her, and that it takes half the
+  // line off him who holds her, and may fell him, stood in its tooltip alone.
+  it("says how much the drag takes off him who has hold of her, and that he falls when he does", () => {
+    const s = hold(200), him = read(game, s).enc.enemies.find((e) => (e.enemy as string) === "brute")!;
+    const lost = 200 - read(game, endTurn(s)).enc.enemies.find((e) => e.uid === him.uid)!.hp;
+    expect(lost).toBeGreaterThan(0);
+    expect(theirs(s)).toEqual([`brute:${lost}:1:0`]);
+    expect(theirs(hold(5))).toEqual([expect.stringMatching(/^brute:\d+:1:1$/)]);
+    expect(drawnFor(hold(5))).toContain("Goes Down");
+    expect(drawnFor(s)).not.toContain("Goes Down");
+  });
+
+  it("says it once for all of a kind that take the same, and nothing where it takes nothing", () => {
+    const took = [1, 2, 3, 4].map((uid) => ({ uid, hp: uid === 4 ? 9 : 6, falls: uid === 2 }));
+    expect(rideHurts({ took }, (uid) => (uid === 3 ? "brute" : "trooper"))).toEqual([{ foe: "trooper", n: 6, of: 2, down: 1 }, { foe: "brute", n: 6, of: 1, down: 0 }, { foe: "trooper", n: 9, of: 1, down: 0 }]);
+    expect(theirs(fightOf(game, fight("a1-example"), STARTER))).toEqual([]);
+  });
+});
 
 describe("RIDE ON's number", () => {
   it("is the health riding on takes, over a run's fights, and what it is made of adds up to it", () => {
