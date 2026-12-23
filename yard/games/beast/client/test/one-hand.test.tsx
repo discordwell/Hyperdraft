@@ -106,9 +106,9 @@ describe("a room one hand long", () => {
   it("shows what a thing would add once the thing stands there, as its line does", () => {
     let signs = 0;
     for (const id of ONE_HAND.flat()) {
-      const cage = cageNow(storeOn(states(id, 0)[0]!).getSnapshot().model as Model)!;
+      const store = storeOn(states(id, 0)[0]!), cage = cageNow(store.getSnapshot().model as Model)!;
       const seen = (present: ReadonlySet<string>) => {
-        const html = renderToStaticMarkup(createElement(PresenceContext.Provider, { value: present as never }, createElement(Mores, { cage, turn: null, plays: [], feetOf: (uid) => ({ x: uid * 100, y: 500, beside: uid * 100 + 50 }) })));
+        const html = renderToStaticMarkup(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, createElement(PresenceContext.Provider, { value: present as never }, createElement(Mores, { cage, turn: null, plays: [], feetOf: (uid) => ({ x: uid * 100, y: 500, beside: uid * 100 + 50 }) }))));
         return new Map([...html.matchAll(/<div [^>]*(?:data-one-more|data-sleeps-on)="(\d+)"[^>]*>/g)].map((m) => [Number(m[1]), !m[0].includes("visibility:hidden")]));
       };
       const [first] = cage.things;
