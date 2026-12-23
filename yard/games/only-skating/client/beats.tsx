@@ -233,7 +233,8 @@ function endOf(uid: number, cue: EventCue, at: At): readonly Beat[] {
  */
 function felled(uid: number, cue: EventCue, at: At): readonly Beat[] {
   const own = endOf(uid, cue, at);
-  if (own.length > 0 || !fells(uid, cue) || goesOver(uid, cue)) return own;
+  if (own.length > 0) return lastBlow(uid, cue, at) ? [...own, DONE_LAST] : own;
+  if (!fells(uid, cue) || goesOver(uid, cue)) return [];
   const weight = weightOf(FIG.foe(uid as never), at);
   if (weight === "boss" && at.level !== "off") return [{ beat: "defeat", who: FIG.foe(uid as never), how: "down", weight, own: { ms: BOSS_GOES.ms, knocks: BOSS_GOES.knocks } }, lastBlow(uid, cue, at) ? BOSS_LAST : { beat: "hold", ms: BOSS_GOES.ms, press: "ends" }];
   return [{ beat: "defeat", who: FIG.foe(uid as never), how: "down", weight }, ...(lastBlow(uid, cue, at) ? [LAST] : [])];
@@ -256,6 +257,8 @@ function endsHer(cue: EventCue, at: At): boolean {
 
 /** From the last blow on everything goes slower until he lies; a press goes on to the page. */
 const LAST = { beat: "pace", rate: 0.6, press: "ends" } as const satisfies Beat;
+/** The fight is over at the replay's own pace: with a trick of the place, or with one who has an end of his own to be seen. A press goes on to the page. */
+const DONE_LAST = { beat: "pace", rate: 1, press: "ends" } as const satisfies Beat;
 /** A boss's name comes over the stage as he comes to a stop, `there` after his fight's first turn is told, stands to be read and goes, ms at Normal. */
 export const BOSS_COMES = { there: 360, comes: 160, stands: 900, goes: 120 } as const;
 /** The cards wait for it; a press goes on to them. */
@@ -280,10 +283,10 @@ const LIES_THERE: readonly Beat[] = [{ beat: "pace", rate: 1 }, { beat: "hold", 
  */
 export function endingIn(beats: readonly Beat[]): Ends | null {
   const slow = beats.some((b) => b.beat === "pace" && b.rate === LAST.rate);
-  if (slow || beats.includes(BOSS_LAST)) {
+  if (slow || beats.includes(BOSS_LAST) || beats.includes(DONE_LAST)) {
     const hit = beats.find((b): b is Extract<Beat, { readonly beat: "hit" }> => b.beat === "hit");
     const held = Math.max(TRAVELS.after, hit === undefined ? 0 : blowPause({ ...hit, by: hit.by ?? HERO_WEIGHT }));
-    return { how: "won", after: Math.round(held / (slow ? LAST.rate : 1)) };
+    return { how: "won", after: Math.ceil(held / (slow ? LAST.rate : 1)) };
   }
   return beats.some((b) => b.beat === "pose" && b.pose === FALLS_POSE) ? { how: "lost", after: 0 } : null;
 }
@@ -731,9 +734,6 @@ const nobodyAfter = (cue: EventCue): boolean => {
   return !list.slice(i + 1).some((x) => !isBlock(x) && x.e === "defeated");
 };
 const liftsHerBag = (e: Mech): boolean => (e.about?.own as SpotDone | undefined)?.thing === "bag";
-
-/** From a trick that ends the fight a press goes on to the page. */
-const DONE_LAST = { beat: "pace", rate: 1, press: "ends" } as const satisfies Beat;
 
 /** A spot's trick is seen done before the fight goes on; where it ends the fight, its picture is what the fight ends on, till it has been looked at or pressed past. Whoever goes home for it, and the man with her bag, have their way out still to go. */
 function trickHold(e: Mech, cue: EventCue, at: At): readonly Beat[] {

@@ -76,6 +76,42 @@ describe("whoever ends the fight", () => {
   });
 });
 
+/** The last blow of a fight, struck at the last in the row, on a stage whose picture travels, down to `foot` of its height, or stands: read as it runs. */
+function ends(travels: { readonly foot: number; readonly after: number } | null) {
+  const m = mount([CAST[0]!, { ...CAST[1]!, x: 1330 }], { motion: "full", prune: false });
+  const d = m.driver.director;
+  d.travels = travels && { ...travels, foot: travels.foot * d.height };
+  m.play([{ block: "act", label: "hero", children: [{ e: "strike", who: "hero", at: ["e2"], hits: 1, swing: "blow", past: true }, { e: "fell", who: "e2", amount: 12, force: 1 }] }, { e: "count", ms: 2000 }]);
+  const landed = () => m.cues.find((c) => c.d.beats.some((b) => b.beat === "hit"));
+  while (landed() === undefined) m.run(16);
+  const hit = landed()!.t;
+  m.run(1500);
+  /** Where one stands on the page's stage: in the picture as it has travelled and come nearer. */
+  const shown = (who: string, t: number) => {
+    const p = d.travelledAt(t) ?? { x: 0, nearer: 1 };
+    return (m.look(who, t)!.x - p.x) * p.nearer;
+  };
+  return { d, hit, shown };
+}
+
+// Regression (2026-12-23): she and the last one she struck stood half out of the picture's edge as every fight ended.
+describe("the picture that travels with whoever ends the fight", () => {
+  it("holds the blow, then has her and the one she felled well inside its edge, and reaches down to the page's foot", () => {
+    const { d, hit, shown } = ends({ foot: 1.25, after: 100 });
+    expect(d.travelledAt(hit + 99)).toBeNull();
+    const over = hit + 1400;
+    expect(d.travelledAt(over)!.nearer).toBe(1.25);
+    for (const who of ["hero", "e2"]) expect(shown(who, over), who).toBeLessThan(d.width * 0.95);
+    expect(shown("hero", over)).toBeGreaterThan(d.width / 2);
+  });
+
+  it("stands where the game does not ask", () => {
+    const { d, hit, shown } = ends(null);
+    expect(shown("hero", hit + 1400)).toBeGreaterThan(d.width * 0.95);
+    for (const t of [hit, hit + 300, hit + 1400]) expect(d.travelledAt(t)).toBeNull();
+  });
+});
+
 describe("the one a blow fells", () => {
   const FELL = [{ e: "fell", who: "e1", amount: 12 }, [{ e: "fall", who: "e1", how: "fall" }]] as const;
 
