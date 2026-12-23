@@ -1,7 +1,8 @@
 # The games
 
-`pnpm yard new "<one sentence>" --game <id>`, run from `yard/` as every command here is, makes one that plays at an address at once. The road is
-`docs/yard/HOW.md`; this page says where things are.
+`pnpm yard new "<one sentence>" --game <id>`, run from `yard/` as every command here is, makes one that plays at an address at once, a fight of
+cards on a table; with `--ground`, one whose fight has places ("A game with rules of its own", below). The road is `docs/yard/HOW.md`; this page
+says where things are.
 
 ## The files of a game
 
@@ -67,6 +68,20 @@ some, as `keepsBlock: () => 5`, which lets 5 Block stay. A game the shared rules
 (`games/broadside`).
 
 ## A game with rules of its own
+
+`pnpm yard new "<one sentence>" --game <id> --ground` writes one. Its run is `packages/run` (map, offers, shop, rest, events, an end: its `README.md`)
+and its fight a small one on squares, to be thrown away whole:
+
+| File | What is in it |
+|---|---|
+| `fight/door.ts` | the fight as the run sees it: what can be done, what it leads to, and `forecast`, the turn's end before it is pressed |
+| `fight/floor.ts`, `cards.ts`, `foes.ts` | its squares, what cards do on them, and who goes where and hits what |
+| `fight/board.tsx` | its drawing, and where a card can be let go. Nothing outside `fight/` knows a square |
+| `content/index.ts` | the Book: the opening, the deck, the map, what a fight pays and a shop asks. `events.ts`, `artifacts.ts` and `words.ts` beside it |
+| `client/engine.ts` | the rules as the shell reads them, rarely touched |
+| `client/fight.tsx`, `pages.tsx`, `parts.tsx` | the fight's page, every other page, and what they share |
+| `client/skin.tsx`, `art.tsx`, `glyphs.tsx` | its colours, every place a picture will stand, its symbols |
+| `wiki/terms.ts`, `pages.ts` | its rule words, and the pages of RULES, made from the data |
 
 `playable`, `play` and `shelf-build` work for it too: they know it only by its client's `engine` (`games/broadside/client/engine.ts`). Four things
 help them:

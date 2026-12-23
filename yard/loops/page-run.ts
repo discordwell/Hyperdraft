@@ -231,7 +231,8 @@ async function play(browser: Browser, url: string, client: Client, seed: number,
     };
     /**
      * `make` for a page of the game's own, which may have no control for an action (a drag on a canvas) or one that never
-     * stands still: pressed where it is seen, and taken through the page's hook when that moved nothing.
+     * stands still: pressed where it is seen, a drag or a press behind another made by hand where the game says how, and
+     * taken through the page's hook when that moved nothing.
      */
     const makeOwn = async (key: ActionKey): ReturnType<typeof make> => {
       const before = await revisionOf(page);
@@ -241,11 +242,11 @@ async function play(browser: Browser, url: string, client: Client, seed: number,
         return (await revisionOf(page)) !== before;
       };
       const g = await page.evaluate((k) => (window as unknown as Win).__yard.gesture(k), key);
-      const at = g?.kind === "click" ? await seenPoint(page, g.at) : null;
-      if (at !== null) {
-        await page.mouse.click(at.x, at.y);
-        if (await settled()) return null;
-      }
+      if (g?.kind === "click" && g.via === undefined) {
+        const at = await seenPoint(page, g.at);
+        if (at !== null) await page.mouse.click(at.x, at.y);
+        if (at !== null && (await settled())) return null;
+      } else if (g !== null && (await perform(page, key).then(() => true, () => false)) && (await settled())) return null;
       const took = await page.evaluate((k) => (window as unknown as Win).__yard.act(k), key);
       if (!took.ok) return { why: "refused", said: took.reason };
       hooked++;
