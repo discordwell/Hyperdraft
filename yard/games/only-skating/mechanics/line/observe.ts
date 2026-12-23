@@ -34,7 +34,7 @@ import { getsUpWith, longSays, managementNow, seenShare, shrugsOff, spitsBack } 
 import { timesOf } from "./bar.ts";
 import { counted, landingOf, isVelvet, standsAt, timesNow } from "./landing.ts";
 import { heldUp } from "./park.ts";
-import { hatCoin, landable, landsFree, landsOnThing, rideRefusal, skateFor } from "./payload.ts";
+import { hatCoin, landRefusal, landable, landsFree, landsOnThing, rideRefusal, skateFor } from "./payload.ts";
 import { fallsFor, landCosts, payWords, readsKinds, rowOf, spotHears, spotSigns, spotView, swingsHere, would } from "./spots.ts";
 import type { SpotHeard } from "./spot-verbs.ts";
 import { ENOUGH_SAYS, closesAnyway, closingHit, hadEnough, lendHealth, whistles } from "./ride.ts";
@@ -437,8 +437,9 @@ export function lineObserve(es: EncSim, s: LineState): Json {
     crowd: crowdView(es, s),
     board: boardView(es, s),
     chipper: chipperView(es, s),
-    lands: open && s.cards.length > 0 && !mustRide(es, s) ? landable(es, s).map((foe) => landPrice(es, s, foe as EnemyUid as number)) : [],
-    thing: open && s.cards.length > 0 && !mustRide(es, s) ? thingPrice(es, s) : null,
+    lands: open && landRefusal(es, s) === null ? landable(es, s).map((foe) => landPrice(es, s, foe as EnemyUid as number)) : [],
+    thing: open && landRefusal(es, s) === null ? thingPrice(es, s) : null,
+    notYet: open && s.cards.length > 0 ? landRefusal(es, s) : null,
     ride: ridePrice(es, s),
     // The payload of Skate with her while it is listed (promise 32), so a screen shows the control and takes it.
     skate: skate === null ? null : payloadText({ t: "skate", foe: skate as number }),

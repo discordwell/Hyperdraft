@@ -10,6 +10,7 @@ import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
 import { at } from "../../../packages/shell/src/ui/place.ts";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { NO_SKIN, ONE_A_TURN, RIDE_FIRST } from "../mechanics/line/boards.ts";
+import { PLAY_FIRST } from "../mechanics/line/payload.ts";
 import type { BoardView, LineView } from "../mechanics/types.ts";
 import { KIND_NAME, LINE_LOOK } from "./line.tsx";
 import { kindGlyph } from "./shape.tsx";
@@ -60,13 +61,16 @@ export function BoardSign(props: { readonly line: LineView; readonly style: CSSP
   );
 }
 
-/** Where a landing would stand, on a line that has still to be ridden on. */
-export function NotYet(props: { readonly rect: Rect; readonly phone?: boolean }) {
+/** What each reason a line does not land yet says up close. */
+const NOT_YET: Readonly<Record<string, string>> = { [RIDE_FIRST]: "This board takes no landing before that.", [PLAY_FIRST]: "What stayed in your line doesn't land by itself." };
+
+/** Where a landing would stand, on a line that does not land yet (`LineView.notYet`), with what it waits for. */
+export function NotYet(props: { readonly why: string; readonly rect: Rect; readonly phone?: boolean }) {
   const p = props.phone === true;
-  const tip = useTip({ title: RIDE_FIRST, line: "This board takes no landing before that." }, { focusable: false });
+  const tip = useTip({ title: props.why, line: NOT_YET[props.why] ?? "" }, { focusable: false });
   return (
     <div {...tip} data-not-yet="" style={{ ...at(props.rect), ...LINE_LOOK, boxSizing: "border-box", display: "grid", placeItems: "center", textAlign: "center", padding: p ? 2 : 6, borderRadius: 10, borderStyle: "dashed", opacity: 0.85, fontSize: p ? 11 : "var(--fs-sm)", lineHeight: 1.05, zIndex: "var(--z-live)" }}>
-      {RIDE_FIRST}
+      {props.why}
     </div>
   );
 }

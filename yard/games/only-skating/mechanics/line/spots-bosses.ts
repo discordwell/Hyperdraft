@@ -44,7 +44,7 @@ function tears({ es }: SpotAt, uid: number): void {
  */
 export const LORD = {
   /** His health on each floor on Hard; Regular's share of it is the act's (content/level.ts). */
-  floor: [1700, 2400, 3400],
+  floor: [800, 1100, 1500],
   /** The marks a floor wants before he sets foot on it and she can land on him. */
   wants: { hard: 4, regular: 3 },
   /** What a mark costs him as her turn ends, and what it costs her on each floor. */

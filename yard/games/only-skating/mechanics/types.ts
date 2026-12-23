@@ -834,6 +834,8 @@ export type LineView = {
   /** The Wood Chipper; null for a run without one. */
   readonly chipper: ChipperView | null;
   readonly lands: readonly LandPrice[];
+  /** Why a line with cards in it lands on nobody yet (`payload.ts` `landRefusal`), or null. */
+  readonly notYet: string | null;
   /** The thing in the row that is no foe, while the line can land on it. */
   readonly thing: ThingPrice | null;
   readonly ride: EndPrice;
