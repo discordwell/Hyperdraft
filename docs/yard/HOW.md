@@ -20,7 +20,7 @@ line for the lead to read.
 | **4. One becomes the heart.** Asked first: what is always or never done, what do all wins share, where is it safe to wait? | One message, with what is still wrong. He picks; if he is away, the lead does | 2 h 20 |
 | **Then the world gets a toy.** Before a name, a line or any other picture: one paragraph, from his own sentences, of what one would see in the middle of a good fight, the thing the game is about large in it. `pnpm yard picture --game X` asks him one thing at a time. First the hand: that scene in six manners, one his if he named one. Then, in the hand he takes, the thing itself in six designs that differ in shape, in what they do and from where one looks. The design he takes gives the fight, the map, one card and the people. Meanwhile the rules are built in grey | Two numbered pages, one after the other, yes or no. If he will answer only once, one (`--once`). If he is away the lead picks, and the page stays open for him | 15 min a page |
 | **5. The real fight.** See "Two ways in" | The fight on its page | 3 h 8 |
-| **6. Act 1,** New Run to its boss, 25 to 40 cards | The game. "Small pool: judge the turn" | three acts in 23 min, once |
+| **6. Act 1,** New Run to its boss, 25 to 40 cards. Then all games side by side, a sheet each of title, fight, map, reward, shop and settings (`pnpm yard film games`): what two have in common goes from the newer | The game. "Small pool: judge the turn" | three acts in 23 min, once |
 | **7. The pool, Acts 2 and 3, look, sound,** side by side, in parts | A build whenever something is better | a pool: 10 h |
 | **8. Polish,** before any new card. Each moment of [BAR.md](BAR.md), from the title to the first boss, is filmed on the hosted build (`pnpm yard film`, [how](../../yard/harness/film/README.md)) and marked by somebody who sees only the film (section 6). Mended in this order: the first minute, the fight, what a run meets ten times, the rare things; in each, what stands at 0 first | A build for each thing mended | |
 | **9. He plays.** His run is read within the hour and the worst thing is mended | What changed because of him | |
@@ -45,9 +45,10 @@ line for the lead to read.
 ## 2. Cards and foes
 
 **Before the pool, one sentence: the game's own tension,** as a player would say it. Pelagic's is "you are going to take damage, so choose
-where". Every card, foe and stop pushes on it, and one that does not belongs to another game. It stands in the game's `own.md`, over the
-starter's counts, which are stand-ins: the game answers most of them in its own way, each with a reason in its world, or it is one more
-copy.
+where". Every card, foe and stop pushes on it, and one that does not belongs to another game. It stands in the game's `own.md`, over two
+lines: **what only this game does** (its boss, its death, its way of making a card better, its reward, its frame, the things it counts in)
+and **what it leaves to others.** A new game reads those lines of all the older ones first; `pnpm yard new` prints them. The starter's strip,
+reward page, health and money are stand-ins like its counts: what stays has a reason in this world.
 
 Words first, then a toy, then the simulation.
 
