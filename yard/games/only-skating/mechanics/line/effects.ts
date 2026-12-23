@@ -1034,7 +1034,7 @@ export const partGrips = (es: EncSim, s: LineState, by: PartKey): void => run(es
 
 /** The word a card asks her to pick cards of her hand by, to go back on top of the draw pile (`later`), and the energy each one pays. */
 const LATER_PICK = "later";
-const LATER_PAYS = 2;
+export const LATER_PAYS = 2;
 
 /** The cards she picks for it (core `handChoice`): each goes on top and pays its energy; the test player puts back what it cannot pay for, the dearest first. */
 export const lineHandChoice = {
