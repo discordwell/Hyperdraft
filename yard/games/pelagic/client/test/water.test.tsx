@@ -165,6 +165,21 @@ describe("a fish let go", () => {
     expect(refused).toBeGreaterThan(20);
   });
 
+  it("takes each strike's place at the middle of it, however close they lie and whichever it comes from", () => {
+    // Regression (Auntie Glim's five strikes in the dark and two of her kin's, 2026-12-23): put on the fourth it guarded the third.
+    for (const box of [DESK, boxOf(1024, 768, "desk"), boxOf(844, 390, "phone")]) {
+      const { b, u } = at(modelOf(inDark), box);
+      const scene = new Scene(b, u, new Map());
+      scene.may = () => true;
+      scene.settle();
+      const ways = [...scene.lanes.values()].map((l) => l.way);
+      expect(ways.length).toBeGreaterThan(6);
+      const f = b.fish.find((x) => x.order.kind === "w")!;
+      for (const from of ways) for (const to of ways)
+        expect(placeAt(scene, guardSpot(to, 0, 1, u), f, { kind: "g", guards: from.lane.ref })?.order, `from ${from.lane.ref} to ${to.lane.ref}`).toEqual({ kind: "g", guards: to.lane.ref });
+    }
+  });
+
   it("is not lost by reaching for it: one that stirs on its own on a first turn stays under the pointer that meets it", () => {
     // Regression (2026-12-22): met on its way, a stirring fish swam home from under the pointer, and the press took up nothing.
     let met = 0;
