@@ -34,6 +34,9 @@ const opens = (hard: boolean): number => THIEF.opens[hard ? 1 : 0];
 /** How many blows his Snatch is with the lights he has. */
 const blows = (me: FoeState, hard: boolean): number => Math.min(THIEF.most[hard ? 1 : 0], me.n ?? 0);
 
+/** What the lights in his sack add to his Cosh. */
+const weight = (me: FoeState, hard: boolean): number => THIEF.weighs[hard ? 1 : 0] * Math.min(THIEF.weighsMost, me.n ?? 0);
+
 /** What one card must take from him before any light is shaken loose; on Hard each one shaken loose adds `THIEF.step`. */
 const asksFirst = (hard: boolean): number => THIEF.shakes[hard ? 1 : 0];
 const asksNow = (me: FoeState, hard: boolean): number => me.asks ?? asksFirst(hard);
@@ -64,6 +67,7 @@ export const thief: Foe = {
     `His sack holds ${opens(true)} lights as he comes in, ${opens(false)} on Regular. His Snatch strikes past your walls once for each light in it, for ${THIEF.snatch[1]} each and ${THIEF.most[1]} times at most, and not at all with an empty sack. On Regular it is ${THIEF.snatch[0]} each, ${THIEF.most[0]} times at most. He slips in first. From turn two every other move of his on Hard is the Snatch.`,
     "He makes his move first. Then he takes the light that counts as most lights, on the course or beside it, and of two alike the one you set last. With no light of yours lit he only makes his move.",
     `The first card, or thing that stands, whose hits take ${THIEF.shakes[1]} health and Guard from him in a Work (${THIEF.shakes[0]} on Regular) shakes one light out. On Hard each light shaken loose this fight makes the next take ${THIEF.step[1]} more from one card: ${[0, 1, 2].map((k) => THIEF.shakes[1] + k * THIEF.step[1]).join(", ")}. The number he asks is marked beside him. One a Work, however many do as much. The one he took last falls first. It stands beside your course, lit at once.`,
+    `On Hard he swings the sack in his Cosh: ${THIEF.weighs[1]} harder for each light in it, up to ${THIEF.weighs[1] * THIEF.weighsMost}.`,
     "A light that is part of a wall goes dark while he has it, and burns again on that wall. The light a fight is lit by he cannot take.",
     "When he falls, every light in his sack is yours for the rest of the fight.",
   ],
@@ -84,7 +88,10 @@ export const thief: Foe = {
     x.sign("shakes", { card });
     loseOne(x);
   },
-  blow: ({ me, move, hard }, as) => (move === "Snatch" ? { amount: as.amount, times: blows(me, hard) } : null),
+  blow: ({ me, move, hard }, as) => {
+    if (move === "Snatch") return { amount: as.amount, times: blows(me, hard) };
+    return move === "Cosh" ? { amount: as.amount + weight(me, hard), times: as.times } : null;
+  },
   after: (x) => {
     const light = brightest(x);
     if (light === undefined) return;
