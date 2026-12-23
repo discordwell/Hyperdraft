@@ -5,7 +5,7 @@
  */
 import { DEPTH_NAMES, type Card } from '../board';
 import type { Who } from '../../../types';
-import { Blasts, HELD_S, readyBlasts } from './blast';
+import { Blasts, HELD_S, bubble, readyBlasts } from './blast';
 import torpedoUrl from '../paint/torpedo.webp?url';
 import { Dresses, SOFT, picture, type Hull } from './hulls';
 import { lightEdge, type Berth, type Metrics } from './layout';
@@ -16,6 +16,8 @@ import { foamStrip, gloomShape, grainOf, seaOf, shaftsOf, type Shaft } from './p
 const there = (ms: number, most: number) => clamp(ms / 1000, 0.24, most);
 /** A boat that fires leans back for so long first, and its tube opens. */
 const WINDS_UP = 0.15;
+/** One that was held out to its target by hand flies back into the tube first: the string is let go. */
+const SNAPS = 0.11;
 
 
 export interface Pose {
@@ -132,11 +134,13 @@ interface Torpedo {
   as?: Hull | 'barrel' | 'star';
   /** It looks for its target and finds it. */
   weaves?: boolean;
+  /** Where the hand held it as it was let go. */
+  drawn?: XY;
   blow?: Blow;
 }
 const flying = (o: Pick<Torpedo, 'from' | 'to' | 'a' | 'b' | 'c'> & Partial<Torpedo>): Torpedo => ({ t: 0, hold: null, dur: 0.46, p: { ...o.a, an: 0 }, left: 9, size: 1, delay: 0, ...o });
 
-interface Speck { x: number; y: number; vx: number; vy: number; s: number; l: number; m: number; c: string }
+interface Speck { x: number; y: number; vx: number; vy: number; s: number; l: number; m: number; c: string; hot?: boolean }
 interface Ring { o: XY; id: string; t: number; far: number; dur: number; cone: boolean; to?: string; blow?: Blow }
 type Glow = { depth: number; colour: string; x: [number, number]; a: number; on: boolean };
 
@@ -394,27 +398,22 @@ export class Stage {
     const s = this.bodies.get(from);
     const t = this.bodies.get(to);
     if (!s || !t) return;
-    let mine: XY | null = this.pulled && this.pulled.id === from && this.pulled.until > this.T ? this.pulled.at : null;
+    const drawn = this.pulled && this.pulled.id === from && this.pulled.until > this.T ? { x: this.pulled.at.x, y: this.pulled.at.y } : undefined;
     this.pulled = null;
-    const tube = this.bow(from)!;
-    const b = this.nose(to, mine ?? tube)!;
-    if (mine && Math.hypot(b.x - mine.x, b.y - mine.y) < 70) { // it was held at the target already: it draws back a little, and strikes
-      const an = Math.atan2(b.y - tube.y, b.x - tube.x);
-      mine = { x: b.x - Math.cos(an) * 70, y: b.y - Math.sin(an) * 70 };
-    }
-    const a = mine ?? tube;
+    const a = this.bow(from)!;
+    const b = this.nose(to, a)!;
     const has = (key: string) => !!s.card.keys?.includes(key);
     const thrown = s.card.name === 'Crash Boat'; // the boat is the torpedo
     // What flies drops its torpedo into the water first; the others run it level and turn to the target late.
     const c = has('Aircraft') ? { x: mix(a.x, b.x, 0.1), y: mix(a.y, b.y, 0.8) + 40 } : { x: mix(a.x, b.x, 0.5), y: a.y + (b.y - a.y) * 0.18 };
     this.torpedoes = this.torpedoes.filter((o) => o.hold === null);
     const o = flying({
-      from, to, a, b, c, t: mine ? 0.02 : 0, hold: mine ? 0.3 : 0.46, dur: 0.5, p: { ...a, an: s.who === 'you' ? 0 : Math.PI }, weaves: has('Homing'),
-      size: clamp(0.74 + 0.07 * (s.card.power ?? 3), 0.74, 1.3), delay: mine || this.still ? 0 : WINDS_UP, ...(thrown ? { as: s.hull } : {}),
+      from, to, a, b, c, hold: s.who === 'you' ? 0.62 : 0.46, dur: 0.5, p: { ...(drawn ?? a), an: s.who === 'you' ? 0 : Math.PI }, weaves: has('Homing'), drawn,
+      size: clamp(0.74 + 0.07 * (s.card.power ?? 3), 0.74, 1.3), delay: this.still ? 0 : drawn ? SNAPS : WINDS_UP, ...(thrown ? { as: s.hull } : {}),
     });
     this.torpedoes.push(o);
     if (o.delay) { // it leans back, and air gathers at the tube
-      s.vx -= (s.who === 'you' ? 1 : -1) * 210;
+      s.vx -= (s.who === 'you' ? 1 : -1) * (drawn ? 260 : 210);
       this.say('tube', { pan: this.pan(a.x) });
     } else this.leaves(o);
   }
@@ -551,14 +550,14 @@ export class Stage {
     if (b) {
       const light = 1.3 - this.weight(b.card) * 0.6;
       b.shake = Math.min(1.4, 0.4 + n * 0.13);
-      b.vx += dir.x * (110 + 74 * n) * light * z;
+      b.vx += dir.x * (150 + 96 * n) * light * z;
       b.vy += (dir.y * (60 + 44 * n) + 20) * light * z;
-      b.reel = clamp(0.05 + n * 0.035, 0, 0.3) * light * (dir.x < 0 ? 1 : -1) * (b.who === 'you' ? 1 : -1);
+      b.reel = clamp(0.06 + n * 0.045, 0, 0.36) * light * (dir.x < 0 ? 1 : -1) * (b.who === 'you' ? 1 : -1);
       this.fresh.set(id, this.T);
     }
     this.rock(at, 30 + 26 * n, id);
     if (!this.still) {
-      this.held = last ? 0.15 : HELD_S + Math.min(n, 6) * 0.006;
+      this.held = last ? 0.15 : HELD_S + Math.min(n, 6) * 0.005;
       this.jolt = Math.max(this.jolt, clamp((own ? 0.3 : 0.16) + n * (own && b?.card.flagship ? 0.15 : 0.1), 0, last ? 1.6 : 1.1));
       this.jolted = dir;
     }
@@ -816,6 +815,10 @@ export class Stage {
         const z = m.phone ? 0.6 : 1; // air is drawn together before the tube
         const a = Math.random() * 6.3;
         this.specks.push({ x: tube.x + Math.cos(a) * 34 * z, y: tube.y + Math.sin(a) * 24 * z, vx: -Math.cos(a) * 190 * z, vy: -Math.sin(a) * 130 * z, s: (1 + Math.random() * 2) * z, l: 0.16, m: 0.3, c: '#eaf7ea' });
+        if (o.drawn) {
+          const q = clamp(1 - o.delay / SNAPS, 0, 1) ** 2;
+          o.p = { x: mix(o.drawn.x, tube.x, q), y: mix(o.drawn.y, tube.y, q), an: Math.atan2(o.drawn.y - tube.y, o.drawn.x - tube.x) };
+        }
         if (o.delay > 0) continue;
         const b = this.nose(o.to, tube);
         o.a = tube;
@@ -824,7 +827,7 @@ export class Stage {
         this.leaves(o);
       }
       if (o.hold !== null) {
-        o.t = mix(o.t, o.hold, 1 - Math.exp(-dt * 2.8));
+        o.t = mix(o.t, o.hold, 1 - Math.exp(-dt * 3.4));
         if (!view.shot) o.left -= dt * 5; // nothing asks for it any more
       } else {
         o.t += dt / o.dur;
@@ -1061,7 +1064,7 @@ export class Stage {
     }
     if (this.surge > 0) this.dawn(g, m);
     for (const r of this.rings) this.ring(g, m, r);
-    this.blasts.under(g);
+    this.blasts.under(g, m.water);
     for (const b of order) {
       if (!near(b)) continue;
       if (b === broken) {
@@ -1088,7 +1091,10 @@ export class Stage {
     g.globalAlpha = 1;
     if (this.tip && view.held) this.course(g, m, view.held.id, !!view.held.target);
     for (const o of this.torpedoes) {
-      if (o.delay > 0) continue;
+      if (o.delay > 0) {
+        if (o.drawn) this.fish(g, o.p, m.phone ? 70 : 128);
+        continue;
+      }
       if (o.as === 'barrel' || o.as === 'star') this.thing(g, m, o);
       else {
         this.wake(g, m, o);
@@ -1097,23 +1103,32 @@ export class Stage {
         else this.fish(g, o.p, (m.phone ? 84 : 150) * o.size);
       }
     }
+    const bead = bubble();
     for (const s of this.specks) {
       s.x += s.vx * dt;
       s.y += s.vy * dt;
       s.vx *= 0.95;
       s.vy = s.vy * 0.95 - 22 * dt;
       const q = s.l / s.m;
+      const w = s.s * (1.4 - q * 0.6);
+      if (!s.hot && s.s > 1.5) { // air; what is smaller, or burns, is a spark
+        g.globalAlpha = Math.min(1, q * 1.5);
+        g.drawImage(bead, s.x - w * 1.15, s.y - w * 1.15, w * 2.3, w * 2.3);
+        continue;
+      }
       g.globalAlpha = q * 0.85;
       g.fillStyle = s.c;
       g.beginPath();
-      g.arc(s.x, s.y, s.s * (1.4 - q * 0.6), 0, 7);
+      g.arc(s.x, s.y, w, 0, 7);
       g.fill();
     }
     g.globalAlpha = 1;
     this.blasts.over(g, m.water);
     if (this.flash > 0) {
-      g.fillStyle = `rgba(255,246,214,${this.flash * 0.35})`;
+      g.globalCompositeOperation = 'screen';
+      g.fillStyle = `rgba(120,170,150,${Math.min(1, this.flash) * 0.2})`;
       g.fillRect(0, 0, m.W, m.H);
+      g.globalCompositeOperation = 'source-over';
     }
   }
 
@@ -1349,7 +1364,7 @@ export class Stage {
   private thing(g: CanvasRenderingContext2D, m: Metrics, o: Torpedo): void {
     const z = m.phone ? 0.62 : 1;
     if (o.as === 'star') {
-      for (let i = 0; i < 3; i++) this.specks.push({ x: o.p.x, y: o.p.y, vx: (Math.random() - 0.5) * 60, vy: (Math.random() - 0.5) * 60, s: 1 + Math.random() * 3, l: 0.5, m: 0.6, c: '#ffe9ae' });
+      for (let i = 0; i < 3; i++) this.specks.push({ x: o.p.x, y: o.p.y, vx: (Math.random() - 0.5) * 60, vy: (Math.random() - 0.5) * 60, s: 1 + Math.random() * 3, l: 0.5, m: 0.6, c: '#ffe9ae', hot: true });
       const G = g.createRadialGradient(o.p.x, o.p.y, 0, o.p.x, o.p.y, 70 * z);
       G.addColorStop(0, 'rgba(255,252,226,1)');
       G.addColorStop(0.16, 'rgba(255,236,170,.75)');
@@ -1509,13 +1524,13 @@ export class Stage {
       const a = Math.random() * 6.283;
       const v = (40 + Math.random() * 260) * z * Math.min(1.3, 0.6 + power * 0.4);
       const warm = Math.random();
-      this.specks.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v * 0.7, s: (1.4 + Math.random() * 6) * z, l: 0.4 + Math.random() * 0.9, m: 1.3, c: hot && warm < 0.2 ? '#f2c26a' : warm < 0.55 ? '#ffffff' : '#cfe6dc' });
+      this.specks.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v * 0.7, s: (1.4 + Math.random() * 6) * z, l: 0.4 + Math.random() * 0.9, m: 1.3, c: hot && warm < 0.2 ? '#f2c26a' : warm < 0.55 ? '#ffffff' : '#cfe6dc', hot: hot && warm < 0.2 });
     }
     if (this.specks.length > 700) this.specks.splice(0, this.specks.length - 700);
   }
 
   private bubble(b: Body, c1 = '#dff0e6'): void {
     const c = this.centre(b);
-    this.specks.push({ x: c.x + (Math.random() - 0.5) * b.long * 0.7, y: c.y, vx: (Math.random() - 0.5) * 20, vy: -60 - Math.random() * 80, s: 1.5 + Math.random() * 5, l: 0.8 + Math.random() * 0.8, m: 1.6, c: c1 });
+    this.specks.push({ x: c.x + (Math.random() - 0.5) * b.long * 0.7, y: c.y, vx: (Math.random() - 0.5) * 20, vy: -60 - Math.random() * 80, s: 1.5 + Math.random() * 5, l: 0.8 + Math.random() * 0.8, m: 1.6, c: c1, hot: c1 === '#a9ecc4' });
   }
 }

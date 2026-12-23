@@ -6,7 +6,7 @@ import { canvas } from './hulls';
 import { clamp, mix, rng, smooth, type XY } from './maths';
 
 /** The picture of the contact is held for so many seconds. */
-export const HELD_S = 0.065;
+export const HELD_S = 0.055;
 const LASTS = 1.15;
 
 interface Blast extends XY {
@@ -40,6 +40,8 @@ const STEEL = ['#26363a', '#3f5153', '#556663', '#17252b', '#6d3a2a', '#8a7446']
 
 interface Brushes {
   light: HTMLCanvasElement;
+  /** Its light in the water, far about it. */
+  far: HTMLCanvasElement;
   foam: HTMLCanvasElement[];
   column: HTMLCanvasElement;
 }
@@ -60,6 +62,16 @@ function brushes(): Brushes {
   g.fillStyle = G;
   g.fillRect(0, 0, S, S);
 
+  const far = canvas(S / 2, S / 2);
+  g = far.getContext('2d')!;
+  const F = g.createRadialGradient(S / 4, S / 4, 0, S / 4, S / 4, S / 4);
+  F.addColorStop(0, 'rgba(255,240,190,.9)');
+  F.addColorStop(0.16, 'rgba(214,214,160,.52)');
+  F.addColorStop(0.45, 'rgba(88,164,160,.24)');
+  F.addColorStop(1, 'rgba(30,96,116,0)');
+  g.fillStyle = F;
+  g.fillRect(0, 0, S / 2, S / 2);
+
   const foam = [3, 17, 29].map((seed) => {
     const R = rng(seed);
     const c = canvas(S, S);
@@ -78,18 +90,34 @@ function brushes(): Brushes {
     D.addColorStop(1, 'rgba(10,44,54,0)');
     q.fillStyle = D;
     q.fillRect(-S / 2, -S / 2, S, S);
-    for (let i = 0; i < 420; i++) { // strokes out from the middle, thickest at the rim
+    for (let i = 0; i < 90; i++) { // billows first, soft and one over the other
       const a = R() * 6.2832;
-      const far = edge(a);
-      const at = Math.sqrt(R()) * 0.86 + 0.06;
-      const r = far * at;
-      const l = (5 + R() * 24) * (0.5 + at);
-      q.globalAlpha = clamp(0.1 + at * at * 0.62 * (0.4 + R() * 0.6), 0, 0.9);
+      const r = edge(a) * Math.sqrt(R()) * 0.84;
+      const w = S * (0.035 + R() * 0.075);
+      const B = q.createRadialGradient(Math.cos(a) * r - w * 0.2, Math.sin(a) * r - w * 0.3, 0, Math.cos(a) * r, Math.sin(a) * r, w);
+      const k = 0.1 + 0.34 * (r / (S * 0.46));
+      B.addColorStop(0, `rgba(250,253,240,${k})`);
+      B.addColorStop(0.6, `rgba(190,224,212,${k * 0.6})`);
+      B.addColorStop(1, 'rgba(120,180,176,0)');
+      q.globalAlpha = 1;
+      q.fillStyle = B;
+      q.fillRect(Math.cos(a) * r - w, Math.sin(a) * r - w, 2 * w, 2 * w);
+    }
+    for (let i = 0; i < 360; i++) { // then curls that lie along the rim and a few that tear through it
+      const a = R() * 6.2832;
+      const at = Math.sqrt(R()) * 0.88 + 0.06;
+      const r = edge(a) * at;
+      const out = R() < 0.3;
+      const l = (5 + R() * (out ? 20 : 15)) * (0.5 + at * 0.7);
+      const turn = out ? (R() - 0.5) * 0.5 : (R() < 0.5 ? 1 : -1) * (1.1 + R() * 0.6);
+      const x = Math.cos(a) * r;
+      const y = Math.sin(a) * r;
+      q.globalAlpha = clamp(0.08 + at * at * 0.6 * (0.4 + R() * 0.6), 0, 0.85);
       q.strokeStyle = R() < 0.62 ? '#f7f8ea' : R() < 0.6 ? '#bfe0d2' : '#7fb8ae';
-      q.lineWidth = 0.8 + R() * R() * 6.5;
+      q.lineWidth = 0.8 + R() * R() * (out ? 3.4 : 6.5);
       q.beginPath();
-      q.moveTo(Math.cos(a) * r, Math.sin(a) * r);
-      q.quadraticCurveTo(Math.cos(a + 0.05) * (r + l * 0.5), Math.sin(a + 0.05) * (r + l * 0.5), Math.cos(a + 0.02) * Math.min(S * 0.495, r + l), Math.sin(a + 0.02) * Math.min(S * 0.495, r + l));
+      q.moveTo(x, y);
+      q.quadraticCurveTo(x + Math.cos(a + turn * 0.45) * l * 0.55, y + Math.sin(a + turn * 0.45) * l * 0.55, x + Math.cos(a + turn) * l, y + Math.sin(a + turn) * l);
       q.stroke();
     }
     q.fillStyle = '#fbfdf2';
@@ -122,8 +150,24 @@ function brushes(): Brushes {
     g.quadraticCurveTo(S * 0.31 + o * 0.95, y + l * 0.4, S * 0.31 + o * (1.04 + t * 0.2), y);
     g.stroke();
   }
-  laid = { light, foam, column };
+  laid = { light, far, foam, column };
   return laid;
+}
+let bead: HTMLCanvasElement | null = null;
+/** A bubble: hardly anything but its rim, brighter where the light comes from. */
+export function bubble(): HTMLCanvasElement {
+  if (bead) return bead;
+  bead = canvas(32, 32);
+  const g = bead.getContext('2d')!;
+  const G = g.createRadialGradient(13, 11, 1, 16, 16, 14);
+  G.addColorStop(0, 'rgba(255,255,248,.6)');
+  G.addColorStop(0.3, 'rgba(214,238,226,.26)');
+  G.addColorStop(0.78, 'rgba(190,226,214,.34)');
+  G.addColorStop(0.94, 'rgba(250,255,246,.95)');
+  G.addColorStop(1, 'rgba(250,255,246,0)');
+  g.fillStyle = G;
+  g.fillRect(0, 0, 32, 32);
+  return bead;
 }
 /** Laid on ahead, while nothing happens. */
 export const readyBlasts = (): void => void brushes();
@@ -178,23 +222,34 @@ export class Blasts {
     this.pieces = this.pieces.filter((p) => p.l > 0);
   }
 
-  /** Behind the boats: the hole in the water and the ring that runs out from it. */
-  under(g: CanvasRenderingContext2D): void {
+  /** Behind the boats: the light of it in the water, and the ring that runs out. */
+  under(g: CanvasRenderingContext2D, water: number): void {
+    const { far: glow } = this.blasts.length ? brushes() : { far: null };
     for (const b of this.blasts) {
       if (b.t > 0.62) continue;
+      const lit = 1 - smooth(0.03, 0.55, b.t);
+      const wide = b.r * (7 + b.t * 5);
+      g.save();
+      g.beginPath();
+      g.rect(b.x - wide, water + 2, 2 * wide, 2 * wide + b.y);
+      g.clip();
+      g.globalCompositeOperation = 'screen';
+      g.globalAlpha = lit * 0.95;
+      g.drawImage(glow!, b.x - wide, b.y - wide * 0.8, 2 * wide, 1.6 * wide);
+      g.restore();
       const q = clamp(b.t / 0.52, 0, 1);
       const far = b.r * (0.5 + 3.1 * (1 - (1 - q) ** 2.4));
       g.save();
-      g.globalAlpha = (1 - q) * 0.85;
-      g.strokeStyle = '#e9f6e6';
-      g.lineWidth = Math.max(0.8, b.r * 0.075 * (1 - q));
-      g.beginPath();
-      for (let i = 0; i < 7; i++) { // broken, as a brush leaves it
-        const a = b.an + i * 0.9;
-        g.moveTo(b.x + Math.cos(a) * far, b.y + Math.sin(a) * far);
-        g.arc(b.x, b.y, far, a, a + 0.62 + 0.2 * Math.sin(i * 2.3));
+      g.strokeStyle = '#dff1e4';
+      for (let i = 0; i < 15; i++) { // broken, thick and thin, as a brush leaves it
+        const a = b.an + i * 0.42 + Math.sin(i * 5.1) * 0.12;
+        const k = 0.5 + 0.5 * Math.sin(i * 2.7 + b.an);
+        g.globalAlpha = (1 - q) * (0.12 + 0.3 * k);
+        g.lineWidth = Math.max(0.6, b.r * (0.02 + 0.045 * k) * (1 - q));
+        g.beginPath();
+        g.arc(b.x, b.y, far * (1 + 0.025 * Math.sin(i * 3.9)), a, a + 0.16 + 0.3 * k);
+        g.stroke();
       }
-      g.stroke();
       g.restore();
     }
   }
