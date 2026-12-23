@@ -384,6 +384,8 @@ export type Local = {
 export type WonRoom = Pick<Model, "obs" | "shown" | "view" | "told"> & {
   /** What his trophies healed him once the fight was over, as it is told (slice.tsx `healedWon`); absent: nothing. */
   readonly healed?: number;
+  /** What it paid has been counted on the page, and has rung out (views.tsx `usePurseWaits`): the act's music comes back (audio.ts `hush`; 2026-12-23). */
+  readonly counted?: true;
   /** The fight paid the room's bonus as it was won. */
   readonly bonus?: true;
 };
@@ -471,6 +473,8 @@ export type Msg =
   | { readonly t: "lit" }
   /** The tape has stopped, and the boss's name is up (tape.tsx). */
   | { readonly t: "named" }
+  /** What a won fight paid is counted, and its coins have rung out (views.tsx `usePurseWaits`). */
+  | { readonly t: "counted" }
   /** Something on the page is to be heard. */
   | ({ readonly t: "heard" } & Omit<Heard, "n">)
   /** The card he holds came over something it can be played on, or left it. */

@@ -88,7 +88,7 @@ import { CardsCell, shutInOf } from "./offer.tsx";
 import type { Tray } from "./trays.tsx";
 import { Machine, machineInside } from "./machine.tsx";
 import { Rewind, tapeNow, useTape, useTapePictures, woundBack } from "./rewind.tsx";
-import { DIMMED, PlaceAlive, PlaceBehind, RestBehind, RoomBehind, placeOfStop, stageScene, wonModel } from "./room-behind.tsx";
+import { DIMMED, PlaceAlive, PlaceBehind, RestBehind, RoomBehind, placeOfStop, justPaid, stageScene, wonModel } from "./room-behind.tsx";
 import { RestRoom } from "./rest-room.tsx";
 import { sleepsNow, stopNow, useCardComes, useDeckNow, useMoney, walksTo } from "./stop-moves.ts";
 import type { Stop } from "./stops.ts";
@@ -131,24 +131,29 @@ const inner = (r: Rect): { readonly w: number; readonly h: number } => ({ w: Mat
 
 // ---- the bar ------------------------------------------------------------------------------------------------------------
 
-/** Whether this is the first page after a fight just won, its pay still being told. */
-const justPaid = (m: Model): boolean => m.won != null && m.won.obs === m.obs;
+/** How long after the first of its coins a won fight's pay is heard alone, ms: the act's music is back then (2026-12-23). */
+const RINGS = 600;
 
 /** Whether the bar's prize money still says what it was: what a won fight paid counts up from the first of its coins (asked for so, 2026-12-23). */
 export function usePurseWaits(m: Model): boolean {
   const store = useStore();
-  const told = useMoves() && justPaid(m);
+  const paid = justPaid(m);
+  const told = useMoves() && paid;
   const [waits, setWaits] = useState(told);
   useLayoutEffect(() => {
     setWaits(told);
-    if (!told) return;
+    if (!paid) return;
+    const rung = (): void => void store.send({ kind: "local", msg: { t: "counted" } });
+    if (!told) return rung();
     return run(store.clock, (ms) => {
       // The page stands a moment after its sounds were asked for, as the sum's parts do.
       if (ms < PAYS.coins - PAYS_IN.lead) return true;
       setWaits(false);
+      if (ms < PAYS.coins + RINGS) return true;
+      rung();
       return false;
     });
-  }, [store, told]);
+  }, [store, told, paid]);
   return told && waits;
 }
 
