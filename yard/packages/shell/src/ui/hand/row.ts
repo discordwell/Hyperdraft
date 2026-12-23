@@ -175,25 +175,34 @@ export function stays<S extends Strip>(was: Row<S>, now: Row<S>, x: number, { ro
   const passed = next === undefined ? 0 : at - from + IN;
   let own = a === last ? cards[a]!.spot.w : !alike ? cards[a]!.step : passed <= pitch(was.spots, place) + IN ? pitch(was.spots, place) : Math.min(full.w, passed);
   let tail = a === last ? 0 : cards[last]!.spot.w;
-  const right = fits(after, Math.min(past - own - tail, all - wide - tail - sum(before)), least);
+  // What is left of the room with this card raised in it, and of its gap to the next one as that goes aside.
+  const free = all - wide - (a === last ? 0 : Math.max(0, Math.min(room.tight ?? TIGHT, own - cards[a]!.spot.w)));
+  const right = fits(after, Math.min(past - own - tail, free - tail - sum(before)), least);
   const beside = sum(after) * right;
   // One that comes last covers nobody, so it need not be whole; and what the pointer has passed of its own card is all that card needs.
   if (gives < 1 && a !== last) {
-    if (!was.uids.includes(now.uids[last] ?? Number.NaN)) tail = Math.max(Math.min(tail, least), Math.min(tail, past - own - beside, all - wide - sum(before) - beside));
+    if (!was.uids.includes(now.uids[last] ?? Number.NaN)) tail = Math.max(Math.min(tail, least), Math.min(tail, past - own - beside, free - sum(before) - beside));
     if (next !== undefined) own = Math.max(Math.min(own, Math.max(least, passed)), Math.min(own, past - tail - beside));
     if (tail < cards[last]!.spot.w) cards[last] = { ...cards[last]!, spot: { ...cards[last]!.spot, w: Math.floor(tail), ...("narrow" in cards[last]!.spot ? { narrow: true } : {}) } };
   }
-  const left = fits(before, Math.min(from - room.left, all - wide - tail - beside), least);
+  const left = fits(before, Math.min(from - room.left, free - tail - beside), least);
   const [first, width] = [from - sum(before) * left, sum(before) * left + own + beside + tail];
   if (width <= all) from += Math.max(room.left, Math.min(room.right - width, first)) - first;
 
   const xs = cards.map(() => from);
   for (let i = a - 1; i >= 0; i--) xs[i] = xs[i + 1]! - cards[i]!.step * left;
   for (let i = a + 1; i <= last; i++) xs[i] = xs[i - 1]! + (i === a + 1 ? own : cards[i - 1]!.step * right);
-  const spots = withSight(cards.map((c, i) => ({ ...c.spot, x: Math.round(xs[i]!) })));
+  // One that lies under the last ones ends where the row does: of two drawn at once the first was seen past its end (2026-12-23).
+  const stop = Math.round(xs[last]!) + cards[last]!.spot.w;
+  const spots = withSight(
+    cards.map(({ spot }, i) => {
+      const x = Math.round(xs[i]!);
+      return { ...spot, x, ...(gives < 1 && i > a ? { w: Math.min(spot.w, stop - x) } : {}) };
+    }),
+  );
   if (next === undefined || placeAt(spots, at) === a) return { uids: now.uids, spots, off: was.off ?? 0 };
-  const [start, stop] = [spots[a]!.x, spots[a]!.x + inSight(spots, a)];
-  return { uids: now.uids, spots, off: (at < start ? start + IN : stop - IN) - x };
+  const [start, over] = [spots[a]!.x, spots[a]!.x + inSight(spots, a)];
+  return { uids: now.uids, spots, off: (at < start ? start + IN : over - IN) - x };
 }
 
 /** What a place says of its card's shape, for one that comes to stand as the others do. */
