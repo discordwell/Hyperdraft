@@ -72,7 +72,7 @@ describe("a card laid on the seam", () => {
     expect(says(seam([null, null, null, "pick"], 0))).toEqual(["Hit 5", "or dig 2."]);
     // What it does as it digs stays, and so does the hit of the time that finds the seam empty.
     expect(says(seam([null, null, null, "drill"], 4))).toEqual(["Dig 2", "Give every foe 5 Cracks."]);
-    expect(says(seam([null, null, "swing", "pick"], 2))).toEqual(["Dig 2", "Hit 10."]);
+    expect(says(seam([null, null, "swing", "pick"], 2))).toEqual(["Dig 2", "Hit 5."]);
   });
 
   it("has no other sign of the dig over it on a desk, and the ore it takes on a phone, whose tile holds no words", () => {

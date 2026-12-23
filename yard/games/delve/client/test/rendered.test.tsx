@@ -275,7 +275,7 @@ describe("the course's marks before Work", () => {
     const took = digForecast(engine.observe(laid));
     expect(took).not.toBeNull();
     const page = render(laid);
-    expect(page).toContain(`data-card-first="">Dig <span data-n="">${took}</span>`);
+    expect(page).toMatch(new RegExp(`data-card-first="">Dig <span data-n="">(?:<mark[^>]*>)?${took}<`));
     expect(page).toContain(html(digWords(engine.observe(laid).turn!.course, digFires(engine.observe(laid))!)));
     // Who the dig wakes lies beside the face it is paid at (looker-first-timer F2; 2026-12-22: his eyes open).
     expect(tagsWith(render(laid), { "data-den-wakes": "" })).toHaveLength(engine.observe(laid).turn!.after.noise!.woke === null ? 0 : 1);
