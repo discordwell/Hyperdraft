@@ -16,10 +16,10 @@ const NEAR: Readonly<Record<string, Near>> = {
   sister: { is: "person", id: "maud", wide: 0.2 }, maudBack: { is: "person", id: "maud", wide: 0.2 }, wilfBack: { is: "person", id: "wilf", wide: 0.2 },
   toTheRing: { is: "wreck", id: "usualChannels", wide: 0.32 }, toTheRoads: { is: "wreck", id: "properDistance", wide: 0.36 },
 };
-function Beside({ near: { is, id, wide }, w, h }: { readonly near: Near; readonly w: number; readonly h: number }) {
-  const long = w * wide, tall = is === "person" ? h * 0.4 : long * 0.7;
+function Beside({ near: { is, id, wide }, w, h, phone }: { readonly near: Near; readonly w: number; readonly h: number; readonly phone: boolean }) {
+  const long = w * wide * (phone ? 0.8 : 1), tall = is === "person" ? h * 0.4 : long * 0.7;
   return (
-    <span className="hf-near" data-is={is} style={{ left: w * 0.275 - long / 2, top: h * 0.715 - tall / 2, width: long, height: tall }} aria-hidden="true">
+    <span className="hf-near" data-is={is} style={{ left: w * 0.275 - long / 2, top: h * (phone ? (is === "person" ? 0.6 : 0.66) : 0.715) - tall / 2, width: long, height: tall }} aria-hidden="true">
       {is === "wreck" ? <Wreck id={id} n={1} w={long} /> : is === "person" || is === "like her" ? <img src={painted(`${is === "person" ? "whole" : "ship"}/${id}`) ?? undefined} alt="" /> : <Craft id={id} w={long} dead={is === "dead"} />}
     </span>
   );
@@ -31,8 +31,8 @@ export function StoryPage(props: Props & { readonly at: string; /** Where its pa
   const phone = isPhone(box);
   const { w, h } = box.size;
   const near = slot === null ? undefined : NEAR[slot.slice("log/".length)];
-  const stand: Stand = { x: w * 0.275, y: h * (near !== undefined ? (phone ? 0.36 : 0.31) : phone ? 0.5 : 0.47), w: w * (near === undefined ? 0.49 : 0.44), band: [barOf(box), h - 4] };
-  if (url === null) return <Page {...props} at={at} bare rest={barOf(box) + (phone ? 8 : 40)} stand={stand} foot={foot}>{near !== undefined && <Beside near={near} w={w} h={h} />}<article className="hf-story" data-solid=""><p className="hf-seen">{picture}</p>{children}</article></Page>;
+  const stand: Stand = { x: w * 0.275, y: h * (near !== undefined ? (phone ? 0.33 : 0.31) : phone ? 0.5 : 0.47), w: w * (near === undefined ? 0.49 : 0.44), band: [barOf(box), h - 4] };
+  if (url === null) return <Page {...props} at={at} bare rest={barOf(box) + (phone ? 8 : 40)} stand={stand} foot={foot}>{near !== undefined && <Beside near={near} w={w} h={h} phone={phone} />}<article className="hf-story" data-solid=""><p className="hf-seen">{picture}</p>{children}</article></Page>;
   return (
     <Page {...props} at={at} bare rest={phone ? 96 : h * 0.33} foot={foot}>
       <article className="hf-signal" data-solid=""><figure className="hf-scene" style={{ backgroundImage: `url("${url}")` }} role="img" aria-label={picture} /><div>{children}</div></article>
