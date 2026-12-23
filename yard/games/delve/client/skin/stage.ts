@@ -8,7 +8,7 @@ import type { Rig } from "../../../../packages/shell/src/stage/director.ts";
 import { StageDriver } from "../../../../packages/shell/src/stage/driver.ts";
 import { RETURN_MS } from "../../../../packages/shell/src/stage/timing.ts";
 import { BOSS_FALLS, BREAKS_OFF, COLD_TO, COMES_UP, CRACKS_ON, FELLED, FIGHT_WON, LAST_BLOW, GETS_UP, GOES_UNDER, KING_HEAVES, ROUNDS, SPILLS, STONE_FROM, STOPPED, WAKES_UP, WREN_FALLS, TOR_RISES, CRACKS_OPEN, gapesAfter, KING_COMES } from "../foe-looks.ts";
-import { BELOW, IN_HOLE, belowOf, bossOf, holeOf, hollowOf, ontoOf, planOf, rowOf, runOf, lowOf, spotsOf, yardOf, type BossKey } from "../plan.ts";
+import { BELOW, IN_HOLE, belowOf, bossOf, holeOf, hollowOf, hourOf, ontoOf, planOf, rowOf, runOf, lowOf, spotsOf, yardOf, type BossKey } from "../plan.ts";
 import { HERO, HERO_OUT, foeFigure } from "../shape.tsx";
 import { INK as I, type Lighting } from "../skin.tsx";
 import { Actor, type Foe, type Ground } from "./actor.ts";
@@ -633,14 +633,14 @@ export class FightStage {
   draw(stamp: Stamp, show: Showing, over: Stamp | null = null): { readonly facts: StageProbe; readonly ids: ReturnType<StageDriver["director"]["present"]> } {
     const { director, time } = this.driver, { actor, scene } = this;
     const reduced = show.level === "off", now = time.now(), { w, h } = scene.rect, unit = unitOf(scene.rect);
-    const rw = Math.ceil(w/unit), rh = Math.ceil(h/unit), { backdrop } = scene, yard = yardOf(scene);
-    const place = backdrop.includes("stair") ? "salt" : backdrop.includes("hall") ? "hall" : "fell", behind = `${backdrop}:${yard}:${this.hole !== null}`;
+    const rw = Math.ceil(w/unit), rh = Math.ceil(h/unit), { backdrop } = scene, yard = yardOf(scene), hour = hourOf(scene);
+    const place = backdrop.includes("stair") ? "salt" : backdrop.includes("hall") ? "hall" : "fell", behind = `${backdrop}:${yard}:${this.hole !== null}:${hour.gone}:${hour.round}`;
     if (this.background === null || this.behind !== behind || this.background.width !== rw || this.background.height !== rh) {
       const lamps = { burning: 3, ...(this.hole === null ? {} : { hole: true as const }) };
-      this.background = surface(room(place, rw, rh, yard, lamps));
+      this.background = surface(room(place, rw, rh, yard, lamps, undefined, hour));
       this.behind = behind;
       this.flaring = null;
-      this.flare = () => this.flaring ??= picture(room(place, rw, rh, yard, { ...lamps, reach: FLARE.reach, most: FLARE.most }), 0, FOOT);
+      this.flare = () => this.flaring ??= picture(room(place, rw, rh, yard, { ...lamps, reach: FLARE.reach, most: FLARE.most }, undefined, hour), 0, FOOT);
       // Painted while nothing goes on, before the blow that needs it.
       if (typeof requestIdleCallback === "function") requestIdleCallback(() => void this.flare?.());
     }
