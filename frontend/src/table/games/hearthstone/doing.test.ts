@@ -1,5 +1,8 @@
+import { renderHook } from '@testing-library/react';
+import { createElement, type PropsWithChildren } from 'react';
 import { expect, it } from 'vitest';
-import { BLOW, doingOf, inTime } from './doing';
+import { Here, type Play } from '../../here';
+import { BLOW, doingOf, inTime, useDoing } from './doing';
 import { HIT_MS } from './paint/blow';
 import sound, { cuesOf } from './sound';
 import type { Hearthstone } from './types';
@@ -46,6 +49,25 @@ it('shows and says that a minion has grown, and its numbers change as the gold c
   expect(says.after! * 1000).toBeCloseTo(d.grown.get('bear')!.at - 220);
 });
 
+it('melts a stone when the one who does it has landed, is healed then too, and takes a stone back at once', () => {
+  const cards = [card('breaker', 4, 3), card('ember', 1, 1)], was = board(side('you', [], { hand: ['breaker'], hearth: ['oak'], life: 20 }), side('foe', [], { hearth: ['ember'] }), cards);
+  const heard = (you: object, foe: object, kind = 'play', source = 'breaker') => new Map(cuesOf(doingOf(was, board(you, foe, cards), { kind, source, targets: [], by: 'you' }, null, false, false, 1)).map((c) => [c.voice, c.after! * 1000]));
+  const melts = heard(side('you', ['breaker'], { hearth: ['oak'], life: 20 }), side('foe', [], { graveyard: ['ember'] }));
+  expect(melts.get('melt')).toBeGreaterThan(melts.get([...melts.keys()].find((v) => v.startsWith('set'))!)!);
+  const heals = heard(side('you', ['breaker'], { hearth: ['oak'], life: 24 }), side('foe', [], { hearth: ['ember'] }));
+  expect(heals.get('heal')).toBeCloseTo(melts.get('melt')!);
+  expect(heard(side('you', [], { hand: ['breaker', 'oak'], life: 20 }), side('foe', [], { hearth: ['ember'] }), 'take', 'oak').get('take')).toBe(0);
+});
+
+it('knows a minion that steps out of a hearth as the stone it was, though it has another id', () => {
+  const cards = [card('river', 9, 9, { name: 'Old River' }), card('oak', 2, 2), card('new', 9, 9, { name: 'Old River' }), card('awaken', 0, 0, { kind: 'spell', class: 'Druid' })];
+  const was = board(side('you', []), side('foe', [], { hearth: ['oak', 'river'] }), cards), now = board(side('you', []), side('foe', ['new'], { hearth: ['oak'], graveyard: ['awaken'] }), cards);
+  const d = doingOf(was, now, { kind: 'play', source: 'awaken', targets: ['river'], by: 'foe' }, null, false, false, 1), heard = cuesOf(d).map((c) => c.voice);
+  expect([...d.rises]).toEqual([['new', 'river']]);
+  expect(heard).toContain('gather');
+  expect(heard).not.toContain('melt');
+});
+
 it('is heard as it is seen: the blow on the contact, the glass after it, and only with voices it has', () => {
   const cards = [card('bear', 7, 2, { tribe: 'Beast', cost: 6 }), card('wolf', 3, 3, { cost: 2 })];
   const was = board(side('you', ['bear']), side('foe', ['wolf']), cards), now = board(side('you', [], { graveyard: ['bear'] }), side('foe', [], { graveyard: ['wolf'] }), cards);
@@ -63,4 +85,18 @@ it('gives the browser no moment before a movement begins: a hero that struck on 
   const back = BLOW.back + BLOW.drive, whole = 400, frames = [{}, { offset: (back * 0.62 - HIT_MS) / whole }, { offset: 0.2 }, { offset: 0.1 }, { offset: 1.2 }, {}];
   expect(frames[1].offset).toBeLessThan(0);
   expect(inTime(frames).map((f) => f.offset)).toEqual([undefined, 0, 0.2, 0.2, 1, undefined]);
+});
+
+it('a last blow that is told once more, as the match ends with it, is still on its way: his window broke before it was hit', () => {
+  const cards = [card('bow', 0, 0, { kind: 'power', class: 'Hunter' })], was = board(side('you', [], { life: 2 }), side('foe', []), cards), now = () => board(side('you', [], { life: 0 }), side('foe', []), cards);
+  const told = (n: number, b: Hearthstone) => ({ board: b, table: { step: { n, kind: 'power', source: 'foe-power', targets: [], by: 'foe', beats: [], undoes: null }, coming: null, beat: null, lookingBack: false } }) as unknown as Play;
+  let play = told(3, was);
+  const { result, rerender } = renderHook(() => useDoing(), { wrapper: ({ children }: PropsWithChildren) => createElement(Here.Provider, { value: play }, children) });
+  play = told(4, now());
+  rerender();
+  const late = result.current!.late.get('you-hero');
+  expect(late).toBeGreaterThan(100);
+  play = told(4, now());
+  rerender();
+  expect(result.current?.late.get('you-hero')).toBe(late);
 });

@@ -46,7 +46,7 @@ export function Cutout({ card, className = '', style, flip, turn, shade }: {
 }) {
   const cut = cutOf(card);
   const transform = `${turn ? `rotate(${turn.toFixed(1)}deg) ` : ''}${flip ? 'scaleX(-1)' : ''}` || undefined;
-  if (!cut) return <span className={`clk-photo ${className}`} style={{ ...style, transform }}><img src={pic(card.art, 512)} alt="" draggable={false} /></span>;
+  if (!cut) return <span className={`clk-photo ${className}`} style={{ ...style, transform }}><img decoding="sync" src={pic(card.art, 512)} alt="" draggable={false} /></span>;
   return <img decoding="sync" className={`clk-cut ${className}`} src={shade ? cut.shade : cut.src} alt="" draggable={false} style={{ ...style, transform }} />;
 }
 
@@ -171,7 +171,7 @@ export function Duo({ card, gone }: { card: Card; gone?: boolean }) {
   return (
     <>
       {(!!card.power || !isPart(card)) && <Sign kind="blade" n={card.power} />}
-      <Sign kind="nut" n={card.body} next={gone ? 0 : undefined} gone={gone} className="clk-plain" />
+      <Sign kind="nut" n={gone ? 0 : card.body} gone={gone} />
     </>
   );
 }

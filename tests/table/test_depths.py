@@ -3,7 +3,9 @@ from __future__ import annotations
 
 import json
 import random
+import time
 from dataclasses import replace
+from types import SimpleNamespace
 
 import pytest
 
@@ -18,6 +20,7 @@ from src.table.games.depths import GAME, board, changes, tell
 from src.table.game import Setup
 from src.table.guest import Guest, Seat
 from src.table.match import Match, agreed
+from src.table import thinking
 from src.table.thinking import best, think
 
 
@@ -785,8 +788,9 @@ def test_a_guest_is_told_first_of_a_win_that_nothing_can_stop():
     assert "1. WINS THIS TURN whatever they hold or answer: Play Heavy Torpedo" in think(chair, 1.0)
 
 
-def test_a_line_is_lost_when_they_have_a_win_of_several_moves_after_it():
+def test_a_line_is_lost_when_they_have_a_win_of_several_moves_after_it(monkeypatch):
     """The quick player that plays lines on fires the Wolf Admiral and does not see that Quick Reload fires it again."""
+    monkeypatch.setattr(thinking, "time", SimpleNamespace(monotonic=time.process_time))  # its second, however crowded the machine
     s = sea({}, {"Wolf Admiral": DEEP}, torpedoes=0, sonar=0)
     s.sides[0].hand, s.sides[1].hand, s.sides[1].library = [], [Held("b90", CARDS["Quick Reload"])], []
     s.sides[1].torpedoes, s.boats["f0"].damage = 5, s.boats["f0"].card.hull - 10

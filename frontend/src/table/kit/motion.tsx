@@ -68,6 +68,13 @@ export function within(el: HTMLElement | null): void {
   el.style.left = `${Math.max(half, Math.min(window.innerWidth - half, x))}px`;
 }
 
+/** Where a difference flies off a number, by its middle: beside it, on the side that is turned away from the thing it belongs to, and never over it. */
+export function beside(of: DOMRect, thing: DOMRect | undefined, wide: number): number {
+  const away = (wide * GROWS) / 2 + 2, right = of.right + away, left = of.left - away;
+  const outward = !thing || of.left + of.width / 2 >= thing.left + thing.width / 2 - 1;
+  return outward ? (right + away > window.innerWidth ? left : right) : left - away < 0 ? right : left;
+}
+
 const centre = (r: DOMRect) => ({ x: r.left + r.width / 2, y: r.top + r.height / 2 });
 /** From the point a thing is scaled about to its middle, as its own `transform` has them: a card of a fan is scaled about a
  * point far from where it is seen. */
@@ -138,7 +145,7 @@ const arc = (x: number, y: number, grown: number, high: number): Keyframe[] => A
   return { translate: `${x * left}px ${y * left - high * 4 * t * left}px`, scale: String(1 + (grown - 1) * left), zIndex: 40 };
 });
 
-interface Drawn {
+export interface Drawn {
   step: Step | null;
   board: Board;
   beat: Beat | null;
@@ -146,7 +153,17 @@ interface Drawn {
 
 /** A thing whose game brings it in by itself (`data-own-way` on it), and a board that draws its blows by itself (`data-own-blow` on it or around it). */
 const ownWay = (el: HTMLElement): boolean => el.dataset.ownWay !== undefined;
-const ownBlow = (play: Play): boolean => play.el('zone:board')?.closest('.t-play')?.querySelector('[data-own-blow]') != null;
+const ownBlow = (play: Pick<Play, 'el'>): boolean => play.el('zone:board')?.closest('.t-play')?.querySelector('[data-own-blow]') != null;
+
+/** How long the blow that brings this board is still on its way, in ms; 0 without one, null where the board does not follow from the
+ * one that was on the screen. What it takes is seen then: the numbers of the kit wait for it too (`foreseen.ts`). */
+export function landingOf(play: Pick<Play, 'game' | 'table' | 'el'>, prev: Drawn | null, { step, board, beat }: Drawn): number | null {
+  if (!prev?.step || !step || still() || !(step === prev.step || (step.n === prev.step.n + 1 && step.kind !== 'undo'))) return null;
+  const { game, table: { pace = 0, beatMs } } = play, begins = beat !== null && beat !== prev.beat;
+  const blow = begins ? beat : step !== prev.step && !prev.beat && !beat ? step : null;
+  if (prev.board === board || !blow || (!game.lands && ownBlow(play))) return 0;
+  return landsAt(game, blow, begins ? beatMs : pace ? pace * SWINGS : undefined) || 0;
+}
 
 class Mover extends Component<Drawn & { play: Play }> {
   private over: HTMLDivElement | null = null;
@@ -155,6 +172,9 @@ class Mover extends Component<Drawn & { play: Play }> {
     const { step, board, play } = this.props;
     const held = prev.board === board ? null : document.querySelector<HTMLElement>('.t-held[data-card]:not([hidden])'), rect = held?.querySelector('.t-held-card')?.getBoundingClientRect();
     if (rect?.width) play.landed.current = { id: held!.dataset.card!, rect };
+    // A game that draws what is held by itself says where (`data-hangs`): turned or not, it leaves from there as large as it is.
+    const hangs = prev.board === board ? null : document.querySelector<HTMLElement>('[data-hangs]'), at = hangs?.getBoundingClientRect();
+    if (at?.width) play.landed.current = { id: hangs!.dataset.hangs!, rect: new DOMRect(centre(at).x - hangs!.offsetWidth / 2, centre(at).y - hangs!.offsetHeight / 2, hangs!.offsetWidth, hangs!.offsetHeight) };
     if (!prev.step || !step || prev.board === board || still()) return null;
     const fates = fatesOf(prev.board, board, play.game.dies ?? diesByDefault);
     const stood: Map<string, Stood> = new Map();
@@ -184,8 +204,7 @@ class Mover extends Component<Drawn & { play: Play }> {
     const board = play.el('zone:board')?.getBoundingClientRect();
     const fates = fatesOf(prev.board, now, play.game.dies ?? diesByDefault);
     // The one that strikes goes at what it strikes; if the step had beats, they have shown it. All that comes of a blow waits until it lands.
-    const blow = begins ? beat : next && step !== prev.step && !prev.beat && !beat ? step : null, pace = play.table.pace ?? 0;
-    const lands = (blow && (play.game.lands || !ownBlow(play)) && landsAt(play.game, blow, begins ? play.table.beatMs : pace ? pace * SWINGS : undefined)) || 0;
+    const blow = begins ? beat : next && step !== prev.step && !prev.beat && !beat ? step : null, lands = landingOf(play, prev, this.props) ?? 0;
 
     // Where everything stands now, before any of it is set moving.
     const stands = new Map<string, DOMRect>();
@@ -206,7 +225,7 @@ class Mover extends Component<Drawn & { play: Play }> {
         const { x, y } = awayBy(el, a.x - b.x, a.y - b.y, grown);
         const played = next && !!fate?.to && !HAND.test(fate.to) && (!!shown || (fate.from !== null && HAND.test(fate.from)));
         if (played && !el.dataset.leap) {
-          this.goesDown(el, id, to, x, y, grown);
+          this.goesDown(el, id, to, a.x - b.x, a.y - b.y, grown);
         } else if (dealt && this.over) {
           this.draws(el, to, { x: a.x - b.x, y: a.y - b.y }, { x, y }, grown, nth++ * APART_MS);
         } else if (Math.hypot(x, y) > 2 || Math.abs(grown - 1) > 0.03) {
@@ -233,7 +252,7 @@ class Mover extends Component<Drawn & { play: Play }> {
       if (!was.gone || was.gone.isConnected || !fate || play.el(key) || !was.rect.width || typeof was.gone.animate !== 'function') continue;
       const rest = unmarked(was.gone);
       rest.dataset.gone = fate.kind; // for a game that draws its own end of a thing
-      const at = landed && thing(landed.id) === key ? landed.rect : was.rect;
+      const at = landed && thing(landed.id) === key ? landed.rect : stood.get(`held:${key.slice(6)}`)?.rect ?? was.rect; // out of the card held up, as what comes to stand does
       Object.assign(rest.style, {
         position: 'fixed', left: `${at.left}px`, top: `${at.top}px`, width: `${at.width}px`,
         height: `${at.height}px`, margin: '0', transform: 'none', zIndex: '1',
@@ -275,13 +294,13 @@ class Mover extends Component<Drawn & { play: Play }> {
       float.className = 't-float';
       float.dataset.way = (by > 0) === (el.dataset.good !== 'down') ? 'good' : 'bad';
       float.textContent = `${by > 0 ? '+' : '−'}${Math.abs(by)}`;
-      float.style.left = `${r.left + r.width / 2}px`;
       float.style.top = `${r.top + r.height / 2}px`;
       const [, of] = /([^.]+)$/.exec(key) ?? [];
       if (of && (LIFE.test(of) || ARMOUR.test(of) || of === 'damage')) float.style.setProperty('--much', Math.min(1, Math.abs(by) / whole / GREAT).toFixed(2));
       float.style.animationDelay = `${Math.min(late++, 6) * 50 + (Number(el.dataset.late ?? 0) || lands)}ms`; // `late`: when what changes it gets there
       float.onanimationend = () => float.remove();
       this.over.append(float);
+      float.style.left = `${beside(r, el.closest('[data-thing]')?.getBoundingClientRect(), float.offsetWidth)}px`;
       within(float);
     }
   }
@@ -290,9 +309,11 @@ class Mover extends Component<Drawn & { play: Play }> {
   private goesDown(el: HTMLElement, id: string, to: DOMRect, x: number, y: number, grown: number) {
     const { play, board } = this.props;
     const card = board.cards[id], heavy = play.game.heavy?.(card, id, board) ?? heavyOf(card);
-    const { frames, ms, lands } = goesDown(x, y, grown, heavy);
+    const { frames, ms, lands } = goesDown(x, y, grown, heavy, offCentre(el));
     el.animate(frames, { duration: ms });
+    el.dataset.lands = ''; // on its way down
     setTimeout(() => {
+      delete el.dataset.lands;
       if (!el.isConnected) return;
       const thud = document.createElement('span');
       thud.className = 't-thud';

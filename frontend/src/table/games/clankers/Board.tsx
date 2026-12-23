@@ -10,11 +10,11 @@ import { Clock, Crane, Plate } from './Crane';
 import { Chalk, Core, MachineAt, Programs, RobotAt, TheirStore, YardAt, coreAt, type Torn } from './Floor';
 import { isBlow, timesOf, type Blow, type Clock as Times } from './beat';
 import { foresee } from './foresee';
-import { hallFor, placesOf, sizeOf, yardOf, type Hall, type Spot } from './layout';
+import { hallFor, placesOf, sending, settingOut, sizeOf, yardOf, type Hall, type Spot } from './layout';
 import { bolted, partsOf } from './Machine';
-import { fetchForMatch } from './pictures';
+import { fetchForMatch, fetchPrograms } from './pictures';
 import { Smash } from './Smash';
-import { shopOf, type Clankers, type Robot } from './types';
+import { isDead, shopOf, type Clankers, type Robot } from './types';
 
 function useHall(): [(el: HTMLElement | null) => void, Hall] {
   const [el, setEl] = useState<HTMLElement | null>(null);
@@ -41,7 +41,7 @@ export interface Struck {
 /** Until a blow has got there, everybody stands as before it: nobody loses a part, or falls, while the other still draws back. */
 function useStanding(board: Clankers, { beat, beatMs }: BoardProps<Clankers>['table']): { board: Clankers; struck: Struck | null; there: boolean } {
   const stood = useRef(board), [done, setDone] = useState<typeof beat>(null), told = useRef<Struck | null>(null);
-  if (told.current?.beat !== beat) told.current = beat && !still() ? { beat, blow: isBlow(beat, stood.current), clock: timesOf(beat, stood.current, beatMs) } : null;
+  if (told.current?.beat !== beat) told.current = beat && !still() ? { beat, blow: isBlow(beat, stood.current) || !!(beat as Beat & Blow).thrown, clock: timesOf(beat, stood.current, beatMs) } : null;
   const struck = told.current, waits = beat !== done && struck ? struck.clock.gives : 0;
   useLayoutEffect(() => {
     if (!waits) return;
@@ -93,16 +93,26 @@ export function Board({ board: now, table }: BoardProps<Clankers>) {
   useCrowd(table);
   const { zone, hold, by, preview, bind } = play;
   const happening = !!table.beat || (!!table.coming && table.beats.length > 0);
-  const seen = useMemo(() => foresee(board, preview as Preview | null, happening), [board, preview, happening]);
+  const seen = useMemo(() => foresee(board, preview as Preview | null), [board, preview]);
 
   const on = (who: Who) => (board === now ? zone(`${who}.robots`) : board[who].robots.map((id) => ({ id, ghost: false })));
   const you = on('you'), foe = on('foe');
   const key = [...you.map((c) => c.id), '|', ...foe.map((c) => c.id)].join();
+  const sets = table.lookingBack ? null : sending(table.steps, table.step?.n);
+  // While their crane still has a new one on its hook, the others make room for it.
+  const { coming } = table, comes = coming?.by === 'foe' && coming.kind === 'build' && !table.beats.length && !board.attack && !still() ? coming.board : null;
   const places = useMemo(
-    () => placesOf(hall, withGhosts(board, preview as Preview | null), (who) => (who === 'you' ? you : foe).map((c) => c.id)),
+    () => {
+      const zoneOf = (who: Who) => (who === 'you' ? you : foe).map((c) => c.id);
+      if (comes) {
+        const then = placesOf(hall, comes, (who) => comes[who].robots), now_ = placesOf(hall, board, zoneOf);
+        return new Map([...now_].map(([id, spot]) => [id, then.get(id) ?? spot]));
+      }
+      return sets && board.attack ? settingOut(hall, board, sets, zoneOf) : placesOf(hall, withGhosts(board, preview as Preview | null), zoneOf);
+    },
     // `key` says who stands there.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [hall, board, key],
+    [hall, board, key, sets, comes],
   );
   const cores = useMemo(() => ({ you: coreAt(hall, 'you'), foe: coreAt(hall, 'foe') }), [hall]);
   const fight = !!board.attack;
@@ -113,6 +123,11 @@ export function Board({ board: now, table }: BoardProps<Clankers>) {
     // Once: the paintings are kept.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+  const known = useRef(0), { steps } = table; // and what comes with a step that is still to be told
+  useEffect(() => {
+    fetchPrograms(steps.slice(known.current ? known.current : -1).map((step) => step.board));
+    known.current = steps.length;
+  }, [steps]);
   const last = useRef({ board, places });
   useLayoutEffect(() => {
     last.current = { board, places };
@@ -148,7 +163,7 @@ export function Board({ board: now, table }: BoardProps<Clankers>) {
   const words = asks(board, table.yours);
   const half = (who: Who) => (
     <>
-      <div className="clk-half" data-side={who} data-rests={board.phase !== 'mulligan' && board.active !== who ? '' : undefined}
+      <div className="clk-half" data-side={who} data-rests={(table.over && !table.lookingBack ? isDead(table.over, who) : board.phase !== 'mulligan' && board.active !== who) ? '' : undefined}
         style={{ height: (hall.bench + (hall.phone ? 24 : 40)) * s, backgroundImage: `url(${hallOf(hall.phone, shops[who], who)})` }} />
       <div className="clk-side" ref={bind(`zone:${who}.robots`)}>
         <Programs who={who} board={board} hall={hall} />
@@ -163,7 +178,7 @@ export function Board({ board: now, table }: BoardProps<Clankers>) {
   );
   return (
     <div ref={ref} className="clk" data-own-blow="" data-own-light="" data-phone={hall.phone ? '' : undefined} data-phase={board.phase} data-active={board.active} data-lift={lifts ? '' : undefined}
-      data-beat={happening ? '' : undefined} data-fight={board.attack ? '' : undefined} style={{ '--s': s, '--bench': `${hall.bench * s}px` } as CSSProperties}>
+      data-beat={happening ? '' : undefined} data-fight={board.attack ? '' : undefined} data-sets={sets ? '' : undefined} style={{ '--s': s, '--bench': `${hall.bench * s}px` } as CSSProperties}>
       <Place name="floor" className="clk-floor" data-hand={stays ? '' : undefined} style={{ height: (hall.bench + (hall.phone ? 24 : 40)) * s }}>
         <Place name="over" exact className="clk-over" data-hand={sent ? '' : undefined}>{half('foe')}</Place>
         {half('you')}

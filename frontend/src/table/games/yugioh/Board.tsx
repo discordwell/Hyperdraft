@@ -9,12 +9,12 @@ import { Dealt } from './Dealt';
 import { Face } from './Face';
 import { Field, useFight } from './Field';
 import { Fight } from './Fight';
+import { Guessed } from './Guessed';
 import { fetchPaintings } from './paintings';
 import { courtOf, type Court } from './layout';
 import { Ruin } from './Ruin';
 import { Shards } from './Shards';
 import { Felt, Life, Piles, Theirs } from './Sides';
-import { MOMENTS, Sign } from './signs';
 import { Place3 } from './Slab';
 import { Turns, Water } from './Turns';
 import noon from './court.webp';
@@ -25,25 +25,14 @@ import type { DuelBoard } from './types';
 
 const FLOORS = { court: noon, 'court-phone': low };
 
-/** Tells what a guess came to, on the card it was made at. */
-function Guessed() {
-  const { table, el } = usePlay<DuelBoard>(), beat = table.beat as { what?: string; card?: string; said?: string; right?: boolean } | null;
-  const own = useRef<HTMLDivElement>(null), on = beat?.what === 'guess' ? beat : null;
-  useLayoutEffect(() => {
-    const box = own.current, at = on && el(`thing:${on.card}`)?.getBoundingClientRect(), base = box?.offsetParent?.getBoundingClientRect();
-    if (box && at && base) Object.assign(box.style, { left: `${at.left + at.width / 2 - base.left}px`, top: `${at.top + at.height / 2 - base.top}px` });
-  }, [on, el]);
-  return on && <div ref={own} className="yg-guessed" data-right={on.right ? '' : undefined}><Sign name={on.said === 'neither' ? 'asks' : MOMENTS[on.said ?? '']?.sign ?? 'asks'} /><Sign name={on.right ? 'yes' : 'no'} /></div>;
-}
-
 function Scene({ board, court }: { board: DuelBoard; court: Court }) {
-  const { table, hold, looking, zone } = usePlay<DuelBoard>(), answers = useAnswers(), fight = useFight();
+  const { table, hold, sent, looking, zone } = usePlay<DuelBoard>(), answers = useAnswers(), fight = useFight();
   const asked = answers.length > 0;
   // While an answer does its work it stands in the middle, turned up, with the light behind it.
   const turned = !!board.chain.length && table.beats.some((b) => (b as { what?: string }).what === 'answer') ? board.chain[board.chain.length - 1].by : undefined;
   const carries = !!hold?.source && board.you.monsters.includes(hold.source);
   const lands = !!hold?.source && ['you.monsters', 'you.backs'].some((path) => zone(path).some((c) => c.ghost && c.id === hold.source));
-  const picks = !!hold || board.asks?.asked === 'you', over = table.over, sun = board.active === 'you' ? 'noon' : 'dusk';
+  const picks = (!!hold && !sent) || board.asks?.asked === 'you', over = table.over, sun = board.active === 'you' ? 'noon' : 'dusk';
   return (
     <div
       className="yg-court" data-own-blow="" data-own-light="" data-sun={sun} data-asked={asked ? '' : undefined} data-carry={carries ? '' : undefined} data-picks={picks ? '' : undefined} data-lands={lands ? '' : undefined} data-reads={asked && looking && !looking.pinned && answers.includes(looking.id) ? '' : undefined} data-fight={fight ? '' : undefined}
@@ -106,13 +95,23 @@ class Sinks extends Component<{ asked: boolean }> {
   }
 }
 
+type Box = Pick<DOMRect, 'left' | 'top' | 'width' | 'height'>;
+
+/** How far and how much larger a card starts that goes from one box to another, by what moves it already; nothing for a box that is not seen. */
+export function thrown(at: Box | null, to: Box, own = { x: 0, y: 0 }): { x: number; y: number; k: number } | null {
+  if (!at?.width || !to.width) return null;
+  const k = at.width / to.width, way = (now: number, then: number, was: number) => was - now + then * (1 - k);
+  return { x: way(to.left + to.width / 2, own.x, at.left + at.width / 2), y: way(to.top + to.height / 2, own.y, at.top + at.height / 2), k };
+}
+
 /** A card you play goes from where you let it go to where it lies while it works; one that lay on the court has not left its hollow. */
 function Thrown() {
   const { board, table, sent, hold, landed, el } = usePlay<DuelBoard>(), from = useRef<DOMRect | null>(null);
   const id = table.coming?.by !== 'you' ? undefined : table.shows?.id ?? board.chain.filter((l) => l.by === 'you').pop()?.card;
   useLayoutEffect(() => {
     if (!sent) return;
-    from.current = document.querySelector('.t-held:not([hidden]) .t-held-card')?.getBoundingClientRect() ?? null;
+    const held = document.querySelector('.t-held:not([hidden]) .t-held-card')?.getBoundingClientRect();
+    from.current = held?.width ? held : hold?.source ? el(`ghost:${hold.source}`)?.querySelector('.yg-top')?.getBoundingClientRect() ?? null : null; // over its place it is drawn there, and not at the pointer
     const lies = hold?.source && board.you.backs.includes(hold.source) ? el(`thing:${hold.source}`) : null;
     if (lies) landed.current = { id: hold!.source!, rect: lies.getBoundingClientRect() };
   }, [sent]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -120,13 +119,13 @@ function Thrown() {
     const card = id && [...document.querySelectorAll<HTMLElement>('.t-announce-card, .yg-link')].find((e) => (e.dataset.card ?? e.dataset.look) === id), at = from.current;
     if (!card) return;
     from.current = null;
-    if (!at?.width || still() || typeof card.animate !== 'function') return;
+    if (!at || still() || typeof card.animate !== 'function') return;
     card.style.animation = 'none';
-    const to = (card.querySelector('.yg-face') ?? card).getBoundingClientRect(), k = at.width / Math.max(1, to.width), own = new DOMMatrix(getComputedStyle(card).transform);
-    const way = (now: number, then: number, was: number) => was - now + then * (1 - k);
+    const own = new DOMMatrix(getComputedStyle(card).transform), way = thrown(at, (card.querySelector('.yg-face') ?? card).getBoundingClientRect(), { x: own.m41, y: own.m42 });
+    if (!way) return void (card.style.animation = '');
     const time = { duration: 240, easing: 'cubic-bezier(.3, .1, .2, 1)' };
-    card.animate([{ translate: `${way(to.left + to.width / 2, own.m41, at.left + at.width / 2)}px ${way(to.top + to.height / 2, own.m42, at.top + at.height / 2)}px` }, { translate: '0 0' }], { ...time, composite: 'add' });
-    card.animate([{ scale: String(k) }, { scale: '1' }], time);
+    card.animate([{ translate: `${way.x}px ${way.y}px` }, { translate: '0 0' }], { ...time, composite: 'add' });
+    card.animate([{ scale: String(way.k) }, { scale: '1' }], time);
   }, [id]);
   return null;
 }

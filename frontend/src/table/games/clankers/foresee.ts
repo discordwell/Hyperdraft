@@ -18,15 +18,12 @@ export interface Foreseen {
   if: Partial<Record<Who, string>>;
 }
 
-const NOTHING: Foreseen = { body: new Map(), power: new Map(), lost: new Set(), shop: {}, attack: null, if: {} };
-
 const robotsOf = (board: Clankers): string[] => [...board.you.robots, ...board.foe.robots].filter((id) => typeof id === 'string');
 
 /** A match begun before 23 December 2026 may stand on a board that does not say it. */
 const atTheEnd = (attack: Attack): number => attack.workshop_at_the_end_of_the_turn ?? attack.workshop_after;
 
-export function foresee(board: Clankers, preview: Preview | null, happening: boolean): Foreseen {
-  if (happening) return NOTHING;
+export function foresee(board: Clankers, preview: Preview | null): Foreseen {
   const then = (preview?.board as Clankers | undefined) ?? board;
   const body = new Map<string, unknown>(), power = new Map<string, unknown>(), lost = new Set<string>();
   const shop: Foreseen['shop'] = {};

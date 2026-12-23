@@ -3,6 +3,7 @@ import { useContext, useEffect, useMemo, useRef, useState, type CSSProperties } 
 import { Place, Thing, usePlay } from '../../kit';
 import { useBaked } from './bake';
 import { Now } from './doing';
+import { useFlicker } from './flicker';
 import { Gem } from './Gem';
 import { beds, type Box, type Layout } from './layout';
 import { Lit, Pane, Picture, useScale } from './Pane';
@@ -45,7 +46,7 @@ export function Stones({ who, side, layout }: { who: 'you' | 'foe'; side: Side; 
         const card = known(find(s.id)) ? find(s.id) : undefined, [x, y] = middles[i];
         return (
           <Thing
-            key={s.id} id={s.id} ghost={s.ghost} className="hs-stone" style={{ ...at({ x: x - bw / 2, y: y - bh / 2, w: bw, h: bh }), '--waits': `${waits(i)}ms` } as CSSProperties}
+            key={s.id} id={s.id} ghost={s.ghost} className="hs-stone" data-own={s.id} style={{ ...at({ x: x - bw / 2, y: y - bh / 2, w: bw, h: bh }), '--waits': `${waits(i)}ms` } as CSSProperties}
             data-own-way={born === s.id ? '' : undefined} data-lit={i < lit && i < stays || s.ghost ? '' : undefined} data-spends={i < lit && i >= stays ? '' : undefined}
             data-dim={dark && i >= side.stones - dark ? '' : undefined} data-falls={!now || !falls ? undefined : i >= stones.length - falls ? '' : undefined}
             data-down={down.has(s.id) ? '' : undefined} label={card?.name ?? 'A trap, face down'}
@@ -75,13 +76,18 @@ const lick = (x: number, y: number, w: number, h: number, l: number) =>
 const TONGUES = ([[3, '#b3201d', 0.98, 1.5], [4, '#ea5a1a', 0.84, 1.45], [3, '#ffa42a', 0.68, 1.25], [4, '#ffd76a', 0.46, 1.15], [3, '#fff6d2', 0.28, 1]] as const)
   .flatMap(([n, fill, tall, wide], layer) => Array.from({ length: n }, (_, i) => {
     const mid = 1 - Math.abs((i + 0.5) / n - 0.5) * 0.7, x = 10 + (80 * (i + 0.5)) / n;
-    return { fill, d: lick(x, 100, (80 / n) * wide, 100 * tall * mid, Math.sin(i * 2.4 + layer) * 4), x, wait: -((i * 0.37 + layer * 0.61) % 1.6), long: 0.9 + ((i * 7 + layer * 3) % 5) * 0.17 };
+    return { fill, d: lick(x, 100, (80 / n) * wide, 100 * tall * mid, Math.sin(i * 2.4 + layer) * 4), x, from: i * 0.37 + layer * 0.61, long: 0.9 + ((i * 7 + layer * 3) % 5) * 0.17 };
   }));
 
 export function Fire() {
+  const own = useRef<SVGSVGElement>(null);
+  useFlicker((s) => TONGUES.forEach(({ long, from }, i) => {
+    const up = 0.5 - 0.5 * Math.cos((Math.PI * (s + from)) / long);
+    (own.current!.children[i] as SVGPathElement).style.transform = `scale(${1 - 0.06 * up}, ${0.82 + 0.26 * up}) skewX(${9 * up - 4}deg)`;
+  }));
   return (
-    <svg className="hs-fire" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden>
-      {TONGUES.map((t, i) => <path key={i} d={t.d} fill={t.fill} style={{ transformOrigin: `${t.x}px 100px`, animationDelay: `${t.wait}s`, animationDuration: `${t.long}s` }} />)}
+    <svg ref={own} className="hs-fire" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden>
+      {TONGUES.map((t, i) => <path key={i} d={t.d} fill={t.fill} style={{ transformOrigin: `${t.x}px 100px` }} />)}
     </svg>
   );
 }

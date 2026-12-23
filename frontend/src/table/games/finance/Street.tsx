@@ -67,12 +67,12 @@ export function Tape() {
   );
 }
 
-/** A side's Capital: a long banner. What the lined-up attack takes hangs black at its foot, and the coming bill red, with what is left over the tear. */
+/** A side's Capital: a long banner. What the lined-up attack or the card in the hand takes hangs black at its foot, and the coming bill red, with what is left over the tear. */
 export function Capital({ who, lay }: { who: Who; lay: Layout }) {
   const { board, preview, bind, table } = usePlay<FinanceBoard>();
   const { phone, u } = lay;
   const { now, after } = telling(board, preview);
-  const cap = now[who].capital, fought = after[who].capital;
+  const cap = board[who].capital, told = now[who].capital /* the number says this itself */, fought = after[who].capital;
   const hit = Math.max(0, cap - fought);
   // Until the bill is paid more may happen than the bill (what dies with the turn, what is gained): the red is what all of it takes.
   const bill = cap > 0 ? Math.max(0, fought - after[who].capital_after_bill) : 0;
@@ -89,24 +89,24 @@ export function Capital({ who, lay }: { who: Who; lay: Layout }) {
     pole.current = el;
     bind(`thing:${who}`)(el);
   }, [bind, who]);
-  const was = useRef({ cap, tall: 0, black: 0, red: 0 });
-  const fell = cap < was.current.cap;
+  const real = board[who].capital, was = useRef({ real, tall: 0, black: 0, red: 0 }); // what a card would cost is shown, and nothing falls for it
+  const fell = real < was.current.real;
   useLayoutEffect(() => {
     const before = was.current, tall = gold + black + red, el = pole.current;
-    was.current = { cap, tall, black, red };
-    if (cap >= before.cap || !el || table.lookingBack || still()) return;
+    was.current = { real, tall, black, red };
+    if (real >= before.real || !el || table.lookingBack || still()) return;
     const paid = /^(bill|capital)$/.test(table.beat?.kind ?? ''), off = Math.max((phone ? 16 : 34) * u, before.tall - tall), lean = who === 'you' ? 1 : -1;
     const piece = document.createElement('i');
     piece.className = 'fi-torn';
     piece.dataset.of = paid && before.red ? 'red' : before.black ? 'black' : who;
-    piece.textContent = minus(cap - before.cap);
+    piece.textContent = minus(real - before.real);
     Object.assign(piece.style, { height: `${off}px`, top: `${Math.max(0, before.tall - off)}px` });
     fly(el, piece, [
       { translate: '0 0', rotate: '0deg', opacity: 1, easing: 'ease-out' }, { translate: `${lean * 10 * u}px ${26 * u}px`, rotate: `${lean * 9}deg`, opacity: 1, offset: 0.2, easing: 'cubic-bezier(.5,.1,.9,.7)' },
       { translate: `${lean * -14 * u}px ${190 * u}px`, rotate: `${lean * -13}deg`, opacity: 1, offset: 0.7, easing: 'linear' }, { translate: `${lean * 6 * u}px ${290 * u}px`, rotate: `${lean * 6}deg`, opacity: 0 },
     ], { duration: 880 });
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [cap, gold, black, red]);
+  }, [real, gold, black, red]);
   return (
     <div
       className="fi-banner" data-who={who} data-fell={fell ? '' : undefined} ref={ref} data-struck={table.beat?.targets?.includes(who) ? '' : undefined}
@@ -116,7 +116,7 @@ export function Capital({ who, lay }: { who: Who; lay: Layout }) {
       <div className="fi-cloth">
         <div className="fi-gold" style={{ height: gold }}>
           <Stat of={`${who}.capital`} className="fi-capital" label={`${whose} Capital`} />
-          {left !== cap && <span className="fi-left">{minus(left)}</span>}
+          {left !== told && <span className="fi-left">{minus(left)}</span>}
         </div>
         {hit > 0 && <div className="fi-black" style={{ height: black }}>{minus(-hit)}</div>}
         {bill > 0 && <div className="fi-red" style={{ height: red }}>{minus(-bill)}</div>}
@@ -158,7 +158,7 @@ export function TheirHand() {
   const n = foe.hand_size;
   return (
     <div className="fi-their" title={`${n} cards in their hand`}>
-      <div className="fi-bunch" aria-label={`${n} cards in their hand`}>
+      <div className="fi-bunch" data-their-hand="" aria-label={`${n} cards in their hand`}>
         {Array.from({ length: n }, (_, i) => {
           const at = i - (n - 1) / 2;
           return <span key={i} style={{ '--at': at, '--up': Math.abs(at) } as CSSProperties}><i /><Fitted name="balloon" /></span>;

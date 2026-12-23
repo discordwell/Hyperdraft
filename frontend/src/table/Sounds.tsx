@@ -1,26 +1,27 @@
 /** Lets the match be heard: it watches what is shown and what the hand does, and draws nothing. */
 import { useEffect, useRef } from 'react';
-import { enter, leave, listen, say, soundsOf, type Cue, type Moment } from './audio';
+import { enter, leave, listen, say, saidSoFar, soundsOf, touched, type Cue, type Moment } from './audio';
 import { heardFirst, heardIn } from './heard';
 import { usePlay } from './here';
 import type { Lands } from './kit/motion';
 import { landsAt } from './kit/strike';
+import { endsIn } from './module';
 import type { Beat, Board } from './types';
 
 /** What a move does is heard this long after the move, where both are shown at once. */
 const THEN = 0.18;
-/** The hand is dealt this long after the match begins, and the end told this long after the last blow. */
-const DEALT = 0.45, TOLD = 0.6;
+/** The hand is dealt this long after the match begins. */
+const DEALT = 0.45;
 
 const letHear = ({ voice, ...cue }: Cue, theirs = false): void => say(voice, { ...cue, theirs });
 
-/** `covered`: something lies over the board, and the match has not begun for the person. */
-export function Sounds({ covered = false }: { covered?: boolean }) {
+/** `covered`: something lies over the board, and the match has not begun for the person. `opens`: it begins now, though moves were made in it already. */
+export function Sounds({ covered = false, opens = false }: { covered?: boolean; opens?: boolean }) {
   const { table, board, game } = usePlay();
   const { step, steps, coming, beat, beatMs, lookingBack, over } = table;
   const was = useRef<{ n: number; board: Board; beat: Beat | null; lookingBack: boolean } | null>(null);
   const ended = useRef(over !== null); // one that was over when it was opened ends without a sound
-  const begun = useRef(step?.n !== 0); // gone on with, and not begun
+  const begun = useRef(step?.n !== 0 && !opens); // gone on with, and not begun
   useEffect(listen, []);
 
   useEffect(() => {
@@ -62,7 +63,8 @@ export function Sounds({ covered = false }: { covered?: boolean }) {
   useEffect(() => {
     if (!over || ended.current) return;
     ended.current = true;
-    if (over.won !== null) say(over.won ? 'win' : 'loss', { after: TOLD });
+    if (over.won !== null) say(over.won ? 'win' : 'loss', { after: endsIn(game, steps) / 1000 }); // what falls with the last blow is heard first
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [over]);
 
   useHandHeard();
@@ -70,18 +72,24 @@ export function Sounds({ covered = false }: { covered?: boolean }) {
   return null;
 }
 
-/** A thing touches the table: the heavier, the louder, and from where it stands. */
+/** A thing touches the table: the heavier, the louder, and from where it stands. What its game says itself in that moment is not said twice. */
 function useLandingHeard(game: string, theirs: boolean): void {
   const by = useRef(theirs);
   by.current = theirs;
   useEffect(() => {
-    const lands = ({ detail: { heavy, x } }: CustomEvent<Lands>) => {
-      const own = soundsOf(game)?.voices;
-      if (own?.play && !own.down) return; // paper on wood is not what its cards are made of
+    let before = 0;
+    const begins = () => void (before = saidSoFar());
+    const lands = ({ detail: { id, heavy, x } }: CustomEvent<Lands>) => {
+      const waited = touched(id), own = soundsOf(game)?.voices;
+      if (waited || saidSoFar() !== before || (own?.play && !own.down)) return; // paper on wood is not what its cards are made of
       say('down', { gain: 7 * heavy - 4, pan: (x / window.innerWidth - 0.5) * 0.8, theirs: by.current });
     };
+    document.body.addEventListener('t-lands', begins, true);
     document.body.addEventListener('t-lands', lands);
-    return () => document.body.removeEventListener('t-lands', lands);
+    return () => {
+      document.body.removeEventListener('t-lands', begins, true);
+      document.body.removeEventListener('t-lands', lands);
+    };
   }, [game]);
 }
 

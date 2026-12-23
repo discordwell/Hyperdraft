@@ -3,7 +3,7 @@
  * each of the five lights has its note. The strokes are the roguelikes' (`table/audio/stuff.ts`), which the owner has heard.
  */
 import type { Cue, Moment, Palette, Voice } from '../../audio';
-import { bell, bubble, creak, embers, flame, glass, knock, note, paper, slap, splash, struck, thud, wood } from '../../audio/stuff';
+import { bell, bubble, creak, drone, embers, flame, glass, knock, note, paper, slap, splash, struck, thud, wood } from '../../audio/stuff';
 import type { Synth } from '../../audio/synth';
 import { sideOf } from './beat';
 import { BLOWS, type Sprite } from './blows';
@@ -57,8 +57,11 @@ const voices: Record<string, Voice> = {
     crumple(s, 0.004, 0.08, 4, 0.4, 1500);
   }),
   aim: v(190, -18, (s) => tine(s, 0, s.vary(note('A5'), 0.004), 0.15, 0.7)),
-  drop: v(170, -10, (s) => cloth(s, 0)),
-  back: v(200, -14, (s) => {
+  drop: v(120, -14, (s) => { // out of the hand; `down` and `lay` are where it touches the cloth
+    paper(s, 0, 0.07, 2700, 1300, 0.7);
+    s.burst({ at: 0, dur: 0.03, type: 'lowpass', freq: 900, attack: 0.001, peak: 0.4 });
+  }),
+  back: v(270, -14, (s) => {
     paper(s, 0, 0.15, 2500, 1000);
     cloth(s, 0.12, 0.4);
   }),
@@ -66,9 +69,15 @@ const voices: Record<string, Voice> = {
     for (const [at, f] of [[0, 196], [0.095, 165]] as const) wood(s, at, f, at ? 0.8 : 1, 0.09);
   }, 2),
   // ---- the cards
-  play: v(170, -8, (s) => {
-    paper(s, 0, 0.06, 1500, 2900, 0.6);
-    cloth(s, 0.03);
+  play: v(180, -13, (s) => {
+    paper(s, 0, 0.13, 1300, 3000);
+    paper(s, 0.02, 0.1, 500, 900, 0.4);
+  }),
+  /** A card on linen. */
+  down: v(200, -9, (s) => {
+    cloth(s, 0);
+    thud(s, 0, 132, 0.12, 0.4);
+    paper(s, 0.01, 0.09, 1500, 700, 0.25);
   }),
   draw: v(150, -12, (s) => {
     paper(s, 0, 0.1, 2700, 1000);
@@ -80,14 +89,14 @@ const voices: Record<string, Voice> = {
       cloth(s, i * 0.11 + 0.055, 0.5);
     }
   }, 1),
-  /** Laid on the cloth, and the creature stands up out of it. */
-  lay: v(620, -7, (s) => {
-    paper(s, 0, 0.17, 2600, 900, 0.35);
-    slap(s, 0.17, 118, 0.9);
-    cloth(s, 0.17, 0.8);
-    paper(s, 0.21, 0.13, 700, 2700, 0.9);
-    crumple(s, 0.3, 0.1, 5, 0.6, 1300);
-    tine(s, 0.33, s.vary(note('D5'), 0.003), 0.26, 0.22);
+  /** It touches the cloth, and the creature stands up out of it. */
+  lay: v(480, -7, (s) => {
+    slap(s, 0, 118, 0.8);
+    cloth(s, 0);
+    thud(s, 0, 118, 0.14, 0.6);
+    paper(s, 0.05, 0.13, 700, 2700, 0.7);
+    crumple(s, 0.14, 0.1, 5, 0.5, 1300);
+    tine(s, 0.17, s.vary(note('D5'), 0.003), 0.26, 0.18);
   }),
   /** From behind to the front: paper feet. */
   walk: v(430, -13, (s) => {
@@ -165,17 +174,18 @@ const voices: Record<string, Voice> = {
     crumple(s, 0, 0.09, 4, 0.5, 700);
     s.chain(s.noise(0.05, 0.28), s.filter('bandpass', s.vary(500, 0.1), 0.9, { to: s.vary(2100, 0.1), at: 0.05, until: 0.3 }), s.swell(0.05, 0.19, 0.01, 0.07, 1));
   }),
-  graze: v(170, -8, (s) => {
-    s.burst({ at: 0, dur: 0.05, type: 'bandpass', freq: s.vary(1800, 0.08), q: 0.8, attack: 0.0006 });
-    thud(s, 0, 175, 0.08, 0.5);
+  graze: v(230, -7, (s) => {
+    s.burst({ at: 0, dur: 0.06, type: 'bandpass', freq: s.vary(1800, 0.08), to: 1000, q: 0.8, attack: 0.0006, peak: 0.8 });
+    thud(s, 0, 165, 0.12, 0.8);
     crumple(s, 0.02, 0.09, 4, 0.3);
   }),
-  hit: v(260, -3, (s) => {
-    slap(s, 0, 128, 1.1);
-    thud(s, 0, 126, 0.17, 0.9);
-    s.burst({ at: 0, dur: 0.08, type: 'bandpass', freq: s.vary(1250, 0.08), q: 0.7, attack: 0.0006, peak: 1.2 });
-    crumple(s, 0.03, 0.15, 7, 0.4);
-  }),
+  /** Pasteboard on pasteboard: it claps, and bends. */
+  hit: v(400, -3, (s) => s.hall(0.35, 1300, -16, () => {
+    slap(s, 0, 128, 0.7);
+    thud(s, 0, 128, 0.21, 1.1);
+    s.burst({ at: 0, dur: 0.12, type: 'bandpass', freq: s.vary(850, 0.08), to: 420, q: 0.7, attack: 0.0008, peak: 1.6 });
+    crumple(s, 0.03, 0.2, 9, 0.5, 700);
+  })),
   slam: v(620, 0, (s) => s.hall(0.6, 1500, -13, () => {
     thud(s, 0, 94, 0.36, 1.1);
     slap(s, 0, 104, 1.1);
@@ -183,10 +193,10 @@ const voices: Record<string, Voice> = {
     s.burst({ at: 0.03, dur: 0.26, type: 'bandpass', freq: 2600, to: 900, q: 0.7, attack: 0.02, peak: 0.4 }); // torn
     crumple(s, 0.04, 0.34, 16, 0.5, 600);
   }), 2),
-  blocked: v(190, -6, (s) => {
-    wood(s, 0, s.vary(330, 0.03), 0.9, 0.12);
-    s.burst({ at: 0, dur: 0.05, type: 'bandpass', freq: 1700, to: 1100, q: 0.8, attack: 0.0008 });
-    thud(s, 0, 150, 0.08, 0.4);
+  blocked: v(300, -5, (s) => {
+    wood(s, 0, s.vary(330, 0.03), 0.9, 0.2);
+    s.burst({ at: 0, dur: 0.05, type: 'bandpass', freq: 1700, to: 1100, q: 0.8, attack: 0.0008, peak: 0.8 });
+    thud(s, 0, 140, 0.13, 0.8);
   }),
   block: v(260, -10, (s) => {
     paper(s, 0, 0.08, 900, 2300, 0.8);
@@ -201,7 +211,8 @@ const voices: Record<string, Voice> = {
   zap: v(260, -7, (s) => {
     s.burst({ at: 0, dur: 0.03, type: 'highpass', freq: 2600, attack: 0.0004, peak: 1.2 });
     s.grains({ at: 0, span: 0.2, count: 20, dur: [0.002, 0.006], freq: [1500, 6000], q: 2.2, db: [-12, -1], accel: 1.4 });
-    s.tone({ type: 'sawtooth', freq: 900, to: 180, at: 0, dur: 0.12, attack: 0.001, peak: 0.2 });
+    s.tone({ type: 'sawtooth', freq: 900, to: 180, at: 0, dur: 0.12, attack: 0.001, peak: 0.25 });
+    thud(s, 0, 190, 0.14, 0.6);
   }, 2),
   rustle: v(300, -9, (s) => {
     crumple(s, 0, 0.24, 20, 1, 1500);
@@ -212,8 +223,8 @@ const voices: Record<string, Voice> = {
     s.grains({ at: 0, span: 0.15, count: 26, dur: [0.002, 0.007], freq: [1500, 5200], q: 1.4, db: [-9, 0] });
   }, 2),
   chime: v(520, -10, (s) => tines(s, ['F#5', 'B5', 'E6'], 0, 0.035, 0.36, 0.7), 1),
-  clack: v(200, -7, (s) => {
-    struck(s, { at: 0, f: s.vary(620, 0.04), ring: 0.18, peak: 0.8, dull: 1.3 });
+  clack: v(260, -7, (s) => {
+    struck(s, { at: 0, f: s.vary(620, 0.04), ring: 0.26, peak: 0.8, dull: 1.3 });
     wood(s, 0, 240, 0.7, 0.1);
   }, 2),
   hush: v(480, -10, (s) => breath(s, 0, 0.44, 1300, 360), 2),
@@ -357,8 +368,8 @@ function hears({ is, beat, step, before, after, theirs, usual }: Moment<KinBoard
       const came = Math.min(4, Math.max(1, Math.abs(after.you.hand_size - before.you.hand_size) + Math.abs(after.foe.hand_size - before.foe.hand_size)));
       return Array.from({ length: came }, (_, i) => ({ voice: 'draw', after: i * 0.07, gain: theirs ? -4 : 0 }));
     }
-    case 'lay': return [{ voice: 'lay', pan }];
-    case 'front': return [{ voice: b.comes ? 'lay' : 'walk', pan }];
+    case 'lay': return [{ voice: 'lay', pan, touch: b.id, after: 0.17 }];
+    case 'front': return [b.comes ? { voice: 'lay', pan, touch: b.id, after: 0.17 } : { voice: 'walk', pan }];
     case 'feed': return [{ voice: 'feed', pan }, ...notes(0.5)];
     case 'eat': return [{ voice: 'eat', pan }, ...notes(0.45)];
     case 'light': case 'dye': return notes(0.1);
@@ -375,7 +386,8 @@ function hears({ is, beat, step, before, after, theirs, usual }: Moment<KinBoard
   }
 }
 
-/** Candles in a quiet house at night: they gutter and tick to both sides, a board gives, there is wind at the window. */
+/** Candles in a quiet house at night: they gutter and tick to both sides, a board gives, there is wind at the window. Once in a round
+ * somebody goes by upstairs, and the shutter knocks. */
 function house(s: Synth, ticks: number, creaks: number): void {
   s.air({ type: 'lowpass', freq: 400, q: 0.5, peak: 0.12, sways: { times: 3, by: 0.25 } });
   s.air({ type: 'bandpass', freq: 780, q: 0.8, peak: 0.05, sways: { times: 5, by: 0.45, moves: 0.25 } });
@@ -383,7 +395,9 @@ function house(s: Synth, ticks: number, creaks: number): void {
     s.air({ type: 'bandpass', freq: 1700, q: 0.5, peak: 0.012, sways: { times: 47, by: 0.5 } }); // the flames themselves
     s.strew(ticks, (at) => embers(s, at, s.between(0.02, 0.2), 1 + Math.floor(s.rng() * 3), s.between(0.1, 0.28)));
   });
-  s.strew(creaks, (at, i) => s.from(i % 2 ? 0.8 : -0.5, () => creak(s, at, s.between(0.3, 0.6), s.between(70, 110), 0.09)));
+  s.strew(creaks, (at, i) => s.from(i % 2 ? 0.8 : -0.5, () => creak(s, at, s.between(0.3, 0.6), s.between(70, 110), 0.12)));
+  s.through([s.filter('lowpass', 420)], () => s.from(0.6, () => { for (let i = 0; i < 5; i++) thud(s, 9 + i * 0.62 + s.between(0, 0.06), 92, 0.16, 0.09 - 0.012 * i); }));
+  s.from(-0.85, () => { for (const [at, peak] of [[24.3, 0.1], [24.62, 0.06], [25.5, 0.04]] as const) wood(s, at, 196, peak, 0.14); });
 }
 /** A tooth of the music box now and then, far off, never the same few in a row. */
 const farBox = (s: Synth, names: readonly string[], peak: number): void =>
@@ -392,19 +406,18 @@ const farBox = (s: Synth, names: readonly string[], peak: number): void =>
 export default {
   voices,
   rooms: {
-    night: { seconds: 34, level: -17, draw: (s) => {
+    night: { seconds: 37, level: -17, draw: (s) => {
       house(s, 15, 3);
-      for (const [f, peak] of [['D3', 0.02], ['A3', 0.016], ['D4', 0.008]] as const) s.hum({ type: 'triangle', freq: note(f), peak, sways: { times: 4, by: 0.4 } });
       farBox(s, ['D5', 'A4', 'E5', 'B4', 'F#5'], 0.09);
     } },
     /** Over it when somebody has two candles left. */
-    tight: { seconds: 34, level: -20, draw: (s) => {
-      for (const [f, peak, times] of [['A3', 0.05, 5], ['Bb3', 0.035, 7], ['D3', 0.06, 3], ['E5', 0.006, 9]] as const) s.hum({ type: 'triangle', freq: note(f), peak, lowpass: 1200, sways: { times, by: 0.7 } });
-      s.air({ type: 'bandpass', freq: 520, q: 1.6, peak: 0.05, sways: { times: 9, by: 0.7, moves: 0.4 } });
+    tight: { seconds: 43, level: -24, draw: (s) => {
+      s.air({ type: 'bandpass', freq: 520, q: 1.6, peak: 0.09, sways: { times: 9, by: 0.45, moves: 0.4 } }); // the wind gets in
+      s.strew(3, (at, i) => drone(s, at, note((['A3', 'Bb3', 'D3'] as const)[i]), 5, 0.03));
+      s.strew(3, (at, i) => s.from(i % 2 ? 0.6 : -0.6, () => flame(s, at, 0.9, 120, 0.05))); // a flame lies down in it
     } },
-    door: { seconds: 38, level: -16, draw: (s) => {
+    door: { seconds: 41, level: -16, draw: (s) => {
       house(s, 11, 2);
-      for (const [f, peak] of [['D3', 0.018], ['A3', 0.016], ['F#4', 0.007]] as const) s.hum({ type: 'triangle', freq: note(f), peak, sways: { times: 5, by: 0.5 } });
       farBox(s, ['A4', 'F#5', 'D5', 'B4', 'E5', 'A5', 'D4', 'F#4'], 0.12);
     } },
   },
