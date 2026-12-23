@@ -265,7 +265,7 @@ function reachedBy(a, f) {
 const cellsIn = (set) => { const out = []; for (let i = 0; i < set.length; i++) if (set[i]) out.push([i % W, Math.floor(i / W)]); return out }
 /** The mass of act 3: its middle, its cells, and the cells from which it pulls. */
 const massOf = (s) => { if (!s.mass) return null; const near = (test) => cellsIn(Uint8Array.from({ length: W * W }, (_, c) => (test(c % W, Math.floor(c / W)) ? 1 : 0))); return { at: s.mass, cells: near((x, y) => inMass(s, x, y)), pulls: near((x, y) => !inMass(s, x, y) && fromMass(s, x, y) <= RULES.mass) } }
-const noteOf = (s) => (s.leave ? NOTES[s.leave > 1 ? 'leaveLast' : 'leave'] : s.turn === 1 && s.mass ? NOTES.mass : s.turn === 1 && s.rubble.length ? NOTES[s.drift ? 'drift' : 'rubble'] : undefined)
+const noteOf = (s) => (s.leave ? NOTES[s.leave > 1 ? 'leaveLast' : 'leave'] : undefined)
 /** Flights whose way home closes: with two turns of fuel or one. Reckoned with where she lies after this turn, her swing in it, and with the flight where it stands if nobody sends it.
  *  [{ id, card, fuel, bays, nearer }]. bays: those it can come home to now, and next turn there will be none; empty: it is too late, or, with `nearer`, it can still get home next turn if it is sent to one of these places now.
  *  (A fresh player, 2026-12-23: "Send it to an open bay now, or it is lost" came when no bay was in its reach any more.) */

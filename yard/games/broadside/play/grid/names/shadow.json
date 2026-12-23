@@ -6,7 +6,7 @@
   "turn": [
     "She goes two spaces ahead every turn. What cannot get out of her way is crushed, whatever its size.",
     "You hold five cards and give three orders. A card costs what stands on it. A swing costs one, and she swings a turn later. Fire costs one.",
-    "The cards you do not play are spent at End turn, and you draw five new ones.",
+    "The cards you do not play go to the used pile at End turn, and you draw five new ones.",
     "A ship is laid on an open bay and goes out when the turn ends. Fighters go at once. Five can be out: one more waits in its bay until there is room.",
     "Every ship that is out can be sent each turn, for nothing, and sent anew as often as you like before End turn.",
     "Sent to a foe, it stays with that foe and works each turn. When that one gets away, your ship is on its way there again as your turn begins, if it can reach it. Sent to a place, it keeps that place beside her and stands in the way. When she swings it stays where it is and steps out of her way.",
@@ -19,7 +19,7 @@
     "Fire sets off every loaded gun at the first foe that comes past its bay within four spaces. Three on one side bring 1 more each. A gun that has fired stays in its bay, empty: one order loads it again, and any card can take its place.",
     "Torpedoes hit the first thing in their way, yours too. Whoever lies right before a bay keeps a torpedo in it, and a ship of yours in the way keeps a gun from firing. Flights keep clear of guns.",
     "Her bow has a tube for one Torpedo a turn, and nothing else goes there. It leaves straight ahead when the turn ends. Bow against bow it hits at once.",
-    "She has 12 hull. At none, the fight is lost. Nobody fires on turn one.",
+    "When her hull is gone, the fight is lost. Nobody fires on turn one.",
     "With no captain there, whoever is left breaks off after turn eight, and you have won."
   ],
   "match": [
@@ -46,15 +46,13 @@
     {"name": "rubble", "means": "Blocks of rock. No shot and no torpedo goes through, so a small ship of yours in it is safe from them. It stays there until you send it on. Into it and out of it each count as two spaces. A great ship breaks it."},
     {"name": "hull", "means": "What she can lose. At none she stops, and the fight is lost."}
   ],
-  "rubble": {"name": "Rubble", "text": ["No shot goes through it. A torpedo stops at it and breaks one block. A small ship of yours in it is safe, and needs two spaces to go in and two to come out.", "She breaks it. To swing into it costs 2 hull."]},
+  "rubble": {"name": "Rubble", "text": ["No shot goes through it. A torpedo stops at it and breaks one block. A small ship of yours in it is safe, and needs two spaces to go in and two to come out.", "She breaks it. To swing into it costs 2 hull."], "drifts": "It moves a space at the end of every turn. A ship that hides in it goes along. A torpedo it comes over is lost."},
+  "mass": {"name": "The dark mass", "text": ["Nothing goes through it.", "Inside the line a torpedo turns toward it when the turn ends, once, and a great ship that swings toward it swings at once."]},
   "ground": ["Rubble lies here and there.", "The rubble moves, a space every turn.", "A dark mass pulls at whatever comes near."],
   "notes": {
-    "thrown": "What you do not play is spent at End turn.",
+    "thrown": "Unplayed cards go to the used pile at End turn.",
     "flown": "Fighters sent at a torpedo take it out.",
     "idle": "Ships that are out go where you send them, and it costs no order.",
-    "rubble": "Rubble lies here. No shot goes through it, and a torpedo breaks one block of it. She breaks it, but do not swing into it: that costs 2.",
-  "mass": "Nothing goes through the dark mass. Inside the line a torpedo turns toward it when the turn ends, once, and a great ship that swings toward it swings at once.",
-  "drift": "This rubble moves a space at the end of every turn. A ship that hides in it goes along. A torpedo it comes over is lost.",
     "leave": "Only small ones are left, and a Chaser counts as one. After this turn they break off.",
     "leaveLast": "It is turn eight. After this turn they break off.",
     "home": "{} can come home this turn, and not later.",

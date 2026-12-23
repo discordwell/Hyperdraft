@@ -95,7 +95,7 @@ declare module "*/pieces/plate.js" {
   export const plate: (who: string) => string;
 }
 declare module "*/pieces/palette.js" {
-  export const INK: Readonly<Record<"space" | "star" | "night" | "dusk" | "day" | "her" | "herToo" | "herDark" | "herEdge" | "hers" | "hersToo" | "hersMark" | "him" | "himToo" | "himDark" | "himEdge" | "foe" | "foeToo" | "foeMark" | "lamp" | "fire" | "ice" | "rock", string>>;
+  export const INK: Readonly<Record<"space" | "star" | "night" | "dusk" | "day" | "her" | "herToo" | "herSide" | "herDark" | "herEdge" | "hers" | "hersToo" | "hersMark" | "him" | "himToo" | "himDark" | "himEdge" | "foe" | "foeToo" | "foeMark" | "lamp" | "fire" | "ice" | "rock", string>>;
 }
 
 declare module "*/run/sailor.mjs" {
@@ -105,6 +105,8 @@ declare module "*/run/sailor.mjs" {
 }
 
 declare module "*/shadow/core.mjs" {
+  /** lasts: a match against one who breaks off has so many turns. */
+  export const RULES: { readonly lasts: number };
   export const FOES: Readonly<Record<string, { readonly size: number; readonly hits: number; readonly go: number }>>;
   /** `ship`: it goes out and stays. */
   export const CARDS: Readonly<Record<string, { readonly cost: number; readonly ship?: number; readonly go?: number; readonly hull?: number; readonly hits?: number; readonly fuel?: number; readonly of?: string }>>;
@@ -113,7 +115,7 @@ declare module "*/shadow/core.mjs" {
 declare module "*/shadow/words.mjs" {
   export type Card = { readonly name: string; readonly text: string; readonly goes: string; readonly cost: number };
   type Said = { readonly name: string; readonly text: string };
-  export const WORDS: { readonly title: string; readonly turn: readonly string[]; readonly match: readonly string[]; readonly cards: Readonly<Record<string, Card>>; readonly parts: Readonly<Record<string, Said>>; readonly kinds: Readonly<Record<string, Said>> };
+  export const WORDS: { readonly title: string; readonly turn: readonly string[]; readonly match: readonly string[]; readonly cards: Readonly<Record<string, Card>>; readonly parts: Readonly<Record<string, Said>>; readonly kinds: Readonly<Record<string, Said>>; /** With so much of his hull left, or less, whoever breaks off is beaten. */ half(hull: number): number };
 }
 
 declare module "*/run/chart.mjs" {
