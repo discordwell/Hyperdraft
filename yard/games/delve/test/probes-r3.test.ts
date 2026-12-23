@@ -3,7 +3,7 @@
 
 import { describe, expect, it } from "vitest";
 import type { EncSim, GameState } from "../../../packages/core/src/index.ts";
-import { changeStacks, cloneState, createLog, encSim, legalAction, observe, payloadsOf, step } from "../../../packages/core/src/index.ts";
+import { changeStacks, cloneState, createLog, encSim, legalAction, newRun, observe, payloadsOf, seed, step } from "../../../packages/core/src/index.ts";
 import { actionNames, narrate, parseCommand, renderObservation } from "../../../packages/protocol/src/index.ts";
 import { forecastText, newSession, stateHash } from "../../../packages/players/src/index.ts";
 import { encounterState, flat, makeBot, publicModel } from "../../../packages/sim/src/index.ts";
@@ -158,7 +158,8 @@ describe("LN32 (4); looker-rules R8, looker-first-timer F2, looker-screen S3: th
    * two Picks, a Mattock, and both wolves' first moves). The looker's seed was 1000290 on the lead board; the run's map
    * opens its first fight under its own roll, which deals that hand on this seed.
    */
-  const start = () => intoFirstFight(g, newSession(g, "delve", 1000437, "regular").state);
+  // A4 (2026-12-18): the meadow has three cold opens, so the run names Wolves at the Door, as a replay names its own.
+  const start = () => intoFirstFight(g, newRun(g, { seed: seed(1000437), difficulty: "regular", coldOpen: fightId(1) }));
   const hand = (s: GameState) => actionNames(observe(g, s)).map((n) => n.name);
 
   it("a forecast says each fire by its block, card and tier, each hit and snap, and where the Work leaves the fight, and changes nothing", () => {
@@ -177,8 +178,9 @@ describe("LN32 (4); looker-rules R8, looker-first-timer F2, looker-screen S3: th
     // T3 round 5 (promise 25): one Cairn standing, Drive Home a tier up hits twice, 8 each at bluesilver (A3 r1, bold B2:
     // separate hits; the wall is no Cairn), and the forecast says it.
     expect(walled).toContain("  > Block 4: Drive Home fires a tier up, at bluesilver.");
-    // LN120 (harness HT): delve tells a hit by what reached health, so a hit nothing stops reads "is hit for 8 and it takes 8".
-    expect(walled.filter((l) => l === "  > Starving Wolf 1 is hit for 8 and it takes 8.")).toHaveLength(2);
+    // LN120 (harness HT): delve tells a hit by what reached health. LN227 (ask A1-foe-hit-words, `hitOnce`): a hit nothing
+    // stops is said once, "takes 8", where it read "is hit for 8 and it takes 8".
+    expect(walled.filter((l) => l === "  > Starving Wolf 1 takes 8.")).toHaveLength(2);
     expect(walled.at(-1)).toMatch(/After it: health 70\/70/);
     expect(stateHash(s)).toBe(before);
     expect(hand(s).length).toBeGreaterThan(0);

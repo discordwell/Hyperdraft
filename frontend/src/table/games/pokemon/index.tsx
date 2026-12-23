@@ -4,11 +4,14 @@ import { slug } from '../../kit/Inspect';
 import { defineGame, type BoardProps, type FaceProps } from '../../module';
 import { Controls, Painting, Pile, Place, Thing, usePlay } from '../../kit';
 import type { Move, Step, Who } from '../../types';
-import { Asked, modeName, pickWord } from './Asked';
+import { Asked, lone, modeName, pickWord } from './Asked';
 import { beat } from './beat';
 import { Fx } from './Fx';
 import { PokemonHand } from './Hand';
+import { Lands } from './Lands';
+import { fallen, lays, worth } from './lay';
 import { Mon, Scan, abilityAimed, ready } from './Mon';
+import { still } from './strikes';
 import { Place as Court, Scenery, isDark } from './scenes';
 import { Back, Bead, COLOURS, FlagSign, PersonSign, SwapSign } from './signs';
 import type { Card, PkBeat, PokemonBoard, Side, Type } from './types';
@@ -26,10 +29,10 @@ function Face({ card, size }: FaceProps<Card>) {
 
 /** Six cards face down: whoever takes their last one wins. A previewed Knock Out lifts the ones it would take. */
 function Prizes({ who, side }: { who: Who; side: Side }) {
-  const { bind, preview, board } = usePlay<PokemonBoard>();
+  const { bind, preview, board, laid, laying } = usePlay<PokemonBoard>();
   const left = board.turn ? side.prizes_left : 0;
   const then = preview?.change(`${who}.prizes_left`);
-  const goes = then && typeof then.to === 'number' ? left - then.to : 0;
+  const goes = laying && who === 'you' ? worth(board, fallen(board, laid)) : then && typeof then.to === 'number' ? left - then.to : 0;
   return (
     <div className="pk-prizes" data-who={who} ref={bind(`pk:prizes:${who}`)} aria-label={`${left} Prize cards left`} title="Prize cards: take your last one and you win">
       {Array.from({ length: PRIZES }, (_, i) => (
@@ -109,11 +112,16 @@ function Once({ side }: { side: Side }) {
     ['stadium_played_this_turn', 'Play one Stadium', <FlagSign key="f" />],
     ['retreated_this_turn', 'Retreat once', <SwapSign key="s" />],
   ];
-  const no = (key: string) => board.turn === 1 && key === 'supporter_played_this_turn';
+  const front = side.active ? board.cards[side.active] : undefined;
+  const stays = !!front && (!!front.notes?.includes("Can't retreat") || !!front.conditions?.some((c) => /^(Asleep|Paralyzed)$/.test(c)));
+  /** Why it cannot be done at all in this turn. */
+  const no = (key: string): string | null => (key === 'supporter_played_this_turn' && board.turn === 1 ? 'No Supporter on the very first turn'
+    : key === 'stadium_played_this_turn' && side.no_stadium_on_its_turn ? 'Scorching Earth: no Stadium this turn'
+      : key === 'retreated_this_turn' && stays ? `${front!.name} can't retreat this turn` : null);
   return (
     <div className="pk-once" aria-label="Once this turn">
       {all.map(([key, words, sign]) => (
-        <span key={key} data-used={side[key] || no(key) ? '' : undefined} data-uses={preview?.change(`you.${key}`) ? '' : undefined} title={side[key] ? `${words}: done` : no(key) ? 'No Supporter on the very first turn' : words}>{sign}</span>
+        <span key={key} data-used={side[key] || no(key) ? '' : undefined} data-uses={preview?.change(`you.${key}`) ? '' : undefined} title={side[key] ? `${words}: done` : no(key) ?? words}>{sign}</span>
       ))}
     </div>
   );
@@ -134,14 +142,20 @@ function Sign({ id }: { id: string }) {
   return <Thing id={id} className="pk-sign"><Painting art={c.art} width={180} /><span>{c.name}</span></Thing>;
 }
 
-function Table({ board }: BoardProps<PokemonBoard>) {
+/** Coloured paper over the court of who has won: once, and gone. */
+const Paper = () => <div className="pk-paper" aria-hidden>{Array.from({ length: 34 }, (_, i) => <i key={i} style={{ '--x': (i * 37) % 100, '--late': ((i * 53) % 90) / 100, '--turn': (i * 71) % 360, '--colour': PAPER[i % PAPER.length] } as CSSProperties} />)}</div>;
+const PAPER = ['#ffcb1f', '#e2352b', '#2458b8', '#3c9f48', '#ffffff'];
+
+function Table({ board, table }: BoardProps<PokemonBoard>) {
   const { preview, hold } = usePlay<PokemonBoard>();
+  const won = table.over && !table.lookingBack ? table.over.won : null;
   const then = hold && preview ? (preview.board as PokemonBoard).stadium : undefined;
   const place = typeof then === 'string' && then !== board.stadium ? then : board.stadium;
   const name = place ? ((preview?.board as PokemonBoard | undefined)?.cards[place] ?? board.cards[place])?.name ?? null : null;
   return (
-    <div className="pk" data-dark={isDark(name) ? '' : undefined} data-turn={board.whose_turn ?? 'none'} data-phase={board.phase} data-asked={board.ask?.where} data-holding={hold ? '' : undefined}>
+    <div className="pk" data-own-light="" data-dark={isDark(name) ? '' : undefined} data-turn={board.whose_turn ?? 'none'} data-phase={board.phase} data-asked={board.ask?.where} data-holding={hold ? '' : undefined} data-won={won === null ? undefined : String(won)}>
       <Court stadium={name} />
+      <i className="pk-light" data-who="you" aria-hidden /><i className="pk-light" data-who="foe" aria-hidden />
       <div className="pk-field">
         <Prizes who="you" side={board.you} />
         <Prizes who="foe" side={board.foe} />
@@ -157,7 +171,9 @@ function Table({ board }: BoardProps<PokemonBoard>) {
       <PokemonHand />
       <div className="pk-end"><Once side={board.you} /><Buttons /></div>
       <Asked board={board} />
+      <Lands />
       <Fx />
+      {won && !still() && <Paper />}
     </div>
   );
 }
@@ -170,19 +186,29 @@ function tell(step: Step<PokemonBoard>, before: PokemonBoard): string {
   const beats = step.beats as unknown as PkBeat[];
   const hits = beats.filter((b) => ['damage', 'counters', 'recoil'].includes(b.kind) && b.n).map((b) => `${b.n} to ${was(b.on)?.name}`);
   const out = beats.filter((b) => b.kind === 'ko').map((b) => was(b.on)?.name).filter(Boolean);
+  const lay = before.ask?.lay;
+  if (lay && step.targets.length && /^(part|pick)$/.test(step.kind)) {
+    if (lay.energy) return `attaches ${lay.energy} Energy to ${at}`;
+    if (step.kind === 'part') return ''; // told with the last of them
+    const put = { ...lay.put };
+    put[step.targets[0]] = (put[step.targets[0]] ?? 0) + 1;
+    const all = Object.values(put).reduce((sum, n) => sum + n, 0);
+    return `puts ${all} damage counter${all > 1 ? 's' : ''}: ${Object.entries(put).map(([id, n]) => `${n} on ${was(id)?.name}`).join(', ')}${out.length ? ` and Knocks Out ${out.join(' and ')}` : ''}`;
+  }
+  const nothing = beats.some((b) => b.kind === 'nothing') ? ' and finds nothing' : '';
   const tail = `${hits.length ? `: ${hits.join(', ')}` : ''}${out.length ? `${hits.length ? ',' : ''} and Knocks Out ${out.join(' and ')}` : ''}`;
   switch (step.kind) {
     case 'energy': return `attaches ${name} to ${at}`;
     case 'bench': return `puts ${name} on the Bench`;
-    case 'evolve': return `evolves ${at} into ${card(step.targets[0])?.name}`;
+    case 'evolve': return `evolves ${at} into ${card(step.targets[0])?.name}${nothing}`;
     case 'retreat': return `retreats ${was(step.source)?.name} for ${at}`;
-    case 'play': return `plays ${name}${at ? ` on ${at}` : ''}${tail}`;
-    case 'stadium': return `uses ${name}`;
-    case 'ability': return `uses ${card(step.source?.split(':')[0])?.ability?.name ?? was(step.source?.split(':')[0])?.ability?.name ?? 'an Ability'}${at ? ` on ${at}` : ''}${tail}`;
-    case 'attack': return `attacks with ${step.label.split(':')[0]}${tail}`;
+    case 'play': return `plays ${name}${at ? ` on ${at}` : ''}${tail}${nothing}`;
+    case 'stadium': return `uses ${name}${nothing}`;
+    case 'ability': return `uses ${card(step.source?.split(':')[0])?.ability?.name ?? was(step.source?.split(':')[0])?.ability?.name ?? 'an Ability'}${at ? ` on ${at}` : ''}${tail}${nothing}`;
+    case 'attack': return `attacks with ${step.label.split(':')[0]}${tail}${nothing}`;
     case 'pick': case 'part': case 'promote': {
       const cards = beats.find((b) => b.kind === 'find' || b.kind === 'recover' || b.kind === 'discard');
-      if (cards?.names?.length) return `${cards.kind === 'discard' ? 'throws away' : 'takes'} ${cards.names.join(', ')}`;
+      if (cards?.names?.length) return `${cards.kind === 'discard' ? 'throws away' : 'takes'} ${cards.names.join(', ')}${nothing}`;
       if (hits.length && step.label.startsWith('Puts ')) return `p${step.label.slice(1).split(':')[0]}${tail}`; // damage counters
       if (step.label.startsWith('Puts ')) return `p${step.label.slice(1)}`; // what the other side lays down before the first turn
       const send = /^Send in (.*?)( \(|$)/.exec(step.label);
@@ -241,6 +267,7 @@ export default defineGame<PokemonBoard>({
     wiki: `card-src-cards-pokemon-printed-cards-${slug(card.name)}`,
     terms: [(card.prizes ?? 1) > 1 ? 'ex' : '', card.tera ? 'Tera' : '', card.ace_spec ? 'ACE SPEC' : ''].filter(Boolean),
   }),
+  heavy: (card) => (card?.hp ? Math.min(1, card.hp / 330) : 0.15), // a grown Pokémon goes down harder than a small one, and a card of paper hardly
   reminder,
   intro: [
     {
@@ -261,10 +288,13 @@ export default defineGame<PokemonBoard>({
   tell,
   beat,
   turnName: (board) => (board.turn ? `Turn ${board.turn}` : 'Setting up'),
+  whose: (board) => (board.turn ? board.whose_turn : null),
   banner: (board) => (board.turn ? 'Your turn' : null),
   endMove: (moves: Move[]) => moves.find((m) => m.kind === 'end') ?? moves.find((m) => m.kind === 'stop'),
   endWord: (move) => (move.kind === 'stop' ? move.label : 'End turn'),
   modeName: (move, board) => modeName(move, board),
+  lone,
+  lays,
   pickWord,
   cause: (over) => {
     if (over.cause === 'prizes') return over.won ? 'You took your last Prize card' : 'They took their last Prize card';

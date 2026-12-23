@@ -759,7 +759,7 @@ def vivien_reid_setup(obj: GameObject, state: GameState) -> list[Interceptor]:
             st, choice_type="target", player_id=o.controller,
             prompt="Vivien Reid: you may put a creature or land card into your hand (the rest go to the bottom)",
             options=[{"id": oid, "label": st.objects[oid].name, "name": st.objects[oid].name} for oid in revealable],
-            source_id=o.id, min_choices=0, max_choices=1, handler=chosen, heuristic_pick=[best],
+            source_id=o.id, min_choices=0, max_choices=1, handler=chosen, heuristic_pick=[best], none="All to the bottom",
         )
 
     def minus_three(o: GameObject, st: GameState, targets) -> list[Event]:

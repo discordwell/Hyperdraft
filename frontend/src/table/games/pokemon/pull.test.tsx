@@ -10,6 +10,9 @@ import { markIntro } from '../../memory';
 import { loadGame } from '../../module';
 import recorded from '../../recorded/pokemon.json';
 
+declare const process: { getBuiltinModule(name: 'fs'): { readFileSync(path: string, coding: 'utf8'): string } };
+const css = process.getBuiltinModule('fs').readFileSync('src/table/games/pokemon/pokemon.css', 'utf8');
+
 beforeAll(async () => { await loadGame('pokemon'); }, 30_000);
 
 type Name = keyof typeof recorded;
@@ -96,8 +99,10 @@ describe.each(['mouse', 'touch'])('with a %s, an Ability', (by) => {
   const box = () => document.querySelector('.pk-front[data-who=you] .pk-power')!;
   it('that has no target is pointed out by a press, and used by a second one', async () => {
     await sit('fight');
+    const clock = vi.spyOn(performance, 'now').mockReturnValue(performance.now()); // however slow the machine
     press(box(), by);
     press(box(), by); // a double click is one press
+    clock.mockRestore();
     await later(400);
     expect(sent).toEqual([]);
     expect(screen.getByText('Use Tandem Unit').closest('button')).toBeTruthy();
@@ -117,6 +122,15 @@ describe.each(['mouse', 'touch'])('with a %s, an Ability', (by) => {
     await waitFor(() => expect(sent).toEqual(['ability|c0']));
   });
 
+  it('stays pointed out when its big button comes up under a mouse that lies on "End turn"', async () => {
+    await sit('fight');
+    const end = document.querySelector('.t-controls .t-end[data-move]')!;
+    press(box(), by);
+    await screen.findByText('Use Tandem Unit');
+    fireEvent.pointerLeave(end, { pointerType: 'mouse' });
+    expect(screen.queryByText('Use Tandem Unit')).toBeTruthy();
+  });
+
   it('that is aimed is pulled onto its target', async () => {
     const { theirs } = await sit('aims');
     pull(box(), theirs, WHERE.theirs, by);
@@ -130,6 +144,19 @@ describe.each(['mouse', 'touch'])('with a %s, an Ability', (by) => {
     await screen.findByRole('dialog'); // which Energy pays for it
     expect(sent).toEqual([]);
   });
+});
+
+it.each(['mouse', 'touch'])('an attack that was pressed strikes whom is pressed next, wherever on its card that is (%s)', async (by) => {
+  const { mine, theirs } = await sit('fight');
+  press(mine.querySelector('.pk-strike')!, by);
+  const whom = await waitFor(() => { const e = theirs.querySelector<HTMLElement>('.pk-whom'); expect(e).toBeTruthy(); return e!; });
+  const sheet = document.head.appendChild(document.createElement('style'));
+  sheet.textContent = css;
+  const layer = (e: Element) => Number(getComputedStyle(e).zIndex) || 0;
+  expect(layer(whom)).toBeGreaterThan(Math.max(...[...whom.parentElement!.children].filter((e) => e !== whom).map(layer))); // once it lay under the attacks' words
+  sheet.remove();
+  press(whom, by);
+  await waitFor(() => expect(sent).toEqual(['attack|0']));
 });
 
 it('an attack that does nothing says 0 and why, and nobody is sent into it', async () => {

@@ -8,8 +8,8 @@
 // as `intro-<n>-<W>x<H>.png`, where `art.screens` reads them beside the screens and holds them to a scene's own lines
 // (T7 round 9). Then the art check reads both folders and prints each one's hues and figure band beside the anchors.
 //
-// The game's manifest names this tool (`art.screens`, LN49), so a gate runs it with no arguments when the screens are
-// not of the build it gates (harness/run/records.ts). It serves the build (`pnpm client:build --game delve` writes it),
+// The game's manifest names this tool (`art.screens`, LN49), and it is run with no arguments when the screens are not
+// of today's build. It serves the build (`pnpm client:build --game delve` writes it),
 // opens each frame frozen, as the frames runner does (packages/shell/gfx/run.ts), in one browser (`slots.browsers`
 // is one browser job at a time), and closes every browser and server it starts. Run from yard/:
 //

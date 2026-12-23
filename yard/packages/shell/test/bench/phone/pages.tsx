@@ -3,10 +3,12 @@
 // short box shows, cards sized to the box's height, every control a tap's size. The run layer is the act's map where
 // the run is travelled on one (the shell's RunMap, sized to the box), else the template's dig grid in smaller cells.
 // The ending and the deck's drawer are the template's: they already fit a phone's box and the shell's drawer sheet.
+// The shop (the Fence) is the bench's own on both forms, its removal behind a press: fence.tsx.
 
 import type { ReactNode } from "react";
 import { useRef } from "react";
 import type { CardFaceView } from "../../../../core/src/index.ts";
+import { relicsOffered } from "../../../../core/src/index.ts";
 import type { ActionKey, Legal, ViewProps } from "../../../src/game.ts";
 import { PHONE } from "../../../src/theme/css.ts";
 import { ActionButton } from "../../../src/ui/Button.tsx";
@@ -22,20 +24,20 @@ import type { Cell, Model, Shape } from "../../../../../harness/scaffold/client/
 import { Held } from "../../../../../harness/scaffold/client/fight.tsx";
 import { AheadRow, BehindItem, COLS, MARKS, layerOf, mapGlyphs, stopsOpen } from "../../../../../harness/scaffold/client/grid.tsx";
 import { HERO, faceOf } from "../../../../../harness/scaffold/client/table.tsx";
-import { MapButton, removalEnds } from "../../../../../harness/scaffold/client/views.tsx";
+import { MapButton } from "../../../../../harness/scaffold/client/views.tsx";
 
 type Props = ViewProps<Shape>;
 
 /** A card's whole face at most (the desk's offered card), and the small face of a deck laid out to scroll. */
 const CARD = { w: 152, h: 212 } as const;
-const SMALL = { w: 96, h: 134 } as const;
+export const SMALL = { w: 96, h: 134 } as const;
 
 const pageObs = (m: Model) => m.shown ?? m.obs;
 
 /** The body's room under the bar, inside its margins. */
 const room = (props: Props) => ({ w: props.box.size.w - 2 * PHONE.edge, h: props.box.size.h - PHONE.bar - 2 * PHONE.edge });
 
-function Bar(props: Props) {
+export function Bar(props: Props) {
   const o = pageObs(props.model);
   if (o === null) return null;
   const hp = props.model.view?.hp ?? o.run.hp;
@@ -58,11 +60,15 @@ function Bar(props: Props) {
 }
 
 /** The page under the bar: a column that scrolls where it holds more than the box shows, the cue under it. */
-function Body(props: { readonly region: string; readonly children: ReactNode }) {
+/**
+ * The body under the bar, a list a finger scrolls; what it holds is centred down the box where it fits, or (`align`
+ * start) laid from its top, so what grows at its foot moves nothing above it (the shop's deck, fence.tsx).
+ */
+export function Body(props: { readonly region: string; readonly children: ReactNode; readonly align?: "start" }) {
   const list = useRef<HTMLDivElement>(null);
   return (
     <div className="col" style={{ position: "absolute", left: 0, right: 0, top: PHONE.bar, bottom: 0 }}>
-      <div ref={list} data-region={props.region} className="col" style={{ flex: 1, minHeight: 0, overflowY: "auto", alignItems: "center", justifyContent: "safe center", gap: PHONE.gap, padding: PHONE.edge }}>
+      <div ref={list} data-region={props.region} className="col" style={{ flex: 1, minHeight: 0, overflowY: "auto", alignItems: "center", justifyContent: props.align === "start" ? "flex-start" : "safe center", gap: PHONE.gap, padding: PHONE.edge }}>
         {props.children}
       </div>
       <ScrollMore list={list} name={props.region} />
@@ -71,7 +77,7 @@ function Body(props: { readonly region: string; readonly children: ReactNode }) 
 }
 
 /** A chassis action's name on its button: the template's words (views.tsx `nameOf`). */
-function nameOf(k: string): string {
+export function nameOf(k: string): string {
   const [t, arg] = k.split(":");
   switch (t) {
     case "follow":
@@ -95,7 +101,7 @@ function nameOf(k: string): string {
 }
 
 /** Every legal action the page draws no card for, a button each, in one row that does not wrap. */
-function Actions(props: { readonly legal: readonly Legal<Shape>[]; readonly except?: (l: Legal<Shape>) => boolean; readonly moveOn?: (l: Legal<Shape>) => string | undefined }) {
+export function Actions(props: { readonly legal: readonly Legal<Shape>[]; readonly except?: (l: Legal<Shape>) => boolean; readonly moveOn?: (l: Legal<Shape>) => string | undefined }) {
   return (
     <div className="row" style={{ justifyContent: "center", gap: PHONE.gap, flexShrink: 0 }}>
       {props.legal
@@ -110,12 +116,12 @@ function Actions(props: { readonly legal: readonly Legal<Shape>[]; readonly exce
 }
 
 /** Cards offered, each the button that takes it, at `size`; a row that wraps where the page scrolls. */
-function Offered(props: { readonly cards: readonly { readonly face: CardFaceView; readonly key: ActionKey | null; readonly uid: number }[]; readonly zone: string; readonly size: { readonly w: number; readonly h: number } }) {
+export function Offered(props: { readonly cards: readonly { readonly face: CardFaceView; readonly key: ActionKey | null; readonly uid: number }[]; readonly zone: string; readonly size: { readonly w: number; readonly h: number } }) {
   return (
     <div className="row" data-zone={props.zone} data-glide="" style={{ justifyContent: "center", gap: PHONE.gap, flexShrink: 0 }}>
       {props.cards.map((c) => (
         <ActionButton key={c.uid} actionKey={c.key} style={{ padding: 0, border: "none", background: "transparent", minHeight: 0, minWidth: 0, textTransform: "none" }}>
-          <Card face={faceOf(c.face, c.uid)} w={props.size.w} h={props.size.h} zone={props.zone} tips />
+          <Card face={{ ...faceOf(c.face, c.uid), id: c.face.card }} w={props.size.w} h={props.size.h} zone={props.zone} tips pick />
         </ActionButton>
       ))}
     </div>
@@ -229,7 +235,7 @@ export function PhoneReward(props: Props) {
   const take = (card: string) => legal.find((l) => l.action.t === "takeCard" && l.action.card === card)?.key ?? null;
   const keep = (relic: string) => legal.find((l) => l.action.t === "takeRelic" && l.action.relic === relic)?.key ?? null;
   const choice = o?.screen.view === "reward" ? o.screen.choice : null;
-  const relics = choice !== null && choice.choice !== "card" ? choice.options : [];
+  const relics = choice !== null ? relicsOffered(choice) : [];
   return (
     <>
       <Bar {...props} />
@@ -245,44 +251,6 @@ export function PhoneReward(props: Props) {
         <Actions legal={legal} except={(l) => l.action.t === "takeCard" || l.action.t === "takeRelic"} moveOn={(l) => (l.action.t === "skipCard" ? "skip" : l.action.t === "leaveRelic" ? "leave" : undefined)} />
       </Body>
     </>
-  );
-}
-
-export function PhoneFence(props: Props) {
-  const o = pageObs(props.model);
-  const legal = props.model.legal;
-  const buy = (card: string) => legal.find((l) => l.action.t === "buyCard" && l.action.card === card)?.key ?? null;
-  const remove = (uid: number) => legal.find((l) => l.action.t === "removeCard" && l.action.card === uid)?.key ?? null;
-  const fence = o?.screen.view === "fence" ? o.screen : null;
-  return (
-    <>
-      <Bar {...props} />
-      <Body region="fence">
-        <Actions legal={legal} except={(l) => l.action.t === "buyCard" || l.action.t === "removeCard"} moveOn={(l) => (l.action.t === "leaveFence" ? "leave" : undefined)} />
-        {fence !== null && <Offered zone="shop" size={SMALL} cards={fence.cards.map((c, i) => ({ face: c.card, key: c.sold ? null : buy(c.card.card), uid: 2000 + i }))} />}
-        {fence !== null && !fence.removalUsed && o !== null && (
-          <>
-            <Price n={fence.removalPrice} ends={removalEnds(fence, o.run.gold)} />
-            <Offered zone="remove" size={SMALL} cards={o.run.deck.map((c) => ({ face: c, key: remove(c.uid), uid: c.uid }))} />
-          </>
-        )}
-      </Body>
-    </>
-  );
-}
-
-/** What a removal costs, and where it leaves nothing to pay for, that it ends the visit (the template's `Price`). */
-function Price(props: { readonly n: number; readonly ends: boolean }) {
-  const tip = useTip({ title: `Remove a card: ${props.n} gold`, line: props.ends ? "Pick a card of your deck to take it out. Then nothing here is left that you can pay for, so your visit ends." : "Pick a card of your deck to take it out." });
-  return (
-    <span className="row" style={{ alignItems: "center", gap: PHONE.gap, flexShrink: 0 }}>
-      <span {...tip} role="img" aria-label={`Remove a card for ${props.n} gold`} className="display" style={{ display: "inline-flex", alignItems: "center", gap: 6, fontSize: "var(--fs-lg)", minHeight: PHONE.tap }}>
-        <Glyph name="junk" size={22} />
-        <Glyph name="gold" size={22} />
-        <span>{props.n}</span>
-      </span>
-      {props.ends && <span data-removal-ends="true">Ends your visit</span>}
-    </span>
   );
 }
 

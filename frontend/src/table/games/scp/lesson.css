@@ -1,0 +1,9 @@
+/* A typed card out of the site's own files, clipped under the edge of the page. */
+.t-table[data-game=scp] .t-lesson > p { position: relative; border-radius: 0 0 4px 4px; background: linear-gradient(90deg, transparent 0 30px, #c2183a55 30px 31.5px, transparent 31.5px), repeating-linear-gradient(#0000 0 21px, #2f6d6326 21px 22px), linear-gradient(#f7efd6, #eadfbe); color: #2b2a25; box-shadow: 0 6px 14px rgb(43 42 37 / .4), inset 0 0 0 1px #b9a97a; font-weight: 700; }
+.t-table[data-game=scp] .t-lesson > p::before { content: ''; position: absolute; left: 11px; top: 50%; width: 9px; height: 9px; margin-top: -4px; border-radius: 50%; background: #35342f; box-shadow: inset 0 2px 2px #000, 0 1px 0 #fffaf0; }
+.t-table:has(.scp-scene:not([data-gone])) .t-lesson { --t-ink: #ece6d4; }
+@media (min-width: 701px) { .t-table[data-game=scp] .t-lesson > p { padding: 13px 34px 14px 48px; font-size: 21px; } }
+@media (max-width: 700px) {
+  .t-table[data-game=scp] .t-lesson > p { padding: 14px 8px 3px 38px; font-size: 15.5px; }
+  .t-table[data-game=scp] .t-lesson-steps { left: 45px; }
+}

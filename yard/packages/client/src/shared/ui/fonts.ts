@@ -27,7 +27,8 @@ export function useFontsIn(): number {
 }
 
 /**
- * Every face the skins draw with (the @fontsource faces main.tsx imports), loaded before the first layout. A face
+ * Every face the skins draw with (faces/faces.css, by the letters the page's words use), loaded before the first layout of a page that
+ * measures its words (parts.ts). A face
  * loads when text first uses it, so `document.fonts.ready` alone resolved before the faces were in, and a row of
  * chips measured on a fallback face stood 2 to 4 px off on some page loads and not on others (the late notes,
  * 2026-12-07: the picture diff's unsteady frames, greedy hard 1056836 action 51, careless hard 1056192 action 135).

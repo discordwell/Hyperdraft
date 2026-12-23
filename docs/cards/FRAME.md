@@ -52,6 +52,22 @@ export default defineGame<MyBoard>({          // MyBoard extends Board: the JSON
 | `<Arrow from={id} to={id} />` | A lasting line between two things: who blocks whom, what a spell on the stack is aimed at. `good` makes it green. |
 | `<Choice moves>`, `<Sheet>` | Pick one of these moves, as cards or words; a panel. |
 
+## What moves by itself
+
+Every `Thing`, and every card of a `<Hand>`, has this without asking; a game that draws its own hand has it too, as soon as its cards are `Thing`s.
+
+- **A card in the hand** rises under the pointer and its neighbours make room. Taken up, it hangs on the pointer (`kit/carry.ts`): it lags, leans the way it is pulled, and throws a shadow that says how high it is. `.t-held` holds it: `data-aimed` while something will have it, `data-falls` once it is let go, `data-from` "hand" or "table". A card whose move asks for a target stays raised, and a line goes from it (`data-raised`). For a finger it hangs above the finger.
+- **Let go**: over its place it goes down there; not played it goes home, refused it shakes its head first. The thing itself has `data-carried` as long as it is with the pointer.
+- **It comes down** with a weight, and what stands beside it feels it. At that moment the thing sends **`t-lands`** (it bubbles; `detail`: `id`, `heavy` 0 to 1, `x`, `y` in the window): hang your dust, sparks or light on that. `heavy` is read off `cost`, `value`, `level` or `power`; the module's `heavy(card, id, board)` says better.
+- **Drawn cards** come from the element bound as `zone:<side>.deck` or `.library` (a `<Pile>` is), one after another, back first. The back is your `Face` without a card.
+- **What dies** lies there for a moment (`data-gone` on the thing itself, which the frame lays to rest), and then the gap closes.
+- **A blow** (a beat or a step of kind attack, strike or fight, from its `source` to its first target) draws back, drives, holds for a moment where the two touch, and goes home; who is struck is knocked away along it, as far as it was hard. `kit/strike.ts` has its times, and everything that comes of a blow falls on its contact: the hit is heard, the number flies off (larger for a great blow), what dies begins to fade, and who is struck sends **`t-blow`** (it bubbles; `detail`: `by`, `at`, `x`, `y`, the way of the blow `dx`, `dy`, `heavy` 0 to 1). Both have `--blow-x`, `--blow-y` and `--blow-heavy`, the striker `data-striking`, and the other `data-struck` from the contact on. `strike(source, target, { by, at, heavy, has })` from the kit does the same whenever you call it.
+- **Your own blows**: `data-own-blow` on your board's root, and the frame sends nobody at anybody. Say in the module when yours land, `lands: (beatOrStep, has) => ms`: the frame's sounds, numbers and deaths then wait for that moment.
+- **A thing you bring in yourself** has `data-own-way`: the frame leaves its way to you.
+- **From page to page** (`turning.ts`) the old page stays until the next one stands: its code, match, letters and pictures (`<img>`, CSS backgrounds) are fetched and decoded first, then one fades into the other, and a box on the shelf opens into the picture of its door. A door or board that paints itself (canvas, WebGL) says **`data-arriving`** on any element of it until its first whole picture is there; that is waited for, 1.5 s at most. Go to another page with `useTurning()`, not `useNavigate()`; links do it by themselves.
+- **Whose turn it is** is lit at the same place in every game: a light along the near edge for yours, along the far one for theirs (`kit/Turns.tsx`), and at the change it goes over the table from one to the other. It reads the board's `active`; the module's `whose(board)` says better. The colours are the theme's `--t-turn` and `--t-turn-foe` (else `--t-can` and `--t-bad`). A board whose own light goes over has `data-own-light` on its root and keeps that way over to itself.
+- **A match ends** `ends(steps)` ms after its last blow (1.3 s if the module does not say): the light goes down, and the page about it stands up from the table.
+
 ## Moves become touch by their fields
 
 - `source` is what is picked up; then `placement`, then each of `targets` in order, is asked for one at a time; then `modes` or `x`, if several moves are left, in a Choice.
@@ -62,7 +78,7 @@ export default defineGame<MyBoard>({          // MyBoard extends Board: the JSON
 - A move with no source and a place or target lights that place or thing directly.
 - A disabled move's `why_not` is what the person reads when they touch the thing, or let its card go over the target or `Place` it names.
 - **A click or a tap never spends a card.** It takes a thing up, and again on the thing or over the hand puts it back; a drag into play or a second click there makes the move. A thing on the table with one use that needs no target has that use listed beside it. Something that is asked for is pointed out by the first click and given by a second (never two quick ones) or by the big button: a move with no source, or one of kind `pick`, `choose`, `open`, `promote` or `drop` whose `source` is the card that answers ("Which of them do you burn?"). That card's `placement` lights up too, and a drag or a click there gives it as well; one that could go to several places is taken up instead. Name a question's moves so, and nothing else. Only marks that can be taken back (`toss`, `mark`, `stop`) go at once. A board that listens to the pointer itself keeps to this.
-- **One move at a time.** `table.act` answers when the server has: a move the line loses is sent again until then, and nothing else is made meanwhile. A thing clicked in that time, or the end button, has its turn afterwards; a card dragged and let go says that the last move is not over yet. While a move is on its way `table.moves` is empty.
+- **One move at a time.** `table.act` answers when the server has: a move the line loses is sent again until then, and nothing else is made meanwhile. A thing clicked in that time, or the end button, has its turn afterwards; a card dragged while only your own last move is still being shown ends the showing and is taken up at once; dragged and let go before the server has answered, it says that the last move is not over yet. While a move is on its way `table.moves` is empty.
 - **One pointer acts at a time.** A board that listens to the pointer itself compares `pointerId`: on a phone another finger may rest on it.
 - **A deck running low** says "3 left" from five cards on, "Empty" at none, wherever a `<Pile>` shows it, and a move that would take its last card says so there (any element bound as `zone:you.library` or `zone:you.deck`).
 - **The reminder** stands over the end button (`.t-reminder`); where that covers something, move it in your CSS.
@@ -82,10 +98,19 @@ A fight, a round of wages or a chain of effects is one move with many parts. `Ta
 | `shows` | A card (its id) held up with its words while the beat lasts: what sprang, what was turned up. The `source` of a beat of kind `trap`, `spring` or `secret` is held up by itself. |
 | `lasts` | How long it stays, against the others: 2 is twice as long. What a board draws of a beat goes by `table.beatMs`, the time this one really has. |
 | `down` | The card that was played stands on the board from this beat on, and is no longer held up over it. |
-| `sound` | Which of the nine sounds it makes; null for none. Without it the numbers say (see Sounds). |
+| `sound` | Which sound it makes; null for none. Without it the numbers say (see Sounds). |
 | `says`, `by` | Its line in the log. With `by` ("you" or "foe") the frame puts the name before it: `by: 'foe', says: 'springs the trap Jaws'`. Without `says` the line is made of the names, `words` and numbers; with null it has none, because the step's own line tells it. |
 
 If the server's beats have other fields, the module's `beat(raw, board, step)` turns each into these, given the board as the beats before it left it. Without it, only those that already have `targets`, `words` or `set` are shown. **Null leaves one out**: show what a person would want to see happen, not all that did. Put any fields of your own in the beat too: your `Board` can read `table.beat` (the one happening now) and `table.beats` (those so far) and draw more. The step's own `board` always comes last and is the truth.
+
+## The first lesson
+
+A game that stands on a rule nobody knows from elsewhere gets a first lesson: four to six small steps on the real board, in the first turns of a real match dealt from a fixed seed. Who has never played it is dealt it by Play; the door begins it again in small letters. The frame draws the slip (a row of its own over the board, so it covers nothing), points out what is meant, and leaves at Skip or after the last step. You supply:
+
+- `games/<id>/lesson.json`, given to `defineGame` as `lesson`: a `seed` for the decks of the first match, and for each step `say` (one sentence, at most twelve words) and `do` (`kind`, `card`, `at`, `by`, whichever matter: see `Act` in `lesson.ts`). `or` is what does as well; `else` is what to try first where the step cannot be done yet; `if` holds a line back until the board says so (`{ "clock.now": "night" }`), for the other side does not always play the same; the lesson's own `else` helps at any step; `before` is an opening hand kept for the person; `later` is said when only the end of the turn is left.
+- Its dress, if the slip's own is not enough: `.t-lesson` in `games/<id>/lesson.css`. What is meant breathes by `scale`; where your things must not be scaled, let something on them move with `animation-play-state: var(--t-lesson, paused)`.
+
+`python -m pytest tests/table/test_lessons.py` plays every lesson on the real rules at both levels. When a deck or a rule has changed and it fails, `python -m tests.table.lesson_play <id>` looks for another seed and `python -m tests.table.lesson_play <id> =<seed>` tells one move by move. At the table, a lesson that no longer holds says nothing more and is gone.
 
 ## The record
 
@@ -95,9 +120,15 @@ A game whose matches come in a run says when a run has ended, and the strip then
 
 ## Sounds
 
-Nine for all games, behind one switch in the match's header: `draw play hit blocked block fall end win loss`. You need nothing for them. `heard.ts` reads them off the board: a card leaves a hand (`play`) or comes to one (`draw`); `life`, `health` and their like go down or `damage` up (`hit`); armour or a Shield goes instead, or a beat says "Guarded" or "Countered" (`blocked`); armour goes up or a guard steps in (`block`); a card dies by your `dies` (`fall`); the turn is ended (`end`).
+Every sound is drawn in the page, none is a file. A game without a sound of its own has the frame's, paper on wood (`table/audio/common.ts`), read off the board by `heard.ts`: a card leaves a hand (`play`), touches the table (`down`) or comes to a hand (`draw`); `life`, `health` and their like go down or `damage` up (`graze`, `hit` or `slam` by how much of a whole life it is, `hurt` where it is the person's); armour or a Shield goes instead (`blocked`); a card dies by your `dies` (`fall`); the turn changes hands (`end`, `theirs`, `turn`). Where that reads your game badly, name one on the beat: `{'kind': 'lands', 'source': cat, 'sound': 'hit'}`, or `'sound': None` for silence.
 
-Where that reads your game badly, name it on the beat: `{'kind': 'lands', 'source': cat, 'sound': 'hit'}`, or `'sound': None` for silence. Do not play sounds of your own.
+A game's own are in `games/<id>/sound.ts`: `voices` (the frame's names in its own stuff, and names of its own), `rooms` (the place that is heard under it all), `room(moment)` which of them, and `hears(moment)` for cues the frame cannot know. A component says one itself with `say('weld', { pan, after, gain })`, and `say('laid', { touch: id })` is heard at the moment the thing with that id touches the table.
+
+- **Levels.** `level: 0` is the greatest blow there is, a hit is -3, a graze -7, a card laid down -9, one that goes -13, the pointer -23. How loud that leaves the page is one number for all twelve, `LOUD` in `audio/player.ts`; do not make up for it in a game. A place has -18 to -24: 20 dB under a common blow.
+- **A blow** has a click (what touches), a body (60 to 160 Hz for something heavy, 200 to 400 for something light) and a tail that says the room. What is heard most often is the softest and the shortest, and has three takes (`variants: 3`).
+- **One thing is heard once.** The frame says `down` only if nothing else was said in that moment and the game has one. A game whose things say themselves how they come down has none.
+- **A place breathes and does not hum**: no tone that stands, nothing that comes round within half a minute, and two or three things that happen far off now and then, each from its own side.
+- `node hear.mjs <game> [voice]` (in `frontend/`) measures loudness, peak, clicks and how long each holds the page.
 
 ## Watching, and an AI in a seat
 

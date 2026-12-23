@@ -1,0 +1,66 @@
+/** What is seen and heard of a match, over one that was played (`table/recorded/depths.json`). */
+import { expect, it, vi } from 'vitest';
+import { heardIn } from '../../heard';
+import { tellingOf } from '../../pace';
+import recorded from '../../recorded/depths.json';
+import type { Board as AnyBoard, Step } from '../../types';
+import game from '.';
+import { beat, tell } from './beats';
+import type { DepthsBoard } from './board';
+import sound from './sound';
+
+vi.mock('./scene/stage', () => ({}));
+
+/** Each step was kept with what it changes. */
+const steps: Step<DepthsBoard>[] = [];
+for (const { put = {}, gone = {}, ...kept } of recorded as unknown as (Partial<Step<DepthsBoard>> & { put?: Record<string, object>; gone?: Record<string, string[]> })[]) {
+  const board: Record<string, unknown> = { ...(kept.board ?? steps[steps.length - 1].board) };
+  for (const [key, value] of Object.entries(put)) board[key] = /^(you|foe|cards)$/.test(key) ? { ...(board[key] as object), ...value } : value;
+  for (const [key, ids] of Object.entries(gone)) board[key] = Object.fromEntries(Object.entries(board[key] as object).filter(([id]) => !ids.includes(id)));
+  steps.push({ n: steps.length, by: null, kind: '', label: '', source: null, targets: [], placement: null, beats: [], undoes: null, ...kept, board } as unknown as Step<DepthsBoard>);
+}
+/** What the change of a step sounds like, all at once. */
+const heard = (n: number): string[] => {
+  const step = steps[n];
+  const [before, after] = [steps[n - 1].board, step.board];
+  const usual = heardIn(before as AnyBoard, after as AnyBoard, step as Step, null, false);
+  return (sound.hears({ is: 'beat', step, beat: null, before, after, theirs: step.by === 'foe', usual }) ?? usual).map((cue) => cue.voice);
+};
+
+it('hears a boat go in, a shape nobody has found, a dive, a rise and the light', () => {
+  expect(heard(1)[0]).toMatch(/^sl(ip|ide)s$/);
+  expect(heard(6)).toEqual(['shadow']);
+  expect(heard(12)).toEqual(['dives']);
+  expect(heard(21)).toEqual(['rises']);
+  expect(heard(33)).toContain('sinking');
+});
+
+it('leaves every blow to the water, which is heard where it lands', () => {
+  for (const [n, step] of steps.entries()) {
+    if (n && step.beats.some((b) => b.kind === 'hurt')) expect(heard(n).filter((voice) => !['draw', 'sinking', 'theirs'].includes(voice)), `step ${n}`).toEqual([]);
+  }
+});
+
+it('sends the shot back of a guard so that it lands with its own number', () => {
+  for (const n of [4, 23, 50]) { // the last of them sinks before its shot is there
+    const told = steps[n].beats.map((raw) => beat(raw as never, steps[n - 1].board, steps[n]));
+    const back = told.findIndex((b) => b?.answer);
+    const { by, at, blow } = told[back]!.answer!;
+    const next = steps[n].beats[back + 1] as { kind: string; target?: string; n?: number };
+    expect([by, at], `step ${n}`).toEqual([steps[n].beats[0].source, steps[n].beats[0].target]);
+    expect(next).toMatchObject({ kind: 'hurt', target: at, n: blow.n });
+  }
+});
+
+it('does not wait before a shape in the dark, where there is nothing to read', () => {
+  const told = (n: number) => tellingOf(steps as unknown as Step[], n, game, { others: (step) => step?.by === 'foe', read: () => false, waited: 0 });
+  expect(steps[6]).toMatchObject({ kind: 'launch', by: 'foe' });
+  expect(told(6).stands).toBeLessThan(0.3);
+  expect(told(45).stands).toBeGreaterThan(1); // an order of theirs is read
+});
+
+it('says what a guard takes and gives in a line', () => {
+  const said = (label: string) => tell({ kind: 'guard', label } as Step<DepthsBoard>);
+  expect(said('Your Ace guards: it takes 3 damage (3 → 0, sinks) and fires back for 2 damage (25 → 23)')).toBe('guards with Ace: it takes 3 and sinks and fires back for 2');
+  expect(said('Their Flagship guards: it takes 2 damage (24 → 22) and fires back for 4 damage (4 → 0, sinks)')).toBe('guards with Flagship: it takes 2 and fires back for 4, which sinks it');
+});

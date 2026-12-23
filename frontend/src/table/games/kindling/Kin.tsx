@@ -5,6 +5,7 @@ import { place, thing } from '../../kit/acting';
 import type { Who } from '../../types';
 import { measure, paper, shadow, turned } from './figures';
 import { at, u, usePlan } from './layout';
+import { Picture } from './Picture';
 import { Burst, COLOURS, Cup, HauntSign, Heart, Paw, StateSign } from './signs';
 import { MARKS, known, list, type Card, type KinBoard, type Light, type Size } from './types';
 
@@ -55,7 +56,7 @@ export function Kin({ id, who, spot, ghost = false, behind = false, onPoint }: {
   const left = falls ? 0 : known(then?.health) ?? health;
   const most = known(then?.full_health) ?? c.full_health ?? c.health ?? 1;
   const struck = play.aimed?.kind === 'attack' && left < health;
-  const room = front ? plan.cup.room : 104 * (plan.wide ? 1 : 0.39);
+  const room = plan.cup.room[front ? 'front' : 'bench'];
   const rows = front ? (cups.length > 6 ? 2 : 1) : cups.length > 4 ? 2 : 1;
   const cup = Math.min(front ? plan.cup.front * (rows > 1 ? 0.72 : 1) : plan.cup.bench, room / Math.ceil(cups.length / rows || 1) / 1.08);
   const attacks = (then && play.preview?.move.kind !== 'attack' ? then : c).attacks ?? c.attacks ?? [];
@@ -71,11 +72,13 @@ export function Kin({ id, who, spot, ghost = false, behind = false, onPoint }: {
   const out = half.faces === 1 ? -1 : 1; // the side away from the middle: the heart's
   const off = (x: number, y: number): CSSProperties => ({ left: `calc(50% + ${u(x)})`, top: `calc(100% + ${u(y)})` });
   const beat = play.table.beat;
-  const hit = beat?.kind === 'hurt' && beat.id === id;
+  // It comes, grows and strikes in a way of its own (Fx.tsx), and the frame does not slide it.
+  const step = play.table.coming ?? play.table.step;
+  const ownWay = !ghost && ((beat?.id === id && (/^(lay|grow|shrink)$/.test(beat.kind) || (beat.kind === 'front' && !!beat.comes))) || (step?.kind === 'attack' && step.source === id));
   const body = (
     <Thing
       id={id} ghost={ghost} className="kin-being" data-front={front ? '' : undefined} data-size={size} data-who={who} data-behind={behind && vast ? '' : undefined}
-      data-hit={hit ? '' : undefined} data-asleep={c.asleep ? '' : undefined} data-falls={falls ? '' : undefined}
+      data-own-way={ownWay ? '' : undefined} data-leap={plan.wide ? (front ? 74 : 30) : front ? 30 : 12} data-asleep={c.asleep ? '' : undefined} data-falls={falls ? '' : undefined}
       onPointerEnter={(e) => e.pointerType === 'mouse' && onPoint?.(id)} onPointerLeave={(e) => e.pointerType === 'mouse' && onPoint?.(null)}
       style={{ width: u(h * m.r), height: vast ? `calc(${gap} + ${u(h - cut)})` : u(h) }}
     >
@@ -84,7 +87,7 @@ export function Kin({ id, who, spot, ghost = false, behind = false, onPoint }: {
         style={{ width: u(h * 1.5 * (measure(grows.form).shadow?.r ?? 1)), height: u(h * 1.5), WebkitMaskImage: `url(${shadow(grows.form)})`, maskImage: `url(${shadow(grows.form)})` }} />}
       <span className="kin-body" style={vast ? { height: u(h), top: 0, clipPath: `inset(-20% -20% ${u(cut)} -20%)` } : { height: '100%', bottom: 0 }}>
         <span className="kin-paper" data-turned={turned(c.form, half.faces) ? '' : undefined}>
-          <span className="kin-cut"><img src={paper(c.form)} alt="" draggable={false} />
+          <span className="kin-cut"><Picture src={paper(c.form)} />
           <i style={{ '--lit': last ? COLOURS[last] : '#ffe2a0', WebkitMaskImage: `url(${paper(c.form)})`, maskImage: `url(${paper(c.form)})` } as CSSProperties} /></span>
         </span>
       </span>

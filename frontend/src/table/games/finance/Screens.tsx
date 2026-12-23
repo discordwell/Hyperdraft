@@ -1,16 +1,38 @@
 /** The pictures of the introduction and the door: the same balloons, slips and weather as on the street. */
-import type { CSSProperties } from 'react';
+import { useEffect, useState, type CSSProperties } from 'react';
 import type { Deck } from '../../types';
-import { picture } from './art';
+import { fetchAll, picture } from './art';
 import { Coin, Fitted, Slip, Weather, minus } from './signs';
 
-export const Door = () => (
-  <div className="fi-door" style={{ '--wide': `url(${picture('street-desk3')})`, '--tall': `url(${picture('street-phone3')})` } as CSSProperties}>
+/** The street comes up out of the dusk once it can be drawn; behind the door the first street of the match is fetched already. */
+export const Door = () => {
+  const [there, setThere] = useState(false);
+  useEffect(() => {
+    const phone = window.innerWidth <= 700, own = new Image();
+    let gone = false;
+    own.src = picture(`street-${phone ? 'phone' : 'desk'}3`);
+    (own.decode?.() ?? Promise.resolve()).catch(() => {}).then(() => {
+      if (gone) return;
+      setThere(true);
+      for (const r of [1, 2, 0]) new Image().src = picture(`street-${phone ? 'phone' : 'desk'}${r}`);
+      fetchAll(['charging-bull']);
+      for (const name of ['bell', 'pump', 'handle', 'pin', 'balloon', 'spool']) new Image().src = picture(`${name}.0`);
+    });
+    return () => {
+      gone = true;
+    };
+  }, []);
+  return (
+  <div className="fi-door" data-there={there ? '' : undefined} style={{ '--wide': `url(${picture('street-desk3')})`, '--tall': `url(${picture('street-phone3')})` } as CSSProperties}>
     <Fitted name="charging-bull" debt={3} /><Fitted name="bear-cub" /><Fitted name="loan-shark" debt={2} />
   </div>
-);
+  );
+};
 
-export const DeckBalloon = ({ deck }: { deck: Deck }) => <span className="fi-deck"><Fitted name={deck.art ?? 'balloon'} debt={1} /></span>;
+export const DeckBalloon = ({ deck }: { deck: Deck }) => {
+  const [there, setThere] = useState(false);
+  return <span className="fi-deck" data-there={there ? '' : undefined}><Fitted name={deck.art ?? 'balloon'} debt={1} onLoad={() => setThere(true)} /></span>;
+};
 
 export const BorrowScreen = () => (
   <div className="fi-screen" style={{ backgroundImage: `url(${picture('street-desk0')})` }}>

@@ -194,6 +194,13 @@ def test_light_as_the_wiki_tells_it():
     C.apply(w, ("strike", mine.id, "torch"))
     assert not w.torch[FOREST]
 
+    w = world("Lost Soul", "Ratman")
+    w.torch[HILLS] = w.torch[CAVE] = True
+    stand(w, FOE, "Zombie", "lane2")
+    assert not comes_to(w, "h1") and comes_to(w, "h0") == {"lane0", "lane1", "lane2"}
+    C.apply(w, ("play", "h0", "lane2"))
+    assert w.torch == [False, True, False] and comes_to(w, "h1") == {"lane2"}
+
 
 def test_the_base_as_the_wiki_tells_it():
     w = world("Creeper")
@@ -343,6 +350,6 @@ def test_the_wiki_shows_every_card_and_says_what_the_board_says():
     assert proof_faults(page) == []
     root = Path(__file__).parents[2] / "frontend"
     words = json.loads(client_source("games/minecraft/words.json"))
-    assert words == {"keywords": dict(KEYWORDS.values()), "spoken": SPOKEN}
+    assert words == {"keywords": dict(KEYWORDS.values()), "spoken": SPOKEN, "decks": {name: list(dict.fromkeys(cards)) for name, cards in DECKS.items()}}
     for art in [c.art for c in page.cards] + [d.art for d in page.decks]:
         assert (root / "public" / art.lstrip("/")).is_file(), art

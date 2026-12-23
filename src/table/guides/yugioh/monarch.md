@@ -16,6 +16,8 @@ Brain Control on their best monster: attack with it, then give it up for a king 
 
 Soul Exchange uses up THEIR monster for your king. You cannot attack that turn.
 
+Lightning Vortex takes every open monster of theirs for one card of yours. Give it Treeborn Frog: while you have no spell or trap on the field he is back the same turn, food for a king.
+
 Attack with the small monster before you give it up.
 
 Cyber Dragon comes for nothing when only they have monsters, and is food the next turn.
@@ -32,7 +34,7 @@ Your hardest match. Gravekeeper's Spy holds the first attackers, then Brain Cont
 
 ## Against Burn
 
-Mobius for the locks, Caius or Raiza for the rest. Be done by turn 17: later they win two in three. The Frog does little here. Ojama tokens fill your side and cannot be given up.
+Mobius for the locks, Caius or Raiza for the rest. Be quick: up to turn 11 you are ahead, afterwards they are. The Frog does little here. Ojama tokens fill your side and cannot be given up.
 
 ## Against Goat Control
 

@@ -3,6 +3,8 @@ import type { ComponentType, ReactNode } from 'react';
 import { late } from '../anew';
 import type { Beat, Board, Deck, Move, Page, Step, Who, Level } from './types';
 import type { Table } from './useTable';
+import type { Lesson } from './lesson';
+import type { Dies } from './kit/compare';
 
 export type CardOf<B extends Board> = B['cards'][string];
 
@@ -48,9 +50,19 @@ export interface About {
 /** CSS variables of the frame (`table.css` lists them with their defaults), and whatever else the game's own CSS reads. */
 export type Theme = Partial<Record<
   | '--t-ground' | '--t-ink' | '--t-ink-2' | '--t-panel' | '--t-panel-ink' | '--t-line' | '--t-accent' | '--t-accent-ink'
-  | '--t-good' | '--t-bad' | '--t-can' | '--t-aim' | '--t-font' | '--t-display' | '--t-radius' | '--t-card-w',
+  | '--t-good' | '--t-bad' | '--t-can' | '--t-aim' | '--t-turn' | '--t-turn-foe' | '--t-font' | '--t-display' | '--t-radius' | '--t-card-w',
   string
 >> & Record<`--${string}`, string>;
+
+/** A question that is laid out before it is answered (`GameModule.lays`). */
+export interface Laying {
+  /** How many answers are still due. */
+  due: number;
+  /** What is laid may be made as it is. */
+  ready: boolean;
+  /** What the big button says. */
+  word: string;
+}
 
 export interface GameModule<B extends Board = Board> {
   id: string;
@@ -67,6 +79,9 @@ export interface GameModule<B extends Board = Board> {
   Board: ComponentType<BoardProps<B>>;
   Face: ComponentType<FaceProps<CardOf<B>>>;
   intro: readonly [Screen, Screen];
+  /** The first steps on the table itself, for a game that stands on a rule nobody knows from elsewhere. Somebody new is dealt it in place
+   * of the pages of `intro`. */
+  lesson?: Lesson;
 
   /** The door's picture: fills its box. Default: the painting of the first match's decks, or the ground. */
   Picture?: ComponentType<{ you: string; foe: string }>;
@@ -104,6 +119,10 @@ export interface GameModule<B extends Board = Board> {
   /** How one of the server's beats is shown (`Beat`), given the board as the beats before it left it. Null: it is not.
    * Default: as it came, if it has something the frame can draw. */
   beat?: (raw: Record<string, unknown>, board: B, step: Step<B>) => Beat | null;
+  /** When, in a beat (or in a step without beats) of yours that shows a blow, the blow lands: ms after it begins to be shown,
+   * `has` being how long it lasts. The frame's sounds of a hit, the numbers that fly off and what dies wait for that moment.
+   * Null: it shows none. Default: for a beat or step of kind attack, strike or fight, when the frame's own blow lands. */
+  lands?: (of: Beat | Step<B>, has: number) => number | null;
   /** Whether the card the other side uses in this step is to be read, when it is new to the match. No: it only burns, is
    * discarded, pays for something; it is held up just long enough to be known. Default: yes. */
   reads?: (step: Step<B>) => boolean;
@@ -116,6 +135,9 @@ export interface GameModule<B extends Board = Board> {
   /** What the strip and the banner call this turn. Default: "Turn 4". */
   turnName?: (board: B) => string;
 
+  /** Whose turn it is, for the light along the table's edge (kit/Turns.tsx). Default: the board's `active`; a board that does
+   * not say it is lit for whoever has to act. */
+  whose?: (board: B) => Who | null;
   /** What the strip says while it is your move, where that is not always your turn. Default: "Your turn". */
   yourMove?: (board: B) => string;
   /** What is called out when your turn begins (the first time it is your move in a turn). Null: nothing. Default: "Your turn". */
@@ -134,16 +156,28 @@ export interface GameModule<B extends Board = Board> {
    * click takes the mark off, and the big button makes it for each that is marked, before its own move. `word`: what the
    * button then says ("Put back 2"). */
   gathers?: { kind: string; word: (n: number) => string };
+  /** A question that comes again and again for the same things ("put 6 damage counters on their Bench"), or null. It is laid out
+   * first: a press on a thing lays one more there, `play.lay(id, true)` takes one back, Undo the last, and the big button
+   * makes them all, one after another. Only that is final. `laid`: how many lie on each thing. */
+  lays?: (board: B, laid: ReadonlyMap<string, number>) => Laying | null;
   /** The card whose question stands open. When it was let go on one of the answers, that is the answer. */
   asking?: (board: B) => string | null;
   /** What a mode or a number choice of a move is called. Default: the move's label. */
   modeName?: (move: Move, board: B) => ReactNode;
+  /** The only thing that what is held can do: what the menu says of it, with its words. It was touched and is read there, so one
+   * press more does it, on a phone too. Default: as every way, which a finger points out first. */
+  lone?: (move: Move, board: B) => ReactNode | undefined;
   /** What several of the ways to make a move have in common: they stand together under it, and it is said once. */
   modeGroup?: (move: Move, board: B) => string | undefined;
 
   /** Whether a card that goes from one zone to another (null: nowhere to be seen) has died. Zones are paths in the
-   * board, "you.minions". Default: it left any zone but a hand or a library for a graveyard, a discard pile or nowhere. */
-  dies?: (from: string, to: string | null) => boolean;
+   * board, "you.minions". A card of theirs that goes back to their hand is nowhere to be seen either, and has not died.
+   * Default: it left any zone but a hand or a library for a graveyard, a discard pile or nowhere. */
+  dies?: Dies;
+  /** How heavily a card goes down on the table, 0 to 1. Default: by its cost, level or strength (`kit/carry.ts`). */
+  heavy?: (card: CardOf<B> | undefined, id: string, board: B) => number;
+  /** Whether a step's own line says already that a card of this name is gone: the record does not say it again under it. */
+  saysGone?: (step: Step<B>, name: string) => boolean;
 }
 
 /** What is told of a card beside its face: by the game, or the text it was sent with. */
@@ -161,7 +195,14 @@ export function hasModule(id: string): boolean {
   return `./games/${id}/index.tsx` in found;
 }
 
+const here = new Map<string, GameModule>();
+/** A game that has been loaded, at once: a page that knows its game stands with its first picture. */
+export const gameHere = (id: string | null): GameModule | undefined => (id === null ? undefined : here.get(id));
+
 export async function loadGame(id: string): Promise<GameModule | null> {
   const load = found[`./games/${id}/index.tsx`];
-  return load ? (await late(load)()).default : null;
+  if (!load) return null;
+  const game = (await late(load)()).default;
+  here.set(id, game);
+  return game;
 }

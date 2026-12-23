@@ -40,7 +40,10 @@ export const MARKED_MAN = personId("marked_man");
 /** Story v2 C9 (the split's ruling 14): the black candle the County Recorder writes by, a thing staged as a bystander. */
 export const BLACK_CANDLE = personId("black_candle");
 
-export const laterPeople: readonly PersonDef[] = [
+/** Mrs. Sabo is at the mine's gate in Act 2 and at her own table in Act 3 (the Wrong Husband). */
+export const MRS_SABO_PERSON = personId("mrs_sabo");
+
+export const act2People: readonly PersonDef[] = [
   { id: DOT, name: "Dot Pruitt" },
   // Story v3 7.4: Ida speaks on the ending's doorstep, never in a fight.
   { id: IDA, name: "Ida Pruitt" },
@@ -76,4 +79,5 @@ export const laterPeople: readonly PersonDef[] = [
   { id: LAUNDRY_DRIVER, name: "The laundry driver" },
   { id: MARKED_MAN, name: "The marked man" },
   { id: BLACK_CANDLE, name: "The black candle" },
+  { id: MRS_SABO_PERSON, name: "Mrs. Sabo" },
 ];

@@ -1780,11 +1780,16 @@ def _place_trigger(g: Game) -> None:
     _aimed(g, it)
 
 
+def being_aimed(g: Game, seat: int) -> Optional[Item]:
+    """The waiting ability of this player's whose targets are being chosen, one after another."""
+    return next((it for it in g.pending if it.ctl == seat and it.specs and len(it.tg) < len(it.specs)), None)
+
+
 def _trigger_target(g: Game, ask: Ask, option: Optional[str]) -> None:
-    k = next(k for k, it in enumerate(g.pending) if it.ctl == ask.seat and it.specs and len(it.tg) < len(it.specs))
-    it = g.pending[k]
+    it = being_aimed(g, ask.seat)
+    assert it is not None
     more = 1 if option is not None else len(it.specs) - len(it.tg)   # "no more" ends an "up to two"
-    g.pending[k] = it.replace(tg=it.tg + (option,) * more)
+    g.pending[g.pending.index(it)] = it.replace(tg=it.tg + (option,) * more)
 
 
 def _takes_mine(g: Game, it: Item) -> bool:

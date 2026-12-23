@@ -1,0 +1,78 @@
+// Cards beside each other, on made-up floors: what one card does to a thing that another card has named, sunk, laid,
+// brought back or made cheaper.
+
+import { describe, expect, it } from "vitest";
+import { costNow } from "../mechanics/fall/mana.ts";
+import type { Given } from "./helpers/water.ts";
+import { Water } from "./helpers/water.ts";
+
+const at = (given: Given): Water => new Water(given);
+const SAFE = ["source-heat", "nip", "nip", "nip", "nip", "nip"];
+/** What this card of her hand costs now. */
+const cost = (w: Water, key: string): number => {
+  const { es, s } = w;
+  const uid = es.enc.piles.hand.map((h) => h.uid as number).find((u) => (es.run.deck[u as never] as { readonly card: string }).card === key.replaceAll("-", "_"));
+  if (uid === undefined) throw new Error(`no ${key} in the hand: ${w.hand.join(", ")}`);
+  const c = costNow(es, s, uid);
+  return c.generic + Object.values(c.pips).reduce((n, k) => n + k, 0);
+};
+
+describe("a line that happens twice", () => {
+  it("does it again to the one she named, though that one has left and joined again", () => {
+    const w = at({ floor: ["pyrosome", "comb-jelly"], hand: ["argonaut"] }).cast("argonaut", { name: ["comb-jelly"] });
+    expect(w.s.ledger.turn.joined).toBe(3);
+  });
+  it("picks for itself once the one she named is gone", () => {
+    const w = at({ floor: ["pyrosome", "pup", "pup^3"], hand: ["barrel-shrimp"] }).cast("barrel-shrimp", { name: ["pup"] });
+    expect(w.floor.filter((f) => !f.startsWith("barrel"))).toEqual(["pup 5/5"]);
+  });
+  it("asks for its food and its room each time", () => {
+    expect(at({ floor: ["pyrosome"], hand: ["salp"], food: 1 }).cast("salp").floor).toEqual(["pyrosome 1/4", "salp 2/2", "salp 1/1"]);
+    // One that has sunk cannot eat, and the others join all the same: two of its own, and one that the first of them brings.
+    expect(at({ floor: ["salp^2"], hand: ["carve-the-marrow"] }).cast("carve-the-marrow", { name: ["salp"] }).floor).toEqual(["salp 2/2", "salp 1/1", "salp 1/1"]);
+  });
+});
+
+describe("what sank", () => {
+  it("joins again whole, whatever its body had come to", () => {
+    const w = at({ floor: ["immortal-jelly+"], hand: ["wreckfish", "sinking", "sinking"] }).cast("wreckfish", { young: true });
+    w.cast("sinking", { name: ["immortal-jelly"] }).cast("sinking", { name: ["wreckfish"] });
+    expect(w.floor.find((f) => f.startsWith("wreckfish"))).toBe("wreckfish 4/4");
+  });
+  it("is in the spent pile for what it does as it joins, where it is the one that made room", () => {
+    const w = at({ floor: Array(6).fill("pup^3") as string[], hand: ["bloody-belly", "old-bones"] }).cast("bloody-belly");
+    expect(w.hand).toEqual(["bloody-belly"]);
+  });
+  it("is what the Bit of Amber raises: the biggest that sank last turn, and no follower that never stood", () => {
+    const w = at({ floor: ["krill"], hand: ["sinking"], spent: ["grouper"], deck: SAFE, keepsakes: ["bit-of-amber"] }).cast("sinking", { name: ["krill"] }).end();
+    // (Sinking's two fry stand there too.)
+    expect(w.floor.map((f) => f.split(" ")[0])).toEqual(["fry", "fry", "krill"]);
+  });
+});
+
+describe("a source laid again", () => {
+  it("is the one that was sunk, not the last to go to the spent pile", () => {
+    const w = at({ hand: ["squat-lobster+", "source-glow", "sinking"], sources: ["source-heat"] }).cast("squat-lobster+", { name: ["source-heat"] });
+    w.ink("source-glow").cast("sinking", { name: ["squat-lobster"] });
+    expect(w.s.sources.map((x) => x.colours)).toEqual([["heat"]]);
+  });
+  it("does what it does as it is laid", () => {
+    const w = at({ hand: ["squat-lobster+", "sinking"], sources: ["reef-edge"] }).cast("squat-lobster+", { name: ["reef-edge"] }).cast("sinking", { name: ["squat-lobster"] });
+    // Two of Sinking, one of the Reef Edge.
+    expect(w.floor).toEqual(["fry 1/1", "fry 1/1", "fry 1/1"]);
+  });
+});
+
+describe("mana off a card", () => {
+  it("that is for one turn is gone after it", () => {
+    const w = at({ floor: ["octopus-squid+"], kin: ["kin-squid-1"], deck: SAFE }).end([["octopus-squid+", "g>kin-squid-1"]]);
+    const next = cost(w, "octopus-squid");
+    expect([next, cost(w.end(), "octopus-squid")]).toEqual([0, 3]);
+  });
+  it("is not brought back by the next that takes some off", () => {
+    const w = at({ floor: ["coelacanth"], hand: ["undertow", "undertow", "the-bones-rise", "nip"], deck: SAFE }).cast("undertow", { name: ["coelacanth"] });
+    const full = cost(w, "coelacanth") + 2;
+    w.ink("coelacanth").end().cast("the-bones-rise", { name: ["coelacanth"] }).cast("undertow", { name: ["coelacanth"] });
+    expect(cost(w, "coelacanth")).toBe(full - 2);
+  });
+});

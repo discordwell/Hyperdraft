@@ -6,7 +6,7 @@ Be quick: you win more of the short matches than of the long ones.
 
 ## What to keep
 
-Graceful Charity and Cards of Consonance are the best in a first hand. Monster Reborn and Torrential Tribute are the worst: in the first turns nothing lies there to call and little to sweep away. Dragon's Mirror is a late card: it wants five Dragons on your side and in your graveyard, and then it is a 5000 attacker that only a LIGHT monster destroys in battle.
+Graceful Charity and Mirror Force are the best in a first hand. Dragon's Mirror is the worst card there: it wants five Dragons on your side and in your graveyard, and late it is a 5000 attacker that only a LIGHT monster destroys in battle.
 
 Blue-Eyes in hand is only as good as the card that plays it or throws it away.
 
@@ -14,7 +14,9 @@ Blue-Eyes in hand is only as good as the card that plays it or throws it away.
 
 Cards of Consonance on The White Stone of Legend: two cards, and a Blue-Eyes to your hand. Trade-In on that Blue-Eyes: two more, and now it lies where Monster Reborn finds it.
 
-Ancient Rules with a Blue-Eyes in hand: 3000 at once, and your summon is still to come. Matches in which it was played were won six in ten.
+Lightning Vortex takes every open monster of theirs for one card of yours: The White Stone of Legend, and a Blue-Eyes comes to your hand, or a Blue-Eyes that Monster Reborn finds later.
+
+Ancient Rules with a Blue-Eyes in hand: 3000 at once, and your summon is still to come. Without one it is a dead card.
 
 Decoy Dragon with a Blue-Eyes in the graveyard: when they attack it, the Blue-Eyes comes out and takes the attack.
 
@@ -34,16 +36,16 @@ Call of the Haunted and Premature Burial take the Dragon with them when they are
 
 ## Against Goat Control
 
-Be quick: up to turn 12 it is even, from turn 16 on they win seven in ten. Spear Dragon pierces the sheep. Do not lay your best Dragon open to Thousand-Eyes Restrict while something smaller will do.
+Be quick: up to turn 11 you are ahead, from turn 12 on they win two in three. Spear Dragon pierces the sheep. Do not lay your best Dragon open to Thousand-Eyes Restrict while something smaller will do.
 
 ## Against Monarchs
 
-Your hardest match. Cards first: Trade-In, Cards of Consonance and The White Stone of Legend are worth most here. Ancient Rules brings the Blue-Eyes, who stands above every king.
+Your hardest match. Cards first: Cards of Consonance and The White Stone of Legend are worth most here. Ancient Rules brings the Blue-Eyes, who stands above every king.
 
 ## Against Burn
 
-Up to turn 8 you win seven in ten, later they do: attack from the start. Heavy Storm for the locks. Do not attack with 3000 into a Magic Cylinder when 1900 will tell you whether it is there.
+Up to turn 8 you win two in three, later they do: attack from the start. Heavy Storm for the locks. Do not attack with 3000 into a Magic Cylinder when 1900 will tell you whether it is there.
 
 ## Against Warriors
 
-Ancient Rules on one of your first turns: hardly anything of theirs beats 3000 in battle, and matches in which it was played were won four in five. Keep a second Dragon for when Smashing Ground takes the first.
+Even. Masked Dragon holds the first attackers while Cards of Consonance and Graceful Charity find the rest. Hardly anything of theirs beats a Blue-Eyes in battle: they need Smashing Ground or Bottomless Trap Hole for him.

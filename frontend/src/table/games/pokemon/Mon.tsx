@@ -1,20 +1,30 @@
 /** A Pokémon in play: its card, standing up, with what is on it as it is now. The Active's attacks are pressed, or pulled at the other side, on the card itself. */
 import { createPortal } from 'react-dom';
-import { useEffect, useRef, useState, type CSSProperties, type PointerEvent as ReactPointerEvent, type ReactNode } from 'react';
-import { Arrow, Painting, pic, Thing, usePlay } from '../../kit';
+import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type PointerEvent as ReactPointerEvent, type ReactNode, type SyntheticEvent } from 'react';
+import { Arrow, Painting, Thing, usePlay } from '../../kit';
 import type { Play } from '../../here';
 import type { Move, Who } from '../../types';
-import { Bead, COLOURS, CONDITIONS, ConditionSign } from './signs';
+import { LaidOn, useLaid } from './lay';
+import { ahead, hasCome, layers, painted } from './pictures';
+import { Bead, COLOURS, CONDITIONS, ConditionSign, EyeSign, FlagSign, Glyph, PersonSign } from './signs';
 import type { Card, PokemonBoard, Strike } from './types';
 
-/** A whole card's picture. Until it has come, the card is there in its colour, with its name. */
+/** How wide the Active is drawn. */
+const FRONT = 360;
+
+/** A whole card's picture. Until it has come, the card is there in its colour, with its name and the sign of what it is. */
 export function Scan({ card, width, className = '' }: { card: Card; width: number; className?: string }) {
   const colour = card.type ? COLOURS[card.type] : card.kind === 'Supporter' ? '#e08a4a' : card.kind === 'Stadium' ? '#5fae5c' : card.kind === 'Tool' ? '#8d6bc0' : '#4c9fd4';
-  // While the large picture comes, the small one of the Bench, which is mostly here already, stands in for it.
-  const small = width > 320 ? `url(${pic(card.art, window.devicePixelRatio > 1 ? 300 : 150)}) center / cover` : undefined;
+  const here = painted(card.art, width);
+  const keep = (e: SyntheticEvent<HTMLDivElement>) => {
+    const { currentSrc } = e.target as HTMLImageElement;
+    if (!currentSrc || !card.art || painted(card.art, width)[0] === currentSrc) return;
+    hasCome(card.art, width, currentSrc);
+    e.currentTarget.style.backgroundImage = layers(painted(card.art, width))!; // a copy of this card takes it along
+  };
   return (
-    <div className={`pk-scan ${className}`} style={{ '--kind': colour, background: small } as CSSProperties}>
-      <span className="pk-scan-name">{card.name}</span>
+    <div className={`pk-scan ${className}`} style={{ '--kind': colour, backgroundImage: layers(here) } as CSSProperties} onLoadCapture={keep}>
+      {!here.length && <span className="pk-scan-plain"><b>{card.name}</b><i>{card.type ? <Glyph type={card.type} /> : card.kind === 'Supporter' ? <PersonSign /> : card.kind === 'Stadium' ? <FlagSign /> : <EyeSign />}</i><small>{card.stage ?? card.kind}</small></span>}
       <Painting art={card.art} width={width} alt="" />
     </div>
   );
@@ -29,6 +39,8 @@ const health = (left: number, of: number) => (left * 2 > of ? 'good' : left * 4 
  */
 function useLeft(id: string, left: number): { sure: number; least: number | null } {
   const { preview, aimed, board } = usePlay<PokemonBoard>();
+  const laid = useLaid(id).left;
+  if (laid !== null) return { sure: laid, least: laid };
   const change = preview?.change(`${id}.hp_left`) ?? null;
   const by = aimed?.kind === 'attack' && board.you.active ? board.cards[board.you.active] : undefined;
   const a = by?.attacks?.[Number(aimed?.id.split('|')[1])];
@@ -71,6 +83,7 @@ function Hp({ id, card, left }: { id: string; card: Card; left: number }) {
  */
 function Beads({ id, card }: { id: string; card: Card }) {
   const { preview, asked, card: find, table: { moves }, hold, board } = usePlay<PokemonBoard>();
+  const { n: laid, energy } = useLaid(id);
   const now = card.energy ?? [];
   const then = preview && (preview.board as PokemonBoard).cards[id]?.energy;
   const later = Array.isArray(then) ? then.filter((e) => typeof e?.id === 'string') : now;
@@ -82,11 +95,12 @@ function Beads({ id, card }: { id: string; card: Card }) {
     <span className="pk-beads" data-many={now.length + coming.length > 5 ? '' : undefined}>
       {now.map((e) => {
         const bead = <Bead type={e.type} className={later.some((l) => l.id === e.id) ? '' : 'pk-bead-goes'} />;
-        if (wanted(e.id)) return <Thing key={e.id} id={e.id} className="pk-bead-thing" label={find(e.id)?.name ?? e.type}>{bead}</Thing>;
+        if (wanted(e.id)) return <Thing key={e.id} id={e.id} data-energy={e.id} className="pk-bead-thing" label={find(e.id)?.name ?? e.type}>{bead}</Thing>;
         const like = now.find((o) => o.type === e.type && wanted(o.id));
-        return like ? <span key={e.id} className="pk-bead-thing" data-thing={like.id} data-can="spot">{bead}</span> : <span key={e.id}>{bead}</span>;
+        return like ? <span key={e.id} className="pk-bead-thing" data-energy={e.id} data-thing={like.id} data-can="spot">{bead}</span> : <span key={e.id} data-energy={e.id}>{bead}</span>;
       })}
       {coming.map((e) => <span key={e.id}><Bead type={e.type} className="pk-bead-comes" /></span>)}
+      {energy && Array.from({ length: laid }, (_, i) => <span key={i}><Bead type={energy} className="pk-bead-comes" /></span>)}
       {waits && <i className="pk-bead-waits" aria-hidden />}
     </span>
   );
@@ -376,31 +390,39 @@ function AbilityTag({ id, card, active }: { id: string; card: Card; active: bool
   return <span ref={active ? bind(`thing:${source}`) : undefined} {...state} data-can={move && !move.why_not ? 'use' : undefined}>{words}</span>;
 }
 
-/** The moment a card becomes another: the figure goes white, and what it has become stands there. */
-function useGrown(name: string): boolean {
-  const last = useRef(name);
-  const [grown, setGrown] = useState(false);
-  useEffect(() => {
-    if (last.current === name) return;
-    last.current = name;
-    setGrown(true);
-    const timer = setTimeout(() => setGrown(false), 1550);
+/** The moment a card becomes another: what it was fills with light, and what it has become stands there. Gives back what it was. */
+function useGrown(card: Card | undefined): Card | null {
+  const last = useRef(card);
+  const [from, setFrom] = useState<Card | null>(null);
+  useLayoutEffect(() => {
+    const was = last.current;
+    last.current = card;
+    if (!was?.name || !card?.name || was.name === card.name) return;
+    setFrom(was);
+    const timer = setTimeout(() => setFrom(null), 1500);
     return () => clearTimeout(timer);
-  }, [name]);
-  return grown;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [card?.name]);
+  return from;
 }
 
 /** `comes` is who would stand here instead after the previewed move. */
 export function Mon({ id, ghost = false, active = false, comes }: { id: string; ghost?: boolean; active?: boolean; comes?: string }) {
   const { card: find, preview, board, hold, aimed, make } = usePlay<PokemonBoard>();
   const card = find(id);
-  const grown = useGrown(card?.name ?? '');
+  const grown = useGrown(card);
+  const falls = useLaid(id).left === 0 && !ghost;
+  const waits = active || ghost ? null : card?.art;
+  useEffect(() => { // who waits on the Bench may step up at any time: its large picture is here by then
+    const soon = waits ? setTimeout(() => ahead(waits, FRONT), 900) : undefined;
+    return () => clearTimeout(soon);
+  }, [waits]);
   if (!card?.name) return <div className="pk-mon pk-unknown">?</div>;
   const whose = card.side ?? 'you';
   const then = !ghost && preview && hold ? (preview.board as PokemonBoard).cards[id] : undefined;
   const becomes = then && typeof then.name === 'string' && then.name !== card.name && then.art ? then : null;
   const instead = becomes ?? (comes ? find(comes) : undefined);
-  // A finger that has touched an attack touches whom it is to hit.
+  // Who has pressed an attack presses whom it is to hit.
   const struck = !hold && whose === 'foe' && aimed?.kind === 'attack' && aimed.targets.includes(id) ? aimed : null;
   const tool = card.tool ?? (then && typeof then.tool?.name === 'string' ? then.tool : null);
   const notes = card.notes ?? [];
@@ -411,13 +433,16 @@ export function Mon({ id, ghost = false, active = false, comes }: { id: string; 
       {grown && <i className="pk-rays" aria-hidden />}
       <div className="pk-stand">
         {(card.under ?? []).map((_, i) => <span key={i} className="pk-under" style={{ '--under': (card.under?.length ?? 0) - i } as CSSProperties} />)}
-        <Scan card={card} width={active ? 360 : 150} />
-        {instead && <Scan card={instead} width={active ? 360 : 150} className="pk-becomes" />}
+        <Scan card={card} width={active ? FRONT : 150} />
+        {grown && <Scan card={grown} width={active ? FRONT : 150} className="pk-was" />}
+        {instead && <Scan card={instead} width={active ? FRONT : 150} className="pk-becomes" />}
         {tool && <span className="pk-tool" data-ghost={card.tool ? undefined : ''} title={tool.name}><Painting art={tool.art} width={150} /></span>}
         {active ? <Strikes id={id} card={card} whose={whose} /> : <AbilityTag id={id} card={card} active={false} />}
         <Beads id={id} card={card} />
         <i className="pk-white" aria-hidden />
-        {struck && <span className="pk-struck" data-own-touch="" onPointerDown={(e) => { e.stopPropagation(); make(struck); }} />}
+        {falls && !card.fallen && <span className="t-fate" data-kind="dies" />}
+        {!ghost && <LaidOn id={id} name={card.name} />}
+        {struck && <span className="pk-whom" data-own-touch="" onPointerDown={(e) => { e.stopPropagation(); make(struck); }} />}
       </div>
       <Hp id={id} card={becomes ? { ...card, hp: becomes.hp } : card} left={card.hp_left ?? 0} />
       {(card.conditions?.length || notes.length) ? (

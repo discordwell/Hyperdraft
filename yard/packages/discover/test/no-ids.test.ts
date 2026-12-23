@@ -1,5 +1,7 @@
 // The tool must not know the game it plays: no id or name of a card, relic, enemy, status, case, lead, flag or person
-// of any content package appears anywhere in its code, comments included.
+// of any content package appears anywhere in its code, comments included. An id counts in any case. A name counts as the
+// game writes it, capitals and all: games name people and cases with everyday words, and "one of each" and `cap` stood
+// in the tool's code before a case and a man came to be called that (2026-12-22).
 
 import { readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
@@ -16,23 +18,29 @@ function sourceFiles(): string[] {
   return ["src", "bin"].flatMap((dir) => readdirSync(join(ROOT, dir)).filter((f) => f.endsWith(".ts")).map((f) => join(ROOT, dir, f)));
 }
 
-/** Every id and display name the content defines, lower case. */
-function contentWords(content: Content): string[] {
-  const out = new Set<string>();
+type Words = { readonly ids: readonly string[]; readonly names: readonly string[] };
+
+/** Every id and display name the content defines. */
+function contentWords(content: Content): Words {
+  const ids = new Set<string>();
+  const names = new Set<string>();
   for (const table of [content.cards, content.relics, content.enemies, content.cases, content.leads, content.flags, content.people]) {
     for (const def of Object.values(table) as { id: string; name?: string }[]) {
-      out.add(def.id.toLowerCase());
-      if (def.name !== undefined) out.add(def.name.toLowerCase());
+      ids.add(def.id);
+      if (def.name !== undefined) names.add(def.name);
     }
   }
-  for (const c of Object.values(content.cases)) for (const e of c.enemies) if (e.cast !== null && e.cast.cast === "fixed") out.add(e.cast.name.toLowerCase());
-  return [...out];
+  for (const c of Object.values(content.cases)) for (const e of c.enemies) if (e.cast !== null && e.cast.cast === "fixed") names.add(e.cast.name);
+  return { ids: [...ids], names: [...names] };
 }
 
-function found(words: readonly string[], text: string): string[] {
-  const lower = text.toLowerCase();
-  return words.filter((w) => new RegExp(`(?<![a-z0-9_])${w.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}(?![a-z0-9_])`).test(lower));
+function found({ ids, names }: Words, text: string): string[] {
+  const stands = (w: string, flags: string) => new RegExp(`(?<![A-Za-z0-9_])${w.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}(?![A-Za-z0-9_])`, flags).test(text);
+  return [...ids.filter((w) => stands(w, "i")), ...names.filter((w) => stands(w, ""))];
 }
+
+const size = (w: Words): number => w.ids.length + w.names.length;
+const statuses: Words = { ids: STATUSES, names: [] };
 
 describe("the discovery tool knows no game", () => {
   const files = sourceFiles();
@@ -44,12 +52,12 @@ describe("the discovery tool knows no game", () => {
 
   it("names no card, relic, enemy, case, lead, flag or person of the noir game", () => {
     const words = contentWords(noir.content);
-    expect(words.length).toBeGreaterThan(300);
+    expect(size(words)).toBeGreaterThan(300);
     for (const { f, text } of texts) expect(found(words, text), f).toEqual([]);
   });
 
   it("names no status", () => {
-    for (const { f, text } of texts) expect(found(STATUSES, text), f).toEqual([]);
+    for (const { f, text } of texts) expect(found(statuses, text), f).toEqual([]);
   });
 
   it("names nothing of the planted game", () => {
@@ -59,7 +67,7 @@ describe("the discovery tool knows no game", () => {
 
   it("names nothing of the probe game", () => {
     const words = contentWords(probeGame(1).game.content);
-    expect(words.length).toBeGreaterThan(20);
+    expect(size(words)).toBeGreaterThan(20);
     for (const { f, text } of texts) expect(found(words, text), f).toEqual([]);
   });
 
@@ -67,8 +75,14 @@ describe("the discovery tool knows no game", () => {
     const words = contentWords(noir.content);
     const card = Object.values(noir.content.cards)[0]!;
     expect(found(words, `const x = "${card.id}";`)).toContain(card.id);
-    expect(found(words, `// ${card.name} is strong`)).toContain(card.name.toLowerCase());
-    expect(found(STATUSES, `weights.${STATUSES[0]} = 2`)).toEqual([STATUSES[0]]);
+    expect(found(words, `// ${card.name} is strong`)).toContain(card.name);
+    expect(found(statuses, `weights.${STATUSES[0]} = 2`)).toEqual([STATUSES[0]]);
+  });
+
+  it("an everyday word is a name only where it is written as one", () => {
+    const words: Words = { ids: ["lamp_man"], names: ["Lamp", "Two of Each"] };
+    expect(found(words, "const lamp = 3; // two of each, lit by a lamp")).toEqual([]);
+    expect(found(words, "// Lamp waits a turn, and Two of Each is worth 5; LAMP_MAN = 2")).toEqual(["lamp_man", "Lamp", "Two of Each"]);
   });
 
   // Regression (trunk check A, 2026-12-07): the bins loaded the planted and probe games by a joined string

@@ -2,10 +2,12 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { afterEach, expect, it, vi } from 'vitest';
+import { played } from '../../beats';
+import { insideOf } from '../../Log';
 import MatchPage from '../../Match';
 import { markIntro } from '../../memory';
 import { loadGame } from '../../module';
-import type { Move, Page } from '../../types';
+import type { Move, Page, Step } from '../../types';
 import type { Ground, McBoard, Side } from './board';
 import minecraft from './index';
 
@@ -64,4 +66,29 @@ it('a monster that a torch keeps out lights that torch, and no other', async () 
   for (const type of ['pointerdown', 'pointerup']) fireEvent(card, new PointerEvent(type, { bubbles: true, button: 0, pointerType: 'mouse', pointerId: 1 }));
   await screen.findByText('Too bright');
   expect(lit()).toEqual(['torch2']);
+});
+
+it('says of a thing that it is gone when it was destroyed, the Bed too, and not when it went back to a hand', () => {
+  const golem = { name: 'Iron Golem', kind: 'folk' as const, attack: 5, health: 7, max_health: 7, keywords: [], says: '', text: '' };
+  const before: McBoard = { ...world, lanes: world.lanes.map((l, n) => (n ? l : { ...l, you: { ...l.you, mobs: ['g'] } })), cards: { ...world.cards, g: { ...golem, side: 'you', lane: 'forest' } } };
+  const after = (more: Partial<McBoard>): McBoard => ({ ...world, ...more });
+  const said = (board: McBoard, ...beats: Record<string, unknown>[]) => insideOf({ ...page.steps[0], n: 1, by: 'foe', kind: 'strike', board, beats } as unknown as Step, before, minecraft as never, page).map((l) => l.says).join('\n');
+  const hand = after({ you: { ...world.you, hand: ['g'], hand_size: 1 }, cards: { ...world.cards, g: golem } });
+  expect(said(hand, { is: 'hurt', id: 'g', n: 2, left: 5 }, { is: 'home', id: 'g', side: 'you' })).not.toMatch(/gone/i);
+  const { t1: _, ...rest } = before.cards;
+  const bedless = after({ lanes: before.lanes, you: { ...world.you, bed: null, base: world.you.base.map((q) => ({ ...q, piece: null })) }, cards: rest });
+  expect(said(bedless, { is: 'die', id: 't1', name: 'Bed', side: 'you' })).toMatch(/gone: Bed/);
+});
+
+it('who is struck strikes back in the same moment, though the core tells it last', () => {
+  const mob = (side: 'you' | 'foe', health: number) => ({ name: side, kind: 'folk' as const, side, attack: 3, health, max_health: health, lane: 'hills', keywords: [], says: '', text: '' });
+  const stand = (l: Ground, mobs: string[]) => ({ ...l, mobs });
+  const before: McBoard = { ...world, lanes: world.lanes.map((l) => (l.name === 'hills' ? { ...l, you: stand(l.you, ['g', 'w']), foe: stand(l.foe, ['z']) } : l)), cards: { ...world.cards, g: mob('you', 3), w: mob('you', 2), z: mob('foe', 2) } };
+  const beats = [{ is: 'strike', id: 'g', target: 'z', n: 5 }, { is: 'hurt', id: 'z', n: 2, left: 0 }, { is: 'die', id: 'z' }, { is: 'hurt', id: 't2', n: 3, left: 3 }, { is: 'hurt', id: 'g', n: 3, left: 0 }, { is: 'die', id: 'g' }];
+  const [strike, met, fall, on, ...more] = played({ ...page.steps[0], n: 1, by: 'you', kind: 'strike', board: before, beats } as unknown as Step<McBoard>, before, minecraft.beat as never);
+  expect(strike.beat).toMatchObject({ kind: 'strike', source: 'g', targets: ['z'], back: 3 });
+  expect([met.board.cards.z.health, met.board.cards.g.health]).toEqual([0, 0]);
+  expect([(fall.board as McBoard).lanes[1].you.mobs, (fall.board as McBoard).lanes[1].foe.mobs]).toEqual([['w'], []]);
+  expect(on.beat).toMatchObject({ kind: 'hurt', targets: ['t2'] });
+  expect(more).toEqual([]);
 });
