@@ -168,6 +168,8 @@ const NEAR = 205;
 const ASIDE = 330;
 /** How far along her an arm may reach from where it leaves her. */
 const FARTHEST = 260;
+/** So many arms have an upright each, where she has them. */
+const UPRIGHTS = 6;
 /** How far over her back the middle of a caught ship is at least, on trial: in the lesson, whose words take room above, it sank onto her (asked for so, 2026-12-23). */
 const HELD = 150;
 /** For so many seconds a ship is still taken hold of where it lay before it moved. */
@@ -569,13 +571,16 @@ export class Stage {
   }
   /** Of a hand on a ship: the seat its arm leaves her from. Those that hold ships share their seats from left to right as their hands are, for two arms that crossed said nothing of whose hand was where (asked for so, 2026-12-23). Null: it is at something else. */
   private uncrossed(v: Fight, a: Hand): number | null {
+    if (this.stem(0, 1) !== null) return null;
     const all = v.arms.filter((q) => foeOf(v, q.on) !== undefined && !this.drags(q.id)); if (!all.includes(a)) return null;
     const x = (id: string): number => this.home.get(id)?.x ?? this.p(id).x; return all.map((q) => x(`slot${q.id}`)).sort((p, q) => p - q)[all.toSorted((p, q) => x(p.id) - x(q.id)).indexOf(a)] as number;
   }
   /** How far the hands lie from one another when there are so many, and how wide a name is then. On trial all of them lie on her back, also six and seven (asked for so, 2026-12-23). */
   private pitch(hands: number): ReturnType<typeof pitch> { return pitch(this.trial ? Math.min(this.w, ((this.along().to - this.along().from) / Math.max(1, hands - 1)) * (hands / 0.66)) : this.w, this.z, hands, this.phone); }
   /** Between where palms may rest on her back in this window. */
-  private along(): { readonly from: number; readonly to: number } { const o = (this.w - 1728 * this.k) / 2; return { from: o + BACKS.from * this.k, to: o + BACKS.to * this.k }; }
+  private along(): { readonly from: number; readonly to: number } { const a = this.stem(0, UPRIGHTS), b = this.stem(UPRIGHTS - 1, UPRIGHTS); if (a !== null && b !== null) return { from: a.x + STOOD * this.k, to: b.x + STOOD * this.k }; const o = (this.w - 1728 * this.k) / 2; return { from: o + BACKS.from * this.k, to: o + BACKS.to * this.k }; }
+  /** Where the arm in this seat grows out of her when each has an upright of its own: there it stays, whatever it reaches for. Null: she has none, or none is left for it (asked for so, 2026-12-23). */
+  private stem(seat: number, among: number): Spot | null { return this.o.her.stacks !== true || !this.trial ? null : this.o.her.place(`arm:${seat}/${among}`); }
   /** The look on trial, with room for it. */
   private get trial(): boolean { return this.o.her.rests === true && !this.phone; }
   /** Where the palm of a hand is that works close over her back, before a rib or on a wound; null: it is at something further off. */
@@ -586,7 +591,7 @@ export class Stage {
   }
   /** Where an arm that reaches for a ship leaves her back, when that is not at its own `seat`: those that rest step aside there; null: at its own (asked for so, 2026-12-23). */
   private reaches(v: Fight, a: Hand, at: ReadonlyMap<string, Spot>, seat: number): number | null {
-    const ship = a.on === null || foeOf(v, a.on) === undefined || this.drags(a.id) || this.drags(a.on) ? undefined : at.get(a.on); if (ship === undefined || a.on === null) return null;
+    const ship = this.stem(0, 1) !== null || a.on === null || foeOf(v, a.on) === undefined || this.drags(a.id) || this.drags(a.on) ? undefined : at.get(a.on); if (ship === undefined || a.on === null) return null;
     const those = this.abreast(v, a.on), own = (this.uncrossed(v, a) ?? seat) - STOOD * this.k, to = this.home.get(a.id)?.x ?? ship.x, from = those.length > PLACED ? to + (-1 + (2 * those.indexOf(a)) / (those.length - 1)) * 170 * this.k : Math.max(to - FARTHEST * this.k, Math.min(to + FARTHEST * this.k, own));
     return Math.abs(from - own) < 30 * this.k ? null : from;
   }
@@ -663,8 +668,8 @@ export class Stage {
     for (let r = 0; r < RIBS; r++) { const p = this.rib(r); at.set(`w${r}`, { x: p.x, y: p.y }); }
     // Her hands: the empty ones hang under her, the others are at what they hold.
     // The first of them has its fingertips clear of the numbers of her blood.
-    const across = (seat: number, among: number): number => { const { step } = this.pitch(among), mid = this.w * (this.phone ? 0.47 : this.o.her.rests === true ? 0.51 : 0.48), first = mid - ((among - 1) / 2) * step; if (this.trial) { const { from, to } = this.along(); return (from + to) / 2 + (seat - (among - 1) / 2) * step; } return (this.phone ? first : Math.max(first, 352 * this.z)) + seat * step; }, low = this.h - (this.phone ? 74 : 210 * this.k);
-    const row = this.seats.lay(v.arms.map((a) => a.id), v.turn, this.trial ? (seat, among) => across(seat, among) <= this.along().to : (seat, among) => across(seat, among) + this.pitch(among).name / 2 < this.pile(true).x - 40 * this.z, (seat, among) => across(seat, among) + this.pitch(among).name / 2 < this.ends());
+    const across = (seat: number, among: number): number => { const { step } = this.pitch(among), mid = this.w * (this.phone ? 0.47 : this.o.her.rests === true ? 0.51 : 0.48), first = mid - ((among - 1) / 2) * step; if (this.trial) { const { from, to } = this.along(); /* over its own upright, or, where some share one, spread evenly */ if (this.stem(0, 1) !== null && (among <= UPRIGHTS || seat >= among)) { const stem = this.stem(seat, among); return stem === null ? Infinity : stem.x + STOOD * this.k; } return (from + to) / 2 + (seat - (among - 1) / 2) * step; } return (this.phone ? first : Math.max(first, 352 * this.z)) + seat * step; }, low = this.h - (this.phone ? 74 : 210 * this.k);
+    const row = this.seats.lay(v.arms.map((a) => a.id), v.turn, this.trial ? (seat, among) => across(seat, among) <= this.along().to + 1 : (seat, among) => across(seat, among) + this.pitch(among).name / 2 < this.pile(true).x - 40 * this.z, (seat, among) => across(seat, among) + this.pitch(among).name / 2 < this.ends());
     // While hands come and go the one that is pointed at stays under the pointer: the others share what is left on both sides of it (asked for so, 2026-12-23).
     const kept = this.keeps(v), sits = (seat: number): number => { const x = across(seat, row.among); if (kept === null) return x; const own = row.seat(kept.id), a = across(0, row.among), b = across(row.among - 1, row.among); return seat === own ? kept.x : seat < own ? a + ((kept.x - a) * seat) / own : own >= row.among - 1 ? kept.x + (seat - own) * this.pitch(row.among).step : kept.x + ((b - kept.x) * (seat - own)) / (row.among - 1 - own); };
     for (const a of v.arms) at.set(`slot${a.id}`, { x: sits(row.seat(a.id)), y: low });
@@ -2404,7 +2409,7 @@ export class Stage {
       const fore = this.rib(0), aft = this.rib(4), rib = this.rib(2), aim = this.trial ? (this.uncrossed(v, a) ?? slot.x) - STOOD * this.k : Math.max(aft.x - 60 * this.k, Math.min(fore.x + 60 * this.k, slot.x * 0.9 + rib.x * 0.1));
       const along = a.on === null ? [a] : this.abreast(v, a.on), [before, behind] = [along.indexOf(a), along.length - 1 - along.indexOf(a)].map((n) => 64 * this.k * Math.max(0, n)) as [number, number], work = this.trial && !dragged ? this.works(v, a) : null, backs = dragged || foeOf(v, a.on) === undefined || this.tool(a) === null ? 0 : Math.sign(p.x - this.p(a.on as string).x - (this.grip(v, a)?.at.x ?? 0)), first = this.trial ? (this.o.her.under(-1e5)?.x ?? 0) : 0, many = foeOf(v, a.on) === undefined || dragged ? 0 : along.length, /* those of many come from both sides of what they hold, each beside the next */ fans = this.trial && many > PLACED ? Math.max(first + (24 + 46 * along.indexOf(a)) * this.k, p.x + (-1 + (2 * along.indexOf(a)) / (many - 1)) * 170 * this.k) : null, open = this.trial ? -1 : v.wounds.findIndex((w, i) => w.n > 0 && Math.abs(this.rib(i).x - aim) < 72 * this.k), clear = /* one that works at her back comes from close by, and not from its own place across all that lies between (asked for so, 2026-12-23) */ work !== null ? work + (work - NEAR * this.k < first - 30 * this.k ? NEAR : -NEAR) * this.k : /* and one that reaches far along her comes from nearer by: from its own place it lay across her whole back and over the others (asked for so, 2026-12-23). One that works with a part comes from behind it */ this.trial && up ? Math.max(p.x + (backs > 0 ? 70 * this.k : -FARTHEST * this.k + before), Math.min(p.x + (backs < 0 ? -70 * this.k : FARTHEST * this.k - behind), fans ?? aim)) : open < 0 ? aim : this.rib(open).x + (aim < this.rib(open).x ? -72 : 72) * this.k;
       const was = this.bound.get(a.id) ?? clear, near = calm ? clear : was + (clear - was) * 0.25, low = aft.y + ((near - aft.x) / (fore.x - aft.x || 1)) * (fore.y - aft.y);
-      const side = this.o.her.under(near), sits = rules.arm(v, a), on = a.on === null ? null : { ...this.p(a.on), r: isWound(a.on) ? 34 * z : this.radius(a.on), is: isWound(a.on) ? "wound" as const : foeOf(v, a.on) !== undefined ? "ship" as const : "thing" as const };
+      const stem = this.stem(this.seats.of(a.id) ?? 0, this.seats.among), side = stem === null ? this.o.her.under(near) : { ...stem, nx: 0, ny: -1, tone: 0 }, sits = rules.arm(v, a), on = a.on === null ? null : { ...this.p(a.on), r: isWound(a.on) ? 34 * z : this.radius(a.on), is: isWound(a.on) ? "wound" as const : foeOf(v, a.on) !== undefined ? "ship" as const : "thing" as const };
       this.bound.set(a.id, near); this.roots.set(a.id, side?.x ?? near);
       // On a ship it holds the place on the hull that is its own, and its number stands on its wrist.
       const g = on === null ? null : this.grip(v, a), free = this.z * Math.min(38, 25 + 1.6 * a.grip), size = g === null ? this.palm(a.id) : free + (this.palm(a.id) - free) * next, hull = on !== null && this.hung(v, a.on) !== null && handsOn(v, a.on as string)[0] === a ? { ...on, hull: "box" as const } : g === null || on === null ? on : { ...on, ...this.onPlates(a.on as string, on, g.at), r: g.thick, hull: g.under ? "under" as const : "over" as const };

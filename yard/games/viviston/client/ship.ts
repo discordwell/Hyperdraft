@@ -56,7 +56,7 @@ export type Told = {
 export type Answers = {
   /** She is still being made, and is not seen. */
   coming(): boolean;
-  /** Where a part is, by its id, or a rib: `rib:0`, where a blow lands and her wound opens; `meets:0` what stands in her open bay there and is met first. null: she has none, or is not seen yet. `level`: where it is when no blow has moved her, for what is on its way there. */
+  /** Where a part is, by its id, or a rib: `rib:0`, where a blow lands and her wound opens; `meets:0` what stands in her open bay there and is met first, and the edge of her flank under it where nothing does; `arm:2/5` where the third of five arms grows out of her when she has uprights for them. null: she has none, or is not seen yet. `level`: where it is when no blow has moved her, for what is on its way there. */
   place(id: string, level?: boolean): Mark | null;
   /** Where an arm that hangs at this x grows out of her: the way out of her there, one long, and how dark her skin has become, 0 to 1. null: she has no body there.
    *  The x that comes back may be another one than was asked for, for a body whose arms stand in certain places only: whoever asks takes the one that comes back. */

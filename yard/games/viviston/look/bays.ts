@@ -19,6 +19,17 @@ export function bay({ x, wide, floors, tops, box }: { readonly x: number; readon
   return { storeys: [room(0), room(1)], places: [stack(floors[0], 2, false), stack(floors[1], 2, false), stack(tops[1], 6, true)] };
 }
 
+/** How far beside the first a second arm on the same upright grows. */
+const BESIDE = 13;
+/** THE TABLE OF HER ARMS: on which upright the `i`-th of so many stands, from her stern on, whatever it reaches for. Up to as many as there are uprights each has its own, side by side in her middle, so that one more moves none of the others; with more they are spread evenly, and two share one. Null: no upright is left for it (asked for so, 2026-12-23). */
+export function rootOf({ uprights: all }: Bays, i: number, many: number): Spot | null {
+  if (many <= all.length) return all[Math.floor((all.length - many) / 2) + i] ?? null;
+  const nearest = (n: number): number => { const x = all[0]!.x + (n * (all.at(-1)!.x - all[0]!.x)) / (many - 1); return all.reduce((best, u, j) => (Math.abs(u.x - x) < Math.abs(all[best]!.x - x) ? j : best), 0); };
+  if (i < 0 || i >= many) return null; const at = nearest(i), before = Array.from({ length: i }, (_, n) => n).filter((n) => nearest(n) === at).length; return { x: all[at]!.x + before * BESIDE, y: all[at]!.y };
+}
+/** The upright an arm at this place grows out of. */
+export const uprightAt = ({ uprights }: Bays, x: number): Spot => { const u = uprights.reduce((a, b) => (Math.abs(b.x - x) < Math.abs(a.x - x) ? b : a)); return { x: u.x + Math.max(-BESIDE, Math.min(BESIDE, 0.2 * (x - u.x))) / 2, y: u.y }; };
+
 /** In which bay the container of this rack stands: as they are stacked for a fight. */
 export const bayOf = (rack: number): number => STACKING[rack % STACKING.length]!;
 /** The berths of the parts: the lower storeys first, from the middle out, then the upper ones. From the eleventh on two share a storey (asked for so, 2026-12-23). */

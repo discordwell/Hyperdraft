@@ -5,9 +5,11 @@ import type { Place, Room } from './bays.ts';
 /** A container that stands there. `gold`: how far it has turned to gold; `lit`: how brightly it is lit. */
 export type Stowed = { readonly at: Place; readonly picture: HTMLImageElement; /** its paint, #rrggbb */ readonly paint: string; readonly lit: number; readonly gold?: number };
 /** A part that joined her, grown into its storey. */
-export type Grown = { readonly at: Room; readonly picture: HTMLImageElement; readonly lit: number };
+export type Grown = { readonly at: Room; readonly picture: HTMLImageElement; readonly lit: number; /** Containers stand over it, over her back: a level rib goes across for them there. */ readonly bears: boolean };
 /** How much of the top of a box is seen from where we stand, and how much narrower it is at the back; and how far the wall to the left keeps the light from it. */
 const LID = { high: 7, in: 8 }, WALL = 26;
+/** How thick the level rib over an upper storey is. */
+const RIB = 13;
 /** Her hide, in the light and in the shade. */
 const HIDE = ['#e3b0a4', '#b97f80', '#6e3d4d'] as const;
 
@@ -26,7 +28,7 @@ function box(g: CanvasRenderingContext2D, b: Stowed): void {
   if (b.gold !== undefined) gold(g, { x, y, r: w / 2 - 1, high: h - 2 }, b.gold, false);
 }
 /** A band of her hide from wall to wall, that holds the thing in a collar: its far half behind it, its near half before it. */
-function grown(g: CanvasRenderingContext2D, { at: { x, y, wide, high }, picture: im, lit }: Grown): void {
+function grown(g: CanvasRenderingContext2D, { at: { x, y, wide, high }, picture: im, lit, bears }: Grown): void {
   const l = x - wide / 2 - 8, r = x + wide / 2 + 8, foot = y + high / 2, ring = { x, y: foot - 0.2 * high, a: wide * 0.36, b: high * 0.12 }, skin = g.createLinearGradient(0, ring.y - ring.b, 0, foot + 4); HIDE.forEach((c, i) => skin.addColorStop(i / 2, c));
   const hide = (path: () => void): void => { g.beginPath(); path(); g.closePath(); g.fillStyle = skin; g.fill(); };
   hide(() => { g.moveTo(l, foot - 0.44 * high); g.quadraticCurveTo(x - 0.9 * ring.a, ring.y - ring.b, x, ring.y - ring.b); g.quadraticCurveTo(x + 0.9 * ring.a, ring.y - ring.b, r, foot - 0.44 * high); g.lineTo(r, foot + 4); g.lineTo(l, foot + 4); });
@@ -36,6 +38,7 @@ function grown(g: CanvasRenderingContext2D, { at: { x, y, wide, high }, picture:
   const lip = g.createLinearGradient(0, ring.y, 0, ring.y + 2.2 * ring.b); lip.addColorStop(0, HIDE[0]); lip.addColorStop(1, HIDE[1]);
   g.beginPath(); g.ellipse(ring.x, ring.y, ring.a, ring.b, 0, 0, Math.PI); g.quadraticCurveTo(x - ring.a, foot + 4, x, foot + 4); g.quadraticCurveTo(x + ring.a, foot + 4, x + ring.a, ring.y); g.closePath(); g.fillStyle = lip; g.fill();
   g.strokeStyle = 'rgba(255,220,206,.7)'; g.lineWidth = 2.2; g.beginPath(); g.ellipse(ring.x, ring.y + 1.5, ring.a - 1, ring.b, 0, 0.1, Math.PI - 0.1); g.stroke();
+  if (bears) { const top = y - high / 2, rib = g.createLinearGradient(0, top, 0, top + RIB); HIDE.forEach((c, i) => rib.addColorStop(i / 2, c)); g.fillStyle = rib; g.beginPath(); g.moveTo(l, top); g.lineTo(r, top); g.lineTo(r, top + RIB * 2.2); g.quadraticCurveTo(r - 10, top + RIB, r - 34, top + RIB); g.lineTo(l + 34, top + RIB); g.quadraticCurveTo(l + 10, top + RIB, l, top + RIB * 2.2); g.closePath(); g.fill(); }
   if (lit > 0) { g.save(); g.globalCompositeOperation = 'lighter'; const c = g.createRadialGradient(x, y, 4, x, y, high * 0.7); c.addColorStop(0, `rgba(255,206,130,${0.35 * lit})`); c.addColorStop(1, 'rgba(255,206,130,0)'); g.fillStyle = c; g.fillRect(l, y - high / 2, r - l, high); g.restore(); }
 }
 export function stow(g: CanvasRenderingContext2D, containers: readonly Stowed[], parts: readonly Grown[]): void {

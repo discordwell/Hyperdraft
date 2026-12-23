@@ -1,7 +1,7 @@
 // Her open hold as a player sees it: how many boxes stand in each bay, which one a hand can lift, where the parts stand that joined her, and that nothing that is read lies on anything else.
 
 import { expect, test } from "vitest";
-import { bayOf, type Place, type Room, roomIn, standsIn } from "../look/bays.ts";
+import { bayOf, type Place, type Room, roomIn, rootOf, standsIn, uprightAt } from "../look/bays.ts";
 import { FLANK } from "../look/flank.ts";
 import { keys, step } from "../fight/engine.ts";
 import { K, board } from "./board.ts";
@@ -72,4 +72,17 @@ test("a box that has been taken away leaves its gap at the top, and what is brou
 
 test("whatever stands in her is lifted out at the top", () => {
   for (const parts of [0, 7]) for (const p of boxes(24, parts)) { expect(p.out.x).toBe(p.x); if (p.deck) expect(p.out.y).toBeLessThan(p.y - p.high / 2); else expect(p.out.y + p.high / 2).toBeLessThan(bays.at[0]!.storeys[1].y - bays.at[0]!.storeys[1].high / 2); }
+});
+
+test("every arm stands on an upright and never over an open bay; up to six have one each, and one more hand moves none of the others", () => {
+  const { uprights } = bays, tops = uprights.map((u) => u.x);
+  for (let many = 1; many <= 12; many++) {
+    const at = Array.from({ length: many }, (_, i) => rootOf(bays, i, many)!), whose = at.map((p) => uprightAt(bays, p.x).x);
+    for (const p of at) expect(Math.min(...tops.map((x) => Math.abs(x - p.x)))).toBeLessThan(23);
+    expect(at.map((p) => p.x)).toEqual(at.map((p) => p.x).toSorted((a, b) => a - b)); expect(new Set(at.map((p) => p.x)).size).toBe(many);
+    expect(Math.max(...tops.map((x) => whose.filter((w) => Math.abs(w - x) < 23).length))).toBe(Math.ceil(many / tops.length));
+  }
+  // A hand that springs up in the middle of a turn takes the next upright, and where none is left she is told so.
+  for (const many of [1, 3, 5]) { const next = rootOf(bays, many, many)!; expect(next.x).toBeGreaterThan(rootOf(bays, many - 1, many)!.x); }
+  expect(rootOf(bays, 6, 6)).toBeNull();
 });
