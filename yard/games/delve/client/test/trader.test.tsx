@@ -201,7 +201,8 @@ describe("the Trader's shelves (LN538, LN541)", () => {
     }
   });
 
-  it("marks a keepsake bought on this visit as bought, at rest", () => {
+  // 2026-12-23, as asked: "the empty place is left standing empty". It stood faded under a mark until then.
+  it("leaves the place of a keepsake bought on this visit empty, and says where it is", () => {
     const r0 = [...fence.relics].sort((a, b) => a.price - b.price)[0]!;
     const s = withGold(base, 999);
     const key = engine.observe(s).legal.find((l) => l.action.t === "inner" && l.action.action.t === "buyRelic" && l.action.action.relic === r0.relic)!.key;
@@ -212,7 +213,9 @@ describe("the Trader's shelves (LN538, LN541)", () => {
     const kept = zone(pageOf(store), 'data-zone="keepsakes"');
     const ware = kept.slice(kept.indexOf(`data-keepsake-ware="${r0.relic}"`));
     expect(ware.slice(0, 400)).toContain('data-stock="sold"');
-    expect(count(kept, "data-sold-mark")).toBe(1);
+    expect(count(kept, "data-empty")).toBe(1);
+    expect(count(kept, 'data-art="relic/')).toBe(2);
+    expect(kept).not.toContain(`data-art="relic/${r0.relic}"`);
     expect(kept).toContain(html(stockLine("sold", r0.price, 0, "keepsake")));
   });
 
@@ -316,8 +319,10 @@ describe("a card of the pack held at her stall", () => {
     expect(deck.some((x) => (x.uid as unknown as number) === COMMON)).toBe(false);
     expect(deck).toHaveLength(engine.observe(s).inner.run.deck.length);
     expect(store.obs()!.inner.run.gold).toBe(999);
-    // Hers stands sold in its place, and what came is marked in the pack.
+    // Its place on the shelf stands empty, and what came is marked in the pack.
     expect(litOn(pageOf(store))[c.card.card]).toBe("sold");
+    expect(count(zone(pageOf(store), 'data-zone="shop"'), "data-empty")).toBe(1);
+    expect(count(zone(pageOf(store), 'data-zone="shop"'), "data-card-uid=")).toBe(3);
   });
 
   it("goes back from anywhere else: on a dark card of hers, on her own shelf, on the ground, and while nothing is there", () => {

@@ -59,6 +59,22 @@ function honesty(put: Put, x: number, y: number, z: number, tall: number) {
   put(I.workDeep, x+7, at+15, z+3, 3, 3, 1, "end", 0);
 }
 
+/** How near the box stands. */
+const BOX_AT = -9;
+
+/** Where the box stands under a cart, and how tall its post is; null where the shelf is too near the ground for it: half of one behind a price tag reads as nothing. */
+function boxUnder(at: CartAt) {
+  const under = at.shelves.at(-1)!-at.board-5;
+  return under+5-at.ground < HONESTY.h-4 ? null : { x: Math.round((at.from+at.to)/2)-9, y: at.ground-2, tall: Math.max(1, Math.min(6, under-at.ground-19)) };
+}
+
+/** Where what pays for a ware goes: the slot in the box's lid, by its middle and its height from the picture's foot, or over the last shelf of a cart with no box. */
+export function slotOf(at: CartAt): { readonly x: number; readonly y: number; readonly w: number } {
+  const box = boxUnder(at), w = 11;
+  // A thing nearer than the page's own depth is drawn to the left and lower (voxels.ts `Raster.box`): `honesty` cuts the slot 2 before the box's front.
+  return box === null ? { x: (at.from+at.to)/2, y: at.shelves.at(-1)!, w } : { x: box.x+3+w/2+(BOX_AT-2)/2, y: box.y+box.tall+12.5+(BOX_AT-2)*3/8, w };
+}
+
 /** A lamp hung from the end of the cloth, its glass's middle at (x, y). */
 function hung(put: Put, x: number, y: number, z: number, lit: boolean) {
   put(I.iron, x-7, y+9, z+1, 9, 1, 1, "steel", -3);
@@ -89,8 +105,8 @@ export function cart(w: number, h: number, at: CartAt): Raster {
     put(I.wood, to, under+1, 2, 9, 2, 2, "grain", -1);
     put(I.brass, to+9, under, 1, 2, 4, 4, "steel", -1);
   }
-  // Under a shelf too near the ground for it there is no box: half of one behind a price tag reads as nothing.
-  if (under+5-ground >= HONESTY.h-4) honesty(put, Math.round((from+to)/2)-9, ground-2, -9, Math.max(1, Math.min(6, under-ground-19)));
+  const box = boxUnder(at);
+  if (box !== null) honesty(put, box.x, box.y, BOX_AT, box.tall);
   for (const y of shelves) put(I.wood, from-1, y-board, -1, wide+2, board, 13, "grain", 0);
   // The cloth: each stripe falls from the ridge to the hem in steps, and ends in a round.
   const steps = Math.max(2, Math.round((roof-hem)/4)), n = Math.round((wide+8)/STRIPE);

@@ -397,6 +397,13 @@ export const PATCHES: { readonly [K in DelveSound]: Patch } = {
     knock(s, 0, 340, 0.035, 0.7);
     swish(s, 0.008, 0.1, 700, 1900, 0.5);
   }),
+  // A card pushed through the slot of the honesty box: its paper over the wood, and its edge on the box's floor.
+  "stall.slot": fx(240, -5, (s) => {
+    s.burst({ at: 0, dur: 0.01, type: "bandpass", freq: s.vary(1900, 0.06), q: 1.3, attack: 0.0006, peak: 0.6 });
+    swish(s, 0, 0.09, 3000, 1300, 0.7);
+    knock(s, 0.085, 250, 0.1, 0.9);
+    s.tone({ type: "triangle", freq: s.vary(380, 0.04), to: 330, at: 0.085, dur: 0.07, peak: 0.4, attack: 0.002 });
+  }),
 
   // ---- The interface
   // The hand is full: a dull refusal.

@@ -35,6 +35,7 @@ import { IN_HOLE, type LastBeat } from "./plan.ts";
 import { herBlows, lastActOf, playOf, stoppedBy, struckBy } from "./plays.ts";
 import type { DelveEvent, GlyphName, Laid, Shape } from "./shape.tsx";
 import { HERO, HERO_OUT, ZONE, foeFigure, turnIn } from "./shape.tsx";
+import { handedBeats } from "./stall-times.ts";
 import { VILLAIN, courseOf } from "./table.tsx";
 
 type At = Parameters<CueTable<Shape>["beats"]>[1];
@@ -732,6 +733,10 @@ function eventBeats(cue: EventCue, at: At): readonly Beat[] {
     }
     case "cardMoved":
       return cardBeats(e, cue, at);
+    case "cardGained":
+    case "cardRemoved":
+    case "relic":
+      return handedBeats(e, at);
     case "turnStarted":
       return [{ beat: "turn", who: HERO }];
     case "encounterStarted":

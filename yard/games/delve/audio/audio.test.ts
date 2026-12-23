@@ -169,6 +169,8 @@ describe("the cue table", () => {
       const s = beatSound(b);
       if (s !== null) played.add(s);
     }
+    // Asked for by the client's own beats, as a card given lands in the honesty box (client/stall-times.ts).
+    played.add("stall.slot");
     played.add(touchSound("over", { kind: "card", id: "3001", zone: "shop" }) ?? "ui.full");
     expect(SOUNDS.filter((s) => !played.has(s))).toEqual([]);
   });

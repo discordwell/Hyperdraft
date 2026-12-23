@@ -32,7 +32,7 @@ export const SOUNDS = [
   // The run
   "fight.start", "fight.won", "forge.raise", "keepsake.take", "keepsake.wake", "kit.take", "day.dawn", "act.deeper", "run.won", "run.lost",
   // The stall by the road (2026-12-23): what a hand does there
-  "stall.lift",
+  "stall.lift", "stall.slot",
   // The interface
   "ui.full",
 ] as const;

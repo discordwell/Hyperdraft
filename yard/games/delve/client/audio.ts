@@ -50,6 +50,8 @@ const BEDS = bedsOf(import.meta.glob<string>("../audio/built/*.{webm,m4a}", { ea
  * audio spec (gfx/input/audio.spec.ts) found no step of a fight's first action whose sound an event named.
  */
 export function eventSound(e: DelveEvent): DelveSound | null {
+  // Heard by its beat, as it lands where it goes (stall-times.ts `handedBeats`).
+  if (e.e === "cardGained" || e.e === "cardRemoved" || e.e === "relic") return null;
   if (e.e !== "row") return soundOf(e as GameEvent);
   // A card moved along the course is heard as it is set down.
   if (e.to?.startsWith("block:") === true) return "row.lay";

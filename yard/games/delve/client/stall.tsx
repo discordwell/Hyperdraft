@@ -46,7 +46,7 @@ import { placeOfAct } from "./grid.tsx";
 import { Peekable } from "./peek.tsx";
 import { useSaid } from "./phone/words.tsx";
 import { SHAKE_CSS, shake, useMoves } from "./refused.tsx";
-import { WaresComeUp, comesUp } from "./stall-moves.tsx";
+import { HandedOver, Slot, WaresComeUp, comesUp } from "./stall-moves.tsx";
 import type { DelveObs, Msg, Shape, TradePick } from "./shape.tsx";
 import { CRUSHER_ART, CRUSHER_SPENT_ART, DROP, VALUE, ZONE } from "./shape.tsx";
 import { ROWS } from "./skin/digs.ts";
@@ -57,7 +57,7 @@ import { DeckOut, GoldPrice, TAKE_OUT_WORDS, removalCosts, staysWhy } from "./ta
 import { whyMore } from "./things.tsx";
 import { TRADE, TradePair } from "./trade.tsx";
 import type { Stock } from "./views.tsx";
-import { BAR, CARD, CARD_BUTTON, KeepsakeWare, Leftover, ON_TAG, PAD, PRICE_TAG, Page, SMALL, STOCK_INK, SmallCard, SoldMark, CardForGold, WarePrice, leftOver, pageObs, SMALL_LAYOUT, goneWords, stockLine } from "./views.tsx";
+import { BAR, CARD, CARD_BUTTON, KeepsakeWare, Leftover, ON_TAG, PAD, PRICE_TAG, Page, SMALL, SmallCard, EmptyPlace, CardForGold, WarePrice, leftOver, pageObs, SMALL_LAYOUT, goneWords, stockLine } from "./views.tsx";
 
 type Props = ViewProps<Shape>;
 
@@ -449,25 +449,21 @@ export function TradeWare(props: { readonly c: OnSale<FenceView["cards"][number]
   const style: CSSProperties = { position: "relative", display: "block", width: size.w, height: size.h };
   const light = lightOf(props.picked ? "lit" : lit.as, over || props.picked);
   const clear = props.clear === true ? { "data-tip-clear": "" } : {};
-  const face = (
-    <span style={{ display: "block", opacity: c.slot.sold ? STOCK_INK.sold : 1 }}>
-      <SmallCard layout={layout} size={size}>
-        <Card face={faceFor(f.face, names)} w={layout.w} h={layout.h} zone="shop" tips kindWord={false} />
-      </SmallCard>
-    </span>
-  );
   return (
     <span className="col" style={{ alignItems: "center", gap: 4, width: size.w }} data-trade={c.slot.card.card} data-stock={c.slot.sold ? "sold" : undefined} data-lit={lit.as} onPointerEnter={() => props.ask(c.slot.sold ? null : c.slot.card.card)} onPointerLeave={() => props.ask(null)}>
       <Peekable change={c.slot.sold ? undefined : { adds: [shown.card], drops: held === null ? [] : [held.uid] }} card={shown} uid={uid} o={props.o} w={size.w} h={size.h} face={layout}>
         {c.slot.sold ? (
-          <span {...tip} {...clear} role="img" aria-label={f.said.title} style={{ ...style, ...light }}>
-            {face}
-            <SoldMark glyph="deck" />
+          <span {...tip} {...clear} role="img" aria-label={f.said.title} style={style}>
+            <EmptyPlace {...size} />
           </span>
         ) : (
           <UiButton control={TRADE.hers(c.slot.card.card)} label={f.said.title} tip={tip} selected={props.picked} onClick={props.press} attrs={{ "data-drop": target, ...clear }} style={{ ...CARD_BUTTON, ...style }}>
             <span {...comesUp(over)} style={{ display: "block" }}>
-              <span style={{ display: "block", ...light }}>{face}</span>
+              <span style={{ display: "block", ...light }}>
+                <SmallCard layout={layout} size={size}>
+                  <Card face={faceFor(f.face, names)} w={layout.w} h={layout.h} zone="shop" tips kindWord={false} />
+                </SmallCard>
+              </span>
             </span>
           </UiButton>
         )}
@@ -739,6 +735,8 @@ function DeskStall(props: Props & { readonly o: DelveObs; readonly s: Stall }) {
       <style>{SHAKE_CSS}</style>
       <WaresComeUp />
       <RoadsideStall place={placeOfAct(o.run.act)} cart={l.cart} />
+      <Slot cart={l.cart} h={props.box.size.h - BAR} />
+      <HandedOver paid={props.model.paid ?? null} o={props.o} />
       <div {...shut} style={{ position: "absolute", inset: 0 }}>
         <div data-zone="shop" {...OFFERS}>
           {s.first.map((c, i) => (

@@ -265,7 +265,8 @@ describe("the stops of the map that are no fight", () => {
     const page = pageOf(storeOf(r.state));
     const own = page.slice(page.indexOf('data-zone="own"'), page.indexOf('data-zone="keepsakes"'));
     expect(own.split('data-stock="sold"').length - 1).toBe(1);
-    expect(own.split("data-sold-mark").length - 1).toBe(1);
+    expect(own.split("data-empty").length - 1).toBe(1);
+    expect(own.split("data-card-uid=").length - 1).toBe(1);
     expect(own).toContain(html(stockLine("sold", stock[0]!.price, 0)));
     expect(own.split('data-stock="short"').length - 1).toBe(1);
     expect(own).toContain(html(stockLine("short", stock[1]!.price, 0)));
