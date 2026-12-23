@@ -10,7 +10,7 @@ import { useEffect, useRef, useState } from "react";
 import type { CardView } from "../../../packages/core/src/index.ts";
 import { useStore } from "../../../packages/shell/src/app/context.tsx";
 import type { Store } from "../../../packages/shell/src/app/store.ts";
-import type { ActionKey, DesignBox, Point, Rect } from "../../../packages/shell/src/game.ts";
+import type { ActionKey, DesignBox, Point, Rect, Size } from "../../../packages/shell/src/game.ts";
 import { levelOf } from "../../../packages/shell/src/stage/level.ts";
 import { speedFactor } from "../../../packages/shell/src/stage/timing.ts";
 import { PHONE } from "../../../packages/shell/src/theme/css.ts";
@@ -31,6 +31,8 @@ import { backSays, putBack } from "./shelf.ts";
 
 /** One kind she is asked about: `n` of them go down, and a press sends `card` home. */
 type Kind = { readonly card: CardView; readonly n: number };
+/** What of a kind says how much room it takes. */
+type Asks = { readonly card: Pick<CardView, "name" | "text">; readonly n: number };
 
 /** Who may stay home now, in the order her cards stand in everywhere (deck.tsx), which says nothing of whom the advice would send. */
 export const kindsAsked = (o: PgObs | null): readonly Kind[] =>
@@ -39,11 +41,13 @@ export const kindsAsked = (o: PgObs | null): readonly Kind[] =>
     return card === undefined ? [] : [{ card, n }];
   }).sort((a, b) => inOrder(a.card, b.card));
 
-/** At the most from one to the next, how large one is, how large its name and its words are, how wide the question stands, how high the bank is, and how large the card shown over it is. */
+/** The widest one stands, how large it is and where they stand close, how large its name and its words are and in how many lines, how wide the question stands and how large who came is in it, how high the bank and the row on it are, and how large the card shown over it is. */
 const LAY = {
-  desk: { every: 286, one: { w: 80, h: 68 }, name: 18, words: 16, ask: 132, high: 118, card: { w: 224, h: 312 } },
-  phone: { every: 170, one: { w: 40, h: 36 }, name: 15, words: 12, ask: 94, high: 80, card: { w: 132, h: 184 } },
+  desk: { every: 286, one: { w: 80, h: 68 }, close: { w: 48, h: 48 }, name: 18, words: 16, lines: 4, ask: 144, came: 46, high: 118, row: 102, card: { w: 224, h: 312 } },
+  phone: { every: 190, one: { w: 40, h: 36 }, close: { w: 32, h: 32 }, name: 15, words: 15, lines: 3, ask: 100, came: 28, high: 80, row: 70, card: { w: 132, h: 184 } },
 } as const;
+/** How wide a letter is on the average, of its size: a name's and the words'. */
+const LETTER = { name: 0.6, words: 0.5 } as const;
 /** The water between one and its words. */
 const BESIDE = 8;
 /** ms at Normal: the bank comes up once the card taken has set out, and one after another out of her cards on it; one swims off home; one goes back in; the bank sinks behind them. */
@@ -98,18 +102,37 @@ export function Figure(props: { readonly card: string; readonly w: number; reado
 const vars = (o: Readonly<Record<string, string>>): CSSProperties => o as CSSProperties;
 type Lay = (typeof LAY)[keyof typeof LAY];
 const layOf = (box: DesignBox): Lay => LAY[box.form === "phone" ? "phone" : "desk"];
-/** How high the row stands on its bank. */
-const rowHigh = (lay: Lay): number => lay.high - (lay === LAY.phone ? 8 : 16);
+/** Where one stands in the row, how wide with its words, and how large itself. */
+type Stand = { readonly x: number; readonly w: number; readonly one: Size };
 
-function One(props: { readonly kind: Kind; readonly i: number; readonly lay: Lay; readonly every: number; readonly style: CSSProperties; readonly phone: boolean; readonly points: (at: CardView | null) => void }) {
-  const { kind, i, lay, every, phone, points } = props;
+/**
+ * How they stand in `room`: each as wide as its words ask in as few lines as all of them fit in, and what is left over
+ * shared out. The words are never smaller for it nor cut: they stand in more lines, and where those are too many the animal
+ * is smaller.
+ */
+export function standsIn(kinds: readonly Asks[], room: number, lay: Lay): readonly Stand[] {
+  const tries = [lay.one, lay.close].flatMap((one) => Array.from({ length: lay.lines }, (_, i) => ({ one, lines: i + 1 })));
+  const needs = ({ one, lines }: (typeof tries)[number]): readonly number[] =>
+    kinds.map(({ card, n }) => one.w + 2 * BESIDE + Math.ceil(Math.max(DECK_WORDS.kind(card.name, n).length * lay.name * LETTER.name, (card.text.length / lines + (lines > 1 ? 3 : 0)) * lay.words * LETTER.words)));
+  const sum = (all: readonly number[]): number => all.reduce((a, b) => a + b, 0);
+  const how = tries.find((t) => sum(needs(t)) <= room) ?? tries.at(-1)!;
+  const need = needs(how), more = (room - sum(need)) / Math.max(1, kinds.length);
+  let x = 0;
+  return need.map((wants) => {
+    const w = Math.floor(more < 0 ? wants + more : Math.max(wants, Math.min(lay.every, wants + more)));
+    x += w;
+    return { x: x - w, w, one: how.one };
+  });
+}
+
+function One(props: { readonly kind: Kind; readonly stand: Stand; readonly lay: Lay; readonly high: number; readonly style: CSSProperties; readonly phone: boolean; readonly points: (at: CardView | null) => void }) {
+  const { kind, stand, lay, high, phone, points } = props;
   const { card, n } = kind;
-  // Where they stand close, the words have the room and not the animal.
-  const w = every < 230 ? Math.min(48, lay.one.w) : lay.one.w, h = Math.min(w, lay.one.h);
+  const { w, h } = stand.one;
   const tip = useCardTip(card);
   return (
-    <span data-one={card.uid} style={{ left: i * every, width: every, ...props.style }} onPointerEnter={(e) => e.pointerType !== "touch" && points(card)} onPointerLeave={() => points(null)} onFocus={() => points(card)} onBlur={() => points(null)}>
-      <ActionButton actionKey={moveKey(card.uid, "home")} tip={tip} label={DECK_WORDS.leave(card.name)} control="stays" style={{ height: rowHigh(lay), touchAction: phone ? "manipulation" : undefined }}>
+    <span data-one={card.uid} style={{ left: stand.x, width: stand.w, ...props.style }} onPointerEnter={(e) => e.pointerType !== "touch" && points(card)} onPointerLeave={() => points(null)} onFocus={() => points(card)} onBlur={() => points(null)}>
+      <ActionButton actionKey={moveKey(card.uid, "home")} tip={tip} label={DECK_WORDS.leave(card.name)} control="stays" style={{ height: high, touchAction: phone ? "manipulation" : undefined }}>
         <span data-comes="" style={{ display: "grid", gridTemplateColumns: `${w}px minmax(0, 1fr)`, columnGap: BESIDE, alignItems: "center", height: "100%", paddingRight: BESIDE, boxSizing: "border-box", textAlign: "left" }}>
           <span data-moves="">
             <span data-hangs="" style={{ display: "block", width: w, height: h }}>
@@ -126,21 +149,22 @@ function One(props: { readonly kind: Kind; readonly i: number; readonly lay: Lay
   );
 }
 
-/** The one who came, and what is asked for her or him; a press puts the card back where it was taken, by the step `took`. */
-function Came(props: { readonly card: CardView; readonly lay: Lay; readonly took: ActionKey | undefined; readonly style: CSSProperties }) {
-  const { card, lay, took, style } = props;
+/** The one who came, by name, and what is asked for her or him; a press puts the card back where it was taken, by the step `took`. */
+function Came(props: { readonly card: CardView; readonly lay: Lay; readonly high: number; readonly took: ActionKey | undefined; readonly style: CSSProperties }) {
+  const { card, lay, high, took, style } = props;
   const store = useStore() as unknown as Store<Shape>;
   const back = backSays(card.name);
   const tip = useTip({ title: back, line: "" });
   const face = (
     <>
-      <span data-moves=""><Figure card={card.card} w={lay.ask - 24} h={lay.one.h} /></span>
-      {DECK_WORDS.insteadOf}
+      <span data-moves=""><Figure card={card.card} w={lay.ask - 24} h={lay.came} /></span>
+      <span style={{ fontWeight: 700 }}>{card.name}</span>
+      <span>{DECK_WORDS.insteadOf}</span>
     </>
   );
-  const lies: CSSProperties = { display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 2, height: "100%" };
+  const lies: CSSProperties = { display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", textAlign: "center", height: "100%" };
   return (
-    <span className="stays-word" style={{ position: "absolute", height: rowHigh(lay), width: lay.ask, fontSize: lay.name + 2, ...style }}>
+    <span className="stays-word" style={{ position: "absolute", height: high, width: lay.ask, fontSize: lay.name, ...style }}>
       {took === undefined ? <span aria-hidden="true" style={lies}>{face}</span> : <UiButton control={`shelf:${card.card}`} label={back} tip={tip} onClick={() => putBack(store, took)} style={{ ...lies, font: "inherit", pointerEvents: "auto" }}>{face}</UiButton>}
     </span>
   );
@@ -171,38 +195,39 @@ function useLeaves(asked: readonly Kind[], sent: readonly number[], ms: number):
   return leaves;
 }
 
-/** Where the bank lies in the page and whether it comes in over its left edge, where the question and the first of the row stand on it, from one to the next, and where her cards are, all in the page's px. */
-export type Place = { readonly bank: Rect; readonly open: boolean; readonly ask: Point; readonly row: Point; readonly every: number; readonly cards: Point };
+/** Where the bank lies in the page and whether it comes in over its left edge, where the question and the row stand on it, how each stands in the row, and where her cards are, all in the page's px. */
+export type Place = { readonly bank: Rect; readonly open: boolean; readonly ask: Point; readonly row: Rect; readonly stands: readonly Stand[]; readonly cards: Point };
 
 /**
  * At the page's foot. On the map from its left edge, where her cards are, and on a phone all the way across, where the map
- * ends above it (`footTaken`). `n`: how many stand on it. At a stop beside her plate, and on a phone right of Maren and round LEAVE, which stays free.
+ * ends above it (`footTaken`). At a stop beside her plate, and on a phone right of Maren and round LEAVE, which stays free.
  */
-export function placeOfRow(box: DesignBox, view: string, n: number): Place {
+export function placeOfRow(box: DesignBox, view: string, kinds: readonly Asks[]): Place {
   const { w, h } = box.size;
   const lay = layOf(box);
   const map = view === "board";
-  if (box.form === "phone") {
-    const high = lay.high + (map ? 0 : PHONE.tap - 1);
-    const x = map ? PHONE.edge + 8 : 176;
-    const every = Math.min(lay.every, Math.floor((w - PHONE.edge - x - lay.ask) / Math.max(4, n)));
-    const y = h - high + (map ? 7 : 4);
-    return { bank: map ? { x: 0, y: h - high, w: w + 80, h: high } : { x: x - 68, y: h - high, w: w - x + 148, h: high }, open: map, ask: { x, y }, row: { x: x + lay.ask, y }, every, cards: { x: w * 0.68, y: 24 } };
+  const phone = box.form === "phone";
+  // A phone's row is a little lower at a stop, so that what a thing costs stands over it.
+  const row = phone && !map ? lay.row - 2 : lay.row;
+  const x = phone ? (map ? PHONE.edge + 8 : 140) : byHerCards(view).left + (map ? 14 : 34);
+  // On a desk left of the boss, and at a stop of LEAVE; a low window's last row and its last button end just over it.
+  const stands = standsIn(kinds, (phone ? w - PHONE.edge : map ? w * 0.72 : w - 190) - x - lay.ask, lay);
+  const wide = stands.reduce((n, s) => n + s.w, 0);
+  const at = (y: number, bank: Rect, cards: Point): Place => ({ bank, open: map, ask: { x, y }, row: { x: x + lay.ask, y, w: wide, h: row }, stands, cards });
+  if (phone) {
+    const high = map ? lay.high : row + 3 + PHONE.tap;
+    return at(h - high + (map ? 7 : 3), map ? { x: 0, y: h - high, w: w + 80, h: high } : { x: x - 68, y: h - high, w: w - x + 148, h: high }, { x: w * 0.68, y: 24 });
   }
-  const x = byHerCards(view).left + (map ? 14 : 34);
-  // Left of the boss, and at a stop of LEAVE; a low window's last row and its last button end just over it.
-  const every = Math.min(lay.every, Math.floor(((map ? w * 0.72 : w - 190) - x - lay.ask) / Math.max(4, n)));
-  const high = h < 860 ? lay.high - 8 : lay.high;
+  const high = h < 860 ? lay.row + 4 : lay.high;
   const from = map ? 0 : x - 60;
-  const y = h - high + 14 - (lay.high - high);
-  return { bank: { x: from, y: h - high, w: x + lay.ask + n * every + 72 - from, h: high }, open: map, ask: { x, y }, row: { x: x + lay.ask, y }, every, cards: { x: LINE_W / 2, y: h - 34 } };
+  return at(h - lay.high + 14, { x: from, y: h - high, w: x + lay.ask + wide + 72 - from, h: high }, { x: LINE_W / 2, y: h - 34 });
 }
 
 /** How much of the page's foot the bank takes, hers or the note's (deck.tsx): on a phone the map ends above it. */
 export function footTaken(m: Model, box: DesignBox): number {
   const o = pageObs(m);
   if (o === null || o.screen.view === "encounter") return 0;
-  if (kindsAsked(o).length > 0) return placeOfRow(box, o.screen.view, kindsAsked(o).length).bank.h;
+  if (kindsAsked(o).length > 0) return placeOfRow(box, o.screen.view, kindsAsked(o)).bank.h;
   return wentOf(m) === null ? 0 : NOTE_HIGH[box.form === "phone" ? "phone" : "desk"];
 }
 
@@ -213,23 +238,23 @@ export function Stays(props: { readonly m: Model; readonly box: DesignBox }) {
   const { speed, motion } = m.shell.settings;
   const factor = levelOf(motion) === "off" ? 0 : speedFactor[speed];
   const asked = kindsAsked(o);
-  // The most that stood on the bank since it came up: it does not shrink under them.
-  const most = useRef(0);
+  // Who stood on the bank as it came up: it does not shrink under them, and none moves as another goes home.
+  const stood = useRef<readonly Kind[]>([]), up = useRef(false);
   const [pointed, points] = useState<CardView | null>(null);
   const leaves = useLeaves(asked, o?.deck?.sent ?? [], (MOVES.off + 60) * factor);
-  if (o === null || o.screen.view === "encounter" || (asked.length === 0 && leaves.all.length === 0)) {
-    most.current = 0;
-    return null;
-  }
+  const placeOf = (card: string): number => stood.current.findIndex((k) => k.card.card === card);
+  if (asked.length > 0 && (!up.current || asked.some((k) => placeOf(k.card.card) < 0))) stood.current = asked;
+  up.current = asked.length > 0;
+  if (o === null || o.screen.view === "encounter" || (asked.length === 0 && leaves.all.length === 0)) return null;
   const lay = layOf(box);
   const came = o.run.deck.find((c) => c.uid === o.deck?.came[0]);
-  most.current = Math.max(most.current, asked.length);
-  const at = placeOfRow(box, o.screen.view, most.current);
-  const { bank, row, every } = at;
+  const at = placeOfRow(box, o.screen.view, stood.current);
+  const { bank, row, stands } = at;
   const times = (late: number, ms: number): Readonly<Record<string, string>> => ({ "--late": `${Math.round(late * factor)}ms`, "--ms": `${Math.round(ms * factor)}ms` });
-  /** The way from the `i`th's place to her cards, where it comes from and goes back to. */
-  const way = (i: number, late: number, ms: number): CSSProperties =>
-    vars({ "--dx": `${Math.round(at.cards.x - row.x - (i + 0.5) * every)}px`, "--dy": `${Math.round(at.cards.y - row.y - lay.one.h / 2)}px`, "--beat": `${-610 * i}ms`, ...times(late, ms) });
+  const standOf = (card: string): Stand => stands[placeOf(card)] ?? { x: 0, w: lay.every, one: lay.one };
+  /** The way from a place in the row to her cards, where the `i`th comes from and goes back to. */
+  const way = (i: number, { x, w }: { readonly x: number; readonly w: number }, late: number, ms: number): CSSProperties =>
+    vars({ "--dx": `${Math.round(at.cards.x - row.x - x - w / 2)}px`, "--dy": `${Math.round(at.cards.y - row.y - lay.one.h / 2)}px`, "--beat": `${-610 * i}ms`, ...times(late, ms) });
   const over = asked.length === 0;
   return (
     <div data-region="stays" data-stays={factor === 0 ? "still" : "alive"} role="group" aria-label={came === undefined ? "" : `${came.name} ${DECK_WORDS.insteadOf}`} style={{ position: "absolute", left: bank.x, top: bank.y, width: bank.w, height: bank.h, zIndex: 4, pointerEvents: "none" }}>
@@ -238,18 +263,18 @@ export function Stays(props: { readonly m: Model; readonly box: DesignBox }) {
         <Bank o={o} w={bank.w} h={bank.h} open={at.open} />
       </span>
       {!over && came !== undefined && (
-        <Came card={came} lay={lay} took={o.undoable.findLast((k) => k === `takeCard:${came.card}` || k === `buyCard:${came.card}`)} style={{ left: at.ask.x - bank.x, top: at.ask.y - bank.y, ...way(0, MOVES.first, MOVES.comes) }} />
+        <Came card={came} lay={lay} high={row.h} took={o.undoable.findLast((k) => k === `takeCard:${came.card}` || k === `buyCard:${came.card}`)} style={{ left: at.ask.x - bank.x, top: at.ask.y - bank.y, ...way(0, { x: -lay.ask, w: lay.ask }, MOVES.first, MOVES.comes) }} />
       )}
       {pointed !== null && box.form !== "phone" && asked.some((k) => k.card.uid === pointed.uid) && (
         <span style={{ position: "absolute", left: at.ask.x - bank.x, bottom: bank.h + 10 }}>
           <Card face={faceOf(pointed, pointed.uid)} w={lay.card.w} h={lay.card.h} zone="stays" tips={false} kindWord={false} />
         </span>
       )}
-      <div style={{ position: "absolute", left: row.x - bank.x, top: row.y - bank.y, width: most.current * every, height: rowHigh(lay), pointerEvents: over ? "none" : "auto" }}>
-        {asked.map((kind, i) => <One key={kind.card.card} kind={kind} i={i} lay={lay} every={every} phone={phone} points={points} style={way(i, MOVES.first + i * MOVES.each, MOVES.comes)} />)}
+      <div style={{ position: "absolute", left: row.x - bank.x, top: row.y - bank.y, width: row.w, height: row.h, pointerEvents: over ? "none" : "auto" }}>
+        {asked.map((kind, i) => <One key={kind.card.card} kind={kind} stand={standOf(kind.card.card)} lay={lay} high={row.h} phone={phone} points={points} style={way(i, standOf(kind.card.card), MOVES.first + i * MOVES.each, MOVES.comes)} />)}
         {leaves.all.map((x) => (
-          <span key={`${leaves.n}:${x.i}`} data-one="" aria-hidden="true" style={{ left: x.i * every + (every - lay.one.w) / 2, zIndex: 1, pointerEvents: "none", ...way(x.i, x.to === "home" ? 0 : 40 * x.i, x.to === "home" ? MOVES.off : MOVES.back) }}>
-            <span data-goes={x.to} style={{ display: "block" }}><Figure card={x.card} w={lay.one.w} h={lay.one.h} /></span>
+          <span key={`${leaves.n}:${x.i}`} data-one="" aria-hidden="true" style={{ left: standOf(x.card).x, zIndex: 1, pointerEvents: "none", ...way(x.i, standOf(x.card), x.to === "home" ? 0 : 40 * x.i, x.to === "home" ? MOVES.off : MOVES.back) }}>
+            <span data-goes={x.to} style={{ display: "block" }}><Figure card={x.card} {...standOf(x.card).one} /></span>
           </span>
         ))}
       </div>
