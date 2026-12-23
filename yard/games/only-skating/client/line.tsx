@@ -469,15 +469,18 @@ export function useKnock(cards: number): { readonly current: HTMLDivElement | nu
 /** A stale trick is worn: the ink rubbed thin, more so the staler it is, with its edge broken. */
 const wornLook = (share: number): CSSProperties => ({ opacity: 0.35 + 0.5 * share, borderStyle: "dashed", backgroundImage: "repeating-linear-gradient(115deg, transparent 0 5px, var(--ink) 5px 6px)" });
 
+/** The same card lies in her hand again, and she looks at it there: this is where it was used. */
+const SAME_CARD: CSSProperties = { opacity: 1, outline: "3px solid var(--hot)", outlineOffset: 1, boxShadow: "0 0 14px 2px var(--hot)" };
+
 /** One card in the line: its kind's symbol and its points, its name behind the hover. */
-function CardChip(props: { readonly card: LineChip; readonly w: number }) {
+function CardChip(props: { readonly card: LineChip; readonly w: number; /** The very card she looks at in her hand. */ readonly same: boolean }) {
   const t = props.card;
   const adds = `+${figure(t.points)}`;
   const glyph = props.w >= 40 ? 18 : 14;
   const what = t.plain ? "A plain card: its points add after the multiplier." : `A ${t.kind === null ? "trick" : `${KIND_NAME[t.kind].one} trick`}: its points are multiplied when you land.`;
   const tip = useTip({ title: t.name, line: `${t.stale === undefined ? "" : `${staleLine(t.stale)} `}${what} It adds ${t.points} to the line.${t.says === undefined ? "" : ` ${t.says}`}${t.framed === undefined ? "" : ` ${t.framed} has it in a frame: it counts only if you land there.`}` });
   return (
-    <span {...tip} role="img" aria-label={`${t.name}: adds ${t.points} to the line`} className="display" style={{ ...CHIP, gap: 2, width: props.w, minWidth: 0, overflow: "hidden", border: t.framed === undefined ? "var(--stroke-hair) solid var(--chip-frame)" : FRAMED_EDGE, ...(t.stale === undefined ? {} : wornLook(t.stale)) }} {...(t.stale === undefined ? {} : { "data-worn": String(t.stale) })}>
+    <span {...tip} role="img" aria-label={`${t.name}: adds ${t.points} to the line`} className="display" style={{ ...CHIP, gap: 2, width: props.w, minWidth: 0, overflow: "hidden", border: t.framed === undefined ? "var(--stroke-hair) solid var(--chip-frame)" : FRAMED_EDGE, ...(t.stale === undefined ? {} : wornLook(t.stale)), ...(props.same ? SAME_CARD : {}) }} {...(t.stale === undefined ? {} : { "data-worn": String(t.stale) })} {...(props.same ? { "data-same": "" } : {})}>
       <Glyph name={t.plain ? "plain" : kindGlyph(t.kind)} size={glyph} />
       {props.w >= glyph + 4 + adds.length * CHIP_FIGURE && <span>{adds}</span>}
     </span>
@@ -622,7 +625,7 @@ function Counter(props: { readonly words: string; readonly what: readonly GlyphN
  * else springs back. With nothing open to land it on, it is not lifted. `held` says it is being dragged, so the page rings
  * every foe it can land on (LN503). `feat`: the term of the feat the counter counts toward (`featTerm`), or none.
  */
-export function Line(props: { readonly line: LineView; readonly cards: readonly LineChip[]; readonly turn: LineTurn | null; readonly rect: Rect; readonly dealt: boolean; readonly land: (key: ActionKey) => void; readonly blocked: () => boolean; readonly feat?: string | null; /** What it would be with the card looked at, and the place that card would take. */ readonly then?: Numbers["line"] | null; readonly gets?: Gets | null }) {
+export function Line(props: { readonly line: LineView; readonly cards: readonly LineChip[]; readonly turn: LineTurn | null; readonly rect: Rect; readonly dealt: boolean; readonly land: (key: ActionKey) => void; readonly blocked: () => boolean; readonly feat?: string | null; /** What it would be with the card looked at, and the place that card would take. */ readonly then?: Numbers["line"] | null; readonly gets?: Gets | null; /** The card of her hand she looks at, by its uid: where it lies in the line already, its chip lights. */ readonly same?: number | null }) {
   const v = props.line;
   const then = props.then ?? null;
   const ends = landings(props.turn);
@@ -678,7 +681,7 @@ export function Line(props: { readonly line: LineView; readonly cards: readonly 
         <Spot line={v} />
         <span data-line-tricks="" style={{ flex: "1 1 auto", minWidth: 0, display: "flex", alignItems: "center", gap: CHIP_GAP }}>
           {chips.map((t, i) => (
-            <CardChip key={`${t.uid}:${chips.slice(0, i).filter((x) => x.uid === t.uid).length}`} card={t} w={shown.w} />
+            <CardChip key={`${t.uid}:${chips.slice(0, i).filter((x) => x.uid === t.uid).length}`} card={t} w={shown.w} same={t.uid === props.same} />
           ))}
           {piled.length > 0 && <MoreChip cards={piled} />}
           {gets !== null && !props.cards.some((c) => c.uid === gets.uid) && <Place key="next" gets={gets} w={shown.w} />}

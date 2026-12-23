@@ -461,7 +461,7 @@ export function lineObserve(es: EncSim, s: LineState): Json {
     marks: { grabbedBy: s.grabbedBy, roped: s.roped, ...(s.ropedOff === undefined ? {} : { ropedOff: s.ropedOff }), whistled: s.whistled, sand: s.sand, marked: s.marked, heckled: s.heckled, lifted: [...s.lifted] },
     tearGrip: lineTuning(es.game).tearLoose.grip,
     stale: open ? staleKind(es, s) : null,
-    worn: open ? wornNow(es, s) : {},
+    ...(open ? wornNow(es, s) : { worn: {}, wornBefore: [] }),
     management: managementNow(es, s),
     ...nextIn(es, s),
     tricksThisTurn: s.tricksThisTurn,

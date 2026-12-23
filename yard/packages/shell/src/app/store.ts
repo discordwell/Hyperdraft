@@ -919,7 +919,7 @@ export class Store<G extends GameShape> {
     this.undoLocals = this.undoLocals.slice(0, s.undoDepth());
     // What was held as the step was taken (the card it played) is not in the player's hand again. Regression (a player's
     // look, 2026-12-22): a card played by a click and taken back stood picked up, and the next click played it again.
-    if (before !== undefined) this.local = this.withDevice(this.game.slice.cancel?.(before) ?? before);
+    if (before !== undefined) this.local = this.withDevice(this.game.slice.cancel?.(before, this.local) ?? before);
     this.replayer.reset(s.view());
     this.show(s.obs());
     this.status = null;
