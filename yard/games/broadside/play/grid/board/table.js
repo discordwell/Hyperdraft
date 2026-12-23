@@ -185,7 +185,7 @@ export function mountTable(root, toy, words = {}, given = {}) {
   /** One press shows the end of whatever is happening. */
   /** The same for an order within the turn, which holds nobody up. */
   function hurry() { if (busy || !plays) return; film++; last = Promise.resolve(); sc.stands(); finish(false) }
-  function skip() { if (sc.flying) { sc.lands(); return true } if (closing) { closing(); return true } if (!busy) return false; film++; last = Promise.resolve(); tags.querySelectorAll('.fly').forEach((e) => e.remove()); sc.stands(); if (mind) { sc.settle(bodies(V)); void mind.then(() => { if (busy) finish(true) }) } else finish(true); return true } // his answer is waited for, however often one presses
+  function skip() { if (sc.flying) { sc.voice.cut(); sc.lands(); return true } if (closing) { closing(); return true } if (!busy) return false; film++; last = Promise.resolve(); tags.querySelectorAll('.fly').forEach((e) => e.remove()); sc.stands(); if (mind) { sc.settle(bodies(V)); void mind.then(() => { if (busy) finish(true) }) } else finish(true); return true } // his answer is waited for, however often one presses
   function undo() {
     if (!past.length || road && !road.undoes()) return
     sc.sound('taken'); const p = past.pop(); S = p.S; if (!guide) tape.pop(); row = p.row; if (!busy) film++; last = busy ? last : Promise.resolve(); lifted = null; refresh(); if (!busy) sc.settle(bodies(V), p.ship ? 0.35 : 0); draw()
@@ -676,8 +676,10 @@ export function mountTable(root, toy, words = {}, given = {}) {
     for (const great of ['me', rules.see(state).him.great]) { sc.shapes(great); await step() }
     begin(state); sc.hear(false); sc.lend((stage) => title(stage, { shows: () => { shows(); void sc.cards.ready().finally(() => { pictured = true; setTimeout(sc.ready, 500) }) } }))
   }
-  /** From what stands here into what is set next, with the same ship. What she is seen from goes round her to where that has it; what else stood here goes out over the first pictures of it, and the page comes when the eye has come. Any press is the end of it. */
-  api.passes = () => {
+  /** heard: she goes there under her engines. Not when she is lost.
+   *  From what stands here into what is set next, with the same ship. What she is seen from goes round her to where that has it; what else stood here goes out over the first pictures of it, and the page comes when the eye has come. Any press is the end of it. */
+  api.passes = (heard = true) => {
+    if (heard) sc.voice.sails(1.7, 'first')
     root.classList.add('flies'); const last = sc.flies(1.7, () => last.classList.add('leaves'), () => { root.classList.remove('flies'); for (const e of root.children) if (e.tagName !== 'CANVAS') e.animate([{ opacity: 0 }, {}], 350) })
     last.className = 'tb-last'; last.addEventListener('animationend', () => last.remove()); canvas.after(last)
   }
@@ -686,7 +688,7 @@ export function mountTable(root, toy, words = {}, given = {}) {
   /** The last page of a run stands where the first one stood. after: 'won' or 'lost'. */
   let stood = null
   api.ends = (html, after) => {
-    if (!stood || stood.gone) { if (!sc.flying) api.passes(); root.classList.add('last'); stood = sc.lend((stage) => title(stage, { after, leaves: () => root.classList.remove('last') }), { dead: after === 'lost' }) }
+    if (!stood || stood.gone) { if (!sc.flying) api.passes(after !== 'lost'); root.classList.add('last'); stood = sc.lend((stage) => title(stage, { after, leaves: () => root.classList.remove('last') }), { dead: after === 'lost' }) }
     open(html, 'ends')
   }
   if (!options.front) { begin(options.state); if (rules.ROAD && !options.state) { road = makeRoad(api, rules, words); road.open() } if (rules.over(S) && !road?.on && panel.hidden) result() } requestAnimationFrame(tick)
