@@ -7,7 +7,7 @@ import { G } from './game.mjs'
 
 const { D } = C
 /** Where a great ship lies after this turn: the same thing, further on. It turns about its middle. */
-const next = (a) => { const by = a.helm?.in === 1 ? a.helm.by : 0, go = by ? 0 : a.dash || a.speed, [dx, dy] = D[a.face]; return { ...a, x: a.x + dx * go, y: a.y + dy * go, face: (a.face + by + 4) % 4, dash: 0, helm: a.helm && a.helm.in > 1 ? { ...a.helm, in: a.helm.in - 1 } : null } }
+const next = (a) => { const by = a.helm?.in === 1 ? a.helm.by : 0, go = by ? 0 : C.pace(a), [dx, dy] = D[a.face]; return { ...a, x: a.x + dx * go, y: a.y + dy * go, face: (a.face + by + 4) % 4, dash: 0, still: a.still ? a.still - 1 : 0, helm: a.helm && a.helm.in > 1 ? { ...a.helm, in: a.helm.in - 1 } : null } }
 /** The armor that something flying one way meets, by that way against her face: from behind, on a side, on the bow, on a side. */
 const { stern, port, bow, starboard } = C.RULES.armor, armor = [stern, port, bow, starboard]
 /** The parts of a great ship a small one can lie beside: its bays, its bow, its stern. */

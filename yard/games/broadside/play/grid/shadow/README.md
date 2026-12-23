@@ -87,7 +87,7 @@ Blocks of ice and rock on some cells, for a fight (`rubble: [[ahead of her, to h
 
 - `turned(state)`: the same state from his chair. He is `me` in it, she is `him`, his ships are `ships` with `mine: true`. Turned twice it is the same state again. `legal`, `step`, `see`, `worth`, `losses`, `over` work in it as they do for her.
 - `veiled(state)`: what the one in the chair may know, for whoever looks ahead: the hand of the other is empty (`him.cards` still says how many), their draw pile holds hand and pile together in an order that says nothing, and a sealed swing is gone. `captain` gets `veiled(turned(state))`. A player in her chair gets `veiled(state)`.
-- `over(state)`: `null`, `'won'`, `'lost'`, and new: **`'away'`**, he has got away after his twelfth turn, or the two are more than 26 spaces apart: nothing lost, nothing to take. A captain who `stays` does not get away: more than 32 spaces off he is drawn along with her. Both gone in the same turn is `'lost'`.
+- `over(state)`: `null`, `'won'`, `'lost'`, and new: **`'away'`**, he has got away after his twelfth turn, or the two are more than 26 spaces apart: nothing lost, nothing to take. A captain who `stays` does not get away: more than 28 spaces off he is drawn along with her. Both gone in the same turn is `'lost'`.
 
 ### Whose turn it is to say something
 
