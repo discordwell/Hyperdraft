@@ -44,6 +44,14 @@ export const HOURS: Readonly<Record<string, Hour>> = {
   // A row of small brass lamps, each on a picture; and on the evening of the sale.
   'picture-lights': { sky: [.5, .6, .5], far: .4, rim: [1, .78, .42], haze: { her: [.42, .36, .24], them: [.13, .27, .27] }, falls: 'nothing' },
   'sale-lights': { sky: [.5, .4, .4], far: .4, rim: [1, .66, .4], haze: { her: [.42, .28, .22], them: [.3, .17, .22] }, falls: 'nothing' },
+  // A roof window nobody has washed, on a day with no weather.
+  'grey-skylight': { sky: [.7, .8, .7], far: .4, rim: [.72, .82, .86], haze: { her: [.34, .39, .42], them: [.2, .24, .27] }, falls: 'nothing' },
+  // Tubes that hum, and make everybody look as they will.
+  'strip-light': { sky: [.55, .95, .62], far: .5, rim: [.76, 1, .8], haze: { her: [.3, .42, .36], them: [.2, .31, .28] }, falls: 'nothing' },
+  // A cold lamp behind the thing, and nothing on this side of it.
+  'cold-behind': { sky: [.42, 1.02, 1.02], far: .55, rim: [.55, .86, 1], haze: { her: [.22, .42, .52], them: [.15, .3, .4] }, falls: 'nothing' },
+  // One bulb on a wire.
+  'bare-bulb': { sky: [.4, .4, .4], far: .4, rim: [1, .78, .4], haze: { her: [.44, .36, .2], them: [.3, .25, .17] }, falls: 'nothing' },
 };
 /** An hour nobody has named: the act's own light. */
 export const PLAIN: Hour = { sky: [1, 1, 1], far: 1, haze: { her: [.27, .42, .62], them: [.32, .4, .64] }, falls: 'ash' };

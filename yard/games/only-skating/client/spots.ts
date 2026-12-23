@@ -159,15 +159,15 @@ export const SPOTS = {
   // A lot number on it, half in its crate.
   "frame-sold": { in: "deep-end", set: "frame", fights: ["a3-bids"], rides: "the bottom of the frame", hour: "sale-lights", hero: { x: 0.165, y: 0.596 }, floor: 0.734, perches: [{ x: 0.85, y: 0.664 }], lit: [0.592, 0.867], sign: { x: 0.33, y: 0.3 }, moves: ["paddle"] },
   // A wall of letters never delivered.
-  post: { in: "deep-end", fights: ["a3-blind"], rides: "the sorting bench", hour: "grey-skylight", ...LEVELS["deep-end"], sign: SIGN, moves: ["letter"] },
+  post: { in: "deep-end", fights: ["a3-blind"], rides: "the sorting bench", hour: "grey-skylight", hero: { x: 0.165, y: 0.594 }, floor: 0.734, perches: [{ x: 0.85, y: 0.664 }], sign: { x: 0.42, y: 0.265 }, moves: ["letter"] },
   // A ticket machine and its number, seven figures long.
-  queue: { in: "deep-end", fights: ["a3-next"], rides: "the brass bar of the queue, wound down into a bowl", hour: "strip-light", ...LEVELS["deep-end"], sign: SIGN, moves: ["number"] },
+  queue: { in: "deep-end", fights: ["a3-next"], rides: "the brass bar of the queue, wound down into a bowl", hour: "strip-light", hero: { x: 0.165, y: 0.582 }, floor: 0.732, perches: [{ x: 0.85, y: 0.662 }], lit: [0.592, 0.867], sign: { x: 0.402, y: 0.13 }, moves: ["number"] },
   // A thing under a cloth, and nobody has lifted it.
   buffet: { in: "deep-end", fights: ["a3-private"], rides: "the long table, between the glasses", hour: "chandelier", ...LEVELS["deep-end"], sign: SIGN, moves: [] },
   // A stone hand as big as a bus that has let go of a sword.
-  sword: { in: "deep-end", fights: ["a3-oath"], rides: "the sword, flat", hour: "cold-behind", ...LEVELS["deep-end"], sign: SIGN, moves: [] },
+  sword: { in: "deep-end", fights: ["a3-oath"], rides: "the sword, flat", hour: "cold-behind", hero: { x: 0.165, y: 0.596 }, floor: 0.734, perches: [{ x: 0.74, y: 0.664 }], sign: { x: 0.424, y: 0.4 }, moves: [] },
   // A room with everything taken, pale shapes where it hung.
-  empty: { in: "deep-end", fights: ["a3-early"], rides: "the last radiator", hour: "bare-bulb", ...LEVELS["deep-end"], sign: SIGN, moves: ["shapes"] },
+  empty: { in: "deep-end", fights: ["a3-early"], rides: "the last radiator", hour: "bare-bulb", hero: { x: 0.165, y: 0.592 }, floor: 0.732, perches: [{ x: 0.85, y: 0.66 }], sign: { x: 0.414, y: 0.32 }, moves: ["shapes"] },
   // Twelve steps under glass, and a rail everybody has seen a picture of.
   "old-stairs": { in: "deep-end", fights: ["a3-famous"], rides: "the low wall down the side of them", hour: "flashbulb", ...LEVELS["deep-end"], sign: SIGN, moves: ["wall"] },
   // The Deep End itself, the sand carts tipping into it.
