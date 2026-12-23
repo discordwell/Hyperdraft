@@ -406,7 +406,7 @@ const CARDS: Readonly<Record<string, Rows>> = {
   "bone-worm": {
     // As your turn starts, it eats your dearest spent card and grows by its cost. (A Lancetfish costs 4.)
     plain: [[{ floor: ["bone-worm"], spent: ["nip", "handsaw-fish"] }, (w) => w.end(), { floor: ["bone-worm 5/6"], spent: ["nip"] }]],
-    // Each turn it eats your dearest spent card and grows by its cost. As it sinks, all of them go to your hand.
+    // As your turn starts, it eats your dearest spent card and grows by its cost. As it sinks, all of them go to your hand.
     practised: [[{ floor: ["bone-worm+"], spent: ["nip", "handsaw-fish"], hand: ["let-go"], deck: ["scraps", "krill"] }, (w) => w.end().cast("let-go", { name: ["bone-worm"] }), { dealt: 5, hand: ["handsaw-fish", "krill", "scraps"] }]],
   },
   coelacanth: {

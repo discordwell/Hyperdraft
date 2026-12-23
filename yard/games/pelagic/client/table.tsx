@@ -31,7 +31,7 @@ export { TERM, isBoss, isHunter, statusLine, termShort, weightOf };
 
 /** The parts' sizes by form, in design px. `end` is END TURN's shell (L61). */
 const SIZES = {
-  desk: { band: 200, left: 72, right: 352, card: { w: 140, h: 170 }, gap: 10, least: 5, end: { w: 132, h: 120 }, undo: { w: 126, h: 46 }, math: { w: 84, h: 34 } },
+  desk: { band: 200, left: 72, right: 352, card: { w: 140, h: 170 }, gap: 10, least: 5, end: { w: 132, h: 120 }, undo: { w: 132, h: 46 }, math: { w: 84, h: 34 } },
   phone: { band: 60, left: 104, right: 252, card: { w: 104, h: 56 }, gap: 4, least: 3, end: { w: 104, h: 50 }, undo: { w: 72, h: 50 }, math: { w: 0, h: 0 } },
 } as const;
 
@@ -57,8 +57,8 @@ export function sizesOf(box: DesignBox) {
   const more = Math.min(1, Math.max(0, (box.size.h - TALL.from) / (TALL.to - TALL.from)));
   const narrow = 1 - Math.min(1, Math.max(0, (box.size.w - 1024) / 256));
   const grown = (least: number, by: number): number => Math.round(least + by * more);
-  const { band, card, right, ...rest } = SIZES.desk;
-  return { ...rest, band: grown(band, 64), right: Math.round(right - 50 * Math.max(more, narrow)), card: { w: grown(card.w, 48), h: grown(card.h, 64) } };
+  const { band, card, right, undo, ...rest } = SIZES.desk;
+  return { ...rest, band: grown(band, 64), right: Math.round(right - 50 * Math.max(more, narrow)), card: { w: grown(card.w, 48), h: grown(card.h, 64) }, undo: { w: undo.w, h: grown(undo.h, 10) } };
 }
 
 /**
@@ -87,7 +87,7 @@ export function layoutOf(box: DesignBox, opts: { readonly window?: Rect; readonl
   const pad = 12;
   const endTurn: Rect = { x: right - pad - z.end.w, y: bandTop + z.band - pad - z.end.h, ...z.end };
   const undo: Rect = { x: right - pad - z.undo.w, y: endTurn.y - pad - z.undo.h, ...z.undo };
-  const over = { x: x0 + pad, y: bandTop + pad, h: z.undo.h };
+  const over = { x: x0 + pad, y: bandTop + pad, h: 46 };
   const verdict: Rect = { ...over, w: (undo.y >= over.y + over.h ? right - pad : undo.x - 8) - over.x };
   const cupTop = verdict.y + verdict.h + pad;
   const sources: Rect = { x: x0 + pad, y: cupTop, w: endTurn.x - pad - (x0 + pad), h: bandTop + z.band - pad - cupTop };

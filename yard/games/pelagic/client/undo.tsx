@@ -112,8 +112,12 @@ export function UndoControl(props: { readonly rect: Rect; readonly phone: boolea
     zIndex: 13,
   };
   const word = phone ? 13 : 16;
-  // A name longer than the button is wide takes the word's place beside its arrow, on two lines.
-  const long = !phone && face !== null && face.who.length > 13;
+  // Where the button is too low for the word and a name of two lines, such a name takes the word's place beside its arrow.
+  const low = phone || props.rect.h < 54;
+  const long = !phone && low && face !== null && face.who.length + (face.did === null ? 0 : 2) > 13;
+  // What a fish did is marked beside the word where the name has its line to itself: "Squat Lobster" and its mark were
+  // wider than the button (the lead, 2026-12-23).
+  const did = face?.did == null ? null : <Glyph name={face.did} size={phone ? 12 : 16} style={{ flex: "none" }} />;
   const small: CSSProperties = { fontSize: phone ? 11 : 16, maxWidth: props.rect.w - 8, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", textTransform: "none", letterSpacing: 0 };
   return (
     <button type="button" {...tip} className="display" data-control="undo" data-kept={kept ?? undefined} disabled={depth === 0} aria-label={kept === null ? "Undo" : `Can't undo: ${KEPT_WORDS[kept].short}`} onClick={() => store.send({ kind: "undo" })} style={style}>
@@ -123,14 +127,15 @@ export function UndoControl(props: { readonly rect: Rect; readonly phone: boolea
             <span data-words="undo" style={{ fontSize: word, display: "inline-flex", alignItems: "center", gap: phone ? 3 : 6 }}>
               <Arrow size={phone ? 14 : 18} />
               UNDO
+              {!low && did}
             </span>
           )}
           {/* What a press takes back, by its card's or its fish's own name (the owner's page, 2026-12-21); its tooltip says it whole. */}
           {face !== null && (
             <span data-words="undo-name" data-did={face.did ?? undefined} style={{ display: "inline-flex", alignItems: "center", justifyContent: "center", gap: phone ? 3 : 4, maxWidth: props.rect.w - (phone ? 6 : 3) }}>
               {long && <Arrow size={16} />}
-              <span style={{ fontSize: phone ? 11 : 16, lineHeight: 1.05, textAlign: "center", textWrap: "balance", textTransform: "none", letterSpacing: 0, whiteSpace: phone || long ? "normal" : "nowrap" }}>{face.who}</span>
-              {face.did !== null && <Glyph name={face.did} size={phone ? 12 : 16} style={{ flex: "none" }} />}
+              <span style={{ fontSize: phone ? 11 : 16, lineHeight: 1.05, textAlign: "center", textWrap: "balance", textTransform: "none", letterSpacing: 0, whiteSpace: phone || long || !low ? "normal" : "nowrap" }}>{face.who}</span>
+              {low && did}
             </span>
           )}
         </>

@@ -26,6 +26,8 @@ const title = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
  * "Rockfish" was cut beside it on a narrow face (the slice's fixer, 2026-12-20).
  */
 const COST_MARK = 12;
+/** A colour's mark, larger than the pearl beside a number: small, nobody could say what it was (three first looks, 2026-12-23). */
+const COLOUR_MARK = 18;
 
 function cost(face: CardFace) {
   const head = headOfFace(face);
@@ -36,20 +38,26 @@ function cost(face: CardFace) {
   for (const c of new Set(colours)) words.push(`${pips[c]} ${title(c)}`);
   if (head.free) words.push("nothing now");
   if (!words.length) return null;
-  return <span data-cost="" aria-label={`costs ${words.join(" and ")}${head.less ? ", less than its card says" : ""}`} style={{
-    display: "inline-flex", flexDirection: "column", alignItems: "center", flex: "none",
+  const young = head.young === undefined ? "" : `, or ${head.young} mana as a small one`;
+  const price: CSSProperties = { display: "inline-flex", flexDirection: "column", alignItems: "center", gap: 1 };
+  const pearls = (n: number) => <span style={{ display: "flex", alignItems: "center", gap: 1 }}>{mark("generic", COST_MARK)}{n}</span>;
+  return <span data-cost="" aria-label={`costs ${words.join(" and ")}${head.less ? ", less than its card says" : ""}${young}`} style={{
+    display: "inline-flex", alignItems: "flex-start", flex: "none", ...(onPhone() ? { flexDirection: "column", gap: 1 } : { gap: 4 }),
     background: p.ink, color: p.paper, borderRadius: 5, fontSize: "var(--pg-cost, 13px)", fontWeight: 800,
-    lineHeight: 1, padding: 1, gap: 1, ...(head.less ? { boxShadow: `0 0 0 1.5px ${p.ink}, 0 0 0 4px var(--game-grown)`, margin: "0 4px 0 3px" } : {}),
+    lineHeight: 1, padding: 1, ...(head.less ? { boxShadow: `0 0 0 1.5px ${p.ink}, 0 0 0 4px var(--game-grown)`, margin: "0 4px 0 3px" } : {}),
   }}>
-    {(generic > 0 || head.free) && <span style={{ display: "flex", alignItems: "center", gap: 1 }}>
-      {mark("generic", COST_MARK)}{generic}
-    </span>}
-    {!!colours.length && <span style={{ display: "flex", flexWrap: "wrap", justifyContent: "center", maxWidth: 2 * COST_MARK }}>
-      {colours.map((c, i) => mark(c, COST_MARK, i))}
-    </span>}
+    <span style={price}>
+      {(generic > 0 || head.free) && pearls(generic)}
+      {!!colours.length && <span style={{ display: "flex", flexWrap: "wrap", justifyContent: "center", maxWidth: 2 * COLOUR_MARK }}>
+        {colours.map((c, i) => mark(c, COLOUR_MARK, i))}
+      </span>}
+    </span>
+    {/* Its other price. A Wreckfish of 4, bright with 1 to spend, was read as a fault by four who saw it first; one over the other they were read as a sum and as a fraction (2026-12-23). */}
+    {head.young !== undefined && <span data-cost-young={head.young} style={{ display: "flex", alignItems: "center", gap: 4, paddingRight: 2 }}><span style={{ fontWeight: 600 }}>or</span>{pearls(head.young)}</span>}
   </span>;
 }
 
+const digitsOf = (b: { readonly power: number; readonly toughness: number }): number => String(b.power).length + String(b.toughness).length;
 /** A follower's power and toughness on its card, as dark as its cost and at the card's other end: a phone's cards and a desk's have them alike. */
 function bodyTag(body: Exclude<NonNullable<ReturnType<typeof headOfFace>>["body"], undefined | null>, style: CSSProperties) {
   const { power, toughness, powerIs = "printed", toughnessIs = "printed" } = body;
@@ -58,14 +66,20 @@ function bodyTag(body: Exclude<NonNullable<ReturnType<typeof headOfFace>>["body"
     <span data-against={powerIs} style={tone(powerIs)}>{power}</span>/<span data-against={toughnessIs} style={tone(toughnessIs)}>{toughness}</span>
   </span>;
 }
-/** How wide it stands on a desk's card, with the pearls beside it, in design px. */
-const bodyRoom = (b: { readonly power: number; readonly toughness: number }): number => 8 + 20 + 11 * (String(b.power).length + String(b.toughness).length);
+/**
+ * Whether the page is a phone's. A slot of a card's is not told its form, and a phone's faces are too narrow for a name
+ * with numbers at both its ends: Hoff Crab went from 13 px to 11 (2026-12-23), so there the numbers keep the strip at the foot.
+ */
+const onPhone = (): boolean => typeof document !== "undefined" && document.querySelector('[data-form="phone"]') !== null;
+/** What a title keeps free at its right end on a desk's card, in design px: the pearls, and a follower's numbers beside them, by how many digits both have together. */
+const PEARL_ROOM = 8;
+const bodyRoom = (digits: number): number => PEARL_ROOM + 16 + 11 * digits;
 
 function rarity(face: CardFace) {
   const count = pearlCount(face.rarity);
-  const body = headOfFace(face)?.body;
+  const body = onPhone() ? null : headOfFace(face)?.body;
   return <>
-    <span aria-label={face.rarity} style={{
+    <span data-pearls="" aria-label={face.rarity} style={{
       position: "absolute", right: 3, top: 2, background: p.ink, color: p.paper,
       borderRadius: 8, display: "flex", flexDirection: "column", padding: 1,
     }}>
@@ -76,10 +90,10 @@ function rarity(face: CardFace) {
   </>;
 }
 
-/** `small` is not said of a whole face, whose top corner has the numbers already (`rarity`), and is of a brief one, which draws no corner. */
+/** `small` is not said of a whole face, whose top corner has the numbers already on a desk (`rarity`), and is of a brief one, which draws no corner. */
 function band(face: CardFace, small?: boolean) {
   const head = headOfFace(face);
-  if (head?.body && small === false) return <BodyNumbers n={{ power: head.body.power, toughness: head.body.toughness, powerIs: head.body.powerIs ?? "printed", toughnessIs: head.body.toughnessIs ?? "printed" }} size={18} />;
+  if (head?.body && (small === false || (small === undefined && onPhone()))) return <BodyNumbers n={{ power: head.body.power, toughness: head.body.toughness, powerIs: head.body.powerIs ?? "printed", toughnessIs: head.body.toughnessIs ?? "printed" }} size={18} />;
   if (head?.body) return small ? bodyTag(head.body, { borderRadius: "0 0 0 5px", padding: "2px 3px 2px 4px", fontSize: 12 }) : null;
   // A source's picture is its colour already.
   if (head?.kind !== "source" || small) return null;
@@ -122,7 +136,7 @@ const mat: Skin = {
     hers: DRAW.hero, hunt: DRAW.enemy,
   },
   // The rarity's pearls stand in the top right corner, 9 px wide, a follower's numbers beside them: the name keeps clear of them by that and no more.
-  card: { cost, rarity, rarityRoom: (face) => { const body = headOfFace(face)?.body; return body ? bodyRoom(body) : 8; }, band, frame: "game" },
+  card: { cost, rarity, rarityRoom: (face) => { const body = onPhone() ? null : headOfFace(face)?.body; return body ? bodyRoom(digitsOf(body)) : PEARL_ROOM; }, band, frame: "game" },
 };
 
 export const skins: SkinSet = { skins: [mat], pick: () => mat };

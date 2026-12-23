@@ -94,7 +94,7 @@ describe("her hand is heard on the page", () => {
 
 describe("with closed eyes one hears where one is", () => {
   const at = (s: GameState): string => {
-    const obs = engine.observe(engine.pack!.enter(s));
+    const obs = engine.observe(engine.pack!.enter!(s));
     return bedFor(route({ obs, shown: obs }).view, bedAt(game)(obs));
   };
   const over = (act: 1 | 2 | 3, result: "won" | "lost"): GameState => ({ ...stood(act, STOP.rest), screen: { screen: "over", result } });
