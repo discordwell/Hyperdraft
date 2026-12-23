@@ -620,7 +620,7 @@ in the drain says nothing about them:
 - **The rule:** all fight. Each turn the front one does a trick, of a kind she has in her hand, and its sign stands over
   him. If the last trick she plays that turn is of that kind, he takes a letter, and doesn't hit. If it isn't, the turn
   is his: 4 health, Block or no Block, unless the landing wins the fight. At the E he is out of
-  the fight, and her oldest debt goes with him, as if she had paid it: its Bailiff is on her side from then on. If she
+  the fight, and her oldest debt goes with him, as if she had paid it, and its Bailiff with it. If she
   owes nothing he leaves 40 coin.
 - **Why:** it is the game skaters play with each other, and he was one before he was bought.
 - **Pays:** that.

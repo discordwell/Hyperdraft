@@ -33,9 +33,6 @@ export const DEBT_TUNING: DebtTuning = {
   bailiff: { hp: [20, 180, 400, 600], hit: [2, 12, 25, 30], perBlessing: 1, times: 2, door: [1, 2, 3, 4], room: { hp: [20, 60, 160, 160], hit: [2, 6, 10, 6] } },
   // 2.8 (draft-1's sizes): the Carver's hit half again as hard; the Scab's rots half her Block; the Catch's takes 1 Grip.
   manners: { cut: 1.5, rot: 0.5, grip: 1 },
-  // A Bailiff on her side hits for this much for each trick of his god's kind she has landed this fight, by act: next to
-  // nothing at her first landing, and more at every one after it, as fast as her own deck is.
-  yours: { per: [3, 6, 10, 12] },
   // 2.10 (LN633): two rails' Bailiffs on Velvet's account, 20 health and a hit of 3 that doubles each turn they stand.
   park: { bailiffs: "rails", rails: 2, hp: 20, hit: 3 },
   // The twelve blessings, each one's numbers.
@@ -68,8 +65,6 @@ export const DEBT_TUNING: DebtTuning = {
     through: [0.3, 0.08, 0.04, 0.06],
     // Her line holds this many times an average hand's symbols by the turn she lands it: she rides, draws and picks.
     reach: 3.5,
-    // A Bailiff on her side ends a fight sooner: this share of what it would have cost her.
-    yours: 0.15,
     margin: 0,
   },
 };

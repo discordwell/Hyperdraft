@@ -27,7 +27,7 @@ import { companyOpens, waitsNow } from "./company.ts";
 import { FOE_EV, FOE_STATUS, foeName, foesAtRide, foesAtTurnStart, foesBeforeBlock, setStacks } from "./foes.ts";
 import { partNow } from "./fit.ts";
 import { habitsAtTurnStart } from "./habits.ts";
-import { LINE_SOURCE } from "./landing.ts";
+import { LINE_SOURCE, owedBy } from "./landing.ts";
 import { interestAtTurnStart } from "./park.ts";
 import { partBlock, partDid } from "./parts.ts";
 import { spotDrags, spotFell, spotQuiet, spotRides, spotTurnStarts, would } from "./spots.ts";
@@ -350,18 +350,6 @@ export function lineTurnStart(es: EncSim, s: LineState): void {
   fire(es, s, "turn");
 }
 
-/** The foe a Bailiff of hers hits in her place under the Crossed Ledger: of those standing who are no Bailiff of hers, the one with the most health; null where he hits her. */
-export function ledgerSends(es: EncSim, from: EnemyUid): EnemyUid | null {
-  if (!holds(es, "crossed_ledger")) return null;
-  const hers = (uid: EnemyUid): boolean => {
-    const e = enemyByUid(es, uid);
-    return e !== null && godOf(enemyDef(es.game.content, e.enemy)) !== null;
-  };
-  if (!hers(from)) return null;
-  const others = es.enc.enemies.filter((e) => e.hp > 0 && !hers(e.uid)).sort((a, b) => hurtable(es, b.uid) - hurtable(es, a.uid));
-  return others[0]?.uid ?? null;
-}
-
 /** Block coming to her: under No Pads none of it is Block, it is points (`blockPoints`). */
 export function lineBlockComing(es: EncSim, s: LineState, n: number): number {
   const each = standing(es, s, "blockPoints");
@@ -371,18 +359,19 @@ export function lineBlockComing(es: EncSim, s: LineState, n: number): number {
   return 0;
 }
 
-/** Before Block: a Bailiff's hit under the Crossed Ledger is another foe's; a foe's `loot` hit takes coin (`foes.ts` `foesBeforeBlock`). Notes her health, so `afterHit` knows whether the hit got through. */
+/** Before Block: a foe's `loot` hit takes coin (`foes.ts` `foesBeforeBlock`). Notes her health, so `afterHit` knows whether the hit got through. */
 export function lineBeforeBlock(es: EncSim, s: LineState, hit: IncomingHit): HitAnswer {
-  const sent = hit.source.src === "enemy" ? ledgerSends(es, hit.source.enemy) : null;
-  if (sent !== null) {
-    partDid(es, "crossed_ledger", hit.amount);
-    return { pass: Math.min(hit.amount, hurtable(es, sent) + (enemyByUid(es, sent)?.block ?? 0)), block: true, to: sent };
-  }
   hpBefore.set(es.enc, es.run.hp);
   const answer: HitAnswer = { pass: s.bailed ? 0 : hit.amount, block: true };
   // The foes' hit words the line meets here (a `loot` hit's coin).
   foesBeforeBlock(es, s, hit, answer);
   return answer;
+}
+
+/** The Crossed Ledger: a foe's hit is written down, Block or no Block, until she lands on it. */
+function owes(s: LineState, foe: EnemyUid, n: number): void {
+  const before = owedBy(s, foe);
+  s.owes = [...(s.owes ?? []).filter((x) => x.foe !== (foe as number)), { foe: foe as number, n: before + n }];
 }
 
 /** After a hit: health taken while a line rides (`tookOnRide`); the Kick's Bailiff's flag stops this turn's saves, the Catch's takes 1 Grip, each when the hit got through (promise 26). */
@@ -391,7 +380,10 @@ export function lineAfterHit(es: EncSim, s: LineState, hit: IncomingHit): void {
   hpBefore.delete(es.enc);
   const lost = before === undefined ? 0 : Math.max(0, before - es.run.hp);
   // A foe's hit is heard whether her Block stopped it or not; the health it took, by what rides with her.
-  if (hit.source.src === "enemy") fire(es, s, "hit", { foe: hit.source.enemy });
+  if (hit.source.src === "enemy") {
+    if (holds(es, "crossed_ledger")) owes(s, hit.source.enemy, hit.amount);
+    fire(es, s, "hit", { foe: hit.source.enemy });
+  }
   if (lost <= 0) return;
   s.scratched = true;
   fire(es, s, "hurt", { lost });

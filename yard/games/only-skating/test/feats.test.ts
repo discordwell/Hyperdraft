@@ -41,7 +41,6 @@ function fightWith(act: number, owed: readonly Debt[], standing: readonly number
     out: [],
     arrived: true,
     said: [],
-    landed: emptyBar(),
   };
   return {
     game: { content: { tuning: { mech: { debt: DEBT_TUNING } } } },

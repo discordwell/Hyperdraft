@@ -502,12 +502,11 @@ export const PART_ROWS: Readonly<Record<PartKey, PartRow>> = {
     worth: (w) => 1.5 * (w.energy + w.card),
   },
   crossed_ledger: {
-    now: (h) => h.blessings.length,
-    nowSays: (n) => `Now: ${numberWord(n)} Bailiff${n === 1 ? "" : "s"}`,
-    says: (p) => `Bailiffs you owe hit the other foes, not you, while any stand. Those on your side hit ${p.ledgerTimes === 2 ? "twice" : `${numberWord(p.ledgerTimes)} times`} as hard.`,
-    did: (n) => `${n} to them`,
-    worth: (w, p) => 0.4 * w.hits + w.landings * w.blessings * 8 * (p.ledgerTimes - 1) * w.foe,
-    reads: ["debt", "land"],
+    says: () => "What a foe hits you for, it owes you. Your next landing on it deals that much more.",
+    did: plus,
+    // One foe's share of what they hit her for on the turns before a landing.
+    worth: (w) => 0.6 * w.landings * w.hits * w.foe,
+    reads: ["land"],
   },
   worn_in_deck: {
     says: (_p, t) => fxSays(WORN_IN, t),
