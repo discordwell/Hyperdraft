@@ -3,9 +3,7 @@
 //
 // By the weighing's own terms (weigh.ts), so a blessing is priced the same at the offer and in a fight:
 // - each blessing she holds, at its share of every fight ahead;
-// - each debt owed, at what its Bailiff's hits are likely to cost her in the fights after this one, less what he is likely
-//   to be worth once he is hers;
-// - each Bailiff on her side, at his share of every fight ahead.
+// - each debt owed, at what its Bailiff's hits are likely to cost her in the fights after this one.
 // So a landing that pays a debt raises the value, and a card or a foe that opens one lowers it. Every term is carried into
 // the run, so the whole is multiplied by `runWorth`; the Bailiff standing in this fight is a foe the leaf already counts.
 // Sized by behaviour, never by a win rate.
@@ -41,14 +39,12 @@ function termsOf(game: Game, run: RunState): Terms {
 export function debtValue(es: EncSim, s: DebtState, runWorth = 1): number {
   const t = debtTuning(es.game);
   const { road, mu, aheadCost } = termsOf(es.game, es.run);
-  let v = t.weigh.yours * aheadCost * s.letGo.length;
+  let v = 0;
   for (const b of s.blessings) v += shareOf(b.id, t) * aheadCost;
   for (const d of s.owed) {
     const heldBefore = s.blessings.filter((b) => b.debt < d.id).length;
     const ahead = s.owed.filter((x) => x.god === d.god && x.id < d.id).length;
-    const life = debtLife(es.game, es.run, s, { god: d.god, heldBefore, ahead }, road, mu);
-    // A debt a card opened has no gift, and no Bailiff who comes over.
-    v += (s.blessings.some((b) => b.debt === d.id) ? t.weigh.yours * life.after : 0) - life.cost;
+    v -= debtLife(es.game, es.run, s, { god: d.god, heldBefore, ahead }, road, mu).cost;
   }
   return runWorth * v;
 }

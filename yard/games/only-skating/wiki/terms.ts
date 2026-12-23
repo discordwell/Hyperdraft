@@ -185,6 +185,7 @@ const FOE_EV_ROLES: Readonly<Record<string, readonly RoleOf[]>> = {
   "line:penance": [reads("trick")],
   "line:mark": [{ term: "marked", role: "makes", on: "you", way: "puts" }, reads("land")],
   "line:heckle": [{ term: "heckled", role: "makes", on: "you", way: "puts" }, reads("trick")],
+  "line:lift": [{ term: "shorthanded", role: "makes", on: "you", way: "puts" }],
   "line:frame": [{ term: "framed", role: "makes", on: "you", way: "puts" }, reads("ride"), reads("land")],
   "line:aim": [reads("land")],
   "debt:sign": [makes("bailiff")],
@@ -426,6 +427,7 @@ export function termsFor(g: Game): GameTerms {
     mark("whistled", "Whistled"),
     mark("marked", "Marked"),
     mark("heckled", "Heckled"),
+    mark("shorthanded", "Shorthanded"),
     mark("framed", "Framed"),
     { id: "sand", name: "Sand", kind: "term", forms: ["Sand"], short: about("line.marks", "Sand")[0] ?? "", rules: only("line.marks"), page: about("line.marks", "Sand"), glyph: "sand" },
 
@@ -495,7 +497,7 @@ export function termsFor(g: Game): GameTerms {
       name: "Debt",
       kind: "term",
       forms: ["debt", "debts"],
-      short: "What a blessing costs: a crack in your board, and its god's Bailiff after you in every fight until you land the feat the gods ask while he stands. Then he fights for you.",
+      short: "What a blessing costs: a crack in your board, and its god's Bailiff after you in every fight until you land the feat the gods ask while he stands. Then he's gone, and the blessing is still yours.",
       rules: only("debt.debt", "debt.bailiff", "debt.pay", "debt.feat"),
       glyph: "debt",
     },
@@ -504,7 +506,7 @@ export function termsFor(g: Game): GameTerms {
       name: "Bailiff",
       kind: "term",
       forms: ["Bailiff", "Bailiffs"],
-      short: "He comes for a debt in every fight until it is paid, and his hit doubles each turn he stands. Land the feat the gods ask while he stands and he fights for you: every time you land, he hits too.",
+      short: "He comes for a debt in every fight until it is paid, his hit doubles each turn he stands, and several take turns. Land the feat the gods ask while he stands and he's gone for good.",
       rules: only("debt.bailiff", "debt.pay", "debt.manners"),
     },
     {

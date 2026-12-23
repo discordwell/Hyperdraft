@@ -10,7 +10,7 @@ import type { Pt } from "./measure.ts";
 import { TAU, clamp, lerp, smooth } from "./measure.ts";
 import type { Actor, Scene } from "./scene.ts";
 import type { G } from "./skin-paint.ts";
-import { LOOKS, WATER, current, sting, strand } from "./skin-paint.ts";
+import { LOOKS, WATER, current, late, sting, strand } from "./skin-paint.ts";
 import { homes, width } from "./stand.ts";
 
 const BLOOD = {
@@ -164,7 +164,15 @@ export function paintPackWater(g: G, s: Scene, H: Actor, act: Act): void {
   const fed = feast(s);
   if (fed !== null) cloud(g, fed, 236, 150, 1.15 * fed.behind, clock * 1.6, 3);
   const M = s.actor("hero");
-  if (M !== undefined) cloud(g, { x: m.maren.x + 6, y: m.maren.y + 4 }, 186, 138, pack.her * much(Math.max(blood.bled.her, blood.will.her)) * clamp(M.fade), clock, 2);
+  if (M === undefined) return;
+  const full = pack.her * much(Math.max(blood.bled.her, blood.will.her)) * clamp(M.fade), of = { x: m.maren.x + 6, y: m.maren.y + 4 };
+  // As she falls out of it, it goes out into the water after her and thins (the lead, 2026-12-23: it stayed where she was).
+  const u = M.end === null ? 0 : clamp((clock - M.end.at - M.end.hold) / (0.9 * M.end.secs)), wide = 1 + 0.7 * late(u);
+  if (u >= 1) return;
+  g.save();
+  g.globalAlpha *= (1 - smooth(0, 1, u)) ** 1.3;
+  cloud(g, { x: of.x, y: lerp(of.y, M.y, 0.6 * u) }, 186 * wide, 138 * wide, full, clock * (1 + 2 * u), 2);
+  g.restore();
 }
 
 /** Those that come in for him when he falls, on one side of him. */
