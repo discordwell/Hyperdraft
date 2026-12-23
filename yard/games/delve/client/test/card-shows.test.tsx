@@ -3,13 +3,14 @@
 // a new player looked at it, for the shell kept the card as it was drawn while its face stayed the same.
 
 import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
 import { expect, it, vi } from "vitest";
 import { StoreContext } from "../../../../packages/shell/src/app/context.tsx";
 import { Store } from "../../../../packages/shell/src/app/store.ts";
 import type { GameShape } from "../../../../packages/shell/src/game.ts";
 import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixture/replayer.ts";
 import { mounted } from "../../../../packages/shell/test/mounted.ts";
-import { Card } from "../card.tsx";
+import { Card, Still } from "../card.tsx";
 import client from "../index.tsx";
 import type { Shape } from "../shape.tsx";
 import { faceOf } from "../table.tsx";
@@ -38,4 +39,15 @@ it("shows its ground with its sign until its picture is drawn, and then the pict
     expect(shown()).toEqual([made]);
   }
   expect(round()["data-still"]).toBe("in");
+});
+
+// Regression (2026-12-23, the forge at 1728 by 934): the box's row took the picture's own height, 64 in a box of 52, so on
+// every small tile the picture lay over the upper half of the card's name.
+it("keeps a picture by itself to its box, whose one row and column are the box's own", () => {
+  stills.made = "blob:own";
+  const store = new Store<Shape>({ randomSeed: () => 1, strict: true, game: client, clock: new ManualClock(), storage: null, replayer: fakeReplayer });
+  const card = engine.observe(firstFight(1)).inner.run.deck[0]!;
+  const box = renderToStaticMarkup(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, createElement(Still, { card: card.card, w: 64, h: 52, sign: null })));
+  expect(box).toContain('src="blob:own"');
+  expect(/<span class="still"[^>]* style="([^"]*)"/.exec(box)?.[1]).toContain("grid-template:100% / 100%;place-items:center;width:64px;height:52px");
 });

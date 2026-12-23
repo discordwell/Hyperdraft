@@ -107,11 +107,14 @@ export function Card(props: ComponentProps<typeof ShellCard> & { readonly ahead?
   );
 }
 
-/** A card's picture by itself, `w` by `h`: on the forge's tile, a phone's block and a phone's hand. */
+/**
+ * A card's picture by itself, `w` by `h`: on the forge's tile, a phone's block and a phone's hand. Regression (2026-12-23,
+ * the forge at 1728 by 934): its row had no height of its own, so the picture stood 64 high in a box of 52, over the name.
+ */
 export function Still(props: { readonly card: string; readonly w: number; readonly h: number; readonly sign: ReactNode }) {
   const { art, attrs } = useStill(props.card, props);
   return art === null ? props.sign : (
-    <span className="still" {...attrs} style={{ display: "grid", placeItems: "center", width: props.w, height: props.h }}>
+    <span className="still" {...attrs} style={{ display: "grid", gridTemplate: "100% / 100%", placeItems: "center", width: props.w, height: props.h }}>
       {"data-still" in attrs && <span style={{ gridArea: "1/1" }}>{props.sign}</span>}
       <Art artKey={art} w={props.w} h={props.h} fit="cover" style={{ gridArea: "1/1", position: "relative" }} />
     </span>
