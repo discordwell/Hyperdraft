@@ -53,7 +53,7 @@ export function figureOfActor(a: Actor, s: Scene): Figure {
     rot: a.rot,
     f: a.f,
     roll: clamp(a.roll, 0, 1.12),
-    motion: motionOf(a, s.calm, end),
+    motion: a.id === FIG.hero ? { ...motionOf(a, s.calm, end), look: [s.gaze.x, s.gaze.y] } : motionOf(a, s.calm, end),
     // Under the foot of the water it is only its shadow.
     light: (end?.light ?? 1) - 0.42 * clamp(a.sleep) - 0.18 * clamp(a.wan) - 0.16 * clamp(s.mood.dusk) - (a.id === s.board.hunter?.fig && isUnder(s.board.hunter) ? 0.32 * clamp(a.count?.n ?? 0) : 0) - (a.id === s.board.hunter?.fig ? 0.9 * clamp(s.sparks.glare.hides) : 0),
     // Whoever has been bitten hollow is that much paler, for as long as it lives.

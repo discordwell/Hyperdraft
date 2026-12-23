@@ -5,7 +5,7 @@ import { isSchool } from './benthos.ts'
 import { model, type Animal } from './figures.ts'
 import { hers, outline, p, sequence, type Act } from './palette.ts'
 import { rig, sample, type Motion } from './poses.ts'
-import { Joint, type Cup, type Knot, type V, type XY } from './sculpt.ts'
+import { Joint, lashOf, type Cup, type Knot, type V, type XY } from './sculpt.ts'
 
 type Part = {
   path: T.Vector3[], oval?: boolean, bent?: true, color: string, finish: number, belly?: string | undefined, depth: number
@@ -75,7 +75,10 @@ export class FlatJoint extends Joint {
     const upon = this.parts.findLast(part => !part.upon)
     if (cups.length) this.parts.push({ path: cups.map(({ x, y, z }) => new T.Vector3(x, y, z)), cups: cups.map(c => c.r), color: ring, belly: well, finish: 1, depth: 0, ...(upon ? { upon } : {}) })
   }
-  override lid(color: string, r: number, _finish: number, belly: string) { this.oval(tint(color, belly, .45), 0, 0, 0, r * 1.05, r, r, 0, 1) }
+  override lid(color: string, r: number, finish: number, belly: string, lash: string) {
+    this.oval(color, 0, 0, 0, r * 1.05, r, r, 0, finish, belly)
+    this.tube(lash, lashOf(r).map(([x, y, , w]): Knot => [x, y, 0, w]), 1)
+  }
   override deform(map: (x: number, y: number, z: number) => V) {
     for (const part of this.parts) {
       if (part.oval) part.bent = true
@@ -197,11 +200,11 @@ function spots(part: Part, box: T.Box3, id: string, scale: number, cx: number, c
     `<g clip-path="url(#s${id})"${turn && '><g'+turn} opacity="${seen}" stroke-linecap="round" stroke="${ink}">${[...dots].map(([w,d]) => `<path stroke-width="${w}" d="${d}"/>`).join('')}</g>${turn && '</g>'}`
   if (part.finish === 3) {
     // Maren's freckles are of two sizes, longer than they are wide, and lie aslant.
-    for (let i = 0; i < size.x * size.y / 40; i++) {
-      const u = box.min.x + random() * size.x, v = box.max.y - random() * size.y, w = random() < .3 ? 8 : 4
+    for (let i = 0; i < size.x * size.y / 47; i++) {
+      const u = box.min.x + random() * size.x, v = box.max.y - random() * size.y, w = random() < .3 ? 8 : 4, long = Math.round(w*random()*1.4)
       if (!holds(part.path,u,v)) continue
       const x = (u - cx)*scale, y = (cy - v)*scale
-      add(w, `M${Math.round(x*cos(TILT)-y*sin(TILT))} ${Math.round(x*sin(TILT)+y*cos(TILT))}h${w}`)
+      add(w, `M${Math.round(x*cos(TILT)-y*sin(TILT))} ${Math.round(x*sin(TILT)+y*cos(TILT))}h${long}`)
     }
     return dots.size ? all(hers.deep,.5,` transform="rotate(${-TILT*180/Math.PI})"`) : ''
   }

@@ -1,6 +1,6 @@
 import * as T from 'three'
 import { hers, p } from './palette.ts'
-import { CUPS, LID, eye, type Cup, type Joint, type Knot } from './sculpt.ts'
+import { CUPS, eye, type Cup, type Joint, type Knot } from './sculpt.ts'
 import type { Rig } from './poses.ts'
 
 /** An arm of Maren's: its skin, its pale side and the two rows of cups along that. */
@@ -82,7 +82,7 @@ export function maren({ body: j, moves }: Rig, healed: boolean, reach: boolean |
     brow.oval(back, 0, 0, 0, R * 1.3, R * 1.3, R * 1.1, 0, 3, pale)
     const ball = brow.joint(0, 0, R * .5)
     // The gold lies in the ball as deep as the amber round it, so that one ends where the other begins.
-    const on = (x: number, y = 0) => R * (.3 + .6 * Math.sqrt(Math.max(0, 1 - (x * x + y * y) / .66)))
+    const on = (x: number, y = 0) => j.flat ? R * .5 : R * (.3 + .6 * Math.sqrt(Math.max(0, 1 - (x * x + y * y) / .66)))
     ball.oval(p.pupil, 0, 0, -.1 * R, R * 1.05, R * 1.03, R * .78)
     ball.oval(hers.amber, 0, 0, 0, R * .96, R * .94, R * .84, 0, 1)
     ball.oval(hers.gold, 0, -.03 * R, R * .3, R * .81, R * .79, R * .6, 0, 1)
@@ -90,10 +90,9 @@ export function maren({ body: j, moves }: Rig, healed: boolean, reach: boolean |
     ball.tube(p.pupil, [[-.66, .04, .01], [-.58, .03, .12], [-.36, 0, .19], [0, -.02, .22], [.36, 0, .19], [.58, .03, .12], [.66, .04, .01]].map(([x, y, r]): Knot => [x! * R, y! * R, on(x!), r! * R, .2]), 1)
     ball.oval(p.foam, -.3 * R, .38 * R, on(.3, .38), .19 * R, .16 * R, .1 * R, .3, 1)
     ball.oval(p.foam, .4 * R, -.36 * R, on(.4, .36), .08 * R, .07 * R, .05 * R, 0, 1)
-    const lid = brow.joint(0, 0, R * .5), low = R * 1.12
+    const lid = brow.joint(0, 0, R * .5)
     for (const [i, part] of [brow, ball, lid].entries()) part.userData['flat'] = (near ? 28 : 10)+i
-    lid.lid(back, R * 1.1, 3, pale)
-    lid.tube(hers.deep, [0, .25, .5, .75, 1].map((v): Knot => { const a = Math.PI * v; return [low * 1.05 * Math.cos(a), -low * Math.sin(LID) * Math.sin(a), low * Math.cos(LID) * Math.sin(a), R * (.04 + .07 * Math.sin(a))] }), 1)
+    lid.lid(back, R * 1.1, 3, pale, hers.deep)
     moves.push(({ t, breath: b, strike: a, recoil: h, coil: c, sink: s, shut = 0, look = [0, 0] }) => {
       // Only a fight's clock runs past one round of her limbs (alive.ts): a drawing's lids are its own.
       const blink = t > 6.4 && t % 7.1 > 6.86 ? Math.sin((t % 7.1 - 6.86) / .24 * Math.PI) : 0

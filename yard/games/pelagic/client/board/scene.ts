@@ -276,6 +276,8 @@ export class Scene {
   lineup: number[] = [];
   /** What has already played out this turn. */
   readonly past = { attack: false, hunt: false, raked: false, jetted: false, met: new Set<number>(), struck: new Set<StrikeRef>(), fed: new Set<FigureId>(), dead: new Set<FigureId>(), felled: new Map<FigureId, Pt & { readonly at: number }>() };
+  /** Where Maren looks from straight before her, across and up (skin/poses.ts `look`). */
+  readonly gaze: Moving & { x: number; y: number } = { v: {}, x: 0, y: 0 };
   readonly mood: Moving & { hold: number; down: number; quake: number; dusk: number; moved: number; heap: number; two: boolean } = { v: {}, hold: 0, down: 0, quake: 0, dusk: 0, moved: 0, heap: 0, two: false };
   /** Whether a replay is telling what happened (stage.tsx): until it has, who goes has not gone and who comes has not come. */
   telling: () => boolean = () => false;
@@ -3014,6 +3016,7 @@ export class Scene {
     this.pearls = this.pearls.filter((p) => !p.gone || p.alpha > 0.03);
 
     this.light(dt);
+    this.looks(dt);
     stepBoss(this, dt);
     stepSparks(this, dt);
 
@@ -3053,6 +3056,23 @@ export class Scene {
   /** Of these figures, the one a lane's strike meets first. */
   private nearest(l: LaneNow, ids: readonly FigureId[]): Actor | undefined {
     return ids.flatMap((id) => this.actor(id) ?? []).sort((a, z) => reachX(l.way.way, a.x) - reachX(l.way.way, z.x))[0];
+  }
+
+  /** Her eyes go to the strike that comes, to what is carried and to the fish the pointer is on; else to the hunter, with a glance aside now and then. */
+  private looks(dt: number): void {
+    const her = this.actor(FIG.hero);
+    if (her === undefined) return;
+    const comes = [...this.lanes.values()].find((l) => l.came > 0 && !l.done);
+    const hunter = this.board.hunter === null ? undefined : this.actor(this.board.hunter.fig);
+    const all = [...this.actors.values()].filter((a) => a !== her && !a.gone);
+    const n = Math.floor(this.clock / 1.7);
+    const aside = this.calm || n % 3 !== 2 ? undefined : all[(n * 7) % Math.max(1, all.length)];
+    const at = comes !== undefined ? along(comes.way.way, comes.came) : this.hand ?? (this.hover === null ? undefined : this.actor(FIG.follower(this.hover))) ?? aside ?? hunter;
+    // She stands turned to the right: what is right before her nose is a little way off to that side.
+    const x = at === undefined ? 0 : clamp((at.x - her.x - 420) / 420, -1, 1);
+    const y = at === undefined ? 0 : clamp((her.y - 40 - at.y) / 260, -1, 1);
+    follow(this.gaze, "x", x, this.calm ? 60 : 17, dt);
+    follow(this.gaze, "y", y, this.calm ? 60 : 17, dt);
   }
 
   /** Where a fish may go: lit while one is held, more faintly under the pointer or as one stirs. */

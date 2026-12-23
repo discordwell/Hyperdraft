@@ -246,14 +246,19 @@ export class Joint extends T.Group {
       }
     }
   }
-  /** The upper lid of an eye of this size, down: turned back about its own width it is up. */
-  lid(color: string, r: number, finish: number, belly: string) {
+  /** The upper lid of an eye of this size, down, and the lash along its edge: turned back about its own width it is up. */
+  lid(color: string, r: number, finish: number, belly: string, lash: string) {
     this.paint(new T.SphereGeometry(1, 14, 6, 0, 2 * PI, 0, PI / 2).rotateX(LID).scale(r * 1.05, r, r), color, finish, belly)
+    this.tube(lash, lashOf(r), 1)
   }
 }
 
 /** How far a lid that is down has come past the middle of the eye, as an angle on it. */
-export const LID = .5
+const LID = .5
+export const lashOf = (r: number) => [0, .25, .5, .75, 1].map((v): Knot => {
+  const a = PI * v
+  return [r * 1.07 * Math.cos(a), -r * 1.02 * Math.sin(LID) * Math.sin(a), r * 1.02 * Math.cos(LID) * Math.sin(a), r * (.036 + .064 * Math.sin(a))]
+})
 /** How far the side of an arm that has its cups is turned to its line's side, and to us. */
 export const CUPS = { side: .74, front: .67 }
 /** A cup: its middle and half its width, where it opens to, and the way the arm runs there. */
