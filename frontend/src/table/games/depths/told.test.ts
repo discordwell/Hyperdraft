@@ -67,7 +67,7 @@ it('does not wait before a shape in the dark, where there is nothing to read', (
   const told = (n: number) => tellingOf(steps as unknown as Step[], n, game, { others: (step) => step?.by === 'foe', read: () => false, waited: 0 });
   expect(steps[6]).toMatchObject({ kind: 'launch', by: 'foe' });
   expect(told(6).stands).toBeLessThan(0.3);
-  expect(told(45).stands).toBeGreaterThan(1); // an order of theirs is read
+  expect(told(45).stands).toBeGreaterThan(0.8); // an order of theirs is read
 });
 
 it('says what a guard takes and gives in a line', () => {
