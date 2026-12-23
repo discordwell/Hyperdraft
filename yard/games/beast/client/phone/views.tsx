@@ -566,7 +566,6 @@ export function PhoneShop(props: Dressed) {
           </Machine>
         </div>
         <PhoneHeading glyph="shop" words={SHOP_HEADING} r={rectOf(l, "heading")!} />
-        <BagLine o={o} by={0} style={{ ...box(rectOf(l, "bag")!), fontSize: 12, lineHeight: `${lineH(12)}px` }} />
         <Ways l={l} legal={parts.plain} names={parts.plain.map(() => "leave")} />
         {shown !== null && <TraySheet key={shown.id} t={shown} o={o} room={room} close={() => setSheet(null)} />}
       </div>

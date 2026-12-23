@@ -75,7 +75,7 @@ import { DEEP_CELLS, floorOf } from "./skin/brush.ts";
 import { aheadLine } from "./cage.tsx";
 import { Fight, Held, MAP_LINE, PRIZE_LINE, RESTED_CHIP, RestedNote, fightKeys, healedWords } from "./fight.tsx";
 import { gameAt, ruthHeld, studyCount } from "./acts.ts";
-import { BagLine, bagMatters, bagWords, deckSays } from "./bag.tsx";
+import { BagLine, bagMatters, deckSays } from "./bag.tsx";
 import { Finder, Shade } from "./finder.tsx";
 import { HEAD, corners, underCorners, underWords, wholePicture } from "./corners.ts";
 import { gateAsked, gateStartOf } from "./gate.ts";
@@ -1142,7 +1142,7 @@ export function TakeOutDeck(props: { readonly o: Observation; readonly parts: Pi
     <div style={{ ...IN_THE_DARK, borderRadius: props.radius ?? 0 }}>
       <TakeOut
         cards={cards}
-        words={{ ...TAKE_OUT_WORDS, gone: takeOutMeans(o) }}
+        words={{ ...TAKE_OUT_WORDS, gone: <BagLine o={o} by={-1} style={{ fontSize: "inherit" }} /> }}
         price={<Price n={parts.removal ?? 0} />}
         zone="remove"
         top={props.top}
@@ -1159,15 +1159,9 @@ export function TakeOutDeck(props: { readonly o: Observation; readonly parts: Pi
   );
 }
 
-/** What taking out the card picked means: it is gone, and what the Doorman's bag counts then. */
-export function takeOutMeans(o: Observation): string {
-  return [TAKE_OUT_WORDS.gone, bagWords(o, -1)].filter((x) => x !== null).join(" ");
-}
-
-/** What the take-out says over his opened deck: what to do, why some of it is grey, and what taking the card picked means. */
+/** What the take-out says over his opened deck: what to do. What taking the card picked makes of his deck is its count (`BagLine`). */
 export const TAKE_OUT_WORDS = {
   ask: "Pick the card to take out.",
-  gone: "It's gone for good.",
   take: "Take it out",
   // Why some of it is grey each of those says for itself, pressed or pointed at (`keptWhy`; LN169 (1), LN185 (2)): "Greyed
   // cards stay in." stood here too until 2026-12-23, a sentence for what is seen.
