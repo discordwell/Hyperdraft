@@ -606,10 +606,6 @@ export const GLYPHS = [
 ] as const;
 export type GlyphName = (typeof GLYPHS)[number];
 
-/** A spot's shape as its glyph (every `SpotShape` is a glyph name). */
-export const spotGlyph = (s: SpotShape): GlyphName => s;
-
-
 /** A kind as its glyph (every `Kind` is a glyph name). */
 export const kindGlyph = (k: Kind | null): GlyphName => (k === null ? "plain" : k);
 

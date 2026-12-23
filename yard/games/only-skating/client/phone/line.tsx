@@ -1,7 +1,7 @@
 // The line on a phone: the desk's line (line.tsx `Line`) as one row of cells a finger presses, on the kerb's iron
 // (phone/table.ts `phoneLine`). Every thing that opens words is a tap's size on a phone (`screen.phone-press-size`,
 // targets.ts `screen.phone-press`) and the iron is lower than that, so each cell's press reaches up over the street: the
-// spot, the line's points, the kinds on the bar (the lead ringed) and Grip. Of the kinds and Grip only what is above
+// line's points, the kinds on the bar (the lead ringed) and Grip. Of the kinds and Grip only what is above
 // nought stands there, or would with the card looked at (Grip while a card in her hand speaks of it too), so what does is
 // large enough to read. The cards in the line are stuck before the points and named in their words.
 //
@@ -22,7 +22,7 @@ import type { Gets, LineChip } from "../line.tsx";
 import { MoreChip, NO_CHIP, Stuck, chipsIn, stuckLook } from "../line.tsx";
 import { KIND_INK } from "../skin.tsx";
 import { Taking } from "../num.tsx";
-import { addsWords, KIND_FOR, KIND_NAME, RUNS_UP, TIMES, kindSaid, useKnock, LINE_UID, landingAt, landings, showsTricks, sumOf, sumWords, timesLook, written } from "../line.tsx";
+import { addsWords, KIND_FOR, KIND_NAME, RUNS_UP, TIMES, kindSaid, useKnock, LINE_UID, noSum, landingAt, landings, showsTricks, sumOf, sumWords, timesLook, written } from "../line.tsx";
 import type { Aside, N } from "../num.tsx";
 import { Num, UNSURE, wayInk, wouldCome } from "../num.tsx";
 import type { Numbers } from "../would.ts";
@@ -220,7 +220,7 @@ export function PhoneLine(props: { readonly line: LineView; readonly cards: read
         {/* "46 ×5.25" in one gold, and "+10" in bone after it with plain cards in it too. */}
         {props.dealt && showsTricks(sum) && (
           <span style={{ ...steps, display: "inline-flex", alignItems: "center", gap: 3, fontSize: 25, color: "var(--game-spin)" }}>
-            <Taking now={points} takes={RUNS_UP} attrs={{ "data-value-of": wholeFigure(sum.points) ? VALUE.line : undefined }} />
+            <Taking unseen={noSum(v)} now={points} takes={RUNS_UP} attrs={{ "data-value-of": wholeFigure(sum.points) ? VALUE.line : undefined }} />
             {times !== 1 && (
               <Taking now={`×${figure(times)}`} takes={TIMES} attrs={{ "data-line-times": figure(times) }} style={{ fontSize: look.px, lineHeight: 1, textShadow: look.light }} />
             )}

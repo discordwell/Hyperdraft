@@ -164,6 +164,20 @@ export function* playing(state: GameState, key: string): Generator<undefined, Nu
   return all;
 }
 
+/**
+ * The line as riding on leaves it, for as long as the ride is pointed at: what Decay takes off the multiplier is seen
+ * before it is gone. Null where she cannot ride, does not live through it, or something in it is hidden from her.
+ */
+export function ridden(o: SkateObs): Numbers["line"] | null {
+  const state = stateOf(o), key = o.turn?.sticker ?? null;
+  if (state === null || key === null || o.turn?.ends.find((e) => e.key === key)?.after == null) return null;
+  const g = gameForRun(game, state.run), copy = cloneState(state), ride = legalAction(g, copy, key);
+  if (ride === null) return null;
+  redrawPiles(copy, SCREEN_SEED);
+  const r = step(g, copy, ride.action, { events: false });
+  return r.ok ? (numbersOf(engine.observe(r.state))?.line ?? null) : null;
+}
+
 /** The same at once. */
 export function played(state: GameState, key: string): Numbers | null {
   const it = playing(state, key);

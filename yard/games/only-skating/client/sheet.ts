@@ -3,8 +3,8 @@
 // skin's stylesheet, so the title that stands before the script has it too. Colours are the skin's, by name.
 
 import { WAY_BACK } from "../../../packages/shell/src/page.ts";
+import { DESK_EDGE, UNDER_SIGN } from "./margins.ts";
 import { CURVE } from "./pace.ts";
-import { RULE } from "./skin/inks.ts";
 import { STICKERS } from "./stickers.ts";
 import { TURNS } from "./turns.ts";
 
@@ -27,7 +27,7 @@ const title = `
 ${TITLE} { display: flex !important; flex-flow: row wrap !important; align-items: center !important; align-content: flex-start; justify-content: flex-start !important; gap: 0 34px !important; padding: 0 !important; inset: 548px 0 0 100px !important; text-align: left !important; }
 ${TITLE} > .col:not([data-save-refused]), ${TITLE} > .row, ${TITLE} > .col > .col { display: contents !important; }
 ${TITLE} h1, ${NEW_RUN} h2 { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
-${TITLE} p { flex: 1 0 100%; max-width: none !important; font: italic 25px/34px var(--font-body) !important; white-space: nowrap; }
+${TITLE} p { flex: 1 0 100%; max-width: none !important; font: 400 25px/34px var(--font-body) !important; white-space: nowrap; }
 ${TITLE}::before, ${TITLE}::after { content: ""; flex: 1 0 100%; order: 2; height: 18px; }
 ${TITLE}::after { order: 4; }
 ${TITLE} button { order: 3; ${BARE}; font-size: ${gothic(28)}; }
@@ -39,7 +39,7 @@ ${TITLE} [data-region="past"] p { font: 400 18px/24px var(--font-body) !importan
 body:has(${TITLE}) [data-region="page-rules"] [data-control="plan"] { display: none; }
 body:has(${NEW_RUN}) [data-region="page-rules"] button { ${BARE}; margin-inline: 8px; font-size: ${gothic(26)}; }
 [data-form="phone"] ${TITLE} { inset: var(--under-name) 0 0 24px !important; gap: 0 22px !important; }
-[data-form="phone"] ${TITLE} p { font: italic 15px/22px var(--font-body) !important; }
+[data-form="phone"] ${TITLE} p { font: 400 15px/22px var(--font-body) !important; }
 [data-form="phone"] ${TITLE} button { font-size: ${gothic(20)}; }
 [data-form="phone"] ${TITLE} :is([data-control="new-run"], [data-control="continue"]) { margin-top: 8px; height: 46px; font-size: ${gothic(26)}; }
 [data-form="phone"] ${TITLE} .col > button:first-child { width: 210px; font-size: ${gothic(32)}; }
@@ -79,9 +79,13 @@ ${NEW_RUN} button[data-control="start"]:not([data-deal]) { ${PLATE}; width: 340p
 [data-form="phone"] ${NEW_RUN} button[data-control="start"]:not([data-deal]) { width: 210px; height: 46px; font-size: ${gothic(32)}; }
 `;
 
-/** A part's rule and a gift's read in the letters of a card's rule, and no line of a page on a desk stands under 16 px (lead, 2026-12-23). */
+/**
+ * Whatever is a sentence is set in the letters of a card's rule, also in a box of the poster's, and in lines of one length,
+ * so that none ends on two words by themselves (the owner's nits, 2026-12-23); and no line of a page on a desk stands under 16 px (lead, 2026-12-23).
+ */
 const letters = `
-[data-words="rules"], [data-region="wants-out"] span:not(.display) { font-family: ${RULE}; letter-spacing: normal; }
+[data-form] { text-wrap-style: balance; }
+[data-words="rules"], [data-region="wants-out"] span:not(.display) { font-family: var(--font-body); letter-spacing: normal; }
 [data-form="desk"] .small { font-size: 16px; }
 [data-form="desk"] :is([data-words="rules"], [data-road-sign], [data-region="wants-out"] span:not(.display)) { --fs-sm: 16px; }
 `;
@@ -130,12 +134,14 @@ const leaves = `
  */
 const RUN = '[data-region="kerb"] [data-region="run-bar"]', ON = '[data-region="tail"] > button';
 /**
- * A foe's part of the stone, and what lies in it while something stands on him: his number, and beside it his marks over
- * his bar; and the same where his Block has no room of its own there (kerb-fight.tsx `StonePlate`): on a desk its shield is
- * the first of the marks, on a phone it stands before the bar.
+ * A foe's part of the stone (kerb-fight.tsx `StonePlate`). On a desk his number stands under his middle with his bar under
+ * it, his Block's shield before it and his marks after it: those take from the room on their side, so the number moves only
+ * where they need more. On a phone the bar is beside the number and his marks are over the iron; where his Block has no room
+ * of its own there, its shield stands before the bar.
  */
-const FOES = '.plate[data-plate-owner="enemy"]', MARKED = `[data-region="fight"] ${FOES} :has(> [data-status-row])`;
-const TIGHT = { desk: `[data-form="desk"] [data-region="fight"] [data-tight] ${FOES} :has(> :first-child > [data-hp-bar])`, phone: `[data-form="phone"] [data-region="fight"] [data-tight] ${FOES} :has(> [data-hp-bar])` } as const;
+const FOES = '.plate[data-plate-owner="enemy"]';
+const FOE = `[data-form="desk"] [data-region="fight"] ${FOES} :has(> :first-child > [data-hp-bar])`;
+const MARKED = `[data-form="phone"] [data-region="fight"] ${FOES} :has(> [data-status-row])`, TIGHT = `[data-form="phone"] [data-region="fight"] [data-tight] ${FOES} :has(> [data-hp-bar])`;
 const kerb = `
 ${RUN} > :is([data-control="rules"], [data-control="settings"]) { flex: none; background: none; color: var(--game-bone); }
 ${RUN} > [data-control="rules"] { order: 1; width: calc(var(--radio-w) * 0.62); min-width: 28px; padding: 0 !important; font-size: 0 !important; background: var(--help) 50% 50% / contain no-repeat; }
@@ -155,23 +161,21 @@ ${ON} { flex: 1; height: 100%; min-height: 0; box-sizing: border-box; padding: 0
 @keyframes skate-peels { 0%, 42% { opacity: 0.5; } 100% { opacity: 0; } }
 [data-region="fight"] .plate { border-color: transparent; background: none; }
 [data-region="fight"] .plate > button { background: color-mix(in srgb, var(--hot) 16%, transparent) !important; }
-[data-region="fight"] .plate [data-hp-bar] { height: 20px !important; }
-[data-form="phone"] [data-region="fight"] .plate [data-hp-bar] { height: 15px !important; }
-[data-form="desk"] ${MARKED} [data-hp-bar] { grid-area: 2 / 3; height: 9px !important; }
-[data-form="desk"] ${MARKED} { display: grid !important; grid-template-columns: auto auto 1fr; gap: 2px 5px !important; align-items: start; }
-[data-form="desk"] ${MARKED} > :first-child { display: contents !important; }
-[data-form="desk"] ${MARKED} > :first-child > :not([data-hp-bar]) { grid-row: 1 / 3; }
-[data-form="desk"] ${MARKED} > [data-status-row] { grid-area: 1 / 3; min-height: 0 !important; flex-wrap: nowrap !important; }
-${TIGHT.desk} { display: grid !important; grid-template-columns: auto auto 1fr; gap: 2px 5px !important; align-items: start; }
-${TIGHT.desk} > :first-child { display: contents !important; }
-${TIGHT.desk} > :first-child > [data-value-of] { grid-area: 1 / 1 / 3 / 2; }
-${TIGHT.desk} > :first-child > :not([data-value-of], [data-hp-bar]) { grid-area: 1 / 2; margin-block: 0 -8px !important; z-index: 1; }
-${TIGHT.desk} > [data-status-row] { grid-area: 1 / 3; min-height: 0 !important; flex-wrap: nowrap !important; }
-${TIGHT.desk} [data-hp-bar] { grid-area: 2 / 2 / 3 / 4; width: auto; height: 9px !important; }
-${TIGHT.phone} { gap: 0 3px !important; }
-${TIGHT.phone} > [data-value-of] { order: -1; width: 100%; }
-${TIGHT.phone} > [data-hp-bar] { min-width: 0 !important; }
-[data-form="phone"] ${MARKED} > [data-status-row] { position: absolute; left: 0; bottom: calc(100% + var(--iron)); width: max-content; max-width: 100%; }
+/* The lesson's words hang under the place's sign on her side of a desk and end before the foes begin: a tall man's signs stand at the page's top. */
+[data-region="lesson"][data-form="desk"] { top: ${UNDER_SIGN}px; left: ${DESK_EDGE}; transform: none; max-width: 41%; flex-wrap: wrap; justify-content: space-between; gap: 2px 20px; padding: 4px 6px 8px 16px; }
+[data-region="lesson"][data-form="desk"] > p { order: 1; flex: 1 0 100%; }
+/* A stroke of the brush on the stone, dark where it has run out. */
+[data-region="fight"] .plate [data-hp-bar] { height: var(--foe-bar) !important; border: none !important; border-radius: 0 !important; background: var(--game-night) !important; clip-path: polygon(0 14%, 1.5% 0, 60% 6%, 98% 0, 100% 24%, 99.2% 86%, 97% 100%, 40% 93%, 1% 100%, 0.4% 72%); }
+${FOE} { display: grid !important; grid-template-columns: minmax(min-content, 1fr) auto minmax(min-content, 1fr); gap: 3px 5px !important; align-items: center; }
+${FOE} > :first-child { display: contents !important; }
+${FOE} > :first-child > [data-hp] { grid-area: 1 / 2; }
+${FOE} > :first-child > :not([data-hp], [data-hp-bar]) { grid-area: 1 / 1; justify-self: end; margin-block: 0 !important; }
+${FOE} > [data-status-row] { grid-area: 1 / 3; min-height: 0 !important; flex-wrap: nowrap !important; }
+${FOE} [data-hp-bar] { grid-area: 2 / 1 / 3 / 4; justify-self: center; width: min(100%, 160px); }
+${TIGHT} { gap: 0 3px !important; }
+${TIGHT} > [data-hp] { order: -1; width: 100%; }
+${TIGHT} > [data-hp-bar] { min-width: 0 !important; }
+${MARKED} > [data-status-row] { position: absolute; left: 0; bottom: calc(100% + var(--iron)); width: max-content; max-width: 100%; }
 [data-form="phone"] ${FOES} { position: relative; }
 [data-form="phone"] [data-signed] ${FOES} [data-hp-bar], [data-form="phone"] [data-signed="over"] ${FOES} [data-value-of] { visibility: hidden; }
 `;
