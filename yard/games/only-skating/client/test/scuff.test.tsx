@@ -45,7 +45,7 @@ const ON_ITS_SIDE = ["primo", "casper"];
 describe("Scuff in the body out of her file", () => {
   it("has every bone the game's own figure has a joint for, her fingers and what swings on her", () => {
     const { bones } = her(), both = (names: readonly string[]): string[] => names.flatMap((n) => [`${n}1`, `${n}-1`]);
-    expect([...bones.keys()]).toEqual(expect.arrayContaining(["body", "hips", "crown", "board", "hang-bag", "skirtb", ...both(["sleeve", "fore", "fist", "leg", "shin", "shoe", "curl0", "curl1", "thumb", "hang-tail", "skirt"])]));
+    expect([...bones.keys()]).toEqual(expect.arrayContaining(["body", "hips", "crown", "board", "hang-bag", "hang-tail-1", "skirtb", ...both(["sleeve", "fore", "fist", "leg", "shin", "shoe", "curl0", "curl1", "thumb", "skirt"])]));
   });
 
   it("keeps her soles where they stand on the board and her hand where it holds it, in every trick, as long as the trick does", () => {
