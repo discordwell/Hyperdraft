@@ -43,7 +43,7 @@ export const ROAD = {
     torpedo: [2, 'plain'], slow: [2, 'plain'], mine: [2, 'plain'], gun: [2, 'plain'], spread: [2, 'seldom'], long: [2, 'seldom'], close: [2, 'seldom'], layer: [2, 'seldom'], hold: [2, 'seldom'], rerun: [2, 'seldom'],
   },
   drilled: DRILLED,
-  ships: Object.keys(CARDS).filter((id) => CARDS[id].ship), // what goes out and stays
+  ships: Object.fromEntries(Object.entries(CARDS).filter(([, c]) => c.ship).map(([id, c]) => [id, c.hull * (c.flights ?? 1)])), // what goes out and stays, and the hull it has: so much is hers when she breaks it up
   parts: { catapult: 'small', crew: 'small', bunkers: 'small', rack: 'small', patrol: 'small', rail: 'small', magazine: 'great', ram: 'great', deck2: 'great', gundeck: 'great', plates: 'great', escort: 'great' },
   ways: ['bowTugs', 'telegraph'],
   lineups: [...lineups.filter((l) => !CAPTAIN_OF[l.id]), ...captains],

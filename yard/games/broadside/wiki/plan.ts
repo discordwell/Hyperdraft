@@ -207,7 +207,7 @@ const STOPS: readonly Stop[] = [
       { how: "choose", chance: chance(WRECK.odds.part), draws: [{ pool: "parts" }] },
     ],
   },
-  { id: "quiet", name: STOP_NAMES["quiet"]!, as: "rest", gives: [`${many(QUIET.watches, "hour")}, one for each thing: mend ${QUIET.mend.hull} hull, refit a card, clear a Jammed card, or break up a ship of yours for ${QUIET.strip.hull} hull.`] },
+  { id: "quiet", name: STOP_NAMES["quiet"]!, as: "rest", gives: [`${many(QUIET.watches, "hour")}, one for each thing: mend ${QUIET.mend.hull} hull, refit a card, clear a Jammed card, or break up a ship of yours: its hull is hers.`] },
   {
     id: "yard", name: STOP_NAMES["yard"]!, as: "shop",
     gives: [`${YARD.plates.hull} hull for ${cost(YARD.plates.price)}, as often as you like.`, `Strikes a card out of your deck for ${cost(YARD.strike)}, and ${YARD.more} more each time after.`, `Builds a ship again that was lost for good, for ${cost(YARD.rebuild)}.`],
