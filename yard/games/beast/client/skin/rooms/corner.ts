@@ -49,10 +49,10 @@ function wall(pen: Pen): void {
   pen.beginPath();
   for (let k = 0; k < 70; k++) pen.rect(-1916 + Math.floor(random() * 38) * 100, 412 + Math.floor(random() * 6) * 50, 92, 5);
   pen.fill();
-  // What runs along it: a hand rail of pipe, wires on pegs, and a fire hose on its reel.
+  // What runs along it: a hand rail of pipe, wires on pegs, and one fire hose on its reel.
   for (const y of [40, 64, 88]) b.rect(EDGE, y, 1920 - EDGE, 7, "#1c2638");
   for (let x = EDGE + 120; x < 1920; x += 210) b.rect(x, 32, 12, 72, "#5f7490");
-  for (const [x, y, r] of [[610, 262, 84], [1500, 262, 84]] as const) {
+  for (const [x, y, r] of [[1330, 262, 84]] as const) {
     b.rect(x - 112, y - 112, 224, 224, "#141d2c");
     b.rect(x - 104, y - 104, 208, 208, "#2b3850");
     pen.strokeStyle = "#6e3a48";
