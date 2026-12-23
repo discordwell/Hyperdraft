@@ -114,8 +114,16 @@ type Standing = { frozen(): boolean; stand(): () => void };
 export function installTurns<G extends GameShape>(store: Store<G>, clock: Standing, world: TurnWorld | null = browserTurns()): void {
   if (world === null || store.game.turn === false) return;
   const listeners = new Set<() => void>();
+  const followers = new Set<() => void>();
   const tell = () => {
     for (const fn of [...listeners]) fn();
+  };
+  const drawn = () => {
+    for (const fn of [...followers]) fn();
+  };
+  const joins = (who: Set<() => void>) => (fn: () => void) => {
+    who.add(fn);
+    return () => who.delete(fn);
   };
   const read = () => {
     const snap = store.getSnapshot();
@@ -139,6 +147,7 @@ export function installTurns<G extends GameShape>(store: Store<G>, clock: Standi
       store.turning = "comes";
       shown = read();
       world!.draw(tell);
+      drawn();
     };
     const t = world!.begin(change);
     const late = world!.after(LATEST_MS, () => {
@@ -168,12 +177,7 @@ export function installTurns<G extends GameShape>(store: Store<G>, clock: Standi
     if (how !== null) return turn(how);
     shown = next;
     tell();
+    drawn();
   });
-  store.page = {
-    subscribe: (fn) => {
-      listeners.add(fn);
-      return () => listeners.delete(fn);
-    },
-    getSnapshot: () => (goes ? shown.snap : store.getSnapshot()),
-  };
+  store.page = { subscribe: joins(listeners), getSnapshot: () => (goes ? shown.snap : store.getSnapshot()), follow: joins(followers) };
 }
