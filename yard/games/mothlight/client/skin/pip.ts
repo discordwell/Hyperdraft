@@ -1,4 +1,5 @@
 import * as THREE from "three";
+import type { Faltering } from "../falter.ts";
 
 function wingSilk() {
   const canvas = document.createElement('canvas');
@@ -158,7 +159,9 @@ function sculpt(parent: THREE.Group, material: THREE.Material, draw: (tools: {
 export type Joints = Readonly<Record<"flight" | "body" | "head" | "eyes" | "scarf" | "arm" | "hand" | "lantern", THREE.Group>> & { readonly wings: readonly THREE.Group[]; readonly feet: readonly THREE.Group[] };
 
 /** `lamp`: where the lantern's flame burns. `light`: how bright it is, and how much of it falls on Pip; 0 is out. */
-export type Pip = { root: THREE.Group; lamp: THREE.Object3D; joints: Joints; light(burn: number): void; /** How far the lantern swings on its ring, in radians, beside what its arm does. */ swing(by: number): void; /** How worn Pip is by the health lost: 0 well, 1 a little, 2 hurt (tells.ts `wornBy`). `eased`: 0 to 1, some of it has just come back. */ worn(by: number, eased?: number): void; animate(time: number, attack: number, hit: number): void };
+export type Pip = { root: THREE.Group; lamp: THREE.Object3D; joints: Joints; light(burn: number): void; /** How far the lantern swings on its ring, in radians, beside what its arm does. */ swing(by: number): void; /** How worn Pip is by the health lost: 0 well, 1 a little, 2 hurt (tells.ts `wornBy`). `eased`: 0 to 1, some of it has just come back. `fails`: what its wings do about it (falter.ts). */ worn(by: number, eased?: number, fails?: Faltering): void; animate(time: number, attack: number, hit: number): void };
+
+const REST: Faltering = { up: 0, sags: 0 };
 
 export function makePip(): Pip {
   const root = new THREE.Group();
@@ -292,35 +295,35 @@ export function makePip(): Pip {
   }
   let swung = 0;
   const swing = (by: number) => { swung = by; };
-  let tired = 0, glad = 0;
-  const worn = (by: number, eased = 0) => { tired = by; glad = eased; };
+  let tired = 0, glad = 0, wing: Faltering = REST;
+  const worn = (by: number, eased = 0, fails = REST) => { tired = by; glad = eased; wing = fails; };
   function animate(time: number, attack: number, hit: number) {
     // Hurt, all of it hangs; a blow of its own is still struck whole.
     const low = (tired < 1 ? .28*tired : .28 + .72*(tired-1))*(1-.75*attack), lift = glad*(1-low);
     // The breath comes short: two of them to one, and shallower.
     const breath = Math.sin(time*3.6)*(1-low) + Math.sin(time*8.4)*.8*low, beat = Math.sin(time*24);
-    // Now and then it sinks a little and catches itself.
-    const slips = low*Math.max(0,Math.sin(time*1.05))**9;
+    // Badly hurt, its wings try to lift it, flutter, and let go.
+    const tries = low < .5 ? 0 : low*wing.up, slips = low < .5 ? 0 : low*wing.sags, flutter = tries*Math.sin(time*68);
     const recoil = hit*Math.sin(time*63);
     flight.rotation.z = .022*breath - .094*attack + .135*hit + .026*recoil + .07*low;
     flight.rotation.x = .1*low;
-    flight.position.y = -.035*low - .035*slips + .02*lift;
+    flight.position.y = -.035*low - .05*slips + .055*tries + .02*lift;
     body.scale.set(1+.012*low*breath, 1+.02*low*breath, 1+.03*low*breath);
     body.rotation.y = .245 + .043*breath + .16*attack - .24*hit;
-    head.rotation.set(.045*breath*(1-.6*low) + .11*attack - .19*hit + .2*low + .1*slips - .1*lift, .065*attack, -.045*breath*(1-.6*low) + .09*attack - .05*hit + .15*low);
+    head.rotation.set(.045*breath*(1-.6*low) + .11*attack - .19*hit + .2*low + .16*slips - .2*tries - .1*lift, .065*attack, -.045*breath*(1-.6*low) + .09*attack - .05*hit + .15*low);
     head.position.y = .106 + .005*breath - .03*low;
     const blink = Math.max(0, Math.cos(time*2.1+2)) ** 180;
     eyes.scale.y = Math.max(.14, (1-blink)*(1-hit*.86)*(1-.12*low));
     // The lids come half way down, and slope away outward.
     sides.forEach((side,index) => {
       brows[index]!.visible = low > .02;
-      brows[index]!.position.y = .062 - .045*low - .014*slips;
+      brows[index]!.position.y = .062 - .045*low - .014*slips + .02*tries;
       brows[index]!.rotation.z = -side*.34*low;
-      feelers[index]!.rotation.set(.25*low, 0, side*(-1.42*low - .07*slips + .1*lift + .035*Math.sin(time*2.3+index)*(1-low)));
+      feelers[index]!.rotation.set(.25*low, 0, side*(-1.42*low - .07*slips + .3*tries + .1*lift + .035*Math.sin(time*2.3+index)*(1-low)));
     });
     scarf.rotation.z = (.123*breath + .036*beat)*(1-.75*low) - .54*attack - .035*hit + .8*low;
     sides.forEach((side,index) => {
-      wings[index]!.rotation.set(0,side*(.39+.43*beat*(1-.86*low+.5*slips)+.32*attack+.37*hit+.34*low-.12*lift),side*(.055*Math.cos(time*24)-.07*hit-1.68*low+.24*slips+.1*lift)-flight.rotation.z*.85,'ZYX');
+      wings[index]!.rotation.set(0,side*(.39+.43*beat*(1-.86*low)+.5*flutter+.32*attack+.37*hit+.34*low-.12*lift),side*(.055*Math.cos(time*24)-.07*hit-1.68*low+1.05*tries+.2*flutter-.1*slips+.1*lift)-flight.rotation.z*.85,'ZYX');
       feet[index]!.rotation.set(.32+side*.24*breath*(1-.7*low)+.51*attack-.14*low,0,side*.17-.15*breath-.39*attack);
     });
     arm.rotation.z = -.14+.055*breath*(1-.5*low)+.92*attack-.165*hit-.55*low;
