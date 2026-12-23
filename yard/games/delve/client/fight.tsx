@@ -66,7 +66,11 @@ import { bedrockOf, groundOf, type Ground } from "./plan.ts";
 import type { Came, Faced, FightLayout, Held, LineItem, Mark, Waiting } from "./table.tsx";
 import { HOLDS_CARDS, HeldCards } from "./foe-things.tsx";
 import { AtNotch, NotchCalls } from "./waits.tsx";
-import { READ, aheadWords, hourAt, foesDid, playedGame, EDGE, cellAt, HAND_WIDEST, HAND_WORDS, JUST_IN_LINE, LINE_GAP, PEEK_LINE, VILLAIN, chipHeight, chipNamePx, handFull, movesLine, movesOfKind, movesWith, chipItem, markName, markNamePx, plateScale, courseOf, digitsOf, encounterOf, faceFor, faceOf, foeNameIn, foePlate, bothSides, foeSaid, handSlots, heroPlate, heroSaid, intentOf, letGo, lightFired, laysAnywhere, layoutOfModel, laysNowhere, lineScale, markItem, marksOf, noiseOf, pageObs, reachHeld, reachingMoves, rosterOf, rowLights, rowShown, standing, statusLine, stonedNow, waitingOf, wavesCameIn, lineKeyOf, LOST_LINE, closingMark, cutOf } from "./table.tsx";
+import { FRAMED } from "./frame/asked.ts";
+import { Under } from "./frame/frame.tsx";
+import { PLACE } from "./skin/cut.ts";
+import { phoneBlockTabs } from "./phone/fight.tsx";
+import { READ, aheadWords, blockSlots, hourAt, foesDid, playedGame, EDGE, cellAt, HAND_WIDEST, HAND_WORDS, JUST_IN_LINE, LINE_GAP, PEEK_LINE, VILLAIN, chipHeight, chipNamePx, handFull, movesLine, movesOfKind, movesWith, chipItem, markName, markNamePx, plateScale, courseOf, digitsOf, encounterOf, faceFor, faceOf, foeNameIn, foePlate, bothSides, foeSaid, handSlots, heroPlate, heroSaid, intentOf, letGo, lightFired, laysAnywhere, layoutOfModel, laysNowhere, lineScale, markItem, marksOf, noiseOf, pageObs, reachHeld, reachingMoves, rosterOf, rowLights, rowShown, standing, statusLine, stonedNow, waitingOf, wavesCameIn, lineKeyOf, LOST_LINE, closingMark, cutOf } from "./table.tsx";
 import { useSaid } from "./phone/words.tsx";
 import { peekToldBy } from "./hints.tsx";
 import type { Listed } from "./phone/hand.tsx";
@@ -1313,7 +1317,7 @@ function CutFace(props: { readonly place: Ground; readonly l: FightLayout }) {
 }
 
 /** The band the hand lies on, under the course: the place's last stratum. */
-const HandBand = (props: { readonly place: Ground; readonly l: FightLayout }) => <div data-region="band" style={{ position: "absolute", left: 0, right: 0, top: props.l.bandTop, bottom: 0, background: `var(--game-${bedrockOf(props.place)}-under)` }} />;
+const HandBand = (props: { readonly place: Ground; readonly l: FightLayout }) => <div data-region="band" style={{ position: "absolute", left: 0, right: 0, top: props.l.bandTop, bottom: 0, background: `var(--game-${bedrockOf(props.place)}-under)` }}>{FRAMED && <Under w={props.l.size.w} h={props.l.size.h - props.l.bandTop} act={1 + PLACE.indexOf(bedrockOf(props.place) as (typeof PLACE)[number])} phone={props.l.size.h < 500} />}</div>;
 
 /** What is laid on the ground as the fight's start is folded in comes up on it; the ground is there from the first frame. */
 const COMES_CSS = `
@@ -1373,6 +1377,9 @@ function useWon(goesOn: boolean): number | null {
   }, [goesOn]);
   return downIn(won, session);
 }
+
+/** With her frame a card in the hand says how many blocks it takes by its own width, and no sign on its face says it again. */
+const bodied = (f: CardFace): CardFace => (FRAMED ? { ...f, text: f.text.replace(/(\{glyph:width\}\s*)+/g, "") } : f);
 
 export function Fight(props: Props) {
   const { model: real, send, box } = props;
@@ -1472,9 +1479,12 @@ export function Fight(props: Props) {
     const f = faceOf(c, uid, o.inner, widths[uid], undefined, (turn ?? o.turn)?.counted[uid]);
     const chips = [...(left === null ? [] : handChips(left, uid)), ...signChips(signs.card.get(uid), signNames)];
     const line = saidLeft(c === tells ? `${f.said.line} ${PEEK_LINE}` : f.said.line, chips);
-    return [{ uid, card: c, chips, faced: { said: { title: f.said.title, line }, face: faceFor(f.face, names) } }];
+    return [{ uid, card: c, chips, faced: { said: { title: f.said.title, line }, face: bodied(faceFor(f.face, names)) } }];
   });
-  const slots = handSlots(l, hand.length);
+  const slots = FRAMED ? blockSlots(l, hand.map((h) => widths[h.uid] ?? 1)) : handSlots(l, hand.length);
+  // With her frame each block of a card has its foot in the ground (frame/frame.tsx).
+  const takes = hand.map((h) => widths[h.uid] ?? 1), stands = !FRAMED ? [] : isPhone(l) ? phoneBlockTabs(l, hand.map((h) => h.faced.face.title), takes).slots : slots;
+  const feet = stands.flatMap((r, i) => Array.from({ length: takes[i]! }, (_, k): readonly [number, number] => [l.hand.x + r.x + (k * (r.w + 6)) / takes[i]! + 2, l.hand.x + r.x + ((k + 1) * (r.w + 6)) / takes[i]! - 6]));
   // What is still to be dealt has its pictures by the time it comes (card.tsx), and then every other card there is: the
   // wiki's faces, which the shell draws, wear the last one made.
   const inDeck = [...new Set<string>([...(m.obs ?? o).inner.run.deck.map((c) => c.card), ...Object.keys(playedGame(o.inner).content.cards)])].join(" ");
@@ -1579,7 +1589,7 @@ export function Fight(props: Props) {
       {won !== null && <style>{WON_CSS}</style>}
       <UnderSheet phone={phone !== null} open={(m.aim ?? m.peek ?? null) !== null}>
       <CutFace place={ground} l={l} />
-      {bar}
+      {FRAMED ? <TopBar model={m} send={send} rect={l.bar} feet={feet} /> : bar}
       {phone !== null ? (
         <PhoneColumn figure={HERO} r={columnOf(phone, HERO, figureBox(hero, figureAspect("hero")))} words={heroSaid(hp, o.inner.run.maxHp)} rows={chipsListed(null, heroPlate(hp, o.inner.run.maxHp, v.statuses, v.block, course?.lights ?? null).statuses, [], heroNext === null ? null : nextListed(heroNext.hero, dark, heroNext.won))} />
       ) : (
@@ -1677,7 +1687,7 @@ export function Fight(props: Props) {
         <Pile glyph="exhausted" n={dealt ? v.exhausted.length : null} title="Out of the fight" line="Cards that stand on the course, and cards used up, until the fight ends." zone={ZONE.exhausted} r={l.piles.exhausted} />
         <div data-zone={ZONE.hand} style={{ ...at(l.hand) }}>
           {hand.map((h, i) => (
-            <HandCard key={h.uid} more={m.more?.includes(h.uid) === true} faced={h.faced} ahead={i === 0 ? inDeck : undefined} chips={h.chips} order={orderIn(left, h.uid)} firing={throwing === h.uid} card={h.card} o={o.inner} r={slots[i]!} full={handFull(l, slots[i]!, names)} z={i + 1} aimed={m.aim === h.uid} can={laysAnywhere(turn, h.uid)} says={costSays(o, h.uid)} onDown={turn !== null ? drag(h.uid) : undefined} onPick={() => turn !== null && pick(h.uid)} />
+            <HandCard key={h.uid} more={m.more?.includes(h.uid) === true} faced={h.faced} ahead={i === 0 ? inDeck : undefined} chips={h.chips} order={orderIn(left, h.uid)} firing={throwing === h.uid} card={h.card} o={o.inner} r={slots[i]!} full={FRAMED ? { w: slots[i]!.w, h: slots[i]!.h } : handFull(l, slots[i]!, names)} z={i + 1} aimed={m.aim === h.uid} can={laysAnywhere(turn, h.uid)} says={costSays(o, h.uid)} onDown={turn !== null ? drag(h.uid) : undefined} onPick={() => turn !== null && pick(h.uid)} />
           ))}
         </div>
         </>

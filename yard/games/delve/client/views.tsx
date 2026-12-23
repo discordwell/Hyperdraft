@@ -50,6 +50,8 @@ import { PLACE_NAMES } from "../content/fights.ts";
 import { HARD_SAYS } from "../content/second.ts";
 import { TIER_NAMES } from "../mechanics/types.ts";
 import { look } from "./art.tsx";
+import { BELT, FRAMED, WALL } from "./frame/asked.ts";
+import { Herself, hersIn } from "./frame/herself.tsx";
 import { OreCount, TopBar, kitDoes, metalInk, metalName } from "./bar.tsx";
 import { KIT_FLAGS } from "../content/kit.ts";
 import { DIG_ON_KEY, DigOnButton, MapOpens, RoomOpens, leavesFace, stoneIn, useOpenRoom, wayThrough } from "./digon.tsx";
@@ -90,7 +92,7 @@ import { dearAttrs } from "./no.ts";
 import { DigPage } from "./dig.tsx";
 import { DARK_DOES, HAND_WIDEST, darkLine, faceFor, faceOf, firesAtMetal, liftWords, playedGame, raisedTier, sceneOf } from "./table.tsx";
 import { useSaid } from "./phone/words.tsx";
-import { PhoneRest, PhoneReward, PhoneRun, PhoneEvent, PhoneTrader } from "./phone/views.tsx";
+import { PhoneRest, PhoneReward, PhoneRun, PhoneEvent, PhoneTrader, inFrame } from "./phone/views.tsx";
 import { PHONE } from "../../../packages/shell/src/theme/css.ts";
 
 type Props = ViewProps<Shape>;
@@ -853,8 +855,8 @@ export function Page(props: Props & { readonly region: string; readonly body?: C
   const bar = props.box.form === "phone" ? PHONE.bar : BAR;
   return (
     <>
-      <TopBar model={props.model} send={props.send} rect={{ x: 0, y: 0, w, h: bar }} />
-      <div data-region={props.region} {...stoneOn(props.model)} className="col" style={{ position: "absolute", left: 0, right: 0, top: bar, bottom: 0, alignItems: "center", justifyContent: "center", gap: 16, padding: PAD, boxSizing: "border-box", ...props.body }}>
+      <TopBar model={props.model} send={props.send} rect={{ x: 0, y: FRAMED ? props.box.size.h - BELT.desk : 0, w, h: FRAMED ? BELT.desk : bar }} />
+      <div data-region={props.region} {...stoneOn(props.model)} className="col" style={{ position: "absolute", left: 0, right: 0, top: FRAMED ? 0 : bar, bottom: FRAMED ? BELT.desk : 0, alignItems: "center", justifyContent: "center", gap: 16, padding: PAD, boxSizing: "border-box", ...props.body }}>
         {props.children}
       </div>
     </>
@@ -902,15 +904,18 @@ function Run(props: Props) {
   const act = o.inner.run.act;
   const { w, h } = props.box.size;
   const room = { w, h: h - BAR };
+  // With her frame the rock at the right edge takes its part, and she stands at the left where she stands in a fight.
+  const hers = FRAMED ? hersIn(props.box) : null, edge = FRAMED ? WALL.desk - 6 : 0;
   const f = runForge(room);
   const grid = forgeGrid(o, tiles, props.model.raised, f.cols, f.maxH);
-  const box = mapBox(room), { map } = layer, places = map === undefined ? null : deskPlaces(map, box);
+  const all = mapBox(room), from = hers === null ? 0 : hers.plate.x + hers.plate.w, box = { ...all, x: all.x + from, w: all.w - from - edge }, { map } = layer, places = map === undefined ? null : deskPlaces(map, box);
   return (
     <Page {...props} region="run" body={{ padding: 0 }}>
       {map !== undefined && places !== null && <HillPicture map={map} open={stops} act={act} dug={o.dug ?? []} heads={o.heads} places={places} room={room} form="desk" walk={walk} />}
+      {hers !== null && <Herself model={props.model} feet={hers.feet} plate={hers.plate} h={hers.height} place={{ act, top: 85 }} phone={false} />}
       <RunHead o={o.inner} x={box.x + box.w / 2} />
       {map !== undefined && places !== null && <ActMap map={map} place={placeOfAct(o.inner.run.act)} open={stops} places={places} w={room.w} h={room.h} hero={o.inner.words?.hero ?? "Wren"} atBoss={o.atBoss} atNext={o.atNext} heads={o.heads} walk={props.model.walk ?? null} />}
-      <div style={{ position: "absolute", right: PAD, top: grid.grew, bottom: 0, display: "flex", alignItems: "center" }}>
+      <div style={{ position: "absolute", right: PAD + edge, top: grid.grew, bottom: 0, display: "flex", alignItems: "center" }}>
         <div style={ON_SLAB}>
           <Forge grid={grid} o={o} short={forgeShort(o)} />
         </div>
@@ -1057,6 +1062,7 @@ function Reward(props: Props) {
       {kind === "opening" ? <Garden /> : <RewardRoom place={placeOfAct(o?.inner.run.act ?? 1)} open={room} strikes={strikes} />}
       {kind === "fight" && <RoomOpens />}
       <Taken model={props.model} />
+      {FRAMED && kind === "fight" && <Herself model={props.model} feet={{ x: 207, y: 690 }} plate={{ ...hersIn(props.box).plate, y: 724 }} h={null} phone={false} />}
       {kind === "fight" && lead}
       {o.kit !== undefined && <KitTaken flag={o.kit} />}
       {/* On a slab: the morning sky behind them is too light to read them on. */}
@@ -1775,12 +1781,12 @@ export const views: Views<Shape> = {
   // its palette, with the shell's own choice of Regular or Hard over it.
   // 2026-12-23, as asked: it "says in a line of its own what Hard does, without pointing at anything", whichever is picked.
   newRun: ({ box }) => <AtTheEntrance size={box.size}><NewRun /><p data-region="hard-says"><b>HARD</b> {HARD_SAYS}</p></AtTheEntrance>,
-  run: byForm(Run, PhoneRun),
+  run: byForm(Run, inFrame(PhoneRun)),
   layer: layerOf,
   fight: byForm(FightPage, FightPage),
-  reward: byForm(Reward, PhoneReward),
-  rest: byForm(Rest, PhoneRest),
-  services: { fence: byForm(Trader, PhoneTrader), event: byForm(EventPage, PhoneEvent) },
+  reward: byForm(Reward, inFrame(PhoneReward)),
+  rest: byForm(Rest, inFrame(PhoneRest)),
+  services: { fence: byForm(Trader, inFrame(PhoneTrader)), event: byForm(EventPage, inFrame(PhoneEvent)) },
   ending: Ending,
   deals: DEALS_DRESS,
   // G2 (the architect, 2026-12-12): the statistics drawer is stats.tsx's, opened from the run bar (DRAWER.stats).

@@ -57,6 +57,7 @@ import type { BossKey, BossSeen, CourseScene, Hour } from "./plan.ts";
 import { BELOW, DUSK } from "./plan.ts";
 import { isLow } from "./skin/hurt.ts";
 import { TOLD_LINE_H, chipsApart, phoneFightLayout } from "./phone/fight.tsx";
+import { BELT, FRAMED, LIP, WALL } from "./frame/asked.ts";
 
 // ---- the views a page reads ---------------------------------------------------------------------------------------
 
@@ -174,7 +175,10 @@ const clamp01 = (n: number): number => (n < 0 ? 0 : n > 1 ? 1 : n);
 
 /** The page's edge, and the gaps between its parts. */
 export const EDGE = 16;
-const BAR_H = 36;
+const BAR_H = FRAMED ? 0 : 36;
+/** What her belt takes of the foot, and the rock of the right edge (frame/asked.ts). */
+const FOOT_H = FRAMED ? BELT.desk : 0;
+const SIDE_W = FRAMED ? WALL.desk : 0;
 const BLOCK_GAP = 6;
 const BESIDE_W = 56;
 const PLATE_H = 66;
@@ -310,12 +314,13 @@ export function fightLayout(box: Pick<DesignBox, "size" | "form">, foes: readonl
   const { w: W, h: H } = box.size;
   const fx = clamp01((W - 1024) / 416);
   const fy = clamp01((H - 768) / 132);
-  const bar: Rect = { x: 0, y: 0, w: W, h: BAR_H };
+  const bar: Rect = FRAMED ? { x: 0, y: H - FOOT_H, w: W, h: FOOT_H } : { x: 0, y: 0, w: W, h: BAR_H };
   // The hand's band. With Names on a card is drawn at its widest at every size, so a line holds a mark's name beside
   // another's (G2 r2, LN191: at 96 px, Chisel's, the Cairn's, Drive Home's and Set a Prop's two marks and their names
   // took two lines, and Temper's and Raise the Fold's three and four, so their pictures gave the words their height).
   const card = handCardOf(W, H, names);
-  const bandTop = H - 10 - card.h - 14;
+  // With her frame the cards stand with their feet in the ground over her belt.
+  const bandTop = FRAMED ? H - FOOT_H - LIP.desk + 2 - card.h - 9 : H - 10 - card.h - 14;
   // The course: blocks sized so the cap fits the width with Work at its end, no taller than the height allows.
   const workW = Math.round(lerp(124, 150, fx));
   const workGap = 14;
@@ -358,7 +363,7 @@ export function fightLayout(box: Pick<DesignBox, "size" | "form">, foes: readonl
   });
   // Past the light: the stage's right edge.
   const rimW = Math.round(Math.max(W * 0.085, RIM_MIN));
-  const rim: Rect = { x: W - EDGE - rimW, y: BAR_H, w: rimW, h: ground - BAR_H };
+  const rim: Rect = { x: W - Math.max(EDGE, SIDE_W + 4) - rimW, y: BAR_H, w: rimW, h: ground - BAR_H };
   // Wren stands over the course's start; the foes share the stage's right part, each in a place of its own across it,
   // inside the rim. A foe stands at a person's height unless its figure is too wide for its place: then it is as tall
   // as its place lets it be, a little wider than the place, so a pack reads as a pack and never as one beast. A place is
@@ -420,7 +425,9 @@ export function fightLayout(box: Pick<DesignBox, "size" | "form">, foes: readonl
   // HAND_GAP from each pile, so a hand of ten at 1024 by 768 lays its cards side by side at 80 px (T7 r4 fixer).
   const pile = (x: number, y: number): Rect => ({ x, y, w: PILE_W, h: 30 });
   const right = W - EDGE - RIGHT_COL;
-  const hand: Rect = { x: EDGE + PILE_W + HAND_GAP, y: bandTop + 14, w: right - HAND_GAP - (EDGE + PILE_W + HAND_GAP), h: card.h };
+  // With her frame the hand has the band's whole width, for a card is as wide as its blocks: the piles lie past UNDO.
+  const pastUndo = FRAMED ? W - SIDE_W - 12 - PILE_W : 0;
+  const hand: Rect = FRAMED ? { x: 10, y: bandTop + 9, w: W - SIDE_W - 18, h: card.h } : { x: EDGE + PILE_W + HAND_GAP, y: bandTop + 14, w: right - HAND_GAP - (EDGE + PILE_W + HAND_GAP), h: card.h };
   return {
     size: box.size,
     bar,
@@ -436,7 +443,7 @@ export function fightLayout(box: Pick<DesignBox, "size" | "form">, foes: readonl
     work,
     hand,
     card,
-    piles: { draw: pile(EDGE, bandTop + 18), discard: pile(right, bandTop + 18), exhausted: pile(right, bandTop + 54) },
+    piles: FRAMED ? { draw: pile(pastUndo, work.y - 22), discard: pile(pastUndo, work.y + 16), exhausted: pile(pastUndo, work.y + 54) } : { draw: pile(EDGE, bandTop + 18), discard: pile(right, bandTop + 18), exhausted: pile(right, bandTop + 54) },
     undo,
   };
 }
@@ -537,6 +544,24 @@ export function handSlots(l: Pick<FightLayout, "hand" | "card">, n: number): rea
   const x0 = Math.round((l.hand.w - span) / 2);
   const y = Math.round((l.card.h - h) / 2);
   return Array.from({ length: n }, (_, i) => ({ x: Math.round(x0 + i * step), y, w, h }));
+}
+
+/** The room between two cards of a hand whose cards are as wide as their blocks. */
+const BLOCKS_GAP = 6;
+/**
+ * The hand with her frame: a card is as wide as the blocks it takes, one, two or three (as asked, 2026-12-23), and they stand in one
+ * row. `takes`: how many each takes. A full hand narrows every block alike, and a card gives up its picture before a word.
+ */
+export function blockSlots(l: Pick<FightLayout, "hand" | "card">, takes: readonly number[]): readonly Rect[] {
+  const blocks = takes.reduce((a, n) => a + n, 0);
+  if (blocks === 0) return [];
+  const one = Math.min(l.card.w, (l.hand.w + BLOCKS_GAP) / blocks - BLOCKS_GAP), wide = (n: number) => n * (one + BLOCKS_GAP) - BLOCKS_GAP;
+  let x = (l.hand.w - wide(blocks)) / 2;
+  return takes.map((n) => {
+    const r = { x: Math.round(x), y: 0, w: Math.floor(wide(n)), h: l.card.h };
+    x += wide(n) + BLOCKS_GAP;
+    return r;
+  });
 }
 
 // ---- the stage ----------------------------------------------------------------------------------------------------

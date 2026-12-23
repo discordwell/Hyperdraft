@@ -59,6 +59,8 @@ import { DeckOut, GoldPrice, TAKE_OUT_WORDS, removalCosts, staysWhy } from "./ta
 import { whyMore } from "./things.tsx";
 import { TRADE, TradePair } from "./trade.tsx";
 import type { Stock } from "./views.tsx";
+import { FRAMED, WALL } from "./frame/asked.ts";
+import { Herself, hersIn } from "./frame/herself.tsx";
 import { BAR, CARD, CARD_BUTTON, KeepsakeWare, Leftover, ON_TAG, PAD, PRICE_TAG, Page, SMALL, SmallCard, EmptyPlace, CardForGold, WarePrice, leftOver, pageObs, SMALL_LAYOUT, goneWords, stockLine } from "./views.tsx";
 
 type Props = ViewProps<Shape>;
@@ -729,7 +731,7 @@ function DeskStall(props: Props & { readonly o: DelveObs; readonly s: Stall }) {
   const lift = useLift(props, s, o);
   const names = useSnap().shell.settings.labels;
   const leaveTip = useTip({ title: "Leave", line: "Go back to the map." });
-  const l = stallLayout(props.box.size, { first: s.first.length, own: s.own.length, keepsakes: s.fence.relics.length });
+  const l = stallLayout(FRAMED ? { ...props.box.size, w: props.box.size.w - WALL.desk + 8 } : props.box.size, { first: s.first.length, own: s.own.length, keepsakes: s.fence.relics.length });
   const grid = packGrid(s.pack.length, l.pack, l.ware.w);
   const opened = props.model.removing === true && s.removal === "open";
   const under = opened || t.open;
@@ -738,7 +740,7 @@ function DeskStall(props: Props & { readonly o: DelveObs; readonly s: Stall }) {
   const unlit: CSSProperties = { transition: EASE, ...(held === null ? {} : DARK) };
   // A drag begun beside a card picks out no words of the page (seen 2026-12-22).
   return (
-    <Page {...props} region="fence" body={{ flexDirection: "row", alignItems: "stretch", justifyContent: "flex-end", isolation: "isolate", userSelect: "none" }}>
+    <Page {...props} region="fence" body={{ flexDirection: "row", alignItems: "stretch", justifyContent: "flex-end", isolation: "isolate", userSelect: "none", ...(FRAMED ? { paddingRight: PAD + WALL.desk - 8 } : {}) }}>
       <WaresComeUp />
       <RoadsideStall place={placeOfAct(o.run.act)} cart={l.cart} />
       <Slot cart={l.cart} h={props.box.size.h - BAR} />
@@ -777,7 +779,8 @@ function DeskStall(props: Props & { readonly o: DelveObs; readonly s: Stall }) {
           </div>
         )}
         <Crusher s={s} held={held} gone={props.model.removed ?? null} o={o} r={l.crusher} open={() => props.send({ kind: "local", msg: OPEN_REMOVAL })} />
-        <div className="row" style={{ position: "absolute", left: l.leave.x, top: l.leave.y, gap: 16 }}>
+        {FRAMED && <Herself model={props.model} feet={{ x: hersIn(props.box).feet.x - 14, y: 806 }} plate={{ ...hersIn(props.box).plate, y: 814 }} h={150} phone={false} />}
+        <div className="row" style={{ position: "absolute", left: FRAMED ? 330 : l.leave.x, top: FRAMED ? 810 : l.leave.y, gap: 16 }}>
           {s.leave !== null && (
             <ActionButton actionKey={s.leave} moveOn="leave" tip={leaveTip}>
               Leave
