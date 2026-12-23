@@ -5,6 +5,6 @@ import { url } from './art.ts';
 export const HOLD = { w: 416, h: 558, wrist: { x: 141, y: 496 }, half: 70, pinch: { x: 313, y: 236 } };
 export const holds = (front: boolean): string => url(front ? 'hold-up-front' : 'hold-up');
 /** Her open hand, palm up, somebody standing in it: the thumb is behind them, the fingers before them (asked for so, 2026-12-23). `pinch`: where they stand. In the picture its fingers are up: `level` is how far it turns over for its palm to lie, its arm coming up from the right, and `down` where that comes from above. */
-export const PALM = { hand: { w: 339, h: 760, wrist: { x: 81, y: 707 }, half: 60, pinch: { x: 140, y: 299 } }, behind: url('hold-palm'), before: url('hold-palm-front'), level: -1.17, down: -1.95 };
+export const PALM = { hand: { w: 339, h: 760, wrist: { x: 81, y: 707 }, half: 60, pinch: { x: 140, y: 299 } }, behind: url('hold-palm'), before: url('hold-palm-front'), level: -1.17, down: -2.3 };
 /** Open and empty, upright: a hand that has nothing yet, or that wants nothing (asked for so, 2026-12-23). */
 export const EMPTY = { hand: { w: 360, h: 641, wrist: { x: 225, y: 595 }, half: 56, pinch: { x: 180, y: 250 } }, src: url('hand-empty') };

@@ -50,5 +50,5 @@ export function Places<G extends string>({ all, where, box, lifted, goal, shows,
     draw();
     return () => cancelAnimationFrame(frame);
   }, [box]);
-  return <>{all.map((g) => <div key={g} ref={(el) => { els.current[g] = el; }} className="hf-goes" data-of={g} {...(shows(g) || none?.(g) === true ? { "data-shows": "" } : {})} {...(none?.(g) === true ? { "data-none": "" } : {})} {...(lifted ? { "data-lifted": "" } : {})} {...(goal === g ? { "data-hot": "" } : {})}>{children(g)}<b aria-hidden="true">{says[g]}</b></div>)}</>;
+  return <>{all.map((g) => <div key={g} ref={(el) => { els.current[g] = el; }} className="hf-goes" data-of={g} {...(shows(g) || none?.(g) === true ? { "data-shows": "" } : {})} {...(none?.(g) === true ? { "data-none": "" } : {})} {...(lifted ? { "data-lifted": "" } : {})} {...(goal === g ? { "data-hot": "" } : {})}>{children(g)}{says[g] !== null && <b aria-hidden="true">{says[g]}</b>}</div>)}</>;
 }
