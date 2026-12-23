@@ -4,11 +4,29 @@
 
 import type { GameEvent } from "../../../packages/core/src/index.ts";
 import type { Beat, Cue, CueTable } from "../../../packages/shell/src/game.ts";
-import type { Shape } from "./shape.tsx";
+import type { Shape, SkateObs } from "./shape.tsx";
 import { FIG } from "./shape.tsx";
+import { HOLDS } from "./turns.ts";
 
 type EventCue = Extract<Cue<GameEvent>, { readonly t: "event" }>;
 type At = Parameters<CueTable<Shape>["beats"]>[1];
+
+/** Her way over the map to a stop, told before anything that is there (a stop may log nothing: a Shop's page only opens). */
+export const RIDE = "ride";
+
+/** The stop she is off to, where the page still shows the map she left it on. */
+export function offTo(was: SkateObs | null, is: SkateObs | null): string | null {
+  if (was === null || is === null || was.run.act !== is.run.act || was.screen.view !== "board") return null;
+  const to = is.run.map?.at ?? null;
+  return to === (was.run.map?.at ?? null) ? null : to;
+}
+
+/** What is told before a step's events. */
+export const waysPanels: CueTable<Shape>["panels"] = (step) => (step.action.t === "travel" && offTo(step.before, step.after) !== null ? [RIDE] : []);
+
+/** She rides there (ride.tsx), and the page opens as she stops in the ring. */
+export const panelBeats = (cue: Extract<Cue<GameEvent>, { readonly t: "panel" }>): readonly Beat[] =>
+  cue.panel !== RIDE ? [] : cue.edge === "start" ? [{ beat: "hold", ms: HOLDS.ride, press: "ends" }] : [{ beat: "cut" }];
 
 /** What of the log is `waysBeats`' wherever it stands, and what is only outside a fight. */
 const TURNS = ["day", "encounterStarted", "runEnded"] as const;
@@ -27,6 +45,11 @@ export function waysBeats(cue: EventCue, _at: At): readonly Beat[] {
     case "encounterStarted":
     case "runEnded":
       return [{ beat: "cut" }];
+    // On its way to the deck, or to its place on the bar (takings.tsx).
+    case "cardGained":
+      return [{ beat: "hold", ms: HOLDS.card, press: "ends" }];
+    case "relic":
+      return [{ beat: "hold", ms: HOLDS.part, press: "ends" }];
     case "hp":
       return e.cause === "heal" && e.delta > 0 ? [{ beat: "heal", who: FIG.hero, amount: e.delta }] : [];
     default:

@@ -120,6 +120,8 @@ export type End = {
   readonly ultimates: readonly Kind[];
   /** A landing that leaves her turn going on (`LandPrice.goesOn`). */
   readonly goesOn?: boolean;
+  /** A landing: the tricks in it, where it is the longest line of the run and the golden hand comes for it (`LandPrice.longest`). */
+  readonly longest?: number;
   /** A landing: the debts its feats let go (`LandPrice.letsGo`). */
   readonly letsGo: number;
   /** A landing: it is on Velvet at 1, and what is in her comes out (`LandPrice.brings`). */
@@ -221,7 +223,7 @@ export type Beaten = { readonly enemy: string; readonly name: string };
  * hand is on the stage (line/hand.ts), and nothing is said over it. `best`: the run's biggest landing; `left`: the boss
  * who stood as the run was lost (end.tsx).
  */
-export type Local = { readonly aim: number | null; readonly rest: { readonly heal: number } | null; readonly scene: number; readonly said: Said | null; readonly landed?: Landed | null; readonly fallen?: Fallen | null; /** The spot's trick, done in the step replayed. */ readonly paid?: Paid | null; /** A card taken off her next hand, in the step replayed. */ readonly lifted?: Lifted | null; readonly seam?: readonly SeamPicture[] | null; readonly won?: number | null; readonly beaten?: Beaten | null; readonly ending?: EndingKey | null; readonly fired?: Fired | null; readonly pops?: readonly PartPop[]; readonly greeted?: boolean; readonly best?: Best | null; readonly left?: Left | null; /** The act so far, and what is true of a run just lost (hindsight.ts). */ readonly road?: Road; readonly hindsight?: string | null };
+export type Local = { readonly aim: number | null; readonly rest: { readonly heal: number } | null; readonly scene: number; readonly said: Said | null; readonly landed?: Landed | null; /** The fight ends in the step replayed, as his last blow or hers lands: what she plays with leaves the page. */ readonly ends?: "won" | "lost" | null; readonly fallen?: Fallen | null; /** The spot's trick, done in the step replayed. */ readonly paid?: Paid | null; /** A card taken off her next hand, in the step replayed. */ readonly lifted?: Lifted | null; readonly seam?: readonly SeamPicture[] | null; readonly won?: number | null; readonly beaten?: Beaten | null; /** Both as the page the last step was taken on said them, until it goes. */ readonly was?: { readonly won: number | null; readonly beaten: Beaten | null }; readonly ending?: EndingKey | null; readonly fired?: Fired | null; readonly pops?: readonly PartPop[]; readonly greeted?: boolean; readonly best?: Best | null; readonly left?: Left | null; /** The act so far, and what is true of a run just lost (hindsight.ts). */ readonly road?: Road; readonly hindsight?: string | null };
 
 /**
  * The story's ending a run won in the Last Park plays (bible `a4-free`, the secret one, for a run that chose Skate with
@@ -244,6 +246,7 @@ export type Model = {
   readonly scene: number;
   readonly said?: Said | null;
   readonly landed?: Landed | null;
+  readonly ends?: "won" | "lost" | null;
   readonly fallen?: Fallen | null;
   readonly paid?: Paid | null;
   readonly lifted?: Lifted | null;
@@ -507,7 +510,7 @@ export const VALUE = {
 /**
  * The glyphs the client draws (glyphs.tsx gives every one, in the packet's line; no part draws a name not here). The
  * shell's plates draw a status by its id, so the pack's status ids are here (content/keys.ts `STATUS`: `dues`; line/foes.ts
- * `FOE_STATUS`: `strongbox`, `lantern`, `oath`, `cue`, `yanked`, `interest`), and her marks (`grabbed`, `roped`, `whistled`, `marked`, `heckled`, `shorthanded`), a trick of hers in a frame (`framed`). Each kind of trick has one symbol everywhere it is shown (LN617): on a
+ * `FOE_STATUS`: `lantern`, `oath`, `cue`, `yanked`, `interest`), and her marks (`grabbed`, `roped`, `whistled`, `marked`, `heckled`, `shorthanded`), a trick of hers in a frame (`framed`). Each kind of trick has one symbol everywhere it is shown (LN617): on a
  * card, on the bar, on a spot, on its god's blessings and its Bailiff (`god-<kind>`, the kind's symbol cut as the gods'
  * crack).
  */
@@ -521,7 +524,9 @@ export const GLYPHS = [
   // what a hit that grows by itself will be the next time
   "grows",
   // statuses on a foe, and her marks
-  "strongbox", "dues", "lantern", "oath", "yanked", "interest", "grabbed", "roped", "whistled", "marked", "heckled", "shorthanded", "framed",
+  "dues", "lantern", "oath", "yanked", "interest", "grabbed", "roped", "whistled", "marked", "heckled", "shorthanded", "framed",
+  // the same trick again in one line
+  "stale",
   // the undercity's: how late she has kept one up, worms in her bearings, the hush, a sign against each kind, and what is eaten
   "up_late", "worms", "hush", "no-spin", "no-grind", "no-hands", "no-flip", "eaten",
   // and whoever came up out of it with her: a card eaten for good if she plays it, one that waits, or one the Inspector made out again
@@ -529,7 +534,7 @@ export const GLYPHS = [
   // a boss's: the biggest landing he has seen, which the next has to outdo, the hot fat that spits back at one, the health he gets back up with, and the tricks she may still play before each one hits her
   "seen", "fat", "gets_up", "falls", "long",
   // intents, by the parties' wants (packet section 4) and their acts
-  "jaw", "broom", "bell", "burst", "whistle", "wheel", "hammer", "armour", "mend", "cue", "fee", "net", "sign", "heave", "wages", "aim", "collect", "hook",
+  "jaw", "broom", "bell", "burst", "whistle", "wheel", "hammer", "armour", "mend", "cue", "fee", "net", "sign", "heave", "aim", "collect", "hook", "plate",
   // what a place has standing on a foe: wet through, at the front of a queue, and what the Long Mask has told her
   "wet", "first", "letter",
   // a card that is no trick and gives no Block, by what it does: a look at the draw pile (Wind Up spins, Ask Them opens a debt)

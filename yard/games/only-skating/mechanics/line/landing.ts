@@ -25,7 +25,7 @@ import { partNow } from "./fit.ts";
 import { heldUp, partsLeft, wouldTake } from "./park.ts";
 import { getsUpWith, keepsDown, landedOnHabit, seenShare, shrugsOff } from "./habits.ts";
 import { partDid } from "./parts.ts";
-import { beforeBlow, spotCounts, spotOut, withTrick } from "./spots.ts";
+import { beforeBlow, bossHere, spotCounts, spotOut, withTrick } from "./spots.ts";
 import { shareWord } from "./say.ts";
 import { lineTuning } from "./tuning.ts";
 
@@ -307,7 +307,9 @@ function reckon(es: EncSim, s: LineState, at: EnemyUid | null, deals: number): {
     left = r.on;
     if (isVelvet(es, uid)) break;
   }
-  const clears = es.enc.enemies.length > 0 && fells.length === es.enc.enemies.length && up.length === 0;
+  const boss = bossHere(es, s) as EnemyUid | null;
+  const over = boss !== null && fells.includes(boss) && !up.includes(boss);
+  const clears = over || (es.enc.enemies.length > 0 && fells.length === es.enc.enemies.length && up.length === 0);
   return { fells, up, takes, clears, endsFight: clears && es.enc.waves.every((w) => w.came > 0), putsDown };
 }
 

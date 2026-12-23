@@ -93,7 +93,8 @@ thing with no sentence here has no business in the run. Whoever adds a fight, a 
 - **The open floor** is what the glass was built over: the ledges, the queue and the pool are on it.
 - **The long hall** (the ditch, the hand and the sword): whatever is too big for a plinth stands in its arches, half of it still wrapped.
 - **Under the floor** (Lost, The Play, Again, the Stairs of Old): the pool goes down through the cellar and can be seen from below, with its
-  drain. He keeps there what he has no room for, or has gone off.
+  drain. He keeps there what he has no room for, or has gone off. What has no label yet hangs in slings, because the floor is wet
+  every winter.
 
 - **Lord Alabaster** lifts every good place to skate out of the world so that nobody can spoil it. The Deep End was one of them.
 - **The Attendants** polish out what she leaves behind her, and would like her to stop leaving it.
@@ -118,8 +119,11 @@ thing with no sentence here has no business in the run. Whoever adds a fight, a 
 - **The gold frame:** it is for her. When it comes back it has been sold, and is half in its crate.
 - **The wall of letters:** nobody he owns is given any post, and nobody has thrown it away.
 - **The queue:** everyone who ever asked for something back stands in it.
-- **The long table:** supper is for those who were asked, and what they were asked to see is not finished, so it stays under its cloth.
-- **The hand and the sword:** the statue of the Oathless and their oath. It let go before they did.
+- **The long table:** supper is for those who were asked, and what they were asked to see is a mirror, so that they can look at themselves. The
+  frame is not finished, so it stays under its cloth. Whoever skates past it long enough pulls the cloth off, and then she is in it, and every
+  trick she does in front of it is his to keep.
+- **The hand and the sword:** the statue of the Oathless and their oath. It let go before they did. It is a sworn hand, and wants the
+  sword back: it shuts a finger for each trick she does on the blade.
 - **The empty room:** the Bailiffs took what was owed, and the wallpaper shows what it was.
 - **The Stairs of Old:** he has them under glass. The wall beside them has every name on it, because each of them cut his own.
 - **The pool:** he is filling it in, so that nobody skates it after her.

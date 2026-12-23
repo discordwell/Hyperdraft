@@ -18,6 +18,7 @@ export const SPOTS4: Readonly<Record<string, SpotRow>> = {
     pays: [],
     place: true,
     allFight: true,
+    last: true,
     out: ({ es, s }, uid) => isRising(es, s, uid),
     stands: ({ es, s }, uid) => (isRising(es, s, uid) ? [{ id: "standing_up", name: "Standing Up", says: "No landing reaches it before your next turn." }] : []),
     landCosts: ({ es }, { keeps }) => {
