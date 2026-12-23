@@ -378,10 +378,10 @@ export const KING: Table<KingRule> = {
   },
   // 2026-12-23, the lead: the great hands dealt 450 to 740 in a turn, and Loy never struck. A deck that needs two turns for a shell of his never meets this.
   strikesFirst: {
-    words: { name: "Strikes before it breaks", says: () => "Until Loy has struck from it, no hit takes it below a quarter." },
+    words: { name: "Strikes before it breaks", says: () => "Until Loy has had a turn in it, no hit takes it below a quarter." },
     floor: (a, r) => (hasStruck(a, r) ? null : quarterOf(a.e)),
     over: hasStruck,
-    marks: (a, r) => (hasStruck(a, r) ? [] : [notBelow(a, `That is ${quarterOf(a.e)}.`)]),
+    marks: (a, r) => (hasStruck(a, r) ? [] : [notBelow(a, `That is ${quarterOf(a.e)}, until Loy has had a turn in it. The last shell coming down on you is not one.`)]),
   },
   empty: { words: { name: "Empty", says: () => "There is nobody in it. While it stands you cannot reach what is behind it." }, bars: () => true },
   suit: {
