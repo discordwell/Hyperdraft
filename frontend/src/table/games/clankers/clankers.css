@@ -168,6 +168,7 @@
 .clk-if { position: absolute; bottom: 2.72em; right: -2.8em; z-index: 2; line-height: 1; } /* over the ring it speaks of, and as far out */
 .clk-core[data-side=foe] .clk-if { right: auto; left: -2.8em; }
 .clk-core .clk-will[data-gone].t-then { scale: 1.08; } /* whole, at the edge of the hall */
+.clk[data-beat] :is(.clk-if, .clk-core .clk-will) { opacity: 0; transition: opacity .12s; } /* once blows fall, nothing is an if */
 .clk-if small { display: block; padding: .3em .7em .34em; border-radius: .3em; background: #2a2624; color: #fffdf4; font-size: max(13px, .36em); font-weight: 600; line-height: 1.1; white-space: nowrap; }
 .clk-core[data-can=spot] .clk-ai { filter: drop-shadow(0 0 2px #fffdf4) drop-shadow(0 0 3px #fffdf4); cursor: pointer; }
 .clk-core[data-aimed] .clk-ai { filter: drop-shadow(0 0 3px #fffdf4) drop-shadow(0 0 3px #fffdf4) drop-shadow(0 0 12px #fffdf4); }
