@@ -204,7 +204,7 @@ export const mayAsk = (enemy: string): boolean => whoseBody(look.figureArt(enemy
 /** The ground kept before one who stands apart, as a share of his height: across a gap from the others (The Flyover, whose far man could not be told from the two beside him). */
 const APART = 0.5;
 /** How much of it one of a swarm lies over whoever stands before it by, where there is no more room, as a share of its height: it is long and low, and its head comes to the front of the other's tail. */
-const HEAPS = 0.55;
+export const HEAPS = 0.55;
 /** The room a foe's drawing takes either side of its feet, in shares of its height, with the ground before one who stands apart. */
 export const roomOf = (f: Pick<LaidFoe, "enemy" | "apart">): Span => {
   const reach = spanOf(look.figureArt(f.enemy)), span = partyOf(f.enemy) === "swarm" ? { ...reach, left: Math.max(reach.right, reach.left - HEAPS) } : reach;
