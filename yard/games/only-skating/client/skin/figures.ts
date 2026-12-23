@@ -26,16 +26,16 @@ const TURN = -33;
 /** His steps on the way home are quieter than on his way to her, dB. */
 const HOME = -5;
 
-/** One who is paid (beats.tsx) walks off to the side he came in from on his own legs, his face still to the one who plays; once off he stays off. */
+/** One who is paid (beats.tsx) walks off to the side he came in from on his own legs, his face still to the one who plays; once off he stays off. A move of his body's own is his (the Crawler's up out of the ground). */
 function leaving(cast: Cast): Cast {
   const { root } = cast;
   let gone = false;
   return {
     ...cast,
-    plays: name => name === LEAVES,
+    plays: name => name === LEAVES || (cast.plays?.(name) ?? false),
     animate(time, attack, hit, act, told) {
       gone ||= act?.name === LEAVES;
-      if (!gone) return cast.animate(time, attack, hit, null, told);
+      if (!gone) return cast.animate(time, attack, hit, act, told);
       const { turn, steps, far } = PAID_GOES, at = act?.name === LEAVES ? Math.max(0, act.at-turn)/(1-turn)*steps : steps;
       const went = cast.animate(time, 0, 0, null, { struck: null, walked: null, ...told, steps: { at, of: steps, way: 1, off: true } });
       root.position.x += at/steps*far;

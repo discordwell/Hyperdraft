@@ -211,7 +211,7 @@ export function mover(model: Cast) {
       left.turn.copy(drawn.turn);
       left.size.copy(drawn.size);
       // Part of the way home already, where the next move began on the way.
-      left.from = away <= was ? was : 1;
+      left.from = was > 0 && away <= was ? was : 1;
       // A figure that goes on from where it was by itself is left to it.
       const far = Math.hypot(drawn.across,drawn.up);
       left.carries = far < NEAR || Math.hypot(left.across,left.up) > far / 2;
