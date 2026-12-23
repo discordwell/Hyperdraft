@@ -6,6 +6,7 @@ import { useEffect } from "react";
 import { useLater } from "../../../packages/shell/src/app/later.ts";
 import { DEEP } from "./later.tsx";
 import type { PgObs } from "./shape.tsx";
+import { DEPTH_OF_ACT } from "./shape.tsx";
 
 /** Has the browser read each of these pictures, by its address, and keeps it for as long as what this gives is kept. */
 export function read(pictures: readonly string[]): readonly HTMLImageElement[] {
@@ -61,4 +62,11 @@ export function useHuntReady(o: PgObs | null, toFoot: boolean): void {
   const water = it === null || o === null ? null : it.nextWater(o, toFoot);
   const cards = [...new Set(o?.run.deck.map((c) => c.card as string))].join(" ");
   useEffect(() => (it === null || water === null ? undefined : inTurn([...it.huntReady(water), ...it.cardWindowsLeft(cards.split(" ")), ...it.huntLearned], it.cardWindowsLeft())), [it, water, cards]);
+}
+
+/** Has Maren drawn as she will hang on the slope once she goes on from a stop, with this much of her arms `lost`: a drawing of her takes some frames' time, and the page turns in one. */
+export function useHerReady(act: number | undefined, lost: readonly number[]): void {
+  const { it } = useLater(DEEP);
+  const all = lost.join(" ");
+  useEffect(() => (it === null || act === undefined ? undefined : inTurn([], all.split(" ").map((x) => () => void it.herAlive(DEPTH_OF_ACT[act]!, Number(x))))), [it, act, all]);
 }

@@ -30,7 +30,7 @@ import { Fight, fightKeys, sceneOf } from "./later.tsx";
 import { ScenePage } from "./scenes.tsx";
 import type { ActBegun, Model, Shape } from "./shape.tsx";
 import { ART, pageObs } from "./shape.tsx";
-import { useHuntReady } from "./ready.ts";
+import { useHerReady, useHuntReady } from "./ready.ts";
 import { Rest, Slept } from "./rest.tsx";
 import { Shop } from "./shop.tsx";
 import { Reward } from "./reward.tsx";
@@ -182,6 +182,9 @@ function leaves(m: Model): boolean {
 const stop = (V: (p: Props) => ReactNode) =>
   function Stop(p: Props) {
     const stood = useRef(p.model.legal);
+    const o = pageObs(p.model);
+    const heals = o?.screen.view === "board" ? o.screen.restHeals : 0;
+    useHerReady(o?.run.act, heals > 0 ? [lostNow(p.model), lostNow(p.model, heals)] : [lostNow(p.model)]);
     if (leaves(p.model)) return <V {...p} model={{ ...p.model, legal: stood.current }} />;
     stood.current = p.model.legal;
     return <V {...p} />;

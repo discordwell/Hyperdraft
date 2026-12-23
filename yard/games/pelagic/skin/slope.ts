@@ -159,9 +159,14 @@ export function slopeAlive(n: number, act: Act, key: string | undefined, wide: n
 
 /** Maren as she goes down it, small, turned to the right: a drawing of 300 by 260, she in its middle; with so much of her arms `lost` (skin/arms.ts `lostOf`). */
 export const HER = { w: 300, h: 260 } as const
-let hers: { readonly of: string, readonly html: string } | null = null
+const hers = new Map<string,string>()
 export function herAlive(act: Act, lost = 0): string {
   const of = `${act} ${lost}`
-  if (hers?.of !== of) hers = { of, html: asSheIs(lost,() => living('her',[alive(standHer(act,150,130,236),{ ms: 5600 })],HER.w,HER.h)) }
-  return hers.html
+  let html = hers.get(of)
+  if (html === undefined) {
+    hers.set(of,html = asSheIs(lost,() => living('her',[alive(standHer(act,150,130,236),{ ms: 5600 })],HER.w,HER.h)))
+    // The few she may be next; what she was some stops ago she will hardly be again.
+    if (hers.size > 4) hers.delete(hers.keys().next().value!)
+  }
+  return html
 }
