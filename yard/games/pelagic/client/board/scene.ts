@@ -1403,10 +1403,11 @@ export class Scene {
     return { n, then: running ? n : (own?.will ?? n) };
   }
 
-  /** How clear a creature is: one that stands on the hunt's side after it sank is a skin; one of hers that will is nearly that. */
+  /** How clear a creature is: one that stands on the hunt's side after it sank is a skin; one of hers that will is nearly that, and one on its last turn halfway there. */
   private clear(a: Actor): number {
     const f = a.side === "hers" ? ofFish(a.id) : null;
-    return a.skin ? 1 : f !== null && this.fish(f)?.goes === "over" ? (this.past.dead.has(a.id) ? 1 : 0.86) : 0;
+    const fish = f === null ? undefined : this.fish(f);
+    return a.skin ? 1 : fish?.goes === "over" ? (this.past.dead.has(a.id) ? 1 : 0.86) : fish?.view.last === true ? 0.7 : 0;
   }
 
   /** Whether Carmine will eat it, as the orders stand: it knows. */

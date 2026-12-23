@@ -12,7 +12,7 @@ import type { EncSim, EnemyUid, TurnEnd } from "../../../../packages/core/src/in
 import { enemyByUid } from "../../../../packages/core/src/index.ts";
 import type { Cause, Ev, FallPayload, FallState, Follower, Order } from "../types.ts";
 import { FALL_EV, parsePayload } from "../types.ts";
-import { FIRST, blocksNow, blowHeard, goesThrough, guardsSet, hitsFoe, setsForth, shellBack, strikeParts, throughLoss, together } from "./block.ts";
+import { FIRST, LANDED, blocksNow, blowHeard, goesThrough, guardsSet, hitsFoe, setsForth, shellBack, strikeParts, throughLoss, together } from "./block.ts";
 import { FALL_SOURCE, foeCause, foeData, foeTakes, huntBegins, ruleCause } from "./foes.ts";
 import { anyStatic, byId, foeMark, gulpOf, keepsakeOf, keepsakeStatic, kinPower, leftOf, stands, staticOf, strikesOf, theHunter, topOf } from "./floor.ts";
 import { spendExtra } from "./hand.ts";
@@ -33,6 +33,16 @@ const ordered = (s: FallState, kind: "s" | "e" | "g"): readonly Follower[] => {
   return s.followers.filter((f) => ids.has(f.id)).sort(byJoined);
 };
 export const strikersOf = (s: FallState): readonly Follower[] => ordered(s, "s");
+/** Each of `who` once, read anew after each: one that left and joined again meanwhile is another follower with the same order. */
+function eachOnce(s: FallState, who: () => readonly Follower[], act: (f: Follower) => void): void {
+  const done = new Set<string>();
+  for (;;) {
+    const f = who().find((x) => !done.has(bearerId(s, x)));
+    if (f === undefined) return;
+    done.add(bearerId(s, f));
+    act(f);
+  }
+}
 
 /** What one takes when it is told to eat. */
 export const eatsUpTo = (es: EncSim, s: FallState): number => Math.max(fallTuning(es.game).eat, anyStatic(es, s, "eat"));
@@ -67,11 +77,13 @@ function lands(es: EncSim, s: FallState, f: Follower, cause: Cause, o: { readonl
   const who = { f: f.id } as const;
   oneThing(es, s, () => {
     const heard: Ev[] = [];
+    const through = goesThrough(es, s, f);
+    s.flags[FIRST] = LANDED;
     let past = power;
     if (kin !== null) {
       const back = o.unhurt === true ? null : Math.max(0, kinPower(es, s, kin) - staticOf(es, s, f, "shell"));
       const room = Math.max(0, leftOf(es, s, f));
-      past = goesThrough(es, s, f) ? Math.max(0, power - (foe?.shell ?? 0) - kin.hp - throughLoss(fallTuning(es.game), 0)) : 0;
+      past = through ? Math.max(0, power - (foe?.shell ?? 0) - kin.hp - throughLoss(fallTuning(es.game), 0)) : 0;
       heard.push(...hitsFoe(es, s, f, kin, power));
       if (back !== null) {
         f.damage += back;
@@ -136,11 +148,11 @@ export function setOut(es: EncSim, s: FallState, orders: readonly Order[]): Read
   s.orders = [...ordersTaken(es, s, orders)];
   ownHears(es, s, "feeds");
   const out = new Set<string>();
-  for (const f of ordered(s, "e")) {
-    if (!fit(es, s, f)) continue;
+  eachOnce(s, () => ordered(s, "e"), (f) => {
+    if (!fit(es, s, f)) return;
     f.tapped = true;
     oneThing(es, s, () => gulp(es, s, f, eatsUpTo(es, s), ruleCause("eat"), "eat"));
-  }
+  });
   const strikers = strikersOf(s);
   if (strikers.length > 1) happen(es, s, { what: "massstrike", who: { f: strikers[0]!.id }, n: strikers.length, cause: STRIKE });
   for (const f of strikersOf(s)) {
@@ -178,11 +190,11 @@ function guardsStand(es: EncSim, s: FallState): void {
 /** With the Gizzard Stone those that guard or eat gulp too, once the strikers have; a Tongue Louse has its host gulp as it guards. */
 function restGulps(es: EncSim, s: FallState): void {
   const all = keepsakeStatic(es, s, "gulp_any") > 0;
-  const guards = ordered(s, "g").filter((f) => all || staticOf(es, s, f, "host_gulp_guard") > 0);
-  for (const f of [...(all ? ordered(s, "e") : []), ...guards].sort(byJoined)) {
+  const guards = (): readonly Follower[] => ordered(s, "g").filter((f) => all || staticOf(es, s, f, "host_gulp_guard") > 0);
+  eachOnce(s, () => [...(all ? ordered(s, "e") : []), ...guards()].sort(byJoined), (f) => {
     const n = gulpOf(es, s, f);
     if (n > 0 && fit(es, s, f)) oneThing(es, s, () => gulp(es, s, f, n, ruleCause("gulp"), "gulp"));
-  }
+  });
 }
 
 const NONE: FallPayload = { orders: [], spend: [] };

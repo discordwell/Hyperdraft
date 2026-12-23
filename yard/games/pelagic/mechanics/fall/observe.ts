@@ -29,7 +29,7 @@ import { countsRead } from "./scales.ts";
 import { deedDone, fightDeeds } from "./run.ts";
 import { KEYWORD_WORD, STAGE_WORD, creatureName, deedSaid } from "./say.ts";
 import { fallTuning } from "./tuning.ts";
-import { grownBefore, swallowed, willSwimOut } from "./verbs/join.ts";
+import { grownBefore, lastTurn, swallowed, willSwimOut } from "./verbs/join.ts";
 import { actWord, costWords, countSaid, numberWord } from "./words.ts";
 
 // ---- bodies ---------------------------------------------------------------------------------------------------------------
@@ -119,6 +119,8 @@ export type FollowerView = Creature & {
   readonly tapped: boolean;
   /** It may strike, eat or Act now. */
   readonly ready: boolean;
+  /** It leaves as this turn ends, before the hunt strikes, so it can guard nothing. */
+  readonly last: boolean;
   readonly act: ActView | null;
   readonly rise: RiseView | null;
   readonly guests: readonly GuestView[];
@@ -425,6 +427,7 @@ function followerView(es: EncSim, s: FallState, f: Follower, i: number, perRow: 
     isNew: f.isNew,
     tapped: f.tapped,
     ready: ready(es, s, f),
+    last: lastTurn(es, s, f),
     act: actView(es, s, f),
     rise: riseView(es, s, f),
     guests: f.guests.map((g) => ({ ...creature(es, s, g), body: { power: g.power + g.growth, toughness: g.toughness + g.growth } })),
@@ -723,6 +726,7 @@ function followerLines(f: FollowerView, strikes: readonly StrikeView[]): string[
   if (f.holds.length > 0) marks.push(`holds ${andList(f.holds)}`);
   if (f.tapped) marks.push("tapped");
   else if (f.isNew && !f.ready) marks.push(`new: can guard, not strike, eat${f.rise === null ? " or act" : ", act or rise"}`);
+  if (f.last) marks.push("leaves as this turn ends, before the hunt strikes: cannot guard");
   if (f.act !== null && (f.act.can || f.ready)) marks.push(f.act.can ? "can act" : "cannot act now");
   if (f.rise !== null && (f.rise.can || f.ready)) marks.push(f.rise.can ? `can rise, to cost ${f.rise.costs === 0 ? "nothing" : `${f.rise.costs} mana`}` : "cannot rise again this turn");
   if (f.order !== null && f.order !== "w") marks.push(`${ORDER_WORD[f.order]}${f.guards === null ? "" : `${f.order === "g" ? "" : " and guards"} ${strikes.find((x) => x.ref === f.guards)?.says ?? "a strike"}`}`);

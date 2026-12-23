@@ -364,6 +364,8 @@ export const SAVES = "savenext";
 
 /** The flag of a follower that joined for this turn alone, by its id (Firefly Squid). */
 export const RAISED = "turn.raised ";
+/** Whether it leaves as this turn of hers ends, before the hunt strikes: a copy in the ink on its last turn, or one that joined for this turn alone. */
+export const lastTurn = (es: EncSim, s: FallState, f: Follower): boolean => (f.until !== null && f.until <= es.enc.turn) || s.flags[`${RAISED}${f.id}`] === 1;
 /** Those that joined for this turn alone sink, one after another. */
 export function sinkRaised(es: EncSim, s: FallState, cause: Cause): void {
   for (const f of [...s.followers]) if (s.flags[`${RAISED}${f.id}`] === 1) oneThing(es, s, () => sink(es, s, f, cause));

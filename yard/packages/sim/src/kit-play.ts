@@ -95,8 +95,14 @@ const LAYS: readonly Lay[] = [
   {
     flag: "route",
     on: async (game, inner, name, { laid }) => {
+      const { BoldRoad, boldOf } = await import("./road.ts");
+      const bold = boldOf(name);
+      if (bold !== null) {
+        if (game.content.map === undefined) throw new NoSuchPlayer(`--route ${name} needs a game whose run is travelled on a map`);
+        return new BoldRoad(game, inner, bold);
+      }
       const { PricedRoute, ROUTES, isRoute } = await import("./route-price.ts");
-      if (!isRoute(name)) throw new NoSuchPlayer(`--route takes ${Object.keys(ROUTES).join(", ")}, not ${name}`);
+      if (!isRoute(name)) throw new NoSuchPlayer(`--route takes bold, bold:ENTER,REST, ${Object.keys(ROUTES).join(", ")}, not ${name}`);
       return new PricedRoute(game, inner, await numbersOf(laid), name);
     },
   },

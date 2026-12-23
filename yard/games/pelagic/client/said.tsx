@@ -38,7 +38,7 @@ export function saidNow(o: PgObs): Said | null {
   if (here.name !== undefined && map.stops.some((s) => s.been === "taken" && s.id !== here.id && s.name === here.name)) return null;
   const mate = MATES[close.by];
   if (mate !== undefined && !o.run.deck.some((c) => c.card === mate.card && o.deck?.cards.find((x) => x.uid === c.uid)?.home !== true)) return null;
-  const hunter = ART.foe(foeId(hunterOf(scene.slot === "boss" ? `boss-${act}` : scene.key)));
+  const hunter = ART.foe(foeId(hunterOf(o.won ?? scene.key)));
   return { by: nameOf(close.by), text: close.text, art: close.by === "player" ? ART.hero : (mate?.art ?? hunter) };
 }
 

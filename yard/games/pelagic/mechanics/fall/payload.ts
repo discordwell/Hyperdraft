@@ -19,6 +19,7 @@ import type { FallView } from "./observe.ts";
 import { ownHeeds, ownHides } from "./own.ts";
 import { eatsUpTo } from "./round.ts";
 import { fallTuning } from "./tuning.ts";
+import { lastTurn } from "./verbs/join.ts";
 import { nth, readNth } from "./words.ts";
 
 const NONE = "";
@@ -47,8 +48,10 @@ function orderProblem(es: EncSim, s: FallState, o: Order, shown: readonly ShownS
   }
   if (o.kind === "g") {
     if (o.guards === undefined) return shown.length === 0 ? `No strike is shown for ${who} to guard.` : `Say which strike ${who} guards: ${shown.map((x) => strikeName(x.ref, es)).join(", or ")}.`;
-    return f.tapped && !canStillGuard(es, s, f) ? `${who} is tapped this round.` : null;
+    if (f.tapped && !canStillGuard(es, s, f)) return `${who} is tapped this round.`;
+    return lastTurn(es, s, f) ? `${who} leaves as this turn ends, before the hunt strikes.` : null;
   }
+  if (o.guards !== undefined && lastTurn(es, s, f)) return `${who} leaves as this turn ends, before the hunt strikes.`;
   if (o.guards !== undefined && !canStillGuard(es, s, f)) return `${who} cannot ${o.kind === "s" ? "strike" : "eat"} and still guard.`;
   if (o.kind === "e" && eatsNothing(es, s, f)) return `${who} eats nothing.`;
   if (ready(es, s, f)) return null;
@@ -217,10 +220,10 @@ function guardAsWanted(fl: Floor, fs: readonly Follower[], into: Map<number, Ord
 /** A plan's guards: none; all against the hunter's biggest strike; as they are wanted; and everyone spread, nobody striking. */
 function guardPlans(floor: Floor, plan: Plan): readonly Plan[] {
   const fl = under(floor, plan);
-  // One he eats before he strikes stops nothing: it waits, and another stands there.
+  // One that is gone before the strikes come, eaten or at the end of its last turn, stops nothing: it waits, and another stands there.
   const last = (at: Plan): readonly Follower[] => {
     const stand = standingThen(fl.es, fl.s, [...at.values()]);
-    return [...fl.ready, ...fl.rest].filter((f) => stand?.has(f.id) !== false);
+    return [...fl.ready, ...fl.rest].filter((f) => stand?.has(f.id) !== false && !lastTurn(fl.es, fl.s, f));
   };
   const free = last(plan).filter((f) => !plan.has(f.id) || canStillGuard(fl.es, fl.s, f));
   const wall = new Map(plan);

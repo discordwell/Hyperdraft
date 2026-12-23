@@ -458,7 +458,7 @@ export const choices: Readonly<Record<string, readonly Way[]>> = {
     { label: "Catch some for later", costs: "nothing", gives: "some catch" },
   ],
   "a1-net": [
-    { label: "Cut them free", costs: "a little health", gives: "they will come to the whale", brings: "freed" },
+    { label: "Cut them free", costs: "a little health", gives: "they will fight beside you at the whale", brings: "freed" },
     { label: "Take what's in it", costs: "nothing", gives: "some catch" },
   ],
   "a1-hatchets": [
@@ -471,7 +471,7 @@ export const choices: Readonly<Record<string, readonly Way[]>> = {
     { label: "Pick the hull clean", costs: "nothing", gives: "some catch" },
   ],
   "a1-swarm": [
-    { label: "Hide them in the gang", costs: "a little health, when the pack comes by looking", gives: "they will come to the whale", brings: "sparks" },
+    { label: "Hide them in the gang", costs: "a little health, when the pack comes by looking", gives: "they will fight beside you at the whale", brings: "sparks" },
     { label: "Ask where his biggest is", costs: "a little catch", gives: "they say where Carmine's biggest squid is waiting", tip: "a1-biggest" },
     { label: "Swim with them a while", costs: "a little health: the pack is hunting them", gives: "some catch: they show you where to feed" },
   ],
@@ -491,7 +491,7 @@ export const choices: Readonly<Record<string, readonly Way[]>> = {
     { label: "Keep watch while she eats", costs: "a little health: something comes sniffing round", gives: "a keepsake she found" },
   ],
   "a2-left": [
-    { label: "Feed him", costs: "some catch", gives: "he will come to the whale", brings: "deserter" },
+    { label: "Feed him", costs: "some catch", gives: "he will fight beside you at the whale", brings: "deserter" },
     { label: "Take what he's carrying", costs: "nothing", gives: "some catch" },
     { label: "Huddle up with him", costs: "nothing", gives: "a little healing" },
   ],
