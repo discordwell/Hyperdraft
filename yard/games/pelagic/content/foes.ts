@@ -286,7 +286,7 @@ export const HUNTER_SPECS: Readonly<Record<FightKey, HunterSpec>> = {
     own: { word: "holds", at: 15, says: "It swallows your biggest. Once it holds 15 toughness, you win." },
     turns: [[grow(1)], [light(6), light(4), light(2)], [swallow, heavy(11), light(4)], [light(7), light(5), light(2)], [swallow, heavy(11), light(5)], [light(8), heavy(9)]],
     frenzy: [[swallow, light(8), heavy(9)]] },
-  // No strike let through: each that reaches her costs her the smallest she has, and that one stands opposite.
+  // Who is her smallest as the turn ends: whoever that is stands opposite, and a third comes only when one of two is gone.
   "a2-phronima": { name: "Pram Bug", health: 74,
     own: { word: "barrels", kin: kinKey("kin-barrel", 2), most: 2, says: "Each turn it makes your smallest its Pram, until it has two." },
     turns: [[grow(1)], [light(5), light(4)], [light(8), light(4)], [light(6), light(5), light(2)], [light(9), light(5)], [light(7), light(6), light(2)]],
