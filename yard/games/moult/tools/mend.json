@@ -29,5 +29,6 @@
  "foe/number-nine-shut/rest": {"as": "foe/number-nine/shut"},
  "foe/doorhead-open": {"as": "foe/doorhead/open"},
  "foe/doorhead-open/rest": {"as": "foe/doorhead/open"},
- "foe/blackbeetle/headless": {"by": 0.83}
+ "foe/blackbeetle/headless": {"by": 0.83},
+ "foe/number-nine/shut": {"by": 0.86, "foot": [0.29, 0.999]}
 }

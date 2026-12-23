@@ -118,13 +118,14 @@ export const ACT2: Readonly<Record<string, Beast>> = {
   },
   queue_1: queued(0.65, 0.4), queue_2: queued(0.4, 0.7), queue_3: queued(0.3, 1), queue_4: queued(0.15, 1.4, true),
   // Half out of its hole, and falls the rest. Hit, back in, and dust; dead, the head stays out and nods.
+  // It is in its beam, and the beam stays where it is: only the front of it goes for her.
   death_watch: {
     ...PLAIN, breath: [4200, 0.009], heavy: 0.35, hurt: { x: -0.14, reach: -0.12, shake: 0.01 }, falls: { ms: 1600, reels: { bend: 0.12 }, to: { bend: 0.3, sy: 0.9 }, pose: "dead", lands: 0.7, force: 0.6, stays: true },
     moves: {
-      butts: rush({ wind: 360, wait: 150, go: 110, stop: 170, stay: 80, back: 500, draw: { x: -0.1, reach: -0.14, rear: 0.06 }, hit: { reach: 0.2, lean: 0.1, rear: -0.06 }, mark: "butt", at: 0.6, force: 0.8 }),
+      butts: rush({ wind: 360, wait: 150, go: 110, stop: 170, stay: 80, back: 500, step: 0.12, draw: { reach: -0.16, rear: 0.06 }, hit: { reach: 0.36, rear: -0.06 }, mark: "butt", at: 0.6, force: 0.8 }),
       plaster: point({ wind: 260, wait: 60, go: 240, stop: 50, stay: 60, step: 0, draw: { bend: 0.14, reach: -0.05 }, hit: { bend: -0.08, shake: 0.024 }, mark: "splash", at: 0.95, force: 0.4, flies: "sand" }),
       listens: quiet({ wind: 560, stay: 320, draw: { bend: 0.1, lean: 0.05 }, hit: { bend: 0.1, lean: 0.05 }, poses: ["rest", "rest"] }),
-      lunge: rush({ wind: 100, wait: 0, go: 210, stop: 150, step: 1.05, leap: 0.14, draw: {}, hit: { rot: 0.12, reach: 0.12 }, poses: ["rest", "strike"], mark: "press", at: 0.7, force: 0.85 }),
+      lunge: rush({ wind: 100, wait: 0, go: 210, stop: 150, step: 0.2, draw: {}, hit: { rot: 0.05, reach: 0.4 }, poses: ["rest", "strike"], mark: "press", at: 0.7, force: 0.85 }),
     },
   },
 
@@ -154,13 +155,14 @@ export const ACT2: Readonly<Record<string, Beast>> = {
   // Carves, never swings. Hit, he puts the lid back on before he looks; dead, he sits down in his own chair.
   victualler: {
     ...PLAIN, breath: [5400, 0.014], heavy: 0.18, hurt: { bend: 0.06, sy: 0.98 }, falls: { ms: 2100, reels: { lean: -0.05, bend: 0.05 }, to: { sy: 0.76, bend: 0.1 }, pose: "dead", lands: 0.55, force: 0.9, how: "sits", stays: true },
+    // He and the copper stay at the fire: what is in it goes for her, and what he throws; for the cleaver he comes half way over it.
     moves: {
-      ladle: rush({ wind: 300, wait: 130, go: 140, stop: 140, draw: { lean: -0.1, rear: 0.08 }, hit: { lean: 0.2, reach: 0.08 }, mark: "butt", at: 0.85, force: 0.7 }),
-      rakes: quiet({ wind: 540, stay: 260, draw: { bend: 0.18, lean: 0.06 }, hit: { bend: 0.14, shake: 0.012 } }),
-      cleaver: rush({ wind: 440, wait: 320, go: 170, stop: 210, stay: 220, back: 640, draw: { lean: -0.08, rear: 0.16 }, hit: { lean: 0.2, reach: 0.12, bend: 0.06 }, mark: "rake", at: 0.6, force: 1 }),
-      skewers: point({ wind: 220, wait: 70, go: 55, stop: 60, stay: 40, draw: { lean: -0.05 }, hit: { reach: 0.18, lean: 0.08 }, at: 0.55, force: 0.45 }),
-      eats: bite({ wind: 520, wait: 420, go: 130, stop: 270, stay: 420, back: 760, draw: { sy: 0.9, rear: 0.12 }, hit: { lean: 0.26, reach: 0.18, bend: 0.1 }, mark: "crush", at: 0.6, force: 1 }),
-      lunge: point({ wind: 80, wait: 0, go: 110, stop: 130, draw: {}, hit: { reach: 0.2, lean: 0.12 }, poses: ["rest", "strike"], force: 0.7 }),
+      ladle: point({ wind: 320, wait: 130, go: 190, stop: 110, stay: 160, back: 460, step: 0, draw: { bend: -0.1, rear: 0.03 }, hit: { bend: 0.16, reach: 0.04 }, mark: "splash", at: 0.7, force: 0.7, flies: "spray", from: [0.5, 0.62] }),
+      rakes: quiet({ wind: 540, stay: 260, draw: { bend: 0.18 }, hit: { bend: 0.14, shake: 0.012 } }),
+      cleaver: rush({ wind: 440, wait: 320, go: 150, stop: 210, stay: 220, back: 640, step: 0.55, draw: { bend: -0.16, rear: 0.05 }, hit: { bend: 0.3, reach: 0.16 }, mark: "rake", at: 0.7, force: 1 }),
+      skewers: point({ wind: 220, wait: 70, go: 80, stop: 60, stay: 40, step: 0, draw: { bend: -0.08 }, hit: { bend: 0.12, reach: 0.04 }, at: 0.55, force: 0.45, flies: "dart", from: [0.5, 0.75] }),
+      eats: bite({ wind: 520, wait: 420, go: 130, stop: 270, stay: 420, back: 760, draw: { sy: 0.95, bend: -0.12 }, hit: { reach: 0.2, bend: 0.34 }, mark: "crush", at: 0.6, force: 1 }),
+      lunge: point({ wind: 80, wait: 0, go: 110, stop: 130, step: 0.55, draw: {}, hit: { reach: 0.18, bend: 0.26 }, poses: ["rest", "strike"], force: 0.7 }),
     },
   },
 };
