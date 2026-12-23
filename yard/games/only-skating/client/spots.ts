@@ -54,19 +54,19 @@ export const SPOTS = {
   // ---- Act 1, Holy Ground.
 
   // The foot of the longest stair in the city, straight up out of the picture; a pram left at the bottom of it.
-  stair: { in: "holy-ground", fights: ["a1-new-boots", "a1-first-boots"], rides: "the two planks laid down it for prams' wheels", hour: "rain-before-day", ...LEVELS["holy-ground"], sign: { x: 0.4, y: 0.36 }, near: { x: 0.385, y: 0.37 }, moves: ["helmets", "pram"] },
+  stair: { in: "holy-ground", fights: ["a1-new-boots", "a1-first-boots"], rides: "the two planks laid down it for prams' wheels", hour: "rain-before-day", ...LEVELS["holy-ground"], sign: { x: .404, y: .33 }, near: { x: .385, y: .37, size: .85 }, moves: ["helmets", "pram"] },
   // A handbell on every tenth step.
-  "stair-dawn": { in: "holy-ground", set: "stair", fights: ["a1-first-bell"], rides: "the two planks laid down it for prams' wheels", hour: "first-light", ...LEVELS["holy-ground"], sign: { x: 0.413, y: 0.2 }, near: { x: 0.385, y: 0.37 }, moves: ["bell"] },
+  "stair-dawn": { in: "holy-ground", set: "stair", fights: ["a1-first-bell"], rides: "the two planks laid down it for prams' wheels", hour: "first-light", ...LEVELS["holy-ground"], sign: { x: .392, y: .235, size: .85 }, near: { x: .398, y: .3, size: .55 }, moves: ["bell"] },
   // The Wrights have leaned a row of cart wheels against it.
-  "stair-dusk": { in: "holy-ground", set: "stair", fights: ["a1-first-shrine"], rides: "the two planks laid down it for prams' wheels", hour: "late-dusk", ...LEVELS["holy-ground"], sign: { x: 0.402, y: 0.32 }, near: { x: 0.39, y: 0.36 }, moves: ["pram"] },
+  "stair-dusk": { in: "holy-ground", set: "stair", fights: ["a1-first-shrine"], rides: "the two planks laid down it for prams' wheels", hour: "late-dusk", ...LEVELS["holy-ground"], sign: { x: .405, y: .34, size: .9 }, near: { x: .39, y: .36, size: .85 }, moves: ["pram"] },
   // Half way up: a saint's foot in bronze, big as a tram, its toe kissed bright.
-  foot: { in: "holy-ground", fights: ["a1-pilgrims"], rides: "the handrail polished by hands", hour: "candle-smoke", ...LEVELS["holy-ground"], sign: { x: 0.37, y: 0.5 }, near: { x: 0.37, y: 0.5 }, moves: ["steps"] },
+  foot: { in: "holy-ground", fights: ["a1-pilgrims"], rides: "the handrail polished by hands", hour: "candle-smoke", ...LEVELS["holy-ground"], sign: { x: .46, y: .5, size: .85 }, near: { x: .45, y: .5, size: .55 }, moves: ["steps"] },
   // The candles are all the light there is.
-  "foot-night": { in: "holy-ground", set: "foot", fights: ["a1-knees"], rides: "the handrail polished by hands", hour: "candles-only", ...LEVELS["holy-ground"], sign: { x: 0.37, y: 0.5 }, near: { x: 0.37, y: 0.5 }, moves: ["flight"] },
+  "foot-night": { in: "holy-ground", set: "foot", fights: ["a1-knees"], rides: "the handrail polished by hands", hour: "candles-only", ...LEVELS["holy-ground"], sign: { x: .46, y: .5, size: .85 }, near: { x: .45, y: .5, size: .55 }, moves: ["flight"] },
   // One spoked wheel as high as the hall, small ones hung round it like bells.
-  shrine: { in: "holy-ground", fights: ["a1-hung"], rides: "the altar rail", hour: "oil-lamps", ...LEVELS["holy-ground"], sign: { x: 0.395, y: 0.33 }, near: { x: 0.395, y: 0.39 }, moves: ["wheels"] },
+  shrine: { in: "holy-ground", fights: ["a1-hung"], rides: "the altar rail", hour: "oil-lamps", ...LEVELS["holy-ground"], sign: { x: .395, y: .33 }, near: { x: .395, y: .33, size: .65 }, moves: ["wheels"] },
   // The great wheel is down on the work table, half its spokes out.
-  "shrine-late": { in: "holy-ground", set: "shrine", fights: ["a1-rite"], rides: "the altar rail", hour: "oil-lamps-low", ...LEVELS["holy-ground"], sign: { x: 0.51, y: 0.59, size: 0.8 }, near: { x: 0.498, y: 0.56, size: 0.8 }, moves: ["wheel"] },
+  "shrine-late": { in: "holy-ground", set: "shrine", fights: ["a1-rite"], rides: "the altar rail", hour: "oil-lamps-low", ...LEVELS["holy-ground"], sign: { x: .405, y: .457, size: .85 }, near: { x: .406, y: .457, size: .55 }, moves: ["wheel"] },
   // Her own face in torn paper, four floors high, with a price.
   wanted: { in: "holy-ground", fights: ["a1-poster"], rides: "the curl of old posters at the wall's foot", hour: "street-light-drizzle", ...LEVELS["holy-ground"], sign: { x: 0.372, y: 0.548, size: 1.15, pen: true }, near: { x: 0.372, y: 0.52, size: 0.85, pen: true }, moves: ["poster"] },
   // The great cracked bell in the open top of the tower, and the ramp of old bells down from it.
@@ -74,9 +74,9 @@ export const SPOTS = {
   // A gallows with a skateboard hanged on it.
   square: { in: "holy-ground", fights: ["a1-example"], rides: "the top beam of a row of stocks", hour: "grey-noon", ...LEVELS["holy-ground"], sign: { x: 0.325, y: 0.48 }, near: { x: 0.335, y: 0.45, size: 0.8 }, moves: [] },
   // Every shutter closed, a nightcap on the street lamp.
-  "square-asleep": { in: "holy-ground", set: "square", fights: ["a1-curfew"], rides: "the top beam of a row of stocks", hour: "after-curfew", ...LEVELS["holy-ground"], sign: { x: 0.325, y: 0.48 }, near: { x: 0.335, y: 0.45, size: 0.8 }, moves: ["windows"] },
+  "square-asleep": { in: "holy-ground", set: "square", fights: ["a1-curfew"], rides: "the top beam of a row of stocks", hour: "after-curfew", ...LEVELS["holy-ground"], sign: { x: .32, y: .42, size: .85 }, near: { x: .333, y: .45, size: .65 }, moves: ["windows"] },
   // A pair of grain scales as high as a house, a pile of boots in one pan.
-  scales: { in: "holy-ground", fights: ["a1-shares"], rides: "the sack chute down from the loft", hour: "dusty-afternoon", ...LEVELS["holy-ground"], sign: { x: 0.366, y: 0.3, size: 0.6 }, near: { x: 0.366, y: 0.42, size: 0.6 }, moves: ["scales"] },
+  scales: { in: "holy-ground", fights: ["a1-shares"], rides: "the sack chute down from the loft", hour: "dusty-afternoon", ...LEVELS["holy-ground"], sign: { x: .3625, y: .328 }, near: { x: .366, y: .33, size: .65 }, moves: ["scales"] },
   // The press gang's tram, bars on its windows.
   tram: { in: "holy-ground", fights: ["a1-sacks"], rides: "the granite edge of the tram stop", hour: "wet-headlamp", ...LEVELS["holy-ground"], sign: { x: 0.425, y: 0.5 }, moves: ["doors"] },
   // The tram out in the dark with its one lamp, and then it runs through.
@@ -86,9 +86,9 @@ export const SPOTS = {
   // Brass stoppers along the tomb, and a label on everything.
   "nave-labelled": { in: "holy-ground", set: "nave", fights: ["a1-label"], rides: "the lid of a knight's black marble tomb", hour: "coloured-window-low", ...LEVELS["holy-ground"], sign: { x: 0.297, y: 0.53 }, near: { x: 0.297, y: 0.5 }, moves: ["stopper"] },
   // A rider with no head, and the head in the basin.
-  statue: { in: "holy-ground", fights: ["a1-statue"], rides: "the lip of the dry fountain", hour: "hard-moon", ...LEVELS["holy-ground"], sign: { x: 0.388, y: 0.32 }, moves: ["statue"] },
+  statue: { in: "holy-ground", fights: ["a1-statue"], rides: "the lip of the dry fountain", hour: "hard-moon", ...LEVELS["holy-ground"], sign: { x: .392, y: .32, size: .9 }, near: { x: .388, y: .36, size: .7 }, moves: ["statue"] },
   // A drawbridge stuck half up, its chains straining.
-  bridge: { in: "holy-ground", fights: ["a1-bridge"], rides: "the broken end of the parapet", hour: "fog-red-lamp", ...LEVELS["holy-ground"], sign: { x: 0.236, y: 0.66 }, near: { x: 0.543, y: 0.5, size: 0.8 }, moves: ["parapet"] },
+  bridge: { in: "holy-ground", fights: ["a1-bridge"], rides: "the broken end of the parapet", hour: "fog-red-lamp", ...LEVELS["holy-ground"], sign: { x: .225, y: .665, size: .8 }, near: { x: .545, y: .52, size: .7 }, moves: ["parapet"] },
   // Organ pipes going up out of the picture.
   organ: { in: "holy-ground", fights: ["a1-walker"], rides: "the longest pipes, bent into a quarter pipe", hour: "thunder", ...LEVELS["holy-ground"], sign: { x: 0.392, y: 0.3 }, moves: [] },
   // Twelve statues of the Unbending in a row, and one empty plinth.
@@ -99,11 +99,11 @@ export const SPOTS = {
   // ---- The undercity.
 
   // A drain mouth plugged with bones.
-  drain: { in: "undercity", fights: ["a1-under-robe"], rides: "a fat rusted pipe", hour: "drain", ...LEVELS["undercity"], sign: { x: 0.408, y: 0.43 }, moves: ["bones"] },
+  drain: { in: "undercity", fights: ["a1-under-robe"], rides: "a fat rusted pipe", hour: "drain", ...LEVELS["undercity"], sign: { x: .397, y: .425, size: .8 }, near: { x: .396, y: .425, size: .6 }, moves: ["bones"] },
   // A bed as big as a room, under a hundred rules.
   safety: { in: "undercity", fights: ["a1-under-safety"], rides: "its foot board", hour: "night-light", ...LEVELS["undercity"], sign: { x: 0.36, y: 0.2 }, near: { x: 0.36, y: 0.46 }, moves: ["rules"] },
   // A wall of drowned books and one green lamp.
-  reading: { in: "undercity", fights: ["a1-under-hush"], rides: "the trolley of wet books", hour: "reading-lamp", ...LEVELS["undercity"], sign: { x: 0.425, y: 0.4 }, near: { x: 0.425, y: 0.42 }, moves: ["lamp"] },
+  reading: { in: "undercity", fights: ["a1-under-hush"], rides: "the trolley of wet books", hour: "reading-lamp", ...LEVELS["undercity"], sign: { x: .372, y: .617, size: .75 }, near: { x: .37, y: .6, size: .42 }, moves: ["lamp"] },
   // Every NO SKATING sign there ever was, in one heap.
   no: { in: "undercity", fights: ["a1-under-last"], rides: "the edge of the biggest sign", hour: "drain-red", ...LEVELS["undercity"], sign: { x: 0.4, y: 0.35 }, moves: [] },
 
