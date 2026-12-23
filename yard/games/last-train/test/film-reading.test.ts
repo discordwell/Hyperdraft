@@ -3,7 +3,7 @@
 
 import { describe, expect, it } from "vitest";
 import type { Picture } from "../tools/film/reading.ts";
-import { Reading, SQUARE, deadStretches, shown } from "../tools/film/reading.ts";
+import { Reading, SQUARE, deadStretches, ofTheMoment, shown } from "../tools/film/reading.ts";
 
 const [W, H] = [SQUARE * 10, SQUARE * 6];
 type Block = { readonly x: number; readonly y: number; readonly w: number; readonly h: number };
@@ -51,6 +51,14 @@ describe("what a film's pictures show", () => {
     expect(seen.map((c) => c.fresh > 0)).toEqual([false, false, false, true, false, false]);
     expect(seen.slice(1).every((c) => c.changed > 0)).toBe(true);
     expect(seen[3]!.jumps).toHaveLength(1);
+  });
+
+  it("past a turn to another page, what changes while the page does nothing is the scenery's", () => {
+    const fresh = [0.03, 0.02, 0.9, 0.05, 0.05];
+    const stirs = [false, false, true, false, true];
+    expect(ofTheMoment(fresh, stirs, true)).toEqual([0.03, 0.02, 0.9, 0, 0.05]);
+    expect(ofTheMoment(fresh, stirs, false)).toEqual([0, 0, 0.9, 0, 0.05]);
+    expect(ofTheMoment([0.03, 0.02], [false, false], true)).toEqual([0.03, 0.02]);
   });
 
   it("a stretch where the page is at work and nothing is seen for 300 ms is dead, and one at rest is not", () => {
