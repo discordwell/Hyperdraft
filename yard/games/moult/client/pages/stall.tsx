@@ -1,7 +1,7 @@
 // The dealer's stall: his board, a cord over it, and he with his scales behind it. The cards hang from the cord, each an
-// entry cut out of the leaf and as long as its words; relics and jars lie on the board, and what is written of them stands
-// under the picture, each under its thing. What she cannot pay for is there in ink, not painted. On a phone the board is a
-// swipe down, and a finger shows a thing large and buys nothing (wares.tsx).
+// entry cut out of the leaf and as long as its words; relics and jars lie on the board, each with its price on the edge of the board,
+// and say what they do where they are pointed at (the owner, 2026-12-23: "an icon with numbers is all you need"). What she cannot
+// pay for is there in ink, not painted. On a phone the board is a swipe down, and a finger shows a thing large and buys nothing (wares.tsx).
 
 import type { CSSProperties, ReactNode } from "react";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
@@ -29,10 +29,10 @@ const PASK = new URL("./pictures/stall/pask.webp", import.meta.url).href, BOARD 
 const { initial } = MANNER.book;
 
 /** Where all of it stands on the leaf: px of a window of 1728 by 934, and of a phone. `sag`: how far the cord hangs through; `lies`: how high the things on the board are; `most`: the longest a card hangs; `last`: where the last of the cord is, over his head. */
-const DESK = { x: 20, y: 8, w: 1506, h: 630, k: 0.8, cord: 48, sag: 13, hangs: 9, first: 62, wide: 222, gap: 9, board: 578, thick: 39, lies: 98, most: 396, peg: 1, pask: { x: 1166, h: 262 }, last: { x: 1262, w: 196 } };
+const DESK = { x: 20, y: 8, w: 1506, h: 764, k: 0.8, cord: 48, sag: 13, hangs: 9, first: 62, wide: 222, gap: 9, board: 712, thick: 39, lies: 142, most: 484, peg: 1, pask: { x: 1132, h: 318 }, last: { x: 1262, w: 196 } };
 const PHONE = { ...DESK, x: 5, y: 3, w: 720, h: 417, k: 0.5, cord: 21, sag: 6, hangs: 6, first: 18, wide: 135, gap: 5, board: 384, thick: 24, lies: 79, most: 280, peg: 0.62, pask: null, last: null };
 /** The leaf these are drawn for, and how much higher the picture gets on a higher one: the cards may hang longer there. */
-const LEAF = { w: 1554, h: 902, spare: 150 } as const, PHONE_H = 646;
+const LEAF = { w: 1554, h: 902, spare: 150 } as const, PHONE_H = 424;
 /** How high his counter is under it on a phone, px: over it is either all that hangs or all that lies on the board. */
 export const COUNTER = 51;
 
@@ -63,7 +63,7 @@ export function Stall(props: { readonly box: Props["box"]; readonly act: number;
     }
   }, [props.sold]);
   return (
-    <div ref={all} className="m-stall" style={{ height: px(phone ? Math.max(PHONE_H + more, 2 * seen + 2) : LEAF.h + more), ...(phone ? {} : { width: px(LEAF.w), marginLeft: Math.max(0, (box.size.w - px(LEAF.w)) / 2) }), ["--most" as string]: `${px(phone ? seen - at.cord - at.sag - at.hangs - 5 : at.most + more)}px` }}>
+    <div ref={all} className="m-stall" style={{ height: px((phone ? PHONE_H : LEAF.h) + more), ...(phone ? {} : { width: px(LEAF.w), marginLeft: Math.max(0, (box.size.w - px(LEAF.w)) / 2) }), ["--most" as string]: `${px(phone ? seen - at.cord - at.sag - at.hangs - 5 : at.most + more)}px` }}>
       <style>{HAND_CSS}</style>
       <Inked />
       <Bare />
@@ -92,7 +92,8 @@ export function Stall(props: { readonly box: Props["box"]; readonly act: number;
         <Has key={w.id} ware={w} onSee={props.onSee} className="m-lies" style={{ ...place(i), top: px(board - at.lies) }}>
           {!w.gone && <Lies ware={w} />}
           <span className="m-lies-says">
-            {w.gone ? <b className="m-lies-gone">Sold</b> : <><b>{w.name}</b><span data-words="rules"><Marked text={w.says} /></span>{w.price}</>}
+            <Slip />
+            {w.gone ? <b className="m-lies-gone">Sold</b> : w.price}
           </span>
         </Has>
       ))}
@@ -107,7 +108,7 @@ const paintOf = (w: Ware): "on" | "off" => (w.k === null ? "off" : "on");
 /** One of the wares, all of it the press that buys it, or on a phone the press that shows it. */
 function Has(props: { readonly ware: Ware; readonly onSee: ((id: string) => void) | undefined; readonly className: string; readonly style?: CSSProperties; readonly children: ReactNode }): ReactNode {
   const { ware: w, onSee } = props, store = useStore(), better = w.face?.upgraded === false;
-  const tip = useTipOn({ title: (w.k === null ? undefined : store.nameOf(w.k)) ?? w.name, line: better ? upgradeHint(useForm()) : "", held: "" }, w.says);
+  const tip = useTipOn({ title: (w.k === null ? undefined : store.nameOf(w.k)) ?? w.name, line: w.face === undefined ? w.says : better ? upgradeHint(useForm()) : "", held: "" }, w.says);
   if (onSee !== undefined) return <button type="button" className={`${props.className} m-ware`} style={props.style} data-see={w.k ?? undefined} data-gone={w.gone ? "" : undefined} aria-label={w.gone ? "Sold" : w.name} aria-description={w.says} disabled={w.gone} onClick={() => onSee(w.id)}>{props.children}</button>;
   return <ActionButton actionKey={w.k} tip={w.gone ? null : tip} className={props.className} style={props.style} {...(w.why === undefined ? {} : { reason: w.why })} attrs={w.gone ? { "data-gone": "" } : {}}>{props.children}</ActionButton>;
 }

@@ -153,7 +153,8 @@ export function ShellGauge(props: { readonly view: MoultView; readonly shell: nu
           {props.peek === null ? null : <span style={{ opacity: 0.65, fontSize: "var(--fs-lg)" }}><span data-value-of={props.field}>{shell}</span> &rarr; </span>}
           {/* On its way it is this page's to count (`useRolled`), and the field's number when it is there: the shell would count a slow page's once more. */}
           <span {...(props.peek !== null ? { style: { color: "var(--focus)" } } : shown === shell ? { "data-value-of": props.field } : {})}>{shown}</span>
-          {!boundless && <span style={{ opacity: holds > v.holds ? 1 : 0.65, fontSize: "var(--fs-lg)", ...(holds > v.holds ? { color: "var(--focus)" } : {}) }}> of {holds}</span>}
+          {/* The most of a thing is the number under a thin line, as in the margin. */}
+          {!boundless && <span data-most="" style={{ display: "inline-block", verticalAlign: "baseline", marginLeft: 6, paddingTop: 2, borderTop: "1.5px solid currentcolor", lineHeight: 1, opacity: holds > v.holds ? 1 : 0.65, fontSize: "var(--fs-lg)", ...(holds > v.holds ? { color: "var(--focus)" } : {}) }}>{holds}</span>}
         </span>
       </span>
       <span style={{ position: "relative", display: "flex" }}>

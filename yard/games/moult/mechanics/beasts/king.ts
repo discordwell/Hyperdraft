@@ -27,8 +27,8 @@ export type KingRule =
   /** The move in which it sews. */
   | { readonly is: "sews"; readonly on: string }
   | { readonly is: "tastes" }
-  /** The health it wants her under as the fight starts, and what each turn adds. */
-  | { readonly is: "heads"; readonly under: number; readonly more: number }
+  /** The move in which it cuts, and how deep. */
+  | { readonly is: "worst"; readonly on: string; readonly n: number }
   | { readonly is: "begs"; readonly n: number; readonly more: number }
   /** The knight and what he carries; what it does once it has only her. */
   /** `more`: what each turn puts on its blows. */
@@ -68,6 +68,13 @@ function scratched(a: At): EnemyUid | null {
   const lice = a.es.enc.enemies.filter((e) => e.uid !== a.e.uid);
   const [first] = lice.map((e) => ({ uid: e.uid, n: a.blowOf(e) })).sort((x, y) => y.n - x.n);
   return first === undefined || a.mine.n > first.n ? null : first.uid;
+}
+
+/** Whom the Headsman cuts: the other foe that has lost the most health; null for her, where none has lost more than she has. */
+function worstHurt(a: At): EnemyUid | null {
+  if (a.mine.done) return a.mine.at;
+  const [first] = a.es.enc.enemies.filter((e) => e.uid !== a.e.uid).map((e) => ({ uid: e.uid, n: e.maxHp - e.hp })).sort((x, y) => y.n - x.n);
+  return first === undefined || first.n <= a.es.run.maxHp - a.es.run.hp ? null : first.uid;
 }
 
 const ORDERS = [
@@ -261,15 +268,14 @@ export const KING: Table<KingRule> = {
     turn: (a) => void (a.mine.in = false),
     marks: ({ mine }) => (mine.in ? [{ id: "fed", name: "Has had its taste", says: "Your cards work for the rest of this turn." }] : [{ id: "hungry", name: "Tastes the next card", says: "It will do nothing." }]),
   },
-  heads: {
-    words: { name: "Wants the head", says: (r) => `If its blow reaches your health and leaves you under ${r.under}, you are dead. That number rises by ${r.more} each turn.` },
-    marks: (a, r) => [{ id: "line", name: "Dead under", n: lineOf(a, r), says: `It is ${lineOf(a, r)} now.` }],
-    landed(a, r, hit) {
-      if ((hit.lost ?? 0) <= 0 || a.es.run.hp <= 0 || a.es.run.hp >= lineOf(a, r)) return;
-      say(a, "head", 1, "Takes your head.");
-      loseHp(a.es, PLAYER, a.es.run.hp, { src: "enemy", enemy: a.e.uid });
-    },
-    worth: (a, r) => (a.es.run.hp < lineOf(a, r) + 12 ? -8 : 0),
+  // done: it is settled whom it cuts, and that is `at`. 2026-12-23: nobody it met was ever near the health at which it took her head.
+  worst: {
+    words: { name: "Cuts the worst hurt", says: (r) => `When it sways, it cuts whoever has lost the most health, you or another foe: ${r.n}, past Shell.` },
+    live: true,
+    put: (a, r, picked) => (picked !== r.on || worstHurt(a) === null ? null : "spares"),
+    turn: (a) => void Object.assign(a.mine, { done: false, at: null }),
+    dusk: (a) => void Object.assign(a.mine, { at: worstHurt(a), done: true }),
+    cuts: (a, r) => (shows(a.e) === r.on || shows(a.e) === "spares" ? { on: worstHurt(a) ?? "her", n: r.n } : null),
   },
   // in: it is on her.
   begs: {
@@ -461,8 +467,6 @@ export const KING: Table<KingRule> = {
 /** How many times more he strikes, for all the turns the Sac has lived. */
 const moreOf = (a: At, r: { readonly every: number }): number => Math.floor((a.es.enc.turn - 1) / r.every);
 const burstOf = (a: At, r: { readonly bursts: number; readonly ripe: number }): number => r.bursts * Math.max(0, r.ripe - a.es.enc.turn);
-/** The health under which the Headsman's blow kills her, this turn. */
-const lineOf = (a: At, r: { readonly under: number; readonly more: number }): number => r.under + r.more * (a.es.enc.turn - 1);
 const first = (a: At, of: string): EnemyState | null => others(a, of)[0] ?? null;
 
 export const KING_DEEDS = {
@@ -506,6 +510,16 @@ export const KING_DEEDS = {
       const to = a.mine.at === null ? null : enemyByUid(a.es, a.mine.at);
       if (to === null) return say(a, "scrapes", 0, "It finds nobody.");
       say(a, "scrapes", now, `The leg comes down on the ${nameOf(a.es, to)}.`);
+      dealHit(a.es, { src: "enemy", enemy: a.e.uid }, unit(a.e), unit(to), now, false);
+    },
+  },
+  cutsOther: {
+    says: (n) => `cuts the worst hurt: ${n}, past Shell`,
+    does(a, now) {
+      const to = a.mine.at === null ? null : enemyByUid(a.es, a.mine.at);
+      if (to === null) return say(a, "cutsOther", 0, "It finds nobody.");
+      // None it stands with wears any Shell.
+      say(a, "cutsOther", now, `The hatchet comes down on the ${nameOf(a.es, to)}.`);
       dealHit(a.es, { src: "enemy", enemy: a.e.uid }, unit(a.e), unit(to), now, false);
     },
   },

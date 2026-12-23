@@ -11,7 +11,7 @@ const DEEDS: Readonly<Record<string, readonly [sign: string, counts?: true]>> = 
   springs: ["springs"], again: ["again"], takesLimb: ["limbs"], staysOn: ["stays"], shedOff: ["left"], climbs: ["pit"], trips: ["trips", true],
   stops: ["waits"], disobeys: ["orders"], sham: ["shamClaw"], real: ["realClaw"], drinks: ["full", true], whirls: ["dodges"], headless: ["walks", true], roused: ["broods"], breaks: ["bangs"], cracksYou: ["exposed", true],
   ceiling: ["knocks"], robbed: ["robs"], drops: ["discard", true], cools: ["cooks"], lays: ["lays"], undoes: ["undoes"], glues: ["glues", true], blunders: ["blunders"],
-  seen: ["sees"], looksAway: ["courses"], tasted: ["tastes"], trims: ["barbers"], sews: ["sews"], seam: ["mended"], goesOff: ["lit"], hair: ["hair"], bursts: ["bursts"], fastens: ["fast"], head: ["heads"], tears: ["pair"], bare: ["bare"],
+  seen: ["sees"], looksAway: ["courses"], tasted: ["tastes"], trims: ["barbers"], sews: ["sews"], seam: ["mended"], goesOff: ["lit"], hair: ["hair"], bursts: ["bursts"], fastens: ["fast"], cutsOther: ["cutsOther"], tears: ["pair"], bare: ["bare"],
   sits: ["minds"], takesRoot: ["roots"], climbsOut: ["climbsOut"],
 };
 /** What one of her own things did, over her. */

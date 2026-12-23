@@ -62,6 +62,8 @@ import { SUIT } from "./stage/suit.ts";
 import { Tags, tagsTo } from "./tags.tsx";
 import { LOY } from "../content/story.ts";
 import type { BeastsView } from "../mechanics/beasts.ts";
+import { givesFood } from "../mechanics/moult.ts";
+import { game } from "../content/index.ts";
 import type { Going, Question } from "./stage/Give.tsx";
 import { GIVE_CSS, GIVEN, GiveButton, Given, askOf, goes, useMarked } from "./stage/Give.tsx";
 import type { Climb } from "./stage/Moult.tsx";
@@ -73,7 +75,7 @@ import type { Needs } from "./stage/phone.tsx";
 import { PhoneCard, PhoneLook, PhoneSheet, phoneJars, phoneSpots, tagsAt } from "./stage/phone.tsx";
 import { CORNER, CORNER_CSS, Corner, cornerHigh } from "./stage/Corner.tsx";
 import { AGAIN, AT_A_FOE, EmptyPlaces, JAR_CSS, JarFace, JarSays, LIFTS_CSS, Lifts, jarCard, rackPlaces, rowWith, spotIn } from "./stage/Rack.tsx";
-import { BAR_H, HERO, countField, encounterOf, enemyId, enemyPlate, faceOf, heroPlate, intentOf, landing, layoutOf, meansAt, presentedHand, signOfRule, standing, wordOf, withSigns } from "./table.tsx";
+import { BAR_H, HERO, allOf, countField, encounterOf, enemyId, enemyPlate, faceOf, heroPlate, intentOf, landing, layoutOf, meansAt, presentedHand, signOfRule, standing, wordOf, withSigns } from "./table.tsx";
 
 type Props = ViewProps<Shape>;
 
@@ -185,11 +187,6 @@ function Eats(props: { readonly at: Layout["window"]; readonly her: Placed; read
 /** The man himself, sitting on the floor: nothing is under him, and over him only that he leaves, on the turn he does. */
 const MAN = "loy";
 
-/** What every part of a move does, with the move's name once, before the first. */
-function allOf(chips: Intent["chips"]): string {
-  const name = /^.*?: /.exec(chips[0]?.tip ?? "")?.[0];
-  return chips.map(({ tip }, k) => (k === 0 || name === undefined || !tip.startsWith(name) ? tip : tip.charAt(name.length).toUpperCase() + tip.slice(name.length + 1))).join(" ");
-}
 /** What it does if the turn ends now, all of it in one sign: three men carried a dozen between them (a player, 2026-12-23). */
 function Means(props: { readonly plate: PlateModel; readonly intent: Intent | null; readonly name: string; readonly style: CSSProperties }) {
   const { intent, plate } = props, [, title, line] = /^(.*?): (.*)$/s.exec(allOf(intent?.chips ?? [])) ?? [undefined, props.name, allOf(intent?.chips ?? [])];
@@ -459,6 +456,7 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
   const mine: PlateModel = { ...heroPlate(o, then ?? enc, then === null ? v : null, hp, ends), ...(shell === null ? {} : { block: 0 }) };
   /** What is coming would kill her: every hit's label says so. */
   const deadly = ends?.dies === "yes";
+  const feeding = ((h) => h !== undefined && givesFood(game.content.cards[h.card]))(held.hand.find((h) => h.uid === heldUid));
   const tries = asked.tries, strikes = held.hand.find((h) => h.uid === heldUid)?.type === "attack";
   // What comes down on her is the same wherever she aims it, or it is not told until she does.
   const comes = (aimed === undefined ? heldWays : [aimed]).map((w) => asked.hers?.[w.key as string]), hers = comes.every((c) => c?.health === comes[0]?.health && c?.shell === comes[0]?.shell) ? comes[0] : undefined;
@@ -559,6 +557,8 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
           const instead = breaks ? <>{plate.hp} &rarr; 0</> : after !== was.hp || !strikes ? undefined : shellLeft < was.block ? <Lost from={was.block} to={shellLeft} /> : none === undefined ? undefined : <span role="img" aria-label={none.says} style={{ display: "inline-flex", padding: "2px 0" }}><Glyph name={INSTEAD[none.rule] ?? signOfRule(none.rule)} size={28} /></span>;
           return after === undefined || (after === was.hp && instead === undefined) || (aimed !== undefined ? w !== aimed : w.at !== TABLE && w.at !== enemyId(e.uid)) ? [] : [<PlaySays key={w.key as string} answer={asked.answers?.[w.key as string]?.[e.uid]} heeds={((x) => (x?.foe === e.uid ? x : undefined))(asked.heeds?.[w.key as string])} room={l.window.x + l.window.w - f.feet.x - 8} instead={instead} least={beasts?.floors[e.uid] === after} hp={plate.hp} after={after} blows={asked.blows?.[w.key as string]?.[e.uid]} x={f.feet.x} y={f.plate.y - 44} />];
         });
+        // One that ate last turn takes nothing of what this card gives: its sign says so before the card is let go (2026-12-23).
+        if (feeding && (e.traits ?? []).some((t) => t.id === "sated")) plays.push(<PlaySays key="sated" answer={undefined} heeds={undefined} room={0} instead={<Glyph name="sated" size={phone ? 24 : 30} />} least={false} hp={plate.hp} after={plate.hp} blows={undefined} x={f.feet.x} y={f.plate.y - 44} />);
         // Of a card that does nothing to it, or of the moult.
         const atOnce = about === undefined ? undefined : asked.answers?.[about]?.[e.uid];
         return (

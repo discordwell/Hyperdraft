@@ -204,6 +204,8 @@ const STATES: Readonly<Record<string, string>> = {
   // A leaf bitten; a leaf crossed off.
   hungry: sign(m("bone", 16, 6, 16, 6, 44, 6, 44, 6, 44, 20, 56, 24, 56, 24, 56, 38, 70, 38, 70, 38, 72, 48, 82, 48, 82, 48, 82, 91, 82, 91, 16, 91, 16, 91), l(28, 58, 68, 58), l(28, 74, 60, 74)),
   fed: sign(k("bone", 14, 6, 82, 6, 82, 91, 14, 91), l(28, 24, 68, 24), l(28, 40, 68, 40), l(28, 56, 68, 56), l(28, 72, 56, 72), L(10, 6, 20, 90, 78), L(10, 88, 14, 8, 84)),
+  // The bowl, and a bone picked clean.
+  sated: sign(m("umber", 5, 46, 5, 46, 91, 46, 91, 46, 84, 74, 62, 90, 34, 90, 12, 74), w("bone", 12, 20, 32, 76, 16), o("bone", 15, 25, 8), o("bone", 21, 39, 8), o("bone", 75, 9, 8), o("bone", 81, 23, 8)),
   // A shell, and the thread down its back.
   sewn: sign(m("blue", 48, 5, 74, 14, 89, 48, 74, 82, 48, 92, 22, 82, 7, 48, 22, 14), l(48, 6, 48, 90), z("red", 10, 32, 18, 32, 18, 64, 30, 64, 30, 32, 44, 32, 44, 64, 57, 64, 57, 32, 71, 32, 71, 62, 82)),
   // It sits on her arm and has its legs round it.
@@ -231,8 +233,6 @@ const STATES: Readonly<Record<string, string>> = {
   // A spear through the plate; and one that goes over what she shed.
   past: sign(k("blue", 38, 5, 56, 5, 56, 34, 38, 34), k("blue", 38, 62, 56, 62, 56, 91, 38, 91), w("umber", 12, 4, 48, 66, 48), m("red", 62, 30, 62, 30, 94, 48, 94, 48, 62, 66, 62, 66, 68, 48)),
   over: sign(at(24, 42, 0.52, 0, both(husk())), w("umber", 12, 4, 22, 64, 22), m("red", 58, 5, 58, 5, 93, 24, 93, 24, 58, 40, 58, 40, 65, 22)),
-  // Her health, and the line it must not be under.
-  line: sign(m("green", 48, 90, 48, 90, 24, 66, 7, 44, 7, 24, 20, 10, 38, 12, 48, 28, 48, 28, 58, 12, 76, 10, 89, 24, 89, 44, 72, 66), z("red", 12, 5, 50, 91, 50)),
   // The bag, gone off.
   // Health that goes straight, and no blow: nothing of an attack's red claws is in it.
   bursts: sign(at(44, 50, 0.92, -9, m("green", 0, -24, 0, -24, -10, -38, -28, -40, -41, -28, -41, -8, -24, 14, 0, 38, 0, 38, 8, 22, 8, 22, -8, 8, -8, 8, 7, -8, 7, -8)), at(56, 48, 0.92, 9, m("green", 2, -24, 2, -24, 12, -38, 30, -40, 41, -28, 41, -8, 26, 14, 6, 32, 6, 32, 14, 18, 14, 18, 0, 6, 0, 6, 12, -8, 12, -8) + fold("green2", 36, -22, 36, -8, 22, 12, 12, 22, 24, 6)), drop("green", 48, 84, 0.34)),
