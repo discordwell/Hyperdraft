@@ -576,6 +576,16 @@ test('with a Repair Crew a ship sent home goes out again the same turn for no or
   for (const parts of [[], ['crew']]) { const s = spent(parts, false), t = press(s, `card:${s.hand[0].uid}:4`, 'end'); assert.equal(press(s, `card:${s.hand[0].uid}:4`).orders, parts.length ? 3 : 2); assert.equal(t.ships.find((p) => p.card === 'bombers').load, CARDS.bombers.loads) }
   const his = (parts) => spent(parts, true).hand[0].free; assert.deepEqual([his([]), his(['crew'])], [0, 1])
 })
+test('the Launch Rail works on the bay it hangs at and says which one, his on his port bow bay, and so does hers in a match that began before that', () => {
+  const begin = (deck, bay) => { const sits = Array(6).fill(null); sits[bay] = 'catapult'; return { ...rules.start(3, 'match.headlong', 'hard', { deck: Array(9).fill(deck), parts: ['catapult'], sits }), waits: 0 } }
+  const at = (s, b) => { const { uid } = s.hand.find((c) => !c.part), key = `card:${uid}:${b}`; return rules.legal(s).some((k) => k.key === key) ? rules.step(s, key).state : null }
+  const works = (s) => [0, 1, 2, 3, 4, 5].filter((b) => at(s, b)?.ships.length > s.ships.length), barred = (s) => [0, 1, 2, 3, 4, 5].filter((b) => !at(s, b))
+  for (let bay = 0; bay < 6; bay++) {
+    const s = begin('corvette', bay), { launch, ...old } = s, [hung] = rules.see(s).me.parts, says = (b) => WORDS.hung('catapult', b).text; assert.deepEqual([works(s), barred(begin('gun', bay)), works(old)], [[bay], [bay], [0]])
+    assert.deepEqual([hung.bay, hung.works, rules.see(old).me.parts[0].works], [bay, bay, 0]); assert.match(says(bay), new RegExp(`her ${rules.ROAD.bays[bay]} bay`)); const both = at(begin('spread2', bay), (bay + 3) % 6); assert.deepEqual(both.bays.flatMap((c, b) => (c ? [b] : [])), [(bay + 3) % 6], 'what comes to it from the bay across leaves as well')
+  }
+  const his = rules.now(begin('corvette', 4)); his.him.parts = ['deck2', 'catapult']; his.him.hand = [{ uid: 'x', id: 'corvette' }]; const t = rules.turned(his); assert.deepEqual([0, 1, 4].map((b) => rules.step(t, `card:x:${b}`).state.ships.length - t.ships.length), [1, 0, 0])
+})
 test('Side Plates, Mine Rack and Deck Guard do what they say', () => {
   const has = (part) => rules.start(3, rules.LINEUPS[0].id, 'regular', { deck: [], parts: [part] }); assert.deepEqual(['port', 'starboard', 'bow', 'stern'].map((q) => rules.see(has('plates')).me.armor[q].armor), [1, 1, 0, 0])
   let s = has('rack'); for (let i = 1; i <= 6 && !rules.over(s); i++) { // hers and his: every second turn a Mine beside the five; laid it goes out, and laid or not it comes into no pile (the lead, 23 December: "one has to feel it")

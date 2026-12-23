@@ -44,13 +44,14 @@ export function makeRoad(table, toy, words) {
   const meets = () => { costs = met(); try { localStorage.setItem(MET, JSON.stringify(costs)) } catch {} }
 
   // ------------------------------------------------ words
-  const card = (id) => words.cards?.[id] ?? { name: id, text: '' }, part = (id) => words.parts?.[id] ?? words.cards?.[id] ?? { name: id, text: '' }, fight = (id) => { const l = R.lineup(id); return { name: l.name, about: (s?.hard === 'hard' && l.hard || l).about ?? '' } }
+  const card = (id) => words.cards?.[id] ?? { name: id, text: '' }, part = (id, bay = null) => (bay !== null && words.hung?.(id, bay)) || (words.parts?.[id] ?? words.cards?.[id] ?? { name: id, text: '' }), fight = (id) => { const l = R.lineup(id); return { name: l.name, about: (s?.hard === 'hard' && l.hard || l).about ?? '' } }
   const plainOf = Object.fromEntries(Object.entries(R.REFITTED).map(([a, b]) => [b, a])), rarity = (id) => RARE[T.cards[plainOf[id] ?? id]?.[1]] ?? ''
   const trade = (i) => `<b class="t${i}">${esc(T.trades[i])}</b>`, actOf = (n) => `Act ${n + 1}, ${ACTS[n].name}`
   const text = (id) => esc(card(id).text)
   const line = (id) => esc(brief(card(id)))
   const face = (id, more = '') => cardFace(id, card(id), { foot: `${esc(card(id).goes ?? '')}${more}` })
-  const partFace = (id, more = 'On her hull') => cardFace(id, { tone: 'var(--bay)', ...part(id) }, { cls: ' part', foot: more })
+  const lined = (id, bay) => esc(brief(part(id, bay)) || part(id, bay).text) // bay: where it hangs, if that is known by now
+  const partFace = (id, bay, more = 'On her hull') => cardFace(id, { tone: 'var(--bay)', ...part(id, bay) }, { cls: ' part', foot: more })
   /** A captain as he is in this run: the last one has what she left lying, and more of it with every stop. */
   const who = (id) => R.captain(id, s.left)
   /** Whoever holds the end of the act she is in. */
@@ -225,7 +226,7 @@ export function makeRoad(table, toy, words) {
 
   // ------------------------------------------------ the sheet
   /** All she has, or a captain: the parts first. */
-  const listed = ({ parts, deck, wrecked: gone = [] }, his = false) => { const whose = his ? 'his' : 'her', all = { all: order([...new Set(deck)]).map((id) => entry(id, { n: times(deck, id) })) }; return parts.length || gone.length ? [...(parts.length ? [{ title: `On ${whose} hull`, all: parts.map((id) => ({ id, w: { tone: 'var(--bay)', ...part(id) } })) }] : []), { title: `In ${whose} deck`, ...all }, ...(gone.length ? [{ title: 'Lost for good', note: `A foundry can build ${gone.length > 1 ? 'them' : 'it'} again`, all: counted(gone).map(([id, n]) => entry(id, { n })) }] : [])] : [all] }
+  const listed = ({ parts, deck, wrecked: gone = [] }, his = false) => { const whose = his ? 'his' : 'her', all = { all: order([...new Set(deck)]).map((id) => entry(id, { n: times(deck, id) })) }; return parts.length || gone.length ? [...(parts.length ? [{ title: `On ${whose} hull`, all: parts.map((id) => ({ id, w: { tone: 'var(--bay)', ...part(id, his ? null : s.sits.indexOf(id)) } })) }] : []), { title: `In ${whose} deck`, ...all }, ...(gone.length ? [{ title: 'Lost for good', note: `A foundry can build ${gone.length > 1 ? 'them' : 'it'} again`, all: counted(gone).map(([id, n]) => entry(id, { n })) }] : [])] : [all] }
   /** Her deck, or a captain's: every card with its words. */
   const deck = (v) => { const c = view.startsWith('him.') && who(view.slice(4)); return `<div class="over spreads">${c ? page(`${esc(c.name)}: ${c.hull} hull, ${many(c.deck.length, 'card')}`, 'data-road="view:"', view, listed({ parts: c.parts, deck: c.deck }, true)) : page(`Your deck: ${many(v.then.deck.length, 'card')}`, 'data-road="view:"', 'deck', listed(v.then))}</div>` }
   /** The road lets go of the page, and what it had begun there is over with it: its end moves the eye and goes on with the run, and by then a lesson or a fight has both. */
@@ -281,7 +282,7 @@ export function makeRoad(table, toy, words) {
     const comes = free ? 'On her hull' : 'One of hers comes off', no = (key, name, line, on) => ({ key, on, pic: null, to: 'bridge', slim: true, said: { name, line } })
     return [{ asks: 'card', title: 'One card, or none', all: [...offer.map((id, i) => ({ key: `card:${i}`, on: s.want.card === i, pic: card(id).pic ?? plainOf[id] ?? id, to: aboard(id), said: said(card(id), kindOf(id)) })), no('card:none', 'None', `Your deck stays at <b>${s.deck.length}</b> cards.`, s.want.card === null)] },
       ...(parts.length || crew ? [{ asks: 'one', title: `${more ? 'One part' : [parts.length && 'His part', crew && 'his yard crew'].filter(Boolean).join(' or ').replace(/^h/, 'H')}, or ${both ? 'neither' : 'none'}`, all: [
-        ...parts.map((id, i) => ({ key: `part:${i}`, on: s.want.one === `part:${i}`, pic: part(id).pic ?? id, to: places[come.indexOf(id)] ?? null /* it stays in the claw until he has said which one comes off for it */, hides: true, said: { ...said({ tone: 'var(--bay)', ...part(id), goes: comes }, more && R.captain(beaten().id).parts.includes(id) ? '<b>Off his ship</b>' : ''), line: esc(brief(part(id)) || part(id).text) } })),
+        ...parts.map((id, i) => ({ key: `part:${i}`, on: s.want.one === `part:${i}`, pic: part(id).pic ?? id, to: places[come.indexOf(id)] ?? null /* it stays in the claw until he has said which one comes off for it */, hides: true, said: { ...said({ tone: 'var(--bay)', ...part(id, places[come.indexOf(id)]), goes: comes }, more && R.captain(beaten().id).parts.includes(id) ? '<b>Off his ship</b>' : ''), line: lined(id, places[come.indexOf(id)]) } })),
         ...(crew ? [{ key: 'crew', on: s.want.one === 'crew', pic: 'hisCrew', to: 'bridge', said: { name: 'His crew', tone: 'var(--bay)', line: `Mends <b>${crew}</b> hull, to ${s.hull + crew} of ${s.of}.` } }] : []),
         no('none', both ? 'Neither' : 'None', free ? `<b>${free}</b> of her bays ${free === 1 ? 'stays' : 'stay'} free.` : 'All her parts stay.', s.want.one === 'none')] }] : [])]
   }
@@ -292,14 +293,14 @@ export function makeRoad(table, toy, words) {
       const on = s.want.keep?.[row] === true, key = `${on ? 'leave' : 'keep'}:${row}`, tag = hull ? `Costs ${hull} hull` : '', costs = tag && `<b class="costs">${tag}</b>`
       if (steel) return { row, key: null, on: false, pic: 'steel', to: 'bridge', said: { name: 'Steel', line: `<b>${steel} steel</b>, hers already.` } }
       if (c) return { row, key, on, tag, pic: card(c).pic ?? plainOf[c] ?? c, to: aboard(c), said: said(card(c), kindOf(c) + costs) }
-      return { row, key, on, tag, pic: part(p).pic ?? p, to: places[come.indexOf(p)] ?? null, hides: true, said: { ...said({ tone: 'var(--bay)', ...part(p), goes: free || on ? 'On her hull' : 'One of hers comes off' }, costs), line: esc(brief(part(p)) || part(p).text) } }
+      return { row, key, on, tag, pic: part(p).pic ?? p, to: places[come.indexOf(p)] ?? null, hides: true, said: { ...said({ tone: 'var(--bay)', ...part(p, places[come.indexOf(p)]), goes: free || on ? 'On her hull' : 'One of hers comes off' }, costs), line: lined(p, places[come.indexOf(p)]) } }
     }), ...(further ? [{ row: all.length, key: 'further', on: !!s.want.further, pic: null, to: 'bridge', slim: true, said: { name: 'Look further in', line: looks } }] : [])] }
   }
   /** What is for sale, parts and cards, each with its price; and what she cannot pay now says by how much. */
   function goods() {
     const { stock, goods: cards = [] } = s.here, { then, seats: { come, places } } = R.see(s), free = s.sits.some((id) => !id), of = ({ id, price }) => {
       const key = `buy:${id}`, on = bought(key), short = on ? 0 : price - then.steel, costs = `<b class="${short > 0 ? 'costs' : 'pays'}">${price} steel${short > 0 ? `, ${short} short` : ''}</b>`
-      return R.PARTS[id] ? { key, on, pic: part(id).pic ?? id, to: places[come.indexOf(id)] ?? null, hides: true, said: { ...said({ tone: 'var(--bay)', ...part(id), goes: free || on ? 'On her hull' : 'One of hers comes off' }, costs), line: esc(brief(part(id)) || part(id).text) } }
+      return R.PARTS[id] ? { key, on, pic: part(id).pic ?? id, to: places[come.indexOf(id)] ?? null, hides: true, said: { ...said({ tone: 'var(--bay)', ...part(id, places[come.indexOf(id)]), goes: free || on ? 'On her hull' : 'One of hers comes off' }, costs), line: lined(id, places[come.indexOf(id)]) } }
         : { key, on, pic: card(id).pic ?? plainOf[id] ?? id, to: aboard(id), said: said(card(id), kindOf(id) + costs) }
     }
     return [stock.length && { asks: 'buy', title: many(stock.length, 'part'), small: stock.length < YARD.parts ? 'She has the others' : '', all: stock.map(of) }, cards.length && { asks: 'goods', title: many(cards.length, 'card'), small: 'In your first hand in the next fight', all: cards.map(of) }].filter(Boolean)
@@ -448,7 +449,7 @@ export function makeRoad(table, toy, words) {
   function beside(e = looks && sheet.querySelector(`[data-shows="${looks}"]`)) {
     const on = sheet.querySelector('.beside'); looks = e?.dataset.shows ?? null; if (!on) return; on.hidden = !e || !!sailing; if (on.hidden) return
     const [what, id] = looks.split(':'), { come, open } = R.see(s).seats, hung = e.matches(':is(.berths,.bays) [data-road]:not(.new)') && (open ?? come.at(-1)); if (what !== 'free') table.faces?.now([(what === 'part' ? part(id) : card(id)).pic ?? id])
-    on.classList.toggle('plain', id === 'jammed'); on.innerHTML = what === 'free' ? `<p>${hung ? `${esc(part(hung).name)} can hang here. The bay works as before.` : 'Free'}</p>` : `${what === 'part' ? partFace(id) : face(id)}${hung ? `<p>Comes off for ${esc(part(hung).name)}, and is gone</p>` : ''}` // what a place takes, said on the place: a free one nothing at all (a fresh player, 2026-12-23: "Side Plates costs me the port stern bay for good. I only understood that now")
+    on.classList.toggle('plain', id === 'jammed'); on.innerHTML = what === 'free' ? `<p>${hung ? `${esc(part(hung).name)} can hang here. The bay works as before.` : 'Free'}</p>` : `${what === 'part' ? partFace(id, e.dataset.bay) : face(id)}${hung ? `<p>Comes off for ${esc(part(hung).name)}, and is gone</p>` : ''}` // what a place takes, said on the place: a free one nothing at all (a fresh player, 2026-12-23: "Side Plates costs me the port stern bay for good. I only understood that now")
     const a = e.getBoundingClientRect(), b = on.getBoundingClientRect(), over = e.closest('.berths,.strike')?.getBoundingClientRect().top ?? a.top, under = e.matches('.rd-top *'), rack = !phone && e.matches('.bays *') && sheet.querySelector('.rack') /* beside what stands pale at her seat, and under the plates */, side = 240 * fit(), left = phone ? (a.left > innerWidth / 2 ? a.left - b.width - 10 : a.right + 10) : rack ? (a.left + a.width / 2 + side + b.width < innerWidth - 260 ? a.left + a.width / 2 + side : a.left + a.width / 2 - side - b.width) : a.left + a.width / 2 - b.width / 2, top = under ? a.bottom + 10 : phone ? a.top + a.height / 2 - b.height / 2 : rack ? Math.max(rack.getBoundingClientRect().bottom + 14, a.top + a.height / 2 - b.height / 2) : over - b.height - 10 /* over her whole hull or the whole list: nothing one could press next lies under it */
     on.style.left = `${Math.max(8, Math.min(innerWidth - b.width - 8, left))}px`; on.style.top = `${Math.max(phone ? 44 : 8, Math.min(innerHeight - b.height - 8, top))}px`
   }
