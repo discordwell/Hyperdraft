@@ -10,20 +10,12 @@ ${P} .m-head h1 { font-size: 24px; }
 ${P} .m-way.m-main { padding: 6px 20px 9px; }
 
 ${P} .m-rest > .m-head { left: 16px; top: 10px; }
-${P} .m-doings { left: 16px; top: 66px; gap: 10px; }
-${P} .m-doing, ${P} .m-doing:hover { width: 226px; height: 126px; padding: 10px 16px 12px; }
-${P} .m-doing b { font-size: 34px; }
-${P} .m-doing b:last-child { font-size: 25px; }
-${P} .m-doing b svg { width: 32px; height: 32px; }
 
 ${P} .m-offer { padding: 10px 16px 8px; gap: 8px; }
 ${P} .m-top { align-items: center; justify-content: flex-start; gap: 16px; min-height: 44px; }
 ${P} .m-top .m-foot { margin-left: auto; }
 ${P} .m-offer > .m-foot { position: absolute; right: 16px; top: 10px; bottom: auto !important; min-height: 0; }
 ${P} .m-offer .m-foot .m-way { min-height: 44px; }
-${P} .m-rewrite { flex-direction: row; gap: 26px; }
-${P} .m-pair { gap: 12px; }
-${P} .m-gilt { inset: -5px; padding: 4px; }
 
 ${P} .m-event { display: grid; grid-template-columns: auto 1fr; grid-template-rows: auto auto; justify-items: start; align-content: start; padding: 10px 16px 12px; gap: 10px 14px; }
 ${P} .m-event .m-head { grid-column: 1 / 3; width: 560px; padding: 2px 0 0; gap: 6px; }
