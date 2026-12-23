@@ -10,7 +10,7 @@
 // On a phone the map scrolls down in its own box, the key at its foot, so every stop stays a finger's size.
 
 import type { CSSProperties, ReactNode } from "react";
-import { useEffect, useLayoutEffect, useRef } from "react";
+import { useEffect, useRef } from "react";
 import type { Observation } from "../../../packages/core/src/index.ts";
 import type { ActionKey, DesignBox, Rect, Route, ViewProps, Views } from "../../../packages/shell/src/game.ts";
 import type { MapFacts } from "../../../packages/shell/src/page.ts";
@@ -25,13 +25,14 @@ import { Catch, DepthItem, Health, KEEPSAKE_DRAWER, Keepsakes, KeepsakesDrawer, 
 import type { Dress } from "./dress.tsx";
 import { DRESS } from "./dress.tsx";
 import { GANG_DRAWER, GangDrawer } from "./gang.tsx";
-import { MapKey, layerOf, mapGlyphs, mapRows, stopsOpen } from "./grid.tsx";
+import { MapKey, layerOf, mapGlyphs, stopsOpen } from "./grid.tsx";
 import { Fight, fightKeys, sceneOf } from "./later.tsx";
 import { ScenePage } from "./scenes.tsx";
 import type { ActBegun, Model, Shape } from "./shape.tsx";
 import { ART, pageObs } from "./shape.tsx";
 import { Rest, Slept } from "./rest.tsx";
 import { Shop } from "./shop.tsx";
+import { SCROLL_BAR, Slope, keyUnder, mapHeight } from "./slope.tsx";
 import { Reward, Treasure, Unknown, isWide } from "./stops.tsx";
 import { Title } from "./title.tsx";
 
@@ -97,17 +98,6 @@ function bodyOf(dress: Dress | null, box: DesignBox, o: Observation | null): Rec
 
 const at = (r: Rect): CSSProperties => ({ position: "absolute", left: r.x, top: r.y, width: r.w, height: r.h });
 
-/** The room between a stop and the next row's, at the least: a finger's stop and a gap. */
-const ROW_MIN = PHONE.tap + 4;
-/** The room round the map's stops, as the shell's map keeps it (RunMap `mapGeometry`: three quarters of a stop). */
-const MAP_PAD = Math.ceil(PHONE.tap * 0.75);
-/** The height the map's stops are drawn whole in, every row a finger apart. */
-export const mapHeight = (map: MapFacts): number => (mapRows(map) - 1) * ROW_MIN + 2 * MAP_PAD;
-/** The key under a map drawn with its own (the shell's RunMap `keyHeight`): one line on a wide map, two on a narrow one. */
-const keyUnder = (w: number): number => (w >= 640 ? 40 : 72);
-/** Room for a scroll bar beside a map that scrolls, so nothing in it is cut at its side. */
-const SCROLL_BAR = 16;
-
 /**
  * The run page's parts, in the body: the map, and the key to its marks beside it on a desk (on a phone it stands at the
  * map's foot, inside the box that scrolls).
@@ -124,39 +114,6 @@ export function runLayout(box: DesignBox, body: Rect): { readonly map: Rect; rea
   };
 }
 
-/**
- * The act's map in its rect: whole where every row is a finger apart, else in a box that scrolls down with the key to
- * its marks at its foot, opened on the stops open now (or where the player stands), so the choice is the first thing
- * seen.
- */
-function Slope(props: { readonly map: MapFacts; readonly open: Readonly<Record<string, ActionKey>>; readonly act: number; readonly foot: string; readonly rect: Rect }) {
-  const box = useRef<HTMLDivElement>(null);
-  const scrolls = props.rect.h < mapHeight(props.map);
-  const w = scrolls ? props.rect.w - SCROLL_BAR : props.rect.w;
-  const h = scrolls ? mapHeight(props.map) + keyUnder(w) : props.rect.h;
-  const focus = Object.keys(props.open).join(" ") || (props.map.at ?? "");
-  useLayoutEffect(() => {
-    const el = box.current;
-    if (!scrolls || el === null) return;
-    const stops = focus.split(" ").flatMap((id) => (id === "" ? [] : [...el.querySelectorAll<HTMLElement>(`[data-stop="${id}"]`)]));
-    if (stops.length === 0) return;
-    const mid = stops.reduce((n, s) => n + s.offsetTop + s.offsetHeight / 2, 0) / stops.length;
-    el.scrollTop = Math.max(0, mid - el.clientHeight / 2);
-  }, [scrolls, focus]);
-  const map = <RunMap map={props.map} open={props.open} w={w} h={h} glyphs={mapGlyphs()} backdrop={ART.slope(props.act, props.foot)} direction="down" legend={scrolls} />;
-  if (!scrolls)
-    return (
-      <div data-region="slope" style={at(props.rect)}>
-        {map}
-      </div>
-    );
-  return (
-    <div ref={box} data-region="slope" data-scrolls="down" style={{ ...at(props.rect), overflowX: "hidden", overflowY: "auto", overscrollBehavior: "contain" }}>
-      {map}
-    </div>
-  );
-}
-
 /** The run page: the bar; the slope's map with the stops open now; and the key to its marks. */
 function Run(props: Dressed) {
   const o = pageObs(props.model);
@@ -168,9 +125,9 @@ function Run(props: Dressed) {
     <>
       <RunBar m={props.model} box={props.box} send={props.send} dress={props.dress} />
       <div data-region="run" style={at(body)}>
-        {layer.map !== undefined && <Slope map={layer.map} open={stopsOpen(props.model.legal)} act={o.run.act} foot={o.foot} rect={l.map} />}
+        {layer.map !== undefined && <Slope key={o.run.act} map={layer.map} open={stopsOpen(props.model.legal)} act={o.run.act} foot={o.foot} rect={{ x: 0, y: 0, w: body.w, h: body.h }} inside={l.map} level={levelOf(props.model.shell.settings.motion)} />}
         {layer.map !== undefined && l.key !== null && (
-          <div style={{ ...at(l.key), display: "flex", alignItems: "center", justifyContent: "center" }}>
+          <div style={{ ...at(l.key), pointerEvents: "none", display: "flex", alignItems: "flex-start", justifyContent: "flex-end" }}>
             <MapKey map={layer.map} />
           </div>
         )}

@@ -6,6 +6,7 @@ export { WaterStage } from "./board/stage.tsx";
 export { Fight, fightKeys } from "./fight.tsx";
 export { drawing } from "./flat.tsx";
 export { picturesIn } from "../skin/alive.ts";
+export { HER, HIGH, herAlive, slopeAlive, wideFor } from "../skin/slope.ts";
 export { frame as storyFrame } from "../skin/story/frame.ts";
 export { storyAlive } from "../skin/story/index.ts";
 export { sceneOf } from "./table.tsx";
