@@ -9,8 +9,8 @@ import { CONE, across, card, footAt, hanger, plain, plinth, ropes, shine, writte
 import { P } from '../palette.ts';
 import type { SpotSet } from '../spot.ts';
 
-/** When he is off with the bag, of its whole move: as he has had it for so long (beats.tsx `GOES_WITH_IT`, 1250 of 1600 ms). */
-const OFF = 1250/1600;
+/** When he is off with the bag, of its whole move: as he has had it for so long (beats.tsx `GOES_WITH_IT`, 1250 of 1600 ms), and when he is out of the picture: a little before the end, for there the fight's page goes and the bag stood still in its corner. */
+const OFF = 1250/1600, OUT = .95;
 
 /** What the streets had to skate on, each about a hundred high, its foot at the group's zero. */
 const RELICS: readonly ((g: T.Group) => void)[] = [
@@ -126,9 +126,9 @@ const set: SpotSet = {
         // The last of them (`where`) has it down off its plinth and into his hand, stands there with it, and is off with it, back the way he came.
         // Filmed 2026-12-23: it set off after him and slower, and stood at the page's edge alone as the fight was over.
         bag(t, where) {
-          const g = bag!, to = where ?? { x: .85, y: .66 }, got = Math.min(1, t/.5), e = got*got*(3-2*got), goes = Math.max(0, (t-OFF)/(1-OFF)), z = -7, from = { x: .418, y: footAt(floor, z) };
+          const g = bag!, to = where ?? { x: .85, y: .66 }, got = Math.min(1, t/.5), e = got*got*(3-2*got), goes = Math.min(1, Math.max(0, (t-OFF)/(OUT-OFF))), z = -7, from = { x: .418, y: footAt(floor, z) };
           k.move(off!, { x: from.x+(to.x-.065-from.x)*e+(1.1-to.x)*goes**3, y: from.y+(to.y-.06-from.y)*e-.06*Math.sin(Math.PI*got) });
-          g.scale.setScalar(1.75-.85*e); g.position.y = 58*(1-e); g.rotation.z = .22*Math.sin(t*30)*(goes>0 ? 1 : 1-got); g.visible = t<1;
+          g.scale.setScalar(1.75-.85*e); g.position.y = 58*(1-e); g.rotation.z = .22*Math.sin(t*30)*(goes>0 ? 1 : 1-got); g.visible = goes<1;
         },
       } : { case: drop },
       idle(time) { clock.value = time; },
