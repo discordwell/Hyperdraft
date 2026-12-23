@@ -17,12 +17,13 @@ type Lying = { readonly hands: readonly string[]; readonly ships: readonly Ship[
 const BLOW = 6;
 /** Whether two blows come in the second step, one that cuts and one that is blunt, so that one chooses which to let through. It goes on with the table of the ships' numbers (asked for so, 2026-12-23). */
 const BOTH = false;
-/** Hands are a0, a1, ..., ships f1, f2, ... She is as she sets out. */
-function position({ hands, ships, wounds = {}, on = {} }: Lying): State {
+/** Hands are a0, a1, ..., ships f1, f2, ... She is as she sets out. Only the first of them is the first turn of a fight, in which her doors fall; and what strikes now gets ready in the turn after (asked for so, 2026-12-23). */
+function position({ hands, ships, wounds = {}, on = {} }: Lying, turn = 2): State {
   const f = new Fight(door.known, lay({
     seed: 1, group: "", act: 1, rank: "fight", foes: [], deck: hands.map((id) => ({ uid: null, id, way: null })), people: [], places: Array.from({ length: start.arms }, () => "plain"),
     blood: start.blood, max: start.blood, containers: start.containers, lights: start.lights, city: 0, hits: 1, begins: [], carry: {},
   }));
+  f.s.turn = turn;
   for (const c of [...f.s.deck]) f.fetch(c);
   for (const { kind, hull, strikes, tame = false } of ships) {
     const x = f.enter(kind);
@@ -64,7 +65,7 @@ const coverOfTwo = (): Step<State> => ({
 /** Laid when the lesson begins, and not before. Its ships are of the first act, as they are met right after it; of what only they can do nothing happens here. */
 export const steps = (both = BOTH): readonly Step<State>[] => [
   {
-    over: "Hold", state: position({ hands: ["palm"], ships: [{ kind: "picket", hull: 13 }] }), moves: /^grab:a0:f1$/, given: (s) => hand(s, "a0")?.on === "f1",
+    over: "Hold", state: position({ hands: ["palm"], ships: [{ kind: "picket", hull: 13 }] }, 1), moves: /^grab:a0:f1$/, given: (s) => hand(s, "a0")?.on === "f1",
     asks: "Drag the hand onto the ship.",
     // "7 to catch" stands at the ship from the first moment on (asked for so, 2026-12-23).
     then: [(s) => `The hand stays there. Its grip is ${gripOn(s, "f1")}, and it takes ${ship(s, "f1")?.pull} to catch the ship. End the turn.`, (s, was) => `It took ${(ship(was, "f1")?.hull ?? 0) - (ship(s, "f1")?.hull ?? 0)} off the hull, and is 1 weaker now. End the turn again.`],

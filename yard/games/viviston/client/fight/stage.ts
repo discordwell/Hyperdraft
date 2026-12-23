@@ -62,7 +62,7 @@ import { lastBy } from "../steps/by.ts";
 import type { Frame } from "../steps/play.ts";
 import { stepsNow } from "../steps/play.ts";
 import { RIBS, benched, caughtIn, crates, foeOf, goesIn, handOf, handsOn, holds, isWound, meets, moveOf, stowedIn, thingOf, untouched } from "./seam.ts";
-import { does } from "./foretell.ts";
+import { does, idles } from "./foretell.ts";
 import { Entry } from "./entry.ts";
 import { quick } from "../move/pace.ts";
 import { herBack } from "../../look/art.ts";
@@ -2090,7 +2090,7 @@ export class Stage {
         f.acts.forEach((a, i) => {
           const acts = this.runs(f, a), id = `x${f.id}.${i}`, from = this.p(f.id), r = this.radius(f.id);
           // A gun that loads says always what it will fire and when: a turn is planned on it (asked for so by the lead, 2026-12-22).
-          if (a.t === "load" && this.iconic && this.drags(f.id)) return;
+          if (a.t === "load" && ((this.iconic && this.drags(f.id)) || idles(f, a))) return;
           if (a.t === "load" && a.n !== undefined && now !== undefined && end !== null && foeOf(end.state, f.id) !== undefined) {
             const at = this.loads(f, this.iconic && this.blowsOf(f).length > 0 ? 1 : 0);
             if (at !== null) { this.afar.add(id); numbers.push({ id, text: `${a.n}`, ...this.later(f, a), at, to: at, color: C.bone, alpha: dimmed(f.id) ? 0.35 : this.phone ? 1 : 0.85, px: 25, stands: true }); return; }
@@ -3063,7 +3063,7 @@ export class Stage {
   /** Who is left, `n`: the act it is told of, `ms`: when, in the time of the playing act. */
   private left: { readonly n: number; readonly says: string; readonly ms: number; from: number | null; at: Plate | null } | null = null;
   private tells(s: Shown, before: Fight, after: Fight): void {
-    const { n, events } = s.played as NonNullable<Shown["played"]>, news: News | null = counts({ events, before, after });
+    const { n, events } = s.played as NonNullable<Shown["played"]>, news: News | null = /* there the box speaks */ leads() ? null : counts({ events, before, after });
     if (news !== null) this.left = { n, says: news.says, ms: comes(events, news.at, this.o.brief?.() === true, this.o.longer?.(before)), from: null, at: null };
   }
   private count(t: CanvasRenderingContext2D): void {
