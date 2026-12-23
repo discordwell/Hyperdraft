@@ -13,6 +13,8 @@ function parts(l, n) {
   for (let i = 1; i < l.length; i++) { const [a, b] = [l[i - 1], l[i]], d = Math.hypot(b[0] - a[0], b[1] - a[1]); while (out.length < n && gone + d > all * out.length / n + 1e-6) { const k = (all * out.length / n - gone) / d, q = [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k]; out.at(-1).push(q); out.push([q]) } out.at(-1).push(b); gone += d }
   return out
 }
+/** the line without its last bit at either end, so that nothing under a slab looks out beside it */
+const short = (l, d) => { const to = (a, b) => { const k = Math.min(0.4, d / (Math.hypot(b[0] - a[0], b[1] - a[1]) || 1)); return [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k] }; return [to(l[0], l[1]), ...l.slice(1, -1), to(l.at(-1), l.at(-2))] }
 /** the line d further out. At the middle of the ship it stays there: both halves meet */
 const off = (l, d) => l.map(([x, z], i) => {
   const n = [i && [l[i - 1], l[i]], l[i + 1] && [l[i], l[i + 1]]].filter(Boolean).map(([a, b]) => { const w = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1; return [(b[1] - a[1]) / w, (a[0] - b[0]) / w] }), m = n.reduce((a, b) => [a[0] + b[0], a[1] + b[1]]), w = Math.hypot(...m) || 1, k = clamp(1 / (w / n.length), 1, 1.6); if (Math.abs(z) < 0.01) return [x + d * clamp(1 / Math.max(0.2, n[0][0]), 1, 2.2), z]
@@ -37,10 +39,10 @@ export function plated(hull, { line, all, wide = 22 }, ink) {
   lines.forEach((l, i) => {
     const { y, up } = face(high, l, wide), low = Math.min(...off(l, 0).map(([x, z]) => y(x, z)))
     shapes[`slab${i}`] = bake((g) => {
-      hue(g, ink.wall).prism(band(l, 3.6, -3), -12, low + up + 1.4, { bev: 0.4 }); plate(g, band(l, 1.6, -wide), y, ink.slab, { up: up + 5, thick: clamp(up + 4, 5, 12), seam: 1.5, edge: 1.4 }); plate(g, band(l, 5, -2.2), y, ink.edge, { up: up + 5.4, thick: 4, seam: 0.9, edge: 0.3, kind: KIND.rim })
+      hue(g, ink.wall).prism(band(l, 3.6, -9), -12, low + up + 1.4, { bev: 0.4 }); plate(g, band(l, 0.4, -wide - 1.2), y, ink.wall, { up: up + 1.2, thick: up + 9, seam: 0.4, edge: 0.3 }) /* it is a block and not a lid: from behind one sees its back, down to the hull */; plate(g, band(l, 1.6, -wide), y, ink.slab, { up: up + 5, thick: clamp(up + 4, 5, 12), seam: 1.5, edge: 1.4 }); plate(g, band(l, 5, -2.2), y, ink.edge, { up: up + 5.4, thick: 4, seam: 0.9, edge: 0.3, kind: KIND.rim })
     }, 8, 1)
-    bares[i % 3 ? 0 : 1].push((g) => {
-      hue(g, ink.dark, KIND.bare).prism(band(l, 2.2, -4), -11, low + up - 0.6, { bev: 0 }); plate(g, band(l, 1.8, -wide + 0.5), y, ink.dark, { up: up + 0.6, thick: 3, seam: 0, edge: 0.2, kind: KIND.bare })
+    const s = short(l, 0.9); bares[i % 3 ? 0 : 1].push((g) => {
+      hue(g, ink.dark, KIND.bare).prism(band(s, 2.2, -4), -11, low + up - 0.6, { bev: 0 }); plate(g, band(s, 1.8, -wide + 0.5), y, ink.dark, { up: up + 0.6, thick: 3, seam: 0, edge: 0.2, kind: KIND.bare })
       const n = Math.max(2, Math.round(long(l) / 11)); for (const q of parts(l, n * 2).filter((_, k) => k % 2 === 0)) { const [a, b] = [q[0], q.at(-1)], d = 2.3 / (Math.hypot(b[0] - a[0], b[1] - a[1]) || 1), r = [a, [a[0] + (b[0] - a[0]) * d, a[1] + (b[1] - a[1]) * d]]; plate(g, band(r, 2, -wide + 1), y, ink.rib, { up: up + 2.6, thick: 3, seam: 0, edge: 0.4 }) }
       plate(g, band(l, -wide * 0.5, -wide * 0.5 - 2.4), y, ink.rib, { up: up + 2.2, thick: 2, seam: 0, edge: 0.3 })
     })
