@@ -5,6 +5,7 @@
 
 import type { Act } from "../../skin/palette.ts";
 import { p as C, hers } from "../../skin/palette.ts";
+import { LIFE_BAR } from "../frame.ts";
 import type { Pt, Way } from "./measure.ts";
 import { TAU, along, clamp, lerp, smooth } from "./measure.ts";
 
@@ -70,9 +71,9 @@ export const WATER = {
 export const PLATE = {
   strike: { background: "#5a2350", color: "#fff", borderColor: "#fdeef6" },
   dying: { background: DOOM, color: "#fff", borderColor: LOSS },
-  bar: "#0f2b23",
+  bar: LIFE_BAR.gone,
   going: (col: string): string => `repeating-linear-gradient(115deg, #fcfff5 0 4px, ${col} 4px 9px)`,
-  shine: "inset 0 5px 0 rgba(255,255,255,.26)",
+  shine: LIFE_BAR.shine,
   /** A name written on the water itself. */
   name: "0 .05em 0 #0a241d, 0 0 .14em #0a241d, 0 0 .14em #0a241d, 0 0 .4em rgba(6,26,34,.8)",
   dark: "linear-gradient(90deg, rgba(24,16,38,0), rgba(24,16,38,.72) 60%)",

@@ -18,11 +18,11 @@ type Pose = Pt & { readonly rot: number; readonly s: number; readonly f: number;
 type In = { readonly W: number; readonly H: number; readonly w: number; readonly h: number; readonly to: Pt; readonly big: number; readonly comes: number; readonly secs: number };
 
 const slows = (u: number): number => 1 - (1 - u) ** 3;
-/** Its shape goes by, from the shallow side to the deep one, in a low arc. `gone`: when the last of it is out of sight. */
+/** Its shape goes by over her, from the shallow side to the deep one, in a low arc. `gone`: when the last of it is out of sight. */
 const by = (t: number, q: In, gone: number): Pose => {
   const u = clamp((t - SHOWS) / (gone - SHOWS));
   const half = q.w * q.big * 0.55;
-  return { x: lerp(-half, q.W + half, u), y: q.H * (0.5 - 0.1 * Math.sin(Math.PI * u)), rot: -0.12 * Math.cos(Math.PI * u), s: q.big, f: 1, shape: 1 };
+  return { x: lerp(-half, q.W + half, u), y: q.H * (0.36 - 0.08 * Math.sin(Math.PI * u)), rot: -0.12 * Math.cos(Math.PI * u), s: q.big, f: 1, shape: 1 };
 };
 
 const WAYS: Readonly<Record<Way, (t: number, q: In) => Pose>> = {
@@ -47,7 +47,7 @@ const WAYS: Readonly<Record<Way, (t: number, q: In) => Pose>> = {
     const e = 1 - (1 - u) ** 1.7;
     const lit = smooth(q.comes + 0.05, q.comes + 0.75 * q.secs, t);
     const near = smooth(0.55, 1, u);
-    return { x: lerp(-q.w * q.big * 0.55, q.to.x, e), y: lerp(q.H * 0.5, q.to.y, near) - 40 * Math.sin(Math.PI * e), rot: -0.14 * Math.cos(Math.PI * u) * (1 - u), s: lerp(q.big, 1, near), f: 1 - 2 * smooth(q.comes - 0.22, q.comes + 0.1, t), shape: 1 - lit, strike: 0.9 * Math.sin(Math.PI * clamp((t - q.comes) / q.secs)) };
+    return { x: lerp(-q.w * q.big * 0.55, q.to.x, e), y: lerp(q.H * 0.34, q.to.y, near) - 40 * Math.sin(Math.PI * e), rot: -0.14 * Math.cos(Math.PI * u) * (1 - u), s: lerp(q.big, 1, near), f: 1 - 2 * smooth(q.comes - 0.22, q.comes + 0.1, t), shape: 1 - lit, strike: 0.9 * Math.sin(Math.PI * clamp((t - q.comes) / q.secs)) };
   },
   // Bell first she goes by; then up from under, an arm's haul and another, and opens.
   unfolds: (t, q) => {
@@ -66,7 +66,7 @@ const WAYS: Readonly<Record<Way, (t: number, q: In) => Pose>> = {
     const half = { x: q.W * 0.5, y: q.H * 0.36 };
     const from = -q.w * q.big * 0.6;
     const pull = (since: number): number => (since < 0 ? 1 : clamp(1 - since / 0.4));
-    return { x: next > 0 ? lerp(half.x, q.to.x, next) + 40 * Math.sin(Math.PI * next) : lerp(from, half.x, first), y: next > 0 ? lerp(half.y, q.to.y, next) : lerp(q.H * 0.5, half.y, first), rot: -0.08 * (1 - next), s: lerp(q.big, 1, next), f: -1, shape: 1 - smooth(0.05, 0.6, next), coil: t < q.comes - 0.14 ? 0.7 * pull(t - SHOWS - 0.1) : Math.max(smooth(q.comes - 0.14, q.comes, t) * pull(t - q.comes), 0) };
+    return { x: next > 0 ? lerp(half.x, q.to.x, next) + 40 * Math.sin(Math.PI * next) : lerp(from, half.x, first), y: next > 0 ? lerp(half.y, q.to.y, next) : lerp(q.H * 0.4, half.y, first), rot: -0.08 * (1 - next), s: lerp(q.big, 1, next), f: -1, shape: 1 - smooth(0.05, 0.6, next), coil: t < q.comes - 0.14 ? 0.7 * pull(t - SHOWS - 0.1) : Math.max(smooth(q.comes - 0.14, q.comes, t) * pull(t - q.comes), 0) };
   },
 };
 
@@ -119,7 +119,7 @@ export function comesIn(s: Scene, a: Actor, dt: number): boolean {
       a.shape = 0;
       return false;
     }
-    const { shape, x, y, rot, s: size, f, coil = 0, strike = 0 } = WAYS[how.way](t, { W: s.m.W, H: s.m.H, w: a.size.w, h: a.size.h, to: a.goal, big: Math.max(1, 860 / a.size.w), comes: how.comes, secs: how.secs });
+    const { shape, x, y, rot, s: size, f, coil = 0, strike = 0 } = WAYS[how.way](t, { W: s.m.W, H: s.m.H, w: a.size.w, h: a.size.h, to: a.goal, big: Math.max(1, 1180 / a.size.w), comes: how.comes, secs: how.secs });
     Object.assign(a, { x, y, rot, s: size, f, shape, coil, strike, fade: 1 });
   } else {
     // Its kin follow, out of the open water they hunt in.

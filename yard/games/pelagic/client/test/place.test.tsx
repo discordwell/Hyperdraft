@@ -21,7 +21,7 @@ const UNKNOWNS = Object.keys(UNKNOWN_WAYS);
 const ALL = [...PLACES.map((p) => `stop/${p}`), ...UNKNOWNS.map((u) => `met/${u}`)];
 const SIZES = [{ w: 1728, h: 897 }, { w: 844, h: 342 }];
 const store = new Store<Shape>({ randomSeed: () => 1, strict: true, game: client, clock: { now: () => 0, loop: () => undefined, frozen: () => true }, storage: null, replayer: createReplayer }) as unknown as Store<GameShape>;
-const at = (art: string, level: MotionLevel, lit = true) => renderToStaticMarkup(createElement(StoreContext.Provider, { value: store }, createElement(Place, { art, w: 1728, h: 897, level, lit })));
+const at = (art: string, level: MotionLevel, lit = true) => renderToStaticMarkup(createElement(StoreContext.Provider, { value: store }, createElement(Place, { art, w: 1728, h: 897, level, lit, lost: 0 })));
 
 /** Where a drawing's tags do not close one another, or null. */
 function torn(body: string): string | null {

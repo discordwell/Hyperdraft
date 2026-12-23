@@ -1,0 +1,47 @@
+// The page where a run begins: the shell's own (packages/shell/src/app/NewRun.tsx) in its order, with what each setting does
+// written under it. (A critic of ten games, 2026-12-23: what Hard does is said in a line of its own, not only to one who
+// points at it.) No deals and no wall: Pelagic has none.
+
+import { useState } from "react";
+import type { Difficulty } from "../../../packages/shell/src/game.ts";
+import { HowHard, RecordNotice, Tunings, difficultyLine } from "../../../packages/shell/src/app/NewRun.tsx";
+import { useDesignBox, useForm } from "../../../packages/shell/src/app/box.ts";
+import { useSnap, useStore } from "../../../packages/shell/src/app/context.tsx";
+import { PHONE } from "../../../packages/shell/src/theme/css.ts";
+import { GivesUp, StreakLine } from "../../../packages/shell/src/ui/Past.tsx";
+import { TipButton } from "../../../packages/shell/src/ui/Button.tsx";
+
+const SETTINGS: readonly Difficulty[] = ["regular", "hard"];
+
+export function Begin() {
+  const store = useStore();
+  const [difficulty, setDifficulty] = useState<Difficulty>(store.lastDifficulty);
+  const [variant, setVariant] = useState<string | null>(useSnap().shell.variant);
+  const phone = useForm() === "phone";
+  const high = useDesignBox()?.size.h ?? 0;
+  return (
+    <div data-region="new-run" className="col" style={{ position: "absolute", inset: 0, alignItems: "center", justifyContent: "center", gap: !phone ? 18 : high < 360 ? 6 : 12, padding: phone ? PHONE.edge : 24, boxSizing: "border-box" }}>
+      <h2 style={{ fontSize: "var(--fs-xl)" }}>{store.game.words.title}</h2>
+      <HowHard difficulty={difficulty} onPick={setDifficulty} />
+      <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: phone ? 14 : 28, width: phone ? 360 : 470, maxWidth: "100%" }}>
+        {SETTINGS.map((d) => (
+          <p key={d} data-says={d} onClick={() => setDifficulty(d)} style={{ margin: 0, textAlign: d === "regular" ? "right" : "left", textWrap: "balance", fontSize: phone ? "var(--fs-sm)" : 17, lineHeight: 1.35, color: "var(--paper)", opacity: d === difficulty ? 1 : 0.62 }}>
+            {difficultyLine(store.game.words, d)}
+          </p>
+        ))}
+      </div>
+      <StreakLine difficulty={difficulty} />
+      <Tunings variant={variant} onPick={setVariant} />
+      <RecordNotice style={phone ? undefined : { fontSize: 16, maxWidth: 480 }} />
+      <GivesUp />
+      <div data-tip-clear="" className="row" style={{ gap: 10 }}>
+        <TipButton words={{ title: "Back", line: "Return to the title." }} data-control="back" onClick={() => store.send({ kind: "title" })}>
+          BACK
+        </TipButton>
+        <TipButton words={{ title: "Start", line: `Begin the run on ${difficulty === "hard" ? "Hard" : "Regular"}.` }} data-control="start" data-move-on="start" onClick={() => store.send({ kind: "newRun", difficulty, variant })}>
+          START
+        </TipButton>
+      </div>
+    </div>
+  );
+}

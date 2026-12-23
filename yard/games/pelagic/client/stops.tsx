@@ -11,6 +11,7 @@
 // for, named by the engine in the foot (`othersOf`, `Foot`), so a key a module adds later is never left without one.
 
 import type { CSSProperties, ReactNode } from "react";
+import type { Point } from "../../../packages/shell/src/page.ts";
 import { useRef } from "react";
 import type { Action, CardDef, CardFaceView, CardId, CardView, HubView, Observation } from "../../../packages/core/src/index.ts";
 import { mechCardHead, mechCardText, relicsOffered, tierMark } from "../../../packages/core/src/index.ts";
@@ -31,7 +32,7 @@ import { TERM } from "../content/term-ids.ts";
 import { terms } from "../wiki/terms.ts";
 import { FALL } from "../mechanics/types.ts";
 import { frame, spots } from "../skin/unknowns/frame.ts";
-import { RunBar, barHeight } from "./bar.tsx";
+import { RunBar, barHeight, lostNow } from "./bar.tsx";
 import { betterThan, faceOf, upgradesOf } from "./cards.tsx";
 import { StaysHome } from "./deck.tsx";
 import { DRESS } from "./dress.tsx";
@@ -180,7 +181,7 @@ function Water(props: { readonly m: Model; readonly o: Observation | null; reado
   const h = props.box.size.h - props.top;
   return (
     <div aria-hidden="true" data-region="water-behind" style={{ position: "absolute", left: 0, top: props.top, width: w, height: h, overflow: "hidden", pointerEvents: "none", opacity: props.behind?.lit === true ? 1 : 0.28 }}>
-      <Place art={props.behind?.art ?? placeOf(props.o)} w={w} h={h} level={levelOf(props.m.shell.settings.motion)} lit={props.behind?.lit === true} />
+      <Place art={props.behind?.art ?? placeOf(props.o)} w={w} h={h} level={levelOf(props.m.shell.settings.motion)} lit={props.behind?.lit === true} lost={lostNow(props.m)} />
     </div>
   );
 }
@@ -205,6 +206,14 @@ function Spots(props: { readonly piece: string; readonly w: number; readonly h: 
   );
 }
 
+/** Under her in an Unknown's picture, for her plate. */
+function underHer(piece: string, { w, h }: Rect): Point | undefined {
+  const all = spots[piece];
+  if (all === undefined) return undefined;
+  const k = Math.max(w / frame.w, h / frame.h), [x, y, , high] = all.her;
+  return { x: x * k, y: Math.min(h - 30, h / 2 + (y + high * 0.6 - frame.h / 2) * k) };
+}
+
 /**
  * A stop's page: the bar, the act's water, the body that scrolls (its title, what the page offers), and the foot. A page
  * with a story to tell (`met`) shows its picture and keeps the body to the words' own place.
@@ -219,12 +228,12 @@ export function StopPage(props: { readonly m: Model; readonly box: DesignBox; re
       <Water m={props.m} o={o} box={props.box} top={barHeight(props.box, o)} behind={props.behind} />
       {met !== undefined && (
         <div aria-hidden="true" data-region="met" style={{ ...at(met.picture), overflow: "hidden" }}>
-          <Place art={met.art} w={met.picture.w} h={met.picture.h} level={levelOf(props.m.shell.settings.motion)} lit={met.dim !== true} />
+          <Place art={met.art} w={met.picture.w} h={met.picture.h} level={levelOf(props.m.shell.settings.motion)} lit={met.dim !== true} lost={lostNow(props.m)} />
           <Spots piece={met.piece} w={met.picture.w} h={met.picture.h} />
           <i data-dim={met.dim === true ? "on" : ""} style={{ position: "absolute", inset: 0, background: "var(--ink)", opacity: met.dim === true ? 0.72 : 0, transition: "opacity 260ms ease-out" }} />
         </div>
       )}
-      <RunBar m={props.m} box={props.box} send={props.send} />
+      <RunBar m={props.m} box={props.box} send={props.send} her={met === undefined || met.dim === true ? undefined : underHer(met.piece, met.picture)} />
       <div data-region={props.region} className="col" style={{ ...at(met?.words ?? l.body), gap: 0, ...(met?.over === true ? { justifyContent: "center" } : {}) }}>
         <div ref={list} data-scroll={props.region} className={met?.over === true ? "plate col" : "col"} style={{ flex: met?.over === true ? "0 1 auto" : "1 1 auto", minHeight: 0, overflowX: "hidden", overflowY: "auto", overscrollBehavior: "contain", padding: l.pad, ...(met === undefined || met.dim === true ? { paddingInline: l.pad + l.side } : {}) }}>
           {/* Centred where it is short, from its top where it scrolls. */}
