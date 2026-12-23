@@ -34,7 +34,7 @@ import { FireOut, LIST_LINE, NIGHT_LINE, NightChoice, NightPick, PaneFace, RAISE
 import type { RaisedCard } from "../bunk.tsx";
 import { KIT_RING, RUN, cardFrame } from "../skin.tsx";
 import type { PackCard, Stall } from "../stall.tsx";
-import { DARK, OPEN_REMOVAL, PlusGold, StallTakeOut, TakeOutPress, TradeWare, lightOf, removalLine, stallOf, takeOutCosts, useCame, useLift, useOver, useTrading } from "../stall.tsx";
+import { AddsGold, DARK, OPEN_REMOVAL, StallTakeOut, TakeOutPress, TradeWare, lightOf, removalLine, stallOf, takeOutCosts, useCame, useLift, useOver, useTrading } from "../stall.tsx";
 import { SHAKE_CSS, shake } from "../refused.tsx";
 import { TRADE } from "../trade.tsx";
 import { faceFor, faceOf, pageObs } from "../table.tsx";
@@ -465,7 +465,7 @@ function PackTab(props: { readonly c: PackCard; readonly o: DelveObs; readonly h
   const { card, uid } = props.c;
   const f = faceOf(card, uid, props.o.inner);
   const tip = useSaid(f.said);
-  /** The gold a starting card takes with it, where a rarer one has its corner. */
+  /** The gold she adds with a starting card, where a rarer one has its corner. */
   const worn = props.c.worth?.gold ?? 0;
   return (
     <Peekable card={card} uid={uid} o={props.o.inner} w={COL_W} h={PACK_TAB_H} frame={false}>
@@ -487,7 +487,7 @@ function PackTab(props: { readonly c: PackCard; readonly o: DelveObs; readonly h
         <span className="display" style={{ flex: "1 1 0", minWidth: 0 }}>
           {card.name}
         </span>
-        {worn > 0 && <PlusGold n={worn} style={{ flex: "none", padding: "0 0 0 2px" }} />}
+        {worn > 0 && <AddsGold n={worn} goes style={{ flex: "none", padding: "0 4px", gap: 2 }} />}
         <RarityCorner rarity={card.rarity} w={96} radius={4} words={false} />
       </UiButton>
     </Peekable>

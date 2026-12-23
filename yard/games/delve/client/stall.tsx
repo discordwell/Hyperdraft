@@ -350,13 +350,13 @@ export const lightOf = (as: Lit["as"], over: boolean): CSSProperties => ({ trans
 /** What one of hers says when pointed at: what pays for it. `starter`: the gold a starting card takes on top (content `FenceDef.trade`). */
 export function tradeLine(c: FenceView["cards"][number], starter: number): string {
   if (c.sold) return "You traded for it. It's in your deck now.";
-  if (c.card.rarity === "common") return `A common card of yours pays for it, or a starting card and ${starter} gold.`;
+  if (c.card.rarity === "common") return `A common card of yours pays for it. So does a starting card, and you add ${starter} gold.`;
   return `${c.card.rarity === "uncommon" ? "An uncommon" : "A rare"} card of yours pays for it.`;
 }
 
 /** What a card of the pack says of its worth to her. */
 export const worthLine = (w: TradeWorth | null): string =>
-  w === null ? "Tansy won't trade for it." : `${w.gold > 0 ? "It's a starting card. " : ""}It pays for ${w.rarity === "uncommon" ? "an uncommon" : `a ${w.rarity}`} card of hers${w.gold > 0 ? `, with ${w.gold} gold` : ""}.`;
+  w === null ? "Tansy won't trade for it." : `${w.gold > 0 ? "It's a starting card. " : ""}It pays for ${w.rarity === "uncommon" ? "an uncommon" : `a ${w.rarity}`} card of hers${w.gold > 0 ? `, and you add ${w.gold} gold` : ""}.`;
 
 /** What of the pack pays for a card of hers: one of its own rarity, a starting card with gold on top (0, none does), or either. */
 export function waysToPay(s: Stall, rarity: string): { readonly card: boolean; readonly gold: number } {
@@ -365,12 +365,18 @@ export function waysToPay(s: Stall, rarity: string): { readonly card: boolean; r
   return { card: gold === 0 || of.includes(0), gold };
 }
 
-/** The gold a starting card takes with it: on the card's corner and on her tag alike, so the one says which cards the other means. */
-export function PlusGold(props: { readonly n: number; readonly style?: CSSProperties }) {
+/**
+ * The gold she adds with a starting card, as a price is drawn (views.tsx `WarePrice`: its tag, the coin, then the number):
+ * on the card's corner with the way it goes, from Wren's pack to Tansy's wares at its left, and on Tansy's tag, so the one
+ * says which cards the other means. Regression (a fresh player, 2026-12-23): "+75" and a coin on their own cards read as what
+ * Tansy pays for them.
+ */
+export function AddsGold(props: { readonly n: number; readonly goes?: boolean; readonly style?: CSSProperties }) {
   return (
-    <span className="display" data-plus-gold={String(props.n)} style={{ display: "inline-flex", alignItems: "center", gap: 1, padding: "0 6px", borderRadius: 999, background: "var(--paper)", color: "var(--on-paper)", fontSize: "var(--fs-sm)", lineHeight: 1.35, whiteSpace: "nowrap", ...props.style }}>
-      +{props.n}
+    <span className="display" data-adds-gold={String(props.n)} style={{ display: "inline-flex", alignItems: "center", gap: 3, fontSize: "var(--fs-sm)", lineHeight: 1.35, whiteSpace: "nowrap", ...ON_TAG, ...props.style }}>
+      {props.goes === true && <span aria-hidden="true">←</span>}
       <Glyph name="gold" size={14} />
+      <span>{props.n}</span>
     </span>
   );
 }
@@ -400,7 +406,12 @@ function CardForCard(props: { readonly sold: boolean; readonly ways: ReturnType<
           {props.w >= WIDE_TAG && <Glyph name="card" size={18} />}
         </>
       )}
-      {gold > 0 && <PlusGold n={gold} />}
+      {gold > 0 && (
+        <>
+          <span className="display">+</span>
+          <AddsGold n={gold} style={{ padding: 0, fontSize: "var(--fs-md)" }} />
+        </>
+      )}
       {/* As high as a line of a price's words. */}
       <span className="display" aria-hidden="true">
         {"\u200b"}
@@ -536,7 +547,7 @@ function PackTile(props: { readonly c: PackCard; readonly o: Observation; readon
           </SmallCard>
         </UiButton>
       </Peekable>
-      {(props.c.worth?.gold ?? 0) > 0 && <PlusGold n={props.c.worth!.gold} style={{ position: "absolute", right: -4, top: -WORN, pointerEvents: "none" }} />}
+      {(props.c.worth?.gold ?? 0) > 0 && <AddsGold n={props.c.worth!.gold} goes style={{ position: "absolute", right: -4, top: -WORN - 3, padding: "0 5px", lineHeight: 1.1, pointerEvents: "none" }} />}
     </span>
   );
 }
