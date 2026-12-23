@@ -141,6 +141,9 @@ const FALLS = 1.3;
 
 /** Whoever does something as it comes stands there first, yours too. */
 const COMES = [1.01, 1.35] as const;
+/** A blow of theirs, by whom it falls on: the frame knows your mobs by their cards, but you only by this word, and gives what
+ * falls on you its time. Without it the last blows of a long turn met you with no wind-up (`pace.ts`). */
+const onYou = (by: Who) => (by === 'foe' ? { on: 'you' } : {});
 /** What needs no telling when it is your own. */
 const QUIET = /^(come|step|torch|gain|wear)$/;
 
@@ -174,14 +177,14 @@ function beatOf(raw: Record<string, unknown>, board: McBoard, step: Step<McBoard
       const by = board.cards[id]?.side ?? step.by ?? 'you';
       const at = log.target ?? 'base';
       const n = board.lanes.findIndex((l) => l.name === board.cards[id]?.lane);
-      if (at === 'torch') return { kind: 'swing', source: id, lasts: OWN[own ? 0 : 1] };
+      if (at === 'torch') return { kind: 'swing', source: id, lasts: OWN[own ? 0 : 1], ...onYou(by) };
       const met = at === 'you' ? figure(other(by)) : at === 'base' ? meets(board, by, Math.max(0, n)) : at;
-      return { kind: 'strike', source: id, lasts: OWN[own ? 0 : 1], n: log.n, back: also?.n, targets: [met], into: at === 'base' && met === figure(other(by)) ? openBase(board, log, other(by)) : undefined };
+      return { kind: 'strike', source: id, lasts: OWN[own ? 0 : 1], ...onYou(by), n: log.n, back: also?.n, targets: [met], into: at === 'base' && met === figure(other(by)) ? openBase(board, log, other(by)) : undefined };
     }
     case 'hit': {
       const at = log.target ?? 'base';
       const met = at === 'base' ? meets(board, side, lane) : at === 'you' ? figure(other(side)) : at;
-      return { kind: 'strike', source: figure(side), lasts: OWN[own ? 0 : 1], n: log.n, back: also?.n, targets: at === 'torch' ? [] : [met], into: at === 'base' && met === figure(other(side)) ? openBase(board, log, other(side)) : undefined, set: { [`${side}.stands`]: step.board[side].stands } };
+      return { kind: 'strike', source: figure(side), lasts: OWN[own ? 0 : 1], ...onYou(side), n: log.n, back: also?.n, targets: at === 'torch' ? [] : [met], into: at === 'base' && met === figure(other(side)) ? openBase(board, log, other(side)) : undefined, set: { [`${side}.stands`]: step.board[side].stands } };
     }
     case 'hurt': {
       if (!there) return null;
