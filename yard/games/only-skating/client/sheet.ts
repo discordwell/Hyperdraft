@@ -2,7 +2,6 @@
 // title and the new-run page round her sprayed name, and how one page gives way to the next (turns.ts). It is part of the
 // skin's stylesheet, so the title that stands before the script has it too. Colours are the skin's, by name.
 
-import { PACE_SHEET } from "./pace.ts";
 import { TURNS } from "./turns.ts";
 
 /** League Gothic is drawn a quarter larger than a size says (skin.tsx): the size that comes out `px` high. */
@@ -49,7 +48,7 @@ ${NEW_RUN} { align-items: flex-start !important; justify-content: flex-start !im
 ${NEW_RUN} [role="radiogroup"] { gap: 44px !important; }
 ${NEW_RUN} [role="radio"] { ${BARE}; position: relative; height: 56px; font-size: ${gothic(40)}; }
 ${NEW_RUN} [role="radio"][data-selected="true"] { outline: none; opacity: 1; color: var(--game-bone); }
-${NEW_RUN} [role="radio"][data-selected="true"]::after { content: ""; position: absolute; inset: auto -8px -5px; height: 14px; background: var(--game-spray); mask: ${PULL} 0 0 / 100% 100%; animation: skate-pull var(--short) var(--ride) both; }
+${NEW_RUN} [role="radio"][data-selected="true"]::after { content: ""; position: absolute; inset: auto -8px -5px; height: 14px; background: var(--game-spray); mask: ${PULL} 0 0 / 100% 100%; animation: skate-pull var(--short) var(--ride-ease) both; }
 @keyframes skate-pull { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0 -4px 0 0); } }
 ${NEW_RUN} p { max-width: 560px !important; text-align: left !important; font: 400 18px/24px var(--font-body) !important; }
 ${NEW_RUN} [data-region="deals"] { justify-content: flex-start !important; }
@@ -80,4 +79,4 @@ ${PLAIN}:active { translate: 0 2px; filter: brightness(0.8); transition-duration
 button[data-selected="true"]:focus-visible { outline: 3px solid var(--focus); }
 `;
 
-export const SHEET = [PACE_SHEET, buttons, title, newRun, picture, TURNS].join("\n");
+export const SHEET = [buttons, title, newRun, picture, TURNS].join("\n");

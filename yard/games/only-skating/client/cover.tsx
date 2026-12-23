@@ -16,7 +16,7 @@ import { Art } from "../../../packages/shell/src/ui/Art.tsx";
 import { TipButton } from "../../../packages/shell/src/ui/Button.tsx";
 import { PLAN_TIP } from "../../../packages/shell/src/ui/RunBar.tsx";
 import { PLAN_PAGE, openWiki } from "../../../packages/shell/src/wiki/store.ts";
-import { PACE, paceOf } from "./pace.ts";
+import { PACE, paceOf, usePaceVars } from "./pace.ts";
 import type { Shape } from "./shape.tsx";
 import { ART, PLATE } from "./shape.tsx";
 import { SPRAYED, SprayedName } from "./sprayed.tsx";
@@ -91,6 +91,7 @@ function useRideOut(clock: ViewClock, pace: number, up: boolean) {
 type ViewClock = ReturnType<typeof useStore>["clock"];
 
 export function Cover(props: ViewProps<Shape>) {
+  usePaceVars();
   const store = useStore();
   const { shell } = useSnap();
   const { w, h } = props.box.size;
