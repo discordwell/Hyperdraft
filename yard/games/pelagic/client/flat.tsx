@@ -44,8 +44,8 @@ export function drawing(key: string): Drawn {
       return svg(size, wide, HIGH, slope(n, DEPTH_OF_ACT[n]!, map[2], wide));
     };
   }
-  // A foe by its id, for who knows no figure's name (the wiki's pages).
-  const figure = key.startsWith("enemy/") ? subjectOf(figureOf("foe", id)) : key.includes("/") ? null : subjectOf(key);
+  // A foe by its id and one of hers by its card, for who knows no figure's name (the wiki's pages; a lost run's, ended.tsx).
+  const figure = key.startsWith("enemy/") ? subjectOf(figureOf("foe", id)) : key.startsWith("crew/") ? subjectOf(figureOf("follower", id)) : key.includes("/") ? null : subjectOf(key);
   if (figure) {
     const { id, flip } = figure;
     const act = homeOf(id);
