@@ -206,8 +206,8 @@ function eventBeats(e: GameEvent, within: Within, at: At): readonly Beat[] {
       if (e.target.unit === "player" && through <= 0 && (e.taken ?? 0) >= e.amount && within.some((b) => flat(b).some((x) => x.e === "mech" && x.ev === "castHit" && (x.about as { readonly foe?: number } | undefined)?.foe === undefined))) return again;
       const hit: Beat = { beat: "hit", who: whoOf(e.target), amount: through > 0 ? through : e.amount, blocked: e.amount > 0 && through <= 0, by: on || force < 0.35 ? null : force >= 0.7 ? "heavy" : "medium", ...(!on && force >= 0.75 ? { force: (force - 0.7) * 1.6 } : {}) };
       if (e.target.unit !== "enemy" || at.level === "off" || on || !kills(e, e.target.uid, within)) return [hit, ...again];
-      const held = LAST[risesIn(e.target.uid, e, within) !== null ? "heavy" : weightAt(enemyId(e.target.uid), at) ?? "medium"] ?? 0;
-      return held === 0 ? [hit] : [hit, own("last", enemyId(e.target.uid), held + 200, { n: held })];
+      const up = risesIn(e.target.uid, e, within) !== null, held = up ? LAST.breaks : weightAt(enemyId(e.target.uid), at) === "boss" ? LAST.boss : LAST.else;
+      return [hit, own(up ? "last" : "ends", enemyId(e.target.uid), held, { n: held })];
     }
     case "block":
       if (e.delta > 0) return [{ beat: "guard", who: whoOf(e.unit), amount: e.delta }];

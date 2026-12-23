@@ -25,12 +25,12 @@ export const BEASTS: Readonly<Record<string, Beast>> = {
       lunge: rush({ wind: 90, wait: 0, go: 150, step: 1.1, hit: { rot: 0.08, lean: 0.1 }, poses: ["rest", "rest"], force: 0.55 }),
     },
   },
-  // No wind-up at all: open in one picture and shut in the next, and the recoil throws it back a yard.
+  // Open, and shut in the next picture, and the recoil throws it back a yard.
   trapjaw: {
     ...PLAIN, breath: [2600, 0.008], heavy: 1.2, hurt: { x: -0.1, shake: 0.03, rear: 0.03 }, falls: { ...crumple, to: { rot: 0.32, sy: 0.8, y: -0.02 }, lands: 0.4 },
     holds: { stings: "shut", spent: "shut" },
     moves: {
-      jaws: bite({ wind: 0, wait: 0, go: 24, stop: 60, stay: 0, back: 420, step: 1, draw: {}, hit: { reach: 0.04 }, poses: ["rest", "shut"], mark: "crush", at: 0.4, force: 0.6 }),
+      jaws: bite({ wind: 130, wait: 0, go: 40, stop: 90, stay: 0, back: 420, step: 1, draw: { x: -0.1, rear: 0.07, sy: 0.94 }, hit: { reach: 0.06, rear: -0.03 }, poses: ["rest", "shut"], mark: "crush", at: 0.4, force: 0.6 }),
       stings: point({ wind: 220, wait: 60, go: 90, draw: { bend: 0.12, sy: 0.92 }, hit: { bend: 0.2, reach: 0.04, sy: 0.96 }, poses: ["shut", "sting"], at: 0.3, force: 0.3 }),
       spent: quiet({ poses: ["shut", "shut"] }),
     },
@@ -199,8 +199,12 @@ const sextonHen: Beast = { ...BEASTS["sexton"]! };
 const worn = ({ hangs: _h, wings: _w, ...b }: Beast): Beast => ({ ...b, falls: HUSK });
 export const beastOf = (id: string): Beast => (id === "sexton_hen" ? sextonHen : BEASTS[id] ?? (id.startsWith("loy_") && BEASTS[id.slice(4)] !== undefined ? worn(BEASTS[id.slice(4)]!) : undefined)) ?? { ...PLAIN, moves: {} };
 
+/** The least any blow of theirs takes: drawn back so that one sees who will strike, on its way, held where it met, home. */
+const LEAST = { wind: 120, go: 40, stop: 60, back: 200 } as const;
+const seen = (b: Blow): Blow => (b.mark === "none" ? b : { ...b, wind: Math.max(LEAST.wind, b.wind), go: Math.max(LEAST.go, b.go), stop: Math.max(LEAST.stop, b.stop), back: Math.max(LEAST.back, b.back) });
 /** A move's blow: its own line, else one by what it does: a many-hit bite, one great blow, or nothing that lands. */
-export function moveOf(id: string, move: string, hits: number, most: number): Blow {
+export const moveOf = (id: string, move: string, hits: number, most: number): Blow => seen(blowOf(id, move, hits, most));
+function blowOf(id: string, move: string, hits: number, most: number): Blow {
   const own = beastOf(id).moves[move];
   if (own !== undefined) return own;
   if (hits === 0) return quiet();

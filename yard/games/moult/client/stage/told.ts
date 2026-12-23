@@ -50,8 +50,11 @@ export const MOULT = {
   again: { splits: 120, out: 230, round: 430, home: 610, holds: 430 },
 } as const;
 export type Moulting = (typeof MOULT)["first" | "again"];
-/** How long everything stands still on the blow a boss falls to, or a hard beast, ms at normal speed. */
-export const LAST: Readonly<Partial<Record<string, number>>> = { boss: 700, heavy: 340 };
+/** How long both stand locked on the blow one falls to, ms at normal speed: a boss, one that breaks and gets up as another, anybody else. And then it falls. */
+export const LAST = { boss: 420, breaks: 200, else: 110 } as const;
+/** The least a hit has of the replay (packages/shell stage/timing.ts), and so how long before its own cue one has begun to fall. */
+const HIT_MS = 296, CATCH_MS = 24;
+export const early = (weight: string | undefined): number => Math.max(0, HIT_MS - CATCH_MS - (weight === "boss" ? LAST.boss : LAST.else));
 /** How long she stands there after the last of them is down, before the page goes on: by who it was. A press goes on at once. */
 export const QUIET: Readonly<Record<string, number>> = { boss: 1200, heavy: 600, medium: 320 };
 /** How much bigger than her first shell she is after so many moults: an eighth at the first, a little more with each. */
