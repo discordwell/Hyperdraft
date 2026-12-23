@@ -2,13 +2,13 @@
 // turn and held to what her shell can take; Might is core's Grit. The cards say what they do in the names of kinds.ts: a
 // new word is a line there and a line in DOES or COUNTS here.
 
-import type { ActionId, CardDef, CardFace, CardId, CardUid, Effect, EffectCtx, EffectSource, EncSim, EnemyDef, EnemyUid, Game, Json, Mechanic, Op, Subject, UnitRef } from "../../../packages/core/src/index.ts";
+import type { ActionId, CardDef, CardFace, CardId, CardUid, Effect, EffectCtx, EffectSource, EncSim, EnemyDef, EnemyUid, Game, HitAnswer, IncomingHit, Json, Mechanic, Op, Subject, UnitRef } from "../../../packages/core/src/index.ts";
 import {
   aboutToAttack, actionDef, activeTriggers, addBlock, applyStatus, attackNow, canPlayCard, changeEnergy, changeStacks, cloneState, computeHit, createLog, dealHit, defOf, drive, emitMech, encSim, endTurn, enemyByUid, enemyDef, evalAmount, evalCondition, evalCount, faceOf, fireHook, foeDeals, hesitate, hitFactors, isAttack, isFavor, loseBlock, loseHp, mechHitBonus,
   needsTarget, opsIn, playCard, playCost, pushEffect, resume, runEffect, runFoeActed, runFoeActs, showMove, staticsOf, statusTableOf, targetsOf, toHandOrDiscard, touchable, 
 } from "../../../packages/core/src/index.ts";
 import type { CardData, CountOf, Does, Happened, Need, Rule, Side } from "./kinds.ts";
-import { ASIDE } from "./beasts/own.ts";
+import { ASIDE, FALL, PAST } from "./beasts/own.ts";
 import { MOULT } from "./kinds.ts";
 import { cardWords, lineWords } from "./words.ts";
 
@@ -403,6 +403,26 @@ function onCast(es: EncSim, s: Fight, amount: number): number {
   later(es, s, "castBroken");
   later(es, s, "gone");
   return holdsRule(es, "stout") ? 0 : amount - took;
+}
+
+/** Damage that has come as far as her health waits, once she has put it off: a fall, a ceiling and a grub's bite as much as a blow. The
+ *  Stag's throw, "20 damage" on its own sign, went by Feel It Tomorrow (a player, 2026-12-23). `block`: her Shell stops what it can. */
+function waits(es: EncSim, s: Fight, hit: IncomingHit, pass: number, amount: number, block: boolean): HitAnswer {
+  const stops = block && !hit.flags.includes(PAST) ? es.enc.player.block : 0, over = pass - stops;
+  if (s.waiting === 0 || over <= 0) return { pass, block, amount };
+  s.owed += over;
+  emitMech(es, MOULT, "waits", over, () => `${over} of it can wait.`, hit.source.src === "enemy" ? { foe: hit.source.enemy } : undefined);
+  return { pass: stops, block, amount };
+}
+/** A foe's hit that nothing before her has stopped: what of it is over her Shell takes a limb, or no more than so much, or waits. */
+export function arrives(es: EncSim, s: Fight, hit: IncomingHit, pass: number, amount: number): HitAnswer {
+  const block = !s.chin && !hit.flags.includes(FALL), stops = block && !hit.flags.includes(PAST) ? es.enc.player.block : 0;
+  if (pass > stops && s.better > 0 && limbsOf(s) > 1) {
+    s.better -= 1;
+    loseLimb(es, s, hit.source.src === "enemy" ? hit.source.enemy : null);
+    return { pass: 0, block, amount };
+  }
+  return waits(es, s, hit, Math.min(pass, stops + Math.min(...rules(es, "most"))), amount, block);
 }
 
 // ---- what a card's own words do -------------------------------------------------------------------------------------
@@ -930,7 +950,7 @@ const mechanic: Mechanic<Fight & Json> = {
   },
   foeHit: (es, _s, hit) => worse(es, enemyByUid(es, hit.foe)?.statuses.exposed ?? 0, hit.amount),
   beforeBlock(es, s, hit) {
-    if (!hit.attack) return { pass: hit.amount, block: true };
+    if (!hit.attack) return waits(es, s, hit, hit.amount, hit.amount, true);
     const from = hit.source.src === "enemy" ? hit.source.enemy : null;
     const foe = from === null ? undefined : { foe: from };
     const cast = shutOf(s, from);
@@ -980,20 +1000,7 @@ const mechanic: Mechanic<Fight & Json> = {
       }
       return { pass: 0, block: true, amount };
     }
-    const block = !s.chin, stops = block ? es.enc.player.block : 0;
-    if (pass > stops && s.better > 0 && limbsOf(s) > 1) {
-      s.better -= 1;
-      loseLimb(es, s, from);
-      return { pass: 0, block, amount };
-    }
-    const most = Math.min(...rules(es, "most"));
-    const through = Math.min(pass, stops + most);
-    if (s.waiting > 0 && through > stops) {
-      s.owed += through - stops;
-      emitMech(es, MOULT, "waits", through - stops, () => `${through - stops} of it can wait.`, foe);
-      return { pass: Math.min(through, stops), block, amount };
-    }
-    return { pass: through, block, amount };
+    return arrives(es, s, hit, pass, amount);
   },
   afterFoeHit(_es, s, hit) {
     if (!hit.attack) return;
