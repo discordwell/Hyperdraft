@@ -92,7 +92,7 @@ export function makeRoad(table, toy, words) {
   /** How large the lower page is: a window smaller than it was made for shows all of it smaller, and leaves the map the room. */
   const fit = () => (phone ? 1 : Math.min(1, Math.max(0.7, Math.min(innerWidth / 1728, innerHeight / 880))))
   /** The map has the stage. True when it has just come there. */
-  function floats() { const own = `${s.seed}.${s.act}`; if (W && !W.gone && of === own) return false; of = own; table.scene.voice.world(s.act); table.scene.lend((stage) => (W = space(stage, { rows: rows(), abreast: abreast(), act: s.act, calm, phone, shows: () => sheet.classList.remove('unseen') }))); W.fit(room()); return true }
+  function floats() { const own = `${s.seed}.${s.act}`; if (W && !W.gone && of === own) return false; of = own; table.scene.voice.world(s.act); table.scene.lend((stage) => (W = space(stage, { rows: rows(), abreast: abreast(), act: s.act, calm, phone, shows: () => sheet.classList.remove('unseen') })), { anew: !s.act && !s.at }); W.fit(room()); return true }
   /** The picture that was there melts into the one that is there now. */
   function melts(shot, seconds = 0.4) { shot.style.pointerEvents = 'none'; root.querySelector('canvas').after(shot); shot.animate([{ opacity: 1 }, { opacity: 0 }], { duration: seconds * 1000, easing: 'ease-in-out', fill: 'forwards' }).finished.finally(() => shot.remove()) }
   /** How the fight that waits will show her, and him from her: there the eye comes down to (chart.js, sails). Where on the page a fight has her is not known before it stands, and the eye makes that up when it is there. */
