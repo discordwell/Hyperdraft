@@ -103,6 +103,16 @@ export function Light({ of, from, to, i, unit, delay, goes = false }: { of: Lit;
   );
 }
 
+/** What a charm does goes there as light, and is there when it is done. */
+export function Comet({ from, to, size, colour, ms, delay }: { from: { x: number; y: number }; to: { x: number; y: number }; size: number; colour: string; ms: number; delay: number }) {
+  const [x, y] = [to.x - from.x, to.y - from.y];
+  return (
+    <span className="kin-comet" style={{ left: px(from.x), top: px(from.y), '--dx': px(x), '--dy': px(y), '--s': px(size), '--l': colour, animationDuration: `${ms}ms`, animationDelay: `${delay}ms` } as CSSProperties}>
+      <i style={{ rotate: `${(Math.atan2(y, x) * 180) / Math.PI}deg` }} />
+    </span>
+  );
+}
+
 /** Sharp and white where a blow lands: larger the harder it is. */
 export function Crack({ x, y, size, turn, colour }: { x: number; y: number; size: number; turn: number; colour: string }) {
   return (

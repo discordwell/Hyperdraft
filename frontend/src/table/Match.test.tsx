@@ -1137,6 +1137,24 @@ describe('a match in the page', () => {
     await waitFor(() => expect(moves()).toEqual(['bolt-imp', 'end']));
   });
 
+  // Two quick drags were lost while Finance still told what the first had done (2026-12-23).
+  it('a card pulled while the last move is still being shown is taken up at once, and that is over', async () => {
+    vi.mocked(loadGame).mockResolvedValue({ ...small, beat: (raw) => raw as unknown as Beat });
+    await sit();
+    under(screen.getByLabelText('Imp'));
+    const long = Array.from({ length: 6 }, () => ({ kind: 'strike', source: 'bolt', targets: ['imp'], lasts: 9 }));
+    moved = page([step(1, board({ you: { hand: ['rock'] } }), { source: 'bolt', targets: ['imp'], beats: long as Beat[] })], { moves: [move('rock-imp', { source: 'rock', targets: ['imp'] }), MOVES[2]] });
+    point('pointerdown', screen.getByLabelText('Bolt'), 10, 200);
+    point('pointermove', window, 50, 20);
+    point('pointerup', window, 50, 20);
+    await waitFor(() => expect(document.querySelector('.t-play')!.hasAttribute('data-watching')).toBe(true));
+    point('pointerdown', screen.getByLabelText('Rock'), 10, 200);
+    point('pointermove', window, 50, 20);
+    await waitFor(() => expect(screen.getByLabelText('Rock').dataset.held).toBe('drag'));
+    point('pointerup', window, 50, 20);
+    await waitFor(() => expect(moves()).toEqual(['bolt-imp', 'rock-imp']));
+  });
+
   // The button that ends the turn comes back when the card has been let go. Who was on it by then and pressed at once was
   // not heard: only a second press where the first one was is not meant for it (2026-12-22, Finance).
   it('a press on End turn counts, however soon after the card it comes', async () => {

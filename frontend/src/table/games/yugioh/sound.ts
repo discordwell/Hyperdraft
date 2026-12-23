@@ -4,7 +4,7 @@
  * roguelikes' yard), the rest is drawn here.
  */
 import type { Cue, Moment, Palette, Voice } from '../../audio';
-import { bell, bubble, embers, flame, glass, knock, MODES, note, shatter, splash, struck, thud } from '../../audio/stuff';
+import { bell, bubble, drone, embers, flame, glass, knock, MODES, note, shatter, splash, struck, thud } from '../../audio/stuff';
 import type { Synth } from '../../audio/synth';
 import { weatherOf } from './weather';
 import type { DuelBoard } from './types';
@@ -73,11 +73,16 @@ const voices = {
   }, 2),
 
   // ---- stones on the court
-  lay: voice(190, -10, (s) => {
-    clack(s, 0, 480, 0.9, 170);
+  lay: voice(240, -9, (s) => {
+    clack(s, 0, 440, 0.9, 146);
     s.grains({ at: 0.02, span: 0.1, count: 7, dur: [0.002, 0.006], freq: [1200, 3000], q: 1.6, db: [-24, -14] });
   }),
-  land: voice(340, -6, (s) => {
+  /** Anything else that is set down: a tile on the slab. */
+  down: voice(230, -9, (s) => {
+    clack(s, 0, 520, 0.8, 150);
+    drag(s, 0.02, 0.08, 900, 600, 0.2);
+  }),
+  land: voice(400, -6, (s) => {
     clack(s, 0, 262, 1, 122);
     s.grains({ at: 0.03, span: 0.2, count: 12, dur: [0.003, 0.009], freq: [700, 2400], q: 1.4, db: [-24, -12], accel: 1.5 });
   }),
@@ -86,7 +91,7 @@ const voices = {
     clack(s, 0, 176, 1);
     rubble(s, 0.05, 0.32, 9, 260, 0.35);
   }), 2),
-  turnup: voice(330, -9, (s) => {
+  turnup: voice(400, -9, (s) => {
     drag(s, 0, 0.17, 620, 1200, 0.7);
     clack(s, 0.2, 330, 1, 140);
   }),
@@ -94,9 +99,9 @@ const voices = {
     for (const [i, name] of (['D4', 'A4', 'E5'] as const).entries()) glass(s, i * 0.07, note(name), 0.4, 0.5);
     rush(s, 0, 0.4, 500, 2200, 0.4, 0.5);
   }, 1),
-  play: voice(210, -9, (s) => {
-    drag(s, 0, 0.06, 900, 1600, 0.4);
-    clack(s, 0.05, 420, 0.8, 160);
+  play: voice(200, -13, (s) => {
+    drag(s, 0, 0.15, 800, 1700);
+    knock(s, 0, 620, 0.4, 0.012);
   }),
   draw: voice(170, -13, (s) => {
     drag(s, 0, 0.1, 1700, 950, 0.7);
@@ -160,15 +165,15 @@ const voices = {
   }, 2),
 
   // ---- and where the two meet
-  graze: voice(190, -8, (s) => {
-    clack(s, 0, 390, 1, 160);
+  graze: voice(260, -7, (s) => {
+    clack(s, 0, 360, 1, 146);
     s.grains({ at: 0.01, span: 0.1, count: 8, dur: [0.002, 0.007], freq: [900, 3200], q: 1.4, db: [-18, -8], accel: 1.5 });
   }),
-  hit: voice(300, -3, (s) => {
-    thud(s, 0, 116, 0.22, 1);
+  hit: voice(440, -3, (s) => {
+    thud(s, 0, 112, 0.24, 1.1);
     clack(s, 0, 250, 1);
     s.burst({ at: 0, dur: 0.06, type: 'bandpass', freq: s.vary(1500, 0.08), to: 700, q: 0.7, attack: 0.0006, peak: 1.2 });
-    rubble(s, 0.03, 0.22, 7, 420, 0.4);
+    rubble(s, 0.03, 0.34, 9, 380, 0.45);
   }),
   slam: voice(950, 0, (s) => s.hall(0.8, 1500, -12, () => {
     thud(s, 0, 84, 0.42, 1.1);
@@ -176,10 +181,10 @@ const voices = {
     s.burst({ at: 0, dur: 0.12, type: 'bandpass', freq: s.vary(1100, 0.08), to: 380, q: 0.6, attack: 0.0007, peak: 2 });
     rubble(s, 0.04, 0.4, 13, 230, 0.5);
   }), 2),
-  blocked: voice(220, -5, (s) => { // it holds: a hard high clack that nothing falls out of
+  blocked: voice(280, -5, (s) => { // it holds: a hard high clack that nothing falls out of
     struck(s, { at: 0, f: s.vary(560, 0.03), peak: 1, ring: 0.24, modes: [1, 1.52, 2.4, 3.7], dull: 0.9 });
     knock(s, 0, 2700, 1.1, 0.01);
-    thud(s, 0, 158, 0.1, 0.5);
+    thud(s, 0, 142, 0.13, 0.7);
     embers(s, 0.01, 0.12, 6, 0.4);
   }),
   hurt: voice(760, -1, (s) => s.hall(0.6, 900, -11, () => { // the ground under you
@@ -315,30 +320,33 @@ function hears({ is, step, beat, after, before, usual }: Moment<DuelBoard>): Cue
   }
 }
 
-const ROUND = 28;
-
 export default {
   voices,
   rooms: {
-    /** Noon over the court: the channel runs, a warm wind comes and goes, and now and then a drop falls into a bowl. */
+    /** Noon over the court: the channel runs, a warm wind comes and goes, now and then a drop falls into a bowl; high up a bird of prey,
+     *  and once a gate far off. */
     court: {
-      seconds: ROUND, level: -19, draw(s) {
-        s.from(-0.35, () => s.air({ type: 'bandpass', freq: 760, q: 0.7, peak: 0.34, sways: { times: 5, by: 0.25, moves: 0.12 } }));
-        s.from(0.35, () => s.air({ type: 'bandpass', freq: 1240, q: 0.9, peak: 0.2, sways: { times: 7, by: 0.3, moves: 0.1 } }));
-        s.air({ type: 'lowpass', freq: 330, q: 0.5, peak: 0.42, sways: { times: 2, by: 0.45, moves: 0.3 } });
-        s.strew(46, (at) => s.from(s.between(-0.8, 0.8), () => bubble(s, at, s.between(360, 1050), s.between(0.03, 0.1))));
+      seconds: 39, level: -18, draw(s) {
+        s.from(-0.35, () => s.air({ type: 'bandpass', freq: 760, q: 0.7, peak: 0.153, sways: { times: 5, by: 0.25, moves: 0.12 } }));
+        s.from(0.35, () => s.air({ type: 'bandpass', freq: 1240, q: 0.9, peak: 0.09, sways: { times: 7, by: 0.3, moves: 0.1 } }));
+        s.air({ type: 'lowpass', freq: 330, q: 0.5, peak: 0.189, sways: { times: 2, by: 0.45, moves: 0.3 } });
+        s.strew(62, (at) => s.from(s.between(-0.8, 0.8), () => bubble(s, at, s.between(360, 1050), s.between(0.03, 0.1))));
         s.strew(3, (at, i) => s.from([0.6, -0.55, 0.2][i], () => glass(s, at, [587, 880, 659][i], 1.1, 0.07)));
+        s.from(0.7, () => { for (const [at, f] of [[8.6, 2100], [9.5, 1960]] as const) s.tone({ type: 'sine', freq: f, to: f * 0.7, at, dur: 0.7, attack: 0.09, peak: 0.05 }); });
+        s.hall(1.6, 900, -5, () => s.from(-0.75, () => { drag(s, 25, 0.8, 260, 420, 0.12); clack(s, 25.8, 190, 0.2, 96); }));
       },
     },
     /** A life runs low: under the water something large and slow beats. */
     tight: {
-      seconds: ROUND, level: -20, draw(s) {
-        s.hum({ type: 'triangle', freq: 147, peak: 0.12, sways: { times: 4, by: 0.5 } });
-        s.hum({ type: 'sawtooth', freq: 220, peak: 0.07, lowpass: 800, sways: { times: 6, by: 0.6 } });
-        for (let i = 0; i < 14; i++) {
-          thud(s, i * 2, 128, 0.26, 0.42);
-          thud(s, i * 2 + 0.32, 140, 0.2, 0.24);
-        }
+      seconds: 43, level: -23, draw(s) {
+        s.air({ type: 'bandpass', freq: 230, q: 1, peak: 0.6, sways: { times: 5, by: 0.6, moves: 0.3 } });
+        s.strew(3, (at, i) => drone(s, at, [147, 131, 110][i], 5, 0.2, 800));
+        s.strew(4, (from, i) => {
+          for (let k = 0, at = from; k < 2 + (i % 2); k++, at += s.between(1.2, 1.7)) {
+            thud(s, at, 118, 0.26, 0.42);
+            thud(s, at + 0.32, 132, 0.2, 0.24);
+          }
+        });
       },
     },
   },

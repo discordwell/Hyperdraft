@@ -28,23 +28,27 @@ export interface Room {
   draw(s: Synth): void;
 }
 
-/** `after`: seconds from now; `gain`: dB more or less than its level asks (a big blow, a small one); `pan`: -1 left, 1 right. */
+/** `after`: seconds from now; `gain`: dB more or less than its level asks (a big blow, a small one); `pan`: -1 left, 1 right.
+ * `touch`: the id of a thing that comes to lie on the table. It is heard as that one touches it (the frame's
+ * `t-lands`), in place of `down`; of one that only slides there, `after` seconds from now (0.3 if you do not say). */
 export interface Cue {
   voice: string;
   after?: number;
   gain?: number;
   pan?: number;
+  touch?: string;
 }
 
 /**
  * The sounds the frame makes by itself. A game's voice of the same name takes that sound's place everywhere; every one may be
  * missing. `graze`, `hit` and `slam` are one blow in three weights and `hurt` is what falls on the person: a game that has
  * only `hit` is heard with it in all four, softer and louder. `down` is the frame's own only where `play` is: a game with a `play`
- * of its own says what touching the table sounds like, or it is not heard.
+ * of its own says what touching the table sounds like, or it is not heard; and what a game lets be heard itself in that moment
+ * takes the place of it.
  */
 export const FRAME = [
   'press', 'over', 'lift', 'aim', 'drop', 'back', 'refuse', // the hand: a button; the pointer comes onto a card; it is taken up; held over a place that takes it; let go there; it goes home unplayed; it may not
-  'play', 'down', 'draw', 'hit', 'graze', 'slam', 'hurt', 'blocked', 'block', 'heal', 'fall', // the table: a card is played, it touches the table (the frame's `t-lands`, louder for a heavy one), one is drawn, blows, a blow stopped, a guard put up, life given back, something dies
+  'play', 'down', 'draw', 'hit', 'graze', 'slam', 'hurt', 'blocked', 'block', 'heal', 'fall', // the table: a card is played, it touches the table (`t-lands`, louder for a heavy one), one is drawn, blows, a blow stopped, a guard put up, life given back, something dies
   'end', 'turn', 'theirs', 'deal', 'begin', 'win', 'loss', // the match: you end your turn, yours begins, theirs begins, the opening hand, the start, the end
 ] as const;
 export type FrameVoice = (typeof FRAME)[number];
@@ -71,7 +75,4 @@ export interface Palette<B extends Board = Board> {
   room(at: Place<B>): string[];
   /** What a move or a beat of it sounds like here. `undefined`: as the frame reads it (`usual`); `null`: nothing. */
   hears?(m: Moment<B>): Cue[] | null | undefined;
-  /** What this thing sounds like as it touches the table (the frame's `t-lands`; `heavy` 0 to 1). `undefined`: `down`, louder for
-   * a heavy one; `null`: nothing. What a component of the game lets be heard in that very moment takes its place. */
-  touches?(id: string, board: B, heavy: number): Cue[] | null | undefined;
 }

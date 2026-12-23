@@ -1,6 +1,6 @@
 /** Lets the match be heard: it watches what is shown and what the hand does, and draws nothing. */
 import { useEffect, useRef } from 'react';
-import { enter, leave, listen, say, saidSoFar, soundsOf, type Cue, type Moment } from './audio';
+import { enter, leave, listen, say, saidSoFar, soundsOf, touched, type Cue, type Moment } from './audio';
 import { heardFirst, heardIn } from './heard';
 import { usePlay } from './here';
 import type { Lands } from './kit/motion';
@@ -66,22 +66,22 @@ export function Sounds({ covered = false }: { covered?: boolean }) {
   }, [over]);
 
   useHandHeard();
-  useLandingHeard(game.id, board, (coming ?? step)?.by === 'foe');
+  useLandingHeard(game.id, (coming ?? step)?.by === 'foe');
   return null;
 }
 
 /** A thing touches the table: the heavier, the louder, and from where it stands. What its game says itself in that moment is not said twice. */
-function useLandingHeard(game: string, board: Board, theirs: boolean): void {
-  const now = useRef({ board, theirs });
-  now.current = { board, theirs };
+function useLandingHeard(game: string, theirs: boolean): void {
+  const by = useRef(theirs);
+  by.current = theirs;
   useEffect(() => {
     let before = 0;
     const begins = () => void (before = saidSoFar());
     const lands = ({ detail: { id, heavy, x } }: CustomEvent<Lands>) => {
-      const own = soundsOf(game), voices = own?.voices, { board, theirs } = now.current, pan = (x / window.innerWidth - 0.5) * 0.8;
-      if (saidSoFar() !== before || (voices?.play && !voices.down && !own?.touches)) return; // paper on wood is not what its cards are made of
-      const touches = own?.touches?.(id, board, heavy);
-      for (const { voice, ...cue } of touches === undefined ? [{ voice: 'down', gain: 7 * heavy - 4 }] : touches ?? []) say(voice, { pan, theirs, ...cue });
+      touched(id);
+      const own = soundsOf(game)?.voices;
+      if (saidSoFar() !== before || (own?.play && !own.down)) return; // paper on wood is not what its cards are made of
+      say('down', { gain: 7 * heavy - 4, pan: (x / window.innerWidth - 0.5) * 0.8, theirs: by.current });
     };
     document.body.addEventListener('t-lands', begins, true);
     document.body.addEventListener('t-lands', lands);

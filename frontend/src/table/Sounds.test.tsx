@@ -6,8 +6,8 @@ import { Sounds } from './Sounds';
 import type { Board, Step } from './types';
 
 const said: string[] = [];
-const own: { voices?: object; hears?: (m: { usual: { voice: string }[] }) => unknown; touches?: () => unknown } = {};
-vi.mock('./audio', () => ({ listen() {}, enter() {}, leave() {}, say: (voice: string) => void said.push(voice), saidSoFar: () => said.length, soundsOf: () => own }));
+const own: { voices?: object; hears?: (m: { is: string; usual: { voice: string }[] }) => unknown } = {};
+vi.mock('./audio', () => ({ listen() {}, enter() {}, leave() {}, say: (voice: string) => void said.push(voice), saidSoFar: () => said.length, touched: (id: string) => { if (id === 'waits') said.push('splash'); }, soundsOf: () => own }));
 
 const board = (more: object = {}): Board => ({ turn: 1, active: 'you', you: { hand: ['a'], life: 20 }, foe: { life: 20 }, cards: { a: { name: 'A' } }, ...more });
 const step = (n: number, more: Partial<Step> = {}): Step => ({ n, by: 'you', kind: 'play', label: '', source: null, targets: [], placement: null, board: board(), beats: [], undoes: null, ...more });
@@ -30,7 +30,6 @@ beforeEach(() => {
   said.length = 0;
   delete own.hears;
   delete own.voices;
-  delete own.touches;
 });
 
 it('a card under the pointer, taken up, over a place, let go; and it does not come home once it is played', () => {
@@ -85,11 +84,6 @@ it('what touches the table is heard, but not as paper on wood in a game that has
   own.voices = { play: {}, down: {} };
   lands();
   expect(said).toEqual(['down', 'down']);
-  own.touches = () => [{ voice: 'splash' }];
-  lands();
-  own.touches = () => null;
-  lands();
-  expect(said).toEqual(['down', 'down', 'splash']);
 });
 
 it('what a game lets be heard itself as a thing touches the table takes the place of what the frame has for it', () => {
@@ -100,4 +94,6 @@ it('what a game lets be heard itself as a thing touches the table takes the plac
   expect(said).toEqual(['weld']);
   lands();
   expect(said).toEqual(['weld', 'down']);
+  document.body.dispatchEvent(new CustomEvent('t-lands', { detail: { id: 'waits', heavy: 0.5, x: 10, y: 10 } })); // said before, for the moment it touches
+  expect(said).toEqual(['weld', 'down', 'splash']);
 });
