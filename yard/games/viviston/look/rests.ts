@@ -2,11 +2,11 @@
 import type { Reach, Spot } from '../client/fight/arms-types.ts';
 import { her } from '../client/her-layer.tsx';
 import { FLANK } from './flank.ts';
-import { ARRANGED, GIVES, RESTS } from './stand.ts';
+import { ARRANGED, GIVES, palmOf, restOf } from './stand.ts';
 
 /** In lengths of hers: from one lying hand to the next, half a palm, how far behind its hand an arm grows out of her, and how far the middle one is from her middle. */
 const APART = 0.1418, BACK = 0.1245, ASIDE = 0.0125;
-export const PALM = RESTS.palm;
+export const PALM = palmOf(1);
 /** The first of them lies no nearer to her stern than this from her middle, and the last no nearer to her brow. */
 const FIRST = -0.271, LAST = 0.335;
 /** So much room there has to be under her for hands that hang there, in lengths of hers. */
@@ -26,7 +26,7 @@ export function restsAt(i: number, { many, mid, long, high = 1 }: Row): Rest | n
   if (long === 0) return null;
   if (ROOTED) {
     const over = her()?.place(`arm:${i}/${many}`) ?? null, below = ARRANGED.free === 'under' ? (her()?.place(`under:${i}/${many}`) ?? null) : null; if (over === null) return null;
-    const low = below !== null && innerHeight - below.y > ROOM * long, root = low ? below : over, at = low ? RESTS.under : RESTS.back; return { palm: { x: root.x + at.x * long, y: root.y + at.y * long }, root: { x: root.x, y: root.y }, out: { x: 0, y: low ? 1 : -1 }, slack: GIVES[i % GIVES.length]! };
+    const low = below !== null && innerHeight - below.y > ROOM * long, root = low ? below : over, at = restOf(low ? 'under' : 'back', i, many); return { palm: { x: root.x + at.x * long, y: root.y + at.y * long }, root: { x: root.x, y: root.y }, out: { x: 0, y: low ? 1 : -1 }, slack: GIVES[i % GIVES.length]! };
   }
   const step = Math.min(APART, (LAST - FIRST) / Math.max(1, many - 1)), first = Math.max(FIRST, ASIDE - ((many - 1) / 2) * step), x = mid + (first + i * step) * long;
   const on = her()?.under(x), root = her()?.under(x - BACK * long); if (on == null || root == null) return null;
