@@ -56,6 +56,16 @@ words, with `key.png` beside them, and nothing else of this page:
 The ground Wren digs in is the ground she fights on: a block that holds a wall holds no pick, and a pick that breaks ore wakes what sleeps
 behind it. A card, a foe or a stop that does not press on that belongs to another game.
 
+**What only this game does:** Its boss stands behind his own gate until it opens, and what the noise woke stands beside him. Near death one
+hears her breath and sees her lamp gutter. A card is made better under the hammer, a metal at a time. After a won fight one can dig on. The frame hangs on her: a belt with her purse, her ore and her keepsakes, her pack for the deck, health where
+she stands, the layers of the rock to say how deep she is, cards as wide as the blocks they take, and after a won fight no page but three
+slabs in the rock, with a black opening for those who pass (being built). It counts in blocks, in coins one can count on two hands (to be
+built) and in how loud it was.
+
+**What it leaves to others:** A heart near death. A rope or a line let down to say how deep she is. A sign or a board with the boss's name on
+it. A cage, a door that shuts on a foe. A camera's look, and faces that turn to the player. A strip on top, and a sheet with three cards
+after a fight, as soon as her own stand.
+
 | | Here, and why in this world |
 |---|---|
 | What a won fight gives | The ore dug in it, to raise a card at the forge at once, and a card, or none. How loud the fight was goes on to the next one. |
