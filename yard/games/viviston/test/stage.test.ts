@@ -661,6 +661,23 @@ test("a gun that loads says what it will fire and when, caught or not, and one t
   expect(await at({ hull: 5 })).toEqual(["✕"]);
 });
 
+test("what a gun will fire next turn stays where it is beside its ship while the ships rock and hands are brought to the others", async () => {
+  // It looked for a free place in every picture, and hopped about the ship (asked for so, 2026-12-23).
+  const gun = { kind: "picket", hull: 30, acts: [{ t: "load", n: 16, in: 1 }, { t: "graze", n: 1, always: true }] as Act[] }, other = { kind: "bailiff", hull: 30, acts: [{ t: "shot", n: 9, rib: 2 }] as Act[] };
+  for (const [w, h, phone] of [[1728, 934, false], [844, 390, true]] as const) for (const [name, foes, rib] of [["three ships", [other, gun, other], null], ["five ships", [other, gun, other, other, other], null], ["before a rib", [other, gun, other], 2]] as const) {
+    const s = board({ hand: ["palm:3", "palm:4", "palm:2"], foes, on: { a1: "f2" }, turn: 3 }); if (rib !== null) Object.assign(s.foes[1]!, { rib, stands: true });
+    const stage = up(w, h, phone, false), seen = stage as unknown as { p(id: string): Spot }, at: Spot[] = [];
+    await lies(stage, s);
+    let t = 20_000;
+    const look = (): void => { for (let i = 0; i < 60; i++) { frame?.((t += 50)); const q = written.find((x) => x.s === "next turn"), f = seen.p("f2"); if (q !== undefined) at.push({ x: q.x - f.x, y: q.y - f.y }); } };
+    look(); const from = seen.p("a0"), to = seen.p("f1");
+    stage.down(from); stage.move({ x: (from.x + to.x) / 2, y: (from.y + to.y) / 2 }); stage.move(to); look(); stage.cancel(); look();
+    expect(at.length, `${w}, ${name}`).toBeGreaterThan(150);
+    for (const k of ["x", "y"] as const) expect(Math.max(...at.map((q) => q[k])) - Math.min(...at.map((q) => q[k])), `${w}, ${name}, ${k}`).toBeLessThan(6);
+    stage.dispose();
+  }
+});
+
 test("a ship that was caught before the drag shows no shot in it, and one that the drag catches shows it pale", async () => {
   for (const on of [{ a0: "f1" }, {}]) {
     const s = board({ hand: ["palm:9", "palm:2"], foes: [{ kind: "picket", hull: 90, acts: [{ t: "shot", n: 13, rib: 2 }] }], on, turn: 3 }), stage = up(), seen = stage as unknown as { p(id: string): Spot; incoming: ReadonlyMap<string, Spot> };
