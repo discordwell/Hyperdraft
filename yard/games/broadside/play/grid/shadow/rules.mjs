@@ -3,6 +3,7 @@ import { DRILLED, NOTES, WORDS } from './words.mjs'
 import { ACTS, BY_ACT, FIGHTS, MATCHES, TRADES } from './road.mjs'
 import { B, CARDS, FOES, IN, PARTS, ROWS, RULES, W, armorAt, bodyOf, canFire, canPull, canRing, canWheel, cell, cellsOf, clone, costs, count, course, end, farOf, fid, fire, fromMass, fullSide, grid, inMass, inRubble, inWake, lay, lineOf, listen, marksOf, newFight, plain, pull, quick, ring, shuffle, smallOf, wheel } from './core.mjs'
 import { fallsOf } from './foes.mjs'
+import { carried } from './left.mjs'
 import { PARTS_OF, besideFoe, fits, homes, hullOf, mark, mayOut, nearest, out, partOf, send, shipOf, shutBy, sid, stopper, target, ways } from './ships.mjs'
 import { also, cone, open as unsealed, sealed, them, turned, veiled } from './duel.mjs'
 import { captain } from '../players/captain.mjs' // ./captain.mjs is the dull one
@@ -30,6 +31,8 @@ const captains = BY_ACT.flat().map(({ id, name, foes, captain }) => ({ id, name,
 export const DECKS = { first: [...n(2, 'fighters'), ...n(2, 'corvette'), 'tug', 'boat', ...n(3, 'torpedo'), ...n(3, 'gun')] }
 /** The matches: who sits in the other chair. The menu has them after the fights. */
 export { MATCHES }
+/** Who waits there: in a run The Other One has what she left lying (left.mjs), and grows with it. */
+export const captainOf = (id, left) => { const him = CAPTAIN_OF[id]; return him?.carries && left ? { ...him, ...carried(left, DECKS.first, him) } : him }
 export const CAPTAIN_OF = {}; for (const f of MATCHES) { FOES_OF[f.id] = f.foes ?? []; GROUND_OF[f.id] = f.ground; CAPTAIN_OF[f.id] = f.captain }
 /** What the run takes from here: ../../run/README.md. */
 export const ROAD = {
@@ -40,7 +43,7 @@ export const ROAD = {
     torpedo: [2, 'plain'], slow: [2, 'plain'], mine: [2, 'plain'], gun: [2, 'plain'], spread: [2, 'seldom'], long: [2, 'seldom'], close: [2, 'seldom'], layer: [2, 'seldom'], hold: [2, 'seldom'], rerun: [2, 'seldom'],
   },
   drilled: DRILLED,
-  ships: Object.keys(CARDS).filter((id) => CARDS[id].ship), // what goes out and stays
+  ships: Object.fromEntries(Object.entries(CARDS).filter(([, c]) => c.ship).map(([id, c]) => [id, c.hull * (c.flights ?? 1)])), // what goes out and stays, and the hull it has: so much is hers when she breaks it up
   parts: { catapult: 'small', crew: 'small', bunkers: 'small', rack: 'small', patrol: 'small', rail: 'small', magazine: 'great', ram: 'great', deck2: 'great', gundeck: 'great', plates: 'great', escort: 'great' },
   ways: ['bowTugs', 'telegraph'],
   lineups: [...lineups.filter((l) => !CAPTAIN_OF[l.id]), ...captains],
@@ -57,10 +60,10 @@ const HULL = { hard: RULES.lights, regular: 24 }, BAYS = ['port bow', 'port midd
 const STANDS = { telegraph: [-2, 0, 'thruster'], bowTugs: [3, 0, 'claw'], deck2: [1, 0, 'hangar'], bunkers: [-1, 0, 'plating'], catapult: [2, -1, 'thruster'], ram: [3, 0, 'claw'], magazine: [0, 0, 'twin'], crew: [-3, 0, 'turret'], gundeck: [2, 0, 'twin'], plates: [-1, 0, 'plating'], rack: [-3, 0, 'claw'], patrol: [1, 0, 'hangar'], escort: [2, 0, 'hangar'], rail: [0, 0, 'turret'] }
 /** Two that want the same place lie as near to it as they can, along her middle. */
 const stood = (parts) => { const had = new Set(); return parts.map((id) => { const [t, o, piece] = STANDS[id], at = o ? t : [0, 1, -1, 2, -2, 3, -3, 4, -4, 5, -5, 6, -6].map((i) => t + i).find((q) => q >= -3 && q <= 3 && !had.has(q)) ?? t; if (!o) had.add(at); return { id, on: [at, o], piece } }) }
-/** deck: one of DECKS, or in a run what she has by now: { deck, parts, lights: the hull that is left, of: how much there is, next: the harder starts, taken }. */
+/** deck: one of DECKS, or in a run what she has by now: { deck, parts, lights: the hull that is left, of: how much there is, next: the harder starts, taken, left: what she left lying }. */
 export function start(seed, lineup, difficulty = 'hard', deck = 'first') {
   const has = typeof deck === 'string' ? { deck: DECKS[deck] } : deck, lights = has.of ?? HULL[difficulty], foes = [...FOES_OF[lineup], ...(has.next?.includes('tailed') ? [TAIL] : [])]
-  const s = newFight(seed, foes, { deck: has.deck.filter((id) => CARDS[id]), parts: has.parts ?? [], lights, left: has.lights ?? lights, taken: (has.taken ?? []).filter((id) => CARDS[id]), ground: GROUND_OF[lineup], captain: CAPTAIN_OF[lineup] && { ...CAPTAIN_OF[lineup], ...(difficulty === 'regular' && { far: 1, orders: 2 }) } }) // on Regular he looks no further than his own next move, and gives two orders a turn
+  const s = newFight(seed, foes, { deck: has.deck.filter((id) => CARDS[id]), parts: has.parts ?? [], lights, left: has.lights ?? lights, taken: (has.taken ?? []).filter((id) => CARDS[id]), ground: GROUND_OF[lineup], captain: CAPTAIN_OF[lineup] && { ...captainOf(lineup, has.left), ...(difficulty === 'regular' && { far: 1, orders: 2 }) } }) // on Regular he looks no further than his own next move, and gives two orders a turn
   s.fresh = has.deck.length <= DECKS.first.length + 1 ? 1 : 0; return s // her first two fights: what everybody knows by the third is said there and no more (the lead, 2026-12-23)
 }
 export const over = (s) => s.over
@@ -84,14 +87,16 @@ const full = (s, b) => { const c = s.bays[b]; return !c ? null : c.what === 'hom
 /** No more of hers may be out. (The lead's words, 2026-12-23.) */
 const crowd = (s) => `${['No', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight'][out(s)]} ships are out${out(s) < mayOut(s) ? `, ${mayOut(s)} may be, and these are two` : ''}. One has to come home first.`
 /** Why Fire cannot be ordered, in a few words, or null. */
-const silent = (s) => (s.fire || canFire(s) ? null : s.aim === 1 ? 'the guns aim' : !s.bays.some((c) => c?.what === 'gun') ? 'no gun is loaded' : s.orders ? 'Close Guns fire by themselves' : 'no orders left')
+const silent = (s) => (s.fire || canFire(s) ? null : s.aim === 1 ? 'fire is held' : !s.bays.some((c) => c?.what === 'gun') ? 'no gun is loaded' : s.orders ? 'Close Guns fire by themselves' : 'no orders left')
 /** Why a lifted card, or a ship that was picked up, cannot go somewhere: no press is swallowed. */
 export function refuses(s, id) {
   const list = [], p = s.ships.find((q) => sid(q) === id), c = s.hand.find((q) => q.uid === id), no = (b, why, wide) => { if (why) for (const at of [...outer(s, b), ...(wide ? beside(s, b) : [])]) list.push({ to: { own: at }, why }) }
   if (p && p.bay === null) {
-    const to = ways(s, p), stuck = p.sent ? 'Sent already this turn' : p.held ? 'Held: it cannot be sent' : null, far = `Too far: goes ${p.go}`, home = homes(s, p, to)
-    const shut = (cells, why = far) => { for (const at of cells) list.push({ to: { cell: at }, why: stuck ?? why }) }
-    for (let b = 0; b < 6; b++) if (!home.includes(b)) no(b, stuck ?? (CARDS[p.card].stays ? 'Drones never come back' : full(s, b) ?? SHUT[shutBy(s, b)] ?? far))
+    const to = ways(s, p), stuck = p.sent ? 'Sent already this turn' : p.held ? 'Held: it cannot be sent' : null, home = homes(s, p, to), g = grid(s)
+    // Why a place cannot be reached, in the lead's words of 2026-12-23 (a stranger dragged a ship to a foe four times and was told nothing): no free place beside it, too many spaces, or somebody in the way
+    const because = (cells) => { const free = cells.flatMap(([x, y]) => B.dirs.map(([a, b]) => [x + a, y + b])).filter(([x, y]) => IN(x, y) && (!g[y * W + x] || g[y * W + x] === 2) || x === p.x && y === p.y); return !free.length ? 'No room beside it' : Math.min(...free.map(([x, y]) => Math.abs(x - p.x) + Math.abs(y - p.y))) > p.go ? `Too far: ${p.go} spaces a turn` : 'Its way is closed' }
+    const shut = (cells, why = because(cells)) => { for (const at of cells) list.push({ to: { cell: at }, why: stuck ?? why }) }
+    for (let b = 0; b < 6; b++) if (!home.includes(b)) no(b, stuck ?? (CARDS[p.card].stays ? 'Drones never come back' : full(s, b) ?? SHUT[shutBy(s, b)] ?? because(outer(s, b))))
     for (const f of s.foes) if (stuck || !besideFoe(p, f, to)) shut(cellsOf(f))
     if (s.him) {
       for (const at of PARTS_OF) if (stuck || !nearest(p, (x, y) => partOf(s.him, x, y) === at, to)) shut(partCells(s.him, at))
@@ -255,16 +260,25 @@ function armorOf(s, a, id) {
     return [side, { armor, reached: [...by.values()].reduce((x, y) => x + y, 0), by: [...by].map(([id, n]) => ({ id, n })), through, hull, takes }]
   }))
 }
+/** Where a great ship sets out from this turn: Pushers have moved it by then. */
+function heaved(s, a, id) { const e = a.events.filter((q) => q.t === 'shove' && q.id === id && q.by[0] === 's').at(-1); return e ? { ...s, x: e.at[0], y: e.at[1] } : s }
+/** What stops an ordered swing in the turn in which it comes, or null. (The lead's words, 2026-12-23: "The ram stops her swing".) */
+function stopped(s, turn, his) {
+  let q = unsealed(s); for (let i = 1; i < turn && !over(q); i++) q = ahead(q).after; if (over(q)) return null
+  const { events } = ahead(q), id = his ? 'him' : 'me', whose = his ? 'the' : 'her'; if (events.some((e) => e.t === 'turn' && e.id === id)) return null
+  if (events.some((e) => e.t === 'ram')) return `the ram stops ${whose} swing`
+  const by = events.find((e) => e.t === 'held' && e.id === id)?.by; return by ? `${by === 'mass' ? 'the dark mass' : his ? 'she' : 'the other ship'} stops ${whose} swing` : null
+}
 /** A great ship as the page draws it, seen from its own chair. his: the state in her chair, when it is he. */
 function greatOf(s, a, his) {
-  const ways = !his && s.him && !over(s) ? cone(s, lies(s, a)) : null, me = { shape: 'her', at: [s.x, s.y], face: s.face }, orders = [], go = course(s), to = his ? a.after.him : a.after, then = { shape: 'her', at: [to.x + a.dx, to.y + a.dy], face: to.face }
-  if (s.helm && !(his && s.helm.in >= 2)) orders.push({ text: `${his ? 'swings' : 'she swings'} to ${s.helm.by < 0 ? 'port' : 'starboard'}`, in: s.helm.in })
+  const ways = !his && s.him && !over(s) ? cone(s, lies(s, a)) : null, me = { shape: 'her', at: [s.x, s.y], face: s.face }, orders = [], go = course(heaved(s, a, his ? 'him' : 'me')), to = his ? a.after.him : a.after, then = { shape: 'her', at: [to.x + a.dx, to.y + a.dy], face: to.face }
+  if (s.helm && !(his && s.helm.in >= 2)) orders.push({ text: stopped(his ?? s, s.helm.in, his) ?? `${his ? 'swings' : 'she swings'} to ${s.helm.by < 0 ? 'port' : 'starboard'}`, in: s.helm.in })
   if (s.rung || s.dash) orders.push({ text: `${his ? 'goes' : 'she goes'} ${s.dash || s.speed} ahead`, in: 1 })
   if (s.still === 1 && !s.dash) orders.push({ text: `${his ? 'lies' : 'she lies'} still after the ram`, in: 1 })
   if (s.fire) orders.push({ text: 'every loaded gun fires', in: 1 })
   if (s.seal) orders.push({ text: `${CARDS.seal.armor} more armor on every side${s.seal === 1 ? ', nothing leaves the bays' : ''}`, in: 1 })
-  if (s.aim) orders.push({ text: 'the guns aim: next turn they reach eight spaces', in: 1 })
-  if (s.aimed) orders.push({ text: 'the guns have aimed: they reach eight spaces', in: 1 })
+  if (s.aim) orders.push({ text: 'next turn the guns stay loaded when they fire', in: 1 })
+  if (s.aimed) orders.push({ text: 'the guns stay loaded when they fire', in: 1 })
   if (s.again) orders.push({ text: 'every ship that is out works twice', in: 1 })
   if (s.rerun) orders.push({ text: `every torpedo ${his ? 'of theirs' : 'of yours'} runs twice`, in: 1 })
   const ready = (q) => !!s.fire && [0, 1, 2].some((i) => count(s, q + i) > 0)

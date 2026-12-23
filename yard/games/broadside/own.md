@@ -42,6 +42,16 @@ Space is empty, and some of it is not: here and there lie blocks of ice and rock
 
 **A mine goes off under the keel**, past any armor: 4. A great ship meets a mine with its bow, and the 4 armor there left 1 of its 5, so nobody had a reason to lay one. Now a Minelayer that lies before a bow and is sent aside leaves what cannot be missed: three mines, 12, from the better one. Whoever sees it lying there swings away or shoots it, for it has a hull of 1.
 
+**Eight cards nobody wanted** by the players' table of worth (1022 matches), and the job each has now. None is taken out.
+- *Pusher*: sent to the great ship of a captain it pushes that one a space, off its line or onto what lies beside it. Nothing else moves him, and everybody has one from the first deck on.
+- *Mine*: past any armor (above). *Minelayer*: what it leaves behind when it steps aside before a bow is the same.
+- *Repair Ship*: loads Bombers at once and not only upgraded, so Bombers beside it hit for 4 every turn and never come home. (+) reaches four spaces, not two.
+- *Slow Torpedo*: one shot does not stop it, so it is the one that arrives. (+) turns once.
+- *Close Gun*: stays loaded. It keeps a side for the whole match, for one order; Guns are for one blow.
+- *Spread*: costs one order, not two.
+- *Hold Fire*: what fires next turn stays loaded, so a side fires twice. It gave eight spaces of reach, which the upgraded Long Gun and Gun Deck give as well.
+(Swing Now does what Bow Thrusters do and is as little wanted. It stays until somebody misses its place in an offer.)
+
 ## What a match does that a fight does not
 
 `duel.md` is the design; these came out of playing it.
@@ -75,7 +85,7 @@ Several ways to win come out of this, and no card names one: the swarm, a few gr
 
 ## What a run is
 
-Three acts, each a map of nine stops and an end. On the map too she swings late: one orders two stops ahead. All choices of an offer lie there at once. Passing a card pays nothing. Whatever has a drawback can be refused. How each kind of stop gives (one chooses, is given, finds) follows from what it is: `play/run/README.md`.
+Three acts of nine, nine and six stops, a captain at the end of each. A captain who is beaten leaves one thing: a part of his, one card of three, or his yard crew. On the map too she swings late: one orders two stops ahead. All choices of an offer lie there at once. Passing a card pays nothing. Whatever has a drawback can be refused. How each kind of stop gives (one chooses, is given, finds) follows from what it is: `play/run/README.md`.
 Hard is set against the player who knows: a first run played blind is lost, whoever knows cards well gets through the first act, and the strongest test player wins a third to a half of all Hard runs.
 
 ## What stays from before, and stands above taste

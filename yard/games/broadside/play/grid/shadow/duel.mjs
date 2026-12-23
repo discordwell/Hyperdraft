@@ -1,8 +1,8 @@
 // The match: a second great ship and whoever commands it, by the same rules (../../../duel.md). The state holds her side as it always did and his in `him`.
 // `them` changes the two over, does something in his chair and changes them back. So whatever is written for her in core.mjs and ships.mjs serves him too, and nothing about him stands twice.
 // Only the end of a turn knows both: each step is first looked at from both chairs, and only then is done what was seen. So nobody is first.
-import { B, CARDS, D, MIDDLE, PARTS, RULES, W, barred, cell, chants, clone, course, draw, drawn, follow, gunsOf, her, inMass, lying, moved, pace, quick, ready, say, scrapes, shoots, shuffle, torpedoes, under, wake } from './core.mjs'
-import { along, bays, fights, hurt, mayOut, mines, out, rails, rel, settled, shipIn } from './ships.mjs'
+import { B, CARDS, D, MIDDLE, PARTS, RULES, W, barred, cell, chants, clone, course, draw, drawn, follow, gunsOf, her, inMass, lying, moved, pace, quick, reloads, say, scrapes, shoots, shuffle, torpedoes, under, wake } from './core.mjs'
+import { along, bays, budge, fights, hurt, mayOut, mines, out, rails, rel, settled, shipIn } from './ships.mjs'
 import { come, settle, spot, theyAim, theyFire, theyGo, tight } from './foes.mjs'
 
 /** What each of the two has for itself. Everything else is there once. */
@@ -36,7 +36,7 @@ export function seat(s, [m, a], { hull = 12, deck, parts = [], at = [17, 5, 2], 
   const [t, o, f] = at, [x, y] = cell(s, t, o * m + a), face = (s.face + (m < 0 && f % 2 ? 4 - f : f)) % 4
   s.him = { x, y, face, lights: hull, lightsMax: hull, parts, speed: RULES.ahead, dash: 0, rung: 0, orders, crew: orders, still: 0, helm: null, fire: 0, bays: Array(6).fill(null), shut: Array(6).fill(null), shuts: Array(6).fill(null), ships: [], home: [], gone: [], dead: [], hand: [], deck: shuffle(s, deck.slice()), pile: [], again: 0, rerun: 0, tugged: 0, stuck: 0, seal: 0, aim: 0, aimed: 0, took: {} }
   s.mates = []; s.chair = 0; s.captain = { name, great, temper, stays, far, last, deck: deck.slice() }; s.waits = 1
-  them(s, () => { draw(s, RULES.hand); ready(s) })
+  them(s, () => draw(s, RULES.hand))
 }
 
 // ---------------------------------------------------------------- the end of a turn, for both
@@ -45,16 +45,24 @@ function judge(s) {
   for (const [id, q] of [['him', s.him], ['me', s]]) if (q.lights <= 0) { s.over = id === 'me' ? 'lost' : 'won'; say({ t: 'gone', id, at: [q.x, q.y], why: 'destroyed' }) }
   return !!s.over
 }
+/** Whoever stays has kept away long enough: from turn 12 on he comes at her, and every turn it matters more to him; from turn 16 on he makes one space more than she does, for of two that are as fast the one who runs is never met.
+ *  (On Regular one Carrier stood at turn 40 with 5 hull, 23 December.) */
+function comes(s) {
+  const { last } = s.captain, n = s.turn - RULES.lasts; s.captain = { ...s.captain, temper: { ...last, pull: last.pull + n / 2, care: Math.max(last.bite / 2, last.care - n / 2) } }
+  const to = hunts(s, s.him.speed, s.speed, s.turn), by = to - s.him.speed; if (by) them(s, () => { s.speed = to; say({ t: 'order', is: 'begins', what: 'speed', by, in: 1, now: true }) })
+}
+/** The speed of a captain in that turn, his own and hers given: what is told of the turn after this one reckons with it (cone, also). */
+const hunts = (s, his, hers, turn) => (s.captain.last && turn >= RULES.hunts ? Math.max(his, Math.min(PARTS.telegraph.fast, hers + 1)) : his)
 export function match(s, weigh) {
   both(s, () => { if (s.helm) { s.helm.in--; say({ t: 'order', is: s.helm.in ? 'begins' : 'done', what: 'wheel', by: s.helm.by, in: s.helm.in }) } })
   for (let i = 0; i <= Math.max(s.again, s.him.again); i++) fights(s, i)
   both(s, rails); both(s, drawn); torpedoes(s); both(s, mines); tight(s); theyFire(s); if (judge(s)) return s
   theyGo(s); go(s); if (judge(s)) return s
   moved(s); both(s, bays); come(s)
-  s.turn++; both(s, () => { s.aimed = s.aim; s.aim = 0; s.seal = 0; s.fire = 0; s.again = 0; s.rerun = 0; s.dash = 0; s.stuck = 0; s.rung = 0; s.took = {}; s.shut = s.shuts; s.shuts = s.shut.map((q) => (q === 'taken' ? q : null)); s.orders = s.crew; if (s.still) s.still-- })
+  s.turn++; both(s, () => { s.aimed = s.aim; s.aim = 0; s.seal = 0; s.fire = 0; s.again = 0; s.rerun = 0; s.dash = 0; s.stuck = 0; s.rung = 0; s.took = {}; s.shut = s.shuts; s.shuts = s.shut.map((q) => (q === 'taken' ? q : null)); reloads(s); s.orders = s.crew; if (s.still) s.still-- })
   if (!s.captain.stays && (s.turn > RULES.lasts || Math.max(Math.abs(s.x - s.him.x), Math.abs(s.y - s.him.y)) > RULES.apart)) { const beaten = s.turn > RULES.lasts && s.him.lights * 2 <= s.him.lightsMax; s.over = beaten ? 'won' : 'away'; say({ t: 'away', beaten }) } // he breaks off, and with half his hull gone he is beaten
   if (s.over || weigh) return s
-  if (s.captain.last && s.turn >= RULES.lasts) s.captain = { ...s.captain, temper: s.captain.last } // whoever stays has kept away long enough: now he comes at her
+  if (s.captain.last && s.turn >= RULES.lasts) comes(s)
   if (s.captain.stays && s.turn >= RULES.lasts && s.turn % 2 === 0) them(s, () => { if (out(s) < mayOut(s)) shipIn(s, 'corvette', cell(s, -5, 0)) }) // never more than he may have out
   theyAim(s)
   both(s, () => { s.pile.push(...s.hand.map((c) => c.id)); s.hand = []; draw(s, RULES.hand); s.home.forEach((id, i) => s.hand.push({ uid: `${s.turn}.h${i}`, id })); s.home = [] })
@@ -107,17 +115,16 @@ function go(s) {
 const costs = (h) => (h.parts.includes('ram') ? 0 : RULES.ramCost)
 /** The other one's bow has gone into the ship in this chair, along `way`: past any armor, and it is pushed a space. */
 function rammed(s, way, by) {
-  const n = s.him.parts.includes('ram') ? PARTS.ram.hits : RULES.ram, cost = costs(s.him), was = B.nums(her(s)), [dx, dy] = D[way]
+  const n = s.him.parts.includes('ram') ? PARTS.ram.hits : RULES.ram, cost = costs(s.him)
   say({ t: 'ram', by: 'him', to: 'me', side: sideOf(s, way), dmg: n, cost, swings: [by] }); s.lights -= n; s.him.lights -= cost; s.him.still = 2
-  if (B.cells(her(s)).some(([x, y]) => inMass(s, x + dx, y + dy))) return // there is no room behind it
-  s.x += dx; s.y += dy; say({ t: 'shove', id: 'me', at: [s.x, s.y], by: 'him' }); along(s); under(s, B.nums(her(s)), lying(s).lies); wake(s, was)
+  budge(s, D[way], 'him')
 }
 
 // ---------------------------------------------------------------- what is told of him
 /** Where the one in the other chair can lie after the turn after this one, as things stand: only what is possible for anybody who has seen what was spent in the open. at: where he lies after this turn { x, y, face, still }.
  *  mine: her own, by what she has ordered and still can. sweeps: every space it passes over on that way, for what lies there is crushed; reckoned in the middle of the board, for two turns on she may lie outside the window. */
 export function cone(s, at, mine = false) {
-  const h = mine ? s : s.him, can = s.shown && !mine ? [h.helm?.in > 1 ? h.helm.by : 0] /* looked back on: his sealed swing is open (../board/back.js) */ : mine ? (s.helm ? [s.helm.in > 1 ? s.helm.by : 0] : s.stuck || s.orders <= 0 ? [0] : [-1, 0, 1]) : h.helm && !sealed(s) ? [0] : h.stuck || (sealed(s) ? h.orders + 1 : h.orders) <= 0 ? [0] : [-1, 0, 1].filter((by) => !quick({ ...h, mass: s.mass }, by)) /* near the mass that swing is seen, and comes at once */, then = { ...h, ...at, dash: 0, mass: s.mass }
+  const own = mine ? s : s.him, h = !!s.chair === mine ? { ...own, speed: hunts(s, own.speed, mine ? s.him.speed : s.speed, s.turn + 1) } : own, can = s.shown && !mine ? [h.helm?.in > 1 ? h.helm.by : 0] /* looked back on: his sealed swing is open (../board/back.js) */ : mine ? (s.helm ? [s.helm.in > 1 ? s.helm.by : 0] : s.stuck || s.orders <= 0 ? [0] : [-1, 0, 1]) : h.helm && !sealed(s) ? [0] : h.stuck || (sealed(s) ? h.orders + 1 : h.orders) <= 0 ? [0] : [-1, 0, 1].filter((by) => !quick({ ...h, mass: s.mass }, by)) /* near the mass that swing is seen, and comes at once */, then = { ...h, ...at, dash: 0, mass: s.mass }
   return can.map((by) => ({ by, cells: footprint(then, by), sweeps: passes(course({ ...then, x: MIDDLE[0], y: MIDDLE[1], mass: s.mass && [s.mass[0] - then.x + MIDDLE[0], s.mass[1] - then.y + MIDDLE[1]] }, by).swept).map(([x, y]) => [x - MIDDLE[0] + then.x, y - MIDDLE[1] + then.y]) }))
 }
 const passes = (swept) => { const out = []; for (let n = 0; n < swept.length; n++) if (swept[n]) out.push([n % W, Math.floor(n / W)]); return out }
@@ -129,7 +136,7 @@ const footprint = (p, by, go = pace(p)) => {
 }
 /** Where else he can lie then, when he gives an order for it next turn: she sees that one before she orders. needs: the part or the card it takes, out of what lies open. */
 export function also(s, at) {
-  const h = s.him, then = { ...h, ...at, dash: 0, mass: s.mass }, had = new Set(), key = (cells) => cells.map(String).sort().join(), sure = cone(s, at), out = [], his = new Set([...h.deck, ...h.pile, ...h.home, ...h.hand.map((c) => c.id)]) /* which cards he has is no secret, only where they are */, card = (id) => [id, `${id}2`].find((c) => his.has(c))
+  const h = s.chair ? s.him : { ...s.him, speed: hunts(s, s.him.speed, s.speed, s.turn + 1) }, then = { ...h, ...at, dash: 0, mass: s.mass }, had = new Set(), key = (cells) => cells.map(String).sort().join(), sure = cone(s, at), out = [], his = new Set([...h.deck, ...h.pile, ...h.home, ...h.hand.map((c) => c.id)]) /* which cards he has is no secret, only where they are */, card = (id) => [id, `${id}2`].find((c) => his.has(c))
   for (const { cells } of sure) had.add(key(cells))
   const add = (by, go, needs) => { const cells = footprint(then, by, go), k = key(cells); if (!had.has(k)) { had.add(k); out.push({ by, go, needs, cells }) } }
   const over = card('over'), dash = card('ahead'), tugs = h.parts.includes('bowTugs') && !h.tugged, { slow, fast } = PARTS.telegraph

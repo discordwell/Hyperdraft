@@ -19,7 +19,8 @@ export function road(toy) {
   /** The fights of an act: { first: [id], kinds: [[id], [id], [id]], captains: [id], end: [id] }. */
   const act = (n) => T.acts[Math.min(n, T.acts.length - 1)]
   /** Who waits in a match: { name, about, hull, deck, parts, temper, ... }. */
-  const captain = (id) => { const { name, about = '', captain } = lineup(id); return { ...captain, name, about } }
+  /** left: what she left lying in the run, for the last captain carries it. */
+  const captain = (id, left) => { const { name, about = '', captain } = lineup(id); return { ...(toy.captainOf?.(id, left) ?? captain), name, about } }
 
   // ------------------------------------------------ what is dealt
   /** One card of these kinds, by these odds. `luck`: an old one comes likelier with each that was not. What was left lying lately comes only where there is nothing else, and another rarity than the odds name only where there is none of those at all. */
@@ -100,7 +101,7 @@ export function road(toy) {
   const refit = (s, id) => { s.deck = [...without(s.deck, id), refitted(id)]; if (s.taken.includes(id)) s.taken = [...without(s.taken, id), refitted(id)] }
   const strike = (s, id) => { s.deck = without(s.deck, id); if (count(s.taken, id) > count(s.deck, id)) s.taken = without(s.taken, id) }
   /** Whether a card is a ship that goes out and stays: `ROAD.ships`. */
-  const isShip = (id) => (T.ships ?? []).includes?.(plain(id))
+  const isShip = (id) => plain(id) in (T.ships ?? {}), hullOf = (id) => T.ships[id] ?? T.ships[plain(id)]
   const refits = (s) => [...new Set(s.deck)].filter((id) => REFITTED[id])
   /** Of what lies there after a fight: a card, or none. What a captain leaves: one thing of all of it, or none. */
   const takes = (s, { offer = [], one }, { card, one: which }) => { if (offer[card]) gets(s, offer[card]); if (!one || !which) return; const [what, i] = which.split(':'); if (what === 'card') gets(s, one.cards[i]); else if (what === 'part') bolt(s, one.part); else if (what === 'crew') mend(s, one.crew) }
@@ -116,7 +117,7 @@ export function road(toy) {
       mend(s, gives.hull ?? 0); s.steel += gives.steel ?? 0; if (gives.card) gets(s, card); if (gives.part) bolt(s, part); if (gives.refit && want.refit) refit(s, want.refit); if (gives.strike && want.strike) strike(s, want.strike)
     },
     wreck(s, { finds, shown }, { keep = {} }) { for (const [i, f] of finds.slice(0, shown).entries()) if (f.steel) s.steel += f.steel; else if (keep[i]) f.card ? gets(s, f.card) : bolt(s, f.part) },
-    quiet(s, here, { does = [] }) { for (const d of does) { const [what, id] = d.split(':'); if (what === 'mend') mend(s, QUIET.mend.hull); else if (what === 'strip') { mend(s, QUIET.strip.hull); strike(s, id) } else if (what === 'clear') strike(s, JAMMED); else refit(s, id) } },
+    quiet(s, here, { does = [] }) { for (const d of does) { const [what, id] = d.split(':'); if (what === 'mend') mend(s, QUIET.mend.hull); else if (what === 'strip') { mend(s, hullOf(id)); strike(s, id) } else if (what === 'clear') strike(s, JAMMED); else refit(s, id) } },
     yard(s, { stock, rebuild, plates, strike: price }, { buys = [], builds = [], plates: n = 0, strike: out }) {
       s.steel -= n * plates; mend(s, n * YARD.plates.hull)
       for (const id of buys) { s.steel -= stock.find((q) => q.id === id).price; bolt(s, id) }
@@ -192,7 +193,7 @@ export function road(toy) {
     if (stop.kind === 'yard') { const more = s.parts.some((p) => T.dearer?.includes(p)) ? YARD.dearer : 0; s.here = { stock: parts(s, die).slice(0, YARD.parts).map((id) => ({ id, price: YARD.price[PARTS[id]] + more })), rebuild: YARD.rebuild + more, plates: YARD.plates.price + more, strike: YARD.strike + YARD.more * s.struck + more } }
   }
   function fights(s, id) {
-    const seed = seedOf(s), has = { deck: s.deck, parts: s.parts, lights: s.hull, of: s.of, act: s.act, at: s.at, taken: s.taken, next: s.next }, f = toy.start(seed, id, s.hard, has); s.match = { seed, id, hard: s.hard, has, keys: [] }
+    const seed = seedOf(s), has = { deck: s.deck, parts: s.parts, lights: s.hull, of: s.of, act: s.act, at: s.at, taken: s.taken, next: s.next, left: s.left }, f = toy.start(seed, id, s.hard, has); s.match = { seed, id, hard: s.hard, has, keys: [] }
     s.taken = []; s.next = []; s.place = 'fight'; s.fighting = id; s.fight = f; if (toy.over(f)) fought(s) // a harder start can be the end of her
   }
   /** The fight is over: what is left of her, what is cut out of the wrecks, and what lies there to choose from. Where he or she has got away (`away`) there is steel and nothing to choose. his: what is left of him: more than none after a match that was won, and he has given up. */
@@ -269,7 +270,7 @@ export function road(toy) {
     } catch { return null }
   }
 
-  return { start, legal, step, see, over, stands, replay, migrate, lineup, captain, isCard, isShip, refitted, plain, stopAt, partOf, rows: rowsOf, PARTS, REFITTED, act }
+  return { start, legal, step, see, over, stands, replay, migrate, lineup, captain, isCard, isShip, hullOf, refitted, plain, stopAt, partOf, rows: rowsOf, PARTS, REFITTED, act }
 }
 
 /** What has changed in a text against the old one, word by word: [[word, 1 new, 0 as it was or -1 gone]]. */
