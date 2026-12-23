@@ -502,7 +502,7 @@ export const hush = part({
     },
   },
   // Three, not two: nothing that arrives can stop it (the lead, 2026-12-22).
-  own: { name: "One by One", grip: 4, n: { turns: 3 }, text: "Instead: a ship that has stayed caught {turns:word} turns is out of the fight." },
+  own: { name: "One by One", grip: 4, n: { turns: 3 }, text: "Instead, while it holds: a ship that has stayed caught {turns:word} turns is out of the fight." },
   metal: { name: "Unhurt", grip: 4, text: "{few:word} turn is enough if no ship was hurt that turn." },
 });
 
