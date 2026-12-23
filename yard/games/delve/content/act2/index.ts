@@ -5,8 +5,8 @@
 // - `ACT_TWO.enemies` and `ACT_TWO.cases`, in place of the caves' foes and fights in content/foes.ts and fights.ts;
 // - `ACT_TWO.act` and `ACT_TWO.leads`, in place of acts.ts's act 2 (the chassis asks every act for the lead board's
 //   parts; on a map run nothing reads its leads);
-// - `ACT_TWO.coldOpens` and `ACT_TWO.middle`, for the map's `open` and `middle` kinds (map.ts): one of the three cold
-//   opens is the act's first row, and Marl's Lamp its middle row on every route. Every other plain fight is the act's
+// - `ACT_TWO.coldOpens` and `ACT_TWO.middles`, for the map's `open` and `middle` kinds (map.ts): one of the three cold
+//   opens is the act's first row, and one of the three middles its middle row on every route. Every other plain fight is the act's
 //   `hollow` pool, and both harder fights its `vein` pool (core run/map.ts `kindPools`).
 
 import type { ActDef, CaseDef, CaseId, EnemyDef, LeadDef, LeadId, LeadKind } from "../../../../packages/core/src/index.ts";
@@ -43,10 +43,10 @@ const leadOf = (f: ActTwoFight, kind: LeadKind, id: LeadId = leadIdOf(f)): LeadD
 });
 
 const opens = fightsIn("cold-open");
-const middle = fightsIn("midpoint")[0]!;
+const middles = fightsIn("midpoint");
 const boss = fightsIn("boss")[0]!;
 const street = leadOf(opens[0]!, "street", leadId("delve_street_2"));
-const midLead = leadOf(middle, "midpoint");
+const midLead = leadOf(middles[0]!, "midpoint");
 const eliteLeads = fightsIn("elite").map((f) => leadOf(f, "elite"));
 const poolLeads = fightsIn("pool").map((f) => leadOf(f, "pool"));
 
@@ -68,8 +68,8 @@ export type ActTwo = {
   readonly leads: readonly LeadDef[];
   /** The map's `open` kind's cases in this act: a run meets one. */
   readonly coldOpens: readonly CaseId[];
-  /** The map's `middle` kind's case in this act. */
-  readonly middle: CaseId;
+  /** The map's `middle` kind's cases in this act: a run meets one. */
+  readonly middles: readonly CaseId[];
 };
 
 /**
@@ -83,7 +83,7 @@ export const ACT_TWO: ActTwo = {
   act,
   leads: [street, midLead, ...eliteLeads, ...poolLeads],
   coldOpens: act.coldOpens,
-  middle: middle.id,
+  middles: middles.map((f) => f.id),
 };
 
 export { FIGHTS_TWO, FOES_TWO };

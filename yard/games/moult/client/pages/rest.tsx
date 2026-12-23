@@ -1,15 +1,19 @@
 // The place she sleeps, sitting up against a tree in the open: sleep there, or work on a card.
 
 import type { ActionKey, CardFace } from "../../../../packages/shell/src/game.ts";
+import { useEffect, useRef, useState } from "react";
+import { WAY_BACK } from "../../../../packages/shell/src/page.ts";
 import { ActionButton } from "../../../../packages/shell/src/ui/Button.tsx";
 import { Glyph } from "../../../../packages/shell/src/ui/Glyph.tsx";
 import { game } from "../../content/index.ts";
 import { upgradesAtRest } from "../../mechanics/things.ts";
 import { cardFace } from "../pack.tsx";
 import { faceOf } from "../table.tsx";
-import { Pick, laidFor } from "./face.tsx";
+import { FACE, Face, laidFor } from "./face.tsx";
+import { seeBetter } from "./deck.tsx";
 import type { Props } from "./page.tsx";
 import { Beside, Heading, Page, Way, keyOf, onPhone, pageObs, roomOf, unitOf } from "./page.tsx";
+import { Rewrite } from "./rewrite.tsx";
 import { Sleeper } from "./sleeper.tsx";
 import { Spread } from "./spread.tsx";
 
@@ -59,12 +63,35 @@ const betterOf = (c: Parameters<typeof faceOf>[0]): CardFace => {
   return now === null ? face : { ...face, was: { text: now.text, cost: now.cost } };
 };
 
-/** The deck as it would be, to pick the one that is made better. */
+/** The card as it is. */
+const plainOf = (c: Parameters<typeof faceOf>[0]): CardFace => cardFace(c.card) ?? faceOf(c);
+
+/** The one of these she has just made better, while the page is held for it to be seen. */
+const madeOf = <C extends { readonly uid: unknown }>(m: Props["model"], of: readonly C[]): C | null => {
+  if (m.shown === null || m.obs === null || m.shown === m.obs) return null;
+  const was = new Map(m.shown.run.deck.map((c) => [c.uid as unknown, c.tier])), up = m.obs.run.deck.find((c) => c.tier > (was.get(c.uid) ?? c.tier));
+  return of.find((c) => c.uid === up?.uid) ?? null;
+};
+
+/** The deck as it would be: a press on a card lays it beside what it becomes, and only the button there makes it better. */
 export function Study(props: Props) {
   const { box, model } = props;
-  const o = pageObs(model);
+  const [picked, setPicked] = useState<unknown>(null), ask = useRef<HTMLDivElement>(null);
+  const o = pageObs(model), upgrades = o?.screen.view === "study" ? o.screen.upgrades : [];
+  const made = madeOf(model, upgrades), on = made ?? upgrades.find((c) => c.uid === picked) ?? null, open = on !== null;
+  useEffect(() => {
+    if (!open) return;
+    ask.current?.querySelector("button")?.focus({ preventScroll: true });
+    const shut = (e: KeyboardEvent): void => {
+      if (e.key !== "Escape" || e.defaultPrevented) return;
+      e.preventDefault();
+      setPicked(null);
+    };
+    addEventListener("keydown", shut);
+    return () => removeEventListener("keydown", shut);
+  }, [open]);
   if (o?.screen.view !== "study") return null;
-  const { left, upgrades, back } = o.screen;
+  const { left, back } = o.screen;
   const cards = eachOnce(upgrades);
   const finish = keyOf(model.legal, (a) => a.t === "finishStudy");
   const u = unitOf(box);
@@ -74,13 +101,24 @@ export function Study(props: Props) {
     <Page {...props} region="study" className="m-offer">
       <div className="m-top">
         <Heading>{left === 1 ? "Upgrade a card" : `Upgrade ${left} cards`}</Heading>
-        <div className="m-foot">{finish !== null && <Way k={finish} on={back === true ? "back" : "done"}>{back === true ? "Back" : "Done"}</Way>}</div>
+        <div className="m-foot">
+          {on !== null ? made === null && <button type="button" className="m-way" data-control={WAY_BACK} onClick={() => setPicked(null)}>Back</button>
+            : finish !== null && <Way k={finish} on={back === true ? "back" : "done"}>{back === true ? "Back" : "Done"}</Way>}
+        </div>
       </div>
-      <Spread
-        cards={cards} keyOf={(c) => c.uid as unknown as number} zone="study" gap={phone ? 12 : 26 * u} most={phone ? 0.95 : 1.4 * u} least={phone ? 0.62 : 0.8 * u}
-        room={{ w: room.w - (phone ? 32 : 128 * u), h: room.h - (phone ? 66 : 176 * u) }}
-        draw={(c, scale) => <Pick card={{ id: c.card, face: betterOf(c), k: keyOf(model.legal, (a) => a.t === "upgrade" && (a.card as unknown) === c.uid) }} scale={scale} zone="study" laid={laidFor(box)} />}
-      />
+      {on !== null ? (
+        <Rewrite
+          key={on.uid as unknown as number} old={plainOf(on)} next={betterOf(on)} going={made !== null} laid={laidFor(box)}
+          scale={phone ? Math.min(0.92, (room.h - 86) / FACE.h) : Math.min(1.95 * u, (room.h - 300 * u) / FACE.h)}
+          ask={<div ref={ask}><ActionButton actionKey={keyOf(model.legal, (a) => a.t === "upgrade" && (a.card as unknown) === on.uid)} tip={null} className="m-way m-main">Upgrade</ActionButton></div>}
+        />
+      ) : (
+        <Spread
+          cards={cards} keyOf={(c) => c.uid as unknown as number} zone="study" gap={phone ? 12 : 26 * u} most={phone ? 0.95 : 1.4 * u} least={phone ? 0.62 : 0.8 * u}
+          room={{ w: room.w - (phone ? 32 : 128 * u), h: room.h - (phone ? 66 : 176 * u) }}
+          draw={(c, scale) => <button type="button" className="m-card" data-control={seeBetter(c.uid as unknown as number)} aria-label={`${c.name}: see it upgraded`} onClick={() => setPicked(c.uid)}><Face face={betterOf(c)} scale={scale} zone="study" laid={laidFor(box)} /></button>}
+        />
+      )}
     </Page>
   );
 }

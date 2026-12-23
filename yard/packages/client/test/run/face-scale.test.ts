@@ -6,7 +6,7 @@
 import { hisPlaces } from "../../src/shared/layout/his.ts";
 import { describe, expect, it } from "vitest";
 import { FACE_RAMP_FROM, FACE_RAMP_TO, OFFER_K, STUDY_K, faceScaleAt } from "../../src/run/parts.tsx";
-import { OFFER_WARE, rewardFaceScale } from "../../src/run/Reward.tsx";
+import { OFFER_WARE, rewardFaceScale, sheetBeside } from "../../src/run/Reward.tsx";
 import { skin } from "../../src/shared/theme/skin.ts";
 
 describe("a card face's scale across the 1280 step", () => {
@@ -36,13 +36,14 @@ describe("a card face's scale across the 1280 step", () => {
 // offers fit the row, and three are drawn as before.
 describe("the card reward's offers", () => {
   it("fit their row at every width, five as well as three, and three keep OFFER_K's scale, growing with a page past 1440", () => {
-    for (const w of [1024, 1100, 1180, 1230, 1279, 1280, 1366, 1440, 1665, 1800]) {
-      const room = w - hisPlaces({ w, h: 900 }).column - (w >= 1280 ? 2 * 16 + 2 * 24 + 190 : 2 * 12);
+    for (const w of [1024, 1100, 1180, 1230, 1279, 1280, 1366, 1419, 1420, 1440, 1665, 1800]) {
+      const { column, k: hisK } = hisPlaces({ w, h: 900 });
+      const sheet = (n: number): number => (sheetBeside(w, n) ? 404 * hisK : 0);
+      const room = (n: number): number => w - column - 26 * hisK - sheet(n) - 2 * 12;
       for (const n of [2, 3, 4, 5, 6]) {
         const k = rewardFaceScale(w, n);
-        expect(n * (skin.card.wide.w * k + OFFER_WARE) + (n - 1) * 28, `${n} at ${w}`).toBeLessThanOrEqual(room);
-        // Three keep it to 2 hundredths: his leaf's column takes the last of the room at 1280.
-        if (n <= 3) expect(Math.abs(k - faceScaleAt(w, OFFER_K.narrow, OFFER_K.wide) * Math.max(1, w / 1440)), `${n} at ${w}`).toBeLessThan(0.03);
+        expect(n * (skin.card.wide.w * k + OFFER_WARE) + (n - 1) * 28, `${n} at ${w}`).toBeLessThanOrEqual(room(n));
+        if (n <= 3) expect(k, `${n} at ${w}`).toBeCloseTo(faceScaleAt(w, OFFER_K.narrow, OFFER_K.wide) * Math.max(1, w / 1440), 9);
       }
     }
   });

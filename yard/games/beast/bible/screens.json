@@ -10,7 +10,7 @@
       "table": "yard/harness/reference/parity.json",
       "screen": "Neow (run start)",
       "mark": "changed",
-      "why": "At home after the first fight, Nan holds three things out through the bars of Cell One, and the player takes one. After the first fight, not before it; no blessing-giver. What the three are is the mechanic's."
+      "why": "After the first fight, a low-security storeroom nobody guards: three wire lockers stand open with a thing in each, and the player takes one or leaves them. As he takes one, the shutters of the other two drop. After the first fight, not before it; nobody there, nobody speaks. What the three are is the mechanic's."
     },
     {
       "table": "yard/harness/reference/parity.json",
@@ -52,7 +52,7 @@
       "table": "yard/harness/reference/parity.json",
       "screen": "Merchant",
       "mark": "changed",
-      "why": "A Shop room on the plan: the hatch of the tray lift that runs down to the cells. Nan is at the bottom of the shaft in Cell One and sends up what he buys on a tray. She charges nothing for looking, she takes a card off his hands for a price, and her stock and prices change by act. The room is taken in place of another, whether or not he buys."
+      "why": "A Shop room on the plan: a vending machine in the corridor (SCP-261, which gives something else each time) with five trays in its hatches, two things on each, and a chute marked DISPOSAL that takes one card a visit for a price. Its stock changes by visit; its prices do not. The room is taken in place of another, whether or not he buys."
     },
     {
       "table": "yard/harness/reference/parity.json",

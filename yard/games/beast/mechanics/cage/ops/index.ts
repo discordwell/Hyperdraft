@@ -9,6 +9,7 @@ import type { CagePort, CageState, FamStates, PoolCardEv, RuleCtx, ScalesCount, 
 import { POOL_CARD_EVS } from "../../types.ts";
 import { dares } from "../../dare/cage-side.ts";
 import { foes } from "../foes/index.ts";
+import { plain } from "../plain.ts";
 import { trophies } from "../trophies.ts";
 import { aims } from "./aims.ts";
 import { build } from "./build.ts";
@@ -28,11 +29,11 @@ import { volume } from "./volume.ts";
 let all: readonly Family[] | undefined;
 let byWord: ReadonlyMap<string, Family> | undefined;
 
-/** Every family, in the order the cage calls their points: the word families (the turn's first, for the Block it keeps), then the trophies, the dares' cage side, and what the things do themselves. */
+/** Every family, in the order the cage calls their points: the word families (the turn's first, for the Block it keeps), then the trophies and their plain uses, the dares' cage side, and what the things do themselves. */
 export function families(): readonly Family[] {
   if (all !== undefined) return all;
   // `clean` stands before `build`: a thing There, There settled pushes half, and Cage Match takes its bars' push off that.
-  const got = [turn, marks, show, volume, dread, crowd, clean, build, giveaway, aims, trophies, dares, foes];
+  const got = [turn, marks, show, volume, dread, crowd, clean, build, giveaway, aims, trophies, plain, dares, foes];
   if (got.some((f) => f === undefined)) throw new Error("the pool's registry was read while a family was still loading: a family reads it only inside a function (ops/family.ts)");
   return (all = got);
 }

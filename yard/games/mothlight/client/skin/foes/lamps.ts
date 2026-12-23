@@ -53,10 +53,10 @@ const sideLamp = (way: 1 | -1, glass: string, core: string, shade: string, fin: 
   const link = kit.reach(lamp, way * 24, 27, -3), sag = (t: number) => -SAG * (1 - (1 - t) ** 2), tie = (kit.tie = { part: link, way, hold: 0 });
   lamp.ring(silver, way * 25, 27, -3, 3.6, 1.2);
   kit.chain(link, silver, (t) => [way * t * 100, sag(t), 0], 17, 3.6, 1);
-  kit.moves(({ time, wind, strike, hit, move, tell }) => {
+  kit.moves(({ time, wind, strike, flares, hit, move, tell }) => {
     const gone = tell("fallen"), waking = tell("fresh"), gutter = waking > 0 ? clamp(1.25 - waking * 1.4) * (0.55 + 0.45 * sin(time * 41) * sin(time * 17)) + (1 - waking) * 0.45 : 1;
     const weak = 1 - 0.35 * clamp(1 - tell("health") * 2);
-    kit.lamps[FLAME] = max(0, gutter * weak * (0.88 + 0.09 * sin(time * 5.3) + 0.06 * sin(time * 13)) * (1 - gone) + 0.9 * wind + 1.3 * strike - 0.4 * hit) * (1 - gone);
+    kit.lamps[FLAME] = max(0, gutter * weak * (0.88 + 0.09 * sin(time * 5.3) + 0.06 * sin(time * 13)) * (1 - gone) + 0.9 * wind + 1.3 * flares - 0.4 * hit) * (1 - gone);
     iris.scale.set(1, max(0.06, (1 - 0.86 * clamp(hit * 1.3)) * (1 - 0.94 * max(gone, clamp(waking * 2 - 1))) + 0.25 * strike), 1);
     iris.position.x = -1.5 + 1.2 * sin(time * 0.9);
     brow.rotation.z = 0.05 * sin(time * 1.3);

@@ -11,7 +11,7 @@ import { Card, RulesText } from "../../../../packages/shell/src/ui/card/Card.tsx
 import { Pile, pilesOf } from "../pages/deck.tsx";
 import { fitCards } from "../pages/offers.tsx";
 import { faceOf } from "../table.tsx";
-import { Place, Quiet, pictureOf, RelicPicture, wideOf } from "./place.tsx";
+import { Place, Quiet, pictureOf, RelicPicture, useLightOut, wideOf } from "./place.tsx";
 import { night, roadStyle, shadowText } from "./skin/look.ts";
 import type { AnswerView, ChoiceView, LineView } from "./view.ts";
 
@@ -20,19 +20,21 @@ export const answerKey = (answer: string, card?: number): string => `mech:wick:$
 /** What an answer is called: one thing to carry away is named by what it is. */
 export const nameOfAnswer = (answer: AnswerView): string => { const found = answer.lines.length === 1 ? answer.lines[0]!.relic : undefined; return found === undefined ? answer.says : `Take ${found.name}`; };
 
-export function Dark(props: { readonly box: DesignBox; readonly act: number; readonly choice: ChoiceView; readonly deck: readonly CardView[] }) {
-  const { choice } = props;
+export function Dark(props: { readonly box: DesignBox; readonly act: number; readonly choice: ChoiceView; readonly deck: readonly CardView[]; /** The answer just given: the rest of the page makes way for what it does. */ readonly given: string | null }) {
+  const { choice, given } = props;
   const [asking, setAsking] = useState<string | null>(null);
   const asked = choice.answers.find(a => a.id === asking) ?? null;
   const left = wideOf(props.box) - 690;
+  useLightOut(choice.id, props.act);
   return (
     <Place box={props.box} region="dark" picture={pictureOf(choice.id, props.act)} shade={`linear-gradient(90deg, transparent 42%, ${night(0.5)} 64%, ${night(0.72)})`}>
       <style>{roadStyle}</style>
-      {asked !== null ? <Burn choice={asked} cards={props.deck.filter(c => asked.burns!.some(uid => uid === c.uid))} wide={wideOf(props.box)} back={() => setAsking(null)} /> : (
-        <div style={{ position: "absolute", left, top: 0, bottom: 0, width: 620, display: "flex", flexDirection: "column", justifyContent: "center", gap: 14 }}>
+      {asked !== null && given !== null && <div className="road-lifts" />}
+      {asked !== null && given === null ? <Burn choice={asked} cards={props.deck.filter(c => asked.burns!.some(uid => uid === c.uid))} wide={wideOf(props.box)} back={() => setAsking(null)} /> : (
+        <div className="road-answers" data-given={given ?? undefined} style={{ position: "absolute", left, top: 0, bottom: 0, width: 620, display: "flex", flexDirection: "column", justifyContent: "center", gap: 14 }}>
           <h2 className="display" style={{ margin: 0, fontSize: 50, lineHeight: 1.05, textShadow: shadowText }}>{choice.name}</h2>
           <p style={{ margin: "0 0 16px", fontSize: 23, lineHeight: 1.4, color: "var(--pale)", textShadow: shadowText }}>{choice.line}</p>
-          {choice.answers.map(a => <AnswerRow key={a.id} answer={a} ask={() => setAsking(a.id)} />)}
+          {choice.answers.map(a => <AnswerRow key={a.id} answer={a} given={a.id === given} ask={() => setAsking(a.id)} />)}
           <ActionButton actionKey={answerKey("on")} className="road-quiet" control="answer-on" moveOn="on" style={{ alignSelf: "flex-end" }}>Sail on</ActionButton>
         </div>
       )}
@@ -40,7 +42,7 @@ export function Dark(props: { readonly box: DesignBox; readonly act: number; rea
   );
 }
 
-function AnswerRow({ answer, ask }: { readonly answer: AnswerView; readonly ask: () => void }) {
+function AnswerRow({ answer, given, ask }: { readonly answer: AnswerView; readonly given: boolean; readonly ask: () => void }) {
   const card = answer.lines.find(l => l.card !== undefined)?.card;
   const relic = answer.lines.find(l => l.relic !== undefined)?.relic;
   const found = answer.lines.length === 1 ? relic : undefined;
@@ -56,8 +58,8 @@ function AnswerRow({ answer, ask }: { readonly answer: AnswerView; readonly ask:
     {relic !== undefined && <RelicPicture relic={relic.relic} size={92} />}
     {card !== undefined && <span style={{ margin: "-4px 0", opacity: faint }}><Card face={faceOf(card, 0)} w={168} h={235} zone="shown" tips /></span>}
   </span>;
-  if (answer.burns !== null && answer.not === null) return <button type="button" className="road-answer" data-control={`ask-${answer.id}`} onClick={ask}>{body}</button>;
-  return <ActionButton actionKey={answer.not === null ? answerKey(answer.id) : null} className="road-answer" style={answer.not === null ? undefined : { opacity: 1, background: night(0.5) }} control={`answer-${answer.id}`} tip={null} moveOn="answer">{body}</ActionButton>;
+  if (answer.burns !== null && answer.not === null) return <button type="button" className="road-answer" data-control={`ask-${answer.id}`} data-given={given ? "" : undefined} onClick={ask}>{body}</button>;
+  return <ActionButton actionKey={answer.not === null ? answerKey(answer.id) : null} className="road-answer" style={answer.not === null ? undefined : { opacity: 1, background: night(0.5) }} control={`answer-${answer.id}`} tip={null} moveOn="answer" attrs={given ? { "data-given": "" } : undefined}>{body}</ActionButton>;
 }
 
 function Line({ line, faint }: { readonly line: LineView; readonly faint: number }) {

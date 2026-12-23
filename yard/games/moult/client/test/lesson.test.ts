@@ -11,7 +11,7 @@ import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixtu
 import { engine as plain } from "../engine.tsx";
 import client from "../index.tsx";
 import type { Lesson } from "../lesson/engine.ts";
-import { lessonOf, startOf, withLesson } from "../lesson/engine.ts";
+import { LOOK, lessonOf, startOf, withLesson } from "../lesson/engine.ts";
 import type { Ends } from "../lesson/steps.ts";
 import { STEPS, isEnd } from "../lesson/steps.ts";
 import type { Page } from "../lesson/way.ts";
@@ -54,6 +54,9 @@ const foe = (s: Seen): number => enc(s).enemies[0]!.hp;
 const shows = (s: Seen): string => enc(s).enemies[0]!.intent!.text;
 const might = (s: Seen): number => (s.state.screen.screen === "encounter" ? s.state.screen.enc.player.statuses.grit : 0);
 
+const lost = (w: Way): number => w.seen[0]!.o.run.hp - w.seen.at(-1)!.o.run.hp;
+const climbs = (w: Way): number => w.keys.findIndex((k) => k.startsWith("mech:"));
+
 const all = STEPS.map((s, i) => ({ n: i + 1, name: s.name, ways: waysOf(i + 1) }));
 const right = (n: number): readonly Way[] => all[n - 1]!.ways.filter((w) => w.end.ends === "right");
 const wrong = (n: number): readonly Way[] => all[n - 1]!.ways.filter((w) => w.end.ends === "wrong");
@@ -65,8 +68,15 @@ describe("the lesson", () => {
     if (n !== 5) for (const w of right(n)) expect(w.seen.at(-1)!.o.run.hp).toBe(w.seen[0]!.o.run.hp);
   });
 
-  it("has a wrong end where one can go wrong, and nowhere else", () => {
-    expect(all.filter(({ n }) => wrong(n).length > 0).map((x) => x.n)).toEqual([3, 6]);
+  // "Moult now." stood there after she had moulted, 2026-12-23.
+  it.each(all)("$n, $name: asks for nothing that cannot be done", ({ ways }) => {
+    const can = (s: Seen, what: string): boolean => what === "look" || s.o.legal.some(({ action: a }) => (what === "moult" ? a.t === "mech" : what === "end" ? a.t === "endTurn" : a.t === "play" && enc(s).hand.some((c) => c.uid === a.card && (c.card as string) === what)));
+    for (const w of ways) for (const s of w.seen) if (!isEnd(s.lesson.now)) expect(s.lesson.now.does.filter((x) => !can(s, x)), `${w.keys.join(", ")}: ${s.lesson.now.says}`).toEqual([]);
+  });
+
+  it.each(all)("$n, $name: can be got wrong, and a blow that lands is never the right end of a step that asks for Shell", ({ n, ways }) => {
+    expect(wrong(n).length).toBeGreaterThan(0);
+    if (n !== 5) for (const w of ways) if (lost(w) > 0) expect(w.end.ends).toBe("wrong");
   });
 
   it("1: the Plate and what she wore take the whole blow, and some of it stays", () => {
@@ -74,6 +84,13 @@ describe("the lesson", () => {
       expect(shows(w.seen[0]!)).toContain("14 damage");
       expect(shell(w.seen[0]!)).toBeLessThan(14);
       expect(shell(w.seen.at(-1)!)).toBeGreaterThan(0);
+    }
+  });
+
+  it.each([1, 6])("%i: what comes through is told by its cause: out of her shell, or too little Shell", (n) => {
+    for (const w of wrong(n)) {
+      expect(lost(w)).toBeGreaterThan(0);
+      expect(w.end.says).toBe(climbs(w) >= 0 ? "You had climbed out of your shell." : "Some of it came through.");
     }
   });
 
@@ -85,15 +102,30 @@ describe("the lesson", () => {
       expect(foe(climbed) - foe(cut)).toBe(6 + 6);
       expect(shows(climbed)).toContain("does nothing");
     }
+    for (const w of wrong(2)) expect(foe(w.seen[0]!) - foe(w.seen.at(-1)!)).toBe(6);
   });
 
   it("3: nothing strikes this turn, moult or not, and it strikes next turn", () => {
     for (const w of all[2]!.ways) for (const s of w.seen) expect(enc(s).incoming.total > 0).toBe(enc(s).turn > 1);
   });
 
-  it("3: the 20 she kept on make 8 Might, and would have made 4 the turn before", () => {
-    for (const w of right(3)) expect(might(w.seen.at(-1)!)).toBe(8);
-    for (const w of wrong(3)) expect(might(w.seen.at(-1)!)).toBe(enc(w.seen.at(-1)!).turn === 1 ? 4 : 8);
+  it("3: the Shell she kept on makes twice the Might it would have made the turn before", () => {
+    const early = wrong(3).filter((w) => enc(w.seen.at(-1)!).turn === 1);
+    for (const w of early) expect(w.end.says).toBe(`${might(w.seen.at(-1)!)} Might. Next turn the same Shell makes ${2 * might(w.seen.at(-1)!)}.`);
+    for (const w of right(3)) {
+      const kept = shell(w.seen.find((s) => enc(s).turn === 2)!);
+      expect(might(w.seen.at(-1)!)).toBe(Math.floor((2 * kept) / 5));
+      expect(early.map((e) => might(e.seen.at(-1)!) * 2)).toContain(might(w.seen.at(-1)!));
+    }
+  });
+
+  it("3: what went wrong on the second turn is what is said", () => {
+    for (const w of wrong(3)) {
+      const end = w.seen.at(-1)!;
+      if (enc(end).turn === 1) continue;
+      expect(w.end.says).toBe(climbs(w) < 0 ? "You left the Might in your shell." : "You stood there Soft, with no Plate on.");
+      expect(lost(w) > 0).toBe(climbs(w) >= 0);
+    }
   });
 
   it("4: Topple does the 20 in the empty shell and 4 for her Might", () => {
@@ -102,14 +134,16 @@ describe("the lesson", () => {
       expect((enc(start).mech!["moult"] as unknown as { readonly cast: number }).cast).toBe(20);
       expect([might(start), foe(start) - foe(after)]).toEqual([4, 24]);
     }
+    for (const w of wrong(4)) expect([foe(w.seen[0]!) - foe(w.seen.at(-1)!), lost(w)]).toEqual([0, 0]);
   });
 
   it("5: it turns on her for a moult and not for a Cut, and what was shown is what comes", () => {
     for (const w of right(5)) {
       const start = w.seen[0]!, end = w.seen.at(-1)!, said = (start.o as unknown as { readonly climb: ReturnType<typeof enc> }).climb.incoming.afterBlock;
       expect(said).toBe(14);
-      expect(start.o.run.hp - end.o.run.hp).toBe(w.keys.some((k) => k.startsWith("mech:")) ? said : 0);
+      expect(start.o.run.hp - end.o.run.hp).toBe(climbs(w) >= 0 ? said : 0);
     }
+    for (const w of wrong(5)) expect([w.keys.includes(LOOK), lost(w)]).toEqual([false, 14]);
   });
 
   it("6: only both Plates stop the charge, and then it lies on its back", () => {
@@ -119,10 +153,11 @@ describe("the lesson", () => {
   });
 
   it("refuses what is not open, and says why on the card", () => {
-    const s = see(engine.starts![startOf(3)]!(1));
-    expect(engine.step(s.state, "play:" as ActionKey).ok).toBe(false);
-    const plate = enc(s).hand.find((c) => c.name === "Plate")!;
-    expect(plate.why).toBe("Not in this step.");
+    const s = see(engine.starts![startOf(2)]!(1));
+    const end = plain.legal(s.o).find((l) => l.action.t === "endTurn")!.key;
+    expect([plain.step(s.state, end).ok, engine.step(s.state, end).ok]).toEqual([true, false]);
+    const ended = wrong(3).find((w) => w.end.says.startsWith("4 Might"))!.seen.at(-1)!;
+    expect(enc(ended).hand.find((c) => c.name === "Plate")!.why).toBe("Not in this step.");
   });
 
   it("changes nothing outside its own steps", () => {

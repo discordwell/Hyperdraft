@@ -123,6 +123,8 @@ export type Words = {
    * run line, a rest's heal and a hit on the player. Absent: `health`.
    */
   readonly heroHealth?: string;
+  /** What a foe's own move calls the others and itself, where the game's cards say another word than "enemy": "every foe gains 1 Strength". */
+  readonly foe?: string;
   /**
    * Which foes the screens and the narration give their number (HH; ask T5-chassis-text: "The Great Tor 1" for a lone
    * foe): absent, "every", as typed actions name a foe, by its name and number; "twins", only a foe that stands beside

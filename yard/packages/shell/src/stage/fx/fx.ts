@@ -17,7 +17,8 @@
 
 import type { Beat, CardPlayed, Clock, Delivered, FigureId, GameEvent, GameShape, MotionLevel, Point, Rect, Replayer, Size } from "../../game.ts";
 import { ATTR, attrIs } from "../../page.ts";
-import { HOME_MS } from "../timing.ts";
+import { CROSSES, HOME_MS } from "../timing.ts";
+import type { NumberLook, NumberOf, NumberSaid } from "./numbers.ts";
 
 /** A pose of a flying card at one moment of the replay. */
 export type Key = { readonly t: number; readonly r: Rect };
@@ -28,16 +29,22 @@ export type Item =
    * null while where it lands is not drawn yet (`wait`: a card drawn from a pile lands in a hand drawn after its cue).
    * `goes`: when it sets out; till then it stands. `lands`: the card's own place it flies to, which moves as the page lays
    * out more beside it. `played`: it is flown for its play, with no beat of its own. `fades`: it goes out from then on, where
-   * no pile takes it. `free`: its replay was cut short by the next one, and its times are the page's clock's.
+   * no pile takes it. `turns`: it sets out face down and is turned up on its way. `free`: its replay was cut short by the next one, and its times are the page's clock's.
    */
-  | { readonly kind: "card"; readonly id: string; readonly uid: number; readonly keys: readonly Key[] | null; readonly clone: Element | null; readonly size: Size; readonly goes: number; readonly lands: string | null; readonly wait: { readonly at: string; readonly from: Rect; readonly t0: number; readonly dur: number } | null; readonly until: number; readonly played?: true; readonly fades?: number; readonly free?: true }
+  | { readonly kind: "card"; readonly id: string; readonly uid: number; readonly keys: readonly Key[] | null; readonly clone: Element | null; readonly size: Size; readonly goes: number; readonly lands: string | null; readonly wait: { readonly at: string; readonly from: Rect; readonly t0: number; readonly dur: number } | null; readonly until: number; readonly played?: true; readonly fades?: number; readonly turns?: true; readonly free?: true }
   /**
    * A number over a plate: it rises and fades, or at motion off (`still`) stands where it is until it goes.
    * `blocked`: what Block took of a blow it stopped, n spent. `force` (a hit's, 0 to 1, less over a phone's small
-   * plate) draws it bigger.
+   * plate) draws it bigger. `room`: it stands on the figure itself (`ATTR.blowsOn`), its middle at `at`, in so much
+   * width: it is hit in, stands, and then rises and goes. `own`: where a game that draws its own numbers has it
+   * (numbers.ts), `pace` ms of the clock to one at Normal; it stands its time out, `free` once its replay is over, while
+   * the page is still `page`.
    */
-  | { readonly kind: "pop"; readonly id: string; readonly of: "hit" | "blocked" | "guard" | "heal"; readonly n: number; readonly at: Point; readonly from: number; readonly until: number; readonly still: boolean; readonly force: number }
-  | { readonly kind: "stamp"; readonly id: string; readonly glyph: string; readonly at: Rect; readonly from: number; readonly until: number };
+  | { readonly kind: "pop"; readonly id: string; readonly of: NumberOf; readonly who: FigureId; readonly n: number; readonly at: Point; readonly room: number | null; readonly from: number; readonly until: number; readonly still: boolean; readonly force: number; readonly own?: { readonly r: Rect; readonly pace: number; readonly page: string | null }; readonly free?: true }
+  /** A status's mark. `comes`: where it crosses over from, there `lands` after `from`. */
+  | { readonly kind: "stamp"; readonly id: string; readonly glyph: string; readonly at: Rect; readonly comes: Point | null; readonly lands: number; readonly from: number; readonly until: number }
+  /** One piece of what crosses over from one figure to another, and is gone there. */
+  | { readonly kind: "piece"; readonly id: string; readonly glyph: string; readonly at: Point; readonly to: Point; readonly from: number; readonly until: number };
 
 type CardBeat = Extract<Beat, { readonly beat: "card" }>;
 
@@ -85,7 +92,7 @@ export function domCapture(selector: string): Element | null {
 }
 
 /** Where an element is seen on the page, in design pixels. */
-function placeIn(el: Element): Rect | null {
+export function placeIn(el: Element): Rect | null {
   const app = document.querySelector<HTMLElement>(attrIs(ATTR.region, "app"));
   if (app === null) return null;
   const a = app.getBoundingClientRect();
@@ -98,6 +105,12 @@ export function domLocate(selector: string): Rect | null {
   if (typeof document === "undefined") return null;
   const el = document.querySelector(selector);
   return el === null ? null : placeIn(el);
+}
+
+/** The cards the page draws in a zone, each once. */
+export function domDrawn(zone: string): readonly number[] {
+  if (typeof document === "undefined") return [];
+  return [...new Set([...document.querySelectorAll(`${attrIs(ATTR.cardZone, zone)}[${ATTR.cardUid}]`)].map((el) => Number(el.getAttribute(ATTR.cardUid))))];
 }
 
 /** easeOutCubic: fast start, gentle landing. */
@@ -126,6 +139,8 @@ export function poseAt(keys: readonly Key[], t: number): Rect {
 
 /** A pop or a stamp stays at least this long (ms of the replay's clock), whatever its cue's length. */
 export const POP_MS = 420;
+/** A blow's number on the figure it hit, ms at Normal: it is hit in over `lands`, stands from the blow for `stands`, and goes over `goes`. */
+export const ON_BODY = { lands: 90, stands: 350, goes: 140 } as const;
 /** A stamp slams on over its first 30%, holds, and drops to the plate over its last 25%. */
 export const STAMP_MS = 460;
 
@@ -167,6 +182,7 @@ const zoneOf = (zone: string): string => attrIs(ATTR.zone, zone);
 export type EffectsOptions = {
   readonly locate?: Locate;
   readonly capture?: Capture;
+  readonly drawn?: (zone: string) => readonly number[];
   /** How much the stage moves, read as each beat is laid: at off nothing flies and numbers stand still. */
   readonly level?: () => MotionLevel;
   /** Where the pointer let a card go, for the one a drop is playing: its flight sets out from there. */
@@ -175,6 +191,9 @@ export type EffectsOptions = {
   readonly stands?: (who: FigureId) => Rect | null;
   /** How long a card played flies to where it acts, ms at Normal (ui/hand/way.ts `HandMoves.plays`). Absent: none flies. */
   readonly plays?: () => number;
+  /** A game's own numbers (`GameClient.numbers`), and the page drawn now, which one that outlives its replay stands on. */
+  readonly numbers?: Pick<NumberLook, "stands" | "place" | "then">;
+  readonly page?: () => string | null;
 };
 
 /** The effects of one page: what flies and pops now, laid from the beats the replay delivers. */
@@ -183,10 +202,15 @@ export class Effects {
   private readonly clock: Clock;
   private readonly locate: Locate;
   private readonly capture: Capture;
+  private readonly drawn: (zone: string) => readonly number[];
   private readonly level: () => MotionLevel;
   private readonly letGo: (uid: number) => Rect | null;
   private readonly stands: (who: FigureId) => Rect | null;
+  private readonly numbers: EffectsOptions["numbers"];
+  private readonly page: () => string | null;
   private items: Item[] = [];
+  /** The replay's clock and the page's as they were last read together: a number goes on from there by the page's. */
+  private read: { readonly t: number; readonly clock: number } | null = null;
   private replayId = -1;
   private seq = 0;
   private version = 0;
@@ -199,9 +223,12 @@ export class Effects {
     this.clock = clock;
     this.locate = opts.locate ?? domLocate;
     this.capture = opts.capture ?? domCapture;
+    this.drawn = opts.drawn ?? domDrawn;
     this.level = opts.level ?? (() => "light");
     this.letGo = opts.letGo ?? (() => null);
     this.stands = (who) => opts.stands?.(who) ?? this.locate(attrIs(ATTR.plateOf, who));
+    this.numbers = opts.numbers;
+    this.page = opts.page ?? (() => null);
     this.off = replay.subscribe((d) => this.onCue(d));
     const { plays } = opts;
     // Only a card seen in the hand flies out of it.
@@ -221,6 +248,11 @@ export class Effects {
     return p === null || p.replay !== this.replayId ? null : p.t;
   }
 
+  /** What a ms at Normal lasts on that clock. */
+  factor(): number {
+    return this.replay.progress()?.factor ?? 1;
+  }
+
   /**
    * What is drawn now: what has not ended on the replay's clock, and nothing between replays. A card still waiting for
    * its place stays until it takes off, however long the page takes to draw that place.
@@ -228,13 +260,13 @@ export class Effects {
   active(): readonly Item[] {
     return this.items.filter((it) => {
       const t = this.timeOf(it);
-      return t !== null && standing(it, t);
+      return t !== null && standing(it, t) && !(it.kind === "pop" && it.free === true && it.own?.page !== this.page());
     });
   }
 
   /** The time an item's own times are told by, now; null once its replay is over. */
   timeOf(it: Item): number | null {
-    return it.kind === "card" && it.free === true ? this.clock.now() : this.now();
+    return "free" in it && it.free === true ? this.clock.now() : this.now();
   }
 
   /** Whether the card is in flight now: the page hides the card itself, and its copy is drawn flying. */
@@ -249,12 +281,28 @@ export class Effects {
   flyOn(): void {
     const now = this.clock.now();
     const t = this.now();
-    if (t === null || this.level() === "off") return;
+    if (t === null) return;
+    this.standOn({ t, clock: now });
+    if (this.level() === "off") return;
     this.items = this.items.map((it) => {
       if (it.kind !== "card" || it.free === true || it.keys === null || it.lands !== null || it.goes > t) return it;
       const at = (x: number): number => now + x - t;
       return { ...it, free: true, keys: it.keys.map((k) => ({ t: at(k.t), r: k.r })), goes: at(it.goes), until: at(it.until), ...(it.fades === undefined ? {} : { fades: at(it.fades) }) };
     });
+  }
+
+  /** The page is about to change to one its hand has no part in: the cards drawn there drop out of the picture, in `ms` of the page's clock. */
+  handDrops(ms: number): void {
+    if (this.level() === "off") return;
+    const goes = this.clock.now();
+    for (const uid of this.drawn("hand")) {
+      const here = cardIn(uid, "hand");
+      const r = this.locate(here);
+      if (r === null) continue;
+      this.items.push({ kind: "card", id: this.id("card"), uid, keys: [{ t: goes, r }, { t: goes + ms, r: { ...r, y: r.y + r.h * 1.5 } }], clone: this.capture(here), size: r, goes, lands: null, wait: null, until: goes + ms, free: true, fades: goes });
+    }
+    this.loop();
+    this.bump();
   }
 
   /** Nothing is in the air any more: a page that is put still (`Store.settleNow`). */
@@ -264,9 +312,16 @@ export class Effects {
     this.bump();
   }
 
+  /** The game's own numbers go on by the page's clock, from where both stood at `read`: no replay's end cuts one short. */
+  private standOn(read: { readonly t: number; readonly clock: number } | null): void {
+    if (read === null) return;
+    const d = read.clock - read.t;
+    this.items = this.items.map((it) => (it.kind === "pop" && it.own !== undefined && it.free !== true ? { ...it, free: true, from: it.from + d, until: it.until + d } : it));
+  }
+
   /** Those of the items no replay's end takes away. */
   private freed(): Item[] {
-    return this.items.filter((it) => it.kind === "card" && it.free === true);
+    return this.items.filter((it) => "free" in it && it.free === true);
   }
 
   /**
@@ -315,6 +370,9 @@ export class Effects {
     this.clock.loop(() => {
       // A waiting card takes off before anything ends: a place drawn after its cue still sees it fly from the pile.
       this.resolve();
+      const t = this.now();
+      if (t === null) this.standOn(this.read);
+      this.read = t === null ? null : { t, clock: this.clock.now() };
       this.items = [...this.active()];
       this.bump();
       return (this.looping = this.items.length > 0);
@@ -323,6 +381,8 @@ export class Effects {
 
   private onCue(d: Delivered<GameEvent>): void {
     if (d.replay !== this.replayId) {
+      this.standOn(this.read);
+      this.read = null;
       this.replayId = d.replay;
       this.items = this.freed();
     }
@@ -336,6 +396,8 @@ export class Effects {
     const before = this.items.length;
     if (d.plays !== undefined) this.played(d.plays, d.at);
     for (const b of d.beats) this.lay(b, d.at, Math.max(1, d.dur));
+    const t = this.now();
+    if (t !== null) this.read = { t, clock: this.clock.now() };
     if (this.items.length !== before) {
       this.loop();
       this.bump();
@@ -390,10 +452,13 @@ export class Effects {
     const place = cardIn(b.uid, b.to);
     const own = this.locate(place);
     const zone = this.locate(zoneOf(b.to));
-    const to = own ?? (zone === null ? null : landIn(from, zone));
+    // A place of another shape (a line's chip) takes it in; one of its own has it whole.
+    const alike = own !== null && Math.abs((own.w * drawn.h) / Math.max(1, own.h * drawn.w) - 1) < 0.1;
+    const into = own ?? zone;
+    const to = alike ? own : into === null ? null : landIn(from, into);
     if (to === null) return true;
     const stands = at > t0 ? [{ t: t0, r: from }] : [];
-    this.items.push({ kind: "card", id: this.id("card"), uid: b.uid, keys: [...stands, { t: at, r: from }, { t: at + dur, r: to }], clone: this.capture(here), size: drawn, goes: at, lands: own === null ? null : place, wait: null, until: at + dur });
+    this.items.push({ kind: "card", id: this.id("card"), uid: b.uid, keys: [...stands, { t: at, r: from }, { t: at + dur, r: to }], clone: this.capture(here), size: drawn, goes: at, lands: alike ? place : null, wait: null, until: at + dur });
     return true;
   }
 
@@ -411,6 +476,19 @@ export class Effects {
     return out;
   }
 
+  /** A number of the game's own, where the game has it among those that stand still. */
+  private own(look: Pick<NumberLook, "stands" | "place">, said: NumberSaid, from: number, dur: number, still: boolean, pace: number): void {
+    const r = look.place(said, this.active().flatMap((it) => (it.kind === "pop" && it.own !== undefined ? [it.own.r] : [])));
+    if (r === null) return;
+    this.items.push({ kind: "pop", id: this.id("pop"), of: said.of, who: said.who, n: said.n, at: said.at, room: null, from, until: from + Math.max(dur, look.stands * pace), still, force: 0, own: { r, pace, page: this.page() } });
+  }
+
+  /** The middle of a figure, where a blow's number stands on it, else its plate's top; null for one not on the page. */
+  private bodyOf(who: FigureId): Point | null {
+    const r = this.locate(attrIs(ATTR.blowsOn, who)) ?? this.locate(attrIs(ATTR.numbersOf, who)) ?? this.locate(attrIs(ATTR.plateOf, who));
+    return r === null ? null : { x: r.x + r.w / 2, y: r.y };
+  }
+
   private lay(b: Beat, t0: number, dur: number): void {
     switch (b.beat) {
       case "card": {
@@ -423,7 +501,7 @@ export class Effects {
         // Drawn nowhere where it starts (a card drawn from a pile): from the pile's zone to its place, once that is drawn.
         const pile = this.locate(zoneOf(b.from));
         if (pile === null) return;
-        this.items.push({ kind: "card", id: this.id("card"), uid: b.uid, keys: null, clone: null, size: pile, goes: t0, lands: null, wait: { at: cardIn(b.uid, b.to), from: pile, t0, dur }, until: t0 + dur });
+        this.items.push({ kind: "card", id: this.id("card"), uid: b.uid, keys: null, clone: null, size: pile, goes: t0, lands: null, wait: { at: cardIn(b.uid, b.to), from: pile, t0, dur }, until: t0 + dur, ...(b.turns === true ? { turns: true } : {}) });
         return;
       }
       case "hit":
@@ -431,15 +509,30 @@ export class Effects {
       case "heal": {
         // A figure with no plate (a train's carriage) has its number over the card drawn for it, in the zone of
         // its own name. Regression (last-train, 2026-12-21): a blow on one said nothing.
-        const plate = this.locate(attrIs(ATTR.numbersOf, b.who)) ?? this.locate(attrIs(ATTR.plateOf, b.who)) ?? this.locate(attrIs(ATTR.cardZone, b.who));
+        const body = b.beat === "hit" ? this.locate(attrIs(ATTR.blowsOn, b.who)) : null;
+        const plate = body ?? this.locate(attrIs(ATTR.numbersOf, b.who)) ?? this.locate(attrIs(ATTR.plateOf, b.who)) ?? this.locate(attrIs(ATTR.cardZone, b.who));
         if (plate === null) return;
         const blocked = b.beat === "hit" && b.blocked && b.amount > 0;
         const n = b.beat === "hit" && b.blocked && !blocked ? 0 : b.amount;
         // At off the mark stands for its cue, as long as its number takes to read: the next on the same plate takes
         // its place, never over it (ask T7-off-pace).
         const still = this.level() === "off";
-        const from = t0 + (still || b.beat !== "hit" ? 0 : (b.after ?? 0) * (this.replay.progress()?.factor ?? 1));
-        this.items.push({ kind: "pop", id: this.id("pop"), of: blocked ? "blocked" : b.beat, n, at: { x: plate.x + plate.w / 2, y: plate.y }, from, until: from + (still ? dur : Math.max(dur, POP_MS)), still, force: b.beat === "hit" ? (b.force ?? 0) * Math.min(1, plate.h / 64) : 0 });
+        const pace = this.factor();
+        const from = t0 + (still || b.beat !== "hit" ? 0 : (b.after ?? 0) * pace);
+        const id = this.id("pop"), of = blocked ? "blocked" : b.beat, who = b.who;
+        if (this.numbers !== undefined) {
+          const at = { x: plate.x + plate.w / 2, y: plate.y }, held = b.beat === "hit" ? (b.held ?? (blocked ? n : 0)) : 0;
+          if (held > 0) this.own(this.numbers, { who, of: "blocked", n: held, at }, from, dur, still, pace);
+          if (!blocked) this.own(this.numbers, { who, of: b.beat, n, at }, from + (held > 0 && !still ? (this.numbers.then ?? 0) * pace : 0), dur, still, pace);
+          return;
+        }
+        if (body !== null) {
+          // The next blow's number takes the place of the last one's on the same body.
+          this.items = this.items.map((it) => (it.kind === "pop" && it.room !== null && it.who === who && it.until > from ? { ...it, until: from } : it));
+          this.items.push({ kind: "pop", id, of, who, n, at: { x: body.x + body.w / 2, y: body.y + body.h / 2 }, room: body.w, from, until: from + (still ? dur : (ON_BODY.stands + ON_BODY.goes) * pace), still, force: b.beat === "hit" ? (b.force ?? 0) : 0 });
+          return;
+        }
+        this.items.push({ kind: "pop", id, of, who, n, at: { x: plate.x + plate.w / 2, y: plate.y }, room: null, from, until: from + (still ? dur : Math.max(dur, POP_MS)), still, force: b.beat === "hit" ? (b.force ?? 0) * Math.min(1, plate.h / 64) : 0 });
         return;
       }
       case "status": {
@@ -449,7 +542,18 @@ export class Effects {
         const born = this.locate(attrIs(ATTR.numbersOf, b.who));
         const plate = born !== null && born.x + born.w > 0 ? born : this.locate(attrIs(ATTR.plateOf, b.who));
         if (plate === null) return;
-        this.items.push({ kind: "stamp", id: this.id("stamp"), glyph: b.glyph, at: plate, from: t0, until: t0 + Math.max(dur, STAMP_MS) });
+        const factor = this.factor(), by = b.by === undefined ? null : this.bodyOf(b.by);
+        if (b.pieces !== undefined) {
+          const to = this.bodyOf(b.who);
+          if (by === null || to === null) return;
+          for (let i = 0; i < b.pieces; i++) {
+            const from = t0 + CROSSES.apart * i * factor;
+            this.items.push({ kind: "piece", id: this.id("piece"), glyph: b.glyph, at: by, to, from, until: from + CROSSES.piece * factor });
+          }
+          return;
+        }
+        const lands = by === null ? 0 : CROSSES.stamp * factor;
+        this.items.push({ kind: "stamp", id: this.id("stamp"), glyph: b.glyph, at: plate, comes: by, lands, from: t0, until: t0 + lands + (by === null ? Math.max(dur, STAMP_MS) : STAMP_MS * factor) });
         return;
       }
       default:

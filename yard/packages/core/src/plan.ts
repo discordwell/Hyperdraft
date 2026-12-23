@@ -43,7 +43,7 @@ import { actionText, asClause, clauses } from "./text/render.ts";
 import type { PartView } from "./parts.ts";
 import { arrivalOf, landingAndStopped, partsOf, zeroed } from "./parts.ts";
 import { waitingSlots, waveMark } from "./stage.ts";
-import { toldWave, waveSlots, waveSlotsAt } from "./engine/waves.ts";
+import { onInAt, toldWave, waveSlots, waveSlotsAt } from "./engine/waves.ts";
 import { hereOf } from "./engine/down.ts";
 import { caseSteps, openBeatIndex, openSteps } from "./query.ts";
 import type { ArrivalView } from "./parts.ts";
@@ -311,7 +311,7 @@ export function tellView(es: EncSim, comes: readonly EnemyId[]): TellView | null
 
 /** Rule 176 (ruling 27): wave `i`'s own effect the first time it comes in, as the case's, or null (none, or it has come). */
 function onInOf(es: EncSim, i: number): { readonly effect: Effect; readonly ctx: EffectCtx } | null {
-  const effect = caseHere(es).waves[i]?.onIn;
+  const effect = onInAt(es, i);
   if (effect === undefined || effect.length === 0 || es.enc.waves[i]!.came > 0) return null;
   return { effect, ctx: { source: { src: "case" }, target: null, subject: null, paired: false } };
 }

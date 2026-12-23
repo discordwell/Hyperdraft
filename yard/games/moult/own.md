@@ -12,6 +12,18 @@ words, with `client/pictures/book/hero/idle.webp` beside them, and nothing else 
 **Its one tension, in a sentence a player would say:** my shell stays on from turn to turn and it is what keeps me alive, but the only
 way I hit harder is to throw all of it away. Do I climb out now, or after this blow?
 
+**What only this game does:** she climbs out of her shell in the middle of a fight, and the empty one stays standing where she left it and
+can be hit in her place. Her Shell is painted onto her body as far as the number goes: the meter is the person. The last boss wears
+other people's shells one after another, the King's, those of the bosses she has killed, and at the end her own first one. A great one's name is written by hand while he comes. Each ends in a picture
+of his own on the ground and loses his colour there. Near death the gold wears through to the red clay under it. A card is made better by
+scraping its words off with a knife and writing them anew. It counts in Shell and in limbs. Being built on 12-23: no box round anything,
+a card is an entry of the page, painted when she can pay for it and only drawn in ink when she cannot; a card is taken by the pen writing
+it into her own entry in the bestiary, which lies open beside the three; after a loss the page belongs to the beast that killed her, and
+the run stands along the foot of it, every beast and every empty shell; money is pearls.
+
+**What it leaves to others:** a board, a second hand, places to stand in a row, timing, dice and cards played on each other's symbols. A
+creature that looks after the pointer. A companion. Weather, sea, lamps, night. A joke in a card's name.
+
 It is meant to be a traditional one, so most rows are the known answer, kept because it is the known answer. The rows with a reason of
 their own say it.
 

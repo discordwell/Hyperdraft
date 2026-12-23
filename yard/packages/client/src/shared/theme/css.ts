@@ -2,6 +2,7 @@
 // rules every screen shares. Components use var(--...) only; the act's spot
 // switches on the root's data-act attribute.
 
+import { PAPERS } from "./papers.ts";
 import type { Skin, SpotAct } from "./skin.ts";
 import { KEYCAP_CSS } from "../app/input.ts";
 import { TOUCH_CSS } from "./touch.ts";
@@ -116,6 +117,7 @@ export function skinVars(skin: Skin): Readonly<Record<string, string>> {
     "--stage-shadow-alpha": String(skin.stage.shadowAlpha),
     "--stage-rim": skin.stage.rim,
     "--panel": skin.stage.panel,
+    ...Object.fromEntries(Object.entries(PAPERS).map(([k, v]) => [`--${k}`, v])),
     "--font-display": skin.font.display,
     "--font-body": skin.font.body,
     "--font-type": skin.font.type,

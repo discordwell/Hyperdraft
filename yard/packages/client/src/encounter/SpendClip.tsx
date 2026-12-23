@@ -540,7 +540,7 @@ function UndoButton(props: { readonly m: EncounterModel; readonly reduced: boole
       onClick={() => {
         if (snap.undoDepth > 0) store.undo();
       }}
-      style={at({ x: layout.endTurn.x - side - (layout.phone === true ? 12 : 8), y: layout.endTurn.y + (layout.endTurn.h - side) / 2, w: side, h: side }, { zIndex: 2, minHeight: 0, minWidth: 0, padding: 0, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 1, opacity: snap.undoDepth === 0 ? 0.55 : 1, ...({ "--cut": "#f3ecda" } as object) })}
+      style={at({ x: layout.endTurn.x - side - (layout.phone === true ? 12 : 8), y: layout.endTurn.y + (layout.endTurn.h - side) / 2, w: side, h: side }, { zIndex: 2, minHeight: 0, minWidth: 0, padding: 0, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 1, opacity: snap.undoDepth === 0 ? 0.55 : 1, ...({ "--cut": "var(--slip)" } as object) })}
     >
       <Sym name="undo" size={Math.max(12, side * 0.4)} />
       <span className="display" style={{ fontSize: "var(--fs-md)", lineHeight: 1 }}>

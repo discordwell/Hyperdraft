@@ -2,8 +2,9 @@
 // the world and its cast, start here. One step is the same change on any material.
 
 import type { CSSProperties } from "react";
-import type { Skin, SkinSet } from "../../../packages/shell/src/game.ts";
+import type { CardFace, Skin, SkinSet } from "../../../packages/shell/src/game.ts";
 import { loadFaces } from "../../../packages/shell/src/ui/fonts.ts";
+import { loosened } from "./line-room.ts";
 import type { Place, TIER_NAMES } from "../mechanics/types.ts";
 
 // LN9 (retained by LN48). The large fills come from stone, water and
@@ -52,6 +53,9 @@ export function ramp(ink: string): readonly string[] {
 
 export const tone = (ink: string, step: number): string => ramp(ink)[Math.max(0, Math.min(15, 10 + step))]!;
 
+/** The light each act has of its own, which what the pointer is on catches on its edge: the sun on the Fell, the lit salt of the Stair, the hall's lamps. */
+export const LIGHT: { readonly [P in Place]: string } = { fell: INK.flame, salt: INK.drip, hall: INK.amber };
+
 /** A hit, a figure gone to stone, or an actor standing beyond the lamp. */
 export type Lighting = number | "flash" | "stone" | `${"eyes" | "lamps"}-${number}`;
 /** What gives light of its own in the dark: gold and lit eyes on a figure, a lamp's glass in a room. */
@@ -85,10 +89,13 @@ export type PlaceInks = {
   readonly under: string;
 };
 
-export const GROUND: { readonly [P in Place]: PlaceInks } = {
+/** Each place's inks, and those of the bare rock under the meadow (skin/under.ts), where no grass is. */
+export const GROUND: { readonly [P in Place | "rock" | "earth"]: PlaceInks } = {
   fell: { sky: "#205278", skyLow: "#377592", far: "#347D86", top: "#52996F", course: "#A2AE9E", lip: "#386D65", strata: [["#506F68", 2], ["#345567", 1]], under: "#215648" },
   salt: { sky: "#203D79", skyLow: "#36679D", far: "#234872", top: "#558FBC", course: "#9FC9D0", lip: "#316D94", strata: [["#375783", 2], ["#324866", 1]], under: "#1E4768" },
   hall: { sky: "#3C3656", skyLow: "#64516D", far: "#584B74", top: "#8A76AC", course: "#B6A2AD", lip: "#715E88", strata: [["#5B4969", 2], ["#493C5F", 1]], under: "#503D68" },
+  rock: { sky: "#24424F", skyLow: "#24424F", far: "#345567", top: "#506F68", course: "#A2AE9E", lip: "#2F5560", strata: [["#506F68", 2], ["#345567", 1]], under: "#24424F" },
+  earth: { sky: "#24424F", skyLow: "#24424F", far: "#345567", top: "#6E6B5C", course: "#A2AE9E", lip: "#51545A", strata: [["#5A625E", 2], ["#345567", 1]], under: "#24424F" },
 };
 
 export const RUN = {
@@ -146,7 +153,7 @@ export const voxel: Skin = {
     // A plate is a flat slab one step off the page's ground, its frame its fill and its trough within the art check's
     // edge step of it, so it draws no box in the figures' band (T7 r7 fixer, 2026-12-10, looker-screen 1). Every health
     // bar uses the same spring green against the stone trough.
-    plate: { fill: INK.panel, text: INK.paper, frame: INK.panel, trough: INK.trough, back: INK.panel, health: { hero: INK.health, enemy: INK.health, boss: INK.health, villain: INK.health } },
+    plate: { fill: INK.panel, text: INK.paper, frame: INK.panel, trough: INK.trough, back: INK.panel, least: 15.5, health: { hero: INK.health, enemy: INK.health, boss: INK.health, villain: INK.health } },
     // Rarity reads by shape as well as ink (the shell's printed corner): uncommon azure, rare amethyst.
     card: { fill: INK.paper, text: INK.text, frame: INK.key, back: { fill: INK.unread, text: INK.bluesilver }, rarity: { starter: INK.key, common: INK.key, uncommon: INK.uncommon, rare: INK.rare, special: INK.stone } },
     // Darkness is a lower step of the actor's own skin. No enclosing line.
@@ -176,7 +183,7 @@ export const voxel: Skin = {
     // (`--game-fell-course`, `--game-salt-under`...): a page that draws a place takes its under-hand ink from here.
     ...Object.fromEntries(Object.entries(INK).map(([k, v]) => [`ink-${kebab(k)}`, v])),
     ...Object.fromEntries(Object.entries(METAL).map(([k, v]) => [`metal-${k}`, v])),
-    ...Object.fromEntries((Object.keys(GROUND) as Place[]).flatMap((p) => [
+    ...Object.fromEntries((Object.keys(GROUND) as (keyof typeof GROUND)[]).flatMap((p) => [
       [`${p}-course`, GROUND[p].course],
       [`${p}-lip`, GROUND[p].lip],
       [`${p}-under`, GROUND[p].under],
@@ -186,8 +193,51 @@ export const voxel: Skin = {
   // LN121 (the maintainer, 2026-12-12; ask T7-card-metal): a card's frame is its metal (packet section 8), so the shell
   // strokes every frame in `--card-frame` and marks rarity by its printed corner alone. A card's drawer sets that ink to
   // the card's metal with `cardFrame`; one that does not draws the skin's `card.frame`, the keyline.
-  card: { frame: "game" },
+  // 2026-12-23: the frame is cut with a notch for each tier the card fires at (`Notches`), and no sign on the face says it.
+  card: { frame: "game", reads: readsAt, pinned: (what, h) => <Notches n={tierPinned(what)} signs={what.split(" ")[1]} h={h} /> },
 };
+
+/** What a face `w` by `h` is read at on a desk (table.tsx `READ`), a group of its line too wide for it broken: its words are fitted before their signs are drawn larger (`SIGNS_CSS`). */
+export function readsAt(face: Pick<CardFace, "text" | "pinned">, w: number, h: number): { readonly name: number; readonly words: number; readonly text: string } | null {
+  if (w < 112 || h < 140) return null;
+  const signs = Number(face.pinned?.split(" ")[1] ?? 100);
+  const words = Math.ceil(1550 / signs);
+  return { name: 15.5, words, text: loosened(face.text, ((w - 2 * (w < 136 ? 5 : 7)) * 100) / (words * signs)) };
+}
+
+/** What a face has pinned on it (`CardFace.pinned`): the tier it fires at, for its notches, and how large its signs stand, in hundredths of its words' size (`SIGNS_CSS`). */
+export const pinnedOf = (tier: number, signs: number): string => `${tier} ${signs}`;
+export const tierPinned = (what: string | undefined): number => Number(what?.split(" ")[0] ?? NaN);
+
+/** How large a card's signs may stand, in hundredths of the size its words are fitted at, largest first (table.tsx `signSize`). */
+export const SIGNS = [150, 135, 120, 100] as const;
+/** 2026-12-23, off a film: a card's signs stand up to half as large again. In em, so the shell's fit measures them as drawn. */
+export const SIGNS_CSS = SIGNS.filter((n) => n > 100).map((n) => `.card:has([data-signs="${n}"]) .card-text > div { font-size: ${n / 100}em; }\n`).join("");
+
+/** The most notches drawn one by one; past them (a card honed all fight) a number stands in the metal. */
+const NOTCHES = 5;
+
+/**
+ * A card's tier on its frame (2026-12-23): a strap of the tier's metal over the frame's left edge, beside the picture, with
+ * a notch cut in it for each tier. It stands in the frame and the face's own margin, so it covers no word and no picture,
+ * and in the metal of the tier itself, so a card fired higher than its own metal shows both. Wood has none.
+ */
+function Notches(props: { readonly n: number; readonly signs: string | undefined; readonly h: number }) {
+  const { n, signs } = props;
+  if (!(n > 0)) return <span hidden data-signs={signs} />;
+  const u = Math.max(0.8, Math.min(1.6, props.h / 157));
+  const many = n > NOTCHES, w = many ? 17 : 10, tall = many ? 16 : n * 11 + 5;
+  return (
+    <svg data-notches={n} data-signs={signs} aria-hidden="true" width={w * u} height={tall * u} viewBox={`0 0 ${w} ${tall}`} style={{ position: "absolute", left: -4 * u, top: 46 * u, pointerEvents: "none", overflow: "visible" }}>
+      <path d={`M0 0H${w}V${tall}H0Z`} style={{ fill: cardFrame(n)["--card-frame" as keyof CSSProperties] as string, stroke: INK.text, strokeWidth: 1.5 }} />
+      {many ? (
+        <text x={w / 2} y={12.5} textAnchor="middle" className="display" style={{ fontSize: 13, fill: INK.text }}>{n}</text>
+      ) : (
+        Array.from({ length: n }, (_, i) => <path key={i} d={`M0 ${5 + i * 11}h6.5v6h-6.5Z`} style={{ fill: INK.text }} />)
+      )}
+    </svg>
+  );
+}
 
 /**
  * The style a card's wrapper sets so the card is drawn in its metal (LN121): `--card-frame` as the skin's ink for the

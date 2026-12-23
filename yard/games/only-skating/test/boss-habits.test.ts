@@ -1,4 +1,4 @@
-// What the bosses and hard fights of Acts 2 and 3 do to a line (mechanics/line/habits.ts `fat`, `seen`, `learns`, `long`), and
+// What the bosses and hard fights of Acts 2 and 3 do to a line (mechanics/line/habits.ts `fat`, `seen`, `long`), and
 // who steps in once a room is cleared or a foe calls (content/act2.ts `WAVES2`, act3.ts `WAVES3`, `LATER3`): the answers to one
 // huge landing on the first turn.
 
@@ -16,7 +16,7 @@ import type { DebtRun, FoeLine, LineView } from "../mechanics/types.ts";
 import { KINDS, LINE, emptyBar } from "../mechanics/types.ts";
 import { publicModel } from "../../../packages/sim/src/index.ts";
 import { playerOf } from "../players/rows.ts";
-import { act, edit, endTurn, fightOf, inHand, lineIn, play, read } from "./helpers/fight.ts";
+import { act, edit, endTurn, fightOf, firstLanding, inHand, lineIn, play, read } from "./helpers/fight.ts";
 import { plantHand } from "./helpers/fixture.ts";
 import { observe } from "../../../packages/core/src/index.ts";
 
@@ -53,7 +53,8 @@ const cleared = (s: GameState): GameState => endTurn(game, ofKinds(lined(s, 100_
 function last(key: string): GameState {
   let s = start(key);
   while (toCome(s) > 0) s = cleared(s);
-  return s;
+  // Suet stands behind his pots: all of them over.
+  return key !== "a2-boss" ? s : edit(game, s, (es) => void Object.assign(lineOf(es)!.spot.trick!, { n: 0, on: [4, 0] }));
 }
 
 describe("Suet's hot fat", () => {
@@ -71,27 +72,6 @@ describe("Suet's hot fat", () => {
   it("is stopped by Block, and a small landing spits nothing", () => {
     expect(hp(1, 500)).toBe(hp(3 * habitN("cook"), 500));
     expect(told(lined(last("a2-boss"), 1), "cook").says).not.toContain("Hot fat");
-  });
-});
-
-describe("Lord Alabaster has seen better", () => {
-  it("takes a part of a landing no bigger than the best on him, and the whole of a bigger one; the button and his plate say so", () => {
-    const first = lined(last("a3-boss"), 60, 500);
-    const full = boss(first, "lord").hp;
-    const deals = landsFor(first, "lord");
-    const after = land(first, "lord");
-    expect(full - boss(after, "lord").hp).toBe(deals);
-    expect(managementNow(read(game, after), lineIn(game, after)).seen).toEqual([{ uid: boss(after, "lord").uid as number, best: deals }]);
-
-    const again = lined(after, 60, 500);
-    expect(told(again, "lord").says).toContain("has seen better");
-    const twice = land(again, "lord");
-    expect(boss(again, "lord").hp - boss(twice, "lord").hp).toBe(Math.floor(landsFor(again, "lord") / habitN("lord")));
-    expect(boss(twice, "lord").hp).toBe(told(again, "lord").stands);
-
-    const more = lined(twice, 90, 500);
-    expect(told(more, "lord").says).not.toContain("has seen better");
-    expect(boss(more, "lord").hp - boss(land(more, "lord"), "lord").hp).toBe(landsFor(more, "lord"));
   });
 });
 
@@ -115,15 +95,14 @@ describe("who steps in once a room is cleared", () => {
   });
 });
 
-describe("Act 3's hard fights and its boss, against a line that multiplies", () => {
-  const sign = (s: GameState) => managementNow(read(game, s), lineIn(game, s)).sign;
+describe("Act 3's hard fights, against a line that multiplies", () => {
   const trick = (s: GameState, k: string): GameState => {
     const at = plantHand(game, s, [k]);
     return play(game, at, inHand(game, at, k)[0]!).state;
   };
 
   it("have more in them than one landing: the biggest there is ends none of them, and whoever comes last is met on the worst he does", () => {
-    for (const [key, rooms, worst] of [["a3-oath", 3, ["Great Swing"]], ["a3-private", 3, ["Two Stars", "Hang It Up", "Two Stars"]], ["a3-boss", 3, ["Off the Floor, Please"]]] as const) {
+    for (const [key, rooms, worst] of [["a3-oath", 4, ["Great Swing"]], ["a3-private", 3, ["Slapstick", "Hang It Up"]]] as const) {
       let [s, n] = [cleared(start(key)), 1];
       while (toCome(s) > 0) [s, n] = [cleared(s), n + 1];
       expect([key, n + 1]).toEqual([key, rooms]);
@@ -132,38 +111,9 @@ describe("Act 3's hard fights and its boss, against a line that multiplies", () 
     }
   });
 
-  it("the first Oathless calls the next with his pen, whether or not he is felled, so she can have two in one landing at the price of a ride", () => {
-    const rode = endTurn(game, lined(start("a3-oath"), 1, 500), "ride").state;
-    expect(foes(rode).map((e) => e.enemy)).toEqual([foe("oathless"), foe("oathless")]);
-    const both = cleared(rode);
-    expect([foes(both).length, toCome(both)]).toEqual([1, 0]);
-  });
-
-  it("an Oathless hits her for each trick of the kind she played most last turn, and for none on the first", () => {
-    const s = start("a3-oath", ["kickflip", "kickflip"]);
-    expect(sign(s)).toBeNull();
-    const next = endTurn(game, trick(s, "kickflip"), "ride").state;
-    const standing = foes(next).length;
-    expect(sign(next)).toEqual({ kind: "flip", hits: standing * habitN("oathless") });
-    const flat = edit(game, next, (es) => void (es.enc.player.block = 0));
-    expect(flat.run.hp - trick(flat, "kickflip").run.hp).toBe(standing * habitN("oathless"));
-    expect(flat.run.hp - trick(flat, "ollie_180").run.hp).toBe(0);
-  });
-
-  // Regression (2026-12-23, a run on Hard owing one debt): the card said 10 and the trick took 16, each of the two hits 3
-  // harder for the debt.
-  it("an Oathless's price on that kind of trick is what it takes from her, the debts she owes counted in", () => {
-    const owing = { debt: (r: DebtRun): DebtRun => ({ ...r, owed: [{ id: 1, god: "flip" as const, blessing: null, act: 3, from: "foe" as const }], nextId: 2 }) };
-    const next = endTurn(game, trick(fightOf(game, fight("a3-oath") as string, [...STARTER, "kickflip", "kickflip"], owing), "kickflip"), "ride").state;
-    const flat = edit(game, next, (es) => void (es.enc.player.block = 0));
-    const says = sign(flat)!.hits;
-    expect(says).toBeGreaterThan(foes(flat).filter((e) => e.enemy === foe("oathless")).length * habitN("oathless"));
-    expect(flat.run.hp - trick(flat, "kickflip").run.hp).toBe(says);
-  });
-
   it("a Critic hits her for each trick past his patience in a turn, and her plate counts down to it", () => {
     const h = (game.content.enemies[foe("critic")]!.mech![LINE] as unknown as FoeLine).habit!;
-    const at = (n: number): GameState => edit(game, start("a3-private", ["kickflip"]), (es) => {
+    const at = (n: number): GameState => edit(game, start("a3-review", ["kickflip"]), (es) => {
       lineOf(es)!.tricksThisTurn = n;
       es.enc.player.block = 0;
     });
@@ -175,7 +125,7 @@ describe("Act 3's hard fights and its boss, against a line that multiplies", () 
 });
 
 describe("a foe that gets back up", () => {
-  const TWICE = [["a1-under-last", "old_no"], ["a2-hunt", "huntsman"], ["a2-boss", "cook"], ["a3-oath", "oathless"], ["a3-boss", "lord"]] as const;
+  const TWICE = [["a1-under-last", "old_no"], ["a2-hunt", "huntsman"]] as const;
   const BIG = 90_000;
   const upWith = (s: GameState) => managementNow(read(game, s), lineIn(game, s)).getsUp;
   const landing = (s: GameState, k: FoeKey) => landingOf(read(game, s), lineIn(game, s), boss(s, k).uid as number);
@@ -207,24 +157,15 @@ describe("a foe that gets back up", () => {
   });
 
   it("makes the move he was about to make, as a foe who did not fall would, but a Huntsman's aim is broken by it", () => {
-    const s = lined(last("a3-boss"), BIG);
-    const small = lined(last("a3-boss"), 1);
-    expect(s.run.hp - land(s, "lord").run.hp).toBe(small.run.hp - land(small, "lord").run.hp);
-    expect(s.run.hp - land(s, "lord").run.hp).toBeGreaterThan(0);
+    const s = lined(last("a1-under-last"), BIG);
+    const small = lined(last("a1-under-last"), 1);
+    expect(s.run.hp - land(s, "old_no").run.hp).toBe(small.run.hp - land(small, "old_no").run.hp);
+    expect(s.run.hp - land(s, "old_no").run.hp).toBeGreaterThan(0);
 
     // His second turn is the knife, taken with aim.
     const hunt = land(lined(start("a2-hunt"), 1), "huntsman");
     const hit = (points: number): number => hunt.run.hp - land(lined(hunt, points), "huntsman").run.hp;
     expect([hit(1) > 0, hit(BIG)]).toEqual([true, 0]);
-  });
-
-  it("spits the hot fat of all the health a landing took as it felled him", () => {
-    const s = lined(last("a2-boss"), BIG, 5000);
-    const back = Math.floor(boss(s, "cook").hp / habitN("cook"));
-    expect(told(s, "cook").says).toContain(`Hot fat hits you for ${back}.`);
-    const bare = lined(last("a2-boss"), BIG);
-    const small = lined(last("a2-boss"), 1);
-    expect(land(small, "cook").run.hp - land(bare, "cook").run.hp).toBe(back);
   });
 
   it("counts among the foes a landing fells, for a card that pays for one", () => {
@@ -249,12 +190,12 @@ describe("a foe that gets back up", () => {
 
   it("is no worse to meet than to know of: clearing the room before him costs the test player nothing, and no more does it make what Dead Hang holds free", () => {
     const worth = (s: GameState): number => lineValue(read(game, s), lineIn(game, s));
-    const before = lined(start("a2-boss"), 0);
+    const before = lined(start("a3-boss"), 0);
     const after = lined(cleared(before), 0);
-    expect(boss(after, "cook").hp).toBeGreaterThan(0);
+    expect(foes(after).length).toBeGreaterThan(0);
     expect(worth(after)).toBeCloseTo(worth(before), 6);
     // A line that clears the room, with hits held: they land all the same, for there is somebody still to come.
-    const clears = lined(start("a2-boss"), BIG);
+    const clears = lined(start("a3-boss"), BIG);
     expect(worth(clears) - worth(edit(game, clears, (es) => void (lineOf(es)!.held = 40)))).toBe(40);
   });
 });
@@ -268,24 +209,45 @@ describe("foes who call each other", () => {
     for (const room of rooms) {
       let s = start(room);
       for (let turn = 0; turn < 40 && s.screen.screen === "encounter"; turn++) {
-        s = edit(game, lined(s, 1, 9999), (es) => void (es.enc.enemies[0]!.hp = 1));
+        s = lined(s, 1, 9999);
+        const on = firstLanding(game, s);
+        s = edit(game, s, (es) => void (es.enc.enemies.find((e) => on === "thing" || on === `land:${e.uid as number}`)!.hp = 1));
         // She rides on once first, so they are calling by the time one falls.
-        s = endTurn(game, s, turn === 0 ? "ride" : `land:${foes(s)[0]!.uid as number}`).state;
+        s = endTurn(game, s, turn === 0 ? "ride" : on).state;
       }
       expect([room, s.screen.screen]).toEqual([room, "reward"]);
     }
   });
 });
 
-// Found in whole runs, 2026-12-22: at 83 health, five energy and five cards the test player let the lord's first room kill
-// her, for all three rooms still to beat counted for more than a loss.
-describe("the test player in a fight of three rooms", () => {
+// Found in whole runs, 2026-12-22: at 83 health, five energy and five cards the test player let the lord's people kill
+// her, for all that was still to beat counted for more than a loss.
+describe("the test player in a fight with more in it than one landing", () => {
   it("plays for her life, however much is still to beat", () => {
     const HAND = ["brace", "brace", "brace"];
-    let s = plantHand(game, fightOf(game, fight("a3-boss") as string, [...STARTER, "brace"], { difficulty: "hard", hp: 20, act: 3 }), HAND);
+    const at = (hp: number) => plantHand(game, fightOf(game, fight("a3-boss") as string, [...STARTER, "brace"], { difficulty: "hard", hp, act: 3 }), HAND);
+    let s = at(80 - endTurn(game, at(80), "ride").state.run.hp);
     expect(endTurn(game, s, "ride").state.run.hp, "a turn of nothing is her last").toBe(0);
     const player = playerOf("careful");
     for (let i = 0; i < 9 && s.screen.screen === "encounter" && s.screen.enc.turn === 1; i++) s = act(game, s, player.decide(observe(game, s), publicModel(game, s)).key as string).state;
     expect(s.run.hp).toBeGreaterThan(0);
+  });
+
+  // 2026-12-23: a pot goes over at one landing of all its heat. With nobody but Suet left behind one, the test player read a line
+  // short of it as worth nothing: it kept its tricks in her hand and rode on, turn after turn, until they had closed in.
+  it("plays its tricks towards a pot that one turn's cards can't tip", () => {
+    const HAND = ["ollie", "ollie", "ollie"];
+    const alone = edit(game, fightOf(game, fight("a2-boss") as string, [...STARTER], { difficulty: "hard", hp: 80, act: 2 }), (es) => {
+      es.enc.enemies = es.enc.enemies.filter((e) => e.enemy === foe("cook"));
+      es.enc.player.block = 500;
+    });
+    let s = plantHand(game, alone, HAND);
+    const player = playerOf("careful");
+    for (let i = 0; i < 9; i++) {
+      const key = player.decide(observe(game, s), publicModel(game, s)).key as string;
+      if (key.startsWith("endTurn")) break;
+      s = act(game, s, key).state;
+    }
+    expect(lineIn(game, s).cards.length).toBeGreaterThan(1);
   });
 });

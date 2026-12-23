@@ -66,7 +66,7 @@ export const rib: Build = (kit) => {
     return { part, n };
   });
 
-  kit.moves(({ time, wind, strike, blow, hit, move, tell }) => {
+  kit.moves(({ time, wind, strike, flares, blow, hit, move, tell }) => {
     const is = (n: number, x: number): number => (move === n ? x : 0), fallen = tell("fallen"), own = tell("nth") * 1.9;
     // It breathes with the wall it stands in. It draws back and comes down on you; shudders its splinters off; or bows over what is behind it.
     const breath = sin(time * 0.9 + own), press = is(0, 1), shudder = is(1, strike) * sin(time * 47) * 0.05, close = is(2, wind * 0.6 + strike) + 0.28 * tell("guard");
@@ -74,7 +74,7 @@ export const rib: Build = (kit) => {
     lengths[1]!.rotation.z = 0.03 * breath - press * (0.22 * wind - 0.36 * strike) + 0.16 * close - 0.08 * hit - shudder * 1.4 + 0.9 * fallen;
     tip.rotation.z = 0.12 * (1 - tell("health")) + 0.04 * sin(time * 0.9 + own - 0.6) - press * (0.3 * wind - 0.42 * strike) + 0.34 * close + is(1, wind) * -0.3 + is(1, strike) * (0.16 + 0.05 * blow) - 0.1 * hit + shudder * 2 + 1.1 * fallen;
     lengths[0]!.rotation.x = 0.02 * sin(time * 0.7 + own);
-    kit.lamps[FLOAT] = 0.55 + 0.2 * sin(time * 1.3 + own) + 0.5 * strike - 0.5 * fallen;
+    kit.lamps[FLOAT] = 0.55 + 0.2 * sin(time * 1.3 + own) + 0.5 * flares - 0.5 * fallen;
     hung.rotation.set(0.12 * sin(time * 1.1 + own), 0, 0.14 * sin(time * 0.9 + own + 1) + press * (0.5 * wind - 0.8 * strike) + 0.4 * hit);
     for (const { rag, i } of rags) rag.rotation.set(0.1 * sin(time * 1.2 + i), 0, 0.09 * sin(time * 0.9 + own + i * 0.7) + press * (0.3 * wind - 0.5 * strike) + 0.2 * hit);
     for (const { part, n } of splits) part.visible = tell("health") < 0.72 - 0.24 * n;

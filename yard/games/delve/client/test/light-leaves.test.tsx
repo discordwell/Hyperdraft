@@ -72,7 +72,8 @@ const flat = (log: Log<DelveEvent>): DelveEvent[] => log.flatMap((x: LogEntry<De
  */
 function faceBeforeAndAfter(fight: number, kind: KindKey, name: string): { readonly saysCovers: boolean; readonly stands: boolean; readonly next: boolean } {
   const { s, uid, face } = withCard(fight, kind);
-  const laid = engine.step(s, KEY.lay(uid, face));
+  // Its last block on the face.
+  const laid = engine.step(s, KEY.lay(uid, face + 1 - KINDS[kind].width));
   if (!laid.ok) throw new Error(laid.reason);
   const page = render(laid.state);
   const at = page.indexOf(`data-marks-at="${face}"`);

@@ -161,12 +161,17 @@ export async function perform(page: Page, key: string, action: Action): Promise<
         } else await page.keyboard.press("Escape");
       }
       // A day off's place asks first (hub look, defect 2): its sign or the office's cot or lamp opens the question.
-      if (at !== null && !(await visible(page, `${sel(key)}:not([disabled])`))) await page.locator(at).first().click();
+      if (at !== null && !(await visible(page, `${sel(key)}:not([disabled])`))) {
+        await waitIdle(page);
+        await page.locator(at).first().click();
+      }
       await pressKey(page, key);
       return;
     }
     default:
-      // What somebody at the office door has: his tag opens it, and the press that buys it is on it.
+      // What somebody at the office door has: he is seen once the case file is shut, his tag opens it, and the press that
+      // buys it is on it.
+      if (key.startsWith("mech:case:door:") && !(await visible(page, pickSel(key)))) await page.keyboard.press("Escape");
       if (await visible(page, pickSel(key))) await page.locator(pickSel(key)).click();
       await pressKey(page, key);
   }

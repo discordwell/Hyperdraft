@@ -32,6 +32,7 @@ import { scp106 } from "./scp_106.ts";
 import { scp035 } from "./scp_035.ts";
 import { scp049 } from "./scp_049.ts";
 import { scp173 } from "./scp_173.ts";
+import { scp1048 } from "./scp_1048.ts";
 import { scp682 } from "./scp_682.ts";
 import { scp914 } from "./scp_914.ts";
 import { quiet } from "./quiet.ts";
@@ -95,6 +96,7 @@ export const FOES: Readonly<Record<string, Foe>> = {
   scp_035: scp035,
   scp_173: scp173,
   scp_096: scp096,
+  scp_1048: scp1048,
 };
 
 /** A kind's key, from its id: "specimen" for `beast_a2_specimen`. */
@@ -108,7 +110,7 @@ export function saysNow(s: CageState, th: Pick<ThingView, "uid" | "enemy" | "mov
   const foe = FOES[keyOf(th.enemy)];
   if (s.foes?.[th.uid]?.spent === true) return foe?.spent ?? null;
   const today = th.move == null ? null : (foe?.today?.(th.move) ?? null);
-  return foe === undefined ? null : [foe.says(hard), ...(today === null ? [] : [today])].join(" ");
+  return foe === undefined ? null : [(s.foes?.[th.uid]?.slips === true ? foe.slipsSays : undefined) ?? foe.says(hard), ...(today === null ? [] : [today])].join(" ");
 }
 
 /** Whether a kind that asks a question anywhere else asks none in this room (`CaseData.plain`). */
@@ -171,11 +173,12 @@ function ctxOf(p: PointCtx, { me, uid }: Asked): FoeCtx {
       return asking(s).filter((a) => a.me.ask === me.ask && a.uid < uid).length;
     },
     sign: (kind, on, n, to) => port.sign({ foe: uid, kind, on, ...(n === undefined ? {} : { n }), ...(to === undefined ? {} : { to }) }),
-    take: (cards) => {
+    take: (cards, as = "takes") => {
       if (cards.length === 0) return;
       for (const card of cards) port.take(card);
       me.holds = [...(me.holds ?? []), ...cards];
-      x.sign("takes", { thing: uid }, cards.length);
+      if (as === "takes") x.sign("takes", { thing: uid }, cards.length);
+      else for (const card of cards) x.sign("sinks", { card });
     },
     giveBack: (cards = me.holds ?? []) => {
       if (cards.length === 0) return;
@@ -210,7 +213,9 @@ export function foesEnter(p: PointCtx): void {
     const ask = keyOf(th.enemy);
     const foe = FOES[ask];
     if (foe === undefined || p.s.foes?.[th.uid] !== undefined || p.ctx.plain?.includes(th.enemy) === true) continue;
-    const me: FoeState = { ask };
+    const slips = p.ctx.slips?.includes(th.enemy) === true;
+    if (foe.onlySlips === true && !slips) continue;
+    const me: FoeState = { ask, ...(slips ? { slips: true as const } : {}) };
     (p.s.foes ??= {})[th.uid] = me;
     foe.enters?.(ctxOf(p, { foe, me, uid: th.uid }));
   }

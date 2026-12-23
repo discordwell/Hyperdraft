@@ -227,20 +227,20 @@ describe("Tailings Heap: after this Work, a wall of M for each ore dug this figh
   });
 });
 
-describe("Hard Hat: hits from foes in the dark deal 3 less and meet Guard, in every act", () => {
+describe("Hard Hat: hits from foes in the dark deal 3 less and meet Guard, in every act, and any other hit 1 less", () => {
   const relics = ["delve_hardhat"];
   it("in the meadow, Guard meets the hit of a foe in the dark", () => {
     const lost = (held: readonly string[]) => HP - fight(["brace"], { foes: [{}, { hit: 6 }], relics: held }).work("0@0").hp;
     expect([lost([]), lost(relics)]).toEqual([6, 0]);
   });
   // Regression (from play, 2026-12-22): the Foreman, Act 2's hard fight, offered it, and it worked on the meadow alone.
-  it("in each place a hit from the dark deals 3 less than with no hat, and a lit foe's deals as much", () => {
+  it("in each place a hit from the dark deals 3 less than with no hat, and a lit foe's 1 less", () => {
     for (const place of PLACES) {
       const lost = (held: readonly string[], row: string) => HP - fight(["pick", "lamp"], { place, foes: [{ hit: 10 }, { hit: 10 }], relics: held }).work(row).hp;
       // The meadow's front foe stands in the light of Wren's lamp.
       const dark = place === "fell" ? 1 : 2;
-      expect([place, lost([], "0@0") - lost(relics, "0@0")]).toEqual([place, dark * KEEP.hardhat.less]);
-      expect([place, lost([], "1@0") - lost(relics, "1@0")]).toEqual([place, 0]);
+      expect([place, lost([], "0@0") - lost(relics, "0@0")]).toEqual([place, dark * KEEP.hardhat.less + (2 - dark) * KEEP.hardhat.every]);
+      expect([place, lost([], "1@0") - lost(relics, "1@0")]).toEqual([place, 2 * KEEP.hardhat.every]);
     }
   });
   it("is the hit the foe's intent shows", () => {

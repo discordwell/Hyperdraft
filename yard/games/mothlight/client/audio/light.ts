@@ -101,7 +101,7 @@ export const LIGHT = {
   }),
 
   // A fight won on one: the figure whole, the lamp's door shut on a flame that stays.
-  "lantern.kept": fx("effects", 3600, -1, 1, (s) =>
+  "lantern.kept": fx("effects", 3600, 1, 1, (s) =>
     room(s, 2.4, 3000, -7, (d) => {
       flame(d, 0, 0.6, 98, 0.5);
       const figure = [["A4", 0.06, 0.45], ["D5", 0.2, 0.55], ["F#5", 0.36, 0.46], ["A5", 0.54, 0.4]] as const;
@@ -116,7 +116,7 @@ export const LIGHT = {
   ),
 
   // A lantern that was lit and goes out: the flame gutters, the figure falls back, and there is only water.
-  "lantern.out": fx("effects", 2700, -3, 1, (s) =>
+  "lantern.out": fx("effects", 2700, -2, 1, (s) =>
     room(s, 2, 1500, -8, (d) => {
       // The flutter slows as it dies.
       const n = d.noise(0, 1.1);

@@ -6,9 +6,10 @@
 import type { CallerGift, DoorDef } from "../content.ts";
 import type { Game, Sim } from "../rules.ts";
 import type { HubActs } from "../mechanic.ts";
+import { mechLikelier } from "../mechanic.ts";
 import type { RunState } from "../state.ts";
 import { rngKeys } from "../rng-keys.ts";
-import { drawFrom, rollBelow } from "../rng.ts";
+import { drawFrom, drawWeighted, rollBelow } from "../rng.ts";
 import { mulBps } from "../math.ts";
 import { deckCards, relicDef } from "../engine/lookup.ts";
 import { favorsOf, rackOf } from "../engine/favors.ts";
@@ -47,7 +48,7 @@ function cardFor(game: Game, run: RunState): Offer | null {
 }
 
 function relicFor(game: Game, run: RunState): Offer | null {
-  const relic = drawFrom(run.seed, rngKeys.door(run.act, run.day), ROLL.relic, relicPool(game, run, ["common", "uncommon", "rare"]), (r) => r);
+  const relic = drawWeighted(run.seed, rngKeys.door(run.act, run.day), ROLL.relic, relicPool(game, run, ["common", "uncommon", "rare"]), (r) => r, (r) => mechLikelier(game, run, r));
   if (relic === undefined) return null;
   const rarity = relicDef(game.content, relic).rarity as "common" | "uncommon" | "rare";
   return { gift: { relic, worth: RELIC[rarity] }, price: game.content.economy.relicPrice[rarity] };

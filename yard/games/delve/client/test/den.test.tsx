@@ -8,18 +8,22 @@ import { cloneState } from "../../../../packages/core/src/index.ts";
 import { encounterState } from "../../../../packages/sim/src/index.ts";
 import { game } from "../../content/index.ts";
 import { preview } from "../../mechanics/course/forecast.ts";
+import { fightId } from "../../content/fights.ts";
 import { kindId } from "../../mechanics/course/kinds.ts";
 import { NOISE_TUNING } from "../../mechanics/noise/tuning.ts";
 import type { NoiseFight } from "../../mechanics/noise/index.ts";
 import { NOISE, type NoiseCaseData } from "../../mechanics/types.ts";
 import { engine } from "../engine.tsx";
-import type { DelveState, Model } from "../shape.tsx";
+import client from "../index.tsx";
+import type { DelveState, Model, Shape } from "../shape.tsx";
 import { HERO, KEY, foeFigure } from "../shape.tsx";
-import { sleeperWords } from "../course.tsx";
+import { sleeperWords } from "../den.tsx";
 import { type DenLook, den, hasHead } from "../skin/den.ts";
 import { courseOf, layoutOfModel, sceneOf } from "../table.tsx";
 import { type Row, foeFight } from "../../test/helpers/foe-fight.ts";
+import { Store } from "../../../../packages/shell/src/app/store.ts";
 import { boxFor } from "../../../../packages/shell/src/layout/screens.ts";
+import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixture/replayer.ts";
 import { FIXTURES, pageHolding, pageOf, playOn } from "./hosted.ts";
 
 const PLACES = { 1: "fell", 2: "salt", 3: "hall" } as const;
@@ -97,6 +101,19 @@ describe("who has grown by the noise of the act's earlier fights", () => {
     expect(more).toBeGreaterThan(0);
     expect(sleeperWords(now(2)).line).toContain(`, with ${now(2).next!.hp} health and each hit 4 harder. The noise of your earlier fights in this act gives it ${more} more health and 4 more on each hit.`);
     expect(new Set([0, 1, 2, 3].map((grown) => cells(at("delve_wolf", { grown })))).size).toBe(4);
+  });
+});
+
+describe("one who sleeps there and one on his way", () => {
+  // Regression (2026-12-23, a first-time player on Wolves at the Door): "two marks for coming wolves both said 16; only hover tells them apart."
+  it("wear signs of their own from the first turn, and the one on his way says in how many turns he comes", () => {
+    const inner = encounterState(game, { caseId: fightId(1), difficulty: "regular", soured: false, deck: Array.from({ length: 8 }, () => ({ card: kindId("brace"), upgraded: false, tier: 0 })), relics: [], flags: [], hp: 70 }, 1);
+    const store = new Store<Shape>({ randomSeed: () => 1, strict: true, game: client, clock: new ManualClock(), storage: null, replayer: fakeReplayer });
+    store.setSettings({ speed: "instant" });
+    store.loadFixture({ inner, row: [] });
+    const page = pageOf(store), signs = (from: string) => /data-glyph="(\w+)"/.exec(page.slice(page.indexOf(from)))?.[1];
+    expect([signs('data-den="delve_wolf"'), signs("data-waiting=")]).toEqual(["asleep", "arrive"]);
+    expect(page).toMatch(/data-turns="1"[^>]*>1 turn</);
   });
 });
 

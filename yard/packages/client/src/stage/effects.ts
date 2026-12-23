@@ -105,6 +105,28 @@ function stampTexture(glyph: StatusId): Texture {
   return t;
 }
 
+let puff: Texture | null = null;
+
+/** A puff of smoke in the colour of paper: a few soft rounds, denser on one side, rasterized once. */
+function puffTexture(): Texture {
+  if (puff !== null) return puff;
+  const c = document.createElement("canvas");
+  c.width = c.height = 96;
+  const g = c.getContext("2d");
+  for (const [x, y, r, a] of [[48, 48, 38, 0.6], [34, 40, 26, 0.55], [60, 36, 24, 0.5], [56, 60, 26, 0.4]] as const) {
+    const soft = g?.createRadialGradient(x, y, r * 0.2, x, y, r);
+    if (g == null || soft === undefined) break;
+    soft.addColorStop(0, `color-mix(in srgb, ${skin.color.paper} ${a * 100}%, transparent)`);
+    soft.addColorStop(1, `color-mix(in srgb, ${skin.color.paper} 0%, transparent)`);
+    g.fillStyle = soft;
+    g.fillRect(0, 0, 96, 96);
+  }
+  return (puff = Texture.from(c));
+}
+
+/** How much a shot lights the whole picture at `t`: 0 is by the lamp alone. */
+export const litAt = (t: number, fx: readonly Fx[]): number => Math.max(0, ...fx.map((f) => (f.kind === "glare" && t >= f.t0 && t < f.t1 ? f.by : 0)));
+
 /** Persistent and passing marks over the figures, redrawn each frame from the director's data. */
 export class FxLayer {
   readonly root = new Container();
@@ -112,6 +134,8 @@ export class FxLayer {
   private readonly stamps = new Container();
   private readonly curtain = new Graphics();
   private readonly stampPool: Sprite[] = [];
+  private readonly puffs = new Container();
+  private readonly puffPool: Sprite[] = [];
   /**
    * A blow's mark struck with a contact painting stands where its weapon ended when the mark was first drawn (art top-up
    * 4), and stays there while the striker recoils.
@@ -119,7 +143,19 @@ export class FxLayer {
   private readonly struck = new WeakMap<Fx, { readonly x: number; readonly y: number }>();
 
   constructor() {
-    this.root.addChild(this.lines, this.stamps, this.curtain);
+    this.root.addChild(this.puffs, this.lines, this.stamps, this.curtain);
+  }
+
+  private puffAt(i: number): Sprite {
+    let s = this.puffPool[i];
+    if (s === undefined) {
+      s = new Sprite(puffTexture());
+      s.anchor.set(0.5);
+      this.puffPool.push(s);
+      this.puffs.addChild(s);
+    }
+    s.visible = true;
+    return s;
   }
 
   private stampAt(i: number, glyph: StatusId): Sprite {
@@ -140,12 +176,15 @@ export class FxLayer {
     const L = this.lines.clear();
     let si = 0;
     const k = stage.width / 1440;
-    // The lamp's dip lies over the picture and under the marks.
+    // The lamp's dip lies over the picture and under the marks: the deepest of them, never two on each other.
+    let dark = 0;
     for (const f of fx) {
       if (f.kind !== "veil" || t < f.t0 || t >= f.t1) continue;
       const back = Math.max(0, (t - f.t0 - f.holds) / Math.max(1, f.t1 - f.t0 - f.holds));
-      L.rect(-stage.width, -stage.height, stage.width * 3, stage.height * 3).fill({ color: INK, alpha: f.dark * (1 - ease.inOut(back)) });
+      dark = Math.max(dark, f.dark * (1 - ease.inOut(back)));
     }
+    if (dark > 0) L.rect(-stage.width, -stage.height, stage.width * 3, stage.height * 3).fill({ color: INK, alpha: dark });
+    let puffs = 0;
     for (const f of fx) {
       const sp = spots.get(f.who);
       if (sp === undefined || t < f.t0) continue;
@@ -247,17 +286,29 @@ export class FxLayer {
           break;
         }
         case "muzzle": {
-          const x = sp.front + sp.side * 6 * k;
-          const y = sp.feetY - sp.height * 0.62;
-          L.poly(star(x, y, 18 * k, 0.35, 6, 0)).fill({ color: PAPER }).stroke({ color: INK, width: Math.max(1.5, 2 * k) });
+          const { x, y } = this.mouth(f, sp);
+          L.poly(star(x, y, 45 * k, 0.35, 7, f.t0 * 0.01)).fill({ color: PAPER }).stroke({ color: INK, width: Math.max(2.5, 4 * k), join: "miter" });
+          break;
+        }
+        case "smoke": {
+          // Three puffs, one after another, that rise from where the gun spoke, spread and thin out.
+          const { x, y } = this.mouth(f, sp);
+          for (const [i, dx] of [0, 13, -9].entries()) {
+            const u = (t - f.t0 - i * 80) / (f.t1 - f.t0 - i * 80);
+            if (u <= 0 || u >= 1) continue;
+            const p = this.puffAt(puffs++);
+            p.position.set(x + (dx * u + sp.side * 10 * u) * k, y - (4 + 64 * ease.out(u)) * k);
+            p.width = p.height = (26 + 54 * ease.out(u)) * k;
+            p.rotation = i * 2 + u * 0.6;
+            p.alpha = 0.85 * (1 - u) * Math.min(1, u * 8);
+          }
           break;
         }
         case "tracer": {
           const to = spots.get(f.to);
           if (to === undefined) break;
-          L.moveTo(sp.front + sp.side * 18 * k, sp.feetY - sp.height * 0.62)
-            .lineTo(to.front, to.chestY)
-            .stroke({ color: INK, width: Math.max(1.5, 2 * k) });
+          const { x, y } = this.mouth(f, sp);
+          for (const [color, width] of [[INK, 9], [PAPER, 4]] as const) L.moveTo(x, y).lineTo(to.front, to.chestY).stroke({ color, width: width * k });
           break;
         }
         case "bottle": {
@@ -289,10 +340,12 @@ export class FxLayer {
         }
         case "iris":
         case "veil":
+        case "glare":
           break;
       }
     }
     for (let i = si; i < this.stampPool.length; i++) this.stampPool[i]!.visible = false;
+    for (let i = puffs; i < this.puffPool.length; i++) this.puffPool[i]!.visible = false;
     this.drawCurtain(t, fx, spots, stage);
   }
 
@@ -310,6 +363,13 @@ export class FxLayer {
     const top = victim.feetY - victim.height * 0.9;
     const low = victim.feetY - victim.height * 0.2;
     const at = { x: short ? victim.front : tip.x, y: Math.min(low, Math.max(top, tip.y)) };
+    this.struck.set(f, at);
+    return at;
+  }
+
+  /** The mouth of the gun as it spoke: what comes out of it stays there while the gun kicks back and sinks. */
+  private mouth(f: Fx, shooter: Spot): { readonly x: number; readonly y: number } {
+    const at = this.struck.get(f) ?? shooter.tip ?? { x: shooter.front, y: shooter.feetY - shooter.height * 0.62 };
     this.struck.set(f, at);
     return at;
   }

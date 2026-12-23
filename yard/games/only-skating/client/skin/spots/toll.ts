@@ -13,11 +13,12 @@ const INK = 0x9c2f2b;
 /** The stamp with its rubber at the group's zero: a turned handle on a block, and what it says cut backwards in the rubber. */
 function stamp(p: Group): void {
   box(p, INK, 0, 9, 0, 352, 18, 236); box(p, P.tomb, 0, 27, 0, 372, 18, 252);
-  box(p, 0x6e4a2c, 0, 78, 0, 384, 88, 262, 10); box(p, P.brass, 0, 78, 134, 250, 50, 5); for (const s of [-1, 1]) egg(p, P.nickel, s*114, 78, 138, 5);
-  words(p, P.deep, 'GRANTED', 0, 78, 139, 32);
-  loft(p, 0x7d5533, [[120, 116, 96], [140, 96, 80], [156, 52, 48], [208, 38, 36], [262, 50, 46], [318, 76, 70], [356, 78, 72], [386, 56, 52], [400, 18, 18]], 1, 0, 0, 10);
-  for (const [y, w] of [[134, 106], [212, 42], [306, 74]] as const) ring(p, P.brass, 0, y, 0, w, 6, true);
-  ring(p, P.iron, 0, 414, 0, 19, 6);
+  // What it says to one side of the block, and the other bare.
+  box(p, 0x6e4a2c, 0, 102, 0, 384, 136, 262, 10); box(p, P.brass, -92, 102, 134, 180, 50, 5); for (const s of [-1, 1]) egg(p, P.nickel, -92+s*82, 102, 138, 5);
+  words(p, P.deep, 'GRANTED', -92, 102, 139, 25);
+  loft(p, 0x7d5533, [[120, 116, 96], [140, 96, 80], [156, 52, 48], [208, 38, 36], [262, 50, 46], [318, 76, 70], [356, 78, 72], [386, 56, 52], [400, 18, 18]], 1, 0, 0, 10).position.y = 46;
+  for (const [y, w] of [[180, 106], [258, 42], [352, 74]] as const) ring(p, P.brass, 0, y, 0, w, 6, true);
+  ring(p, P.iron, 0, 460, 0, 19, 6);
 }
 
 /** A stack of forms, tied where somebody still had string. Nothing in it is square. */
@@ -76,12 +77,12 @@ const set: SpotSet = {
       for (const b of [160, 236]) rod(g, P.bronze, [-90, b, 0], [90, b, 0], 3);
       const no = leaned(g, 0, h+4, 17); box(no, P.vellum, 0, 0, 0, 50, 34, 4); words(no, P.deep, n, 0, 0, 3, 25, r, .2);
     };
-    wicket(.048, '2'); if (!more) wicket(.268, '3');
+    wicket(.048, '2'); if (!more) wicket(.25, '3');
     // A bell to ring for service, and somebody's pen on its chain.
     const bell = k.pin(.292, hero.y, 3.1) as Group; loft(bell, P.brass, [[2, 17, 17], [12, 15, 15], [20, 7, 7], [22, 0, 0]], 1, 0, 0, 10); egg(bell, P.nickel, 0, 24, 0, 4);
 
     // ---- the gibbet, and the stamp on it ----
-    const arm = k.pin(.452, .745, 1.5), H = 700;
+    const arm = k.pin(more ? .452 : .427, .745, 1.5), H = 700;
     if (!more) {
       box(arm, P.bark, 0, H/2, -10, 46, H, 46); box(arm, P.bark, -128, H-28, -10, 420, 44, 44, 0, .02); rod(arm, P.bark, [-8, H-250, 0], [-190, H-44, 0], 17);
       for (const [a, b, t] of [[0, 70, 0], [0, H-26, .02]] as const) { box(arm, P.iron, a, b, 16, 62, 34, 10, 0, t); for (const s of [-1, 1]) egg(arm, P.nickel, a+s*20, b, 23, 5); }
@@ -93,12 +94,12 @@ const set: SpotSet = {
       box(arm, P.bark, 26, 120, -120, 46, 260, 46, 0, -.1); plate(arm, P.bark, [[-14, 236], [0, 300], [16, 258], [28, 322], [44, 240]], -142, 44, 0);
       box(arm, P.bark, 96, 26, 60, 420, 42, 44, 0, -.12);
     }
-    const hung = k.pin(.393, .418, 1.5), it = k.part(hung) as Group;
-    if (!more) { stamp(it); rod(it, P.hide, [0, 430, 0], [0, 900, 0], 5); it.rotation.y = -.42; }
+    const under = more ? .393 : .367, hung = k.pin(under, more ? .418 : .45, 1.5), it = k.part(hung) as Group;
+    if (!more) { stamp(it); rod(it, P.hide, [0, 476, 0], [0, 900, 0], 5); it.rotation.y = -.42; }
     else { const down = new T.Group(); down.position.set(70, -196, 90); down.rotation.set(.3, -.5, -1.36); it.add(down); stamp(down as unknown as Group); }
 
     // ---- the paper under it, on a trestle, tipped so that everybody can see it is in order ----
-    const desk = k.pin(.393, .7, 1.7) as Group, mark = k.part(desk);
+    const desk = k.pin(under, .7, 1.7) as Group, mark = k.part(desk);
     if (!more) {
       for (const s of [-1, 1]) for (const q of [-1, 1]) rod(desk, P.bark, [s*150+q*44, -60, 10], [s*150, 40, -10], 9);
       const top_ = leaned(desk, 0, 62, 0, .82); box(top_, 0x5e3f27, 0, 0, -8, 430, 190, 12); box(top_, P.vellum, -8, 2, 0, 356, 164, 3);
@@ -117,6 +118,8 @@ const set: SpotSet = {
       }
       const g = towers[2]!.g as Group; rod(g, P.brass, [-20, 640, 0], [-34, 706, 0], 4); rod(g, P.brass, [-34, 706, 0], [6, 726, 20], 4); loft(g, 0x2f5a44, [[694, 34, 26], [716, 24, 18], [728, 5, 5]], 1, 0, 0, 10).position.set(10, 0, 20);
       egg(g, P.wick, 10, 697, 20, 20, 5, 15); halo(g, 170, [10, 664, 60], '1.,.66,.28', clock, .5);
+      // Page one of the longest, hung out on it: he starts there again.
+      box(g, P.vellum, 0, 398, 76, 158, 186, 3, 1, .02); for (const [w_, h] of [[92, 480], [124, 470]] as const) box(g, P.tomb, 0, h, 79, w_, 4, 1, 0, .02);
       // A ladder up to it, for whoever has to file the next one.
       const l = towers[1]!.g as Group; for (const s of [-1, 1]) rod(l, P.bark, [-86+s*19, 0, 84], [-24+s*19, 540, 62], 5); for (let i = 1; i<13; i++) rod(l, P.bark, [-105+i*4.8, i*41, 82-i*1.6], [-67+i*4.8, i*41, 82-i*1.6], 3.6);
     }
@@ -141,7 +144,7 @@ const set: SpotSet = {
     const fall: Move = (t) => {
       // Down on it at once, held while it means it, and up again half way: it has done this before.
       const d = t<.24 ? (t/.24)**2 : t<.5 ? 1 : 1-.72*Math.min(1, (t-.5)/.4);
-      it.position.y = -186*d; mark.visible = t>=.24;
+      it.position.y = -154*d; mark.visible = t>=.24;
     };
     return {
       play: more ? {

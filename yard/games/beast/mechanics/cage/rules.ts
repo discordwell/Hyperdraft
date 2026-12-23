@@ -589,8 +589,8 @@ export const slipping = (s: CageState, port: CagePort, ctx: RuleCtx, how: DoorHo
  * the cell, the chassis's one `cage`, and what a door pays. A cell takes every bar, only those it needs under
  * `cellBars: "needed"` or Scaffolding, all but half the surplus under The Old Padlock (`barsLeftBy`), and none for A
  * Hundred Days (LN249); a held door has used every bar. Scaffolding's copies put up their bars as such a door shuts (B5,
- * ops/build.ts `doorBars`). Ring Light and The Crowd Goes Wild pay on every door; a door of two heads or more readies The
- * Stick of Chalk's Fright for each head past the first (the fixer's F1) for his next card.
+ * ops/build.ts `doorBars`). Ring Light and The Crowd Goes Wild pay on every door; every door readies The
+ * Stick of Chalk's Fright for each head it shut in for his next card.
  *
  * 2026-12-22 (cage/foes): what slips the door gets out as it shuts, and the bars are spent as if it had been in. A door
  * everything slips shuts on nobody: it takes its bars, there is no cell and no mark, so no dare is judged. Null then.
@@ -646,9 +646,9 @@ function door(s: CageState, port: CagePort, all: readonly number[], how: DoorHow
   // (judge-bold B20): it pays by the head, so a Special Guest raises it, the Crowd's multiplier into the Show's count.
   addHype(s, port, ctx, s.powers.wild * heads, "wildHype");
   // The Stick of Chalk lands with his next card (T5 r6): a door in the middle of a turn readies it once its own card is
-  // done. Its Fright is for each head past the first (the fixer's F1: two heads give it once, six five times).
-  if (ctx.r.chalk && heads >= 2) {
-    const chalk = ctx.t.chalk * (heads - 1);
+  // done. Its Fright is for each head (2026-12-23: a door on one gave nothing, and most doors shut on one).
+  if (ctx.r.chalk) {
+    const chalk = ctx.t.chalk * heads;
     if (how.mid) s.chalk.pending += chalk;
     else s.chalk.ready += chalk;
   }
@@ -980,7 +980,7 @@ export function applyCardEv(s: CageState, port: CagePort, ev: CageCardEv, n: num
     case "loud": {
       // A3 r1: the families' `beforeLoud` (Creeped Out's tick with his first card), then the cage's own, then `played`.
       const card = port.card();
-      // The card's own count may make it louder than it is printed (Encore, Jumble Sale: `loudAs`).
+      // The card's own count may make it louder than it is printed (Encore, Down the Chute: `loudAs`).
       const own = Math.max(n, s.loudAs ?? 0);
       delete s.loudAs;
       if (acts("beforeLoud")) at.beforeLoud({ ...pointCtx(s, port, ctx), card });

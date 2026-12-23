@@ -65,14 +65,20 @@ export function counted(card: { readonly kind: CourseCardData["kind"]; readonly 
 }
 
 /**
- * Temper's tiers for k edges counted (promise 29): `temperPer` times rise(k) in each Work after the one it is set (1, 3,
- * 6 for 1 to 3 at `temperPer` 1; 2, 6, 12 at 2), or `temperPer` times k under `temperShape` "flat" (A4 r2, LN456: every
- * edge counting makes k larger); in the Work it is set (`set`), by `temperSet`:
- * k ("whole", as decided since A3 r1: no wait, bold B1, LN167 R1), k - 1 ("fewer"), or nothing ("waits").
+ * Temper's step for k edges counted (promise 29): `temperPer` times rise(k) (1, 3, 6 for 1 to 3 at `temperPer` 1; 2, 6, 12
+ * at 2), or `temperPer` times k under `temperShape` "flat" (A4 r2, LN456: every edge counting makes k larger).
  */
-export function temperTiers(t: CourseTuning, k: number, set: boolean): number {
-  const steps = !set || t.temperSet === "whole" ? k : t.temperSet === "fewer" ? k - 1 : 0;
-  return t.temperPer * (t.temperShape === "flat" ? Math.max(0, steps) : rise(steps));
+export const temperStep = (t: CourseTuning, k: number): number => t.temperPer * (t.temperShape === "flat" ? Math.max(0, k) : rise(k));
+
+/**
+ * The tiers Temper lifts an edge by with k edges counted, `stood` the Works it has stood before this one: `temperFirst`, and
+ * its step once more for each of those (`temperGrows`, 2026-12-23), or its step alone. In the Work it is set (`set`), by
+ * `temperSet`, it counts k ("whole", as decided since A3 r1: no wait, bold B1, LN167 R1), k - 1 ("fewer") or none ("waits").
+ */
+export function temperTiers(t: CourseTuning, k: number, set: boolean, stood: number): number {
+  const counts = !set || t.temperSet === "whole" ? k : t.temperSet === "fewer" ? k - 1 : 0;
+  if (!t.temperGrows) return temperStep(t, counts);
+  return counts <= 0 ? 0 : t.temperFirst + temperStep(t, counts) * stood;
 }
 
 /**
