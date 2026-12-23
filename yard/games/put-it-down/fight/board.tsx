@@ -174,7 +174,7 @@ const Figure = ({ w, ev, gone = false }: { readonly w: Body; readonly ev: Ev | n
 /** Bleached, with a pale line round him: he stands out before the painted wall and is not taken for one who is there. */
 const PALE = `grayscale(.7) brightness(1.5) contrast(.7) drop-shadow(0 0 1px ${INK.ivory}) drop-shadow(0 0 2px ${INK.ivory})`;
 /** Somebody where he will be, pale. */
-const Pale = ({ w, spot }: { readonly w: Body; readonly spot: Spot }) => <div aria-hidden="true" style={{ position: "absolute", left: 0, top: 0, width: BODY, height: BODY, transformOrigin: "50% 100%", transform: boxAt(stand(spot)), opacity: 0.62, filter: PALE, pointerEvents: "none", zIndex: 2 }}>{((p) => (p === null ? <Art artKey={`foe/${w.id}`} w={BODY} h={BODY} fit="contain" /> : <Cut p={p} />))(figureOf(w.id, spot.turn === 0 && w.place < 0 ? "stands" : "sits", "stands"))}</div>;
+const Pale = ({ w, spot }: { readonly w: Body; readonly spot: Spot }) => <div aria-hidden="true" data-pale="" style={{ position: "absolute", left: 0, top: 0, width: BODY, height: BODY, transformOrigin: "50% 100%", transform: boxAt(stand(spot)), opacity: 0.62, filter: PALE, pointerEvents: "none", zIndex: 2 }}>{((p) => (p === null ? <Art artKey={`foe/${w.id}`} w={BODY} h={BODY} fit="contain" /> : <Cut p={p} />))(figureOf(w.id, spot.turn === 0 && w.place < 0 ? "stands" : "sits", "stands"))}</div>;
 /** One who is gone after this moment, and is still seen to go. */
 const Goer = ({ w, ev }: { readonly w: Body; readonly ev: Ev | null }) => (
   <div aria-hidden="true" data-goer={w.uid} style={{ position: "absolute", inset: 0, pointerEvents: "none", zIndex: 2, visibility: "hidden" }}>
@@ -186,9 +186,24 @@ const SHADE = { position: "absolute", left: 0, top: 0, width: BODY, height: 12, 
 const CHIP = { background: INK.ivory, color: INK.lacquer, borderRadius: 12, padding: "1px 10px", fontSize: 24, lineHeight: 1.15, whiteSpace: "nowrap" } as const;
 /** What one says, out of his own mouth: that he wants it put down, and how much. */
 const SAYS = { position: "relative", display: "flex", flexDirection: "column", alignItems: "center", background: INK.ivory, color: INK.lacquer, borderRadius: 14, boxShadow: `0 2px 0 ${INK.shade}` } as const;
-const TAIL = { position: "absolute", left: "50%", bottom: -9, width: 0, height: 0, marginLeft: -3, borderLeft: "5px solid transparent", borderRight: "9px solid transparent", borderTop: `11px solid ${INK.ivory}` } as const;
+/** From his mouth up to what he says, `up` farther than usual. */
+const tail = (up: number) => ({ position: "absolute", left: "50%", top: "calc(100% - 2px)", width: 0, height: 0, marginLeft: -3, borderLeft: "5px solid transparent", borderRight: "9px solid transparent", borderTop: `${11 + up}px solid ${INK.ivory}` }) as const;
+/** How wide and how high what one says is, at most: two who stand nearer than that would talk over each other. In the first turn it is more than a number. */
+const SAID = { w: 146, h: 58, first: 80 } as const;
+/** How far each one's words go up, so that nobody's hide another's: from left to right, the next is held up over the one before. */
+function raised(l: Lay, f: Fight, ev: Ev | null): ReadonlyMap<string, number> {
+  const up = new Map<string, number>();
+  const high = f.turn === 1 ? SAID.first : SAID.h;
+  let last: { x: number; top: number } | null = null;
+  for (const one of f.who.filter((w) => !isThing(w)).map((w) => ((s) => ({ uid: w.uid, x: s.x, top: s.y - BODY - over(w, ev) }))(spotOf(l, f, w))).sort((a, b) => a.x - b.x)) {
+    const by: number = last !== null && one.x - last.x < SAID.w && Math.abs(one.top - last.top) < high ? one.top - last.top + high : 0;
+    up.set(one.uid, by);
+    last = { x: one.x, top: one.top - by };
+  }
+  return up;
+}
 
-function Person(props: { readonly w: Body; readonly spot: Spot; readonly then: Spot | null; readonly left: number; readonly will: string; readonly glide: string; /** What he says over his number, if anything. */ readonly aloud: string | null; /** What takes it off him. */ readonly how: string; readonly ev: Ev | null; /** How often he has slid this turn, where a key counts it. */ readonly slid: number }) {
+function Person(props: { readonly w: Body; readonly spot: Spot; readonly then: Spot | null; readonly left: number; readonly will: string; readonly glide: string; /** What he says over his number, if anything. */ readonly aloud: string | null; /** What takes it off him. */ readonly how: string; readonly ev: Ev | null; /** How often he has slid this turn, where a key counts it. */ readonly slid: number; /** How far up his words are held. */ readonly up: number }) {
   const { w, spot } = props;
   const k = kindOf(w);
   const tip = useTip({ title: k.name, line: `Wants it ${w.want}. Weighs ${w.weight}${k.grip < 9 ? ` and slides at a slope of ${k.grip}` : ""}. ${props.will}` }, { page: `e:${w.id}` });
@@ -200,7 +215,7 @@ function Person(props: { readonly w: Body; readonly spot: Spot; readonly then: S
       <div data-box={w.uid} style={{ position: "absolute", left: 0, top: 0, width: BODY, height: BODY, transformOrigin: "50% 100%", transform: boxAt(now), transition: glide }}><Figure w={w} ev={props.ev} /></div>
       <div {...tip} data-chip={w.uid} style={{ position: "absolute", left: 0, top: 0, width: BODY, height: BODY, transform: chipAt(now), transition: glide, pointerEvents: "auto", display: "flex", justifyContent: "center", alignItems: "flex-start" }}>
         {!isThing(w) && (
-          <span style={{ ...SAYS, marginTop: (props.aloud === null ? -8 : -30) - (props.left < w.want && props.how !== "" ? 18 : 0) - over(w, props.ev) }}>
+          <span data-tip-clear="" style={{ ...SAYS, marginTop: -props.up + (props.aloud === null ? -8 : -30) - (props.left < w.want && props.how !== "" ? 18 : 0) - over(w, props.ev) }}>
             {props.aloud !== null && <span data-says="" style={{ fontSize: 16, lineHeight: 1, padding: "7px 12px 0", whiteSpace: "nowrap" }}>{props.aloud}</span>}
             <span className="display" data-number={w.uid} style={{ ...CHIP, position: "relative" }}>
               {props.left < w.want ? <>{w.want}<span style={{ color: "var(--hot)" }}> {"→"} {props.left === 0 ? "home" : props.left}</span></> : w.want}
@@ -209,7 +224,7 @@ function Person(props: { readonly w: Body; readonly spot: Spot; readonly then: S
               <span aria-hidden="true" data-was={w.uid} style={{ ...CHIP, position: "absolute", left: "50%", top: 0, transform: "translateX(-50%)", opacity: 0 }} />
             </span>
             {props.left < w.want && props.how !== "" && <span data-how="" className="display" style={{ fontSize: 17, lineHeight: 1, padding: "0 10px 6px", whiteSpace: "nowrap", color: "var(--hot)" }}>{props.how}</span>}
-            <span aria-hidden="true" style={TAIL} />
+            <span aria-hidden="true" style={tail(props.up)} />
           </span>
         )}
       </div>
@@ -282,6 +297,7 @@ export function Board(props: { readonly shown: Shown; /** `tried`, while the pla
     if (ev === null) settle();
     else if (was !== null && k > 0) play({ root: root.current!, air: air.current!, l, was, drawn, shown: props.shown, pace: k, glides: props.glides });
   }, [props.shown]);
+  const ups = raised(l, now === f ? f : { ...f, h: now.h }, ev);
   const later = (w: Body): Spot | null => ((x) => (then === null || x === undefined ? null : spotOf(l, end, x)))(end.who.find((x) => x.uid === w.uid));
   const grabbed = useRef(0);
   /** As far as the hand has gone, so far goes the end, and no further than it can. */
@@ -321,7 +337,7 @@ export function Board(props: { readonly shown: Shown; /** `tried`, while the pla
       <Level l={l} f={now} asked={now.stay.near > 0 || now.stay.tune > 0 || now.just.quiet > 0 || now.who.some((w) => w.plays > 0) || inHand(f, "play", "quiet", "tune", "near")} />
       {ENDS.map((e) => <Ladder key={e} l={l} e={e} f={now === f ? f : { ...f, h: now.h, arms: now.arms }} end={end} prefix={props.prefix} look={props.look} counts={(h, gone) => (then !== null && gone && (now.stay.worn > 0 || inHand(f, "worn"))) || (then !== null && inHand(f, "play") && isLevel(now) && h > Math.max(...now.h))} />)}
       {ENDS.map((e) => <Scale key={e} l={l} e={e} weigh={then?.weigh ?? (ev?.t === "weigh" ? ev : null)} f={now} down={then !== null && end.h[e] <= end.floor[e]} />)}
-      {f.who.map((w) => <Person key={w.uid} w={w} spot={spotOf(l, now === f ? f : { ...f, h: now.h }, w)} then={then === null || then.still ? later(w) : (() => { const x = now.who.find((y) => y.uid === w.uid); return x === undefined ? null : spotOf(l, now, x); })()} left={then?.left[w.uid] ?? w.want} aloud={then !== null && steep(now, w.uid) ? "Too steep!" : f.turn === 1 ? "Put it down!" : null} how={then?.how[w.uid] ?? ""} ev={ev} will={isThing(w) ? "" : (now.who.find((x) => x.uid === w.uid) ?? w).plan === null ? "Does nothing this turn." : (WILL[w.plan?.do ?? ""] ?? "")} glide={glide} slid={then !== null && (now.just.again > 0 || inHand(f, "again")) ? (now.who.find((x) => x.uid === w.uid)?.slid ?? 0) : 0} />)}
+      {f.who.map((w) => <Person key={w.uid} w={w} up={ups.get(w.uid) ?? 0} spot={spotOf(l, now === f ? f : { ...f, h: now.h }, w)} then={then === null || then.still ? later(w) : (() => { const x = now.who.find((y) => y.uid === w.uid); return x === undefined ? null : spotOf(l, now, x); })()} left={then?.left[w.uid] ?? w.want} aloud={then !== null && steep(now, w.uid) ? "Too steep!" : f.turn === 1 ? "Put it down!" : null} how={then?.how[w.uid] ?? ""} ev={ev} will={isThing(w) ? "" : (now.who.find((x) => x.uid === w.uid) ?? w).plan === null ? "Does nothing this turn." : (WILL[w.plan?.do ?? ""] ?? "")} glide={glide} slid={then !== null && (now.just.again > 0 || inHand(f, "again")) ? (now.who.find((x) => x.uid === w.uid)?.slid ?? 0) : 0} />)}
       {goers.map((w) => <Goer key={w.uid} w={w} ev={ev} />)}
       {then !== null && (then.still ? end : now).who.filter((x) => f.who.every((w) => w.uid !== x.uid)).map((x) => <Pale key={x.uid} w={x} spot={spotOf(l, then.still ? end : now, x)} />)}
       {ev?.t === "go" && ev.last === true && <div className="display" data-won="" style={{ position: "absolute", left: "50%", top: l.floor - TOP * l.u - 40, transform: "translateX(-50%)", padding: "10px 34px", borderRadius: 14, background: INK.lacquer, color: INK.lamp, border: `3px solid ${INK.lamp}`, fontSize: 44, lineHeight: 1.2, whiteSpace: "nowrap", zIndex: 6 }}>ALL GONE HOME</div>}

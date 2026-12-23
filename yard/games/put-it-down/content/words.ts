@@ -87,6 +87,6 @@ export const MARKS: readonly MarkRule[] = [
   says(/goes (\d+) places/, "push"), says(/until something stops/, "push", "far"), says(/One lets go/, "startle", "one slides"), says(/Everybody on it lets go/, "shake", "all slide"), says(/Nothing falls off (?:his|her)/, "shut", "no fall"),
   says(/Put (?:a|(\d+)) crates? on/, "crate"), says(/floor gets on/, "mount", "all get on"), says(/does nothing this turn/, "still", "they wait"), says(/nobody (?:on it )?does anything/, "quiet", "if level"), says(/to the middle/, "middle", "one goes"),
   says(/it (\d+) less for each rung/, "note", "# a rung"), says(/it (\d+) less, and/, "notes", "# and up"), says(/it (\d+) less for each weight/, "hitBy", "# a weight"), says(/it (\d+) less\.$/, "note"),
-  says(/slide counts (\d+) places? more(?! for)/, "far", "+#"), says(/slide counts (\d+) place more for every/, "worn", "+# a slide"), says(/counts (\d+) places more, a third/, "again", "+#"), says(/fall takes (\d+) more/, "high", "+# a rung"),
+  says(/for every 2 rungs broken every slide counts (\d+) places? more/, "worn", "+# a slide"), says(/slide counts (\d+) places? more(?! for)/, "far", "+#"), says(/counts (\d+) places more, a third/, "again", "+#"), says(/fall takes (\d+) more/, "high", "+# a rung"),
   says(/gets on again/, "round", "crates"), says(/slope of (\d+) or less/, "near", "# is level"), says(/can't be played/, "still", "no use"), says(/[Dd]raw (\d+)/, "draw"),
 ];

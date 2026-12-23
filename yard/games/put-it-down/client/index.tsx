@@ -8,11 +8,12 @@ import { WAY_BACK } from "../../../packages/shell/src/page.ts";
 import { TAKE_OUT } from "../../../packages/shell/src/ui/TakeOut.tsx";
 import { GROUP_NAMES, KINDS, WAY, words } from "../content/words.ts";
 import { playOf } from "../fight/board.tsx";
+import type { Fight } from "../fight/beam.ts";
 import { CARDS } from "../fight/cards.ts";
 import { terms } from "../wiki/terms.ts";
 import { art, stage } from "./art.tsx";
 import type { Model, PageEvent, Shape } from "./engine.ts";
-import { FIGHT, engine } from "./engine.ts";
+import { FIGHT, engine, losesRun } from "./engine.ts";
 import { FightPage } from "./fight.tsx";
 import { glyphs } from "./glyphs.tsx";
 import { lesson } from "./lesson.ts";
@@ -78,7 +79,8 @@ export default defineGame<Shape>({
   },
   // The fight's moments stand as long as they say, and each asks for its sounds; everything else is there at once.
   cues: { panels: () => [], beats: (cue, at) => (cue.t === "event" ? [...cueOf(cue.event, at.before ?? null, at.level), ...sinks(cue.event, at.level)] : []) },
-  gestures: (l) => gesture(l.key),
+  // The one press that loses the run is asked once more, so a hand presses twice (fight.tsx `useLastPress`).
+  gestures: (l, { page }) => ((g): Gesture => (l.key === `${FIGHT}end` && g.kind === "click" && "at" in page && page.at === "fight" && losesRun(page.fight as Fight) ? { ...g, via: [g.at] } : g))(gesture(l.key)),
   frames: { scripted: () => [], vocabulary: [], place: () => undefined },
   facts: { budgets: {}, truth: (o) => ({ health: o.health, gold: o.gold, deck: o.deck.length }), reach: [], pending: ({ page }) => ("ask" in page ? page.ask : null) },
   views: {

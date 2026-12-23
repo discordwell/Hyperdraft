@@ -47,14 +47,14 @@ const steps = (): readonly Told[] => [
   },
   {
     over: "Far and steep",
-    state: landing([5, 5], [{ id: "sitter", place: 2, want: FAR * STEEP }]),
-    points: "[data-end]", pull: "down", hides: "[data-scale]",
+    state: landing([5, 5], [{ id: "sitter", place: 2, want: FAR * STEEP }, { id: "aunt", side: 1, want: FAR * STEEP }]),
+    points: "[data-end]", pull: "down", hides: "[data-scale], [data-pale]",
     moves: /^lift:[01]=[1-4]$/,
     given: (now) => gone(now) || people(now)[0]!.want < FAR * STEEP,
-    asks: `Each place he slides takes off as much as the piano slopes. The red number shows what will be left. Which end do you let down, and how far?`,
+    asks: `Each place he slides takes off as much as the piano slopes, and whoever he lands on feels it too. The red numbers show what will be left. Which end do you let down, and how far?`,
     then: [],
     good: gone,
-    answer: `${FAR} places at a slope of ${STEEP} take ${FAR * STEEP} off. Letting an end down costs nothing.`,
+    answer: `${FAR} places at a slope of ${STEEP} take ${FAR * STEEP} off, and as much off her, since he landed on her. Letting an end down costs nothing.`,
     wrong: (now, was) => `${less(now, was) / slopes(now)} places at a slope of ${slopes(now)} took only ${less(now, was)} off. ${now.h[0] < now.h[1] ? "The other way is longer." : "Steeper takes more."}`,
   },
   {
@@ -66,7 +66,7 @@ const steps = (): readonly Told[] => [
     asks: "Down is free. Up costs him 1 of his red dots for each rung. Drag the red end up, until the man slides the other way.",
     then: [],
     good: () => true,
-    answer: "The dots are strength: his are red, hers are blue. Lifting and cards use them up. They are back every turn.",
+    answer: "The dots are strength: his are red, hers are blue. Lifting and keys use them up. They are back every turn.",
   },
   {
     over: "Holding",
@@ -88,7 +88,7 @@ const steps = (): readonly Told[] => [
     asks: "",
     then: ["Two squares are red. Press END TURN, and watch his end."],
     good: () => true,
-    answer: "It sank by 2, and the 2 top rungs broke. They stay broken for the whole run. The rungs are your hearts.",
+    answer: "It sank by 2, and the 2 top rungs broke. They stay broken on the floors that follow. The rungs are your hearts.",
   },
   {
     over: "Put down",

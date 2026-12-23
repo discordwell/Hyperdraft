@@ -112,7 +112,8 @@ export function FightPage(props: Props) {
   const f = shown.fight;
   const then = now && over(f) === null ? tried(f, (held ?? look)?.slice(FIGHT.length) ?? null) : null;
   const top = h - HAND.h - 36;
-  const board: Rect = { x: 16, y: BAR_H + 12, w: w - 32, h: top - BAR_H - 24 };
+  // In the lesson its words stand at the top of the page, where somebody's head and number are: all of it stands lower, and the hand is nearly empty.
+  const board: Rect = { x: 16, y: BAR_H + 12 + (f.lesson ? 96 : 0), w: w - 32, h: top - BAR_H - 24 };
   const plays = now ? [...m.legal].flatMap((k) => ((play) => (play === null ? [] : [{ ...play, key: key(k) }]))(playOf(k.slice(FIGHT.length)))) : [];
   const cards = [...f.hand].sort((a, b) => pitch(cardOf(f, a).id) - pitch(cardOf(f, b).id)).map((uid): HandCard => {
     const { id, level } = cardOf(f, uid);

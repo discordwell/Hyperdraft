@@ -100,7 +100,7 @@ export function Front(props: {
   return (
     <>
       <style>{CSS}</style>
-      <div aria-hidden="true" style={{ position: "absolute", left: 0, top: 0 }}><Art artKey={props.picture} w={w} h={h - deep - board + 8} /></div>
+      <div aria-hidden="true" style={{ position: "absolute", left: 0, top: 0, width: w, height: h - deep - board + 8 }}><Art artKey={props.picture} w={w} h={h - deep - board + 8} /></div>
       {props.children !== undefined && <div style={{ position: "absolute", left: 0, right: 0, top: 0, bottom: deep + board, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 14 }}>{props.children}</div>}
       <div style={{ position: "absolute", left: 0, right: 0, bottom: deep, height: board, boxSizing: "border-box", paddingBottom: rises, background: `linear-gradient(180deg, #34323c 0, ${INK.lacquer} 9%, #221f29 60%, ${INK.lacquer} 100%)`, borderTop: `3px solid #4a4852`, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: phone ? 4 : 10, textAlign: "center" }}>
         <h1 className="display" style={{ margin: 0, fontFamily: MAKER, fontWeight: 900, fontSize: name, lineHeight: 1, letterSpacing: "0.03em", textTransform: "none", color: INK.lamp }}>{props.title}</h1>
