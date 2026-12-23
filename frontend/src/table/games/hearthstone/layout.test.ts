@@ -9,7 +9,7 @@ it('a card that points at a stone of your own does not lie over the stones, on a
   all.textContent = css.slice(css.indexOf('/* ---- phone */')).match(/@media \(max-width: 700px\) \{([\s\S]*?)\n\}/)![1];
   document.head.append(all);
   document.body.innerHTML = '<div class="t-table" data-game="hearthstone"><div class="t-hand-card" data-raised data-held="drag"></div></div>';
-  const card = document.querySelector('.t-hand-card')!, last = [...all.sheet!.cssRules].filter((r): r is CSSStyleRule => r instanceof CSSStyleRule && card.matches(r.selectorText)).at(-1)!;
+  const card = document.querySelector('.t-hand-card')!, last = [...all.sheet!.cssRules].filter((r): r is CSSStyleRule => r instanceof CSSStyleRule && card.matches(r.selectorText)).pop()!;
   const [, down, scale] = last.style.transform.match(/, (-?\d+)%\) scale\(([\d.]+)\)/)!.map(Number);
   for (const h of [620, 720, 804, 880]) {
     const { hand, card: [, high], trough } = layout(390, h), top = hand.y + hand.h + (down / 100 - scale) * high; // it grows from its foot
