@@ -1,7 +1,7 @@
 // node --test grid/shadow/test.mjs, from play/. What a player can see of the rules: that what is told is what comes, and what her ships do.
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { RULES, W, cell } from './core.mjs'
+import { RULES, W, breaks, cell } from './core.mjs'
 import { SIDE, swap } from './duel.mjs'
 import { shipIn } from './ships.mjs'
 import * as rules from './rules.mjs'
@@ -179,6 +179,7 @@ test('what fails leaves something behind: a torpedo breaks the block it runs int
   const s = begin(), [a, b] = cell(s, 0, 4); for (const d of [5, 6]) { const [x, y] = cell(s, 0, d); s.rubble.push(y * W + x) }
   s.torps = [{ id: s.next++, kind: 'torpedo', card: 'torpedo', mine: 1, x: a, y: b, face: (s.face + 1) % 4, n: 4, run: 3, turns: 0, hull: 1 }]; assert.deepEqual([lies(s), lies(quiet(s))], [2, 1], 'one block, and not both')
   const t = begin(), f = put(t, 'fighters', cell(t, 0, 6), { fuel: 1, keep: [0, 6] }), end = quiet(t); assert.ok(!end.ships.length && lies(end) === 1); assert.equal(rules.see(t).ships.find((p) => p.id === `s${f.id}`).ends, 'fuel')
+  const is = (s) => rules.see(s).wrecks.map((w) => [w.kind, w.mine, rules.see(s).rubble.some((c) => String(c) === String(w.at))]), moves = { ...end, drift: [1, 0] }, on = quiet(moves); assert.deepEqual(is(end), [['fighters', true, true]], 'one sees whose it was'); assert.deepEqual([is(on), rules.see(on).wrecks[0].at[0] - rules.see(end).wrecks[0].at[0]], [[['fighters', true, true]], 1], 'and it goes where its block goes'); breaks(on, () => true); assert.deepEqual(is(on), [])
   const u = begin(); put(u, 'boat', cell(u.him, 0, 2), { on: 'him', keep: [0, 2] }); assert.equal(rules.see(u).him.bays.filter((c) => c.shut === 'boarded').length, 1)
 })
 

@@ -31,7 +31,7 @@ export function acts(events, bodies) {
     else if (e.t === 'held') now = next?.t === 'hit' && events.slice(i + 1, i + 8).some((g) => g.t === 'gone' && g.id === e.id) ? push({ do: 'strike', id: e.id, at: next.cell ?? at.get(e.by), on: e.by }) : push({ do: 'held', id: e.id, by: e.by })
     else if (e.t === 'hit') { if (!now) now = push({ do: 'push' }); now.does.push({ ...e, i: now.n ?? now.lines?.length ?? 0, cell: e.cell ?? at.get(e.to) }) }
     else if (e.t === 'gone' && (e.id === 'him' || e.id === 'me') && e.why === 'destroyed') { push({ do: 'dies', id: e.id }); now = null }
-    else if (e.t === 'gone' && e.why === 'fuel') { push({ do: 'fuel', id: e.id }); now = null }
+    else if (e.t === 'gone' && e.why === 'fuel') { push({ do: 'fuel', id: e.id, at: e.at }); now = null }
     else if (e.t === 'gone') { if (now && e.why !== 'left') now.does.push({ ...e, i: now.n ?? now.lines?.length ?? 0 }); else push({ do: 'gone', id: e.id, why: e.why }) }
     else if (e.t === 'work' && e.to === null) now = null // what a ship sends out comes next, as something new
     else if (e.t === 'work') now = push({ do: 'work', id: e.id, to: e.to, n: null, by: e.n, how: e.how, at: at.get(e.to) })
