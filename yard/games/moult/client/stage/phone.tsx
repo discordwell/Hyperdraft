@@ -26,7 +26,7 @@ import { PHONE } from "../../../../packages/shell/src/theme/css.ts";
 import type { Layout, Placed } from "../table.tsx";
 import { INK } from "../skin.tsx";
 import { reachOf, tallOf } from "./outline.ts";
-import { risesOf } from "./reach.ts";
+import { fromAbove, risesOf } from "./reach.ts";
 import { AGAIN, AT_A_FOE } from "./Rack.tsx";
 import { CAST_AT } from "./told.ts";
 
@@ -110,7 +110,7 @@ export function phoneLayout(box: DesignBox, foes: readonly EnemyView[], began: r
   // Upright the page is narrow, and what is as wide as it is high is small there anyway: no foe stands higher than on its side.
   const most = Math.min(210, p.feet - PHONE.bar - INTENT_H - 4), she = Math.round(p.upright ? p.stands - p.hero.y - 8 : most * 0.88);
   const sized = row.map((e) => {
-    const height = Math.min(most / risesOf(e.enemy), she * tallOf(e.enemy)), [before, behind] = reachOf(e.enemy).map((n) => n * height) as [number, number];
+    const height = fromAbove(e.enemy) ? p.feet - PHONE.bar + 6 : Math.min(most / risesOf(e.enemy), she * tallOf(e.enemy)), [before, behind] = reachOf(e.enemy).map((n) => n * height) as [number, number];
     return { ...e, height, before, wide: before + behind };
   });
   // Each has its slot, no narrower than its plate reads at; what it reaches past that is behind its neighbour, never pressed as it.
@@ -120,7 +120,7 @@ export function phoneLayout(box: DesignBox, foes: readonly EnemyView[], began: r
   let x = p.foes.x + Math.max(0, -over) * (row.length === 1 ? 0.5 : 0.6);
   const placed = new Map<number, Placed>();
   sized.forEach((e, i) => {
-    const slot = slots[i]!, k = Math.min(1, slot / e.wide), before = e.before * k, behind = (e.wide - e.before) * k;
+    const slot = slots[i]!, k = fromAbove(e.enemy) ? 1 : Math.min(1, slot / e.wide), before = e.before * k, behind = (e.wide - e.before) * k;
     const feet = x + (slot - e.wide * k) / 2 + before, height = e.height * k, plate = Math.min(190, slot);
     const left = Math.max(x, Math.min(x + slot - plate, feet - plate / 2));
     placed.set(e.uid, {

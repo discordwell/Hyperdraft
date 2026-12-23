@@ -159,6 +159,19 @@ for (const [name, { short, pins, wide }] of Object.entries(MEND)) {
   const strokes = (short.strokes ?? []).flatMap(({ points, ink, wide: w }) => (w === undefined ? ["-fill", ink, "-stroke", "none", "-draw", `polygon ${line(points)}`] : ["-fill", "none", "-stroke", ink, "-strokewidth", String(w * by), "-draw", `stroke-linecap round polyline ${line(points)}`]));
   run([join(OUT, `${name}.webp`), "(", "+clone", "-alpha", "extract", "(", "-size", `${k.w}x${k.h}`, "xc:white", "-fill", "black", "-draw", `polygon ${line(short.ring)}`, "-blur", "0x0.7", ")", "-compose", "Multiply", "-composite", ")", "-compose", "CopyOpacity", "-composite", ...strokes, "-quality", "86", "-define", "webp:alpha-quality=85", join(OUT, `${without(name)}.webp`)]);
 }
+/**
+ * A shell with nobody in it (`empty`), beside its rest: whoever is painted in it goes under `patches` (a `ring`, and `from` how far off
+ * what belongs there is found in the same picture) and `fills` (a `ring` of one `ink`), px of the cut sheet of `wide` across.
+ */
+const emptied = (name) => name.replace(/[^/]+$/, "empty");
+for (const [name, { empty, wide }] of Object.entries(MEND)) {
+  const k = kept[name];
+  if (empty === undefined || k === undefined || !all.some((f) => f.name === name) || (only.length > 0 && !only.includes(name))) continue;
+  const by = k.w / (wide ?? k.w), line = (points) => points.map(([x, y]) => `${(x * by).toFixed(1)},${(y * by).toFixed(1)}`).join(" "), sign = (v) => `${v < 0 ? "-" : "+"}${Math.abs(Math.round(v * by))}`;
+  const within = (ring) => ["-alpha", "set", "(", "-size", `${k.w}x${k.h}`, "xc:black", "-fill", "white", "-draw", `polygon ${line(ring)}`, "-blur", "0x0.8", "-alpha", "off", ")", "-compose", "CopyOpacity", "-composite"];
+  const sheet = join(OUT, `${name}.webp`), laid = [...empty.patches.map(({ ring, from: [dx, dy] }) => ["(", sheet, "-roll", `${sign(-dx)}${sign(-dy)}`, ...within(ring), ")"]), ...empty.fills.map(({ ring, ink }) => ["(", "-size", `${k.w}x${k.h}`, `xc:${ink}`, ...within(ring), ")"])];
+  run([sheet, ...laid.flatMap((x) => [...x, "-compose", "Over", "-composite"]), "-quality", String(QUALITY), "-define", "webp:alpha-quality=85", join(OUT, `${emptied(name)}.webp`)]);
+}
 function inside(ring, a, b) {
   let c = false;
   for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) { const [xi, yi] = ring[i], [xj, yj] = ring[j]; if (yi > b !== yj > b && a < ((xj - xi) * (b - yi)) / (yj - yi) + xi) c = !c; }
@@ -301,7 +314,7 @@ const rows = Object.entries(kept).sort(([a], [b]) => (a < b ? -1 : 1)).flatMap((
   const tall = mend.tall ?? Math.round((k.cut[3] / sheet.cut[3]) * (mend.by ?? 1) * 1000) / 1000;
   const foot = mend.foot ?? k.foot;
   const round = (v) => Math.round(v * 1000) / 1000, pieces = (mend.pins?.pieces ?? []).map((p) => `{ url: ${at(`${name}.${p.name}`)}, pin: [${round(p.pin[0] / mend.pins.wide)}, ${round((p.pin[1] * k.w) / mend.pins.wide / k.h)}]${p.tip === undefined ? "" : `, tip: [${round(p.tip[0] / mend.pins.wide)}, ${round((p.tip[1] * k.w) / mend.pins.wide / k.h)}]`}, share: ${p.share ?? 1} }`);
-  return [[name, url], ...(mend.short === undefined ? [] : [[without(name), at(without(name))]])].map(([name_, url_]) => `  "${name_}": { url: ${url_}, w: ${k.w}, h: ${k.h}, foot: [${foot.join(", ")}], tall: ${tall}${existsSync(join(OUT, `${name}.order.webp`)) ? `, order: ${at(`${name}.order`)}` : ""}${existsSync(join(OUT, `${name}.pen.webp`)) ? `, pen: ${at(`${name}.pen`)}` : ""}${pieces.length === 0 ? "" : `, arm: [${pieces.join(", ")}]`} },`);
+  return [[name, url], ...(mend.short === undefined ? [] : [[without(name), at(without(name))]]), ...(mend.empty === undefined ? [] : [[emptied(name), at(emptied(name))]])].map(([name_, url_]) => `  "${name_}": { url: ${url_}, w: ${k.w}, h: ${k.h}, foot: [${foot.join(", ")}], tall: ${tall}${existsSync(join(OUT, `${name}.order.webp`)) ? `, order: ${at(`${name}.order`)}` : ""}${existsSync(join(OUT, `${name}.pen.webp`)) ? `, pen: ${at(`${name}.pen`)}` : ""}${pieces.length === 0 ? "" : `, arm: [${pieces.join(", ")}]`} },`);
 });
 if (BOOK) writeFileSync(TABLE, `// Made by tools/figures.mjs --book from the painter's pictures; mended by hand in tools/mend.json. Do not edit.
 

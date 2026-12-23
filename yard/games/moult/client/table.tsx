@@ -18,7 +18,7 @@ import { viewOf } from "../mechanics/moult.ts";
 import { artOf, glyphOf, spokenText, terms } from "./pack.tsx";
 import { tallOf } from "./stage/outline.ts";
 import { CAST_AT, grown } from "./stage/told.ts";
-import { reachOf, risesOf } from "./stage/reach.ts";
+import { fromAbove, loomsBy, reachOf, risesOf, signOf } from "./stage/reach.ts";
 import { phoneLayout } from "./stage/phone.tsx";
 import { waitingOn, waitingOnFoe } from "./stage/waits.ts";
 
@@ -120,7 +120,7 @@ export function layoutOf(box: DesignBox, enc: EncounterView, foes: readonly Enem
   const bandTop = win.y + win.h - BAND_H;
   const ground = bandTop - UNDER.ground;
   const she = Math.round(win.h * HERO_TALL);
-  const place = (id: FigureId, x: number, height: number, plateW: number, deep = 0, wide: readonly [number, number] = [plateW / 2, plateW / 2], slot: readonly [from: number, to: number] = [0, W], rises = 1): Placed => ({
+  const place = (id: FigureId, x: number, height: number, plateW: number, deep = 0, wide: readonly [number, number] = [plateW / 2, plateW / 2], slot: readonly [from: number, to: number] = [0, W], rises = 1, sign = 0): Placed => ({
     before: wide[0],
     behind: wide[1],
     id,
@@ -128,7 +128,7 @@ export function layoutOf(box: DesignBox, enc: EncounterView, foes: readonly Enem
     height: Math.round(height),
     // Under the feet, and never out of its own slot: one that reaches far to the front has its feet at the slot's far end.
     plate: { x: Math.round(Math.max(slot[0], Math.min(slot[1] - plateW, x - plateW / 2))), y: ground + UNDER.plate, w: Math.round(plateW), h: 50 },
-    intent: { x: Math.round(x), y: Math.max(win.y + UNDER.intent, ground + deep - height * rises - 12) },
+    intent: { x: Math.round(x - sign * height), y: Math.max(win.y + UNDER.intent, ground + deep - height * rises - 12) },
   });
   // What is in the shell she shed stands over its empty collar, where one sees whose number it is.
   const collar = ground - she * 0.921 * grown((viewOf(enc)?.moults ?? 1) - 1), above = (x: number): Rect => ({ x: Math.round(win.x + w * 0.255 + x * she - 58), y: Math.max(win.y + 34, Math.round(collar - 46)), w: 116, h: 34 });
@@ -144,17 +144,18 @@ export function layoutOf(box: DesignBox, enc: EncounterView, foes: readonly Enem
   // Every second one stands a step back, and so a little higher on the page.
   const deep = (i: number): number => (row.length > 1 && i % 2 === 1 ? 14 : 0);
   const sized = row.map((e, i) => {
-    const height = Math.min((top - deep(i)) / risesOf(e.enemy), she * tallOf(e.enemy)), [before, behind] = reachOf(e.enemy).map((n) => n * height) as [number, number];
+    const height = fromAbove(e.enemy) ? (ground - win.y) * 1.02 : loomsBy(e.enemy) * Math.min((top - deep(i)) / risesOf(e.enemy), she * tallOf(e.enemy)), [before, behind] = reachOf(e.enemy).map((n) => n * height) as [number, number];
     return { ...e, height, before, wide: before + behind };
   });
   // All of each is in the page, side by side: where there are more of them a little before one another, and then smaller.
-  const between = GAP * (row.length - 1), widths = sized.reduce((n, e) => n + e.wide, 0), ends = row.length > 1 ? sized[0]!.wide + sized.at(-1)!.wide : 0;
-  const lap = row.length > 1 ? Math.max(LAPS[1], Math.min(LAPS[0], (room - between - ends * 0.1) / Math.max(1, widths))) : 1;
-  const k = Math.min(1, (room - between) / Math.max(1, widths * lap + (ends * (1 - lap)) / 2));
+  const between = GAP * (row.length - 1), across = sized.reduce((n, e) => n + e.wide, 0), ends = row.length > 1 ? sized[0]!.wide + sized.at(-1)!.wide : 0;
+  const lap = row.length > 1 ? Math.max(LAPS[1], Math.min(LAPS[0], (room - between - ends * 0.1) / Math.max(1, across))) : 1;
+  const k0 = Math.min(1, (room - between) / Math.max(1, across * lap + (ends * (1 - lap)) / 2));
   // A man among vermin gives up less of his height than they do of their length.
-  const men = sized.map((e) => e.wide < e.height * 1.3), theirs = sized.reduce((n, e, i) => n + (men[i] === true ? e.wide : 0), 0), kept = Math.max(k, Math.min(1, MAN_KEEPS));
+  const whole = sized.reduce((n, e) => n + (fromAbove(e.enemy) ? e.wide : 0), 0), widths = across - whole, k = widths > 0 ? Math.min(1, Math.max(0.3, (k0 * across - whole) / widths)) : 1;
+  const men = sized.map((e) => !fromAbove(e.enemy) && e.wide < e.height * 1.3), theirs = sized.reduce((n, e, i) => n + (men[i] === true ? e.wide : 0), 0), kept = Math.max(k, Math.min(1, MAN_KEEPS));
   const low = Math.max(k * 0.72, widths > theirs ? (k * widths - kept * theirs) / (widths - theirs) : k), high = theirs > 0 ? Math.min(1, (k * widths - low * (widths - theirs)) / theirs) : k;
-  const ks = men.map((man) => (widths > theirs && theirs > 0 ? (man ? high : low) : k));
+  const ks = men.map((man, i) => (fromAbove(sized[i]!.enemy) ? 1 : widths > theirs && theirs > 0 ? (man ? high : low) : k));
   // A thin one has a plate's width all the same, and four marks' where there is room.
   const least4 = sized.map((e, i) => Math.max(PLATE_LEAST, e.wide * lap * ks[i]!)), short = least4.reduce((n, s) => n + Math.max(0, PLATE_FOUR + GAP - s), 0);
   // The first and the last stand out of their slots at the row's ends.
@@ -165,7 +166,7 @@ export function layoutOf(box: DesignBox, enc: EncounterView, foes: readonly Enem
   const placed = new Map<number, Placed>();
   sized.forEach((e, i) => {
     const slot = slots[i]!, k = ks[i]!, feet = x + (slot - e.wide * k) / 2 + e.before * k;
-    placed.set(e.uid, place(enemyId(e.uid), feet, e.height * k, Math.min(PLATE_W, Math.max(PLATE_LEAST, slot - GAP)), -deep(i), [e.before * k, (e.wide - e.before) * k], [x, x + slot], risesOf(e.enemy)));
+    placed.set(e.uid, place(enemyId(e.uid), feet, e.height * k, Math.min(PLATE_W, Math.max(PLATE_LEAST, slot - GAP)), -deep(i), [e.before * k, (e.wide - e.before) * k], [x, x + slot], risesOf(e.enemy), signOf(e.enemy)));
     x += slot + GAP;
   });
   // The jars lie on the leaf where a long row ends: every plate is before them, a little out from under its beast rather than over the next.

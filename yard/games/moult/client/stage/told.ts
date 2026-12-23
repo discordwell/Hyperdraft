@@ -69,6 +69,6 @@ export const wordAt = (n: number | undefined): string => words[n ?? 0] ?? "";
  * Her cast, from her own place, shares of her height. Shed, it stays on its feet and she puts it behind her (`lies`), a
  * step before her place herself (`ahead`). Stood up by a card it is before her (`stands`), and she a step back (`back`).
  */
-export const CAST_AT = { lies: -0.56, ahead: 0.26, stands: 0.3, back: 0.2 } as const;
+export const CAST_AT = { lies: -0.61, ahead: 0.29, stands: 0.3, back: 0.2 } as const;
 /** After she is home the shed shell lands behind her. */
 export const LANDS_MS = 60;

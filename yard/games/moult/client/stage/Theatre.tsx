@@ -9,7 +9,7 @@ import { frameEnd } from "../../../../packages/shell/src/stage/frame-end.ts";
 import { graphicsOf } from "../../../../packages/shell/src/stage/graphics.ts";
 import { levelOf } from "../../../../packages/shell/src/stage/level.ts";
 import { SHARP } from "../../../../packages/shell/src/stage/resolution.ts";
-import { fieldOf } from "../book/Leaf.tsx";
+import { LEAF, fieldOf } from "../book/Leaf.tsx";
 import { BORDER } from "../book/sheet.ts";
 import { GROUNDS } from "../book/pictures.ts";
 import { ahead, imageOf } from "./ahead.ts";
@@ -36,7 +36,7 @@ const LAID_MS = 2500;
 export function groundAt(pic: string, w: number, feet: number): Ground {
   const def = PICTURES[pic] ?? { w: 1536, h: 1024 };
   const high = (w * def.h) / def.w;
-  return { pic, x: 0, y: feet - high * 0.83, w, h: high, dark: fieldOf(pic) === "dark" };
+  return { pic, x: 0, y: feet - high * 0.83, w, h: high, dark: fieldOf(pic) === "dark", top: w < 1000 ? BORDER * 0.42 : LEAF.top + BORDER };
 }
 
 /** On a leaf a blow goes out over the border, and over the head of the page too: how much of the page above its rect the stage has. */
@@ -141,6 +141,7 @@ function Stage(props: StageProps) {
     update.current = () => {
       const p = latest.current;
       company.still = levelOf(p.motion()) === "off";
+      company.gilt = fieldOf(p.scene.backdrop) === "gold";
       const playing = replay.progress() !== null;
       company.place(p.scene, time.now(), playing);
       if (!company.won) alone.set(false);

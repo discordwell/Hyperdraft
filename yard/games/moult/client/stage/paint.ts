@@ -153,7 +153,7 @@ uniform sampler2D uVellum; uniform sampler2D uPen; uniform bool uPenned; uniform
 // 1: a drawing and nothing else. 2: one that is not in the book yet, whose drawing is made of its old painting. 3: she, a drawing, beside the shell she was in, painted; uOrder says which is which.
 uniform int uSketch; uniform vec2 uLag; uniform vec4 uTone; uniform vec2 uSize; uniform vec3 uRing;
 // Cracked, numb, leaking.
-uniform vec3 uState;
+uniform vec3 uState; uniform float uPale; uniform float uLid;
 // The line round one a card can go to: its colour, and its width in heights of the figure; where that is not 0, nothing but the line is drawn.
 uniform vec4 uAim;
 out vec4 o;
@@ -215,6 +215,7 @@ float scraped(float k) {
 }
 void main() {
   if (vUp < 0.0 && uTone.w > 0.5) discard;
+  if (uLeaf.w - gl_FragCoord.y - uLeaf.y < uLid * uLeaf.z) discard;
   // The leaf's own colour, once round and thin: a feeler is no wider than this line.
   if (uAim.w < 0.0) {
     float near = at(vUv).a;
@@ -277,7 +278,7 @@ void main() {
   }
   full *= mix(1.0, 0.9, uTone.y);
   vec3 col = mix(draft, full, laid * (1.0 - scraped(uDone.y)));
-  col = mix(col, LINE, lag * laid);
+  col = mix(mix(col, LINE, lag * laid), skin, uPale);
   a *= uTone.z * mix(1.0, pen(vUv) * trace, gone);
   o = vec4(mix(col, INK, gone) * a, a);
 }`;
@@ -335,7 +336,7 @@ type Tex = { readonly t: WebGLTexture; ready: boolean };
 const BIT_FLOATS = 8;
 const BITS_MOST = 6000;
 
-export type Ground = { readonly pic: string; readonly x: number; readonly y: number; readonly w: number; readonly h: number; /** The King's house, all of it nearly black. */ readonly dark: boolean };
+export type Ground = { readonly pic: string; readonly x: number; readonly y: number; readonly w: number; readonly h: number; /** The King's house, all of it nearly black. */ readonly dark: boolean; /** Where the picture begins under its border. */ readonly top: number };
 export type Painter = {
   /** The page's size in design px, and the buffer's pixels for each of them; of a leaf besides how much of it is above the stage, and its first ruled line under the miniature. */
   size(w: number, h: number, per: number, head?: number, ruled?: number): void;
@@ -586,7 +587,7 @@ export function painter(canvas: HTMLCanvasElement, again: () => void): Painter {
       g.blendFunc(g.ONE, g.ONE_MINUS_SRC_ALPHA);
     } else laid(seen, ground, t);
     lies(seen, t, true);
-    everybody(seen, t, ground.dark);
+    everybody(seen, t, ground);
   }
 
   /** The painted ground, and on it the shadow of everybody. */
@@ -636,7 +637,7 @@ export function painter(canvas: HTMLCanvasElement, again: () => void): Painter {
     count.pixels += canvas.width * canvas.height;
   }
 
-  function everybody(seen: Seen, t: number, dark: boolean): void {
+  function everybody(seen: Seen, t: number, ground: Ground): void {
     const g = gl!;
     // From the back.
     g.useProgram(kit.figure.p);
@@ -667,6 +668,8 @@ export function painter(canvas: HTMLCanvasElement, again: () => void): Painter {
       g.uniform4f(kit.figure.u("uTone"), l.flash, l.dark, 1, l.s.sink > 0 ? 1 : 0);
       g.uniform3f(kit.figure.u("uRing"), l.ring?.r ?? 0, 0.52, l.ring === undefined ? 0 : l.ring.inside ? 1 : 2);
       g.uniform1f(kit.figure.u("uWorn"), l.worn ?? 0);
+      g.uniform1f(kit.figure.u("uPale"), l.pale ?? 0);
+      g.uniform1f(kit.figure.u("uLid"), l.hung === true ? ground.top : -100000);
       if (l.wings !== undefined) g.uniform4f(kit.figure.u("uEdge"), ...l.wings.low);
       g.uniform1f(kit.figure.u("uWide"), (def.tall * def.w * l.tall) / def.h);
       if (BOOK) {
@@ -677,7 +680,7 @@ export function painter(canvas: HTMLCanvasElement, again: () => void): Painter {
             g.uniform4f(kit.figure.u("uAim"), ink[0], ink[1], ink[2], px / l.tall);
             mesh(kit.figure, l, t, 0.36);
           }
-        } else if (dark) {
+        } else if (ground.dark) {
           g.uniform4f(kit.figure.u("uAim"), 0, 0, 0, -SPARED / l.tall);
           pieces(l);
         }
