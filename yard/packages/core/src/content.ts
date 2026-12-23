@@ -862,6 +862,8 @@ export type ActDef = {
   readonly gold?: { readonly [T in CaseTier]?: Gold };
   /** The share of her missing health given back as this act begins, in place of the economy's `bossHealMissing`. Absent: the economy's. */
   readonly healsIn?: Economy["bossHealMissing"];
+  /** What a won fight of this act heals, its boss's too, in place of the economy's (run/economy.ts `fightHeal`). Absent: the economy's. */
+  readonly healAfterCase?: Economy["healAfterCase"];
   /** Rules 111, 149: drawn when the pool runs out, and when walking the beat. */
   readonly street: NonEmpty<LeadId>;
   /**

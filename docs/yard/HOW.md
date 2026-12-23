@@ -60,7 +60,10 @@ Words first, then a toy, then the simulation. When the simulation came first, a 
    who puts back what was cut for being strong; the one who orders the new verbs and may not remove a card. One editor merges.
 4. **Strength has a price, never a cap:** a turn, a place, health, luck. A card that wins for nothing gets rivals first. A middling card
    costs the deck something, or there is no choice in passing it.
-5. **Each foe asks one question,** and shows its plan as an icon on its body. Of one game's 28 foes, one touched the row the player
+5. **An artifact is good by itself in most decks.** What it does with one certain card comes on top; one that is only half of a pair gets
+   a use of its own. It may cost something. **A pair that breaks the game stays as strong as it is, and its halves are met far apart:** by
+   rarity, act, a hard fight or a price. In Act 1 a player finds the first half of several, or the run is settled before it has begun.
+6. **Each foe asks one question,** and shows its plan as an icon on its body. Of one game's 28 foes, one touched the row the player
    builds.
 
 As a guide: a third of the pool plain at most, half of its commons at most; a fifth stays in play or answers something; half the
