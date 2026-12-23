@@ -33,7 +33,7 @@ First deck, 12 cards: Fighters 2, Corvette 2, Pusher 1, Torpedo 3, Gun 3, Boardi
 | Spread | 1 | 2 seldom | Three torpedoes of 2 side by side, out of one bay or straight ahead from her bow: nothing small gets round them. (+) Three more leave the bay across, if that is open. (Until 23 December one from every free bay of a side: with ships and guns aboard that was one or two) |
 | Gun | 1 | 2 plain | Loaded, it brings 3 when she fires. Then it stays in its bay, empty, and one order loads it again: so does every gun here. (+) And 2 more if nothing else is loaded on its side. Three guns of any kind on one side bring 1 more each |
 | Long Gun | 2 | 2 seldom | Brings 4, and goes on through what it breaks. (+) Reaches eight spaces |
-| Close Gun | 1 | 2 seldom | Goes off by itself, once a turn, at the first foe within three spaces of its bay: 3. It does not wait for Fire and stays loaded: it keeps a side as long as it lies there. (+) What it does not break cannot move next turn |
+| Close Gun | 1 | 2 seldom | Goes off by itself, once a turn, at the first thing within three spaces of its bay: 3, and since 23 December torpedoes and flights too. Whoever strikes there is hit first and does not strike that turn. It does not wait for Fire and stays loaded: it keeps a side as long as it lies there. (+) What it does not break cannot move next turn |
 
 Torpedoes of one side fly past one another. A torpedo hits everything else it meets first, whosever it is.
 

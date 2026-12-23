@@ -100,3 +100,6 @@ What is let go goes where it is seen to be let go (letter 41)
 - Do her orders stand in a line over the first lifts, they go up before one that is raised.
 - Whoever is outside the picture has a name at its rim, with an arrow, and one that comes says in how many turns; nothing there can be pointed at, so it cannot wait for that. Whoever is in the picture has no arrow, however near the rim.
 - Act 1 by hand, 23 December: a small ship may wait in rubble, and there it was not to be seen. The blocks move apart around it, lie lower, and close behind it (`parts` in pieces/ridges.js); a torpedo goes into them as before.
+- A mine that is laid stands as a mark on the space one chose, from the moment one points there until End turn, with an arrow from its bay to it (the lead, 2026-12-23, letter 44). The arrow is slanted: she sails on this turn, and the space is where it will lie then. `lies` of a bay says where (rules.mjs).
+- A thing in a bay that cannot go says "way blocked" unasked, for an order was spent on it. Every "in N" and "fires in N" counts End turns: 1 is this one.
+- A name at the rim stands beside the buttons, never below them in the middle of the board.

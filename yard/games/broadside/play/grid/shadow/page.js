@@ -8,7 +8,7 @@ import * as rules from './rules.mjs'
 import { AGAIN, CAPTAINS } from './captains.mjs'
 import { CARDS } from './cards.mjs'
 import { NOTES, WORDS } from './words.mjs'
-import { burns, plan, track } from '../board/plan.js'
+import { burns, ghosted, plan, track } from '../board/plan.js'
 import { cross, signs, taken } from '../board/signs.js'
 import { aims, lines, volley } from '../board/guns.js'
 import { EDGE, GOLD, HARM, HERPANE, HERS, HISPANE, PALE, PLATE, THEIRS, THEN } from '../board/tones.js'
@@ -237,18 +237,21 @@ const BESIDE = [1.35, 2.1] // spaces from his bay to its line: past his rail, an
 function bay(t, me, c, shot = null, tone = HERS, first = null) {
   const sc = t.scene, o = c.side === 'port' ? -1 : 1, id = c.card ?? c.id, holds = c.holds ?? (c.id ? 'gun' : null)
   const his = tone === THEIRS, asked = t.focus === (his ? 'him' : 'me') || !his && t.focus === `bay:${c.bay}`
-  if (shot || asked && !his) t.outline(sc.high, c.cells, shot ? HARM : '#ffffff', shot ? 1 : 0.75, { w: shot ? 3.4 : 1.4, y: sc.UP + 0.3 })
+  if (shot || asked && !his) t.outline(sc.high, c.cells, !shot || his ? '#ffffff' /* what is done to him is white, as its number is: a red frame on his bay beside the red −1 over her own Corvette read as one thing (act 1 by hand, 2026-12-23) */ : HARM, shot ? 1 : 0.75, { w: shot ? 3.4 : 1.4, y: sc.UP + 0.3 })
   const aside = () => { const at = (k) => [c.at[0] - o * me.facing[1] * k, c.at[1] + o * me.facing[0] * k], lane = c.cells.map(([x, y]) => String([x - o * me.facing[1], y + o * me.facing[0]])); return sc.flat(c.side === 'bow' ? c.at.map((n, i) => n + me.facing[i] * 2.2) : at(BESIDE[+bodies(t.seen).some((q) => q.id !== 'him' && q.cells.some((p) => lane.includes(String(p))))])) }
   if (c.shut) for (const q of c.cells) sc.high.hatch(sc.poly(q, 0.92), '#0a0f18', 0.7, sc.UP + 0.2, { every: 11, w: 1.5 }) // its doors are shut: thin bars, and what is under them stays readable
   const lies = tone === HERS && t.seen.me.bays[c.bay]; if (c.empty || lies?.load && holds === 'gun') { if (!lies?.load && !asked) return // a gun that has fired. While the button is pointed at, the turn is shown as it goes with the gun loaded, and the button stays where it is
     const gun = c.empty ?? id, tag = t.tag(...his ? [aside(), 0] : [sc.flat(c.at), sc.UP + 6], lies?.load ? `<button data-key="load:${c.bay}">Load<small>${short(gun)}</small></button>` : `<i>${short(gun)}<em>empty</em></i>`, `${his ? 'line' : 'chip'} empty${lies?.load ? ' loads' : ''}`); tag.style.setProperty('--tone', cards[gun]?.tone ?? '#3f6fa8'); if (his) tag.dataset.of = c.bay; return
   }
   if (!id) return
-  const waits = c.waits && !c.next && c.holds === 'out' /* as many are out as may be: it lies in its bay until there is room, and goes by itself then (the lead, 2026-12-23: 'waits') */, stuck = c.out && !c.next && c.shut !== 'boarded', early = first?.has(c.bay) // it would leave, and somebody is in the way; early: it is shot out of its bay before its turn to fire comes
+  const waits = c.waits && !c.next && c.holds === 'out' && (!t.seen.out || t.seen.out[0] >= t.seen.out[1]) /* as many are out as may be: it lies in its bay until there is room, and goes by itself then (the lead, 2026-12-23: 'waits') */, stuck = c.out && !c.next && c.shut !== 'boarded', early = first?.has(c.bay) // it would leave, and somebody is in the way; early: it is shot out of its bay before its turn to fire comes
   const at = sc.flat(c.at), out = c.side === 'bow' ? c.at.map((n, i) => n + me.facing[i] * 0.75) : [c.at[0] - o * me.facing[1] * 0.75, c.at[1] + o * me.facing[0] * 0.75], swings = me.then && me.then.face !== me.face && !stuck /* what goes out in the turn she swings leaves from where that bay is then (a fresh player, 2026-12-23: the arrow pointed away from him, and the torpedo hit) */, dir = swings ? [c.at, out].map((q) => sc.flat(goes(t, me, q))) : [at, sc.flat(out)]
   if (stuck && !waits) { const [[x, z], [u, w]] = dir, d = Math.atan2(w - z, u - x), r = sc.S * 0.34; sc.high.line(dir, 3, PALE, 0.9, { y: sc.UP + 0.4 }); sc.high.line([-1, 1].map((k) => [u - Math.sin(d) * r * k, w + Math.cos(d) * r * k]), 6, PALE, 1, { y: sc.UP + 0.5 }) }
-  if (holds !== 'gun' && !stuck) { const y = swings ? 1.3 : sc.UP + 0.4; sc.high.line(dir, 3, tone, 0.9, { y }); sc.high.tip(dir[1], Math.atan2(dir[1][1] - dir[0][1], dir[1][0] - dir[0][0]), 17, tone, 1, y + 0.1) }
+  if (holds === 'mine' && c.lies) { // she chose how far out it lies: it stands there as it will, and the arrow goes from the bay as far as that (the lead, 2026-12-23, letter 44)
+    const to = sc.flat(c.lies), f = sc.face(me.face), [u] = sc.seat(c.bay), w = o * 0.9, [mx, mz] = sc.flat(me.at), [x, z] = swings ? dir[0] : sc.flat(sc.cellUnder(...sc.px([mx + (Math.cos(f) * u - Math.sin(f) * w) * sc.S, mz + (Math.sin(f) * u + Math.cos(f) * w) * sc.S], sc.UP))) /* it is seen to begin at the mine in its bay, which stands high */, d = Math.atan2(to[1] - z, to[0] - x), on = (k) => [to[0] - Math.cos(d) * sc.S * k, to[1] - Math.sin(d) * sc.S * k]; ghosted(sc, 'mine', c.lies, me.face, tone, 0.8); const over = swings ? sc.low : sc.high; over.line([[x, z], on(0.52)], 3, tone, 0.9, { y: 1.3 }); over.tip(on(0.36), d, 17, tone, 1, 1.4)
+  } else if (holds !== 'gun' && !stuck) { const y = swings ? 1.3 : sc.UP + 0.4; sc.high.line(dir, 3, tone, 0.9, { y }); sc.high.tip(dir[1], Math.atan2(dir[1][1] - dir[0][1], dir[1][0] - dir[0][0]), 17, tone, 1, y + 0.1) }
   if (tone === HERS && !stuck && !early && t.over?.startsWith('card:') && t.over.split(':')[2] === String(c.bay)) return // the card beside it has the name; when it is let go the thing goes in, and then its name
+  if (!asked && tone === HERS && stuck && !waits) t.tag(at, sc.UP + 6, '<i><em>way blocked</em></i>', 'chip stuck').style.setProperty('--tone', '#3f6fa8') // an order is spent, and nothing will go: that is said unasked (act 1 by hand, 2026-12-23: the torpedo lay a turn behind her own Corvette, and a thin white line was all there was)
   if (!asked) return // what goes for her there has its cross (signs.js), and its name where one points
   const tag = t.tag(...his ? [aside(), 0] : [at, sc.UP + 6], `<i><span>${short(id)}</span>${waits ? '<em class="stays">waits</em>' : stuck ? '<em>way blocked</em>' : early ? '<em>lost before it fires</em>' : c.shut === 'boarded' ? '<em>held shut</em>' : ''}</i>${holds === 'gun' && c.n ? `<b>${c.n}</b>` : ''}`, `${his ? 'line' : 'chip'} ${holds}${shot ? ' struck' : ''}${shot?.lost ? ' gone' : ''}`), late = sc.until(tone === THEIRS ? 'him' : 'me', c.bay); tag.style.setProperty('--tone', cards[id]?.tone ?? '#3f6fa8'); if (his) tag.dataset.of = c.bay
   if (late) tag.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 140, delay: late * 1000, fill: 'backwards' }) // the thing itself is seen going in, and then its name
@@ -279,7 +282,7 @@ const flies = (t, id) => { const p = t.state.torps?.find((q) => `s${q.id}` === i
 /** The other great ship: his way as certain as hers and never like it, where he can lie the turn after (one of them is true), what lies in his bays, and his armor. */
 function captain(t, him, turn) {
   const { high, UP } = t.scene; pane(t, him, PLATE, HISPANE, 1.25)
-  const shot = new Map(); for (const h of turn.shots.flatMap((s) => s.hits).concat(turn.bumps)) if (h.to === 'him' && h.bay >= 0) shot.set(h.bay, { lost: h.lost })
+  const shot = new Map(); for (const h of turn.shots.flatMap((s) => s.hits).concat(turn.bumps)) if (h.to === 'him' && h.bay >= 0 && (h.dmg || h.lost)) shot.set(h.bay, { lost: h.lost || shot.get(h.bay)?.lost }) // what his armor stops marks no bay
   if (t.focus === 'him') for (const c of [...him.bays, him.tube]) if (c.run) courses(t, him, c, false)
   for (const c of [...him.bays, him.tube]) bay(t, him, { ...c, out: !turn.over && ['torpedo', 'mine', 'out'].includes(c.holds) }, shot.get(c.bay), THEIRS)
   for (const [side, o] of [['port', -1], ['starboard', 1]]) if (him.full?.[side] || him.fires && him.bays.some((c) => c.side === side && c.holds === 'gun')) for (let k = -3; k <= 3; k++) high.line([t.scene.flat(from(him, k - 0.5, o * 1.52)), t.scene.flat(from(him, k + 0.5, o * 1.52))], him.fires ? 10 : 5, him.fires ? HARM : THEIRS, him.fires ? 1 : 0.7, { y: UP + 0.4 })
