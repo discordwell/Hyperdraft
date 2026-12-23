@@ -52,7 +52,7 @@
     "boat": {"name": "Boarding Pod", "text": "Two turns with a foe of size 6 or less, and it is taken. Goes 4. Hull 1.", "drilled": "Two turns with a foe of size 6 or less, and it is taken: it shoots once at its own first. Goes 4. Hull 1.", "goes": "On an open bay", "piece": "boardingBoat", "short": "Pod"},
     "frigate": {"name": "Frigate", "text": "3 a turn to a foe beside it, and that foe cannot move. Goes 2. Hull 4. Lost for good.", "drilled": "3 a turn to a foe beside it, and that foe cannot move. Whole again every turn it was not hit. Goes 2. Hull 4. Lost for good.", "goes": "On an open bay", "piece": "frigate"},
     "tender": {"name": "Repair Ship", "text": "Ships within two of it are whole again when the turn ends, and burn no fuel. Goes 3. Hull 2.", "drilled": "Ships within two of it are whole again when the turn ends, burn no fuel, and Bombers are loaded. Goes 3. Hull 2.", "goes": "On an open bay", "piece": "tender", "short": "Repair"},
-    "decoy": {"name": "Decoy", "text": "Whoever aims, aims at it, if it is nearer than she is. Goes 2. Hull 1.", "drilled": "Whoever aims, aims at it, if it is nearer than she is. Goes 2. Hull 3.", "goes": "On an open bay", "piece": "decoy"},
+    "decoy": {"name": "Decoy", "text": "Whoever aims, aims at it, if it lies as near as she does. Goes 2. Hull 1.", "drilled": "Whoever aims, aims at it, if it lies as near as she does. Goes 2. Hull 3.", "goes": "On an open bay", "piece": "decoy"},
     "destroyer": {"name": "Destroyer", "text": "2 a turn to a foe beside it. Every second turn it sends a Torpedo straight ahead. Goes 3. Hull 3. Lost for good.", "drilled": "2 a turn to a foe beside it. Every turn it sends a Torpedo straight ahead. Goes 3. Hull 3. Lost for good.", "goes": "On an open bay", "piece": "destroyer"},
     "layer": {"name": "Minelayer", "text": "Each time it is sent to a new place, it leaves a Mine where it was. Goes 3. Hull 1.", "drilled": "Each time it is sent to a new place, it leaves a Mine where it was, and one on each side. Goes 3. Hull 1.", "goes": "On an open bay", "piece": "minelayer"},
     "torpedo": {"name": "Torpedo", "text": "Runs three spaces a turn, straight out from its bay. 4 to the first thing it meets.", "drilled": "Runs three spaces a turn, straight out from its bay, and turns once to a foe it comes level with. 4 to the first thing it meets.", "goes": "On an open bay", "piece": "torpedo"},
@@ -81,17 +81,25 @@
     "telegraph": {"name": "Throttle", "text": "An order, answered at once: she goes one space more or less, from 1 to 4.", "piece": "thruster"}
   },
   "foes": {
+    "flight": {"name": "Flight", "size": 1, "hits": 1, "text": "Goes for your nearest small ship and hits it for 1 every turn. With none out, it hits a bay."},
+    "torpedoBoat": {"name": "Launcher", "size": 2, "hits": 4, "acts": "sends a torpedo", "text": "Keeps its distance on one side. Every second turn it sends a torpedo to where she will be, for 4."},
+    "gunboat": {"name": "Gunship", "size": 4, "hits": 4, "text": "Comes up beside her, where fewer guns are loaded. Every second turn it hits a bay for 4."},
+    "monitor": {"name": "Railgun", "size": 6, "hits": 6, "falls": "Its shot", "text": "Fires one shot for 6 down the line you see, told two turns before. The first thing in the line takes it. Moved, it moves its line."},
+    "minelayer": {"name": "Minelayer", "size": 3, "hits": 3, "acts": "leaves a mine", "text": "Runs ahead of her and leaves a mine where she will be in two turns. Each costs 3."},
+    "screen": {"name": "Shield Ship", "size": 4, "hits": 0, "text": "Lies before the largest of them and takes what is meant for it. It never fires."},
+    "carrier": {"name": "Carrier", "size": 10, "hits": 0, "acts": "sends a Flight", "text": "Keeps away. Sends out a Flight every second turn, three at most."},
     "tollBoat": {"was": "Gadfly", "name": "Line Boat", "size": 1, "hits": 2, "who": "Harbor crews with mooring lines. They want her tied up again.", "text": "Goes for your small ships, then for a loaded bay. Hits for 2 every other turn.", "asks": "What will you feed it?", "piece": "fighters"},
-    "chaser": {"was": "Follower", "name": "Chaser", "size": 3, "hits": 3, "who": "Harbor pilots in a fast cutter. They want her engines stopped.", "text": "Sits astern, where no card takes the hit. Hits for 3 every other turn. A swing leaves it at her side.", "asks": "When do you swing?", "piece": "tow"},
+    "chaser": {"was": "Follower", "name": "Chaser", "size": 3, "hits": 3, "text": "Stays behind her, where she has no bay. Hits her hull for 3 every second turn. When she swings, it lies at her side.", "asks": "When do you swing?", "piece": "tow"},
     "freighter": {"was": "Opportunist", "name": "Freighter", "size": 4, "hits": 4, "who": "A loaded grain ship. It means to push her back.", "text": "Comes at your emptier side. Hits for 4 every other turn.", "asks": "Can you bring it to the side where you want it?", "piece": "rammer"},
     "laden": {"was": "new", "name": "Laden Freighter", "size": 10, "hits": 4, "who": "Hauls cut ice for the harbor. If she goes, that work goes.", "text": "Throws its ice past every card and Tug, for 4. It is 2 less each time, down to 4. Crushed, it gives three districts back.", "asks": "What is your best side?", "piece": "rammer"},
     "icebreaker": {"was": "new", "name": "Icebreaker", "size": 6, "hits": 4, "who": "Cuts its way through ice, bow first. She would end its work.", "text": "She cannot crush it. It opens the ice where it lies, so it hits past any card, for 4, every other turn.", "asks": "Which side is full when it comes?", "piece": "corvette"},
     "chainFerry": {"was": "Long Gun", "name": "Chain Ferry", "size": 5, "hits": 6, "falls": "Its chain", "who": "Pulls itself across the ice on a chain. Her lane would cut it.", "text": "Runs along its own line. Hits for 6, or knocks out a side. Lays its chain where she will be in two turns, for 6.", "asks": "Can you catch it on its line, and what will you show it?", "piece": "layer"},
     "depotShip": {"was": "Carrier", "name": "Depot Ship", "size": 10, "hits": 3, "falls": "Its ice", "who": "A winter store, frozen in. She is coming straight at it.", "text": "Never moves. Throws ice where she will be in two turns, for 6, three times, and leaves. Crushed before that, it gives one back.", "asks": "How do you reach it?", "piece": "carrier"}
-  },
+ },
   "things": {
     "looseIce": {"was": "new", "name": "Loose Ice", "falls": "Loose ice", "who": "Pressed up by her own weight, and it does not hold.", "text": "Comes down where she would lie in two turns, one price straight on and one if she swings. No card stops it.", "piece": null},
-    "theirTorpedo": {"was": "torpedo", "name": "Their Torpedo", "who": "An ice charge with an engine.", "text": "Runs 3 spaces a turn and hits the first thing it meets for 3, their own ships too.", "piece": "torpedo"}
+    "theirMine": {"name": "Mine", "text": "One of theirs costs 3 when she goes over it."},
+    "theirTorpedo": {"was": "torpedo", "name": "Their Torpedo", "who": "An ice charge with an engine.", "text": "Runs 3 spaces a turn and hits the first thing it meets, their own ships too.", "piece": "torpedo"}
   },
   "lineups": [
     {"id": "morning", "name": "One Freighter", "text": "A Line Boat, a Chaser and a Freighter.", "asks": "A first fight. Can you load the side they come to?"},
