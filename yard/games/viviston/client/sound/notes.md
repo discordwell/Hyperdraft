@@ -34,11 +34,13 @@ Anything else a page says at its moment: `import { sound } from "./sound/mouth.t
 | `sound.out(i)` | A new hand comes out of her, the `i`th of those that come now: each is a little higher |
 | `sound.more(n)` | What a hand holds is `n` more, or less. Several one after the other climb |
 | `sound.arm()`, `sound.letGo()` | An arm goes out; it opens |
+| `sound.closes()` | It closes on nothing, as on the title: drawn before the first press, for it answers it |
 | `sound.grip({ whose })`, `sound.squeeze(harm, { whose })` | It closes on a ship or a wreck; it presses |
 | `sound.wound(harm)`, `sound.shut()`, `sound.seal()` | A wound opens, by the blood it cost; a hand holds it shut; it is sealed, or she is healed |
 | `sound.knocks()` | Her wrist is struck aside, and what it was about to do waits a turn |
 | `sound.deep(harm)` | A blow of 15 or more has driven all of her down: she rings with it for two seconds |
 | `sound.leaves()`, `sound.rack()`, `sound.tumble()`, `sound.burst(harm)` | A container out of its rack; onto it; thrown; it bursts |
+| `sound.undocks(ms)` | A craft pushes off from the station she holds, so many ms from now: a low knock in the collar, a scrape |
 | `sound.eat()`, `sound.grow()` | She eats a wreck; a part joins, or grows further, or another arm does |
 | `sound.aboard()`, `sound.home()` | Somebody comes aboard; somebody goes home |
 | `sound.through()`, `sound.stops()`, `sound.burn()` | Shields: a hand goes slowly through one; something fast stops at one; hers and theirs rub at the end of a turn |

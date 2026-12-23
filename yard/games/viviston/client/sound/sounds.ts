@@ -3,6 +3,7 @@
 // Court and the Bitaxi, a dock and the last ship once they are near.
 
 import type { AudioSound } from "../../../../packages/shell/src/game.ts";
+import { RATE } from "../../../../packages/shell/src/audio/level.ts";
 import { browserWorld } from "../../../../packages/shell/src/audio/player.ts";
 import type { AudioWorld } from "../../../../packages/shell/src/audio/player.ts";
 import { stops } from "./band.ts";
@@ -20,7 +21,7 @@ export type Sound = keyof typeof DRAWN;
 /** How far on a run has to be: anywhere; past its first fight, or before a stop that is none; before a ship of the Court, or of the Bitaxi; before the last one. What comes later is drawn later. */
 export const NEAR = { start: 0, journey: 1, court: 2, bitaxi: 3, absolute: 4 } as const;
 export type Near = (typeof NEAR)[keyof typeof NEAR];
-const JOURNEY: ReadonlySet<Sound> = new Set<Sound>(["home", "aboard", "radio"]);
+const JOURNEY: ReadonlySet<Sound> = new Set<Sound>(["home", "aboard", "radio", "undocks"]);
 export const nearOf = (id: Sound): Near => (id === "absolute" ? NEAR.absolute : id.endsWith(".bitaxi") ? NEAR.bitaxi : id.endsWith(".court") ? NEAR.court : JOURNEY.has(id) ? NEAR.journey : NEAR.start);
 /** In the order they are drawn. */
 export const inTurn = <S extends Sound>(ids: readonly S[]): S[] => [...ids].sort((a, b) => nearOf(a) - nearOf(b));
@@ -83,9 +84,13 @@ const made = new Map<string, Promise<AudioBuffer>>();
 function once(id: Sound, take: number, rate: number): Promise<AudioBuffer> {
   const key = `${id} ${take} ${rate}`;
   // Each in a turn of its own, or one is levelled and the next begun with no picture between them.
-  const drawn = made.get(key) ?? gate(id).open.then(() => new Promise((ok) => setTimeout(ok, 0))).then(() => browserWorld().take(SAID[id], take, rate));
-  made.set(key, drawn);
-  return drawn;
+  const buffer = made.get(key) ?? gate(id).open.then(() => new Promise((ok) => setTimeout(ok, 0))).then(() => browserWorld().take(SAID[id], take, rate));
+  made.set(key, buffer);
+  return buffer;
+}
+/** Every take of it, now. A fault is noted where it is played. */
+export async function drawn(id: Sound): Promise<void> {
+  for (let take = 0; take < SAID[id].variants; take++) await once(id, take, RATE).catch(() => undefined);
 }
 const NAMES = new Map(Object.entries(SAID).map(([id, s]) => [s, id as Sound]));
 /** The world of the fight's player. */

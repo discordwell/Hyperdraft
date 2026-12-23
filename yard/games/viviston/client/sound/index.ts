@@ -11,7 +11,7 @@ import { RATE, TAIL, stops } from "./band.ts";
 import * as B from "./beds.ts";
 import { HEARD, bound } from "./heard.ts";
 import type { Near } from "./sounds.ts";
-import { NEAR, comes, lent } from "./sounds.ts";
+import { NEAR, comes, drawn, lent } from "./sounds.ts";
 
 // ---------------------------------------------------------------------------
 // The beds.
@@ -42,8 +42,8 @@ export type Bed = Place | `${Place}+${1 | 2 | 3}`;
 const named = (place: Place, step: Step): Bed => (step === 0 ? place : `${place}+${step}`);
 
 /**
- * Beds drawn before the first press, which no browser forbids: the page she is met on and the one after it, so that the
- * press is answered at once. Each is let go as the shell takes it.
+ * What is drawn before the first press, which no browser forbids: her hand closing (sounds.ts holds it), the page she is
+ * met on and the one after it, so that the press is answered at once. Each bed is let go as the shell takes it.
  */
 const early = new Map<Bed, Promise<AudioBuffer>>();
 const asked = new Set<Bed>();
@@ -64,25 +64,26 @@ const BEDS = Object.fromEntries(
 ) as Record<Bed, DrawnBed>;
 
 export async function begin(ids: readonly Bed[] = ["title", "chart.1"]): Promise<void> {
+  await drawn("closes");
   const world = browserWorld();
   for (const id of ids) {
     if (asked.has(id)) continue;
-    const drawn = world.loop(BEDS[id], RATE);
-    early.set(id, drawn);
-    await drawn.catch(() => early.delete(id));
+    const bed = world.loop(BEDS[id], RATE);
+    early.set(id, bed);
+    await bed.catch(() => early.delete(id));
   }
 }
 function lay(id: Bed, ctx: OfflineAudioContext): void {
-  const drawn = early.get(id)!;
+  const bed = early.get(id)!;
   early.delete(id);
   void ctx.suspend(0).then(async () => {
     try {
       const s = ctx.createBufferSource();
-      s.buffer = await drawn;
+      s.buffer = await bed;
       s.connect(ctx.destination);
       s.start();
     } catch (e) {
-      console.error(`a bed: ${id}: ${String(e)}`);
+      console.error(`drawn early: ${id}: ${String(e)}`);
     } finally {
       void ctx.resume();
     }
