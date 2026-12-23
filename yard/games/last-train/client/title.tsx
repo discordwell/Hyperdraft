@@ -64,7 +64,7 @@ function Mark(props: { readonly artKey: string; readonly alt: string; readonly t
   const { r } = props;
   const tip = useTip(props.tip);
   return (
-    <span {...tip} data-logo={props.name} role="img" aria-label={props.alt} style={at(r, { display: "flex", alignItems: "center" })}>
+    <span {...tip} data-logo={props.name} role="img" aria-label={props.alt} style={at(r, { display: "flex", alignItems: "center", pointerEvents: "auto" })}>
       <Art artKey={props.artKey} w={r.w} h={r.picture} alt={props.alt} fit="contain" />
     </span>
   );
@@ -102,27 +102,31 @@ export function Title(props: Props) {
       <PaintedPlace>
         <Painted W={size.w} H={size.h} l={l} />
       </PaintedPlace>
-      <h1 data-logo="title" style={at(l.logo, { margin: 0 })}>
-        <Art artKey={LOGO.title} w={l.logo.w} h={l.logo.h} alt={words.title} fit="contain" />
-      </h1>
-      {TITLE_LINE !== "" && (
-        <p data-words="story" style={{ position: "absolute", left: l.line.x, top: l.line.y, margin: 0, fontSize: l.line.px, fontWeight: 600, whiteSpace: "nowrap", ...OVER }}>
-          {TITLE_LINE}
-        </p>
-      )}
-      {/* His wins in a row and his last runs (2026-12-22): nothing for a browser that finished none. */}
-      <div style={{ position: "absolute", left: l.past.x, top: l.past.y, fontSize: l.past.px, display: "flex", flexDirection: "column", gap: 4, ...OVER }}>
-        {save.kind === "stale" && <SaveRefused save={save} />}
-        {store.past.last.length > 0 && (
-          <div data-region="past" style={{ display: "flex", alignItems: "center", gap: form === "phone" ? 4 : 16 }}>
-            <StreakLine />
-            <LastRuns named={form === "desk"} most={MARKS[form]} />
-          </div>
+      <div data-region="title-head" style={{ position: "absolute", inset: 0 }}>
+        <h1 data-logo="title" style={at(l.logo, { margin: 0 })}>
+          <Art artKey={LOGO.title} w={l.logo.w} h={l.logo.h} alt={words.title} fit="contain" />
+        </h1>
+        {TITLE_LINE !== "" && (
+          <p data-words="story" style={{ position: "absolute", left: l.line.x, top: l.line.y, margin: 0, fontSize: l.line.px, fontWeight: 600, whiteSpace: "nowrap", ...OVER }}>
+            {TITLE_LINE}
+          </p>
         )}
+        {/* His wins in a row and his last runs (2026-12-22): nothing for a browser that finished none. */}
+        <div style={{ position: "absolute", left: l.past.x, top: l.past.y, fontSize: l.past.px, display: "flex", flexDirection: "column", gap: 4, ...OVER }}>
+          {save.kind === "stale" && <SaveRefused save={save} />}
+          {store.past.last.length > 0 && (
+            <div data-region="past" style={{ display: "flex", alignItems: "center", gap: form === "phone" ? 4 : 16 }}>
+              <StreakLine />
+              <LastRuns named={form === "desk"} most={MARKS[form]} />
+            </div>
+          )}
+        </div>
+        <Mark artKey={LOGO.authority} alt="CowTrans" tip={MARK_TIPS.authority} r={l.authority} name="cowtrans" />
+        <StartLink send={props.send} style={{ position: "absolute", left: l.start.x, top: l.start.y, height: 44, lineHeight: "44px", fontSize: l.start.px, fontWeight: 600, whiteSpace: "nowrap", ...OVER }} />
       </div>
-      <Mark artKey={LOGO.railway} alt="CowTrain" tip={MARK_TIPS.railway} r={l.railway} name="cowtrain" />
-      <Mark artKey={LOGO.authority} alt="CowTrans" tip={MARK_TIPS.authority} r={l.authority} name="cowtrans" />
+      {/* What is lettered on the train goes with it (turn.tsx). */}
       <div data-region="title-board" style={{ position: "absolute", inset: 0, pointerEvents: "none" }}>
+        <Mark artKey={LOGO.railway} alt="CowTrain" tip={MARK_TIPS.railway} r={l.railway} name="cowtrain" />
         {going === null || !going.first ? newRun(true, going === null ? alone : first) : onward}
         {going !== null && (going.first ? newRun(false, second) : onward)}
         <div style={at(l.small, { display: "flex", gap: `0 ${l.px.small * 0.95}px` })}>
@@ -146,7 +150,6 @@ export function Title(props: Props) {
           )}
         </div>
       </div>
-      <StartLink send={props.send} style={{ position: "absolute", left: l.start.x, top: l.start.y, height: 44, lineHeight: "44px", fontSize: l.start.px, fontWeight: 600, whiteSpace: "nowrap", ...OVER }} />
     </div>
   );
 }
@@ -199,7 +202,7 @@ export function NewRunPage(props: Props) {
   // The stage shows how hard it stands picked: he is far behind, or at her steps (scene.tsx `newRunScene`).
   useEffect(() => send({ kind: "local", msg: { t: "asks", how: difficulty } }), [send, difficulty]);
   useEffect(() => () => send({ kind: "local", msg: { t: "asks", how: null } }), [send]);
-  const place = (r: Rect, px: number): CSSProperties => ({ ...at(r), fontSize: px, minWidth: 0, minHeight: 0 });
+  const place = (r: Rect, px: number): CSSProperties => ({ ...at(r), fontSize: px, minWidth: 0, minHeight: 0, pointerEvents: "auto" });
   return (
     <div data-region="new-run" style={{ position: "absolute", inset: 0, overflow: "hidden" }}>
       <h1 className="sr-only">{store.game.words.title}</h1>
@@ -224,20 +227,22 @@ export function NewRunPage(props: Props) {
           </div>
         )}
       </div>
-      <div role="radiogroup" aria-label="Difficulty" style={{ display: "contents" }}>
-        {difficulties(store.game.words.hard ?? HARD_LINE).map((d) => (
-          <DifficultyButton key={d.v} d={d} on={difficulty === d.v} onPick={() => setDifficulty(d.v)} style={{ ...place(l[d.v], l.px.pick), display: "flex", flexDirection: "column", alignItems: "flex-start", justifyContent: "center", gap: ".1em", padding: `0 ${l.px.pick * 0.6}px`, textAlign: "left", whiteSpace: "nowrap" }}>
-            {d.label}
-            {d.v === "hard" && <small style={{ fontFamily: "var(--font-body)", fontSize: l.px.line, fontWeight: 600, letterSpacing: "normal", wordSpacing: "normal", textTransform: "none", lineHeight: 1.1 }}>{d.line}</small>}
-          </DifficultyButton>
-        ))}
+      <div data-region="picks" style={{ position: "absolute", inset: 0, pointerEvents: "none" }}>
+        <div role="radiogroup" aria-label="Difficulty" style={{ display: "contents" }}>
+          {difficulties(store.game.words.hard ?? HARD_LINE).map((d) => (
+            <DifficultyButton key={d.v} d={d} on={difficulty === d.v} onPick={() => setDifficulty(d.v)} style={{ ...place(l[d.v], l.px.pick), display: "flex", flexDirection: "column", alignItems: "flex-start", justifyContent: "center", gap: ".1em", padding: `0 ${l.px.pick * 0.6}px`, textAlign: "left", whiteSpace: "nowrap" }}>
+              {d.label}
+              {d.v === "hard" && <small style={{ fontFamily: "var(--font-body)", fontSize: l.px.line, fontWeight: 600, letterSpacing: "normal", wordSpacing: "normal", textTransform: "none", lineHeight: 1.1 }}>{d.line}</small>}
+            </DifficultyButton>
+          ))}
+        </div>
+        <TipButton words={{ title: "Back", line: "Return to the title." }} data-control="back" onClick={() => send({ kind: "title" })} style={{ ...place(l.back, l.px.back), padding: 0 }}>
+          BACK
+        </TipButton>
+        <TipButton words={{ title: "Start", line: `Begin the run on ${difficulty === "hard" ? "Hard" : "Regular"}.` }} data-control="start" data-move-on="start" onClick={() => send({ kind: "newRun", difficulty, variant })} style={{ ...place(l.start, l.px.start), padding: 0 }}>
+          START
+        </TipButton>
       </div>
-      <TipButton words={{ title: "Back", line: "Return to the title." }} data-control="back" onClick={() => send({ kind: "title" })} style={{ ...place(l.back, l.px.back), padding: 0 }}>
-        BACK
-      </TipButton>
-      <TipButton words={{ title: "Start", line: `Begin the run on ${difficulty === "hard" ? "Hard" : "Regular"}.` }} data-control="start" data-move-on="start" onClick={() => send({ kind: "newRun", difficulty, variant })} style={{ ...place(l.start, l.px.start), padding: 0 }}>
-        START
-      </TipButton>
     </div>
   );
 }
