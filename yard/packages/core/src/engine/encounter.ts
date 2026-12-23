@@ -25,6 +25,7 @@ import { runEffect, drive, runPushed } from "./interpreter.ts";
 import { fireHook, staticTotal } from "./triggers.ts";
 import { markMargin } from "./forks.ts";
 import { showEnemyIntent, showIntents } from "./intents.ts";
+import { closesAfterBlows } from "./enemy-turn.ts";
 import { startPlayerTurn } from "./turn.ts";
 import { meterView, trackBeats } from "../view.ts";
 import { NO_STEP } from "../stage.ts";
@@ -341,6 +342,8 @@ export function playCard(es: EncSim, uid: CardUid, target: EnemyUid | null, how?
   const again = landsTwice(es, uid) && ctx.misses !== true;
   const effect = mechPlaying(es, uid, cost, playedEffect(es, face));
   runEffect(es, twice || again ? [...effect, ...effect] : effect, ctx, { done: "cardPlayed", card: uid });
+  // The case waited for a blow that whoever was held still by this card no longer has.
+  if (es.enc.pending === null && closesAfterBlows(es)) settle(es);
 }
 
 /**

@@ -41,7 +41,7 @@ import { guideMarks } from "./guide.ts";
 import { hunchWith, kindsOf } from "./hunch.ts";
 import { lostWhy, poolWords, receiptRows } from "./plan.ts";
 import type { EncounterModel } from "./model.ts";
-import { GoneNow, PaysNow, SaysShort, goneNow } from "./Says.tsx";
+import { GoneNow, LastSwings, PaysNow, SaysShort, goneNow } from "./Says.tsx";
 import { currentModel } from "./model.ts";
 import { at } from "./place.ts";
 import { slideIn } from "./slide.ts";
@@ -354,6 +354,7 @@ export function SpendClip(props: { readonly m: EncounterModel; readonly plan: En
   const rule = (
     <>
       <SaysShort m={m} reduced={reduced} />
+      <LastSwings m={m} plan={f} reduced={reduced} />
       {layout.phone !== true && <GoneNow m={m} closes={closes} reduced={reduced} />}
       <PaysNow m={m} reduced={reduced} />
     </>

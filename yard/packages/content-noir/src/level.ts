@@ -4,6 +4,7 @@
 //
 //   LEVEL  what Hard makes of a man's health, of each of his hits, and of what a step of his case asks
 //   GROWS  the health the days add, for whoever is walked in on late, on both settings (core `CaseDef.grows`)
+//   LAST BLOWS  on Hard whoever shows a blow as an ordinary case closes lands it first (core `CaseDef.lastBlows`)
 //   MEANWHILE  what the man of a hard case hits for, on Hard, with a move that only gets him ready (a boss: his own, in MEN)
 //   HARD   what else Hard adds, in every act (economy.ts)
 //
@@ -141,9 +142,11 @@ function askingMore<T>(x: T, k: number): T {
 const from = (least: number, most: number): Growth => ({ days: [2, 9], healthBps: [least, most] });
 
 /** Cases with a level of their own, over their row's; `grows` too. One symbol more is often one turn more, and in a full room that is the fight. */
-export const CASES: Readonly<Record<string, Partial<Pick<Level, "asks">> & { readonly grows?: Growth }>> = {
+export const CASES: Readonly<Record<string, Partial<Pick<Level, "asks">> & { readonly grows?: Growth; /** False: nobody has a last blow here as it closes. */ readonly lastBlows?: false }>> = {
+  // Dear enough as they stand; a wake, whose mourners are no foes once it is held; and a dinner that ends on one man's shot.
+  the_women_at_the_gate: { lastBlows: false }, air: { asks: 1.35, lastBlows: false }, the_wake_for_augie_sloane: { lastBlows: false }, everybody_sit_down: { lastBlows: false },
   // All in one turn, with a watchman on his rounds. Out of ten cards.
-  the_old_mans_last_box: { asks: 1.17 }, ten_cards: { asks: 1.08 },
+  the_old_mans_last_box: { asks: 1.17 }, ten_cards: { asks: 1.08, lastBlows: false },
   // A line that lasts one turn. The number is in the line that is read before the first card.
   the_night_exchange: { asks: 1 }, the_judges_private_bottle: { asks: 1 },
   // Full rooms: a turn more in them costs a third of your health.
@@ -155,7 +158,7 @@ export const CASES: Readonly<Record<string, Partial<Pick<Level, "asks">> & { rea
   // The store hands you two energy a turn, so its men stand that much longer.
   on_the_book: { asks: 1.35, grows: from(13000, 20000) },
   // Dear as they stand, or an act's first case.
-  the_policy_writer_act2: { asks: 1.35 }, the_steward_in_the_footing: { asks: 1.35 }, going_up: { asks: 1.35 }, air: { asks: 1.35 }, the_roxy: { asks: 1.35 }, section_four: { asks: 1.35 },
+  the_policy_writer_act2: { asks: 1.35 }, the_steward_in_the_footing: { asks: 1.35 }, going_up: { asks: 1.35 }, the_roxy: { asks: 1.35 }, section_four: { asks: 1.35 },
   five_chairs: { asks: 1.35 }, the_civic_improvement_ball: { asks: 1.35 }, dead_letter_office: { asks: 1.35 }, lot_thirty_one: { asks: 1.35 },
   the_dead_cart_act3: { grows: from(11500, 15500) }, grudge_night: { asks: 1.6, grows: from(11500, 15500) },
   coffee_on_the_picket_line_act2: { grows: from(15000, 23000) },
@@ -169,8 +172,8 @@ export const CASES: Readonly<Record<string, Partial<Pick<Level, "asks">> & { rea
 /** One of an act's cases at the act's level: what its steps ask on Hard, and the days' growth unless it names its own. */
 export function levelledCase(c: CaseDef, act: 2 | 3): CaseDef {
   const who: Who = c.tier === "boss" ? "boss" : c.tier === "elite" ? "hard" : "ordinary";
-  const { grows, asks } = { ...LEVEL[act][who], grows: GROWS[act][who], ...CASES[c.id] };
+  const { grows, asks, lastBlows } = { ...LEVEL[act][who], grows: GROWS[act][who], lastBlows: who === "ordinary", ...CASES[c.id] };
   const scene = c.scene.pattern === null ? c.scene : { ...c.scene, pattern: harderMoves(c.scene.pattern, ROOM, 1) };
-  const more = { ...c, scene, beats: askingMore(c.beats, asks) };
+  const more = { ...c, scene, beats: askingMore(c.beats, asks), ...(lastBlows ? { lastBlows: true as const } : {}) };
   return grows === undefined ? more : { grows, ...more };
 }

@@ -14,7 +14,7 @@ import { closeLines, runLines, takeDue } from "./later.ts";
 import { discardHandAtEndOfTurn, drawCards } from "./zones.ts";
 import { runDeals } from "./deals.ts";
 import { runHeld } from "./held.ts";
-import { runEnemyTurn } from "./enemy-turn.ts";
+import { closesAfterBlows, runEnemyTurn } from "./enemy-turn.ts";
 import type { ActWatch } from "./enemy-turn.ts";
 import { drunkChances, endDrunkMarks } from "./drunk.ts";
 import { hearsTurnBegun, mechDraw, mechKeepsEnergy, mechKeptBlock, mechSpendLimit, runAfterDraw, runDefiningTurnEnd, runGoesOn, runRiskTurnEnd, runTurnBegun, runTurnStart } from "../mechanic.ts";
@@ -185,9 +185,11 @@ export function endTurnThroughEnemyTurn(es: EncSim, payload: string, watch?: Act
   const left = room - ((enc.turnState.spentNow?.length ?? 0) - before);
   if (left > 0) enc.roomLeft = left;
   closeLines(es);
-  if (enc.outcome === null) runHeld(es);
+  // A case that only waits for a last blow is done with the hand: nothing in it goes off or is thrown away.
+  if (closesAfterBlows(es)) enc.closing = true;
+  if (enc.outcome === null && enc.closing !== true) runHeld(es);
   if (enc.outcome === null) {
-    discardHandAtEndOfTurn(es);
+    if (enc.closing !== true) discardHandAtEndOfTurn(es);
     decayStatuses(es, "player");
     endDrunkMarks(es);
     // Rule 17: unused energy is lost, but for what energyCarry keeps.

@@ -225,6 +225,8 @@ export type ActionDef = {
   readonly how?: HowDone;
   /** What you can give him in your turn so that he does not do it (engine/answer.ts). */
   readonly answer?: Answer;
+  /** He shows it a turn before he does it as well, beside what he does now (`EnemyView.next`): it is a move on what you are at, and wants time to answer. */
+  readonly ahead?: true;
   /** Another of his pattern's actions, which he does instead this turn once you do what he minds (engine/second.ts). */
   readonly second?: SecondMove;
 };
@@ -787,6 +789,8 @@ export type CaseDef = {
   readonly dealt?: number;
   /** Beating everybody closes nothing: you are still shut in. Only the steps end it. */
   readonly shut?: true;
+  /** On Hard, filling the last step does not stop a man in the middle of his swing: whoever shows a blow lands it as the turn ends, and then the case closes (engine/enemy-turn.ts `blowsToCome`). */
+  readonly lastBlows?: true;
   /** The fall of the one it asks you to beat does not end this one (`Content.fallEndsCase`): why, a sentence its page says. */
   readonly goesOn?: string;
   /** Somebody in the room who is not an enemy at heart: beat them, and the case pays no relic. */

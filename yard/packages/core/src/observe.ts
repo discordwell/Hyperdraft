@@ -187,7 +187,12 @@ export type IntentView = {
   readonly stopped?: readonly PartView[];
   /** What he does instead this turn, once you do what he minds (engine/second.ts); absent when there is no such thing. */
   readonly second?: SecondView;
+  /** What stops it (content ActionDef.answer), wherever the move is shown, this turn's or the next one's. What of it you can give him now is `EnemyView.answer`. Absent when nothing does. */
+  readonly stop?: StopView;
 };
+
+/** What stops a move: a card with this symbol pitched at him, or this much gold. */
+export type StopView = { readonly symbol: CardSymbol; readonly does?: AnswerDoes; readonly gold: null } | { readonly symbol: null; readonly gold: number };
 
 /** An intent's second move: what makes him (`step`: for `reach`, the name of the open step he guards; `but`: for `anyHit`, whom he doesn't mind you hitting), and the move as it would land. */
 export type SecondView = { readonly when: "hit" | "anyHit" | "reach"; readonly step: string | null; readonly but?: string; readonly name: string; readonly text: string; readonly parts: readonly PartView[] };
@@ -196,7 +201,7 @@ export type SecondView = { readonly when: "hit" | "anyHit" | "reach"; readonly s
  * What stops an enemy's move: the symbol a card pitched at him must show, or the gold he takes now. `cards`: the cards of the
  * hand that would do; beside gold, the one he takes in its place, to keep. `open`: whether you can give either now.
  */
-export type AnswerView = { readonly symbol: CardSymbol; readonly does?: AnswerDoes; readonly gold: null; readonly cards: readonly CardUid[]; readonly open: boolean } | { readonly symbol: null; readonly gold: number; /** You have that much. */ readonly afford: boolean; readonly cards: readonly CardUid[]; readonly open: boolean };
+export type AnswerView = { readonly cards: readonly CardUid[]; readonly open: boolean } & (Extract<StopView, { readonly gold: null }> | (Extract<StopView, { readonly symbol: null }> & { /** You have that much. */ readonly afford: boolean }));
 
 /**
  * Rule 179, the tell: during the turn before a wave comes in on its turn, who
@@ -248,6 +253,8 @@ export type EnemyView = {
    * would land.
    */
   readonly intent: IntentView | null;
+  /** Its move in the turn after, where it is one shown ahead (content ActionDef.ahead) and it will make it if you end your turn now. Absent otherwise, and for one `justIn`, whose `intent` that is. */
+  readonly next?: IntentView;
   /** Its intent is hidden now: under hideIntents (V34f, every enemy's), or a module hides it (ask T3-contract 6). Absent when shown. */
   readonly intentHidden?: true;
   /** What you can give him so that he does not do what he means to (engine/answer.ts), hidden intent or not: a room's rule may ask for it. Absent when nothing stops it, for Hesitate and for one just in. */
@@ -1490,7 +1497,7 @@ function encounterView(es: EncSim, legal: readonly LegalAction[]): EncounterView
   const hidden = hasStatic(es, "hideIntents");
   const enemies: EnemyView[] = enc.enemies.map((e) => {
     const def = enemyDef(game.content, e.enemy);
-    const intent = plan.actors.find((a) => a.uid === e.uid && a.arrival === null)?.intent ?? null;
+    const { intent = null, next } = plan.actors.find((a) => a.uid === e.uid && a.arrival === null) ?? {};
     const front = inFrontOf(es, { unit: "enemy", uid: e.uid });
     const covered = front.unit === "enemy" && front.uid !== e.uid;
     // The move he shows does nothing at all (a man asleep).
@@ -1504,7 +1511,7 @@ function encounterView(es: EncSim, legal: readonly LegalAction[]): EncounterView
     const reach = { ...(def.untouchable === true && def.healthShows !== true ? { untouchable: true as const } : {}), ...(covered && front.unit === "enemy" ? { coveredBy: front.uid } : {}) };
     const body = mechFoeBody(game, e.enemy, { es, uid: e.uid });
     const answer = answerView(es, e);
-    const view: EnemyView = { uid: e.uid, enemy: e.enemy, name: def.name, ...(def.several === undefined ? {} : { several: def.several }), cast: e.cast, hp: e.hp, maxHp: e.maxHp, block: e.block, ...(body === null ? {} : { body }), statuses: { ...e.statuses }, intent, justIn: e.justIn, exposedFresh: e.exposedFresh, ...(answer === null ? {} : { answer }), ...((held) => (held.length === 0 ? {} : { holds: held.map(cview) }))(heldBy(es, e.uid)), ...traits, ...reach, ...moves };
+    const view: EnemyView = { uid: e.uid, enemy: e.enemy, name: def.name, ...(def.several === undefined ? {} : { several: def.several }), cast: e.cast, hp: e.hp, maxHp: e.maxHp, block: e.block, ...(body === null ? {} : { body }), statuses: { ...e.statuses }, intent, ...(next === undefined ? {} : { next }), justIn: e.justIn, exposedFresh: e.exposedFresh, ...(answer === null ? {} : { answer }), ...((held) => (held.length === 0 ? {} : { holds: held.map(cview) }))(heldBy(es, e.uid)), ...traits, ...reach, ...moves };
     return hiddenNow ? { ...view, intentHidden: true } : view;
   });
   const scene = plan.actors[plan.actors.length - 1]!.intent;
