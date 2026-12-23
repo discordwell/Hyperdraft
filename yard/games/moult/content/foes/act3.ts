@@ -10,105 +10,105 @@ const acts = [3] as const;
 const thing = (...these: string[]) => [{ is: "young" as const }, ...(these.length === 0 ? [] : [{ is: "goesWith" as const, these }])];
 
 /** The Tongue's moves, and each of them again with the guards. */
-const LICKS = [move("licks", "Licks", "reach", strikes(27)), move("swells", "Swells", null, does("mends", 25)), move("laps", "Licks", "reach", strikes(45)), move("feet", "Works its feet", "hook", strikes(14, 3))];
-const guarded = (m: ActionDef): ActionDef => move(`${m.id}_g`, `${m.name}, and the guards`, m.how ?? "reach", ...m.effect, guards(36));
-const TONGUE = move("lunge", "Comes out at you", "reach", strikes(39));
+const LICKS = [move("licks", "Licks", "reach", strikes(23)), move("swells", "Swells", null, does("mends", 25)), move("laps", "Licks", "reach", strikes(38)), move("feet", "Works its feet", "hook", strikes(12, 3))];
+const guarded = (m: ActionDef): ActionDef => move(`${m.id}_g`, `${m.name}, and the guards`, m.how ?? "reach", ...m.effect, guards(31));
+const TONGUE = move("lunge", "Comes out at you", "reach", strikes(33));
 
 /** The Dowager at her three sizes: health, stick, Shell, skirts, lunge, and what she leaves standing. */
-const SIZES = [[140, 24, 21, 12, 30, 35], [196, 42, 35, 18, 48, 56], [266, 63, 42, 26, 69, 0]] as const;
+const SIZES = [[154, 24, 23, 12, 30, 39], [216, 42, 39, 18, 48, 62], [293, 63, 46, 26, 69, 0]] as const;
 
 export const beasts3: EnemyDef[] = [
   // ---- ordinary ----
   beast("vinegaroon", "Vinegaroon", {
-    acts, hp: 130,
-    moves: [move("lifts", "Lifts its tail", null, winds()), move("sprays", "Sprays", "water", strikes(30)), move("claws", "Claws", "hook", strikes(27))],
-    lunge: move("lunge", "Claws", "hook", strikes(24)),
+    acts, hp: 137,
+    moves: [move("lifts", "Lifts its tail", null, winds()), move("sprays", "Sprays", "water", strikes(33)), move("claws", "Claws", "hook", strikes(30))],
+    lunge: move("lunge", "Claws", "hook", strikes(26)),
     rules: [{ is: "sours", n: 7 }], grows: { sprays: 4 },
   }),
   beast("seam_louse", "Gentleman of the Seam", {
-    acts, hp: 75,
-    moves: [move("hooks", "Hooks", "hook", strikes(10))],
+    acts, hp: 79,
+    moves: [move("hooks", "Hooks", "hook", strikes(11))],
     rules: [{ is: "drinks", heals: 10, might: 3 }],
   }),
   beast("courser", "Courser", {
-    acts, hp: 112,
-    moves: [move("looks", "Stops and looks", null, winds()), move("runs", "Runs you down", "bite", strikes(9, 3)), move("runs_on", "Runs you down", "bite", strikes(9, 3))],
+    acts, hp: 118,
+    moves: [move("looks", "Stops and looks", "bite", winds(), aside(8)), move("runs", "Runs you down", "bite", strikes(9, 3)), move("runs_on", "Runs you down", "bite", strikes(9, 3))],
     rules: [{ is: "courses", on: "looks", under: 15 }],
   }),
   beast("doorhead", "Doorhead", {
-    acts, hp: 99,
-    moves: [move("shut", "Stands shut", null, does("stands")), move("butts", "Butts", "club", strikes(35))],
-    lunge: move("lunge", "Opens, and butts", "club", strikes(32)),
+    acts, hp: 104,
+    moves: [move("shut", "Stands shut", null, does("stands")), move("butts", "Butts", "club", strikes(39))],
+    lunge: move("lunge", "Opens, and butts", "club", strikes(35)),
     rules: [{ is: "doors", on: "shut", shell: 25 }],
   }),
   beast("master_gunner", "Master Gunner", {
-    acts, hp: 138,
-    moves: [move("loads", "Loads", null, does("loads", 18))],
-    put: [move("fires", "Fires", "gun", strikes(18))],
-    lunge: move("lunge", "Fires", "gun", strikes(18)),
-    rules: [{ is: "loads", on: "loads", n: 18, full: 3 }],
+    acts, hp: 145,
+    moves: [move("loads", "Loads", null, does("loads", 20))],
+    put: [move("fires", "Fires", "gun", strikes(20))],
+    lunge: move("lunge", "Fires", "gun", strikes(20)),
+    rules: [{ is: "loads", on: "loads", n: 20, full: 3 }],
   }),
   beast("barber_surgeon", "Barber-Surgeon", {
-    acts, hp: 125,
-    moves: [move("trims", "Takes one off", null, does("trims", 3))],
-    put: [move("razor", "Razor", "knife", strikes(38))],
-    lunge: move("lunge", "Razor", "knife", strikes(32)),
+    acts, hp: 131,
+    moves: [move("trims", "Takes one off", "knife", aside(9), does("trims", 3))],
+    put: [move("razor", "Razor", "knife", strikes(42))],
+    lunge: move("lunge", "Razor", "knife", strikes(35)),
     rules: [{ is: "barbers", heals: 3 }],
   }),
   beast("taster", "Taster", {
-    acts, hp: 104,
-    moves: [move("fork", "Fork", "knife", strikes(22)), move("forks", "Fork", "knife", strikes(22)), move("wipes", "Wipes its mouth", null, does("mends", 15))],
-    lunge: move("lunge", "Fork", "knife", strikes(25)),
+    acts, hp: 109,
+    moves: [move("fork", "Fork", "knife", strikes(24)), move("forks", "Fork", "knife", strikes(24)), move("wipes", "Wipes its mouth", null, does("mends", 15))],
+    lunge: move("lunge", "Fork", "knife", strikes(28)),
     rules: [{ is: "tastes" }],
   }),
   beast("headsman", "Headsman", {
-    acts, hp: 153,
-    moves: [move("sways", "Sways", null, winds()), move("strikes", "Strikes", "hatchet", strikes(43)), move("holds", "Holds on", "hook", strikes(18, 2))],
-    lunge: move("lunge", "Strikes", "hatchet", strikes(36)),
-    rules: [{ is: "heads", under: 15, more: 5 }], grows: { strikes: 5 },
+    acts, hp: 161,
+    moves: [move("sways", "Sways", "hatchet", winds(), aside(9)), move("strikes", "Strikes", "hatchet", strikes(20, 2)), move("holds", "Holds on", "hook", strikes(20, 2))],
+    lunge: move("lunge", "Strikes", "hatchet", strikes(16, 2)),
+    rules: [{ is: "heads", under: 15, more: 5 }], grows: { strikes: 3 },
   }),
   beast("petitioner", "Petitioner", {
-    acts, hp: 72,
-    moves: [move("waves", "Waves", null, does("waves", 8))],
-    put: [move("sucks", "Drinks", "bite", past(11))],
-    rules: [{ is: "begs", n: 11, more: 3 }], grows: { sucks: 3 },
+    acts, hp: 76,
+    moves: [move("waves", "Waves", null, does("waves", 9))],
+    put: [move("sucks", "Drinks", "bite", past(12))],
+    rules: [{ is: "begs", n: 12, more: 3 }], grows: { sucks: 3 },
   }),
 
   // ---- hard ----
   beast("sir_aubrey", "Sir Aubrey, Brooding", {
-    acts, hp: 189, role: "elite",
+    acts, hp: 208, role: "elite",
     moves: [move("sword", "Sword", "knife", strikes(26)), move("fans", "Fans it", null, does("fans", 25)), move("cuts", "Sword", "knife", strikes(30)), move("cuts_twice", "Sword", "knife", strikes(17, 2))],
     lunge: move("lunge", "Sword", "knife", strikes(30)),
     rules: [{ is: "minds", what: "sac", every: 2 }],
   }),
   beast("sac", "The Sac", {
-    acts, hp: 126, role: "elite",
+    acts, hp: 139, role: "elite",
     moves: [move("lies", "Lies there", null, does("still"))],
     put: [move("feeds", "Feeds", "bite", past(15))],
     rules: [{ is: "roots", in: "sir_aubrey", shell: 20, n: 15, more: 2, bursts: 6, ripe: 7 }, ...thing()], grows: { feeds: 2 },
   }),
   beast("bet_hannaway", "Bet Hannaway", {
-    acts, hp: 294, role: "elite",
+    acts, hp: 323, role: "elite",
     moves: [move("left", "Left", "bite", strikes(21), leaks(4)), move("right", "Right", "bite", strikes(29), numbs(2)), move("covers", "Covers up", null, plates(25)), move("both", "Both", "bite", strikes(29, 2))],
     put: [move("slaps", "Slaps", "fist", strikes(17))],
     lunge: move("lunge", "Straight left", "bite", strikes(39)),
     rules: [{ is: "pair", of: "stinger" }], grows: { left: 4, right: 4, both: 4 },
   }),
-  beast("stinger", "Stinger", { acts, hp: 62, role: "elite", moves: [move("lies", "Is held", null, does("still"))], rules: thing("stinger") }),
+  beast("stinger", "Stinger", { acts, hp: 68, role: "elite", moves: [move("lies", "Is held", null, does("still"))], rules: thing("stinger") }),
   beast("lord_left", "Lord of the Left Seam", {
-    acts, hp: 115, role: "elite",
-    moves: [move("hook", "Hook", "hook", strikes(21)), move("pours", "Pours vinegar", null, does("pours", 10)), move("hooks", "Hook", "hook", strikes(36))],
-    lunge: move("lunge", "Hook", "hook", strikes(30)), grows: { hook: 4, hooks: 4 },
+    acts, hp: 127, role: "elite",
+    moves: [move("hook", "Hook", "hook", strikes(18)), move("pours", "Pours vinegar", null, does("pours", 10)), move("hooks", "Hook", "hook", strikes(31))],
+    lunge: move("lunge", "Hook", "hook", strikes(26)), grows: { hook: 4, hooks: 4 },
   }),
   beast("lord_right", "Lord of the Right Seam", {
-    acts, hp: 115, role: "elite",
-    moves: [move("hook", "Hook", "hook", strikes(8, 2)), move("hook_on", "Hook", "hook", strikes(8, 2)), move("hooks", "Hook", "hook", strikes(36))],
+    acts, hp: 127, role: "elite",
+    moves: [move("hook", "Hook", "hook", strikes(7, 2)), move("hook_on", "Hook", "hook", strikes(7, 2)), move("hooks", "Hook", "hook", strikes(31))],
     grows: { hook: 2, hook_on: 2, hooks: 4 },
   }),
   beast("lord_nape", "Lord of the Nape", {
-    acts, hp: 115, role: "elite",
-    moves: [move("drinks", "Drinks", null, does("mends", 12)), move("hook", "Hook", "hook", strikes(11, 2)), move("drinks_on", "Drinks", null, does("mends", 12))],
-    lunge: move("lunge", "Hook", "hook", strikes(30)), grows: { hook: 4 },
+    acts, hp: 127, role: "elite",
+    moves: [move("drinks", "Drinks", null, does("mends", 12)), move("hook", "Hook", "hook", strikes(9, 2)), move("drinks_on", "Drinks", null, does("mends", 12))],
+    lunge: move("lunge", "Hook", "hook", strikes(26)), grows: { hook: 4 },
   }),
   beast("kings_leg", "The King's Leg", {
     acts, hp: 1, role: "elite",
@@ -119,9 +119,9 @@ export const beasts3: EnemyDef[] = [
 
   // ---- before the King's door ----
   beast("kings_tongue", "The King's Tongue", {
-    acts, hp: 378, role: "elite",
+    acts, hp: 416, role: "elite",
     moves: LICKS, put: [...LICKS, TONGUE].map(guarded), lunge: TONGUE,
-    rules: [{ is: "orders", guards: 36, more: 4, grows: 4 }],
+    rules: [{ is: "orders", guards: 31, more: 4, grows: 4 }],
   }),
   ...SIZES.map(([hp, stick, shell, skirts, lunge], i) => beast(`dowager_${i + 1}`, "The Dowager", {
     acts, hp, role: "elite" as const,
@@ -138,20 +138,20 @@ export const beasts3: EnemyDef[] = [
     rules: [{ is: "suit", shell: 60 }, ...thing("king_at_nineteen")],
   }),
   beast("lord_claw", "Lord at the Claw", {
-    acts, hp: 120, role: "elite",
+    acts, hp: 132, role: "elite",
     moves: [move("lifts", "Lifts the claw", null, winds()), move("falls", "Lets it fall", "club", strikes(45))],
     put: [move("pulls", "Pulls", "club", strikes(23), winds()), move("kneels", "Is on its knees", null, does("still"))],
     rules: [{ is: "levers", n: 23, grows: {}, draws: true }], grows: { falls: 2 },
   }),
   beast("lord_legs", "Lord at the Legs", {
-    acts, hp: 120, role: "elite",
+    acts, hp: 132, role: "elite",
     moves: [move("tramples", "Tramples", "club", strikes(12, 3)), move("treads", "Tramples", "club", strikes(11, 2))],
     order: { opener: ["tramples"], cycle: ["treads"] },
     put: [move("pulls", "Pulls", "club", strikes(23)), move("kneels", "Is on its knees", null, does("still"))],
     rules: [{ is: "levers", n: 23, grows: { treads: 2 } }],
   }),
   beast("lord_head", "Lord in the Head", {
-    acts, hp: 120, role: "elite",
+    acts, hp: 132, role: "elite",
     moves: [move("visor", "Shuts the visor", null, does("visor", 30)), move("bites", "Bites", "bite", strikes(18), cracks(1))],
     put: [move("pulls", "Pulls", "club", strikes(23)), move("kneels", "Is on its knees", null, does("still"))],
     rules: [{ is: "levers", n: 23, grows: { bites: 4 } }],

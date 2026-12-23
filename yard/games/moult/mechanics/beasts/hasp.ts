@@ -72,7 +72,7 @@ const reddens = (a: At, r: { readonly per: number }): number => 1 + Math.floor(a
 export const HASP: Table<HaspRule> = {
   // n: turns he has sharpened; in: one of the others has fallen, and he waits no more.
   waits: {
-    words: { name: "Waits for you", says: (r) => `While you have Shell, it sharpens and leaves you alone. Go Soft, or kill a foe, and it cuts. From turn ${r.until} it cuts anyway.` },
+    words: { name: "Waits for you", says: (r) => `While you have Shell, it sharpens and only nicks you. Go Soft, or kill a foe, and it cuts. From turn ${r.until} it cuts anyway.` },
     live: true,
     put: (a, r) => (a.mine.in || a.es.enc.turn + (yourTurn(a.es) ? 0 : 1) >= r.until ? "opens" : soft(a.es) ? (LUNGE as string) : null),
     size: (a, r, _move, n) => n + r.n * a.mine.n,

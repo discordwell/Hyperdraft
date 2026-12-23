@@ -63,7 +63,7 @@ const relicWorth = (game: Game, id: string): number => RELICS[id] ?? ({ common: 
 // ---- the road -------------------------------------------------------------------------------------------------------
 
 /** Health a stop takes from a deck that is about right for it, and what it gives in health a fight for the rest of the run. */
-const COST: Readonly<Record<string, readonly [number, number, number]>> = { fight: [11, 14, 16], hard: [24, 27, 30], event: [2, 2, 2], shop: [0, 0, 0], rest: [0, 0, 0], chest: [0, 0, 0] };
+const COST: Readonly<Record<string, readonly [number, number, number]>> = { fight: [3, 10, 10], hard: [9, 16, 14], event: [2, 2, 2], shop: [0, 0, 0], rest: [0, 0, 0], chest: [0, 0, 0] };
 const GIVES: Readonly<Record<string, number>> = { fight: 1.5, hard: 5.2, event: 2.1, shop: 1.2, rest: 1.6, chest: 3.8 };
 
 function wayOn(state: GameState, obs: Observation, t: Taste): string {
