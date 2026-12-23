@@ -268,7 +268,7 @@ function nextIn(es: EncSim, s: LineState, landing: Landing | null = null): Pick<
   return {
     next: [...new Set(names)].map((name) => ({ name, n: names.filter((x) => x === name).length })),
     nextHits: slots.length === 0 || hits.includes(null) ? null : hits.reduce<number>((n, x) => n + x!, 0),
-    nextSwing: slots.length === 0 ? 0 : (own?.n ?? stepsIn(es, i, slots.map((x) => x.enemy))),
+    nextSwing: slots.length === 0 ? 0 : (own === null ? stepsIn(es, i, slots.map((x) => x.enemy)) : own.n * slots.length),
     nextSays: own === null || own.says === "" ? null : own.says,
   };
 }

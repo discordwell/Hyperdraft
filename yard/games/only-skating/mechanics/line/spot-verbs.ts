@@ -87,7 +87,7 @@ export type SpotRow = {
   readonly attack?: (at: SpotAt, uid: number, as: FoeAttack) => SizedAttack | null;
   /** The health a landing costs her at the place, once it is over and before they act, and why; null for nothing. No hit: Block does not stop it, so there is always a landing or a trick of the place that does. Asked of landings she may never make, and when the trick is done or gone too. A landing that wins the fight costs nothing. */
   readonly landCosts?: (at: SpotAt, landing: Landing) => SpotBlow | null;
-  /** What whoever steps into the cleared room hits her for as he comes, in place of what the act has them do (content/act3.ts `swingsIn`): after this landing, or as the line stands where it is null. */
+  /** What each of those who step into the cleared room does to her as he comes, in place of what the act has them do (content/act3.ts `swingsIn`): after this landing, or as the line stands where it is null. */
   readonly swings?: (at: SpotAt, landing: Landing | null) => SpotBlow;
   /** The kind of trick whose next one scores nothing here, or null. */
   readonly stops?: (at: SpotAt) => Kind | null;

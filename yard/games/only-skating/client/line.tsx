@@ -641,12 +641,12 @@ function Harm(props: { readonly after: End["after"]; readonly hp: number | null;
 
 /**
  * At the foot of a landing's button, in RIDE ON's own iron: what those it leaves standing do to her this turn (`Harm`), or
- * that it leaves none. Nothing where her turn goes on. Regression (2026-12-23, a fresh player): a landing said what it did
+ * that it leaves none. Where her turn goes on, what the place asks for the landing, or nothing. Regression (2026-12-23, a fresh player): a landing said what it did
  * to them alone, and one that stopped at Velvet's 1 let the four beside her kill the player unsaid.
  */
 export function LandHarm(props: { readonly end: End; readonly hp: number | null; readonly phone: boolean }) {
   const { end: e, phone } = props;
-  if (e.goesOn === true) return null;
+  if (e.goesOn === true && (e.after?.takes ?? 0) === 0) return null;
   const look: CSSProperties = e.wins ? {} : { background: "var(--game-iron)", color: "var(--paper)" };
   return (
     <span className="display" data-land-takes={e.wins ? "none" : (e.after?.takes ?? "unknown")} style={{ display: "inline-flex", alignItems: "center", justifyContent: "center", gap: phone ? 2 : 4, boxSizing: "border-box", alignSelf: "stretch", margin: phone ? "1px 3px 0" : "2px 5px 0", padding: phone ? "0 2px" : "2px 4px", borderRadius: phone ? 5 : 6, fontSize: phone ? 11 : 15, lineHeight: 1, ...look }}>
