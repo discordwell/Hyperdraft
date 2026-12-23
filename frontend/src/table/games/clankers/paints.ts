@@ -343,22 +343,33 @@ export function weld(at: At, r: number, floor: number): Paint {
   };
 }
 
-/** Dust that goes out to both sides from under something heavy. */
+/** Dust that goes out to both sides from under something heavy: small clouds, lit from above, the farther out the smaller, that dry up as they go. */
 export function dust(at: At, wide: number, heavy: number): Paint {
   const R = dice(Math.round(at.x + wide));
-  const puffs = Array.from({ length: Math.round(7 + 9 * heavy) }, (_, i) => {
-    const side = i % 2 ? 1 : -1;
-    return { x: side * wide * (0.18 + R() * 0.22), far: side * wide * (0.12 + R() * 0.34) * (0.6 + heavy), r: wide * (0.035 + R() * 0.06) * (0.7 + 0.6 * heavy), up: wide * R() * 0.07, y: (R() - 0.4) * wide * 0.05, ink: R() < 0.5 ? '#efe6cf' : '#b9ab94' };
+  const puffs = Array.from({ length: Math.round(8 + 10 * heavy) }, (_, i) => {
+    const side = i % 2 ? 1 : -1, out = R(), r = wide * (0.05 - 0.028 * out + R() * 0.012) * (0.75 + 0.6 * heavy);
+    return {
+      x: side * wide * (0.2 + R() * 0.16), far: side * wide * (0.08 + out * 0.42) * (0.55 + 0.75 * heavy), y: (R() - 0.45) * wide * 0.045, up: r * (0.5 + R() * 1.6), r, wait: R() * 0.05,
+      lobes: Array.from({ length: 4 }, (_, n) => ({ x: (n - 1.5) * 0.62 + (R() - 0.5) * 0.3, y: -R() * 0.5 - (n % 3 ? 0.35 : 0), r: 0.55 + R() * 0.35 })),
+    };
   });
   return (g, t) => {
-    const k = t / 0.62;
-    if (k >= 1) return false;
+    if (t >= 0.5) return false;
     g.save();
-    for (const p of puffs) {
-      g.globalAlpha = 0.62 * (1 - k) * Math.min(1, k * 14);
-      g.fillStyle = p.ink;
+    for (const [ink, dx, dy, much] of [['#a3937c', 0.1, 0.16, 1], ['#f0e7d2', -0.06, -0.1, 0.86]] as const) {
+      g.fillStyle = ink;
+      g.globalAlpha = 0.9;
       g.beginPath();
-      g.ellipse(at.x + p.x + p.far * ease(k), at.y + p.y - p.up * ease(k), p.r * (0.7 + 1.5 * ease(k)), p.r * (0.5 + ease(k)) * 0.72, 0, 0, TAU);
+      for (const p of puffs) {
+        const k = (t / 0.5 - p.wait) / (1 - p.wait);
+        if (k <= 0) continue;
+        const out = ease(k), r = p.r * Math.min(1, k * 14) * (0.8 + 0.7 * out) * Math.min(1, (1 - k) * 1.6), x = at.x + p.x + p.far * out, y = at.y + p.y - p.up * out;
+        for (const l of p.lobes) {
+          const lx = x + (l.x + dx) * r, ly = y + (l.y + dy) * r;
+          g.moveTo(lx + l.r * r * much, ly);
+          g.arc(lx, ly, l.r * r * much, 0, TAU);
+        }
+      }
       g.fill();
     }
     g.restore();
