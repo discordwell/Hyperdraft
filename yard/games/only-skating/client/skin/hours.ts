@@ -14,13 +14,49 @@ export type Hour = {
   readonly haze: { readonly her: XYZ; readonly them: XYZ };
   /** What comes down. */
   readonly falls: 'ash' | 'rain' | 'embers' | 'nothing';
+  /** No Man's Land only: whether its flares and its searchlight are up. */
+  readonly flares?: false;
 };
 
 export const HOURS: Readonly<Record<string, Hour>> = {
+  // ---- No Man's Land. Its flares are the act's; where the hour says so they are out.
+  // Raining since before it got light.
+  'rain-first-light': { sky: [.84, .98, .98], far: .82, rim: [.95, .62, .36], haze: { her: [.2, .26, .3], them: [.26, .38, .46] }, falls: 'rain', flares: false },
+  // The light goes green before it goes.
+  'sick-dusk': { sky: [.86, 1.0, .64], far: .74, rim: [.72, 1, .24], haze: { her: [.3, .42, .24], them: [.24, .36, .2] }, falls: 'ash', flares: false },
+  'sick-dusk-late': { sky: [.54, .7, .52], far: .6, rim: [.72, 1, .24], haze: { her: [.24, .36, .26], them: [.2, .32, .22] }, falls: 'ash', flares: false },
+  // Everything they have, all at once.
+  'flares': { sky: [1.06, 1.06, 1.12], far: .9, rim: [.86, .95, 1], haze: { her: [.27, .42, .62], them: [.24, .3, .42] }, falls: 'ash' },
+  // They have run out of them, and the toll-keepers' lamps are what there is.
+  'flares-out': { sky: [.42, .46, .66], far: .5, rim: [1, .6, .22], haze: { her: [.24, .3, .44], them: [.22, .24, .36] }, falls: 'ash', flares: false },
+  // High over the front with the wind up: what warmth there is comes from under.
+  'high-wind': { sky: [.8, .78, .86], far: .72, rim: [1, .46, .17], haze: { her: [.25, .36, .5], them: [.15, .22, .32] }, falls: 'embers' },
+  // A noon nobody has seen the sun at: white, flat, and paper coming down in it.
+  'sunless-noon': { sky: [1.7, 1.6, 1.36], far: .8, rim: [.95, .9, .74], haze: { her: [.36, .4, .4], them: [.34, .38, .38] }, falls: 'ash', flares: false },
+  'sunless-evening': { sky: [.62, .5, .62], far: .5, rim: [1, .56, .3], haze: { her: [.3, .3, .38], them: [.24, .22, .3] }, falls: 'ash', flares: false },
+  // Night, and what light there is comes up out of a hole.
+  'searchlight-under': { sky: [.4, .46, .56], far: .42, rim: [.8, .95, .7], haze: { her: [.2, .3, .34], them: [.2, .28, .26] }, falls: 'nothing', flares: false },
+  // The one blue day there has been.
+  'still-blue': { sky: [.8, 1.24, 1.8], far: .7, rim: [.8, .9, 1], haze: { her: [.24, .38, .58], them: [.2, .3, .46] }, falls: 'nothing', flares: false },
+  // The same day, after.
+  'embers': { sky: [.86, .42, .3], far: .5, rim: [1, .4, .1], haze: { her: [.26, .24, .34], them: [.22, .14, .14] }, falls: 'embers', flares: false },
+  // Nothing alight for miles but what is under the pot.
+  'firelight': { sky: [.62, .4, .3], far: .42, rim: [1, .5, .16], haze: { her: [.2, .26, .36], them: [.24, .15, .11] }, falls: 'embers', flares: false },
+  // Always the same hour in there.
+  'cold-store': { sky: [.3, .4, .6], far: 0, rim: [.5, .8, 1], haze: { her: [.22, .34, .5], them: [.16, .25, .38] }, falls: 'nothing', flares: false },
+  // Four in the morning, breakfast.
+  'steam-lamps': { sky: [.7, .74, .66], far: .55, rim: [1, .7, .34], haze: { her: [.26, .32, .36], them: [.25, .26, .24] }, falls: 'ash', flares: false },
+  // As black as it gets, and what is awake in it.
+  'black-eyes': { sky: [.2, .22, .3], far: .14, rim: [.9, 1, .4], haze: { her: [.18, .26, .34], them: [.13, .17, .16] }, falls: 'nothing', flares: false },
+  // It came down all night and it is not snow.
+  'ash-snow': { sky: [1.9, 1.86, 1.84], far: .5, rim: [1, .72, .42], haze: { her: [.42, .46, .5], them: [.4, .42, .44] }, falls: 'ash', flares: false },
+  // Forty fires, and one of them is his.
+  'cook-fires': { sky: [.96, .4, .3], far: .6, rim: [1, .42, .14], haze: { her: [.26, .28, .4], them: [.26, .14, .1] }, falls: 'embers', flares: false },
+
+  // ---- Holy Ground.
   // High over the smoke, the last red going out of the sky and the wind getting up.
   'windy-dusk': { sky: [.74, .72, .92], far: .8, rim: [1, .3, .5], haze: { her: [.22, .34, .56], them: [.17, .23, .42] }, falls: 'ash' },
   // Before dawn, a gale, and the only light is what burns under the road.
-  'high-wind': { sky: [.8, .78, .86], far: .72, rim: [1, .46, .17], haze: { her: [.25, .36, .5], them: [.15, .22, .32] }, falls: 'embers' },
   // Indoors, the great lamps off: the footlights of one cart, and the rest of the room looking at it.
   'footlights': { sky: [.62, .66, .84], far: .66, rim: [1, .7, .36], haze: { her: [.42, .31, .25], them: [.17, .24, .4] }, falls: 'nothing' },
   // The same with half the shells gone red.
@@ -52,6 +88,12 @@ export const HOURS: Readonly<Record<string, Hour>> = {
   'cold-behind': { sky: [.42, 1.02, 1.02], far: .55, rim: [.55, .86, 1], haze: { her: [.22, .42, .52], them: [.15, .3, .4] }, falls: 'nothing' },
   // One bulb on a wire.
   'bare-bulb': { sky: [.4, .4, .4], far: .4, rim: [1, .78, .4], haze: { her: [.44, .36, .2], them: [.3, .25, .17] }, falls: 'nothing' },
+  // Candles overhead, and a room the colour of the wine.
+  'chandelier': { sky: [.5, .36, .3], far: .4, rim: [1, .68, .32], haze: { her: [.48, .33, .19], them: [.35, .21, .15] }, falls: 'nothing' },
+  // Dark, but for the lamps of whoever came to take its picture.
+  'flashbulb': { sky: [.34, .4, .56], far: .4, rim: [.86, .94, 1], haze: { her: [.34, .42, .52], them: [.17, .22, .32] }, falls: 'nothing' },
+  // Sand in the air, and the day coming through it.
+  'sand-dust': { sky: [1.75, 1.5, .78], far: .8, rim: [1, .84, .5], haze: { her: [.46, .4, .3], them: [.19, .26, .34] }, falls: 'ash' },
   // Act 1, the city. The stair, at three hours: cold rain and no light yet; the first of it, thin and pink; and the last.
   'rain-before-day': { sky: [.4, .52, .86], far: .6, rim: [.62, .6, 1], haze: { her: [.2, .32, .52], them: [.16, .24, .42] }, falls: 'rain' },
   'first-light': { sky: [1.12, 1.02, .94], far: 1, rim: [1, .7, .5], haze: { her: [.36, .4, .54], them: [.36, .33, .46] }, falls: 'nothing' },
