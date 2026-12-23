@@ -24,8 +24,8 @@ const LONGEST = 4;
 /** An ink made, the arm the next one wants more goes up beside the sleeping ones: all the way at first, its place lit, for this long in seconds; then it stays half up. */
 const SHOWN = 1.3;
 const HALF_UP = 0.56;
-/** An ink begun beckons for the card it still wants: its empty place goes down toward the hand, curls twice and is back up, once in so many seconds. */
-const BECKON = { every: 2.5, x: 30, y: 58, curl: 22 } as const;
+/** An ink begun beckons for the card it still wants: its empty place goes up over the others, nods twice and is back, once in so many seconds. */
+const BECKON = { every: 2.5, up: 24, curl: 12 } as const;
 
 /** A card in an arm, or over her, and the colours it goes in as. */
 export type InArm = { readonly card: number; readonly as: readonly Colour[] };
@@ -125,7 +125,7 @@ export class InkPainter {
     const inArms: readonly InArm[] = going ? this.pour!.cards : [...told.arms, ...(held?.over === true && !told.asleep ? [held] : [])];
     const slots = slotsAt(n, m);
     const meant = held === null || told.asleep ? -1 : freeArm(told);
-    // An ink begun wants one card more: the arm with none asks for it, down to the hand and up again (a stranger's run, 2026-12-23: with one card of two in her arms "nothing happened and nothing said why").
+    // An ink begun wants one card more: the arm with none asks for it, raised over the others (a stranger's run, 2026-12-23: with one card of two in her arms "nothing happened and nothing said why"). It came down to the hand, and so went under the card beside it (the lead, the same day).
     const wants = held === null && !told.asleep && !going && told.arms.length > 0 && told.arms.length < n ? told.arms.length : -1;
     // What the next ink wants is seen as this one is made: one arm more, with its empty place (a stranger, 2026-12-23: "I was not told that the second ink wants two cards").
     const more = told.done && !going && !comes ? n - 1 : -1;
@@ -136,9 +136,9 @@ export class InkPainter {
     if (wants < 0) this.wantsAt = null;
     else this.wantsAt ??= s.clock;
     const t = this.wantsAt === null ? 0 : (s.clock - this.wantsAt) % BECKON.every;
-    const down = smooth(0, 0.4, t) * (1 - smooth(1.75, 2.2, t));
+    const raised = smooth(0, 0.4, t) * (1 - smooth(1.75, 2.2, t));
     const curl = t > 0.4 && t < 1.75 ? 0.5 - 0.5 * Math.cos(((t - 0.4) / 1.35) * 2 * TAU) : 0;
-    const asks = s.calm ? 0.6 : down;
+    const asks = s.calm ? 0.6 : raised;
     this.arms.forEach((a, i) => {
       const has = inArms[i];
       const up = i === more ? (shown && !s.calm ? 1 : HALF_UP) : going || told.asleep || comes ? 0 : 1;
@@ -161,7 +161,7 @@ export class InkPainter {
         const d = { x: this.at.x - slot.x, y: this.at.y - slot.y };
         const k = Math.min(1, (i === meant ? 46 : 12) / Math.max(1, Math.hypot(d.x, d.y)));
         Object.assign(to, { x: d.x * k, y: d.y * k });
-      } else if (i === wants && !s.calm) Object.assign(to, { x: BECKON.x * down, y: BECKON.y * down - BECKON.curl * curl });
+      } else if (i === wants && !s.calm) to.y = -Math.min(BECKON.up * raised + BECKON.curl * curl, Math.max(0, slot.y - slot.h / 2 - 8));
       a.lean.x = ease(a.lean.x, to.x, 13, dt);
       a.lean.y = ease(a.lean.y, to.y, 13, dt);
       a.pts = reach(n - 1 - i, n, m, slot, this.doing(a));
@@ -265,7 +265,9 @@ export class InkPainter {
         return;
       }
       const r = m.phone ? 13 / m.k : 20;
-      c.as.forEach((x, j) => deed(x, { x: slot.x - slot.side * (slot.w * 0.45 - j * r * 1.9), y: slot.y - slot.h * 0.47 }, r, 0.2, a.fill));
+      // One at the corner of its card, more in a row over its name.
+      const row = c.as.length > 1;
+      c.as.forEach((x, j) => deed(x, row ? { x: slot.x + (j - (c.as.length - 1) / 2) * r * 1.9, y: Math.max(r * 1.1, slot.y - slot.h / 2 - r * 0.8) } : { x: slot.x - slot.side * slot.w * 0.45, y: slot.y - slot.h * 0.47 }, r, 0.2, a.fill));
     });
     for (const draw of after) draw();
   }

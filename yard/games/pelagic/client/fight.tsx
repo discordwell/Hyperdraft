@@ -138,16 +138,20 @@ const SHELL_SVG = endTurnShell();
 /** A mark written on a phone's water with nothing under it. */
 const OUTLINED: CSSProperties = { color: "var(--paper)", WebkitTextStroke: "4px var(--ink)", paintOrder: "stroke fill" };
 
-/** MATH: the working of every number, on the water, on or off (the owner, 2026-12-21: "if we have a detailed combat overlay, there should be a toggle for it"). */
+/**
+ * MATH: the working of every number, on the water, on or off (the owner, 2026-12-21: "if we have a detailed combat overlay, there should be a toggle for it").
+ * Its face is a small worked strike and not its name, which "sounded like homework or a debug switch" (a stranger's play, 2026-12-23).
+ */
 function MathToggle(props: { readonly rect: Rect; /** On a phone what a finger finds is higher than what is drawn. */ readonly phone: boolean }) {
   const on = useMath();
   const tip = useTip({ title: "Math", line: "Shows the working on the water: what each strike lands and what it is made of, what each creature takes, and the order guards are met in." });
   const { rect, phone } = props;
   const chip: CSSProperties = { ...CHIP, borderRadius: 10, fontWeight: 750, letterSpacing: 0.4, ...(on ? { background: "var(--paper)", color: "var(--on-paper)", border: "1.5px solid var(--ink)" } : { opacity: 0.86 }) };
   const button: CSSProperties = { ...at(rect), minWidth: 0, minHeight: 0, padding: 0, zIndex: 13, cursor: "pointer" };
+  const face = <span aria-hidden="true" style={{ display: "inline-flex", alignItems: "center", justifyContent: "center", gap: phone ? 2 : 4 }}><Glyph name="strike" size={phone ? 14 : 17} />1+4</span>;
   return (
-    <button type="button" {...tip} data-control={CONTROL.math} aria-pressed={on} className="display" onClick={() => live.setMath(!on)} style={phone ? { ...button, border: "none", background: "none", display: "flex", alignItems: "flex-start" } : { ...button, ...chip, fontSize: 16 }}>
-      {phone ? <span style={{ ...chip, width: "100%", marginTop: 3, padding: "4px 0", textAlign: "center", fontSize: 13, lineHeight: 1.2 }}>MATH</span> : "MATH"}
+    <button type="button" {...tip} aria-label="Math" data-control={CONTROL.math} aria-pressed={on} className="display" onClick={() => live.setMath(!on)} style={phone ? { ...button, border: "none", background: "none", display: "flex", alignItems: "flex-start" } : { ...button, ...chip, fontSize: 16 }}>
+      {phone ? <span style={{ ...chip, width: "100%", marginTop: 3, padding: "4px 0", textAlign: "center", fontSize: 13, lineHeight: 1.2 }}>{face}</span> : face}
     </button>
   );
 }
