@@ -253,7 +253,7 @@
   .t-shade { place-items: end stretch; padding: 0; }
   .t-shade[data-side] { background: color-mix(in srgb, #0b1110 52%, transparent); pointer-events: auto; place-items: end stretch; padding: 0; }
   .t-shade:not([data-from]) .t-sheet { width: 100%; max-height: 88dvh; border-radius: 18px 18px 0 0; padding-bottom: max(20px, env(safe-area-inset-bottom)); }
-  .t-table .t-shade[data-from] .t-sheet.t-stuff { padding-inline: 16px; }
+  .t-table .t-stuff.t-large.t-large.t-large { padding-inline: var(--rim-phone, 16px); }
   .t-sheet-cards { gap: 10px; }
   .t-intro-picture { height: 34dvh; }
   .t-door { display: flex; flex-direction: column; gap: 14px; padding: 12px 16px 0; }

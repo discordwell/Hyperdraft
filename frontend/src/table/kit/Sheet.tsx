@@ -66,7 +66,7 @@ export function Sheet({ title, count, onClose, children, className = '', side, f
   };
   const sheet = (
     <div className="t-shade" data-side={side ? '' : undefined} data-from={from ? '' : undefined} onPointerDown={(e) => e.target === e.currentTarget && beside()}>
-      <div ref={own} className={`t-sheet ${from ? 't-stuff' : ''} ${className}`} data-lies={lies || undefined} data-of={from} role="dialog" aria-label={title} aria-modal={!side} onKeyDown={(e) => !side && keepTabInside(e, own.current)}>
+      <div ref={own} className={`t-sheet ${from ? 't-stuff t-large' : ''} ${className}`} data-lies={lies || undefined} data-of={from} role="dialog" aria-label={title} aria-modal={!side} onKeyDown={(e) => !side && keepTabInside(e, own.current)}>
         <div className="t-sheet-head">
           <strong>{title}</strong>
           {count !== undefined && <span>{count}</span>}
