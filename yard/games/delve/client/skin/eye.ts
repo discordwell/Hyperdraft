@@ -59,10 +59,10 @@ export class Scene {
     return only === undefined ? this.shadow(at[0]+(pose.x ?? 0), at[2], 22) : this;
   }
 
-  /** A figure of the cast (`enemy/delve_wolf`) on the floor at `at`, looking along `front`. */
-  figure(art: string, pose: string, at: V3, front: V3 = [-1,0,0], size = 1): this {
+  /** A figure of the cast (`enemy/delve_wolf`) on the floor at `at`, looking along `front`. `up`: where its back is, for one that is thrown. */
+  figure(art: string, pose: string, at: V3, front: V3 = [-1,0,0], size = 1, up: V3 = [0,1,0]): this {
     const blocks = modelOf(art, pose).blocks(), [x, z] = [0, 2].map(k => { const e = blocks.map(b => b.middle[k]!); return (Math.min(...e)+Math.max(...e))/2; }) as [number, number];
-    return this.shadow(at[0], at[2], 26*size).put(blocks, at, facing([0,1,0], front), size, [x,0,z]);
+    return this.shadow(at[0], at[2], 26*size).put(blocks, at, facing(up, front), size, [x,0,z]);
   }
 
   /** A thing she might hold (held.ts), its grip at `at`, its top toward `up` and its working side toward `front`. */

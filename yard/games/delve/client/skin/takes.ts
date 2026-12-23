@@ -41,7 +41,7 @@ export const TAKES: Readonly<Record<string, Take>> = {
   },
   // From the ground before her: the mattock's head comes down at us, and is the weight of the picture.
   delve_mattock: {
-    eye: { at: [39,10,-21], to: [21.5,34,-2], high: 39 },
+    eye: { at: [42,10,-18], to: [26.5,34,3], high: 40 },
     scene: s => {
       s.her({ yaw: 70, look: 61, lean: 4, nod: -10, fx: 8, bx: -6, hx: 11, hy: 32, hz: -5, ta: 66, haft: 1, hs: -5 }, { lead: { kind: "mattock", size: 2.75 } });
     },
