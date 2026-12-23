@@ -40,6 +40,11 @@ export function sizeOf(file: string): Size | null {
   } finally {
     closeSync(f);
   }
+  return sizeIn(b);
+}
+
+/** The same of a picture's bytes, of which the first 32 are enough. */
+export function sizeIn(b: Buffer): Size | null {
   if (b.toString("latin1", 1, 4) === "PNG") return { w: b.readUInt32BE(16), h: b.readUInt32BE(20) };
   if (b.toString("latin1", 0, 4) !== "RIFF" || b.toString("latin1", 8, 12) !== "WEBP") return null;
   const kind = b.toString("latin1", 12, 16);
@@ -61,7 +66,7 @@ export function measuredBy(file: string): string {
   return idle ?? file;
 }
 
-const run = (cmd: string, args: readonly string[], fed?: Uint8Array): Promise<Buffer> =>
+export const run = (cmd: string, args: readonly string[], fed?: Uint8Array): Promise<Buffer> =>
   new Promise((ok, no) => {
     const child = execFile(cmd, [...args], { encoding: "buffer", maxBuffer: 1 << 26 }, (e, out) => (e === null ? ok(out) : no(e)));
     if (fed === undefined) return;

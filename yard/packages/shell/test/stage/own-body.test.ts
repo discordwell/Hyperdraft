@@ -1,0 +1,65 @@
+// A body that goes and falls by itself (cinema/figure/) is told of it by the stage, on the stage's own times: its blow
+// lands when it always did, and it is gone when it always was.
+
+import { describe, expect, it } from "vitest";
+import type { Told } from "../../src/stage/director.ts";
+import type { Cast } from "./fixture.ts";
+import { act } from "./fixture.ts";
+import type { Mounted } from "./stage-harness.ts";
+import { mount } from "./stage-harness.ts";
+
+const CAST: readonly Cast[] = [{ id: "foe", art: "blob", x: 1100 }];
+const BODY = { gait: () => ({ stride: 90, jolt: 4 }), falls: () => [{ at: 320, hard: 1 }] };
+const KILL = { e: "kill", who: "foe", amount: 20 } as const;
+
+/** What it is told at each moment, for as long as it is on the stage. */
+const toldEach = (m: Mounted, ms: number): readonly (Told | null)[] => Array.from({ length: Math.ceil(ms / 8) }, () => {
+  m.run(8, 8);
+  const r = m.driver.director.rigs.get("foe");
+  return r === undefined ? [] : [m.driver.director.toldOf(r, m.now())];
+}).flat();
+
+describe("a body that goes and falls by itself", () => {
+  it("is told of whole strides out to its blow and of whole strides home, and its blow lands when any other's does", () => {
+    const lands = [{}, BODY].map((env) => {
+      const m = mount(CAST, { env });
+      m.play(act("foe", "hero", { amount: 5 }));
+      const all = toldEach(m, 2400), steps = all.flatMap((t) => t?.steps ?? []);
+      if (env === BODY) {
+        const out = steps.filter((s) => s.way === -1), home = steps.filter((s) => s.way === 1);
+        expect(out.length).toBeGreaterThan(5);
+        expect(home.length).toBeGreaterThan(5);
+        for (const s of steps) {
+          expect(s.at).toBeLessThanOrEqual(s.of);
+          expect(Number.isInteger(s.of)).toBe(true);
+        }
+        expect(all.some((t) => (t?.swing?.at ?? 0) > 0.8)).toBe(true);
+      } else expect(steps).toEqual([]);
+      return m.cues.map((c) => Math.round(c.t));
+    });
+    expect(lands[1]).toEqual(lands[0]);
+  });
+
+  it("is told how long it has been falling, and is gone from the stage no later than any other", () => {
+    const gone = [{}, BODY].map((env) => {
+      const m = mount(CAST, { env, prune: true });
+      m.play([{ block: "act", label: "hero", children: [KILL] }]);
+      const all = toldEach(m, 4000), felled = all.flatMap((t) => t?.felled ?? []);
+      if (env === BODY) {
+        expect(felled.length).toBeGreaterThan(20);
+        expect(felled.every((f, i) => i === 0 || f.ms > felled[i - 1]!.ms)).toBe(true);
+      } else expect(felled).toEqual([]);
+      return all.length * 8;
+    });
+    expect(gone[1]!).toBeLessThan(4000);
+    expect(gone[1]!).toBeLessThanOrEqual(gone[0]! + 160);
+  });
+
+  it("lies at once with motion off, and takes no strides", () => {
+    const m = mount(CAST, { env: BODY, motion: "reduced" });
+    m.play([...act("foe", "hero", { amount: 5 }), { block: "act", label: "hero", children: [KILL] }]);
+    const all = toldEach(m, 2400);
+    expect(all.flatMap((t) => t?.steps ?? [])).toEqual([]);
+    for (const f of all.flatMap((t) => t?.felled ?? [])) expect(f.ms).toBe(Number.POSITIVE_INFINITY);
+  });
+});

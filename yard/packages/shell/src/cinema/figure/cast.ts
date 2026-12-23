@@ -30,11 +30,20 @@ export type Stands = {
   readonly goes: GoesBy;
   /** The mesh that comes to pieces as it lands. */
   readonly breaks?: string | undefined;
+  /** What the file's colours are multiplied by. */
+  readonly tint?: number | undefined;
+  /** Told as a foot of his comes down, and whether he is on his way home. */
+  readonly foot?: ((home: boolean) => void) | undefined;
+  /** The meshes left out of this one. */
+  readonly without?: readonly string[] | undefined;
 };
 
 const clamp = (n: number): number => Math.min(1, Math.max(0, n));
 const soft = (n: number): number => THREE.MathUtils.smoothstep(n, 0, 1);
 const X = new THREE.Vector3(1, 0, 0), Y = new THREE.Vector3(0, 1, 0), Z = new THREE.Vector3(0, 0, 1);
+
+/** How far those of a kind who stand side by side differ: degrees, a share of the height, radians. */
+const DIFFER = { turn: 13, size: 0.028, look: 0.24, bend: 0.07, holds: 0.1 } as const;
 
 /** What the first of a kind finds out for the rest. */
 type Kind = { footing?: Footing; pieces?: Pieces | null; stood: number };
@@ -184,12 +193,15 @@ function broken(root: THREE.Object3D, whole: THREE.SkinnedMesh, pieces: Pieces, 
 export function stand(figure: Figure, as: Stands): Cast {
   const kind = KINDS.get(figure) ?? { stood: 0 };
   KINDS.set(figure, kind);
-  const n = kind.stood++, own = (0.13 + n * 0.618) % 1, size = as.height / figure.tall, faces = as.turn <= 0 ? -1 : 1;
+  const n = kind.stood++, own = (0.13 + n * 0.618) % 1, differs = (by: number, salt: number): number => by * 2 * ((0.5 + n * [0.618, 0.755, 0.57, 0.43, 0.29][salt]!) % 1 - 0.5);
+  const size = (as.height / figure.tall) * (1 + differs(DIFFER.size, 0)), front = as.turn + differs(DIFFER.turn, 1), faces = as.turn <= 0 ? -1 : 1;
   const model = clone(figure.scene) as THREE.Group, own_ = new Map<THREE.Material, THREE.Material>();
+  for (const mesh of meshesOf(model)) if (as.without?.includes(mesh.name)) mesh.removeFromParent();
   for (const mesh of meshesOf(model)) {
     // Each darkens by itself, over the one set of pictures.
     const mine = (m: THREE.Material): THREE.Material => {
       const known = own_.get(m) ?? m.clone();
+      if (!own_.has(m) && as.tint !== undefined) (known as THREE.MeshStandardMaterial).color?.multiply(new THREE.Color(as.tint));
       own_.set(m, known);
       return known;
     };
@@ -204,7 +216,7 @@ export function stand(figure: Figure, as: Stands): Cast {
   round.scale.setScalar(size);
   model.position.y = -figure.low;
   over.position.y = as.ground;
-  round.rotation.y = THREE.MathUtils.degToRad(as.turn);
+  round.rotation.y = THREE.MathUtils.degToRad(front);
   const show = clipsOf(model, figure.clips, own), bones = turner(model), goes = GOES[as.goes], falls = FALLS[as.falls];
   const arms = [...new Set(meshesOf(model).filter(isWeapon).flatMap((m) => (m instanceof THREE.SkinnedMesh ? [m.skeleton.bones[(m.geometry as THREE.BufferGeometry).getAttribute("skinIndex").getX(0)]!.name] : [])))];
   const still = { at: 0, weight: 0 };
@@ -218,7 +230,7 @@ export function stand(figure: Figure, as: Stands): Cast {
     kind.pieces ??= piecesOf(breaks);
   }
   const fly = breaks instanceof THREE.SkinnedMesh && kind.pieces ? broken(root, breaks, kind.pieces, as.height, as.ground) : null;
-  const points = figure.points.map(({ mesh, at, leg }) => ({ mesh: model.getObjectByName(mesh) as THREE.Mesh, at, leg })), at = new THREE.Vector3(), out = new THREE.Matrix4();
+  const points = figure.points.flatMap(({ mesh, at, leg }) => (as.without?.includes(mesh) ? [] : [{ mesh: model.getObjectByName(mesh) as THREE.Mesh, at, leg }])), at = new THREE.Vector3(), out = new THREE.Matrix4();
   /** Its lowest point as it is bent now, over the ground; `lain`: how far it is no longer its feet but the rest of it that it rests on, 0 to 1. */
   function lowest(lain = 0): number {
     settle(root);
@@ -233,6 +245,14 @@ export function stand(figure: Figure, as: Stands): Cast {
   }
   const rests = lowest();
   let lies = 0;
+  let walked: Told["steps"] | null = null;
+  /** A foot comes down at the end of every stride, the last as he stands. */
+  function footfalls(steps: Told["steps"] | null): void {
+    const was = walked;
+    walked = steps;
+    if (was && (steps ? steps.at >= was.at && Math.floor(steps.at) > Math.floor(was.at) : was.of - was.at < 1)) as.foot?.(was.way !== faces);
+  }
+  const look = differs(DIFFER.look, 2), bend = differs(DIFFER.bend, 3), holds = differs(DIFFER.holds, 4);
 
   /** Bends each leg back from its hip, brought in under it by a share of how far it stands out. */
   function legs(back: readonly [number, number], close: number): void {
@@ -266,12 +286,18 @@ export function stand(figure: Figure, as: Stands): Cast {
     animate(time, attack, hit, _act, told?: Told | null) {
       const felled = told?.felled ?? null, steps = felled ? null : (told?.steps ?? null), swing = felled ? null : (told?.swing ?? null);
       const stride = steps && goes.at(steps.at, steps.of);
+      footfalls(steps);
+      // As he stands among the others of his kind; in his blow he is the clip's alone.
+      const stands = 1 - (swing ? soft(swing.left) * soft(swing.at / 0.12) : 0);
       bones.back();
-      show(time, swing ? { at: swing.at, weight: soft(swing.left) * soft(swing.at / 0.12) } : { at: 0.5 * attack, weight: told === undefined ? soft(attack / 0.2) : 0 }, hit, steps ? { at: steps.at / 2, weight: clamp(Math.min(steps.at, steps.of - steps.at) * 3) } : still);
+      show(time, swing ? { at: swing.at, weight: 1 - stands } : { at: 0.5 * attack, weight: told === undefined ? soft(attack / 0.2) : 0 }, hit, steps ? { at: steps.at / 2, weight: clamp(Math.min(steps.at, steps.of - steps.at) * 3) } : still);
       bones.keep();
+      bones.turn("crown", Y, look * stands);
+      bones.turn("chest", X, bend * stands);
+      for (const arm of arms) bones.turn(arm, X, holds * stands);
       over.position.set(0, as.ground, 0);
       over.rotation.z = 0;
-      round.rotation.y = THREE.MathUtils.degToRad(as.turn);
+      round.rotation.y = THREE.MathUtils.degToRad(front);
       model.rotation.set(0, 0, 0);
       model.position.set(0, -figure.low, 0);
       lies = 0;

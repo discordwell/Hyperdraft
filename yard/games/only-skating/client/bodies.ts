@@ -9,31 +9,51 @@ export type Body = {
   /** How it goes down (the shell's cinema/figure/falls.ts) and how it goes on its feet (steps.ts beside it). */
   readonly falls: Falls;
   readonly goes: GoesBy;
+  /** Its foot on the stones, as it is heard (audio/patches.ts). */
+  readonly foot: "foe.step.man" | "foe.step.heavy";
   /** The part that comes to pieces as he lands, by its name in the file. */
   readonly breaks?: string;
+  /** What the file's own colours are taken down by, so that he stands in the same dirt and the same night as the place and she do. */
+  readonly tint?: number;
 };
 
 export const BODIES = {
-  brute: { falls: "tree", goes: "stamps", breaks: "weapon-crate" },
-  trooper: { falls: "fold", goes: "runs" },
+  brute: { falls: "tree", goes: "stamps", foot: "foe.step.heavy", breaks: "weapon-crate" },
+  trooper: { falls: "fold", goes: "runs", foot: "foe.step.man", tint: 0x9ca8af },
 } as const satisfies Readonly<Record<string, Body>>;
 export type BodyId = keyof typeof BODIES;
 
-/**
- * Whose body each foe has. `tall`: how high its crown stands, as a share of the height the foe is drawn at (his weapon may
- * stand over it), so that his plate and his number stay where they are.
- */
-export const WHOSE: Readonly<Partial<Record<string, { readonly body: BodyId; readonly tall: number }>>> = {
+/** Who stands in it, and what of him is his own. */
+export type Wears = {
+  readonly body: BodyId;
+  /** How high its crown stands, as a share of the height the foe is drawn at (his weapon may stand over it), so that his plate and his number stay where they are. */
+  readonly tall: number;
+  /** The parts of the file he goes without, and a tint of his own: he has to be told from the others in the same body. */
+  readonly without?: readonly string[];
+  readonly tint?: number;
+};
+/** Whose body each foe has. */
+export const WHOSE: Readonly<Partial<Record<string, Wears>>> = {
   brute: { body: "brute", tall: 0.966 },
   trooper: { body: "trooper", tall: 0.98 },
   unpaid: { body: "trooper", tall: 0.98 },
-  sergeant: { body: "trooper", tall: 0.98 },
+  // He carries nothing on his back; his men do. His coat is the better one.
+  sergeant: { body: "trooper", tall: 1.03, without: ["pack"], tint: 0x95767e },
   front_trooper: { body: "trooper", tall: 0.98 },
   deep_trooper: { body: "trooper", tall: 0.98 },
 };
 
 /** The row of a foe by the key he is drawn under (`enemy/brute`), or null. */
 export const whoseBody = (key: string) => WHOSE[key.slice(key.lastIndexOf("/") + 1)] ?? null;
+
+/** The bodies the fight on the stage stands its foes in: those that were here as it began. */
+let standing: ReadonlySet<BodyId> = new Set();
+export const standsIn = (now: Iterable<BodyId>): void => void (standing = new Set(now));
+/** Whether a foe of this fight stands in a body out of a file, so that it goes on legs of its own. */
+export const hasLegs = (foe: string): boolean => {
+  const body = WHOSE[foe]?.body;
+  return body !== undefined && standing.has(body);
+};
 
 type Fights = Readonly<Record<string, { readonly act: number; readonly tier: string; readonly name: string }>>;
 const CASES = game.content.cases as Fights;

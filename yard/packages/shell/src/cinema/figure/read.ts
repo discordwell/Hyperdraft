@@ -67,6 +67,11 @@ export async function readFigure(url: string): Promise<Figure> {
   const loader = new GLTFLoader();
   loader.setMeshoptDecoder(MeshoptDecoder);
   const { scene, animations } = await loader.loadAsync(url);
+  return figureOf(scene, animations);
+}
+
+/** What a file held, made ready. */
+export function figureOf(scene: THREE.Group, animations: readonly THREE.AnimationClip[]): Figure {
   const clips: Clips = Object.fromEntries(CLIPS.flatMap((name) => {
     const clip = animations.find((c) => nameOf(c) === name);
     return clip === undefined ? [] : [[name, clip]];

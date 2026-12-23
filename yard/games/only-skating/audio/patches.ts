@@ -149,6 +149,16 @@ function comes(s: Synth, w: number): void {
   iron(s, 0.02, [820 - 260 * w, 1310 - 380 * w, 2140 - 500 * w], 0.07 + 0.07 * w, 0.09 + 0.08 * w);
 }
 
+/** One foot of his, set down: a man's who runs, with his kit; or one the ground knows of. */
+function foot(s: Synth, w: number): void {
+  boot(s, 0, 0.35 + 0.65 * w);
+  iron(s, 0.014, [820 - 260 * w, 1310 - 380 * w], 0.05 + 0.07 * w, 0.06 + 0.06 * w);
+  if (w < 0.6) return;
+  stone(s, 0, 0.8 * w, 104, 40);
+  push(s, 0.008, 72, 36, 0.2, 0.55 * w);
+  chips(s, 0.04, 0.2, 7, [-27, -17]);
+}
+
 /** The moment each size of swing is at its loudest, ms: heard.ts has it fall on the blow (`SoundAsk.lands`). */
 export const SWINGS = { 1: 100, 2: 100, 3: 180, 4: 220 } as const;
 
@@ -375,6 +385,9 @@ export const PATCHES = {
   "foe.comes.2": fx(280, -7, (s) => comes(s, 0.45)),
   "foe.comes.3": fx(340, -6, (s) => comes(s, 0.8)),
   "foe.comes.4": fx(400, -4, (s) => comes(s, 1), 2),
+  // One that goes on legs of its own is heard at each foot he sets down (client/skin/figures.ts), and not by the two above.
+  "foe.step.man": fx(150, -11, (s) => foot(s, 0.3)),
+  "foe.step.heavy": fx(420, -6, (s) => foot(s, 1)),
   // And swings.
   "foe.swing.1": fx(170, -14, (s) => swings(s, 0.15, SWINGS[1])),
   "foe.swing.2": fx(170, -12, (s) => swings(s, 0.45, SWINGS[2])),

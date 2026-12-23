@@ -14,6 +14,7 @@ import { homeScreen } from "./node/home-screen.ts";
 import type { IconInks } from "./node/icons.ts";
 import { yardChecks } from "./node/checks.ts";
 import { earlyTitle, withEarlyTitle } from "./node/early.ts";
+import { yardFigures } from "./node/figures.ts";
 import { yardPack } from "./node/pack.ts";
 import type { Copies } from "./node/pictures.ts";
 import { picturesCache, yardPictures } from "./node/pictures.ts";
@@ -137,7 +138,7 @@ const copies: Copies = new Map();
 
 export default defineConfig({
   base: "./",
-  plugins: [yardGame(game.module), yardPack(game.module, manifest), yardChecks(game.module), yardTerms(await termsFile(manifest), () => termsModule(manifest)), yardPictures(() => sentBy(manifest), picturesCache(import.meta.dirname), copies), react(), buildFile(COMMIT), homeScreen(manifest.title, () => iconInks(manifest)), titleFirst(manifest, copies)],
+  plugins: [yardGame(game.module), yardPack(game.module, manifest), yardChecks(game.module), yardTerms(await termsFile(manifest), () => termsModule(manifest)), yardPictures(() => sentBy(manifest), picturesCache(import.meta.dirname), copies), yardFigures(join(picturesCache(import.meta.dirname), "figures")), react(), buildFile(COMMIT), homeScreen(manifest.title, () => iconInks(manifest)), titleFirst(manifest, copies)],
   define: {
     "import.meta.env.VITE_YARD_GAME": JSON.stringify(game.id),
     "import.meta.env.VITE_YARD_TITLE": JSON.stringify(manifest.title),

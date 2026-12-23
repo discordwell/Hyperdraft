@@ -17,6 +17,7 @@ import { FOE_EV } from "../mechanics/line/foes.ts";
 import type { GlyphName, Kind, Shape, SkateObs } from "./shape.tsx";
 import { FIG, ZONE, mechOf } from "./shape.tsx";
 import { FIVES, isFive, type Trick } from "./skin/tricks.ts";
+import { hasLegs } from "./bodies.ts";
 import { PACE } from "./pace.ts";
 import { HOLDS } from "./turns.ts";
 import { breathOf } from "./playback.ts";
@@ -213,7 +214,9 @@ function comesAsks(b: BeatOf<"attack">, cue: Cue<GameEvent>, at: At): readonly A
   const size = SIZE[b.weight];
   // One who does not strike only moves.
   if (b.hits === 0) return [{ sound: `foe.comes.${size}`, gain: -3 }];
-  return [{ sound: `foe.comes.${size}` }, ...(at.level === "off" ? [] : [swingAsk(size)])];
+  // One on legs of its own is heard at each foot it sets down, by the picture (skin/figures.ts).
+  const walks = at.level !== "off" && hasLegs(foeAt(at, b.who) ?? "");
+  return [...(walks ? [] : [{ sound: `foe.comes.${size}` } as const]), ...(at.level === "off" ? [] : [swingAsk(size)])];
 }
 
 type EventCue = Extract<Cue<GameEvent>, { readonly t: "event" }>;
