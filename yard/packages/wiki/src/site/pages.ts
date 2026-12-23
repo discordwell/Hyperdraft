@@ -179,7 +179,8 @@ function rulesIndex(model: Model): string {
     crumbs: [["index.html", "Wiki"]],
     // The order of play is linked only where some rule is one of it (a game's modules may mark none).
     lede: `New here? Read the ${a(from, "differ.html", "quick start")}.${hasOrder(model) ? ` For <span class="badge badge-order">Timing</span> questions, check the ${a(from, "order.html", "order of play")}.` : ""}`,
-    body: `<ol class="toc">${items}</ol>`,
+    // One section is no list to choose from: its rules stand here.
+    body: model.book.sections.length === 1 ? ruleList(model, from, model.book.sections[0]!.rules) : `<ol class="toc">${items}</ol>`,
   });
 }
 
@@ -1224,7 +1225,7 @@ export function buildPages(model: Model, manual: Manual, credits: Credits = [], 
   for (const c of model.cases) add(casePath(c), casePage(model, c));
   if (model.flags.length > 0) add(flagsPath(), flagsPage(model));
   if (model.people.length > 0) add("people.html", peoplePage(model));
-  for (const f of Object.values(model.game.content.favors ?? {})) search.push({ t: `${f.name} owes you one`, k: "People", u: `people.html#owes-${slugOf(f.id)}`, x: favorText(model, f), m: "favor owes ask" });
+  if (model.people.length > 0) for (const f of Object.values(model.game.content.favors ?? {})) search.push({ t: `${f.name} owes you one`, k: "People", u: `people.html#owes-${slugOf(f.id)}`, x: favorText(model, f), m: "favor owes ask" });
   if ((model.own.runParts ?? []).length > 0) {
     add(RUN_PATH, runPage(model));
     search.push({ t: runTitle(model), k: "The run", u: RUN_PATH, x: "", m: (model.own.runParts ?? []).map((p) => p.title).join(" ") });

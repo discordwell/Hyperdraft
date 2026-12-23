@@ -50,6 +50,14 @@ Then `node tools/audio/build.ts --game <id>` and `node tools/audio/report.ts --g
   plays no quicker at Fast. Wait for it with a `hold` that is `real`, and start a drawing with it by the `after` of its
   `scenery` beat. A control that moves once no cue is left to tell it (a lever falling home) is heard through `model`.
 
+- **In place of the cue's own:** a `sound` beat with `instead: true` is heard alone, without what `event` and `beat` name for
+  that cue: a card that burns does not tear too.
+- **A page that lays its things out one after another:** `page` and `model` may answer a list, each sound `after` its own
+  moment.
+- **A quiet that lasts:** `hush: (page, obs, model) => dB` says how far the beds stand down for as long as it says so: 12
+  once the last foe has fallen and until the reward is laid out, 0 otherwise. It is asked at every change of the page as it
+  is drawn. A blow meanwhile takes the beds no higher.
+
 ## The mix, for every game
 
 Nothing is asked for; each line may be turned another way in `GameAudio.mix`.

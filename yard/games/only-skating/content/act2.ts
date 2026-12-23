@@ -213,6 +213,12 @@ export const FOES2: readonly Foe[] = [
   },
 ];
 
+/** A foe's moves by their names. */
+const does = (key: FoeKey, ...names: readonly string[]): readonly ActionId[] => {
+  const { actions } = foeDefOf(FOES2.find((f) => f.key === key)!).pattern;
+  return names.map((name) => actions.find((a) => a.name === name)!.id);
+};
+
 /** Act 2's rooms, in board order: the simulation's case (`CASES`) of the same party and spot, or its nearest. */
 export const ROOMS2: Readonly<Record<string, NonEmpty<FoeKey>>> = {
   // sim `scouts`, `the_teeming`.
@@ -271,22 +277,18 @@ const WAVES2: Readonly<Record<string, NonEmpty<FoeKey>>> = {
  * Who swings as he steps in: his first hit, at the act's level. A turn that clears a room is otherwise a turn nobody
  * moves in, so a deck that fells them as they come pays nothing, and one that is a few points short pays all of it. The
  * Block she lands with meets it, and the sign of who is next in says it from the fight's first turn (as in Act 3, act3.ts).
- * Not where the place says otherwise: a Privateer in More Licences reads his licence out first, and the Flyover is dear as it is.
+ * Not where the place says otherwise: a Privateer in More Licences reads his licence out first.
  */
-const SWINGS_IN: ReadonlySet<string> = new Set(["a2-gravy", "a2-larder", "a2-bowl", "a2-trench", "a2-air", "a2-seal", "a2-debt", "a2-fees", "a2-rubble"]);
+const SWINGS_IN: ReadonlySet<string> = new Set(["a2-pots", "a2-gap", "a2-gravy", "a2-larder", "a2-bowl", "a2-trench", "a2-air", "a2-seal", "a2-debt", "a2-fees", "a2-rubble"]);
 const swingsIn = (foes: NonEmpty<FoeKey>, level: number): readonly Op[] =>
   [...new Set(foes)].flatMap((k): Op[] => {
     const first = FOES2.find((f) => f.key === k)?.cycle.flatMap((m) => m.does.flatMap((d) => ("hit" in d ? [d.hit] : [])))[0];
     return first === undefined ? [] : [{ op: "attack", amount: { base: 0, per: Math.round(first * level), of: { count: "enemiesNamed", enemy: foe(k) } }, times: 1 }];
   });
+/** What whoever steps in opens on, where it isn't his own order from its start: this Greedygut has hold of her as he comes (mechanics/line/spots2.ts). */
+const OPENS_IN: Readonly<Record<string, Readonly<Partial<Record<FoeKey, ActionId>>>>> = { "a2-first-scouts": { brute: does("brute", "Take a Bite")[0]! } };
 const comeIn = (rooms: Readonly<Record<string, NonEmpty<FoeKey>>>): Readonly<Record<string, readonly Later[]>> =>
-  Object.fromEntries(Object.entries(rooms).map(([k, foes]) => [k, [{ foes, ...(SWINGS_IN.has(k) ? { onIn: { regular: swingsIn(foes, LEVEL[2].plain.hit * REGULAR.hit), hard: swingsIn(foes, LEVEL[2].plain.hit) } } : {}) }]]));
-
-/** A foe's moves by their names. */
-const does = (key: FoeKey, ...names: readonly string[]): readonly ActionId[] => {
-  const { actions } = foeDefOf(FOES2.find((f) => f.key === key)!).pattern;
-  return names.map((name) => actions.find((a) => a.name === name)!.id);
-};
+  Object.fromEntries(Object.entries(rooms).map(([k, foes]) => [k, [{ foes, ...(OPENS_IN[k] === undefined ? {} : { opensOn: OPENS_IN[k] }), ...(SWINGS_IN.has(k) ? { onIn: { regular: swingsIn(foes, LEVEL[2].plain.hit * REGULAR.hit), hard: swingsIn(foes, LEVEL[2].plain.hit) } } : {}) }]]));
 
 /** He has hold of her, ties his bib on, and then he bites: the bite is told a turn before on his own chest. */
 const BIB_FIRST = does("brute", "Grab", "Bib Up", "Take a Bite");
@@ -295,6 +297,8 @@ const BIB_FIRST = does("brute", "Grab", "Bib Up", "Take a Bite");
 const ORDERS2: Orders = {
   // They bite in turns: one ties his bib on while the other has his mouth full, and from there he is a move behind him.
   "a2-larder": [[], does("brute", "Grab", "Bib Up", "Take a Bite", "Bib Up")],
+  // He is at his dinner when she comes in, and for as long as the pots stand (mechanics/line/spots2.ts).
+  "a2-pots": [does("brute", "Bib Up")],
   // His bite isn't the turn the other one hits hardest on.
   "a2-gravy": [BIB_FIRST],
   "a2-trench": [BIB_FIRST],

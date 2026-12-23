@@ -32,6 +32,7 @@ import { THIRD } from "../mechanics/line/cardop.ts";
 import { cardFxOf, cardLineOf, costShown, kindOf } from "../mechanics/line/data.ts";
 import type { Her } from "../mechanics/line/data.ts";
 import { glanceOf, pointsSaid } from "../mechanics/line/glance.ts";
+import { signsPinned } from "./signs.tsx";
 import { lineHitWords } from "../mechanics/line/foes.ts";
 import { getsUpSays, longSays } from "../mechanics/line/habits.ts";
 import { DEBT_MEANS, godName, owedWords } from "./offer.tsx";
@@ -710,6 +711,12 @@ export function cardMarks(c: Pick<CardFaceView, "type" | "card" | "tier"> & { re
   return last?.text === undefined ? [...rows, [{ text: "…" }]] : [...rows.slice(0, -1), [...rows.at(-1)!.slice(0, -1), { ...last, text: `${last.text}…` }]];
 }
 
+/** The kinds of trick a card lays on the line as it is played, one for each ("Two grinds and a spin"). */
+function symbolsOf(c: Pick<CardFaceView, "card" | "tier">, her?: Her, uid?: number): readonly Kind[] {
+  const def = game.content.cards[c.card as keyof typeof game.content.cards];
+  return def === undefined ? [] : (glanceOf(game, def, c.tier, her, uid).line?.symbols ?? []);
+}
+
 /** A card's kind tag on its face: `style` for one that stays in play, `trick` for a card that prints a symbol, `plain` for one of the line's that prints none, else its type. */
 export function faceKind(c: Pick<CardFaceView, "type" | "card">): string {
   if (c.type === "junk") return c.type;
@@ -726,6 +733,7 @@ export function faceKind(c: Pick<CardFaceView, "type" | "card">): string {
  */
 export const faceOf = (c: Parameters<FaceOf>[0], uid: number = c.uid ?? 0, her?: Her): ReturnType<FaceOf> => {
   const { word, plus } = c.tierMark;
+  const signs = signsPinned(symbolsOf(c, her, uid), c.text);
   const face = {
     uid,
     id: c.card as string,
@@ -739,6 +747,7 @@ export const faceOf = (c: Parameters<FaceOf>[0], uid: number = c.uid ?? 0, her?:
     marks: cardMarks(c, her, uid),
     cost: costShown(game.content.cards[c.card as keyof typeof game.content.cards], c.tier, c.cost, her),
     upgraded: plus > 0,
+    ...(signs === undefined ? {} : { pinned: signs }),
   } satisfies CardFace;
   VIEW_OF.set(face, c);
   return face;
@@ -863,6 +872,9 @@ function phoneDues(chips: StatusChip[], god: Kind | null): StatusChip[] {
  * (T7 r5 p1, first-timer 18; the cold read: "nobody says it this way").
  */
 export const collectsFor = (god: Kind): string => `This Bailiff collects your debt to ${godName(god)}.`;
+
+/** Whether foe `uid` has a second part to come, so its empty bar is not its end. */
+export const risesAgain = (mech: FightMech | null, uid: number): boolean => mech?.line.management.getsUp.some((x) => x.uid === uid) ?? false;
 
 /** What a foe holds of hers, as chips under its plate: a trick seized from her discard pile, a trick of her line in its frame, and a Bailiff's god's mark (not on a phone: `foePlate`). */
 function holdsChips(e: EnemyView, seized: readonly Seized[], mech: FightMech | null, phone = false): StatusChip[] {

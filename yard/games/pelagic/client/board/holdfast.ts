@@ -184,7 +184,8 @@ export function stepHold(s: Scene, dt: number): void {
 export function clasped(s: Scene, n: number): void {
   const now = s.boss.hold;
   const ref = s.blow?.ref ?? null;
-  const q = now.reach.find((x) => x.ref !== null && x.ref === ref) ?? now.reach.find((x) => x.ref !== null);
+  // A squeeze lies in no lane, so the arm it brings is one that was still about her (`stepHold`), and none is taken from a strike to come.
+  const q = s.board.lanes.find((l) => l.ref === ref)?.flags.includes("squeeze") === true ? undefined : (now.reach.find((x) => x.ref !== null && x.ref === ref) ?? now.reach.find((x) => x.ref !== null));
   if (q !== undefined && n > now.arms) Object.assign(q, { ring: n - 1, ref: null, round: 0 });
   now.arms = Math.max(now.arms, n);
 }

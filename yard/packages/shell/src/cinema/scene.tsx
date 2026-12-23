@@ -194,14 +194,14 @@ function actor(key: string, style: Cinema) {
   group.add(sparks);
   const darken = dimmer(model.root);
   let lastLight = 1;
-  /** Answers with how far it stands from its place, across and up. */
-  function animate(time:number, attack:number, hit:number, guard:number, alpha:number, light:number, act:Act|null, away:number, force:number, told:Told|null) {
+  /** Answers with how far it stands from its place, across and up. `hit`: the light of the blow on it; `bend`: how far that blow has it out of its stance. */
+  function animate(time:number, attack:number, hit:number, guard:number, alpha:number, light:number, act:Act|null, away:number, force:number, told:Told|null, bend:number) {
     if (light !== lastLight) {
       darken(light);
       lastLight = light;
     }
     const direction = hero ? 1 : -1;
-    const [across,up] = moves.animate(time,attack,hit,act,away,told);
+    const [across,up] = moves.animate(time,attack,bend,act,away,told);
     // Its light goes with it; its shadow stays on the ground under it, thinner the higher it is.
     halo.position.set(across,up,-.55);
     const aloft = 1 / (1 + Math.max(0,up));
@@ -295,7 +295,7 @@ export function world(canvas:HTMLCanvasElement, style:Cinema, backdrop:string, t
     camera.updateProjectionMatrix();
   }
   const seen = new Set<string>();
-  function place(id:string, key:string, left:number, up:number, scale:number, time:number, attack:number, hit:number, guard:number, alpha:number, light=1, act:Act|null=null, away=0, force=0, told:Told|null=null) {
+  function place(id:string, key:string, left:number, up:number, scale:number, time:number, attack:number, hit:number, guard:number, alpha:number, light=1, act:Act|null=null, away=0, force=0, told:Told|null=null, bend=hit) {
     seen.add(id);
     let figure = cast.get(id);
     if (figure !== undefined && figure.key !== key && figure.becomes(key)) figure.key = key;
@@ -310,7 +310,7 @@ export function world(canvas:HTMLCanvasElement, style:Cinema, backdrop:string, t
     figure.alpha = Math.min(1,alpha);
     group.visible = alpha > .01;
     group.scale.setScalar(scale);
-    const [across,rise] = figure.stands = figure.animate(time,attack,hit,guard,alpha,light,act,away,force,told);
+    const [across,rise] = figure.stands = figure.animate(time,attack,hit,guard,alpha,light,act,away,force,told,bend);
     // One that went to whom it strikes is drawn in front of it.
     group.position.z = Math.max(attack,Math.min(1,Math.abs(across) - .5)) * .75;
     if (key === "hero") {
