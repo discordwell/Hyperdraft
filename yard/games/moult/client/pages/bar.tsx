@@ -1,6 +1,7 @@
 // The bar over every page of a run: her health and gold at the left with what she keeps, her jars, deck and map at the
 // right. Three places for jars are always there, empty or not.
 
+import type { ReactNode } from "react";
 import type { FavorView, Observation } from "../../../../packages/core/src/index.ts";
 import type { ViewProps } from "../../../../packages/shell/src/game.ts";
 import { Art } from "../../../../packages/shell/src/ui/Art.tsx";
@@ -12,6 +13,7 @@ import { valueField } from "../../../../packages/shell/src/ui/plate/PlateParts.t
 import type { Shape } from "../engine.tsx";
 import { BAR_H, HERO } from "../table.tsx";
 import { useTipOn } from "./meaning.tsx";
+import { Waiting } from "./waiting.tsx";
 
 /** How many jars she has places for. */
 const PLACES = 3;
@@ -29,15 +31,17 @@ export function Bar(props: Pick<ViewProps<Shape>, "box" | "model" | "send"> & { 
         <>
           <BarItem glyph="health" n={`${hp}/${run.maxHp}`} valueOf={valueField.hp(HERO)} label={`Health ${hp} of ${run.maxHp}`} tip={{ title: `Health ${hp} of ${run.maxHp}`, line: "At 0 the run is over. It does not come back between fights." }} />
           <BarItem glyph="gold" n={run.gold} valueOf="gold" label={`Gold ${run.gold}`} tip={{ title: `${run.gold} gold`, line: "Spent at a shop." }} />
-          <Kept run={run} />
-          <Waiting lines={run.carried ?? []} />
+          <Strip>
+            <Kept run={run} />
+            <Waiting of={o} />
+          </Strip>
         </>
       }
       right={
         <>
           {props.jars !== false && <Jars jars={run.favors ?? []} />}
           <Opens glyph="deck" word="Deck" n={run.deck.length} control="deck" onClick={() => props.send({ kind: "drawer", open: "deck" })} tip={{ title: `Your deck, ${run.deck.length} cards`, line: "Every card you own." }} />
-          {run.map !== undefined && <Opens glyph="map" word="Map" control="map" onClick={() => props.send({ kind: "drawer", open: "map" })} tip={{ title: "The map", line: "Every stop of the act and the ways between them." }} />}
+          {run.map !== undefined && <Opens glyph="map" word="Map" control="map" here={o.screen.view === "board"} onClick={() => props.send({ kind: "drawer", open: "map" })} tip={{ title: "The map", line: "Every stop of the act and the ways between them." }} />}
         </>
       }
       variant={run.tuning?.name ?? null}
@@ -46,10 +50,10 @@ export function Bar(props: Pick<ViewProps<Shape>, "box" | "model" | "send"> & { 
 }
 
 /** A press on the bar that opens a page over this one, with its name on it. */
-export function Opens(props: { readonly glyph: string; readonly word: string; readonly n?: number; readonly control: string; readonly tip: TipWords; readonly onClick: () => void }) {
+export function Opens(props: { readonly glyph: string; readonly word: string; readonly n?: number; readonly control: string; readonly tip: TipWords; /** What it opens is the page she is on. */ readonly here?: boolean; readonly onClick: () => void }) {
   const tip = useTip(props.tip);
   return (
-    <button type="button" {...tip} className="m-opens" data-control={props.control} aria-label={props.n === undefined ? props.word : `${props.word}, ${props.n}`} onClick={props.onClick}>
+    <button type="button" {...tip} className="m-opens" data-control={props.control} aria-label={props.n === undefined ? props.word : `${props.word}, ${props.n}`} {...(props.here === true ? { "aria-pressed": true } : { onClick: props.onClick })}>
       <Glyph name={props.glyph} size={18} />
       <span>{props.word}</span>
       {props.n !== undefined && <b data-value-of={props.control}>{props.n}</b>}
@@ -57,23 +61,23 @@ export function Opens(props: { readonly glyph: string; readonly word: string; re
   );
 }
 
+/** What she keeps and what waits for her: as long as it likes, turned with the wheel or a finger once the bar is full. */
+function Strip(props: { readonly children: ReactNode }) {
+  return <span className="m-strip" onWheel={(e) => { e.currentTarget.scrollLeft += e.deltaY; }}>{props.children}</span>;
+}
+
+/** What a relic has grown to from fight to fight, by its id, as the engine tells it in a line of its own. */
+const GROWN: Readonly<Record<string, RegExp>> = { cord: /(\d+) more Might/, cover: /walks in wearing (\d+)(?=;|$)/ };
+
 function Kept(props: { readonly run: Observation["run"] }) {
   if (props.run.relics.length === 0) return null;
   return (
     <span data-region="relics" className="m-kept">
       {props.run.relics.map((r) => (
-        <Thing key={r.relic} art={`relic/${r.relic}`} name={r.name} says={r.text} page={`r:${r.relic}`} />
+        <Thing key={r.relic} art={`relic/${r.relic}`} name={r.name} says={r.text} page={`r:${r.relic}`} n={GROWN[r.relic]?.exec((props.run.carried ?? []).join("; "))?.[1]} />
       ))}
     </span>
   );
-}
-
-/** What the road has left waiting in the fights ahead: a mark on the bar, and in words on pointing at it. */
-function Waiting(props: { readonly lines: readonly string[] }) {
-  const line = props.lines.join("; ");
-  const tip = useTipOn({ title: "In the fights ahead", line: `${line[0]?.toUpperCase() ?? ""}${line.slice(1)}.` }, line);
-  if (line === "") return null;
-  return <span {...tip} role="img" aria-label={`In the fights ahead: ${line}`} className="m-waits" data-region="waiting"><Glyph name="waits" size={20} /><span>{line}</span></span>;
 }
 
 function Jars(props: { readonly jars: readonly FavorView[] }) {
@@ -90,11 +94,12 @@ function Jars(props: { readonly jars: readonly FavorView[] }) {
   );
 }
 
-function Thing(props: { readonly art: string; readonly name: string; readonly says: string; readonly page?: string }) {
+function Thing(props: { readonly art: string; readonly name: string; readonly says: string; readonly page?: string; readonly n?: string | undefined }) {
   const tip = useTipOn({ title: props.name, line: props.says }, props.says, props.page === undefined ? {} : { page: props.page });
   return (
-    <span {...tip} role="img" aria-label={`${props.name}: ${props.says}`} className="m-thing">
+    <span {...tip} role="img" aria-label={`${props.name}${props.n === undefined ? "" : `, ${props.n}`}: ${props.says}`} className="m-thing">
       <Art artKey={props.art} w={30} h={30} fit="contain" />
+      {props.n !== undefined && <b>{props.n}</b>}
     </span>
   );
 }

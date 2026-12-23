@@ -19,7 +19,7 @@ import { Deal } from "./face.tsx";
 import { pilesOf } from "./deck.tsx";
 import { ThingTile } from "./offers.tsx";
 import { Out } from "./out.tsx";
-import { jarsOf } from "./shelf.ts";
+import { moreOf } from "./more.ts";
 import type { Props } from "./page.tsx";
 import { Heading, Page, Way, keyOf, onPhone, pageObs, unitOf } from "./page.tsx";
 
@@ -76,7 +76,7 @@ export function Shop(props: Props) {
             {shop.relics.map((r) => (
               <ThingTile key={r.relic} art={`relic/${r.relic}`} name={r.name} says={r.text} gone={r.sold} k={r.sold ? null : keyOf(legal, (a) => a.t === "buyRelic" && a.relic === r.relic)} cost={<Price n={r.price} sold={r.sold} can={gold >= r.price} />} />
             ))}
-            {jarsOf(o).map((j) => (
+            {moreOf(o).jars.map((j) => (
               <ThingTile key={j.id} art={`jar/${j.id}`} name={game.content.favors?.[j.id]?.name ?? j.id} says={cardFace(`jar_${j.id}`)?.text ?? ""} gone={j.sold} k={j.key as ActionKey | null} why={j.not ?? undefined} cost={<Price n={j.price} sold={j.sold} can={gold >= j.price} note={j.not} />} />
             ))}
           </div>

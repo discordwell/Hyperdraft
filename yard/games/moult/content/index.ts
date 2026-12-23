@@ -17,6 +17,7 @@ import { WEDGE, relics } from "./relics.ts";
 import { withBeasts } from "../mechanics/beasts.ts";
 import { moultRule } from "../mechanics/moult.ts";
 import { roadFaults, roadHub, withRoad } from "../mechanics/road.ts";
+import { withTally } from "../mechanics/tally.ts";
 import { withThings } from "../mechanics/things.ts";
 
 // ---- fights: content/foes -------------------------------------------------------------------------------------------
@@ -72,4 +73,4 @@ const content: Content = {
   intro: INTRO,
 };
 
-export const game: Game = { content, anyBuild: true, rules: { ...rules, mechanics: { defining: withTracks(withRoad(withThings({ ...withBeasts(moultRule), offerWeight, check: (g) => roadFaults(g, EVENTS), hub: roadHub(EVENTS) }, { start: WEDGE, jars })), OPENERS, THIRDS) } }, statuses, words };
+export const game: Game = { content, anyBuild: true, rules: { ...rules, mechanics: { defining: withTally(withTracks(withRoad(withThings({ ...withBeasts(moultRule), offerWeight, check: (g) => roadFaults(g, EVENTS), hub: roadHub(EVENTS) }, { start: WEDGE, jars })), OPENERS, THIRDS)) } }, statuses, words };

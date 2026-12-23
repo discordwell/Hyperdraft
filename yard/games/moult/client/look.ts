@@ -45,7 +45,8 @@ ${plates}
 .card[data-card-kind="attack"] .card-bar { color: ${INK.iron}; }
 .card .card-bar .display { font-weight: 600; letter-spacing: 0; }
 .card .card-bar[style*="wrap"] > .display:not(.card-cost) { color: ${INK.iron}; }
-.m-face .card-bar > .display:not(.card-cost) { transform: scale(1.32); transform-origin: 0 58%; margin-right: 19%; }
+.m-face .card-bar { height: 15.5%; min-height: 0 !important; }
+.m-face .card-bar > .display:not(.card-cost) { transform: scale(var(--grown, 1.32)); transform-origin: 0 50%; margin-right: 19%; }
 .card .card-cost { background: none; border: none; color: inherit; font-size: 32px !important; font-weight: 700; line-height: .8; box-shadow: none; }
 .card .card-cost[style*="width: 22px"] { font-size: 25px !important; }
 .card .card-cost[data-playable="false"] { background: none; border: none; color: inherit; opacity: .5; }

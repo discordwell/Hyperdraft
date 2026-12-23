@@ -1,6 +1,7 @@
 // A card drawn large: laid out once at the size its words are fitted at, then all of it scaled, so its words grow with it.
 
-import type { ReactNode } from "react";
+import type { ReactNode, RefObject } from "react";
+import { useLayoutEffect, useRef } from "react";
 import { useStore } from "../../../../packages/shell/src/app/context.tsx";
 import type { ActionKey, CardFace } from "../../../../packages/shell/src/game.ts";
 import { ActionButton } from "../../../../packages/shell/src/ui/Button.tsx";
@@ -31,11 +32,30 @@ export function fitCards(n: number, room: Room, gap: number, most: number, least
   return { gap, scale: least, cols: Math.max(1, Math.floor((room.w - 18 + gap) / (FACE.w * least + gap))) };
 }
 
+/** How much a card's name grows over the shell's own size, and how much of the card's height its coloured head leaves for it. */
+const GROWS = 1.32, HEAD = 0.168;
+
+/** Grows a card's name as far as the head holds it: a name of one line all the way, one of two lines as far as it goes. */
+function useName(h: number): RefObject<HTMLSpanElement | null> {
+  const el = useRef<HTMLSpanElement>(null);
+  useLayoutEffect(() => {
+    const name = el.current?.querySelector<HTMLElement>("[data-card-name]");
+    if (name == null) return;
+    const fit = (): void => el.current?.style.setProperty("--grown", String(Math.min(GROWS, (HEAD * h) / Math.max(1, name.offsetHeight))));
+    fit();
+    const seen = new ResizeObserver(fit);
+    seen.observe(name);
+    return () => seen.disconnect();
+  }, [h]);
+  return el;
+}
+
 export function Face(props: { readonly face: CardFace; readonly scale: number; readonly zone?: string | undefined; readonly playable?: boolean; readonly laid?: number | undefined }) {
   const { scale, laid: w = LAID } = props;
   const h = (w * FACE.h) / FACE.w;
+  const name = useName(h);
   return (
-    <span className="m-face" style={{ width: FACE.w * scale, height: FACE.h * scale }}>
+    <span ref={name} className="m-face" style={{ width: FACE.w * scale, height: FACE.h * scale }}>
       <span style={{ width: w, height: h, transform: `scale(${(scale * FACE.w) / w})` }}>
         <Card face={props.face} w={w} h={h} zone={props.zone} tips playable={props.playable} />
       </span>

@@ -34,11 +34,22 @@ const PAGE = `
 
 .m-page button:hover:not(:disabled):not(:focus-visible) { outline: none; }
 
+.m-opens[aria-pressed="true"], .m-opens[aria-pressed="true"]:hover { background: ${INK.hollow}; cursor: default; }
+[data-region="run-bar"] > * { flex: none; }
+[data-region="run-bar"] > .m-strip { flex: 0 1 auto; min-width: 0; height: 100%; display: flex; align-items: center; gap: 12px; overflow-x: auto; overflow-y: hidden; scrollbar-width: none; }
+.m-strip > * { flex: none; }
 .m-kept { display: inline-flex; align-items: center; gap: 4px; }
-.m-waits { display: inline-flex; align-items: center; gap: 7px; min-width: 0; color: ${INK.umber}; font-family: var(--font-body); font-weight: 700; font-size: 17px; }
-.m-waits > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: calc(620 * var(--u, 1px)); }
-[data-form="phone"] .m-waits > span { display: none; }
+.m-waits { display: inline-flex; align-items: center; gap: 6px; }
+.m-owed { position: relative; display: inline-flex; align-items: center; gap: 5px; height: 34px; box-sizing: border-box; padding: 0 8px 5px; background: ${INK.flake}; box-shadow: inset 0 0 0 1.5px ${INK.line}; color: ${INK.lobster}; }
+.m-owed b { font-family: var(--font-display); font-weight: 700; font-size: 19px; line-height: 1; color: ${INK.iron}; }
+.m-owed i { position: absolute; left: 8px; right: 8px; bottom: 4px; display: flex; gap: 3px; }
+.m-owed s { width: 6px; height: 4px; background: ${INK.iron}; }
+.m-owed[data-foes] { background: ${INK.iron}; box-shadow: none; color: ${INK.horn}; }
+.m-owed[data-foes] b { color: ${INK.flake}; }
+.m-owed[data-foes] s { background: ${INK.flake}; }
 .m-thing { display: inline-grid; place-items: center; width: 32px; height: 32px; }
+.m-thing:has(> b) { position: relative; }
+.m-thing > b { position: absolute; right: -3px; bottom: 0; padding: 0 3px; background: ${INK.iron}; color: ${INK.flake}; font-family: var(--font-display); font-size: 14px; line-height: 16px; }
 .m-thing[data-empty] { width: 24px; height: 26px; margin: 0 4px; border: 1.5px dashed ${INK.line}; border-radius: 4px 4px 9px 9px; }
 `;
 
