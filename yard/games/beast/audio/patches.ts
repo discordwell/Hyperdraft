@@ -797,10 +797,10 @@ export const PATCHES: { readonly [K in BeastSound]: Patch } = {
   }),
   // The one that ends it: the key goes down hard, and the room under it.
   "term.sends": fx(620, -2, (s) => {
-    key(s, 0, 760, 1);
-    thump(s, 0.004, 92, 0.16, 1);
-    thump(s, 0.02, 46, 0.34, 0.7);
-    key(s, 0.16, 1150, 0.3);
+    key(s, 0, 760, 1.3);
+    thump(s, 0.004, 175, 0.13, 0.8);
+    thump(s, 0.02, 96, 0.28, 0.4);
+    key(s, 0.16, 1150, 0.4);
   }),
 
   // ---- The interface

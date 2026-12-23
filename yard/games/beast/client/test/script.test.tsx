@@ -12,6 +12,7 @@ import { CAGE } from "../../mechanics/types.ts";
 import type { Timed } from "../script-lines.ts";
 import { CLOSE, CLOSES_ON, closePart, lettersAt, linesAt, readsIn, sceneAt, sceneHold, timed } from "../script-lines.ts";
 import { CloseAt, LineIn, ScriptAt, heardBetween, scriptBeats, scriptSpots } from "../script-stage.tsx";
+import { audioOf } from "../audio.ts";
 import { ENTER_KEY, closing, cutOf, scriptNow } from "../script-shots.ts";
 import type { CageTold, Model } from "../shape.tsx";
 import { lidOf } from "../skin/lid.ts";
@@ -165,12 +166,13 @@ describe("the last room's lines", () => {
       const m = told({ turn: CLOSES_ON, line: 0, at: 0, part: closePart(ms) });
       const cut = inCut ? cutOf(m, stage, DESK.him, DESK.her) : null;
       const page = renderToStaticMarkup(createElement(CloseAt, { asks: asks!, finger: finger!, ms, still: false, cut, px: 38 }));
-      return { cut: cut?.shot.who ?? null, still: closing(m) !== "finger", says: texts.map((t) => page.replace(/<[^>]*>/g, "").replaceAll("&#x27;", "'").includes(t)) };
+      return { cut: cut?.shot.who ?? null, still: closing(m) !== "finger", beds: audioOf({}).hush!("fight", null, m) === 0, says: texts.map((t) => page.replace(/<[^>]*>/g, "").replaceAll("&#x27;", "'").includes(t)) };
     };
-    expect(seen(0, true)).toEqual({ cut: null, still: true, says: [false, false] });
-    expect(seen(CLOSE.asks, true)).toEqual({ cut: null, still: true, says: [true, false] });
-    expect(seen(CLOSE.finger, true)).toEqual({ cut: [ENTER_KEY.id], still: false, says: [false, true] });
-    expect(seen(CLOSE.down, true)).toEqual({ cut: [ENTER_KEY.id], still: true, says: [false, false] });
+    expect(seen(0, true)).toEqual({ cut: null, still: true, beds: false, says: [false, false] });
+    expect(seen(CLOSE.asks, true)).toEqual({ cut: null, still: true, beds: false, says: [true, false] });
+    expect(seen(CLOSE.finger, true)).toEqual({ cut: [ENTER_KEY.id], still: false, beds: false, says: [false, true] });
+    expect(seen(CLOSE.down, true)).toEqual({ cut: [ENTER_KEY.id], still: true, beds: false, says: [false, false] });
+    expect(audioOf({}).hush!("fight", null, told({ turn: CLOSES_ON, line: 1, at: 0 }))).toBe(0);
     // Where no camera can cut to her finger, her line stands under the dialog.
     expect(seen(CLOSE.finger, false).says).toEqual([true, true]);
     expect(CLOSE.finger - CLOSE.asks).toBeGreaterThanOrEqual(readsIn(texts[0]!));
