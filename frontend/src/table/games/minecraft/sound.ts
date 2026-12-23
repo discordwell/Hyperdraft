@@ -66,21 +66,24 @@ function ofBeat(beat: Beat, before: McBoard, after: McBoard, usual: Cue[]): Cue[
   switch (beat.kind) {
     case 'strike': case 'swing': return [{ voice: 'swing', after: 0.05, pan: panOf(before, beat.source ?? undefined), gain: more(n) / 2 }];
     case 'hurt': { // the board says it in the picture of the contact
-      if (id === before.you.id) return [{ voice: 'hurt', gain: more(n), pan }, ...(beat.last ? [{ voice: 'last' }] : [])];
+      if (typeof beat.back === 'number' && beat.targets![1] === before.you.id) return [{ voice: 'hurt', gain: more(beat.back), pan: 0 }, { voice: 'graze', gain: -3, pan }]; // you struck, and are struck back
+      const falls = beat.falls ? [{ voice: 'fall', after: 0.4, pan }] : [];
+      if (id === before.you.id) return [{ voice: 'hurt', gain: more(n), pan }, ...falls, ...(beat.last ? [{ voice: 'last' }] : [])];
       if (beat.last) return [{ voice: 'slam', pan }, { voice: 'last' }];
       if (isStone(card)) return [{ voice: 'chip', gain: more(n), pan }];
       if (isBuilt(card)) return [{ voice: 'knock', gain: more(n), pan }];
-      return [{ voice: n >= 5 ? 'slam' : n >= 2 ? 'hit' : 'graze', gain: n >= 5 ? 0 : more(n) / 2, pan }];
+      return [...falls, { voice: n >= 5 ? 'slam' : n >= 2 ? 'hit' : 'graze', gain: n >= 5 ? 0 : more(n) / 2, pan }];
     }
     case 'die': {
       const gone = Object.keys(before.cards).filter((k) => beat.set && standsIn(before, k) && !standsIn(after, k)).map((k) => before.cards[k])[0];
+      if (gone?.keywords?.includes('Bed')) return [{ voice: 'splinter' }, { voice: 'slam', gain: -3 }]; // nobody wakes in it any more
       return [{ voice: isStone(gone) ? 'crumble' : isBuilt(gone) ? 'splinter' : 'fall', pan: gone?.side === 'you' ? -0.35 : 0.35 }];
     }
     case 'dark': return [{ voice: 'snuff' }];
     case 'light': return [{ voice: 'kindle' }];
     case 'burn': return [{ voice: 'burn', pan }];
     case 'frozen': return [{ voice: 'frost', pan }];
-    case 'oil': return [{ voice: 'drip', pan }];
+    case 'oil': return [{ voice: 'drip', pan }, ...(beat.last ? [{ voice: 'last' }] : [])];
     case 'heal': return [{ voice: 'heal', pan }];
     case 'wake': return [{ voice: 'wake', pan }];
     case 'sky': return [{ voice: after.clock.fog && !before.clock.fog ? 'mist' : after.clock.now === 'night' ? 'dusk' : 'dawn' }];
@@ -220,6 +223,7 @@ export default {
       case 'strike': case 'hit': return null; // its beats are heard
       case 'step': return [{ voice: 'steps' }];
       case 'craft': return step.by === 'you' ? null : usual; // it is heard where it comes to stand
+      case 'end_turn': return step.by === 'you' ? usual : usual.filter((c) => c.voice !== 'end'); // that yours begins is heard in the same moment
       default: return usual;
     }
   },
