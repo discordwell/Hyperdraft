@@ -34,6 +34,7 @@ import { leaving } from "./move/leave.ts";
 import type { Will } from "./point.ts";
 import { point, usePoint } from "./point.ts";
 import { Collars, Station } from "./station.tsx";
+import { wanted } from "../look/index.ts";
 import { Water } from "./water.tsx";
 import { BAR, FURTHER, ROOM, SAID, UNDO, WHY, days } from "./words.ts";
 import { Said } from "./steps/said.tsx";
@@ -75,7 +76,7 @@ export function Page(props: Props & { readonly at: string; readonly children: Re
   return (
     <div ref={leaving} className="hf" data-form={box.form ?? "desk"} data-page={at} data-act={obs.act} style={{ width: box.size.w, height: box.size.h, "--bar": `${barOf(box)}px`, "--rest": `${rest}px` } as CSSProperties}>
       <Water place={docked ? "port" : (props.place ?? at)} act={obs.act} />
-      {docked && <><Station box={box} stand={view} /><Collars stand={view} /></>}
+      {docked && !wanted && <><Station box={box} stand={view} /><Collars stand={view} /></>}
       <Her {...(props.body ?? bodyOf(obs))} size={box} view={view} away={without === "her"} {...(props.dead === undefined ? {} : { dead: props.dead })} {...(props.hidden === undefined ? {} : { hidden: props.hidden })} {...(props.preview === undefined ? {} : { preview: props.preview })} />
       <Tendon box={box} />
       <Bar {...props} obs={obs} />
