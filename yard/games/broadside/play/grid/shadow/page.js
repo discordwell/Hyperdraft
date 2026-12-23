@@ -171,10 +171,10 @@ function armor(t, g, mine, shows) {
   if (!g.armor) return
   const { high, flat, UP } = t.scene, bad = mine ? HARM : HERS, at = { port: [0, -1], starboard: [0, 1], bow: [1, 0], stern: [-1, 0] }; let told = false
   for (const [side, [a, o]] of Object.entries(at)) {
-    const { armor: n, reached, through } = g.armor[side], used = Math.min(n, reached), line = (d, w, color, k) => high.line(a ? [flat(from(g, a * (3.5 + d), -1.3)), flat(from(g, a * (3.5 + d), 1.3))] : [flat(from(g, -3.3, o * (1.5 + d))), flat(from(g, 3.1, o * (1.5 + d)))], w, color, k, { y: UP * 0.6 })
+    const { armor: n, reached, through, hull, takes } = g.armor[side], used = Math.min(n, reached), line = (d, w, color, k) => high.line(a ? [flat(from(g, a * (3.5 + d), -1.3)), flat(from(g, a * (3.5 + d), 1.3))] : [flat(from(g, -3.3, o * (1.5 + d))), flat(from(g, 3.1, o * (1.5 + d)))], w, color, k, { y: UP * 0.6 })
     for (let i = 0; i < n; i++) line(0.12 + i * 0.11, i >= n - used ? 2.4 : 1.5, i >= n - used ? bad : mine ? EDGE : PLATE, i >= n - used ? 1 : 0.6)
     if (!reached && !shows) continue
-    const spot = flat(from(g, a * 5, o * 2.5)); if (n && !mine && !told && (told = once(t, 'armor'))) t.tag(flat(from(g, a * 6.2, o * 3.6)), 0, NOTES.armor.replace('{}', n), 'armorword'); t.tag(spot, 0, reached ? `<b>${reached}</b><i>${n}</i>${through ? `<em>−${through}</em>` : ''}` : `<i>${n}</i>`, `armor${mine ? ' hers' : ' his'}${through ? ' through' : ''}${n ? '' : ' bare'}`)
+    const spot = flat(from(g, a * 5, o * 2.5)); if (n && !mine && !told && (told = once(t, 'armor'))) t.tag(flat(from(g, a * 6.2, o * 3.6)), 0, NOTES.armor.replace('{}', n), 'armorword'); t.tag(spot, 0, reached ? `<b>${reached}</b><i>${n}</i>${hull ? `<em>−${hull}</em>` : ''}${takes.length ? `<u>${takes.map(short).join(', ')}</u>` : ''}` : `<i>${n}</i>`, `armor${mine ? ' hers' : ' his'}${through ? ' through' : ''}${n ? '' : ' bare'}`)
   }
 }
 /** Where a foe's words stand: away from her rail. */
