@@ -24,6 +24,8 @@ interface Happened {
 
 /** How long the two parts of a blow are told: until what is struck gives way, and then until what it takes reaches a life. */
 const STRIKES = 0.56, BREAKS = 0.6, OWN = 0.15, SHOWN = 1.9;
+/** A card of theirs that is held up already goes to work: nothing new is seen in that, unless it is aimed at something. */
+const WORKS = 0.45;
 /** The blow that ends the match has longer for both. */
 const LAST = 1.65;
 /** One that runs into a life itself is told until the two meet, and the life goes down there and then (`clockOf`). */
@@ -109,10 +111,10 @@ export function beat(sent: Record<string, unknown>, board: DuelBoard, step: Step
     case 'land': return show(comes(id!, who, 'monsters', { stands: b.stands }, board, after), held);
     case 'lay': return show(comes(id!, who, 'backs', { up: false, down: true, live: false }, board, after), held);
     case 'play': case 'answer': {
-      const card = after.cards[id!] ?? board.cards[id!];
+      const card = after.cards[id!] ?? board.cards[id!], up = id === step.source && b.what === 'play';
       return show({
         chain: [...board.chain.filter((l) => l.card !== id), { card: id!, by: who, targets: b.targets ?? [], undone: false }], [`cards.${id}`]: { ...card, up: true, hidden: undefined, down: false },
-      }, { targets: b.targets?.length ? b.targets : undefined, source: b.targets?.length ? id : undefined, shows: id === step.source && b.what === 'play' ? undefined : id! });
+      }, { targets: b.targets?.length ? b.targets : undefined, source: b.targets?.length ? id : undefined, shows: up ? undefined : id!, ...(up && step.by === 'foe' && !b.targets?.length ? { lasts: WORKS } : {}) });
     }
     case 'use': case 'aim': return show({}, { source: id, targets: b.targets?.filter((t) => t !== id) });
     case 'works': return weatherOf((after.cards[id!] ?? board.cards[id!])?.name) ? show() : null;

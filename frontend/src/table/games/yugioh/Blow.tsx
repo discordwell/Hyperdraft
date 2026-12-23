@@ -7,9 +7,9 @@ import { flat } from './layout';
 import { lifeAt, reach, useBlock, useFight } from './Field';
 import { Sign } from './signs';
 import { panOf, toneOf, useCourt } from './Slab';
-import { chips, whirl } from './grit';
+import { chips, dust, glare, jolt, whirl } from './grit';
 import { STONE } from './stone';
-import { clockOf, hardness, strike } from './strike';
+import { clockOf, hardness, poise, strike } from './strike';
 import { weatherOf, type Weather } from './weather';
 import type { Card, DuelBoard, Side } from './types';
 
@@ -66,9 +66,15 @@ interface Struck { key: string; kind: BlowKind; light: string; x: number; y: num
 
 /** The blow itself: what is drawn of it, and at the same time what it does to the two that meet and to the court (strike.ts). */
 export function Blow() {
-  const court = useCourt(), { board, table, el } = usePlay<DuelBoard>(), fight = useFight(), blockOf = useBlock(), [now, setNow] = useState<Struck | null>(null);
+  const court = useCourt(), { board, table, el, aimed, sent } = usePlay<DuelBoard>(), fight = useFight(), blockOf = useBlock(), [now, setNow] = useState<Struck | null>(null);
   const beat = table.beat as unknown as { what?: string; card?: string; attack?: number; to_attacker?: number; to_target?: number; lasts?: number; last?: boolean; rams?: boolean } | null;
   const key = beat?.what === 'clash' ? `${table.coming?.n}.${table.beats.length}` : null, ends = useRef<() => void>();
+  // It has been sent to strike and has not struck: it waits before its target for whoever may still answer.
+  const struck = useRef(false), attacks = fight && (!aimed || sent) ? fight.a : null;
+  if (!fight) struck.current = false;
+  if (key) struck.current = true;
+  const waits = attacks && !struck.current ? attacks : null;
+  useLayoutEffect(() => (waits ? poise(el(`thing:${waits}`)?.querySelector<HTMLElement>('.yg-body') ?? null, blowOf(board.cards[waits]), board.you.monsters.includes(waits) ? -1 : 1) : undefined), [waits]); // eslint-disable-line react-hooks/exhaustive-deps
   useLayoutEffect(() => {
     const from = fight && blockOf(fight.a);
     if (!key || !fight || !from) return;
@@ -109,13 +115,43 @@ export function Blow() {
 // ------------------------------------------------------------------------------------------------ the great cards
 
 const LASTS = 900, HOLE = 1200;
+/** The three swords: how long each falls, how long after the one before it (as `swords` is heard), and for how long they stand. */
+const FALLS = 170, APART = 90, STAND = 1200;
+const SWORD = 'M0 0C-5 -18 -13 -34 -13 -62L-17 -198H17L13 -62C13 -34 5 -18 0 0Z';
+
+/** A blade of light with its point at the origin. */
+const sword = (
+  <svg viewBox="-70 -290 140 330" preserveAspectRatio="none">
+    <g className="yg-foot"><ellipse rx="66" ry="19" fill="url(#yg-lit)" /><path d="M0 -6 9 3 64 -7 14 9 38 26 2 12 -30 28 -12 8 -62 5 -10 2Z" /></g>
+    <path className="yg-aura" d={SWORD} /><path className="yg-aura" d={SWORD} strokeWidth="14" />
+    <path d={SWORD} fill="#fffdf2" /><path d="M0 0C5 -18 13 -34 13 -62L17 -198H3Z" fill="#ffdc76" /><path d="M-2 -190H2L1 -62 0 -40 -1 -62Z" fill="#e0a93a" />
+    <path d="M-50 -212C-32 -204 -17 -200 0 -191C17 -200 32 -204 50 -212C42 -221 22 -217 0 -211C-22 -217 -42 -221 -50 -212Z" fill="#c98a22" /><path d="M-50 -212C-42 -221 -22 -217 0 -211C22 -217 42 -221 50 -212C30 -211 16 -207 0 -203C-16 -207 -30 -211 -50 -212Z" fill="#ffe9a6" />
+    <path d="M-6 -212H6L5 -254H-5Z" fill="#7a3f1c" /><path d="M-6 -222H6V-227H-6ZM-6 -236H6V-241H-6Z" fill="#c98a22" /><circle cy="-263" r="10" fill="#ffdc76" /><circle cx="-3" cy="-266" r="5" fill="#fffdf2" />
+    <defs><radialGradient id="yg-lit"><stop offset="0" stopColor="#fffdf2" /><stop offset=".4" stopColor="#ffe08a" stopOpacity=".85" /><stop offset="1" stopColor="#ffc24a" stopOpacity="0" /></radialGradient></defs>
+  </svg>
+);
+
+/** What Mirror Force throws back: crests of light that open over the floor as they go. */
+const mirror = [0, 1, 2].map((i) => (
+  <i key={i} style={{ '--at': `${i * 85}ms` } as CSSProperties}>
+    <svg viewBox="0 0 1000 240" preserveAspectRatio="none">
+      <defs><linearGradient id="yg-shine" x2="0" y2="1"><stop offset="0" stopColor="#ffe9a0" stopOpacity=".95" /><stop offset=".5" stopColor="#ffc24a" stopOpacity=".5" /><stop offset="1" stopColor="#ffb02e" stopOpacity="0" /></linearGradient></defs>
+      <path d="M0 236C130 120 300 6 500 4C700 6 870 120 1000 236C840 200 700 176 500 172C300 176 160 200 0 236Z" fill="url(#yg-shine)" />
+      <path d="M24 208C170 92 320 24 500 20C680 24 830 92 976 208C820 122 690 62 500 54C310 62 180 122 24 208Z" fill="#fffdf2" />
+    </svg>
+  </i>
+));
 /** When what goes off does so, by the beat: what it takes breaks with the next one. */
 const BURSTS = 0.86;
+
+const stands = (ms: number) => Math.min(STAND, 520 + ms * 1.7);
 
 /** What a great card does to the court while it works; it stays a moment longer than the beat that brings it. */
 export function Sky() {
   const court = useCourt(), { board, table, el } = usePlay<DuelBoard>(), beat = table.beat as { what?: string; card?: string; who?: Side } | null;
   const [now, setNow] = useState<{ kind: Weather; key: string; by: Side; ms: number; spots: { x: number; y: number }[] } | null>(null);
+  /** Where the three points go into the floor: before the monsters they hold. */
+  const swordsAt = (side: Side) => [-1, 0, 1].map((i) => ({ x: court.W / 2 + i * court.W * 0.2, y: court.project(0, 0, court.monster(side, 0, [], 'atk', 0).z)[1] + 104 * court.s }));
   const water = court.project(0, 0, -14)[1], middle = { x: court.W / 2, y: water };
   const own = useRef<HTMLDivElement>(null), kind = beat?.what === 'works' && beat.card ? weatherOf(board.cards[beat.card]?.name) : null, key = kind ? `${table.coming?.n}.${table.beats.length}` : null;
   useEffect(() => {
@@ -128,9 +164,22 @@ export function Sky() {
       return r && base ? [{ x: r.left + r.width / 2 - base.left, y: r.top + r.height / 2 - base.top }] : [];
     });
     setNow({ kind, key, by, spots, ms: table.beatMs });
+    if (kind === 'mirror') {
+      const way = by === 'you' ? -1 : 1;
+      glare(middle, court.W, court.H * 0.5, way, LASTS * 0.8);
+      for (const x of [0.2, 0.5, 0.8]) chips(court.W * x, middle.y, [0, way], 0.5, ['#fffdf2', '#dff4ff', '#ffdc76', '#a9dcff']);
+    }
     if (kind === 'storm') for (const at of spots.length ? spots : [middle]) whirl(at, spots.length ? 230 * court.s : court.W * 0.52, (spots.length ? 260 : 520) * court.s, Math.min(LASTS, table.beatMs * 1.7), spots.length ? 34 : 70);
     const goes = (table.beatMs * BURSTS) / 1000, pan = panOf(court, spots[0]?.x ?? middle.x), theirs = by === 'foe';
     if (kind === 'quake') say('quake', { after: goes, pan, theirs });
+    if (kind === 'swords') {
+      const lands = swordsAt(other).map(({ x, y }, i) => setTimeout(() => {
+        dust({ x, y, w: 120 * court.s, h: 44 * court.s }, 0.5);
+        chips(x, y, [0, -1], 0.3, ['#fffdf2', '#ffdc76', '#ffc24a']);
+        jolt([0, 1], 4);
+      }, FALLS + i * APART));
+      return () => lands.forEach(clearTimeout);
+    }
     if (kind !== 'ring') return;
     say('blocked', { after: goes * 0.56, pan, theirs });
     say('ring', { after: goes - 0.05, pan, theirs });
@@ -139,19 +188,19 @@ export function Sky() {
   }, [key]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
     if (!now) return;
-    const end = setTimeout(() => setNow(null), now.kind === 'hole' ? HOLE : LASTS);
+    const end = setTimeout(() => setNow(null), now.kind === 'hole' ? HOLE : now.kind === 'swords' ? stands(now.ms) : LASTS);
     return () => clearTimeout(end);
   }, [now]);
   const spots = now?.spots.length ? now.spots : [middle];
   return (
     <div ref={own} className="yg-sky" aria-hidden>
       {now && (
-        <div key={now.key} className="yg-weather" data-kind={now.kind} data-by={now.by} style={{ '--water': `${water}px`, '--beat': `${now.ms}ms` } as CSSProperties}>
-          {now.kind === 'mirror' && <i />}
+        <div key={now.key} className="yg-weather" data-kind={now.kind} data-by={now.by} style={{ '--water': `${water}px`, '--beat': `${now.ms}ms`, '--stands': `${stands(now.ms)}ms` } as CSSProperties}>
+          {now.kind === 'mirror' && mirror}
           {now.kind === 'flood' && <><i /><i /></>}
-          {(now.kind === 'swords' ? [-1, 0, 1].map((i) => ({ x: court.W / 2 + i * court.W * 0.2, y: court.project(0, 0, court.monster(now.by === 'you' ? 'foe' : 'you', 0, [], 'atk', 0).z)[1] })) : ['mirror', 'flood'].includes(now.kind) ? [] : spots).map((p, i) => (
-            <span key={i} style={{ left: p.x, top: p.y, animationDelay: `${i * 0.06}s` }} data-wide={spots[0] === middle ? '' : undefined}>
-              {now.kind === 'swords' ? <Sign name="blade" /> : now.kind === 'bolts' ? <Sign name="charge" /> : now.kind === 'quake' ? <svg viewBox="-130 -130 260 260"><defs><radialGradient id="yg-heat"><stop offset="0" stopColor="#fffdf2" /><stop offset=".34" stopColor="#ffe08a" /><stop offset=".62" stopColor="#ff7a1f" stopOpacity=".7" /><stop offset="1" stopColor="#ff5a1f" stopOpacity="0" /></radialGradient></defs><circle r="112" fill="url(#yg-heat)" /><path d={FLASH} /></svg>
+          {(now.kind === 'swords' ? swordsAt(now.by === 'you' ? 'foe' : 'you') : ['mirror', 'flood'].includes(now.kind) ? [] : spots).map((p, i) => (
+            <span key={i} style={{ left: p.x, top: p.y, animationDelay: `${i * 0.06}s`, '--at': `${i * APART}ms` } as CSSProperties} data-wide={spots[0] === middle ? '' : undefined}>
+              {now.kind === 'swords' ? sword : now.kind === 'bolts' ? <Sign name="charge" /> : now.kind === 'quake' ? <svg viewBox="-130 -130 260 260"><defs><radialGradient id="yg-heat"><stop offset="0" stopColor="#fffdf2" /><stop offset=".34" stopColor="#ffe08a" /><stop offset=".62" stopColor="#ff7a1f" stopOpacity=".7" /><stop offset="1" stopColor="#ff5a1f" stopOpacity="0" /></radialGradient></defs><circle r="112" fill="url(#yg-heat)" /><path d={FLASH} /></svg>
                 : now.kind === 'ring' ? <svg viewBox="-130 -130 260 260"><g className="yg-iron"><circle r="86" /><circle r="93" /><circle r="86" />{Array.from({ length: 8 }, (_, k) => <path key={k} transform={`rotate(${k * 45})`} d="M-13 -106H13L17 -92 11 -66H-11L-17 -92Z" />)}</g><g className="yg-bang"><circle r="112" fill="url(#yg-bang)" /><path d={FLASH} /></g><defs><radialGradient id="yg-bang"><stop offset="0" stopColor="#fffdf2" /><stop offset=".4" stopColor="#ffc24a" /><stop offset=".7" stopColor="#ff5a1f" stopOpacity=".7" /><stop offset="1" stopColor="#ff5a1f" stopOpacity="0" /></radialGradient></defs></svg> : null}
             </span>
           ))}
