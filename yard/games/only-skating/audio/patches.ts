@@ -599,6 +599,11 @@ export const PATCHES = {
     knock(s, 0, 1900, 0.6, 0.006, 1.4);
     push(s, 0, 260, 190, 0.02, 0.3);
   }),
+  // A fingertip comes to a card.
+  "card.touch": fx(45, -28, (s) => {
+    s.burst({ at: 0, dur: 0.022, type: "bandpass", freq: s.vary(1350, 0.1), q: 0.9, attack: 0.002, peak: 0.8 });
+    s.burst({ at: 0, dur: 0.02, type: "lowpass", freq: s.vary(420, 0.1), q: 0.8, attack: 0.002, peak: 0.5 });
+  }),
   "card.lift": fx(110, -21, (s) => {
     paper(s, 0, 0.075, 1000, 2100, 0.8);
     s.burst({ at: 0, dur: 0.018, type: "bandpass", freq: s.vary(760, 0.08), q: 1, attack: 0.001, peak: 0.5 });
