@@ -212,6 +212,11 @@ button[data-danger="true"] { background: var(--hot); color: var(--on-hot); borde
 .plate { background: var(--plate); color: var(--on-plate); border: var(--stroke) solid var(--plate-frame); --cut: var(--plate); }
 /* Skin B's panels and plates have round corners; skin A's radius is 0. */
 .paper, .ink, .plate { border-radius: var(--radius); }
+/* The dark is black (hub look, defect 14: it was the skin's navy ink): the ink taken down to near-black. */
+.dark { isolation: isolate; }
+.dark::before { content: ""; position: absolute; inset: 0; z-index: -1; background: var(--ink); filter: brightness(0.18) saturate(0.4); }
+.lamp-up { position: absolute; inset: 0; z-index: calc(var(--z-flight) + 1); pointer-events: none; animation: lamp-up calc(240ms * var(--pace)) linear forwards; }
+@keyframes lamp-up { from { opacity: var(--from, 1); } to { opacity: 0; } }
 .spot { color: var(--spot-on-ink); }
 .small { font-size: var(--fs-xs); }
 .region { position: absolute; overflow: hidden; }
