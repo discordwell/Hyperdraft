@@ -1,6 +1,6 @@
 // Every ordinary fight's own trick: the one thing skating can do to the place it is fought in (docs/yard/only-skating/spots.md,
 // "The rule of the whole"). A fight names its row by its key (`CaseLine.trick`, set by content/act1.ts `spotOf` for every
-// fight that has a row), and the row holds all of it: the sentence on the board, the map's line, the exact rule, what it
+// fight that has a row), and the row holds all of it: the sentence on the board, the exact rule, what it
 // pays, and when it is done. The rows are one file an act (spots1.ts, spots2.ts, spots3.ts), written
 // with the verbs of spot-verbs.ts. What stands in the place on the stage is client/spots.ts, which has a fight's key in
 // common with this and nothing else.
@@ -13,6 +13,7 @@
 import type { EncSim, EnemyUid, FallenFoe, Json } from "../../../../packages/core/src/index.ts";
 import { caseDef, emitMech, enemyByUid } from "../../../../packages/core/src/index.ts";
 import { debtOf } from "../state.ts";
+import type { CardKey, PartKey } from "../../content/keys.ts";
 import type { CaseLine, Landing, LineState, SpotDid, SpotNow, SpotPay, SpotTrickView } from "../types.ts";
 import { LINE, LINE_EV } from "../types.ts";
 import { SPOTS1 } from "./spots1.ts";
@@ -30,8 +31,12 @@ export const spotKeys = (): readonly string[] => [SPOTS1, SPOTS2, SPOTS3].flatMa
 /** A row's words at this difficulty. */
 export const said = (w: Says, hard: boolean): string => (typeof w === "string" ? w : w(hard));
 
-/** What a trick pays, in words: "30 coin, two fewer". */
-export const payWords = (pays: readonly SpotPay[]): string => pays.map((p) => payOf(p).words).join(", ");
+/** What a trick pays, in words: "30 coin, and two fewer come". */
+export const payWords = (pays: readonly SpotPay[]): string => pays.map((p) => payOf(p).words).join(", and ");
+
+/** What reads a spot's kinds where the spot pays none of them: a part of hers, or a card in her deck. */
+const READS_KINDS: { readonly part: PartKey; readonly card: CardKey } = { part: "locals_only", card: "when_in_rome" };
+export const readsKinds = (parts: readonly string[], cards: readonly string[]): boolean => parts.includes(READS_KINDS.part) || cards.includes(READS_KINDS.card);
 
 /** The longest a board's sentence may be: two lines of a desk's board, three of a phone's. */
 export const LONGEST = 75;
@@ -162,9 +167,9 @@ export function spotView(es: EncSim, s: LineState): SpotTrickView | null {
 }
 
 /** A row's words and what it pays, at a difficulty: for the map and the wiki, where nobody is in the fight yet. */
-export function spotSays(key: string, hard: boolean): { readonly says: string; readonly map: string; readonly rule: string; readonly pays: string } | null {
+export function spotSays(key: string, hard: boolean): { readonly says: string; readonly rule: string; readonly pays: string } | null {
   const row = rowOf(key);
-  return row === null ? null : { says: said(row.says, hard), map: said(row.map, hard), rule: said(row.rule, hard), pays: payWords(row.pays) };
+  return row === null ? null : { says: said(row.says, hard), rule: said(row.rule, hard), pays: payWords(row.pays) };
 }
 
 /** What the trick has paid the run, and how much of its pay the turns so far are worth, in coin: the test player's. */

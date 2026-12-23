@@ -20,7 +20,7 @@ export type SpotAt = { readonly es: EncSim; readonly s: LineState; readonly now:
 
 /**
  * One fight's trick. Its words: `says`, the sentence on the board, which is the rule itself: after it a stranger can say
- * what to do (75 letters at the most); `map`, the stop's line; `rule`, exactly what it asks and does; `name`, on the button
+ * what to do (75 letters at the most), on the map's stop too; `rule`, exactly what it asks and does; `name`, on the button
  * that would do it. `thing` is what moves on the stage as it is done, by its name there (client/spot-play.ts), and is all
  * the answer there is: nobody says a word.
  *
@@ -31,7 +31,6 @@ export type SpotAt = { readonly es: EncSim; readonly s: LineState; readonly now:
  */
 export type SpotRow = {
   readonly says: Says;
-  readonly map: Says;
   readonly rule: Says;
   readonly name: string;
   readonly thing: string;
@@ -62,8 +61,9 @@ export type SpotRow = {
 type Paying = {
   /** What it is worth to a run in coin, as a shop would have it: the test player's. What stays in the fight is worth what it does there. */
   readonly worth: number;
-  /** The pay in words, as a list of them reads. */
+  /** The pay in words, as a list of them reads; `short`, beside its picture on the board, where that says part of it. */
   readonly words: string;
+  readonly short?: string;
   readonly gives?: (es: EncSim, s: LineState) => void;
 };
 
@@ -95,9 +95,9 @@ export function payOf(p: SpotPay): Paying {
     case "most":
       return { worth: 6 * p.n, words: `${p.n} more health at the most`, gives: after({ grant: "maxHp", amount: p.n }) };
     case "tip":
-      return { worth: 10, words: "a tip", gives: (_, s) => mark(s, "tip") };
+      return { worth: 10, words: "one more part to pick from at the next hard fight", short: "one more part to pick", gives: (_, s) => mark(s, "tip") };
     case "fewer":
-      return { worth: 0, words: `${numberWord(p.n)} fewer` };
+      return { worth: 0, words: `${numberWord(p.n)} fewer come${p.n === 1 ? "s" : ""}` };
     case "here":
       return { worth: 0, words: p.says };
   }

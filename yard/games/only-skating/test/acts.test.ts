@@ -74,8 +74,7 @@ const ASKS: Readonly<Record<PartyId, { readonly asks: string; readonly holds: (d
   },
   keepers: { asks: "land before the polish; another kind on a roped turn; land on the framer", holds: (d) => has(d, says(LINE, "polish"), says(LINE, "rope")) || has(d, says(LINE, "frame")) },
   brutes: { asks: "land on the grabber", holds: (d) => has(d, says(LINE, "grab")) && d.pattern.actions.some((a) => a.effect.some(attacks) && a.effect.some(mendsSelf)) },
-  // LN651: the spot's bonus is eaten by a move its intent shows.
-  swarm: { asks: "use the spot early", holds: (d) => has(d, says(LINE, "eat"), (o) => o.op === "summon") && d.pattern.actions.some((a) => a.effect.some((o) => o.op === "attack" && o.times !== 1)) },
+  swarm: { asks: "fell them before more come", holds: (d) => has(d, (o) => o.op === "summon") && d.pattern.actions.some((a) => a.effect.some((o) => o.op === "attack" && o.times !== 1)) },
   debtors: { asks: "land on them first", holds: (d) => has(d, says(LINE, "mark")) },
   privateers: { asks: "land each turn, or pay", holds: (d) => has(d, says(LINE, "fee")) },
   hunter: { asks: "stay under his mark, or land", holds: (d) => has(d, says(LINE, "net")) },
@@ -463,13 +462,11 @@ describe("each party's act, planted once in its own fight (the pack's game)", ()
     expect(enemyHp(bit, grabber!)).toBeGreaterThan(20);
   });
 
-  it("the Teeming: one more comes in, and the spot's bonus is eaten by the move its intent shows (a2-first-swarm; LN651)", () => {
+  it("the Teeming: one more comes in (a2-first-swarm)", () => {
     const s0 = start("a2-first-swarm");
     const [first] = foesOn(s0);
-    expect(lineIn(game, s0).spot.bonus).toBe(true);
     const after = endTurn(game, setPlayer(next(s0, first!, (o) => o.op === "summon"), 99), "ride").state;
     expect(foesOn(after).length).toBe(4);
-    expect(lineIn(game, after).spot.bonus).toBe(false);
   });
 
   it("the Bought: their mark on her next landing (a2-air)", () => {

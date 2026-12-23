@@ -11,7 +11,6 @@ const gap = (hard: boolean): readonly [number, number] => (hard ? GAP.hard : GAP
 export const SPOTS2: Readonly<Record<string, SpotRow>> = {
   "a2-trench": {
     says: "Ride on two turns running and you're away: the fight is over.",
-    map: "Ride on two turns running: it's over, with a second card.",
     rule: "Ride on two turns running with a line up, and the fight is over before they act. Nobody else comes.",
     name: "Out of the far end",
     thing: "daylight",
@@ -25,7 +24,6 @@ export const SPOTS2: Readonly<Record<string, SpotRow>> = {
   },
   "a2-pots": {
     says: "Land on the pots: half on each of them, and nobody else comes.",
-    map: "Land on the pots: half on each, nobody else comes, a tip.",
     rule: "Land on the pots until one of them falls: each of them takes half the landing, and nobody else comes.",
     name: "Over go the pots",
     thing: "pots",
@@ -35,7 +33,6 @@ export const SPOTS2: Readonly<Record<string, SpotRow>> = {
   },
   "a2-gap": {
     says: (h) => `Land for ${gap(h)[0]} to ${gap(h)[1]} and you're over the gap. More is too far.`,
-    map: (h) => `Land for ${gap(h)[0]} to ${gap(h)[1]}: 30 coin, two fewer.`,
     rule: (h) => `Land for ${gap(h)[0]} to ${gap(h)[1]} in all, until one of them falls: 30 coin at once, and the two still to come stay on their side.`,
     name: "Over the gap",
     thing: "gap",

@@ -114,6 +114,7 @@ export const facts: FactsTable<Shape> = {
     if (l.points.plain > 0 && l.times.n !== 1) Object.assign(t, { [VALUE.line]: l.points.tricks, [VALUE.linePlain]: l.points.plain });
     for (const k of KINDS) t[VALUE.bar(k)] = l.bar[k];
     for (const land of l.lands) t[VALUE.lands(land.foe)] = land.landing.deals;
+    if (l.thing !== null) t[VALUE.landsThing] = l.thing.each;
     return t;
   },
   // Where each card a claim of the page's can name is (page.ts `Says`, `card:<uid>`): the engine's piles. A trick played
