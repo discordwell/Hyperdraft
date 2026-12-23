@@ -291,3 +291,46 @@ describe("what is Vented", () => {
     }
   });
 });
+
+describe("food", () => {
+  const beats = (t: Told): readonly (readonly [string, number])[] => laidOf(t).laid.flatMap((c) => c.beats.flatMap((b) => (b.beat === "own" ? [[b.move, c.at] as const] : [])));
+  /** Two young ones at the fall, one of which has enough with what it eats now, and her turn ended. */
+  const fed = (): Told => {
+    const water = new Water({ hunt: "a1-first-stragglers", floor: ["wreckfish", "wreckfish", "krill"], food: 3 });
+    const [a, b, c] = water.s.followers;
+    Object.assign(a!, { young: 1, power: 1, toughness: 1 });
+    Object.assign(b!, { young: 3, power: 1, toughness: 1 });
+    const before: PgState = { inner: water.state, draft: { orders: [a!, b!, c!].map((f) => ({ follower: f.id, kind: "e" as const })), spend: [] }, spending: false };
+    const key = engine.legal(engine.observe(before)).find((l) => (l.key as string).startsWith("endTurn"))!.key as ActionKey;
+    const r = engine.step(before, key);
+    if (!r.ok) throw new Error(r.reason);
+    return { key, before, after: r.state };
+  };
+
+  // Regression (the film of 2026-12-23): a young Wreckfish was as large as a grown one, and its growing up was not told at all.
+  it("makes a young one grow up once it has eaten, and it is small until then", () => {
+    const t = fed();
+    const at = (move: string): number => beats(t).find(([m]) => m === move)![1];
+    expect(at("grown")).toBeGreaterThan(at("eat"));
+    const id = FIG.follower(mechOf(engine.observe(t.before))!.fall.followers[0]!.id);
+    const sizes: number[] = [];
+    const { s } = tell(t, 1, (x) => sizes.push(x.actor(id)?.s ?? 0))!;
+    for (let i = 0; i < 200; i++) s.step(0.016);
+    expect(sizes[0]! / s.actor(id)!.s).toBeLessThan(0.8);
+    expect(s.actor(id)!.play).toBeNull();
+  });
+
+  it("is on the heap as its number is told, however fast that goes, and what gulps it takes it from there", () => {
+    for (const card of ["settle", "stir-the-silt", "gobble"]) for (const speed of [1, 4]) {
+      const before = played({ hand: ["settle", "stir-the-silt", "gobble"], floor: ["grouper"], food: 5 }, 1).before;
+      const uid = ["settle", "stir-the-silt", "gobble"].indexOf(card) + 1;
+      const { fall } = mechOf(engine.observe(before))!;
+      const t = playedOn(before, `play:${uid}${card === "gobble" ? `>f${fall.followers[0]!.id}` : ""}` as ActionKey, null);
+      const { s } = tell(t, speed)!;
+      for (let i = 0; i < 160; i++) s.step(0.016);
+      const left = s.pearls.filter((p) => !p.gone);
+      expect(left.length, `${card} at ${speed}`).toBe(mechOf(engine.observe(t.after))!.fall.fall);
+      for (const p of left) expect([p.falls, Math.abs(p.y - s.m.food.y) < 80], `${card} at ${speed}`).toEqual([null, true]);
+    }
+  });
+});

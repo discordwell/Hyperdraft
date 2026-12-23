@@ -42,6 +42,7 @@ import type { Score } from "./rehearse.ts";
 import { GORE } from "./skin-gloves.ts";
 import { edgeOf } from "./skin-pale.ts";
 import type { SparksNow } from "./sparks.ts";
+import { eats, falling, growsUp, pours, rising } from "./feeds.ts";
 import { behindLights, farOff, glareAt, jets, jetted, lampAt, newSparks, rests, stepSparks } from "./sparks.ts";
 import { RUN, homeward, metIn, planKey, runOf, scoreOf, swellsOf } from "./rehearse.ts";
 import { WATER, armOf, heapAt, late, quick } from "./skin-paint.ts";
@@ -173,7 +174,7 @@ export type RunNow = Moving & {
 };
 export type Place = Moving & { key: string; order: OrderChoice["kind"] | "rise"; cx: number; cy: number; rx: number; ry: number; square: number; ok: boolean; over: boolean; lit: number; on: number };
 /** Food. `of`: whose mouth it is meant for; `hop`: when it sets out for it; `by`: who has it now and swallows it. */
-export type Pearl = Moving & { x: number; y: number; r: number; readonly i: number; alpha: number; w: number; gone: boolean; of: FigureId | null; hop: number; by: FigureId | null };
+export type Pearl = Moving & { x: number; y: number; r: number; readonly i: number; alpha: number; w: number; gone: boolean; of: FigureId | null; hop: number; by: FigureId | null; /** On its way down to the heap, or up from there to whoever gulps it: from where and since when. */ falls: (Pt & { readonly at: number; readonly secs: number }) | null };
 /** Her current as it breaks on the kin that holds the fish that throws it, and the still water behind that kin. */
 export type StopNow = Moving & { open: number; fish: number; way: Way | null; rest: Way | null };
 /** A mote of what happens. */
@@ -284,6 +285,8 @@ export class Scene {
   arrived = 0;
   /** Food of the bodies that still sink. */
   private owed = 0;
+  /** Food that has set out for the heap and is not told yet to be there. */
+  private flown = 0;
   /** The rehearsal of the plan (rehearse.ts): its score, the plan it is of, and when it began. */
   private score: Score = { runs: [], strikes: [], total: 1 };
   private planned = "";
@@ -379,6 +382,7 @@ export class Scene {
     }
     if (turned) {
       this.owed = 0;
+      this.flown = 0;
       this.arrived = 0;
       this.gulped = 0;
       this.past.attack = false;
@@ -560,7 +564,7 @@ export class Scene {
     if (!b.playing && !telling) {
       for (let i = live.length + this.owed; i < n; i++) {
         const p = heapAt(i, n, 11);
-        this.pearls.push({ v: {}, x: m.food.x + p.x, y: m.food.y + p.y - (fresh ? 0 : 60), r: fresh ? 11 : 1, i: this.made++, alpha: 1, w: 7, gone: false, of: null, hop: 0, by: null });
+        this.pearls.push({ v: {}, x: m.food.x + p.x, y: m.food.y + p.y - (fresh ? 0 : 60), r: fresh ? 11 : 1, i: this.made++, alpha: 1, w: 7, gone: false, of: null, hop: 0, by: null, falls: null });
       }
       for (const p of live.slice(Math.max(0, n - this.owed))) p.gone = true;
     }
@@ -653,6 +657,7 @@ export class Scene {
       this.flow(2);
       this.flow(2);
     }
+    for (const p of this.pearls) p.falls = null;
     this.bits = [];
     this.drops = [];
     if (this.calm) this.works.all.length = 0;
@@ -840,14 +845,11 @@ export class Scene {
     switch (b.move) {
       case "eat": {
         if (!this.past.fed.has(b.who)) {
-          const mine = this.claimed(b.who);
+          const has = this.claimed(b.who);
+          // What it gulps where it is comes up to it out of the heap.
+          const mine = [...has, ...this.loose().filter((p) => !has.includes(p) && p.of === null).reverse().slice(0, Math.max(0, n - has.length))];
           for (const p of mine) p.by = b.who;
-          mine.forEach((p, i) => this.after(this.calm ? 0 : i * 0.09, () => {
-            p.gone = true;
-            p.alpha = 0.9;
-            a.swell = 0.17;
-            this.fizz(p.x, p.y, 2);
-          }));
+          eats(this, a, mine, Number(b.to ?? 0), secs);
         } else for (const p of this.loose().slice(0, n)) p.gone = true;
         // Its belly is that much fuller, where that is what its hunt counts.
         if (b.who === this.board.hunter?.fig && this.board.hunter.own?.count?.what === "food") this.counted = (this.counted ?? this.board.hunter.own.wears) + n;
@@ -857,9 +859,9 @@ export class Scene {
           this.bottom.told.set(ofFish(b.who)!, false);
           this.after(this.calm ? 0 : 0.12, () => this.fizz(a.x, a.y + a.h * 0.3, 7));
         }
-        a.play = { strike: b.who === this.board.hunter?.fig ? 1 : 0.7 };
+        const bites = (a.play = { strike: b.who === this.board.hunter?.fig ? 1 : 0.7 });
         this.after(Math.min(0.2, secs), () => {
-          a.play = null;
+          if (a.play === bites) a.play = null;
           // Its jaws shut on it, and it goes down.
           if (this.calm || b.who !== this.board.hunter?.fig) return;
           Object.assign(a, { strike: 0, swell: 0.12 });
@@ -867,6 +869,8 @@ export class Scene {
         });
         return;
       }
+      case "grown":
+        return growsUp(this, a, secs);
       case "lunge": {
         const id = ofFish(b.who);
         if (at === undefined || id === null) return;
@@ -952,10 +956,19 @@ export class Scene {
           this.shed(a.x, Math.min(a.y, m.food.y - 34), n);
         });
         return;
+      case "falls": {
+        // Food a creature puts in comes out of it, a card's out of the card let go; what else is Maren's falls from over the heap.
+        const from = b.to === "card" && this.enterFrom !== null ? this.enterFrom : a.id === FIG.hero ? { x: m.food.x, y: m.food.y - 260 } : a;
+        this.flown += n;
+        if (this.calm) return void this.shed(m.food.x, m.food.y - 60, n);
+        a.swell = a.id === FIG.hero ? a.swell : -0.12;
+        return pours(this, from, n, secs);
+      }
       case "drop": {
-        // Food a creature puts in comes out of it; Maren's falls on the heap from above.
-        const from = a.id === FIG.hero ? { x: m.food.x, y: m.food.y - 170 } : a;
-        this.shed(from.x, from.y, n);
+        // It has fallen by now, all that is not told in a hurry.
+        const come = Math.min(n, this.flown);
+        this.flown -= come;
+        if (come < n) this.shed(m.food.x, m.food.y - 60, n - come);
         this.tally("food", { x: m.food.x, y: m.food.y - 74 }, "food", n, "silent");
         return;
       }
@@ -2071,6 +2084,12 @@ export class Scene {
     else Object.assign(live, { s: says(sum), age: Math.min(live.age, 0.14) });
   }
 
+  /** What one has grown by comes up off its back. */
+  gains(a: Actor, n: number): void {
+    a.swell = 0.24;
+    this.tally(a.id, { x: a.x + 12, y: a.y - a.h * 0.5 - 10 }, "grow", n, "counts");
+  }
+
   /** A blow on a life: the number flies, the body is thrown, the water shakes. */
   private wound(a: Actor, x: number, y: number, n: number, hers: boolean): void {
     if (n > 0) this.bleeds(a);
@@ -2094,7 +2113,7 @@ export class Scene {
     this.after(0.17, () => (a.play = a.gone ? a.play : null));
   }
 
-  private ring(x: number, y: number, r: number): void {
+  ring(x: number, y: number, r: number): void {
     if (!this.calm) this.bits.push({ kind: "ring", x, y, vx: 0, vy: 0, r, life: 0.5, age: 0 });
   }
 
@@ -2277,8 +2296,12 @@ export class Scene {
   }
 
   /** `n` food into the water at a place, to fall on the heap. */
-  shed(x: number, y: number, n: number): void {
-    for (let j = 0; j < n; j++) this.pearls.push({ v: {}, x: x + (j - (n - 1) / 2) * 20, y: y + 8, r: 2, i: this.made++, alpha: 1, w: 6, gone: false, of: null, hop: 0, by: null });
+  shed(x: number, y: number, n: number): readonly Pearl[] {
+    // Under what is spoken for: what one has at its mouth stays there (2026-12-23: it left for the next one's as more fell).
+    const first = this.pearls.findIndex((p) => !p.gone && p.by === null && p.of !== null);
+    const all = Array.from({ length: n }, (_, j): Pearl => ({ v: {}, x: x + (j - (n - 1) / 2) * 20, y: y + 8, r: 2, i: this.made++, alpha: 1, w: 6, gone: false, of: null, hop: 0, by: null, falls: null }));
+    this.pearls.splice(first < 0 ? this.pearls.length : first, 0, ...all);
+    return all;
   }
 
   /**
@@ -2799,6 +2822,13 @@ export class Scene {
 
   // ---- lines, lanes, food: what moves besides the animals ---------------------------------------------------------------------------
 
+  /** Where one has its food. A squid holds it in its arms, out before its eyes: two pearls on the head of one that hung there were its eyes (2026-12-23). */
+  jaws(e: Actor): Pt {
+    const hunter = e.id === this.board.hunter?.fig;
+    if (e.side !== "hers" && (hunter || !/squid/.test(e.art))) return hunter ? { x: e.x + e.f * e.w * 0.45, y: e.y + e.h * 0.2 } : this.mouth(e);
+    return { x: e.x + e.f * e.w * 0.4 * Math.cos(e.rot), y: e.y + e.f * e.w * 0.4 * Math.sin(e.rot) };
+  }
+
   /** Where a kin's line leaves it. */
   mouth(a: Actor): Pt {
     const kind = armOf(a.art);
@@ -3080,13 +3110,14 @@ export class Scene {
     const stay = Math.max(0, loose.length - claims.length);
     const pull = hand !== null && this.may(hand.id, { kind: "e" }) ? hand : null;
     this.mood.heap = stay;
-    // A squid holds its food in its arms, out before its eyes: two pearls on the head of one that hung there were its eyes (2026-12-23).
-    const armed = (e: Actor): boolean => e.id !== b.hunter?.fig && /squid/.test(e.art);
-    const atMouth = (e: Actor): Pt => e.side === "hers" || armed(e) ? { x: e.x + e.f * e.w * 0.4 * Math.cos(e.rot), y: e.y + e.f * e.w * 0.4 * Math.sin(e.rot) } : e.id === b.hunter?.fig ? { x: e.x + e.f * e.w * 0.45, y: e.y + e.h * 0.2 } : this.mouth(e);
-    for (const p of this.pearls) if (p.by !== null && !p.gone) {
+    for (const p of this.pearls) if (p.by !== null) {
       const e = this.actor(p.by);
       if (e === undefined) continue;
-      const q = atMouth(e);
+      const q = this.jaws(e);
+      if (p.falls !== null && dt < 1) {
+        rising(this, p, q);
+        continue;
+      }
       follow(p, "x", q.x, 26, dt);
       follow(p, "y", q.y, 26, dt);
     }
@@ -3114,12 +3145,15 @@ export class Scene {
       } else {
         const c = claims[loose.length - 1 - i]!;
         const e = this.actor(c.id);
-        const q = e === undefined ? m.food : atMouth(e);
+        const q = e === undefined ? m.food : this.jaws(e);
         const t = this.calm ? 0 : this.clock;
         to = { x: q.x + (c.i % 2 === 1 ? 13 : -7) + 9 * Math.floor(c.i / 2) + 3 * Math.sin(t * 5 + i), y: q.y + (c.i % 2 === 1 ? 9 : 13) + 3 * Math.cos(t * 4 + i) };
       }
-      follow(p, "x", to.x, p.w, dt, 0.8);
-      follow(p, "y", to.y, p.w, dt, 0.8);
+      if (p.falls !== null && dt < 1) falling(this, p, to);
+      else {
+        follow(p, "x", to.x, p.w, dt, 0.8);
+        follow(p, "y", to.y, p.w, dt, 0.8);
+      }
       follow(p, "r", 11, 10, dt, 0.6);
     });
     for (const p of this.pearls) if (p.gone) {
