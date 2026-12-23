@@ -199,8 +199,6 @@ function poolMinus(a: Pool, b: Pool): CardSymbol[] {
 export type Seen = {
   /** Temporary cards from `cardGained` (request K6 covers a reload). */
   readonly temporary: Set<CardUid>;
-  /** Pairs from `paired` events, as "low-high" uid keys, for the ties between hand cards. */
-  readonly pairs: Set<string>;
   /** Steps a Rewrite replaced. */
   readonly rewritten: Set<StepKey>;
 };
@@ -229,7 +227,7 @@ export class EncounterFx {
   readonly spending = new Set<CardUid>();
   /** The cards played and in Augie's hand, by uid. */
   private readonly resolving = new Set<CardUid>();
-  readonly seen: Seen = { temporary: new Set(), pairs: new Set(), rewritten: new Set() };
+  readonly seen: Seen = { temporary: new Set(), rewritten: new Set() };
   private readonly listeners = new Set<() => void>();
   /** The newest encounter observation, for names, step texts and faces. */
   private enc: EncounterView | null = null;
@@ -532,18 +530,9 @@ export class EncounterFx {
   /** Facts kept for the faces, whatever the speed. */
   private remember(e: GameEvent): void {
     if (e.e === "encounterStarted") {
-      this.seen.pairs.clear();
       this.seen.rewritten.clear();
     } else if (e.e === "cardGained" && e.lifetime === "encounter") this.seen.temporary.add(e.card);
-    else if (e.e === "paired") {
-      const [a, b] = [...e.cards].sort((x, y) => x - y);
-      if (a !== undefined && b !== undefined) this.seen.pairs.add(`${a}-${b}`);
-      for (let i = 0; i + 1 < e.cards.length; i++) {
-        const x = e.cards[i]!;
-        const y = e.cards[i + 1]!;
-        this.seen.pairs.add(`${Math.min(x, y)}-${Math.max(x, y)}`);
-      }
-    } else if (e.e === "rewritten") this.seen.rewritten.add(e.step);
+    else if (e.e === "rewritten") this.seen.rewritten.add(e.step);
     else if (e.e === "held") {
       // What went in (held now) or came out (placed as a beat opens): the difference between the tray and its new state.
       const [more, less] = e.added > 0 ? [{ symbols: e.symbols, wilds: e.wilds }, this.tray] : [this.tray, { symbols: e.symbols, wilds: e.wilds }];
@@ -798,12 +787,23 @@ export class EncounterFx {
         return;
       }
       case "light": {
-        const at = req.on.reduce<Rect | null>((found, sel) => found ?? this.locate(sel), null);
-        if (at === null) return;
-        this.items.push({ kind: "light", id: this.id("light"), at, from: t0, until: t0 + Math.max(dur, 420) });
+        this.light(req.on, t0, Math.max(dur, 420));
         return;
       }
     }
+  }
+
+  /** Light on the first of these the page draws. */
+  private light(on: readonly string[], from: number, lasts: number): void {
+    const at = on.reduce<Rect | null>((found, sel) => found ?? this.locate(sel), null);
+    if (at !== null) this.items.push({ kind: "light", id: this.id("light"), at, from, until: from + lasts });
+  }
+
+  /** Several things light at once, now: what belongs together is seen to. */
+  lightTogether(things: readonly (readonly string[])[], lasts: number): void {
+    for (const on of things) this.light(on, this.now(), lasts);
+    this.loop();
+    this.bump();
   }
 
   /** How long from now `t` is, on the player's own clock. */

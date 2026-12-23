@@ -22,6 +22,8 @@ import { artManifest, personEntry } from "../shared/assets/resolve.ts";
 import type { Lying } from "../stage/scene.ts";
 import { arrivalsOf, leanOf, roomIntentOf, standersOf, standingOf, wokenIn } from "../stage/scene.ts";
 import { stepsOf } from "./beats.ts";
+import type { PairReader } from "./pairs.ts";
+import { pairReaders } from "./pairs.ts";
 import { payLines } from "./pays.ts";
 import type { Serves } from "./serves.ts";
 import { servesOf } from "./serves.ts";
@@ -30,6 +32,7 @@ export type Presented = NonNullable<View["encounter"]>;
 
 export type PlayOption = { readonly key: string; readonly target: EnemyUid | null };
 
+/** `paired`: Paired, while something of yours goes by it (pairs.ts); with nothing that does, no card says it is. */
 export type HandSlot = { readonly uid: CardUid; readonly paired: boolean; readonly staged: boolean };
 
 /**
@@ -65,6 +68,8 @@ export type EncounterModel = {
   readonly faceOf: (uid: number) => CardView | HandCardView | null;
   /** The hand as presented, in core order; staged cards keep their slot. */
   readonly hand: readonly HandSlot[];
+  /** Whoever of yours goes by a card's being Paired. */
+  readonly pairReaders: readonly PairReader[];
   /** What of it serves the open step: the cards that stand up, and the symbols it takes. */
   readonly serves: Serves;
   readonly playsOf: (uid: number) => readonly PlayOption[];
@@ -132,7 +137,9 @@ export function encounterModel(snap: Snapshot, frame: Frame, content: Content, a
     if (src.pending?.choice === "scryPlace") for (const c of src.pending.revealed) faces.set(c.uid, c);
   }
   const staged = new Set<number>(snap.staging.spend);
-  const hand = pv.hand.filter((h) => !away.has(h.uid)).map((h) => ({ uid: h.uid, paired: h.paired, staged: staged.has(h.uid) }));
+  const faceOf = (uid: number) => faces.get(uid) ?? null;
+  const readers = pairReaders(content, obs.run, pv, faceOf);
+  const hand = pv.hand.filter((h) => !away.has(h.uid)).map((h) => ({ uid: h.uid, paired: h.paired && readers.length > 0, staged: staged.has(h.uid) }));
   const plays = new Map<number, PlayOption[]>();
   for (const l of legalOf(obs, "play")) {
     const list = plays.get(l.action.card) ?? [];
@@ -165,7 +172,6 @@ export function encounterModel(snap: Snapshot, frame: Frame, content: Content, a
   const drawnAs = (uid: number): string | null => snap.knownEnemies.get(uid)?.figure ?? kindOf(uid);
   const augie = augieOf(enc, pv, placing);
   const row = rowOf(pv);
-  const faceOf = (uid: number) => faces.get(uid) ?? null;
   const serves = servesOf(enc, pv.beats, hand.map((h) => h.uid), faceOf);
   const says = (enc.mech?.["case"] as CaseView | undefined)?.says?.line;
   const near = ((enc.mech?.["case"] as CaseView | undefined)?.now as { readonly near?: number } | undefined)?.near;
@@ -203,6 +209,7 @@ export function encounterModel(snap: Snapshot, frame: Frame, content: Content, a
     lying,
     faceOf,
     hand,
+    pairReaders: readers,
     serves,
     playsOf: (uid) => plays.get(uid) ?? [],
     enemyName: (uid) => names.get(uid) ?? `Enemy ${uid}`,
