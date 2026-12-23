@@ -13,6 +13,7 @@ import { boxFor } from "../../../../packages/shell/src/layout/screens.ts";
 import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixture/replayer.ts";
 import type { FoePut, Row } from "../../test/helpers/foe-fight.ts";
 import { foeFight } from "../../test/helpers/foe-fight.ts";
+import { KING } from "../../content/act3/index.ts";
 import { game } from "../../content/index.ts";
 import { shade } from "../../mechanics/course/foes/index.ts";
 import { edit } from "../../test/helpers/course-fixture.ts";
@@ -265,10 +266,18 @@ describe("The King's staff on the page before Work", () => {
 
   it("shows that it would hold while a card that stands is picked up, and not for one that does not", () => {
     const s = cracked(["wall", "pick", "cairn"]), [wall, pick, cairn] = s.uids as [number, number, number];
-    expect(engine.observe(s).turn!.holders).toEqual([wall, cairn]);
+    expect(engine.observe(s).turn!.holders).toEqual({ [wall]: 0, [cairn]: 0 });
     for (const box of ["desk", "phone"] as const) expect([wall, pick, cairn].map((uid) => slab(s, box, uid)[0]!.slice(0, 4)), box).toEqual([["would", 1, 19, true], ["open", 1, 19, false], ["would", 1, 19, true]]);
     // Nothing is left to hold once something does.
-    expect(engine.observe(lay(s, wall, 1)).turn!.holders).toEqual([]);
+    expect(engine.observe(lay(s, wall, 1)).turn!.holders).toEqual({});
+  });
+
+  // 2026-12-23: his blow gains each time he sets his staff again, and a thing that is no wall holds off only so much of it.
+  it("shows what is left of it for her under a thing that holds only a part, picked up and laid", () => {
+    const s = cracked(["cairn", "pick"], { before: (es, c) => void (Object.values(c.foes!)[0]!.own = { deep: 1 }) }), cairn = s.uids[0]!;
+    const up = 19 + KING.deeper[1], left = up - KING.held;
+    expect([engine.observe(s).turn!.holders, [s, lay(s, cairn, 1)].map(loses)]).toEqual([{ [cairn]: left }, [up, left]]);
+    for (const box of ["desk", "phone"] as const) expect([slab(s, box), slab(s, box, cairn), slab(lay(s, cairn, 1), box)], box).toEqual([[["open", 1, up, false]], [["less", 1, left, false]], [["open", 1, left, false]]]);
   });
 
   it("says in words what comes, what holds it, and where his staff goes next", () => {
@@ -277,9 +286,9 @@ describe("The King's staff on the page before Work", () => {
       const m = { obs: engine.observe(x), shown: null, view: engine.present(x) };
       return signsListed(signsAt(signsOn(signsOf(m)), at, uid), namesOn(m)).map((l) => l.line);
     };
-    expect(says(s, 1, null)).toEqual(["The King's blow comes up through block 2 at you for 19, past your walls and your Guard. Anything of yours that stands here holds it off you.", "The King's staff cracks block 2. His next blow comes up through it, unless something stands there."]);
-    expect(says(lay(s, wall, 1), 1, wall)).toContain("Drystone Wall holds The King's blow of 19 off you.");
-    expect(says(lay(s, pick, 3), 3, pick)).toContain("The King's staff cracks block 4. His next blow comes up through it, unless something stands there.");
+    expect(says(s, 1, null)).toEqual(["The King's blow comes up through block 2 at you for 19, past your walls and your Guard. What stands here holds off 20, a wall as much as it has health if that is more.", "The King's staff cracks block 2. His next blow comes up through it, harder than the last, unless something stands there."]);
+    expect(says(lay(s, wall, 1), 1, wall)).toContain("Drystone Wall holds 19 of The King's blow off you.");
+    expect(says(lay(s, pick, 3), 3, pick)).toContain("The King's staff cracks block 4. His next blow comes up through it, harder than the last, unless something stands there.");
   });
 
   it("leaves over his head only what comes over the course: of a move of one hit none", () => {

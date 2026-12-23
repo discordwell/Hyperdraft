@@ -235,7 +235,7 @@ describe("the marks of a foe that is felled and has one last thing to do", () =>
 describe("The King's fight", () => {
   const KINGS: readonly FoePut[] = [{ key: "hallminer" }, { key: "stowe" }];
   const own = (seen: ReturnType<typeof played>["seen"]) => seen.flatMap((c) => c.beats.flatMap((b) => (b.beat === "own" && b.move.startsWith("king-") ? [b.move] : [])));
-  const whole = (s: DelveState): DelveState => ({ inner: { ...s.inner, run: { ...s.inner.run, hp: 70 } }, row: [] });
+  const whole = (s: DelveState): DelveState => ({ inner: { ...s.inner, run: { ...s.inner.run, hp: 500, maxHp: 500 } }, row: [] });
 
   // 2026-12-22, the coordinator: "make each of his five moves a thing of its own that is read without words".
   it("makes each of his five turns its own, with the hall dark for the one after he put its lamps out", () => {
@@ -259,8 +259,8 @@ describe("The King's fight", () => {
   });
 
   // 2026-12-23, as asked: "seen on the stage a turn before it lands."
-  it.each([["at her where nothing stands", [], KING_HEAVES], ["under a wall that holds it", [null, { stands: { kind: "wall", health: 60 } }], KING_HELD]] as const)("brings his blow up through the block, %s, and strikes for the rest of his move after it", (_, row, is) => {
-    const f = foeFight([{ key: "stowe", move: "Blow" }], row, { hard: true, lit: true, len: 5, before: (_es, c) => void (Object.values(c.foes!)[0]!.at = 1) }), high: number[] = [];
+  it.each([["at her where nothing stands", [], 0, KING_HEAVES], ["under a wall that holds it", [null, { stands: { kind: "wall", health: 60 } }], 0, KING_HELD], ["through a wall that holds a part of it", [null, { stands: "wall" }], 2, KING_HEAVES]] as const)("brings his blow up through the block, %s, and strikes for the rest of his move after it", (_, row, deep, is) => {
+    const f = foeFight([{ key: "stowe", move: "Blow" }], row, { hard: true, lit: true, len: 5, before: (_es, c) => void Object.assign(Object.values(c.foes!)[0]!, { at: 1, own: { deep } }) }), high: number[] = [];
     const { seen } = played({ inner: f.s, row: [] }, (stage) => void high.push(stage.shaken().get(1)?.up ?? 0));
     expect(own(seen).slice(0, 2)).toEqual([is, KING_STRIKES]);
     const beats = seen.flatMap((c) => c.beats), strikes = beats.flatMap((b) => (b.beat === "attack" && b.who === foeFigure(f.foes[0]!) ? [b.hits] : []));
