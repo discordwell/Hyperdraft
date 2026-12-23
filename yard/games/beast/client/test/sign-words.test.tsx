@@ -58,7 +58,7 @@ const sentences = (s: string): number => s.split(/(?<=[.!?]["â€]?)\s+(?=[A-Z"â€
 type Seen = { readonly frame: string; readonly said: string };
 const stands: Seen[] = [];
 const behind: (Seen & { readonly title: string })[] = [];
-/** The signs that explain and that no pointer reaches, since what they stand in lets every press through. */
+/** The signs that explain and that no pointer reaches, since they and all in them let every press through. A card's own signs are the card's to say, and a phone's fight reads its signs by the column a finger is on (phone/play.tsx `Column`). */
 const passed: Seen[] = [];
 
 beforeAll(() => {
@@ -75,13 +75,16 @@ beforeAll(() => {
           if (open.some((a) => SPEAKS.some((k) => k in a) || REGIONS.has(a["data-region"] ?? "") || a["#tag"] === "style" || a["data-words"] === "rules" || a["data-words"] === "title")) continue;
           if (unnamed(said) === "") continue;
           stands.push({ frame: at, said });
-        } else if (m[1] === "/") open.pop();
-        else if (m[4] !== "/" && !/^(br|hr|img|input|link|meta)$/.test(m[2]!)) {
+        } else if (m[1] === "/") {
+          const shut = open.pop();
+          if (shut?.["#lets"] !== undefined) passed.push({ frame: at, said: shut["#lets"] });
+        } else if (m[4] !== "/" && !/^(br|hr|img|input|link|meta)$/.test(m[2]!)) {
           const attrs: Record<string, string> = { "#tag": m[2]! };
           for (const a of m[3]!.matchAll(/([\w:-]+)(?:="([^"]*)")?/g)) attrs[a[1]!] = a[2] ?? "";
           attrs["#press"] = /pointer-events:\s*(\w+)/.exec(attrs["style"] ?? "")?.[1] ?? open.at(-1)?.["#press"] ?? "auto";
           open.push(attrs);
-          if (attrs["data-tip"] !== undefined && attrs["#press"] === "none") passed.push({ frame: at, said: plain(attrs["data-tip"]) });
+          if (attrs["#press"] !== "none") for (const a of open) delete a["#lets"];
+          else if (attrs["data-tip"] !== undefined && !open.some((a) => "data-card-uid" in a || (form === "phone" && a["data-region"] === "fight"))) attrs["#lets"] = plain(attrs["data-tip"]);
           if (attrs["data-tip-line"] !== undefined) behind.push({ frame: at, title: plain(attrs["data-tip"] ?? ""), said: plain(attrs["data-tip-line"]) });
         }
       }
