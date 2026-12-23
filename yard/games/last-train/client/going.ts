@@ -529,6 +529,7 @@ function send(l: Lifted, bar: HTMLElement, m: Model, box: DesignBox, pace: numbe
     }
     holds(l.page.copy, moves, stays);
   }
+  if (drinks(l.was.inner, l.to.inner)) drinksUp(l.to, app, pace);
   const { gold } = l.gave;
   if (gold > 0 && l.from !== null) comes(VALUE.gold, app, l.from, pace, 0);
   // Paid: it goes from the number down to what it bought.
@@ -737,13 +738,11 @@ export function useGoings(m: Model, box: DesignBox | null, bar: RefObject<HTMLEl
     if (page.inner.run.gold > step.inner.run.gold) comes(VALUE.gold, app, from, pace, 0);
     if (page.inner.run.hp > m.land.view.inner.hp) comes(valueField.hp(FIG.hero), app, from, pace, GOES.behind * pace);
   }, [page]);
-  // A drink is poured at the press, and her health goes from the tower to the bar while the chart still plays it.
+  // A drink is poured at the press, also while the chart still plays it.
   const poured = page !== null && rollsWith(m) !== null && drinks(page.inner, m.obs!.inner) ? m.obs : null;
   useLayoutEffect(() => {
     const [app, pace] = [appOf(), paceOf(m.shell)];
-    if (poured === null || app === null || pace === 0) return;
-    const at = pours(app, pace);
-    comes(valueField.hp(FIG.hero), app, at, pace, GOES.behind * pace);
+    if (poured !== null && app !== null && pace > 0) drinksUp(poured, app, pace);
   }, [poured]);
   return n;
 }
@@ -757,6 +756,16 @@ export function useUnfolds(board: RefObject<HTMLElement | null>, from: Spot, key
     if (board.current === null || pace === 0 || model.before === undefined) return;
     board.current.animate([{ transformOrigin: `${from.x}px ${from.y}px`, scale: 0.2, opacity: 0 }, { opacity: 1, offset: 0.4 }, { transformOrigin: `${from.x}px ${from.y}px`, scale: 1, opacity: 1 }], { duration: GOES.unfolds * pace, easing: "cubic-bezier(.2, .9, .3, 1.15)" });
   }, [key]);
+}
+
+/** The drink that was poured last: seen on the page before it and on the one after, it is poured once. */
+let drunk: LtObs | null = null;
+
+/** A drink at the Water she stands at: it runs into her tender, and her health goes from there to the bar. */
+function drinksUp(to: LtObs, app: HTMLElement, pace: number): void {
+  if (drunk === to) return;
+  drunk = to;
+  comes(valueField.hp(FIG.hero), app, pours(app, pace), pace, GOES.behind * pace);
 }
 
 /** Water falls from the tower's spout into the tender of her engine on the chart; returns where. */
