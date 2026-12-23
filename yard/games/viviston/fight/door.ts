@@ -44,7 +44,7 @@ export function resultOf(k: Known, s: State): FightResult {
     if (x.kind !== "wreck" || x.of === null) continue;
     for (const foe of x.memo["each"] === 1 && x.bag.length > 0 ? x.bag.filter((b) => b !== "crate") : [x.of]) wrecks.push(...many({ foe, parts: k.foes.get(foe)?.parts ?? [] }, times));
   }
-  return { blood: s.blood, containers, wrecks, turns: s.turn, earned: s.earned, carry: s.carry, counts: Object.fromEntries(s.people.map((p) => [p.id, { ...p.counts }])) };
+  return { blood: s.blood, containers, wrecks, turns: s.turn, earned: s.earned, carry: s.carry, counts: Object.fromEntries(s.people.map((p) => [p.id, { ...p.counts }])), wounds: s.wounds.map((w) => w.n) };
 }
 
 export function door(book: FightBook): Door {
