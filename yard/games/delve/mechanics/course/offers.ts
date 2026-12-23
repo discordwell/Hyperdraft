@@ -108,6 +108,7 @@ const names = (says: string, name: string): boolean => new RegExp(`(?<!\\b(?:sta
 const KINDS: readonly { readonly says: RegExp; readonly is: (game: Game, card: string) => boolean }[] = [
   { says: /\bedges?\b/, is: (game, card) => cardData(game, card)?.kind === "edge" },
   { says: /(?<!\bpast your )\bwalls?\b/, is: (game, card) => cardData(game, card)?.wall !== undefined },
+  { says: /\bdigs?\b/, is: (game, card) => (cardData(game, card)?.digs ?? 0) > 0 },
 ];
 
 /** One thing a sentence leaves to the run's cards: a card it names, a kind of card, or a status. */
@@ -163,9 +164,19 @@ export function canAct(game: Game, run: RunState, says: string): boolean {
   if (!comes.every((c) => c(a))) return false;
   if (needs.length === 0) return true;
   const more = cardsCome(a);
-  const held = Object.values(run.deck);
-  return needs.every((n) => (more && n.given) || held.some((c) => n.cards.has(c.card)) || (n.status !== undefined && run.relics.some((r) => game.content.relics[r]?.says?.includes(n.status!) === true)));
+  return needs.every((n) => (more && n.given) || holdsOne(game, run, n));
 }
+
+/** Whether the run holds a card that would do, or a keepsake that brings the status. */
+const holdsOne = (game: Game, run: RunState, n: Need): boolean =>
+  Object.values(run.deck).some((c) => n.cards.has(c.card)) || (n.status !== undefined && run.relics.some((r) => game.content.relics[r]?.says?.includes(n.status!) === true));
+
+/**
+ * Whether a keepsake does something for the deck as it stands: every card or kind its first sentence names is in it. A hard
+ * fight's two, a boss's three and the trader's first always hold one that does while one is left (core
+ * `Mechanic.relicSuits`; 2026-12-23).
+ */
+export const keepsakeSuits = (game: Game, run: RunState) => (relic: RelicId): boolean => asksIn(game, game.content.relics[relic]?.says ?? "").needs.every((n) => holdsOne(game, run, n));
 
 /** Whether a run may be offered this keepsake: it can still do what it says. */
 export const offersKeepsake = (game: Game, run: RunState, relic: RelicId): boolean => canAct(game, run, game.content.relics[relic]?.says ?? "");

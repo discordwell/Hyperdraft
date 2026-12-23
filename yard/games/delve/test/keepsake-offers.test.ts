@@ -13,7 +13,7 @@ import { keepsakesLeft } from "../mechanics/course/changes.ts";
 import { KEEPSAKE_WORDS, PRICED, keepsakeId } from "../mechanics/course/keepsakes.ts";
 import type { CourseKeepsake } from "../mechanics/course/keepsakes.ts";
 import { kindId } from "../mechanics/course/kinds.ts";
-import { canAct } from "../mechanics/course/offers.ts";
+import { canAct, keepsakeSuits } from "../mechanics/course/offers.ts";
 import { COURSE } from "../mechanics/types.ts";
 
 type Act = 1 | 2 | 3;
@@ -84,8 +84,8 @@ describe("a keepsake is offered while what it does can still come", () => {
     const bare = (run: RunState): void => void Object.assign(run, { deck: {} });
     for (const run of runsAt(3, atBoss, bare)) {
       const acts = (key: keyof typeof KEEPSAKE_WORDS): boolean => canAct(game, run, KEEPSAKE_WORDS[key]);
-      expect([acts("mallet"), acts("crook"), acts("everlit"), acts("wedgebag"), acts("coldchisel")]).toEqual([true, true, true, true, true]);
-      expect([acts("masongloves"), acts("dovetail"), acts("splitting"), acts("heavyhammer"), acts("bellows")]).toEqual([false, false, false, false, false]);
+      expect([acts("mallet"), acts("crook"), acts("everlit"), acts("wedgebag"), acts("coldchisel"), acts("splitting"), acts("masongloves")]).toEqual([true, true, true, true, true, true, true]);
+      expect([acts("dovetail"), acts("masonplumb"), acts("heavyhammer"), acts("bellows")]).toEqual([false, false, false, false]);
     }
   });
 
@@ -121,6 +121,40 @@ describe("a boss's keepsake passed over", () => {
   });
 });
 
+// 2026-12-23: of the two keepsakes a hard fight lays out, one does something for the deck at hand while one is left.
+describe("a keepsake that does nothing for the deck at hand", () => {
+  const suits = (run: RunState, k: string): boolean => keepsakeSuits(game, run)(keepsakeId(k as CourseKeepsake) as never);
+  const FOR_WALLS = ["dovetail", "masonplumb"], FOR_PICKS = ["stamp"], FOR_EDGES = ["file", "bellows", "heavyhammer"], FOR_DIGS = ["strap", "mossy"];
+  const ALL = [...FOR_WALLS, ...FOR_PICKS, ...FOR_EDGES, ...FOR_DIGS];
+
+  it("is one that names a card or a kind the deck has none of; the deck she starts with has a use for every one", () => {
+    const run = newRun(game, { seed: seed(1), difficulty: "regular" }).run;
+    expect(ALL.filter((k) => !suits(run, k))).toEqual([]);
+    for (const c of Object.values(run.deck)) (c as { card: string }).card = kindId("brace");
+    expect(ALL.filter((k) => suits(run, k))).toEqual([]);
+    const one = Object.values(run.deck)[0] as { card: string };
+    for (const [card, its] of [["wall", FOR_WALLS], ["pick", [...FOR_PICKS, ...FOR_EDGES, ...FOR_DIGS]], ["chisel", FOR_EDGES]] as const) {
+      one.card = kindId(card);
+      expect([card, ALL.filter((k) => suits(run, k))]).toEqual([card, its]);
+    }
+    expect(suits(run, "hobnails")).toBe(true);
+  });
+
+  it("is never both of a hard fight's two", () => {
+    // Every keepsake but one asks for a wall, and the deck has none: the one it can use is always there.
+    const relics = Object.fromEntries(Object.entries(game.content.relics).map(([id, r]) => [id, r.id === keepsakeId("hobnails") ? r : { ...r, says: "Your walls do more." }]));
+    const g = { ...game, content: { ...game.content, relics } } as typeof game;
+    for (const n of SEEDS) {
+      const s = newRun(game, { seed: seed(n), difficulty: "regular" });
+      for (const c of Object.values(s.run.deck)) if (["wall", "lamp"].some((k) => (c.card as string) === kindId(k))) (c as { card: string }).card = kindId("brace");
+      const r = step(g, { ...s, screen: { screen: "reward", queue: [{ choice: "eliteRelic", options: [keepsakeId("vest") as never] }], later: [{ choice: "eliteRelic", key: rngKeys.relic(rngKeys.bossRelics(2)) }], followUps: [], bossClosed: false } } as GameState, { t: "takeRelic", relic: keepsakeId("vest") as never });
+      const open = r.ok && r.state.screen.screen === "reward" ? r.state.screen.queue[0] : undefined;
+      if (open?.choice !== "eliteRelic") throw new Error("no hard fight's choice");
+      expect([n, open.options.length, open.options.includes(keepsakeId("hobnails") as never)]).toEqual([n, 2, true]);
+    }
+  });
+});
+
 // Regression (2026-12-22): each offer read every keepsake's words against every card's name, and a dug event read the
 // whole pool of keepsakes again for every way of digging it weighed, so dealing a run took twelve times as long. Counted
 // in work, never by a clock: how often anything lists the game's cards, and its keepsakes.
@@ -136,12 +170,12 @@ describe("what a keepsake asks of a run is worked out once", () => {
   it("offers after the first go through the game's cards no more", () => {
     const { game: g, lists } = counted();
     const runs = ([1, 2, 3] as const).flatMap((act) => runsAt(act, hard));
-    const first = relicPool(g, runs[0]!, ANY);
-    expect(first).toEqual(relicPool(game, runs[0]!, ANY));
+    // Every keepsake is read by then: one is offered from Act 2 on.
+    for (const act of [1, 2, 3]) expect(relicPool(g, runs.find((r) => r.act === act)!, ANY)).toEqual(relicPool(game, runs.find((r) => r.act === act)!, ANY));
     expect(lists.cards, "the first offer reads them").toBeGreaterThan(0);
-    lists.cards = 0;
+    Object.assign(lists, { cards: 0, relics: 0 });
     for (const run of runs) relicPool(g, run, ANY);
-    expect(lists).toEqual({ cards: 0, relics: 1 + runs.length });
+    expect(lists).toEqual({ cards: 0, relics: runs.length });
   });
 
   it("a dug event looks for a keepsake once for each block that holds one, however many ways of digging it weighs", () => {
