@@ -30,6 +30,8 @@ const LIGHT = {
   /** An arm that has let go. */
   limp: { hide: "#8d6473", warm: "#c7a49b", cup: "#dccabf", rim: "#8d6473" },
 } as const;
+/** Maren's own skin, for the arm she leaves (skin/cephalopods.ts `maren`). */
+const MAREN = { hide: C.rose, warm: "#b98ca4", cup: C.pink, rim: "#aa6287" } as const;
 type Tone = { readonly hide: string; readonly warm: string; readonly cup: string; readonly rim: string };
 
 const hunterOf = (s: Scene): Actor | undefined => (s.board.hunter === null ? undefined : s.actor(s.board.hunter.fig));
@@ -262,11 +264,37 @@ function curled(pts: readonly Pt[], k: number, way: number): readonly Pt[] {
 
 function arm(g: G, s: Scene, H: Actor, q: Reach, ink: string): void {
   const pts = lineOf(s, H, q);
-  const loose = 1 - clamp(q.round * 1.3);
+  const loose = s.boss.hold.left === q.root ? 0 : 1 - clamp(q.round * 1.3);
   const line = curled(pts, loose * clamp(q.out), q.root % 2 === 0 ? 1 : -1);
   const w = q.ring === null ? 13 : thick(q.ring);
   const fade = clamp(q.out * 3);
-  limb(g, line, (u) => lerp(lerp(40, 27, smooth(0, 0.3, u)), lerp(w, 5, loose * smooth(0.82, 1, u)), smooth(0.25, 0.92, u)), toneOf(clamp(q.limp)), ink, fade * clamp(H.fade));
+  const alpha = fade * clamp(H.fade);
+  const draws = (): void => limb(g, line, (u) => lerp(lerp(40, 27, smooth(0, 0.3, u)), lerp(w, 5, loose * smooth(0.82, 1, u)), smooth(0.25, 0.92, u)), toneOf(clamp(q.limp)), ink, alpha);
+  if (s.boss.hold.left !== q.root) return draws();
+  // It has the arm Maren left it, twice round and tight, the cut end up.
+  const end = pts.at(-1)!;
+  const rot = Math.PI / 2 + 0.35 + (s.calm ? 0 : 0.2 * Math.sin(s.clock * 5));
+  const at: RingAt = { x: end.x, y: end.y, rot, r: 13, deep: 0.4 };
+  const theirs = Array.from({ length: 22 }, (_, i): Pt => {
+    const u = i / 21;
+    const [along, off] = [lerp(-36, 50, u), 26 * smooth(0.55, 1, u) + (s.calm ? 0 : 5 * u * Math.sin(s.clock * 6 - u * 5))];
+    return { x: end.x + along * Math.cos(rot) + off * Math.sin(rot), y: end.y + along * Math.sin(rot) - off * Math.cos(rot) };
+  });
+  draws();
+  for (const off of [-6, 7]) turnRound(g, at, 12, false, HOLD, ink, alpha, off);
+  limb(g, theirs, (u) => lerp(23, 5, u ** 0.8), MAREN, ink, alpha);
+  g.save();
+  g.globalAlpha *= alpha;
+  g.translate(theirs[0]!.x, theirs[0]!.y);
+  g.rotate(rot);
+  for (const [k, c] of [[1, C.pink], [0.56, MAREN.warm]] as const) {
+    g.fillStyle = c;
+    g.beginPath();
+    g.ellipse(0, 0, 6.5 * k, 11 * k, 0, 0, TAU);
+    g.fill();
+  }
+  g.restore();
+  for (const off of [-6, 7]) turnRound(g, at, 12, true, HOLD, ink, alpha, off);
 }
 
 // ---- the sleeves -------------------------------------------------------------------------------------------------------------------

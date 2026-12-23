@@ -15,7 +15,7 @@ import type { Board, Fish, Kin, Rider } from "./board.ts";
 import type { BossNow } from "./boss.ts";
 import type { BottomNow, Step } from "./bottom.ts";
 import { curled, heldBy, newBottom, stepBottom, stepsOf, tall } from "./bottom.ts";
-import { HELD, MIDDLE, clasped, lapOf, lost as letGo, ringAt, slipAt } from "./holdfast.ts";
+import { DRAGS, HELD, MIDDLE, clasped, lapOf, lost as letGo, parted, ringAt, slipAt } from "./holdfast.ts";
 import { INSIDE, jawsOf, keepBoss, mawOf, newBoss, onHim, seatOf, stepBoss, turnedBy } from "./boss.ts";
 import type { Tip } from "./cast.ts";
 import { biteAt, bloodOf, feeds, goesFor, noseOf } from "./gloves.ts";
@@ -1971,7 +1971,10 @@ export class Scene {
     // A card's bite can fell it before it has struck: then no strike comes any more, its kin's neither.
     for (const ref of this.lanes.keys()) this.past.struck.add(ref);
     a.tween = null;
-    if (this.board.hunter?.fate?.word === "clasp") letGo(this, a);
+    if (this.board.hunter?.fate?.word === "clasp") {
+      letGo(this, a);
+      if (this.boss.hold.arms > 0) this.parts();
+    }
     a.play = { hit: 1, dead: 0.5, tense: 0 };
     a.shake = this.calm ? 0 : 1.6;
     this.mood.quake = Math.max(this.mood.quake, 1);
@@ -1993,6 +1996,29 @@ export class Scene {
     this.after(this.calm ? 0 : 1.5, () => {
       a.gone = true;
       this.fizz(a.x, a.y, 22);
+    });
+  }
+
+  /** The one arm of Mother Holdfast's that has not let go drags Maren down after it, till she leaves it the arm it has. */
+  private parts(): void {
+    const M = this.actor(FIG.hero);
+    if (M === undefined) return;
+    const { x, y, rot } = M;
+    this.after(this.calm ? 0 : DRAGS.from, () => {
+      M.play = { hit: 0.45 };
+      this.glide(M, { x: x + 58, y: y + 16, rot: rot + 0.2 }, DRAGS.till - DRAGS.from, quick);
+    });
+    this.after(this.calm ? 0 : DRAGS.till, () => {
+      const at = ringAt(this, M, 0);
+      parted(this);
+      // As she is drawn from here on: with a stump there (skin/cast.ts).
+      M.art = `${M.art}-late`;
+      M.play = null;
+      M.swell = -0.14;
+      this.glide(M, { x, y, rot }, 0.42, (t) => 1 - (1 - t) ** 3);
+      this.mood.quake = Math.max(this.mood.quake, 0.7);
+      this.burst(at.x, at.y, WATER.hers, 16, 300);
+      this.fizz(at.x, at.y, 14);
     });
   }
 
