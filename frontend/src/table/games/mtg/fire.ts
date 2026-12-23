@@ -15,7 +15,7 @@ interface From { x: number; y: number }
  * blown back, and is there at `lands`.
  */
 export function blaze({ x, y, size, wide: broad = 54 * size, lands, from, flew = 0, lives = 560 }: From & { size: number; wide?: number; lands: number; from?: From; flew?: number; lives?: number }): Bit[] {
-  const comes = from ? flew : 0, more = Math.max(1, Math.min(1.7, broad / (54 * size)));
+  const comes = from ? flew : 0, edge = Math.max(2, Math.min(4.4, size * 5)), more = Math.max(1, Math.min(1.7, broad / (54 * size)));
   const tongues = RINGS.flatMap(({ colour, lit, high, wide, many: few, thick }) => Array.from({ length: Math.round(few * more) }, (_, i) => {
     const off = ((i + 0.5) / Math.round(few * more) - 0.5) * 2;
     return { colour, lit, off: off * broad * wide, high: 128 * size * high * (1 - 0.42 * off * off) * (0.7 + 0.5 * Math.random()), foot: (1 - off * off) * 13 * size * wide, thick: thick * size, seed: Math.random() * 9, late: Math.random() * 50 };
@@ -39,7 +39,7 @@ export function blaze({ x, y, size, wide: broad = 54 * size, lands, from, flew =
         for (let i = NODES; i >= 0; i--) c.lineTo(...node(i / NODES, half(i / NODES)));
         c.closePath();
         c.strokeStyle = INK;
-        c.lineWidth = 4.4;
+        c.lineWidth = edge;
         c.stroke();
         c.fillStyle = colour;
         c.fill();
@@ -53,7 +53,7 @@ export function blaze({ x, y, size, wide: broad = 54 * size, lands, from, flew =
     },
   };
   const sparks = Array.from({ length: Math.round(9 + size * 9) }, (): Bit => {
-    const vx = (Math.random() - 0.5) * 460 * size, vy = -(180 + 420 * Math.random()) * size, colour = ['#f6cf62', '#f0973c', '#e8655f'][Math.floor(Math.random() * 3)], big = 2.4 + 2.6 * Math.random(), ox = (Math.random() - 0.5) * 1.6 * broad;
+    const vx = (Math.random() - 0.5) * 460 * size, vy = -(180 + 420 * Math.random()) * size, colour = ['#f6cf62', '#f0973c', '#e8655f'][Math.floor(Math.random() * 3)], big = (2.4 + 2.6 * Math.random()) * Math.min(1, 0.3 + size * 0.7), ox = (Math.random() - 0.5) * 1.6 * broad;
     return {
       after: lands + Math.random() * 120, lives: 420 + 380 * Math.random(), over: true,
       draw(c, t, left) {
