@@ -84,7 +84,7 @@ function go(s) {
       const now = w[i].now; [s.x, s.y] = w[i].to.at; if (w[i].by) { s.face = w[i].to.face; say({ t: 'turn', id: 'me', at: [s.x, s.y], face: s.face, by: w[i].by, pivot: 0 }) } else say({ t: 'go', id: 'me', at: [s.x, s.y] })
       return now
     })
-    chairs((_, i) => { if (by[i] && !k) s.helm = null; if (was[i]) w[i].by ? settled(s) : along(s) })
+    chairs((_, i) => { if (by[i] && !k) s.helm = null; if (was[i]) w[i].by ? settled(s) : along(s, !!was[1 - i]) })
     chairs((_, i) => { if (was[i]) { under(s, w[i].by ? w[i].over : B.nums(her(s)), dark[i]); wake(s, was[i]) } })
     if (ram === 'both') { const { bows } = RULES; s.lights -= bows; s.him.lights -= bows; say({ t: 'ram', by: 'both', to: 'both', side: 'bow', dmg: bows, cost: bows }) }
     else if (ram !== null) hit(1 - ram, () => rammed(s, w[ram].way))
