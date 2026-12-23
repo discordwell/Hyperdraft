@@ -198,6 +198,23 @@
 .mc-card .mc-num .mc-sign { width: 10cqw; height: 10cqw; }
 .mc-card-name[data-long] { font-size: 9cqw; }
 .mc-card-name i { font-style: normal; }
+.mc-price { display: inline-flex; flex-wrap: wrap; justify-content: center; }
+.mc-price .mc-bit { margin: 0 -.06em; }
+.mc-kind { display: contents; }
+.mc-kind b { display: none; }
+/* On a phone, upright or on its side, one reads at a glance what to dig for it: each kind once, as large as a number, in a dark line like the purse over the hand.
+   The picture is the name there; the words come with the card one takes up. */
+@media (max-width: 699px), (max-height: 500px) {
+  .mc-card-name { display: none; }
+  .mc-card-art { inset: 6cqw; }
+  .mc-card .mc-card-plate { bottom: 7cqw; }
+  .mc-card-cost { --bit: max(20.5cqw, 18px); inset: 4cqw var(--covered, 0px) auto 4cqw; font-size: var(--bit); filter: none; background: #241f3f; }
+  .mc-card-cost .mc-price { gap: 0 2cqw; padding: 1.5cqw 0; }
+  .mc-price .mc-kind { position: relative; display: block; width: 1.36em; height: 1.08em; }
+  .mc-kind .mc-bit { margin: 0; }
+  .mc-kind .mc-bit + .mc-bit { display: none; }
+  .mc-kind b { position: absolute; display: block; right: 0; bottom: 0; font: 400 .88em/.8 Blockhand, monospace; text-shadow: 2px 0 0 var(--ink), -2px 0 0 var(--ink), 0 2px 0 var(--ink), 0 -2px 0 var(--ink), 2px 2px 0 var(--ink), -2px 2px 0 var(--ink), 2px -2px 0 var(--ink), -2px -2px 0 var(--ink); }
+}
 .mc-card[data-size=tiny] :is(.mc-card-name, .mc-card-signs) { display: none; }
 .mc-back .mc-card-in { padding: 14cqw; background: #2f7fd0; box-shadow: inset 0 2.5cqw 0 #6fb7f0, inset 0 -2.5cqw 0 #1f5a9a, 0 0 0 2px var(--ink); }
 .mc .t-hand-card { border-radius: 0; }

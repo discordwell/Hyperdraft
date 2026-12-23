@@ -72,6 +72,13 @@ export function goesDown(x: number, y: number, grown: number, heavy: number, off
   };
 }
 
+/** One card's way out of the deck, ms. */
+export const DRAWN_MS = 440;
+const DEALT_MS = 900;
+const APART_MOST = 115;
+/** When the nth card of a dealt hand leaves the deck, ms: however many they are, all of them lie there after nine tenths of a second at the latest. */
+export const leavesDeck = (nth: number, of: number): number => nth * Math.min(APART_MOST, (DEALT_MS - DRAWN_MS) / Math.max(1, of - 1));
+
 const PARTS = 12;
 /** Drawn: out of the deck in a bow, its back first, and halfway it turns over. `back` is seen for the first half of the time, `face` after it. */
 export function drawn(x: number, y: number, grown: number): { face: Keyframe[]; back: Keyframe[]; ms: number } {
@@ -82,7 +89,7 @@ export function drawn(x: number, y: number, grown: number): { face: Keyframe[]; 
   };
   const half = PARTS / 2, steps = Array.from({ length: half + 1 }, (_, i) => i);
   return {
-    ms: 440,
+    ms: DRAWN_MS,
     back: steps.map((i) => at(i, (i / half) * 90, i / half)),
     face: [{ ...at(half, -90, 0), opacity: 0, easing: 'step-end' }, ...steps.map((i) => ({ ...at(half + i, (i / half) * 90 - 90, 0.5 + i / PARTS), opacity: 1 }))],
   };

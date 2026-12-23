@@ -2,6 +2,8 @@
  * at the start of each of its turns (`turn5`), when it has done what it could (`turn5-played`) and, where the recipe
  * says `at`, whenever it may make a move of that kind (`break1`). The strip along the
  * top is cut off: the picture is the board. */
+import { readFileSync } from 'node:fs';
+
 const ENDS = /(^|_)(end|pass|done|keep)/;
 const BLOWS = /attack|strike|raid/;
 /** How many things lie on your side of the board: every id under `you` that is in no hand, pile or yard. */
@@ -31,25 +33,79 @@ export async function settled(page, part, crop) {
   return png;
 }
 
-/** A board whose printed cards are not ours to publish: it is photographed twice, with all of them white and with all of them
- * black (`onWhite`, `png`), so that the picture gets windows where they lie (shoot.mjs, `pierced`) and all that lies on
- * them is kept; and `laid` says which card lay where, in shares of the picture. The page lays them behind it. */
-async function windows(page, part, crop, lay) {
-  await page.emulateMedia({ reducedMotion: 'reduce' });
-  await page.waitForFunction((some) => [...document.querySelectorAll(`${some} img`)].every((i) => i.complete), lay, { timeout: 90000 });
-  const clip = await clipOf(part, crop);
-  const laid = await page.evaluate(([some, clip]) => [...document.querySelectorAll(some)].flatMap((card) => {
-    const r = card.getBoundingClientRect(), from = card.querySelector('img')?.currentSrc ?? '', art = decodeURIComponent(/\/api\/pic\/([^?]+)/.exec(from)?.[1] ?? '');
-    const inside = r.right > clip.x && r.left < clip.x + clip.width && r.bottom > clip.y && r.top < clip.y + clip.height, share = (n, of) => Math.round((n / of) * 1e4) / 1e4;
-    return art && inside && r.width ? [{ art, x: share(r.left + r.width / 2 - clip.x, clip.width), y: share(r.top + r.height / 2 - clip.y, clip.height), w: share(r.width, clip.width) }] : [];
-  }), [lay, clip]);
-  const all = async (colour) => {
-    const style = await page.addStyleTag({ content: `${lay} { background: ${colour} !important; } ${lay} > * { visibility: hidden !important; } *, *::before, *::after { animation-play-state: paused !important; }` });
-    const png = await settled(page, part, crop);
-    await style.evaluate((it) => it.remove());
-    return png;
+const artOf = (address) => decodeURIComponent(/\/api\/pic\/([^?]+)/.exec(address)?.[1] ?? '');
+
+/** Every painting the server sends arrives in one plain colour from here on, as large as it is; `sizes` keeps how large. */
+async function plainPaintings(page, colour, sizes) {
+  const dyer = await page.context().newPage(), made = new Map();
+  await page.unrouteAll({ behavior: 'ignoreErrors' }); // a painting may be on its way to a page that is gone
+  await page.route('**/api/pic/**', async (route) => {
+    const answer = await route.fetch();
+    if (!answer.ok()) return route.fulfill({ response: answer });
+    const [width, height] = await dyer.evaluate(async (data) => {
+      const it = await createImageBitmap(await (await fetch(`data:image/webp;base64,${data}`)).blob());
+      return [it.width, it.height];
+    }, (await answer.body()).toString('base64'));
+    sizes[artOf(route.request().url())] = [width, height];
+    const size = `${width} ${height}`;
+    if (!made.has(size)) made.set(size, dyer.evaluate(async ([w, h, dye]) => {
+      const sheet = new OffscreenCanvas(w, h), pen = sheet.getContext('2d');
+      pen.fillStyle = dye;
+      pen.fillRect(0, 0, w, h);
+      return [...new Uint8Array(await (await sheet.convertToBlob({ type: 'image/png' })).arrayBuffer())];
+    }, [width, height, colour]));
+    return route.fulfill({ contentType: 'image/png', body: Buffer.from(await made.get(size)) });
+  });
+}
+
+/** Where in the picture each painting lies, whole, in shares of it, and how much of it is cut away: [top, right, bottom,
+ * left] in shares of the painting. A game that weaves its figures into canvases (Magic) says in `cuts` which part of a
+ * painting each one is (its outlines.json); `cards` says which card is which, `sizes` how large its painting is. */
+const laidOut = (page, clip, { cuts, cards, sizes }) => page.evaluate(([clip, cuts, cards, sizes]) => {
+  const laid = [], round = (n) => Math.round(n * 1e4) / 1e4, SHEET = 626; // the outlines are drawn on paintings this wide
+  const seen = (it) => it.checkVisibility({ opacityProperty: true, visibilityProperty: true });
+  /** The painting lies at x, y, so large; `box` is what of it can be seen. */
+  const put = (art, x, y, w, h, box) => {
+    if (box.right <= clip.x || box.left >= clip.x + clip.width || box.bottom <= clip.y || box.top >= clip.y + clip.height || !(w > 0)) return;
+    const cut = [(box.top - y) / h, (x + w - box.right) / w, (y + h - box.bottom) / h, (box.left - x) / w].map((n) => Math.max(0, round(n)));
+    laid.push({ art, x: round((x + w / 2 - clip.x) / clip.width), y: round((y + h / 2 - clip.y) / clip.height), w: round(w / clip.width), ...(cut.some((n) => n > 0.002) && { cut }) });
   };
-  return { onWhite: await all('#fff'), png: await all('#000'), laid };
+  for (const img of document.querySelectorAll('.t-board img')) {
+    const art = decodeURIComponent(/\/api\/pic\/([^?]+)/.exec(img.currentSrc)?.[1] ?? '');
+    if (!art || !seen(img)) continue;
+    const box = img.getBoundingClientRect(), { objectFit, objectPosition } = getComputedStyle(img), across = img.naturalWidth / img.naturalHeight;
+    const w = objectFit === 'cover' ? Math.max(box.width, box.height * across) : box.width, h = objectFit === 'cover' ? w / across : box.height;
+    const [px, py] = objectPosition.split(' ').map((p) => parseFloat(p) / 100);
+    put(art, box.left + (box.width - w) * px, box.top + (box.height - h) * py, w, h, box);
+  }
+  for (const it of cuts ? document.querySelectorAll('.t-board [data-thing]') : []) {
+    const card = cards[it.dataset.thing], art = decodeURIComponent(card?.art?.replace(/^\/api\/pic\//, '') ?? ''), sheet = [...it.querySelectorAll('canvas')].find(seen);
+    if (!sizes[art] || !sheet) continue;
+    const cut = cuts[card.token ? `token:${card.name}` : card.name], high = (SHEET * sizes[art][1]) / sizes[art][0];
+    const [cx, cy, r] = cut?.round ?? [SHEET / 2, high / 2, high / 2], [bx, by, bw] = cut?.box ?? [cx - r, cy - r, 2 * r];
+    const { width, height } = it.getBoundingClientRect(), up = sheet.parentElement.getBoundingClientRect(); // it may be lifted, or lean
+    const left = (up.left + up.right - width) / 2, top = (up.top + up.bottom - height) / 2, k = width / bw;
+    put(art, left - bx * k, top - by * k, SHEET * k, high * k, { left, top, right: left + width, bottom: top + height });
+  }
+  return laid;
+}, [clip, cuts, cards, sizes]);
+
+/** A board whose paintings are not ours to publish. It is photographed twice, once with all of them white and once with all
+ * of them black (`onWhite`, `png`), so that the picture gets windows where they lie (shoot.mjs, `pierced`), with every
+ * thread, shadow and word that the game puts over them; `laid` says which lay where. The page lays them behind it. */
+async function windows(page, open, crop, lay, cards) {
+  const cuts = lay.cuts && JSON.parse(readFileSync(new URL(`../../${lay.cuts}`, import.meta.url), 'utf8')), part = page.locator('.t-board'), sizes = {};
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  const shot = async (colour) => {
+    await plainPaintings(page, colour, sizes);
+    await open();
+    await page.addStyleTag({ content: '*, *::before, *::after { animation-play-state: paused !important; }' });
+    return settled(page, part, crop);
+  };
+  const onWhite = await shot('#fff'), png = await shot('#000');
+  const laid = await laidOut(page, await clipOf(part, crop), { cuts, cards, sizes });
+  await page.unrouteAll({ behavior: 'ignoreErrors' });
+  return { onWhite, png, laid };
 }
 
 /** A draft's candidates: the pack that lies open after so many picks, with what was taken before it (`pack3`). */
@@ -79,7 +135,7 @@ async function door(page, { id, server, crop, hide }) {
 export async function cardGame(page, { id, recipe, server, all }) {
   const crop = all ? undefined : recipe.crop; // the candidates are shown whole, to find the part
   if (recipe.pick === 'door' && !all) return door(page, { id, server, crop, hide: recipe.hide });
-  const { level = 'regular', decks = {}, unready, hide, dress, lay, full = inPlay, blows = BLOWS, at } = recipe;
+  const { level = 'regular', decks = {}, unready, hide, dress, lay, full = inPlay, blows = BLOWS, at, play } = recipe;
   const seed = Number(process.env.SEED ?? recipe.seed ?? 7), turns = process.env.TURNS?.split(',').map(Number) ?? recipe.turns ?? [3, 4, 5, 6, 7, 8];
   const ask = async (path, body) => {
     const answer = await fetch(`${server}/api/table${path}`, body && { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
@@ -98,14 +154,18 @@ export async function cardGame(page, { id, recipe, server, all }) {
   /** Photographs the board as it stands; true when it was the one asked for. */
   const look = async (name) => {
     if (!all && recipe.pick && recipe.pick !== name) return false;
-    await page.goto(`${server}/play/${match.id}`);
-    await page.waitForSelector('.t-board [data-thing]', { state: 'attached', timeout: 90000 }); // the first of them may lie out of sight
-    await page.mouse.move(2, 2);
-    if (hide) await page.addStyleTag({ content: `${hide} { visibility: hidden !important; }` });
-    if (dress) await page.addStyleTag({ content: dress });
-    if (unready) await page.waitForFunction((some) => !document.querySelector(some), unready, { timeout: 90000 });
+    const open = async () => {
+      await page.goto(`${server}/play/${match.id}`);
+      await page.waitForSelector('.t-board [data-thing]', { state: 'attached', timeout: 90000 }); // the first of them may lie out of sight
+      await page.mouse.move(2, 2);
+      if (hide) await page.addStyleTag({ content: `${hide} { visibility: hidden !important; }` });
+      if (dress) await page.addStyleTag({ content: dress });
+      if (unready) await page.waitForFunction((some) => !document.querySelector(some), unready, { timeout: 90000 });
+    };
+    const pierce = lay && !all; // to choose from, they are shown as they are played
+    const { onWhite, png, laid } = pierce ? await windows(page, open, crop, lay, board().cards) : (await open(), { png: await settled(page, page.locator('.t-board'), crop) });
     const things = await page.evaluate(() => new Set([...document.querySelectorAll('.t-board [data-thing]')].map((t) => t.dataset.thing)).size);
-    taken.push({ name, score: things, ...(lay ? await windows(page, page.locator('.t-board'), crop, lay) : { png: await settled(page, page.locator('.t-board'), crop) }) });
+    taken.push({ name, score: things, onWhite, png, laid });
     return !all && recipe.pick === name;
   };
   while (!over && mine < Math.max(...turns)) {
@@ -124,7 +184,9 @@ export async function cardGame(page, { id, recipe, server, all }) {
         mine = 0;
         break;
       }
-      const quiet = can.filter((m) => !ENDS.test(m.kind) && !blows.test(m.kind)).slice(0, 24);
+      const cards = board()?.cards ?? {}, strength = (m) => cards[m.id.split(/[:|]/)[1]]?.power ?? -1;
+      const next = play?.map((kind) => can.filter((m) => m.kind === kind).sort((a, b) => strength(b) - strength(a))[0]).find(Boolean);
+      const quiet = next || play ? [] : can.filter((m) => !ENDS.test(m.kind) && !blows.test(m.kind)).slice(0, 24);
       let best = null, most = inPlay(board());
       for (const m of quiet) {
         const seen = await ask(`/${match.id}/preview`, { move: m.id, at: match.last }).catch(() => null);
@@ -132,7 +194,7 @@ export async function cardGame(page, { id, recipe, server, all }) {
         if (now > most) [best, most] = [m, now];
       }
       const end = can.find((m) => ENDS.test(m.kind));
-      const move = best ?? (mine % 2 ? can.find((m) => blows.test(m.kind)) : undefined) ?? end ?? quiet[0] ?? can[0];
+      const move = next ?? best ?? (!play && mine % 2 ? can.find((m) => blows.test(m.kind)) : undefined) ?? end ?? quiet[0] ?? can[0];
       if (!move) break;
       if (move === end && turns.includes(mine) && (await look(`turn${mine}-played`))) return taken;
       match = await ask(`/${match.id}/move`, { move: move.id, at: match.last });

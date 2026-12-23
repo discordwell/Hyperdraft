@@ -8,7 +8,7 @@ import { Wrap } from '../wrap';
 import { PASSES } from '../intro';
 import { introSeen } from '../../../memory';
 import { draft, type Picking } from './api';
-import { atHand, foil, pan, still, useCovered } from './feel';
+import { atHand, foil, goesTo, pan, still, useCovered } from './feel';
 import { Slices } from './piles';
 import type { PartProps } from './RunPage';
 import { Cards, fit, useCarried, useGlide, usePhone, useRoom, type Coming } from './touch';
@@ -141,31 +141,16 @@ function isSealed(run: Picking): boolean {
 function handOn(root: HTMLElement | null, toward: number | null, passing: 'left' | 'right') {
   const mine = root?.querySelector('[data-pack]');
   if (!root || !mine || toward === null) return;
-  const middle = (el: Element) => {
-    const r = el.getBoundingClientRect();
-    return { x: r.left + r.width / 2, y: r.top + r.height / 2, w: r.width };
-  };
   const packet = (k: number) => root.querySelector<HTMLElement>(`[data-packet="${k}"]`)!;
-  const goal = middle(packet(toward)), heap = middle(mine), gathered = 0.42;
-  say('gather', { pan: 0 });
-  say('slide', { after: (LEAVE_MS * gathered) / 1000, pan: pan(goal.x) });
+  const lies = (el: Element) => el.getBoundingClientRect(), x = (r: DOMRect) => r.left + r.width / 2, y = (r: DOMRect) => r.top + r.height / 2;
+  goesTo([...root.querySelectorAll<HTMLElement>('[data-pack-card]')], lies(mine), lies(packet(toward)), LEAVE_MS, packet(toward).closest('.dr-who')?.querySelector('.dr-bust .dr-person'));
   if (still()) return;
-  root.querySelectorAll('[data-pack-card]').forEach((el, i) => {
-    const at = middle(el), askew = ((i * 37) % 13) - 6;
-    el.animate([
-      { transform: 'none', easing: 'cubic-bezier(.5,0,.6,1)' },
-      { transform: `translate(${heap.x - at.x + i * 0.6}px, ${heap.y - at.y - i * 0.6}px) rotate(${askew}deg) scale(.9)`, offset: gathered, easing: 'cubic-bezier(.5,0,.5,1)' },
-      { transform: `translate(${goal.x - at.x}px, ${goal.y - at.y}px) rotate(${askew / 3}deg) scale(${goal.w / at.w})` },
-    ], { duration: LEAVE_MS, fill: 'forwards' });
-  });
   for (const k of [1, 2, 3]) {
     const next = passing === 'left' ? k + 1 : k - 1;
     if (next < 1 || next > 3) continue;
-    const at = middle(packet(k)), to = middle(packet(next));
-    packet(k).animate([{ transform: 'none' }, { transform: `translate(${(to.x - at.x) / 2}px, ${(to.y - at.y) / 2 - 10}px) scale(1.15) rotate(${(to.x - at.x) * 0.02}deg)` }, { transform: `translate(${to.x - at.x}px, ${to.y - at.y}px)` }], { duration: LEAVE_MS - 60, delay: k * 20, easing: 'cubic-bezier(.5,0,.4,1)', fill: 'forwards' });
+    const at = lies(packet(k)), to = lies(packet(next)), dx = x(to) - x(at), dy = y(to) - y(at);
+    packet(k).animate([{ transform: 'none' }, { transform: `translate(${dx / 2}px, ${dy / 2 - 10}px) scale(1.15) rotate(${dx * 0.02}deg)` }, { transform: `translate(${dx}px, ${dy}px)` }], { duration: LEAVE_MS - 60, delay: k * 20, easing: 'cubic-bezier(.5,0,.4,1)', fill: 'forwards' });
   }
-  // Whoever is handed the pack looks down at it.
-  packet(toward).closest('.dr-who')?.querySelector('.dr-bust .dr-person')?.animate([{ transform: 'none' }, { transform: 'translateY(5px) rotate(-2.5deg)' }, { transform: 'none' }], { duration: 620, delay: LEAVE_MS - 90, easing: 'ease-in-out' });
 }
 
 type Seat = Picking['around'][number];

@@ -530,6 +530,7 @@ class Floor:
             dead = [p for p in self.traders() if self.health(p, auras) <= 0]
             if not dead:
                 break
+            self.tell("dead", ids=[p.id for p in dead])    # they go at once, though each is dealt with by itself below
             for p in dead:
                 if p.has(INSURED) and p.damage:
                     p.words = p.words - {INSURED}

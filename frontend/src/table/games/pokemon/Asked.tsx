@@ -58,8 +58,8 @@ function Spread({ ask, stop: may }: { ask: Question; stop?: Move }) {
   );
 }
 
-/** How large the cards of a spread are, so that all of them are seen at once. */
-const size = (n: number) => (n < 5 ? 'few' : n < 11 ? 'some' : n < 17 ? 'many' : 'all');
+/** How large the cards of a spread are, so that all of them are seen at once. Up to eight lie in one row at the foot, and the two who fight stay in sight. */
+const size = (n: number) => (n < 7 ? 'few' : n < 9 ? 'row' : n < 11 ? 'some' : n < 17 ? 'many' : 'all');
 
 /** The answer is lit on the board: the button need not say where it stands, nor which Energy the question is about. */
 export const pickWord = (move: Move) => {
@@ -92,7 +92,7 @@ export function Asked({ board }: { board: PokemonBoard }) {
   const { ask } = board;
   if (table.lookingBack) return null;
   if (!ask) {
-    const wait = board.foe_is_asked && !table.over ? 'They choose' : board.second_attack && table.yours ? 'Attack once more' : null;
+    const wait = board.foe_is_asked && board.whose_turn !== 'foe' && !table.over ? 'They choose' : board.second_attack && table.yours ? 'Attack once more' : null;
     return wait ? <div className="pk-asked"><strong>{wait}</strong></div> : null;
   }
   const { moves } = table;

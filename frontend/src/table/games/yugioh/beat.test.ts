@@ -2,7 +2,7 @@ import { expect, it } from 'vitest';
 import type { Beat, Step } from '../../types';
 import { played } from '../../beats';
 import { patched } from '../../kit/compare';
-import { beat } from './beat';
+import { beat, leaves } from './beat';
 import { castOf } from './cast';
 import { clockOf } from './strike';
 import type { DuelBoard } from './types';
@@ -110,4 +110,17 @@ it('holds up whoever of theirs comes by a choice, and lays that very card down; 
   expect(told('foe', 'm', 'foe', comes('foe', 'hand'), {}).map((b) => b.what)).toEqual(['land']);
   expect(told('foe', 's', 'foe', comes('foe', null), {}).map((b) => b.what)).toEqual(['land']);
   expect(told('foe', null, 'you', comes('you', 'grave'), {}).map((b) => b.what)).toEqual(['land']);
+});
+
+/** 2026-12-23: after each of your own summons and sets the court was closed for two thirds of a second, half of it without anything moving. */
+it('lets you go on at once after your own card is laid, unless something else is still at work', () => {
+  const land = { what: 'land', who: 'you', card: 'm', stands: 'atk', how: 'summon' }, gives = { what: 'heal', who: 'you', n: 500 };
+  expect(told('you', 'm', 'you', [land], {})).toEqual([]);
+  expect(told('you', null, 'you', comes('you', 'deck'), {})).toEqual([]);
+  expect(told('you', 'm', 'you', [gives, land], {}).map((b) => b.what)).toEqual(['heal']);
+  expect(told('you', 'm', 'you', [land, gives], {}).map((b) => b.what)).toEqual(['land', 'heal']);
+  expect(told('you', null, 'you', [land], {}, [{ card: 's', by: 'you', targets: [], undone: false }]).map((b) => b.what)).toEqual(['land']);
+  // What they do begins when it lies there; that they only let it come takes no time at all.
+  const step = (by: string, ...beats: Record<string, unknown>[]) => ({ by, kind: beats.length ? 'summon' : 'pass', beats, board: { cards: { m: {} } } }) as unknown as Step<DuelBoard>, none = { chain: [] } as unknown as DuelBoard;
+  expect([[land], [gives]].map((own) => [step('foe', gives), step('foe'), step('you', land), undefined].map((next) => leaves(step('you', ...own), none, next) > 0))).toEqual([[true, false, false, true], [false, false, false, false]]);
 });

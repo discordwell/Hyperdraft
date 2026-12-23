@@ -75,12 +75,14 @@ export const spot = (x: number, y: number, more?: CSSProperties): CSSProperties 
 
 /** So far under the cell they mean they wait on a phone's ladder. */
 export const BELOW = 38;
+/** The middle of that ladder: one for all the cells. */
+export const LADDER = 26;
 /** On the ladder to a place: where the feet are, and how much smaller somebody is up there. They wait half way up, or
  *  below the first door; `gone` in, only the feet are left under the curtain. A phone's cells have a corridor instead. */
 export function rung({ house, phone }: Pick<Site, 'house' | 'phone'>, place: number, doors: number, gone: boolean): { x: number; y: number; k: number } {
   if (phone) {
     const [, , end, floor] = house.halls[place];
-    return { x: gone && !doors ? end - 20 : 26, y: gone ? floor : floor + BELOW, k: 0.44 };
+    return { x: gone && !doors ? end - 20 : LADDER, y: gone ? floor : floor + BELOW, k: 0.44 };
   }
   const [x0, top, x1] = house.shafts[place], mid = house.size[0] / 2;
   return { x: mid + ((x0 + x1) / 2 - mid) * 0.965, y: doors ? house.slots[0] + house.slab + 146 : top + (gone ? 52 : 232), k: 0.72 };

@@ -42,6 +42,7 @@ export default defineGame<CatsBoard>({
   },
   fonts: 'https://fonts.googleapis.com/css2?family=Alegreya:ital,wght@0,700;0,800;1,700;1,800&family=Alegreya+Sans:ital,wght@0,500;0,700;0,800;1,500&display=swap',
   Board,
+  dealsItself: true,
   Face,
   about: (card: CatCard, id, board) => {
     if (card.kind !== 'cat') return { text: card.text, flavour: card.flavor };

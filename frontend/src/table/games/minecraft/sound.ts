@@ -6,6 +6,7 @@
 import type { Cue, Palette, Voice } from '../../audio';
 import { drone, thud as weight } from '../../audio/stuff';
 import type { Synth } from '../../audio/synth';
+import { still } from '../../kit/motion';
 import type { Beat, Step } from '../../types';
 import { COMING_MS, MOBS, TOSS_MS, blasts, comingOf, known, type Coming, type McBoard, type McCard } from './board';
 import { OPENS, ROARS, STANDS } from './scene/giants';
@@ -119,7 +120,7 @@ function beatHeard(beat: Beat, before: McBoard, after: McBoard, usual: Cue[]): C
       return [...blast, { voice: isStone(gone) ? 'crumble' : isBuilt(gone) ? 'splinter' : 'fall', pan: gone?.side === 'you' ? -0.35 : 0.35 }];
     }
     case 'dark': return blast.length ? blast : [{ voice: 'snuff' }];
-    case 'light': return [{ voice: 'kindle', after: TOSS_MS / 1000 }]; // where it was thrown
+    case 'light': return [{ voice: 'kindle', after: still() ? 0 : TOSS_MS / 1000 }]; // where it was thrown
     case 'burn': return [{ voice: 'burn', pan }];
     case 'frozen': return [{ voice: 'frost', pan }];
     case 'oil': return [{ voice: 'drip', pan }, ...(beat.last ? [{ voice: 'last' }] : [])];
@@ -143,7 +144,7 @@ function arrives(before: McBoard, after: McBoard): Cue[] {
   const pan = card.side === 'you' ? -0.35 : 0.35;
   const when = { pan, touch: id, after: 0.21 }, way = comingOf(card);
   if (way) return giantHeard(card, id!, way, pan);
-  if (card.name === 'Torch') return [{ voice: 'kindle', ...when, after: 0.5 }]; // it is thrown there
+  if (card.name === 'Torch') return [{ voice: 'kindle', ...when, after: still() ? 0 : 0.5 }]; // it is thrown there
   if (isStone(card)) return [{ voice: 'set', ...when }];
   if (isBuilt(card)) return [{ voice: 'build', ...when }];
   return [{ voice: card.kind === 'monster' ? 'rise' : 'land', gain: Math.min(4, ((card.attack ?? 0) + (card.health ?? 0) - 6) / 2), ...when }];
@@ -173,7 +174,7 @@ export default {
     press: voice(110, -13, (s) => { wood(s, 0, 520, 0.9); s.tone({ type: 'sine', freq: 210, to: 150, at: 0, dur: 0.05, attack: 0.001, peak: 0.6 }); }),
     // cards
     draw: voice(150, -13, (s) => s.burst({ at: 0, dur: 0.11, type: 'bandpass', freq: s.vary(2300, 0.07), to: 900, q: 1, attack: 0.024 })),
-    deal: voice(140, -14, (s) => { s.burst({ at: 0, dur: 0.08, type: 'bandpass', freq: s.vary(2000, 0.08), to: 1000, q: 1, attack: 0.012 }); wood(s, 0.05, 560, 0.35); }),
+    dealt: voice(140, -12, (s) => { s.burst({ at: 0, dur: 0.08, type: 'bandpass', freq: s.vary(2000, 0.08), to: 1000, q: 1, attack: 0.012 }); wood(s, 0.05, 560, 0.35); }),
     play: voice(190, -13, (s) => { s.burst({ at: 0, dur: 0.14, type: 'bandpass', freq: s.vary(900, 0.08), to: 2100, q: 0.9, attack: 0.04 }); wood(s, 0, 620, 0.2); }),
     // blows
     graze: voice(230, -7, (s) => { weight(s, 0, 160, 0.12, 0.7); s.burst({ at: 0, dur: 0.07, type: 'bandpass', freq: s.vary(1700, 0.08), q: 0.7, attack: 0.003, peak: 0.7 }); s.tone({ type: 'triangle', freq: s.vary(290, 0.06), to: 160, at: 0, dur: 0.12, attack: 0.002, peak: 0.9 }); }),
