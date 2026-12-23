@@ -205,7 +205,8 @@ export function useReading({ parts: [mount, panels], live, pointer, isCard, setL
       if (live.current.hold) drop();
       else if (!pointer.current.touch) { // a long press has done it already
         clearTimeout(hover);
-        setLooking(card && { ...card, pinned: true });
+        const it = card?.at.matches('.t-hand-card') ? card : asked(e.clientX, e.clientY, false) ?? card;
+        setLooking(it && ('sign' in it ? { id: '', at: it.sign, pinned: true } : { id: it.id, at: it.at, pinned: true }));
       }
     };
     for (const part of parts) {

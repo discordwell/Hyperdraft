@@ -57,10 +57,7 @@
 .mc-body[data-crowd] .mc-num { padding: 0 3px; }
 .mc-body:is([data-can=use], [data-can=spot], [data-held]) .mc-plate { outline: 3px solid #ffd45a; outline-offset: 2px; } /* in a crowd the marks on the ground lie behind others */
 .mc-body[data-can=spot] .mc-plate { outline-color: #7fe9ff; }
-.mc-body[data-can=spot][data-side=foe] .mc-plate, .mc-torch .mc-plate { outline: 3px solid #ff3d47; outline-offset: 2px; box-shadow: 0 0 0 6px rgb(255 61 71 / .45); }
-.mc-torch .mc-plate { z-index: 2; top: calc(100% - 28px); } /* a torch has no numbers: it shows its flame while it can be struck, or keeps a monster out */
-.mc-torch .mc-num { color: #c3203a; }
-.mc-torch:not([data-can=spot], [data-refuses]) .mc-plate { display: none; }
+.mc-body[data-can=spot][data-side=foe] .mc-plate { outline: 3px solid #ff3d47; outline-offset: 2px; box-shadow: 0 0 0 6px rgb(255 61 71 / .45); }
 /* its corners stand round it, not on the ground: rocks and folk would hide them there */
 .mc-torch:is([data-can=spot], [data-refuses])::before { --c: linear-gradient(#ff3d47, #ff3d47) no-repeat; --long: 18px; --thick: 5px; content: ''; position: absolute; inset: -9px -14px -4px; filter: drop-shadow(0 0 5px #ff3d47); pointer-events: none;
   background: var(--c) 0 0 / var(--long) var(--thick), var(--c) 0 0 / var(--thick) var(--long), var(--c) 100% 0 / var(--long) var(--thick), var(--c) 100% 0 / var(--thick) var(--long),
@@ -68,7 +65,6 @@
 .mc-torch[data-aimed]::before { inset: -15px -20px -10px; }
 .mc[data-phone] .mc-torch::before { --long: 13px; --thick: 4px; inset: -10px -6px 28px 10px; } /* seen from behind, its lantern hangs to the right */
 .mc[data-phone] .mc-torch[data-aimed]::before { inset: -15px -11px 23px 5px; }
-.mc[data-phone] .mc-torch .mc-plate { left: calc(50% + 8px); top: calc(100% - 37px); }
 .mc-plate { transition: opacity .12s; }
 .mc[data-holding] .mc-body:not([data-can=spot], [data-aimed], [data-held]) .mc-plate:not(:has(.t-then)) { opacity: .5; }
 .mc-plate[data-quiet] { top: calc(100% - 15px); }
@@ -120,10 +116,11 @@
 .mc-picture { display: block; width: 100%; height: 100%; object-fit: contain; }
 
 /* ---- the hour, and what they hold */
-.mc-clock { position: absolute; margin-top: 8px; display: flex; align-items: center; gap: 8px; padding: 4px 10px 5px; transform: translateX(-50%); background: var(--ink); font-size: 20px; line-height: 1; }
-.mc-clock .mc-sign { width: 18px; height: 18px; color: #ffe27a; }
-.mc-fog { position: absolute; left: 50%; top: calc(100% + 3px); padding: 3px 9px 4px; transform: translateX(-50%); background: #dfe6ea; color: var(--ink); white-space: nowrap; text-shadow: none; box-shadow: 0 0 0 2px var(--ink); }
-.mc[data-phone] .mc-fog { left: 0; transform: none; }
+.mc-hour { position: absolute; margin-top: 8px; display: flex; gap: 6px; transform: translateX(-50%); }
+.mc-clock { display: flex; align-items: center; gap: 7px; padding: 4px 9px 5px; background: var(--ink); font-size: 24px; line-height: 1; }
+.mc-clock .mc-sign { width: 22px; height: 22px; color: #ffe27a; }
+.mc-fog { background: #dfe6ea; color: var(--ink); text-shadow: none; box-shadow: 0 0 0 2px var(--ink); }
+.mc-fog .mc-sign { color: #5c6478; }
 .mc-clock[data-soon] { box-shadow: 0 0 0 2px #ffe27a; color: #ffe27a; }
 .mc-foe { position: absolute; top: 122px; right: 18px; display: flex; align-items: center; gap: 14px; padding: 5px 10px; background: rgb(35 26 51 / .62); }
 .mc-foe .mc-purse { display: contents; }
@@ -260,8 +257,9 @@
 .mc[data-phone] .mc-life-n { text-shadow: 2px 2px 0 #7a1024; inset: 8px 0 auto; font-size: 23px; }
 .mc[data-phone] .mc-life strong { display: none; }
 .mc[data-phone] .mc-life-more { padding-top: 2px; }
-.mc[data-phone] .mc-clock { left: 8px !important; margin-top: 4px; padding: 2px 6px 3px; transform: none; font-size: 15px; }
-.mc[data-phone] .mc-clock .mc-sign { width: 14px; height: 14px; }
+.mc[data-phone] .mc-hour { left: 8px !important; margin-top: 4px; gap: 4px; transform: none; }
+.mc[data-phone] .mc-clock { gap: 5px; padding: 3px 6px; font-size: 18px; }
+.mc[data-phone] .mc-clock .mc-sign { width: 16px; height: 16px; }
 .mc[data-phone] .mc-foe { top: 6px; right: 62px; gap: 7px; padding: 2px 6px; }
 .mc[data-phone] :is(.mc-foe .mc-stuff, .mc-count, .mc-foe .t-pile) { gap: 2px; font-size: 18px; }
 .mc[data-phone] .mc-foe :is(.mc-stuff .mc-bit, .mc-sign) { width: 15px; height: 15px; }
