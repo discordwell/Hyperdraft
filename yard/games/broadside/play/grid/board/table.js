@@ -434,6 +434,7 @@ export function mountTable(root, toy, words = {}, given = {}) {
   let lane = null // the turn in which they do
   let lifts = { high: 0 } // how high the lifts stand, all of them, until the turn is over: none goes down because the longest one was laid
   function fit() {
+    if (!V) return // the letters have come, and there is no match yet
     const all = [...hand.querySelectorAll('.lift')], w = innerWidth, side = phone ? 124 : 244, lip = phone ? 14 : 24, places = [...hand.children], full = places.reduce((n, e) => n + parseFloat(getComputedStyle(e).getPropertyValue('--wide')), 0) + (places.length - 1) * (phone ? 5 : 12) > w - 2 * side
     const words = (broad) => { hand.classList.toggle('broad', broad); const each = hand.clientWidth / places.length, tight = each < (phone ? 92 : 150), most = !phone ? 212 : !tight ? 118 : w < 760 ? 138 : 130; hand.classList.toggle('tight', tight) /* so many that each is as wide as the next */; let high = 0, over = 0; hand.classList.add('fits')
       for (const c of all) { const p = c.querySelector('.brief'); p.style.fontSize = ''; const least = innerWidth < 1400 ? 8 : 16; for (let n = parseFloat(getComputedStyle(p).fontSize); n > least && c.offsetHeight > most; n -= 0.5) p.style.fontSize = `${n - 0.5}px`; high = Math.max(high, c.offsetHeight); over = Math.max(over, -c.querySelector('.thing').offsetTop) }
