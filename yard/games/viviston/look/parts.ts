@@ -20,6 +20,14 @@ const PAINTED: Readonly<Record<string, Painted>> = {
   'jaw': { w: 295, h: 620, wrist: { x: 177, y: 577 }, half: 69, pinch: { x: 129, y: 176 } },
   'shears': { w: 258, h: 620, wrist: { x: 186, y: 577 }, half: 60, pinch: { x: 127, y: 199 } },
   'shutter': { w: 379, h: 620, wrist: { x: 207, y: 577 }, half: 71, pinch: { x: 201, y: 146 } },
+  'ram-head': { w: 285, h: 620, wrist: { x: 179, y: 577 }, half: 75, pinch: { x: 130, y: 141 } },
+  'stoop': { w: 338, h: 620, wrist: { x: 133, y: 577 }, half: 55, pinch: { x: 97, y: 289 } },
+  'keeper': { w: 311, h: 620, wrist: { x: 208, y: 577 }, half: 76, pinch: { x: 152, y: 128 } },
+  'long-lance': { w: 309, h: 620, wrist: { x: 123, y: 577 }, half: 59, pinch: { x: 140, y: 257 } },
+  'slow-fuse': { w: 327, h: 620, wrist: { x: 206, y: 577 }, half: 81, pinch: { x: 154, y: 159 } },
+  'sap-press': { w: 295, h: 620, wrist: { x: 200, y: 577 }, half: 78, pinch: { x: 118, y: 195 } },
+  'rebuttal': { w: 324, h: 620, wrist: { x: 209, y: 577 }, half: 83, pinch: { x: 145, y: 165 } },
+  'command': { w: 332, h: 620, wrist: { x: 199, y: 577 }, half: 78, pinch: { x: 151, y: 140 } },
 };
 /** The hand that has this find, and its picture; null: it has none of its own yet. */
 export function partIn(find: string): { readonly hand: Painted; readonly src: string } | null { const name = PICTURE[find] ?? '', hand = PAINTED[name]; return hand === undefined ? null : { hand, src: url(`part-${name}`) }; }
