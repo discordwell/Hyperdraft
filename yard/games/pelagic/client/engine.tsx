@@ -34,6 +34,7 @@ import type { FallPayload, Order, StrikeRef, Thing } from "../mechanics/types.ts
 import { COLOUR_WORD, FALL } from "../mechanics/types.ts";
 import type { ClientKey, Kept, OrderChoice, PgAction, PgObs, PgState, Shape } from "./shape.tsx";
 import { KEY, draftOf, mechOf, readKey } from "./shape.tsx";
+import { cameBy, lookedOn, sameStep, toldBy } from "./told.ts";
 import type { TurnKeys } from "./turn.tsx";
 import { NO_DRAFT, drafting, gangOf, onTurn, orderOf, ordered, outcomeOf, planned, played, pressed, quiet, redraft, sameFight, sameOrder, spendOf, turnKeys, turnKeysOf, turnOf, unreadBy, winsOf } from "./turn.tsx";
 
@@ -139,11 +140,11 @@ function clientStep(s: PgState, d: FallPayload, k: ClientKey): PgState {
 
 /** A step of the pack's: its state, the draft carried on (`redraft`), no spend step. */
 function packStep(s: PgState, a: Action): Stepped<Shape> | { readonly ok: false; readonly reason: string } {
-  const r = step(played(s.inner), s.inner, a);
+  const { r, step: by } = lookedOn(() => step(played(s.inner), s.inner, a));
   if (!r.ok) return { ok: false, reason: (r.rejected.reason === "illegal" && r.rejected.why) || REFUSED };
   const carried = s.draft !== null && sameFight(s.inner, r.state) ? s.draft : null;
   const draft = redraft(carried, r.state);
-  return { ok: true, state: { inner: r.state, draft: a.t === "endTurn" ? safely(draft, r.state) : draft, spending: false }, action: { t: "pack", action: a }, log: [...r.events, ...litBy(s.inner, r.state)] as unknown as Log<GameEvent> };
+  return { ok: true, state: cameBy(by, { inner: r.state, draft: a.t === "endTurn" ? safely(draft, r.state) : draft, spending: false }), action: { t: "pack", action: a }, log: [...r.events, ...litBy(s.inner, r.state)] as unknown as Log<GameEvent> };
 }
 
 /**
@@ -426,15 +427,15 @@ export const engine: Engine<Shape> = {
     const o = observe(played(s.inner), s.inner);
     const turn = turnOf(s.inner, s);
     const { run } = s.inner;
-    return { ...o, turn, plan: planned(s.inner, s.draft, turn), gang: gangOf(o), deck: deckView(played(s.inner), run, fallRunOf(run)), ways: wayCards(played(s.inner), run, fallRunOf(run)), unknown: unknownAt(played(s.inner), run, fallRunOf(run))?.piece ?? null, won: run.lastEncounter?.result === "victory" ? hunted(run.lastEncounter.case) : null, foot: hunted(bossCase(game, run))! };
+    return sameStep(s, { ...o, turn, plan: planned(s.inner, s.draft, turn), gang: gangOf(o), deck: deckView(played(s.inner), run, fallRunOf(run)), ways: wayCards(played(s.inner), run, fallRunOf(run)), unknown: unknownAt(played(s.inner), run, fallRunOf(run))?.piece ?? null, won: run.lastEncounter?.result === "victory" ? hunted(run.lastEncounter.case) : null, foot: hunted(bossCase(game, run))! });
   },
   legal: legalOf,
   step: stepOf,
   present: (s) => playerView(s.inner),
   // The game's own statuses: a fight's start and a foe coming in hold each of them at 0, as the engine gives them (X4c).
-  fold: (view, event) => foldPlayerEvents(view, [{ block: "play", label: "", children: [event] }], STATUSES),
+  fold: ({ told, ...view }, event) => ({ ...foldPlayerEvents(view, [{ block: "play", label: "", children: [event] }], STATUSES), told: (event.e === "mech" ? toldBy(event.about) : null) ?? told }),
   differ: (a, b) => {
-    const keys = (Object.keys(a) as (keyof View)[]).filter((k) => JSON.stringify(a[k]) !== JSON.stringify(b[k]));
+    const keys = (Object.keys(b) as (keyof View)[]).filter((k) => JSON.stringify(a[k]) !== JSON.stringify(b[k]));
     return keys.length === 0 ? null : `the presented ${keys.join(", ")} differ`;
   },
   shown: (log, before, after) => playerEvents(packBlocks(log), before, after) as unknown as Log<GameEvent>,

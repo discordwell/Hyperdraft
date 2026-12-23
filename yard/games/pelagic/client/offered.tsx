@@ -13,6 +13,7 @@ import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import type { Board } from "./board/board.ts";
 import type { Measure } from "./board/measure.ts";
 import { homes, kinSize } from "./board/stand.ts";
+import { CONTROL } from "./shape.tsx";
 
 /** How long a thing takes to come and to go, and how long after each other several set out, in ms at Normal. */
 const MS = { comes: 250, goes: 190, apart: 55 } as const;
@@ -79,6 +80,12 @@ export function Said(props: { readonly x: number; readonly y: number; readonly p
     </div>
   );
 }
+
+/** What the hand is asked (the shell's words, over it), and BACK beside it, come as those do. */
+export const AskLook = (props: { readonly settings: Pick<Settings, "motion" | "speed"> }) => {
+  const pace = paceOf(props.settings);
+  return pace === 0 ? null : <style>{`@keyframes pg-asks{from{opacity:0;translate:0 10px}}[data-region="choice"][role="status"],[data-control="${CONTROL.spendBack}"]{animation:pg-asks ${comesMs(pace)}ms ease-out both}`}</style>;
+};
 
 /** What takes a thing in, or gives one out, gives a little. */
 export function nudge(el: Element | null, ms: number): void {

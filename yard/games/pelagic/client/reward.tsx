@@ -13,9 +13,9 @@ import { PHONE } from "../../../packages/shell/src/theme/css.ts";
 import { Art } from "../../../packages/shell/src/ui/Art.tsx";
 import { FIGHTS } from "../content/keys.ts";
 import { TERM } from "../content/term-ids.ts";
-import { goes } from "../skin/goes.ts";
-import { bank, besides, crest } from "../skin/stops/frame.ts";
+import { bank, crest } from "../skin/stops/frame.ts";
 import { RunBar } from "./bar.tsx";
+import { beatenAt } from "./beaten-at.ts";
 import { comesOut } from "./homing.tsx";
 import { Lying } from "./lying.tsx";
 import { Pass } from "./pass.tsx";
@@ -27,15 +27,8 @@ import { Foot, MoveOn, Offered, STOP_WORDS, StopPage, Title, Treasure, at, faces
 
 type Point = { readonly x: number; readonly y: number };
 
-/** Where the middle of the beaten one is, in a window `w` by `h` of this page: on its bank, a boss across the page, birds on top of the water; `aside`: beside the cards. */
-export function beatenAt(hunt: string, { w, h }: Size, phone: boolean, aside: boolean): Point {
-  const high = phone ? 700 : 1000;
-  const on = hunt.startsWith("boss-") ? crest(high) - 0.18 : aside ? besides.bank - 0.07 : bank(high) - 0.05;
-  return { x: Math.round(aside ? w - (besides.edge / high) * h : w / 2 + 0.05 * h), y: Math.round(h * (on - (goes(hunt) === "up" ? 0.22 : 0))) };
-}
-
 /** How long a thing is on its way out of the one that was beaten, ms at Normal; when the first leaves, as the page has turned to it; and each after the one before. */
-const OUT = { ms: 520, first: 220, each: 90 } as const;
+const OUT = { ms: 520, first: 300, each: 90 } as const;
 
 const DRESS = `
 @keyframes pelagic-out {

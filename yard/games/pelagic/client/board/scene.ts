@@ -11,13 +11,18 @@ import { figureOf } from "../../skin/roster.ts";
 import { readComes, refOf } from "../beats.tsx";
 import type { Colour, OrderChoice, StrikeRef } from "../shape.tsx";
 import { FIG } from "../shape.tsx";
+import { FIGHTS } from "../../content/keys.ts";
 import type { Goes } from "../../skin/goes.ts";
-import { HOLDS, LANDS, OWN_END, goesOf } from "../ends.ts";
+import { beatenAt } from "../beaten-at.ts";
+import { HOLDS, LANDS, OWN_END, goesOf, huntOf } from "../ends.ts";
+import { goesDown } from "../turns-won.ts";
 import type { Board, Fish, Kin, Rider } from "./board.ts";
 import type { BossNow } from "./boss.ts";
 import { windMs } from "../blow.ts";
 import { burned, dashes, frontOf, glances, lands, newBlows, rushes, stepBlows, stillBlows, whenAt, windsUp } from "./blows.ts";
 import type { BlowsNow } from "./blows.ts";
+import type { WorksNow } from "./works.ts";
+import { newWorks, stepWorks, works } from "./works.ts";
 import type { BottomNow, Step } from "./bottom.ts";
 import { curled, heldBy, newBottom, stepBottom, stepsOf, tall } from "./bottom.ts";
 import { DRAGS, HELD, MIDDLE, clasped, lapOf, lost as letGo, parted, ringAt, slipAt } from "./holdfast.ts";
@@ -163,12 +168,10 @@ export type Place = Moving & { key: string; order: OrderChoice["kind"] | "rise";
 export type Pearl = Moving & { x: number; y: number; r: number; readonly i: number; alpha: number; w: number; gone: boolean; of: FigureId | null; hop: number; by: FigureId | null };
 /** Her current as it breaks on the kin that holds the fish that throws it, and the still water behind that kin. */
 export type StopNow = Moving & { open: number; fish: number; way: Way | null; rest: Way | null };
-/** Maren's own arm, thrown across the water at something and drawn back. */
-export type Whip = { readonly to: FigureId; readonly at: number; readonly out: number; hold: number };
 /** A mote of what happens; an `ember` goes where it is sent. */
 export type Bit = { readonly kind: "spark" | "bubble" | "ring" | "mend" | "ember"; x: number; y: number; vx: number; vy: number; readonly r: number; readonly life: number; age: number; readonly col?: string; readonly to?: Pt };
 /** A number that flies: what a blow takes, or what is gained. `count`: a long chain's, which goes on adding up. */
-export type Drop = { x: number; y: number; s: string; readonly good: boolean; age: number; readonly count?: string; /** How hard the blow was that took it, 0 to 1. */ readonly hard?: number; /** Whom a blow took it of, and where it makes room for those after it. */ readonly of?: FigureId; to?: Pt };
+export type Drop = { x: number; y: number; s: string; readonly good: boolean; age: number; readonly count?: string; /** How hard the blow was that took it, 0 to 1. */ readonly hard?: number; /** Whom a blow took it of, and where it makes room for those after it. */ readonly of?: FigureId; to?: Pt; /** It beat the hunter. */ last?: true };
 
 /** What a chain's numbers are numbers of. */
 export type Tally = "grow" | "hit" | "hurt" | "food";
@@ -219,7 +222,6 @@ export class Scene {
   readonly runs = new Map<number, RunNow>();
   readonly stops = new Map<number, StopNow>();
   readonly places = new Map<string, Place>();
-  whips: Whip[] = [];
   shots: Shot[] = [];
   clouds: CloudNow[] = [];
   glows: Glow[] = [];
@@ -247,6 +249,8 @@ export class Scene {
   readonly sparks: SparksNow = newSparks();
   /** The blows that land, and what they do (blows.ts). */
   readonly blows: BlowsNow = newBlows();
+  /** What her cards do, on its way (works.ts). */
+  readonly works: WorksNow = newWorks();
   /** What an animal strikes with (cast.ts `fore`). */
   fore: (art: string) => Fore = () => FORE;
   /** Where on a body a blow is (cast.ts `spot`). */
@@ -345,7 +349,7 @@ export class Scene {
       Object.assign(this.boss, newBoss());
       Object.assign(this.sparks, newSparks());
       for (const x of Object.values(this.bottom)) x.clear();
-      this.whips = [];
+      this.works.all.length = 0;
       this.pearls = [];
       this.bits = [];
       this.drops = [];
@@ -593,6 +597,7 @@ export class Scene {
     this.swim(slow);
     this.flow(slow);
     stepBlows(this, dt);
+    stepWorks(this);
   }
 
   /** Everyone where they belong at once: motion off, a frozen page, a skip. */
@@ -620,7 +625,7 @@ export class Scene {
     }
     this.bits = [];
     this.drops = [];
-    this.whips = [];
+    if (this.calm) this.works.all.length = 0;
     this.shots = [];
     this.clouds = [];
     this.glows = [];
@@ -722,21 +727,10 @@ export class Scene {
       case "own":
         this.own(b, secs);
         return;
-      case "attack": {
-        const a = this.actor(b.who);
-        if (a === undefined) return;
-        a.play = { coil: 1 };
-        const out = Math.min(0.2, secs * 0.45);
-        for (const at of b.at) if (a.id === FIG.hero) this.whip(at, secs - out, out, b.hits > 1 ? 0.7 : 0.1);
-        this.after(Math.max(0.05, secs - out), () => (a.play = { strike: 1 }));
-        this.after(secs + 0.24, () => (a.play = null));
-        return;
-      }
       case "hit": {
         const a = this.actor(b.who);
         if (a === undefined) return;
         // Her arm is on it, and is drawn back once it has been felt; an arm still out for another waits there for its own.
-        for (const w of this.whips) if (w.to === a.id) w.hold = Math.max(0.05, this.clock - w.at - w.out + 0.08);
         this.hit(a, b.blocked ? 0 : b.amount, a.id === FIG.hero ? undefined : this.actor(FIG.hero), secs);
         return;
       }
@@ -783,6 +777,7 @@ export class Scene {
       const { kind, from } = readComes(b.to);
       return this.come(b.who, { art: kind === "" ? "" : figureOf(b.move === "arrive" ? "foe" : "follower", kind), from }, b.move === "arrive", secs);
     }
+    if (b.move === "works" || b.move === "meets") return works(this, b, secs);
     const a = this.actor(b.who);
     if (a === undefined) return;
     const at = b.to === undefined ? undefined : this.actor(b.to);
@@ -2029,11 +2024,6 @@ export class Scene {
     if (!this.calm) this.bits.push({ kind: "ring", x, y, vx: 0, vy: 0, r, life: 0.5, age: 0 });
   }
 
-  /** Maren throws an arm at something: it sets out in `wait`, takes `out` to get there and holds on for `hold`. */
-  private whip(to: FigureId, wait: number, out: number, hold: number): void {
-    if (!this.calm && this.actor(to) !== undefined) this.whips.push({ to, at: this.clock + wait, out: Math.max(0.05, out), hold });
-  }
-
   /** Health back: light gathers on it from the water below. */
   private mend(a: Actor, n: number): void {
     a.swell = 0.12;
@@ -2052,9 +2042,17 @@ export class Scene {
     a.tween = null;
     const lies = LIES[goes];
     const its = OWN_END[this.board.hunter?.foe.enemy as string];
-    const to = { x: a.x + lies.on, y: goes === "up" ? 26 : this.m.food.y - a.h * lies.high, rot: lies.rot + (its?.lean ?? 0) };
+    const to = { x: a.x + lies.on, y: goes === "up" ? 26 : this.m.food.y - a.h * (its?.each === undefined ? lies.high : 0.1), rot: lies.rot + (its?.lean ?? 0) };
     const [hold, lands] = this.calm ? [0, 0] : [secs * HOLDS, secs * LANDS];
-    a.end = { goes, at: this.clock, hold, secs: lands, rest: secs - lands, from: { x: a.x, y: a.y, rot: a.rot }, to, long: a.w, seed: a.seed };
+    a.end = { goes, at: this.clock, hold, secs: lands, rest: secs - lands, from: { x: a.x, y: a.y, rot: a.rot }, to, long: a.w, seed: a.seed, ...(its?.each === undefined ? {} : { each: its.each }) };
+    // The number of the blow is the one there is to read: what came before it here makes way.
+    const last = this.drops.findLast((d) => d.good && d.age < 0.3);
+    if (last !== undefined) {
+      last.last = true;
+      this.drops = this.drops.filter((d) => d === last || !d.good || Math.hypot(d.x - last.x, d.y - last.y) > 260);
+    }
+    const { m } = this, hunt = huntOf(this.board.hunter!.foe.enemy as string), one = FIGHTS.find((f) => f.key === hunt)?.tier === "normal";
+    goesDown({ now: () => ({ x: a.x / m.W, y: a.y / m.H, long: a.w / m.W }), then: (w, h) => beatenAt(hunt, { w, h }, m.phone, m.phone && one) });
     if (this.board.hunter?.fate?.word === "clasp") {
       letGo(this, a);
       this.parts();
@@ -3047,7 +3045,6 @@ export class Scene {
     this.muds = this.muds.filter((q) => this.clock < q.at + MUD);
     this.globs = this.globs.filter((q) => this.clock < q.at + q.secs + 0.3);
     if (this.pool !== null && this.clock > this.pool.till) this.pool = null;
-    this.whips = this.whips.filter((q) => this.clock < q.at + q.out + q.hold + 0.2);
     this.bits = this.bits.filter((x) => x.age < x.life);
     for (const d of this.drops) {
       d.age += dt;
