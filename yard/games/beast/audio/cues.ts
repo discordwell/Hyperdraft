@@ -435,6 +435,8 @@ export const TURN_SOUND: Readonly<Record<Exclude<Move, "leaf">, SoundAsk & { rea
   back: { sound: "turn.swing", rate: 0.92 },
   shutter: { sound: "turn.shutter" },
   lights: { sound: "turn.lights" },
+  // Its picture is taken.
+  freezes: { sound: "turn.shutter", rate: 1.15 },
   opens: { sound: "turn.opens" },
   falls: { sound: "turn.falls" },
   shuts: { sound: "turn.shuts" },
