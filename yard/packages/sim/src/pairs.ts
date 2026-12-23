@@ -186,6 +186,9 @@ export function pairsOf(things: readonly Thing[]): string[][] {
 
 // ---- the rounds -----------------------------------------------------------------------------------------------------
 
+/** Of the first round's two boards: the turns played, and the turn a pair is let go after that lost by then as much as its better thing alone and hit no harder. */
+const TURNS = [8, 5] as const;
+const QUIT = [4, 3] as const;
 /** Seconds of one processor. */
 const DEAR = 3600;
 const THINKERS: readonly Who[] = ["quick", "patient", "eager"];
@@ -228,43 +231,43 @@ export async function census(s: Setting, play: Play): Promise<CensusResult> {
   const pairs = pairsOf(s.things);
   const bareFights = bare.flat();
   const dear = pairs.length * 5 * (total(bareFights.map((f) => f.seconds)) / Math.max(1, total(bareFights.map((f) => f.turns)))) > DEAR;
-  // Every thing alone, then every pair, once on each of the two boards: one thinks, one plays what is tried first.
+  // Every thing alone, then every pair, once on each of the two boards. In the starting deck whatever is tried is played
+  // first, so that a card a search thinks little of is seen at work; a usual deck's turns are dearer, so there are fewer.
   const tries = (things: readonly string[], shuffles: number, quit?: (i: number) => FightJob["quit"]): FightJob[] =>
     Array.from({ length: shuffles }, (_, k) => screens.map((x, i): FightJob => {
       const q = quit?.(i);
-      return { things, board: { ...x.board, seed: seedOf(10 + k), dealt: true }, who: i === 0 ? "quick" : "eager", fast: dear ? "thin" : true, ...(q === undefined ? {} : { quit: q }) };
+      return { things, board: { ...x.board, seed: seedOf(10 + k), dealt: true, turns: TURNS[i]! }, who: i === 0 ? "eager" : "quick", fast: dear ? "thin" : true, ...(q === undefined ? {} : { quit: q }) };
     })).flat();
   const keys = s.things.map((t) => t.key);
   const ones = await play("alone", keys.map((k): Unit => ({ pair: [k], jobs: tries([k], 4) })));
   type Seen = { readonly rate: number; readonly burst: number; readonly late: number; readonly plays: number; readonly lost: number; readonly dealt: number };
-  /** A pair that by this turn lost as much as its better thing alone, and hit no harder, is let go. */
-  const QUIT = 4;
   const seen = (fs: readonly Fight[], i: number): Seen => {
     const mine = fs.filter((_, k) => k % 2 === i);
-    return { rate: mean(mine.map((f) => lossRate(f))), burst: mean(mine.map(burst)), late: mean(mine.map((f) => late(f) / Math.max(1, f.foe))), plays: mean(mine.map((f) => Math.max(0, ...f.plays))), lost: mean(mine.map((f) => f.hp0 - (f.hp[QUIT - 1] ?? (f.end === "lost" ? 0 : f.hp.at(-1)!)))), dealt: mean(mine.map((f) => f.dealt.slice(0, QUIT).reduce((x, y) => x + y, 0))) };
+    return { rate: mean(mine.map((f) => lossRate(f))), burst: mean(mine.map(burst)), late: mean(mine.map((f) => late(f) / Math.max(1, f.foe))), plays: mean(mine.map((f) => Math.max(0, ...f.plays))), lost: mean(mine.map((f) => f.hp0 - (f.hp[QUIT[i]! - 1] ?? (f.end === "lost" ? 0 : f.hp.at(-1)!)))), dealt: mean(mine.map((f) => f.dealt.slice(0, QUIT[i]!).reduce((x, y) => x + y, 0))) };
   };
   const quitOf = (pair: readonly string[]) => (i: number): FightJob["quit"] => {
     const both = pair.map((k) => alone.get(k)![i]!);
     const lost = Math.round(0.75 * Math.min(...both.map((b) => b.lost)));
-    return lost < 4 ? undefined : { turn: QUIT, lost, dealt: Math.round(1.25 * Math.max(...both.map((b) => b.dealt))) };
+    return lost < 4 ? undefined : { turn: QUIT[i]!, lost, dealt: Math.round(1.25 * Math.max(...both.map((b) => b.dealt))) };
   };
   const alone = new Map(keys.map((k, i) => [k, [seen(ones[i]!, 0), seen(ones[i]!, 1)] as const]));
   say(`${s.things.length} things, ${pairs.length} pairs${dear ? ", searched thinly: a turn of this game is dear" : ""}`);
   const once = await play("every", pairs.map((p): Unit => ({ pair: p, jobs: tries(p, 1, quitOf(p)) })));
+  // `lock` is the health it saves over its better thing alone; `rid`, the share of what that one still loses.
   const scored = pairs.map((pair, n) => {
     const [a, b] = [alone.get(pair[0]!)!, alone.get(pair[1]!)!];
     const gap = [0, 1].map((i) => {
       const f = seen(once[n]!, i);
       const none = Math.max(0.01, screens[i]!.rate);
       const best = Math.min(a[i]!.rate, b[i]!.rate);
-      return { lock: (best - f.rate) / none, burst: f.burst - Math.max(a[i]!.burst, b[i]!.burst), late: f.late - Math.max(a[i]!.late, b[i]!.late), plays: f.plays - Math.max(a[i]!.plays, b[i]!.plays) };
+      return { lock: (best - f.rate) / none, rid: (best - f.rate) / (best + 0.15 * none), burst: f.burst - Math.max(a[i]!.burst, b[i]!.burst), late: f.late - Math.max(a[i]!.late, b[i]!.late), plays: f.plays - Math.max(a[i]!.plays, b[i]!.plays) };
     });
     const both = (g: (x: (typeof gap)[number]) => number): number => mean(gap.map(g));
-    return { pair, lock: both((x) => x.lock), lock0: gap[0]!.lock, lock1: gap[1]!.lock, burst: both((x) => x.burst), late: both((x) => x.late), plays: Math.max(...gap.map((x) => x.plays)) };
+    return { pair, lock: both((x) => x.lock), rid: both((x) => x.rid), lock0: gap[0]!.lock, lock1: gap[1]!.lock, burst: both((x) => x.burst), late: both((x) => x.late), plays: Math.max(...gap.map((x) => x.plays)) };
   });
   const top = (by: (x: (typeof scored)[number]) => number, share: number): string[][] =>
     [...scored].sort((x, y) => by(y) - by(x)).filter((x) => by(x) > 0).slice(0, Math.round(sizes.second * share)).map((x) => x.pair);
-  const second = distinct([...top((x) => x.lock, 0.4), ...top((x) => x.lock0, 0.12), ...top((x) => x.lock1, 0.12), ...top((x) => x.burst, 0.2), ...top((x) => x.late, 0.16), ...top((x) => x.plays, 0.05)]);
+  const second = distinct([...top((x) => x.lock, 0.3), ...top((x) => x.rid, 0.25), ...top((x) => x.lock0, 0.1), ...top((x) => x.lock1, 0.1), ...top((x) => x.burst, 0.2), ...top((x) => x.late, 0.12), ...top((x) => x.plays, 0.05)]);
 
   // Those that stood out: on the two boards and a third, by two players.
   const third = bySlow.find((w) => !screens.some((x) => x.board.case === w.board.case))?.board;
@@ -331,7 +334,8 @@ export async function census(s: Setting, play: Play): Promise<CensusResult> {
     const [start, usual, start1, usual1] = [shareOf(x.hits, boards, true), shareOf(x.hits, boards, false), most(true), most(false)];
     // The surer of the two decks: how far the low end of its share stands over the better thing's alone.
     const over = (a: Share, b: Share): number => (a.of === 0 ? -1 : low(a) - part(b));
-    if (Math.max(over(start, start1), over(usual, usual1)) < (others.length > 0 ? 0.2 : 0.5)) return null;
+    // A thing is alone in the starting deck only: a usual deck may hold what it goes with.
+    if (others.length === 0 ? low(start) < 0.5 : Math.max(over(start, start1), over(usual, usual1)) < 0.2) return null;
     const good = x.hits.map((n) => bestOf(x.by[n]!, did));
     const cases = [...new Set(boards.map((b) => b.case))];
     const inCase = (c: string): boolean => {

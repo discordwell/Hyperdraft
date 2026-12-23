@@ -36,10 +36,8 @@ export function pairsGame({ rules }: { readonly rules: boolean }): Game {
     card("p_spark", "Spark", "attack", face(1, rules ? [{ op: "if", cond: burning, then: [hit(150)], else: [hit(6)] }] : [hit(6)])),
     card("p_jab", "Jab", "attack", face(0, [hit(4)])),
     card("p_hook", "Hook", "attack", face(1, [hit(8)])),
-    card("p_slam", "Slam", "attack", face(2, [hit(14)])),
     card("p_pair", "One Two", "attack", face(1, [hit(4, 2)])),
     card("p_plank", "Plank", "skill", face(1, [guard(7)])),
-    card("p_door", "Door", "skill", face(2, [guard(14)])),
     card("p_peek", "Peek", "skill", face(1, [guard(3), { op: "draw", n: 1 }])),
   ];
   const relics = [
@@ -48,7 +46,6 @@ export function pairsGame({ rules }: { readonly rules: boolean }): Game {
     relic("p_well", "Well", ...(rules ? [everyTurn([{ op: "heal", amount: 14 }], might)] : [started([{ op: "heal", amount: 3 }])])),
     relic("p_mat", "Mat", started([guard(8)])),
     relic("p_cup", "Cup", started([{ op: "gainEnergy", n: 1 }])),
-    relic("p_coat", "Coat", everyTurn([guard(1)])),
   ];
   const { content } = probe1;
   const kept = Object.values(content.cards).filter((c) => c.rarity === "starter" || c.rarity === "special");

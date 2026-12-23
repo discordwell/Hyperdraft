@@ -1,25 +1,13 @@
-// The census of pairs (src/pairs.ts) on a made-up game with three pairs planted among plain things: it finds the three,
-// says what each is, and names nothing else; with the pairs' rules taken out it names nothing.
+// What a census of pairs (src/pairs.ts) is made of: what it tries, what it calls a lock, a win at once and a fight that
+// cannot be lost, and its page. The whole census is pairs.soak.test.ts.
 
 import { describe, expect, it } from "vitest";
-import type { Game } from "@yard/core";
-import { parseFlags } from "../src/cli.ts";
-import type { Usual } from "../src/pairs-play.ts";
-import { casesOf, playFight, thingsOf, usualRuns } from "../src/pairs-play.ts";
-import type { CensusResult, Play } from "../src/pairs.ts";
-import { census, pairsOf } from "../src/pairs.ts";
-import { makeBot } from "../src/task.ts";
+import type { Board, Fight } from "../src/pairs-play.ts";
+import { casesOf, playFight, thingsOf } from "../src/pairs-play.ts";
+import { linesOf, page } from "../src/pairs-page.ts";
+import type { CensusResult, Found } from "../src/pairs.ts";
+import { kindShown, pairsOf } from "../src/pairs.ts";
 import { PLANTED, pairsGame } from "./pairs-game.ts";
-
-const usualOf = (game: Game): Usual[] => [1, 2].flatMap((seed) => usualRuns(game, makeBot(game, parseFlags(["--bot", "greedy"]).spec), seed));
-
-function censusOf(game: Game, salt: number): Promise<CensusResult> {
-  const usual = usualOf(game);
-  const play: Play = async (_, units) => units.map((u) => u.jobs.map((j) => playFight(game, usual, j, u.pair)));
-  return census({ things: thingsOf(game, []), cases: casesOf(game), usual, health: {}, salt, sizes: { shuffles: 2, second: 40, third: 10, last: 10 } }, play);
-}
-
-const named = (r: CensusResult): string[] => r.found.map((f) => `${f.kind}: ${[...f.pair].sort().join(" + ")}`).sort();
 
 describe("a census of pairs", () => {
   it("tries every two things, and a card with its second copy", () => {
@@ -31,14 +19,47 @@ describe("a census of pairs", () => {
     expect(new Set(pairs.map((p) => [...p].sort().join())).size).toBe(pairs.length);
   });
 
-  it("finds the three planted and nothing else", async () => {
-    const r = await censusOf(pairsGame({ rules: true }), 0);
-    expect(r.alone).toEqual([]);
-    expect(named(r)).toEqual([`forever: ${PLANTED.forever.join(" + ")}`, `lock: ${PLANTED.lock.join(" + ")}`, `once: ${PLANTED.once.join(" + ")}`]);
+  it("tells a lock, a win at once and a fight that cannot be lost from what each of their things does alone", () => {
+    const board = (more: Partial<Board>): Board => ({ case: "g_ox", act: 1, base: "start", seed: 3, health: 0.8, long: 4, turns: 14, dealt: true, ...more });
+    const fight = (rules: boolean, things: readonly string[], more: Partial<Board> = {}): Fight => playFight(pairsGame({ rules }), [], { things, board: board(more), who: "quick" });
+    const at = { long: 1, turns: 2 };
+    for (const kind of ["lock", "forever"] as const) {
+      expect(kindShown(fight(true, PLANTED[kind]))).toBe(kind);
+      expect(PLANTED[kind].map((k) => kindShown(fight(true, [k])))).toEqual([null, null]);
+      expect(kindShown(fight(false, PLANTED[kind]))).toBeNull();
+    }
+    expect(fight(true, PLANTED.once, at).end).toBe("won");
+    expect(PLANTED.once.map((k) => fight(true, [k], at).end)).toEqual(["going", "going"]);
+  });
+});
+
+describe("the page of a census of pairs", () => {
+  const share = (did: number, of: number) => ({ did, of });
+  const numbers = { turns: 14, lost: 0.2, acted: 0.1, swung: 1, healed: 0, early: 5, late: 5, plays: 3, died: 0 };
+  const none = { did: 0, of: 6 };
+  const found = (pair: string[], did: number, itself: boolean): Found => ({
+    pair, kind: "lock", start: share(did, 6), usual: share(did, 6), alone: { start: none, usual: none }, foes: ["g_ox"], tried: ["g_ox", "g_asp"], numbers, without: { ...numbers, lost: 4, acted: 1 }, who: "quick", on: [],
+    decides: { thinking: share(6, 6), rote: share(itself ? 6 : 1, 6), careless: none, drawn: { thinking: share(6, 6), rote: share(itself ? 6 : 1, 6), careless: none }, same: 0, good: 1, ways: 9, kinds: 5, itself },
+  });
+  const game = pairsGame({ rules: true });
+  const pageOf = (result: Partial<CensusResult>, beside?: CensusResult[]): string => page({ title: "Made up", commit: "abcdef0123456", things: thingsOf(game, []), cases: casesOf(game), result: { pairs: 100, alone: [], found: [], ...result }, seconds: 10, workers: 2, ...(beside === undefined ? {} : { beside }) });
+  const part = (text: string, title: string): string => text.split(`## ${title}\n`)[1]!.split("\n## ")[0]!;
+
+  it("says first that a strong pair is no fault, and lists apart the pairs that leave nothing to decide", () => {
+    const text = pageOf({ found: [found(["card:p_dust", "relic:p_lamp"], 6, false), found(["relic:p_bell", "relic:p_well"], 5, true)] });
+    expect(text.split("\n").slice(0, 3).join(" ")).toContain("A very strong pair is not a fault");
+    expect(part(text, "PLAYS ITSELF")).toContain("Bell + Well");
+    expect(part(text, "PLAYS ITSELF")).not.toContain("Dust");
+    expect(part(text, "ABSURD AND FUN")).toContain("Dust + Lamp");
   });
 
-  it("finds none of them with their rules taken out", async () => {
-    const r = await censusOf(pairsGame({ rules: false }), 0);
-    expect(named(r)).toEqual([]);
+  it("puts the pairs of one thing that has three or more in one line, the surest first", () => {
+    const lines = linesOf([found(["card:p_jab", "relic:p_lamp"], 4, false), found(["card:p_dust", "relic:p_lamp"], 6, false), found(["card:p_hook", "relic:p_lamp"], 5, false), found(["card:p_oil", "card:p_spark"], 3, false)]);
+    expect(lines.map((l) => [l.lead.pair[0], l.also.length])).toEqual([["card:p_dust", 2], ["card:p_oil", 0]]);
+  });
+
+  it("says of a pair on how many other shuffles it was found", () => {
+    const one = found(["card:p_dust", "relic:p_lamp"], 6, false);
+    expect(pageOf({ found: [one] }, [{ pairs: 100, alone: [], found: [one] }, { pairs: 100, alone: [], found: [] }])).toContain("Found again on 1 of 2 other shuffles");
   });
 });
