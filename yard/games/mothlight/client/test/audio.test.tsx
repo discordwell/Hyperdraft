@@ -331,6 +331,24 @@ describe("a turn of many plays", () => {
   });
 });
 
+describe("what gives way to what", () => {
+  // The listener's check, 2026-12-23: a keeper's music covered the blows.
+  it("the music stands well back under every blow, further under a heavy one, and pointing at a thing is far under both", () => {
+    const blows = steps.flatMap((s) => s.heard).filter((h) => /^(blow|weight|hurt)\.\w/.test(h.sound) && (h.gain ?? 0) >= -2 && !["hurt.low", "hurt.hush"].includes(h.sound));
+    expect(blows.length).toBeGreaterThan(200);
+    for (const h of blows) expect([h.sound, (h.dip ?? 0) >= 4]).toEqual([h.sound, true]);
+    const under = (sound: string) => Math.max(0, ...blows.filter((h) => h.sound === sound).map((h) => h.dip ?? 0));
+    expect(under("weight.1")).toBeGreaterThan(under("blow.first"));
+    expect(under("hurt.3")).toBeGreaterThan(under("hurt.1"));
+  });
+
+  it("a blow struck at every play is struck at another pitch each time", () => {
+    const struck = steps.flatMap((s) => s.heard.filter((h) => h.sound === "card.lay"));
+    const alike = struck.filter((h, i) => i > 0 && h.rate === struck[i - 1]!.rate).length;
+    expect(alike / struck.length).toBeLessThan(0.1);
+  });
+});
+
 describe("the beds", () => {
   const under = (page: Parameters<typeof audio.bed>[0], act: number | null, part?: number) => audio.bed(page, { act, boss: part !== undefined, ...(part === undefined ? {} : { part }) });
   /** The beds of a fight begun at case `id`. */

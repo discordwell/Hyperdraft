@@ -104,7 +104,7 @@ export const THINGS = {
     warmth(s, 0, hz("Ab2"), 0.05, 0.5, 0.25);
     warmth(s, 0, hz("Ab3"), 0.05, 0.5, 0.35);
   }),
-  "card.gain": fx("effects", 900, -8, 1, (s) => {
+  "card.gain": fx("effects", 900, -8, 2, (s) => {
     paper(s, 0, 0.16, 1300, 2200, 0.5);
     glass(s, 0.05, hz("A4"), 0.6, 0.5);
     glass(s, 0.13, hz("E5"), 0.65, 0.45);
@@ -130,7 +130,7 @@ export const THINGS = {
     s.burst({ at: 0.2, dur: 0.08, type: "lowpass", freq: 420, q: 0.7, attack: 0.003, peak: 0.5 });
   }),
   // Something found: drawn up out of the water and held to the light.
-  relic: fx("effects", 2300, -5, 1, (s) =>
+  relic: fx("effects", 2300, -5, 2, (s) =>
     room(s, 1.8, 2600, -7, (d) => {
       slosh(d, 0, 0.5, 900, 380, 0.3, 5);
       [["D5", 0.12, 0.5], ["A5", 0.27, 0.42], ["E5", 0.44, 0.34]].forEach(([n, at, peak]) => glass(d, at as number, hz(n as string), 1.5, peak as number));
@@ -139,7 +139,7 @@ export const THINGS = {
     }),
   ),
   // A plan that stays for the fight: a lamp set down that hums.
-  habit: fx("effects", 1400, -8, 1, (s) =>
+  habit: fx("effects", 1400, -8, 2, (s) =>
     room(s, 1.2, 1800, -8, (d) => {
       thud(d, 0, 130, 0.12, 0.4);
       warmth(d, 0.02, hz("A3"), 0.12, 1.2, 0.5, 5);
