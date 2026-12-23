@@ -4,7 +4,7 @@
 // pass pays. A card is taken only where its deck beats the passed one twice, the second time on fresh rolls.
 //
 // IN A GAME WHOSE DECK IS CHOSEN FROM A COLLECTION (lineup.ts) a card comes in for another. The game puts one out by
-// itself; the trials try the card in for that one, and in for those they like least, and it is worth the better of the
+// itself; the trials try the card in for that one, and in for the one they like least, and it is worth the better of the
 // two. A card left at home fights as a pass does, so that is never better and is not played.
 //   Two cards may work only together. Where no card on offer is plainly worth its place, each is tried again beside each
 // card that is owned and at home.
