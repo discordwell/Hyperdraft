@@ -244,7 +244,7 @@ function Fall({ beat }: { beat: PkBeat }) {
   return <div ref={box} className="pk-fell"><div className="pk-out" style={{ left: spot.x, top: spot.y }}>KO</div></div>;
 }
 
-/** Cards that go from one place to another, their backs up unless they may be seen. */
+/** Cards that go from one place to another, their backs up unless they may be seen. With less motion a Prize card lies in the middle meanwhile. */
 function Fly({ from, to, beat, big = false }: { from: string; to: string; beat: PkBeat; big?: boolean }) {
   const { el } = usePlay();
   const box = useRef<HTMLDivElement>(null);
@@ -259,7 +259,8 @@ function Fly({ from, to, beat, big = false }: { from: string; to: string; beat: 
     [...box.current.children].forEach((card, i, all) => {
       if (typeof card.animate !== 'function') return;
       const side = (i - (all.length - 1) / 2) * 60;
-      const steps: Keyframe[] = big
+      const lies = { transform: `translate(${centre.x + side * 2.6}px, ${centre.y}px) translate(-50%, -50%) scale(1.15)` };
+      const steps: Keyframe[] = still() ? [lies, lies] : big
         ? [{ transform: `translate(${p.x}px, ${p.y}px) translate(-50%, -50%) scale(.35)`, opacity: 1 },
           { transform: `translate(${centre.x + side * 2.6}px, ${centre.y}px) translate(-50%, -50%) scale(1.15)`, opacity: 1, offset: 0.45 },
           { transform: `translate(${centre.x + side * 2.6}px, ${centre.y}px) translate(-50%, -50%) scale(1.15)`, opacity: 1, offset: 0.7 },
@@ -270,6 +271,7 @@ function Fly({ from, to, beat, big = false }: { from: string; to: string; beat: 
     });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+  if (still() && !big) return null; // the piles and the hand say it
   return <div ref={box} className="pk-flying">{cards.map((art, i) => <div key={i}>{art ? <img src={pic(art, 200)} alt="" /> : <Back />}</div>)}</div>;
 }
 
