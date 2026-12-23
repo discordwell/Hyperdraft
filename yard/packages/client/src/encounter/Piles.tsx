@@ -5,12 +5,14 @@
 // Effects fly to and from these buttons by their data-pile, so a pile nothing lies on yet still has its place.
 
 import type { CSSProperties } from "react";
+import { useState, useSyncExternalStore } from "react";
 import { useStore } from "../shared/app/context.tsx";
 import type { SymbolName } from "../shared/theme/symbols.ts";
 import { words } from "../shared/theme/symbols.ts";
 import { Sym } from "../shared/ui/Sym.tsx";
 import { useTip } from "../shared/ui/Tip.tsx";
 import BLOCK from "../shared/ui/his/block.webp";
+import { fxOf } from "./fx/fx.ts";
 import type { EncounterModel } from "./model.ts";
 
 type PileKind = "draw" | "discard" | "exhausted";
@@ -21,14 +23,22 @@ const PILE: { readonly [K in PileKind]: { readonly sym: SymbolName; readonly key
   exhausted: { sym: "exhaust", key: null },
 };
 
+/** Turns over each time `n` grows, so that what shows it is seen to take it (styles.ts `[data-ticks]`). */
+export function useRises(n: number): "odd" | "even" | undefined {
+  const [had, setHad] = useState({ n, rises: 0 });
+  if (had.n !== n) setHad({ n, rises: n > had.n ? had.rises + 1 : had.rises });
+  return had.rises === 0 ? undefined : had.rises % 2 === 1 ? "odd" : "even";
+}
+
 function Pile(props: { readonly kind: PileKind; readonly n: number; readonly reduced: boolean; readonly style: CSSProperties }) {
   const store = useStore();
   const p = PILE[props.kind];
   const w = words(p.sym, { n: props.n });
   const tip = useTip(w, { reduced: props.reduced });
   const block = props.kind === "draw";
+  const ticks = useRises(props.n);
   return (
-    <button type="button" {...tip} className={block ? "enc-block" : "enc-loose"} data-pile={props.kind} data-pile-count={props.n} onClick={() => store.openDrawer(props.kind)} aria-label={`${w.title}. ${w.line}`} style={{ ...props.style, ...(block ? { backgroundImage: `url(${BLOCK})` } : {}) }}>
+    <button type="button" {...tip} className={block ? "enc-block" : "enc-loose"} data-pile={props.kind} data-pile-count={props.n} data-ticks={ticks} onClick={() => store.openDrawer(props.kind)} aria-label={`${w.title}. ${w.line}`} style={{ ...props.style, ...(block ? { backgroundImage: `url(${BLOCK})` } : {}) }}>
       {block ? (
         <span className="block-slip">{props.n}</span>
       ) : (
@@ -62,12 +72,17 @@ export function pilePlaces(w: number, phone: boolean): { readonly [K in PileKind
 export function Piles(props: { readonly m: EncounterModel; readonly reduced: boolean }) {
   const pv = props.m.pv;
   const phone = props.m.layout.phone === true;
+  // A pile counts a card as it lands on it, not as it leaves for it.
+  const fx = fxOf(useStore());
+  const lying = (kind: "draw" | "discard", n: number) => Math.max(0, n - fx.coming(kind));
+  const landed = () => `${fx.coming("draw")} ${fx.coming("discard")}`;
+  useSyncExternalStore(fx.subscribe, landed, landed);
   const at = pilePlaces(props.m.layout.leftColumn.w, phone);
   const pile = (kind: PileKind, n: number) => <Pile kind={kind} n={n} reduced={props.reduced} style={{ left: at[kind].left, bottom: at[kind].bottom, width: at[kind].w, height: at[kind].h, fontSize: Math.max(phone ? 19 : 20, 0.5 * at[kind].w) }} />;
   return (
     <div data-region="piles" style={{ position: "absolute", inset: 0, pointerEvents: "none" }}>
-      {pile("draw", pv.unseen.length)}
-      {pile("discard", pv.discard.length)}
+      {pile("draw", lying("draw", pv.unseen.length))}
+      {pile("discard", lying("discard", pv.discard.length))}
       {pv.exhausted.length > 0 && pile("exhausted", pv.exhausted.length)}
     </div>
   );

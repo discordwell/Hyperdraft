@@ -4,7 +4,7 @@
 
 import type { EnemyDef, EnemyId, EnemySlot } from "@yard/core";
 import { caseId, enemyId, stepKey } from "@yard/core";
-import { LAST_WAVE_TURN, action, attack, cycle, defeat, exposes, fleeAll, heHesitates, later, onHard, onceFilled, saysOnHard, step, stoppedBy, summon, symbols, takesOff, together, wave } from "../../dsl.ts";
+import { LAST_WAVE_TURN, action, attack, cycle, defeat, exposes, fleeAll, heHesitates, later, onHard, onceFilled, onTheCase, saysOnHard, step, summon, symbols, takesOff, together, wave } from "../../dsl.ts";
 import type { CaseRules } from "@yard/mechanics";
 import { TORPEDO } from "../enemies.ts";
 import type { Fight } from "../fight.ts";
@@ -35,9 +35,9 @@ const speech = (base: number, per: number) => attack({ base, per, of: { count: "
 const slot = (enemy: EnemyId): EnemySlot => ({ enemy, cast: null, ownStep: null });
 const claps = action("claps", "Claps for Him", [{ op: "mend", amount: MENDS, target: { sel: "named", enemy: HALE } }]);
 /** The stenographer is his as well: what you have read into the record comes out of it again. */
-const struck = stoppedBy({ symbol: "book" }, action("strikes_it_from_the_record", "Strikes It from the Record", [attack(20), takesOff(STRUCK, BOOK)], "club"));
+const struck = onTheCase("book", action("strikes_it_from_the_record", "Strikes It from the Record", [attack(20), takesOff(STRUCK, BOOK)], "club"));
 /** With the book read he has nothing left but to be gone: the engineer gets his wave, and off you go again. */
-const waved = stoppedBy({ symbol: "key" }, action("waves_him_on", "Waves the Engineer On", [attack(20), takesOff(STRUCK, TRAIN)], "club"));
+const waved = onTheCase("key", action("waves_him_on", "Waves the Engineer On", [attack(20), takesOff(STRUCK, TRAIN)], "club"));
 const clapper = (id: EnemyId, name: string, hp: number): EnemyDef => ({ id, name, acts: [2], role: "support", hp, triggers: [], pattern: cycle([], [claps]) });
 
 const people: readonly EnemyDef[] = [

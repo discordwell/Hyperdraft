@@ -461,8 +461,8 @@ export const SYMBOLS = {
   coin: {
     family: "reward",
     svg: `<circle cx="12" cy="12" r="9.8"/><path d="M15 8.9c-.6-1-1.7-1.5-3-1.5-1.7 0-3 .9-3 2.2 0 3 6.2 1.7 6.2 4.8 0 1.4-1.3 2.4-3.2 2.4-1.4 0-2.6-.6-3.2-1.6M12 5.2v13.6" ${CUT(1.7)}/>`,
-    name: "Gold",
-    title: "{n} gold",
+    name: "Money",
+    title: "${n}",
     line: "Paid when this fills.",
   },
   clue: {
@@ -715,10 +715,10 @@ export const HOW_SYMBOL: { readonly [H in HowDone]: SymbolName } = { fist: "fist
   earth: "earth", reach: "reach", hatchet: "hatchet" };
 
 /** What a move or a step tells a fight's own rule (mechanics case/rooms), by the word it says it with. */
-const MECH_SYMBOL: { readonly [ev: string]: SymbolName } = { sway: "saw", pot: "coin", bought: "coin", crash: "wheel", hatchet: "hatchet", burn: "stove", carry: "mover", back: "mover" };
+const MECH_SYMBOL: { readonly [ev: string]: SymbolName } = { sway: "saw", pot: "coin", bought: "coin", slow: "spend", crash: "wheel", hatchet: "hatchet", burn: "stove", carry: "mover", back: "mover" };
 
-/** The number beside it where that is no gain (`+n`): what somebody else is hit for, one card burned, a thing carried out. */
-export const mechNumber = (ev: string, n: number): string | null => (ev === "hatchet" ? String(n) : ev === "burn" ? (n > 1 ? String(n) : null) : ev === "carry" ? `\u2212${n}` : `+${n}`);
+/** The number beside it where that is no gain (`+n`): what you may spend next turn, what somebody else is hit for, one card burned, a thing carried out. */
+export const mechNumber = (ev: string, n: number): string | null => (ev === "slow" ? "1" : ev === "hatchet" ? String(n) : ev === "burn" ? (n > 1 ? String(n) : null) : ev === "carry" ? `\u2212${n}` : `+${n}`);
 
 export const STATUS_SYMBOL: { readonly [S in StatusId]: SymbolName } = { exposed: "exposed", shaken: "shaken", bleeding: "bleeding", grit: "grit" };
 

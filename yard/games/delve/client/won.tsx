@@ -88,14 +88,19 @@ const offeredOf = (m: Pick<Model, "obs">): number => {
 
 const paceOf = (m: Model): number => (levelOf(m.shell.settings.motion) === "off" ? 0 : speedFactor[m.shell.settings.speed]);
 const at = (ms: number, pace: number) => ({ after: ms * pace, real: true }) as const;
-/** Each thing offered, as it is laid. */
+/** How far into its sound a slab knocks home, ms (audio/patches.ts `slab.stands`). */
+const KNOCKS = 240;
+/** Each thing offered, as it stands out of the rock: stone on stone, and no card laid (2026-12-23). */
 const dealtSounds = (m: Model, sooner: number, pace: number): readonly SoundAsk[] =>
-  Array.from({ length: offeredOf(m) }, (_, i) => ({ sound: "card.laid", rate: 1 + 0.03 * i, ...at(DEALT.first - sooner + i * DEALT.apart + DEALT.ms * 0.62, pace) }));
+  Array.from({ length: offeredOf(m) }, (_, i) => {
+    const from = (DEALT.first - sooner + i * DEALT.apart) * pace;
+    return { sound: "slab.stands", rate: 1 + 0.03 * i, after: Math.max(from, from + DEALT.ms * pace - KNOCKS), real: true };
+  });
 
 /** Her blow on the rock, where it opens on something. */
 const opens = (m: Model, ms: number, pace: number): readonly SoundAsk[] => (offeredOf(m) === 0 ? [] : [{ sound: "course.dug", ...at(ms, pace) }]);
 
-/** What is heard as the page comes: each piece as it lands, a little higher each time, and each card as it is laid. The health has its own sound as it leaves its mark: the replay's. */
+/** What is heard as the page comes: each piece as it lands, a little higher each time, and each slab as it stands. The health has its own sound as it leaves its mark: the replay's. */
 export function wonSounds(m: Model): readonly SoundAsk[] {
   const pieces = piecesOf(m), pace = paceOf(m);
   if (pace === 0) return pieces.length === 0 ? [] : [{ sound: "ore.pay" }];
