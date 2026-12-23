@@ -65,7 +65,7 @@ import { look } from "./art.tsx";
 import { Companion } from "./quits.tsx";
 import { TurnedUp } from "./trace.tsx";
 import { LiftFlight } from "./lifted.tsx";
-import { PayFlight, PaysHere, SpotBoard, besideBoard, SpotMoves, SpotThing, guardOf, wakes, wouldDo } from "./spot-board.tsx";
+import { PayFlight, PaysHere, SpotBoard, besideBoard, boardAt, SpotMoves, SpotThing, guardOf, wakes, wouldDo } from "./spot-board.tsx";
 import { FallenWords, FoePlate, walksOff } from "./fallen.tsx";
 import { FightKerb } from "./kerb-fight.tsx";
 import { BlowMarks, FourLit, LandingCount, chestIn } from "./sum.tsx";
@@ -722,6 +722,9 @@ export function Fight(props: Props) {
   const peeked = peekAt < 0 || slots[peekAt]?.spine !== true ? null : { card: held.hand[peekAt]!, slot: slots[peekAt]! };
   const band = { top: l.bandTop, left: 0, right: 0, bottom: 0 } as const;
   const herPlate = heroPlate(o, enc, v, mech);
+  // The Styles in play end before the place's sentence, and take a second row where they are many (2026-12-23: the fourth lay over its first word).
+  const styles = inPlayRect(l, box);
+  const until = trick === null || trick.here === "foes" ? Number.POSITIVE_INFINITY : boardAt(box.size.w, false, l.foes, trick.says).x - 8;
   return (
     // No text is selected by a drag that misses a card (T7 r2, first-timer 14: the numbers painted blue, and drags after it did not play).
     // A card picked up is put back by a click anywhere off a foe, a card or a control (packet section 6; Escape too).
@@ -802,7 +805,7 @@ export function Fight(props: Props) {
       <PayFlight paid={m.paid ?? null} wide={box.size.w} top={0} foes={l.foes} />
       <LiftFlight lifted={m.lifted ?? null} at={(uid) => chestIn(l, uid)} />
       <FallenWords fallen={m.fallen ?? null} at={overFallen(l, m.fallen ?? null, 0.6)} size={34} wide={box.size.w} />
-      {held.inPlay.length > 0 && <InPlay faces={held.inPlay} fired={m.fired ?? null} phone={false} zone={ZONE.inPlay} style={at(inPlayRect(l, box))} />}
+      {held.inPlay.length > 0 && <InPlay faces={held.inPlay} fired={m.fired ?? null} phone={false} zone={ZONE.inPlay} style={at({ ...styles, w: Math.min(styles.w, until - styles.x) })} />}
       {m.said != null && (
         <div data-said={m.said.ev} style={{ ...at(saidUnder(saidRect(l, box), held.inPlay.length)), display: "flex", justifyContent: "center", alignItems: "flex-start", pointerEvents: "none", zIndex: "var(--z-live)" }}>
           <Captions lines={saidLines(m.said, mech)} />

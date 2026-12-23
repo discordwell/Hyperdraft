@@ -1262,10 +1262,10 @@ function GoesOn(props: { readonly size: number }) {
 /** How far such a word stands off the button's own edge, whose border it would lie on, and from one to the next over it. */
 const EDGE_OFF = 5, UNDER_OFF = 3;
 const EDGE_STEP = { phone: 15, desk: 21 } as const;
-/** How many of a desk's words hang side by side under a sign, a third wider than it at most: one always. */
+/** How many of a desk's words hang side by side under a sign, a little wider than it at most: one always. */
 const wordsIn = (wide: number, words: readonly string[]): number => {
   let used = 0;
-  return Math.max(1, words.filter((w) => (used += w.length * 7.6 + 18) <= wide * 1.33).length);
+  return Math.max(1, words.filter((w) => (used += w.length * 5.6 + 18) <= wide * 1.15).length);
 };
 /** How many words a landing's button on a phone has room for over it, in `room` px: one always. */
 export const tagsIn = (room: number): number => Math.max(1, Math.floor((room - EDGE_OFF) / EDGE_STEP.phone));

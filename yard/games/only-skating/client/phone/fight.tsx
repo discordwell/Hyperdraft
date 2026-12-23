@@ -17,7 +17,7 @@
 // so in the bar's middle, never over the hand, and DONE takes the kicktail's place (L100).
 
 import { capitalize } from "../../../../packages/core/src/index.ts";
-import type { FoeTrait } from "../../../../packages/core/src/index.ts";
+import type { EnemyView, FoeTrait } from "../../../../packages/core/src/index.ts";
 import type { CSSProperties, PointerEvent, ReactNode } from "react";
 import { useState, useSyncExternalStore } from "react";
 import { ATTR } from "../../../../packages/shell/src/page.ts";
@@ -150,8 +150,8 @@ function FoeIntent(props: { readonly figure: FigureId; readonly intent: Intent |
 /** A plate narrower than this has its numbers a size smaller: "500/500" ran out of it. */
 const NARROW_PLATE = 64;
 
-/** What a foe's health takes of his part of the stone on a phone, as many figures as it ever has, and the gap after it. */
-const healthW = (f: FightLayout["foes"][number], most: number): number => Math.ceil(String(most).length * 0.4 * foeFigures(f.plate.h, f.plate.w, true)) + 11;
+/** What a foe's health takes of his part of the stone on a phone, as many figures as it ever has, with his Block before it and the gap after it. */
+const healthW = (f: FightLayout["foes"][number], e: EnemyView | undefined): number => (e === undefined ? 0 : Math.ceil(String(e.maxHp).length * 0.4 * foeFigures(f.plate.h, f.plate.w, true)) + 11 + (e.block > 0 ? 30 : 0));
 /** The least a landing's sign is wide on the stone, with its word on it, and the most it asks at a foe's feet. */
 const SIGN = { least: 64, feet: 92 } as const;
 
@@ -414,7 +414,7 @@ export function PhoneFight(props: Props) {
   const speaks = m.said != null || (m.greeted !== true && opening.length > 0);
   const joined = foes.some((e) => intentW(intentOf(e, enc)?.chips.length ?? 0) > (l.foes.find((x) => x.uid === (e.uid as number))?.plate.w ?? Infinity));
   const herPlate = heroPlate(o, enc, v, mech, true);
-  const onStone = l.foes.every((f) => f.plate.w - healthW(f, foes.find((e) => (e.uid as number) === f.uid)?.maxHp ?? 0) >= SIGN.least);
+  const onStone = l.foes.every((f) => f.plate.w - healthW(f, foes.find((e) => (e.uid as number) === f.uid)) >= SIGN.least);
   return (
     <div data-region="fight" style={{ position: "absolute", inset: 0, userSelect: "none", ...wouldPace(still) }}>
       <style>{WOULD_FRAMES}</style>
@@ -431,7 +431,7 @@ export function PhoneFight(props: Props) {
         const plate = foePlate(e, enc, v, mech, o.gods, o.seized, true);
         const end = lands.get(uid);
         const dropRect = foeDropRect(f);
-        const landAt = phoneLandRect(f, onStone ? healthW(f, e.maxHp) : null);
+        const landAt = phoneLandRect(f, onStone ? healthW(f, e) : null);
         const k = aimKeys.find((x) => x.target === uid)?.key ?? null;
         const ringed = heldFor.some((x) => x.target === uid) || (lineHeld && end !== undefined);
         const then = end === undefined ? undefined : endThen(would, end.key);
