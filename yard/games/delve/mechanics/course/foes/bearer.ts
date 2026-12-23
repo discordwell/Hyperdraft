@@ -25,7 +25,7 @@ function cover({ me, c }: FoeCtx, right: boolean): void {
 const SETS = "Set the Shield";
 
 export const bearer: Foe = {
-  says: () => `${SETS} covers the half of your course that hurt more, until he has moved again. Nothing under it does anything but dig.`,
+  says: () => `${SETS} covers the half of your course that hurt more, until he moves again. Cards under it only dig.`,
   more: [
     "He comes in without his shield up, so your first Work has the whole course. After that one Work in three is under it, the one before his Bash. If neither half did more harm, he covers the right one.",
     "What counts is the harm the two halves did in the Work before he sets it, to any foe, by hits or by the Cracks they laid.",

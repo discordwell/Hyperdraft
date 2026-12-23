@@ -1,5 +1,4 @@
-// The Shield-bearer (mechanics/course/foes/bearer.ts; 2026-12-22): "Set the Shield covers the half of your course that hurt
-// more, until he has moved again. Nothing under it does anything but dig." Each turn is played as it was shown
+// The Shield-bearer (mechanics/course/foes/bearer.ts, his line in `says`; 2026-12-22). Each turn is played as it was shown
 // (`asShown`), with his shield up on the right unless a test says otherwise.
 
 import { describe, expect, it } from "vitest";

@@ -95,7 +95,7 @@ describe("the Lake Eel on the page", () => {
         const page = render(s, box);
         const sign = /data-sign="stretch".*?<\/div>/s.exec(page)?.[0] ?? "";
         expect(sign, box).toContain(`>${n}<`);
-        expect(page, box).toContain("Its shock runs the longest unbroken stretch of your row, 8 for each block.");
+        expect(page, box).toContain("longest unbroken stretch, 8 a block, and 3 a block from the card that fells it.");
       }
     }
   });
@@ -164,7 +164,7 @@ describe("the Lamp-eater on the page", () => {
     for (const box of ["desk", "phone"] as const) {
       const page = render(s, box);
       expect(page, box).toContain('data-sign="eats"');
-      expect(page, box).toContain("Each turn it eats your newest light and grabs you; with none, twice as hard. Each light in it adds 4 to its blow, up to 8.");
+      expect(page, box).toContain("It eats your newest light and grabs you; with none, twice as hard. Each light in it adds 4, up to 8.");
       expect(page, box).toContain("This turn it uses Feed instead.");
       expect(page, box).not.toContain("Next is Reach.");
     }

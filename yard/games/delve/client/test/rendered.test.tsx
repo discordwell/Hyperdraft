@@ -1930,13 +1930,14 @@ describe("a wall standing in the first fight", () => {
     const walled = ["fell-row", "fell-woken", "fell-lit", "fell-face-wall"].filter((id) => courseOf(engine.observe(frame(id)))?.blocks.some((b) => b.stands?.wall === true && !b.stands.flat) === true);
     expect(walled.length, "a first-fight frame with a wall standing").toBeGreaterThan(0);
     for (const id of walled) expect(render(frame(id)), id).toContain(html(wallLine(null)));
-    // The opening's hand holds a Brace, whose words say what Guard does, before any wall stands.
+    // The opening's hand holds a Brace, whose words name Guard, a word that says what it does when pointed at.
     if (!wallLine(null).includes("Guard")) return;
     const o = engine.observe(frame("fight"));
     const hand = o.inner.screen.view === "encounter" ? o.inner.screen.hand : [];
     const guard = hand.find((h) => cardData(game, h.card)?.ops.some((op) => op.op === "guard") === true);
     expect(guard, "a card that gives Guard in the opening hand").toBeDefined();
-    expect(faceOf(guard!, guard!.uid as unknown as number, o.inner).said.line).toContain(GUARD_LINE);
+    expect(faceOf(guard!, guard!.uid as unknown as number, o.inner).said.line).toMatch(/\bGuard\b/);
+    expect(client.words.keywords?.["Guard"]).toBe(GUARD_LINE);
   });
 });
 
@@ -2326,11 +2327,8 @@ describe("Guard, where Wren first gets it (looker-first-timer F4)", () => {
     expect(line).not.toMatch(/Guard left/);
     expect(line).toContain("The course leaves you 68 health and 6 Guard.");
     expect(line).toContain(GUARD_LINE);
-    const brace = Object.entries(game.content.cards).find(([id]) => cardData(game, id as never)?.ops.some((op) => op.op === "guard") === true);
-    expect(brace, "a card that gives Guard").toBeDefined();
-    const o = engine.observe(firstFight()).inner;
-    const f = faceOf({ uid: 0 as never, card: brace![0] as never, name: brace![1].name, text: "Guard 6.", type: brace![1].type, rarity: brace![1].rarity, tier: 1 } as never, 0, o);
-    expect(f.said.line).toContain(GUARD_LINE);
+    // On a card it is the word Guard that says it, pointed at (the page's keywords).
+    expect(client.words.keywords?.["Guard"]).toBe(GUARD_LINE);
   });
 });
 

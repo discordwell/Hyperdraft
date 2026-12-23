@@ -1,6 +1,5 @@
-// The Lamp-thief (mechanics/course/foes/thief.ts; 2026-12-22): "He takes your brightest light each turn. The first card
-// each Work to do 40 shakes one loose. Each one shaken loose makes the next take 40 more." Each turn is played as it was
-// shown (`asShown`).
+// The Lamp-thief (mechanics/course/foes/thief.ts, his line in `says`; 2026-12-22). Each turn is played as it was shown
+// (`asShown`).
 
 import { describe, expect, it } from "vitest";
 import type { CourseState } from "../mechanics/types.ts";

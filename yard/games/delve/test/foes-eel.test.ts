@@ -49,7 +49,7 @@ describe("the Lake Eel's Shock", () => {
   });
 
   it("asks in the design's words, 4 on Regular and 8 on Hard", () => {
-    expect([false, true].map((hard) => saysOf("delve_eel", hard))).toEqual(["4 for each block.", "8 for each block. Felled, its last runs back from the card that did it, 3 for each."].map((n) => `Its shock runs the longest unbroken stretch of your row, ${n}`));
+    expect([false, true].map((hard) => saysOf("delve_eel", hard))).toEqual(["4 a block.", "8 a block, and 3 a block from the card that fells it."].map((n) => `Its shock runs your row's longest unbroken stretch, ${n}`));
   });
 
   it("goes Shock, Bite, Shock, Coil, and its next Shock is counted anew", () => {

@@ -125,7 +125,7 @@ function heaves(x: FoeCtx): void {
 export const MENDS_SAID = `At each of his moves he mends ${KING.mends} of the health he has lost, unless you have the bucket the King's menders patch him with.`;
 
 export const stowe: Foe = {
-  says: () => "Each turn he takes the card that hurt most, and its block. His staff cracks the block that takes its place. His next blow comes up there, past Guard, unless something stands on it. At each notch of his health a Hall Miner steps onto your course.",
+  says: () => "Each turn he takes the card that hurt most, and its block. His next blow comes up through the cracked block, past Guard, unless something stands there. At each notch of his health a Hall Miner steps in.",
   more: [
     "Before he strikes he takes the card or standing thing that did the most harm this Work, to any foe, and the block it lay on. The Cracks a card lays count for it, 1 health a point. Of two that did as much, the one further right. The course closes up over the block, so the face moves. You still draw as many cards as before.",
     "His staff cracks the block that slides into the gap. So where you lay your best card is where the crack is. If he takes nothing it stays where it is, the first time on the last block.",

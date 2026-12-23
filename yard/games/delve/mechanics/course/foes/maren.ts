@@ -30,7 +30,7 @@ export const TREADS_FOR = [7, 10] as const;
 const dugSince = ({ c, me }: Pick<FoeCtx, "c" | "me">): number => oreDugOf(c) - Number(me.own?.["from"] ?? 0);
 
 export const maren: Foe = {
-  says: (hard) => `Each turn everything standing on your course moves one block right, and off the last block. Some turns he lays ${STEPS} stones there as steps, and next turn he treads each one left: ${TREADS_FOR[hard ? 1 : 0]}, past your walls. Each ore you dig takes ${ORE_OFF_BREAK} off his next ${BREAK}, which shakes ${LOOSENS} more loose.`,
+  says: (hard) => `Each turn all that stands on your course moves a block right, and off the end. Some turns he lays ${STEPS} steps there, and next turn treads each one left: ${TREADS_FOR[hard ? 1 : 0]}, past walls. Each ore you dig takes ${ORE_OFF_BREAK} off his ${BREAK}.`,
   more: [
     "It all moves at once, before his blow, whether or not things touch. What lies flat moves too, and a wall keeps its health.",
     "What has fallen off is thrown down like anything else. Things beside the course do not move, and a card that leaves its block after the Work is gone before he pushes.",
@@ -38,7 +38,7 @@ export const maren: Foe = {
     "He treads them before anything moves. Each is a blow of its own: your Guard meets it, your walls do not, and his Rise adds to it. Then the stone is gone.",
     "When he loses his move, nothing moves, and his steps lie there until his next one.",
     `All the ore you have dug since his last ${BREAK} counts, or since the fight began, from the seam or shaken loose. What his Rise adds stays.`,
-    `The ore comes loose once his ${BREAK} has landed, whatever took the blow, and a seam already dug out has ore again. You dig it as any other, and all you dig past what the seam first held is ore beyond the seam's own.`,
+    `His ${BREAK} shakes ${LOOSENS} ore loose once it has landed, whatever took the blow, and a seam already dug out has ore again. You dig it as any other, and all you dig past what the seam first held is ore beyond the seam's own.`,
   ],
   has: (me) => ((me.n ?? 0) === 0 ? null : `You have dug ${me.n} ore since his last ${BREAK}, so the next is ${ORE_OFF_BREAK * me.n!} less.`),
   ends: (x) => void (x.me.n = dugSince(x)),

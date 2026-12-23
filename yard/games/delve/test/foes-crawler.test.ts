@@ -126,7 +126,7 @@ describe("where the Crawler hangs", () => {
     const skitter = (hard: boolean) => turn([null], [{ ...CRAWLER, move: "Skitter" }], { hard }).lost;
     expect([turn([null], [CRAWLER], { hard: false }).lost, turn([null]).lost, skitter(false), skitter(true)]).toEqual([10, 16, 15, 21]);
     expect([game.content.enemies["delve_crawler" as never]!.hp, game.content.enemies["delve_crawler" as never]!.hardBaseHp]).toEqual([33, 65]);
-    expect([false, true].map((hard) => saysOf("delve_crawler", hard))).toEqual(["", " Felled from under it, it drops on you for 5."].map((more) => `Only a card under it reaches it, or one that hits every foe. It crawls nearer each turn.${more}`));
+    expect([false, true].map((hard) => saysOf("delve_crawler", hard))).toEqual(["", " Felled from below, it hits for 5."].map((more) => `Only cards under it or hitting every foe can hit it. It crawls nearer each turn.${more}`));
   });
 });
 
