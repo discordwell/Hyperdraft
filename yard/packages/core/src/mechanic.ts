@@ -126,6 +126,11 @@ export type FoeRules<S = Json> = {
   readonly traitsOver?: (es: EncSim, s: S, foe: EnemyUid) => readonly string[];
   /** Its move is made and it still stands. */
   readonly acted?: (es: EncSim, s: S, foe: EnemyUid) => void;
+  /**
+   * Whether it makes its next move too before the next foe has its turn, asked once each time it has moved (`acted` first)
+   * and still stands. Its Block is not removed again and it does not bleed again. Absent, or false: one move a turn.
+   */
+  readonly again?: (es: EncSim, s: S, foe: EnemyUid) => boolean;
 };
 
 /**
@@ -1982,6 +1987,13 @@ export const runFoeActed = (es: EncSim, foe: EnemyUid): void =>
   foeRule(es, "acted", (rule, s) => {
     if (es.enc.outcome === null && es.enc.enemies.some((e) => e.uid === foe)) rule(es, s, foe);
   });
+
+/** Whether this foe, having moved, makes its next move too this turn (`FoeRules.again`). */
+export function runFoeAgain(es: EncSim, foe: EnemyUid): boolean {
+  let again = false;
+  foeRule(es, "again", (rule, s) => void (again = rule(es, s, foe) || again));
+  return again;
+}
 
 /** The module an enemy's `mech` operation names, with its `enemyOp`; throws for one the game lacks (the content check refuses it first). */
 function enemyOpOf(game: Game, id: MechanicId): { readonly m: Mechanic; readonly op: NonNullable<Mechanic["enemyOp"]> } {
