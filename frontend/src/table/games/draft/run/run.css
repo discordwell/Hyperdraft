@@ -53,9 +53,13 @@
 .dr-slices[data-across] { flex-direction: row; align-items: stretch; gap: 10px; }
 .dr-cost { display: flex; align-items: center; gap: 6px; } .dr-cost > div { display: flex; } .dr-cost[data-empty] .dr-coin { opacity: .55; }
 .dr-slices[data-across] .dr-cost > div { display: grid; grid-template-rows: repeat(var(--rows), var(--sh)); grid-auto-flow: column; gap: 5px 4px; }
-.dr-slice { position: relative; width: var(--sw); height: var(--sh); border: 3px solid var(--edge); border-radius: 6px; overflow: hidden; background: #333; box-shadow: 0 0 0 1px rgb(255 255 255 / .5), 0 3px 5px rgb(40 30 80 / .5); transition: transform .14s; }
+.dr-slice { position: relative; width: var(--sw); height: var(--sh); border: 3px solid var(--edge); border-radius: 6px; overflow: hidden; background: var(--edge); box-shadow: 0 0 0 1px rgb(255 255 255 / .5), 0 3px 5px rgb(40 30 80 / .5); transition: transform .14s; }
 .dr-slices:not([data-across]) .dr-slice { flex: none; margin-right: calc(var(--step) - var(--sw)); border-width: 2px; border-radius: 4px; }
-.dr-slice .t-painting { width: 100%; height: 100%; object-fit: cover; } .dr-slice > * { pointer-events: none; }
+.dr-slice > .t-painting { width: 100%; height: 100%; object-fit: cover; } .dr-slice > * { pointer-events: none; }
+/* The card as it is printed, so large that its painting (from 11.3 to 55.2 % of its height) fills the slice: `closes` in touch.tsx has the same numbers. */
+.dr-whole { --whole: calc((var(--sh) - 6px) * 1.635); display: none; position: absolute; left: 50%; top: 0; width: var(--whole); margin: calc(var(--whole) * -.1575) 0 0 calc(var(--whole) * -.5); } .dr-slice:is([data-bare], [data-flies]) > .dr-whole { display: block; }
+.dr-slice[data-flies], .dr-slice[data-flies][data-fresh] { overflow: visible; border-color: transparent; background: none; box-shadow: none; } .dr-slice[data-flies] > .t-painting { visibility: hidden; }
+.dr [data-flies] { pointer-events: none; } /* what flies past under the pointer is not wanted closer */
 @media (hover: hover) { .dr-slice:hover { transform: translateY(-5px); z-index: 2; } }
 .dr-slice[data-fresh] { box-shadow: 0 0 0 3px #fffdf0, 0 0 14px 5px rgb(255 226 130 / .95); } .dr-slice[data-ghost] { box-shadow: 0 0 0 3px var(--t-can), 0 0 12px 3px rgb(15 154 98 / .6); }
 .dr-mine .dr-plan { flex: none; width: 236px; display: grid; gap: 6px; justify-items: start; margin: 0; font-size: 15px; line-height: 1.2; } 
