@@ -391,9 +391,10 @@ describe("the popouts that open the run's own pages", () => {
     }
   });
 
-  it("opens the bonus's page from its sign in the fight", () => {
+  // The fight says the bonus in words and has no sign of it (as asked, 2026-12-23): the prize page's offer opens its page (test/bonus.test.tsx).
+  it("holds the bonus's page, which no sign in the fight opens", () => {
     expect(held.has("t:bonus")).toBe(true);
-    for (const [on, markup] of drawnOn(roomWith("tenant", FIVE("duck")))) expect(/<[^>]*data-step="open"[^>]*>/.exec(markup)?.[0], on).toContain('data-thing="t:bonus"');
+    for (const [on, markup] of drawnOn(roomWith("tenant", FIVE("duck")))) expect(markup, on).not.toContain('data-thing="t:bonus"');
   });
 
   it("opens a cell's page from the watchers and the likes, and Hard's from a new run's two settings", () => {
