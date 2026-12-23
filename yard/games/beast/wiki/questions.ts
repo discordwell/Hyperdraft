@@ -255,7 +255,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     {
       id: "views",
       q: "What is the number by the eye at the top?",
-      a: "The number by the eye at the top is how many people are watching your video, and the one by the thumbs up is its likes. Both go up for each thing you shut in a cell. They change nothing in the game.",
+      a: "Between fights, the number by the eye at the top is how many people are watching your video, and the one by the thumbs up is its likes. Both go up for each thing you shut in a cell. They change nothing in the game.",
       also: ["What are views for?", "What do viewers do?", "What are likes for?"],
     },
   ],
@@ -307,8 +307,8 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     {
       id: "upgrade",
       q: "How do I make a card better?",
-      a: `Go to a Rest stop, the bed on the map, and choose Read in place of rest. You pick as many as ${readMakes} cards, and each stays better for the whole run.`,
-      also: ["Where do I upgrade cards?", "How do I get upgraded cards?"],
+      a: `Go to a Rest stop, the bed on the map, and choose Read in place of rest. You pick as many as ${readMakes} cards, and each stays better for the whole run. Right-click a card, or hold it, to see it made better.`,
+      also: ["Where do I upgrade cards?", "How do I get upgraded cards?", "How do I see a card made better?"],
     },
   ],
   "t:shop": [

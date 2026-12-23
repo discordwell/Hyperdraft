@@ -2,7 +2,7 @@
 // page is his video as it is watched, on a made-up video site that has no name (the packet, section 2). The window the
 // pages stand in, the run bar's dress (the host's face, an eye and a count, his thumbs-up, a bell and the subscribed,
 // the act as the video's chapter, the Route line), the lines said over a fight as the video's captions, the video's own
-// marks on the picture (its timeline in chapters, his channel's mark, its darkened foot), the next-video disc in the
+// marks on the picture (his channel's mark, its darkened foot), the next-video disc in the
 // end-turn control, and his chalk joke pointing at New Run on the cover. What the screen checks read is the shell's
 // (`screen.dress` holds it); how it looks is the skin's and this file's.
 //
@@ -38,7 +38,6 @@ import type { BeastObs, GlyphName, Model } from "./shape.tsx";
 import { inQuiet } from "./quiet.ts";
 import { ART, VALUE } from "./shape.tsx";
 import { PALETTE } from "./skin.tsx";
-import { DEEP_CELLS } from "./skin/brush.ts";
 import { BAR_H } from "./table.tsx";
 import { LOOK, wholePicture } from "./look.ts";
 import { PHONE } from "../../../packages/shell/src/theme/css.ts";
@@ -55,13 +54,6 @@ export type Dress = {
   middle?(o: Observation, act?: number): ReactNode;
   /** The lines said over the stage now, one sentence or one short line whole, top to bottom; none, empty. */
   captions?(m: Model): readonly Said[];
-  /**
-   * The video's timeline along the top of the hand's band, the part played in his pink as far as the room is caged
-   * (`share`, 0 to 1), the part loaded ahead of it as far as the open cage holds (`held`: the things run into it whose
-   * door is not shut yet), in `parts` chapters, the last `coming` of them dark: things still to come in. A picture with
-   * no words that takes no pointer.
-   */
-  timeline?(share: number, width: number, held?: number, parts?: number, coming?: number): ReactNode;
   /** His channel's mark in the picture's corner, as a video wears its maker's: a picture `size` wide, no pointer. */
   mark?(size: number): ReactNode;
   /** The picture darkened toward its foot, as a player's is, drawn over the stage's foot `width` wide: dress, no pointer. */
@@ -85,13 +77,11 @@ export const INKS = {
   steelRing: PALETTE.doorLight,
   rivet: PALETTE.steel,
   /**
-   * The picture darkened toward its foot, under its progress bar: the ink line's green, see-through, under a third at
+   * The picture darkened toward its foot: the ink line's green, see-through, under a third at
    * the foot. The figures' feet stand in it, so at half (as built at T7) the ink line of every foot met a dark ground
    * (G1 r2, 2026-12-17; art.outline).
    */
   shade: `${PALETTE.ink}4D`,
-  /** What is still to come on the progress bar: the dark the hand lies on, so that only the filled part speaks. */
-  coming: DEEP_CELLS.deep,
 } as const;
 
 // ---- the window -------------------------------------------------------------------------------------------------------
@@ -174,6 +164,18 @@ function items(o: Observation): readonly DressItem[] {
   const item = (glyph: keyof typeof DRESS_TIPS & GlyphName, n: number, word: string): DressItem => ({ glyph, n, word, tip: DRESS_TIPS[glyph] });
   return [item("watching", watching(caged), ""), item("liked", likes(caged), ""), ...(caged === null ? [] : [{ ...item("subscribed", caged, "subscribed"), field: IN_CELLS_FIELD }])];
 }
+
+/**
+ * The dress of a fight that is not won yet: who is watching, the likes and the subscribed wait, and count up by what the
+ * fight put in his cells once it is (fight.tsx). As asked, 2026-12-23: three numbers less to read while he fights.
+ */
+export const countsWait = (d: Dress): Dress => ({
+  ...d,
+  bar: (o) => {
+    const b = d.bar(o);
+    return { ...b, items: b.items.map((it) => ({ ...it, waits: true as const })) };
+  },
+});
 
 /**
  * His share of this act done: the plan's rows he has left behind, out of all of them with the last fight's. The room he
@@ -455,39 +457,6 @@ export function DiscFace(props: { readonly size: number; readonly mark: "play" |
 }
 
 /**
- * The video's progress bar (LN26: the fight reads at a glance as a video being watched, louder than a thin line and one
- * bar): a player's foot, as any video's is (LN24: anyone's), the picture darkened toward it, and on it a bar as thick as
- * a video's, played in his chalk as far as the room is caged and loaded ahead, a paler chalk, as far as the open cage
- * holds. A video's chapters along it, one for each thing in the room (`parts`), split by a gap in the bar, so each thing
- * caged plays one chapter. No knob and no scrubber (packet section 2, "Nobody's site": the real site's player is a bar
- * with a scrubber), no time and no number on it (the owner: no timer), no word, no pointer: it is dress, never a control.
- * Regressions (the lookers, T7 r2, r3 and r6, 2026-12-11 and 12): "I read 'a game with a site's counters', not 'a
- * video'"; round 2's 5 px line read as one more counter; the fight still read as "a thin bar and one line".
- */
-export function Timeline(props: { readonly share: number; readonly width: number; readonly held?: number; readonly parts?: number; readonly coming?: number }) {
-  const share = Math.min(1, Math.max(0, props.share));
-  const ahead = Math.min(1 - share, Math.max(0, props.held ?? 0));
-  const played = Math.round(props.width * share);
-  const loaded = Math.round(props.width * ahead);
-  const parts = Math.max(1, Math.min(CHAPTERS_MOST, Math.round(props.parts ?? 1)));
-  const dark = Math.round((props.width * Math.min(props.coming ?? 0, parts)) / parts);
-  return (
-    <span {...{ [ATTR.dress]: "item" }} data-timeline={share.toFixed(2)} data-timeline-held={ahead.toFixed(2)} data-chapters={parts} aria-hidden="true" style={{ position: "absolute", left: 0, top: -TIMELINE_H / 2, width: props.width, height: TIMELINE_H, pointerEvents: "none", display: "block", background: INKS.steelRing, borderTop: `1px solid ${INKS.line}`, borderBottom: `1px solid ${INKS.line}`, boxSizing: "border-box" }}>
-      {dark > 0 && <span data-chapters-coming={props.coming} style={{ position: "absolute", right: 0, top: 0, bottom: 0, width: dark, background: INKS.coming }} />}
-      <span style={{ position: "absolute", left: played, top: 0, bottom: 0, width: loaded, background: INKS.chalkLight }} />
-      <span style={{ position: "absolute", left: 0, top: 0, bottom: 0, width: played, background: INKS.chalk }} />
-      {Array.from({ length: parts - 1 }, (_, i) => (
-        <span key={i} data-chapter-gap="" style={{ position: "absolute", left: Math.round((props.width * (i + 1)) / parts) - CHAPTER_GAP / 2, top: -1, bottom: -1, width: CHAPTER_GAP, background: INKS.line }} />
-      ))}
-    </span>
-  );
-}
-
-/** The gap between two chapters of the timeline, in design px, and the most chapters it is split in. */
-const CHAPTER_GAP = 4;
-const CHAPTERS_MOST = 12;
-
-/**
  * His channel's mark in the picture's top corner, as a video wears its maker's (LN18, LN26): his face on a disc, faint,
  * a picture that takes no pointer and says nothing. Anyone's (LN24): no real site's or person's mark.
  */
@@ -507,8 +476,7 @@ export function PlayerFoot(props: { readonly width: number }) {
   return <span {...{ [ATTR.dress]: "item" }} data-player-foot="" aria-hidden="true" style={{ position: "absolute", left: 0, top: -FOOT_H, width: props.width, height: FOOT_H, pointerEvents: "none", display: "block", background: `linear-gradient(to bottom, transparent, ${INKS.shade})` }} />;
 }
 
-/** The progress bar's height, and the darkened foot of the picture over it, in design px. */
-export const TIMELINE_H = 10;
+/** The darkened foot of the picture, in design px. */
 const FOOT_H = 40;
 
 // 2026-12-21, the owner: “we don't need a "like and subscribe" constantly in the Beast UI; it's fine a thing with an arrow
@@ -542,7 +510,7 @@ export const DRESS: Dress = {
   // Act 1's closing.
   middle: (o, act = o.run.act) => <Chapter act={act} place={placeOf(act, gameAt(o))} />,
   captions,
-  timeline: (share, width, held, parts, coming) => <Timeline share={share} width={width} {...(held === undefined ? {} : { held })} {...(parts === undefined ? {} : { parts })} {...(coming === undefined ? {} : { coming })} />,
+
   mark: (size) => <ChannelMark size={size} />,
   foot: (width) => <PlayerFoot width={width} />,
 };

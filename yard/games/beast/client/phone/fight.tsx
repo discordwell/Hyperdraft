@@ -123,8 +123,8 @@ export type PhoneFightParts = {
   readonly split: { readonly top: Rect; readonly bottom: Rect };
   /** The right corner over the ends: his channel's mark, his dares and notes. */
   readonly mark: Rect;
-  /** The video's timeline: a strip under the feet, no words, no pointer. */
-  readonly timeline: Rect;
+  /** The rail the snapshots hang on: a strip under the feet, no words, no pointer. */
+  readonly rail: Rect;
   /** The floor the fallen are laid on (fallen.tsx `fallenPlaces`, `fallenCarried`). */
   readonly floor: Floor;
   /** A hand tab's height. */
@@ -376,7 +376,7 @@ export function phoneFightLayout(i: LayoutInput, lay: (floor: Floor) => readonly
   // The right corner over the ends: the channel's mark at its top right, the dares and notes beside and under it.
   const mark: Rect = { x: W - SIDE - MARK, y: capBottom + 4, w: MARK, h: MARK };
   const dares: Rect = { x: endsX, y: capBottom + 4, w: endsW - MARK - 4, h: Math.max(TAP, plateTop - UNDER_FEET - 4 - (capBottom + 4)) };
-  const timeline: Rect = { x: 0, y: handTop - 7, w: endsX - 4, h: 8 };
+  const rail: Rect = { x: 0, y: handTop - 7, w: endsX - 4, h: 8 };
 
   // The fallen lie on the floor clear of him, his camera, every home, the open cage at its largest and the right corner
   // (the dares) over the ends.
@@ -420,7 +420,7 @@ export function phoneFightLayout(i: LayoutInput, lay: (floor: Floor) => readonly
     camera,
     slots: (count) => equalTabs(count, hand),
     form: "phone",
-    phone: { caption, band: { x: 0, y: 0, w: W, h: capBottom + 2 }, heroColumn, cageColumn, columns, intents, crowded, thingsGround, split, mark, timeline, floor, tabH },
+    phone: { caption, band: { x: 0, y: 0, w: W, h: capBottom + 2 }, heroColumn, cageColumn, columns, intents, crowded, thingsGround, split, mark, rail, floor, tabH },
   };
 }
 
@@ -439,10 +439,14 @@ const equalTabs = (count: number, hand: Rect): readonly HandSpot[] => phoneHandS
 
 // ---- the hand: a row of tabs ---------------------------------------------------------------------------------------
 
-/** A tab's name in the display face, 12 px high or 11, the least a phone's text is, and how high a line of it is. */
-const TAB_NAME_PX = [12, TEXT_LEAST] as const;
+/**
+ * A tab's name in the display face, 12 px high or 11, the least a phone's text is, and how high a line of it is. A word
+ * too wide for that is smaller, so that it is not broken and the whole hand stays in sight (2026-12-23).
+ */
+const TAB_NAME_PX = [12, 11.5, TEXT_LEAST, 10.5, 10, 9.5, 9, 8.5, 8] as const;
+export const TAB_NAME_LEAST = 8;
 export const TAB_LINE = 1.06;
-export const TAB_PAD = 2;
+export const TAB_PAD = 1;
 /** What a tab's border and padding take of its width. */
 export const TAB_IN = 2 * (TAB_PAD + 2);
 /** Between two tabs. */
@@ -454,7 +458,7 @@ const TAB_WIDE = 140;
 export const TAB_SAYS_W = 84;
 
 const tabRows = (h: number) => (px: number): number => Math.floor((h - TAB_IN - TAB_MARKS_H) / (px * TAB_LINE));
-/** A card's name on its tab: whole over its marks, a long word parted where it has to be. */
+/** A card's name on its tab: whole over its marks, and no word of it broken. */
 export const tabName = (name: string, w: number, h: number): NameSet => nameIn(name, w - TAB_IN, tabRows(h), TAB_NAME_PX, TEXT_LEAST);
 const holdsName = (name: string, w: number, h: number): boolean => setName(name, w - TAB_IN, tabRows(h), TAB_NAME_PX, TEXT_LEAST) !== null;
 

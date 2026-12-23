@@ -261,10 +261,10 @@ export function shortLine(cage: CagePlateProps["cage"]): string {
   return `End the turn and either hold the door for ${d.hold} health, which Block does not stop, or ${burst}.`;
 }
 
-/** The cage as the door at this turn's end will judge it, where that is not as it stands (`DoorForecast.then`); after the card held, where one is. */
 /** How many bars the card held would put up, in its own play. */
-export const barsMore = (cage: Parameters<typeof barsDrawn>[0], pv: PlayPreview | null): number => (pv === null ? 0 : Math.max(0, barsDrawn(pv) - barsDrawn(cage)));
+export const barsMore = (cage: Pick<CagePlateProps["cage"], "bars">, pv: PlayPreview | null): number => (pv === null ? 0 : Math.max(0, pv.bars - cage.bars));
 
+/** The cage as the door at this turn's end will judge it, where that is not as it stands (`DoorForecast.then`); after the card held, where one is. */
 const thenOf = (cage: CagePlateProps["cage"], pv: CagePlateProps["preview"]): DoorForecast["then"] => (pv?.door ?? cage.door).then;
 
 /**
@@ -438,13 +438,10 @@ export function signMarks(turn: CageTurn | null, pv: PlayPreview | null, uid: nu
   return [...ruled, ...shut];
 }
 
-/** The signs of a play that a card says on itself, since they are about it or about its next play (cage/foes/gold.ts). */
+/** The signs of a play that are about the card itself or about its next play (cage/foes/gold.ts). */
 const ON_CARD: readonly FoeSign["kind"][] = ["handsBack", "harder"];
 
 const signLines = (turn: CageTurn | null, signs: readonly FoeSign[], card: (uid: number) => string): string => signs.map((s) => signText(s, (u) => turn?.cage.things.find((x) => x.uid === u)?.name ?? "It", card)).join(" ");
-
-/** What a card in his hand says the things' rules will do as it is played, of the signs all its plays make; "" for nothing. */
-export const cardSays = (turn: CageTurn | null, sure: readonly FoeSign[], card: (uid: number) => string): string => signLines(turn, sure.filter((s) => ON_CARD.includes(s.kind)), card);
 
 const SHUT_IN = "The door shuts on it as soon as this card is done.";
 /** What a card held on a thing says of it where the door then shuts on it, in the middle of the turn. */

@@ -108,8 +108,8 @@ describe("the fight on a phone", () => {
       expect(tabs.length, at(s)).toBeGreaterThan(0);
       const names = tabs.map((t) => attr(t, "aria-label")!.split(": ")[0]!);
       const slots = phoneHandSlots(l, names);
-      // Each is named whole, a long word parted at most (names.ts).
-      const drawn = [...markup.matchAll(/data-tab-name=""[^>]*>(.*?)<\/span><\/span>/g)].map((m) => [...m[1]!.concat("</span>").matchAll(/>([^<]*)<\/span>/g)].map((x) => x[1]!).join(" ").replaceAll("- ", ""));
+      // Each is named whole (names.ts).
+      const drawn = [...markup.matchAll(/data-tab-name=""[^>]*>(.*?)<\/span><\/span>/g)].map((m) => [...m[1]!.concat("</span>").matchAll(/>([^<]*)<\/span>/g)].map((x) => x[1]!).join(" "));
       expect(drawn, at(s)).toEqual(names);
       tabs.forEach((t, i) => {
         near(boxOf(t), slots.slots[i]!, `${at(s)} tab ${i + 1}`);

@@ -98,6 +98,7 @@ import { TraysIn, lampOver, trayCards, traysOf } from "./trays.tsx";
 import { RaisedFace, raisedOf } from "./raised.tsx";
 import { chapterAct, rowScenes, seamPictures } from "./seam.ts";
 import { StripEnd } from "./black-bar.tsx";
+import { ASPECT, LIST, ListFace } from "./list.tsx";
 import { InHerHands, StudyCards, studyLay } from "./study.tsx";
 import type { BeastObs, GlyphName, Model, Msg, Paid, Shape } from "./shape.tsx";
 import { ART, CONTROL, DRAWER, HERO, VALUE, ZONE } from "./shape.tsx";
@@ -105,8 +106,8 @@ import type { CardNumber } from "./table.tsx";
 import { cardNumbers, faceOf, forThisFight, pileCards, raisedNumbers } from "./table.tsx";
 import { thingAttr } from "./wiki.tsx";
 import { useSaid } from "./phone/words.tsx";
-import { TAP } from "./phone/rect.tsx";
-import { PhoneBar, PhoneCardTabs, PhoneMapDrawer, PhonePileDrawer, PhonePinnedBlock, PhoneRest, PhoneReward, PhoneRun, PhoneShop, PhoneStudy, PHONE_BLOCK, PHONE_CONTRACT_W, drawerBodyW } from "./phone/views.tsx";
+import { SAID_TAB, TAP } from "./phone/rect.tsx";
+import { PhoneBar, PhoneCardTabs, PhoneMapDrawer, PhonePileDrawer, PhonePinnedBlock, PhoneRest, PhoneReward, PhoneRun, PhoneShop, PhoneStudy, SaidTab, PHONE_BLOCK, PHONE_CONTRACT_W, drawerBodyW } from "./phone/views.tsx";
 
 type Props = ViewProps<Shape>;
 /** A page's props with its game's dress (null: plain), as `viewsOf` hands them. */
@@ -116,8 +117,6 @@ type Dressed = Props & { readonly dress: Dress | null };
 const BAR_H = 36;
 const PAD = 16;
 const GAP = 12;
-/** A card's height over its width, as the shell's frame draws a hand card (120 by 170). */
-export const ASPECT = 170 / 120;
 
 /** The page's observation: the one presented (a step's first, until a cut). */
 const pageObs = (m: Model): BeastObs | null => m.shown ?? m.obs;
@@ -1262,8 +1261,8 @@ const IN_THE_DARK = { position: "absolute", inset: 0, zIndex: 3, overflow: "hidd
 
 /**
  * His deck opened over the Shop for its take-out, on the desk and on a phone (LN539, 2026-12-19): the shell's `TakeOut`,
- * a card picked and then taken out by one button, Back, Escape or a press outside with no prize money spent. A card
- * stands in the deck as it does in his drawer, its rules behind its hover (`SmallFace`), and whole once it is picked.
+ * a card picked and then taken out by one button, Back, Escape or a press outside with no prize money spent. The deck
+ * is a list (list.tsx): each card's words whole in it, equal ones once, and the one pointed at large beside it.
  * Round 1's drag of a card onto the button is gone with the page it was on: no button stands before a card is picked, and
  * a drag over the deck scrolls it on a phone.
  */
@@ -1271,8 +1270,7 @@ export function TakeOutDeck(props: { readonly o: Observation; readonly parts: Pi
   const { o, parts } = props;
   const g = gameAt(o);
   const anyOut = parts.remove.some((c) => c.k !== null);
-  const cards = parts.remove.map((c) => ({ uid: c.uid, face: faceOf(c.card, c.uid, o), key: c.k, why: keptWhy(c.card, c.k, anyOut, g), view: c.card }));
-  const cardOf = (uid: number) => cards.find((c) => c.uid === uid)!;
+  const cards = parts.remove.map((c) => ({ uid: c.uid, face: faceOf(c.card, c.uid, o), key: c.k, why: keptWhy(c.card, c.k, anyOut, g), copy: `${c.card.card} ${c.card.tier}` }));
   return (
     // The machine stands in the dark behind it, in the page's own window.
     <div style={{ ...IN_THE_DARK, borderRadius: props.radius ?? 0 }}>
@@ -1284,16 +1282,11 @@ export function TakeOutDeck(props: { readonly o: Observation; readonly parts: Pi
         top={props.top}
         onBack={() => props.send({ kind: "local", msg: SHUT_TAKE_OUT })}
         onTaken={(uid) => {
-          const { face } = cardOf(uid), at = document.querySelector("[data-take-out-large]")?.getBoundingClientRect() ?? null, [w, h] = [200, 279];
+          const { face } = cards.find((c) => c.uid === uid)!, at = document.querySelector("[data-take-out-large]")?.getBoundingClientRect() ?? null, [w, h] = [200, 279];
           props.onTaken({ name: face.title, card: { w, h, from: at, face: <Card face={face} w={w} h={h} zone="chute" /> } });
         }}
-        draw={({ uid, face, why }, at) =>
-          at.large ? (
-            <Card face={face} w={at.w} h={at.h} zone={at.zone} tips />
-          ) : (
-            <SmallFace card={cardOf(uid).view} uid={uid} o={o} w={at.w} h={at.h} zone={at.zone} selected={at.selected} {...(why == null ? {} : { does: why })} />
-          )
-        }
+        list={{ sizes: LIST, tabLeast: SAID_TAB.least, tab: (c, at) => <SaidTab face={c.face} n={at.n} selected={at.selected} /> }}
+        draw={({ face }, at) => (at.large ? <Card face={face} w={at.w} h={at.h} zone={at.zone} tips /> : <ListFace face={face} n={at.n ?? 1} at={at} zone={at.zone} selected={at.selected} />)}
       />
     </div>
   );

@@ -30,7 +30,7 @@ import { ZONE } from "../shape.tsx";
 import { inRow, keepPlaces, nextPlace, placesKey, turnOver } from "../fight.tsx";
 import { Card } from "../pictured.tsx";
 import { QUIET_LINE, gloss, readsAt } from "../skin.tsx";
-import { LARGE } from "../study.tsx";
+import { LIST } from "../list.tsx";
 import { faceInSight } from "../strip.tsx";
 import type { BeastFace } from "../table.tsx";
 import { cardFace, upgradesOf } from "../wiki.tsx";
@@ -204,7 +204,7 @@ describe("a card's Loud mark", () => {
         // Lights Out says nothing else, and Free Samples counts its Loud: both keep their words.
         if (text !== face.text) expect(`${text} ${mark}`, face.title).toBe(face.text);
         if (face.text !== "") expect(text, face.title).not.toBe("");
-        expect(readsAt(face, LARGE.most, 374)!.text, face.title).toBe(text);
+        expect(readsAt(face, LIST.large.most, 374)!.text, face.title).toBe(text);
       }
     expect(left).toBeGreaterThan(200);
   });

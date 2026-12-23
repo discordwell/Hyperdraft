@@ -87,6 +87,6 @@ describe("the Office Chair", () => {
   });
 
   it("says so in one sentence", () => {
-    expect(lineOf(foeFight(["chair"]), 0).foe?.says).toBe("Fright past what it breaks at adds nothing to its push: it rolls on to the next thing in the row.");
+    expect(lineOf(foeFight(["chair"]), 0).foe?.says).toBe("Fright past what it breaks at is no extra push: it rolls on to the next thing in the row.");
   });
 });

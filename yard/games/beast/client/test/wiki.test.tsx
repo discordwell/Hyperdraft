@@ -346,11 +346,8 @@ describe("the signs the answers name, as the pages draw them", () => {
     expect(answerOf("nerve-numbers")).toContain("at 10/34 it takes 24 more");
   });
 
-  it("views: the eye and the thumb at the top count what he has shut in cells, and more for each", () => {
-    for (const [on, markup] of drawnOn(moths())) {
-      expect(markup, on).toMatch(new RegExp(`data-tip="Watching"[\\s\\S]{0,1600}>${watching(0)}<`));
-      expect(markup, on).toMatch(new RegExp(`data-tip="Likes"[\\s\\S]{0,1600}>${likes(0)}<`));
-    }
+  it("views: the eye and the thumb at the top count what he has shut in cells, more for each, and wait while he fights", () => {
+    for (const [on, markup] of drawnOn(moths())) expect(markup, on).not.toMatch(/data-tip="(?:Watching|Likes|Subscribed|Your channel)"/);
     for (const n of [0, 1, 5]) expect([watching(n + 1) > watching(n), likes(n + 1) > likes(n)]).toEqual([true, true]);
   });
 
@@ -410,7 +407,6 @@ describe("the popouts that open the run's own pages", () => {
       forgetPages();
     }
     expect(["t:cell", "t:hard"].every((p) => held.has(p))).toBe(true);
-    for (const [on, markup] of drawnOn(moths())) for (const tip of ["Watching", "Likes"]) expect(new RegExp(`<[^>]*data-tip="${tip}"[^>]*>`).exec(markup)?.[0], `${tip} on ${on}`).not.toContain("data-thing");
     const store = new Store<Shape>({ randomSeed: () => 1, strict: true, game: client, clock: new ManualClock(), storage: null, replayer: fakeReplayer });
     const setup = renderToStaticMarkup(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, createElement(NewRun)));
     for (const tip of ["Regular", "Hard"]) expect(new RegExp(`<[^>]*data-tip="${tip}"[^>]*>`).exec(setup)?.[0], tip).not.toContain("data-thing");

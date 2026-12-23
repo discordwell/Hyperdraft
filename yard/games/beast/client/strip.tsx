@@ -19,7 +19,7 @@ import { faceAcross } from "./skin/pictures.ts";
 const EDGE = 5;
 /** What stays white between the name's end and the next card. */
 const CLEAR = 4;
-/** The name's sizes, largest first, and the one down to which its words stay whole; how high a line of it is. */
+/** The name's sizes, largest first, and the one down to which its letters keep their room; how high a line of it is. */
 const NAME_PX = [18, 17, 16, 15, 14, 13, 12, 11, 10, 9] as const, NAME_GOOD = 14;
 const LINE = 1.08, NAME_TOP = 6;
 /** On every strip of a row a name has one height, two lines' or on a narrow one three, so that the pictures begin at one height too. */
@@ -60,7 +60,7 @@ export function StripCard(props: { readonly face: CardFace; readonly inSight: nu
       <Card face={withoutLoud({ ...face, text: "" })} w={w} h={h} zone={ZONE.hand} playable={props.playable} tips spine selected={props.selected} says={props.says} onPointerDown={props.onPointerDown} />
       <span aria-hidden="true" style={{ position: "absolute", inset: 3, borderRadius: 2, background: "var(--card, var(--paper))", color: "var(--on-card, var(--ink))", pointerEvents: "none", ...away }} />
       <span aria-hidden="true" style={{ position: "absolute", inset: 0, color: "var(--on-card, var(--ink))", pointerEvents: "none", ...away }}>
-        <span className="display" data-strip-name={name} style={{ position: "absolute", left: EDGE, top: NAME_TOP, width: room, height: tall, display: "flex", flexDirection: "column", justifyContent: "center", alignItems: "center", fontSize: set.px, lineHeight: LINE, letterSpacing: 0, whiteSpace: "nowrap" }}>
+        <span className="display" data-strip-name={name} style={{ position: "absolute", left: EDGE, top: NAME_TOP, width: room, height: tall, display: "flex", flexDirection: "column", justifyContent: "center", alignItems: "center", fontSize: set.px, lineHeight: LINE, letterSpacing: `${set.track}em`, whiteSpace: "nowrap" }}>
           {set.lines.map((line, i) => <span key={i}>{line}</span>)}
         </span>
         <span data-strip-picture="" style={{ position: "absolute", left: EDGE, top, width: window.w, height: window.h, overflow: "hidden", borderRadius: 2, background: "var(--chip)", display: "grid", placeItems: picture === null ? "center start" : undefined }}>
