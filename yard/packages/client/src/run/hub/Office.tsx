@@ -294,10 +294,12 @@ function WayPress(props: { readonly way: WayOn; readonly className: string; read
   );
 }
 
+/** The widest a lead's card stands on a phone, where the desk's width is most of the screen's. */
+const PHONE_CARD_W = 390;
+
 /**
- * The case file opened (§6): today's leads as the board's cards in a row, each with FOLLOW. On a day the office's door
- * takes on (a forced day's lead: hub/way-on.ts) every card reads as on any day, the forced one ringed, and none carries
- * FOLLOW: the file is no chooser with one choice (Her Mark 4c, item 4).
+ * The case file opened (§6): today's leads as the board's cards in a row. Every card carries its FOLLOW or says why it
+ * cannot be followed today: on a day a lead has to be followed, that one is ringed and the others name it.
  */
 function CaseFile(props: { readonly obs: Observation; readonly board: BoardView; readonly frame: Frame; readonly arrived: ReadonlySet<string>; readonly onClose: () => void }) {
   const store = useStore();
@@ -308,12 +310,14 @@ function CaseFile(props: { readonly obs: Observation; readonly board: BoardView;
   const H = props.frame.size.h;
   // Past 1440 the cards grow with the page, in width and height alike, and stand nearer its middle.
   const wide = spare(props.frame) / WIDE.w;
-  const w = Math.min(250 * (1 + wide), (W - 48 - (n - 1) * 12) / n);
   const must = props.board.mustFollow?.lead ?? null;
-  const way = dayWayOn(props.obs, store.game.content, snap.dayCase);
+  const on = dayWayOn(props.obs, store.game.content, snap.dayCase);
+  // A lead that is the day's one way on is followed from its own card.
+  const way = on?.to === "case" ? null : on;
   // On a phone the cards stand from under the run bar down to the foot's row (or the day's way on over it), and the
   // folder joins the foot's row, so a card's facts and FOLLOW stay on the screen (unit hermark-phone, verify r1).
   const phone = isPhone(props.frame);
+  const w = Math.min(phone ? PHONE_CARD_W : 250 * (1 + wide), (W - 48 - (n - 1) * 12) / n);
   const deskH = Math.min(430 * (1 + wide), H - 180);
   const top = phone ? 52 : wide > 0 ? Math.max(96, (H - deskH) * 0.42) : 96;
   const h = phone ? H - top - (way === null ? 20 + 44 + 8 : 84 + 48 + 8) : deskH;
@@ -331,7 +335,7 @@ function CaseFile(props: { readonly obs: Observation; readonly board: BoardView;
             obs={props.obs}
             content={store.game.content}
             must={must === lead.lead}
-            follow={way === null}
+            follow
             shut={must === lead.lead ? null : mustToday(props.board)}
             arrived={props.arrived.has(lead.lead)}
             lifting={following === lead.lead && snap.busy}
@@ -344,12 +348,11 @@ function CaseFile(props: { readonly obs: Observation; readonly board: BoardView;
         THE OFFICE
       </button>
       {/* The day's one way on, from the file as from the door (the Her Mark 4c look, finding 6): the file read, its forced
-          card pressed or the dimmed door under it pressed, nothing went on, and nothing said the lit door did. The door
-          gives the file its key while the file is open, so one control carries it. It stands above the foot's row: Act
-          3's four scene thumbnails reach x 644 beside THE OFFICE, under a long case name at 1024. */}
+          card pressed or the dimmed door under it pressed, nothing went on, and nothing said the lit door did. It stands
+          above the foot's row: Act 3's four scene thumbnails reach x 644 beside THE OFFICE, under a long case name at 1024. */}
       {way !== null && (
         <WayPress way={way} className="back btn-big file-way-on" style={{ right: 24, bottom: 84 }}>
-          <span data-file-way-on={way.to === "case" ? way.lead : way.to}>{wayLabel(way)}</span>
+          <span data-file-way-on={way.to}>{wayLabel(way)}</span>
         </WayPress>
       )}
       <Scenes left={200} bottom={20} />
