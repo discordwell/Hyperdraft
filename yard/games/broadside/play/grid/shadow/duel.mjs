@@ -31,11 +31,11 @@ export const open = (s) => (sealed(s) ? { ...s, him: { ...s.him, helm: null } } 
 /** What the one in this chair can know. A sealed swing is not in it, and the order it took is not missing either. */
 export function veiled(s) { const c = clone(open(s)); if (!c.him) return c; const h = c.him; h.deck = [...h.deck, ...h.hand.map((q) => q.id)].sort(); h.held = h.hand.length; h.hand = []; if (sealed(s)) h.orders++; c.seed = 1; return c }
 
-/** He takes his place. at: [ahead of her, to her starboard, face against hers]; the seed turns port and starboard about. */
-export function seat(s, { hull = 12, deck, parts = [], at = [17, 5, 2], temper = '', name = '', stays = 0 }) {
-  const m = rnd(s) < 0.5 ? -1 : 1, [t, o, f] = at, [x, y] = cell(s, t, o * m), face = (s.face + (m < 0 && f % 2 ? 4 - f : f)) % 4
+/** He takes his place. at: [ahead of her, to her starboard, face against hers]; [m, a]: which way about the field lies and how far aside, the same for him, his friends and the ground. */
+export function seat(s, { hull = 12, deck, parts = [], at = [17, 5, 2], temper = '', name = '', stays = 0, last = null }, [m, a]) {
+  const [t, o, f] = at, [x, y] = cell(s, t, o * m + a), face = (s.face + (m < 0 && f % 2 ? 4 - f : f)) % 4
   s.him = { x, y, face, lights: hull, lightsMax: hull, parts, speed: RULES.ahead, dash: 0, rung: 0, orders: RULES.orders, helm: null, fire: 0, bays: Array(6).fill(null), shut: Array(6).fill(null), shuts: Array(6).fill(null), ships: [], home: [], gone: [], dead: [], hand: [], deck: shuffle(s, deck.slice()), pile: [], again: 0, rerun: 0, tugged: 0, stuck: 0, seal: 0, aim: 0, aimed: 0, took: {} }
-  s.mates = []; s.chair = 0; s.captain = { name, temper, stays, deck: deck.slice() }; s.waits = 1
+  s.mates = []; s.chair = 0; s.captain = { name, temper, stays, last, deck: deck.slice() }; s.waits = 1
   them(s, () => { draw(s, handOf(s)); if (parts.includes('magazine')) for (const b of PARTS.magazine.bays) s.bays[b] = { card: 'torpedo', what: 'torpedo', hull: 1, part: 1 } })
 }
 
@@ -54,6 +54,7 @@ export function match(s, weigh) {
   s.turn++; both(s, () => { s.aimed = s.aim; s.aim = 0; s.seal = 0; s.fire = 0; s.again = 0; s.rerun = 0; s.dash = 0; s.stuck = 0; s.rung = 0; s.took = {}; s.shut = s.shuts; s.shuts = s.shut.map((q) => (q === 'taken' ? q : null)); s.orders = RULES.orders })
   if (!s.captain.stays && (s.turn > RULES.lasts || Math.max(Math.abs(s.x - s.him.x), Math.abs(s.y - s.him.y)) > RULES.apart)) { s.over = 'away'; say({ t: 'away' }) }
   if (s.over || weigh) return s
+  if (s.captain.last && s.turn >= RULES.lasts) s.captain = { ...s.captain, temper: s.captain.last } // whoever stays has kept away long enough: now he comes at her
   if (s.captain.stays && s.turn >= RULES.lasts && s.turn % 2 === 0) them(s, () => shipIn(s, 'corvette', cell(s, -5, 0)))
   theyAim(s)
   both(s, () => { s.pile.push(...s.hand.map((c) => c.id)); s.hand = []; draw(s, handOf(s)); s.home.forEach((id, i) => s.hand.push({ uid: `${s.turn}.h${i}`, id })); s.home = [] })

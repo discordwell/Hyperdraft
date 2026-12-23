@@ -88,19 +88,20 @@ export function newFight(seed, foes, { deck, lights = RULES.lights, parts = [], 
     again: 0, rerun: 0, seal: 0, aim: 0, aimed: 0, took: {}, many: foes.length > 1 ? 1 : 0, healed: 0, tugged: 0, next: 1, over: null, him: null }
   for (let i = 0; i < 5; i++) rnd(s)
   s.y = MIDDLE[1] - 2 + Math.floor(rnd(s) * 4)
-  stand(s, foes, place)
+  const field = stand(s, foes, place)
   s.deck = shuffle(s, deck.slice()); for (const c of taken) { s.deck.splice(s.deck.indexOf(c), 1); s.deck.push(c) } draw(s, handOf(s)) // what was just taken lies in the first hand
   if (has(s, 'magazine')) for (const b of PARTS.magazine.bays) s.bays[b] = { card: 'torpedo', what: 'torpedo', hull: 1, part: 1 }
-  if (captain) seat(s, captain)
+  if (captain) seat(s, captain, field)
   spot(s); const g = grid(s), to = course(s); for (const f of s.foes) { moves(s, f, g, to); f.aims = 0 } // nobody has aimed yet on turn one
   settle(s)
   return s
 }
-/** The ridges and everybody who is there stay together: the seed turns port and starboard about and moves the whole by a space, and nothing else. */
+/** The ridges and everybody who is there stay together, the captain too: the seed turns port and starboard about and moves the whole by a space, and nothing else. Gives which way about, and by how much. */
 function stand(s, foes, ridge) {
   const m = rnd(s) < 0.5 ? -1 : 1, a = Math.floor(rnd(s) * 3) - 1
   s.ridge = ridge.map(([t, o]) => cell(s, t, o * m + a)).filter(([x, y]) => IN(x, y)).map(([x, y]) => y * W + x)
   for (const [t, kind, x, y, face = 2] of foes) { const o = (m < 0 ? -y - (FOES[kind].wide - 1) : y) + a, f = m < 0 && face % 2 ? 4 - face : face; if (t) s.late.push({ t, kind, from: [x, o, f] }); else s.foes.push(foe(s, kind, s.x + x, s.y + o, f)) }
+  return [m, a]
 }
 
 export const smallOf = (p) => ({ id: `s${p.id}`, kind: p.kind, n: p.id, at: [p.x, p.y], face: p.face, facing: [...D[p.face]], cells: [[p.x, p.y]], hull: p.hull ?? 1, hullMax: p.hull ?? 1, mine: !!p.mine, big: 1.4 })

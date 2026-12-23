@@ -46,3 +46,12 @@ test('whoever aims, aims at a Decoy that lies nearer than she does, and nobody s
   const s = fight([[0, 'gunboat', 2, 5, 3]]); while (!s.foes[0].aims) end(s); const [f] = s.foes, way = Math.sign(f.y - s.y), [lured, stood] = [clone(s), clone(s)], hull = s.lights
   const d = boat(lured, f.x - 1, f.y, 'decoy'), c = boat(stood, f.x, f.y + (way > 0 ? 2 : -1), 'corvette2'); theyFire(lured); theyFire(stood); assert.equal(lured.lights, hull); assert.ok(!lured.ships.includes(d) && !lured.ships.some((q) => q.id === d.id)); assert.equal(stood.lights, hull); assert.ok(!stood.ships.some((q) => q.id === c.id))
 })
+
+test('a captain, his friends and the ground lie as the data puts them, whichever way about the seed turns the field', () => { // 23 December: each had a coin of its own, and half the time they were on the wrong side of him
+  const about = new Set()
+  for (let seed = 1; seed <= 20; seed++) {
+    const s = newFight(seed, [[0, 'chaser', 1, -8, 2]], { deck: Array(8).fill('gun'), place: [[4, -8]], captain: { deck: Array(8).fill('gun'), at: [15, -8, 2] } }), [f] = s.foes
+    assert.equal(Math.sign(s.him.y - s.y), Math.sign(f.y - s.y), `seed ${seed}: he and his friend`); assert.equal(s.him.y, Math.floor(s.ridge[0] / W), `seed ${seed}: he and the ground`); about.add(Math.sign(s.him.y - s.y))
+  }
+  assert.equal(about.size, 2, 'both ways about come up')
+})
