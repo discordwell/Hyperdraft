@@ -69,6 +69,10 @@ export const HOLD = {
   ride: 300,
   /** The line decays, loses a card to a foe, the spot is eaten, a seized trick goes back to her pile. */
   line: 300,
+  /** The spot's trick, done: the thing on the stage moves, and what it pays goes where it goes (spot-board.tsx). */
+  trick: 950,
+  /** The place does something by itself, or its thing moves on. */
+  place: 420,
   /** The Wood Chipper chews on what it was fed. */
   chews: 620,
   /** A Bailiff comes in for a debt, said over the stage as he walks in. */
@@ -225,6 +229,9 @@ function goesOver(uid: number, cue: EventCue): boolean {
 
 /** The floor under one that goes over, and under his feet again: the shell's own fall, deeper, and the music sinks as he lies there. */
 const THUD = { sound: "case.floor", rate: 0.72, after: 300, dip: 16 } as const;
+/** The spot's trick done, as its thing gives way; and the place doing something by itself. */
+const TRICK = { sound: "case.floor", rate: 0.8, after: 60, dip: 8 } as const;
+const PLACE = { sound: "case.floor", rate: 1.1, gain: -5 } as const;
 const STAMP = { sound: "case.floor", rate: 0.86, after: 620, dip: 6 } as const;
 
 /**
@@ -540,6 +547,10 @@ function lineBeats(e: Mech, cue: EventCue, at: At): readonly Beat[] {
       return e.about?.relic === "wood_chipper" ? [hold(HOLD.chews, at.level)] : [];
     case LINE_EV.enough:
       return [stamp(HERO, "closing"), hold(HOLD.bailiff, at.level)];
+    case LINE_EV.spotDone:
+      return [{ beat: "sound", ...TRICK }, hold(HOLD.trick, at.level)];
+    case LINE_EV.spotMoved:
+      return [{ beat: "sound", ...PLACE }, hold(HOLD.place, at.level)];
     case LINE_EV.held:
     case LINE_EV.heldLanded:
       return [stamp(HERO, "held", e.n)];

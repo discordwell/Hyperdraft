@@ -6,8 +6,7 @@
 // is told once, as the third picture, where the bible puts it, and no row scene of the map says it again (LN119;
 // test/words.test.tsx). Ask T7-intro-lines: the pack's intro fits a screen, so the client keeps no copy of its own.
 //
-// `who` and `doing` are what a newcomer should say after the last screen: the intro question's right answers
-// (harness/readers/intro.ts), never shown.
+// `who` and `doing` are what a newcomer should say after the last screen: never shown.
 
 import type { Intro } from "../../../packages/shell/src/game.ts";
 import { game } from "../content/index.ts";

@@ -253,6 +253,14 @@ function Marks(props: { readonly rows: readonly (readonly CardMark[])[]; readonl
   );
 }
 
+/** What playing a card takes besides its cost (`CardFace.also`), under the cost and off the name. */
+export const CardAlso = (props: { readonly mark: CardMark; readonly left: number; readonly top: number }) => (
+  <span className="card-also display" data-card-also="" style={{ left: props.left, top: props.top }}>
+    {props.mark.glyph !== undefined && <Glyph name={props.mark.glyph} size={13} />}
+    {props.mark.text}
+  </span>
+);
+
 /** The frame: a rounded box (radius r) inside a w by h box, inset by half the stroke. */
 export function framePath(w: number, h: number, s: number, r: number): string {
   const i = s / 2;
@@ -297,7 +305,7 @@ function LegacyKeyword(props: { readonly text: string; readonly keyword: Keyword
  * last word, never on a line of its own. Regression (a player's runs, 2026-12-22): beside the name's box it stood off
  * by itself, level with neither of two lines, and after a word of syllables it stood alone on the next.
  */
-function TitleWords(props: { readonly title: string; readonly step: NameStep; readonly plus: boolean }) {
+export function TitleWords(props: { readonly title: string; readonly step: NameStep; readonly plus: boolean }) {
   const plus = props.plus ? <span data-plus="true">{"\u2060+"}</span> : null;
   if (props.step.syllables !== true)
     return (
@@ -947,6 +955,8 @@ export function Card(props: CardProps) {
           <Art artKey={f.art} w={artW} h={Math.round(artW / 2)} />
         </div>
       )}
+      {f.also !== undefined && <CardAlso mark={f.also} left={pad} top={pad + disc + 5} />}
+      {f.pinned !== undefined && slots?.pinned?.(f.pinned, h)}
       {given !== null && <Marks rows={given} left={pad + beside} top={underName + above} w={marksIn - 2 * pad - beside} bottom={pad} lay={lay} />}
       {/* A spine: under the cost, the card's glyph, on the card's own ink, where the fan leaves it in sight. */}
       {props.spine === true && f.glyph !== null && given === null && (

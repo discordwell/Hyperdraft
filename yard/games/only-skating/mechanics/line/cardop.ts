@@ -26,6 +26,7 @@ import { ANSWER_FIRST, crowdAsks, crowdCount, ofTheCall } from "./crowd.ts";
 import { cardLineOf, heavyPoints, isPlain, pointsAt } from "./data.ts";
 import { hushedNow, trickAgainstSign, trickTooMany } from "./habits.ts";
 import { partDid } from "./parts.ts";
+import { spotDrawn, spotMinds, spotPlayed } from "./spots.ts";
 import { lineTuning } from "./tuning.ts";
 import { numberWord, trickOpWords } from "./words.ts";
 
@@ -61,7 +62,7 @@ export const THIRD = 3;
  * if it is the turn's first and Cracked Deck's for each blessing counted. A trick of the kind he says No. to
  * (`boards.ts`) lies in the line for nothing: no points, no symbols, and none of the turn's tricks.
  */
-function join(es: EncSim, s: LineState, uid: CardUid, n: number): void {
+function join(es: EncSim, s: LineState, uid: CardUid, n: number, now = true): void {
   const at = dataOf(es, uid);
   if (at === null) throw new Error(`card ${uid} joins the line but carries no line data (line.check refuses it)`);
   const { d, tier } = at;
@@ -112,8 +113,8 @@ function join(es: EncSim, s: LineState, uid: CardUid, n: number): void {
   if (trick) trickAgainstSign(es, s, kind);
   if (trick) trickTooMany(es, s);
   if (es.enc.outcome !== null) return;
-  if (trick && s.tricksThisTurn % THIRD === 0) fire(es, s, "third");
-  if (trick && s.tricksThisTurn === 1) fire(es, s, "first");
+  if (trick && s.tricksThisTurn % THIRD === 0) fire(es, s, "third", { now });
+  if (trick && s.tricksThisTurn === 1) fire(es, s, "first", { now });
 }
 
 /**
@@ -125,7 +126,7 @@ export function doAgain(es: EncSim, s: LineState, t: LineCard, now = true): bool
   const at = dataOf(es, uid);
   const face = es.run.deck[uid] === undefined ? null : faceOf(es.game, es.run, uid);
   if (at === null || face === null) return false;
-  join(es, s, uid, pointsAt(at.d, at.tier));
+  join(es, s, uid, pointsAt(at.d, at.tier), now);
   const rest = face.effect.filter((op) => !(op.op === "mech" && op.id === LINE && op.ev === "trick")).flatMap((op) => {
     if (now) return [op];
     if (op.op === "draw" && typeof op.n === "number") return (s.next.draw += op.n), [];
@@ -147,14 +148,17 @@ function printsNow(es: EncSim, s: LineState, card: CardUid): boolean {
 /** What is added to a play after all its card does, the trick again: by the Twin Tail, and by the board of one trick a turn. */
 const TWIN = "twin";
 const PONY = "pony";
+/** The place counts the cards she plays (spots.ts `spotPlayed`): heard once all a card does is done. */
+const PLACE = "place";
 /** A card that waited goes off once more for each turn it did; a trick that cost her nothing, under the Twin Tail, does what it does twice; and one trick a turn happens as often as its board says (core `playing`). */
 export function linePlaying(es: EncSim, s: LineState, card: CardUid, cost: number, once: Effect): Effect {
   const effect = waited(s, card, once);
   const twin = cost <= 0 && holds(es, "twin_tail");
   const pony = isPony(es.game) && s.tricksThisTurn === 0;
-  if ((!twin && !pony) || !printsNow(es, s, card)) return effect;
   const again = (ev: string): Effect[number] => ({ op: "mech", id: LINE, ev, n: 1 });
-  return [...effect, ...(pony ? Array.from({ length: PONY_TIMES - 1 }, () => again(PONY)) : []), ...(twin ? [again(TWIN)] : [])];
+  const place = spotMinds(es, s) ? [again(PLACE)] : [];
+  if ((!twin && !pony) || !printsNow(es, s, card)) return place.length === 0 ? effect : [...effect, ...place];
+  return [...effect, ...(pony ? Array.from({ length: PONY_TIMES - 1 }, () => again(PONY)) : []), ...(twin ? [again(TWIN)] : []), ...place];
 }
 
 /**
@@ -172,6 +176,7 @@ export const lineCardOp: {
   apply: (es, s, ev, n, at) => {
     if (ev === "trick") return join(es, s, at.card, n);
     if (ev === "land") return void landMidTurn(es, s, null);
+    if (ev === PLACE) return spotPlayed(es, s);
     if (ev === "fx" || ev === "fxNext") return firePlay(es, s, at.card, at.target, ev === "fx");
     if (ev === TWIN || ev === PONY) {
       if (ACTS.twice.apply(atNow(es, s, at.card), 1, { act: "twice", n: 1 }) && ev === TWIN) partDid(es, "twin_tail", 1);
@@ -287,6 +292,7 @@ export function lineDraw(es: EncSim, s: LineState, chassis: number): number {
 
 /** After the turn's draw: the energy a clause outside her turn owes it, a wipe-out's energy less (promise 8), Afterglow's energy after a ride, the sponsor's and Loose Trucks' every turn. */
 export function lineAfterDraw(es: EncSim, s: LineState): void {
+  spotDrawn(es, s);
   let delta = 0;
   const t = lineTuning(es.game);
   if (s.wipedOut) {

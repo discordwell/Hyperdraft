@@ -1,7 +1,7 @@
 // A stand-in for the browser's Web Audio that records the graph the shell's sound builds (src/audio/player.ts
 // `AudioWorld`): which context was made and when, every take started (the table's own sound object and take, never a
 // name the player reports), what it is connected through to the output and whether that path is heard (every gain on it
-// above zero), and which bed sounds. The shell's tests and the harness's heard check (harness/checks/audio) read a
+// above zero), and which bed sounds. The shell's tests read a
 // page's sound through it, not by ear and not through the player's own log.
 
 import type { AudioSound } from "../src/game.ts";

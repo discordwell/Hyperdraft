@@ -1,4 +1,4 @@
-// A live plant of the cover reading (cover.ts, `screen.hand-veiled`), laid on a game's own page: the cards in reach in
+// A live plant of the cover reading (cover.ts), laid on a game's own page: the cards in reach in
 // overlapping wrappers. Regression (ask T7-cover-wrapper, the HG check's defect 2, 2026-12-09): an element that holds a
 // card (a game's wrapper carrying the card's tooltip) and reaches over the card before it was lifted as a layer, so the
 // card inside it vanished from the second photograph: on the second game's hall at 1024, Pick and Drive Home read 0%

@@ -1,13 +1,13 @@
 // The run between fights, on the zine's double page (B5.27-run-page; packet-vigil.md section 7; LN20, LN22). The act's
 // map as the engine shows it (`RunLayer.map` = the observation's `run.map`) is drawn as the page of the zine the run is
-// travelled on, the act's place across it, dark and worn (`ART.map(act)`, drawn in code by the look), the route left to
+// travelled on, over the act's own painted place, dark (`ART.plate(act)`), the route left to
 // right across the gutter, the boss big at the far edge. Her pen line, in her verdigris, is the way taken, dotted pencil
 // the ways ahead, and a stop she left behind is scribbled out. Each fight is its party's face in an inked ring with the
 // symbol of each kind of trick its spot helps on a tag at its rim, read from the pack's own spot data (LN616, LN617,
 // LN638: one symbol a kind, the same as on a card and the bar); a hard fight is bigger and ringed twice with the part it
 // pays drawn under it; a Stash, a Rest and a Shop each its own mark. Where she stands is her own drawing on the stop. The
 // key runs along the bottom margin in plain words, the kinds of stop over the four kinds of trick, and no word crosses a
-// stop, a road or the skyline.
+// stop, a road or the place's sky.
 //
 // The shell's `RunMap` draws a stop by its kind's glyph alone, every stop one size and every road ahead solid, so the
 // page is drawn here with its contract (page.ts `ATTR.stop`, `.stopKind`, `.path`, `.stopMark`, `.markOf`, `.markN`,
@@ -34,6 +34,7 @@ import { PHONE } from "../../../packages/shell/src/theme/css.ts";
 import { parties } from "../bible/story.ts";
 import { UNDER_PAYS } from "../content/act1.ts";
 import { game } from "../content/index.ts";
+import { readsKinds, rowOf, spotSays } from "../mechanics/line/spots.ts";
 import type { CaseLine } from "../mechanics/types.ts";
 import { LINE } from "../mechanics/types.ts";
 import { POCKET, SIGN_RED } from "./skin/palette.ts";
@@ -42,8 +43,8 @@ import { behindCount, mapWithBehind } from "./behind.ts";
 import type { GlyphName, Kind, Model, PartyId, Shape, SpotShape } from "./shape.tsx";
 import { ART, FIG, KINDS, TERM, kindGlyph, pageObs, partyGlyph, partyOfMark, stopTerm } from "./shape.tsx";
 import { KIND_FOR, useTermTip } from "./line.tsx";
+import { PayMark, payMark } from "./spot-board.tsx";
 import { useSetsAhead } from "./sets-ahead.ts";
-import { MAP_SKY } from "./standins.tsx";
 
 // ---- the run layer -------------------------------------------------------------------------------------------------------
 
@@ -126,18 +127,27 @@ export function marksOf(s: Stop): { readonly party: PartyId | null; readonly spo
 }
 
 /**
- * The kinds of trick a fight's spot helps (LN616), from the pack's own spot data (its case's line, content/act1.ts
- * `spotOf`): the case the stop names, by its name; none for a stop that names no case yet (a follow-up dealt as it is
- * entered, a stop that is no fight).
+ * A fight's spot from the pack's own data (its case's line, content/act1.ts `spotOf`): the case the stop names, by its
+ * name; null for a stop that names no case yet (a follow-up dealt as it is entered, a stop that is no fight).
  */
-export function spotKindsOf(s: Pick<Stop, "name">, g: Game = game): readonly Kind[] {
-  if (s.name === undefined) return [];
-  for (const c of Object.values(g.content.cases)) {
-    const line = (c.mech as Readonly<Record<string, unknown>> | undefined)?.[LINE] as CaseLine | undefined;
-    if (c.name === s.name && line !== undefined) return line.kinds;
-  }
-  return [];
+export function spotLineOf(s: Pick<Stop, "name">, g: Game = game): CaseLine | null {
+  const c = s.name === undefined ? undefined : Object.values(g.content.cases).find((x) => x.name === s.name);
+  return ((c?.mech as Readonly<Record<string, unknown>> | undefined)?.[LINE] as CaseLine | undefined) ?? null;
 }
+
+/** What of her run a stop's spot is read with: its difficulty, and whether anything of hers reads a spot's kinds. */
+export type Reads = { readonly hard: boolean; readonly kinds: boolean };
+export const readsOf = (run: Observation["run"]): Reads => ({ hard: run.difficulty === "hard", kinds: readsKinds(run.relics.map((r) => r.relic as string), run.deck.map((c) => c.card as string)) });
+const NO_READS: Reads = { hard: false, kinds: false };
+
+/** The kinds of trick a fight's spot helps (LN616): none at one with a trick of its own, or none at all, unless something of hers reads them. */
+export function spotKindsOf(s: Pick<Stop, "name">, g: Game = game, reads: Reads = NO_READS): readonly Kind[] {
+  const line = spotLineOf(s, g);
+  return line === null || ((line.trick !== undefined || line.bare === true) && !reads.kinds) ? [] : line.kinds;
+}
+
+/** The key of a fight's own trick (mechanics/line/spots.ts), or null. */
+export const trickOf = (s: Pick<Stop, "name">, g: Game = game): string | null => spotLineOf(s, g)?.trick ?? null;
 
 /** Each kind of trick as the key says it, and in a sentence. */
 const KIND_KEY: Readonly<Record<Kind, string>> = { spin: "Spin", grind: "Grind", flip: "Flip", hands: "Hands" };
@@ -158,15 +168,18 @@ const AT_SPOT: Readonly<Record<SpotShape, string>> = { stairs: "on the stairs", 
  * What a stop says when pointed at: its kind and what it holds and pays ("Fight: 15 coin and a card"), then its name and
  * who waits there, where ("Boots on the Stair. The Levy, on the stairs.").
  */
-export function stopWords(s: Stop, word: string, act: number | null = null): { readonly title: string; readonly line: string } {
+export function stopWords(s: Stop, word: string, act: number | null = null, reads: Reads = NO_READS): { readonly title: string; readonly line: string } {
   const says = stopSays(s);
   const { party, spot } = marksOf(s);
   // Who a fight is against: its party by its marks, else the case's own name where the map gives it, and the boss by the
   // act's boss (T7 r6, first-timer 11: the boss's tip said its pay and not who, and a fight with no party named no one).
   const named = s.name ?? (s.kind === LAST_STOP && act !== null ? bossName(act) : null);
   const who = party !== null ? `${partyName(party)}${spot === null ? "" : `, ${AT_SPOT[spot]}`}.` : named !== null ? `${named}${spot === null ? "" : `, ${AT_SPOT[spot]}`}.` : null;
-  const kinds = spotKindsOf(s);
-  const helps = kinds.length === 0 ? null : `The spot helps ${kinds.map((k) => KIND_SAID[k]).join(" and ")} tricks: ${kinds.map((k) => `${KIND_SAID[k]} for ${KIND_GIVES[k]}`).join(", ")}.`;
+  // The spot's own trick, as its board will say it, and what it pays; at one with none, the kinds it helps.
+  const key = trickOf(s);
+  const trick = key === null ? null : spotSays(key, reads.hard);
+  const kinds = trick === null ? spotKindsOf(s, game, reads) : [];
+  const helps = trick !== null ? `${trick.says}${trick.pays === "" ? "" : ` It pays ${trick.pays}.`}` : kinds.length === 0 ? null : `The spot helps ${kinds.map((k) => KIND_SAID[k]).join(" and ")} tricks: ${kinds.map((k) => `${KIND_SAID[k]} for ${KIND_GIVES[k]}`).join(", ")}.`;
   const held = s.holds === undefined ? null : quitterOf(s.holds);
   const line = [stopLine(s), who ?? "", held === null ? "" : `${held.who} waits past him, and wants out: ${held.name}.`, helps ?? ""].filter((x) => x !== "").join(" ");
   return { title: says === "" ? word : `${word}: ${says}`, line };
@@ -187,7 +200,7 @@ export type ZineGeometry = {
   readonly orient: Orient;
   /** The plain stop's size; a hard fight's and the boss's are larger (`sizeOf`). */
   readonly stop: number;
-  /** The key's strip along the bottom, and the skyline's band along the top that no stop stands in. */
+  /** The key's strip along the bottom, and the sky's band along the top that no stop stands in. */
   readonly keyH: number;
   readonly skyH: number;
   /** The pocket under the street the undercity's stops stand in, its name along its foot; null on a page with no such road. */
@@ -219,7 +232,7 @@ const LEAST: Readonly<Record<Orient, number>> = { across: 40, down: 32 };
  * Where each stop stands in a box of `w` by `h` (design px, its centre), and how large: the act's rows along the long
  * side, the boss's row at the far end; each row's stops centred along the short side, the widest row filling it. The
  * plain stop is the largest at which every stop open now keeps `GAP` clear of its neighbours, in its row and in the next,
- * the skyline's band and the key's strip clear. The undercity's stops stand in a pocket of their own along the page's
+ * the sky's band and the key's strip clear. The undercity's stops stand in a pocket of their own along the page's
  * foot (its far side, down a drawer), under the street's. Pure.
  */
 export function zineGeometry(map: MapFacts, w: number, h: number, g: Game = game, keyApart = false): ZineGeometry {
@@ -231,9 +244,9 @@ export function zineGeometry(map: MapFacts, w: number, h: number, g: Game = game
   const widest = Math.max(1, ...[...at.values()].map((p) => count(p.row)));
   // The key: the kinds of stop over the four kinds of trick, two rows across the page and more down a drawer's column.
   const keyH = keyApart ? 0 : w >= 560 ? KEY_ROWS_H : KEY_COLUMN_H;
-  // On a phone (the key apart) the stops take the skyline's band too: the page is short, and every stop kept from the
-  // box's foot is a stop in sight (T7 r6, looker-screen 1). The skyline is still drawn, dim, behind them.
-  const skyH = orient === "across" && !keyApart ? Math.round((h - keyH) * MAP_SKY) + GAP : 0;
+  // On a phone (the key apart) the stops take the sky's band too: the page is short, and every stop kept from the
+  // box's foot is a stop in sight (T7 r6, looker-screen 1). The place is still drawn, dim, behind them.
+  const skyH = orient === "across" && !keyApart ? Math.round((h - keyH) * SKY) + GAP : 0;
   const long = orient === "across" ? w : h - keyH;
   const whole = orient === "across" ? h - keyH - skyH : w;
   /** How much of the short side the undercity takes, at a plain stop's size. */
@@ -318,6 +331,11 @@ function useCourse(map: MapFacts): readonly [readonly string[], (id: string) => 
 
 // ---- the page --------------------------------------------------------------------------------------------------------------
 
+/** The share of the page the place's sky takes along the top, over the stops. */
+const SKY = 0.15;
+/** How the dark lies over the map's place: thin over the sky's band, whole from the first stops down. */
+const PAGE_VEIL = "linear-gradient(rgb(0 0 0 / .35), #000 26%)";
+
 /**
  * The page's inks: the skin's tokens, the game's own where the look gives them (her pen is her verdigris, packet 7). A
  * stop is a slate disc with bone letters in a steel ring over the soot-dark page, and the key a dark band, as the look's
@@ -332,8 +350,10 @@ export type ZineMapProps = {
   readonly open: Readonly<Record<string, ActionKey>>;
   readonly w: number;
   readonly h: number;
-  /** The act, for its skyline (`ART.map(act)`). */
+  /** The act, for its place behind the page (`ART.plate(act)`). */
   readonly act: number;
+  /** What of her run a stop's spot is read with (`readsOf`). */
+  readonly reads?: Reads;
   readonly style?: CSSProperties;
   /**
    * The key drawn apart from the page (`MapKey`, a phone): the page then keeps no strip for it. On a phone the page is
@@ -352,6 +372,7 @@ export function ZineMap(props: ZineMapProps) {
   const held = heldAt(map);
   const glyphs = mapGlyphs();
   const hard = hardKinds();
+  const reads = props.reads ?? NO_READS;
   const byId = new Map(map.stops.map((s) => [s.id, s as Stop]));
   const taken = new Set(map.stops.filter((s) => s.been === "taken").map((s) => s.id));
   const shut = new Set((map.shut ?? []).map((r) => `${r.from}>${r.to}`));
@@ -365,9 +386,10 @@ export function ZineMap(props: ZineMapProps) {
   const onCourse = (a: string, b: string) => (course.includes(b) && (course.includes(a) || a === map.at || next.has(a))) || (course.includes(a) && course.includes(b));
   return (
     <div data-region="map" style={{ position: "relative", width: w, height: h, color: INK.onPaper, ...props.style }}>
-      {/* The page itself: the act's skyline along the top, old pencil streets, the gutter. A picture, never a control. */}
+      {/* The act's painted place, clear along the top where no stop stands and dark under the stops. A picture, never a control. */}
       <div aria-hidden="true" style={{ position: "absolute", left: 0, top: 0, width: w, height: mapH, overflow: "hidden", background: INK.page }}>
-        <Art artKey={ART.map(props.act)} w={w} h={mapH} fit={geo.orient === "across" ? "fill" : "cover"} />
+        <Art artKey={ART.plate(props.act)} w={w} h={mapH} fit="cover" />
+        <div style={{ position: "absolute", inset: 0, background: `linear-gradient(${INK.page}, ${INK.page})`, opacity: 0.7, maskImage: PAGE_VEIL }} />
       </div>
       {geo.below !== null && <Pocket box={geo.below} w={w} h={mapH} across={geo.orient === "across"} />}
       <svg width={w} height={mapH} viewBox={`0 0 ${w} ${mapH}`} aria-hidden="true" style={{ position: "absolute", left: 0, top: 0, pointerEvents: "none" }}>
@@ -406,7 +428,7 @@ export function ZineMap(props: ZineMapProps) {
         const open = props.open[s.id];
         const size = geo.sizeOf(s, open !== undefined);
         if (s.lifted !== undefined) return <LiftedStop key={s.id} stop={stop} word={map.kinds[s.kind] ?? s.kind} x={p.x} y={p.y} size={size} />;
-        return <ZineStop key={s.id} stop={stop} word={map.kinds[s.kind] ?? s.kind} glyph={glyphs[s.kind] ?? "unknown"} hard={hard.has(s.kind)} x={p.x} y={p.y} size={size} actionKey={open} here={map.at === s.id} planned={course.includes(s.id)} plot={toggle} kinds={kindsAt(stop, map.at, hard)} act={props.act} />;
+        return <ZineStop key={s.id} stop={stop} word={map.kinds[s.kind] ?? s.kind} glyph={glyphs[s.kind] ?? "unknown"} hard={hard.has(s.kind)} x={p.x} y={p.y} size={size} actionKey={open} here={map.at === s.id} planned={course.includes(s.id)} plot={toggle} kinds={kindsAt(stop, map.at, hard, reads)} act={props.act} reads={reads} />;
       })}
       {/* A stop left behind is scribbled out, over its ring: a picture, never pressed. */}
       {map.stops.flatMap((s) => {
@@ -422,14 +444,16 @@ export function ZineMap(props: ZineMapProps) {
         // Under the ring, clear of it: a press on the ring is the stop's, a press on the tag its own words (desk).
         return [<PaysTag key={`${s.id}:pays`} stop={stop} x={p.x} y={p.y + geo.sizeOf(s, props.open[s.id] !== undefined) / 2 + 12} />];
       })}
-      {/* The kinds of trick a fight's spot helps, a tag inside its ring (LN616, LN617): at its foot, or at its head where a
+      {/* What a fight's own trick pays, or the kinds of trick its spot helps, a tag inside its ring (LN616, LN617): at its foot, or at its head where a
           hard fight's pay hangs under it. Inside the ring, so it stands on no road and no other stop. */}
       {map.stops.flatMap((s) => {
-        const at = kindsAt(s as Stop, map.at, hard);
+        const at = kindsAt(s as Stop, map.at, hard, reads);
         if (at === null) return [];
         const p = geo.at(s.id);
         const size = geo.sizeOf(s, props.open[s.id] !== undefined);
-        return [<KindsTag key={`${s.id}:kinds`} stop={s.id} kinds={spotKindsOf(s as Stop)} x={p.x} y={p.y + (at === "foot" ? 1 : -1) * size * KINDS_IN} px={Math.max(10, Math.round(size * 0.22))} faded={s.been !== undefined} />];
+        const key = trickOf(s as Stop);
+        if (key !== null) return [<TrickTag key={`${s.id}:trick`} stop={s.id} trick={key} x={p.x} y={p.y + (at === "foot" ? 1 : -1) * size * KINDS_IN} px={Math.max(10, Math.round(size * 0.22))} faded={s.been !== undefined} />];
+        return [<KindsTag key={`${s.id}:kinds`} stop={s.id} kinds={spotKindsOf(s as Stop, game, reads)} x={p.x} y={p.y + (at === "foot" ? 1 : -1) * size * KINDS_IN} px={Math.max(10, Math.round(size * 0.22))} faded={s.been !== undefined} />];
       })}
       {(map.shut ?? []).map((r) => {
         const p = geo.at(r.from);
@@ -682,11 +706,12 @@ function ZineStop(props: {
   readonly plot: (id: string) => void;
   readonly kinds: "head" | "foot" | null;
   readonly act: number;
+  readonly reads: Reads;
 }) {
   const s = props.stop;
   const open = props.actionKey !== undefined;
   const ahead = !open && s.been === undefined && !props.here;
-  const words = stopWords(s, props.word, props.act);
+  const words = stopWords(s, props.word, props.act, props.reads);
   const line = [props.here ? "Scuff is here." : "", words.line, ahead ? (props.planned ? PLOT_LINE.marked : PLOT_LINE.mark) : ""].filter((x) => x !== "").join(" ");
   // Its kind's page (LN496; looker-rules 1: the map's stops opened none): a click on a stop behind her opens it, and a
   // held stop's explanation carries the way there (a stop open now or ahead takes its own click).
@@ -756,9 +781,23 @@ export function StopFace(props: { readonly stop: Stop; readonly word: string; re
 /** How far from a stop's centre its kinds' tag stands, as a share of its size: inside the ring, clear of the face. */
 const KINDS_IN = 0.3;
 
+/** What a fight's own trick pays, each pay its picture and number, on the tag its kinds would wear; the stop's own tooltip says it in words. */
+function TrickTag(props: { readonly stop: string; readonly trick: string; readonly x: number; readonly y: number; readonly px: number; readonly faded: boolean }) {
+  const pays = (rowOf(props.trick)?.pays ?? []).filter((p) => payMark(p).glyphs.length > 0);
+  if (pays.length === 0) return null;
+  const h = props.px + 4;
+  return (
+    <span aria-hidden="true" data-trick-of={props.stop} data-trick={props.trick} className="display" style={{ position: "absolute", left: props.x, top: props.y - h / 2, transform: "translateX(-50%)", height: h, padding: "0 4px", display: "flex", alignItems: "center", gap: 4, background: INK.tag, border: `var(--stroke-hair) solid ${INK.pencil}`, borderRadius: h / 2, fontSize: props.px, lineHeight: 1, whiteSpace: "nowrap", pointerEvents: "none", opacity: props.faded ? 0.55 : 1 }}>
+      {pays.map((p, i) => (
+        <PayMark key={i} pay={p} size={props.px} />
+      ))}
+    </span>
+  );
+}
+
 /** Where a stop's kinds' tag stands: at its foot, at its head where a hard fight's pay hangs under it, or none. */
-function kindsAt(s: Stop, at: string | null, hard: ReadonlySet<string>): "head" | "foot" | null {
-  if (s.lifted !== undefined || s.id === at || spotKindsOf(s).length === 0) return null;
+function kindsAt(s: Stop, at: string | null, hard: ReadonlySet<string>, reads: Reads): "head" | "foot" | null {
+  if (s.lifted !== undefined || s.id === at || (trickOf(s) === null && spotKindsOf(s, game, reads).length === 0)) return null;
   return hard.has(s.kind) && s.been === undefined && s.pays?.relic === true ? "head" : "foot";
 }
 

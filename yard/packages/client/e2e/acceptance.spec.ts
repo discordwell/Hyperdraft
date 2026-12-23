@@ -246,7 +246,7 @@ for (const size of [WIDE, NARROW]) {
       const pp = await text(page, "[data-region=player-plate]");
       // The heart tag is the Hook past no Block, read from the game (the retuning, 2026-12-05: the Hook is 6).
       const s1 = await obs(page);
-      const blow = s1.screen.view === "encounter" ? s1.screen.incoming.afterBlock : -1;
+      const blow = s1.screen.view === "encounter" ? s1.screen.incoming.lost : -1;
       check(id, `Augie's plate reads 70/70 and the heart tag −${blow}, the Ragpicker's Hook, with no words`, blow === Number(picker.hook) && pp.includes("70/70") && (await page.locator(`[data-region=player-plate] [data-heart-tag="${blow}"]`).count()) === 1 && !/[A-Z]/i.test(pp), pp);
       // Audit 5.3 C4 (ui-v2 D19): the burst alone, the piles as a glyph and a count, no window while it is empty, no word.
       const left = await text(page, "[data-region=left-column]");
