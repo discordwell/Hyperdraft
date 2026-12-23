@@ -1071,6 +1071,8 @@ describe("the pages between fights", () => {
     expect(layerOf(m).map).toBeDefined();
     const run = renderView(PAGES.get("board")!, viewsOf(null).run as never, m);
     expect(run).toContain('aria-label="Healed 13"');
+    // Regression (the audit of the signs, 2026-12-23): the plan's chip had nothing behind it, on a desk or a phone.
+    expect(run).toMatch(/data-tip-line="The Rest room healed 13\."[^>]*data-rested="13"/);
     const over = client.views.over({ ...modelOf(page("fence")), rest: { heal: 21, by: "rest" as const } })!;
     const drawn = renderView(PAGES.get("fence")!, over.view as never, { ...modelOf(page("fence")), rest: { heal: 21, by: "rest" as const } });
     expect(drawn).toContain(`aria-label="${RESTED_WORDS.label(21)}"`);

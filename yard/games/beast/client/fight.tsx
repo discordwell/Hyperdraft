@@ -639,7 +639,7 @@ export type HealWords = {
  * build, 2026-12-20): after Fetch it a blanket, a bonus taken on its room's reward page, the page said "YOU SLEPT.".
  */
 export function healedWords(by: Healer): HealWords {
-  if (by === "rest") return { glyph: "rest", said: "Rest", label: (n) => `Healed ${n}. Go on`, line: (n) => `You healed ${n}.`, chip: (n) => `Healed ${n}`, note: "Rest", noteLine: (n) => `A Rest room on the way healed ${n}.` };
+  if (by === "rest") return { glyph: "rest", said: "Rest", label: (n) => `Healed ${n}. Go on`, line: (n) => `You healed ${n}.`, chip: (n) => `Healed ${n}`, note: "Rest", noteLine: (n) => `The Rest room healed ${n}.` };
   if (by === "acts") return { glyph: "health", said: "You healed between acts.", label: (n) => `You healed ${n} between acts. Go on`, line: (n) => `You healed ${n} between acts.`, chip: (n) => `Healed ${n} between acts`, note: "Between acts", noteLine: (n) => `You healed ${n} between acts.` };
   if (by === "other") return { glyph: "health", said: "You healed.", label: (n) => `You healed ${n}. Go on`, line: (n) => `You healed ${n}.`, chip: (n) => `Healed ${n}`, note: "Healed", noteLine: (n) => `You healed ${n}.` };
   const name = by.bonus;
@@ -647,18 +647,18 @@ export function healedWords(by: Healer): HealWords {
 }
 
 /**
- * A heal the step took on its way to this page (slice.tsx `healedOf`): what healed him and how much. The run page draws
- * its own; a reward, a shop, or a fight the core went on to through a one-way Rest draws this. Regression (round 1's looker-screen,
+ * A heal the step took on its way to this page (slice.tsx `healedOf`): what healed him and how much, on the run's
+ * plan, and on a reward, a shop or a fight the core went on to through a one-way Rest. Regression (round 1's looker-screen,
  * 2026-12-11): a Rest passed on the way into a fight healed 45 to 66 with no word on any page.
  */
-export function RestedNote(props: { readonly heal: Healed | null; readonly style?: CSSProperties }) {
+export function RestedNote(props: { readonly heal: Healed | null; /** How large its glyph is, in px. */ readonly glyph?: number; readonly style?: CSSProperties }) {
   const words = healedWords(props.heal?.by ?? "other");
   const n = props.heal?.heal ?? 0;
   const tip = useTip({ title: words.note, line: words.noteLine(n) });
   if (props.heal === null) return null;
   return (
     <span {...tip} data-rested={String(n)} role="img" aria-label={words.chip(n)} className="display" style={{ ...RESTED_CHIP, gap: 8, fontSize: "var(--fs-lg)", ...props.style }}>
-      <Glyph name={words.glyph} size={26} />
+      <Glyph name={words.glyph} size={props.glyph ?? 26} />
       <span>+{n}</span>
     </span>
   );
