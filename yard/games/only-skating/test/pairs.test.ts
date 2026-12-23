@@ -36,7 +36,9 @@ const TOGETHER: readonly (readonly [PartKey | BlessingId | CardKey, PartKey | Bl
   // What the owner's local agent met at the first Stash, whole.
   ["bald_grip_tape", "foresight"],
   ["foresight", "afterglow"],
-  // The strongest two cards: won by turn 2 in 17 of 36 fights with both in the first hand (packages/sim's census of every two).
+  // The strongest two cards, by packages/sim's census of every two: half the fights won by turn 2 with both in the first hand.
+  ["primo", "seeing_stars"],
+  ["take_the_hit", "primo"],
   ["showboat", "juggling_act"],
 ];
 

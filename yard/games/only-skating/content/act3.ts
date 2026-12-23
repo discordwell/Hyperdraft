@@ -154,7 +154,7 @@ const swingsIn = (foes: NonEmpty<FoeKey>, share: number): readonly Op[] =>
     return first === undefined ? [] : [{ op: "attack", amount: { base: 0, per: Math.round(first.hit * LEVEL[3].plain.hit * share), of: { count: "enemiesNamed", enemy: foe(k) } }, times: 1, ...(loots ? { flags: ["loot"] } : {}) }];
   });
 /** The rooms whose place has a price of its own for a room cleared or a landing made (line/spots3.ts): nobody swings as he steps into them. */
-const PLACE_PRICES: ReadonlySet<string> = new Set(["a3-first-play", "a3-ledges", "a3-seen", "a3-masks", "a3-review", "a3-famous"]);
+const PLACE_PRICES: ReadonlySet<string> = new Set(["a3-first-brooms", "a3-first-play", "a3-ledges", "a3-seen", "a3-masks", "a3-review", "a3-rewrite", "a3-lost", "a3-famous"]);
 const comeIn = (rooms: Readonly<Record<string, NonEmpty<FoeKey>>>): Readonly<Record<string, readonly Later[]>> => Object.fromEntries(Object.entries(rooms).map(([k, foes]) => [k, [{ foes, ...(PLACE_PRICES.has(k) ? {} : { onIn: { regular: swingsIn(foes, REGULAR.hit), hard: swingsIn(foes, 1) } }) }]]));
 
 /** The worst each of them does, by the move's name. */
@@ -173,8 +173,8 @@ const LATER3: Readonly<Record<string, readonly Later[]>> = {
   // Three knights, one behind the other: the first calls the next with his pen, and a cleared room brings him too. She
   // takes them one landing each, or rides until two stand there and pays with their swings.
   "a3-oath": [{ foes: ["oathless"], opensOn: AT_THEIR_WORST }, { foes: ["oathless"], opensOn: AT_THEIR_WORST }],
-  // The guests are out, the gallery's own come for her, and then whoever has it to write up.
-  "a3-private": [{ foes: ["deep_attendant", "deep_attendant", "deep_attendant"] }, { foes: ["critic", "framer", "critic"], opensOn: AT_THEIR_WORST }],
+  // The guests are out, the gallery's own come for her with their staffs up, half a blow each since there are three, and then whoever has it to write up.
+  "a3-private": [{ foes: ["deep_attendant", "deep_attendant", "deep_attendant"], onIn: { regular: swingsIn(["deep_attendant"], REGULAR.hit / 2), hard: swingsIn(["deep_attendant"], 1 / 2) } }, { foes: ["critic", "framer", "critic"], opensOn: AT_THEIR_WORST }],
   // Two Attendants with the carts, his guests, and then himself, with what he came down to say.
   "a3-boss": [{ foes: ["critic", "framer", "critic"] }, { foes: ["lord"], opensOn: AT_THEIR_WORST }],
 };

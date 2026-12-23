@@ -17,7 +17,7 @@ import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { TERM } from "../content/term-ids.ts";
 import { den, frame } from "../skin/stops/frame.ts";
 import { RunBar, barHeight } from "./bar.tsx";
-import { faceOf } from "./cards.tsx";
+import { betterThan, faceOf } from "./cards.tsx";
 import { StaysHome } from "./deck.tsx";
 import type { GlyphName, Model, PgObs, Shape } from "./shape.tsx";
 import { ART, THING, VALUE, pageObs } from "./shape.tsx";
@@ -224,13 +224,13 @@ function Pair(props: { readonly was: CardView; readonly up: CardView; readonly k
   const tips = useForm() !== "phone";
   return (
     <span style={{ display: "inline-flex" }}>
-      <ActionButton actionKey={props.k} tip={tip} style={{ display: "inline-flex", alignItems: "center", gap: 4, padding: 4, minHeight: 0, textTransform: "none" }}>
+      <ActionButton actionKey={props.k} tip={tip} attrs={{ "data-pair": String(props.was.uid) }} style={{ display: "inline-flex", alignItems: "center", gap: 4, padding: 4, minHeight: 0, textTransform: "none" }}>
         <Card face={faceOf(props.was, props.was.uid)} w={props.size.w} h={props.size.h} zone="study" tips={tips} kindWord={false} />
         <span aria-hidden="true" className="display">
           →
         </span>
         <StaysHome uid={props.was.uid} />
-        <Card face={faceOf(props.up, -props.up.uid)} w={props.size.w} h={props.size.h} tips={tips} kindWord={false} />
+        <Card face={betterThan(faceOf(props.up, -props.up.uid), props.was)} w={props.size.w} h={props.size.h} tips={tips} kindWord={false} />
       </ActionButton>
     </span>
   );
