@@ -266,7 +266,7 @@ export const HUNTER_SPECS: Readonly<Record<FightKey, HunterSpec>> = {
     turns: [[grow(1)], [light(5), light(3)], [heavy(11, "gape"), light(3)], [light(6), heavy(8, "beckon")], [heavy(12, "gape"), light(4)], [light(7), light(4), light(3)], [heavy(13, "gape"), light(4)]],
     frenzy: [[light(7), heavy(11, "gape"), light(3)]],
     turned: { turns: [[light(7), heavy(9), light(3)], [heavy(12), light(5), light(3)], [light(7), heavy(11), light(4)]], frenzy: true } },
-  "boss-2-b": { name: "Uncle Hugo", health: V?.hp ?? 104, how: "reach",
+  "boss-2-b": { name: "Uncle Hugo", health: V?.hp ?? 108, how: "reach",
     own: { word: "clings", arms: 4, each: V?.each ?? 2, says: "An arm that reaches Maren holds on, squeezing harder until she inks." },
     turns: [rested("Circle"), [light(6, "arm1")], hugs(6, 5, 10), hugs(6, 5, 11, 9), hugs(7, 6, 12, 10), hugs(7, 6, 13, 11), hugs(8, 7, 14, 12)],
     frenzy: [hugs(8, 7, 14, 12)],
