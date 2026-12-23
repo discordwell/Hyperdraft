@@ -498,7 +498,8 @@ export class Stage {
   /** Which place each thing that drifts has. */
   private readonly adrift = new Map<string, number>();
   /** How wide a container is that is out of its rack: on trial as wide as in it. */
-  private crate(): number { return (this.trial ? 142 : 98) * this.z; }
+  /** How wide a container is out of her: no more than a third wider than one that stands in her (asked for so, 2026-12-23). */
+  private crate(): number { const stands = this.trial && !this.phone ? this.o.her.place("rack:0", true)?.wide : undefined; return Math.min((this.trial ? 142 : 98) * this.z, stands === undefined ? Infinity : (4 / 3) * stands); }
   /** On trial a container or a wreck hangs from the hand that has it: how high it is there; which way the hand comes, for its fingers hide that half. Null for all else. */
   private hung(v: Fight, id: string | null): { readonly high: number; readonly way: number } | null {
     const q = this.o.her.rests !== true || this.phone ? undefined : thingOf(v, id), a = q === undefined ? undefined : handsOn(v, q.id)[0]; if (q === undefined || a === undefined || (q.kind !== "crate" && q.kind !== "wreck")) return null;
