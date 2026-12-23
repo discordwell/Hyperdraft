@@ -9,7 +9,7 @@
 // All places in shares of the picture.
 export const CRAFT = {
   picket: { picture: 'navy/melk-corvette', form: 'slab', gun: [0.02, 0.97], size: 1.25 },
-  lighter: { picture: 'navy/melk-larger', form: 'slab', gun: [0.32, 0.60], size: 1.5 },
+  lighter: { picture: 'navy/melk-larger', form: 'slab', gun: [0.05, 0.74], size: 1.5 },
   usualChannels: { picture: 'navy/melk-largest', form: 'slab', gun: [0.05, 0.93], size: 3.1, hold: [0.30, 0.66] },
   // The nine photographs stand for all the others of their people until the look of the ships is chosen: a picture is never taken out before the one that comes for it is in (asked for so, 2026-12-23).
   // The small Bitaxi has lost the two limbs it had: none of theirs has a hand.

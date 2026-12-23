@@ -266,7 +266,9 @@ export const rules: Rules = {
       if (text === undefined) texts.set(a, (text = actOf(f, foe, a, a.t === "call" && !caught).split(/(?<=[.!?])\s+/)[0] ?? ""));
       return text === "" ? [] : [text];
     });
-    return said.length === 0 ? null : said.join(" ");
+    // The same thing done twice is said once: Curfew's sign was as tall as a ship and lay on the next one (the lead, 2026-12-23).
+    const often = [...new Set(said)].map((text) => { const n = said.filter((q) => q === text).length; return n === 1 ? text : `${n === 2 ? "Twice" : `${n} times`}: ${text.charAt(0).toLowerCase()}${text.slice(1)}`; });
+    return often.length === 0 ? null : often.join(" ");
   },
   words: (_f, a) => { const { card, way } = a as unknown as Arm; return tongue.card(card, way).text; },
   // Hulls go from 13 to 265: the root keeps the small ones apart and the large ones on the page.

@@ -10,6 +10,10 @@ import type { Stage } from "./stage.ts";
 /** Milliseconds until the next thing happens. What is not here takes no time. */
 const TAKES: Readonly<Record<string, number>> = { throw: 330, strike: 200, hurt: 190, break: 260, squeeze: 90, knit: 170, bleed: 230, drink: 150, grow: 130, gun: 210, land: 150, block: 300, wound: 330, lob: 230, claw: 230, slip: 170, blank: 260, blast: 420, unknown: 240, city: 260, enter: 380, won: 1250, leave: 320, seize: 320, snatch: 260, drops: 200, stick: 300, cut: 220, mend: 200, dark: 520, act: 260, loft: 200, change: 140 };
 const MOST = 2900;
+/** After the last thing, until the page goes on. */
+const TAIL = 260;
+/** How much quicker than usual the blows of a turn may follow each other, at most. */
+const BRISK = 0.72;
 /** A scratch is short: there is one for every ship, every turn. */
 const ofItself = (e: Ev): number => (e.t === "act" && e.act === "graze" ? 80 : e.t === "bleed" && e.rib == null ? 130 : (TAKES[e.t] ?? 0));
 /** What happens where nothing has to be watched: it is there at once. */
@@ -21,10 +25,13 @@ export function beats(events: readonly Ev[]): { readonly list: readonly Beat[]; 
   const given = new Set(gifts(events).map((g) => g.grows)), takes = (e: Ev): number => (given.has(e) ? 0 : ofItself(e));
   if (events.every((e) => QUIET.has(e.t) || TAKES[e.t] === undefined || given.has(e))) return { list: [], ms: 0 };
   // What she won goes home at its own pace, however much came before it.
-  const all = events.reduce((n, e) => n + (e.t === "won" ? 0 : takes(e)), 0), k = Math.min(1, MOST / Math.max(1, all));
+  const own = (e: Ev): number => (e.t === "won" ? 0 : takes(e)), sum = (some: readonly Ev[]): number => some.reduce((n, e) => n + own(e), 0), k = Math.min(1, MOST / Math.max(1, sum(events)));
+  // The first blow needs its time to come in, and what follows makes good most of that: a turn is hardly longer for it.
+  const first = events.findIndex((e) => HITS.has(e.t) || e.t === "blast"), before = first < 0 ? 0 : sum(events.slice(0, first)) * k, after = first < 0 ? 0 : sum(events.slice(first)) * k, waits = first < 0 ? 0 : Math.max(0, COMES - before);
+  const brisk = Math.max(BRISK, Math.min(1, 1 - (waits - 0.1 * (before + after + TAIL)) / Math.max(1, after)));
   let at = 0;
-  const list = events.map((e): Beat => { const b = { at, e }; at += takes(e) * (e.t === "won" ? 1 : k); return b; });
-  return { list, ms: Math.round(at + 260) };
+  const list = events.map((e, i): Beat => { if (i === first) at += waits; const b = { at, e }; at += own(e) * k * (waits > 0 && i >= first ? brisk : 1) + (e.t === "won" ? takes(e) : 0); return b; });
+  return { list, ms: Math.round(at + TAIL) };
 }
 export const lasts = (events: readonly Ev[]): number => beats(events).ms;
 /** Milliseconds until this event of them comes; past the last one, until all have. */
@@ -32,31 +39,44 @@ export const comes = (events: readonly Ev[], i: number): number => { const { lis
 
 export type Playing = { readonly ms: number; begun: boolean; /** Whether anything happened. */ to(t: number, stage: Stage, view: Fight): boolean; /** Whatever is left, at once. */ rest(stage: Stage, view: Fight): void };
 export function play(events: readonly Ev[], _at: (id: string) => Spot): Playing {
-  const { list, ms } = beats(events);
+  const { list, ms } = beats(events), own = blows(events);
   let next = 0, sent = 0;
   return {
     ms, begun: false,
-    to(t, stage, view) { this.begun = true; const from = next; while (sent < list.length && (list[sent] as Beat).at <= t + LEAD) launch(list[sent++] as Beat, t, stage); while (next < list.length && list[next]!.at <= t) happen(list[next++]!.e, stage, view, list.slice(next)); return next > from; },
+    to(t, stage, view) { this.begun = true; const from = next; while (sent < list.length && (list[sent] as Beat).at <= t + LEAD) launch(list[sent++] as Beat, t, stage, own); while (next < list.length && list[next]!.at <= t) happen(list[next++]!.e, stage, view, list.slice(next)); return next > from; },
     rest(stage, view) { while (next < list.length) happen(list[next++]!.e, stage, view, []); },
   };
 }
 
 /** What comes slowly has to set out before the moment it arrives: so many milliseconds. */
-const LEAD = 620;
+const LEAD = 1000;
+/** The first blow of a turn has at least this long to come. */
+const COMES = 560;
 /** Seconds a ship is without its shield before it breaks. */
 const BARE = 0.2;
-/** What has been seen on its way: it needs no line. */
-const flown = new WeakSet<Ev>();
-function launch({ at, e }: Beat, t: number, s: Stage): void {
-  const lasts = Math.max(0.18, (at - t) / 1000), rib = typeof e.rib === "number" ? e.rib : null, by = e.by ?? "";
-  if ((e.t === "block" || e.t === "blank" || e.t === "wound") && rib !== null && s.pos.has(by)) {
-    // What was stopped in part is one shot: it is on its way already.
-    const key = `${by}.${rib}`, on = e.t === "wound" && under.get(s) === key; under.set(s, e.t === "wound" ? "" : key);
-    if (on || s.fires(by, e.t === "wound" ? s.rib(rib) : s.front(rib), e.n ?? 0, lasts, e.t === "blank")) flown.add(e);
-  }
-  if (e.t === "break") s.falls(e.id ?? "", Math.max(0, (at - t) / 1000 - BARE));
-  if (e.t === "gun" && e.to != null && s.fires(e.id ?? "", s.at()(e.to), e.n ?? 0, lasts)) { flown.add(e); s.enters(e.to, s.at()(e.id ?? ""), e.id ?? null, lasts * 0.8); }
+const HITS: ReadonlySet<string> = new Set(["wound", "block", "blank"]);
+/** The hits that are a ship's own blow: not those of a missile that comes down now, nor of a ship that has just gone off. */
+function blows(events: readonly Ev[]): ReadonlySet<Ev> {
+  const out = new Set<Ev>(); let own = true;
+  for (const e of events) if (e.t === "land" || e.t === "blast") own = false; else if (e.t === "aim" || e.t === "act") own = true; else if (HITS.has(e.t) && own) out.add(e);
+  return out;
 }
+/** What has been seen on its way: it needs no mark. */
+const seen = new WeakSet<Ev>();
+function launch({ at, e }: Beat, t: number, s: Stage, own: ReadonlySet<Ev>): void {
+  const now = Math.max(0, at - t), lead = Math.max(0.12, now / 1000), rib = typeof e.rib === "number" ? e.rib : null, by = e.by ?? "", place = (id: string): Spot => s.at()(id);
+  if (own.has(e) && rib !== null && s.pos.has(by)) {
+    // What was stopped in part is one blow: it is on its way already, and goes on.
+    const key = `${by}.${rib}`, on = e.t === "wound" && under.get(s) === key; under.set(s, e.t === "block" ? key : "");
+    if (on) { s.goesOn(by, s.rib(rib), lead); seen.add(e); } else { s.voice({ t: "sets", by, rib, n: e.n ?? 0, now: Math.round(now) }); if (s.blow(by, e.t === "wound" ? s.rib(rib) : s.stops(rib), lead, e.t === "blank" ? "stops" : "strikes")) seen.add(e); }
+  }
+  if (e.t === "blast" && e.id !== undefined) s.blow(e.id, rib === null ? s.middle : s.rib(rib), lead, "self");
+  if (e.t === "cut" && e.arm !== undefined && s.pos.has(by) && s.blow(by, place(e.arm), lead)) seen.add(e);
+  if (e.t === "break") s.falls(e.id ?? "", Math.max(0, now / 1000 - BARE));
+  // Whom she has in her hands strikes whom she wants.
+  if (e.t === "gun" && e.to != null && e.id !== undefined && e.id !== e.to && s.blow(e.id, place(e.to), lead)) { seen.add(e); s.enters(e.to, place(e.id), e.id, lead * 0.8); }
+}
+/** Which blow was just stopped in part: by whom, and before which rib. */
 const under = new WeakMap<Stage, string>();
 
 const setHand = (v: Fight, id: string | null | undefined, to: Partial<Hand>): void => { v.arms = v.arms.map((a) => (a.id === id ? { ...a, ...to } : a)); };
@@ -104,8 +124,8 @@ function happen(e: Ev, s: Stage, v: Fight, later: readonly Beat[]): void {
     case "bundle": if (thing !== undefined) thing.n = n; break;
     case "into": v.things = v.things.filter((q) => q.id !== id); break;
     case "knit": if (rib !== null) { open(e.left ?? 0); say(rib, `−${n}`, "#f0ddd2", 40); } break;
-    case "bleed": v.blood = Math.max(0, v.blood - n); if (rib !== null) { s.add({ k: "drops", x: rib.x, y: rib.y + 14 * z, n: Math.min(16, 3 + n), from: now, life: 1 }); say({ x: rib.x + 58 * z, y: rib.y + 60 * z }, `−${n}`, "#ff7a68", 0); } else say(s.tally, `−${n}`, "#ff7a68", 0); break;
-    case "gun": if (!flown.has(e)) beam(at(id), at(e.to ?? ""), "#ffe6a3"); break;
+    case "bleed": v.blood = Math.max(0, v.blood - n); if (rib !== null) { s.add({ k: "drops", x: rib.x, y: rib.y + 14 * z, n: Math.min(16, 3 + n), from: now, life: 1 }); say({ x: rib.x + 58 * z, y: rib.y + 60 * z }, `−${n}`, "#ff7a68", 0); } else s.loses(n); break;
+    case "gun": if (!seen.has(e)) s.marks(id, at(e.to ?? ""), "#ffe6a3"); break;
     case "act": if (e.act === "graze" && foeOf(v, e.by ?? id) !== undefined && !s.rubs(e.by ?? id)) { const a = at(e.by ?? id), b = { x: a.x + (s.rib(2).x - a.x) * 0.25, y: s.rib(2).y - 150 * z }; s.add({ k: "beam", a, b, n: 1, color: "#ffb3a5", from: now, life: 0.26 }); } break;
     case "won": s.homeward(); break;
     // A light of Viviston goes out: the row at the top shows it now, and not when the turn is over.
@@ -114,15 +134,13 @@ function happen(e: Ev, s: Stage, v: Fight, later: readonly Beat[]): void {
     case "blast": { const p = at(id); bits(p, "#ffb27a", 40); s.add({ k: "ring", x: p.x, y: p.y, r: 220 * z, color: "#ffb27a", from: now, life: 0.5 }); s.jolt(1); break; }
     case "block": case "blank": case "wound": {
       if (rib === null || ribAt === null) break;
-      const through = e.t === "wound", to = through ? rib : s.front(ribAt), key = `${e.by}.${ribAt}`, early = through && blocked.get(s) === key;
-      if (!flown.has(e)) beam(early ? s.front(ribAt) : e.by !== null && e.by !== undefined && s.pos.has(e.by) ? at(e.by) : { x: rib.x, y: rib.y - 200 * z }, to, "#ffb3a5");
-      if (through) blocked.delete(s); else blocked.set(s, key);
-      const by = s.pos.get(e.by ?? ""); if (by !== undefined) by.vy -= 260 * z;
+      const through = e.t === "wound", to = through ? rib : s.front(ribAt); if (!seen.has(e)) s.marks(e.by ?? "", { x: to.x, y: to.y - 34 * z }, "#ffb3a5");
+      if (s.bursts(e.by ?? "")) { bits(to, "#ffb27a", 26); s.add({ k: "ring", x: to.x, y: to.y, r: 64 * z, color: "rgba(255,178,122,.5)", from: now, life: 0.35 }); }
       if (through) { open(e.now ?? (wound?.n ?? 0) + n); bits(rib, "#d2374a", 16); say(rib, `+${n}`, "#ff7a68", 58); s.jolt(Math.min(1, 0.3 + n / 18)); s.her.hit(rib, Math.min(1.4, 0.3 + n / 12)); }
       else { if (thing !== undefined && e.t === "block") { thing.n = Math.max(0, thing.n - n); say(to, `−${n}`, "#ebe4d8", 44); } s.shake(id, 1); bits(to, "#e8dccb", 9); }
       break;
     }
-    case "lob": { const from = at(e.by ?? ""); s.fires(e.by ?? "", rib ?? s.middle, n, 0); if (thing === undefined) v.things.push(aThing(id, "shell", n, { land: ribAt })); else thing.land = ribAt; stands(from, id); break; }
+    case "lob": { const from = at(e.by ?? ""); if (thing === undefined) v.things.push(aThing(id, "shell", n, { land: ribAt })); else thing.land = ribAt; stands(from, id); break; }
     case "loft": if (thing !== undefined && e.on !== undefined) { thing.land = e.on; thing.left = null; } break;
     case "land": { const to = rib ?? (e.to != null ? at(e.to) : null); if (to !== null) lunge(id, to, 6); break; }
     case "enter": { const f = foeOf(next, id); if (foe === undefined && f !== undefined) { v.foes.push(structuredClone(f)); 
@@ -135,7 +153,7 @@ function happen(e: Ev, s: Stage, v: Fight, later: readonly Beat[]): void {
     case "leave": v.foes = v.foes.filter((f) => f.id !== id); break;
     case "seize": v.things = v.things.filter((q) => q.id !== id); for (const a of v.arms) if (a.on === id) setHand(v, a.id, { on: null }); lunge(e.by, at(id), 5); break;
     case "stick": setHand(v, e.arm, { stuck: e.by ?? null }); break;
-    case "cut": say(at(e.arm ?? ""), `−${n}`, "#ffb3a5"); break;
+    case "cut": if (!seen.has(e)) s.marks(e.by ?? "", at(e.arm ?? ""), "#ffb3a5"); say(at(e.arm ?? ""), `−${n}`, "#ffb3a5"); break;
     case "grip": setHand(v, e.arm, { grip: e.now ?? 0 }); break;
     case "slip": setHand(v, e.arm, { limp: true }); break;
     case "letgo": setHand(v, e.arm, { on: null, limp: true }); break;
@@ -147,7 +165,5 @@ function happen(e: Ev, s: Stage, v: Fight, later: readonly Beat[]): void {
     default: break;
   }
 }
-/** The shot that was just stopped in part: what goes on into her starts from there. */
-const blocked = new WeakMap<Stage, string>();
 /** How wide a wound stands open on her. */
 export const gape = (n: number): number => (n <= 0 ? 0 : Math.min(1, 0.4 + n / 20));
