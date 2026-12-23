@@ -108,9 +108,17 @@ export function countAt(c: Count, t: number): number {
   return t <= c.at ? c.from : Math.round(c.from + ((c.to - c.from) * (t - c.at)) / c.ms);
 }
 
-/** The numbers the bar shows now, and whether one is still on its way. */
-function shownNow(m: Model, now: BarNumbers): { readonly n: BarNumbers; readonly runs: boolean } {
+/** What a step leads to, where it plays on the chart it was taken on and gave a card there: Buck's, taken as she rolls to her first fight. */
+function rollsWith(m: Model): LtObs | null {
   const page = pageObs(m);
+  return page !== null && m.before === page && m.obs !== null && m.obs !== page && gaveBy(page.inner, m.obs.inner).cards.length > 0 ? m.obs : null;
+}
+
+/** The numbers the bar shows now, and whether one is still on its way. */
+function shownNow(m: Model, has: BarNumbers): { readonly n: BarNumbers; readonly runs: boolean } {
+  const rolls = rollsWith(m);
+  const page = rolls ?? pageObs(m);
+  const now = rolls === null ? has : { ...has, deck: deckOf(rolls.inner) };
   const step = m.before;
   if (page === null || step === undefined || step === page || step.inner.run.act !== page.inner.run.act) return { n: now, runs: false };
   if (running?.step !== step) {
@@ -379,6 +387,29 @@ function send(l: Lifted, bar: HTMLElement, m: Model, box: DesignBox, pace: numbe
     const t = from == null ? null : token(VALUE.gold, app, standsAt(from, app), GLYPH);
     if (t !== null) gone(t.box, t.box.animate([{ translate: "0 0", scale: 1, opacity: 1 }, { opacity: 1, offset: 0.8 }, { translate: `${l.from.x - t.at.x}px ${l.from.y - t.at.y}px`, scale: 1.8, opacity: 0 }], { duration: GOES.pays * pace, easing: "cubic-bezier(.4, 0, .7, .6)", fill: "both" }));
   }
+}
+
+/**
+ * A card taken from a scene that lies over the chart (gift.tsx) goes to the deck in the chart's bar as the scene gives way.
+ * `offers`: each card the scene holds out, by its action's key and what it is.
+ */
+export function useTakenOver(scene: RefObject<HTMLElement | null>, offers: readonly { readonly key: string; readonly kind: string }[]): void {
+  const store = useStore();
+  useLayoutEffect(() => {
+    const el = scene.current;
+    return () => {
+      const m = store.getSnapshot().model as unknown as Model;
+      const [app, deck, to, pace] = [appOf(), valueAt(VALUE.deck), rollsWith(m), paceOf(m.shell)];
+      if (el === null || app === null || deck === null || to === null || pace === 0) return;
+      const took = gaveBy(m.before!.inner, to.inner).cards[0]!.card;
+      const card = el.querySelector<HTMLElement>(`[data-action-key="${offers.find((o) => o.kind === took)?.key}"] [data-card]`);
+      if (card === null) return;
+      const { box, at } = held(card, app);
+      app.append(box);
+      gone(box, fly(box, at, standsAt(deck.closest("button, [role=img]") ?? deck, app), 26, GOES.flies * pace));
+      gives(deck, 160 * pace, GOES.flies * pace);
+    };
+  }, []);
 }
 
 /** Where her engine stands on the chart, in `app`'s px; the middle of the page where there is none. */

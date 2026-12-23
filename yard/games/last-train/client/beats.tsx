@@ -488,7 +488,8 @@ function eventBeats(e: LtEvent, at: At, within: readonly Block<LtEvent>[] = []):
     case "gold":
       return between(at) && g.delta !== 0 ? [g.delta > 0 ? there("scrip.in", GOES.comes, at) : heard("scrip.in", { rate: 0.82, gain: -4 })] : [];
     case "cardGained":
-      return between(at) ? [there("card.slide", GOES.flies, at)] : [];
+      // Between fights, or of Buck, whose card is taken on the chart as she rolls to her first fight.
+      return between(at) || (at.before?.inner.screen.view === "board" && at.view.inner.encounter === null) ? [there("card.slide", GOES.flies, at)] : [];
     case "relic":
       return between(at) ? [there("train.couple", GOES.flies, at, { rate: 1.25, gain: -9 })] : [];
     case "cardUpgraded":
