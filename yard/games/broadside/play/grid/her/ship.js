@@ -5,13 +5,12 @@ import { Light } from '../pieces/light.js'
 import { BOATS, body } from '../pieces/hulls.js'
 import { hullOf } from '../pieces/models.js'
 import { after, fails, FIRST, STEP } from '../pieces/hurt.js'
-import { clamp, ice, ICE, lerp, LIGHTS, SHOTS, smooth, SUN, U } from '../organ/look.js'
-import { curtains, splinters } from '../organ/stops.js'
+import { clamp, ICE, lerp, LIGHTS, SHOTS, smooth, SUN, U } from '../organ/look.js'
 import { tune, voice } from '../organ/voice.js'
-import { weather } from '../organ/weather.js'
 import { BACK, BAYS, BESIDES, DECK, FLOOR, GREAT, GUN, shapes } from './slabs.js'
 import { side, WIDE } from './line.js'
 import { steel } from './steel.js'
+import { makeField } from './field.js'
 import { lane } from './ring.js'
 import { calm, late } from './weight.js'
 export { hear } from '../organ/voice.js'
@@ -20,12 +19,12 @@ export { hear } from '../organ/voice.js'
 export const SEA = ICE + 0.5
 const V = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z), wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a)), S = 50, WARM = '#ffb45e', HOT = '#ffc98a', UP = V(0, 1, 0)
 const slowly = (q) => { q = clamp(q); return q * q * q * (q * (6 * q - 15) + 10) }, bump = (t) => (t <= 0 || t >= 1 ? 0 : Math.sin(t * Math.PI))
-let phone = false, floor, space, light, air, clock = 0, she = null
+let phone = false, field, space, light, clock = 0, she = null
 
-/** a low sun, a blue hour, and a floor of ice under the cells */
+/** one low sun, and the ring under the cells: field.js */
 export function begin(s, o = {}) {
-  phone = !!o.phone; U.uFine.value = 0; space = s; s.covered = true /* the ice lies under all of the picture */; s.dir.copy(SUN); s.sun.color.set('#ffd9b0'); s.sun.intensity = 3.6; s.scene.children.find((c) => c.isHemisphereLight).color.set('#7d8fc4')
-  s.sun.shadow.autoUpdate = false; light = new Light({ glows: 900, streaks: 600, marks: 60, bits: 1 }); air = weather({ phone, train: false, clouds: false }); s.scene.add(floor = ice(), ...[curtains(), splinters()].map((m) => Object.assign(m, { name: 'spout' })), light); if (air.steam) s.scene.add(air.steam); globalThis.setTimeout(tune, 900)
+  phone = !!o.phone; U.uFine.value = 0; space = s; s.covered = true /* field.js brings the stars */; s.dir.copy(SUN); s.sun.color.set('#ffd9b0'); s.sun.intensity = 3.6; s.scene.children.find((c) => c.isHemisphereLight).color.set('#7d8fc4')
+  s.sun.shadow.autoUpdate = false; light = new Light({ glows: 900, streaks: 600, marks: 60, bits: 1 }); field = makeField(); s.scene.add(field.all, light); globalThis.setTimeout(tune, 900)
 }
 /** The seconds of a side of n guns. A few guns are a short breath; all of them are the hush, the roll and the quiet after it. */
 export const pace = (n, some) => ({ first: some ? lerp(0.4, 0.8, clamp((n - 1) / 4)) : 0.8, span: Math.min(2.6, some ? 0.12 + 0.22 * n : 0.4 + 0.22 * n), rest: 0.5 + 0.16 * Math.min(n, 5), len: -1 })
@@ -114,18 +113,15 @@ export function cast(on) { U.uCast.value = on ? 1 : 0 }
 /** A ship was there and what stands in its place is to be seen: the curtains round it give way, x and z in the world */
 let roomy = 0
 export function room(x, z) { U.uRoom.value[roomy = 1 - roomy].set(x, z, clock) }
-/** what else of hers stays in the picture when the rest is taken out of it, and the ice of the fights */
-export const stays = () => [light], ground = () => floor
 
 // ---------------------------------------------------------------- one picture
 export function frame(camera, seconds) {
   const dt = clamp(seconds - clock, 0, 0.1), m = camera.matrixWorld.elements, { sun, scene } = space; clock = seconds; U.uT.value = seconds; U.uOn.value = she ? 1 : 0
   U.uSun.value.copy(sun.position).sub(sun.target.position).normalize(); U.uEye.value.set(sun.target.position.x, sun.target.position.z, Math.atan2(m[2], m[0]), sun.shadow.camera.right); [[0.42, 0.45, 0.79], [0.42, 0.50, 0.76]].forEach((v, i) => U.uRim.value[i].set(...v).applyAxisAngle(UP, -U.uEye.value.z).normalize()); light.begin()
   for (const q of scene.children) {
-    if (q.isMesh && q.receiveShadow && q.position.y < -10) q.position.set(U.uEye.value.x, q.position.y, U.uEye.value.y) // the ice is there wherever she goes
     if (!q.kind || q === she || !q.at0) continue; if (!q.bare) { q.bare = true; q.traverse((c) => { c.castShadow = false }) } if (q.visible && !q.boat && !q.rides?.turn) light.disc(V(q.position.x + 5, 0, q.position.z + 7), S * 0.30, '#000008', 0.8)
   }
-  if (she) { live(she, dt); shadows(she) } light.end(seconds)
+  if (she) { live(she, dt); shadows(she) } field.frame(camera); light.end(seconds)
 }
 /** her shadows are painted again when she, the light, a lid or a gun has moved */
 function shadows(p) { const { sun } = space, q = sun.position, t = sun.target.position; space.shades([q.x, q.y, q.z, t.x, t.z, p.position.x * 4, p.position.z * 4, p.rotation.y * 400, p.sway.rotation.x * 140, p.sway.position.z * 4, p.sway.children.length, p.sway.children.some((c) => c.act) ? clock * 1e3 : 0, ...p.bays.flatMap((b) => [b.lid * 40, (b.out - b.back) * 40])], clock, 5) }
@@ -135,17 +131,17 @@ function live(p, dt) {
   p.blows = p.blows.filter((b) => { const t = clock - b.t0; if (!calm) { p.sway.rotation.x -= Math.sign(b.z) * 0.009 * b.k * Math.exp(-t * 3) * Math.sin(t * 13); p.sway.position.z -= Math.sign(b.z) * 1.5 * b.k * b.k * smooth(0, 0.25, t) * (1 - smooth(0.4, 3, t)) } return t <= 3 }); p.updateMatrixWorld(true); U.uShip.value.copy(p.matrixWorld); U.uInv.value.copy(p.matrixWorld).invert()
   U.uHouse.value.set(0, 0); U.uHush.value += (p.hush - U.uHush.value) * (1 - Math.exp(-dt * (p.hush ? 5 : 1.4)))
   for (let i = 0; i < LIGHTS; i++) { const off = p.dark.includes(i), blow = off && p.blows.find((q) => q.gone.includes(i)); p.lit[i] = blow ? fails(clock - blow.t0 - after(blow.gone.indexOf(i)), i) : off ? Math.max(0, p.lit[i] - dt * 2) : Math.min(1, p.lit[i] + dt * 1.5) } U.uLit.value.set(p.lit); U.uLives.value.set(p.lit)
-  doors(p, dt); U.uRun.value += (p.run - U.uRun.value) * (1 - Math.exp(-dt * 3)); shine(p); air.tick(p, dt, light, U.uHush.value)
+  doors(p, dt); U.uRun.value += (p.run - U.uRun.value) * (1 - Math.exp(-dt * 3)); shine(p)
 }
-const M = new T.Matrix4(), Q = new T.Quaternion(), ONE = V(1, 1, 1), AT = V(), PORT = new T.Quaternion().setFromAxisAngle(UP, Math.PI), AHEAD = new T.Quaternion()
+const M = new T.Matrix4(), ONE = V(1, 1, 1), AT = V(), PORT = new T.Quaternion().setFromAxisAngle(UP, Math.PI), AHEAD = new T.Quaternion()
 /** The lids, the gates and the guns. A gun comes when the way is open, and a lid closes when the gun is in. What has fired is thrown back and stays in: it is loaded again another day */
 function doors(p, dt) {
   const { lid, gate, besides, great } = p.moves, go = (a, to, by) => (Math.abs(to - a) <= by * dt ? to : a + Math.sign(to - a) * by * dt)
   for (const b of p.bays) {
-    b.lid = go(b.lid, b.out > 0.3 ? 0 : b.shut, 0.75); b.out = go(b.out, b.lid < 0.3 ? b.gun : 0, 0.8); b.back = go(b.back, 0, 0.5); const e = slowly(b.lid), out = slowly(b.out), kick = b.back * b.back * 0.45, z = (d) => b.s * d, turn = b.s > 0 ? AHEAD : PORT, near = side(b.x + 22) - WIDE
-    const set = (m, x, y, d) => { m.setMatrixAt(b.i, M.compose(AT.set(b.x + x, y, z(d)), Q.copy(turn), ONE)); m.now.setXYZW(b.i, 0, clock - b.shot < 8 ? clock - b.shot : -1, b.i, 0) }
-    set(lid, 0, DECK - 0.7, lerp(-14, BACK - 0.5, e)); set(gate, 0, lerp(-4, DECK - 1.2, e), WIDE - 2.4); set(besides, 0, GUN.y, GUN.in + (out - kick) * GUN.out); set(great, 0, b.out <= 0.001 ? -90 : GREAT.y, GREAT.in + (out - kick) * GREAT.out)
-    if (b.what) { b.what.visible = b.lid < 0.98; b.what.scale.setScalar(Math.max(0.001, smooth(0, 0.35, clock - b.came))) } void near
+    b.lid = go(b.lid, b.out > 0.3 ? 0 : b.shut, 0.75); b.out = go(b.out, b.lid < 0.3 ? b.gun : 0, 0.8); b.back = go(b.back, 0, 0.5); const e = slowly(b.lid), out = slowly(b.out), kick = b.back * b.back * 0.45, z = (d) => b.s * d, turn = b.s > 0 ? AHEAD : PORT
+    const set = (m, x, y, d, size = 1) => { m.setMatrixAt(b.i, M.compose(AT.set(b.x + x, y, z(d)), turn, ONE.setScalar(size))); m.now.setXYZW(b.i, 0, clock - b.shot < 8 ? clock - b.shot : -1, b.i, 0) }
+    set(lid, 0, DECK - 0.7, lerp(-14, BACK - 0.5, e)); set(gate, 0, lerp(-4, DECK - 1.2, e), WIDE - 2.4); set(besides, 0, GUN.y, GUN.in + (out - kick) * GUN.out); set(great, 0, GREAT.y, GREAT.in + (out - kick) * GREAT.out, b.out <= 0.001 ? 0 : 1)
+    if (b.what) { b.what.visible = b.lid < 0.98; b.what.scale.setScalar(Math.max(0.001, smooth(0, 0.35, clock - b.came))) }
   }
   for (const m of Object.values(p.moves)) { m.instanceMatrix.needsUpdate = true; m.now.needsUpdate = true }
 }
