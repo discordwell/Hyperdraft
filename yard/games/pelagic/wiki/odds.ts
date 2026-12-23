@@ -3,10 +3,11 @@
 // content's, the map's or the fall's tuning; test/wiki-odds.test.ts rolls the engine against it.
 
 import type { CardId, Game, RelicRarity } from "../../../packages/core/src/index.ts";
-import { nearestRarity, rewardCards } from "../../../packages/core/src/index.ts";
+import { andList, nearestRarity, rewardCards } from "../../../packages/core/src/index.ts";
 import { choices, story } from "../bible/story.ts";
 import { UNKNOWNS_A_PAGE } from "../content/map.ts";
-import { STOP } from "../content/keys.ts";
+import { fightId } from "../content/fights.ts";
+import { FIGHTS, STOP } from "../content/keys.ts";
 import { cardOf, idOf } from "../mechanics/fall/data.ts";
 import { UNKNOWN_WAYS, built, gainWords, priceWords, unknownPool } from "../mechanics/fall/gang.ts";
 import { LEAN } from "../mechanics/fall/lean.ts";
@@ -73,7 +74,10 @@ function keepsakes(game: Game): OddsPart {
   const shown = treasure?.does === "prize" ? (treasure.relics ?? 0) : 0;
   const all = Object.values(game.content.relics);
   const pool = all.filter((r) => (RARITIES as readonly RelicRarity[]).includes(r.rarity));
-  const ofBoss = Math.min(offerSize, ...([1, 2] as const).map((act) => all.filter((r) => r.rarity === "boss" && (r.acts === undefined || r.acts.includes(act))).length));
+  const first = pool.filter((r) => r.acts === undefined || r.acts.includes(1));
+  const later = pool.filter((r) => !first.includes(r)).map((r) => r.name).sort();
+  const share = (of: string, from: typeof pool): Shares => ({ of, rows: RARITIES.map((r) => ({ what: RARITY_NAME[r], bps: Math.round((WHOLE * from.filter((x) => x.rarity === r).length) / from.length) })) });
+  const ofBoss = Math.min(offerSize, ...FIGHTS.filter((f) => f.tier === "boss" && f.act < 3).map((f) => all.filter((r) => r.place?.at === "case" && r.place.cases.includes(fightId(f.key))).length));
   return {
     id: "keepsakes",
     title: "Keepsakes",
@@ -83,8 +87,9 @@ function keepsakes(game: Game): OddsPart {
       `The boss of Act 1 and the boss of Act 2 each show ${numberWord(ofBoss)} that nothing else gives, and you take one.`,
       `A Shop has ${numberWord(fence.relics)} for sale.`,
       "Every keepsake you do not own yet is as likely as any other, so a rare one comes less often only because there are fewer of them.",
+      ...(later.length === 0 ? [] : [`${andList(later)} ${later.length === 1 ? "is" : "are"} not offered before Act 2.`]),
     ],
-    shares: [{ of: "A keepsake from a Treasure, a Hard fight or a Shop, while you own none", rows: RARITIES.map((r) => ({ what: RARITY_NAME[r], bps: Math.round((WHOLE * pool.filter((x) => x.rarity === r).length) / pool.length) })) }],
+    shares: [share("A keepsake from a Treasure, a Hard fight or a Shop in Act 1, while you own none", first), share("The same from Act 2 on", pool)],
     holds: [],
   };
 }

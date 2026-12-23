@@ -40,6 +40,7 @@ const WHO: Readonly<Record<FightKey, string>> = {
   "a1-shark": "It comes down out of the light above, long and blue, and goes back up there when it has had enough.",
   "a1-biggest": "The biggest squid of Carmine's pack.",
   "boss-1": "A swordfish who hunts squid at the edge of the light every night. Carmine told him that Maren's friends are slower, and softer. A swordfish that hits something hard enough can leave its sword in it.",
+  "boss-1b": "A whitetip shark with long pale fins, slow and polite, who lets his pack do the biting. Carmine told him that Maren's friends are slower than squid, and softer.",
   "a2-first-lamp": "A small light bobbing in the dark, and a fish's open jaws under it.",
   "a2-first-teeth": "A thin fish whose teeth do not fit in its mouth.",
   "a2-first-cold": "Squid of Carmine's pack, cold and tired, who were told to keep going. They are hungry, and quicker than you.",
@@ -53,6 +54,7 @@ const WHO: Readonly<Record<FightKey, string>> = {
   "a2-swallower": "A thin black fish with a stomach that hangs under it like a sack. It can hold a fish ten times its own weight.",
   "a2-phronima": "A small clear shrimp with claws and enormous eyes. It hollows out other animals and sails about in what is left.",
   "boss-2": "An anglerfish as big as the mouth of the canyon she sits in. Carmine promised her every fish that follows Maren.",
+  "boss-2b": "An octopus longer than a boat, with a yellow jelly in her arms, right at the bottom of the canyon. Carmine promised her somebody for every arm.",
   "a3-first-slime": "Hagfish tied in a knot, in a cloud of their own slime.",
   "a3-first-shells": "A woodlouse of the sea bed, as long as a cat. It can live for years on one meal.",
   "a3-first-frozen": "Squid of Carmine's pack, pale with cold, who do not leave until he says.",
@@ -79,6 +81,7 @@ const KIN_WHO: Readonly<Record<Kin, string>> = {
   "kin-barrel": "An empty body as clear as glass, with a Pram Bug's young inside. She pushes it about like a pram.",
   "kin-waver": "A small crab that waves its arms to feed what grows on them. With every wave they are bigger.",
   "kin-sponge": "A live sponge. The crab holds it in front of whatever comes.",
+  "kin-silky": "One of the smooth grey sharks that go where he goes.",
   "kin-gannet": "One bird of the flock. It drops in beak first, and is up and gone again in one breath.",
 };
 
@@ -107,14 +110,14 @@ function turnSaid(turn: Turn, grown: number, o: { readonly each: number | null; 
     if (m.does !== "strike") return [];
     const heavy = m.flags.includes("heavy");
     const more = [...(heavy && !allThrough && m.flags.includes("through") ? ["with Through"] : []), ...(m.flags.includes("beckon") ? ["with Beckon"] : []), ...(m.flags.includes("gape") ? ["with Gape"] : []), ...(m.flags.includes("sword") ? ["with his sword"] : []), ...(m.flags.includes("sting") ? [`that leaves its guard Stung ${FALL_TUNING.threads}`] : [])];
-    return [{ kind: heavy ? "heavy" : "light", n: onRegular(m.n) + grown, more: more.join(" and ") }];
+    return [{ kind: m.flags.includes("squeeze") ? "squeeze" : heavy ? "heavy strike" : "light strike", n: onRegular(m.n) + grown, more: more.join(" and ") }];
   });
   const [first, ...rest] = strikes;
   const alike = first !== undefined && rest.length > 0 && rest.every((x) => x.kind === first.kind && x.n === first.n && x.more === first.more);
-  const one = (x: (typeof strikes)[number]): string => `a ${x.kind} strike for ${x.n}${x.more === "" ? "" : ` ${x.more}`}`;
+  const one = (x: (typeof strikes)[number]): string => `a ${x.kind} for ${x.n}${x.more === "" ? "" : ` ${x.more}`}`;
   const others = turn.flatMap((m) => (m.does === "rake" ? [`a Rake of ${m.n}`] : m.does === "tail" ? ["a blow of its tail that stuns each follower that struck"] : []));
   if (o.each !== null) return `${strikes.map(one).join(" and ")} for every ${o.each} health it has left`;
-  return and([...others, ...(alike ? [`${numberWord(strikes.length)} ${first.kind} strikes for ${first.n} each`] : strikes.map(one))]);
+  return and([...others, ...(alike ? [`${numberWord(strikes.length)} ${first.kind}s for ${first.n} each`] : strikes.map(one))]);
 }
 const swallows = (turn: Turn): boolean => turn.some((m) => m.does === "swallow");
 const stirred = (turn: Turn): number => turn.reduce((n, m) => n + (m.does === "stir" ? m.n : 0), 0);
@@ -157,6 +160,8 @@ function turnLines(key: FightKey): string[] {
 const TURNS: Readonly<Partial<Record<OwnWord, string>>> = {
   sword: "From the turn after his sword breaks he frenzies, whatever turn it is",
   mouth: "From the turn after her light goes out she frenzies, whatever turn it is, and no more kin come",
+  blood: "On the turn after he is down to that, two more Silkies come and he frenzies, whatever turn it is",
+  clasp: "From the turn after her fifth arm takes hold she lets go of Whisk and squeezes, whatever turn it is. No guard stops a squeeze",
   smallest: "From the turn after he falls and rises he has no frenzy, and no more kin come",
 };
 /** The turns that come once a boss's own rule has turned its hunt, from the first of them on, with what its strikes have grown by then. */
@@ -167,7 +172,7 @@ function turnedLines(key: FightKey): string[] {
   const said = turns.map((t, i) => turnSaid(t, start + i * (h.grows ?? 1), { each: null, allThrough: frenzy }));
   const more = `${h.grows ?? 1} stronger with each turn that passes`;
   const through = frenzy ? " All its strikes have Through." : "";
-  return [`${given(TURNS, h.own!.word)}. ${said.length === 1 ? `Every turn is ${said[0]}, ${more}.` : `The first of those turns is ${said[0]}, ${said.slice(1).map((x, i) => `the ${["second", "third", "fourth"][i]} ${x}`).join(", and ")}, and it goes on so, ${more}.`}${through}`];
+  return [`${given(TURNS, h.own!.word)}. ${said.length === 1 ? `Every turn is ${said[0]}, ${more}.` : `The first of those turns is ${said[0]}, ${and(said.slice(1).map((x, i) => `the ${["second", "third", "fourth", "fifth"][i]} ${x}`))}, and it goes on so, ${more}.`}${through}`];
 }
 
 /** Who comes to a hunt, and when. */
@@ -234,7 +239,10 @@ function ownMore(own: OwnRule, first: Turn, tails: boolean): string[] {
   if (own.word === "bites") return ["A guard stops one as it stops any strike, and hits it back: only the bite in it stays. With nobody on your floor they bite you.", "What is bitten out of a follower is power and toughness that it does not have again in this fight, and one with no toughness left sinks."];
   if (own.word === "cuts") return ["All of them strike with all they have, and are cut as each is done. One that a kin blocks, or whose strike takes nothing off it, is not cut but is counted. It is a hit and no strike: no guard stops it, and Shell makes it smaller."];
   if (own.word === "jets") return ["Tricks, Vents and Sting count as strikes do. What is more than it takes is lost, and a strike that comes after finds nothing."];
-  if (own.word === "races") return ["They go for the food as you end your turn, before any of yours eats or strikes. What sinks after that lies there for your next turn, and theirs."];
+  if (own.word === "races") return ["They go for the food as you end your turn, before any of yours eats or strikes. What sinks after that lies there for your next turn, and theirs. A meal does not tap them, so they may block that same turn, as big as it made them."];
+  if (own.word === "crowds") return ["They are counted once, as its turn begins: one that sank on a strike or left is not there, and one that sinks on guard was. A strike is that much stronger on a guard too."];
+  if (own.word === "lights") return ["A Lightfish strikes every turn, so your guards can bite it, and it blocks only on the turn it comes. One that is Dazzled does not shine. Tricks, Vents and Sting find the hunter as ever, and a kin that blocks is struck as ever."];
+  if (own.word === "barrels") return ["Its first strike each turn that takes health off you does it, at once: if your smallest was to guard a later strike, nobody guards that. The Pram is a 3/3 whatever it was, and leaves its food. While two of them stand it takes nobody. What reaches you of a kin's strike makes no Pram."];
   if (own.word === "buried") return ["Tricks, Vents and Sting find it as ever."];
   return [];
 }
@@ -294,6 +302,8 @@ function kinParts(kin: Kin, act: 1 | 2 | 3): OwnPart[] {
   const hunts = huntsWith(kin, act);
   const does = [
     ...(k.threads === undefined ? [] : [`What it hits, or what hits it, is Stung ${k.threads}.`]),
+    // One of a pack that goes by blood.
+    ...(FIGHTS.some((f) => kinOf(f.key).some((x) => x.kin === kin) && huntOf(f.key).own?.word === "blood") ? ["It strikes whoever has bled this turn, you or the hunter or both, and circles while neither has."] : []),
     ...(k.shell === undefined ? [] : [`It has a shell, so each hit on it is ${k.shell} smaller.`]),
     ...(k.blind === true ? ["It has no eyes, so it cannot be Dazzled."] : []),
   ];

@@ -21,6 +21,7 @@
 
 import type { Action, CardFaceView, GameEvent, GameState, Observation, Profile, SettingView, View } from "../../../packages/core/src/index.ts";
 import type { ActionKey, CardFace, DesignBox, FigureId, Legal, Rect, ShellState } from "../../../packages/shell/src/game.ts";
+import { SECOND_BOSSES } from "../bible/story.ts";
 import type { Body, EatView, FallView, FollowerView, HunterView, KinView, MealView, PlateNumbers } from "../mechanics/fall/observe.ts";
 import type { StrikePart, StrikerAhead } from "../mechanics/fall/block.ts";
 import type { DeckView } from "../mechanics/fall/home.ts";
@@ -142,8 +143,8 @@ export type Outcome = {
 
 /**
  * A strike the hunt shows this turn and what becomes of it; a hunter that strikes twice shows two (`h`, `h2`). `amount`:
- * as it shows now. `comes`: false where its foe is dead or held by then, or it misses. `lands`: as it comes, before any
- * guard.
+ * as it shows now. `comes`: false where its foe is dead or held by then, or it misses; one behind the strike that kills
+ * Maren comes. `lands`: as it comes, before any guard.
  */
 export type StrikeAhead = {
   readonly ref: StrikeRef;
@@ -311,6 +312,8 @@ export type PgObs = Observation & {
   readonly deck: DeckView | null;
   /** The hunt the run last won, by its key (content/keys.ts `FIGHTS`), or null: the map names no act's last fight. */
   readonly won: string | null;
+  /** The boss at the foot of this act's slope, by its fight's key: which of the act's two the run was dealt, known from the act's first day. */
+  readonly foot: string;
 };
 
 /** The presented view: the pack's own (core `View`), folded by core's `foldPlayerEvents` as the template does. */
@@ -478,8 +481,8 @@ export const ART = {
   relic: (relic: string) => `relic/${relic}`,
   /** An intro screen's picture, as the pack names it: `panel/intro_<n>`, from 1. */
   intro: (n: number) => `panel/intro_${n}`,
-  /** The picture an act begins on: `panel/act_2`, `panel/act_3`. */
-  act: (n: ActBegun) => `panel/act_${n}`,
+  /** The picture an act begins on: `panel/act_2`, `panel/act_3`, and by the boss just won where it was the act's other one: `panel/act_2_boss-1b`. */
+  act: (n: ActBegun, won: string | null) => `panel/act_${n}${won !== null && SECOND_BOSSES.includes(won) ? `_${won}` : ""}`,
   /** The picture a run ends on: `panel/won`, `panel/lost`. */
   ending: (result: "won" | "lost") => `panel/${result}`,
   /** The picture an Unknown opens on, by its piece in the story: `met/a1-net`. */

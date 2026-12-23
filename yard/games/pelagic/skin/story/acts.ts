@@ -37,11 +37,11 @@ const swordless = () => actor('broadbill','sparks',1352,176,300,{ angle: -10, n:
   path('M1990 -20H1690C1704 20 1676 56 1694 92C1712 128 1700 160 1744 196C1800 240 1860 330 1990 350Z','url(#crag)',edge,6) + stroke('M1696 98l34 -20 26 14M1698 104l40 16 14 30M1700 100l52 6',edge,5,.8)
 
 /**
- * Act 2 begins: behind them Broadbill has lost his sword to the rock; below, the dark they took for empty is full of little
+ * Act 2 begins: behind them is what they left of Act 1's boss (Broadbill has lost his sword to the rock); below, the dark they took for empty is full of little
  * lights, the pack's red and white going down through it, the whale ahead of them all, and at the very bottom one big
  * yellow light that keeps still. Whose it is, nobody knows yet, and nothing here may show.
  */
-export const act_2: Picture = () => {
+const opens2 = (behind: () => string): Picture => () => {
   const r = sequence(214), X = 1176
   let many = '', pack = ''
   for (let i=0; i<230; i++) {
@@ -55,9 +55,12 @@ export const act_2: Picture = () => {
   }
   return lit(water('sparks',{ pool: [900,0,900,300], foot: 1, top: .35, shine: .5 }) + glow(1400,330,420,260,'#a99be0',.5) + canyon() +
     glow(X,716,300,190,'#ffb52e',.5) + glow(X,716,96,90,'#ffd75a',.95) + oval(X,716,13,13,'#fff3bd') + lit3 + many + dart + pack + whale(1420,356,.3,-24) +
-    swordless() +
+    behind() +
     last() + actor('bosun','sparks',196,300,280) + octopus('sparks',456,268,350,{ arms: { 4: { to: [[552,280],[650,300],[740,350],[800,430]] } } }) + actor('whisk','sparks',800,206,190,{ angle: 30 }))
 }
+export const act_2 = opens2(swordless)
+/** After Gloves, who is not drawn yet: he belongs where Broadbill is, in the red water above them, his own pack round him. */
+export const act_2_gloves = opens2(() => '')
 
 /**
  * Act 3 begins: the pale plain and the whale come to rest on it, and Carmine there first, his pack going round her in a

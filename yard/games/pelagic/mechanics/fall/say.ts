@@ -419,7 +419,7 @@ function sentenceOf(es: EncSim, s: FallState, t: Told): string {
     case FALL_EV.stays:
       return `${foeOfTold(es, t, who)} waits, and can block`;
     case FALL_EV.fed:
-      return `${foeOfTold(es, t, who)} has eaten, and cannot block`;
+      return `${foeOfTold(es, t, who)} has eaten, and can still block`;
     case FALL_EV.rests:
       return `${foeOfTold(es, t, who)} strikes nothing this turn`;
     case FALL_EV.fewer:
@@ -430,6 +430,8 @@ function sentenceOf(es: EncSim, s: FallState, t: Told): string {
       return `${foeOfTold(es, t, "")} swallows ${who}`;
     case FALL_EV.frees:
       return `${foeOfTold(es, t, "")} lets ${who} go${n === 0 ? "" : `, and still holds ${numberWord(n)}`}`;
+    case FALL_EV.crowds:
+      return `the hunter sees ${n} of yours, and strikes ${n} harder this turn`;
     case FALL_EV.smells:
       return `the hunter smells ${n} food, and strikes ${n} harder this turn`;
     case FALL_EV.arms:
@@ -448,6 +450,16 @@ function sentenceOf(es: EncSim, s: FallState, t: Told): string {
       return "the hunter curls up, and nothing hurts it in your next turn";
     case FALL_EV.wakes:
       return n > es.enc.turn ? `the hunter wakes, and strikes from turn ${n}` : "the hunter wakes";
+    case FALL_EV.blood:
+      return `${foeOfTold(es, t, "")} bites ${hunterName(es)} for ${n}`;
+    case FALL_EV.mad:
+      return "his own blood is too much for them: the pack goes mad";
+    case FALL_EV.circles:
+      return `${foeOfTold(es, t, "")} circles: neither of you bled`;
+    case FALL_EV.clasp:
+      return `one of her arms has hold of you: from the next turn all strikes are ${n} stronger`;
+    case FALL_EV.letsGo:
+      return "she lets go of Whisk: she wants that arm for you";
     case FALL_EV.sword:
       return `his sword breaks off in ${who}, who keeps it: +${n} power${now === null ? "" : `, ${now}`}`;
     case FALL_EV.mouth:
@@ -474,10 +486,10 @@ function sentenceOf(es: EncSim, s: FallState, t: Told): string {
   }
 }
 
-/** The hunter by its own name, for a boss's own rule. */
+/** The hunter by its own name, for a boss's own rule: also as it falls, for what felled it may be the rule itself. */
 function hunterName(es: EncSim): string {
-  const e = hunterOf(es);
-  return e === null ? "The hunter" : enemyDef(es.game.content, e.enemy).name;
+  const e = es.enc.enemies.find((x) => !isKin(es, x));
+  return e === undefined ? "The hunter" : enemyDef(es.game.content, e.enemy).name;
 }
 
 /** What a card has grown for the rest of the run, and the body it joins with from now on. */
@@ -498,6 +510,8 @@ function givenSaid(es: EncSim, s: FallState, gives: Exclude<Gives, "run">, who: 
       return `${who === "" ? "your followers" : who} can strike and still guard this turn`;
     case "allrise":
       return `${andList(s.followers.filter((f) => has(es, s, f, "rise")).map((f) => followerSaid(es, s, f.id)))} can rise now`;
+    case "toughness":
+      return `${who} has +${n} toughness this turn`;
     case "next":
       return `${who} keeps ${n} of what it has grown for the next fight it joins`;
     case "costs":
@@ -512,6 +526,8 @@ function givenSaid(es: EncSim, s: FallState, gives: Exclude<Gives, "run">, who: 
       return `your next trick this turn happens ${n === 1 ? "once" : `${n} times`} more`;
     case "saves":
       return "the next of your followers to sink joins again";
+    case "coils":
+      return `${who} waited, and strikes twice next turn`;
     case "weaker":
       return `${who}'s strikes are weaker by its Sting`;
   }

@@ -83,6 +83,7 @@ const MS = {
   into: { on: 0, off: 0 },
   wakes: { on: 620, off: 200 },
   swallow: { on: 1150, off: 260 },
+  crowds: { on: 420, off: 120 },
   smells: { on: 420, off: 120 },
   arms: { on: 420, off: 140 },
   unfound: { on: 760, off: 160 },
@@ -490,6 +491,9 @@ function planned(b: Block<GameEvent>, within: readonly Block<GameEvent>[], at: A
       case FALL_EV.smells:
         return foe === undefined ? [] : [own(lv, "smells", FIG.foe(foe), { n: e.n })];
       case FALL_EV.arms:
+        return foe === undefined ? [] : [own(lv, "arms", FIG.foe(foe), { n: e.n })];
+      // It gathers itself to strike as hard as there are many of them.
+      case FALL_EV.crowds:
         return foe === undefined ? [] : [own(lv, "arms", FIG.foe(foe), { n: e.n })];
       case FALL_EV.unfound:
         return fish === null || foe === undefined ? [] : [own(lv, "unfound", fish, { to: FIG.foe(foe) })];

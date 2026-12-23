@@ -11,7 +11,7 @@ import { fallRunOf } from "../../state.ts";
 import type { Colour, FallState, Follower, Gives } from "../../types.ts";
 import { FALL_EV } from "../../types.ts";
 import { cardByUid, foeOf, wholeCost, wordsOf } from "../data.ts";
-import { STING_STAYS, allMine, biggest, foeRead, growthOf, hostOf, hunterOf, isFoe, isFollower, isKin, keptWords, kinBySize, kinOf, kinPower, lastOf, leftOf, powerOf, smallest, sourcesOf, stands, topOf, toughnessOf, wordsNow } from "../floor.ts";
+import { STING_STAYS, allMine, biggest, foeRead, growthOf, hostOf, hunterOf, isFoe, isFollower, isKin, keptWords, kinBySize, kinOf, kinPower, lastOf, leftOf, powerOf, sizeOf, smallest, sourcesOf, stands, topOf, toughnessOf, wordsNow } from "../floor.ts";
 import { foeGrows } from "../foes.ts";
 import { setsForth } from "../block.ts";
 import { costNow } from "../mana.ts";
@@ -78,7 +78,8 @@ const word = (w: string): Name => now(() => w);
 export const NAMES: Readonly<Record<string, Name>> = {
   // Of this turn.
   joined: turn("joined"), sunk: turn("sunk"), sunkany: turn("sunkany"), lifted: turn("lifted"), tricks: turn("tricks"), cards: turn("cards"), drawn: turn("drawn"), laid: turn("laid"),
-  vented: turn("vented"), burned: turn("burned"), eaten: turn("eaten"), dropcount: turn("dropcount"), mydropped: turn("mydropped"), struckcount: turn("struckcount"), inkedturn: turn("inked"),
+  vented: turn("vented"), burned: turn("burned"), eaten: turn("eaten"), dropcount: turn("dropcount"), mydropped: turn("mydropped"), struckcount: turn("struckcount"), inkedturn: turn("inked"), hunterbled: turn("hunterbled"),
+  inkedsources: count((c) => Object.keys(c.s.flags).filter((k) => k.startsWith(INKED) && kindOf(c.es, Number(k.slice(INKED.length))) === "source").length),
   // Of the last turn, and of the fight.
   lastjoined: count((c) => c.s.ledger.last.joined),
   inks: fight("inks"), inkcards: fight("inkcards"), mysunk: fight("mysunk"), allsunk: fight("allsunk"), burnedfight: count((c) => c.s.flags[BURNED] ?? 0),
@@ -563,6 +564,14 @@ export const VERBS: Readonly<Record<string, Verb>> = {
     cheaper(c.es, c.s, uid, { n: whole(n), until: null });
     if (lies(c.es, uid, c.s) === "hand") tell(c.es, c.s, FALL_EV.given, wholeCost(costNow(c.es, c.s, uid)), { who: { c: uid }, cause: c.cause, gives: "costs" });
   }),
+  coil: v("", 0, (c) => {
+    const waits = c.s.followers.filter((f) => leftOf(c.es, c.s, f) > 0 && !c.s.orders.some((o) => o.follower === f.id));
+    const f = waits.reduce<Follower | null>((a, b) => (a === null || sizeOf(c.es, c.s, b) > sizeOf(c.es, c.s, a) ? b : a), null);
+    if (f === null) return;
+    f.coiled = true;
+    given(c, "coils", 1, f);
+  }),
+  rejoins: v("b", 1, (c, b) => void (isFollower(b) && doOwn(c.es, c.s, b, "joins"))),
   sail: v("x", 1, (c, x) => {
     const uid = cardIn(x);
     if (uid !== null && !Object.keys(c.s.flags).some((k) => k.startsWith(SAILS))) c.s.flags[`${SAILS}${uid}`] = 1;
@@ -594,7 +603,6 @@ export const VERBS: Readonly<Record<string, Verb>> = {
     for (const uid of cards(c)) if (k < whole(n) && unlay(c.es, c.s, uid, "hand", c.cause)) k += 1;
     return k;
   }),
-  sourceback: v("", 0, (c) => takeBack(c, cardIn(c.it as Any))),
   stone: v("n", 1, (c, n) => {
     c.s.flags[MORE_MANA] = (c.s.flags[MORE_MANA] ?? 0) + whole(n);
     gain(c.es, c.s, whole(n), c.cause);
@@ -609,13 +617,14 @@ export const VERBS: Readonly<Record<string, Verb>> = {
     c.es.log.emit({ e: "hp", unit: { unit: "player" }, delta: healed, after: c.es.run.hp, cause: "heal" });
     tell(c.es, c.s, FALL_EV.heals, healed, { cause: c.cause });
   }),
-  homebones: v("n", 1, (c, n) => {
+  // The dearest followers left at home come to the fight: so many to her hand, and the next to her spent pile.
+  fromhome: v("hand spent", 2, (c, hand, spent) => {
     const home = fallRunOf(c.es.run).home.filter((u) => kindOf(c.es, u) === "follower");
-    for (let i = 0; i < whole(n); i++) {
+    for (let i = 0; i < whole(hand) + whole(spent); i++) {
       const uid = dearest(c.es, home);
       if (uid === null) return;
       home.splice(home.indexOf(uid), 1);
-      moveCard(c.es, c.s, uid, "spent", c.cause);
+      moveCard(c.es, c.s, uid, i < whole(hand) ? "hand" : "spent", c.cause);
     }
   }),
   growguards: v("n", 1, (c, n) => {

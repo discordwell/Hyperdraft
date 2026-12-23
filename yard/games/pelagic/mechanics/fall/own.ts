@@ -11,17 +11,17 @@ import type { FallState, Follower, OwnRule, OwnWord } from "../types.ts";
 import { FALL_EV } from "../types.ts";
 import { foeOf, idOf } from "./data.ts";
 import { strikePower, struck } from "./block.ts";
-import { foeMark, foeRead, isKin, lastOf, leftOf, powerOf, stands, theHunter, topOf } from "./floor.ts";
-import { HUNTS, TURNED, blotted, foeGrows, growsNow, huntLeaves, joinsHunt, keptAway, kinFeed, onHealth, rakes, ruleCause, showMarks, shownAction, turnsHunt, writtenFor } from "./foes.ts";
+import { foeMark, foeRead, isKin, lastOf, leftOf, powerOf, smallest, stands, theHunter, topOf } from "./floor.ts";
+import { HUNTS, TURNED, blotted, foeCause, foeGrows, growsNow, huntLeaves, joinsHunt, keptAway, kinFeed, onHealth, rakes, ruleCause, showMarks, shownAction, turnsHunt, writtenFor } from "./foes.ts";
 import { makeRoom, oneThing, tell } from "./queue.ts";
 import { fallTuning } from "./tuning.ts";
-import { eatsSmallest, frees, goesIn, heldAtFirst, swimOut } from "./verbs/join.ts";
+import { eatsSmallest, frees, goesIn, heldAtFirst, letsGoFirst, sink, swimOut } from "./verbs/join.ts";
 import { numberWord } from "./words.ts";
 
 /** The hunt with its hunter and the rule, as a word reads them. */
 type At<R> = { readonly es: EncSim; readonly s: FallState; readonly e: EnemyState; readonly own: R };
 /** What the rule counts, as the plate shows it: 5 of 7 food; 8 food where there is no end to it (`of` null). `each`: how much health one of them is, where they are of its health. */
-export type OwnCount = { readonly n: number; readonly of: number | null; readonly what: "strikes" | "food" | "places" | "hits" | "toughness" | "arms" | "breaths" | "damage" | "health to go" | "health back" | "off each hit"; readonly each?: number };
+export type OwnCount = { readonly n: number; readonly of: number | null; readonly what: "strikes" | "food" | "places" | "hits" | "toughness" | "arms" | "breaths" | "lights" | "followers" | "damage" | "health to go" | "health back" | "off each hit"; readonly each?: number };
 
 /** The moments its rule may do something at, and what each hands it. */
 type Moments = {
@@ -45,6 +45,8 @@ type Moments = {
   readonly swallowed: readonly [n: number, f: Follower];
   /** One of hers has sunk of what the hunter did, and all that set off is done. */
   readonly sank: readonly [f: Follower];
+  /** A strike of the hunter itself has taken `lost` health off her. */
+  readonly reached: readonly [lost: number];
   /** It has fallen and risen again, and ate the `kin` that stood by it, `power` in all. */
   readonly rose: readonly [kin: number, power: number];
   /** The round is over. */
@@ -56,11 +58,13 @@ type Moments = {
  * `until`: the turn it does by itself what it has not done yet; null where nothing waits so.
  *
  * Of a boss, whose rule turns its fight once: `later` says how, and what comes then, until it has; `turned` is the first turn
- * that comes otherwise, null until it is known; `holder` is the follower that has his sword, and the power that gives it.
+ * that comes otherwise, null until it is known; `holder` is the follower that has his sword, and the power that gives it;
+ * `bled` is the health each of the two has lost this turn, where his pack goes by it.
  */
 export type OwnView = {
   readonly word: OwnWord; readonly says: string; readonly count: OwnCount | null; readonly now: string | null; readonly figure: number | null; readonly inside: readonly string[]; readonly until: number | null;
   readonly later: string | null; readonly turned: number | null; readonly holder: { readonly f: number; readonly n: number } | null;
+  readonly bled: { readonly her: number; readonly him: number } | null;
 };
 type Word<R> = {
   readonly count?: (at: At<R>) => OwnCount | null;
@@ -93,6 +97,8 @@ type Word<R> = {
   readonly bitten?: true;
   /** A kin's strike that no guard meets lands on her biggest, and what a kin's strike takes is gone for the fight. */
   readonly bites?: true;
+  /** Whom a kin's strike goes at as it comes: Maren, the hunter, both or neither. */
+  readonly goesAt?: (at: At<R>) => { readonly her: boolean; readonly him: boolean };
   /** Whether it has room to swallow whole what it sinks next, and hold it. */
   readonly keeps?: (at: At<R>) => boolean;
 } & { readonly [M in keyof Moments]?: (at: At<R>, ...x: Moments[M]) => void };
@@ -165,6 +171,18 @@ const WORDS: { readonly [W in OwnWord]: Word<Extract<OwnRule, { readonly word: W
       if (s.fall <= 0 || a === null || !strikesIn(a)) return;
       foeMark(s, e.uid).roused = s.fall;
       tell(es, s, FALL_EV.smells, s.fall, { who: { e: e.uid }, cause: ruleCause("own") });
+    },
+    over: ({ s, e }) => void delete foeMark(s, e.uid).roused,
+  },
+  // Counted once too: one that sinks before the first strike as it guards the second makes none of them weaker.
+  crowds: {
+    count: ({ s }) => ({ n: s.followers.length, of: null, what: "followers" }),
+    heeds: ({ es }) => es.enc.turn > 1,
+    begins: ({ es, s, e }) => {
+      const a = shownAction(es, e);
+      if (s.followers.length === 0 || a === null || !strikesIn(a)) return;
+      foeMark(s, e.uid).roused = s.followers.length;
+      tell(es, s, FALL_EV.crowds, s.followers.length, { who: { e: e.uid }, cause: ruleCause("own") });
     },
     over: ({ s, e }) => void delete foeMark(s, e.uid).roused,
   },
@@ -304,6 +322,12 @@ const WORDS: { readonly [W in OwnWord]: Word<Extract<OwnRule, { readonly word: W
     hurt: ({ s }, lost) => void (s.flags[TOOK] = (s.flags[TOOK] ?? 0) + lost),
     sends: ({ es, s, own }, all) => enough(es, s, all, own.most - (s.flags[TOOK] ?? 0)),
   },
+  lights: {
+    count: ({ es, s }) => ({ n: shining(es, s), of: null, what: "lights" }),
+    now: ({ es, s, own }) => (shining(es, s) >= own.from ? "Your strikes cannot find it now." : null),
+    figure: ({ es, s, own }) => (shining(es, s) >= own.from ? 1 : 0),
+    hides: ({ es, s, own }) => shining(es, s) >= own.from,
+  },
   tires: {
     // -1 before it has come; then 0 with all its strength, and up to 2 as that goes, a little further every turn.
     figure: ({ es, e }) => {
@@ -325,7 +349,15 @@ const WORDS: { readonly [W in OwnWord]: Word<Extract<OwnRule, { readonly word: W
     },
   },
   barrels: {
-    sank: ({ es, s, own }, f) => joinsHunt(es, s, own.kin, { who: { f: f.id }, was: lastOf(es, s, f) }),
+    // At once, and once a turn: one that was to guard a later strike of the same turn guards nothing. With so many of them out it takes nobody.
+    reached: ({ es, s, e, own }) => {
+      const f = s.flags[REACHED] === 1 || standing(es, own.kin) >= own.most ? null : smallest(es, s);
+      s.flags[REACHED] = 1;
+      if (f === null) return;
+      const was = lastOf(es, s, f);
+      sink(es, s, f, foeCause(es, e.uid));
+      if (!stands(s, f)) joinsHunt(es, s, own.kin, { who: { f: f.id }, was });
+    },
   },
   races: { feeds: ({ es, s }) => kinFeed(es, s) },
   bites: { bites: true },
@@ -375,8 +407,55 @@ const WORDS: { readonly [W in OwnWord]: Word<Extract<OwnRule, { readonly word: W
       swimOut(es, s, { e: e.uid });
     },
   },
+  // Whose blood they smell: what each of the two has lost since her turn started, his Sting too, read as each of the pack strikes.
+  blood: {
+    later: (own, at) => `At ${at(own.at)} health his pack goes mad: ${numberWord(own.more)} more come, and all bite you both every turn.`,
+    now: ({ s }) => {
+      if (s.flags[TURNED] !== undefined) return "His pack is mad: it bites you both every turn.";
+      const [her, him] = [s.ledger.turn.bled > 0, s.ledger.turn.hunterbled > 0];
+      return her && him ? "You have both bled this turn." : him ? "He has bled this turn." : her ? "You have bled this turn." : null;
+    },
+    // His blood brings more of them on the first of those turns.
+    starts: ({ es, s, own }) => {
+      if (s.flags[TURNED] === es.enc.turn) for (let i = 0; i < own.more; i++) joinsHunt(es, s, own.kin);
+    },
+    figure: ({ s }) => (s.flags[TURNED] === undefined ? 0 : 1),
+    hurt: ({ es, s, e, own }) => {
+      if (s.flags[TURNED] !== undefined || e.hp > onHealth(es, e, own.at)) return;
+      turnsHunt(es, s);
+      tell(es, s, FALL_EV.mad, own.more, { who: { e: e.uid }, cause: ruleCause("own") });
+    },
+    goesAt: ({ es, s }) => {
+      const mad = es.enc.turn >= (s.flags[TURNED] ?? Infinity);
+      return { her: mad || s.ledger.turn.bled > 0, him: mad || s.ledger.turn.hunterbled > 0 };
+    },
+  },
+  clasp: {
+    count: ({ s, own }) => ({ n: heldArms(s) + (s.flags[NEW_ARMS] ?? 0), of: s.flags[TURNED] === undefined ? own.at : own.most, what: "arms" }),
+    later: (own) => `With ${numberWord(own.at)} arms round you she lets go of Whisk, and squeezes: no guard stops it, and it is harder each turn.`,
+    now: ({ s }) => (heldArms(s) === 0 ? null : `${s.flags[TURNED] === undefined ? "" : "Whisk is out, and she squeezes. "}All strikes are ${heldArms(s)} stronger, yours and hers.`),
+    figure: ({ s }) => heldArms(s),
+    opens: ({ es, s, e, own }) => heldAtFirst(es, s, own.holds, { e: e.uid }, true),
+    reached: ({ es, s, e, own }) => {
+      if (heldArms(s) + (s.flags[NEW_ARMS] ?? 0) >= own.most) return;
+      s.flags[NEW_ARMS] = (s.flags[NEW_ARMS] ?? 0) + 1;
+      tell(es, s, FALL_EV.clasp, heldArms(s) + s.flags[NEW_ARMS]!, { who: { e: e.uid }, cause: ruleCause("own") });
+      if (s.flags[TURNED] === undefined && heldArms(s) + s.flags[NEW_ARMS]! >= own.at) turnsHunt(es, s);
+    },
+    // An arm that took hold in this turn counts from the next, so the strikes shown are the strikes that come.
+    over: ({ es, s, e, own }) => {
+      const n = s.flags[NEW_ARMS] ?? 0;
+      if (n === 0) return;
+      delete s.flags[NEW_ARMS];
+      const had = heldArms(s);
+      s.flags[ARMS] = had + n;
+      foeMark(s, e.uid).growth += n;
+      showMarks(es, s, e.uid);
+      if (had < own.at && had + n >= own.at) letsGoFirst(es, s, { e: e.uid }, own.at);
+    },
+  },
   smallest: {
-    later: (own) => `When he falls he eats his pack and rises, and nothing hurts him until your next turn. Then he strikes three times a turn, light and heavy by turns, and eats ${numberWord(own.risen)} and one more for each he ate.`,
+    later: (own) => `When he falls he eats his pack and rises, and nothing hurts him until your next turn. Then he strikes three times a turn, and eats ${numberWord(own.risen)} and one more for each he ate.`,
     // Any guard stops a heavy strike of his, and only a thick one a light one, so which comes next is told a turn ahead.
     now: (at) => (at.s.risen ? `He has risen: he eats ${numberWord(at.own.risen + (at.s.flags[PACK] ?? 0))} a turn, and strikes 1 harder each turn. Next turn his strikes are ${strikeNext(at, (f) => f === "heavy") > 0 ? "heavy" : "light"}.` : null),
     figure: ({ s, own }) => (s.risen ? own.risen + (s.flags[PACK] ?? 0) : 0),
@@ -415,6 +494,10 @@ function letsLoose({ es, s, e, own }: At<Extract<OwnRule, { readonly word: "keep
   }
   if (holdsNow(s) === 0) delete s.flags[LOOSE];
 }
+/** The flags that keep how many of her arms hold Maren, and how many took hold in this turn of hers. */
+export const ARMS = "own.held-arms";
+const NEW_ARMS = "own.new-arms";
+export const heldArms = (s: FallState): number => s.flags[ARMS] ?? 0;
 /** The flags that keep which follower has his sword, by its id (one that leaves and joins again has it still, join.ts), and the power it gives. */
 export const HOLDER = "own.holder";
 const SWORD = "own.sword";
@@ -431,6 +514,10 @@ function mealsOf({ es, s, own }: At<Extract<OwnRule, { readonly word: "smallest"
   if (es.enc.turn >= (s.flags[TURNED] ?? Infinity)) return own.risen + pack;
   return pack > 0 ? 0 : 1;
 }
+/** The flag of a turn in which a strike of the hunter's took health off her. */
+const REACHED = "turn.reached";
+/** How many of its kin shine: one that is Dazzled does not. */
+const shining = (es: EncSim, s: FallState): number => es.enc.enemies.filter((k) => isKin(es, k) && k.hp > 0 && foeRead(s, k.uid).dazzled <= 0).length;
 /** The flag that keeps how much health those of hers that sank have given the hunter back. */
 const FED = "own.fed";
 /** The flag that keeps the turn of hers through which the hunter is curled up. */
@@ -483,6 +570,7 @@ export function ownShown(es: EncSim, s: FallState): OwnView | null {
     word: r.at.own.word, says: r.at.own.says, count, now: r.word.now?.(r.at) ?? null, figure: r.word.figure?.(r.at) ?? count?.n ?? null,
     inside: r.word.keeps === undefined ? insideOf(s) : (s.mouth ?? []).map((f) => f.key), until: r.word.until?.(r.at) ?? null,
     later: turned === null ? laterSaid(r.at.own, (hard) => onHealth(es, r.at.e, hard)) : null, turned, holder: swordOf(s),
+    bled: r.word.goesAt === undefined ? null : { her: s.ledger.turn.bled, him: s.ledger.turn.hunterbled },
   };
 }
 /** Which of hers has his sword, and the power it gives; null while nobody does. */
@@ -518,6 +606,11 @@ export function ownSends(es: EncSim, s: FallState, all: readonly Follower[]): re
   const r = ownNow(es, s);
   return r?.word.sends?.(r.at, all) ?? all;
 }
+/** Whom a strike of the kin goes at. */
+export const ownGoesAt = (es: EncSim, s: FallState): { readonly her: boolean; readonly him: boolean } => {
+  const r = ownNow(es, s);
+  return r?.word.goesAt?.(r.at) ?? { her: true, him: false };
+};
 /** Whether a guard hits the hunter back. */
 export const ownBitten = (es: EncSim, s: FallState): boolean => ownNow(es, s)?.word.bitten === true;
 /** Whether a kin's strike goes for her biggest, and what it takes stays gone. */

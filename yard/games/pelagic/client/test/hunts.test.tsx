@@ -91,14 +91,14 @@ describe("a hunter's own rule on the page", () => {
       expect(was.hunter!.own!.adds).toEqual([f.art]);
       if (now !== null) expect([now.fish.some((x) => x.id === f.id), now.hunter!.own!.holds]).toEqual([false, [...was.hunter!.own!.holds, f.art]]);
     }
-    expect(taken).toBe(3);
+    expect(taken).toBe(4);
     expect(seen.at(-1)!.now).toBeNull();
-    expect(seen.at(-1)!.was).toMatchObject({ verdict: "wins", hunter: { leaves: true, dies: false, own: { then: 15 } } });
+    expect(seen.at(-1)!.was).toMatchObject({ verdict: "wins", hunter: { leaves: true, dies: false, own: { then: 18 } } });
   });
 
-  it("a guard the Pram Bug will sink stands opposite the turn after, as the Pram the page showed", () => {
+  it("whom the Pram Bug will take stands opposite the turn after, as the Pram the page showed", () => {
     let over = 0;
-    for (const { was, now } of turns({ hunt: "a2-phronima", floor: ["rockfish", "krill", "goatfish"], health: 80 }, 5, (ids) => ids.slice(0, 1), { kind: "g", guards: "h" })) for (const f of was.fish) if (f.goes === "over") {
+    for (const { was, now } of turns({ hunt: "a2-phronima", floor: ["rockfish", "krill", "goatfish"], health: 80 }, 5, none)) for (const f of was.fish) if (f.goes === "over") {
       over++;
       expect(now!.fish.some((x) => x.id === f.id)).toBe(false);
       expect(now!.kin.filter((k) => k.glass && k.art === f.art && !was.kin.some((x) => x.uid === k.uid)).map((k) => [k.plate.power, k.plate.toughness])).toEqual([[f.stands!.power, f.stands!.toughness]]);

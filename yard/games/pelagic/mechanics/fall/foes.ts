@@ -21,6 +21,7 @@ import { hasStruck } from "./block.ts";
 import { cardOf, caseOf, comesOn, foeOf, idOf } from "./data.ts";
 import { allMine, anyStatic, biggest, foeMark, foeRead, isKin, kinPower, leftOf, staticOf, stingWears, theHunter } from "./floor.ts";
 import { WOKE, ownForm, ownForms, ownHears, ownTakes } from "./own.ts";
+import { countTurn } from "./ledger.ts";
 import { happen, hurtFrom, oneThing, tell } from "./queue.ts";
 import { fallTuning } from "./tuning.ts";
 import { drop } from "./verbs/food.ts";
@@ -115,6 +116,7 @@ export function foeTakes(es: EncSim, s: FallState, uid: EnemyUid, n: number, by:
   const lost = dealHit(es, by, null, { unit: "enemy", uid }, lands, false);
   if (lost > 0) o.told?.(lost);
   if (kin) return lost;
+  if (lost > 0) countTurn(s.ledger, "hunterbled", lost);
   if (e.hp <= 0) hunterFalls(es, s, e);
   else if (lost > 0) {
     ownHears(es, s, "hurt", lost);
@@ -180,21 +182,21 @@ const ATE = "turn.ate";
 
 /** The flag of a kin that has eaten before the hunt's turn, by its uid. */
 const FED_FIRST = "turn.fedfirst ";
-/** Each kin that goes for the food eats now, as her turn ends, and does not again in the hunt's. A Dazzled one does nothing. */
+/** Each kin that goes for the food eats now, as her turn ends, and does not again in the hunt's. It is as quick as that, and is not tapped by it. A Dazzled one does nothing. */
 export function kinFeed(es: EncSim, s: FallState): void {
   for (const e of es.enc.enemies) {
     const a = isKin(es, e) && e.hp > 0 && foeRead(s, e.uid).dazzled <= 0 ? shownAction(es, e) : null;
     for (const op of a?.effect ?? []) {
       if (op.op !== "mech" || !isFall(op, "eat")) continue;
       s.flags[`${FED_FIRST}${e.uid}`] = 1;
-      eats(es, s, e, Number(op.n));
+      eats(es, s, e, Number(op.n), false);
     }
   }
 }
 
-function eats(es: EncSim, s: FallState, e: EnemyState, n: number): void {
+function eats(es: EncSim, s: FallState, e: EnemyState, n: number, taps = true): void {
   // Going to eat is what it does this turn, whatever is left to eat: a kin is tapped by it.
-  if (isKin(es, e)) foeMark(s, e.uid).tapped = true;
+  if (taps && isKin(es, e)) foeMark(s, e.uid).tapped = true;
   const took = blotted(es, s) ? 0 : Math.min(n, s.fall);
   if (took <= 0) return;
   s.fall -= took;
@@ -247,11 +249,9 @@ export const fallEnemyOp: NonNullable<Mechanic<FallState>["enemyOp"]> = {
     acts(s, e.uid);
     const own = { who: { e: e.uid }, cause: foeCause(es, e.uid) } as const;
     if (ev === "eat") {
-      // One that went to eat before her followers did has been, whatever has sunk since: its going taps it, as any other's.
-      if (s.flags[`${FED_FIRST}${e.uid}`] === 1) {
-        foeMark(s, e.uid).tapped = true;
-        tell(es, s, FALL_EV.fed, 0, own);
-      } else eats(es, s, e, n);
+      // One that went to eat before her followers did has been, whatever has sunk since.
+      if (s.flags[`${FED_FIRST}${e.uid}`] === 1) tell(es, s, FALL_EV.fed, 0, own);
+      else eats(es, s, e, n);
     } else if (ev === "rake") rakes(es, s, e, n);
     else if (ev === "tail") tails(es, s, e);
     else if (ev === "swallow") swallows(es, s, e);
@@ -454,7 +454,7 @@ export const FALL_SOURCE: EffectSource = { src: "module", id: FALL };
 const isHitFlag = (flag: string): flag is HitFlag => (HIT_FLAGS as readonly string[]).includes(flag);
 
 /** Each word of a strike as the terms name it. */
-const HIT_WORD: Readonly<Record<HitFlag, string>> = { light: "light", heavy: "heavy", through: "Through", beckon: "Beckon", gape: "Gape", sting: "Threads", sword: "sword" };
+const HIT_WORD: Readonly<Record<HitFlag, string>> = { light: "light", heavy: "heavy", through: "Through", beckon: "Beckon", gape: "Gape", sting: "Threads", sword: "sword", squeeze: "no guard stops it" };
 export const fallHitWords = (_game: Game, flag: string): string | null => (isHitFlag(flag) ? HIT_WORD[flag] : null);
 
 /** A kin's power and toughness, as printed or as they stand, and its odd rule; null for the hunter, a life total. */

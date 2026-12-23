@@ -63,7 +63,7 @@ export function ownOf(view: HunterView | null, foe: EnemyView, key: Ahead["now"]
   // What hangs on her orders as she gives them is worn at once, as the strikes it shows are told at once: the food left for
   // it to smell when it strikes, the arms that come down on whoever she sends, the teeth that stand for them (the owner, 2026-12-21: "I want to make the
   // mechanic something that a human will infer, without text, simply from how the visual elements work").
-  const heeds = own.word === "arms" || own.word === "cuts" ? (end?.figure ?? 0) : own.word === "smells" ? (smelt(foe, out) ?? end?.figure ?? wears) : null;
+  const heeds = own.word === "arms" || own.word === "cuts" ? (end?.figure ?? 0) : own.word === "smells" || own.word === "crowds" ? (toldAs(own.word, foe, out) ?? end?.figure ?? wears) : null;
   // What the turn costs it by the plan: the count itself begins again before the plan's end.
   if (own.word === "jets") {
     const hp = out?.after.foes[foe.uid as number]?.hp ?? key?.foes[foe.uid as number]?.hp ?? foe.hp;
@@ -77,10 +77,10 @@ export function ownOf(view: HunterView | null, foe: EnemyView, key: Ahead["now"]
   return { ...says, then: own.count === null || then === n ? null : then, wears, will: ring !== null ? wears + n - ring.places : full ? wears + then - n : wakes !== null ? 1 : (end?.figure ?? wears) };
 }
 
-/** The food it will smell as the hunt's turn begins, told by the run of the plan; null on a turn it does not strike. */
-function smelt(foe: EnemyView, out: Outcome | null): number | null {
+/** The food it will smell as the hunt's turn begins, or how many of hers it will see, told by the run of the plan; null on a turn it does not strike. */
+function toldAs(ev: "smells" | "crowds", foe: EnemyView, out: Outcome | null): number | null {
   if (out === null || foe.intent?.parts.some((p) => p.part === "hit") !== true) return null;
-  return out.told.find((t) => t.ev === FALL_EV.smells)?.n ?? 0;
+  return out.told.find((t) => t.ev === FALL_EV[ev])?.n ?? 0;
 }
 
 /** The tail of a hunter that shows it, or its hooks, and whom they will hold. */

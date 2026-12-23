@@ -187,12 +187,13 @@ function guardsStand(es: EncSim, s: FallState): void {
   for (const f of ordered(s, "g")) if (fit(es, s, f)) atOnce(es, s, { what: "guards", who: { f: f.id }, n: 1, cause: ruleCause("guard") });
 }
 
-/** With the Gizzard Stone those that guard or eat gulp too, once the strikers have; a Tongue Louse has its host gulp as it guards. */
+/** With the Gizzard Stone those that guard or eat gulp too, at least so much, once the strikers have; a Tongue Louse has its host gulp as it guards. */
 function restGulps(es: EncSim, s: FallState): void {
-  const all = keepsakeStatic(es, s, "gulp_any") > 0;
+  const least = keepsakeStatic(es, s, "gulp_any");
+  const all = least > 0;
   const guards = (): readonly Follower[] => ordered(s, "g").filter((f) => all || staticOf(es, s, f, "host_gulp_guard") > 0);
   eachOnce(s, () => [...(all ? ordered(s, "e") : []), ...guards()].sort(byJoined), (f) => {
-    const n = gulpOf(es, s, f);
+    const n = Math.max(gulpOf(es, s, f), least);
     if (n > 0 && fit(es, s, f)) oneThing(es, s, () => gulp(es, s, f, n, ruleCause("gulp"), "gulp"));
   });
 }
