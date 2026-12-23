@@ -61,7 +61,8 @@ export function PlayerPlate(props: { readonly m: EncounterModel; readonly heart:
   const u = layout.u;
   const hp = snap.view?.hp ?? obs.run.hp;
   const max = obs.run.maxHp;
-  const loss = heart?.loss ?? 0;
+  // What is coming is not drawn over what is happening.
+  const loss = snap.busy ? 0 : (heart?.loss ?? 0);
   const drinking = enc.drinking;
   const drink = after !== null && after.drunk !== pv.drunk ? after : null;
   const d = drunkChip(drinking, pv.drunk);

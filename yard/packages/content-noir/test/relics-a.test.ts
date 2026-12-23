@@ -89,7 +89,7 @@ describe("text: each relic prints part 4's text", () => {
     swizzle_stick: "Whenever you play a Drink card, apply 1 Exposed to all enemies.",
     bar_tab: "Whenever you play a Drink card, draw 1 card.",
     breath_mints: "At the end of your turn, if you played no Drink card this turn, gain 3 Block and your Drunk drops by 1.",
-    hair_of_the_dog: "Whenever you play a Drink card, shake off your Exposed, Shaken and Bleeding and the leftmost card in your hand with dead symbols gets them back.",
+    hair_of_the_dog: "The first time you play a Drink card in each case, heal 3. Whenever you play a Drink card, the leftmost card in your hand with dead symbols gets them back.",
     rosas_tab: "Cards with dead symbols can be spent, and each shows 1 wild. At the start of each case, gain 2 energy and your Drunk becomes 4.",
     bootleggers_truck: "At the start of each case, add a temporary Bathtub Gin to your hand. Whenever an Attack card misses, deal 5 damage to all enemies.",
     // The doubled pool (2026-12-19), as the renderer prints it (T4).
@@ -416,10 +416,10 @@ describe("drinking", () => {
     expect(accepted(G, s, spendAction([3].map(cardUid)))).toBe(false);
   });
 
-  it("Hair of the Dog: a Drink card shakes off the Exposed, Shaken and Bleeding on you", () => {
-    const hurt = edit(begin("x_post", ["x_drink"], ["hair_of_the_dog"]), (c) => void Object.assign(enc(c).player.statuses, { exposed: 2, shaken: 1, bleeding: 3 }));
-    const { exposed, shaken, bleeding } = enc(play(G, hurt, 1)).player.statuses;
-    expect([exposed, shaken, bleeding]).toEqual([0, 0, 0]);
+  it("Hair of the Dog: the first Drink card of a case heals 3, and the second nothing", () => {
+    const hurt = edit(begin("x_post", ["x_drink", "x_drink"], ["hair_of_the_dog"]), (c) => void (c.run.hp = 40));
+    const first = play(G, hurt, 1);
+    expect([first.run.hp, play(G, first, 2).run.hp]).toEqual([43, 43]);
   });
 
   it("Hair of the Dog: with no card whose symbols are dead a Drink card does nothing more, and a card that is not a Drink gives nothing back", () => {
