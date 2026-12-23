@@ -26,8 +26,10 @@ export interface Card {
   can_attack?: boolean;
   /** It came since its side's turn began. */
   new?: boolean;
-  /** What a card that counts something of the whole match has counted by now. */
-  count?: number;
+  /** What a card that counts something, or asks whether something is so, comes to if it is played now. */
+  now?: number | string;
+  /** Why its cost, Attack or Health is not what is printed on it. */
+  why?: string;
   frozen?: boolean;
   hurt?: boolean;
   art: string;
@@ -71,6 +73,7 @@ export interface Side {
   /** What a stone of theirs that lies face down may be. */
   traps_unseen: { name: string; text: string; left: number }[];
   minions: string[];
+  minions_max: number;
   graveyard: string[];
   [key: string]: unknown;
 }

@@ -105,14 +105,15 @@ export default defineGame<McBoard>({
   terms: words.keywords,
   says: (_, where) => (where === 'hand' && !isSmall() ? ['name'] : []),
   spoken: words.spoken,
+  plain: ['Bed'], // the heart has said it, and the Bed's own words are its text
   wiki: true,
   about: (card) => ({
-    text: card.says,
+    text: card.says || (card.keywords.includes('Bed') ? words.keywords.Bed : ''),
     line: [
       KINDS[card.kind], /block|building/.test(card.kind) ? 'takes strikes for what is behind it' : COMES[card.comes ?? ''],
       card.kind === 'folk' && card.comes === 'light' && card.keywords.includes('Worker') ? 'works in the light' : null,
     ].filter(Boolean).join(' · '),
-    terms: card.keywords,
+    terms: card.keywords.filter((k) => k !== 'Bed'),
     wiki: `card-src-cards-minecraft-world-${slug(card.name)}`,
   }),
   calmDeck: true,
