@@ -1418,7 +1418,7 @@ Glass Plates, cracked, also pays a favor (Emil Ostrow, section 8; built). Act 2'
 | Benny Lusk | Taking what is free | None: the Bourbon does it |
 | Graves | Beating whoever comes out, and never breaking the mirror | None beyond rule 6 |
 | Honoria Vail | Leaving the small voices for last | None: they give everybody Grit |
-| The County Recorder | Living off the next draw | None: he puts a Chalked Palm on top of it |
+| The County Recorder | Living off the next draw | Block the book: a Chalked Palm goes on top of it only if that blow gets through |
 
 With the 13 new ones: swinging every turn (Ma Mulcahy), leaving the big card for later (Farrow), one man at a time (the Dolans), all the Block you can get (Victor), many small hits (Dace), hitting everybody (Pike), wide cards for a Hunch (Rooke), one symbol (Voss), clearing the room (Crale), playing every card (the Quiet House), scrying only to throw away (Orr), nothing but big attacks (the Other Mr. Sloane), leaning on relics (Lott). 22 elites, 22 habits.
 
