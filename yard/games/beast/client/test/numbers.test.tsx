@@ -6,8 +6,10 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { expect, it } from "vitest";
 import { StampsOver } from "../cage.tsx";
 import { NumbersOf } from "../fight.tsx";
+import { HERO } from "../shape.tsx";
 import { boxOf, freeAt, inItsRow, numberPx, numbers } from "../numbers.tsx";
-import type { Rect } from "../../../../packages/shell/src/game.ts";
+import type { FigureId, Rect } from "../../../../packages/shell/src/game.ts";
+import type { NumberOf } from "../../../../packages/shell/src/stage/fx/numbers.ts";
 
 it("writes a heavier blow larger, twice as large at 20 as at 3, and none too small to read on a phone", () => {
   const px = [1, 3, 5, 9, 14, 20, 30, 80, 200].map((n) => numberPx("hit", n, 300));
@@ -15,6 +17,16 @@ it("writes a heavier blow larger, twice as large at 20 as at 3, and none too sma
   expect(numberPx("hit", 20, 300)).toBeGreaterThan(2 * numberPx("hit", 3, 300));
   expect(numberPx("hit", 1, 120)).toBeGreaterThanOrEqual(20);
   expect(numbers.stands).toBeGreaterThanOrEqual(800);
+});
+
+// Regression (played, 2026-12-23): a scare of 5 flew up as a white "-5" while the pair under it went up from 0/8.
+it("writes over a thing the Fright it gets, as its pair goes, and a minus over him for his health", () => {
+  const drawn = (who: FigureId, of: NumberOf) => {
+    const m = renderToStaticMarkup(createElement(numbers.Draw, { who, of, n: 5, w: 60, h: 40, age: 200, left: 600, still: false }));
+    return [m.replace(/<[^>]*>/g, ""), m.includes("color:var(--hp-fright)")];
+  };
+  expect([drawn("e1", "hit"), drawn("e1", "heal"), drawn("e1", "blocked")]).toEqual([["+5", true], ["-5", true], ["-5", false]]);
+  expect([drawn(HERO, "hit"), drawn(HERO, "heal"), drawn(HERO, "blocked"), drawn(HERO, "guard")]).toEqual([["-5", false], ["+5", false], ["-5", false], ["+5", false]]);
 });
 
 it("stands over the wound, beside what is there and on the page", () => {
