@@ -103,7 +103,7 @@ export function Table({ board, table }: BoardProps<Scp>) {
   const onFlame = useCallback((at: { x: number; y: number } | null) => setFlame(at), []);
   const inside = scene.shown !== null && !scene.gone;
   return (
-    <div ref={own} className="scp" data-phone={s.phone ? '' : undefined} data-side={board.you.side} data-inside={inside ? '' : undefined} data-carrying={flame ? '' : undefined} data-asked={board.question?.who === 'you' ? '' : undefined}>
+    <div ref={own} className="scp" data-own-light="" data-phone={s.phone ? '' : undefined} data-side={board.you.side} data-inside={inside ? '' : undefined} data-carrying={flame ? '' : undefined} data-asked={board.question?.who === 'you' ? '' : undefined}>
       <Filters />
       <div className="scp-dive" style={dive}>
         <HouseLight s={s} flame={flame} on={!inside} />
