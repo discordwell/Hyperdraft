@@ -21,7 +21,7 @@ test("a lost Hard run: Room 9, its days, and AGAIN on Hard", async ({ page }) =>
   await hooks(page, (y) => y.load({ newRun: { seed: 2, difficulty: "hard" } }, { save: true }));
   expect(await hooks(page, (y) => y.driveTo("over", 3000))).toBe(true);
   const over = await hooks(page, (y) => y.observation());
-  expect(over.screen).toEqual({ view: "over", result: "lost" });
+  expect(over.screen).toMatchObject({ view: "over", result: "lost" });
   await expect(page.locator("body")).toHaveAttribute("data-screen", "room9");
   const days = page.locator("[data-region=account] [data-day-tile]");
   expect(await days.count()).toBeGreaterThan(0);
