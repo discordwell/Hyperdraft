@@ -8,8 +8,8 @@ import { BAYS, HERS, MOUTH } from './line.js'
 /** how high she is where a mark lies on her; the floor of a bay; how far in it goes; how wide she is, half */
 const DECK = 18, FLOOR = 1, BACK = 24, WIDE = 58
 const { LINE, side } = HERS, TIP = LINE.at(-1)[0], NECK = LINE.at(-2)[0]
-/** the turrets beside a bay, from its middle: where each barrel lies, how long it is, where its muzzle stands and how far it is run out; and the two great ones that are rolled into the bay */
-const GUN = { at: [-38.6, -31.6, 31.6, 38.6], long: 39, in: 65, out: 21, y: 20.5, r: 2.2 }, GREAT = { long: 84, at: [-9, 9], y: 12, r: 3.9, in: 40, out: 50 }
+/** the turrets beside a bay, from its middle: where each barrel lies, how long it is, where its muzzle stands and how far it is run out; and the two great ones that are rolled into the bay; tail: how far behind its muzzle one ends */
+const GUN = { at: [-38.6, -31.6, 31.6, 38.6], long: 39, in: 65, out: 21, y: 20.5, r: 2.2 }, GREAT = { tail: 57, long: 84, at: [-9, 9], y: 12, r: 3.9, in: 40, out: 50 }
 /** her paint: warm and pale, blue and gray, the walls under them, and what lies in the seams */
 const O = { pale: INK.her, blue: INK.herToo, wall: INK.herSide, dark: INK.herDark }
 /** a number that goes along a line of [x, value] */
