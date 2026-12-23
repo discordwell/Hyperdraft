@@ -5,7 +5,7 @@ import { PARTS } from "../content/cards.ts";
 import { KINDS } from "../content/foes.ts";
 import { PEOPLE } from "../content/people.ts";
 import { can, copy, Fight, type FightBook, forecast, keys, know, lay, step } from "../fight/engine.ts";
-import { type Act, type Arm, type Foe, foe, type Rule, type State, type Thing, type ThingKind } from "../fight/types.ts";
+import { type Act, type Arm, type Foe, foe, type Rule, rule, type State, type Thing, type ThingKind } from "../fight/types.ts";
 import type { Json, Way } from "../rules/types.ts";
 
 /** A foe that does each turn what the board says, and nothing else. */
@@ -13,7 +13,9 @@ const post = foe({ act: 0, hull: 100, pull: 99, wreck: 6, parts: [], n: {}, text
 
 const rulesOf = (of: Readonly<Record<string, object>>): Record<string, Rule<any>> =>
   Object.fromEntries(Object.entries(of).flatMap(([id, x]) => ("fight" in x && typeof x.fight === "object" && x.fight !== null && "on" in x.fight ? [[id, x.fight as Rule<any>]] : [])));
-export const BOOK: FightBook = { parts: PARTS, people: rulesOf(PEOPLE), places: rulesOf(ARMS), foes: { ...KINDS, post }, name: (id) => id };
+/** Nobody aboard sees the next turn any more; what the ships say of it is still the fight's. */
+const seer = rule({ n: {}, text: "", on: { foresees: () => true } });
+export const BOOK: FightBook = { parts: PARTS, people: { ...rulesOf(PEOPLE), seer }, places: rulesOf(ARMS), foes: { ...KINDS, post }, name: (id) => id };
 export const K = know(BOOK);
 
 /** `acts`: what a `post` does every turn (any other kind: this turn). `caught`: it stays caught though nobody holds it. */

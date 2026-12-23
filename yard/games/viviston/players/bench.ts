@@ -8,6 +8,7 @@
 // company of every other. Each is fought as it was, and again with the part added to her deck, from the same seed.
 // `box3` stands for three more containers, `pool` for every part in each of its ways, `aboard` for everybody. `--keep` writes
 // each fight on a line of its own, with what was in her deck, so that one can ask in whose company a part is good. `saves` is the blood that made; `beside` a part's way, what the way adds to the plain part.
+// Blood does not say what somebody is worth who cuts wrecks in two or brings containers home: those are the last two columns, what is there when a fight is won.
 
 import { appendFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
@@ -24,7 +25,7 @@ import { columns } from "./table.ts";
 import { careless } from "./worth.ts";
 
 type Job = { readonly tries: readonly string[]; readonly who: Fighter; readonly acts: number; readonly copies: number; readonly rank: string; readonly first: number; readonly step: number; readonly fights: number; readonly until: number };
-type Fought = { readonly blood: number; readonly won: boolean; readonly turns: number; readonly wrecks: number };
+type Fought = { readonly blood: number; readonly won: boolean; readonly turns: number; readonly wrecks: number; readonly boxes: number };
 /** One fight, without anything added and with each thing on trial. */
 type Trial = { readonly group: string; readonly deck: readonly string[]; readonly people: readonly string[]; readonly from: number; readonly bare: Fought; readonly with: readonly Fought[] };
 
@@ -54,11 +55,14 @@ function fight(x: FightSetup, who: Fighter): Fought {
     const act = door.read(f, next(f)) ?? door.read(f, "end");
     if (!act) throw new Error(`a fight that does not go on: ${x.group}, seed ${x.seed}`);
     // She will not come out of this one.
-    if (i > ENDLESS) return { blood: 0, won: false, turns: 99, wrecks: 0 };
+    if (i > ENDLESS) return { blood: 0, won: false, turns: 99, wrecks: 0, boxes: 0 };
     f = door.step(f, act).state;
   }
   const r = door.result(f);
-  return { blood: r.blood, won: door.over(f) === "won", turns: r.turns, wrecks: r.wrecks.length };
+  const won = door.over(f) === "won";
+  const paid = r.earned.reduce((n, u) => n + (typeof u["n"] !== "number" ? 0 : u.v === "containers" ? u["n"] : u.v === "pay" ? -u["n"] : 0), 0);
+  // Who is lost brings nothing home.
+  return { blood: r.blood, won, turns: r.turns, wrecks: won ? r.wrecks.length : 0, boxes: won ? r.containers + paid : 0 };
 }
 
 const boxes = (what: string): number => (/^box\d+$/.test(what) ? Number(what.slice(3)) : 0);
@@ -96,10 +100,10 @@ export function sheet(tries: readonly string[], trials: readonly Trial[]): strin
   const row = (name: string, of: (t: Trial) => Fought, plain: number): string[] => [
     name, `${Math.round(100 * mean(trials.map((t) => Number(of(t).won))))}%`, mean(trials.map((t) => cost(t, of(t)))).toFixed(1),
     of === bare ? "" : give(trials.map((t) => cost(t, t.bare) - cost(t, of(t)))), plain < 0 ? "" : give(trials.map((t) => cost(t, t.with[plain] as Fought) - cost(t, of(t)))),
-    mean(trials.map((t) => of(t).turns)).toFixed(1), mean(trials.map((t) => of(t).wrecks)).toFixed(2),
+    mean(trials.map((t) => of(t).turns)).toFixed(1), mean(trials.map((t) => of(t).wrecks)).toFixed(2), mean(trials.map((t) => of(t).boxes)).toFixed(2),
   ];
   const bare = (t: Trial): Fought => t.bare;
-  return columns([["", "won", "takes", "saves", "beside the plain part", "turns", "wrecks"], row("nothing added", bare, -1), ...tries.map((id, i) => row(id, (t) => t.with[i] as Fought, id.includes("/") ? tries.indexOf(id.split("/")[0] as string) : -1))]);
+  return columns([["", "won", "takes", "saves", "beside the plain part", "turns", "wrecks", "containers"], row("nothing added", bare, -1), ...tries.map((id, i) => row(id, (t) => t.with[i] as Fought, id.includes("/") ? tries.indexOf(id.split("/")[0] as string) : -1))]);
 }
 
 const flag = (name: string, or: string): string => {

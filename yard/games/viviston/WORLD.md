@@ -3,7 +3,7 @@
 How this universe works where it shows. Whoever draws, names or writes anything here reads this first. The rules of the fight
 do not come from this page and do not change for it: the ids in the code (`kettle`, `bumboat`) are old and stay; a player never sees them.
 
-Medium-hard science fiction. Nobody in it is joking except the people aboard, and they are only talking. If a thing would make
+Medium-hard science fiction. Nobody in it is joking. If a thing would make
 sense in a kitchen, an office or a harbour, it does not belong.
 
 ## Six facts
@@ -38,7 +38,7 @@ engineering. The Lishanist Court has looked for the trick for sixty years, and i
 People learned to grow bodies, and then stopped minding which one they had. You ask, and you are grown again: for work, for love,
 out of vanity, for a bet. The face mostly stays, because the others have to know who it is. Everything under it may be anything at all.
 Some of us went further and went in together. **She** is one of those: a freighter, four hundred and some people, one body, bone and
-tendon and skin, larger than anything of the same strength. Her heat leaves by flat panels on her frame. Anybody in her could step out tomorrow and be
+tendon and skin, larger than anything of the same strength. Anybody in her could step out tomorrow and be
 one person again, with knees. Hardly anybody does. A body of ours is flesh: skin, muscle, tendon, bone, membrane, vessel, gland, tubes, and machines taken into tissue.
 **No shells, no claws, no pincers, no insects, no crabs**: that is another game's.
 
@@ -64,8 +64,8 @@ with feathers, the guy in a suit with wolf fur instead of hair, flexible feet. T
 Corrigan, a ringed giant, sixty kilometres of grown city that lives on borrowed light: forty mirrors in high orbit, a quarter of the city to each. The siege lets nothing
 through, and every day one more quarter goes dark. It lives, but it is cold and can do nothing. A lit quarter can turn its mirror on a ship.
 
-**The mirrors are grown** (the lead's, 2026-12-23). A mirror is a living sail. Muscle holds it open and aims it, and that muscle has to be fed, and trimmed by a crew. The city has run short of both, so
-each day one more mirror closes: that is a light gone out on the chart. Food or people sent to the city open some again. The mirrors shine on us on the way and keep us warm, they
+**The mirrors are grown** (the lead's, 2026-12-23). A mirror is a flat round disc of living membrane, silvered on one side, in a ring of bone. Muscle round the ring holds it
+taut and aims it, and that muscle has to be fed, and looked after by a crew. The city has run short of both, so each day one more mirror goes slack: that is a light gone out on the chart. Food or people sent to the city open some again. The mirrors shine on us on the way and keep us warm, they
 heat the ships of the siege from afar, and up close they burn the last one.
 
 **Feedstock** (the lead's, 2026-12-23) is what is in every container: sugar, fat and iron, from which bodies are grown and on which they live. So it is food, money and building material at once, every
@@ -89,7 +89,7 @@ the Court by words of law.**
 **The Melk** hold the Approach, and ride with whoever pays. They live in the gaps between larger powers and fight because they like it; the war
 over Viviston is the best they have had in a generation. All of a ship is forward: ram, saw, hammer, press, hook, and engines far too large for the hull. ("melk are good", the owner, 2026-12-23: their shapes stand.) Plate off
 the ships they have broken, of any make and colour, is bolted over the last scar, thickest where they were last hit, so no ship of theirs is even.
-Kills are cut into the metal, a notch each. Dark iron, burnt edges, dirty orange fire. They come straight in, in gangs, and board. Because they
+Kills are cut into the metal, a notch each. Dark alloy, burnt edges, small hard blue-white engines. They come straight in, in gangs, and board. Because they
 strip everybody, a piece of anybody's ship may turn up in a wreck of theirs. Their largest has a bow made of the bows of forty others.
 What rams, saws, crushes and takes from us is theirs.
 
@@ -107,25 +107,14 @@ exactly, straight down, and then the same again. **Rank is number**: one blade, 
 first: no needles, no chrome, no elegance. Its form waits for the one he picks.) What forbids, judges, counts and measures is theirs. Some of the hard fights in every act are its officers:
 the one who rides with the Melk, the one who counts the Bitaxi. The last ship is theirs.
 
+**Its people** (the lead's, 2026-12-23) are no humans: tall upright ribbons of silver-grey translucent tissue, exactly pleated, without a face or limbs, and all alike. Whoever wants another body has to leave. Low Fever
+had a human one made for himself. A **Melk** is only ever seen in closed armour, very broad, with a blank faceplate. A **Bitaxi** looks like The Sixtieth (`story/people.ts`).
+
 **The last word of it: Absolute.** A wall over Viviston, forty kilometres long, by far the largest ship there is: its own warships are specks before it. Ninety shutters, a square ram behind each, built for nine hundred.
 All but one of them have gone down to the city, a few at a time, because they could see the lights. The one who stayed is the Provost. He runs from shutter to shutter:
 where he is, one opens and the ram comes out. He can be in two places at once. When half of her is gone he makes it three, and it is tearing him.
 He put out the lights so that no more would leave. (That is why the shutters can be left alone and the ship has to break,
 and why the light goes past the one we hold: he goes round our hand.)
-
-## Her body
-
-Asked for so, 2026-12-23.
-
-- **She** is a straight frame of living bone in equal bays. Containers are clamped on, muscle lies in clean bundles, organs in clear sacs. Arms stand on her like cranes and end in human
-  hands. In front is a docking ring, behind are the engines. She has no head, eye, tail, fin or ribcage.
-- **Heat** leaves her by flat panels that lie on the frame. No red sheets on spars, on anything.
-- **Every part plugs into one of her bays and stays in sight.** She starts clean and ends as a biomechanical horror. That is the arc of a run, and one must see it.
-- **Only what is ours is flesh.** The enemy is dark alloy and ceramic with saws, hammers and rams. The Bitaxi's plants stand behind glass.
-- **Shown and never said:** a container is the feed that bodies are grown from, so it is also money. A wound is a cut vessel that a hand pinches shut. Healing is tissue growing back with
-  everything switched off. A dock is a clinic. Whoever goes home is made a body out of the arm that leaves. The chart is her lanes, drawn as vessels.
-
-Every part, and what moves when it is used: `ship/GRAFTS.md` for those off ships, `ship/GROWN.md` for those she grows.
 
 ## The ships
 
@@ -144,7 +133,7 @@ Each keeps the question it asks, and its form shows it. Names and peoples stand.
 | seenAndNotHeard | Ambush | Melk | guillotine | every plate shut and dark; one plate slides and a blade drops, and only a hand on it feels which | a closed dark casket of armour, edges of heavy blades just showing in slots all round it |
 | handsToYourself | Flayer | Melk | saw | all round it saws are running; whoever holds it as the turn ends is cut, and each time they stand out further | a hull set all round with circular saws of different sizes, no place on it that does not cut |
 | usualChannels | The Harrow | Melk | ram | two kilometres of iron lean on us; its shield is as thick as tar, and what goes in arrives a turn later | The Harrow: a bow of forty broken bows, forged into one ram |
-| clerk | Runner | Melk | drill | runs straight at whatever touched The Harrow, and into it | a dart that is one drill, with one engine |
+| clerk | Runner | Melk | drill | comes out of The Harrow and runs straight in, drill first | a dart that is one drill, with one engine |
 | ram | Maul | Melk | hammer | comes from far away, larger every turn, and falls with its whole mass; the turn it arrives one can catch it | Maul: a ship that is one hammer head, seen from the front, a face of scarred iron as large as a square |
 | lighter | Looter | Melk | press, scoop | lifts a container off her back with a scoop and drops it into its hold; the bow is a press that closes on a rib from two sides | two blunt jaws of a press with the thrust of the ship behind them, an open hold with our containers in it, a long scoop on a rail |
 | boom | Albatross | Bitaxi | saw | the two draw the line between them tight, and it runs: they come along her side left and right of a rib and saw with it | two alike, always as a pair, one long toothed line running between them |
@@ -206,10 +195,13 @@ Container, rack, rib, blood, hand, grip, wound, light, day, prison ship, signal 
   saws and rams from the Melk; spars, lances, winches, glass and sap from the Bitaxi; orders, ranks, shutters and blades from the Court.
 - A **part she grows** is anatomy that somebody designed. No pun, no proverb, no baby talk. Her hands stay hands.
 - A **way** a part can grow is one or two words that say what becomes different.
-- The **people** keep their names and their dry voices. The ships are never funny.
+- The **people** keep their names. Nobody speaks (asked for so, 2026-12-23), and the ships are never funny.
 
 ## The picture
 
 Opaque gouache with clean planes and sure edges, about three values to a plane, and a thin light line along an edge turned to the sun (asked for so,
 2026-12-23). No gloss, no texture. Bone, pale rose, plum in the depths, slate for foreign machines, dull red heat. The containers, red, yellow, blue and
 olive, are the only strong colours. Space is nearly black, with a breath of plum. One hard sun, upper left.
+
+Her arms are cranes that end in human hands. A captured piece sits in a collar of cartilage, with muscle on its drives and filaments in its cables. A wound is
+a cut vessel that a hand pinches shut (asked for so, 2026-12-23).

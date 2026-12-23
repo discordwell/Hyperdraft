@@ -187,7 +187,7 @@ export const wipeYourFeet = foe({
 
 /** What can you do when you can't do that? */
 export const weDontDoThatHere = foe({
-  act: 3, hull: 118, pull: 22, wreck: 14, parts: CARRIES.weDontDoThatHere, frees: "esperanza", n: { first: 11, big: 17, small: 9, rules: 3, graze: 3 },
+  act: 3, hull: 118, pull: 22, wreck: 14, parts: CARRIES.weDontDoThatHere, frees: "bernadette", n: { first: 11, big: 17, small: 9, rules: 3, graze: 3 },
   text: "Caught or not, it burns us for {graze} a turn and forbids one act, in this order: throwing, taking hold of it, squeezing it.",
   plan: (_f, turn, roll, n) => {
     const shot = (x: number): Act => ({ t: "shot", rib: roll(5), n: x });

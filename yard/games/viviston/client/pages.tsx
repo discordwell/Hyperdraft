@@ -101,7 +101,7 @@ function Asker({ id }: { readonly id: string }) {
   const { gives, asks } = linesOf(id);
   return (
     <Choice k={`yes:${id}`} className="hf-asker" control="yes">
-      <span className="hf-whole"><Figure id={id} w="100%" h="100%" /></span>
+      <span className="hf-whole" data-card={`q${id}`}><Figure id={id} w="100%" h="100%" /></span>
       <b>{nameOf(id)}</b>
       <small>{wasOf(id)}</small>
       <span className="hf-does"><i>{ABOARD.does}</i><span><Said text={gives} /></span></span>

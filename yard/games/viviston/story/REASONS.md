@@ -6,11 +6,13 @@ What had no honest reason when this page was begun has been changed: its name, i
 
 ## Three things that explain most of the rest
 
-1. **Bodies are built.** Flesh is made to order here as ships are: an arm can be grown, bought, hired, lent, taken off and sewn on. She is a freighter built that way, and so is everybody aboard.
+1. **Bodies are built.** Flesh is made to order here as ships are: an arm can be grown, bought, hired, lent, taken off and joined on again. She is a freighter built that way, and so is everybody aboard.
 2. **Feedstock.** Every container is full of it: sugar, fat and iron, what bodies are grown from and fed on. It is food, money and building material at once, and the siege lets none through to Viviston.
-3. **The mirrors.** Viviston has no sun of its own. Forty grown mirrors in high orbit send it one, a quarter of the city to each. Muscle holds a mirror open and aims it, and that muscle has to be fed and has to be trimmed by people. A light on the chart is one mirror that is still open.
+3. **The mirrors.** Viviston has no sun of its own. Forty grown mirrors in high orbit send it one, a quarter of the city to each. Each is a flat disc of living membrane in a ring of bone. Muscle round the ring holds it taut and aims it, and that muscle has to be fed, and to be looked after by people. A light on the chart is one mirror that is still open.
 
 ## Her
+
+What she is for and why she works so. How her body is built is not said here: it waits for the picture of her that is chosen.
 
 | What | Why |
 |---|---|
@@ -18,21 +20,21 @@ What had no honest reason when this page was begun has been changed: its name, i
 | She holds and does not shoot | A shield stops whatever comes fast, so only what is laid on slowly gets through, and a hand is the slowest and strongest thing there is. |
 | A ship can be caught | A ship can only strike if it can draw back and swing, and one that is held harder than its engines push cannot. |
 | A hand tires and slips | It is muscle: its grip is how strong it is and how many turns it lasts. |
-| Five hands out of a whole deck | Five shoulders have an artery large enough for a working arm; the other hands lie folded along her back with their blood turned down, and the rested ones come up next. |
+| Five hands out of a whole deck | Five shoulders have an artery large enough for a working arm; the other hands lie folded with their blood turned down, and the rested ones come up next. |
 | An arm more after an act | The largest ship of an act holds enough iron and stores to grow one more shoulder, with its own artery. |
-| A rib | One of the five frames of bone that carry her racks; a blow that gets between the containers lands on one of them. |
-| A rack | A seat of bone on her spine with a vessel and a nerve under it, so that she feels what she carries and holds it. |
-| A part takes a rack for good | It is rooted in that seat and lives on its vessel, so no container can stand there. |
-| The parts she set out with take none | They were grown with her and have roots of their own at the shoulders. |
+| A rib | One of the five places along her that carry the racks; a blow that gets between the containers lands on one of them. |
+| A rack | The place of one container, with a vessel and a nerve in it, so that she feels what she carries and holds it. |
+| A part takes a rack for good | It lives on the vessel and the nerve of that rack, so no container can hang there. |
+| The parts she set out with take none | They were grown with her and have vessels of their own. |
 | Blood | It cools her, feeds her and carries what four hundred people think, so without it she is not one body any more. |
-| A wound | Somebody got through the skin over a rib, and it bleeds until a hand presses it shut long enough to clot. |
+| A wound | A blow has cut a vessel at a rib, and it bleeds until a hand has pinched it shut long enough to clot. |
 | A container in front of a rib | It is a steel box full of dense stuff, and what hits it has spent that much of its push before it reaches her. |
 | A caught ship in front of a rib | Its armour is better than hers. |
-| A burn | Two shields that rub burn, and behind ours there is skin; so it goes on while the ship is close, caught or not. |
+| A burn | Two shields that rub burn, and behind ours there is flesh; so it goes on while the ship is close, caught or not. |
 | A thrown container | A hand throws slowly and with great mass, so it goes through a shield, and it weighs the same whoever threw it. |
 | A thing nobody holds is gone after two turns | Everything here falls, each on its own line, and what is let go falls away from us. |
 | What she holds at the end is hers | When the fight is over she falls on with what is in her hands, and turning round for the rest would cost more mass than it is worth. |
-| Grafting | A part of a wreck is sewn on, bone to metal and vein to cable, and works from then on as one of her hands. |
+| Grafting | A part of a wreck is plugged into her: cartilage grows round its base, muscle onto its drives and nerve into its cut cables, and it works from then on as one of her hands. |
 | Eating | She has a gut that takes hull metal, and blood is made of iron. |
 | Stripping | A wreck, cut up for its stores and metal, fills one container. |
 | Growing further | An arm that has been worked hard is built out by surgery, one of two ways: more of her muscle, or more of the ship's steel. |
@@ -49,7 +51,7 @@ What had no honest reason when this page was begun has been changed: its name, i
 | Containers are money | Everything living out here is grown from feedstock and the war has stopped the supply. |
 | Days put the lights out | The city has run out of feedstock, and each day one more mirror is too weak to stay open. |
 | A container aboard at the last stop lights a light | It is fed to the nearest mirror as soon as we are in reach. |
-| People we send to the city light lights | A mirror also wants a crew to trim it, and the city is short of people as well. |
+| People we send to the city light lights | A mirror also wants a crew to look after it, and the city is short of people as well. |
 | The city's lights burn the last ship | Up close, every open mirror can be turned on it. |
 | Their blows are larger the fewer lights are left | The mirrors shine on the siege from afar, a hot ship has to spare its engines, and every ten that close let the rest push harder. |
 | No light left: each day costs blood | The mirrors shine on us as well and keep us warm; without them she burns her own blood for heat. |
@@ -62,11 +64,11 @@ What had no honest reason when this page was begun has been changed: its name, i
 | Three in an escape pod, and only one comes | A pod has air for two as far as the nearest dock; one has to get out, and then the other two go on home. |
 | One of the three has to come | For the same reason: if all three stay in, none arrives. |
 | Nobody who works for us takes a rack | They live in the crew's quarters, joined to her by one nerve. |
-| A dock | A station that sells to anybody, because it lives on what passes. |
+| A dock | A clinic, for whoever lives in a body that was built has to have it mended, fed and changed; it treats and sells to anybody, because it lives on what passes. |
 | People at a dock cost containers | Nobody leaves a dock who owes it for air and food, and we pay what they owe. |
 | Blood for a container | She takes feedstock slowly; a donor has turned it into blood already. |
 | A surgeon needs no day | A dock's surgeon has a theatre, staff and stored tissue; alone in the drift she has to grow it. |
-| The drift | Everything off and nothing glowing, so that nobody finds her, and only there can she lie open and heal. |
+| The drift | Tissue grows back only with everything else switched off, and then nothing on her glows and nobody finds her. |
 | A wreck field | Where a convoy was broken early in the siege, and everything still falls along the same line. |
 | Things there want one to four hands | It is their mass; and she takes only what she can hold because she cannot stay. |
 | A signal | Somebody close by calls us, and we can fall past. |
@@ -138,7 +140,7 @@ All of them want feedstock. The question is only why they have what they sell.
 | A Container Adrift | A container. |
 | A Stack of Containers | Four, still lashed together. |
 | A Cold Store | Blood: a ship's frozen food, enough for a body her size once. |
-| A Sound Frame | Two racks: a length of keel that did not break, set into her spine. |
+| A Sound Frame | Two racks: a length of keel that did not break, set into her. |
 | A Siege Code Book | The next ships do nothing on their first turn. We answer their call sign and they let us come close. |
 | An Operating Room | A part grows further: the tables and the instruments still work. |
 | A Blood Tank | She can hold more: it is joined to her own vessels. |
@@ -162,10 +164,10 @@ What each one was, and whether somebody who meets it can tell why. Prices, gains
 | A Deserted Ship (`tableLaid`) | A ship of the Court whose crew has deserted to the city, with everything left as it was. |
 | A Bitaxi Captain (`dinner`) | A Bitaxi captain writes that she would rather talk than fight: her people want the mirrors' light, not our blood. |
 | The Fair Exchange (`fairExchange`) | Another ship built like us, with too few people left to work her heart. |
-| Ten Deserters (`directions`) | Ten young deserters who closed the city's mirrors for the siege, and can open them again. |
+| Ten Deserters (`directions`) | Ten young Bitaxi who closed the city's mirrors for the siege, and can open them again. |
 | The School Ship (`school`) | A school ship of the Court with a dead engine; the children have never seen a body that was chosen. |
 | The Pilot (`pilot`) | A pilot of Viviston's who has never been near anything with arms that size. |
-| Nine Hundred Men's Pay (`wages`) | The pay for the crew of the last ship, in feedstock, which nobody has fetched because nobody is left there. |
+| Pay for Nine Hundred (`wages`) | The pay for the crew of the last ship, in feedstock, which nobody has fetched because nobody is left there. |
 | A Captured Weapon (`eastSide`) | Viviston has a captured weapon for us, and to haul it out it needs the crews of five mirrors, which then close. |
 | The Owner of the Arm (`maudBack`) | Maud, whose arm we paid for, has seen our idle arms and wants to put them to work. |
 | A Letter from Home (`wilfWrites`) | The first of ours to go home has a body to himself again, and is lonely in it; his blood is still ours. |
@@ -187,32 +189,32 @@ Body, then rule, then cost. Where a change is worn for looks, it says so: a lot 
 |---|---|---|
 | Tam Ferrier | charged dock engines with her arms | Her arms are electric organ and take three turns to charge; the discharge goes through our hands too, and they open. |
 | Pim de Graaf | threw cargo from hull to hull | With a skin sealed against vacuum she works outside among our hands, and keeps cargo moving: taken and thrown in one go, and never kept. |
-| Ulla Brandt | moored ships with her own arms | Ships were moored to her tentacles, so the hand she winds herself round cannot slip, nor open. |
+| Ulla Brandt | moored ships with her own arms | Ships were moored to her tentacles; where a hand of ours slips off she leaves one of them on the ship as a line, and it holds until that ship is gone. |
 | Keep Dry | carried containers, two at a time | Two pairs of shoulders: he hands up two containers tied as one, and what breaks one breaks both. |
-| The Sixtieth | told Bitaxi ships when to strike | She gave the sign on which a Bitaxi line strikes or waits, and the siege knows it; she needs one of our hands to give it. |
-| Miss Lunt | read ships' moves by their sound | Her ears hear an engine being made ready a turn before it moves; to listen she lays a line on the largest hull, which feels it and pulls harder. |
+| The Sixtieth | told Bitaxi ships when to strike | She gave the sign on which a Bitaxi line strikes or waits. Every ship in the siege has learnt it, and obeys it once; after that it asks who gives it. |
+| Miss Lunt | read ships' moves by their sound | Her ears hear where a hull is thin. She tells the first hand that takes hold of it, and it digs in there; the next finds that place taken. |
 | Bashir Noor | carried light into dark quarters | His light glands shine brighter the darker it is, and light is what wakes our folded arms. |
 | Colin | grew green skin for burns wards | His green skin feeds on light and spreads over a wound, a little faster each turn; it goes where the most blood is, not where he likes. |
 | Esperanza Quiroga | midwife, who delivered arms as well | With her two small hands she delivers a second arm out of one that is growing, and the second needs a rack. |
-| Bernadette Sloan | rigger, lifted whole ships by herself | A rigger of sixty tentacles can stop any one ship by herself, once, and then has to rest, and we lift for her. |
+| Bernadette Sloan | rigger, lifted whole ships by herself | A rigger of sixty tentacles lifts a whole ship by herself, with one of our hands to guide it. A second hand only gets in her way. |
 | Doctor Weight | the surgeon who grew us | She grew us, so she alone can open a finished arm and build in the other way, too; it is two days' work more. |
 | Low Fever | Court officer who runs too warm | His heat goes into the first tired hand, which is fresh by the next turn; that keeps its shoulder, so one hand fewer comes. |
 | Wilf Okafor | left us and came back | A single small body on a line can go after what we throw and bring back what is left, which is half. |
-| Maud | hired out arms, let none idle | She hired out arms and lets none stand idle. |
+| Maud | hired out arms, let none idle | She hired out arms and lets none stand idle: what has nothing to hold must strike before it goes. |
 | Ferenc Szabo | cooked wrecks for food and iron | With hands that feel no fire he renders a hot wreck, and gets the metal and the food out of it, and half of the food burns. |
 | Graham Petty | assessed wounds for insurers | He certifies each large wound and the insurer pays. The wolf's fur is fashion. |
 | Luis Marte | wrestler, got up after every fall | He knows how to let go before something tears, so a hand that slips is not hurt, and learns. His mask is his trade's. |
-| Agnieszka Dudek | night nurse, treated the worst first | Her eyes see in the dark inside us which vessel feeds the worst wound, and she ties off the others from there; without a hand on it she has to leave them. |
+| Agnieszka Dudek | night nurse, treated the worst first | Her eyes see in the dark inside us. Where a hand presses on a wound she finds the vessel and ties it off; where none does, she cannot get at it. |
 | The Abernathys | family of six, salvaged drifting cargo | Six people with one mind, on lines, fetch in what drifts; they are small, and what they bring from a wreck fills one container. |
 | Ngaire Tautari | netted loose cargo into one bundle | With seven fingers a hand she nets two loads into one; the net crushes the smaller wreck. |
-| Lucian Abbey | forged cargo marks on scrap iron | His fingertips are brushes, and with a cargo mark on it a dock takes scrap iron for freight. |
-| Great-Aunt Ifeoma | retired admiral, wakes in an emergency | She commanded the fleet these ships remember; when it is bad enough she speaks to them, and to our hands. Her skin is fashion. |
+| Lucian Abbey | forged cargo marks on scrap iron | His fingertips are brushes. He paints our mark on the hull while a hand holds it still; ships aim by the mark, and its own saws and hammers do, too, until the paint has burnt off. |
+| Great-Aunt Ifeoma | retired admiral, wakes in an emergency | She commanded the fleet these ships remember. When all of us keep still she can be heard, and they wait for her order; the next turn they have seen that none came. Her skin is fashion. |
 | Samira Haddad | barkeeper, found hands for a cut | She always finds one more pair of hands, and takes the smallest thing as her cut. The feathers are fashion. |
 | Fourth Gate | a living gate at the Court | He was a living gate and lies across the middle rib, so the first blow stops in him, and nothing else fits there. |
 | Sunny Ramaswamy | bookmaker, pays when fights go badly | She takes bets on us: a bad fight pays, and one without a scratch she wins. The antlers are fashion. |
 | Jun-ho Baek | circus catcher, never missed a throw | With four hands he catches whatever is loose, with the scrap round it, and puts it into the nearest empty hand without asking. |
 | Wiebke Harms | butcher, split every wreck in two | Her nail is a boning knife, and a wreck that is held on two sides she cuts into two, each half as heavy. |
-| Little Norm | shoved ships about in dry dock | He shoves one ship into the other, and both have to right themselves. |
+| Little Norm | shoved ships about in dry dock | He is the largest terrato there is. When something hits a ship he puts his shoulder to it from behind and shoves it into our hands. |
 | Doreen Akintola, Nasrin Vahidi | | They have no rule and do not come aboard yet. |
 
 ## The ships
@@ -260,5 +262,5 @@ Why it fights the way it does. What it does exactly stands in `content/foes/`.
 | The Winter Garden | A garden behind glass must not be reached, so it keeps us out at the end of a tether. |
 | Lapwing | It is sent out to keep us off the glass. |
 | Tether | The line it is moored by: hauled in, it comes to us. |
-| Absolute | Built for nine hundred, and one man is left, who runs from shutter to shutter; so two are ever open, and he goes round one that is held shut. Half broken, he manages three. |
+| Absolute | Built for nine hundred, and one is left, the Provost, who runs from shutter to shutter; so two are ever open, and he goes round one that is held shut. Half broken, he manages three. |
 | Shutter | One of its ninety, with a square ram behind it. |
