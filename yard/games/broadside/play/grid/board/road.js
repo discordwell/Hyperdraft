@@ -287,9 +287,10 @@ export function makeRoad(table, toy, words) {
     herself(sits); all('.rd-top em').forEach((e) => e.remove()); return take(sheet, { goes, falls, marks, counts: is.steel === s.steel ? [] : [{ e: steel, from: s.steel, to: is.steel }], heard: table.scene.sound })
   }
   /** Something is seen for so many seconds by the clock of the map; then, or at any press, the end of it stands there. how: 'taking' goes on to `next`, and a press leaves that out as well. */
+  let pressed = null // the press that is being answered: the one that sends her on is not one that ends her way
   function goes(seconds, how, { at, end } = {}, next = enter, skip = enter, least = 0) {
     const from = performance.now(), over = (then) => { sailing = null; W.stops(); end?.(); sheet.classList.remove(...cls); then() }, cls = how === 'taking' ? ['sailing', how] : how.split(' ')
-    sheet.classList.add(...cls); for (const e of sheet.querySelectorAll('.tip,.beside')) e.hidden = true; sailing = { done: () => { if (performance.now() - from >= least) over(() => { W.now(); skip() }) } }; W.plays(seconds, at, () => over(next === enter ? () => { W.now(); enter() } : next))
+    sheet.classList.add(...cls); for (const e of sheet.querySelectorAll('.tip,.beside')) e.hidden = true; sailing = { by: pressed, done: () => { if (performance.now() - from >= least) over(() => { W.now(); skip() }) } }; W.plays(seconds, at, () => over(next === enter ? () => { W.now(); enter() } : next))
   }
   function act(key) {
     const [what, arg] = key.split(':')
@@ -326,7 +327,9 @@ export function makeRoad(table, toy, words) {
   const lets = () => { if (!holds) return; clearTimeout(holds.t); holds.card.classList.remove('up'); holds.card.parentElement.style.height = '' }
   for (const how of ['pointerup', 'pointercancel']) sheet.addEventListener(how, lets)
   sheet.addEventListener('contextmenu', (e) => { if (holds) e.preventDefault() })
+  for (const k of ['click', 'keydown']) addEventListener(k, (e) => (pressed = e), true)
   root.addEventListener('click', (e) => {
+    if (sailing?.by === e) return
     if (holds?.up) { holds = null; e.stopPropagation(); return }
     if (sailing) { e.stopPropagation(); e.preventDefault(); return sailing.done() } // any press shows the end, and does nothing else
     if (phone && !sheet.hidden) beside(e.target.closest('[data-shows]')) // the first tap on a name shows it, and Go decides
@@ -344,7 +347,7 @@ export function makeRoad(table, toy, words) {
   addEventListener('keydown', (e) => {
     if (sheet.hidden || !root.querySelector('.tb-panel').hidden || e.metaKey || e.ctrlKey || e.altKey) return
     e.stopImmediatePropagation()
-    if (sailing) return e.repeat ? undefined : sailing.done()
+    if (sailing) return e.repeat || sailing.by === e ? undefined : sailing.done()
     if (e.key === 'Escape') { if (view) { view = null; return draw() } return table.menu() }
     if (/^c$/i.test(e.key) && over && !view) { const q = R.stopAt(s, ...over.split('.').map(Number)); if (q.id && q.kind !== 'fight') { view = `him.${q.id}`; return draw() } }
     if (e.key === 'Enter') { e.preventDefault(); if (e.repeat) return /* a key held down goes on once */; const b = sheet.querySelector('.berths .first') ?? sheet.querySelector('.sail'); if (!b.disabled) act(b.dataset.road); return } // a part he has taken goes to the first free bay by that key

@@ -51,7 +51,7 @@ check: try {
   /** The run as it is saved, and as the page has it. */
   const saved = () => page.evaluate(() => JSON.parse(localStorage.getItem('yard.broadside.save')).state), mine = () => T(() => JSON.parse(JSON.stringify(window.table.road.state)))
   const agree = async (when) => { const [a, b] = [JSON.stringify(await saved()), JSON.stringify(await mine())]; must(a === b, `the page and the saved run differ ${when}`) }
-  const rest = () => frame().waitForFunction(() => !window.table.busy, null, { timeout: 40000 }).catch(async (e) => { await shot('stuck'); throw new Error(`the page never came to rest: ${JSON.stringify(await T(() => ({ guided: window.table?.guided, on: window.table?.road?.on, place: window.table?.road?.state?.place, busy: window.table?.busy, turn: window.table?.state?.turn, waits: window.table?.state?.waits })).catch((e) => String(e)))}, ${e.message}`) })
+  const rest = () => frame().waitForFunction(() => !window.table.busy && !window.table.scene.flying, null, { timeout: 40000 }).catch(async (e) => { await shot('stuck'); throw new Error(`the page never came to rest: ${JSON.stringify(await T(() => ({ guided: window.table?.guided, on: window.table?.road?.on, place: window.table?.road?.state?.place, busy: window.table?.busy, turn: window.table?.state?.turn, waits: window.table?.state?.waits })).catch((e) => String(e)))}, ${e.message}`) })
 
   if (process.argv.includes('--speed')) { await speed({ page, address, phone, shot }, { slow: +(arg('--slow') ?? 4), net: +(arg('--net') ?? 0), reads: +(arg('--reads') ?? 0) }); if (errors.length) throw new Error(errors.join('\n')); break check }
   await page.goto(address); await title('new-hard').waitFor()
