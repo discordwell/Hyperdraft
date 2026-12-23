@@ -280,7 +280,7 @@ const KEEPSAKES: Readonly<Record<string, readonly Held[]>> = {
     [{ hand: ["grouper"], last: { bled: 3 } }, (w) => w.cast("grouper").end([["grouper", "s"]]), { dealt: 2 }],
     [{ hand: ["grouper"], last: { bled: 4 } }, (w) => w.cast("grouper"), { also: (w) => expect(() => w.end([["grouper", "s"]])).toThrow() }],
   ],
-  // Each turn, the first kin you Dazzle joins you. The first time you Dazzle the hunter, a fry joins.
+  // Each turn, the first kin you Dazzle joins you, and the first time you Dazzle the hunter a fry joins.
   "scrap-of-glims-light": [
     [{ hand: ["source-glow"], kin: ["kin-squid-1", "kin-isopod-1"] }, (w) => w.ink("source-glow"), { floor: ["fry 1/1", "kin-squid-1 2/2"], kin: ["kin-isopod-1 1/4"] }],
     [{ hand: ["bomber-worm"], kin: ["kin-squid-1", "kin-isopod-1"] }, (w) => w.cast("bomber-worm", { at: "kin-squid-1" }), { floor: ["bomber-worm 1/2", "kin-squid-1 2/2"], kin: ["kin-isopod-1 1/4"] }],
