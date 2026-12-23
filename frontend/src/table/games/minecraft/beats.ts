@@ -141,10 +141,14 @@ const FALLS = 1.3;
 
 const words = (mats: Mats) => Object.entries(mats).filter(([, n]) => n).map(([what, n]) => `+${n} ${what}`).join('  ');
 
-/** What was played is no longer held up over the board from the moment it does something there. */
+/** What was played is no longer held up over the board from the moment it does something there; an event is spent with it. */
 export function beat(raw: Record<string, unknown>, board: McBoard, step: Step<McBoard>): Beat | null {
   const told = beatOf(raw, board, step);
-  return told && step.kind === 'play' ? { ...told, down: true } : told;
+  const { by, source } = step;
+  if (!told || step.kind !== 'play' || !by || !source) return told;
+  const { graveyard, hand } = board[by];
+  const spent = step.board[by].graveyard.includes(source) && !graveyard.includes(source);
+  return { ...told, down: true, set: { ...told.set, ...(spent && { [`cards.${source}`]: step.board.cards[source], [`${by}.graveyard`]: [...graveyard, source], [`${by}.hand`]: hand.filter((id) => id !== source) }) } };
 }
 
 function beatOf(raw: Record<string, unknown>, board: McBoard, step: Step<McBoard>): Beat | null {
