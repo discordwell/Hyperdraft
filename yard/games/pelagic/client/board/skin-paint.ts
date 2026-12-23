@@ -74,7 +74,7 @@ export const PLATE = {
   going: (col: string): string => `repeating-linear-gradient(115deg, #fcfff5 0 4px, ${col} 4px 9px)`,
   shine: "inset 0 5px 0 rgba(255,255,255,.26)",
   /** A name written on the water itself. */
-  name: "0 .05em 0 #0a241d, 0 0 .4em rgba(6,26,34,.8)",
+  name: "0 .05em 0 #0a241d, 0 0 .14em #0a241d, 0 0 .14em #0a241d, 0 0 .4em rgba(6,26,34,.8)",
   dark: "linear-gradient(90deg, rgba(24,16,38,0), rgba(24,16,38,.72) 60%)",
   aimed: { border: "3px solid #fcfff5", boxShadow: "0 0 0 3px rgba(27,65,53,.6), inset 0 0 26px rgba(252,255,245,.55)" },
   /** The one of them the held card is over. */

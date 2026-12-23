@@ -10,11 +10,11 @@ const waters: Readonly<Record<string,Water>> = {
   // Cold, clear and blue, a long way down.
   broadbill: { dark: '#0a2738', mid: '#256d8a', high: '#bfe6ea', far: .92, glow: '#d9f7f4', at: [.72,.62], wide: .5 },
   // No sun: grey-green, so that blood is seen in it.
-  gloves: { dark: '#1d2f2e', mid: '#5c7a72', high: '#b9c6b4', far: .9, glow: '#dfe6cf', at: [.7,.7], wide: .42 },
+  gloves: { dark: '#172a2a', mid: '#4a6a64', high: '#96ad9e', far: .92, glow: '#cdd8c0', at: [.7,.7], wide: .42 },
   // Night, but for what she carries.
   glim: { dark: '#08050f', mid: '#24173d', high: '#5a4585', far: .94, glow: '#6b4f8f', at: [.6,.55], wide: .3 },
   // Deep blue, and red round him.
-  carmine: { dark: '#0c1030', mid: '#39407c', high: '#a79bd0', far: .92, glow: '#e0708f', at: [.74,.5], wide: .4 },
+  carmine: { dark: '#0c1030', mid: '#39407c', high: '#8d82bf', far: .92, glow: '#dc6484', at: [.74,.5], wide: .4 },
 }
 /** The water a backdrop's key names, or null for the act's own. */
 export const waterOf = (backdrop: string): Water | null => waters[backdrop.split(/[./-]|foe_/).find(x => Object.hasOwn(waters,x)) ?? ''] ?? null

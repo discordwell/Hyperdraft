@@ -1,0 +1,77 @@
+// A boss comes into its hunt (looms.ts, board/looms.ts): each in its own way ends in its place, a press has it there at
+// once, and the page waits for it only where it is seen. From yard/:
+//   node_modules/.bin/vitest run --config games/pelagic/client/vitest.config.ts test/looms.test.tsx
+
+import { describe, expect, it } from "vitest";
+import type { Block, MotionLevel } from "../../../../packages/shell/src/game.ts";
+import type { GameEvent } from "../../../../packages/core/src/index.ts";
+import { FIGHTS } from "../../content/keys.ts";
+import { Water } from "../../test/helpers/water.ts";
+import { cues } from "../beats.tsx";
+import { boardOf } from "../board/board.ts";
+import { measureOf } from "../board/measure.ts";
+import { Scene } from "../board/scene.ts";
+import { engine } from "../engine.tsx";
+import { comingOf } from "../looms.ts";
+import type { PgState } from "../shape.tsx";
+import { layoutFor } from "../table.tsx";
+import { NO_DRAFT } from "../turn.tsx";
+import { DESK, modelOf } from "./told.ts";
+
+const BOSSES = FIGHTS.map((f) => f.key).filter((key) => key.startsWith("boss"));
+const hunted = (hunt: string): PgState => ({ inner: new Water({ hunt }).state, draft: NO_DRAFT, spending: false });
+
+/** The page as it opens on a hunt. */
+function opened(hunt: string) {
+  const m = modelOf(hunted(hunt));
+  const b = boardOf(m)!;
+  const s = new Scene(b, measureOf(layoutFor(m, DESK)!.stage, false), new Map());
+  s.settle();
+  s.dive();
+  s.meets();
+  return { s, a: s.actor(b.hunter!.fig)!, how: comingOf(b.hunter!.foe.enemy as string) };
+}
+
+describe("a boss", () => {
+  it.each(BOSSES)("comes in out of the dark to its place, and is let go there without a jerk: %s", (hunt) => {
+    const { s, a, how } = opened(hunt);
+    let far = 0;
+    let dark = 0;
+    for (let t = 0; t < 4; t += 0.016) {
+      const was = { x: a.x, y: a.y };
+      s.step(0.016);
+      dark = Math.max(dark, s.gloom);
+      if (t > how.comes + 0.9 * how.secs) far = Math.max(far, Math.hypot(a.x - was.x, a.y - was.y));
+      if (t < how.comes) expect(a.shape).toBe(1);
+    }
+    expect(dark).toBe(1);
+    expect(far).toBeLessThan(12);
+    expect({ looms: s.looms, shape: a.shape, gloom: s.gloom }).toEqual({ looms: null, shape: 0, gloom: 0 });
+    expect(Math.hypot(a.x - a.goal.x, a.y - a.goal.y)).toBeLessThan(6);
+    expect(Math.abs(a.s - 1)).toBeLessThan(0.05);
+  });
+
+  it.each(BOSSES)("is there at once, and its light with it, for one who presses: %s", (hunt) => {
+    for (const secs of [0.2, 0.9, 1.7]) {
+      const { s, a } = opened(hunt);
+      for (let t = 0; t < secs; t += 0.016) s.step(0.016);
+      s.settle();
+      expect({ looms: s.looms, gloom: s.gloom, shape: a.shape, x: a.x, y: a.y, s: a.s, f: a.f, fade: a.fade, bits: s.bits.length }).toEqual({ looms: null, gloom: 0, shape: 0, x: a.goal.x, y: a.goal.y, s: 1, f: -1, fade: 1, bits: 0 });
+      expect(s.moving()).toBe(false);
+    }
+  });
+
+  it("is waited for where it is seen to come, and with motion off, or for any other hunter, nothing is", () => {
+    const waits = (hunt: string, level: MotionLevel): number => {
+      const s = hunted(hunt);
+      const block = { block: "encounterStart", detail: "", children: [] } as unknown as Block<GameEvent>;
+      return cues.beats({ t: "block", block, edge: "end", within: [] }, { view: engine.present(s), obs: engine.observe(s), before: null, level }).reduce((ms, b) => ms + (b.beat === "own" ? b.ms : 0), 0);
+    };
+    for (const hunt of BOSSES) {
+      expect(waits(hunt, "light")).toBeGreaterThan(1500);
+      expect(waits(hunt, "light")).toBeLessThan(2400);
+      expect(waits(hunt, "off")).toBe(0);
+    }
+    expect(waits("a1-first-stragglers", "light")).toBe(0);
+  });
+});

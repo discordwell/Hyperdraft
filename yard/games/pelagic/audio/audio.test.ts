@@ -64,7 +64,8 @@ describe("the cues", () => {
   });
 
   test("every sound but a chain's own is some event's, or is heard as a thing gets home", () => {
-    const heard = new Set<Cue | null>([...HOMES, ...[...FALLS, ...CORE].map(cueOf).concat(BEATS.map(cueOfBeat)).concat([0, 1].map((nth) => heardComing(3, nth, 400).sound as Cue))]);
+    // The plunge into a hunt is asked for with its beat (client/beats.tsx): into a boss's it is another.
+    const heard = new Set<Cue | null>([...HOMES, ...[...FALLS, ...CORE].map(cueOf).concat(BEATS.map(cueOfBeat)).concat([0, 1].map((nth) => heardComing(3, nth, 400).sound as Cue)), "fight.start"]);
     expect([...LADDERS, ...ONES].filter((c) => !heard.has(c))).toEqual([]);
   });
 

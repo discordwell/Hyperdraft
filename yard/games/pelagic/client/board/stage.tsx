@@ -145,6 +145,9 @@ export function WaterStage(props: StageProps) {
       }
       gives(frame.current, s.blows.give);
       darkens(dark.current, s);
+      // What lies in the water is as dark as she is.
+      const lit = s.looms === null ? "" : (1 - 0.7 * s.gloom).toFixed(3);
+      if (c4.style.opacity !== lit) c4.style.opacity = lit;
       const list = order(s);
       live.ride();
       renders++;

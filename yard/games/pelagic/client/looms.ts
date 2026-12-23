@@ -26,8 +26,8 @@ export const SHOWS = 0.5;
 /** Its name stands large for so long, and is small in so long, s. */
 export const NAMED = { secs: 1.2, shrinks: 0.32 } as const;
 
-/** What the page holds its first cards back for, ms: till it is there. */
-export const loomsMs = (c: Coming): number => Math.round(1000 * (c.comes + 0.8 * c.secs));
+/** What the page holds its first turn back for, ms: till it is as good as there. */
+export const loomsMs = (c: Coming): number => Math.round(1000 * (c.comes + 0.6 * c.secs));
 
 /** What is heard of it: nothing, for as long as the light sinks; the water it pushes as it goes by; and itself. */
 export function loomsHeard(c: Coming): readonly (SoundAsk & { readonly sound: LoomSound })[] {
