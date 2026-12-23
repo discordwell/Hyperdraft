@@ -52,7 +52,7 @@ describe("the run's opening", () => {
             expect(top, where).toBeGreaterThanOrEqual(0);
             expect(top + h, where).toBeLessThan(size.h - (form === "desk" ? 90 : 64));
             // Its corner is on it.
-            expect(p.mouth >= 0 && p.mouth <= (s.side === "left" ? h : p.w), where).toBe(true);
+            expect(p.mouth >= 0 && p.mouth <= (s.side === "left" || s.side === "right" ? h : p.w), where).toBe(true);
           }
   });
 });

@@ -21,7 +21,7 @@ import { AFTER, STILLS, fetchNow } from "./telling.ts";
 import { TURNS } from "./turn.tsx";
 
 /** A plate of speech: where the mouth is in the painting, as shares of it, and on which side of the plate; how far along that side of the plate its corner stands, from the left or the top, and which way that leans; how wide the plate is; where its lines end. Px of the page as it was drawn. */
-type Said = { readonly mouth: readonly [x: number, y: number]; readonly side: "above" | "below" | "left"; readonly toward: "left" | "right"; readonly along: number; readonly w: number; readonly lines?: readonly string[] };
+type Said = { readonly mouth: readonly [x: number, y: number]; readonly side: "above" | "below" | "left" | "right"; readonly toward: "left" | "right"; readonly along: number; readonly w: number; readonly lines?: readonly string[] };
 /** What stands on a painting on one form: which part of it a page of another shape keeps, the telling's lines (their left as a share of the width, their top, the size of the type), and what is said. */
 type Placed = { readonly keeps: readonly [x: number, y: number]; readonly told?: { readonly x: number; readonly y: number; readonly px: number }; readonly said: readonly Said[] };
 type Page = { readonly shows: string; readonly breaks: readonly string[] } & Readonly<Record<Form, Placed>>;
@@ -32,15 +32,16 @@ export const PAGES: readonly Page[] = [
     // 2026-12-23, the owner's wording on the banner: keep it.
     shows: "A company's barbecue under a banner: UnitedHealth Company BBQ. Daisy stands in front of it and chews.",
     breaks: ["You are a cow and you were eaten", "by the worst fucking people"],
-    desk: { keeps: [0.5, 0.5], told: { x: 48 / 1728, y: 40, px: 54 }, said: [] },
-    phone: { keeps: [0.5, 0.5], told: { x: 18 / 844, y: 14, px: 26 }, said: [] },
+    // A page less wide than the painting loses its left: the banner is read to its end.
+    desk: { keeps: [0.9, 0.5], told: { x: 48 / 1728, y: 40, px: 54 }, said: [] },
+    phone: { keeps: [0.9, 0.4], told: { x: 18 / 844, y: 14, px: 26 }, said: [] },
   },
   {
     // 2026-12-23, the owner's wording on the sign and the doors: keep it.
     shows: "The Devil's desk under a big sign: LOSERTOWN. On the doors: return to middle school, fired on the first day, 40 and single. Daisy stands before him.",
     breaks: ["And so you were sent"],
-    desk: { keeps: [0.5, 0.5], told: { x: 48 / 1728, y: 40, px: 60 }, said: [{ mouth: [0.683, 0.365], side: "below", toward: "right", along: 330, w: 420 }] },
-    phone: { keeps: [0.5, 0.5], told: { x: 18 / 844, y: 14, px: 28 }, said: [{ mouth: [0.683, 0.365], side: "below", toward: "right", along: 160, w: 218 }] },
+    desk: { keeps: [0.9, 0.5], told: { x: 48 / 1728, y: 40, px: 60 }, said: [{ mouth: [0.822, 0.553], side: "right", toward: "right", along: 18, w: 272, lines: ["Now, what am I"] }] },
+    phone: { keeps: [0.9, 0.4], told: { x: 18 / 844, y: 14, px: 28 }, said: [{ mouth: [0.822, 0.553], side: "right", toward: "right", along: 9, w: 144, lines: ["Now, what am I"] }] },
   },
   {
     shows: "Daisy in the cab of a steam engine under way, and the Devil riding beside it with a hand to his hat.",
@@ -53,7 +54,7 @@ export const PAGES: readonly Page[] = [
 const SAID = { desk: { px: 26, least: 16, tail: { w: 26, h: 24 } }, phone: { px: 13.5, least: 13.5, tail: { w: 14, h: 13 } } } as const;
 /** The least a plate stands off the page's edge. */
 const EDGE = 12;
-/** Where a plate of `s` stands on the page, held to it, and where along it its corner then is. Its foot stands over a mouth that is below it, its head under one that is above; one at its left has it to its right. */
+/** Where a plate of `s` stands on the page, held to it, and where along it its corner then is. Its foot stands over a mouth that is below it, its head under one that is above; one at its left has it to its right, and one at its right to its left. */
 export function plateAt(size: Size, form: Form, p: Placed, s: Said, past: Past): { readonly x: number; readonly edge: number; readonly mouth: number; readonly px: number; readonly w: number } {
   const t = SAID[form];
   const px = Math.max(t.least, t.px * drawnAt(form, size));
@@ -61,6 +62,7 @@ export function plateAt(size: Size, form: Form, p: Placed, s: Said, past: Past):
   const on = covers(size, p.keeps, past);
   const [mx, my] = [on.x + s.mouth[0] * on.w, on.y + s.mouth[1] * on.h];
   const w = s.w * k;
+  if (s.side === "right") return { x: Math.max(EDGE, mx - t.tail.h - w), edge: my - s.along * k, mouth: s.along * k, px, w };
   if (s.side === "left") return { x: Math.min(size.w - EDGE - w, mx + t.tail.h), edge: my - s.along * k, mouth: s.along * k, px, w };
   const from = s.toward === "right" ? t.tail.w : 0;
   const x = Math.max(EDGE, Math.min(size.w - EDGE - w, mx - from - s.along * k));
@@ -136,7 +138,7 @@ function Leaf(props: { readonly screen: IntroScreen; readonly n: number; readonl
           if (s === undefined) return null;
           const p = plateAt(size, form, placed, s, past);
           return (
-            <div key={i} style={{ position: "absolute", left: p.x, ...(s.side === "below" ? { bottom: size.h - p.edge } : { top: p.edge }), transformOrigin: s.side === "left" ? `0 ${p.mouth}px` : `${p.mouth}px ${s.side === "below" ? "100%" : "0"}`, ...after(COMES.said + (said - 1) * COMES.each, "lt-said") }}>
+            <div key={i} style={{ position: "absolute", ...(s.side === "right" ? { right: size.w - p.x - p.w } : { left: p.x }), ...(s.side === "below" ? { bottom: size.h - p.edge } : { top: p.edge }), transformOrigin: s.side === "left" || s.side === "right" ? `${s.side === "left" ? "0" : "100%"} ${p.mouth}px` : `${p.mouth}px ${s.side === "below" ? "100%" : "0"}`, ...after(COMES.said + (said - 1) * COMES.each, "lt-said") }}>
               <Say mouth={{ side: s.side, at: p.mouth, toward: s.toward }} style={{ fontSize: p.px, whiteSpace: "nowrap" }}>
                 <span className="sr-only" data-intro-by="">{`${l.by}: `}</span>
                 <span data-words="story">{broken(l.text, s.lines ?? [])}</span>
