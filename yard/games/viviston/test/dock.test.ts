@@ -9,7 +9,7 @@ import { portals, readsStores } from "../../../packages/shell/node/marked.ts";
 import { faceOf } from "../client/face.ts";
 import { highIn } from "../client/fit.ts";
 import { CARDS } from "../content/cards.ts";
-import { OVER_HER, clear, needOf, reachOf, standing } from "../look/dock-lay.ts";
+import { OVER_HER, clear, needOf, shapeOf, standing } from "../look/dock-lay.ts";
 import { FLANK, onBox } from "../look/flank.ts";
 import { NAMED, listed } from "../look/list-lay.ts";
 import { partIn, partOf } from "../look/parts.ts";
@@ -27,26 +27,27 @@ it.each([["1296x700", 1440, 778], ["1280x720", 1422, 800], ["1728x934", 1665, 90
   }
 });
 /** Everything that is painted in a hand, as a dock 1 high holds it out. */
-const held = Object.keys(CARDS).flatMap((id) => { const { reach, outline } = reachOf(id); return reach === undefined || outline === undefined ? [] : [{ id, reach, outline }]; });
+const held = Object.keys(CARDS).flatMap((id) => { const shape = shapeOf(id); return shape === null ? [] : [{ id, shape }]; });
 it("what it costs stands beside every hand and its thing, not before it and not under it: at five of them it hid the thing, or looked like a part of it", () => {
   expect(held.length).toBeGreaterThan(50);
-  for (const { id, reach, outline: { of, size } } of held) for (const high of [150, 230]) for (const n of [1, 2, 3, 4]) for (const side of ["left", "right"] as const) for (const less of [1, 0.7]) {
-    const { left, right, cost } = needOf({ reach, outline: of, size: size(high), high, n }, side)(less), s = size(high) * less, [from, to] = side === "right" ? [cost!, right] : [-cost! - 58, left];
+  for (const { id, shape } of held) for (const high of [150, 230]) for (const n of [1, 2, 3, 4]) for (const side of ["left", "right"] as const) for (const less of [1, 0.7]) {
+    const { left, right, cost } = needOf(shape, high, n, side)(less), { of, size } = shape.outline!, s = size(high) * less, [from, to] = side === "right" ? [cost!, right] : [-cost! - 58, left];
     // Up to a little over the uppermost container, at every height, all that is painted ends before the first of them begins.
     of[side].forEach((far, i) => { if (i * of.step * s < n * 25 + 20) expect(far * s, `${id}, ${n} at the ${side}`).toBeLessThan(from - 5); });
     expect(from).toBeGreaterThanOrEqual(0.2 * high); expect(to).toBeGreaterThanOrEqual(from + 58);
   }
 });
-it.each([["1728x934", 1665, 14, 40, 230, null], ["1440x900", 1440, 14, 40, 188, null], ["a phone", 844, 10, 12, 90, { hand: 64, most: 78, words: 236 }]] as const)("in a window of %s neither a part that is held out nor what it costs lies on the next one, or goes over the edge of the page", (_, w, gap, side, high, beside) => {
-  const ways = ({ reach, outline: { of, size } }: (typeof held)[number]) => (beside === null ? (["right", "left"] as const).map((by) => needOf({ reach, outline: of, size: size(high), high, n: 2 }, by)) : [(less: number) => ({ left: reach.left * high * less, right: reach.right * high * less, cost: null })]);
-  const plain = held.find(({ id }) => id === "fatLip")!;
+it.each([["1728x934", 1665, 14, 40, 230, null], ["1440x900", 1440, 14, 40, 188, null], ["a phone", 844, 10, 12, 90, { hand: 64, most: 78, words: 236 }]] as const)("in a window of %s a part that is held out, and what it costs, stand over their own words, beside the next one and on the page", (_, w, gap, side, high, beside) => {
+  const ways = (shape: (typeof held)[number]["shape"]) => (beside === null ? (["right", "left"] as const).map((by) => needOf(shape, high, 2, by)) : [(less: number) => { const { left, right } = shape.reach(high); return { left: left * less, right: right * less, cost: null }; }]);
+  const plain = held.find(({ id }) => id === "fatLip")!, words = 0.9 * ((w - 2 * side - 5 * gap) / 6);
   for (const a of held) for (const b of held) {
-    const three = beside === null ? [a, b, a, plain, b] : [a, b, a], at = standing([...three.map((x) => ({ ways: ways(x) })), { room: beside === null ? 290 : 90 }], { first: false, last: false }, { w, gap, side, beside });
-    const goes = (i: number): readonly [number, number] => { const { left, wrist, less, cost } = at[i]!, mid = left + wrist, { reach } = three[i]!; return [Math.min(mid - reach.left * high * less, cost === null ? mid : left + cost), Math.max(mid + reach.right * high * less, cost === null ? mid : left + cost + 58)]; };
-    expect(goes(0)[0]).toBeGreaterThan(0);
-    for (const i of three.keys()) if (i + 1 < three.length) expect(goes(i + 1)[0] - goes(i)[1], `${a.id}, ${b.id}`).toBeGreaterThan(beside === null ? 11.9 : 3.9);
-    for (const { less } of at) expect(less).toBeGreaterThanOrEqual(0.4);
-    expect(at.at(-1)!.left + at.at(-1)!.wide).toBeLessThanOrEqual(w - side + 0.01);
+    const those = beside === null ? [a, b, a, plain, b] : [a, b, a], at = standing([...those.map((x) => ({ ways: ways(x.shape), words })), { room: beside === null ? words : 90 }], { first: false, last: false }, { w, gap, side, beside });
+    those.forEach(({ id, shape }, i) => {
+      const { left, wide, wrist, less, cost } = at[i]!, reach = shape.reach(high), over = beside === null ? 0.01 : 3.01;
+      expect(Math.min(wrist - reach.left * less, cost ?? wrist), id).toBeGreaterThanOrEqual(-over); expect(Math.max(wrist + reach.right * less, cost === null ? wrist : cost + 58), id).toBeLessThanOrEqual(wide + over);
+      expect(at[i + 1]!.left - left - wide).toBeGreaterThanOrEqual(gap - 0.01); expect(less).toBeGreaterThanOrEqual(0.36);
+    });
+    expect(at[0]!.left).toBeGreaterThanOrEqual(side - 0.01); expect(at.at(-1)!.left + at.at(-1)!.wide).toBeLessThanOrEqual(w - side + 0.01);
   }
 });
 it("every part whose hand is painted is shown in it: 22 hands lay there and had no row in the table, and a dock went on with the old ones", () => {

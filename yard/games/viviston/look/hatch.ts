@@ -34,13 +34,16 @@ export function shut(g: CanvasRenderingContext2D, { room: { x, y, wide, high }, 
     const l = side < 0 ? x - half : x, moved = side * goes;
     g.drawImage(her, l, t, half, h, l + moved, t, half, h);
     for (const b of behind) {
-      if (b.room.x < x !== side < 0) continue;
-      const row = rows.indexOf(Math.round(b.room.y)), mx = x + moved + side * (MARK.wide + MARK.apart) / 2, my = y + (row - (rows.length - 1) / 2) * (MARK.high + MARK.apart), ml = mx - MARK.wide / 2, mt = my - MARK.high / 2;
+      // One that is alone in its row stands over the seam, and half of it goes with each leaf.
+      const alone = Math.abs(b.room.x - x) < 1; if (!alone && b.room.x < x !== side < 0) continue;
+      g.save(); g.beginPath(); g.rect(l + moved - (side < 0 ? 40 : 0), t, half + 40, h); g.clip();
+      const row = rows.indexOf(Math.round(b.room.y)), mx = x + moved + (alone ? 0 : (side * (MARK.wide + MARK.apart)) / 2), my = y + (row - (rows.length - 1) / 2) * (MARK.high + MARK.apart), ml = mx - MARK.wide / 2, mt = my - MARK.high / 2;
       g.fillStyle = 'rgba(16,4,18,.55)'; g.beginPath(); g.roundRect(ml - 1.5, mt - 1.5, MARK.wide + 3, MARK.high + 3.5, 3.5); g.fill();
       g.fillStyle = b.paint; g.beginPath(); g.roundRect(ml, mt, MARK.wide, MARK.high, 2.5); g.fill();
       g.fillStyle = 'rgba(255,240,225,.22)'; g.fillRect(ml + 2, mt + 1, MARK.wide - 4, 1.8); g.fillStyle = 'rgba(16,4,18,.25)'; g.fillRect(ml + 1, mt + MARK.high - 3, MARK.wide - 2, 2.4);
       if (b.gold !== undefined) gold(g, { x: mx, y: my, r: MARK.wide / 2, high: MARK.high }, b.gold, false);
       if (b.lit > 0) { g.save(); g.globalAlpha = Math.min(1, 1.6 * b.lit); g.strokeStyle = '#ffd27a'; g.lineWidth = 2.4; g.beginPath(); g.roundRect(ml - 1.5, mt - 1.5, MARK.wide + 3, MARK.high + 3, 3.5); g.stroke(); g.restore(); }
+      g.restore();
     }
   }
   g.restore();

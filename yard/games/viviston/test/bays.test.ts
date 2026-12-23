@@ -44,11 +44,11 @@ test("every box and every piece has a room of its own, clear of the others and o
 
 test("her strip fills from her tail to her head, three pieces beside each bay, and where three stand no cargo does", () => {
   for (const on of [bays, wide, her]) {
-    const all = pieces(16, on).map((p) => p.x); expect(all).toEqual(all.toSorted((a, b) => a - b));
+    const neck = on === her ? 0 : 1, all = pieces(15 + neck, on).map((p) => p.x); expect(all).toEqual(all.toSorted((a, b) => a - b));
     first(15).forEach((n) => { const bay = on.at[besideOf(n)!]!.storeys[0]; expect(Math.abs(all[n]! - bay.x), `${n}`).toBeLessThan(bay.wide / 2 + 20); });
-    expect(besideOf(15)).toBeNull(); expect(all[15]!).toBeGreaterThan(on.at[0]!.storeys[0].x);
+    expect(besideOf(15)).toBeNull(); if (neck > 0) expect(all[15]!).toBeGreaterThan(on.at[0]!.storeys[0].x);
     // What finds no seat stands behind the first, on the stem of her tail.
-    expect(seatAt(on, 16).x).toBeLessThan(all[0]!); expect(seatAt(on, 17).x).toBeLessThan(seatAt(on, 16).x);
+    expect(seatAt(on, 15 + neck).x).toBeLessThan(all[0]!); expect(seatAt(on, 16 + neck).x).toBeLessThan(seatAt(on, 15 + neck).x);
     for (const parts of [3, 6, 9, 12]) { const cargo = inBay(boxes(16 - parts, on, BAYS - machinesOf(parts, 16)), on); for (let n = 0; n < parts; n += 3) expect(cargo[besideOf(n)!]).toEqual([]); }
   }
 });
