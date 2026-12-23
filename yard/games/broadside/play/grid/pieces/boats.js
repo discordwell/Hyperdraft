@@ -111,7 +111,7 @@ const DO = {
   home(p, { by = [p.at0.x + S, p.at0.z] } = {}) {
     const a = { ...p.at0 }, [bx, bz] = local(p, ...by), on = [clamp(bx / p.k, -p.it.long / 2, p.it.long / 2), clamp(bz / p.k, -p.it.wide / 2, p.it.wide / 2)], most = p.it.long / 2 + Math.hypot(...on) + 3, T0 = 0.12, T1 = 0.62, T2 = 0.85, she = greats.find((g) => g.kind === 'her')
     const [u, v] = she ? local(she, a.x, a.z) : [0, 0], s = Math.sign(v) || 1, way = [[u, v]], out = (x, z) => way.push([x, s * z]); if (she) { if (Math.abs(v) < 100 && u > -170) out(Math.min(u - 40, 210), 118); if (u > -60) out(-120, 112); out(Math.min(u - 60, -300), 78); out(Math.min(u - 260, -640), 40) } else out(-500, 0)
-    const path = new T.CatmullRomCurve3(way.map(([x, z]) => (she ? she.localToWorld(V(x, 0, z)) : V(a.x + x, 0, a.z + z)).setY(0)), false, 'centripetal'), long = path.getLength(), T3 = clamp(long / 240, 1.8, 3.4); sound('board', p); p.lives = p.shown = 0
+    const path = new T.CatmullRomCurve3(way.map(([x, z]) => (she ? she.localToWorld(V(x, 0, z)) : V(a.x + x, 0, a.z + z)).setY(0)), false, 'centripetal'), long = path.getLength(), T3 = clamp(long / 240, 1.8, 3.4); sound('prize', p); p.lives = p.shown = 0
     return { len: T2 + T3, end: { sunk: true }, f: (t) => {
       hers(p, most * smooth(T0, T1, t) + (t > T1 ? 1e3 : 0), on); const q = clamp((t - T2) / T3), e = q * q * (1.6 - 0.6 * q), c = path.getPointAt(e), d = path.getTangentAt(Math.min(1, e + 0.02)), h = wrap(Math.atan2(d.z, d.x) - a.turn), k = t < 0.55 ? 0 : t < T2 ? (Math.sin(t * 57) > -0.2 ? 0.45 : 0.05) : 1
       put(p, { x: c.x, z: c.z, turn: a.turn + h * smooth(0, 0.3, q), roll: -h * 0.3 * bump(q / 0.35), run: k, dark: t < 0.2 && Math.sin(t * 60) > 0 ? 1 : 0, grow: 1 - smooth(0.86, 1, q) }) } }

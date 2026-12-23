@@ -16,9 +16,9 @@ const LEVEL = {
   sings: -2, bed: 6.7, loads: 11.1, groan: -1,
   'sails on': 9.8, 'sails into': -1.4, 'sails meets': -2, 'sails first': -3, 'lands yard': -2.6, 'lands wreck': 0.6, 'lands quiet': -4, 'lands signal': 14.6, steel: 14.6, clank: 5.5, raps: 10, 'refit cut': 2, 'refit falls': 8, 'refit seam': 12, 'refit cools': 9, enters: -7,
   laid: 14.6, taken: 16.2, dead: 10.5, turn: 2.5, pressed: 17, tick: 9, lifted: 17.6, drawn: 13.1, spent: 8.6,
-  'far goes': 12.3, 'far turns': 15.1, 'far shot': 10.8, 'far gun': 11.8, 'far hit': 12.6, 'far stopped': 16.8, 'far held': 16.9, 'far in': 15.7, 'far lost': 15.3, 'far breaks': 14.8, 'far bursts': -4, counts: 5.4, 'far dries': 11.5, 'far sweeps': 15, 'far blunt': 16, 'far blown': 9.3, runs: 11.6, 'stops his': 2.8, 'stops hers': 13.3,
+  'far goes': 12.3, 'far turns': 15.1, 'far shot': 10.8, 'far gun': 11.8, 'far hit': 12.6, 'far stopped': 16.8, 'far held': 16.9, 'far in': 15.7, 'far lost': 15.3, 'far breaks': 14.8, 'far taken': 6, 'far bursts': -4, counts: 5.4, 'far dries': 11.5, 'far sweeps': 15, 'far blunt': 16, 'far blown': 9.3, runs: 11.6, 'stops his': 2.8, 'stops hers': 13.3,
   'lies gun': 8.4, 'lies again': 7.2, 'lies torpedo': 13.4, 'lies ship': 14.7, lid: 5.9, 'leaves flight': 6.6, 'leaves ship': 5.2, 'leaves torpedo': 1.2, home: 9.5, mends: 5.3,
-  aims: 8.7, 'gun 1': 3.6, 'gun 2': 1, 'gun 3': -3.5,
+  aims: 8.7, trains: -2, 'gun 1': 3.6, 'gun 2': 1, 'gun 3': -3.5,
   'knock shots': 10.6, 'knock gun': 18.2, 'knock torpedo': 6.3, 'knock torpedo into': -9.3, 'knock ice': -4.1, 'held ice': -0.5, 'held blow': 3.2, 'out shots': 1.6, 'out gun': -1.9, 'out torpedo': -3.9, 'out torpedo into': -8.6, 'out ice': -4.1, 'out ram': -5.6,
   'strip hers': 4.1, 'strip his': 14.4, ice: 4.2, crush: -0.5, comes: -3.4, board: 8.6, holds: -2.1, ram: -6, won: -2.2, slides: 4, goesOff: 4, fails: 4, lost: -6.5, 'bulkhead hers': 0, 'bulkhead his': -8, 'stalls hers': 0, 'stalls his': 0,
   'thrown hers': 5, 'thrown his': -1, 'bites hers': 3.4, 'bites his': -0.5, 'taut hers': 1.2, 'taut his': -6, 'parted hers': 3, 'parted his': 1, 'drawnIn hers': 0, 'drawnIn his': 0, beam: -2.5, setsDown: 0, creaks: -11, empties: 0, rises: 6, sinks: 4.5, clears: 4,
@@ -198,6 +198,14 @@ export const voice = {
   },
   /** The lid of a bay goes over it, or off it. nth: of several that go at once */
   lid(shuts, p, nth = 0) { const at = 0.11 * nth + 0.05 * r(), k = 1 / (1 + nth * 0.5); if (shuts) { play('slide', { at, k: 0.09 * k, p, rate: 0.52, wet: 0.4 }); play('shut', { at: at + 1.16, k: 0.22 * k, p, rate: 0.86, wet: 0.6 }) } else { play('bolt', { at, k: 0.10 * k, p, wet: 0.35 }); play('slide', { at: at + 0.06, k: 0.09 * k, p, rate: 0.56, wet: 0.4 }) } },
+  /** Fire is ordered: her loaded guns come round one after the other, from the bow, `sec` seconds each and one every `step`, and each stops hard. The last stop is the heaviest, and it is locked: they are ready. No shot, and it is heard nearly every turn, so it lies under a press. out false: they lie down again, and nothing is locked. at: where they stand */
+  trains(at, sec = 0.4, step = 0.17, out = true) {
+    const k = 1 / Math.sqrt(Math.min(3, at.length)); later(at.length, (i) => {
+      const t = step * i, stops = t + 0.9 * sec, last = out && i === at.length - 1, p = at[i]; play('slews', { at: t, k: (out ? 0.24 : 0.18) * k, rate: 0.42 / sec * (out ? 1 : 0.9), high: 120, p, wet: 0.3 })
+      if (!last) { play('shut', { at: stops, k: (out ? 0.34 : 0.22) * k, rate: 1.05, low: out ? 0 : 1100, high: 230, p, wet: 0.2 }); if (out) play('bolt', { at: stops, k: 0.3 * k, rate: 0.9, high: 150, p, wet: 0.15 }); return }
+      play('seat', { at: stops, k: 0.2, rate: 0.95, high: 90, p, wet: 0.4 }); play('shut', { at: stops, k: 0.4, rate: 0.82, high: 230, p, wet: 0.4 }); for (const [on, k] of [[0, 0.32], [0.1, 0.22]]) play('bolt', { at: stops + on, k, rate: 0.72 - on, high: 150, p, wet: 0.25 })
+    })
+  },
   /** Something leaves its bay: 'flight', 'torpedo' or a ship. Several that leave together are one leaving after another, each softer, and never one loud blow */
   leaves(what, p) {
     if (!A) return; level *= again('leaves', 0.4, 0.5, 0.2)
@@ -219,8 +227,8 @@ export const voice = {
   },
   /** It goes through, and goes on inside: n parts of her burst, one every `step` seconds, each deeper in. under: she has less than a quarter left, and one hears it */
   out(p, n = 1, first = 0.1, step = 0.21, by = 'gun', under = false) {
-    blow(p, by, true); later(n, (i) => play('inside', { at: seen(first + step * i) + 0.05 * r(), k: 0.50 - 0.04 * i, rate: 1.04 - 0.07 * i, p: p * (1 - 0.3 * i), wet: 0.6 + 0.08 * i, low: Math.max(420, 1300 - 220 * i) }))
-    const after = seen(first + step * n); if (n > 1) play('loose', { at: after, k: 0.05 + 0.025 * n, p, low: 1500, wet: 0.7 }); if (under) { play('groan', { at: after + 0.1, k: 0.30, rate: 0.8, wet: 0.9 }); play('torn', { at: after + 0.5, k: 0.12, rate: 0.7, low: 900, wet: 0.8 }) }
+    blow(p, by, Math.max(1, n)); later(n, (i) => play('inside', { at: seen(first + step * i) + 0.05 * r(), k: 0.50 - 0.04 * i, rate: 1.04 - 0.07 * i, p: p * (1 - 0.3 * i), wet: 0.6 + 0.08 * i, low: Math.max(420, 1300 - 220 * i) }))
+    const after = seen(first + step * n); if (n > 1) play('loose', { at: after, k: 0.05 + 0.025 * n, p, low: 1500, wet: 0.7 }); if (under) { play('groan', { at: after + 0.1, k: by === 'ram' ? 0.13 /* a ram has one of its own, and after it nothing rises again */ : 0.30, rate: 0.8, wet: 0.9 }); play('torn', { at: after + 0.5, k: 0.12, rate: 0.7, low: 900, wet: 0.8 }) }
   },
   /** A blow has left her three marks or fewer, and her bulkheads shut one after the other, from the bow (k is 0) to the stern (of - 1), each a little deeper and nearer to whoever stands there. The last one is locked, and that is the end of it. his: they are his, deeper, and far off */
   bulkhead(k = 0, of = 6, his = false) {
@@ -277,20 +285,20 @@ export const voice = {
   ram(mine, p) {
     if (!on) return; hush = -9; falls(1.4); play('split', { k: 0.8, p: p * 0.6, rate: mine ? 0.9 : 0.8, wet: 0.5 }); play('buckles', { at: 0.09, k: 0.6, p, rate: mine ? 0.92 : 0.8, wet: 0.7 })
     play('slam', { k: 0.75, p: p * 0.4, wet: 0.7 }); play('crushed', { at: 0.02, k: 1.05, high: 110, rate: mine ? 0.86 : 0.76, p, wet: 0.6 }); play('torn', { at: 0.10, k: 0.75, rate: 0.95, p, wet: 0.6 }); play('torn', { at: 0.46, k: 0.22, rate: 0.66, p: -p, wet: 0.7 })
-    play('slam', { at: 0.42, k: 0.34, rate: 1.2, p, wet: 0.7 }); play('groan', { at: 0.5, k: 0.36, rate: 0.74, wet: 0.9 }); play('loose', { at: 0.8, k: 0.14, p, wet: 0.6 })
+    play('slam', { at: 0.42, k: 0.34, rate: 1.2, p, wet: 0.7 }); play('groan', { at: 0.5, k: 0.28, rate: 0.74, wet: 0.9 }); play('loose', { at: 0.8, k: 0.14, p, wet: 0.6 })
   },
   /** She goes over it. k: how large it is, 0 to 1 */
   crush(p, k = 0.5) { play('crushed', { k: 0.24 + 0.34 * k, rate: 1.25 - 0.45 * k, p, wet: 0.5 }); if (k > 0.3) { play('slam', { k: 0.42 * k, rate: 1.15, p, wet: 0.6 }); play('torn', { at: 0.12, k: 0.26 * k, rate: 0.9, p, wet: 0.5 }) } },
   /** Ice breaks at her bow */
   ice(p) { if (!A || due() - broke < 0.11) return; broke = due(); play('ice', { k: 0.26, rate: 0.75 + 0.2 * r(), p, wet: 0.35, low: 2400 }) },
-  /** n marks of her hull are whole again: a plate is set for each of them and locked */
-  mends(n = 1, each = 0.13) { later(Math.min(n, 12), (i) => { play('laid', { at: each * i + 0.02 * r(), k: 0.2, rate: 0.72 + 0.02 * i, wet: 0.35, onto: page }); play('bolt', { at: each * i + 0.05 + 0.02 * r(), k: 0.06, wet: 0.3, onto: page }) }) },
+  /** n marks of her hull are whole again: a plate is set for each of them and locked. While he still goes under it is not heard */
+  mends(n = 1, each = 0.13) { if (due() < quiet) return; later(Math.min(n, 12), (i) => { play('laid', { at: each * i + 0.02 * r(), k: 0.2, rate: 0.72 + 0.02 * i, wet: 0.35, onto: page }); play('bolt', { at: each * i + 0.05 + 0.02 * r(), k: 0.06, wet: 0.3, onto: page }) }) },
   /** Somebody holds on to her and burns through a wall */
   board(p) { play('shut', { k: 0.34, p, rate: 0.9, wet: 0.5 }); play('bolt', { at: 0.12, k: 0.18, p }); play('torn', { at: 0.26, k: 0.26, rate: 1.1, p, wet: 0.4 }); play('inside', { at: 0.86, k: 0.30, p, wet: 0.5 }) },
-  /** His end. First it is only light: his bays go out one after another, one every `step` seconds, and one hears that as far as one hears anything of him. In so many seconds he breaks; then what is left of him is there: it leans on all of her at once, and pieces of him are on her plates for a while */
+  /** His end. First it is only light: his bays go out one after another, one every `step` seconds, and one hears that as far as one hears anything of him. In so many seconds he breaks, and the blow of it (0.42 below) falls with the flash; then what is left of him is there: it leans on all of her at once, and pieces of him are on her plates for a while */
   won(p = 0, step = 0.1, breaks = 1.35) {
     const bays = Math.floor(breaks / step) - 2, late = seen(breaks) - breaks; breaks += late; yields(); if (A) { quiet = due(breaks + 2.2); if (stood) { stood = false; tore.stays = now(); wait(quiet - now(), stays) } }
-    later(bays, (i) => { if (r() < 0.75) play('inside', { at: seen(step * i) + 0.04 * r(), k: 0.022 + 0.004 * i, rate: 1.15 - 0.03 * i, low: 1100, high: 150, p: p + 0.3 * (r() - 0.5), wet: 0 }) }); const was = shift; shift += (breaks - 0.30) / pace; play('shove', { at: 0.30, k: 0.5, rate: 0.9, wet: 0.6, high: 45 }); play('slam', { at: 0.42, k: 1.2, rate: 0.82, wet: 0.8 }); play('split', { at: 0.42, k: 1.25, rate: 0.72, wet: 0.7 }); play('buckles', { at: 0.52, k: 0.72, rate: 0.72, p, wet: 0.8 }); play('crushed', { at: 0.44, k: 1.25, rate: 0.95, wet: 0.7, high: 160 }); play('torn', { at: 0.5, k: 0.5, rate: 0.75, wet: 0.7 }); play('groan', { at: 0.8, k: 0.15, rate: 0.9, wet: 0.7 }); later(26, (i) => { const u = i / 26; play(r() < 0.2 ? 'stopped' : 'rap', { at: 0.62 + 1.5 * u ** 1.4 + 0.1 * r(), k: 0.24 * (1 - u) ** 1.2 * (0.3 + r()) + 0.02, p: r() * 2 - 1, wet: 0.4 }) }); shift = was; soon(breaks + 0.32, () => dips(0.09, 3.4, 0.36)); if (A && due() - ended < 1) stills(breaks)
+    later(bays, (i) => { if (r() < 0.75) play('inside', { at: seen(step * i) + 0.04 * r(), k: 0.022 + 0.004 * i, rate: 1.15 - 0.03 * i, low: 1100, high: 150, p: p + 0.3 * (r() - 0.5), wet: 0 }) }); const was = shift; shift += (breaks - 0.36) / pace; play('shove', { at: 0.32, k: 0.5, rate: 0.9, wet: 0.6, high: 45 }); play('slam', { at: 0.42, k: 1.2, rate: 0.82, wet: 0.8 }); play('split', { at: 0.42, k: 1.25, rate: 0.72, wet: 0.7 }); play('buckles', { at: 0.52, k: 0.72, rate: 0.72, p, wet: 0.8 }); play('crushed', { at: 0.44, k: 1.25, rate: 0.95, wet: 0.7, high: 160 }); play('torn', { at: 0.5, k: 0.5, rate: 0.75, wet: 0.7 }); play('groan', { at: 0.8, k: 0.15, rate: 0.9, wet: 0.7 }); later(26, (i) => { const u = i / 26; play(r() < 0.2 ? 'stopped' : 'rap', { at: 0.62 + 1.5 * u ** 1.4 + 0.1 * r(), k: 0.24 * (1 - u) ** 1.2 * (0.3 + r()) + 0.02, p: r() * 2 - 1, wet: 0.4 }) }); shift = was; soon(breaks + 0.32, () => dips(0.09, 3.4, 0.36)); if (A && due() - ended < 1) stills(breaks)
   },
   // The three captains who hold the end of an act have an end of their own. `won` is the break in each of them, said with it and for the same second; what is before it climbs, what is after it falls, and 3 s after the last blow it is quiet. p: where he is; breaks: in so many seconds. The seconds are those of the picture (the look hand, 2026-12-23)
   /** The Carrier heels over, and flight after flight slides over his edge. After the break one of his flights comes home and dives through the gap, the next strikes the edge, and the engines of the last two cough and are out */
@@ -366,14 +374,16 @@ const FAR = {
   // a torpedo of hers: armor throws it off, or it is in him. His strikes her as hard
   blunt: [['stopped', { k: 0.12, rate: 0.7, high: 200 }], ['torpedo', { at: 0.03, k: 0.06, low: 700, high: 110 }]], blown: [['torpedo', { k: 0.26, rate: 0.9, low: 1500, high: 60 }], ['torn', { at: 0.12, k: 0.09, rate: 0.9, high: 250 }], ['loose', { at: 0.4, k: 0.05, high: 400 }]],
   lost: [['inside', { k: 0.12, rate: 1.05, low: 1600, high: 110 }], ['torn', { at: 0.06, k: 0.06, rate: 1.3, high: 350 }], ['loose', { at: 0.25, k: 0.04, high: 500 }]], breaks: [['torn', { k: 0.05, rate: 1.7, high: 400 }], ['loose', { at: 0.05, k: 0.03, rate: 1.4, high: 600 }]],
+  // a ship of his that is hers now, in the seconds of the picture (../pieces/boats.js, home): a lock closes on it, its engines catch, and it goes
+  taken: [['shut', { at: 0.12, k: 0.12, rate: 1.3, high: 240 }], ['bolt', { at: 0.5, k: 0.1, rate: 0.95, high: 200 }], ['bolt', { at: 0.59, k: 0.13, rate: 0.8, high: 160 }], ['catches', { at: 0.62, k: 0.11, rate: 1.45, high: 130 }], ['catches', { at: 0.76, k: 0.15, rate: 1.65, high: 130 }], ['pushed', { at: 0.86, k: 0.09, rate: 1.5, low: 1200, high: 180 }]],
   bursts: [['split', { k: 0.34, rate: 1.25, low: 3200 }], ['inside', { at: 0.01, k: 0.34, rate: 1.15 }], ['torn', { at: 0.06, k: 0.22, rate: 1.45, high: 250 }], ['loose', { at: 0.22, k: 0.13, rate: 1.25, high: 400 }]],
 }
-/** something lands on her. through: it is not stopped */
+/** something lands on her. through: how many marks go with it, 0 if it is stopped */
 function blow(p, by, through) {
   frees()
   if (by === 'shots') { later(5, (i) => play('rap', { at: 0.055 * i + 0.03 * r(), k: (through ? 0.34 : 0.28) * (1 - 0.1 * i), rate: through ? 0.8 : 1, p, wet: 0.25 })); if (through) play('split', { k: 0.4, rate: 1.1, high: 300, p, wet: 0.3 }) }
   else if (by.startsWith('torpedo')) {
-    const [size, rate] = by.endsWith('slow') ? [1.2, 0.84] : by.endsWith('small') ? [0.74, 1.18] : [1, 1], k = (o) => ({ ...o, k: o.k * size, rate: (o.rate ?? 1) * rate, p }); if (through) yields()
+    const [size, rate] = by.endsWith('slow') ? [1.2, 0.84] : by.endsWith('small') ? [0.74 + 0.1 * Math.min(2, Math.max(0, through - 1)), 1.18] /* what it takes with it is heard, however small it was */ : [1, 1], k = (o) => ({ ...o, k: o.k * size, rate: (o.rate ?? 1) * rate, p }); if (through) yields()
     if (by.includes('into')) { play('split', k({ k: 1.7, rate: 0.82, high: 260, wet: 0.35 })); play('torpedo', k({ at: 0.05, k: 0.9, rate: 0.86, low: 1300, wet: 0.9 })); play('inside', k({ at: 0.07, k: through ? 0.6 : 0.8, rate: 0.72, wet: 0.8 })); play('torn', k({ at: 0.13, k: 0.62, rate: 0.78, high: 200, wet: 0.6 })); if (through) play('crushed', k({ at: 0.09, k: 0.6, rate: 0.85, high: 200, wet: 0.7 })) }
     else if (through) { play('split', k({ k: 1.1, rate: 0.78, high: 220, wet: 0.4 })); play('torpedo', k({ k: 0.92, wet: 0.65 })); play('crushed', k({ at: 0.02, k: 0.7, rate: 0.95, high: 200, wet: 0.7 })) } else { play('stopped', k({ k: 0.62, rate: 0.62, wet: 0.4 })); play('torpedo', k({ at: 0.03, k: 0.36, low: 500, wet: 0.4 })) }
   }

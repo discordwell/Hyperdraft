@@ -130,7 +130,7 @@ declare module "*/run/table.mjs" {
   import type { Rarity } from "*/run/road.mjs";
   type Odds = Readonly<Partial<Record<Rarity, number>>>;
   type Costs = { readonly hull?: number; readonly steel?: number; readonly jammed?: number; readonly next?: string };
-  type Gives = { readonly hull?: number; readonly steel?: number; readonly card?: readonly [number, Rarity]; readonly part?: number; readonly refit?: number; readonly strike?: number };
+  type Gives = { readonly hull?: number; readonly steel?: number; readonly card?: readonly [number, Rarity, { readonly ship?: number; readonly refitted?: number }?]; readonly part?: number; readonly refit?: number; readonly strike?: number };
   /** [what she does, what it costs, what it gives] */
   export type Choice = readonly [string, Costs, Gives];
   export const HULL: Readonly<Record<"hard" | "regular", number>>;

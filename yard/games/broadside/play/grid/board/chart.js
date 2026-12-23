@@ -12,6 +12,7 @@ import { place as stop } from '../pieces/places.js'
 import { rock } from '../pieces/rock.js'
 import { discOf, flat, hang, seat, stars, world } from '../pieces/worlds.js'
 import { alongside } from './alongside.js'
+import { there } from './there.js'
 import { beside, between as on, stands } from './flight.js'
 
 const STEP = 420, LANES = { 4: 720 }, PITCH = 1.0, HALF = 160 // units from stop to stop, and from the middle to the outer lane where that is not 540; how steeply the eye looks down; half of her length and a little
@@ -133,6 +134,11 @@ export function chart({ R, cam, space, ship, her, flies = () => false }, { rows,
   function lands() { const there = dive?.back?.there; dive = null; planet.position.copy(ground); planet.scale.setScalar(1); planet.updateMatrixWorld(true); far.dark = 0; net.u.uSeen.value = grows.u.uSeen.value = 1; stand(eye); map.copy(cam); disc = discOf(far, cam); waits(); aim(); there?.() }
   let held = null // a place that is seen on the lower part of the page while she lies there: ../pieces/places.js
   let moor = null // the wreck that lies alongside her, and what hangs over it: alongside.js
+  /** What a stop has beyond her, made and put there. comes: where he lay from her in the fight, whose wreck it is. */
+  function makes(key, at, lane, what, comes) {
+    const [x, z] = place(at, lane), [a, b] = flow(at, lane), turn = Math.atan2(b, a), she = { x, z, turn }, side = (what.place ? there : alongside)({ ship, scene }, { ...what, calm }), [u, v, w] = rest({ at, lane, end: true }), c = Math.cos(turn), n = Math.sin(turn); for (const o of side.objects) hers.add(o)
+    side.lies(she, { comes, goes: { x: (u - x) * c + (v - z) * n, z: (v - z) * c - (u - x) * n, turn: w - turn } }); moor = { key, side, she, stop: [at, lane], k: 1, to: 1, opens: null }; return side
+  }
   let play = null // something of the page that goes by the clock of the space: { seconds, each, end, t0 }
   const rests = () => !stale && !moves() && !held?.moves
   const self = {
@@ -152,8 +158,8 @@ export function chart({ R, cam, space, ship, her, flies = () => false }, { rows,
     /** What is bolted to her: on the map she has it as she has it in a match. */
     wears(list, hull = null, of = 0) { if (ship.fit(her, list)) stale = true; if (hull !== null && ship.marks(her, hull, of)) stale = true }, // and what is left of her: her lamps, and how she hangs (../her/lives.js)
     lies(at, lane) { const [x, z] = place(at, lane), [a, b] = flow(at, lane); if (goes || dive) return; if (Math.hypot(her.at0.x - x, her.at0.z - z, wrap(Math.atan2(b, a) - her.at0.turn)) > 0.001) { stale = true; put(x, z, Math.atan2(b, a)) } },
-    /** She goes there in so many seconds, and her line grows behind her. near: how the fight that waits there will show her, { x, y, far, turn, him } (scene.js, seen and lies): then the eye comes down on her while she goes. */
-    sails(from, to, seconds, near = null) { self.now(); self.moors(null); goes = { f: course(from, to), seconds, t0: null, end: to, near }; if (near) dives(to[0] > rows ? [rows + 1, null] : to, near); grows.draw([{ way: line(from, to), ink: INK.herEdge, plain: 1, wide: phone ? 2 : 2.8 }]); grows.u.uRun.value = 0; grows.m.visible = true },
+    /** She goes there in so many seconds, and her line grows behind her. near: how the fight that waits there will show her, { x, y, far, turn, him } (scene.js, seen and lies): then the eye comes down on her while she goes. what: or what the stop has that she goes to, as `moors` has it, with its key: the eye comes down to that, and it is given back. */
+    sails(from, to, seconds, near = null, what = null) { self.now(); self.moors(null); const side = what && makes(what.key, ...to, what); if (side) near = { turn: moor.she.turn, low: () => side.spec }; goes = { f: course(from, to), seconds, t0: null, end: to, near }; if (near) dives(to[0] > rows ? [rows + 1, null] : to, near); grows.draw([{ way: line(from, to), ink: INK.herEdge, plain: 1, wide: phone ? 2 : 2.8 }]); grows.u.uRun.value = 0; grows.m.visible = true; return side },
     /** The eye is close to her, as a fight has shown her or as an act begins, and draws back to the whole map in so many seconds. there: called when it has all of it, however it came to that. */
     draws(at, lane, seconds, near, there) { self.now(); if (flies()) return there?.() /* the eye is on its way here already, from another page (flight.js) */; dives([at, lane], near); dive.back = { t0: null, seconds, turn: her.at0.turn, there } },
     /** The eye has all of the map. */
@@ -164,24 +170,23 @@ export function chart({ R, cam, space, ship, her, flies = () => false }, { rows,
     plays(seconds, each, end) { play = { seconds, each, end, t0: null } }, stops() { play = null },
     /** The place she has come to is seen on the lower part of the page: key, which one; kind and here as ../pieces/places.js has them. Null where there is none to see. */
     holds(key, kind, here) { if (held?.key !== key) { held?.leave(); held = key ? stop(R, kind, here, { act, calm }) : null; if (held) held.key = key; stale = true } return held }, get held() { return held },
-    /** Whom she has just beaten lies alongside her at this stop, and the eye is there with her. key: whose that is, what: as alongside.js has it. from: how the fight has shown both, for the eye that comes from there; or 'map', and it comes down from the whole of that; or null, and it is there. Null for a key, and all of it is gone. Gives alongside() back. */
+    /** What this stop has is seen beyond her, and the eye is there with her: whom she has just beaten (alongside.js), or the place she has come to (there.js). key: which one, what: as those have it. from: how the fight has shown both, for the eye that comes from there; or 'map', and it comes down from the whole of that; or null, and it is there. Null for a key, and all of it is gone. Gives alongside() back. */
     moors(key, at, lane, what, from = null) {
       if (moor && moor.key !== key) { for (const o of moor.side.objects) hers.delete(o); moor.side.leave(); moor = null } stale = true; if (!key) return null; if (moor) return moor.side; const near = from === 'map' ? null : from, high = from === 'map' && !calm
-      self.now(); const [x, z] = place(at, lane), [a, b] = flow(at, lane), turn = Math.atan2(b, a), she = { x, z, turn }, side = alongside({ ship, scene }, { ...what, calm }), [u, v, w] = rest({ at, lane, end: true }), c = Math.cos(turn), n = Math.sin(turn); for (const o of side.objects) hers.add(o)
-      side.lies(she, { comes: near?.him, goes: { x: (u - x) * c + (v - z) * n, z: (v - z) * c - (u - x) * n, turn: w - turn } }); moor = { key, side, she, stop: [at, lane], k: high ? 0 : 1, to: 1, opens: null }
+      self.now(); const side = makes(key, at, lane, what, near?.him), { x, z, turn } = moor.she; moor.k = high ? 0 : 1
       dives([at, lane], near ?? { turn, low: () => side.spec }); if (near && !calm) { put(x, z, near.turn ?? turn); comes(1); moor.opens = { t0: null, turn: near.turn ?? turn, own: beside(stands(cam), { x, z, turn: near.turn ?? turn }) } } else put(x, z, turn); dive.near = { turn, low: () => side.spec }; return side
     },
     /** The eye goes up from there to the whole map, or down to it again. there: called when it is there, however it came to that. */
     rises(up, there) { if (!moor) return there?.(); if (!dive) { if (up) return there?.(); down() } moor.opens = null; moor.to = up ? 0 : 1; moor.there = there; if (calm) self.now() },
     get moored() { return moor?.side ?? null }, /** The eye is there, and not on its way. */ get by() { return !!moor && !!dive && moor.to === 1 },
     /** Whatever goes on is over. */
-    now() { if (moor && dive && !goes) { const { there, she } = moor; put(she.x, she.z, she.turn); moor.opens = moor.there = null; moor.k = moor.to; moor.side.ends(); stale = true; if (moor.to) { there?.(); return } lands(); moor.side.frame(0, clock, 1, 1); return there?.() } if (goes) { self.holds(null); const [x, z] = goes.f(1); put(x, z, wayOf(goes.f, 1)); goes = null; grows.u.uRun.value = 1 } else if (dive?.back) put(...dive.at, dive.back.turn); lands(); stale = true },
+    now() { if (moor && goes) { self.holds(null); goes = null; grows.u.uRun.value = 1 } if (moor && dive && !goes) { const { there, she } = moor; put(she.x, she.z, she.turn); moor.opens = moor.there = null; moor.k = moor.to; moor.side.ends(); stale = true; if (moor.to) { there?.(); return } lands(); moor.side.frame(0, clock, 1, 1); return there?.() } if (goes) { self.holds(null); const [x, z] = goes.f(1); put(x, z, wayOf(goes.f, 1)); goes = null; grows.u.uRun.value = 1 } else if (dive?.back) put(...dive.at, dive.back.turn); lands(); stale = true },
     frame(dt, time) {
       if (play) { const { seconds, each, end } = play, t = time - (play.t0 ??= time); each?.(Math.min(t, seconds)); if (t >= seconds) { play = null; return end() } }
       if (calm && rests() && !flies()) return; stale = moves() || flies() // and the picture after that way is one more. Else it goes on for as long as somebody looks: everything there is a little alive (pulse.js spares a slow machine)
       clock = time
       if (goes) {
-        const q = clamp((clock - (goes.t0 ??= clock)) / goes.seconds), k = lerp(q, smooth(0, 1, q), 0.62), [x, z] = goes.f(k), a = wayOf(goes.f, k), { near } = goes; if (near && dive) comes(slowly(clamp((q - 0.12) / 0.88)), (1 - q) * goes.seconds) // she is under way from the first moment
+        const q = clamp((clock - (goes.t0 ??= clock)) / goes.seconds), k = lerp(q, smooth(0, 1, q), 0.62), [x, z] = goes.f(k), a = wayOf(goes.f, k), { near } = goes; if (near && dive) { const on = slowly(clamp((q - 0.12) / 0.88)); comes(on, (1 - q) * goes.seconds); moor?.side.frame(dt, clock, 1, 1 - on) } // she is under way from the first moment
         put(x, z, near ? a + wrap(near.turn - a) * smooth(0.55, 1, q) : a, smooth(0, 0.22, q) * (near ? 1 : 1 - smooth(0.62, 0.95, q))) /* her engines swell, and are down again before she is there */; grows.u.uRun.value = k; if (q >= 1) goes = null // where it has led to a fight the eye stays with her, until somebody else has the stage
       } else if (dive?.back) { const { t0, seconds, turn } = dive.back, q = clamp((clock - (dive.back.t0 ??= clock)) / seconds), k = 1 - slowly(q); put(...dive.at, turn + wrap((dive.near.turn ?? turn) - turn) * k); comes(k); if (q >= 1) lands() } else if (moor && dive) {
         const { opens, she } = moor; let near = 1; moor.k = clamp(moor.k + (moor.to ? dt : -dt) / RISES)
