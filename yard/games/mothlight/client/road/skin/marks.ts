@@ -21,9 +21,8 @@ export const MARKS: Readonly<Record<string, string>> = {
     fill("M21 32c0-3 2-5 4.500-5s4.500 2 4.500 5-2 5-4.500 5S21 35 21 32ZM34 32c0-3 2-5 4.500-5s4.500 2 4.500 5-2 5-4.500 5S34 35 34 32ZM32 38l3 6h-6Z", hole) + `<path d="M28 54v-5M32 54v-5M36 54v-5" stroke="${hole}" stroke-width="2"/>`,
   // A fire on two logs.
   cove: fill("M31 6c2 8 14 13 14 25 0 8-6 13-13 13s-13-5-13-12c0-6 4-9 6-14 2 3 3 5 5 6 2-5 2-11 1-18Z") + fill("M32 27c1.500 4 6 6 6 11a6 6 0 0 1-12 0c0-4 4.500-6 6-11Z", hole) + line("M12 55 52 46M12 46l40 9", 5),
-  // A stall under a striped awning.
-  shop: fill("M10 12h44l5 14c0 4-3 7-7 7s-6-3-6.500-6c-.5 3-3 6-6.800 6S32.500 30 32 27c-.5 3-3 6-6.700 6s-6.300-3-6.800-6c-.5 3-2.500 6-6.500 6s-7-3-7-7Z") + `<path d="M21 14l-2.500 11M32 14v11M43 14l2.500 11" stroke="${hole}" stroke-width="2.600"/>` +
-    line("M13 35v19M51 35v19", 3.4) + fill("M9 42h46v5H9Z") + line("M9 57h46", 3.4),
+  // A broad boat with two masts and washing on the line between them (2026-12-23: the shop is a boat).
+  shop: fill("M4 39q28 5 56 0c-1 8-5 13-10 15H14C9 52 5 47 4 39Z") + line("M14 41V7M50 41V7", 4) + line("M14 13q18 6 36 0", 2.4) + fill("M17.500 15h7.500v15h-7.500ZM28.200 17h7.600v15h-7.600ZM39 15h7.500v15H39Z") + ripple(60, 2.4),
   // A hull on its side, its mast broken.
   wreck: fill("M6 34c14 5 34 7 52 0-2 11-9 17-20 18-14 1-27-6-32-18Z") + line("M24 35 34 9M34 9l-9 5M30 20l14 5", 3.6) + fill("M36 12c7 1 11 5 12 11-5-1-10-2-15-4Z") + ripple(57),
   dark: line("M22 23c0-7 4.500-12 11-12 6 0 10.500 4 10.500 9.500C43.500 29 33 29 33 38", 6) + `<circle cx="33" cy="47.500" r="4" fill="currentColor"/>` + line("M9 54q6-4 12 0M43 54q6-4 12 0", 2.8),

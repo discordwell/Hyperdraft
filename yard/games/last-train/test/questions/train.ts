@@ -23,7 +23,7 @@ import { TRAIN, flatActs } from "../../mechanics/types.ts";
 import { QUESTIONS } from "../../wiki/questions.ts";
 import { fightTrain, take } from "../helpers/chart-walk.ts";
 import type { Play, Proofs, Step } from "../helpers/proof.ts";
-import { DROVE, actOf, c, can, canLayNow, car, couples, end, events, fightOf, fires, flatcars, forecast, healthOf, heat, layNow, many, now, play, seen, swaps } from "../helpers/proof.ts";
+import { DROVE, ONE, actOf, c, can, canLayNow, car, couples, end, events, fightOf, fires, flatcars, forecast, healthOf, heat, layNow, many, now, play, seen, swaps } from "../helpers/proof.ts";
 import { clientEngine, signsOf } from "../helpers/signs.ts";
 import { BLAST, STRIKE, aim, ashEvents, blast, blow, climbs, loose, playedIn, sits, strikes, withRoom } from "./moves.ts";
 
@@ -1246,8 +1246,8 @@ export const PROOFS: Proofs = {
       },
       {
         setup: fightOf("a3_devil", { Devil: 1 }, [c("Switch", "dead_mans_switch"), c("Shovel", "coal_shovel"), ...spares(18)]),
-        // A Brace a turn: his first three hits are more than her health.
-        script: [play("Spare1"), end("{Switch}@1,{Shovel}@2"), play("Spare4"), end(), end(), now(events("pull:0@0/Switch", ...shovels("Shovel", 2), "run:0"))],
+        // He pulls on his second turn.
+        script: [play("Spare1"), end("{Switch}@1,{Shovel}@2"), end(), now(events("pull:0@0/Switch", ...shovels("Shovel", 2), "run:0"))],
       },
       {
         setup: gang([c("Shovel", "coal_shovel"), c("Switch", "dead_mans_switch"), ...spares(3), c("Cut", "cut_loose"), ...many("Next", "brace", 6)]),
@@ -1307,7 +1307,7 @@ export const PROOFS: Proofs = {
         ],
       },
       ...([0, 1] as const).map((more): Play => ({
-        setup: fightOf("a2_town", { Town: 1 }, [c("Coal", "coal_shovel", true), c("Boiler", "runaway_boiler"), ...spares(8)], { hp: boils(2 * SHOVEL_BETTER) + more }),
+        setup: fightOf("a2_model", ONE, [c("Coal", "coal_shovel", true), c("Boiler", "runaway_boiler"), ...spares(8)], { hp: boils(2 * SHOVEL_BETTER) + more * (1 + hitsFor("model_one", 0)) }),
         script: [play("Coal"), end("{Boiler}@1"), more === 0 ? now({ check: "ended", result: "loss" }) : now(hpIs(1), { check: "turn", is: 2 })],
       })),
     ],

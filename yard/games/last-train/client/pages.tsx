@@ -14,6 +14,7 @@ import { levelOf } from "../../../packages/shell/src/stage/level.ts";
 import { Art } from "../../../packages/shell/src/ui/Art.tsx";
 import { AgainButton, ChooseButton, QUIET } from "../../../packages/shell/src/ui/Again.tsx";
 import { ActionButton, TipButton } from "../../../packages/shell/src/ui/Button.tsx";
+import { useOpenedByPress } from "../../../packages/shell/src/ui/click.ts";
 import type { Said } from "../../../packages/shell/src/ui/Caption.tsx";
 import { Captions } from "../../../packages/shell/src/ui/Caption.tsx";
 import { Card, RulesText } from "../../../packages/shell/src/ui/card/Card.tsx";
@@ -353,7 +354,7 @@ export function payWords(w: Won): { readonly n: string; readonly tip: { readonly
 function Haul(props: { readonly won: Won; readonly o: Observation }) {
   const w = props.won;
   return (
-    <div data-region="haul" className="col" style={{ alignItems: "center", gap: 10 }}>
+    <div data-region="haul" className="col" style={{ alignItems: "center", gap: 4 }}>
       <h2 className="display" style={{ margin: 0, fontSize: "var(--fs-title)" }}>
         {w.fight}: beaten
       </h2>
@@ -423,7 +424,7 @@ function Sky(props: { readonly box: DesignBox; readonly won: Won | null; readonl
   const { left, right } = props.box.bleed ?? { left: 0, right: 0 };
   const head = headOf(props.won);
   return (
-    <div className="col" data-part="sky" style={{ position: "absolute", left: -left, right: -right, top: BAR_H, height: head + DUSK, alignItems: "center", gap: 8, padding: "12px 16px 0", boxSizing: "border-box", background: `linear-gradient(color-mix(in srgb, var(--game-ink-plum) 72%, transparent) ${head}px, transparent)`, color: "var(--game-ink-bone)" }}>
+    <div className="col" data-part="sky" style={{ position: "absolute", left: -left, right: -right, top: BAR_H, height: head + DUSK, alignItems: "center", gap: 8, padding: "7px 16px 0", boxSizing: "border-box", background: `linear-gradient(color-mix(in srgb, var(--game-ink-plum) 72%, transparent) ${head}px, transparent)`, color: "var(--game-ink-bone)" }}>
       {props.children}
     </div>
   );
@@ -601,10 +602,8 @@ export function Shop(props: Props) {
             <div key={r.relic} className="col" {...whyNot(r.sold ? null : shortOf(r.price, o.run.gold))} style={{ alignItems: "center", gap: 4, width: relicW }}>
               {r.sold ? (
                 <SoldSlot w={relicW} h={card.h} />
-              ) : k === null ? (
-                <RelicDim width={relicW} name={r.name} text={r.text} relic={r.relic} why={{ title: `${r.name} costs ${r.price}`, line: `You have ${o.run.gold}.` }} />
               ) : (
-                <ThingOffer thing={{ picture: `relic/${r.relic}`, name: r.name, text: r.text }} actionKey={k} width={relicW} take={{ title: `Buy ${r.name} for ${r.price}`, line: `Bolt this ${RELIC} on for the rest of the run.` }} style={{ width: relicW }} />
+                <FittingFor r={r} actionKey={k} gold={o.run.gold} style={{ width: relicW }} />
               )}
               {!r.sold && <Price n={r.price} on={k === null ? [] : [k]} tip={{ title: `Costs ${r.price}`, line: "What she asks for it." }} dim={k === null} />}
             </div>
@@ -842,32 +841,23 @@ function Done(props: { readonly title: string; readonly line: string }) {
   );
 }
 
-/** A place on her crate already sold: an empty outline, no control. */
+/** A place on her crate already sold: an empty outline, no control. The second of two quick presses on what stood there opens nothing of it. */
 export function SoldSlot(props: { readonly w: number; readonly h: number }) {
+  useOpenedByPress();
   const tip = useTip({ title: "Sold", line: "Bought already." });
   return <span {...tip} role="img" aria-label="Sold" style={{ display: "block", width: props.w, height: props.h, borderRadius: 8, border: "2px dashed var(--line)", opacity: 0.5 }} />;
 }
 
 /**
- * A fitting Daisy can't pay for: drawn dim, no control, with what it does as a fitting she can buy says it, and in its
- * tooltip. Regression (early slice, verifier r1 finding 8): it drew its name alone and its tooltip said only "150 scrip.
- * You have 129.", so Asbestos Gloves, which the Cinder card names, could not be looked up.
+ * A fitting for sale: its picture, its name and what it does, on one tile that she buys it by. While she can't pay for it
+ * the same tile stands there dark (kit.tsx), and says in its tooltip what it costs and what she has. Regressions: its name stood
+ * alone and Asbestos Gloves, which the Cinder card names, could not be looked up (early slice, verifier r1 finding 8); it
+ * shrank to a small picture in a dashed box as she bought the thing beside it (a film, 2026-12-23).
  */
-export function RelicDim(props: { readonly relic: string; readonly name: string; readonly text: string; readonly why: TipWords; readonly width: number; /** The least it stands tall: the cards beside it, on a phone. */ readonly least?: number }) {
-  const tip = useTip({ title: props.why.title, line: `${props.text} ${props.why.line}` });
-  return (
-    <span {...tip} role="img" aria-label={props.why.title} className="col" style={{ alignItems: "center", gap: 6, width: props.width, minHeight: props.least, padding: 12, ...NOT_YET, border: "var(--stroke-hair) dashed var(--line)", borderRadius: "var(--radius)" }}>
-      <span style={{ width: 80, height: 80 }}>
-        <Art artKey={`relic/${props.relic}`} w={80} h={80} fit="contain" />
-      </span>
-      <span className="display" style={{ fontSize: "var(--fs-md)", textAlign: "center" }}>
-        {props.name}
-      </span>
-      <span data-words="rules" style={{ fontSize: "var(--fs-sm)", lineHeight: 1.3, textAlign: "center" }}>
-        <RulesText text={props.text} size={13} tips={false} />
-      </span>
-    </span>
-  );
+export function FittingFor(props: { readonly r: { readonly relic: string; readonly name: string; readonly text: string; readonly price: number }; readonly actionKey: ActionKey | null; readonly gold: number; readonly style: CSSProperties & { readonly width: number } }) {
+  const { r, actionKey } = props;
+  const take = actionKey === null ? { title: `${r.name} costs ${r.price}`, line: `You have ${props.gold}.` } : { title: `Buy ${r.name} for ${r.price}`, line: `Bolt this ${RELIC} on for the rest of the run.` };
+  return <ThingOffer thing={{ picture: `relic/${r.relic}`, name: r.name, text: r.text }} actionKey={actionKey} width={props.style.width} take={take} style={props.style} />;
 }
 
 // ---- the engine shed ---------------------------------------------------------------------------------------------------

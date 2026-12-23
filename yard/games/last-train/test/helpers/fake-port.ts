@@ -34,7 +34,7 @@ export type FakeEntry =
   | { readonly e: "flag" | "rattle"; readonly foe: number; readonly n: number }
   | { readonly e: "addFoe"; readonly key: string; readonly hp: number; readonly uid: number }
   | { readonly e: "sendOff"; readonly foes: readonly number[] }
-  | { readonly e: "pay"; readonly foe: number; readonly n: number }
+  | { readonly e: "pay" | "mend"; readonly foe: number; readonly n: number }
   | { readonly e: "mech"; readonly ev: string; readonly n: number; readonly about?: { readonly card?: number; readonly flatcar?: number; readonly foe?: number } };
 
 export type FakeFight = {
@@ -164,9 +164,9 @@ export function fakePort(f: FakeFight): TrainPort {
     bolted: () => [...bolted(...f.fittings), ...f.bolted],
     uses: () => true,
     over: () => f.hp <= 0 || f.foes.every((x) => x.hp <= 0),
-    hit: (foe, n, by, _attack, spares) => {
+    hit: (foe, n, by) => {
       const x = f.foes.find((y) => y.uid === foe && y.hp > 0);
-      const took = x === undefined ? 0 : Math.min(spares === true ? x.hp - 1 : x.hp, Math.max(0, n));
+      const took = x === undefined ? 0 : Math.min(x.hp, Math.max(0, n));
       if (x !== undefined) x.hp -= took;
       f.log.push({ e: "hit", foe, n, by, took });
       return took;
@@ -262,6 +262,13 @@ export function fakePort(f: FakeFight): TrainPort {
       f.foes.push({ uid, key, hp, maxHp: hp, at: "alongside", role: "model", inWay: false, names: [], strength: 0, flagged: 0, rattled: 0 });
       f.log.push({ e: "addFoe", key, hp, uid });
       return uid;
+    },
+    mend: (foe) => {
+      const x = f.foes.find((y) => y.uid === foe);
+      const n = x === undefined || x.hp <= 0 ? 0 : x.maxHp - x.hp;
+      if (n > 0) x!.hp += n;
+      f.log.push({ e: "mend", foe, n });
+      return n;
     },
     sendOff: (foes) => {
       for (const uid of foes) {

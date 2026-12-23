@@ -275,6 +275,15 @@ function dryPort(real: TrainPort, leaf: Leaf, foes: FoeView[], hp: Map<number, F
       at.seen = null;
       return uid;
     },
+    mend: (uid) => {
+      const x = hp.get(uid);
+      const whole = foes.find((f) => f.uid === uid)?.maxHp ?? 0;
+      if (x === undefined || x.hp <= 0 || x.hp >= whole) return 0;
+      const n = whole - x.hp;
+      x.hp = whole;
+      at.seen = null;
+      return n;
+    },
     sendOff: (uids) => {
       for (const uid of uids) {
         const x = hp.get(uid);

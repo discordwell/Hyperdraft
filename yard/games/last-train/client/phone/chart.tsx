@@ -79,7 +79,7 @@ function PhoneOwes(props: { readonly owes: readonly string[] }) {
           ))}
         </TipButton>
       )}
-      <TipButton words={OWES_SAID} data-control="chart-owes" aria-expanded={open} onClick={() => setOpen(!open)} style={{ ...paper, minHeight: TAP, padding: "0 12px", fontSize: 14, alignSelf: "flex-start", display: "inline-flex", alignItems: "center", gap: 5 }}>
+      <TipButton words={OWES_SAID} data-control="chart-owes" data-owed={owes.join("\n")} aria-expanded={open} onClick={() => setOpen(!open)} style={{ ...paper, minHeight: TAP, padding: "0 12px", fontSize: 14, alignSelf: "flex-start", display: "inline-flex", alignItems: "center", gap: 5 }}>
         {bill && <Standing art={BILL} h={20} style={{ flex: "none" }} />}
         OWED
       </TipButton>

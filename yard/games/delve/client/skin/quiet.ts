@@ -41,10 +41,15 @@ export const nearDeath = (sound: DelveSound): void => hand?.play({ sound });
 let time = (): number => performance.now();
 export const keepsTime = (now: () => number): void => void (time = now);
 export const stageTime = (): number => time();
-/** The page's knocker (skin/title.ts), low under the title's own music: its two blows on the shut gate (2026-12-23). */
+/** How far the title's music steps back under a knock (dB), and how long before it, ms. */
+const STEPS_BACK = { dB: 12, before: 50 } as const;
+/**
+ * The page's knocker (skin/title.ts): its two blows on the shut gate, the first in `blows[0]` ms. 2026-12-23, as asked: "It is
+ * what starts everything, so let it be heard for what it is: at least 6 dB over the title's bed". It lay 2 to 22 dB under it, as the harp played.
+ */
 export function knocks(blows: readonly number[]): void {
   for (const [i, after] of blows.entries()) {
-    hand?.play({ sound: "fire.wood", after, rate: 0.45, gain: -15-3*i });
-    hand?.play({ sound: "blow.deep", after, rate: 0.7, gain: -17-3*i });
+    hand?.sink(STEPS_BACK.dB, Math.max(0, after-STEPS_BACK.before));
+    hand?.play({ sound: "gate.knock", after, gain: -i, dip: STEPS_BACK.dB });
   }
 }

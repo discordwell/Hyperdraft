@@ -36,6 +36,7 @@ import {
   enemyId,
   faceOf,
   gainPlace,
+  healEnemy,
   healPlayer,
   intentHidden,
   loseBlock,
@@ -259,10 +260,7 @@ export function portOf(es: EncSim): TrainPort {
       return said.words.has(word);
     },
     over: () => es.enc.outcome !== null,
-    hit: (foe, n, by, attack, spares) => {
-      const e = spares === true ? es.enc.enemies.find((x) => x.uid === foe) : undefined;
-      return dealHit(es, sourceOf(by, attack), player, enemy(foe), n, attack, [], e === undefined ? undefined : e.hp - 1 + e.block);
-    },
+    hit: (foe, n, by, attack) => dealHit(es, sourceOf(by, attack), player, enemy(foe), n, attack),
     gainBlock: (n) => addBlock(es, player, n),
     loseBlock: (n) => void loseBlock(es, player, n),
     draw: (n): Drew => {
@@ -308,6 +306,7 @@ export function portOf(es: EncSim): TrainPort {
       const id = enemyId(key);
       return addEnemy(es, id, { origin: arrivalOrigin(es, id), cast: null, ownStep: null, from: null, hp });
     },
+    mend: (foe) => healEnemy(es, foe as EnemyUid, enemyByUid(es, foe as EnemyUid)?.maxHp ?? 0),
     sendOff: (foes) => void defeatEnemies(es, foes as readonly EnemyUid[], "fled"),
     emit: (ev, n, about) => {
       const a = aboutOf(about);
