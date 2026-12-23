@@ -1,14 +1,18 @@
-// What a beast does beside its moves: one rule each, told in one line. The rules are written in beasts/ (wood.ts, hasp.ts),
+// What a beast does beside its moves: one rule each, told in one line. The rules are written in beasts/ (wood.ts, hasp.ts, king.ts, loy.ts),
 // and this asks them. It stands round the moult (`withBeasts`), since half of the beasts answer a moult and some of them
 // take a limb or the cast. A move a rule puts in is put in at once, on the screen, and every number shown is the one that
 // lands.
 
 import type { ActionId, CardUid, EncSim, EnemyDef, EnemyId, EnemyState, EnemyUid, FoeAttack, FoeTrait, IncomingHit, Json, LandedOnYou, Mechanic, Op, TraitDef } from "../../../packages/core/src/index.ts";
 import {
-  actionId, applyStatus, computeHit, dealHit, defOf, defeatEnemies, drive, emitMech, enemyByUid, enemyDef, isFavor, loseBlock, opsIn, showMove, toExhausted,
+  actionId, addBlock, applyStatus, computeHit, dealHit, defOf, defeatEnemies, drive, emitMech, enemyByUid, enemyDef, faceOf, isFavor, loseBlock, opsIn, showMove, toExhausted,
 } from "../../../packages/core/src/index.ts";
 import type { HaspRule } from "./beasts/hasp.ts";
 import { GRUB, HASP, HASP_DEEDS } from "./beasts/hasp.ts";
+import type { KingRule } from "./beasts/king.ts";
+import { GUARDS, KING, KING_DEEDS } from "./beasts/king.ts";
+import type { LoyRule } from "./beasts/loy.ts";
+import { LOY, LOY_DEEDS } from "./beasts/loy.ts";
 import type { At, Beasts, DeedOf, Own, RuleOf, S, Table } from "./beasts/own.ts";
 import { BANG, FALL, PAST, PLAYER, SELF, might, shows, unit, yourTurn } from "./beasts/own.ts";
 import type { WoodRule } from "./beasts/wood.ts";
@@ -17,13 +21,13 @@ import type { Fight } from "./moult.ts";
 import { LUNGE, holdsNow } from "./moult.ts";
 import { MOULT } from "./kinds.ts";
 
-export { BANG, FALL, GRUB, PAST };
-export type Rule = WoodRule | HaspRule;
+export { BANG, FALL, GRUB, GUARDS, PAST };
+export type Rule = WoodRule | HaspRule | KingRule | LoyRule;
 
 /** A beast's own data, under `mech.moult`: its rules, what each of its moves grows by, and the moves in which it cannot smell. */
 export type BeastData = { readonly rules: readonly Rule[]; readonly grows: Readonly<Record<string, number>>; readonly blind: readonly string[] };
 
-const RULES: Table<Rule> = { ...WOOD, ...HASP };
+const RULES: Table<Rule> = { ...WOOD, ...HASP, ...KING, ...LOY };
 const answers = (r: Rule): RuleOf<Rule> => RULES[r.is] as unknown as RuleOf<Rule>;
 
 /** A beast's rules in words, for its plate and the wiki. */
@@ -40,7 +44,7 @@ export function insteadOf(es: EncSim, foe: EnemyUid): string | null {
 }
 
 /** The beasts' operations: what their own moves do beside core's words. */
-const DEEDS = { ...WOOD_DEEDS, ...HASP_DEEDS };
+const DEEDS = { ...WOOD_DEEDS, ...HASP_DEEDS, ...KING_DEEDS, ...LOY_DEEDS };
 export type Deed = keyof typeof DEEDS;
 export const does = (ev: Deed, n = 1): Op => ({ op: "mech", id: MOULT, ev, n });
 const isDeed = (ev: string): ev is Deed => ev in DEEDS;
@@ -56,7 +60,9 @@ const about = (es: EncSim, s: S, e: EnemyState, mine: Own): At => ({
   es, s, e, mine,
   show: () => show(es, s),
   order: (ahead = 0) => ordered(enemyDef(es.game.content, e.enemy), e, ahead),
+  anew: (now) => about(es, s, now, (s.beasts.foes[now.uid] = fresh(es, now))),
   hits: (move) => hitsOf(es, s, e, move),
+  blowOf: (e) => { const move = shows(e); return move === null ? 0 : hitsOf(es, s, e, move).n; },
 });
 /** To read it; to write to what is kept of it. */
 const seen = (es: EncSim, s: S, e: EnemyState): At => about(es, s, e, s.beasts.foes[e.uid] ?? fresh(es, e));
@@ -96,7 +102,12 @@ function show(es: EncSim, s: S): void {
   if (es.enc.outcome !== null) return;
   for (const e of es.enc.enemies) {
     ask(at(es, s, e), (rule, r) => rule.between?.(at(es, s, e), r));
-    if (shows(e) === null || s.smelt.includes(e.uid) || !dataOf(es, e.enemy).rules.some((r) => answers(r).live === true)) continue;
+    if (shows(e) !== null && s.smelt.includes(e.uid)) {
+      const a = seen(es, s, e);
+      ask(a, (rule, r) => { const move = rule.lunges?.(a, r) ?? null; if (move !== null) showMove(es, e.uid, actionId(move)); });
+      continue;
+    }
+    if (shows(e) === null || !dataOf(es, e.enemy).rules.some((r) => answers(r).live === true)) continue;
     const a = seen(es, s, e);
     showMove(es, e.uid, actionId(put(a, a.order())));
   }
@@ -147,7 +158,7 @@ function climbed(es: EncSim, s: S): void {
   show(es, s);
 }
 
-const CLIMBS: ReadonlySet<string> = new Set(["moult", "moultAt", "moultAgain"]);
+const CLIMBS: ReadonlySet<string> = new Set(["moult", "moultAt", "moultAgain", "halfMoult"]);
 /** Runs what may be a moult: what cannot smell her is passed over, and the beasts hear of it. `climbs`: it is one, if she can. */
 function hearing<T>(es: EncSim, s: S, climbs: boolean, body: () => T): T {
   const before = s.moults;
@@ -179,7 +190,7 @@ function acted(es: EncSim, s: S, e: EnemyState): void {
   if (move === null) return;
   a.mine.made[move] = (a.mine.made[move] ?? 0) + 1;
   // A wind-up she broke is begun again; what it only does as the fight opens is not.
-  if (move === (LUNGE as string) && e.cursor.taken > enemyDef(es.game.content, e.enemy).pattern.opener.length) e.cursor.taken -= 1;
+  if (move.startsWith(LUNGE) && e.cursor.taken > enemyDef(es.game.content, e.enemy).pattern.opener.length) e.cursor.taken -= 1;
   ask(a, (rule, r) => rule.acted?.(a, r, move));
 }
 
@@ -195,12 +206,15 @@ export const GRUB_BITES = 5;
 export const DRAGS = { from: 6, boss: 13, might: [2, 3, 4] } as const;
 const drags = (es: EncSim): { readonly from: number; readonly n: number } => ({ from: es.game.content.cases[es.enc.caseId]?.tier === "boss" ? DRAGS.boss : DRAGS.from, n: DRAGS.might[es.run.act - 1] ?? DRAGS.might[2] });
 
+/** One that gains nothing as a fight drags on. */
+const young = (es: EncSim, e: EnemyState): boolean => dataOf(es, e.enemy).rules.some((r) => r.is === "young");
+
 /** What it carries of its own rule now, beside the rule itself. */
 function marks(a: At): FoeTrait[] {
   const out: FoeTrait[] = [];
   ask(a, (rule, r) => void out.push(...(rule.marks?.(a, r) ?? [])));
   const { from, n } = drags(a.es);
-  if (a.es.enc.turn >= from - 2) out.push({ id: "drags", name: "Dragging on", says: `From turn ${from} every foe gains ${n} Might as each turn starts.` });
+  if (a.es.enc.turn >= from - 2 && !young(a.es, a.e)) out.push({ id: "drags", name: "Dragging on", says: `From turn ${from} every foe gains ${n} Might as each turn starts.` });
   return out;
 }
 
@@ -212,8 +226,8 @@ function standing(es: EncSim, s: S): number {
 
 // ---- round the moult ------------------------------------------------------------------------------------------------
 
-/** What the fight's page shows of the beasts beside what stands on each: cards glued in her hand, Shell her shell holds less for straps undone. */
-export type BeastsView = { readonly glued: readonly CardUid[]; readonly undone: number };
+/** What the fight's page shows of the beasts beside what stands on each: cards glued in her hand, Shell her shell holds less for straps undone, and whether the next card she plays does nothing, since a foe has it. */
+export type BeastsView = { readonly glued: readonly CardUid[]; readonly undone: number; readonly eats: boolean };
 
 const foeAt = (es: EncSim, uid: EnemyUid | null): EnemyState | null => (uid === null ? null : enemyByUid(es, uid));
 
@@ -222,6 +236,17 @@ function doneBy(es: EncSim, s: S, ev: Deed, n: number, by: EnemyUid | null): tru
   if (e !== null) deed(at(es, s, e), ev, n);
   return true;
 }
+/** The first foe a rule of which says yes. */
+const whose = (es: EncSim, s: S, says: (rule: RuleOf<Rule>, r: Rule, a: At) => boolean | undefined): EnemyState | null =>
+  es.enc.enemies.find((e) => { const a = seen(es, s, e); return dataOf(es, e.enemy).rules.some((r) => says(answers(r), r, a) === true); }) ?? null;
+/** The foe that has the next card she plays; the one that has grown into her. */
+const eater = (es: EncSim, s: S): EnemyState | null => whose(es, s, (rule, r, a) => rule.eats?.(a, r));
+const rooted = (es: EncSim, s: S): EnemyState | null => whose(es, s, (rule, r, a) => rule.roots?.(a, r));
+/** Another foe stands between her and this one. */
+const barred = (es: EncSim, s: S, uid: EnemyUid): boolean => whose(es, s, (rule, r, a) => a.e.uid !== uid && rule.bars?.(a, r)) !== null;
+const IN_YOU = "It has grown into you: you cannot moult.";
+/** The card moults her. */
+const moults = (es: EncSim, card: CardUid): boolean => opsIn(faceOf(es.game, es.run, card)?.effect ?? []).some((o) => o.op === "mech" && o.id === MOULT && CLIMBS.has(o.ev));
 const gluedNow = (es: EncSim, s: S): CardUid[] => s.beasts.glued.filter((uid) => es.enc.piles.hand.some((h) => h.uid === uid));
 
 /** The moult with the beasts round it: what the moult's own module does comes first, then what a beast makes of it. */
@@ -231,10 +256,15 @@ export function withBeasts(moult: Mechanic): Mechanic {
     ...m,
     writes: [...m.writes, "enemies", "arrivals", "hand"],
     rules: [...m.rules, { id: "moult.drags", text: `From turn ${DRAGS.from} of a fight every foe gains Might as each turn starts: ${DRAGS.might[0]} in the first act, ${DRAGS.might[1]} in the second, ${DRAGS.might[2]} in the third. A boss does from turn ${DRAGS.boss}.` }],
-    init: (es, run) => ({ ...(m.init!(es, run) as unknown as Fight), beasts: { foes: {}, fell: 0, missed: false, fewer: 0, found: 0, glued: [], undone: 0, last: null, sham: null } satisfies Beasts }) as unknown as S & Json,
-    acts: { ...m.acts!, apply: (es, s, payload) => hearing(es, s, true, () => m.acts!.apply(es, s, payload)) },
+    init: (es, run) => ({ ...(m.init!(es, run) as unknown as Fight), beasts: { foes: {}, fell: 0, missed: false, fewer: 0, found: 0, glued: [], undone: 0, last: null, sham: null, eaten: null, loy: null } satisfies Beasts }) as unknown as S & Json,
+    acts: {
+      ...m.acts!,
+      menu: (es, s) => (rooted(es, s) === null ? m.acts!.menu(es, s) : []),
+      problem: (es, s, payload) => (rooted(es, s) === null ? m.acts!.problem(es, s, payload) : IN_YOU),
+      apply: (es, s, payload) => hearing(es, s, true, () => m.acts!.apply(es, s, payload)),
+    },
     ownOp: {
-      apply: (es, s, ev, n, ctx) => (isDeed(ev) ? doneBy(es, s, ev, n, ctx.source.src === "enemy" ? ctx.source.enemy : null) : hearing(es, s, CLIMBS.has(ev), () => m.ownOp!.apply(es, s, ev, n, ctx))),
+      apply: (es, s, ev, n, ctx) => (isDeed(ev) ? doneBy(es, s, ev, n, ctx.source.src === "enemy" ? ctx.source.enemy : null) : CLIMBS.has(ev) && rooted(es, s) !== null ? true : hearing(es, s, CLIMBS.has(ev), () => m.ownOp!.apply(es, s, ev, n, ctx))),
       // A beast's words are said with the number they come to now (`enemyOp`).
       text: (ev, n) => (isDeed(ev) ? (null as unknown as string) : m.ownOp!.text(ev, n)),
     },
@@ -255,7 +285,7 @@ export function withBeasts(moult: Mechanic): Mechanic {
         // One that fell is told of in `foeFell`; one that fled is not.
         if (was.was.hp > 0) delete s.beasts.foes[uid];
       },
-      reach: (es, s, uid) => { const e = foeAt(es, uid); return (m.foes?.reach?.(es, s, uid) ?? true) && (e === null || dataOf(es, e.enemy).rules.every((r) => answers(r).open?.(seen(es, s, e), r) ?? true)); },
+      reach: (es, s, uid) => { const e = foeAt(es, uid); return (m.foes?.reach?.(es, s, uid) ?? true) && !barred(es, s, uid) && (e === null || dataOf(es, e.enemy).rules.every((r) => answers(r).open?.(seen(es, s, e), r) ?? true)); },
       takes: (es, s, uid, amount) => {
         const e = foeAt(es, uid);
         let n = m.foes?.takes?.(es, s, uid, amount) ?? amount;
@@ -276,7 +306,7 @@ export function withBeasts(moult: Mechanic): Mechanic {
       const a = seen(es, s, e);
       return (m.hitBonus?.(es, s, uid, source) ?? 0) + total(a, (rule, r) => rule.more?.(a, r));
     },
-    hitWords: (game, flag, ...rest) => (flag === PAST || flag === FALL ? "past Shell" : flag === BANG ? "as the bang" : (m.hitWords?.(game, flag, ...rest) ?? null)),
+    hitWords: (game, flag, ...rest) => (flag === PAST || flag === FALL ? "past Shell" : flag === BANG ? "as the bang" : flag === GUARDS ? "from the guards" : (m.hitWords?.(game, flag, ...rest) ?? null)),
     beforeBlock: (es, s, hit: IncomingHit) => {
       const slips = s.slip, moults = s.moults, found = es.enc.player.block;
       // Nothing stands between her and the ground.
@@ -298,10 +328,20 @@ export function withBeasts(moult: Mechanic): Mechanic {
       m.afterFoeHit?.(es, s, hit);
       const e = foeAt(es, hit.foe);
       if (e !== null) { const a = at(es, s, e); ask(a, (rule, r) => rule.hurt?.(a, r, hit)); }
+      if (hit.source.src !== "enemy") askAll(es, s, (rule, r, a) => rule.blow?.(a, r, hit));
     },
     foeFell: (es, s, foe) => { m.foeFell?.(es, s, foe); fell(es, s, foe); },
     foesKeepBlock: () => true,
-    canPlay: (es, s, card, face) => (s.beasts.glued.includes(card) ? "It is glued in your hand until you moult." : (m.canPlay?.(es, s, card, face) ?? null)),
+    playing: (es, s, card, cost, effect) => {
+      const plays = m.playing?.(es, s, card, cost, effect) ?? effect, by = isFavor(es.run, card) ? null : eater(es, s);
+      s.beasts.eaten = by === null ? null : card;
+      if (by === null) return plays;
+      const a = at(es, s, by);
+      ask(a, (rule, r) => rule.ate?.(a, r, card));
+      return [];
+    },
+    playedTo: (es, s, card) => (s.beasts.eaten === card ? "discard" : (m.playedTo?.(es, s, card) ?? null)),
+    canPlay: (es, s, card, face) => (s.beasts.glued.includes(card) ? "It is glued in your hand until you moult." : moults(es, card) && rooted(es, s) !== null ? IN_YOU : (m.canPlay?.(es, s, card, face) ?? null)),
     keepsHand: (es, s) => {
       const kept = m.keepsHand?.(es, s) ?? [], hand = es.enc.piles.hand.map((h) => h.uid);
       const held = es.enc.enemies.some((e) => { const a = seen(es, s, e); return dataOf(es, e.enemy).rules.some((r) => answers(r).keepsHand?.(a, r) === true); });
@@ -315,14 +355,24 @@ export function withBeasts(moult: Mechanic): Mechanic {
         s.beasts.last = null;
         if (es.enc.turn === 1) askAll(es, s, (rule, r, a) => rule.begins?.(a, r));
         const { from, n } = drags(es);
-        if (es.enc.turn >= from) for (const e of [...es.enc.enemies]) if (!dataOf(es, e.enemy).rules.some((r) => r.is === "young")) might(es, e, n);
+        if (es.enc.turn >= from) for (const e of [...es.enc.enemies]) if (!young(es, e)) might(es, e, n);
         // What Leaking took of it as it was about to act.
         askAll(es, s, (rule, r, a) => { rule.hurt?.(a, r, null); rule.turn?.(a, r); });
         show(es, s);
       },
       afterDraw: (es, s) => { m.hooks.afterDraw?.(es, s); s.beasts.fewer = 0; },
       cardDrawn: (es, s, card) => { m.hooks.cardDrawn?.(es, s, card); drawn(es, card); },
-      blockGained: (es, s, n, by) => { m.hooks.blockGained?.(es, s, n, by); show(es, s); },
+      blockComing: (es, s, n) => {
+        const by = rooted(es, s);
+        if (by === null) return m.hooks.blockComing?.(es, s, n) ?? n;
+        addBlock(es, unit(by), n);
+        return 0;
+      },
+      blockGained: (es, s, n, by) => {
+        m.hooks.blockGained?.(es, s, n, by);
+        if (yourTurn(es)) askAll(es, s, (rule, r, a) => rule.gained?.(a, r, n));
+        show(es, s);
+      },
       cardDone: (es, s, card, target) => {
         // Before the moult's own, which may end the turn (`endTurn`).
         if (!isFavor(es.run, card)) {
@@ -345,7 +395,7 @@ export function withBeasts(moult: Mechanic): Mechanic {
     observe: (es, s) => {
       const view = m.observe!(es, s) as { readonly moult: { readonly smells: readonly EnemyUid[] } };
       const smells = view.moult.smells.filter((uid) => { const e = foeAt(es, uid); return e !== null && !dataOf(es, e.enemy).blind.includes(shows(e) ?? ""); });
-      return { ...view, moult: { ...view.moult, smells }, beasts: { glued: gluedNow(es, s), undone: s.beasts.undone } satisfies BeastsView } as unknown as Json;
+      return { ...view, moult: { ...view.moult, smells, ...(rooted(es, s) === null ? {} : { why: IN_YOU }) }, beasts: { glued: gluedNow(es, s), undone: s.beasts.undone, eats: eater(es, s) !== null } satisfies BeastsView } as unknown as Json;
     },
   };
   return mechanic as unknown as Mechanic;

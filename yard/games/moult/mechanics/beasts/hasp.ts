@@ -30,7 +30,8 @@ export type HaspRule =
   | { readonly is: "queues"; readonly suits: readonly string[]; readonly at: number }
   | { readonly is: "knocks"; readonly at: number; readonly falls: number; readonly more: number }
   | { readonly is: "door"; readonly on: string; readonly each: number }
-  | { readonly is: "robs"; readonly each: number; readonly drops: number }
+  /** `drops`: what it has to lose in a turn to drop them, or null for one that never does. */
+  | { readonly is: "robs"; readonly each: number; readonly drops: number | null }
   | { readonly is: "cooks"; readonly at: number; readonly per: number; readonly eats: number };
 
 /** It has lost its head and walks on. */
@@ -226,14 +227,14 @@ export const HASP: Table<HaspRule> = {
   },
   // n: health it has lost this turn; more: cards it has the use of that lie elsewhere.
   robs: {
-    words: { name: "Robs you", says: (r) => `It takes the last card you play each turn, and hits ${r.each} harder for each it has. Take ${r.drops} health off it in one turn and it drops them all.` },
+    words: { name: "Robs you", says: (r) => `It takes the last card you play each turn, and hits ${r.each} harder for each it has. ${r.drops === null ? "They come back when the shell breaks." : `Take ${r.drops} health off it in one turn and it drops them all.`}` },
     size: (a, r, _move, n) => n + r.each * (heldBy(a.es, a.e.uid).length + a.mine.more),
     turn: (a) => void (a.mine.n = 0),
     hurt(a, r, hit) {
       if (hit === null) return;
       a.mine.n += hit.lost;
       const has = heldBy(a.es, a.e.uid), n = has.length + a.mine.more;
-      if (a.mine.n < r.drops || n === 0) return;
+      if (r.drops === null || a.mine.n < r.drops || n === 0) return;
       a.mine.more = 0;
       for (const card of has) toDiscard(a.es, card);
       say(a, "drops", n, "It drops the lot.");
@@ -248,7 +249,7 @@ export const HASP: Table<HaspRule> = {
     },
     marks(a, r) {
       const n = heldBy(a.es, a.e.uid).length + a.mine.more;
-      return [{ id: "took", name: "Cards it has", n, says: n === 0 ? "It has none yet." : `Its hits do ${r.each * n} more. ${Math.max(0, r.drops - a.mine.n)} more health off it this turn and it drops them.` }];
+      return [{ id: "took", name: "Cards it has", n, says: n === 0 ? "It has none yet." : `Its hits do ${r.each * n} more.${r.drops === null ? "" : ` ${Math.max(0, r.drops - a.mine.n)} more health off it this turn and it drops them.`}` }];
     },
     worth: (a) => -5 * (heldBy(a.es, a.e.uid).length + a.mine.more),
   },

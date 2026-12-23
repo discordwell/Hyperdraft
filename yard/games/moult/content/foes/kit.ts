@@ -4,7 +4,7 @@
 import type { ActionDef, CaseDef, CaseTier, EnemyDef, Json, Op, PatternDef, TraitDef } from "../../../../packages/core/src/index.ts";
 import { actionId, caseId, enemyId } from "../../../../packages/core/src/index.ts";
 import type { BeastData, Rule } from "../../mechanics/beasts.ts";
-import { BANG, FALL, PAST, does, traitsOf } from "../../mechanics/beasts.ts";
+import { BANG, FALL, GUARDS, PAST, does, traitsOf } from "../../mechanics/beasts.ts";
 import { MOULT } from "../../mechanics/kinds.ts";
 
 export const strikes = (amount: number, times = 1): Op => ({ op: "attack", amount, times });
@@ -13,6 +13,8 @@ export const past = (amount: number, times = 1): Op => ({ op: "attack", amount, 
 export const fall = (): Op => ({ op: "attack", amount: 0, times: 1, flags: [FALL] });
 /** The bang that follows a fist: double where the fist broke her Shell. */
 export const bang = (amount: number): Op => ({ op: "attack", amount, times: 1, flags: [BANG] });
+/** The guards, who come with its move when she has broken an order. */
+export const guards = (amount: number): Op => ({ op: "attack", amount, times: 1, flags: [GUARDS] });
 export const plates = (amount: number): Op => ({ op: "gainBlock", amount, target: { sel: "self" } });
 export const grows = (n: number): Op => ({ op: "applyStatus", status: "grit", stacks: n, target: { sel: "self" } });
 export const allGrow = (n: number): Op => ({ op: "applyStatus", status: "grit", stacks: n, target: { sel: "allEnemies" } });
@@ -49,7 +51,7 @@ function nose(b: Beast): TraitDef[] {
   const op = b.lunge?.effect.find((o) => o.op === "attack");
   if (b.lunge === undefined || op === undefined || op.op !== "attack") return [];
   const times = typeof op.times === "number" && op.times > 1 ? (op.times === 2 ? ", twice" : `, ${op.times} times`) : "";
-  const more = b.grows?.["lunge"] !== undefined || b.rules?.some((r) => r.is === "waits" || r.is === "buries") === true;
+  const more = b.grows?.["lunge"] !== undefined || b.rules?.some((r) => r.is === "waits" || r.is === "buries" || r.is === "loads") === true;
   const past = op.flags?.includes(PAST) === true ? ", past Shell" : "";
   return [{ id: "smells_moult", name: "Smells a moult", says: `If you moult while it is not attacking, it drops that and comes for you: ${b.lunge.name}, ${op.amount}${more ? " or more" : ""}${times}${past}.` }];
 }

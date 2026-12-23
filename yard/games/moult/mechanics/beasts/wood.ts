@@ -4,7 +4,7 @@ import { actionId, addBlock, dealHit, enemyDef, healEnemy, loseBlock, opsIn, pus
 import { MOULT } from "../kinds.ts";
 import { LUNGE, TUNING } from "../moult.ts";
 import type { At, DeedOf, Table } from "./own.ts";
-import { PLAYER, SELF, comeIn, might, say, shows, soft, unit, yourTurn } from "./own.ts";
+import { PLAYER, SELF, comeIn, might, say, shows, soft, spare, unit, yourTurn } from "./own.ts";
 
 export type WoodRule =
   /** Its charge, stopped whole by Shell, puts it on its back. */
@@ -32,7 +32,6 @@ const has = (a: At, e: At["e"], is: WoodRule["is"]): boolean => {
   const data = enemyDef(a.es.game.content, e.enemy).mech?.[MOULT] as unknown as { readonly rules: readonly { readonly is: string }[] } | undefined;
   return data?.rules.some((r) => r.is === is) === true;
 };
-const spare = (a: At): boolean => a.s.lost < TUNING.limbs - 1;
 
 export const WOOD: Table<WoodRule> = {
   // flat: it is on its back.
