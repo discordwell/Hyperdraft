@@ -18,6 +18,7 @@ import { FREE_FLATCAR_LINE } from "../phone/words.tsx";
 import { KINDS } from "../words.tsx";
 import { TAP, meets } from "../phone/rect.tsx";
 import { FITTINGS, PHONES, attr, boxAt, boxOf, drawnAt, esc, frameOf, onPhone, overOnPhone, redraw, scripted, tagValue, tagsWith, workshopWord } from "./page-at.tsx";
+import { states } from "./signs.tsx";
 import { skinVars } from "../../../../packages/shell/src/theme/css.ts";
 import { nightLine } from "../skin.tsx";
 import { PHONE_SIZES, SIDE, TEXT_LEAST } from "../phone/rect.tsx";
@@ -291,7 +292,7 @@ describe("the pages between fights on a phone", () => {
         const { markup } = onPhone(id, size, "touch");
         const where = `${id} ${size.w}x${size.h}`;
         // The anchors sized by their words alone: the piles' counts, the pay, the prices, a Berth's heading.
-        const sized = /^(Draw pile|Discard pile|Cinders|Paid|Healed|A carriage picked up|No room for a carriage|Costs|Remove a card:)/;
+        const sized = /^(Draw pile|Discard pile|Ash pan|Paid|Healed|A carriage picked up|No room for a carriage|Costs|Remove a card:)/;
         const anchors = [...markup.matchAll(/<span [^>]*tabindex="0"[^>]*>/g)].map((m) => m[0]).filter((t) => attr(t, "data-tip") !== undefined && (sized.test(attr(t, "aria-label") ?? "") || attr(t, "data-region") === "berth-head"));
         if (id === "reward" || id.startsWith("fight")) expect(anchors.length, where).toBeGreaterThan(0);
         for (const t of anchors) expect(least(t), `${where}: ${attr(t, "aria-label") ?? attr(t, "data-tip")}`).toBeGreaterThanOrEqual(TAP);
@@ -446,9 +447,11 @@ describe("what a finger reads and presses on a phone (verify r1)", () => {
           const where = `${id} at ${w}x${h}: ${a.says[0]}`;
           expect(Math.min(a.left, a.top), where).toBeGreaterThanOrEqual(0);
           expect(a.left + a.w, where).toBeLessThanOrEqual(w);
-          // Each who speaks twice in a painting that says where, in turn: from the top down, and in a row from the left.
+          // Where one speaks twice in a painting that says where, each plate is read after the one before it: it is wholly
+          // under it, or to its right and no higher. Regression (a look at the pages, 2026-12-23): Daisy's "No." stood to the left
+          // of what the Devil offers and hardly lower, and was read first.
           const next = inTurn ? all[i + 1] : undefined;
-          if (next !== undefined) expect(a.top < next.top || a.left + a.w / 2 < next.left, `${where} / is read before / ${next.says[0]}`).toBe(true);
+          if (next !== undefined) expect(a.top + a.h <= next.top || (a.left + a.w <= next.left && a.top < next.top + next.h), `${where} / is read before / ${next.says[0]}`).toBe(true);
           for (const b of all.slice(i + 1)) expect(a.left + a.w <= b.left || b.left + b.w <= a.left || a.top + a.h <= b.top || b.top + b.h <= a.top, `${where} / ${b.says[0]}`).toBe(true);
         }
       }
@@ -508,7 +511,33 @@ describe("what a finger reads and presses on a phone (verify r1)", () => {
       expect(signs.length, `${size.w}x${size.h}`).toBe(1);
       for (const s of signs) for (const f of l.foes) expect(meets(s, intentPress(f.intent)), `${size.w}x${size.h}, ${f.id}`).toBe(false);
       expect(signs[0]).toEqual(l.cars[0]!.chip);
+      // Regression (a fight by finger, 2026-12-23): held, it said what the card under it does, not what the blow is.
+      expect(markup, "the sign takes its own press").toMatch(/data-struck="\d+"[^>]*><span style="[^"]*pointer-events:auto/);
     }
+  });
+
+  // Regression (every move of every foe held by finger, 2026-12-23): the Devil's second move lay under the sign of his first.
+  it("stands a foe's second move clear of the blows at the carriages", () => {
+    const size = { w: 844, h: 390 };
+    const twice = states().filter(([name]) => /^foe devil/.test(name));
+    let seen = 0;
+    for (const [name, state] of twice) {
+      const { store } = drawnAt("fight-three-places", size, "phone", "touch", (st) => {
+        st.loadFixture(state);
+        st.settleNow();
+      });
+      const { markup } = redraw(store, size, "phone");
+      const second = /(<div style="[^"]*">)<span [^>]*data-then-act=""/.exec(markup);
+      if (second === null) continue;
+      const words = { ...boxOf(second[1]!), h: 20 };
+      for (const s of tagsWith(markup, { "data-struck": null })) {
+        const { x, y } = boxOf(s);
+        if (!s.includes("translate(-50%, -100%)")) continue;
+        seen++;
+        expect(meets(words, { x: x - TAP / 2, y: y - 24, w: TAP, h: 24 }), name).toBe(false);
+      }
+    }
+    expect(seen).toBeGreaterThan(0);
   });
 
   // Regression (last-train-phone verify r1, frames.mjs): with ten flatcars a free flatcar's explainer stood 43.5 wide at

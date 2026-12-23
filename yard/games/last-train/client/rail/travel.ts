@@ -5,6 +5,7 @@
 // land blurs, holds it while the cars run, and settles again. A long train is heavy: it takes longer to gather and longer
 // to settle, and each car feels the pull after the one before it (`rushAt`).
 
+import type { Carry } from "../../../../packages/shell/src/stage/scenery.ts";
 import { CRUISE, HARD, RUN } from "./parts.ts";
 
 /** Ms to gather a highball's speed and to lose it again, for a train of no cars, and what each car adds. */
@@ -166,6 +167,8 @@ export class Travel {
     this.in = { far, ms, at: this.clock };
     this.left0 = this.left;
     this.pace = 0;
+    // No pull of the page before is felt here: it would hold every vehicle off its place for as long as she stands.
+    this.past.length = 0;
   }
 
   get arriving(): boolean {
@@ -176,6 +179,15 @@ export class Travel {
   get left(): number {
     if (!this.arriving || this.in.ms <= 0) return 0;
     return this.in.far * (1 - Math.min(1, (this.clock - this.in.at) / this.in.ms)) ** ROLLS_IN.by;
+  }
+
+  /**
+   * How a vehicle that rides so comes in with all of the train, from past the page's edge. Regression (a film of a won run's
+   * page, 2026-12-23): the stage held every vehicle inside that edge, so the first carriage stood in the tender until the
+   * engine had drawn it out.
+   */
+  brings(c: Carry, scale: number): Carry {
+    return this.arriving ? { ...c, dx: c.dx + this.left * scale, past: true } : c;
   }
 
   /** How long she has stood where the line ends, ms; null before. */

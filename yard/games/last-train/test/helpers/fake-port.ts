@@ -25,7 +25,7 @@ export type FakeEntry =
   | { readonly e: "draw"; readonly n: number; readonly drew: number }
   | { readonly e: "shuffle" }
   | { readonly e: "given"; readonly cards: readonly number[] }
-  | { readonly e: "energy"; readonly n: number }
+  | { readonly e: "energy" | "drop"; readonly n: number }
   | { readonly e: "hp"; readonly n: number; readonly by: By | null }
   | { readonly e: "money"; readonly n: number }
   | { readonly e: "foeHit"; readonly foe: number; readonly n: number; readonly flags: readonly string[]; readonly lost: number }
@@ -45,6 +45,8 @@ export type FakeFight = {
   discard: number[];
   coupled: number[];
   burned: number[];
+  /** The Cinders in the ash pan. */
+  pan: number;
   cards: Map<number, { key: string; tier: number; cinder: boolean }>;
   /** The kinds a test wrote for itself (`ownCard`), by key. */
   kinds: Map<string, CardData>;
@@ -75,6 +77,7 @@ export function fakeFight(foes: readonly { readonly key: string; readonly hp: nu
     discard: [],
     coupled: [],
     burned: [],
+    pan: 0,
     cards: new Map(),
     kinds: new Map(),
     energy: 3,
@@ -126,6 +129,12 @@ export function fakePort(f: FakeFight): TrainPort {
     f.coupled = f.coupled.filter((u) => u !== uid);
   };
   let made = 9000;
+  /** New Cinders, in no pile. */
+  const cinders = (n: number): number[] =>
+    Array.from({ length: n }, () => {
+      f.cards.set(++made, { key: "cinder", tier: 0, cinder: true });
+      return made;
+    });
   /** A new card of a kind in the hand. */
   const give = (key: string, tier: number, cinder: boolean, n: number): void => {
     const uids = Array.from({ length: n }, () => ++made);
@@ -187,7 +196,8 @@ export function fakePort(f: FakeFight): TrainPort {
     },
     shuffle: () => {
       if (f.discard.length === 0) return;
-      f.draws.push(...f.discard.splice(0));
+      f.draws.push(...f.discard.splice(0), ...cinders(f.pan));
+      f.pan = 0;
       f.log.push({ e: "shuffle" });
     },
     shuffles: () => f.log.filter((x) => x.e === "shuffle").length,
@@ -236,6 +246,15 @@ export function fakePort(f: FakeFight): TrainPort {
       takeOut(uid);
       f.burned.push(uid);
       f.log.push({ e: "move", card: uid, to: "burned" });
+    },
+    pan: () => f.pan,
+    drop: (n) => {
+      f.pan += n;
+      f.log.push({ e: "drop", n });
+    },
+    takeCinder: () => {
+      f.pan -= 1;
+      return cinders(1)[0]!;
     },
     strength: (foe, n) => {
       const x = f.foes.find((y) => y.uid === foe);

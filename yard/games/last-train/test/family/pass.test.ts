@@ -141,7 +141,7 @@ describe("Buffalo Gun: deal 18 damage; it sits out the next pass", () => {
   it("sits out a Highball as it would the turn's pass, and the Highball's price counts it out", () => {
     const { s } = stood(game, { hand: [], cars: ["steam_hammer", "headbutt", "headbutt"] });
     const next = ends(game, s).state;
-    expect(payloadsOf(game).name(":hb", () => "", read(next, game))).toContain("(1 energy, 1 Cinder)");
+    expect(payloadsOf(game).name(":hb", () => "", read(next, game))).toContain("(1 energy, 2 Cinders)");
     const { events } = ends(game, next, ":hb");
     expect(fired(events)).toEqual([2, 3, 1, 2, 3]);
   });
@@ -487,7 +487,7 @@ describe("what a fitting makes of the pass", () => {
     expect([fired(events), said.cars.map((c) => c.deals.map((d) => d.n))]).toEqual([[1, 2], [[2], [4]]]);
   });
 
-  it("a Highball makes one more pass, throws the Cinders of one, and holds Drag off for both", () => {
+  it("a Highball makes one more pass, drops the Cinders of one, and holds Drag off for both", () => {
     const game = gameWith({}, bolts({ do: "while", what: "morePasses", n: 1 }));
     const plain = gameWith({}, bolts());
     const thrown = (g: Game) => {

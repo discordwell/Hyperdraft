@@ -190,7 +190,7 @@ export const makeScenery: SceneryMaker = ({ art }): Scenery => {
     if (f.id === FIG.menu || (running.page === "title" && n !== null)) return STILL;
     if (n !== null) {
       const c = ride.vehicle(f.id, n, f.feet.x, widthOf(f), running.engine / FULL_ENGINE);
-      return { ...c, dx: c.dx + travel.left * scaleNow(), value: pass.value(f.id, stage, f.value ?? 1) };
+      return { ...travel.brings(c, scaleNow()), value: pass.value(f.id, stage, f.value ?? 1) };
     }
     if (f.id === FIG.hero || f.rides !== undefined) return null;
     const own = ride.foe(f.id, f.art, f.height, saltOf(f.id), gear.strideOf(f.art) !== null);
@@ -608,7 +608,11 @@ export const makeScenery: SceneryMaker = ({ art }): Scenery => {
       unload.draw(going);
       if (field.on) {
         if (!moving) field.setsOff();
-        field.draw(moving ? travel.left * scaleNow() : 0, moving ? travel.arrived : 0, travel.clock, moving);
+        field.draw(moving ? travel.arrived : 0, travel.clock, moving, (n) => {
+          const f = scene!.figures.find((x) => place(x.id) === n);
+          const at = f === undefined ? undefined : all.find((s) => s.id === f.id);
+          return f === undefined || at === undefined ? { dx: 0, dy: 0 } : { dx: at.x - f.feet.x, dy: at.y - f.feet.y };
+        });
       }
     },
     carry(who) {

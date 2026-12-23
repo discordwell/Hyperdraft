@@ -126,8 +126,8 @@ export const wikiData: PackWikiData = {
       },
       {
         title: "Highball",
-        text: `For ${t.highball} energy as you end your turn, the train makes one more pass, past the Drag. It throws a Cinder into your next hand for every ${numberWord(ash.per)} carriages that activated. A Cinder can't be played, and one still in your hand as your turn ends burns you for ${ash.burn}.`,
-        rules: rules("train.highball", "ash.throw", "ash.burn"),
+        text: `For ${t.highball} energy as you end your turn, the train makes one more pass, past the Drag. It drops a Cinder into your ash pan for every carriage that activated, and they come back when you shuffle. A Cinder can't be played, and one still in your hand as your turn ends burns you for ${ash.burn}.`,
+        rules: rules("train.highball", "ash.throw", "ash.pan", "ash.burn"),
       },
       {
         title: "Wide open",

@@ -452,10 +452,36 @@ describe("a machine on its rail", () => {
       const id = drawnAs(kind);
       const hind = (pose: string): number => {
         const p = pictureOf(`enemy/${id}`, pose, "right");
-        const { box } = SIZES[`char.${id}.${pose}`]!;
-        return (Math.min(...STANDS.wheels[id]![pose]!.filter((w) => w[2]! < 0.22 * (box[3] - box[1])).map((w) => w[0]!)) - p.feetX);
+        const { w: wide, box } = SIZES[`char.${id}.${pose}`]!;
+        const turned = turnsAbout(art, `enemy/${id}`, pose, "right");
+        const at = STANDS.wheels[id]![pose]!.filter((w) => w[2]! < 0.22 * (box[3] - box[1])).map((w) => (turned ? wide - w[0]! : w[0]!));
+        return Math.min(...at) - p.feetX;
       };
       expect(hind("hit"), kind).toBeCloseTo(hind("idle"), 0);
+    }
+  });
+});
+
+describe("a foe's three pictures", () => {
+  const POSES = ["attack", "hit"] as const;
+  const boxOf = (id: string, pose: string) => SIZES[`char.${id}.${pose}`]?.box;
+  const FOES = [...new Set(Object.keys(game.content.enemies).map(drawnAs))].filter((id) => POSES.every((p) => boxOf(id, p) !== undefined));
+
+  it("stand on one ground, every foe's", () => {
+    expect(FOES.length).toBeGreaterThan(40);
+    for (const id of FOES)
+      for (const pose of POSES) {
+        if (id === "vulture" && pose === "hit") continue; // in the air: its tail hangs down as it is struck
+        const [rest, at] = [boxOf(id, "idle")!, boxOf(id, pose)!];
+        expect(SIZES[`char.${id}.${pose}`], `${id} ${pose}`).toMatchObject({ w: SIZES[`char.${id}.idle`]!.w, h: SIZES[`char.${id}.idle`]!.h });
+        expect(Math.abs(at[3] - rest[3]) / (rest[3] - rest[1]), `${id} ${pose}`).toBeLessThan(0.03);
+      }
+  });
+
+  it("are of one size: a machine seen from the side has as large a wheel in all three", () => {
+    for (const id of ["company_town", "gun_car", "hangman", "her_hook", "hook_car", "mail_engine", "mail_van", "milk_train", "rail_gang"]) {
+      const largest = (pose: string): number => Math.max(...STANDS.wheels[id]![pose]!.map((w) => w[2]!));
+      for (const pose of POSES) expect(Math.abs(largest(pose) / largest("idle") - 1), `${id} ${pose}`).toBeLessThan(0.03);
     }
   });
 });

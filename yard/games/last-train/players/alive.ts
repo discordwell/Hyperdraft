@@ -28,6 +28,7 @@ import { game } from "../content/index.ts";
 import { FLAGGED } from "../content/foes.ts";
 import type { CardKey } from "../content/keys.ts";
 import { CARD_KEYS, CINDER, STARTER, card } from "../content/keys.ts";
+import { ashIn } from "../mechanics/ash/pan.ts";
 import { parsePayload } from "../mechanics/train/payload.ts";
 import type { CardData, TrainState } from "../mechanics/types.ts";
 import { ASH, TRAIN, countOf } from "../mechanics/types.ts";
@@ -77,7 +78,7 @@ function readNow(es: EncSim): Gains {
     cows: sum(Object.values(s.cows)) + s.cab,
     lit: Object.keys(s.alight).length,
     flagged: sum(foes.map((e) => sum(Object.entries(e.statuses).map(([k, n]) => (k === FLAGGED ? Number(n) : 0))))),
-    thrown: s.turn.thrown,
+    thrown: ashIn(es)?.thrown ?? 0,
     burned: 0,
     fires: sum(Object.values(s.run.fired)),
     takenOff: -Object.keys(s.cars).length,

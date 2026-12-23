@@ -52,7 +52,7 @@ export type Stop = Notch | "on";
 export type NotchFace = {
   /** The end of the turn it sends; null where it can't be pulled now. */
   readonly key: ActionKey | null;
-  /** Its price in energy, and the Cinders it throws. End turn has none. */
+  /** Its price in energy, and the Cinders it drops. End turn has none. */
   readonly energy: number;
   readonly cinders: number;
   /** Why it can't be pulled, as a player reads it; null where it can, or while the turn plays. */
@@ -358,7 +358,7 @@ const Name = (props: { readonly x: number; readonly y: number; readonly size: nu
   </text>
 );
 
-/** What a pull costs: its energy about `x`, and the coal it throws as the lumps themselves (coal.tsx), in a heap of its own. */
+/** What a pull costs: its energy about `x`, and the Cinders it drops as the lumps themselves (coal.tsx), in a heap of its own. */
 function Price(props: { readonly x: number; readonly y: number; readonly size: number; readonly energy: number; readonly cinders: number; readonly heap: { readonly x: number; readonly foot: number; readonly size: number } }) {
   const { x, y, size, cinders } = props;
   const g = size * 1.12;
@@ -845,7 +845,7 @@ function NotchButton(props: { readonly notch: Stop; readonly way: WayOn | null; 
   };
   useEffect(() => lift, []);
   const id = `lever-window-${phone ? "phone" : "desk"}`;
-  // Wide open's fire burns low under the coal it throws.
+  // Wide open's fire burns low under the Cinders it drops.
   const low = f.cinders > 0 ? 0.72 : 1;
   return (
     <span
