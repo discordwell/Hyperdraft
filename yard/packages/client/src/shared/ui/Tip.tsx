@@ -725,8 +725,9 @@ export class Tips {
     if (this.open !== null && !this.open.pinned && this.quiet(this.open.from ?? this.open.el)) this.clear();
   }
   private quiet(el: HTMLElement): boolean {
-    // A card of a list stands large beside it (run/CardRoom.tsx): its words over its neighbours would be the same again.
-    return (this.hushed !== null && el.closest?.(this.hushed) != null) || (el.matches?.(".enc-card, .pick, .study-card") === true && el.closest("[data-card-list]") !== null);
+    // A list's cards are read at once, and the one pointed at stands large beside it where there is room (run/CardRoom.tsx):
+    // its explanation would lie over its neighbours. A word on it still says what it means, and a hold or a right press the whole.
+    return (this.hushed !== null && el.closest?.(this.hushed) != null) || (el.matches?.(".enc-card, .pick, .study-card, .ware") === true && el.closest("[data-card-list]") !== null);
   }
   private disarm(): void {
     if (this.hoverTimer !== null) clearTimeout(this.hoverTimer);

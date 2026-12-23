@@ -96,7 +96,7 @@ export function Draft(props: { readonly obs: Observation; readonly choice: Choic
             <div className="draft-after">{props.after === 0 ? "Then the first morning." : props.after === 1 ? "One more page after this." : `${said(props.after).charAt(0).toUpperCase()}${said(props.after).slice(1)} more pages after this.`}</div>
           </div>
         </div>
-        <div className={choice.choice === "card" ? "draft-cards" : "draft-relics"} data-region="options" data-choice={choice.choice} style={{ ["--face-k" as string]: k, ["--across" as string]: choice.choice === "card" ? (phone ? PHONE_ACROSS : PAGE.across) : phone ? 3 : relics.length > 6 ? 5 : 3 }}>
+        <div className={choice.choice === "card" ? "draft-cards" : "draft-relics"} data-region="options" data-card-list={choice.choice === "card" ? "" : undefined} data-choice={choice.choice} style={{ ["--face-k" as string]: k, ["--across" as string]: choice.choice === "card" ? (phone ? PHONE_ACROSS : PAGE.across) : phone ? 3 : relics.length > 6 ? 5 : 3 }}>
           {cards.map((c, i) => (
             <Pick key={i} on={picked.includes(i)} full={full} name={c.name} tip={cardWords(c)} className="ware-card" onPress={() => toggle(i)}>
               <Find rarity={c.rarity}>
