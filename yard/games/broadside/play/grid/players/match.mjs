@@ -16,8 +16,8 @@ const SWINGS = [0, -1, 1], LOST = 2000
 // ---------------------------------------------------------------- what a position is worth
 const shipWorth = (M, id) => SHIP[M.plain(id)] ?? 0
 const outWorth = (M, l) => { let v = 0; for (const p of l) { const K = M.shipOf(p.card); v += shipWorth(M, p.card) * (K.once && !p.load ? 0.5 : 1) * (0.5 + (0.5 * p.hull) / K.hull) * (p.fuel === null || p.fuel > 1 ? 1 : 0.5) } return v }
-/** Ships that wait in their bays because five are out, the best of them and no more than so many: with six waiting he had no bay left for a gun or a torpedo (a fresh player, 23 December: "looks stupid for a captain"). */
-const waiting = (M, q, most) => q.bays.flatMap((c) => (c?.what === 'out' ? [shipWorth(M, c.card)] : [])).sort((a, b) => b - a).slice(0, most).reduce((a, b) => a + b, 0)
+/** Ships that wait in their bays because five are out: the best so many are worth something, and each beyond them is a bay he does without. With six waiting he had none left for a gun or a torpedo (a fresh player, 23 December: "looks stupid for a captain"). */
+const waiting = (M, q, most) => { const l = q.bays.flatMap((c) => (c?.what === 'out' ? [shipWorth(M, c.card)] : [])).sort((a, b) => b - a); return l.slice(0, most).reduce((a, b) => a + b, 0) - Math.max(0, l.length - most) * 4 }
 /** The armor that a shot flying along `way` meets on great ship b. */
 const faced = (M, b, way) => M.armor(b, (way - b.face + 4) % 4)
 /** Does a Decoy of b lie on that side of a, nearer than b? Then the guns of a go off at it (ships.mjs, bait). */
