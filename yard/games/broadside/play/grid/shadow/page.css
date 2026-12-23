@@ -82,6 +82,7 @@
 /* While a card or a ship is taken up no label takes a press from what is lit under it, and "×2" is away until the reach is. (A fresh player, 2026-12-23: a press meant for a lit square hit it, and an order was spent.) */
 .carrying .tag button{pointer-events:none}.carrying .tag.work button{display:none}.carrying :is(.tb-left,.tb-right){pointer-events:none}.carrying :is(.tb-left,.tb-right) button{pointer-events:auto}
 .tag.own em.rests{padding:3px 7px;border-radius:5px;background:#33435f;color:#fff;font:700 16px/1.1 "Barlow Condensed";text-shadow:none}.phone .tag.own em.rests{font-size:12px;padding:2px 5px}
+.tag.inway{font:600 16px/1.15 Barlow;padding:4px 8px;border-radius:5px;background:#ffe39a;color:#2c2104;margin-top:34px;white-space:nowrap}.tag.inway.above{margin-top:-34px}.phone .tag.inway{font-size:13px;padding:3px 5px;margin-top:24px}.phone .tag.inway.above{margin-top:-24px}
 /* what strikes a small one adds up at it (climbs, page.js) */.tag.fly.sum{margin-top:-48px;z-index:5}.tag.fly.sum span{animation:none;font-size:26px;white-space:nowrap}.phone .tag.fly.sum{margin-top:-26px}.phone .tag.fly.sum span{font-size:17px}
 /* "×2" beside a number: all of it is the button. (Letter 29, 2026-12-23: "the left half did nothing.") */
 @media(hover:hover){.tag.work button:hover{background:#06231a;color:#fff}}.tag.work button::before{content:"";position:absolute;inset:-4px}
