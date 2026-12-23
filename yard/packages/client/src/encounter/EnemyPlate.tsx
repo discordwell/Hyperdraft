@@ -36,6 +36,7 @@ import { IntentChip, IntentRow } from "./IntentChips.tsx";
 import type { EncounterModel } from "./model.ts";
 import type { Lying } from "../stage/scene.ts";
 import { at, marksRoom, plateAt } from "./place.ts";
+import { Along, along } from "./Along.tsx";
 import { BlockShield, HpBar, HpNumbers, StatusRow, bare } from "./PlateParts.tsx";
 import type { Aim } from "./targeting.ts";
 import { raisedPlayOn } from "./targeting.ts";
@@ -106,6 +107,7 @@ export function Enemies(props: PlatesProps) {
           {layout.chips[i] !== undefined && <IntentRow m={props.m} aim={props.aim} uid={e.uid} slot={layout.chips[i]!} plan={props.plan} reduced={props.reduced} />}
         </Fragment>
       ))}
+      <Along uids={pv.enemies.map((e) => e.uid)} reduced={props.reduced} />
       {props.m.lying.map((d) => (
         <LyingPlate key={d.uid} m={props.m} d={d} aim={props.aim} swap={swapOf(props.plan, d.uid)} reduced={props.reduced} />
       ))}
@@ -254,6 +256,7 @@ function EnemyPlate(props: PlatesProps & { readonly uid: number; readonly i: num
   return (
     <div
       data-enemy-uid={uid}
+      {...along(uid)}
       data-aim-target={aim !== undefined ? "true" : undefined}
       data-aim-focus={focus ? "true" : undefined}
       data-guide={marks?.target === uid ? "target" : undefined}
