@@ -1058,6 +1058,8 @@ const GAP = 8;
 const WIDTH = 300;
 /** How far from its anchor a tooltip may move to keep off a part of the page: farther, it would not read as its anchor's. */
 const ASIDE = 160;
+/** The farthest from its anchor it stands where nowhere nearer is clear, so much on from beside it; past that it stands by its anchor, over what is kept clear. */
+const FAR = GAP + 2 * ASIDE;
 /** The least side of a control in a finger's popout (DESIGN 1.1 sizes: 44 CSS px, a design px on the phone form). */
 const TOUCH_MIN = 44;
 
@@ -1125,13 +1127,15 @@ export function placeTip(anchor: Box, tip: { readonly w: number; readonly h: num
   // 2026-12-22): a finger held on HIGHBALL opened its words over the foes' plates, whose health after a highball is what
   // the finger was asking. And where that covers one too, past its neighbours, else against the box's nearer side, level with the
   // anchor: a long explanation at 1024 by 768 lay over what the hovered thing would do next, and over the line that
-  // opened the fight (a first-time player, 2026-12-22).
+  // opened the fight (a first-time player, 2026-12-22). None of them farther than `FAR`: the words of last-train's lever,
+  // with a foe's plate at its left, opened in the far corner of the page (2026-12-23).
   const mid = anchor.y + anchor.h / 2;
   const level = [GAP, room.w - tip.w - GAP]
     .sort((a, b) => Math.abs(a + tip.w / 2 - anchor.x - anchor.w / 2) - Math.abs(b + tip.w / 2 - anchor.x - anchor.w / 2))
     .flatMap((x) => [mid - tip.h / 2, ...clear.flatMap((c) => [c.y + c.h + GAP, c.y - GAP - tip.h])].map((y) => ({ x, y })).sort((a, b) => Math.abs(a.y + tip.h / 2 - mid) - Math.abs(b.y + tip.h / 2 - mid)))
     .find((at) => fits(at.y) && at.y < anchor.y + anchor.h && at.y + tip.h > anchor.y && free(at));
-  return [...past].sort((a, b) => away(a) - away(b))[0] ?? side ?? open(ys.filter((y) => !fits(y)), xs)[0] ?? open([GAP], xs).find((at) => away(at) <= 2 * ASIDE) ?? pastNeighbours(anchor, tip, room, clear) ?? level ?? first;
+  const farther = [...open([GAP], xs), pastNeighbours(anchor, tip, room, clear), level].find((at) => at != null && away(at) <= FAR);
+  return [...past].sort((a, b) => away(a) - away(b))[0] ?? side ?? open(ys.filter((y) => !fits(y)), xs)[0] ?? farther ?? first;
 }
 
 /**
@@ -1646,9 +1650,15 @@ export function TipLayer() {
     const rel = (r: DOMRect): Box => ({ x: (r.left - b.left) / scale, y: (r.top - b.top) / scale, w: r.width / scale, h: r.height / scale });
     const room = { w: host.offsetWidth, h: host.offsetHeight };
     // The parts of the page a game keeps every tooltip clear of (`data-tip-clear`), in the box's px. One that says "others"
-    // is kept clear of every tooltip but its own: a thing offered, whose own words' tooltips may stand over it.
+    // is kept clear of every tooltip but its own, of an anchor in it or drawn on it: a thing offered, or a game's hand, whose
+    // own words' tooltips may stand over it.
+    const mine = rel(root.el.getBoundingClientRect());
+    const on = (r: Box): boolean => meets({ x: mine.x + mine.w / 2, y: mine.y + mine.h / 2, w: 0, h: 0 }, r);
     const boxesOf = (attr: string): readonly Box[] =>
-      [...host.querySelectorAll(`[${attr}]`)].filter((el) => el.getAttribute(attr) !== "others" || !el.contains(root.el)).map((el) => rel(el.getBoundingClientRect()));
+      [...host.querySelectorAll(`[${attr}]`)].flatMap((el) => {
+        const r = rel(el.getBoundingClientRect());
+        return el.getAttribute(attr) === "others" && (el.contains(root.el) || on(r)) ? [] : [r];
+      });
     const clear = boxesOf("data-tip-clear");
     const out: { readonly id: number; readonly x: number; readonly y: number; readonly box: Box }[] = [];
     for (let i = 0; i < shown.length; i++) {

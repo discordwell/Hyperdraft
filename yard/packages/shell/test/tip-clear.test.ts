@@ -121,6 +121,18 @@ describe("a tooltip's place", () => {
       expect(placeTip(block(0), tip, room, [all])).toEqual(placeTip(block(0), tip, room));
     });
   });
+
+  // Regression (last-train's first fight, 2026-12-23): stepping past every part kept clear, the words of the lever's handle
+  // and of a word on a card of the hand opened in the page's far corner, 1,124 and 383 px from what was pointed at.
+  it("stands by its anchor, over what is kept clear, where the nearest clear place is out of the same look", () => {
+    const room = { w: 1728, h: 934 };
+    const plates = [{ x: 284, y: 375, w: 239, h: 79 }, { x: 783, y: 633, w: 239, h: 79 }, { x: 1281, y: 633, w: 239, h: 79 }];
+    const hand = { x: 364, y: 720, w: 908, h: 208 };
+    const kept = [...plates, hand, { x: 1480, y: 716, w: 46, h: 42 }, { x: 989, y: 610, w: 27, h: 27 }, { x: 1480, y: 678, w: 236, h: 248 }];
+    const handle = { x: 1480, y: 876, w: 236, h: 50 };
+    const word = { x: 739, y: 892, w: 50, h: 19 };
+    for (const [anchor, tip] of [[handle, { w: 311, h: 80 }], [word, { w: 311, h: 140 }]] as const) expect(placeTip(anchor, tip, room, kept)).toEqual(placeTip(anchor, tip, room));
+  });
 });
 
 // Regression (a first-time player, 2026-12-22): what a thing of the Beast's pushes opened under its number, over two cards of
