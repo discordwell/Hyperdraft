@@ -57,6 +57,11 @@ export const ROOM_INKS = {
   post_room: { deep: "#18080c", steel: "#b07860", light: "#ffeec0", signal: "#ffb070" },
   clockworks: { deep: "#06120d", steel: "#7ea48e", light: "#fff0b8", signal: "#ffc45a" },
   rot: { deep: "#110d0b", steel: "#b8a888", light: "#fff4d4", signal: "#ffeec8" },
+  kitchen: { deep: "#1a0a12", steel: "#c89aa0", light: "#fff0d0", signal: "#e8ff9a" },
+  service_lift: { deep: "#0d1119", steel: "#94a0ae", light: "#fff0c0", signal: "#ffc070" },
+  paper_cell: { deep: "#1a0b10", steel: "#d08a58", light: "#f4fbff", signal: "#a8d4ff" },
+  gold_cell: { deep: "#1e0d06", steel: "#d8a040", light: "#fff2b8", signal: "#ffc050" },
+  mirror: { deep: "#0b0d16", steel: "#7c889c", light: "#cfe8ff", signal: "#ff6ac0" },
   old_wing: { deep: "#0d130d", steel: "#8f9359", light: "#f7e58c", signal: "#c9bd68" },
   // The Offices' (2026-12-23), each with the act's violet night in it.
   meeting: { deep: "#14122a", steel: "#5c5792", light: "#e6ecff", signal: "#ff4d5e" },

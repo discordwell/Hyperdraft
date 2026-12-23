@@ -17,10 +17,12 @@ import { drains } from "./drains.ts";
 import { filing } from "./filing.ts";
 import { fire_door } from "./fire_door.ts";
 import { floodlights } from "./floodlights.ts";
+import { gold_cell } from "./gold_cell.ts";
 import { goods_lift } from "./goods_lift.ts";
 import { gym } from "./gym.ts";
 import { isolation } from "./isolation.ts";
 import { kennels } from "./kennels.ts";
+import { kitchen } from "./kitchen.ts";
 import { lab, lab_last } from "./lab.ts";
 import { laundry } from "./laundry.ts";
 import { lengthwise } from "./lengthwise.ts";
@@ -28,16 +30,19 @@ import { levers } from "./levers.ts";
 import { light_well } from "./light_well.ts";
 import { lockers } from "./lockers.ts";
 import { meeting } from "./meeting.ts";
+import { mirror } from "./mirror.ts";
 import { next_door } from "./next_door.ts";
 import { nine } from "./nine.ts";
 import { old_wing } from "./old_wing.ts";
 import { own_cell } from "./own_cell.ts";
 import { padded } from "./padded.ts";
+import { paper_cell } from "./paper_cell.ts";
 import { post_room } from "./post_room.ts";
 import { quiet } from "./quiet.ts";
 import { radio_room } from "./radio.ts";
 import { ramp } from "./ramp.ts";
 import { rot } from "./rot.ts";
+import { service_lift } from "./service_lift.ts";
 import { showers } from "./showers.ts";
 import { stair } from "./stair.ts";
 import { storm_drains } from "./storm_drains.ts";
@@ -54,6 +59,7 @@ export const ROOMS: Readonly<Record<RoomName, Room>> = {
   cube, bench, ramp,
   quiet, control, ward, radio: radio_room, levers, tank: tank_yard,
   filing, canteen, goods_lift, post_room, clockworks, rot,
+  kitchen, service_lift, paper_cell, gold_cell, mirror,
   old_wing,
   meeting, lab, lab_last, typing, burned,
   floodlights, kennels, storm_drains, dock,
