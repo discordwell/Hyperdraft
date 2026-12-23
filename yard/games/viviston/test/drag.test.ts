@@ -166,6 +166,14 @@ test("a hand that springs up in a turn comes at the end, and no other moves; wit
   expect(last([...five, "a5"], 5)).toEqual([0, 1, 2, 3, 4, 5]);
 });
 
+test("with Little Norm aboard nothing promises that Absolute is shoved, and what is done to a shutter says it", () => {
+  const at = (people: readonly string[], on: string): State => board({ hand: ["sling", "palm", "palm+metal"], foes: ["everythingInItsPlace", "station"], crates: 1, on: { a0: "c0", a1: on }, city: 9, turn: 2, people });
+  for (const key of ["throw:c0:f1", "strike:a2:f1"]) expect(does(at(["norm"], "f1"), key), key).toBe(does(at([], "f1"), key));
+  for (const key of ["throw:c0:f2", "strike:a2:f2"]) expect(does(at(["norm"], "f2"), key), key).not.toBe(does(at([], "f2"), key));
+  const ends = (people: readonly string[]): readonly number[] => rules.ends(at(people, "f1") as unknown as Fight).state.foes.map((f) => f.hull);
+  expect(ends(["norm"])).toEqual(ends([]));
+});
+
 test("a ship that calls somebody says so on its sign, in the turn before", () => {
   const signs: (string | null)[] = [];
   let s = board({ hand: ["palm"], foes: ["usualChannels"] });

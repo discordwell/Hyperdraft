@@ -82,12 +82,13 @@ export function installAudio<G extends GameShape>(store: Store<G>, world: AudioW
     player.setSettings(s.shell.settings);
     // What the page shows, not where the step has got to: a boss's music goes on until the blow that ends him lands.
     const obs = s.shell.screen === "game" ? s.shown : null;
-    player.setBeds(bedsWanted(audio, page, obs), bedsSoon(audio, page, obs));
     const over = overNow(store);
     const turned = on === null ? null : on !== page ? (audio.page?.(on, page, obs) ?? null) : over !== under ? (audio.over?.(under, over, obs) ?? null) : shows !== null && shows !== s.model ? (audio.model?.(shows, s.model) ?? null) : null;
     on = page;
     under = over;
     shows = s.model;
+    // After the hooks: what a game notes of a page that went, its music knows.
+    player.setBeds(bedsWanted(audio, page, obs), bedsSoon(audio, page, obs));
     if (turned !== null) player.onPage(turned);
   };
   store.subscribe(follow);

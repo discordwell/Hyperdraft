@@ -5,11 +5,11 @@ import type { Spot } from "./arms-types.ts";
 import { letsAt } from "./flights.ts";
 import { gifts } from "./given.ts";
 import type { Ev, Fight, Hand, Thing } from "./seam.ts";
-import { foeOf, holds, thingOf } from "./seam.ts";
+import { foeOf, handOf, holds, thingOf } from "./seam.ts";
 import type { Stage } from "./stage.ts";
 
 /** Milliseconds until the next thing happens. What is not here takes no time. */
-const TAKES: Readonly<Record<string, number>> = { strike: 200, hurt: 190, break: 260, squeeze: 190, knit: 170, bleed: 230, drink: 150, grow: 130, gun: 210, land: 150, block: 300, wound: 330, lob: 230, claw: 230, slip: 170, blank: 260, blast: 420, unknown: 240, city: 260, enter: 380, won: 1250, leave: 320, seize: 320, snatch: 260, drops: 200, stick: 300, cut: 220, mend: 200, dark: 520, act: 260, loft: 200, change: 140 };
+const TAKES: Readonly<Record<string, number>> = { strike: 200, hurt: 190, break: 260, squeeze: 190, knit: 170, bleed: 230, drink: 150, grow: 130, gun: 210, land: 150, block: 300, wound: 330, lob: 230, claw: 230, slip: 110, blank: 260, blast: 420, unknown: 240, city: 260, enter: 380, won: 1250, leave: 320, seize: 320, snatch: 260, drops: 200, stick: 300, cut: 220, mend: 200, dark: 520, act: 260, loft: 200, change: 140 };
 const MOST = 2900;
 /** After the last thing, until the page goes on. */
 const TAIL = 260;
@@ -72,13 +72,23 @@ export const lasts = (events: readonly Ev[]): number => beats(events).ms;
 /** Milliseconds until this event of them comes; past the last one, until all have. */
 export const comes = (events: readonly Ev[], i: number): number => { const { list, ms } = beats(events); return list[i]?.at ?? ms; };
 
+/** As a turn ends her hands tire one after the other from left to right, whatever order that was told in: some slip, the others hold on with less. It takes no longer for that. */
+function evening(list: readonly Beat[], ms: number, s: Stage, v: Fight): Beat[] {
+  const at = s.at(), x = (b: { readonly e: Ev }): number => at(b.e.arm ?? "").x, slips = list.filter((b) => b.e.t === "slip"), of = new Map(slips.map((b) => [b, list.filter((q) => q === b || (q.e.t === "letgo" && q.e.why === "slip" && q.e.arm === b.e.arm))]));
+  const all = [...of.values()].flat(), first = Math.min(...all.map((b) => b.at)), last = Math.max(...all.map((b) => b.at)), alone = list.every((b) => b.at < first || b.at > last || all.includes(b) || b.takes === 0);
+  const moved = new Map(alone ? slips.toSorted((a, b) => x(a) - x(b)).flatMap((b, i) => (of.get(b) as Beat[]).map((q) => [q, q.at - b.at + (slips[i] as Beat).at] as const)) : []);
+  // Those that hold on share what is left after the last blow.
+  const next = s.next, holds = next.over !== null ? [] : v.arms.filter((a) => { const then = handOf(next, a.id); return a.on !== null && then?.on === a.on && then.grip < a.grip; }).map((a) => ({ e: { t: "tires", arm: a.id } as Ev })).toSorted((a, b) => x(a) - x(b)), from = Math.min(ms - TAIL, first), step = (ms - from - 60) / Math.max(1, holds.length);
+  return [...list.map((b) => ({ ...b, at: moved.get(b) ?? b.at })), ...holds.map((b, i): Beat => ({ ...b, at: from + step * i, takes: 0 }))].toSorted((a, b) => a.at - b.at);
+}
+
 export type Playing = { readonly ms: number; begun: boolean; /** Whether anything happened. */ to(t: number, stage: Stage, view: Fight): boolean; /** Whatever is left, at once. */ rest(stage: Stage, view: Fight): void };
 export function play(events: readonly Ev[], _at: (id: string) => Spot): Playing {
-  const { list: told, ms } = beats(events), list = told.toSorted((a, b) => a.at - b.at), own = blows(events), cut = new Map(events.map((e, i) => [e, cuts(events, i)] as const));
+  const { list: told, ms } = beats(events); let list = told.toSorted((a, b) => a.at - b.at); const own = blows(events), cut = new Map(events.map((e, i) => [e, cuts(events, i)] as const));
   let next = 0, sent = 0;
   return {
     ms, begun: false,
-    to(t, stage, view) { this.begun = true; const from = next; while (sent < list.length && (list[sent] as Beat).at <= t + LEAD) launch(list[sent++] as Beat, t, stage, own, cut); while (next < list.length && list[next]!.at <= t) happen(list[next++]!, stage, view, list.slice(next)); return next > from; },
+    to(t, stage, view) { if (!this.begun) list = evening(list, ms, stage, view); this.begun = true; const from = next; while (sent < list.length && (list[sent] as Beat).at <= t + LEAD) launch(list[sent++] as Beat, t, stage, own, cut); while (next < list.length && list[next]!.at <= t) happen(list[next++]!, stage, view, list.slice(next)); return next > from; },
     rest(stage, view) { while (next < list.length) happen(list[next++]!, stage, view, []); },
   };
 }
@@ -197,6 +207,7 @@ function happen({ e, takes }: Beat, s: Stage, v: Fight, later: readonly Beat[]):
     case "stick": setHand(v, e.arm, { stuck: e.by ?? null }); break;
     case "cut": if (!seen.has(e)) s.marks(e.by ?? "", at(e.arm ?? ""), "#ffb3a5"); say(at(e.arm ?? ""), `−${n}`, "#ffb3a5"); break;
     case "grip": setHand(v, e.arm, { grip: e.now ?? 0 }); break;
+    case "tires": { const a = handOf(v, e.arm ?? ""), then = handOf(next, e.arm ?? ""); if (a !== undefined && then !== undefined && a.on !== null && a.on === then.on) { setHand(v, a.id, { grip: then.grip }); s.tires(a.id); } break; }
     case "slip": setHand(v, e.arm, { limp: true }); break;
     case "letgo": setHand(v, e.arm, { on: null, limp: true }); if (e.why === "throw") s.opens(e.arm ?? ""); break;
     case "person": for (const g of gifts([e, ...later.slice(0, 2).map((b) => b.e)]).slice(0, 1)) s.gives(g); break;

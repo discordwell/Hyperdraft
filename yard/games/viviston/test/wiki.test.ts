@@ -798,6 +798,8 @@ const NAMED: Readonly<Record<string, () => void>> = {
     expect(after(windows)).toEqual([]);
     const now = end(row), on = lit(now);
     expect(lit(press(now, `grab:${freeHands(now)[0]}:${on[0]}`)), "lit already").toEqual(on);
+    const hit = (to: string, people: string[]) => press(board({ hand: ["palm", "palm"], foes: ["everythingInItsPlace", "station"], crates: 1, on: { a0: "c0", a1: to }, people }), `throw:c0:${to}`).foes.map((f) => f.hull);
+    expect([hit("f1", ["norm"]), hit("f2", ["norm"])[1]]).toEqual([hit("f1", []), (hit("f2", [])[1] ?? 0) - 3]);
   },
   seenAndNotHeard: () => {
     const s = end(board({ hand: ["palm:9"], deck: DECK, foes: ["seenAndNotHeard"], on: { a0: "f1" } })), free = freeHands(s)[0];
