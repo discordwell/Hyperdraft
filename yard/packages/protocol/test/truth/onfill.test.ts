@@ -11,7 +11,7 @@ describe("on-fill effects on the case track (rule 138)", () => {
     // A Scene's swap names what its intent shows, not action names no screen prints (tier 2 pilot 1, missing information 2).
     ["smoke_over_tar_street", "The jammed door", "When it fills, the Fire does “Flames: 8 damage to you” instead of “Smoke: 4 damage to you”."],
     // Encounter v2 6.6 (batch B2, 2026-12-04): the Buzzard and the road kid both back off.
-    ["the_jungle_under_the_viaduct", "Not a bull", "When it fills, every Jungle Buzzard flees and every Pickpocket flees."],
+    ["the_jungle_under_the_viaduct", "Not a cop", "When it fills, every Jungle Buzzard flees and every Pickpocket flees."],
     // Encounter v2 6.6 (batch B4, 2026-12-04): only the one shown as the shell man runs (rule 146).
     ["shell_game_act1", "Watch the shells", "When it fills, the shell man flees."],
     // Encounter v2 6.6 (batch B3, 2026-12-04): talked out, the boy walks, and the other dips stay.

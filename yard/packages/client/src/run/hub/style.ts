@@ -380,6 +380,9 @@ body:has(.lead-pop) :is(.margin-note, .margin-arrow) { visibility: hidden; }
 .door-thing-sign { position: absolute; right: -6px; bottom: -4px; display: grid; place-items: center; padding: 3px; border-radius: 5px; background: var(--ink); color: var(--paper); --cut: var(--ink); }
 .door-good .door-thing { height: 190px; aspect-ratio: 1.5; }
 .door-tag-price { flex: 1; display: inline-flex; align-items: center; justify-content: center; gap: 6px; font-family: var(--font-display); font-size: var(--fs-xl); line-height: 1; }
+/* A price of three figures stays on its card on a small window too. */
+[data-form="desk"] .door-tag-price { font-size: min(var(--fs-xl), calc(var(--tag) * 0.17)); gap: min(6px, calc(var(--tag) * 0.03)); }
+[data-form="desk"] .door-tag-price svg { width: min(30px, calc(var(--tag) * 0.15)); height: auto; }
 .door-tag[data-short] .door-tag-price { color: var(--mark); }
 .at-the-door { left: 50%; top: 50%; transform: translate(-50%, -50%); flex-direction: row; align-items: center; gap: 36px; padding: 24px 30px; max-width: calc(100% - 24px); }
 .at-the-door-who { flex: 0 0 260px; display: flex; flex-direction: column; gap: 12px; }
