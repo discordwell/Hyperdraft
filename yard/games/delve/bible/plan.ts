@@ -69,7 +69,7 @@ export const PROMISES = [
   "A full course always leaves a way to clear a block: when no block is free, a card may be laid over a thing that stands, which goes to the discard pile.",
   "The dark hides a foe's next move and never the order of its moves.",
   // T5 r10 (2026-12-11, the fixer; LN111): the Fold that does not count rings nothing, as a second Temper does not.
-  "While Raise the Fold stands, each card laid next to a wall gives it w(w+1)/2 times the Fold's size, and never less than once, at each fire, w the other walls standing, and the wall strikes the front foe for it and for nothing it gains by itself; every Fold standing counts, what each gives adds up, and each rings.",
+  "While Raise the Fold stands, each card laid just left of a wall mends it w(w+1)/2 times the Fold's size, and never less than once, at each fire, w the other walls standing, and each card laid just right of a wall has it strike the front foe for as much, and for nothing the wall gains; every Fold standing counts, what each gives adds up, and each rings.",
   // A3 r2 (bold R1; LN297, LN301): a card works an edge and no metal does. A4 r2 (2026-12-18; LN449, LN456): no card
   // marks an edge; Temper counts every edge to its right, 2 tiers for each (`temperBar` "every", `temperShape` "flat").
   "Temper stands on its block for the fight; at every Work, the one it is set in among them, every edge to its right fires 2k tiers higher, k the edges to its right, whatever their metal; no rule forbids a first-Work kill; every Temper standing lifts and their lifts add up; it rings when set and in each Work it lifts an edge.",
