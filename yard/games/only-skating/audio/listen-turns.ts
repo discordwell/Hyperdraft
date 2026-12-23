@@ -3,7 +3,7 @@
 //
 //   node games/only-skating/audio/listen-turns.ts --out <dir> [--track <file>] [--stems] [--fast] [--only <word>[,<word>…]]
 //
-// `--only session`: a fight and the pages after it, a Rest and a boss, and the loudness of the three as one.
+// `--only session`: a fight and the pages after it, a Rest and a boss, and the loudness of the three as one (`--loud`: that alone).
 // `--track`: the built track (tools/audio/build.ts), or none. `--stems`: the effects alone, and the music and air alone, as
 // files too.
 
@@ -70,7 +70,13 @@ function write(name: string, t: Turn): string {
 const peaks = new Map<string, number>();
 for (const id of Object.keys(SOUNDS)) peaks.set(id, heard(await take(id, 0)).at / 1000);
 
-const [whole, effects, music] = [await all(1, 1), await all(0, 1), await all(1, 0)];
+const whole = await all(1, 1);
+// How loud a session is, by itself: a fifth of the time the rest takes.
+if (process.argv.includes("--loud")) for (const t of whole) console.log(write(t.name, t));
+const session = whole.filter((t) => t.name.startsWith(other.SESSION));
+if (session.length > 1) console.log(write("session", { name: "session", channels: [0, 1].map((c) => Float32Array.from(session.flatMap((t) => Array.from(t.channels[c]!)))), started: [], pressed: [] }));
+if (process.argv.includes("--loud")) process.exit(0);
+const [effects, music] = [await all(0, 1), await all(1, 0)];
 for (const [i, t] of whole.entries()) {
   const fx = mono(effects[i]!), under = mono(music[i]!);
   console.log(write(t.name, t));
@@ -85,8 +91,5 @@ for (const [i, t] of whole.entries()) {
   ].sort((a, b) => a.at - b.at);
   for (const x of rows) console.log(`${x.at.toFixed(3).padStart(8)}  ${x.say}`);
 }
-// A session as one: what a player sets the volume for.
-const session = whole.filter((t) => t.name.startsWith(other.SESSION));
-if (session.length > 1) console.log(write("session", { name: "session", channels: [0, 1].map((c) => Float32Array.from(session.flatMap((t) => Array.from(t.channels[c]!)))), started: [], pressed: [] }));
 // The game's own timers would keep this open.
 process.exit(0);
