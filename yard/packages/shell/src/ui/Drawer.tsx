@@ -7,7 +7,7 @@ import { useEffect, useRef } from "react";
 import { useForm } from "../app/box.ts";
 import { useStore } from "../app/context.tsx";
 import { TipButton } from "./Button.tsx";
-import { closes, useOpenedByPress } from "./click.ts";
+import { closes } from "./click.ts";
 import { ScrollMore } from "./ScrollMore.tsx";
 import { RulesControl } from "./RunBar.tsx";
 
@@ -42,8 +42,6 @@ export function Drawer(props: { readonly title: string; readonly kind: string; r
   useEffect(() => {
     ref.current?.focus();
   }, []);
-  // The second of two quick presses on what opened it falls on its mark or beside it: it does not shut it again.
-  useOpenedByPress();
   return (
     <>
       {/* Beside the drawer, over the whole of the page it keeps: a press there closes it as its mark does, by a finger or a
