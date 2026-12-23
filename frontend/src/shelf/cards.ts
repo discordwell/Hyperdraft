@@ -28,7 +28,7 @@ const GAMES: readonly CardGame[] = [
     faces: ['mtg/art/Nova Hellkite', 'mtg/art/Sentinel of the Nameless City'],
     news: { said: 'Spells fly at their victims, and fire is woven', at: '2026-12-23T13:25:00Z' } },
   { id: 'draft', name: 'Draft', line: 'Four of you open packs. Take two cards, pass the rest, build a deck and beat the other three.',
-    news: { said: 'Every blow says its own number', at: '2026-12-23T13:55:00Z' } },
+    news: { said: 'Who dies in a fight falls where it stood', at: '2026-12-23T13:59:00Z' } },
   { id: 'yugioh', name: 'Yu-Gi-Oh!', line: 'You’re a duelist, and they’ve laid a card face down. Attack anyway, or say what it is and break it.', old: true,
     faces: ['ygo/89631139.jpg', 'ygo/2460565.jpg'],
     news: { said: 'Attackers draw breath, swords of light stand', at: '2026-12-23T12:10:00Z' } },
