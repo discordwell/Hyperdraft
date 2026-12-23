@@ -95,6 +95,8 @@ export type PartView =
   | { readonly part: "drinks"; readonly n: number }
   /** Rule 60: boxes it fills on the rival's meter. */
   | { readonly part: "advance"; readonly n: number }
+  /** Rule 38: wild symbols it puts on the case for you. */
+  | { readonly part: "fill"; readonly n: number }
   /** Damage to the enemies of one kind it names, before Block: a Scene's (rule 60's water), or a man's own blow at another, done as `how` says. */
   | { readonly part: "harm"; readonly enemy: EnemyId; readonly name: string; readonly amount: number; readonly how?: HowDone }
   /** Rule 57: every enemy loses the move it shows. */
@@ -286,6 +288,8 @@ function partOf(at: PartsAt, said: Op): PartView | null {
     }
     case "advance":
       return { part: "advance", n: advanced(es, ctx, op.n) };
+    case "fill":
+      return { part: "fill", n: evalAmount(es, op.n, ctx) };
     case "meter":
       return { part: "drain", n: Math.min(Math.max(0, op.n), es.enc.progress.meter?.filled ?? 0) };
     case "rewriteStep": {

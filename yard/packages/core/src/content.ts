@@ -307,8 +307,8 @@ export type EnemyDef = {
   readonly getsUp?: {
     readonly after: number;
     readonly healthBps: Bps;
-    /** On Hard, he is up with your next turn whatever `after` says, for as long as one of these stands (`stands`), or none of them does. */
-    readonly soon?: { readonly who: EnemyId; readonly stands: boolean };
+    /** On Hard, with none of these standing, he is up with your next turn whatever `after` says. */
+    readonly soonWithout?: EnemyId;
   };
   /** One of several who are the same man: health any of them loses, and a status any of them gets, all of his kind here lose and get. */
   readonly shares?: true;

@@ -56,7 +56,7 @@ import { endTurn, energyCarryCap, spendLimit } from "./engine/turn.ts";
 import { cardText, cardTextAt, clauses, relicText } from "./text/render.ts";
 import type { TextAgainst } from "./text/hand.ts";
 import { handCardText } from "./text/hand.ts";
-import { andList, article, capitalize, enemyCount, withVoice } from "./text/grammar.ts";
+import { andList, capitalize, enemyCount, withVoice } from "./text/grammar.ts";
 import { pieceUseSaid } from "./text/things.ts";
 import { MIDPOINT_DAY, actDef, caseIsPlayable, firstEliteBy, lastFreeDay, leadInfo, payText, paidAs, rewardsOf } from "./run/leads.ts";
 import { fightsLeft } from "./run/worn.ts";
@@ -1337,8 +1337,8 @@ function downView(es: EncSim): DownView[] {
 function getsUpTrait(es: EncSim, e: EnemyState): TraitView[] {
   if (staysDown(es, e)) return [];
   const until = everybodyRises(es) ? "" : progressSteps(es.enc.progress).some((x) => !x.filled && x.def.goals.some((g) => g.goal === "defeat" && g.enemy === e.enemy)) ? (fallEnds(es, e.enemy) ? " Only once, and not at all with every other step done." : " Once every other step is done, beaten is beaten.") : "";
-  const { after, soon } = getsUpOf(es, e.enemy)!;
-  const early = soon === undefined || es.run.difficulty !== "hard" ? "" : soon.stands ? ` While ${article(enemyDef(es.game.content, soon.who).name)} stands, it's the next turn.` : ` With no ${enemyDef(es.game.content, soon.who).name} left, it's the next turn.`;
+  const { after, soonWithout } = getsUpOf(es, e.enemy)!;
+  const early = soonWithout === undefined || es.run.difficulty !== "hard" ? "" : ` With no ${enemyDef(es.game.content, soonWithout).name} left, it's the next turn.`;
   return [{ id: "gets_up", name: "Gets up", says: `Beaten, lies still for your next ${after === 1 ? "turn" : `${after} turns`}, then stands with ${standingHealth(es, e)} health.${early}${until}` }];
 }
 

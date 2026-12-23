@@ -14,7 +14,7 @@ import { EVERYTHING, STATUSES, SYMBOLS, orList } from "@yard/core";
 import type { ChipFamily } from "../shared/ui/Sym.tsx";
 import type { TipWords } from "../shared/ui/Tip.tsx";
 import type { SymbolName } from "../shared/theme/symbols.ts";
-import { STATUS_SYMBOL, SYMBOL_PAGE, mechNumber, partSymbol, words } from "../shared/theme/symbols.ts";
+import { STATUS_SYMBOL, SYMBOL_PAGE, mechHarms, mechNumber, partSymbol, words } from "../shared/theme/symbols.ts";
 
 export type { TipWords };
 
@@ -256,6 +256,9 @@ export function intentChips(i: IntentView, ctx: IntentContext): Chip[] {
         out.push(plain("case", `+${p.n}`, { title: `${i.name} · Advance ${p.n}`, line: m === null ? `Fills ${p.n} more of the red track.` : `${m.name}: ${m.filled} of ${m.size}, ${p.n} more if you end now.` }));
         break;
       }
+      case "fill":
+        out.push(plain("case", `+${p.n}`, { title: `${i.name} · Fill ${p.n}`, line: `Puts ${p.n} wild ${p.n === 1 ? "symbol" : "symbols"} on the case for you.` }));
+        break;
       // Rule 60 (Her Mark 4b, K5): a Scene's water hurting the kinds it names, the face of each beside its number, and
       // the water going down off the red track. A kind it would hurt for nothing now (none of them stands, or no water
       // under them) has no chip: the number is what lands if you end now (rule 47), and nothing lands on nobody.
@@ -302,7 +305,7 @@ export function intentChips(i: IntentView, ctx: IntentContext): Chip[] {
         out.push({ ...plain("self", `+${p.amount}`, { title: `${i.name} · mends ${p.amount}`, line: p.who === "self" ? `Gets back ${p.amount} health.` : `Gives ${p.name} back ${p.amount} health.` }), faces: p.who === "self" ? [] : [p.who] });
         break;
       case "mech":
-        out.push(plain("case", mechNumber(p.ev, p.n), { title: i.name, line: `${p.text.charAt(0).toUpperCase()}${p.text.slice(1)}.` }));
+        out.push(plain(mechHarms(p.ev) ? "harm" : "case", mechNumber(p.ev, p.n), { title: i.name, line: `${p.text.charAt(0).toUpperCase()}${p.text.slice(1)}.` }));
         break;
       case "heal":
         out.push(plain("case", `+${p.amount}`, { title: `${i.name} · Heal ${p.amount}`, line: `Heals ${p.amount}.` }));
