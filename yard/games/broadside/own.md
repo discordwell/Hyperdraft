@@ -31,6 +31,12 @@ What every thing is called is in `names.md`. She is a ship in space, and nothing
 Space is empty, and some of it is not: here and there lie blocks of ice and rock, four to twelve cells of it, each for a reason. Every shot and every torpedo ends there. A small ship sent into it stays there, safe from anything that is shot, while she goes on: something can be left behind, or wait for him. Getting in and out costs it half its pace. A great ship goes straight through and breaks it, but her side feels it when she swings into it: that costs 2, past armor. So it shuts one of three ways for two turns, and both captains see which.
 (First a ship in rubble went along with her like any other, and was out of its cover before anybody had shot at it.)
 
+**Each act has a ground of its own** (`ground.mjs`). In act 1 the rubble lies still. **In act 2 it moves:** all of it one space, the same way, at the end of every turn, and the page shows from the first turn which way. Most of it crosses, so what covers one side now covers the other a few turns on. Whoever hides in it is carried along unseen, a torpedo has to be timed, and a small foe before it is moved along. It hurts nobody: at a great ship it breaks.
+(It moves when both great ships have gone and before the bays open. So everything this turn meets it where the page draws it, and a torpedo never leaves a bay into rubble that has just come. Whoever goes along with a great ship lets it pass: carried off, the ships beside her would have been scattered every turn by something nobody ordered.)
+
+**In act 3 there is one dark mass**, three by three, near the middle. Nobody breaks it and nothing goes through it: every shot ends there, and a great ship stops before it. Within three spaces it pulls, and the page draws that line. A torpedo that lies inside it when the turn ends turns a quarter toward the mass, once, so there is a shot round the corner, hers and his. A great ship inside it that swings toward the mass swings at once and not a turn later: the one place where she is quick. It cannot be hidden either: such a swing is seen.
+(The letter had every small ship turn as well. They go where they are sent and nobody asks which way they look, so it would have been a sentence for nothing.)
+
 ## What a match does that a fight does not
 
 `duel.md` is the design; these came out of playing it.

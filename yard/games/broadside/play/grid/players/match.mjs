@@ -30,9 +30,9 @@ function rams(M, a, b) {
   return (1 - (t - 4) / 11) * ((b.face + 2) % 4 === a.face ? -0.3 : 1)
 }
 /** Torpedoes on their way to b, by the turn and the side they arrive on: what of it comes past the armor, how many come with others, how many alone. */
-function arriving(M, torps, b, then) {
-  const by = new Map(), at = [b, then, M.next(then), M.next(M.next(then))]
-  for (const p of torps) for (let i = 1, x = p.x, y = p.y; i <= p.run * 3; i++) { const [dx, dy] = M.D[p.face], turn = Math.ceil(i / p.run); x += dx; y += dy; if (M.on(at[turn - 1], x, y)) { const k = `${turn}:${(p.face - at[turn - 1].face + 4) % 4}`, e = by.get(k) ?? { n: 0, l: 0, armor: faced(M, at[turn - 1].face, p.face) }; e.n += p.n ?? 4; e.l++; by.set(k, e); break } }
+function arriving(M, s, torps, b) {
+  const by = new Map(), then = M.next(b, s.mass), after = M.next(then, s.mass), at = [b, then, after]
+  for (const p of torps) for (const [x, y, turn, face] of M.flies(s, p)) { if (M.on(at[turn - 1], x, y)) { const k = `${turn}:${(face - at[turn - 1].face + 4) % 4}`, e = by.get(k) ?? { n: 0, l: 0, armor: faced(M, at[turn - 1].face, face) }; e.n += p.n ?? 4; e.l++; by.set(k, e); break } }
   let past = 0, together = 0, alone = 0; for (const e of by.values()) { past += Math.max(0, e.n - e.armor); if (e.l > 1) together += e.l; else alone++ } return { past, together, alone }
 }
 /** What small ships could bring to one side of b next turn, past the armor of a long side: one alone does nothing, and three that are out together do. */
@@ -49,11 +49,11 @@ export function worth(M, s, T) {
   if (s.over) return s.over === 'won' ? LOST + s.lights * T.care - s.turn : s.over === 'lost' ? -LOST + s.turn : (s.lights * T.care - M.him(s).lights * T.bite) / 2
   const h = M.him(s), mine = M.ships(s, 1), his = M.ships(s, 0); let v = s.lights * T.care - h.lights * T.bite + outWorth(M, mine) * T.ships - outWorth(M, his) * T.hunt
   for (const f of s.foes) v -= (M.FOES[f.kind].worth ?? 5) * 1.5
-  const a = arriving(M, M.torps(s, 1), h, M.next(h)), b = arriving(M, M.torps(s, 0), s, M.next(s)); v += a.past * T.bite * 0.45 + a.together * T.salvo + a.alone * T.alone - b.past * T.care * 0.45 - b.together
+  const a = arriving(M, s, M.torps(s, 1), h), b = arriving(M, s, M.torps(s, 0), s); v += a.past * T.bite * 0.45 + a.together * T.salvo + a.alone * T.alone - b.past * T.care * 0.45 - b.together
   for (let b = 0; b < 6; b++) { v += M.brings(s, b) * T.guns * 0.35; v -= M.brings(h, b) * 0.35 } // a gun that is loaded waits for its turn, on whichever side it lies
   v -= T.reach * apart(M, mine, h); v += pressing(M, mine, h) * T.bite * 0.3 - pressing(M, his, s) * T.care * 0.3
   // How they lie to each other now, after the turn that is certain, and after one more straight on: a ship this heavy is judged by where she is going.
-  let me = s, you = h; for (const part of [0.4, 0.35, 0.25]) { v += part * (posture(M, me, you, T) + (T.wish ? wished(M, s, me, you, T.wish) : 0)); me = M.next(me); you = M.next(you) }
+  let me = s, you = h; for (const part of [0.4, 0.35, 0.25]) { v += part * (posture(M, me, you, T) + (T.wish ? wished(M, s, me, you, T.wish) : 0)); me = M.next(me, s.mass); you = M.next(you, s.mass) }
   return v
 }
 
@@ -73,7 +73,7 @@ export function quick(M, s, keep = 0) {
   if (s.over) return s
   const [best] = strikes(M, s); if (best && best.n > 0) for (const k of best.keys) M.act(s, k)
   for (const p of M.ships(s, 1)) if (!p.sent && p.bay === null) { const K = M.shipOf(p.card); if (!K.stays && ((p.fuel !== null && p.fuel <= 1) || (K.once && !p.load))) for (let b = 0; b < 6; b++) if (!s.bays[b] && M.act(s, `send:s${p.id}:b${b}`)) break }
-  const h = M.him(s), [, o] = M.rel(M.next(s), h.x, h.y), bays = o < 0 ? [1, 0, 2, 4, 3, 5] : [4, 3, 5, 1, 0, 2], g = bears(M, s, h) ?? bears(M, M.next(s), M.next(h))
+  const h = M.him(s), [, o] = M.rel(M.next(s, s.mass), h.x, h.y), bays = o < 0 ? [1, 0, 2, 4, 3, 5] : [4, 3, 5, 1, 0, 2], g = bears(M, s, h) ?? bears(M, M.next(s, s.mass), M.next(h, s.mass))
   if (g?.k > g?.armor && s.orders > keep) M.act(s, 'fire')
   for (const c of s.hand.slice().sort((a, b) => (shipWorth(M, b.id) || 6) - (shipWorth(M, a.id) || 6))) { if (M.isOrder(c.id) || s.orders - M.CARDS[c.id].cost < keep) continue; for (const b of bays) if (!s.bays[b] && M.act(s, `card:${c.uid}:${b}`)) break }
   return s
@@ -110,10 +110,10 @@ export function* thinking(M, s, T, how = HARD, first = true) {
   }
   // 2. ways: the other's answer is given once for each number of orders a swing leaves, for that is all it changes this turn
   const table = function* (p, far) {
-    const mine = SWINGS.filter((w) => M.maySwing(p.mid, w)), A = []
-    const ends = new Map(), ended = (w, h) => { const k = `${w ? 1 : 0}${h ? 1 : 0}`; if (!ends.has(k)) { const c = M.clone(p.mid); if (first) { M.swap(c); quick(M, c, h ? 1 : 0); M.swap(c) } M.end(c); stats.ends++; ends.set(k, c) } return ends.get(k) }
-    const other = M.turned(p.mid), theirs = SWINGS.filter((h) => M.maySwing(other, h))
-    for (const w of mine) { const row = []; for (const h of theirs) { const c = M.clone(ended(w, h)); if (!c.over) M.swung(c, w, h); row.push(on(c, far - 1)); yield } A.push(row) }
+    const mine = SWINGS.filter((w) => M.maySwing(p.mid, w)), A = [], now = (s, w) => (M.atOnce(s, w) ? w : 0), other = M.turned(p.mid) // near the mass a swing is part of this turn
+    const ends = new Map(), ended = (w, h) => { const a = now(p.mid, w), b = now(other, h), k = `${w ? 1 : 0}${h ? 1 : 0}${a}${b}`; if (!ends.has(k)) { const c = M.clone(p.mid); if (a) c.helm = { by: a, in: 1 }; if (b) M.him(c).helm = { by: b, in: 1 }; if (first) { M.swap(c); quick(M, c, h ? 1 : 0); M.swap(c) } M.end(c); stats.ends++; ends.set(k, c) } return ends.get(k) }
+    const theirs = SWINGS.filter((h) => M.maySwing(other, h))
+    for (const w of mine) { const row = []; for (const h of theirs) { const c = M.clone(ended(w, h)); if (!c.over) M.swung(c, now(p.mid, w) ? 0 : w, now(other, h) ? 0 : h); row.push(on(c, far - 1)); yield } A.push(row) }
     return { mine, A }
   }
   /** Played on by the quick hand of both, whoever orders first first; at more than one turn the swings of that turn are weighed as well. */

@@ -1,6 +1,7 @@
 #!/usr/bin/env node
-// The run on the built page, by the mouse and on a phone by the finger: node grid/board/road.check.mjs [desk|phone] [fought] [say] from yard/games/broadside/play. One browser.
+// The run on the built page, by the mouse and on a phone by the finger: node grid/board/road.check.mjs [desk|phone] [fought] [whole] [say] [pics=where/name] from yard/games/broadside/play. One browser.
 // From the lessons, if there are any, through the menu onto the map, then act 1 through every kind of stop to its end and over into the next: every button that can be pressed there is looked for under the pointer, the stop is answered, and she goes on.
+// With `whole` it goes on through all three acts to the last page. With `pics` there is a picture of every stop.
 // The fights are settled and not fought, for the table has a check of its own (../shadow/mouse.check.mjs); with `fought` the test player fights them on the page, order by order.
 // Then some runs by random presses in the page itself, for what one run does not meet. Exits 1 at the first error of the page, at a button that something lies on, and at a word like "undefined"; 2 when something does not stand whole on the page.
 // (22 December: a stop that was not a fight could not be named and the page stood still; every test was green, for none of them opened the page.)
@@ -70,10 +71,11 @@ async function goes(size, touch, fought) {
   if (await page.evaluate(() => !!document.querySelector('.tb-guide .skip'))) await press('.tb-guide .skip', 'the lessons'); if (await page.evaluate(() => document.querySelector('.tb-panel').hidden)) await press('[data-do=menu]', 'the first page')
   await press('.tb-panel [data-road=new]', 'the menu'); await page.waitForFunction(() => !document.querySelector('.road').hidden && !document.querySelector('.road').matches('.coming'), null, { polling: 50 })
   await page.evaluate((seed) => { const r = window.table.road; r.state = r.rules.start(seed, 'hard') }, seed)
+  const pics = args.find((a) => a.startsWith('pics='))?.slice(5), pic = async (what) => { if (pics) { await page.waitForTimeout(400); await page.screenshot({ path: `${pics}-${name}-${what}.png` }) } }
   const view = async (to) => { if (touch && !(await page.evaluate((to) => document.querySelector('.road').matches(`.see-${to}`), to))) await press(`.rd-top [data-road="side:${to}"]`, `the tab ${to}`) }
 
-  for (let n = 0; n < 60; n++) {
-    const s = await state(); if (s.end || (s.act === 1 && s.at === 2 && s.place === 'stop')) break
+  for (let n = 0; n < 200; n++) {
+    const s = await state(); if (s.end || (!args.includes('whole') && s.act === 1 && s.at === 2 && s.place === 'stop')) break
     if (s.place === 'fight') {
       const board = !seen.has('the board') || fought; seen.add('the board') // settled ones are over before they are drawn
       if (board) await page.waitForFunction(() => document.querySelector('.road').hidden && !window.table.busy, null, { timeout: 60000, polling: 50 })
@@ -90,14 +92,14 @@ async function goes(size, touch, fought) {
     }
     await page.waitForFunction(() => !document.querySelector('.road').hidden && !document.querySelector('.road').matches('.sailing,.coming'), null, { polling: 50 })
     const kind = await page.evaluate(() => { const r = window.table.road; return r.rules.see(r.state).stop.kind }), at = `act ${s.act + 1}, stop ${s.at}, ${kind}`; seen.add(kind); if (args.includes('say')) console.log(`${name}, ${at}, ${Math.round((Date.now() - began) / 1000)} s`); assert.equal(await page.evaluate(() => window.odd('.road')), null, `${name}, ${at}`)
-    for (const side of touch ? ['chart', 'stop'] : ['stop']) { await view(side); for (const b of await page.evaluate(() => window.buttons())) assert.ok(b.free, `${name}, ${at}: ${b.key} cannot be pressed at ${Math.round(b.x)}, ${Math.round(b.y)}, under ${b.under}`) }
+    for (const side of touch ? ['chart', 'stop'] : ['stop']) { await view(side); await pic(`${s.act + 1}-${s.at}-${kind}${touch ? `-${side}` : ''}`); for (const b of await page.evaluate(() => window.buttons())) assert.ok(b.free, `${name}, ${at}: ${b.key} cannot be pressed at ${Math.round(b.x)}, ${Math.round(b.y)}, under ${b.under}`) }
     // one of each thing that lies there, and then whatever is still asked for
     const tried = new Set()
     for (let i = 0; i < 6; i++) { const key = (await page.evaluate(() => window.buttons().map((b) => b.key))).find((k) => !/^(next|after|side|view|sail|look|not|further)/.test(k) && !tried.has(k.split(':')[0])); if (!key) break; tried.add(key.split(':')[0]); await press(`.road [data-road="${key}"]`, at) }
     for (let i = 0; i < 12; i++) {
       const { asks, want, nexts, afters } = await page.evaluate(() => { const r = window.table.road, v = r.rules.see(r.state); return { asks: v.asks, want: r.state.want, nexts: v.course.nexts, afters: v.course.afters } }); if (!asks) break
-      const to = (list, lane) => (s.act === 0 && list.includes(lane) ? lane : list[0]), lane = s.at === 0 && want.next === undefined ? `next:${to(nexts, way[0])}` : `after:${to(afters, way[s.at + 1])}`; await view(asks === 'course' ? 'chart' : 'stop')
-      await press(asks === 'course' ? `.stop[data-road="${lane}"]` : asks === 'keep' ? `[data-road="keep:${s.here.finds.findIndex((f, k) => !f.steel && want.keep?.[k] === undefined)}"]` : `.road .has [data-road^="${asks}:"]`, `${at}, asked for ${asks}`)
+      const to = (list, lane) => (s.act === 0 && list.includes(lane) ? lane : list[s.at % list.length]), lane = s.at === 0 && want.next === undefined ? `next:${to(nexts, way[0])}` : `after:${to(afters, way[s.at + 1])}`; await view(asks === 'course' ? 'chart' : 'stop')
+      await press(asks === 'course' ? `.stop[data-road="${lane}"]` : asks === 'keep' ? `[data-road="keep:${s.here.finds.findIndex((f, k) => !f.steel && want.keep?.[k] === undefined)}"]` : asks === 'one' ? '.road .has .pick' : `.road .has [data-road^="${asks}:"]`, `${at}, asked for ${asks}`)
     }
     // where the way needs another lane than the only one that was open, it is ordered already; else it is ordered here
     if (!s.act && s.at && s.at + 1 < way.length && await page.evaluate((k) => !!document.querySelector(`.stop[data-road="${k}"]`) && window.table.road.rules.legal(window.table.road.state).some((q) => q.key === k), `after:${way[s.at + 1]}`)) { await view('chart'); await press(`.stop[data-road="after:${way[s.at + 1]}"]`, at) }
@@ -105,6 +107,7 @@ async function goes(size, touch, fought) {
     await press('.road [data-road="sail"]', at); await page.waitForTimeout(120); await tap(size.width / 2, size.height / 2)
     await page.waitForFunction(() => !document.querySelector('.road').matches('.sailing'), null, { polling: 50 }); const now = await state(); assert.ok(now.at === s.at + 1 || now.place === 'fight', `${name}, ${at}: she has not gone on`)
   }
+  if (args.includes('whole')) { const { end, act } = await state(); assert.equal(await page.evaluate(() => window.odd('.tb-panel')), null); await pic(`end-${end}`); console.log(`${name}: the whole run, ${end} in act ${act + 1}, ${Math.round((Date.now() - began) / 1000)} s`) }
   if (!fought) for (const k of ['start', ...KINDS, 'gap']) assert.ok(seen.has(k), `${name}: the run had no ${k}`)
   for (const seed of [2, 3]) { const { end, bad } = await page.evaluate(wanders, seed); later.push(...new Set(bad.filter((q) => /is cut off by/.test(q)).map((q) => `${name}, run ${seed} by chance: ${q}`))); assert.deepEqual([...errors, ...bad.filter((q) => !/is cut off by/.test(q))], [], `${name}, run ${seed} by chance`); assert.ok(end); if (args.includes('say')) console.log(`${name}, run ${seed} by chance: ${end}, ${Math.round((Date.now() - began) / 1000)} s`) }
   await press('.tb-panel [data-road=new]', 'the last page'); assert.equal((await state()).at, 0)

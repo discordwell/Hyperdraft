@@ -132,6 +132,11 @@ test('his sealed swing is nowhere in what anybody can see or know, and his chair
   assert.deepEqual(rules.turned(rules.turned(port.state)), port.state); assert.deepEqual(rules.turned(rules.step(rules.turned(port.state), 'end').state), rules.step(port.state, 'end').state); assert.deepEqual(rules.veiled(rules.turned(s)).him.hand, [])
 })
 
+test('what is told of his orders is what he orders, and not what he thought of', () => { // 23 December: thousands of events, his sealed swing among them
+  const s = rules.start(3, 'match.headlong'), keys = rules.minds.captain(rules.veiled(rules.turned(s)), s.captain.temper).filter((k) => k !== 'end')
+  assert.deepEqual(rules.step(s, 'his').events, rules.step(s, `his:${keys.join(';')}`).events)
+})
+
 test('whoever changes chairs takes everything along that is their own', () => {
   const s = { him: {}, foes: [], mates: [], torps: [], chair: 0, over: null }; for (const k of SIDE) { s[k] = `hers ${k}`; s.him[k] = `his ${k}` }
   swap(s); for (const k of SIDE) assert.deepEqual([s[k], s.him[k]], [`his ${k}`, `hers ${k}`], k)
@@ -141,4 +146,17 @@ test('orders thought out with another deal than the one that lies there are give
   const s = rules.step(rules.start(1, MATCHES[0], 'hard', { deck: ['scramble2', 'fighters', 'guard', 'gun', 'gun', 'gun', 'gun'] }), 'his:').state, uid = 's.0'
   Object.assign(s, { hand: [{ uid, id: 'scramble2' }], deck: ['guard', 'fighters'], pile: [] }); const [fighters, guard] = G.marksOf(s, 'scramble2').length ? [s.next, s.next + 1] : assert.fail('nothing to scramble'), n = `${s.turn}.s`
   assert.deepEqual(G.real(s, [`card:${uid}:me`, `card:${n}${guard}:2`, `card:${n}${fighters}:2`]), [`card:${uid}:me`, `card:${n}${guard}:2`])
+})
+
+test('a flight whose way home closes is told while it can still come home, and to where; and when it cannot, no bay is named', () => { // a fresh player, 2026-12-23: "Send it to an open bay now, or it is lost" came when no bay was in reach any more, and cost them the card
+  const home = (s) => rules.legal(s).some((k) => /^send:s\d+:b/.test(k.key)), end = (s) => rules.step(s, 'end').state, met = { bays: 0, nearer: 0, late: 0, quiet: 0 }
+  for (const fuel of [1, 2]) for (const by of [0, 1]) for (let x = 1; x < 17; x += 3) for (let y = 0; y < 17; y += 2) {
+    const s = board([['chaser', 16, 16, 0, { held: 3 }]], { ships: [['fighters', x, y, { fuel }]], helm: by ? { by, in: 1 } : null }); s.ships[0].on = 'here'; if (!rules.see(s).ships.length || rules.see(s).me.cells.some((c) => c[0] === x && c[1] === y)) continue
+    const [q] = rules.homeward(s), id = rules.see(s).ships[0].id
+    if (!q) { met.quiet++; assert.ok(home(end(s)), `${x},${y}, fuel ${fuel}: nothing is said, and next turn it cannot come home`) }
+    else if (q.bays.length) { met.bays++; assert.ok(!end(s).ships.length || !home(end(s))); for (const b of q.bays) assert.ok(end(rules.step(s, `send:${id}:b${b}`).state).hand.some((c) => c.id === 'fighters'), `${x},${y}: sent to bay ${b} it is not aboard`) }
+    else if (q.nearer.length) { met.nearer++; assert.ok(!home(s)); for (const c of q.nearer) assert.ok(home(end(rules.step(s, `send:${id}:c${c}`).state)), `${x},${y}: sent to ${c} it cannot come home next turn`) }
+    else { met.late++; assert.ok(!home(s)) }
+  }
+  assert.ok(Object.values(met).every((n) => n > 3), JSON.stringify(met))
 })

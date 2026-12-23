@@ -14,5 +14,13 @@ export const suits = (deck) => Object.keys(PLANS).map((p) => ({ p, v: deck.reduc
 /** What one more card is worth to a plan; what a part is. */
 export const cardFor = (plan, id) => of(plan, id) ?? OTHER
 export const partFor = (plan, id) => PLANS[plan].parts[id] ?? null
-/** What one more of a card, or a part, was worth to her in a match, in sections of hull: `node grid/shadow/count.mjs values`. Measured and not guessed. */
-export const VALUES = {}
+/** What one more of a card, or a part, was worth to her in a match, in sections of hull: `node grid/shadow/count.mjs values`. Measured and not guessed:
+ *  1022 matches against all twenty-one captains on 23 December, decks and parts by lot, 0.2 to 0.3 either way. A second Tug or a Repair Ship costs her more than it brings, for it takes the place of a ship that hits. */
+export const VALUES = {
+  frigate2: 1, frigate: 1, bombers2: 1, destroyer: 0.9, lead: 0.9, destroyer2: 0.9, crew: 0.8, seal2: 0.8, lead2: 0.7, again2: 0.7, deck2: 0.7, corvette: 0.6,
+  corvette2: 0.6, drones2: 0.6, catapult: 0.6, bunkers: 0.5, fighters2: 0.5, aboard: 0.4, rerun: 0.4, long2: 0.3, scramble: 0.3, again: 0.3, fighters: 0.3, ahead2: 0.2,
+  slow2: 0.2, bombers: 0.2, hold2: 0.1, drones: 0.1, ahead: 0.1, aboard2: 0.1, mine2: 0.1, over2: 0, long: 0, torpedo2: 0, gun: 0, torpedo: 0,
+  boat: 0, magazine: 0, boat2: 0, seal: -0, guard2: -0, grapple: -0.1, decoy2: -0.1, scramble2: -0.1, spread2: -0.1, tender2: -0.1, decoy: -0.2, close2: -0.2,
+  grapple2: -0.2, guard: -0.2, gun2: -0.2, hold: -0.3, close: -0.3, spread: -0.3, over: -0.3, tug: -0.4, mine: -0.4, layer: -0.5, tug2: -0.5, slow: -0.6,
+  ram: -0.6, rerun2: -0.6, tender: -0.7, layer2: -1.1,
+}
