@@ -29,8 +29,11 @@ export type Blow = {
   pose(t: number): Pose;
   draw(g: G, p: Pose, now: number, m: Metal): void;
   /** `ship`: the ship itself is the weapon, and only one that cannot move sends something out. `flies`: it leaves the ship and creeps in by itself. */ readonly by?: "ship" | "flies";
+  /** It lies so as it strikes, in radians from how it hangs, whatever its way is. */ readonly lies?: number;
   /** Its mark beside the number: outlines in a square of 24 round the middle. */ readonly mark: readonly Shape[];
 };
+/** How a ship moves that is painted striking: its weapon is a part of its picture (asked for so, 2026-12-23). */
+export type Way = Omit<Blow, "draw" | "mark">;
 
 const clamp = (x: number, a = 0, b = 1): number => (x < a ? a : x > b ? b : x);
 const up = (a: number, b: number, t: number): number => { const k = clamp((t - a) / (b - a)); return k * k * (3 - 2 * k); };

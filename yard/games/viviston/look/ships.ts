@@ -1,11 +1,23 @@
 // Which ship of the first act looks how: from the kind in the rules to its pictures and its numbers. The fight, the chart and "Hers now" all ask here; how it is drawn is in corvettes.ts.
 
-type P = readonly [number, number];
-/** What a ship is laid together of. A corvette: its hull and the two halves of its bow, that turn about a hinge. Any other: one picture, and one of it as it strikes, painted on the same spot; null: there is none yet. */
-type Made = { readonly t: 'jaws'; readonly body: string; readonly beak: string; readonly jaw: string; readonly hinge: P } | { readonly t: 'whole'; readonly rest: string; readonly strikes: string | null };
+import type { Way } from '../client/fight/blows.ts';
+import { BITES, CUTS, GOES_OFF, HOOKS, SLIDES, STAYS } from './moves.ts';
+
+export type P = readonly [number, number];
+/** What a ship is laid together of. */
+type Made =
+  /** Its hull and the two halves of its bow, that turn about a hinge. */
+  | { readonly t: 'jaws'; readonly body: string; readonly beak: string; readonly jaw: string; readonly hinge: P }
+  /** One picture, and one of it as it strikes, painted on the same spot; null: there is none. */
+  | { readonly t: 'whole'; readonly rest: string; readonly strikes: string | null }
+  /** One picture with a row of teeth in it that runs: from where to where, `one` tooth wide, and a stretch of it that can be laid again and again. */
+  | { readonly t: 'row'; readonly rest: string; readonly from: number; readonly to: number; readonly y: number; readonly high: number; readonly one: number; readonly again: { readonly x: number; readonly teeth: number } }
+  /** A hull and what it sends out, on a line of links or by itself. `foot`: where the line leaves the hull. `eye`: where the tool hangs on it, in dots of the tool; `bite`: what of it meets the rib. `page`: all of it in one picture, for where nothing moves. */
+  | { readonly t: 'tool'; readonly hull: string; readonly tool: string; readonly line: string | null; readonly foot: P; readonly rest: P; readonly eye: P; readonly bite: P; readonly page: string };
 /** All places are in dots of its picture, its bow to the left. */
 export type Ship = {
   readonly made: Made;
+  /** How it moves as it strikes. */ readonly way: Way;
   /** How long it is there, from its bow to its engines. */ readonly w: number;
   /** It is hung up and turned here. */ readonly mid: P;
   /** What strikes with, on it: this comes to the rib, and the dashed line begins here. */ readonly bow: P;
@@ -15,7 +27,7 @@ export type Ship = {
   /** What is left of it, painted; null: its own hull, burst across. */ readonly broken: string | null;
 };
 
-const corvette = (n: 1 | 2 | 3, mid: P, bow: P, hinge: P, fires: readonly P[]): Ship => ({ made: { t: 'jaws', body: `ship-${n}`, beak: `beak-${n}`, jaw: `jaw-${n}`, hinge }, w: 1185, mid, bow, fires: fires.map(([x, y]) => [x, y, 60] as const), thick: 110, long: { far: 4.7, held: 6.4 }, broken: 'corvette-broken' });
+const corvette = (n: 1 | 2 | 3, mid: P, bow: P, hinge: P, fires: readonly P[]): Ship => ({ made: { t: 'jaws', body: `ship-${n}`, beak: `beak-${n}`, jaw: `jaw-${n}`, hinge }, way: BITES, w: 1185, mid, bow, fires: fires.map(([x, y]) => [x, y, 60] as const), thick: 110, long: { far: 4.7, held: 6.4 }, broken: 'corvette-broken' });
 /** Those that come the most: three that are not alike, met in turn. */
 const RAIDERS = [
   corvette(1, [594, 112], [7, 121], [356, 122], [[1173, 80], [1173, 125]]),
@@ -23,23 +35,23 @@ const RAIDERS = [
   corvette(3, [594, 113], [15, 119], [484, 122], [[1168, 77], [1168, 135]]),
 ] as const;
 
-const whole = (rest: string, more: Omit<Ship, 'made' | 'broken'>): Ship => ({ made: { t: 'whole', rest, strikes: null }, broken: null, ...more });
+const whole = (rest: string, strikes: string | null, way: Way, more: Omit<Ship, 'made' | 'broken' | 'way'>): Ship => ({ made: { t: 'whole', rest, strikes }, broken: null, way, ...more });
 /** By their ids in the rules. */
 const OWN: Readonly<Record<string, Ship>> = {
   // Slick: a blade that lies on its side, a row of teeth along all of its lower edge.
-  greaser: whole('slick', { w: 1000, mid: [501, 36], bow: [3, 49], fires: [[994, 19, 36], [994, 49, 36]], thick: 62, long: { far: 5.2, held: 6 } }),
+  greaser: { made: { t: 'row', rest: 'slick', from: 40, to: 880, y: 48.5, high: 10, one: 14.22, again: { x: 276, teeth: 12 } }, broken: null, way: SLIDES, w: 1000, mid: [501, 36], bow: [420, 56], fires: [[994, 19, 36], [994, 49, 36]], thick: 62, long: { far: 5.2, held: 6 } },
   // Snatcher: a drum of cable, and the hook.
-  bailiff: whole('snatcher', { w: 960, mid: [481, 104], bow: [14, 92], fires: [[953, 78, 62], [953, 127, 62]], thick: 176, long: { far: 3.9, held: 5 } }),
+  bailiff: { made: { t: 'tool', hull: 'snatcher', tool: 'hook', line: 'links', foot: [92, 95], rest: [78, 98], eye: [161, 97], bite: [78, 86], page: 'snatcher-page' }, broken: null, way: HOOKS, w: 930, mid: [389, 105], bow: [-5, 87], fires: [[842, 78, 62], [842, 128, 62]], thick: 176, long: { far: 3.9, held: 5 } },
   // Lurker: a small hull on a missile that is longer than itself.
-  tagalong: whole('lurker', { w: 1000, mid: [501, 94], bow: [4, 136], fires: [[905, 26, 40], [905, 57, 40]], thick: 150, long: { far: 4.6, held: 5.8 } }),
-  // Catcher: two outriggers and the net between them.
-  bumboat: whole('catcher', { w: 1000, mid: [502, 95], bow: [4, 98], fires: [[993, 67, 54], [993, 111, 54]], thick: 120, long: { far: 4.7, held: 6 } }),
-  // Boarder: hardly longer than it is thick, its cutters shut like a shutter.
-  limpet: whole('boarder', { w: 640, mid: [339, 119], bow: [22, 118], fires: [[650, 76, 78], [650, 157, 78]], thick: 200, long: { far: 3.2, held: 3.9 } }),
+  tagalong: whole('lurker', null, BITES, { w: 1000, mid: [501, 94], bow: [4, 136], fires: [[905, 26, 40], [905, 57, 40]], thick: 150, long: { far: 4.6, held: 5.8 } }),
+  // Catcher: two outriggers and the net between them, that draws shut round what it has.
+  bumboat: whole('catcher', 'catcher-strikes', STAYS, { w: 1000, mid: [502, 95], bow: [400, 95], fires: [[993, 67, 54], [993, 111, 54]], thick: 120, long: { far: 4.7, held: 6 } }),
+  // Boarder: hardly longer than it is thick, eight cutters shut like a shutter.
+  limpet: whole('boarder', 'boarder-strikes', CUTS, { w: 640, mid: [339, 119], bow: [22, 118], fires: [[650, 76, 78], [650, 157, 78]], thick: 200, long: { far: 3.2, held: 3.9 } }),
   // Fuse: six tanks between bare frames, and nobody aboard.
-  fireship: whole('fuse', { w: 1000, mid: [501, 83], bow: [2, 99], fires: [[993, 61, 56], [993, 108, 56]], thick: 150, long: { far: 4.6, held: 5.8 } }),
+  fireship: whole('fuse', null, GOES_OFF, { w: 1000, mid: [501, 83], bow: [2, 99], fires: [[993, 61, 56], [993, 108, 56]], thick: 150, long: { far: 4.6, held: 5.8 } }),
   // Ambush: every plate shut, five blades in their slots.
-  seenAndNotHeard: whole('ambush', { w: 1500, mid: [752, 161], bow: [4, 163], fires: [[1492, 62, 84], [1492, 134, 84], [1492, 210, 84]], thick: 290, long: { far: 7.6, held: 7.6 } }),
+  seenAndNotHeard: whole('ambush', null, BITES, { w: 1500, mid: [752, 161], bow: [4, 163], fires: [[1492, 62, 84], [1492, 134, 84], [1492, 210, 84]], thick: 290, long: { far: 7.6, held: 7.6 } }),
 };
 /** Those of the Melk that have no picture of their own yet: they stand as a corvette, never as nothing. */
 const LIKE_RAIDERS: ReadonlySet<string> = new Set(['picket', 'wrecker', 'clerk', 'ram', 'lighter', 'ifEveryoneDidThat', 'handsToYourself', 'usualChannels']);
@@ -47,9 +59,11 @@ const LIKE_RAIDERS: ReadonlySet<string> = new Set(['picket', 'wrecker', 'clerk',
 /** The ship of a kind that is met as the `n`th of its fight; null: this kind is not painted in this look. */
 export const shipOf = (kind: string, n: number): Ship | null => OWN[kind] ?? (LIKE_RAIDERS.has(kind) ? RAIDERS[n % RAIDERS.length]! : null);
 export const isPainted = (kind: string): boolean => kind in OWN || LIKE_RAIDERS.has(kind);
-/** Its pictures as it hangs there quietly, the lowest first. */
-export const atRest = ({ made }: Ship): readonly string[] => (made.t === 'jaws' ? [made.body, made.beak, made.jaw] : [made.rest]);
+/** All of it as it hangs there quietly, for a page: one or more pictures of the same size, the lowest first. */
+export const forPage = ({ made }: Ship): readonly string[] => (made.t === 'jaws' ? [made.body, made.beak, made.jaw] : made.t === 'tool' ? [made.page] : [made.rest]);
+/** What it is laid together of on the board. */
+const parts = ({ made }: Ship): readonly string[] => (made.t === 'jaws' ? [made.body, made.beak, made.jaw] : made.t === 'tool' ? [made.hull, made.tool, ...(made.line === null ? [] : [made.line])] : made.t === 'row' ? [made.rest] : [made.rest, ...(made.strikes === null ? [] : [made.strikes])]);
 /** Every picture that is asked for before the first of them is drawn. */
-export const PICTURES: readonly string[] = ['burst', ...new Set([...RAIDERS, ...Object.values(OWN)].flatMap((s) => [...atRest(s), ...(s.made.t === 'whole' && s.made.strikes !== null ? [s.made.strikes] : []), ...(s.broken === null ? [] : [s.broken])]))];
+export const PICTURES: readonly string[] = [...new Set(['burst', ...[...RAIDERS, ...Object.values(OWN)].flatMap((s) => [...parts(s), ...(s.broken === null ? [] : [s.broken])])])];
 /** The pictures that what is left of it is made of. */
-export const WRECKAGE = (s: Ship): readonly string[] => (s.broken === null ? [...atRest(s), 'burst'] : [s.broken]);
+export const wreckage = (s: Ship): readonly string[] => (s.broken === null ? [...parts(s), 'burst'] : [s.broken]);

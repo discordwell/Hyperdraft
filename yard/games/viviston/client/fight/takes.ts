@@ -79,7 +79,9 @@ export const TOOLS: Readonly<Record<Takes, Tool>> = {
 };
 
 /** A ship with its tool, and what it is for: a thing, or a hand of hers. */
-export type Taker = { readonly id: string; readonly tool: Takes; readonly what: string | null; /** Its middle and its bow, from there, as it hangs in its place. */ readonly bow: Spot; /** 1 an ordinary ship's. */ readonly size: number; /** Its bow holds what it strikes with: this hangs under its belly. */ readonly belly: boolean; /** Draws what hangs in it, 0 as it lay there to 1 in the hold. */ readonly load: ((g: G, stowed: number) => void) | null; /** What it took stays in its tool for all to see. */ readonly keeps: boolean; /** Her hands lie on its ship: what it has hangs over them, or nobody sees it. */ readonly gripped: boolean };
+export type Taker = { readonly id: string; readonly tool: Takes; readonly what: string | null; /** Its middle and its bow, from there, as it hangs in its place. */ readonly bow: Spot; /** 1 an ordinary ship's. */ readonly size: number; /** Its bow holds what it strikes with: this hangs under its belly. */ readonly belly: boolean; /** Draws what hangs in it, 0 as it lay there to 1 in the hold. */ readonly load: ((g: G, stowed: number) => void) | null; /** What it took stays in its tool for all to see. */ readonly keeps: boolean; /** Her hands lie on its ship: what it has hangs over them, or nobody sees it. */ readonly gripped: boolean; /** Its tool is a part of its picture, and is not drawn here. */ readonly painted: boolean };
+/** What is on its way for something: seconds since it had it, less than 0 before that, how things stand with it, where the middle of what is taken is, and where the tool is. */
+export type Taking = { readonly t: number; readonly p: Pose; readonly to: Spot; readonly at: Spot };
 type Haul = Taker & { readonly at: number; readonly lead: number; to: Spot; /** A hand is taken by the wrist: that far from its palm. */ readonly off: Spot; readonly still: boolean };
 type Place = (id: string) => Spot;
 const turn = (p: Spot, a: number): Spot => { const [[x, y]] = turned([[p.x, p.y]], a) as [P]; return { x, y }; };
@@ -100,7 +102,7 @@ export class Hauls {
   private pose(s: Haul, now: number): Pose { const { sets, pose } = TOOLS[s.tool]; if (s.still) return pose(now >= s.at ? 0.05 : -99); return pose(now < s.at ? ((now - s.at) * sets) / Math.min(sets, s.lead) : now - s.at); }
   /** Where the line comes out of the hull, and where the tool is. */
   private line(by: Taker, to: Spot | null, out: number, at: Spot, lean: number, z: number): { readonly from: Spot; readonly tip: Spot } {
-    const b = turn(by.bow, lean), far = Math.max(1, Math.hypot(b.x, b.y)), held = this.held.has(by.id), hangs = held && !by.belly ? 1 + (46 * z * by.size) / far : 0.5, rest = { x: at.x + b.x * hangs, y: at.y + b.y * hangs + (held && by.belly ? 54 * z * by.size : 0) };
+    const b = turn(by.bow, lean), far = Math.max(1, Math.hypot(b.x, b.y)), held = this.held.has(by.id), hangs = by.painted ? 1 : held && !by.belly ? 1 + (46 * z * by.size) / far : 0.5, rest = { x: at.x + b.x * hangs, y: at.y + b.y * hangs + (held && by.belly && !by.painted ? 54 * z * by.size : 0) };
     return { from: { x: at.x + 0.5 * b.x, y: at.y + 0.5 * b.y }, tip: to === null ? rest : { x: rest.x + (to.x - rest.x) * out, y: rest.y + (to.y - rest.y) * out } };
   }
   /** Where everybody is who is out of place for it, over those that `had` left theirs already: the ships, and a hand that is hauled off. `gone`: that one is with them now. */
@@ -115,11 +117,17 @@ export class Hauls {
     }
     return out;
   }
+  /** What a ship is taking, for a picture that shows it itself. */
+  doing(id: string, now: number, at: Place, away: ReadonlyMap<string, Away>, z: number): Taking | null {
+    const s = this.all.find((q) => q.id === id); if (s === undefined) return null;
+    const p = this.pose(s, now); return { t: s.still ? (now >= s.at ? 0.05 : -99) : now - s.at, p, to: s.to, at: this.line(s, s.to, p.out, at(id), away.get(id)?.lean ?? 0, z).tip };
+  }
   /** `over`: what lies over her hands. `at`: where a ship is now. */
   draw(g: G, over: G, now: number, runs: number, at: Place, away: ReadonlyMap<string, Away>, z: number, seen: (id: string) => number, metal: (id: string) => Metal): void {
     const one = (by: Taker, p: Pose, to: Spot | null, alpha: number, has: boolean): void => {
       const { from, tip } = this.line(by, to, p.out, at(by.id), away.get(by.id)?.lean ?? 0, z), k = z * by.size * (SMALL + (1 - SMALL) * up(0, 0.5, p.out)), long = Math.hypot(tip.x - from.x, tip.y - from.y) / k, way = Math.atan2(tip.y - from.y, tip.x - from.x) - Math.PI / 2, tool = TOOLS[by.tool], on = to === null && by.gripped && by.load !== null ? over : g;
       if (has && by.load !== null) { on.save(); on.globalAlpha *= alpha * (by.keeps ? 1 : up(0, 0.18, p.out)); on.translate(tip.x, tip.y); by.load(on, 1 - up(0, 0.5, p.out)); on.restore(); }
+      if (by.painted) return;
       for (const [c, draw] of [[on, () => tool.draw(on, p, long, runs, metal(by.id))], [over, () => tool.front?.(over, p)]] as const) { c.save(); c.globalAlpha *= alpha; c.translate(tip.x, tip.y); c.rotate(way); c.scale(k, k); draw(); c.restore(); }
     };
     for (const [id, h] of this.held) if (h.how > 0.02 && !this.all.some((s) => s.id === id)) one(h.by, TOOLS[h.by.tool].pose(-99), null, h.how * seen(id), true);
