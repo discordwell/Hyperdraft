@@ -28,7 +28,7 @@
 import type { FigureId, Point, Rect } from "../../../../packages/shell/src/game.ts";
 import type { HandSlot } from "../../../../packages/shell/src/ui/hand.ts";
 import type { Floor } from "../fallen.tsx";
-import { signsDeep } from "../one-hand.tsx";
+import { signsLaid } from "../one-hand.tsx";
 import type { Feet } from "../one-hand.tsx";
 import type { Placed, ThingStand } from "../shape.tsx";
 import { HERO, thingFigure } from "../shape.tsx";
@@ -206,8 +206,9 @@ export function phoneFightLayout(i: LayoutInput, lay: (floor: Floor) => readonly
   const starts = widths.map((_, k) => from - LINE_GAP / 2 + widths.slice(0, k).reduce((a, b) => a + b, 0));
   // Behind their signs in a one-hand room (table.tsx's rule), as far as leaves them the most of the floor.
   const middles = row.map((uid, k) => ({ uid, x: starts[k]! + widths[k]! / 2 }));
-  const thingsGround = front - Math.round(Math.min(signsDeep(i.oneHand, middles, true), SIGNS_MOST * (front - capBottom)));
-  const signs = new Map<number, Feet>(i.oneHand === undefined ? [] : middles.map(({ uid, x }) => [uid, { x, y: front, beside: x }]));
+  const signed = signsLaid(i.oneHand, middles, to + LINE_GAP / 2, true);
+  const thingsGround = front - Math.round(Math.min(signed.deep, SIGNS_MOST * (front - capBottom)));
+  const signs = new Map<number, Feet>(i.oneHand === undefined ? [] : middles.map(({ uid, x }) => [uid, { x: signed.x.get(uid) ?? x, y: front, beside: x }]));
 
   // Each thing's line: under its home in one row; in a crowd, the homes taken in turn to a lower and an upper row (the
   // first, third, fifth below; the second, fourth above), each row's lines sharing the homes' whole width evenly, so

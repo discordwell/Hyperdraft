@@ -42,7 +42,7 @@ import { SCENE_ART, figureAir, figureReach, figureScale, look, reachDrawn } from
 import { gameAt } from "./acts.ts";
 import { asWho } from "./who.ts";
 import { cardPicture } from "./pictured.tsx";
-import { besideWide, signsDeep, sleeps } from "./one-hand.tsx";
+import { besideWide, signsLaid, sleeps } from "./one-hand.tsx";
 import type { Feet, RoomNow } from "./one-hand.tsx";
 import { DOORMAN_READY, inWall, keysOn, memoryOn, readyFor, shutAs, stanced } from "./skin/foe-acts.ts";
 import type { Stance } from "./skin/foe-acts.ts";
@@ -461,7 +461,7 @@ export type LayoutInput = {
   readonly atDoor?: number | null;
   /** The things in the cage as they pair off (`CageView.pairs`); absent, they stand in one huddle. */
   readonly pairs?: CageView["pairs"];
-  /** The room as one hand long, whose signs stand before its things (one-hand.tsx `signsDeep`); absent in any other. */
+  /** The room as one hand long, whose signs stand before its things (one-hand.tsx `signsLaid`); absent in any other. */
   readonly oneHand?: CageView["oneHand"];
   /** The cells shut this fight, each by its things' uids (`cellGroups`); absent, each shut thing is a cell of its own. */
   readonly cells?: readonly (readonly number[])[];
@@ -536,8 +536,9 @@ function deskFight(i: LayoutInput): { readonly layout: FightLayout; readonly flo
   // The share of a home its thing has: all but what a card beside it takes.
   const shares = widths.map((x, k) => x - besideWide(i.oneHand, row[k]!));
   const middles = row.map((uid, k) => ({ uid, x: starts[k]! + shares[k]! / 2 }));
-  const back = ground - signsDeep(i.oneHand, middles, false);
-  const signs = new Map<number, Feet>(i.oneHand === undefined ? [] : middles.map(({ uid, x }, k) => [uid, { x, y: ground, beside: starts[k]! + shares[k]! }]));
+  const signed = signsLaid(i.oneHand, middles, to + GAP / 2, false);
+  const back = ground - signed.deep;
+  const signs = new Map<number, Feet>(i.oneHand === undefined ? [] : middles.map(({ uid, x }, k) => [uid, { x: signed.x.get(uid) ?? x, y: ground, beside: starts[k]! + shares[k]! }]));
   const stands = new Map<FigureId, Stand>([[HERO, hero]]);
   const lines = new Map<number, Rect>();
   const things: (Placed & { readonly uid: number; readonly stand: ThingStand })[] = [];

@@ -204,13 +204,13 @@ const addSize = (phone: boolean, bed: boolean): number => (phone ? 13 : bed ? 46
 const signFont = (phone: boolean, bed: boolean): number => (phone ? 11 : bed ? 24 : 20);
 const signGap = (phone: boolean): number => (phone ? 2 : 3);
 /** The most a copied card's name takes in its sign on a phone, where the desk has the card itself. */
-const NAME_MOST = 88;
+const NAME_MOST = 78;
 function addWide(rungs: readonly Rung[], costs: number | null, phone: boolean, bed: boolean): number {
   const size = addSize(phone, bed);
   const font = signFont(phone, bed);
-  const paper = phone ? (bed ? 12 : 11) : bed ? 24 : 66;
-  const pays = rungs.map((r) => signGap(phone) + (r.pays === "money" ? size + 1.2 * font : size * (r.trophies === undefined ? 1 : 0.8 + 1.15 * r.trophies.length)) + (r.card == null || !phone ? 0 : Math.min(NAME_MOST, 0.7 * font * r.card.name.length)));
-  const cost = costs === 0 ? 0 : costs === null ? (phone ? 16 : 36) : phone ? 34 : bed ? 98 : 92;
+  const paper = phone ? (bed ? 12 : 11) : bed ? 22 : 68;
+  const pays = rungs.map((r) => signGap(phone) + (r.pays === "money" ? size + font : size * (r.trophies === undefined ? 1 : 0.8 + 1.15 * r.trophies.length)) + (r.card == null || !phone ? 0 : Math.min(NAME_MOST, 0.7 * font * r.card.name.length)));
+  const cost = costs === 0 ? 0 : costs === null ? (phone ? 16 : 36) : phone ? 36 : bed ? 98 : 93;
   return paper + pays.reduce((a, b) => a + b, 0) + cost;
 }
 
@@ -219,21 +219,21 @@ const signTall = (phone: boolean, bed: boolean): number => addSize(phone, bed) +
 const rowUp = (phone: boolean, bed: boolean): number => addSize(phone, bed) * 1.6;
 
 /**
- * How far back the things of a one-hand room stand from the floor's front, where their signs stand (`homes`: each thing
- * and the middle of its home): behind every sign the room may put there, so none hides who it belongs to, however small
+ * Where the signs of a one-hand room stand along the floor's front (`homes`: each thing and the middle of its home; the
+ * last one's no further than `right`, or what it costs went past the picture), and how far back the things stand from it (`deep`): behind every sign the room may put there, so none hides who it belongs to, however small
  * it lies. By the widest each sign gets, so the things keep their places while the hand is played. Regression (a fresh
  * player, 2026-12-23): in the Post Room the Lab Rat lay almost whole behind its own.
  */
-export function signsDeep(room: Room | undefined, homes: readonly { readonly uid: number; readonly x: number }[], phone: boolean): number {
-  if (room === undefined) return 0;
+export function signsLaid(room: Room | undefined, homes: readonly { readonly uid: number; readonly x: number }[], right: number, phone: boolean): { readonly deep: number; readonly x: ReadonlyMap<number, number> } {
+  if (room === undefined) return { deep: 0, x: new Map() };
   const bed = room.rungs.some((r) => r.on !== undefined);
   const wide = (rungs: readonly Rung[]): number => Math.max(...rungs.map((r) => addWide([{ ...r, card: null }], 1, phone, bed) + (phone && r.pays === "copy" ? NAME_MOST : 0)));
   const signs = homes.flatMap(({ uid, x }) => {
     // What asks for every one of them is the last one's alone, with room on both its sides.
     const of = bed ? room.rungs.filter((r) => r.on === uid) : room.rungs.filter((r) => (r.heads ?? 0) < homes.length);
-    return of.length === 0 ? [] : [{ x: x - wide(of) / 2, wide: wide(of) }];
+    return of.length === 0 ? [] : [{ uid, x: Math.min(x, right - wide(of) / 2) - wide(of) / 2, wide: wide(of) }];
   });
-  return signs.length === 0 ? 0 : Math.max(...signRows(signs)) * rowUp(phone, bed) + signTall(phone, bed);
+  return { deep: signs.length === 0 ? 0 : Math.max(...signRows(signs)) * rowUp(phone, bed) + signTall(phone, bed), x: new Map(signs.map((s) => [s.uid, s.x + s.wide / 2])) };
 }
 
 /**

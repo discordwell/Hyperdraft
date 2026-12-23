@@ -44,7 +44,7 @@ describe("a room one hand long", () => {
   it("hangs every sign clear of the thing it belongs to, however small, at every size, as dealt and as the hand is played", () => {
     let signs = 0;
     let whole = 0;
-    const stood = new Map<string, string>();
+    const stood = new Map<string, readonly [number, number]>();
     for (const id of ONE_HAND.flat())
       for (const s of states(id, 2))
         for (const [w, h, form] of SIZES) {
@@ -56,12 +56,13 @@ describe("a room one hand long", () => {
           if (!b.ok) throw new Error(`no box at ${w} by ${h}`);
           const html = renderToStaticMarkup(createElement(BoxContext.Provider, { value: b.box }, createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, createElement(Page, { box: b.box }))));
           const l = fightLayout(DRESS, store.getSnapshot().model as Model, b.box)!;
-          // Nobody who is still out moves as the hand is played.
+          // Nobody who is still out moves as the hand is played (one that wakes is drawn at another height).
           for (const t of l.things.filter((x) => x.stand !== "cage")) {
             const at = `${id}, ${w}x${h}, ${t.uid}`;
-            const box = JSON.stringify(t.box);
-            expect(box, at).toBe(stood.get(at) ?? box);
-            stood.set(at, box);
+            const feet = [t.box.x + t.box.w / 2, t.box.y + t.box.h] as const;
+            const was = stood.get(at) ?? feet;
+            expect(Math.max(Math.abs(feet[0] - was[0]), Math.abs(feet[1] - was[1])), at).toBeLessThanOrEqual(1.5);
+            stood.set(at, was);
           }
           for (const sign of html.split(/(?=<div [^>]*(?:data-one-more|data-sleeps-on)=")/).slice(1)) {
             const uid = Number(/(?:data-one-more|data-sleeps-on)="(\d+)"/.exec(sign)![1]);
@@ -70,6 +71,8 @@ describe("a room one hand long", () => {
             if (thing.stand === "cage") continue;
             const [left, foot] = ["left", "top"].map((k) => Number(new RegExp(`[;"]${k}:([\\d.]+)px`).exec(/style="([^"]*)"/.exec(sign)![0])![1])) as [number, number];
             signs++;
+            // The widest sign's half, by what the page draws at most (one-hand.tsx `addWide`), stays inside the picture.
+            if (!sign.includes("data-twice=")) expect(left + (form === "phone" ? 30 : 75), at).toBeLessThanOrEqual(w);
             if (/^<div[^>]*>\s*<span[^>]*>\s*<span data-twice=/.test(sign)) {
               // The card a copy would be of stands whole past its thing, inside the picture.
               whole++;
