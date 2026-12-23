@@ -72,6 +72,24 @@ export const HOURS: Readonly<Record<string, Hour>> = {
   // The tram stop: a wet evening; and the last hour of the night, with one lamp a long way off.
   'wet-headlamp': { sky: [.52, .5, .82], far: .6, rim: [1, .7, .46], haze: { her: [.23, .31, .48], them: [.2, .24, .4] }, falls: 'rain' },
   'dark-one-lamp': { sky: [.24, .26, .5], far: .34, rim: [1, .72, .4], haze: { her: [.2, .25, .41], them: [.14, .18, .33] }, falls: 'rain' },
+  // The cathedral: day through its one great window; and the same day going.
+  'coloured-window': { sky: [.5, .4, .62], far: .4, rim: [1, .4, .62], haze: { her: [.26, .3, .46], them: [.2, .22, .37] }, falls: 'ash' },
+  'coloured-window-low': { sky: [.3, .3, .54], far: .3, rim: [1, .5, .34], haze: { her: [.23, .27, .41], them: [.16, .18, .31] }, falls: 'ash' },
+  // The dry fountain, under a hard white moon.
+  'hard-moon': { sky: [.2, .34, .62], far: .5, rim: [.74, .86, 1], haze: { her: [.22, .31, .47], them: [.17, .24, .39] }, falls: 'nothing' },
+  // The bridge: fog, and a red lamp in it.
+  'fog-red-lamp': { sky: [.52, .6, .7], far: .3, rim: [1, .34, .3], haze: { her: [.33, .37, .48], them: [.31, .32, .44] }, falls: 'nothing' },
+  // The organ yard, with thunder coming.
+  'thunder': { sky: [.44, .5, .76], far: .5, rim: [.72, .74, 1], haze: { her: [.25, .31, .47], them: [.19, .24, .4] }, falls: 'rain' },
+  // The parade ground, before anybody is warm.
+  'stiff-frost': { sky: [.94, 1.5, 1.46], far: 1.05, rim: [1, .8, .7], haze: { her: [.33, .42, .54], them: [.31, .39, .52] }, falls: 'ash' },
+  // The last gate, at night, by its own torches.
+  'torches': { sky: [.44, .28, .4], far: .4, rim: [1, .5, .2], haze: { her: [.26, .27, .41], them: [.23, .2, .32] }, falls: 'embers' },
+  // Under the street: the drain's own light; a night light; one green lamp; and the red of the last drop.
+  'drain': { sky: [1, 1, 1], far: 1, rim: [.5, .9, .62], haze: { her: [.2, .34, .4], them: [.17, .27, .34] }, falls: 'nothing' },
+  'night-light': { sky: [.9, .8, .9], far: .7, rim: [1, .7, .36], haze: { her: [.25, .3, .38], them: [.2, .24, .33] }, falls: 'nothing' },
+  'reading-lamp': { sky: [.7, .9, .8], far: .6, rim: [.42, 1, .56], haze: { her: [.18, .32, .36], them: [.14, .24, .28] }, falls: 'nothing' },
+  'drain-red': { sky: [.9, .6, .66], far: .7, rim: [1, .3, .24], haze: { her: [.24, .27, .4], them: [.2, .19, .3] }, falls: 'nothing' },
 };
 /** An hour nobody has named: the act's own light. */
 export const PLAIN: Hour = { sky: [1, 1, 1], far: 1, haze: { her: [.27, .42, .62], them: [.32, .4, .64] }, falls: 'ash' };

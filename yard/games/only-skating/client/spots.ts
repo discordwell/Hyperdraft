@@ -72,30 +72,30 @@ export const SPOTS = {
   // The tram out in the dark with its one lamp, and then it runs through.
   "tram-night": { in: "holy-ground", set: "tram", fights: ["a1-again"], rides: "the granite edge of the tram stop", hour: "dark-one-lamp", ...LEVELS["holy-ground"], sign: { x: 0.425, y: 0.5 }, moves: ["tram"] },
   // A censer as big as a boat, swinging on its chain.
-  nave: { in: "holy-ground", fights: ["a1-marble"], rides: "the lid of a knight's black marble tomb", hour: "coloured-window", ...LEVELS["holy-ground"], sign: SIGN, moves: ["reflection"] },
+  nave: { in: "holy-ground", fights: ["a1-marble"], rides: "the lid of a knight's black marble tomb", hour: "coloured-window", ...LEVELS["holy-ground"], sign: { x: 0.2, y: 0.67 }, moves: ["reflection"] },
   // Brass stoppers along the tomb, and a label on everything.
-  "nave-labelled": { in: "holy-ground", set: "nave", fights: ["a1-label"], rides: "the lid of a knight's black marble tomb", hour: "coloured-window-low", ...LEVELS["holy-ground"], sign: SIGN, moves: ["stopper"] },
+  "nave-labelled": { in: "holy-ground", set: "nave", fights: ["a1-label"], rides: "the lid of a knight's black marble tomb", hour: "coloured-window-low", ...LEVELS["holy-ground"], sign: { x: 0.234, y: 0.59 }, moves: ["stopper"] },
   // A rider with no head, and the head in the basin.
-  statue: { in: "holy-ground", fights: ["a1-statue"], rides: "the lip of the dry fountain", hour: "hard-moon", ...LEVELS["holy-ground"], sign: SIGN, moves: ["statue"] },
+  statue: { in: "holy-ground", fights: ["a1-statue"], rides: "the lip of the dry fountain", hour: "hard-moon", ...LEVELS["holy-ground"], sign: { x: 0.388, y: 0.32 }, moves: ["statue"] },
   // A drawbridge stuck half up, its chains straining.
-  bridge: { in: "holy-ground", fights: ["a1-bridge"], rides: "the broken end of the parapet", hour: "fog-red-lamp", ...LEVELS["holy-ground"], sign: SIGN, moves: ["parapet"] },
+  bridge: { in: "holy-ground", fights: ["a1-bridge"], rides: "the broken end of the parapet", hour: "fog-red-lamp", ...LEVELS["holy-ground"], sign: { x: 0.236, y: 0.66 }, moves: ["parapet"] },
   // Organ pipes going up out of the picture.
-  organ: { in: "holy-ground", fights: ["a1-walker"], rides: "the longest pipes, bent into a quarter pipe", hour: "thunder", ...LEVELS["holy-ground"], sign: SIGN, moves: [] },
+  organ: { in: "holy-ground", fights: ["a1-walker"], rides: "the longest pipes, bent into a quarter pipe", hour: "thunder", ...LEVELS["holy-ground"], sign: { x: 0.392, y: 0.3 }, moves: [] },
   // Twelve statues of the Unbending in a row, and one empty plinth.
-  parade: { in: "holy-ground", fights: ["a1-orders"], rides: "the empty plinth", hour: "stiff-frost", ...LEVELS["holy-ground"], sign: SIGN, moves: [] },
+  parade: { in: "holy-ground", fights: ["a1-orders"], rides: "the empty plinth", hour: "stiff-frost", ...LEVELS["holy-ground"], sign: { x: 0.318, y: 0.45 }, moves: [] },
   // The only gate, its portcullis over the wagon.
   gate: { in: "holy-ground", fights: ["a1-boss"], rides: "the toll bar", hour: "torches", ...LEVELS["holy-ground"], sign: SIGN, moves: [] },
 
   // ---- The undercity.
 
   // A drain mouth plugged with bones.
-  drain: { in: "undercity", fights: ["a1-under-robe"], rides: "a fat rusted pipe", hour: "drain", ...LEVELS["undercity"], sign: SIGN, moves: [] },
+  drain: { in: "undercity", fights: ["a1-under-robe"], rides: "a fat rusted pipe", hour: "drain", ...LEVELS["undercity"], sign: { x: 0.408, y: 0.43 }, moves: ["bones"] },
   // A bed as big as a room, under a hundred rules.
-  safety: { in: "undercity", fights: ["a1-under-safety"], rides: "its foot board", hour: "night-light", ...LEVELS["undercity"], sign: SIGN, moves: [] },
+  safety: { in: "undercity", fights: ["a1-under-safety"], rides: "its foot board", hour: "night-light", ...LEVELS["undercity"], sign: { x: 0.36, y: 0.2 }, moves: ["rules"] },
   // A wall of drowned books and one green lamp.
-  reading: { in: "undercity", fights: ["a1-under-hush"], rides: "the trolley of wet books", hour: "reading-lamp", ...LEVELS["undercity"], sign: SIGN, moves: [] },
+  reading: { in: "undercity", fights: ["a1-under-hush"], rides: "the trolley of wet books", hour: "reading-lamp", ...LEVELS["undercity"], sign: { x: 0.4, y: 0.4 }, moves: ["lamp"] },
   // Every NO SKATING sign there ever was, in one heap.
-  no: { in: "undercity", fights: ["a1-under-last"], rides: "the edge of the biggest sign", hour: "drain-red", ...LEVELS["undercity"], sign: SIGN, moves: [] },
+  no: { in: "undercity", fights: ["a1-under-last"], rides: "the edge of the biggest sign", hour: "drain-red", ...LEVELS["undercity"], sign: { x: 0.4, y: 0.35 }, moves: [] },
 
   // ---- Act 2, No Man's Land.
 

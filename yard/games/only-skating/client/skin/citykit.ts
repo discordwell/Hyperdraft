@@ -120,6 +120,16 @@ export function letters(p: Group, dye: Paint, words: string, x: number, y: numbe
   });
 }
 
+/** A chain from one point to another, every other link edge on: `r` a link's half length, `sag` how far its middle hangs. */
+export function chain(p: Group, dye: Paint, a: Pt, b: Pt, r: number, sag = 0): void {
+  const from = new T.Vector3(...a), way = new T.Vector3(...b).sub(from), n = Math.max(2, Math.round(way.length()/(r*1.5))), up = new T.Quaternion().setFromUnitVectors(new T.Vector3(1, 0, 0), way.clone().normalize());
+  for (let i = 0; i<n; i++) {
+    const t = (i+.5)/n, m = mesh(p, dye, new T.TorusGeometry(r*.8, r*.22, 4, 8).scale(1.1, .66, 1));
+    m.position.copy(from).addScaledVector(way, t); m.position.y -= sag*4*t*(1-t);
+    m.quaternion.copy(up); if (i%2) m.rotateX(Math.PI/2);
+  }
+}
+
 /** A skateboard from its side, `long` from nose to tail, its wheels' foot at the group's zero. */
 export function deckboard(p: Group, long: number, wood: Paint = P.wood): void {
   const k = long/72, w = 9*k, y = 8*k;
