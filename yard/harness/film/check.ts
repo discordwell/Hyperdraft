@@ -74,7 +74,7 @@ export async function play(page: Page, seconds: number): Promise<Seen> {
 /** The line, from what the session's sound measured (look.py `session`) and what the page showed. */
 export function lineOf(seconds: number, loudness: { readonly lufs: number | null; readonly truePeakDb: number | null }, seen: Seen): string {
   const loud = loudness.lufs === null ? "it makes no sound" : `${loudness.lufs} LUFS${loudness.lufs < -20 || loudness.lufs > -16 ? " (BAR.md asks -20 to -16)" : ""}, true peak ${loudness.truePeakDb} dB`;
-  const hole = !seen.music ? "no music played" : `the longest hole in its music ${seen.hole} s${seen.hole > 0 ? ` (${seen.on})` : ""}`;
+  const hole = !seen.music ? "no music played in this build" : `the longest hole in its music ${seen.hole} s${seen.hole > 0 ? ` (${seen.on})` : ""}`;
   return `${seconds} s of play: ${loud}; ${hole}; ${seen.cuts.length === 0 ? "no page changed in one frame" : `changed in one frame: ${seen.cuts.join(", ")}`} (${seen.pages.length} page changes)`;
 }
 
