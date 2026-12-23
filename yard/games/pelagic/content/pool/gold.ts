@@ -44,7 +44,7 @@ export const GOLD: Cards = {
       actAsk: one("mine", "it!=me"),
     },
     practised: {
-      text: "Act: sink another follower. This grows by its power and toughness.",
+      text: "Act: sink another follower. This grows by that one's power plus toughness.",
       rule: ["act: k=th(aim)+pw(aim); sink(aim); grow(me,k)"],
       act: "sink another",
       actAsk: one("mine", "it!=me"),
@@ -103,7 +103,7 @@ export const GOLD: Cards = {
       rule: ["joins: draw(timesjoined(me))"],
     },
     practised: {
-      text: "Rise. When it joins, draw a card for each time it joined this fight. When another joins again, draw a card.",
+      text: "Rise. When it joins, draw a card for each time it joined this fight. When any other joins again, draw a card.",
       rule: ["joins: draw(timesjoined(me))", "joins other if timesjoined(it)>1: draw(1)"],
     },
     fact: "Comes up every night, in a shell it has been building for twenty years.",
@@ -117,7 +117,7 @@ export const GOLD: Cards = {
       rule: ["keep: joins yours: hit(hunter,1); grow(big,1)"],
     },
     practised: {
-      text: "This fight: when a follower joins, the hunter takes 1 and your biggest grows 1, for each that joined this turn.",
+      text: "This fight: when a follower joins, the hunter takes 1 for each that joined this turn. Your biggest grows as much.",
       rule: ["keep: joins yours: hit(hunter,joined); grow(big,joined)"],
     },
     fact: "Ships' sounders once showed a sea floor that rose at night. It was lanternfish.",
@@ -141,11 +141,11 @@ export const GOLD: Cards = {
     name: "Salp", animal: "salp", rarity: "uncommon", step: 2, builds: ["shoal", "rise", "gulp"],
     cost: cost(0, "glow", "drift"), body: [1, 1],
     plain: {
-      text: "When it joins, if there is food and room, it eats 1 and another Salp joins.",
+      text: "When it joins, if there is food and room, it eats 1 and another Salp joins, which does the same.",
       rule: ["joins if food>0 and room>0: k=food>0 and room>0; gulp(me,1) if k else 0; copyjoin(me,0) if k else 0"],
     },
     practised: {
-      text: "When it joins, if there is food and room, it eats 1 and another Salp joins, grown as much.",
+      text: "When it joins, if there is food and room, it eats 1 and another Salp joins, as grown as it, and does the same.",
       rule: ["joins if food>0 and room>0: k=food>0 and room>0; gulp(me,1) if k else 0; copyjoin(me,1) if k else 0"],
     },
     fact: "Buds off chains of hundreds of itself when food is thick.",
@@ -184,11 +184,11 @@ export const GOLD: Cards = {
     name: "Sea Pigs", animal: "sea pigs", rarity: "uncommon", step: 2, builds: ["bones", "vent", "gulp"],
     cost: cost(1, "drift", "heat"), body: [2, 3],
     plain: {
-      text: "As they sink, your followers leave food for all their toughness, growth too.",
+      text: "Every follower that sinks leaves food for all its toughness, growth too.",
       rule: ["static fullfood: 1"],
     },
     practised: {
-      text: "As they sink, your followers leave food for all their power and toughness, growth too.",
+      text: "Every follower that sinks leaves food for all its power and toughness, growth too.",
       rule: ["static fullfood: 2"],
     },
     fact: "Walk the mud in herds of hundreds, all facing into the current.",
@@ -203,7 +203,7 @@ export const GOLD: Cards = {
       ask: one("mine"),
     },
     practised: {
-      text: "When it joins, sink another follower. As your turns start, a fry joins, and one more for every 3 toughness it had.",
+      text: "When it joins, sink another follower. As your turns start, a fry joins, and 1 more per 3 toughness sunk.",
       rule: ["joins: remember(th(aim or small_other)); sink(aim or small_other)", "starts: fry(1+num//3)"],
       ask: one("mine"),
     },
@@ -278,7 +278,7 @@ export const GOLD: Cards = {
       ask: one("foe"),
     },
     practised: {
-      text: "A foe is Stung 3. All fight, its strikes are weaker by its Sting.",
+      text: "A foe is Stung 3. Until the fight ends, its strikes are weaker by the Sting on it.",
       rule: ["cast: sting(aim,3); numb(aim,1)"],
       ask: one("foe"),
     },
@@ -330,11 +330,11 @@ export const GOLD: Cards = {
     name: "Mirrorbelly", animal: "mirrorbelly", rarity: "uncommon", step: 4, builds: ["sting"],
     cost: cost(1, "glow", "heat"), body: [1, 4],
     plain: {
-      text: "A foe that hits it takes the whole hit too, and any Sting it gives.",
+      text: "A foe that hits it takes as much damage and Sting as it gave.",
       rule: ["struck: hit(it,n)", "stung if foe: sting(foe,n)"],
     },
     practised: {
-      text: "A foe that hits a follower takes the whole hit too, and any Sting it gives.",
+      text: "A foe that hits a follower takes as much damage and Sting as it gave.",
       rule: ["struck yours: hit(it,n)", "stung yours if foe: sting(foe,n)"],
     },
     fact: "Has a mirror under its belly that throws light back down.",
@@ -344,11 +344,11 @@ export const GOLD: Cards = {
     name: "Leatherback", animal: "leatherback", rarity: "uncommon", step: 4, builds: ["sting"],
     cost: cost(3, "glow", "heat"), body: [4, 6], keywords: ["Young 3"],
     plain: {
-      text: "Young 3. When it joins, foes take at once all their Sting has left to do.",
+      text: "Young 3. When it joins, foes take at once all the damage their Sting would still do.",
       rule: ["joins: cash(0)"],
     },
     practised: {
-      text: "Young 3. When it joins, foes take at once all their Sting has left to do, and stay Stung.",
+      text: "Young 3. When it joins, foes take at once all the damage their Sting would still do, and stay Stung.",
       rule: ["joins: cash(1)"],
     },
     fact: "Eats jellyfish, through a throat full of spikes.",
@@ -405,11 +405,11 @@ export const GOLD: Cards = {
     name: "Firefly Squid", animal: "firefly squid", rarity: "rare", step: 5, builds: ["rise", "bones", "shoal"],
     cost: cost(2, "glow", "drift"), body: [2, 2],
     plain: {
-      text: "As it joins, spent followers of cost 2 or less join, Quick. They sink as your turn ends.",
+      text: "When it joins, spent followers of cost 2 or less join, Quick. They sink as your turn ends.",
       rule: ["joins: raise_small(2,1)", "ends: sink_raised()"],
     },
     practised: {
-      text: "As it joins and each turn after, spent followers of cost 2 or less join, Quick. They sink as your turn ends.",
+      text: "When it joins, and each turn, spent followers of cost 2 or less join, Quick. They sink as your turn ends.",
       rule: ["joins: raise_small(2,1)", "starts: raise_small(2,1)", "ends: sink_raised()"],
     },
     fact: "Comes ashore in its thousands to spawn, glows blue, and dies.",

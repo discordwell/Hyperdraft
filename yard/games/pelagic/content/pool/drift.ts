@@ -56,7 +56,7 @@ export const DRIFT: Cards = {
       rule: ["leaves: drop(3)"],
     },
     practised: {
-      text: "When it leaves your floor, drop 3 food. When another does, drop 1.",
+      text: "When it leaves your floor, drop 3 food. When any other follower does, drop 1.",
       rule: ["leaves: drop(3)", "leaves other: drop(1)"],
     },
     fact: "Lives in a house of mucus as wide as a door, and throws it away when it clogs.",
@@ -98,7 +98,7 @@ export const DRIFT: Cards = {
       rule: ["joins: look(3,spend=1)"],
     },
     practised: {
-      text: "Rise. When it joins, take one of your top three cards. Spend the rest: it grows 1 for each follower.",
+      text: "Rise. When it joins, take one of your top three cards. Spend two: it grows 1 for each follower spent.",
       rule: ["joins: look(3,spend=1,grow=1)"],
     },
     fact: "Walks on its toes, and swims by beating its arms.",
@@ -139,7 +139,7 @@ export const DRIFT: Cards = {
       ask: one("mine"),
     },
     practised: {
-      text: "Sink a follower. Two fry join. Draw a card for every 2 power it had, at least one. Another follower grows 1 for each.",
+      text: "Sink a follower. Two fry join. Draw a card for every 2 power it had, at least one. Your biggest grows 1 for each card.",
       rule: ["cast: k=max(1,pw(aim)//2); sink(aim); fry(2); draw(k); grow(big,k)"],
       ask: one("mine"),
     },
@@ -149,12 +149,12 @@ export const DRIFT: Cards = {
     name: "Old Bones", rarity: "common", step: 2, builds: ["bones", "rise"],
     cost: cost(1, "drift"),
     plain: {
-      text: "Take a follower back from your spent pile. This card costs 1 less for each that sank this turn.",
+      text: "Take a follower back from your spent pile. This card costs 1 less for each follower that sank this turn.",
       rule: ["static off: sunk", "cast: regain(aim)"],
       ask: one("spent", "follower(it)"),
     },
     practised: {
-      text: "Take a follower back from your spent pile, and one more, the dearest, for each that sank this turn.",
+      text: "Take a follower back from your spent pile. For each that sank this turn, the dearest one left comes too.",
       rule: ["cast: regain(aim); regain_more(sunk)"],
       ask: one("spent", "follower(it)"),
     },
@@ -164,11 +164,11 @@ export const DRIFT: Cards = {
     name: "Tongue Louse", animal: "tongue louse", rarity: "common", step: 4, builds: ["gulp", "vent"],
     cost: cost(0, "drift"), body: [1, 1], keywords: ["Guest"],
     plain: {
-      text: "Guest. Its host has Gulp 1 for each guest aboard.",
+      text: "Guest. It gives its host Gulp 1 for each guest aboard, itself too.",
       rule: ["static host_gulp: guests(host)"],
     },
     practised: {
-      text: "Guest. Its host has Gulp 1 for each guest aboard, and gulps as it guards too.",
+      text: "Guest. It gives its host Gulp 1 for each guest aboard, itself too. The host gulps as it guards too.",
       rule: ["static host_gulp: guests(host)", "static host_gulp_guard: 1"],
     },
     fact: "Eats a fish's tongue, then sits there and does the tongue's work.",
@@ -184,7 +184,7 @@ export const DRIFT: Cards = {
       rule: ["keep: starts: tally(1); drop(num)"],
     },
     practised: {
-      text: "This fight: as your turn starts, drop 1 food, and 1 more each time. A follower gulps 1.",
+      text: "This fight: as your turn starts, drop 1 food, 1 more each time, and your biggest gulps 1 of it.",
       rule: ["keep: starts: tally(1); drop(num); gulp(big_eater,1)"],
     },
     fact: "A fall of scraps from the light above. It never stops, and most of the deep lives on it.",
@@ -309,11 +309,11 @@ export const DRIFT: Cards = {
     name: "Bone Worm", animal: "bone worm", rarity: "uncommon", step: 2, builds: ["bones", "ink"],
     cost: cost(1, "drift"), body: [1, 2],
     plain: {
-      text: "As your turn starts, it eats your dearest spent card and grows by its cost.",
+      text: "Each turn it eats your dearest spent card and grows by its cost.",
       rule: ["starts: eatspent()"],
     },
     practised: {
-      text: "As your turn starts, it eats your dearest spent card and grows by its cost. As it sinks, take them back.",
+      text: "Each turn it eats your dearest spent card and grows by its cost. As it sinks, all of them go to your hand.",
       rule: ["starts: eatspent()", "sinks: giveback()"],
     },
     fact: "Roots into whale bone with acid. It has no mouth and no gut.",
@@ -337,11 +337,11 @@ export const DRIFT: Cards = {
     name: "Pearlfish", animal: "pearlfish", rarity: "uncommon", step: 4, builds: ["gulp", "bones", "rise"],
     cost: cost(0, "drift"), body: [1, 1], keywords: ["Guest"],
     plain: {
-      text: "Guest. As it joins, its host grows 1. When the host is gone, this gets all its growth.",
+      text: "Guest. As it joins, its host grows 1. When the host is gone, this gets all the host had grown.",
       rule: ["joins: grow(host,1)", "hostleaves: grow(me,n)"],
     },
     practised: {
-      text: "Guest. As it joins, its host grows 1. When the host is gone, this gets all its growth and boards your biggest.",
+      text: "Guest. As it joins, its host grows 1. When the host is gone, this gets all the host had grown and boards your biggest.",
       rule: ["joins: grow(host,1)", "hostleaves: grow(me,n); board(me,big_other)"],
     },
     fact: "Lives inside a sea cucumber and comes out at night.",
@@ -456,7 +456,7 @@ export const DRIFT: Cards = {
       rule: ["won: rungrow(2)"],
     },
     practised: {
-      text: "Win a fight with it on your floor, and it grows 2 for the run, or 4 if it struck last.",
+      text: "Win a fight with it on your floor, and it grows 2 for the run, or 4 if it struck the last blow.",
       rule: ["won: rungrow(4 if lastblow else 2)"],
     },
     fact: "Lives four hundred years. It is a hundred and fifty before it has young.",

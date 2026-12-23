@@ -79,11 +79,11 @@ export const GLOW: Cards = {
     name: "Bristlemouth", animal: "bristlemouth", rarity: "common", step: 2, builds: ["shoal", "bones"], starts: true,
     cost: cost(1, "glow"), body: [1, 1], keywords: ["Shoal"],
     plain: {
-      text: "Shoal. +1/+1 for each other Bristlemouth on your floor. Own one, and more are offered.",
+      text: "Shoal. +1/+1 for each other Bristlemouth on your floor. More will be offered.",
       rule: ['static size: floor("bristlemouth")-1'],
     },
     practised: {
-      text: "Shoal. +1/+1 for each other Bristlemouth on your floor or spent. Own one, and more are offered.",
+      text: "Shoal. +1/+1 for each other Bristlemouth on your floor or spent. More will be offered.",
       rule: ['static size: floor("bristlemouth")-1+spent("bristlemouth")'],
     },
     fact: "There are more of them than of any other animal with a spine.",
@@ -135,11 +135,11 @@ export const GLOW: Cards = {
     name: "Alarm Jelly", animal: "alarm jelly", rarity: "common", step: 4, builds: ["sting", "gulp"],
     cost: cost(1, "glow"), body: [0, 4],
     plain: {
-      text: "When a foe strikes it, your biggest other follower strikes back.",
+      text: "When a foe strikes it, your biggest other follower strikes that foe.",
       rule: ["struck if not raked: answer(big_other,it)"],
     },
     practised: {
-      text: "Once a turn, when a foe strikes a follower, your biggest other strikes back.",
+      text: "Once a turn, when a foe strikes a follower, your biggest besides the Jelly strikes that foe.",
       rule: ["struck yours if not raked once: answer(big_other,it)"],
     },
     fact: "When something bites it, it flashes to call a bigger hunter.",
@@ -235,11 +235,11 @@ export const GLOW: Cards = {
     name: "Herring Ball", animal: "herring ball", rarity: "uncommon", step: 2, builds: ["shoal", "bones"],
     cost: cost(2, "glow"), body: [0, 3],
     plain: {
-      text: "When it joins, two fry join. When a fry sinks, it grows 1.",
+      text: "When it joins, two fry join. When a fry sinks, this grows 1.",
       rule: ["joins: fry(2)", "sinks fry: grow(me,1)"],
     },
     practised: {
-      text: "When it joins, two fry join. When a fry joins or sinks, it grows 1.",
+      text: "When it joins, two fry join. When a fry joins or sinks, this grows 1.",
       rule: ["joins: fry(2)", "sinks fry: grow(me,1)", "joins fry: grow(me,1)"],
     },
     fact: "A shoal under attack packs itself into a turning ball.",
@@ -249,11 +249,11 @@ export const GLOW: Cards = {
     name: "Pyrosome", animal: "pyrosome", rarity: "uncommon", step: 2, builds: ["rise", "bones"], starts: true,
     cost: cost(2, "glow"), body: [1, 4],
     plain: {
-      text: "Each turn, the first thing a follower does as it joins happens twice.",
+      text: "Once a turn, what a follower does as it joins happens twice.",
       rule: ["static twice_join: 1"],
     },
     practised: {
-      text: "Each turn, the first thing a follower does as it joins, and as it sinks, happens twice.",
+      text: "Once a turn, what a follower does as it joins happens twice. The same goes for sinking.",
       rule: ["static twice_join: 1", "static twice_sink: 1"],
     },
     fact: "A colony in which every member that sees a flash flashes too.",
@@ -277,12 +277,12 @@ export const GLOW: Cards = {
     name: "Cleaner Shrimp", animal: "cleaner shrimp", rarity: "uncommon", step: 2, builds: ["rise", "gulp"],
     cost: cost(1, "glow"), body: [1, 1], keywords: ["Rise"],
     plain: {
-      text: "Rise. When it joins, another follower strikes once more this turn.",
+      text: "Rise. When it joins, another follower gets one more strike this turn.",
       rule: ["joins: morestrike(aim or big_other,1)"],
       ask: one("mine"),
     },
     practised: {
-      text: "Rise. When it joins, another follower strikes once more this turn and can still guard.",
+      text: "Rise. When it joins, another follower gets one more strike this turn, and can still guard.",
       rule: ["joins: morestrike(aim or big_other,1); wake(aim or big_other)"],
       ask: one("mine"),
     },
@@ -392,7 +392,7 @@ export const GLOW: Cards = {
     name: "Hatching", rarity: "rare", step: 5, builds: ["shoal", "gulp"],
     cost: cost(4, "glow", "glow"),
     plain: {
-      text: "Each of your fry becomes a copy of your biggest follower.",
+      text: "Each of your fry becomes a copy of your biggest follower, without its growth.",
       rule: ["cast: hatch(0)"],
     },
     practised: {
@@ -405,11 +405,11 @@ export const GLOW: Cards = {
     name: "The Shoal Turns", rarity: "rare", step: 5, builds: ["shoal", "gulp"],
     cost: cost(3, "glow", "glow"),
     plain: {
-      text: "All followers strike now, new ones too. They can still act this turn.",
+      text: "All followers strike now, new ones too. They do not tap.",
       rule: ["cast: strike_all()"],
     },
     practised: {
-      text: "All followers strike now, new ones too. Each that hurts the hunter grows 1. They can still act this turn.",
+      text: "All followers strike now, new ones too. They do not tap. Each that hurts the hunter grows 1.",
       rule: ["cast: strike_all(grow=1)"],
     },
   }),

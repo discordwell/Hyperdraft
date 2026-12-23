@@ -32,7 +32,7 @@ export const SOURCES: Cards = {
   "dim-water": source({
     name: "Dim Water", rarity: "uncommon", step: 2, builds: ["rise"],
     gives: ["glow", "drift"], rested: true,
-    text: "Glow or Drift, from next turn. As you lay it, any follower can rise.",
+    text: "Glow or Drift, from next turn. As you lay it, any one follower can rise.",
     rule: ["laid if aim: rise(aim)"],
     ask: maybe("mine"),
   }),
@@ -79,7 +79,7 @@ export const SOURCES: Cards = {
   "whale-ribs": source({
     name: "Whale Ribs", rarity: "rare", step: 5, builds: ["bones", "shoal"],
     gives: ["glow", "drift", "heat"],
-    text: "Any colour, and 1 more mana each time a follower sinks in your turn.",
+    text: "Any colour, from next turn. Each follower that sinks in your turn gives 1 more mana.",
     rule: ["static ribs: 1"],
   }),
 };

@@ -14,7 +14,7 @@ export const NONE: Cards = {
       rule: ["cast: mana(1+(inkedturn>0)); draw(1 if inkedturn else 0)"],
     },
     practised: {
-      text: "Gain 1 mana of any colour, or 2 if you inked this turn. Ink with other cards, and this comes back to your hand.",
+      text: "Gain 1 mana of any colour, or 2 if you inked this turn. Whenever you ink other cards, this comes back to your hand.",
       rule: ["cast: mana(1+(inkedturn>0))", "spent ink if not myink: tohand(me)"],
     },
   }),
@@ -171,7 +171,7 @@ export const NONE: Cards = {
     name: "Black Water", rarity: "uncommon", step: 3, builds: ["ink"],
     cost: cost(2),
     plain: {
-      text: "The hunter takes 3 for each ink this fight.",
+      text: "The hunter takes 3 for each time you inked this fight.",
       rule: ["cast: hit(hunter,3*inks)"],
     },
     practised: {
@@ -227,11 +227,11 @@ export const NONE: Cards = {
     name: "Bloody-Belly", animal: "bloody-belly", rarity: "uncommon", step: 2, builds: ["ink", "rise", "bones"],
     cost: cost(2), body: [1, 3],
     plain: {
-      text: "When it joins, it swallows the dearest trick in your hand. When it leaves, that happens, free.",
+      text: "When it joins, it swallows the dearest trick in your hand. When it leaves, that trick happens, free.",
       rule: ["joins: swallowtrick()", "leaves: casttrick(1)"],
     },
     practised: {
-      text: "When it joins, it swallows the dearest trick in your hand. When it leaves, that happens twice, free.",
+      text: "When it joins, it swallows the dearest trick in your hand. When it leaves, that trick happens twice, free.",
       rule: ["joins: swallowtrick()", "leaves: casttrick(2)"],
     },
     fact: "Its belly is red to hide the glow of what it has swallowed.",

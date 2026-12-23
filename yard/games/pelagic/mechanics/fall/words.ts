@@ -55,8 +55,6 @@ export function fallCardHead(game: Game, card: CardDef, tier: number, now?: Card
 export const grownIn = (head: string): number => Number(/, grown (\d+)$/.exec(head)?.[1] ?? 0);
 
 type Counted = { readonly es: EncSim; readonly s: FallState; readonly card: CardUid };
-const onFloor = (s: FallState, key: string): number => s.followers.filter((f) => f.key === key).length;
-const inSpent = (es: EncSim, key: string): number => es.enc.piles.discard.filter((uid) => es.run.deck[uid]?.card === key).length;
 
 /**
  * The words of a card's sentence that count something, and the count as it stands. Its number follows them on a card in
@@ -68,13 +66,13 @@ const COUNTED: readonly (readonly [words: RegExp, now: (at: Counted) => number])
   [/for each that joined this turn or last/, ({ s }) => s.ledger.turn.joined + s.ledger.last.joined],
   [/for each follower that joined or sank this turn/, ({ s }) => s.ledger.turn.joined + s.ledger.turn.sunk],
   [/for each (?:follower )?that joined this turn/, ({ s }) => s.ledger.turn.joined],
-  [/for each (?:follower )?that sank this turn/, ({ s }) => s.ledger.turn.sunk],
+  [/[Ff]or each (?:follower )?that sank this turn/, ({ s }) => s.ledger.turn.sunk],
   [/for each follower that sank this fight/, ({ s }) => s.ledger.fight.mysunk],
   [/Every follower that sank this fight/, ({ es, s }) => sunkAway(es, s).length],
   [/for everything that sank this fight/, ({ s }) => s.ledger.fight.allsunk],
   [/for every (?:three|four) followers that sink in a fight/, ({ s }) => s.ledger.fight.mysunk],
   [/for each time it joined this fight/, ({ s, card }) => s.ledger.timesjoined[String(card)] ?? 0],
-  [/for each time you played it this fight/, ({ s, card }) => s.flags[`played ${card}`] ?? 0],
+  [/each time you play it again this fight/, ({ s, card }) => s.flags[`played ${card}`] ?? 0],
   [/for each trick (?:you played|before it this turn|before it|this turn)/, ({ s }) => s.ledger.turn.tricks],
   [/for each card you played or drew this turn/, ({ s }) => s.ledger.turn.cards + s.ledger.turn.drawn],
   [/for each card you played/, ({ s }) => s.ledger.turn.cards],
@@ -85,9 +83,8 @@ const COUNTED: readonly (readonly [words: RegExp, now: (at: Counted) => number])
   [/for each drop this turn/, ({ s }) => s.ledger.turn.dropcount],
   [/the food that fell this turn/, ({ s }) => s.ledger.turn.fell ?? 0],
   [/all the food you dropped this turn/, ({ s }) => s.ledger.turn.mydropped],
-  [/for each ink this fight/, ({ s }) => s.ledger.fight.inks],
+  [/for each time you inked this fight/, ({ s }) => s.ledger.fight.inks],
   [/for each card you inked with this fight/, ({ s }) => s.ledger.fight.inkcards],
-  [/for each other Bristlemouth on your floor or spent/, ({ es, s }) => onFloor(s, "bristlemouth") + inSpent(es, "bristlemouth")],
 ];
 
 /** Where a sentence counts something, and what it counts: the end of the words, and the count. */

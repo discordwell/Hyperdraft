@@ -24,11 +24,11 @@ export const HEAT: Cards = {
     name: "Giant Tube Worm", animal: "giant tube worm", rarity: "common", step: 3, builds: ["vent", "gulp", "sting"], starts: true,
     cost: cost(1, "heat"), body: [0, 4],
     plain: {
-      text: "It cannot eat. As your turn ends, Vent 1. It grows 1 for each food Vented.",
+      text: "It cannot eat. As your turn ends, Vent 1. It grows 1 for each food you Vent.",
       rule: ["static noeat: 1", "ends: vent(1)", "vents: grow(me,n)"],
     },
     practised: {
-      text: "It cannot eat. As your turn ends, Vent 1. It and your smallest other grow 1 for each food Vented.",
+      text: "It cannot eat. As your turn ends, Vent 1. When you Vent, it and your smallest other grow as much.",
       rule: ["static noeat: 1", "ends: vent(1)", "vents: grow(me,n); grow(small_other,n)"],
     },
     fact: "No mouth, no gut, and as tall as a man in two years.",
@@ -141,7 +141,7 @@ export const HEAT: Cards = {
       ask: one("foe"),
     },
     practised: {
-      text: "4 damage to a foe, and 1 more for each time you played it this fight. If you Vented this turn, it comes back to your hand.",
+      text: "4 damage to a foe, 1 more each time you play it again this fight. If you Vented this turn, it comes back to your hand.",
       rule: ["cast: hit(aim,4+played); comeback(vented>0)"],
       ask: one("foe"),
     },
@@ -201,7 +201,7 @@ export const HEAT: Cards = {
       rule: ["ends: drop(1); vent((food+1)//2)"],
     },
     practised: {
-      text: "As your turn ends, drop 1 food, then Vent half the fall, rounded up. Your smallest grows 1 for each food.",
+      text: "As your turn ends, drop 1 food, then Vent half the fall, rounded up. Your smallest grows as much.",
       rule: ["ends: drop(1); vent((food+1)//2); grow(small,burnednow)"],
     },
     fact: "Lives in water hot enough to cook it, with its head out in the cold.",
@@ -287,7 +287,7 @@ export const HEAT: Cards = {
       rule: ["strikes: cannibal(0)"],
     },
     practised: {
-      text: "Before it strikes, it sinks your smallest other and grows by that one's power and toughness.",
+      text: "Before it strikes, it sinks your smallest other and grows by that one's power plus toughness.",
       rule: ["strikes: cannibal(1)"],
     },
     fact: "Turns on its own wounded in the middle of a hunt.",
@@ -383,11 +383,11 @@ export const HEAT: Cards = {
     name: "Pearl Octopus", animal: "pearl octopus", rarity: "rare", step: 5, builds: ["vent", "bones", "gulp"],
     cost: cost(2, "heat"), body: [1, 4],
     plain: {
-      text: "Once a turn, when you Vent, followers and tricks in your arms do all they do as turns start and end.",
+      text: "Each turn, your first Vent sets off what followers and tricks in your arms do as turns start and end.",
       rule: ["vents once: allnow(1)"],
     },
     practised: {
-      text: "Once a turn, when you Vent, followers and tricks in your arms do all they do as turns start and end, twice.",
+      text: "Each turn, your first Vent twice sets off what followers and tricks in your arms do as turns start and end.",
       rule: ["vents once: allnow(2)"],
     },
     fact: "Nests in warm springs, where its eggs hatch in two years and not in eight.",
