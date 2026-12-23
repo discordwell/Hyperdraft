@@ -477,33 +477,38 @@ const act3: Scene[] = [
     opening: host("Three of the Site's dogs are loose in the yard, and every one of them has far too many teeth."), close: host("All three of them are in cages, and one of them is wagging.") },
   { key: "a3-first-dock", act: 3, day: 1, slot: "cold-open", group: "a3-first", title: "The Loading Dock", fight: true,
     opening: host("Things are coming up under the loading dock's shutters."), close: host("The shutters are down again, and I've parked a truck against them.") },
-  {
-    // Row 6, the middle of the yard. The one time he stands outside the gate, and what he does there (LN8). The fight is on
-    // the road: the street lights go out in a row, and in each dark window there is the same enormous eye.
-    key: "a3-mid", act: 3, day: 6, slot: "midpoint", title: "First One Out", fight: true,
+  // Row 6, the middle of the yard, one of three rooms a run (2026-12-23). He stands outside the gate for once, and this is
+  // what he does there (LN8).
+  ...onRow({
     names: { people: ["villain", "runner"] }, states: ["fear.runs"],
-    opening: host("The big one from the bottom just got through the gate, and the Doorman's waving it off down the road."),
-    lines: [
-      say("runner", "I won't fit in any of your rooms."),
-      host("I brought the one with the high ceiling."),
-      host("Nobody leaves early.", { when: "after the fight, carrying it back up the hill" }),
-    ],
-    close: host("It's in a cage with a view of the gate."),
-  },
-  {
-    // Row 10, the last stretch below the gate. The plan of the yard draws the queue: one mark for each hard room the run
-    // left behind.
-    key: "a3-late", act: 3, day: 10, slot: "late", title: "The Queue", fight: true,
+    lines: [say("runner", "I won't fit in any of your rooms.", { when: "from down the road" })],
+    after: [host("Nobody leaves early.", { when: "after the fight, looking down the road to the town" })],
+  }, [
+  // The fight is on the road: the street lights go out in a row, and in each dark window there is the same enormous eye.
+  middle("a3-mid", 3, "First One Out", host("The big one from the bottom just got through the gate, and the Doorman's waving it off down the road."), host("It's in a cage with a view of the gate."),
+    { lines: [host("I brought the one with the high ceiling.")] }),
+  middle("a3-pole", 3, "The Flagpole", host("Something with a hundred arms has come down the flagpole to see who's shouting, and now it's shaking."), host("It's in its cage. It had to let go of the flagpole first, one arm at a time."),
+    { meets: meet(["dread-6", "player"]),
+      lines: [host("Stay there! I've saved you a cell!"), say("dread-6", "I'm going back up when you've gone.")] }),
+  middle("a3-watchtower", 3, "The Old Watchtower", host("There's an old watchtower by the fence, with its searchlight dark."), host("From up here I can see the whole yard, and everything heading for the gate."),
+    { optional: { name: "Turn the searchlight on", pays: [{ kind: "tip" }] } }),
+  ]),
+  // Row 10, the last stretch below the gate, one of three rooms a run (2026-12-23). The page Ruth reads is pinned by the gate.
+  ...onRow({
     meets: meet(["boss-3", "keeper"]), names: { people: ["villain"], objects: ["obj.book"] }, states: ["boss-3.page", "boss-3.tie", "boss-3.comes"],
-    opening: host("Everything left in the yard has lined up at the gate, and the Doorman's letting it out one at a time."),
-    lines: [
+    after: [
       // The turn (7.5): as in Act 1's late scene, Ruth reads the boss's page, and this one says nothing of its thing.
       say("keeper", "This one's got a number where its name should be. SCP-3125. It's a page about a room by the gatehouse, and it doesn't say what's kept in it.", { when: "after the fight, reading the page pinned by the gate", hint: { cover: null } }),
       say("keeper", "Nothing learned in that room is to leave it."),
       host("A room with nothing on its page. Then there's one I've missed."),
     ],
-    close: host("The front of the queue is in cages, and the rest have gone very quiet."),
-  },
+  }, [
+  // The plan of the yard draws the queue: one mark for each hard room the run left behind.
+  post("a3-late", 3, "The Queue", host("Everything left in the yard has lined up at the gate, and the Doorman's letting it out one at a time."), host("The front of the queue is in cages, and the rest have gone very quiet.")),
+  post("a3-gatehouse", 3, "The Gatehouse", host("The last guards are holding the gatehouse with a dog, and they've been told I'm the worst thing in the yard."), host("The guards are in cages. From there they can see who's holding the gate."),
+    { optional: { name: "Drink their tea while it's hot", pays: [{ kind: "heal" }] } }),
+  post("a3-extra-dog", 3, "The Extra Dog", host("The Site has never had this many dogs. The extra one's sitting in front of the gate, waiting for me."), host("It's walked into a kennel of its own and lain down.")),
+  ]),
   {
     // A4 r3, the act-three author (2026-12-21, LN696, LN697): the gate's fight is the Doorman's, in two forms, and then,
     // if the Beast goes in after him, SCP-3125's room. Lines 0-2 play under the first form, 3 and 4 when he lets himself
@@ -555,7 +560,7 @@ const act3: Scene[] = [
     ],
   },
 
-  // Act 3's pool (12). The watchtower shows the queue before the last fight asks for it.
+  // Act 3's pool.
   fight("a3-fence", 3, 2, "Over the Fence", host("Long thin things are stepping over the fence like it's a garden wall, and every one of them is looking back at me."), host("There's nothing tall left on the fence."),
     { optional: { name: "Close the gap", pays: [{ kind: "card" }] } }),
   find("a3-bowls", 3, 2, "Four Bowls", host("There's a dog asleep behind the kennels, and three more things that came for its dinner. I get one hand, and then the door shuts."), host("I've left the bowls where they were.")),
@@ -564,14 +569,11 @@ const act3: Scene[] = [
     { optional: { name: "Leave one light on for them", pays: [{ kind: "heal" }] } }),
   fight("a3-kennels", 3, 3, "The Kennels", host("The tracking dogs are out, and they're all walking on their back legs."), host("I've counted them back in, and there's one too many."),
     { optional: { name: "Read the kennel chart", pays: [{ kind: "tip" }] } }),
-  { ...fight("a3-extra-dog", 3, 5, "The Extra Dog", host("The extra dog's sitting in the middle of the yard, waiting for me."), host("It's walked into a kennel of its own and lain down.")), slot: "follow-up", follows: "a3-kennels" },
   // 2026-12-22: from the third row, where Left at the Gate was: a kind of room he has not met comes first, and on the second
   // row that made the van Act 3's first Unknown room in half the runs.
   find("a3-more", 3, 3, "The Last Van", host("There's a cage on the back of the last van, with three of them in it and nobody driving. A shutter and a drain arm have fallen asleep waiting for it to leave. One hand, and then I'm shutting the back."), host("That van's not going anywhere.")),
   fight("a3-storm-drains", 3, 4, "The Storm Drains", host("Out by the motor pool, there are hands coming up out of a storm drain as wide as a car."), host("The hands have let go of the grate."),
     { optional: { name: "Feel down the drain", pays: [{ kind: "gold" }] } }),
-  fight("a3-gatehouse", 3, 4, "The Gatehouse", host("The last guards are holding the gatehouse with a dog, and they've been told I'm the worst thing in the yard."), host("The guards are in cages. From there they can see who's holding the gate."),
-    { optional: { name: "Drink their tea while it's hot", pays: [{ kind: "heal" }] } }),
   // A4 r3, the act-three author (2026-12-21, LN703, LN716, LN738): Act 3's Hard rooms are famous SCPs, each with its
   // known trait as its rule: one before the middle (LN729, LN730) and two after it, on day 7 as Acts 1 and 2 have theirs
   // (a plan's two rooms after the middle may share a row), SCP-682 last in the bible's order.
@@ -580,11 +582,6 @@ const act3: Scene[] = [
   // so the plan's Unknown rooms, which stand from row 2, have a room of Act 3 from there (was row 5).
   find("a3-radio", 3, 2, "The Radio Room", host("The gatehouse radio's on, and somebody in the town keeps asking what all the noise is."), host("I've switched the radio off."),
     { optional: { name: "Tell the town it's a storage company having a busy night", pays: [{ kind: "tip" }] } }),
-  find("a3-watchtower", 3, 5, "The Old Watchtower", host("There's an old watchtower by the fence, with its searchlight dark."), host("From up here I can see the whole yard, and everything heading for the gate."),
-    { optional: { name: "Turn the searchlight on", pays: [{ kind: "tip" }] } }),
-  fight("a3-pole", 3, 6, "The Flagpole", host("Something with a hundred arms has come down the flagpole to see who's shouting, and now it's shaking."), host("It's in its cage. It had to let go of the flagpole first, one arm at a time."),
-    { meets: meet(["dread-6", "player"]),
-      lines: [host("Stay there! I've saved you a cell!"), say("dread-6", "I'm going back up when you've gone.")] }),
   elite("a3-mask", 3, 7, "The Mask", host("There's a white mask on the guardroom floor, smiling and crying at once, and the guards keep picking it up."), host("The mask's in a cage, face down. Nobody's picking it up again."),
     { meets: meet(["dread-5", "player"]),
       lines: [host("Put that down. It isn't your face."), say("dread-5", "It could be yours.")] }),

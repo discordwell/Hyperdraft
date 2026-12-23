@@ -294,7 +294,7 @@ describe("the rooms each kind deals in Act 1 (story 7.1)", () => {
   });
 
   // 2026-12-23: every way runs through these two rows, and each was one fight in every run.
-  it.each([1, 2] as const)("stands one of three rooms on the middle row and on the last guard post's of Act %i, each met by about a third of the runs, and none of them anywhere else", (at) => {
+  it.each([1, 2, 3] as const)("stands one of three rooms on the middle row and on the last guard post's of Act %i, each met by about a third of the runs, and none of them anywhere else", (at) => {
     const maps = MAPS.filter(([, , act]) => act === at).map(([, m]) => m);
     const pools = kindPools(game, at, PLAN);
     for (const [row, kind] of [[5, "middle"], [9, "post"]] as const) {

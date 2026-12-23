@@ -124,8 +124,8 @@ export type Piece = {
   readonly then?: readonly { readonly things: NonEmpty<Foe>; readonly via: Way; readonly hitFirst?: 1 }[];
   /** The things that hide in it beside any that hide by their own data (synthesis 10). */
   readonly hides?: readonly Foe[];
-  /** On Hard one more stands at its door from turn one, and comes in on turn two (content/hard.ts). */
-  readonly hardDoor?: true;
+  /** On Hard one more stands at its door from turn one, and comes in on turn two: this one, or whom content/hard.ts says. */
+  readonly hardDoor?: true | Foe;
   /** The room is one hand long, and which of them it is (content/one-hand.ts). */
   readonly oneHand?: OneHandRoom;
   /** The boss's one line as he comes in (2026-12-23, the coordinator: "and only his own"); content/said.ts. */
@@ -148,7 +148,7 @@ const QUEUE: Way = { id: wayId("queue"), at: 0.95 };
 
 /**
  * Act 3's pieces, in the bible's order. 2026-12-22, with a question on every common thing (mechanics/cage/foes): the
- * drains, the gatehouse, the Extra Dog, the middle room and the flagpole have company chosen for what the things ask
+ * drains, the rooms of the middle row and those of the last guard post have company chosen for what the things ask
  * together. A piece's own row is the bible's day less one (`ACT_THREE.caseRows`).
  *
  * LIGHTER, 2026-12-22: what a room costs is to come from its rule and not from its company. On Hard this act's plain
@@ -191,28 +191,24 @@ export const ACT_THREE_PIECES: readonly Piece[] = [
   // 2026-12-22, later: all three hit from turn one, 17 and then 32, and no player had a hand for both and the bars. One more
   // hits each turn now, 6, 17 and 20: on the same boards the room costs 12 health on Hard where it cost 25.
   { key: "a3_storm_drains", scene: "a3-storm-drains", kind: "fight", things: ["storm_arm", "crawler", "storm_arm"], waits: [0, 1, 2], then: [{ things: ["crawler"], via: GRATE }], people: [RUTH_BEHIND] },
-  // One of the last guards and a dog, then one with a net out of the gatehouse door: Office Security, for nobody else in
-  // Act 3 asks anything of a deck that draws or keeps its cards. 2026-12-22 (`LIGHTER`): one guard in front, not two.
-  { key: "a3_gatehouse", scene: "a3-gatehouse", kind: "fight", things: ["gate_guard", "kennel_dog"], then: [{ things: ["security"], via: GATEHOUSE_DOOR }], people: [RUTH_BEHIND] },
   // Hard, the one before the middle room (A4 r3, LN703, LN729, LN730: the bible's row 4, one row before the middle's 5):
   // SCP-079 in the gatehouse cupboard, and the crawlers it let up through every hatch it opened.
   { key: "a3_machine_room", scene: "a3-machine-room", kind: "hard", things: ["scp_079", "crawler", "crawler"], hitFirst: 2, people: [RUTH_BEHIND] },
 
-  // Row 5. The extra dog, after the kennels: one dog sits with it (`LIGHTER`: two before), and no more come, for it gets up
-  // when it is alone.
-  { key: "a3_extra_dog", scene: "a3-extra-dog", kind: "fight", things: ["extra_dog", "kennel_dog"], hardDoor: true, people: [RUTH_BEHIND] },
-  // The Old Watchtower (an Unknown room): the Thing in the Old Wing up its stairs, and a crawler under its door. Only bars
-  // that stood before this turn hold the one, and with more than 1 to spare the other slips out, so turn one asks how tall
-  // a wall to leave standing for tomorrow. 2026-12-22: it was a moth and a walker, 15 in hits on turn one and nothing to
-  // decide. On the same 77 boards of Hard runs with 45 health or more it costs 12 health for 8, and 25 in 100 pay nothing
-  // for 35. With the moth beside the old one it cost 19, and up to 68: both push at a wall that took a day to put up.
-  { key: "a3_watchtower", scene: "a3-watchtower", kind: "odd", things: ["old_wing", "crawler"], waits: [1, 0], people: [RUTH_BEHIND] },
 
-  // Row 6: the middle room, on the road outside the gate: the big one with a moth. 2026-12-22 (`LIGHTER`): no second moth
-  // after them; its rule is met in the first turns.
+  // Row 6, on the road outside the gate: the middle room, one of three a run (2026-12-23): it was First One Out in every run.
+  // From the same starts, on Hard, each costs what that does, within 3 health. What each asks:
+  // First One Out, whom noise can reach: the big one lies across the door, so whatever he aims lands on it, and only what
+  // scares the whole room gets to the rest. A moth is with it. 2026-12-22 (`LIGHTER`): no second moth after them.
   { key: "a3_first_out", scene: "a3-mid", kind: "middle", things: ["runner", "big_moth"], hardDoor: true, people: [RUTH_BEHIND] },
-  // The flagpole: the thing at the top and a moth round the lights. 2026-12-22 (`LIGHTER`): no second moth off the pole.
-  { key: "a3_pole", scene: "a3-pole", kind: "fight", things: ["pole", "big_moth"], people: [RUTH_BEHIND] },
+  // The Flagpole, many small cards and no big one: the thing at the top only comes down so far for each. A moth is round the
+  // lights. 2026-12-22 (`LIGHTER`): no second moth off the pole.
+  { key: "a3_pole", scene: "a3-pole", kind: "middle", things: ["pole", "big_moth"], hitFirst: 1, hardDoor: "crawler", people: [RUTH_BEHIND] },
+  // The Old Watchtower, how tall a wall to leave standing for tomorrow: only bars that stood before this turn hold the Thing
+  // in the Old Wing, up its stairs, and with more than 1 to spare the crawler under its door slips out. 2026-12-22: it was a
+  // moth and a walker, 15 in hits on turn one and nothing to decide. 2026-12-23: the old one rises for two turns before it
+  // strikes, so on Hard its blow is not beside that of the one from the door.
+  { key: "a3_watchtower", scene: "a3-watchtower", kind: "middle", things: ["old_wing", "crawler"], waits: [2, 0], hardDoor: true, people: [RUTH_BEHIND] },
 
   // Row 7. Hard, after the middle (A4 r3, LN703): SCP-035 on the gatehouse desk; its opener puts it on a guard, then on
   // another, and on a third since 2026-12-22, each called in once.
@@ -221,10 +217,17 @@ export const ACT_THREE_PIECES: readonly Piece[] = [
   // Row 8. Hard, the last (A4 r3, LN703: SCP-682 late, never in Act 1): SCP-682 out by the kennels, two crawlers with it.
   { key: "a3_reptile", scene: "a3-reptile", kind: "hard", things: ["scp_682", "crawler", "crawler"], hitFirst: 2, people: [RUTH_BEHIND] },
 
-  // Row 10: the last guard post, the queue at the gate: two at the front, then a crawler. 2026-12-22 (`LIGHTER`): three
-  // things and two waves in place of six and three. The guard wants his bars up first and the walker wants a tall wall of them. With a
-  // storm drain arm beside the crawler, once the guard asked that, it cost 30 health and not 21 (9 to 12 Hard fights).
+  // Row 10, at the gate: the last guard post, one of three a run (2026-12-23): it was the Queue in every run. What each asks:
+  // The Queue, bars first and a tall wall of them: the guard wants his bars up before a scare, and the walker steps over a low
+  // wall. Then a crawler. 2026-12-22 (`LIGHTER`): three things and two waves in place of six and three. With a storm drain
+  // arm beside the crawler, once the guard asked that, it cost 30 health and not 21 (9 to 12 Hard fights).
   { key: "a3_queue", scene: "a3-late", kind: "post", things: ["gate_guard", "fence_walker"], then: [{ things: ["crawler"], via: QUEUE }], people: [RUTH_BEHIND] },
+  // The Gatehouse, bars first and then four cards a turn: one of the last guards and a dog, then one with a net out of the
+  // gatehouse door and one more dog. 2026-12-22 (`LIGHTER`): one guard in front, not two.
+  { key: "a3_gatehouse", scene: "a3-gatehouse", kind: "post", things: ["gate_guard", "kennel_dog"], then: [{ things: ["security", "kennel_dog"], via: GATEHOUSE_DOOR, hitFirst: 1 }], people: [RUTH_BEHIND] },
+  // The Extra Dog, whom to leave loose: it sits while it has company and gets up when it is alone. One dog sits with it
+  // (2026-12-22, `LIGHTER`: two before). It followed the Kennels until 2026-12-23.
+  { key: "a3_extra_dog", scene: "a3-extra-dog", kind: "post", things: ["extra_dog", "kennel_dog"], hardDoor: true, people: [RUTH_BEHIND] },
 
   // Row 12: the front gate. The Doorman alone (LN696); his second form lets the queue through, a guard and a walker of
   // the yard at its end; then the door of SCP-3125's room (`GATE_CHAIN`; mechanics/cage/gate.ts).
@@ -293,7 +296,7 @@ function caseOf(p: Piece): CaseDef {
   const s = sceneOf(p.scene);
   const id = pieceCaseId(p);
   const slot = (k: Foe): EnemySlot => ({ enemy: foeId(k), cast: null, ownStep: null });
-  const waits = (k: Foe, turns: number): Partial<EnemySlot> => (turns === 0 ? {} : k === "old_wing" ? { opensWith: windUpIds(k) } : actThreeOpens(k, turns));
+  const waits = (k: Foe, turns: number): Partial<EnemySlot> => (turns === 0 ? {} : k === "old_wing" ? { opensWith: windUpIds(k, turns === 2) } : actThreeOpens(k, turns));
   const behind = (first: number | undefined, i: number): number => (i >= (first ?? Infinity) ? 1 : 0);
   const opens = (k: Foe, i: number): Partial<EnemySlot> => {
     const turns = p.waits?.[i] ?? behind(p.hitFirst, i);
@@ -375,7 +378,7 @@ const POOL: readonly PieceKind[] = ["fight", "odd", "hard"];
 /** Each pool piece's own row, counted from 0 as the core counts: the bible's day less one. */
 const CASE_ROWS: Readonly<Record<CaseId, number>> = Object.fromEntries(ACT_THREE_PIECES.filter((p) => POOL.includes(p.kind)).map((p) => [pieceCaseId(p), Math.ceil(sceneOf(p.scene).day) - 1]));
 
-/** A follow-up and the case it follows, from the bible's `follows` (the Extra Dog after the Kennels). */
+/** A follow-up and the case it follows, from the bible's `follows`: none in this act since 2026-12-23. */
 const FOLLOWS: Readonly<Record<CaseId, CaseId>> = Object.fromEntries(
   ACT_THREE_PIECES.flatMap((p) => {
     const first = sceneOf(p.scene).follows;

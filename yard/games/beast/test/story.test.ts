@@ -329,13 +329,12 @@ describe("the last boss", () => {
     expect(fight.close?.text).toMatch(/\bcage\b/);
   });
 
-  // As in Act 1's late scene, the keeper reads the boss's page on a scene every run sees, before the fight.
-  it("has its page read by the keeper before the fight, on a scene every run sees", () => {
+  // As in Act 1's late scene, the keeper reads the boss's page on a scene every run sees, before the fight: the last guard
+  // post, whichever of its three rooms stands there.
+  it("has its page read by the keeper before the fight, on a row every run comes through", () => {
     const met = story.scenes.filter((s) => (s.meets ?? []).some((m) => m.person === last.boss && m.by === "keeper"));
-    expect(met).toHaveLength(1);
-    expect(met[0]!.group).toBeUndefined();
-    expect(["late", "office", "midpoint"]).toContain(met[0]!.slot);
-    expect(at(met[0]!)).toBeLessThan(at(fight));
+    expect([...new Set(met.map((s) => `${s.act}/${s.day}/${s.slot}`))]).toEqual([`${lastAct}/10/late`]);
+    expect(everyRun(story, (s) => met.includes(s), (s) => at(s) < at(fight))).toBe(true);
   });
 
   // LN198: "Act 1's villain and outline stay", and Act 2 only leads up to it.
