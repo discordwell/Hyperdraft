@@ -156,6 +156,8 @@ export type FightObs = {
   readonly aimed: readonly number[];
   /** The carriage every foe goes for in place of the one its move names (foe-words/cars.ts `decoyAt`); absent where none is a decoy. */
   readonly decoy?: number;
+  /** The carriage a foe means by "your third carriage", where that is not no. 3: the third loaded one, or the back one of fewer. */
+  readonly third?: number;
   /** What each kind of foe standing has of its own, with this fight's numbers: whoever it calls in comes with the health said here. */
   readonly foes: Readonly<Record<string, FoeData | null>>;
   /** Each foe's move after the one it shows (forecast.ts `movesAfter`), while something lets the player see two; absent otherwise. */

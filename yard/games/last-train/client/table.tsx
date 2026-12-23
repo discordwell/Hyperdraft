@@ -486,14 +486,16 @@ export function enemyPlate(e: EnemyView, v: Presented | null, hidden: boolean, h
 }
 
 /**
- * A foe's plate while a decoy is on the train: every carriage its words name is the decoy, but the one it stands on.
- * Regression (found as the page was joined, 2026-12-22): a foe said "to your back carriage" while the bracket stood on
- * the decoy two carriages ahead, which is the one it hit.
+ * A foe's plate with the carriage it means told by its number, where its words alone would mislead. While a decoy is on the
+ * train, every carriage they name is the decoy, but the one it stands on. Regression (found as the page was joined,
+ * 2026-12-22): a foe said "to your back carriage" while the bracket stood on the decoy two carriages ahead, which is the
+ * one it hit. And the third carriage is the third with a card, whatever its number. Regression (a player's run on Hard,
+ * 2026-12-23): "climbs aboard your third carriage" stood on carriage 6.
  */
-export function onDecoy(p: PlateModel, decoy: number | undefined): PlateModel {
-  if (decoy === undefined || p.tip === undefined) return p;
+export function carsNumbered(p: PlateModel, { decoy, third }: { readonly decoy?: number | undefined; readonly third?: number | undefined }): PlateModel {
+  if ((decoy === undefined && third === undefined) || p.tip === undefined) return p;
   const names = Object.entries(FOE_CAR).flatMap(([car, said]) => (car === "mine" ? [] : [said])).sort((a, b) => b.length - a.length);
-  const said = (t: string): string => names.reduce((x, name) => x.replaceAll(name, `your decoy (no. ${decoy})`), t);
+  const said = (t: string): string => (decoy === undefined ? t.replaceAll(FOE_CAR.third, `${FOE_CAR.third} (no. ${third})`) : names.reduce((x, name) => x.replaceAll(name, `your decoy (no. ${decoy})`), t));
   return { ...p, tip: said(p.tip), intent: p.intent === null ? null : { ...p.intent, chips: p.intent.chips.map((c) => ({ ...c, tip: said(c.tip) })) } };
 }
 

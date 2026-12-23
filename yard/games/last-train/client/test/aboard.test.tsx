@@ -2,7 +2,7 @@
 // gone from it the moment a fight began, and a card with his bill of sale on it was played, laid and lost like any other.
 
 import { describe, expect, it } from "vitest";
-import type { GameState } from "../../../../packages/core/src/index.ts";
+import type { EnemyView, GameState } from "../../../../packages/core/src/index.ts";
 import { Store } from "../../../../packages/shell/src/app/store.ts";
 import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixture/replayer.ts";
 import { game } from "../../content/index.ts";
@@ -15,7 +15,7 @@ import client from "../index.tsx";
 import { sceneOf } from "../scene.tsx";
 import type { Model, Shape } from "../shape.tsx";
 import { FIG } from "../shape.tsx";
-import { enemyPlate, onDecoy } from "../table.tsx";
+import { carsNumbered, enemyPlate } from "../table.tsx";
 import { redraw, tagsWith } from "./page-at.tsx";
 
 const SIZES = [["desk", { w: 1728, h: 934 }], ["phone", { w: 844, h: 390 }]] as const;
@@ -78,12 +78,30 @@ describe("the train as it fights", () => {
       }, game);
       const { screen, ...o } = client.engine.observe({ inner, seam: [] }).inner;
       if (screen.view !== "encounter") throw new Error(`no fight: ${o.run.day}`);
-      const { decoy } = client.engine.observe({ inner, seam: [] }).fight!;
-      return screen.enemies.map((e) => onDecoy(enemyPlate(e, null, false), decoy)).flatMap((p) => [p.tip, ...p.intent!.chips.map((c) => c.tip)]).join(" ");
+      const fight = client.engine.observe({ inner, seam: [] }).fight!;
+      return screen.enemies.map((e) => carsNumbered(enemyPlate(e, null, false), fight)).flatMap((p) => [p.tip, ...p.intent!.chips.map((c) => c.tip)]).join(" ");
     };
     expect(said("cowlossus")).toContain("your decoy (no. 1)");
     expect(said("cowlossus")).not.toContain("the carriage you coupled last");
     expect(said("buckshot")).toContain("the carriage you coupled last");
+  });
+
+  it("numbers the third carriage where the third with a card isn't carriage 3", () => {
+    const cards = ["buckshot", "steam_hammer", "brace"];
+    const said = (...places: number[]): string => {
+      const s = between({ cards });
+      const uids = cards.map((key) => Number(Object.entries(s.run.deck).find(([, c]) => String(c!.card) === key)![0]));
+      const inner = edit(inFight(s, "a1_rustlers"), (es, t) => {
+        es.enc.piles.exhausted = uids as never;
+        t.flatcars = 6;
+        t.cars = Object.fromEntries(places.map((f, i) => [at(f), uids[i]!]));
+        t.order = uids.slice(0, places.length);
+      }, game);
+      const papers = { uid: 1, enemy: "repo_man", name: "Repossessor", hp: 40, maxHp: 40, block: 0, statuses: {}, intent: { name: "Serve Papers", text: "Serve Papers: climbs aboard your third carriage", parts: [] } } as unknown as EnemyView;
+      return /Next: (.*?)\. (?:Its|It )/.exec(carsNumbered(enemyPlate(papers, null, false), client.engine.observe({ inner, seam: [] }).fight!).tip!)![1]!;
+    };
+    const words = "Serve Papers: climbs aboard your third carriage";
+    expect([said(1, 2, 3), said(1, 4, 6), said(2)]).toEqual([words, `${words} (no. 6)`, `${words} (no. 2)`]);
   });
 
   it("wears the Devil's bill on the carriage of each card it is on, and on the card in the hand, and none where he has none", () => {

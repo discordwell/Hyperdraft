@@ -516,11 +516,11 @@ export const terms: GameTerms = {
       name: "Block",
       kind: "keyword",
       forms: ["Block"],
-      short: "Stops damage, 1 for 1, from hits on you and on your carriages. Health you lose to a card or a Cinder goes past it. What is left is gone when your next turn starts.",
+      short: "Stops damage, 1 for 1, from hits on you and on your carriages. Health you lose to a card or a Cinder goes past it. What is left is gone when your next turn starts, unless something keeps it.",
       page: [
         "A hit takes your Block first. Only what gets past it hurts.",
         "It guards your carriages too. If your Block stops all of a hit on a carriage, the carriage stays on the train.",
-        "It is gone when your next turn starts, just before your carriages make more in the pass.",
+        `It is gone when your next turn starts, just before your carriages make more in the pass. ${card("iron_hide")} keeps it, and so does ${fit("shock_absorber")}, up to what it says.`,
       ],
       rules: ["train.car-hit"],
     }),
