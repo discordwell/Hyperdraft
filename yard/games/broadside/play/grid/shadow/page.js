@@ -323,9 +323,9 @@ function stopping(t) {
 }
 /** Where the two hulls meet this turn: what comes of it stands there before End turn, and at her bow that a swing does not happen. (The phone player, 2026-12-23: he lay right before her bow, "costs nothing" stood there, and he lost 1 and not 7.) */
 function meets(t, now, turn) {
-  const { flat, UP } = t.scene, e = turn.events.find((q) => q.t === 'ram'), swing = now.me.orders.some((o) => o.in === 1 && o.by === 0 && /swing$/.test(o.text)) && t.state.helm?.by
+  const { flat, UP } = t.scene, rams = turn.events.filter((q) => q.t === 'ram'), [e] = rams, dmg = rams.reduce((n, q) => n + q.dmg, 0) /* every space he is pushed on under Full Burn has its own */, swing = now.me.orders.some((o) => o.in === 1 && o.by === 0 && /swing$/.test(o.text)) && t.state.helm?.by
   if (e) {
-    const who = e.by === 'him' ? turn.after.him : turn.after.me, says = e.by !== 'both' ? `ram ${e.dmg}${e.cost ? `<small>${e.by === 'him' ? 'costs him' : 'costs'} ${e.cost}</small>` : ''}` : e.dmg === e.cost ? `they touch: ${e.dmg} each` : `they touch: −${e.dmg}, him −${e.cost}` // the lead's words, 2026-12-23
+    const who = e.by === 'him' ? turn.after.him : turn.after.me, says = e.by !== 'both' ? `ram ${dmg}${e.cost ? `<small>${e.by === 'him' ? 'costs him' : 'costs'} ${e.cost}</small>` : ''}` : e.dmg === e.cost ? `they touch: ${e.dmg} each` : `they touch: −${e.dmg}, him −${e.cost}` // the lead's words, 2026-12-23
     t.tag(flat(from(who, 3.8, 0)), UP, says, `ram ${e.by === 'me' ? 'hers' : e.by === 'him' ? 'his' : 'both'}`)
   }
   if (swing) t.tag(flat(from(now.me, 2.2, swing * 2.6)), UP, 'no swing', 'ram both')
