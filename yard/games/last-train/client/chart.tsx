@@ -24,6 +24,7 @@ import type { MapFacts } from "../../../packages/shell/src/page.ts";
 import { saysAttrs } from "../../../packages/shell/src/page.ts";
 import { Art } from "../../../packages/shell/src/ui/Art.tsx";
 import { ActionButton } from "../../../packages/shell/src/ui/Button.tsx";
+import { useOpenedByPress } from "../../../packages/shell/src/ui/click.ts";
 import { Card } from "../../../packages/shell/src/ui/card/Card.tsx";
 import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
 import type { Thing } from "../../../packages/shell/src/ui/Offer.tsx";
@@ -824,6 +825,8 @@ export function stripOf(m: Model, box: DesignBox): number {
 export function RunBody(props: { readonly model: Model; readonly box: DesignBox; readonly drink?: number }) {
   const m = props.model;
   const chart = useRef<HTMLDivElement>(null);
+  // The second of two quick taps on what was taken before it marks no way on it. Regression (by finger, 2026-12-23).
+  useOpenedByPress();
   useOpens(chart, m, "strip");
   const o = pageObs(m)?.inner;
   if (o === undefined) return null;
