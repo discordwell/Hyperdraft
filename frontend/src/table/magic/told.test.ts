@@ -3,6 +3,7 @@ import { insideOf } from '../Log';
 import type { GameModule } from '../module';
 import type { Page, Step } from '../types';
 import { magic } from './rules';
+import type { MagicBoard } from './shape';
 
 const side = (creatures: string[], more = {}) => ({ creatures, others: [], hand: [], lands: [], graveyard: [], exile: [], life: 20, ...more });
 const board = (creatures: string[], more = {}) => ({ turn: 7, active: 'foe', combat: null, stack: [], cards: { cub: { name: 'Badgermole Cub' }, elf: { name: 'Llanowar Elves' } }, you: side([]), foe: side(creatures, more) });
@@ -13,4 +14,13 @@ it('the record says once who is gone: under the line only whom the line has not 
   expect(under("Aang's Iceberg's ability: their Badgermole Cub exiled", board(['elf'], { exile: ['cub'] }))).toEqual([]);
   expect(under("Aang's Iceberg's ability: their Badgermole Cub exiled", board([], { exile: ['cub'], graveyard: ['elf'] }))).toEqual(['Gone: Llanowar Elves']);
   expect(under('Day of Judgment', board([], { graveyard: ['cub', 'elf'] }))).toEqual(['Gone: Badgermole Cub, Llanowar Elves']);
+});
+
+it('nobody has a turn yet while the hands are drawn and paid for: the strip asks for the card that goes to the bottom, and no turn is called', () => {
+  const at = (turn: number, step: string, kind: string) => ({ ...board([]), turn, step, active: 'you', ask: { kind } }) as unknown as MagicBoard;
+  const said = (b: MagicBoard) => [magic.turnName!(b), magic.yourMove!(b), magic.banner!(b)];
+  expect(said(at(0, 'mulligan', 'mulligan'))).toEqual(['The first hand', 'Keep this hand?', null]);
+  expect(said(at(0, 'mulligan', 'choose'))).toEqual(['The first hand', 'What goes to the bottom?', null]);
+  expect(said(at(1, 'mulligan', 'choose'))).toEqual(['The first hand', 'What goes to the bottom?', null]); // the drafted game counts from one
+  expect(said(at(1, 'main1', 'main'))).toEqual(['Turn 1', 'Your turn', 'Your turn']);
 });
