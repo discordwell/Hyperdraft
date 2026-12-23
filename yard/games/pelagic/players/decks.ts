@@ -49,6 +49,15 @@ const DRAFTED = {
     cards: "sea-cucumber+ sea-cucumber grenadier splitting-star squat-lobster+ sea-spider sea-spider settle settle+ humboldt-squid wreckfish sea-pigs handsaw-fish",
     keepsakes: "jawbone gizzard_stone lunch_tin", late: "immortal-jelly squat-lobster humboldt-squid", more: "sunken_log bill_chip",
   },
+  // Scratch, for the second boss of Act 1: the two builds that no list here plays.
+  ink: {
+    cards: "change-colour jet jet+ light-up hatchetfish hatchetfish+ flashlight-fish snapping-shrimp black-water same-again little-fry+ comb-jelly turncoat-octopus",
+    keepsakes: "music_box squid_pen message_in_a_bottle", late: "nautilus vampire-squid numb", more: "inkwell bill_chip",
+  },
+  sting: {
+    cards: "trailing-threads+ mauve-stinger mauve-stinger+ numb scald-them sea-nettle boxer-crab jelly-bloom hoff-crab alarm-jelly rockfish+ rockfish octopus-squid",
+    keepsakes: "spiny_shell loose_spine iron_filings", late: "blanket-octopus viperfish mirrorbelly", more: "jar_of_stings bill_chip",
+  },
 } as const;
 
 /** Who comes to the whale with most runs: the piece each has, and those of two fights of Act 3. */
