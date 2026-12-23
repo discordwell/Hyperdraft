@@ -1,5 +1,5 @@
 // What four of the King's court ask, each on the turn a strong hand would win: the Gentlemen of the Seam take of a moult's Might, the
-// Doorhead shuts when it is hit, the Tongue's guards come at once, and the Dowager eats what is left of the shell it climbed out of.
+// Doorhead shuts at one hard hit, the Tongue's guards come at once, and the Dowager eats what is left of the shell it climbed out of.
 
 import { describe, expect, it } from "vitest";
 import type { GameState } from "../../../packages/core/src/index.ts";
@@ -62,11 +62,19 @@ describe("Gentlemen of the Seam", () => {
 });
 
 describe("Doorhead", () => {
-  const start = () => facing("a3_embrasure", ["cut", "swing", "topple", "cut", "cut"], 60);
+  /** It is about to butt, and so much Might is on her: a Cut is 6 and it, a Swing 5 and it. */
+  const start = (might: number) => {
+    const state = facing("a3_embrasure", ["cut", "swing", "four", "cut", "cut"], 60), door = foes(state, "doorhead")[0]!;
+    door.cursor.taken += 1;
+    door.block = 0;
+    door.intent = { ...door.intent!, action: "butts" as never };
+    enc(state).player.statuses.grit = might;
+    return state;
+  };
   const shows = (state: GameState) => foes(state, "doorhead")[0]!.intent!.action;
 
-  it("shuts at the first hit: 25 Shell, no blow, and nobody behind it can be hit until its next move", () => {
-    const state = start(), [door] = foes(state, "doorhead"), [gunner] = foes(state, "master_gunner");
+  it("shuts at one hit of 20: 25 Shell, no blow, and nobody behind it can be hit until its next move", () => {
+    const state = start(14), [door] = foes(state, "doorhead"), [gunner] = foes(state, "master_gunner");
     expect([shows(state), canHit(state, gunner!.uid)]).toEqual(["butts", true]);
     const shut = play(state, "cut", door!.uid);
     expect([shows(shut), canHit(shut, gunner!.uid), foes(shut, "doorhead")[0]!.block]).toEqual(["shut", false, 25]);
@@ -78,14 +86,28 @@ describe("Doorhead", () => {
     expect([shows(after), canHit(after, gunner!.uid)]).toEqual(["butts", true]);
   });
 
+  it("once shut holds until its next move, whatever she deals: a quarter is left, the sign says how much, and its blow comes", () => {
+    const state = start(74), uid = foes(state, "doorhead")[0]!.uid, shut = play(play(state, "cut", uid), "cut", uid), [door] = foes(shut, "doorhead"), quarter = Math.ceil(door!.maxHp / 4);
+    expect([shows(shut), door!.hp]).toEqual(["shut", quarter]);
+    expect(seen(shut).enemies.find((e) => e.uid === door!.uid)!.traits!.find((t) => (t.id as string) === "shutDoor")).toMatchObject({ n: quarter });
+    const after = ended(play(shut, "cut", uid));
+    expect([shows(after), foes(after, "doorhead")[0]!.hp]).toEqual(["butts", quarter]);
+  });
+
+  it("takes a smaller hit and stays open, however many there are", () => {
+    const state = start(13), [door] = foes(state, "doorhead"), one = play(state, "cut", door!.uid), more = play(one, "four", door!.uid);
+    expect([shows(one), door!.hp - foes(one, "doorhead")[0]!.hp]).toEqual(["butts", 19]);
+    expect([shows(more), foes(one, "doorhead")[0]!.hp - foes(more, "doorhead")[0]!.hp > 20]).toEqual(["butts", true]);
+  });
+
   it("stays open for her who hits only what is behind it", () => {
-    const state = start(), [gunner] = foes(state, "master_gunner");
+    const state = start(14), [gunner] = foes(state, "master_gunner");
     expect(shows(play(state, "cut", gunner!.uid))).toBe("butts");
   });
 
-  it("is shut by a blow at everybody before that reaches the Gunner", () => {
-    const state = start(), hp = foes(state, "master_gunner")[0]!.hp;
-    expect(foes(play(state, "swing"), "master_gunner")[0]!.hp).toBe(hp);
+  it("is shut by a hard blow at everybody before that reaches the Gunner, and not by a small one", () => {
+    const left = (might: number) => { const state = start(might); return foes(state, "master_gunner")[0]!.hp - foes(play(state, "swing"), "master_gunner")[0]!.hp; };
+    expect([left(14), left(15)]).toEqual([19, 0]);
   });
 });
 
@@ -140,5 +162,21 @@ describe("The Dowager", () => {
     expect(says(state)).toContain("does nothing");
     expect(now!.block).toBe(0);
     expect(now!.statuses.exposed).toBeGreaterThan(0);
+  });
+
+  it("strikes once from each size it climbs into: until then a quarter is left, whatever she deals, and the sign says how much", () => {
+    const beats = (state: GameState): GameState => { Object.assign(enc(state).player, { energy: 9, block: 900 }); enc(state).player.statuses.grit = 900; for (const e of foes(state, "dowager_")) e.block = 0; const [it] = foes(state, "dowager_2"); return play(state, "cut", it!.uid); };
+    const signOf = (state: GameState) => seen(state).enemies.find((e) => (e.enemy as string) === "dowager_2")?.traits?.find((t) => (t.id as string) === "keeps")?.n;
+    let state = broken(1);
+    state = play(state, "cut", foes(state, "dowager_empty")[0]!.uid);
+    const quarter = Math.ceil(foes(state, "dowager_2")[0]!.maxHp / 4);
+    // On the turn it steps out, and on the one before its stick comes down.
+    for (const move of ["steps_out", "stick"]) {
+      state = beats(state);
+      expect([foes(state, "dowager_2")[0]!.hp, foes(state, "dowager_2")[0]!.intent!.action, signOf(state)]).toEqual([quarter, move, quarter]);
+      state = ended(state);
+    }
+    expect(signOf(state)).toBeUndefined();
+    expect(foes(beats(state), "dowager_3")).toHaveLength(1);
   });
 });
