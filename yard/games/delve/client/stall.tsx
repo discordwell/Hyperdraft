@@ -252,7 +252,7 @@ export const WHY = {
   noWare: (rarity: string) => `There is no ${rarity} card here to trade it for.`,
   takes: (gold: number, have: number) => `It takes ${gold} gold with it, and you have ${have}.`,
   noCard: (rarity: string) => `You have no ${rarity} card to give for it.`,
-  starting: (gold: number, have: number) => `A starting card takes ${gold} gold too, and you have ${have}.`,
+  starting: (gold: number, have: number) => `A starting card takes ${gold} gold too. You have ${have}.`,
 } as const;
 
 /** Why a card of the pack pays for no ware. */
