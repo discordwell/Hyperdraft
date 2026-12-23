@@ -42,6 +42,16 @@ export const HOURS: Readonly<Record<string, Hour>> = {
   'embers': { sky: [.86, .42, .3], far: .5, rim: [1, .4, .1], haze: { her: [.26, .24, .34], them: [.22, .14, .14] }, falls: 'embers', flares: false },
   // Nothing alight for miles but what is under the pot.
   'firelight': { sky: [.62, .4, .3], far: .42, rim: [1, .5, .16], haze: { her: [.2, .26, .36], them: [.24, .15, .11] }, falls: 'embers', flares: false },
+  // Always the same hour in there.
+  'cold-store': { sky: [.3, .4, .6], far: 0, rim: [.5, .8, 1], haze: { her: [.22, .34, .5], them: [.16, .25, .38] }, falls: 'nothing', flares: false },
+  // Four in the morning, breakfast.
+  'steam-lamps': { sky: [.7, .74, .66], far: .55, rim: [1, .7, .34], haze: { her: [.26, .32, .36], them: [.25, .26, .24] }, falls: 'ash', flares: false },
+  // As black as it gets, and what is awake in it.
+  'black-eyes': { sky: [.2, .22, .3], far: .14, rim: [.9, 1, .4], haze: { her: [.18, .26, .34], them: [.13, .17, .16] }, falls: 'nothing', flares: false },
+  // It came down all night and it is not snow.
+  'ash-snow': { sky: [1.9, 1.86, 1.84], far: .5, rim: [1, .72, .42], haze: { her: [.42, .46, .5], them: [.4, .42, .44] }, falls: 'ash', flares: false },
+  // Forty fires, and one of them is his.
+  'cook-fires': { sky: [.96, .4, .3], far: .6, rim: [1, .42, .14], haze: { her: [.26, .28, .4], them: [.26, .14, .1] }, falls: 'embers', flares: false },
 
   // ---- Holy Ground.
   // High over the smoke, the last red going out of the sky and the wind getting up.

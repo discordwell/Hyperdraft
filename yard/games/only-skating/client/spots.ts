@@ -122,17 +122,17 @@ export const SPOTS = {
   // A pot on a fire, and a ladle in it as big as a rowing boat.
   spit: { in: "no-mans-land", fights: ["a2-gravy"], rides: "the roasting spit", hour: "firelight", hero: { x: 0.165, y: 0.6 }, floor: 0.736, perches: [{ x: 0.85, y: 0.66 }], sign: { x: 0.398, y: 0.5 }, moves: ["lid"] },
   // Four shelves up into the dark, tinned men's boots on every one.
-  larder: { in: "no-mans-land", fights: ["a2-larder"], rides: "the second shelf", hour: "cold-store", ...LEVELS["no-mans-land"], sign: SIGN, moves: ["shelves"] },
+  larder: { in: "no-mans-land", fights: ["a2-larder"], rides: "the second shelf", hour: "cold-store", hero: { x: 0.165, y: 0.6 }, floor: 0.736, perches: [{ x: 0.85, y: 0.66 }], sign: { x: 0.35, y: 0.4 }, moves: ["shelves"] },
   // Three pots as big as houses.
-  pots: { in: "no-mans-land", fights: ["a2-pots"], rides: "the lid of the nearest", hour: "steam-lamps", ...LEVELS["no-mans-land"], sign: SIGN, moves: ["pots"] },
+  pots: { in: "no-mans-land", fights: ["a2-pots"], rides: "the lid of the nearest", hour: "steam-lamps", hero: { x: 0.165, y: 0.6 }, floor: 0.736, perches: [{ x: 0.85, y: 0.66 }], sign: { x: 0.415, y: 0.42 }, moves: ["pots"] },
   // The road ending in the air, a lorry hanging off it.
   flyover: { in: "no-mans-land", fights: ["a2-gap"], rides: "the crash barrier to the broken end", hour: "high-wind", hero: { x: 0.165, y: 0.6 }, floor: 0.736, perches: [{ x: 0.85, y: 0.704 }], sign: { x: 0.365, y: 0.66 }, moves: ["gap", "lorry"] },
   // One girder across a pit, and the pit looks back.
-  girder: { in: "no-mans-land", fights: ["a2-road"], rides: "the girder", hour: "black-eyes", ...LEVELS["no-mans-land"], sign: SIGN, moves: [] },
+  girder: { in: "no-mans-land", fights: ["a2-road"], rides: "the girder", hour: "black-eyes", hero: { x: 0.165, y: 0.6 }, floor: 0.736, perches: [{ x: 0.85, y: 0.66 }], sign: { x: 0.4, y: 0.5 }, moves: [] },
   // A dead tree hung with skateboards, all with teeth marks.
-  wood: { in: "no-mans-land", fights: ["a2-hunt"], rides: "the trunk felled next to it", hour: "ash-snow", ...LEVELS["no-mans-land"], sign: SIGN, moves: [] },
+  wood: { in: "no-mans-land", fights: ["a2-hunt"], rides: "the trunk felled next to it", hour: "ash-snow", hero: { x: 0.165, y: 0.6 }, floor: 0.736, perches: [{ x: 0.85, y: 0.66 }], sign: { x: 0.4, y: 0.5 }, moves: [] },
   // The pot that covers four lanes.
-  camp: { in: "no-mans-land", fights: ["a2-boss"], rides: "the old highway's middle rail", hour: "cook-fires", ...LEVELS["no-mans-land"], sign: SIGN, moves: [] },
+  camp: { in: "no-mans-land", fights: ["a2-boss"], rides: "the old highway's middle rail", hour: "cook-fires", hero: { x: 0.165, y: 0.6 }, floor: 0.736, perches: [{ x: 0.85, y: 0.66 }], sign: { x: 0.4, y: 0.5 }, moves: [] },
 
   // ---- Act 3, the Deep End.
 

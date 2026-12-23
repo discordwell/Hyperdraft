@@ -50,7 +50,7 @@ const set: SpotSet = {
     for (let i = 0; i<14; i++) egg(hearth, r()<.5 ? COAL : P.wick, -190+i*29, 4+r()*18, 80+r()*30, 20+r()*12, 13, 14);
     const under = flames(k.pin(.398, .655, 1.75), 470, 250, [0, 0, 0], clock, 2.6, 3); halo(k.pin(.398, .63, 1.9), 520, [0, 0, 0], '1.,.4,.1', clock, .6);
     const pot = k.pin(.398, .455, 1.3) as Group, W = 206;
-    loft(pot, P.tomb, [[-196, 70, 70], [-180, 126, 126], [-130, 184, 184], [-60, W, W], [10, W*.98, W*.98], [80, W*.86, W*.86], [120, W*.78, W*.78]], 1, 0, 0, 10);
+    loft(pot, P.tomb, [[-196, 70, 70], [-180, 126, 126], [-130, 184, 184], [-60, W, W], [10, W*.98, W*.98], [80, W*.86, W*.86], [120, W*.78, W*.78]], 1, 0, 0, 26);
     loft(pot, P.shadow, [[112, W*.79, W*.79], [122, W*.92, W*.92], [140, W*.92, W*.92], [146, W*.8, W*.8]], 1, 0, 0, 10); ring(pot, P.rubbed, 0, -58, 0, W+3, 6, true); ring(pot, P.rubbed, 0, 72, 0, W*.88, 5, true);
     for (const s of [-1, 1]) { cord(pot, P.iron, [[s*W*.86, 96, 40], [s*(W+34), 84, 40], [s*(W+38), 20, 40], [s*W*.99, 6, 40]], 12); }
     // Dribbles that have burnt on, and patches where it has been mended with road signs.

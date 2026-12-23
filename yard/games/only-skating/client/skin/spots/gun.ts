@@ -48,8 +48,8 @@ const set: SpotSet = {
     // Sleepers under it, crossed and spiked.
     for (const u of [.03, .2, .335]) for (const s of [-1, 1]) box(deck, burnt ? P.tomb : P.bark, x(u)+s*8, (mid+walk)/2-46, -26, 26, mid-walk+92, 22, 0, s*.34);
     // Down off it: sandbags, and a hatch cover laid on them.
-    const pile = k.pin(.42, floor, 2.96) as Group; bags(pile, -110, 60, -42, 0, 3, r, 70);
-    box(deck, steel, x(.424), (mid+walk)/2-12, -14, 116, 11, 40, 0, -.62); box(deck, worn, x(.424), (mid+walk)/2-6, 0, 112, 3, 12, 0, -.62);
+    const pile = k.pin(.409, floor, 2.96) as Group; bags(pile, -100, 44, -42, 0, 3, r, 70);
+    box(deck, steel, x(.418), (mid+walk)/2-12, -14, 92, 11, 40, 0, -.62); box(deck, worn, x(.418), (mid+walk)/2-6, 0, 88, 3, 12, 0, -.62);
     k.ground(-.06, .43, floor+.068, P.shadow, P.scrap, 60);
 
     // ---- the ground they stand on: a track shed off the tank, its links flat in the mud ----
@@ -71,7 +71,7 @@ const set: SpotSet = {
     words(tank, burnt ? P.scrap : P.linen, '9', 4, 184, 107, 58, r, .16);
     rod(tank, iron, [-78, 238, 26], [-78, 252, 26], 36); if (burnt) { box(tank, iron, -110, 290, 20, 10, 74, 66, 0, .4); }
     // The gun: sleeve, barrel, and the brake at the top of it.
-    const gun = k.part(tank, 14, 236, 20) as Group, B = burnt ? 46 : 34, tall = burnt ? 398 : 372;
+    const gun = k.part(tank, 14, 236, 20) as Group, B = burnt ? 46 : 34, tall = burnt ? 420 : 372;
     loft(gun, P.shadow, [[-14, 76, 70], [18, 72, 66], [44, 56, 54]], .8, 0, 0, 10);
     rod(gun, burnt ? P.shadow : steel, [0, 20, 0], [0, tall, 0], B, B*.86, 12); rod(gun, iron, [0, 40, 0], [0, 128, 0], B+10, B+9); for (const a of [44, 122, tall*.62]) rod(gun, P.rubbed, [0, a, 0], [0, a+7, 0], B+13-(a>200 ? 9 : 0));
     if (!burnt) { rod(gun, iron, [0, tall-54, 0], [0, tall, 0], 45); for (const a of [-42, -26]) box(gun, P.deep, 0, tall+a, 40, 54, 8, 12); rod(gun, P.rubbed, [0, tall-2, 0], [0, tall+3, 0], 46); }
@@ -81,8 +81,8 @@ const set: SpotSet = {
     }
     // The letters. Each takes its turn to burn.
     const letters = burnt ? [...'OWE'].map((letter, i) => {
-      const at = 330-i*88, cold = k.part(gun, 0, at, 46), hot = k.part(gun, 0, at, 49) as Group; words(cold, 0x0c0a0b, letter, 0, 0, 0, 72, () => .5, .2); words(hot, P.wick, letter, 0, 0, 0, 72, () => .5, .17);
-      const glow = halo(hot, 104, [0, 0, 16], '1.,.42,.1', clock, .8), lick = flames(hot, 96, 118, [0, 44, 12], clock, .5, i); hot.visible = false;
+      const at = 352-i*96, cold = k.part(gun, 0, at, 46), hot = k.part(gun, 0, at, 49) as Group; words(cold, P.rubbed, letter, 0, 0, 0, 70, () => .5, .19); words(hot, 0xffd98a, letter, 0, 0, 0, 70, () => .5, .19);
+      const glow = halo(hot, 96, [0, 0, -30], '.9,.3,.06', clock, .7), lick = flames(hot, 92, 60, [0, 56, 8], clock, .8, i); hot.visible = false;
       return { hot, glow, lick, at };
     }) : [];
 
