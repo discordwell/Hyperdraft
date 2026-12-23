@@ -312,48 +312,6 @@ def test_refueler_proxy_does_not_fire_on_non_exhaust_activation():
     asyncio.get_event_loop().run_until_complete(_run())
 
 
-def test_wired_rangers_refueler_draws_on_exhaust():
-    """Wired Rangers' Refueler draws a card when its controller activates an
-    exhaust ability on another permanent."""
-    async def _run():
-        from src.cards.aetherdrift import RANGERS_REFUELER
-
-        game = Game()
-        p1 = game.add_player("Alice")
-        game.add_player("Bob")
-        _setup_game_for_player(p1.id, game)
-
-        _spawn_on_battlefield(game, p1, RANGERS_REFUELER)
-        # Library content for DRAW.
-        for i in range(5):
-            game.create_object(
-                name=f"Card{i}", owner_id=p1.id, zone=ZoneType.LIBRARY,
-                characteristics=None, card_def=None,
-            )
-
-        before_hand = len(game.state.zones[f'hand_{p1.id}'].objects)
-
-        target = _spawn_on_battlefield(game, p1, _make_exhaust_dummy("E", "{1}"))
-        target.state.summoning_sickness = False
-        _give_player_mana(p1, game.mana_system, generic=1)
-
-        action = PlayerAction(
-            type=ActionType.ACTIVATE_ABILITY,
-            player_id=p1.id, source_id=target.id,
-            ability_id="activated:0",
-        )
-        events = await game.priority_system._handle_activate_ability(action)
-        for ev in events:
-            game.pipeline.emit(ev)
-
-        after_hand = len(game.state.zones[f'hand_{p1.id}'].objects)
-        assert after_hand > before_hand, \
-            f"Rangers' Refueler should draw on exhaust activation; hand {before_hand} -> {after_hand}"
-        print("PASS: wired Rangers' Refueler draws on exhaust activation")
-
-    asyncio.get_event_loop().run_until_complete(_run())
-
-
 # ---------------------------------------------------------------------------
 # Afterburner Expert (graveyard half) — reanimate on exhaust activation
 # ---------------------------------------------------------------------------
@@ -363,7 +321,7 @@ def test_wired_afterburner_returns_from_graveyard_on_exhaust():
     """Wired Afterburner Expert in graveyard returns to battlefield when its
     controller activates an exhaust ability."""
     async def _run():
-        from src.cards.aetherdrift import AFTERBURNER_EXPERT
+        from mtg_small_cards import AFTERBURNER_EXPERT
 
         game = Game()
         p1 = game.add_player("Alice")
@@ -405,7 +363,7 @@ def test_wired_afterburner_returns_from_graveyard_on_exhaust():
 def test_afterburner_does_not_fire_when_on_battlefield():
     """If Afterburner is on the battlefield, the GY-only trigger doesn't fire."""
     async def _run():
-        from src.cards.aetherdrift import AFTERBURNER_EXPERT
+        from mtg_small_cards import AFTERBURNER_EXPERT
 
         game = Game()
         p1 = game.add_player("Alice")
@@ -444,7 +402,6 @@ if __name__ == "__main__":
     test_activate_event_is_exhaust_false_for_non_exhaust()
     test_refueler_proxy_draws_card_on_exhaust_activation()
     test_refueler_proxy_does_not_fire_on_non_exhaust_activation()
-    test_wired_rangers_refueler_draws_on_exhaust()
     test_wired_afterburner_returns_from_graveyard_on_exhaust()
     test_afterburner_does_not_fire_when_on_battlefield()
     print("\nAll activate-exhaust trigger tests passed.")

@@ -7,8 +7,8 @@ import { ARTIFACTS } from "../content/artifacts.ts";
 import { CARDS } from "../content/cards.ts";
 import { tongue } from "../content/game.ts";
 import { CARD_WORDS, PILE_WORDS } from "../content/words.ts";
-import type { Span } from "../rules/verbs.ts";
-import type { Artifact, Use } from "../rules/types.ts";
+import type { Span } from "../../../packages/run/src/verbs.ts";
+import type { Artifact, Use } from "../../../packages/run/src/types.ts";
 import { useForm } from "../../../packages/shell/src/app/box.ts";
 import { ExplainContext } from "../../../packages/shell/src/ui/explain.ts";
 import { useFontsIn } from "../../../packages/shell/src/ui/fonts.ts";
@@ -156,7 +156,7 @@ const number = (s: string): number => [...s].reduce((h, c) => (Math.imul(h, 31) 
 /** A souvenir: an enamel charm with what it does on it, six-sided when it waits for a moment, in a colour of its own. */
 export function Badge(props: { readonly id: string; readonly size: number; readonly count?: number | undefined }) {
   const a = (ARTIFACTS as Readonly<Record<string, Artifact>>)[props.id];
-  const uses = [...(a?.always ?? []), ...(a?.when ?? []).flatMap((h) => h.does), ...(a?.dock ?? []).flatMap((b) => b.does)];
+  const uses = [...(a?.always ?? []), ...(a?.when ?? []).flatMap((h) => h.does), ...(a?.rest ?? []).flatMap((b) => b.does)];
   const [first = "find", second] = picturesOf(uses);
   const waits = a?.when !== undefined;
   const enamel = `var(--game-enamel-${number(props.id) % ENAMELS})`;

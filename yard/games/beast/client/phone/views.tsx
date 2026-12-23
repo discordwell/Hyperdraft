@@ -35,12 +35,12 @@ import { chapterAct } from "../seam.ts";
 import type { BeastObs, Model, Shape } from "../shape.tsx";
 import { ART, CONTROL, HERO, VALUE, ZONE } from "../shape.tsx";
 import { CHALK, PALETTE } from "../skin.tsx";
-import { cardNumbers, faceOf, forThisFight, pageObs, pileCards, presentedHand } from "../table.tsx";
+import { cardNumbers, faceOf, forThisFight, pageObs, pileCards, presentedHand, raisedNumbers } from "../table.tsx";
 import { valueField } from "../../../../packages/shell/src/ui/plate/PlateParts.tsx";
 import { openWiki } from "../../../../packages/shell/src/wiki/store.ts";
 import type { Offer, Offered, TakeOutState, TrophyOffered } from "../views.tsx";
-import { MapButton, MadeMark, madeTip, useStudyPlaces, bonusTip, NAN_TIP, PILE_EMPTY, ThisFight, deckGroups, NanPicture, AheadItem, OwedItem, aheadNow, PlainButton, Price, Reading, Wall, choiceParts, finishWords, heldTip, leaveTip, nanSays, NanTakeOut, notNow, offerWords, OPEN_TAKE_OUT, owedNow, paidAll, paidLine, paidTitle, rewardHeading, rewardParts, shopParts, studyAll, PAGE_WORK, workOf, studyHeading, studyLeft, studyParts, takeOutOffer, takeOutOfferTip, takenOutWords, paidParts } from "../views.tsx";
-import type { BonusOffered } from "../views.tsx";
+import { MapButton, MadeMark, madeTip, useStudyPlaces, bonusTaken, bonusTip, takenWords, NAN_TIP, PILE_EMPTY, ThisFight, deckGroups, NanPicture, AheadItem, OwedItem, aheadNow, PlainButton, Price, Reading, Wall, choiceParts, finishWords, heldTip, leaveTip, nanSays, NanTakeOut, notNow, offerWords, OPEN_TAKE_OUT, owedNow, paidAll, paidLine, paidTitle, rewardHeading, rewardParts, shopParts, studyAll, PAGE_WORK, workOf, studyHeading, studyLeft, studyParts, takeOutOffer, takeOutOfferTip, takenOutWords, paidParts } from "../views.tsx";
+import type { BonusOffered, BonusTaken } from "../views.tsx";
 import { TO_WIKI, keepWords, thingAttr, trophyPage } from "../wiki.tsx";
 import type { BarNeeds } from "./bar.tsx";
 import { phoneBar } from "./bar.tsx";
@@ -178,16 +178,46 @@ function Ways(props: { readonly l: Laid; readonly legal: readonly Legal<Shape>[]
   );
 }
 
+/** The size of a bonus's name on a phone. */
+export const BONUS_PX = 13;
+/** What of a bonus's plate its words have not: its padding and its edge. */
+export const BONUS_REST = 2 * 8 + 2;
+
+/** A bonus's words on a phone: its name on two lines at most over all the plate's width, and under it its mark and one line. Side by side, the name was cut to three letters, or to none. */
+function PhoneBonusWords(props: { readonly name: string; readonly says: string }) {
+  return (
+    <span className="col" style={{ flex: 1, minWidth: 0, gap: 0, textAlign: "left", fontFamily: "var(--font-body)", letterSpacing: "normal", whiteSpace: "normal" }}>
+      <span style={{ fontSize: BONUS_PX, fontWeight: 600, lineHeight: 1.1, display: "-webkit-box", WebkitBoxOrient: "vertical", WebkitLineClamp: 2, overflow: "hidden" }}>{props.name}</span>
+      <span className="row" style={{ gap: 4, fontSize: 11, lineHeight: 1.15, whiteSpace: "nowrap" }}>
+        <Glyph name="liked" size={12} title="Bonus" />
+        {props.says}
+      </span>
+    </span>
+  );
+}
+
 /** A room's bonus on a phone's reward page: the crowd's thumbs-up, its name and its price, the whole the button that takes it. */
 function PhoneBonus(props: { readonly b: BonusOffered; readonly r: Rect }) {
   const tip = useTip(bonusTip(props.b));
   return (
     <div data-region="bonus" style={{ ...box(props.r), display: "flex" }}>
-      <ActionButton actionKey={props.b.k} tip={tip} attrs={thingAttr("t:bonus")} style={{ flex: 1, display: "flex", alignItems: "center", gap: 6, padding: "0 8px", minHeight: TAP, textTransform: "none", whiteSpace: "nowrap", overflow: "hidden" }}>
-        <Glyph name="liked" size={22} title="Bonus" />
-        <span className="display" style={{ fontSize: 13, overflow: "hidden", textOverflow: "ellipsis" }}>{props.b.name}</span>
-        <span className="small" style={{ fontSize: 11, flex: "none", marginLeft: "auto" }}>{props.b.price}</span>
+      <ActionButton actionKey={props.b.k} tip={tip} attrs={thingAttr("t:bonus")} style={{ flex: 1, minWidth: 0, display: "flex", alignItems: "center", gap: 6, padding: "0 8px", minHeight: TAP, textTransform: "none", overflow: "hidden" }}>
+        {/* "This room's" is left to its tooltip. */}
+        <PhoneBonusWords name={props.b.name} says={`For ${props.b.price.replace("this room's ", "")}`} />
       </ActionButton>
+    </div>
+  );
+}
+
+/** The bonus taken, in the place it was offered (views.tsx `BonusDone`). */
+function PhoneBonusDone(props: { readonly b: BonusTaken; readonly r: Rect }) {
+  const words = takenWords(props.b);
+  const tip = useSaid({ title: words.title, line: words.line });
+  return (
+    <div data-region="bonus" style={{ ...box(props.r), display: "flex" }}>
+      <span {...tip} {...thingAttr("t:bonus")} data-bonus-taken="" role="img" aria-label={`${words.title}. ${words.line}`} style={{ flex: 1, minWidth: 0, display: "flex", alignItems: "center", gap: 6, padding: "0 8px", minHeight: TAP, boxSizing: "border-box", border: "var(--stroke-hair) dashed currentColor", borderRadius: "var(--radius)", overflow: "hidden" }}>
+        <PhoneBonusWords name={props.b.name} says={props.b.healed === null ? "Taken" : `Healed ${props.b.healed}`} />
+      </span>
     </div>
   );
 }
@@ -352,7 +382,8 @@ export function PhoneReward(props: Dressed) {
   const opening = o.screen.view === "reward" && o.screen.opening === true;
   const story = close === null ? null : `${close.by} ${close.text}`;
   const shut = shutInOf(o);
-  const l = phoneRewardLayout(props.box.size, { cell: shut.length > 0, more: o.screen.view === "reward" && o.screen.choice.choice === "card" && (o.screen.choice.picks ?? 1) > 1, bonus: parts.bonus.length, bar: barNeedsOf(o, props.dress?.middle !== undefined), cards: parts.cards.length, trophies: parts.trophies.map((t) => `${t.name} ${t.text}`), paid: o.paid !== undefined, story, opening, ways: parts.plain.length, bag: parts.cards.length > 0 ? bagWords(o, 1, true) : null });
+  const taken = bonusTaken(m);
+  const l = phoneRewardLayout(props.box.size, { cell: shut.length > 0, more: o.screen.view === "reward" && o.screen.choice.choice === "card" && (o.screen.choice.picks ?? 1) > 1, bonus: parts.bonus.length + (taken === null ? 0 : 1), bar: barNeedsOf(o, props.dress?.middle !== undefined), cards: parts.cards.length, trophies: parts.trophies.map((t) => `${t.name} ${t.text}`), paid: o.paid !== undefined, story, opening, ways: parts.plain.length, bag: parts.cards.length > 0 ? bagWords(o, 1, true) : null });
   const shown = parts.cards.find((c) => c.uid === sheet) ?? null;
   return (
     <PhonePage {...props} region="reward">
@@ -384,8 +415,9 @@ export function PhoneReward(props: Dressed) {
           ))}
         </div>
       )}
+      {taken !== null && rectOf(l, "bonus 1") !== null && <PhoneBonusDone b={taken} r={rectOf(l, "bonus 1")!} />}
       {parts.bonus.map((x, i) => {
-        const r = rectOf(l, `bonus ${i + 1}`);
+        const r = rectOf(l, `bonus ${i + (taken === null ? 1 : 2)}`);
         return r === null ? null : <PhoneBonus key={x.k ?? x.name} b={x} r={r} />;
       })}
       <Ways l={l} legal={parts.plain} names={parts.plain.map((_, i) => `way ${i + 1}`)} offered={parts.trophies.length} />
@@ -682,13 +714,14 @@ function TakeOutOpen(props: { readonly r: Rect; readonly n: number; readonly off
 const TAB: CSSProperties = { boxSizing: "border-box", padding: "4px 6px", minHeight: 0, minWidth: 0, display: "flex", flexDirection: "column", justifyContent: "space-between", alignItems: "stretch", textAlign: "left", textTransform: "none", background: "var(--card, var(--paper))", color: "var(--on-card, var(--ink))", borderRadius: 6 };
 
 /** A card's tab inside, `w` px wide with its sides: its name, then its marks. */
-function TabBody(props: { readonly face: ReturnType<typeof faceOf>; readonly card: CardFaceView; readonly o: Observation | null; readonly w: number }) {
+/** `better`: the card is drawn as it would be made better, so its numbers say what is new. */
+function TabBody(props: { readonly face: ReturnType<typeof faceOf>; readonly card: CardFaceView; readonly o: Observation | null; readonly w: number; readonly better?: boolean }) {
   return (
     <>
       <span className="display" style={{ fontSize: 12, lineHeight: `${lineH(12)}px`, display: "-webkit-box", WebkitLineClamp: 2, WebkitBoxOrient: "vertical", overflow: "hidden" }}>
         {props.face.title}
       </span>
-      <TabMarks numbers={cardNumbers(props.o, props.card)} w={props.w - 2 * (6 + 1)} most={3} />
+      <TabMarks numbers={(props.better === true ? raisedNumbers : cardNumbers)(props.o, props.card)} w={props.w - 2 * (6 + 1)} most={3} />
     </>
   );
 }
@@ -815,7 +848,7 @@ function DrawerTab(props: { readonly card: CardFaceView & { readonly uid: number
   const tip = useSaid({ title: face.title, line: `${face.text}${fight === null ? "" : ` ${fight.line}`}${better}` }, { acts: false });
   return (
     <span {...tip} role="img" aria-label={face.title} data-card-uid={props.card.uid} data-copies={props.n} style={{ ...box(props.r), ...TAB, display: "flex" }}>
-      <TabBody face={face} card={props.shown && raised !== null ? { ...props.card, tier: props.card.tier + 1 } : props.card} o={props.o} w={props.r.w - (props.n > 1 ? 18 : 0)} />
+      <TabBody face={face} card={props.shown && raised !== null ? { ...props.card, tier: props.card.tier + 1 } : props.card} o={props.o} w={props.r.w - (props.n > 1 ? 18 : 0)} better={props.shown && raised !== null} />
       {fight !== null && <ThisFight tag={fight.tag} style={{ position: "absolute", right: 3, top: -8 }} />}
       {props.n > 1 && (
         <span className="display" style={{ position: "absolute", right: 6, bottom: 4, fontSize: 12 }}>

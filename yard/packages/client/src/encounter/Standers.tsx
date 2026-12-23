@@ -108,7 +108,10 @@ function nameAt(m: EncounterModel, e: Extra): CSSProperties {
   const others = phone && !aside ? m.extras.filter((x) => x !== e && x.kind === "person") : [];
   const up = others.some((x) => Math.abs(x.feet.x - e.feet.x) < CROWDED) && others.filter((x) => x.feet.x < e.feet.x).length % 2 === 1 ? 20 : 0;
   const line = lineOver(m, aside ? col.x + col.w + 6 + half : e.feet.x, half);
-  const top = Math.min(e.feet.y + 6, line === null ? Infinity : line - size * 1.1 - 2) - up;
+  // Whoever owes you one stands over the shoes of whoever is with you, and the name goes over them.
+  const cards = m.layout.favors.filter((r) => Math.abs(r.x + r.w / 2 - e.feet.x) < r.w / 2 + half);
+  const owed = cards.length === 0 ? null : Math.min(m.layout.favorsHead?.y ?? Infinity, ...cards.map((r) => r.y));
+  const top = Math.min(e.feet.y + 6, ...[line, owed].map((y) => (y === null ? Infinity : y - size * 1.1 - 2))) - up;
   return { position: "absolute", top, zIndex: 1, ...(aside ? { left: col.x + col.w + 6 } : { left: e.feet.x, transform: "translateX(-50%)" }) };
 }
 

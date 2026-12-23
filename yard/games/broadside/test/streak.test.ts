@@ -2,7 +2,7 @@
 
 import { expect, test } from "vitest";
 import { profiles } from "../client/streak.ts";
-import type { Difficulty } from "../rules/types.ts";
+import type { Difficulty } from "../../../packages/run/src/types.ts";
 
 type P = typeof profiles.fresh;
 const run = (p: P, difficulty: Difficulty, result: "won" | "lost" | "left"): P => {

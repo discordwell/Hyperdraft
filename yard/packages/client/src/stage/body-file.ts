@@ -16,9 +16,26 @@ export type Strike = { readonly wound?: Pose; readonly past?: Pose };
  * A blow, a flinch or a fall that has no painting, made of the body he stands in (cast/<id>.json `acts`, by the pose's name):
  * how he is drawn back through the wind-up, how he stands as it lands, and how far past that he comes before he settles.
  * Every turn is from the painting of his rest. The act `move` is what he does on a turn he strikes nobody (a man claps, a
- * woman waves), over and back `beats` times a second between `wound` and `lands` for as long as his turn lasts.
+ * woman waves), over and back `beats` times a second between `wound` and `lands` for as long as his turn lasts. One who
+ * `rocks` when he is hit goes over and back about his feet in one piece, less each time.
  */
-export type Act = { readonly wound?: Pose; readonly lands: Pose; readonly past?: Pose; readonly beats?: number };
+export type Act = { readonly wound?: Pose; readonly lands: Pose; readonly past?: Pose; readonly beats?: number; readonly rocks?: boolean };
+
+/**
+ * What one who is no living man does at rest in place of a man's breath and shifting (cast/<id>.json `rest`): every `every`
+ * seconds, `at` seconds in, he goes over to `to`, stays there a while and goes back, all of it in `takes` seconds.
+ */
+export type Slow = { readonly every: number; readonly at?: number; readonly takes: number; readonly to: Pose };
+
+/** Cloth or hair that drifts where there is no wind (`stirs`): it hangs at `from`, is free at `to`, and goes `sway` pixels to each side in `every` seconds, as far as `wide` from that line. */
+export type Stir = { readonly from: readonly [number, number]; readonly to: readonly [number, number]; readonly wide: number; readonly sway: number; readonly every: number };
+
+/**
+ * Water or wet paint that runs down him (`runs`), in `box` (left, top, right, bottom): the paint there goes down `falls` pixels in
+ * `every` seconds, over and over, and its lower end hangs up to `hangs` pixels lower by turns. With `light` only the paint
+ * brighter than that runs, 0 to 1: the water and not the coat under it.
+ */
+export type Run = { readonly box: readonly [number, number, number, number]; readonly falls: number; readonly every: number; readonly hangs?: number; readonly light?: number };
 
 /** What a body's file says of it, beside its mesh (bodies.py `build`). */
 export type Head = {
@@ -41,6 +58,9 @@ export type Head = {
   readonly strike?: Strike;
   readonly acts?: Readonly<Record<string, Act>>;
   readonly clasp?: boolean;
+  readonly rest?: readonly Slow[];
+  readonly stirs?: readonly Stir[];
+  readonly runs?: readonly Run[];
 };
 
 /** A mesh as bodies.py packs it: corners in the painting's pixels, whose part and which side they are, what hides them, and their joints. */

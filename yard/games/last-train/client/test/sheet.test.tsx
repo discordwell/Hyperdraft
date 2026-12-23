@@ -24,7 +24,7 @@ import client from "../index.tsx";
 import type { LtEvent, LtState, Model, Shape } from "../shape.tsx";
 import { pageObs } from "../shape.tsx";
 import type { Turn } from "../sheet/layout.ts";
-import { RUN, chartKey, keyTo, layOut, onFrom, ownWays, standing } from "../sheet/layout.ts";
+import { RUN, chartKey, keyTo, layOut, onFrom, ownWays, ranMs, standing } from "../sheet/layout.ts";
 import { planned } from "../sheet/Sheet.tsx";
 import { StopPicture } from "../sheet/pictures.tsx";
 import { landInks } from "../sheet/skin.ts";
@@ -347,5 +347,20 @@ describe("her run to a stop", () => {
     expect(store.getSnapshot().model.obs).toBe(there);
     await run(RUN.all / 2 + 200);
     expect(modelOf(store).shown === null || mapOn(modelOf(store)).at === id).toBe(true);
+  });
+
+  // Regression (seen, 2026-12-23): at Fast the page turned with her half way there.
+  it.each(["normal", "fast"] as const)("has her at the stop before its page comes: at %s", async (speed) => {
+    const inner = onChart(5, { act: 1, seed: 14 });
+    const store = storeOn(inner, true);
+    store.setSettings({ speed });
+    expect(store.press(goes(mapOn(modelOf(store)).next![0]!))).toBeNull();
+    let far = 0;
+    for (let t = 0; t < 2 * RUN.all && mapOn(modelOf(store)).at === inner.run.map!.at; t += 20) {
+      far = ranMs(store.replayer.progress());
+      (store.clock as ManualClock).advance(20);
+      await Promise.resolve();
+    }
+    expect(far).toBeGreaterThan(RUN.end);
   });
 });

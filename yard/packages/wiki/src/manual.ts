@@ -18,7 +18,7 @@ import { slugOf } from "./glossary.ts";
 import { hardJunkName, startsWith } from "./hard.ts";
 import { RARITY_ORDER, relicRarity } from "./model.ts";
 import type { OwnPart } from "./own.ts";
-import { placed } from "./own.ts";
+import { heldApart, placed } from "./own.ts";
 import type { Rule } from "./rules.ts";
 
 export type ManualBlock =
@@ -98,10 +98,11 @@ export function cardsSection(model: Model, tail: string, text = true): ManualSec
 /**
  * Every relic by rarity, its opening the count and `tail` (the game's line on where relics come from). One that an answer
  * at the office leaves with you for a case or two (RelicPlace "caller") is told on the screen that gives it, and is left
- * out: the manual is the game up to the end of Act 1, and those callers come later.
+ * out: the manual is the game up to the end of Act 1, and those callers come later. So is one no roll of Act 1 offers
+ * (RelicDef.acts).
  */
 export function relicsSection(model: Model, tail: string): ManualSection {
-  const relics = model.relics.filter((r) => r.def.place?.at !== "caller").sort((a, b) => RARITY_ORDER.indexOf(a.def.rarity) - RARITY_ORDER.indexOf(b.def.rarity) || a.def.name.localeCompare(b.def.name));
+  const relics = model.relics.filter((r) => r.def.place?.at !== "caller" && r.def.acts?.includes(1) !== false).sort((a, b) => RARITY_ORDER.indexOf(a.def.rarity) - RARITY_ORDER.indexOf(b.def.rarity) || a.def.name.localeCompare(b.def.name));
   // The game's word for a relic (W1 r1, looker-screen 9: beast's trophies were "Relics" in the manual).
   const one = relicWord(wordsOf(model.game));
   return {
@@ -181,7 +182,7 @@ export function packManual(model: Model): Manual {
   const words = wordsOf(model.game);
   const hardJunk = hardJunkName(model.game);
   const chapters: ManualSection[] = model.book.sections.map((s) => {
-    const live = rulesInForce(model).filter((r) => s.rules.includes(r.n));
+    const live = rulesTold(model).filter((r) => s.rules.includes(r.n));
     return { id: slugOf(s.title), title: s.title, blocks: [{ kind: "rules", rules: live }] };
   });
   const acting = scenesSection(model, "What each Act 1 Scene does. A Scene not listed does nothing.", cap(words.fight));
@@ -240,6 +241,14 @@ export function rulesInForce(model: Model): Rule[] {
   return model.book.rules.filter((r) => model.noExample.get(r.n)?.kind !== "retired");
 }
 
+/** The rules the manual tells: those in force, without what gives the game's end away (own.ts `WikiOwn.held`). */
+export function rulesTold(model: Model): Rule[] {
+  return rulesInForce(model).flatMap((r) => {
+    const { open } = heldApart(model.own, r);
+    return open === "" ? [] : [open === r.text ? r : { ...r, text: open }];
+  });
+}
+
 /** Rules in force the manual places in no topic section; empty when every one is in the manual. */
 export function rulesLeftOut(manual: Manual, model: Model): number[] {
   const placed = new Set<number>();
@@ -247,7 +256,7 @@ export function rulesLeftOut(manual: Manual, model: Model): number[] {
     if (s.id === "order-of-play") continue;
     for (const b of s.blocks) if (b.kind === "rules") for (const r of b.rules) placed.add(r.n);
   }
-  return rulesInForce(model).map((r) => r.n).filter((n) => !placed.has(n));
+  return rulesTold(model).map((r) => r.n).filter((n) => !placed.has(n));
 }
 
 /**

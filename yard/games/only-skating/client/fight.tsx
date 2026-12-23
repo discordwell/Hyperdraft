@@ -209,6 +209,29 @@ export function costSays(face: Pick<CardFace, "cost">, plays: readonly { readonl
   return { what: "costs", of: VALUE.energy, n: face.cost, on: plays.map((p) => p.key) };
 }
 
+/** A hand card's cost as she plans with it: what is off only the first card of the turn is off none of them till she has one in her hand to play (`held`); `OnceOff` says what it is. */
+export function plannedCost(line: LineView | null, uid: number, held: boolean): number | null {
+  return held ? null : (line?.once.full[String(uid)] ?? null);
+}
+
+/** What is off the first card she plays this turn and off no other, by the wheel it saves on; gone once it is spent. */
+export function OnceOff(props: { readonly line: LineView; readonly phone?: boolean }) {
+  const { first, grind } = props.line.once;
+  const tip = useTip({ title: "Once a turn", line: [first > 0 ? `The first card you play this turn costs ${first} less.` : "", grind ? "The first grind you play this turn costs nothing." : ""].filter((x) => x !== "").join(" ") }, { focusable: false });
+  if (first === 0 && !grind) return null;
+  const phone = props.phone === true;
+  return (
+    <span {...tip} data-once="" className="display" style={{ display: "inline-flex", flexDirection: "column", alignItems: "center", gap: 2, fontSize: phone ? 11 : "var(--fs-sm)", lineHeight: 1.1, whiteSpace: "nowrap", color: "var(--game-spin)" }}>
+      {first > 0 && <span>{phone ? "1st" : "First card"} −{first}</span>}
+      {grind && (
+        <span style={{ display: "inline-flex", alignItems: "center", gap: 3 }}>
+          {phone ? "1st" : "First"} <Glyph name="grind" size={phone ? 11 : 15} /> 0
+        </span>
+      )}
+    </span>
+  );
+}
+
 /** What a hand card says while the engine waits on a choice from the hand: the card picked leaves the hand. */
 export function choiceSays(uid: number, chosen: ActionKey | null): Says | null {
   return chosen === null ? null : { what: "leaves", of: `card:${uid}`, n: null, on: [chosen] };
@@ -642,13 +665,18 @@ export function Fight(props: Props) {
       {trick !== null && <SpotBoard trick={trick} place={enc.case.name} lit={wouldDo(o.turn)} paid={m.paid ?? null} wide={box.size.w} top={BAR_H} />}
       {trick !== null && <SpotMoves trick={trick} turn={enc.turn} paid={m.paid ?? null} l={l} />}
       {trick !== null && trick.state === "open" && <SpotThing line={mech!.line} turn={o.turn} l={l} legal={legal} name={name} hp={m.obs?.run.hp ?? null} ringed={lineHeld} ready={ready} live={m.shell.replayKind !== "other"} />}
-      {mech !== null && dealt && <NextIn next={mech.line.next} hits={mech.line.nextHits} style={{ right: 16, top: BAR_H + 10 }} />}
+      {mech !== null && dealt && <NextIn line={mech.line} style={{ right: 16, top: BAR_H + 10 }} />}
       {mech !== null && <Companion line={mech.line} relics={o.run.relics} pops={m.pops ?? []} hero={l.hero} />}
       {chipper !== null && dealt && <Chipper view={chipper} layout={l} pops={m.pops ?? []} takes={heldUid === null ? null : feedOf(m.legal, heldUid)} picked={dragged === null && aim !== null ? aimName : null} over={over === DROP.chipper} />}
-      {crowd !== null && dealt && <CrowdSign crowd={crowd} style={{ left: l.line.x + l.line.w + 14, top: l.line.y }} />}
-      {mech !== null && dealt && <BoardSign line={mech.line} style={{ left: l.line.x + l.line.w + 14, top: l.line.y + (crowd === null ? 0 : 54) }} />}
+      {/* Side by side in the line's own row: under it lies the last card of a full hand. */}
+      {mech !== null && dealt && (
+        <div style={{ position: "absolute", left: l.line.x + l.line.w + 14, right: 12, top: l.line.y, height: 0, display: "flex", alignItems: "flex-start", gap: 10, pointerEvents: "none" }}>
+          {crowd !== null && <CrowdSign crowd={crowd} style={{ position: "relative", flex: "none", pointerEvents: "auto" }} />}
+          <BoardSign line={mech.line} style={{ position: "relative", flex: "none", pointerEvents: "auto" }} />
+        </div>
+      )}
       <PartPops pops={m.pops ?? []} relics={o.run.relics} at={{ x: Math.max(8, l.hero.feet.x - l.hero.height * 0.42), y: l.hero.feet.y - l.hero.height * 1.02 }} />
-      <LandingCount landed={m.landed ?? null} obs={o} at={{ x: l.hero.feet.x + l.hero.height * 0.46, y: l.hero.feet.y - l.hero.height * 0.72 }} />
+      <LandingCount landed={m.landed ?? null} obs={o} at={{ x: l.hero.feet.x + l.hero.height * 0.46, y: l.hero.feet.y - l.hero.height * 0.72 }} room={box.size.w - l.hero.feet.x - l.hero.height * 0.46 - 24} />
       <PayFlight paid={m.paid ?? null} wide={box.size.w} top={BAR_H} />
       <FallenWords fallen={m.fallen ?? null} at={overFallen(l, m.fallen ?? null, 0.6)} size={34} wide={box.size.w} />
       {held.inPlay.length > 0 && <InPlay faces={held.inPlay} fired={m.fired ?? null} phone={false} zone={ZONE.inPlay} style={at(inPlayRect(l, box))} />}
@@ -675,6 +703,7 @@ export function Fight(props: Props) {
             <Pile glyph="draw" n={held.draw} title="Draw pile" line="Cards still to draw." valueOf={VALUE.draw} zone={ZONE.draw} />
             <Pile glyph="discard" n={held.discard} title="Discard pile" line="Played and spent cards." valueOf={VALUE.discard} zone={ZONE.discard} />
           </span>
+          {mech !== null && dealt && <OnceOff line={mech.line} />}
         </div>
         {/* Its own stacking context: the fan's order and the peek over it stay under the page's panels, drawers and tips. */}
         <div data-zone={ZONE.hand} style={{ position: "absolute", left: l.hand.x, top: l.hand.y - l.bandTop, width: l.hand.w, height: l.hand.h, isolation: "isolate" }}>
@@ -689,10 +718,11 @@ export function Fight(props: Props) {
             const plays = choice === null ? playsOf(m.legal, h.uid) : [];
             const feeds = choice === null && feedOf(m.legal, h.uid) !== null;
             const stamp = stampOf(h, mech, holdsPart(o, "locals_only"));
-            const drawn = faceOf(h, h.uid, herOf(o, mech));
+            const full = plannedCost(mech?.line ?? null, h.uid, heldUid === h.uid);
+            const drawn = faceOf(full === null ? h : { ...h, cost: full }, h.uid, herOf(o, mech));
             const face = (
               <>
-                <HandFace face={drawn} w={r.w} h={r.h} zone={ZONE.hand} playable={choice === null ? h.playable : chosen !== null} kindWord={false} tips selected={aim === h.uid} spine={r.spine} inSight={nameInSight(r, h.name, "desk")} marksIn={r.inSight} says={choice === null ? costSays(drawn, plays) : choiceSays(h.uid, chosen)} onPointerDown={plays.length > 0 || feeds ? drag(h.uid) : undefined} />
+                <HandFace face={drawn} w={r.w} h={r.h} zone={ZONE.hand} playable={choice === null ? h.playable : chosen !== null} kindWord={false} tips selected={aim === h.uid} spine={r.spine} inSight={nameInSight(r, h.name, "desk")} marksIn={r.inSight} says={choice !== null ? choiceSays(h.uid, chosen) : full === null ? costSays(drawn, plays) : null} onPointerDown={plays.length > 0 || feeds ? drag(h.uid) : undefined} />
                 {stamp !== null && <HandStamp stamp={stamp} left={4} top={Math.round(r.h * 0.36)} />}
               </>
             );

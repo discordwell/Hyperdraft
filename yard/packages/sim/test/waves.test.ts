@@ -126,8 +126,10 @@ describe("rule 181: an ordinary case is passed by fighting", () => {
     expect(waysOf(c)).toContain(r.final.run.lastEncounter?.way);
   });
 
+  /** Whether each man down is a knock on the door (Knock Three Times): three of them open it. */
+  const headsKnock = (c: CaseDef): boolean => JSON.stringify(c.mech ?? null).includes('"id":"knocks"');
   // Regression: the simulated players stopped with an error on the first turn after they beat the man on the lid.
-  it.each(Object.values(noir.content.cases).filter((c) => c.shut === true && c.enemies.length > 0).map((c) => [c.name, c.id] as const))("%s: beating everybody closes nothing, and the empty room plays on", (_name, id) => {
+  it.each(Object.values(noir.content.cases).filter((c) => c.shut === true && c.enemies.length > 0 && !headsKnock(c)).map((c) => [c.name, c.id] as const))("%s: beating everybody closes nothing, and the empty room plays on", (_name, id) => {
     const { final, events } = playLogged(encounterState(noir, setup(id, JABS, 70), 1), attackOnly, 60);
     const beaten = events.findIndex((e) => e.e === "defeated");
     expect(beaten).toBeGreaterThan(-1);

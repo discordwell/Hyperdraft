@@ -87,7 +87,7 @@ export const sentence = (s: string): string => (s === "" ? "" : s[0]!.toUpperCas
 export function wordsOf(s: MapStopView, map: MapView, road: RoadView, act: number): { readonly title: string; readonly lines: readonly string[] } {
   const does = game.content.map!.kinds[s.kind]?.does.does;
   const foes = road.foes[s.id];
-  if (s.kind === LAST_STOP) return { title: foes ?? map.kinds[s.kind]!, lines: [act === 3 ? "The last beacon is dark." : "Keeps the beacon dark.", sentence(s.says)] };
+  if (s.kind === LAST_STOP) return { title: foes ?? map.kinds[s.kind]!, lines: [act === 3 ? "The last beacon is dark." : "The beacon is dark.", sentence(s.says)] };
   if (s.kind === UNKNOWN_STOP) return { title: map.kinds[s.kind]!, lines: ["A choice, or an ambush.", "A lit lantern shows which."] };
   if (does === "event") return { title: s.name ?? map.kinds[s.kind]!, lines: s.says.split("\n") };
   if (does === "either") return { title: map.kinds[s.kind]!, lines: [`Rest, or ${upgradeWord(game.content.economy.studyUpgrades)}.`] };
@@ -282,11 +282,11 @@ function Key({ map }: { readonly map: MapView }) {
 }
 
 /** What the lantern does for the way ahead: what it shows of the dark water, and what its own dark costs past Act 1. Nothing where neither is so. */
-export function lightSaid({ lit, act, road: { reach, never }, dark, all }: { readonly lit: number; readonly act: number; readonly road: Pick<RoadView, "reach" | "never">; /** There is dark water ahead. */ readonly dark: boolean; /** The light reaches the beacon. */ readonly all: boolean }): string | null {
+export function lightSaid({ lit, act, road: { reach, never, short }, dark, all }: { readonly lit: number; readonly act: number; readonly road: Pick<RoadView, "reach" | "never" | "short">; /** There is dark water ahead. */ readonly dark: boolean; /** The light reaches the beacon. */ readonly all: boolean }): string | null {
   if (lit > 0) return !dark ? null : all ? "Your lantern shows all the water to the beacon." : `Your lantern shows the next ${reach} rows.`;
   if (never) return null;
   const lights = `Win with 1 energy left and it ${dark ? "shows what waits in the dark water" : "is lit"}.`;
-  return act > 1 ? `Your lantern is out. ${darkShort}. ${lights}` : dark ? `Your lantern is out. ${lights}` : null;
+  return act > 1 ? `Your lantern is out. ${darkShort(short)}. ${lights}` : dark ? `Your lantern is out. ${lights}` : null;
 }
 
 /** What the lantern shows, and what waits in the fights ahead. */

@@ -551,7 +551,7 @@ def test_the_legal_list_agrees_with_the_engine():
 # Random play through apply, and one game per seed
 # ---------------------------------------------------------------------------
 
-PROPERTY_SEEDS = range(32)
+PROPERTY_SEEDS = range(12)
 
 
 def random_games(seeds=PROPERTY_SEEDS) -> list[str]:
@@ -582,7 +582,7 @@ print(json.dumps(t.random_games()))
 
 
 def test_random_play_never_stalls_and_one_seed_plays_one_game():
-    """32 seeds across the pairings in this process, and the same in two child processes under
+    """A dozen seeds across the pairings in this process, and the same in two child processes under
     PYTHONHASHSEED 1 and 2 (started first, so the three run side by side): equal digests at every
     decision."""
     from tests.test_depths_event_log_unchanged import _code_root

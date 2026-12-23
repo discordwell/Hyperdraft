@@ -9,8 +9,6 @@ from typing import Optional
 
 from ..models import CardDefinitionData, CardListResponse
 
-# Card imports
-from src.cards.test_cards import TEST_CARDS
 from src.engine.types import CardType, Color
 
 router = APIRouter(prefix="/cards", tags=["cards"])
@@ -46,9 +44,10 @@ async def list_cards(
 
     Supports filtering by type, color, and name search.
     """
+    from src.cards import ALL_CARDS
     cards = []
 
-    for name, card_def in TEST_CARDS.items():
+    for name, card_def in ALL_CARDS.items():
         # Apply type filter
         if type_filter:
             try:
@@ -90,8 +89,9 @@ async def get_card(card_name: str) -> CardDefinitionData:
     """
     Get details for a specific card by name.
     """
+    from src.cards import ALL_CARDS
     # Case-insensitive lookup
-    for name, card_def in TEST_CARDS.items():
+    for name, card_def in ALL_CARDS.items():
         if name.lower() == card_name.lower():
             return card_def_to_data(name, card_def)
 

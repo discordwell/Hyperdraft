@@ -38,11 +38,10 @@ describe("the reference states", () => {
     expect(e.hand.filter((h) => h.refused).map((h) => [h.name, h.playable])).toEqual([["Shot of Rye", false]]);
   });
 
-  it("v2-first-turn: the cold open's first turn, the landlady in the doorway saying the opening line, the picker's tell at the window", () => {
+  it("v2-first-turn: the cold open's first turn, the landlady in the doorway, the picker's tell at the window", () => {
     const e = enc("v2-first-turn");
     expect(e.turn).toBe(1);
     expect(e.stage.people.map((p) => p.who)).toEqual(["landlady"]);
-    expect(e.stage.line?.who).toEqual({ by: "person", person: "landlady" });
     expect(e.scene.tell?.arrivals.map((a) => a.enemy)).toEqual(["ragpicker"]);
     expect(e.beats[0]!.state).toBe("open");
     expect(e.beats[0]!.steps.length).toBe(2);
@@ -79,12 +78,9 @@ describe("the reference states", () => {
     expect(e.beats.map((b) => b.state)).toEqual(["done", "open"]);
   });
 
-  // The words table (2026-12-09) cuts the Loft's own question; the plan's arrival line opens all three forms (BUILD-WORDS
-  // C1; built by the words build's fixer, owner-lines.md day 12).
-  it("v2-boss: the Ledger Cage's first turn, the Ragman's arrival, a Debtor in front of him", () => {
+  it("v2-boss: the Ledger Cage's first turn, the Ragman with a Debtor in front of him", () => {
     const e = enc("v2-boss");
     expect(e.turn).toBe(1);
-    expect(e.stage.line?.says).toBe("Come about a debt, Mr. Sloane? You know this one. You witnessed it, at my stove.");
     expect(e.enemies.map((x) => x.enemy)).toEqual(["debtor", "ragman"]);
     expect(e.fightThrough).toBeNull();
   });

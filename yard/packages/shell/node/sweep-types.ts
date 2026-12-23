@@ -56,6 +56,12 @@ export type SweepOpts = {
    * core).
    */
   readonly whole?: boolean;
+  /**
+   * Only draws the pages, and says which failed: no claim is read and no card's fate, and no scripted frame is drawn.
+   * What `pnpm yard playable` asks. Each claim is a step of the engine: on Moult they were most of the 6 to 9 minutes
+   * that check waited for, and it threw them away (its lead, 2026-12-23). A client's unit test reads them.
+   */
+  readonly drawOnly?: true;
 };
 
 /** The sweep itself (sweep.tsx `sweep`). */
