@@ -132,13 +132,13 @@ function object(name: ObjectName, place: Place, metal: string) {
       m.add(I.brass,14,8,2,5,2,5,"steel");
       return m.project();
     }
-    // Three cups and one stone: the middle one is up, and the stone is under it.
+    // Two cups and one stone, as the odds are 1 in 2 (content/events.ts `cups`): one is up, and the stone is under it.
     case "cups": {
       const m = new Model();
       m.add(I.oak,0,0,0,32,3,9,"grain");
       m.add(I.dress,0,1,-1,32,1,1,"weave");
-      m.add(I.bluesilver,14,3,1,4,3,4,"glass");
-      for (const [x,y] of [[2,3],[12,8],[23,3]] as const) {
+      m.add(I.bluesilver,21,3,1,4,3,4,"glass");
+      for (const [x,y] of [[5,3],[19,8]] as const) {
         m.add(I.brass,x,y,0,8,2,7,"steel");
         m.add(I.gold,x+.5,y+2,.5,7,3,6,"steel");
         m.add(I.gold,x+1,y+5,1,6,2,5,"steel");
