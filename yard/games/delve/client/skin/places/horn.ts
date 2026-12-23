@@ -13,7 +13,7 @@ import { pick } from "./parts.ts";
 const MID = .345, LOW = 40;
 /** Whose gutters it is made of, and how dark each ring of its mouth is from the rim inward. */
 const GUTTERS = [I.brass, I.wood, I.brass, I.copper, I.oak] as const;
-const RINGS = [2, -3, -5, -7, -9] as const;
+const RINGS = [-2, -4, -6, -8, -9] as const;
 const FLOOR = [tone(I.oak, 1), tone(I.wood, -3), tone(I.furDeep, 1)] as const;
 
 export const horn: PlaceArt = {
@@ -31,7 +31,7 @@ export const horn: PlaceArt = {
   stands(r) { washing(r); },
   light(r) {
     const at = r.w*MID;
-    shine(r, I.work, (x, up) => .24*beam([at-90, 62], [at+30, 50], [70, 30], 0)(x, up)*Math.min(1, (x-at+80)/60)+.3*glow([at-22, 20], 74, 2)(x, up));
+    shine(r, I.work, (x, up) => .16*beam([at-90, 62], [at+30, 50], [70, 30], 0)(x, up)*Math.min(1, (x-at+80)/60)+.24*glow([at-22, 20], 74, 2)(x, up));
   },
 };
 
