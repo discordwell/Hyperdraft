@@ -425,6 +425,13 @@ const CASES = {
     await page.evaluate(() => document.querySelector('.tb-end').click()); await page.waitForSelector('[data-do=review]', { timeout: 60000 }); await page.evaluate(() => document.querySelector('[data-do=review]').click()); await stands(page); await page.waitForTimeout(300); const back = await green()
     return (bare < 5 && laid > 20 && back > 20) || `green at its space: ${bare} before, ${laid} laid, ${back} looking back`
   },
+  'no plate of a bow lies over who stands before it, one space from the other bow or three': async (page) => { // (played by hand, 2026-12-23: a Corvette, Fighters and his torpedo lay under the plates of both)
+    const bad = []; for (const far of [8, 10]) for (const at of far === 8 ? [4] : [4, 6]) {
+      const s = duel.now(duel.start(1, 'match.headlong', 'hard', { deck: ['gun'] })), spot = cell(s, at, 0); Object.assign(s, { rubble: [], ships: [], torps: [], still: 1 }); [s.him.x, s.him.y] = cell(s, far, 0); shipIn(s, 'fighters', spot); await page.evaluate((s) => window.table.begin(s), s); await stands(page); await page.mouse.move(500, 60); await page.waitForTimeout(300)
+      const [a, b] = await page.evaluate(() => { const { scene, seen } = window.table, [x, y] = seen.ships[0].cell; return [scene.px(scene.flat([x - 0.45, y - 0.45])), scene.px(scene.flat([x + 0.45, y + 0.45]))] }), clip = { x: Math.min(a[0], b[0]), y: Math.min(a[1], b[1]), width: Math.abs(a[0] - b[0]), height: Math.abs(a[1] - b[1]) }, shot = (await page.screenshot({ clip })).toString('base64')
+      const share = await page.evaluate(async (b) => { const i = new Image(); i.src = `data:image/png;base64,${b}`; await i.decode(); const c = document.createElement('canvas'), g = c.getContext('2d'); c.width = i.width; c.height = i.height; g.drawImage(i, 0, 0); const d = g.getImageData(0, 0, c.width, c.height).data; let n = 0; for (let k = 0; k < d.length; k += 4) if (d[k] > 200) n++; return Math.round(n / d.length * 400) }, shot); if (share > 40) bad.push(`${far - 7} apart: ${share} of 100 points of their space are bright`)
+    } return !bad.length || bad.join('; ')
+  },
   'the page opened again within a match: this turn\'s orders can be taken back, and the lost match can be looked back over': async (page) => { // (played by hand, 2026-12-23: the run kept no order, and both were gone)
     const quiet = () => page.waitForFunction(() => window.table?.state && !window.table.busy && !document.querySelector('.tb.enters'), null, { timeout: 90000 }), again = async () => { await page.reload(); await quiet() }
     await page.evaluate(() => { const r = window.table.road, s = window.quay((t) => t.fight.him); r.state = r.rules.step({ ...s, hull: 1 }, 'sail').state }); await quiet()
