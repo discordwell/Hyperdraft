@@ -141,7 +141,7 @@ export const plan: Plan = {
     [SCALES.cairn]: /per Cairn|with (?:each|one) Cairn/,
     [SCALES.wall]: /per wall|beside walls give \d+, \d+ with two others/,
     // A4 r2 (LN456): Temper's steps by the edges to its right, and Edge on Edge's cards of the hand by the edges side by side.
-    [SCALES.edges]: /per edge (?:there|you lay this Work|in a row to its right)\b/,
+    [SCALES.edges]: /per edge (?:there|each Work|you lay this Work|in a row to its right)\b/,
     [SCALES.oreDug]: "per ore dug this fight",
     [SCALES.toppled]: /each hits for their combined health/,
     [SCALES.turns]: /(?<!Wall \d+), \+\d+ each fire/,
