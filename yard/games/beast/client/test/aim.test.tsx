@@ -364,6 +364,20 @@ describe("a card that takes a thing, with one thing standing (LN503)", () => {
   });
 });
 
+describe("a card in the air, and a click on the hand", () => {
+  it("goes back to its own place, and gives way to another card, with nothing played", () => {
+    const s = oneThing();
+    const [one, other] = [cardIn(s, "surprise"), cardIn(s, "duck")];
+    const t = table(s);
+    press(t.draw(), handCard(one), MOUSE);
+    press(t.draw(), handCard(other), MOUSE);
+    expect(t.model().aim).toBe(other);
+    press(t.draw(), handCard(other), MOUSE);
+    expect(t.model().aim).toBeNull();
+    expect(t.acts()).toEqual([]);
+  });
+});
+
 describe("a card that takes a thing, with two things standing", () => {
   it("is picked up by a click, and plays on the thing whose figure is clicked", () => {
     const s = twoThings();
