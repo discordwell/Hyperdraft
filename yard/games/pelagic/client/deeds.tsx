@@ -22,9 +22,6 @@ type Deed = FallView["deeds"][number];
 
 /** How tall one deed's row is under the net, in px. */
 export const DEED_ROW = 28;
-/** How wide `n` deeds are in a phone's bar. */
-export const deedsRoom = (n: number): number => (n === 0 ? 0 : 30 + 26 * n);
-
 /** Lost for good: only what touched her cannot be made good again. */
 const lost = (d: Deed): boolean => d.deed === "untouched" && !d.now;
 
@@ -64,16 +61,18 @@ function Row(props: { readonly it: Deed; /** Whether it is done as this turn wou
   );
 }
 
-/** All of them in a phone's bar, which has room for each one's picture and for what they pay together. */
+/** All of them on a phone, on a plate beside the net: each one's picture, and what they pay together. */
 function Few(props: { readonly deeds: readonly Deed[]; readonly then: readonly boolean[] }) {
   const { deeds, then } = props;
   const pays = (done: readonly boolean[]): number => deeds.reduce((n, d, i) => n + (done[i] === true ? d.pays : 0), 0);
   const [now, by] = [pays(deeds.map((d) => d.now)), pays(then)];
   const tip = useTip({ title: "Deeds", line: `${deeds[0]!.pays} catch more for each of these that is so as you win:\n${deeds.map((d) => `${DEED_NAME[d.deed]}: ${d.says}.`).join("\n")}` }, { page: THING.term(TERM.deeds) });
   return (
-    <span {...tip} role="img" aria-label={`Deeds: ${now} catch more`} style={{ display: "flex", alignItems: "center", gap: 4, minHeight: PHONE.tap }}>
-      {deeds.map((d, i) => (lost(d) ? null : <Asks key={d.deed} it={d} tall={15} tips={d.now && then[i] === false} />))}
-      <span style={{ fontSize: 15, color: by < now ? LOSS : by > 0 ? "var(--game-glow)" : undefined, opacity: by > 0 || by < now ? 1 : 0.7 }}>+{by}</span>
+    <span {...tip} role="img" aria-label={`Deeds: ${now} catch more`} style={{ display: "block", height: PHONE.tap }}>
+      <span style={{ display: "flex", alignItems: "center", gap: 4, height: 22, padding: "0 6px 0 5px", background: "var(--ink)", borderRadius: "0 0 9px 9px" }}>
+        {deeds.map((d, i) => (lost(d) ? null : <Asks key={d.deed} it={d} tall={15} tips={d.now && then[i] === false} />))}
+        <span style={{ fontSize: 15, color: by < now ? LOSS : by > 0 ? "var(--game-glow)" : undefined, opacity: by > 0 || by < now ? 1 : 0.7 }}>+{by}</span>
+      </span>
     </span>
   );
 }
@@ -95,7 +94,7 @@ function sinksFrom(it: Deed): void {
   void el.animate([{ transform: "translateY(-14px)", opacity: 0 }, { offset: 0.15, transform: "none", opacity: 1 }, { offset: 0.6, opacity: 1 }, { transform: "translate(-14px, 92px) rotate(-14deg)", opacity: 0 }], { duration: 1500, easing: "cubic-bezier(.4,.1,.7,.8)", fill: "both" }).finished.then(() => el.remove(), () => el.remove());
 }
 
-/** The fight's deeds: a row for each under the net, or one beside another in a phone's bar. `then`: each as this turn would leave it. */
+/** The fight's deeds: a row for each under the net, or on a phone one beside another. `then`: each as this turn would leave it. */
 export function Deeds(props: { readonly deeds: readonly Deed[]; readonly then: readonly boolean[] | null; readonly phone: boolean; readonly level: MotionLevel }) {
   const { deeds, then, phone, level } = props;
   const gone = deeds.filter(lost).map((d) => d.deed).join();

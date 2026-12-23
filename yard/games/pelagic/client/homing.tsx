@@ -244,11 +244,13 @@ const deckMark = (g: Going) => (): Element | null => g.app.querySelector('[data-
 
 // ---- what is paid ----------------------------------------------------------------------------------------------------------
 
+/** What says her health on a page between two hunts: her plate, or on a phone the one on the line. */
+const HER_LIFE = ":is([data-her-plate], [data-her-health])";
 /** The bar's number for a value, and the mark beside it. */
 const valueOf = (app: HTMLElement, value: string): HTMLElement | null => app.querySelector(`:is([data-region="run-bar"],[data-her-plate]) [data-value-of="${value}"]`);
 
-/** The mark of a value: what goes to it and comes from it is a copy of this. The catch's is in the net on the line (line.tsx), an arm's curl on her plate (plate.tsx), and on a phone both are in the bar. */
-const markOf = (app: HTMLElement, value: string): Element | null => app.querySelector(value === VALUE.gold ? '[data-tied] [data-glyph="catch"]' : '[data-her-plate] [data-glyph="health"]') ?? valueOf(app, value)?.previousElementSibling ?? null;
+/** The mark of a value: what goes to it and comes from it is a copy of this. The catch's is in the net on the line (line.tsx), an arm's curl on her plate (plate.tsx), which on a phone hangs on the line (phone-line.tsx). */
+const markOf = (app: HTMLElement, value: string): Element | null => app.querySelector(value === VALUE.gold ? '[data-tied] [data-glyph="catch"]' : `${HER_LIFE} [data-glyph="health"]`);
 /** What gives as something comes to a mark, or leaves it: the net it is in, or the mark itself. */
 const touched = (mark: Element): Element => mark.closest("[data-tied]")?.querySelector("[data-net]") ?? mark;
 
@@ -269,7 +271,7 @@ function count(): void {
     if (Math.round(left) !== 0 || (el.hasAttribute("data-counts") && el.textContent !== now)) el.setAttribute("data-counts", now);
     else el.removeAttribute("data-counts");
     // Her plate is as full as its number says.
-    const plate = el.closest<HTMLElement>("[data-her-plate]");
+    const plate = el.closest<HTMLElement>(HER_LIFE);
     if (el.hasAttribute("data-counts")) plate?.style.setProperty("--shown", now);
     else plate?.style.removeProperty("--shown");
   }
@@ -279,7 +281,7 @@ const COUNTED = 700;
 const uncounted = (app: HTMLElement): void => {
   const ours = app.querySelectorAll<HTMLElement>("[data-counts]");
   ours.forEach((el) => el.setAttribute("data-counts", String(stands[el.dataset["valueOf"]!] ?? el.textContent)));
-  if (ours.length > 0) setTimeout(() => under.size === 0 && app.querySelectorAll("[data-counts]").forEach((el) => (el.removeAttribute("data-counts"), el.closest<HTMLElement>("[data-her-plate]")?.style.removeProperty("--shown"))), COUNTED);
+  if (ours.length > 0) setTimeout(() => under.size === 0 && app.querySelectorAll("[data-counts]").forEach((el) => (el.removeAttribute("data-counts"), el.closest<HTMLElement>(HER_LIFE)?.style.removeProperty("--shown"))), COUNTED);
 };
 
 /** A thing of the shop's picture that a page may take out of it (skin/alive.ts `Own`): where it is, and how large the page draws it. */
@@ -393,7 +395,7 @@ function healed(g: Going, at: number, n: number, her: Box): void {
     let h: Carried | null = null;
     const side = i % 2 ? 1 : -1;
     const from = { x: her.x + side * her.w * (0.1 + 0.09 * i), y: her.y - her.h * 0.1 * (i % 3) };
-    // Up out of her, and no higher than under a bar at the top (a phone's).
+    // Up out of her, and no higher than under where they go.
     const up = from.y - 0.75 * her.h;
     const over = { x: from.x + side * 0.1 * her.w, y: heart.y > from.y ? up : Math.max(heart.y + 0.12 * g.app.offsetHeight, up) };
     const share = Math.round((n * (i + 1)) / hearts) - Math.round((n * i) / hearts);

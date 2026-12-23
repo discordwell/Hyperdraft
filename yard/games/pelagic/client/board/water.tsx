@@ -652,7 +652,7 @@ export function Water(props: Props) {
     {layout !== null && b.planning && b.fish.some((f) => f.rise?.can === true) && drags.get() === null && <div data-drop={DROP.rise} aria-hidden="true" style={{ ...at(inset(layout.hand, 8)), pointerEvents: "none" }} />}
     {layout !== null && riser !== null && <div data-region="rises" data-on={overHand ? "" : undefined} aria-hidden="true" style={{ position: "absolute", left: layout.hand.x - 6, top: stage.y + stage.h, width: layout.hand.w + 12, bottom: 0, pointerEvents: "none", borderRadius: 14, boxShadow: `inset 0 0 0 ${overHand ? 5 : 3}px var(--game-glow), inset 0 0 70px var(--game-lit)` }} />}
     {!b.playing && empty !== null && riser !== null && <RiseSlot rect={empty} fish={riser} turn={overHand ? t : null} phone={phone} />}
-    {!b.playing && b.planning && heldId === null && t !== null && <RiseHint board={b} at={hangAt(u)} k={k} stage={stage} size={small} />}
+    {!b.playing && b.planning && heldId === null && t !== null && <RiseHint board={b} at={hangAt(u)} k={k} stage={stage} size={small} math={phone ? (layout?.math ?? null) : null} />}
     {layout !== null && picked?.rise?.can === true && (
       <>
         <div data-region="rise-here" onPointerMove={(e) => e.pointerType === "mouse" && live.carry(onWater(water.current, e, u))} onPointerDown={placeIt} style={{ position: "absolute", left: layout.hand.x - 6, top: stage.y + stage.h, width: layout.hand.w + 12, bottom: 0, pointerEvents: "auto", cursor: "grabbing", zIndex: 12 }} />
@@ -679,16 +679,31 @@ function RiseSlot(props: { readonly rect: HandSpot; readonly fish: Fish; readonl
   );
 }
 
-/** How a follower rises, said where it goes on the first turn one of hers can (the lead, 2026-12-22): once in a browser, and gone when one has. */
-function RiseHint(props: { readonly board: Board; readonly at: Pt; readonly k: number; readonly stage: Rect; readonly size: number }) {
-  const { board: b, k, stage } = props;
+/** How long the word of it stays at the least, in ms: from then on the next press of anything is taken for its having been read. */
+const RISE_READ = 1200;
+/**
+ * How a follower rises, said where it goes on the first turn one of hers can (the lead, 2026-12-22): once in a browser, and
+ * gone at the first press after it is read. On a phone it stands at the top of the water, over nobody: at its foot it lay on
+ * the food for a whole turn (2026-12-23).
+ */
+function RiseHint(props: { readonly board: Board; readonly at: Pt; readonly k: number; readonly stage: Rect; readonly size: number; readonly math: Rect | null }) {
+  const { board: b, k, stage, math } = props;
+  const [read, setRead] = useState<string | null>(null);
   const f = b.fish.find((x) => x.rise?.can === true);
   const turn = `${b.key}:${b.turn}`;
   const says = f !== undefined && saysRise(turn);
-  useEffect(() => void (says && risesSaid(turn)), [says, turn]);
-  if (!says) return null;
+  useEffect(() => {
+    if (!says) return;
+    risesSaid(turn);
+    const since = performance.now();
+    const press = (): void => void (performance.now() - since > RISE_READ && setRead(turn));
+    window.addEventListener("pointerdown", press, true);
+    return () => window.removeEventListener("pointerdown", press, true);
+  }, [says, turn]);
+  if (!says || read === turn) return null;
+  const stands: CSSProperties = math === null ? { left: stage.x + props.at.x * k, top: stage.y + stage.h - 8, transform: "translate(-50%, -100%)" } : { left: math.x - 8, top: stage.y + 3, transform: "translateX(-100%)" };
   return (
-    <div role="status" data-region="rise-hint" style={{ position: "absolute", left: stage.x + props.at.x * k, top: stage.y + stage.h - 8, transform: "translate(-50%, -100%)", zIndex: 8, pointerEvents: "none", display: "flex", alignItems: "center", gap: 6, whiteSpace: "nowrap", padding: "6px 12px", borderRadius: 10, background: "var(--paper)", color: "var(--on-paper)", border: "2px solid var(--ink)", boxShadow: "0 3px 0 var(--ink)", fontSize: props.size, fontWeight: 700, lineHeight: 1.1 }}>
+    <div role="status" data-region="rise-hint" style={{ position: "absolute", ...stands, zIndex: 8, pointerEvents: "none", display: "flex", alignItems: "center", gap: 6, whiteSpace: "nowrap", padding: "6px 12px", borderRadius: 10, background: "var(--paper)", color: "var(--on-paper)", border: "2px solid var(--ink)", boxShadow: "0 3px 0 var(--ink)", fontSize: props.size, fontWeight: 700, lineHeight: 1.1 }}>
       <Glyph name="rise" size={Math.round(props.size * 1.5)} />
       <span>Drag {f.name} down into your hand: it rises, 1 cheaper.</span>
     </div>

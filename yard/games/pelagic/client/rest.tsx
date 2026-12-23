@@ -13,7 +13,7 @@ import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { TERM } from "../content/term-ids.ts";
 import { den, frame } from "../skin/stops/frame.ts";
-import { RunBar, barHeight, lostNow } from "./bar.tsx";
+import { RunBar, lostNow } from "./bar.tsx";
 import { faceOf } from "./cards.tsx";
 import { Place, withHer } from "./place.tsx";
 import type { GlyphName, Model, PgObs, Shape } from "./shape.tsx";
@@ -85,7 +85,7 @@ function Den(props: Props) {
   const rest = keyWhere(m.legal, (a) => a.t === "offDuty" && a.what === "rest");
   const study = keyWhere(m.legal, (a) => a.t === "offDuty" && a.what === "study");
   const others = othersOf(m, new Set<string>([rest, study].flatMap((k) => (k === null ? [] : [k]))));
-  const l = stopLayout(props.box, o, others.length > 0);
+  const l = stopLayout(props.box, others.length > 0);
   // The page's part the den's picture has; what is left under it is the ground.
   const body: Rect = { ...l.body, h: denHigh(l.body.w, l.body.h) };
   const d = denLayout(body);
@@ -173,13 +173,12 @@ const SLEPT_MS = 900;
 export function Slept(props: { readonly m: Model; readonly o: PgObs; readonly box: DesignBox }) {
   const [over, end] = useState(false);
   if (props.m.local.slept !== true || over || levelOf(props.m.shell.settings.motion) === "off") return null;
-  const top = barHeight(props.box, props.o);
   const { w, h } = props.box.size;
   return (
-    <div aria-hidden="true" data-region="slept" onAnimationEnd={() => end(true)} style={{ position: "absolute", left: 0, top, width: w, height: h - top, overflow: "hidden", background: "var(--ink)", pointerEvents: "none", opacity: 0, animation: `pelagic-slept ${SLEPT_MS}ms ease-in-out` }}>
+    <div aria-hidden="true" data-region="slept" onAnimationEnd={() => end(true)} style={{ position: "absolute", left: 0, top: 0, width: w, height: h, overflow: "hidden", background: "var(--ink)", pointerEvents: "none", opacity: 0, animation: `pelagic-slept ${SLEPT_MS}ms ease-in-out` }}>
       <style>{DRESS}</style>
-      <div style={{ height: denHigh(w, h - top) }}>
-        <Art artKey={withHer(ART.stop(`${denArt(props.o)}-asleep`), lostNow(props.m))} w={w} h={denHigh(w, h - top)} />
+      <div style={{ height: denHigh(w, h) }}>
+        <Art artKey={withHer(ART.stop(`${denArt(props.o)}-asleep`), lostNow(props.m))} w={w} h={denHigh(w, h)} />
       </div>
     </div>
   );

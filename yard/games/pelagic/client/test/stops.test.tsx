@@ -22,7 +22,6 @@ import { PHONE_GRID, SIZE_GRID } from "../../../../harness/targets.ts";
 import { game } from "../../content/index.ts";
 import { FIGHTS, STOP } from "../../content/keys.ts";
 import { figureOf } from "../../skin/roster.ts";
-import { barHeight } from "../bar.tsx";
 import { lainIn, lying } from "../board/left.ts";
 import { measureOf } from "../board/measure.ts";
 import client from "../index.tsx";
@@ -213,8 +212,8 @@ describe("the page after a hunt", () => {
     for (const v of boxes) {
       const b = boxFor({ w: v.w, h: v.h }, v.form);
       if (!b.ok) throw new Error("no box");
-      const { box } = b, o = obsOf(wonAt("a1-mackerel")), l = stopLayout(box, o, true);
-      const { stage, bandTop } = layoutOf(box, { top: barHeight(box, o) });
+      const { box } = b, o = obsOf(wonAt("a1-mackerel")), l = stopLayout(box, true);
+      const { stage, bandTop } = layoutOf(box);
       for (const taken of [0, 90]) {
         const row = rowAt(box, l, bandTop, 3, measureOf(stage, v.form === "phone"), taken), at = `${v.w} by ${v.h}, ${taken} taken`;
         expect(row, at).not.toBeNull();
@@ -329,7 +328,7 @@ describe("a stop page's parts", () => {
       if (!b.ok) throw new Error("no box");
       const box = b.box;
       for (const foot of [true, false]) {
-        const l = stopLayout(box, null, foot);
+        const l = stopLayout(box, foot);
         // The body and the foot fill the page under the bar, and nothing stands past its edge.
         expect(l.body.y + l.body.h + (l.foot?.h ?? 0)).toBe(box.size.h);
         expect(l.body.x).toBeGreaterThanOrEqual(0);
