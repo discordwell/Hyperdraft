@@ -1221,6 +1221,46 @@ test("a ship out of reach has a broken ring without a number, and says so and un
   }
 });
 
+/** What a phone writes at so many ships that all burn and load, and how far each of it lies from the middle of its own ship and of the others, in sizes of that ship. */
+const atShips = async (kinds: readonly string[], caught: readonly number[]): Promise<{ readonly s: string; readonly own: number; readonly near: number }[]> => {
+  const s = board({ hand: ["palm:1"], foes: kinds.map((kind, i) => ({ kind, hull: 41 + 11 * i, ...(caught.includes(i) ? { caught: true as const } : { pull: 40 }), acts: [{ t: "load", n: 13 + i, in: i + 2 }, { t: "graze", n: i + 1, always: true }] as Act[] })), turn: 3 });
+  const stage = up(844, 390, true), seen = stage as unknown as { p(id: string): Spot; radius(id: string): number };
+  await lies(stage, s);
+  const all = s.foes.map((f) => ({ ...seen.p(f.id), r: seen.radius(f.id) })), out = s.foes.flatMap((f, i) => [`${41 + 11 * i}`, `burns ${i + 1}`, `${13 + i}`, `in ${i + 2} turns`].map((text) => {
+    const it = written.find((q) => q.s === text);
+    expect(it, `${text} of ${kinds.join()}`).toBeDefined();
+    const far = all.map((q) => Math.hypot(it!.x + it!.w / 2 - q.x, it!.y + it!.h / 2 - q.y) / q.r);
+    return { s: `${text} of ${kinds[i]} among ${kinds.join()}, caught ${caught.join()}`, own: far[i]!, near: Math.min(9, ...far.filter((_, k) => k !== i)) };
+  }));
+  expect(clashes(), kinds.join()).toEqual([]);
+  stage.dispose();
+  return out;
+};
+test("on a phone all the numbers of a ship stand on that ship, and none on its neighbour", async () => {
+  // A stranger (2026-12-23) read "8 in 2 turns" as what a caught ship would fire: it stood on that one, and was the next one's.
+  for (const kinds of [["picket", "boom"], ["boom", "kettle", "bouncer"], ["cutter", "picket", "boom", "kettle"], ["picket", "boom", "picket", "kettle", "bouncer"]]) for (const caught of [[], [0], [1], [0, 1]])
+    for (const { s, own, near } of await atShips(kinds, caught)) { expect(own, s).toBeLessThan(1.45); expect(near, s).toBeGreaterThan(1.45); }
+});
+
+test("a finger that holds a hand over a ship out of reach reads why, and no card lies on that", async () => {
+  // The hand's own card covered "Out of reach until the Raider is caught." (reported 2026-12-23).
+  for (const foes of [["bailiff", "tagalong"], ["tagalong", "bailiff"], ["picket", "bailiff", "tagalong"]]) {
+    const s = board({ hand: ["palm:4", "letterbox", "palm"], foes, turn: 2 }), stage = up(844, 390, true), seen = stage as unknown as { p(id: string): Spot }, far = s.foes.find((f) => f.kind === "tagalong")!.id;
+    await lies(stage, s);
+    stage.finger = true;
+    stage.down({ ...seen.p("a1") });
+    for (let i = 1; i <= 8; i++) { const a = seen.p("a1"), b = seen.p(far); stage.move({ x: a.x + ((b.x - a.x) * i) / 8, y: a.y + ((b.y - a.y) * i) / 8 }); frame?.(200 + 16 * i); }
+    stage.move({ ...seen.p(far) }); frame?.(400); frame?.(416);
+    expect(stage.pill, foes.join()).toMatch(/^Out of reach until the (Snatcher|Raider) is caught\.$/);
+    expect(card, foes.join()).toBeNull();
+    // It stands clear of the finger, and of the hand behind that.
+    const at = seen.p(far), lines = written.filter((q) => /until the|is caught/.test(q.s));
+    expect(lines.length, foes.join()).toBeGreaterThan(0);
+    for (const q of lines) expect(Math.hypot(Math.max(q.x - at.x, 0, at.x - q.x - q.w), Math.max(q.y - at.y, 0, at.y - q.y - q.h)), `"${q.s}" at ${Math.round(q.x)},${Math.round(q.y)}`).toBeGreaterThan(30);
+    stage.dispose();
+  }
+});
+
 test("what is out of reach by the board is out of reach by the rules, for every kind of ship beside every other", () => {
   let far = 0;
   for (const kind of Object.keys(KINDS)) for (const other of ["bailiff", "cable", "blockship", "tagalong", "duellist"]) {
