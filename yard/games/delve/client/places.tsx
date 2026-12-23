@@ -39,8 +39,9 @@ const saysOf = (c: EventChoiceView): string | null => (c.walk ? null : c.short =
 export type Spots = { readonly x: number; readonly y: number; readonly w: number; readonly h: number; readonly words: number; readonly pitch: number };
 export function spotsOn(page: Size, choices: readonly EventChoiceView[], form: Form): Spots {
   const f = LOOK[form], w = Math.min(f.w, Math.floor((page.w - 2 * f.side - 2 * f.gap) / 3));
-  const lines = (text: string, px: number): number => wrap(text, px, w - 2 * f.pad).lines * lineH(px);
-  const words = Math.max(TAP, ...choices.map((c) => 12 + lines(c.label, f.title) + (saysOf(c) === null ? 0 : 4 + lines(saysOf(c)!, f.line))));
+  const lines = (text: string, px: number, wide = 1): number => wrap(text, px * wide, w - 2 * f.pad).lines * lineH(px);
+  // A name stands in capitals, which are a fifth wider.
+  const words = Math.max(TAP, ...choices.map((c) => 12 + lines(c.label, f.title, 1.2) + (saysOf(c) === null ? 0 : 4 + lines(saysOf(c)!, f.line))));
   const pitch = w + f.gap, x = Math.round((page.w - 2 * pitch - w) / 2);
   const texel = page.h / ROWS, high = topOf(ROWS, { left: x / texel, pitch: pitch / texel, foot: (f.under + words + 4) / texel });
   const y = Math.max(0, Math.round(page.h - high * texel));
