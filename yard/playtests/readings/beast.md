@@ -1,9 +1,10 @@
-# Everybody Back In: the harder Hard of 23 December 2026, 11:35 (c4d4d9b1b), read by 12:20 UTC
+# Everybody Back In: Hard with three rooms softened, 23 December 2026 (c828f5880; the build that is out plays the same), read by 13:45 UTC
 
-- **Hard asks a strong human for a good run now: about one in three is won.** Our strongest test player won 9 of 30, so 17 to 48 in 100. On the build before (4b9e7d8de) it won 25 of the same 30. The aim was one in four.
-- **A player with a person's habits wins about one run in five:** 5 of 26, where it won more than half before.
-- **Act 1 is as it was.** What got harder is Act 2 from its boss on, and all of Act 3: the foes of an ordinary room there act 3.5 times a fight (1.5 before) and it lasts 4 turns (2.4).
-- **The bosses count again.** O-5 takes 30 health (11 before) and ended 2 of 21 runs that met him; The Front Gate 31 (19) and 2 of 11.
-- **Three ordinary rooms cost more than the hard rooms of their act:** Over the Fence 31 health (ended 3 runs), Lab Four 27 (ended 2), Overtime 25 (ended 1). The hard rooms cost 16 in Act 2 and 14 in Act 3.
-- **What to change first:** give back about a quarter in those three rooms and leave the rest. The makers are doing just that, and the build with it is read next.
-- How: 56 runs on Hard from the same starts on both builds, by two test players that see only what a player sees. One run of the strongest was never finished, through its own fault, and counts as not won.
+- **A strong human should win about three runs in ten on Hard.** Our strongest test player won 9 of 30, so 17 to 48 in 100, as on the build before (c4d4d9b1b). That is the aim.
+- **A player with a person's habits wins about one run in five:** 6 of 30, so 10 to 37 in 100. Fifteen of its 24 lost runs end in Act 2, and it walks into every one of those last fights with 38 health or less.
+- **Hard wears a player down and does not strike down:** not one of the 45 lost runs ended on a single blow from over half its health. What costs a run can be seen coming.
+- **The Front Gate is the wall at the end:** it takes 36 health in 8 turns from the strongest and ended 4 of 13 runs, and 4 of 10 with a person's habits.
+- **Office Security is the foe behind Act 2:** it struck the last blow in 6 of the 10 runs the strongest lost there, 7 to 18 health at a time.
+- **The three softened rooms:** Over the Fence takes 22 health where it took 31, Overtime 23 (25), Lab Four 26 (27). Lab Four still ended 2 of 7 runs.
+- **What to change first:** nothing has to. For one step more, take 2 off Office Security's blow: it stands in the most rooms.
+- How: 60 runs on Hard from the same 30 starts, 30 by each of two test players that see only what a player sees.
