@@ -59,5 +59,5 @@ export function lift(way: Way, t: number): Posed {
     return { box: { x: p.x, y, turn }, hand: { x: p.x + (high / 2) * Math.sin(turn), y: y - (high / 2) * Math.cos(turn) - gap }, up, stands: false, done: false };
   }
   if (t < free) { const u = (t - lands) / SETS, p = edge(to); return { box: still(to), hand: { x: p.x, y: p.y + 0.6 * GIVES * high * Math.sin(Math.PI * u) }, up: 0, stands: true, done: false }; }
-  const u = (t - free) / GOES; return { box: still(to), hand: comes(after, to, 1 - u), up: 0, stands: true, done: u >= 1 };
+  const u = (t - free) / GOES; return { box: still(to), hand: comes(after, to, 1 - u), up: 0, stands: true, done: /* `lasts` adds the same seconds up in another order */ u >= 1 - 1e-9 };
 }

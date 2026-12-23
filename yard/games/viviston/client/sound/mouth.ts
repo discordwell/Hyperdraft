@@ -9,6 +9,8 @@ import { pageShown, windowPresses } from "../../../../packages/shell/src/audio/i
 import { AudioPlayer } from "../../../../packages/shell/src/audio/player.ts";
 import { readSettings } from "../../../../packages/shell/src/session/save.ts";
 import type { Shape } from "../engine.ts";
+import type { Make } from "./bays.ts";
+import { bayOf } from "./bays.ts";
 import type { Bite } from "./bites.ts";
 import { SOUND, hand, tell } from "./index.ts";
 import { PUSH } from "./flesh.ts";
@@ -97,22 +99,22 @@ function creep(): void {
 }
 
 // ---------------------------------------------------------------------------
-// What makes no sound as it comes: the music draws back before it.
+// What makes no sound, as it comes or as it stands there and waits: the music draws back before it.
 
-/** How far, in dB, and how often a step of that is taken, in ms: more often than a dip of the music holds. */
-const DRAWS = 9, EACH = 90;
-let thinning: ReturnType<typeof setInterval> | undefined;
-/** The music grows thin for so many ms, a little at first; left alone it comes back by itself. 0: it is over. */
-function thins(ms: number): void {
-  clearInterval(thinning);
-  if (ms <= 0 || document.hidden || settings().effects <= 0) return;
-  const from = performance.now();
-  thinning = setInterval(() => {
-    const t = (performance.now() - from) / ms;
-    if (t >= 1) return clearInterval(thinning);
-    hand?.sink(DRAWS * t * (2 - t));
-  }, EACH);
+/** How far, in dB: before what comes, and for as long as something waits; and how often a step of that is taken, in ms: more often than a dip of the music holds. */
+const DRAWS = 9, WAITS = 6, EACH = 90;
+let drawing: ReturnType<typeof setInterval> | undefined, coming: { readonly from: number; readonly ms: number } | null = null, waiting = false;
+function draws(): void {
+  const t = coming === null ? 1 : (performance.now() - coming.from) / coming.ms;
+  if (t >= 1) coming = null;
+  if (coming === null && !waiting) { clearInterval(drawing); drawing = undefined; return; }
+  if (!document.hidden && settings().effects > 0) hand?.sink(Math.max(waiting ? WAITS : 0, coming === null ? 0 : DRAWS * t * (2 - t)));
 }
+const drawsOn = (): void => { drawing ??= setInterval(draws, EACH); };
+/** The music grows thin for so many ms, a little at first; left alone it comes back by itself. 0: it is over. */
+function thins(ms: number): void { coming = ms <= 0 ? null : { from: performance.now(), ms }; if (coming !== null) drawsOn(); }
+/** And it stays thin until it is told false. */
+function waits(on: boolean): void { waiting = on; if (on) drawsOn(); }
 
 // ---------------------------------------------------------------------------
 // What her hand pulls, for as long as somebody says how far it is.
@@ -148,7 +150,7 @@ const THERE: { readonly [K in Answer]?: readonly (How & { readonly id: Sound })[
   "rentedArm.hire": [{ id: "clasp" }],
   "usher.gun": [{ id: "falls.iron", dip: 5 }], "usher.tea": [{ id: "clasp", gain: -3, rate: 0.93 }],
   // A container is set down on the ship that sleeps, and nobody is to wake of it.
-  "asleep.blanket": [{ id: "rack", gain: -4, rate: 0.85 }],
+  "asleep.blanket": [{ id: "box.stands", gain: -4, rate: 0.85 }],
   "sister.own": [{ id: "cases" }], "sister.wilf": [{ id: "hollow" }], "sister.look": [{ id: "palm" }],
 };
 function there(deed: string): void { for (const { id, ...how } of THERE[deed as Answer] ?? []) say(id, how); }
@@ -231,9 +233,15 @@ export const sound = {
   /** She holds her breath: somebody is about to strike. */
   brace: (how?: How): void => say("brace", how),
   // Her containers.
-  leaves: (how?: How): void => say("leaves", how),
+  leaves: (how?: How): void => say(NEW_LOOK ? "box.leaves" : "leaves", how),
   /** One is put on its rack. */
-  rack: (how?: How): void => say("rack", how),
+  rack: (how?: How): void => say(NEW_LOOK ? "box.stands" : "rack", how),
+  /** A hatch in her hide opens, or shuts: said as its leaves begin to move, which takes them a quarter of a second (asked for so, 2026-12-23). */
+  hatch: (open: boolean, how?: How): void => say(open ? "hatch.opens" : "hatch.shuts", how),
+  /** A piece of what has joined her is set into her strip: said as its foot touches her; it is in 0.4 s later, and her hide has closed round it at 1. */
+  sits: (how?: How): void => say("piece.sits", how),
+  /** The third piece is in: both hatches of the bay beside it open for good, and the machine in it begins to run. Said as they begin to move; they stand at 0.42 s, and it runs at 1.4 (asked for so, 2026-12-23). */
+  bay: (whose: Make, how: How = {}): void => say(bayOf(whose), { dip: 6, ...how }),
   /** A craft pushes off from the station, so many ms from now. */
   undocks: (after: number): void => say("undocks", { after: Math.max(0, after - PUSH * 1000) }),
   /** She throws. */
@@ -271,6 +279,20 @@ export const sound = {
   bite: (id: Bite, harm = 8, how: How = {}): void => lands(id, harm, how),
   /** Something comes that makes no sound, and touches her in so many ms: the music grows thin until then (asked for so, 2026-12-23). 0: it is there, or comes no more. */
   thins,
+  /** Something stands over her and waits: the music stands back until it is told false (asked for so, 2026-12-23). */
+  waits,
+  // The last ship of the first act in the new look (harrow.ts).
+  /** It shuts its jaw over her, and touches nothing. */
+  snaps: (how: How = {}): void => say("snaps.look", { dip: 9, ...how }),
+  /** It hauls at the hands that hold it, for the `n`th time with nothing else in between: each time further away, and then no more. */
+  strains: (n: number): void => { if (n < 5) say("strains.look", { gain: -3 * n }); },
+  /** It tears itself open under her hands; and throws off one of them, the `i`th: each a step lower and louder than the one before. */
+  tears: (how: How = {}): void => say("tears.look", { dip: 7, ...how }),
+  thrown: (i: number): void => say("thrown.look", { gain: Math.min(1, 1.6 * i - 5), rate: Math.max(0.8, 1.12 - 0.06 * i), dip: 7 }),
+  /** Its ram, and there is nothing heavier in the act, whatever it costs. */
+  rams: (harm: number, how: How = {}): void => lands("rams.look", harm, { gain: 0, dip: 12, ...how }),
+  /** It is broken, comes down on her hands, and is heaved off. */
+  sinks: (how: How = {}): void => say("sinks.look", { dip: 9, ...how }),
   /** They take something of ours, or keep it off, each with a tool of their own. */
   taking: (tool: Takes, how?: How): void => say(tool, how),
   /** How near something is that creeps toward her, 0 to 1: a low pulse, until it is told null. */
@@ -301,8 +323,6 @@ export const sound = {
   gapes: (how?: How): void => say("gapes", how),
   /** Her hand lies on a hull, and somebody sleeps in there. */
   sleeper: (how?: How): void => say("sleeper", how),
-  /** The shadow of the last ship of the act falls on her: felt more than heard. */
-  shadow: (how?: How): void => say("shadow.look", how),
   // What happens at a signal (client/signals/heard.ts).
   jolt: (how?: How): void => say("jolt", how),
   knock: (how?: How): void => say("knock", how),

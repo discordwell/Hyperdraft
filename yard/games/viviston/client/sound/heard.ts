@@ -48,12 +48,12 @@ function asks(e: PageEvent, before: Observation | null, last: Observation | null
     case "blood": return e.n <= 0 ? [] : [at === "wrecks" ? { sound: NEW_LOOK ? "eat.look" : "eat", dip: 4, after: lands("blood") } : { sound: "seal", dip: 3, after: lands("blood") }];
     case "containers": {
       if (e.why === "fight") return [];
-      if (e.n < 0) return [{ sound: "leaves", gain: -2 }];
+      if (e.n < 0) return [{ sound: NEW_LOOK ? "box.leaves" : "leaves", gain: -2 }];
       // Each is heard as it is set down (`move/arrive.tsx`), no two quite alike.
       const n = Math.min(MOST, e.n), strips: readonly Ask[] = NEW_LOOK && at === "wrecks" ? [{ sound: "strips.look" }] : [];
-      return [...strips, ...Array.from({ length: n }, (_, i): Ask => ({ sound: "rack", gain: -2 - i, rate: 1 + 0.05 * (i % 3), after: lands("box", i, n) }))];
+      return [...strips, ...Array.from({ length: n }, (_, i): Ask => ({ sound: NEW_LOOK ? "box.stands" : "rack", gain: -2 - i, rate: 1 + 0.05 * (i % 3), after: lands("box", i, n) }))];
     }
-    case "part": return e.what === "home" ? [{ sound: "home", dip: 6 }] : NEW_LOOK && at === "wrecks" ? [{ sound: "fits.look", after: lands("part") }, { sound: "grow", dip: 3, gain: -3, after: lands("part") + 380 }] : [{ sound: "grow", dip: 3, after: lands("part") }];
+    case "part": return e.what === "home" ? [{ sound: "home", dip: 6 }] : NEW_LOOK ? /* that it is set into her strip is heard with the picture of that (`joins` in look/her.ts) */ [{ sound: "grow", dip: 3, gain: -4, after: lands("part") + 380 }] : [{ sound: "grow", dip: 3, after: lands("part") }];
     case "person": return e.what === "aboard" ? [{ sound: "aboard", dip: 5, after: lands("part") }] : [];
     case "arm": return [{ sound: "grow", dip: 3, after: lands("part") }, { sound: "groan", after: lands("part") + 1400 }];
     // They come alongside, and one hears who it is; a boss is heard as it comes, and the board knows when (`fight/voice.ts`, "pushes"). The last ship has a page of its own before that, with one tone (`her-page.tsx`).
@@ -69,4 +69,4 @@ export const heard = (e: PageEvent, before: Observation | null, last: Observatio
   return { beat: "sound", ...a, rate: varied(a.sound, a.rate, a.after) };
 });
 /** What the shell has to have drawn for it. */
-export const HEARD = ["breath", "day", "eat", "eat.look", "fits.look", "strips.look", "seal", "leaves", "rack", "home", "grow", "aboard", "groan", "radio", "comes.melk", "comes.bitaxi", "comes.court"] as const satisfies readonly Sound[];
+export const HEARD = ["breath", "day", "eat", "eat.look", "strips.look", "seal", "leaves", "rack", "box.leaves", "box.stands", "home", "grow", "aboard", "groan", "radio", "comes.melk", "comes.bitaxi", "comes.court"] as const satisfies readonly Sound[];

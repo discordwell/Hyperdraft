@@ -29,7 +29,7 @@ export const BARE: Flank = {
 };
 /** Her hold open to us and to the sky behind her: five columns of two places, and arms above and below. All its numbers came with its painting (`body/make.py`). */
 const opened = (body: Painted): Flank => { const bays = baysOf(body), low = body.columns.map((c) => c.low), floor = Math.max(...low.map((r) => r.y + r.high / 2)), top = Math.min(...body.columns.map(({ high }) => high.y - high.high / 2)); return {
-  picture: body.picture, w: body.w, h: body.h, back: body.back, wounds: body.columns.map((c) => c.wound), bays, hatch: body.hatch, eyes: body.eyes, ...(body.shut === undefined ? {} : { shut: body.shut }),
+  picture: body.picture, w: body.w, h: body.h, back: body.back, wounds: body.columns.map((c) => c.wound), bays, hatch: body.hatch, eyes: body.eyes,
   hold: { x: Math.min(...low.map((r) => r.x - r.wide / 2)), floor, across: 5, up: 4, w: bays.box.wide, h: (floor - top) / 4 },
   skin: [0.32, 0.21, 0.36],
   tones: body.tones, strip: body.tones.strip,
