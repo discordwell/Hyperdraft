@@ -1,4 +1,4 @@
-// Act one as A4 writes it (content/act1/; the act-one author, 2026-12-18): its fights, foes, people, words and map rows,
+// Act one as A4 writes it (content/act1/; the act-one author, 2026-12-18): its fights, foes, words and map rows,
 // read on the act alone and on a pack with the act in Act 1's place (the shared files' join is the integrator's; the
 // join here is the one the act's exports are written for).
 
@@ -13,7 +13,7 @@ import { ACT_ONE_ENEMIES } from "../content/act1/foes.ts";
 import { ENEMIES, foeId } from "../content/foes.ts";
 import { game as base } from "../content/index.ts";
 
-/** The pack with act one in Act 1's place: its cases, leads, act, people and new foes, and its map's rows. */
+/** The pack with act one in Act 1's place: its cases, leads, act and new foes, and its map's rows. */
 function joined(follows: boolean): Game {
   const c = base.content;
   const notOne = <T extends { readonly act: number }>(t: Readonly<Record<string, T>>) => Object.fromEntries(Object.entries(t).filter(([, v]) => v.act !== 1));
@@ -35,7 +35,6 @@ function joined(follows: boolean): Game {
       enemies: { ...c.enemies, ...indexById(ACT_ONE.enemies) },
       cases: { ...(notOne(c.cases) as typeof c.cases), ...indexById(ACT_ONE.cases) },
       leads: { ...(notOne(c.leads) as typeof c.leads), ...indexById(ACT_ONE.leads) },
-      people: { ...c.people, ...indexById(ACT_ONE.people) },
       acts: [ACT_ONE.act, c.acts[1]!, c.acts[2]!],
       map: { ...map, kinds, caseRows: { ...map.caseRows, ...ACT_ONE.caseRows }, ...(follows ? { follows: { ...map.follows, ...ACT_ONE.follows } } : {}) },
     },
@@ -114,29 +113,8 @@ describe("act one's new foes", () => {
 });
 
 describe("act one's words", () => {
-  it("opens every fight on its story piece's opening, narrated, in 12 words or fewer; the boss on Wren's own line", () => {
-    for (const c of ACT_ONE.cases) {
-      expect(c.opening, c.name).not.toBeNull();
-      expect(words(c.opening!.says), c.name).toBeLessThanOrEqual(12);
-      expect(c.name).toBe(scene(c.id).title);
-      if (c.id === ACT_ONE.boss) expect(c.opening!.narrated).toBeUndefined();
-      else expect([c.opening!.says, c.opening!.narrated]).toEqual([scene(c.id).opening!.text, true]);
-    }
-  });
-
-  it("stages a piece that names Marl below the middle, where he is met", () => {
-    const names = (id: CaseId) => (scene(id).names?.people ?? []).includes("surveyor") || /\bMarl\b/.test(scene(id).opening?.text ?? "");
-    for (const c of ACT_ONE.cases.filter((x) => x.id !== ACT_ONE.middle && names(x.id))) expect(ACT_ONE.caseRows[c.id], c.name).toBeGreaterThan(3);
-  });
-
-  it("stages each bystander as a person of the act, on the picture", () => {
-    const people = new Set(ACT_ONE.people.map((p) => p.id));
-    for (const c of ACT_ONE.cases)
-      for (const p of c.people) {
-        expect(people.has(p.who), `${c.name} ${p.who}`).toBe(true);
-        const x = typeof p.at === "number" ? p.at : p.at.x;
-        expect(x >= 0 && x <= 1, `${c.name} ${p.who}`).toBe(true);
-      }
+  it("names every fight by its story piece", () => {
+    for (const c of ACT_ONE.cases) expect(c.name).toBe(scene(c.id).title);
   });
 
   it("deals a follow-up no higher on the map than the piece it follows", () => {

@@ -43,7 +43,7 @@ import { TRADE } from "../trade.tsx";
 import { faceFor, faceOf, pageObs } from "../table.tsx";
 import { DigOnButton, MapOpens, RoomOpens } from "../digon.tsx";
 import { WaitsAhead } from "../waits.tsx";
-import { HOSTS, choiceLine, openingLine } from "../views.tsx";
+import { choiceLine } from "../views.tsx";
 import { DigPage } from "../dig.tsx";
 import type { Host } from "../views.tsx";
 import { GO_ON } from "../../mechanics/course/events.ts";
@@ -652,17 +652,6 @@ export function phoneChoiceLine(c: EventChoiceView): string | null {
   return c.short === null ? line : line === null ? c.short : `${line} ${c.short}`;
 }
 
-/** The event's keeper on a phone: their bust a finger's size, whose tap says who they are (views.tsx `HostBust`). */
-function PhoneHost(props: { readonly who: Host; readonly r: Rect }) {
-  const h = HOSTS[props.who];
-  const tip = useTip({ title: h.name, line: h.line }, { acts: false });
-  return (
-    <span {...tip} role="img" aria-label={h.name} data-host={props.who} style={{ ...at(props.r), borderRadius: 6, overflow: "hidden", background: RUN.shut[1], border: "var(--stroke) solid var(--ink)", boxSizing: "border-box" }}>
-      <Art artKey={`bust/${props.who}`} w={props.r.w} h={props.r.h} fit="contain" />
-    </span>
-  );
-}
-
 /** One choice of an event on a phone: its label, and what it costs and gives under it as rules words; greyed with why. */
 function PhoneChoice(props: { readonly c: EventChoiceView; readonly k: ActionKey | null; readonly w: number }) {
   const c = props.c;
@@ -689,8 +678,8 @@ function gaveNeeds(gave: readonly Gave[], healed: number): Pick<EventNeeds, "gav
 }
 
 /**
- * An event on a phone (the lane's A4 r3 page, views.tsx `EventPage`): its keeper and name over its picture, its way in
- * under the picture, its choices at the right; once one is taken, what came of it, what it gave and Go on.
+ * An event on a phone (the lane's A4 r3 page, views.tsx `EventPage`): its name over its picture, what is
+ * there under the picture, its choices at the right; once one is taken, what came of it, what it gave and Go on.
  */
 export function PhoneEvent(props: Props) {
   const o = pageObs(props.model);
@@ -701,7 +690,7 @@ export function PhoneEvent(props: Props) {
   if (ev.dig !== undefined)
     return (
       <PhonePage {...props} region="event">
-        <DigPage {...props} ev={ev} v={ev.dig} act={o.inner.run.act} story={openingLine(ev)} />
+        <DigPage {...props} ev={ev} v={ev.dig} act={o.inner.run.act} />
       </PhonePage>
     );
   const mech = legal.flatMap((l) => (l.action.t === "inner" && l.action.action.t === "mech" ? [{ key: l.key, payload: l.action.action.payload }] : []));
@@ -709,25 +698,26 @@ export function PhoneEvent(props: Props) {
   const on = keyOf(GO_ON);
   const drawn = ev.chose === null ? ev.choices.map((c) => keyOf(c.payload)) : [on];
   const rest = leftOver(legal, drawn);
-  const text = ev.chose === null ? openingLine(ev) : (ev.said ?? "");
+  const text = (ev.chose === null ? ev.opening : ev.said) ?? "";
   const healed = props.model.healed ?? 0;
-  const l = phoneEventLayout(props.box.size, { host: ev.host !== null, choices: ev.choices.map((c) => ({ label: c.label, line: phoneChoiceLine(c) })), chose: ev.chose !== null, ...gaveNeeds(ev.gave, healed), text, leftover: rest.length });
+  const l = phoneEventLayout(props.box.size, { choices: ev.choices.map((c) => ({ label: c.label, line: phoneChoiceLine(c) })), chose: ev.chose !== null, ...gaveNeeds(ev.gave, healed), text, leftover: rest.length });
   const pic = rectOf(l, "picture")!;
   const room = rectOf(l, "choices");
   const go = rectOf(l, "go on");
   const gave = rectOf(l, "gave");
   return (
     <PhonePage {...props} region="event">
-      {ev.host !== null && rectOf(l, "host") !== null && <PhoneHost who={ev.host} r={rectOf(l, "host")!} />}
       <h2 className="display" style={{ ...at(rectOf(l, "heading")!), margin: 0, fontSize: 18, lineHeight: 1.15, display: "flex", alignItems: "center" }}>
         {ev.name}
       </h2>
       <span role="img" aria-label={ev.name} data-event-art={ev.id} style={{ ...at(pic), borderRadius: 6, overflow: "hidden", background: RUN.shut[1], border: "var(--stroke) solid var(--ink)", boxSizing: "border-box" }}>
         <Art artKey={`event/${ev.id}`} w={pic.w} h={pic.h} fit="cover" />
       </span>
-      <p {...(ev.chose === null ? {} : { "data-event-said": "" })} data-words="story" style={{ ...at(rectOf(l, "text")!), margin: 0, fontSize: 13, lineHeight: 1.32, overflowY: l.textScrolls ? "auto" : "visible" }}>
-        <Named text={text} story />
-      </p>
+      {text !== "" && (
+        <p {...(ev.chose === null ? {} : { "data-event-said": "" })} data-words="story" style={{ ...at(rectOf(l, "text")!), margin: 0, fontSize: 13, lineHeight: 1.32, overflowY: l.textScrolls ? "auto" : "visible" }}>
+          <Named text={text} story />
+        </p>
+      )}
       {room !== null && (
         <div data-region="choices" style={{ ...at(room), display: "flex", flexDirection: "column", gap: 6, overflowY: l.choicesScroll ? "auto" : "visible" }}>
           {ev.choices.map((c) => (

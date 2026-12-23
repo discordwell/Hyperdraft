@@ -1,7 +1,7 @@
 // The King's Miner (2026-12-22): the one nearest Wren lays his pick on a free block as each of her turns starts. It
 // fires at her in her own Work as a Pick laid there would fire, so what raises her cards raises it, and that is his whole
 // turn. The Miners behind him make their moves. In the Old Country he digs under her thickest wall on her second turn:
-// one wall laid on turn one took his every blow, and half the fights at the Keystone, in the Horn Hall and at the
+// one wall laid on turn one took his every blow, and half the fights at Miner, Hound and Mender, in the Horn Hall and at the
 // Fountain cost nothing (as asked: "one thing its foes do that changes what she lays on turn two or three"). Once a
 // fight: every third turn set no more fights asking, and took 3 more health from the long ones (18 fights, Hard).
 

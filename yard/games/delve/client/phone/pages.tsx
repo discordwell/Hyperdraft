@@ -482,9 +482,8 @@ function morningLayout(size: Size, need: RewardNeeds): ReturnType<typeof phoneRe
 
 // ---- an event ---------------------------------------------------------------------------------------------------------
 
-/** What an event's page holds: its keeper, its choices' words (a label, and what it costs and gives), or what came of one. */
+/** What an event's page holds: its choices' words (a label, and what it costs and gives), or what came of one. */
 export type EventNeeds = {
-  readonly host: boolean;
   /** Each choice drawn: its label, and its line of what it costs and gives (null for Walk on). */
   readonly choices: readonly { readonly label: string; readonly line: string | null }[];
   /** A choice taken: the page says what came of it, and Go on. */
@@ -526,9 +525,7 @@ export function phoneEventLayout(size: Size, need: EventNeeds): Page & { readonl
   const right: Rect = { x: c.x + leftW + GAP, y: c.y, w: c.w - leftW - GAP, h: c.h };
   const ways = wayParts(right, Array.from({ length: need.leftover }, (_, i) => `leftover ${i + 1}`));
   const parts: Part[] = [...ways.parts];
-  const hostW = need.host ? TAP + GAP : 0;
-  if (need.host) parts.push(part("host", "explain", { x: c.x, y: c.y, w: TAP, h: TAP }));
-  parts.push(part("heading", "words", { x: c.x + hostW, y: c.y, w: leftW - hostW, h: TAP }, { px: 18 }));
+  parts.push(part("heading", "words", { x: c.x, y: c.y, w: leftW, h: TAP }, { px: 18 }));
   const pic: Rect = { x: c.x, y: c.y + TAP + GAP, w: leftW, h: Math.round(leftW / 2) };
   parts.push(part("picture", "picture", pic));
   const textTop = pic.y + pic.h + GAP;
