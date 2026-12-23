@@ -47,11 +47,11 @@ function broken(hull, at, way = [0, 0]) {
     return { from, to, geo, middle: V((from + to) / 2, 0, 0), goes: V(end * (list.length > 1 ? 50 : 42) + way[0], r(1) * 14, -s * (end ? 14 : 34) + way[1]), turns: [end * 0.24 + r(2) * 0.30, -s * end * (0.20 + 0.10 * r(3)) + (end ? 0 : 0.16 * s), end * 0.07 + r(4) * 0.06] }
   })
 }
-/** The same as one shape, as it lies in the end: for the map, where whoever she has beaten lies at his stop. */
+/** The same as one shape, as it lies in the end: for the map, where whoever she has beaten lies at his stop. Its `where` says where a point of the whole ship lies now. */
 export function lain(hull, { x, z, way }) {
-  const all = broken(hull, { x, z }, way).map(({ geo, middle, goes, turns }) => geo.applyMatrix4(new T.Matrix4().compose(middle.clone().add(goes), new T.Quaternion().setFromEuler(new T.Euler(...turns)), V(1, 1, 1)).multiply(new T.Matrix4().makeTranslation(-middle.x, 0, 0)))), g = new T.BufferGeometry()
+  const now = broken(hull, { x, z }, way).map(({ geo, middle, goes, turns, from, to }) => { const M = new T.Matrix4().compose(middle.clone().add(goes), new T.Quaternion().setFromEuler(new T.Euler(...turns)), V(1, 1, 1)).multiply(new T.Matrix4().makeTranslation(-middle.x, 0, 0)); return { M, from, to, geo: geo.applyMatrix4(M) } }), all = now.map((q) => q.geo), g = new T.BufferGeometry()
   for (const [k, { array, itemSize, normalized }] of Object.entries(all[0].attributes)) { const out = new array.constructor(all.reduce((n, q) => n + q.attributes[k].array.length, 0)); let n = 0; for (const q of all) { out.set(q.attributes[k].array, n); n += q.attributes[k].array.length } g.setAttribute(k, new T.BufferAttribute(out, itemSize, normalized)) }
-  for (const q of all) q.dispose(); return g
+  for (const q of all) q.dispose(); g.where = (p) => V(...p).applyMatrix4((now.find((q) => p[0] <= Math.max(q.from, q.to) && p[0] >= Math.min(q.from, q.to)) ?? now[0]).M); return g
 }
 
 /** p, a great ship, ends. at: where it was struck, in its own frame; t0: when; way: [x, z] how far what is left of it goes on in the end, in its own frame */
