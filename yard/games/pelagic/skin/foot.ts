@@ -1,6 +1,6 @@
 import { p, type Act } from './palette.ts'
 import { YOLK } from './pool/holdfast.ts'
-import { portrait } from './profile.ts'
+import { placement, portrait, profile, type Held } from './profile.ts'
 import { at, band, blob, type At } from './scenes/kit.ts'
 import { gradient, oval, path } from './sea.ts'
 
@@ -9,6 +9,17 @@ import { gradient, oval, path } from './sea.ts'
 // than it falls on.
 
 const shape = (id: 'broadbill' | 'carmine') => (act: Act) => portrait(id,act,759,1096,396,181,true,0,p.ink)
+/** A shape in ink with what is white of it left white. */
+function dipped(id: 'gloves', act: Act, held: Held, x: number, y: number, w: number, h: number, angle = 0) {
+  const art = profile(id,act,false,held), white = 'url(#coat'+p.foam.slice(1)
+  const inked = art.body.replace(/(fill|stroke)="(?!none)([^"]*)"/g, (_, role, color: string) => `${role}="${color.startsWith(white) ? p.foam : p.ink}"`)
+  return `<g transform="${placement(art,x,y,w,h,true,angle)}">${inked}</g>`
+}
+/** Broadbill is one line; Gloves is two paddles, their ends white in the black of him, and a following. */
+const following = (act: Act) => ([[884,1000,150,-9],[942,1083,128,-4],[888,1160,138,5]] as const)
+  .map(([x,y,w,angle]) => `<g opacity=".72">${portrait('silky',act,x,y,w,90,true,angle,p.ink)}</g>`).join('') +
+  dipped('gloves',act,{ coil: .55 },672,1096,400,250,3)
+
 /** Something alight in the canyon's mouth, `x` across and `y` down. */
 const light = (x: number, y: number, w: number, h: number) => gradient('lamp',['#fff3b8','#f2c14ecc','#c9862e55','#c9862e00'],true) + oval(x,y,w,h,'url(#lamp)')
 
@@ -35,6 +46,7 @@ function bell() {
 
 const waiting: Readonly<Record<string,(act: Act) => string>> = {
   'boss-1': shape('broadbill'),
+  'boss-1b': following,
   // As Whisk sees her from above: her light alone.
   'boss-2': () => light(700,1122,150,120) + oval(700,1122,11,11,'#fffbe2'),
   'boss-2b': bell,

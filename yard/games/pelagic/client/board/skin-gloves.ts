@@ -5,7 +5,7 @@
 
 import type { Act } from "../../skin/palette.ts";
 import { drawFlat } from "./cast.ts";
-import { RING, bloodOf, goesFor, shadows } from "./gloves.ts";
+import { RING, bloodOf, feast, goesFor, shadows } from "./gloves.ts";
 import type { Pt } from "./measure.ts";
 import { TAU, clamp, lerp, smooth } from "./measure.ts";
 import type { Actor, Scene } from "./scene.ts";
@@ -161,12 +161,20 @@ export function paintPackWater(g: G, s: Scene, H: Actor, act: Act): void {
   const bursts = t >= 0 && t < 0.7 ? 1.2 * smooth(0, 0.35, t) : 0;
   const much = (n: number): number => lerp(0.94, 1.12, clamp(n / 14));
   cloud(g, { x: H.x + H.w * 0.06, y: H.y + H.h * 0.02 }, H.w * 0.66, H.h * 0.6, pack.him * much(Math.max(blood.bled.him, blood.will.him)) + bursts, clock, 1);
+  const fed = feast(s);
+  if (fed !== null) cloud(g, fed, 236, 150, 1.15 * fed.behind, clock * 1.6, 3);
   const M = s.actor("hero");
   if (M !== undefined) cloud(g, { x: m.maren.x + 6, y: m.maren.y + 4 }, 186, 138, pack.her * much(Math.max(blood.bled.her, blood.will.her)) * clamp(M.fade), clock, 2);
 }
 
+/** Those that come in for him when he falls, on one side of him. */
+function eaters(g: G, s: Scene, act: Act, front: boolean): void {
+  for (const q of feast(s)?.sharks ?? []) if (q.front === front) drawFlat(g, { art: "foe_silky", x: q.x, y: q.y, h: 66, rot: q.rot, f: q.f, roll: 0 }, act, 1);
+}
+
 /** Under the animals: where each of his pack goes for him, or round and round for nobody. */
 export function paintPackUnder(g: G, s: Scene, act: Act): void {
+  eaters(g, s, act, false);
   const { board: b, boss: { pack }, clock } = s;
   const at = homes(b, s.m);
   const L = LOOKS[act].strike;
@@ -211,8 +219,12 @@ export function paintPackUnder(g: G, s: Scene, act: Act): void {
 }
 
 /** Over the animals: the teeth in his side, and what runs out of it. */
-export function paintPackOver(g: G, s: Scene, H: Actor): void {
+export function paintPackOver(g: G, s: Scene, H: Actor, act: Act): void {
   const { boss: { pack }, clock } = s;
+  const fed = feast(s);
+  if (fed !== null) cloud(g, { x: fed.x - 6, y: fed.y + 10 }, 128, 92, fed.over, clock * 1.6, 5);
+  eaters(g, s, act, true);
+  if (H.gone) return;
   for (const q of pack.noses.values()) {
     const e = q.way?.pts.at(-1);
     if (e !== undefined) sting(g, e.x, e.y, Math.atan2(e.dy, e.dx), 17, WATER.onHer, clock, smooth(0.6, 1, q.him));
