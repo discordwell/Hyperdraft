@@ -10,6 +10,9 @@ import type { Draw } from "../../../packages/wiki/src/pictures.ts";
 import { AIM, AIMS } from "../client/pages/aims.ts";
 import { emblemOf } from "../client/signs/things.ts";
 import type { Piece } from "../client/stage/outlines/pen.ts";
+// What the bestiary's painter has made takes the place of the older pictures there.
+import "../client/stage/bestiary.ts";
+import { PLATES } from "../client/pages/pictures.ts";
 import { PICTURES } from "../client/stage/pictures.ts";
 
 /** What is read here of the game's client (packages/shell/src/game.ts `GameClient`, whose types want a page's). */
@@ -63,7 +66,7 @@ export const draw: Draw = (key, size) => {
     const foe = id.replaceAll("_", "-"), at = PICTURES[`foe/${foe}/rest`]?.url;
     return at !== undefined ? painted(at) : OUTLINES.includes(foe) ? outlined(foe) : client.art.standIn(`enemy/${id}`)(size);
   }
-  if (of === "hero") return painted(PICTURES["hero/idle"]!.url);
+  if (of === "hero") return painted(PLATES["page/her"] ?? PICTURES["hero/idle"]!.url);
   const at = of === "bg" ? PICTURES[`ground/${GROUNDS[Number(key.split("/")[2]) - 1] ?? ""}`]?.url : client.art.picture(key);
   if (at !== undefined && at !== null) return painted(at, of === "card" ? id : undefined);
   return of === "card" ? glyph(id) : client.art.standIn(key)(size);
