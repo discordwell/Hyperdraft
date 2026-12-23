@@ -192,7 +192,7 @@ export function Page(props: { readonly box: DesignBox }) {
 }
 
 /** The stage behind the fight, when the game's model stands one (`views.stage`) and the boot handed the stage in. */
-function StageLayer(props: { readonly box: DesignBox; readonly scene: StageScene; readonly inert: boolean; readonly frame: WindowAt | null }) {
+function StageLayer(props: { readonly box: DesignBox; readonly scene: StageScene; readonly inert: boolean; readonly under: boolean; readonly frame: WindowAt | null }) {
   const store = useStore();
   const snap = useSnap();
   const { Stage } = useParts();
@@ -220,6 +220,7 @@ function StageLayer(props: { readonly box: DesignBox; readonly scene: StageScene
         {...(props.box.bleed === undefined || store.game.stage.bleeds !== true ? {} : { bleed: props.box.bleed })}
         frozen={store.clock.frozen()}
         holding={() => store.holding}
+        under={props.under}
         onApi={(api) => {
           store.stageApi = api;
         }}
@@ -510,7 +511,7 @@ export function App() {
       ) : (
         <>
           {frame !== null && <FramePage at={frame} />}
-          {scene !== null && <StageLayer box={f} scene={scene} inert={inert.page} frame={frame} />}
+          {scene !== null && <StageLayer box={f} scene={scene} inert={inert.page} under={intro !== null && on === kind} frame={frame} />}
           {frame !== null && <FrameLine at={frame} />}
           <div inert={inert.page} style={{ position: "absolute", inset: 0 }}>
             <PresenceContext.Provider value={present}>
