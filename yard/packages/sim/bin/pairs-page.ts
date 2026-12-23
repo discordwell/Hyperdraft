@@ -110,6 +110,7 @@ export function page(o: PageOf): string {
     "A very strong pair is not a fault. Only what stands under PLAYS ITSELF is worth a change: with it the same acts are right every turn and nothing is left to decide. What stands under ABSURD AND FUN is strong and still a game: leave it alone, whatever it costs and however early it comes.",
     "",
     `Build ${o.commit.slice(0, 9)}. ${cards} cards and ${o.things.length - cards} relics, ${r.pairs} pairs, all tried; ${o.seconds} seconds with ${o.workers} processes.`,
+    ...(r.found.length > 0 ? [] : ["", `No pair locks a foe, wins at once or never runs out.${r.alone.length === 0 ? " Nor does any one thing alone." : ""}`]),
     ...(r.alone.length === 0 ? [] : [
       "",
       "## Does it alone",

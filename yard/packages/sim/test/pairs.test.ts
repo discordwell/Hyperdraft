@@ -58,6 +58,11 @@ describe("the page of a census of pairs", () => {
     expect(lines.map((l) => [l.lead.pair[0], l.also.length])).toEqual([["card:p_dust", 2], ["card:p_oil", 0]]);
   });
 
+  it("says so in one line where there is no such pair", () => {
+    expect(pageOf({})).toContain("No pair locks a foe, wins at once or never runs out.");
+    expect(pageOf({ found: [found(["card:p_dust", "relic:p_lamp"], 6, false)] })).not.toContain("No pair locks");
+  });
+
   it("says of a pair on how many other shuffles it was found", () => {
     const one = found(["card:p_dust", "relic:p_lamp"], 6, false);
     expect(pageOf({ found: [one] }, [{ pairs: 100, alone: [], found: [one] }, { pairs: 100, alone: [], found: [] }])).toContain("Found again on 1 of 2 other shuffles");
