@@ -1,6 +1,6 @@
 // The fight's place on the page: the board (`fight/board.tsx`), and round it the bar, UNDO and the end of the turn.
 
-import { useEffect, useLayoutEffect, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import type { ActionKey, DesignBox } from "../../../packages/shell/src/game.ts";
 import { useStore } from "../../../packages/shell/src/app/context.tsx";
 import { ActionButton } from "../../../packages/shell/src/ui/Button.tsx";
@@ -63,9 +63,11 @@ function Dark({ of, up, lift }: { readonly of: Props["model"]["obs"]; readonly u
 /** So long after the dark begins to go she is seen well enough, ms. */
 const SEEN = 260;
 /** As a fight begins she comes out of the dark with the doors of her back open, and they fall shut; one that goes on has them shut (asked for so, 2026-12-23). The great one of the last act comes in a sound of its own. */
-function useDoors(fight: Fight | null, up: boolean, won: boolean | null): Pick<Told, "open" | "swings"> {
+function useDoors(fight: Fight | null, up: boolean, busy: boolean, won: boolean | null): Pick<Told, "open" | "swings"> {
+  const since = useRef(0); useEffect(() => { if (up) since.current = performance.now(); }, [up]);
   const [[begins, ends]] = useState(() => [fight !== null && untouched(fight), fight !== null && ["take", "in"].includes(rules.over(fight) ?? "")] as const), [shut, falls] = useState(!begins);
-  useEffect(() => { if (!up || shut) return; const t = setTimeout(() => falls(true), SEEN); return () => clearTimeout(t); }, [up, shut]);
+  // Nothing is carried through a door that falls: while an arm still sets her last container down they wait.
+  useEffect(() => { if (!up || shut || busy) return; const t = setTimeout(() => falls(true), Math.max(0, SEEN - (performance.now() - since.current))); return () => clearTimeout(t); }, [up, shut, busy]);
   // They rise while the last ship still drifts, and are shut at once where that is taken back (asked for so, 2026-12-23).
   const open = won ?? ends, [rose, rises] = useState(open); useEffect(() => { if (open) rises(true); }, [open]);
   if (open || rose) return { open, swings: open };
@@ -83,8 +85,8 @@ export function FightPage(props: Props) {
   // No hand has an order left but to let go or to be pulled elsewhere, which costs nothing: the button is what comes next (asked for so by the lead, 2026-12-23).
   const orders = [...model.legal].flatMap((k) => (k.startsWith(FIGHT) ? [k.slice(FIGHT.length).split(":")[0] ?? ""] : [])), spent = over === null && orders.includes("end") && orders.every((verb) => ["end", "drop", "put", "sit"].includes(verb));
   const end = useTip({ ...words, ...(dims ? { line: WORDS.dims.line((fight.city ?? 0) > 0) } : {}), key: "Space" });
-  const [up, clears] = useState(false), [live, tell] = useState<{ readonly now: Living; readonly goes: Will } | null>(null), doors = useDoors(fight, up, live?.now.won ?? null);
-  const [lifted, lift] = useLifted(), down = useSetDown(fight, model.obs?.containers ?? 0, isPhone(box));
+  const [up, clears] = useState(false), [live, tell] = useState<{ readonly now: Living; readonly goes: Will } | null>(null);
+  const [lifted, lift] = useLifted(), { gone: down, busy } = useSetDown(fight, model.obs?.containers ?? 0, isPhone(box), up), doors = useDoors(fight, up, busy, live?.now.won ?? null);
   // What the board shows at this moment, and what will be different when the turn ends: the bar goes by it while she fights.
   // What her blood comes to is said large on the board, and would push the whole bar about.
   const page = model.obs?.page;
