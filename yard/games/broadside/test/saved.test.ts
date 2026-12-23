@@ -17,7 +17,7 @@ const copy = <T>(x: T): T => JSON.parse(JSON.stringify(x)) as T;
 
 /** Keys by lot from a run's start until `done`, in the rules alone. */
 function played(done: (s: Run) => boolean, seed = 7): { readonly state: Run; readonly keys: readonly string[] } {
-  let state = run.start(seed, "hard", engine.profiles.fresh);
+  let state = run.start(seed, "hard");
   let n = seed;
   const keys: string[] = [];
   for (let i = 0; i < 4000 && !done(state); i++) {
@@ -39,7 +39,7 @@ describe("the session's run", () => {
     const { keys } = played((s) => s.log.length > 0);
     const store = memoryStore();
     const s = Session.newRun<Shape>(game, { seed: 7, difficulty: "hard", variant: null }, { mode: "run", store, profile: engine.profiles.fresh });
-    let page = run.start(7, "hard", engine.profiles.fresh);
+    let page = run.start(7, "hard");
     for (const key of keys) {
       expect(s.act(key).ok, key).toBe(true);
       page = run.step(page, key).state;
@@ -69,7 +69,7 @@ describe("a run an earlier build saved", () => {
   });
   it("is refused when its deck, its parts or its fight hold what this build has not", () => {
     const card = inFight.deck[0]!;
-    for (const gone of [{ ...inFight, deck: ["gone", ...inFight.deck] }, { ...inFight, parts: ["gone"] }, { ...inFight, chart: { ...inFight.chart, last: "gone" } }, { ...inFight, fight: JSON.parse(JSON.stringify(inFight.fight).replaceAll(`"${card}"`, '"gone"')) }]) expect(openEnvelope<Shape>(left(gone as Run), now).kind).toBe("stale");
+    for (const gone of [{ ...inFight, deck: ["gone", ...inFight.deck] }, { ...inFight, parts: ["gone"] }, { ...inFight, chart: { ...inFight.chart, end: "gone" } }, { ...inFight, fight: JSON.parse(JSON.stringify(inFight.fight).replaceAll(`"${card}"`, '"gone"')) }]) expect(openEnvelope<Shape>(left(gone as Run), now).kind).toBe("stale");
   });
   it("is refused when it is over", () => {
     expect(engine.migrateSave!({ ...inFight, place: "end", end: "lost", fight: null }, "a", "b")).toBeNull();

@@ -2,7 +2,7 @@
 import { DRILLED, FIGHTS, NOTES, WORDS } from './words.mjs'
 import { FIGHTS as ROADS, FIRST, HARD, LAST, TRADES } from './road.mjs'
 import { B, CARDS, FOES, ROWS, RULES, W, bodyOf, canFire, canPull, canRing, canWheel, cell, cellsOf, clone, costs, count, course, end, fid, fire, fullSide, grid, inWake, lay, lineOf, listen, marksOf, newFight, plain, pull, ring, shuffle, smallOf, wheel } from './core.mjs'
-import { besideFoe, fits, homes, mayOut, out, send, shipOf, shutBy, sid, target, ways } from './ships.mjs'
+import { besideFoe, fits, homes, mayOut, out, send, shipOf, shutBy, sid, stopper, target, ways } from './ships.mjs'
 
 export const GRID = 'square'
 const n = (k, card) => Array(k).fill(card)
@@ -138,7 +138,8 @@ const DOES = {
 function shipsOf(s, a, g) {
   return s.ships.map((p) => {
     const id = sid(p), K = CARDS[p.card], q = a.after.ships.find((r) => r.id === p.id), mine = a.events.filter((e) => e.t === 'work' && e.id === id), end = a.events.find((e) => e.t === 'gone' && e.id === id), to = p.sent || p.bay !== null ? new Map() : ways(s, p, g), cells = [...to.keys()].map((c) => [c % W, Math.floor(c / W)])
-    const does = p.bay !== null ? 'Comes aboard' : mine.length ? mine.map((e) => DOES[e.how](e, e.to && nameOf(s, e.to), e.n >= (K.boards ?? 0))).join('. ') : K.loads && !p.load ? 'Empty: it loads aboard' : ''
+    const once = mine.reduce((l, e) => { const was = l.find((o) => o.how === e.how && o.to === e.to); if (!was) l.push({ ...e }); else was.n = e.how === 'hit' ? was.n + e.n : e.n; return l }, []) // told to work twice, it is said once
+    const does = p.bay !== null ? 'Comes aboard' : once.length ? once.map((e) => DOES[e.how](e, e.to && nameOf(s, e.to), e.n >= (K.boards ?? 0))).join('. ') : K.loads && !p.load ? 'Empty: it loads aboard' : ''
     return {
       ...shipOf(p), id, kind: p.kind, card: p.card, name: NAMES[p.card], cell: [p.x, p.y], of: K.hull, fuel: p.fuel, move: K.go, load: K.loads ? p.load : null, sent: !!p.sent, on: p.on === null ? null : `f${p.on}`, bay: p.bay,
       next: q ? [q.x + a.dx, q.y + a.dy] : null, does, work: mine.map(({ to, n, how }) => ({ to, n, how })), hit: a.events.reduce((m, e) => m + (e.t === 'hit' && e.to === id ? e.dmg : 0), 0), ends: !end ? null : end.why === 'destroyed' ? 'lost' : end.why,
@@ -179,7 +180,7 @@ export function see(s) {
       bays: s.bays.map((c, b) => ({ bay: b, side: b < 3 ? 'port' : 'starboard', cells: outer(s, b), at: cell(s, ROWS[b % 3].reduce((x, y) => x + y) / ROWS[b % 3].length, b < 3 ? -1 : 1), ...holds(s, a, c, b) })),
       guns: { port: [0, 1, 2].map((b) => look(s, b)), starboard: [3, 4, 5].map((b) => look(s, b)) },
     },
-    foes: s.foes.map((f) => ({ ...bodyOf(f), size: bodyOf(f).hull, ...reachedBy(a, f), aims: !!f.aims, held: f.held, again: s.healed === s.turn ? f.had : 0, wake: inWake(s, f), line: lineOf(f, g).map((l) => l.cells), fires: FOES[f.kind].every === 1 ? 1 : ((1 - f.count + FOES[f.kind].every) % FOES[f.kind].every) + 1 })),
+    foes: s.foes.map((f) => ({ ...bodyOf(f), size: bodyOf(f).hull, ...reachedBy(a, f), aims: !!f.aims, held: f.held, again: s.healed === s.turn ? f.had : 0, wake: inWake(s, f), line: stopper(s, f) ? [[[stopper(s, f).x, stopper(s, f).y]]] : lineOf(f, g).map((l) => l.cells), fires: FOES[f.kind].every === 1 ? 1 : ((1 - f.count + FOES[f.kind].every) % FOES[f.kind].every) + 1 })),
     small: [...s.ships.map((p) => ({ ...shipOf(p), on: p.on === null ? null : `f${p.on}`, bay: p.bay })), ...s.torps.map((p) => ({ ...smallOf(p), ...(p.kind === 'torpedo' && !over(s) && { run: runOf(s, sid(p)) }) }))],
     falls: s.chains.map((c) => ({ id: `c${c.by}.${s.turn + c.in}` /* the same from turn to turn */, by: `f${c.by}`, kind: c.kind, in: c.in, n: c.n, cells: c.cells, at: c.mid })),
     comes: s.late.filter((q) => !q.from).map((q) => ({ id: `late.${q.kind}.${q.x}.${q.y}`, kind: q.kind, in: Math.max(1, q.t - s.turn + 1), cells: cellsOf(q), size: FOES[q.kind].size })),

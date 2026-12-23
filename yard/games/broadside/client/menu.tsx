@@ -24,7 +24,7 @@ export function Menu() {
   /** The drawer goes, and the page shows it. */
   const shows = (what: "how" | "lesson") => () => {
     store.send({ kind: "drawer", open: null });
-    pageNow()?.[what]();
+    pageNow()?.[what]?.();
   };
   return (
     <div className="col sa-menu" style={{ gap: 16, marginTop: 8, alignItems: "flex-start" }}>
@@ -33,7 +33,7 @@ export function Menu() {
       {obs !== null && (
         <>
           <button type="button" data-control="how" onClick={shows("how")}>How a turn goes</button>
-          <button type="button" data-control="lesson" onClick={shows("lesson")}>The first lesson again</button>
+          {pageNow()?.lesson && <button type="button" data-control="lesson" onClick={shows("lesson")}>The first lesson again</button>}
           <button type="button" data-control="to-title" onClick={() => store.send({ kind: "title" })}>Back to the title</button>
           <span className="small">The run is saved after every order.</span>
         </>

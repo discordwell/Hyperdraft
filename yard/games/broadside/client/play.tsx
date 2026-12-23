@@ -7,14 +7,13 @@ import { useEffect, useRef } from "react";
 import type { Store } from "../../../packages/shell/src/app/store.ts";
 import { useSnap, useStore } from "../../../packages/shell/src/app/context.tsx";
 import type { ActionKey, ViewProps } from "../../../packages/shell/src/game.ts";
-import type { Past, Run } from "../play/run/road.mjs";
-import type { Model, Shape } from "./engine.ts";
+import type { Run } from "../play/run/road.mjs";
+import type { Shape } from "./engine.ts";
 
 /** What the page may ask of whoever holds the run (play/grid/board/road.js, `table.host`). */
 export type Host = {
   /** The run as it is held now. */
   run(): Run;
-  past(): Past;
   /** One key played, once: the run after it, or null where it was refused. */
   step(key: string): Run | null;
   undo(): boolean;
@@ -27,7 +26,7 @@ export type Host = {
 };
 
 /** What the shell asks of the page. */
-type Table = { readonly road: { back(): boolean } | null; hear(on: boolean): void; how(): void; lesson(): void };
+type Table = { readonly road: { back(): boolean } | null; hear(on: boolean): void; how(): void; lesson: (() => void) | null };
 type PageWindow = Window & { host?: Host; table?: Table };
 
 let page: PageWindow | null = null;
@@ -56,7 +55,6 @@ export function Play({ box }: ViewProps<Shape>) {
     const now = (): Run => (seen.current = store.obs()!);
     const host: Host = {
       run: now,
-      past: () => (store.getSnapshot().model as Model).past,
       step(key) {
         const why = store.send({ kind: "act", key: key as ActionKey });
         if (why !== null) console.error(`The run did not take ${key}: ${why}`);

@@ -3,8 +3,8 @@
 // out here a second time. Needs no page, so a recorded run is played again through it in Node.
 
 import { fight, run } from "../content/index.ts";
-import type { Past, Run } from "../play/run/road.mjs";
-import { VERSION, leaves } from "../play/run/road.mjs";
+import type { Run } from "../play/run/road.mjs";
+import { VERSION } from "../play/run/road.mjs";
 import type { RunMark } from "../../../packages/protocol/src/runlog/marks.ts";
 import type { ActionKey, Engine, Legal, Log } from "../../../packages/shell/src/engine.ts";
 import type { ShellState } from "../../../packages/shell/src/game.ts";
@@ -17,14 +17,16 @@ export type Said =
   | { readonly e: "now"; readonly back: boolean };
 
 export type Act = { readonly key: string; readonly kind: string };
-export type Model = { readonly run: Run | null; readonly shell: ShellState; readonly past: Past };
+export type Model = { readonly run: Run | null; readonly shell: ShellState };
+/** A run leaves nothing to the next one. */
+export type Profile = Readonly<Record<string, never>>;
 export type Shape = {
   readonly state: Run;
   readonly obs: Run;
   readonly action: Act;
   readonly event: Said;
   readonly view: null;
-  readonly profile: Past;
+  readonly profile: Profile;
   readonly model: Model;
   readonly local: null;
   readonly msg: never;
@@ -54,11 +56,11 @@ export const engine: Engine<Shape> = {
   contentHash: (variant) => (variant === null ? CONTENT : null),
   migrateSave(saved) {
     const s = saved as Run;
-    return run.opens(s) === null && run.legal(s).length > 0 ? s : null;
+    return run.migrate(s) !== null && run.legal(s).length > 0 ? s : null;
   },
   variants: [],
   variantOf: () => null,
-  newRun: ({ seed, difficulty }, past) => run.start(seed, difficulty, past),
+  newRun: ({ seed, difficulty }) => run.start(seed, difficulty),
   observe: (s) => s,
   legal: (s) => run.legal(s).map(({ key, kind }): Legal<Shape> => ({ key: key as ActionKey, action: { key, kind } })),
   step(s, key) {
@@ -97,18 +99,9 @@ export const engine: Engine<Shape> = {
   closesChunk: (log) => said(log).some((e) => e.e === "fought" || e.e === "end"),
   marks: (log, _before, after) =>
     said(log).flatMap((e): RunMark[] => {
-      if (e.e === "begun") return [{ t: "fight", id: e.id, name: fightName(e.id), hp: after.districts }];
+      if (e.e === "begun") return [{ t: "fight", id: e.id, name: fightName(e.id), hp: after.hull }];
       return e.e === "fought" ? [{ t: "fought", result: e.won ? "won" : "lost", hp: e.left, turns: e.turns }] : [];
     }),
   seedIfOver: (s) => (s.end === null ? null : s.seed),
-  profiles: {
-    fresh: { people: 0, drawer: null, captains: 0, stoves: 0 },
-    parse(raw) {
-      const p = (typeof raw === "object" && raw !== null ? raw : {}) as { readonly [k in keyof Past]?: unknown };
-      const n = (x: unknown): number => (typeof x === "number" && x > 0 ? Math.floor(x) : 0);
-      return { people: n(p.people), drawer: typeof p.drawer === "string" && p.drawer in fight.NAMES ? p.drawer : null, captains: n(p.captains), stoves: n(p.stoves), ...(p.before === undefined ? {} : { before: n(p.before) }) };
-    },
-    started: (p) => p,
-    afterRun: (p, s) => leaves(p, s),
-  },
+  profiles: { fresh: {}, parse: () => ({}), started: (p) => p, afterRun: (p) => p },
 };

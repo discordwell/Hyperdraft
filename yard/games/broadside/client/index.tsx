@@ -32,7 +32,7 @@ export default defineGame<Shape>({
   stage: { renderer: () => null, drawsFlat: true, poses: () => ["idle"], looks: () => ({ hit: "none", defeat: "fade" }), backdrop: () => ({ drawn: () => "<svg xmlns='http://www.w3.org/2000/svg'/>" }), pool: null },
   slice: {
     init: () => null,
-    model: (i) => ({ run: i.obs, shell: i.shell, past: i.profile }),
+    model: (i) => ({ run: i.obs, shell: i.shell }),
     update: (local) => local,
   },
   cues: { panels: () => [], beats: () => [] },

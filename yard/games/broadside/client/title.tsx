@@ -6,7 +6,7 @@ import { RECORD_NOTICE } from "../../../packages/protocol/src/runlog/words.ts";
 import { useStore } from "../../../packages/shell/src/app/context.tsx";
 import type { Difficulty, ViewProps } from "../../../packages/shell/src/game.ts";
 import { SaveRefused } from "../../../packages/shell/src/ui/SaveRefused.tsx";
-import { DISTRICTS, FIGHT, REGULAR } from "../play/run/table.mjs";
+import { FIGHT, HULL, REGULAR } from "../play/run/table.mjs";
 import type { Shape } from "./engine.ts";
 import { MENU, whole } from "./play.tsx";
 
@@ -22,10 +22,10 @@ const CSS = `
 .sa-title .sa-say{font-size:15px}
 `;
 
-const many = (n: number): string => `${n} ${n === 1 ? "is" : "are"} mended after a fight.`;
+const line = (hull: number, mended: number): string => `${hull} hull, and ${mended} mended after a fight.`;
 const WAYS = [
-  { v: "hard", label: "Hard", line: `She has ${DISTRICTS.hard[0]} districts. ${many(FIGHT.mended)}` },
-  { v: "regular", label: "Regular", line: `She has ${DISTRICTS.regular[0]} districts. ${many(REGULAR.mended)}` },
+  { v: "hard", label: "Hard", line: line(HULL.hard, FIGHT.mended) },
+  { v: "regular", label: "Regular", line: line(HULL.regular, REGULAR.mended) },
 ] as const satisfies readonly { readonly v: Difficulty; readonly label: string; readonly line: string }[];
 
 export function Title({ box, model, send }: ViewProps<Shape>) {
