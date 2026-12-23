@@ -3,6 +3,8 @@
 import type { CSSProperties, ReactNode } from "react";
 import { useEffect, useState } from "react";
 import type { StopKind } from "../rules/types.ts";
+import { wanted } from "../look/index.ts";
+import { paintedFace } from "../look/people.ts";
 import { painted } from "./art.ts";
 import { nameOf } from "./engine.ts";
 import { HEADS } from "./heads.ts";
@@ -83,9 +85,14 @@ export function StopBadge({ kind, size, className, whose }: { readonly kind: Sto
 // People: the whole of them, or small, their face cut out of it. Whoever is not painted yet is a dark pod with the name on it
 // (asked for by the lead, 2026-12-23).
 
+/** The picture of somebody, and where their head is in it. The new look has its own of some (look/people.ts). */
+function seen(id: string): { readonly src: string | null; readonly head: (typeof HEADS)[string] | undefined } {
+  const own = wanted ? paintedFace(id) : null;
+  return own ?? { src: painted(`whole/${id}`), head: HEADS[id] };
+}
 /** Somebody's face, small. */
 export function Face({ id, size }: { readonly id: string; readonly size: number }) {
-  const url = painted(`whole/${id}`), head = HEADS[id];
+  const { src: url, head } = seen(id);
   const style = { width: size, height: size };
   if (url === null || head === undefined) return <span className="hf-photo hf-photo-back" style={{ ...style, fontSize: size * 0.46 }}><b>{nameOf(id).replace(/^The /, "").charAt(0)}</b></span>;
   const [x, y, wide] = head, w = size / wide;
@@ -104,8 +111,8 @@ const Pod = ({ id, w, h }: { readonly id: string; readonly w: number | string; r
 );
 /** Somebody as large as `w` by `h` lets them be: whole, on whatever they are before, or down to the waist in the window of their pod. */
 export function Figure({ id, w, h }: { readonly id: string; readonly w: number | string; readonly h: number | string }) {
-  const url = painted(`whole/${id}`), style = { width: w, height: h };
+  const { src: url, head } = seen(id), style = { width: w, height: h };
   if (url === null) return <Pod id={id} w={w} h={h} />;
-  if (HEADS[id]?.[3] === "waist") return <span className="hf-figure hf-window" style={style}><span><img src={url} alt="" draggable={false} /></span></span>;
+  if (head?.[3] === "waist") return <span className="hf-figure hf-window" style={style}><span><img src={url} alt="" draggable={false} /></span></span>;
   return <img className="hf-figure" src={url} alt="" draggable={false} style={style} />;
 }
