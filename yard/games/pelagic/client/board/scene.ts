@@ -15,6 +15,7 @@ import type { Board, Fish, Kin, Rider } from "./board.ts";
 import type { BossNow } from "./boss.ts";
 import type { BottomNow, Step } from "./bottom.ts";
 import { curled, heldBy, newBottom, stepBottom, stepsOf, tall } from "./bottom.ts";
+import { HELD, MIDDLE, clasped, lapOf, lost as letGo, ringAt } from "./holdfast.ts";
 import { INSIDE, jawsOf, keepBoss, mawOf, newBoss, onHim, seatOf, stepBoss, turnedBy } from "./boss.ts";
 import type { Tip } from "./cast.ts";
 import { biteAt, goesFor, noseOf } from "./gloves.ts";
@@ -264,7 +265,7 @@ export class Scene {
   telling: () => boolean = () => false;
   private told = false;
   /** The strike of the hunt's that is on its way. */
-  private blow: { readonly ref: StrikeRef; readonly foe: number } | null = null;
+  blow: { readonly ref: StrikeRef; readonly foe: number } | null = null;
   /** What each spot's numbers have come to in the chain that plays, for a count to go on from. */
   private readonly sums = new Map<string, { n: number; at: number }>();
   readonly nudge: { id: number | null; k: number; met: Pt | null } = { id: null, k: 0, met: null };
@@ -1013,7 +1014,7 @@ export class Scene {
             a.play = { strike: 1, coil: 0, ...to };
             this.glide(a, to, run, quick);
           } else if (uid === this.board.hunter?.uid && levels(this.board.hunter)) this.glide(a, (a.count?.n ?? 0) < 0.5 ? behind(end, Math.atan2(-end.dy, -end.dx), a.w) : { x: a.x - 170, y: a.y + 46, rot: -0.2 }, run, quick);
-          else if (uid === this.board.hunter?.uid) this.glide(a, atTheTop(this.board.hunter) ? { x: a.x - 20, y: a.y } : dives(this.board.hunter) ? { x: m.hunter.x - 160, y: m.hunter.y + a.h * 0.95 } : { x: a.x - 130, y: a.y + 38, rot: -0.12 }, run, quick);
+          else if (uid === this.board.hunter?.uid) this.glide(a, atTheTop(this.board.hunter) ? { x: a.x - 20, y: a.y } : dives(this.board.hunter) ? { x: m.hunter.x - 160, y: m.hunter.y + a.h * 0.95 } : this.board.hunter?.fate?.word === "clasp" ? { x: a.x - 44, y: a.y + 12, rot: 0.02 } : { x: a.x - 130, y: a.y + 38, rot: -0.12 }, run, quick);
           else this.glide(a, { x: end.x + a.w * 0.62, y: end.y, rot: Math.atan2(-end.dy, -end.dx) }, run, quick);
         });
         return;
@@ -1028,6 +1029,13 @@ export class Scene {
         }
         // A small shark leaves its mark: a clean round hole, on whoever lives to wear it.
         if (at !== undefined && bites(at) && n > 0) this.after(this.calm ? 0 : 0.12, () => this.holes.set(a.id, (this.holes.get(a.id) ?? 0) + (b.who === FIG.hero ? 1 : n)));
+        // A squeeze comes down no lane: the ring round her middle draws in, and it is there that it hurts.
+        if (b.who === FIG.hero && this.squeezing()) {
+          this.boss.hold.squeezed = this.clock;
+          const q = ringAt(this, a, MIDDLE);
+          this.wound(a, q.x + 40, q.y - 10, n, true);
+          return;
+        }
         if (b.who === FIG.hero) {
           const end = l === undefined ? { x: m.maren.x + 120, y: m.maren.y } : along(l.way.way, l.way.way.len);
           if (n > 0) this.wound(a, end.x + 26, end.y - 22, n, true);
@@ -1516,6 +1524,45 @@ export class Scene {
         this.after(secs + 0.9, () => (a.play = a.play?.strike === 1 ? null : a.play));
         return;
       }
+      case "clasp": {
+        // The arm that struck her does not go back: it shuts one more ring round her, and stays there.
+        clasped(this, n);
+        a.play = { hit: 0.55 };
+        this.after(this.calm ? 0 : secs * 0.45, () => {
+          const q = ringAt(this, a, n - 1);
+          a.play = null;
+          a.swell = -0.08;
+          this.burst(q.x, q.y, WATER.hers, 12, 220);
+          this.ring(q.x, q.y, 34);
+          this.mood.quake = Math.max(this.mood.quake, 0.4);
+        });
+        return;
+      }
+      case "letsGo": {
+        // All her arms draw in on Maren; the one that had Whisk opens, and the two that had the jelly, and that drifts off
+        // with its light. He joins the floor from there (`come`).
+        const { hold } = this.boss;
+        const M = this.actor(FIG.hero);
+        a.play = { coil: 0.9 };
+        hold.squeezed = this.clock;
+        if (M !== undefined) M.play = { hit: 0.7 };
+        this.mood.quake = Math.max(this.mood.quake, 0.6);
+        this.after(this.calm ? 0 : secs * 0.42, () => {
+          hold.let = true;
+          if (!this.calm) hold.jelly = { at: this.clock, from: lapOf(this, a) };
+          a.play = { strike: 0.8 };
+          a.swell = 0.2;
+          this.mood.quake = 1;
+          this.ring(a.x, a.y, a.w * 0.4);
+          this.ring(a.x, a.y, a.w * 0.6);
+          for (let i = 0; i < 4; i++) this.after(i * 0.07, () => this.fizz(a.x - a.w * 0.2, a.y, 9));
+        });
+        this.after(secs + 0.3, () => {
+          a.play = null;
+          if (M !== undefined) M.play = null;
+        });
+        return;
+      }
       case "meal": {
         if (at === undefined) return;
         // What the pack he ate still gives him: he has it in him.
@@ -1590,6 +1637,11 @@ export class Scene {
       default:
         return;
     }
+  }
+
+  /** Whether the strike that is on its way is a squeeze. */
+  private squeezing(): boolean {
+    return this.board.lanes.find((l) => l.ref === this.blow?.ref)?.flags.includes("squeeze") === true;
   }
 
   /** A blow runs down its way: `land` of it in `secs`. */
@@ -1766,6 +1818,15 @@ export class Scene {
       const next = kin ? edgeOf(this.board, m).kin[this.arrived] : undefined;
       const seen = next !== undefined && next.art === a.art && next.turn === this.board.turn + (this.board.playing ? 1 : 0);
       if (seen) this.arrived++;
+      // Out of Mother Holdfast's arm, and down to the floor.
+      const { hold } = this.boss;
+      if (!kin && from !== undefined && from.id === this.board.hunter?.fig && this.board.hunter.fate?.word === "clasp") {
+        const at = this.marks.get("maw") ?? { x: from.x - from.w * 0.3, y: from.y - from.h * 0.14 };
+        hold.has = null;
+        Object.assign(a, { x: at.x, y: at.y, rot: 1.15, s: HELD / a.size.h, fade: 1, tween: null, v: { x: -900, y: -520 }, swell: 0.3 });
+        this.fizz(a.x, a.y, 16);
+        return;
+      }
       // Out of her mouth, all at once, in a wide arc back to its place.
       if (!kin && from !== undefined && from.id === this.board.hunter?.fig && this.board.hunter.fate?.word === "mouth") {
         const i = this.boss.inside.findIndex((x) => !x.stays && x.art === a!.art);
@@ -1888,6 +1949,7 @@ export class Scene {
     this.past.attack = true;
     this.past.hunt = true;
     a.tween = null;
+    if (this.board.hunter?.fate?.word === "clasp") letGo(this, a);
     a.play = { hit: 1, dead: 0.5, tense: 0 };
     a.shake = this.calm ? 0 : 1.6;
     this.mood.quake = Math.max(this.mood.quake, 1);
@@ -2277,6 +2339,8 @@ export class Scene {
       if (h.fate?.word === "blood" && !felled) Object.assign(H.goal, { x: H.goal.x + 16 * turned + (this.calm ? 0 : turned * 3 * Math.sin(this.clock * 13)), rot: lerp(H.goal.rot, 0.02, turned) });
       // Risen, he is larger than he was.
       if (h.fate?.word === "smallest") H.goal.s = 1 + 0.17 * turned;
+      // She hangs level, her arms out before her; once they are all free she comes on, and stands up over them.
+      if (h.fate?.word === "clasp" && !felled) Object.assign(H.goal, { rot: loses ? 0 : 0.03, x: H.goal.x - 30 * turned, y: H.goal.y + 12 + 12 * turned + (this.calm ? 0 : 5 * Math.sin(this.clock * 0.9)), s: 1 + 0.03 * turned });
       if (dives(h) && H.strike > 0.02) Object.assign(H.goal, { x: lair.x - 160 * H.strike, y: lerp(lair.y, m.hunter.y + H.h * 0.95, H.strike), w: 16 });
       if (jetted(this)) Object.assign(H.goal, farOff(m), { rot: -0.5, w: 5.5, tense: 0 });
       if (felled) {

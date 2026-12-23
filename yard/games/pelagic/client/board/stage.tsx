@@ -104,6 +104,10 @@ export function WaterStage(props: StageProps) {
       const q = s.calm ? 0 : s.mood.quake;
       const dx = q * Math.sin(s.clock * 71) * 7;
       const dy = q * Math.cos(s.clock * 63) * 5;
+      // The animals first: what is drawn in the water holds on to them where they are now, not where they were a frame ago.
+      animals.draw(figuresNow(s), s.m);
+      s.tip = animals.tip();
+      s.marks = animals.marks();
       for (const [pencil, paint, more] of [[g, paintUnder, "under"], [o, paintOver, "over"]] as const) {
         pencil.setTransform(1, 0, 0, 1, 0, 0);
         pencil.clearRect(0, 0, c2.width, c2.height);
@@ -112,9 +116,6 @@ export function WaterStage(props: StageProps) {
         live.painter?.[more](pencil, s, act);
       }
       const list = order(s);
-      animals.draw(figuresNow(s), s.m);
-      s.tip = animals.tip();
-      s.marks = animals.marks();
       live.ride();
       renders++;
       facts = {
