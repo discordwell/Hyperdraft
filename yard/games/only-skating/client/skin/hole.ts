@@ -1,8 +1,23 @@
 /**
- * Where skaters hide things for each other along the road: a wall by the way (drawn by hide.ts), a cross sprayed on it (the map's sign of a
- * Stash), a loose plate lifted off, and the hole behind it with a lamp left burning. What lies in it is no part of the
- * picture: the page stands it there (stash.tsx), since it differs from stop to stop. The hole is told in shares of the
- * picture, so the page finds its floor at every size, and `sill` is how high the stone in front of it is; the middle of it holds at a phone's and at a small desk's crop.
+ * The places by the road where she takes something that stands there, each one picture (hide.ts) with one lamp left
+ * burning in it, and what a page needs to know of it: the picture's own size, the room in it as shares of that, and
+ * the line its things stand on or hang down to. What is in it is no part of the picture: the page puts it there
+ * (standing.tsx), since it differs from stop to stop.
  */
-export const HIDE = { w: 1728, h: 890, hole: { left: .172, right: .828, top: .315, floor: .775 }, sill: .092 } as const;
-
+export type PlaceFrame = {
+  readonly key: 'hide' | 'rest';
+  readonly w: number;
+  readonly h: number;
+  /** The room: its sides, its top, and the ledge under it. */
+  readonly left: number;
+  readonly right: number;
+  readonly top: number;
+  readonly ledge: number;
+  /** Its middle, where a window narrower than the picture looks. */
+  readonly mid: number;
+};
+const SIZE = { w: 1728, h: 934 } as const;
+/** A Stash: a hole in a wall behind a loose plate, where skaters hide things for each other. Things stand on its ledge. */
+export const HIDE: PlaceFrame = { key: 'hide', ...SIZE, left: .165, right: .785, top: .22, ledge: .74, mid: .525 };
+/** A Rest: a dry drain under the road. Things hang in it from a pipe across its mouth, and the ledge is where they end. */
+export const REST: PlaceFrame = { key: 'rest', ...SIZE, left: .1, right: .9, top: .14, ledge: .625, mid: .5 };

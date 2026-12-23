@@ -1,22 +1,21 @@
 // A Stash on the map: a hole in a wall by the road, its plate lifted off, where skaters leave things for each other
 // (skin/hide.ts; nobody says so). What lies in it stands on its floor, three things unlike one another (content/map.ts
 // `STASH`), each the control that takes it, its few words on the sill under it: tools for work on her deck, two boards
-// tied together for another of a card, a drum with a fire in it for what goes, a tin of coin, and a card is the card. Work
-// on the deck goes on to the deck itself (`WORK`, views.tsx `Fix`), which has a way back; a card and coin, which would be
-// taken there and then, are first brought up close (closer.tsx). The desk's page and the phone's are the same place, cut
-// to their own shape.
+// tied together for another of a card, a drum with a fire in it for what goes, a drum of coin, and a card is the card.
+// Work on the deck goes on to the deck itself (`WORK`, views.tsx `Fix`), which has a way back; a card and coin, which
+// would be taken there and then, are first brought up close (closer.tsx). Nothing on the page says its name: the board
+// and the arrow sprayed over the hole do. The desk's page and the phone's are the same place, cut to their own shape.
 
-import type { CSSProperties, ReactNode } from "react";
-import { useState } from "react";
+import type { ReactNode } from "react";
 import type { DeckWork, ThingView } from "../../../packages/core/src/index.ts";
 import type { Legal } from "../../../packages/shell/src/game.ts";
-import { Art } from "../../../packages/shell/src/ui/Art.tsx";
-import { ActionButton } from "../../../packages/shell/src/ui/Button.tsx";
-import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
+import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
 import { numberWord } from "../mechanics/line/say.ts";
 import type { CloseUp } from "./closer.tsx";
-import { BARE, LookAt, WithCloser } from "./closer.tsx";
+import { WithCloser } from "./closer.tsx";
 import { PageCard } from "./pick.tsx";
+import type { Placed, Room } from "./placed.tsx";
+import { PlacePicture, PlacedThing, ThingPicture, placeIn, wordSize } from "./placed.tsx";
 import type { Shape } from "./shape.tsx";
 import { ZONE } from "./shape.tsx";
 import { HIDE } from "./skin/hole.ts";
@@ -30,35 +29,36 @@ export const WORK: Readonly<Record<DeckWork, { readonly act: "upgrade" | "remove
 };
 const cards = (n: number): string => (n === 1 ? "card" : "cards");
 
-/** What each thing of a Stash is seen as (skin/hideshots.ts), by the work it does; coin is a tin of it. */
-const SEEN: Readonly<Record<DeckWork | "gold", string>> = { upgrade: "thing/hide_upgrade", copy: "thing/hide_copy", remove: "thing/hide_remove", gold: "thing/hide_gold" };
-const COIN = { word: (n: number): string => `+${n}`, tip: (n: number) => ({ title: `${n} coin`, line: "A shop takes it." }) } as const;
+/** What each thing of a Stash is seen as (skin/hideshots.ts), by the work it does, and how tall it stands on a desk's page; coin is a drum of it. */
+const SEEN: Readonly<Record<DeckWork | "gold", { readonly art: string; readonly px: number }>> = {
+  upgrade: { art: "thing/hide_upgrade", px: 336 },
+  copy: { art: "thing/hide_copy", px: 356 },
+  remove: { art: "thing/hide_remove", px: 392 },
+  gold: { art: "thing/hide_gold", px: 336 },
+};
+const CARD_TALL = 356;
+const COIN = { tip: (n: number) => ({ title: `${n} coin`, line: "A shop takes it." }) } as const;
+const TAKE = "Take it";
 
-type Size = { readonly w: number; readonly h: number };
+/** What stands under the ledge, on a desk's page and at the least: the words, the way on, and the page's edge. */
+const UNDER = { word: 66, wordLeast: 30, way: 56, edge: 12 } as const;
 
-/** Where the hole stands on a page's room: the picture covers the room, and its middle holds. */
-export function holeIn(room: Size): { readonly x: number; readonly w: number; readonly top: number; readonly floor: number; readonly k: number } {
-  const k = Math.max(room.w / HIDE.w, room.h / HIDE.h), left = (room.w - HIDE.w * k) / 2, over = (room.h - HIDE.h * k) / 2, { hole } = HIDE;
-  const x = Math.max(8, left + hole.left * HIDE.w * k), right = Math.min(room.w - 8, left + hole.right * HIDE.w * k);
-  return { x, w: right - x, top: over + hole.top * HIDE.h * k, floor: over + hole.floor * HIDE.h * k, k };
-}
-
-/** The Stash as it lies open: the place, its name on the wall, the things in the hole, and the way on. */
-export function StashPlace(props: { readonly things: readonly ThingView[]; readonly legal: readonly Legal<Shape>[]; readonly room: Size; /** The run bar's height, over it. */ readonly top: number; readonly title: string; readonly behind?: ReactNode; readonly way: ReactNode }) {
+/** The Stash as it lies open: the place, the things in the hole, and the one way on in the middle under them. */
+export function StashPlace(props: { readonly things: readonly ThingView[]; readonly legal: readonly Legal<Shape>[]; readonly room: Room; /** The run bar's height, over it. */ readonly top: number; readonly behind?: ReactNode; readonly way: ReactNode }) {
   const { things, top } = props;
   const room = { w: props.room.w, h: props.room.h - top };
-  const hole = holeIn(room);
-  const keyOf = (at: number): string | null => props.legal.find((l) => l.action.t === "takeThing" && l.action.at === at)?.key ?? null;
-  const slot = Math.floor(hole.w / Math.max(3, things.length));
-  const sill = Math.round(HIDE.sill * HIDE.h * hole.k);
-  const tall = Math.round((hole.floor - hole.top) * 0.9);
+  const word = (k: number): number => Math.max(UNDER.wordLeast, Math.round(UNDER.word * k));
+  const scale = Math.max(room.w / HIDE.w, room.h / HIDE.h);
+  const at = placeIn(HIDE, room, word(scale) + UNDER.way + UNDER.edge);
+  const under = word(at.k), slot = at.w / Math.max(3, things.length), start = at.x + (at.w - slot * things.length) / 2;
+  const keyOf = (i: number): string | null => props.legal.find((l) => l.action.t === "takeThing" && l.action.at === i)?.key ?? null;
+  // No taller than the hole under the bar, no wider than its share of the ledge.
+  const fits = (px: number): number => Math.round(Math.min(px * at.k, slot, at.ledge - EDGE_TOP));
   const find = (key: string): CloseUp | null => {
-    const at = things.findIndex((_, i) => keyOf(i) === key), t = things[at];
-    if (t === undefined || t.gives === "deck") return null;
-    if (t.gives === "card") return { key, show: { cards: [faceOf(t.card, 1000 + at)] }, take: TAKE };
-    if (t.gives !== "gold") return null;
-    const px = Math.round(tall * 0.7);
-    return { key, show: { picture: <span aria-hidden="true" style={{ width: px, height: px, flex: "none" }}><Art artKey={SEEN.gold} w={px} h={px} fit="contain" /></span>, name: COIN.word(t.n), text: COIN.tip(t.n).line }, take: TAKE };
+    const i = things.findIndex((_, n) => keyOf(n) === key), t = things[i];
+    if (t?.gives === "card") return { key, show: { cards: [faceOf(t.card, 1000 + i)] }, take: TAKE };
+    if (t?.gives !== "gold") return null;
+    return { key, show: { picture: <ThingPicture art={SEEN.gold.art} px={fits(280)} />, name: `+${t.n}`, text: COIN.tip(t.n).line }, take: TAKE };
   };
   return (
     <WithCloser
@@ -66,68 +66,41 @@ export function StashPlace(props: { readonly things: readonly ThingView[]; reado
       zone={ZONE.reward}
       find={find}
       page={(look) => (
-        <div data-region="reward" style={{ position: "absolute", left: 0, top, width: room.w, height: room.h, overflow: "hidden" }}>
-          <div aria-hidden="true" style={{ position: "absolute", inset: 0, pointerEvents: "none" }}>
-            <Art artKey="thing/hide" w={room.w} h={room.h} fit="cover" />
-          </div>
+        <div data-region="reward" style={{ position: "absolute", left: 0, top, width: room.w, height: room.h, overflow: "hidden", fontSize: wordSize(at.k) }}>
+          <PlacePicture frame={HIDE} at={at} />
           {props.behind}
-          <h2 data-region="stash-title" className="display" style={{ position: "absolute", left: hole.x + 4, bottom: room.h - hole.top + Math.round(44 * hole.k), fontSize: Math.max(18, Math.round(38 * hole.k)), lineHeight: 1, color: "var(--game-bone)", textShadow: "0 2px 6px var(--ink)" }}>
-            {props.title}
-          </h2>
-          <div data-region="options" data-zone={ZONE.reward} style={{ position: "absolute", left: hole.x, top: hole.top, width: hole.w, height: hole.floor - hole.top + sill, display: "flex", justifyContent: "space-evenly", alignItems: "stretch" }}>
-            {things.map((t, at) => (
-              <Lying key={at} at={at} thing={t} k={keyOf(at)} slot={slot} tall={tall} sill={sill} onLook={look} />
-            ))}
+          <div data-region="options" data-zone={ZONE.reward} style={{ position: "absolute", inset: 0 }}>
+            {things.map((t, i) => {
+              const k = keyOf(i), x = start + slot * (i + 0.5), place = { x, foot: at.ledge, wide: Math.round(slot * 0.96), under, moveOn: "thing" };
+              const does: Placed["does"] = k === null || t.gives === "deck" ? { takes: k } : { looks: k, onLook: look };
+              if (t.gives === "card") {
+                const tall = Math.round(Math.min(CARD_TALL * at.k, slot * 0.9 * 1.4, at.ledge - EDGE_TOP));
+                return (
+                  <PlacedThing key={i} {...place} tall={tall} label={t.card.name} tip={null} does={does}>
+                    <span style={{ transform: "rotate(-4deg)", transformOrigin: "50% 100%" }}>
+                      <PageCard face={faceOf(t.card, 1000 + i)} size={{ w: Math.round(tall / 1.4), h: tall }} zone={ZONE.reward} />
+                    </span>
+                  </PlacedThing>
+                );
+              }
+              // A Stash holds nothing else (content/map.ts STASH).
+              if (t.gives !== "gold" && t.gives !== "deck") return null;
+              const seen = SEEN[t.gives === "gold" ? "gold" : t.does], tall = fits(seen.px);
+              const said = t.gives === "gold" ? { label: `+${t.n}`, tip: COIN.tip(t.n), word: <><Glyph name="gold" size={Math.round(wordSize(at.k) * 0.86)} />+{t.n}</> } : { label: WORK[t.does].ask(t.n), tip: { title: WORK[t.does].ask(t.n), line: WORK[t.does].tip(t.n) }, word: WORK[t.does].ask(t.n) };
+              return (
+                <PlacedThing key={i} {...place} {...said} tall={tall} does={does}>
+                  <ThingPicture art={seen.art} px={tall} />
+                </PlacedThing>
+              );
+            })}
           </div>
-          <div style={{ position: "absolute", right: Math.round(Math.max(12, 40 * hole.k)), bottom: Math.round(Math.max(12, 36 * hole.k)) }}>{props.way}</div>
+          <div style={{ position: "absolute", left: at.x, width: at.w, top: Math.round(at.ledge + under), bottom: UNDER.edge, display: "flex", alignItems: "center", justifyContent: "center", pointerEvents: "none" }}>
+            <div style={{ pointerEvents: "auto", fontSize: "var(--fs-md)" }}>{props.way}</div>
+          </div>
         </div>
       )}
     />
   );
 }
-const TAKE = "Take it";
-
-/** One thing of the Stash on the hole's floor, its words on the sill: lit while a pointer or the keys are on it. */
-function Lying(props: { readonly at: number; readonly thing: ThingView; readonly k: string | null; readonly slot: number; readonly tall: number; readonly sill: number; readonly onLook: (key: string) => void }) {
-  const { thing: t, k, slot, tall, sill } = props;
-  const [on, setOn] = useState(false);
-  const tip = useTip(t.gives === "deck" ? { title: WORK[t.does].ask(t.n), line: WORK[t.does].tip(t.n) } : COIN.tip(t.gives === "gold" ? t.n : 0));
-  // A Stash holds nothing else (content/map.ts STASH).
-  if (t.gives !== "card" && t.gives !== "gold" && t.gives !== "deck") return null;
-  const word = t.gives === "card" ? null : t.gives === "gold" ? COIN.word(t.n) : WORK[t.does].ask(t.n);
-  const style: CSSProperties = { ...BARE, position: "relative", width: slot, height: "100%", minWidth: 0, display: "block", textTransform: "none", color: "inherit" };
-  const cardH = Math.min(tall, Math.round(slot * 0.86 * 1.4));
-  const inner = (
-    <>
-      <span aria-hidden="true" style={{ position: "absolute", left: "-6%", right: "-6%", bottom: sill * 0.7, height: tall, borderRadius: "50%", background: "radial-gradient(closest-side, color-mix(in srgb, var(--game-spin) 46%, transparent), transparent)", opacity: on ? 1 : 0, transition: "opacity 120ms" }} />
-      <span aria-hidden="true" style={{ position: "absolute", left: "10%", right: "10%", bottom: sill + tall * 0.005, height: tall * 0.13, borderRadius: "50%", background: "radial-gradient(closest-side, var(--ink), transparent)", opacity: 0.85 }} />
-      <span style={{ position: "absolute", left: "4%", right: "4%", bottom: sill + tall * 0.05, height: tall, display: "flex", alignItems: "flex-end", justifyContent: "center", transformOrigin: "50% 100%", transition: "transform 120ms, filter 120ms", transform: on ? "scale(1.05)" : "none", filter: on ? "brightness(1.35)" : "none" }}>
-        {t.gives === "card" ? (
-          <span style={{ transform: "rotate(-4deg)", transformOrigin: "50% 100%" }}>
-            <PageCard face={faceOf(t.card, 1000 + props.at)} size={{ w: Math.round(cardH / 1.4), h: cardH }} zone={ZONE.reward} />
-          </span>
-        ) : (
-          <Art artKey={SEEN[t.gives === "gold" ? "gold" : t.does]} w={Math.round(slot * 0.92)} h={tall} fit="contain" style={{ objectPosition: "50% 100%" }} />
-        )}
-      </span>
-      {word !== null && (
-        <span className="display" style={{ position: "absolute", left: 0, right: 0, bottom: 0, height: sill, display: "flex", alignItems: "center", justifyContent: "center", fontSize: Math.max(17, Math.round(sill * 0.5)), lineHeight: 1, whiteSpace: "nowrap", color: on ? "var(--hot)" : "var(--game-bone)", textShadow: "0 2px 4px var(--ink)" }}>
-          {word}
-        </span>
-      )}
-    </>
-  );
-  return (
-    <div onPointerEnter={() => setOn(true)} onPointerLeave={() => setOn(false)} onFocus={() => setOn(true)} onBlur={() => setOn(false)} style={{ flex: "none", width: slot }}>
-      {t.gives === "deck" || k === null ? (
-        <ActionButton actionKey={k} {...(t.gives === "card" ? {} : { tip })} moveOn="thing" style={style}>
-          {inner}
-        </ActionButton>
-      ) : (
-        <LookAt at={k} label={word ?? (t.gives === "card" ? t.card.name : "")} tip={t.gives === "card" ? { title: t.card.name, line: "" } : COIN.tip(t.n)} onLook={props.onLook} style={style}>
-          {inner}
-        </LookAt>
-      )}
-    </div>
-  );
-}
+/** The least kept clear over what stands in the hole. */
+const EDGE_TOP = 8;

@@ -3,6 +3,8 @@ import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeom
 import { finish, paint, rgb, soot, weather } from './materials.ts';
 import { P } from './palette.ts';
 
+export type At = readonly [number, number, number];
+
 /**
  * A board part's picture: the thing itself, used and mended, in the paint of the stage's figures and props
  * (materials.ts `paint`): cold light on its front, the war's rose along its back edge, the smoke lit blue behind it as it
@@ -16,10 +18,11 @@ export type PartShot = {
   readonly lean?: number;
   /** How much of the round it fills. */
   readonly fill?: number;
+  /** The light that edges it from behind, where it is not the war's rose: a thing that stands by a lamp has the lamp's. */
+  readonly edge?: At;
   readonly build: (k: Kit) => void;
 };
 
-export type At = readonly [number, number, number];
 export type Paint = number | T.Material;
 type Look = { readonly at?: At; readonly turn?: At; readonly size?: number | At };
 const deg = Math.PI/180;
@@ -176,13 +179,13 @@ export function print(renderer: T.WebGLRenderer, scene: T.Scene, lens: T.Camera,
   scene.traverse(o => { if (o instanceof T.Mesh) o.geometry.dispose(); });
 }
 /** Lays the war's dirt on a thing as on a figure of the stage, a hundred high; its mud stops short of the foot. */
-export function dirty(root: T.Object3D): void { weather(root, new T.Box3().setFromObject(root).getSize(new T.Vector3()).length()*.72, -84); finish(root, 0, 'asked', false, { light: 1.14 }); }
+export function dirty(root: T.Object3D, edge?: At): void { weather(root, new T.Box3().setFromObject(root).getSize(new T.Vector3()).length()*.72, -84); finish(root, 0, 'asked', false, { light: 1.14, ...(edge === undefined ? {} : { rim: edge }) }); }
 
 /** A thing built, lit and looked at, and every point of it as the lens sees it. */
 function stand(shot: PartShot): { readonly scene: T.Scene; readonly lens: T.PerspectiveCamera; readonly pts: readonly T.Vector2[] } {
   const scene = new T.Scene(), k = new Kit(); scene.add(k.root);
   shot.build(k);
-  dirty(k.root);
+  dirty(k.root, shot.edge);
   const [round, up] = shot.from ?? [0, 0], a = round*deg, b = up*deg, lens = new T.PerspectiveCamera(24, 1, .1, 60);
   k.root.updateMatrixWorld(true);
   const box = new T.Box3().setFromObject(k.root), mid = box.getCenter(new T.Vector3());
@@ -215,6 +218,8 @@ export function drawCutout(renderer: T.WebGLRenderer, shot: PartShot, wide: numb
   const frame = stand(by), box = new T.Box2().setFromPoints([...frame.pts]), size = box.getSize(new T.Vector2()), mid = box.getCenter(new T.Vector2());
   const { scene } = shot === by ? frame : stand(shot), { lens } = frame, e = lens.projectionMatrix;
   e.premultiply(new T.Matrix4().makeScale(1.96/size.x, 1.96/size.y, 1)); e.elements[8] = e.elements[8]!+1.96/size.x*mid.x; e.elements[9] = e.elements[9]!+1.96/size.y*mid.y; lens.projectionMatrixInverse.copy(e).invert();
+  // What gives its own light is painted in the film's own numbers (`glow`), so nothing is to turn them over again on the way out.
+  renderer.outputColorSpace = T.LinearSRGBColorSpace;
   renderer.setSize(wide, Math.round(wide*size.y/size.x), false); renderer.setClearColor(0, 0); renderer.clear(); renderer.render(scene, lens);
   drop(scene);
 }

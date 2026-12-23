@@ -33,7 +33,7 @@ try {
   const cells: string[] = [];
   for (const id of ids) {
     if (!all.includes(id)) throw new Error(`no such part: ${id}`);
-    const url = (await page.evaluate(`window.__parts.draw(${JSON.stringify(id)}, ${id.startsWith("thing.hide_") ? `${LARGE.size}, ${LARGE.most}` : `${SIZE}, ${MOST}`})`)) as string;
+    const url = (await page.evaluate(`window.__parts.draw(${JSON.stringify(id)}, ${/^thing\.(hide|hang)_/.test(id) ? `${LARGE.size}, ${LARGE.most}` : `${SIZE}, ${MOST}`})`)) as string;
     const file = Buffer.from(url.slice(url.indexOf(",") + 1), "base64");
     if (!draft) { mkdirSync(FINAL, { recursive: true }); writeFileSync(join(FINAL, fileOf(id)), file); }
     console.log(`${id}: ${(file.length / 1000).toFixed(1)} KB`);

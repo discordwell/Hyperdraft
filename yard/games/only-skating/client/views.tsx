@@ -390,7 +390,7 @@ function Reward(props: Props) {
   if (choice?.choice === "thing")
     return (
       <>
-        <StashPlace things={choice.options} legal={legal} room={{ w, h }} top={BAR_H} title={STASH_WORD} behind={<TurnedUp o={o} w={w} h={h - BAR_H} side="left" foot={0} />} way={<Actions legal={legal} except={(l) => l.action.t === "takeThing"} moveOn={(l) => (l.action.t === "leaveRelic" ? "leave" : undefined)} />} />
+        <StashPlace things={choice.options} legal={legal} room={{ w, h }} top={BAR_H} behind={<TurnedUp o={o} w={w} h={h - BAR_H} side="left" foot={0} />} way={<Actions legal={legal} except={(l) => l.action.t === "takeThing"} moveOn={(l) => (l.action.t === "leaveRelic" ? "leave" : undefined)} />} />
         <Bar {...props} />
       </>
     );
@@ -636,8 +636,6 @@ export function fixWords(was: Pick<CardFaceView, "name" | "cost" | "text"> | nul
 
 // ---- the end of the run -----------------------------------------------------------------------------------------------------
 
-/** A Stash's word, the page key's (the bible's `page/key/stash`). */
-const STASH_WORD = story.strings?.find((x) => x.path === "page/key/stash")?.text ?? "Stash";
 
 /**
  * What is said over a run lost in an act (the bible's `loss/act-<n>`; story 8.6), by the dark gods; null for an act whose

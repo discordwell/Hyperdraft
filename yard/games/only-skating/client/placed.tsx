@@ -1,0 +1,108 @@
+// The places by the road where she takes something that is there: a Stash's hole in the wall (stash.tsx) and a Rest's dry
+// drain (rest.tsx). The place is one picture over the whole page (skin/hide.ts), one lamp burning in it, and what it
+// offers stands on its ledge or hangs from its pipe: one large thing for each choice, its few words under it, the whole
+// of it the control. What is under the pointer or the keys is lit as the lamp lights; nothing else changes, so what is
+// not looked at is as easy to read as before.
+
+import type { CSSProperties, ReactNode } from "react";
+import type { ActionKey } from "../../../packages/shell/src/game.ts";
+import { Art } from "../../../packages/shell/src/ui/Art.tsx";
+import { ActionButton } from "../../../packages/shell/src/ui/Button.tsx";
+import type { TipWords } from "../../../packages/shell/src/ui/Tip.tsx";
+import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
+import { useLit } from "./cell.tsx";
+import { BARE, LookAt } from "./closer.tsx";
+import type { PlaceFrame } from "./skin/hole.ts";
+
+export type Room = { readonly w: number; readonly h: number };
+/** A place as it lies on a page's room: how large its picture is drawn and from where, its room's left, width and top, and its ledge. */
+export type Laid = { readonly k: number; readonly left: number; readonly up: number; readonly x: number; readonly w: number; readonly top: number; readonly ledge: number };
+
+/** The picture covers the room and looks at the place's middle; `foot` is what the page needs under the ledge, for its words and the way on. */
+export function placeIn(frame: PlaceFrame, room: Room, foot: number): Laid {
+  const k = Math.max(room.w / frame.w, room.h / frame.h), w = frame.w * k, h = frame.h * k;
+  const held = (at: number, least: number): number => Math.min(0, Math.max(least, at));
+  const left = held(room.w / 2 - frame.mid * w, room.w - w);
+  const up = held(Math.min((room.h - h) / 2, room.h - foot - frame.ledge * h), room.h - h);
+  const x = Math.max(EDGE, left + frame.left * w), right = Math.min(room.w - EDGE, left + frame.right * w);
+  return { k, left, up, x, w: right - x, top: up + frame.top * h, ledge: up + frame.ledge * h };
+}
+const EDGE = 8;
+
+/** The place's picture under a page, never a control. */
+export function PlacePicture(props: { readonly frame: PlaceFrame; readonly at: Laid }) {
+  const { frame, at } = props, w = Math.round(frame.w * at.k), h = Math.round(frame.h * at.k);
+  return (
+    <div aria-hidden="true" style={{ position: "absolute", left: at.left, top: at.up, width: w, height: h, pointerEvents: "none" }}>
+      <Art artKey={`thing/${frame.key}`} w={w} h={h} fit="fill" />
+    </div>
+  );
+}
+
+/** The letter of a word in a place, `px` of its height on a desk's page. */
+export const wordSize = (k: number, px = 38): number => Math.max(18, Math.round(px * k));
+
+export type Placed = {
+  /** Its middle across the page, the line its foot is on, and how wide and tall the control is over that line. */
+  readonly x: number;
+  readonly foot: number;
+  readonly wide: number;
+  readonly tall: number;
+  /** The room its words have under the line. */
+  readonly under: number;
+  readonly label: string;
+  readonly tip: TipWords | null;
+  readonly word?: ReactNode;
+  /** It stands on the ledge, a shadow under it, or hangs. */
+  readonly hangs?: boolean;
+  readonly control?: string;
+  readonly moveOn: string;
+  /** A press takes it (null: nothing to take now), or only brings it up close (closer.tsx). */
+  readonly does: { readonly takes: ActionKey | null } | { readonly looks: string; readonly onLook: (key: string) => void };
+  /** The thing itself: a picture or a card, drawn no taller than `tall`. */
+  readonly children: ReactNode;
+};
+
+/** One thing of a place. */
+export function PlacedThing(props: Placed) {
+  const { foot, wide, tall, under, word, does } = props;
+  const [on, lit] = useLit();
+  const tip = useTip(props.tip ?? { title: props.label, line: "" });
+  const style: CSSProperties = { ...BARE, position: "relative", width: "100%", height: "100%", minWidth: 0, minHeight: 0, display: "block", textTransform: "none", color: "inherit" };
+  const inner = (
+    <>
+      <span aria-hidden="true" style={{ position: "absolute", left: "-12%", right: "-12%", top: "-8%", bottom: under - tall * 0.1, background: LAMPLIGHT, opacity: on ? 1 : 0, transition: "opacity 120ms" }} />
+      {props.hangs !== true && <span aria-hidden="true" style={{ position: "absolute", left: "8%", right: "8%", bottom: under - tall * 0.05, height: tall * 0.12, background: SHADOW }} />}
+      <span style={{ position: "absolute", left: 0, right: 0, bottom: under, height: tall, display: "flex", alignItems: "flex-end", justifyContent: "center", transformOrigin: props.hangs === true ? "50% 0%" : "50% 100%", transition: "transform 120ms, filter 120ms", transform: on ? "scale(1.05)" : "none", filter: on ? "brightness(1.35)" : "none" }}>{props.children}</span>
+      {word !== undefined && (
+        <span className="display" style={{ position: "absolute", left: "-10%", right: "-10%", bottom: 0, height: under, display: "flex", alignItems: "center", justifyContent: "center", gap: "0.28em", lineHeight: 1, whiteSpace: "nowrap", color: on ? "var(--hot)" : "var(--game-bone)", textShadow: "0 2px 4px var(--ink), 0 0 12px var(--ink)" }}>
+          {word}
+        </span>
+      )}
+    </>
+  );
+  return (
+    <div {...lit} style={{ position: "absolute", left: Math.round(props.x - wide / 2), top: Math.round(foot - tall), width: wide, height: Math.round(tall + under) }}>
+      {"takes" in does ? (
+        <ActionButton actionKey={does.takes} {...(props.tip === null ? {} : { tip })} moveOn={props.moveOn} {...(props.control === undefined ? {} : { control: props.control })} style={style}>
+          {inner}
+        </ActionButton>
+      ) : (
+        <LookAt at={does.looks} label={props.label} tip={props.tip ?? { title: props.label, line: "" }} onLook={does.onLook} style={style}>
+          {inner}
+        </LookAt>
+      )}
+    </div>
+  );
+}
+const LAMPLIGHT = "radial-gradient(closest-side, color-mix(in srgb, var(--game-spin) 42%, transparent), transparent)";
+const SHADOW = "radial-gradient(closest-side, var(--ink), transparent)";
+
+/** A thing's picture, as tall as it stands, its foot on the line. */
+export function ThingPicture(props: { readonly art: string; readonly px: number; readonly hangs?: boolean }) {
+  return (
+    <span aria-hidden="true" style={{ width: props.px, height: props.px, flex: "none" }}>
+      <Art artKey={props.art} w={props.px} h={props.px} fit="contain" style={{ objectPosition: props.hangs === true ? "50% 0%" : "50% 100%" }} />
+    </span>
+  );
+}

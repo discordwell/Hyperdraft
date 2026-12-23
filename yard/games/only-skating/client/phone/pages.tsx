@@ -406,8 +406,6 @@ function PhoneRest(props: Props) {
 
 // ---- after a fight: the reward, and the opening stash -------------------------------------------------------------------------
 
-/** A Stash's word, the page key's (the bible's `page/key/stash`). */
-const STASH_WORD = story.strings?.find((x) => x.path === "page/key/stash")?.text ?? "Stash";
 
 /** A part offered (the shell's ThingOffer) on a phone: its picture's share of the width it is given, what stands round the picture, and the least the picture is drawn. */
 const PART_PICTURE = 0.32;
@@ -447,7 +445,7 @@ function PhoneReward(props: Props) {
   if (choice?.choice === "thing")
     return (
       <>
-        <StashPlace things={choice.options} legal={legal} room={props.box.size} top={PHONE.bar} title={STASH_WORD} way={<Actions legal={legal} except={(l) => l.action.t === "takeThing"} moveOn={(l) => (l.action.t === "leaveRelic" ? "leave" : undefined)} />} />
+        <StashPlace things={choice.options} legal={legal} room={props.box.size} top={PHONE.bar} way={<Actions legal={legal} except={(l) => l.action.t === "takeThing"} moveOn={(l) => (l.action.t === "leaveRelic" ? "leave" : undefined)} />} />
         <PhoneBar {...props} />
       </>
     );
