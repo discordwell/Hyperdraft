@@ -161,12 +161,12 @@ export const ACT3_CASES: readonly CaseDef[] = ACT3_FIGHTS.map(caseOf);
 const idsOf = (slotOf: Act3Slot, kind?: CaseTier): CaseId[] => ACT3_FIGHTS.filter((f) => f.slot === slotOf && (kind === undefined || f.kind === kind)).map((f) => act3FightId(f.n));
 
 /**
- * The act's parts as the act and its map read them (acts.ts `actOf`, map.ts `MAP`): its cold opens, its middle fight,
+ * The act's parts as the act and its map read them (acts.ts `actOf`, map.ts `MAP`): its cold opens, its middle fights,
  * its elites, its plain pool, its late fight and the lowest row each may stand on, and its boss.
  */
 export const ACT3_PARTS = {
   coldOpens: idsOf("cold-open") as [CaseId, ...CaseId[]],
-  middle: idsOf("middle")[0]!,
+  middles: idsOf("middle"),
   elites: idsOf("pool", "elite") as [CaseId, ...CaseId[]],
   pool: idsOf("pool", "normal"),
   late: idsOf("late")[0]!,

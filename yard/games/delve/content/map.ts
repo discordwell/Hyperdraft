@@ -4,7 +4,7 @@
 // reached as a stop. Every kind is shown by its word from the act's start; nothing is hidden on purpose.
 //
 // Rows count from 0, as the core counts. Row 0 is the act's cold open alone, one of its three (A4), so the run's first
-// fight is a first minute's fight (T5's measures read Wolves at the Door, one of the meadow's three). Row 3 is the act's middle fight alone, where the middle band's scene plays on
+// fight is a first minute's fight (T5's measures read Wolves at the Door, one of the meadow's three). Row 3 is one of the act's middle fights alone, where the middle band's scene plays on
 // every path (12.1). Row 5, the row before the boss, is the bunk alone (12.1), which every path runs through: a row of
 // two or three bunks offered a choice of the same (A1 r1 verifier finding 3; WORDS.md rule 8). The boss stands after it.
 
@@ -47,9 +47,10 @@ export const MAP: MapRules = {
     // Tansy at the door: trade, and a card removed, which is what gold buys (LN28: gold had no use).
     door: { does: { does: "fence" }, word: "Trader", weight: 1 },
     // The spine's fights, each a row of one every path runs through: the act's cold open and its middle fight.
-    // A4 (2026-12-18): each act has three cold opens, a run meets one (the run's own, `run.coldOpen`).
+    // A4 (2026-12-18): each act has three cold opens, a run meets one (the run's own, `run.coldOpen`). 2026-12-23, as
+    // asked: so with the middle, and what the player's last run met is dealt last (core run/map.ts `run.deal`).
     open: { does: { does: "fight", tier: "normal", cases: COLD_OPENS.flat() }, word: "Fight", weight: 0 },
-    middle: { does: { does: "fight", tier: "normal", cases: [...MIDDLES] }, word: "Fight", weight: 0 },
+    middle: { does: { does: "fight", tier: "normal", cases: MIDDLES.flat() }, word: "Fight", weight: 0 },
   },
   last: { word: "Boss" },
   rows: 6,

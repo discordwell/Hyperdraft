@@ -26,7 +26,7 @@ function joined(follows: boolean): Game {
     kinds[k] = { ...d, does: { ...d.does, cases } };
   };
   fight("open", [...ACT_ONE.coldOpens, ...others(map.kinds["open"]!.does.does === "fight" ? map.kinds["open"]!.does.cases : [])]);
-  fight("middle", [ACT_ONE.middle, ...others(map.kinds["middle"]!.does.does === "fight" ? map.kinds["middle"]!.does.cases : [])]);
+  fight("middle", [...ACT_ONE.middles, ...others(map.kinds["middle"]!.does.does === "fight" ? map.kinds["middle"]!.does.cases : [])]);
   if (follows) kinds["hollow"] = { ...kinds["hollow"]!, dealt: "entered" };
   return {
     ...base,
@@ -46,14 +46,15 @@ const scene = (id: CaseId) => story.scenes.find((s) => s.key === SCENE_OF[id])!;
 const words = (s: string) => s.trim().split(/\s+/).length;
 
 describe("act one's fights", () => {
-  it("holds three cold opens, its middle, its boss, two harder fights and a plain pool of at least ten, each case once", () => {
+  it("holds three cold opens, three middles, its boss, two harder fights and a plain pool of at least ten, each case once", () => {
     expect(ACT_ONE.coldOpens).toHaveLength(3);
+    expect(ACT_ONE.middles).toHaveLength(3);
     expect(ACT_ONE.elites).toHaveLength(2);
     expect(ACT_ONE.pool.length).toBeGreaterThanOrEqual(10);
     const ids = ACT_ONE.cases.map((c) => c.id);
     expect(new Set(ids).size).toBe(ids.length);
     expect(ACT_ONE.cases.every((c) => c.act === 1)).toBe(true);
-    expect([...ACT_ONE.coldOpens, ACT_ONE.middle, ACT_ONE.boss, ...ACT_ONE.elites, ...ACT_ONE.pool].sort()).toEqual([...ids].sort());
+    expect([...ACT_ONE.coldOpens, ...ACT_ONE.middles, ACT_ONE.boss, ...ACT_ONE.elites, ...ACT_ONE.pool].sort()).toEqual([...ids].sort());
   });
 
   it("names a foe that exists in every slot and wave, kept or new", () => {
