@@ -119,12 +119,9 @@ body:has(.m-told, .m-front, .m-end) [data-region="page-rules"], .m-told [data-co
 [inert] .m-page button:not(:disabled) { opacity: 1; }
 .m-told .m-plate[data-bare] { height: calc(56 * var(--u)); justify-content: flex-end; }
 .m-told .m-plate > div { max-width: 38em; display: grid; gap: calc(12 * var(--u)); font-size: max(15px, calc(30 * var(--u))); }
-.m-told .m-plate[data-two] > div { flex: 1; min-width: 0; max-width: none; grid-template-columns: 1fr 1fr; align-items: start; }
-.m-told .m-plate[data-two="left"] p[data-by="her"], .m-told .m-plate[data-two="right"] p[data-by="them"] { grid-column: 1; }
-.m-told .m-plate[data-two="left"] p[data-by="them"], .m-told .m-plate[data-two="right"] p[data-by="her"] { grid-column: 2; }
-.m-told .m-plate[data-two] p[data-by="her"]:only-child { grid-column: 1 / -1; }
+.m-told .m-plate[data-placed] > div { flex: 1; min-width: 0; max-width: none; align-items: start; }
 /* The first said is read first, though it stand on the right: the answer begins a clear step lower, and comes a breath later. (The lead, 2026-12-23) */
-.m-told .m-plate[data-two] p { grid-row: 1; } .m-told .m-plate[data-two] p + p { margin-top: calc(74 * var(--u)); animation: m-words .25s 1s both; }
+.m-told .m-plate[data-placed] p { grid-area: 1 / 1; } .m-told .m-plate[data-placed] p + p { margin-top: calc(74 * var(--u)); animation: m-words .25s 1s both; }
 .m-told p { line-height: 1.26; text-wrap: pretty; }
 .m-told p b { display: block; color: ${INK.lobster}; font-size: .8em; }
 .m-told nav { display: flex; flex: none; align-items: center; gap: calc(22 * var(--u)); margin-left: auto; }
@@ -138,7 +135,7 @@ body:has(.m-told, .m-front, .m-end) [data-region="page-rules"], .m-told [data-co
 .m-dots i[data-on] { background: ${INK.iron}; }
 [data-form="phone"].m-told .m-plate { left: 20px; right: 14px; bottom: 8px; height: 88px; gap: 16px; }
 [data-form="phone"].m-told .m-plate[data-bare] { height: 46px; }
-[data-form="phone"].m-told .m-plate[data-two] p + p { margin-top: 34px; }
+[data-form="phone"].m-told .m-plate[data-placed] p + p { margin-top: 34px; }
 [data-form="phone"] .m-told nav button, [data-form="phone"].m-told nav button { min-height: 44px; }
 `;
 

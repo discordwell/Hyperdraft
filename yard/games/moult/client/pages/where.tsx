@@ -1,6 +1,6 @@
-// The pictures of the events and of the story. A painter makes each of them (`event/<id>`, `scene/<id>`), and it is shown
-// by being there. Until it is, the page has a place out of the fights' grounds with whoever is spoken of standing on it,
-// large, and the leaf left bare round them as in a fight.
+// The pictures of the events. A painter makes each of them (`event/<id>`), and it is shown by being there. Until it is,
+// the page has a place out of the fights' grounds with whoever is spoken of standing on it, large, and the leaf left bare
+// round them as in a fight.
 
 import type { EventAt } from "../../mechanics/road.ts";
 import { GROUNDS } from "../book/pictures.ts";
@@ -12,7 +12,7 @@ import { beast, painted, person, type Room, type Stands } from "./figures.tsx";
 /** One who stands there. `x`: the middle of them, of the frame's width; `high`: of its height, less where they would not fit across; `up`: their feet, of its height; `over`: on their back, and tipped so many degrees to lie level. */
 type One = { readonly x?: number; readonly high?: number; readonly up?: number; readonly turned?: true; readonly over?: number };
 /** `at`: which part of the ground is in the middle, of its width; `near`: how much larger it is than the frame is high. `who`: those behind first. */
-export type Where = { readonly ground: string; readonly at: number; readonly near?: number; readonly who?: readonly (One & { readonly of: string })[] };
+type Where = { readonly ground: string; readonly at: number; readonly near?: number; readonly who?: readonly (One & { readonly of: string })[] };
 
 const EVENTS: Readonly<Record<string, Where>> = {
   heap: { ground: "hanger-wood", at: 0.45, who: [{ of: "foe:pismire", x: 0.66, high: 0.17, up: 0.21 }, { of: "foe:pismire", x: 0.47 }] },
@@ -43,33 +43,10 @@ const EVENTS: Readonly<Record<string, Where>> = {
   four: { ground: "king-stairs", at: 0.88 },
 };
 
-/** She sits out of her shell by what is left of it, and he who has come for what she killed stands over it. */
-const SOLD = (ground: string, it: One & { readonly of: string }): Where => ({ ground, at: 0.5, who: [{ of: "cast", x: 0.085, high: 0.6 }, { of: "soft", x: 0.215, high: 0.6 }, it, { of: "pask", x: 0.82, high: 0.74 }] });
-/** He has taken off what was hers, and stands by what he has bought to put on. */
-const BOUGHT = (ground: string, it: One & { readonly of: string }): Where => ({ ground, at: 0.5, who: [{ of: "cast", x: 0.13, high: 0.62 }, it, { of: "loy", x: 0.36, high: 0.68 }] });
-/** The whole of a ground is seen here, and so `x` is of the ground. */
-export const SCENES: Readonly<Record<string, Where>> = {
-  "sold-stag": SOLD("fallen-oak", { of: "foe:stag", x: 0.51, high: 0.62, up: 0.01, over: 24 }),
-  "sold-wallfish": SOLD("chalk-hole", { of: "foe:wallfish", x: 0.5, high: 0.52, up: 0.02, over: 8 }),
-  "sold-hornet": SOLD("hollow-beech", { of: "foe:hornet", x: 0.52, high: 0.6, over: 0 }),
-  "loy-stag": { ground: "fallen-oak", at: 0.5, who: [{ of: "foe:stag", x: 0.62, high: 0.7 }, { of: "loy-as-her", x: 0.3, high: 0.7, turned: true }] },
-  "loy-wallfish": { ground: "chalk-hole", at: 0.5, who: [{ of: "foe:wallfish", x: 0.65, high: 0.68 }, { of: "loy-as-her", x: 0.3, high: 0.7, turned: true }] },
-  "loy-hornet": { ground: "hollow-beech", at: 0.5, who: [{ of: "foe:hornet", x: 0.65, high: 0.7 }, { of: "loy-as-her", x: 0.27, high: 0.7, turned: true }] },
-  "hasp": { ground: "hasp-front", at: 0.5, who: [{ of: "her", x: 0.33, high: 0.68 }, { of: "cheale", x: 0.64, high: 0.68 }] },
-  "loy-nine": BOUGHT("hasp-stair", { of: "foe:number-nine", x: 0.66, high: 0.84 }),
-  "loy-robber": BOUGHT("hasp-street", { of: "foe:robber", x: 0.68, high: 0.8 }),
-  "loy-victualler": BOUGHT("hasp-kitchen", { of: "foe:victualler", x: 0.66, high: 0.86 }),
-  "acres": { ground: "king-back", at: 0.5, who: [{ of: "her", x: 0.24, high: 0.42, up: 0.2 }] },
-  "door": { ground: "king-door", at: 0.5, who: [{ of: "her", x: 0.16, high: 0.66 }] },
-  "king-out": { ground: "king-door", at: 0.5, who: [{ of: "her", x: 0.16, high: 0.66 }] },
-  "minds-alone": { ground: "king-door", at: 0.5, who: [{ of: "her", x: 0.32, high: 0.66 }] },
-  "gone-off": { ground: "hasp-street", at: 0.5, who: [{ of: "her", x: 0.4, high: 0.66 }] },
-};
-
 /** Whoever it is, where they are painted. */
 const paintedAs = (of: string): Stands | undefined => (of === "her" ? painted(of, "hero/idle")[0] : of === "soft" ? painted(of, "hero/soft")[0] : of === "cast" ? painted(of, "cast/stand")[0] : of.startsWith("foe:") ? beast(of.slice(4)) : person(of)[0]);
 
-export function Placed(props: { readonly of: Where; readonly room: Room; readonly rim: number }) {
+function Placed(props: { readonly of: Where; readonly room: Room; readonly rim: number }) {
   const { of, room } = props, near = of.near ?? 1;
   // All of the grounds are three times as wide as they are high, near enough: none shows its end.
   const half = room.w / (2.97 * room.h * near) / 2, at = Math.min(1 - half, Math.max(half, of.at));
