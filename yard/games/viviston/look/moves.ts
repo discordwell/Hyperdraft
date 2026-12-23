@@ -54,7 +54,7 @@ const PRESSES = 0.8, RISES = 1.05, rams = (t: number): Pose => ({
   open: t < 0 ? 0.8 + 0.2 * up(-1.4, -0.8, t) - 0.72 * fall(-0.07, 0, t, 1) : 0.28 - 0.1 * up(0.05, 0.6, t) + 0.7 * up(PRESSES, PRESSES + 0.16, t) * (1 - up(PRESSES + 0.3, PRESSES + RISES, t)) - 0.18 * up(PRESSES + 0.3, PRESSES + RISES, t),
   dark: 0.55 * up(-1.45, -0.8, t) * (1 - up(-0.5, -0.25, t)), bite: up(-0.02, 0.02, t) * (1 - up(PRESSES - 0.12, PRESSES, t)),
 });
-export const RAKES = way(0.3, rakes(1), { slant: 2.6, again: way(0.3, rakes(0.35)), tears: 1.35, rams: way(0.3, rams, { slant: 2.6, sets: 1.5, longer: 0.95, stays: PRESSES, home: RISES }) });
+export const RAKES = way(0.3, rakes(1), { slant: 2.6, again: way(0.3, rakes(0.35)), tears: 1.35, ends: 2.6, rams: way(0.3, rams, { slant: 2.6, sets: 1.5, longer: 0.95, stays: PRESSES, home: RISES }) });
 /** A Bitaxi hangs high and still, turns its bow to where it goes, is there in one line, and is gone again before one has looked (asked for so, 2026-12-23). `deep`: how far beyond the touch it goes. */
 const stoops = (t: number, deep: number): Pick<Pose, 'near' | 'leans'> => ({ near: t < 0 ? -0.04 * up(-0.7, -0.35, t) + 1.04 * fall(-0.26, 0, t, 1.7) : 1 + deep * up(0, 0.05, t) - (1 + deep) * up(QUICK, QUICK + AWAY, t), leans: t < 0 ? up(-0.7, -0.3, t) : 1 - up(QUICK + 0.2, QUICK + 0.6, t) });
 const QUICK = 0.12, AWAY = 0.34, SWIFT = { sets: SETS, stays: QUICK, home: 0.62, still: true } as const;

@@ -47,19 +47,33 @@ function light(g: G, base: () => void, t: number, z: number): void {
 }
 
 /** Seconds until the great one is out of sight. */
-export const SINKS = 6.4;
+export const SINKS = 5.2;
+/** From when to when her hands have it from below: until then it comes down on her, and then they shove it off. */
+const HELD = [0.7, 2.5] as const;
+/** Its lower edge, in dots of the ship: there they push. */
+const UNDER = [[328, 464], [488, 498], [648, 532], [728, 531], [888, 510], [1048, 468], [1208, 429], [1368, 401]] as const;
 /** Where its hull is broken open, in dots of the ship, when that gives, and which way its plates go from there on the page, in radians: into the open black beside it. */
 const GIVES = [[290, 300, 0, 3.0], [505, 268, 0.42, 2.2], [840, 430, 0.95, 0.5]] as const;
 const soft = (a: number, b: number, t: number): number => { const k = clamp((t - a) / (b - a)); return k * k * (3 - 2 * k); };
 let sheet: HTMLCanvasElement | null = null;
 /** The torn plates as they are painted round its holes, on one sheet: the size of a cell, how many stand in a row, and how many there are. */
 const PLATES = { w: 65, h: 52, row: 7, all: 14 };
+/** How it lies `at` seconds after it broke: it comes down on her, hangs on her hands, is heaved up by them, and goes off into the dark. */
+function way(p: Parting): { readonly size: (at: number) => number; readonly turnOf: (at: number) => number; readonly at: (at: number) => { readonly x: number; readonly y: number } } {
+  const z = (p.k * p.s.w) / 1010, off = (at: number): number => soft(HELD[1] - 0.3, SINKS, at), down = (at: number): number => soft(0.1, 1.2, at), up = (at: number): number => soft(1.45, HELD[1], at);
+  return { size: (at) => p.k * (1 + 0.05 * down(at) - 0.55 * off(at)), turnOf: (at) => p.turn - 0.10 * down(at) - 0.22 * off(at), at: (at) => ({ x: p.at.x + (-34 * down(at) + 330 * off(at)) * z, y: p.at.y + (74 * down(at) - 78 * up(at) - 84 * off(at) + /* it is heavy */ 4 * Math.sin(at * 31) * soft(1.1, 1.4, at) * (1 - soft(1.7, 2, at))) * z }) };
+}
+/** Its lower edge on the page, from left to right, while her hands push against it from below; nowhere before it is so near, nor when it is off (asked for so, 2026-12-23). */
+export function shovedAt(p: Parting, t: number): readonly { readonly x: number; readonly y: number }[] {
+  if (!isBeaten(p.s.left) || t < HELD[0] || t > HELD[1]) return []; const { size, turnOf, at } = way(p), q = at(t), k = size(t), c = Math.cos(turnOf(t)) * k, s = Math.sin(turnOf(t)) * k;
+  return UNDER.map(([x, y]) => ({ x: q.x + (x - p.s.mid[0]) * c - (y - p.s.mid[1]) * s, y: q.y + (x - p.s.mid[0]) * s + (y - p.s.mid[1]) * c }));
+}
 /** The great one goes slowly: its hull gives in one place after another and comes down as if it would fall on her; then it drifts off up into the dark, smaller and smaller, until nothing is seen of it (asked for so, 2026-12-23). */
 function sinks(g: G, art: Art, p: Parting, t: number, d: number): void {
   const { s, seed } = p; if (!isBeaten(s.left)) return; const im = art(s.left.hull), [x, y] = s.left.hullAt, z = (p.k * s.w) / 1010;
-  const off = (at: number): number => soft(1.6, SINKS, at), down = (at: number): number => soft(0.1, 2.6, at), size = (at: number): number => p.k * (1 + 0.05 * down(at) - 0.55 * off(at)), turnOf = (at: number): number => p.turn - 0.10 * down(at) - 0.22 * off(at), jolts = GIVES.reduce((n, [, , at]) => n + (t < at ? 0 : Math.exp(-(t - at) * 7) * Math.sin((t - at) * 60)), 0);
+  const { size, turnOf, at: stands } = way(p), jolts = GIVES.reduce((n, [, , at]) => n + (t < at ? 0 : Math.exp(-(t - at) * 7) * Math.sin((t - at) * 60)), 0);
   /** Its own dots, as it lies then. */
-  const base = (at: number): void => { g.setTransform(d, 0, 0, d, (p.at.x + (-34 * down(at) + 330 * off(at)) * z) * d, (p.at.y + (74 * down(at) - 60 * off(at) + (at === t ? 5 * jolts : 0)) * z) * d); g.rotate(turnOf(at)); g.scale(size(at), size(at)); g.translate(-s.mid[0], -s.mid[1]); };
+  const base = (at: number): void => { const q = stands(at); g.setTransform(d, 0, 0, d, q.x * d, (q.y + (at === t ? 5 * jolts : 0) * z) * d); g.rotate(turnOf(at)); g.scale(size(at), size(at)); g.translate(-s.mid[0], -s.mid[1]); };
   const o = (sheet ??= document.createElement('canvas')).getContext('2d')!; if (sheet.width !== im.width || sheet.height !== im.height) { sheet.width = im.width; sheet.height = im.height; } o.globalCompositeOperation = 'source-over'; o.clearRect(0, 0, im.width, im.height); o.drawImage(im, 0, 0); o.globalCompositeOperation = 'source-atop';
   const dark = 0.30 + 0.70 * soft(1.8, 0.9 * SINKS, t), from = (1.45 * (1 - dark) - 0.45) * im.width, shade = o.createLinearGradient(from, 0, from + 0.5 * im.width, 0.2 * im.width); shade.addColorStop(0, 'rgba(6,1,9,0)'); shade.addColorStop(1, 'rgba(6,1,9,.94)'); o.fillStyle = shade; o.fillRect(0, 0, im.width, im.height);
   // What burns in it is seen through the holes, once, as each of them opens.
