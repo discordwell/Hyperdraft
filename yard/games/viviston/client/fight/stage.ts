@@ -280,7 +280,7 @@ export class Stage {
       const undone = (s.played?.n ?? 0) < this.played;
       this.played = s.played?.n ?? 0;
       if (this.left !== null && this.left.n > this.played) this.left = null;
-      if (undone) { this.givers.clear(); this.given.clear(); }
+      if (undone) { this.givers.clear(); this.given.clear(); this.o.say({ t: "undone" }); }
       if (undone || (s.see !== was.see && (this.playing === null || s.clock() === null))) this.settle(s, undone);
     }
     if (this.grab !== null && this.legalFor(this.grab.by).length === 0) this.grab = null;
