@@ -25,6 +25,7 @@ import type { InRow } from './row.ts';
 import { rowOf } from './row.ts';
 import { Dust, full } from './drift.tsx';
 import { standsOf } from './stand.ts';
+import { picturesOf, useThere } from './there.ts';
 
 /** How large a hand is before it is pulled out, and then; the empty one; and how far that goes back in behind her, in its own heights. */
 const GROWS = { desk: [0.64, 1], phone: [0.6, 0.84] } as const, NONE = 0.56, IN = 1.05;
@@ -36,10 +37,11 @@ const LIES = 950, OUT = 380;
 
 export function GrowPage(props: Props) {
   const { box, model, send } = props, { obs } = model, page = obs !== null && 'ask' in obs.page && obs.page.ask === 'parts' ? (obs.page as AskOf<'parts'>) : null;
-  const root = useRef<HTMLDivElement>(null), phone = isPhone(box), cards = page?.cards ?? [], n = cards.length + 1, row = rowOf(box, n, n), stand = standsOf(box), at0 = row[0]!, line = phone ? LINE : 0, fits = SMALLER.find((s) => cards.every((c) => lettersIn(faceOf(c), at0.all.w - 6, tipOf(at0, handOf(c), GROWS[phone ? 'phone' : 'desk'][1] * s) - (at0.all.y - at0.all.h / 2) - line, ...LETTERS[phone ? 'phone' : 'desk'], true, 1.4) > 0)) ?? 0.6, [small, large] = GROWS[phone ? 'phone' : 'desk'].map((s) => s * fits) as [number, number];
+  const root = useRef<HTMLDivElement>(null), phone = isPhone(box), cards = page?.cards ?? [], n = cards.length + 1, row = rowOf(box, n, n), stand = standsOf(box), at0 = row[0]!, line = phone ? LINE : UNDER_BAR, fits = SMALLER.find((s) => cards.every((c) => lettersIn(faceOf(c), at0.all.w - 6, tipOf(at0, handOf(c), GROWS[phone ? 'phone' : 'desk'][1] * s) - (at0.all.y - at0.all.h / 2) - line, ...LETTERS[phone ? 'phone' : 'desk'], true, 1.4) > 0)) ?? 0.6, [small, large] = GROWS[phone ? 'phone' : 'desk'].map((s) => s * fits) as [number, number];
   const will: Will = page === null ? {} : joins(page.take.overboard), rises = (large - small) * (row[0]?.thing.h ?? 0) * 1.36 * box.scale;
   const all: Readonly<Record<string, Pulled>> = { ...Object.fromEntries(cards.map((c) => [c.id, { open: page?.take.open === true, skin: true, way: () => ({ x: 0, y: -rises }), tells: { will, card: c, maybe: { is: 'card', card: c } } } satisfies Pulled])), none: { open: true, way: () => ({ x: 0, y: IN * at0.thing.h * 0.6 * box.scale }), tells: {} } };
   const pulled = usePull(props, root, all, { takes: (id) => (id === 'none' ? 320 : LIES) }), { held, near, far } = pulled, taken = held?.is === 'done' && held.id !== 'none' ? held.id : null, lies = useLater(taken !== null, OUT);
+  const pictures = [...cards, null].map((c) => { const whole = c === null ? EMPTY : handOf(c); return picturesOf({ whole, src: whole === null && c !== null ? (pictureOf(c)?.src ?? null) : null }); }), there = useThere(pictures.flat());
   if (page === null || obs === null) return null;
   const back = stand.y - 0.026 * stand.w;
   const hands: readonly InHand[] = [...cards, null].map((c, i): InHand => {
@@ -50,12 +52,13 @@ export function GrowPage(props: Props) {
   });
   const tip = (c: CardOffer | null): number => tipOf(at0, c === null ? EMPTY : handOf(c), c === null ? NONE : large) - 4;
   return (
-    <Page {...props} at="parts" bare stand={stand} rest={box.size.h * 0.42} without="touch">
+    <Page {...props} at="parts" made="rise" bare stand={stand} rest={box.size.h * 0.42} without="touch">
       <Dust obs={obs} />
       <Asking {...(page.from === 'grow' ? ASKS.grow : ASKS.take)} line={phone} />
-      <Hands things={hands} arms={n} box={box} root={root} near={near} />
+      <Hands things={hands.filter((_, i) => there(pictures[i]!))} arms={n} box={box} root={root} near={near} />
       <div ref={root} className="hf-hold lk-rise" onClickCapture={pulled.catches}>
         {[...cards, null].map((c, i) => {
+          if (!there(pictures[i]!)) return null;
           const id = c?.id ?? 'none', at = row[i]!, is = held?.id === id ? held.is : null, can = c === null ? { open: true, why: null } as const : page.take, face = c === null ? null : faceOf(c);
           return (
             <Over key={id} id={id} at={at} over={tip(c)} down={back} open={can.open} is={is} grips={pulled.grips(id)}>
@@ -78,7 +81,7 @@ export function GrowPage(props: Props) {
 /** Her hand with this very part, or that is this part: a hand of her own that is not painted yet is a plain one. Null: it is held between the fingers of one. */
 export const handOf = (c: CardOffer): InHand['whole'] => partIn(c.id) ?? (faceOf(c).family === 'taken' ? null : EMPTY);
 /** Its grip, beside the hand. */
-export const GripAt = ({ face, at: { all, thing }, grows, phone }: { readonly face: PartFace; readonly at: InRow; readonly grows: number; readonly phone: boolean }) => <span className="lk-grip" style={{ right: all.w / 2 + thing.h * 0.46 * grows + (phone ? 6 : 12), top: thing.y - (all.y - all.h / 2) }}><Grip face={face} size={phone ? 22 : 40} /></span>;
+export const GripAt = ({ face, at: { all, thing }, grows, phone, right = false }: { readonly face: PartFace; readonly at: InRow; readonly grows: number; readonly phone: boolean; /** On the other side of it, where the hand beside it does not come. */ readonly right?: boolean }) => <span className="lk-grip" style={{ [right ? 'left' : 'right']: all.w / 2 + thing.h * 0.46 * grows + (phone ? 6 : 12), top: thing.y - (all.y - all.h / 2) }}><Grip face={face} size={phone ? 22 : 40} /></span>;
 /** How high the fingers of a hand reach that is so large (`hands.tsx`), or the thing that lies in one. */
 export function tipOf({ thing }: InRow, whole: InHand['whole'], grows: number): number { if (whole === null) return thing.y - thing.h * Math.max(0.5, grows - 0.5); const { hand } = whole, s = (thing.h * 1.5) / hand.h; return thing.y + Math.max(0, hand.pinch.y * s - 0.57 * thing.h) + (hand.wrist.y - hand.pinch.y) * s - hand.wrist.y * s * grows; }
 /** The least and the largest letters of such words. */
@@ -91,6 +94,8 @@ export const ASKS = {
 } as const;
 /** How high that line is, and what stands beside the words at the upper left on a desk. */
 export const LINE = 15, BESIDE = 72;
+/** So much air is between the bar and the longest words. */
+const UNDER_BAR = 24;
 /** What a rack says that will be taken: there alone it stands, and nowhere over the page (asked for so, 2026-12-23). */
 const TAKES = (left: number): string => `This rack, for good. ${left === 1 ? 'One stays' : `${left === 0 ? 'None' : left} ${left === 0 ? 'stays' : 'stay'}`} free.`;
 
