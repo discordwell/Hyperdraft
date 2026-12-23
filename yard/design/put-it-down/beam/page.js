@@ -60,8 +60,9 @@ function ruler(e, v, after) {                           // how far from the floo
   for (let i = 1; i <= TOP; i++) o += `<path d="M${x - 5} ${yOf(i)}h10" stroke="#a79f8d" stroke-width="${2}"/>`
   o += `<path d="M${x} ${yOf(fl)}V${yOf(now)}" stroke="${now - fl <= 1 ? RED : '#6d675a'}" stroke-width="5" stroke-linecap="round"/>`
   const y = yOf(Math.max(now, 1)) - (G.small ? 5 : 10), left = Math.round(now - fl)
-  o += text(x, y, left, sz, left <= 1 ? RED : INK)
-  if (after != null && after !== left) o += text(x + (e ? 1 : -1) * sz * 1.35, y, (after > left ? '↑' : '↓') + after, sz, after <= 1 ? RED : '#6d675a')
+  const two = after != null && after !== left, at0 = two && !e ? x - sz * 1.35 : x
+  o += text(at0, y, left, sz, left <= 1 ? RED : INK)
+  if (two) o += text(at0 + sz * 1.35, y, (after > left ? '↑' : '↓') + after, sz, after <= 1 ? RED : '#6d675a')
   return o
 }
 function planks(v) {
@@ -94,13 +95,13 @@ function means(s, v) {                                  // what each of them is 
     const [x, y] = spot(v, me), c = HUE[w.kind], up = TALL[w.kind] * u
     const shade = (q, kind) => { const [a, b] = onBeam(v.h, q); return `<g opacity=".32" transform="translate(${a} ${b}) rotate(${angle(v.h) * 180 / Math.PI})">${body(kind, u, w.weight)}</g>` + arrow(x, y - up * 0.6, a, b - u * 1.3, c, G.small ? 2 : 3, u * 2.2) }
     if (p.do === 'on') o += shade(free(p.end), w.kind)
-    else if (p.do === 'box') o += shade(free(p.end, p.deep), 'box')
+    else if (p.do === 'box') { o += shade(free(p.end, p.deep), 'box'); const q = ground(1 - p.end, 0)[0], yy = G.floorY - u * 0.35; o += `<path d="M${x + (p.end ? -1 : 1) * u} ${yy}H${q + (p.end ? 1 : -1) * u * 0.7}" stroke="${c}" stroke-width="${G.small ? 2 : 3}" stroke-dasharray="3 7"/>` + arrow(q + (p.end ? 1 : -1) * u * 0.8, yy, q, yy, c, G.small ? 2 : 3) }
     else if (p.do === 'pull') { const ex = endX(p.end) + (p.end ? -1 : 1) * u * 0.5; o += arrow(x, y - up * 0.6, ex, yOf(v.h[p.end]) - 2, c, 3, -u) + arrow(ex, yOf(v.h[p.end]) + 4, ex, yOf(v.h[p.end]) + u * 1.1, c, G.small ? 4 : 7) }
     else if (p.do === 'settle' && w.weight < 4) o += arrow(x, y - u * 1.4, x, y - u * 0.35, '#fff', G.small ? 3 : 5)
     else if (p.do === 'jump') o += arrow(x, y - up - u * 1.1, x, y - up - u * 0.1, c, G.small ? 4 : 7)
     else if (p.do === 'walk' || p.do === 'run') { const d = p.end ? 1 : -1; let q = w.place; for (let i = 0; i < (p.do === 'run' ? 8 : 3); i++) { if (q + d < 0 || q + d >= PLACES || s.who.some((z) => z.place === q + d)) break; q += d } if (q !== w.place) { const [a, b] = onBeam(v.h, q); o += arrow(x + d * u * 0.6, y - u * 0.6, a, b - u * 0.6, c, G.small ? 2 : 4, u * 0.7) } }
     else if (p.do === 'plank') { const e = p.end, px = endX(e) + (e ? -1 : 0) * G.step * 1.1; o += `<rect x="${px}" y="${yOf(v.floor[e] + 1) + 1}" width="${G.step * 1.1}" height="${G.notch - 2}" rx="3" fill="${c}" fill-opacity=".2" stroke="${c}" stroke-width="2" stroke-dasharray="6 5"/>` + arrow(x, y - up * 0.5, px + G.step * 0.55, yOf(v.floor[e] + 0.5), c, G.small ? 2 : 3, u) }
-    else if (p.do === 'round') o += arrow(x, y - u * 0.4, ground(p.end, 0)[0], G.floorY - u * 0.4, c, G.small ? 2 : 3, -u * 0.4)
+    else if (p.do === 'off') { const [a, b] = onBeam(v.h, p.end ? PLACES - 1 : 0); o += arrow(x, y - u * 1.2, a, b - u * 1.2, c, G.small ? 2 : 4, u) + arrow(a, b - u * 1.2, ground(p.end, 0)[0], G.floorY - u * 1.5, c, G.small ? 2 : 4, u * 1.5) }
   }
   return o
 }
@@ -135,7 +136,7 @@ function paint() {
   o += mover(0, v.h[0]) + mover(1, v.h[1])
   for (const w of Object.values(v.who)) if (w.kind === 'box') o += piece(v, w)
   if (quiet && !S.end && !evs && !ghostAll) o += means(S, v)
-  for (const w of Object.values(v.who)) if (w.kind !== 'box') o += piece(v, w, quiet ? (evs ? now[w.id] : ghostAll ? then[w.id] : 0) : 0, true)
+  for (const w of Object.values(v.who)) if (w.kind !== 'box') o += piece(v, w, quiet ? (evs ? now : then)[w.id] : 0, true)
   if (evs) o += trails(evs, shown.h, v)
   if (ghostAll && f) o += trails(f.events, f.state.h, v)
   for (const e of [0, 1]) { o += ruler(e, v, f ? Math.max(0, f.state.h[e] - f.state.floor[e]) : null) + arms(e, s, f?.events); if (quiet && !S.end) o += handle(e) }
@@ -174,13 +175,14 @@ async function play(events) {
     } else if (e.t === 'lose' && w) { w.pat = e.left; pop(e.id, '−' + e.n, RED); await tween(70, () => {}) }
     else if (e.t === 'gone' && w) { await tween(380, (t) => { w.a = 1 - t }); delete view.who[e.id]; reslot() }
     else if (e.t === 'on' && w) { const a = spot(view, w), b = onBeam(view.h, e.place); await tween(330, (t) => { w.xy = [a[0] + (b[0] - a[0]) * ease(t), a[1] + (b[1] - a[1]) * ease(t) - Math.sin(t * Math.PI) * G.u * 2] }); w.xy = null; w.place = e.place; reslot() }
-    else if (e.t === 'box') { const by = w ? spot(view, w) : [endX(e.end), 0], b = onBeam(view.h, e.place); if (w && w.side !== e.end) { w.side = e.end; reslot() } const n = view.who[e.box] = { id: e.box, kind: 'box', place: e.place, side: -1, slot: 0, weight: 1, grip: 1, a: 1 }; await tween(300, (t) => { n.xy = [by[0] + (b[0] - by[0]) * ease(t), by[1] + (b[1] - by[1]) * ease(t) - Math.sin(t * Math.PI) * G.u * 2.4] }); n.xy = null }
+    else if (e.t === 'box') { const by = w ? spot(view, w) : [endX(e.end), 0], b = onBeam(view.h, e.place); const n = view.who[e.box] = { id: e.box, kind: 'box', place: e.place, side: -1, slot: 0, weight: 1, grip: 1, a: 1 }; await tween(300, (t) => { n.xy = [by[0] + (b[0] - by[0]) * ease(t), by[1] + (b[1] - by[1]) * ease(t) - Math.sin(t * Math.PI) * G.u * 2.4] }); n.xy = null }
     else if (e.t === 'walk' && w) { if (e.from !== e.to) await tween(110 + 70 * Math.abs(e.to - e.from), (t) => { w.place = e.from + (e.to - e.from) * ease(t) }) }
     else if (e.t === 'settle' && w) await tween(180, (t) => { w.weight = e.weight - 1 + t })
     else if (e.t === 'jump' && w) { const p = spot(view, w); await tween(320, (t) => { w.xy = [p[0], p[1] - Math.sin(t * Math.PI) * G.u * 1.6] }); w.xy = null }
     else if (e.t === 'pull' && w) { const p = spot(view, w), x = endX(e.end); await tween(300, (t) => { w.xy = [p[0] + (x - p[0]) * 0.45 * Math.sin(t * Math.PI), p[1]] }); w.xy = null }
     else if (e.t === 'plank') { const a = view.floor[e.end]; await tween(220, (t) => { view.floor[e.end] = a + e.n * t }) }
     else if (e.t === 'round' && w) { const a = spot(view, w); w.side = e.end; reslot(); const b = ground(e.end, w.slot); await tween(420, (t) => { w.xy = [a[0] + (b[0] - a[0]) * ease(t), a[1]] }); w.xy = null }
+    else if (e.t === 'off' && w) { const a = w.place, z = e.end ? PLACES - 1 : 0; await tween(120 + 60 * Math.abs(z - a), (t) => { w.place = a + (z - a) * ease(t) }); const p = spot(view, w); w.place = -1; w.side = e.end; reslot(); const b = ground(e.end, w.slot); await tween(260, (t) => { w.xy = [p[0] + (b[0] - p[0]) * t, p[1] + (b[1] - p[1]) * t * t - Math.sin(t * Math.PI) * G.u] }); w.xy = null }
     else if (e.t === 'loose' && w) { w.loose = true; await tween(120, () => {}) }
     else if (e.t === 'music') await tween(200, () => {})
     else if (e.t === 'slam') await tween(120, () => {})
@@ -209,7 +211,7 @@ function tipOn(x, y, html) { tipEl.innerHTML = html; tipEl.style.display = 'bloc
 function tipOff() { tipEl.style.display = 'none' }
 function endAt(x, y) { for (const e of [0, 1]) if (Math.abs(x - endX(e)) < G.u * 1.7 && Math.abs(y - yOf(view.h[e]) + G.thick * 0.4) < G.u * 1.9) return e; return null }
 function whoAt(x, y) { let best = null, d = 1e9; for (const w of Object.values(view.who)) { const [a, b] = spot(view, w), dy = y - b, dx = Math.abs(x - a); if (dx < G.u * 0.95 && dy < 8 && dy > -(TALL[w.kind] + 0.8) * G.u && dx < d) { d = dx; best = w } } return best }
-const PLAN = { on: 'Gets on at this end.', settle: 'Makes himself heavier.', box: 'Puts a box on, there.', walk: 'Goes to the higher end.', run: 'Runs to the other end.', jump: 'Jumps: that end gets 3 heavier.', pull: 'Pulls at that end: 3 heavier.', plank: 'Lays a plank under that end.', round: 'Goes round to the other end.', up: 'Gets up. Does nothing this turn.' }
+const PLAN = { on: 'Gets on at this end.', settle: 'Makes himself heavier.', box: 'Puts a box on, then goes to the other end.', walk: 'Goes to the higher end.', run: 'Runs to the other end.', jump: 'Jumps: 3 heavier this turn.', pull: 'Hangs from that end with all his weight.', plank: 'Lays a plank under that end.', off: 'Walks over it and gets off at the other end.', up: 'Gets up. Does nothing this turn.' }
 function about(w) { const p = S.who.find((x) => x.id === w.id), g = ['', 'Slides at any slope', 'Slides at slope 2', 'Slides at slope 3'][w.grip]; return w.kind === 'box' ? `<b>Box</b><br>${g}. Weighs 1.` : `<b>${KINDS[w.kind].name}</b> ${KINDS[w.kind].wants}.<br>${w.place < 0 ? '' : g + '. Weighs ' + p.weight + '.<br>'}${PLAN[p.plan?.do] ?? ''}${w.kind === 'piler' ? '<br>Only what falls off at her end reaches her.' : ''}${w.kind === 'keeper' ? '<br>Only what falls off at his end reaches him, and it takes a plank away.' : ''}` }
 function notches(e, dy) {
   const n = Math.round(-dy / G.notch), key = (e ? 'w' : 'm') + (n > 0 ? '+' : '-'), keys = []; let s = S
@@ -271,5 +273,6 @@ addEventListener('keydown', (ev) => {
 })
 addEventListener('resize', () => { measure(); show() })
 /*LESSON*/
-measure(); begin(+(new URLSearchParams(location.search).get('seed')) || undefined)
-window.toy = { get S() { return S }, set(o, seed) { Object.assign(opt, o); $('fight').value = opt.fight; $('deck').value = opt.deck; begin(seed) }, geo: () => G, end: endX, y: yOf, onBeam, get view() { return view } }
+measure(); let taught = false; try { taught = !!localStorage.getItem('beam-taught') } catch { }
+if (taught) begin(); else teach(0)
+window.toy = { teach, get S() { return S }, set(o, seed) { Object.assign(opt, o); $('fight').value = opt.fight; $('deck').value = opt.deck; begin(seed) }, geo: () => G, end: endX, y: yOf, onBeam, get view() { return view } }

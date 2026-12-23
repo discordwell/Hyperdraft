@@ -14,7 +14,7 @@ export const KINDS = {
   piler: { name: 'Piler', wants: 'wants a shelf', weight: 2, grip: 2, pat: 28 },
   listener: { name: 'Listener', wants: 'wants to hear it', weight: 2, grip: 3, pat: 32 },
   child: { name: 'Child', wants: 'wants to jump on it', weight: 1, grip: 1, pat: 14 },
-  keeper: { name: 'Keeper', wants: 'wants it on his planks', weight: 3, grip: 3, pat: 34 },
+  keeper: { name: 'Keeper', wants: 'wants it on his planks', weight: 3, grip: 3, pat: 44 },
   box: { name: 'Box', weight: 1, grip: 1, pat: 0 },
 }
 
@@ -30,28 +30,28 @@ export const CARDS = {
   stop: { name: 'Foot in', cost: [0, 1], text: 'Nothing falls off her end this turn' },
   shoulder: { name: 'Shoulder in', cost: [1, 0], text: 'Nothing falls off his end this turn' },
   seesaw: { name: 'Seesaw', cost: [1, 1], text: 'The two ends change heights' },
-  rhythm: { name: 'Swing', cost: [0, 1], stays: true, text: 'Each time it tips over: draw 1, he gets 1 strength' },
-  wax: { name: 'Wax', cost: [0, 2], stays: true, text: 'Every slide counts 2 further' },
+  rhythm: { name: 'Swing', cost: [0, 0], who: 1, stays: true, text: 'Each time it tips over: draw 1, he gets 1 strength' },
+  wax: { name: 'Wax', cost: [0, 1], stays: true, text: 'Every slide counts 3 further' },
   crate: { name: 'Toolbox', cost: [0, 0], who: 0, text: 'Put a box on at his end' },
   round: { name: 'Round again', cost: [1, 0], stays: true, text: 'A box that falls off gets on again at the other end' },
-  slam: { name: 'Slam', cost: [2, 0], text: 'Both ends down 1. All on it lose 3 for each box on it' },
+  slam: { name: 'Slam', cost: [2, 0], text: 'Both ends down 1. All on it lose 2 for each box on it' },
   play: { name: 'Play', cost: [0, 1], text: 'All on it lose 2, or 5 while it is level' },
   level: { name: 'Level', cost: [0, 1], text: 'Both ends go to the height between' },
   straps: { name: 'Straps', cost: [1, 0], stays: true, text: 'Both hold 1 more, every turn' },
-  tune: { name: 'Tune', cost: [0, 1], stays: true, text: 'Each turn that ends level: all on it lose 3, then 1 more each time' },
+  tune: { name: 'Tune', cost: [0, 1], stays: true, text: 'A turn that ends level: all on it lose 2, then 1 more each time' },
 }
 for (const c of Object.values(CARDS)) c.who ??= c.cost[0] && c.cost[1] ? 2 : c.cost[0] ? 0 : 1
 
 export const DECKS = {
   plain: ['heave', 'heave', 'give', 'shove', 'brace', 'hoist', 'hoist', 'dip', 'startle', 'stop'],
   swing: ['heave', 'give', 'shove', 'hoist', 'hoist', 'dip', 'stop', 'shoulder', 'seesaw', 'seesaw', 'rhythm', 'wax'],
-  boxes: ['heave', 'give', 'brace', 'hoist', 'hoist', 'dip', 'stop', 'crate', 'crate', 'round', 'slam', 'straps'],
+  boxes: ['heave', 'give', 'brace', 'hoist', 'hoist', 'dip', 'stop', 'crate', 'crate', 'round', 'slam', 'straps', 'heave'],
   music: ['heave', 'brace', 'brace', 'hoist', 'hoist', 'dip', 'startle', 'level', 'play', 'play', 'straps', 'tune'],
 }
 export const FIGHTS = {
   first: [['sitter', 0, 26], ['piler', 1, 22]],
   hard: [['sitter', 1], ['listener', 0], ['piler', 0]],
-  boss: [['keeper', 0], ['child', 1, 14], ['piler', 1, 16]],
+  boss: [['keeper', 0], ['child', 1, 18], ['piler', 1, 20]],
 }
 
 // ---- small helpers on a state that is ours to change
@@ -96,8 +96,8 @@ function run(s, w, dir, most, ev, loose) {
   while (n < most) {
     const p = w.place + dir
     if (p < 0 || p >= PLACES) {
-      if (s.stop[end]) { const far = n ? n + s.stay.wax * 2 : 0; ev.push({ t: 'slide', id: w.id, from, to: w.place, stop: true }); lose(s, w, far, ev, 'stop'); return }
-      n++; const far = n + s.stay.wax * 2
+      if (s.stop[end]) { const far = n ? n + s.stay.wax * 3 : 0; ev.push({ t: 'slide', id: w.id, from, to: w.place, stop: true }); lose(s, w, far, ev, 'stop'); return }
+      n++; const far = n + s.stay.wax * 3
       ev.push({ t: 'slide', id: w.id, from, to: p, off: end }); w.place = -1; w.side = end
       for (const x of s.who) if (x !== w && x.side === end && x.place < 0 && x.kind !== 'box') { lose(s, x, far, ev, 'under'); if (x.kind === 'keeper' && s.floor[end] > 0) { s.floor[end]--; ev.push({ t: 'plank', end, n: -1 }) } if (x.kind === 'piler') x.round = true }
       if (w.kind === 'box') { s.who = s.who.filter((x) => x !== w); if (s.stay.round) s.back.push(other(end)) } else { lose(s, w, far, ev, 'fall'); w.plan = { do: w.kind === 'keeper' ? 'plank' : 'on', end }; w.weight = KINDS[w.kind].weight }
@@ -106,7 +106,7 @@ function run(s, w, dir, most, ev, loose) {
     const b = at(s, p)
     if (b) {
       ev.push({ t: 'slide', id: w.id, from, to: w.place, hit: n ? b.id : undefined })
-      if (n) { const far = n + s.stay.wax * 2; lose(s, b, far, ev, 'hit'); lose(s, w, far, ev, 'hit'); loose.add(b.id) }
+      if (n) { const far = n + s.stay.wax * 3; lose(s, b, far, ev, 'hit'); lose(s, w, far, ev, 'hit'); loose.add(b.id) }
       return
     }
     w.place = p; n++
@@ -153,7 +153,7 @@ function plan(s) {
       w.plan = { do: 'box', end: w.side, deep: rand(s, 2) }
     } else if (w.kind === 'keeper') {
       if (on) w.plan = { do: 'off', end: w.place > MID ? 0 : 1 }
-      else { w.n = (w.n ?? 0) + 1; w.plan = w.n % 3 === 0 ? { do: 'on', end: w.side } : { do: 'plank', end: w.side } }
+      else { w.n = (w.n ?? 0) + 1; w.plan = w.n % 3 === 0 || !s.who.some((x) => x !== w && x.kind !== 'box') ? { do: 'on', end: w.side } : { do: 'plank', end: w.side } }
     } else if (!on) {
       w.plan = steep >= w.grip && low === w.side ? { do: 'pull', end: w.side } : { do: 'on', end: w.side }
     } else if (w.kind === 'sitter') w.plan = { do: 'settle' }
@@ -188,7 +188,7 @@ function endTurn(s, ev) {
   }
   if (s.h[0] <= s.floor[0] || s.h[1] <= s.floor[1]) { s.end = 'lost'; ev.push({ t: 'lost', end: s.h[0] <= s.floor[0] ? 0 : 1 }); return }
   slide(s, ev); gone(s, ev)
-  if (s.stay.tune && slope(s) === 0) { ev.push({ t: 'music' }); for (const w of s.who) if (w.place >= 0) lose(s, w, s.stay.tune * 3 + s.played, ev, 'music'); s.played++; gone(s, ev) }
+  if (s.stay.tune && slope(s) === 0) { ev.push({ t: 'music' }); for (const w of s.who) if (w.place >= 0) lose(s, w, s.stay.tune * 2 + s.played, ev, 'music'); s.played++; gone(s, ev) }
   done(s, ev); if (s.end) return
   for (const e of s.back.splice(0)) { const q = firstFree(s, e); if (q >= 0) { const b = newBox(s); b.place = q; ev.push({ t: 'box', box: b.id, place: q, end: e }) } }
   for (const w of s.who) w.loose = false
@@ -205,7 +205,7 @@ const DO = {
   seesaw: (s, ev) => { const [a, b] = s.h, k = slope(s); const na = Math.max(s.floor[0] + 1, b), nb = Math.max(s.floor[1] + 1, a); ev.push({ t: 'tip', end: 0, from: a, to: na }, { t: 'tip', end: 1, from: b, to: nb }); s.h = [na, nb]; tipped(s, k, ev) },
   level: (s, ev) => { const k = slope(s), m = Math.max(Math.ceil((s.h[0] + s.h[1]) / 2), s.floor[0] + 1, s.floor[1] + 1); ev.push({ t: 'tip', end: 0, from: s.h[0], to: m }, { t: 'tip', end: 1, from: s.h[1], to: m }); s.h = [m, m]; tipped(s, k, ev) },
   crate: (s, ev) => { const q = firstFree(s, 0); if (q >= 0) { const b = newBox(s); b.place = q; ev.push({ t: 'box', box: b.id, place: q, end: 0 }); slide(s, ev); gone(s, ev); done(s, ev) } },
-  slam: (s, ev) => { const n = s.who.filter((w) => w.kind === 'box' && w.place >= 0).length; const k = slope(s); for (const e of [0, 1]) { const to = Math.max(s.floor[e] + 1, s.h[e] - 1); ev.push({ t: 'tip', end: e, from: s.h[e], to }); s.h[e] = to } ev.push({ t: 'slam' }); for (const w of s.who) if (w.place >= 0) lose(s, w, 3 * n, ev, 'slam'); gone(s, ev); tipped(s, k, ev) },
+  slam: (s, ev) => { const n = s.who.filter((w) => w.kind === 'box' && w.place >= 0).length; const k = slope(s); for (const e of [0, 1]) { const to = Math.max(s.floor[e] + 1, s.h[e] - 1); ev.push({ t: 'tip', end: e, from: s.h[e], to }); s.h[e] = to } ev.push({ t: 'slam' }); for (const w of s.who) if (w.place >= 0) lose(s, w, 2 * n, ev, 'slam'); gone(s, ev); tipped(s, k, ev) },
   play: (s, ev) => { const n = slope(s) === 0 ? 5 : 2; ev.push({ t: 'music' }); for (const w of s.who) if (w.place >= 0) lose(s, w, n, ev, 'music'); gone(s, ev); done(s, ev) },
 }
 
