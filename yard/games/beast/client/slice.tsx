@@ -218,6 +218,7 @@ export const slice: Slice<Shape> = {
     legal: i.legal,
     aim: i.local.aim,
     over: i.local.over ?? null,
+    play: i.local.play ?? null,
     heard: i.local.heard ?? null,
     rest: i.local.rest,
     scene: i.local.scene,
@@ -249,7 +250,7 @@ export const slice: Slice<Shape> = {
       case "closes":
         return local.told?.script === undefined ? local : { ...local, told: { ...local.told, script: { ...local.told.script, part: msg.part } } };
       case "over":
-        return { ...local, over: msg.on };
+        return { ...local, over: msg.on, play: msg.play };
       case "tape":
         return local.lost === undefined ? local : { ...local, lost: { ...local.lost, tape: msg.at } };
       case "rested":
@@ -296,6 +297,7 @@ export const slice: Slice<Shape> = {
       ...(script === null || script === scriptTurn(step.before) ? {} : { script }),
       aim: null,
       over: null,
+      play: null,
       rest: healed,
       scene: 0,
       told: null,

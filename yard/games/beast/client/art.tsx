@@ -966,11 +966,14 @@ export function smudgeIn(scene: Scene | undefined): "lens" | "standing" | "caged
 /** How tall it is drawn by a story picture's height. */
 const lensShare = (grown: number): number => 0.13 + 0.2 * grown;
 
+/** Where it begins across a picture whose upper left corner has his raised hand with the camera, which it lay over. */
+const LENS_LEFT: Readonly<Record<string, number | undefined>> = { "a2-close": 0.205 };
+
 /** SCP-3125 on his lens in a story picture's upper left corner, larger every day; nothing on a day it is not there. */
 function onHisLens(scene: Scene | undefined, view: View): string {
   if (scene === undefined || smudgeIn(scene) !== "lens") return "";
   const grown = lensGrown(scene.act, scene.day)!, tall = view.h * lensShare(grown);
-  return smudgeAt("smudge-lens", view.x + view.w * 0.03 + tall / 2, view.y + view.h * 0.04 + tall, tall, grown);
+  return smudgeAt("smudge-lens", view.x + view.w * (LENS_LEFT[scene.key] ?? 0.03) + tall / 2, view.y + view.h * 0.04 + tall, tall, grown);
 }
 
 /** SCP-3125 on his lens over a fight's picture, as far as it has `grown` (`lensGrown`), drawn to `size`. */
@@ -1082,8 +1085,17 @@ const STAGED: Readonly<Record<string, Staging>> = {
   "a3-end": { pose: "host", x: 0.27, others: [0.64, 0.87] },
 };
 
+/**
+ * How much of the room beside a painting narrower than its frame lies on its left, where that is not half. The lesson's last
+ * words and their SKIP stand at the head of its picture's middle, and on a phone lay over the lens he holds up there (2026-12-23).
+ */
+const ROOM_LEFT: Readonly<Record<string, number | undefined>> = { [ART.together]: 0.75 };
+
 /** The part of a page's painting a frame shows (framing.ts). */
-const viewOf = (key: string, size: Size): View => layIn(PLATE, size, PAGE_KEPT[key] ?? {});
+const viewOf = (key: string, size: Size): View => {
+  const view = layIn(PLATE, size, PAGE_KEPT[key] ?? {}), beside = view.w - PLATE.w, left = ROOM_LEFT[key];
+  return beside > 0 && left !== undefined ? { ...view, x: -beside * left } : view;
+};
 
 /** A page in the paintings' measure (`PLATE`), laid in its frame so that what it names stays in it, SCP-3125 on his lens over it. */
 const framed = (key: string, page: string): Drawn => (size) => {
