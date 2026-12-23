@@ -37,6 +37,10 @@ export const audio: GameAudio<Shape> = {
   // From one picture of the story to the next is a leaf turned, and after the last of them the act's map comes up.
   over: (from, to, obs) => {
     const picture = /^intro:([0-3])$/.exec(to ?? "")?.[1];
+    // What an event answered lies there as a leaf of its own (pages/leaf.ts).
+    if (from === "came" || to === "came") return { sound: "page" };
+    // From one scene to the next the leaf stays, and only what is in its frame passes (pages/scene.tsx).
+    if (from?.startsWith("scene:") && to?.startsWith("scene:")) return { sound: "corner" };
     if (picture === undefined && !/^(scene|intro):/.test(from ?? "")) return from === null && to === null ? null : { sound: "corner" };
     // The act's own music comes with its map.
     if (to === null) toldOut(obs);

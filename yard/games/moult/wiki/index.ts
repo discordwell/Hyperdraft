@@ -65,18 +65,23 @@ export const wikiData: PackWikiData = {
   comesBack: { [SHELLS.king]: [...[...SHELLS.second, ...SHELLS.first].map((id) => `loy_${id}`), SHELLS.hers, CAST, OPEN, MAN] },
 };
 
+/** What a fight leaves is three cards to everybody who has not signed the Dealer's Contract, and that says so itself. */
+const { offer: _contract, ...defining } = game.rules.mechanics.defining;
 /**
  * The game as the site tells it: without its last fight, the shapes of who stands in it and the flags of the story. How it
  * ends stands on one page alone, behind a line that says so (run.ts), and that it can end two ways, nowhere.
  */
 const told: typeof game = {
   ...game,
+  rules: { ...game.rules, mechanics: { ...game.rules.mechanics, defining } },
   content: {
     ...game.content,
     enemies: Object.fromEntries(Object.entries(game.content.enemies).filter(([id]) => !LAST.is(id))),
     cases: Object.fromEntries(Object.entries(game.content.cases).filter(([id]) => id !== LAST.fight)),
     people: Object.fromEntries(Object.entries(game.content.people).filter(([id]) => id !== "loy")),
     flags: {},
+    // Her jars have their words in the glossary; nobody owes her anything, and there is no page of people.
+    favors: {},
   } as typeof game.content,
 };
 const named = await loadTerms(manifest);
