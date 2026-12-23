@@ -4,13 +4,14 @@
 //   node games/only-skating/players/spots.ts --boards --act 2 --out DIR [--runs 6] [--from 0]
 //   node games/only-skating/players/spots.ts --fight a2-gap,a2-pots --out DIR [--boards-of 12] [--players careful,habits] [--arms without,with,goes] [--part 0/3]
 //   node games/only-skating/players/spots.ts --read DIR [DIR2 ...]
-//   node games/only-skating/players/spots.ts --state a2-gap --out DIR [--board 3] [--players careful --arms goes]
+//   node games/only-skating/players/spots.ts --state a2-gap --out DIR [--board 3] [--players careful --arms goes [--before]]
 //
 // `--boards` plays whole runs on Hard to the end of the act and keeps the run as it stood at the door of each ordinary
 // fight. `--fight` fights the named ones from those, the same boards and the same shuffles in every arm, a line as each is
 // known; `--part` takes one share of them, for runs side by side. `--state` prints one such fight as it opens, for a page
-// to go on from, and with a player the keys he pressed to its end. In the arm `goes` he does the trick as soon as an end
-// of his turn would. The players don't know a trick is there; what they see of it is what an end of the turn is worth
+// to go on from, and with a player the keys he pressed to its end; with `--before`, the fight as it stood the moment before
+// he did the trick, and the key that does it. In the arm `goes` he goes for the trick
+// wherever an end of his turn would do it. The players don't know a trick is there; what they see of it is what an end of the turn is worth
 // (mechanics/line/value.ts), so a trick done by going for it for turns on end is done here less than by a person.
 
 import { appendFileSync, existsSync, mkdirSync, readFileSync } from "node:fs";
@@ -72,20 +73,27 @@ function boards(act: number, runs: number, from: number, out: string): void {
   }
 }
 
-/** A player who does the spot's trick as soon as an end of his turn would, and else plays as he does. */
+/** A player who goes for the spot's trick: one that is done once as soon as an end of his turn would do it, one that is done again and again wherever he would end his turn; and else he plays as he does. */
 const goes = (inner: Bot): Bot => ({
   name: `${inner.name}, for the trick`,
   reset: () => inner.reset(),
   decide: (obs, model) => {
+    const his = inner.decide(obs, model);
     const line = lineView(obs);
-    const ends = line === null ? [] : [...line.lands.filter((l) => l.landing.trick !== undefined).map((l) => `endTurn:land:${l.foe}`), ...(line.thing?.landing.trick === undefined ? [] : ["endTurn:thing"]), ...(line.ride.trick === undefined ? [] : ["endTurn:ride"])];
-    const legal = obs.legal.find((l) => ends.includes(l.key as string));
-    return legal === undefined ? inner.decide(obs, model) : { ...inner.decide(obs, model), key: legal.key };
+    if (line === null) return his;
+    const ends = [...line.lands.map((l) => ({ key: `endTurn:land:${l.foe}`, did: l.landing.trick })), { key: "endTurn:thing", did: line.thing?.landing.trick }, { key: "endTurn:ride", did: line.ride.trick }];
+    const row = line.spot.trick === null ? null : rowOf(line.spot.trick.key);
+    const ending = (his.key as string).startsWith("endTurn");
+    const open = ends.filter((e) => e.did !== undefined && (ending || (e.did.step !== true && row?.again !== true)));
+    const legal = obs.legal.find((l) => (open.find((e) => e.did!.step !== true) ?? open[0])?.key === (l.key as string));
+    return legal === undefined ? his : { ...his, key: legal.key };
   },
 });
 
 const TURNS = 40;
-function fought(g: Game, bot: Bot, key: string, board: Board, keys: string[] = []): Omit<Row, "fight" | "board" | "player" | "arm"> {
+/** The fight as it stood the moment before the trick, the key that did it, and its place among the keys. */
+type Door = { state?: GameState; key?: string; at?: number };
+function fought(g: Game, bot: Bot, key: string, board: Board, keys: string[] = [], door: Door = {}): Omit<Row, "fight" | "board" | "player" | "arm"> {
   let state = startOn(g, key, board.run);
   bot.reset();
   const hp = state.run.hp;
@@ -101,7 +109,7 @@ function fought(g: Game, bot: Bot, key: string, board: Board, keys: string[] = [
     if (action.t === "endTurn" && doneAt === null) {
       const after = lineOf(to)?.spot.trick ?? null;
       const told = after !== null ? after.won > (now?.won ?? 0) || after.state === "done" : trickIn(g, state, action);
-      if (told) doneAt = turn;
+      if (told) (doneAt = turn), (door.state = state), (door.key = pressed), (door.at = keys.length - 1);
     }
     state = to;
   }
@@ -113,6 +121,17 @@ function fought(g: Game, bot: Bot, key: string, board: Board, keys: string[] = [
 function trickIn(g: Game, state: GameState, action: Action): boolean {
   const r = step(g, state, action, { events: true });
   return r.ok && JSON.stringify(r.events).includes('"spotDone"');
+}
+
+/** The boards kept for a fight's act (`--boards`). */
+export const boardsOf = (key: string, dir: string): readonly Board[] => linesOf<Board>(join(dir, `boards-${FIGHTS[key]!.act}.jsonl`));
+
+/** A fight played out from a board by the careful player: how it opened, each key he pressed, and which of them did the trick (-1: none). */
+export function playedOut(key: string, board: Board, arm: "with" | "goes"): { readonly start: GameState; readonly keys: readonly string[]; readonly trickAt: number; readonly row: ReturnType<typeof fought> } {
+  const [keys, door]: [string[], Door] = [[], {}];
+  const bot = playerOf("careful");
+  const row = fought(game, arm === "goes" ? goes(bot) : bot, key, board, keys, door);
+  return { start: startOn(game, key, board.run), keys, trickAt: door.at ?? -1, row };
 }
 
 const linesOf = <T>(f: string): T[] => (existsSync(f) ? readFileSync(f, "utf8").split("\n").filter((l) => l !== "").map((l) => JSON.parse(l) as T) : []);
@@ -154,7 +173,9 @@ function main(argv: readonly string[]): void {
     const board = held[Number(flag("board") ?? 0) % held.length]!;
     const player = flag("players");
     const pressed: string[] = [];
-    if (player !== undefined) console.error(JSON.stringify(fought(game, flag("arms") === "goes" ? goes(playerOf(player)) : playerOf(player), keys[0]!, board, pressed)));
+    const door: Door = {};
+    if (player !== undefined) console.error(JSON.stringify(fought(game, flag("arms") === "goes" ? goes(playerOf(player)) : playerOf(player), keys[0]!, board, pressed, door)));
+    if (argv.includes("--before")) return console.log(JSON.stringify(door));
     return console.log(JSON.stringify(player === undefined ? startOn(game, keys[0]!, board.run) : { state: startOn(game, keys[0]!, board.run), keys: pressed }));
   }
   const [share, of] = (flag("part") ?? "0/1").split("/").map(Number) as [number, number];

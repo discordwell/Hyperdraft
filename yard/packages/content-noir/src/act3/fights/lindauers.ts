@@ -46,7 +46,7 @@ export const lindauers: Fight = {
   leads: [
     {
       def: { id: leadId("a3_63_after_hours_at_lindauers"), act: 3, kind: "pool", title: "After Hours at Lindauer's", lifespan: 4, cold: { cold: "vanish" }, target: { kind: "case", case: CASE }, reads: [] },
-      says: "Lindauer's has been shut since spring. Somebody keeps changing the window. Yesterday one of them had my coat on.",
+      says: "Somebody keeps moving the dummies in Lindauer's window. Yesterday one of them had my coat on.",
       by: "bust/nightbird",
       story: { channel: "phone", circles: ["lantern"] },
     },
@@ -54,8 +54,7 @@ export const lindauers: Fight = {
   spot: { district: "lantern_row", spot: [0.5, 0.42] },
   story: {
     speaker: "bust/nightbird", knows: ["lantern"],
-    cracked: ["I got my coat back. The sleeves are still bent."],
-    passed: ["They swept the window out this morning. Hands, mostly."],
+    cracked: [],
     hands: {},
   },
 };

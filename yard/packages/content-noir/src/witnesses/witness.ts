@@ -8,10 +8,6 @@ export type Witness = {
   readonly called: string;
   /** The picture their face is cut from. */
   readonly face: string;
-  /** What they say as they are called, and again as the run opens. */
-  readonly says: string;
-  /** The last word, once a run is won their way. */
-  readonly last: string;
   /** The rest of it for the wiki's page: the numbers the deal's fields hold, and what they leave alone. */
   readonly exactly: string;
   /** The gift and the catch, and what they change. */

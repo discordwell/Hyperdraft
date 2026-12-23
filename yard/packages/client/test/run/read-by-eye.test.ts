@@ -8,7 +8,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import type { DeckEntry, Observation, RunExample } from "@yard/core";
 import { legalActions, newRun, observe, relicId, runRunExample, seed, step } from "@yard/core";
-import { A1_2, A1_9, BIG_SAL, BIG_SAL_OFFICE, cardWords, content, leadHooks, noir, noirStory } from "@yard/content-noir";
+import { A1_2, A1_9, BIG_SAL, BIG_SAL_OFFICE, cardWords, content, leadHooks, noir } from "@yard/content-noir";
 import { act, card } from "../../../wiki/src/examples/dsl.ts";
 import { legalOf } from "../../src/shared/app/legal.ts";
 import { exampleSession } from "../../src/shared/hooks/fixtures.ts";
@@ -70,7 +70,7 @@ describe("between cases", () => {
       // A card whose title says it has no line (the words table, 2026-12-09: the Packard on Pier Nine's).
       if (leadHooks[l.lead] !== undefined) expect(one, l.lead).toContain(leadHooks[l.lead]!);
       // BUILD-WORDS W5: the speech is its bringer's, their face in its corner, and the card has no back to turn over.
-      const words = cardWords(noirStory, l.lead, 1, null);
+      const words = cardWords(l.lead, null);
       if (words.says.length > 0) expect(one, l.lead).toContain(`data-said-by="${words.corner}"`);
       expect(one, l.lead).not.toContain("data-lead-text");
       // Rule 105: each flag it reads that the run has set is a mark, its meaning under the pointer, never a sentence on

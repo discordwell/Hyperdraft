@@ -112,8 +112,8 @@ describe("the line's state", () => {
   it("opens empty at the case's spot, the closing-in count at 0", () => {
     const s = lineState(fixture, plantFight(FX.ramp, STARTER));
     expect([s.cards, s.trickPoints, s.plainPoints, s.bar, s.closing, s.held, s.grip]).toEqual([[], 0, 0, emptyBar(), 0, 0, 0]);
-    expect(s.spot).toEqual({ shape: "ramp", kinds: ["flip"], ultimate: false, bonus: true });
-    expect(lineState(fixture, plantFight(FX.park, STARTER)).spot).toEqual({ shape: "bowl", kinds: ["spin", "grind", "hands", "flip"], ultimate: true, bonus: true });
+    expect(s.spot).toEqual({ shape: "ramp", kinds: ["flip"], ultimate: false, bonus: true, trick: null });
+    expect(lineState(fixture, plantFight(FX.park, STARTER)).spot).toEqual({ shape: "bowl", kinds: ["spin", "grind", "hands", "flip"], ultimate: true, bonus: true, trick: null });
   });
 
   it("a fight whose case carries no line data is a floor of spin", () => {

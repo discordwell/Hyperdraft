@@ -23,9 +23,13 @@ import { paste, sizeOf, writeKey, writeSheet } from "../run/world-page.ts";
 
 export const about = "--game <id> --scene <file> | --take <number> | --right|--wrong \"<number>: <what they saw>\" | --place <picture> --at x,y,w,h: one scene in six manners, then the thing the game is about in six designs, then four pictures in that hand, each seen by somebody told nothing before he sees it (`pnpm yard picture` says the rest)";
 
+/** The most words of a paragraph, of a thing's line, and of his sentences beside them: a painter keeps no more. */
+const MOST = { scene: 150, thing: 45, his: 60 };
+
 const USAGE = `usage: pnpm yard picture --game <id>, and one of
-  --scene <file>                  one scene in six manners, pictures 1 to 6. The file: a paragraph, what one would see in the
-                                  middle of a good fight, its first sentence saying where; then a line for each thing in it:
+  --scene <file>                  one scene in six manners, pictures 1 to 6. The file: a paragraph of at most ${MOST.scene} words, what
+                                  one would see in the middle of a good fight, its first sentence saying where; then a line
+                                  for each thing in it, at most ${MOST.thing} words, the "no" with them:
                                     - <its name>: <its parts>; no <what it must not be taken for>
                                   The first line is the thing the game is about: say what is always true of it, not its whole
                                   shape. The others: every thing in the scene that somebody made
@@ -46,8 +50,10 @@ with --scene:
                       message). Without it: the one passage of his message that shares most with the paragraph
   --usual "<word>"    that word means here what everybody pictures by it (a ship at sea)
 with --scene --once, or --take <1 to 6>:
-  --designs <file>    other designs, a line each: its shape, what it does, from where one looks. Ours fill up the six, and know
-                      nothing of your thing
+  --designs <file>    other designs, a line each: its shape, what it does, from where one looks. Ours fill up the six and know
+                      nothing of your thing. A design's order has the paragraph's first sentence, the things, his words and
+                      a manner or the hand he took, and no more of the paragraph: what happens in the fight stands in these
+                      lines. With --once the first design is painted in the first manner
 with --take <7 to 12>:
   --sights <file>     other words for the four pictures, a line each, up to six; {scene} in a line is where the paragraph goes,
                       and a line without it gets the paragraph's first sentence
@@ -95,9 +101,6 @@ const PICTURED = /\b(?:(?:war|battle|space|star|air|gun)?ships?|destroyers?|crui
 const UNLIKE = /\b(?:no|not|nor|never|neither|nothing|without)\b/i;
 
 const NOTHING_WRITTEN = "nothing in the picture is written or an interface: no words, letters or numbers, no buttons, bars or panels.";
-
-/** The most words of a paragraph, of a thing's line, and of his sentences beside them: a painter keeps no more. */
-const MOST = { scene: 150, thing: 45, his: 60 };
 
 /** One picture of a batch (tools/art/codex_image.py), its files by their paths from the list. */
 type Job = { readonly prompt: string; readonly out: string; readonly key: false; readonly refs?: readonly string[] };
@@ -163,7 +166,7 @@ const isSaid = (s: string, ends: string): string => s.replace(new RegExp(`${UNLI
 function unpictured(said: readonly string[], usual: readonly string[]): void {
   const fine = usual.flatMap((u) => [u.toLowerCase(), `${u.toLowerCase()}s`]);
   const words = [...new Set(said.flatMap((s) => s.match(PICTURED) ?? []).map((w) => w.toLowerCase()))].filter((w) => !fine.includes(w));
-  if (words.length > 0) refuse(`${words.map((w) => `"${w}"`).join(", ")}: a painter has a picture of ${words.length === 1 ? "that" : "each"} already, and paints that. Say the thing by its parts ("closed steel all round, engines at the back"). Where it is just what everybody pictures: --usual "<word>"`);
+  if (words.length > 0) refuse(`${words.map((w) => `"${w}"`).join(", ")}: a painter has a picture of ${words.length === 1 ? "that" : "each"} already, and paints that. Say the thing by its parts ("forty logs tied side by side with rope, a stove in the middle"). Where it is just what everybody pictures: --usual "<word>"`);
 }
 
 const LINE = '"- <its name>: <its parts>; no <what it must not be taken for>"';
@@ -174,7 +177,7 @@ function sceneOf(file: string, usual: readonly string[]): Pick<Order, "scene" | 
   const scene = first!;
   if (/^[-*]\s/.test(scene)) return refuse(`${file} begins with a thing's line: the paragraph comes first`);
   if (count(scene) > MOST.scene) return refuse(`the paragraph has ${count(scene)} words, and a painter keeps ${MOST.scene}: leave only what the picture cannot be without`);
-  if (under.length === 0) return refuse(`${file} says nothing of the things in the paragraph. Under it, a line for each: ${LINE}. First the thing the game is about, then every thing that somebody made. Such as "- the enemy's hulls: closed steel all round with no top and no bottom; no deck, no bridge, no mast; engines at the back"`);
+  if (under.length === 0) return refuse(`${file} says nothing of the things in the paragraph. Under it, a line for each: ${LINE}. First the thing the game is about, then every thing that somebody made. Such as "- the ferry: forty logs tied side by side with rope, a stove in the middle; no sail, no rail, no cabin"`);
   const things = under.map((line): Thing => {
     const [, name, says] = /^[-*]\s+([^:]{2,60}):\s*(.+)$/.exec(line) ?? refuse(`"${line}" is no thing's line: ${LINE}`);
     if (!UNLIKE.test(says!)) return refuse(`${name} is not said to be unlike anything. What must nobody take it for? ${LINE}`);

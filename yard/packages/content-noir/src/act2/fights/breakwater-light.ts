@@ -26,7 +26,7 @@ export const breakwaterLight: Fight = {
     id: BREAKWATER_LIGHT, name: "The Breakwater Light", act: 2, tier: "normal", street: false,
     mech: says("Only the man in the light can be hit, and he can't swing. It's on you first, and again when you've hit one: no hitting, and spend 1 card fewer. A lens on the lamp holds it.", "Hit one, and it turns on you", { rule: { id: "beam", keeper: NYE } }),
     place: { plate: "bg/case/the_breakwater_light", mirror: false, ways: [] },
-    opening: { who: { by: "enemy", enemy: NYE }, says: "Mind the light. It's bad for a man's privacy." },
+    opening: null,
     people: [],
     enemies: [slot(CREWMAN), slot(GUNMAN), slot(NYE), slot(CREWMAN)],
     waves: [],
@@ -43,7 +43,7 @@ export const breakwaterLight: Fight = {
   leads: [
     {
       def: { id: leadId("a2_40_the_breakwater_light"), act: 2, kind: "pool", title: "The Breakwater Light", lifespan: 4, cold: { cold: "vanish" }, target: { kind: "case", case: BREAKWATER_LIGHT }, reads: [] },
-      says: "Somebody's landing whisky under the breakwater light. The keeper says he hasn't noticed.",
+      says: "Somebody's landing whisky under the breakwater light, and the keeper says he hasn't noticed.",
       by: "bust/harbor_cop",
       story: { channel: "phone", circles: ["docks", "river"] },
     },
@@ -51,7 +51,7 @@ export const breakwaterLight: Fight = {
   spot: { district: "narrows", spot: [0.13, 0.81] },
   story: {
     speaker: "bust/harbor_cop", knows: ["docks", "river"],
-    cracked: ["Two hundred cases, and he'd logged every one as fog."],
+    cracked: [],
     hands: {},
   },
 };

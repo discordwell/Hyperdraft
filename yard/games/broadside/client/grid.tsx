@@ -5,7 +5,7 @@ import type { CSSProperties, ReactNode } from "react";
 import { CARDS } from "../content/cards.ts";
 import { tongue } from "../content/game.ts";
 import { PILE_WORDS } from "../content/words.ts";
-import type { CardInDeck } from "../rules/types.ts";
+import type { CardInDeck } from "../../../packages/run/src/types.ts";
 import { UiButton } from "../../../packages/shell/src/ui/Button.tsx";
 import { CardFace, TALL, picturesOf, useCardTip } from "./card.tsx";
 import { cardName } from "./engine.ts";

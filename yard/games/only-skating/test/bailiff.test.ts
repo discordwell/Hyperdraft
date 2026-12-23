@@ -28,7 +28,7 @@ const fixture = withTuning(NO_ADDS, packFixture);
 // ---- the debts, the board and the turns ------------------------------------------------------------------------------------
 
 /** A blessing of each god that changes nothing these examples read: the debt is what is tested. */
-const QUIET: Readonly<Record<Kind, BlessingId>> = { spin: "frenzy", grind: "regrowth", hands: "loophole", flip: "afterglow" };
+const QUIET: Readonly<Record<Kind, BlessingId>> = { spin: "frenzy", grind: "regrowth", hands: "upTheSleeve", flip: "afterglow" };
 
 /** The debt's run state owing one debt to each of these gods, oldest first. */
 const owing =

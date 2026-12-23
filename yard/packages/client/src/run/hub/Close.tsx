@@ -29,9 +29,6 @@ import { containIn, italicRuns, onPicture } from "./places.ts";
 /** Characters a second a close's speeches type at (§1.4). */
 export const TYPE_CPS = 70;
 
-/** The breath between a close's two speeches, in characters at TYPE_CPS (about 0.4 s). */
-const SPEECH_PAUSE = 28;
-
 /** How long the walk home holds before the office (§1.4). */
 export const WALK_MS = 1600;
 
@@ -144,14 +141,15 @@ function Speech(props: { readonly speaker: Passage["speaker"]; readonly lines: r
 
 /**
  * The close (BUILD-WORDS W6): the case's place dimmed; in front, the found thing (the schedule, the bedroll, the ledger
- * page), contained; under it each speech beside its speaker's portrait, typed out in a breath; and each lead it told
- * (a follow-up, the lead it hands on) as its pin and its name under a thin rule. A close may have no words, and the school has two speeches. Without a found
+ * page), contained; under it the speech beside its speaker's portrait, typed out in a breath; and each lead it told
+ * (a follow-up, the lead it hands on) as its pin and its name under a thin rule. A close may have no words. Without a found
  * thing the card stands where it always has. A close with no words and nothing found (a day off's picture, W4) is shown
  * whole over its own colours. Regression (hub look, defect 9): the words showed whole and the handed-on lead popped in
  * 5 s later, the card half empty between.
  */
-/** How long a close with nothing to say holds before it goes on. */
+/** How long a day off's picture holds before it goes on, and a case's with nothing said over it. */
 export const DAY_OFF_MS = 2500;
+const FOUND_MS = 1800;
 
 export function Close(props: { readonly frame: Frame }) {
   const store = useStore();
@@ -160,10 +158,7 @@ export function Close(props: { readonly frame: Frame }) {
   const reduced = !useAnim() || store.clock.frozen();
   const dayOff = toldDayOff(snap.journal);
   const how = scene?.lines ?? [];
-  const answer = scene?.answer?.lines ?? [];
-  const howN = typedLength(how);
-  const answerAt = how.length === 0 ? 0 : howN + SPEECH_PAUSE;
-  const total = answer.length === 0 ? howN : answerAt + typedLength(answer);
+  const total = typedLength(how);
   const typing = useTyping(total, scene, reduced);
   // The receipt of a case that had no reward screen (one paid in gold, one that pays nothing). Regression (a player's
   // log, 2026-12-22): "last press, black, tomorrow's office. No slip, no word from him, no picture."
@@ -173,7 +168,7 @@ export function Close(props: { readonly frame: Frame }) {
   // words build's screen look, 2026-12-09: "the day-off pictures have no words but still wait for a click").
   const mute = total === 0 && slip === null && (scene?.leads.length ?? 0) === 0;
   const goOn = () => store.goHub({ at: dayOff ? "office" : "walk" });
-  useHold(DAY_OFF_MS, () => {
+  useHold(dayOff ? DAY_OFF_MS : FOUND_MS, () => {
     if (mute) goOn();
   }, mute ? scene : null);
   const card = useRef<HTMLDivElement>(null);
@@ -206,11 +201,11 @@ export function Close(props: { readonly frame: Frame }) {
     if (def === undefined) return [];
     const at = def.target.kind === "case" ? def.target.case : def.target.routes[0]!.case;
     // The lead's one face, as its card and its map pin show it (leadFace), else its case's place.
-    return [{ lead, title: def.title, pin: leadFace(noirStory, lead, act as ActNo, scene) ?? store.game.content.cases[at]?.place.plate ?? null }];
+    return [{ lead, title: def.title, pin: leadFace(lead, scene) ?? store.game.content.cases[at]?.place.plate ?? null }];
   });
   const place = snap.toldPlace ?? `bg/act/${act}`;
   const found = scene.picture !== undefined && isReal(scene.picture) ? scene.picture : null;
-  const words = how.length > 0 || answer.length > 0;
+  const words = how.length > 0;
   const box = found === null ? null : foundBox(W, H, words || leadsOn.length > 0 ? cardH : 0);
   // A close with no words and nothing found in front (a day off's picture) is shown whole over its own colours: under
   // cover the cot's sleeper and the desk's clock stood past a 1024-wide screen's edges (W4). The closes' pictures are
@@ -273,22 +268,12 @@ export function Close(props: { readonly frame: Frame }) {
           ref={card}
           className="close-card"
           data-region="close-card"
-          data-short={short && box === null && answer.length === 0 ? "true" : undefined}
+          data-short={short && box === null ? "true" : undefined}
           data-under-found={box === null ? undefined : "true"}
           style={{ left: left + (W - cardW) / 2, top: box !== null ? box.cardY : whole !== null ? Math.max(70, H - cardH - 24) : Math.max(70, H * 0.26), width: cardW }}
         >
           {how.length > 0 && (
             <Speech speaker={scene.speaker} lines={how} act={act} chars={typing.chars} done={done}>
-              {answer.length === 0 && handOn !== null && (
-                <>
-                  <hr className="rule" />
-                  {handOn}
-                </>
-              )}
-            </Speech>
-          )}
-          {answer.length > 0 && scene.answer !== undefined && (
-            <Speech speaker={scene.answer.speaker} lines={answer} act={act} chars={Math.max(0, typing.chars - answerAt)} done={done}>
               {handOn !== null && (
                 <>
                   <hr className="rule" />
@@ -297,7 +282,7 @@ export function Close(props: { readonly frame: Frame }) {
               )}
             </Speech>
           )}
-          {how.length === 0 && answer.length === 0 && handOn !== null && <div className="words handed-only">{handOn}</div>}
+          {how.length === 0 && handOn !== null && <div className="words handed-only">{handOn}</div>}
         </div>
       )}
     </div>
