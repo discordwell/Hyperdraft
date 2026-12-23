@@ -781,9 +781,19 @@ function alike(a: unknown, b: unknown): boolean {
 }
 
 /** Drawn again only where what it is drawn from has changed. */
-export const Card = memo(CardNow, alike);
+const Kept = memo(CardNow, alike);
 
-function CardNow(props: CardProps) {
+/**
+ * A card, drawn again where its face changed or the picture its face names has come. Regression (2026-12-23, the first
+ * card of Delve's lesson): a face names its picture by a key, which stays the same while the picture is made, so a card
+ * shown before its picture stood without it until something else on it changed.
+ */
+export function Card(props: CardProps) {
+  const { art } = useStore().game, key = props.face.art;
+  return <Kept {...props} pictured={key === null ? null : art.picture(key)} />;
+}
+
+function CardNow(props: CardProps & { /** The address of its face's picture, null while there is none. */ readonly pictured: string | null }) {
   const f = props.face;
   const store = useStore();
   const flying = useFlying(f.uid);
