@@ -235,7 +235,7 @@ export class Limbs {
     const tint = (p: Program): void => { gl.uniform3f(p.at("tint"), 1.34 * (1 - a.limp * 0.66), 1.08 * (1 - a.limp * 0.56), 0.96 * (1 - a.limp * 0.44)); };
     const p = this.arm; gl.useProgram(p.it); gl.uniform2f(p.at("field"), w, h); gl.uniform4fv(p.at("bone[0]"), bone); this.bind(p, "skin", 0, skin.skin); this.bind(p, "relief", 1, skin.relief);
     gl.uniform1f(p.at("tired"), a.tired); gl.uniform1f(p.at("lit1"), a.lit); gl.uniform1f(p.at("tone"), a.tone ?? 0); gl.uniform1f(p.at("seed"), seed); gl.uniform1f(p.at("pull"), pull); gl.uniform1f(p.at("now"), calm ? 0 : now); gl.uniform1f(p.at("root"), clamp((a.size * 1.3) / Math.max(1, run), 0.04, 0.26)); gl.uniform1f(p.at("sizes"), run / a.size); this.under(p, 2, this.foot(a, now, calm)); tint(p);
-    const one = wide * thick * 0.8; gl.uniform4f(p.at("worn"), WORN[a.arm ?? ""] ?? 0, (a.size * 2.7) / one, one, (0.13 * px) / Math.max(1, run));
+    const one = wide * thick * 0.8; gl.uniform4f(p.at("worn"), WORN[a.arm ?? ""] ?? 0, (a.size * (2.7 + 1.5 * hangs)) / one, one, (0.13 * px) / Math.max(1, run));
     const q = this.hand; const seat = (): void => {
       gl.useProgram(q.it); gl.uniform2f(q.at("field"), w, h); gl.uniform4f(q.at("seat"), sx, sy, px, turn); gl.uniform4f(q.at("wrists"), g(0), g(1), other[0] as number, other[1] as number);
       this.bind(q, "skinA", 0, open.skin); this.bind(q, "reliefA", 1, open.relief); this.bind(q, "skinB", 2, shutPic.skin); this.bind(q, "reliefB", 3, shutPic.relief); this.bind(q, "armSkin", 4, skin.skin);
