@@ -148,7 +148,7 @@ function opText(op: CourseOp, tier: number, t: CourseTuning, say: Say): string {
       // Whom they hit is the hit's to say before it (Topple's own).
       if (t.toppleWalls === 1) return "throw down the nearest wall to its left: it hits for its health";
       const last = toppleHits(op, t, 1, say.own);
-      return `throw down walls to its left: each hits for their total health${last === 1 ? "" : `, the last ${timesWord(last)}`}`;
+      return `throw down walls to its left: each hits for their combined health${last === 1 ? "" : `, the last ${timesWord(last)}`}`;
     }
     case "stone": {
       // False Dawn (synthesis section 3; T3 round 3): it stops a night thing as dawn would; the op keeps its key. A3 r1

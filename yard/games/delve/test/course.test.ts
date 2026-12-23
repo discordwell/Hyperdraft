@@ -1294,7 +1294,7 @@ describe("the course's words: a card's text from its course data, and the course
       cairn: "Stays. Every card to the right gains a tier.",
       // A3 r1 B2: separate hits, said as one hit's size and how many (the true-text judge's T5).
       drive: "Hit the front foe for 5, twice with one Cairn, 4 times with two.",
-      topple: "Hit the front foe for 5. Throw down walls to its left: each hits for their total health.",
+      topple: "Hit the front foe for 5. Throw down walls to its left: each hits for their combined health.",
       dazzle: "Hit every lit foe for 6, +5 per Blinded on it.",
       pail: "Once a fight. Every night thing loses its next move and takes 10.",
       // A6 r1 (2026-12-21; LN749): Muffle also lifts the card after it a tier.
