@@ -29,14 +29,14 @@ function run(bit: HTMLElement, frames: Keyframe[], options: KeyframeAnimationOpt
 export function dust(at: { x: number; y: number; w: number; h: number } | null, much: number, delay = 0) {
   const into = layer('dust');
   if (!into || !at) return;
-  const n = Math.round(9 + much * 7);
+  const n = Math.round(11 + much * 9);
   for (let i = 0; i < n; i++) {
-    const a = ((i + Math.random() * 0.7) / n) * Math.PI * 2, c = Math.cos(a), s = Math.sin(a), size = at.w * (0.26 + Math.random() * 0.2 + much * 0.16);
+    const a = ((i + Math.random() * 0.7) / n) * Math.PI * 2, c = Math.cos(a), s = Math.sin(a), size = at.w * (0.2 + Math.random() * 0.16 + much * 0.2);
     const far = at.w * (0.1 + 0.26 * much + Math.random() * 0.1);
     run(put(into, 'yg-puff', at.x + c * at.w * 0.46, at.y + s * at.h * 0.44, size), [
-      { transform: 'scale(.35, .22)', opacity: 0 },
-      { transform: `translate(${c * far * 0.55}px, ${s * far * 0.4}px) scale(.8, .5)`, opacity: 0.5 + much * 0.4, offset: 0.18, easing: 'cubic-bezier(.1,.6,.4,1)' },
-      { transform: `translate(${c * far * 1.5}px, ${s * far - 6 - 14 * much}px) scale(1.35, .85)`, opacity: 0 },
+      { transform: 'scale(.35, .25)', opacity: 0 },
+      { transform: `translate(${c * far * 0.55}px, ${s * far * 0.4}px) scale(.85, .62)`, opacity: Math.min(1, 0.6 + much * 0.5), offset: 0.14, easing: 'cubic-bezier(.1,.6,.4,1)' },
+      { transform: `translate(${c * far * 1.5}px, ${s * far - 6 - 14 * much}px) scale(1.25, .95)`, opacity: 0 },
     ], { duration: 420 + much * 300 + Math.random() * 120, delay });
   }
 }
