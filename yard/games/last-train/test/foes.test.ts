@@ -6,7 +6,7 @@ import type { GameState } from "../../../packages/core/src/index.ts";
 import { block, hit, move, word } from "../content/foes/rows.ts";
 import type { Act, FoeData, TrainCtx, TrainPort, TrainTuning } from "../mechanics/types.ts";
 import { boardsAt, foesCar } from "../mechanics/train/foe-words/cars.ts";
-import { turnAhead } from "../mechanics/train/forecast.ts";
+import { playAhead, turnAhead } from "../mechanics/train/forecast.ts";
 import { foeTraitsSay, foeWordRow } from "../mechanics/train/foe-words/table.ts";
 import { endsTheFight, enemyOpApply, enemyOpText, settleFoes, smoked } from "../mechanics/train/foes.ts";
 import { carHit, hitLanded, hitWords } from "../mechanics/train/hits.ts";
@@ -15,6 +15,7 @@ import { ctxOf } from "../mechanics/train/port.ts";
 import { coupledFlatcars, freshTurn, runTrain } from "../mechanics/train/run.ts";
 import { TRAIN_TUNING } from "../mechanics/train/tuning.ts";
 import { trainObserve } from "../mechanics/train/view.ts";
+import { endsAsSaid } from "./helpers/ahead.ts";
 import type { FakeFight } from "./helpers/fake-port.ts";
 import { addCard, fakeCtx, fakeFight, onFlatcar } from "./helpers/fake-port.ts";
 import { fightWith, gameWith, seen } from "./helpers/own-cards.ts";
@@ -310,7 +311,7 @@ describe("the foes' words on the train", () => {
   });
 
   // Regression: the carriages about to burn up still counted in your turn, so a Cow Tipper's brackets were on one of them and
-  // it climbed onto another, and a Notice Imp's bill said more than it took.
+  // it climbed onto another, and a Notice Man's bill said more than it took.
   it("a foe's brackets and its bill leave out the carriages that burn up as the turn ends", () => {
     const f = fakeFight([{ key: "rustler", hp: 30, at: "aboard" }]);
     const ctx = ctxOn(f, { flatcars: 4 });
@@ -616,10 +617,23 @@ describe("a foe that becomes another as it falls (the Devil, aboard)", () => {
     expect(won.screen.screen).not.toBe("encounter");
   });
 
+  // Regression (a look at the Devil on Hard, 2026-12-23): the turn that felled him on his horse said nothing of what comes
+  // after, and he came to stand on the only carriage the train had.
+  it("the turn that fells it says who comes, with how much health and on which carriage; so does a card held over it", () => {
+    const held = fightWith(game, { foes: "second", hand: ["headbutt"], cars: ["brace", "brace"] });
+    const front = seen(game, held.s).enemies[0]!.uid as number;
+    expect(playAhead(game, held.s, `play:${held.hand[0]!}:e${front}`, "")!.arrives).toMatchObject([{ key: "second_half", came: 30, on: 2 }]);
+    const guns = gameWith({ rivet_gun: { coupled: [strike] } }, {}, game);
+    const { s } = fightWith(guns, { foes: "second", hand: [], cars: ["brace", "rivet_gun"] });
+    const { said, state } = endsAsSaid(guns, s, ":hb");
+    expect(said.arrives).toMatchObject([{ key: "second_half", came: 30, on: 2 }]);
+    expect(Object.keys(trainIn(state, guns).boarders)).toEqual(["2"]);
+  });
+
   it("so its fall is not said to win the fight, and its badge says what comes", () => {
     const { s } = fightWith(game, { foes: "second", hand: [] });
     expect(endsTheFight(ctxOf(read(s, game), trainIn(s, game)))).toEqual([]);
-    expect(foeTraitsSay({ at: "alongside", then: { foe: "second_half", hp: 30, strength: 6 } }, () => "the Second Half")).toEqual(["When it falls, the fight isn't over."]);
+    expect(foeTraitsSay({ at: "alongside", then: { foe: "second_half", hp: 30, strength: 6 } }, () => "the Second Half")).toEqual(["When it falls, the fight isn't over: it climbs aboard your back carriage with 30 health."]);
   });
 });
 

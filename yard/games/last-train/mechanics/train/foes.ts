@@ -139,7 +139,7 @@ export function endsTheFight(ctx: TrainCtx): FoeView[] {
   });
 }
 
-/** No foe stands: a herd felled with the last of them stampedes, and if Daisy is still up the foe that one of the fallen becomes comes in, at its health and Strength, and one that fights aboard on her back carriage. `fallen`: the foes felled so far, by kind. */
+/** No foe stands: a herd felled with the last of them stampedes, and if Daisy is still up the foe that one of the fallen becomes comes in, at its health and Strength, on her back carriage. `fallen`: the foes felled so far, by kind. */
 export function roomEmpties(ctx: TrainCtx, fallen: readonly string[]): void {
   kinFell(ctx);
   if (ctx.port.health() <= 0) return;
@@ -147,7 +147,7 @@ export function roomEmpties(ctx: TrainCtx, fallen: readonly string[]): void {
   if (then === undefined) return;
   const came = ctx.port.addFoe(then.foe, then.hp);
   ctx.port.strength(came, then.strength ?? 0);
-  if (ctx.foe(then.foe)?.at === "aboard") foeWordRow("board").does(ctx, { n: 0, by: came, car: "rear" });
+  foeWordRow("board").does(ctx, { n: 0, by: came, car: "rear" });
 }
 
 /** The hook car is down: what it held drops into the discard pile, the engine's Strength for it goes, and under `flatcar` the flatcars come back. */

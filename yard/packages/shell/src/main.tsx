@@ -11,7 +11,7 @@ import { installAudio, pageShown, pageTouched, windowPresses } from "./audio/ins
 import { browserWorld } from "./audio/player.ts";
 import { readBuild } from "./app/build.ts";
 import { PartsContext, StoreContext } from "./app/context.tsx";
-import { doLeft, leftStills, takeEarly } from "./app/early.ts";
+import { START, doLeft, leftStills, takeEarly } from "./app/early.ts";
 import { trackInput } from "./app/input.ts";
 import type { Later } from "./app/later.ts";
 import { behind } from "./app/later.ts";
@@ -204,16 +204,18 @@ const audio = installAudio(store, browserWorld(), windowPresses, pageShown, page
 const parts: readonly Later<unknown>[] = [stagePart(game.stage), PANEL].filter((p) => p !== null);
 if (hooks) installHooks(store, clock, () => Promise.all([ready, named, ...parts.map((p) => p.want())]).then(() => undefined), audio);
 
-/** He has gone on from the title: its pictures are waited for no more. */
-const goneOn = new Promise<void>((on) => {
-  const look = () => {
-    if (store.getSnapshot().shell.screen === "title") return;
-    stop();
-    on();
-  };
-  const stop = store.subscribe(look);
-  look();
-});
+/** Resolves once he is on neither the title nor the story a run opens with: their pictures are waited for no more. */
+const goneOn = (): Promise<void> =>
+  new Promise((on) => {
+    const look = () => {
+      const { screen, intro } = store.getSnapshot().shell;
+      if (screen === "title" || intro || store.passing) return;
+      stop();
+      on();
+    };
+    const stop = store.subscribe(look);
+    look();
+  });
 
 if (newest !== null) {
   let at = "";
@@ -262,6 +264,7 @@ void Promise.all([ready, next() === null ? null : named]).then(() => {
   // React listens for every event there is. Each round of an endless animation would wake the page for one that nobody hears.
   const listen = root.addEventListener.bind(root) as (type: string, ...rest: unknown[]) => void;
   root.addEventListener = ((type: string, ...rest: unknown[]) => (type === "animationiteration" ? undefined : listen(type, ...rest))) as typeof root.addEventListener;
+  store.passing = left.presses.includes(START);
   flushSync(() =>
     createRoot(root).render(
       <StoreContext.Provider value={store}>
@@ -273,5 +276,6 @@ void Promise.all([ready, next() === null ? null : named]).then(() => {
   );
   // Each on the page the one before brought: a turn would have left the old one standing, and the next press found nothing.
   if (run === null) doLeft(root, left, (press) => atOnce(() => flushSync(press)), focusQuietly);
-  void behind(parts, () => Promise.race([quiet(), goneOn])).then(wantPages);
+  if (store.passing && !store.atWork()) store.stay();
+  void behind(parts, () => Promise.race([quiet(), goneOn()])).then(wantPages);
 });
