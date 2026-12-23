@@ -20,7 +20,7 @@
 // (art.tsx `RAIL_ROW`), so the rect is as tall as puts that row on the layout's rail; the app clips what falls under
 // the box. Pure: no React, no DOM.
 
-import type { CardMark, DesignBox, Point, Rect } from "../../../../packages/shell/src/game.ts";
+import type { DesignBox, Point, Rect } from "../../../../packages/shell/src/game.ts";
 import type { Said } from "../../../../packages/shell/src/ui/Caption.tsx";
 import type { LeverPlace } from "../layout.tsx";
 import { CAR, COUPLING, DROP_UNDER, FLATCARS_MOST, LEVER, NEAR, RIDER, crateRect, isRider, leverPress, leverRows, spread, withComing, standsOn } from "../layout.tsx";
@@ -29,7 +29,7 @@ import { SIGHT } from "../ahead.tsx";
 import { PURSE_SIGN } from "../clopper.tsx";
 import { reachOf } from "../reach.ts";
 import { cardSides } from "../sides.ts";
-import { ART, FIG, MORE, firstSign } from "../shape.tsx";
+import { ART, FIG } from "../shape.tsx";
 import { BAR_H, FOOT, GAP, SIDE, TAP, TEXT_LEAST, lerp, lineH, meets, phoneFy, textW, wrap } from "./rect.tsx";
 
 // ---- the fight's measures on a phone ---------------------------------------------------------------------------------
@@ -692,12 +692,6 @@ export function nameNeed(name: string, { px, lines, over }: TabWriting): number 
   let per = Math.max(0, ...name.split(/\s+/).map((x) => x.length));
   while (wrap(name, px, textW(per, px, "slip") + 0.01, "slip").lines > lines) per++;
   return Math.ceil(Math.max(textW(per, px, "slip"), over ? TAB_COST + TAB_GAP + 2 * TAB_SIGN.px : 0) + beside(over));
-}
-
-/** The signs of `row` that stand whole in `room`: all, else its first with the dots where words are left out, else the dots. */
-export function signsIn(row: readonly CardMark[], room: number): readonly CardMark[] {
-  const wide = (r: readonly CardMark[]): number => r.reduce((w, m) => w + (m.glyph === undefined ? 0 : TAB_SIGN.px * 0.92) + textW(m.text?.length ?? 0, TAB_SIGN.px, "digits"), (r.length - 1) * TAB_SIGN.px * 0.36);
-  return [row, firstSign(row), [MORE]].find((r) => wide(r) <= room) ?? [];
 }
 
 /** The hand's tabs: where each card's tab stands in the tabs' row (relative to it), and how they were fitted. */

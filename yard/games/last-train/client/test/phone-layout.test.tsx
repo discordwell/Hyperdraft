@@ -21,11 +21,12 @@ import { aspectOf } from "../art.tsx";
 import { sightOver } from "./sight.ts";
 import { CAR, COUPLING, leverPress, leverRows } from "../layout.tsx";
 import type { FoePlace, LayoutInput } from "../shape.tsx";
-import { ART, DROP, faceOf } from "../shape.tsx";
+import { ART, DROP } from "../shape.tsx";
 import { faceTexts } from "../../art/faces.ts";
 import { dropsOf, stageAim, layoutOfModel, viewAt } from "../table.tsx";
-import { BAR_PARTS, INTENT, LEVER_K, PLACE, PLATE_H, captionNeed, phoneCaptionRoom, TAB_H, TAB_SIGN, SHEET_TITLE_PX, intentPress, isPhoneLayout, nameNeed, nameRoom, phoneCardSheet, phoneHandTabs, phoneRows, phoneTrainLayout, sheetHolds, sheetRoom, signsIn, stageHigh, wordsBy } from "../phone/fight.tsx";
-import { signRows } from "../ticket.tsx";
+import { BAR_PARTS, INTENT, LEVER_K, PLACE, PLATE_H, captionNeed, phoneCaptionRoom, TAB_H, TAB_SIGN, SHEET_TITLE_PX, intentPress, isPhoneLayout, nameNeed, nameRoom, phoneCardSheet, phoneHandTabs, phoneRows, phoneTrainLayout, sheetHolds, sheetRoom, stageHigh, wordsBy } from "../phone/fight.tsx";
+import { givesOf } from "../gives.ts";
+import { standsIn } from "../ticket.tsx";
 import { phoneHookRect } from "../fight.tsx";
 import { PHONE } from "../../../../packages/shell/src/theme/css.ts";
 import { rowFit } from "../../../../packages/shell/src/ui/plate/PlateParts.tsx";
@@ -399,13 +400,13 @@ describe("the hand on a phone", () => {
 
   // Regression (a player's run on a phone, 2026-12-23): a tab was a name and a cost, and what the card did took a press on it.
   it("has room under a card's name for what it gives, in a hand of five at the kit's phones", () => {
-    const [headbutt, brace] = ["headbutt", "brace"].map((k) => signRows(faceOf(viewAt(Object.values(game.content.cards).find((c) => String(c.id) === k)!, 0), 0).marks!)[0]);
+    const [headbutt, brace] = ["headbutt", "brace"].map((k) => givesOf(viewAt(Object.values(game.content.cards).find((c) => String(c.id) === k)!, 0).text)[0]);
     for (const size of PHONE_SIZES) {
       const l = phoneTrainLayout(box(size), { flatcars: 4, cars: {}, foes: [] }, aspectOf);
       const t = phoneHandTabs(l.phone.tabs, ["Headbutt", "Brace", "Headbutt", "Brace", "Headbutt"]);
       expect(t.over, `${size.w}x${size.h}`).toBe(false);
       expect(t.lines * t.px + TAB_SIGN.h).toBeLessThanOrEqual(l.phone.tabs.h);
-      for (const [marks, slot] of [[headbutt!, t.slots[0]!], [brace!, t.slots[1]!]] as const) expect(signsIn(marks, nameRoom(slot.w, false)), `${size.w}x${size.h}`).toEqual(marks);
+      for (const [gives, slot] of [[headbutt!, t.slots[0]!], [brace!, t.slots[1]!]] as const) expect(standsIn(gives, nameRoom(slot.w, false), TAB_SIGN.px), `${size.w}x${size.h}`).toEqual(gives);
     }
   });
 
