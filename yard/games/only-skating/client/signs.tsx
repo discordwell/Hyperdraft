@@ -1,6 +1,6 @@
 // The kinds of trick as a card tells them: by the very signs the line's strip counts them with. Before each word of its
 // rule that names a kind stands that kind's sign. What it lays on the line is seen by its cut (stickers.ts), and where that is
-// more than one, by as many signs in its picture's corner, so what a card is need never be looked up (table.tsx `faceOf`,
+// more than one, by as many signs in its picture's corner while they leave the picture to be seen, so what a card is need never be looked up (table.tsx `faceOf`,
 // skin.tsx `card.pinned`).
 //
 // What a card adds is a number at the end of its name's strip, as the sticker of it on the kerb wears it: a trick's in the
@@ -66,6 +66,11 @@ const PLATE: CSSProperties = { position: "absolute", display: "inline-flex", ali
 /** How far inside its picture's corner the plate stands, in px. */
 const INSIDE = 3;
 
+/** The share of its picture a plate may lie on where the words under it show the same signs. */
+const LIES_ON = 1 / 7;
+/** Whether the words of this card show a sign for each of these kinds (`beforeWords`). */
+const wordsShow = (card: HTMLElement | null, kinds: readonly Kind[]): boolean => kinds.every((k) => card?.querySelector(`.card-text [data-term="${TERM.kind[k]}"]`) != null);
+
 const TAKE_GLYPH: Readonly<Record<TakeOf, GlyphName>> = { health: "health", coin: "gold", grip: "grip", block: "guard", cards: "discard", energy: "energy", debt: "debt", junk: "junk" };
 /** What comes to her with the card: she has more of it, so no minus stands before it. */
 const COMES: ReadonlySet<TakeOf> = new Set(["debt", "junk"]);
@@ -86,8 +91,9 @@ export function TakeMarks(props: { readonly takes: readonly Take[] }) {
 }
 
 /**
- * The cut of a card `h` px high, and its signs where it lays more than one, in the lower corner of its picture. Where a small card's words have taken the picture's room
- * they stand in the words alone, never over them.
+ * The cut of a card `h` px high, and its signs where it lays more than one, in the lower corner of its picture. Where the
+ * picture is low and the card's words show the same signs, they stand in the words alone: a plate over a low picture hides
+ * her, to say again what is said a line below.
  */
 export function CardSigns(props: { readonly pinned: string; readonly h: number; /** The cut alone: its number and its signs stand elsewhere on the card. */ readonly cutOnly?: boolean }) {
   const { symbols: all, points, takes } = pinnedOf(props.pinned);
@@ -109,9 +115,10 @@ export function CardSigns(props: { readonly pinned: string; readonly h: number; 
   // The card fits itself as it is laid out, and is drawn again for each step: its picture is found after each.
   useLayoutEffect(() => {
     for (const el of [plate.current, price.current]) {
-      const picture = el?.closest(".card")?.querySelector<HTMLElement>(".card-window");
+      const card = el?.closest<HTMLElement>(".card") ?? null, picture = card?.querySelector<HTMLElement>(".card-window");
       if (el == null) continue;
-      const holds = picture != null && picture.offsetHeight >= el.offsetHeight + INSIDE;
+      const hides = picture == null ? 1 : (el.offsetHeight * el.offsetWidth) / (picture.offsetHeight * picture.offsetWidth);
+      const holds = picture != null && picture.offsetHeight >= el.offsetHeight + INSIDE && (hides <= LIES_ON || !wordsShow(card, each));
       el.style.visibility = holds || el === price.current ? "" : "hidden";
       if (picture != null) el.style.top = `${picture.offsetTop + ((picture.offsetParent as HTMLElement | null)?.offsetTop ?? 0) + picture.offsetHeight - el.offsetHeight - INSIDE}px`;
     }

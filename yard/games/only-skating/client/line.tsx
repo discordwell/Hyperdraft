@@ -181,7 +181,7 @@ function Count(props: { /** The colour of what a card looked at would make it (`
   const now = typeof props.n === "number" ? figure(props.n) : props.n;
   return (
     <span {...tip} {...attrs} {...props.attrs} role="img" aria-label={`${props.title}: ${props.n}`} className="display" style={{ display: "inline-flex", alignItems: "center", gap: 3, fontSize: "var(--fs-lg)", lineHeight: 1, flex: "none", ...props.style }}>
-      <Glyph name={props.glyph} size={20} />
+      <Glyph name={props.glyph} size={24} />
       <Num now={now} would={props.would} by={OVER} takes={COUNTS} ink={props.ink} attrs={{ "data-value-of": typeof props.n === "number" && !wholeFigure(props.n) ? undefined : props.valueOf }} />
       {props.children}
     </span>
@@ -367,7 +367,7 @@ const addsOn = (s: { readonly line: number; readonly after: number }): readonly 
 const Adds = (props: { readonly adds: ReturnType<typeof addsOn> }) => props.adds.map(({ text, ink }) => <span key={ink} style={{ color: ink, whiteSpace: "nowrap" }}>{text}</span>);
 
 /** One card of the line as its chip draws it: its uid, name, points, whether it is plain, the kind its card is filed under, what it put on the bar (`put`), what it does from the line (`says`), and who has it in a frame (`framed`). */
-export type LineChip = { readonly uid: number; readonly name: string; readonly points: number; readonly plain: boolean; /** A plain card: how many of its points the multiplier works on, where it does on any. */ readonly into?: number; readonly kind: Kind | null; readonly put: LineView["cards"][number]["put"]; /** Its picture. */ readonly art?: string | null; readonly says?: string; readonly framed?: string; /** How much of itself it counts for, where that is less than the whole. */ readonly stale?: number };
+export type LineChip = { readonly uid: number; readonly name: string; readonly points: number; readonly plain: boolean; /** A plain card: how many of its points the multiplier works on, where it does on any. */ readonly into?: number; readonly kind: Kind | null; readonly put: LineView["cards"][number]["put"]; /** Its picture. */ readonly art?: string | null; readonly says?: string; readonly framed?: string; /** How much of itself it counts for, where that is less than the whole. */ readonly stale?: number; /** Riding on, which is pointed at, takes it off the line. */ readonly goes?: true };
 
 /**
  * The cards drawn as chips in `room` px, oldest first, and the newest the row has no room for, drawn as one chip with
@@ -590,7 +590,7 @@ export function Stuck(props: { readonly card: LineChip; readonly w: number; read
   );
 }
 /** How a card stuck on the iron lies: its edge, and which way it leans. `same`: the very card lies in her hand again, and she looks at it there: this is where it was used. */
-export const stuckLook = (t: LineChip, w: number, h: number, same: boolean): CSSProperties => ({ position: "relative", display: "block", flex: "none", boxSizing: "border-box", width: w, height: h, overflow: "hidden", borderRadius: 3, background: "var(--chip)", lineHeight: 1, transition: "width var(--short) var(--ride-ease)", border: t.framed === undefined ? "2px solid var(--game-bone)" : FRAMED_EDGE, rotate: `${((t.uid * 7) % 5) - 2}deg`, ...(t.stale === undefined ? {} : wornLook(t.stale)), ...(same ? SAME_CARD : {}) });
+export const stuckLook = (t: LineChip, w: number, h: number, same: boolean): CSSProperties => ({ position: "relative", display: "block", flex: "none", boxSizing: "border-box", width: w, height: h, overflow: "hidden", borderRadius: 3, background: "var(--chip)", lineHeight: 1, transition: "width var(--short) var(--ride-ease)", border: t.framed === undefined ? "2px solid var(--game-bone)" : FRAMED_EDGE, rotate: `${((t.uid * 7) % 5) - 2}deg`, ...(t.stale === undefined ? {} : wornLook(t.stale)), ...(same ? SAME_CARD : {}), ...(t.goes === true ? { opacity: 0.4, filter: "grayscale(1)" } : {}) });
 /** One card in the line on a desk, its name behind the hover. */
 function CardChip(props: { readonly card: LineChip; readonly w: number; readonly same: boolean }) {
   const t = props.card;
@@ -1286,6 +1286,12 @@ function GoesOn(props: { readonly size: number }) {
 const EDGE_OFF = 5, UNDER_OFF = 3, EDGE_H = 17;
 
 /**
+ * The row of what else an end does is as wide as its button and no wider: one that has no room there wraps away under it
+ * and is left to the button's tooltip, the spot's trick last of them. With five foes standing, one's star lay under the
+ * next one's trick (2026-12-23).
+ */
+const ON_EDGE = { display: "flex", flexWrap: "wrap", alignItems: "center", rowGap: 12, width: "max-content", maxWidth: "100%", overflow: "clip", overflowClipMargin: 4 } as const satisfies CSSProperties;
+/**
  * What else an end of the turn does, a picture each, on the top edge of its button: the spot's trick, by the place's own
  * thing, with what it does and pays where that has a number of its own; the run's longest line, with how many tricks
  * (`mechanics/line/hand.ts`: the golden hand comes for it); and an Ultimate it lands, by its star. They are explained by the
@@ -1300,7 +1306,7 @@ export function EdgeMarks(props: { readonly end: Pick<End, "trick" | "longest"> 
   if (e.trick === undefined && best === 0 && stars === 0) return null;
   const chip = (more: CSSProperties, goes = false, comes = false): CSSProperties => ({ position: "relative", display: "inline-flex", alignItems: "center", gap: p ? 2 : 4, boxSizing: "border-box", height: p ? EDGE_H : 25, padding: p ? "0 3px" : "0 6px", borderRadius: 4, border: "2px solid var(--ink)", whiteSpace: "nowrap", ...more, ...(goes ? { opacity: 0.45 } : {}), ...(comes ? { animation: wouldCome().animation } : {}) });
   return (
-    <span className="display" data-edge="" style={{ display: "flex", alignItems: "center", gap: p ? 2 : 4, fontSize: p ? PHONE.text : "var(--fs-sm)", lineHeight: 1, zIndex: 1, ...(props.inRow === true ? {} : { position: "absolute", bottom: `calc(100% + ${EDGE_OFF + (props.up ?? 0)}px)`, ...(props.beside === undefined ? { left: "50%", transform: "translateX(-50%)" } : { right: props.beside }) }) }}>
+    <span className="display" data-edge="" style={{ ...ON_EDGE, justifyContent: props.beside === undefined ? "center" : "flex-end", height: p ? EDGE_H : 25, columnGap: p ? 2 : 4, fontSize: p ? PHONE.text : "var(--fs-sm)", lineHeight: 1, zIndex: 1, ...(props.inRow === true ? {} : { position: "absolute", bottom: `calc(100% + ${EDGE_OFF + (props.up ?? 0)}px)`, ...(props.beside === undefined ? { left: "50%", transform: "translateX(-50%)" } : { right: props.beside }) }) }}>
       {e.trick !== undefined && (
         <span data-does-trick={e.trick.thing} style={chip({ background: "var(--paper)", color: "var(--on-paper)", borderColor: "var(--hot)" }, then?.trick === false)}>
           <Glyph name={thingGlyph(e.trick.thing)} size={px + 2} />
@@ -1349,7 +1355,7 @@ export function SkateMark(props: { readonly end: End; readonly at?: Point; reado
   const where: CSSProperties = props.topLeft !== undefined ? { position: "absolute", left: props.topLeft.x, top: props.topLeft.y } : props.at !== undefined ? { position: "absolute", left: props.at.x + 34, top: props.at.y - 22 } : { position: "relative" };
   return (
     <ActionButton actionKey={e.key} tip={tip} control="skate" attrs={{ "data-skate": FIG.foe(e.foe ?? 0) }} style={{ ...where, minHeight: 44, padding: "0 12px", display: "inline-flex", alignItems: "center", gap: 6, whiteSpace: "nowrap", textTransform: "none", background: "var(--game-iron)", color: "var(--paper)", border: "var(--stroke-heavy) solid var(--game-uv, var(--hot))", zIndex: "var(--z-live)" }}>
-      <Glyph name="skate" size={20} />
+      <Glyph name="skate" size={24} />
       <span className="display">{SKATE_WITH_HER}</span>
     </ActionButton>
   );
