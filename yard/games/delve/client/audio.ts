@@ -18,6 +18,8 @@ import { PATCHES } from "../audio/patches.ts";
 import { placed } from "./blow-sounds.ts";
 import { takeBeds } from "./skin/quiet.ts";
 import type { DelveEvent, Shape } from "./shape.tsx";
+import { walksOn } from "./turns.ts";
+import { onSounds } from "./walk.tsx";
 import { dugOnSounds, nextDealtSounds, wonSounds } from "./won.tsx";
 
 /** A take's seed, as `renderPatch` seeds it: the sound's id hashed, and a prime step for each take. */
@@ -54,8 +56,8 @@ export function eventSound(e: DelveEvent): DelveSound | null {
   // A fight's blows, and what the course and the foes do, are asked for by the cue's own beats (blow-sounds.ts), each on the millisecond it is seen (2026-12-23).
   if (placed(e)) return null;
   // Her steps over the map are its beats' (walk.tsx). A card or a keepsake is heard as it comes where it is kept (taken.tsx), what changes hands at a stall as it gets
-  // where it goes (stall-times.ts `handedBeats`), and what a fight won pays as it lands on the page after it (won.tsx).
-  if (e.e === "walk" || e.e === "left" || e.e === "cardGained" || e.e === "cardRemoved" || e.e === "relic" || e.e === "gold") return null;
+  // where it goes (stall-times.ts `handedBeats`), what a fight won pays as it lands on the page after it (won.tsx), and a card raised as the hammer falls on it (raise.tsx, nights.ts).
+  if (e.e === "walk" || e.e === "left" || e.e === "cardGained" || e.e === "cardRemoved" || e.e === "relic" || e.e === "gold" || e.e === "cardUpgraded") return null;
   if (e.e !== "row") return soundOf(e as GameEvent);
   // A card laid or moved along the course is heard as it lands there (beats.tsx).
   if (e.from?.startsWith("block:") === true && e.to === "hand") return "row.lift";
@@ -71,7 +73,7 @@ export function audioOf(beds: Readonly<Partial<Record<BedId, AudioBed>>>): GameA
     beds: beds as Readonly<Record<string, AudioBed>>,
     event: eventSound,
     beat: (b) => (b.beat === "hit" || b.beat === "status" || b.beat === "defeat" ? null : beatSound(b)),
-    page: (from, to, _, model) => (from === "fight" && to === "reward" && model !== null ? wonSounds(model) : asked(pageSound(from, to))),
+    page: (from, to, _, model) => (model === null ? asked(pageSound(from, to)) : from === "fight" && to === "reward" ? wonSounds(model) : walksOn(from, to) ? onSounds(model) : asked(pageSound(from, to))),
     model: (from, to) => dugOnSounds(from, to) ?? nextDealtSounds(from, to),
     touch: (what, on) => asked(touchSound(what, on)),
     at: (o) => at(o.inner),
