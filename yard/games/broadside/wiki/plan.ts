@@ -5,6 +5,7 @@
 // test/plan.test.ts holds the two together. Every number is Regular's, as the page wants it, and `hard` says what is other.
 
 import type { Deal, Dealt } from "../../../packages/wiki/src/plan/held.ts";
+import type { PlanLook } from "../../../packages/wiki/src/plan/look.ts";
 import type { Act, Count, Draw, Foes, Offer, Pool, RunPlan, Stop, StopId, Thing, Who } from "../../../packages/wiki/src/plan/plan.ts";
 import { fight, run } from "../content/run.ts";
 import manifest from "../game.json" with { type: "json" };
@@ -230,10 +231,14 @@ const STOPS: readonly Stop[] = [
 
 const deck = [...tally(fight.VOYAGE?.deck ?? Object.values(fight.DECKS)[0]!)].map(([id, n]) => `${n} ${WORDS.cards[id]!.name}`);
 
+/** Nothing of hers has round corners. */
+export const look: PlanLook = { round: "0px" };
+
 export const plan: RunPlan = {
   game: "broadside",
   title: manifest.title,
   health: "size",
+  better: "refitted",
   kinds: [{ id: "card", one: "card", many: "cards", steps: ["As found", "Refitted"] }, { id: "part", one: "part", many: "parts" }],
   things: [...CARDS, JAM, ...PARTS],
   pools: {
