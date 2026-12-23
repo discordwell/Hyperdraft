@@ -52,14 +52,9 @@ import type { Ends, GlyphName, Shape } from "./shape.tsx";
 import { FIG, SEVEN_TWENTY, ZONE, cardSlug, mechOf } from "./shape.tsx";
 import { cardLanding, forceOf, landedIn, landedOn, landingAt, landingOn, playbackOf } from "./playback.ts";
 import { flightOf, hurts, joltOf, volley } from "./blows.ts";
-<<<<<<< HEAD
-import { BOOT, DIE, LEAVES, RISE, endsItself, isBelow, staysPut } from "./skin/below/names.ts";
-import { BOSS_GOES, FIVE_OVER, RIDES_ON, SLAM_LANDS, guards, inLine, slam, trickFor } from "./skin/plays.ts";
-=======
 import { SIGNS } from "../mechanics/line/spots-hard.ts";
-import { DIE, LEAVES, RISE, STRIKES, STRIKES_AT, endsItself, isBelow } from "./skin/below/names.ts";
-import { BOSS_GOES, FIVE_OVER, SLAM_LANDS, inLine, slam, trickFor } from "./skin/plays.ts";
->>>>>>> origin/skate/main
+import { BOOT, DIE, LEAVES, RISE, STRIKES, STRIKES_AT, endsItself, isBelow, staysPut } from "./skin/below/names.ts";
+import { BOSS_GOES, FIVE_OVER, RIDES_ON, SLAM_LANDS, guards, inLine, slam, trickFor } from "./skin/plays.ts";
 import { PACE } from "./pace.ts";
 import { TRAVELS, weightOf as sceneWeight } from "./table.tsx";
 import { isWays, panelBeats, waysBeats, waysPanels } from "./ways.ts";
@@ -879,16 +874,13 @@ function lineBeats(e: Mech, cue: EventCue, at: At): readonly Beat[] {
     case LINE_EV.closedIn: {
       // Whoever stands in front puts his boot into her as she comes by, and is back in his place for his own turn.
       const front = closesIn(cue) ? (at.view.encounter?.enemies.find((x) => x.hp > 0)?.uid as number | undefined) : undefined;
-<<<<<<< HEAD
       if (front === undefined || at.level === "off") return [hold(HOLD.ride, at.level)];
+      const him = foesIn(at.before ?? at.obs).find((x) => x.uid === front)?.enemy as string;
+      if (isSign(him)) return whips(front, at);
       const theirs = theirTurn(at), stays = theirs.boots === front && theirs.stays, { list, i } = placeOf(cue);
       const met = list.slice(i + 1, i + 2).filter((x): x is GameEvent => !isBlock(x));
-      const put = staysPut(foesIn(at.before ?? at.obs).find((x) => x.uid === front)?.enemy as string);
+      const put = staysPut(him);
       return [...guardsHer(met, at, theirs.guards), { beat: "attack", who: FIG.foe(front), at: [HERO], hits: 1, swing: put ? "sweep" : "blow", weight: "small", with: BOOT, ...(put ? {} : { raises: COMES.boot }), ...(stays ? { holds: COMES.stands } : { home: COMES.home, ...(theirs.bails ? {} : { overlaps: true as const }) }) }];
-=======
-      if (front !== undefined && at.level !== "off" && foesIn(at.before ?? at.obs).some((x) => x.uid === front && isSign(x.enemy as string))) return whips(front, at);
-      return front === undefined || at.level === "off" ? [hold(HOLD.ride, at.level)] : [{ beat: "attack", who: FIG.foe(front), at: [HERO], hits: 1, swing: "blow", weight: "small" }];
->>>>>>> origin/skate/main
     }
     case LINE_EV.fired:
       // The Wood Chipper chews (chipper.tsx) before anything comes out of it.

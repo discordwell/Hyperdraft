@@ -7,13 +7,9 @@ import type { Act, Gait, Knock, Told } from "../stage/director.ts";
 import { stageResolution } from "../stage/resolution.ts";
 import { unavailable } from "./available.ts";
 import { drawFaint } from "./faint.ts";
-<<<<<<< HEAD
 import type { Footing, Lighting } from "./keyed.ts";
 import { isShared, join, leave } from "./shared.ts";
-import { type Sight, LENS, TAPS, atLens, intoLens, ownBusiness, watchSomebody } from "./sight.ts";
-=======
 import { type Sight, LENS, TAPS, atLens, intoLens, lookout, ownBusiness, watchSomebody } from "./sight.ts";
->>>>>>> origin/skate/main
 
 /**
  * A figure of the stage. The shell darkens one that is out of the light (waiting, or lying on the floor) through its own
@@ -433,22 +429,16 @@ export function world(canvas:HTMLCanvasElement, style:Cinema, backdrop:string, t
   const cast = new Map<string,ReturnType<typeof actor>>();
   // The stage is a user of whatever its figures share, so the next of a kind finds it on the graphics card.
   const shared = new Set<{ dispose(): void }>();
-  let width = 0, height = 0, phone = false;
+  let width = 0, height = 0;
   // The buffer at the stage's resolution for the window and the design box's scale (stage/resolution.ts), as the 2D stage
   // draws it, under the 3D stage's own caps. Regression (the join of block world's two lines, 2026-12-13): read at the
   // window's pixel ratio alone, a stage in a box scaled to 1.2 drew 1440 buffer pixels across where 1728 show
   // (gfx/input/resize.spec.ts "stretch" at 1920 by 1080).
   // The 3D caps are the function's (1.6 on desk, 1.5 on a phone, the buffer 2048 px across at most).
-<<<<<<< HEAD
-  function size(scale = 1, form: Form = "desk") {
-    phone = form === "phone";
-    const ratio = stageResolution(devicePixelRatio || 1,scale,form,"three",canvas.clientWidth,lit?.widest);
-=======
   // `whole`: the stage's own share of the canvas from its top, where the place goes on under its foot (game.ts `below`).
   let wholeNow = 1;
   function size(scale = 1, form: Form = "desk", whole = 1) {
-    const ratio = stageResolution(devicePixelRatio || 1,scale,form,"three",canvas.clientWidth);
->>>>>>> origin/skate/main
+    const ratio = stageResolution(devicePixelRatio || 1,scale,form,"three",canvas.clientWidth,lit?.widest);
     const nextWidth = Math.max(1,Math.round(canvas.clientWidth * ratio));
     const nextHeight = Math.max(1,Math.round(canvas.clientHeight * ratio));
     if (width === nextWidth && height === nextHeight && wholeNow === whole) return;
