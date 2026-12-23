@@ -872,6 +872,25 @@ describe("a card in the Cardboard Box", () => {
   });
 });
 
+/** The hand as each event of an action's replay leaves it. */
+function handsOf(s: BeastState, key: string): readonly NonNullable<ReturnType<typeof presentedHand>>[] {
+  const r = engine.step(s, key as ActionKey);
+  if (!r.ok) throw new Error(r.reason);
+  const [shown, obs] = [engine.observe(s), engine.observe(r.state)];
+  const flat = (log: readonly unknown[]): readonly GameEvent[] => log.flatMap((x) => ((x as { children?: readonly unknown[] }).children !== undefined ? flat((x as { children: readonly unknown[] }).children) : [x as GameEvent]));
+  let view = engine.present(s);
+  return flat(engine.shown(r.log, shown, obs)).map((e) => presentedHand({ obs, shown, view: (view = engine.fold(view, e)) })!);
+}
+
+// Regression (filmed, 2026-12-23): at END TURN the cards left in the hand went grey, and each came back in its colours as it was put away.
+it("the cards left in the hand as the turn ends go in their colours", () => {
+  const s = fightOf("moths", STARTER, ["surprise", "put_up_bars", "duck"]);
+  const left = encOf(s).piles.hand.map((h) => h.uid as unknown as number);
+  const seen = handsOf(s, "endTurn:press").flatMap((h) => h.hand.filter((c) => left.includes(c.uid)));
+  expect(new Set(seen.map((c) => c.uid)).size).toBeGreaterThan(1);
+  expect(seen.filter((c) => !c.playable)).toEqual([]);
+});
+
 describe("the cards Wait For It leaves", () => {
   const waiting = (): BeastState => play(fightOf("moths", [...STARTER, "wait_for_it"], ["wait_for_it", "surprise", "put_up_bars", "duck"]), "wait_for_it");
 
@@ -892,17 +911,7 @@ describe("the cards Wait For It leaves", () => {
   it("stand in the box while the things take their turn, and are never counted as used up", () => {
     const s = waiting();
     const left = encOf(s).piles.hand.map((h) => h.uid as unknown as number);
-    const r = engine.step(s, "endTurn:press" as ActionKey);
-    if (!r.ok) throw new Error(r.reason);
-    const [shown, obs] = [engine.observe(s), engine.observe(r.state)];
-    const flat = (log: readonly unknown[]): readonly GameEvent[] => log.flatMap((x) => ((x as { children?: readonly unknown[] }).children !== undefined ? flat((x as { children: readonly unknown[] }).children) : [x as GameEvent]));
-    let view = engine.present(s);
-    const most: { box: readonly number[]; exhausted: number | null }[] = [];
-    for (const e of flat(engine.shown(r.log, shown, obs))) {
-      view = engine.fold(view, e);
-      const h = presentedHand({ obs, shown, view })!;
-      most.push({ box: h.box.map((c) => c.uid), exhausted: h.exhausted });
-    }
+    const most = handsOf(s, "endTurn:press").map((h) => ({ box: h.box.map((c) => c.uid), exhausted: h.exhausted }));
     expect(most.some((x) => left.every((u) => x.box.includes(u)))).toBe(true);
     // Wait For It alone is used up.
     expect(most.every((x) => x.exhausted === 1)).toBe(true);
