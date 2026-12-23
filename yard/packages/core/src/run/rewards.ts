@@ -17,7 +17,7 @@ import { activeTriggers, fireHook } from "../engine/triggers.ts";
 import { pushTrigger } from "../engine/interpreter.ts";
 import { loseKept } from "../engine/taken.ts";
 import type { OfferSlot } from "./economy.ts";
-import { economyMods, economyValue, goldBounds, offerSlots, wayGold } from "./economy.ts";
+import { economyMods, economyValue, goldBounds, offerSlots, paidGold, wayGold } from "./economy.ts";
 import { clamp, idiv } from "../math.ts";
 import type { Bps } from "../math.ts";
 import { healAfterCase } from "./difficulty.ts";
@@ -211,12 +211,12 @@ export function fenceOnlyCards(game: Game): RewardCard[] {
 /**
  * Rule 100's gold for the fight `enc` closes: a whole number in its tier's range (content `goldRange`; LN540), each as
  * likely, drawn once on a key of its own so no other roll of the run moves; one number draws no roll. The log's `gold`
- * says what was paid. `stop`: what the map's stop pays in the tier's place.
+ * says what was paid. `stop`: what the map's stop pays in the tier's place. What the relics held make of it is in it.
  */
 export function caseGold(game: Game, run: RunState, tier: CaseTier, enc: EncounterKey, times = 1, way: PayWay | null = null, stop?: Gold): number {
   if (way?.upFront === true) return 0;
   const { min, max } = way === null ? tierGold(game, run, tier, times, stop) : wayGold(run, way);
-  return max === min ? min : min + rollIndex(run, rngKeys.gold(enc), max - min + 1);
+  return paidGold(game, run, max === min ? min : min + rollIndex(run, rngKeys.gold(enc), max - min + 1));
 }
 
 /** The ways this case can pay (content `CaseDef.pays`, or its kind of lead's own), or undefined for a case its tier pays. */
@@ -496,7 +496,7 @@ export function closeCase(es: EncSim): void {
   // kit leaves behind for an elite's is the first thing chosen.
   const ofKit = dealFindOf(es, def, gainGold);
   const stop = stopPay(game, run);
-  gainGold(es, caseGold(game, run, def.tier, enc.key, def.goldTimes, way, stop?.gold) * economyValue(game, run, "goldTimes"));
+  gainGold(es, caseGold(game, run, def.tier, enc.key, def.goldTimes, way, stop?.gold));
   wearRelics(es, def.tier);
   // Rule 43: a `reward` operation paid its gold at once; its cards and relics are given here.
   const bonus: RewardRoll[] = [];

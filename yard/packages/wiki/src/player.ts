@@ -20,6 +20,9 @@ export function figures(text: string): string[] {
   return [...new Set([...bare.matchAll(/(?<![\w.])\d+(?:\.\d+)?(?:\/\d+)*%?/g)].map((m) => m[0]))];
 }
 
+/** What a page says word for word, as a rule quotes it for an example: its figures are no figures of the rule's. */
+const QUOTED = /"[^"]*"|“[^”]*”/g;
+
 export function checkPlayerRules(model: Model, bible: RuleBook): CheckResult {
   const details: string[] = [];
   const live = new Set(rulesInForce(model).map((r) => r.n));
@@ -29,7 +32,7 @@ export function checkPlayerRules(model: Model, bible: RuleBook): CheckResult {
   for (const r of bible.rules) {
     const said = text[r.n];
     if (said === undefined) continue;
-    const missing = figures(r.text).filter((f) => !figures(said).includes(f));
+    const missing = figures(r.text.replace(QUOTED, " ")).filter((f) => !figures(said).includes(f));
     if (missing.length > 0) details.push(`rule ${r.n}: the bible states ${missing.join(", ")}, the player's text does not`);
   }
   return { id: "playerRules", title: "Every rule in force has the player's text, with every figure the bible states", ok: details.length === 0, summary: `${live.size} rules in force, ${Object.keys(text).length} with the player's text`, details };

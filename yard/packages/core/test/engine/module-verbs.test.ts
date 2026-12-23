@@ -95,6 +95,22 @@ describe("Block a module keeps", () => {
     expect(kept).toBeLessThanOrEqual(3);
     expect(blockNextTurn(scaffold)).toBe(0);
   });
+
+  it("is a foe's for the foes the module names, and its neighbour's goes as its turn comes", () => {
+    const three = { ...scaffold, content: { ...scaffold.content, acts: scaffold.content.acts.map((a) => ({ ...a, coldOpens: [caseId("scaffold_last")] })) } } as unknown as Game;
+    const left = (keeps: (foe: number) => boolean): number[] => {
+      const defining: Mechanic = { ...scaffold.rules.mechanics.defining, foesKeepBlock: (_es, _s, foe) => keeps(foe) };
+      const g = { ...three, rules: { ...three.rules, mechanics: { ...three.rules.mechanics, defining } } } as Game;
+      const s = cloneState(newRun(g, { seed: seed(3), difficulty: "regular" }));
+      if (s.screen.screen !== "encounter") throw new Error("no fight");
+      for (const e of s.screen.enc.enemies) e.block = 50;
+      const r = step(g, s, legalActions(g, s).find((l) => l.action.t === "endTurn")!.action);
+      if (!r.ok || r.state.screen.screen !== "encounter") throw new Error("the fight ended");
+      return r.state.screen.enc.enemies.map((e) => e.block);
+    };
+    const none = left(() => false), first = left((foe) => foe === 1);
+    expect(first).toEqual([none[0]! + 50, ...none.slice(1)]);
+  });
 });
 
 describe("cards of the hand a module keeps", () => {
