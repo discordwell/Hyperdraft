@@ -1,14 +1,17 @@
 """The served Pokémon cards do what they print, each rule played on a small position."""
 from __future__ import annotations
 
+import copy
 import random
 from collections import Counter
 
 import pytest
 
+from src.ai.pokemon.port import PORT, SEATS
 from src.cards.pokemon.printed.cards import CARDS
 from src.cards.pokemon.printed.decks import DECKS, deck_list
 from src.engine import pokemon_core as C
+from src.table.game import table_game
 
 
 def position(mine, theirs, hand=(), discard=(), deck=("Fire Energy",) * 10, turn=5, stadium=None, foe_hand=(),
@@ -445,3 +448,21 @@ def test_no_card_is_ever_lost_or_doubled(seed):
                 c for m in s.mons() for c in (*m.cards, *m.energy, *([m.tool] if m.tool else []))))]
             held += [g.stadium[0]] if g.stadium else []
             assert sorted(held) == sorted(cards)
+
+
+# ---------------------------------------------------------------- what the other side is told
+def test_what_is_thrown_away_or_taken_says_what_asked_for_it():
+    """Their long turn: cards went by and nobody could say what for (2026-12-23)."""
+    g = position(["Raikou"], ["Raikou"], hand=("Superior Energy Retrieval", "Iono", "Arven"), discard=("Water Energy",) * 3)
+    table, told = table_game("pokemon"), []
+
+    def go(move):
+        before = copy.deepcopy(g)
+        action = PORT.action(g, 0, move)
+        C.make(g, move)
+        told.extend(b for b in table.beats(before, g, action, SEATS[1]) if b["kind"] in ("discard", "recover"))
+
+    go(next(m for m in C.moves(g) if m[0] == "play" and name(g, m[1]) == "Superior Energy Retrieval"))
+    while g.asked is not None:
+        go(("pick", g.asked.options[0]))
+    assert {(b["kind"], b.get("asked_by")) for b in told} == {(kind, "Superior Energy Retrieval") for kind in ("discard", "recover")}

@@ -173,6 +173,11 @@
 .scp-body[data-way=climbs] { transition: translate .2s cubic-bezier(.35, .3, .3, 1), transform .17s cubic-bezier(.3, .2, .3, 1), filter .2s; }
 .scp-body[data-way=climbs] img { rotate: 3.2deg; transition: rotate .15s; }
 .scp-body[data-way=climbs][data-odd] img { rotate: -3.2deg; }
+/* they hang there, an ear to what is above, and shift their hold now and then */
+.scp-body[data-way=listens] { transition: translate .4s ease-in-out, transform .55s cubic-bezier(.4, 0, .3, 1), filter .5s; }
+.scp-body[data-way=listens] img { transform-origin: 50% 6%; rotate: 2.6deg; transition: rotate .42s cubic-bezier(.4, -.4, .4, 1.5); animation: scp-listens 1.7s ease-in-out infinite alternate; }
+.scp-body[data-way=listens][data-odd] img { rotate: -2.6deg; }
+@keyframes scp-listens { from { transform: rotate(-1.3deg); } to { transform: rotate(1.3deg) translateY(-1%); } }
 .scp-body[data-way=held] img { animation: scp-hangs .5s ease-in-out infinite alternate; transform-origin: 50% 8%; }
 .scp-person[data-in] { z-index: 3; clip-path: inset(var(--roof) calc(-1800 * var(--u)) calc(-60 * var(--u))); } /* what is over the roof of the shaft is behind the curtain */
 @keyframes scp-rungs { from { rotate: -3.5deg; } to { rotate: 3.5deg; } }
@@ -312,7 +317,27 @@
 @keyframes scp-shuts-low { from { opacity: 0; transform: translateY(calc(-34 * var(--u))); } 12% { opacity: 1; } }
 .scp-alarm { opacity: 1; mix-blend-mode: screen; background: radial-gradient(60% 90% at 30% 100%, rgb(255 30 60 / .55), rgb(200 10 40 / .25) 60%, rgb(160 0 30 / .1)); animation: scp-in .3s .7s backwards, scp-alarms 1.15s 1s ease-in-out infinite alternate; }
 @keyframes scp-alarms { from { opacity: 1; } to { opacity: .45; } }
-.scp[data-won=guards] .scp-near { filter: brightness(.55); transition: filter .4s .9s; }
+.scp[data-won=guards][data-side=thieves] .scp-near { filter: brightness(.55); transition: filter .4s .9s; }
+/* from the guards' own chair: bars before every monster that is left, each comes to the front in its light, and those behind the windows are lit */
+.scp-kept { overflow: clip; box-shadow: 0 0 calc(34 * var(--u)) rgb(214 255 240 / .28); }
+.scp-kept i { position: absolute; inset: 0; background: linear-gradient(#bfd8cd, #4f9482 calc(4 * var(--u)), #2d6356 calc(13 * var(--u)), transparent 0) 0 0 / 100% calc(14 * var(--u)) no-repeat, linear-gradient(#bfd8cd, #4f9482 calc(3 * var(--u)), #285549 calc(9 * var(--u)), transparent 0) 0 72% / 100% calc(10 * var(--u)) no-repeat, repeating-linear-gradient(90deg, transparent 0 calc(37 * var(--u)), #12302a 0 calc(38 * var(--u)), #8dbfb0 calc(39.5 * var(--u)), #35705f calc(42 * var(--u)), #12302a calc(43 * var(--u)) calc(44 * var(--u))); filter: drop-shadow(0 calc(4 * var(--u)) calc(5 * var(--u)) rgb(0 0 0 / .7)); animation: scp-barred .17s cubic-bezier(.5, 0, 1, .6) backwards; }
+.scp[data-phone] .scp-kept i { background-size: 100% 6px, 100% 0, auto; }
+@keyframes scp-barred { from { transform: translateY(-105%); } }
+.scp[data-won=guards] .scp-cell[data-guards] .scp-laid[data-monster] > .t-painting { left: 0; width: 100%; filter: brightness(1.75); transition: left .4s cubic-bezier(.3, 0, .2, 1), width .4s cubic-bezier(.3, 0, .2, 1), filter .5s .5s; }
+.scp[data-won=guards] .scp-cell[data-guards] .scp-laid[data-monster] > .scp-laid-name { left: 0; }
+.scp[data-won=guards][data-side=guards] .scp-window[data-look] { box-shadow: 0 0 calc(24 * var(--u)) rgb(214 255 240 / .5); transition: box-shadow .5s .95s; }
+.scp[data-won=guards][data-side=guards] .scp-window .t-painting { filter: brightness(1.75); transition: filter .5s .95s; }
+.scp[data-won=guards][data-side=guards] .scp-office > .t-painting { filter: brightness(2.5) saturate(1.05); transition: filter .6s .8s; }
+/* the thieves have won, and the guards see it from their office */
+.scp-turns { overflow: clip; animation: scp-in .2s .1s backwards; }
+.scp-turns::before { content: ''; position: absolute; inset: 0; background: radial-gradient(90% 90% at 50% 0, rgb(255 34 60 / .6), rgb(150 0 26 / .3)); mix-blend-mode: multiply; }
+.scp-turns i { position: absolute; left: 50%; top: 4%; width: 300%; aspect-ratio: 1; margin: -150% 0 0 -150%; background: conic-gradient(transparent 0 8%, rgb(255 60 80 / .75) 13%, transparent 18% 58%, rgb(255 60 80 / .75) 63%, transparent 68%); mix-blend-mode: screen; animation: scp-beams 1.3s linear infinite; }
+@keyframes scp-beams { to { rotate: 1turn; } }
+.scp-open-way { background: linear-gradient(rgb(240 255 248 / .5), rgb(214 250 244 / .22) 45%, transparent); clip-path: polygon(24% 0, 76% 0, 100% 100%, 0 100%); mix-blend-mode: screen; animation: scp-in .3s .5s backwards; }
+.scp[data-phone] .scp-open-way { background: linear-gradient(270deg, rgb(240 255 248 / .5), transparent); clip-path: none; }
+.scp[data-won=thieves][data-side=guards] .scp-near { filter: brightness(.5); animation: scp-power .55s .42s steps(1) backwards; }
+.scp[data-won=thieves][data-side=guards] .scp-lamp { background: radial-gradient(circle at 35% 30%, #6d6a60, #3c3a35); box-shadow: none; }
+@keyframes scp-power { 0% { filter: none; } 14% { filter: brightness(.35); } 30% { filter: brightness(.95); } 46% { filter: brightness(.3); } 74% { filter: brightness(.75); } }
 /* the thieves have won: the box is full and shut, and they are off with it */
 .scp { --off: calc(-800 * var(--u)); }
 .scp[data-phone] { --off: calc(420 * var(--u)); }

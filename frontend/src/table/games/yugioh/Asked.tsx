@@ -140,7 +140,7 @@ export function Tray() {
           </div>
         </div>
       )}
-      {asks && !wanted.length && !sent && <p className="yg-says yg-asks" style={{ '--yg-river': `${river}px` } as CSSProperties} data-hand-asked={moves.some((m) => m.targets.some((id) => board.you.hand.includes(id))) ? '' : undefined}><b>{by?.name}</b> {question}{answers}</p>}
+      {asks && !wanted.length && !sent && <p className="yg-says yg-asks" style={{ '--yg-river': `${court.project(0, 0, 0)[1]}px` } as CSSProperties} data-hand-asked={moves.some((m) => m.targets.some((id) => board.you.hand.includes(id))) ? '' : undefined}><b>{by?.name}</b> {question}{answers}</p>}
     </>
   );
 }
