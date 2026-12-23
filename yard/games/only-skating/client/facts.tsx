@@ -809,7 +809,7 @@ export function script(variant: string | null = null, runSeed = RUN_SEED): { rea
   // go (LN263, LN498) and the gods say the owner's line.
   moment("a feat at the boss", () => {
     let s = withHealth(at("a1_boss", { deck: kindDeck("spin"), owes: ["frenzy"] }), TOUGH);
-    if (!mechIn(s).debt.owed.some((d) => d.bailiff === "standing")) throw new Missed("the boss opens with no Bailiff standing for the debt");
+    if (!mechIn(s).debt.owed.some((d) => d.stands !== null)) throw new Missed("the boss opens with no Bailiff standing for the debt");
     push("boss-bailiff", asDrawn(s));
     let counted = false;
     s = kindLine(s, "spin", lineTuningOf(s).seven20, (x) => {
@@ -868,7 +868,7 @@ export function script(variant: string | null = null, runSeed = RUN_SEED): { rea
   // A Bailiff in a plain fight while she owes (every fight until the debt is paid).
   moment("a Bailiff comes in", () => {
     const s = at("a1_first_boots", { owes: ["callus"] });
-    if (!mechIn(s).debt.owed.some((d) => d.bailiff === "standing")) throw new Missed("no Bailiff stands for the debt");
+    if (!mechIn(s).debt.owed.some((d) => d.stands !== null)) throw new Missed("no Bailiff stands for the debt");
     push("bailiff-in", s);
   });
 
@@ -938,7 +938,7 @@ export function script(variant: string | null = null, runSeed = RUN_SEED): { rea
     const asked = at(String(fightId(PARK)), { deck, paid: eight.slice(0, -1), owes: eight.slice(-1) });
     push("last-ask", asked);
     let s = press(asked, must(asked, (k) => k === "mech:line:call:spin", "her answer to the crowd"));
-    if (!mechIn(s).debt.owed.some((d) => d.bailiff === "standing")) throw new Missed("the park opens with no Bailiff standing for her debt");
+    if (!mechIn(s).debt.owed.some((d) => d.stands !== null)) throw new Missed("the park opens with no Bailiff standing for her debt");
     const kindOfUid = (uid: number): Kind | null => {
       const card = (s.run.deck as unknown as Record<number, { readonly card: string }>)[uid]?.card;
       const key = CARD_KEYS.find((k) => cardId(k) === card);

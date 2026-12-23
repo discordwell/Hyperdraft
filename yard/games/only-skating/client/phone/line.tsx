@@ -100,17 +100,15 @@ function SpotCell(props: { readonly line: LineView }) {
   );
 }
 
-/** One kind on the bar: its symbol over its count, ringed while it leads, how many more the next debt asks as a small mark. */
+/** One kind on the bar: its symbol over its count, ringed while it leads. */
 function KindCell(props: { readonly line: LineView; readonly kind: Kind; readonly then: Numbers["line"] | null }) {
   const v = props.line;
   const k = props.kind;
   const n = v.bar[k];
   const lead = v.lead === k;
-  const missing = v.missing[k];
-  const left = props.then?.missing[k] ?? missing;
   const name = KIND_NAME[k];
   const said = n === 0 ? `No ${name.many} on the bar.` : `${n} ${n === 1 ? name.one : name.many} on the bar${lead ? `, leading the line: ${GOD_TRICK_WORDS[k]}` : n >= 4 ? `: land them for an ${ULTIMATE}.` : "."}`;
-  const line = `${KIND_FOR[k]} ${said}${missing > 0 ? ` ${missing} more to clear the next debt.` : ""}`;
+  const line = `${KIND_FOR[k]} ${said}`;
   return (
     <Cell
       glyph={kindGlyph(k)}
@@ -120,14 +118,9 @@ function KindCell(props: { readonly line: LineView; readonly kind: Kind; readonl
       term={TERM.kind[k]}
       title={name.title}
       line={line}
-      attrs={{ "data-bar-kind": k, ...(lead ? { "data-lead": "true" } : {}), ...(missing > 0 ? { "data-missing": String(missing) } : {}) }}
-      style={{ ...(lead ? { outline: "var(--stroke-base) solid var(--hot)", outlineOffset: -3, borderRadius: 6 } : {}), ...(n === 0 && missing === 0 ? { opacity: 0.5 } : {}) }}
+      attrs={{ "data-bar-kind": k, ...(lead ? { "data-lead": "true" } : {}) }}
+      style={{ ...(lead ? { outline: "var(--stroke-base) solid var(--hot)", outlineOffset: -3, borderRadius: 6 } : {}), ...(n === 0 ? { opacity: 0.5 } : {}) }}
     >
-      {missing > 0 && (
-        <span aria-hidden="true" style={{ position: "absolute", right: 1, top: 1, minWidth: 14, padding: "0 2px", borderRadius: 7, border: "var(--stroke-hair) dashed currentColor", fontSize: PHONE.text, lineHeight: "12px", textAlign: "center", ...(left === missing || left === UNSURE ? {} : wouldCome()) }}>
-          {left === UNSURE ? "?" : `+${left}`}
-        </span>
-      )}
     </Cell>
   );
 }
@@ -153,7 +146,7 @@ type Sum = ReturnType<typeof sumOf>;
  * The line at `rect` on a phone: a press on it and a drag onto a foe lands it there; a drop anywhere else springs back;
  * with nothing open to land it on, it is not lifted. `cards` are the line's cards, named in the points' words.
  */
-export function PhoneLine(props: { readonly line: LineView; readonly cards: readonly LineChip[]; readonly turn: LineTurn | null; readonly rect: Rect; readonly dealt: boolean; readonly land: (key: ActionKey) => void; readonly blocked: () => boolean; /** The card that goes on next: it flies to the points. */ readonly gets?: Gets | null; /** What it would be with the card looked at. */ readonly then?: Numbers["line"] | null }) {
+export function PhoneLine(props: { readonly line: LineView; readonly cards: readonly LineChip[]; readonly turn: LineTurn | null; readonly rect: Rect; readonly dealt: boolean; readonly land: (key: ActionKey) => void; readonly blocked: () => boolean; /** The card that goes on next: it flies to the points. */ readonly gets?: Gets | null; /** What it would be with the card looked at. */ readonly then?: Numbers["line"] | null; /** What the debts ask whose Bailiffs are not on the stage (asks.tsx). */ readonly asks?: ReactNode }) {
   const v = props.line;
   const then = props.then ?? null;
   const ends = landings(props.turn);
@@ -243,6 +236,7 @@ export function PhoneLine(props: { readonly line: LineView; readonly cards: read
       <Cell glyph="closing" n={v.closing.next} then={then?.closing} worse="more" valueOf={VALUE.closing} term={TERM.closing} title="Closing in" line={closingWords(v.closing)} />
       {/* What hangs over her and the sand stand on her plate on a phone (table.tsx `phoneLineChips`): the row stays one
           row (T7 r6, looker-screen 2). */}
+      <span style={{ position: "absolute", left: 4, bottom: "100%", display: "flex", gap: 8, pointerEvents: "none" }}>{props.asks}</span>
     </div>
   );
 }
