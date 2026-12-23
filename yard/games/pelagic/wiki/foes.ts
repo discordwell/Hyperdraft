@@ -117,6 +117,7 @@ function turnSaid(turn: Turn, grown: number, o: { readonly each: number | null; 
   return and([...others, ...(alike ? [`${numberWord(strikes.length)} ${first.kind} strikes for ${first.n} each`] : strikes.map(one))]);
 }
 const swallows = (turn: Turn): boolean => turn.some((m) => m.does === "swallow");
+const stirred = (turn: Turn): number => turn.reduce((n, m) => n + (m.does === "stir" ? m.n : 0), 0);
 const eaten = (turn: Turn): number => turn.reduce((n, m) => n + (m.does === "eat" ? m.n : 0), 0);
 
 /** What lands on each turn, with what its strikes have grown by then counted: a line a turn, then its frenzy. */
@@ -190,6 +191,11 @@ function arrivalLines(key: FightKey): string[] {
   });
 }
 
+/** What a hunter that noses food up brings into the fall: as much on every turn it strikes. */
+function stirLines(h: ReturnType<typeof huntOf>): string[] {
+  const n = stirred(h.turns[1] ?? h.turns[0]);
+  return n === 0 ? [] : [`Each turn from turn 2 on, once it has struck, it noses ${n} food up out of the mud, and that lies in the fall for your next turn.`];
+}
 /** What a hunt eats, the hunter's own meals and its kin's. */
 function mealLines(key: FightKey): string[] {
   const h = huntOf(key);
@@ -201,6 +207,7 @@ function mealLines(key: FightKey): string[] {
   // One that eats every turn from its first meal on is told so once.
   const always = meals.length > 1 && meals.length === h.turns.length - meals[0]!.turn + 1 && [...h.turns.slice(meals[0]!.turn - 1), ...h.frenzy].every((t) => eaten(t) === meals[0]!.n);
   const own = always ? [`If there is food in the fall as a turn starts, from turn ${meals[0]!.turn} on, it eats up to ${meals[0]!.n}, and from the next turn its strikes are 1 stronger for each.`] : meals.map(({ turn, n }) => `If there is food in the fall as turn ${turn} starts, it eats up to ${n}, and from turn ${turn + 1} its strikes are 1 stronger for each.`);
+  if (h.own?.word === "hungry") return [`If ${h.own.at} food lies in the fall as its turn begins, from turn 2 on, it eats that and leaves out its heavy strike. With less there it eats nothing.`];
   if (h.own?.word === "smallest") return ["He eats creatures, by his own rule, and no food. Neither do his kin eat any."];
   if (own.length > 0) return [...own, ...(kin.length === 0 ? [] : [`Its kin eat too, ${and(kin)}.`])];
   if (kin.length > 0) return [`It never eats itself, but its kin do, ${and(kin)}.`];
@@ -210,7 +217,9 @@ function mealLines(key: FightKey): string[] {
 /** What more there is to say of a hunter's own rule than its plate has room for. */
 function ownMore(own: OwnRule, first: Turn, tails: boolean): string[] {
   const start = first.reduce((n, m) => n + (m.does === "grow" ? m.n : 0), 0);
-  if (own.word === "smells") return ["The food is counted as its turn begins, when your followers have eaten. What your guards drop as they sink counts from the turn after."];
+  if (own.word === "smells") return ["The food is counted as its turn begins, when your followers have eaten. What your guards drop as they sink, and what they stir up, counts from the turn after."];
+  if (own.word === "hungry") return [`The food is counted as its turn begins, when your followers have eaten. It eats ${own.at} and no more, and from the next turn each of its strikes is ${own.at} stronger.`];
+  if (own.word === "carries") return ["If it loses its Sponge it picks up another. You have one whole turn with nothing in the way, and the new one is there as the turn after that starts."];
   if (own.word === "arms") return [`Each of those is a light strike for ${onRegular(own.each) + start}, or for ${own.each + start} on Hard, and grows with its others. One that strikes more than once still counts as one.`];
   if (tails) return ["One that its tail stuns stays tapped through your next turn: it strikes, eats and guards nothing then. The tail is no strike, so no guard stops it and Dazzling the hunter does not dim it."];
   if (own.word === "keeps") return ["One it has swallowed has not sunk, so it leaves no food. Only what hurts the hunter while it holds one counts, and the biggest it holds comes out first: it joins again, unhurt, with all it had grown.", `It has room for ${numberWord(own.most)}. While it is full, whoever it would swallow sinks as in any hunt. The cards of those inside are yours again when the fight is over.`];
@@ -243,7 +252,7 @@ function hunterParts(key: FightKey): OwnPart[] {
     ...(h.own === undefined ? [] : [{ title: "Its own rule", lines: ruleLines(key) }]),
     { title: "Turn by turn", place: "moves", lines: [`${grows ? "The numbers count what it Grows on turn 1. " : ""}Every light strike has Through.${h.own?.word === "smallest" ? " The power of what he eats comes on top." : ""}`, ...turnLines(key), ...(h.dark === true ? ["It is dark, so its numbers show only while a follower with Glow stands on your floor."] : [])] },
     { title: "Who comes", lines: arrivalLines(key) },
-    { title: "What it eats", lines: [...(food === undefined ? [] : [kit === true ? `The whale lies here, so the fall opens on ${food} food.` : `The fall opens on ${food} food.`]), ...mealLines(key)] },
+    { title: "What it eats", lines: [...(food === undefined ? [] : [kit === true ? `The whale lies here, so the fall opens on ${food} food.` : `The fall opens on ${food} food.`]), ...stirLines(h), ...mealLines(key)] },
   ];
 }
 
@@ -254,8 +263,8 @@ function roundLines(kin: Kin, act: 1 | 2 | 3): string[] {
   const k = KIN_SPECS[kin];
   const [power] = k.bodies[act - 1]!;
   const moves = kinMoves(kin, act);
-  const grows = moves.some((m) => typeof m === "object" && "grow" in m);
-  const does = moves.map((m) => (m === "strike" ? (grows ? "strikes for its power" : `strikes for ${power}`) : m === "wait" ? "waits, so it can block in your next turn" : "grow" in m ? `Grows ${m.grow}` : `eats up to ${m.eat} food`));
+  const grows = moves.some((m) => typeof m === "object" && ("grow" in m || "wave" in m));
+  const does = moves.map((m) => (m === "strike" ? (grows ? "strikes for its power" : `strikes for ${power}`) : m === "wait" ? "waits, so it can block in your next turn" : "grow" in m ? `Grows ${m.grow}` : "wave" in m ? `strikes for its power, and then Grows ${m.wave}` : `eats up to ${m.eat} food`));
   const [first, ...more] = does;
   const always = more.every((x) => x === first);
   const round = always && first!.startsWith("waits") ? "It waits every turn and never strikes, so it can block in each of yours." : always ? `It ${first} every turn. A strike taps it, so after its first strike it never blocks.` : `On the turn it comes it ${first}. ${more.map((x, i) => `On the ${i === 0 ? "next" : "one after"} it ${x}.`).join(" ")} Then it begins again.`;

@@ -168,7 +168,7 @@ const hersOn = (b: Board): readonly FigureId[] => b.fish.flatMap((f) => [f.fig, 
 const ofFish = (id: FigureId): number | null => (id.startsWith("f") ? Number(id.slice(1)) : null);
 const ofFoe = (id: FigureId): number | null => (id.startsWith("e") ? Number(id.slice(1)) : null);
 /** How much a kin that waves grows with each wave (content/foes.ts), and how long mud hangs in the water. */
-const WAVE = 2;
+const WAVE = 1;
 export const MUD = 1.3;
 const sameKind = (a: OrderChoice, k: OrderChoice["kind"]): boolean => a.kind === k;
 
@@ -1420,7 +1420,7 @@ export class Scene {
   private waved(id: FigureId): { readonly n: number; readonly then: number } {
     const k = this.board.kin.find((x) => x.fig === id);
     const n = ((k?.view.growth ?? 0) + (this.grew.get(id) ?? 0)) / WAVE;
-    return { n, then: k?.does === "grow" && k.dies === null && !this.board.playing ? n + 1 : n };
+    return { n, then: k !== undefined && k.then !== null && k.dies === null && !this.board.playing ? n + Math.max(0, k.then.power - k.plate.power) / WAVE : n };
   }
 
   /** Mud goes up where something struck it, or came out of it. */

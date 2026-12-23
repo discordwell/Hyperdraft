@@ -257,7 +257,7 @@ const act3: Scene[] = [
   // ---- the pool
   unknown("a3-lake", 3, 2, "The Lake on the Bottom", say("scout", "There's a lake. At the bottom of the sea."), { lines: [say("mate", "Don't go in. Look what's at the edge.")] }),
   // It comes to the whale with them (mechanics/fall/run.ts `KIT_FINDS`).
-  hard("a3-unfed", 3, 4, "The One That Hasn't Eaten", say("mate", "So it's coming with us. And it still hasn't eaten.")),
+  hard("a3-unfed", 3, 4, "The One That Hasn't Eaten", say("mate", "So it's coming with us. And it's still hungry.")),
   unknown("a3-warm", 3, 4, "The Warm Water", say("scout", "It's warm! Why is it warm?")),
   unknown("a3-walkers", 3, 5, "Sea Pigs", say("scout", "They've got legs!"), {
     meets: meet(["walker", "walker"]), lines: [say("walker", "Of course we've got legs. How else would we walk?")],

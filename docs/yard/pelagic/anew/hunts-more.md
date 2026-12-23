@@ -22,11 +22,11 @@ Each asks for something that would be wrong in an ordinary hunt. Twelve do it by
 | 2, hard | Somebody's Inside | Pram Bug | What it sinks joins it as a 3/3 Pram. | give no small body away | D |
 | 3, plain | They Can Smell It | Rattails | Its strikes are 1 stronger for each food in the fall. | eat to guard yourself | G |
 | 3, plain | Something in the Mud | Deep-Sea Lizardfish | Your strikers cannot find it, but your guards hit it back. | attack by guarding | C |
-| 3, plain | They're Not Waving | Hairy Crab | none: its kin and turns | the kin first, at once | none |
-| 3, plain | It's Carrying Something | Carrier Crab | Its sponge blocks your biggest striker each turn. | many of one size, or one past 9 | none |
+| 3, plain | They're Not Waving | Hairy Crab | Its Wavers strike every turn, and then grow 1. | the kin first, at once | none |
+| 3, plain | It's Carrying Something | Carrier Crab | Its Sponge blocks your biggest striker that cannot sink it. | many of one size, or one past 9; and be ready for the turn it has none | J |
 | 3, hard | Eleven Arms | Brisinga | It strikes once more for each of yours that strikes. | send only who is worth an arm | A |
 | 3, hard | One Breath | Goosebeak | After turn 7 it must go up for air, and you win. | last seven turns | B |
-| 3, hard | Four Ribbons | Phantom Jelly | Each turn one more of its four arms comes down. | count bodies, not size | none |
+| 3, hard | Four Ribbons | Phantom Jelly | Each turn one more of its four arms comes down. | which body for which arm | none |
 
 ## What the rules need, in the order to build it
 
@@ -35,9 +35,9 @@ Each asks for something that would be wrong in an ordinary hunt. Twelve do it by
 2. **Act 2.** Word C, what a hit does to it: the Oarfish (a cap) and the Hooded Seal (it wakes, and A picks the form). B again after a swallow: the Swallower, by toughness held. Word D, what it sinks joins its side: the Pram Bug.
 3. **Act 3.** A again, by her strikers: the Brisinga, which needs the shown strikes to read her orders. B again, by the turn: the Goosebeak. C the other way round: the Lizardfish. Word G, strikes made stronger by a count: the Rattails, put on as growth and taken off again.
 
-Since then, H and I: what a kin's strike does that nobody met (the Cookiecutters), and kin that eat before hers do (the Cold Squid).
+Since then, H and I: what a kin's strike does that nobody met (the Cookiecutters), and kin that eat before hers do (the Cold Squid). And J: a kin that comes back once it is gone (the Carrier Crab).
 
-Free of the engine: Gannets, Snake Mackerel, Blackfish, Hairy Crab, Carrier Crab, Phantom Jelly. The two that have a quiet turn wait for step 0.
+Free of the engine: Gannets, Snake Mackerel, Blackfish, Hairy Crab, Phantom Jelly. The two that have a quiet turn wait for step 0.
 
 Five of the nineteen have a page in `bible/story.ts` already, under a plainer title and with lines that fit: `a1-barracudinas`, `a1-mackerel`, `a2-swallower` (a plain fight there, a hard one here), `a3-rattails`, `a3-wavers`. The title changes, the lines stay. The other fourteen need a page.
 
@@ -285,6 +285,18 @@ Squid grow faster than nearly anything else in the sea, and many eat a tenth of 
 
 **As built** (2026-12-22, `content/foes.ts`, which is what holds). The numbers below are the designers' first; they were written again after the seven were played by hand and by the bot. What changed beside the numbers: every hunter Grows 1 on turn 1, and only the Goosebeak has no turn after its frenzy, which is its turns 6 and 7. The Rattails read the food once her eaters have eaten and what her turn's end drops has fallen, and never strike for 1, since Regular could not make that softer. A Waver has 4 toughness, not 3, so that one card of Heat ink no longer sinks a pair of them: two cards do, or a guard with the bite for it. A kin that Grows grows in power and toughness both, as every body does, so a Waver left alone is 3/6 and then 5/8. The Hairy Crab itself strikes once on turns 2 and 4, so that the Wavers are what hurts. Each of the Brisinga's arms strikes for 4. The Carrier's sentence says whom its Sponge blocks: "Its Sponge blocks your biggest striker that cannot sink it." On the turn the Goosebeak goes up it strikes first, and the forecast says what lands beside "you win".
 
+**Mended on 2026-12-23, after a player who had not seen the design played all of them by hand.** Every hunt of the act strikes harder: against the decks of whole runs a plain one cost about 4 and a hard one 3, and most were over on turn 5 before their rule had been felt twice. No hunter has more health for it, and Long Legs, the Unfed, the Carrier and the Phantom have a little less than they had.
+
+- **The Rattails** stir 2 food up out of the mud every turn, once they have struck. One good meal used to end the rule for the whole fight; now the heap is a question on every turn, and one eater answers it. (A foe's word of its own, `stir`: the forecast, the page and the log say it, and the next turn's strikes count it.)
+- **The Wavers** strike every turn, for what they have, and then grow 1. They used to wave one turn and strike the next, and the hunt was won by not looking at them. Two are there from the start, and one more comes on turn 2 and on turn 3.
+- **The Carrier** picks up another Sponge when it has had none for one whole turn of hers. Whoever sinks the Sponge, or takes it for herself, has that one turn for everything she has, and the plate says when the next one comes. (Word J: a kin that comes back. No Sponge comes once she has Blotted the water, as with every kin.)
+- **The Phantom's** arms are four different ones, always in this order: a plain heavy 7; a light 4 that Beckons, so that her smallest body meets it and leaves whatever it was guarding; a light 6, which is Through as every light strike is; and a heavy 9 that Gapes. Which arm to stop, and with whom, is the question, and the smallest guard is never safe on the fourth.
+- **The Goosebeak's** last two turns are its worst: four strikes each, and the hardest of the fight on turn 7. Turn 6 used to be softer than turn 5.
+- **The One That Hasn't Eaten** (an old hunt, and the dullest of the act) has a rule from its name: "Leave it 3 food, and it eats instead of its heavy strike." The fall opens on 3. What it eats is in each of its strikes for the rest of the fight, so food left lying is a guard for once, and dear: hungry early, fed late.
+- **Long Legs** (an old hunt) says on its plate what the player had to find out: "An Isopod that strikes cannot block in your next turn." Nothing changed in what it does but its numbers.
+
+What the crab's plate said when the Sponge was gone, what the Rattails had "Grown", and why a kin let her strikers by are mended with them.
+
 ### They Can Smell It (`a3-rattails`, plain)
 
 **Rattails**, health 88, family slime. **Its strikes are 1 stronger for each food in the fall.**
@@ -294,6 +306,7 @@ Rattails find a dead thing on the deep floor by its smell, and the first of them
 - **Kin.** None. The fall opens on 8 food.
 - **Turns.** grow(1) / light(3), light(1) / heavy(6), light(1) / light(3), light(2) / heavy(7), light(2)
 - **Frenzy.** From turn 6: light(4), heavy(6), light(1); grows 2.
+- **Since.** They stir 2 food up after every turn's strikes, so the rule never ends; see above.
 - **What it asks.** She eats to guard herself, and does not let her dead pile up: the food is counted as the hunt's turn begins, after her eaters. Turn 3, 9 food lie and 16 and 11 come. Her five strike for 29 and she takes 27. If all five eat instead, 8 and 3 come (one of them grows up and drops a little more), and each of the five is up to 2 bigger. One eater takes 2 off every strike there is.
 - **Who shines.** Lifts Gulp and Vent, which empty the fall. Bones and guards given up have to think: each body that sinks is 1 to 3 more on every strike. For once a great heap of food is a danger.
 - **What is seen.** Big heads, noses down in the heap. The heap and the numbers on its strikes go up and down together: each time a follower is told to eat, food goes and every number falls.
@@ -319,7 +332,7 @@ The deep-sea lizardfish lies still on the mud with its head propped up, and wait
 
 ### They're Not Waving (`a3-wavers`, plain)
 
-**Hairy Crab**, health 88, family legs. No rule of its own.
+**Hairy Crab**, health 88, family legs. **Its Wavers strike every turn, and then grow 1.** (As first built it had no sentence, and they struck every other turn: the lines below are of that.)
 
 These crabs grow their own food: bacteria, on the hairs of their arms. They wave the arms slowly over a vent or a seep to feed the bacteria, and then comb them off and eat them.
 
@@ -335,7 +348,7 @@ These crabs grow their own food: bacteria, on the hairs of their arms. They wave
 
 ### It's Carrying Something (`a3-carrier`, plain)
 
-**Carrier Crab**, health 90, family legs. **Its sponge blocks your biggest striker each turn.**
+**Carrier Crab**, health 90, family legs. **Its Sponge blocks your biggest striker that cannot sink it.**
 
 A carrier crab holds a live sponge or a coral over itself with its hind legs wherever it goes. One was filmed on the floor of the Mediterranean fending off a sixgill shark with its sponge.
 
@@ -390,6 +403,7 @@ The giant phantom jelly has no stinging threads, only four arms like ribbons, ea
 - **Kin.** None.
 - **Turns.** grow(1) / heavy(7) / heavy(7), heavy(7) / heavy(7), heavy(7), heavy(7) / heavy(7), heavy(7), heavy(7), heavy(7) / heavy(7), heavy(7), heavy(7), heavy(7)
 - **Frenzy.** From turn 7: heavy(7), heavy(7), heavy(7), heavy(7), all Through as in every frenzy; grows 1.
+- **Since.** The four arms differ, see above; the lines below are of four alike.
 - **What it asks.** She counts bodies, not size: each arm wants one guard, and any guard will do. Turn 4 shows three arms of 8. Bosun 4/5, Herring Ball 4/7, Wreckfish 4/4 and two Coelacanths 7/6 strike for 26, a ghost stops one arm as well as a Coelacanth would, and 16 gets through; and turn 5 brings four arms, 32. So from turn 3 on she casts the cheapest bodies she has and gives them up, and the great ones strike.
 - **Who shines.** Lifts Shoal, Bones and the ghosts of Drift ink: four 1/1 stop four arms. A floor of two or three great bodies is the wrong floor for once: two arms stopped, two land.
 - **What is seen.** Under a dark bell as wide as the water hang four ribbons, rolled up. Each turn one more comes down and stays down, and each one down is one strike, all with the same number.

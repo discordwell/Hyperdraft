@@ -8,7 +8,7 @@ import { fallAfterHit, fallBeforeBlock } from "./block.ts";
 import { fallCounts } from "./counts.ts";
 import { fallCheck } from "./data.ts";
 import { fallStanding } from "./floor.ts";
-import { fallComing, fallEnemyOp, fallFellToWin, fallFoeBody, fallHitWords, fallIntentHidden, foeDeals, foesCheck } from "./foes.ts";
+import { fallComing, fallEnemyOp, fallFellToWin, fallFoeBody, fallFoeDeals, fallHitWords, fallIntentHidden, foesCheck } from "./foes.ts";
 import { fallHub, fallSettings } from "./gang.ts";
 import { fallDraw, wholeHand } from "./hand.ts";
 import { leanWeight } from "./lean.ts";
@@ -52,7 +52,7 @@ export const fall: Mechanic<FallState, FallRun> = {
   relicWorth: fallRelicWorth,
   cardWorth: fallCardWorth,
   enemyOp: fallEnemyOp,
-  foeDeals,
+  foeDeals: fallFoeDeals,
   // A foe at 0 stays until the queue has finished what felled it, then sinks (queue.ts); Carmine's second body rises there.
   atZero: "stays",
   // A follower joins new on turn 1 and strikes from turn 2; the stress is named, the window late.

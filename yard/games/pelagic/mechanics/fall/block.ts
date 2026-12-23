@@ -14,7 +14,7 @@ import { actionText, cloneState, computeHit, createLog, encSim, enemyByUid, enem
 import { fallOf } from "../state.ts";
 import type { BlockWhy, Ev, FallState, FallTuning, Follower, KinBlock, Order, StrikeRef } from "../types.ts";
 import { FALL_EV, payloadText } from "../types.ts";
-import { FALL_SOURCE, acts, fallIntentHidden, foeCause, foeData, foeDeals, foeTakes, ruleCause, showMarks, shownAction } from "./foes.ts";
+import { FALL_SOURCE, acts, fallFoeDeals, fallIntentHidden, foeCause, foeData, foeTakes, ruleCause, showMarks, shownAction } from "./foes.ts";
 import { anyStatic, biggest, byId, canBlock, causeOf, floorStatic, foeMark, foeRead, has, isKin, keepsakeStatic, kinBySize, kinPower, leftOf, powerOf, sizeOf, staticOf, strikesOf, theHunter, topOf, toughnessOf } from "./floor.ts";
 import { ownBites, ownBitten, ownHears, ownHeeds } from "./own.ts";
 import { ordersTaken } from "./payload.ts";
@@ -232,7 +232,7 @@ export function shownStrikes(es: EncSim): readonly ShownStrike[] {
     let i = 0;
     for (const op of opsIn(action.effect)) {
       if (op.op !== "attack") continue;
-      const whole = computeHit(foeDeals(es, s, e.uid, evalAmount(es, op.amount, ctx)), e.statuses, es.enc.player.statuses, true, hitFactors(es.game.content.tuning), statusTableOf(es.game));
+      const whole = computeHit(fallFoeDeals(es, s, e.uid, evalAmount(es, op.amount, ctx)), e.statuses, es.enc.player.statuses, true, hitFactors(es.game.content.tuning), statusTableOf(es.game));
       const lands = Math.max(0, (!kin && i < marks.dazzled ? Math.floor(whole / 2) : whole) - willWeakBy(es, s, e.uid));
       out.push({ ref: kin ? (e.uid as number) : hunterRef(i), foe: e.uid, amount: misses > 0 ? 0 : lands, flags: op.flags ?? [] });
       misses -= 1;

@@ -197,6 +197,8 @@ export type Foe = {
   growth: number; tapped: boolean; blocked: boolean; stung: number; dazzled: number;
   /** Which of hers it was before it joined the hunt, by that one's card (`Was.key`). */
   was?: string;
+  /** Of the hunter: how much stronger each of its strikes is in this turn of the hunt alone. */
+  roused?: number;
 };
 
 /** A laid source. Its card stands in the exhausted pile while it lies. */
@@ -339,6 +341,9 @@ export type FallFoe = {
  * - `races`: a kin that goes for the food eats as her turn ends, before any follower of hers does.
  * - `bites`: a strike of a kin's that no guard meets lands on her biggest follower and not on her, and what a kin's strike
  *   takes of anyone's toughness is gone for the fight.
+ * - `hungry`: where `at` food lies as the hunt's turn begins it eats so much, and leaves out the heavy strike of its turn.
+ * - `carries`: while no `kin` stands by it, it picks up another: she has one whole turn without.
+ * - `watch`: its kin block in one of her turns and strike after the next, as their rounds are written; the fall says when none can block.
  * - `keeps`: what it sinks it has swallowed whole: that has not sunk, and leaves no food. For every `each` health it loses
  *   while it holds any, the biggest joins again. It has room for `most`; past them what it sinks has sunk, as in any hunt, so
  *   that no deck ever lies in there whole.
@@ -360,6 +365,9 @@ export type OwnRule = { readonly says: string } & (
   | { readonly word: "buried" }
   | { readonly word: "ribbons"; readonly of: number }
   | { readonly word: "breath"; readonly at: number }
+  | { readonly word: "hungry"; readonly at: number }
+  | { readonly word: "carries"; readonly kin: string }
+  | { readonly word: "watch" }
   | { readonly word: "keeps"; readonly each: number; readonly most: number }
   | { readonly word: "sleeps"; readonly from: number; readonly until: number; readonly turns: number }
   | { readonly word: "cap"; readonly most: number }
@@ -373,14 +381,15 @@ export type OwnRule = { readonly says: string } & (
   | { readonly word: "smallest"; readonly risen: number }
 );
 export type OwnWord = OwnRule["word"];
-export const OWN_WORDS: readonly OwnWord[] = ["fewer", "leaves", "ring", "told", "sleeps", "cap", "tires", "holds", "barrels", "races", "bites", "smells", "arms", "buried", "ribbons", "breath", "keeps", "sword", "mouth", "smallest"];
+export const OWN_WORDS: readonly OwnWord[] = ["fewer", "leaves", "ring", "told", "sleeps", "cap", "tires", "holds", "barrels", "races", "bites", "smells", "arms", "buried", "ribbons", "breath", "keeps", "hungry", "carries", "watch", "sword", "mouth", "smallest"];
 /**
  * A foe's word to the fall in its intent. A strike is core's `attack` with its words; a Call is core's `summon`. `rest`
  * is a hunter's quiet turn; `tail` stuns each follower that struck this turn, which stays tapped through her next; `swallow`
- * takes her biggest follower whole; `air`: it goes up to breathe, and the hunt is won.
+ * takes her biggest follower whole; `air`: it goes up to breathe, and the hunt is won; `stir`: it noses food up out of the
+ * mud into the fall.
  */
-export type FoeEv = "eat" | "grow" | "wait" | "rake" | "rest" | "tail" | "swallow" | "air";
-export const FOE_EVS: readonly FoeEv[] = ["eat", "grow", "wait", "rake", "rest", "tail", "swallow", "air"];
+export type FoeEv = "eat" | "grow" | "wait" | "rake" | "rest" | "tail" | "swallow" | "air" | "stir";
+export const FOE_EVS: readonly FoeEv[] = ["eat", "grow", "wait", "rake", "rest", "tail", "swallow", "air", "stir"];
 /** The words on a foe's strike. `light` and `heavy` say its weight; a heavy one stops at a guard unless it says `through`. `sword`: it is made with his sword (`OwnRule`). */
 export type HitFlag = "light" | "heavy" | "through" | "beckon" | "gape" | "sting" | "sword";
 export const HIT_FLAGS: readonly HitFlag[] = ["light", "heavy", "through", "beckon", "gape", "sting", "sword"];
@@ -486,6 +495,7 @@ export const FALL_EV = {
   arms: "arms", // as the hunt's turn begins, a strike more for each that struck; n: how many
   unfound: "unfound", // a strike of hers does not find it; n: 0; `who` struck, about.foe
   air: "air", // it goes up to breathe, and the hunt is won; n: the turn
+  finds: "finds", // as the hunt's turn begins the hungry one looks in the fall; n: the food it finds there, no more than it wants
   wakes: "wakes", // the hunter that slept is awake; n: the first turn it strikes on
   bitten: "bitten", // a kin's strike that nobody guards lands on her biggest: about.foe; n: the toughness it takes for good; `strike` in own
   sword: "sword", // his sword breaks off in the guard that lived through it, which keeps it; n: the power it gives
@@ -503,7 +513,7 @@ export type FallEv = (typeof FALL_EV)[keyof typeof FALL_EV];
 /** `colour`: of a cloud, told once for each colour a card gives the ink. `was` also on a join: the size of what joined. */
 /** `strike`, of a `guard`, a `missed` and a `reaches`: which of the strikes shown it is of, and how hard that comes before any guard. */
 /** `past`, of a `strike`: it is what a blow on the kin that blocks it carried past (Through), and no strike of its own. So each `blow`, and each `strike` without it, is where one strike of hers lands. */
-export type ToldOf = { readonly who?: Who; readonly foe?: Who; readonly cause: Cause; readonly was?: Was; readonly colour?: Colour; readonly gives?: Gives; readonly strike?: { readonly ref: StrikeRef; readonly n: number }; readonly past?: true };
+export type ToldOf = { readonly who?: Who; readonly foe?: Who; readonly cause: Cause; readonly was?: Was; readonly colour?: Colour; readonly gives?: Gives; readonly strike?: { readonly ref: StrikeRef; readonly n: number }; readonly past?: true; /** The keepsake of hers that had a hand in the number, and how much of it. */ readonly keepsake?: { readonly key: string; readonly n?: number } };
 /**
  * What `given` gives. A follower: strikes once more, can strike or act and still guard, Rise. She: a source more to lay,
  * strikes at her that miss, the next trick again or for nothing, her next follower to sink back, all her followers Rise.

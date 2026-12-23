@@ -20,9 +20,10 @@ import { FALL, FALL_EV, FOE_EVS, HIT_FLAGS } from "../types.ts";
 import { hasStruck } from "./block.ts";
 import { cardOf, caseOf, comesOn, foeOf, idOf } from "./data.ts";
 import { allMine, anyStatic, biggest, foeMark, foeRead, isKin, kinPower, leftOf, staticOf, stingWears, theHunter } from "./floor.ts";
-import { WOKE, ownForm, ownForms, ownHears, ownTakes, strikesHarder } from "./own.ts";
+import { WOKE, ownForm, ownForms, ownHears, ownTakes } from "./own.ts";
 import { happen, hurtFrom, oneThing, tell } from "./queue.ts";
 import { fallTuning } from "./tuning.ts";
+import { drop } from "./verbs/food.ts";
 import { takenWhole } from "./verbs/join.ts";
 
 // ---- reading a foe -----------------------------------------------------------------------------------------------------
@@ -71,6 +72,9 @@ const holds = (a: ActionDef, test: (op: Op) => boolean): boolean => opsIn(a.effe
 /** The floor glows while a follower of hers with Glow among its colours stands: a dark hunter's numbers show then. */
 export const glowing = (es: EncSim, s: FallState): boolean => allMine(s).some((f) => cardOf(es.game, cardId(idOf(f.key)))?.colours.includes("glow") === true);
 
+/** What each strike of a foe is stronger by in this turn alone: core adds it as it adds what a status says. */
+export const fallFoeDeals = (_es: EncSim, s: FallState, uid: EnemyUid, n: number): number => n + (foeRead(s, uid).roused ?? 0);
+
 // ---- the marks and the growth of a foe -------------------------------------------------------------------------------------
 
 /** The chassis's statuses of a foe as the module's numbers say: what the screen shows, and what its strikes add. */
@@ -93,9 +97,6 @@ export function foeGrows(es: EncSim, s: FallState, uid: EnemyUid, n: number): vo
   (e as { maxHp: number }).maxHp += n;
   healEnemy(es, uid, n);
 }
-
-/** A foe's number for a strike, from its move's: the hunter's with what its own rule adds to it this turn. */
-export const foeDeals = (es: EncSim, s: FallState, uid: EnemyUid, n: number): number => n + (uid === theHunter(es) ? strikesHarder(s) : 0);
 
 // ---- damage on a foe, and a hunter's fall ------------------------------------------------------------------------------------
 
@@ -172,7 +173,7 @@ export function huntLeaves(es: EncSim, s: FallState, e: EnemyState, ev: FallEv, 
 // ---- what a foe does in the hunt's turn: eat, Grow, Rake, stun, swallow, wait, rest, go up -----------------------------------------------------------------
 
 /** Blot: on a turn she inks the hunt does not eat. */
-const blotted = (es: EncSim, s: FallState): boolean => s.ledger.turn.inked > 0 && anyStatic(es, s, "blot") > 0;
+export const blotted = (es: EncSim, s: FallState): boolean => s.ledger.turn.inked > 0 && anyStatic(es, s, "blot") > 0;
 
 /** The flag that keeps what the hunter ate this round: it is stronger by it from the next round on, so the strikes it shows are the strikes that come. */
 const ATE = "turn.ate";
@@ -254,6 +255,7 @@ export const fallEnemyOp: NonNullable<Mechanic<FallState>["enemyOp"]> = {
     } else if (ev === "rake") rakes(es, s, e, n);
     else if (ev === "tail") tails(es, s, e);
     else if (ev === "swallow") swallows(es, s, e);
+    else if (ev === "stir") drop(es, s, n, foeCause(es, e.uid), false);
     else if (ev === "grow") {
       foeGrows(es, s, e.uid, n);
       tell(es, s, FALL_EV.huntGrows, n, own);
@@ -272,18 +274,21 @@ export const fallEnemyOp: NonNullable<Mechanic<FallState>["enemyOp"]> = {
     if (ev === "wait") return "waits, so it can block in your next turn";
     if (ev === "rest") return "does nothing to you this turn";
     if (ev === "air") return "goes up for air, and you win";
+    if (ev === "stir") return `noses ${n} food up out of the mud, into the fall`;
     throw new Error(`the fall words no foe's ${ev}`);
   },
 };
 
 // ---- as her turn starts: who comes, how it grows, what is shown -------------------------------------------------------------------
 
+/** Blot: no kin comes after a turn she inked. */
+export const keptAway = (es: EncSim, s: FallState): boolean => s.ledger.last.inked > 0 && anyStatic(es, s, "blot") > 0;
 /**
  * The kin the hunt said would come this turn, while there is room for one; none once the hunt has turned, and none after a
  * turn she inked with Blot. They act from this round on.
  */
 export function arrive(es: EncSim, s: FallState): void {
-  if (s.flags[TURNED] !== undefined || (s.ledger.last.inked > 0 && anyStatic(es, s, "blot") > 0)) return;
+  if (s.flags[TURNED] !== undefined || keptAway(es, s)) return;
   for (const key of comesOn(caseOf(es.game, es.enc.caseId), es.enc.turn)) {
     if (!joinsHunt(es, s, key)) return;
   }
@@ -351,10 +356,10 @@ function shows(es: EncSim, e: EnemyState, a: ActionDef | undefined): void {
 const turnOf = (id: string): string => /^(?:turn|frenzy)_\d+/.exec(id)?.[0] ?? id;
 /** Shows the turn in the form the hunter's own rule picks, where it picks one. Once the hunt's turn has begun it stays as it is. */
 function takesForm(es: EncSim, s: FallState, e: EnemyState): void {
-  const form = e.intent === null || s.flags[HUNTS] === 1 ? null : ownForm(es, s);
-  if (form === null) return;
+  const form = e.intent === null || s.flags[HUNTS] === 1 ? undefined : ownForm(es, s);
+  if (form === undefined) return;
   const of = turnOf(e.intent!.action);
-  shows(es, e, patternOf(es.game, es, { actor: "enemy", uid: e.uid })?.actions.find((a) => a.id === `${of}_${form}`));
+  shows(es, e, patternOf(es.game, es, { actor: "enemy", uid: e.uid })?.actions.find((a) => a.id === (form === null ? of : `${of}_${form}`)));
 }
 
 /**
@@ -509,7 +514,8 @@ export function foesCheck(game: Game): readonly MechFault[] {
     for (const a of actions) {
       const path = `${at}.${a.id}`;
       const ops = opsIn([...a.effect, ...(a.hardEffect ?? [])]);
-      if (foe.role === "hunter" && !a.id.endsWith("_dry") && holds(a, (op) => isFall(op, "eat")) && holds(a, (op) => op.op === "attack") && !actions.some((x) => x.id === `${a.id}_dry`))
+      // A form of a turn is its own rule's to show.
+      if (foe.role === "hunter" && a.id === turnOf(a.id) && holds(a, (op) => isFall(op, "eat")) && holds(a, (op) => op.op === "attack") && !actions.some((x) => x.id === `${a.id}_dry`))
         out.push(fault("fall.dry", path, `${e.name}'s ${a.name} eats and strikes and has no ${a.id}_dry, the same without its Eat, to show over an empty fall`));
       const forms = foe.own === undefined || a.id !== turnOf(a.id) ? [] : ownForms(e, foe.own, a);
       for (const form of forms) if (!actions.some((x) => x.id === `${a.id}_${form}`)) out.push(fault("fall.form", path, `${e.name}'s own rule may ask for ${a.id}_${form}, and it has none`));
@@ -518,7 +524,7 @@ export function foesCheck(game: Game): readonly MechFault[] {
           if (foe.role === "kin" && op.amount !== foe.power) out.push(fault("fall.kin-strike", path, `${e.name} strikes ${JSON.stringify(op.amount)} but its power is ${foe.power}: a kin strikes for its power`));
           if (op.times !== 1) out.push(fault("fall.strikes", path, `${e.name}'s ${a.name} strikes ${JSON.stringify(op.times)} times in one operation: each strike is its own, with its own guards`));
           for (const f of op.flags ?? []) if (!isHitFlag(f)) out.push(fault("fall.hit-word", path, `${e.name}'s ${a.name} carries the hit word ${f}, which the fall does not know: ${HIT_FLAGS.join(", ")}`));
-        } else if (op.op !== "mech" || op.id !== FALL || !isFoeEv(op.ev)) out.push(fault("fall.foe-op", path, `${e.name}'s ${a.name} does ${op.op}: a foe strikes, eats, Grows, Rakes, swallows, rests, waits or goes up for air, or its tail stuns`));
+        } else if (op.op !== "mech" || op.id !== FALL || !isFoeEv(op.ev)) out.push(fault("fall.foe-op", path, `${e.name}'s ${a.name} does ${op.op}: a foe strikes, eats, Grows, Rakes, stirs, swallows, rests, waits or goes up for air, or its tail stuns`));
         else if (op.ev !== "wait" && op.ev !== "rest" && op.ev !== "swallow" && op.ev !== "tail" && op.ev !== "air" && (typeof op.n !== "number" || !Number.isInteger(op.n) || op.n < 1)) out.push(fault("fall.foe-op", path, `${e.name}'s ${a.name} ${op.ev}s ${JSON.stringify(op.n)}: a whole number from 1`));
       }
     }

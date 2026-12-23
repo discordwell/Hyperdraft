@@ -170,11 +170,12 @@ describe("a hunter's own rule on the page", () => {
     expect([last.was.verdict, last.was.maren.after < last.was.maren.hp]).toEqual(["wins", true]);
   });
 
-  it("a Waver that waves says what it will be, and is that", () => {
+  it("a Waver strikes every turn, says what it will be once it has, and is that", () => {
     let seen = 0;
-    for (const { was, now } of turns({ hunt: "a3-wavers", floor: FLOOR, health: 80 }, 4, none)) for (const k of was.kin) if (k.does === "grow") {
+    for (const { was, now } of turns({ hunt: "a3-wavers", floor: FLOOR, health: 80 }, 4, none)) for (const k of was.kin) if (was.turn > 1 && now !== null) {
       seen++;
-      expect(now!.kin.find((x) => x.uid === k.uid)!.plate).toMatchObject({ power: k.then!.power, toughness: k.then!.toughness });
+      expect([k.does, k.then?.power]).toEqual(["strike", k.plate.power + 1]);
+      expect(now.kin.find((x) => x.uid === k.uid)!.plate).toMatchObject({ power: k.then!.power, toughness: k.then!.toughness });
     }
     expect(seen).toBeGreaterThan(1);
   });

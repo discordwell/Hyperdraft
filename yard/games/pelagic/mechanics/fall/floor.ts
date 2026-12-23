@@ -105,6 +105,12 @@ export function keepsakeStatic(es: EncSim, s: FallState, name: string): number {
   for (const w of keepsakeWords(es.game, es.run)) if (w.statics !== null) n = Math.max(n, valueOf(es, s, w, name, null));
   return n;
 }
+/** The keepsake that gives it most, to be named beside what it changed; undefined where none has it. */
+export function keepsakeOf(es: EncSim, s: FallState, name: string, n?: number): { readonly key: string; readonly n?: number } | undefined {
+  const most = keepsakeStatic(es, s, name);
+  const key = most <= 0 ? undefined : keepsakeWords(es.game, es.run).find((w) => w.statics !== null && valueOf(es, s, w, name, null) === most)?.key;
+  return key === undefined ? undefined : { key, ...(n === undefined ? {} : { n }) };
+}
 /** The most any follower of hers gives this static. */
 export function floorStatic(es: EncSim, s: FallState, name: string): number {
   let n = 0;

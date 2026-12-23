@@ -267,6 +267,57 @@ describe("the Pram Bug", () => {
   });
 });
 
+describe("the Rattails", () => {
+  // Regression (a blind player, 2026-12-22): the food they smell was kept as what they had Grown, and the log gave it so.
+  it("strike harder for the food in the fall, and have not Grown by it", () => {
+    const w = new Water({ hunt: "a3-rattails", food: 5 });
+    const first = comes(w);
+    const heard = saidAs(w, () => w.end());
+    expect(heard).toContain("The hunter smells 5 food, and strikes 5 harder this turn.");
+    expect(heard.filter((x) => x.includes("Grown"))).toEqual([]);
+    expect(w.hurt).toBe(first.reduce((a, b) => a + b, 0));
+    // None of it is eaten, and what they stir up once they have struck lies beside it.
+    expect([w.food > 5, fallView(w.es, w.s).hunter!.growth]).toEqual([true, 1]);
+  });
+});
+
+describe("the Carrier Crab", () => {
+  // Regression (a blind player, 2026-12-22): once its Sponge was gone its plate went on stating a rule that was over.
+  it("picks up another Sponge once she has had a whole turn with nothing before it, and says when", () => {
+    const w = new Water({ hunt: "a3-carrier", first: "set", floor: ["rockfish"] });
+    expect([w.kin, own(w).now]).toEqual([["kin-sponge-3 0/9"], null]);
+    alone(w);
+    expect(own(w).now).toBe("It has none, and picks up another as turn 3 starts.");
+    w.end();
+    expect([w.es.enc.turn, w.kin, own(w).now]).toEqual([2, [], "It has none, and picks up another as turn 3 starts."]);
+    w.end();
+    expect([w.es.enc.turn, w.kin, own(w).now]).toEqual([3, ["kin-sponge-3 0/9"], null]);
+  });
+});
+
+describe("the Hairy Crab's Wavers", () => {
+  it("strike and then grow, every turn, and one that a guard sinks grows no more", () => {
+    const w = new Water({ hunt: "a3-wavers", first: "set", floor: ["wreckfish"] });
+    w.end();
+    const there = w.kin;
+    expect(new Set(there)).toEqual(new Set(["kin-waver-3 2/4"]));
+    w.end([["wreckfish", "g>kin-waver-3"]]);
+    expect(w.kin.filter((k) => k === "kin-waver-3 3/5")).toHaveLength(there.length - 1);
+  });
+});
+
+describe("The One That Hasn't Eaten", () => {
+  it("eats 3 food in place of its heavy strike, where her orders leave it so much, and is as much stronger from the next turn", () => {
+    const w = new Water({ hunt: "a3-unfed", food: 4, floor: ["grouper"] });
+    const [light, heavy] = comes(w, [{ follower: w.follower("grouper").id, kind: "e" }]);
+    expect(comes(w)).toEqual([light]);
+    expect(heavy).toBeGreaterThan(light!);
+    const heard = saidAs(w, () => w.end());
+    expect(heard).toContain("The hunter finds 3 food, and eats instead of its heavy strike.");
+    expect([w.hurt, w.food, own(w).figure, fallView(w.es, w.s).hunter!.growth]).toEqual([light, 1, 3, 4]);
+  });
+});
+
 describe("Broadbill", () => {
   /** Turn 3: his sword comes for the first time. */
   const sword = (floor: readonly string[]): Water => new Water({ hunt: "boss-1", floor }).end();
