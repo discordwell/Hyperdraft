@@ -185,7 +185,7 @@ export const seat = (i) => [BAYS[i].x / S, BAYS[i].s * 22 / S]
 /** Whose sky it is: 0 to 2, the act of a run (sky.js). */
 export const heavens = (act) => { voice.world(act); return sky.world(act) }
 /** What belongs to the great ships and is not in their groups: what burns and shines. Whoever shows them alone on another stage keeps it (../board/title.js, chart.js) */
-export const stays = () => [light, ...lives.stays()]
+export const stays = () => [light, ...lives.stays()], lit = lives.lit
 export function drop(p) { mends(p); fit(p, []); for (const q of [...adrift]) if (q.p === p) ends1(q); ships.delete(p); p.removeFromParent(); for (const m of Object.values(p.moves)) { m.geometry.dispose(); m.dispose() } }
 function put(p, o = {}) { const a = p.at0; p.position.set(o.x ?? a.x, 0, o.z ?? a.z); p.rotation.y = -(o.turn ?? a.turn); p.sway.position.set(0, 0, 0); p.sway.rotation.set(o.roll ?? 0, 0, 0); p.hush = o.hush ?? 0; return p }
 const world = (p, x, z) => { const c = Math.cos(p.at0.turn), n = Math.sin(p.at0.turn); return [p.at0.x + (x * c - z * n) * p.u, p.at0.z + (x * n + z * c) * p.u] }
@@ -234,8 +234,9 @@ export function frame(camera, seconds) {
   for (const q of scene.children) {
     if (!q.kind || ships.has(q) || !q.at0) continue; if (!q.bare) { q.bare = true; q.traverse((c) => { c.castShadow = false }) }
   }
-  let hush = 0; U.uThere.value.set(0, 0); drifts(); for (const p of ships) { live(p, dt); const [m, on] = GREATS[p.kind].there; U[m].value.copy(p.matrixWorld).invert(); U.uThere.value[on] = 1; hush = Math.max(hush, p.hush) }
-  U.uHush.value += (hush - U.uHush.value) * (1 - Math.exp(-dt * (hush ? 5 : 1.4))); lives.frame(ships, clock, light); if (ships.size) shadows(); light.end(seconds)
+  let hush = 0; U.uThere.value.set(0, 0); drifts(); const seen = [...ships].filter((p) => p.visible || (step(p), false)) // what burns and shines on one is drawn with all the others, and not with the ship: of one that another page has put away nothing may be there either (his flames hung on the map beside her when a saved run was opened from the first page)
+  for (const p of seen) { live(p, dt); const [m, on] = GREATS[p.kind].there; U[m].value.copy(p.matrixWorld).invert(); U.uThere.value[on] = 1; hush = Math.max(hush, p.hush) }
+  U.uHush.value += (hush - U.uHush.value) * (1 - Math.exp(-dt * (hush ? 5 : 1.4))); lives.frame(seen, clock, light); if (ships.size) shadows(); light.end(seconds)
 }
 /** shadows are painted again when a great ship, the light, a lid or a gun has moved */
 function shadows() { const { sun } = space, q = sun.position, t = sun.target.position; space.shades([q.x, q.y, q.z, t.x, t.z, ...[...ships].flatMap((p) => [p.hull.geometry.id * 9, p.position.x * 4, p.position.z * 4, p.rotation.y * 400, p.sway.rotation.x * 140, p.sway.position.z * 4, p.lay ?? 0, p.sway.children.length, ...p.bays.flatMap((b) => [b.lid * 40, (b.out - b.back) * 40, b.rise * 20, b.what ? b.what.position.z : 0]), p.tube.open * 40, p.tube.what ? p.tube.what.position.x * 4 : 0, ...p.slabs.map((q) => (q.on ? -1 : q.t0 == null ? 0 : clock * 9))]), adrift.size ? clock * 9 : 0], clock, 5) }

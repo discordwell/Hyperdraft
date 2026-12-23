@@ -424,7 +424,7 @@ export function rails(s) {
   if (!has(s, 'rail') || s.over) return
   const hers = B.cells(her(s)), beside = (x, y) => hers.some(([a, b]) => Math.abs(a - x) + Math.abs(b - y) === 1), { hits } = PARTS.rail
   for (const f of s.foes.slice()) { const at = s.foes.includes(f) && cellsOf(f).find(([x, y]) => beside(x, y)); if (at) reach(s, f, hits, 'rail', at) }
-  for (const q of (s.him?.ships ?? []).slice()) if (beside(q.x, q.y)) them(s, () => hurt(s, q, hits, 'rail'))
+  for (const q of (s.him?.ships ?? []).slice()) if (q.card !== 'claw' && beside(q.x, q.y)) them(s, () => hurt(s, q, hits, 'rail')) // a Grapple that hangs on her is no ship: it was broken as it took hold, by every captain of act 3 (found by playing, 23 December)
 }
 /** Mine Rack: every third turn a mine is left right behind her. */
 function racks(s) {
