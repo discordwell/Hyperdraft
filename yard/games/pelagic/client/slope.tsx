@@ -14,8 +14,10 @@ import { Art } from "../../../packages/shell/src/ui/Art.tsx";
 import { FoePicture } from "../../../packages/shell/src/ui/Foe.tsx";
 import { RunMap, mapGeometry } from "../../../packages/shell/src/ui/RunMap.tsx";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
+import { DARK_WATER } from "./ends.ts";
 import { mapGlyphs, mapRows } from "./grid.tsx";
 import { DEEP } from "./later.tsx";
+import { usePlacesReady } from "./place.tsx";
 import { ART, DEPTH_OF_ACT, THING } from "./shape.tsx";
 import { comes, fixOn } from "./turns.ts";
 
@@ -35,6 +37,8 @@ const DOWN_MS = 820;
 const STOP_MS = 340;
 /** How much of the map is lit as the page opens, so the stops open first are there from the first frame. */
 const LIT = 0.12;
+/** The stops that are places of their own act (skin/stops/), told by the map before she is there. */
+const PLACES: readonly string[] = ["shop", "rest", "treasure"];
 /** Where a run ended there: when the way she took begins to light, after the hunt has faded, and how long it takes to where she fell. */
 const ROAD_AT = 620;
 const ROAD_MS = 900;
@@ -161,6 +165,7 @@ export function Slope(props: { readonly map: MapFacts; readonly open: Readonly<R
   // What is open is shut again as soon as one is pressed, while this page is still seen; where she may go from is the map's to say.
   const next = map.at === null ? map.stops.filter((s) => (s.row ?? 0) === 0).map((s) => s.id) : Object.keys(open);
   const [pressed, setPressed] = useState<string | null>(null);
+  usePlacesReady(map.stops.filter((s) => next.includes(s.id) && PLACES.includes(s.kind)).map((s) => ART.stop(`${s.kind}-${act}`)), rect.w, rect.h, props.level);
   const focus = next.join(" ") || (map.at ?? "");
   useLayoutEffect(() => {
     const el = box.current;
@@ -210,7 +215,7 @@ export function Slope(props: { readonly map: MapFacts; readonly open: Readonly<R
       <div aria-hidden="true" style={{ position: "absolute", left: 0, right: 0, top: 0, height: high, overflow: "hidden" }}>
         <Water act={act} foot={props.foot} w={rect.w} h={high} still={!alive} />
         {/* A veil of the skin's ink, so the paths and the stops read over any of it. */}
-        <div style={{ position: "absolute", inset: 0, background: "var(--ink)", opacity: ended === undefined ? 0.26 : 0.84, ...(ended === undefined || her === null ? {} : { maskImage: `radial-gradient(circle ${2.4 * big}px at ${left + her.x}px ${top + her.y}px, rgb(0 0 0 / .2), #000)` }) }} />
+        <div style={{ position: "absolute", inset: 0, background: ended === undefined ? "var(--ink)" : DARK_WATER, opacity: ended === undefined ? 0.26 : 0.84, ...(ended === undefined || her === null ? {} : { maskImage: `radial-gradient(circle ${2.4 * big}px at ${left + her.x}px ${top + her.y}px, rgb(0 0 0 / .2), #000)` }) }} />
         {coming && how.how === "whole" && <div data-edge="" style={{ position: "absolute", left: 0, right: 0, top: high * LIT - 170, height: 240, background: "linear-gradient(transparent, color-mix(in srgb, var(--hot) 46%, transparent) 70%, transparent)", ["--foot" as string]: `${high}px` }} />}
       </div>
       <div style={{ position: "absolute", left, top, width: w, height: h }}>

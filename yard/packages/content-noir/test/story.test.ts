@@ -364,7 +364,7 @@ const NAMES: Readonly<Record<string, (i: Item) => boolean>> = (() => {
   // Act 3 names him from its cold open, the Ball; Big Sal names his Trust in Act 2's Numbers Man (the words table).
   const ashworth = or(inAct(1, 3), only(HILL_ACCOUNT, A2_4, POLICY_WRITER));
   const sorkin = or(inAct(1), only(A3_4));
-  const pacek = only(A2_2, STEWARD, GLASS_PLATES, DOWN_NUMBER_NINE);
+  const pacek = only(A2_2, STEWARD, GLASS_PLATES, DOWN_NUMBER_NINE, "the_women_at_the_gate");
   return {
     Joe: mercer, Mercer: mercer, Whistling: mercer,
     Lottie: lottie, Brandt: lottie,
