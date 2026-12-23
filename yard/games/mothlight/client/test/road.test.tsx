@@ -7,7 +7,7 @@ import { LAST_STOP, legalAction, makeMap, newRun, observe, seed, step } from "..
 import { game } from "../../content/index.ts";
 import { choiceAt } from "../../mechanics/road.ts";
 import client from "../index.tsx";
-import { lightSaid, pointedAt } from "../road/chart.tsx";
+import { NAME, OVER_STOP, lightSaid, pointedAt, spotsOf } from "../road/chart.tsx";
 
 const act = (state: GameState, key: string): GameState => {
   const result = step(game, state, legalAction(game, state, key)!.action);
@@ -82,4 +82,21 @@ it("the chart says what the dark costs past Act 1, and promises no light to a la
   expect(at(2, 0, false, false, false)).toBe("Your lantern is out. Foes start with Flame. Win with 1 energy left and it is lit.");
   expect(at(2, 0, true, true)).toBeNull();
   expect(at(3, 2, true)).toBe("Your lantern shows the next 3 rows.");
+});
+
+// From the pictures of a run played by mouse, 2026-12-23: with four ways out of the harbour the first of them stood on the coast's name, and Pip then hid it.
+it("lays no stop of a chart, and no Pip on one, over the coast's name, and keeps a row's stops apart", () => {
+  const over: string[] = [], close: string[] = [];
+  for (const on of [1, 2, 3] as const) for (let n = 1; n <= 60; n++) for (const wide of [1728, 1360]) {
+    const state = act(newRun(game, { seed: seed(n), difficulty: "hard" }), "leaveRelic");
+    state.run.act = on;
+    const map = observe(game, { ...state, run: { ...state.run, map: makeMap(game, state.run, on) } }).run.map!, spots = spotsOf(map, n, wide);
+    for (const s of map.stops) {
+      const { x, y } = spots[s.id]!;
+      if (x - 46 < NAME.right && y - OVER_STOP < NAME.foot) over.push(`${on}:${n} at ${wide}: ${s.id} ${Math.round(x)},${Math.round(y)}`);
+      for (const t of map.stops) if (t.row === s.row && t.col === s.col + 1 && spots[t.id]!.y - y < 84) close.push(`${on}:${n}: ${s.id} ${t.id}`);
+    }
+  }
+  expect(over).toEqual([]);
+  expect(close).toEqual([]);
 });

@@ -39,7 +39,6 @@ describe("this client's pages, every card kind", () => {
   });
 
   it.each(FRAMES)("says only what the engine's step does on the scripted frames $from to $to", ({ of }) => {
-    const one = KINDS[0]!.of.slice(0, 1);
-    expect(swept(one, of).pages - swept(one, []).pages).toBeGreaterThan(0);
+    expect(swept([], of).pages).toBeGreaterThan(0);
   });
 });
