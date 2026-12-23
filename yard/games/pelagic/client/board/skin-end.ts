@@ -4,7 +4,9 @@
 
 import type { Act } from "../../skin/palette.ts";
 import { p as C } from "../../skin/palette.ts";
+import { FIG } from "../shape.tsx";
 import type { End } from "./end.ts";
+import { darkOf } from "./end.ts";
 import type { Measure, Pt } from "./measure.ts";
 import { TAU, clamp, lerp, smooth } from "./measure.ts";
 import type { Actor, Scene } from "./scene.ts";
@@ -21,12 +23,12 @@ const dice = (i: number, k: number): number => {
 };
 
 const ended = (s: Scene): { readonly a: Actor; readonly e: End; readonly t: number } | null => {
-  const a = s.board.hunter === null ? undefined : s.actor(s.board.hunter.fig);
+  const a = [FIG.hero, s.board.hunter?.fig].flatMap((id) => (id === undefined ? [] : (s.actor(id) ?? []))).find((x) => x.end !== null);
   return a === undefined || a.end === null || s.calm ? null : { a, e: a.end, t: s.clock - a.end.at };
 };
 
 /** Where the blow that felled it landed: its front, a little under its middle. */
-const struck = (e: End): Pt => ({ x: e.from.x - e.long * 0.3, y: e.from.y + 8 });
+const struck = (e: End): Pt => ({ x: e.from.x + (e.hers === true ? 0.36 : -0.3) * e.long, y: e.from.y + 8 });
 
 /** A star of `n` points about (0, 0), the longest of them the way the blow went. */
 function star(n: number, r: number, cut: number, seed: number): Path2D {
@@ -122,7 +124,22 @@ export function paintEndUnder(g: G, s: Scene, act: Act): void {
   const { a, e, t } = q;
   const { m } = s;
   const held = 1 - smooth(e.hold, e.hold + 0.16, t);
-  if (held > 0.01) {
+  if (e.hers === true) {
+    // It goes dark and stays so, but for the water she is in.
+    const k = Math.max(0.7 * (t < e.hold ? 1 : 0), darkOf(e, s.clock));
+    const f = g.createRadialGradient(a.x, a.y, 40, a.x, a.y, lerp(m.W * 0.8, m.W * 0.42, darkOf(e, s.clock)));
+    f.addColorStop(0, WATER.dim(0.1 * k));
+    f.addColorStop(0.45, WATER.dim(0.66 * k));
+    f.addColorStop(1, WATER.dim(0.93 * k));
+    g.fillStyle = f;
+    g.fillRect(-20, -20, m.W + 40, m.H + 40);
+    // Down to its foot, where the floor of the hand has gone into the same dark (fight.tsx).
+    const down = darkOf(e, s.clock), foot = g.createLinearGradient(0, groundAt(m) - 60, 0, m.H);
+    foot.addColorStop(0, WATER.dim(0));
+    foot.addColorStop(1, WATER.dim(down));
+    g.fillStyle = foot;
+    g.fillRect(-20, groundAt(m) - 60, m.W + 40, m.H - groundAt(m) + 80);
+  } else if (held > 0.01) {
     const p = struck(e);
     const f = g.createRadialGradient(p.x, p.y, 60, p.x, p.y, m.W * 0.8);
     f.addColorStop(0, WATER.dim(0.1 * held));
@@ -176,7 +193,7 @@ export function paintEndOver(g: G, s: Scene, act: Act): void {
     g.fillStyle = WATER.flash;
     g.fill(body, "evenodd");
     if (on <= 0) {
-      g.fillStyle = WATER.foeLoss;
+      g.fillStyle = e.hers === true ? WATER.hers : WATER.foeLoss;
       g.fill(star(10, R * 0.55, 0.5, 21 + nth));
       g.fillStyle = "#ffffff";
       g.fill(star(8, R * 0.3, 0.55, 31));
@@ -196,7 +213,7 @@ export function paintEndOver(g: G, s: Scene, act: Act): void {
     g.strokeStyle = C.ink;
     g.lineWidth = 3.4 * (1 - v);
     g.stroke(crest);
-    g.fillStyle = WATER.onHunter;
+    g.fillStyle = e.hers === true ? WATER.onHer : WATER.onHunter;
     g.fill(crest);
   }
   g.restore();

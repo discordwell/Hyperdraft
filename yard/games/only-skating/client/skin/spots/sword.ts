@@ -2,6 +2,7 @@
 // the sword. She rides the flat of the blade. The feet still stand on their stone, with what was promised cut into it.
 
 import * as T from 'three';
+import { hall } from '../deeps.ts';
 import { box, cord, egg, loft, plate, rod, type Pt, type XY } from '../materials.ts';
 import { across, flat, footAt, letters, plain, shine, written } from '../museum.ts';
 import { P } from '../palette.ts';
@@ -28,7 +29,7 @@ const SHUT = [1.25, 1.7, 1.35] as const;
 
 const set: SpotSet = {
   ground: 'street',
-  skyline: { at: [-30, 4], without: ['future:plinth-fields'] },
+  skyline: { far: hall },
   build(k) {
     const { x, y, deck, hero, floor, r } = k, top = y(hero.y), walk = y(floor), clock = { value: 0 }, street = k.back(0);
 

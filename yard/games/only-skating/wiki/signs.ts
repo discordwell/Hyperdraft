@@ -47,6 +47,7 @@ export const glyphs: NonNullable<PackWikiData["glyphs"]> = {
   net: { line: "Ride with this many points or more and you lose 1 Grip." },
   aim: { line: "A hit that misses if you take this much of its health first." },
   floor: { line: "It takes away the spot's bonus for the rest of the fight." },
+  shorthanded: { line: "It takes a card: next turn you draw this many fewer, but never none." },
   heckled: { line: "Next turn a trick of the same kind as the one before it scores nothing." },
   framed: { line: "If you ride, your best trick scores only when you land on this foe." },
   sign: { line: "It puts a card in your hand." },

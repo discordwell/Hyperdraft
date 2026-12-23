@@ -39,6 +39,7 @@ import { FORMS_LAID } from "./shape.tsx";
 import { skins } from "./skin.tsx";
 import { slice } from "./slice.tsx";
 import { upgradeFaces } from "./turn.tsx";
+import { turn } from "./turns.ts";
 import { viewsOf } from "./views.tsx";
 
 const env = import.meta.env as Readonly<Record<string, string | undefined>>;
@@ -163,6 +164,8 @@ const client: Omit<GameClient<Shape>, "views" | "frame"> = {
   forms: FORMS_LAID,
   // His window is 1728 by 934 (the owner, 2026-12-22): every page fills it, with no plain band at its sides.
   fillsWindow: true,
+  // One page rides past and the next comes (turns.ts).
+  turn,
   // A card's upgrades in its held explanation, the shell's one way for every game (LN528): a right click on an offered
   // or chosen card, or a finger's hold, shows each tier above it as the card it becomes (turn.tsx `upgradeFaces`).
   upgradesOf: (face) => upgradeFaces(face),
