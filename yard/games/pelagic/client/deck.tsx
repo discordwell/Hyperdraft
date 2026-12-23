@@ -34,7 +34,8 @@ import { Bank } from "./bank.tsx";
 import { byHerCards } from "./frame.ts";
 import { readable } from "./letters.ts";
 import type { Model, PgObs, Shape, Went } from "./shape.tsx";
-import { ART, THING, moveKey, pageObs, placeOf } from "./shape.tsx";
+import { useCardTip } from "./meant.ts";
+import { ART, moveKey, pageObs, placeOf } from "./shape.tsx";
 
 /** "Nip", "Nip and Scraps", "Nip, Scraps and Whisk". */
 const listed = (names: readonly string[], last = "and"): string => (names.length < 2 ? (names[0] ?? "") : `${names.slice(0, -1).join(", ")} ${last} ${names.at(-1)}`);
@@ -440,7 +441,7 @@ function Mine(props: {
   const name = c.face.name;
   const says = k === null ? name : c.home ? DECK_WORDS.take(name) : DECK_WORDS.leave(name);
   // The face's words are whole on a desk; a phone's are too small to read, and a hold shows them.
-  const tip = useTip({ title: says, line: phone ? c.face.text : k === null ? props.why : "" }, { page: THING.card(c.face.card) });
+  const tip = useCardTip(c.face, { title: says, small: phone, ...(k === null ? { why: props.why } : {}) });
   const attrs = { tabIndex: props.tab ? "0" : "-1" };
   const face = <Card face={faceOf(c.face, c.uid)} w={lay.card.w} h={lay.card.h} zone={props.zone} tips={!phone} kindWord={false} brief={phone ? true : "cut"} {...readable(phone, lay.card.w)} />;
   return (
