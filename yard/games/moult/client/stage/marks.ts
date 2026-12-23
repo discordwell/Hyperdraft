@@ -159,6 +159,8 @@ const STATES: GlyphSet = {
   // A card bitten; a card whole.
   hungry: { svg: cut("M4 1.6H10.8C10.4 4 12 5.8 14 5.6C13.8 7.8 15.6 9.4 17.4 9C17.6 10.6 18.6 11.4 20 11.4V22.4H4Z"), title: "Tastes the next card" },
   fed: { svg: cut("M4 1.6H20V22.4H4ZM6.6 12.4L10.8 17L17.6 8.6L15.4 6.8L10.6 12.8L8.6 10.6Z"), title: "Has had its taste" },
+  // A hand held up.
+  late: { svg: cut("M6 12.6V5.4H8.4V11H9.4V3H11.8V11H12.8V3.6H15.2V11H16.2V6H18.6V15C18.6 19.4 15.8 22 12.2 22C9 22 7.2 20.4 5.8 17.6L2.4 12L4.6 10.4Z"), title: "Kept waiting" },
   // Clasped round.
   fast: { svg: cut("M10 1.2H14V22.8H10Z") + line("M8.4 5.2H3.4V10.8H8.4M15.6 5.2H20.6V10.8H15.6M8.4 13.4H3.4V19H8.4M15.6 13.4H20.6V19H15.6", 2.4), title: "On you" },
   inYou: { svg: cut(`${round(12, 4, 3)}M4 8.4H20V22.6H4ZM12 10.4A2.6 2.6 0 1 0 12.01 10.4ZM11.2 16.6V21H12.8V16.6ZM8.8 15L6.4 19.4L8 20.2L10.2 16.2ZM15.2 15L17.6 19.4L16 20.2L13.8 16.2Z`), title: "In you" },

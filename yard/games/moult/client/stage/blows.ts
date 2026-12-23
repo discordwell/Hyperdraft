@@ -154,7 +154,6 @@ export const CARDS: Readonly<Record<string, Blow>> = {
   legs: deed({ wind: 130, stay: 240, poses: ["slip", "slip"], draw: { sy: 0.74, lean: 0.3, x: 0.1 }, hit: { sy: 0.7, lean: 0.34, x: 0.42 } }),
   eatone: deed({ wind: 170, stay: 260, poses: ["idle", "hurt"], draw: { bend: 0.12 }, hit: { bend: 0.1, sy: 0.96, shake: 0.004 } }),
   better: deed({ wind: 140, stay: 240, poses: ["jab", "jab"], draw: { lean: -0.08, rear: 0.06 }, hit: { lean: -0.04, rear: 0.08 } }),
-  fifth: deed({ wind: 240, stay: 200, poses: ["rest", "rest"], draw: { bend: 0.1, sy: 0.94, shake: 0.01 }, hit: { sx: 1.08, sy: 1.04, shake: 0.006 } }),
   makedo: deed({ wind: 130, stay: 160, poses: ["rest", "rest"], draw: { lean: 0.08 }, hit: { lean: 0.06 } }),
   chew: thrown({ wind: 150, wait: 40, go: 300, mark: "none", force: 0.1 }),
   after: deed({ wind: 170, stay: 200, poses: ["windup", "windup"], draw: { rear: 0.1, lean: -0.12 }, hit: { rear: 0.1, lean: -0.08 } }),
@@ -175,6 +174,7 @@ export const CARDS: Readonly<Record<string, Blow>> = {
   elbow: deed({ poses: ["guard", "guard"], draw: { rear: 0.06, sy: 0.96 }, hit: { rear: 0.05, sy: 0.97 } }),
   show: deed({ wind: 200, stay: 220, poses: ["windup", "windup"], draw: { rear: 0.14, lean: -0.06, sy: 1.04 }, hit: { rear: 0.12, sy: 1.05, lean: 0.03 } }),
   slip: deed({ wind: 110, stay: 160, poses: ["slip", "slip"], draw: { sy: 0.78, lean: 0.24, x: -0.05 }, hit: { sy: 0.8, lean: 0.22, x: -0.05 } }),
+  wait: deed({ wind: 140, stay: 320, poses: ["jab", "jab"], draw: { lean: -0.05 }, hit: { lean: 0.03, sy: 1.02 } }),
   comeon: deed({ wind: 160, stay: 260, draw: { lean: 0.1, rear: 0.1, sx: 1.05 }, hit: { lean: 0.06, rear: 0.12, sx: 1.07, sy: 1.02 } }),
   stretch: deed({ wind: 220, stay: 120, draw: { sy: 1.09, sx: 0.96, lean: -0.1 }, hit: { sy: 1.08, sx: 0.97, lean: -0.08 } }),
 };

@@ -214,7 +214,7 @@ export function withThings(inner: Mechanic, wears: { readonly start: RelicId; re
       if (at >= 0) s.queue.splice(at, 1);
     }
   }
-  const limbs = (s: Fought): number => TUNING.limbs + s.sprouts + s.grown - s.lost;
+  const limbs = (s: Fought): number => TUNING.limbs + s.grown - s.lost;
   const priced = (es: EncSim, s: Json, card: CardUid, face: CardFace): number => {
     const dear = dearer(es, card, face);
     return inner.costs!(es, s, card, dear) - inner.costLess!(es, s, card, dear);

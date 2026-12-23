@@ -92,6 +92,7 @@ function add(r: Rates, effect: Effect, times: number): void {
           case "dropCast": r.b += 2 * times; break;
           case "gripMight": r.d += 3 * n * times; r.h += 2.5 * times; break;
           case "moult": r.e += times; break;
+          case "putOff": r.b += 10 * times; break;
           case "slip": r.b += 7 * n * times; break;
           case "stand": r.b += 0.7 * (USUAL["cast"] ?? 0) * n * times; break;
           case "topple": r.d += (USUAL["cast"] ?? 0) * n * 1.35 * times; break;
