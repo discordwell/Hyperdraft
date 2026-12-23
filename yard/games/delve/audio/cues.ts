@@ -14,6 +14,7 @@ import { signIn, startsFire } from "../mechanics/course/forecast.ts";
 import type { CourseEvent, FoeSign, NoiseEvent } from "../mechanics/types.ts";
 import { COURSE, NOISE } from "../mechanics/types.ts";
 import type { BedId } from "./beds.ts";
+import type { MinersId } from "./miners.ts";
 
 /** Every sound the game plays, each a synthesized patch (patches.ts). `ui.` sounds are on the interface's bus. */
 export const SOUNDS = [
@@ -318,19 +319,25 @@ export function beatSound(b: Beat): DelveSound | null {
 }
 
 /** Where the run stands, as a bed needs it: its act (null before a run) and whether the fight is a boss's. */
-export type BedAt = { readonly act: number | null; readonly boss: boolean };
+export type BedAt = { readonly act: number | null; readonly boss: boolean; /** The fight is one of the harder ones. */ readonly hard?: boolean; /** The run stands at an event, whose page is a service's as the stall's is. */ readonly event?: boolean };
 
 const ACT_BED: Readonly<Record<number, BedId>> = { 1: "meadow", 2: "stair", 3: "old-country" };
 
 /**
- * The bed a page plays: home on the title, a new run and a rest; the boss's bed in a boss's fight; the ending's on the
- * ending; and every other page of a run its act's place.
+ * The bed a page plays: home on the title, a new run, a rest and at a stall (2026-12-23, as asked: "The stall has the
+ * harp"); the boss's bed in a boss's fight; the ending's on the ending; and every other page of a run its act's place.
  */
 export function bedFor(page: PageKind, at: BedAt): BedId {
-  if (page === "title" || page === "newRun" || page === "rest") return "home";
+  if (page === "title" || page === "newRun" || page === "rest" || (page === "service" && at.event !== true)) return "home";
   if (page === "ending") return "ending";
   if (page === "fight" && at.boss) return "boss";
   return (at.act === null ? undefined : ACT_BED[at.act]) ?? "home";
+}
+
+/** Whose hammers are heard under a page (miners.ts): far ones in a fight, nearer in a harder one, none under a boss's drums. */
+export function minersFor(page: PageKind, at: BedAt): MinersId | null {
+  if (page !== "fight" || at.boss) return null;
+  return at.hard === true ? "miners.near" : "miners.far";
 }
 
 /**

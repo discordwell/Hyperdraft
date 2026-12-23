@@ -7,7 +7,7 @@ import type { MotionLevel } from "../../../../packages/shell/src/game.ts";
 import type { Rig } from "../../../../packages/shell/src/stage/director.ts";
 import { StageDriver } from "../../../../packages/shell/src/stage/driver.ts";
 import { RETURN_MS } from "../../../../packages/shell/src/stage/timing.ts";
-import { BOSS_FALLS, BREAKS_OFF, COLD_TO, COMES_UP, CRACKS_ON, FELLED, FIGHT_WON, LAST_BLOW, GETS_UP, GOES_UNDER, KING_HEAVES, ROUNDS, SPILLS, STONE_FROM, STOPPED, WAKES_UP, WREN_FALLS, TOR_RISES, CRACKS_OPEN, gapesAfter, KING_COMES } from "../foe-looks.ts";
+import { BOSS_FALLS, BREAKS_OFF, COLD_TO, COMES_UP, CRACKS_ON, FELLED, FIGHT_WON, LAST_BLOW, GETS_UP, GOES_UNDER, KING_HEAVES, ROUNDS, SPILLS, STONE_FROM, STOPPED, WAKES_UP, WREN_FALLS, TOR_RISES, CRACKS_OPEN, gapesAfter, KING_COMES, ROW_LANDS } from "../foe-looks.ts";
 import { BELOW, IN_HOLE, belowOf, bossOf, holeOf, hollowOf, hourOf, ontoOf, planOf, rowOf, runOf, lowOf, spotsOf, yardOf, type BossKey } from "../plan.ts";
 import { HERO, HERO_OUT, foeFigure } from "../shape.tsx";
 import { INK as I, type Lighting } from "../skin.tsx";
@@ -97,6 +97,8 @@ const flareAt = (since: number): number => (since < 0 || since >= FLARE.ms ? 0 :
 const DUST = 420;
 /** The dust one throws up as it comes down, and what it is of. */
 const THUD = 340, DUSTS = [I.stone, I.granite, I.slateLight] as const;
+/** The dust off each block as the last of a row lands: across so much of the way from one to the next, and so many of the picture's cells high. */
+const ROW_DUST = { wide: .9, high: 8 } as const;
 
 /**
  * A figure on its way round the ring: how far it is drawn from the page's place for it (`x`) and from where it set out
@@ -305,6 +307,7 @@ export class FightStage {
       if (b.beat === "own" && own !== undefined) this.foes.takes(b.who, own.blow, t, own.ms ?? dur/own.held, b.n === undefined || own.home === true ? undefined : this.wayTo(b.who, b.n, own));
       if (b.beat === "attack") this.heaved = false;
       if (b.beat === "own" && b.move === KING_HEAVES) this.heaved = true;
+      if (b.beat === "own" && b.move === ROW_LANDS) this.rowDust(t);
       if (b.beat === "own" && b.move === FELLED) this.fells(b.who, t, FALLS.ms);
       if (b.beat === "own" && b.move === LAST_BLOW) endMusic();
       if (b.beat === "own" && b.move === FIGHT_WON) this.flares = t+(b.n ?? 0);
@@ -532,6 +535,12 @@ export class FightStage {
       x: x-way*rig.height*figureAspect(rig.art)*.3, y: rig.feetY-rig.height*.56, floor: rig.feetY, way: blocked ? (way === 1 ? -1 : 1) : way,
       inks: blocked ? [I.slateLight, I.guard, I.stone] : inksOf(rig.art), much: hardOf(amount)*(blocked ? .6 : 1), t0: t, seed: ++this.struckNo,
     });
+  }
+
+  /** Dust jumps off every block of the course at `t`, over the foot of the stage. */
+  private rowDust(t: number) {
+    const spots = spotsOf(this.scene), wide = spots.length > 1 ? spots[1]!-spots[0]! : 0, tall = ROW_DUST.high/.16*unitOf(this.scene.rect);
+    for (const x of spots) this.thuds.push({ x, y: this.scene.rect.h, tall, wide: wide*ROW_DUST.wide, t0: t });
   }
 
   /** The blow that lands at `t` throws `who` off its feet, and it lies still `ms` after. */

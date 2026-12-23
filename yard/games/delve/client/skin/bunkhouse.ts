@@ -24,7 +24,7 @@ const STEP = 3;
 const from = (put: Put, x: number, y = 0, z = 0): Put => (a,b,c,...of) => put(a+x,b+y,c+z,...of);
 
 /** A card on its edge, its foot at the origin: its frame in `metal`, and its picture of a sky over grass. `lean`: how far each row up goes over to the right. */
-function card(put: Put, metal: string, lean = 0) {
+export function card(put: Put, metal: string, lean = 0) {
   for (let b=0;b<8;b++) {
     const row = from(put,Math.round(2*b*lean)/2,b);
     row(0,0,0,6,1,.5,metal,"steel",1);
