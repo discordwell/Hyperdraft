@@ -109,10 +109,10 @@ function lift(s:Stage) {
     ring(p,P.brass,x,y,z,.18,.04);
     egg(p,P.iron,x,y,z,.084);
   }
-  const gallery=ledge(p,2.54,.96,-2.6,4.03,.215);
+  const gallery=ledge(p,2.54,.55,-2.6,4.03,.215);
   rail(gallery,[-2, .25,.06],[2,.25,.06],.25,.016,16);
-  player(s,'lord',1.62,.97,-2.3,1.16,'idle');
-  poolOfLight(p,P.fill,1.61,1.86,-3.6,3.17,1.82,.47);
+  reach(player(s,'lord',1.42,.56,-2.3,1.58,'idle'),-1,[-31,67,12],[-54,60,19]);
+  poolOfLight(p,P.fill,1.6,1.7,-3.6,3.4,2.4,.8);
   rope(p,.05,-.218,.15,2.98,.72,2);
   stand(s,'attendant',-.1,-.213,.13,1.5,'idle',.18);
   const scuff=player(s,'hero',-2.06,-.44,.9,1.86,'pop',.16);
