@@ -9,7 +9,7 @@ import { Controls, Hand, Pile, Place, Stat, Thing, useCanvasKey, usePlay } from 
 import { say as sound } from '../../audio';
 import { Bit, Bits, CRACKED, Picture, Sign, drawn, landOf } from './art';
 import { meets } from './beats';
-import { BED_MS, MOBS, STUFFS, known, other, wakes, type BedAt, type Mats, type McBoard, type McCard, type Side } from './board';
+import { BED_MS, MOBS, STUFFS, bare, known, other, wakes, type BedAt, type Mats, type McBoard, type McCard, type Side } from './board';
 import type { Mark, P3 } from './scene/gl.js';
 import { hero } from './scene/folk2.js';
 import { extentOf, placesOf, type Box, type Places } from './scene/places';
@@ -81,12 +81,13 @@ function useScene(board: McBoard): { seen: McBoard; light: McBoard; ghosts: Set<
 
 // ── over the figures ──────────────────────────────────────────────────────────────────────────────────────────────
 
-/** Attack and health, in one form for every mob and thing: what it deals, and what it takes to bring it down. */
+/** Attack and health, in one form for every mob and thing: what it deals, and what it takes to bring it down. It is its mob's: pointed at,
+ * it tells of that one, and its own words are the first line of it (`plateOf` in index.tsx). */
 function Plate({ id, card, ghost }: { id: string; card: McCard; ghost?: boolean }) {
   const hurt = (card.health ?? 0) < (card.max_health ?? 0) ? '' : undefined;
   const mob = MOBS.has(card.kind);
   // who cannot act shows it in the blade's place: a mark over its head would lie on the numbers of the lane above
-  const blade = card.frozen ? <Sign of="ice" title="Frozen" /> : card.tired ? <Sign of="sleep" title="Tired: it does not guard" /> : <Sign of="sword" />;
+  const blade = <Sign of={card.frozen ? 'ice' : card.tired ? 'sleep' : 'sword'} />;
   if (ghost) {
     return (
       <span className="mc-plate">
@@ -117,7 +118,8 @@ function Piece({ id, card, at, places, line = null, crowd }: { id: string; card:
   const under = line !== null ? line + 4 - foot : !mob && places.phone ? Math.min(0, places.floor - 7 - foot) : 0;
   return (
     <Thing id={real} ghost={ghost} className="mc-body" data-own-way="" data-kind={mob ? 'mob' : 'thing'} data-side={card.side} data-tired={card.tired ? '' : undefined} data-frozen={card.frozen ? '' : undefined} data-crowd={crowd ? '' : undefined} style={{ ...style, '--under': `${under}px`, '--falls': `${mob ? fallsFor(table.pace) : BREAKS}ms` } as CSSProperties}>
-      {card.name !== 'Torch' && <Plate id={real} card={card} ghost={ghost} />}
+      <i className="mc-hit" />
+      {!bare(card) && <Plate id={real} card={card} ghost={ghost} />}
     </Thing>
   );
 }
@@ -142,6 +144,7 @@ function Figure({ who, board, places, at }: { who: Who; board: McBoard; places: 
   const says = standsSo(who, side);
   return (
     <Thing id={side.id} className="mc-body mc-figure" data-own-way="" data-kind="mob" data-side={who} label={who === 'you' ? 'You' : 'The other player'} data-say={says} style={style}>
+      <i className="mc-hit" />
       <span className="mc-plate" data-say={says}><Stat of={`${who}.strike`} className="mc-num mc-attack" floats={false} label="Strike"><Sign of="sword" /></Stat></span>
     </Thing>
   );

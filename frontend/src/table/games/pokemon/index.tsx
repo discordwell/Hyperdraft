@@ -286,7 +286,7 @@ export default defineGame<PokemonBoard>({
   dealsItself: true,
   Face,
   terms: TERMS,
-  plain: ['Energy', 'Bench', 'Active Pokémon', 'Prize card', 'Supporter', 'Stadium', 'Knocked Out', 'Knocks Out', 'Weakness', 'Ability'],
+  plain: ['Energy', 'Bench', 'Active Pokémon', 'Prize card', 'Supporter', 'Stadium', 'Knocked Out', 'Knocks Out', 'Weakness', 'Ability', 'ex'],
   says: (_, where) => (where === 'hand' ? ['name'] : []),
   wiki: true,
   emptyDeck: 'Who cannot draw a card at the start of a turn loses the match.',
@@ -294,11 +294,12 @@ export default defineGame<PokemonBoard>({
     line: [card.stage, card.type && card.kind === 'Pokémon' ? card.type : null, card.kind === 'Pokémon' ? null : card.kind].filter(Boolean).join(' · '),
     text: [
       card.ability && `${card.ability.name}: ${card.ability.text}`, ...(card.attacks ?? []).filter((a) => a.text).map((a) => `${a.name}: ${a.text}`), card.kind === 'Pokémon' ? null : card.text,
+      (card.prizes ?? 1) > 1 && `When it is Knocked Out, the other side takes ${card.prizes} Prize cards.`,
       [card.weakness && `Weak to ${card.weakness}.`, card.resistance && `Resists ${card.resistance}.`, card.kind === 'Pokémon' && (card.retreat ? `Retreats for ${card.retreat} Energy.` : 'Retreats for nothing.')].filter(Boolean).join(' '),
     ].filter(Boolean).join('\n'),
     announced: card.kind === 'Pokémon' || card.kind === 'Energy' ? null : undefined, // it goes onto the table, with its words
     wiki: `card-src-cards-pokemon-printed-cards-${slug(card.name)}`,
-    terms: [(card.prizes ?? 1) > 1 ? 'ex' : '', card.tera ? 'Tera' : '', card.ace_spec ? 'ACE SPEC' : ''].filter(Boolean),
+    terms: [card.tera ? 'Tera' : '', card.ace_spec ? 'ACE SPEC' : ''].filter(Boolean),
   }),
   heavy: (card) => (card?.hp ? Math.min(1, card.hp / 330) : 0.15), // a grown Pokémon goes down harder than a small one, and a card of paper hardly
   lesson,

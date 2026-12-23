@@ -26,7 +26,7 @@ const GAMES: readonly CardGame[] = [
     news: { said: 'An empty front shows the candle it costs', at: '2026-12-23T21:41:25Z' } },
   { id: 'pokemon', name: 'Pokémon', line: 'You’re a trainer. Raise something small into something huge and knock theirs out.',
     faces: ['pokemon/sv3-223', 'pokemon/sv1-244'],
-    news: { said: 'What you touch stays where it is', at: '2026-12-23T20:48:55Z' } },
+    news: { said: 'Every attack says what it will do', at: '2026-12-23T23:14:24Z' } },
   // owner 2026-12-22, on its name: "Nine Fires is a good name."
   { id: 'hearthstone', name: 'Nine Fires', line: 'You’re a hero with a fire to feed. Every card you burn pays for the others.',
     news: { said: 'Every sign means one thing, and gold is good', at: '2026-12-23T22:48:03Z' } },
@@ -38,19 +38,19 @@ const GAMES: readonly CardGame[] = [
   { id: 'yugioh', name: 'Yu-Gi-Oh!', line: 'You’re a duelist, and they’ve laid a card face down. Attack anyway, or say what it is and break it.',
     news: { said: 'Every sign says what holds now', at: '2026-12-23T23:14:21Z' } },
   { id: 'minecraft', name: 'Minecraft', line: 'You’ve got a base with a bed in it. Dig, build, and send your mobs at theirs. Monsters come at night.',
-    news: { said: 'The red corners and the heart tell the truth', at: '2026-12-23T22:52:58Z' } },
+    news: { said: 'Point at a number: it tells whose it is', at: '2026-12-23T23:11:51Z' } },
   { id: 'cats', name: 'Cats', line: 'You’ve got a house full of cats, and everybody wants the couch. Win a round and both cats come home with you.',
     news: { said: 'Every cat wears its power as a sign', at: '2026-12-23T21:23:44Z' } },
   { id: 'depths', name: 'Depths', line: 'You’ve got a fleet of submarines. You can’t shoot what you can’t see, and shooting gives you away.',
     faces: ['card/depths/submarine_fleet/pack_leader_u_99.png', 'card/depths/submarine_fleet/light_carrier_shoho.png'],
-    news: { said: 'A held boat shows its true power', at: '2026-12-23T22:47:01Z' } },
+    news: { said: 'Every sign says what it means', at: '2026-12-23T23:13:09Z' } },
   { id: 'scp', name: 'SCP: Subvert', line: 'You guard the monsters, or you’re the one breaking in to steal them. Some of the cells are traps.',
     faces: ['scp/kbo/kbo-hero-warden-vela-cross.png', 'scp/eth/eth-hero-sister-redline.png'],
     news: { said: "the wiki shows a card's signs over its sentence", at: '2026-12-23T22:29:53Z' } },
   { id: 'clankers', name: 'Clankers', line: 'You build robots. Whatever gets knocked off one lands in the yard, and anybody can bolt it back on.',
     news: { said: 'Every part carries a sign for what it does', at: '2026-12-23T21:12:07Z' } },
   { id: 'finance', name: 'Finance', line: 'You’re a trader living on borrowed money. Debt makes your people hit harder, and you pay for it every day.',
-    news: { said: 'A full street hides no number', at: '2026-12-23T21:16:12Z' } },
+    news: { said: 'On their cards, “you” is always you', at: '2026-12-23T23:02:59Z' } },
 ];
 
 /** What the frame all of them share has brought: said over every game whose own news is older. */

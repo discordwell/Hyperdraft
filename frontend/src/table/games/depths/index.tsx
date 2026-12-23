@@ -3,13 +3,14 @@ import { Painting } from '../../kit';
 import { slug } from '../../kit/Inspect';
 import { Board } from './Board';
 import { beat, goesOn, leaves, tell } from './beats';
-import { DEPTH_NAMES, isBoat, sideOf, type Card, type DepthsBoard } from './board';
+import { DEPTH_NAMES, canFire, isBoat, sideOf, type Card, type DepthsBoard } from './board';
 import { Face } from './Face';
 import { Ending } from './Ending';
 import { DoorSea, Hidden, Path } from './Screens';
-import { Eye, Plate, Price } from './signs';
+import { Eye, Plate, Price, withSigns } from './signs';
 import lesson from './lesson.json';
 import TERMS from './terms.json';
+import WORDS from './words.json';
 import './depths.css';
 import './read.css';
 import './lesson.css';
@@ -18,7 +19,14 @@ const reaches = (c: Card) => (c.top === undefined || c.floor === undefined ? '' 
 const paid = ([t, s]: readonly [number, number]) => [t && `${t} ${t === 1 ? 'Torpedo' : 'Torpedoes'}`, s && `${s} Sonar`].filter(Boolean).join(' and ') || 'nothing';
 const KINDS: Partial<Record<Card['kind'], string>> = { order: 'Order', standing: 'Standing order: it stays', mine: 'Mine', boat: 'Boat' };
 
-/** How a boat in the water stands, in words: who sees it, and whether it can still fire. */
+/** What its numbers are, which stand on it as signs: in the water, or what it costs and would be. */
+function counts(card: Card): string {
+  const { power, hull, left = hull, price } = card, boat = card.kind === 'boat';
+  const has = [boat && `Power ${power}`, typeof hull === 'number' && `${boat ? 'hull' : 'Hull'} ${left === hull ? hull : `${left} of ${hull}`}`].filter(Boolean).join(', ');
+  return [price && `Costs ${paid(price)}.`, (boat || card.kind === 'mine') && `${has}.`].filter(Boolean).join(' ');
+}
+
+/** How a boat in the water stands, in words: who sees it, and whether it can fire. */
 function stands(card: Card, id: string, board: DepthsBoard): string {
   if (!isBoat(card) || card.kind !== 'boat') return '';
   const mine = sideOf(board, id) === 'you';
@@ -26,7 +34,9 @@ function stands(card: Card, id: string, board: DepthsBoard): string {
   const seen = lit ? 'In the light: both sides see it.' : mine
     ? card.seen ? 'They have found it, and see it until it dives.' : `They see only a shadow here${card.they_know_it ? ', and know which boat it is' : ''}.`
     : card.seen ? 'You have found it, and see it until it dives.' : 'It has gone dark: look at it before you fire.';
-  return `${seen}${card.loaded ? '' : ` ${mine ? 'Your' : 'Their'} next turn loads its torpedo again.`}`;
+  const fires = !card.loaded ? `${mine ? 'Your' : 'Their'} next turn loads its torpedo again.` : card.waits ? `Launched this turn: it can fire from ${mine ? 'your' : 'their'} next turn on.`
+    : canFire(card) ? 'It can fire now.' : mine && board.active === 'you' && !board.shot ? 'It is loaded, and sees nobody it can hit.' : 'It is loaded.';
+  return `${seen}\n${fires}`;
 }
 
 export default defineGame<DepthsBoard>({
@@ -49,16 +59,17 @@ export default defineGame<DepthsBoard>({
     { title: 'Every depth between takes one off', text: 'A torpedo hits hardest at its own depth, and a loaded boat on its way can take the blow and fire back. Sink their Flagship.', picture: <Path /> },
   ],
   lesson,
-  terms: TERMS,
+  terms: { ...TERMS, ...WORDS },
+  plain: Object.keys(WORDS), // they are in most sentences: one that is held open says them, one after another
   wiki: true,
   signs: (text) => {
     const price = /^(?:(\d+) Torpedo(?:es)?)?(?: and )?(?:(\d+) Sonar)?$/.exec(text); // a price that stands alone; in a sentence it is words
-    return text && price ? <span className="dp-wiki-price" aria-label={text}><Price of={[Number(price[1] ?? 0), Number(price[2] ?? 0)]} /></span> : text;
+    return text && price ? <span className="dp-wiki-price" aria-label={text}><Price of={[Number(price[1] ?? 0), Number(price[2] ?? 0)]} /></span> : withSigns(text);
   },
   about: (card, id, board) => {
-    if (card.kind === 'dark') return { line: `Paid for with ${paid(card.paid ?? [0, 0])}`, text: `Nobody on your side has found it. Looking costs ${card.look} Sonar.`, glance: true };
+    if (card.kind === 'dark') return { line: `Paid for with ${paid(card.paid ?? [0, 0])}`, text: 'Nobody on your side has found it.', glance: true };
     const place = card.kind === 'boat' || card.kind === 'mine' ? reaches(card) : '';
-    return { text: [card.text, stands(card, id, board)].filter(Boolean).join('\n') || undefined, announced: card.text || null, line: [KINDS[card.kind], place].filter(Boolean).join(', '), terms: card.keys, wiki: `card-src-cards-depths-fleets-cards-${slug(card.name)}` };
+    return { text: [card.text, counts(card), stands(card, id, board)].filter(Boolean).join('\n') || undefined, announced: card.text || null, line: [KINDS[card.kind], place].filter(Boolean).join(', '), terms: card.keys, wiki: `card-src-cards-depths-fleets-cards-${slug(card.name)}` };
   },
   emptyDeck: 'With no card left to draw nothing happens: you play on with what you have.',
   beat: (raw, board, step) => beat(raw, board, step),
@@ -74,7 +85,7 @@ export default defineGame<DepthsBoard>({
       {!!move.modes[0] && <Plate is="sonar">{Number(/(\d+) Sonar/.exec(move.label)?.[1] ?? 1)}</Plate>}
     </span>
   ),
-  endWord: (move) => (move.kind === 'let' ? 'Brace' : 'End turn'),
+  endWord: (move) => (move.kind === 'let' ? 'Let it hit' : 'End turn'),
   pickWord: (move) => ({ guard: 'Guard', look: 'Look' }[move.kind] ?? move.label), // the button is round, and what is meant is ringed
   banner: (board) => (board.shot ? null : 'Your turn'),
   yourMove: (board) => (board.active === 'you' ? 'Your turn' : 'They fire'),
