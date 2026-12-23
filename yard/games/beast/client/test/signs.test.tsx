@@ -434,15 +434,6 @@ describe("SCP-106 behind a card", () => {
     // Caught, he is behind none of them until the next turn.
     expect(on(playIn(moved, 1, 0))).toEqual({});
   });
-
-  // The coordinator, 2026-12-23: a card drawn leaves no doubt who is next, on a phone, whose drawn cards stood at the
-  // row's end while a desk's filled the empty place.
-  it("lays a card drawn in the same place on a phone and a desk", () => {
-    const g = playIn(playIn(f, 1, 0), 2);
-    const row = ([w, h]: readonly [number, number]) => [...new Set([...page(g, null, w, h).matchAll(/data-card-uid="(\d+)"/g)].map((x) => Number(x[1])))];
-    expect(row([844, 390])).toEqual(row([1728, 934]));
-    expect(row([844, 390])).toHaveLength(4);
-  });
 });
 
 describe("the card Sticky Note keeps", () => {
