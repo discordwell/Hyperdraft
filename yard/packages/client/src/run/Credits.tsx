@@ -1,9 +1,13 @@
 // Credits (SPEC §7.11): every music and ambience file from the audio manifest
 // with its author, licence and evidence link. The audio area fills the manifest.
 
+import type { BedId } from "../audio/files.ts";
 import { AUDIO_MANIFEST } from "../audio/manifest.gen.ts";
 import { Drawer } from "../shared/ui/Drawer.tsx";
 import { skin } from "../shared/theme/skin.ts";
+
+/** A recording's own file name says nothing to a reader: these two are called by what is heard on them. */
+const NAMED: Partial<Readonly<Record<BedId, string>>> = { bar: "Bar Without Music", "room-tone": "Room Tone" };
 
 export function Credits() {
   return (
@@ -17,7 +21,7 @@ export function Credits() {
           <ul className="serif" style={{ margin: 0, paddingLeft: 18, display: "flex", flexDirection: "column", gap: 6 }}>
             {AUDIO_MANIFEST.map((a) => (
               <li key={a.file}>
-                <b>{a.title}</b>, {a.author}. {a.licence}.{" "}
+                <b>{NAMED[a.id] ?? a.title}</b>, {a.author}. {a.licence}.{" "}
                 <a href={a.evidence} target="_blank" rel="noreferrer" style={{ color: "inherit" }}>
                   Source
                 </a>

@@ -11,7 +11,10 @@ import { EndPage } from "./ending.tsx";
 import type { Fought, Model, PageEvent, Shape } from "./engine.ts";
 import { FIGHT, engine } from "./engine.ts";
 import { FightPage, board } from "./fight.tsx";
+import { AT_HER } from "./frame.ts";
 import { Handbook } from "./handbook/over.tsx";
+import { HandsPage } from "./hold.tsx";
+import { HOLD_CSS } from "./hold-css.ts";
 import { afterHer } from "./her-layer.tsx";
 import { Over } from "./her-page.tsx";
 import { LessonPage, useLesson } from "./lesson/page.tsx";
@@ -21,6 +24,7 @@ import { MOVE_CSS } from "./move/css.ts";
 import { softly } from "./move/leave.ts";
 import { ARRIVED, sails, turns } from "./move/pace.ts";
 import { DOCK_CSS } from "./dock-css.ts";
+import { SHORT_CSS } from "./short.tsx";
 import { ENDING_CSS } from "./ending-css.ts";
 import { PortPage } from "./dock-page.tsx";
 import { wanted } from "../look/index.ts";
@@ -38,6 +42,8 @@ import { skins } from "./theme.ts";
 import { listen } from "./steps/open.ts";
 import { Title } from "./title.tsx";
 import { TITLE, TITLE_WORDS } from "./words.ts";
+import { HELD_CSS } from "../look/hold-css.ts";
+import { HeldPage } from "../look/hold.tsx";
 
 /** The narrowest desk page: a window narrower than this gets the whole page smaller. */
 const NARROWEST = 1440;
@@ -57,12 +63,14 @@ function spare(work: Iterator<unknown>): void {
 /** The game's own style sheet, put in once; and with the first page the pictures of the next ones are sent for. */
 function dress(): void {
   if (document.getElementById("hf-css") !== null) return;
-  document.head.append(Object.assign(document.createElement("style"), { id: "hf-css", textContent: CSS + DOCK_CSS + ENDING_CSS + FOUND_CSS + MOVE_CSS + BAR_CSS + TITLE_CSS + LOOK_DOCK_CSS }));
+  document.head.append(Object.assign(document.createElement("style"), { id: "hf-css", textContent: CSS + DOCK_CSS + ENDING_CSS + FOUND_CSS + MOVE_CSS + (wanted ? HELD_CSS : HOLD_CSS) + SHORT_CSS + BAR_CSS + TITLE_CSS + LOOK_DOCK_CSS }));
   listen();
   softly();
   answers(sound);
+  // The chart's first bars wait for nobody: they are made off the page, and Hard may be pressed at once (asked for so, 2026-12-23).
+  void begin(["chart.1.opens"]);
   // Her hands come first of what waits for her.
-  afterHer(() => setTimeout(() => { fetchAhead(); spare(readAhead()); void begin(); }, 1500));
+  afterHer(() => setTimeout(() => { fetchAhead(); spare(readAhead()); void begin(["title"]); }, 1500));
 }
 const styled = (page: View<Shape>): View<Shape> => {
   const Of = fitted(page);
@@ -98,7 +106,7 @@ function route({ obs }: Model): Route {
 const Reward: View<Shape> = (props) => {
   const page = props.model.obs?.page;
   if (page === undefined || !("ask" in page)) return null;
-  return page.ask === "wrecks" ? <WrecksPage {...props} /> : page.ask === "arm" ? <ArmPage {...props} /> : <PartsPage {...props} />;
+  return page.ask === "wrecks" ? (wanted && props.box.form !== "phone" ? <HeldPage {...props} /> : AT_HER.hands[props.box.form ?? "desk"] ? <HandsPage {...props} /> : <WrecksPage {...props} />) : page.ask === "arm" ? <ArmPage {...props} /> : <PartsPage {...props} />;
 };
 
 const glyphs: GlyphSet = {};

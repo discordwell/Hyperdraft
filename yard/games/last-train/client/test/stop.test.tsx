@@ -11,6 +11,7 @@ import { setInputKind } from "../../../../packages/shell/src/app/input.ts";
 import type { Store } from "../../../../packages/shell/src/app/store.ts";
 import type { Form } from "../../../../packages/shell/src/layout/screens.ts";
 import { TAKE_OUT } from "../../../../packages/shell/src/ui/TakeOut.tsx";
+import { story } from "../../bible/story.ts";
 import { BILLED } from "../../content/flags.ts";
 import { EVENTS, EVENT_KEYS } from "../../content/events/index.ts";
 import { game } from "../../content/index.ts";
@@ -115,6 +116,45 @@ describe("a stop on its page", () => {
     }
   });
 
+  it("the auction's bid says it takes all her money, and the least it takes where she has less", () => {
+    for (const [money, says] of [[310, "All: −310"], [65, "All, 120 at the least"]] as const)
+      for (const [form, size] of BOXES) expect(told(at(standing("unknown", { act: 3, stands: "a3-auction", money }), form, size).markup), form).toContain(says);
+  });
+
+  it("the auction's sale says what each thing pays, and how many of a card she has, before one is picked", () => {
+    const s = choose(standing("unknown", { act: 3, stands: "a3-auction", fittings: ["salt_lick"] }), "sell").state;
+    const { deck } = observe(game, s).run;
+    for (const [form, size] of BOXES) {
+      const feet = [...at(s, form, size).markup.matchAll(/data-given-foot="([^"]*)"/g)].map((m) => m[1]!);
+      expect(feet.length, form).toBe(waysOf(asks(s)).choices.length);
+      for (const f of feet) expect(f, form).toMatch(/(^|  )\+\d+$/);
+      expect(feet.some((f) => f.startsWith(`×${deck.filter((c) => String(c.card) === "brace").length}  +`)), form).toBe(true);
+    }
+  });
+
+  // Regression (a player's look, 2026-12-23): a choice shut for want of a plain fight ahead, or of a card to give, said "Not now."
+  it("a choice that is shut for any other reason says which", () => {
+    // Every plain fight of the line is behind her.
+    const last = standing("unknown", { act: 1, stands: "a1-desk", money: 200 });
+    last.run.map = { ...last.run.map!, stops: last.run.map!.stops.map((s) => (s.kind === "fight" ? { ...s, kind: "water" as const, case: null } : s)) };
+    const bare = standing("unknown", { act: 3, stands: "a3-wait", cards: [] });
+    bare.run.relics = [];
+    for (const [s, why] of [[last, "There is no plain fight left ahead."], [bare, "You have no rare card and no fitting."]] as const) {
+      expect(asks(s).ways.filter((w) => !w.can).map((w) => w.short)).toContain(why);
+      for (const [form, size] of BOXES) expect(told(at(s, form, size).markup)).toContain(why);
+    }
+  });
+
+  // Regression (a player's look, 2026-12-23): nothing on the page said where she was, though the chart and the page after it did.
+  it("is headed with its name, the one the chart has for it", () => {
+    for (const [name, s] of stops(PLAY))
+      for (const [form, size] of BOXES) {
+        const { markup } = at(s, form, size);
+        const title = story.scenes.find((x) => x.key === name.replace(/^deal-(\d)$/, "a$1-deal"))?.title ?? (name.startsWith("pickup") ? "Pick-up" : "Wreck");
+        expect(/data-region="stop-name"[^>]*>([^<]*)</.exec(markup)?.[1], `${name} on ${form}`).toBe(esc(title));
+      }
+  });
+
   it("the signs on a choice add up to what it does to her health, money and train", () => {
     let held = 0;
     for (const [name, s] of stops({ ...PLAY, hp: 40 })) {
@@ -140,6 +180,21 @@ describe("a stop on its page", () => {
     expect(held).toBeGreaterThan(20);
   });
 
+  // Regression (a player's run, 2026-12-23): Death's "A rare card or a fitting" was read as what he gives.
+  it("a price in words says that it is taken", () => {
+    let held = 0;
+    for (const [name, s] of stops(PLAY)) {
+      const words = [...new Set(asks(s).ways.map((w) => w.asks))].filter((x) => x !== "" && askedMark(x) === null);
+      for (const [form, size] of BOXES) {
+        const markup = told(at(s, form, size).markup);
+        // The card his bill goes on is shown beside the choices, and not said again on them.
+        for (const x of words) expect(markup, `${name} on ${form} ${size.w}x${size.h}`).toContain(esc(`Takes ${x.split(" on ")[0]!}`));
+      }
+      held += words.length;
+    }
+    expect(held).toBeGreaterThan(0);
+  });
+
   it("the Devil's offers show the card his bill goes on, whole, with what he takes said once", () => {
     for (const act of [1, 2] as const) {
       const s = standing("unknown", { act, stands: "deal", cards: ["steam_hammer", "cowhand", "coal_shovel"] });
@@ -157,13 +212,13 @@ describe("a stop on its page", () => {
     }
   });
 
-  it("says its scene on its own page and not over it, and plays its answer after", () => {
+  it("says its scene on its own page and not over it, and goes straight on to what a choice gives unless someone answers", () => {
+    const answered: string[] = [];
     for (const [name, s] of stops(PLAY)) {
       const { store, model } = at(s, "desk", BOXES[0]![1]);
       expect(client.views.over?.(model) ?? null, name).toBeNull();
       const [first] = waysOf(asks(s)).choices;
       const answer = linesAt(asks(s).kind === "deal" ? "deal/taken" : `${asks(s).key}/${first!.payload.slice("road:".length)}`);
-      if (answer.length === 0) continue;
       const now = () => pageObs(modelOf(store))!.road!.stop;
       const says = (): string => client.views.over?.(modelOf(store))?.says?.join(" ") ?? "";
       press(store, wayKey(first!));
@@ -171,8 +226,11 @@ describe("a stop on its page", () => {
       if (now()?.asking === true) press(store, wayKey(waysOf(now()!).choices[0]!));
       if (now()?.asking === true) press(store, wayKey(waysOf(now()!).past));
       const said = says();
+      if (answer.length === 0) expect(client.views.over?.(modelOf(store)) ?? null, name).toBeNull();
+      else answered.push(name);
       for (const l of answer) expect(said, name).toContain(l.text);
     }
+    expect(answered).toEqual(["a1-desk"]);
   });
 });
 
@@ -214,19 +272,16 @@ describe("the riders", () => {
     }
   });
 
-  it("the one she takes is seen aboard and the other seen left, whether or not anything is said", () => {
+  it("the one she takes rides at once, with no page between her and the chart", () => {
     for (const act of [1, 2, 3] as const) {
       const s = standing("pickup", { ...PLAY, act });
-      const [one, other] = met(s) as [RiderKey, RiderKey];
-      for (const [took, left] of [[one, other], [other, one]] as const)
-        for (const [form, size] of BOXES) {
-          const { store } = at(s, form, size);
-          press(store, `mech:train:road:${took}`);
-          const over = redrawOver(store, size, form);
-          const picture = over.slice(over.indexOf('data-region="scene'));
-          expect(drawn(picture, took), `${took} aboard on ${form} ${size.w}x${size.h}`).toBeGreaterThan(0);
-          expect(drawn(picture, left), `${left} left on ${form} ${size.w}x${size.h}`).toBeGreaterThan(0);
-        }
+      const { store } = at(s, "desk", BOXES[0]![1]);
+      const [took] = met(s);
+      press(store, `mech:train:road:${took!}`);
+      const m = modelOf(store);
+      expect(client.views.over?.(m) ?? null).toBeNull();
+      expect(m.obs!.inner.screen.view).toBe("board");
+      expect(pageObs(m)!.road!.train.riders).toContain(took);
     }
   });
 });
@@ -251,18 +306,18 @@ describe("what the Devil is owed", () => {
   }
 
   // Act 3 opens straight on a fight, and the page knew no train of hers in a fight: the carriages he takes were never drawn, and the act's title showed three bare ones.
-  it("as Act 3 opens, the carriages with his bills on are seen let go, his line under them", () => {
+  it("as Act 3 opens, the carriages with his bills on are seen let go, the word why under them", () => {
     for (const n of [1, 2]) {
       const { state, key } = lastOfAct2(n);
       const { store } = at(state, "desk", BOXES[0]![1]);
       press(store, key);
       const says = (): string => client.views.over?.(modelOf(store))?.says?.join(" ") ?? "";
       const heard = [says()];
-      for (let i = 0; i < 12 && !says().includes("He wasn't asking."); i++) {
+      for (let i = 0; i < 12 && !says().includes("Those had his bill of sale on them."); i++) {
         store.send({ kind: "local", msg: { t: "seam" } });
         heard.push(says());
       }
-      expect(says()).toContain("He wasn't asking.");
+      expect(says()).toContain("Those had his bill of sale on them.");
       // Regression (2026-12-22, the page as played): between the fights he was named as his last fight names him.
       expect(heard.join(" ")).toContain("The Devil: ");
       expect(heard.join(" ")).not.toContain("The Devil Himself");
@@ -330,6 +385,7 @@ describe("which one", () => {
       for (const l of sales) expect(controls(markup, l.key)).toBe(0);
       store.send({ kind: "local", msg: { t: "removing", open: "sell" } });
       const open = redraw(store, size, form).markup;
+      expect(open).toContain("She buys none you started with.");
       for (const l of sales) {
         expect(tagsWith(open, { "data-control": TAKE_OUT.pick(Number(l.key.split("/")[1])) }).length, l.key).toBe(1);
         expect(controls(open, l.key)).toBe(0);

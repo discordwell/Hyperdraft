@@ -85,8 +85,8 @@ function within(parts: readonly Part[], a: Part, b: Part): boolean {
   return false;
 }
 
-/** What breaks the phone's rules on a page: an empty list when nothing does. */
-function broken(page: Page): string[] {
+/** What breaks the phone's rules on a page: an empty list when nothing does. `narrow`: the parts that share less than a finger's width each (`shareCells`). */
+function broken(page: Page, narrow: ReadonlySet<string> = new Set()): string[] {
   const out: string[] = [];
   const { size, parts } = page;
   const names = new Set<string>();
@@ -95,7 +95,7 @@ function broken(page: Page): string[] {
     names.add(p.name);
     if (!inside(p.r, size)) out.push(`${p.name} ${JSON.stringify(p.r)} stands outside ${at(size)}`);
     if (!(p.r.w > 0 && p.r.h > 0)) out.push(`${p.name} ${JSON.stringify(p.r)} has no area`);
-    if ((p.kind === "control" || p.kind === "explain") && least(p.r) < TAP - 0.001) out.push(`${p.name}, a tap target, is ${Math.round(least(p.r))} px on its smaller side`);
+    if ((p.kind === "control" || p.kind === "explain") && (narrow.has(p.name) ? p.r.h : least(p.r)) < TAP - 0.001) out.push(`${p.name}, a tap target, is ${Math.round(least(p.r))} px on its smaller side`);
     if (p.px !== undefined && p.px < (p.rules === true ? RULES_LEAST : TEXT_LEAST)) out.push(`${p.name}'s text is ${p.px} px`);
     if (p.in !== undefined) {
       const box = parts.find((x) => x.name === p.in);
@@ -116,7 +116,7 @@ function broken(page: Page): string[] {
 /** The cover's title (the game's name, as the shell's build sets it). */
 const TITLE = "Everybody Back In";
 
-const keep = (page: Page, what: string): void => expect(broken(page), `${what} at ${at(page.size)}`).toEqual([]);
+const keep = (page: Page, what: string, narrow?: ReadonlySet<string>): void => expect(broken(page, narrow), `${what} at ${at(page.size)}`).toEqual([]);
 
 /** The bar with everything in it a fight, or a page between fights, can hold. */
 const FIGHT_BAR: BarNeeds = { fight: true, trophies: 9, behind: true, owed: false, cells: false, map: true, out: true, used: true, variant: true, chapter: true };
@@ -199,13 +199,36 @@ const NEEDS: readonly FightNeeds[] = [
 const overlap = (a: Rect, b: Rect, slack = 0.5): boolean => a.x + a.w > b.x + slack && b.x + b.w > a.x + slack && a.y + a.h > b.y + slack && b.y + b.h > a.y + slack;
 const holds = (a: Rect, b: Rect, slack = 1): boolean => a.x >= b.x - slack && a.y >= b.y - slack && a.x + a.w <= b.x + b.w + slack && a.y + a.h <= b.y + b.h + slack;
 
+/**
+ * The cells at the side that are narrower than a finger. Regression (2026-12-23): on the narrow phones the cells and the
+ * lines of a crowd have not a finger's width each; the lines got less than one, and a cell's place lay over the next one's.
+ * There the lines keep a finger's width, and the cells share what is left evenly, and touch.
+ */
+function shareCells(l: PhoneFightLayout, where: string): ReadonlySet<string> {
+  const shut = new Set(l.things.filter((t) => t.stand === "shut").map((t) => t.figure as string));
+  const cells = l.phone.columns.filter((c) => c.r.w < TAP);
+  if (cells.length === 0) return new Set();
+  expect(cells.every((c) => shut.has(c.id)), `${where}: only cells are narrower than a finger`).toBe(true);
+  expect(cells.length, `${where}: every cell alike`).toBe(shut.size);
+  const wide = cells.map((c) => c.r.w);
+  expect(Math.max(...wide) - Math.min(...wide), `${where}: even shares`).toBeLessThanOrEqual(1);
+  // With up to four not shut in and three cells, every cell has a whole finger at every size.
+  expect(l.phone.columns.length - cells.length > 4 || cells.length > 3, `${where}: narrower only with more than four beside them, or more than three cells`).toBe(true);
+  const across = cells.map((c) => c.r).sort((a, b) => a.x - b.x);
+  for (let k = 1; k < across.length; k++) expect(across[k]!.x, `${where}: cells touch`).toBe(across[k - 1]!.x + across[k - 1]!.w);
+  const lines = l.phone.columns.filter((c) => !shut.has(c.id)).map((c) => c.r.w);
+  expect(Math.min(...lines), `${where}: the lines have no width to give`).toBe(LINE.least);
+  return new Set(cells.map((c) => c.id));
+}
+
 describe("the fight on a phone", () => {
   it("stands every part inside the box, none over another, every tap a finger's size, at every size and count", () => {
     for (const s of SIZES)
       for (let n = 1; n <= MOST_THINGS; n++)
         for (const p of PATTERNS) {
           const l = fightAt(s, n, p);
-          for (const need of NEEDS) keep(phoneFightPage(l, need), `the fight, ${n} things ${p.name}, ${need.hold ? "hold" : need.choice ? "choice" : "plain"}`);
+          const narrow = shareCells(l, `${at(s)}, ${n} things ${p.name}`);
+          for (const need of NEEDS) keep(phoneFightPage(l, need), `the fight, ${n} things ${p.name}, ${need.hold ? "hold" : need.choice ? "choice" : "plain"}`, narrow);
         }
   });
 
@@ -478,6 +501,10 @@ describe("the pages between fights on a phone", () => {
             const refused = phoneTitleLayout(s, { buttons, ran, titleChars, hookChars: 140, refusedChars: SAVE_REFUSED.unread.length });
             keep(refused, `the title, ${buttons} buttons, a save not loaded${refused.ran ? ", his last runs" : ""}`);
             if (ran && s.h >= 360) expect(refused.ran, at(s)).toBe(true);
+            // So too under a line that says where the run he left stands.
+            const waits = phoneTitleLayout(s, { buttons, ran, titleChars, hookChars: 140, stands: true });
+            keep(waits, `the title, ${buttons} buttons, a run that waits${waits.ran ? ", his last runs" : ""}`);
+            if (ran && s.h >= 360) expect(waits.ran, at(s)).toBe(true);
           }
     }
     expect(ENDING_BUTTON_W).toBeGreaterThanOrEqual(TAP);

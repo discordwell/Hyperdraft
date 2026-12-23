@@ -19,6 +19,12 @@
 //   buyCard, buyRelic, upgrade   a click on the thing, which brings it up large,    closer.tsx
 //                                then on the button beside it that pays for it
 //   mech:debt:take:<id>          the same, on a gift of the dark gods               offer.tsx
+//   takeRelic                    the same, on one of Wheels's first three; a       sellers.tsx
+//                                part a fight pays, one click
+//   offDuty, to rest             the same, on the Rest's hammock; its tools, one    rest.tsx
+//                                click, which opens the deck
+//   takeThing                    the same, on a Stash's card or coin; on work for    stash.tsx
+//                                the deck, one click, which opens the deck
 //   every other action           a click on the control that carries its key        the map, the reward, the Rest, the
 //                                (travel, take, skip, walk on, rest ...)             ending
 //
@@ -31,7 +37,7 @@ import { CLOSER } from "./closer.tsx";
 import type { Shape } from "./shape.tsx";
 import { CONTROL, DROP, SEL, readEnd, readHub } from "./shape.tsx";
 
-export const gestures: Gestures<Shape> = (l) => {
+export const gestures: Gestures<Shape> = (l, o) => {
   const a = l.action;
   if (a.t === "play") return a.target === null ? { kind: "click", at: SEL.control(CONTROL.playHere), via: [SEL.handCard(a.card as number)] } : { kind: "drag", from: SEL.handCard(a.card as number), to: SEL.drop(DROP.foe(a.target as number)) };
   const end = a.t === "endTurn" ? readEnd(l.key as string) : null;
@@ -41,6 +47,9 @@ export const gestures: Gestures<Shape> = (l) => {
   const fed = /^mech:line:feed:(\d+)$/.exec(l.key as string);
   if (fed !== null) return { kind: "click", at: SEL.action(l.key as string), via: [SEL.handCard(Number(fed[1]))] };
   if (a.t === "removeCard") return { kind: "click", at: SEL.action(l.key as string), via: [SEL.control(TAKE_OUT.open), SEL.control(TAKE_OUT.pick(a.card as number))] };
-  if (a.t === "buyCard" || a.t === "buyRelic" || a.t === "upgrade" || a.t === "copyCard" || readHub(l.key as string)?.t === "take") return { kind: "click", at: SEL.action(l.key as string), via: [SEL.control(CLOSER.at(l.key as string))] };
+  if (a.t === "buyCard" || a.t === "buyRelic" || a.t === "upgrade" || a.t === "copyCard" || readHub(l.key as string)?.t === "take" || (a.t === "takeThing" && takenAtOnce(o, a.at)) || (a.t === "offDuty" && a.what === "rest") || (a.t === "takeRelic" && o.screen.view === "reward" && o.screen.opening === true)) return { kind: "click", at: SEL.action(l.key as string), via: [SEL.control(CLOSER.at(l.key as string))] };
   return { kind: "click", at: SEL.action(l.key as string) };
 };
+
+/** Whether a thing of a Stash is hers as it is taken: a card or coin; work on the deck goes on to the deck, and back. */
+const takenAtOnce = (o: Parameters<Gestures<Shape>>[1], at: number): boolean => o.screen.view === "reward" && o.screen.choice?.choice === "thing" && o.screen.choice.options[at]?.gives !== "deck";

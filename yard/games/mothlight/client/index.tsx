@@ -15,7 +15,7 @@ import { engine } from "./engine.tsx";
 import { facts, frames } from "./facts.tsx";
 import { endTurnKey } from "./fight.tsx";
 import { glyphs } from "./glyphs.tsx";
-import { tutorial } from "./guide.ts";
+import { lesson } from "./lesson/waters.ts";
 import { STORY } from "./story.tsx";
 import { skins } from "./skin.tsx";
 import { slice } from "./slice.tsx";
@@ -58,10 +58,11 @@ const client: Omit<GameClient<Shape>, "views" | "frame"> = {
     terms,
     keywords: {},
     kinds: KINDS,
+    hard: "Stronger foes, no healing after a fight, and a card in your deck that can't be played.",
     block: { word: "Block", line: saysOf("block").line },
   },
   wiki: { cardFace, thingPage, why },
-  tutorial,
+  lesson,
   engine,
   skin: skins,
   art,

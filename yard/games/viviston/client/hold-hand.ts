@@ -34,16 +34,18 @@ export type Pose = { readonly hand: Painted; readonly at: Spot; readonly turn: n
 export function laidOn({ hand: { pinch }, at, turn, size, other }: Pose): string {
   return `translate(${at.x.toFixed(1)}px, ${at.y.toFixed(1)}px) rotate(${turn.toFixed(4)}rad) scale(${(other ? -size : size).toFixed(4)}, ${size.toFixed(4)}) translate(${-pinch.x}px, ${-pinch.y}px)`;
 }
-/** Where its wrist is, and which way the hand goes from there: 0 up. */
-export function wristOf({ hand: { pinch, wrist, down }, at, turn, size, other }: Pose): Spot & { readonly way: number } {
-  const x = (wrist.x - pinch.x) * (other ? -size : size), y = (wrist.y - pinch.y) * size, [c, s] = [Math.cos(turn), Math.sin(turn)];
-  return { x: at.x + x * c - y * s, y: at.y + x * s + y * c, way: turn + (down === true ? Math.PI : 0) };
+/** Where a dot of its picture is on the page. */
+export function onPage({ hand: { pinch }, at, turn, size, other }: Pose, dot: Spot): Spot {
+  const x = (dot.x - pinch.x) * (other ? -size : size), y = (dot.y - pinch.y) * size, [c, s] = [Math.cos(turn), Math.sin(turn)];
+  return { x: at.x + x * c - y * s, y: at.y + x * s + y * c };
 }
+/** Where its wrist is, and which way the hand goes from there: 0 up. */
+export const wristOf = (pose: Pose): Spot & { readonly way: number } => ({ ...onPage(pose, pose.hand.wrist), way: pose.turn + (pose.hand.down === true ? Math.PI : 0) });
 /** Between two ways, the short way round. */
 export const turned = (from: number, to: number, share: number): number => from + Math.atan2(Math.sin(to - from), Math.cos(to - from)) * share;
 
 /** Where on its picture a thing is taken, as shares of it, when it has a place for a hand. */
-const TAKEN: Readonly<Record<string, readonly [number, number]>> = { bigLoudOne: [0.84, 0.76], hatStand: [0.72, 0.7], tinOpener: [0.12, 0.7] };
+const TAKEN: Readonly<Record<string, readonly [number, number]>> = { bigLoudOne: [0.84, 0.76], hatStand: [0.72, 0.7], tinOpener: [0.12, wanted ? 0.7 : 0.74] };
 /** Whether the hand whose thumb is on the left has it. `left`: it lies over the hinder half of her. */
 export const otherHand = (id: string | null, left: boolean): boolean => { const own = TAKEN[id ?? ""]; return own === undefined ? left : own[0] > 0.5; };
 
@@ -54,6 +56,8 @@ const EYE = 48, edges = new Map<string, readonly [number, number]>();
 export function takenBy(id: string | null, pic: HTMLImageElement | null, other: boolean): readonly [number, number] {
   const own = TAKEN[id ?? ""];
   if (own !== undefined) return own;
+  // Without the new look low at its side, so that all of it is seen.
+  if (!wanted) return [other ? 0.71 : 0.29, id === null ? 0.62 : 0.72];
   if (pic === null || pic.naturalWidth === 0) return [other ? 0.8 : 0.2, 0.64];
   const key = `${pic.src} ${other}`, had = edges.get(key);
   if (had !== undefined) return had;

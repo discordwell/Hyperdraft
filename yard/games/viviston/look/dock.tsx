@@ -9,10 +9,11 @@ import { nameOf } from '../client/engine.ts';
 import { faceOf, linesOf } from '../client/face.ts';
 import { rowsOf } from '../client/fit.ts';
 import { cardPart, personPart } from '../client/her.ts';
+import type { Stand } from '../client/her-layer.tsx';
 import { calm, her, placeOf } from '../client/her-layer.tsx';
 import { pace } from '../client/move/pace.ts';
 import type { PageOf, Props } from '../client/parts.tsx';
-import { Choice, Go, Page, barOf, bodyOf, isPhone } from '../client/parts.tsx';
+import { Choice, Go, Page, barOf, bodyOf, fighting, isPhone } from '../client/parts.tsx';
 import type { Will } from '../client/point.ts';
 import { boxPaint, paintNumber } from '../client/racks.ts';
 import { Said } from '../client/steps/said.tsx';
@@ -23,7 +24,6 @@ import { Crew } from './errands.ts';
 import { whale } from './index.ts';
 import type { Skin } from './skins.tsx';
 import { SKINS } from './skins.tsx';
-import { lies } from './stand.ts';
 import { Asks, Collar, Comes, Drop, Grows, Knife, PartHeld, Spine, pictureOf } from './station.tsx';
 
 type Port = PageOf<'port'>;
@@ -127,7 +127,7 @@ function usePull(crew: RefObject<Crew | null>, obs: Observation | null, page: Po
   return lifted;
 }
 /** Her arms on this page, and the containers that are paid and that no hand has taken yet. */
-function useCrew({ box, model: { obs } }: Props, page: Port | null, stand: ReturnType<typeof lies>) {
+function useCrew({ box, model: { obs } }: Props, page: Port | null, stand: Stand) {
   const host = useRef<HTMLDivElement>(null), crew = useRef<Crew | null>(null), due = useRef<(() => Errand)[]>([]), [owed, setOwed] = useState(0), arms = obs?.arms.length ?? 0;
   useEffect(() => { if (host.current === null) return; const mine = (crew.current = new Crew(host.current, whale.arms, { calm: calm(), pace })); return () => { mine.dispose(); crew.current = null; }; }, []);
   useEffect(() => crew.current?.lies(arms, box, stand), [arms, box, stand.x, stand.y, stand.w]);
@@ -175,7 +175,7 @@ export function DockPage(props: Props) {
   const page = obs !== null && 'at' in obs.page && obs.page.at === 'port' ? obs.page : null;
   const phone = isPhone(box), { w, h } = box.size, { name, gap, side } = phone ? PHONE : DESK;
   // She lies a little lower than in a fight, so that the hands of the station have room; on a phone smaller too, between Undo and Undock (asked for so, 2026-12-23).
-  const fights = lies(box), stand = phone ? { x: w * 0.5, y: h * 0.80, w: w * 0.4 } : { ...fights, y: fights.y + DESK.lower }, { layer, owed, lifted } = useCrew(props, page, stand);
+  const fights = fighting(box), stand = phone ? { x: w * 0.5, y: h * 0.80, w: w * 0.4 } : { ...fights, y: fights.y + DESK.lower }, { layer, owed, lifted } = useCrew(props, page, stand);
   const tip = useTip({ title: PORT.home.name, line: PORT.home.next(page?.home.next ?? 1) });
   if (obs === null || page === null) return null;
   const all = [...page.deals.map((d) => offered(d, obs, send, phone)), home(page, obs, tip)];

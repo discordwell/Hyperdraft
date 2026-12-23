@@ -1,8 +1,8 @@
 // Something long and heavy wrapped in cloth: soft long folds, drawn tight by four straps, and the shape under it only to be
-// guessed. Smooth, no planes (asked for so, 2026-12-23). It is a height field, made once, a few rows in every picture:
+// guessed. Smooth, no planes (asked for so, 2026-12-23). It is a height field, made once, some rows in every picture:
 // how it hangs in the dark, and what each light adds.
 
-import { clamp, mix } from "../scene.ts";
+import { SPENDS, clamp, mix } from "../scene.ts";
 
 /** Lengths are in units of half its greatest height; it is so long, and the sheets have so much room round it. */
 export const LONG = 6.8, PAD = 0.24, WIDE = LONG + 2 * PAD, HIGH = 2.3 + 2 * PAD;
@@ -46,7 +46,7 @@ export function cloth(fine: number, lamps: readonly Lamp[]): Cloth {
   let row = 0, last: Float32Array | null = null;
   const line = (y: number): Float32Array => Float32Array.from(cols, (c) => height(c, y / fine - HIGH / 2));
   const some = (): void => {
-    const rows = Math.min(12, h - row), images = all.map((g) => g.createImageData(w, rows));
+    const rows = Math.min(6, h - row), images = all.map((g) => g.createImageData(w, rows));
     last ??= line(row);
     for (let j = 0; j < rows; j++) {
       const now: Float32Array = last, next = line(row + j + 1), y = (row + j + 0.5) / fine - HIGH / 2;
@@ -66,5 +66,5 @@ export function cloth(fine: number, lamps: readonly Lamp[]): Cloth {
     images.forEach((im, i) => all[i]!.putImageData(im, 0, row));
     row += rows;
   };
-  return { fine, dark, lit, done: () => { if (row < h) some(); return row >= h; } };
+  return { fine, dark, lit, done: () => { const until = performance.now() + SPENDS; while (row < h) { some(); if (performance.now() > until) break; } return row >= h; } };
 }

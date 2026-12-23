@@ -55,7 +55,7 @@ const say = (ev: LineFoeEv, n: number): Op => ({ op: "mech", id: LINE, ev, n });
 
 /**
  * Each test foe: its party (the word's own, synthesis 2.12; the Lantern Men are no party yet, ask T3-page-adds), its
- * health and its one act, said every turn. A load's foe is a boss (its hits grow as its words say).
+ * health and its one act, said every turn.
  */
 const SPECS: Readonly<Record<TestFoe, { readonly party: PartyId; readonly hp: number; readonly act: readonly Op[]; readonly boss?: true }>> = {
   polish: { party: "keepers", hp: 70, act: [hit(4), say("polish", 1)] },
@@ -74,9 +74,7 @@ const SPECS: Readonly<Record<TestFoe, { readonly party: PartyId; readonly hp: nu
   frame: { party: "keepers", hp: 70, act: [hit(4), say("frame", 1)] },
   aim: { party: "hunter", hp: 70, act: [hit(9), say("aim", 15)] },
   collect: { party: "collectors", hp: 70, act: [hit(4), say("collect", 1)] },
-  load: { party: "conscripts", hp: 60, act: [hit(4), say("load", 10)], boss: true },
-  // It calls a dummy (20 health) and pays 20 of its own for each it called.
-  wages: { party: "conscripts", hp: 60, act: [{ op: "summon", enemy: enemyId("tf_dummy"), count: 1, upTo: 2 }, say("wages", 20), hit(4)] },
+  lift: { party: "privateers", hp: 70, act: [hit(4), say("lift", 1)] },
   cue: { party: "troupe", hp: 30, act: [hit(4, ["cue"])] },
   loot: { party: "conscripts", hp: 30, act: [hit(5, ["loot"])] },
   lantern: { party: "hunter", hp: 30, act: [hit(4, ["lantern"])] },

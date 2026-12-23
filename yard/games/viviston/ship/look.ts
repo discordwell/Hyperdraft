@@ -62,9 +62,16 @@ float gash(vec3 p, int i, out vec3 away){
 float lips(float k, float w){ return (smoothstep(.55,1.18,k)*smoothstep(2.7,1.25,k))*(.030+.10*w); }
 `;
 
+/** Her mouth: `jaw` its corner and how far it is open, in radians, `lips` the line her lips meet on, from the front of it back to that corner. */
+const JAW = /* glsl */ `
+uniform vec4 jaw; uniform vec2 lips8[8];
+float lipAt(float x){ float t = clamp((lips8[0].x-x)/(lips8[0].x-lips8[7].x),0.,1.)*7.; int i = int(min(floor(t),6.)); return mix(lips8[i].y, lips8[i+1].y, t-float(i)); }
+`;
+
 const MOVE = /* glsl */ `
 uniform sampler2D states; uniform float time, breathe; uniform vec4 blow; uniform float blowT, spot, beatT; uniform vec4 dents[3];
 ${GASH}
+${JAW}
 // one beat of her tail: she draws it back, strikes, and it swings out. The end of it comes after the root, and her head hardly knows (the same in now3, index.ts)
 float swell(float t, float a, float b){ return t<=a || t>=b ? 0. : .5-.5*cos(6.2832*(t-a)/(b-a)); }
 float stroke(float t){ return swell(t,.32,1.10) - .30*swell(t,0.,.55) - .26*swell(t,.86,1.75); }
@@ -129,6 +136,8 @@ void main(){
   #ifdef SHEET
   p += n*u*breathe*.16*sin(time*1.7 + p.x*3.1 + p.y*2.3);
   #endif
+  // what lies under her lips goes down about the corner of her mouth
+  if (jaw.z > 0.) { float a = -jaw.z*smoothstep(.05,-.05,position.y-lipAt(position.x))*smoothstep(jaw.x-1.6,jaw.x+.8,position.x), c = cos(a), s = sin(a); vec2 d = p.xy-jaw.xy; p.xy = jaw.xy + vec2(d.x*c-d.y*s, d.x*s+d.y*c); n.xy = vec2(n.x*c-n.y*s, n.x*s+n.y*c); }
   if (beatT < 2.4) n = leant(p, n);
   p = whole(p);
   vPos = position; vW = p; vN = n; vQ = q; vMat = mix(mat, vec4(.1,0.,0.,0.), away0); vBake = mix(bake, vec4(open1,.1,.5,0.), away0); vGone = away0; vRaw = raw; vMine = spot < .5 ? 1. : float(part) == spot ? own : 0.; vState = vec4(u, st.y, st.z, st.w)*vec4(1.,own,own,own);
@@ -188,6 +197,7 @@ vec4 made0(vec3 N0, vec3 V, float big, float mid, float fine, float ao){
   return last(col);
 }
 #endif
+${JAW}
 void main(){
   vec3 N0 = normalize(vN), V = normalize(cameraPosition - vW);
   #ifdef SHEET
@@ -337,6 +347,8 @@ void main(){
   outColor = vec4(film(col)*a, a);
   outColor.rgb *= alone.w > 0. ? 1. : mix(.45,1.,vMine); if (alone.w > 0.) outColor *= step(.5, vMine);
   #else
+  // between her open lips it is dark, and warm far in
+  if (jaw.z > 0.) { float d = abs(vPos.y-lipAt(vPos.x)), in1 = smoothstep(.085,.045,d)*smoothstep(jaw.x+.02,jaw.x+.4,vPos.x)*smoothstep(0.,.06,jaw.z); col = mix(col, C(.115,.030,.034)*(.35+.65*smoothstep(.05,.0,d)) + gloss*spec(Nw,V,rimDir,gr,vec3(.04))*RIM*.12, in1); }
   // with many pieces in her the hollows between them lie in the dark, so that each stands clear of the next
   col *= mix(1., mix(.16, 1., smoothstep(.30,.88,ao)), smoothstep(.05,.40,tone));
   outColor = last(col); if (whole < 1.) outColor = vec4(mix(vec3(.60,.19,.18), outColor.rgb, smoothstep(.5,.82,whole)), 1.)*smoothstep(.46,.54,whole);

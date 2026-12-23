@@ -34,10 +34,11 @@ import { gameAt, ruthHeld } from "../acts.ts";
 import { BagInButton, BagLine, DeckItem, bagWords, planNote } from "../bag.tsx";
 import { BLOCK_W, BehindItem, BlockCard, CellsItem, DoorsNote, LOCKED_UP, PlanAcross, PlanKey, blockFit, cellTip, layerOf, moreCells } from "../grid.tsx";
 import { chapterAct } from "../seam.ts";
+import type { Lit } from "../lights-up.tsx";
 import type { BeastObs, Model, Shape } from "../shape.tsx";
 import { HERO, VALUE, ZONE } from "../shape.tsx";
 import { CHALK, PALETTE } from "../skin.tsx";
-import { stopNow, useMoney, useShakesHead } from "../stop-moves.ts";
+import { stopNow, useCardComes, useDeckNow, useMoney, useShakesHead, walksTo } from "../stop-moves.ts";
 import { InHerHands, studyPlace } from "../study.tsx";
 import { cardNumbers, faceOf, forThisFight, pageObs, pileCards, presentedHand, raisedNumbers } from "../table.tsx";
 import { valueField } from "../../../../packages/shell/src/ui/plate/PlateParts.tsx";
@@ -87,9 +88,14 @@ export function barNeedsOf(o: BeastObs, chapter: boolean): BarNeeds {
  */
 export function PhoneBar(props: Dressed) {
   const m = props.model;
-  const gold = useMoney(m) ?? 0;
   const o = pageObs(m);
-  if (o === null) return null;
+  return o === null ? null : <PhoneBarOf {...props} o={o} />;
+}
+
+function PhoneBarOf(props: Dressed & { readonly o: BeastObs }) {
+  const { model: m, o } = props;
+  const gold = useMoney(m) ?? o.run.gold;
+  const mine = useDeckNow(m, o);
   const hp = m.view?.hp ?? o.run.hp;
   const folds = phoneBar(props.box.size, barNeedsOf(o, props.dress?.middle !== undefined)).folds;
   return (
@@ -112,7 +118,7 @@ export function PhoneBar(props: Dressed) {
         right={
           <>
             <CellsItem block={o.block ?? []} valueOf={o.screen.view === "board" ? VALUE.cells : undefined} />
-            <DeckItem o={o} open={() => props.send({ kind: "drawer", open: "deck" })} />
+            <DeckItem o={mine} open={() => props.send({ kind: "drawer", open: "deck" })} />
             {o.run.map !== undefined && <MapButton send={props.send} here={route(props.model).view === "run"} />}
           </>
         }
@@ -330,7 +336,7 @@ export function PhoneRun(props: Dressed) {
       <button type="button" {...keyTip} data-control="plan-key" aria-label={KEY_TIP.title} style={{ ...box(keyR), padding: 0, minHeight: TAP, minWidth: TAP, display: "grid", placeItems: "center", fontSize: 18 }} className="display">
         ?
       </button>
-      <PlanAcross map={map} open={open} box={l.plan} geometry={geometry} act={o.run.act} choosing={choice.things.length > 0} />
+      <PlanAcross map={map} open={open} box={l.plan} geometry={geometry} act={o.run.act} choosing={choice.things.length > 0} walks={walksTo(props.model)} />
     </PhonePage>
   );
 }
@@ -360,6 +366,8 @@ export function PhoneReward(props: Dressed) {
   const m = props.model;
   const o = pageObs(m);
   const parts = useStood(m, rewardParts(m)), stop = stopNow(m);
+  const cards = useRef<HTMLDivElement>(null);
+  useCardComes(cards, stop);
   const [sheet, setSheet] = useSheet<number>(m.obs);
   if (o === null)
     return (
@@ -384,7 +392,7 @@ export function PhoneReward(props: Dressed) {
       )}
       {rectOf(l, "cell") !== null && <CardsCell shut={shut} cards={parts.cards.length} w={rectOf(l, "cell")!.w} h={rectOf(l, "cell")!.h} style={{ position: "absolute", left: rectOf(l, "cell")!.x, top: rectOf(l, "cell")!.y }} />}
       {parts.cards.length > 0 && (
-        <div data-zone="reward" style={{ ...box(rectOf(l, "offer") ?? { x: 0, y: 0, w: 0, h: 0 }), overflow: l.cardsScroll ? "auto hidden" : "visible" }}>
+        <div ref={cards} data-zone="reward" style={{ ...box(rectOf(l, "offer") ?? { x: 0, y: 0, w: 0, h: 0 }), overflow: l.cardsScroll ? "auto hidden" : "visible" }}>
           {/* Not clipped where the cards stand still: a rarity tag hangs over its card's top. */}
           {parts.cards.map((c, i) => {
             const r = rectOf(l, `card ${i + 1}`);
@@ -886,14 +894,13 @@ export function blockRows(block: BeastObs["block"], h: number): readonly Listed[
  * finger's size), which lists every cell. Regression (the beast-phone verifier, r1): on a phone it stood over the lines'
  * column and "You won the run!", its heading wrapped over its cells, and its heading, cells and "+3" were 28 to 40 px.
  */
-export function PhonePinnedBlock(props: { readonly block: BeastObs["block"]; /** The picture's height. */ readonly h: number; readonly w?: number }) {
+export function PhonePinnedBlock(props: { readonly block: BeastObs["block"]; /** How tall the card may be. */ readonly h: number; readonly w?: number; readonly lit: Lit }) {
   const w = props.w ?? PHONE_BLOCK.w;
-  const h = Math.min(PHONE_BLOCK.h, props.h - 2 * PHONE_BLOCK.pad);
-  const tip = useTip(listedWords(LOCKED_UP, blockRows(props.block, h), "ending-block"), { acts: false });
+  const tip = useTip(listedWords(LOCKED_UP, blockRows(props.block, props.h), "ending-block"), { acts: false });
   return (
     <div {...tip} role="img" aria-label={LOCKED_UP.title} data-region="ending-block" data-block-read="" style={{ position: "absolute", right: PHONE_BLOCK.pad, top: PHONE_BLOCK.pad, width: w }}>
       <div style={{ pointerEvents: "none" }}>
-        <BlockCard block={props.block} w={w} h={h} />
+        <BlockCard block={props.block} w={w} h={props.h} lit={props.lit} />
       </div>
     </div>
   );

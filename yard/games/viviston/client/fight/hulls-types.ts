@@ -72,6 +72,8 @@ export type Hulls = {
   way?(kind: string): Way | null;
   /** Whether the picture of this kind is there, so that a ship of it is seen. Without this, it is taken to be. */
   there?(kind: string): boolean;
+  /** How long its picture is, in radii of the ship. Without this, as long as the plain one. */
+  long?(kind: string): number;
   size(w: number, h: number, dpr: number): void;
   dispose(): void;
 };

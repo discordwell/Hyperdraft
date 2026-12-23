@@ -38,7 +38,7 @@ import type { DelveObs, DelveState, Model, Shape } from "../shape.tsx";
 import { CONTROL, COUNTS, DRAWER, FRAME, PANEL_COUNTS, VALUE } from "../shape.tsx";
 import { metalName } from "../bar.tsx";
 import { nextFace } from "../peek.tsx";
-import { INK, RUN, ramp } from "../skin.tsx";
+import { INK, RUN, ramp, tierPinned } from "../skin.tsx";
 import { bunkhouse } from "../skin/bunkhouse.ts";
 import type { Glow, Rooms } from "../skin/bunkhouse.ts";
 import { slice } from "../slice.tsx";
@@ -244,7 +244,7 @@ describe("the forge lists every raise (screens.json: Crafting table, The anvil, 
       const from = page.indexOf(`data-action-key="${html(f.key)}"`);
       const tile = page.slice(from, page.indexOf("</button>", from));
       const words = offerWords(f);
-      expect([/data-tile-tier="\d-(\d)"/.exec(tile)?.[1], /\{glyph:tier\}(\d+)/.exec(up.face.text)?.[1], words.title], f.hub.name).toEqual([String(f.to + 1), String(f.to + 1), `Forge ${f.card!.name} to ${metalName(f.to)}`]);
+      expect([/data-tile-tier="\d-(\d)"/.exec(tile)?.[1], String(tierPinned(up.face.pinned)), words.title], f.hub.name).toEqual([String(f.to + 1), String(f.to + 1), `Forge ${f.card!.name} to ${metalName(f.to)}`]);
       expect(up.said.line, "the peek says the forge's own words").toContain(f.hub.gives!);
       for (const line of [words.line, up.said.line]) expect(line).toContain(liftWords(1));
     }
@@ -995,7 +995,9 @@ describe("a keepsake offered", () => {
             : v.short === "Every card you have is one you started with." ? c.pays.some((x) => x.k === "picked") && Object.values(inner.run.deck).every((d) => game.content.cards[d.card]!.rarity === "starter")
             : v.short === "Nothing is left to find." ? held && parts.some((x) => x.k === "keepsake")
             : false;
-          if (!so) wrong.push(at);
+          // Said where it is pressed: what the purse lacks for the price, else the same words.
+          const dear = v.short.endsWith("gold.") ? c.pays.find((x) => x.k === "gold")! : null;
+          if (!so || v.lacks !== (dear === null ? v.short : `${-dear.n - gold} short`)) wrong.push(`${at} / ${v.lacks}`);
         });
       }
     expect(greyed).toBeGreaterThan(2);

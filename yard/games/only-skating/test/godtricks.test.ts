@@ -8,7 +8,7 @@
 
 import { describe, expect, it } from "vitest";
 import type { CaseDef, EncSim, EnemyDef, EventBlock, Game, GameState, Json, Mechanic, Op, TurnEnd, WaveDef } from "../../../packages/core/src/index.ts";
-import { actionId, caseId, enemyId, indexById } from "../../../packages/core/src/index.ts";
+import { actionId, caseId, enemyId, indexById, observe } from "../../../packages/core/src/index.ts";
 import { STARTER } from "../content/keys.ts";
 import { line } from "../mechanics/line/index.ts";
 import { landingOf } from "../mechanics/line/landing.ts";
@@ -17,7 +17,7 @@ import { lineTurnEnd } from "../mechanics/line/payload.ts";
 import { lineKeepsBlock, payHeld } from "../mechanics/line/ride.ts";
 import { lineTuning } from "../mechanics/line/tuning.ts";
 import { lineOf } from "../mechanics/state.ts";
-import type { Bar, CaseLine, FoeLine, LineState } from "../mechanics/types.ts";
+import type { Bar, CaseLine, FoeLine, LineState, LineView } from "../mechanics/types.ts";
 import { LINE, emptyBar } from "../mechanics/types.ts";
 import { edit, endTurn, fightOf, lineIn, mechEvents, play, read } from "./helpers/fight.ts";
 import { NO_ADDS, failsAsExample, fixture as packFixture, foesOn, handUid, plantHand, withLine, withTuning } from "./helpers/fixture.ts";
@@ -183,6 +183,19 @@ describe("the riding god tricks", () => {
 
   it("promise 14: ride with four Hands leading and the closing-in hit is held, its count still doubling: Dead Hang; it lands when she comes down or lands with a foe standing, and a landing that ends the fight pays none of it", () => {
     promise14(G);
+  });
+
+  // Regression (2026-12-23, a fresh player): a line that could end the fight was ridden on past two last troopers for as
+  // long as she liked, 248 hanging over 47 health, since what hung never fell on the landing that would have ended it.
+  it("promise 14: what hangs lands once it is more than her health, and the button said so", () => {
+    let s = edit(G, fightOf(G, FX.wall, STARTER), (es) => void (es.run.hp = 40));
+    const ends = Array.from({ length: 5 }, () => {
+      const at = plant(G, s, { points: 600, bar: { hands: 6 }, grip: 9 });
+      const { ride, held } = (observe(G, at).screen as unknown as { mech: { line: LineView } }).mech.line;
+      s = endTurn(G, at, "ride").state;
+      return [held, ride.takes, s.screen.screen];
+    });
+    expect(ends).toEqual([[0, 0, "encounter"], [2, 0, "encounter"], [6, 0, "encounter"], [14, 0, "encounter"], [30, 62, "over"]]);
   });
 
   it("break: a held hit paid at a winning landing, caught by promise 14", () => {

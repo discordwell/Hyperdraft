@@ -1,0 +1,65 @@
+// What kind of trick a card is, by its sign (signs.tsx): every card of the game wears on its picture the kinds the engine
+// puts on the line for it, as many as it lays; a card drawn by its spine says them beside its number and not twice; and
+// every word of a card's rule that names a kind is that kind's term, before which its sign is drawn. Run from yard/:
+//   node_modules/.bin/vitest run --config games/only-skating/client/vitest.config.ts test/signs.test.tsx
+
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+import { describe, expect, it } from "vitest";
+import type { CardFaceView } from "../../../../packages/core/src/index.ts";
+import { cardTextAt, tierMark } from "../../../../packages/core/src/index.ts";
+import type { GameShape } from "../../../../packages/shell/src/game.ts";
+import { StoreContext } from "../../../../packages/shell/src/app/context.tsx";
+import { Store } from "../../../../packages/shell/src/app/store.ts";
+import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixture/replayer.ts";
+import { game } from "../../content/index.ts";
+import { glanceOf } from "../../mechanics/line/glance.ts";
+import { HandFace } from "../hand-face.tsx";
+import client from "../index.tsx";
+import type { Shape } from "../shape.tsx";
+import { KINDS, TERM } from "../shape.tsx";
+import { faceOf } from "../table.tsx";
+
+const store = new Store<Shape>({ randomSeed: () => 1, strict: true, game: client, clock: new ManualClock(), storage: null, replayer: fakeReplayer });
+const draw = (c: CardFaceView, spine: boolean): string =>
+  renderToStaticMarkup(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, createElement(HandFace, { face: faceOf(c), w: 166, h: 190, zone: "hand", kindWord: false, ...(spine ? { spine: true, inSight: 60, marksIn: 60 } : {}) })));
+
+/** Every card as it is first met, with what it lays on the line. */
+const cards = Object.entries(game.content.cards).flatMap(([k, def]) =>
+  def.type === "junk" ? [] : [{ k, symbols: glanceOf(game, def, 0).line?.symbols ?? [], view: { card: k, tier: 0, type: def.type, name: def.name, cost: 1, rarity: def.rarity, text: cardTextAt({ game, combat: null }, def, 0), upgraded: false, tierMark: tierMark(game, def, 0), upgrade: null } as unknown as CardFaceView }],
+);
+const pinned = (html: string): string | undefined => /data-card-signs="([^"]*)"/.exec(html)?.[1];
+const WORD = { spin: /\bspins?\b/gi, grind: /\bgrinds?\b/gi, hands: /\bhand tricks?\b/gi, flip: /\bflips?\b/gi } as const;
+
+describe("a card's kinds by their signs", () => {
+  it("stand on every card's picture, as many as it lays on the line, and on no other's", () => {
+    for (const { k, symbols, view } of cards) {
+      const html = draw(view, false);
+      expect(pinned(html), k).toBe(symbols.length === 0 ? undefined : symbols.join(" "));
+      const plate = html.slice(html.indexOf("data-card-signs"));
+      // Each drawn, or past three each kind once with how often.
+      if (symbols.length > 3) for (const s of new Set(symbols)) expect(plate, k).toContain(`×${symbols.filter((x) => x === s).length}`);
+      else if (symbols.length > 0) expect(plate.match(/<svg/g)?.length, k).toBe(symbols.length);
+    }
+    expect(cards.filter((c) => c.symbols.length > 0).length).toBeGreaterThan(80);
+  });
+
+  it("are said once on a card drawn by its spine, beside its number", () => {
+    for (const { k, view } of cards) expect(pinned(draw(view, true)), k).toBeUndefined();
+  });
+
+  it("stand before each word of a rule that names a kind", () => {
+    let said = 0;
+    for (const { k, view } of cards) {
+      const html = draw(view, false);
+      for (const kind of KINDS) {
+        const words = view.text.match(WORD[kind])?.length ?? 0;
+        if (words === 0) continue;
+        said += words;
+        expect(html.split(`data-term="${TERM.kind[kind]}"`).length - 1, `${k}: ${view.text}`).toBeGreaterThanOrEqual(words);
+        expect(html, k).toContain(`.card-text [data-term="${TERM.kind[kind]}"]::before`);
+      }
+    }
+    expect(said).toBeGreaterThan(100);
+  });
+});
