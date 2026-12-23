@@ -32,6 +32,21 @@ export const WAIT_MOST_MS = 12_000;
 /** The shell's drawer: the game's are named by the game (Views.drawers). */
 export const SETTINGS_DRAWER = "settings";
 
+/** The engines `goesOn` has asked, once each. */
+const asked = new WeakSet<object>();
+
+/**
+ * Throws, in development and in a test, for an engine that gives no `contentHash` for one of its deals: a run on it is
+ * saved, and refused as another build's once the page is loaded again. A deal's tuning is none of the `variants`.
+ * Regression (a game's lead, 2026-12-23): a player's second run, on a deal, could not be gone on with.
+ */
+function goesOn<G extends GameShape>(engine: GameClient<G>["engine"]): void {
+  if (asked.has(engine)) return;
+  asked.add(engine);
+  const lost = (engine.deals?.list ?? []).filter((d) => engine.contentHash(d.tuning) === null);
+  if (lost.length > 0) throw new Error(`contentHash knows no ${lost.map((d) => d.tuning).join(", ")}: a run on that deal is refused after a reload (core's knownVariant knows them)`);
+}
+
 /** Everything React draws from, rebuilt on every change. */
 export type Snapshot<G extends GameShape> = {
   readonly shell: ShellState;
@@ -187,6 +202,7 @@ export class Store<G extends GameShape> {
   constructor(deps: StoreDeps<G>) {
     this.deps = deps;
     this.game = deps.game;
+    if (deps.strict) goesOn<G>(deps.game.engine);
     this.checks = checksOf(deps.game);
     this.inTuning = deps.inTuning === true;
     this.planned = deps.planned === true;

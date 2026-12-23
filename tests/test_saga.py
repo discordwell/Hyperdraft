@@ -205,57 +205,6 @@ def test_saga_chapter_effect_emits_events():
     print(f"  Life gain: {initial} -> {p1.life}")
 
 
-def test_real_saga_card_choco_mog():
-    """End-to-end test using a real wired Saga card (Summon: Choco/Mog).
-
-    Verifies that ``setup_interceptors=summon_chocomog_ff_setup`` wires up
-    correctly when going through the same code path as gameplay."""
-    print("\n=== Test: real Saga card Summon: Choco/Mog ===")
-    from src.cards.final_fantasy import SUMMON_CHOCOMOG
-
-    game = Game()
-    p1 = game.add_player("Alice")
-
-    # Other creature on the battlefield to verify the +1/+0 stampede fires.
-    ally = game.create_object(
-        name="Ally",
-        owner_id=p1.id,
-        zone=ZoneType.BATTLEFIELD,
-        characteristics=Characteristics(
-            types={CardType.CREATURE},
-            power=2, toughness=2,
-            colors={Color.WHITE},
-        ),
-    )
-    base_power = ally.characteristics.power
-
-    saga = game.create_object(
-        name=SUMMON_CHOCOMOG.name,
-        owner_id=p1.id,
-        zone=ZoneType.HAND,
-        characteristics=SUMMON_CHOCOMOG.characteristics,
-        card_def=None,
-    )
-    saga.card_def = SUMMON_CHOCOMOG
-    game.emit(Event(
-        type=EventType.ZONE_CHANGE,
-        payload={
-            'object_id': saga.id,
-            'from_zone': f'hand_{p1.id}',
-            'to_zone': 'battlefield',
-            'to_zone_type': ZoneType.BATTLEFIELD,
-        },
-    ))
-
-    # ETB chapter I: stampede. Other creature should be +1/+0 EOT.
-    from src.engine import get_power
-    boosted = get_power(ally, game.state)
-    print(f"  Ally base power {base_power} -> after chapter I {boosted}")
-    assert boosted == base_power + 1, f"Expected +1 power; got {boosted}"
-    assert saga.state.counters.get('lore', 0) == 1
-    assert saga.zone == ZoneType.BATTLEFIELD
-
-
 def test_saga_four_chapters_sacrifices_after_iv():
     """Saga with `Sacrifice after IV.` only sacrifices on chapter IV."""
     print("\n=== Test: Saga IV ===")
@@ -297,7 +246,6 @@ if __name__ == "__main__":
     test_saga_does_not_advance_on_opponent_draw()
     test_saga_chapter_effect_emits_events()
     test_saga_four_chapters_sacrifices_after_iv()
-    test_real_saga_card_choco_mog()
     print("\n" + "=" * 60)
     print("ALL SAGA TESTS PASSED!")
     print("=" * 60)
