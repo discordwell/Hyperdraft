@@ -14,7 +14,7 @@
 // Where each thing stands is layout.ts and press.ts; the land is land.tsx, the pictures pictures.tsx, the strokes draw.tsx.
 
 import type { MouseEvent, ReactNode } from "react";
-import { memo, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import { memo, useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import type { ActionKey } from "../../../../packages/shell/src/game.ts";
 import { useStore } from "../../../../packages/shell/src/app/context.tsx";
 import { pageTakenBy } from "../../../../packages/shell/src/app/keys.ts";
@@ -28,6 +28,7 @@ import type { TipWords } from "../../../../packages/shell/src/ui/Tip.tsx";
 import { TIP_SPARE, useTip } from "../../../../packages/shell/src/ui/Tip.tsx";
 import type { Trouble } from "../../mechanics/types.ts";
 import { ART } from "../shape.tsx";
+import { useUnfolds } from "../going.ts";
 import { INK } from "../skin.tsx";
 import { Filled, aspectDrawn } from "../staged.tsx";
 import { useTaught } from "../taught.tsx";
@@ -74,11 +75,46 @@ const HAUL = { car: 0.27, ox: 0.17, up: 0.042 } as const;
 const CSS = `
 .lt-lamp { animation: lt-lamp 1.8s ease-in-out infinite; }
 @keyframes lt-lamp { 0%, 100% { opacity: 0; } 50% { opacity: .55; } }
+.lt-in { animation: lt-in .1s ease-out; }
+@keyframes lt-in { from { opacity: .25; } }
+.lt-way { transition: opacity .1s; }
 .lt-pic { transition: transform .14s ease-out; transform-box: fill-box; transform-origin: 50% 100%; }
 .lt-up .lt-pic { transform: scale(1.12); }
-@media (prefers-reduced-motion: reduce) { .lt-lamp { animation: none; opacity: .4; } }
+@media (prefers-reduced-motion: reduce) { .lt-lamp { animation: none; opacity: .4; } .lt-in { animation: none; } }
 html[data-frozen] .lt-lamp { animation: none; opacity: .4; }
+html[data-frozen] .lt-in { animation: none; }
 `;
+
+/** A stop's picture, which comes up over the ground when it becomes another; what a chart comes with stands there. */
+function Changing<T extends string>(props: { readonly to: T; readonly children: (to: T) => ReactNode }) {
+  const first = useRef(props.to);
+  const changed = useRef(false);
+  changed.current ||= props.to !== first.current;
+  return (
+    <g key={props.to} className={changed.current ? "lt-in" : undefined}>
+      {props.children(props.to)}
+    </g>
+  );
+}
+
+/** How long the chart goes on showing where a stop leads after the pointer has left it, ms: between two stops lies open land. */
+const RESTS_ON = 140;
+
+/**
+ * The stop the pointer, a finger or the keys rest on, and what says so. Regression (a film, 2026-12-23): from one stop to
+ * the next the whole chart lit up for 100 ms and went dim again.
+ */
+function useRested(): readonly [string | null, (id: string | null, now?: true) => void] {
+  const [over, set] = useState<string | null>(null);
+  const leaves = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  useEffect(() => () => clearTimeout(leaves.current), []);
+  const rest = useCallback((id: string | null, now?: true): void => {
+    clearTimeout(leaves.current);
+    if (id === null && now !== true) leaves.current = setTimeout(() => set(null), RESTS_ON);
+    else set(id);
+  }, []);
+  return [over, rest];
+}
 
 export function Sheet(props: SheetProps) {
   const { act, map, w, h, phone, runTo } = props;
@@ -90,7 +126,7 @@ export function Sheet(props: SheetProps) {
   const marks = useSyncExternalStore(planned.watch, () => planned.of(key), () => planned.of(key));
   const lessons = useTaught();
   const taught = lessons.told.includes("mark");
-  const [over, setOver] = useState<string | null>(null);
+  const [over, rest] = useRested();
   /** The stop a finger marked last. */
   const [asked, ask] = useState<string | null>(null);
   const ms = useRun(runTo !== null);
@@ -113,7 +149,7 @@ export function Sheet(props: SheetProps) {
   const layer = (part: "bed" | "ties" | "rails") => (
     <g>
       {laidWays.map((x) => (
-        <g key={`${x.a}>${x.b}`} opacity={x.state === "open" ? out(x.b) : rested === "ahead" && x.state === "ahead" && part !== "bed" ? 0.4 : 1}>
+        <g key={`${x.a}>${x.b}`} className={runTo === null ? "lt-way" : undefined} opacity={x.state === "open" ? out(x.b) : rested === "ahead" && x.state === "ahead" && part !== "bed" ? 0.4 : 1}>
           <Track pts={x.pts} state={x.state} u={u} land={land} layer={part} {...(part === "ties" && x.b !== "" && x.a !== YARD ? { path: `${x.a}>${x.b}` } : {})} />
         </g>
       ))}
@@ -150,7 +186,7 @@ export function Sheet(props: SheetProps) {
         action={runTo === null && state === "open" ? props.open[s.id] : undefined}
         marked={marked.includes(s.id)}
         mark={runTo === null ? markOrNot : null}
-        over={setOver}
+        over={rest}
       />
     );
   };
@@ -172,7 +208,9 @@ export function Sheet(props: SheetProps) {
           const p = at[s.id]!;
           return (
             <g key={s.id} transform={`translate(${n1(p.x)} ${n1(p.y)})`} className={over === s.id && runTo === null ? "lt-up" : undefined} opacity={s.id === runTo ? 1 - clamp((ms - 560) / 200, 0, 1) : out(s.id)}>
-              <StopPicture kind={s.kind} foes={props.foesOf(s.id)} state={seen.of[s.id] === "shut" ? "shut" : state} u={u} land={land} ground={ground(p.y)} />
+              <Changing to={seen.of[s.id] === "shut" ? "shut" : state}>
+                {(shown) => <StopPicture kind={s.kind} foes={props.foesOf(s.id)} state={shown} u={u} land={land} ground={ground(p.y)} />}
+              </Changing>
               {runTo === null && marked.includes(s.id) && <Ring u={u} seed={hash(s.id)} {...(state === "open" ? { wide: 1.16, tall: 1.2 } : {})} />}
               {(s.left !== undefined || s.waits !== undefined) && <Pennant u={u} stop={s.id} left={s.left?.says} waits={s.waits} />}
             </g>
@@ -495,9 +533,11 @@ function Board(props: { readonly laid: Laid; readonly her: Place; readonly next:
   const y = clamp(props.her.y - 34 * props.laid.u, b.y + 18, b.y + b.h - 18);
   const x = clamp(props.her.x + 20 * props.laid.u, b.x + 18, b.x + b.w - 18);
   const set = b.side === "behind" ? { left: b.x - tail / 2, top: y - tail / 2, rotate: -45 } : b.side === "over" ? { left: x - tail / 2, top: b.y + b.h - tail / 2, rotate: 225 } : { left: x - tail / 2, top: b.y - tail / 2, rotate: 45 };
+  const board = useRef<HTMLDivElement>(null);
+  useUnfolds(board, { x: set.left - b.x, y: set.top - b.y }, `${b.w} ${b.h}`);
   return (
     <>
-      <div data-region="stop-board" data-side={b.side} data-near={b.near} style={{ ...placed(b), display: "flex", flexDirection: "column", alignItems: "stretch", justifyContent: "center", gap: props.laid.phone ? 6 : 8, padding: props.laid.phone ? "6px 8px" : "10px 12px", borderRadius: 8, background: INK.bone, color: INK.plum, border: `${props.laid.phone ? 2 : 3}px solid ${INK.plum}`, boxShadow: `0 ${props.laid.phone ? 2 : 4}px 0 ${mix(INK.plum, INK.plumDeep, 0.5)}55` }}>
+      <div ref={board} data-region="stop-board" data-side={b.side} data-near={b.near} style={{ ...placed(b), display: "flex", flexDirection: "column", alignItems: "stretch", justifyContent: "center", gap: props.laid.phone ? 6 : 8, padding: props.laid.phone ? "6px 8px" : "10px 12px", borderRadius: 8, background: INK.bone, color: INK.plum, border: `${props.laid.phone ? 2 : 3}px solid ${INK.plum}`, boxShadow: `0 ${props.laid.phone ? 2 : 4}px 0 ${mix(INK.plum, INK.plumDeep, 0.5)}55` }}>
         {props.children}
       </div>
       {b.near && <span aria-hidden="true" style={{ position: "absolute", left: set.left, top: set.top, width: tail, height: tail, background: INK.bone, borderLeft: `${props.laid.phone ? 2 : 3}px solid ${INK.plum}`, borderTop: `${props.laid.phone ? 2 : 3}px solid ${INK.plum}`, transform: `rotate(${set.rotate}deg)`, pointerEvents: "none" }} />}

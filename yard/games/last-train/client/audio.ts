@@ -18,12 +18,12 @@ import { SOUNDS as HERS } from "../audio/sounds.ts";
 import type { TrainSound } from "../audio/sounds.ts";
 import { SIGHT_GOES, sightGoes } from "./ahead.tsx";
 import { bedAt, bedsAhead, bedsUnder } from "./beds.ts";
-import { kindOf } from "./going.ts";
+import { kindOf, stoodStill } from "./going.ts";
 import { punched } from "./lesson.ts";
 import type { LtEvent, Model, Shape } from "./shape.tsx";
 import { COMES, FALLS_HOME_MS, ZONE } from "./shape.tsx";
 import { encounterOf } from "./table.tsx";
-import { hand } from "./touch.ts";
+import { CHART_TURNS, hand, hearsThePage } from "./touch.ts";
 import { turnBackMs } from "../../../packages/shell/src/ui/hand/undone.ts";
 import { turnedBack } from "../../../packages/shell/src/ui/hand/way.ts";
 
@@ -66,7 +66,8 @@ function beatSound(b: Beat): Sound | null {
  */
 function modelSound(from: Model, to: Model): readonly SoundAsk[] {
   const [left, comes] = [kindOf(from), kindOf(to)];
-  if ((left === "stop" && comes === "chart") || (left === "chart" && comes === "stop")) return [CHART_TURNS];
+  if (left === "stop" && comes === "chart") return stoodStill(to) ? [] : [CHART_TURNS];
+  if (left === "chart" && comes === "stop") return [CHART_TURNS];
   if (to.obs?.fight == null) return [];
   const sights = from.obs?.fight != null && from.obs.inner.run.day === to.obs.inner.run.day && from.obs.fight.aim !== to.obs.fight.aim && from.obs.fight.aim !== null && to.obs.fight.aim !== null;
   const stands = (m: Model): string | null => (m.lesson?.missed === undefined ? (m.lesson?.step ?? null) : `${m.lesson.missed} again`);
@@ -90,18 +91,22 @@ function handsTurn(from: Model, to: Model): readonly SoundAsk[] {
   return [{ sound: "card.slide" satisfies Sound, real: true }, ...at.come.map((after): SoundAsk => ({ sound: "card.draw" satisfies Sound, after, real: true }))];
 }
 
-/** The act's chart closes over a stop's page, or opens on one or on a fight: quicker than it is unrolled over the land a fight was won on (beats.tsx `day`). */
-const CHART_TURNS: SoundAsk = { sound: "chart.open" satisfies Sound, rate: 1.25, gain: -4 };
 const CHART: ReadonlySet<PageKind> = new Set(["run", "rest"]);
 const STOPS: ReadonlySet<PageKind> = new Set(["fight", "reward", "service"]);
-const pageSound = (from: PageKind, to: PageKind): SoundAsk | null => ((CHART.has(from) && STOPS.has(to)) || (CHART.has(to) && from === "service") ? CHART_TURNS : null);
+const pageSound = (from: PageKind, to: PageKind, m: Model | null): SoundAsk | null => ((CHART.has(from) && STOPS.has(to)) || (CHART.has(to) && from === "service" && (m === null || !stoodStill(m))) ? CHART_TURNS : null);
 
 const beds = bedsHere(import.meta.glob<string>("../audio/built/*.{webm,m4a}", { eager: true, query: "?url", import: "default" }));
 const here = <T extends string>(ids: readonly T[]): readonly T[] => ids.filter((id) => id in beds);
 
-/** The hand's sounds come first, so that they are the first drawn, and before the first press of all: that one is answered too. */
-const SOUNDS = { ...Object.fromEntries(Object.entries(soundsFrom<string>(HAND)).map(([id, s]) => [id, { ...s, bus: handBus(id) }])), ...soundsFrom({ ...SHARED_PATCHES, ...HERS }) };
+/**
+ * In the order they are drawn, one by one: before the first press of all where the browser finds the time, else from that
+ * press on. So what the title is left by comes first, NEW RUN's and CONTINUE's and START's, then the rest of the hand.
+ */
+const FIRST: readonly HandSound[] = ["hand.latch", "hand.start"];
+const ofHand = soundsFrom<string>(HAND);
+const SOUNDS = { ...Object.fromEntries([...FIRST, ...Object.keys(HAND)].map((id) => [id, { ...ofHand[id]!, bus: handBus(id) }])), ...soundsFrom({ ...SHARED_PATCHES, ...HERS }) };
 const hers = hand(() => performance.now());
+hearsThePage();
 
 /**
  * A session, the chart, three fights, a shop and a boss, is heard at -20 LUFS, as every game of the
@@ -123,7 +128,7 @@ export const audio: GameAudio<Shape> = {
   // Iron under iron, a blow of the middle size: what a volume let go in the settings is tried by.
   blow: { sound: "iron.2" satisfies Sound },
   // Her hand hears of every page that turns, for a press answers for one change of it (touch.ts).
-  page: (from, to) => [hers.page() ?? [], pageSound(from, to) ?? []].flat(),
+  page: (from, to, _, m) => [hers.page(m) ?? [], pageSound(from, to, m ?? null) ?? []].flat(),
   over: hers.over,
   model: (from, to) => [hers.model(from, to) ?? [], modelSound(from, to)].flat(),
 };
