@@ -2,6 +2,8 @@
 // where a small window would make words too small to read. One warm light: `--lamp` marks what is lit and what goes on.
 
 import { fires } from "../skin-sprites.ts";
+import { cornerStyle } from "./harbour.ts";
+import { PANEL_CSS } from "./panels.ts";
 
 const NIGHT = "7, 13, 34";
 const LAMP = "255, 207, 120";
@@ -97,15 +99,11 @@ ${fireInks}
 .shore button.quiet { background: rgba(${NIGHT}, 0.5); border-color: rgba(${MOON}, 0.3); color: var(--paper); }
 .shore button.quiet:hover { border-color: rgb(${LAMP}); color: rgb(${LAMP}); }
 
-/* The shell's way to the rules and the plan, at the corner of a page with no run bar */
-[data-region="page-rules"] button { text-transform: lowercase; font-size: 19px; min-height: 44px; padding: 0 20px; border-radius: 999px; background: rgba(${NIGHT}, 0.5); border-color: rgba(${MOON}, 0.3); }
-[data-region="page-rules"] button::first-letter { text-transform: uppercase; }
-[data-region="page-rules"] button:hover { border-color: rgb(${LAMP}); color: rgb(${LAMP}); }
-
+${cornerStyle}
 /* The run bar lies on the coast, not over it. */
 .shore [data-region="run-bar"] { background: linear-gradient(180deg, rgba(${NIGHT}, 0.88), rgba(${NIGHT}, 0.55)); border-bottom: none !important; border-radius: 0; }
-.shore [data-region="run-bar"] button { background: transparent; }
-.shore [data-region="run-bar"] button:hover { color: rgb(${LAMP}); }
+[data-region="run-bar"] button { background: transparent; }
+[data-region="run-bar"] button:hover { color: rgb(${LAMP}); }
 
 /* The lantern, and whatever else stands at the side */
 .stand { display: flex; flex-direction: column; align-items: center; text-align: center; }
@@ -145,9 +143,9 @@ ${fireInks}
 .thing-words .rule { font-size: ${u(20, 13)}; color: var(--paper); text-wrap: balance; }
 .thing-words .asks { font-size: ${u(19, 12)}; color: color-mix(in srgb, var(--fire) 82%, rgb(${MOON})); }
 @media (hover: hover) {
-  .things:has(.thing:hover) .thing:not(:hover) { filter: brightness(0.62) saturate(0.75); }
-  .thing:hover .thing-picture { transform: translateY(${u(-8)}) scale(1.03); }
-  .thing:hover .thing-picture::after { opacity: 1.6; }
+  .shore:not([data-unmoved]) .things:has(.thing:hover) .thing:not(:hover) { filter: brightness(0.62) saturate(0.75); }
+  .shore:not([data-unmoved]) .thing:hover .thing-picture { transform: translateY(${u(-8)}) scale(1.03); }
+  .shore:not([data-unmoved]) .thing:hover .thing-picture::after { opacity: 1.6; }
 }
 .shore button.thing:focus-visible { outline-offset: ${u(6)}; }
 
@@ -158,9 +156,9 @@ ${fireInks}
 .shore button.deal-card, .deal-card { position: relative; flex: none; padding: 0; border: none; background: none; min-width: 0; min-height: 0; border-radius: ${u(14)}; font-family: var(--font-body); font-weight: 500; filter: drop-shadow(0 ${u(10)} ${u(16)} rgba(${NIGHT}, 0.6)); transition: transform 180ms cubic-bezier(0.2, 0.8, 0.3, 1), filter 180ms; }
 .deal-card > .deal-face { position: absolute; left: 0; top: 0; transform-origin: 0 0; }
 .shore button.deal-card:disabled { opacity: 1; }
-.shore button.deal-card:disabled .deal-face { filter: brightness(0.62) saturate(0.7); }
+.shore button.deal-card:disabled:not([data-chosen]) .deal-face { filter: brightness(0.62) saturate(0.7); }
 @media (hover: hover) {
-  .shore button.deal-card:not(:disabled):is(:hover, :has([data-held-card])) { transform: translateY(${u(-10)}); filter: drop-shadow(0 0 ${u(26)} rgba(${LAMP}, 0.55)); z-index: 1; }
+  .shore button.deal-card:not(:disabled):is(.shore:not([data-unmoved]) *:hover, :has([data-held-card])) { transform: translateY(${u(-10)}); filter: drop-shadow(0 0 ${u(26)} rgba(${LAMP}, 0.55)); z-index: 1; }
 }
 
 /* Setting out: Pip on the quay, and how hard */
@@ -229,11 +227,10 @@ body:has(.story) .shore:not([data-leaving]) * { animation: none !important; }
 :root:not([data-input="keys"]) :is(.shore, .harbour, .story) button:focus-visible { outline: none; box-shadow: none; }
 :is(.shore, .harbour) button:hover:not(:focus-visible) { outline: none !important; }
 
+${PANEL_CSS}
 /* The deck: a sheet, wide enough to see a run's cards at once */
-[data-region="drawer-deck"] { width: min(1160px, 78%) !important; background: linear-gradient(200deg, #12294c, rgb(${NIGHT}) 70%); border-left: none !important; border-radius: 0; box-shadow: 0 0 60px 20px rgba(${NIGHT}, 0.8); padding: 14px 22px 0 !important; }
+[data-region="drawer-deck"] { width: min(1160px, 78%) !important; }
 [data-region="drawer-deck"][data-sheet] { padding: 6px 12px 0 !important; }
-[data-region="drawer-deck"] h2 { font-size: 30px; text-transform: lowercase; }
-[data-region="drawer-deck"] h2::first-letter { text-transform: uppercase; }
 .deck { display: flex; flex-wrap: wrap; gap: 26px 18px; justify-content: center; align-content: flex-start; padding: 14px 4px 30px; }
 .deck-pile { position: relative; }
 .deck-pile > .under { position: absolute; border-radius: 10px; background: var(--card); border: 1.5px solid var(--card-frame); inset: 0; }
@@ -275,11 +272,29 @@ body:has(.story) .shore:not([data-leaving]) * { animation: none !important; }
 [data-leaving], [data-leaving] * { animation: none !important; transition: none !important; }
 /* The last foe down, the hand is put away and what the turn was played with goes out: nothing here is to be pressed now. */
 [data-region="fight"] > :is([data-hand], [data-region="band"], [data-shade], [data-region="hand-full"], [data-region="lost-to-dark"]) { transition: translate 420ms cubic-bezier(0.5, 0, 0.8, 0.3), opacity 420ms ease-in; }
+@starting-style { [data-region="lost-to-dark"] { opacity: 0; } }
 [data-region="fight"][data-won] > :is([data-hand], [data-region="band"], [data-region="hand-full"], [data-region="lost-to-dark"]) { translate: 0 260px; opacity: 0; }
 [data-region="fight"][data-won] > [data-shade] { opacity: 0; }
+/* The way a turn ends: it has light in it while ending now would light the wick. */
+.turn-ends { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; min-height: 64px; padding: 7px 14px 9px; border-radius: 16px; background: #17345c; border: 1.5px solid rgba(${MOON}, 0.45); color: var(--paper); line-height: 1.1; }
+.turn-ends b { font-weight: 400; font-size: var(--fs-xl); }
+.turn-ends small { font-size: 17px; }
+.turn-ends [data-region="turn-wick"] { font: 500 15px/1.2 var(--font-body); letter-spacing: 0; color: var(--line); }
+.turn-ends [data-region="turn-wick"][data-lit] { color: rgb(${LAMP}); }
+.turn-ends [data-region="turn-wick"][data-out] { color: var(--danger); }
+.turn-ends:hover:not(:disabled) { border-color: rgb(${LAMP}); }
+.turn-ends:disabled { border-style: solid; }
+[data-control="end-turn"] { transition: border-color 200ms, box-shadow 200ms, background 200ms, opacity 200ms, translate 80ms; }
+[data-control="end-turn"][data-lit] { border-color: rgb(${LAMP}); background: #243a5c; box-shadow: 0 0 26px rgba(${LAMP}, 0.38), inset 0 0 20px rgba(${LAMP}, 0.2); }
+/* A button gives under the finger. */
+:is([data-control="end-turn"], [data-control="done-choosing"], [data-control="undo"], .harbour nav button, .road-main, .road-quiet):active:not(:disabled) { translate: 0 2px; }
+[data-region="band"] [data-control="undo"] { border-radius: 12px; background: rgba(${NIGHT}, 0.5); border-color: rgba(${MOON}, 0.3); }
+[data-region="band"] [data-control="undo"]:hover:not(:disabled) { border-color: rgb(${LAMP}); color: rgb(${LAMP}); }
+[data-region="band"] [data-control="undo"]:disabled { border-style: solid; }
 /* What the end of a turn would do is said once the turn is yours. */
 [data-control="end-turn"] :is(small, [data-region="turn-cost"]) { transition: opacity 180ms ease-out; }
 [data-waits] [data-control="end-turn"] :is(small, [data-region="turn-cost"]) { opacity: 0; transition-duration: 90ms; }
+[data-waits] [data-control="end-turn"] { opacity: 0.55; border-color: rgba(${MOON}, 0.25) !important; box-shadow: none; }
 
 .shore[data-still] *, .shore[data-still] *::before, .shore[data-still] *::after { animation: none !important; }
 .shore[data-still] .shore-star, .shore[data-still] .shore-glitter { opacity: 0.5; }

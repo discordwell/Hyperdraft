@@ -36,7 +36,7 @@ import { paceOf } from "./pace.ts";
 import { Played } from "./flight.tsx";
 import { whyNot } from "./wiki.tsx";
 import type { Outcome } from "./outcome.tsx";
-import { Loss, outcomeOf, wonBy } from "./outcome.tsx";
+import { Loss, Mouth, outcomeOf, wonBy } from "./outcome.tsx";
 import { BAR_H, END_W, HAND_LAY, HERO, encounterOf, enemyId, enemyPlate, faceOf, heroPlate, intentOf, layoutOf, marksOf, presentedHand } from "./table.tsx";
 
 type Props = ViewProps<Shape>;
@@ -128,13 +128,11 @@ function EndTurn({ o, enc, action, dress }: { readonly o: Shape["obs"]; readonly
   const wick = wickSaid(wickOf(enc), enc);
   const tip = useTip({ title: "End turn", line: `${cost.line} ${wick.line}` });
   return (
-    <ActionButton actionKey={action} moveOn="end-turn" control="end-turn" tip={tip} style={{ minWidth: 140, minHeight: 64, fontSize: "var(--fs-xl)" }}>
-      <span style={{ display: "inline-flex", flexDirection: "column", alignItems: "center", gap: 2, lineHeight: 1.1 }}>
-        {dress?.endTurn}
-        <span>END TURN</span>
-        <small data-region="turn-cost" style={{ fontSize: 17 }}>{cost.short}</small>
-        {dress?.endTurn === undefined && <small data-region="turn-wick" style={{ fontSize: 15, color: wick.lit ? "var(--focus)" : wick.out ? "var(--danger)" : undefined }}>{wick.short}</small>}
-      </span>
+    <ActionButton actionKey={action} moveOn="end-turn" control="end-turn" tip={tip} className="turn-ends" attrs={wick.lit && action !== null ? { "data-lit": "" } : undefined}>
+      {dress?.endTurn}
+      <b>End turn</b>
+      <small data-region="turn-cost">{cost.short}</small>
+      {dress?.endTurn === undefined && <small data-region="turn-wick" data-lit={wick.lit ? "" : undefined} data-out={wick.out ? "" : undefined}>{wick.short}</small>}
     </ActionButton>
   );
 }
@@ -188,7 +186,7 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
     const lock = lockOn(m, h.uid);
     return { uid: h.uid, face: faceOf(h), ...(lock === null ? {} : { over: (seen: number) => <Lock on={lock} size={40} seen={seen} /> }), ways, says: costSays(h.cost, ways, enc), ...(rule === undefined ? {} : { rule }), ...(choice !== null ? { answer } : ways.length === 0 ? { tip: whyNot(m, h, rule) } : {}) };
   });
-  const lost = lostToDark(enc, wickOf(enc)), spots = layHand(cards.length + (lost ? 1 : 0), l.hand.w, HAND_LAY);
+  const lost = cards.length > 0 && lostToDark(enc, wickOf(enc)), spots = layHand(cards.length + (lost ? 1 : 0), l.hand.w, HAND_LAY);
   const places = enemies.map((e) => {
     const f = placed(enemyId(e.uid));
     return { name: enemyId(e.uid), says: e.name, rect: { x: f.plate.x, y: f.intent.y, w: f.plate.w, h: f.plate.y + f.plate.h - f.intent.y } };
@@ -226,6 +224,7 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
           <div key={e.uid}>
             <IntentRow figure={plate.figure} intent={then} u={1} style={{ position: "absolute", left: f.intent.x, top: f.intent.y, transform: "translate(-50%, -100%)", zIndex: "var(--z-live)", ...(turns ? { outline: "3px solid var(--focus)", outlineOffset: 2, borderRadius: 8 } : {}) }} />
             <Plate plate={plate} name={e.name} rect={f.plate} />
+            <Mouth at={f} marks={plate.statuses} />
             {taken !== undefined && <Loss at={f} {...taken} />}
           </div>
         );
@@ -255,8 +254,8 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
             {choice === null && <LanternStake lantern={o.lantern} wick={wickOf(enc)} would={wonBy(enemies.map((e) => onFoe(e.uid)))} />}
           </div>
           {done !== null ? (
-            <ActionButton actionKey={done} moveOn="done" control="done-choosing" style={{ minHeight: 64, fontSize: "var(--fs-xl)" }}>
-              DONE
+            <ActionButton actionKey={done} moveOn="done" control="done-choosing" className="turn-ends">
+              <b>Done</b>
             </ActionButton>
           ) : choice !== null ? null : <EndTurn o={o} enc={enc} action={end} dress={dress} />}
         </div>

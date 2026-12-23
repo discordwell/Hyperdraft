@@ -94,7 +94,7 @@ These were offered often and wanted never: each said what the card beside it sai
 | Closing In | Deal 5 damage, plus 5 for each filled step. | Deal 6 damage. Whenever a step fills, this comes back to your hand and costs nothing until you use it. | It hits all enemies. | Case workers: fill the steps one a turn, and it is a free blow each time. | Dig Up Dirt, which counts the steps once |
 | Method | Whenever you get a Hunch, gain 3 Grit. | The first time you spend each symbol, Fill 1. | And 1 Grit. | A deck with all five at the foot: a card that fits nothing still counts, once for each symbol, so it asks for the pitch you would not have made. | Double Entry, which wants pairs |
 | See Through Him | Apply 1 Exposed for each different symbol among the other cards in your hand. | Every symbol in your hand is wild this turn. | Your spend limit is 1 higher this turn. | Cards with three symbols: they fit whatever the case asks, and the Hunch is the price. | Deduce, which hands you the Hunch |
-| Jimmy | Deal 3 damage twice, and again for each Paired card in your hand. | The cards you spent last turn come back to your hand, Paired. | They cost nothing until you use them. | Paired decks: pitch today what you want to play tomorrow. | Pass the Hat, which counts pairs |
+| Jimmy | Deal 3 damage twice, and again for each Paired card in your hand. | The cards you spent last turn come back to your hand, Paired. Your spend limit is 1 higher this turn. | They cost nothing until you use them. | Paired decks: pitch today what you want to play tomorrow. | Pass the Hat, which counts pairs |
 | Called Shot | Scry 2. Deal 3 damage once for each card in your window. | Next turn, deal 18 damage. | Each of your next 2 turns. | Whoever can wait. What you put on him meanwhile counts, and if he is gone it finds the man with the most health. | The Hard Way, which hits now and leaves you open |
 
 **What the test players made of them.** Two hundred drafts on Hard with each pool, the fights left out: how often a card was taken when it was offered. The middle of the pool is 22 in 100.
@@ -107,7 +107,7 @@ These were offered often and wanted never: each said what the card beside it sai
 | Closing In | 1 of 24 | 20 of 39 |
 | Method | 0 of 14 | 11 of 32 |
 | See Through Him | 10 of 56 | 20 of 93 |
-| Jimmy | 7 of 57 | 21 of 108 |
+| Jimmy, before he raised the spend limit | 7 of 57 | 21 of 108 |
 | Called Shot | 5 of 71 | 43 of 93 |
 
 Closing In is the one over half, by one card in 39. Talk Him Down and Jimmy are the two a little under the middle. Whole runs with their fights are too few to say anything: seven pairs, one won with the old pool and two with the new.
