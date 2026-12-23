@@ -136,7 +136,8 @@ export const acts = [
     plain("mast", "Dead Mast", [c.heron], 15, c.pearl),
     // Regression (players' lead, 2026-12-23): it ended 4 of 8 runs, one from 52 health on turn 2, when both threw Falling Stars at once.
     plain("pool", "Moon Pools", [c.moon, [c.moon, 1]], -32),
-    plain("lights", "Two Lights", [c.angler, c.gloam], -20),
+    // Two ordinary rooms that cost what a hard fight costs, 28 and 22 health, and each ended 2 of the few runs that met it (players' lead, 2026-12-23): Two Lights was at -20, Glass Shallows at -8.
+    plain("lights", "Two Lights", [c.angler, c.gloam], -30),
     plain("trench", "The Trench", [[c.urchin, 1], c.lamprey], -22),
     plain("wreck", "The Wreck", [c.weight, c.urchin], -10),
     plain("kelp", "Black Kelp", [c.lamprey, c.gloam], -12),
@@ -144,7 +145,7 @@ export const acts = [
     plain("reef", "Anchor Ground", [c.weight, c.heron], -30),
     plain("shoal", "Dark Shoal", [c.gloam], 25, c.urchin),
     plain("drop", "The Drop", [c.weight], 0, c.gloam),
-    plain("glass", "Glass Shallows", [c.urchin, c.moon], -8),
+    plain("glass", "Glass Shallows", [c.urchin, c.moon], -16),
     plain("vent", "The Cold Vent", [c.lamprey], 25, c.pearl),
     plain("line", "The Long Line", [c.angler, c.urchin]),
     plain("rock", "Feather Rock", [c.heron], 0, c.urchin),
