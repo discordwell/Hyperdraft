@@ -233,7 +233,7 @@ function Prop(props: { readonly l: Lay; readonly e: End; readonly h: number; rea
 }
 /** How steeply it slopes, which is what each place takes off whoever slides; or that it is level, or counts as that. */
 const Level = (props: { readonly l: Lay; readonly f: Fight; /** A key asks for level. */ readonly asked: boolean }) => ((is) => (
-  <span data-level={is ? "yes" : "no"} className="display" style={{ position: "absolute", left: (props.l.x[0] + props.l.x[1]) / 2, top: yOf(props.l, (props.f.h[0] + props.f.h[1]) / 2) + 6, transform: "translateX(-50%)", padding: "2px 14px", borderRadius: 8, background: is && props.asked ? INK.ochre : INK.ivory, color: INK.lacquer, fontSize: 20, lineHeight: 1.2, whiteSpace: "nowrap", pointerEvents: "none", zIndex: 1 }}>{is ? "LEVEL" : `SLOPE ${Math.abs(slope(props.f))}`}</span>
+  <span data-level={is ? "yes" : "no"} className="display" style={{ position: "absolute", left: (props.l.x[0] + props.l.x[1]) / 2, top: yOf(props.l, (props.f.h[0] + props.f.h[1]) / 2) + LEG + 4, transform: "translateX(-50%)", padding: "2px 14px", borderRadius: 8, background: is && props.asked ? INK.ochre : INK.ivory, color: INK.lacquer, fontSize: 20, lineHeight: 1.2, whiteSpace: "nowrap", pointerEvents: "none", zIndex: 1 }}>{is ? "LEVEL" : `SLOPE ${Math.abs(slope(props.f))}`}</span>
 ))(isLevel(props.f));
 
 /** How far down the painted landing its floor begins, and how wide it is for its height. */
