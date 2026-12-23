@@ -58,7 +58,7 @@ ${SHEETS} { background: ${INK.flake} ${at(b.vellum)} !important; color: ${ink}; 
 .b-miniature { position: absolute; }
 .b-miniature { --in: ${BORDER - 2}px; }
 .b-miniature > * { position: absolute; inset: var(--in); }
-.b-field[data-field="gold"] { background: ${at(b.sheets)}, ${at(b.gold)}; } .b-field[data-field="blue"] { background: ${at(b.blue)}; } .b-field[data-field="dark"] { background: ${at(b.dark)}; }
+.b-field[data-field="gold"] { background: ${at(b.sheets)}, #d3ad5c ${at(b.gold)}; } .b-field[data-field="blue"] { background: ${at(b.blue)}; } .b-field[data-field="dark"] { background: ${at(b.dark)}; }
 .b-field { overflow: hidden; }
 /* Worn to its red ground: finely along the joins of the sheets, which lie at the same place, and where a hand has rubbed one corner; only over the heads of whoever stands there. */
 .b-field > i { position: absolute; left: 0; top: 0; height: 100px; background: url("${b.worn.url}") 0 0 / ${b.worn.px}px 200px; }
@@ -166,8 +166,5 @@ ${kinds}
 [data-region="other-blow"], [data-region="fight"] [data-tip-clear] > [role="img"][aria-label="Soft"], [data-region="fight"] [data-tip-clear] > [role="img"][aria-label="In Shell"] { background: ${INK.flake} ${at(b.vellum)} !important; border: none !important; border-radius: 0 !important; border-image: ${line} !important; opacity: 1 !important; }
 [data-region="other-blow"] { font-size: 18px !important; padding: 3px 7px 4px !important; }
 
-.m-doing.m-doing { box-shadow: none !important; border-image: ${panel}; }
-.m-doing.m-doing:hover:not(:disabled) { border-image: ${panelOver}; }
-button.m-doing.m-doing.m-doing:disabled:not([data-held]) { background: none !important; border-image: ${line}; }
 `;
 }
