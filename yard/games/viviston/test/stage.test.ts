@@ -679,6 +679,26 @@ test("what a gun will fire next turn has one place at its ship, whatever holds t
   }
 });
 
+test("a container that does not hold is gone in the picture in which it is struck, and the rest of the blow is in her soon after", async () => {
+  // It stood there whole with a 0 on it for a quarter of a second (asked for so, 2026-12-23).
+  for (const calm of [false, true]) {
+    const s = board({ hand: ["palm:3"], foes: [{ kind: "monitor", hull: 40, acts: [{ t: "shot", n: 12, rib: 1 }] }], crates: 3, on: { a0: "c0" }, turn: 2 }), box = s.things.find((q) => q.id === "c0")!; Object.assign(box, { rib: 1, home: null });
+    const r = step(K, s, "end"), stage = up(1728, 934, false, calm), see = (q: State): Fight => q as unknown as Fight, played = { n: 1, key: "end", events: r.events as readonly Ev[] };
+    expect((r.events as readonly Ev[]).filter((e) => ["block", "gone", "wound"].includes(e.t)).map((e) => [e.t, e.n])).toEqual([["block", box.n], ["gone", undefined], ["wound", 12 - box.n]]);
+    let t = 0, struck = Infinity, open = Infinity, at = { x: 0, y: 0 };
+    stage.show({ see: see(s), next: see(s), played: null, clock: () => null, legal: new Set(keys(K, s)) }); await opens(stage); frame?.(16);
+    stage.show({ see: see(s), next: see(r.state), played, clock: () => t, legal: new Set() });
+    for (; t <= lasts(played.events); t += 16) {
+      frame?.(16 + t); const there = stage.view?.things.some((q) => q.id === "c0") === true;
+      if (written.some((q) => q.s === `−${box.n}`)) struck = Math.min(struck, t); if ((stage.view?.wounds[1]?.n ?? 0) > 0) open = Math.min(open, t);
+      expect(there, `${calm} ${t}`).toBe(struck === Infinity); if (there) at = (stage as unknown as { p(id: string): Spot }).p("c0");
+      expect(written.filter((q) => q.s === "0" && Math.hypot(q.x - at.x, q.y - at.y) < 160)).toEqual([]);
+    }
+    expect(open - struck).toBeGreaterThan(60); expect(open - struck).toBeLessThan(180);
+    stage.dispose();
+  }
+});
+
 test("a ship that was caught before the drag shows no shot in it, and one that the drag catches shows it pale", async () => {
   for (const on of [{ a0: "f1" }, {}]) {
     const s = board({ hand: ["palm:9", "palm:2"], foes: [{ kind: "picket", hull: 90, acts: [{ t: "shot", n: 13, rib: 2 }] }], on, turn: 3 }), stage = up(), seen = stage as unknown as { p(id: string): Spot; incoming: ReadonlyMap<string, Spot> };
@@ -1713,6 +1733,46 @@ test("a fight begins with its ships flying in: what is written on them waits unt
     stage.move({ ...(seen.home.get("a0") as Spot) }); expect(stage.canTake).toBe(true); stage.leave();
     for (let i = 0; i < 80; i++) frame?.((now += 16));
     expect([off() < 10, ...has("17", "6", "+6", "8", `${s.blood}`)], `turn ${turn}`).toEqual([true, true, true, true, true, true]);
+    stage.dispose();
+  }
+});
+
+test("a boss comes after a moment of nothing, is there with all that is written of it, in half the time to whom has met it, and a press cuts that short", async () => {
+  const said: string[] = [], s = { ...board({ hand: ["palm:8"], foes: [{ kind: "usualChannels", hull: 50, acts: [{ t: "shot", n: 9, rib: 2 }] }], turn: 1 }), rank: "boss" } as unknown as Fight, has = (...all: string[]): boolean[] => all.map((what) => written.some((q) => q.s === what)), name = rules.who("usualChannels");
+  let pace = 1;
+  for (const cut of [null, 200, 900, 1700]) for (const phone of [false, true]) {
+    said.length = 0;
+    const stage = up(phone ? 844 : 1728, phone ? 390 : 934, phone, false), seen = stage as unknown as { p(id: string): Spot; pos: ReadonlyMap<string, Spot>; home: ReadonlyMap<string, Spot>; o: { say: (e: Ev) => void } }, what = `cut at ${cut}, ${phone ? "phone" : "desk"}`;
+    seen.o.say = (e) => void said.push(e.t);
+    stage.show({ see: s, next: s, played: null, clock: () => null, legal: new Set(keys(K, s as unknown as State)) });
+    await opens(stage);
+    let now = 1000; const runs = (ms: number): void => { for (const end = now + ms * pace; now < end; ) frame?.((now += 16)); }, off = (): number => Math.abs((seen.pos.get("f1") as Spot).y - (seen.home.get("f1") as Spot).y);
+    const there = (): void => { expect([off() < 12, ...has("50", "9", "+9", "8")], what).toEqual([true, true, true, true, true]); expect(said.filter((t) => t === "hushed" || t === "pushes"), what).toEqual(["hushed", "pushes"]); };
+    runs(100);
+    expect([seen.p("f1").y < 0, ...has("50", "9", "+9", "8", name)], what).toEqual([true, false, false, false, true, false]);
+    if (cut === null) {
+      // Nothing is written of it while it comes, and its name never stands larger than any ship's.
+      runs(1700); expect([seen.p("f1").y > 0, ...has("50", "9", name)], what).toEqual([true, false, false, false]);
+      runs(1000); const names = written.filter((q) => q.s === name); expect([names.length, names.every((q) => q.w < 200)], what).toEqual([phone ? 0 : names.length || 1, true]);
+    } else {
+      runs(cut); const hand = { ...seen.p("a0") };
+      stage.hurry(); stage.down(hand); stage.move({ x: hand.x + 30, y: hand.y - 60 }); frame?.((now += 16));
+      expect(stage.holding, what).toBe(true); stage.cancel(); runs(500 / pace);
+    }
+    there(); stage.dispose(); pace = 0.5;
+  }
+});
+
+test("whoever comes with a boss is out of the picture at first, and in its place with it", async () => {
+  for (const foes of [["properDistance", "cable"], ["everythingInItsPlace", "station", "station", "station", "station"]]) for (const phone of [false, true]) {
+    const s = { ...board({ hand: ["palm:8"], foes, turn: 1 }), rank: "boss" } as unknown as Fight, stage = up(phone ? 844 : 1728, phone ? 390 : 934, phone, false), seen = stage as unknown as { pos: ReadonlyMap<string, Spot>; home: ReadonlyMap<string, Spot>; hook(id: string): Spot }, what = `${foes[0]}, ${phone ? "phone" : "desk"}`;
+    stage.show({ see: s, next: s, played: null, clock: () => null, legal: new Set(keys(K, s as unknown as State)) });
+    await opens(stage);
+    let now = 1000; const runs = (ms: number): void => { for (const end = now + ms; now < end; ) frame?.((now += 16)); };
+    runs(200); expect(s.foes.filter((f) => (seen.pos.get(f.id) as Spot).y > 0).map((f) => f.id), what).toEqual([]);
+    // The rope of one of them hung in the empty sky before its ship was there (2026-12-23).
+    const rope = s.foes.find((f) => f.kind === "cable"); if (rope !== undefined) expect(seen.hook(rope.id).y, what).toBeLessThan(0);
+    runs(2900); if (rope !== undefined) expect(seen.hook(rope.id).y, what).toBeGreaterThan(seen.home.get(rope.id)!.y); expect(s.foes.filter((f) => { const q = seen.pos.get(f.id) as Spot, to = seen.home.get(f.id) as Spot; return Math.hypot(q.x - to.x, q.y - to.y) > 14; }).map((f) => f.id), what).toEqual([]);
     stage.dispose();
   }
 });
