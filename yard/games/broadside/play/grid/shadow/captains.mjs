@@ -38,10 +38,10 @@ export const CAPTAINS = [[
     deck: [...n(4, 'bombers'), ...n(3, 'fighters'), ...n(2, 'drones', 'guard', 'scramble'), 'tender'] },
 ], [
   // ------------------------------------------------ act 2: six with two things that work together
-  { id: 'belt', name: 'Mine Belt', hull: 13, parts: ['rack'], temper: like('wall', { near: 10, pull: 0.6, guns: 0.5, stern: 2, salvo: 2, bow: 0, ram: 0, nerve: 0.4, wish: { leads: 24, mined: 14 } }), far: 3, at: [12, -3, 0], rubble: [...rock(9, -9), ...rock(4, -7), ...rock(15, 2)], drift: 'starboard',
+  { id: 'belt', name: 'Mine Belt', hull: 13, parts: ['rack'], temper: like('wall', { near: 13, pull: 0.6, guns: 0.5, stern: 2, salvo: 2, bow: 0, ram: 0, nerve: 0.4, wish: { leads: 24, mined: 14 } }), far: 3, at: [16, -5, 0], rubble: [...rock(9, -9), ...rock(4, -7), ...rock(15, 2)], drift: 'starboard',
     asks: 'He goes before you and leaves mines behind him. Sweep them, or do not follow.',
     deck: [...n(3, 'mine2', 'corvette'), ...n(2, 'layer2', 'bombers2', 'grapple'), ...n(1, 'frigate', 'torpedo2')] },
-  { id: 'escort', name: 'Close Escort', hull: 13, parts: ['escort'], temper: like('wall', { near: 7, ships: 1.6, guns: 1.4, stern: 9, wish: { guarded: 12 } }), far: 3, at: [19, -9, 2], rubble: [...rock(14, 2), ...rock(6, 6), ...rock(10, -4)], drift: 'port',
+  { id: 'escort', name: 'Close Escort', hull: 13, parts: ['escort'], temper: like('wall', { near: 7, ships: 1.6, guns: 1.4, stern: 9, wish: { guarded: 6 } }), far: 3, at: [19, -9, 2], rubble: [...rock(14, 2), ...rock(6, 6), ...rock(10, -4)], drift: 'port',
     asks: 'He has a few strong ships, mended every turn. Send everything at one of them, the Repair Ship first.',
     deck: [...n(3, 'corvette'), ...n(2, 'corvette2', 'guard', 'gun', 'torpedo'), ...n(1, 'tender', 'guard2', 'long')] },
   { id: 'range', name: 'Long Range', hull: 12, parts: ['gundeck'], temper: like('wall', { near: 10, pull: 0.4, guns: 3.4, bow: 0, stern: 8, nerve: 0.3, wish: { beyond: 20 } }), far: 3, at: [6, 9, 0], rubble: [...rock(1, 5), ...rock(6, 6), ...rock(11, 5)], drift: 'along',
@@ -76,8 +76,8 @@ export const CAPTAINS = [[
   { id: 'closing', name: 'Closing In', hull: 9, parts: ['bowTugs', 'rack'], temper: like('hunter', { near: 5, pull: 3, hunt: 2, ships: 1.4, stern: 14, wish: { facing: 8, mined: 8 } }), far: 3, at: [17, -11, 2], mass: [8, -6],
     asks: 'He never lets you get further away, and his mines and Pushers take your ways one after the other: break out while there is one left.',
     deck: [...n(2, 'layer2', 'mine2', 'grapple2', 'corvette2', 'bombers2'), ...n(1, 'tug2', 'boat2', 'frigate2', 'torpedo2', 'gun2')] },
-  { id: 'other', name: 'The Other One', hull: 18, parts: ['ram', 'crew', 'bowTugs'], temper: like('ram', { care: 10, ram: 20, stern: 12, salvo: 4, ships: 1.1, guns: 1.2 }), far: 3, at: [24, 6, 2], mass: [12, 5], stays: 1, last: LAST,
-    asks: 'A ship like yours, with some of every kind of card, all of them refitted.',
+  { id: 'other', name: 'The Other One', hull: 18, parts: ['ram', 'crew', 'bowTugs'], temper: like('ram', { care: 10, ram: 20, stern: 12, salvo: 4, ships: 1.1, guns: 1.2, nerve: 0.5, wish: { meet: 14, facing: 6 } }), far: 3, at: [24, 6, 2], mass: [10, -5], stays: 1, last: LAST, carries: 1,
+    asks: 'A ship like yours, and he has what you left lying in this run: the newest cards first, and every part.',
     deck: [...n(2, 'corvette2', 'torpedo2', 'gun2'), ...n(1, 'fighters2', 'bombers2', 'lead2', 'frigate2', 'destroyer2', 'decoy2', 'tug2', 'grapple2', 'ahead2', 'over2', 'slow2', 'long2')] },
 ]]
 for (const c of CAPTAINS.flat()) c.hull = HULL[c.id] ?? c.hull
