@@ -30,6 +30,35 @@ it('lays a card down once: out of the card held up when it comes, and not again 
   expect(ways).toHaveLength(1);
 });
 
+/** The critic, 2026-12-23, of ten games: a card of theirs was read for two seconds, and then it was gone and what it did came from somewhere else. */
+it('a card that was held up goes on to what it is for when nothing comes out of it, unless its game shows that itself', () => {
+  const at = (el: HTMLElement | null, left: number) => { if (el) el.getBoundingClientRect = () => ({ left, top: 0, width: 100, height: 100, right: left + 100, bottom: 100 }) as DOMRect; };
+  const goes = (targets: string[], spent?: string) => {
+    const board = (turn: number) => ({ turn, you: { row: ['ox'] }, foe: { grave: [] }, cards: { ox: { name: 'Ox' }, bolt: { name: 'Bolt' } } }) as unknown as Board;
+    const things = new Map<string, HTMLElement>(), ways: Keyframe[][] = [];
+    const place = (key: string, left: number) => (el: HTMLElement | null) => { at(el, left); if (el) things.set(key, el); };
+    const face = (el: HTMLElement | null) => { at(el, 500); if (el) el.animate = ((frames: Keyframe[]) => { ways.push(frames); return {}; }) as unknown as typeof el.animate; };
+    const page = (n: number, now: Board, held: boolean) => {
+      const step = { n, kind: 'play', by: 'foe', source: 'bolt', targets, placement: null, beats: [], board: now } as unknown as Step;
+      const play = { game: { Face: () => null }, table: { step, beat: null }, board: now, landed: { current: null }, keys: () => things.keys(), el: (key: string) => things.get(key) ?? null } as unknown as Play;
+      return (
+        <Here.Provider value={play}>
+          <div className="t-play"><i data-own-spent={spent} ref={place('zone:board', 0)} /><i ref={place('thing:ox', 100)} /><i ref={place('zone:foe.grave', 900)} /></div>
+          {held && <div className="t-announce-card" data-card="bolt"><div className="t-announce-face" ref={face} /></div>}
+          <Motion />
+        </Here.Provider>
+      );
+    };
+    const view = render(page(1, board(1), true));
+    view.rerender(page(2, board(2), false));
+    view.unmount();
+    return ways.map((frames) => frames[frames.length - 1].translate);
+  };
+  expect(goes(['ox'])).toEqual(['-400px 0px']);
+  expect(goes([])).toEqual(['400px 0px']); // to their pile
+  expect(goes(['ox'], '')).toEqual([]);
+});
+
 it('a blow is one moment: who is struck is knocked away, tells it, and dies of it when it lands, and not before', () => {
   vi.useFakeTimers();
   const board = (row: string[]): Board => ({ turn: 1, you: { row: ['ox'], life: 20 }, foe: { row, life: 20 }, cards: { ox: { name: 'Ox', health: 4 }, imp: { name: 'Imp', health: 2 } } }) as unknown as Board;
