@@ -263,6 +263,10 @@ const CASES = {
     await page.click('[data-do=undo]'); await page.waitForTimeout(200); if ((await look()).guns) return 'taken back, and the gun stays out'
     await begins(10); const none = await look(); await page.mouse.click(...await at()); await page.keyboard.press('f'); await page.waitForTimeout(200); const still = await look(); return none.text.includes('nobody in reach') && !still.told && !still.guns || `with nobody in reach: ${JSON.stringify([none, still])}`
   },
+  // The numbers begin anew with every fight, and whoever had the number of one before stood there again as it was (23 December: the lead saw a white torpedo on its way to her)
+  'whoever has the number of one in the fight before is drawn in the colors of its own side': async (page) => {
+    for (const mine of [1, 0, 1]) { const s = duel.now(duel.start(1, 'match.headlong', 'hard', { deck: ['gun'] })), [x, y] = cell(s, 0, 5); Object.assign(s, { rubble: [], ships: [], torps: [{ id: 90, kind: 'torpedo', card: 'torpedo', mine, x, y, face: s.face, n: 4, run: 3, hull: 1 }] }); await page.evaluate((s) => window.table.begin(s), duel.step(s, 'his:').state); await stands(page); const side = await page.evaluate(() => window.table.scene.sideOf('s90')); if (side !== (mine ? 'you' : 'them')) return `${mine ? 'hers' : 'his'} is drawn as ${side}` } return true
+  },
   // Held by a Grapple, a torpedo at her side, his ram next turn and a ship of hers idle: five lines pushed "End turn" out over its edge on the phone (the lead, 2026-12-23)
   'End turn and what it costs stand whole, whatever else there is to say': async (page) => {
     const s = duel.now(duel.start(1, 'match.deadstop', 'hard', { deck: ['gun', 'torpedo', 'corvette', 'torpedo', 'boat'] })), [x, y] = cell(s, -1, -3); Object.assign(s, { rubble: [], ships: [], grip: 2, mass: [], torps: [{ id: 90, kind: 'torpedo', card: 'torpedo', mine: 0, x, y, face: (s.face + 1) % 4, n: 4, run: 3, hull: 1 }] })
