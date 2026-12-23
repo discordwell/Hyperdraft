@@ -1,6 +1,7 @@
 // node --test grid/shadow/test.mjs, from play/. What a player can see of the rules: that what is told is what comes, and what her ships do.
 import test from 'node:test'
 import assert from 'node:assert/strict'
+import { SIDE, swap } from './duel.mjs'
 import * as rules from './rules.mjs'
 import { board } from './lessons.mjs'
 import { CARDS } from './cards.mjs'
@@ -108,4 +109,9 @@ test('his sealed swing is nowhere in what anybody can see or know, and his chair
   const s = rules.start(3, MATCHES[0]), one = (by) => rules.step(s, `his:${by ? `wheel:${by}` : ''}`), port = one(-1), starboard = one(1), a = rules.see(port.state)
   assert.deepEqual(a, rules.see(starboard.state)); assert.deepEqual(port.events, starboard.events); assert.deepEqual(rules.losses(port.state), rules.losses(starboard.state)); assert.deepEqual(rules.veiled(port.state), rules.veiled(starboard.state)); assert.equal(a.him.cone.length, 3); assert.equal(rules.see(one(0).state).him.cone.length, 3); assert.ok(!JSON.stringify(a).includes('"hand":[{"uid":"1.0"') || a.him.hand === undefined)
   assert.deepEqual(rules.turned(rules.turned(port.state)), port.state); assert.deepEqual(rules.turned(rules.step(rules.turned(port.state), 'end').state), rules.step(port.state, 'end').state); assert.deepEqual(rules.veiled(rules.turned(s)).him.hand, [])
+})
+
+test('whoever changes chairs takes everything along that is their own', () => {
+  const s = { him: {}, foes: [], mates: [], torps: [], chair: 0, over: null }; for (const k of SIDE) { s[k] = `hers ${k}`; s.him[k] = `his ${k}` }
+  swap(s); for (const k of SIDE) assert.deepEqual([s[k], s.him[k]], [`his ${k}`, `hers ${k}`], k)
 })

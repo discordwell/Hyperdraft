@@ -5,7 +5,7 @@ const port = (pic) => `<span class="port" data-pic="${pic}"></span>`
 const boat = (x, y, k) => `<g transform="translate(${x} ${y}) scale(${k})"><path class="hull" d="M-17 0L-5 -5H4L8 -8H14V8H8L4 5H-5Z"/><path class="deck" d="M-10 0H11"/></g>`
 const DRAW = {
   fight: ({ trade = 0 }) => svg(64, 64, `<g class="foe t${trade}">${boat(35, 17, 1.1)}${boat(21, 35, 1.1)}${boat(43, 50, 1.1)}</g>`),
-  hard: ({ pic }) => `${svg(88, 64, '<g class="foe big"><path class="hull" d="M2 34L22 24H34V15H50V24H66L72 18H86V50H72L66 44H50V53H34V44H22Z"/><path class="deck" d="M14 34H82M30 29H66M30 39H66"/></g>')}${pic ? port(pic) : ''}`,
+  captain: ({ pic }) => `${svg(100, 64, '<g class="foe big"><path class="hull" d="M1 32L22 17H34V10H44V17H54V10H64V17H74V10H84V17H97V47H84V54H74V47H64V54H54V47H44V54H34V47H22Z"/><path class="deck" d="M12 32H92M30 25H92M30 39H92"/></g>')}${pic ? port(pic) : ''}`, // a ship like hers, three bays a side
   signal: () => svg(64, 64, '<g class="lamp"><path d="M19 19a18 18 0 0 0 0 26M45 19a18 18 0 0 1 0 26M10 10a31 31 0 0 0 0 44M54 10a31 31 0 0 1 0 44"/><circle cx="32" cy="32" r="8"/></g>'),
   yard: () => svg(64, 64, '<g class="gear"><path d="M5 8H59V24H43V56H21V24H5Z"/><path class="hot" d="M27 30H37V50H27Z"/></g>'),
   wreck: () => svg(64, 64, '<g class="dead"><g transform="rotate(-20 20 38)"><path class="hull dead" d="M0 38L14 29H27L23 35L30 39L25 47H14Z"/><path class="deck" d="M8 38H22"/></g><g transform="rotate(16 46 26)"><path class="hull dead" d="M34 20L40 15H58V35H41L45 29L36 26Z"/><path class="deck" d="M44 25H56"/></g><path class="hull dead" d="M30 9l6 2-3 5zM40 50l7-2-1 7zM10 14l5 1-3 5z"/></g>'),
