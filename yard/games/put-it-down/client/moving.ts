@@ -168,8 +168,8 @@ export function play({ root, air, l, was, drawn, shown, pace, quick, glides }: P
     // As high as he is when it is over: whoever slid stands up again.
     const foot = p.y - p.up - (figureOf(b.id, b.place >= 0 ? "sits" : "stands", "stands")?.h ?? BODY) - 6;
     const high = size + (sum ? 26 : 0);
-    // What fell off him just before goes up, clear of this one.
-    for (const older of air.querySelectorAll<HTMLElement>(`[data-fell="${uid}"]`)) older.style.marginTop = `${Number.parseFloat(older.style.marginTop || "0") - high - 8}px`;
+    // What fell off him just before goes up, clear of this one, and its sum has been read.
+    for (const older of air.querySelectorAll<HTMLElement>(`[data-fell="${uid}"]`)) older.querySelector("div")?.remove(), older.style.marginTop = `${Number.parseFloat(older.style.marginTop || "0") - high - 8}px`;
     const el = document.createElement("span");
     const top = Math.max(62, foot - high), by = stood.find((o) => Math.abs(o.x - p.x) < 112 && Math.abs(o.y - top) < high);
     const x = by === undefined ? p.x : by.x + (p.x < by.x ? -112 : 112);

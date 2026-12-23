@@ -31,19 +31,21 @@ export type KeyProps = {
   readonly face: CardFace; readonly w: number; readonly h: number; readonly zone: string;
   /** False: it lies pressed down. */
   readonly playable?: boolean; readonly selected?: boolean; readonly tips?: boolean;
+  /** It lies in a full hand, the next key over it, and this much of its width stays in sight: its cost, its picture and its name stand there, and no words. */
+  readonly sight?: number | undefined;
   /** Its front as high as this, with something on it: a key of the keyboard (front.tsx), which goes down as a whole. */
   readonly front?: { readonly h: number; readonly says?: ReactNode };
   readonly style?: CSSProperties;
 };
 
-export function Key({ face, w, h, zone, playable = true, selected = false, tips = false, front, style }: KeyProps) {
+export function Key({ face, w, h, zone, playable = true, selected = false, tips = false, sight, front, style }: KeyProps) {
   const flying = useFlying(face.uid);
   const text = useRef<HTMLDivElement>(null);
   const called = useRef<HTMLSpanElement>(null);
   const [step, setStep] = useState(0);
   const steps = zone === "hand" ? HAND : PAGE;
-  const said = `${face.text}|${face.title}|${w}|${h}`;
-  const name = Math.min(28, Math.max(NAME_LEAST, Math.round(w / 9.5)));
+  const said = `${face.text}|${face.title}|${w}|${h}|${sight ?? ""}`, seen = Math.min(w, sight ?? w);
+  const name = Math.min(28, Math.max(NAME_LEAST, Math.round((sight ?? w) / 9.5)));
   // The name first, since what it takes the words have not: smaller until its longest word stands whole, and only then parted.
   useLayoutEffect(() => {
     const it = called.current;
@@ -64,12 +66,12 @@ export function Key({ face, w, h, zone, playable = true, selected = false, tips 
     if ((box.scrollHeight > box.clientHeight + 1 || box.scrollWidth > box.clientWidth + 1) && step < steps.length - 1) setStep(step + 1);
   });
   const title = parted(face.title.replace(/\++$/, "")), last = title.lastIndexOf(" ") + 1;
-  const narrow = w < NARROW, forked = face.upgraded && !narrow;
-  const { size, back: share } = narrow ? { size: 16, back: 0.5 } : steps[step]!;
+  const narrow = sight !== undefined || w < NARROW, forked = face.upgraded && !narrow;
+  const { size, back: share } = narrow ? { size: 16, back: sight === undefined ? 0.5 : 0.76 } : steps[step]!;
   const lip = front?.h ?? (playable ? LIP : 3);
   const sunk = front === undefined && !playable;
   const back = Math.round((h - (front?.h ?? 0)) * share);
-  const black = { w: Math.max(18, Math.round(w * 0.16)), h: Math.round((h - (front?.h ?? 0)) * BLACK) };
+  const black = { w: Math.max(18, Math.round(seen * 0.16)), h: Math.round((h - (front?.h ?? 0)) * BLACK) };
   return (
     <div
       className="card" data-card={face.title} data-card-uid={face.uid} data-card-zone={zone} data-card-kind={face.kind} data-rarity={face.rarity}
@@ -77,7 +79,7 @@ export function Key({ face, w, h, zone, playable = true, selected = false, tips 
       style={{ position: "relative", width: w, height: h, textAlign: "center", color: INK.lacquer, borderRadius: "3px 3px 9px 9px", overflow: "hidden", transform: sunk ? `translateY(${LIP - 3}px)` : undefined, transition: "transform 90ms ease-out", boxShadow: playable ? `0 3px 0 ${INK.shade}, 0 10px 16px rgb(0 0 0 / 0.35)` : "none", filter: playable ? undefined : "brightness(0.74) saturate(0.7)", ...style, ...(flying ? { visibility: "hidden" } : {}) }}
     >
       <div aria-hidden="true" style={{ position: "absolute", inset: 0, background: `linear-gradient(90deg, ${INK.bone} 0, ${INK.ivory} 5%, ${INK.ivory} 94%, ${INK.bone} 100%)` }} />
-      <div aria-hidden="true" className="card-window" style={{ position: "absolute", left: 0, top: 0, width: w, height: back, overflow: "hidden" }}>{face.art !== null && <Art artKey={face.art} w={Math.max(w, Math.round(back * 1.5))} h={back} />}</div>
+      <div aria-hidden="true" className="card-window" style={{ position: "absolute", left: 0, top: 0, width: w, height: back, overflow: "hidden" }}>{face.art !== null && <Art artKey={face.art} w={sight === undefined ? Math.max(w, Math.round(back * 1.5)) : seen} h={back} style={sight === undefined ? {} : { width: seen }} />}</div>
       <div aria-hidden="true" style={{ position: "absolute", left: 0, right: 0, top: back, height: 3, background: RARE[face.rarity] ?? INK.bone }} />
       {face.cost !== null && ([0, 1] as const).map((e) => {
         const by = CARDS[face.id ?? ""]?.by ?? "his";
@@ -85,7 +87,7 @@ export function Key({ face, w, h, zone, playable = true, selected = false, tips 
         // Free: one flat key without a number says whose it is.
         const flat = face.cost === 0 && (by === "both" || (by === "his") === (e === 0));
         return n === 0 && !flat ? null : (
-          <span key={e} data-key-cost="" role="img" data-playable={playable ? "true" : "false"} aria-label={`costs ${e === 0 ? "him" : "her"} ${n}`} style={{ position: "absolute", [e === 0 ? "left" : "right"]: 9, top: 0, display: "flex", gap: 6 }}>
+          <span key={e} data-key-cost="" role="img" data-playable={playable ? "true" : "false"} aria-label={`costs ${e === 0 ? "him" : "her"} ${n}`} style={{ position: "absolute", ...(e === 0 ? { left: 9 } : { right: w - seen + (sight === undefined ? 9 : 5) }), top: 0, display: "flex", gap: 6 }}>
             {Array.from({ length: Math.max(1, n) }, (_, i) => (
               <span key={i} className="display" style={{ width: black.w, height: flat ? Math.round(black.h * 0.74) : black.h, boxSizing: "border-box", borderRadius: "0 0 5px 5px", background: INK.lacquer, borderBottom: `${Math.round(black.h * (flat ? 0.2 : 0.3))}px solid ${HUE[e]}`, boxShadow: "2px 3px 5px rgb(0 0 0 / 0.5), inset 2px 0 0 #4a4852", display: "flex", alignItems: "flex-end", justifyContent: "center", paddingBottom: 3, color: INK.ivory, fontSize: Math.round(black.w * 0.8), lineHeight: 1 }}>{flat ? 0 : i === n - 1 ? n : ""}</span>
             ))}
@@ -93,13 +95,13 @@ export function Key({ face, w, h, zone, playable = true, selected = false, tips 
         );
       })}
       {/* A narrow key has no room for the fork beside its name: it stands on the picture's corner. */}
-      {face.upgraded && narrow && <span style={{ position: "absolute", right: 0, top: back - 26, height: 26, padding: "3px 6px 0 2px", boxSizing: "border-box", borderRadius: "6px 0 0 0", background: INK.ivory, fontSize: 18, lineHeight: 1 }}><Fork /></span>}
-      <div style={{ position: "absolute", left: narrow ? 3 : 10, right: narrow ? 3 : 10, top: back + 9, bottom: lip + (narrow ? 2 : 6), display: "flex", flexDirection: "column", gap: 4, overflow: "hidden" }}>
+      {face.upgraded && narrow && <span style={{ position: "absolute", right: w - seen, top: back - 26, height: 26, padding: "3px 6px 0 2px", boxSizing: "border-box", borderRadius: "6px 0 0 0", background: INK.ivory, fontSize: 18, lineHeight: 1 }}><Fork /></span>}
+      <div style={{ position: "absolute", left: narrow ? 3 : 10, right: w - seen + (narrow ? 3 : 10), top: back + 9, bottom: lip + (narrow ? 2 : 6), display: "flex", flexDirection: "column", gap: 4, overflow: "hidden" }}>
         <span ref={called} className="display" data-card-name="true" style={{ lineHeight: 1.05, flex: "none" }}>
           {/* The fork stays by the last word. */}
           {forked ? <>{title.slice(0, last)}<span style={{ whiteSpace: "nowrap" }}>{title.slice(last)}<Fork /></span></> : title}
         </span>
-        {narrow ? (
+        {sight !== undefined ? null : narrow ? (
           <span aria-label={face.text} style={{ display: "flex", flexWrap: "wrap", justifyContent: "center", gap: "2px 8px" }}>{(face.marks ?? []).flat().map((m, i) => <span key={i} className="display" style={{ maxWidth: "100%", fontSize: 16, lineHeight: 1.15 }}>{m.glyph !== undefined && <Glyph name={m.glyph} size={20} style={{ verticalAlign: "-4px", marginRight: 3 }} />}{m.text}</span>)}</span>
         ) : (
           <div ref={text} className="card-text" data-words="rules" style={{ flex: 1, minHeight: 0, fontSize: size, lineHeight: 1.2, overflow: "hidden" }}><RulesText text={face.text} size={size} tips={tips} was={face.was?.text} /></div>

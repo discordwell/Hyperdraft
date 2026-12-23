@@ -33,6 +33,8 @@ import { BAR_H, Bar, Behind, faceOf, key, uidOf } from "./parts.tsx";
 /** His keys lie to the left and hers to the right, as the low and the high ones do. */
 const pitch = (id: string): number => ({ his: 0, both: 1, hers: 2 })[CARDS[id]!.by];
 const HAND = { h: 250, w: 186, whole: 140, gap: 3 } as const;
+/** A key pointed at, whole and larger: its words are read there. */
+const RAISED = { w: 226, h: 304 } as const;
 /** The room at the ends of the hand's row: the piles at its left, UNDO with END TURN at its right. A full hand comes out of the middle and up to the piles. */
 const PILES = 120, SIDE = 276;
 const rowAt = (n: number, w: number): { readonly x: number; readonly w: number } => {
@@ -153,7 +155,7 @@ export function FightPage(props: Props) {
         <span style={{ display: "flex" }} onClickCapture={(e) => { if (first() || (asks && e.detail > 1)) e.stopPropagation(); }}>
           <ActionButton actionKey={`${FIGHT}end`} moveOn="end-turn" control="end-turn" label={asks ? "Press again: it stays here" : undefined} style={{ ...(asks ? { background: "var(--paper)", color: "var(--hot)", borderColor: "var(--hot)" } : lost ? { background: "var(--hot)", color: "var(--paper)" } : now ? { background: INK.ivory, color: INK.lacquer, borderColor: INK.bone } : {}), minWidth: END_W, minHeight: 72, fontSize: "var(--fs-xl)", display: "flex", flexDirection: "column", alignItems: "center", gap: 2 }}>
             <span>{asks ? "PRESS AGAIN:" : "END TURN"}</span>
-            {asks ? <span style={{ fontSize: "var(--fs-lg)" }}>IT STAYS HERE</span> : <span style={{ display: "inline-flex", alignItems: "center", gap: 6, fontSize: "var(--fs-lg)", color: left < has && !lost ? "var(--hot)" : undefined }}><Glyph name="health" size={18} />{lost ? "THE RUN IS LOST" : then !== null && over(then.end) === "won" ? "ALL GO HOME" : then !== null && f.lid.includes("cake") && !then.end.lid.includes("cake") ? "THE CAKE GOES" : left < has ? `${has} to ${left}` : has}</span>}
+            {asks ? <span style={{ fontSize: "var(--fs-lg)" }}>IT STAYS HERE</span> : <span style={{ display: "inline-flex", alignItems: "center", gap: 6, fontSize: "var(--fs-lg)", color: left < has && !lost ? "var(--hot)" : undefined }}>{lost ? <Glyph name="putdown" size={30} /> : then !== null && over(then.end) === "won" ? <Glyph name="home" size={28} /> : <><Glyph name="health" size={18} />{left < has ? `${has} \u2192 ${left}` : has}{then !== null && f.lid.includes("cake") && !then.end.lid.includes("cake") && <Glyph name="cakegoes" size={24} />}</>}</span>}
           </ActionButton>
         </span>
       </div>
@@ -162,10 +164,16 @@ export function FightPage(props: Props) {
         up={m.local.up}
         onUp={(up) => send({ kind: "local", msg: { up } })}
         row={{ ...row, y: top + 18, h: HAND.h }}
-        spots={layHand(cards.length, row.w, HAND)}
+        spots={layHand(cards.length, row.w, { ...HAND, raised: RAISED.w }).map((spot) => ({ ...spot, lifted: RAISED }))}
         table={{ rect: board, says: "the piano" }}
         places={[...placesOf(f, board), ...(plays.some((x) => x.at.startsWith("end-")) ? endsOf(f, board) : [])]}
-        draw={({ face }, at, how) => <Key face={face} w={at.w} h={at.h} zone="hand" playable={how.playable} selected={how.up || how.picked} tips />}
+        draw={({ face }, at, how) => <Key face={face} w={at.w} h={at.h} zone="hand" playable={how.playable} selected={how.up || how.picked} tips sight={at.narrow ? at.inSight : undefined} />}
+        look={(card, how, _close, place) => {
+          const it = <Key face={{ ...card.face, uid: -1 }} w={RAISED.w} h={RAISED.h} zone="peek" playable={how.playable} selected={how.up || how.picked} tips />;
+          return place !== null ? it : <div style={{ position: "absolute", left: (w - RAISED.w) / 2, top: Math.max(BAR_H, top - RAISED.h - 8), zIndex: 9 }}>{it}</div>;
+        }}
+        // Held over somebody it hangs below him, small: his face and what will be left stay in sight.
+        heldOver={(place) => (place.startsWith("who-") ? { w: 96, h: 128, above: -128 - 84 } : { w: 130, h: 175, above: 8 })}
         ghost={{ w: 130, h: 175 }}
       />
     </div>

@@ -2,6 +2,7 @@
 // (board.tsx draws them, between the two layers here), its doors, and over them the sign that says how full it is. How it moves is
 // ../client/moving.ts.
 
+import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { whole } from "../client/art.tsx";
 import { cabinAt, doorAt } from "../client/moving.ts";
@@ -46,8 +47,9 @@ export function Cabin({ l, f }: { readonly l: Lay; readonly f: Fight }) {
   );
 }
 
-/** What the sign says over its squares. */
-const trips = (lift: Lift): string => ((n) => `${n} ${n === 1 ? "TRIP" : "TRIPS"} LEFT`)(TRIPS.length - lift.gone);
+const trips = (lift: Lift): string => ((n) => `${n} ${n === 1 ? "trip" : "trips"} left`)(TRIPS.length - lift.gone);
+/** What the sign says over its squares: a small cabin for each trip it makes, the ones it has made empty. */
+const Trips = ({ lift, size = 20 }: { readonly lift: Lift; readonly size?: number }) => <span style={{ display: "flex", gap: 6 }}>{TRIPS.map((_, i) => <svg key={i} width={size} height={size} viewBox="0 0 20 20" opacity={i < lift.gone ? 0.35 : 1}><path d="M2 2h16v16H2zM10 2v16" fill="none" stroke="currentColor" strokeWidth={2.4} strokeLinejoin="round" /></svg>)}</span>;
 
 /** The doors, the frame round them and the sign: before the people. `now`: with the held act done. `end`: when the turn ends. `was`: the moment before. */
 export function Doors({ l, f, now, end, was, ev }: { readonly l: Lay; readonly f: Fight; readonly now: Fight; readonly end: Fight; readonly was: Fight | null; readonly ev: Ev | null }) {
@@ -59,6 +61,7 @@ export function Doors({ l, f, now, end, was, ev }: { readonly l: Lay; readonly f
   const squares = Math.min(24, Math.floor((w - 22) / n) - 4);
   const more = TRIPS.length - shows.lift!.gone;
   const tip = useTip({ title: "The lift", line: `Everything on the floor at her end stands in it, and each weight lights a square. When all ${n} are lit it goes down with them, and they are home. ${more === 1 ? "Once more, and it stays down" : `${more} trips, and it stays down`}. Every ${risesOf(f)} turns its floor comes up 1 under her end.` }, { page: "e:lift" });
+  const away = useTip({ title: "The lift is away", line: `It is back ${end.lift!.here ? "when this turn ends" : "when the next turn ends"}, with others in it. ${more === 1 ? "Once more, and it stays down" : `${more} trips, and it stays down`}.` }, { page: "e:lift" });
   return (
     <>
       <div style={{ ...shaft(l), zIndex: 3 }}>
@@ -69,16 +72,16 @@ export function Doors({ l, f, now, end, was, ev }: { readonly l: Lay; readonly f
             ))}
           </div>
           <div aria-hidden="true" style={{ position: "absolute", left: 0, bottom: 0, width: w, height: CABIN.h + CABIN.sign + ROOF, background: `${part("lift.front")} center / 100% 100%` }} />
-          <div {...tip} data-lift={`${on}/${n}`} data-tip-clear="" role="img" aria-label={`The lift: ${on} of ${n} squares lit, ${trips(shows.lift!).toLowerCase()}`} style={{ position: "absolute", left: 0, top: 0, width: w, height: CABIN.sign, boxSizing: "border-box", color: full || then ? INK.lacquer : INK.ivory, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 7, pointerEvents: "auto" }}>
-            <span className="display" style={{ fontSize: 18, lineHeight: 1, padding: "3px 6px", borderRadius: 5, whiteSpace: "nowrap", background: full || then ? INK.lamp : "transparent" }}>{full ? "FULL: IT GOES DOWN" : then ? "GOES THIS TURN" : trips(shows.lift!)}</span>
+          <div {...tip} data-lift={`${on}/${n}`} data-tip-clear="" role="img" aria-label={`The lift: ${on} of ${n} squares lit, ${trips(shows.lift!)}`} style={{ position: "absolute", left: 0, top: 0, width: w, height: CABIN.sign, boxSizing: "border-box", color: full || then ? INK.lacquer : INK.ivory, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 7, pointerEvents: "auto" }}>
+            <span className="display" style={{ display: "flex", alignItems: "center", gap: 8, height: 26, padding: "0 10px", borderRadius: 5, background: full || then ? INK.lamp : "transparent" }}>{full || then ? <><Glyph name="down" size={24} /><Trips lift={{ ...shows.lift!, gone: shows.lift!.gone + (then ? 1 : 0) }} /></> : <Trips lift={shows.lift!} />}</span>
             <span style={{ display: "flex", gap: 4 }}>{Array.from({ length: n }, (_, i) => <span key={i} data-square={i < on ? "lit" : ""} style={{ width: squares, height: squares, boxSizing: "border-box", borderRadius: 4, background: i < on ? INK.lamp : INK.seam, border: `2px solid ${i < on ? INK.ivory : INK.dust}`, boxShadow: i < on ? `0 0 9px ${INK.lamp}` : undefined }} />)}</span>
           </div>
         </div>
       </div>
       {!lift.here && !goes && ev === null && (
-        <div data-lift="away" className="display" style={{ position: "absolute", left: x, width: w, top: l.floor - CABIN.h - CABIN.sign, boxSizing: "border-box", padding: "8px 4px", borderRadius: 3, background: INK.ivory, color: INK.lacquer, textAlign: "center", fontSize: 18, lineHeight: 1.25, zIndex: 3, transform: "rotate(-2deg)", boxShadow: `0 4px 10px ${INK.lacquer}` }}>
-          <div>{trips(lift)}</div>
-          <div style={{ fontSize: 16, whiteSpace: "nowrap" }}>{end.lift!.here ? "BACK AT THE TURN'S END" : "BACK A TURN LATER"}</div>
+        <div {...away} data-lift="away" role="img" aria-label={`The lift is away: ${end.lift!.here ? "back at the turn's end" : "back a turn later"}, ${trips(lift)}`} className="display" style={{ pointerEvents: "auto", display: "flex", alignItems: "center", justifyContent: "center", gap: 8, position: "absolute", left: x, width: w, top: l.floor - CABIN.h - CABIN.sign, boxSizing: "border-box", padding: "8px 4px", borderRadius: 3, background: INK.ivory, color: INK.lacquer, textAlign: "center", fontSize: 18, lineHeight: 1.25, zIndex: 3, transform: "rotate(-2deg)", boxShadow: `0 4px 10px ${INK.lacquer}` }}>
+          <Trips lift={lift} />
+          <Glyph name="next" size={24} /><span style={{ fontSize: 24, lineHeight: 1 }}>{end.lift!.here ? 1 : 2}</span>
         </div>
       )}
     </>

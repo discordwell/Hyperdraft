@@ -75,7 +75,7 @@ export function Things({ lid, long, leans, k, falls }: { readonly lid: readonly 
           <g key={id} data-thing={id} style={{ transformBox: "fill-box", transformOrigin: "50% 100%", ...(id === "cake" ? { transform: bears(k), transition: "transform 160ms ease-out" } : {}) }}>
             <ellipse cx={left + w / 2} cy={-BACK - 1} rx={w * 0.52} ry={5} fill={INK.lacquer} opacity={0.35} />
             {url !== null && id !== "bowl" ? <image href={url} x={left} y={-BACK - h} width={w} height={h} /> : id === "bowl" && url !== null && water !== null ? <PaintedBowl glass={url} water={water} leans={leans} x={left} y={-BACK - h} width={w} height={h} /> : id === "bowl" ? <svg x={left} y={-BACK - h} width={w} height={h} viewBox="0 0 100 100" preserveAspectRatio="none"><Bowl leans={leans} /></svg> : <svg x={left} y={-BACK - h} width={w} height={h} viewBox="0 0 100 100" preserveAspectRatio="none" dangerouslySetInnerHTML={{ __html: shapeOf(`relic/${id}`) }} />}
-            {id === "cake" && falls && <g data-cake-falls="" transform={`translate(${left + w / 2} ${-BACK - h - 36})`}><rect x={-62} width={124} height={28} rx={8} fill="var(--hot)" /><text className="display" y={20} textAnchor="middle" fontSize={18} fill={INK.ivory}>SLIDES OFF</text></g>}
+            {id === "cake" && falls && <g data-cake-falls="" transform={`translate(${left + w / 2} ${-BACK - h - 44})`}><rect x={-24} width={48} height={38} rx={8} fill="var(--hot)" /><path transform="translate(-13 6) scale(1.1)" d="M12 2v13M6 10l6 6 6-6M3 21h18" fill="none" stroke={INK.ivory} strokeWidth={2.6} strokeLinecap="round" strokeLinejoin="round" /></g>}
           </g>
         );
       })}
