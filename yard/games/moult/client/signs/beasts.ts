@@ -28,6 +28,7 @@ const over0 = (s: string): string => `<g transform="scale(-1 1)">${s}</g>`;
 const SHELL = [10, 40, 10, 40, 18, 18, 48, 6, 78, 18, 86, 40, 86, 40] as const, UNDER = [12, 54, 12, 54, 84, 54, 84, 54, 74, 78, 48, 91, 22, 78] as const;
 
 const PLATE_EATEN = drop("green", 28, 26, 0.68) + drop("green", 66, 26, 0.68) + k("blue", 6, 54, 6, 54, 16, 54, 22, 68, 34, 68, 40, 54, 54, 54, 60, 68, 72, 68, 78, 54, 90, 54, 90, 90, 6, 90);
+const WHOLE = m("blue", 48, 5, 74, 14, 89, 48, 74, 82, 48, 92, 22, 82, 7, 48, 22, 14) + l(48, 6, 48, 90);
 const TAIL = (paint: Paint): string => w(paint, 11, 58, 68, 78, 52, 82, 30, 72, 9) + m(paint, 36, 91, 36, 91, 42, 70, 58, 58, 78, 62, 90, 76, 91, 91, 91, 91);
 
 /** The quiet moves (glyphs.tsx `MOVES`). */
@@ -197,6 +198,8 @@ const STATES: Readonly<Record<string, string>> = {
   // Its tail up, and nothing out of it yet; and what has come out at the root of it.
   unhit: sign(TAIL("bone")),
   sprayed: sign(TAIL("umber"), drop("green", 44, 42, 0.62), drop("green", 17, 26, 0.52), drop("green", 17, 66, 0.62)),
+  // The tail up, and a shell under it with vinegar on it.
+  tailUp: sign(at(-26, 2, 0.95, 0, TAIL("umber")) + at(44, 34, 0.58, 0, WHOLE) + drop("green", 72, 60, 0.5)),
   sees: sign(L(7, 12, 22, 40, 8, 78, 14), m("bone", 4, 52, 4, 52, 24, 34, 48, 28, 72, 34, 92, 50, 92, 50, 72, 70, 48, 77, 24, 70), o("ochre", 48, 51, 17), dot("ink", 48, 51, 9)),
   shutDoor: sign(m("umber", 12, 91, 12, 91, 12, 44, 24, 16, 48, 6, 72, 16, 84, 44, 84, 91, 84, 91), l(48, 8, 48, 90), k("slate", 12, 40, 38, 38, 38, 46, 12, 48), k("slate", 12, 70, 38, 68, 38, 76, 12, 78), dot("ink", 64, 54, 7), L(8, 64, 54, 64, 70)),
   // A door that stands open.
@@ -207,7 +210,7 @@ const STATES: Readonly<Record<string, string>> = {
   // The bowl, and a bone picked clean.
   sated: sign(m("umber", 5, 46, 5, 46, 91, 46, 91, 46, 84, 74, 62, 90, 34, 90, 12, 74), w("bone", 12, 20, 32, 76, 16), o("bone", 15, 25, 8), o("bone", 21, 39, 8), o("bone", 75, 9, 8), o("bone", 81, 23, 8)),
   // A shell, and the thread down its back.
-  sewn: sign(m("blue", 48, 5, 74, 14, 89, 48, 74, 82, 48, 92, 22, 82, 7, 48, 22, 14), l(48, 6, 48, 90), z("red", 10, 32, 18, 32, 18, 64, 30, 64, 30, 32, 44, 32, 44, 64, 57, 64, 57, 32, 71, 32, 71, 62, 82)),
+  sewn: sign(WHOLE, z("red", 10, 32, 18, 32, 18, 64, 30, 64, 30, 32, 44, 32, 44, 64, 57, 64, 57, 32, 71, 32, 71, 62, 82)),
   // It sits on her arm and has its legs round it.
   fast: sign(k("blue", 5, 52, 91, 52, 91, 80, 5, 80), ...[22, 48, 74].map((x) => L(8, 48 + (x - 48) * 0.7, 42, x, 56, x, 86)), m("umber", 14, 42, 26, 22, 48, 14, 70, 22, 82, 42, 66, 54, 48, 57, 30, 54), l(48, 18, 48, 54)),
   // It is in her.

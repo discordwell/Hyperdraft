@@ -6,7 +6,7 @@ import { describe, expect, it } from "vitest";
 import type { GameState } from "../../../packages/core/src/index.ts";
 import { createLog, legalActions, newRun, observe, seed, startEncounter, step } from "../../../packages/core/src/index.ts";
 import { game } from "../content/index.ts";
-import { costAfter } from "../mechanics/ends.ts";
+import { costAfter, endCost } from "../mechanics/ends.ts";
 import { beastsIn } from "../mechanics/beasts.ts";
 import type { MoultView } from "../mechanics/moult.ts";
 
@@ -231,5 +231,27 @@ describe("Petitioner", () => {
     expect([enc(alone).enemies.length, shows(ended(alone), "petitioner")]).toEqual([1, "waves"]);
     const on = ended(play(start(24), "plate")); foe(on, "petitioner").hp = 1;
     expect(enc(play(on, "cut", foe(on, "petitioner").uid)).enemies.map((e) => e.enemy as string)).toEqual(["courser"]);
+  });
+});
+
+describe("A cast that stands in front of her", () => {
+  /** Hers stands, and she has nothing on; the one looked at makes this move. */
+  function behind(fight: string, kind: string, move: string): GameState {
+    const state = play(moult(facing(fight, ["rope", "cut", "cut"], 60)), "rope");
+    Object.assign(foe(state, kind).intent!, { action: move, hesitate: false });
+    return state;
+  }
+  const takes = (state: GameState): number => (seen(state).mech!["moult"] as unknown as MoultView).stand!.hp;
+  const costs = (state: GameState) => { const { least, most } = endCost(game, state)!, after = ended(state); return { said: [least, most], is: state.run.hp - after.run.hp, cast: takes(state) - takes(after) }; };
+
+  it("takes nothing of what the Vinegaroon sprays, and all of what its claws do", () => {
+    const own = (move: string) => { const state = behind("a3_kennels", "vinegaroon", move); foe(state, "courser").hp = 1; return costs(play(state, "cut", foe(state, "courser").uid)); };
+    expect(own("sprays")).toEqual({ said: [45, 45], is: 45, cast: 0 });
+    expect(own("claws")).toEqual({ said: [0, 0], is: 0, cast: 39 });
+  });
+
+  it("takes nothing of what the Petitioner drinks", () => {
+    const state = behind("a3_petitions", "petitioner", "sucks"); foe(state, "courser").hp = 1;
+    expect(costs(play(state, "cut", foe(state, "courser").uid))).toEqual({ said: [12, 12], is: 12, cast: 0 });
   });
 });
