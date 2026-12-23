@@ -1,8 +1,7 @@
 // icons.js: the one set of signs that stand beside a number on every page. The number is on the page, and what the sign means is said where one points at it, comes to it by the keyboard, or holds a finger on it; the wiki has the rest.
 // (The owner, 2026-12-23: "an icon with numbers is all you need. Generally, icons + damage numbers + hover explanation + wiki".) So no sentence stands beside a sign, and no thing has two of them.
-// What a turn takes, the red −N and the cross, is drawn on the board by signs.js. The drawings are in drawn.js.
+// What a turn takes, the red −N and the cross, is drawn on the board by signs.js. The drawings are in drawn.js, and the box is opened by explains.js.
 import { DRAWN } from './drawn.js'
-import CSS from './icons.css?inline'
 
 /** name: what it is called. says: what it means, in one or two sentences; every word in it that has a `word` here is explained under it. Some have no drawing: they are told of an element that is there already. */
 export const ICONS = {
@@ -18,6 +17,7 @@ export const ICONS = {
   card: { name: 'Cards', says: 'How many cards are in her deck.' },
   three: { name: 'One card of three', says: 'Three cards are shown. She takes one, or none.' },
   part: { name: 'A part', word: /\bparts?\b/i, says: 'It is bolted on at one of her six bays and works in every fight.' },
+  go: { name: 'Goes', says: 'So many spaces in one turn.' },
   fuel: { name: 'Fuel', word: /\bfuel(ed)?\b/i, says: 'Turns a flight can be out. Coming aboard fills it up.' },
   armor: { name: 'Armor', word: /\barmor\b/i, says: 'Taken off all that hits this side in one turn. The stern has none.' },
   // what a turn brings
@@ -92,28 +92,4 @@ const under = (ids) => ids.map((id) => `<p class="also"><b>${esc(ALL[id].name)}.
 export function box(all) {
   const texts = all.map(({ id, says, more, turns }) => [says || ALL[id]?.says || '', more, turns != null ? (turns > 1 ? `In ${turns} turns: this one is the first.` : 'At the end of this turn.') : ''].filter(Boolean)), own = all.map((q) => q.id)
   return all.map(({ id, n, name, his, harm, turns }, i) => `<h3 class="${his ? 'his' : ''}${harm ? ' harm' : ''}">${ICONS[id] ? drawn(id) : ''}${esc(name || ALL[id]?.name || '')}${n != null && n !== '' ? `<span>${turns != null ? '<i class="in"></i>' : ''}${esc(n)}</span>` : ''}</h3>${texts[i].map((l) => `<p>${esc(l)}</p>`).join('')}`).join('') + under(words(texts.flat().join(' '), own))
-}
-const read = (e) => { const { icon: id, n = null, says = '', more = '', name = '', turns = null } = e.dataset; return { id, n, says, more, name, turns: turns === null ? null : Number(turns), his: e.classList.contains('his'), harm: e.classList.contains('harm') } }
-
-/** Opens the box of whatever sign the pointer is on, the keyboard has come to or a finger is held on, for everything that ever stands under `root`. A finger that was held presses nothing when it is let go, and the box stays until the next touch. */
-const HOLD = 330 /* milliseconds a finger rests */, ROOM = 24 /* so near it has hit a sign */
-export function explains(root) {
-  const e = document.createElement('div'); e.className = 'ic-box'; e.hidden = true; root.append(e); document.head.append(Object.assign(document.createElement('style'), { textContent: CSS }))
-  let at = null, finger = null, rests = 0, kept = false, last = null /* where the pointer is */
-  const seen = (q) => q.isConnected && q.checkVisibility({ opacityProperty: true, visibilityProperty: true }), far = (q, x, y) => { const r = q.getBoundingClientRect(); return r.width ? Math.hypot(Math.max(r.left - x, 0, x - r.right), Math.max(r.top - y, 0, y - r.bottom)) : 1e9 }
-  /** The sign there. What stands on the board lets the pointer through, for a ship can lie under it: those are found by where they are. */
-  const sign = (t, x, y, room = 0) => { const own = t?.closest?.('[data-icon]'); if (own && root.contains(own)) return own; const near = [...root.querySelectorAll(room ? '[data-icon]' : ':is(.tb-tags,.tb-lift) [data-icon]')].map((q) => [far(q, x, y), q]).filter(([d, q]) => d <= room && seen(q)).sort((a, b) => a[0] - b[0])[0]; return near?.[1] ?? null }
-  function shuts() { if (!at) return; at = null; kept = false; e.hidden = true }
-  function opens(q, all = [q], above = false) {
-    if (q === at && !above) return; at = q; e.innerHTML = box(all.map(read)); e.hidden = false; const own = q.getBoundingClientRect(), whole = (q.closest('.tb-right, button') ?? q).getBoundingClientRect() /* what it stands on is not covered */, r = { left: own.left, right: own.right, width: own.width, top: whole.top, bottom: whole.bottom }, w = e.offsetWidth, h = e.offsetHeight, gap = above ? 26 : 9, up = r.top - gap - h, down = r.bottom + gap, x = Math.max(8, Math.min(innerWidth - w - 8, r.left + r.width / 2 - w / 2))
-    const y = (above || r.top > innerHeight / 2) && up >= 6 ? up : down + h <= innerHeight - 6 ? down : up >= 6 ? up : Math.max(6, innerHeight - h - 6), beside = y < r.bottom && y + h > r.top; e.style.left = `${beside ? (r.right + gap + w < innerWidth - 8 ? r.right + gap : Math.max(8, r.left - gap - w)) : x}px`; e.style.top = `${y}px`
-  }
-  root.addEventListener('pointermove', (v) => { if (v.pointerType === 'touch') { if (finger && Math.hypot(v.clientX - finger.x, v.clientY - finger.y) > 9) { clearTimeout(rests); finger = null } return } last = [v.clientX, v.clientY]; if (v.buttons) return shuts(); const q = sign(v.target, v.clientX, v.clientY); q ? opens(q) : shuts() })
-  root.addEventListener('pointerleave', (v) => { if (v.pointerType !== 'touch') { last = null; shuts() } })
-  root.addEventListener('pointerdown', (v) => { clearTimeout(rests); shuts(); finger = null; if (v.pointerType !== 'touch') return; const q = sign(v.target, v.clientX, v.clientY, ROOM); if (!q) return; finger = { x: v.clientX, y: v.clientY }; rests = setTimeout(() => { const now = q.isConnected ? q : sign(document.elementFromPoint(v.clientX, v.clientY), v.clientX, v.clientY, ROOM) /* written anew meanwhile */; if (!finger || !now) return; opens(now, [now], true); kept = true }, HOLD) }, true)
-  for (const what of ['pointerup', 'pointercancel']) root.addEventListener(what, () => { clearTimeout(rests); finger = null }, true)
-  root.addEventListener('click', (v) => { if (!kept) return; v.stopImmediatePropagation(); v.preventDefault() }, true)
-  root.addEventListener('focusin', (v) => { if (!v.target.matches(':focus-visible')) return; const all = v.target.matches('[data-icon]') ? [v.target] : [...v.target.querySelectorAll('[data-icon]')].filter(seen); all.length ? opens(v.target, all) : shuts() }); root.addEventListener('focusout', shuts)
-  new MutationObserver(() => { if (!at || at.isConnected || kept) return; const q = last && sign(document.elementFromPoint(...last), ...last); q ? opens(q) : shuts() }).observe(root, { childList: true, subtree: true }) // written anew under the pointer
-  return { shuts, opens }
 }

@@ -1,0 +1,28 @@
+// explains.js: the one place that opens the box of a sign (icons.js), on every page: for the pointer, for the keyboard and for a finger that is held on it.
+import { box } from './icons.js'
+import CSS from './icons.css?inline'
+
+const read = (e) => { const { icon: id, n = null, says = '', more = '', name = '', turns = null } = e.dataset; return { id, n, says, more, name, turns: turns === null ? null : Number(turns), his: e.classList.contains('his'), harm: e.classList.contains('harm') } }
+
+/** Opens the box of whatever sign the pointer is on, the keyboard has come to or a finger is held on, for everything that ever stands under `root`. A finger that was held presses nothing when it is let go, and the box stays until the next touch. */
+const HOLD = 330 /* milliseconds a finger rests */, ROOM = 24 /* so near it has hit a sign */
+export function explains(root) {
+  const e = document.createElement('div'); e.className = 'ic-box'; e.hidden = true; root.append(e); document.head.append(Object.assign(document.createElement('style'), { textContent: CSS }))
+  let at = null, finger = null, rests = 0, kept = false, last = null /* where the pointer is */
+  const seen = (q) => q.isConnected && q.checkVisibility({ opacityProperty: true, visibilityProperty: true }), far = (q, x, y) => { const r = q.getBoundingClientRect(); return r.width ? Math.hypot(Math.max(r.left - x, 0, x - r.right), Math.max(r.top - y, 0, y - r.bottom)) : 1e9 }
+  /** The sign there. What stands on the board lets the pointer through, for a ship can lie under it: those are found by where they are. */
+  const sign = (t, x, y, room = 0) => { const own = t?.closest?.('[data-icon]'); if (own && root.contains(own)) return own; const near = [...root.querySelectorAll(room ? '[data-icon]' : ':is(.tb-tags,.tb-lift) [data-icon]')].map((q) => [far(q, x, y), q]).filter(([d, q]) => d <= room && seen(q)).sort((a, b) => a[0] - b[0])[0]; return near?.[1] ?? null }
+  function shuts() { if (!at) return; at = null; kept = false; e.hidden = true }
+  function opens(q, all = [q], above = false) {
+    if (q === at && !above) return; at = q; e.innerHTML = box(all.map(read)); e.hidden = false; const own = q.getBoundingClientRect(), whole = (q.closest('.tb-right, button') ?? q).getBoundingClientRect() /* what it stands on is not covered */, r = { left: own.left, right: own.right, width: own.width, top: whole.top, bottom: whole.bottom }, w = e.offsetWidth, h = e.offsetHeight, gap = above ? 26 : 9, up = r.top - gap - h, down = r.bottom + gap, x = Math.max(8, Math.min(innerWidth - w - 8, r.left + r.width / 2 - w / 2))
+    const y = (above || r.top > innerHeight / 2) && up >= 6 ? up : down + h <= innerHeight - 6 ? down : up >= 6 ? up : Math.max(6, innerHeight - h - 6), beside = y < r.bottom && y + h > r.top; e.style.left = `${beside ? (r.right + gap + w < innerWidth - 8 ? r.right + gap : Math.max(8, r.left - gap - w)) : x}px`; e.style.top = `${y}px`
+  }
+  root.addEventListener('pointermove', (v) => { if (v.pointerType === 'touch') { if (finger && Math.hypot(v.clientX - finger.x, v.clientY - finger.y) > 9) { clearTimeout(rests); finger = null } return } last = [v.clientX, v.clientY]; if (v.buttons) return shuts(); const q = sign(v.target, v.clientX, v.clientY); q ? opens(q) : shuts() })
+  root.addEventListener('pointerleave', (v) => { if (v.pointerType !== 'touch') { last = null; shuts() } })
+  root.addEventListener('pointerdown', (v) => { clearTimeout(rests); shuts(); finger = null; if (v.pointerType !== 'touch') return; const q = sign(v.target, v.clientX, v.clientY, ROOM); if (!q) return; finger = { x: v.clientX, y: v.clientY }; rests = setTimeout(() => { const now = q.isConnected ? q : sign(document.elementFromPoint(v.clientX, v.clientY), v.clientX, v.clientY, ROOM) /* written anew meanwhile */; if (!finger || !now) return; opens(now, [now], true); kept = true }, HOLD) }, true)
+  for (const what of ['pointerup', 'pointercancel']) root.addEventListener(what, () => { clearTimeout(rests); finger = null }, true)
+  root.addEventListener('click', (v) => { if (!kept) return; v.stopImmediatePropagation(); v.preventDefault() }, true)
+  root.addEventListener('focusin', (v) => { if (!v.target.matches(':focus-visible')) return; const all = v.target.matches('[data-icon]') ? [v.target] : [...v.target.querySelectorAll('[data-icon]')].filter(seen); all.length ? opens(v.target, all) : shuts() }); root.addEventListener('focusout', shuts)
+  new MutationObserver(() => { if (!at || at.isConnected || kept) return; const q = last && sign(document.elementFromPoint(...last), ...last); q ? opens(q) : shuts() }).observe(root, { childList: true, subtree: true }) // written anew under the pointer
+  return { shuts, opens }
+}

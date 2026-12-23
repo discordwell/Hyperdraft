@@ -25,7 +25,8 @@ import { reach } from './reach.js'
 import { foot, plate } from '../pieces/plate.js'
 import { bursts, FRAME, notches, ship as opened } from './frame.js'
 import { hullOf } from '../pieces/models.js'
-import { box as telling, explains, icon, told as tells } from './icons.js'
+import { explains } from './explains.js'
+import { box as telling, icon, told as tells } from './icons.js'
 
 const WHITE = '#ffffff' // never orange on black (the owner, 2026-12-23)
 const el = (tag, cls, html = '', to) => { const e = document.createElement(tag); if (cls) e.className = cls; e.innerHTML = html; to?.append(e); return e }
