@@ -124,6 +124,10 @@ describe("a turn's end", () => {
       const lands = moves.filter((x) => x.b.move === "spent" || (x.b.move === "land" && x.b.who.startsWith("f") && ((x.b.n ?? 0) > 0 || hunter.includes(x.b.to!))));
       expect(lands.map((x) => `${x.b.who} on ${x.b.to} ${x.b.n}`), st.key).toEqual(met);
       strikes += lunges.length;
+      // Each on the hunter is heard once, as it lands, and higher than the one before it.
+      const heard = beats(st.laid).flatMap(({ i, b }) => (b.beat === "sound" && /^strike\.(light|mid|heavy)$/.test(b.sound) ? [{ at: st.laid[i]!.at, rate: b.rate ?? 1 }] : []));
+      expect(heard.map((x) => x.at), `${st.key}: heard as it lands`).toEqual(lands.filter((x) => x.b.n! > 0 && hunter.includes(x.b.to!)).map((x) => st.laid[x.i]!.at));
+      heard.slice(1).forEach((x, i) => expect(x.rate, st.key).toBeGreaterThan(heard[i]!.rate));
       lunges.forEach((x, i) => {
         const next = lunges[i + 1];
         const mine = lands.filter((y) => y === x || (y.i > x.i && y !== next && (next === undefined || y.i <= next.i)));
@@ -133,7 +137,8 @@ describe("a turn's end", () => {
         }
         if (next === undefined) return;
         after++;
-        for (const y of mine) expect(st.laid[next.i]!.at, `${st.key}: the next goes once it has landed`).toBeGreaterThanOrEqual(st.laid[y.i]!.at + st.laid[y.i]!.dur);
+        // A row of them is a roll: the next draws back while the one before it is still felt, and lands after it.
+        for (const y of mine) expect(st.laid[next.i]!.at, `${st.key}: the next sets out no sooner than it lands`).toBeGreaterThanOrEqual(st.laid[y.i]!.at);
       });
       // The hunter's life falls as each lands, and not before.
       const hp = (i: number, foe: string) => st.laid[i]?.view.encounter?.enemies.find((e) => FIG.foe(e.uid as number) === foe)?.hp;
@@ -144,6 +149,19 @@ describe("a turn's end", () => {
     }
     expect(strikes).toBeGreaterThan(20);
     expect(after).toBeGreaterThan(5);
+  });
+
+  it("has whoever of the hunt's struck go home as it has done, whatever it did before", () => {
+    let struck = 0;
+    for (const st of ends) {
+      const moves = own(st);
+      for (const who of new Set(moves.flatMap((x) => (x.b.move === "wind" ? [x.b.who] : [])))) {
+        struck++;
+        const last = moves.findLast((x) => x.b.move === "wind" && x.b.who === who)!;
+        expect(moves.some((x) => x.b.move === "home" && x.b.who === who && x.i > last.i), `${st.key}: ${who} goes home`).toBe(true);
+      }
+    }
+    expect(struck).toBeGreaterThan(20);
   });
 
   it("runs each strike of the hunt's down its own lane before whoever stands in it takes it, and lands nothing a guard or the ink stopped on Maren", () => {
