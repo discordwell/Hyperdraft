@@ -3,9 +3,10 @@
 // round them as in a fight.
 
 import type { EventAt } from "../../mechanics/road.ts";
-import { GROUNDS } from "../book/pictures.ts";
+import { Painting } from "../book/Painting.tsx";
+import { GROUNDS, ON_FOOT } from "../book/pictures.ts";
 import { INK } from "../inks.ts";
-import { Beside, onPhone, type Props } from "./page.tsx";
+import { Beside, onPhone, pictureOf, type Props } from "./page.tsx";
 import { PAINTED } from "./pictures.ts";
 import { beast, painted, person, type Room, type Stands } from "./figures.tsx";
 
@@ -52,15 +53,21 @@ function Placed(props: { readonly of: Where; readonly room: Room; readonly rim: 
   const half = room.w / (2.97 * room.h * near) / 2, at = Math.min(1 - half, Math.max(half, of.at));
   return (
     <div className="m-place" data-alone={of.who === undefined || of.who.every((one) => paintedAs(one.of)?.drawn !== false) ? "" : undefined} style={{ ["--rim" as string]: `${props.rim}px` }}>
-      <img src={GROUNDS[`ground/${of.ground}`]} alt="" draggable={false} style={{ height: `${100 * near}%`, translate: `${-100 * at}% 0` }} />
+      <Painting url={GROUNDS[`ground/${of.ground}`]!} lies={ON_FOOT} style={{ height: `${100 * near}%`, aspectRatio: "auto 2.97", translate: `${-100 * at}% 0` }} />
       {(of.who ?? []).map((one, i) => {
         const it = paintedAs(one.of);
         if (it === undefined || it.drawn) return null;
         const high = Math.min((one.high ?? 1) * room.h, (0.9 * room.w) / it.wide);
-        return <img key={i} className="m-who" src={it.url} alt="" draggable={false} style={{ height: high, left: (one.x ?? 0.5) * room.w, bottom: (one.up ?? 0.035) * room.h, scale: `${one.turned === true ? -1 : 1} ${one.over === undefined ? 1 : -1}`, rotate: `${one.over ?? 0}deg` }} />;
+        return <Painting key={i} className="m-who" url={it.url} lies={{ fit: "fill" }} style={{ height: high, left: (one.x ?? 0.5) * room.w, bottom: (one.up ?? 0.035) * room.h, scale: `${one.turned === true ? -1 : 1} ${one.over === undefined ? 1 : -1}`, rotate: `${one.over ?? 0}deg` }} />;
       })}
     </div>
   );
+}
+
+/** Every address an event's picture is made of. */
+export function madeOf(id: string): readonly (string | undefined)[] {
+  const of = EVENTS[id];
+  return PAINTED.has(`event/${id}`) ? [pictureOf(`event/${id}`)] : of === undefined ? [] : [GROUNDS[`ground/${of.ground}`], ...(of.who ?? []).map((one) => paintedAs(one.of)).filter((it) => it?.drawn === false).map((it) => it!.url)];
 }
 
 /** The picture beside an event, and beside what came of it. */

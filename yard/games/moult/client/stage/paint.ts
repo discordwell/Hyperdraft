@@ -8,6 +8,7 @@ import { BOOK } from "./bestiary.ts";
 import type { Burst, Ink, Sink } from "./bits.ts";
 import { lay } from "./bits.ts";
 import type { Look, Made, Seen } from "./company.ts";
+import { stillOf } from "../../../../packages/shell/src/art/coming.ts";
 import { imageOf, sheetOf } from "./fetched.ts";
 import { onPins } from "./limbs.ts";
 import { PICTURES } from "./pictures.ts";
@@ -525,6 +526,13 @@ export function painter(canvas: HTMLCanvasElement, again: () => void): Painter {
       if (!pic.startsWith("ground/")) upload(tex, standIn(pic).canvas);
       return tex;
     }
+    // On a slow line its small copy is painted with until it is here, where the page was opened with one (pages/title.tsx).
+    const still = stillOf(url, 0);
+    if (still !== null) void imageOf(still).decode().then(() => {
+      if (tex.ready || dead || texes.get(pic) !== tex || gl!.isContextLost()) return;
+      upload(tex, imageOf(still));
+      again();
+    }, () => undefined);
     const wait: Promise<void> = sheetOf(url).catch(() => imageOf(url).decode().then(() => imageOf(url))).then((sheet) => {
       if (dead || texes.get(pic) !== tex || gl!.isContextLost()) return;
       upload(tex, sheet);
