@@ -61,7 +61,7 @@ export function EntryFace(props: { readonly face: CardFace; readonly h: number; 
     return () => setCardFace(on, null);
   });
   return (
-    <span ref={el} className="m-entry" data-card={nameOf(face)} data-card-uid={face.uid} data-card-zone="reward" data-kind={face.kind} data-rarity={face.rarity} style={{ height: props.h }}>
+    <span ref={el} className="m-entry" data-card={nameOf(face)} data-card-uid={face.uid} data-card-zone="reward" data-pick="" data-kind={face.kind} data-rarity={face.rarity} style={{ height: props.h }}>
       <Slip />
       <Initial cost={face.cost} />
       <span className="m-bar"><Penwork h={props.h - INITIAL * props.e} k={props.k} colour={initial[face.kind as keyof typeof initial] ?? INK.iron} /></span>
