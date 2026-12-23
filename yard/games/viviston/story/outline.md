@@ -2,7 +2,7 @@
 
 Rewritten 2026-12-23, asked for so: the story is what is true, and it is seen in what one does. Nobody in the game tells it. Why each thing is as it is stands in `REASONS.md`, the world in `WORLD.md`; this page is only the course of it.
 
-**She** is the *Good Company*, a freighter, some four hundred people grown together into one body. She is late with nine containers of feedstock for Viviston, a city under siege, and she has to break ships with her hands to get there.
+**She** is a freighter, some four hundred people grown together into one body. She is late with nine containers of feedstock for Viviston, a city under siege, and she has to break ships with her hands to get there.
 
 **What a run is about.** The city lives on the light of forty grown mirrors, and they starve: each day one closes. What she carries can feed her, pay for help, stand in front of her ribs, be thrown, or be delivered. All of it is the same nine containers.
 
