@@ -2,8 +2,9 @@
 // Mr. Sloane will play): cards on the table between the two of you, the next one nearest you. They are looked at, never
 // played from here.
 
-import type { CardFaceView } from "@yard/core";
+import type { CardFaceView, CardUid } from "@yard/core";
 import type { CaseView } from "@yard/mechanics";
+import { useState } from "react";
 import type { Rect } from "../shared/layout/screens.ts";
 import { PHONE } from "../shared/layout/phone.ts";
 import { BAR, Card } from "../shared/ui/card/Card.tsx";
@@ -20,46 +21,61 @@ import { TabName } from "./TabName.tsx";
 const SHAPE = 0.72;
 const TALL = { desk: 0.46, phone: 0.62 } as const;
 const GAP = 8;
+/** Of two or more, the one pointed at stands up this much larger, with its words on it; lying, they are pictures, names and symbols. */
+const UP = 1.4;
 /** Two or more on a phone lie as the hand's own tabs do: whole cards that small would cut their words. */
 const TAB = { w: 78, h: 46 } as const;
 
+/** Those cards, where each lies. */
+export function faceUpAt(m: EncounterModel): readonly { readonly uid: CardUid; readonly rect: Rect }[] {
+  const cards = m.pv.window.slice(0, m.enc.faceUp ?? 0);
+  if (cards.length === 0) return [];
+  const { midStage: gap, favors, favorsHead } = m.layout;
+  const phone = m.layout.phone === true;
+  const lying = (room: Rect): { readonly w: number; readonly h: number } => {
+    const wide = (room.w - GAP * (cards.length - 1)) / cards.length;
+    if (phone && cards.length > 1) return { w: Math.min(TAB.w, wide), h: TAB.h };
+    // As tall as the stage lets them stand, and never wider together than the gap they lie in.
+    const h = Math.min(room.h, gap.h * (phone ? TALL.phone : TALL.desk), m.layout.card.h, wide / SHAPE);
+    return { w: h * SHAPE, h };
+  };
+  // Between the two of you, and clear of whoever owes you one where they stand before you: over their heads or beside them, wherever the cards are larger.
+  const [end, roof] = [Math.max(gap.x, ...favors.map((r) => r.x + r.w + GAP)), Math.min(gap.y + gap.h, ...(favorsHead === null || favorsHead.x > gap.x + gap.w || favorsHead.x + favorsHead.w < gap.x ? [] : [favorsHead.y - GAP]))];
+  const beside = { ...gap, x: end, w: Math.max(0, gap.x + gap.w - end) }, over = { ...gap, h: Math.max(0, roof - gap.y) };
+  const room = lying(over).h > lying(beside).h || (lying(over).h === lying(beside).h && lying(over).w > lying(beside).w) ? over : beside;
+  const { w, h } = lying(room);
+  const x = room.x + (room.w - cards.length * w - (cards.length - 1) * GAP) / 2;
+  return cards.map((uid, i) => ({ uid, rect: { x: x + i * (w + GAP), y: room.y + Math.max(0, (room.h - h) * 0.5), w, h } }));
+}
+
 export function FaceUp(props: { readonly m: EncounterModel }) {
   const { m } = props;
-  const cards = m.pv.window.slice(0, m.enc.faceUp ?? 0);
+  const [up, setUp] = useState<CardUid | null>(null);
+  const cards = faceUpAt(m);
   if (cards.length === 0 || m.enc.pending?.choice === "scryPlace") return null;
   // What the fight's own rule does to the first of them as the turn ends (mechanics case/rooms, `now.fate`).
   const view = m.enc.mech?.["case"] as CaseView | undefined;
   const fate = (view?.now as { readonly fate?: string } | null | undefined)?.fate ?? null;
-  // Between the two of you, and clear of whoever owes you one where they stand before you.
-  const gap = m.layout.midStage;
-  const from = Math.max(gap.x, ...m.layout.favors.map((r) => r.x + r.w + GAP));
-  const mid = { ...gap, x: from, w: Math.max(0, gap.x + gap.w - from) };
-  const phone = m.layout.phone === true;
-  const topOf = (tall: number): number => mid.y + Math.max(0, (mid.h - tall) * 0.5);
-  if (phone && cards.length > 1) {
-    const w = Math.min(TAB.w, (mid.w - GAP * (cards.length - 1)) / cards.length);
-    const left = mid.x + (mid.w - cards.length * w - (cards.length - 1) * GAP) / 2;
+  if (m.layout.phone === true && cards.length > 1) {
     return (
       <div data-region="face-up" role="group" aria-label="Your next cards, face up">
-        {cards.map((uid, i) => {
+        {cards.map(({ uid, rect }, i) => {
           const face = m.faceOf(uid);
-          return face === null ? null : <Tab key={uid} face={face} index={i} rect={{ x: left + i * (w + GAP), y: topOf(TAB.h), w, h: TAB.h }} />;
+          return face === null ? null : <Tab key={uid} face={face} index={i} rect={rect} />;
         })}
       </div>
     );
   }
-  // As tall as the stage lets them stand, and never wider together than the gap they lie in.
-  const h = Math.min(mid.h * (phone ? TALL.phone : TALL.desk), m.layout.card.h, (mid.w - GAP * (cards.length - 1)) / cards.length / SHAPE);
-  const w = h * SHAPE;
-  const all = cards.length * w + (cards.length - 1) * GAP;
-  const [x, y] = [mid.x + (mid.w - all) / 2, topOf(h)];
   return (
     <div data-region="face-up" role="group" aria-label="Your next cards, face up">
-      {cards.map((uid, i) => {
+      {cards.map(({ uid, rect }, i) => {
         const face = m.faceOf(uid);
+        const some = cards.length > 1, stands = some && up === uid;
+        const [w, h] = stands ? [rect.w * UP, rect.h * UP] : [rect.w, rect.h];
+        const down = () => setUp((was) => (was === uid ? null : was));
         return face === null ? null : (
-          <div key={uid} data-face-up={i} style={at({ x: x + i * (w + GAP), y, w, h }, { zIndex: 1 })}>
-            <Card face={face} act={m.act} w={w} h={h} tips typeWord={false} />
+          <div key={uid} data-face-up={i} data-up={stands ? "true" : undefined} onPointerEnter={() => setUp(uid)} onPointerLeave={down} onFocus={() => setUp(uid)} onBlur={down} style={at({ x: rect.x - (w - rect.w) / 2, y: rect.y - (h - rect.h) / 2, w, h }, { zIndex: stands ? 2 : 1 })}>
+            <Card face={face} act={m.act} w={w} h={h} wordless={some && !stands} tips typeWord={false} />
             {i === 0 && fate !== null && <HandTagMark looked tag={{ by: null, pic: view?.says?.sign.pic ?? null, words: { page: "t:odd-rule", title: fate, line: view?.says?.line ?? "" } }} />}
           </div>
         );
