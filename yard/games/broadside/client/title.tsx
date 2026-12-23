@@ -4,12 +4,13 @@
 // a press is kept, and one sees that it was (packages/shell/src/app/early.ts). No orange on black, here or anywhere in the game: what is pressed first is as pale as what is hers (the
 // owner, by the lead, 2026-12-23). The colours are the look's: play/grid/pieces/palette.js, by theme.ts.
 
-import { useLayoutEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { RECORD_NOTICE } from "../../../packages/protocol/src/runlog/words.ts";
 import { useStore } from "../../../packages/shell/src/app/context.tsx";
 import type { Difficulty, ViewProps } from "../../../packages/shell/src/game.ts";
 import { SaveRefused } from "../../../packages/shell/src/ui/SaveRefused.tsx";
 import type { Shape } from "./engine.ts";
+import { placeOf, savedRun } from "./saved.ts";
 import { MENU } from "./window.ts";
 
 const CSS = `
@@ -42,6 +43,12 @@ export function Title({ model, send }: ViewProps<Shape>) {
   const saved = save.kind === "ok";
   /** How hard the run would be that takes the place of the saved one: asked for once more before it is given up. */
   const [sure, setSure] = useState<Difficulty | null>(null);
+  /** Where the saved run stands. It has its line from the first, for the page before the script does not know it yet. */
+  const [place, setPlace] = useState("");
+  useEffect(() => {
+    const run = saved ? savedRun(store.game as never) : null;
+    setPlace(run === null ? "" : placeOf(run));
+  }, [store, saved]);
   const start = (difficulty: Difficulty): void => send({ kind: "newRun", difficulty, variant: null });
   // When a run begins the words go out over the ship that stays (play.tsx): what React takes away at once is left there as a picture of itself.
   const page = useRef<HTMLDivElement>(null);
@@ -74,7 +81,7 @@ export function Title({ model, send }: ViewProps<Shape>) {
           <div className="sa-go">
             {saved && (
               <button type="button" className="sa-first" data-control="continue" onClick={() => send({ kind: "continue" })}>
-                {save.won === true ? "See the end again" : "Continue"}
+                {save.won === true ? "See the end again" : <>Continue<small>{place || "\u00a0"}</small></>}
               </button>
             )}
             {WAYS.map((w, i) => (

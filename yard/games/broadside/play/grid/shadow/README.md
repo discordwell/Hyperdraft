@@ -31,7 +31,7 @@
 
 ### What `see(state)` gives
 
-- `ships`: `[{ id, kind, card, name, cell, face, hull, of, fuel, move, sent, on, bay, next, does, work, hit, ends, cells, foes, bays }]`
+- `ships`: `[{ id, kind, card, name, cell, face, hull, of, fuel, move, sent, on, next, does, work, hit, ends, cells, foes, bays }]`
   - `card` the id of its card, `kind` the same without the upgrade; `hull` of `of`; `fuel` the turns it has left (`null`: it needs none; at 1 it must come aboard this turn).
   - `canTwice`: one order, `twice:<id>`, and it works twice this turn, and that does something as things stand. `twice`: it has that order; `work` then holds both blows, `does` their sum. `rests`: it worked twice the turn before and does nothing now.
   - `sent`: it has been sent this turn and cannot be sent again. `on`: the foe it stays with, or null.
@@ -71,7 +71,7 @@
 
 ### For the foes' hand
 
-`state.ships`: `[{ id, kind, card, x, y, face, hull, fuel, sent, on, bay, keep, ... }]`. In `grid(s)` she is 1, rubble with nobody in it 2, the mass 5, foe i is 10 + i, ship i of hers 40 + i, torpedo i 70 + i. A shot that meets a ship: `hurt(s, s.ships[v - 40], n, by)` from `ships.mjs`. A shot at her: `hitHer`, which gives it to what lies in that bay. A foe that is shoved has so many spaces less to go this turn (`f.slow`), one that is held cannot go. A foe goes only where a way is free: ships can box it in.
+`state.ships`: `[{ id, kind, card, x, y, face, hull, fuel, sent, on, keep, ... }]`. In `grid(s)` she is 1, rubble with nobody in it 2, the mass 5, foe i is 10 + i, ship i of hers 40 + i, torpedo i 70 + i. A shot that meets a ship: `hurt(s, s.ships[v - 40], n, by)` from `ships.mjs`. A shot at her: `hitHer`, which gives it to what lies in that bay. A foe that is shoved has so many spaces less to go this turn (`f.slow`), one that is held cannot go. A foe goes only where a way is free: ships can box it in.
 
 ## Rubble
 
@@ -132,10 +132,11 @@ So a page that wants to think while the last turn is shown calls `captain` itsel
 - `ships`: hers and then his. **`mine`: `true` or `false`.** Of his: `next`, `does`, `work`, `hit`, `ends`, `on` as for hers, and `cells`, `foes`, `bays` empty. `on` is `null`, `'him'`, `'me'`, `f7` or `s9`; with a great ship `at` its bay, `'bow'` or `'stern'`. `ends` can be `'crushed'` as well. `foes` of hers holds `'him'` and ids of his ships when it can get to them, and `him` the bays it can get to: `[0, 1, 'bow']`.
 - `small`: torpedoes and mines of both, `mine` as before.
 - `ram`: `null`, or what the two bows do this turn as things stand: `{ by: 'me' | 'him' | 'both', side: 'port' | 'starboard' | 'bow' | 'stern', to: n, cost: n }`.
+- `later`: `{ sure, most, by: [{ id, n }] }`, what the turn after this one can take of her hull. `sure`: what comes as things stand (`losses(state)[1].n`). `most`: the most he could bring with the ships he has out and the guns in his bays, past her armor, each ship where it does most; cards he has not laid are not in it, nor what moves his whole ship out of turn. `by`: who brings it, each with its whole blow before armor; his guns are `guns`, a ram is `ram`. `null` while he orders and when the match is over. (`later.mjs`)
 - `left`: turns until he gets away; `null` when he does not. `chase`: the turn from which on he comes for her and makes one space more than she does (`cone` reckons with it the turn before); `null` for whoever does not.
 - `foes`: small foes that stand on his side.
 
-`WORDS.match`: what is new against a captain, in eight sentences, as `WORDS.turn` for every fight. With Seal the Bays `me.armor` is there in a small fight as well.
+`WORDS.match`: what is new against a captain, in nine sentences, as `WORDS.turn` for every fight. With Seal the Bays `me.armor` is there in a small fight as well.
 
 ### Events in a match
 
