@@ -27,5 +27,7 @@ ${phone} .lk-words { left: 14px; top: 8px; } ${phone} .lk-words > h1 { font-size
 ${phone} .lk-road .case { stroke-width: 5; } ${phone} .lk-road .body { stroke-width: 3.6; } ${phone} .lk-road .light { stroke-width: 1; } ${phone} :is(.lk-loose, .lk-guest) > b { font-size: 12.2px; } ${phone} .lk-guests { gap: 4px 5px; margin-top: 7px; } ${phone} .lk-guest { gap: 2px; }
 /* There their windows stand beside the word, so that her raised hands have the room under them. */
 ${phone} .lk-end[data-won="true"] > .lk-words { display: flex; gap: 22px; } ${phone} .lk-end[data-won="true"] .lk-guests { margin-top: 0; }
+/* On the title the ship of the last run lies far off in the empty dark between her and the buttons, astern of her, and not by the letters (asked for so, 2026-12-23). */
+[data-look="new"] .hf .hf-last { left: 9%; top: 83.5%; width: 7%; filter: brightness(.8) saturate(.7); }
 @media (prefers-reduced-motion: reduce) { .lk-end *, .lk-city *, .lk-limbs, .lk-shine { animation: none !important; transition: none !important; } }
 `;
