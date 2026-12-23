@@ -8,7 +8,7 @@
 // aside in it, and the card that is up. A finger reads a card in the yard's own look, and a phone's hand is not in here.
 
 import type { CSSProperties, ReactNode } from "react";
-import { useEffect, useMemo, useRef, useSyncExternalStore } from "react";
+import { memo, useEffect, useMemo, useRef, useSyncExternalStore } from "react";
 import { useInputKind } from "../../../packages/shell/src/app/input.ts";
 import type { Rect } from "../../../packages/shell/src/game.ts";
 import { Card } from "../../../packages/shell/src/ui/card/Card.tsx";
@@ -117,22 +117,34 @@ function useReading(o: { readonly uids: readonly number[]; readonly slots: reado
  */
 function Places(props: { readonly uids: readonly number[]; readonly reading: Reading; readonly rises: readonly number[]; readonly pace: number }) {
   const { uids, reading, rises, pace } = props;
+  // All that changes as the pointer goes along the row, and each value where it is used: one that is handed down (`--by`) had every part of every card styled anew.
   const each = uids.flatMap((uid, i) => {
-    const [s, hit] = [reading.spots[i], reading.hits[i]];
-    return s === undefined || hit === undefined ? [] : [`[data-hand-card='${uid}'] { --by: ${Math.round(reading.by[i] ?? 0)}px; --at: ${hit.x - s.x}px; --wide: ${hit.w}px; --mid: ${s.w / 2 - hit.x + s.x}px; --foot: ${-(rises[i] ?? 0) - 4}px; }`];
+    const [s, hit, by, foot] = [reading.spots[i], reading.hits[i], Math.round(reading.by[i] ?? 0), -(rises[i] ?? 0) - 4];
+    const card = `[data-hand-card='${uid}']`;
+    return s === undefined || hit === undefined ? [] : [`${card} > button > * { translate: ${by}px 0; }\n${card} .card::after { left: ${hit.x - s.x}px; width: ${hit.w}px; bottom: ${foot}px; translate: ${-by}px 0; transform-origin: ${s.w / 2 - hit.x + s.x}px 50%; }\n${card}[data-up] .card::after { bottom: ${foot - 12}px; }`];
   });
   const up = reading.card;
   return (
-    <style>{`${each.join("\n")}
-[data-hand-card], [data-hand-card] > button, [data-hand-card] .card, [data-hand-card] .card * { pointer-events: none !important; }
-[data-hand-card] > button > * { translate: var(--by, 0px) 0; transition: translate ${ASIDE_MS * pace}ms cubic-bezier(.2, .7, .2, 1); }
-[data-hand-card] .card::after { content: ""; position: absolute; pointer-events: auto; left: var(--at); width: var(--wide); top: -4px; bottom: var(--foot); translate: calc(-1 * var(--by, 0px)) 0; rotate: calc(-1 * var(--leans, 0deg)); transform-origin: var(--mid) 50%; transition: translate ${ASIDE_MS * pace}ms cubic-bezier(.2, .7, .2, 1), rotate ${LEAN_MS}ms ease-out; }
-[data-hand-card][data-up] .card::after { bottom: calc(var(--foot) - 12px); }
+    <>
+      <Standing pace={pace} />
+      <style>{`${each.join("\n")}
 ${up === null ? "" : `[data-hand-card='${up.uid}'] > button { outline: none !important; }\n[data-hand-card='${up.uid}'] > button > * { opacity: 0; }
 [data-region="rise-hint"] { opacity: 0; }
 [data-hand]:has([data-hand-card='${up.uid}'][data-up]) [data-where-it-goes] { top: ${up.rect.y - 30}px !important; }`}`}</style>
+    </>
   );
 }
+
+/** What of it never changes, in a sheet of its own: a sheet that changes has everything it is about styled anew, and one with keyframes all that moves on the page. */
+const Standing = memo(function Standing(props: { readonly pace: number }) {
+  const aside = `translate ${ASIDE_MS * props.pace}ms cubic-bezier(.2, .7, .2, 1)`;
+  return (
+    <style>{`[data-hand-card], [data-hand-card] > button, [data-hand-card] .card, [data-hand-card] .card * { pointer-events: none !important; }
+[data-hand-card] > button > * { transition: ${aside}; }
+[data-hand-card] .card::after { content: ""; position: absolute; pointer-events: auto; top: -4px; rotate: calc(-1 * var(--leans, 0deg)); transition: ${aside}, rotate ${LEAN_MS}ms ease-out; }
+@keyframes pg-grain { 0%, 22% { opacity: 0; transform: none; } 30% { opacity: 1; } 100% { opacity: 0; transform: translate(var(--gx), var(--gy)); } }`}</style>
+  );
+});
 
 /** Whether a card can be played now, or can answer what is asked: as the yard's hand has it. */
 const canPlay = (c: OneCard): boolean => (c.answer !== undefined ? c.answer !== null : c.waits === true || plays(c));
@@ -170,7 +182,6 @@ function Raised(props: { readonly card: OneCard; readonly rect: Rect; readonly u
       <span data-tip-clear="" aria-hidden="true" style={{ position: "absolute", left: rect.x, top: rect.y, width: rect.w, height: rect.h, pointerEvents: "none" }} />
       {pace > 0 && (
         <div aria-hidden="true" data-grains="" style={{ position: "absolute", left: rect.x, top: rect.y + rect.h - 5, width: rect.w, height: 0, zIndex: "calc(var(--z-live) + 2)", pointerEvents: "none" }}>
-          <style>{`@keyframes pg-grain { 0%, 22% { opacity: 0; transform: none; } 30% { opacity: 1; } 100% { opacity: 0; transform: translate(var(--gx), var(--gy)); } }`}</style>
           {grainsOf(card.uid).map((g, i) => (
             <i key={i} style={{ position: "absolute", left: `${g.x * 100}%`, top: 0, width: g.r, height: g.r * 0.8, borderRadius: "50%", background: g.lit ? lit : heap, "--gx": `${g.dx}px`, "--gy": `${g.dy}px`, opacity: 0, animation: `pg-grain ${g.ms * pace}ms ${g.late * pace}ms cubic-bezier(.4, 0, .9, .7)` } as CSSProperties} />
           ))}
