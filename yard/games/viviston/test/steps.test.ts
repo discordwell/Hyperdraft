@@ -70,11 +70,14 @@ describe("held and caught", () => {
       for (const b of [...read, one]) expect(cut(tall, 172, 430, b), `${i}`).toBe(false);
       expect(wide.covers === 0, `${i}`).toBe([...read].every((b) => !cut(wide, 478, 168, b)));
     }
+    // Three cards under the name of their wreck: the one at its end, and the one right under it.
+    const wreck = { left: 412, top: 466, right: 598, bottom: 486 }, title = { left: 620, top: 66, right: 1110, bottom: 130 }, cards = [160, 392, 632].map((x) => ({ left: x, top: 494, right: x + 210, bottom: 764 }));
+    for (const one of cards) expect(beside(one, 478, 156, page, null, [wreck, title, ...cards.filter((q) => q !== one)]).covers, `${one.left}`).toBe(0);
     // The heading of a slip stands right over the card on it.
-    const card = { left: 970, top: 710, right: 1210, bottom: 810 }, word = { left: 1100, top: 752, right: 1160, bottom: 768 }, title = { left: 990, top: 680, right: 1120, bottom: 705 };
-    expect(cut(past(word, card, 164, 56, page), 164, 56, title)).toBe(true);
-    const at = past(word, card, 164, 56, page, [title, { left: 970, top: 820, right: 1210, bottom: 860 }]);
-    expect(cut(at, 164, 56, title) || cut(at, 164, 56, card)).toBe(false);
+    const card = { left: 970, top: 710, right: 1210, bottom: 810 }, word = { left: 1100, top: 752, right: 1160, bottom: 768 }, slip = { left: 990, top: 680, right: 1120, bottom: 705 };
+    expect(cut(past(word, card, 164, 56, page), 164, 56, slip)).toBe(true);
+    const at = past(word, card, 164, 56, page, [slip, { left: 970, top: 820, right: 1210, bottom: 860 }]);
+    expect(cut(at, 164, 56, slip) || cut(at, 164, 56, card)).toBe(false);
   });
   test("on her page the steps of a small card leave the large one beside it to be read", () => {
     for (const page of [{ w: 1280, h: 720 }, { w: 1728, h: 934 }]) for (let left = 60; left < page.w - 170; left += 35) for (let top = 330; top < page.h - 110; top += 25) {

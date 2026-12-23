@@ -68,7 +68,8 @@ const shut = (): void => { for (const x of both) x.shut(); };
 
 const openWord = (el: HTMLElement): void => {
   // A word that is broken over two lines is two boxes, and the first of them is where it begins.
-  word.open(el, [means(el.dataset["word"] ?? "", nowOf(el))], ({ offsetWidth: w, offsetHeight: h }, page) => past(el.getClientRects()[0] ?? el.getBoundingClientRect(), el.closest(CARD)?.getBoundingClientRect() ?? null, w, h, page, readBeside(el.closest(CARD) ?? el, false)));
+  const on = el.closest(CARD), box = (x: Element | null | undefined): DOMRect | null => x?.getBoundingClientRect() ?? null;
+  word.open(el, [means(el.dataset["word"] ?? "", nowOf(el))], ({ offsetWidth: w, offsetHeight: h }, page) => past(el.getClientRects()[0] ?? el.getBoundingClientRect(), box(on), w, h, page, readBeside(on ?? el), box(on?.querySelector(".hf-organ"))));
   if (word.at === el) el.dataset["open"] = "";
 };
 /** The steps of the one card in here; null: it has none, or they are on the page beside it already. */
@@ -89,13 +90,13 @@ function bodyOf(el: Element): Box {
   return { left: mid - w / 2, right: mid + w / 2, top: r.bottom - img.naturalHeight * k, bottom: r.bottom };
 }
 /** What is looked at or read on the page beside this card: the other cards, whoever is shown whole, and all words. */
-function readBeside(el: Element, own = true): readonly Box[] {
+function readBeside(el: Element): readonly Box[] {
   const all: Box[] = [], seen = (x: Element): boolean => x.checkVisibility?.({ opacityProperty: true, visibilityProperty: true }) !== false;
   for (const x of document.querySelectorAll("[data-card]")) if (!x.contains(el) && !el.contains(x) && seen(x)) all.push(bodyOf(x));
   const texts = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT), range = document.createRange();
   for (let n = texts.nextNode(); n !== null; n = texts.nextNode()) {
     const by = n.parentElement;
-    if (by === null || n.nodeValue?.trim() === "" || by.closest(".hs-open, [data-card], script, style") !== null || (!own && el.contains(by)) || !seen(by)) continue;
+    if (by === null || n.nodeValue?.trim() === "" || by.closest(".hs-open, script, style") !== null || (by.closest("[data-card]") ?? el) !== el || !seen(by)) continue;
     range.selectNodeContents(n);
     const r = range.getBoundingClientRect();
     if (r.width > 0 && r.bottom > 0 && r.top < innerHeight) all.push(r);
