@@ -416,7 +416,8 @@ export function world(canvas:HTMLCanvasElement, style:Cinema, backdrop:string, t
 export { unavailable };
 
 export function makeTitle(style:Cinema) {
-  return function CinemaTitle({ still }: {still:boolean}) {
+  /** `onHeard`: the blow of its own move as it is pressed (`titleSees`), and each knock on the lens, as they land. */
+  return function CinemaTitle({ still, onHeard }: {still:boolean; onHeard?:(what:"blow" | "knock") => void}) {
   const surface = useRef<HTMLCanvasElement>(null);
   // The box the title is drawn in, for its resolution, as the fight's stage reads it. Regression (the YARD kit,
   // 2026-12-19): the title drew at scale 1 in any box, so a phone's capped ratio and a scaled box's were never its.
@@ -424,6 +425,8 @@ export function makeTitle(style:Cinema) {
   const fit = useRef({ scale: 1, form: "desk" as Form });
   fit.current = { scale: box?.scale ?? 1, form: box?.form ?? "desk" };
   const redraw = useRef<() => void>(() => {});
+  const heard = useRef(onHeard);
+  heard.current = onHeard;
   useLayoutEffect(() => {
     const canvas = surface.current;
     if (!canvas || unavailable()) return;
@@ -451,7 +454,7 @@ export function makeTitle(style:Cinema) {
       },
     });
     const opened = performance.now();
-    let drawn = 0, points = 0, free = 1, wheel = {x:0,y:0};
+    let drawn = 0, points = 0, free = 1, blown = false, knock = 0, knocks = false, wheel = {x:0,y:0};
     const draw = (ms:number) => {
       scene.size(fit.current.scale, fit.current.form);
       const time = still ? 0 : ms/1000;
@@ -469,6 +472,12 @@ export function makeTitle(style:Cinema) {
         const lens = Math.max(points,close.near,intoLens(since));
         scene.sees("hero",{lens,away:(1-lens)*ownBusiness(ms-opened),taps:close.near+close.knock,points,...wheel});
         if (pressed !== null && ms-pressed >= sees.ms) pressed = null;
+        if (pressed === null) blown = false;
+        else if (!blown && ms-pressed >= sees.ms/2) { blown = true; heard.current?.("blow"); }
+        // On the glass where it is at its nearest.
+        if (close.knock > knock) knocks = true;
+        else if (knocks) { knocks = false; heard.current?.("knock"); }
+        knock = close.knock;
         if (pressed !== null) act = {name:sees.press,began:pressed,at:Math.max(0,ms-pressed)/sees.ms,to:null,blows:{landed:0,of:0,next:0}};
       }
       drawn = ms;

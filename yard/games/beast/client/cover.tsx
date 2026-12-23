@@ -271,7 +271,7 @@ export function Cover(props: ViewProps<Shape>) {
         {/* Regression (the facts pass, T7 r10, 2026-12-14): on a page whose clock is held (the frames and facts passes
             open it frozen) the 3D title kept moving on the browser's own frames, so two photographs of one cover
             differed and the contrast read off it was another page's. It stands still there, as at motion off. */}
-        <Broadcast still={store.clock.frozen() || levelOf(snap.shell.settings.motion) === "off"} />
+        <Broadcast still={store.clock.frozen() || levelOf(snap.shell.settings.motion) === "off"} onHeard={(what) => store.send({ kind: "local", msg: { t: "heard", what: what === "blow" ? "horn" : "knocks" } })} />
         <div style={dusk(phone !== null)} />
       </div>
       {asks ? (
