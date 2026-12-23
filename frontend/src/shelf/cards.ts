@@ -27,7 +27,7 @@ const GAMES: readonly CardGame[] = [
     faces: ['mtg/art/Nova Hellkite', 'mtg/art/Sentinel of the Nameless City'],
     news: { said: 'Polish: a spell strikes where you stick the needle', at: '2026-12-23T09:25:00Z' } },
   { id: 'draft', name: 'Draft', line: 'Four of you open packs. Take two cards, pass the rest, build a deck and beat the other three.',
-    news: { said: 'Polish: tear the packs, drag your picks, hear them.', at: '2026-12-23T08:12:00Z' } },
+    news: { said: 'Polish: in a fight your creatures step forward and grow', at: '2026-12-23T10:30:00Z' } },
   { id: 'yugioh', name: 'Yu-Gi-Oh!', line: 'You’re a duelist, and they’ve laid a card face down. Attack anyway, or say what it is and break it.', old: true,
     faces: ['ygo/89631139.jpg', 'ygo/2460565.jpg'],
     news: { said: 'Polish: Dark Hole opens the floor and takes them', at: '2026-12-23T09:56:00Z' } },
