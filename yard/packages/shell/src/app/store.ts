@@ -16,6 +16,7 @@ import { bringBack, firstPast, parseSettings, playedBefore, readLast, readSettin
 import type { Accepted } from "../session/session.ts";
 import { NO_LONGER_POSSIBLE, Session, expectOf } from "../session/session.ts";
 import { readTold, writeTold } from "../session/told.ts";
+import type { DesignBox } from "../layout/screens.ts";
 import type { EffectsOptions } from "../stage/fx/fx.ts";
 import { Effects } from "../stage/fx/fx.ts";
 import { levelOf } from "../stage/level.ts";
@@ -33,7 +34,7 @@ import type { Said } from "../lesson/lead.ts";
 export const INTRO_OPEN = "the introduction is drawn over the page";
 export const COACHED_OVER = "the lesson is over";
 
-/** SPEC §6.10: how long controls that commit ignore presses after a replay the player did not start. */
+/** SPEC §6.10: how long controls that commit ignore presses once a replay the player did not start is over, or once the page it led to stands or the player last hurried it. */
 export const INERT_MS = 300;
 
 /** How long a replay waits at most for its scene (`Views.waits`), in ms: a stage that never draws never stops a fight. */
@@ -190,6 +191,10 @@ export class Store<G extends GameShape> {
   private status: string | null = null;
   private announce: readonly string[] = [];
   private inertUntil = 0;
+  /** When the page last turned in the replay that plays, by the page's clock; null while it has not. */
+  private turnedAt: number | null = null;
+  /** When the player last hurried a replay, by the page's clock. */
+  private pushedAt = 0;
   /** When a step of the game, or its replay as it ended, last changed what the page shows (the page's clock). */
   changedAt = -Infinity;
   private lastKind: "own" | "other" = "other";
@@ -422,6 +427,8 @@ export class Store<G extends GameShape> {
   page: { readonly subscribe: (fn: () => void) => () => void; readonly getSnapshot: () => Snapshot<G>; readonly follow: (fn: () => void) => () => void } = { subscribe: this.subscribe, getSnapshot: this.getSnapshot, follow: this.subscribe };
   /** A turn of the page under way: the page that goes is still the one on the glass and takes no press, or the one that comes is live under its picture. */
   turning: "goes" | "comes" | null = null;
+  /** The box the pages are drawn in (App.tsx), null before the first. */
+  box: DesignBox | null = null;
 
   /** The build's commit once the file beside the page answers (main.tsx): the title is drawn again with it. */
   nameCommit(commit: string | null): void {
@@ -612,7 +619,8 @@ export class Store<G extends GameShape> {
     return this.replayer.busy() && this.replayer.kind() === "other" && this.wait?.for !== "panel";
   }
 
-  private isInert(): boolean {
+  /** Whether the controls that commit are held still, for a moment after a replay the player did not start (§6.10). */
+  isInert(): boolean {
     return this.deps.clock.now() < this.inertUntil;
   }
 
@@ -756,6 +764,7 @@ export class Store<G extends GameShape> {
     this.saveKept();
     this.hurried = false;
     this.waited = false;
+    this.turnedAt = null;
     if (this.board !== null) this.board = { ...this.board, came: this.boards()[this.board.now.at]!.came(c) };
     const s = this.session;
     // Once a run: the end is kept with the run's save (Envelope.run), which its ending reads after a reload too.
@@ -780,7 +789,10 @@ export class Store<G extends GameShape> {
     }
     this.clearing = false;
     // A cut is the picture changing: the page draws the newest observation from here.
-    if (d.beats.some((b) => b.beat === "cut")) this.show(this.session?.obs() ?? null);
+    if (d.beats.some((b) => b.beat === "cut")) {
+      this.turnedAt = this.deps.clock.now();
+      this.show(this.session?.obs() ?? null);
+    }
     if (!d.snap) this.emit();
   }
 
@@ -794,8 +806,9 @@ export class Store<G extends GameShape> {
     this.show(session.obs());
     this.local = this.game.slice.onSettle?.(session.obs(), this.local) ?? this.local;
     if (!s.foldOk) this.errors.push(s.mismatch ?? "a replay did not end on the expected view");
-    // §6.10: controls that commit stay inert for 300 ms after a replay the player did not start.
-    if (this.lastKind === "other") this.holdInert();
+    // §6.10: controls that commit stay inert for 300 ms after a replay the player did not start. One that led to another
+    // page has shown it for as long already. Regression (2026-12-23): a press 0.3 to 0.6 s after a page came did nothing.
+    if (this.lastKind === "other") this.holdInert(this.turnedAt === null ? undefined : Math.max(this.turnedAt, this.pushedAt));
     this.saveKept();
     this.emit();
     this.noteFight();
@@ -807,8 +820,8 @@ export class Store<G extends GameShape> {
     this.leftWith = null;
   }
 
-  private holdInert(): void {
-    this.inertUntil = this.deps.clock.now() + INERT_MS;
+  private holdInert(since = this.deps.clock.now()): void {
+    this.inertUntil = since + INERT_MS;
     if (this.inertTimer !== null) clearTimeout(this.inertTimer);
     const lapses = (ms: number): void => {
       this.inertTimer = setTimeout(() => {
@@ -819,7 +832,7 @@ export class Store<G extends GameShape> {
         this.emit();
       }, ms + 10);
     };
-    lapses(INERT_MS);
+    lapses(Math.max(0, this.inertUntil - this.deps.clock.now()));
   }
 
   /**
@@ -844,6 +857,7 @@ export class Store<G extends GameShape> {
    * the still moment after it holds as after any other skip, until `goOn` lets the tap's own press through.
    */
   skipToEnd(): void {
+    this.pushedAt = this.deps.clock.now();
     if (this.wait?.for === "scene") this.hurried = true;
     else if (this.replayer.busy()) this.replayer.finish("waits");
     this.emit();
@@ -857,6 +871,7 @@ export class Store<G extends GameShape> {
 
   /** A press or Space during a replay: the first plays the rest at 4 times speed, the second jumps to the end. */
   skip(): void {
+    this.pushedAt = this.deps.clock.now();
     // A replay that waits for its scene goes on as soon as the scene lets it: there is nothing yet to play faster.
     if (this.wait?.for === "scene") this.hurried = true;
     else {
@@ -871,6 +886,7 @@ export class Store<G extends GameShape> {
     // Escape over the run's introduction skips the rest of it, as SKIP does.
     if (this.intro !== null) return this.closeIntro();
     if (this.coachedOver()) return this.endCoached();
+    this.pushedAt = this.deps.clock.now();
     const held = this.drawer === null ? (this.game.slice.cancel?.(this.local) ?? null) : null;
     if (this.drawer !== null) this.drawer = null;
     else if (held !== null) this.local = held;

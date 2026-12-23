@@ -30,7 +30,7 @@ describe("what a foe's Cracks take before it moves is on its tag before Work", (
     const [front, ...rest] = turnOf(game, s, row)!.after.foes;
     expect([front!.hp, front!.bite]).toEqual([50, 5]);
     expect(rest.map((f) => f.bite)).toEqual(rest.map(() => 0));
-    expect(afterLine(front!)).toContain("Its Cracks take 5 more as its turn starts, before it moves.");
+    expect(afterLine(front!)).toContain("Its Cracks take 5 more (−5) as its turn starts, before it moves.");
     const r = step(game, s, { t: "endTurn", payload: payloadOf(row) });
     if (!r.ok || r.state.screen.screen !== "encounter") throw new Error("the fight went on");
     expect(r.state.screen.enc.enemies.find((e) => (e.uid as unknown as number) === front!.uid)!.hp).toBe(front!.hp - front!.bite!);

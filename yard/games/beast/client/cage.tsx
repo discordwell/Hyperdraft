@@ -58,10 +58,12 @@ import { DiscFace } from "./dress.tsx";
 import { glyphs } from "./glyphs.tsx";
 import { Leaving } from "./one-hand.tsx";
 import { CHALK, PALETTE } from "./skin.tsx";
-import { ENDS, ENDS_UNDER, countedWhy, endDisc, endTurnColumn, statusLine } from "./table.tsx";
+import { ENDS, ENDS_UNDER, countedWhy, encounterOf, endDisc, endTurnColumn, statusLine } from "./table.tsx";
 import { FORFEIT } from "./beats.tsx";
 import { filled, rising, useRises, useMoves, useStanding } from "./door.tsx";
 import type { BeastObs, CageCountsProps, CagePlateProps, CageThing, CageTurn, CageView, DoorForecast, CardPick, DareChipsProps, DareView, EndOffer, EndsProps, FamilyMark, FoeSign, GlyphName, PlayPreview, SignMark, ThingAfter, ThingLineProps, DareTold } from "./shape.tsx";
+import { useAwaited } from "./quiet.ts";
+import type { Awaited } from "./quiet.ts";
 import { barsDrawn, CLASS_GLYPH, CONTROL, FAMILY_GLYPH, HERO, MARK_GLYPH, SIGN_GLYPH, VALUE, WHERE, isMade, pastGoes, plateMarks, thingFigure } from "./shape.tsx";
 import { asksText, signText } from "../mechanics/cage/foes/words.ts";
 import { SEAT } from "./shares.ts";
@@ -645,7 +647,7 @@ function BreakPreview({ thing: x, preview: pv, compact, calming }: ThingPreview 
       {mark === "exact" && (
         <>
           <Glyph name="exact" size={18} />
-          {!compact && <span style={{ fontSize: 12, fontWeight: 700 }}>Exact</span>}
+          {!compact && <span style={{ fontSize: 16, fontWeight: 700 }}>Exact</span>}
         </>
       )}
       {mark === "runs" && <Glyph name="runs" size={18} />}
@@ -820,7 +822,7 @@ export function ThingLine(props: ThingLineProps) {
   const tip = useTip({ title: x.name, line: frightLine(x) });
   // In a crowded room let the bar use the whole row and put Block with the other chips.
   const compact = props.box.w < (e?.block ? 184 : 160);
-  const chipSize = props.box.w < 100 ? 12 : compact ? 14 : 15;
+  const chipSize = props.box.w < 100 ? 12 : compact ? 14 : 16;
   const shield = e !== null && e.block > 0 && <BlockShield figure={fig} n={e.block} u={0.7} tip={BLOCK_TIP(e.block, block)} />;
   const statuses = Object.entries((e?.statuses ?? {}) as Readonly<Record<string, number>>).filter(([id, n]) => n !== 0 && id !== CORNERED && STATUS_GLYPH[id] !== undefined);
   // Its own signs, four at most and the rest behind one mark (plate-signs.ts). What the held card makes of it (its forecast,
@@ -844,7 +846,7 @@ export function ThingLine(props: ThingLineProps) {
         {!compact && shield}
         <span className="display" style={{ fontSize: compact ? chipSize : 17, lineHeight: 1, whiteSpace: "nowrap", flex: "none" }}>
           <span data-value-of={VALUE.fright(fig)}>{x.fright}</span>
-          {(x.fright !== 0 || x.inCage) && <span style={{ fontSize: 12 }}>/<span data-value-of={VALUE.nerve(fig)}>{x.nerve}</span></span>}
+          {(x.fright !== 0 || x.inCage) && <span style={{ fontSize: compact ? 12 : 16 }}>/<span data-value-of={VALUE.nerve(fig)}>{x.nerve}</span></span>}
         </span>
         <span style={compact ? { display: "flex", order: 1, flexBasis: "100%" } : { display: "contents" }}>
           <NerveBar thing={x} preview={pv} gives={props.gives ?? 0} up={up} />
@@ -1118,7 +1120,7 @@ function DoorUnder(props: { readonly o: EndOffer; readonly held: DoorTrophies })
   if (o.does === "none")
     return (
       <>
-        {o.barsLeft > 0 && <Count glyph="bars" size={15} n={o.barsLeft} field={VALUE.stays(o.payload)} attrs={{ "data-bars-stay": "" }} tip={{ title: `${barsStay(o.barsLeft)}`, line: `Nothing is in your cage, so no door takes them. They still stand on your next turn${o.hits.unknown ? ", unless a move you cannot see cuts them" : ""}.` }} />}
+        {o.barsLeft > 0 && <Count glyph="bars" size={16} n={o.barsLeft} field={VALUE.stays(o.payload)} attrs={{ "data-bars-stay": "" }} tip={{ title: `${barsStay(o.barsLeft)}`, line: `Nothing is in your cage, so no door takes them. They still stand on your next turn${o.hits.unknown ? ", unless a move you cannot see cuts them" : ""}.` }} />}
         {breaks}
       </>
     );
@@ -1154,13 +1156,13 @@ export const underShown = (o: EndOffer): boolean => o.does !== "none" || o.barsL
  * Regression (G2 r1 p1, the first-timer, 2026-12-17): the cage's plate, the Hype chip and END TURN's "✸12" stood on the
  * page for about 600 ms before he and the things walked in.
  */
-function EndUnder(props: { readonly o: EndOffer; readonly children: ReactNode }) {
+function EndUnder(props: { readonly o: EndOffer; readonly waits?: boolean; readonly children: ReactNode }) {
   const arrived = useArrived(HERO);
-  const shown = underShown(props.o);
+  const shown = props.waits !== true && underShown(props.o);
   return (
     <span style={{ width: "100%", height: ENDS_UNDER, display: "flex", alignItems: "flex-start", justifyContent: "center", flex: "none" }}>
       <span data-end-under={props.o.payload} style={{ display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "center", columnGap: 6, rowGap: 1, maxWidth: "100%", minHeight: 24, boxSizing: "border-box", ...(shown ? { padding: "0 4px", borderRadius: 12, border: "var(--stroke-hair) solid color-mix(in srgb, var(--chip) 40%, transparent)" } : {}), ...arrivedStyle(arrived) }}>
-        {props.children}
+        {props.waits !== true && props.children}
       </span>
     </span>
   );
@@ -1275,7 +1277,7 @@ export function Ends(props: EndsProps) {
   const disc = endDisc(b).w;
   return (
     <div data-region="ends" role="group" aria-label="The end of your turn" {...gate} style={{ ...at(b), display: "flex", flexDirection: "row-reverse", alignItems: "flex-end", gap: GAP, zIndex: "var(--z-live)" }}>
-      {press !== null && <EndTurnDisc o={press} free={props.free} lit={props.lit === true} w={discW} disc={disc} held={held} noHold={noHold} room={cage?.oneHand} disabled={props.disabled} />}
+      {press !== null && <EndTurnDisc o={press} free={props.free} lit={props.lit === true} waits={props.waits ?? null} w={discW} disc={disc} held={held} noHold={noHold} room={cage?.oneHand} disabled={props.disabled} />}
       {hold !== null && <HoldDoor o={hold} w={holdW} h={disc + LABEL_H + GAP} held={held} disabled={props.disabled} />}
     </div>
   );
@@ -1337,10 +1339,15 @@ export const nothingLeft = (hand: readonly { readonly playable: boolean }[], the
  */
 export function FreeCards(props: { readonly n: number; readonly inControl?: "wide" | "narrow" }) {
   const tip = useTip({ title: "Every card is free", line: "You can play your whole hand, every turn." });
+  const hand = encounterOf(useSnap().obs as BeastObs | null)?.hand.length ?? 0;
   if (props.n === 0) return null;
+  // Of how many, and that they can be played: "5 CARDS FREE" was read as a price alone, and whether it was the whole hand was a guess (a first look, 2026-12-23).
+  const [lead, words] = props.inControl === "narrow" ? ["", " FREE"] : hand > props.n ? ["", ` OF ${hand} FREE TO PLAY`] : [hand > 1 ? "ALL " : "", " FREE TO PLAY"];
   return (
-    <span {...(props.inControl === undefined ? tip : {})} data-free-cards={String(props.n)} className="display" style={{ ...(props.inControl === undefined ? { fontSize: 16, lineHeight: 1.25 } : { fontSize: 11, lineHeight: 1 }), whiteSpace: "nowrap", flex: "none" }}>
-      <span data-value-of={VALUE.free}>{props.n}</span> {props.inControl === "narrow" ? "" : props.n === 1 ? "CARD " : "CARDS "}FREE
+    <span {...(props.inControl === undefined ? tip : {})} data-free-cards={String(props.n)} className="display" style={{ ...(props.inControl === undefined ? { fontSize: 16, lineHeight: 1.25 } : { fontSize: 11, lineHeight: 1, letterSpacing: 0 }), whiteSpace: "nowrap", flex: "none" }}>
+      {lead}
+      <span data-value-of={VALUE.free}>{props.n}</span>
+      {words}
     </span>
   );
 }
@@ -1366,9 +1373,10 @@ export function NextUp(props: { readonly next: NonNullable<CageView["next"]>; re
 }
 
 // The next-video mark is only the face. The control keeps its plain label, the pack's name and the press key.
-function EndTurnDisc(props: { readonly o: EndOffer; readonly free: number; readonly lit: boolean; readonly w: number; readonly disc: number; readonly held: DoorTrophies; readonly noHold: string | null; readonly room: CageView["oneHand"]; readonly disabled: boolean }) {
+function EndTurnDisc(props: { readonly o: EndOffer; readonly free: number; readonly lit: boolean; readonly waits: Awaited; readonly w: number; readonly disc: number; readonly held: DoorTrophies; readonly noHold: string | null; readonly room: CageView["oneHand"]; readonly disabled: boolean }) {
   const o = props.o;
-  const tip = useTip({ title: o.name, line: endLine(o, props.held, props.noHold), key: PRESS_KEY });
+  const waits = useAwaited(props.waits);
+  const tip = useTip({ title: o.name, line: waits ? "" : endLine(o, props.held, props.noHold), key: PRESS_KEY });
   return (
     <div style={{ width: props.w, display: "flex", flexDirection: "column", alignItems: "center", gap: GAP, flex: "none" }}>
       <Leaving room={props.room} />
@@ -1379,7 +1387,7 @@ function EndTurnDisc(props: { readonly o: EndOffer; readonly free: number; reado
           {END_TURN_WORDS}
         </span>
       </ActionButton>
-      <EndUnder o={o}>
+      <EndUnder o={o} waits={waits}>
         <DoorUnder o={o} held={props.held} />
         <DoorsUnder o={o} />
         <CostUnder o={o} />
@@ -1593,8 +1601,8 @@ export function judgedSoFar(open: DareView["open"], told: readonly DareTold[]): 
 }
 
 const FORFEIT_CSS = `@keyframes beast-dare-snaps { 0%, 100% { transform: none; } 20% { transform: translateX(-3px) rotate(-3deg); } 60% { transform: translateX(3px) rotate(3deg); } }
-@keyframes beast-dare-left { 45% { transform: none; opacity: 1; } 100% { transform: translate(-9px, 26px) rotate(-24deg); opacity: 0; } }
-@keyframes beast-dare-right { 45% { transform: none; opacity: 1; } 100% { transform: translate(9px, 30px) rotate(28deg); opacity: 0; } }
+@keyframes beast-dare-left { ${(50 * FORFEIT.snaps) / FORFEIT.breaks}% { transform: none; opacity: 1; } 100% { transform: translate(-9px, 26px) rotate(-24deg); opacity: 0; } }
+@keyframes beast-dare-right { ${(50 * FORFEIT.snaps) / FORFEIT.breaks}% { transform: none; opacity: 1; } 100% { transform: translate(9px, 30px) rotate(28deg); opacity: 0; } }
 @keyframes beast-forfeit-goes { 0%, 14% { transform: scale(.5); opacity: 0; } 25% { transform: scale(1); opacity: 1; animation-timing-function: cubic-bezier(.5,0,.8,.6); } 56% { transform: translate(var(--to-x), var(--to-y)) scale(1.7); opacity: 1; } 62%, 86% { transform: translate(var(--to-x), var(--to-y)) scale(1.5); opacity: 1; } 100% { transform: translate(var(--to-x), var(--to-y)) scale(1.5); opacity: 0; } }`;
 /** How long a move of the page's own takes, at the speed the replay plays at. */
 const usePaced = (ms: number): string => `${Math.round(ms * speedFactor[useSnap().shell.settings.speed])}ms`;

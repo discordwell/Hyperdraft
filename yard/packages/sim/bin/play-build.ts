@@ -31,6 +31,8 @@
 //                      each card offered, or none (src/trial-draft.ts), or deck: by trials too, and a deck that is chosen
 //                      from a collection made better by them between fights (src/deck-trials.ts). --draft own: strongest by its own choice, whatever
 //                      was measured
+//   --opens CARD       takes that card at the run's first choice wherever it is laid out there, whatever the player would
+//                      (src/opening.ts), and plays on as it is: what an opening is worth to one that passes it over
 //   --seeds POOL       dev or confirm; --from K starts K seeds in (default 0); --runs N (default 20)
 //   --acts             each row says, turn by turn, what there was to do, what was done and what the foes did, and every
 //                      choice between fights (src/acts.ts); it changes no choice. bin/acts.ts reads it
@@ -90,7 +92,7 @@ const HOSTED = "origin/main";
 class Say extends Error {}
 
 type Args = Readonly<Record<string, string | true>>;
-const TAKES = ["game", "commit", "player", "cards", "habits", "route", "route-numbers", "camp", "turned", "draft", "seeds", "from", "runs", "starts", "positions", "again", "given", "tiers", "each", "min-actions", "salts", "workers", "limit", "minutes", "out"];
+const TAKES = ["game", "commit", "player", "cards", "habits", "route", "route-numbers", "camp", "turned", "draft", "opens", "seeds", "from", "runs", "starts", "positions", "again", "given", "tiers", "each", "min-actions", "salts", "workers", "limit", "minutes", "out"];
 const SWITCHES = ["tree", "acts", "regular", "check", "help"];
 
 function argsOf(argv: readonly string[]): Args {
@@ -268,6 +270,7 @@ async function askOf(a: Args, { game, build, pack, player, starts }: Asked): Pro
     ...(a["camp"] === undefined ? {} : { camp: text(a, "camp")! }),
     ...(a["turned"] === undefined ? {} : { turned: text(a, "turned")! }),
     ...(draft === undefined || draft === OWN_WAY ? {} : { draft }),
+    ...(a["opens"] === undefined ? {} : { opens: text(a, "opens")! }),
   };
   // What was measured is the strongest player's; one with a person's habits chooses by those.
   if (words[0] !== "strongest" || a["habits"] !== undefined) return { game, pack, player, laid };

@@ -5,6 +5,8 @@
 // desk's own pages are the other tests'. Run from yard/:
 //   node_modules/.bin/vitest run --config games/delve/client/vitest.config.ts test/phone-pages.test.tsx
 
+import { readsFirst } from "../places.tsx";
+import { tips } from "../../../../packages/shell/src/ui/Tip.tsx";
 import { TAKE_OUT } from "../../../../packages/shell/src/ui/TakeOut.tsx";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
@@ -639,6 +641,28 @@ describe("what the second touch player left open (delve-merge)", () => {
       }
   });
 
+  // Fault (the first act by finger, 2026-12-23): a tap on a marked word under a pair took the pair, and the first fight began.
+  it("keeps the marked words under the first morning's pairs out of the buttons that take them", () => {
+    const { markup } = onPhone(frame(FRAME.opening), PHONE_SIZES[0]!);
+    const buttons = markup.match(/<button\b[\s\S]*?<\/button>/g) ?? [];
+    expect(tagsWith(markup, { "data-pair-says": null }).length).toBe(3);
+    expect(buttons.filter((b) => b.includes("data-pair-says")).length).toBe(0);
+  });
+
+  // Fault (the first act by finger, 2026-12-23): at the stonecutter's a tap on "Cairn", to read what one is, paid 45 gold for it.
+  it("reads a marked word of an event's choice to a finger, and leaves the mouse's click and a tap beside the word to the choice", () => {
+    const button = {};
+    const chooses = (pointerType: string, onWord: boolean): boolean => {
+      let goes = true;
+      const e = { currentTarget: { closest: () => button }, target: { closest: () => (onWord ? {} : null) }, nativeEvent: { pointerType }, preventDefault: () => {}, stopPropagation: () => void (goes = false) };
+      readsFirst({ title: "Buy a Cairn", line: "Pay 45 gold, get a Cairn." })(e as unknown as Parameters<ReturnType<typeof readsFirst>>[0]);
+      return goes;
+    };
+    expect([chooses("touch", true), chooses("touch", false), chooses("mouse", true)]).toEqual([false, true, true]);
+    expect(tips.get()?.words.title).toBe("Buy a Cairn");
+    tips.clear();
+  });
+
   // Fault (5d): at 800 and 750 the opening's two lines took the whole column, the forge drew nothing, and its line of
   // what a raise takes here was missing. A save of before the pairs (2026-12-22) offers each card alone; the pairs'
   // opening leaves out a forge that can raise nothing, as the desk's opening does.
@@ -711,6 +735,11 @@ describe("what the second touch player left open (delve-merge)", () => {
         const { markup, model, box } = onPhone(state, s);
         const l = layoutOfModel(model, box);
         if (!isPhone(l)) throw new Error("no phone layout");
+        // Her lights stand under her health, at the left of what her next turn finds of her: beside her bar they lay on the red "→ 0".
+        const hers = tagsWith(markup, { "data-line-of": "hero" })[0]!;
+        expect(boxOf(hers).y, `${name} ${at(s)}`).toBeGreaterThanOrEqual(l.figures[0]!.plate.y + 20);
+        expect(innerDiv(markup, markup.indexOf(hers)), `${name} ${at(s)}`).toContain('data-status="lamp"');
+        expect(innerDiv(markup, markup.indexOf(tagsWith(markup, { "data-plate-of": "hero" })[0]!)), `${name} ${at(s)}`).not.toContain("data-status-of");
         for (const f of l.figures.slice(1)) {
           const what = `${name} ${at(s)} ${f.id}`, top = f.feet.y - f.height;
           const line = tagsWith(markup, { "data-marks-of": f.id })[0]!, r = boxOf(line);
@@ -725,7 +754,7 @@ describe("what the second touch player left open (delve-merge)", () => {
             expect(headFoot(markup, f.id).foot, what).toBeLessThanOrEqual(top);
           }
           // Every sign it counts is in its column.
-          const folded = /data-lists="([^"]*)"[^>]*data-folded[^>]*><span[^>]*>\+(\d+)/.exec(innerDiv(markup, markup.indexOf(line)));
+          const folded = /data-lists="([^"]*)"[^>]*data-folded[^>]*>\+?(\d+)<span/.exec(innerDiv(markup, markup.indexOf(line)));
           if (folded === null) continue;
           more++;
           const lists = listsOf(tagsWith(markup, { "data-column-of": f.id })[0]!);
