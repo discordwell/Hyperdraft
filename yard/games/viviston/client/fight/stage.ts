@@ -1663,13 +1663,12 @@ export class Stage {
 
   /** The windows that have come down after their ship. */
   private readonly felled = new Set<string>();
-  /** The windows of the long ship have no light without it; and when nothing more can come of it they fall as it did (asked for so by the lead, 2026-12-22: five of them hung in the sky, and nobody knew that it was over). */
+  /** The windows of the long ship have no light without it; and when nothing more can come of it they fall as it did (asked for so by the lead, 2026-12-22: five of them hung in the sky, and nobody knew that it was over). As her hands rise at the end of the run they fall one after another, held or not: they stayed until the next page (asked for so, 2026-12-23). */
   private stands(v: Fight): readonly Foe[] {
     if (v.foes.every((f) => f.kind !== "station") || v.foes.some((f) => f.kind === "everythingInItsPlace")) { this.felled.clear(); return v.foes; }
-    if (!this.busy) {
-      if (this.o.rules.over(v) !== "in") this.felled.clear();
-      else for (const f of v.foes) if (f.kind === "station" && !this.felled.has(f.id) && handsOn(v, f.id).length === 0) { this.felled.add(f.id); this.hulls?.breaks(f.id, null); }
-    }
+    const over = this.o.rules.over(v) === "in", rises = this.hushed && over && this.going !== null ? this.now - this.going.from : null;
+    if (!over) { if (!this.busy) this.felled.clear(); }
+    else if (!this.busy || rises !== null) v.foes.filter((f) => f.kind === "station").forEach((f, i) => { if (this.felled.has(f.id) || (rises === null ? handsOn(v, f.id).length > 0 : rises < 0.16 * i)) return; this.felled.add(f.id); this.hulls?.breaks(f.id, null); });
     return v.foes.flatMap((f) => (f.kind !== "station" ? [f] : this.felled.has(f.id) ? [] : [{ ...f, acts: [] }]));
   }
   private readonly scrapes = new Map<string, number>();
@@ -1862,7 +1861,9 @@ export class Stage {
     this.gazes(); this.shines();
     this.plates([...this.signs.keys()].filter((k) => k.endsWith(" next") && this.rest !== null && !rules.next(v)?.free.has(k.slice(0, -5))).length);
     this.word(t, v);
-    this.effects(t, this.fx.filter((e) => e.k !== "dust"));
+    this.effects(t, this.fx.filter((e) => e.k !== "dust" && e.k !== "say" && e.k !== "part"));
+    // When all is over what was done to a ship goes out with everything else that is written.
+    this.effects(t, this.fx.filter((e) => e.k === "say" || e.k === "part"), this.hushed ? this.legible : 1);
     this.past.draw(t, this.now, this.h);
     if (this.cold) this.warm(t);
     g.restore(); t.restore();
