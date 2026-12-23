@@ -7,6 +7,7 @@ import { describe, expect, it } from "vitest";
 import { cardDef, variantsOf, withNamedTuning } from "../../../packages/core/src/index.ts";
 import { game } from "../content/index.ts";
 import { card, fitting } from "../content/keys.ts";
+import { ashTuning } from "../mechanics/ash/tuning.ts";
 import { relicRules } from "../mechanics/train/bolted.ts";
 import { cardData } from "../mechanics/train/data.ts";
 import { trainTuning } from "../mechanics/train/tuning.ts";
@@ -35,7 +36,7 @@ describe("the variants: as decided, and each fork T5 kept open", () => {
 
   it("every file of variants/ is listed, the default first, and the default sets nothing", () => {
     const files = readdirSync(DIR).filter((f) => f.endsWith(".ts") && f !== "index.ts").map((f) => f.replace(/\.ts$/, ""));
-    expect([...files].sort()).toEqual([...VARIANT_FILES, "cores", "takes-nothing"].sort());
+    expect([...files].sort()).toEqual([...VARIANT_FILES, "ash-arms", "cores", "takes-nothing"].sort());
     const list = variantsOf(game);
     expect(list.map((v) => v.name)).toEqual(VARIANT_FILES);
     expect(list[0]).toMatchObject({ name: "as-decided", isDefault: true });
@@ -53,11 +54,22 @@ describe("the variants: as decided, and each fork T5 kept open", () => {
   });
 
   it("those made for measuring are played by their names and offered to nobody", () => {
-    expect(MEASURES.map((v) => v.name)).toEqual(["takes-nothing", ...CORE_KEYS.map((k) => `core-${k}`)]);
+    expect(MEASURES.map((v) => v.name)).toEqual(["takes-nothing", ...CORE_KEYS.map((k) => `core-${k}`), "ash-top", "ash-pan-2", "ash-pan-1", "ash-burn"]);
     for (const { name } of MEASURES) {
-      expect(withNamedTuning(game, name).content, name).not.toBe(game.content);
+      if (name !== "ash-pan-2") expect(withNamedTuning(game, name).content, name).not.toBe(game.content);
       expect(variantsOf(game).map((v) => v.name)).not.toContain(name);
     }
+  });
+
+  it("the ash's four arms: where Cinders land and how many, and the game's own is the pan with one for two", () => {
+    const ash = (name: string) => ashTuning(withNamedTuning(game, name));
+    expect([ash("ash-top").lands, ash("ash-pan-1").lands, ash("ash-burn").lands]).toEqual(["top", "pan", "discard"]);
+    expect([ash("ash-top").per, ash("ash-pan-1").per, ash("ash-burn").per, ash("ash-burn").cinders]).toEqual([2, 1, 2, "stay"]);
+    expect(ash("ash-pan-2")).toEqual(ashTuning(game));
+    const each = (name: string | null, key: "ash_blanket" | "hot_hooves") => cardData(cardDef((name === null ? game : withNamedTuning(game, name)).content, card(key)))!.played.map((acts) => (acts[0] as { readonly n: number }).n);
+    // In a hand of a few they count for more than in a pan that fills.
+    for (const key of ["ash_blanket", "hot_hooves"] as const) each("ash-top", key).forEach((n, tier) => expect(n, key).toBeGreaterThan(each(null, key)[tier]!));
+    expect(each("ash-burn", "hot_hooves")).toEqual(each("ash-top", "hot_hooves"));
   });
 
   it("the pack holds the closed arms that changed it: chain loop, Flying Switch's carriage, the hopper's every Cinder", () => {

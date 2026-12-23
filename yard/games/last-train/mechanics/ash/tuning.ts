@@ -5,10 +5,11 @@ import type { Game } from "../../../../packages/core/src/index.ts";
 import type { AshTuning, TrainGameTuning } from "../types.ts";
 
 export const ASH_TUNING: AshTuning = {
-  // A Cinder held as the turn ends burns for 2, before the foes act. A highball throws one for every two carriages (one
-  // for each filled the next hand of a train of seven).
+  // A Cinder held as the turn ends burns for 2, before the foes act. A highball drops one for every two carriages.
   burn: 2,
   per: 2,
+  // 2026-12-23, LN227: into the ash pan, not onto the next hand, so a hand is five real cards.
+  lands: "pan",
   // Fork F2's built arm.
   cinders: "burn",
 };

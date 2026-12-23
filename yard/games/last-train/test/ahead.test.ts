@@ -6,10 +6,11 @@
 
 import { describe, expect, it } from "vitest";
 import type { Game, GameState } from "../../../packages/core/src/index.ts";
-import { cloneState, legalAction, legalActions, step } from "../../../packages/core/src/index.ts";
+import { cloneState, legalAction, legalActions, step, toHandOrDiscard } from "../../../packages/core/src/index.ts";
 import { CARD_KEYS, CINDER, FIGHT_KEYS, FITTING_KEYS, STARTER, card, fight, fitting } from "../content/keys.ts";
 import { game } from "../content/index.ts";
 import { startState } from "../content/starts.ts";
+import { panOf, takeCinder } from "../mechanics/ash/pan.ts";
 import type { TurnAhead } from "../mechanics/train/forecast.ts";
 import { aimAhead, playAhead, turnAhead } from "../mechanics/train/forecast.ts";
 import { parsePayload } from "../mechanics/train/payload.ts";
@@ -33,6 +34,11 @@ function roller(seed: number): (n: number) => number {
     return x % n;
   };
 }
+
+/** The fight with every Cinder of the ash pan in the hand. */
+const fromPan = (s: GameState): GameState => edit(s, (es) => {
+  while (panOf(es) > 0) toHandOrDiscard(es, takeCinder(es));
+}, game);
 
 /** A random end the train takes now: a few cards laid on free flatcars, and the lever at one of its notches. */
 function someEnd(s: GameState, roll: (n: number) => number): string {
@@ -188,7 +194,7 @@ describe("what the page promises, played", () => {
   });
 
   it("a burn-up: the carriages that go, the foe one of them fells before it can act, and what is left of the other", () => {
-    const s = done(game, slag(), ":wo").state;
+    const s = fromPan(done(game, slag(), ":wo").state);
     const [first, second] = uids(s) as [number, number];
     const said = turnAhead(game, s, "")!;
     expect(said.fire!.gone.map((g) => [g.at, g.card])).toEqual(carsOf(s).map((c) => ["this", c]));
@@ -198,7 +204,7 @@ describe("what the page promises, played", () => {
     expect(said.cars.filter((w) => w.when === "burnUp").map((w) => w.deals.filter((d) => d.foe === second).length)).toEqual([1, 1, 2, 1]);
     expect(said.foes[String(first)]).toEqual({ n: 0, sure: true, falls: "before" });
     expect(said.acts.map((x) => x.foe)).toEqual([second]);
-    // The two Cinders the highball threw burn in the hand after them.
+    // Two Cinders in the hand burn after them.
     expect(said.burned).toBe(2);
     const after = keeps(game, said, s, "");
     expect(healthOf(after, second)).toBe(said.foes[String(second)]!.n);
@@ -336,7 +342,7 @@ describe("what the page promises, played", () => {
     for (let n = 1; n <= 200; n++) {
       let s = fightStart(game, { caseId: fight("a2_committee"), deck: [{ card: card("ash_hopper"), tier: 1 }, { card: card("mail_car"), tier: 1 }, ...Array.from({ length: 10 }, () => ({ card: card("brace"), tier: 0 }))], hp: 80, maxHp: 80, flatcars: 6, seed: n });
       const first = handOf(s).find((u) => keyOf(s, u) === "brace")!;
-      s = done(game, s, `${first}@4:hb`).state;
+      s = fromPan(done(game, s, `${first}@4:hb`).state);
       const [cinder, mail, hopper] = ["cinder", "mail_car", "ash_hopper"].map((k) => handOf(s).find((u) => keyOf(s, u) === k));
       if (cinder === undefined || mail === undefined || hopper === undefined) continue;
       // The Chair strikes the third carriage on the second turn.

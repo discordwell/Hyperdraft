@@ -1073,7 +1073,7 @@ export function Fight(props: Props) {
           energy={energy}
           full={enc.energyPerTurn}
           left={left}
-          cinders={fight !== null && fight.ash !== null && fight.ash.cinders > 0 ? fight.ash.cinders : null}
+          cinders={fight !== null && fight.ash !== null && fight.ash.pan > 0 ? fight.ash.pan : null}
           choice={choice}
           done={done}
           next={turn?.next ?? null}
@@ -1095,7 +1095,7 @@ export function Fight(props: Props) {
             {turn !== null && <NextTurn of="draw" n={turn.next.draw} />}
             <Counter glyph="discard" n={held.discard} title="Discard pile" name={PILE_NAMES.discard} line="Played and spent cards." valueOf={VALUE.discard} zone={ZONE.discard} />
           </span>
-          {fight !== null && fight.ash !== null && fight.ash.cinders > 0 && <span className="row"><Counter glyph="cinder" glyphInk="var(--game-cinder)" n={fight.ash.cinders} title="Cinders" line={CINDERS_LINE} valueOf={VALUE.cinders} /></span>}
+          {fight !== null && fight.ash !== null && fight.ash.pan > 0 && <span className="row"><Counter glyph="cinder" glyphInk="var(--game-cinder)" n={fight.ash.pan} title="Cinders" line={CINDERS_LINE} valueOf={VALUE.cinders} /></span>}
         </div>
         {choice !== null && <ChoicePrompt choice={choice} />}
         <Details on={details} onToggle={() => send({ kind: "local", msg: { t: "details", on: !details } })} style={{ position: "absolute", left: 14, bottom: RACK.lip + 5 }} />

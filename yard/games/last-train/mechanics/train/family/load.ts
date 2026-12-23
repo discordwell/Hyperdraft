@@ -23,7 +23,10 @@ import { ALIGHT, COW, HAS_HEAT, MEANS, PRICE } from "../worth.ts";
 import { howMany } from "./pass.ts";
 
 const above0 = (r: Readonly<Record<string, number>>): number[] => Object.values(r).filter((n) => n > 0);
-const cinderCount = (ctx: TrainCtx): number => ctx.port.hand().filter((c) => c.cinder).length;
+/** The Cinders she has: those in the hand and those in the ash pan. */
+const cinderCount = (ctx: TrainCtx): number => ctx.port.hand().filter((c) => c.cinder).length + ctx.port.pan();
+/** The next of them to be used up, the hand's first, then one out of the pan; null with none. Whoever asks puts it somewhere at once. */
+export const nextCinder = (ctx: TrainCtx): number | null => ctx.port.hand().find((c) => c.cinder)?.uid ?? (ctx.port.pan() > 0 ? ctx.port.takeCinder() : null);
 /** The cows aboard the train, by the head: none in the cab. */
 const heads = (ctx: TrainCtx): number => Object.values(ctx.s.cows).reduce((a, b) => a + b, 0);
 /** The cows aboard where a card counts them, in a typical fight. */
@@ -151,7 +154,7 @@ function spendWorth(a: ActOf<"spend">, v: Parameters<Family<"spend", never, neve
 
 // ---- Cinders ---------------------------------------------------------------------------------------------------------
 
-/** One Cinder in the hand burns away, whatever burned it, and is heard. */
+/** One Cinder burns away, whatever burned it, and is heard. */
 export function burnCinder(ctx: TrainCtx, cinder: number, chain: Chain = newChain("hand")): void {
   ctx.port.burn(cinder);
   ctx.port.emit("burned", 1, { card: cinder });
@@ -160,25 +163,25 @@ export function burnCinder(ctx: TrainCtx, cinder: number, chain: Chain = newChai
 
 /** The act `burn`. */
 function burn(ctx: TrainCtx, a: ActOf<"burn">, d: Doing): void {
-  const held = ctx.port.hand().filter((c) => c.cinder);
-  if (held.length === 0) {
-    d.took = 0;
-    doAll(ctx, a.else ?? [], d);
-    return;
-  }
-  const all = a.n === "all" ? held : held.slice(0, 1);
-  for (const c of all) {
-    if (ctx.port.over()) return;
-    burnCinder(ctx, c.uid, d.chain);
+  // As many as there are as it begins: one that what hears a burn throws is not among them.
+  const n = Math.min(a.n === "all" ? Infinity : 1, cinderCount(ctx));
+  d.took = 0;
+  if (n === 0) return doAll(ctx, a.else ?? [], d);
+  let burned = 0;
+  while (burned < n) {
+    const cinder = ctx.port.over() ? null : nextCinder(ctx);
+    if (cinder === null) break;
+    burned += 1;
+    burnCinder(ctx, cinder, d.chain);
     doAll(ctx, a.each, d);
   }
-  d.took = all.length;
+  d.took = burned;
 }
 
 function burnSays(a: ActOf<"burn">, w: Saying): Part {
   const other = a.else === undefined ? "" : `; without one, ${without(a.each, a.else, w)}`;
-  if (a.n === 1) return alone(`burn a Cinder you hold to ${inner(a.each, w)}${other}`);
-  return alone("burn every Cinder you hold", `${inner(a.each, w)} for each${other}`);
+  if (a.n === 1) return alone(`burn a Cinder to ${inner(a.each, w)}${other}`);
+  return alone("burn every Cinder you have", `${inner(a.each, w)} for each${other}`);
 }
 
 // ---- carriages, cows and fires -------------------------------------------------------------------------------------
@@ -352,9 +355,9 @@ export const LOAD: Family<
     throw: {
       does: (ctx, a) => {
         if (a.to === "hand") ctx.port.cinders(a.n);
-        else ctx.s.turn.thrown += a.n;
+        else ctx.port.drop(a.n);
       },
-      says: (a) => clause(a.to === "hand" ? `put ${cinders(a.n)} in your hand` : `throw ${cinders(a.n)} into your next hand`),
+      says: (a) => clause(a.to === "hand" ? `put ${cinders(a.n)} in your hand` : `drop ${cinders(a.n)} into your ash pan`),
       worth: (a) => -a.n,
     },
     destroy: {
@@ -415,9 +418,9 @@ export const LOAD: Family<
     },
     cinders: {
       reads: cinderCount,
-      each: "Cinder you hold",
-      many: "Cinders you hold",
-      asks: (least) => `if you hold ${least === 1 ? "a Cinder" : `${numberWord(least)} Cinders`}`,
+      each: "Cinder you have",
+      many: "Cinders you have",
+      asks: (least) => `if you have ${least === 1 ? "a Cinder" : `${numberWord(least)} Cinders`}`,
       mean: MEANS.cinders,
       grows: SCALE_COUNTS.cinders,
     },
