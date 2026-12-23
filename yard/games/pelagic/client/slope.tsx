@@ -100,8 +100,8 @@ export const Maren = memo(function Maren(props: { readonly act: number; readonly
   return <div style={{ position: "absolute", left: 0, top: 0, width: it.HER.w, height: it.HER.h, transformOrigin: "0 0", transform: `scale(${k})` }} dangerouslySetInnerHTML={{ __html: it.herAlive(DEPTH_OF_ACT[props.act]!, props.lost) }} />;
 });
 
-/** A run that ended there: who beat her, her gang, and the places on the page that are something else's. */
-type Ended = { readonly by: Beater | null; readonly gang: readonly Own[]; readonly keep: readonly Rect[] };
+/** A run that ended there: who beat her, her gang, the places on the page that are something else's, and what a press on her or on one of hers does. */
+type Ended = { readonly by: Beater | null; readonly gang: readonly Own[]; readonly keep: readonly Rect[]; readonly onOpen: () => void };
 
 /**
  * How deep the dead whale has sunk, of the slope's height, with her at `row` (-1 before the first): always deeper than she
