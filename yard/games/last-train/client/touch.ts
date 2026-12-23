@@ -37,7 +37,6 @@ const GOES_BACK = ask("hand.latch", { rate: 0.88 });
 const TAKES_BACK = ask("hand.undo");
 const SKIPS = ask("hand.skip");
 const PICTURE = ask("hand.slide");
-const CLIPS = ask("lesson.punch", { gain: 3 });
 
 /** What the press of each control is heard by, by its action's key or its name: the first that fits. Null: its cue is heard as it lands, or the picture it turns is. */
 const PRESSES: readonly (readonly [RegExp, Ask | null])[] = [
@@ -46,8 +45,7 @@ const PRESSES: readonly (readonly [RegExp, Ask | null])[] = [
   [/^endTurn:/, ask("hand.grip")],
   [/^(start|again)$|^open:/, ask("hand.start")],
   [/^(intro-skip|scene-skip|skipCard|skip-lesson)$/, SKIPS],
-  // The conductor's punch clips it (going.ts `clipped`).
-  [/^(takeCard:|mech:train:buck:(?!pass))/, CLIPS],
+  [/^(takeCard:|mech:train:buck:(?!pass))/, ask("hand.card")],
   [/^(buyCard|buyRelic):/, ask("hand.pay")],
   [/^removeCard:/, ask("hand.gone")],
   [/^upgrade:/, ask("hand.better")],
@@ -61,7 +59,7 @@ const PRESSES: readonly (readonly [RegExp, Ask | null])[] = [
   [/^(new-run|choose-run|continue|done-choosing)$|^(offDuty|mech:train:(road|buck|berth)):?/, GOES_ON],
 ];
 /** An offered card is pressed as a card: what is done with it goes by where it lies. One laid on a carriage is taken off it, and heard as it goes. */
-const OFFERED: Readonly<Record<string, Ask>> = { [ZONE.reward]: CLIPS, [ZONE.shop]: ask("hand.pay"), [ZONE.shed]: ask("hand.better"), [ZONE.shedNow]: ask("hand.better") };
+const OFFERED: Readonly<Record<string, Ask>> = { [ZONE.reward]: ask("hand.card"), [ZONE.shop]: ask("hand.pay"), [ZONE.shed]: ask("hand.better"), [ZONE.shedNow]: ask("hand.better") };
 const LAID = /^lay:/;
 
 function pressed(on: Touched): Ask | null {

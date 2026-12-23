@@ -116,14 +116,18 @@ export const HAND = {
     flick(s, stops, 0.4, 2900);
   }),
 
-  // A card taken for the deck: snapped up off the plank.
-  "hand.card": fx(170, 0, (s) => {
-    flick(s, 0, 0.8, 2300);
-    struck(s, { at: 0, f: 610, peak: 0.35, ring: 0.02, modes: WOOD, dull: 1.2 });
-    paper(s, 0.008, 0.085, 1000, 2900, 0.55);
-    const snap = s.between(0.088, 0.1);
-    flick(s, snap, 0.7, 3100);
-    leather(s, snap, 0.5, 1100);
+  // A card taken for the deck: the conductor's punch bites through it and opens (going.ts `clipped`), and it is snapped up.
+  "hand.card": fx(250, 0, (s) => {
+    flick(s, 0, 0.9, 2200);
+    struck(s, { at: 0, f: 1180, peak: 0.5, ring: 0.03, modes: BAR });
+    struck(s, { at: 0, f: 560, peak: 0.3, ring: 0.02, modes: WOOD, dull: 1.2 });
+    const opens = s.between(0.068, 0.08);
+    flick(s, opens, 0.45, 3100);
+    struck(s, { at: opens, f: 1660, peak: 0.34, ring: 0.05, modes: BAR, dull: 0.9 });
+    paper(s, opens + 0.02, 0.085, 1000, 2900, 0.55);
+    const snap = opens + s.between(0.1, 0.112);
+    flick(s, snap, 0.6, 3100);
+    leather(s, snap, 0.45, 1100);
   }),
   // Paid: two notes counted off and the palm over them on the counter.
   "hand.pay": fx(270, -1, (s) => {
