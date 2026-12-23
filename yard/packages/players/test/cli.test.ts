@@ -9,14 +9,15 @@ import { describe, expect, it } from "vitest";
 import { noir } from "@yard/content-noir";
 import { parseRunLog, replayRunLog, stateHash } from "@yard/protocol";
 import { load } from "../src/index.ts";
-import { freshDir, quietPlay } from "./helpers.ts";
+import { quietPlay } from "./helpers.ts";
+import { testDir } from "../../tmp/src/test.ts";
 
 const BIN = fileURLToPath(new URL("../bin/session.ts", import.meta.url));
 const run = (...args: string[]) => spawnSync("node", [BIN, ...args], { encoding: "utf8" });
 const ok = (...args: string[]) => execFileSync("node", [BIN, ...args], { encoding: "utf8" });
 
 describe("session CLI", () => {
-  const dir = join(freshDir("yard-cli-"), "run");
+  const dir = join(testDir("yard-cli-"), "run");
 
   it("starts a run, acts, refuses a bad command without touching the run, replays and summarizes", () => {
     expect(ok("new", "--dir", dir, "--seed", "3")).toContain("== Screen after log line 0 ==");

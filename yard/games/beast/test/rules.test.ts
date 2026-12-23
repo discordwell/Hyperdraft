@@ -5,7 +5,7 @@
 // function with one defect wrapped round it) and is caught. LN249's four rules are built here and named.
 
 import { describe, expect, it } from "vitest";
-import { applyCardEv, canHold, cagePush, corneredStacks, emptyCage, endOfTurn, holdPrice, loose, pickLock, pickRunner, short, turnStartRules } from "../mechanics/cage/rules.ts";
+import { applyCardEv, breakBars, canHold, cagePush, corneredStacks, emptyCage, endOfTurn, holdPrice, loose, pickLock, pickRunners, short, turnStartRules } from "../mechanics/cage/rules.ts";
 import type { CagePort, CageState, RuleCtx, ScalesCount, ThingView } from "../mechanics/types.ts";
 import { ctxOf, fakeRoom, playFace, playKind, tuning } from "./helpers/fake-room.ts";
 import type { TestFace } from "./helpers/fake-room.ts";
@@ -38,18 +38,20 @@ const F = {
   lightsOut: { loud: 5 },
   hundredDays: { usedUp: true, ops: [["lockOne", 0]], loud: 0 },
   slam: { ops: [["shutNow", 0]], loud: 3 },
-  lastOne: { ops: [["runNow", 0]], loud: 1 },
+  // 2026-12-22: quiet, so what runs in keeps no panic; its better face runs in two.
+  lastOne: { ops: [["runNow", 0]], loud: 0 },
+  lastTwo: { ops: [["runNow", 2]], loud: 0 },
   prize: { aimed: true, usedUp: true, ops: [["prize", 0]], loud: 1 },
   wallOfSound: { ops: [["bars", 6], ["barsByNoise", 3]], loud: 0 },
   encore: { ops: [["draw", 1]], loud: 3 },
   turnItUp: { ops: [["hype", 3], ["drawByHype", 4]], loud: 1 },
-  previouslyOn: { ops: [["drawByDrawn", 1]], loud: 0 },
+  previouslyOn: { aimed: true, ops: [["scare", 4], ["scareByDrawn", 3]], loud: 0 },
   creepyMask: { aimed: true, ops: [["scare", 4], ["spook", 0]], loud: 1 },
   selfie: { aimed: true, ops: [["scare", 4], ["star", 0]], loud: 0 },
   neverSeen: { aimed: true, ops: [["scareByStatuses", 4]], loud: 1 },
   doubleTake: { aimed: true, ops: [["doubleFright", 0]], loud: 1 },
   rattle: { ops: [["rattle", 50]], loud: 0 },
-  behind: { ops: [["behind", 50]], loud: 0 },
+  behind: { ops: [["blockByBars", 2]], loud: 0 },
   bigReveal: { ops: [["reveal", 3]], loud: 0 },
   coolDown: { ops: [["cooldown", 3]], loud: 0 },
   unboxing: { aimed: true, ops: [["scare", 6], ["scareByHype", 3]], loud: 1 },
@@ -99,7 +101,7 @@ function promise3(apply: ApplyFn): void {
   expect(r.fright(1)).toBe(before + 1);
 }
 
-/** Promise 4: panic is push in the cage; Duck calms the cage to its nerve. A moth of nerve 8 and push 4. */
+/** Promise 4: panic is push in the cage; Duck halves it, and a calm he finds takes it all. A moth of nerve 8 and push 4. */
 function promise4(apply: ApplyFn): void {
   const r = fakeRoom([at(MOTH)], { inside: [1], s: { bars: 4 } });
   // At Fright 8 it is held by 4 bars.
@@ -109,12 +111,16 @@ function promise4(apply: ApplyFn): void {
   expect(r.fright(1)).toBe(11);
   expect(cagePush(r.s, r.port, r.ctx)).toBe(7);
   expect(short(r.s, r.port, r.ctx)).toBe(3);
-  // Duck: Block 5, and the cage falls back to its nerve: held by 4 again.
+  // Duck: Block 5, and half of 3 stays, rounded down: one short.
   playKind(r, "duck", null, apply);
+  expect(r.fright(1)).toBe(9);
+  expect(short(r.s, r.port, r.ctx)).toBe(1);
+  expect(r.hero.block).toBe(5);
+  // A found calm takes the rest: held by 4 again.
+  apply(r.s, r.port, "calm", 0, null, r.ctx);
   expect(r.fright(1)).toBe(8);
   expect(r.s.panic).toEqual({});
   expect(short(r.s, r.port, r.ctx)).toBe(0);
-  expect(r.hero.block).toBe(5);
 }
 
 /** Promise 5: the bars cover the push, so the door shuts on everything in the cage as one cell that takes every bar; an empty cage keeps its bars. */
@@ -122,7 +128,7 @@ function promise5(end: EndFn): void {
   const r = fakeRoom([at(MOTH), at(GUARD), MOTH], { inside: [1, 2], s: { bars: 20 }, row: 4 });
   const res = end(r.s, r.port, "press", r.ctx);
   expect(res.shut).toEqual([1, 2]);
-  expect(res.mark).toEqual({ kind: "door", heads: 2, held: false, mid: false });
+  expect(res.mark).toMatchObject({ kind: "door", heads: 2, held: false, mid: false, spare: 11 });
   expect(r.caged).toEqual([[1, 2]]);
   expect(r.s.cells).toEqual([{ heads: 2, kinds: ["moth", "guard"], classes: ["safe", "euclid"], row: 4, hundred: false }]);
   expect(r.s.bars).toBe(0);
@@ -149,7 +155,7 @@ function promise6(hold: CanHoldFn, end: EndFn): void {
   expect(r.hero.health).toBe(50 - price);
   expect(r.hero.block).toBe(10);
   expect(res.shut).toEqual([1]);
-  expect(res.mark).toEqual({ kind: "door", heads: 1, held: true, mid: false });
+  expect(res.mark).toMatchObject({ kind: "door", heads: 1, held: true, mid: false });
   expect(r.caged).toEqual([[1]]);
   // At the price's health the burst alone is on the menu, and `hold` bursts.
   const p = fakeRoom([at(MOTH, 3)], { inside: [1], s: { bars: 6 }, block: 10, health: T.doorPrice });
@@ -159,13 +165,20 @@ function promise6(hold: CanHoldFn, end: EndFn): void {
   expect(p.hero.health).toBe(T.doorPrice);
 }
 
-/** Promise 7: a burst takes every bar and lets everything out at half its nerve with no panic, Cornered once more; nothing it lets out runs back in unfrightened. */
+/**
+ * Promise 7: a burst lets everything out at half its nerve with no panic, Cornered once more; nothing it lets out runs back
+ * in unfrightened. A4 r3 (LN704, LN717): the bars stay up for what got out to break with its hits, a bar a point.
+ */
 function promise7(end: EndFn, apply: ApplyFn): void {
   const r = fakeRoom([at(MOTH, 5), at(GUARD, 2)], { inside: [1, 2], s: { bars: 3 } });
   const res = end(r.s, r.port, "press", r.ctx);
   expect(res.mark).toEqual({ kind: "burst", out: 2 });
   expect(res.out).toEqual([1, 2]);
-  expect(r.s.bars).toBe(0);
+  expect([r.s.bars, r.s.breaking]).toEqual([3, [1, 2]]);
+  // The moth's hit of 4 breaks the 3 bars and 1 of it gets through; the guard's 6 meets none and passes whole.
+  expect([breakBars(r.s, r.port, 1, 4), breakBars(r.s, r.port, 2, 6), r.s.bars]).toEqual([1, 6, 0]);
+  expect(r.said("breaks")).toEqual([{ ev: "breaks", n: 3, foe: 1 }]);
+  delete r.s.breaking;
   expect(r.s.inCage).toEqual([]);
   expect([r.fright(1), r.fright(2)]).toEqual([4, 7]);
   expect(r.s.panic).toEqual({});
@@ -210,13 +223,13 @@ function promise8(end: EndFn, start: TurnStartFn): void {
  * reads, spends it. A converter of a family's own count (Starstruck, Creeped Out) is read by its part's test.
  */
 function promise17(apply: ApplyFn): void {
-  // T5 r7: Rattle the Bars spends the half it reads, as Behind the Bars does.
+  // T5 r7: Rattle the Bars spends the half it reads. Behind the Bars reads them and spends none (2026-12-22).
   const rattle = fakeRoom([BIG, BIG], { s: { bars: 20 } });
   playFace(rattle, F.rattle, null, apply);
   expect([rattle.fright(1), rattle.fright(2), rattle.s.bars]).toEqual([10, 10, 10]);
   const behind = fakeRoom([BIG], { s: { bars: 20 } });
   playFace(behind, F.behind, null, apply);
-  expect([behind.hero.block, behind.s.bars]).toEqual([10, 10]);
+  expect([behind.hero.block, behind.s.bars]).toEqual([10, 20]);
   const reveal = fakeRoom([BIG], { s: { hype: 6 } });
   playFace(reveal, F.bigReveal, null, apply);
   expect([reveal.s.hype, reveal.fright(1)]).toEqual([0, 18]);
@@ -308,8 +321,10 @@ function promise24(end: EndFn, apply: ApplyFn, start: TurnStartFn): void {
   expect(holdPrice(r.s, r.port, r.ctx)).toBe(3 * T.doorPrice);
   const res = end(r.s, r.port, "press", r.ctx);
   expect(res.out).toEqual([1]);
-  // After the burst the moth stands at 4 of 8, the bars at none.
-  expect([r.fright(1), r.s.bars]).toEqual([4, 0]);
+  // After the burst the moth stands at 4 of 8. A4 r3 (LN704): the 4 bars stay up until its hit of 4 breaks them all, and
+  // none of it reaches him; so the bars stand at none, as the owner met it.
+  expect([r.fright(1), r.s.bars]).toEqual([4, 4]);
+  expect([breakBars(r.s, r.port, 1, 4), r.s.bars]).toEqual([0, 0]);
   // The next turn's Put Up Bars and one Surprise! cage it.
   start(r.s, r.port, r.ctx, 2);
   playFace(r, F.putUpBars, null, apply);
@@ -359,10 +374,10 @@ function promise9count(start: TurnStartFn, apply: ApplyFn): void {
 describe("the cage's promises on a fake room", () => {
   it("promise 2: the noise lands on everything not shut in, the card's own target too", () => promise2(applyCardEv));
   it("promise 3: a thing runs in after the card that takes it to its nerve, and no card aims at it in the cage", () => promise3(applyCardEv));
-  it("promise 4: panic is push in the cage, and Duck calms it", () => promise4(applyCardEv));
+  it("promise 4: panic is push in the cage, Duck halves it, and a found calm takes it all", () => promise4(applyCardEv));
   it("promise 5: covered bars shut the door on one cell that takes every bar; an empty cage keeps them", () => promise5(endOfTurn));
   it("promise 6: a held door costs health past Block, and is not offered when it would end the run", () => promise6(canHold, endOfTurn));
-  it("promise 7: a burst takes the bars and lets everything out at half its nerve, Cornered, with nothing back in", () => promise7(endOfTurn, applyCardEv));
+  it("promise 7: a burst lets everything out at half its nerve, Cornered, with nothing back in, and leaves the bars for what got out to break", () => promise7(endOfTurn, applyCardEv));
   it("promise 8: Cornered stacks half again of the shown hit for each time it got out, sized from each new intent", () => promise8(endOfTurn, turnStartRules));
   it("promise 17: a converter spends what it reads, and a route's reader has a floor", () => promise17(applyCardEv));
   it("promise 24: the owner's fight, held at 8 bars, bursts at 4 to half its nerve and is caged the next turn", () => promise24(endOfTurn, applyCardEv, turnStartRules));
@@ -434,7 +449,7 @@ describe("LN249's rules", () => {
       expect(r.s.cells).toEqual([{ heads: 1, kinds: ["monitor"], classes: ["keter"], row: 3, hundred: true }]);
       expect(r.s.inCage).toEqual([1]);
       expect(r.s.bars).toBe(bars);
-      expect(r.s.marks).toEqual([{ kind: "door", heads: 1, held: false, mid: true }]);
+      expect(r.s.marks).toMatchObject([{ kind: "door", heads: 1, held: false, mid: true }]);
       expect(r.said("locked")).toEqual([{ ev: "locked", n: 100, foe: 2 }]);
     }
     // The first in wins a tie; with the cage empty it does nothing.
@@ -450,7 +465,7 @@ describe("LN249's rules", () => {
     const r = fakeRoom([at(MOTH), at(MOTH), BIG], { inside: [1, 2], s: { bars: 8 } });
     playFace(r, F.slam, null);
     expect(r.caged).toEqual([[1, 2]]);
-    expect(r.s.marks).toEqual([{ kind: "door", heads: 2, held: false, mid: true }]);
+    expect(r.s.marks).toMatchObject([{ kind: "door", heads: 2, held: false, mid: true, spare: 0 }]);
     expect([r.s.bars, r.s.inCage]).toEqual([0, []]);
     // Its noise lands after the door, on what is left.
     expect(r.fright(3)).toBe(3);
@@ -466,18 +481,22 @@ describe("LN249's rules", () => {
   it("promise 18: Last One In is the module's pick, the loose thing of most nerve at half its nerve or more, and names no thing", () => {
     // A moth at half its nerve and the boss under half: the moth runs in.
     const r = fakeRoom([{ ...COUNTING, fright: 20 }, { ...MOTH, fright: 4 }]);
-    expect(pickRunner(r.s, r.port, r.ctx)).toBe(2);
+    expect(pickRunners(r.s, r.port)).toEqual([2]);
     playFace(r, F.lastOne, null);
     expect(r.s.inCage).toEqual([2]);
-    expect(r.fright(2)).toBe(8 + 1);
+    expect(r.fright(2)).toBe(8);
     // Of two at half or more, the one with the most nerve; the first on the board on a tie.
     const two = fakeRoom([{ ...MOTH, fright: 4 }, { ...GUARD, fright: 7 }, { ...GUARD, fright: 9 }]);
-    expect(pickRunner(two.s, two.port, two.ctx)).toBe(2);
-    // None fits: no one runs, and only its noise lands.
+    expect(pickRunners(two.s, two.port)).toEqual([2]);
+    // The better face takes the two of most nerve, each to exactly its nerve; the third stays.
+    expect(pickRunners(two.s, two.port, 2)).toEqual([2, 3]);
+    playFace(two, F.lastTwo, null);
+    expect([two.s.inCage, two.fright(2), two.fright(3), two.fright(1), two.s.panic]).toEqual([[2, 3], GUARD.nerve, GUARD.nerve, 4, {}]);
+    // None fits: no one runs.
     const none = fakeRoom([{ ...MOTH, fright: 3 }]);
-    expect(pickRunner(none.s, none.port, none.ctx)).toBe(null);
+    expect(pickRunners(none.s, none.port)).toEqual([]);
     playFace(none, F.lastOne, null);
-    expect([none.s.inCage, none.fright(1)]).toEqual([[], 4]);
+    expect([none.s.inCage, none.fright(1)]).toEqual([[], 3]);
   });
 
   it("the cage writes the Counting Man's count at the turn's start, for a move made or lost", () => promise9count(turnStartRules, applyCardEv));
@@ -499,7 +518,7 @@ describe("LN248: a door is marked before the chassis cages anyone", () => {
     two.s.bars = 10;
     endOfTurn(two.s, two.port, "press", two.ctx);
     expect([two.caged, two.atCage.map((x) => x.marks)]).toEqual([[[1, 2], [3]], [1, 2]]);
-    expect(two.s.marks).toEqual([{ kind: "door", heads: 2, held: false, mid: true }, { kind: "door", heads: 1, held: false, mid: false }]);
+    expect(two.s.marks).toMatchObject([{ kind: "door", heads: 2, held: false, mid: true, spare: 0 }, { kind: "door", heads: 1, held: false, mid: false, spare: 4 }]);
   });
 });
 
@@ -522,19 +541,19 @@ describe("the noise (2.3, 3.1, 8.2)", () => {
     expect([r.s.spooked.filter((u) => u === 1).length, r.fright(1) - before]).toEqual([2, 9]);
   });
 
-  it("Louder! doubles every Loud number the rest of the turn, its own among them, each copy again (B3), and the turn's start ends it", () => {
+  it("Louder! counts every Loud number once more the rest of the turn, its own among them, each copy once more again (B3), and the turn's start ends it", () => {
     const r = fakeRoom([BIG]);
-    applyCardEv(r.s, r.port, "louder", 0, null, r.ctx);
+    applyCardEv(r.s, r.port, "louder", 1, null, r.ctx);
     applyCardEv(r.s, r.port, "loud", 1, null, r.ctx);
     expect(r.fright(1)).toBe(2);
     applyCardEv(r.s, r.port, "loud", 5, null, r.ctx);
     expect(r.fright(1)).toBe(2 + 10);
-    applyCardEv(r.s, r.port, "louder", 0, null, r.ctx);
+    applyCardEv(r.s, r.port, "louder", 1, null, r.ctx);
     applyCardEv(r.s, r.port, "loud", 5, null, r.ctx);
-    expect([r.s.louder, r.fright(1)]).toEqual([2, 12 + 20]);
+    expect([r.s.louder, r.fright(1)]).toEqual([2, 12 + 15]);
     turnStartRules(r.s, r.port, r.ctx, 2);
     applyCardEv(r.s, r.port, "loud", 5, null, r.ctx);
-    expect([r.s.louder, r.fright(1)]).toEqual([0, 32 + 5]);
+    expect([r.s.louder, r.fright(1)]).toEqual([0, 27 + 5]);
   });
 
   // TT-0.1 (A3 r1, a built defect): "this turn, every Loud number counts twice" read as though it doubled what landed
@@ -543,9 +562,9 @@ describe("the noise (2.3, 3.1, 8.2)", () => {
   it("TT-0.1: Louder! after a big card leaves its noise as it landed, as its words say", () => {
     const r = fakeRoom([BIG]);
     playFace(r, { loud: 3 });
-    applyCardEv(r.s, r.port, "louder", 0, null, r.ctx);
+    applyCardEv(r.s, r.port, "louder", 1, null, r.ctx);
     expect(r.s.noise).toBe(3);
-    expect(cageOpText("louder", 0, () => "")).toBe("for the rest of this turn, every Loud number counts twice");
+    expect(cageOpText("louder", 1, () => "")).toBe("for the rest of this turn, every Loud number counts once more");
   });
 
   it("the big noise adds the Loud of cards of 3 or more as it landed; Make Some Noise! adds a landing to only those for each copy (B2); the turn's start empties it", () => {
@@ -618,7 +637,8 @@ describe("the noise (2.3, 3.1, 8.2)", () => {
     playFace(popper, BIG_CARD, 1);
     playFace(popper, BIG_CARD, 1);
     playFace(popper, { loud: 5 });
-    expect([popper.hero.hand, popper.s.drawn]).toEqual([3, 0]);
+    // What a trophy draws counts too: Previously On reads every card drawn after his five (the cards round, 2026-12-22).
+    expect([popper.hero.hand, popper.s.drawn]).toEqual([3, 3]);
   });
 });
 
@@ -640,7 +660,7 @@ describe("the run-in (2.4)", () => {
     applyCardEv(r.s, r.port, "echo", 33, null, r.ctx);
     applyCardEv(r.s, r.port, "loud", 1, null, r.ctx);
     expect([r.s.inCage, r.fright(2)]).toEqual([[1], 1 + 10]);
-    expect(cageOpText("echo", 33, () => "33")).toBe("for the rest of the fight, each thing that runs in frightens every loose thing by a third of its own nerve");
+    expect(cageOpText("echo", 33, () => "33")).toBe("this fight, what runs in frightens every loose thing by a third of its own nerve");
   });
 
   it("Fright past the nerve is panic, kept by the cage while the chassis's nerve stops at 0", () => {
@@ -685,16 +705,6 @@ describe("doors, bars and trophies (2.5, 2.6, 8.4)", () => {
     expect(endOfTurn(none.s, none.port, "hold", none.ctx).out).toEqual([1]);
   });
 
-  it("The Padded Cage lets every burst out at three quarters of the nerve, Cornered once more each time (the fixer's F10)", () => {
-    const r = fakeRoom([at(MOTH, 2)], { inside: [1], ctx: ctxOf({}, ["padded"]) });
-    endOfTurn(r.s, r.port, "press", r.ctx);
-    expect([r.fright(1), r.s.cornered]).toEqual([Math.floor((MOTH.nerve * CAGE_POOL.paddedBps) / 10000), { "1": 1 }]);
-    r.thing(1).left = 0;
-    r.s.inCage.push(1);
-    endOfTurn(r.s, r.port, "press", r.ctx);
-    expect([r.fright(1), r.s.cornered]).toEqual([6, { "1": 2 }]);
-  });
-
   // T5 r6: the Chalk landed at the door, so a door at the turn's end raised Fright by the turn, which Fright's sentence
   // does not say (content.counts-explained), and a loose thing it took past its nerve stayed loose through the things' turn.
   it("Ring Light and The Crowd Goes Wild pay Hype at a door; a door of two or more readies The Stick of Chalk for each head past the first (the fixer's F1), whose Fright lands with the next card; no turn's end raises Fright", () => {
@@ -724,21 +734,20 @@ describe("doors, bars and trophies (2.5, 2.6, 8.4)", () => {
     expect(r.s.bars).toBe(26 + 10);
     applyCardEv(r.s, r.port, "scareByPush", 50, 3, r.ctx);
     expect(r.fright(3)).toBe(5);
-    applyCardEv(r.s, r.port, "drawByBars", 8, null, r.ctx);
-    expect(r.hero.hand).toBe(2 + 4);
     applyCardEv(r.s, r.port, "double", 0, null, r.ctx);
     expect(r.s.bars).toBe(72);
-    expect(r.s.drawn).toBe(6);
+    expect(r.s.drawn).toBe(2);
   });
 
-  it("Previously On draws one and one more for each card a card has drawn him this turn", () => {
+  it("Previously On frightens 3 more for each card drawn after the five this turn", () => {
     const r = fakeRoom([BIG]);
     playFace(r, F.encore, null);
     // Turn It Up draws a card for every 4 Hype, its own 3 counted (T5 r8, LN250): at 1 Hype before it, one card.
     r.s.hype = 1;
     playFace(r, F.turnItUp, null);
-    playFace(r, F.previouslyOn, null);
-    expect([r.s.drawn, r.hero.hand]).toEqual([5, 5]);
+    const was = r.fright(1);
+    playFace(r, F.previouslyOn, 1);
+    expect([r.s.drawn, r.fright(1) - was]).toEqual([2, 4 + 3 * 2]);
     turnStartRules(r.s, r.port, r.ctx, 2);
     expect(r.s.drawn).toBe(0);
   });
@@ -768,7 +777,7 @@ describe("Hype and the statuses (3.2, 8.5, 10)", () => {
     const r = fakeRoom([at(MOTH, 3), at(MOTH, 2), BIG], { inside: [1, 2], s: { hype: 4 }, ctx: ctxOf({}, ["pleaser", "confetti"]) });
     applyCardEv(r.s, r.port, "doubleHype", 0, null, r.ctx);
     expect(r.s.hype).toBe(8);
-    applyCardEv(r.s, r.port, "hypeByPanic", 0, null, r.ctx);
+    applyCardEv(r.s, r.port, "hypeByPanic", 100, null, r.ctx);
     expect([r.s.hype, r.s.panic]).toEqual([8 + 3 + 2, {}]);
     applyCardEv(r.s, r.port, "dared", 0, null, r.ctx);
     expect([r.s.dares, r.s.hype]).toEqual([1, 13 + T.pleaser]);

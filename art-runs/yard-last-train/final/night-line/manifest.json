@@ -290,28 +290,55 @@
  },
  "people": {},
  "backgrounds": {
-  "bg/case/scaffold_first": {
+  "bg/case/a1_gate": {
    "raining": false
   },
-  "bg/case/scaffold_last": {
+  "bg/case/a1_hangman": {
    "raining": false
   },
-  "bg/case/scaffold_pair": {
+  "bg/case/a1_heelers": {
    "raining": false
   },
-  "bg/case/scaffold_second": {
+  "bg/case/a1_inspector": {
    "raining": false
   },
-  "bg/case/scaffold_third": {
+  "bg/case/a1_rustlers": {
+   "raining": false
+  },
+  "bg/case/a2_committee": {
+   "raining": false
+  },
+  "bg/case/a2_gang": {
+   "raining": false
+  },
+  "bg/case/a2_repo": {
+   "raining": false
+  },
+  "bg/case/a2_town": {
+   "raining": false
+  },
+  "bg/case/a3_coyotes": {
+   "raining": false
+  },
+  "bg/case/a3_devil": {
+   "raining": false
+  },
+  "bg/case/a3_drovers": {
+   "raining": false
+  },
+  "bg/case/a3_outriders": {
+   "raining": false
+  },
+  "bg/case/a3_ties": {
    "raining": false
   },
   "bg/low_country/line": {
    "raining": false
   },
-  "bg/steerworks/flats": {
+  "bg/over_the_moon/trestles": {
    "raining": false
   },
-  "bg/over_the_moon/trestles": {
+  "bg/steerworks/flats": {
    "raining": false
   }
  },

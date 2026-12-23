@@ -11,15 +11,16 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { createElement } from "react";
 import { symbolGlyphs } from "../../src/shared/theme/glyphs.ts";
 import type { SymbolName } from "../../src/shared/theme/symbols.ts";
-import { CARD_SYMBOL, HOW_SYMBOL, SHARED_MARKS, SLOTS, STATUS_SYMBOL, SYMBOLS, SYMBOL_NAMES, partSymbol, slots, words } from "../../src/shared/theme/symbols.ts";
+import { CARD_SYMBOL, HOW_SYMBOL, SHARED_MARKS, SLOTS, STATUS_SYMBOL, SYMBOLS, SYMBOL_NAMES, SYMBOL_PAGE, partSymbol, slots, words } from "../../src/shared/theme/symbols.ts";
 import { Sym } from "../../src/shared/ui/Sym.tsx";
+import { hasPage } from "../../src/shared/wiki/pages.ts";
 
 const filled = (name: SymbolName) => words(name, Object.fromEntries(slots(name).map((k) => [k, k === "names" ? "1 Ragpicker" : 2])));
 
 describe("the symbol table", () => {
   // The words table (2026-12-09) cut the line where the title says it: the same "{n} damage to you, before your Block."
   // under eight weapons' titles, a relic among the pay, the Log (chrome.words.json; BUILD-WORDS W7).
-  const TITLE_ONLY = new Set<string>(["fist", "knife", "club", "hook", "bite", "bottle", "gun", "reach", "relic", "log"]);
+  const TITLE_ONLY = new Set<string>(["fist", "knife", "club", "hook", "bite", "bottle", "gun", "hatchet", "reach", "relic", "log"]);
 
   it("gives every symbol a name, a title and one line (or the title alone where it says it all), and fills every template", () => {
     for (const name of SYMBOL_NAMES) {
@@ -54,7 +55,13 @@ describe("the symbol table", () => {
 
   it("refuses to show a template with a name it was not given", () => {
     expect(() => words("hook")).toThrow(/\{n\}/);
-    expect(words("hook", { n: 5 })).toEqual({ title: "Hook 5", line: "" });
+    expect(words("hook", { n: 5 })).toEqual({ title: "Hook 5", line: "", page: "t:attack" });
+  });
+
+  it("has a page of the game's wiki for every symbol but the undo's and the log's", () => {
+    const none = SYMBOL_NAMES.filter((n) => SYMBOL_PAGE[n] === null);
+    expect(none).toEqual(["undo", "log"]);
+    expect(SYMBOL_NAMES.filter((n) => SYMBOL_PAGE[n] !== null && !hasPage(SYMBOL_PAGE[n]))).toEqual([]);
   });
 
   it("draws every weapon, status and card symbol the observation names", () => {
@@ -83,8 +90,8 @@ describe("the symbol table", () => {
       { part: "swap", actor: null, from: "a", to: "b" },
       { part: "call", arrivals: [] },
       { part: "flag", flag: "f" as never, meaning: "F." },
-      { part: "reward", grant: { grant: "gold", amount: 10 } },
-      { part: "reward", grant: { grant: "card", tier: "normal" } },
+      { part: "reward", grant: { grant: "gold", amount: 10 }, says: "gold" },
+      { part: "reward", grant: { grant: "card", tier: "normal" }, says: "a card" },
       { part: "heal", amount: 4 },
     ];
     const kinds = new Set(parts.map((p) => p.part));

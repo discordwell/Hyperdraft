@@ -8,9 +8,9 @@
 // capitalised form a proper name that matches only as written, plurals only where a form writes them ("waves?"), the
 // game's title taken whole first.
 
-import type { StatusDef } from "@yard/core";
-import type { Hit } from "./match.ts";
-import { findHits, formMatchers, slugOf } from "./match.ts";
+import type { CanonicalId, Game, StatusDef } from "@yard/core";
+import type { Hit, NameItem } from "./match.ts";
+import { findHits, formMatchers, nameItems, slugOf } from "./match.ts";
 
 export type TermKind = "status" | "keyword" | "symbol" | "term";
 
@@ -36,13 +36,77 @@ export type GameTerm = {
   /** The ones that read it (count it, spend it, grow by it), read from the game's data. */
   readonly reads: readonly Ref[];
   readonly glyph?: string;
+  /**
+   * The genre's word it maps onto (core `CANONICAL`), where its behaviour is that word's line: the glossary says
+   * "Familiar as Block" beside it (W1 r1 p1, looker-first-timer F3: delve's Guard named no genre word, and the front
+   * page's "Block" opened the course's block).
+   */
+  readonly canonical?: CanonicalId;
 };
 
-export type GameTerms = { readonly game: string; readonly terms: readonly GameTerm[] };
+/**
+ * A question a player asks, with its answer in a line of its own: what a page's lines leave to be worked out, how one
+ * mechanic meets another most of all ("Does Drag stop a highball?"). A game holds each to its engine by a test that plays it.
+ */
+export type Question = {
+  /** Lower case, hyphens; one question's in the whole game (its proof in the game's tests is found by it). */
+  readonly id: string;
+  /** The question as a player says it, ending in "?". */
+  readonly q: string;
+  /** The answer: one line, whole without the page round it. */
+  readonly a: string;
+  /** Other ways a player says the same question. The ask finds it by them; nothing shows them. */
+  readonly also?: readonly string[];
+};
+
+/**
+ * A game's terms. `names`: the names of its things (cards, trophies, foes and their moves, places; `thingNames`), which are
+ * no terms: each is found first, whole and as written, and a term's word inside one is not marked ("Behind the Wall" says
+ * no wall).
+ */
+export type GameTerms = {
+  readonly game: string;
+  readonly terms: readonly GameTerm[];
+  readonly names?: readonly string[];
+  /** The questions a page answers, by the page's id (`t:drag`), in the order the page shows them. */
+  readonly questions?: Readonly<Record<string, readonly Question[]>>;
+  /**
+   * The words a player brings for a page before they know the game's own ("escaped", "shield", "upgrade"), by the page's
+   * id (`t:cornered`, `u:cage.hand`). The ask finds the page by them, in any case; no text marks one and no page shows one.
+   */
+  readonly asks?: Readonly<Record<string, readonly string[]>>;
+  /**
+   * The foes held back until their act (by page, `e:rosa_asleep`) whom no answer names before it: people the player knows
+   * as no foe, so that where they wait is what the scene does. Regression (2026-12-22): "who is Rosa Quill?" was told that
+   * she waits in Act 3.
+   */
+  readonly unsaid?: readonly string[];
+  /** What the game says of itself that is no term, thing or rule (a stop of its map, how a run ends), each a page `u:<id>`. */
+  readonly pages?: readonly OwnPage[];
+};
+
+/** A page of a game's own words, found by its title and by the words a player brings for it (`asks`). Its first line is its answer. */
+export type OwnPage = { readonly id: string; readonly title: string; readonly text: string; readonly asks: readonly string[] };
 
 export type CompiledTerm = GameTerm & { readonly matchers: readonly RegExp[] };
-export type CompiledTerms = { readonly game: string; readonly terms: readonly CompiledTerm[]; readonly byId: ReadonlyMap<string, CompiledTerm> };
+export type CompiledTerms = { readonly game: string; readonly terms: readonly CompiledTerm[]; readonly byId: ReadonlyMap<string, CompiledTerm>; readonly names: readonly NameItem[] };
 export type TermHit = Hit<CompiledTerm>;
+
+/** The names of the game's cards, trophies, foes and places (core cases). */
+const named = ({ content: c }: Pick<Game, "content">): string[] => [...Object.values(c.cards), ...Object.values(c.relics), ...Object.values(c.enemies), ...Object.values(c.cases)].map((d) => d.name);
+
+/**
+ * Every foe's moves' names of two words or more, each once, but a name one of the game's things has. Such a move is a
+ * name, never a term's word: "Dig Under" says no dig. A move of one word may be a term itself, so it is read as a term is.
+ */
+export function moveNames(game: Pick<Game, "content">): string[] {
+  const things = new Set(named(game));
+  const moves = Object.values(game.content.enemies).flatMap((e) => e.pattern.actions.map((a) => a.name));
+  return [...new Set(moves)].filter((n) => /\s/.test(n.trim()) && !things.has(n));
+}
+
+/** The names of a game a term's word may stand inside: its things' and its foes' moves' (`moveNames`). */
+export const thingNames = (game: Pick<Game, "content">): string[] => [...named(game), ...moveNames(game)];
 
 /** What makes an id: lower case letters and digits, words joined by one hyphen. */
 export const TERM_ID = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
@@ -51,22 +115,30 @@ export const TERM_ID = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 export const termIdOf = (s: string): string => slugOf(s);
 
 /**
- * The terms made ready to find. With the game's title, no form matches inside it. Throws on a repeated id or an id that
- * is not lower case and hyphens: a page's address must be one thing's.
+ * The terms made ready to find. With the game's title, no form matches inside it; with the names of the game's things
+ * (`names`, by default the terms' own `names`), no form matches inside one of those either. Throws on a repeated id or an
+ * id that is not lower case and hyphens: a page's address must be one thing's.
  */
-export function compileTerms(terms: GameTerms, title?: string): CompiledTerms {
+export function compileTerms(terms: GameTerms, title?: string, names: readonly string[] = terms.names ?? []): CompiledTerms {
   const byId = new Map<string, CompiledTerm>();
   for (const t of terms.terms) {
     if (!TERM_ID.test(t.id)) throw new Error(`${terms.game}: the term ${JSON.stringify(t.name)} has the id ${JSON.stringify(t.id)}, which is not lower case words joined by hyphens`);
     if (byId.has(t.id)) throw new Error(`${terms.game}: two terms have the id ${t.id}`);
     byId.set(t.id, { ...t, matchers: formMatchers(t.forms ?? [t.name], title) });
   }
-  return { game: terms.game, terms: [...byId.values()], byId };
+  return { game: terms.game, terms: [...byId.values()], byId, names: nameItems(names, title) };
 }
 
-/** Every use of a term in `text`: start, end and term, leftmost first, the longest on a tie, never overlapping. */
+const isTerm = (x: CompiledTerm | NameItem): x is CompiledTerm => "id" in x;
+
+/**
+ * Every use of a term in `text`: start, end and term, leftmost first, the longest on a tie, never overlapping. A term's
+ * word inside a thing's name (`CompiledTerms.names`) is the name's and is not a use; a name that is a term's word whole
+ * is that term.
+ */
 export function findTerms(c: CompiledTerms, text: string): readonly TermHit[] {
-  return findHits(c.terms, text);
+  if (c.names.length === 0) return findHits(c.terms, text);
+  return findHits<CompiledTerm | NameItem>([...c.terms, ...c.names], text).filter((h): h is TermHit => isTerm(h.term));
 }
 
 /** The distinct terms `texts` use, in order of first use. */
@@ -87,7 +159,69 @@ export function statusRow(d: Pick<StatusDef, "id" | "name">, note: string): Game
 export function withStatusRows(rows: readonly GameTerm[], terms: GameTerms): GameTerms {
   const given = new Map(terms.terms.map((t) => [t.id, t]));
   const rowIds = new Set(rows.map((r) => r.id));
-  return { game: terms.game, terms: [...rows.map((r) => given.get(r.id) ?? r), ...terms.terms.filter((t) => !rowIds.has(t.id))] };
+  return { ...terms, terms: [...rows.map((r) => given.get(r.id) ?? r), ...terms.terms.filter((t) => !rowIds.has(t.id))] };
+}
+
+// The shape of `wiki/ask.json` (the YARD kit's design 2.2; ask.ts writes it): here, beside the terms, so a game's page
+// reads the file it fetches with no more of the wiki than the registry (the shell's no-game lint lets only this file and
+// the matcher into a bundle).
+
+export type AskKind = "term" | "card" | "trophy" | "foe" | "rule";
+
+export type AskPage = {
+  readonly id: string;
+  readonly kind: AskKind;
+  readonly title: string;
+  /** A term's popout. */
+  readonly short?: string;
+  /** Every line of the page, joined by line breaks. */
+  readonly text: string;
+  readonly links: readonly string[];
+  /** A term's makers and readers, as page ids. */
+  readonly makes?: readonly string[];
+  readonly reads?: readonly string[];
+  /** The words a player brings for it (`GameTerms.asks`): in the file they are its text's last line, `OTHER_WORDS`. */
+  readonly asks?: readonly string[];
+  /** The questions it answers (`GameTerms.questions`): in the file each is a line of its text too (`questionLine`). */
+  readonly questions?: readonly Question[];
+};
+
+/**
+ * A question and its answer as one line of a page's text. They are said there because the site's ask picks its pages by
+ * their text and answers from it; a page in the game draws them apart, and takes these lines off again (the shell's
+ * `parseAskFile`).
+ */
+export const questionLine = (x: Pick<Question, "q" | "a">): string => `${x.q} ${x.a}`;
+
+/**
+ * How a page's text in the file opens its line of `asks`. They are said there, beside "Makes it:", because the site's
+ * ask ranks pages by their text's words; a page in the game takes the line off again (the shell's `parseAskFile`).
+ */
+export const OTHER_WORDS = "Other words for it: ";
+
+/** A rule as a page: its id, a title and its words. */
+export type AskRule = { readonly id: string; readonly title: string; readonly text: string };
+
+/** A page the file holds back until the run has reached its act: a foe first met there (pack.ts `PackWikiData.foldsFrom`). */
+export type LaterPage = AskPage & { readonly act: number; /** No answer names it before its act (`GameTerms.unsaid`). */ readonly unsaid?: true };
+
+/**
+ * A page the file holds back until each foe of `met` (a page id, `e:<foe>`) has stood in front of the player: the foe one
+ * comes back as when it falls, and the page of the one that does with the ways to them (pack.ts `PackWikiData.comesBack`).
+ * It takes the place of a page of its id.
+ */
+export type MetPage = AskPage & { readonly met: readonly string[] };
+
+/**
+ * `later` and `met`: the pages held back, which a reader that knows nothing of them passes over; absent for a game with none.
+ * `relic`: what the game calls a page of kind "trophy", one of them and many ("relic", "relics"), which the site's ask says.
+ */
+export type AskFile = { readonly v: 1; readonly game: string; readonly title: string; readonly relic?: readonly [one: string, many: string]; readonly build: string; readonly pages: readonly AskPage[]; readonly later?: readonly LaterPage[]; readonly met?: readonly MetPage[] };
+
+/** The file's pages for a run that has come as far as `act`, and those still held back. */
+export function pagesAt(file: AskFile, act: number): { readonly pages: readonly AskPage[]; readonly held: readonly LaterPage[] } {
+  const later = file.later ?? [];
+  return { pages: [...file.pages, ...later.filter((p) => p.act <= act)], held: later.filter((p) => p.act > act) };
 }
 
 /** The page a thing has in `wiki/ask.json`: `t:` a term (a status by its term), `c:` a card, `r:` a trophy, `e:` a foe, `u:` a rule. */

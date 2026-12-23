@@ -159,7 +159,8 @@ function changed(raw: Record<string, unknown>, board: KinBoard, step: Step<KinBo
       const form = b.form ? board.cards[b.form] ?? step.board.cards[b.form] : undefined;
       set[`cards.${id}`] = known('ghost') ?? { ...c, kind: 'ghost', name: `Ghost of ${c.name}`, gives: c.ghost?.gives ?? form?.gives, haunt: undefined };
       set[`${side}.ghosts`] = [...board[side].ghosts, id];
-      return { ...raw, kind: 'fall', side, set };
+      const home = !step.board[side].ghosts.includes(id) && !all.some((x, i) => i > at && x.id === id); // it leaves no ghost: its card "comes home"
+      return { ...raw, kind: 'fall', side, set, ...(home && { says: `${c.name} falls and comes back to ${side === 'you' ? 'your' : 'their'} hand` }) };
     }
     case 'back':
     case 'gone': {
@@ -173,7 +174,10 @@ function changed(raw: Record<string, unknown>, board: KinBoard, step: Step<KinBo
       if (!side) return null;
       if (board[side].front === id) set[`${side}.front`] = null;
       else set[`${side}.bench`] = board[side].bench.filter((x) => x !== id);
-      return { ...raw, kind: b.kind, side, set };
+      if (b.kind === 'swallow') return { ...raw, kind: 'swallow', side, set };
+      set[`${side}.hand_size`] = board[side].hand_size + 1;
+      if (later && step.board[side].hand?.includes(id!)) Object.assign(set, { [`${side}.hand`]: [...board[side].hand!, id], [`cards.${id}`]: later });
+      return { ...raw, kind: 'home', side, set, says: `${c?.name ?? 'It'} goes back to ${side === 'you' ? 'your' : 'their'} hand` };
     }
     case 'sleep':
       set[`${id}.asleep`] = true;

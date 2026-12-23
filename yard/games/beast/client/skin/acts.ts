@@ -1,0 +1,237 @@
+// What the Beast does for each card (BRIEF 5.99, 2026-12-22: "He actually positions himself and you see, in full 3D, him
+// just taking a swing or doing something that represents the attack"): every card's blow is seen. One row a card: the
+// motion, what is in his hand and how big it is, where he goes for it, and what flies. Cards that share a motion differ by
+// what he holds and its size. The motions are in motions.ts, the things he holds in props.ts, what flies in flies.ts, and
+// his body, which plays a row, in hero.ts. No three here: the beats read the table too (beats.tsx).
+//
+// Where he goes says who runs from whom. The cage stands between him and the room and the things run left into it, so for
+// a scare he goes round behind the thing and it runs from him; a `front` act is a kindness (a hug, a gift, a picture).
+// test/hero-acts.test.ts holds every card of the pack to a row of its own, and no two rows alike.
+
+import type { FlyName } from "./flies.ts";
+import { MOTIONS, type Lets, type MotionName } from "./motions.ts";
+import type { PropName } from "./props.ts";
+
+/**
+ * Where he goes: `behind` the thing the card aims at, on its far side, facing the cage; `front`, on its near side, facing
+ * it; `over` it, down onto it from above; the `end` of the room, past its last thing; by the `cage`, or at its `door`,
+ * which hangs on its far side; or `home`, where he stands.
+ */
+export type Stand = "behind" | "front" | "over" | "end" | "cage" | "door" | "home";
+
+export type CardAct = {
+  readonly motion: MotionName;
+  /** What he holds or wears for it; absent, his bare hands. */
+  readonly hand?: PropName;
+  /** Its size, 1 as it is built. */
+  readonly size?: number;
+  /** Where he goes, where it is not where the motion goes. */
+  readonly stand?: Stand;
+  /** What flies, where it is not what the motion lets fly. */
+  readonly fly?: FlyName;
+  /** What becomes of what he holds on the blow, where it is not what the motion does with it. */
+  readonly lets?: Lets;
+};
+
+/** How long a whole act runs, and how far in its blow lands, the moment the card's first effect shows (ms at Normal). */
+export const ACT_MS = 640;
+export const ACT_LEAD = 320;
+/** How long he chases what ran in, home behind it: its own run (at most 900, the shell's `walkMs`), and he is home with it. */
+export const CHASE_MS = 900;
+
+/** A card's own act, by its key (mechanics/cage/pool). */
+export const ACTS: Readonly<Record<string, CardAct>> = {
+  // ---- the starter
+  surprise: { motion: "pounce" },
+  put_up_bars: { motion: "bars", hand: "bars", fly: "clang" },
+  duck: { motion: "duck" },
+  hello: { motion: "wave", stand: "end", fly: "voice" },
+
+  // ---- the plain finds
+  found_you: { motion: "point", hand: "flashlight", stand: "front", fly: "beam" },
+  jump_scare: { motion: "pop", hand: "popper", size: 1.4, stand: "behind", fly: "confetti" },
+  steel_bars: { motion: "weld", hand: "torch" },
+  take_cover: { motion: "duck", hand: "shield" },
+  read_rules: { motion: "read", hand: "scroll" },
+  previously_on: { motion: "read", hand: "television", stand: "behind" },
+  lights_out: { motion: "lights", hand: "cord", fly: "dark" },
+  lean_on_it: { motion: "slam", fly: "dust" },
+  hold_still: { motion: "hush", stand: "cage" },
+  selfie: { motion: "selfie", hand: "phone" },
+  double_take: { motion: "point", hand: "shades", stand: "front", fly: "none" },
+  creepy_mask: { motion: "pounce", hand: "mask" },
+  never_seen: { motion: "pounce", hand: "puppet" },
+  cardboard_box: { motion: "bars", hand: "carton" },
+  over_shoulder: { motion: "tiptoe", hand: "foam_hand" },
+  sneak_peek: { motion: "tiptoe", hand: "binoculars", stand: "cage", fly: "none" },
+  quiet_set: { motion: "hush", hand: "quiet_sign" },
+  night_shift: { motion: "dare", hand: "mug" },
+
+  // ---- the cage and the marks
+  last_one: { motion: "point", hand: "wands", stand: "cage", fly: "none" },
+  prize: { motion: "gift", hand: "prize" },
+  house: { motion: "gift", hand: "house", size: 1.3, stand: "end" },
+  slam: { motion: "slam", hand: "door", stand: "door", fly: "bang" },
+  hundred_days: { motion: "slam", hand: "padlock", stand: "door", fly: "sparks" },
+  peekaboo: { motion: "pounce", hand: "pop_eyes" },
+  musical_chairs: { motion: "dance", hand: "chair" },
+  short_circuit: { motion: "weld", hand: "plug", stand: "behind" },
+  free_samples: { motion: "gift", hand: "tray", stand: "end", fly: "crumbs" },
+  got_you: { motion: "tiptoe", hand: "grabber" },
+  there_there: { motion: "hug", hand: "teddy", stand: "cage" },
+  lose_count: { motion: "read", hand: "abacus", stand: "front" },
+  cut_to_black: { motion: "lights", hand: "clapper", stand: "end", fly: "dark" },
+  tally_marks: { motion: "weld", hand: "chalk", fly: "crumbs" },
+  final_round: { motion: "bang", hand: "ring_bell", fly: "rings" },
+  trick_or_treat: { motion: "pounce", hand: "pumpkin", stand: "end" },
+
+  // ---- the Show
+  turn_it_up: { motion: "lights", hand: "fader", fly: "rings" },
+  hype_man: { motion: "dance", hand: "towel" },
+  wait_for_it: { motion: "hush", hand: "stopwatch" },
+  shout_out: { motion: "shout", hand: "mic", stand: "behind" },
+  thumbnail: { motion: "selfie", hand: "frame" },
+  unboxing: { motion: "pop", hand: "open_box", stand: "behind", fly: "stars" },
+  crowd_barrier: { motion: "bars", hand: "barrier" },
+  cool_down: { motion: "hush", hand: "fan", fly: "frost" },
+  reaction_shot: { motion: "selfie", hand: "camera", stand: "cage" },
+  like_sub: { motion: "wave", hand: "thumb", stand: "end", fly: "stars" },
+  going_live: { motion: "point", hand: "live_lamp", stand: "home", fly: "none" },
+  live_stream: { motion: "selfie", hand: "tripod", stand: "home", fly: "hearts" },
+  go_viral: { motion: "pop", hand: "cannon", stand: "home", fly: "confetti" },
+  crowd_wild: { motion: "wave", hand: "pompoms", stand: "home", fly: "confetti" },
+  big_reveal: { motion: "lights", hand: "curtain", stand: "end", fly: "stars" },
+  megaphone: { motion: "shout", hand: "megaphone", stand: "home" },
+  front_row: { motion: "read", hand: "popcorn", fly: "crumbs" },
+  superfan: { motion: "wave", hand: "big_finger", stand: "home", fly: "hearts" },
+  premiere: { motion: "point", hand: "spotlight", size: 1.2, stand: "behind", fly: "beam" },
+
+  // ---- the Volume
+  make_noise: { motion: "bang", hand: "cymbals", stand: "end", fly: "rings" },
+  air_horn: { motion: "shout", hand: "air_horn", stand: "end" },
+  wall_of_sound: { motion: "bars", hand: "speaker", fly: "rings" },
+  louder: { motion: "shout", hand: "gramophone", size: 1.2, stand: "home" },
+  encore: { motion: "dance", hand: "guitar", stand: "end", fly: "notes" },
+  mosh_pit: { motion: "stomp", hand: "headband", stand: "end", fly: "dust" },
+  stage_dive: { motion: "stomp", stand: "over", fly: "bang" },
+  ringing_ears: { motion: "bang", hand: "hand_bell", stand: "end", fly: "rings" },
+  speaker_stack: { motion: "bars", hand: "speaker_stack", size: 1.1, fly: "rings" },
+  eleven: { motion: "lights", hand: "dial", size: 1.2, fly: "rings" },
+  mic_drop: { motion: "dare", hand: "mic", size: 1.7, stand: "end", fly: "bang", lets: "drops" },
+
+  // ---- the Dread
+  under_bed: { motion: "tiptoe", hand: "bed_sheet" },
+  cold_spot: { motion: "shout", stand: "end", fly: "frost" },
+  look_behind: { motion: "point", stand: "front", fly: "none" },
+  overnight: { motion: "tiptoe", hand: "lantern", stand: "end" },
+  night_terrors: { motion: "pounce", hand: "nightcap" },
+  flicker: { motion: "lights", hand: "bulb", stand: "end", fly: "flicker" },
+  boo: { motion: "pounce", hand: "ghost" },
+  ghost_story: { motion: "read", hand: "story_book", stand: "end", fly: "frost" },
+  monster_vents: { motion: "tiptoe", hand: "vent" },
+  under_covers: { motion: "duck", hand: "blanket" },
+  across_hall: { motion: "tiptoe", hand: "door_frame" },
+  contagious: { motion: "shout", hand: "hanky", stand: "end", fly: "slime" },
+  nightmare_fuel: { motion: "pop", hand: "jerrycan", stand: "cage", fly: "slime" },
+  double_feature: { motion: "point", hand: "projector", stand: "end", fly: "beam" },
+
+  // ---- the crowd
+  bump: { motion: "stomp", stand: "end", fly: "dust" },
+  plus_one: { motion: "hug", hand: "ticket" },
+  lean_in_hard: { motion: "slam", hand: "crate_seat", fly: "dust" },
+  head_count: { motion: "read", hand: "clicker", stand: "cage" },
+  squeeze_in: { motion: "slam", hand: "plunger", fly: "none" },
+  mixed_company: { motion: "gift", hand: "drinks", stand: "cage", fly: "crumbs" },
+  peer_pressure: { motion: "hug", hand: "pointers", stand: "behind" },
+  group_photo: { motion: "selfie", hand: "old_camera", size: 1.15, stand: "cage" },
+  bring_friend: { motion: "hug", hand: "balloon" },
+  domino: { motion: "bars", hand: "domino", stand: "behind", fly: "bang" },
+  pile_in: { motion: "wave", hand: "flags", stand: "cage", fly: "none" },
+  conga_line: { motion: "dance", hand: "maracas", stand: "end", fly: "notes" },
+  packed_house: { motion: "slam", hand: "full_sign", stand: "door", fly: "bang" },
+  help_me_out: { motion: "gift", hand: "toolbox", stand: "cage", fly: "none" },
+
+  // ---- the build
+  double_up: { motion: "bars", hand: "crossed_bars", size: 1.1 },
+  rattle: { motion: "bang", hand: "pipe", fly: "sparks" },
+  behind: { motion: "duck", hand: "bar_panel" },
+  check_locks: { motion: "weld", hand: "keys", fly: "none" },
+  scaffolding: { motion: "bars", hand: "scaffold", size: 1.15 },
+  measure: { motion: "weld", hand: "ruler", fly: "none" },
+  brace: { motion: "bars", hand: "plank" },
+  not_you: { motion: "point", hand: "stop_sign", stand: "cage", fly: "none" },
+  carry_set: { motion: "bars", hand: "set_wall", size: 1.1 },
+  cage_match: { motion: "dare", hand: "gloves", stand: "cage", fly: "bang" },
+  deluxe_cage: { motion: "bars", hand: "gold_bars", fly: "stars" },
+
+  // ---- the giveaway
+  give_away: { motion: "gift", hand: "parcel", stand: "home" },
+  bargain_bin: { motion: "gift", hand: "bin", stand: "behind", fly: "crumbs" },
+  gift_card: { motion: "gift", hand: "envelope", stand: "home" },
+  clear_shelves: { motion: "bang", hand: "broom", stand: "home", fly: "crumbs" },
+  bars_house: { motion: "bars", hand: "gift_bars", fly: "stars" },
+  warehouse: { motion: "pop", hand: "crate", size: 1.3, stand: "end", fly: "parcels" },
+  giveaway: { motion: "wave", hand: "cheque", stand: "home", fly: "money" },
+  bury_tape: { motion: "bang", hand: "shovel", stand: "home", fly: "dust" },
+
+  // ---- the dares
+  last_to_leave: { motion: "dare", hand: "camp_chair", stand: "cage", fly: "none" },
+  dont_flinch: { motion: "dare", hand: "pegs", stand: "home", fly: "none" },
+  bet_i_can: { motion: "dare", hand: "barbell", stand: "end", fly: "dust" },
+  double_dare: { motion: "gift", hand: "dice", stand: "home", fly: "none" },
+  bet_cant: { motion: "point", hand: "big_glove", stand: "behind", fly: "none" },
+  winner_takes: { motion: "dare", hand: "cup", stand: "end", fly: "confetti" },
+  triple_dog: { motion: "dare", hand: "bone", size: 1.2, stand: "home", fly: "none" },
+
+  // ---- Nan's
+  lights_low: { motion: "lights", hand: "lampshade", stand: "end", fly: "dim" },
+  knitted: { motion: "gift", hand: "jumper", stand: "front", fly: "hearts" },
+  jumble_sale: { motion: "gift", hand: "teapot", stand: "end", fly: "parcels" },
+  dinner_gong: { motion: "bang", hand: "gong", size: 1.2, stand: "end", fly: "rings" },
+
+  // ---- Hard's junk: his video is stuck
+  buffering: { motion: "hush", hand: "spinner" },
+};
+
+/** What a group's cards share, for a card with no row yet: a new card stands in with it until it has its own. */
+const FAMILY: Readonly<Record<string, CardAct>> = {
+  starter: { motion: "pounce" },
+  plain: { motion: "pounce" },
+  cage: { motion: "bars", hand: "bars" },
+  marks: { motion: "tiptoe" },
+  show: { motion: "wave", stand: "home" },
+  volume: { motion: "shout", hand: "megaphone", stand: "end" },
+  dread: { motion: "tiptoe" },
+  crowd: { motion: "wave", stand: "home" },
+  build: { motion: "bars", hand: "bars" },
+  giveaway: { motion: "gift", hand: "prize", stand: "home" },
+  dare: { motion: "dare", stand: "home" },
+  variety: { motion: "wave", stand: "home" },
+};
+
+/** Acts that are no card's: he chases what ran in, home behind it, and he throws the cage's door shut. */
+const OWN: Readonly<Record<string, CardAct>> = {
+  "act:chase": { motion: "chase", stand: "home", fly: "none" },
+  "act:door": { motion: "slam", hand: "door", stand: "door", fly: "bang" },
+};
+export const CHASE = "act:chase";
+export const DOOR = "act:door";
+
+/** After a card's name in a pose beat: what he did makes a thing run in, so he stays by it until it does, and chases it. */
+const STAYS = "+stays";
+export const staying = (card: string): string => card + STAYS;
+export const stays = (name: string): boolean => name.endsWith(STAYS);
+
+/** A card's key in the pool: its id without the pack's prefix. */
+export const keyOf = (card: string): string => card.replace(/^beast_/, "").replace(STAYS, "");
+
+/** Whether he goes to a thing for it: the one the card aims at, or the last of the room's. */
+export const goesTo = (row: CardAct): boolean => { const stand = row.stand ?? MOTIONS[row.motion].stand; return stand !== "home" && stand !== "cage" && stand !== "door"; };
+
+/** Whether a card has a row of its own. */
+export const hasAct = (card: string): boolean => ACTS[keyOf(card)] !== undefined;
+
+/** The act a pose beat's name means: a card's, one of his own, or null for a pose that is none (`attack`, `play`). */
+export function actNamed(name: string, group?: string): CardAct | null {
+  return ACTS[keyOf(name)] ?? OWN[name] ?? (name.startsWith("beast_") ? (FAMILY[group ?? ""] ?? FAMILY["plain"]!) : null);
+}

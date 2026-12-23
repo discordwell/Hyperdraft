@@ -1,6 +1,6 @@
 // Rivals (rules 60-62). Unit: case track (U3).
 
-import type { EncSim, EffectCtx, EnemyId } from "@yard/core";
+import type { EncSim, EffectCtx, EnemyId, MeterState } from "@yard/core";
 import { caseDef, enemyByUid } from "@yard/core";
 import { fireAtOnce, resolveAtOnce } from "./steps.ts";
 
@@ -22,12 +22,23 @@ export function advanceMeter(es: EncSim, enemy: EnemyId, n: number): void {
   const rival = caseDef(es.game.content, es.enc.caseId).rival;
   if (meter === null || rival === null || meter.done || n <= 0) return;
   if (!rival.advancedBy.includes(enemy)) return;
-  const before = meter.filled;
-  meter.filled = Math.min(meter.size, meter.filled + n);
-  es.log.emit({ e: "meter", delta: meter.filled - before, after: meter.filled });
+  fill(es, meter, n, {});
   if (meter.filled < meter.size) return;
   meter.done = true;
   es.log.emit({ e: "meterFull" });
   resolveAtOnce(es, rival.result, { src: "rival" });
   fireAtOnce(es, { on: "meterFull" });
+}
+
+function fill(es: EncSim, meter: MeterState, n: number, page: { readonly page?: true }): void {
+  const before = meter.filled;
+  meter.filled = Math.min(meter.size, meter.filled + n);
+  es.log.emit({ e: "meter", delta: meter.filled - before, after: meter.filled, ...page });
+}
+
+/** A card of yours puts `n` on the page you owe on (content RivalDef `page`); nothing in a case that keeps none. */
+export function owe(es: EncSim, n: number): void {
+  const meter = es.enc.progress.meter;
+  if (meter === null || caseDef(es.game.content, es.enc.caseId).rival?.page === undefined || meter.filled >= meter.size) return;
+  fill(es, meter, n, { page: true });
 }

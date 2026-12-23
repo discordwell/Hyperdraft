@@ -2,12 +2,14 @@
 // Unit: run layer (Her Mark 4c, R4).
 
 import type { ActDef, CaseDef, Content, FindDef, PieceKind, StepDef } from "../content.ts";
-import type { FlagId } from "../ids.ts";
+import type { ActionId, CaseId, FlagId } from "../ids.ts";
 import type { Game, Sim } from "../rules.ts";
-import type { KitPiece, RunState, StartSource } from "../state.ts";
+import type { FoundPiece, KitPiece, RewardRoll, RunState, StartSource } from "../state.ts";
 import type { Sym } from "../symbols.ts";
-import { cardDef, deckCards } from "../engine/lookup.ts";
+import { cardDef, caseDef, deckCards } from "../engine/lookup.ts";
+import { caseSteps, enemiesOfCase, faceSymbols } from "../query.ts";
 import { runCondition } from "./flags.ts";
+import { dealtAct } from "./deal.ts";
 
 /** Rule 189: the most pieces the kit holds besides the book. */
 export const KIT_CAP = 3;
@@ -50,31 +52,50 @@ export function kitHolds(kit: readonly KitPiece[] | undefined, kind: PieceKind):
   return (kit ?? []).some((p) => p.kind === kind);
 }
 
+/** What a piece comes from: a case, or an answer to somebody at the office (content `CallerGift` piece). */
+type Finds = Pick<CaseDef, "tier" | "find"> & { readonly id: CaseId | "caller" };
+
+/** What a find does to a kit: it goes in, for `replaced` where it has one of its kind; it is kept out for gold; or `choose`, a full kit's own to settle: one of its three or the new one stays behind (`leavePiece`). */
+export type FindDeal =
+  | { readonly piece: KitPiece; readonly replaced: KitPiece | null }
+  | { readonly refused: FindDef; readonly gold: number }
+  | { readonly choose: FoundPiece };
+
 /**
- * Rule 190's deal, pure: what closing `def` would do to `kit`. An elite case's piece always goes in (rule 191): it
- * replaces the piece of its kind, or, in a kit of three pieces besides the book, the oldest that did not come from an
- * elite. Any other case's piece goes in if the kit lacks its kind and holds fewer than three pieces besides the book (the
- * book outside the cap), and is otherwise refused for 15 gold. Null when the case shows no find.
+ * Rule 190's deal, pure: what closing `def` would do to `kit`. A piece of a kind the kit lacks goes in; in a kit of three
+ * pieces besides the book (the book outside the cap), the player chooses which of the four stays behind. Of a kind it
+ * holds, an elite case's piece takes the other's place (rule 191) and any other is refused for 15 gold. Null when the
+ * case shows no find.
  */
-export function dealFind(
-  kit: readonly KitPiece[],
-  def: CaseDef,
-): { readonly piece: KitPiece; readonly replaced: KitPiece | null } | { readonly refused: FindDef; readonly gold: number } | null {
+export function dealFind(kit: readonly KitPiece[], def: Finds): FindDeal | null {
   const find = def.find;
   if (find === undefined) return null;
   const elite = def.tier === "elite";
-  const piece: KitPiece = { ...find, from: def.id, elite };
+  const piece: FoundPiece = { ...find, from: def.id, elite };
   const same = kit.find((p) => p.kind === find.kind) ?? null;
-  if (elite) {
-    if (same !== null) return { piece, replaced: same };
-    const others = kitPieces(kit);
-    if (find.kind === "book" || others.length < KIT_CAP) return { piece, replaced: null };
-    // A full kit whose three pieces all came from elites cannot be reached by the first game's content (its three elites'
-    // finds are three different kinds); the oldest piece then goes, so an elite's piece still always goes in.
-    return { piece, replaced: others.find((p) => !p.elite) ?? others[0]! };
-  }
-  if (same === null && (find.kind === "book" || kitPieces(kit).length < KIT_CAP)) return { piece, replaced: null };
-  return { refused: find, gold: REFUSED_FIND_GOLD };
+  if (same !== null) return elite ? { piece, replaced: same } : { refused: find, gold: REFUSED_FIND_GOLD };
+  return find.kind === "book" || kitPieces(kit).length < KIT_CAP ? { piece, replaced: null } : { choose: piece };
+}
+
+/** What a piece is good for in the act's boss case (rule 193): `own`, a step of its own; the steps it starts, with how much; and whose action turns into which other. */
+export type PieceUse = { readonly own: boolean; readonly starts: readonly { readonly step: string; readonly n: number }[]; readonly swaps: readonly { readonly from: string; readonly to: string }[] };
+
+/** Rule 193, read from the act's boss case, or the form of it that asks for the piece. */
+export function pieceUse(game: Game, run: RunState, kind: PieceKind): PieceUse {
+  const { content } = game;
+  const boss = dealtAct(content.acts.find((a) => a.act === run.act)!, run).boss;
+  const forms = [boss.fallback, ...boss.variants.map((v) => v.case)].map((id) => caseDef(content, id));
+  const form = forms.find((c) => caseSteps(c).some((s) => s.piece === kind)) ?? forms[0]!;
+  const steps = caseSteps(form);
+  return {
+    own: steps.some((s) => s.piece === kind),
+    starts: steps.flatMap((s) => (s.startFrom ?? []).flatMap((f) => ("piece" in f && f.piece === kind ? [{ step: s.name, n: f.amount }] : []))),
+    swaps: [...enemiesOfCase(content, form)].flatMap((id) => {
+      const { actions, swaps } = content.enemies[id]!.pattern;
+      const named = (a: ActionId): string => actions.find((x) => x.id === a)!.name;
+      return swaps.flatMap((s) => (s.when.swap === "piece" && s.when.kind === kind ? [{ from: named(s.from), to: named(s.to) }] : []));
+    }),
+  };
 }
 
 /**
@@ -144,8 +165,7 @@ function deckSymbols(game: Game, run: RunState): Map<Sym, number> {
   const out = new Map<Sym, number>();
   for (const c of deckCards(run)) {
     const def = cardDef(game.content, c.card);
-    if (def.type === "junk") continue;
-    for (const s of def.symbols) if (s !== "wild") out.set(s, (out.get(s) ?? 0) + 1);
+    for (const s of faceSymbols(def, c.tier)) if (s !== "wild") out.set(s, (out.get(s) ?? 0) + 1);
   }
   return out;
 }
@@ -157,7 +177,8 @@ function deckSymbols(game: Game, run: RunState): Map<Sym, number> {
  * with no top-up.
  */
 export function topUpPieces(game: Game, run: RunState): KitPiece[] {
-  const names = game.content.acts.find((a) => a.act === run.act)?.boss.topUp;
+  const act = game.content.acts.find((a) => a.act === run.act);
+  const names = act === undefined ? undefined : dealtAct(act, run).boss.topUp;
   if (names === undefined || !actKeepsKit(game, run)) return [];
   const kit = run.kit ?? [];
   const lacking = KIT_TOP_UP_TO - kitPieces(kit).length;
@@ -174,13 +195,35 @@ export function topUpKit(sim: Sim): void {
   for (const piece of topUpPieces(sim.game, sim.state.run)) putInKit(sim, piece, null);
 }
 
-/** Rules 190 and 191 as a case closes (rewards.closeCase, before its gold): its find goes in, or its 15 gold is paid. */
-export function dealOnClose(sim: Sim, def: CaseDef, gainGold: (sim: Sim, delta: number) => void): void {
+/**
+ * Rule 190's deal for one find, done: the case's own as it closes, or one a step or a person paid (`RewardGrant` piece).
+ * Gives the choice to come where the kit is full and the player says what stays behind.
+ */
+export function dealFindOf(sim: Sim, def: Finds, gainGold: (sim: Sim, delta: number) => void): readonly RewardRoll[] {
   const run = sim.state.run;
-  if (!actKeepsKit(sim.game, run)) return;
+  if (!actKeepsKit(sim.game, run)) return [];
   const deal = dealFind(run.kit ?? [], def);
-  if (deal === null) return;
-  if ("piece" in deal) return putInKit(sim, deal.piece, deal.replaced);
-  sim.log.emit({ e: "pieceRefused", find: deal.refused, case: def.id });
-  gainGold(sim, deal.gold);
+  if (deal === null) return [];
+  if ("choose" in deal) return [{ choice: "leavePiece", piece: deal.choose }];
+  if ("piece" in deal) putInKit(sim, deal.piece, deal.replaced);
+  else keptOut(sim, deal.refused, def.id, gainGold);
+  return [];
+}
+
+/** A find the kit does not take, and what it pays instead. */
+function keptOut(sim: Sim, find: FindDef, from: Finds["id"], gainGold: (sim: Sim, delta: number) => void): void {
+  sim.log.emit({ e: "pieceRefused", find, case: from });
+  gainGold(sim, REFUSED_FIND_GOLD);
+}
+
+/** The pieces of which one stays behind when `piece` comes to a full kit: the kit's own but the book, oldest first, then the new one. */
+export const piecesToLeave = (run: Pick<RunState, "kit">, piece: FoundPiece): readonly KitPiece[] => [...kitPieces(run.kit ?? []), piece];
+
+/** The player's answer: the piece of `kind` stays behind. The new one left pays what a find the kit did not take pays. */
+export function leavePiece(sim: Sim, piece: FoundPiece, kind: PieceKind, gainGold: (sim: Sim, delta: number) => void): void {
+  const left = piecesToLeave(sim.state.run, piece).find((p) => p.kind === kind);
+  if (left === undefined) throw new Error(`no ${kind} to leave behind`);
+  if (left !== piece) return putInKit(sim, piece, left);
+  const { from, elite: _, ...find } = piece;
+  keptOut(sim, find, from, gainGold);
 }

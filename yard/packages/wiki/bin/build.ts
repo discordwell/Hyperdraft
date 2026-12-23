@@ -3,12 +3,16 @@
 // relative links: serve the folder from any path, or open index.html. The
 // build's report (checks.html) goes to report/ beside the output, never into it. `--game ID` names the game (default
 // four-dollars), whose wiki module its manifest names; one whose manifest names none is built from its pack alone
-// (which-game.ts).
+// (which-game.ts). `--advise`, as the site's shelf builds it: a check that fails is said, and the pages, which are
+// written by then, are not held back for it (a gate advises, 2026-12-21). The one check that plays the foes' fights, a
+// minute and a half of Mothlight's, is left there to `pnpm wiki:check`: no page is made of it.
 
-import { mkdirSync, rmSync, writeFileSync } from "node:fs";
+import { copyFileSync, mkdirSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { buildWiki, report } from "../src/build.ts";
+import { loadPlan } from "../src/plan/load.ts";
+import { planFaults } from "../src/plan/plan.ts";
 import { wikiOf } from "./which-game.ts";
 
 const args = process.argv.slice(2);
@@ -17,12 +21,22 @@ if (from === "pack") console.log(`${manifest.id}'s manifest names no wiki module
 const outAt = args.indexOf("--out");
 const out = outAt >= 0 && args[outAt + 1] !== undefined ? resolve(args[outAt + 1]!) : fileURLToPath(new URL("../dist", import.meta.url));
 
-const result = buildWiki(game);
+// What a run gives (src/plan/), for a game that says it. A plan that cannot be read is said and holds the wiki back from nothing.
+const planned = await loadPlan(manifest, game).catch((e: unknown) => (console.error(`${manifest.id}'s plan cannot be read: ${e instanceof Error ? e.message : String(e)}`), null));
+for (const f of planned === null ? [] : planFaults(planned.plan)) console.error(`${manifest.id}'s plan: ${f}`);
+const advise = args.includes("--advise");
+const result = buildWiki(game, { fights: !advise, ...(planned === null ? {} : { plan: planned.plan }) });
 rmSync(out, { recursive: true, force: true });
 for (const [path, body] of result.files) {
   const file = join(out, path);
   mkdirSync(dirname(file), { recursive: true });
   writeFileSync(file, body);
+}
+// The art run's finals the pages show (src/pictures.ts), copied beside them.
+for (const [path, from] of result.art) {
+  const file = join(out, path);
+  mkdirSync(dirname(file), { recursive: true });
+  copyFileSync(from, file);
 }
 // The build's report is not a page of the player's site: it is written beside the site, in report/, and its links
 // reach the site's pages through a base.
@@ -34,6 +48,6 @@ writeFileSync(join(reportDir, "checks.html"), result.report.replace("<head>", `<
 console.log(report(result));
 console.log(`wrote ${result.files.size} files to ${out}, and the build's report to ${join(reportDir, "checks.html")}`);
 if (!result.ok) {
-  console.error("wiki build failed: a check above failed");
-  process.exit(1);
+  console.error(advise ? "a check above failed: advice, the pages are written" : "wiki build failed: a check above failed");
+  if (!advise) process.exit(1);
 }

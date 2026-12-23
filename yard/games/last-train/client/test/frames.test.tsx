@@ -1,7 +1,7 @@
 // This client's scripted frames (facts.tsx `frames`): each one page by an id of its own (the frames pass throws on an id
 // met twice, packages/shell/gfx/frames.ts), each save a state of this client's engine (`LtState`) whose pack state core
 // reads, every case of the pack's first turn, the run's introduction, each act seam the content declares and both
-// endings, and the pages the slice must show (a lay marked, a coupled train, the highball offered, the stops) and what
+// endings, and the pages the slice must show (a card laid, a coupled train, the highball offered, the stops) and what
 // the pack seldom deals.
 // Runs alone: it reads the frames from facts.tsx, not the joined client. From yard/:
 //   node_modules/.bin/vitest run --config games/last-train/client/vitest.config.ts test/frames.test.tsx --maxWorkers 2
@@ -9,17 +9,20 @@
 import { describe, expect, it } from "vitest";
 import type { CardDef, CardFace, Game, GameState, PlayableCardDef } from "../../../../packages/core/src/index.ts";
 import { legalAction, observe } from "../../../../packages/core/src/index.ts";
-import { introScreens } from "../../../../packages/shell/src/game.ts";
+import { introLine, introScreens } from "../../../../packages/shell/src/game.ts";
 import { INTRO_SCREEN_TAG, INTRO_TAG, MOMENT_TAG, STAGING_TAG, encounterTag } from "../../../../packages/shell/src/page.ts";
+import ownerWords from "../../bible/owner-words.json" with { type: "json" };
+import { story } from "../../bible/story.ts";
 import { game } from "../../content/index.ts";
 import { card } from "../../content/keys.ts";
-import { payloadOf } from "../../mechanics/train/payload.ts";
 import type { TrainState } from "../../mechanics/types.ts";
 import { TRAIN } from "../../mechanics/types.ts";
-import { choiceAt, frames } from "../facts.tsx";
+import { engine } from "../engine.tsx";
+import { choiceAt, firstFight, frames } from "../facts.tsx";
 import { INTRO } from "../intro.ts";
 import type { LtState } from "../shape.tsx";
 import { ACT_CARD, troubleOf } from "../shape.tsx";
+import { TITLE_LINE } from "../title.tsx";
 
 const all = frames.scripted();
 const byId = (id: string) => all.find((f) => f.id === id);
@@ -32,7 +35,7 @@ const trainOf = (s: GameState): TrainState => {
   if (s.screen.screen !== "encounter") throw new Error("not a fight");
   return s.screen.enc.mech![TRAIN] as unknown as TrainState;
 };
-const isLt = (x: unknown): x is LtState => typeof x === "object" && x !== null && "inner" in x && Array.isArray((x as LtState).lays) && Array.isArray((x as LtState).seam);
+const isLt = (x: unknown): x is LtState => typeof x === "object" && x !== null && "inner" in x && Array.isArray((x as LtState).seam);
 
 /** Core's operations that pause a play for a choice (engine/choose.ts, engine/scry.ts). */
 const CHOICE_OPS: ReadonlySet<string> = new Set(["topdeck", "exhaustFromHand", "scry"]);
@@ -61,7 +64,7 @@ describe("this client's scripted frames", () => {
     expect(ids.filter((id, i) => ids.indexOf(id) !== i)).toEqual([]);
   });
 
-  it("saves this client's state, whose pack state core observes, its marks a payload the module takes", () => {
+  it("saves this client's state, whose pack state core observes", () => {
     const bad: string[] = [];
     for (const f of all) {
       if (f.save === null) continue;
@@ -69,13 +72,11 @@ describe("this client's scripted frames", () => {
         bad.push(`${f.id}: not an LtState`);
         continue;
       }
-      const s = f.save;
       try {
-        observe(game, s.inner);
+        observe(game, f.save.inner);
       } catch (e) {
         bad.push(`${f.id}: observe threw ${(e as Error).message}`);
       }
-      if (s.lays.length > 0 && legalAction(game, s.inner, `endTurn:${payloadOf({ lays: s.lays, highball: false })}`) === null) bad.push(`${f.id}: its marked lays are no payload the module takes`);
     }
     expect(bad).toEqual([]);
   });
@@ -86,6 +87,20 @@ describe("this client's scripted frames", () => {
     expect(intro.length).toBe(introScreens(INTRO).length);
     expect(intro.length).toBeGreaterThanOrEqual(2);
     intro.forEach((f, i) => expect(f.tags).toContain(`${INTRO_SCREEN_TAG}:${i + 1}`));
+  });
+
+  // Regression (2026-12-22): the bible held his line for a new driver, the story's test read the bible, and no page said it.
+  it("says every line the owner worded on the title or in the introduction, each a line of its own", () => {
+    const said = [TITLE_LINE, ...introScreens(INTRO).flatMap((s) => s.lines.map((l) => introLine(l).text))];
+    expect(ownerWords.map((w) => w.text).filter((t) => !said.includes(t))).toEqual([]);
+  });
+
+  it("goes on from each act's opening into the talk aboard as it begins", () => {
+    for (const act of game.content.acts.slice(1)) {
+      const call = story.scenes.find((s) => s.act === act.act && s.slot === "call")!;
+      const said = (act.opening ?? []).flatMap((slot) => [slot[0]!.says ?? []].flat()).map((l) => l.says);
+      expect(said.slice(-call.lines!.length), `act ${act.act}`).toEqual(call.lines!.map((l) => l.text));
+    }
   });
 
   it("holds every case of the pack's first turn, in its act, with its staging blow at each motion level", () => {
@@ -100,9 +115,8 @@ describe("this client's scripted frames", () => {
     }
   });
 
-  it("plays a seeded run that lays as well as plays: a lay marked, a card played, a coupled train, the highball offered", () => {
-    const lay = saveOf("fight-lay");
-    expect(lay.lays.length).toBe(1);
+  it("plays a seeded run that lays as well as plays: a card laid, a card played, a coupled train, the highball offered", () => {
+    expect(trainOf(saveOf("fight-lay").inner).laid.length).toBe(1);
     expect(saveOf("fight-played").inner.screen.screen).toBe("encounter");
     const train = saveOf("fight-train");
     expect(Object.keys(trainOf(train.inner).cars).length).toBeGreaterThanOrEqual(2);
@@ -123,8 +137,8 @@ describe("this client's scripted frames", () => {
   });
 
   // screen.map-shows-ahead (LN22, the early slice's gate, 2026-12-14) read nothing: every run frame offered one lead.
-  it("records a run page with two ways on or more, so the chart's choice is read against the act ahead", () => {
-    const ways = all.filter((f) => f.id.startsWith("run-") && isLt(f.save)).map((f) => observe(game, (f.save as LtState).inner).legal.filter((l) => l.action.t === "follow").length);
+  it("records a run page with two stops open or more, so the chart's choice is read against the act ahead", () => {
+    const ways = all.filter((f) => f.id.startsWith("run-") && isLt(f.save)).map((f) => observe(game, (f.save as LtState).inner).legal.filter((l) => l.action.t === "travel").length);
     expect(Math.max(0, ...ways)).toBeGreaterThanOrEqual(2);
   });
 
@@ -167,7 +181,7 @@ describe("this client's scripted frames", () => {
   });
 
   it("finds a card that asks a choice from the hand, played from a hand of five on a fight's first turn", () => {
-    const first = saveOf("intro").inner;
+    const first = firstFight(game, saveOf("intro").inner);
     expect(choiceAt(game, first) === null).toBe(!Object.values(game.content.cards).some((c) => opsIn(c).some((op) => CHOICE_OPS.has(op))));
     // The pack with Headbutt's faces first putting one card of the hand on top of the draw pile (core's topdeck).
     const cards = game.content.cards as unknown as Readonly<Record<string, CardDef>>;
@@ -180,7 +194,7 @@ describe("this client's scripted frames", () => {
     expect(s!.screen.screen === "encounter" && s!.screen.enc.pending?.choice.choice).toBe("topdeck");
   });
 
-  it("builds what the pack seldom deals on a fight: a foe aboard, a foe in each place, Drag laid, the hook holding a card, the Town's two models, ten flatcars, hands of 10 and 15", () => {
+  it("builds what the pack seldom deals on a fight: a foe aboard, a foe in each place, Drag laid, the hook holding a card, the Town's two models, ten carriages, hands of 10 and 15, a card kept for the next turn", () => {
     expect(Object.keys(trainOf(saveOf("fight-aboard").inner).boarders).length).toBeGreaterThan(0);
     expect(trainOf(saveOf("fight-drag").inner).drag).toBeGreaterThan(0);
     expect(trainOf(saveOf("fight-hook").inner).hook.length).toBeGreaterThan(0);
@@ -193,10 +207,24 @@ describe("this client's scripted frames", () => {
     const ten = trainOf(saveOf("fight-ten-flatcars").inner);
     expect(ten.flatcars).toBe(10);
     expect(Object.keys(ten.cars).length).toBeGreaterThanOrEqual(6);
+    expect(engine.observe(saveOf("fight-next-turn")).fight!.end!.next.draw).toBeGreaterThan(0);
     for (const n of [10, 15]) {
       const s = saveOf(`fight-hand-${n}`).inner;
       expect(s.screen.screen === "encounter" && s.screen.enc.piles.hand.length, String(n)).toBe(n);
     }
+  });
+
+  // Regression (G1 r2, art.screens and art.outline): Over the Moon's screen was the ties fight's first turn, its opening
+  // line in the figure band (11.8% at 1280 by 720, over the line) and three empty flatcars pale on the canyon's pale rim
+  // (five figures out). The fight as it stands most of its length: past its first turn, every flatcar's car coupled.
+  it("plays Act 3's burning ties past the first turn until every carriage carries its coupled carriage", () => {
+    const s = saveOf("fight-a3-coupled").inner;
+    if (s.screen.screen !== "encounter") throw new Error("not a fight");
+    expect(String(s.screen.enc.caseId)).toBe("a3_ties");
+    expect(s.screen.enc.turn).toBeGreaterThan(1);
+    const train = trainOf(s);
+    expect(Object.keys(train.cars).length).toBe(train.flatcars);
+    expect(byId("fight-a3-coupled")!.tags).toEqual(expect.arrayContaining(["page:fight", "act:3"]));
   });
 
   it("is made once a variant: the same records every time it is asked", () => {

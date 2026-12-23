@@ -1,14 +1,14 @@
 {
- "commit": "1ce8e5f5e9aa49893c6ec45ca4794360cb901ffa",
+ "commit": "c0b850d5d5205b6ef49c4555872df547b09ca92a",
  "art": "art-runs/yard-last-train/final/night-line",
  "note": "Early access, still being tuned",
  "yes": {
   "said": "We really should keep the site updated to the latest stable build!",
   "at": "2026-12-20T18:02:55Z"
  },
- "moved": "2026-12-23T02:38:53Z",
+ "moved": "2026-12-23T05:28:26Z",
  "news": {
-  "said": "The new map is finished",
-  "at": "2026-12-23T02:38:53Z"
+  "said": "Night Riders sing a Lullaby",
+  "at": "2026-12-23T05:28:26Z"
  }
 }

@@ -5,46 +5,49 @@
 // since the memory kept that enemy, and its figure, under the uid while the hit points matched.
 
 import { describe, expect, it } from "vitest";
-import type { GameState } from "@yard/core";
-import { legalAction, newRun, observe, seed, step } from "@yard/core";
+import { legalActions, newRun, seed, step } from "@yard/core";
 import { noir } from "@yard/content-noir";
-import { SKILLS, makeBot, parseFlags, publicModel, splitFlags } from "@yard/sim";
-import { saveSession } from "../../src/shared/hooks/fixtures.ts";
+import { oneBlowLeft, saveSession } from "../../src/shared/hooks/fixtures.ts";
+import type { Store } from "../../src/shared/app/store.ts";
 import { testStore } from "./store-runs.ts";
 
 describe("the store's memory of the enemies", () => {
-  it("forgets the last fight's enemies when the next fight starts, so a new enemy 2 is never the old one", () => {
-    // The expert's run on seed 1056003 (as `pnpm game:frames` records it): Ashworth's study has the footman, a Goon, as
-    // enemy 2 (18 HP); Ninth Street, the next fight, a Pickpocket as enemy 2 (18 HP).
-    const bot = makeBot(noir, parseFlags(splitFlags(SKILLS.expert.flags)).spec);
-    bot.reset();
-    let state: GameState = newRun(noir, { seed: seed(1056003), difficulty: "regular" });
-    const decide = () => bot.decide(observe(noir, state), publicModel(noir, state)).key;
-    const advance = (key: string) => {
-      const legal = legalAction(noir, state, key)!;
-      const r = step(noir, state, legal.action, { events: true });
-      if (!r.ok) throw new Error(`refused ${key}`);
-      state = r.state;
-    };
-    const caseOn = (s: GameState) => (s.screen.screen === "encounter" ? s.screen.enc.caseId : null);
-    for (let n = 0; n < 400 && caseOn(state) !== "ashworth_study"; n++) advance(decide());
-    expect(caseOn(state)).toBe("ashworth_study");
+  it("forgets the last fight's enemies when the next fight starts, so a new enemy 1 is never the old one", () => {
     const { store, clock } = testStore();
-    store.load(saveSession(noir, structuredClone(state)));
-    clock.advance(400);
-    expect(store.getSnapshot().knownEnemies.get(2)).toMatchObject({ enemy: "goon", cast: "the footman" });
-    // On through the study and its rewards into the next fight, by the store's own presses.
-    for (let n = 0; n < 400 && caseOn(state) !== "ninth_street_shakedown"; n++) {
-      const key = decide();
+    const press = (key: string) => {
       expect(store.press(key), key).toBeNull();
       store.timeline.finish();
       clock.advance(400);
-      advance(key);
+    };
+    const remembered = (s: Store) => {
+      const o = s.getSnapshot().obs!;
+      return o.screen.view === "encounter" ? { case: o.screen.case.id, standing: o.screen.enemies, known: s.getSnapshot().knownEnemies } : null;
+    };
+    // The run's first fight, one blow from won, its last man marked, so his memory is told from anybody's.
+    const state = oneBlowLeft(newRun(noir, { seed: seed(1), difficulty: "regular" }));
+    if (state.screen.screen !== "encounter") throw new Error("no first fight");
+    state.screen.enc.enemies[0]!.maxHp = 77;
+    const blow = legalActions(noir, state).find((l) => {
+      const r = step(noir, structuredClone(state), l.action);
+      return r.ok && r.state.screen.screen !== "encounter";
+    });
+    if (blow === undefined) throw new Error("no blow in the first hand wins it");
+    store.load(saveSession(noir, state));
+    clock.advance(1000);
+    const first = remembered(store)!;
+    expect(first.known.get(first.standing[0]!.uid)).toMatchObject({ maxHp: 77 });
+    press(blow.key);
+    // Its rewards, and the first lead that is a fight, all by the store's own presses.
+    for (let n = 0; n < 60; n++) {
+      const now = remembered(store);
+      if (now !== null && now.case !== first.case) break;
+      const legal = store.getSnapshot().obs!.legal;
+      press((legal.find((l) => l.action.t === "follow") ?? legal[0]!).key);
     }
-    expect(caseOn(state)).toBe("ninth_street_shakedown");
-    const obs = store.getSnapshot().obs!;
-    const standing = obs.screen.view === "encounter" ? obs.screen.enemies : [];
-    expect(standing.find((e) => e.uid === 2)).toMatchObject({ enemy: "pickpocket" });
-    for (const e of standing) expect(store.getSnapshot().knownEnemies.get(e.uid), `enemy ${e.uid}`).toMatchObject({ enemy: e.enemy, cast: e.cast, maxHp: e.maxHp });
+    const next = remembered(store)!;
+    expect(next.case).not.toBe(first.case);
+    expect(next.standing.map((e) => e.uid)).toContain(first.standing[0]!.uid);
+    for (const e of next.standing) expect(next.known.get(e.uid), `enemy ${e.uid}`).toMatchObject({ enemy: e.enemy, cast: e.cast, maxHp: e.maxHp });
+    expect([...next.known.values()].map((k) => k.maxHp)).not.toContain(77);
   });
 });

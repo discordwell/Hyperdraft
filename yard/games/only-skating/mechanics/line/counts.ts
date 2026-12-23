@@ -1,74 +1,85 @@
-// The counts the line keeps on a fight's screen (unit line-value; 13.6; BRIEF 5.33, LN172, LN174, LN177): `line`,
-// `ridden`, `hold` and `spin`, each with how to read and set it, the sentence from 13.6, what that sentence
-// claims, and its core mechanic ("the line", "spin"; 13.1); and `sand`, the lord's mark on her next landing, which the
-// screen shows and no core mechanic owns (the T4 verifier's finding 21: it was a number on the screen with no count). The probes stage reads them in play
-// (`content.counts-explained`, `content.count-twice`); test/counts.test.ts shows each claim on a fight.
+// The counts the line keeps on a fight's screen (synthesis 11.5, 11.8; core `CountDef`): the line, spin, grind, Hands,
+// flip, Grip, closing in, held, sand and the tricks this turn, each with how to read and set it, its sentence, its claims
+// and its core mechanic. `line`, the four kinds and `tricks` state `empties: "turn-end"`; `held` states `lands`. Unit `line-view`; the
+// tricks this turn added by the T4 r4 fixer (verifier, finding 4: the screen shows it and no count declared it).
 //
-// Each count reads what the screen shows (observe.ts `LineView`): the line's count before spin, readers read now
-// (`landing.ts` `lineCount`); Ridden; Hold left and Hold spent; the half turns the line lands with, Wind Ups in them
-// (`landingHalf`; the screen says them in degrees). Each `set` leaves a state the rules reach, as a card or a rule
-// makes it:
-// - the line to 0 is a new empty line (`freshLine`), as a polish or a heave that takes the last trick leaves it (its
-//   spin, Ridden and closing in go with its tricks); lower, its last tricks go, as a polish takes them; higher, a plain
-//   trick held by no card joins it with the rest (as Wire Pads keeps a bailed line's third, ride.ts);
-// - Ridden moves closing in with it on every foe (13.4: closing in is Ridden, drawn on the foe), as a ride sets it;
-// - spin to fewer half turns takes the Wind Ups first, as a landing counts them last.
+// Each count reads what the screen shows (observe.ts `LineView`): the line's points before spin, the bar's four kinds,
+// Grip beside them (LN600: a count of its own, never a Hands symbol), the turns since her last landing, what Dead Hang
+// holds, the lord's sand, and the tricks she played this turn (the Sisters' penance; ask T7-penance-sum). Each `set` leaves a state the rules reach, as a card or a rule would make it: the line's
+// points scale with its cards, so a landing still has its cards and the closing-in count is untouched (only a landing
+// sets it back, promise 7); a kind on the bar moves alone, as decay or a card moves it, and Grip never moves with Hands.
 //
-// The line is emptied at the turn's end by the turn's own rule, land or ride: a landing spends it, and only a ride keeps
-// it. So it states `empties` (T5: the reading of fights that cannot end read her own landing, turn after turn, as her
-// work undone, and called a lost boss fight a soft lock; promise 22 keeps a line she can always land). Ridden, Hold and
-// spin go with a landing too, but a ride keeps them, and no turn's end empties them by rule.
+// The claims are the sentences' (11.5), placed where this engine shows each move (core `CountGate`, sim counts.ts):
+// the closing-in hit and Dead Hang's hold are the turn's end's (9.1: core has no hook at the end of the foes' turn, so
+// the hit is dealt as their turn opens), and Grip, the wipe-out and decay settle at her next turn's start. Every
+// symbol on the bar makes a landing harder (the multiplier's additions, LN665, LN666), so grind,
+// Hands and flip each claim the landing's hurt as well as their own job.
 //
-// This file does not import index.ts: index.ts reads `lineCounts()` as the engine asks, and a cycle through it would
-// read the list before this file has run.
+// This file does not import index.ts: index.ts reads `lineCounts()` as the engine asks, and a cycle through it would read
+// the list before this file has run.
 
-import type { CountDef, EncSim } from "../../../../packages/core/src/index.ts";
-import type { LineState } from "../types.ts";
-import { landingHalf, lineCount } from "./landing.ts";
-import { closeIn, closingFor } from "./ride.ts";
-import { freshLine } from "./state.ts";
-import { lineTuning } from "./tuning.ts";
+import type { CountClaims, CountDef } from "../../../../packages/core/src/index.ts";
+import { fight } from "../../content/keys.ts";
+import type { Kind, LineState } from "../types.ts";
 
-/** The line's core mechanics, by the names its counts give them (13.1): the line, and spin. */
-export const CORE_MECHANICS = ["the line", "spin"] as const;
+/** The core mechanics by the names the counts give them (11.8). */
+export const CORE_MECHANICS = ["the line", "spin", "grind", "Hands", "flip", "the gods"] as const;
 export type CoreMechanic = (typeof CORE_MECHANICS)[number];
 
-/** The ids of the counts the line declares, in 13.6's order. */
-export const LINE_COUNT_IDS = ["line", "ridden", "hold", "spin", "sand"] as const;
+/** The line's counts by id (11.5). */
+export const LINE_COUNT_IDS = ["line", "spin", "grind", "hands", "flip", "grip", "closing", "held", "sand", "tricks"] as const;
 export type LineCountId = (typeof LINE_COUNT_IDS)[number];
 
-/** A trick a count's `set` adds to the line: plain, held by no card (card uids count from 1). */
-const SET_UID = 0;
-const SET_KEY = "line";
+/**
+ * The turns past her next turn's start that what Dead Hang holds may take to land (core `CountDef.lands`): it lands when
+ * she comes down, and a held ride past three turns owes 2, 4, 8 and 16 at once, more than a line of the probe pack lands.
+ */
+export const HELD_LANDS = 3;
 
 const whole = (n: number): number => Math.max(0, Math.round(n));
 
-/** The line's count set to `n`: its last tricks go while it is over, then a plain trick makes up what it lacks; 0 is a new empty line. */
-export function setLine(es: EncSim, s: LineState, n: number): void {
+/**
+ * The line's points set to `n`, as a polish or a reader moves them: every card's points and both parts scale together,
+ * so a line of cards keeps its cards (a landing still needs one) and its share of plain points. A line of no points takes
+ * `n` as trick points, as a reader adds them.
+ */
+export function setLinePoints(s: LineState, n: number): void {
   const want = whole(n);
-  while (s.tricks.length > 0 && lineCount(es, s) > want) s.tricks.pop();
-  if (s.tricks.length === 0) freshLine(es, s);
-  const now = lineCount(es, s);
-  if (now < want) s.tricks.push({ uid: SET_UID, key: SET_KEY, tier: 0, kind: null, adds: want - now });
-}
-
-/** Ridden set to `n`, every foe's closing in with it, as a ride sets it (ride.ts `closeIn`). */
-export function setRidden(es: EncSim, s: LineState, n: number): void {
-  s.ridden = whole(n);
-  closeIn(es, closingFor(lineTuning(es.game), s.ridden));
-}
-
-/** The half turns the line lands with set to `n`: the Wind Ups that count go first when it is lower, the wound half turns take the rest. */
-export function setSpin(s: LineState, n: number): void {
-  const want = whole(n);
-  const wound = landingHalf(s) - s.half;
-  if (want < wound) {
-    s.windUps = want;
-    s.half = 0;
+  const total = s.trickPoints + s.plainPoints;
+  if (want === total) return;
+  if (total <= 0) {
+    s.trickPoints = want;
+    s.plainPoints = 0;
     return;
   }
-  s.half = want - wound;
+  const r = want / total;
+  s.cards = s.cards.map((c) => ({ ...c, points: whole(c.points * r) }));
+  s.trickPoints = whole(s.trickPoints * r);
+  s.plainPoints = want - s.trickPoints;
 }
+
+/**
+ * A count of one kind on the bar. Every landing empties the bar with the line at the turn's end (state.ts `freshLine`),
+ * and a ride keeps it less one of each kind (decay, LN599), so a kind she raises by one is back at none by her next turn
+ * by rule: it states `empties`, as the line does. T5 r8: the gate read a lost Walking Cathedral as a soft lock, Hands
+ * "back where it started" after each landing of one Hands trick that the Cathedral's Block took whole.
+ */
+function kindCount(id: Kind, name: string, says: string, claims: CountClaims, mechanic: CoreMechanic): CountDef<LineState> & { readonly id: Kind; readonly mechanic: CoreMechanic } {
+  return {
+    id,
+    name,
+    on: "fight",
+    read: (_es, s) => s.bar[id],
+    set: (_es, s, n) => void (s.bar[id] = whole(n)),
+    says,
+    claims,
+    mechanic,
+    empties: "turn-end",
+  };
+}
+
+/** Every symbol's hurt as she lands: its part of the multiplier (LN665, LN666). */
+const MIX = { move: "hurts", when: "turn-end" } as const;
 
 export function lineCounts(): readonly CountDef<LineState>[] {
   return [
@@ -76,62 +87,116 @@ export function lineCounts(): readonly CountDef<LineState>[] {
       id: "line",
       name: "the line",
       on: "fight",
-      read: (es, s) => lineCount(es, s),
-      set: (es, s, n) => setLine(es, s, n),
+      read: (_es, s) => s.trickPoints + s.plainPoints,
+      set: (_es, s, n) => setLinePoints(s, n),
       says: "Everything I've done is in the air until I land it.",
-      claims: { raisedBy: ["card"], loweredBy: ["turn"], does: [{ move: "hurts", when: "turn-end" }] },
-      mechanic: "the line",
-      empties: "turn-end",
-    },
-    {
-      id: "ridden",
-      name: "ridden",
-      on: "fight",
-      read: (_es, s) => s.ridden,
-      set: (es, s, n) => setRidden(es, s, n),
-      says: "The longer I hold it, the harder they hit.",
-      claims: { raisedBy: ["turn"], loweredBy: ["turn"], does: [{ move: "costs", when: "foes" }] },
-      mechanic: "the line",
-    },
-    {
-      id: "hold",
-      name: "Hold",
-      on: "fight",
-      read: (_es, s) => s.hold,
-      set: (_es, s, n) => {
-        s.hold = whole(n);
-        s.gripHold = Math.min(s.gripHold, s.hold);
-      },
-      says: "A grab keeps my line through their turn when a hit gets through, and with Grip that hit is smaller.",
-      // 13.6 says a card raises it (a grab). Play shows the turn too: with Grip or Slate Grip Tape a line that spent its
-      // Hold lands and the new line starts with one (the pack's 12 dev Hard runs: the turn in 3 fights, no grab played).
-      // T5 (counts-explained): play shows Grip's cut of the held hit saving her health, so the sentence says it.
-      claims: {
-        raisedBy: ["card", "turn"],
-        loweredBy: ["turn"],
-        does: [
-          { move: "count", when: "foes" },
-          { move: "guards", when: "foes" },
-        ],
-      },
-      mechanic: "the line",
-    },
-    {
-      id: "spin",
-      name: "spin",
-      on: "fight",
-      read: (_es, s) => landingHalf(s),
-      set: (_es, s, n) => setSpin(s, n),
-      says: "Every half turn adds a quarter. Land a 720 and it's four times, and the gods let one go.",
+      // A card raises it; the turn lowers it (a landing spends it, a polish takes a trick). Landed, it is the foes' health
+      // the fight's progress counts.
       claims: {
         raisedBy: ["card"],
         loweredBy: ["turn"],
         does: [
           { move: "hurts", when: "turn-end" },
-          { move: "count", when: "turn-end" },
+          { move: "objective", when: "turn-end" },
         ],
       },
-      mechanic: "spin",
+      mechanic: "the line",
+      // A landing spends it at the turn's end by rule, and only a ride keeps it (11.5): her own landing is never her work
+      // undone (`fights.every-fight-ends`).
+      empties: "turn-end",
+    },
+    kindCount(
+      "spin",
+      "spin",
+      "Every spin makes it land harder. Four is a 720.",
+      {
+        raisedBy: ["card"],
+        loweredBy: ["turn"],
+        does: [
+          { move: "hurts", when: "turn-end" },
+          { move: "objective", when: "turn-end" },
+        ],
+      },
+      "spin",
+    ),
+    kindCount(
+      "grind",
+      "grind",
+      "Grinds are my Block. Lead with four and it stays up. Each one lands harder too.",
+      // A Block reader pays for the grinds on the bar as it is played (Dig In); Last Rail keeps her Block through her next
+      // turn's start. Each grind on the bar adds to the landing (LN665), and a landing that fells a foe saves her its hit
+      // (T5 r7: content.counts-explained found it guarding at the turn's end).
+      {
+        raisedBy: ["card"],
+        loweredBy: ["turn"],
+        does: [{ move: "guards", when: "card" }, { move: "guards", when: "turn-start" }, { move: "guards", when: "turn-end" }, MIX],
+      },
+      "grind",
+    ),
+    kindCount(
+      "hands",
+      "Hands",
+      "Lead with four hand tricks and I can hang.",
+      // Dead Hang holds the closing-in hit as the turn ends (9.1).
+      {
+        raisedBy: ["card"],
+        loweredBy: ["turn"],
+        does: [{ move: "guards", when: "turn-end" }, MIX],
+      },
+      "Hands",
+    ),
+    kindCount(
+      "flip",
+      "flip",
+      "A flip saves my other tricks.",
+      // A flip saves another kind's symbol from decay at her next turn's start.
+      {
+        raisedBy: ["card"],
+        loweredBy: ["turn"],
+        does: [{ move: "count", when: "turn-start" }, MIX],
+      },
+      "flip",
+    ),
+    {
+      id: "grip",
+      name: "Grip",
+      on: "fight",
+      read: (_es, s) => s.grip,
+      set: (_es, s, n) => void (s.grip = whole(n)),
+      says: "Grip keeps me on the board when I get hit.",
+      // Spent at her next turn's start for a ridden turn that took health; with none she wipes out, and has an energy less.
+      claims: {
+        raisedBy: ["card"],
+        loweredBy: ["turn"],
+        does: [
+          { move: "guards", when: "turn-start" },
+          { move: "hand", when: "turn-start" },
+        ],
+      },
+      mechanic: "Hands",
+    },
+    {
+      id: "closing",
+      name: "closing in",
+      on: "fight",
+      read: (_es, s) => s.closing,
+      set: (_es, s, n) => void (s.closing = whole(n)),
+      says: "Every turn I don't land, they hit harder.",
+      claims: { raisedBy: ["turn"], loweredBy: ["turn"], does: [{ move: "costs", when: "turn-end" }] },
+      mechanic: "the line",
+    },
+    {
+      id: "held",
+      // The screen's word is "hanging" (LN450: "hold" is what she has; T4 r4 fixer, verifier finding 9).
+      name: "hanging",
+      on: "fight",
+      read: (_es, s) => s.held,
+      set: (_es, s, n) => void (s.held = whole(n)),
+      says: "It's all waiting for me when I come down.",
+      // It lands as a turn ends: at a ride without Hands leading, or a landing that leaves a foe standing.
+      claims: { raisedBy: ["turn"], loweredBy: ["turn"], does: [{ move: "costs", when: "turn-end" }] },
+      mechanic: "the line",
+      lands: HELD_LANDS,
     },
     {
       id: "sand",
@@ -139,9 +204,33 @@ export function lineCounts(): readonly CountDef<LineState>[] {
       on: "fight",
       read: (_es, s) => s.sand,
       set: (_es, s, n) => void (s.sand = whole(n)),
-      says: "Sand in my wheels takes that much off my next landing.",
+      says: "Sand takes from my next landing.",
       // Thrown in their turn, gone with the landing it takes from; taken away, the landing takes more of the fight.
       claims: { raisedBy: ["turn"], loweredBy: ["turn"], does: [{ move: "objective", when: "turn-end" }] },
+      // Only the lord throws it ("Fill It In", content/act3.ts), and he stands only in Act 3's boss fight (T5 r8: the
+      // gate read it as raised by nothing in runs that never reached him).
+      standsIn: [fight("a3-boss")],
+    },
+    {
+      id: "tricks",
+      name: "tricks this turn",
+      on: "fight",
+      read: (_es, s) => s.tricksThisTurn,
+      set: (_es, s, n) => void (s.tricksThisTurn = whole(n)),
+      says: "My first trick each turn gets a boost, and the Sisters make me pay for every one.",
+      // A trick raises it. Their penance hits her in their turn for each (foes.ts `penance`); Shrine Nose and Again read
+      // the turn's first trick as it is played (cardop.ts, bar.ts `printOf`). It is none as each turn starts (ride.ts
+      // `lineTurnStart`), whatever she did: no work of hers undone, so it states that it empties (the third game's push).
+      claims: {
+        raisedBy: ["card"],
+        loweredBy: ["turn"],
+        does: [
+          { move: "costs", when: "foes" },
+          { move: "count", when: "card" },
+        ],
+      },
+      mechanic: "the line",
+      empties: "turn-end",
     },
   ] satisfies readonly (CountDef<LineState> & { readonly id: LineCountId; readonly mechanic?: CoreMechanic })[];
 }

@@ -1,23 +1,21 @@
 // The whole game: the probe pack with its two modules, through the engine and the sim's players (T4 unit pack, round
-// 1). Tier 0's invariants on every step of each of the 44 fights, by the random and greedy policies; the greedy and
+// 4). Tier 0's invariants on every step of each of the pack's fights, by the random and greedy policies; the greedy and
 // searching players finishing each fight; the gate's check, `mechanic.contract`, clean on the pack and failing its
-// plants; promise 20 (a fight pays the same however long it ran, and its line ends with it) and promise 24 (a first-turn
-// kill of a boss), each with the break it catches; and the Wrights' seize, once a fight (LN154).
+// plants; promise 41 (a first-turn kill of a boss); and the Wrights' seize, once a fight (LN154).
 
 import { describe, expect, it } from "vitest";
 import type { EncSim, Game, GameState, Mechanic } from "../../../packages/core/src/index.ts";
-import { gainGold, legalAction, legalActions, observe, step } from "../../../packages/core/src/index.ts";
+import { legalAction, legalActions, observe, step } from "../../../packages/core/src/index.ts";
 import { encounterState, greedyPolicy, makeBot, playEncounter, publicModel, rand, randomPolicy, seedsOf } from "../../../packages/sim/src/index.ts";
-import check from "../../../harness/checks/mechanic/contract.check.ts";
-import riskWrites from "../../../harness/plants/mechanic/risk-writes-defining.plant.ts";
-import type { Ctx, Verdict } from "../../../harness/checks/types.ts";
+import check from "../../../packages/lint/src/mechanic/contract.ts";
+import riskWrites from "../../../packages/lint/src/mechanic/risk-writes-defining.ts";
+import type { Ctx, Verdict } from "../../../packages/lint/src/types.ts";
 import { plan } from "../bible/plan.ts";
 import { game } from "../content/index.ts";
-import type { CardKey } from "../content/keys.ts";
+import type { CardKey, FoeKey } from "../content/keys.ts";
 import { FIGHTS, FIGHT_KEYS, STARTER, card, fight, foe } from "../content/keys.ts";
 import type { LineState } from "../mechanics/types.ts";
-import { LINE } from "../mechanics/types.ts";
-import { foeDefOf, hit, line, move } from "../content/act1.ts";
+import { LINE, emptyBar } from "../mechanics/types.ts";
 import { edit, endTurn, lineIn, read } from "./helpers/fight.ts";
 
 const YARD = new URL("../../..", import.meta.url).pathname;
@@ -31,7 +29,7 @@ function start(f: string, runSeed = DEV[0]!, g: Game = game, keys: readonly Card
 
 describe("Tier 0 on the probe pack", () => {
   for (const [name, policy] of [["random", randomPolicy], ["greedy", greedyPolicy]] as const)
-    it(`${name}: every step of each of the 44 fights holds Tier 0's invariants, deep`, () => {
+    it(`${name}: every step of each of the pack's fights holds Tier 0's invariants, deep`, () => {
       for (const f of FIGHT_KEYS) {
         const r = playEncounter(game, start(f), rand(DEV[1]!), { cap: 2000, deep: true, policy });
         expect([f, r.outcome]).not.toEqual([f, "capped"]);
@@ -41,10 +39,11 @@ describe("Tier 0 on the probe pack", () => {
 
 describe("the sim's players on the probe pack", () => {
   for (const bot of ["greedy", "t2"] as const)
-    it(`${bot} finishes each of the 44 fights with the starter, and wins Act 1's first fights`, () => {
+    it(`${bot} finishes each of the pack's fights with the starter, and wins Act 1's first fights`, () => {
       const won: string[] = [];
       for (const f of FIGHT_KEYS) {
-        const player = makeBot(game, { bot });
+        // The search looks a little way and guesses at no draw: what is read is that a fight ends, not how well it is played.
+        const player = makeBot(game, { bot, t2: { maxNodes: 40, chanceSamples: 0 } });
         player.reset();
         let s = start(f);
         for (let i = 0; s.screen.screen === "encounter"; i++) {
@@ -67,6 +66,34 @@ describe("the sim's players on the probe pack", () => {
         if (result === "victory") won.push(f);
       }
       if (bot === "t2") expect(won).toEqual(expect.arrayContaining(["a1-first-boots", "a1-first-shrine", "a1-first-bell"]));
+    });
+});
+
+// Velvet stood at 1 for ever before a player who only covered up (test/park.test.ts), and this file never finished.
+describe("no boss fight goes on for ever", () => {
+  /** The starter through a boss, by one who plays each Brace and nothing else, and lands on anyone but the boss while others stand. */
+  function stalled(f: string, difficulty: "regular" | "hard"): number {
+    const deck = STARTER.map((k) => ({ card: card(k), upgraded: false, tier: 0 }));
+    let s = encounterState(game, { caseId: fight(f), difficulty, soured: false, deck, relics: [], flags: [], hp: game.content.economy.maxHp }, DEV[0]!);
+    let turn = 0;
+    while (s.screen.screen === "encounter" && turn <= 60) {
+      turn = read(game, s).enc.turn;
+      const legal = legalActions(game, s);
+      const es = read(game, s);
+      const boss = es.enc.enemies.find((e) => game.content.enemies[e.enemy]!.role === "boss")?.uid as number | undefined;
+      const others = es.enc.enemies.filter((e) => (e.uid as number) !== boss).map((e) => `endTurn:land:${e.uid}`);
+      const brace = legal.find((l) => l.action.t === "play" && es.run.deck[l.action.card]?.card === card("brace"));
+      const trick = others.length === 0 ? undefined : legal.find((l) => l.action.t === "play");
+      const l = brace ?? trick ?? legal.find((x) => others.includes(x.key)) ?? legal.find((x) => x.key === "endTurn:ride") ?? legal.find((x) => x.action.t === "endTurn")!;
+      const r = step(game, s, l.action);
+      if (!r.ok) throw new Error(`a legal action was refused: ${r.rejected.reason}`);
+      s = r.state;
+    }
+    return turn;
+  }
+  for (const f of FIGHT_KEYS.filter((k) => FIGHTS[k]!.tier === "boss"))
+    it(`${f}: a starter deck that only covers up and never lands on the boss is brought to an end`, () => {
+      for (const difficulty of ["regular", "hard"] as const) expect(stalled(f, difficulty), difficulty).toBeLessThan(40);
     });
 });
 
@@ -94,7 +121,7 @@ describe("the gate's check, mechanic.contract, on the probe pack", () => {
     expect(await added(await check.run(planted.game, planted.ctx))).toEqual([["mechanic.risk-writes", "L62"]]);
   });
 
-  it("break: the debt gives the line a Hold at a turn's end though it declares no write, caught by the gate's probe (L62)", async () => {
+  it("break: the debt gives the line a Grip at a turn's end though it declares no write, caught by the gate's probe (L62)", async () => {
     const d = game.rules.mechanics.risk!;
     const hear = d.hooks.turnEnd!;
     const sly: Mechanic = {
@@ -104,7 +131,7 @@ describe("the gate's check, mechanic.contract, on the probe pack", () => {
         turnEnd: (...x: Parameters<typeof hear>) => {
           hear(...x);
           const s = x[0].enc.mech?.[LINE] as unknown as LineState | undefined;
-          if (s !== undefined) s.hold += 1;
+          if (s !== undefined) s.grip += 1;
         },
       },
     };
@@ -115,98 +142,55 @@ describe("the gate's check, mechanic.contract, on the probe pack", () => {
 
 // ---- a planted line -----------------------------------------------------------------------------------------------------
 
-/** The state with a line of `n` planted in this fight: one plain trick of a hand card's, adding `n` (a planted state). */
+/** The state with a line of `n` planted in this fight: one plain card of the hand's, adding `n` (a planted state). */
 function withLine(g: Game, s: GameState, n: number): GameState {
   return edit(g, s, (es: EncSim) => {
     const line = es.enc.mech![LINE] as unknown as LineState;
     const uid = es.enc.piles.hand[0]!.uid as number;
-    line.tricks.push({ uid, key: "ollie", tier: 0, kind: null, adds: n });
+    line.cards.push({ uid, key: "ollie", tier: 0, points: n, plain: true, put: emptyBar() });
+    line.plainPoints += n;
   });
 }
 
 /** The first foe of a kind standing in the state's fight. */
-const uidOf = (g: Game, s: GameState, key: Parameters<typeof foe>[0]): number => read(g, s).enc.enemies.find((e) => e.enemy === foe(key))!.uid as number;
+const uidOf = (g: Game, s: GameState, key: FoeKey): number => read(g, s).enc.enemies.find((e) => e.enemy === foe(key))!.uid as number;
 
-// ---- promise 20 -----------------------------------------------------------------------------------------------------------
+// ---- promise 41 -----------------------------------------------------------------------------------------------------------
 
-/**
- * What a fight pays when it is won, read off the run: the coin it brought, and the choices its reward screen holds (a
- * card, a part). The fight is The Closed Bridge, one Unbending Sentry of 40 health; the line is planted at 60, and is
- * landed on the first turn, or ridden `rides` turns first (the Sentry's Plate Wall takes 12 of it; its Hammer hits a
- * line that rode into it, so the planted line holds three Hold).
- */
-export function payOf(g: Game, rides: number): { readonly gold: number; readonly choices: readonly string[]; readonly turn: number; readonly lineAfter: boolean } {
-  const before = start("a1-bridge", DEV[0]!, g);
-  let s = edit(g, withLine(g, before, 60), (es) => {
-    (es.enc.mech![LINE] as unknown as LineState).hold = 3;
-  });
-  for (let i = 0; i < rides; i++) s = endTurn(g, s, "ride").state;
-  const knight = uidOf(g, s, "knight");
-  const turn = read(g, s).enc.turn;
-  s = endTurn(g, s, `land:${knight}`).state;
-  if (s.screen.screen !== "reward") throw new Error(`the fight did not end on its landing (${s.screen.screen})`);
-  const screen = s.screen;
-  return {
-    gold: s.run.gold - before.run.gold,
-    choices: [...screen.queue.map((q) => q.choice), ...screen.later.map((q) => q.choice)],
-    turn,
-    lineAfter: s.run.mech?.[LINE] !== undefined,
-  };
-}
-
-describe("promise 20 on the probe pack", () => {
-  it("promise 20: a fight won after the line rode two turns pays what the same fight pays won on the first turn, and its line ends with it", () => {
-    const now = payOf(game, 0);
-    const later = payOf(game, 2);
-    expect([now.turn, later.turn]).toEqual([1, 3]);
-    expect(later.gold).toBe(now.gold);
-    expect(later.choices).toEqual(now.choices);
-    expect(now.gold).toBe(game.content.economy.gold.normal);
-    expect([now.lineAfter, later.lineAfter]).toEqual([false, false]);
-  });
-
-  it("break: a fight's pay that grows with its length (a coin each turn the line comes through), caught by promise 20's example", () => {
-    const line = game.rules.mechanics.defining;
-    const start0 = line.hooks.turnStart!;
-    const paid: Mechanic = { ...line, hooks: { ...line.hooks, turnStart: (es, s) => (start0(es, s), gainGold(es, 1)) } };
-    const g: Game = { ...game, rules: { ...game.rules, mechanics: { ...game.rules.mechanics, defining: paid } } };
-    expect(payOf(g, 2).gold).toBeGreaterThan(payOf(g, 0).gold);
-  });
-});
-
-// ---- promise 24 -----------------------------------------------------------------------------------------------------------
-
-describe("promise 24 on the probe pack", () => {
+describe("no rule forbids a first-turn kill (LN601: a very strong line may fell a boss on its first turn)", () => {
   const wagon = FIGHTS["a1-boss"]!;
-  it("promise 24: a planted line of the Pay Wagon's health lands and wins the fight on its first turn", () => {
+  it("promise 41: a planted line of the Pay Wagon's health lands and wins the fight on its first turn", () => {
     expect(wagon.tier).toBe("boss");
     const s0 = start("a1-boss");
-    const hp = read(game, s0).enc.enemies.find((e) => e.enemy === foe("pay_wagon"))!.hp;
-    const s = withLine(game, s0, hp);
+    const hp = read(game, s0).enc.enemies.find((e) => e.enemy === foe("pay_wagon"))!;
+    const s = withLine(game, s0, hp.hp + hp.block);
     expect(read(game, s).enc.turn).toBe(1);
     const after = endTurn(game, s, `land:${uidOf(game, s, "pay_wagon")}`).state;
     expect(after.run.lastEncounter?.result).toBe("victory");
     expect(after.run.closed).toContain(fight("a1-boss"));
   });
 
-  it("and a line one short of it leaves the wagon standing at 1", () => {
+  it("and a line one short of it leaves the wagon standing at 1, the line spent", () => {
     const s0 = start("a1-boss");
-    const hp = read(game, s0).enc.enemies.find((e) => e.enemy === foe("pay_wagon"))!.hp;
-    const after = endTurn(game, withLine(game, s0, hp - 1), `land:${uidOf(game, s0, "pay_wagon")}`).state;
+    const w = read(game, s0).enc.enemies.find((e) => e.enemy === foe("pay_wagon"))!;
+    const after = endTurn(game, withLine(game, s0, w.hp + w.block - 1), `land:${uidOf(game, s0, "pay_wagon")}`).state;
     expect(read(game, after).enc.enemies.find((e) => e.enemy === foe("pay_wagon"))!.hp).toBe(1);
-    expect(lineIn(game, after).tricks).toEqual([]);
+    expect(lineIn(game, after).cards).toEqual([]);
   });
 });
 
 // ---- the Wrights' seize (LN154) -----------------------------------------------------------------------------------------
 
+/** The starter and six tricks, so the Wrights have more to seize than there are Wrights. */
+const TRICKS: readonly CardKey[] = [...STARTER, "kickflip", "fifty_fifty", "heelflip", "tail_grab", "boardslide", "melon"];
+
 /**
- * The Wrights' Shrine (two Wrights), played by one of two players: `cover` plays only cover and never lands, so the
- * Wrights act forty turns and every trick she draws goes to her discard pile for them to seize; `all` plays every card
- * it can and lands what is in the line. The most tricks the Wrights hold at once, and how the fight ended.
+ * The Wrights' Shrine (two Wrights), played by one of two players: `cover` plays only Braces and rides, so the Wrights
+ * act until she falls or forty turns pass, and every trick she draws goes to her discard pile for them to seize; `all`
+ * plays every card it can and lands what is in the line. The most tricks the Wrights hold at once, and how it ended.
  */
-export function wrightFight(g: Game, seedN: number, player: "cover" | "all"): { readonly most: number; readonly outcome: string } {
-  let s = start("a1-hung", seedN, g, [...STARTER, "kickflip", "fifty_fifty"]);
+function wrightFight(g: Game, seedN: number, player: "cover" | "all"): { readonly most: number; readonly outcome: string } {
+  let s = start("a1-hung", seedN, g, TRICKS);
   let most = 0;
   for (let i = 0; i < 4000 && s.screen.screen === "encounter" && read(g, s).enc.turn <= 40; i++) {
     const legal = legalActions(g, s);
@@ -214,7 +198,7 @@ export function wrightFight(g: Game, seedN: number, player: "cover" | "all"): { 
     const cover = legal.find((l) => l.action.t === "play" && es.run.deck[l.action.card]?.card === card("brace"));
     const play = player === "cover" ? cover : legal.find((l) => l.action.t === "play");
     const land = player === "all" ? legal.find((l) => l.key.startsWith("endTurn:land")) : undefined;
-    const l = play ?? land ?? legal.find((x) => x.key === "endTurn:" || x.key === "endTurn:ride") ?? legal.find((x) => x.action.t === "endTurn") ?? legal[0]!;
+    const l = play ?? land ?? legal.find((x) => x.key === "endTurn:ride") ?? legal.find((x) => x.action.t === "endTurn") ?? legal[0]!;
     const r = step(g, s, l.action);
     if (!r.ok) throw new Error(`a legal action was refused: ${r.rejected.reason}`);
     s = r.state;
@@ -223,14 +207,17 @@ export function wrightFight(g: Game, seedN: number, player: "cover" | "all"): { 
   return { most, outcome: s.screen.screen === "encounter" ? "going on" : (s.run.lastEncounter?.result ?? s.screen.screen) };
 }
 
-/** The pack with the Wright as T3 played it: a seize every third act. */
-function seizeEveryCycle(g: Game): Game {
-  const old = foeDefOf("wright", { name: "Wright", hp: 22, cycle: [move("Seize", "fist", hit(5), line("seize")), move("Bless the Wheels", null, { mend: 5, all: "wright" }), move("Censer", "club", hit(6))] });
-  return { ...g, content: { ...g.content, enemies: { ...g.content.enemies, [old.id]: old } } };
+/** The pack with the Wright seizing on every act: its seize alone, its whole pattern. */
+function seizeEveryAct(g: Game): Game {
+  const def = g.content.enemies[foe("wright")]!;
+  const seize = def.pattern.actions.find((a) => a.effect.some((op) => op.op === "mech" && op.id === LINE && op.ev === "seize"));
+  if (seize === undefined) throw new Error("the Wright has no seize");
+  const only = { ...def, pattern: { ...def.pattern, opener: [], then: { kind: "cycle" as const, order: [seize.id] as const }, swaps: [] } };
+  return { ...g, content: { ...g.content, enemies: { ...g.content.enemies, [only.id]: only } } };
 }
 
 describe("the Wrights' seize on the probe pack (LN154)", () => {
-  it("each Wright seizes once a fight: over forty turns of cover, the Wrights hold no more of her tricks than there are Wrights", () => {
+  it("each Wright seizes once a fight: through a fight of cover, the Wrights hold no more of her tricks than there are Wrights", () => {
     for (const sd of DEV.slice(0, 3)) expect(wrightFight(game, sd, "cover").most, `seed ${sd}`).toBeLessThanOrEqual(2);
   });
 
@@ -238,7 +225,7 @@ describe("the Wrights' seize on the probe pack (LN154)", () => {
     for (const sd of DEV.slice(0, 3)) expect(wrightFight(game, sd, "all").outcome, `seed ${sd}`).not.toBe("going on");
   });
 
-  it("break: a Wright that seizes every third act holds every trick of her deck in time, caught by this reading", () => {
-    expect(wrightFight(seizeEveryCycle(game), DEV[0]!, "cover").most).toBeGreaterThan(2);
+  it("break: a Wright that seizes on every act holds more of her tricks than there are Wrights, caught by this reading", () => {
+    expect(wrightFight(seizeEveryAct(game), DEV[0]!, "cover").most).toBeGreaterThan(2);
   });
 });

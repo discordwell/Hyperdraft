@@ -1,0 +1,57 @@
+// The stage drawn without WebGL (stage/fallback.tsx): the shadow under each figure's feet is an oval, as before, unless
+// the game's stage table asks for a square one (`StageTable.shadow`; asked by the trunk's block-world builder, whose
+// cubes stood on ovals).
+
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+import { describe, expect, it } from "vitest";
+import type { ArtTable, StageScene, StageTable } from "../src/game.ts";
+import { StageFallback, stillBox } from "../src/stage/fallback.tsx";
+import { tinySkin } from "./fixture/game.tsx";
+
+const scene: StageScene = { rect: { x: 0, y: 0, w: 800, h: 400 }, backdrop: "ground", figures: [{ id: "hero", art: "hero", faces: "right", feet: { x: 200, y: 300 }, height: 200, weight: "medium", kind: "fighter", dark: false }], acting: null, bandTop: null };
+const art: ArtTable = { picture: () => null, figure: () => "hero.png", standIn: () => () => "<svg/>" };
+const base: StageTable = { poses: () => ["idle"], looks: () => ({ hit: "flash", defeat: "fade" }), backdrop: () => ({ drawn: () => "<svg/>" }), pool: null };
+
+/** The shadow's box: the floor box drawn in the shade's ink at the contact shadow's alpha. */
+const shadowOf = (table: StageTable): string => {
+  const m = renderToStaticMarkup(createElement(StageFallback, { scene, table, art, tokens: tinySkin.tokens.stage }));
+  const tags = [...m.matchAll(/<div style="[^"]*opacity:0\.55[^"]*"/g)].map((x) => x[0]);
+  expect(tags).toHaveLength(1);
+  return tags[0]!;
+};
+
+describe("a figure's shadow on the stage drawn without WebGL", () => {
+  it("is an oval by default and when asked", () => {
+    expect(shadowOf(base)).toContain("border-radius:50%");
+    expect(shadowOf({ ...base, shadow: "oval" })).toContain("border-radius:50%");
+  });
+
+  it("is square where the stage table asks for it, as wide and as tall", () => {
+    const square = shadowOf({ ...base, shadow: "square" });
+    expect(square).toContain("border-radius:0");
+    const size = (t: string) => /width:[\d.]+px;height:[\d.]+px/.exec(t.replace(/;border-radius:[^;"]+/, ""))?.[0];
+    expect(size(square)).toBe(size(shadowOf(base)));
+  });
+});
+
+describe("a figure's size on the stage drawn without WebGL", () => {
+  const f = { feet: { x: 500, y: 300 }, height: 40 };
+
+  // Regression (2026-12-22): the canvas was drawn at the height the scene asks for the figure in it, so a body lying in a
+  // box made for one who stands was a tenth of its length.
+  it("is its ink's, at the scene's height, whatever room its canvas leaves round it", () => {
+    const lying = { top: 860, bottom: 960, feetX: 240, width: 480, height: 960 };
+    const at = stillBox(f, { w: 240, h: 480 }, lying, lying);
+    const k = at.height / lying.height;
+    expect((lying.bottom - lying.top) * k).toBeCloseTo(40, 5);
+    expect(at.top + lying.bottom * k).toBeCloseTo(300, 5);
+    expect(at.left + lying.feetX * k).toBeCloseTo(500, 5);
+  });
+
+  it("keeps its idle's scale in another pose", () => {
+    const idle = { top: 100, bottom: 500, feetX: 200, width: 400, height: 500 };
+    const down = { top: 400, bottom: 500, feetX: 150, width: 400, height: 500 };
+    expect(stillBox(f, null, idle, down).height).toBeCloseTo(stillBox(f, null, idle, idle).height, 5);
+  });
+});

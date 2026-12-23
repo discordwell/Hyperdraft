@@ -42,6 +42,19 @@ describe("a buy at the Fence that leaves nothing to pay for", () => {
     expect(kept.screen.screen).toBe("fence");
     expect(legalActions(plain, kept).map((l) => l.action.t)).toEqual(["leaveFence"]);
   });
+
+  // delve ADDENDUM-15 item 3 (2026-12-20): a game may keep its shop open until the player leaves (`FenceDef.stays`).
+  it("keeps the Fence open on a map where the content keeps the shop open, until the player leaves", () => {
+    const eco = mapGame.content.economy;
+    const open = { ...mapGame, content: { ...mapGame.content, economy: { ...eco, fence: { ...eco.fence, stays: "open" } } } } as Game;
+    const kept = buyCheapest(open, atFence(open));
+    expect(kept.screen.screen).toBe("fence");
+    expect(legalActions(open, kept).map((l) => l.action.t)).toEqual(["leaveFence"]);
+    const left = step(open, kept, { t: "leaveFence" });
+    if (!left.ok) throw new Error("leave refused");
+    expect(left.state.screen.screen).not.toBe("fence");
+    expect(left.state.screen.screen).toBe(buyCheapest(mapGame, atFence(mapGame)).screen.screen);
+  });
 });
 
 describe("a module's act on the board that leaves one stop ahead", () => {
@@ -66,6 +79,13 @@ describe("a module's act on the board that leaves one stop ahead", () => {
     const raise = legalActions(game, s).find((l) => l.action.t === "mech")!;
     const r = step(game, s, raise.action);
     expect(r.ok && r.state.screen.screen).toBe("encounter");
+
+    // Where the map says "acted", the act ends on the board, and that one way on waits for the press.
+    const waiting: Game = { ...game, content: { ...game.content, map: { ...game.content.map!, waits: ["acted"] } } };
+    const kept = step(waiting, s, raise.action);
+    if (!kept.ok) throw new Error("the act was refused");
+    expect(kept.state.screen.screen).toBe("board");
+    expect(legalActions(waiting, kept.state).map((l) => l.action.t)).toEqual(["travel"]);
   });
 });
 

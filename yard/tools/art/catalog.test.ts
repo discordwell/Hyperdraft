@@ -7,8 +7,7 @@
 // Run: pnpm exec vitest run --config tools/art/vitest.config.ts (from yard/).
 
 import { spawnSync } from "node:child_process";
-import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 import type { Content, Game } from "../../packages/core/src/index.ts";
@@ -22,6 +21,7 @@ import type { Amendments, ArtPaths, Job } from "./jobs.ts";
 import { buildArtCatalog } from "./jobs.ts";
 import { actsIn, parsePacket } from "./packets.ts";
 import { BUST_REFERENCE, BYSTANDER, IDLE_REFERENCE } from "./people.ts";
+import { testDir } from "../../packages/tmp/src/test.ts";
 
 const YARD = resolve(import.meta.dirname, "../..");
 
@@ -138,7 +138,7 @@ const FIRST_GAME = /\b(noir|four[- ]dollars|augie|harrow|detective|1931|content-
 
 /** A scratch repository root holding the made-up game's art folder: its briefs. */
 function scratchRoot(): string {
-  const root = mkdtempSync(join(tmpdir(), "yard-art-game-"));
+  const root = testDir("yard-art-game-");
   const art = join(root, "yard", "games", "lantern-river", "art");
   mkdirSync(join(art, "subjects"), { recursive: true });
   writeFileSync(join(art, "subjects", "cards.json"), JSON.stringify({ row: "An oar dipping into black water. The ground behind it is a clear teal.", toll: "A coin on a palm." }));
@@ -296,10 +296,9 @@ describe("a second game's pose plan", () => {
   });
 });
 
-// Regression (HB): the second game's disk plan was sized at 100 pictures when it started, a constant passed to `yard
-// new`, and nothing sized it again once the game had content; a batch of 300 to 500 would have filled the volume. The
-// catalog every art stage runs now sizes it at the art plan's figure and refuses to write jobs the volume cannot hold.
-describe("the disk plan at the art plan's figure", () => {
+// A batch of 300 to 500 pictures once would have filled the volume: the catalog refuses to write jobs the volume cannot
+// hold.
+describe("the pictures' room at the art plan's figure", () => {
   const plan = artPlan(loaded(scratchRoot()), { style: "L", recipe });
   const repo = resolve(YARD, "..");
   const m: Manifest = manifestAt(repo);
@@ -312,9 +311,9 @@ describe("the disk plan at the art plan's figure", () => {
     expect(diskFigure(scaffold, null)).toBeNull();
   });
 
-  it("sizes the plan's pictures at the figure, and fails a volume that does not hold it with the floor", () => {
+  it("sizes the room at the figure, and fails a volume that does not hold it with the floor", () => {
     const figure = { pictures: 400, why: "a test" };
-    const room = mkdtempSync(join(tmpdir(), "yard-disk-"));
+    const room = testDir("yard-disk-");
     const big = diskAt(m, figure, testVolume(room, 200 * GiB));
     expect(big.ok).toBe(true);
     expect(big.lines.join("\n")).toMatch(/the pictures, 400 of them, held twice/);
@@ -365,7 +364,7 @@ describe("a game at its scaffold", () => {
     expect(plan.stderr).toBe("");
     expect(plan.status).toBe(0);
     expect(plan.stdout).toContain("budget: 0 pictures");
-    expect(plan.stdout).toContain("the art plan counts no picture yet, so the run's disk plan stands");
+    expect(plan.stdout).toContain("the art plan counts no picture yet, so its room is not sized yet");
     const jobs = run([]);
     expect(jobs.status).toBe(2);
     expect(jobs.stderr).toMatch(/stub's manifest names no art\.style/);
@@ -378,7 +377,7 @@ describe("the tool names no game", () => {
   it("imports no game's content, client or tables, and says nothing of the first game", () => {
     for (const f of ["catalog.ts", "jobs.ts", "packets.ts", "people.ts", "scenes.ts", "finals.ts"]) {
       const text = readFileSync(join(import.meta.dirname, f), "utf8");
-      expect(text, f).not.toMatch(/from "[^"]*(content-noir|content-anchor|packages\/client|games\/)[^"]*"/);
+      expect(text, f).not.toMatch(/from "[^"]*(content-noir|packages\/client|games\/)[^"]*"/);
       expect(text, f).not.toMatch(FIRST_GAME);
     }
   });

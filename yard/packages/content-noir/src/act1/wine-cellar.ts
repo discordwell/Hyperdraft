@@ -11,14 +11,17 @@
 
 import type { CaseDef, EnemySlot, Mark, Person, Place } from "@yard/core";
 import { actionId, caseId, leadId, wayId } from "@yard/core";
-import { LAST_WAVE_TURN, action, inOrder, later, pick, step, summon, symbols, wave } from "../dsl.ts";
-import { RAGMAN_PAYING, WORD_OUT } from "../flags.ts";
-import { BRIDGET } from "../people.ts";
+import { action, inOrder, pick, says, step, summon, symbols } from "../dsl.ts";
+import { GROWS } from "./fights/fight.ts";
+import { BRIDGET } from "./people.ts";
 import { GOON, SEWER_RAT } from "./enemies.ts";
 
 export const WINE_CELLAR = caseId("wine_cellar");
 export const ONE_RAT = actionId("one_rat");
 export const TWO_RATS = actionId("two_rats");
+
+/** How much of the candle there is: each rat standing as a turn ends eats 1. */
+const TALLOW = 6;
 
 const rat: EnemySlot = { enemy: SEWER_RAT, cast: null, ownStep: null };
 const bridget = (at: Mark): Person => ({ who: BRIDGET, at });
@@ -50,16 +53,13 @@ export const wineCellar: CaseDef = {
   // The owner, 2026-12-04 (BRIEF 5.4): "If someone's mentioned in the background, like the maid or the landlady, they
   // should have slight animation ... while still being clear that they're not interactable with." Bridget among the barrels.
   people: [bridget(0.07)],
-  // Rule 185 (tune-attrition, 2026-12-05): the owner's three rats and the drain's 1 or 2 a turn stay as BRIEF 1.4 has
-  // them; from day 5 one of Haller's two friends (Bridget owes Haller, the next lead's man) has followed her down to lean
-  // on her about the money, and from day 9 the other is with him; as the drain backs up, as many more of Haller's men come
-  // down the stairs (ruling 25: the last wave at least the first). They stand in the first wave and the drain's backup
-  // so that stays the case's one later wave, as part 1 section 7's replay states it.
-  enemies: [rat, rat, rat, later(WORD_OUT, GOON), later(RAGMAN_PAYING, GOON)],
-  // The drain backs up: three rats at once, in the room on turn 4 or 5 (rule 178) or at once when the room is cleared
-  // (rule 180), up to the drain's 4 (tune-summons, 2026-12-06). The owner, 2026-12-04: "Maybe around turn 5, more or
-  // harder enemies show up."
-  waves: [wave([rat, rat, rat, later(WORD_OUT, GOON), later(RAGMAN_PAYING, GOON)], LAST_WAVE_TURN.normal, 4, { via: DRAIN })],
+  // The owner's three rats and the drain's 1 or 2 a turn (BRIEF 1.4), and one of Haller's two friends (Bridget owes Haller,
+  // the next lead's man), who has followed her down to lean on her about the money. Nobody else comes: the candle is the
+  // case's own clock.
+  grows: GROWS,
+  mech: says("The rats are eating your candle: 1 for each one standing as your turn ends. In the dark they bite twice.", "Each rat eats 1 of the candle", { rule: { id: "the_candle", tallow: TALLOW, who: SEWER_RAT } }),
+  enemies: [rat, rat, rat, { enemy: GOON, cast: null, ownStep: null }],
+  waves: [],
   // The room acts at the drain: its chips stand there and its rats come up out of it (screen T0, 2026-12-04).
   scene: { name: "The Wine Cellar", pattern: pick([], [{ action: oneRat, weight: 1, notTwice: false }, { action: twoRats, weight: 1, notTwice: false }]), at: drain },
   // In order, as the owner wrote it: she has to be calm enough to say which bottle, and the door is at the top of the

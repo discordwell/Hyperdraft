@@ -1,0 +1,352 @@
+// Mothlight's own stage: the shell's figure motion (stage/driver.ts) played in the night of night.ts, lit by the state of
+// the fight. Where a screen has no graphics for it, the shell's painted stage takes its place.
+
+import { useLayoutEffect, useRef, useState } from "react";
+import type { EnemyId } from "../../../../packages/core/src/index.ts";
+import { useDesignBox } from "../../../../packages/shell/src/app/box.ts";
+import { unavailable } from "../../../../packages/shell/src/cinema/available.ts";
+import type { StageCue, StageProbe, StageProps } from "../../../../packages/shell/src/game.ts";
+import type { Form } from "../../../../packages/shell/src/layout/screens.ts";
+import { StandardStage } from "../../../../packages/shell/src/stage/Stage.tsx";
+import { StageDriver } from "../../../../packages/shell/src/stage/driver.ts";
+import { frameEnd } from "../../../../packages/shell/src/stage/frame-end.ts";
+import { graphicsOf } from "../../../../packages/shell/src/stage/graphics.ts";
+import { levelOf } from "../../../../packages/shell/src/stage/level.ts";
+import { makeCalm } from "../phone/calm.ts";
+import type { Tell, Tells } from "./foes/kit.ts";
+import { makeFray } from "./fray.ts";
+import { comingAfter } from "./heirs.ts";
+import type { Mood } from "./light.ts";
+import { CATCHES, beaconAt, eclipseOf, say } from "./light.ts";
+import type { Lights, Stand } from "./show.ts";
+import { makeShow } from "./show.ts";
+
+/** One unit of a figure's model, and how far over its feet the model's middle stands, as shares of its height. */
+const UNIT = 0.92, MIDDLE = 0.53;
+
+/** A number that moves to where it is sent and rests there. */
+class Drift {
+  private from: number;
+  private t0 = 0;
+  private ms = 1;
+  to: number;
+  constructor(at: number) { this.from = this.to = at; }
+  at(t: number): number {
+    const u = Math.min(1, Math.max(0, (t - this.t0) / this.ms));
+    return this.from + (this.to - this.from) * u * u * (3 - 2 * u);
+  }
+  send(t: number, to: number, ms: number) {
+    if (to === this.to) return;
+    this.from = ms === 0 ? to : this.at(t);
+    [this.to, this.t0, this.ms] = [to, t, Math.max(1, ms)];
+  }
+  still(t: number) { return t >= this.t0 + this.ms || this.from === this.to; }
+}
+
+const NEVER = -1e9;
+/** A blow's number and a status's stamp stand on ink of their own: they are read over fire, foam and the lantern alike. */
+const crossingStyle = `[data-region=fx] [data-fx=pop] span{font-size:38px!important;letter-spacing:2px;color:#fff6dc;-webkit-text-stroke:9px #04101e;paint-order:stroke fill}
+      [data-region=fx] [data-fx=stamp]{color:#fff6dc;filter:drop-shadow(0 0 2px #04101e) drop-shadow(0 0 3px #04101e) drop-shadow(0 0 7px #04101e)}`;
+/** How long a felled foe takes to go down into the sea, at the end of the time the stage gives its fall. */
+const SINK_MS = 620;
+
+/**
+ * How much of its full resolution the sea is drawn at: all of it, and a fifth less each time a machine is seen to miss
+ * frames by drawing it. A screen that shows 30 a second whatever is drawn misses none, so a few frames are left bare
+ * (`unsure`) before a slow one is blamed on the drawing. `drew`: the frame `gap` ms long had a drawing in it.
+ */
+export function makePace() {
+  let share = 1, busy = 16, idle = 16, since = 0, bare = 0;
+  const slow = () => since >= 90 && busy > 21 && share > 0.6;
+  return {
+    share: () => share,
+    unsure: () => slow() && bare < 12,
+    seen(gap: number, drew: boolean) {
+      if (gap <= 0 || gap > 250) return;
+      since++;
+      if (drew) busy += (gap - busy) * 0.06;
+      else {
+        idle = bare === 0 ? gap : idle + (gap - idle) * 0.15;
+        bare++;
+      }
+      if (!slow() || bare < 12 || busy < idle * 1.3) return;
+      share *= 0.8;
+      busy = 16;
+      since = bare = 0;
+    },
+  };
+}
+
+/** The light over a fight's course: the scene's numbers, each eased, and the moments cues bring. */
+function makeWeather(first: Mood) {
+  const flame = new Drift(first.flame), caught = new Drift(first.energy === CATCHES ? 1 : 0), alive = new Drift(1), dark = new Drift(0);
+  let mood = first, come = false, caughtAt = NEVER, keptAt = NEVER, beaconFrom = NEVER, given = false;
+  return {
+    mood: () => mood,
+    set(t: number, next: Mood, still: boolean) {
+      const lit = next.energy === CATCHES, catches = lit && mood.energy !== CATCHES;
+      flame.send(t, next.flame, still ? 0 : 420);
+      caught.send(t, lit ? 1 : 0, still ? 0 : lit ? 180 : 260);
+      if (catches && !still) caughtAt = t;
+      if (next.waiting !== mood.waiting) come = false;
+      mood = next;
+    },
+    stand() {
+      keptAt = beaconFrom = NEVER;
+      alive.send(0, 1, 0);
+      dark.send(0, 0, 0);
+    },
+    cue(t: number, pose: string, still: boolean) {
+      if (pose === say.kept) keptAt = t;
+      if (pose === say.spent || pose === say.lost) alive.send(t + (still ? 0 : 160), 0, still ? 0 : 420);
+      if (pose === say.lost) dark.send(t, 1, still ? 0 : 900);
+      if (pose === say.beacon || pose === say.given) { beaconFrom = still ? t - 9999 : t; given = pose === say.given; }
+      if (pose.startsWith("later:")) come = true;
+    },
+    lights(t: number, time: number): Lights {
+      const beacon = beaconFrom === NEVER ? beaconAt(0) : beaconAt(t - beaconFrom);
+      const gutter = alive.still(t) ? 1 : 0.55 + 0.45 * Math.sin(t * 0.09) * Math.sin(t * 0.031);
+      return {
+        time, flame: flame.at(t), caught: caught.at(t) * alive.at(t), catching: t - caughtAt < 1500 ? t - caughtAt : -1, alive: alive.at(t) * gutter,
+        afloat: mood.lit + (keptAt === NEVER ? 0 : 1), newest: keptAt === NEVER ? 1 : Math.min(1, Math.max(0, (t - keptAt) / 420)), given: given && beaconFrom !== NEVER ? t - beaconFrom : -1, waiting: come ? 0 : mood.waiting,
+        cover: eclipseOf(mood.act, mood.tier) * (1 - beacon.beam), beacon, dark: dark.at(t),
+      };
+    },
+    /** Something of it still moving at `t`. */
+    moving: (t: number) => !flame.still(t) || !caught.still(t) || !alive.still(t) || !dark.still(t) || t - caughtAt < 1500 || t - keptAt < 500 || t - beaconFrom < 4200,
+  };
+}
+
+/** What each foe's body is told (tells.ts), every number on its way to where it was sent, by the figure's id. */
+function makeTold() {
+  const figures = new Map<string, { readonly numbers: Map<Tell, Drift>; fedAt: number; bracedAt: number }>();
+  return {
+    /** `came`: it joined a fight under way, so it is seen to get up. */
+    set(t: number, id: string, next: Tells, still: boolean, came: boolean) {
+      let f = figures.get(id);
+      if (f === undefined) {
+        figures.set(id, (f = { numbers: new Map((Object.keys(next) as Tell[]).map((k) => [k, new Drift(next[k]!)])), fedAt: NEVER, bracedAt: NEVER }));
+        const fresh = new Drift(came && !still ? 1 : 0);
+        fresh.send(t + 200, 0, 1300);
+        f.numbers.set("fresh", fresh);
+        return;
+      }
+      if (!still && (next.health ?? 0) > (f.numbers.get("health")?.to ?? 1)) f.fedAt = t;
+      if (!still && (next.block ?? 0) > (f.numbers.get("block")?.to ?? 0)) f.bracedAt = t;
+      for (const k of Object.keys(next) as Tell[]) if (!f.numbers.has(k)) f.numbers.set(k, new Drift(0));
+      for (const [k, n] of f.numbers) if (k !== "fresh") n.send(t, next[k] ?? 0, still ? 0 : k === "health" ? 220 : 380);
+    },
+    keep(ids: ReadonlySet<string>) { for (const id of figures.keys()) if (!ids.has(id)) figures.delete(id); },
+    /** `fell`: when it was felled, if it was. */
+    at(t: number, id: string, fell: number | undefined): Tells {
+      const f = figures.get(id);
+      if (f === undefined) return {};
+      const fed = t - f.fedAt, braced = t - f.bracedAt;
+      return {
+        ...Object.fromEntries([...f.numbers].map(([k, n]) => [k, n.at(t)])),
+        fed: fed < 0 || fed > 3200 ? 0 : Math.min(1, fed / 350, (3200 - fed) / 900),
+        braced: braced < 0 || braced > 720 ? 0 : Math.min(1, braced / 90, (720 - braced) / 170),
+        fallen: fell === undefined ? 0 : Math.min(1, Math.max(0, (t - fell) / 260)),
+      };
+    },
+  };
+}
+
+const PLAIN: Mood = { act: 1, tier: 0, flame: 0, energy: -1, lit: 0, beacons: 0, waiting: 0 };
+
+export function Crossing(props: StageProps) {
+  const latest = useRef(props);
+  latest.current = props;
+  const canvas = useRef<HTMLCanvasElement>(null);
+  const [failed, fail] = useState(unavailable);
+  const update = useRef<() => void>(() => {});
+  const { rect, backdrop } = props.scene;
+  useLayoutEffect(() => {
+    const surface = canvas.current;
+    if (failed || surface === null) return;
+    const { clock, replay, table } = latest.current;
+    const driver = new StageDriver(clock, replay, {
+      poses: table.poses, looks: table.looks, pictured: () => true,
+      plays: (who, name) => show.plays(who, name),
+      drawn: (who) => { const { low, high } = show.body(who); return { unit: UNIT, foot: MIDDLE + low * UNIT, tall: (high - low) * UNIT }; },
+    });
+    const director = driver.director;
+    director.enters = true;
+    const moodNow = (): Mood => ({ ...PLAIN, ...latest.current.scene.mood });
+    const weather = makeWeather(moodNow()), fray = makeFray(), told = makeTold();
+    let show: ReturnType<typeof makeShow>;
+    try { show = makeShow(surface, moodNow().act, moodNow().beacons); }
+    catch (error) { console.warn("Using illustrated stage", error); fail(true); return; }
+    const pace = makePace(), calm = makeCalm(() => latest.current.form === "phone");
+    /** Foes felled: when each begins to go down, when it is gone, and when it was struck down. */
+    const felled = new Map<string, readonly [from: number, gone: number, at: number]>();
+    let opened = false;
+    /** Who can still come into this fight, as the show knows them; and whether their bodies are all built. */
+    let coming: readonly string[] = [], met = false, stepped = 0;
+    let active = true, presented = "", renders = 0, previous = -100, drew = false, seen = clock.now();
+    let facts: StageProbe;
+
+    function draw() {
+      end.drew();
+      const now = latest.current, level = levelOf(now.motion()), reduced = level === "off", idle = !now.frozen && !reduced;
+      const stamp = driver.time.now(), sea = calm.at(stamp, false), time = idle ? sea / 1000 : 0;
+      const { w, h } = now.scene.rect, unit = 5 / h;
+      director.level = reduced ? "light" : level;
+      director.prune(stamp);
+      show.size(now.scale, now.form ?? "desk", pace.share());
+      let feet = h * 0.65;
+      const cast = [...director.rigs.values()].map((rig) => {
+        if (Number.isNaN(rig.born)) rig.born = stamp;
+        feet = rig.feetY;
+        const pose = director.sampleOf(rig, stamp, { now: sea, reduced, idles: idle, level, scale: w / 1440 });
+        const rise = (pose.body?.rise ?? 0) * rig.height;
+        // A move of its own is drawn as that move; a figure without it leans into the shell's stand-in for it.
+        const move = director.actAt(rig, stamp), act = move && show.plays(rig.who, move.name) ? move : null;
+        const lean = act !== null ? 0 : pose.pose === "attack" ? 0.45 : pose.pose === "play" ? 0.32 : 0;
+        const attack = reduced ? 0 : Math.min(1, Math.abs(rig.lunge.at(stamp)) / (rig.height * 0.62) + lean);
+        // A foe struck keeps its own colours under the blow's light: its body's flash is only a part of it.
+        const flash = rig.side === 1 ? 0.7 : 0.1;
+        let hit = pose.flash ? flash : 0;
+        for (const fx of director.fx) if (!reduced && fx.who === rig.who && fx.kind === "impact" && stamp >= fx.t0) hit = Math.max(hit, (flash * (fx.t1 - stamp)) / (fx.t1 - fx.t0));
+        const fell = felled.get(rig.who), sunk = fell === undefined || pose.alpha === 0 ? 0 : Math.min(1, Math.max(0, (stamp - fell[0]) / (fell[1] - fell[0])));
+        const size = rig.height * UNIT, down = rig.kind === "down";
+        const stand: Stand = {
+          id: rig.who, art: rig.art, size: size * unit, attack, hit, alpha: sunk > 0 ? 1 : pose.alpha, sunk, act, away: director.awayAt(rig, stamp), tells: told.at(stamp, rig.who, fell?.[2]),
+          x: (pose.x - w / 2 + director.punchAt(stamp)) * unit,
+          y: (h / 2 - pose.y + rig.height * MIDDLE + rise - director.punchDownAt(stamp)) * unit - (down ? size * unit * 0.24 : 0),
+          ...(fell === undefined ? { sx: pose.sx, sy: pose.sy * (down ? 0.52 : 1), turn: -pose.rotation - pose.skew * 0.45 } : { sx: 1, sy: 1, turn: 0 }),
+        };
+        return { rig, pose, rise, size, act, stand };
+      });
+      const ground = (h / 2 - feet) * unit - 0.09;
+      show.draw(cast.map((c) => c.stand), ground, weather.lights(stamp, time), (pen, spots, sky) => fray.draw(stamp, pen, spots, sky));
+      const figures = cast.map(({ rig, pose, rise, size, act }) => {
+        const [across, up] = show.stands(rig.who), x = pose.x + across * size, y = pose.y - up * size;
+        return {
+          id: rig.who, pose: pose.pose, x, y, skew: pose.skew, rotation: pose.rotation, rise, flash: pose.flash, alpha: pose.alpha,
+          box: { x: x - size * 0.5, y: y - size, w: size, h: size }, ...(act === null ? {} : { act: { name: act.name, at: act.at } }),
+        };
+      });
+      facts = { t: stamp, acting: director.lit(), figures, moving: director.moving(stamp) || weather.moving(stamp) || fray.moving(stamp), renders: ++renders };
+      const ids = director.present(stamp);
+      if (presented !== ids.join("|")) { presented = ids.join("|"); now.onPresent(ids); }
+    }
+
+    update.current = () => {
+      const now = latest.current, still = levelOf(now.motion()) === "off";
+      const playing = replay.progress() !== null;
+      driver.place(now.scene, still, playing);
+      // With nothing under way the fight stands as its numbers say, whatever end was told before it (a play undone).
+      if (!playing) { weather.stand(); felled.clear(); }
+      const held = now.frozen === true && now.holding?.() !== true;
+      weather.set(driver.time.now(), moodNow(), still || held);
+      for (const f of now.scene.figures) if (f.mood !== undefined) told.set(driver.time.now(), f.id, f.mood, still || held, opened);
+      told.keep(new Set([...now.scene.figures.map((f) => f.id), ...director.rigs.keys()]));
+      opened = true;
+      coming = comingAfter(now.scene.figures.flatMap((f) => (f.art.startsWith("enemy/") ? [f.art.slice(6) as EnemyId] : [])), moodNow().act, moodNow().tier === 2).map((id) => `enemy/${id}`);
+      met = false;
+      if (held) { director.snap(); fray.clear(); }
+      draw();
+    };
+    // Outside React's own calls a throw reaches no boundary: the painted stage takes this one's place from here.
+    const drawn = () => {
+      if (!active) return;
+      try { draw(); }
+      catch (error) { active = false; console.warn("Using illustrated stage", error); fail(true); }
+    };
+    const end = frameEnd(drawn);
+    const graphics = graphicsOf(surface, clock, drawn);
+    replay.setReach((who, target) => director.reachMs(who, target));
+    replay.setGoing((who, how, kill) => director.goingMs(who, how, kill));
+    replay.setPlaced(() => director.placed(driver.time.now()));
+    const unsubscribe = replay.subscribe((cue: StageCue) => {
+      const { t, dur } = driver.time.of(cue), still = cue.snap || levelOf(latest.current.motion()) === "off";
+      for (const b of cue.beats) if (b.beat === "pose") weather.cue(t, b.pose, still);
+      if (!still) for (const b of cue.beats) if (b.beat === "defeat" && b.how === "fall") {
+        const gone = t + director.goingMs(b.who, "fall", null);
+        felled.set(b.who, [Math.max(t + 120, gone - SINK_MS), gone, t]);
+      }
+      if (cue.snap) fray.clear();
+      else fray.cue(cue.beats, t, dur, still);
+      driver.onCue(cue);
+      end.ask();
+    });
+    update.current();
+    latest.current.onApi({ ready: async () => {}, probe: () => { end.settle(); return facts; }, draw });
+    clock.loop(() => {
+      if (!active) return false;
+      if (graphics.gone()) { fail(true); return false; }
+      const now = clock.now(), after = drew;
+      if (!latest.current.frozen) pace.seen(now - seen, drew);
+      seen = now;
+      drew = false;
+      const stamp = driver.time.now(), moving = facts.moving || director.moving(stamp) || weather.moving(stamp) || fray.moving(stamp);
+      calm.at(stamp, moving);
+      if (moving || (!calm.rests() && !latest.current.frozen && levelOf(latest.current.motion()) !== "off" && now - previous >= 32 && !(pace.unsure() && after))) {
+        end.ask();
+        previous = now;
+        drew = true;
+      }
+      // While you think, a step at a time.
+      if (active && !met && !moving && !latest.current.frozen && replay.progress() === null && now - stepped >= 80) {
+        met = !show.prepare(coming);
+        stepped = clock.now();
+      }
+      return active;
+    });
+    return () => {
+      active = false;
+      graphics.stop();
+      unsubscribe();
+      replay.setReach(null);
+      replay.setGoing(null);
+      replay.setPlaced(null);
+      latest.current.onApi(null);
+      update.current = () => {};
+      show.destroy();
+    };
+  }, [failed, backdrop]);
+  useLayoutEffect(() => { update.current(); }, [props.scene, props.scale, props.form]);
+  if (failed) return <><style>{crossingStyle}</style><StandardStage {...props} /></>;
+  return <div data-region="stage" aria-hidden="true" style={{ position: "absolute", left: rect.x, top: rect.y, width: rect.w, height: rect.h, overflow: "hidden" }}>
+    <canvas ref={canvas} data-cinema="fight" data-coast={backdrop} style={{ display: "block", width: "100%", height: "100%" }} />
+    <style>{crossingStyle}</style>
+  </div>;
+}
+
+/** The harbour before a run: every beacon dark, and Pip's lantern the one light on the water. */
+export function Harbour({ still }: { still: boolean }) {
+  const surface = useRef<HTMLCanvasElement>(null);
+  // The box the title is drawn in, for its resolution, as the fight's stage reads it.
+  const box = useDesignBox();
+  const fit = useRef({ scale: 1, form: "desk" as Form });
+  fit.current = { scale: box?.scale ?? 1, form: box?.form ?? "desk" };
+  const redraw = useRef<() => void>(() => {});
+  useLayoutEffect(() => {
+    const canvas = surface.current;
+    if (canvas === null || unavailable()) return;
+    let show: ReturnType<typeof makeShow>;
+    try { show = makeShow(canvas, 1, 0, 2); } catch { return; }
+    let frame = 0, previous = -100, sea = 0;
+    const calm = makeCalm(() => fit.current.form === "phone");
+    const weather = makeWeather({ ...PLAIN, flame: 5 });
+    const draw = (ms: number) => {
+      show.size(fit.current.scale, fit.current.form);
+      const time = still ? 0 : sea / 1000;
+      show.draw([{ id: "hero", art: "hero", x: show.half() * 0.5, y: -0.05, size: 2.5, sx: -1, sy: 1, turn: 0.02 * Math.sin(time * 0.6), attack: 0, hit: 0, alpha: 1, act: null, away: 0, sunk: 0 }], -1.5, weather.lights(1e6, time), () => {});
+    };
+    const tick = (ms: number) => {
+      sea = calm.at(ms, false);
+      if (ms - previous >= 32 && !calm.rests()) { draw(ms); previous = ms; }
+      if (!still) frame = requestAnimationFrame(tick);
+    };
+    tick(0);
+    redraw.current = () => draw(previous);
+    const resize = new ResizeObserver(() => draw(previous));
+    resize.observe(canvas);
+    return () => { cancelAnimationFrame(frame); resize.disconnect(); redraw.current = () => {}; show.destroy(); };
+  }, [still]);
+  // A new scale or form leaves the canvas's own size as it was, so no resize is seen: drawn again at its resolution.
+  useLayoutEffect(() => { redraw.current(); }, [fit.current.scale, fit.current.form]);
+  return <canvas ref={surface} aria-hidden="true" data-cinema="title" style={{ position: "absolute", inset: 0, pointerEvents: "none", width: "100%", height: "100%", display: "block" }} />;
+}

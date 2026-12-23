@@ -1,0 +1,167 @@
+// The measures of the fight's water (the owner, 2026-12-21: "all the kin should be below the hunter, unless they are
+// defending it ... I see a single box, I place my guys in the box"): where Maren, the attack zone, the water behind her,
+// the seabed, the hunter and its kin stand, in units of the stage's own, and the small geometry the rest is built with.
+// One measure for the stage that draws it and the page that stands its numbers on it. Pure.
+
+import type { Rect } from "../../../../packages/shell/src/game.ts";
+
+export type Pt = { readonly x: number; readonly y: number };
+export const TAU = Math.PI * 2;
+export const clamp = (x: number, a = 0, b = 1): number => Math.max(a, Math.min(b, x));
+export const lerp = (a: number, b: number, t: number): number => a + (b - a) * t;
+export const smooth = (a: number, b: number, x: number): number => {
+  const t = clamp((x - a) / (b - a));
+  return t * t * (3 - 2 * t);
+};
+
+/** The least the stage is laid out for, in its units: one to a pixel in a window 1728 by 934. */
+const LEAST = { w: 1728, h: 694 } as const;
+/** Where the water behind Maren begins, from the top. */
+export const TOP = 14;
+
+export type Measure = {
+  /** Design pixels to a unit. */
+  readonly k: number;
+  readonly W: number;
+  readonly H: number;
+  readonly phone: boolean;
+  readonly maren: Pt;
+  readonly marenBar: Pt;
+  readonly hunter: Pt;
+  readonly hunterBar: Pt;
+  readonly zone: { readonly l: number; readonly t: number; readonly r: number; readonly b: number; readonly cx: number; readonly cy: number };
+  readonly food: Pt;
+  readonly bed: { readonly t: number; readonly l: number; readonly r: number };
+  readonly wait: Pt & { readonly rx: number; readonly ry: number };
+  /** How wide each of the two columns behind Maren is, where her six have their places. */
+  readonly col: number;
+  /** Over the hand, across: where the empty place at its end is, for the follower held over it to rise into (water.tsx has it from the hand's own layout); null while none is held that may. */
+  readonly slot: number | null;
+  /** Where the kin that will strike stand, at the front of their side. */
+  readonly front: number;
+  /** Where a kin that defends stands, before the hunter. */
+  readonly meet: number;
+  /** A height given for the least stage, on this one. */
+  readonly y: (v: number) => number;
+};
+
+export function measureOf(stage: Pick<Rect, "w" | "h">, phone: boolean): Measure {
+  const k = Math.max(0.05, Math.min(stage.w / LEAST.w, stage.h / LEAST.h));
+  const W = stage.w / k;
+  const H = stage.h / k;
+  const y = (v: number): number => (v * H) / LEAST.h;
+  // Behind Maren are two columns, each as wide as the widest line of numbers: her six each keep a place there, with room
+  // over each for the two guests it may carry. She stands past them, and the attack zone and the seabed begin past them.
+  const col = phone ? 170 : 138;
+  const wide = 2 * col;
+  const front = W - 498;
+  const hunter = { x: W - 236, y: y(158) };
+  const l = wide + 10;
+  const zone = { l, t: y(24), r: Math.min(l + (phone ? 744 : 614), front - 200), b: y(262) };
+  const life = Math.max(320 * k, letterOf(k, 27, 15) * 9.4) / 2 / k;
+  const foot = H - 4;
+  return {
+    k, W, H, phone, y, col,
+    maren: { x: wide + 134, y: y(396) },
+    marenBar: { x: wide + 8 + life, y: y(534) },
+    hunter,
+    hunterBar: { x: W - 200, y: y(292) },
+    zone: { ...zone, cx: (zone.l + zone.r) / 2, cy: (zone.t + zone.b) / 2 },
+    food: { x: Math.max(614, wide + (phone ? 390 : 408)), y: y(650) - (phone ? 14 : 0) },
+    bed: { t: y(582), l: wide, r: Math.max(940, W * 0.55) },
+    wait: { x: wide / 2, y: (TOP + foot) / 2, rx: wide / 2 - 3, ry: (foot - TOP) / 2 },
+    front,
+    meet: lerp(zone.r, hunter.x - 190, 0.6),
+    slot: null,
+  };
+}
+
+const letterOf = (k: number, u: number, px: number): number => Math.max(u * k, px);
+/** A size for words and numbers: `u` units, but never under `px` design pixels. */
+export const letter = (m: Measure, u: number, px: number): number => letterOf(m.k, u, px);
+
+/**
+ * How big a life stands, in design pixels: as wide as its numbers and its bar, and wider, toward the open water, by what a
+ * small screen has no room for in that: a promise, what the dark hides, each status.
+ */
+export function lifeBox(m: Measure, o: { readonly moves: boolean; readonly doubt: boolean; readonly marks: number }): { readonly w: number; readonly h: number; readonly more: number } {
+  const size = letter(m, 27, 15);
+  const base = Math.max(Math.round(320 * m.k), Math.round(size * 9.4));
+  const more = Math.max(0, Math.round(size * ((o.moves ? 7.8 : 5.4) + (o.doubt ? 1.5 : 0) + 1.5 * o.marks)) + 24 - base);
+  return { w: base + more, h: Math.round(size * 1.5), more };
+}
+
+/** The row of the hunter's three stages: under its life on a desk; on a phone over it, at the page's edge, since its kin crowd up to the life; `top`: there at the top of the water, over a hunter whose rule is told by what hangs under it (stand.ts `hangs`). */
+export function stagesAt(m: Measure, top = false): { readonly l: number; readonly t: number; readonly r: number; readonly b: number } {
+  const size = letter(m, 16, 11.5);
+  const wide = size * 11.7;
+  const high = size * 1.6 + 3;
+  const y = m.hunterBar.y * m.k;
+  if (!m.phone) return { l: m.hunterBar.x * m.k - wide / 2, r: m.hunterBar.x * m.k + wide / 2, t: y + letter(m, 27, 15) * 0.95, b: y + letter(m, 27, 15) * 0.95 + high };
+  const b = top ? 3 + high : y - lifeBox(m, { moves: true, doubt: false, marks: 0 }).h / 2 - 1;
+  return { l: m.W * m.k - 4 - wide, r: m.W * m.k - 4, t: b - high, b };
+}
+
+/** Where a life's left edge stands, in design pixels: about its place, growing toward the open water, and whole on the page. */
+export function lifeLeft(m: Measure, x: number, box: { readonly w: number; readonly more: number }, hers: boolean): number {
+  const left = x * m.k - (box.w - box.more) / 2 - (hers ? 0 : box.more);
+  return Math.max(3, Math.min(m.W * m.k - box.w - 3, left));
+}
+
+/** A place inside the attack zone, from 0 to 1 across and down, and back. */
+export const inZone = (m: Measure, p: Pt): Pt => ({ x: lerp(m.zone.l + 78, m.zone.r - 74, clamp(p.x)), y: lerp(m.zone.t + 50, m.zone.b - 50, clamp(p.y)) });
+export const ofZone = (m: Measure, p: Pt): Pt => ({ x: clamp((p.x - m.zone.l - 78) / (m.zone.r - m.zone.l - 152)), y: clamp((p.y - m.zone.t - 50) / (m.zone.b - m.zone.t - 100)) });
+
+// ---- a way through the water -------------------------------------------------------------------------------------------
+
+/** A point of a way: where it is, which way it goes there, and how far along it is. */
+export type Step = Pt & { readonly dx: number; readonly dy: number; readonly s: number };
+export type Way = { readonly pts: readonly Step[]; readonly len: number };
+
+/** A curve from `S` to `E` by two handles, as points with their direction and their distance along it. */
+export function swimway(S: Pt, a: Pt, b: Pt, E: Pt, n = 34): Way {
+  const at: { x: number; y: number; s: number }[] = [];
+  let s = 0;
+  for (let i = 0; i <= n; i++) {
+    const t = i / n;
+    const u = 1 - t;
+    const x = u * u * u * S.x + 3 * u * u * t * a.x + 3 * u * t * t * b.x + t * t * t * E.x;
+    const y = u * u * u * S.y + 3 * u * u * t * a.y + 3 * u * t * t * b.y + t * t * t * E.y;
+    if (i > 0) s += Math.hypot(x - at[i - 1]!.x, y - at[i - 1]!.y);
+    at.push({ x, y, s });
+  }
+  const pts = at.map((p, i) => {
+    const q = at[Math.min(n, i + 1)]!;
+    const o = at[Math.max(0, i - 1)]!;
+    const d = Math.hypot(q.x - o.x, q.y - o.y) || 1;
+    return { ...p, dx: (q.x - o.x) / d, dy: (q.y - o.y) / d };
+  });
+  return { pts, len: s };
+}
+
+/** The point `s` along a way. */
+export function along(way: Way, s: number): Step {
+  const { pts, len } = way;
+  const at = clamp(s, 0, len);
+  let i = 1;
+  while (i < pts.length - 1 && pts[i]!.s < at) i++;
+  const a = pts[i - 1]!;
+  const b = pts[i]!;
+  const t = b.s === a.s ? 0 : (at - a.s) / (b.s - a.s);
+  return { x: lerp(a.x, b.x, t), y: lerp(a.y, b.y, t), dx: lerp(a.dx, b.dx, t), dy: lerp(a.dy, b.dy, t), s: at };
+}
+
+/** How far along a way that runs across the water `x` is. */
+export function reachX(way: Way, x: number): number {
+  const { pts } = way;
+  const dir = pts[pts.length - 1]!.x < pts[0]!.x ? -1 : 1;
+  for (let i = 1; i < pts.length; i++) {
+    if ((pts[i]!.x - x) * dir < 0) continue;
+    const a = pts[i - 1]!;
+    const b = pts[i]!;
+    return lerp(a.s, b.s, b.x === a.x ? 0 : clamp((x - a.x) / (b.x - a.x)));
+  }
+  return way.len;
+}
+
+export const nearWay = (way: Way, p: Pt): number => way.pts.reduce((best, q) => Math.min(best, Math.hypot(q.x - p.x, q.y - p.y)), Infinity);

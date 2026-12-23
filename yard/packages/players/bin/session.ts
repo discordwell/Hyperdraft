@@ -1,10 +1,9 @@
 // The session driver: `pnpm play:session <command> --dir D ...`. A model
 // player plays a whole run through it, one shell call per batch of actions.
 //
-//   new     --dir D --seed N [--hard] [--game ID] [--tuning NAME] [--build NAME] [--arm FORK:ARM]   start a run in D
+//   new     --dir D --seed N [--hard] [--game ID] [--tuning NAME] [--arm FORK:ARM]   start a run in D
 //                                       (the game by its manifest, default four-dollars; NAME: one of the game's
-//                                       tunings, default its own; --build: a blind build the harness planted,
-//                                       harness/run/blind.ts; --arm: an arm of a fork of the game's bible/forks.json,
+//                                       tunings, default its own; --arm: an arm of a fork of the game's bible/forks.json,
 //                                       its content paths set, so a player seat plays every arm, ask beast T5-armplay)
 //   act     --dir D [--brief] "c1; c2"  apply commands in order; print what happened and the screen
 //   show    --dir D [--brief] [--all]   print the screen (--all adds relics, deck and piles)
@@ -17,18 +16,18 @@
 //                                       (BRIEF 5.13); --fights elite,boss keeps only those fights' turns
 //   forecast --dir D "<end of turn>"    what that end of the turn would do now, said, changing nothing (a game whose pack
 //                                       exports forecastWork: delve's Work, T5 r3)
+//   try     --dir D "<command>"         what one action of a fight would do now, said, changing nothing
 //
 // Every command after `new` plays the game the run's meta names, under the tuning it names. The story between cases is
 // the pack's, where its manifest names one; a game with none plays without it and says so.
 
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
-import { homedir } from "node:os";
 import { join } from "node:path";
 import type { Story, toldOf } from "@yard/content-noir";
 import type { Game, GameState } from "@yard/core";
 import { applyOverrides, namedTuningOf, observe, withNamedTuning } from "@yard/core";
-import { DEFAULT_GAME, ManifestError, gameArg, packUrl, readManifest } from "../../core/node/manifest.ts";
-import { renderIntro } from "@yard/protocol";
+import { DEFAULT_GAME, ManifestError, gameArg, onCore, packUrl, readManifest } from "../../core/node/manifest.ts";
+import { aheadText, renderIntro } from "@yard/protocol";
 import type { ForecastWork, LogLine, SessionMeta, Where } from "../src/index.ts";
 import {
   FILES,
@@ -70,7 +69,7 @@ type StoryOf = NonNullable<Parameters<typeof applyBatch>[4]>;
 const OLD_NAMES: Readonly<Record<string, string>> = { noir: DEFAULT_GAME };
 
 async function played(name: string): Promise<Played> {
-  const m = readManifest(OLD_NAMES[name] ?? name);
+  const m = onCore(readManifest(OLD_NAMES[name] ?? name));
   const pack = (await import(packUrl(m))) as Record<string, unknown>;
   const game = pack[m.pack.export] as Game | undefined;
   if (game === undefined) throw new ManifestError(`${m.pack.module} has no export ${m.pack.export}`);
@@ -87,29 +86,6 @@ async function played(name: string): Promise<Played> {
         ? null
         : (before, after, action, events) => storyText(told(story, game.content, { before: observe(game, before), after: observe(game, after), action, events, last: after.run.lastEncounter })?.told ?? null),
   };
-}
-
-/**
- * A blind build (the blind paired test, DESIGN 5.6; harness/run/blind.ts): content overrides the harness planted under a
- * blind name, outside the repository, so a player's tools do not show what was changed. `new --build NAME` plays it and
- * names it in the run's folder (`build.json`, the name alone); every later command reads that name and plays the same.
- */
-const BUILD_FILE = "build.json";
-const blindDir = (): string => process.env["YARD_BLIND_DIR"] || join(homedir(), ".cache", "yard", "blind");
-
-function withBuild(p: Played, a: Args): Played {
-  const named = a.values.get("--build") ?? (existsSync(join(a.dir, BUILD_FILE)) ? (JSON.parse(readFileSync(join(a.dir, BUILD_FILE), "utf8")) as { name: string }).name : undefined);
-  if (named === undefined) return p;
-  if (!/^b-[0-9a-f]{8}$/.test(named)) throw new UsageError(`--build takes a blind build's name, b- and eight hex digits: "${named}"`);
-  const f = join(blindDir(), p.id, `${named}.json`);
-  if (!existsSync(f)) throw new UsageError(`no blind build ${named} of ${p.id} on this machine (${join("~/.cache/yard/blind", p.id, `${named}.json`)}): the harness plants them when the players are launched`);
-  const build = JSON.parse(readFileSync(f, "utf8")) as { content?: Readonly<Record<string, unknown>> };
-  const content = Object.entries(build.content ?? {}).map(([path, value]) => ({ path: path.split("."), value }));
-  if (a.verb === "new" && !existsSync(join(a.dir, FILES.meta))) {
-    mkdirSync(a.dir, { recursive: true });
-    writeFileSync(join(a.dir, BUILD_FILE), `${JSON.stringify({ name: named })}\n`);
-  }
-  return { ...p, game: applyOverrides(p.game, { tuning: [], content }) };
 }
 
 /**
@@ -146,7 +122,7 @@ function withArm(p: Played, a: Args): Played {
 }
 
 const USAGE = `usage:
-  session new     --dir D --seed N [--hard] [--game ID] [--tuning NAME] [--build NAME] [--arm FORK:ARM]
+  session new     --dir D --seed N [--hard] [--game ID] [--tuning NAME] [--arm FORK:ARM]
   session act     --dir D [--brief] "<command>; <command>; ..."
   session show    --dir D [--brief] [--all]
   session story   --dir D
@@ -155,13 +131,14 @@ const USAGE = `usage:
   session summary --dir D
   session check   --dir D
   session turns   --dir D [--fights elite,boss]
-  session forecast --dir D "<end of turn>"`;
+  session forecast --dir D "<end of turn>"
+  session try     --dir D "<command>"`;
 
 class UsageError extends Error {}
 
 // The one list of verbs: parseArgs refuses any other, and main's switch must answer each (its default is `never`), so a
 // verb with a case but no entry here, or the reverse, does not compile (`turns` was refused that way, trunk check B).
-const VERBS = ["new", "act", "show", "story", "replay", "summary", "check", "turns", "forecast"] as const;
+const VERBS = ["new", "act", "show", "story", "replay", "summary", "check", "turns", "forecast", "try"] as const;
 type Verb = (typeof VERBS)[number];
 const isVerb = (s: string): s is Verb => (VERBS as readonly string[]).includes(s);
 
@@ -176,7 +153,7 @@ function parseArgs(argv: readonly string[]): Args {
   const rest: string[] = [];
   for (let i = 0; i < tail.length; i++) {
     const a = tail[i]!;
-    if (a === "--dir" || a === "--seed" || a === "--to" || a === "--game" || a === "--tuning" || a === "--fights" || a === "--build" || a === "--arm") {
+    if (a === "--dir" || a === "--seed" || a === "--to" || a === "--game" || a === "--tuning" || a === "--fights" || a === "--arm") {
       const v = tail[++i];
       if (v === undefined) throw new UsageError(`${a} needs a value`);
       values.set(a, v);
@@ -292,6 +269,16 @@ function cmdForecast(a: Args, p: Played): void {
   for (const l of forecastText(game, loaded.state, typed, p.forecast)) out(l);
 }
 
+/** `try`: what an action of the fight would do now, with nothing logged or changed. */
+function cmdTry(a: Args, p: Played): void {
+  const typed = a.rest.join(" ").trim();
+  if (typed === "") throw new UsageError('try needs an action, as in try --dir D "play Jab"');
+  const game = gameOf(p, readMeta(a.dir));
+  const loaded = load(game, a.dir);
+  if (loaded.rebuilt !== null) out(`(${loaded.rebuilt}; it was rebuilt from the log.)`);
+  for (const l of aheadText(game, loaded.state, typed)) out(l);
+}
+
 const whereText = (w: Where): string => `act ${w.act} day ${w.day}, HP ${w.hp}, ${w.screen}${w.turn === null ? "" : ` turn ${w.turn}`}${w.case === null ? "" : ` of ${w.case}`}`;
 
 function cmdReplayKeys(game: Game, meta: SessionMeta, lines: readonly LogLine[]): void {
@@ -371,11 +358,9 @@ async function main(argv: readonly string[]): Promise<number> {
   try {
     const a = parseArgs(argv);
     if (a.verb !== "new" && a.values.has("--game")) throw new UsageError("--game is for new: every later command plays the game the run's meta names");
-    // A new run plays the game --game names; every later command, the game its meta names. A blind build (--build) is
-    // named in the run's folder, so every later command plays it too.
-    if (a.verb !== "new" && a.values.has("--build")) throw new UsageError("--build is for new: every later command plays the build the run's folder names");
+    // A new run plays the game --game names; every later command, the game its meta names.
     if (a.verb !== "new" && a.values.has("--arm")) throw new UsageError("--arm is for new: every later command plays the arm the run's folder names");
-    const p = withArm(withBuild(await played(a.verb === "new" ? gameArg(argv) : readMeta(a.dir).game), a), a);
+    const p = withArm(await played(a.verb === "new" ? gameArg(argv) : readMeta(a.dir).game), a);
     const verb = a.verb;
     switch (verb) {
       case "story":
@@ -403,6 +388,9 @@ async function main(argv: readonly string[]): Promise<number> {
         return 0;
       case "forecast":
         cmdForecast(a, p);
+        return 0;
+      case "try":
+        cmdTry(a, p);
         return 0;
       default: {
         const unanswered: never = verb;

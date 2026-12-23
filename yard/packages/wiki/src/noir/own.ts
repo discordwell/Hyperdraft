@@ -2,9 +2,11 @@
 // the rules its pages cite, its decks' names, its five symbols and Drunk's table. The builder prints them where any
 // game's lines go; another game's are its own.
 
-import { drunkChances, drunkFree } from "@yard/core";
+import { content } from "@yard/content-noir";
+import type { ActionId, CaseId, EnemyId, Game, Growth } from "@yard/core";
+import { andList, drunkChances, drunkFree } from "@yard/core";
 import type { Model } from "../model.ts";
-import type { WikiOwn } from "../own.ts";
+import type { OwnPart, WikiOwn } from "../own.ts";
 import { noirManual } from "./manual.ts";
 
 /** Rule 165, which gives Drunk its chances: its section's page states them as a table, from the tuning the game runs on. */
@@ -20,11 +22,44 @@ function drunkTable(model: Model): string {
   return `<table class="mini"><caption>Drunk as your turn starts</caption><thead><tr><th>Drunk</th><th>Attack misses</th><th>Symbols dead</th></tr></thead><tbody><tr><td>0 to ${drunkFree(t)}</td><td>0%</td><td>0%</td></tr>${rows.join("")}</tbody></table>`;
 }
 
+/** What a fight that gets ready has on the day it is walked into. */
+function whenLine(g: Growth): string {
+  const [from, to] = g.days;
+  const [least, most] = g.healthBps.map((b) => b / 100);
+  return `Up to day ${from} its people have ${least}% of their health, from day ${to} ${most}%${to - from > 1 ? ", and as much more each day between" : ""}.`;
+}
+
+type Line = { readonly line: string };
+
+/** A fight's odd rule, as the fight says it at its start, and the day its people have grown by. */
+function caseParts(id: string, game: Game): readonly OwnPart[] {
+  const c = game.content.cases[id as CaseId];
+  const room = c?.mech?.["case"] as { readonly says?: Line; readonly hard?: { readonly says?: Line } } | undefined;
+  return [
+    ...(room?.says === undefined ? [] : [{ title: "The odd rule", lines: [room.says.line, ...(room.hard?.says === undefined ? [] : [`On Hard: ${room.hard.says.line}`])] }]),
+    ...(c?.grows === undefined ? [] : [{ title: "Early and late", lines: [whenLine(c.grows)] }]),
+  ];
+}
+
+type Bids = { readonly id: string; readonly bid: ActionId; readonly bids: number; readonly instead: Readonly<Record<string, ActionId>> };
+
+/** What somebody who bids against you does once the bids are made (mechanics `case/rooms/act3/lot.ts`): the order on the page is the one before. */
+function enemyParts(id: string): readonly OwnPart[] {
+  return Object.values(content.cases).flatMap((c): readonly OwnPart[] => {
+    const rule = (c.mech?.["case"] as { readonly rule?: Bids } | undefined)?.rule;
+    const swing = rule?.id === "lot" ? rule.instead[id] : undefined;
+    if (rule === undefined || swing === undefined) return [];
+    const name = (move: ActionId) => content.enemies[id as EnemyId]!.pattern.actions.find((a) => a.id === move)!.name;
+    const both = andList(Object.keys(rule.instead).map((e) => content.enemies[e as EnemyId]!.name));
+    return [{ title: "The last bid", lines: [`${both} go higher ${rule.bids} times between them. After that, ${name(swing)} replaces ${name(rule.bid)}.`] }];
+  });
+}
+
 export const noirOwn: WikiOwn = {
   manual: noirManual,
   lines: {
     quickStart: "Play a card for its effect or spend it for symbols at no energy cost. Fill the last step to close the case, even if enemies are still standing.",
-    relics: " Beat bosses for boss relics. Only the Fence sells Fence relics. Regular and Hard use the same relics.",
+    relics: " Beat bosses for boss relics. Only the shop sells shop relics. Regular and Hard use the same relics.",
     cards: " Regular and Hard use the same cards.",
     // The legend of the rarity corners (the owner, 2026-12-06, BRIEF 5.14: "card rarity should have a visual indication").
     rarity: (c) => ` A card reward offers commons, uncommons and rares (rule ${c.refs([123])}); a boss offers only rares (rule ${c.refs([101])}).`,
@@ -39,4 +74,6 @@ export const noirOwn: WikiOwn = {
   symbols: ["boot", "lens", "lips", "key", "book"],
   ruleTables: { [DRUNK_RULE]: drunkTable },
   flagsRule: 103,
+  caseParts,
+  enemyParts,
 };

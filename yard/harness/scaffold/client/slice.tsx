@@ -10,7 +10,7 @@ import type { Block, Log, Slice } from "../../../packages/shell/src/game.ts";
 import type { Dug, Local, Shape } from "./engine.tsx";
 import { dugOf } from "./grid.tsx";
 
-const NONE: Local = { aim: null, dug: [], rest: null, scene: 0 };
+const NONE: Local = { aim: null, dug: [], rest: null, scene: 0, fired: null };
 
 /** Escape (`Slice.cancel`): the pick goes, or nothing is held. */
 export const cancel = (l: Local): Local | null => (l.aim === null ? null : { ...l, aim: null });
@@ -50,7 +50,7 @@ export function healedBefore(shown: Log<GameEvent>): number | null {
 
 export const slice: Slice<Shape> = {
   init: () => NONE,
-  model: (i) => ({ obs: i.obs, shown: i.shown, view: i.view, legal: i.legal, aim: i.local.aim, dug: i.local.dug, rest: i.local.rest, scene: i.local.scene, shell: i.shell }),
+  model: (i) => ({ obs: i.obs, shown: i.shown, view: i.view, legal: i.legal, aim: i.local.aim, dug: i.local.dug, rest: i.local.rest, scene: i.local.scene, fired: i.local.fired, shell: i.shell }),
   update: (local, msg) => {
     switch (msg.t) {
       case "aim":
@@ -69,11 +69,14 @@ export const slice: Slice<Shape> = {
   onStep: (step, local) => {
     const legal = step.before.legal.map((l) => ({ key: l.key as never, action: l.action }));
     const dug = dugOf(step.before, legal, step.key);
-    // A rest taken: a day off's, or a stop's whose step went straight on into what came next.
-    const healed = step.action.t === "offDuty" && step.action.what === "rest" ? step.after.run.hp - step.before.run.hp : step.before.screen.view === "encounter" ? null : healedBefore(step.shown);
+    // A rest taken: a day off's, or a stop's whose step went straight on into what came next. What an event heals is no rest.
+    const healed = step.action.t === "offDuty" && step.action.what === "rest" ? step.after.run.hp - step.before.run.hp : step.before.screen.view === "encounter" || step.action.t === "mech" ? null : healedBefore(step.shown);
     // The scenes a step comes to are the step's own: none of their pictures has been gone on from yet.
-    return { aim: null, dug: dug === null ? local.dug : [...local.dug, dug], rest: healed === null ? null : { heal: healed }, scene: 0 };
+    return { aim: null, dug: dug === null ? local.dug : [...local.dug, dug], rest: healed === null ? null : { heal: healed }, scene: 0, fired: null };
   },
+  // A card in play lights as it does something: counted, so the same one twice lights twice.
+  onCue: ({ cue }, local) =>
+    cue.t === "event" && cue.event.e === "triggered" && cue.event.by.src === "habit" ? { ...local, fired: { uid: cue.event.by.card as unknown as number, n: (local.fired?.n ?? 0) + 1 } } : local,
   onSettle: (obs, local) => (local.aim !== null && obs.screen.view === "encounter" && obs.screen.hand.some((h) => h.uid === local.aim) ? local : { ...local, aim: null }),
   cancel,
   kept: { write: (local) => ({ dug: local.dug }), read: readDug },

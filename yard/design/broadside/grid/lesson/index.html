@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>The refresher</title>
+<!-- To try the lessons of a toy: serve the folder grid/ and open lesson/index.html?toy=../sample/rules.mjs&lessons=found/sample.json -->
+<style>
+  body { margin: 0; background: #0a0e14; color: #dfe6ee; font: 17px/1.4 system-ui, sans-serif; display: grid; justify-items: center }
+  main { width: min(96vw, 860px); padding: 12px 0 }
+  h2 { font-size: 26px; font-weight: 600; margin: 4px 0 } p { margin: 4px 0; color: #a9b6c4 } .say { color: #ffd98a; min-height: 1.4em }
+  svg { width: 100%; max-height: 62vh; display: block } text { font-size: .7px; text-anchor: middle; fill: #0a0e14; font-weight: 700 }
+  .sea { fill: #121a24 } .shot { fill: #5a2a22 } .me { fill: #cfd8e3 } .foe { fill: #d8604c } .mine { fill: #6db3e8 } .bow { fill: #0a0e14; opacity: .55 } .hit { stroke: #ffd98a; stroke-width: .14 }
+  .moves { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0; min-height: 44px } .top { display: flex; justify-content: space-between; align-items: center; color: #a9b6c4 }
+  button { font: inherit; min-height: 44px; padding: 6px 14px; color: inherit; background: #1d2937; border: 1px solid #3a4a5c; border-radius: 6px; cursor: pointer }
+  button:hover:enabled { background: #2a3a4d } button:disabled { opacity: .45; cursor: default } .tried { text-decoration: line-through } .chosen:disabled { opacity: 1; border-color: #ffd98a } .next, .show { border-color: #ffd98a }
+</style>
+<main></main>
+<script type="module">
+  import { refresher } from './page.mjs';
+  const q = new URLSearchParams(location.search), at = document.querySelector('main');
+  const rules = await import(new URL(q.get('toy') ?? '../sample/rules.mjs', location.href)), lessons = await (await fetch(q.get('lessons') ?? 'found/sample.json')).json();
+  const menu = () => { const b = document.createElement('button'); b.textContent = 'The refresher'; b.onclick = play; at.replaceChildren(b); };
+  const play = () => refresher(at, { rules, lessons, leave: menu });
+  play();
+</script>
+</html>

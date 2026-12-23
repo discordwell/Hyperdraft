@@ -1,0 +1,295 @@
+{
+  "about": "What is said when an order is given, when it begins and when it is done. A line is a string, said by the order's `who`, or { says, who, if }. `if`: first (said once in a player's life), again (the same order, and side, as the last time), other (the opposite side is under way or full), side, out (a boat is out). A line with {side}, {Side}, {place}, {n} or {total} in it is said only when the event brings one. `places`: her districts, three abreast, from the bow back. `at`: where on her it happens. `takes`: turns until it is done, a first guess for a toy. `hush`: nobody speaks for so many ms after it begins. `series`: said in this order, one a fight, on through all runs. The rules live in crew.mjs.",
+  "people": {
+    "hale": { "name": "Una Hale", "post": "first hand of the Works", "where": "works", "wants": "to know whether they did it right", "talks": "short facts, numbers first; 'not since' where others say 'impossible'", "voice": { "pitch": 185, "age": 0.6, "pace": 0.9, "through": "tube" } },
+    "marsh": { "name": "Teo Marsh", "post": "the Organist", "where": "pipes", "wants": "to hear them all, and is ashamed of how much", "talks": "quietly, about breath; sorry for the neighbors", "voice": { "pitch": 125, "age": 0.3, "pace": 0.9, "through": "tube" } },
+    "orr": { "name": "Sabine Orr", "post": "the Reader", "where": "reader", "wants": "every name she reads out to be answered", "talks": "places, numbers, what is being done; no adjectives", "voice": { "pitch": 205, "age": 0.2, "pace": 0.95, "through": "hall" } },
+    "kit": { "name": "Kit Larkin", "post": "first boat out", "where": "boats", "wants": "to see both ends of her at once", "talks": "fast, and exact about size", "voice": { "pitch": 240, "age": 0, "pace": 1.25, "through": "radio" } },
+    "wheelhouse": { "name": "The wheelhouse", "where": "wheel", "voice": { "pitch": 150, "age": 0.3, "pace": 1.05, "many": 6, "through": "tube" } },
+    "fires": { "name": "The engines", "where": "fires", "voice": { "pitch": 110, "age": 0.4, "pace": 1, "many": 9, "through": "tube" } },
+    "pipes": { "name": "The {side} pipes", "where": "pipes", "voice": { "pitch": 165, "age": 0.2, "pace": 1.05, "many": 8, "through": "tube" } },
+    "ports": { "name": "The {side} doors", "where": "ports", "voice": { "pitch": 175, "age": 0.2, "pace": 1.1, "many": 7, "through": "tube" } },
+    "decks": { "name": "All decks", "where": "decks", "voice": { "pitch": 180, "age": 0.3, "pace": 1, "many": 12, "through": "hall" } }
+  },
+  "places": ["Lower Orchard", "Glasshouse Row", "Haymarket", "The Steps", "Upper Weir", "North Gallery", "Pipe Street", "Ninth Terrace", "Anchor Hill", "The Nurseries", "Cooper's Lock", "Long Meadow", "Tanners' Bridge", "Fifth Water", "Kiln End", "Rope Walk", "Larder Street", "Sunday Market", "The Schools", "High Allotments", "Cloth Hall", "West Ferry", "The Observatory", "Old Bakery"],
+  "opening": [
+    "That's an order. We haven't had one in nine hundred years. Thank you.",
+    "That's an order. We'd begun to think there was only the one. Thank you.",
+    "That's an order. We kept everything oiled, in case. Thank you."
+  ],
+  "orders": {
+    "wheel": {
+      "plate": "Wheel to {side}", "at": "wheel", "who": "hale", "takes": 2,
+      "given": [
+        "Three thousand on the chain. It will be a while.",
+        { "who": "wheelhouse", "says": "To {side}! No, this isn't the drill!" },
+        "{Side} it is. I'll walk the chain myself.",
+        "I need three thousand on it. All eleven thousand have come.",
+        "To {side}. We've oiled that side every morning for forty years.",
+        { "who": "orr", "says": "To everyone. We are turning to {side}. Please hold your soup." },
+        { "who": "wheelhouse", "says": "{Side}! All together! Walk, don't run!" },
+        { "says": "More {side}. She's only just got used to the first one.", "if": { "again": true } },
+        { "says": "The other way. She'll finish this one first.", "if": { "other": true } }
+      ],
+      "begun": [
+        "Wheel's over. She hasn't heard yet.",
+        "The bow's moving. The stern will hear about it tonight.",
+        { "who": "wheelhouse", "says": "The needle moved! Did you see the needle?" },
+        "Eleven miles of chain, and it's tight all the way.",
+        { "who": "marsh", "says": "I can hear her bending. It's a very low F." },
+        { "who": "orr", "says": "The pictures in the long galleries hang crooked. That is the turn." },
+        { "says": "One degree. I've waited my whole life for one degree.", "if": { "first": true } }
+      ],
+      "done": [
+        "There. Different ice in the window.",
+        "That's the wheel back. The bow will stop when it's ready.",
+        { "who": "wheelhouse", "says": "We turned her! Somebody write it down!" },
+        "She's come round. Nobody alive has seen it from here.",
+        { "who": "orr", "says": "We have turned. Some people on the {side} side miss the view." },
+        "She's round. She'd like to keep going. We're holding her.",
+        { "who": "kit", "says": "I was beside you. Now I'm in front of you. I didn't move.", "if": { "out": true } }
+      ]
+    },
+    "ahead": {
+      "plate": "Ahead", "at": "fires", "who": "hale", "takes": 2,
+      "given": [
+        { "says": "One engine, and she'll go on one. Watch.", "if": { "first": true } },
+        "Ahead. The book says gently. It's underlined.",
+        { "who": "fires", "says": "Open her up! Slowly! Slowly!" },
+        "Ahead. Somebody tell the nurseries. The cots have wheels.",
+        { "who": "orr", "says": "To everyone. We are going ahead. Things will lean." },
+        { "who": "fires", "says": "More air! Who's sitting on the air?" },
+        { "says": "More? The engines didn't know there was more.", "if": { "again": true } }
+      ],
+      "begun": [
+        "Look at the water glass, not the window.",
+        { "who": "orr", "says": "Every door in the ship has just swung shut." },
+        "I've never seen that needle off its pin.",
+        { "who": "fires", "says": "It's shaking right up to the bulkhead! Stand back!" },
+        { "who": "orr", "says": "The fountains in Long Meadow are falling toward the stern." }
+      ],
+      "done": [
+        "It isn't fast. There's a lot of it.",
+        { "who": "fires", "says": "She's going! We're doing that!" },
+        "She's moving. I wouldn't stand in front of her.",
+        { "who": "marsh", "says": "There's a draft in the pipes. They hum when she moves." },
+        { "who": "orr", "says": "We are under way. The clocks at the bow are a little ahead." },
+        { "who": "kit", "says": "You've started. I can tell because I'm falling behind.", "if": { "out": true } }
+      ]
+    },
+    "stop": {
+      "plate": "Let her stop", "at": "fires", "who": "hale", "takes": 3,
+      "given": [
+        "We can stop. We can't stop here.",
+        { "who": "fires", "says": "Down! Bring it down! Don't let it go cold!" },
+        { "who": "orr", "says": "To everyone. We are stopping. It will take the afternoon." },
+        "Four thousand valves to close. I'll need everybody who has two hands.",
+        "Stopping. She'll want to know why."
+      ],
+      "begun": [
+        "Everything's shut. She's thinking about it.",
+        { "who": "fires", "says": "We've stopped. She hasn't." },
+        { "who": "orr", "says": "The lake at Fifth Water has come up over the path." },
+        "That smell is the valves. It's a good smell. It means they shut."
+      ],
+      "done": [
+        "Stopped. We know how to do this one.",
+        "We went by it, but she's stopped.",
+        { "who": "orr", "says": "We have stopped. Please go on leaning until the pictures hang straight." },
+        { "who": "marsh", "says": "She's stopped. You can hear the clock on the bridge again." },
+        { "who": "fires", "says": "She's stopped. We don't like how quiet it is." }
+      ]
+    },
+    "load": {
+      "plate": "Load the {side} guns", "at": "pipes", "who": "marsh", "takes": 2,
+      "given": [
+        "The {side} side. I know them all by name.",
+        "Filling to {side}. It'll be cold in the galleries. That's the wind.",
+        { "who": "pipes", "says": "{Side} pipes! Covers off! All of them!" },
+        "Somebody's laundry was in number nine. It's down now.",
+        { "who": "hale", "says": "Wind to {side}. My mother painted that valve." },
+        { "who": "orr", "says": "To the {side} galleries. Please take your birds indoors." },
+        "All five hundred and fifty? I'll want the big bellows.",
+        { "says": "Both sides? I'd only ever thought about one.", "if": { "other": true } }
+      ],
+      "begun": [
+        "That sound is only them breathing in.",
+        "They're drawing. Hold your hat on the {side} stairs.",
+        "The small ones are full. The big ones have only started.",
+        { "who": "orr", "says": "Doors on the {side} side won't open. It's the wind. Don't pull." },
+        { "who": "pipes", "says": "Here it comes! Let go of the ropes!" }
+      ],
+      "done": [
+        "Pipes full. Nobody's talking. It seems rude.",
+        "{Side} side's full. They'll hold it as long as you like.",
+        "They're full. I can feel it in my teeth.",
+        { "who": "pipes", "says": "{Side} side full! Nobody lean on anything!" },
+        { "who": "hale", "says": "{Side} is full. Two valves leaked. I've been told which." },
+        "Five hundred and fifty, all full. They'd like to be let go."
+      ]
+    },
+    "open": {
+      "plate": "Open the {side} doors", "at": "ports", "who": "ports", "takes": 1,
+      "given": [
+        "Two of them are painted shut. We'll manage.",
+        { "who": "hale", "says": "{Side} doors. Mind the window boxes." },
+        "{Side} doors! Put your backs into it!",
+        { "who": "orr", "says": "To the {side} side. You're about to have a view." },
+        { "who": "marsh", "says": "Slowly, please. I've only ever seen them shut." }
+      ],
+      "begun": [
+        "You can feel the cold come in.",
+        { "who": "orr", "says": "Swallows have come out of number forty. We'll find them somewhere." },
+        "That's one! That's two! Keep going!",
+        { "who": "hale", "says": "Rust in the hinges, and they move anyway. Good hinges." }
+      ],
+      "done": [
+        { "who": "marsh", "says": "Open. Now there's nothing in front of it." },
+        "All open! We can see them from here!",
+        { "who": "hale", "says": "{Side} doors open. Ten miles of them." },
+        { "who": "orr", "says": "The {side} side is open to the sky. Coats on, please." },
+        { "who": "kit", "says": "There's a row of doors opening on you. I can't see where it ends.", "if": { "out": true } }
+      ]
+    },
+    "fire": {
+      "plate": "Fire the {side} guns", "at": "pipes", "who": "marsh", "takes": 1, "big": true, "hush": 2300,
+      "given": [
+        { "says": "All of it? Yes. Yes, all right.", "if": { "first": true } },
+        "I'm sorry, everybody downstairs.",
+        { "who": "orr", "says": "To everyone. This will be loud. It will be over soon." },
+        "{Side} side. From the top. Together. Or nearly.",
+        { "who": "pipes", "says": "All the stops! You heard! All of them!" },
+        { "who": "hale", "says": "Fingers in your ears. That's from the book." },
+        { "who": "orr", "says": "To the {side} galleries. Open your mouths and look at the floor." },
+        { "says": "Again? I was hoping. I shouldn't say so.", "if": { "again": true } }
+      ],
+      "begun": [
+        "That is us.",
+        "Listen. That's her.",
+        { "who": "orr", "says": "Every glass in the ship is singing." },
+        { "who": "hale", "says": "There goes all the dust. Good." },
+        { "who": "kit", "says": "I saw it run down the whole length of you. Here comes the sound.", "if": { "out": true } }
+      ],
+      "done": [
+        { "says": "I've played the hour on one pipe for thirty years. I didn't know they were friends.", "if": { "first": true } },
+        { "who": "hale", "says": "She's rolled two degrees. It took all of that to move her." },
+        "It's still going, if you put your hand on the wall.",
+        { "who": "orr", "says": "It is over. Everybody has answered. We'll need some windows." },
+        "Number four came in early. I'll speak to it.",
+        { "who": "hale", "says": "Nothing burst. I'm going to go and sit down." },
+        "They're empty. I'd like to stay with them a minute.",
+        { "who": "kit", "says": "There was a row of ships. Now there's a row of lifeboats.", "if": { "out": true } }
+      ]
+    },
+    "send": {
+      "plate": "Boat away", "at": "boats", "who": "kit", "takes": 1,
+      "given": [
+        "It's two miles to the door. I'm running.",
+        "On my way. Don't move. I know you won't.",
+        { "who": "orr", "says": "Kit Larkin is going out. Kit's mother asked me not to say so." },
+        "Going. Anything you want from outside?",
+        { "who": "hale", "says": "Door's open. Bring that boat back. It's older than I am." }
+      ],
+      "begun": [
+        { "says": "You don't look like a ship from here. You look like a coast.", "if": { "first": true } },
+        "I've been flying for ten minutes and it's still you.",
+        "It's gone dark. That's your shadow.",
+        "Streets as far as I can see. That's all you.",
+        "I'm out. I looked for the end of you. There isn't one yet."
+      ],
+      "series": [
+        "There's writing on you. One letter's as tall as our hill. It's an L.",
+        "The next letter's an E. Somebody's left a ladder on it.",
+        "Then an N. It's got birds in it.",
+        "A G. I flew in and had to back out.",
+        "A T. That was a quick one.",
+        "An H. It says LENGTH. Well, yes.",
+        "An S. So there's more. We've got a board up at home.",
+        "An M. Half the ship thinks they've got it.",
+        "An A. I went through the hole in it. Nobody's saying it out loud yet.",
+        "An N, and that's the end of it. I'd like to come in and tell you myself."
+      ],
+      "done": [
+        "They haven't seen me. They've seen you.",
+        "In place. They look about my age.",
+        "I'm there. You're still most of the sky.",
+        "I'm where you wanted. It took an hour to get past you."
+      ]
+    },
+    "back": {
+      "plate": "Boat home", "at": "boats", "who": "kit", "takes": 1,
+      "given": [
+        "Coming home. Which door? You've got hundreds.",
+        "Turning round. You're easy to find.",
+        "Coming. Leave a door open. Never mind. Look at you.",
+        { "who": "hale", "says": "The door was never shut." }
+      ],
+      "begun": [
+        "I'm over your roofs. People are waving tablecloths.",
+        "I can see our street from here.",
+        "I've turned the engine off. I'm still coming.",
+        "I've got the door in sight. It's the size of a stamp."
+      ],
+      "done": [
+        "Home. Everybody wants to know what you look like.",
+        "I'm in. I told them. They don't believe me.",
+        { "who": "hale", "says": "Kit's in. The boat's scratched. Kit says it was like that." },
+        { "who": "orr", "says": "Kit Larkin is home." }
+      ]
+    },
+    "hold": {
+      "plate": "Hold fast", "at": "decks", "who": "orr", "takes": 1,
+      "given": [
+        "To everyone. Something is about to hit us. Please sit down.",
+        "To the outer streets. Come in a mile, please. Bring the children.",
+        { "who": "decks", "says": "Hold fast! Pass it on!" },
+        "Hold on to something that's bolted down, or to each other.",
+        { "who": "hale", "says": "Every door from bow to stern. Shut it and sit down." }
+      ],
+      "begun": [
+        { "who": "hale", "says": "She's shut. Eleven miles of doors, and I heard every one." },
+        "The outer streets are empty. The kettles are off.",
+        { "who": "decks", "says": "We're holding! What's it going to be?" }
+      ],
+      "done": [
+        { "who": "hale", "says": "That went in a hundred yards. She's two thousand thick there." },
+        "It's over. You can let go of each other, or not.",
+        "Nine streets without windows. Blankets are on the way.",
+        { "who": "hale", "says": "Was that it?" }
+      ]
+    }
+  },
+  "reports": {
+    "bump": { "about": "She has run something down.", "at": "bow", "who": "orr", "says": [
+      "Someone in the bow asks whether there was something.",
+      { "who": "hale", "says": "We've run something down. It doesn't show." },
+      { "who": "wheelhouse", "says": "Did we touch something?" },
+      "A cup has fallen over in the bow. Otherwise nothing.",
+      { "who": "kit", "says": "You went straight through one of them. You didn't slow down.", "if": { "out": true } } ] },
+    "dark": { "about": "A hit got through: a district is out.", "at": "place", "who": "orr", "says": [
+      { "says": "{place} is out. We're calling them now." },
+      { "says": "{place} is out. Everybody answered. They're walking up the hill." },
+      { "says": "{place} has no roof. The next street has taken them in." },
+      { "says": "{place} is out. We've read the names. We've had the answers." },
+      { "who": "hale", "says": "{place} is out. I can't mend that from here." },
+      "Another district is out. They're all accounted for." ] },
+    "knocked": { "about": "A card is knocked out, the first in this fight.", "at": "ports", "who": "hale", "says": ["That one's out. The crew walked away from it."] },
+    "last": { "about": "One district is left.", "at": "decks", "who": "orr", "says": ["One district left. We're all in it."] },
+    "lit": { "about": "A district is back.", "at": "place", "who": "orr", "says": [
+      { "says": "{place} is back. They've sent up a cake." },
+      { "says": "{place} is back. People are going home." } ] },
+    "aboard": { "about": "The beaten are picked up.", "at": "boats", "who": "orr", "says": [
+      { "says": "{n} people out of the boats. They have soup and a street." },
+      { "says": "{n} more tonight. One of them can bake." },
+      { "who": "hale", "says": "{n} new hands. Two of them knew what a valve was." },
+      { "who": "kit", "says": "I've picked up their captain. They want to know how long you are." },
+      { "says": "We are {total}. I'll read the new names at six." } ] },
+    "quiet": { "about": "A turn in which nothing was ordered.", "at": "decks", "who": "hale", "says": [
+      "No orders. We're used to that.",
+      { "who": "wheelhouse", "says": "We're here, if you want us." },
+      { "who": "marsh", "says": "It's nearly six. I'll just play the hour." },
+      { "who": "orr", "says": "Nothing to report. I'll read the weather." } ] },
+    "lamp": { "about": "A wall is open.", "at": "decks", "who": "orr", "says": ["To everyone. The lane is open in both directions."] },
+    "stopped": { "about": "Her last district is out.", "at": "decks", "who": "orr", "says": ["We've stopped. We've counted. We're all here."] }
+  }
+}

@@ -3,15 +3,15 @@
 
 import { describe, expect, it } from "vitest";
 import type { Game } from "../src/index.ts";
-import { DEFAULT_GAME, ManifestError, clientOf, gameArg, gameIds, needPart, packUrl, parseManifest, readManifest, withoutGame } from "../node/manifest.ts";
+import { DEFAULT_GAME, ManifestError, clientOf, gameArg, gameIds, needPart, onCore, packUrl, parseManifest, readManifest, withoutGame } from "../node/manifest.ts";
 
 const parse = (raw: unknown, exists: (p: string) => boolean = () => true) => parseManifest(raw, "toy", "yard/games/toy/game.json", "/repo", exists);
 const toy = { id: "toy", title: "Toy", pack: { module: "yard/games/toy/content/src/index.ts", export: "toy" } };
 
 describe("the manifests on the trunk", () => {
-  it("hold the first game, the anchor and the probe pack, and the first game is the default", () => {
-    // `pnpm yard new` adds a game's manifest beside these: the trunk holds these three and any game started since.
-    expect(gameIds()).toEqual(expect.arrayContaining(["anchor", "four-dollars", "probe"]));
+  it("hold the first game and the probe pack, and the first game is the default", () => {
+    // `pnpm yard new` adds a game's manifest beside these: the trunk holds these two and any game started since.
+    expect(gameIds()).toEqual(expect.arrayContaining(["four-dollars", "probe"]));
     expect(DEFAULT_GAME).toBe("four-dollars");
   });
 
@@ -26,6 +26,8 @@ describe("the manifests on the trunk", () => {
     for (const id of gameIds()) {
       const m = readManifest(id);
       const game = ((await import(packUrl(m))) as Record<string, Game | undefined>)[m.pack.export];
+      expect(game, id).toBeTypeOf("object");
+      if (m.rules === "own") continue;
       expect(game?.content, id).toBeTypeOf("object");
       expect(game?.rules, id).toBeTypeOf("object");
     }
@@ -33,7 +35,7 @@ describe("the manifests on the trunk", () => {
 
   it("say which part a game lacks, and the first game has every one", () => {
     expect(() => needPart(readManifest("probe"), "wiki", "pnpm wiki:check")).toThrow("probe has no wiki: yard/games/probe/game.json names none, and pnpm wiki:check needs one");
-    expect(() => needPart(readManifest("anchor"), "client", "pnpm gfx")).toThrow(/anchor has no client/);
+    expect(() => needPart(readManifest("probe"), "client", "pnpm gfx")).toThrow(/probe has no client/);
     const first = readManifest("four-dollars");
     for (const part of ["story", "docs", "art", "client", "wiki", "trace"] as const) expect(needPart(first, part, "a test")).toBeDefined();
   });
@@ -70,6 +72,13 @@ describe("parseManifest", () => {
     expect(() => parse({ ...toy, cover: "yard/games/toy/gone.webp" }, (p) => !p.endsWith("gone.webp"))).toThrow("its cover yard/games/toy/gone.webp does not exist");
   });
 
+  it("says when a game's rules are its own, and a tool that reads games on core refuses it by name", () => {
+    const own = parse({ ...toy, rules: "own" });
+    expect(() => onCore(own, "the text game")).toThrow('toy is played by its own rules (yard/games/toy/game.json: "rules": "own"), and the text game reads games on core');
+    expect(onCore(parse(toy))).toMatchObject({ id: "toy" });
+    expect(() => parse({ ...toy, rules: "core" })).toThrow('rules must be "own"');
+  });
+
   it("refuses a key it does not know, so a misspelt part is never read as missing", () => {
     expect(() => parse({ ...toy, wikki: "yard/x.ts" })).toThrow("unknown key 'wikki'");
   });
@@ -85,7 +94,6 @@ describe("parseManifest", () => {
   it("holds every path inside the repository: never absolute, never above it", () => {
     expect(() => parse({ ...toy, docs: "/srv/docs" })).toThrow(/docs .* must be a path from the repository's root/);
     expect(() => parse({ ...toy, trace: "yard/../../trace.txt" })).toThrow(/trace .* must be a path/);
-    expect(() => parse({ ...toy, lanes: { gameplay: ["/tmp/**"] } })).toThrow(/lanes.gameplay\[0\]/);
   });
 });
 
@@ -101,7 +109,7 @@ describe("clientOf", () => {
 
   it("is null for a game with no client", () => {
     expect(clientOf(parse(toy))).toBeNull();
-    expect(clientOf(readManifest("anchor"))).toBeNull();
+    expect(clientOf(readManifest("probe"))).toBeNull();
   });
 
   // Regression (2026-12-08, the X5 check): a manifest naming a client that is not on disk was read as a game with one.
@@ -120,17 +128,17 @@ describe("gameArg", () => {
   it("is the first game when --game is not given, and the game named when it is", () => {
     expect(gameArg(["--runs", "2"])).toBe("four-dollars");
     expect(gameArg(["--runs", "2", "--game", "probe"])).toBe("probe");
-    expect(gameArg(["--game=anchor"])).toBe("anchor");
+    expect(gameArg(["--game=stub"])).toBe("stub");
   });
 
   it("refuses --game with no id, and two games, never taking the last one silently", () => {
     expect(() => gameArg(["--game"])).toThrow("--game needs a game's id");
     expect(() => gameArg(["--game", "--runs"])).toThrow("--game needs a game's id");
-    expect(() => gameArg(["--game", "anchor", "--game=probe"])).toThrow("--game is given twice: anchor, probe");
-    expect(gameArg(["--game", "anchor", "--game", "anchor"])).toBe("anchor");
+    expect(() => gameArg(["--game", "stub", "--game=probe"])).toThrow("--game is given twice: stub, probe");
+    expect(gameArg(["--game", "stub", "--game", "stub"])).toBe("stub");
   });
 
   it("leaves the rest of the arguments for a tool that takes no game", () => {
-    expect(withoutGame(["--tag", "x", "--game", "probe", "--id", "y", "--game=anchor"])).toEqual(["--tag", "x", "--id", "y"]);
+    expect(withoutGame(["--tag", "x", "--game", "probe", "--id", "y", "--game=stub"])).toEqual(["--tag", "x", "--id", "y"]);
   });
 });

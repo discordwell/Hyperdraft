@@ -224,10 +224,11 @@ function Strip({ table, game, tell, panel, setPanel, onEnd }: {
   const calls = quiet && callOf(page!) !== null;
   const whose = table.over || guest?.name === null ? null : table.yours || table.busy ? game.yourMove?.(board!) ?? 'Your turn'
     : quiet ? quietWords(guest!.name!, calls) : table.thinking ? `${mover} is thinking` : mover;
+  const turn = game.turnName?.(board!) ?? `Turn ${board!.turn}`;
   return (
-    <header className="t-strip" data-said={said || quiet || news || (whose?.length ?? 0) > SHORT ? '' : undefined}>
+    <header className="t-strip" data-said={said || quiet || news || (whose?.length ?? 0) > SHORT ? '' : undefined} data-part={/\d/.test(turn) ? undefined : ''}>
       <Link className="t-strip-name" to={doorOf(game.id)}>{game.name}</Link>
-      <span className="t-strip-turn">{game.turnName?.(board!) ?? `Turn ${board!.turn}`}</span>
+      <span className="t-strip-turn">{turn}</span>
       <span ref={words} className="t-strip-said" aria-live="polite">
         {table.offline ? 'The server does not answer. Trying again.' : said ?? `${news}${whose ?? ''}`}
       </span>

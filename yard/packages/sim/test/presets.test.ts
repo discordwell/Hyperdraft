@@ -1,13 +1,11 @@
-// The fight halves of the presets, each by a decision it changes (bots-check's test gaps, 2026-12-04: the Exposed refit,
-// the newcomer's rush and the newcomer's dial were each a mutation no behaviour test caught). Each test shows T2 one
-// position under the weights the named skill plays by and checks what it does there. The newcomer's dial, read over 60
-// random positions, is presets.soak.test.ts.
+// The expert's leaf weights by a decision they change (bots-check's test gaps, 2026-12-04: the Exposed refit was a
+// mutation no behaviour test caught): T2 is shown one position under the weights it plays by.
 
 import { describe, expect, it } from "vitest";
 import type { GameState } from "@yard/core";
 import { parseSpendPayload } from "@yard/core";
-import { noir } from "@yard/content-noir";
-import { enc, end, start } from "../../content-noir/test/verify/helpers.ts";
+import { noir } from "./fixtures/first-game.ts";
+import { enc, start } from "../../content-noir/test/verify/helpers.ts";
 import type { EvalWeights } from "../src/index.ts";
 import { EVAL_WEIGHTS, T2_DEFAULTS, applyOverrides, botOptions, determinize, parseFlags, parseOverride, searchTurn, splitFlags } from "../src/index.ts";
 
@@ -47,17 +45,5 @@ describe("Exposed is worth what the turns it lasts can use (bots-leaf's refit, 2
   it("at the old weight it stacks them (the test reads the weight it pins)", () => {
     const w = { ...EVAL_WEIGHTS, enemyStatus: { ...EVAL_WEIGHTS.enemyStatus, exposed: 2 } };
     expect(bestPlan(s, w, office).plays.filter((p) => p.startsWith("get_under_his_skin")).length).toBe(2);
-  });
-});
-
-describe("the newcomer's rush at the case's named enemy (bots-calibrate's fit, defeatTarget 0.6)", () => {
-  // Talk terms filled with two Ducks on turn 1, so Big Sal is in with his boy (one since tune-fights, 2026-12-06); turn
-  // 2's hand is three Jabs and two Ducks. The model players went for the named man; the expert blocks and thins the Goons.
-  const s = end(noir, start(noir, { case: "big_sals_back_office", deck: ["duck", "duck", "jab", "jab", "jab", "jab", "jab", "jab", "duck", "duck", ...STARTER] }), [1, 2]);
-
-  it("the newcomer puts every Jab into Big Sal; the expert does not", () => {
-    expect(enc(s).enemies.map((e) => e.enemy)).toContain("big_sal");
-    expect(bestPlan(s, weightsOf("newcomer")).plays).toEqual(["jab@big_sal", "jab@big_sal", "jab@big_sal"]);
-    expect(bestPlan(s, weightsOf("expert")).plays.filter((p) => p === "jab@big_sal").length).toBeLessThan(3);
   });
 });

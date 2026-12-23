@@ -179,7 +179,7 @@ export function inOutValues(arms: CardArmsFile): Record<string, number> {
 export function luckLines(rs: readonly CensusRun[], values: Readonly<Record<string, number>>): string[] {
   const scored = rs.map((r) => {
     const picks = r.fightRun.picks.slice(0, 3);
-    const score = picks.reduce((a, p) => a + Math.max(0, ...p.options.map(([card]) => values[card] ?? 0)), 0);
+    const score = picks.reduce((a, p) => a + Math.max(0, ...p.options.map(([card, , partner]) => (values[card] ?? 0) + (partner === undefined ? 0 : (values[partner] ?? 0)))), 0);
     const act = r.fightRun.fights.reduce((a, f) => a + Math.max(0, f.hpStart - f.hpEnd), 0);
     const boss = r.fightRun.fights.find((f) => f.tier === "boss");
     return { score, won: r.fightRun.result === "won", act, bossHp: boss === undefined ? null : boss.hpStart };

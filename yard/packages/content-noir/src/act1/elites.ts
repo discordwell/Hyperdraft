@@ -6,13 +6,18 @@
 import type { EnemyDef } from "@yard/core";
 import { enemyId } from "@yard/core";
 import { GOON, PICKPOCKET } from "./enemies.ts";
-import { action, apply, attack, cycle, gainBlock, player, self, summon } from "../dsl.ts";
+import { action, apply, attack, cycle, gainBlock, onceFilled, player, self, summon, until } from "../dsl.ts";
 
 export const BIG_SAL = enemyId("big_sal");
 export const PEACOAT = enemyId("peacoat");
 export const PROFESSOR = enemyId("professor");
 
-const shakedown = action("shakedown", "Shakedown", [attack(8)], "fist");
+const shakedown = action("shakedown", "Shakedown", [attack(13)], "fist");
+const counts = until("hit", shakedown, action("count_the_money", "Count the Money", [gainBlock(10), apply("grit", 4, self)]));
+const callTheBoys = action("call_the_boys", "Call the Boys", [summon(GOON, 1, 1)]);
+// His Grit is the blood he draws (his case's rule, mechanics rooms/act1/draws-blood.ts).
+const laughItOff = action("laugh_it_off", "Laugh It Off", [gainBlock(12)]);
+const classIsInSession = action("class_is_in_session", "Class Is in Session", [summon(PICKPOCKET, 1, 1)]);
 
 export const act1Elites: readonly EnemyDef[] = [
   {
@@ -32,13 +37,8 @@ export const act1Elites: readonly EnemyDef[] = [
     // only a long fight brings (each elite's Grit gain doubled), their hits as before: a deck that kills fast pays little
     // more and a deck that only outlasts them pays (notes/tune-extra-loose.notes.md).
     id: BIG_SAL, name: "Big Sal", acts: [1], role: "elite", hp: 72,
-    pattern: cycle([shakedown], [
-      action("call_the_boys", "Call the Boys", [summon(GOON, 1, 1)]),
-      // tune-cards (2026-12-06, BRIEF 5.10): 2 Grit a count (was 1), so a slow deck pays at his desk (the Ragman's comment);
-      // extra loose 4.
-      action("count_the_money", "Count the Money", [gainBlock(10), apply("grit", 4, self)]),
-      shakedown,
-    ]),
+    // He counts only on a turn you didn't hit him: 10 Block and 4 Grit. Hit, he comes round the desk instead.
+    pattern: cycle([shakedown], [callTheBoys, counts, counts], [onceFilled("the_ledger", callTheBoys)]),
     triggers: [],
   },
   {
@@ -54,9 +54,9 @@ export const act1Elites: readonly EnemyDef[] = [
     // comment): 70, and Laugh It Off's Grit 3.
     id: PEACOAT, name: "The Peacoat", acts: [1], role: "elite", hp: 70,
     pattern: cycle([], [
-      action("two_swings", "Two Swings", [attack(5, 2)], "fist"),
-      action("laugh_it_off", "Laugh It Off", [gainBlock(12), apply("grit", 3, self)]),
-    ]),
+      action("two_swings", "Two Swings", [attack(6, 2)], "fist"),
+      laughItOff,
+    ], [onceFilled("who_paid_him", laughItOff)]),
     triggers: [],
   },
   {
@@ -72,11 +72,11 @@ export const act1Elites: readonly EnemyDef[] = [
     // tune-cards (2026-12-06): 62 (x1.4 with the other elites; Big Sal's comment); extra loose 90, Hold Forth's Grit 4.
     id: PROFESSOR, name: "The Professor", acts: [1], role: "elite", hp: 90,
     pattern: cycle([], [
-      action("rap_the_knuckles", "Rap the Knuckles", [attack(8), apply("shaken", 2, player)], "club"),
+      action("rap_the_knuckles", "Rap the Knuckles", [attack(10), apply("shaken", 2, player)], "club"),
       // tune-cards (2026-12-06, BRIEF 5.10): 2 Grit (was 1), as Big Sal's count.
-      action("hold_forth", "Hold Forth", [gainBlock(12), apply("grit", 4, self)]),
-      action("class_is_in_session", "Class Is in Session", [summon(PICKPOCKET, 1, 1)]),
-    ]),
+      action("hold_forth", "Hold Forth", [gainBlock(12), apply("grit", 2, self)]),
+      classIsInSession,
+    ], [onceFilled("talk_stanley_out", classIsInSession)]),
     triggers: [],
   },
 ];

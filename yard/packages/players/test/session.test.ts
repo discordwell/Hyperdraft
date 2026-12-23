@@ -12,7 +12,8 @@ import { noir } from "@yard/content-noir";
 import { cardTextKey } from "@yard/protocol";
 import { rand } from "@yard/sim";
 import { FILES, ReplayError, applyBatch, createStore, load, newSession, readLog, readMeta, readRejections, record, recordRejection, replay, replayKeys, sessionScreen, summarize, turnRecord, where } from "../src/index.ts";
-import { freshDir, greedyCommand, quietPlay, seedCrossingScreens } from "./helpers.ts";
+import { greedyCommand, quietPlay, seedCrossingScreens } from "./helpers.ts";
+import { testDir } from "../../tmp/src/test.ts";
 
 /** What `act` does for one call: load, apply, record. */
 function act(dir: string, commands: readonly string[]) {
@@ -24,7 +25,7 @@ function act(dir: string, commands: readonly string[]) {
 }
 
 function start(seedN: number): { dir: string; state: GameState } {
-  const dir = freshDir("yard-session-");
+  const dir = testDir("yard-session-");
   const { meta, state } = newSession(noir, "noir", seedN, "regular");
   createStore(dir, meta, state);
   return { dir, state };
@@ -173,7 +174,7 @@ describe("session driver", () => {
   it("a run under a named tuning (BRIEF 5.11) records it, plays under it, and replays under it", () => {
     const step: NamedTuning = { name: "step", title: "Step", about: "A test tuning.", sets: { "cards.jab.base.effect.0.amount": 7 } };
     const tuned: Game = { ...noir, tunings: { base: noir.content, list: [{ name: "base", title: "Base", about: "As written.", sets: {} }, step] } };
-    const dir = freshDir("yard-session-");
+    const dir = testDir("yard-session-");
     const { meta, state } = newSession(tuned, "noir", 11, "hard", "step");
     expect(meta.tuning).toBe("step");
     expect(state.run.tuning).toBe("step");
@@ -202,14 +203,18 @@ describe("the turn record", () => {
     const v0 = observe(noir, current(dir)).screen;
     if (v0.view !== "encounter") throw new Error("a run opens in its cold open");
     act(dir, ["end turn"]);
-    const rec = turnRecord(noir, readMeta(dir), readLog(dir));
+    act(dir, ["end turn"]);
+    // Without the game's own line of its rules, which a fight has or has not.
+    const rec = turnRecord(noir, readMeta(dir), readLog(dir)).filter((l) => !l.startsWith("   mech: "));
     expect(rec[0]).toBe(`D1 ${v0.case.name} (cold open) HP 70, relics none`);
     expect(rec[1]).toMatch(/^T1 HP 70 B0 E3\/3 D0 \| case: /);
-    expect(rec[2]).toBe(`   foes: ${v0.enemies.map((e) => `${e.name} ${e.hp}/${e.maxHp} -> ${e.intent!.text}`).join("; ")} | incoming ${v0.incoming.total}/${v0.incoming.afterBlock}`);
+    expect(rec[2]).toBe(`   foes: ${v0.enemies.map((e) => `${e.name} ${e.hp}/${e.maxHp} -> ${e.justIn ? "just in, then " : ""}${e.intent!.text}`).join("; ")} | incoming ${v0.incoming.total}/${v0.incoming.afterBlock}`);
     expect(rec[3]).toBe(`   hand: ${v0.hand.map((h) => `${h.name}(${h.cost ?? "-"} ${h.symbols.join("/") || "-"})${h.paired ? "P" : ""}`).join(" ")}`);
     expect(rec[4]).toBe("   did: end turn");
-    expect(rec[5]).toMatch(/^   then: nothing placed; .*you take \d+/);
-    expect(rec[6]).toMatch(/^T2 HP \d+ /);
+    // Foes just in sit out the first turn, so their blows are in the second.
+    expect(rec[5]).toBe("   then: nothing placed");
+    expect(rec[6]).toMatch(/^T2 HP 70 /);
+    expect(rec[10]).toMatch(/^   then: nothing placed; .*you take \d+/);
     // --fights keeps the days and drops the other fights' turns.
     expect(turnRecord(noir, readMeta(dir), readLog(dir), { tiers: new Set(["boss"]) })).toEqual([rec[0]]);
   });

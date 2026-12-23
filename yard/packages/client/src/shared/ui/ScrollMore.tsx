@@ -6,6 +6,7 @@
 // (2026-12-07, gfx:input peek.spec "Study keeps ... its scroll", defect 5, about one load in eight): a look scrolled to its
 // end lost 44 px of scroll as its strip went, and the Study after the first upgrade opened 44 px higher.
 
+import { useForm } from "../layout/phone.ts";
 import type { RefObject } from "react";
 import { useEffect, useLayoutEffect, useState } from "react";
 import { Sym } from "./Sym.tsx";
@@ -28,7 +29,9 @@ function overflows(el: HTMLElement, strip: boolean): boolean {
 export function ScrollMore(props: { readonly list: RefObject<HTMLElement | null>; readonly name: string }) {
   const [more, setMore] = useState(false);
   const [strip, setStrip] = useState(false);
-  const tip = useTip({ title: "More below", line: "Scroll, or press here." });
+  const tip = useTip({ page: null, title: "More below", line: "Scroll, or press here." });
+  // On a phone the button is the strip's height, a tap.
+  const phone = useForm() === "phone";
   // Read on every render (the list's content may have changed), and on each scroll and resize.
   useLayoutEffect(() => {
     const el = props.list.current;
@@ -65,7 +68,7 @@ export function ScrollMore(props: { readonly list: RefObject<HTMLElement | null>
           const el = props.list.current;
           el?.scrollBy({ top: el.clientHeight * 0.8, behavior: "smooth" });
         }}
-        style={{ minHeight: 0, minWidth: 0, width: 44, height: 34, padding: 0, display: "inline-grid", placeItems: "center", borderRadius: 17 }}
+        style={{ minHeight: 0, minWidth: 0, width: 44, height: phone ? STRIP : 34, padding: 0, display: "inline-grid", placeItems: "center", borderRadius: phone ? STRIP / 2 : 17 }}
       >
         <Sym name="chevron" size={22} style={{ transform: "rotate(90deg)" }} />
       </button>

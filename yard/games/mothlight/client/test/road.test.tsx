@@ -1,0 +1,85 @@
+// The road's pages as they are drawn: the chart that holds still under an answer, and the beacons that burn only once lit.
+
+import { expect, it } from "vitest";
+import { renderState } from "../../../../packages/shell/node/sweep.tsx";
+import type { ActNo, GameState, MapStop } from "../../../../packages/core/src/index.ts";
+import { LAST_STOP, legalAction, makeMap, newRun, observe, seed, step } from "../../../../packages/core/src/index.ts";
+import { game } from "../../content/index.ts";
+import { choiceAt } from "../../mechanics/road.ts";
+import client from "../index.tsx";
+import { lightSaid, pointedAt } from "../road/chart.tsx";
+
+const act = (state: GameState, key: string): GameState => {
+  const result = step(game, state, legalAction(game, state, key)!.action);
+  if (!result.ok) throw new Error(result.rejected.reason);
+  return result.state;
+};
+const draw = (state: GameState): string => renderState(client, state, [1728, 934]);
+
+/** A run on an act's chart, standing on the first stop that answers, over as many seeds as it takes; its lantern out. */
+function standing(on: ActNo, find: (stop: MapStop, state: GameState) => boolean): GameState {
+  for (let n = 1; n <= 200; n++) {
+    const state = act(newRun(game, { seed: seed(n), difficulty: "hard" }), "leaveRelic");
+    state.run.act = on;
+    state.run.map = makeMap(game, state.run, on);
+    const stop = state.run.map.stops.find(s => find(s, state));
+    if (stop === undefined) continue;
+    const way = [stop.id];
+    for (let id = stop.id; ;) { const from = state.run.map.stops.find(s => s.to.includes(id)); if (from === undefined) break; way.unshift(from.id); id = from.id; }
+    state.run.map = { ...state.run.map, at: stop.id, taken: way };
+    return state;
+  }
+  throw new Error("no chart has it");
+}
+
+it("keeps every stop where it stood when an answer opens the whole next row", () => {
+  const spots = (html: string) => [...html.matchAll(/<(?:div|button)[^>]*data-stop="[^"]*"[^>]*>/g)].map(([tag]) => [/data-stop="([^"]*)"/.exec(tag)![1], /left:[^;]*;top:[^;]*/.exec(tag)![0]]);
+  const state = standing(2, (s, st) => choiceAt(st.run, s)?.id === "moths" && s.to.length < st.run.map!.stops.filter(x => x.row === s.row + 1).length);
+  const there = act(structuredClone(state), "mech:wick:fly");
+  // The same stops with nothing opened, as the chart stood before the answer.
+  const still = structuredClone(there);
+  still.run.map = { ...there.run.map!, stops: state.run.map!.stops };
+  const drawn = spots(draw(there));
+  expect(drawn).toHaveLength(state.run.map!.stops.length);
+  expect(drawn).toEqual(spots(draw(still)));
+  expect(observe(game, there).legal.length).toBeGreaterThan(observe(game, still).legal.length);
+});
+
+it("is pointed at only once the mouse has moved", () => {
+  const target = { closest: () => ({ dataset: { stop: "3b" } }) } as unknown as EventTarget;
+  expect(pointedAt({ movementX: 0, movementY: 0, target }, null)).toBeNull();
+  expect(pointedAt({ movementX: 2, movementY: 0, target }, null)).toBe("3b");
+  expect(pointedAt({ movementX: 0, movementY: 1, target: { closest: () => null } as unknown as EventTarget }, "3b")).toBeNull();
+});
+
+/** The page after a fight at a stop is won. */
+function reward(find: (stop: MapStop) => boolean): string {
+  let state = standing(1, find);
+  const map = state.run.map!;
+  state.run.map = { ...map, at: map.taken.at(-2)!, taken: map.taken.slice(0, -1) };
+  state.run.day = map.taken.length;
+  state = act(state, `travel:${map.at!}`);
+  for (let i = 0; i < 60 && state.screen.screen === "encounter"; i++) {
+    state.run.hp = state.run.maxHp;
+    for (const foe of state.screen.enc.enemies) { foe.hp = 1; foe.block = 0; }
+    const { legal } = observe(game, state);
+    state = act(state, (legal.find(l => l.action.t === "play" && l.action.target !== null) ?? legal.find(l => l.action.t === "endTurn") ?? legal[0]!).key);
+  }
+  expect(state.screen.screen).toBe("reward");
+  return draw(state);
+}
+
+it("lights this act's beacon behind a reward only once its keeper is beaten", () => {
+  expect(reward(s => s.kind === LAST_STOP)).toContain('class="beacon-beam"');
+  expect(reward(s => s.kind === "fight" && s.row >= 6)).not.toContain('class="beacon-beam"');
+});
+
+it("the chart says what the dark costs past Act 1, and promises no light to a lantern that never stays lit", () => {
+  const at = (act: number, lit: number, dark = false, never = false, short = true) => lightSaid({ act, lit, dark, all: false, road: { reach: 3, never, short } });
+  expect([at(1, 0), at(1, 1), at(1, 0, false, true)]).toEqual([null, null, null]);
+  expect(at(1, 0, true)).toBe("Your lantern is out. Win with 1 energy left and it shows what waits in the dark water.");
+  expect(at(2, 0)).toBe("Your lantern is out. You start with 1 card fewer, foes with Flame. Win with 1 energy left and it is lit.");
+  expect(at(2, 0, false, false, false)).toBe("Your lantern is out. Foes start with Flame. Win with 1 energy left and it is lit.");
+  expect(at(2, 0, true, true)).toBeNull();
+  expect(at(3, 2, true)).toBe("Your lantern shows the next 3 rows.");
+});

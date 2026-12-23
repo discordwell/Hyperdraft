@@ -7,24 +7,31 @@ import type { ActorRef } from "../ops.ts";
 import type { EncSim, Game } from "../rules.ts";
 import type { IntentActor } from "../rng-keys.ts";
 import { rngKeys } from "../rng-keys.ts";
-import type { ActiveSwap, PatternCursor, ShownIntent } from "../state.ts";
+import type { ActiveSwap, EnemyState, PatternCursor, ShownIntent } from "../state.ts";
 import { rollPick } from "../rng.ts";
 import { caseDef, enemyByUid, enemyDef } from "./lookup.ts";
+import { caseHere } from "../run/jobs.ts";
 import { fixTold, tossCoins } from "./waves.ts";
-import { progressSteps } from "../query.ts";
+import { opsIn, progressSteps } from "../query.ts";
 import { hasStatic } from "./triggers.ts";
-import { mechHidesIntent } from "../mechanic.ts";
+import { mechFoeMove, mechHidesIntent } from "../mechanic.ts";
 
 /** The built-in Hesitate action (rule 57): does nothing. */
 export const HESITATE: ActionDef = { id: actionId("hesitate"), name: "Hesitate", effect: [] };
 
 /**
- * The pattern's next action for `turn`, advancing the cursor: the opener in
- * order, then the cycle, or a weighted pick rolled now (rule 48) with key
+ * The pattern's next action for `turn`, advancing the cursor: what its slot opens
+ * with (`PatternCursor.first`), the opener in order, then the cycle, or a weighted pick rolled now (rule 48) with key
  * rngKeys.intent(enc, the Scene or the enemy's origin, turn), a stated pick
  * found by rngKeys.statedIntent, and "never twice in a row" honoured.
  */
 export function nextAction(es: EncSim, actor: IntentActor, pattern: PatternDef, cursor: PatternCursor, turn: number): ActionId {
+  if (cursor.first !== undefined) {
+    const [now, ...rest] = cursor.first;
+    if (rest.length === 0) delete cursor.first;
+    else cursor.first = rest;
+    if (now !== undefined) return now;
+  }
   const index = cursor.taken;
   cursor.taken += 1;
   const opened = pattern.opener[index];
@@ -124,14 +131,15 @@ export function stillToCome(es: EncSim, actor: ActorRef, pattern: PatternDef, fr
   // The rest of the opener from the action shown now (chosen at taken - 1), then the cycle or pick, which repeats.
   const ahead = (cursor: PatternCursor): boolean => then.includes(from) || pattern.opener.slice(Math.max(0, cursor.taken - 1)).includes(from);
   if (actor.actor === "scene") return ahead(es.enc.scene.cursor);
-  const coming = caseDef(es.game.content, es.enc.caseId).waves.some((w, i) => es.enc.waves[i]?.came === 0 && w.enemies.some((slot) => slot.enemy === actor.enemy));
+  const coming = caseHere(es).waves.some((w, i) => es.enc.waves[i]?.came === 0 && w.enemies.some((slot) => slot.enemy === actor.enemy));
   const onBoard = es.enc.enemies.filter((e) => e.enemy === actor.enemy);
   return coming || onBoard.length === 0 || onBoard.some((e) => ahead(e.cursor));
 }
 
 function show(es: EncSim, actor: IntentActor, pattern: PatternDef, cursor: PatternCursor, turn: number): ShownIntent {
   const picked = nextAction(es, actor, pattern, cursor, turn);
-  const intent: ShownIntent = { action: effectiveAction(es, actor, picked), hesitate: false };
+  const own = effectiveAction(es, actor, picked);
+  const intent: ShownIntent = { action: actor.actor === "enemy" ? mechFoeMove(es, actor.uid, own) : own, hesitate: false };
   es.log.emit({ e: "intent", actor: actor.actor === "scene" ? null : actor.uid, action: intent.action, hesitate: false });
   return intent;
 }
@@ -143,14 +151,24 @@ function show(es: EncSim, actor: IntentActor, pattern: PatternDef, cursor: Patte
  * shows with it (rule 179).
  */
 export function showIntents(es: EncSim, turn: number): void {
+  // Nobody swings on turn 1 (content Tuning.firstInWait): those a fight opens with are just in, and show turn 2's move.
+  const wait = turn === 1 && es.game.content.tuning.firstInWait === true;
   for (const e of es.enc.enemies) {
+    if (wait) {
+      e.justIn = true;
+      showEnemyIntent(es, e.uid, turn + 1);
+      continue;
+    }
     // Rule 53: one just in (rule 54) keeps the intent it showed as it came in, for this turn, and is just in no more.
     if (e.justIn) e.justIn = false;
     else showEnemyIntent(es, e.uid, turn);
   }
   const scene: IntentActor = { actor: "scene" };
   const pattern = patternOf(es.game, es, scene);
-  es.enc.scene.intent = pattern === null ? null : show(es, scene, pattern, es.enc.scene.cursor, turn);
+  // A room that hurts you (a fire, cold water: its actions say how they hit) waits as its people do; one that only sends
+  // rats up a chute or pours you a drink starts at once.
+  const still = pattern === null || (wait && pattern.actions.some((a) => a.how !== undefined));
+  es.enc.scene.intent = still ? null : show(es, scene, pattern, es.enc.scene.cursor, turn);
   tossCoins(es, turn);
   fixTold(es, turn);
 }
@@ -160,6 +178,36 @@ export function showEnemyIntent(es: EncSim, uid: EnemyUid, turn: number): void {
   const e = enemyByUid(es, uid);
   if (e === null) throw new Error(`enemy ${uid} is not on the board`);
   e.intent = show(es, { actor: "enemy", uid }, enemyDef(es.game.content, e.enemy).pattern, e.cursor, turn);
+}
+
+/**
+ * In a fight an earlier build saved: a foe, or the Scene, about to make a move its pattern no longer has shows the one the
+ * pattern has at that place now (Pelagic's lead, 2026-12-22: 13 of 82 old fights were refused for a move renamed since).
+ */
+export function showMovesGone(es: EncSim): void {
+  const again = (actor: IntentActor, at: { readonly cursor: PatternCursor; intent: ShownIntent | null }, turn: number): void => {
+    const pattern = patternOf(es.game, es, actor);
+    const has = (id: ActionId): boolean => id === HESITATE.id || pattern!.actions.some((a) => a.id === id);
+    if (pattern === null || at.intent === null || at.intent.hesitate || has(at.intent.action)) return;
+    const { cursor } = at;
+    // Back to where it stood before it chose; a move it opened with (`first`) was not counted.
+    cursor.taken = Math.max(cursor.from ?? 0, cursor.taken - 1);
+    cursor.lastPick = cursor.prevPick;
+    if (cursor.first !== undefined) cursor.first = cursor.first.filter(has);
+    at.intent = show(es, actor, pattern, cursor, turn);
+  };
+  const { turn, enemies, scene } = es.enc;
+  for (const e of enemies) again({ actor: "enemy", uid: e.uid }, e, e.justIn ? turn + 1 : turn);
+  again({ actor: "scene" }, scene, turn);
+}
+
+/** Somebody a rule wakes in the middle of a turn: he makes this move as the turn ends, just in or not, whatever he showed (showMove, ops/changeIntent.ts, only changes what an acting foe shows). */
+export function rouse(es: EncSim, uid: EnemyUid, action: ActionId): void {
+  const e = enemyByUid(es, uid);
+  if (e === null || (e.intent?.action === action && !e.justIn)) return;
+  e.intent = { action, hesitate: false };
+  e.justIn = false;
+  es.log.emit({ e: "intent", actor: uid, action, hesitate: false });
 }
 
 /** Rule 139 "at once": re-derive shown intents after a swap became active. */
@@ -196,4 +244,11 @@ export function patternOf(game: Game, es: EncSim, actor: IntentActor): PatternDe
  */
 export function intentHidden(es: EncSim, uid: EnemyUid): boolean {
   return hasStatic(es, "hideIntents") || mechHidesIntent(es, uid);
+}
+
+/** Whether this enemy attacks you at the end of this turn, as things stand: what he shows holds an attack, he was not just let in (rule 54) and he does not Hesitate (rule 57). */
+export function aboutToAttack(es: EncSim, e: EnemyState): boolean {
+  if (e.intent === null || e.intent.hesitate || e.justIn) return false;
+  const action = actionDef(patternOf(es.game, es, { actor: "enemy", uid: e.uid }), e.intent.action, es.run.difficulty);
+  return opsIn(action.effect).some((op) => op.op === "attack");
 }

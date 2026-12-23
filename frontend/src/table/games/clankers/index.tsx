@@ -84,4 +84,5 @@ export default defineGame<Clankers>({
     return over.won === null ? over.cause : `${over.cause} brought ${shop} down`;
   },
   dies: (from, to) => /robots/.test(from) && to === null,
+  saysGone: (step) => step.kind === 'climb', // it is a part now
 });

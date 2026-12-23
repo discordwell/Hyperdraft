@@ -1,11 +1,11 @@
 // A planted copy of one of the game's modules, for a deliberate break's test (synthesis 16.3): the file with each
 // `[find, replace]` applied in turn, loaded from a scratch folder with its imports pointed back at the real ones.
 
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { readFileSync, rmSync, writeFileSync } from "node:fs";
 import { basename, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { expect } from "vitest";
+import { testDir } from "../../../../packages/tmp/src/test.ts";
 
 /**
  * The module at `file` with one defect in it. Each `find` must be in the file exactly once. A defect that is a counter
@@ -18,7 +18,7 @@ export async function plantedCopy<M>(file: URL, ...edits: readonly (readonly [fi
     src = src.replace(find, () => replace);
   }
   const text = src.replace(/from "(\.{1,2}\/[^"]+)"/g, (_, rel: string) => `from ${JSON.stringify(fileURLToPath(new URL(rel, file)))}`);
-  const dir = mkdtempSync(join(tmpdir(), "delve-plant-"));
+  const dir = testDir("delve-plant-");
   try {
     const copy = join(dir, basename(fileURLToPath(file)));
     writeFileSync(copy, text);
