@@ -3,13 +3,14 @@
 // It knows no rule: road.js tells it where the ways are and what each is now, and puts its marks where `px` says a stop stands. Every color is one of ../pieces/palette.js: another manner is put on there.
 import * as T from 'three'
 import { U } from '../her/look.js'
+import { CAPTAINS } from '../her/captains.js'
 import { his } from '../her/his.js'
 import { clamp, lerp, rnd, smooth } from '../pieces/hulls.js'
 import { FLAT, INK, vec } from '../pieces/palette.js'
 import { rock } from '../pieces/rock.js'
 
 const STEP = 420, LANES = { 4: 720 }, PITCH = 1.0, NEARS = 1.7, HALF = 160 // units from stop to stop, and from the middle to the outer lane where that is not 540; how steeply the eye looks down; the seconds it draws back in when an act begins; half of her length and a little
-const MASS = [1500, 2100, 3000], ROCKS = [110, 230, 150], HIM = 0.8, LAST = 1.2, CLEAR = 96 // act by act: how large what she goes toward is, and how many rocks drift there; how large he is, and whoever holds the end; how far from a stop its courses begin
+const MASS = [1500, 2100, 3000], ROCKS = [110, 230, 150], HIM = 0.9, LAST = 1.25, CLEAR = 96 // act by act: how large what she goes toward is, and how many rocks drift there; how large he is, and whoever holds the end; how far from a stop its courses begin
 const slowly = (q) => { q = clamp(q); return q * q * q * (q * (6 * q - 15) + 10) }, wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a))
 const flat = (name, vertexShader, fragmentShader, more = {}) => { const m = new T.ShaderMaterial({ toneMapped: false, uniforms: { ...U, ...more.uniforms }, vertexShader, fragmentShader, ...more.with }); m.name = name; return m }
 
@@ -44,9 +45,9 @@ function lines() {
 }
 const Y = -19
 
-/** Every captain on the map, as he is in a match: the shape of ../her/his.js. */
-function captains(count) {
-  const g = his.shapes().hull.clone(), m = new T.InstancedMesh(g, flat('him', 'varying vec3 vN, vC; varying float vI; attribute float shows; void main(){ vN = normalize(mat3(instanceMatrix)*normal); vC = color; vI = shows; gl_Position = projectionMatrix*viewMatrix*instanceMatrix*vec4(position, 1.0); }',
+/** So many captains who have the same ship, as it is in a match: one of ../her/captains.js, or ../her/his.js. */
+function captains(ship, count) {
+  const g = (CAPTAINS[ship] ?? his).shapes().hull.clone(), m = new T.InstancedMesh(g, flat('him', 'varying vec3 vN, vC; varying float vI; attribute float shows; void main(){ vN = normalize(mat3(instanceMatrix)*normal); vC = color; vI = shows; gl_Position = projectionMatrix*viewMatrix*instanceMatrix*vec4(position, 1.0); }',
     `varying vec3 vN, vC; varying float vI; uniform vec3 uSun; ${FLAT} void main(){ vec3 c = lined(back(vC), ${vec(INK.himEdge)}, normalize(vN), uSun, 1.0); gl_FragColor = vec4(mix(${vec(INK.space)}, c, vI), 1.0); }`, { with: { vertexColors: true, side: T.DoubleSide } }), count), O = new T.Object3D()
   g.setAttribute('shows', new T.InstancedBufferAttribute(new Float32Array(count).fill(1), 1)); m.frustumCulled = false; m.renderOrder = -10; m.count = 0
   return { m, stand(list) { m.count = list.length; list.forEach(({ x, z, turn, size, plain }, i) => { O.position.set(x, 0, z); O.rotation.set(0, -turn, 0); O.scale.setScalar(size); O.updateMatrix(); m.setMatrixAt(i, O.matrix); g.attributes.shows.array[i] = plain }); m.instanceMatrix.needsUpdate = g.attributes.shows.needsUpdate = true } }
@@ -65,10 +66,10 @@ export function chart({ R, cam, space, ship, her }, { rows, abreast = 3, act = 0
   const POINTS = 28, line = (from, to) => { const f = course(from, to); return Array.from({ length: POINTS + 1 }, (_, i) => f(i / POINTS)) }
   /** Of a course what lies clear of the marks at both ends of it. */
   const between = (l, end, begin = CLEAR) => { const off = ([x, z], [a, b]) => Math.hypot(x - a, z - b), [a, b] = [l[0], l.at(-1)]; return l.filter((p) => off(p, a) > begin && off(p, b) > end) }
-  const { scene, sun } = space, all = new T.Group(), sky = stars(), planet = mass(big), net = lines(), grows = lines(), him = captains(rows * abreast + 1); planet.position.set(mid, -big, -big * Math.cos(PITCH) / Math.sin(PITCH)); grows.m.visible = false; grows.m.renderOrder = -19
+  const { scene, sun } = space, all = new T.Group(), sky = stars(), planet = mass(big), net = lines(), grows = lines(), fleet = new Map(), most = rows * abreast + 1; planet.position.set(mid, -big, -big * Math.cos(PITCH) / Math.sin(PITCH)); grows.m.visible = false; grows.m.renderOrder = -19
   const lanes = [...Array(abreast).keys()], stops = Array.from({ length: rows }, (_, r) => lanes.map((l) => place(r + 1, l))).flat().concat([place(0), place(rows + 1)]), near = lanes.flatMap((l) => Array.from({ length: rows * 4 }, (_, i) => place(1 + i / 4, l)))
   const free = (x, z) => Math.min(...stops.map(([a, b]) => Math.hypot(a - x, (b + 40 - z) * 0.8) - 90), ...near.map(([a, b]) => Math.hypot(a - x, b - z)), Math.hypot(mid - x, z) - big - 60)
-  all.add(sky, planet, net.m, grows.m, him.m, rocks(ROCKS[act] ?? ROCKS[0], [-1.4 * STEP, (rows + 2.4) * STEP, -2.1 * WIDE, 2.4 * WIDE], act * 10 + 3, free)); scene.add(all)
+  all.add(sky, planet, net.m, grows.m, rocks(ROCKS[act] ?? ROCKS[0], [-1.4 * STEP, (rows + 2.4) * STEP, -2.1 * WIDE, 2.4 * WIDE], act * 10 + 3, free)); scene.add(all)
   const orbits = Array.from({ length: rows + 1 }, (_, i) => { const r = mid - (i + 1) * STEP, far = Math.asin(Math.min(0.9, 2.6 * WIDE / r)); return { ink: INK.star, plain: 0.17, wide: 1, way: Array.from({ length: 41 }, (_, k) => { const a = lerp(-far, far, k / 40); return [mid - r * Math.cos(a), r * Math.sin(a)] }) } })
   const hers = new Set([her, sun.target, all, ...(ship.stays?.() ?? [])]), away = new Set(), was = { x: her.at0.x, z: her.at0.z, turn: her.at0.turn, near: cam.near, far: cam.far, back: scene.background }
   const v = new T.Vector3(), size = new T.Vector2()
@@ -92,11 +93,12 @@ export function chart({ R, cam, space, ship, her }, { rows, abreast = 3, act = 0
     apart(f) { for (const o of away) o.visible = true; try { return f() } finally { for (const o of away) o.visible = false; stale = true } },
     /** The course between two stops on the page, in pixels. bow: only from there on, for she lies over the beginning of it. */
     way: (from, to, bow = false) => between(line(from, to), to[0] > rows ? 1.7 * CLEAR : CLEAR, bow ? HALF : CLEAR).map((p) => px(p)),
-    /** ways: [{ from: [at, lane], to: [at, lane], plain: 0 to 1 }]. been: every stop she has been to, in order. ships: where a captain waits: [{ at, lane, plain, last }]. */
+    /** ways: [{ from: [at, lane], to: [at, lane], plain: 0 to 1 }]. been: every stop she has been to, in order. ships: where a captain waits: [{ at, lane, plain, last, ship }]. */
     paint(ways, been, ships) {
       const is = JSON.stringify([ways, been, ships]); if (is === painted) return; painted = is; stale = true; grows.m.visible = false
       net.draw([...orbits, ...ways.map((l) => ({ way: between(line(l.from, l.to), l.to[0] > rows ? 1.7 * CLEAR : CLEAR), ink: INK.hersToo, plain: 0.16 + 0.50 * l.plain, wide: phone ? 1.1 : 1.5 })), ...been.slice(1).map((to, i) => ({ way: line(been[i], to), ink: INK.herEdge, plain: 1, wide: phone ? 2 : 2.8 }))])
-      him.stand(ships.map(({ at, lane, plain, last }) => { const [x, z] = place(at, lane), [a, b] = flow(at, lane); return { x, z, turn: Math.atan2(b, a) + Math.PI, size: (last ? LAST : small) * (phone ? 1.2 : 1), plain } }))
+      for (const { ship } of ships) if (!fleet.has(ship)) { const h = captains(ship, most); fleet.set(ship, h); all.add(h.m) }
+      for (const [ship, h] of fleet) h.stand(ships.filter((q) => q.ship === ship).map(({ at, lane, plain, last }) => { const [x, z] = place(at, lane), [a, b] = flow(at, lane); return { x, z, turn: Math.atan2(b, a) + Math.PI, size: (last ? LAST : small) * (phone ? 1.2 : 1), plain } }))
     },
     /** She lies at this stop, her bow the way everything goes there: every course begins so. */
     lies(at, lane) { const [x, z] = place(at, lane), [a, b] = flow(at, lane); if (goes) return; if (Math.hypot(her.at0.x - x, her.at0.z - z, wrap(Math.atan2(b, a) - her.at0.turn)) > 0.001) { stale = true; put(x, z, Math.atan2(b, a)) } },
