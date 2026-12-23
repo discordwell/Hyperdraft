@@ -1556,7 +1556,7 @@ export type GameAudio<G extends GameShape = GameShape> = {
   over?(from: string | null, to: string | null, obs: ObsOf<G> | null): SoundAsk | null;
   /**
    * The sound of a change of the page that no cue tells and no page turns with, by its model before and after: a control
-   * of the game's own going back to its place as a turn's replay settles. None for nearly every change.
+   * of the game's own going back to its place as a turn's replay settles. Null for none, as nearly every change is; a list where one change says several.
    */
   model?(from: ModelOf<G>, to: ModelOf<G>): SoundAsk | readonly SoundAsk[] | null;
   /**
