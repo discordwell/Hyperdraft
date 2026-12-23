@@ -312,10 +312,10 @@ export function PhoneColumn(props: { readonly figure: FigureId; readonly r: Rect
  * last what the course as laid leaves of it (its after tag, whose own chip takes no press on a phone: verify-r1, a
  * foe's forecast was read by hover alone).
  */
-export function chipsListed(intent: { readonly chips: readonly { readonly glyph: string; readonly n: number | null; readonly times: number; readonly tip: string }[] } | null, statuses: readonly { readonly glyph: string; readonly n: number; readonly tip: string }[], marks: readonly { readonly glyph: string; readonly n: number | null; readonly tip: { readonly title: string; readonly line: string } }[] = [], after: Listed | null = null): Listed[] {
+export function chipsListed(intent: { readonly chips: readonly { readonly glyph: string; readonly n: number | null; readonly times: number; readonly tip: string }[] } | null, statuses: readonly { readonly glyph: string; readonly title?: string; readonly n: number; readonly tip: string }[], marks: readonly { readonly glyph: string; readonly n: number | null; readonly tip: { readonly title: string; readonly line: string } }[] = [], after: Listed | null = null): Listed[] {
   return [
     ...(intent?.chips ?? []).map((c): Listed => ({ glyph: c.glyph, title: glyphTitle(c.glyph), n: c.n === null ? null : c.times > 1 ? null : c.n, line: c.tip })),
-    ...statuses.map((c): Listed => ({ glyph: c.glyph, title: glyphTitle(c.glyph), n: c.n, line: c.tip })),
+    ...statuses.map((c): Listed => ({ glyph: c.glyph, title: c.title ?? glyphTitle(c.glyph), n: c.n, line: c.tip })),
     ...marks.map((m): Listed => ({ glyph: m.glyph, title: m.tip.title, n: m.n, line: m.tip.line })),
     ...(after === null ? [] : [after]),
   ];
