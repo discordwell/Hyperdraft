@@ -22,7 +22,7 @@ export const grown: HerBody = {
     const place: Answers['place'] = (id, level) => { const at = ship.place(id, level); return at.r === 0 ? null : at; };
     return {
       place, under: ship.under, pick: ship.pick, paint: ship.paint,
-      coming: () => canvas.dataset['her'] === 'coming', canvas: () => canvas,
+      coming: () => canvas.dataset['her'] === 'coming', canvas: () => canvas, /* she has no doors */ falls: () => Infinity, grown: () => 1,
       async tell({ parts, wounds, hang, view, struck, beats, handled, gapes, dead }) {
         if (view !== undefined) {
           const x = view.at.x / innerWidth - 0.5, y = view.at.y / innerHeight - 0.5;
