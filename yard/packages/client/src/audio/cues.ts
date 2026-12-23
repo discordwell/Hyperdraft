@@ -177,7 +177,7 @@ export const soundCues: { readonly [K in GameEventKind]: Pick<K> | "silent" } = 
   arrived: (e, c) => {
     const role = c.content.enemies[e.def]?.role;
     if (role === "swarm") return one("step.scurry", { delay: 110 * c.nth });
-    if (role === "boss") return one("boss.step", { note: 0, duck: { db: -14, holdMs: 700, upMs: 1400 } });
+    if (role === "boss") return one("boss.step", { note: 0, duck: { db: -14, holdMs: 1300, upMs: 1600 } });
     const heavy = weightOf(e.def, role) === "heavy" ? { db: 4, detune: -300 } : {};
     return [{ id: `step.${c.floor}`, delay: 90 * c.nth, ...heavy }, { id: `step.${c.floor}`, ...heavy, delay: 90 * c.nth + 230, db: (heavy.db ?? 0) - 3 }];
   },
