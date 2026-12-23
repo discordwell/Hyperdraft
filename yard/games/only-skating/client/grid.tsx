@@ -1,13 +1,13 @@
 // The run between fights, on the zine's double page (B5.27-run-page; packet-vigil.md section 7; LN20, LN22). The act's
 // map as the engine shows it (`RunLayer.map` = the observation's `run.map`) is drawn as the page of the zine the run is
-// travelled on, the act's place across it, dark and worn (`ART.map(act)`, drawn in code by the look), the route left to
+// travelled on, over the act's own painted place, dark (`ART.plate(act)`), the route left to
 // right across the gutter, the boss big at the far edge. Her pen line, in her verdigris, is the way taken, dotted pencil
 // the ways ahead, and a stop she left behind is scribbled out. Each fight is its party's face in an inked ring with the
 // symbol of each kind of trick its spot helps on a tag at its rim, read from the pack's own spot data (LN616, LN617,
 // LN638: one symbol a kind, the same as on a card and the bar); a hard fight is bigger and ringed twice with the part it
 // pays drawn under it; a Stash, a Rest and a Shop each its own mark. Where she stands is her own drawing on the stop. The
 // key runs along the bottom margin in plain words, the kinds of stop over the four kinds of trick, and no word crosses a
-// stop, a road or the skyline.
+// stop, a road or the place's sky.
 //
 // The shell's `RunMap` draws a stop by its kind's glyph alone, every stop one size and every road ahead solid, so the
 // page is drawn here with its contract (page.ts `ATTR.stop`, `.stopKind`, `.path`, `.stopMark`, `.markOf`, `.markN`,
@@ -43,7 +43,6 @@ import type { GlyphName, Kind, Model, PartyId, Shape, SpotShape } from "./shape.
 import { ART, FIG, KINDS, TERM, kindGlyph, pageObs, partyGlyph, partyOfMark, stopTerm } from "./shape.tsx";
 import { KIND_FOR, useTermTip } from "./line.tsx";
 import { useSetsAhead } from "./sets-ahead.ts";
-import { MAP_SKY } from "./standins.tsx";
 
 // ---- the run layer -------------------------------------------------------------------------------------------------------
 
@@ -187,7 +186,7 @@ export type ZineGeometry = {
   readonly orient: Orient;
   /** The plain stop's size; a hard fight's and the boss's are larger (`sizeOf`). */
   readonly stop: number;
-  /** The key's strip along the bottom, and the skyline's band along the top that no stop stands in. */
+  /** The key's strip along the bottom, and the sky's band along the top that no stop stands in. */
   readonly keyH: number;
   readonly skyH: number;
   /** The pocket under the street the undercity's stops stand in, its name along its foot; null on a page with no such road. */
@@ -219,7 +218,7 @@ const LEAST: Readonly<Record<Orient, number>> = { across: 40, down: 32 };
  * Where each stop stands in a box of `w` by `h` (design px, its centre), and how large: the act's rows along the long
  * side, the boss's row at the far end; each row's stops centred along the short side, the widest row filling it. The
  * plain stop is the largest at which every stop open now keeps `GAP` clear of its neighbours, in its row and in the next,
- * the skyline's band and the key's strip clear. The undercity's stops stand in a pocket of their own along the page's
+ * the sky's band and the key's strip clear. The undercity's stops stand in a pocket of their own along the page's
  * foot (its far side, down a drawer), under the street's. Pure.
  */
 export function zineGeometry(map: MapFacts, w: number, h: number, g: Game = game, keyApart = false): ZineGeometry {
@@ -231,9 +230,9 @@ export function zineGeometry(map: MapFacts, w: number, h: number, g: Game = game
   const widest = Math.max(1, ...[...at.values()].map((p) => count(p.row)));
   // The key: the kinds of stop over the four kinds of trick, two rows across the page and more down a drawer's column.
   const keyH = keyApart ? 0 : w >= 560 ? KEY_ROWS_H : KEY_COLUMN_H;
-  // On a phone (the key apart) the stops take the skyline's band too: the page is short, and every stop kept from the
-  // box's foot is a stop in sight (T7 r6, looker-screen 1). The skyline is still drawn, dim, behind them.
-  const skyH = orient === "across" && !keyApart ? Math.round((h - keyH) * MAP_SKY) + GAP : 0;
+  // On a phone (the key apart) the stops take the sky's band too: the page is short, and every stop kept from the
+  // box's foot is a stop in sight (T7 r6, looker-screen 1). The place is still drawn, dim, behind them.
+  const skyH = orient === "across" && !keyApart ? Math.round((h - keyH) * SKY) + GAP : 0;
   const long = orient === "across" ? w : h - keyH;
   const whole = orient === "across" ? h - keyH - skyH : w;
   /** How much of the short side the undercity takes, at a plain stop's size. */
@@ -318,6 +317,11 @@ function useCourse(map: MapFacts): readonly [readonly string[], (id: string) => 
 
 // ---- the page --------------------------------------------------------------------------------------------------------------
 
+/** The share of the page the place's sky takes along the top, over the stops. */
+const SKY = 0.15;
+/** How the dark lies over the map's place: thin over the sky's band, whole from the first stops down. */
+const PAGE_VEIL = "linear-gradient(rgb(0 0 0 / .35), #000 26%)";
+
 /**
  * The page's inks: the skin's tokens, the game's own where the look gives them (her pen is her verdigris, packet 7). A
  * stop is a slate disc with bone letters in a steel ring over the soot-dark page, and the key a dark band, as the look's
@@ -332,7 +336,7 @@ export type ZineMapProps = {
   readonly open: Readonly<Record<string, ActionKey>>;
   readonly w: number;
   readonly h: number;
-  /** The act, for its skyline (`ART.map(act)`). */
+  /** The act, for its place behind the page (`ART.plate(act)`). */
   readonly act: number;
   readonly style?: CSSProperties;
   /**
@@ -365,9 +369,10 @@ export function ZineMap(props: ZineMapProps) {
   const onCourse = (a: string, b: string) => (course.includes(b) && (course.includes(a) || a === map.at || next.has(a))) || (course.includes(a) && course.includes(b));
   return (
     <div data-region="map" style={{ position: "relative", width: w, height: h, color: INK.onPaper, ...props.style }}>
-      {/* The page itself: the act's skyline along the top, old pencil streets, the gutter. A picture, never a control. */}
+      {/* The act's painted place, clear along the top where no stop stands and dark under the stops. A picture, never a control. */}
       <div aria-hidden="true" style={{ position: "absolute", left: 0, top: 0, width: w, height: mapH, overflow: "hidden", background: INK.page }}>
-        <Art artKey={ART.map(props.act)} w={w} h={mapH} fit={geo.orient === "across" ? "fill" : "cover"} />
+        <Art artKey={ART.plate(props.act)} w={w} h={mapH} fit="cover" />
+        <div style={{ position: "absolute", inset: 0, background: `linear-gradient(${INK.page}, ${INK.page})`, opacity: 0.7, maskImage: PAGE_VEIL }} />
       </div>
       {geo.below !== null && <Pocket box={geo.below} w={w} h={mapH} across={geo.orient === "across"} />}
       <svg width={w} height={mapH} viewBox={`0 0 ${w} ${mapH}`} aria-hidden="true" style={{ position: "absolute", left: 0, top: 0, pointerEvents: "none" }}>
