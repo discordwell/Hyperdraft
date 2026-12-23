@@ -367,8 +367,8 @@ const weight = (card: Card): number => (card.hull ?? 2) + (card.power ?? 1);
 const pan = (mine: boolean): number => (mine ? -0.3 : 0.35);
 
 /** What the water shows by itself between two boards: boats that go in, down and up. */
-/** `falls`: the boat that comes down into the water from where its card was held up, and is heard as it gets there. */
-function boatsMove(before: DepthsBoard, after: DepthsBoard, falls: string | null): Cue[] {
+/** `fall`: the boats come from where their card was held up, and are heard as they get there. */
+function boatsMove(before: DepthsBoard, after: DepthsBoard, fall: boolean): Cue[] {
   const heard: Cue[] = [];
   for (const [id, card] of Object.entries(after.cards)) {
     const was = before.cards[id];
@@ -377,8 +377,8 @@ function boatsMove(before: DepthsBoard, after: DepthsBoard, falls: string | null
     const mine = side === 'you';
     if (!sideOf(before, id)) {
       const w = weight(card);
-      if (howSeen(card, mine) !== 'hull' && id !== falls) heard.push({ voice: 'shadow', pan: pan(mine) });
-      else heard.push({ voice: w >= 9 ? 'slides' : 'slips', pan: pan(mine), gain: w >= 9 ? 0 : Math.min(1, w * 0.7 - 4), after: id === falls ? FALLS_S : 0 });
+      if (howSeen(card, mine) !== 'hull' && (!fall || card.kind === 'dark')) heard.push({ voice: 'shadow', pan: pan(mine) });
+      else heard.push({ voice: w >= 9 ? 'slides' : 'slips', pan: pan(mine), gain: w >= 9 ? 0 : Math.min(1, w * 0.7 - 4), after: fall ? FALLS_S : 0 });
     } else if (was && isBoat(was) && was.depth !== card.depth) {
       heard.push({ voice: card.depth! > was.depth! ? 'dives' : 'rises', pan: pan(mine), gain: Math.min(2, weight(card) * 0.35 - 2) });
     }
@@ -398,7 +398,7 @@ export default {
   hears({ is, step, beat, before, after, theirs, usual }) {
     // The boats themselves are heard as they go in (`boatsMove`), and a torpedo from its tube on (the stage).
     if (is === 'move') return ['launch', 'dive', 'rise', 'fire', 'look'].includes(step.kind) || (theirs && step.kind === 'end') ? [] : usual; // your bell follows on theirs
-    const heard = boatsMove(before, after, theirs && step.source && after.cards[step.source]?.kind !== 'dark' ? step.source : null);
+    const heard = boatsMove(before, after, theirs || step.kind === 'play');
     if (after.light !== before.light) heard.push({ voice: after.light > before.light ? 'sinking' : 'lifting' });
     if (beat?.kind === 'load') heard.push({ voice: 'loads', pan: pan(sideOf(after, String(beat.to)) === 'you') });
     return [...heard, ...usual.filter((cue) => !WATERS.has(cue.voice))];

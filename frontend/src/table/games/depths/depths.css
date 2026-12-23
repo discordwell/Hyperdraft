@@ -26,6 +26,7 @@
 
 /* A Flagship breaks and goes down: nothing else is there while it does. */
 .dp > :is(.dp-hand, .dp-purse, .dp-controls, .dp-foe, .dp-orders, .dp-sun, .dp-hint, .dp-boat) { transition: opacity .5s; }
+.t-table:has(.dp[data-lost]) .t-turns { opacity: 0; transition: opacity .5s; }
 .dp[data-lost] > :is(.dp-hand, .dp-purse, .dp-controls, .dp-foe, .dp-orders, .dp-sun, .dp-hint, .dp-boat) { opacity: 0; pointer-events: none; }
 
 /* ---- plates */
