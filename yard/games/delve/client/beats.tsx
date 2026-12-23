@@ -37,7 +37,7 @@ import { herBlows, lastActOf, playOf, stoppedBy, struckBy } from "./plays.ts";
 import type { DelveEvent, GlyphName, Laid, Shape } from "./shape.tsx";
 import { HERO, HERO_OUT, ZONE, foeFigure, turnIn } from "./shape.tsx";
 import { VILLAIN, courseOf } from "./table.tsx";
-import { gainBeats } from "./taken.tsx";
+import { gainBeats, leftBeats } from "./taken.tsx";
 import { walkBeats } from "./walk.tsx";
 
 type At = Parameters<CueTable<Shape>["beats"]>[1];
@@ -708,6 +708,8 @@ function eventBeats(cue: EventCue, at: At): readonly Beat[] {
   switch (e.e) {
     case "walk":
       return walkBeats(at.level ?? "light");
+    case "left":
+      return leftBeats(at.level ?? "light");
     case "cardGained":
     case "relic":
       return gainBeats(e, at.before, at.level ?? "light");

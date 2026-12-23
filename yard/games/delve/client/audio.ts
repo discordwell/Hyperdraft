@@ -51,7 +51,7 @@ const BEDS = bedsOf(import.meta.glob<string>("../audio/built/*.{webm,m4a}", { ea
  */
 export function eventSound(e: DelveEvent): DelveSound | null {
   // Her steps over the map are its beats' (walk.tsx), and a card or a keepsake is heard as it comes where it is kept (taken.tsx).
-  if (e.e === "walk" || e.e === "cardGained" || e.e === "relic") return null;
+  if (e.e === "walk" || e.e === "left" || e.e === "cardGained" || e.e === "relic") return null;
   if (e.e !== "row") return soundOf(e as GameEvent);
   // A card moved along the course is heard as it is set down.
   if (e.to?.startsWith("block:") === true) return "row.lay";

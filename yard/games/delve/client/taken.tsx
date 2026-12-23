@@ -1,6 +1,6 @@
 // What she takes at a reward is seen to go where it is kept, before the page turns (2026-12-23, as asked: "how one page
 // becomes the next, the reward, the card in the hand"): the card taken, or the pair, flies to the deck on the run bar and
-// a keepsake to the ones she carries, each heard as it is taken up and as it lands, and what she leaves fades where it lies.
+// a keepsake to the ones she carries, each heard as it is taken up and as it lands, and what she leaves sinks where it lies.
 
 import { useLayoutEffect } from "react";
 import type { GameEvent } from "../../../packages/core/src/index.ts";
@@ -13,6 +13,8 @@ import { CONTROL, ZONE } from "./shape.tsx";
 
 /** How long a thing taken flies, how much later the second of a pair leaves, and how long the page stands once it has landed: ms at Normal. */
 export const TAKE = { ms: 380, apart: 70, lands: 90 } as const;
+/** How long what is passed takes to sink away, ms at Normal. */
+export const LEAVE = 200;
 
 /** The number a card offered is drawn under, and its partner's (views.tsx `rewardParts`). */
 export const offerUid = (i: number): number => 1000 + i;
@@ -27,10 +29,22 @@ export function tookOff(step: Pick<Committed<Shape>, "before" | "action">): Took
   if (step.before.inner.screen.view !== "reward" || step.action.t !== "inner") return null;
   const a = step.action.action;
   if (a.t === "takeRelic") return { cards: [], relic: a.relic };
+  if (a.t === "skipCard" || a.t === "leaveRelic") return { cards: [], relic: null };
   const options = a.t === "takeCard" ? offers(step.before) : null, i = options?.findIndex((x) => a.t === "takeCard" && x.card === a.card) ?? -1;
   if (options === null || i < 0) return null;
   return { cards: [offerUid(i), ...(options[i]!.partner === undefined ? [] : [offerUid(options.length + i)])], relic: null };
 }
+
+/** Whether a step passed what a reward offered: her deck and her keepsakes as they were, and that choice gone. */
+export function leftAll(before: DelveObs, after: DelveObs): boolean {
+  const s = before.inner.screen, now = after.inner.screen, a = before.inner.run, b = after.inner.run;
+  // Dug on past, it goes with the fight that comes.
+  if (s.view !== "reward" || s.choice === null || now.view === "encounter" || (now.view === "reward" && now.choice?.choice === s.choice.choice)) return false;
+  return a.deck.length === b.deck.length && a.relics.length === b.relics.length;
+}
+
+/** What is passed sinks away before the page goes on, one soft sound to it. */
+export const leftBeats = (level: MotionLevel): readonly Beat[] => (level === "off" ? [] : [{ beat: "hold", ms: LEAVE, press: "ends" }, { beat: "sound", sound: "card.pass" }]);
 
 /** The page waits while what was taken flies, and each is heard as it goes and as it lands. Gained anywhere else it is heard at once. */
 export function gainBeats(e: Extract<GameEvent, { readonly e: "cardGained" | "relic" }>, before: DelveObs | null | undefined, level: MotionLevel): readonly Beat[] {
@@ -47,9 +61,9 @@ export function gainBeats(e: Extract<GameEvent, { readonly e: "cardGained" | "re
 
 const REWARD = `[data-region="reward"]`;
 const from = (took: Took): readonly (Element | null)[] =>
-  took.relic === null ? took.cards.map((uid) => document.querySelector(`${REWARD} [data-zone="${ZONE.reward}"] [data-card-uid="${uid}"]`)) : [document.querySelector(`${REWARD} [data-region="options"] [data-action-key="takeRelic:${took.relic}"] [data-art]`)];
-/** What is offered beside it, each a thing of its own. */
-const LEFT = `${REWARD} [data-zone="${ZONE.reward}"]>*, ${REWARD} [data-region="options"]>*`;
+  took.relic === null ? took.cards.map((uid) => document.querySelector(`${REWARD} [data-zone="${ZONE.reward}"] [data-card-uid="${uid}"]`)) : [document.querySelector(`${REWARD} [data-offer="${keepsakeArt(took.relic)}"] [data-art]`)];
+/** What is offered beside it, each a thing of its own, and the button that passes them. */
+const LEFT = [`[data-zone="${ZONE.reward}"]>*`, `[data-region="options"]>*`, `[data-move-on="skip"]`].map((s) => `${REWARD} ${s}`).join(", ");
 
 /** Sends what was taken on its way, on the page it was offered on. The run bar's own place for it answers as it lands. */
 export function Taken(props: { readonly model: Model }): null {
@@ -58,7 +72,7 @@ export function Taken(props: { readonly model: Model }): null {
     if (took === null || !lively) return;
     const into = document.querySelector(took.relic === null ? `[data-control="${CONTROL.deck}"]` : "[data-relic-more], [data-keepsakes]") ?? document.querySelector(`[data-control="${CONTROL.deck}"]`);
     const app = document.querySelector<HTMLElement>('[data-region="app"]'), things = from(took).filter((el) => el !== null);
-    if (into === null || app === null || things.length === 0 || typeof into.animate !== "function") return;
+    if (into === null || app === null || typeof into.animate !== "function") return;
     const k = app.offsetWidth === 0 ? 1 : app.getBoundingClientRect().width / app.offsetWidth, to = into.getBoundingClientRect(), runs: Animation[] = [];
     const run = (el: Element, frames: Keyframe[], o: KeyframeAnimationOptions) => runs.push(el.animate(frames, { fill: "both", ...o, duration: Number(o.duration) * pace, delay: (o.delay ?? 0) * pace }));
     things.forEach((el, i) => {
@@ -76,8 +90,8 @@ export function Taken(props: { readonly model: Model }): null {
         { duration: TAKE.ms, delay: i * TAKE.apart },
       );
     });
-    for (const el of document.querySelectorAll(LEFT)) if (!things.some((t) => el.contains(t))) run(el, [{ opacity: 1 }, { opacity: 0.12, transform: "translateY(10px)" }], { duration: 240, easing: "ease-out" });
-    run(into, [{ transform: "scale(1)" }, { transform: "scale(1.35)", offset: 0.4 }, { transform: "scale(1)" }], { duration: 260, delay: TAKE.ms + (things.length - 1) * TAKE.apart - 40, easing: "ease-out" });
+    for (const el of document.querySelectorAll(LEFT)) if (!things.some((t) => el.contains(t))) run(el, [{ opacity: 1 }, { opacity: 0.12, transform: "translateY(10px)" }], { duration: LEAVE, easing: "ease-in" });
+    if (things.length > 0) run(into, [{ transform: "scale(1)" }, { transform: "scale(1.35)", offset: 0.4 }, { transform: "scale(1)" }], { duration: 260, delay: TAKE.ms + (things.length - 1) * TAKE.apart - 40, easing: "ease-out" });
     // Where another choice stands on the same page next, it is drawn on the same places.
     return () => {
       for (const a of runs) a.cancel();

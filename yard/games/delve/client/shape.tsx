@@ -83,7 +83,9 @@ export const KEY = {
 export type RowEvent = { readonly e: "row"; readonly row: readonly Laid[]; readonly card: number | null; readonly from: string | null; readonly to: string | null; readonly back?: readonly Laid[] };
 /** Wren walks from the stop of the act's map she stands on (null: from over it) to the one chosen, before its page comes (walk.tsx; 2026-12-23). */
 export type WalkEvent = { readonly e: "walk"; readonly from: string | null; readonly to: string };
-export type DelveEvent = GameEvent | RowEvent | WalkEvent;
+/** What a reward offered is passed, before the page goes on (taken.tsx; 2026-12-23). */
+export type LeftEvent = { readonly e: "left" };
+export type DelveEvent = GameEvent | RowEvent | WalkEvent | LeftEvent;
 export const ROW_BLOCK = "row";
 
 // ---- what a player may see (engine.tsx `observe`, built by turn.tsx) ---------------------------------------------------
@@ -549,7 +551,7 @@ export type Local = {
  * uids, one raised in the night among them. gave.tsx sends each from where the page shows it to where it is kept.
  */
 export type GivenNow = { readonly relics: readonly string[]; readonly cards: readonly number[] };
-/** What was taken at a reward: the cards by the numbers they are offered under, or a keepsake by its id (2026-12-23). */
+/** What was taken at a reward: the cards by the numbers they are offered under, or a keepsake by its id; neither where it was all left (2026-12-23). */
 export type Took = { readonly cards: readonly number[]; readonly relic: string | null };
 /** A card of the pack by its uid, and one of hers by its id. */
 export type TradePick = { readonly mine: number | null; readonly hers: string | null };
