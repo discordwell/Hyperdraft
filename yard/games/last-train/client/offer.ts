@@ -143,19 +143,22 @@ export function offerLay(box: DesignBox, rail: number, lies: Lies): OfferLay {
   }
   const f = d.fittings;
   const n = Math.max(1, lies.fittings.length);
-  const deck = d.deck.fittings * s;
+  const drawn = d.deck.fittings * s;
   const [w, x] = n > 2 ? f.three : f.two;
   const r = row(n, w, 0, x);
   const plateW = r.wide - 2 * f.side * s;
   const pad: readonly [number, number] = [f.pad[0] * s, f.pad[1] * s];
   const inner = plateW - 2 * pad[0] - 6;
-  const room = H - deck - f.plate * s - (phone ? 4 : 12);
+  const room = H - drawn - f.plate * s - (phone ? 4 : 12);
   const sizes = f.words.map((px) => Math.max(phone ? 11 : 12, px * (phone ? Math.max(1, s) : s)));
   const name = f.name * (phone ? Math.max(0.9, s) : s);
   const tallAt = (v: { readonly name: string; readonly text: string }, px: number): number => 2 * pad[1] + 6 + wrap(v.name, name, inner, "caps").lines * name * 1.05 + 3 + linesOf(v.text, px, inner) * px * PLATE_LINE;
   // One size for all of them: the largest at which each stands whole.
   const words = sizes.find((px) => lies.fittings.every((v) => tallAt(v, px) <= room)) ?? sizes.at(-1)!;
-  const size = Math.min(f.tall * s, r.wide - 12 * s);
+  // On a page too low for the longest at the smallest size, the car stands higher and its pictures smaller.
+  const up = Math.max(0, ...lies.fittings.map((v) => tallAt(v, words) - room));
+  const deck = drawn - up;
+  const size = Math.min(f.tall * s - up, r.wide - 12 * s);
   const long = Math.max(d.car * s, r.all + (phone ? 26 : 60) * s);
   const left = r.from - 20 * s;
   const from = Math.max(r.from + r.all + d.clear * s, d.money.x * s);
@@ -165,9 +168,9 @@ export function offerLay(box: DesignBox, rail: number, lies: Lies): OfferLay {
     car: carAt(left + long / 2, deck, long),
     tickets: [],
     fittings: lies.fittings.map((v, i) => ({
-      r: { x: r.at(i) + f.side * s, y: deck + f.sunk * s - size, w: plateW, h: size - f.sunk * s + f.plate * s + Math.min(room, tallAt(v, words)) },
+      r: { x: r.at(i) + f.side * s, y: deck + f.sunk * s - size, w: plateW, h: size - f.sunk * s + f.plate * s + tallAt(v, words) },
       picture: { x: (plateW - size) / 2, y: 0, w: size, h: size },
-      plate: { x: 0, y: size - f.sunk * s + f.plate * s, w: plateW, h: Math.min(room, tallAt(v, words)) },
+      plate: { x: 0, y: size - f.sunk * s + f.plate * s, w: plateW, h: tallAt(v, words) },
       px: { name, words },
       pad,
     })),

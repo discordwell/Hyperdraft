@@ -137,7 +137,7 @@ describe("a card's ticket, at every size the client draws one", () => {
 
   it("draws the reward and what the Cash Cow sells at their full size where the page is wide enough", () => {
     expect(shelf(boxOf(1728, 934)).w).toBeGreaterThanOrEqual(185);
-    expect([offered(boxOf(1728, 934)), offered(boxOf(1440, 900))].map((c) => Math.round(c.w))).toEqual([250, 241]);
+    expect([offered(boxOf(1728, 934)), offered(boxOf(1440, 900))].map((c) => Math.round(c.w))).toEqual([241, 241]);
     expect(offered(boxOf(1024, 768)).w).toBeGreaterThan(SLOT.w);
     // His window: a hand of five at the widest ticket, and of up to seven whole.
     expect(handFace(5, boxOf(1728, 934)).w).toBe(HAND_LAY.w);
