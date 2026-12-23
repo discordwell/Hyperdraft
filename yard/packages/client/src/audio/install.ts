@@ -20,7 +20,7 @@ import { installHand } from "./hand.ts";
 import { isShop, pageOf, pageSounds } from "./pages.ts";
 import { swingsFor } from "./swings.ts";
 import type { Already } from "./told.ts";
-import { toldSounds } from "./told.ts";
+import { SAME, toldSounds } from "./told.ts";
 
 /** What `window.__yardAudio` offers a test. */
 export type AudioHooks = {
@@ -93,7 +93,9 @@ export function installAudio(store: Store, opts: { readonly hooks: boolean }): A
   const tl = store.timeline;
   const engine = new AudioEngine(store.getSnapshot().settings);
   const read = reads(store);
-  const last: Record<Already, number> = { hand: Number.NEGATIVE_INFINITY, page: Number.NEGATIVE_INFINITY };
+  const last: Record<Already, number> = { hand: Number.NEGATIVE_INFINITY, page: Number.NEGATIVE_INFINITY, gain: Number.NEGATIVE_INFINITY };
+  // A card gained is told by its event and by the picture of it that flies: the first of the two is heard.
+  let flew = Number.NEGATIVE_INFINITY;
   const hear = (what: Already | "picture", { sound, ...more }: Heard) => {
     if (what !== "picture") last[what] = performance.now();
     engine.hear({ id: sound, ...more }, what);
@@ -101,7 +103,8 @@ export function installAudio(store: Store, opts: { readonly hooks: boolean }): A
   // A fault in sound must never stop the replay the other listeners draw: it is reported, and the cue goes on.
   tl.subscribe((d) => {
     try {
-      const rate = tl.playRate(), c = read(d);
+      const rate = tl.playRate(), gained = d.cue.t === "event" && d.cue.event.e === "cardGained", c = { ...read(d), flown: performance.now() - flew < SAME.gain };
+      if (gained) last.gain = performance.now();
       const played = d.cue.t === "event" && d.cue.event.e === "cardMoved" ? (faceOf(store, d.cue.event.card)?.card ?? null) : null;
       const swings = swingsFor(d, tl.pending(), rate, { how: c.how, kind: c.kind, role: (uid) => content.enemies[(c.kind(uid) ?? "") as EnemyId]?.role ?? "", card: played });
       if (d.cue.t === "block" && d.cue.block === "endTurn" && d.cue.edge === "start" && !d.snap) hear("hand", { sound: "turn.end" });
@@ -112,7 +115,9 @@ export function installAudio(store: Store, opts: { readonly hooks: boolean }): A
     }
   });
   listen((name, told) => {
-    for (const h of toldSounds(name, told, (what) => performance.now() - last[what])) hear("picture", h);
+    const heard = toldSounds(name, told, (what) => performance.now() - last[what]);
+    if (name === "fly") flew = performance.now();
+    for (const h of heard) hear("picture", h);
   });
   installHand(store, document, (h) => hear("hand", h));
   let settings = store.getSnapshot().settings;
