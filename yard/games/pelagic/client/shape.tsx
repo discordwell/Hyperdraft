@@ -329,6 +329,8 @@ export type PgObs = Observation & {
   readonly won: string | null;
   /** The boss at the foot of this act's slope, by its fight's key: which of the act's two the run was dealt, known from the act's first day. */
   readonly foot: string;
+  /** Who a lost run was lost to, by its id in the content; null while it goes on, for one won, and where no hunt ended it. */
+  readonly beatBy: string | null;
 };
 
 /** The presented view: the pack's own (core `View`), folded by core's `foldPlayerEvents` as the template does; and the fight's numbers as the last event told left them (told.ts). */
@@ -496,6 +498,8 @@ export const ART = {
   card: (card: string) => `card/${card}`,
   /** A hunter's figure, by its id in the content: `enemy/<enemy id>`. */
   foe: (enemy: string) => `enemy/${enemy}`,
+  /** A follower's figure, by its card: `crew/<card id>`. */
+  crew: (card: string) => `crew/${card}`,
   /** A keepsake's picture: `relic/<relic id>`. */
   relic: (relic: string) => `relic/${relic}`,
   /** An intro screen's picture, as the pack names it: `panel/intro_<n>`, from 1. */

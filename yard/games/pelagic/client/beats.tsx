@@ -15,7 +15,7 @@ import type { Cause, FallEv, StrikeRef, ToldOf, Who } from "../mechanics/types.t
 import { FALL, FALL_EV } from "../mechanics/types.ts";
 import type { Shape } from "./shape.tsx";
 import { FIG, ZONE } from "./shape.tsx";
-import { LONGER, goesOf, heardAs } from "./ends.ts";
+import { LONGER, goesOf, heardAs, heardOfHers, lesson } from "./ends.ts";
 import { isBoss, isHunter, weightOf } from "./foes.ts";
 import { comingOf, loomsMs } from "./looms.ts";
 import type { Turn } from "./blow.ts";
@@ -102,6 +102,8 @@ const MS = {
   away: { on: 1900, off: 300 },
   // The hunter's end (ends.ts), from its last blow till it lies still on the bed.
   fell: { on: 1650, off: 300 },
+  // Maren's own.
+  lost: { on: 2800, off: 300 },
   into: { on: 0, off: 0 },
   wakes: { on: 620, off: 200 },
   swallow: { on: 1150, off: 260 },
@@ -196,8 +198,8 @@ function foeWeight(uid: number, at: At): Weight {
   return key === null ? "medium" : weightOf(key);
 }
 
-/** The moves of a blow that may be a hunter's last. Its end begins with that blow (`last`), and not when it is over. */
-const BLOWS: readonly string[] = ["land", "meets", "bolted", "scald", "vented", "stung", "back", "hurt"];
+/** The moves of a blow that may be a hunter's last, or hers. The end begins with that blow (`last`), and not when it is over. */
+const BLOWS: readonly string[] = ["land", "meets", "bolted", "scald", "vented", "stung", "back", "hurt", "struck"];
 
 /**
  * Who acts in an `enemyAct` block: the foe its fall events name (a guard, an eating, a wait), else the k-th to act of the
@@ -503,8 +505,11 @@ function planned(b: Block<GameEvent>, within: readonly Block<GameEvent>[], at: A
         return all[0] !== i ? [] : all.map((j) => own(lv, "scald", whoOf((kids[j] as Hit).target), { n: through(kids[j] as Hit) }));
       }
       case "hp":
-        // She falls: her going holds the page till she is down (stage.tsx `setGoing`).
-        if (e.unit.unit === "player" && e.after <= 0 && e.cause !== "heal") return [{ beat: "defeat", who: FIG.hero, how: "fall", weight: "heavy" }];
+        // She falls: the page waits till she lies there, and for the stillness after it.
+        if (e.unit.unit === "player" && e.after <= 0 && e.cause !== "heal") {
+          const beat = own(lv, "lost", FIG.hero, {}, lesson.on ? 0.5 : 1);
+          return [beat, ...(lv === "off" ? [{ beat: "sound", sound: "end.hers" } as const] : heardOfHers(beat.beat === "own" ? beat.ms : 0).map((x): Beat => ({ beat: "sound", ...x })))];
+        }
         if (burns(i - 1) && falls(i - 1)) return [own(lv, "stung", whoOf(e.unit), { n: through(kids[i - 1] as Hit) })];
         if (thrown(i - 1)) return [own(lv, "bolted", by, { to: whoOf(e.unit), n: through(kids[i - 1] as Hit) })];
         if (bitesBack(i - 1)) return [own(lv, "back", by, { to: whoOf(e.unit), n: through(kids[i - 1] as Hit) })];
@@ -784,10 +789,10 @@ function waits(plan: Map<number, Beat[]>): Map<number, Beat[]> {
   return plan;
 }
 
-/** The blow that fells the hunter holds nothing of its own: its end begins as it lands. */
+/** The blow that fells the hunter, or Maren, holds nothing of its own: the end begins as it lands. */
 function last(plan: Map<number, Beat[]>): Map<number, Beat[]> {
   const row = [...plan].sort(([a], [b]) => a - b).flatMap(([i, beats]) => beats.map((b, j) => ({ i, j, b })));
-  const falls = row.findIndex(({ b }) => b.beat === "own" && b.move === "fell");
+  const falls = row.findIndex(({ b }) => b.beat === "own" && (b.move === "fell" || b.move === "lost"));
   const blow = row.slice(0, Math.max(0, falls)).findLast(({ b }) => b.beat === "own" && BLOWS.includes(b.move));
   if (blow !== undefined && blow.b.beat === "own") plan.get(blow.i)![blow.j] = { ...blow.b, ms: 0 };
   return plan;

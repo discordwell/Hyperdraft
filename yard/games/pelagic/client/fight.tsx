@@ -63,6 +63,7 @@ import { purseOf } from "./told.ts";
 import { ahead, orderOf, putAt } from "./turn.tsx";
 import { UndoControl } from "./undo.tsx";
 import { Ways } from "./ways.tsx";
+import { lesson } from "./ends.ts";
 
 type Props = ViewProps<Shape>;
 
@@ -257,10 +258,14 @@ function Said(props: { readonly l: FightLayout; readonly k: number; readonly pho
   );
 }
 
+/** As Maren falls every number, mark and card goes out: what is left is the water, and those in it. */
+const LOST = `[data-lost] > :not([data-region="band"], [data-region="run-bar"]), [data-lost] [data-region="water"] { opacity: 0 !important; transition: opacity .38s ease-in .3s; }`;
+
 /** In the lesson, a water that has had its turn lies as that turn left it, until the next one is there. */
 export function Fight(props: Props) {
   useFirst(props.model);
   const said = useStore().lesson();
+  useLayoutEffect(() => void (lesson.on = said !== null), [said]);
   const page = <Hunt {...props} />;
   const kept = useRef(page);
   if (said === null || !hadItsTurn(props.model)) kept.current = page;
@@ -392,7 +397,8 @@ function Hunt(props: Props) {
   );
 
   return (
-    <div data-region="fight" style={{ position: "absolute", inset: 0, userSelect: "none", WebkitUserSelect: "none" }}>
+    <div data-region="fight" {...(board.playing && board.maren.hp <= 0 ? { "data-lost": "" } : {})} style={{ position: "absolute", inset: 0, userSelect: "none", WebkitUserSelect: "none" }}>
+      <style>{LOST}</style>
       <RunBar m={m} box={box} send={send} {...(phone ? { middle: piles } : {})} />
       <div data-region="band" style={{ position: "absolute", left: 0, right: 0, top: l.bandTop, bottom: 0, background: "var(--ink)", borderTop: "var(--stroke-hair) solid var(--line)" }} />
       <Ink fall={fall} stage={l.stage} u={u} phone={phone} planning={t !== null && !looking} arms={m.local.arms} faceOf={handFace} held={spending || card === null ? null : { view: card.view, over: card.now.over }} onBack={(uid) => send({ kind: "local", msg: { t: "arms", arms: m.local.arms.filter((x) => x.card !== uid) } })} />

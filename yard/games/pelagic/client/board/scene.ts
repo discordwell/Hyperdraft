@@ -14,7 +14,7 @@ import { FIG } from "../shape.tsx";
 import { FIGHTS } from "../../content/keys.ts";
 import type { Goes } from "../../skin/goes.ts";
 import { beatenAt } from "../beaten-at.ts";
-import { HOLDS, LANDS, OWN_END, goesOf, huntOf } from "../ends.ts";
+import { HERS, HOLDS, LANDS, OWN_END, goesOf, huntOf } from "../ends.ts";
 import { comingOf } from "../looms.ts";
 import { goesDown } from "../turns-won.ts";
 import type { Board, Fish, Kin, Rider } from "./board.ts";
@@ -781,8 +781,7 @@ export class Scene {
         return;
       }
       case "defeat":
-        if (b.who === FIG.hero) this.lost();
-        else this.die(b.who, b.how === "flee");
+        this.die(b.who, b.how === "flee");
         return;
       case "heal": {
         const a = this.actor(b.who);
@@ -923,6 +922,8 @@ export class Scene {
       case "die":
         this.die(b.who, false);
         return;
+      case "lost":
+        return this.lost(a, secs);
       case "fell":
         this.felled(a, goesOf(this.board.hunter?.foe.enemy as string), secs);
         return;
@@ -2212,19 +2213,42 @@ export class Scene {
     }
   }
 
-  /** Maren falls: her arms go slack, she pales and goes down, and her light with her. */
-  private lost(): void {
-    const a = this.actor(FIG.hero);
-    if (a === undefined || this.past.dead.has(a.id)) return;
+  /** Maren falls: the water holds its breath with the blow, the light goes from everyone but her, her ink goes out of her, and she comes down on the bed. Her own come to her, who beat her turns away; then nothing moves. */
+  private lost(a: Actor, secs: number): void {
+    if (this.past.dead.has(a.id)) return;
     this.past.dead.add(a.id);
+    this.past.attack = true;
+    this.past.hunt = true;
+    for (const ref of this.lanes.keys()) this.past.struck.add(ref);
     a.tween = null;
-    a.play = { hit: 1, dead: 0.35, tense: 0 };
-    this.mood.quake = 1;
-    this.after(this.calm ? 0 : 0.3, () => {
-      a.play = { hit: 0.6, dead: 0.8, tense: 0 };
-      this.glide(a, { x: a.x - 16, y: this.m.food.y - a.h * 0.34, rot: -1.05 }, 1.3, (t) => t ** 1.5);
-      for (let i = 0; i < 6; i++) this.after(i * 0.18, () => this.fizz(a.x, a.y - a.h * 0.2, 6));
+    const [hold, lands] = this.calm ? [0, 0] : [secs * HERS.holds, secs * HERS.lands];
+    const to = { x: a.x + 34, y: this.m.food.y - a.h * 0.42, rot: -0.5 };
+    a.end = { goes: "slack", at: this.clock, hold, secs: lands, rest: Math.min(0.4, secs - lands), from: { x: a.x, y: a.y, rot: a.rot }, to, long: a.w, seed: a.seed, hers: true };
+    if (this.calm) return;
+    this.boss.hush = this.clock + hold;
+    const down = lands - hold;
+    this.after(hold, () => {
+      this.mood.quake = 1;
+      this.burst(a.x, a.y, WATER.hers, 26, 420);
+      this.fizz(a.x, a.y, 14);
+      let n = 0;
+      for (const c of this.actors.values()) {
+        if (c === a || c.gone || c.on !== null || this.past.dead.has(c.id)) continue;
+        if (c.side === "hers") {
+          const side = n++ % 2 === 0 ? -1 : 1;
+          const by = { x: to.x + side * (a.w * 0.56 + 34 * n), y: to.y - 18 - 46 * (n % 3), rot: 0.14 * side, f: -side };
+          this.after(down * (0.3 + 0.08 * n), () => {
+            c.play = { ...by, dead: 0, sleep: 0, doze: 0, lie: 0, strike: 0, tense: 0 };
+            this.glide(c, by, down * 0.6, late);
+          });
+        } else if (this.board.hunter?.fate?.word !== "clasp") {
+          c.play = { f: 1, strike: 0, coil: 0, tense: 0 };
+          this.glide(c, { x: c.goal.x, y: c.goal.y, rot: 0 }, down, late);
+        }
+      }
     });
+    for (let i = 1; i < 8; i++) this.after(hold + down * (i / 8), () => this.fizz(a.x, a.y - a.h * 0.2, 6));
+    this.after(secs * HERS.still, () => (this.boss.hush = this.clock + secs));
   }
 
   /** The dead turn over, sink, and are food. */
@@ -2683,7 +2707,7 @@ export class Scene {
   private lay(a: Actor, end: End, dt: number): void {
     const l = laidAt(end, this.calm ? Infinity : this.clock);
     Object.assign(a, { x: l.x, y: l.y, rot: l.rot, roll: l.roll, hit: l.recoil, leave: l.leave, strike: l.strike, coil: 0, tense: 0, reach: 0, dead: 0, wan: 0, sleep: 0, lie: 0, doze: 0, shake: 0, v: {} });
-    follow(a, "f", -1, 17, dt);
+    follow(a, "f", end.hers === true ? 1 : -1, 17, dt);
     follow(a, "s", 1, 13, dt, 0.7);
     if (a.count !== null) {
       const n = OWN_END[this.board.hunter?.foe.enemy as string]?.n;
