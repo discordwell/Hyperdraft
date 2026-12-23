@@ -1,7 +1,6 @@
 // On to the floor and off it. Joining, from anywhere and in any way, always happens the same way: the body stands, it does
 // what it does as it joins, others hear it, and then a full floor makes room (rules 4): the smallest sinks, a fry before
-// another as small, and it may be the newcomer. `whoGoes` is the one place that says who would go, so the screen can show
-// it before.
+// another as small, and it may be the newcomer. Who would go, the screen reads off the play run ahead (ahead.ts).
 //
 // A verb changes the floor at once and then says what happened: what answers does so after it, in the queue's order.
 
@@ -476,12 +475,6 @@ const goesBefore = (a: { readonly key: string; readonly size: number }, b: { rea
 function firstToGo(es: EncSim, s: FallState): Follower | null {
   const by = [...s.followers].sort((a, b) => a.joined - b.joined).map((f) => ({ f, key: f.key, size: sizeOf(es, s, f) }));
   return by.reduce<(typeof by)[number] | null>((first, x) => (first === null || goesBefore(x, first) ? x : first), null)?.f ?? null;
-}
-/** Who would sink to make room if one more joined a floor as it stands now; "new" is the newcomer itself, null while there is room. */
-export function whoGoes(es: EncSim, s: FallState, joining: { readonly key: string; readonly size: number }): Follower | "new" | null {
-  if (s.followers.length < floorNow(es, s)) return null;
-  const f = firstToGo(es, s);
-  return f === null || goesBefore(joining, { key: f.key, size: sizeOf(es, s, f) }) ? "new" : f;
 }
 
 // ---- guests, copies and kin that change sides ---------------------------------------------------------------------------

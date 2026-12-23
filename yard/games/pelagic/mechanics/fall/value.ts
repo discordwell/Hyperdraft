@@ -17,7 +17,7 @@ import { ROSE } from "./ledger.ts";
 import type { Deeds, With, Yield } from "./middling.ts";
 import { NOTHING, deedsOf, keepsakeYield, plus, priceOf } from "./middling.ts";
 import { costNow, eachRise, less, offNow } from "./mana.ts";
-import { BARE, EATEN, FED, HELD, LOOSE, PACK, WOKE, ringPlaces, strikesLeft } from "./own.ts";
+import { BARE, EATEN, HELD, LOOSE, PACK, WOKE, ringPlaces, strikesLeft } from "./own.ts";
 import { TURNED, onHealth, secondOf } from "./foes.ts";
 import { deedDone } from "./run.ts";
 import { fallTuning } from "./tuning.ts";
@@ -240,7 +240,7 @@ function aheadOf(es: EncSim, s: FallState, hunter: EnemyState): Ahead {
   return {
     health: es.run.hp, turn: es.enc.turn,
     hunter: {
-      health: hunter.hp, growth: mark.growth + (s.flags["turn.ate"] ?? 0) - (s.flags[FED] ?? 0), sting: mark.stung, pattern: patternRead(es, hunter.enemy), taken: hunter.cursor.taken,
+      health: hunter.hp, growth: mark.growth + (s.flags["turn.ate"] ?? 0), sting: mark.stung, pattern: patternRead(es, hunter.enemy), taken: hunter.cursor.taken,
       frenzies: foe?.stages?.frenzies ?? 99, grow: foe?.stages?.grow ?? 1, rises: risesOf(es, s, hunter), own: foe?.own ?? null, eaten: s.flags[EATEN] ?? 0, woke: s.flags[WOKE] ?? null, held: s.flags[HELD] ?? 0, bare: s.flags[BARE] ?? null,
       turned: s.flags[TURNED] ?? null, rages: foe?.turned?.frenzy !== false, dims: foe?.own?.word === "mouth" ? onHealth(es, hunter, foe.own.at) : 0, mouth: willSwimOut(s).map((f) => bodyOf(es, s, f, kin)), loose: s.flags[LOOSE] ?? 0, pack: s.flags[PACK] ?? 0,
     },
@@ -471,7 +471,7 @@ function playedOut(es: EncSim, a: Ahead, price: number, lot: Lot, holds = 0): Ou
     }
 
     // What the hunt will do this round.
-    const h = turned !== null && turn >= turned && a.hunter.pattern.turned.length > 0 ? a.hunter.pattern.turned[Math.min(a.hunter.pattern.turned.length - 1, turn - turned)]! : woke !== null && turn < a.hunter.frenzies ? (a.hunter.pattern.awake[(turn - woke) % a.hunter.pattern.awake.length] ?? WAITS) : actAt(a.hunter.pattern, a.hunter.taken + k - 1);
+    const h = turned !== null && turn >= turned && a.hunter.pattern.turned.length > 0 ? a.hunter.pattern.turned[(turn - turned) % a.hunter.pattern.turned.length]! : woke !== null && turn < a.hunter.frenzies ? (a.hunter.pattern.awake[(turn - woke) % a.hunter.pattern.awake.length] ?? WAITS) : actAt(a.hunter.pattern, a.hunter.taken + k - 1);
     // Of one that strikes once for so much health it has, as many as it has now: what she takes off it first is not seen here.
     // One that is hungry takes the food that lies there, before hers do, and leaves its heavy strike out.
     const fed = own?.word === "hungry" && h.strikes.some((x) => x.heavy) && food >= own.at ? own.at : 0;

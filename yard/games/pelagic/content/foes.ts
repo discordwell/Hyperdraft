@@ -130,8 +130,8 @@ type HunterSpec = {
   /** The body it rises in when it falls: its health, and what each kin still standing adds as it eats them. */
   readonly second?: { readonly health: number; readonly each: number };
   /**
-   * Of a boss: its turns once its own rule has turned the hunt, one after another from the turn after, and the last of them
-   * again and again, each stronger than the one before. `frenzy`: it frenzies in them, whatever turn it is.
+   * Of a boss: its turns once its own rule has turned the hunt, from the turn after on, round and round, each stronger than
+   * the one before. `frenzy`: it frenzies in them, whatever turn it is.
    */
   readonly turned?: { readonly turns: readonly [Turn, ...Turn[]]; readonly frenzy: boolean };
   readonly how?: ActionDef["how"];
@@ -202,13 +202,13 @@ export const HUNTER_SPECS: Readonly<Record<FightKey, HunterSpec>> = {
     own: { word: "ring", least: 3, says: "Each turn its ring takes one of your places, down to three." },
     turns: [[grow(1)], [heavy(5)], [heavy(6), light(2)], [heavy(6), heavy(5), light(2)], [heavy(7), heavy(5), light(2)], [heavy(6), heavy(4)], [heavy(6), light(2)], [heavy(7)]],
     frenzy: [[heavy(7), light(4), light(3)]] },
-  // Which guard is to live through his sword, and on which turn: it is 2 heavier each turn, and so is what the guard gets.
-  // Then many small guards, or an end to him.
-  "boss-1": { name: "Broadbill", health: 66,
+  // Which guard is to live through his sword, and on which turn: it is 3 heavier each turn, and so is what the guard gets, so
+  // the turn after pays as well as this one. Then small guards for his slashes one turn, and a thick one for his ram the next.
+  "boss-1": { name: "Broadbill", health: 62,
     own: { word: "sword", says: "A guard that lives through his sword keeps it, and he frenzies." },
-    turns: [[grow(1)], [light(3), light(2)], [sword(7)], [sword(9), light(2)], [sword(11), light(2)], [sword(13), light(2)]],
-    frenzy: [[sword(15), light(3)]],
-    turned: { turns: [[light(2), light(2), light(2)]], frenzy: true } },
+    turns: [[grow(1)], [light(3), light(2)], [sword(7)], [sword(10), light(2)], [sword(13), light(2)], [sword(16), light(2)]],
+    frenzy: [[sword(18), light(3)]],
+    turned: { turns: [[light(3), light(2), light(2)], [heavy(7), light(2)]], frenzy: true } },
   // ---- Act 2, the Sparks
   // A small body you can spare: it calls the smallest in front of it.
   "a2-first-lamp": { name: "Dragonfish", health: 52, dark: true,
@@ -268,8 +268,8 @@ export const HUNTER_SPECS: Readonly<Record<FightKey, HunterSpec>> = {
     frenzy: [[light(5), heavy(9)]] },
   // Whom to spare for her, and when to strike with all at once: a floor that strikes early guards nothing until her light is
   // out. Then she is at her worst, and all of them are back.
-  "boss-2": { name: "Auntie Glim", health: 96,
-    own: { word: "mouth", at: 70, holds: "goatfish", says: "Whoever strikes her stays in her mouth till her light goes out." },
+  "boss-2": { name: "Auntie Glim", health: 92,
+    own: { word: "mouth", at: 46, holds: "goatfish", says: "Whoever strikes her stays in her mouth till her light goes out." },
     turns: [[grow(1)], [light(5), light(3)], [heavy(11, "gape"), light(3)], [light(6), heavy(8, "beckon")], [heavy(12, "gape"), light(4)], [light(7), light(4), light(3)], [heavy(13, "gape"), light(4)]],
     frenzy: [[light(7), heavy(11, "gape"), light(3)]],
     turned: { turns: [[light(7), heavy(9), light(3)], [heavy(12), light(5), light(3)], [light(7), heavy(11), light(4)]], frenzy: true } },
@@ -336,12 +336,13 @@ export const HUNTER_SPECS: Readonly<Record<FightKey, HunterSpec>> = {
     own: { word: "ribbons", of: 4, says: "Each turn one more of its four arms comes down." },
     turns: [[grow(1)], RIBBONS.slice(0, 1) as unknown as Turn, RIBBONS.slice(0, 2) as unknown as Turn, RIBBONS.slice(0, 3) as unknown as Turn, RIBBONS, RIBBONS],
     frenzy: [RIBBONS] },
-  // A small body each turn that she can spare, and small ones of his left alive for him, until he falls: then none of either.
+  // A small body each turn that she can spare, and small ones of his left alive for him, until he falls. Then none of his, two
+  // of hers a turn and more, and three guards: thick ones for his light strikes one turn, any at all for his heavy ones the next.
   "boss-3": { name: "Carmine", health: 100, how: "reach",
     own: { word: "smallest", risen: 2, says: "Each turn he eats the smallest creature and strikes with its power." },
     turns: [[grow(1)], [light(5), light(3)], [heavy(10), light(3)], [light(6), light(3)], [heavy(11), light(3)], [light(5), heavy(7), light(3)], [heavy(12), light(3)]],
     frenzy: [[light(5), heavy(8), light(3)]], second: { health: 115, each: 10 },
-    turned: { turns: [[heavy(5), heavy(5), heavy(5)]], frenzy: false } },
+    turned: { turns: [[light(6), light(5), light(5)], [heavy(7), heavy(7), heavy(7)]], frenzy: false } },
 };
 
 // ---- as core holds them -----------------------------------------------------------------------------------------------

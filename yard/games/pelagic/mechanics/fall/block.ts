@@ -253,6 +253,12 @@ function asItHunts(es: EncSim, s: FallState, orders: readonly Order[]): EncSim {
   return at.enc.outcome === null ? at : es;
 }
 
+/** Who of hers still stands as the hunter strikes with her orders standing so, where its own rule may take one before that; null where none does. */
+export function standingThen(es: EncSim, s: FallState, orders: readonly Order[]): ReadonlySet<number> | null {
+  const at = asItHunts(es, s, orders);
+  return at === es ? null : new Set(fallOf(at)!.followers.map((f) => f.id));
+}
+
 /**
  * The strikes the hunt shows with her orders standing so. The kin's are the ones shown now: whether a kin still stands to
  * make its strike the forecast tells.
@@ -270,6 +276,8 @@ export function turnText(es: EncSim, s: FallState, uid: EnemyUid, orders: readon
   const e = enemyByUid(at, uid);
   const a = e === null || e.intent?.hesitate === true ? null : shownAction(at, e);
   if (a === null) return null;
+  // One that has not struck since her last turn may block in this one as well.
+  if (e !== null && isKin(at, e) && canBlock(s, e) && a.effect.some((op) => op.op === "mech" && op.ev === "wait")) return `${a.name}: waits, so it can block now and in your next turn`;
   const lands = shownStrikes(at).filter((x) => x.foe === uid && x.hidden !== true).map((x) => x.amount);
   if (lands.length === 0 && holdsStrike(a)) return null;
   let i = 0;

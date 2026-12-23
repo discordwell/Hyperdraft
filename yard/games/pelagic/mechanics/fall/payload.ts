@@ -11,7 +11,7 @@ import { fallOf } from "../state.ts";
 import type { FallPayload, FallState, Follower, KinBlock, Order, OrderKind, StrikeRef } from "../types.ts";
 import { parsePayload, payloadText } from "../types.ts";
 import type { ShownStrike } from "./block.ts";
-import { canStillGuard, darkStrikes, kinBlocks, shownStrikes, strikesOn, throughLoss } from "./block.ts";
+import { canStillGuard, darkStrikes, kinBlocks, shownStrikes, standingThen, strikesOn, throughLoss } from "./block.ts";
 import { idOf } from "./data.ts";
 import { byId, eatsNothing, gulpOf, has, kinPower, leftOf, powerOf, ready, sizeOf, staticOf, theHunter } from "./floor.ts";
 import { handLimit } from "./hand.ts";
@@ -217,16 +217,18 @@ function guardAsWanted(fl: Floor, fs: readonly Follower[], into: Map<number, Ord
 /** A plan's guards: none; all against the hunter's biggest strike; as they are wanted; and everyone spread, nobody striking. */
 function guardPlans(floor: Floor, plan: Plan): readonly Plan[] {
   const fl = under(floor, plan);
-  const free = [...fl.ready, ...fl.rest].filter((f) => {
-    const o = plan.get(f.id);
-    return o === undefined || canStillGuard(fl.es, fl.s, f);
-  });
+  // One he eats before he strikes stops nothing: it waits, and another stands there.
+  const last = (at: Plan): readonly Follower[] => {
+    const stand = standingThen(fl.es, fl.s, [...at.values()]);
+    return [...fl.ready, ...fl.rest].filter((f) => stand?.has(f.id) !== false);
+  };
+  const free = last(plan).filter((f) => !plan.has(f.id) || canStillGuard(fl.es, fl.s, f));
   const wall = new Map(plan);
   spread(fl, free, wall, fl.strikes.filter((x) => typeof x.ref === "string").slice(0, 1));
   const over = new Map(plan);
   guardAsWanted(fl, free, over);
   const all = new Map<number, Order>();
-  spread(under(floor, all), [...fl.ready, ...fl.rest], all);
+  spread(under(floor, all), last(all), all);
   return [plan, wall, over, all];
 }
 
