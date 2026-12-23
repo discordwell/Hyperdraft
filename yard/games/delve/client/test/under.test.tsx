@@ -1,5 +1,6 @@
 // The fights the map has under the grass (skin/under.ts; 2026-12-23, as asked: the pictures of the Ice Cave, An Old Tunnel and
-// The Stone Ring showed the meadow, its moon and her house).
+// The Stone Ring showed the meadow, its moon and her house), and the caves of Act 1 from its second stop on (2026-12-23, as asked:
+// "fights that stand in a cave").
 
 import { describe, expect, it } from "vitest";
 import { IDS } from "../../content/act1/index.ts";
@@ -20,5 +21,39 @@ describe("the rooms under the meadow", () => {
       expect(seen.has("")).toBe(false);
     }
     expect(inks(IDS.wolves, [w, h]).has(GROUND.fell.sky)).toBe(true);
+  });
+});
+
+/** How a fight at stop `row` + 1 of Act 1 looks: what of the night is seen, from its lowest cell up, and whether her windows are. */
+const stop = (row: number, [w, h]: readonly [number, number]) => {
+  const { pixels, living } = room("fell", w, h, false, { burning: 3 }, undefined, hourAt("fell", { stops: [{ id: "here", row }], rows: 6, at: "here" } as never, IDS.wolves));
+  const night = pixels.flatMap((ink, at) => (ink === GROUND.fell.sky ? [h - 1 - Math.floor(at / w)] : []));
+  return { pixels, living, night: night.length, foot: Math.min(...night) };
+};
+
+describe("the caves of Act 1", () => {
+  it.each(SIZES)("close stop by stop: the meadow, three mouths ever smaller and higher, then rock, on a stage of %i by %i", (w, h) => {
+    const stops = [0, 1, 2, 3, 4, 5].map((row) => stop(row, [w, h]));
+    for (const { pixels } of stops) expect(pixels.includes("")).toBe(false);
+    const night = stops.map((s) => s.night);
+    for (const row of [1, 2, 3]) {
+      expect(night[row]).toBeGreaterThan(0);
+      expect(night[row]).toBeLessThan(night[row - 1]!);
+      expect(stops[row]!.foot).toBeGreaterThanOrEqual(stops[row - 1]!.foot);
+    }
+    expect(night.slice(4)).toEqual([0, 0]);
+    expect(stops[4]!.pixels).not.toEqual(stops[5]!.pixels);
+  });
+
+  it.each(SIZES)("let her chimney's smoke be seen through the mouth alone, on a stage of %i by %i", (w, h) => {
+    for (const row of [1, 2, 3]) {
+      const { pixels, living } = stop(row, [w, h]);
+      for (const smoke of living.filter((o) => o.what === "smoke")) {
+        expect(smoke.open).toBeDefined();
+        for (let at = 0; at < w * h; at++) if (pixels[at] === GROUND.fell.sky) expect(smoke.open!(at % w, Math.floor(at / w))).toBe(true);
+        expect(smoke.open!(w - 1, 0)).toBe(false);
+      }
+    }
+    for (const row of [4, 5]) expect(stop(row, [w, h]).living.filter((o) => o.what === "smoke" || o.what === "star")).toEqual([]);
   });
 });
