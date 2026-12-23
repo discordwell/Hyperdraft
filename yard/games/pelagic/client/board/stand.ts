@@ -7,7 +7,7 @@ import { subjectOf } from "../../skin/cast.ts";
 import type { StrikeRef } from "../shape.tsx";
 import type { Board, Fish, Hunter, Kin, Lane, Ghost } from "./board.ts";
 import type { Measure, Pt, Way } from "./measure.ts";
-import { TOP, along, clamp, inZone, lerp, letter, lifeBox, lifeLeft, reachX, stagesAt, swimway } from "./measure.ts";
+import { TOP, along, clamp, inZone, lerp, letter, ruleLetter, lifeBox, lifeLeft, reachX, stagesAt, swimway } from "./measure.ts";
 import { plateOf } from "./own.ts";
 import { placeOn, small } from "./saddle.ts";
 import type { Size } from "./size.ts";
@@ -50,7 +50,7 @@ export const lowKin = (b: Pick<Board, "hunter">): boolean => b.hunter !== null &
 export function ruleFoot(b: Pick<Board, "hunter">, m: Measure): number {
   const own = b.hunter?.own ?? null;
   const said = own === null ? null : plateOf(own, b.hunter!.boss);
-  const size = letter(m, 14.5, 11);
+  const size = ruleLetter(m);
   // Balanced lines of capitals, as wide as his life.
   const across = Math.floor(lifeBox(m, { moves: false, doubt: false, marks: 0 }).w / (size * 0.79));
   const lines = (says: string | null): number => (says === null ? 0 : Math.ceil(says.length / across));

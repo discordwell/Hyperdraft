@@ -53,7 +53,7 @@ import { plateOf, shortRule } from "./own.ts";
 import type { Dropped } from "./live.ts";
 import { live, placed, risesSaid, saysRise } from "./live.ts";
 import type { Measure, Pt } from "./measure.ts";
-import { along, letter, lifeBox, lifeLeft, stagesAt } from "./measure.ts";
+import { along, letter, ruleLetter, lifeBox, lifeLeft, stagesAt } from "./measure.ts";
 import { edgeOf } from "./skin-pale.ts";
 import { DOOM, LOSS, PLATE } from "./skin-paint.ts";
 import type { Pin } from "./pins.ts";
@@ -1155,7 +1155,7 @@ function HunterLife(props: { readonly board: Board; readonly u: Measure }) {
   // what else it says of the turn, and wider than that while the numbers of its strikes leave it room.
   const under = u.phone && h.own !== null;
   const life = lifeBox(u, { moves: false, doubt: false, marks: 0 });
-  const word = letter(u, 14.5, 11);
+  const word = ruleLetter(u);
   const over = fallen(b);
   const rule = h.own === null || over ? null : <OwnRule own={h.own} boss={h.boss} size={word} width={folds(b, u) ? null : u.phone && b.lanes.filter((l) => byHunter(l.ref)).length < 3 ? Math.max(life.w, word * 17.5) : life.w} />;
   const meal = h.eats === null ? null : <Meal eats={h.eats} size={letter(u, 16, 11.5)} />;
@@ -1169,7 +1169,7 @@ function HunterLife(props: { readonly board: Board; readonly u: Measure }) {
   // Beaten, it has no more use for them: they go out as its body goes down past them.
   const beaten = b.playing && h.hp <= 0;
   return (
-    <div data-beaten={beaten ? "" : undefined} style={{ opacity: beaten ? 0 : 1, transition: beaten ? "opacity .4s ease-in .25s" : undefined }}>
+    <div data-beaten={beaten ? "" : undefined} style={{ opacity: beaten ? 0 : 1, transition: beaten ? "opacity .18s ease-in .12s" : undefined }}>
       {second !== null && !risen && <SecondBody second={second} rises={rises} size={word} style={u.phone ? { right: 4, top: 3, borderWidth: "1.6px", borderRadius: 99, width: SECOND_W * word } : { left: barLeft + 14, top: foot - 2, width: life.w - 28 }} />}
       <Life fig={h.fig} at={u.hunterBar} u={u} now={h.hp} after={over ? h.hp : h.after} most={h.max} hers={false} doubt={false} marks={statusesOn(h.foe)} each={h.own?.count?.each} mark={h.own?.word !== "blood" || h.own.at === null ? null : { at: h.own.at, turns: h.own.turns && !b.playing }} tip={tip as unknown as Record<string, unknown>}>{h.boss && <Named name={h.name} u={u} at={{ x: barLeft, y: u.hunterBar.y * u.k - life.h / 2 }} />}<Held fig={h.fig} statuses={{ ...h.foe.statuses, stung: 0 }} size={Math.round(size * 0.7)} /><StungMark fig={h.fig} n={h.stings?.n ?? stungNow(h.foe)} sinks={h.stings?.sinks === true} hers={false} size={Math.round(size * 0.72)} at={{ position: "absolute", right: 12, [u.phone ? "top" : "bottom"]: "calc(100% - 4px)" }} /></Life>
       <div style={{ position: "absolute", top: stagesAt(u, hangs(h)).t + more, ...(u.phone ? { right: 4 } : { left: kx, transform: "translateX(-50%)" }), display: "flex", flexDirection: "column", alignItems: "center", gap: 4, pointerEvents: "none", zIndex: 3 }}>

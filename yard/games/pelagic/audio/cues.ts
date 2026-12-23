@@ -26,8 +26,10 @@ export const ONES = [
   "turn.start", "turn.hunt", "card.play", "lay", "unlay", "leave", "rise", "room", "eat.big", "vent.small", "vent.big", "hit.heavy", "stung", "dazzle",
   "look", "act", "stones", "arm", "aside", "grown", "spend",
   "ink.small", "ink.mid", "ink.big", "cloud.flash", "cloud.ghost", "cloud.scald", "cloud.plain",
+  // What a card does, on its way and where it lands (client/works.ts)
+  "works.dart", "works.arm", "works.jet", "works.boil", "works.quake", "works.ink", "works.snap", "works.slap", "works.hiss",
   // The round
-  "block", "strike.light", "strike.mid", "strike.heavy", "blow.light", "blow.heavy", "guard.holds", "guard.dies", "maren.light", "maren.heavy", "heal",
+  "block", "strike.goes", "strike.light", "strike.mid", "strike.heavy", "blow.light", "blow.heavy", "guard.holds", "guard.dies", "maren.light", "maren.heavy", "heal",
   // The hunt
   "hunt.winds", "hunt.comes", "hunt.eats", "hunt.grows", "kin.comes", "stage.circles", "stage.hunts", "stage.frenzy", "second", "flee",
   // A hunter's own rule: its quiet turn, one of its shoal gone, its ring drawn in, its tail, and it has had enough
@@ -65,13 +67,17 @@ export const HANDS = [
 ] as const;
 export type Hand = (typeof HANDS)[number];
 
+/** The places she stops at, heard while she looks round and nothing is pressed (murmurs.ts says where and how often): what lives there, and the sea beyond. */
+export const MURMURS = ["place.picks", "place.nips", "place.jaw", "place.bubbles", "place.sleeps", "place.hoop", "place.settles", "place.old", "place.whale"] as const;
+export type Murmur = (typeof MURMURS)[number];
+
 export type Cue = Ladder | One;
-export type PelagicSound = `${Ladder}.${Rung}` | One | EndSound | LoomSound | Gather | Hand;
+export type PelagicSound = `${Ladder}.${Rung}` | One | EndSound | LoomSound | Gather | Hand | Murmur;
 
 export const rungOf = (l: Ladder, rung: Rung): PelagicSound => `${l}.${rung}`;
 const rungs = (some: readonly Rung[]): PelagicSound[] => LADDERS.flatMap((l) => some.map((r) => rungOf(l, r)));
 /** Every sound, what the first turns need first: the shell draws the takes in this order, for some seconds after the first press. */
-export const SOUNDS: readonly PelagicSound[] = [...HANDS, ...rungs(RUNGS.slice(0, 3)), ...ONES, ...ENDS, ...LOOMS, ...rungs(RUNGS.slice(3)), ...GATHERS];
+export const SOUNDS: readonly PelagicSound[] = [...HANDS, ...rungs(RUNGS.slice(0, 3)), ...ONES, ...ENDS, ...LOOMS, ...rungs(RUNGS.slice(3)), ...GATHERS, ...MURMURS];
 
 const LADDER_SET: ReadonlySet<string> = new Set(LADDERS);
 export const isLadder = (c: Cue): c is Ladder => LADDER_SET.has(c);
@@ -87,8 +93,6 @@ const own = (e: Mech): (Partial<ToldOf> & { readonly colour?: Colour }) | undefi
 
 /** A body by its power and toughness together: a fry or a shelf fish, a grown fish, one of the great ones. */
 const bodyOf = (w: Was): "small" | "mid" | "big" => (w.power + w.toughness <= 4 ? "small" : w.power + w.toughness <= 9 ? "mid" : "big");
-/** Damage by how it is felt: a nip, a bite, a blow. */
-const weightOf = (n: number): "light" | "mid" | "heavy" => (n <= 3 ? "light" : n <= 9 ? "mid" : "heavy");
 
 /** A join by the body that joined (`own.was`); told without one, a card's own body is a grown fish and what a line made is small. */
 function joined(e: Mech): Ladder {
@@ -140,8 +144,8 @@ export const FALL_CUES: { readonly [K in FallEv]: Cue | "silent" | ((e: Mech) =>
   sounds: "sounds",
   spend: "spend",
   block: "block",
-  // One of which nothing lands is stopped, as a guard stops a blow.
-  strike: (e) => (e.n > 0 ? `strike.${weightOf(e.n)}` : "guard.holds"),
+  // Each of hers is heard by its place in the row, a tone above the one before it (client/blow.ts `heardLanding`).
+  strike: "silent",
   blow: (e) => (e.n >= 6 ? "blow.heavy" : "blow.light"),
   // A guard that dies of it is heard as it sinks.
   guard: "guard.holds",

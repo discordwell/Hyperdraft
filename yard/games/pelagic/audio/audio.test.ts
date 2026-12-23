@@ -14,7 +14,8 @@ import { COLOURS, FALL, FALL_EV } from "../mechanics/types.ts";
 import { BEDS } from "./beds.ts";
 import { buildBed } from "./build.ts";
 import { SMALL_MOST, conductor } from "./chain.ts";
-import { heardComing } from "../client/blow.ts";
+import { heardComing, heardGoing, heardLanding } from "../client/blow.ts";
+import { WORKS, heardOf } from "../client/works.ts";
 import type { Cue, PelagicSound } from "./cues.ts";
 import { CUES, FALL_CUES, HOMES, LADDERS, ONES, RUNGS, SOUNDS, bedFor, busOf, cueOf, cueOfBeat, isLadder, rungOf } from "./cues.ts";
 import { PATCHES } from "./patches.ts";
@@ -65,7 +66,7 @@ describe("the cues", () => {
 
   test("every sound but a chain's own is some event's, or is heard as a thing gets home", () => {
     // The plunge into a hunt is asked for with its beat (client/beats.tsx): into a boss's it is another.
-    const heard = new Set<Cue | null>([...HOMES, ...[...FALLS, ...CORE].map(cueOf).concat(BEATS.map(cueOfBeat)).concat([0, 1].map((nth) => heardComing(3, nth, 400).sound as Cue)), "fight.start"]);
+    const heard = new Set<Cue | null>([...HOMES, ...[...FALLS, ...CORE].map(cueOf), ...BEATS.map(cueOfBeat), ...[heardComing(3, 0, 400), heardComing(3, 1, 400), heardGoing(3, 330), ...heardLanding([2, 6, 15]), ...WORKS.flatMap((how) => [heardOf(how, 3, false), heardOf(how, 3, true)])].map((x) => x?.sound as Cue), "fight.start"]);
     expect([...LADDERS, ...ONES].filter((c) => !heard.has(c))).toEqual([]);
   });
 
@@ -76,7 +77,7 @@ describe("the cues", () => {
   test("size, weight, a guard's end and a cloud's colour are each heard", () => {
     const of = (...es: GameEvent[]) => es.map(cueOf);
     expect(of(fall("join", 1, { was: was(1, 1) }), fall("join", 1, { was: was(3, 4) }), fall("join", 1, { was: was(8, 9) }))).toEqual(["join.small", "join.mid", "join.big"]);
-    expect(of(fall("strike", 2), fall("strike", 6), fall("strike", 15))).toEqual(["strike.light", "strike.mid", "strike.heavy"]);
+    expect(heardLanding([2, 6, 15]).map((x) => x.sound)).toEqual(["strike.light", "strike.mid", "strike.heavy"]);
     const killed = { was: was(1, 3), cause: { by: "foe", key: "x" } };
     expect(of(fall("guard", 2), fall("sink", 1, killed), fall("sink", 1, { ...killed, was: { ...killed.was, side: "kin" } }), fall("sink", 1, { ...killed, cause: { by: "rule", key: "room" } }))).toEqual(["guard.holds", "guard.dies", "sink", "sink"]);
     expect(new Set(COLOURS.map((colour) => cueOf(fall("cloud", 7, { colour })))).size).toBe(COLOURS.length);

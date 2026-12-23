@@ -11,7 +11,7 @@ import type { Motion } from "../../skin/poses.ts";
 import { eyeOf, portrait, profile } from "../../skin/profile.ts";
 import { svg } from "../../skin/sea.ts";
 import { partAt } from "./end.ts";
-import type { Fore, Measure, Pt } from "./measure.ts";
+import type { Fore, Measure, Pt, Step } from "./measure.ts";
 import { FORE } from "./measure.ts";
 import { WATER } from "./skin-paint.ts";
 
@@ -22,13 +22,19 @@ type Shown = {
   readonly within?: { readonly of: string; readonly x: number; readonly y: number };
   /** Only the parts of its drawing marked so (skin/hunters.ts), once more, over whoever was drawn since. */
   readonly part?: string;
-  /** It has come apart (end.ts `partAt`): how far, how long it was, and whether what is loose of it floats up. */
-  readonly apart?: { readonly k: number; readonly long: number; readonly up: boolean };
+  /** It has come apart (end.ts `partAt`): how far, how long it was, whether what is loose of it floats up, and how far each of it turns to lie `flat`. */
+  readonly apart?: { readonly k: number; readonly long: number; readonly up: boolean; readonly flat?: number };
+  /** What blows have left on it (blows.ts `Mark`): seen on the bodies drawn so far, and nowhere beside them. */
+  readonly sores?: readonly { readonly on: Spot; readonly look: readonly Dot[]; readonly alpha: number }[];
   /** The page asks where its eye is (`marks`, `eye`). */
   readonly eye?: boolean;
   /** Whom its long arms reach for, and how much of the way there each has gone (skin/cephalopods.ts `Aim`). */
   readonly aims?: readonly (Pt & { readonly way: number })[];
 };
+/** A place on an animal's own body, and which way the blow that found it went: it goes with that part of it, as it is drawn now. */
+export type Spot = () => Pt & { readonly rot: number };
+/** One round or long spot of a mark, in the stage's units. */
+export type Dot = Pt & { readonly rx: number; readonly ry: number; readonly rot: number; readonly col: string };
 /** Where the part of an animal its drawing names `tip` is, and how big, where that is a round thing (`userData.r`). */
 export type Tip = Pt & { readonly r: number };
 
@@ -41,6 +47,8 @@ export type Cast = {
   marks(): ReadonlyMap<string, Pt>;
   /** What an animal strikes with, measured on its drawing. */
   fore(art: string): Fore;
+  /** Where a blow at `p` that goes the way (`dx`, `dy`) is on an animal's body, as it was drawn last: the nearest of it there is room on for a mark so large, and clear of those it has. Null where there is no body to find. */
+  spot(id: string, p: Pt & Pick<Step, "dx" | "dy">, r: number, taken: readonly Pt[]): Spot | null;
   destroy(): void;
 };
 
@@ -106,6 +114,35 @@ function foremost(art: string): Fore {
   return fore;
 }
 
+/** Its colour is laid on by how much there is under it: where nothing has been drawn it is not seen. */
+const soreInk = (): T.ShaderMaterial => new T.ShaderMaterial({
+  uniforms: { alpha: { value: 1 } },
+  vertexShader: "attribute vec3 tint; varying vec3 c; void main(){ c = tint; gl_Position = projectionMatrix*modelViewMatrix*vec4(position,1.); }",
+  fragmentShader: "uniform float alpha; varying vec3 c; void main(){ gl_FragColor = vec4(c*alpha, alpha); }",
+  depthTest: false, depthWrite: false, transparent: true, side: T.DoubleSide,
+  blending: T.CustomBlending, blendSrc: T.DstAlphaFactor, blendDst: T.OneMinusSrcAlphaFactor,
+});
+function soreOf(look: readonly Dot[]): T.Mesh {
+  const ROUND = 14;
+  const [xyz, tint]: [number[], number[]] = [[], []];
+  for (const d of look) {
+    const col = new T.Color(d.col).convertLinearToSRGB();
+    const [c, s] = [Math.cos(d.rot), Math.sin(d.rot)];
+    const rim = (i: number): readonly [number, number] => {
+      const [x, y] = [d.rx * Math.cos((i / ROUND) * 2 * Math.PI), d.ry * Math.sin((i / ROUND) * 2 * Math.PI)];
+      return [d.x + x * c - y * s, d.y + x * s + y * c];
+    };
+    for (let i = 0; i < ROUND; i++) for (const [x, y] of [[d.x, d.y] as const, rim(i), rim(i + 1)]) {
+      xyz.push(x, y, 0);
+      tint.push(col.r, col.g, col.b);
+    }
+  }
+  const g = new T.BufferGeometry();
+  g.setAttribute("position", new T.Float32BufferAttribute(xyz, 3));
+  g.setAttribute("tint", new T.Float32BufferAttribute(tint, 3));
+  return new T.Mesh(g, soreInk());
+}
+
 const NAMED: readonly string[] = ["lap", ...Array.from({ length: 8 }, (_, i) => [`elbow${i}`, `wrist${i}`, `root${i}`]).flat()];
 
 export function cast3d(canvas: HTMLCanvasElement, act: Act, torn: boolean): Cast {
@@ -114,18 +151,63 @@ export function cast3d(canvas: HTMLCanvasElement, act: Act, torn: boolean): Cast
   renderer.setClearColor(0x000000, 0);
   const camera = new T.OrthographicCamera(-1, 1, HIGH / 2, -HIGH / 2, 0.01, 50);
   camera.position.z = 10;
-  type Made = { readonly art: string; readonly group: T.Group; readonly model: ReturnType<typeof makeCast>; readonly flip: number; readonly tip: T.Object3D | null; readonly maw: T.Object3D | null; readonly eye: T.Object3D | null; readonly arms: readonly T.Object3D[]; /** What else of it the page asks the place of: Maren's wrists, the jelly in Mother Holdfast's lap, where her arms leave her. */ readonly named: readonly T.Object3D[]; /** Its meshes, and the part each is of. */ readonly parts: readonly (readonly [T.Mesh, string | null])[] };
+  type Made = { readonly art: string; readonly group: T.Group; readonly model: ReturnType<typeof makeCast>; readonly flip: number; readonly tip: T.Object3D | null; readonly maw: T.Object3D | null; readonly eye: T.Object3D | null; readonly arms: readonly T.Object3D[]; /** What else of it the page asks the place of: Maren's wrists, the jelly in Mother Holdfast's lap, where her arms leave her. */ readonly named: readonly T.Object3D[]; /** Its meshes, and the part each is of. */ readonly parts: readonly (readonly [T.Mesh, string | null])[]; /** Those of them that are not the ink round it. */ readonly skin: readonly T.Mesh[] };
   const made = new Map<string, Made>();
   const marks = new Map<string, Pt>();
   const partOf = (node: T.Object3D | null): string | null => (node === null ? null : ((node.userData["part"] as string | undefined) ?? partOf(node.parent)));
   let W = 0;
   let H = 0;
   let tip: Tip | null = null;
+  let last: Measure | null = null;
+  const sores = new Map<readonly Dot[], T.Mesh>();
   const at = new T.Vector3();
+  const ray = new T.Raycaster(new T.Vector3(), new T.Vector3());
+  /** What of an animal is seen at a place of the view: a mirrored one shows its far side to a ray, so it is asked from both. */
+  const seenAt = (a: Made, x: number, y: number): T.Intersection | undefined => {
+    for (const z of [1, -1]) {
+      ray.ray.origin.set(x, y, 9 * z);
+      ray.ray.direction.set(0, 0, -z);
+      const hit = ray.intersectObjects([...a.skin], false)[0];
+      if (hit !== undefined) return hit;
+    }
+    return undefined;
+  };
   return {
     tip: () => tip,
     marks: () => marks,
     fore: foremost,
+    spot(id, p, r, taken) {
+      const a = made.get(id);
+      const m = last;
+      if (a === undefined || m === null) return null;
+      const unit = HIGH / m.H;
+      const view = (x: number, y: number): readonly [number, number] => [(x - m.W / 2) * unit, (m.H / 2 - y) * unit];
+      a.group.updateMatrixWorld(true);
+      const wide = new T.Box3().setFromObject(a.group).getSize(at).x / unit;
+      let best: { readonly cost: number; readonly x: number; readonly y: number } | null = null;
+      // Along the way it went, then beside that way, a little further each time.
+      for (let side = 0; side < 7; side++) for (const way of side === 0 ? [0] : [-1, 1]) for (let on = -r; on < wide; on += r * 0.5) {
+        const off = side * way * r * 0.8;
+        const cost = Math.max(0, on) + 1.6 * Math.abs(off);
+        if (best !== null && cost >= best.cost) break;
+        const [x, y] = [p.x + p.dx * on - p.dy * off, p.y + p.dy * on + p.dx * off];
+        if (taken.some((q) => Math.hypot(q.x - x, q.y - y) < r * 1.7) || seenAt(a, ...view(x, y)) === undefined) continue;
+        // On the end of an arm there is no room for it.
+        const room = [[0.7, 0], [-0.5, 0], [0, 0.6], [0, -0.6]].filter(([u, v]) => seenAt(a, ...view(x + r * (p.dx * u! - p.dy * v!), y + r * (p.dy * u! + p.dx * v!))) !== undefined).length;
+        if (room > 2) best = { cost, x, y };
+      }
+      const hit = best === null ? undefined : seenAt(a, ...view(best.x, best.y));
+      if (best === null || hit === undefined) return null;
+      const part = hit.object;
+      const here = part.worldToLocal(hit.point.clone());
+      const ahead = part.worldToLocal(hit.point.clone().add(at.set(p.dx, -p.dy, 0).multiplyScalar(20 * unit)));
+      return () => {
+        const q = part.localToWorld(at.copy(here));
+        const [x, y] = [q.x, q.y];
+        const to = part.localToWorld(at.copy(ahead));
+        return { x: x / unit + m.W / 2, y: m.H / 2 - y / unit, rot: Math.atan2(y - to.y, to.x - x) };
+      };
+    },
     size(w, h, ratio) {
       const nw = Math.max(1, Math.round(w * ratio));
       const nh = Math.max(1, Math.round(h * ratio));
@@ -143,7 +225,13 @@ export function cast3d(canvas: HTMLCanvasElement, act: Act, torn: boolean): Cast
         release(x.group);
         made.delete(id);
       }
+      const seenOn = new Set(list.flatMap((x) => (x.sores ?? []).map((q) => q.look)));
+      for (const [look, sore] of sores) if (!seenOn.has(look)) {
+        release(sore);
+        sores.delete(look);
+      }
       renderer.clear();
+      last = m;
       tip = null;
       marks.clear();
       const unit = HIGH / m.H;
@@ -162,7 +250,7 @@ export function cast3d(canvas: HTMLCanvasElement, act: Act, torn: boolean): Cast
           // It rolls on its own length first, then turns in the water.
           group.rotation.order = "ZYX";
           group.add(model.root);
-          a = { art: x.art, group, model, eye: eyeIn(x.art, model), flip: subjectOf(x.art)?.flip === false ? 1 : -1, tip: model.root.getObjectByName("tip") ?? null, maw: model.root.getObjectByName("maw") ?? null, arms: Array.from({ length: ARMS }, (_, i) => model.root.getObjectByName(`arm${i}`)).filter((x) => x !== undefined), named: NAMED.flatMap((name) => model.root.getObjectByName(name) ?? []), parts };
+          a = { art: x.art, group, model, eye: eyeIn(x.art, model), flip: subjectOf(x.art)?.flip === false ? 1 : -1, tip: model.root.getObjectByName("tip") ?? null, maw: model.root.getObjectByName("maw") ?? null, arms: Array.from({ length: ARMS }, (_, i) => model.root.getObjectByName(`arm${i}`)).filter((x) => x !== undefined), named: NAMED.flatMap((name) => model.root.getObjectByName(name) ?? []), parts, skin: parts.flatMap(([mesh]) => (mesh.material instanceof T.Material && mesh.material.side === T.BackSide ? [] : [mesh])) };
           made.set(x.id, a);
         }
         if (x.part !== undefined) {
@@ -189,10 +277,10 @@ export function cast3d(canvas: HTMLCanvasElement, act: Act, torn: boolean): Cast
         a.group.rotation.set(Math.PI * (over ? x.roll - 1 : x.roll), -way * 0.74 * Math.acos(Math.min(1, Math.abs(x.f))), -x.rot);
         a.model.hold(x.motion, x.light, x.pale, x.glass, x.dark, x.shape);
         if (x.apart !== undefined) {
-          const { k: far, long, up } = x.apart;
+          const { k: far, long, up, flat } = x.apart;
           a.group.updateMatrixWorld(true);
           a.model.parts((i, n, x, y) => {
-            const q = partAt(i, n, far, long, up, { x: x / unit, y: -y / unit });
+            const q = partAt(i, n, far, long, up, { x: x / unit, y: -y / unit }, flat);
             return { x: q.x * unit, y: -q.y * unit, rot: q.rot, light: q.light };
           });
         }
@@ -228,10 +316,21 @@ export function cast3d(canvas: HTMLCanvasElement, act: Act, torn: boolean): Cast
         // Each over the one before it, whole: no fin of one runs through another.
         renderer.clearDepth();
         renderer.render(a.group, camera);
+        for (const q of x.sores ?? []) {
+          let sore = sores.get(q.look);
+          if (sore === undefined) sores.set(q.look, (sore = soreOf(q.look)));
+          const p = q.on();
+          sore.position.set((p.x - m.W / 2) * unit, (m.H / 2 - p.y) * unit, 0);
+          sore.rotation.z = -p.rot;
+          sore.scale.set(unit, -unit, 1);
+          (sore.material as T.ShaderMaterial).uniforms["alpha"]!.value = q.alpha;
+          renderer.render(sore, camera);
+        }
       }
     },
     destroy() {
       for (const x of made.values()) release(x.group);
+      for (const x of sores.values()) release(x);
       made.clear();
       renderer.dispose();
       renderer.forceContextLoss();
@@ -290,6 +389,7 @@ export function castFlat(canvas: HTMLCanvasElement, act: Act): Cast {
     tip: () => null,
     marks: () => new Map(),
     fore: () => FORE,
+    spot: () => null,
     size(w, h, ratio) {
       const W = Math.max(1, Math.round(w * ratio));
       const H = Math.max(1, Math.round(h * ratio));

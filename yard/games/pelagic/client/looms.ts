@@ -33,6 +33,6 @@ export const loomsMs = (c: Coming): number => Math.round(1000 * (c.comes + 0.6 *
 export function loomsHeard(c: Coming): readonly (SoundAsk & { readonly sound: LoomSound })[] {
   // The shell's dip lets go at once, so it is asked for again for as long as the dark lasts.
   const quiet = Array.from({ length: Math.floor((1000 * c.comes) / HUSH) }, (_, i) => ({ sound: "boss.hush", dip: 46, after: HUSH * i }) as const);
-  return [...quiet, { sound: "boss.nears", after: 1000 * SHOWS }, { sound: `boss.${c.way}`, after: 1000 * c.comes, dip: 10 }];
+  return [...quiet, { sound: "boss.nears", after: 1000 * SINKS }, { sound: `boss.${c.way}`, after: 1000 * c.comes, dip: 10 }];
 }
 const HUSH = 110;
