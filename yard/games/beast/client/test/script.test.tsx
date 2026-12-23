@@ -102,6 +102,8 @@ describe("the last room's lines", () => {
           return;
         }
         expect(is.held).toEqual({ turn: t, line: i, part: "still" });
+        // What is told along with it does not take it off the page.
+        expect(now(toldAfter(told, { cue: { t: "event", event: { e: "turnStarted" } }, at: 1000 * i } as never))).toEqual(is);
         // The close is one hold, and says both its lines.
         if (t === CLOSES_ON) return void held.push(...sceneAt(t));
         expect(beats).toContainEqual({ beat: "hold", ms: sceneHold(t, i), press: "ends" });
@@ -111,11 +113,8 @@ describe("the last room's lines", () => {
       });
       expect([...held, ...linesAt(t, held.length > 0)], `T${t}`).toEqual(SCRIPT[t]);
       expect(linesAt(t, false)).toEqual(SCRIPT[t]);
-      // What follows the last of them takes a scene off the page, and what is told along with it does not.
-      const last = 1000 * (SCRIPT[t]!.length - 1);
-      const beside = toldAfter(told, { cue: { t: "event", event: { e: "turnStarted" } }, at: last } as never);
-      expect(now(beside)!.held === null).toBe(linesAt(t, true).length > 0);
-      told = toldAfter(told, { cue: { t: "event", event: { e: "turnStarted" } }, at: last + 1 } as never);
+      // What follows the last of them does.
+      told = toldAfter(told, { cue: { t: "event", event: { e: "turnStarted" } }, at: 1000 * SCRIPT[t]!.length } as never);
       expect(now(told)).toEqual({ turn: t, held: null });
     }
   });
