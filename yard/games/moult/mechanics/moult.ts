@@ -540,8 +540,8 @@ const DOES: { readonly [K in Does | "fallOn" | "fallOnAll"]: (es: EncSim, s: Fig
   feedAll(es, s) {
     for (const foe of foes(es).sort((a, b) => blowOf(es, b) - blowOf(es, a))) if (feeds(es, s, foe)) eats(es, s, foe);
   },
-  // The foe has fallen and a hit is left: it goes on to the next, as those of core's `damage` do (`repeatHitsRetarget`).
-  pierce: (es, _s, n, ctx) => { const to = ctx.target === null ? null : (aimOf(es, ctx) ?? foes(es)[0] ?? null); if (to !== null) through(es, to, n, ctx); },
+  // A hit left when the foe has fallen is lost, as those of core's `damage` are (`repeatHitsRetarget`).
+  pierce: (es, _s, n, ctx) => { const to = aimOf(es, ctx); if (to !== null) through(es, to, n, ctx); },
   pierceAll: (es, _s, n, ctx) => foes(es).forEach((uid) => through(es, uid, n, ctx)),
   hitBack: (es, _s, n, ctx) => { const to = aimOf(es, ctx); if (to !== null) blow(es, ctx, to, n); },
   jab: (es, _s, n, ctx) => { const to = foes(es)[0]; if (to !== undefined) blow(es, ctx, to, n); },
