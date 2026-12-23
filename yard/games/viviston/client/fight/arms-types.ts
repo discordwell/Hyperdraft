@@ -1,5 +1,7 @@
 // What a drawing of her arms is told, sixty times a second. Places are in CSS pixels of the canvas.
 
+import type { Shield } from "../../ship-painted/shield.ts";
+
 export type Spot = { readonly x: number; readonly y: number };
 
 /** One arm as it is now. */
@@ -36,7 +38,7 @@ export type Reach = {
 
 export type Arms = {
   /** Draws all of them, the last on top, and nothing else on the canvas. `now` in seconds. `calm`: reduced motion. */
-  draw(arms: readonly Reach[], now: number, calm: boolean): void;
+  draw(arms: readonly Reach[], now: number, calm: boolean, /** The shields of the ships and hers, over them all. */ shields?: readonly Shield[]): void;
   /** The canvas's place in CSS pixels, and pixels for each. */
   size(w: number, h: number, dpr: number): void;
   dispose(): void;

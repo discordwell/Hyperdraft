@@ -13,7 +13,7 @@ import { FightPage, board } from "./fight.tsx";
 import { Handbook } from "./handbook/over.tsx";
 import { Over } from "./her-page.tsx";
 import { fresh, letGo, update } from "./local.ts";
-import { AboardPage, ArmPage, FurtherPage, GraveyardPage, HomePage, LifeboatPage, PartsPage, PortPage, QuietPage, RoomPage, SeamPage, SignalPage, WrecksPage } from "./pages.tsx";
+import { AboardPage, ArmPage, FurtherPage, GraveyardPage, HomePage, PartsPage, PortPage, QuietPage, RoomPage, SeamPage, SignalPage, WrecksPage } from "./pages.tsx";
 import { answer, sceneAfter } from "./say.ts";
 import { heard } from "./sound/heard.ts";
 import { SOUND } from "./sound/index.ts";
@@ -120,7 +120,7 @@ export default defineGame<Shape>({
     fight: styled(FightPage),
     reward: styled(Reward),
     rest: null,
-    services: { aboard: styled(AboardPage), further: styled(FurtherPage), home: styled(HomePage), room: styled(RoomPage), port: styled(PortPage), quiet: styled(QuietPage), lifeboat: styled(LifeboatPage), graveyard: styled(GraveyardPage), signal: styled(SignalPage), seam: styled(SeamPage) },
+    services: { aboard: styled(AboardPage), further: styled(FurtherPage), home: styled(HomePage), room: styled(RoomPage), port: styled(PortPage), quiet: styled(QuietPage), graveyard: styled(GraveyardPage), signal: styled(SignalPage), seam: styled(SeamPage) },
     ending: styled(EndPage),
     drawers: {},
     route,

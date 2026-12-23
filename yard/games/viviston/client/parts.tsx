@@ -16,7 +16,7 @@ import { ActionButton, UiButton } from "../../../packages/shell/src/ui/Button.ts
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { openWiki } from "../../../packages/shell/src/wiki/store.ts";
 import { crewRow, lightsCard } from "./bar.ts";
-import { Does, Grip, Hide, PartCard } from "./card.tsx";
+import { Does, Grip, InWreck, PartCard } from "./card.tsx";
 import type { Purse, Shape } from "./engine.ts";
 import { nameOf } from "./engine.ts";
 import { faceOf, lineOf, linesOf, waysOf } from "./face.ts";
@@ -26,7 +26,7 @@ import { cardPart, nextRack, personPart, racksOf } from "./her.ts";
 import type { Stand } from "./her-layer.tsx";
 import { Her, Tendon, placeOf, useTouch, within } from "./her-layer.tsx";
 import type { MarkName } from "./marks.tsx";
-import { Box, Face, Mark } from "./marks.tsx";
+import { Box, Face, Figure, Mark } from "./marks.tsx";
 import type { Will } from "./point.ts";
 import { point, usePoint } from "./point.ts";
 import { Water } from "./water.tsx";
@@ -45,17 +45,18 @@ export const bodyOf = (obs: Observation): Body => ({ deck: obs.deck, people: obs
 
 /** Where what is chosen from begins, unless a page says otherwise. */
 export const restOf = (box: DesignBox): number => (isPhone(box) ? 146 : box.size.h * 0.455);
-/** Three bands, and nothing written over her: a line of words under the bar, then her, then what is chosen from (at `rest`). */
+/** Nothing is written over her: what the page is stands in the upper left (on a phone in a line under the bar), she beside it, and under her what is chosen from (at `rest`). */
 export function overhead(box: DesignBox, rest: number, bare: boolean): Stand {
-  const top = barOf(box) + (bare ? 0 : isPhone(box) ? 24 : 64);
-  const bottom = rest - (isPhone(box) ? 4 : 12);
-  return { ...within(box, top, bottom), near: ((bottom - top) / box.size.h) * 1.05 };
+  const phone = isPhone(box);
+  const top = barOf(box) + (phone ? (bare ? 0 : 24) : 8);
+  const bottom = rest - (phone ? 4 : 12);
+  return { ...within(box, top, bottom), ...(phone || bare ? {} : { x: box.size.w * 0.57 }), near: ((bottom - top) / box.size.h) * 1.05 };
 }
 
 // ---------------------------------------------------------------------------
 // The page.
 
-export function Page(props: Props & { readonly at: string; readonly children: ReactNode; readonly stand?: Stand; readonly foot?: ReactNode; /** Whose light it lies in, where that is not the page's own. */ readonly place?: string; /** Nothing can be taken back here. */ readonly last?: boolean; /** Where the page's own things begin, under her. */ readonly rest?: number; /** No line of words stands over her. */ readonly bare?: boolean; readonly preview?: boolean; /** Parts of her out of sight for now. */ readonly hidden?: readonly string[]; /** She is not drawn, or not touched. */ readonly without?: "her" | "touch"; readonly body?: Body; /** What the bar says will change, while nothing is pointed at. */ readonly goes?: Will }) {
+export function Page(props: Props & { readonly at: string; readonly children: ReactNode; readonly stand?: Stand; readonly foot?: ReactNode; /** Whose light it lies in, where that is not the page's own. */ readonly place?: string; /** Nothing can be taken back here. */ readonly last?: boolean; /** Where the page's own things begin, under her. */ readonly rest?: number; /** No words stand beside her. */ readonly bare?: boolean; readonly preview?: boolean; /** Parts of her out of sight for now. */ readonly hidden?: readonly string[]; /** She is not drawn, or not touched. */ readonly without?: "her" | "touch"; readonly body?: Body; /** What the bar says will change, while nothing is pointed at. */ readonly goes?: Will }) {
   const { box, model, send, at, stand, without, rest = restOf(props.box), bare = false } = props;
   const { obs } = model;
   // What was pointed at on the page before is not on this one.
@@ -69,12 +70,11 @@ export function Page(props: Props & { readonly at: string; readonly children: Re
       <Her {...(props.body ?? bodyOf(obs))} size={box} view={view} away={without === "her"} {...(props.hidden === undefined ? {} : { hidden: props.hidden })} {...(props.preview === undefined ? {} : { preview: props.preview })} />
       <Tendon box={box} band={view.band} />
       <Bar {...props} obs={obs} />
-      <main className="hf-main">{props.children}</main>
+      <InWreck.Provider value={at === "wrecks" || at === "graveyard"}><main className="hf-main">{props.children}</main><Peeked box={box} /></InWreck.Provider>
       {model.local.says !== null && model.local.scene === null && at !== "end" && at !== "chart" && <p className="hf-says">{model.local.says}</p>}
       {props.last !== true && <Undo />}
       <footer className="hf-foot">{props.foot}</footer>
       <OnHer box={box} obs={obs} send={send} />
-      <Peeked box={box} />
       {!isPhone(box) && !["chart", "signal", "home", "room"].includes(at) && <Ways box={box} beside={at === "wrecks"} />}
     </div>
   );
@@ -95,7 +95,7 @@ export function Peeked({ box }: { readonly box: DesignBox }) {
   return peek.who === undefined ? null : <Note id={peek.who} w={w} at={at} />;
 }
 /** Somebody, or an arm, in a few lines beside the pointer. */
-const Note = ({ id, w, at }: { readonly id: string; readonly w: number; readonly at: CSSProperties }) => <div className="hf-onher hf-paper hf-note" style={at}>{id in PEOPLE && <Face id={id} size={w * 0.4} />}<b>{nameOf(id)}</b><Lines id={id} /></div>;
+const Note = ({ id, w, at }: { readonly id: string; readonly w: number; readonly at: CSSProperties }) => <div className="hf-onher hf-note" style={at}>{id in PEOPLE && <Figure id={id} w={w - 14} h={w * 0.9} />}<b>{nameOf(id)}</b><Lines id={id} /></div>;
 /** A part drawn small that is only to be read. */
 export function Tile({ card, send, children }: { readonly card: CardOffer; readonly send: Send<Shape>; readonly children: ReactNode }) {
   const el = useRef<HTMLSpanElement>(null);
@@ -229,7 +229,6 @@ function Further({ card, side, at }: { readonly card: CardOffer; readonly side: 
   const size = lettersOf(face, w - left - 20, h - 40) || 11;
   return (
     <span className="hf-card hf-further" data-family={card.way === "metal" ? "taken" : "grown"} data-side={side} style={{ width: w, height: h, ...(at === null ? {} : { left: at, right: "auto" }), fontSize: size }}>
-      <Hide family={card.way === "metal" ? "taken" : "grown"} id={`${card.id}/${card.way}`} w={w} h={h} />
       <Grip face={face} size={34} />
       <span className="hf-words" style={{ left }}><b>{face.name}: {face.way}</b><span><Does face={face} /></span></span>
     </span>

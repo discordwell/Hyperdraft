@@ -45,8 +45,8 @@ describe("what everybody says", () => {
       const asks = tongue.personAsks(id);
       if (asks !== null) expect(asks, id).toMatch(/^[A-Z][^{}|]+\.$/);
     }
-    expect(tongue.personGives("tam")).toBe("The third turn of a fight ends: every foe is hurt by 9.");
-    expect(tongue.personAsks("tam")).toBe("Hands on foes let go.");
+    expect(tongue.personGives("tam")).toBe("When the third turn of a fight ends, every ship is hurt by 9.");
+    expect(tongue.personAsks("tam")).toBe("Then hands on ships let go.");
     expect(tongue.personAsks("wilf")).toBeNull();
   });
 });
@@ -167,7 +167,7 @@ describe("sixtieth", () => {
   it("lets no foe act on the first turn, for one hand", () => {
     const s = begin({ people: ["sixtieth"], acts: [shot(2, 9)] });
     expect([s.arms.length, wounds(night(s))[2]]).toEqual([4, 0]);
-    expect(tongue.personAsks("sixtieth")).toBe("She has one hand fewer.");
+    expect(tongue.personAsks("sixtieth")).toBe("On that turn she has one hand fewer.");
     const next = end(s);
     expect(next.arms.length).toBe(5);
     (next.foes[0] as Foe).acts = [shot(2, 9)];
@@ -369,6 +369,13 @@ describe("junho", () => {
     expect([held(t, "a3"), thing(t, "c1")?.left]).toEqual([null, 2]);
     // The next turn he is ready again.
     expect(ask(press(end(s), "drop:a1")).adrift()).toEqual([]);
+  });
+  it("puts the wreck of the ship a throw breaks into an empty hand, which throws it at the next ship in the same turn, as his card says", () => {
+    const s = press(board({ hand: ["palm", "palm"], foes: [{ hull: 7, pull: 99 }, POST], crates: 1, on: { a0: "c0" }, turn: 2, people: ["junho"] }), "throw:c0:f1");
+    const wreck = inHand(s, "a1");
+    expect(wreck?.kind).toBe("wreck");
+    expect(press(s, `throw:${wreck?.id}:f2`).foes.map((f) => f.hull)).toEqual([100 - 6]);
+    expect(tongue.personGives("junho")).toContain("can throw it at once");
   });
   it("gives it to a hand that has let go already, when there is no other", () => {
     const o: Board = { hand: ["palm", "palm"], foes: [{ hull: 7, pull: 99 }, POST], crates: 1, on: { a0: "c0", a1: "c0" }, turn: 2, people: ["junho"] };

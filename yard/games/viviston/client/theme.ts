@@ -1,74 +1,68 @@
-// Every colour and every typeface of the game: a ship's papers and living tissue. Bone, pale warm grey, wine and
-// blue-green, black metal for the Orders, and one colour that only ever says "this will hurt".
+// Every colour and every typeface of the game: near-black sky, bone-coloured type straight on it, and one hard light.
+// The only warm colours are heat, blood, the city, and her. One colour only ever says "this will hurt".
 
 import type { Skin, SkinSet } from "../../../packages/shell/src/game.ts";
 import { loadFaces } from "../../../packages/shell/src/ui/fonts.ts";
-import sans400 from "./fonts/averia-sans-libre-latin-400-normal.woff2";
-import sans700 from "./fonts/averia-sans-libre-latin-700-normal.woff2";
-import serif400 from "./fonts/averia-serif-libre-latin-400-normal.woff2";
-import serif400i from "./fonts/averia-serif-libre-latin-400-italic.woff2";
-import serif700 from "./fonts/averia-serif-libre-latin-700-normal.woff2";
-import order600 from "./fonts/bodoni-moda-latin-600-normal.woff2";
+import rule400 from "./fonts/barlow-latin-400-normal.woff2";
+import rule600 from "./fonts/barlow-latin-600-normal.woff2";
+import voice400i from "./fonts/spectral-latin-400-italic.woff2";
+import voice600 from "./fonts/spectral-latin-600-normal.woff2";
 
 const INK = {
-  // The water she lies in, from the deepest.
-  abyss: "#14211f",
-  deep: "#233837",
-  tide: "#47605e",
-  shoal: "#7f918b",
-  fog: "#aeb6ac",
-  // Paper.
+  // The sky, and what stands before it: something to press, and the same pointed at.
+  night: "#04060a",
+  panel: "#0c1017",
+  raised: "#1a212b",
+  // What is written on it, from the loudest.
   chalk: "#f8f4ec",
-  bone: "#ebe4d8",
-  linen: "#d6ccbe",
-  ash: "#aca296",
-  // What is written on it.
-  ink: "#2a1620",
-  faded: "#6e5a5e",
+  bone: "#ece5d8",
+  ash: "#9ea6ac",
+  // What is written on bone: the one main press.
+  ink: "#0b0d12",
   // Her.
-  wine: "#6f1d3b",
-  plum: "#43142b",
-  rose: "#c98d92",
-  flesh: "#e8cbbf",
-  skin: "#f0ddd2",
-  teal: "#1c6863",
-  lagoon: "#8fbcb2",
-  // The Orders.
-  steel: "#1b1f25",
+  wine: "#7c2342",
+  plum: "#2b0f1d",
+  rose: "#dc9aa2",
+  flesh: "#f3cbbf",
+  blood: "#cf2743",
+  // The Orders: metal that light only finds at its edges.
+  steel: "#14181e",
   gun: "#39424d",
   sheen: "#8da0b3",
-  // The city, and the one colour for what hurts.
-  lamp: "#ffe6a3",
-  hurt: "#d4301f",
-  white: "#ffffff",
+  // The cold light from the planet.
+  cold: "#a9c9d6",
+  // Heat, and what the player points at or has to do now.
+  heat: "#f0a050",
+  // The lit quarters of the city.
+  city: "#ffcf87",
+  // What we gain, what somebody asks for it, and the one colour for what hurts.
+  gain: "#a9d3c6",
+  cost: "#ee9484",
+  hurt: "#ff6a52",
 } as const;
 
-/** The paint of the containers, faded by weather. */
+/** The paint of the containers, faded by the sun. */
 export const PAINTS = ["#a5503f", "#3d6c80", "#c0a24e", "#5b7a5c", "#8d9296", "#7b5570", "#b98a78", "#4d5f78", "#9aa86a"] as const;
 
-const FACES = [
-  ["Averia Serif", "400", "normal", serif400], ["Averia Serif", "400", "italic", serif400i], ["Averia Serif", "700", "normal", serif700],
-  ["Averia Sans", "400", "normal", sans400], ["Averia Sans", "700", "normal", sans700],
-  ["Bodoni", "600", "normal", order600],
-] as const;
+const FACES = [["Spectral", "600", "normal", voice600], ["Spectral", "400", "italic", voice400i], ["Barlow", "400", "normal", rule400], ["Barlow", "600", "normal", rule600]] as const;
 
 const skin: Skin = {
-  id: "papers",
-  title: "Papers",
+  id: "vacuum",
+  title: "Vacuum",
   tokens: {
-    ink: INK.ink, paper: INK.bone, onPaper: INK.ink, ground: INK.deep, line: INK.ash, shadow: INK.abyss, focus: INK.teal,
-    hot: { fill: INK.wine, text: INK.chalk },
-    button: { fill: INK.bone, text: INK.ink, frame: INK.ash },
-    tip: { fill: INK.chalk, text: INK.ink },
-    chip: { fill: INK.bone, text: INK.ink, frame: INK.ash },
-    plate: { fill: INK.bone, text: INK.ink, frame: INK.ash, trough: INK.linen, back: INK.linen, health: { hero: INK.wine, enemy: INK.gun, boss: INK.steel } },
-    card: { fill: INK.bone, text: INK.ink, frame: INK.ash, back: { fill: INK.plum, text: INK.flesh }, rarity: { starter: INK.ash, common: INK.ash, uncommon: INK.teal, rare: INK.wine, special: INK.steel } },
-    stage: { keyline: INK.ink, flash: INK.chalk, pool: INK.lamp, dark: INK.abyss, rim: INK.fog, shade: INK.deep },
+    // The shell's drawers are its ink with its paper written on them.
+    ink: INK.panel, paper: INK.bone, onPaper: INK.ink, ground: INK.night, line: INK.gun, shadow: INK.night, focus: INK.heat,
+    hot: { fill: INK.bone, text: INK.ink },
+    button: { fill: INK.panel, text: INK.bone, frame: INK.ash },
+    tip: { fill: INK.panel, text: INK.bone },
+    chip: { fill: INK.panel, text: INK.bone, frame: INK.gun },
+    plate: { fill: INK.panel, text: INK.bone, frame: INK.gun, trough: INK.steel, back: INK.steel, health: { hero: INK.blood, enemy: INK.sheen, boss: INK.sheen } },
+    card: { fill: INK.panel, text: INK.bone, frame: INK.gun, back: { fill: INK.panel, text: INK.bone }, rarity: { starter: INK.ash, common: INK.ash, uncommon: INK.gain, rare: INK.rose, special: INK.sheen } },
+    stage: { keyline: INK.night, flash: INK.chalk, pool: INK.city, dark: INK.night, rim: INK.cold, shade: INK.night },
   },
   fonts: {
-    // Averia is the average of several hundred typefaces laid over one another, so its edges have gone soft: it is hers.
-    // The Orders are set in Bodoni, which has the hardest edges there are.
-    faces: { display: '"Averia Serif", Georgia, serif', body: '"Averia Sans", "Trebuchet MS", sans-serif', mono: "Menlo, Consolas, monospace" },
+    // Spectral has names, headings and voices; Barlow has rules, numbers and what is pressed.
+    faces: { display: "Spectral, Georgia, serif", body: 'Barlow, "Segoe UI", sans-serif', mono: "Menlo, Consolas, monospace" },
     load(fonts) {
       for (const [family, weight, style, url] of FACES) fonts.add(new FontFace(family, `url("${url}")`, { weight, style }));
       return loadFaces(fonts, FACES.map(([family, weight, style]) => `${style} ${weight} 16px "${family}"`));

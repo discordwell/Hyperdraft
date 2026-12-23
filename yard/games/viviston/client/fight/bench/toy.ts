@@ -12,7 +12,7 @@ export const toy: Rules & { start: typeof R.start; legal(f: Fight): string[]; st
   can: (f, key) => R.legal(f).some((a) => a.key === key),
   tries: (f, key) => R.step(f, key),
   ends: (f) => R.step(f, "end"),
-  power: (f, a) => R.power(f, a),
+  power: (f, a, on) => R.power(f, a, on),
   gripOn: (f, id) => R.gripOn(f, id),
   pull: (_f, x) => { const p = R.FOES[x.kind]!.pull; return p > 50 ? null : p; },
   caught: (f, x) => R.caught(f, x),
@@ -34,6 +34,7 @@ export const toy: Rules & { start: typeof R.start; legal(f: Fight): string[]; st
   took: () => "",
   refuses: () => null,
   dark: 99,
+  dims: () => false,
   over: () => null,
   next: () => null,
   words: (_f, a) => R.CARDS[a.card]!.text,
@@ -44,10 +45,10 @@ export const toy: Rules & { start: typeof R.start; legal(f: Fight): string[]; st
     const a = f.arms.find((x) => x.id === id), x = f.foes.find((q) => q.id === id), t = f.things.find((q) => q.id === id);
     if (a !== undefined) return { title: R.CARDS[a.card]!.name, words: R.CARDS[a.card]!.text };
     if (x !== undefined) {
-      const now = x.acts.map((q) => (q.t === "shot" ? `Shoots ${q.n} at ${rib(q.rib ?? 0)}` : q.t === "lob" ? `Lobs a shell of ${q.n} at ${rib(q.rib ?? 0)}` : "Sends a claw")).join(". ");
+      const now = x.acts.map((q) => (q.t === "shot" ? `Shoots ${q.n} at ${rib(q.rib ?? 0)}` : q.t === "lob" ? `Lobs a slug of ${q.n} at ${rib(q.rib ?? 0)}` : "Sends a Snatcher")).join(". ");
       return { title: R.FOES[x.kind]!.name, words: x.kind === "claw" ? "Has one of her hands." : `Caught at grip ${R.FOES[x.kind]!.pull}.`, now: now === "" ? "" : `${now}.` };
     }
-    if (t !== undefined) return { title: `${(t as { name?: string }).name ?? "Shell"} ${t.n}`, words: typeof t.land === "number" ? `Lands on ${rib(t.land)} this turn.` : t.left !== null && !f.arms.some((q) => q.on === id) ? (t.left > 0 ? `Drifts off in ${t.left + 1} turns.` : "Drifts off this turn.") : "" };
+    if (t !== undefined) return { title: `${(t as { name?: string }).name ?? "Slug"} ${t.n}`, words: typeof t.land === "number" ? `Lands on ${rib(t.land)} this turn.` : t.left !== null && !f.arms.some((q) => q.on === id) ? (t.left > 0 ? `Drifts off in ${t.left + 1} turns.` : "Drifts off this turn.") : "" };
     const w = f.wounds[+id.slice(1)];
     return { title: `Wound ${w?.n ?? 0}`, words: "" };
   },

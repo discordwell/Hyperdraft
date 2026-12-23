@@ -21,11 +21,6 @@ const wentHome = (obs: Observation): boolean => obs.story.some((l) => l.what ===
 /** Wilf is the first to go home in any run, whoever that is, and he may come back. */
 const wilfHere = (obs: Observation): boolean => !wentHome(obs) || obs.people.some((p) => p.id === "wilf");
 
-/** Who comes back at a signal that has no painting of its own: their photograph, or the first time we met them. */
-const AGAIN: Readonly<Record<string, string>> = { maudBack: "face/maud", wilfWrites: "face/wilf", wilfBack: "face/wilf", usherAgain: "log/usher", usherLast: "face/usher" } satisfies Partial<Record<keyof typeof SIGNALS, string>>;
-/** Where a signal's picture may be, the best place first. */
-export const picturesOf = (id: string): readonly string[] => [`log/${id}`, ...(AGAIN[id] === undefined ? [] : [AGAIN[id]])];
-
 /** The signal's name, its picture in words, what we say of it, and what each choice is called. */
 export function signalWords(id: string, obs: Observation): { readonly name: string; readonly picture: string; readonly says: readonly string[]; choice(id: string): string } {
   const s = (SIGNALS as Readonly<Record<string, Signal>>)[id];
@@ -40,8 +35,8 @@ export function signalWords(id: string, obs: Observation): { readonly name: stri
 const thenOf = (signal: string, choice: string): string | null => (SIGNALS as Readonly<Record<string, Signal>>)[signal]?.choices.find((c) => c.id === choice)?.then ?? null;
 
 /** What somebody did before, and what is said as they come aboard. */
-export function personSays(id: string): { readonly was: string; readonly aboard: string; readonly onHer: string } | null {
-  return (PEOPLE as Readonly<Record<string, { readonly was: string; readonly aboard: string; readonly onHer: string }>>)[id] ?? null;
+export function personSays(id: string): { readonly was: string; readonly aboard: string; readonly look: string } | null {
+  return (PEOPLE as Readonly<Record<string, { readonly was: string; readonly aboard: string; readonly look: string }>>)[id] ?? null;
 }
 
 type Moment = keyof typeof SHE_SAYS;
@@ -138,8 +133,8 @@ function moments(events: readonly PageEvent[], act: Act, now: Observation): Give
     ],
     small: [
       ...parts.flatMap((p): Moment[] => (p.what === "furthered" ? ["partFurther"] : p.what === "joined" ? [tongue.card(p.id, p.way).family === "taken" ? "partTaken" : "partGrown"] : [])),
-      ...(act.do === "eat" ? ["wreckEaten" as const] : act.do === "strip" ? ["wreckStripped" as const] : act.do === "heal" ? ["healed" as const] : act.do === "deal" ? ["bought" as const] : []),
-      ...(of("person").some((p) => p.what === "refused") ? ["lifeboatRefused" as const] : []),
+      ...(act.do === "eat" ? ["wreckEaten" as const] : act.do === "strip" ? ["wreckStripped" as const] : act.do === "heal" ? ["healed" as const] : act.do === "deal" && boxes.some((b) => b.why === "paid") ? ["bought" as const] : []),
+      ...(act.do === "nobody" && of("person").length > 0 ? ["lifeboatRefused" as const] : []),
       ...(of("fightWon").length > 0 ? ["fightWon" as const] : []),
       ...(fights ? ["fightBegins" as const, ...(wilf ? ["wilfFightBegins" as const] : [])] : []),
       ...(at === undefined ? [] : [at]),

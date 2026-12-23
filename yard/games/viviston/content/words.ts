@@ -13,19 +13,21 @@ export const BEGIN_WORDS: Readonly<Record<Begin, string>> = {
   unseen: "In the next fight they do nothing on the first turn",
   rested: "In the next fight we have one hand more on the first turn",
   wounded: `The next fight starts with a wound of ${RULES.wounded} already open`,
-  weak: "We know where the ship at the way out is thin: the first hand on it counts double",
+  weak: "We know where the ship at the way out is thin: the first hand on it has twice its grip",
 };
 
 const KNOW_WORDS: Readonly<Record<Known, string>> = {
-  lifeboat: "We know who is in the next lifeboat",
-  ports: "We know what the ports ahead want",
-  graveyard: "We know what lies in the next graveyard",
+  lifeboat: "We know who is in the next escape pod",
+  ports: "We know what the docks ahead want",
+  graveyard: "We know what lies in the next wreck field",
   weak: BEGIN_WORDS.weak,
 };
 
+/** Somebody a choice brings only asks, and the choice is paid by then. (Asked for by the lead, 2026-12-22.) */
+const asks = (who: string): string => `${who} asks to come aboard. If we say no, the price stays paid`;
 const is = (n: number, one: string, more: string): string => (n === 1 ? `one ${one} is` : `${n} ${more} are`);
-/** What goes overboard for it, once she is asked. */
-const goes = (n: number): string => `${n === 1 ? "one thing goes" : `${n} things go`} overboard, and we say what`;
+/** What is cut loose for it, once she is asked. */
+const goes = (n: number): string => `${n === 1 ? "one container or part is" : `${n} containers or parts are`} cut loose, and we say which`;
 /** How it comes out, when that is known; null while it hangs on a later press, or nobody asked. */
 const now = (came: Came | "then" | undefined): Came | null => (came === undefined || came === "then" ? null : came);
 
@@ -60,10 +62,10 @@ export const RUN_WORDS: RunWords = {
   parts: (family, rarity) => `Take one of three ${rarity === null ? "" : `${rarity} `}parts${family === null ? "" : family === "taken" ? " off wrecks" : " of our own"}`,
   person: (came) => {
     const it = now(came);
-    if (it === null || it.people > 0) return "Somebody comes aboard";
+    if (it === null || it.people > 0) return asks("Somebody");
     return it.containers > 0 ? `Nobody is left to come aboard: take on ${many(it.containers, "container")} for it` : "Nobody is left to come aboard, and no rack is free: nothing";
   },
-  gain: (name) => `${name} comes aboard`,
+  gain: (name) => asks(name),
   fight: (rank) => (rank === "hard" ? "Beat a prison ship first" : "Win a fight first"),
   next: (how, came) => `${BEGIN_WORDS[how]}${now(came)?.begins === 0 ? ", and that was so already" : ""}`,
   know: (what) => KNOW_WORDS[what],
@@ -71,9 +73,9 @@ export const RUN_WORDS: RunWords = {
   shown: (n) => `A wreck shows ${many(n, "part")} more`,
   eats: (percent) => `Eating a wreck gives ${percent}% more blood`,
   strips: (n) => `Stripping a wreck gives ${many(n, "container")} more`,
-  heals: (percent) => `Quiet water heals ${percent}% more`,
-  prices: (n) => (n < 0 ? `Everything in a port costs ${many(-n, "container")} less` : `Everything in a port costs ${many(n, "container")} more`),
+  heals: (percent) => `The drift heals ${percent}% more`,
+  prices: (n) => (n < 0 ? `Everything at a dock costs ${many(-n, "container")} less` : `Everything at a dock costs ${many(n, "container")} more`),
   grows: (n) => `We have ${many(n, "part")} more to choose from when we grow one`,
   feasts: () => "A wreck we eat is stripped as well",
-  bothWays: (n) => `In quiet water a part that has grown further can grow its other way too, for ${many(n, "day")} more`,
+  bothWays: (n) => `In the drift a part that has grown further can grow its other way too, for ${many(n, "day")} more`,
 };

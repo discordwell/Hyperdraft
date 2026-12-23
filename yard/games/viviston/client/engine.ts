@@ -8,11 +8,12 @@ import type { FightAct } from "../rules/fight-door.ts";
 import type { State as Fighting } from "../fight/types.ts";
 import type { Fight } from "./fight/seam.ts";
 import type { Observation } from "../rules/observe.ts";
+import { SHAPE, broughtUp } from "../rules/older.ts";
 import type { Act, CardOffer, RunEvent, RunState } from "../rules/types.ts";
 import type { Local, Msg } from "./local.ts";
 import type { Profile } from "./streak.ts";
 import { profiles } from "./streak.ts";
-import { ABOARD, ARM, CHART, FIGHT as FIGHT_WORDS, FURTHER, GRAVES, HOME, LIFEBOAT, PARTS, PORT, QUIET, ROOM, SAID, SEAM, SIGNAL, STOPS, WRECKS } from "./words.ts";
+import { ABOARD, ARM, CHART, FIGHT as FIGHT_WORDS, FURTHER, GRAVES, HOME, PARTS, PORT, QUIET, ROOM, SAID, SEAM, SIGNAL, STOPS, WRECKS } from "./words.ts";
 
 /** The numbers of the bar, which move while a step plays. */
 export type Purse = { readonly blood: number; readonly bloodMax: number; readonly containers: number; readonly lights: number; readonly day: number };
@@ -75,14 +76,14 @@ export function groupName(id: string): string {
 }
 export const cardName = (c: Pick<CardOffer, "id" | "level">): string => `${tongue.name(c.id)}${c.level > 0 ? "+" : ""}`;
 
-/** A short print of everything a saved run depends on: one saved under other numbers or words is asked whether it can go on (`goesOn`). */
+/** A short print of everything a saved run depends on: one saved under other numbers or words is brought up to this build and asked whether it can go on (`goesOn`). */
 function print(x: unknown): string {
   let h = 0x811c9dc5;
   for (const c of JSON.stringify(x)) h = Math.imul(h ^ c.charCodeAt(0), 0x01000193) >>> 0;
   return h.toString(16).padStart(8, "0");
 }
 const { tongue: _t, door: _d, ...pages } = book;
-const CONTENT = print(pages);
+const CONTENT = print([SHAPE, pages]);
 
 /** Whether a run that another build saved can go on in this one: everything it names is still there, and every act it offers can be done. */
 function goesOn(s: RunState): boolean {
@@ -132,14 +133,14 @@ function said(obs: Observation, a: Act): string {
     case "heal": return QUIET.heal.title;
     case "further": return QUIET.further.title;
     case "grow": return QUIET.grow.title;
-    case "yes": return LIFEBOAT.yes;
-    case "next": return LIFEBOAT.next;
+    case "yes": return ABOARD.yes(nameOf(a.who));
+    case "nobody": return ABOARD.nobody.act;
     case "lift": return GRAVES.lift;
     case "down": return GRAVES.down;
     case "done": return GRAVES.done;
     case "choose": return a.id;
     case "leave": return "at" in page && page.at === "port" ? PORT.leave : SIGNAL.leave;
-    case "on": return "at" in page && page.at === "seam" ? SEAM.on : ABOARD.on;
+    case "on": return SEAM.on;
     case "fight": { const act = a.fight as FightAct; return act.kind === "end" ? FIGHT_WORDS.end.title : act.text; }
   }
 }
@@ -165,7 +166,12 @@ export const engine: Engine<Shape> = {
   schema: 1,
   contentHash: (variant) => (variant === null ? CONTENT : null),
   // A build that says one sentence otherwise is another content, and every run that was saved before it was refused, and written over by the next one (2026-12-22).
-  migrateSave: (state) => (goesOn(state as RunState) ? (state as RunState) : null),
+  migrateSave(state) {
+    try {
+      const s = broughtUp(book, state as RunState);
+      return goesOn(s) ? s : null;
+    } catch { return null; }
+  },
   variants: [],
   variantOf: () => null,
   newRun: ({ seed, difficulty }) => run.newRun({ seed, difficulty }),

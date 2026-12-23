@@ -43,7 +43,9 @@ export const relitAt = (book: Book, s: RunState, stop: Stop, lights: number): nu
 
 /** What eating a wreck gives now, before her blood is full. */
 export const eatOf = (book: Book, s: RunState): number => Math.round((book.numbers.eat[s.act - 1] ?? 0) * rulesOf(book, s).eat);
-export const healOf = (book: Book, s: RunState): number => Math.round(book.numbers.heal * rulesOf(book, s).heal);
+/** What a day of lying still gives, before her blood is full. */
+export const healBy = (book: Book, rules: Rules): number => Math.round(book.numbers.heal * rules.heal);
+export const healOf = (book: Book, s: RunState): number => healBy(book, rulesOf(book, s));
 
 /** Why a signal's choice cannot be made now: its price cannot be paid, or it would gain nothing. */
 export function choiceNo(book: Book, s: RunState, c: Choice): "price" | "nothing" | null {

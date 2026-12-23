@@ -36,7 +36,8 @@ export interface Rules {
   can(f: Fight, key: string): boolean;
   /** The end of this turn, up to where the next begins. */
   ends(f: Fight): Tried;
-  power(f: Fight, hand: Hand): number;
+  /** The grip of a hand on what it holds, or on this one of several. */
+  power(f: Fight, hand: Hand, on?: string): number;
   gripOn(f: Fight, id: string): number;
   /** The grip that catches a foe; null when nothing does. */
   pull(f: Fight, foe: Foe): number | null;
@@ -89,6 +90,8 @@ export interface Rules {
   next(f: Fight): Next | null;
   /** The first turn whose end puts out a light. */
   readonly dark: number;
+  /** Whether a light goes out in the city if the turn ends as things are. */
+  dims(f: Fight): boolean;
   /** No ship stands any more and the turn's end is the end of it: "take", or "in" where it was the last of the run. "lost": she is dead when this turn ends, as things lie. null: it goes on. */
   over(f: Fight): "take" | "in" | "lost" | null;
 }

@@ -59,7 +59,7 @@ export const BEGIN_RULES = Object.entries(BEGIN_WORDS).map(([how, line]) => ({ i
 
 export type Stop = Exclude<StopKind, "gate">;
 export const STOPS: readonly Stop[] = ["fight", "hard", "port", "quiet", "lifeboat", "graveyard", "signal", "boss"];
-const STOP_FORMS: Readonly<Record<Stop, readonly string[]>> = { fight: ["fights?"], hard: ["hard fights?", "prison ships?"], port: ["ports?"], quiet: ["quiet water"], lifeboat: ["lifeboats?"], graveyard: ["graveyards?"], signal: ["signals?"], boss: ["(?<!no other )ways? out", "boss(?:es)?", "berth"] };
+const STOP_FORMS: Readonly<Record<Stop, readonly string[]>> = { fight: ["fights?"], hard: ["hard fights?", "prison ships?"], port: ["docks?"], quiet: ["the drift"], lifeboat: ["escape pods?"], graveyard: ["wreck fields?"], signal: ["signals?"], boss: ["(?<!no other )ways? out", "boss(?:es)?", "berth"] };
 const { shows, eat, rules, port, graveyard } = numbers;
 export const linesOf: Readonly<Record<Stop, readonly string[]>> = {
   fight: STOP_LINES.fight(shows.fight, eat, rules.strip), hard: STOP_LINES.hard(shows.hard, numbers.noPerson), port: STOP_LINES.port(port, ACTS), quiet: STOP_LINES.quiet(numbers.heal, rules.grown),
@@ -180,7 +180,8 @@ export function lookUp(typed: string): Entry[] {
   const rank = (x: (typeof HAY)[number]): number => {
     if (x.title === all || x.name === all) return 0;
     if (x.e.later) return bare(x.title) === all || OWN_NAMES.get(x.e.id)?.includes(all) ? 1 : 9;
-    if (x.title.startsWith(all) || x.name?.startsWith(all) || x.said.some((f) => f.test(all))) return 1;
+    if (x.said.some((f) => f.test(all))) return 1;
+    if (x.title.startsWith(all) || x.name?.startsWith(all)) return 1.5;
     if (words.every((w) => x.title.includes(w))) return 2;
     if (words.every((w) => ` ${x.text}`.includes(` ${w}`))) return x.e.kind === "rule" || x.e.kind === "stop" ? 3 : 4;
     return words.every((w) => `${x.title} ${x.text}`.includes(w)) ? 5 : 9;
