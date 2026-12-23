@@ -126,15 +126,16 @@ const PAGES: readonly (readonly [kind: string, page: string, of: (o: LtObs) => s
 
 describe("a page the chart leads to", () => {
   for (const [kind, name, of] of PAGES) {
-    it(`waits on the chart for what a ${kind} opens on, and opens as it has come`, async () => {
+    it(`waits where she is for what a ${kind} opens on, and opens as it has come`, async () => {
       const { s, key } = beforeA(kind);
       const picture = of(seenAfter(s, key))!;
       expect(opensOn(seenAfter(s, key))).toContain(picture);
       const p = pageAt(s);
-      expect(p.page()).toBe("run");
+      const before = kind === "shed" ? "service:station" : "run";
+      expect(p.page()).toBe(before);
       p.press(key, [picture]);
       await p.go(4000);
-      expect(p.page()).toBe("run");
+      expect(p.page()).toBe(before);
       expect(p.store.getSnapshot().shell.busy).toBe(true);
       lands(picture);
       await p.go(100);
