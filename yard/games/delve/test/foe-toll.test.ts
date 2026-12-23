@@ -7,6 +7,7 @@ import { game } from "../content/index.ts";
 import { CRACKS } from "../content/statuses.ts";
 import { hasOf, saysOf } from "../mechanics/course/foes/index.ts";
 import { cardName } from "../mechanics/course/port.ts";
+import { alone } from "./helpers/alone.ts";
 import { courseIn, edit, read } from "./helpers/course-fixture.ts";
 import { bareTurn, opening } from "./helpers/first-turn.ts";
 import type { FoePut, Thing } from "./helpers/foe-fight.ts";
@@ -46,7 +47,7 @@ describe("the Toll-taker takes the best card left in the hand", () => {
     const f = hand([pick(4), pick(2)], [{ ...TOLL, move: "Raise the Cudgel" }]);
     const turn = asShown(f, "");
     expect([taken(f, turn), turn.lost]).toEqual([[1], 0]);
-    const fountain = opening("delve_fight_303" as never, { deck: [], relics: [], flags: [] }, 1);
+    const fountain = alone(opening("delve_fight_303" as never, { deck: [], relics: [], flags: [] }, 1));
     const second = bareTurn(fountain);
     expect([fountain.run.hp - second.run.hp, second.run.hp - bareTurn(second).run.hp], "the Miner's pick alone, then the Cudgel with it").toEqual([18, 18 + 24]);
   });

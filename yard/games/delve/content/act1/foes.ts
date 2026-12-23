@@ -16,7 +16,7 @@
 // - Risen Stone (kept; 2026-12-22, course/foes/stone.ts): a slab got up in the night. The first card to strike it each
 //   Work sticks in it, and the third splits it. Alone at the first rock, at the back of Marl's tunnel and in the Tor's ring.
 // - Woken Bear (kept; 2026-12-22, course/foes/bear.ts): it strikes once, and once more for each noise the Work makes.
-//   Alone in its hill.
+//   Alone in its hill, and behind a Digger in front of Marl.
 // - Digger (kept from the probe pack; 2026-12-22, course/foes/noonman.ts): a blind digger that takes an ore a turn off
 //   Wren's seam and carries it, harder for each, until it falls.
 // - The Thaw (kept; 2026-12-22, course/foes/thaw.ts): the ice's own beast. Each block that strikes it freezes for the next
@@ -31,10 +31,10 @@
 //   rest of the fight, the noise's wolves too, so she is the one to fell first.
 // - Great Digger: a digger as big as a cart, blind like the small ones (no light means anything to it). It heaves and
 //   goes under the ground, and comes up through a block of the course (2026-12-22, course/foes/delver.ts). Under the
-//   orchard, and at the burrow's end.
+//   orchard, at the burrow's end, and in Marl's tunnel as it caves in.
 // - Root Gnawer: a small beast of the dark that chews roots and timber props. It brings down what has stood longest on the
 //   course, and with nothing there it bites (2026-12-22, course/foes/gnawer.ts). Once the dark has drawn in it does both.
-//   In Marl's old diggings, and where Tansy's mule is cornered.
+//   In Marl's old diggings, and where the mule is cornered.
 
 import type { ActionDef, ActionId, EnemyDef, EnemyId, HowDone, Op, PickOption } from "../../../../packages/core/src/index.ts";
 import { actionId, enemyId } from "../../../../packages/core/src/index.ts";

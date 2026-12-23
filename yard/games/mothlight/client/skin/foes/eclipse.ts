@@ -43,9 +43,9 @@ export const diamondRing: Build = (kit) => {
   times(8, (i) => { const a = (i / 8) * TAU; cut.plume(["#ffffff", 0, 0.2, 0.6, STONE], 1, [11.6 * sin(a), 4, 11.6 * cos(a), 0.34], [6.4 * sin(a), 9.4, 6.4 * cos(a), 0.34]); });
   cut.rotation.x = 0.5;
   for (const [a, long, w] of [[0, 36, 1], [PI / 2, 36, 1], [PI / 4, 21, 0.7], [-PI / 4, 21, 0.7]] as const) for (const s of sides) rays.plume(["#dfe9ff", 0, 0.2, 0.86, STONE], 0.5, [0, 0, 0, w * 1.6], [s * long * 0.3 * cos(a), s * long * 0.3 * sin(a), 0, w * 0.6], [s * long * cos(a), s * long * sin(a), 0, 0]);
-  kit.moves(({ time, wind, strike, hit, move, tell }) => {
+  kit.moves(({ time, wind, strike, flares, hit, move, tell }) => {
     const flare = move === 1 ? max(wind * 0.6, strike) : 0, glitter = move === 0 ? strike : 0, fallen = tell("fallen"), jab = max(hit, 0.8 * glitter), beat = 0.5 + 0.5 * sin(time * 2.6);
-    kit.lamps[EDGE] = (0.85 + 0.12 * sin(time * 5) + 0.7 * strike + 0.5 * hit) * (1 - fallen);
+    kit.lamps[EDGE] = (0.85 + 0.12 * sin(time * 5) + 0.7 * flares + 0.5 * hit) * (1 - fallen);
     kit.lamps[STONE] = (0.85 + 0.25 * beat + 1.3 * flare + 0.4 * glitter) * (1 - fallen);
     near.rotation.z = -time * 0.32 - 2.4 * glitter; far.rotation.z = time * 0.22 + 1.8 * glitter;
     near.scale.setScalar(1 + 0.02 * beat - 0.05 * wind + 0.24 * jab - 0.5 * fallen); far.scale.setScalar(1 + 0.02 * (1 - beat) - 0.05 * wind + 0.17 * jab - 0.5 * fallen);

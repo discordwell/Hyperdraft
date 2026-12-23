@@ -1,4 +1,4 @@
-import { p, outline, sequence, type Act } from '../palette.ts'
+import { hers, p, outline, sequence, type Act } from '../palette.ts'
 import type { Animal } from '../figures.ts'
 import { portrait } from '../profile.ts'
 import { gradient, oval, path } from '../sea.ts'
@@ -102,7 +102,7 @@ export function band(points: readonly At[], r0: number, r1: number, shift = 0) {
   return blob([...left,...right.reverse()])
 }
 
-export const flesh = { back: '#a5668f', light: '#dcaeca', dark: '#6b3560', cup: '#f0d3de' }
+export const flesh = { back: hers.back, light: hers.pale, dark: hers.deep, cup: hers.ring }
 /** One of Maren's arms: `cups` says on which side of it the suckers sit. */
 export function arm(points: readonly At[], r0: number, r1: number, cups: 1 | -1 | 0 = 1, skin = flesh) {
   let a = shape(band(points,r0,r1),skin.back) + path(band(points,r0*.34,r1*.34,-1.5*(cups || 1)),skin.light)
@@ -110,15 +110,17 @@ export function arm(points: readonly At[], r0: number, r1: number, cups: 1 | -1 
   if (!cups) return a
   const spine = along(points,20)
   const rows = new Map<number,string>()
-  let next = 0, gone = 0
+  // Two rows of them, the cups of one between those of the other, as the arms of the animal itself have (cephalopods.ts `suckers`).
+  let next = 0, gone = 0, outer = true
   for (const [i,s] of spine.entries()) {
     const before = spine[i-1]
     if (before) gone += Math.hypot(s.x-before.x,s.y-before.y)
-    const r = (r0+(r1-r0)*s.t)*.36
-    if (gone < next || r < 5) continue
-    next = gone+r*2.6
-    const width = 4*round(r/2)
-    rows.set(width,(rows.get(width) ?? '') + `M${round(s.x+s.u*cups*r*1.45)} ${round(s.y+s.v*cups*r*1.45)}h0`)
+    const r = (r0+(r1-r0)*s.t)*.3
+    if (gone < next || r < 4) continue
+    next = gone+r*1.3
+    const width = 4*round(r/2), off = cups*r*(outer ? 2.35 : .25)
+    outer = !outer
+    rows.set(width,(rows.get(width) ?? '') + `M${round(s.x+s.u*off)} ${round(s.y+s.v*off)}h0`)
   }
   for (const [w,d] of rows) a += path(d,'none',skin.cup,w) + (w > 18 ? path(d,'none',skin.dark,round(w*.42)) : '')
   return `<g stroke-linecap="round">${a}</g>`
@@ -128,13 +130,13 @@ export function eye(x: number, y: number, r: number, look: At = [0,0], iris: str
   return oval(x,y,r*1.16,r*1.16,ink) + oval(x,y,r,r,iris) + oval(x+look[0]*r,y+look[1]*r,r*.76,r*.76,p.pupil) +
     oval(x+(look[0]-.28)*r,y+(look[1]-.3)*r,r*.24,r*.2,p.foam)
 }
-/** Maren's eye, a bar across a yellow ball. `lid` is how far it is shut. */
-export function marenEye(x: number, y: number, r: number, angle = 0, lid = .3) {
+/** Maren's eye, a bar across a gold ball. `lid` is how far it is shut. */
+export function marenEye(x: number, y: number, r: number, angle: number, lid: number) {
   const top = round(r*(2*lid-1))
-  return at(x,y,oval(0,0,r*1.3,r*1.24,ink) + oval(0,0,r*1.18,r*1.12,flesh.back) + oval(0,0,r,r,p.cream) + oval(0,r*.12,r*.86,r*.8,'#e9d77e') +
+  return at(x,y,oval(0,0,r*1.3,r*1.24,ink) + oval(0,0,r*1.18,r*1.12,flesh.back) + oval(0,0,r,r,hers.amber) + oval(r*.04,r*.06,r*.86,r*.85,hers.gold) +
     path(blob([[-r*.8,-r*.06],[-r*.3,-r*.2],[r*.3,-r*.2],[r*.8,-r*.06],[r*.6,r*.24],[0,r*.3],[-r*.6,r*.24]]),p.pupil) +
-    oval(-r*.36,-r*.3,r*.16,r*.12,p.foam) +
-    (lid > 0 ? shape(`M${round(-r*1.14)} ${top}Q0 ${round(top-r*.24)} ${round(r*1.14)} ${top}Q${round(r*.9)} ${round(-r*1.24)} 0 ${round(-r*1.24)}T${round(-r*1.14)} ${top}Z`,flesh.light,round(r*.12)) : ''),angle)
+    oval(-r*.34,-r*.4,r*.19,r*.15,p.foam) + oval(r*.4,r*.44,r*.08,r*.07,p.foam) +
+    (lid > 0 ? shape(`M${round(-r*1.14)} ${top}Q0 ${round(top-r*.24)} ${round(r*1.14)} ${top}Q${round(r*.9)} ${round(-r*1.24)} 0 ${round(-r*1.24)}T${round(-r*1.14)} ${top}Z`,flesh.back,round(r*.12)) : ''),angle)
 }
 export function freckles(points: readonly At[], r: number, color = flesh.dark, a = .5) {
   return path(points.map(([x,y],i) => ring(x,y,round(r*(.6+.2*(i%3))),round(r*(.5+.2*(i%2))))).join(''),color)

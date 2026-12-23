@@ -40,6 +40,7 @@ import { POOL_WORDS, key } from "../../types.ts";
 import { makersOf } from "../../../content/statuses.ts";
 import { SHOW_KINDS } from "../pool/show.ts";
 import { BAR, BLOCK, FOE_HP } from "../value.ts";
+import { plainSaid } from "../plain.ts";
 import type { CardFight } from "../value.ts";
 import { wouldSpend } from "../now.ts";
 import type { Said, Who } from "../words.ts";
@@ -101,18 +102,18 @@ const share = (x: number, n: number): number => (n === 33 || n === 34 ? Math.flo
 function shareOf(n: number, noun: string): string {
   switch (n) {
     case 25:
-      return `a quarter of ${noun}`;
+      return `¼ of ${noun}`;
     case 33:
     case 34:
-      return `a third of ${noun}`;
+      return `⅓ of ${noun}`;
     case 50:
       return `half ${noun}`;
     case 75:
-      return `three quarters of ${noun}`;
+      return `¾ of ${noun}`;
     case 100:
       return noun;
     case 150:
-      return `one and a half times ${noun}`;
+      return `1½ times ${noun}`;
     case 200:
       return `twice ${noun}`;
     default:
@@ -239,7 +240,7 @@ function text(ev: PoolCardEv, k: number, q: Quantity, who: Who, said: Said): str
     case "onCameraLoose":
       return `put every loose thing On Camera${times}`;
     case "stream":
-      return `this fight, gain ${num} Hype each turn for each On Camera on a loose thing`;
+      return `this fight, gain ${num} Hype each turn for each loose On Camera`;
     // A3 r2 (judge-bold B18): all of it at 100, so the words say the count as the plan's scales words read it.
     case "hypeByNoise":
       return `gain Hype equal to ${k === 100 ? "all the big noise" : shareOf(k, "the big noise")}`;
@@ -248,17 +249,17 @@ function text(ev: PoolCardEv, k: number, q: Quantity, who: Who, said: Said): str
     case "hypeByLoose":
       return `gain ${num} Hype for each loose thing`;
     case "hypeByCamera":
-      return `gain ${num} Hype for each On Camera out there`;
+      return `gain ${num} Hype for each loose On Camera`;
     case "hypeByPush":
       return `gain 1 Hype for every ${num} the cage pushes`;
     case "hypeBlock":
-      return `this fight, each time you gain Hype, gain as much ${said.block}${k > 0 ? `, and ${num} more once a card` : ""}`;
+      return `this fight, when you gain Hype, gain as much ${said.block}${k > 0 ? `, +${num} once a card` : ""}`;
     case "hypeLoud":
-      return `this fight, each card that gives Hype is Loud ${num} more for each Hype it gives`;
+      return `this fight, cards that give Hype get Loud +${num} for each`;
     case "hypeMore":
-      return `this fight, each card that gives Hype gives ${num} more`;
+      return `this fight, cards that give Hype give +${num}`;
     case "premiere":
-      return `${said.held.has("confetti") ? "spend half your Hype" : "spend all your Hype"}: frighten ${who} ${num} for each Hype spent`;
+      return `${said.held.has("confetti") ? "spend half your Hype" : "spend all your Hype"}: frighten ${who} ${num} for each`;
     case "blockByHype":
       return `gain ${num} ${said.block} for each Hype`;
     default:
@@ -530,7 +531,7 @@ const FRIGHTENS = 0.75;
  */
 const commentary: TrophyRule = {
   text: () =>
-    `Each card that gives Hype and frightens a thing draws you ${COMMENTARY.draw === 1 ? "a card" : `${COMMENTARY.draw} cards`} after it. Price: each card that gives Hype is Loud ${COMMENTARY.loud} more, and that Loud alone draws nothing.`,
+    `${plainSaid("commentary")} Cards that give Hype and frighten draw ${COMMENTARY.draw === 1 ? "a card" : `${COMMENTARY.draw} cards`}. Price: all that give Hype get Loud +${COMMENTARY.loud}, which draws nothing.`,
   worth: (_game: Game) => {
     const cards = F.givers * F.turns * F.reader;
     return cards * (COMMENTARY.draw * FRIGHTENS * F.card * FOE_HP + COMMENTARY.loud * (FOE_HP * F.loose - BAR * F.caged));
