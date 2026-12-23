@@ -92,7 +92,9 @@ const SECTION: Readonly<Record<Country, Section>> = {
 };
 
 /** The deck's depth, and one thousandth of the stage's height there. */
-const DECK = { z: 3.2, unit: .0018 };
+export const DECK = { z: 3.2, unit: .0018 };
+/** A ground that runs out of the picture on the right goes on to here: the picture travels along it as a fight ends (table.tsx `TRAVELS`). */
+export const GOES_ON = { from: 1.06, to: 1.3 } as const;
 
 export function kit(root: T.Group, id: SpotId, levels: SetLevels, seed: number) {
   const deck = group(root, 0, 0, DECK.z);
@@ -104,6 +106,13 @@ export function kit(root: T.Group, id: SpotId, levels: SetLevels, seed: number) 
   const seat = (p: (typeof pins)[number]) => p.g.position.set((p.at.x-.5)*aspect*(5-p.z), (.5-p.at.y)*(5-p.z), p.z);
   const x = (u: number) => 2000*(u-.5), y = (v: number) => 500-1000*v;
   const dig = random(seed+71);
+  const run = (from: number, to: number, v: number, body: Paint, lip: Paint, back: number, worn: () => number): void => {
+    const a = x(from), b = x(to), w = b-a, m = (a+b)/2, h = y(v)*(1+back/1000);
+    box(deck, body, m, h-405, -10-back, w, 800, 14);
+    box(deck, lip, m, h-5, -4-back, w, 10, 12);
+    box(deck, P.deep, m, h-15, -2-back, w, 10, 7);
+    SECTION[spotOf(id).in](deck, a, b, h-30, -4-back, worn);
+  };
   const k = {
     /** Which spot is built, for a set that is more than one (../spots.ts `set`). */
     id,
@@ -135,14 +144,12 @@ export function kit(root: T.Group, id: SpotId, levels: SetLevels, seed: number) 
     },
     /**
      * A flat run of ground on the deck from one share to another, its worn edge at `v`: a slab with a lip, a shadow
-     * under it and the face below down out of the picture.
+     * under it and the face below down out of the picture. One that reaches the picture's right edge goes on past it, by
+     * numbers of its own, so that what is worn before the edge stays as it is.
      */
     ground(from: number, to: number, v: number, body: Paint, lip: Paint, back = 0): void {
-      const a = x(from), b = x(to), w = b-a, m = (a+b)/2, h = y(v)*(1+back/1000);
-      box(deck, body, m, h-405, -10-back, w, 800, 14);
-      box(deck, lip, m, h-5, -4-back, w, 10, 12);
-      box(deck, P.deep, m, h-15, -2-back, w, 10, 7);
-      SECTION[spotOf(id).in](deck, a, b, h-30, -4-back, dig);
+      if (to === GOES_ON.from) run(to, GOES_ON.to, v, body, lip, back, random(seed+72));
+      run(from, to, v, body, lip, back, dig);
     },
     /** A bar to grind on the deck, worn bright along its top, through points whose heights are where wheels touch it. */
     bar(points: readonly (readonly [number, number])[], r: number, body: Paint, worn: Paint): void {
@@ -187,7 +194,7 @@ export function standSet(scene: T.Group, set: SpotSet, id: SpotId, levels: SetLe
         let b = began.get(name);
         if (b?.of !== a) began.set(name, b = { of: a, at: time });
         const t = time === 0 ? 1 : Math.min(1, (time-b.at)/a.seconds);
-        if (drawn.get(name) !== a) move(t, a.where);
+        if (drawn.get(name) !== a) move(a.from+(a.to-a.from)*t, a.where);
         if (t >= 1) drawn.set(name, a);
       }
     },

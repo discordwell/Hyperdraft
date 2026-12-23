@@ -13,8 +13,8 @@ import { hangs } from "./foot.ts";
 const TIP = ".tip:has(.m-becomes-head)";
 /** What it leaves free between it and the thing it is of, too little for what is under it to look out there, and at the leaf's edge, px; and how high its foot is where it goes on. */
 const AIR = 2, EDGE = 5, FOOT = 30;
-/** A thing something is said of, in the app's own px; in letters how large; and where the column beside it begins, if that may be lain on. */
-type Of = { readonly x: number; readonly y: number; readonly w: number; readonly h: number; readonly e: number; readonly beside?: number };
+/** A thing something is said of, in the app's own px; and in letters how large. */
+type Of = { readonly x: number; readonly y: number; readonly w: number; readonly h: number; readonly e: number };
 const told = new WeakMap<Element, Of>();
 /** Tells where what is said next belongs, or what is being said. */
 export function saidAt(app: HTMLElement, of: Of): void {
@@ -24,19 +24,16 @@ export function saidAt(app: HTMLElement, of: Of): void {
   const tip = app.querySelector<HTMLElement>(TIP);
   if (tip !== null) lay(tip);
 }
-/** As high as it is, under what it is of, or over it, or beside it; or else where there is most room, to the last line that goes in whole. */
+/** As high as it is, under what it is of, or over it; or else where there is most room, to the last line that goes in whole. */
 function lay(tip: HTMLElement): void {
   const app = tip.closest<HTMLElement>('[data-region="app"]'), of = app === null ? undefined : told.get(app);
   if (app === null || of === undefined) return;
   const all = app.offsetHeight, whole = Math.ceil(tip.scrollHeight - (tip.dataset["on"] === undefined ? 0 : FOOT) + tip.offsetHeight - tip.clientHeight), under = all - EDGE - of.y - of.h - AIR, over = of.y - AIR - EDGE;
-  let x = of.x, y = of.y + of.h + AIR, room = under;
-  if (whole > under) {
-    if (whole <= over || (of.beside === undefined && over > under)) { room = over; y = of.y - AIR - Math.min(whole, over); }
-    else if (of.beside !== undefined) { room = all - 2 * EDGE; x = of.beside; y = Math.max(EDGE, Math.min(of.y, all - EDGE - whole)); }
-  }
+  let y = of.y + of.h + AIR, room = under;
+  if (whole > under && (whole <= over || over > under)) { room = over; y = of.y - AIR - Math.min(whole, over); }
   const high = whole <= room ? whole : wholeLines(tip, room - FOOT) + FOOT;
   if (whole > room) tip.dataset["on"] = ""; else delete tip.dataset["on"];
-  for (const [key, to] of Object.entries({ x, y, h: high })) app.style.setProperty(`--said-${key}`, `${to.toFixed(1)}px`);
+  for (const [key, to] of Object.entries({ x: of.x, y, h: high })) app.style.setProperty(`--said-${key}`, `${to.toFixed(1)}px`);
 }
 /** How far down the last line goes that ends above `most`. */
 function wholeLines(tip: HTMLElement, most: number): number {

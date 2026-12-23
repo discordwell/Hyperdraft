@@ -44,7 +44,8 @@ function arrivalPassage(story: Story, a: Arrival): Passage | null {
 
 /**
  * The day's telling: the close scene of what the player did (a case's how or a day off's; none when `did` is null), at
- * most one drawn or street lead handed on by it, then in the office the day's own line on its day (Act 1 day 9's road
+ * most one drawn or street lead handed on by a case where somebody speaks (a name under a picture nobody speaks in reads
+ * as the way there, and a press on it goes to the office), then in the office the day's own line on its day (Act 1 day 9's road
  * kid at the glass) and every other arrival by its channel, in arrival order, each with no words.
  */
 export function tell(story: Story, did: Did | null, arrivals: readonly Arrival[], flagList: readonly FlagId[], act: ActNo, day: number): Told {
@@ -80,9 +81,6 @@ export function tell(story: Story, did: Did | null, arrivals: readonly Arrival[]
     if (d !== undefined) {
       const line = d.lineWhen?.find((w) => holds(w.when, flags))?.then ?? d.line;
       scene = { where: "scene", speaker: d.speaker, lines: [...line], leads: [] };
-      hands = d.hands;
-      speaker = d.speaker;
-      knows = d.knows;
     }
   } else if (did?.kind === "beat" && actStory !== undefined) {
     scene = { where: "scene", speaker: "augie", lines: [...actStory.beat], leads: [] };
@@ -93,7 +91,6 @@ export function tell(story: Story, did: Did | null, arrivals: readonly Arrival[]
   const today = actStory?.days?.[day];
   if (today?.speaker !== undefined && today.words !== undefined) office.push({ where: "office", speaker: today.speaker, lines: [...today.words], leads: [] });
 
-  let handed: LeadId | null = null;
   if (scene !== null && hands !== undefined) {
     for (const a of arrivals) {
       if (a.why !== "drawn" && a.why !== "street") continue;
@@ -104,13 +101,12 @@ export function tell(story: Story, did: Did | null, arrivals: readonly Arrival[]
       // Augie brings no lead: a close he speaks leaves the lead's own bringer on its card (BUILD-WORDS W2).
       const by = hands.by ?? (speaker === "augie" ? undefined : speaker);
       scene = { ...scene, handed: { lead: a.lead, ...(by !== undefined ? { by } : {}) }, leads: [...scene.leads, a.lead] };
-      handed = a.lead;
       break;
     }
   }
 
   for (const a of arrivals) {
-    if (a.why === "followUp" || a.lead === handed) continue;
+    if (scene?.leads.includes(a.lead) === true) continue;
     const p = arrivalPassage(story, a);
     if (p !== null) office.push(p);
   }

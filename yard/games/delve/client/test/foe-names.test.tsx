@@ -166,7 +166,8 @@ function play(s0: DelveState, where: string, fights: number, cap: number, seen: 
   const player = enginePlayer(engine, game, makeBot(game, { bot: "greedy" }));
   let s = s0;
   let f: Fight | null = null;
-  let o = engine.observe(s);
+  // The names and the lines, and nothing of what each card could do from there: `counted` is enough (2026-12-23).
+  let o = engine.counted!(s);
   if (inFight(o)) {
     f = new Fight(`${where} fight 1`);
     seen.fights++;
@@ -178,7 +179,7 @@ function play(s0: DelveState, where: string, fights: number, cap: number, seen: 
       const before = o;
       const r = engine.step(s, key);
       if (!r.ok) throw new Error(`${where}: ${key} refused: ${r.reason}`);
-      const after = engine.observe(r.state);
+      const after = engine.counted!(r.state);
       o = after;
       if (f === null && inFight(after)) {
         f = new Fight(`${where} fight ${ended + 1}`);

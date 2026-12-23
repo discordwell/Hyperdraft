@@ -192,6 +192,10 @@ it where its title cannot be drawn in Node, and the build says so.
 - `nextPictures(obs)` lists what the player meets next, nearest first. The shell fetches it behind the page, one at a time.
 - Until a picture is here its frame shows the drawing in code that stands in for it (`ArtTable.standIn`).
 - What only a fight needs (a 3D stage, a library) comes behind the title: `src/app/later.ts`.
+- `needs(page, obs)` is what the page he goes to can't stand without yet. Until it is here the page he goes from stays, with
+  `data-waits` on the root for the game's sheet (`src/app/turn.ts`). Absent: a fight still on its way says so on a bare page.
+- `comesIn: true` has a run's first fight come in as any later one does, its foes and then its cards, from how the engine
+  says the run came to it (`Engine.begins`): behind the new-run page, the introduction or the lesson. Absent: they stand there.
 
 ## Looking at a page
 

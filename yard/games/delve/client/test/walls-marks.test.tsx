@@ -24,9 +24,10 @@ import { engine } from "../engine.tsx";
 import client from "../index.tsx";
 import type { DelveState, Shape } from "../shape.tsx";
 import { HERO, KEY } from "../shape.tsx";
-import { rowFace } from "../course.tsx";
+import { laidWords, rowFace } from "../course.tsx";
 import { standsDo } from "../table.tsx";
 import type { CourseView } from "../../mechanics/course/words.ts";
+import { tierName } from "../../mechanics/course/words.ts";
 
 function render(state: DelveState): string {
   const store = new Store<Shape>({ randomSeed: () => 1, strict: true, game: client, clock: new ManualClock(), storage: null, replayer: fakeReplayer });
@@ -224,14 +225,16 @@ describe("the walls' and stones' marks before Work", () => {
 // tier, the bigger its numbers", its face stayed at its own metal's count, and the next Work counted by that.
 describe("a card lifted before it stands", () => {
   const TIER = 3;
-  const mark = (tier: number, more: string) => `This Work activates it once, at level ${tier} (${tier === 3 ? "lake-iron" : "bluesilver"}). ${more}`;
+  const raised = `This Work raises it to ${tierName(TIER)}.`;
+  /** What a laid card's own words say of the lift. */
+  const words = (x: DelveState, uid: number): string => ((o) => laidWords(o, uid, rowFace(o, uid)!.said).line)(engine.observe(x));
   it.each([["motherlode", "count each ore you dig twice", "count each ore you dig 4 times", "count each ore you dig 4 times"], ["cart", "brings one more", "brings 3 more", "brings 3 more"]] as const)("%s shows the count it is lifted to, and stands at it in the Works after", (key, plain, lifted, says) => {
     const { s, hand } = bear(["shim", key, "brace"]);
     const face = (x: DelveState) => rowFace(engine.observe(x), hand[1]!)!.face.text;
     expect(face(act(s, KEY.lay(hand[1]!, 1)))).toContain(plain);
     const laid = act(s, KEY.lay(hand[0]!, 0), KEY.lay(hand[1]!, 1));
     expect(face(laid)).toContain(lifted);
-    expect(render(laid)).toContain(mark(TIER, "The higher the level, the bigger its numbers."));
+    expect(words(laid, hand[1]!)).toContain(raised);
     // The turn after, by its own words, where it stands.
     const o = engine.observe(act(laid, KEY.work));
     const course = (o.inner.screen as EncounterView).mech![COURSE] as CourseView;
@@ -241,8 +244,10 @@ describe("a card lifted before it stands", () => {
 
   it("a card whose numbers go by its own metal says before Work that the tier changes none", () => {
     const { s, hand } = bear(["shim", "cairn", "topple"]);
-    expect(render(act(s, KEY.lay(hand[0]!, 0), KEY.lay(hand[1]!, 1)))).toContain(mark(TIER, "The level changes none of its numbers."));
-    expect(render(act(s, KEY.lay(hand[0]!, 0), KEY.lay(hand[2]!, 1)))).toContain(mark(TIER, "Some of its numbers grow with the level, and the rest stay as they are."));
+    for (const [card, says] of [[hand[1]!, "The level changes none of its numbers."], [hand[2]!, "Some of its numbers grow with the level, and the rest stay as they are."]] as const) {
+      const said = words(act(s, KEY.lay(hand[0]!, 0), KEY.lay(card, 1)), card);
+      expect([said.includes(raised), said.includes(says)], said).toEqual([true, true]);
+    }
   });
 
   it("what stands lifted says the tier it stands at", () => {

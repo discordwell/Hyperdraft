@@ -22,7 +22,7 @@ import { KIT } from "../../content/kit.ts";
 import { forgePrice, freeOf, oreOf, plainPay, plainPayWords, plainPays, withFree } from "./forge.ts";
 import { atPoint, faceTiers, hitsMore, keepsakeId, keptRow, startReads, withHeld } from "./keepsakes.ts";
 import { KINDS } from "./kinds.ts";
-import { keepsakeSuits, offersKeepsake } from "./offers.ts";
+import { keepsakeSuits, offersCard, offersKeepsake } from "./offers.ts";
 import { isLight, isLit, isWall, lightsLit, lightsOf, onCourse } from "./ops/counts.ts";
 import { canDig, digsOf } from "./ops/dig.ts";
 import { edgeBarWords } from "./ops/edges.ts";
@@ -846,6 +846,7 @@ export const course: Mechanic = {
   },
   // 2026-12-22, from play: no keepsake is offered that can do nothing from here on (offers.ts).
   offersRelic: offersKeepsake,
+  offersCard,
   relicSuits: keepsakeSuits,
   // Words alone, but for the King's mend: the rest is done by the foe's own rule (course/foes). 2026-12-22, as asked:
   // the bucket that stops it is said once, in his rule, where each of his moves said it and his page had it 18 times.

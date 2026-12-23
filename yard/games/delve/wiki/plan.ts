@@ -6,13 +6,14 @@
 import type { CardId, CaseDef, CaseTier } from "../../../packages/core/src/index.ts";
 import { cardTextAt, rewardCards, starterTier } from "../../../packages/core/src/index.ts";
 import type { OwnPlan } from "../../../packages/wiki/src/plan/core.ts";
-import type { Hidden, Pay } from "../../../packages/wiki/src/plan/plan.ts";
+import type { Held, Hidden, Pay } from "../../../packages/wiki/src/plan/plan.ts";
 import { EVENTS, EVENT_BY_ID, walksOn } from "../content/events.ts";
 import { game } from "../content/index.ts";
 import { HARD_SAYS } from "../content/second.ts";
 import { cardData, caseData, placeOf } from "../mechanics/course/data.ts";
 import { outPayload } from "../mechanics/course/digsite.ts";
 import { forgePrice } from "../mechanics/course/forge.ts";
+import { brings, waitsFor } from "../mechanics/course/offers.ts";
 import { isWall } from "../mechanics/course/ops/counts.ts";
 import { courseTuning } from "../mechanics/course/tuning.ts";
 import { tierName } from "../mechanics/course/words.ts";
@@ -125,9 +126,19 @@ function pageLine(tier: "normal" | "elite"): string {
   return `About how often, in a hundred, at least one of the ${said(size)} cards names it: ${listed(all.map(([n, p]) => `${n} ${Math.round(100 * p)}`))}.`;
 }
 
+/** How a card that waits in Act 1 stands in a pool (mechanics/course/offers.ts `offersCard`); on a fight's page one beside it is enough. */
+function waiting(id: string, how: { readonly beside?: true } = {}): Pick<Held, "weight" | "leans"> {
+  const once = waitsFor(game, id);
+  return once === null ? {} : { weight: 0, leans: { once, weight: 1, acts: [1], ...how } };
+}
+
 export const own: OwnPlan = {
   // A fight's page weighs its walls (the course's `offerWeight`); the Trader's shelf does not. Their weight is said on the run's page (index.ts).
-  pools: { cards: { holds: rewardCards(game).map(({ id }) => ({ id: `c:${id}`, ...(walls(id) ? { weight: t.wallOffers } : {}) })) } },
+  pools: {
+    cards: { holds: rewardCards(game).map(({ id }) => ({ id: `c:${id}`, ...(walls(id) ? { weight: t.wallOffers } : {}), ...waiting(id, { beside: true }) })) },
+    shelf: { holds: rewardCards(game).map(({ id }) => ({ id: `c:${id}`, ...waiting(id) })) },
+  },
+  sets: Object.fromEntries((["cairn", "cracks"] as const).map((family) => [family, rewardCards(game).flatMap(({ id }) => (brings(game, id, family) ? [`c:${id}`] : []))])),
   page: () => ({}),
   pays: orePays,
   stops: {

@@ -407,7 +407,7 @@ export function cellOf(game: Game, caseId: CaseId): number {
 
 // ---- what a player sees --------------------------------------------------------------------------------------------
 
-/** An arrival as the screen shows it: the kind, its name, its level, its weight, and what he strikes with first (`firstBlow`), his Rise in it. */
+/** An arrival as the screen shows it: the kind, its name, its level, its weight, and what a blow of his is (`blowOf`), his Rise in it. */
 export type ArrivalView = { readonly kind: string; readonly name: string; readonly level: number; readonly hp: number; readonly rise: number; readonly hit: number };
 
 /**
@@ -484,7 +484,7 @@ function lowView(es: EncSim, x: Told): { readonly low?: { readonly foe: number; 
 
 export function arrivalView(game: Game, run: RunState, who: Wait): ArrivalView {
   const w = weightOf(game, run, who.kind, who.level, who.more);
-  return { kind: who.kind, name: enemyDef(game.content, enemyId(who.kind)).name, level: who.level, hp: w.hp, rise: w.rise, hit: firstBlow(game, run, who.kind, w.rise) };
+  return { kind: who.kind, name: enemyDef(game.content, enemyId(who.kind)).name, level: who.level, hp: w.hp, rise: w.rise, hit: blowOf(game, run, who.kind, w.rise) };
 }
 
 export const oneOf = (name: string): string => `${/^[aeiou]/i.test(name) ? "an" : "a"} ${name}`;
@@ -514,6 +514,12 @@ function firstBlow(game: Game, run: RunState, kind: string, rise: number): numbe
   const { actions, opener, then } = enemyDef(game.content, enemyId(kind)).pattern;
   const opens = opener[0] ?? (then.kind === "cycle" ? then.order[0] : undefined);
   const move = actions.find((a) => a.id === opens);
+  return move === undefined ? 0 : moveHit(move, run.difficulty, rise);
+}
+
+/** A blow of his, as the sign over his head will say it: the first of his moves that hits. A wolf's next move is drawn each turn, so which comes first cannot be said (2026-12-23: read by that, he struck for 0). */
+function blowOf(game: Game, run: RunState, kind: string, rise: number): number {
+  const move = enemyDef(game.content, enemyId(kind)).pattern.actions.find((a) => moveHit(a, run.difficulty) > 0);
   return move === undefined ? 0 : moveHit(move, run.difficulty, rise);
 }
 

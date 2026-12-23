@@ -168,9 +168,10 @@ describe("the damage preview is the fight (LN446, LN457)", () => {
         used.add(uid);
         return { uid, at };
       });
-      const turn = turnOf(game, s, row);
-      expect(turn, c.name).not.toBeNull();
+      // What the Work does; where else a card could lie is not asked (2026-12-23).
       const o = observe(game, s);
+      const turn = turnOf(game, s, row, "forecast", o);
+      expect(turn, c.name).not.toBeNull();
       for (const l of row) {
         const times = turn!.fires.filter((f) => f.uid === l.uid).length;
         const dealt = turn!.dealt[l.uid] ?? [];
@@ -216,7 +217,7 @@ describe("a laid face shows every strike a fire makes on one foe (ADDENDUM 10 it
           const uid = s.screen.enc.piles.hand.map((h) => h.uid as unknown as number).find((u) => s.run.deck[u as never]?.card === kindId(k));
           if (uid === undefined) continue;
           let turn: ReturnType<typeof turnOf> = null;
-          for (let at = 0; at < 4 && turn === null; at++) turn = turnOf(game, s, [{ uid, at }]);
+          for (let at = 0; at < 4 && turn === null; at++) turn = turnOf(game, s, [{ uid, at }], "forecast");
           if (turn === null) continue;
           laid++;
           const dealt = turn.dealt[uid] ?? [];

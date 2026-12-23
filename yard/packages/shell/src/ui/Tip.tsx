@@ -1480,6 +1480,39 @@ function CardSection(props: { readonly face: CardFace; readonly ups: readonly Ca
 const PAD = { y: 7, x: 10 } as const;
 /** What a note says of itself (that it can be held, that what follows are upgrades), smaller than what it is about. */
 const HINT = "min(var(--fs-xs), 14px)";
+/** Whether a held explanation has more below its foot than shows. */
+export const moreUnder = (el: Pick<HTMLElement, "scrollHeight" | "scrollTop" | "clientHeight">): boolean => el.scrollHeight - el.scrollTop - el.clientHeight > 4;
+
+/** How tall the fade at a held explanation's foot is: its last line's height. */
+const FADE_H = 26;
+const FADE = `linear-gradient(to top, #000 ${PAD.y}px, transparent)`;
+
+/**
+ * The last line of a held explanation fades out where more is below it, and nothing else says so (2026-12-23, as asked).
+ * Regression (a game's first act played by finger at 844 by 390, 2026-12-23): a foe's words ended at the window's foot on
+ * a whole line, and read as all there was. The fade is the explanation's own ground, whatever a game's skin makes of it.
+ */
+function FootFades(): ReactNode {
+  const foot = useRef<HTMLDivElement>(null);
+  const [more, setMore] = useState(false);
+  const read = () => {
+    const box = foot.current?.parentElement;
+    if (box != null) setMore(moreUnder(box));
+  };
+  // Any render may have changed what it says; a scroll changes only what shows.
+  useLayoutEffect(read);
+  useEffect(() => {
+    const box = foot.current?.parentElement;
+    box?.addEventListener("scroll", read, { passive: true });
+    return () => box?.removeEventListener("scroll", read);
+  }, []);
+  return (
+    <div ref={foot} aria-hidden="true" style={{ position: "sticky", bottom: -PAD.y, height: 0, background: "inherit", pointerEvents: "none" }}>
+      {more && <div data-tip-fades="" style={{ position: "absolute", left: -PAD.x, right: -PAD.x, bottom: 0, height: FADE_H, background: "inherit", WebkitMaskImage: FADE, maskImage: FADE }} />}
+    </div>
+  );
+}
+
 /** A held explanation's head: its title, and its controls at the far side. */
 const HEAD: CSSProperties = { display: "flex", alignItems: "flex-start", gap: 6 };
 /**
@@ -1700,6 +1733,7 @@ function Explanation(props: {
           </button>
         )}
         {!finger && wiki({ display: "block", width: "100%", marginTop: 8 })}
+        {held && <FootFades />}
       </ExplainContext.Provider>
     </div>
   );

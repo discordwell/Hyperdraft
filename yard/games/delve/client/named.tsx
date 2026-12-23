@@ -5,13 +5,13 @@
 // before it ("a lake-iron Cairn") shows the card of that metal; by itself, the card at the starter's (2026-12-23: the bench
 // showed a Drystone Wall of 10 and sold one of 48).
 
-import type { ReactNode } from "react";
+import type { MouseEvent, ReactNode } from "react";
 import { useContext } from "react";
 import { useForm } from "../../../packages/shell/src/app/box.ts";
 import { NARROW_UNDER } from "../../../packages/shell/src/ui/card/Card.tsx";
 import { ExplainContext } from "../../../packages/shell/src/ui/explain.ts";
 import type { TipWords } from "../../../packages/shell/src/ui/Tip.tsx";
-import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
+import { tips, useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { InWord, Words, wordOnPage } from "../../../packages/shell/src/ui/Words.tsx";
 import { findHits, nameMatchers } from "../../../packages/wiki/src/match.ts";
 import { EVENTS } from "../content/events.ts";
@@ -125,6 +125,22 @@ export function namedIn(text: string, held: readonly string[] = []): Pick<TipWor
   const named = [...new Map(cardsIn(text).map(({ card, tier }) => [`${card}:${tier}`, { card, tier, held }])).values()];
   return named.length === 0 ? {} : { extra: { key: named.map((w) => (w.tier === STARTS ? w.card : `${w.card}:${w.tier}`)).join(","), node: named.map((w) => <CardRow key={`${w.card}:${w.tier}`} {...w} />) } };
 }
+
+/**
+ * What a line of marked words inside the button that chooses carries: a finger's tap on one of them opens what a hold on
+ * the button says (`words`), the card it names drawn in it, and chooses nothing. Regression (the first act by finger,
+ * 2026-12-23): at the stonecutter's a tap on "Cairn", to read what one is, paid 45 gold for it.
+ */
+export const readsFirst = (words: TipWords) => ({
+  "data-reads-first": "",
+  onClickCapture: (e: MouseEvent<HTMLElement>): void => {
+    const button = e.currentTarget.closest("button");
+    if (button === null || (e.nativeEvent as Partial<globalThis.PointerEvent>).pointerType !== "touch" || (e.target as Element).closest(".kw") === null) return;
+    e.preventDefault();
+    e.stopPropagation();
+    tips.hold({ id: tips.id(), words, el: button, from: button, page: null }, "touch");
+  },
+});
 
 /** What the control that takes a keepsake says: that it is kept, and the cards its own words name. */
 export const takeWords = (r: { readonly name: string; readonly text: string }): TipWords => ({ title: `Take ${r.name}`, line: "You keep it for the rest of the run.", ...namedIn(r.text) });

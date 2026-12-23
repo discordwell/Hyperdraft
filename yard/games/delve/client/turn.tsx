@@ -136,10 +136,11 @@ type Forecast = ReturnType<typeof forecastWork>;
 /**
  * Each hit the Work as laid deals a foe, by the uid of the card or thing that dealt it, in the Work's order: the amounts
  * core deals, read off the preview's own turn end (A4 r2, LN446). A laid card's face shows these, not its size at a tier.
+ * Or, of the hits a foe stops, what each would have dealt.
  */
-export function dealtOf(p: Preview | null): Record<number, Struck[]> {
+export function dealtOf(p: Preview | null, which: "dealt" | "stopped" = "dealt"): Record<number, Struck[]> {
   const out: Record<number, Struck[]> = {};
-  for (const d of p?.dealt ?? []) (out[d.card] ??= []).push({ amount: d.amount, fire: d.fire, foe: d.foe });
+  for (const d of p?.[which] ?? []) (out[d.card] ??= []).push({ amount: d.amount, fire: d.fire, foe: d.foe });
   return out;
 }
 
@@ -604,6 +605,8 @@ export const turnOf: TurnOf = (game, inner, row, reads = "all", made) => {
     idle: [...idleOf(said, fires, row), ...emptyOf(game, inner, said)],
     counted: { ...said?.counts, ...wouldFind(game, inner, row, hand.filter((uid) => !laid.has(uid)), course.len) },
     dealt: dealtOf(said),
+    stopped: dealtOf(said, "stopped"),
+    lifts: said?.lifts ?? [],
     guards: guardsOf(said),
     dug: dugOf(said),
     lit: said?.lit ?? [],

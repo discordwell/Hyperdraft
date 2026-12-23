@@ -45,10 +45,13 @@ describe("The Oathless: the stone hand", () => {
     }
   });
 
-  it("is met by Block, and the ends of her turn say the same before she takes one", () => {
+  it("is met by Block, but for the second of a turn, and the ends of her turn say the same before she takes one", () => {
     const s = bare(onBar(S, 10));
-    const held = edit(game, s, (es) => void (es.enc.player.block = 500));
-    expect(lost(held, ride(held))).toBe(0);
+    for (const [n, through] of [[5, 0], [9, 0], [10, 1], [15, 1], [60, 1]] as const) {
+      const held = edit(game, onBar(S, n), (es) => void (es.enc.player.block = 500));
+      expect([n, lost(held, ride(held))]).toEqual([n, through * FIST.hard]);
+      expect([n, viewOf(held).ride.takes]).toEqual([n, through * FIST.hard]);
+    }
     const told = (x: GameState): number => forecastTurn(read(game, x), { payload: "ride" }).lost;
     expect([told(s), told(open(s))]).toEqual([lost(s, ride(s)), lost(s, ride(s)) - 2 * FIST.hard]);
   });
@@ -70,6 +73,39 @@ describe("The Oathless: the stone hand", () => {
     });
     const won = endTurn(game, last, `land:${read(game, last).enc.enemies[0]!.uid as number}`).state;
     expect([won.screen.screen, lost(last, won)]).toEqual(["reward", 0]);
+  });
+});
+
+describe("The Oathless: four knights, one after another", () => {
+  const up = (s: GameState) => read(game, s).enc.enemies[0]!;
+  const block = (s: GameState, n: number): GameState => edit(game, s, (es) => void (es.enc.player.block = n));
+  const fells = (s: GameState, n = 0): GameState => {
+    const at = block(lineFor(unhurt(s), 100_000), n);
+    return endTurn(game, at, `land:${up(at).uid as number}`).state;
+  };
+
+  it("the second hits her as he steps in, and the sign says for how much", () => {
+    const at = block(lineFor(quiet("a3-oath"), 100_000), 0);
+    expect(viewOf(at).nextSwing).toBeGreaterThan(0);
+    expect(lost(at, fells(at))).toBe(viewOf(at).nextSwing);
+  });
+
+  it("the third steps in behind his sword: no landing reaches him until he has struck, and nobody closes in on her for that turn", () => {
+    const second = fells(quiet("a3-oath"));
+    expect([viewOf(second).nextSwing, viewOf(second).nextSays]).toEqual([0, expect.stringContaining("no landing reaches him until he has struck")]);
+    const third = lineFor(unhurt(fells(second)), 100_000);
+    expect(viewOf(third).lands).toEqual([]);
+    const struck = ride(block(third, 500));
+    expect(lost(third, ride(block(third, 0)))).toBe(viewOf(third).nextHits ?? 32);
+    expect(lost(block(third, 500), struck)).toBe(0);
+    expect(viewOf(lineFor(struck, 50)).lands.map((l) => l.foe)).toEqual([up(struck).uid as number]);
+  });
+
+  it("the last takes the Block she has left, and wears it", () => {
+    const third = fells(fells(quiet("a3-oath")));
+    const last = fells(ride(block(third, 500)), 40);
+    expect(read(game, last).enc.waves.every((w) => w.came > 0)).toBe(true);
+    expect(up(last).block).toBe(40);
   });
 });
 
@@ -142,7 +178,7 @@ describe("Private View: the mirror under the cloth", () => {
 
 describe("whoever comes later in a hard fight of Act 3", () => {
   it("has hit her as he steps in, so a room cleared every turn is no turn without one", () => {
-    for (const key of ["a3-oath", "a3-private"]) {
+    for (const key of ["a3-private"]) {
       let s = quiet(key);
       while (read(game, s).enc.waves.some((w) => w.came === 0)) {
         const at = bare(lineFor(unhurt(s), 100_000));

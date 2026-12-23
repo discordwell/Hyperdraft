@@ -3,7 +3,7 @@
 export const WORDS = {
   bell: {
     place: "The bridge is as wide as a market square. The engine telegraph points to STOP, polished until the word is nearly gone. Outside are the harbor's chimneys and washing lines, and behind them the ice. Children put an ear to it before school, and hear somebody sweeping. You have just rung the bell.",
-    says: [["Una Hale", "Nine yards. That's what is left of the way in. It was twelve at breakfast."], ["Una Hale", "There are three orders on the desk. Somebody laid them out for the morning, nine hundred years ago. We dust around them."]],
+    says: [["Una Hale", "Nine yards, Captain. That's what is left of the way in. It was twelve at breakfast."], ["Una Hale", "There are three orders on the desk. Somebody laid them out for the morning, nine hundred years ago. We dust around them."]],
     answers: {
       desk: { order: "Give one of the three", then: "Una reads it, and reads it again. \"We can do that. We've always been able to do that.\"" },
       drawer: { order: "Open the drawer", then: "\"That's the last captain's hand. It was going to be given in the morning.\"" },
@@ -39,6 +39,9 @@ export const WORDS = {
     },
   },
   chain: {
+    kept: {
+      six: "The tug lies at the chain ahead of you, with the six made fast behind her, the coat hook last. \"You turned for us. Where do you want us?\"",
+    },
     place: "A chain lies across the way out. There is a house on the middle link, with a fence around it, and smoke coming out of the chimney. Everything that floats has made fast to it. A mile behind the house the way out ends in ice. It shut in the night. The Harbormaster stands at her gate in a coat and slippers.",
     says: [["The Harbormaster", "You're taking the heat out of my children's stove."], ["Una Hale", "She's right. We are."]],
     answers: {
@@ -46,7 +49,8 @@ export const WORDS = {
       ask: { order: "Ask her what she would do", then: "\"I'd have asked us first.\" Then she tells you what else, and it is good advice. The boats use the time." },
       on: { order: "Go on", then: "At the house, somebody takes in the washing." },
     },
-    won: { place: "She turns her side to the ice, and on every gun the needle goes round to forty. She fires everything she has at something that isn't an enemy. Nothing happens. People have begun to talk again when the deck starts to hum. A crack runs along the wall, faster than any boat, and it stands open. A street comes loose and turns slowly in the gap, with all its doors locked. Far down in her three more engines have turned over.", says: [["Una Hale", "That was for the ice. For people we load a fortieth."], ["Sabine Orr", "To everyone. The lane is open in both directions."], ["The Harbormaster", "The icebreaker's in. We weren't expecting her for another forty years.", "that evening, from far behind"]] },
+    /* the picture (grid/pieces/wall.js) shows the wall break, and Una and Sabine speak in it: here stands only what it does not show. (A fresh player, 23 December: said twice.) */
+    won: { place: "Far down in her three more engines have turned over.", says: [["The Harbormaster", "The icebreaker's in. We weren't expecting her for another forty years.", "that evening, from far behind"]] },
   },
   lane: {
     kept: {
@@ -124,6 +128,48 @@ export const WORDS = {
     },
     won: { place: "Teo plays the one pipe first, twice, so that whoever is behind the wall can step back. Then she turns her side to it, and the needles go round to forty. Behind the ice are stairs, and chimneys, and washing lines. It is the harbor, from the back. Some children are standing on the lowest step, each with one red ear. Sabine reads twenty-four names, and has twenty-four answers.", says: [["The Harbormaster", "You're letting the cold in.", "in her slippers"], ["Kit Larkin", "I can see both ends of you. I can see both ends!"], ["The captain of the Prompt", "Next week, then."], ["Una Hale", "It'll want doing again by then. Slow ahead."]] },
   },
+}
+/** Who he is, and why she leaves this morning: the first thing on the desk, and Una's first word to him is Captain. (A fresh player, 23 December, took himself for Una Hale.) `n` captains have been lost before him. (Asked for on 23 December, by a fresh player who won a road and could not say who he was.) */
+export const YOU = (n) => `You are the ${n < 9 ? `eighty-${['first', 'second', 'third', 'fourth', 'fifth', 'sixth', 'seventh', 'eighth', 'ninth'][n]}` : `${81 + n}th`} captain since anybody gave her an order. The last way into the harbor is freezing shut, and nothing else is heavy enough to open it, so this morning you take her out.`
+/** Half a line on each of the four who speak, for the first time they do. (A fresh player, 23 December, at "That is us": he did not know who that was.) */
+export const WHO = { 'Una Hale': 'first hand of the Works, who oil every wheel aboard', 'Teo Marsh': 'the Organist, who calls her guns pipes', 'Sabine Orr': 'the Reader, who reads the news to the whole ship', 'Kit Larkin': 'nineteen, in the first boat out' }
+/**
+ * What is said while she is under way, one line between two stops, when there is nothing to choose: what it costs the people she leaves, and what she carries. (Asked for on 23 December: a fresh player heard nothing of the story between the quay and stop 8.)
+ * `threads`: one for each road, by the stop she leaves. They lead to the Harbormaster's stove, and none of them says why it is cold. `quay`, and `after` a kind of stop: once a road. `rest`: everywhere else. Every list goes on where the last road left it (voices.mjs).
+ */
+export const ALONG = {
+  threads: [
+    { 1: ["Kit Larkin", "There's a man off the first of those boats who has to be home by six. He has the stove to see to."], 5: ["Una Hale", "That man with the stove has found the pipe that goes ashore. He asked what's in it. I said, nothing, now."], 9: ["Kit Larkin", "You can see the harbor from your stern rail. The man with the stove has found his own chimney. He says he's never seen it not smoke."] },
+    { 1: ["Sabine Orr", "The school on Rope Quay asks for the day off, to see you go. I've said yes. I thought you would."], 5: ["Sabine Orr", "Rope Quay again. They're having lessons in their coats, and could we say for how long."], 9: ["Sabine Orr", "The school on Rope Quay is shut. The note on the door says: until it's warm."] },
+    { 1: ["Una Hale", "The wash-house on the quay has written. They had four hundred sheets hung on you when we cast off."], 5: ["Una Hale", "The wash-house again. They've hung the sheets indoors, and they've frozen. That never happened, they say, next to you."], 9: ["Una Hale", "Nothing from the wash-house today. I'd sooner they wrote."] },
+  ],
+  quay: [
+    ["Kit Larkin", "There's a hole in the harbor the shape of you. They've put a rope round it, so that nobody rows in."],
+    ["An old man on the quay", "My father looked after that rope, and his father. I've just thrown it off. It always held."],
+    ["The ferry", "It took me an hour to get round you. I've just gone straight across in four minutes. I don't know what to tell the passengers."],
+    ["Una Hale", "Nine hundred years of paint came off on the quay. They're sweeping it up. Somebody's keeping the red."],
+  ],
+  after: {
+    hard: [["Teo Marsh", "Their captain asked what it was he'd been shooting at. I said, Pipe Street. He'd like to write to them."], ["Sabine Orr", "Their captain asked how many of us there are. I said forty million. He's sitting down."], ["Teo Marsh", "I showed their captain the pipe that did it. He stood there a while. Then he asked if he could hear it quietly."]],
+    quiet: [["Una Hale", "One day we lay there, and by noon there were ducks round the stern. It's the outlet. It comes out warm."], ["Kit Larkin", "Somebody's rowed out to where you lay all those years, and put his hand in the water. He says it was still warm."], ["Kit Larkin", "The ice has gone soft all round the place where you lay today. Somebody's put a chair there."]],
+    works: [["Una Hale", "Eleven families live in that machine. They ask if it's going to be like this every day."], ["Una Hale", "A child in the Works asked me who was coming up the stairs. It was the engine. She'd never heard it."], ["Una Hale", "We had to move two beds to get at that machine. There was somebody in one of them. He slept through it."]],
+    wreck: [["Una Hale", "There was a table laid in there, for eight. We've left it laid."], ["Una Hale", "There were forty coat hooks in there, each with a name. Sabine's reading them out tonight."], ["Una Hale", "There was a stove in there with the wood laid ready, and no matches. I keep thinking about that."]],
+  },
+  rest: [
+    ["Una Hale", "There's a house on the quay that had us for its back wall. They've hung up a carpet."],
+    ["Sabine Orr", "Four people were on the stairs at West Ferry when we cast off, two going up and two coming down. They ask where they live."],
+    ["Una Hale", "We're getting twice the steam we're used to. I don't know who was having the rest."],
+    ["Una Hale", "Sixty off the last boat, and a cat. We've offered them a street. The cat's taken it."],
+    ["Kit Larkin", "There's frost on the inside of the baker's window, down on the quay. Somebody's drawn a loaf in it."],
+    ["Sabine Orr", "A woman of eighty on the harbor side has written. She says there's a view, and nobody had told her."],
+    ["Teo Marsh", "I play the noon hour for the whole harbor. They've sent a boat after us to ask what time it is."],
+    ["Sabine Orr", "The harbor would like to know when we'll be back. Nobody up here has answered. I thought I'd ask you."],
+    ["Sabine Orr", "There was a wedding this morning, half of it aboard and half ashore. They've agreed to wave."],
+    ["Kit Larkin", "There's wind on the quay. There never was, with you in front of it. They're holding one another's hats."],
+    ["Kit Larkin", "People keep rowing out to give things back. Two ladders so far, and a bucket with your number on it."],
+    ["Sabine Orr", "The fish market is ashore and its customers are aboard. I've had a letter from each."],
+    ["A net-mender, rowing alongside", "My nets are still on your side, and my mother's. No, keep them on. You'll want something from home."],
+  ],
 }
 /** The three that say the same every time. */
 export const PLACES = {

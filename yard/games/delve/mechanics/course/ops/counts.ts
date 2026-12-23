@@ -23,7 +23,7 @@ import type { Built, Count, CourseCardData, CourseOp, CourseState, CourseTuning,
 import { TIER_NAMES } from "../../types.ts";
 import type { ScaleWord } from "../scales.ts";
 import type { Settled } from "../tiers.ts";
-import { settled, sizeAt, stepsAt } from "../tiers.ts";
+import { idleAt, settled, sizeAt, stepsAt } from "../tiers.ts";
 import type { Reading } from "../value.ts";
 import type { Say } from "../words.ts";
 import { levels } from "../who.ts";
@@ -200,6 +200,19 @@ export function varietyOf(d: CourseCardData): Variety[] {
   if (isLight(d)) out.push("light");
   if (givesCracks(d)) out.push("cracks");
   return out;
+}
+
+/** The family an op does nothing without, of the two a run opens without: a Cairn, or Cracks. Null for an op of use alone. */
+function needsFamily(op: CourseOp): "cairn" | "cracks" | null {
+  if (op.op === "cairnfall" || (op.op === "tierPer" && op.count === "cairn")) return "cairn";
+  // Brittle Ground adds to a foe that has some; Shatter hits for them.
+  return (op.op === "hitStatus" || (op.op === "statusOnHits" && (op.from ?? 0) > 0)) && op.status === "cracks" ? "cracks" : null;
+}
+
+/** The family a card of the metal `own` can do nothing without (Landslide and Capstone a Cairn, Shatter and Brittle Ground Cracks), or null. */
+export function onlyReads(d: CourseCardData, own: Tier): "cairn" | "cracks" | null {
+  const [first, ...more] = new Set(d.ops.filter((op) => !idleAt(op, own)).map(needsFamily));
+  return first === undefined || more.length > 0 || d.feeds !== undefined ? null : first;
 }
 
 /** How many different kinds of L28 the cards hold; `edge`, one of them is an edge this Work, whatever its kind (Draw the Edge). */
