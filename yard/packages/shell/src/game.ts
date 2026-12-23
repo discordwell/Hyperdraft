@@ -1820,8 +1820,9 @@ export type GameClient<G extends GameShape> = {
    * How the shared look at the draw pile (ui/Sort.tsx, which the shell draws whenever the chassis's engine waits on one)
    * reads the game's observation, what it says and how its cards are dressed: absent, the game's observation is the
    * chassis's, the line is the shell's, and its cards are drawn in the shell's plain faces under the game's card frame.
+   * `"own"`: the game's page draws its looks itself, and the shell draws no panel over them.
    */
-  readonly sort?: SortParts<G>;
+  readonly sort?: SortParts<G> | "own";
 };
 
 /** Where a look sends a card she does not keep: the word on its switch, the word once it is marked, and the place in a sentence. */
