@@ -17,8 +17,8 @@ const SHARP = [true, true, false, true, true, true, false] as const;
 export type On = { readonly className: string; readonly style: CSSProperties };
 /** A key that something is on. `span`: so many white keys are one. `cost`: on a black key at its back, as on a card. `lip`: on its front edge. */
 type Worded = { readonly id: string; readonly span?: number; readonly says: ReactNode; readonly cost?: ReactNode; readonly lip?: ReactNode; readonly first?: boolean; readonly button: (on: On, held: ReactNode) => ReactNode };
-/** A card: a key risen over the others, drawn by itself. `gone`: it was taken, and the place is empty. */
-type Risen = { readonly id: string; readonly span: number; readonly gone?: boolean; readonly card: (size: Size, lip: number) => ReactNode; readonly button: (on: On, held: ReactNode) => ReactNode };
+/** A card: a key risen over the others, drawn by itself. `down`: it can't be taken now and lies under them. `gone`: it was taken, and the place is empty. */
+type Risen = { readonly id: string; readonly span: number; readonly down?: boolean; readonly gone?: boolean; readonly card: (size: Size, lip: number) => ReactNode; readonly button: (on: On, held: ReactNode) => ReactNode };
 export type Item = Worded | Risen;
 
 /** A key that sends nothing to the run. `picked`: it lies down, chosen; absent for one that chooses nothing. */
@@ -35,21 +35,23 @@ export const act = (p: Omit<Worded, "id" | "button"> & { readonly at: string; re
 const FACE = `linear-gradient(180deg, ${INK.bone} 0, ${INK.ivory} 14%, ${INK.ivory} 90%, ${INK.bone} 91%, #b9ac93 100%)`;
 const CSS = `
 .pid-white { position: absolute; bottom: 0; top: 0; border: none !important; border-radius: 0 0 9px 9px !important; margin: 0; padding: 0 4px !important; min-width: 0 !important; display: block; background: ${FACE} !important; box-shadow: inset -2px 0 0 #b9ac93, inset 2px 0 0 #fff6; color: ${INK.lacquer} !important; opacity: 1 !important; transition: transform 70ms ease-out, filter 90ms; }
-.pid-says { position: absolute; left: 4px; right: 4px; bottom: calc(10% + 10px); display: flex; flex-direction: column; align-items: center; gap: 6px; text-align: center; }
-.pid-plain { display: flex !important; align-items: flex-end; justify-content: center; padding-bottom: calc(10% + 14px) !important; }
-.pid-lip { position: absolute; left: 0; right: 0; bottom: 0; height: 10%; display: flex; align-items: center; justify-content: center; }
-.pid-cost { position: absolute; top: 0; left: 50%; transform: translateX(-50%); box-sizing: border-box; min-width: 54%; padding: 14px 16px 12px; border-radius: 0 0 7px 7px; background: linear-gradient(180deg, ${INK.lacquer} 0 80%, #3b3942 88%, ${INK.lacquer} 100%); box-shadow: 3px 5px 7px rgb(0 0 0 / 0.45), inset 3px 0 0 #4a4852; color: ${INK.ivory}; text-align: center; }
-button.pid-white:not(:disabled):hover { filter: brightness(1.06); transform: translateY(5px); }
+.pid-says { position: absolute; left: 4px; right: 4px; bottom: calc(var(--pid-lip) + 10px); display: flex; flex-direction: column; align-items: center; gap: 8px; text-align: center; }
+.pid-plain { display: flex !important; align-items: flex-end; justify-content: center; padding-bottom: calc(var(--pid-lip) + 12px) !important; }
+.pid-lip { position: absolute; left: 0; right: 0; bottom: 0; height: var(--pid-lip); display: flex; align-items: center; justify-content: center; }
+.pid-cost { position: absolute; top: 0; left: 50%; transform: translateX(-50%); box-sizing: border-box; width: max-content; min-width: 54%; max-width: 78%; padding: 14px 16px 12px; border-radius: 0 0 7px 7px; background: linear-gradient(180deg, ${INK.lacquer} 0 80%, #3b3942 88%, ${INK.lacquer} 100%); box-shadow: 3px 5px 7px rgb(0 0 0 / 0.45), inset 3px 0 0 #4a4852; color: ${INK.ivory}; text-align: center; }
+button.pid-white:not(:disabled, [aria-checked="true"]):hover { filter: brightness(1.06); transform: translateY(5px); }
 button.pid-white:not(:disabled):is(:active, [data-down]) { transform: translateY(13px); filter: brightness(0.94); }
+.pid-sharp { position: absolute; top: 0; height: 50%; border-radius: 0 0 6px 6px; background: linear-gradient(180deg, ${INK.lacquer} 0 80%, #3b3942 86%, ${INK.lacquer} 100%); box-shadow: 3px 5px 7px rgb(0 0 0 / 0.45), inset 3px 0 0 #4a4852; pointer-events: none; }
 .pid-first { background: linear-gradient(180deg, ${INK.bone} 0, ${INK.lamp} 14%, ${INK.lamp} 90%, ${INK.ochre} 91%, ${INK.brass} 100%) !important; }
-.pid-white[aria-checked="true"], .pid-white:disabled { transform: translateY(12px); background: linear-gradient(180deg, ${INK.shade} 0, ${INK.bone} 12%, ${INK.bone} 100%) !important; box-shadow: inset 0 10px 14px -6px ${INK.lacquer}, inset -2px 0 0 #b9ac93; }
+.pid-white:disabled { top: 12px; border-style: none !important; }
+.pid-white[aria-checked="true"] { transform: translateY(12px); }
+.pid-white[aria-checked="true"], .pid-white:disabled { background: linear-gradient(180deg, ${INK.shade} 0, ${INK.bone} 12%, ${INK.bone} 100%) !important; box-shadow: inset 0 10px 14px -6px ${INK.lacquer}, inset -2px 0 0 #b9ac93; }
 .pid-lamp { display: block; width: 14px; height: 14px; border-radius: 50%; border: 2px solid ${INK.lacquer}; }
 [aria-checked="true"] > * > .pid-lamp { background: ${INK.rust}; }
 .pid-risen { position: absolute; bottom: 0; z-index: 1; border: none !important; padding: 0 !important; margin: 0; min-width: 0 !important; background: none !important; text-transform: none !important; opacity: 1 !important; transition: transform 90ms ease-out; }
 button.pid-risen:not(:disabled):hover { transform: translateY(9px); }
 button.pid-risen:not(:disabled):active { transform: translateY(18px); }
 button.pid-risen[data-down] { transform: translateY(46px); }
-button.pid-risen:disabled { transform: translateY(26px); }
 .pid-stands { border: none !important; background: none !important; padding: 0 !important; min-width: 0 !important; min-height: 0 !important; text-transform: none !important; opacity: 1 !important; color: ${INK.lacquer} !important; letter-spacing: normal !important; transition: transform 90ms ease-out; }
 button.pid-stands:not(:disabled):hover { transform: translateY(-6px); }
 button.pid-stands:not(:disabled):is(:active, [data-down]) { transform: translateY(4px); }
@@ -105,7 +107,7 @@ export function Front(props: {
       </div>
       {props.stands !== undefined && <div style={{ position: "absolute", left: 0, right: 0, bottom: deep + board - 3, display: "flex", alignItems: "flex-end", justifyContent: "center", gap: 36 }}>{props.stands}</div>}
       {props.corner !== undefined && <div style={{ position: "absolute", right: 24, bottom: deep + rises, height: board - rises, display: "flex", alignItems: "center" }}>{props.corner}</div>}
-      <div data-region={props.region} style={{ position: "absolute", left: 0, right: 0, bottom: 0, height: deep, borderTop: `5px solid ${INK.rust}`, background: INK.lacquer }}>
+      <div data-region={props.region} style={{ position: "absolute", left: 0, right: 0, bottom: 0, height: deep, borderTop: `5px solid ${INK.rust}`, background: INK.lacquer, ["--pid-lip" as string]: `${Math.round(deep * 0.1)}px` }}>
         {Array.from({ length: keys }, (_, i) => blank(i) && <span key={i} aria-hidden="true" className="pid-white" style={{ left: i * each, width: each + 0.5 }} />)}
         {laid.map(({ item, from, span }) => {
           if (item === null) return null;
@@ -113,18 +115,18 @@ export function Front(props: {
           if ("card" in item) {
             // The gap left by a card that was taken: what lies under the keys.
             if (item.gone === true) return <span key={item.id} aria-hidden="true" style={{ position: "absolute", top: 0, bottom: 0, ...place, background: `linear-gradient(180deg, ${INK.hole} 0, ${INK.lacquer} 70%, #2b2932 100%)`, boxShadow: "inset 8px 0 12px -4px #000, inset -8px 0 12px -4px #000" }} />;
-            const size = { w: Math.floor(place.width) - 4, h: deep + rises };
+            const size = { w: Math.floor(place.width) - 4, h: item.down === true ? deep - 16 : deep + rises };
             return item.button({ className: "pid-risen", style: { left: place.left + 2, width: size.w, height: size.h } }, item.card(size, front));
           }
           return item.button({ className: `pid-white${item.first === true ? " pid-first" : ""}`, style: { ...place, fontSize: type, lineHeight: 1.15 } }, (
             <>
               {item.cost !== undefined && <span className="pid-cost">{item.cost}</span>}
-              <span className="pid-says">{item.says}</span>
+              <span className="pid-says" style={span > 1 ? { left: each * 0.32, right: each * 0.32 } : undefined}>{item.says}</span>
               {item.lip !== undefined && <span className="pid-lip">{item.lip}</span>}
             </>
           ));
         })}
-        {Array.from({ length: keys - 1 }, (_, i) => SHARP[i % 7] && !inside.has(i + 1) && <span key={i} aria-hidden="true" style={{ position: "absolute", left: (i + 1) * each - each * 0.3, top: 0, width: each * 0.6, height: "50%", borderRadius: "0 0 6px 6px", background: `linear-gradient(180deg, ${INK.lacquer} 0 80%, #3b3942 86%, ${INK.lacquer} 100%)`, boxShadow: "3px 5px 7px rgb(0 0 0 / 0.45), inset 3px 0 0 #4a4852", pointerEvents: "none" }} />)}
+        {Array.from({ length: keys - 1 }, (_, i) => SHARP[i % 7] && !inside.has(i + 1) && <span key={i} aria-hidden="true" className="pid-sharp" style={{ left: (i + 1) * each - each * 0.3, width: each * 0.6 }} />)}
       </div>
     </>
   );

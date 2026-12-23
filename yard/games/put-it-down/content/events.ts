@@ -29,7 +29,7 @@ export const EVENTS: Readonly<Record<string, Story>> = {
     named: { eat: "Sit down and eat", watch: "Drink it standing" },
     choices: [
       { id: "eat", price: [{ v: "pay", n: 15 }], gain: [{ v: "heal", n: 4 }] },
-      { id: "watch", price: [{ v: "healthMax", n: -2 }], gain: [{ v: "gain", id: "watch" }] },
+      { id: "watch", price: [{ v: "healthMax", n: -1 }], gain: [{ v: "gain", id: "watch" }] },
     ],
   },
 };

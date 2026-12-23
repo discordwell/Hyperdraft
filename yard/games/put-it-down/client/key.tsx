@@ -16,7 +16,7 @@ import { HUE, INK } from "./skin.tsx";
 type Step = { readonly size: number; readonly back: number };
 const PAGE: readonly Step[] = [...[24, 22, 21, 20, 19, 18, 17, 16].map((size) => ({ size, back: 0.44 })), { size: 17, back: 0.36 }, { size: 16, back: 0.36 }, { size: 16, back: 0.3 }];
 const HAND: readonly Step[] = [...PAGE, ...[15, 14, 13, 12].map((size) => ({ size, back: 0.3 }))];
-/** Narrower than this a key says what it gives in marks, and its words when it is pointed at or picked. */
+/** Narrower than this a key has a larger picture and marks for its numbers, and says its words where it is picked. */
 const NARROW = 140;
 /** The front of a key, seen while it is up. */
 const LIP = 12;
@@ -48,7 +48,9 @@ export function Key({ face, w, h, zone, playable = true, selected = false, tips 
     }
     if ((box.scrollHeight > box.clientHeight + 1 || box.scrollWidth > box.clientWidth + 1) && step < steps.length - 1) setStep(step + 1);
   });
-  const { size, back: share } = steps[step]!;
+  const title = face.title.replace(/\++$/, ""), last = title.lastIndexOf(" ") + 1;
+  const narrow = w < NARROW;
+  const { size, back: share } = narrow ? { size: 16, back: 0.58 } : steps[step]!;
   const lip = front?.h ?? (playable ? LIP : 3);
   const sunk = front === undefined && !playable;
   const back = Math.round((h - (front?.h ?? 0)) * share);
@@ -78,10 +80,10 @@ export function Key({ face, w, h, zone, playable = true, selected = false, tips 
       })}
       <div style={{ position: "absolute", left: 10, right: 10, top: back + 9, bottom: lip + 6, display: "flex", flexDirection: "column", gap: 4, overflow: "hidden" }}>
         <span className="display" data-card-name="true" style={{ fontSize: name, lineHeight: 1.05, flex: "none" }}>
-          {face.title.replace(/\++$/, "")}
-          {face.upgraded && <Fork size={name} />}
+          {/* The fork stays by the last word. */}
+          {face.upgraded ? <>{title.slice(0, last)}<span style={{ whiteSpace: "nowrap" }}>{title.slice(last)}<Fork size={name} /></span></> : title}
         </span>
-        {w < NARROW ? (
+        {narrow ? (
           <span aria-label={face.text} style={{ display: "flex", flexWrap: "wrap", justifyContent: "center", gap: "2px 10px" }}>{(face.marks ?? []).flat().map((m, i) => <span key={i} className="display" style={{ display: "inline-flex", alignItems: "center", gap: 3, fontSize: 19, lineHeight: 1 }}>{m.glyph !== undefined && <Glyph name={m.glyph} size={20} />}{m.text}</span>)}</span>
         ) : (
           <div ref={text} className="card-text" data-words="rules" style={{ flex: 1, minHeight: 0, fontSize: size, lineHeight: 1.2, overflow: "hidden" }}><RulesText text={face.text} size={size} tips={tips} was={face.was?.text} /></div>

@@ -43,7 +43,7 @@ export const thingOf = (id: string): Thing => ({ picture: `relic/${id}`, name: w
 
 /** What a thing takes of the morning. */
 export const Minutes = (props: { readonly n: number | string; readonly size?: number }) => (
-  <span className="display" style={{ display: "inline-flex", alignItems: "center", gap: 6, fontSize: props.size ?? "var(--fs-lg)" }}><Glyph name="gold" size={20} />{props.n}</span>
+  <span className="display" style={{ display: "inline-flex", alignItems: "center", gap: 6, whiteSpace: "nowrap", fontSize: props.size ?? "var(--fs-lg)" }}><Glyph name="gold" size={20} />{props.n}</span>
 );
 /** The time by the clock when so many minutes of the morning are left. */
 export const clock = (left: number): string => ((at) => `${Math.floor(at / 60)}:${String(at % 60).padStart(2, "0")}`)(7 * 60 + MORNING - left);
@@ -54,7 +54,8 @@ export function Bar(props: Props) {
   const open = (drawer: string) => () => props.send({ kind: "drawer", open: drawer });
   return (
     <RunBar
-      style={{ position: "absolute", left: 0, top: 0, right: 0, height: BAR_H }}
+      // Its letters are the shell's size for a page as low as a laptop's, which is a little under what is read here at a glance.
+      style={{ position: "absolute", left: 0, top: 0, right: 0, height: BAR_H, fontSize: 17, ["--fs-md" as string]: "17px" }}
       left={
         <>
           <BarItem glyph="health" n={`${v.health}/${v.healthMax}`} valueOf="health" label={`Health ${v.health} of ${v.healthMax}`} tip={{ title: `Health ${v.health} of ${v.healthMax}`, line: "At 0 the run is over." }} />
@@ -89,12 +90,12 @@ export const Behind = (props: { readonly picture: string; readonly w: number; re
 
 /** What a thing or a card takes, on the front edge of its key. `late`: there is no time left for it. */
 export const Price = (props: { readonly n: number; readonly sale?: boolean; readonly late?: boolean }) => (
-  <span className="display" style={{ display: "inline-flex", alignItems: "center", gap: 6, fontSize: 20, lineHeight: 1, color: props.late === true ? INK.rust : INK.lacquer, whiteSpace: "nowrap" }}><Glyph name="gold" size={20} />{props.n}{props.late === true ? `, ${LIP.late}` : props.sale === true ? `, ${LIP.half}` : ""}</span>
+  <span className="display" style={{ display: "inline-flex", alignItems: "center", gap: 6, fontSize: 20, lineHeight: 1, color: INK.lacquer, whiteSpace: "nowrap" }}><Glyph name="gold" size={20} />{props.n}{props.late === true ? `, ${LIP.late}` : props.sale === true ? `, ${LIP.half}` : ""}</span>
 );
 
 /** A card among the keys: as wide as two of them and risen over them. */
 export const cardKey = (p: { readonly at: string; readonly id: string; readonly level: number; readonly uid: number; readonly zone: string; readonly says?: ReactNode; readonly shut?: string | undefined; readonly gone?: boolean }): Item => ({
-  id: p.at, span: 2, gone: p.gone === true,
+  id: p.at, span: 2, gone: p.gone === true, down: p.shut !== undefined,
   card: ({ w, h }, front) => <Key face={faceOf(p.id, p.level, p.uid)} w={w} h={h} zone={p.zone} playable={p.shut === undefined} front={{ h: front, says: p.says }} tips />,
   button: (on, held) => <ActionButton key={p.at} actionKey={p.at} reason={p.shut} {...on}>{held}</ActionButton>,
 });
@@ -102,22 +103,23 @@ export const cardKey = (p: { readonly at: string; readonly id: string; readonly 
 /** Whose end a thing weighs on, by what it says of itself. */
 const weighsOn = (line: string): string | undefined => (/weighs/.test(line) ? HUE[line.startsWith("His") ? 0 : 1] : undefined);
 /** What a thing does, a line for each: what it helps, and with a weight before it what it weighs. */
-const Does = (props: { readonly text: string }) => (
-  <span data-words="rules" style={{ display: "flex", flexDirection: "column", gap: 4, fontSize: 19, lineHeight: 1.25 }}>
-    {props.text.split(/(?<=\.)\s+/).map((line) => ((ink) => <span key={line} style={ink === undefined ? undefined : { color: ink, fontWeight: 600 }}>{ink !== undefined && <Glyph name="down" size={17} />} <RulesText text={line} size={19} tips /></span>)(weighsOn(line)))}
+const Does = (props: { readonly text: string; readonly size: number }) => (
+  <span data-words="rules" style={{ display: "flex", flexDirection: "column", gap: 4, fontSize: props.size, lineHeight: 1.25 }}>
+    {props.text.split(/(?<=\.)\s+/).map((line) => ((ink) => <span key={line} style={ink === undefined ? undefined : { color: ink, fontWeight: 600 }}>{ink !== undefined && <Glyph name="down" size={props.size - 2} />} <RulesText text={line} size={props.size} tips /></span>)(weighsOn(line)))}
   </span>
 );
 
 /** Something that stands on the piano, along the upper edge of its board, with a paper beside it that says what it is. `at`: what taking it up sends; absent, it is up there already. */
 export function Standing(props: { readonly id: string; readonly h: number; readonly at?: string; readonly shut?: string | undefined; readonly says?: ReactNode; readonly gone?: boolean }) {
   const thing = thingOf(props.id);
+  const large = props.h > 240;
   const tip = useTip({ title: thing.name, line: thing.text }, { page: thingPage(thing) });
   const held = (
     <span style={{ display: "flex", alignItems: "flex-end", gap: 12 }}>
       <span aria-hidden="true" style={{ width: props.h, height: props.h, flex: "none" }}><Art artKey={thing.picture} w={props.h} h={props.h} fit="contain" /></span>
-      <span style={{ boxSizing: "border-box", width: 300, marginBottom: 18, padding: "12px 16px 14px", display: "flex", flexDirection: "column", gap: 6, textAlign: "left", whiteSpace: "normal", background: INK.ivory, color: INK.lacquer, borderRadius: 4, boxShadow: "0 6px 14px rgb(0 0 0 / 0.35)" }}>
-        <span className="display" style={{ fontSize: 26, lineHeight: 1.05, textTransform: "uppercase" }}>{thing.name}</span>
-        <Does text={thing.text} />
+      <span style={{ boxSizing: "border-box", width: large ? 380 : 300, marginBottom: 18, padding: large ? "18px 22px 20px" : "12px 16px 14px", display: "flex", flexDirection: "column", gap: 6, textAlign: "left", whiteSpace: "normal", background: INK.ivory, color: INK.lacquer, borderRadius: 4, boxShadow: "0 6px 14px rgb(0 0 0 / 0.35)" }}>
+        <span className="display" style={{ fontSize: large ? 34 : 26, lineHeight: 1.05, textTransform: "uppercase" }}>{thing.name}</span>
+        <Does text={thing.text} size={large ? 23 : 19} />
         {props.says}
       </span>
     </span>

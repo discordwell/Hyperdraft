@@ -1,10 +1,11 @@
 // The pages between the fights, on the front of the piano (front.tsx). Each draws `observe(s).page` and sends the run's own keys; a key of
 // the piano whose act can't be done now lies pressed down.
 
+import type { ReactNode } from "react";
 import { useRef } from "react";
 import { useStore } from "../../../packages/shell/src/app/context.tsx";
 import { sendOf } from "../../../packages/shell/src/app/store.ts";
-import type { MapFacts } from "../../../packages/shell/src/game.ts";
+import type { MapFacts, Size } from "../../../packages/shell/src/game.ts";
 import { AgainButton, ChooseButton } from "../../../packages/shell/src/ui/Again.tsx";
 import { Art } from "../../../packages/shell/src/ui/Art.tsx";
 import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
@@ -87,8 +88,8 @@ export const MapDrawer = (props: Props) => ((map) => map === undefined || props.
 // ---------------------------------------------------------------------------
 // What a fight or a find leaves.
 
-/** How large a thing stands on the piano: as high as the picture over a board leaves it room. */
-const standsHigh = (h: number, keys: "plain" | "cards"): number => ((cut) => Math.min(210, h - BAR_H - cut.keys - cut.board - 24))(cutOf(h, false, keys));
+/** How large a thing stands on the piano: as high as the picture over the board leaves it room, and several as wide as they fit beside each other. */
+const standsHigh = ({ w, h }: Size, keys: "plain" | "cards", n = 1): number => ((cut) => Math.min(n > 1 ? Math.min(240, (w - 36 * (n + 1)) / n - 312) : 300, h - BAR_H - cut.keys - cut.board - 24))(cutOf(h, false, keys));
 /** `between`: keys with nothing on them among them. */
 const spread = (items: readonly Item[]): readonly (Item | null)[] => items.flatMap((x, i) => (i === 0 ? [x] : [null, x]));
 
@@ -96,12 +97,12 @@ export function OfferPage(props: Props) {
   const page = askOf(props.model, "offer");
   if (page === null) return null;
   const { cards, artifacts, gained, gold } = page;
-  const { h } = props.box.size;
+  const { size } = props.box;
   if (cards === null)
     return (
       <Page
         {...props} at="reward" picture="bg/offer" title={BOARD.find} region="options"
-        stands={(artifacts ?? []).map((id) => <Standing key={id} id={id} at={`artifact:${id}`} h={standsHigh(h, "plain")} />)}
+        stands={(artifacts ?? []).map((id) => <Standing key={id} id={id} at={`artifact:${id}`} h={standsHigh(size, "plain", artifacts?.length)} />)}
         items={[act({ at: "decline", says: KEYS.leave, moveOn: "leave" })]}
       />
     );
@@ -109,7 +110,7 @@ export function OfferPage(props: Props) {
     <Page
       {...props} at="reward" picture="bg/offer" title={BOARD.offer} keys="cards" region="options"
       says={gold > 0 ? <Minutes n={`+${minutes(gold)}`} /> : undefined}
-      {...(gained === null ? {} : { stands: <Standing id={gained} h={standsHigh(h, "cards")} /> })}
+      {...(gained === null ? {} : { stands: <Standing id={gained} h={standsHigh(size, "cards")} /> })}
       items={[null, null, ...spread(cards.map((c, i) => cardKey({ id: c.id, level: c.level, at: `card:${c.id}`, uid: 1000 + i, zone: "reward" }))), act({ at: "pass", says: KEYS.none, moveOn: "leave" }), null]}
     />
   );
@@ -138,7 +139,7 @@ export function ShopPage(props: Props) {
   return (
     <Page
       {...props} at="shop" picture="bg/shop" title={STOPS.shop.name} says={<Left m={props.model} />} keys="cards"
-      stands={artifacts.map((a) => <Standing key={a.id} id={a.id} at={`buy:${a.id}`} gone={a.gone} shut={late(a.open)} says={<Price n={a.price} sale={a.sale} late={!a.open} />} h={standsHigh(props.box.size.h, "cards")} />)}
+      stands={artifacts.map((a) => <Standing key={a.id} id={a.id} at={`buy:${a.id}`} gone={a.gone} shut={late(a.open)} says={<Price n={a.price} sale={a.sale} late={!a.open} />} h={standsHigh(props.box.size, "cards", artifacts.length)} />)}
       items={[
         null,
         ...cards.map((c, i) => cardKey({ id: c.id, level: c.level, at: `buy:${c.id}`, uid: 2000 + i, zone: "shop", gone: c.gone, shut: late(c.open), says: <Price n={c.price} sale={c.sale} late={!c.open} /> })),
@@ -175,38 +176,46 @@ export function PickPage(props: Props) {
 
 type Uses = At<"event">["choices"][number]["pays"];
 /** One side of a trade in its words, with the card or the thing it is about. The minutes stand by their own sign. */
-const Side = (props: { readonly of: Uses }) => props.of.map((u, i) => {
+const Side = (props: { readonly of: Uses; readonly size: number }) => props.of.map((u, i) => {
   const id = String(u["id"]);
-  if (u.v === "pay" || u.v === "gold") return <Minutes key={i} n={minutes(Number(u["n"]))} size={21} />;
+  if (u.v === "pay" || u.v === "gold") return <Minutes key={i} n={minutes(Number(u["n"]))} size={props.size} />;
   const about = u.v === "gain" ? words.artifactWords(id) : u.v === "card" ? words.card(id, Number(u["up"] ?? 0)).text : null;
   return (
-    <span key={i} style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: 12, textTransform: "none", letterSpacing: "normal" }}>
-      {u.v === "gain" && <Art artKey={`relic/${id}`} w={64} h={64} style={{ width: 64, height: 64, flex: "none" }} fit="contain" />}
-      {u.v === "heal" && <Glyph name="health" size={24} />}
+    <span key={i} style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: 10, textTransform: "none", letterSpacing: "normal" }}>
+      {u.v === "gain" && <Art artKey={`relic/${id}`} w={72} h={72} style={{ width: 72, height: 72, flex: "none" }} fit="contain" />}
+      {u.v === "heal" && <Glyph name="health" size={props.size + 4} />}
       <span style={{ textAlign: u.v === "gain" ? "left" : "center" }}>
-        <span className="display" style={{ display: "block", fontSize: 21, lineHeight: 1.2 }}>{words.words([u])}</span>
-        {about !== null && <span data-words="rules" style={{ display: "block", fontFamily: "var(--font-body)", fontSize: 18, lineHeight: 1.25 }}>{about}</span>}
+        <span className="display" style={{ display: "block", fontSize: props.size, lineHeight: 1.2 }}>{words.words([u]).replace(/\.$/, "")}</span>
+        {about !== null && <span data-words="rules" style={{ display: "block", fontFamily: "var(--font-body)", fontSize: props.size - 3, lineHeight: 1.25 }}>{about}</span>}
       </span>
     </span>
   );
 });
 
 /** A trade on one wide key: what it takes on a black key at its back, what it is called, and what it gives. One that can't be made lies pressed down and says why. */
-const trade = (p: { readonly at: string; readonly word: string; readonly span: number; readonly pays: Uses; readonly gives: Uses; readonly shut: string | null; readonly first?: boolean }): Item =>
-  act({
-    at: p.at, span: p.span, why: shutBy(p.shut), ...(p.first === true ? { first: true } : {}),
-    ...(p.pays.length === 0 ? {} : { cost: <Side of={p.pays} /> }),
-    says: <><span className="display" style={{ fontSize: 28, lineHeight: 1.05 }}>{p.word}</span>{p.shut !== null && <span style={{ fontSize: 19, color: INK.rust, textTransform: "none", letterSpacing: "normal" }}>{shutBy(p.shut)}</span>}<Side of={p.gives} /></>,
+function trade(p: { readonly at: string; readonly word: string; readonly span: number; readonly pays: Uses; readonly gives: ReactNode; readonly shut: string | null; readonly first?: boolean; readonly size: number }): Item {
+  const why = shutBy(p.shut);
+  return act({
+    at: p.at, span: p.span, why, first: p.first === true,
+    ...(p.pays.length === 0 ? {} : { cost: <Side of={p.pays} size={p.size + 2} /> }),
+    says: <><span className="display" style={{ fontSize: Math.round(p.size * 1.5), lineHeight: 1.05 }}>{p.word}</span>{p.gives}{why !== undefined && <span className="display" style={{ fontSize: p.size, color: INK.rust, textTransform: "none" }}>{why}</span>}</>,
   });
+}
+/** How large a trade is said: as the page is high. */
+const saidAt = (h: number): number => Math.min(24, Math.round(h * 0.0265));
 
 export function RestPage(props: Props) {
   const page = placeOf(props.model, "rest");
   if (page === null || !("offers" in page)) return null;
+  const size = saidAt(props.box.size.h);
+  const best = page.offers.find((x) => x.open && x.mends > 0);
   const trades = page.offers.map((x) => {
     const does = book.rest?.find((r) => r.id === x.id)?.does ?? [];
-    return trade({ at: `rest:${x.id}`, word: RESTS[x.id] ?? x.id, span: 3, pays: does.filter((u) => u.v === "pay"), gives: does.flatMap((u) => (u.v === "pay" ? [] : u.v === "heal" && x.mends > 0 ? [{ ...u, n: x.mends }] : [u])), shut: x.shut, first: x.mends > 0 && x.open });
+    // What the last few minutes put right is what there is to put right, and no more.
+    const gives = does.flatMap((u) => (u.v === "pay" ? [] : u.v === "heal" && x.mends > 0 ? [{ ...u, n: x.mends }] : [u]));
+    return trade({ at: `rest:${x.id}`, word: RESTS[x.id] ?? x.id, span: 3, size, pays: does.filter((u) => u.v === "pay"), gives: gives[0]?.v === "upgrade" ? <span style={{ fontSize: size, textTransform: "none", letterSpacing: "normal" }}>{PICKS.upgrade.gone.replace(/\.$/, "")}</span> : <Side of={gives} size={size} />, shut: x.shut, first: x === best });
   });
-  return <Page {...props} at="rest" picture="bg/rest" title={STOPS.rest.name} says={<Left m={props.model} />} keys="trades" items={[...spread([...trades, act({ at: "leave", says: KEYS.on, moveOn: "leave", first: !page.offers.some((x) => x.mends > 0 && x.open) })])]} />;
+  return <Page {...props} at="rest" picture="bg/rest" title={STOPS.rest.name} says={<Left m={props.model} />} keys="trades" items={spread([...trades, act({ at: "leave", says: KEYS.on, moveOn: "leave", first: best === undefined })])} />;
 }
 
 export function EventPage(props: Props) {
@@ -215,11 +224,11 @@ export function EventPage(props: Props) {
   if (page === null || story === undefined) return null;
   const { w, h } = props.box.size;
   const cut = cutOf(h, false, "trades");
-  const span = page.choices.length > 2 ? 3 : 4;
+  const [span, size] = [page.choices.length > 2 ? 3 : 4, saidAt(h)];
   return (
     <Page
       {...props} at="event" picture="bg/event" title={words.name(page.id)} says={story.says} keys="trades" region="choices"
-      items={spread([...page.choices.map((c) => trade({ at: `choose:${c.id}`, word: story.named[c.id] ?? c.id, span, pays: c.pays, gives: c.gives, shut: c.shut })), act({ at: "leave", says: KEYS.walk, moveOn: "leave" })])}
+      items={spread([...page.choices.map((c) => trade({ at: `choose:${c.id}`, word: story.named[c.id] ?? c.id, span, size, pays: c.pays, gives: <Side of={c.gives} size={size} />, shut: c.shut })), act({ at: "leave", says: KEYS.walk, moveOn: "leave" })])}
     >
       <Art artKey={`stop/${page.id}`} w={w} h={h - cut.keys - cut.board} style={{ position: "absolute", inset: 0 }} />
     </Page>
@@ -244,7 +253,7 @@ export function EndPage(props: Props) {
   return (
     <Page
       {...props} bare at="ending" picture={page.won ? "bg/won" : "bg/lost"} title={page.won ? ENDINGS.won : ENDINGS.lost}
-      says={<span style={{ display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "center", gap: "2px 18px", fontSize: 24 }}>{onFloor(floor)}<BeatBy size={32} style={{ fontSize: 22 }} /><EndLine style={{ flexBasis: "100%", fontSize: 20 }} /></span>}
+      says={<span style={{ display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "center", gap: "2px 18px", fontSize: 28 }}>{onFloor(floor)}<BeatBy size={32} style={{ fontSize: 24 }} /><EndLine style={{ flexBasis: "100%", fontSize: 20 }} /></span>}
       items={[
         { id: "again", span: 2, first: true, says: <><span style={{ fontSize: 26 }}>{KEYS.again}</span><span>{difficulty}</span></>, button: (on, held) => <AgainButton key="again" label={KEYS.again} difficulty={difficulty} send={send} {...on}>{held}</AgainButton> },
         { id: "choose-run", span: 2, says: null, button: (on) => <ChooseButton key="choose-run" send={send} className={`${on.className} pid-plain`} style={on.style} /> },
