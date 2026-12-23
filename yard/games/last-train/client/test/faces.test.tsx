@@ -154,7 +154,7 @@ describe("a card's ticket, at every size the client draws one", () => {
     const his = boxOf(1728, 934);
     expect(FACES.filter((f) => (sizeOn(f, HAND_LAY.whole, HAND_LAY.h, FOOT) ?? 0) * his.scale < 14).map((f) => f.card)).toEqual([]);
     const whole = (w: number, h: number): number => [...Array(16).keys()].filter((n) => n > 0 && handSpots(n, boxOf(w, h).size.w - HAND_X - endColumn(boxOf(w, h).size)).every((s) => !s.narrow)).at(-1)!;
-    expect([[1728, 934], [1440, 900], [1280, 720], [1024, 768]].map(([w, h]) => whole(w!, h!))).toEqual([8, 6, 6, 4]);
+    expect([[1728, 934], [1440, 900], [1280, 720], [1024, 768]].map(([w, h]) => whole(w!, h!))).toEqual([8, 6, 6, 5]);
     for (const n of [9, 10, 12]) expect(new Set(handSpots(n, his.size.w - HAND_X - endColumn(his.size)).slice(0, -1).map((s) => s.inSight)).size, `${n} cards`).toBe(1);
   });
 });

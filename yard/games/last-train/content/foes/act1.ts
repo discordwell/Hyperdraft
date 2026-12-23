@@ -110,6 +110,6 @@ export const ACT1_FOES = {
   },
   hook_car: {
     name: "Hook Car", role: "boss", hp: 32, data: { at: "alongside", role: "hook" },
-    cycle: [move("Hook the Back Carriage", null, [word("hook")]), move("Swing at the Cab", "hook", [hit(6)])],
+    cycle: [move("Hook the Back Carriage", null, [word("hook:rear")]), move("Swing at the Cab", "hook", [hit(6)])],
   },
 } as const satisfies FoeRows;
