@@ -147,6 +147,11 @@ export class Session<G extends GameShape> {
     return this.engine.profiles.afterRun(this.engine.profiles.fresh, this.state, "lost");
   }
 
+  /** What a profile knows once this run is left where it stands for a new one. */
+  leftOn(profile: ProfileOf<G>): ProfileOf<G> {
+    return this.engine.profiles.left?.(profile, this.state) ?? profile;
+  }
+
   /** The presented view of the current state: where a replay starts. */
   view(): ViewOf<G> {
     return this.engine.present(this.state);

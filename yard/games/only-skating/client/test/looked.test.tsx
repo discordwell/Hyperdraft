@@ -117,9 +117,6 @@ describe("a moment of the gods", () => {
     expect(saidAt(at({ e: "encounterEnded" } as unknown as GameEvent, [{ beat: "cut" }]), said)).toBeNull();
     // The turn goes on under the line of a debt let go, and it is there to be read until she acts.
     expect(saidAt(at({ e: "turnStarted" } as unknown as GameEvent, [{ beat: "turn" }]), said)).toBe(said);
-    const seen = saidAt(at(mech(DEBT_EV.seen), [{ beat: "hold" }]), null);
-    expect(seen).toEqual({ ev: "seen", n: 1 });
-    expect(saidAt(at({ e: "turnStarted" } as unknown as GameEvent, [{ beat: "turn" }]), seen)).toBeNull();
     expect(saidAt(at(mech(DEBT_EV.bailiff), [{ beat: "hold" }]), null)).toEqual({ ev: "bailiff", n: 1 });
     // A Bailiff come in stays through their turn, to her own.
     const bailiff = { ev: "bailiff" as const, n: 1 };

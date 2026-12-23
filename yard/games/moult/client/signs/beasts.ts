@@ -208,6 +208,8 @@ const STATES: Readonly<Record<string, string>> = {
   knees: sign(w("umber", 16, 40, 62, 68, 64, 72, 90), w("umber", 16, 40, 62, 36, 84, 10, 87), w("green", 26, 40, 34, 40, 64), w("bone", 11, 46, 42, 68, 38, 78, 26), head(40, 16, 13)),
   toCast: sign(at(24, 50, 0.5, 0, nudge("umber")), at(42, 13, 0.56, 0, both(husk()))),
   toNext: sign(at(24, 50, 0.5, 0, nudge("umber")), egg(70)),
+  // A shell, and the line no blow gets under.
+  strikesFirst: sign(egg(48, "bone"), m("umber", 28, 62, 28, 62, 48, 60, 68, 62, 68, 62, 62, 76, 48, 87, 34, 76), L(9, 8, 62, 88, 62)),
   // Parted down the middle.
   half: sign(m("blue", 12, 14, 12, 14, 48, 8, 48, 8, 48, 8, 48, 92, 48, 92, 20, 74, 12, 48), m("bone", 48, 8, 48, 8, 84, 14, 84, 14, 84, 48, 76, 74, 48, 92, 48, 92)),
   shutIn: sign(o("bone", 48, 48, 30, 40), L(9, 34, 14, 34, 82), L(9, 48, 8, 48, 88), L(9, 62, 14, 62, 82), z("blue", 9, 20, 34, 76, 34), z("blue", 9, 20, 62, 76, 62)),

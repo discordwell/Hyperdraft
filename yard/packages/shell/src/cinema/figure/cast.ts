@@ -352,6 +352,8 @@ export function stand(figure: Figure, as: Stands): Cast {
         over.position.y += up;
       }
       if (swing && blow) body!.strikes(blow, swing, 1 - (stride?.on ?? 0));
+      // It is only shown in a blow: there as it lands, as far as it is in that pose.
+      else if (body && !felled && told?.shoots && attack > 0) body.strikes(blowOf(null, null)!, { at: 1, left: attack, held: 1 }, 1);
       if (felled) fall(falls.at(Math.min(LYING_MS, felled.ms), own), felled.left);
       const lands = falls.knocks.at(-1)!.at;
       fly?.(felled && felled.left > 0.6 && felled.ms >= lands ? Math.min(LYING_MS, felled.ms) - lands : null);

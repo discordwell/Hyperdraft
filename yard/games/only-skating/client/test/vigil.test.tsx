@@ -1179,8 +1179,9 @@ describe("the look in the played game (T7 r5)", () => {
     }
   });
 
-  // A fight's place of its own (../spots.ts): what the table says of a set is so, and it costs no more than the act's place.
-  it("stands each fight in one place, and its set moves what the table names and draws no more than its act's place", () => {
+  // A fight's place of its own (../spots.ts): what the table says of a set is so, and it costs the page no
+  // more than the heaviest of the acts' own places, which every phone that plays a run has to draw.
+  it("stands each fight in one place, and its set moves what the table names and draws no more than the heaviest act's place", () => {
     const cases = new Set(Object.keys(game.content.cases).map((id) => id.replaceAll("_", "-")));
     const listed = SPOT_IDS.flatMap((id) => spotOf(id).fights);
     expect(listed.filter((f) => !cases.has(f)), "fights the story does not have").toEqual([]);
@@ -1201,6 +1202,8 @@ describe("the look in the played game (T7 r5)", () => {
       });
       return n;
     };
+    const acts = [...new Set(SPOT_IDS.map((id) => spotOf(id).in))].map((country) => weight(PLATE[country]));
+    const most = { triangles: Math.max(...acts.map((a) => a.triangles)), draws: Math.max(...acts.map((a) => a.draws)) };
     const heavy: string[] = [];
     for (const id of SPOT_IDS) {
       const spot = spotOf(id), set = setHere(id);
@@ -1210,10 +1213,10 @@ describe("the look in the played game (T7 r5)", () => {
       const { k } = kit(new T.Group(), id, spot, 1), made = set.build(k);
       expect(Object.keys(made.play ?? {}).sort(), `${id}: what moves`).toEqual([...spot.moves].sort());
       for (const move of Object.values(made.play ?? {})) for (const t of [0, 0.5, 1, 0]) move(t);
-      const own = weight(PLATE[id]), act = weight(PLATE[spot.in]);
-      for (const n of ["triangles", "draws"] as const) if (own[n] > act[n]) heavy.push(`${id}: ${own[n]} ${n}, its act's place ${act[n]}`);
+      const own = weight(PLATE[id]);
+      for (const n of ["triangles", "draws"] as const) if (own[n] > most[n]) heavy.push(`${id}: ${own[n]} ${n}, the heaviest act's place ${most[n]}`);
     }
-    expect(heavy, "places heavier than their act's own").toEqual([]);
+    expect(heavy, "places heavier than the heaviest act's own").toEqual([]);
   });
 
   // The mark is chalked on the thing its trick is done to (skin/chalk.ts). Regression (2026-12-23): it was held only to have

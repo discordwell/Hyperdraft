@@ -42,7 +42,8 @@ async function iconInks(m: Manifest): Promise<IconInks> {
 
 /**
  * The game's title in its built page, drawn before the script has come (node/early.ts). A client whose title draws only
- * in a browser has the waiting page alone, and the build says so. Not on the dev server, whose page is its source's.
+ * in a browser has the waiting page alone, and that is the last thing its build says (a game's lead, 2026-12-23: it was
+ * said half way, and two builds went up so). Not on the dev server, whose page is its source's.
  * `copies`: a painting's file in the page is its copy's (node/pictures.ts).
  */
 function titleFirst(m: Manifest, copies: Copies): Plugin {
@@ -60,7 +61,7 @@ function titleFirst(m: Manifest, copies: Copies): Plugin {
         };
         const title = await earlyTitle(m, { planned: hasPlan(m), records: !["", "off"].includes(process.env["VITE_YARD_RUNLOG"] ?? "runlog"), urlOf });
         if ("none" in title) {
-          console.warn(`${m.id} opens on its waiting page, for its title was not drawn in Node: ${title.none}`);
+          process.once("exit", () => console.warn(`${m.id} opens on its waiting page, for its title was not drawn in Node: ${title.none}`));
           return html;
         }
         return withEarlyTitle(html, title, urlOf);
