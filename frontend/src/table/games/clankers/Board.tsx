@@ -41,7 +41,7 @@ export interface Struck {
 /** Until a blow has got there, everybody stands as before it: nobody loses a part, or falls, while the other still draws back. */
 function useStanding(board: Clankers, { beat, beatMs }: BoardProps<Clankers>['table']): { board: Clankers; struck: Struck | null; there: boolean } {
   const stood = useRef(board), [done, setDone] = useState<typeof beat>(null), told = useRef<Struck | null>(null);
-  if (told.current?.beat !== beat) told.current = beat && !still() ? { beat, blow: isBlow(beat, stood.current), clock: timesOf(beat, stood.current, beatMs) } : null;
+  if (told.current?.beat !== beat) told.current = beat && !still() ? { beat, blow: isBlow(beat, stood.current) || !!(beat as Beat & Blow).thrown, clock: timesOf(beat, stood.current, beatMs) } : null;
   const struck = told.current, waits = beat !== done && struck ? struck.clock.gives : 0;
   useLayoutEffect(() => {
     if (!waits) return;
@@ -162,7 +162,7 @@ export function Board({ board: now, table }: BoardProps<Clankers>) {
     </>
   );
   return (
-    <div ref={ref} className="clk" data-own-blow="" data-phone={hall.phone ? '' : undefined} data-phase={board.phase} data-active={board.active} data-lift={lifts ? '' : undefined}
+    <div ref={ref} className="clk" data-own-blow="" data-own-light="" data-phone={hall.phone ? '' : undefined} data-phase={board.phase} data-active={board.active} data-lift={lifts ? '' : undefined}
       data-beat={happening ? '' : undefined} data-fight={board.attack ? '' : undefined} style={{ '--s': s, '--bench': `${hall.bench * s}px` } as CSSProperties}>
       <Place name="floor" className="clk-floor" data-hand={stays ? '' : undefined} style={{ height: (hall.bench + (hall.phone ? 24 : 40)) * s }}>
         <Place name="over" exact className="clk-over" data-hand={sent ? '' : undefined}>{half('foe')}</Place>

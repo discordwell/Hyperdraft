@@ -41,6 +41,7 @@ export class Synth {
     this.seconds = seconds;
     this.tail = tail;
     this.out = ctx.destination;
+    if (tail) this.lasting(seconds + tail);
   }
 
   /** `x` moved by up to `part` of itself either way: 0.05 for a pitch that is never quite the same. */
@@ -53,11 +54,20 @@ export class Synth {
     return a + this.rng() * (b - a);
   }
 
+  /** A room's noise is as long as its round: a shorter one would be heard to come again, every time at the same distance. */
+  private lasting(seconds: number): void {
+    const rate = this.ctx.sampleRate, hiss = this.ctx.createBuffer(1, Math.ceil(rate * seconds), rate), data = hiss.getChannelData(0);
+    this.hiss = hiss;
+    for (let from = 0; from < data.length; from += 4 * rate) this.piece(() => {
+      for (let i = from; i < Math.min(data.length, from + 4 * rate); i++) data[i] = this.rng() * 2 - 1;
+    });
+  }
+
   /** White noise from `at` for `dur` seconds. */
   noise(at: number, dur: number): AudioBufferSourceNode {
     if (!this.hiss) {
       const rate = this.ctx.sampleRate;
-      this.hiss = this.ctx.createBuffer(1, rate * (this.tail ? 7 : 1), rate); // in a room one would hear it come round
+      this.hiss = this.ctx.createBuffer(1, rate, rate);
       const data = this.hiss.getChannelData(0);
       for (let i = 0; i < data.length; i++) data[i] = this.rng() * 2 - 1;
     }
@@ -82,14 +92,14 @@ export class Synth {
     return f;
   }
 
-  /** Opens over `attack` from `at`, then dies away: 60 dB down after `decay` seconds. */
-  env(at: number, attack: number, decay: number, peak = 1): GainNode {
+  /** Opens over `attack` from `at`, stays `hold` seconds, then dies away: 60 dB down after `decay` seconds. */
+  env(at: number, attack: number, decay: number, peak = 1, hold = 0): GainNode {
     const g = this.ctx.createGain();
     const open = at + Math.max(0.0005, attack);
     g.gain.setValueAtTime(0, 0);
     g.gain.setValueAtTime(0, at);
     g.gain.linearRampToValueAtTime(peak, open);
-    g.gain.setTargetAtTime(0, open, decay / 6.9);
+    g.gain.setTargetAtTime(0, open + hold, decay / 6.9);
     return g;
   }
 
@@ -128,9 +138,9 @@ export class Synth {
     this.chain(this.noise(o.at, o.dur + 0.02), f, this.env(o.at, o.attack ?? 0.002, o.dur, o.peak));
   }
 
-  /** A plucked tone. `to`: its pitch goes there (a drum falls). */
-  tone(o: { type: Shape; freq: number; at: number; dur: number; to?: number; attack?: number; peak?: number }): void {
-    this.chain(this.osc(o.type, o.freq, o.at, o.dur, o.to), this.env(o.at, o.attack ?? 0.003, o.dur, o.peak));
+  /** A plucked tone. `to`: its pitch goes there (a drum falls). `hold`: it stays full so long before it dies away. */
+  tone(o: { type: Shape; freq: number; at: number; dur: number; to?: number; attack?: number; peak?: number; hold?: number }): void {
+    this.chain(this.osc(o.type, o.freq, o.at, o.dur + (o.hold ?? 0), o.to), this.env(o.at, o.attack ?? 0.003, o.dur, o.peak, o.hold));
   }
 
   /** Partials struck at once: wood, metal, glass, by how they lie and how long they ring. */

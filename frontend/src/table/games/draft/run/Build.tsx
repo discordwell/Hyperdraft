@@ -1,6 +1,6 @@
 /** The deck, on the table in front of you: what is in it, what is not, its lands; and whom it plays next. */
 import { useCallback, useEffect, useRef, useState, type CSSProperties } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useTurning } from '../../../../turning';
 import { playOf } from '../../../../routes';
 import { say } from '../../../audio';
 import { COLOURS, Cost, MagicFace, NAMES, Pip, frameOf, type Colour } from '../../../magic';
@@ -37,7 +37,7 @@ export function landsFor(spells: string[], cards: Record<string, PackCard>, leas
 const same = (a: Lists, b: Lists): boolean => [...a.spells].sort().join() === [...b.spells].sort().join() && COLOURS.every((c) => (a.lands[c] ?? 0) === (b.lands[c] ?? 0));
 
 export function Build({ run, does, show }: PartProps<Settled>) {
-  const go = useNavigate();
+  const go = useTurning();
   const watch = run.guest !== null;
   const [laid, setDeck] = useState<Lists>(run.deck);
   const deck = watch ? run.deck : laid;

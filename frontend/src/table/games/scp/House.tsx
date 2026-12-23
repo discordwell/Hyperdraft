@@ -1,8 +1,10 @@
 /** The house cut open: the guards' rooms above, the thieves in the drain below, and between them cells with curtains and
  *  shafts with doors. The same house from both sides; only what you know of it differs. */
-import { useEffect, useRef, type CSSProperties, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { MoveButton, Painting, Pile, Place, Stat, Thing, useCanvasKey, usePlay } from '../../kit';
+import type { BoardProps } from '../../module';
 import type { Move } from '../../types';
+import { Struck } from './Carried';
 import { Back, focusOf, personOf } from './Face';
 import { Glow, type Lit } from './glow';
 import { bakedHouse, fittings, houseLights } from './lamps';
@@ -11,14 +13,15 @@ import { box, lootOf, slotOf, spot, unit, type Rect, type Site } from './plan';
 import { Share, Suspects, Takes } from './Suspects';
 import { useLeaving } from './useLeaving';
 import { SAYS, spanOf } from './words';
-import { known, placeName, placesOf, sideOf, type Card, type Cell, type Scp } from './types';
+import { known, placeName, placesOf, sideOf, type Card, type Cell, type Scp, type SideName } from './types';
 
 /** The canvas behind the board that light is put on. */
-export function Light({ make, lit, s, on }: { make: (canvas: HTMLCanvasElement) => Glow; lit: Lit; s: Site; on: boolean }) {
+/** `awaited`: the page is not turned to it before it is painted (the frame reads `data-arriving`; `Glow` takes it away). */
+export function Light({ make, lit, s, on, awaited }: { make: (canvas: HTMLCanvasElement) => Glow; lit: Lit; s: Site; on: boolean; awaited?: boolean }) {
   const canvas = useRef<HTMLCanvasElement>(null), glow = useRef<Glow | null>(null), key = useCanvasKey(canvas, s.phone ? 'phone' : 'desk');
   useEffect(() => {
     const own = glow.current = make(canvas.current!);
-    own.load().catch(() => undefined); // the page's own colours stay
+    own.load().catch(() => canvas.current?.removeAttribute('data-arriving')); // the page's own colours stay
     return () => {
       own.stop();
       glow.current = null;
@@ -28,17 +31,20 @@ export function Light({ make, lit, s, on }: { make: (canvas: HTMLCanvasElement) 
   useEffect(() => glow.current?.resize(s.w, s.h, s), [s, key]);
   useEffect(() => glow.current?.set(lit), [lit, key]);
   useEffect(() => glow.current?.show(on), [on, key]);
-  return <canvas key={key} ref={canvas} className="scp-light" aria-hidden />;
+  return <canvas key={key} ref={canvas} className="scp-light" data-arriving={awaited ? '' : undefined} aria-hidden />;
 }
 
+/** Whose the house is, once the match is over. */
+export const wonBy = ({ over, lookingBack }: Pick<BoardProps<Scp>['table'], 'over' | 'lookingBack'>, board: Scp): SideName | null => (over && over.won !== null && !lookingBack ? board[over.won ? 'you' : 'foe'].side : null);
+
 export function HouseLight({ s, flame, on }: { s: Site; flame: { x: number; y: number } | null; on: boolean }) {
-  const play = usePlay<Scp>(), { board, preview, table } = play, won = table.over && table.over.won !== null && !table.lookingBack ? board[table.over.won ? 'you' : 'foe'].side : null;
+  const { board, preview, table } = usePlay<Scp>(), won = wonBy(table, board);
   const heat = (p: number) => {
     const to = p > 0 ? preview?.change(`cells.${p - 1}.heat`)?.to : undefined;
     return typeof to === 'number' ? to : null;
   };
   const lit = houseLights(board, { heat, flame, won }); // `Glow` draws only what has changed
-  return <Light make={(c) => new Glow(c, bakedHouse(s.phone), s.house, fittings(s))} lit={lit} s={s} on={on} />;
+  return <Light make={(c) => new Glow(c, bakedHouse(s.phone), s.house, fittings(s))} lit={lit} s={s} on={on} awaited />;
 }
 
 const refusedAt = (moves: readonly Move[], kind: string, placement: string) => moves.find((m) => m.kind === kind && m.placement === placement && m.why_not !== null)?.why_not;
@@ -72,6 +78,20 @@ function DoorSlab({ id, place, i, s, mine, aimed }: { id: string; place: number;
 const corridorOf = (s: Site, place: number): Rect => (s.phone ? s.house.halls[place] : s.house.shafts[place]);
 const relative = (r: Rect, to: Rect): Rect => [r[0] - to[0], r[1] - to[1], r[2] - to[0], r[3] - to[1]];
 
+/** While a number has just risen: how often it has, so that each time is seen anew. */
+function useRose(n: number): number {
+  const was = useRef(n), [rose, setRose] = useState({ times: 0, on: false });
+  useEffect(() => {
+    const up = n > was.current;
+    was.current = n;
+    if (!up) return;
+    setRose(({ times }) => ({ times: times + 1, on: true }));
+    const timer = setTimeout(() => setRose(({ times }) => ({ times, on: false })), 900);
+    return () => clearTimeout(timer);
+  }, [n]);
+  return rose.on ? rose.times : 0;
+}
+
 function Room({ cell, place, s }: { cell: Cell; place: number; s: Site }) {
   const play = usePlay<Scp>(), { board, table, aim, aimed, hold } = play;
   const guards = board.you.side === 'guards', id = cell.card, card = id === null ? undefined : board.cards[id], sees = known(card);
@@ -84,6 +104,7 @@ function Room({ cell, place, s }: { cell: Cell; place: number; s: Site }) {
   const monster = sees && card.kind === 'monster';
   const heat = play.preview?.change(`cells.${place - 1}.heat`)?.to ?? cell.heat;
   const worked = useLeaving(table.beat?.kind === 'back' && table.beat.place === cell.place ? String(table.beat.tape) : null, 1900); // it outlasts its beat, to be read while they go on
+  const hotter = useRose(id === null ? 0 : cell.heat);
   const tomorrow = guards && monster && !card.nights && typeof heat === 'number' && heat >= (card.need ?? 0); // hot enough, and laid this turn
   return (
     <>
@@ -99,6 +120,7 @@ function Room({ cell, place, s }: { cell: Cell; place: number; s: Site }) {
             {guards && card?.known && <span className="scp-laid-known" data-say="The thieves have seen it."><Sign is="eye" /></span>}
           </Thing>
         )}
+        {hotter > 0 && <i key={hotter} className="scp-heats" aria-hidden />}
         {breaking && <Stake cell={cell} card={card} phone={s.phone} />}
         {breaking && !hold && <span className="scp-meant scp-tape">Break in</span>}
         {meant && guards && aimed?.kind === 'heat' && <span className="scp-meant scp-tape"><Sign is="heat" />+1</span>}
@@ -108,6 +130,7 @@ function Room({ cell, place, s }: { cell: Cell; place: number; s: Site }) {
       </Place>
       <Place name={cell.corridor} theirs={cell.corridor} className="scp-shaft" style={box(c)} label={`The way to ${office ? 'the office' : `cell ${place}`}`}>
         {cell.doors.map((d, i) => <DoorSlab key={d} id={d} place={place} i={i} s={s} mine={guards} aimed={breaking} />)}
+        {guards && table.coming?.kind === 'run' && table.coming.placement === cell.place && <Struck />}
       </Place>
       <div className="scp-info" style={s.phone ? spot(r[0], r[1], { width: unit(r[2] - r[0]), height: unit(r[3] - r[1]) }) : spot(c[2] + 16, c[1] + 12)} data-hot={cell.heat ? '' : undefined} aria-hidden={false}>
         {office ? <span className="scp-cut scp-count" data-say={SAYS.office}><Sign is="card" /><Stat of={`${who}.hand_size`} floats={false} label="Cards in the office" /></span> : id !== null && (

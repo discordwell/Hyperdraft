@@ -14,8 +14,7 @@ const own = import.meta.glob<{ default: unknown }>('../games/*/sound.ts');
 const KEPT = 'hyperdraft:table:sound';
 const KEPT_PLACE = 'hyperdraft:table:place';
 export type PlaceLoud = 'off' | 'quiet' | 'made';
-/** As made it stands 3 dB over what the rooms' levels say: about 15 dB under a plain blow, where one hears where one is. */
-export const PLACE_LOUD: Record<PlaceLoud, number> = { off: 0, quiet: 0.5, made: 1.4 };
+export const PLACE_LOUD: Record<PlaceLoud, number> = { off: 0, quiet: 0.5, made: 1 };
 
 let context: AudioContext | null = null;
 let player: Player | null = null;
@@ -104,8 +103,29 @@ export function listen(): void {
   });
 }
 
+let said = 0;
+/** How often something was to be heard, so that one can tell whether anything has been since. */
+export const saidSoFar = (): number => said;
+/** What waits for its thing to touch the table (`touch`). */
+const waiting = new Set<{ touch: string; heard(): void }>();
+/** One that slides there by itself lies still after this, s. */
+const THERE = 0.3;
+export function touched(id: string): void {
+  for (const one of waiting) if (one.touch === id) one.heard();
+}
+
 /** Lets a sound be heard: a voice of the game whose page this is, or one of the frame's. What is not there in time is not heard. */
-export function say(voice: FrameVoice | (string & {}), { theirs = false, ...cue }: Omit<Cue, 'voice'> & { theirs?: boolean } = {}): void {
+export function say(voice: FrameVoice | (string & {}), { theirs = false, touch, ...cue }: Omit<Cue, 'voice'> & { theirs?: boolean } = {}): void {
+  if (touch) {
+    const one = { touch, heard() {
+      clearTimeout(late);
+      if (waiting.delete(one)) say(voice, { ...cue, after: 0, theirs });
+    } };
+    const late = setTimeout(one.heard, (cue.after ?? THERE) * 1000);
+    waiting.add(one);
+    return;
+  }
+  said++;
   if (soundOn() && !document.hidden) player?.play({ voice, ...cue }, theirs);
 }
 

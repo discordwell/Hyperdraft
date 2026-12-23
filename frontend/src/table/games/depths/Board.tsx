@@ -225,7 +225,8 @@ export function Board({ board, table }: BoardProps<DepthsBoard>) {
   };
 
   // The stage hears first what happened, then how things stand.
-  const told = useRef<{ beat: unknown; step: number | null }>({ beat: null, step: null });
+  const raised = table.shows?.id ?? null; // from where a card is held up, its boats go in
+  const told = useRef<{ beat: unknown; step: number | null; raised: string | null }>({ beat: null, step: null, raised: null });
   useLayoutEffect(() => {
     const s = stage.current ??= new Stage(sea.current!, live.current!, still(), say);
     const n = table.step?.n ?? null;
@@ -244,8 +245,13 @@ export function Board({ board, table }: BoardProps<DepthsBoard>) {
       else if (beat.kind === 'found') s.ping(flag(sideOf(board, beat.to!) === 'you' ? 'foe' : 'you'), beat.to!);
       if (beat.answer) s.answer(beat.answer.by, beat.answer.at, table.beatMs, beat.answer.blow);
     }
-    told.current = { beat, step: n };
+    if (raised !== null && raised !== told.current.raised) {
+      const at = document.querySelector('.t-announce-face')?.getBoundingClientRect();
+      if (at?.width) s.raise({ who: table.coming?.by === 'you' ? 'you' : 'foe', at: { x: at.left + at.width / 2, y: at.top + at.height / 2 } });
+    }
+    told.current = { beat, step: n, raised };
     s.set(view);
+    if (raised === null) s.raise(null);
   });
   useLayoutEffect(() => {
     const s = stage.current!;
@@ -289,12 +295,12 @@ export function Board({ board, table }: BoardProps<DepthsBoard>) {
   const s = m.phone ? 27 : 38;
   return (
     <div
-      ref={root} className="dp" data-phone={m.phone ? '' : undefined} data-held={mine ? 'boat' : held ? 'card' : undefined} data-shot={shot ? '' : undefined} data-lost={lost ? '' : undefined}
+      ref={root} className="dp" data-own-blow="" data-own-light="" data-phone={m.phone ? '' : undefined} data-held={mine ? 'boat' : held ? 'card' : undefined} data-shot={shot ? '' : undefined} data-lost={lost ? '' : undefined}
       onPointerOver={(e) => point(e.pointerType === 'mouse' ? e.target as Element : null)} onPointerLeave={() => point(null)}
       style={{ '--s': `${s}px`, '--s0': `${s}px`, '--water': `${m.water}px`, '--hand': `${m.H - m.hand}px`, '--card': `${m.phone ? 104 : 158}px` } as CSSProperties}
     >
       <canvas ref={sea} className="dp-sea" aria-hidden />
-      <canvas ref={live} className="dp-sea" aria-hidden />
+      <canvas ref={live} className="dp-sea" data-arriving="" aria-hidden />{/* the stage takes that away with its first whole picture */}
 
       {DEPTHS.map((d) => {
         const top = d === 0 ? 40 : m.band[d] - m.pitch / 2;
@@ -435,7 +441,7 @@ function Boat({ b, m, stage, then, may, quiet, guards, finds, lensed, usable, lo
   const perhaps = may && sure > 0 && (may.open || (may.left !== null && may.left < sure)) ? may : undefined;
   return (
     <Thing
-      id={id} className="dp-boat" data-side={who} data-seen={b.seen} data-dark={dark ? '' : undefined} data-flag={card.flagship ? '' : undefined}
+      id={id} className="dp-boat" data-own-way="" data-side={who} data-seen={b.seen} data-dark={dark ? '' : undefined} data-flag={card.flagship ? '' : undefined}
       data-quiet={quiet ? '' : undefined} data-lensed={lensed ? '' : undefined} data-spot={spot ? '' : undefined} data-usable={usable ? '' : undefined} data-small={b.k < 0.8 ? '' : undefined}
       style={{ width: w, height: h, zIndex: usable && table.board?.shot ? 19 : spot ? 18 : (mine ? 14 : 12) + (changes ? 4 : 0) }} // who can step in, or be fired at, lies on top
       label={card.name}

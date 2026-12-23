@@ -101,7 +101,7 @@ export function fall(copy: HTMLElement) {
     ], { duration: LONG, fill: 'forwards' });
   }
   for (const part of body.querySelectorAll<SVGElement | HTMLElement>('.yg-sides, .yg-shade, .yg-edge, .yg-passed')) part.animate([{ opacity: 1 }, { opacity: 0 }], { duration: part.matches('.yg-shade') ? 420 : 110, fill: 'forwards' });
-  const foot = footOf(node), tone = (node.dataset.tone ?? 'you') as Tone;
+  const foot = footOf(body), tone = (node.dataset.tone ?? 'you') as Tone;
   dust(foot, monster ? 0.75 : 0.25);
   if (foot) chips(foot.x, foot.y, [0, away || 1], monster ? 0.45 : 0.15, STONE[tone] ?? STONE.you);
   setTimeout(() => node.remove(), LONG);
@@ -113,11 +113,11 @@ const RISES = 620;
 function rise(copy: HTMLElement) {
   const node = copy.cloneNode(true) as HTMLElement, body = node.querySelector<HTMLElement>('.yg-body'), top = node.querySelector<HTMLElement>('.yg-top');
   if (!body || !top || typeof body.animate !== 'function') return;
-  delete node.dataset.gone;
+  for (const mark of ['gone', 'aimed', 'can']) delete node.dataset[mark];
   copy.style.visibility = 'hidden';
   copy.after(node);
   const white = document.createElement('i'), high = body.offsetHeight;
-  white.className = 'yg-white';
+  white.className = 'yg-white yg-light';
   top.append(white);
   white.animate([{ opacity: 0 }, { opacity: 1, offset: 0.35 }, { opacity: 1 }], { duration: RISES, fill: 'forwards' });
   body.animate([
@@ -125,18 +125,37 @@ function rise(copy: HTMLElement) {
     { translate: `0 ${-high * 1.1}px`, scale: '.28 1.7', opacity: 0 },
   ], { duration: RISES, fill: 'forwards' });
   for (const part of body.querySelectorAll<SVGElement | HTMLElement>('.yg-shade, .yg-edge, .yg-passed')) part.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 200, fill: 'forwards' });
-  rays(footOf(node));
+  rays(footOf(body));
   setTimeout(() => node.remove(), RISES);
 }
 
+const SPENT = 380;
+
+/** A spell or trap that has done its work is not broken: it goes to the graveyard. */
+function spend(copy: HTMLElement) {
+  const side = copy.dataset.side, pile = document.querySelector(`.yg-pile[data-of=grave][data-side=${side}]`)?.getBoundingClientRect(), node = copy.cloneNode(true) as HTMLElement, r = copy.getBoundingClientRect();
+  if (!pile?.width || !r.width) return;
+  delete node.dataset.gone;
+  copy.style.visibility = 'hidden';
+  copy.after(node);
+  node.animate([
+    { translate: '0 0', scale: '1', opacity: 1, easing: 'cubic-bezier(.3, 0, .3, 1)' },
+    { translate: `${pile.left + pile.width / 2 - r.left - r.width / 2}px ${pile.top + pile.height / 2 - r.top - r.height / 2}px`, scale: String(Math.min(1, pile.width / r.width)), opacity: 0.9 },
+  ], { duration: SPENT, fill: 'forwards' });
+  setTimeout(() => node.remove(), SPENT);
+}
+
+/** How what leaves the court goes: as the beat has it, or, after all of them, the used card itself. */
+const goes = (what: string | undefined, node: HTMLElement) => (what === 'tribute' ? rise : !what && node.dataset.up !== undefined && node.classList.contains('yg-back') ? spend : fall)(node);
+
 export function Shards() {
-  const { table } = usePlay<DuelBoard>(), given = useRef(false);
-  given.current = (table.beat as { what?: string } | null)?.what === 'tribute';
+  const { table } = usePlay<DuelBoard>(), beat = useRef<string>();
+  beat.current = (table.beat as { what?: string } | null)?.what;
   useEffect(() => {
     const over = document.querySelector('.t-moving');
     if (!over || still() || typeof MutationObserver === 'undefined') return;
     const watch = new MutationObserver((list) => {
-      for (const { addedNodes } of list) for (const node of addedNodes) if (node instanceof HTMLElement && node.dataset.gone === 'dies' && node.classList.contains('yg-block')) (given.current ? rise : fall)(node);
+      for (const { addedNodes } of list) for (const node of addedNodes) if (node instanceof HTMLElement && node.dataset.gone === 'dies' && node.classList.contains('yg-block')) goes(beat.current, node);
     });
     watch.observe(over, { childList: true });
     return () => watch.disconnect();

@@ -33,7 +33,7 @@
 .dr-pack { position: relative; min-width: 0; min-height: 0; padding: 0; margin: 8px 66px 0; display: grid; align-content: center; justify-items: center; }
 .dr-pack-cards { display: grid; grid-template-columns: repeat(var(--across), var(--w)); gap: 10px; justify-content: center; }
 .dr-pack-card { --tx: 0; --ty: 0; position: relative; width: var(--w); transition: transform .16s cubic-bezier(.2, .8, .3, 1); }
-.dr-pack-card::after { content: ''; position: absolute; inset: 0; border-radius: 4.6%; background: linear-gradient(115deg, transparent 30%, rgb(255 255 255 / .34) 48%, rgb(255 255 255 / .06) 60%, transparent 72%) no-repeat; background-size: 220% 220%; background-position: calc(50% - var(--tx) * 42%) calc(50% - var(--ty) * 42%); opacity: 0; transition: opacity .2s; pointer-events: none; }
+.dr-pack-card::after { content: ''; position: absolute; inset: 0; border-radius: 4.6%; background: linear-gradient(115deg, transparent 30%, rgb(255 255 255 / .15) 47%, rgb(255 255 255 / .04) 56%, transparent 64%) no-repeat; background-size: 220% 220%; background-position: calc(50% - var(--tx) * 42%) calc(50% - var(--ty) * 42%); opacity: 0; transition: opacity .2s; pointer-events: none; }
 .dr-pack-card .mx-face { border-radius: 4.6%; }
 @media (hover: hover) { .dr-pack-card:hover { z-index: 3; transform: perspective(900px) translateY(-7px) scale(1.035) rotateX(calc(var(--ty) * -7deg)) rotateY(calc(var(--tx) * 8deg)); } .dr-pack-card:hover::after { opacity: 1; } }
 .dr-pack-card:active { transform: scale(.985); }
@@ -42,6 +42,8 @@
 .dr-went { display: flex; align-items: center; gap: 8px; margin-top: 14px; font-weight: 700; } .dr-went-card { width: 54px; } .dr-went span { margin-right: 6px; }
 
 .dr-packet-place { display: grid; place-content: center; justify-items: center; gap: 14px; } .dr-packet-place .dr-wrap { animation: dr-laid .42s cubic-bezier(.3, .7, .4, 1) backwards; }
+/* Under the picture of the page before nothing is laid down yet (`useCovered`). */
+.dr-car[data-covered] .dr-packet-place .dr-wrap, .dr-car[data-covered=lays] [data-glide], .dr-car[data-covered] .dr-over-record b { animation: none; opacity: 0; }
 @keyframes dr-laid { 0% { transform: translateY(-150px) rotate(-7deg) scale(1.12); opacity: 0; } 55% { transform: none; opacity: 1; } 68% { transform: scale(1.03, .97); } }
 /* ---- what is yours */
 .dr-mine { position: relative; display: flex; align-items: center; gap: 18px; padding: 8px 0 10px 52px; }
@@ -68,6 +70,7 @@
 .dr-card .mx-face > .t-painting { clip-path: inset(3.4% 4.4% 3.8% round 2.4cqw); box-shadow: none; background: none; }
 @media (hover: hover) { .dr-card:hover { transform: translateY(-6px); } }
 .dr-card[data-fresh] .mx-face { filter: drop-shadow(0 0 1.5px #ffe9a8) drop-shadow(0 0 1.5px #ffe9a8) drop-shadow(0 0 7px rgb(255 226 140 / .8)); }
+.dr-card[data-flies] .mx-face { filter: none; }
 .dr-card[data-ghost] { opacity: .85; } .dr-card[data-ghost] .mx-face { filter: drop-shadow(0 0 1.5px #59e09b) drop-shadow(0 0 1.5px #59e09b) drop-shadow(0 0 7px #59e09b); }
 
 /* ---- a card held up */

@@ -4,8 +4,9 @@
  * Strokes after `card.play`, `hit.attack` and `swish` of the roguelikes' yard (`origin/main:yard/packages/shell/src/audio/patches.ts`).
  */
 import type { Cue, Moment, Palette, Voice } from '../../audio';
+import { creak, drone, thud } from '../../audio/stuff';
 import type { Synth } from '../../audio/synth';
-import { BEAD_MS, DEALT, DEAL_EVERY_MS, energyCame, handCame, usesPower } from './arrive';
+import { BEAD_MS, DEALT, DEAL_EVERY_MS, THEN_MS, USED_MS, energyCame, handCame, usedUp, uses, usesPower } from './arrive';
 import type { PkBeat, PokemonBoard, Type } from './types';
 
 const voice = (ms: number, level: number, draw: (s: Synth) => void, variants: 1 | 2 | 3 = 3): Voice => ({ ms, level, variants, draw });
@@ -28,11 +29,10 @@ function glass(s: Synth, at: number, f: number, decay: number, peak = 1) {
   s.modal(at, [{ f: base, decay, amp: peak * 0.7 }, { f: base * 2.71, decay: decay * 0.5, amp: peak * 0.3 }, { f: base * 5.2, decay: decay * 0.2, amp: peak * 0.12 }]);
 }
 
-/** A body thrown at a body: a low push, its knuckle above it for small speakers, and dust. */
+/** A body thrown at a body, or on the court: its weight, and the sand that flies from under it. */
 function thump(s: Synth, at: number, f: number, dur: number, peak = 1) {
-  s.tone({ type: 'sine', freq: s.vary(f, 0.05), to: f * 0.5, at, dur, peak: peak * 0.7, attack: 0.001 });
-  s.tone({ type: 'triangle', freq: s.vary(f * 2.6, 0.05), to: f * 1.5, at, dur: dur * 0.6, peak: peak * 0.6, attack: 0.001 });
-  s.burst({ at, dur: dur * 0.5, type: 'bandpass', freq: s.vary(1100, 0.1), to: 380, q: 0.7, attack: 0.001, peak: peak * 0.8 });
+  thud(s, at, f, dur, peak);
+  s.burst({ at, dur: dur * 0.6, type: 'bandpass', freq: s.vary(1100, 0.1), to: 380, q: 0.7, attack: 0.001, peak: peak * 0.6 });
 }
 
 /** The people round the court, as far as one hears them: a breath of many, never a word. */
@@ -109,8 +109,9 @@ const PLACE: Record<string, string> = { 'Beach Court': 'shore', 'Festival Ground
 const DEEP = 170, LIGHT = 50; // a blow of so much is a great one; of so little, a graze
 const side = (id: string | undefined, b: PokemonBoard): number => (!id ? 0 : id === b.you.active || b.you.bench.includes(id) ? -0.35 : 0.35);
 
+const shines = (used: 'Item' | 'Supporter'): Cue => ({ voice: used === 'Item' ? 'item' : 'supporter', after: USED_MS / 1000 });
 /** Cards that leave the deck one after another. */
-const draws = (n: number): Cue[] => Array.from({ length: Math.min(n, 7) }, (_, i) => ({ voice: n >= DEALT ? 'deal' : 'draw', after: (i * DEAL_EVERY_MS) / 1000, gain: -i * 0.7 }));
+const draws = (n: number, later = 0): Cue[] => Array.from({ length: Math.min(n, 7) }, (_, i) => ({ voice: n >= DEALT ? 'deal' : 'draw', after: (later + i * DEAL_EVERY_MS) / 1000, gain: -i * 0.7 }));
 
 /** One thing that happens inside a move. */
 function happens(b: PkBeat, m: Moment<PokemonBoard>): Cue[] {
@@ -142,10 +143,11 @@ function happens(b: PkBeat, m: Moment<PokemonBoard>): Cue[] {
 /** What lies on the court now and did not before, at the moment `Lands.tsx` sets it down; that lets a Pokémon be heard itself, when it is down. */
 function arrives({ before, after, step }: Moment<PokemonBoard>): Cue[] {
   const became = [after.you, after.foe].flatMap((s) => [s.active, ...s.bench]).filter((id): id is string => !!id && !!before.cards[id]?.place && before.cards[id].name !== after.cards[id]?.name);
-  const power = usesPower(before, step);
+  const power = usesPower(before, step), used = step.beats.length ? null : usedUp(before, after, step); // with beats it was heard before them
   return [
+    ...(used ? [shines(used)] : []),
     ...(power ? [{ voice: `cast${before.cards[power]?.type ?? 'Colorless'}`, pan: side(power, before) }] : []),
-    ...draws(handCame(before, after, step).filter((c) => c.from !== 'prizes').length),
+    ...draws(handCame(before, after, step).filter((c) => c.from !== 'prizes').length, used ? THEN_MS : 0),
     ...energyCame(before, after).slice(0, 5).map((e, i): Cue => ({ voice: 'energy', after: (BEAD_MS + i * 70) / 1000, gain: -i, pan: side(e.on, after) })),
     ...became.slice(0, 1).map((id): Cue => ({ voice: 'grow', pan: side(id, after) })),
     ...(after.stadium && after.stadium !== before.stadium && step.kind !== 'deal' ? [{ voice: 'stadium' }] : []),
@@ -158,15 +160,16 @@ export default {
     over: voice(50, -23, (s) => s.burst({ at: 0, dur: 0.03, type: 'bandpass', freq: s.vary(3000, 0.1), q: 1.4, attack: 0.003 })),
     lift: voice(130, -17, (s) => { swish(s, 0, 0.1, 1300, 2700); s.tone({ type: 'triangle', freq: s.vary(420, 0.04), to: 520, at: 0, dur: 0.05, peak: 0.2 }); }),
     aim: voice(90, -18, (s) => glass(s, 0, 1046, 0.07)),
-    drop: voice(130, -8, (s) => card(s, 0, 0.45)),
+    drop: voice(110, -14, (s) => { swish(s, 0, 0.07, 2400, 1300, 0.7); card(s, 0, 0, 0.4); }), // it leaves the hand; `down` and `lands` are where it touches the court
     back: voice(170, -16, (s) => { swish(s, 0, 0.12, 2300, 1000); card(s, 0.1, 0, 0.4); }),
     refuse: voice(170, -13, (s) => { for (const at of [0, 0.075]) s.tone({ type: 'triangle', freq: s.vary(185, 0.02), to: 150, at, dur: 0.06, peak: at ? 0.7 : 1 }); }, 2),
     press: voice(100, -13, (s) => { s.burst({ at: 0, dur: 0.02, type: 'bandpass', freq: s.vary(1700, 0.05), q: 1.1, attack: 0.002, peak: 0.6 }); s.tone({ type: 'triangle', freq: 540, to: 430, at: 0, dur: 0.09, peak: 0.8, attack: 0.003 }); }),
     // the table
-    play: voice(260, -8, (s) => { swish(s, 0, 0.07, 1500, 2600, 0.4); card(s, 0.045, 0.5); }),
-    lands: voice(320, -5, (s) => { // a Pokémon comes down on the court
+    play: voice(180, -14, (s) => { swish(s, 0, 0.13, 1300, 2800); swish(s, 0.02, 0.1, 500, 900, 0.5); }),
+    down: voice(230, -9, (s) => { card(s, 0, 0.6); thud(s, 0, 140, 0.12, 0.45); s.grains({ at: 0.01, span: 0.12, count: 7, dur: [0.006, 0.02], freq: [600, 2000], q: 0.8, db: [-24, -14], accel: 1.6 }); }),
+    lands: voice(380, -5, (s) => { // a Pokémon comes down on the court
       card(s, 0, 1);
-      thump(s, 0, 104, 0.2, 0.6);
+      thump(s, 0, 100, 0.2, 0.9);
       s.grains({ at: 0.02, span: 0.26, count: 14, dur: [0.01, 0.04], freq: [500, 1800], q: 0.8, db: [-22, -12], accel: 1.6 });
     }),
     draw: voice(150, -13, (s) => swish(s, 0, s.vary(0.1, 0.1), 2700, 900)),
@@ -191,19 +194,27 @@ export default {
     }, 2),
     retreat: voice(300, -11, (s) => { swish(s, 0, 0.14, 2100, 800); swish(s, 0.11, 0.14, 900, 2200); }),
     ability: voice(560, -9, (s) => { s.brushed(294, 0, 0.36, 0.5); glass(s, 0.05, 1174, 0.4, 0.5); s.burst({ at: 0, dur: 0.3, type: 'bandpass', freq: 900, to: 2800, q: 1.2, attack: 0.14, peak: 0.4 }); }, 2),
+    item: voice(420, -13, (s) => { glass(s, 0, 988, 0.24, 0.7); glass(s, 0.055, 1480, 0.28, 0.6); }, 2),
+    supporter: voice(560, -12, (s) => { // someone comes to help: warm, and nearer
+      for (const [i, f] of [294, 440, 554].entries()) s.chain(s.osc('triangle', s.vary(f, 0.004), i * 0.035, 0.44), s.filter('lowpass', 1900, 0.7), s.swell(i * 0.035, 0.05, 0.06, 0.3, 0.5 - i * 0.08));
+      s.burst({ at: 0, dur: 0.16, type: 'bandpass', freq: 700, to: 1900, q: 0.9, attack: 0.06, peak: 0.25 });
+    }, 2),
     prize: voice(620, -7, (s) => { swish(s, 0, 0.12, 1500, 3000, 0.5); s.modal(0.08, [{ f: s.vary(988, 0.004), decay: 0.4, amp: 0.6 }, { f: 1482, decay: 0.32, amp: 0.4 }, { f: 2964, decay: 0.16, amp: 0.14 }]); card(s, 0.08, 0.2, 0.4); }, 2),
     // blows
-    graze: voice(110, -8, (s) => { s.burst({ at: 0, dur: 0.05, type: 'bandpass', freq: s.vary(1700, 0.08), to: 800, q: 0.9, attack: 0.0008 }); thump(s, 0, 170, 0.09, 0.6); }),
-    hit: voice(190, -3, (s) => { thump(s, 0, 118, 0.18); s.burst({ at: 0, dur: 0.06, type: 'bandpass', freq: s.vary(1500, 0.08), q: 0.8, attack: 0.0006, peak: 0.9 }); }),
-    slam: voice(760, 0, (s) => {
-      thump(s, 0, 92, 0.34);
+    graze: voice(230, -7, (s) => { s.burst({ at: 0, dur: 0.06, type: 'bandpass', freq: s.vary(1700, 0.08), to: 800, q: 0.9, attack: 0.0008, peak: 0.8 }); thump(s, 0, 165, 0.12); }),
+    hit: voice(380, -3, (s) => { thump(s, 0, 116, 0.22); s.burst({ at: 0, dur: 0.06, type: 'bandpass', freq: s.vary(1500, 0.08), q: 0.8, attack: 0.0006, peak: 0.8 }); s.grains({ at: 0.05, span: 0.26, count: 12, dur: [0.008, 0.03], freq: [400, 1700], q: 0.9, db: [-22, -11], accel: 1.5 }); }),
+    slam: voice(900, 0, (s) => {
+      thump(s, 0, 88, 0.42, 1.2);
       s.burst({ at: 0, dur: 0.09, type: 'bandpass', freq: 1300, q: 0.6, attack: 0.0006 });
       s.burst({ at: 0.02, dur: 0.6, type: 'lowpass', freq: 900, to: 160, attack: 0.01, peak: 0.5 });
       s.grains({ at: 0.06, span: 0.5, count: 18, dur: [0.01, 0.04], freq: [300, 1500], q: 0.9, db: [-18, -8], accel: 1.5 });
     }, 2),
-    hurt: voice(420, -8, (s) => s.chain(s.osc('triangle', 233, 0, 0.36, 147), s.filter('lowpass', 1400), s.env(0, 0.01, 0.38, 1)), 2),
-    blocked: voice(180, -7, (s) => { s.modal(0, [{ f: s.vary(720, 0.03), decay: 0.18, amp: 0.7 }, { f: 1130, decay: 0.12, amp: 0.4 }]); s.burst({ at: 0, dur: 0.012, type: 'bandpass', freq: 2200, q: 1, attack: 0.0005, peak: 0.6 }); }),
-    counter: voice(200, -10, (s) => { s.modal(0, [{ f: s.vary(340, 0.03), decay: 0.1, amp: 0.8 }, { f: 910, decay: 0.05, amp: 0.35 }]); s.burst({ at: 0, dur: 0.01, type: 'bandpass', freq: 2100, q: 1.2, attack: 0.0005, peak: 0.6 }); }),
+    hurt: voice(560, -4, (s) => { // it goes through yours, and it sinks a little
+      thud(s, 0, 84, 0.32);
+      s.chain(s.osc('triangle', 233, 0, 0.42, 131), s.filter('lowpass', 1400), s.env(0, 0.01, 0.46, 0.4));
+    }, 2),
+    blocked: voice(320, -6, (s) => { s.modal(0, [{ f: s.vary(520, 0.03), decay: 0.26, amp: 0.7 }, { f: 1130, decay: 0.14, amp: 0.3 }]); thud(s, 0, 130, 0.13, 0.7); s.burst({ at: 0, dur: 0.012, type: 'bandpass', freq: 2200, q: 1, attack: 0.0005, peak: 0.6 }); }),
+    counter: voice(220, -9, (s) => { s.modal(0, [{ f: s.vary(340, 0.03), decay: 0.16, amp: 0.8 }, { f: 910, decay: 0.05, amp: 0.35 }]); s.burst({ at: 0, dur: 0.01, type: 'bandpass', freq: 2100, q: 1.2, attack: 0.0005, peak: 0.6 }); }),
     heal: voice(560, -11, (s) => { for (const [i, f] of [523, 698, 880].entries()) glass(s, i * 0.075, f, 0.32, 0.6); }, 2),
     status: voice(420, -11, (s) => s.chain(s.osc('triangle', s.vary(415, 0.03), 0, 0.36, 277), s.filter('bandpass', 900, 1), s.env(0, 0.02, 0.36, 1)), 2),
     fall: voice(1150, -3, (s) => { // Knocked Out: it tips, comes down, and the people breathe in
@@ -233,35 +244,49 @@ export default {
   },
   rooms: {
     /** Wind over grass, a few small birds far off, each a turn of two or three notes that never comes the same. */
-    meadow: { seconds: 32, level: -19, draw(s) {
-      s.from(-0.5, () => s.air({ type: 'bandpass', freq: 420, q: 0.5, peak: 0.7, sways: { times: 3, by: 0.45, moves: 0.3 } }));
-      s.from(0.5, () => s.air({ type: 'bandpass', freq: 760, q: 0.6, peak: 0.45, sways: { times: 4, by: 0.5, moves: 0.35 } }));
-      s.air({ type: 'highpass', freq: 3600, peak: 0.05, sways: { times: 5, by: 0.6 } });
+    meadow: { seconds: 37, level: -18, draw(s) {
+      s.from(-0.5, () => s.air({ type: 'bandpass', freq: 420, q: 0.5, peak: 0.28, sways: { times: 3, by: 0.45, moves: 0.3 } }));
+      s.from(0.5, () => s.air({ type: 'bandpass', freq: 760, q: 0.6, peak: 0.18, sways: { times: 4, by: 0.5, moves: 0.35 } }));
+      s.air({ type: 'highpass', freq: 3600, peak: 0.02, sways: { times: 5, by: 0.6 } });
       s.strew(9, (at) => s.from(s.between(-0.9, 0.9), () => {
         const f = s.between(2300, 3900), n = 2 + Math.floor(s.rng() * 3);
-        for (let i = 0; i < n; i++) s.tone({ type: 'sine', freq: f * s.between(0.9, 1.15), to: f * s.between(0.85, 1.2), at: at + i * s.between(0.09, 0.17), dur: 0.09, attack: 0.02, peak: s.between(0.02, 0.06) });
+        for (let i = 0; i < n; i++) s.tone({ type: 'sine', freq: f * s.between(0.9, 1.15), to: f * s.between(0.85, 1.2), at: at + i * s.between(0.09, 0.17), dur: 0.09, attack: 0.02, peak: s.between(0.03, 0.08) });
       }));
+      s.from(-0.7, () => s.chain(s.osc('sawtooth', 172, 9, 3.4, 148), s.filter('lowpass', 900), s.swell(9, 1.5, 0.3, 1.6, 0.09))); // a bee goes by
+      s.from(0.8, () => { for (const at of [22, 22.42, 23.3]) s.tone({ type: 'sine', freq: 205, to: 120, at, dur: 0.12, peak: 0.16 }); }); // a ball on another court
+      s.strew(3, (at) => s.from(s.between(-0.8, 0.8), () => s.grains({ at, span: 1.6, count: 40, dur: [0.01, 0.04], freq: [2200, 5200], q: 0.8, db: [-38, -27] }))); // leaves
     } },
-    shore: { seconds: 36, tail: 5, level: -18, draw(s) {
-      s.air({ type: 'lowpass', freq: 640, peak: 0.8, sways: { times: 4, by: 0.25 } });
+    shore: { seconds: 41, tail: 5, level: -17, draw(s) {
+      s.air({ type: 'lowpass', freq: 640, peak: 0.48, sways: { times: 4, by: 0.25 } });
       s.strew(6, (at, i) => s.from(i % 2 ? 0.4 : -0.4, () => { // a wave comes in and runs out
         s.chain(s.noise(at, 5), s.filter('bandpass', 500, 0.5, { to: 1300, at, until: at + 2 }), s.swell(at, 1.9, 0.2, 2.6, 0.42));
       }));
+      s.through([s.filter('lowpass', 2400)], () => s.from(0.8, () => { for (const [at, f] of [[14, 1250], [14.5, 1320], [15.1, 1180]] as const) s.tone({ type: 'triangle', freq: f, to: f * 0.72, at, dur: 0.34, attack: 0.05, peak: 0.07 }); })); // a gull
+      s.from(-0.7, () => { for (const at of [27, 29.3]) creak(s, at, 0.7, 62, 0.35); }); // a boat on its rope
     } },
-    evening: { seconds: 32, level: -19, draw(s) {
-      s.air({ type: 'bandpass', freq: 360, q: 0.5, peak: 0.5, sways: { times: 3, by: 0.4 } });
-      s.air({ type: 'bandpass', freq: 600, q: 1.3, peak: 0.35, sways: { times: 6, by: 0.35 } }); // many people, far off
+    evening: { seconds: 38, level: -18, draw(s) {
+      s.air({ type: 'bandpass', freq: 360, q: 0.5, peak: 0.2, sways: { times: 3, by: 0.4 } });
+      s.air({ type: 'bandpass', freq: 600, q: 1.3, peak: 0.14, sways: { times: 6, by: 0.35 } }); // many people, far off
       s.strew(14, (at) => s.from(s.between(-0.9, 0.9), () => { for (let i = 0; i < 4; i++) s.tone({ type: 'sine', freq: s.vary(4100, 0.02), at: at + i * 0.055, dur: 0.035, attack: 0.008, peak: 0.022 }); }));
+      s.strew(3, (at, i) => crowd(s, at, 0.5, 0.2, 1.1, [620, 700, 540][i], 0.3)); // they laugh about something
+      s.from(-0.6, () => { for (const at of [11, 11.5, 11.75, 12.25]) s.tone({ type: 'sine', freq: 118, to: 82, at, dur: 0.24, peak: 0.24 }); }); // a drum at the end of the street
+      s.from(0.7, () => { for (const [at, f] of [[26, 1568], [26.3, 2093], [26.9, 1760]] as const) glass(s, at, f, 0.9, 0.05); }); // chimes at a stall
     } },
-    hall: { seconds: 28, level: -19, draw(s) {
-      s.hum({ type: 'triangle', freq: 98, peak: 0.16, lowpass: 420, sways: { times: 3, by: 0.3 } });
-      s.air({ type: 'bandpass', freq: 300, q: 0.6, peak: 0.6, sways: { times: 2, by: 0.3 } });
-      s.air({ type: 'bandpass', freq: 640, q: 1.4, peak: 0.35, sways: { times: 5, by: 0.4 } });
+    /** A cage of steel under a roof, people behind it. */
+    hall: { seconds: 39, level: -18, draw(s) {
+      s.air({ type: 'bandpass', freq: 300, q: 0.6, peak: 0.27, sways: { times: 2, by: 0.3 } });
+      s.air({ type: 'bandpass', freq: 640, q: 1.4, peak: 0.158, sways: { times: 5, by: 0.4 } });
+      s.strew(4, (at) => s.from(s.between(-0.7, 0.7), () => crowd(s, at, 0.8, 0.3, 1.6, s.between(480, 640), 0.35)));
+      s.hall(1.6, 1200, -6, () => {
+        s.from(0.8, () => s.modal(7, [{ f: 176, decay: 1.4, amp: 0.2 }, { f: 412, decay: 0.8, amp: 0.1 }, { f: 933, decay: 0.4, amp: 0.05 }])); // somebody leans on the bars
+        s.from(-0.8, () => { for (const at of [24, 24.2, 24.45]) s.modal(at, [{ f: 233, decay: 0.6, amp: 0.13 }, { f: 611, decay: 0.3, amp: 0.07 }]); });
+      });
     } },
-    /** One of the two has a Prize card or two left. */
-    close: { seconds: 32, level: -20, draw(s) {
-      s.hum({ type: 'triangle', freq: 147, peak: 0.4, lowpass: 700, sways: { times: 8, by: 0.5 } });
-      s.hum({ type: 'sine', freq: 220, peak: 0.25, sways: { times: 5, by: 0.6 } });
+    /** One of the two has a Prize card or two left: the people hold their breath, and a low note comes and goes. */
+    close: { seconds: 43, level: -22, draw(s) {
+      s.strew(3, (at, i) => drone(s, at, [147, 131, 110][i], 5, 0.26));
+      s.strew(5, (at, i) => s.from(i % 2 ? 0.6 : -0.6, () => crowd(s, at, 1.6, 0.4, 1.8, s.between(420, 620), 0.4)));
+      s.strew(4, (at) => { for (const [late, peak] of [[0, 0.5], [0.24, 0.32]]) s.tone({ type: 'sine', freq: 74, to: 52, at: at + late, dur: 0.26, attack: 0.012, peak }); }); // a heart, not all the time
     } },
   },
   room(at) {
@@ -281,11 +306,14 @@ export default {
     }
     switch (m.step.kind) {
       case 'energy': return [{ voice: 'draw' }];
-      case 'bench': case 'evolve': return [{ voice: 'play', gain: -4 }];
+      case 'bench': case 'evolve': return [{ voice: 'play' }];
       case 'stadium': case 'ability': return [{ voice: 'ability' }];
       case 'retreat': case 'promote': return [{ voice: 'retreat' }];
       case 'attack': return [];
-      default: return undefined;
+      default: {
+        const used = m.step.beats.length ? uses(m.before, m.step) : null;
+        return used ? [...m.usual, shines(used)] : undefined;
+      }
     }
   },
 } satisfies Palette<PokemonBoard>;

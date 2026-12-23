@@ -25,21 +25,26 @@ export function struck(s: Synth, o: { at: number; f: number; peak?: number; ring
   s.modal(o.at, (o.modes ?? MODES.casting).map((m) => ({ f: s.vary(o.f * m, 0.02), decay: o.ring * m ** -0.55, amp: (o.peak ?? 1) * m ** -(o.dull ?? 1.1) })));
 }
 
+/** What a place hums, if it has to: a note that comes up out of nothing and goes again, never one that stands. Two strings a hair apart, dark over `dark` Hz. */
+export function drone(s: Synth, at: number, f: number, dur: number, peak = 1, dark = 700): void {
+  for (const off of [1, 1.0045]) s.chain(s.osc('triangle', f * off, at, dur), s.filter('lowpass', dark), s.swell(at, dur * 0.45, dur * 0.08, dur * 0.45, 0.5 * peak));
+}
+
 /** The knock of a contact itself: a few milliseconds that say what is hard and what is soft (`freq`). */
 export const knock = (s: Synth, at: number, freq: number, peak = 1, dur = 0.012): void =>
   s.burst({ at, dur, type: 'bandpass', freq: s.vary(freq, 0.06), q: 0.9, attack: 0.0005, peak });
 
 const ROUND = Float32Array.from({ length: 1025 }, (_, i) => Math.tanh(2.6 * (i / 512 - 1)) / Math.tanh(2.6));
-/** Weight: a low note that falls, driven until its overtones say it on a laptop too, with a knuckle of noise at its front. `f` 80 (huge) to 160 (a fist). */
+/** Weight: a low note that stays a moment and falls, driven until its overtones say it on a laptop too, with a knuckle of noise at its front. `f` 80 (huge) to 160 (a fist). */
 export function thud(s: Synth, at: number, f: number, dur: number, peak = 1): void {
   const drive = s.ctx.createWaveShaper();
   drive.curve = ROUND;
   const out = s.ctx.createGain();
   out.gain.value = 0.55 * peak;
   s.through([drive, out], () => {
-    s.tone({ type: 'sine', freq: s.vary(f, 0.04), to: f * 0.55, at, dur, attack: 0.002, peak: 0.6 });
-    s.tone({ type: 'triangle', freq: f * 2.6, to: f * 1.7, at, dur: dur * 0.75, attack: 0.002, peak: 0.42 });
-    s.tone({ type: 'triangle', freq: f * 4.7, to: f * 3.1, at, dur: dur * 0.6, attack: 0.002, peak: 0.36 });
+    s.tone({ type: 'sine', freq: s.vary(f, 0.04), to: f * 0.55, at, dur: dur * 1.3, hold: dur * 0.2, attack: 0.002, peak: 0.6 });
+    s.tone({ type: 'triangle', freq: f * 2.6, to: f * 1.7, at, dur: dur * 0.85, hold: dur * 0.12, attack: 0.002, peak: 0.52 });
+    s.tone({ type: 'triangle', freq: f * 4.7, to: f * 3.1, at, dur: dur * 0.65, hold: dur * 0.08, attack: 0.002, peak: 0.42 });
   });
   s.burst({ at, dur: Math.min(0.07, dur * 0.4), type: 'bandpass', freq: Math.max(380, f * 4.4), q: 0.6, attack: 0.001, peak: 1.3 * peak });
 }

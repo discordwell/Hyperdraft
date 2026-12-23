@@ -180,6 +180,26 @@ it('what is not there in time is not heard late', async () => {
   expect(started).toHaveLength(1);
 });
 
+it('what is asked for before its turn to be drawn has come is drawn at once, and heard at its moment', async () => {
+  let turn = () => {};
+  vi.stubGlobal('requestIdleCallback', (go: () => void) => void (turn = go)); // a page that is never idle
+  const [{ Player }, { common }] = await Promise.all([import('./player'), import('./common')]);
+  const context = new AudioContext();
+  await context.resume();
+  const it = new Player(context, common, 1);
+  it.enter(palette({ weld: voice(-6) }), []);
+  await rest(20);
+  expect(drawn).toBe(1); // the press, and no more
+  it.play({ voice: 'weld', after: 0.3 });
+  wall += 100;
+  await rest(20);
+  expect(started.map((s) => s.name)).toEqual(['weld']);
+  expect(started[0].at).toBeCloseTo(0.2);
+  vi.stubGlobal('requestIdleCallback', (go: () => void) => setTimeout(go, 0));
+  turn();
+  await until(await takesOf() + 1); // and not once more
+});
+
 it('a room goes on until the next one is there, and one that stays is not begun again', async () => {
   const own = palette({});
   const it = await player(own, ['hall']);
@@ -194,6 +214,24 @@ it('a room goes on until the next one is there, and one that stays is not begun 
   expect(rooms()).toEqual(['hall gone', 'storm gone']);
 });
 
+it('a sharp first moment does not hold the body of a blow down', async () => {
+  vi.stubGlobal('OfflineAudioContext', class extends Context {
+    constructor(_: number, readonly frames: number) { super(); }
+    startRendering = async () => {
+      const buffer = this.createBuffer(1, this.frames, 48_000), data = buffer.getChannelData(0);
+      for (let i = 0; i < data.length; i++) data[i] = 0.12 * Math.sin((2 * Math.PI * 300 * i) / 48_000) * Math.exp(-i / 4800) + (i > 20 && i < 60 ? 0.22 : 0);
+      return buffer;
+    };
+  });
+  const { askedOf, drawVoice } = await import('./player');
+  for (const level of [0, -3, -8]) {
+    const data = (await drawVoice('hit', { ms: 300, level, draw() {} }, 0))!.getChannelData(0);
+    const { most, peak } = await loudness([data, data], 48_000); // both loudspeakers
+    expect(Math.abs(most - askedOf(level))).toBeLessThan(1);
+    expect(peak - most).toBeLessThan(13);
+  }
+});
+
 it('loudness is what the standard says: a tone of 997 Hz at full scale is -3 LUFS', async () => {
   for (const rate of [48_000, 32_000]) {
     const tone = Float32Array.from({ length: rate * 2 }, (_, i) => Math.sin((2 * Math.PI * 997 * i) / rate));
@@ -202,4 +240,28 @@ it('loudness is what the standard says: a tone of 997 Hz at full scale is -3 LUF
     expect(most).toBeCloseTo(-3.01, 1);
     expect(whole).toBeCloseTo(-3.01, 1);
   }
+});
+
+it('what waits for its thing is heard as that one touches the table, once, or when it lies there by itself', async () => {
+  const { say, touched, press } = await page();
+  await press();
+  started.length = 0;
+  say('hit', { touch: 'a', after: 0.15 });
+  say('graze', { touch: 'b', after: 0.15 });
+  touched('c');
+  expect(started).toEqual([]);
+  touched('a');
+  expect(started.map((s) => s.name)).toEqual(['hit']);
+  await vi.waitFor(() => expect(started.map((s) => s.name)).toEqual(['hit', 'graze']));
+  touched('b');
+  expect(started).toHaveLength(2);
+});
+
+it('the noise of a place does not come round before the place does', async () => {
+  const { Synth } = await import('./synth');
+  const synth = new Synth(new OfflineAudioContext(2, 100, 1000), 1, 40, 3);
+  await synth.finish(() => null);
+  const { buffer } = synth.noise(0, 43) as unknown as { buffer: AudioBuffer };
+  expect(buffer.duration).toBeGreaterThanOrEqual(43);
+  expect(buffer.getChannelData(0).slice(-1000).some((x) => x !== 0)).toBe(true); // to its end
 });

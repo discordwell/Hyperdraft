@@ -2,17 +2,20 @@
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
 import { createPortal } from 'react-dom';
 import type { BoardProps } from '../../module';
+import { say } from '../../audio';
 import { Choice, Controls, Hand, MoveButton, Place, Thing, usePlay } from '../../kit';
+import { bake } from './bake';
 import { Blows } from './Blows';
 import { Now, useDoing } from './doing';
 import { Held } from './Face';
 import { Gem } from './Gem';
+import { useFlicker } from './flicker';
 import { Kiln, Stones, at } from './Hearth';
 import { layout, type Layout } from './layout';
 import { Wall } from './Light';
 import { Lit, Pane, Scale, useScale } from './Pane';
 import { Effects, Mark } from './signs';
-import { disc, field, scaleOf } from './stage';
+import { disc, field, scaleOf, standing } from './stage';
 import { Hero, Minion, Piles } from './Units';
 import { known, type Answer, type Hearthstone } from './types';
 
@@ -34,12 +37,21 @@ function HandCard({ id }: { id: string }) {
   );
 }
 
+/** How long a card of the opening is let down until it touches (`hs-lowered`). */
+const DOWN_MS = 410;
+
 /** Before the first turn: your cards large, with their words. One tap puts a card aside, another takes it back. */
 function Opening({ board }: { board: Hearthstone }) {
   const { zone, card } = usePlay<Hearthstone>(), [late, setLate] = useState(false);
   useEffect(() => { const timer = setTimeout(setLate, 1000, true); return () => clearTimeout(timer); }, []);
   return (
-    <div className="hs-opening" style={{ '--n': board.you.hand.length } as CSSProperties} data-late={late ? '' : undefined}>
+    <div
+      className="hs-opening" style={{ '--n': board.you.hand.length } as CSSProperties} data-late={late ? '' : undefined}
+      onAnimationStart={({ animationName, target }) => {
+        const box = animationName.startsWith('hs-lowered') && (target as HTMLElement).getBoundingClientRect();
+        if (box) say('dealt', { after: DOWN_MS / 1000, pan: ((box.left + box.width / 2) / innerWidth - 0.5) * 0.9 });
+      }}
+    >
       {zone('you.hand').map(({ id }, i) => {
         const c = card(id);
         return known(c) && (
@@ -99,10 +111,17 @@ function hidden({ cards, you: { hand: _drawn, ...you }, foe }: Hearthstone, now:
   return isOpen(you) || isOpen(foe) || Object.entries(cards).some(([id, card]) => id in now.cards && !now.you.hand.includes(id) && isOpen(card));
 }
 
-const MOTES = [[6, 18, 4, 260, 120, 23, 3], [17, 62, 3, 180, -90, 31, 17], [28, 34, 5, 300, 70, 27, 9], [39, 78, 3, 210, -120, 35, 26], [52, 22, 4, 240, 130, 29, 13], [63, 70, 5, 190, -60, 25, 21], [74, 40, 3, 260, 90, 33, 6], [86, 58, 4, 120, -110, 28, 15]] as const;
-const Motes = () => MOTES.map(([x, y, r, dx, dy, s, from]) => (
-  <i key={x} className="hs-mote" style={{ '--x': `${x}%`, '--y': `${y}%`, '--r': r, '--dx': dx, '--dy': dy, '--ms': `${s}s`, '--from': `-${from}s` } as CSSProperties} aria-hidden />
-));
+/** Dust in the light, over whose turn it is: where each begins, its size, how far it drifts and in how many seconds. */
+const MOTES = [[6, 18, 4, 260, 120, 23], [21, 62, 3, 180, -90, 31], [36, 34, 5, 300, 70, 27], [52, 74, 4, 240, -110, 29], [68, 30, 5, 190, 90, 25], [84, 58, 4, 160, -110, 33]] as const;
+function Motes() {
+  const own = useRef<HTMLSpanElement>(null);
+  useFlicker((s) => MOTES.forEach(([, , , dx, dy, long], i) => {
+    const mote = own.current!.children[i] as HTMLElement, way = (s / long + i * 0.37) % 1;
+    mote.style.transform = `translate(calc(${(dx * way).toFixed(2)} * var(--u)), calc(${(dy * way).toFixed(2)} * var(--u)))`;
+    mote.style.opacity = (Math.min(1, way * 7, (1 - way) * 7) * (0.6 + 0.3 * Math.sin(s * 0.8 + i * 2))).toFixed(2);
+  }));
+  return <span ref={own} className="hs-motes" aria-hidden>{MOTES.map(([x, y, r]) => <i key={x} style={{ '--x': `${x}%`, '--y': `${y}%`, '--r': r } as CSSProperties} />)}</span>;
+}
 
 /** Everything on the board, once it is known how large the board is. */
 function Stage({ board, table, l }: BoardProps<Hearthstone> & { l: Layout }) {
@@ -150,7 +169,7 @@ function Stage({ board, table, l }: BoardProps<Hearthstone> & { l: Layout }) {
 export function Table({ board, table }: BoardProps<Hearthstone>) {
   const { hold, aim } = usePlay<Hearthstone>();
   const own = useRef<HTMLDivElement>(null);
-  const [l, setLayout] = useState<Layout | null>(null);
+  const [l, setLayout] = useState<Layout | null>(null), [stands, setStands] = useState(false);
   useLayoutEffect(() => {
     const box = own.current;
     if (!box) return;
@@ -170,8 +189,18 @@ export function Table({ board, table }: BoardProps<Hearthstone>) {
     const table = own.current?.closest<HTMLElement>('.t-table');
     if (l) for (const [name, value] of [['--u', `${l.u}px`], ['--t-card-w', `${l.card[0] * l.u}px`], ['--pane-w', String(l.pane[0])]]) table?.style.setProperty(name, value);
   }, [l]);
+  // Until the wall, the window, the hearths and the two stand there, nothing is let down before them, and the page waits.
+  useEffect(() => {
+    if (!l || stands) return;
+    let live = true;
+    const art = (who: 'you' | 'foe') => { const hero = board.cards[board[who].hero]; return known(hero) ? hero.art : null; };
+    const timer = setTimeout(setStands, 1500, true); // on a slow machine the rest comes as it is ready
+    void Promise.all(standing(l, { you: art('you'), foe: art('foe') }).map((job) => bake(job))).then(() => live && setStands(true));
+    return () => { live = false; clearTimeout(timer); };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [l]);
   return (
-    <div ref={own} className="hs" data-own-blow="" data-phone={l?.phone ? '' : undefined} data-sun={board.active} data-phase={board.phase} data-aim={hold && aim === 'place:hearth' ? 'hearth' : undefined}>
+    <div ref={own} className="hs" data-arriving={stands ? undefined : ''} data-own-blow="" data-own-light="" data-phone={l?.phone ? '' : undefined} data-sun={board.active} data-phase={board.phase} data-aim={hold && aim === 'place:hearth' ? 'hearth' : undefined}>
       {l && <Stage board={board} table={table} l={l} />}
     </div>
   );

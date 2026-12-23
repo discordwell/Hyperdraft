@@ -2,8 +2,9 @@
  * What is felt on the draft's own pages: cards that come down with a weight, scraps of paper and foil in the air, and the sound
  * of each at the moment it is seen. The pages say what happened; how it feels is said here, once.
  */
-import { useEffect, useRef } from 'react';
-import { pic } from '../../../kit';
+import { useEffect, useRef, useState } from 'react';
+import { isTurning } from '../../../../turning';
+import { unpack } from '../../../kit';
 import { drawn } from '../../../magic';
 import { Bits, burst, ring, scrap } from '../../../magic/bits';
 import { say } from '../../../audio';
@@ -47,16 +48,20 @@ export function foil(x: number, y: number, n: number, way = 0): void {
   sheet.bits.add(burst(scrap, { x: x - home.left, y: y - home.top, dx: way, dy: -1, wide: 1.1, n, speed: 460, colours: FOIL, size: 0.7, falls: 1500, lives: 540 }));
 }
 
+/** Whether the page still lies under the picture of the one before. What is laid down or stamped as it opens waits until it can be seen. */
+export function useCovered(): boolean {
+  const [covered, set] = useState(isTurning);
+  useEffect(() => {
+    if (!covered) return;
+    const timer = setInterval(() => { if (!isTurning()) set(false); }, 25);
+    return () => clearInterval(timer);
+  }, [covered]);
+  return covered;
+}
+
 /** The pictures of these cards, fetched and unpacked before they are turned up: at most `most` ms are waited for them. */
 export function atHand(names: readonly string[], cards: Record<string, PackCard>, most: number): Promise<unknown> {
-  if (typeof Image === 'undefined' || !Image.prototype.decode) return Promise.resolve();
-  const all = names.flatMap((n) => {
-    const face = drawn(cards[n]?.face);
-    if (!face) return [];
-    const one = new Image(), src = pic(face, 320); // as `MagicFace` asks for it when it is large
-    if (src.startsWith('/api/pic/')) one.srcset = `${src} 1x, ${pic(face, 640)} 2x`;
-    one.src = src;
-    return [one.decode().catch(() => undefined)];
-  });
+  // The card as it lies in the pack (`MagicFace`, large), and its painting as it lies on the pile.
+  const all = names.flatMap((n) => ([[drawn(cards[n]?.face), 320], [drawn(cards[n]?.art), 160]] as const)).flatMap(([art, width]) => (art ? [unpack(art, width)] : []));
   return Promise.race([Promise.all(all), new Promise((done) => { setTimeout(done, most); })]);
 }

@@ -43,6 +43,14 @@ describe('where a lesson stands', () => {
     expect(follow(LESSON, [deal, burnt], [wake, END])).toMatchObject({ say: 'Wake it first.', moves: [wake] });
     expect(follow(LESSON, [deal, burnt], [{ ...STRIKE, why_not: 'It sleeps' }, END])).toMatchObject({ say: 'Not this turn.', moves: [END] });
   });
+  it('says a line only while the board is as it says, and what helps at any step after what helps at this one', () => {
+    const told: Lesson = {
+      ...LESSON, else: [{ say: 'Ring it.', do: { kind: 'play' } }],
+      steps: [{ say: 'It is late.', do: { kind: 'burn' }, if: { turn: 3 }, else: [{ say: 'The imp is there.', do: { kind: 'burn' }, if: { 'foe.front': 'imp', turn: 2 } }] }],
+    };
+    const said = (turn: number) => follow(told, [{ ...deal, board: board(turn) }], [BURN, RING, END]).say;
+    expect([1, 2, 3, 4].map(said)).toEqual(['Ring it.', 'The imp is there.', 'It is late.', 'It is late.']);
+  });
   it('is over at its end, and for somebody who plays three turns of their own', () => {
     expect(follow(LESSON, [deal, burnt, step(2, 'you', STRIKE)], [END]).over).toBe(true);
     const ends = [1, 2, 3].map((n) => step(n, 'you', END, n + 1));
@@ -128,6 +136,16 @@ describe('the way to a lesson', () => {
     await press('Play');
     await waitFor(() => expect(lesson()).toHaveTextContent('Burn a card.'));
     expect(opened()).toEqual([{ game: 'small', level: 'regular', seed: 31 }]);
+  });
+
+  it('begins where the moves made before it have led', async () => { // Clankers' began at the opening hand, which was kept already (2026-12-23)
+    vi.mocked(loadGame).mockResolvedValue({ ...small, lesson: { ...LESSON, before: [{ kind: 'burn' }] } } as typeof small);
+    const ask = globalThis.fetch, burnt = page([step(0, null), step(1, 'you', BURN)], [STRIKE, RING, END]);
+    vi.stubGlobal('fetch', async (url: string, init?: RequestInit) =>
+      (init?.method !== 'POST' && sent.some((s) => s.path.endsWith('/move')) ? new Response(JSON.stringify(burnt)) : ask(url, init)));
+    at('/draft/small');
+    await press('Play');
+    await waitFor(() => expect(lesson()).toHaveTextContent('Strike.'));
   });
 
   it('with decks of their own they play those, have the pages, and may ask for the lesson there', async () => {

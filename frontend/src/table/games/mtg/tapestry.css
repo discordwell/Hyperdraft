@@ -261,7 +261,7 @@
 @keyframes ty-in { from { opacity: 0; scale: .4; } }
 
 /* ---- the needle */
-.ty-needle { left: 0; top: 0; width: 0; height: 0; z-index: 30; pointer-events: none; }
+.ty-needle { left: 0; top: 0; width: 0; height: 0; z-index: 30; pointer-events: none; will-change: transform; }
 .ty-needle > svg { position: absolute; left: calc(var(--u) * -30); top: 0; width: calc(var(--u) * 60); height: calc(var(--u) * 104); overflow: visible; }
 .ty-hung { position: absolute; left: calc(var(--u) * -52); top: calc(var(--u) * 100); width: calc(var(--u) * 104); } .ty-needle[data-aimed] .ty-hung { opacity: .82; }
 .t-table:has(.ty-needle, .ty-blow) .t-line:not([data-quiet]) { display: none; }
@@ -281,6 +281,8 @@
 .t-table .t-line[data-good] g path, .t-table .t-line[data-good] circle { fill: #dcb25c; }
 .t-held .ty-face { width: 100%; } .t-held .ty-lift { filter: drop-shadow(0 calc(var(--u) * 14) calc(var(--u) * 10) #0d061388) !important; }
 .t-held .t-fate { display: none; }
+/* The card that hangs from the needle is not in the hand a second time. */
+.ty:has(.ty-needle) .t-hand-card[data-raised] { opacity: .3; }
 
 @media (max-width: 700px) {
   .ty-pt { min-width: calc(var(--u) * 48); height: calc(var(--u) * 27); padding: 0 calc(var(--u) * 5); font-size: calc(var(--u) * 24); } .ty-pt s { font-size: calc(var(--u) * 14); }
