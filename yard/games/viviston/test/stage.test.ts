@@ -661,6 +661,24 @@ test("a gun that loads says what it will fire and when, caught or not, and one t
   expect(await at({ hull: 5 })).toEqual(["✕"]);
 });
 
+test("what a gun will fire next turn has one place at its ship, whatever holds the ship and whatever is dragged past it", async () => {
+  // It looked for a free place in every picture, and hopped about the ship (asked for so, 2026-12-23).
+  const gun = { kind: "picket", hull: 30, acts: [{ t: "load", n: 16, in: 1 }, { t: "graze", n: 1, always: true }] as Act[] }, other = { kind: "bailiff", hull: 30, acts: [{ t: "shot", n: 9, rib: 2 }] as Act[] };
+  for (const [w, h, phone] of [[1728, 934, false], [844, 390, true]] as const) for (const row of [[other, gun, other], [other, gun, other, other, other]]) {
+    const at: Spot[] = [];
+    for (const on of [{}, { a0: "f2" }, { a0: "f2", a1: "f2" }, { a0: "f2", a1: "f2", a2: "f2" }]) {
+      const s = board({ hand: ["palm:1", "palm:2", "palm:1", "palm:3"], foes: row, on, turn: 3 }), stage = up(w, h, phone, false), seen = stage as unknown as { p(id: string): Spot };
+      await lies(stage, s);
+      let t = 20_000;
+      const look = (): void => { for (let i = 0; i < 20; i++) frame?.((t += 50)); const q = written.find((x) => x.s === "next turn") as Written, f = seen.p("f2"); at.push({ x: q.x - f.x, y: q.y - f.y }); };
+      look(); const from = seen.p("a3"), to = seen.p("f1");
+      stage.down(from); stage.move({ x: (from.x + to.x) / 2, y: (from.y + to.y) / 2 }); stage.move(to); look(); stage.cancel(); look();
+      stage.dispose();
+    }
+    for (const k of ["x", "y"] as const) expect(Math.max(...at.map((q) => q[k])) - Math.min(...at.map((q) => q[k])), `${w}, ${row.length} ships, ${k}`).toBeLessThan(4);
+  }
+});
+
 test("a ship that was caught before the drag shows no shot in it, and one that the drag catches shows it pale", async () => {
   for (const on of [{ a0: "f1" }, {}]) {
     const s = board({ hand: ["palm:9", "palm:2"], foes: [{ kind: "picket", hull: 90, acts: [{ t: "shot", n: 13, rib: 2 }] }], on, turn: 3 }), stage = up(), seen = stage as unknown as { p(id: string): Spot; incoming: ReadonlyMap<string, Spot> };
