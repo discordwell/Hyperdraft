@@ -107,7 +107,7 @@ describe("the Last Park's foes (2.10)", () => {
     expect(b.hp).toBe(DEBT_TUNING.park.hp);
     expect(b.pattern.actions.map((a) => [a.name, hitsOf(a)])).toEqual([["Hook", [DEBT_TUNING.park.hit]]]);
     expect(b.mech?.[DEBT]).toBeUndefined();
-    expect(b.traits?.map((t) => t.says)).toEqual(["His hook doubles each turn he stands."]);
+    expect(b.traits?.map((t) => t.says)).toEqual(["His hook doubles each turn he stands, up to 60."]);
   });
 });
 
