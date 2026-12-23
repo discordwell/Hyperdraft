@@ -159,7 +159,7 @@ let spent = 0, longest = 0;
 function common(label, got) {
   spent += got.took;
   longest = Math.max(longest, got.set);
-  if (got.set > 25) say(label, `takes ${Math.round(got.set)} ms to set up on the page's own thread; fewer or shared nodes (a page that moves stutters over 50)`);
+  if (got.set > 40) say(label, `takes ${Math.round(got.set)} ms to set up on the page's own thread, and a page that moves stutters over 50: a shorter hall (it costs most), fewer strokes`);
   const channels = got.data.map((d) => {
     const bytes = Buffer.from(d, 'base64');
     return new Float32Array(bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.length));
