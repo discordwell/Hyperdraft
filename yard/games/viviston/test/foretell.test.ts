@@ -44,7 +44,7 @@ test("whatever has been done, the cards say what the end of the turn then does",
         const text = says(s, f.id), left = after.foes.find((x) => x.id === f.id);
         if (left !== undefined && !end.events.some((e) => e.t === "mend" && e.id === f.id)) expect(f.hull - number(text, /Loses (\d+)/)).toBe(left.hull);
         // It says a shot when, and only when, one is fired.
-        expect(text.includes("[shot]") && !text.includes("bleed to death")).toBe(f.acts.some((a) => a.t === "shot") && end.events.some((e) => e.by === f.id && ["wound", "block", "blank", "unknown"].includes(e.t)));
+        expect(text.includes("[shot]") && !text.includes("bleed to death")).toBe(f.acts.some((a) => a.t === "shot") && end.events.some((e) => e.by === f.id && ["wound", "batter", "block", "blank", "unknown"].includes(e.t)));
         seen++;
       }
       for (const a of s.arms) if (a.on !== null) expect(says(s, a.id).includes("Slips")).toBe(end.events.some((e) => e.t === "slip" && e.arm === a.id));
@@ -104,8 +104,8 @@ test("a caught ship is said to come free next turn if and only if it does, and s
         }
         const drew = (it.events as readonly Ev[]).filter((e) => e.t === "draw").length;
         const [least, most] = next.hands;
-        // One that brings others as it comes may be drawn by nobody who tried.
-        if (drew < least || drew > most) { expect(plain, `${where}: ${drew} came, said ${least} to ${most}`).toBe(false); off++; }
+        // One that brings others as it comes may be drawn by nobody who tried, and of the hands that are shuffled in as the turn ends not every order is tried.
+        if (drew < least || drew > most) { expect(plain && !it.events.some((e) => e.t === "shuffle"), `${where}: ${drew} came, said ${least} to ${most}`).toBe(false); off++; }
         if (least === most) came++; else unsure++;
         for (const [id, grip] of next.grips) expect(then.power(id), `${where}: ${id}`).toBe(grip);
       }

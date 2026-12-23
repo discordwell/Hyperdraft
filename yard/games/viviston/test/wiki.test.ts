@@ -670,7 +670,7 @@ const NAMED: Readonly<Record<string, () => void>> = {
   bosun: () => {
     const t = end(board({ hand: [], deck: ["palm:20"], foes: ["bosun", "bouncer"] })), shots = (s: typeof t) => s.foes.find((f) => f.id === "f2")?.acts.filter((a) => a.t === "shot") ?? [];
     expect([shots(t).length, shots(t).every((a) => typeof a.rib === "number")]).toEqual([2 * numberOf("bouncer", "bays"), true]);
-    const came = (s: typeof t): number => harm(s, end(s));
+    const came = (s: typeof t): number => end(s).wounds.reduce((n, w) => n + w.n, 0) - s.wounds.reduce((n, w) => n + w.n, 0);
     expect([came(t), came(press(t, `grab:${freeHands(t)[0]}:f1`))]).toEqual([2, 1].map((k) => k * numberOf("bouncer", "bays") * numberOf("bouncer", "hit")));
   },
   bouncer: () => {
