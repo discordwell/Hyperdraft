@@ -42,8 +42,8 @@ export type Gain =
   | { readonly without: string } | { readonly better: number } | { readonly betterCard: string }
   | { readonly wears: number; readonly lasts: Lasts } | { readonly holds: number; readonly lasts: Lasts }
   | { readonly might: number; readonly lasts: Lasts }
-  /** An empty shell with so much in it lies there as the fight begins. */
-  | { readonly cast: number; readonly lasts: Lasts }
+  /** An empty shell with so much in it stands in front of her as the fight begins, and takes the blows. */
+  | { readonly stands: number; readonly lasts: Lasts }
   | { readonly foesCracked: number; readonly lasts: Lasts } | { readonly foesLeaking: number; readonly lasts: Lasts };
 
 export type Choice = {
@@ -66,7 +66,7 @@ export type EventDef = {
 };
 
 /** What waits in the fights ahead. */
-type Effect = "wears" | "limb" | "holds" | "might" | "cast" | "foesWear" | "foesMight" | "foesCracked" | "foesLeaking";
+type Effect = "wears" | "limb" | "holds" | "might" | "stands" | "foesWear" | "foesMight" | "foesCracked" | "foesLeaking";
 export type Owed = { readonly what: Effect; readonly n: number; readonly lasts: Lasts; readonly from: string };
 type Met = { readonly act: number; readonly stop: string; readonly event: string; readonly choice: number | "leave" };
 /** What the last choice did, thing by thing, as it was done. */
@@ -189,7 +189,7 @@ export function tell(game: Game, run: RunState, stop: MapStop, x: Cost | Gain, c
   if ("limb" in x) return waits("limb", x.limb, `Walk into ${starts(x.lasts)} ${x.limb === 1 ? "a limb" : `${x.limb} limbs`} short`);
   if ("holds" in x) return waits("holds", x.holds, `Your shell holds ${x.holds} ${cost ? "less" : "more"} ${inFights(x.lasts)}`);
   if ("might" in x) return waits("might", x.might, `Walk into ${starts(x.lasts)} with ${x.might} Might`);
-  if ("cast" in x) return waits("cast", x.cast, `A cast with ${x.cast} Shell in it lies there as ${starts(x.lasts)} ${begins}`);
+  if ("stands" in x) return waits("cast", x.stands, `A cast with ${x.stands} Shell in it stands in front of you as ${starts(x.lasts)} ${begins}`);
   if ("foesWear" in x) return waits("shell", x.foesWear, `Every foe wears ${x.foesWear} Shell as ${starts(x.lasts)} ${begins}`);
   if ("foesMight" in x) return waits("might", x.foesMight, `Every foe has ${x.foesMight} Might ${inFights(x.lasts)}`);
   if ("foesCracked" in x) return waits("cracked", x.foesCracked, `Every foe starts ${starts(x.lasts)} Cracked ${x.foesCracked}`);
@@ -258,7 +258,7 @@ function settle(sim: Sim, stop: MapStop, x: Cost | Gain, cost: boolean, from: st
   else if ("limb" in x) return owe("limb", x.limb, x.lasts);
   else if ("holds" in x) return owe("holds", sign * x.holds, x.lasts);
   else if ("might" in x) return owe("might", x.might, x.lasts);
-  else if ("cast" in x) return owe("cast", x.cast, x.lasts);
+  else if ("stands" in x) return owe("stands", x.stands, x.lasts);
   else if ("foesWear" in x) return owe("foesWear", x.foesWear, x.lasts);
   else if ("foesMight" in x) return owe("foesMight", x.foesMight, x.lasts);
   else if ("foesCracked" in x) return owe("foesCracked", x.foesCracked, x.lasts);
@@ -266,13 +266,18 @@ function settle(sim: Sim, stop: MapStop, x: Cost | Gain, cost: boolean, from: st
   return null;
 }
 
-/** What each thing that waits in the fights ahead is worth, in health a fight for one of it (tools/events.ts `read`). Nobody a page is drawn for reads this. */
-const EACH: Readonly<Record<Effect | "curse" | "without" | "better" | "common" | "uncommon" | "rare" | "relic" | "coin", number>> = {
-  wears: 0.25, limb: 1.5, holds: 0.08, might: 1.5, cast: 0.05, foesWear: 0.2, foesMight: 2.4, foesCracked: 0.8, foesLeaking: 0.4,
-  curse: 0.8, without: 0.5, better: 0.6, common: 0.3, uncommon: 0.6, rare: 0.9, relic: 1.8,
-  // A coin, for the fights that are left once it can be spent: a relic is about 2 a fight for 170, a card 1.2 for 60.
-  coin: 0.014,
+/**
+ * What a thing is worth in health a fight, `n` of it, as measured (tools/events.ts `read`, 2026-12-23: each to about 0.5).
+ * Room in her shell is worth next to nothing to somebody who climbs out of it. Nobody a page is drawn for reads this.
+ */
+const EACH: Readonly<Record<Effect, (n: number) => number>> = {
+  wears: (n) => (n < 0 ? 0.34 * n : Math.min(0.3 * n, 1.2 + 0.1 * n)), holds: (n) => (n < 0 ? 0.2 : 0.02) * n, limb: (n) => 1.2 * n, might: (n) => 1.4 * n,
+  stands: (n) => 1.3 * Math.sqrt(n), foesWear: (n) => 0.25 * n, foesMight: (n) => 2.4 * n, foesCracked: (n) => 1.15 * n, foesLeaking: (n) => 0.35 * n,
 };
+/** And of what stays in the deck or on her: an upgrade tells most while the deck is small. A coin: a relic is about 1.8 a fight for 170, a card 1.2 for 60. */
+const STAYS = { better: [1, 0.45, 0.3], common: 0.3, uncommon: 0.6, rare: 0.9, without: 0.4, relic: 1.7, coin: 0.014 } as const;
+/** A bad card a fight, and at most, for a shop takes it out. */
+const BAD: Readonly<Record<string, readonly [number, number]>> = { grit_in: [1.5, 13], grub_in: [7.9, 24] };
 /** The fights a run still comes to, about: six an act. */
 function ahead(run: RunState, row = run.map === undefined ? 0 : (stopAt(run.map)?.row ?? 0)): number {
   return (3 - run.act) * 6 + Math.max(0, 14 - row) * 0.42;
@@ -299,18 +304,18 @@ function worth(run: RunState, x: Cost | Gain, cost: boolean): number {
   }
   if ("gold" in x) {
     const shop = nextShop(run);
-    return x.gold * EACH.coin * (shop === null ? Math.max(0, (3 - run.act) * 6 - 2) : ahead(run, shop));
+    return x.gold * STAYS.coin * (shop === null ? Math.max(0, (3 - run.act) * 6 - 2) : ahead(run, shop));
   }
-  if ("most" in x) return x.most * (1 + 0.05 * left);
-  if ("better" in x) return EACH.better * x.better * left;
-  if ("curse" in x) return EACH.curse * left;
-  if ("card" in x || "without" in x) return EACH.without * left;
-  if ("draft" in x) return EACH[x.draft] * left;
-  if ("betterCard" in x) return EACH.better * left;
-  if ("relic" in x || "find" in x) return EACH.relic * left;
+  // What she gains of it she has at once; what she loses, only when she is next whole.
+  if ("most" in x) return x.most * ((cost ? 0.6 : 1) + 0.06 * left);
+  if ("better" in x || "betterCard" in x) return STAYS.better[run.act - 1]! * ("better" in x ? x.better : 1) * left;
+  if ("curse" in x) { const [each, most] = BAD[x.curse] ?? [1.5, 13]; return Math.min(each * left, most); }
+  if ("card" in x || "without" in x) return STAYS.without * left;
+  if ("draft" in x) return STAYS[x.draft] * left;
+  if ("relic" in x || "find" in x) return STAYS.relic * left;
   if ("jar" in x) return 7;
   const [what, n] = Object.entries(x).find(([k]) => k !== "lasts") as [Effect, number];
-  return EACH[what] * n * fights(x.lasts);
+  return Math.abs(EACH[what](cost && (what === "wears" || what === "holds") ? -n : n)) * fights(x.lasts);
 }
 /** What an answer gives over what it takes. */
 const worthOf = (run: RunState, c: Choice): number => c.gets.reduce((n, x) => n + worth(paid(run, c), x, false), 0) - c.pays.reduce((n, x) => n + worth(run, x, true), 0);
@@ -383,13 +388,13 @@ export function carriedLines(r: Json | null | undefined): string[] {
   return [...all.values()].flatMap(({ o, n }) => {
     if (n === 0) return [];
     const when = o.lasts === "run" ? "for good" : o.lasts === 1 ? "next fight" : `next ${o.lasts} fights`;
-    const what = o.what === "wears" ? `walks in wearing ${more(n)} Shell` : o.what === "limb" ? `walks in ${n === 1 ? "a limb" : `${n} limbs`} short` : o.what === "holds" ? `her shell holds ${more(n)}` : o.what === "might" ? `walks in with ${n} Might` : o.what === "cast" ? `a cast of ${n} lies there`
+    const what = o.what === "wears" ? `walks in wearing ${more(n)} Shell` : o.what === "limb" ? `walks in ${n === 1 ? "a limb" : `${n} limbs`} short` : o.what === "holds" ? `her shell holds ${more(n)}` : o.what === "might" ? `walks in with ${n} Might` : o.what === "stands" ? `a cast with ${n} Shell stands in front of her`
       : o.what === "foesWear" ? `foes wear ${n} Shell` : o.what === "foesMight" ? `foes have ${n} Might` : o.what === "foesCracked" ? `foes start Cracked ${n}` : `foes start Leaking ${n}`;
     return [`${when}: ${what}`];
   });
 }
 
-type Opening = { holds: number; lost: number; cast: number; road?: readonly Owed[] };
+type Opening = { holds: number; lost: number; stand: { hp: number; of: number } | null; road?: readonly Owed[] };
 const CASE = { source: { src: "case" as const }, target: null, subject: null, paired: false };
 
 /** The rule with the road laid over it: what was left waiting stands as a fight opens, and is spent as it closes. */
@@ -404,7 +409,8 @@ export function withRoad(inner: Mechanic): Mechanic {
       s.road = owedIn(run);
       s.holds = Math.max(5, s.holds + total(s, "holds"));
       s.lost = Math.min(TUNING.limbs - 1, s.lost + total(s, "limb"));
-      s.cast += total(s, "cast");
+      const up = total(s, "stands");
+      if (up > 0) s.stand = { hp: up, of: up };
       return s as unknown as Json;
     },
     run: {

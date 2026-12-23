@@ -70,7 +70,7 @@ const loses = (card: string) => (run: Run): void => { const c = deckCards(run).f
 const THINGS: Readonly<Record<string, (run: Run, chance: number) => void>> = {
   "wears -6": owes("wears", -6), "wears -10": owes("wears", -10), "wears 6": owes("wears", 6), "wears 12": owes("wears", 12),
   "limb 1": owes("limb", 1), "limb 2": owes("limb", 2), "holds -8": owes("holds", -8), "holds 6": owes("holds", 6), "holds 12": owes("holds", 12),
-  "might 1": owes("might", 1), "might 2": owes("might", 2), "cast 15": owes("cast", 15), "cast 25": owes("cast", 25), "cast 34": owes("cast", 34),
+  "might 1": owes("might", 1), "might 2": owes("might", 2), "stands 8": owes("stands", 8), "stands 15": owes("stands", 15), "stands 25": owes("stands", 25),
   "foesMight 1": owes("foesMight", 1), "foesCracked 2": owes("foesCracked", 2), "foesLeaking 3": owes("foesLeaking", 3), "foesWear 8": owes("foesWear", 8),
   "curse grit_in": holds("grit_in"), "curse grub_in": holds("grub_in"), "better 1": betters(1), "better 2": betters(2), "draft uncommon": drafts("uncommon"), "draft rare": drafts("rare"),
   "without cut": loses("cut"), "without eyes": loses("eyes"),
