@@ -389,7 +389,7 @@
     {
       "id": "noise.waits",
       "by": "noise",
-      "text": "One waits with an act's boss: the first to go ahead. Each after him that a fight's noise woke makes him come a level heavier instead. The boss's fight shows him from its first turn, and he steps in front of the boss on turn 2, or as soon as he has lost half his health. What is left of that Work then lands on him, and he first acts in the next turn's foes' turn. If one hit takes all the health the boss has left, the fight is won and he never comes. Where the boss's bar has notches of its own, he steps in at the last of them. One that woke at an Event you dug stands in your next fight from its first turn. Where that is the boss's own fight, he who waits there comes heavier by all of his levels, or he waits there himself. He does not wait past his act.",
+      "text": "One waits with an act's boss: the first to go ahead. Each after him that a fight's noise woke makes him come a level heavier instead. The boss's fight shows him from its first turn, and he steps in front of the boss on turn 2, or as soon as he has lost half his health. What is left of that Work then lands on him, and he first acts in the next turn's foes' turn. If one hit takes all the health the boss has left, the fight is won and he never comes. One that woke at an Event you dug stands in your next fight from its first turn. Where that is the boss's own fight, he who waits there comes heavier by all of his levels, or he waits there himself. He does not wait past his act.",
       "kind": "exact",
       "examples": [
         "noise-waits",

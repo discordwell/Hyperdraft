@@ -1341,9 +1341,8 @@ export type NoiseTuning = {
   readonly wonFight: "cancels" | "comes" | "waits";
   /** The turn of the boss's fight at whose start he who waits there comes in at the latest. */
   readonly waitTurn: number;
-  /** He comes in sooner, in her Work too, once the boss is down to one part in so many of his health (2026-12-23): 2 is half. `waitPartOf`: a boss's own, by his id. */
+  /** He comes in sooner, in her Work too, once the boss is down to one part in so many of his health (2026-12-23): 2 is half. */
   readonly waitPart: number;
-  readonly waitPartOf?: Readonly<Record<string, number>>;
   /** Works in a row that bring no foe nearer to falling before the dark draws in (rule noise.draws-in). */
   readonly drawsInAfter: number;
 };

@@ -25,20 +25,16 @@ export function waitsIn(run: Pick<RunState, "act" | "mech">, room: WaitRoom = "b
   return (room === "boss" ? r.waits : r.next) ?? null;
 }
 
-/** One part in how many of this boss's health he who waits with him comes in at. */
-export const waitPart = (t: Pick<NoiseTuning, "waitPart" | "waitPartOf">, boss: string): number => t.waitPartOf?.[boss] ?? t.waitPart;
-
-/** The health of a boss at which, or under it, he who waits steps in front of him. */
-export const lowAt = (t: Pick<NoiseTuning, "waitPart" | "waitPartOf">, boss: string, maxHp: number): number => Math.floor(maxHp / waitPart(t, boss));
+/** The health of a boss at which, or under it, he who waits steps in front of him; of The King's, his middle notch. */
+export const lowAt = (t: Pick<NoiseTuning, "waitPart">, maxHp: number): number => Math.floor(maxHp / t.waitPart);
 
 /** What the boss has lost by then, in words: "half his health". */
-export function lostWords(t: Pick<NoiseTuning, "waitPart" | "waitPartOf">, boss: string): string {
-  const part = waitPart(t, boss);
+export function lostWords({ waitPart: part }: Pick<NoiseTuning, "waitPart">): string {
   return part === 2 ? "half his health" : part === 3 ? "two thirds of his health" : `${part - 1} parts in ${part} of his health`;
 }
 
 /** When he steps in front of this boss, as every page says it (as asked, 2026-12-23): "on turn 2, or as soon as he has lost half his health". */
-export const stepsInWords = (t: Pick<NoiseTuning, "waitTurn" | "waitPart" | "waitPartOf">, boss: string): string => `on turn ${t.waitTurn}, or as soon as he has lost ${lostWords(t, boss)}`;
+export const stepsInWords = (t: Pick<NoiseTuning, "waitTurn" | "waitPart">): string => `on turn ${t.waitTurn}, or as soon as he has lost ${lostWords(t)}`;
 
 /** He who waits once `others` have gone to join him: `grows` levels heavier for each past the first, and with what they had past their level's health. */
 export const joined = (waits: Wait | null, others: readonly Wait[], grows = 1): Wait | null =>

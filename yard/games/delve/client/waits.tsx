@@ -16,8 +16,8 @@ import { useLively } from "./lively.ts";
 import type { AtBoss, AtNext } from "./shape.tsx";
 
 /** He who waits, in words: with whom, the turn he comes in, and how heavy. */
-export function waitWords({ boss, foe, who }: AtBoss): { readonly title: string; readonly line: string } {
-  return { title: `${who.name} waits with ${boss}`, line: `It steps in front of him ${stepsInWords(noiseTuning(game), foe)}. It has ${who.hp} health${who.rise > 0 ? `, each hit ${who.rise} harder` : ""}.` };
+export function waitWords({ boss, who }: AtBoss): { readonly title: string; readonly line: string } {
+  return { title: `${who.name} waits with ${boss}`, line: `It steps in front of him ${stepsInWords(noiseTuning(game))}. It has ${who.hp} health${who.rise > 0 ? `, each hit ${who.rise} harder` : ""}.` };
 }
 
 /** The boss's own head and shoulders, `h` square: the upper part of his figure. */

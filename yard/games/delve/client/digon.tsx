@@ -62,7 +62,7 @@ const listed = (ns: readonly number[]): string => `${ns.slice(0, -1).join(", ")}
 export function digOnWords(f: OpenFace): string {
   if (f.left === 0) return "This face is dug out.";
   const { who, was } = f.more;
-  const goes = was === null ? `Its noise wakes ${oneOf(who.name)} with ${who.hp} health, which waits with ${f.boss} and steps in front of him ${stepsInWords(noiseTuning(game), f.foe)}.` : `The ${was.name} waiting with ${f.boss} comes with ${who.hp} health, not ${was.hp}.`;
+  const goes = was === null ? `Its noise wakes ${oneOf(who.name)} with ${who.hp} health, which waits with ${f.boss} and steps in front of him ${stepsInWords(noiseTuning(game))}.` : `The ${was.name} waiting with ${f.boss} comes with ${who.hp} health, not ${was.hp}.`;
   const grown = was === null ? "" : grewWords(f.grew, was, f.boss);
   return `${grown === "" ? "" : `${grown} `}Take ${digOnOreWords(f)} at ${f.loud} noise. ${goes} You can do this ${timesWord(f.left)}${f.made > 0 ? " more" : ""} here${f.left > 1 ? `, to ${listed(f.steps)} health` : ""}. Once you take or skip what's offered, you leave the face.`;
 }

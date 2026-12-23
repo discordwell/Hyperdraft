@@ -13,7 +13,7 @@ import { kindId } from "../mechanics/course/kinds.ts";
 import type { NoiseView } from "../mechanics/noise/index.ts";
 import { actSends, arrivalCost, noise, oneMore, oneMoreWords, sendAhead, waitsView, weightOf } from "../mechanics/noise/index.ts";
 import { NOISE_TUNING, noiseTuning } from "../mechanics/noise/tuning.ts";
-import { joined, waitPart } from "../mechanics/noise/waits.ts";
+import { joined } from "../mechanics/noise/waits.ts";
 import type { NoiseRun, NoiseState, Wait } from "../mechanics/types.ts";
 import { NOISE } from "../mechanics/types.ts";
 import { edit, flat, read, work } from "./helpers/course-fixture.ts";
@@ -222,15 +222,15 @@ describe("who waits steps in as soon as the boss has lost half his health (rule 
     expect(viewOf(late.next).told.map((a) => a.turns)).toEqual([1]);
   });
 
-  it("the page is told the health of the boss that calls him; The King's is his last notch, past the one a Hall Miner alone comes at", () => {
+  it("the page is told the health of the boss that calls him; of The King's it is his middle notch, past the one a Hall Miner alone comes at", () => {
     const f = fight({ full: 689 }, PICKS);
     expect(viewOf(f.s).told.map((a) => a.low)).toEqual([{ foe: f.foes[0], hp: 344 }]);
-    expect([NOISE_TUNING.waitPart, waitPart(noiseTuning(game), "delve_stowe")]).toEqual([2, KING.parts]);
+    expect([NOISE_TUNING.waitPart, KING.parts % NOISE_TUNING.waitPart]).toEqual([2, 0]);
     const king = (hp: number): string[] => kindsOf(played(fight({ key: "stowe", full: 300, hp }, ["pick"], { before: (es) => void (es.run.hp = es.run.maxHp = 500) })).next);
     // Turn 2 has started in both, so who stands in front of whom tells when he came: before the Miner his turn calls.
-    expect(king(104)[0]).toBe(EEL);
+    expect(king(154)[0]).toBe(EEL);
     const at = (hp: number): readonly number[] => read(asShown(fight({ key: "stowe", full: 300, hp }, ["pick", "pick"], { before: (es) => void (es.run.hp = es.run.maxHp = 500) })).next, game).enc.enemies.filter((e) => e.enemy === EEL).map((e) => e.maxHp - e.hp);
-    expect([at(204), at(104)]).toEqual([[0], [5]]);
+    expect([at(229), at(154)]).toEqual([[0], [5]]);
   });
 
   it("the log says who steps in and why", () => {

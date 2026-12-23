@@ -108,7 +108,7 @@ export const KING = {
    * Two notches where he had three (as asked, 2026-12-23): with a man on her course at each he ended 53 of the 103 who
    * came to him, 21 of the 32 who came with walls.
    */
-  parts: 3,
+  parts: 4,
   /** The Guard his men give him at each notch, until his turn. */
   closes: [120, 300],
   /** One Hall Miner comes when none has empty arms, while fewer than this many stand, unless the kit holds the horn (story 7.4). */

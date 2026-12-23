@@ -310,8 +310,7 @@ function tuningFaults(t: NoiseTuningAll): MechFault[] {
   if (!["cancels", "comes", "waits"].includes(t.wonFight))
     out.push({ code: "tuning", path: `${path}.wonFight`, message: `wonFight is ${String(t.wonFight)}: "cancels" (what was told never comes), "comes" (it comes in as the room would be cleared) or "waits" (it waits with the act's boss)` });
   if (!Number.isInteger(t.waitTurn) || t.waitTurn < 2) out.push({ code: "tuning", path: `${path}.waitTurn`, message: `waitTurn is ${t.waitTurn}: a whole number of 2 or more, so he never comes in before a player has read him` });
-  for (const [k, part] of [["waitPart", t.waitPart], ...Object.entries(t.waitPartOf ?? {}).map(([id, p]) => [`waitPartOf.${id}`, p] as const)] as const)
-    if (!Number.isInteger(part) || part < 2) out.push({ code: "tuning", path: `${path}.${k}`, message: `${k} is ${part}: a whole number of 2 or more, the parts of the boss's health with one left` });
+  if (!Number.isInteger(t.waitPart) || t.waitPart < 2) out.push({ code: "tuning", path: `${path}.waitPart`, message: `waitPart is ${t.waitPart}: a whole number of 2 or more, the parts of the boss's health with one left` });
   return out;
 }
 
@@ -339,7 +338,7 @@ const comesAt = (x: Told): number => x.due + (x.held === undefined ? 0 : 1);
 const bossIn = (es: EncSim): EnemyState | undefined => es.enc.enemies.find((e) => enemyDef(es.game.content, e.enemy).role === "boss");
 
 /** Whether a foe has lost what calls in the one who waits with him: the one place that says so. */
-export const isLow = (es: EncSim, foe: EnemyState): boolean => foe.hp <= lowAt(noiseTuning(es.game), foe.enemy, foe.maxHp);
+export const isLow = (es: EncSim, foe: EnemyState): boolean => foe.hp <= lowAt(noiseTuning(es.game), foe.maxHp);
 
 /** Whether he who waits with the boss comes in now for what the boss has lost: not in the turn Brace the Door holds him. */
 function called(es: EncSim, x: Told): boolean {
@@ -358,7 +357,7 @@ export function comesForward(es: EncSim): void {
   if (n === null || es.enc.outcome !== null || es.enc.phase !== "player") return;
   for (const x of n.told.filter((x) => called(es, x))) {
     n.told = n.told.filter((y) => y !== x);
-    const boss = bossIn(es)!, says = () => `The ${arrivalView(es.game, es.run, x).name} steps in front of ${inSentence(enemyDef(es.game.content, boss.enemy).name)}: he has lost ${lostWords(noiseTuning(es.game), boss.enemy)}.`;
+    const boss = bossIn(es)!, says = () => `The ${arrivalView(es.game, es.run, x).name} steps in front of ${inSentence(enemyDef(es.game.content, boss.enemy).name)}: he has lost ${lostWords(noiseTuning(es.game))}.`;
     n.forward = { turn: es.enc.turn, uid: bringIn(es, n, x, () => emitMech(es, NOISE, "forward", x.level, says)) };
   }
 }
@@ -473,7 +472,7 @@ export const drawsWords = (d: DrawsView): string =>
 /** The boss he waits with and the health of his that brings him in, while the boss stands. */
 function lowView(es: EncSim, x: Told): { readonly low?: { readonly foe: number; readonly hp: number } } {
   const boss = x.waited === "boss" ? bossIn(es) : undefined;
-  return boss === undefined ? {} : { low: { foe: boss.uid, hp: lowAt(noiseTuning(es.game), boss.enemy, boss.maxHp) } };
+  return boss === undefined ? {} : { low: { foe: boss.uid, hp: lowAt(noiseTuning(es.game), boss.maxHp) } };
 }
 
 export function arrivalView(game: Game, run: RunState, who: Wait): ArrivalView {
@@ -712,7 +711,7 @@ const RULES: readonly MechRule[] = [
   // 2026-12-22 (dig on; noise/waits.ts).
   {
     id: "noise.waits",
-    text: `One waits with an act's boss: the first to go ahead. Each after him that a fight's noise woke makes him come a level heavier instead. The boss's fight shows him from its first turn, and he steps in front of the boss ${stepsInWords(T, "")}. What is left of that Work then lands on him, and he first acts in the next turn's foes' turn. If one hit takes all the health the boss has left, the fight is won and he never comes. Where the boss's bar has notches of its own, he steps in at the last of them. One that woke at an Event you dug stands in your next fight from its first turn. Where that is the boss's own fight, he who waits there comes heavier by all of his levels, or he waits there himself. He does not wait past his act.`,
+    text: `One waits with an act's boss: the first to go ahead. Each after him that a fight's noise woke makes him come a level heavier instead. The boss's fight shows him from its first turn, and he steps in front of the boss ${stepsInWords(T)}. What is left of that Work then lands on him, and he first acts in the next turn's foes' turn. If one hit takes all the health the boss has left, the fight is won and he never comes. One that woke at an Event you dug stands in your next fight from its first turn. Where that is the boss's own fight, he who waits there comes heavier by all of his levels, or he waits there himself. He does not wait past his act.`,
   },
   {
     id: "noise.act-count",
