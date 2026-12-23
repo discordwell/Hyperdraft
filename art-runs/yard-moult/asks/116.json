@@ -1,0 +1,12 @@
+[
+ {
+  "out": "../book/hero/soft.png",
+  "size": "1024x1536",
+  "transparent": true,
+  "refs": [
+   "../book/hero/soft.png",
+   "../book/hero/idle.png"
+  ],
+  "prompt": "Make the FIRST reference picture again: the same unfinished drawing, thin brown pen lines on bare vellum, no dark contour, no colour, the same big soft body in the same pose with the same folds, the same size on the sheet, cut out, on full transparency. Only her head is another: it is the head of the woman on the SECOND reference picture, line for line, the same nose, the same thin arched brows lifted and not drawn into a scowl, the same heavy eyelids, the same soft jaw and small round chin, drawn in the same thin brown pen without colour, her hair wet and hanging in strands. She is worn out and watchful, not angry."
+ }
+]

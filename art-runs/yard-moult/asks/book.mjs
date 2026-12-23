@@ -39,7 +39,7 @@ writeFileSync(KEEP, `${JSON.stringify([...painted].sort(), null, 1)}\n`);
 
 const SAMPLE = `../book/manner-${M.sample}.png`;
 const BARE = `She has crawled out of her shell a minute ago: a big heavy body in thick, creased, sagging hide, bunched at the knees and elbows, the huge claw as limp as an empty mitten, her cropped hair wet. And the painter has not finished her: SHE HAS NO CONTOUR. Everything else in this book has a firm dark outline; she is only the first drawing on the vellum, thin pale grey-brown lines of a lead point over one flat tone of bare vellum, with a second, slightly darker tone in the deepest folds. No blue, no gold, no dark line anywhere on her but the eyes and the lines of the face, which are firmer. Her silhouette is whole and clear all the same.`;
-const FACE = "Her face is the one on the model sheet, line for line: forty-three, tired, the nose broken and set badly, heavy eyelids, a deep crease from nose to mouth, a wide jaw, grey in the short cropped hair. She is not young, not handsome and not a man.";
+const FACE = "Her face is the one on the picture of her standing in her shell, line for line: a woman of forty-three, tired, the nose broken once and set a little crooked, heavy eyelids, thin arched brows that are lifted and not drawn into a scowl, a fuller lower lip, a soft jaw, a little slack, that runs in one curve to a small round chin, short rough brown hair with much grey.";
 const SHELL = "From the neck to the feet she is covered in a shell she has grown, in the forms of fluted plate armour of 1510, ultramarine with ochre edges; the right arm is one huge blunt-toothed crusher claw, the left ends in a small slender claw.";
 const LOYS = "His face is the one on his model sheet, line for line.";
 /** An old prompt without the words that say how it is made, and who the old references were. */
@@ -77,6 +77,13 @@ const ANEW = {
 };
 /** Where the old pictures left room for words there is none now. */
 const noRoom = (p) => p.replace(/[^.]*\b(?:third|thirds|half|quarter) of the picture\b[^.]*\./g, " ").replace(/[^.]*words will stand there\./g, " ");
+/** Where on the screen it stands, and that it is cut out. */
+const place = (k) => ({
+  figure: "It is a figure of a fight in a game: it stands on a field of gold, deep blue or near black, about 450 px high on the screen, cut out, on full transparency.",
+  thing: "It is the picture of a thing a player owns: 40 px wide in the bar at the head of the page, 300 px on a page of its own, cut out, on full transparency.",
+  card: "It is the picture on a playing card: 180 px wide in the hand, 420 px when it is offered, cut out, on full transparency.",
+  scene: /^event\//.test(k) ? "It stands beside a few words, in a frame 470 px wide and 810 high, cut out, on full transparency; gold is laid behind it." : "It stands on a page of the game in a frame of its own, cut out, on full transparency; gold, deep blue or near black is laid behind it.",
+})[kindOf(k)];
 const ground = (k) => (/^ground\//.test(k) ? ` ${M.ground}` : /^(page|scene|event)\//.test(k) ? ` ${M.field}` : "");
 /** Who is in it, by the old references: she, soft or hard; Loy. */
 const sheIn = (k) => k.startsWith("hero/") || /idle|soft-a/.test(JSON.stringify(OLD.get(k)?.refs ?? [])) || OLD.get(k)?.prompt.includes("Gunnora") === true;
@@ -89,17 +96,17 @@ function over(k, { as = k, more = "" } = {}) {
   const kind = kindOf(k), soft = isSoft(k) || k === "hero/out" || old.prompt.includes(PALE), she = sheIn(as), loy = loyIn(k);
   const card = k.startsWith("card/"), piece = k === "card/grit_in" || k === "page/lost" || old.prompt.includes("The woman herself is not in the picture");
   // hero/out has both of her: the finished shell and the unfinished woman.
-  const face = !she ? "" : piece ? "Every blue thing in the picture is a piece of that woman's shell, ultramarine with ochre edges, as on her own sheet. The woman herself is not in the picture: no face, no figure." : card ? `If her face is to be seen at all, it is the one on the model sheet and no other. ${FACE.split(": ")[1].replace(/^./, (c) => `She is ${c}`)}` : FACE;
+  const face = !she ? "" : piece ? "Every blue thing in the picture is a piece of that woman's shell, ultramarine with ochre edges, as on her own sheet. The woman herself is not in the picture: no face, no figure." : card ? `If her face is to be seen at all, it is the one on the picture of her standing in her shell and no other. ${FACE.split("line for line: ")[1].replace(/^./, (c) => `She is ${c}`)}` : FACE;
   const who = [face, she && !isSoft(k) && !soft && !card && !piece ? SHELL : "", card && she && !piece && !soft ? "Whatever is seen of her shell is ultramarine with ochre edges, the great claw on her right arm, the small slender one on her left." : "", soft ? BARE : "", loy ? LOYS : ""].join(" ");
   const again = painted.has(as);
   const model = again ? [`../in/${as}.png`] : (old.refs ?? []).map((r) => r.replace("../in/", "../book/").replace("hero/soft-a", "hero/soft"));
-  const sheets = [...(she ? [...(piece ? [] : ["../book/hero/head.png"]), ...(k === "hero/idle" || soft ? [] : ["../book/hero/idle.png"])] : []), ...(loy && !k.startsWith("person/") ? ["../book/person/loy-head.png"] : [])].filter((r) => !model.includes(r));
-  const refs = [...new Set([...model, ...sheets, SAMPLE])];
+  const sheets = [...(she ? [...(k === "hero/idle" ? [] : ["../book/hero/idle.png"])] : []), ...(loy && !k.startsWith("person/") ? ["../book/person/loy-head.png"] : [])].filter((r) => !model.includes(r));
+  const refs = [...new Set([SAMPLE, ...model, ...sheets])];
   const what = ANEW[k] ?? (SHAPE(k) === null ? (x) => x : noRoom)(again ? (isSoft(k) ? "" : k === "hero/out" ? OUT : matter(old.prompt)) : old.prompt.replace(PALE, "").replace(BEAST, BEAST).replace(said(PLATE), "Every beast in it is the real animal, very large, with no human expression.").replace(CUT, "").replace(END, ""));
-  const lead = again && SHAPE(k) !== null && !(k in ANEW) ? "The FIRST reference picture shows who and what is meant, in another manner and another format: compose it new for this one." : /^ground\//.test(k) ? "The FIRST reference picture shows the place that is meant, in another manner and another format: make it again from the beginning, the same things in it, as this book would paint it." : again && !(k in ANEW) ? "Make the FIRST reference picture again from the beginning in another manner: the same figures in the same pose, seen from the same side, with the same proportions and the same parts in the same places, " + (/^(foe|hero|cast)\//.test(k) ? "with an empty margin of a sixteenth of the sheet left on all four sides, also where the reference picture touches its edge or is cut by it: there the missing tip is drawn whole." : "filling the sheet the same way.") : "";
-  const seen = sheets.length > 0 ? " The picture with a head three times is the model sheet for that face; any other sheet of the same person shows how this book draws them." : "";
+  const lead = again && SHAPE(k) !== null && !(k in ANEW) ? "The SECOND reference picture shows who and what is meant, in another manner and another format: compose it new for this one." : /^ground\//.test(k) ? "The SECOND reference picture shows the place that is meant, in another manner and another format: make it again from the beginning, the same things in it, as this book would paint it." : again && !(k in ANEW) ? "Make the SECOND reference picture again from the beginning in the manner of the first: the same figures in the same pose, seen from the same side, with the same proportions and the same parts in the same places, " + (/^(foe|hero|cast)\//.test(k) ? "with an empty margin of a sixteenth of the sheet left on all four sides, also where the reference picture touches its edge or is cut by it: there the missing tip is drawn whole." : "filling the sheet the same way.") : "";
+  const seen = sheets.length > 0 ? " The other reference pictures show the same person as this book draws them." : "";
   return { out: `../book/${k}.png`, size: /^ground\//.test(k) ? "2172x724" : (SHAPE(k)?.size ?? old.size), transparent: true, refs,
-    prompt: `${frame(k)} ${lead}${seen} What it is: ${what} ${who}${ground(k)} ${more} The LAST reference picture is a page of the same book and shows the manner only: the weight of the contour, the flat colour, the folds; its own faces and its red are not to be copied. ${M.hand}${kind === "card" ? ` ${END}` : ""}`.replace(/\s+/g, " ").trim() };
+    prompt: `${M.key} ${place(k)} ${frame(k)} ${lead}${seen} What it is: ${what} ${who}${ground(k)} ${more} ${M.care}${kind === "card" ? ` ${END}` : ""}`.replace(/\s+/g, " ").trim() };
 }
 
 const rest = (...ids) => ids.map((i) => `foe/${i}`);
