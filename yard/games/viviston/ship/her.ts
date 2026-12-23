@@ -2,7 +2,7 @@
 import type { Answers, HerBody } from '../client/ship.ts';
 import { makeArms } from '../client/fight/arms.ts';
 import { dims } from './dead.ts';
-import { createShip, preparing } from './index.ts';
+import { createShip, prepare } from './index.ts';
 
 /** She takes this much of the window's width when she is seen whole at a zoom of 1. */
 const WHOLE = 0.86;
@@ -15,7 +15,7 @@ export const grown: HerBody = {
   // Late in a run her fins stand higher than her arms hang.
   rise: (far) => 0.05 * Math.min(1, Math.max(0, (far - 0.35) / 0.25)),
   arms: (host) => makeArms(host, () => (drawn?.isConnected === true ? drawn : null)),
-  preparing,
+  prepare,
   make(host, { still, quality }) {
     const ship = createShip(host, { bare: true, still, quality }), canvas = host.lastElementChild as HTMLCanvasElement; drawn = canvas;
     const place: Answers['place'] = (id, level) => { const at = ship.place(id, level); return at.r === 0 ? null : at; };

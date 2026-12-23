@@ -12,7 +12,8 @@ import type { Body } from "./her.ts";
 import { partsOf, withMaybe } from "./her.ts";
 import { point, usePoint } from "./point.ts";
 import { tendon } from "./shapes.ts";
-import { breath, inSlices } from "../ship/slices.ts";
+import { armsOpen } from "../ship-painted/ahead.ts";
+import { cardFree } from "../ship/card.ts";
 import type { Her as Living, Mark, Part, View } from "./ship.ts";
 import { body as made } from "./ship.ts";
 
@@ -91,13 +92,13 @@ export function afterHer(what: () => void): void { if (onHerWay === null) what()
 function stands(): void { onHerWay?.(); onHerWay = null; for (const what of waiting.splice(0)) idle(what); }
 /** A moment in which the page has nothing else to do. */
 export const idle = (what: () => void): void => { if (window.requestIdleCallback === undefined) setTimeout(what, 60); else requestIdleCallback(what, { timeout: 1500 }); };
-/** She is made when the page she is on has been seen, and piece by piece: what makes her holds the page up. The page after it goes on where this one left off. */
-let pieces: Generator<void, void> | null = null;
+/** She is made when the page she is on has been seen, and piece by piece: what makes her holds the page up. Her hands are made before her first picture, for behind it they would wait until it is drawn. */
 const seenFirst = (steps: readonly (() => void)[]): (() => void) => {
   let on = true;
   const go = async (): Promise<void> => {
-    await inSlices((pieces ??= made.preparing()), () => on);
-    for (const step of steps) { await breath(); if (!on) return; step(); }
+    await made.prepare(() => on);
+    if (on) await armsOpen();
+    for (const step of steps) { await cardFree(); if (!on) return; step(); }
   };
   const frame = requestAnimationFrame(() => void go());
   return () => { on = false; cancelAnimationFrame(frame); };

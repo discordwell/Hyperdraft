@@ -10,7 +10,8 @@ import type { Soup, V3 } from './sculpt.ts';
 import { clamp, rng } from './sculpt.ts';
 import { ARMS, WOUNDS, WOUND_PHI } from './body.ts';
 import { grains, grinding, noTiles, tiles } from './grain.ts';
-import { breath } from './slices.ts';
+import { cardFree } from './card.ts';
+import { inSlices } from './slices.ts';
 import { crateShape, dishes, drops, letters, looks } from './look.ts';
 import type { Looks, Shared } from './look.ts';
 import type { Origin, Part } from './part.ts';
@@ -119,10 +120,11 @@ function join(patches: readonly Patch[], soup: Soup): { g: THREE.BufferGeometry;
 
 /** A canvas that the graphics card already has a hold of, for the next one of her. */
 let spare: HTMLCanvasElement | null = null;
-/** What can be made of her before she is asked for, piece by piece. */
-export function* preparing(): Generator<void, void> {
-  yield* grinding(); yield;
-  if (spare !== null) return;
+/** Makes what can be made of her before she is asked for, piece by piece, for as long as she is still wanted. */
+export async function prepare(on: () => boolean): Promise<void> {
+  await inSlices(grinding(), on);
+  await cardFree();
+  if (spare !== null || !on()) return;
   // Asked for as three asks for it: it takes what is there.
   const canvas = document.createElement('canvas');
   if (canvas.getContext('webgl2', { alpha: true, depth: true, stencil: false, antialias: true, premultipliedAlpha: true, preserveDrawingBuffer: false, powerPreference: 'high-performance', failIfMajorPerformanceCaveat: false }) !== null) spare = canvas;
@@ -363,7 +365,7 @@ export function createShip(host: HTMLElement | HTMLCanvasElement, opts: Options 
     // never less than one and a half dots to a point while she can: at one, the edges of her fins are steps
     const d = high ? Math.min(1.5, opts.still ? 1.5 : pace.finest) : Math.min(1, window.devicePixelRatio || 1);
     if (w === size.w && h === size.h && d === dots) return;
-    size.w = w; size.h = h; dots = d; renderer.setPixelRatio(d); renderer.setSize(Math.max(1, w), Math.max(1, h), false); dirty = true;
+    size.w = w; size.h = h; dots = d; renderer.setDrawingBufferSize(Math.max(1, w), Math.max(1, h), d); dirty = true;
     if (hull) { want = aim(wanted, hull.plan, size.w / Math.max(1, size.h)); if (!eyeNow) eyeNow = want; }
   }
   function draw(show = true): void {
@@ -454,15 +456,19 @@ export function createShip(host: HTMLElement | HTMLCanvasElement, opts: Options 
     const lit = new THREE.Scene(), cast = new THREE.Scene();
     lit.add(h.group, sore, discs); cast.add(h.shade);
     await Promise.all([renderer.compileAsync(lit, cam), renderer.compileAsync(cast, sun)]);
-    // Then each is drawn once by itself, very small: the rest of the making is done at a first drawing, and all at once it held the page up again (2026-12-23).
+    // Taken up once, each has to be whole on the card: it is made so there while the page goes on, and not when the page asks for it.
+    const gl = renderer.getContext(); for (const p of renderer.info.programs ?? []) gl.useProgram((p as unknown as { readonly program: WebGLProgram }).program); renderer.resetState(); gl.flush();
+    // Then each is drawn once by itself, very small: the rest of the making is done at a first drawing, and all at once it held the page up again. The sparks too: they were asked for first right behind her first large picture, and the page waited until that was drawn (2026-12-23).
     const tiny = new THREE.WebGLRenderTarget(4, 4), one = new THREE.Scene();
-    for (const [from, eye] of [[h.group, cam], [sore, cam], [h.shade, sun]] as const) for (const o of [...from.children]) {
-      await breath();
+    discs.count = 1; discs.setMatrixAt(0, new THREE.Matrix4().makeScale(0, 0, 0));
+    for (const [from, eye] of [[h.group, cam], [sore, cam], [lit, cam], [h.shade, sun]] as const) for (const o of [...from.children]) {
+      if (o === h.group || o === sore) continue;
+      await cardFree();
       if (gone) break;
       one.add(o); renderer.setRenderTarget(tiny); renderer.render(one, eye); renderer.setRenderTarget(null); from.add(o);
     }
     tiny.dispose(); lit.clear(); cast.clear();
-    await breath();
+    await cardFree();
   }
   function show(h: Hull, next: Part[]): void {
     for (const p of next) if (!lives.has(p.id)) lives.set(p.id, { age: HEALED, long: 1.6, flies: false, seated: true, lit: p.lit ?? 0, litNow: 0, hurt: p.hurt ?? 0, flash: 0, push: new THREE.Vector3(), roll: 0, whole: 0, hold: new THREE.Vector3(), shut: 0 });

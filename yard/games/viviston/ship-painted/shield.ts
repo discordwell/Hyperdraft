@@ -138,6 +138,8 @@ void main(){/* the ring lies flat in the skin, seen from the side */float l=leng
 /** Where an arm goes through one: the middle of its wrist there, half how wide it is, the way it goes in (an angle, y down), and how hard its hand holds. */
 export type Ring = Spot & { readonly wide: number; readonly turn: number; readonly hard: number; readonly seed: number; readonly alpha: number; readonly whose: Whose };
 
+/** What they are drawn with (`begin` in gl.ts). */
+export const SHIELD_WORDS = [[SKIN_V, SKIN_F], [RING_V, RING_F]] as const;
 /** Draws them, in the one context that draws her arms. */
 export class Shields {
   private readonly gl: GL; private readonly skin: Program; private readonly round: Program; private readonly leaf: Grid; private readonly grit: WebGLTexture; private readonly deep = new Map<Field, WebGLTexture>();

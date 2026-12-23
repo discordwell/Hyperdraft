@@ -13,19 +13,32 @@ export const pictures: readonly string[] = Object.keys(info).filter((k) => files
 export const sizeOf = (name: string): Size | undefined => info[name];
 
 export type Program = { readonly it: WebGLProgram; readonly at: (name: string) => WebGLUniformLocation | null };
-export function program(gl: GL, vertex: string, fragment: string): Program {
-  const it = gl.createProgram();
-  for (const [kind, text] of [[gl.VERTEX_SHADER, vertex], [gl.FRAGMENT_SHADER, fragment]] as const) {
+type Begun = { readonly it: WebGLProgram; readonly shaders: readonly WebGLShader[] };
+const begun = new WeakMap<GL, Map<string, Begun>>();
+const start = (gl: GL, vertex: string, fragment: string): Begun => {
+  const it = gl.createProgram(), shaders = ([[gl.VERTEX_SHADER, vertex], [gl.FRAGMENT_SHADER, fragment]] as const).map(([kind, text]) => {
     const s = gl.createShader(kind) as WebGLShader;
     gl.shaderSource(s, `#version 300 es\nprecision highp float;precision highp sampler2D;\n${text}`);
-    gl.compileShader(s);
-    if (!gl.getShaderParameter(s, gl.COMPILE_STATUS) && !gl.isContextLost()) throw new Error(`${gl.getShaderInfoLog(s)}`);
-    gl.attachShader(it, s);
-  }
+    gl.compileShader(s); gl.attachShader(it, s);
+    return s;
+  });
   gl.bindAttribLocation(it, 0, "at");
   gl.linkProgram(it);
-  if (!gl.getProgramParameter(it, gl.LINK_STATUS) && !gl.isContextLost()) throw new Error(`${gl.getProgramInfoLog(it)}`);
+  return { it, shaders };
+};
+/** What will be asked for with `program`: the card makes them while the page goes on (`ship/card.ts`). */
+export function begin(gl: GL, words: readonly (readonly [vertex: string, fragment: string])[]): void {
+  const mine = new Map<string, Begun>(); begun.set(gl, mine);
+  for (const [v, f] of words) { const p = start(gl, v, f); mine.set(v + f, p); gl.useProgram(p.it); }
+  gl.useProgram(null); gl.flush();
+}
+export function program(gl: GL, vertex: string, fragment: string): Program {
+  const mine = begun.get(gl), had = mine?.get(vertex + fragment), { it, shaders } = had ?? start(gl, vertex, fragment);
+  mine?.delete(vertex + fragment);
+  if (!gl.getProgramParameter(it, gl.LINK_STATUS) && !gl.isContextLost()) throw new Error(`${shaders.map((s) => gl.getShaderInfoLog(s)).join(" ")} ${gl.getProgramInfoLog(it)}`);
+  // All its names are asked for now: asked for at its first drawing, the page would wait for whatever is being drawn then (`ship/card.ts`).
   const known = new Map<string, WebGLUniformLocation | null>();
+  for (let i = 0, n = gl.getProgramParameter(it, gl.ACTIVE_UNIFORMS) as number; i < n; i++) { const name = gl.getActiveUniform(it, i)?.name; if (name !== undefined) known.set(name, gl.getUniformLocation(it, name)); }
   return { it, at: (name) => { let l = known.get(name); if (l === undefined) known.set(name, (l = gl.getUniformLocation(it, name))); return l; } };
 }
 
