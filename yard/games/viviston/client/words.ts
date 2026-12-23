@@ -150,7 +150,7 @@ export const ABOARD = {
   title: (n: number): string => (n === 1 ? "Take them aboard?" : "Who comes aboard?"),
   under: (from: Unasked, n: number, refuse: boolean): string => (n > 1 || refuse ? `${n > 1 ? "One of them can, and whoever" : "Whoever"} we leave is not met again${from === "signal" ? ", and what we paid stays paid" : ""}.` : ""),
   does: "Does", costs: "Costs", nothing: "Nothing.",
-  yes: (name: string): string => `${name} comes aboard`,
+  yes: (name: string): string => `${name} ${name === "The Abernathys" ? "come" : "comes"} aboard`,
   nobody: { act: "Nobody comes aboard", name: "Nobody" },
 } as const;
 export const ARM = {
@@ -191,6 +191,9 @@ export const SEAM = {
   mends: (n: number): string => `+${n} blood`, on: "Go on",
   /** The end of an act is a picture and the count of what came this far (asked for so, 2026-12-23). */
   brings: (n: number): string => `${boxes(n)} aboard`,
+  /** Beside the lights of the city as the first act ends: what is left, and what the containers aboard are worth there (asked for so, 2026-12-23). */
+  left: (n: number): string => `${lights(n)} left.`,
+  lights: (n: number, more: number): string => (n === 0 ? "No container is aboard to light more." : `The ${n === 1 ? "container" : boxes(n)} aboard will light ${more} more.`),
   /** In place of what the lights do to the last ship (`CITY.fires` in wiki/words.ts). */
   dark: "No light is left to burn the last ship.",
 } as const;

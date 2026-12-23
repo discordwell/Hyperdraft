@@ -76,7 +76,7 @@ export function Title({ box, model, send }: Props) {
   return (
     <div ref={leaving} className="hf" data-form={box.form ?? "desk"} data-page="title" style={{ width: w, height: h } as CSSProperties}>
       {import.meta.env.SSR ? <First size={box} stand={view} other={saved} /> : <><Water place="title" />{last !== null && <img className="hf-last" src={last} alt="" />}<Her {...body} size={box} view={view} /></>}
-      <Greets arms={body.arms} racks={body.racks} long={view.w * box.scale} />
+      <Greets arms={body.arms} racks={body.racks} long={view.w * box.scale} phone={phone} />
       <div className="hf-title">
         <Name />
         <p className="hf-hook">{other === undefined ? TITLE_WORDS.hook : TITLE_WORDS.begins(other.map(nameOf))}</p>

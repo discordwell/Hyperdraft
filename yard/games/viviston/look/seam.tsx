@@ -1,0 +1,89 @@
+// Where an act ends, in the new look: the ship that lay across her way drifts off behind her, dark and in pieces, and ahead Corrigan rises, first its ring, then its shadow, with the lights of the city in it that are left. The name of the act, two short sentences beside the lights, and her blood goes up; a press shows all of it at once (asked for so, 2026-12-23).
+import type { CSSProperties } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
+import type { DesignBox } from '../../../packages/shell/src/game.ts';
+import { NUMBERS } from '../content/numbers.ts';
+import { Quarters } from '../client/city.tsx';
+import type { Stand } from '../client/her-layer.tsx';
+import { calm, under } from '../client/her-layer.tsx';
+import { pace } from '../client/move/pace.ts';
+import { placeOf } from '../client/pages.tsx';
+import type { Props } from '../client/parts.tsx';
+import { Go, Page, barOf } from '../client/parts.tsx';
+import { CHART, SEAM } from '../client/words.ts';
+import { picture } from './art.ts';
+import { fitted } from './calls/call.ts';
+import { Crew } from './errands.ts';
+import { whale } from './index.ts';
+import { AHEAD, paintAhead } from './seam-sky.ts';
+
+/** She goes on to the right, a little under the ring. */
+const flies = (page: DesignBox): Stand => (page.form === 'phone' ? { x: 250, y: 290, w: 400 } : { x: 505, y: 676, w: 850 });
+/** A piece of the ship that lay across her way: its picture, where its middle lies, how wide it is, how it is turned, and how far it turns yet. Of the plates: which of the fourteen. None drifts through the act's name. */
+type Piece = { readonly src: string; readonly at: readonly [x: number, y: number]; readonly wide: number; readonly turn: number; readonly by: number; readonly plate?: number };
+const PLATES: readonly Piece[] = ([[2, 660, 200, 44, 20], [0, 455, 420, 52, 80], [9, 700, 330, 32, -60], [5, 670, 150, 34, 10], [12, 30, 520, 60, -30], [7, 760, 250, 22, 120], [3, 330, 520, 40, 50]] as const).map(([plate, x, y, wide, turn]) => ({ src: 'harrow-plates', at: [x, y] as const, wide, turn, by: turn > 30 ? 70 : -60, plate }));
+const BEHIND: Readonly<Record<1 | 2, readonly Piece[]>> = {
+  1: [{ src: 'harrow-hull', at: [190, 330], wide: 640, turn: 13, by: -7 }, { src: 'harrow-bow', at: [560, 300], wide: 150, turn: 64, by: 24 }, { src: 'harrow-tine', at: [650, 420], wide: 96, turn: -38, by: 50 }, { src: 'harrow-tine', at: [730, 176], wide: 80, turn: 120, by: -44 }, ...PLATES],
+  2: [{ src: 'adrift-garden', at: [330, 330], wide: 236, turn: -16, by: 14 }, { src: 'adrift-stern', at: [110, 376], wide: 270, turn: 158, by: -20 }, { src: 'adrift-reel', at: [560, 400], wide: 250, turn: 32, by: 34 }, { src: 'adrift-bow', at: [644, 216], wide: 270, turn: -34, by: -30 }],
+};
+/** So many quarters of the city come on one after the other, ms apart; and when her blood goes up, ms. */
+const LIGHTS = 38, HEALS = 2700;
+/** Where the light comes from, in the page: the upper left. */
+const SUN = [-0.66, -0.75] as const;
+
+/** It is drawn as the page lies in this window, and nothing of it is outside of that. */
+function Sky({ box, act }: { readonly box: DesignBox; readonly act: 1 | 2 }) {
+  const ref = useRef<HTMLCanvasElement>(null), { scale: k, offset } = box, x = -offset.x / k, y = -offset.y / k - 40, w = innerWidth / k, h = innerHeight / k + 40;
+  useLayoutEffect(() => { const c = ref.current; if (c === null) return; const dots = k * Math.min(2, devicePixelRatio, 2600 / innerWidth); c.width = Math.round(w * dots); c.height = Math.round(h * dots); paintAhead(AHEAD[act], c, x, y, dots); }, [act, k, w, h, x, y]);
+  return <canvas ref={ref} style={{ left: x, top: y, width: w, height: h }} />;
+}
+/** A piece of it, dead: no light of its own, and that of the sun on what is turned to the upper left, sharp along the edge there. */
+function Wreck({ src, wide, turn, plate, k }: Piece & { readonly k: number }) {
+  const ref = useRef<HTMLCanvasElement>(null);
+  useEffect(() => {
+    let gone = false; void picture(src).then((im) => {
+      const c = ref.current; if (gone || c === null) return; const [sw, sh, sx, sy] = plate === undefined ? [im.width, im.height, 0, 0] : [im.width / 7, im.height / 2, ((plate % 7) * im.width) / 7, plate < 7 ? 0 : im.height / 2], dots = k * Math.min(2, devicePixelRatio), w = Math.round(wide * dots), h = Math.round((w * sh) / sw);
+      c.width = w; c.height = h; c.style.width = `${wide}px`; c.style.height = `${(wide * sh) / sw}px`; const g = c.getContext('2d') as CanvasRenderingContext2D, put = (to: CanvasRenderingContext2D, dx = 0, dy = 0): void => to.drawImage(im, sx, sy, sw, sh, dx, dy, w, h); put(g);
+      // The way to the sun, as the piece is turned.
+      const a = (-turn * Math.PI) / 180, [lx, ly] = [SUN[0] * Math.cos(a) - SUN[1] * Math.sin(a), SUN[0] * Math.sin(a) + SUN[1] * Math.cos(a)], far = Math.abs(lx) * w * 0.5 + Math.abs(ly) * h * 0.5, falls = g.createLinearGradient(w / 2 + lx * far, h / 2 + ly * far, w / 2 - lx * far, h / 2 - ly * far);
+      falls.addColorStop(0, 'rgba(20,7,22,.3)'); falls.addColorStop(0.34, 'rgba(16,5,19,.62)'); falls.addColorStop(1, 'rgba(13,3,16,.93)'); g.globalCompositeOperation = 'source-atop'; g.fillStyle = falls; g.fillRect(0, 0, w, h);
+      const rim = Object.assign(document.createElement('canvas'), { width: w, height: h }), o = rim.getContext('2d') as CanvasRenderingContext2D, by = 2.2 * dots; put(o); o.globalCompositeOperation = 'destination-out'; put(o, -lx * by, -ly * by); o.globalCompositeOperation = 'source-atop'; o.fillStyle = 'rgb(255,222,196)'; o.fillRect(0, 0, w, h); g.globalAlpha = 0.6; g.drawImage(rim, 0, 0); g.globalAlpha = 1;
+    });
+    return () => { gone = true; };
+  }, [src, wide, turn, plate, k]);
+  return <canvas ref={ref} />;
+}
+
+export function CrossingPage(props: Props) {
+  const { box: shown, model } = props, { obs, purse } = model, page = placeOf(props, 'seam'), [host, setHost] = useState<HTMLElement | null>(null), crew = useRef<Crew | null>(null), scene = fitted(shown, { her: flies }), { k, box: laid } = scene, arms = obs?.arms.length ?? 0;
+  /** A press anywhere, and all of it is there. */ const [past, setPast] = useState(calm), [on, setOn] = useState(calm), /** Her blood has gone up. */ [healed, setHealed] = useState(calm);
+  useEffect(() => { setOn(true); const press = (): void => { setPast(true); setHealed(true); }, heals = setTimeout(() => setHealed(true), HEALS * pace()); addEventListener('pointerdown', press); addEventListener('keydown', press); return () => { clearTimeout(heals); removeEventListener('pointerdown', press); removeEventListener('keydown', press); }; }, []);
+  // Her hands lie as everywhere: from one place for all pages.
+  useEffect(() => { if (host === null) return; const it = (crew.current = new Crew(host, whale.arms, { calm: calm(), pace })); return () => { it.dispose(); crew.current = null; }; }, [host]);
+  useEffect(() => crew.current?.lies(arms, laid, scene.inside), [host, arms, shown]);
+  const mends = page?.mends ?? 0, seen = useMemo(() => (healed && mends > 0 ? { ...model, purse: { ...purse, blood: purse.blood + mends } } : model), [model, purse, healed, mends]);
+  if (page === null || obs === null) return null;
+  const act = obs.act === 1 ? 1 : 2, { city } = AHEAD[act], { lights, lightsMax, containers } = obs, more = containers * NUMBERS.relights, rest = barOf(shown), lies: CSSProperties = { transform: `translate(${laid.offset.x}px, ${laid.offset.y}px) scale(${laid.scale})` };
+  return (
+    <Page {...props} model={seen} at="seam" made="seam" bare rest={rest} stand={scene.stand} preview={false} foot={<Go k="on">{SEAM.on}</Go>}>
+      {createPortal(
+        <div className="lk-cross" data-past={past}>
+          <div className="lk-cross-page" style={lies}>
+            <div className="lk-ahead"><Sky box={laid} act={act} />
+              <Quarters s={city.w / 1000} shown={laid.scale} far of={lightsMax} quarter={(q) => ({ 'data-lit': on && q < lights, 'data-comes': q >= lights && q < lights + more, style: { transitionDelay: past ? '0s' : `calc(${1100 + q * LIGHTS}ms * var(--pace, 1))` } })} style={{ left: city.x - city.w / 2, top: city.y - city.w * 0.287 }} />
+            </div>
+            {BEHIND[act].map((p, i) => <i key={i} className="lk-piece" style={{ left: p.at[0], top: p.at[1], '--turn': `${p.turn}deg`, '--by': `${p.by}deg` } as CSSProperties}><Wreck {...p} k={laid.scale} /></i>)}
+          </div>
+        </div>, under().hold)}
+      {createPortal(<div ref={setHost} className="lk-cross-hands" />, under().front)}
+      {/* The light on her and on her hands: these two are over all of her layers, or they would find nothing to fall on. */}
+      {createPortal(['lk-sheds', 'lk-shines'].map((name) => <i key={name} className={name} data-ends={act} style={{ transform: `${lies.transform} translate(20px, 310px)` }} />), under().front.parentElement!)}
+      <article className="lk-seam" data-past={past} style={{ left: scene.x, top: scene.y - rest, width: laid.size.w, height: laid.size.h, scale: `${k}` } as CSSProperties}>
+        <h1>{CHART.act[obs.act]}</h1>
+        <p style={{ left: city.x - 230, top: AHEAD[act].says }}><b>{SEAM.left(lights)}</b> {SEAM.lights(containers, more)}</p>
+      </article>
+      {mends > 0 && <b className="lk-mends" data-there={healed} style={{ top: -rest + barOf(shown) }}>+{mends}</b>}
+    </Page>
+  );
+}

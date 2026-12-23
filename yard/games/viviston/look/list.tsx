@@ -105,7 +105,7 @@ export function Rows({ at, items, phone, root, there, near, gone = null, press, 
           const seen = small(one, hand, w - 2 * pad), face = one.is === 'part' ? faceOf(one.card) : null, number = phone ? 20 : 32;
           return press(one, { className: 'hf-thing-at lk-cell', style: { left: x, top: y, width: w, height: h } }, (
             <span className="lk-of" {...(near === one.id ? { 'data-near': '' } : {})} {...(gone === one.id ? { 'data-gone': '' } : {})}>
-              <span className="lk-says" style={{ left: pad, right: pad, top: h - air - hand - words }}><b><Name one={one} /></b><Says one={one} /></span>
+              <span className="lk-rule" style={{ left: pad, right: pad, top: h - air - hand - words }}><b><Name one={one} /></b><Says one={one} /></span>
               <span className="lk-shows" style={{ bottom: air - between, height: hand }}>{seen.looks}{face !== null && <span className="lk-number" style={{ left: Math.max(pad / 2, (w - seen.w) / 2 - number * (face.places > 1 ? 1.9 : 0.62)) }}><Grip face={face} size={number} /></span>}</span>
             </span>
           ));
@@ -124,7 +124,7 @@ export function Place({ at, all, phone, children }: { readonly at: Area; readonl
   const alone = ({ one, way }: Column): string | null => (phone && (way === 'own' || way === 'metal') && one.is === 'part' ? faceOf(one.card).way : null), gap = phone ? 5 : 30, n = all.length, tags = all.some((c) => c.tag !== null), high = phone ? (at.h - gap * (n - 1)) / Math.max(1, n) : at.h, wide = phone ? at.w : Math.min(460, (at.w - gap * Math.max(1, n - 1)) / Math.max(n, 2)), [least, most] = phone ? [10.5, 13.5] : [15.8, 20];
   const letters = Math.min(most, ...all.map((c) => { const { one, tag } = c, words = written(one), by = alone(c); return lettersIn({ ...words, way: by === null ? words.way : null, name: `${tag !== null && phone ? `${tag}: ` : ''}00 ${by ?? nameIn(one)}` }, wide, high - (tags && !phone ? 1.3 * most : 0), least, most, true, 1.3) || least; }));
   return (
-    <div className="lk-place" data-n={n} style={{ left: at.x, top: at.y, width: at.w, height: at.h, gap, fontSize: letters }}>
+    <div className="lk-foot" data-n={n} style={{ left: at.x, top: at.y, width: at.w, height: at.h, gap, fontSize: letters }}>
       {n === 0 && children}
       {all.map((c) => { const { tag, way, one } = c, by = alone(c); return (
         <div key={`${way}/${one.id}`} data-way={way} style={phone ? {} : { width: wide }}>
