@@ -67,6 +67,8 @@ const client: GameClient<Shape> = {
   views,
   // The page is as wide as the window (drawn for 1728 by 934): no plain band at its sides.
   fillsWindow: true,
+  // What a slip lies over is not seen beside it (fight.tsx), so nothing makes way for it.
+  handMoves: { way: 0 },
   forms: ["desk", "phone"],
   turn,
   // What a phone held upright shows until it is turned.

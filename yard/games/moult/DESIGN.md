@@ -7,7 +7,7 @@ fight, soft as butter, while something is trying to eat you.
 way I hit harder is to throw all of it away. Do I climb out now, or after this blow?*
 
 It is a traditional deckbuilder: one hero on the left, foes on the right who show what they will do, a hand of five, three
-energy, a deck that starts weak and becomes absurd, three acts on a map with every stop in sight, gold, shops, relics,
+energy, a deck that starts weak and becomes absurd, three acts on a map with every stop in sight, pearls to pay with, shops, relics,
 potions, rests, hard fights, bosses. Nothing else is new. No board, no second hand, no new screen.
 
 ## The rules that are ours

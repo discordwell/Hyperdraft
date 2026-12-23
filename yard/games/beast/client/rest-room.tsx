@@ -1,9 +1,9 @@
 // The Rest room (2026-12-23): a warm bay for each thing it offers, let into the wall of the floor's corridor under the
 // room's sign: the bunk he sleeps in, and the table where cards are made better. A bay is the whole button that takes it;
-// its tag says what comes of it. As he lies down the lights go out, so the press that sleeps goes on once it is dark.
+// its tag says what comes of it. As he lies down what it heals goes up to his health in the bar, and the lights go out.
 
-import type { CSSProperties, MouseEvent, ReactNode } from "react";
-import { useEffect, useRef, useState } from "react";
+import type { CSSProperties, ReactNode } from "react";
+import { useRef } from "react";
 import type { Rect } from "../../../packages/shell/src/game.ts";
 import { useStore } from "../../../packages/shell/src/app/context.tsx";
 import { useStill } from "../../../packages/shell/src/cinema/use-still.ts";
@@ -11,7 +11,7 @@ import { ActionButton } from "../../../packages/shell/src/ui/Button.tsx";
 import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { Alive, dims, mote, type Patch } from "./alive.tsx";
-import { useMoves } from "./door.tsx";
+import { RESTED_CHIP, healedWords } from "./fight.tsx";
 import { sign, worn } from "./low-security.tsx";
 import { TAP, lineH, wrap } from "./phone/rect.tsx";
 import { PALETTE } from "./skin.tsx";
@@ -20,14 +20,15 @@ import { DEEP_CELLS } from "./skin/brush.ts";
 import { Painted } from "./skin/painted.tsx";
 import { trophies } from "./skin/site.tsx";
 import type { ROOM_THINGS } from "./skin/trophies.ts";
+import { ease, swell } from "./skin/foe-pose.ts";
+import { healthIn, useStop } from "./stop-moves.ts";
+import { STOPS } from "./stops.ts";
 import type { Offer } from "./views.tsx";
 import { REST_HEAL, offerWords } from "./views.tsx";
 
-/** How long the lights take to go out. */
-const DARK_MS = 520;
 const { deep, steel } = DEEP_CELLS;
 
-type Plan = { /** The measure everything thin is drawn in: 1 on a desk's full wall. */ readonly u: number; readonly post: number; readonly box: number; readonly foot: number; readonly sign: Rect; readonly bays: readonly Rect[] };
+type Plan = { /** The measure everything thin is drawn in: 1 on a desk's full wall. */ readonly u: number; readonly post: number; readonly box: number; readonly foot: number; readonly sign: Rect; /** Where the bays begin, from the top. */ readonly top: number; readonly bays: readonly Rect[] };
 
 function plan(w: number, h: number, n: number): Plan {
   const small = h < 380;
@@ -40,7 +41,7 @@ function plan(w: number, h: number, n: number): Plan {
   const wide = n * (each + 2 * post) + (n - 1) * between;
   const left = Math.max(0, (w - wide) / 2);
   const signW = Math.round(signH * 4);
-  return { u, post, box, foot, sign: { x: Math.round((w - signW) / 2), y: 0, w: signW, h: signH }, bays: Array.from({ length: n }, (_, i) => ({ x: Math.round(left + i * (each + 2 * post + between) + post), y: top, w: each, h: high })) };
+  return { u, post, box, foot, sign: { x: Math.round((w - signW) / 2), y: 0, w: signW, h: signH }, top, bays: Array.from({ length: n }, (_, i) => ({ x: Math.round(left + i * (each + 2 * post + between) + post), y: top, w: each, h: high })) };
 }
 
 /** The bays' places in a room `w` by `h`, from its top left corner. */
@@ -106,7 +107,9 @@ function Bay(props: { readonly offer: Offer; readonly at: Rect; readonly heal: n
   return (
     <ActionButton actionKey={offer.k} tip={tip} control={`choose-${offer.what}`} style={{ ...BARE, position: "absolute", left: at.x, top: at.y, width: at.w, height: at.h }}>
       <span aria-hidden="true" style={{ height: over, flex: "none", boxSizing: "border-box", paddingBottom: over * STANDS, display: "flex", alignItems: "flex-end", justifyContent: "center", overflow: "hidden", position: "relative" }}>
-        <Thing of={offer.what} side={side} />
+        <span data-stands={offer.what} style={{ display: "flex", transformOrigin: "50% 100%" }}>
+          <Thing of={offer.what} side={side} />
+        </span>
         <Alive patches={aliveIn(offer.what, at.w, over, side)} />
       </span>
       <span style={{ flex: "none", height: tagH(form), boxSizing: "border-box", padding: tag.pad, display: "flex", flexDirection: "column", gap: tag.pad, background: PALETTE.paper, color: PALETTE.ink }}>
@@ -125,35 +128,47 @@ function Bay(props: { readonly offer: Offer; readonly at: Rect; readonly heal: n
   );
 }
 
-/** The room `w` by `h`; `radius`: its window's, which the dark fills. */
-export function RestRoom(props: { readonly things: readonly Offer[]; readonly hp: number; readonly most: number; readonly heal: number; readonly study: number; readonly w: number; readonly h: number; readonly form: Form; readonly radius?: number }) {
-  const { things, w, h, form } = props;
+/** The room `w` by `h`; `radius`: its window's, which the dark fills; `sleeps`: what the sleep now told heals him, null off one. */
+export function RestRoom(props: { readonly things: readonly Offer[]; readonly sleeps: number | null; readonly hp: number; readonly most: number; readonly heal: number; readonly study: number; readonly w: number; readonly h: number; readonly form: Form; readonly radius?: number }) {
+  const { things, w, h, form, sleeps } = props;
   const store = useStore();
-  const moves = useMoves();
-  const [dark, setDark] = useState(false);
-  const slept = useRef(false);
-  const waits = useRef<ReturnType<typeof setTimeout>>(undefined);
-  useEffect(() => () => clearTimeout(waits.current), []);
-  const lieDown = (e: MouseEvent): void => {
-    const button = (e.target as Element).closest<HTMLButtonElement>("[data-control=choose-rest]");
-    if ((button === null && !dark) || slept.current || !moves || store.clock.frozen()) return;
-    e.stopPropagation();
-    e.preventDefault();
-    if (dark || button === null) return;
-    setDark(true);
-    waits.current = setTimeout(() => ((slept.current = true), button.click()), DARK_MS);
-  };
+  const dark = useRef<HTMLDivElement>(null);
+  const chip = useRef<HTMLSpanElement>(null);
+  useStop(dark, sleeps === null ? null : "sleeps", (el, hands) => {
+    const { lies, lands, darkens, dark: falls } = STOPS.sleeps, heals = chip.current;
+    const bunk = document.querySelector<HTMLElement>('[data-region="choice"] [data-stands="rest"]'), health = healthIn();
+    for (const x of [el, bunk, health, heals]) if (x !== null) hands.takes(x);
+    const from = bunk === null ? null : hands.at(bunk), stands = heals === null ? null : hands.at(heals), by = health === null ? from : hands.at(health);
+    const out = heals === null ? lies : darkens;
+    return (t) => {
+      // The bunk gives under him, and comes up again.
+      if (bunk !== null) bunk.style.transform = `scale(${1 + 0.03 * Math.sin(Math.PI * ease(t, 0, 2 * lies))}, ${1 - 0.09 * Math.sin(Math.PI * ease(t, 0, 2 * lies))})`;
+      el.style.opacity = String(0.94 * ease(t, out, out + falls));
+      if (health !== null && heals !== null) health.style.transform = `scale(${1 + 0.14 * swell(t, lands, lands + 60, lands + 200)})`;
+      if (heals === null || from === null || stands === null || by === null) return;
+      const u = ease(t, lies, lands), to = { x: Math.max(by.x, stands.w / 2 + 8), y: Math.max(by.y + by.h / 2, 0) + stands.h / 2 + 8 };
+      heals.style.visibility = t >= lies ? "visible" : "hidden";
+      heals.style.transform = `translate(${from.x + (to.x - from.x) * u - stands.x}px, ${from.y + (to.y - from.y) * u - stands.y}px) scale(${0.7 + 0.3 * u})`;
+    };
+  });
   const p = plan(w, h, things.length);
   const size = TAG[form].line;
   return (
     <>
-      <div data-region="choice" role="group" aria-label="Rest" onClickCapture={lieDown} style={{ position: "relative", flex: "none", width: w, height: h }}>
+      <div data-region="choice" role="group" aria-label="Rest" style={{ position: "relative", flex: "none", width: w, height: h }}>
         <Painted w={w} h={h} of={`rest ${form} ${things.map((t) => t.what).join()}`} draw={(b, pen) => wall(b, pen, p, h, things.map((t) => THINGS[t.what].lamp), tagH(form))} />
         {things.map((t, i) => (
           <Bay key={t.what} offer={t} at={p.bays[i]!} heal={props.heal} study={props.study} form={form} line={t.what === "rest" ? <><Glyph name="health" size={size} /><span>{props.hp} → {props.hp + props.heal}/{props.most}</span></> : offerWords(t.what, 0, props.study).tip.line} />
         ))}
       </div>
-      <div aria-hidden="true" style={{ position: "absolute", inset: 0, borderRadius: props.radius ?? 0, background: "#01040a", opacity: dark ? 0.94 : 0, transition: moves ? `opacity ${DARK_MS}ms ease-in` : "none", pointerEvents: "none" }} />
+      {/* The dark, over the whole room: while he sleeps a press anywhere on it goes on. */}
+      <div ref={dark} data-dark="" aria-hidden="true" onClick={() => store.skip()} style={{ position: "absolute", inset: 0, borderRadius: props.radius ?? 0, background: "#01040a", opacity: 0, pointerEvents: sleeps === null ? "none" : "auto" }} />
+      {sleeps !== null && sleeps > 0 && (
+        <span ref={chip} data-heals={String(sleeps)} role="img" aria-label={healedWords("rest").chip(sleeps)} className="display" style={{ ...RESTED_CHIP, position: "absolute", left: 0, top: 0, gap: 6, fontSize: form === "phone" ? 20 : 30, lineHeight: 1.2, whiteSpace: "nowrap", visibility: "hidden", pointerEvents: "none" }}>
+          <Glyph name="health" size={form === "phone" ? 20 : 30} />
+          <span>+{sleeps}</span>
+        </span>
+      )}
     </>
   );
 }
@@ -162,7 +177,7 @@ export function RestRoom(props: { readonly things: readonly Offer[]; readonly hp
 
 function wall(b: Brush, pen: Pen, p: Plan, h: number, lamps: readonly string[], tag: number): void {
   for (const [i, r] of p.bays.entries()) bay(b, pen, p, r, h - p.foot * 0.55, lamps[i]!, tag);
-  sign(b, p.sign, p.bays[0]!.y - p.box, "REST");
+  sign(b, p.sign, p.top - p.box, "REST");
 }
 
 /** One bay: its steel front as the lockers' is, and inside it a small room with a floor, lit warm. */

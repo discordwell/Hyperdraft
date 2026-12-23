@@ -5,7 +5,7 @@
 // every place, about 314 s of one core, and the client's suite ran past its budget at A1's stage end (LN415). From yard/:
 //   node_modules/.bin/vitest run --config games/beast/client/vitest.config.ts test/sweep-sample.test.tsx
 //
-// The unit reading of every kind is drawn once for the whole suite, here, and its claims are held here too. A3 r2 (the
+// The unit reading of every kind is drawn once for the whole suite (unit-sweep.ts), and its claims are held here too. A3 r2 (the
 // verifier): frame-claims.test.tsx drew the same reading again inside one test, about 177 s of one core on the pool's
 // 250 kinds, and it ran 388 s against its 300 under the stage end's load.
 
@@ -13,14 +13,16 @@ import { describe, expect, it } from "vitest";
 import { placesOf, sweep } from "../../../../packages/shell/node/sweep.tsx";
 import { game } from "../../content/index.ts";
 import client from "../index.tsx";
+import { unitSweep } from "./unit-sweep.ts";
 
 const every = placesOf(game).map((c) => c.id as string);
 const two = every.slice(0, 2);
 const kind = [Object.keys(game.content.cards)[0]!];
-const unit = sweep(client, game);
-const one = sweep(client, game, { kinds: kind, places: two.slice(0, 1) });
-const named = sweep(client, game, { kinds: kind, places: two });
-const whole = sweep(client, game, { kinds: kind, places: two, whole: true });
+const unit = unitSweep();
+// Only the pages of these are counted, so only their pages are drawn.
+const one = sweep(client, game, { kinds: kind, places: two.slice(0, 1), drawOnly: true });
+const named = sweep(client, game, { kinds: kind, places: two, drawOnly: true });
+const whole = sweep(client, game, { kinds: kind, places: two, whole: true, drawOnly: true });
 
 describe("the sweep, as a unit test and whole", () => {
   it("reads every card kind in one place at one size by default", () => {
@@ -45,8 +47,8 @@ describe("the sweep, as a unit test and whole", () => {
 
   it("reads every place when whole and none is named, as the gate does", () => {
     // With no card kind the sweep draws nothing and still counts the places it would read.
-    expect(sweep(client, game, { whole: true, kinds: [] }).places).toBe(every.length);
-    expect(sweep(client, game, { kinds: [] }).places).toBe(1);
+    expect(sweep(client, game, { whole: true, kinds: [], drawOnly: true }).places).toBe(every.length);
+    expect(sweep(client, game, { kinds: [], drawOnly: true }).places).toBe(1);
   });
 
   it("draws no more pages in a reading of places and sizes than in the unit reading of every kind", () => {

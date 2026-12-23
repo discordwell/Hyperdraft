@@ -369,6 +369,17 @@ export function mouseGoesOn(thing: string, step: string | null, came: boolean): 
   return came || thing.startsWith("card:");
 }
 
+/**
+ * A press just after a replay the player did not start: the still moment (`INERT_MS`) is for those that hurried it on, made
+ * where he last pressed. One on a thing he `came` to goes on to it, as while the replay played.
+ *
+ * Regression (a stranger's run, 2026-12-23): the map stood there after a win, and the first press on the next stop did
+ * nothing, three times over.
+ */
+export function pressInStill(store: Pick<Store<GameShape>, "isInert" | "goOn" | "lastStep">, thing: string | null, came: boolean): void {
+  if (thing !== null && store.isInert() && mouseGoesOn(thing, store.lastStep()?.key ?? null, came)) store.goOn();
+}
+
 /** The thing `replayThing` names, where it stands on the page now; null when it is gone, or under a layer that takes the press. */
 function thingNow(thing: string): HTMLElement | null {
   const [kind, name] = [thing.slice(0, thing.indexOf(":")), thing.slice(thing.indexOf(":") + 1)];
@@ -453,7 +464,7 @@ export function App() {
   const kind = pageKindOf(s, route);
   const over = s.screen === "game" ? views.over(snap.model) : null;
   const Over = over?.view;
-  const intro = s.intro ? (store.game.words.intro ?? null) : null;
+  const intro = s.intro ? store.intro : null;
   const motionOn = s.settings.speed !== "instant" && s.settings.motion !== "reduced" && !(s.settings.motion === "system" && systemReduced());
   // A piece a new window size moves by a step glides there (glide.ts; the owner, 2026-12-06, BRIEF 5.13).
   useGlide(box, motionOn);
@@ -624,7 +635,10 @@ export function App() {
           swallowClick.current = true;
           return;
         }
-        if (!store.interceptsInput()) return;
+        if (!store.interceptsInput()) {
+          if (e.button === 0) pressInStill(store, replayThing(e.target), from !== null && Math.hypot(e.clientX - from.x, e.clientY - from.y) > CAME);
+          return;
+        }
         // A finger's popout's own controls (its close mark, its way on) are the popout's, not a skip.
         if (e.target instanceof Element && e.target.closest("[data-tip-open]") !== null) return;
         // Nor are the game's wiki, the Rules control that opens it (one press away at any moment), the first fight's guide
