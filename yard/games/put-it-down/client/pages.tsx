@@ -15,6 +15,7 @@ import { TAKE_OUT, TakeOut } from "../../../packages/shell/src/ui/TakeOut.tsx";
 import { UndoButton } from "../../../packages/shell/src/ui/UndoButton.tsx";
 import type { Page as RunPage } from "../../../packages/run/src/index.ts";
 import type { Mine } from "../content/index.ts";
+import { MORNING } from "../content/index.ts";
 import { EVENTS } from "../content/events.ts";
 import { ENDINGS, PICKS, RESTS, SHUT, STOPS, WAY, words } from "../content/words.ts";
 import type { Fight } from "../fight/door.ts";
@@ -23,7 +24,7 @@ import type { Model } from "./engine.ts";
 import { Key } from "./key.tsx";
 import type { Props } from "./parts.tsx";
 import { INK } from "./skin.tsx";
-import { BAR_H, Bar, Behind, CardButton, GoOn, Gold, Page, Pile, faceOf, key, thingOf, uidOf } from "./parts.tsx";
+import { BAR_H, Bar, Behind, CardButton, GoOn, Minutes, Page, Pile, faceOf, key, thingOf, uidOf } from "./parts.tsx";
 
 /** The page the run is on, when it is the one asked for. */
 type At<K> = Extract<RunPage<Mine>, { readonly at: K }>;
@@ -40,7 +41,7 @@ export const TitlePage = ({ box: { size } }: Props) => <><Behind picture="bg/tit
 export function mapOf(m: Model): MapFacts | undefined {
   const o = m.obs;
   if (o === null) return undefined;
-  const says = (s: (typeof o.chart.stops)[number]): string => `${STOPS[s.kind as keyof typeof STOPS].says}${s.pays === null ? "" : ` Pays ${s.pays.gold.join(" to ")} gold${s.pays.artifact ? ", an artifact" : ""}${s.pays.cards > 0 ? " and a card" : ""}.`}`;
+  const says = (s: (typeof o.chart.stops)[number]): string => `${STOPS[s.kind as keyof typeof STOPS].says}${s.pays === null ? "" : ` ${s.pays.cards > 0 ? " A card" : ""}${s.pays.artifact ? " and a thing to take up" : ""}${s.pays.cards > 0 ? " afterwards." : ""}`}`;
   return {
     at: o.chart.at,
     kinds: Object.fromEntries(Object.entries(STOPS).map(([k, s]) => [k, s.name])),
@@ -50,14 +51,17 @@ export function mapOf(m: Model): MapFacts | undefined {
   };
 }
 
+/** How much of the morning is gone, from 0 to 1. */
+const spentOf = (m: Model): number => 1 - (m.obs?.gold ?? MORNING) / MORNING;
+
 /** The building, and the stops on it as large as a finger. `open`: those that can be gone to now. */
-function House(props: { readonly map: MapFacts; readonly act: number; readonly open: Readonly<Record<string, ReturnType<typeof key>>>; readonly w: number; readonly h: number }) {
+function House(props: { readonly map: MapFacts; readonly act: number; readonly open: Readonly<Record<string, ReturnType<typeof key>>>; readonly w: number; readonly h: number; readonly spent: number }) {
   const { map, w, h } = props;
   const p = plan(map, w, h);
   const size = Math.min(52, Math.max(40, Math.round(p.tall * 0.78)));
   return (
     <div style={{ position: "relative", width: w, height: h }}>
-      <Building map={map} act={props.act} w={w} h={h} spent={0} />
+      <Building map={map} act={props.act} w={w} h={h} spent={props.spent} />
       <RunMap
         map={map} open={props.open} w={w} h={h} direction={WAY.runs} legend={false} style={{ position: "absolute", inset: 0 }}
         drawn={{ at: p.at, size, glyph: 0.62, look: (s, how) => ({ background: how.open ? INK.ochre : s.been === undefined ? INK.lacquer : INK.shade, color: how.open ? INK.lacquer : INK.ivory, border: `2px solid ${how.open ? INK.ivory : INK.bone}`, borderRadius: "8px 8px 2px 2px", opacity: s.been === "passed" ? 0.45 : 1 }) }}
@@ -72,14 +76,14 @@ export function MapPage(props: Props) {
   if (map === undefined || props.model.obs === null) return null;
   return (
     <div data-region="run" style={{ position: "absolute", inset: 0 }}>
-      <div style={{ position: "absolute", top: BAR_H, left: 0 }}><House map={map} act={props.model.obs.act} open={Object.fromEntries((map.next ?? []).map((id) => [id, key(`go:${id}`)]))} w={w} h={h - BAR_H} /></div>
+      <div style={{ position: "absolute", top: BAR_H, left: 0 }}><House map={map} act={props.model.obs.act} open={Object.fromEntries((map.next ?? []).map((id) => [id, key(`go:${id}`)]))} w={w} h={h - BAR_H} spent={spentOf(props.model)} /></div>
       <Bar {...props} />
       <UndoButton style={{ position: "absolute", right: 20, bottom: 20 }} />
     </div>
   );
 }
 
-export const MapDrawer = (props: Props) => ((map) => map === undefined || props.model.obs === null ? null : <House map={map} act={props.model.obs.act} open={{}} w={620} h={Math.max(480, props.box.size.h - 140)} />)(mapOf(props.model));
+export const MapDrawer = (props: Props) => ((map) => map === undefined || props.model.obs === null ? null : <House map={map} act={props.model.obs.act} open={{}} w={620} h={Math.max(480, props.box.size.h - 140)} spent={spentOf(props.model)} />)(mapOf(props.model));
 
 // ---------------------------------------------------------------------------
 // What a fight or a find leaves.
@@ -89,7 +93,7 @@ export function OfferPage(props: Props) {
   if (page === null) return null;
   const { cards, artifacts, gained, gold } = page;
   return (
-    <Page {...props} region="reward" picture="bg/offer" title={cards === null ? "Take one" : "Take a card"} says={gold === 0 && gained === null ? undefined : <span className="row" style={{ gap: 18, justifyContent: "center" }}>{gold > 0 && <Gold n={`+${gold}`} />}{gained !== null && <span>{words.name(gained)}: {words.artifactWords(gained)}</span>}</span>}>
+    <Page {...props} region="reward" picture="bg/offer" title={cards === null ? "Take one" : "Take a card"} says={gold === 0 && gained === null ? undefined : <span className="row" style={{ gap: 18, justifyContent: "center" }}>{gold > 0 && <Minutes n={`+${gold}`} />}{gained !== null && <span>{words.name(gained)}: {words.artifactWords(gained)}</span>}</span>}>
       {cards !== null && (
         <>
           <div className="row" data-region="options" style={{ gap: 24, justifyContent: "center" }}>{cards.map((c, i) => <CardButton key={c.id} id={c.id} level={c.level} at={`card:${c.id}`} uid={1000 + i} zone="reward" />)}</div>
@@ -124,7 +128,7 @@ function Things(props: { readonly ids: readonly { readonly id: string; readonly 
 // ---------------------------------------------------------------------------
 // The stops.
 
-const Price = (props: { readonly n: number; readonly sale: boolean }) => <span style={{ color: props.sale ? "var(--focus)" : undefined }}><Gold n={props.sale ? `${props.n}, half price` : props.n} /></span>;
+const Price = (props: { readonly n: number; readonly sale: boolean }) => <span style={{ color: props.sale ? "var(--focus)" : undefined }}><Minutes n={props.sale ? `${props.n}, half price` : props.n} /></span>;
 
 /** The wares as they were laid out: what is bought leaves its place empty, and no other moves under the hand. */
 function useLaid<T extends { readonly id: string }>(now: readonly T[]): readonly (T & { readonly gone: boolean })[] {
@@ -145,7 +149,7 @@ export function ShopPage(props: Props) {
         <Things ids={artifacts} at="buy" />
       </div>
       <div className="row" style={{ gap: 16, justifyContent: "center" }}>
-        {page.removal !== null && <ActionButton actionKey="remove" reason="You can't pay for it." control={TAKE_OUT.open} style={{ minHeight: 52 }}><span style={{ display: "inline-flex", alignItems: "center", gap: 10 }}><Glyph name="fire" size={22} />TAKE A CARD OUT <Gold n={page.removal.price} /></span></ActionButton>}
+        {page.removal !== null && <ActionButton actionKey="remove" reason="There is no time for it." control={TAKE_OUT.open} style={{ minHeight: 52 }}><span style={{ display: "inline-flex", alignItems: "center", gap: 10 }}><Glyph name="fire" size={22} />TAKE A CARD OUT <Minutes n={page.removal.price} /></span></ActionButton>}
         <GoOn at="leave" word="GO ON" />
       </div>
     </Page>
@@ -166,7 +170,7 @@ export function PickPage(props: Props) {
         top={BAR_H}
         zone={page.why}
         words={PICKS[page.why]}
-        price={page.price > 0 ? <Gold n={page.price} /> : null}
+        price={page.price > 0 ? <Minutes n={page.price} /> : null}
         onBack={() => props.send(legal.has("back") ? { kind: "act", key: key("back") } : { kind: "undo" })}
         cards={obs.deck.map((c) => ({ uid: uidOf(c.uid), copy: `${c.id}+${c.level}`, face: faceOf(c.id, c.level, uidOf(c.uid)), key: page.cards.includes(c.uid) ? key(`pick:${c.uid}`) : null, why: page.why === "upgrade" ? "It gets no better." : null }))}
         draw={({ face }, at) => <Key face={at.large && page.why === "upgrade" ? { ...faceOf(face.id!, face.tier! + 1, face.uid), was: face } : face} w={at.w} h={at.h} zone={at.zone} selected={at.selected} tips />}

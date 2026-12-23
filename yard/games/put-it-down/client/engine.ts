@@ -7,7 +7,7 @@ import type { RunMark } from "../../../packages/protocol/src/runlog/marks.ts";
 import type { Act, FightAct, Observation, RunEvent, RunState } from "../../../packages/run/src/index.ts";
 import { SCHEMA, carried, printOf } from "../../../packages/run/src/index.ts";
 import type { Mine } from "../content/index.ts";
-import { book, game } from "../content/index.ts";
+import { TURN_MINUTES, book, game } from "../content/index.ts";
 import { EVENTS } from "../content/events.ts";
 import { GROUP_NAMES, RESTS, STOPS, words } from "../content/words.ts";
 import type { Fight, Shown } from "../fight/door.ts";
@@ -52,7 +52,7 @@ const CONTENT = printOf(book, run, FOES);
 
 function present(s: RunState<Mine>): View {
   const moment = s.place.at === "fight" && s.asks.length === 0 ? { fight: door.see(s.place.fight as Fight) as Fight, hits: [], ms: 0 } : null;
-  return { health: moment === null ? s.health : door.health(moment.fight).you, healthMax: s.healthMax, gold: s.gold, moment };
+  return { health: moment === null ? s.health : door.health(moment.fight).you, healthMax: s.healthMax, gold: moment === null ? s.gold : Math.max(0, s.gold - (moment.fight.turn - 1) * TURN_MINUTES), moment };
 }
 
 export const cardName = (id: string, level: number): string => `${words.name(id)}${"+".repeat(level)}`;
@@ -96,7 +96,7 @@ function said(o: Observation<Mine>, a: Act<Mine>): string {
 function told(e: PageEvent): string | null {
   switch (e.e) {
     case "gold":
-      return e.n < 0 ? `You pay ${-e.n} gold.` : `You get ${e.n} gold.`;
+      return e.n < 0 ? `It takes ${-e.n} minutes.` : `You save ${e.n} minutes.`;
     case "health":
       return e.n < 0 ? `You lose ${-e.n} health.` : `You get ${e.n} health back.`;
     case "card":

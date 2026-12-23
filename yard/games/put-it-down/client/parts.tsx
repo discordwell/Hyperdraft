@@ -12,6 +12,7 @@ import type { Thing } from "../../../packages/shell/src/ui/Offer.tsx";
 import { ThingHeld } from "../../../packages/shell/src/ui/Offer.tsx";
 import { BarItem, RunBar } from "../../../packages/shell/src/ui/RunBar.tsx";
 import { UndoButton } from "../../../packages/shell/src/ui/UndoButton.tsx";
+import { MORNING, TURN_MINUTES } from "../content/index.ts";
 import { WAY, words } from "../content/words.ts";
 import type { Shape } from "./engine.ts";
 import { Key } from "./key.tsx";
@@ -36,9 +37,12 @@ export function faceOf(id: string, level: number, uid = 0): CardFace {
 }
 export const thingOf = (id: string): Thing => ({ picture: `relic/${id}`, name: words.name(id), text: words.artifactWords(id) });
 
-export const Gold = (props: { readonly n: number | string; readonly size?: number }) => (
+/** What a thing takes of the morning. */
+export const Minutes = (props: { readonly n: number | string; readonly size?: number }) => (
   <span className="display" style={{ display: "inline-flex", alignItems: "center", gap: 6, fontSize: props.size ?? "var(--fs-lg)" }}><Glyph name="gold" size={20} />{props.n}</span>
 );
+/** The time by the clock when so many minutes of the morning are left. */
+export const clock = (left: number): string => ((at) => `${Math.floor(at / 60)}:${String(at % 60).padStart(2, "0")}`)(7 * 60 + MORNING - left);
 
 export function Bar(props: Props) {
   const { obs: o, view: v } = props.model;
@@ -50,7 +54,7 @@ export function Bar(props: Props) {
       left={
         <>
           <BarItem glyph="health" n={`${v.health}/${v.healthMax}`} valueOf="health" label={`Health ${v.health} of ${v.healthMax}`} tip={{ title: `Health ${v.health} of ${v.healthMax}`, line: "At 0 the run is over." }} />
-          <BarItem glyph="gold" n={v.gold} valueOf="gold" label={`Gold ${v.gold}`} tip={{ title: `${v.gold} gold`, line: "Spent in the shop." }} />
+          <BarItem glyph="gold" n={clock(v.gold)} valueOf={undefined} label={`${clock(v.gold)}, ${v.gold} minutes till noon`} tip={{ title: `${v.gold} minutes till noon`, line: `Each turn of a fight takes ${TURN_MINUTES}. At noon people come home, and every floor has one more of them.` }} />
           {o.artifacts.map((a) => <ThingHeld key={a.id} thing={thingOf(a.id)} size={28} />)}
         </>
       }

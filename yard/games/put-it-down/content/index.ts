@@ -11,9 +11,15 @@ import { EVENTS } from "./events.ts";
 import { words } from "./words.ts";
 
 /** The run's opening, a screen: the game's sentence, and what lies ahead. */
-export const OPENING = ["Two movers carry a grand piano up forty floors because the lift is broken, and on every floor somebody wants it put down.", "You have a broom, some pots nobody will miss, and until the lamps are lit."];
+export const OPENING = ["Two movers carry a grand piano up forty floors because the lift is broken, and on every floor somebody wants it put down.", "It is seven in the morning. At noon everybody comes home."];
 
-export type Mine = { readonly gold: true };
+/**
+ * There is no money: the run's `gold` is what is left of the morning, in minutes, from seven till noon. A stop's things take some of
+ * it, and so does every turn of a fight. `late`: it is all gone, people have come home, and each floor has one more of them.
+ */
+export type Mine = { readonly gold: true; readonly own: { late: boolean } };
+export const MORNING = 300;
+export const TURN_MINUTES = 5;
 
 export const book: Book<Mine> = {
   tongue: words, cards: CARDS, groups: GROUPS, door,
@@ -31,13 +37,18 @@ export const book: Book<Mine> = {
     rules: { offer: 3, energy: 3, cards: 5, stride: 0, strike: 0 },
     foeHits: { regular: 1, hard: 2.2 },
   },
-  gold: { start: 40, won: { fight: [14, 20], hard: [26, 34], boss: [0, 0] } },
+  gold: { start: MORNING, won: { fight: [0, 0], hard: [0, 0], boss: [0, 0] } },
+  own: () => ({ late: false }),
+  won(w, { result }) {
+    w.spend("events", Math.min(w.s.gold, result.turns * TURN_MINUTES));
+    w.s.own.late = w.s.gold === 0;
+  },
   offers: { uncommon: { fight: 35, hard: 60 }, rare: { start: 4, climb: 2, hard: 8 }, upgraded: [0.1] },
   shop: {
-    price: { card: { common: 28, uncommon: 42, rare: 70 }, artifact: 75, vary: 0.1, sale: 0.5 },
-    shelf: { common: 2, uncommon: 2, rare: 1, artifacts: 1 }, removal: { price: 25, more: 15 },
+    price: { card: { common: 20, uncommon: 30, rare: 45 }, artifact: 50, vary: 0.1, sale: 0.5 },
+    shelf: { common: 2, uncommon: 2, rare: 1, artifacts: 1 }, removal: { price: 20, more: 10 },
   },
-  artifacts: ARTIFACTS, prizes: { find: 1, hard: true, instead: [{ v: "gold", n: 40 }] },
+  artifacts: ARTIFACTS, prizes: { find: 1, hard: true, instead: [{ v: "gold", n: 30 }] },
   rest: [{ id: "sit", does: [{ v: "mend", share: 0.35 }] }, { id: "mend", does: [{ v: "upgrade", n: 1 }] }],
   events: EVENTS, unknown: { event: 5, fight: 1 },
 };
