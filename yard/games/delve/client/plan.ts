@@ -60,9 +60,10 @@ export type Hour = { readonly gone: number; readonly round: "meadow" | "ice" | "
 /**
  * A fight at a stop of the map under the grass (2026-12-23, as asked: "It must get fights that stand in a cave"): only the
  * first stands on the meadow. `deep`: how many stops under that one; the cave's mouth is smaller and higher at each
- * (skin/under.ts `mouthOf`), and its floor goes from grass to earth to rock.
+ * (skin/under.ts `mouthOf`), and its floor goes from grass to earth to rock. Under the last mouth `fight` says which cave it
+ * is (skin/places/caves.ts).
  */
-export type Cave = { readonly gone: number; readonly round: "cave"; readonly deep: number };
+export type Cave = { readonly gone: number; readonly round: "cave"; readonly deep: number; readonly fight: string };
 /**
  * A fight of the King's Stair or of the Old Country (2026-12-23, as asked: "A fight stands in the place its name tells"): in
  * the place that skin/places/index.ts has for `fight`, or in the act's own room where it has none.
