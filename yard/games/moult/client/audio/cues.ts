@@ -9,7 +9,7 @@ import { opsIn } from "../../../../packages/core/src/index.ts";
 import type { Beat, Block, Cue, CueTable, ObsOf, SoundAsk } from "../../../../packages/shell/src/game.ts";
 import { game } from "../../content/index.ts";
 import { lead } from "../stage/blows.ts";
-import { LANDS_MS, MOULT as MOULT_MS, cardBlow, moveBlow } from "../stage/told.ts";
+import { CATCH_MS, LANDS_MS, LAST, MOULT as MOULT_MS, cardBlow, moveBlow } from "../stage/told.ts";
 import { MOULT, viewOf } from "./view.ts";
 import type { Shape } from "../engine.tsx";
 import { HUSK, beastOf } from "../stage/beasts.ts";
@@ -240,7 +240,7 @@ function moved(e: Event<"cardMoved">, within: Within): Ask[] {
   return [];
 }
 
-/** How long after it has had enough it is seen to meet the ground (stage/beasts.ts `falls`). */
+/** How long after it begins to fall it is seen to meet the ground (stage/beasts.ts `falls`). */
 function landing(id: string | null): number {
   const f = id === null || (foeOf(id).oneMan === true && id !== "loy_open") ? HUSK : beastOf(id).falls;
   return f.ms * f.lands;
@@ -252,12 +252,33 @@ const rises = (uid: number, within: Within): boolean => {
   const all = within[0] === undefined ? [] : flat(within[0]), down = all.findIndex((x) => x.e === "defeated" && x.enemy === uid);
   return down >= 0 && all.slice(down).some((x) => x.e === "arrived" && x.enemy === uid);
 };
-/** What is made of a won fight waits till the last of them is down: how long that takes. */
-const lastDown = (at: At): number => (fightOf(at.obs) !== null ? 0 : Math.max(0, ...(fightOf(at.before)?.enemies ?? []).map((e) => landing(e.enemy))));
+/** The blow it falls to is the cue of its fall (beats.tsx `ends`), if nobody else is struck by the same card after it: both stand still on it, and then it goes. Else its own `defeated` is. */
+function fellTo(uid: number, within: Within, at: At): Event<"hit"> | null {
+  if (at.level === "off" || within[0] === undefined || rises(uid, within)) return null;
+  const all = flat(within[0]), down = all.findIndex((x) => x.e === "defeated" && x.enemy === uid && x.how === "killed");
+  const hit = down < 0 ? undefined : all.slice(0, down).findLast((x): x is Event<"hit"> => x.e === "hit" && x.target.unit === "enemy" && x.target.uid === uid);
+  const play = inside(within, "play"), rest = play === null || hit === undefined ? [] : flat(play);
+  return hit === undefined || rest.slice(rest.indexOf(hit) + 1).some((x) => x.e === "hit" && x.target.unit === "enemy") ? null : hit;
+}
+/** Whether it is the last of them that goes, and the fight is won with it; a boss's fight has an end of its own. */
+const lastOf = (uid: number, within: Within, at: At): boolean =>
+  fightOf(at.obs) === null && (at.obs?.run.hp ?? 0) > 0 && tierOf(at) !== "boss" && within[0] !== undefined && flat(within[0]).findLast((x): x is Event<"defeated"> => x.e === "defeated")?.enemy === uid;
+/**
+ * It falls `from` ms after the cue, is heard to land, and is scraped off the page: company.ts SCRAPES_MS, from a moment after it is
+ * down. Of several at once, the first two. Over the last of them she draws herself up, once she is `home` (company.ts `falls`).
+ */
+function falls(uid: number, within: Within, at: At, from: number, home = 0): Ask[] {
+  const id = foeAt(uid, at)?.enemy ?? null, foe = foeOf(id), dead = (within[0] === undefined ? [] : flat(within[0])).filter((x) => x.e === "defeated" && x.how === "killed").findIndex((x) => x.e === "defeated" && x.enemy === uid);
+  const scraped: Ask[] = dead < 2 ? [{ sound: "scraped", after: from + Math.round(landing(id)) + 140 + 70 * dead, gain: -4 * dead }] : [];
+  if (lastOf(uid, within, at)) scraped.push({ sound: "fight.won", after: Math.round(Math.max(home, from + landing(id) + 100)) });
+  if (GREAT.has(foe.falls)) return [{ sound: foe.falls, after: from + comesDown(id, foe.falls, 1), dip: 12, alone: 4200 }, ...scraped];
+  return [...scraped, { sound: foe.falls, rate: foe.size, after: from + comesDown(id, foe.falls, foe.size) }, ...(foe.oneMan === true ? [] : [{ sound: foe.voice, rate: foe.size * 0.86, gain: -9, after: from } as const])];
+}
 
 const isJunk = (id: string): boolean => (game.content.cards as Readonly<Record<string, CardDef | undefined>>)[id]?.type === "junk";
+const roleOf = (id: string): string | undefined => (game.content.enemies as Readonly<Record<string, { readonly role: string } | undefined>>)[id]?.role;
 const tierOf = (at: At): string | null => {
-  const roles = (fightOf(at.obs) ?? fightOf(at.before))?.enemies.map((x) => (game.content.enemies as Readonly<Record<string, { readonly role: string } | undefined>>)[x.enemy]?.role) ?? [];
+  const roles = (fightOf(at.obs) ?? fightOf(at.before))?.enemies.map((x) => roleOf(x.enemy)) ?? [];
   return roles.includes("boss") ? "boss" : roles.includes("elite") ? "elite" : null;
 };
 
@@ -289,7 +310,13 @@ const overHim = (at: At): boolean => (fightOf(at.before)?.enemies ?? []).some((x
 
 function ofEvent(e: GameEvent, within: Within, at: At): Ask[] {
   switch (e.e) {
-    case "hit": return e.target.unit === "enemy" ? blow(e, e.target.uid, within, at) : hurt(e, within, at);
+    case "hit": {
+      if (e.target.unit !== "enemy") return hurt(e, within, at);
+      const { uid } = e.target, foe = foeOf(foeAt(uid, at)?.enemy ?? null);
+      const play = inside(within, "play"), card = play === null ? undefined : BY_NAME.get(play.label)?.id, her = card === undefined ? null : cardBlow(card);
+      const down = foe.bare === true || fellTo(uid, within, at) !== e ? [] : falls(uid, within, at, CATCH_MS + (roleOf(foeAt(uid, at)?.enemy ?? "") === "boss" ? LAST.boss : LAST.else), her === null ? 0 : her.stop + her.stay + her.back * 0.7);
+      return [...blow(e, uid, within, at), ...down];
+    }
     case "hp":
       if (sleeps(within)) return [];
       if (e.cause === "heal") return e.delta > 0 ? [{ sound: "heal", gain: e.unit.unit === "player" ? 0 : -6 }] : [];
@@ -323,12 +350,8 @@ function ofEvent(e: GameEvent, within: Within, at: At): Ask[] {
       // The shell he was in breaks, and stands there, leaning, till she has ended her turn: it comes down with him (`tumbles`).
       if (foe.oneMan === true && id !== "loy_open" && rises(e.enemy, within)) return [{ sound: "shell.breaks", rate: foe.size * 0.85 }];
       if (foe.oneMan !== true && rises(e.enemy, within)) return foe.rises === undefined ? [] : [{ sound: foe.rises, rate: foe.size, dip: 8 }];
-      if (e.how === "fled") return foe.goes === undefined ? [] : [{ sound: foe.goes, rate: foe.size, gain: -3, after: foe.goes in FALLS ? comesDown(id, foe.goes as Fall, foe.size) : 0 }];
-      // As it lies there: company.ts SCRAPES_MS, from a moment after it is down. Of several at once, the first two.
-      const dead = (within[0] === undefined ? [] : flat(within[0])).filter((x) => x.e === "defeated" && x.how === "killed").indexOf(e);
-      const scraped: Ask[] = dead < 2 ? [{ sound: "scraped", after: Math.round(landing(id)) + 140 + 70 * dead, gain: -4 * dead }] : [];
-      if (GREAT.has(foe.falls)) return [{ sound: foe.falls, after: comesDown(id, foe.falls, 1), dip: 12, alone: 4200 }, ...scraped];
-      return [...scraped, { sound: foe.falls, rate: foe.size, after: comesDown(id, foe.falls, foe.size) }, ...(foe.oneMan === true ? [] : [{ sound: foe.voice, rate: foe.size * 0.86, gain: -9 } as const])];
+      if (e.how === "fled") return [...(lastOf(e.enemy, within, at) ? [{ sound: "fight.won", after: 480 } as const] : []), ...(foe.goes === undefined ? [] : [{ sound: foe.goes, rate: foe.size, gain: -3, after: foe.goes in FALLS ? comesDown(id, foe.goes as Fall, foe.size) : 0 }])];
+      return fellTo(e.enemy, within, at) === null ? falls(e.enemy, within, at, 0) : [];
     }
     case "encounterEnded": return e.result === "victory" ? deals(at) : [];
     case "encounterStarted": return [{ sound: tierOf(at) === null ? "fight.begins" : "fight.hard", dip: 4 }];
@@ -371,7 +394,6 @@ export function soundsFor(cue: Cue<GameEvent>, at: At, seen: readonly Beat[]): r
   }
   if (block === "endTurn") return [{ sound: "turn.over" }];
   if (block === "enemyTurn") return theirs(cue.block, at, 0);
-  if (block === "encounterEnd") return tierOf(at) === "boss" ? [] : flat(cue.block).some((e) => e.e === "encounterEnded" && e.result === "victory") ? [{ sound: "fight.won" }] : [];
   if (block !== "enemyAct") return [];
   const who = actor(cue.within, cue.block, at);
   if (who === null) return [];

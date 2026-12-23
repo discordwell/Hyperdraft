@@ -33,7 +33,7 @@ import { MADE } from "../client/audio/table.ts";
 import type { SoundName } from "../client/audio/table.ts";
 import { beastOf } from "../client/stage/beasts.ts";
 import { lead } from "../client/stage/blows.ts";
-import { MOULT, cardBlow, moveBlow, readMove } from "../client/stage/told.ts";
+import { CATCH_MS, MOULT, cardBlow, moveBlow, readMove } from "../client/stage/told.ts";
 import { game } from "../content/index.ts";
 import { fumble } from "../players/blind.ts";
 
@@ -57,14 +57,14 @@ function knock(name: string): number {
 
 // ---- a step, laid out -----------------------------------------------------------------------------------------------
 
-type Beat = { readonly beat: string; readonly who?: string | null; readonly move?: string; readonly sound?: string; readonly after?: number; readonly rate?: number; readonly gain?: number; readonly amount?: number; readonly how?: string };
+type Beat = { readonly beat: string; readonly who?: string | null; readonly move?: string; readonly sound?: string; readonly after?: number; readonly rate?: number; readonly gain?: number; readonly amount?: number; readonly how?: string; readonly n?: number };
 type Laid = { readonly beats: readonly Beat[]; readonly at: number };
 /** `lands`: something meets something, and is heard to. */
 type Row = { readonly t: number; readonly seen?: string; readonly lands?: boolean; readonly sound?: string; readonly loud?: number; readonly gain?: number };
 
 /** What a step's cues show and sound, in order of time. `foes`: who is who as it begins. */
 function rowsOf(cues: readonly Laid[], foes: ReadonlyMap<string, string>): Row[] {
-  const rows: Row[] = [], now = new Map(foes);
+  const rows: Row[] = [], now = new Map(foes), fell = new Set<string>();
   const name = (who: string | null | undefined): string => (who == null ? "?" : who === "player" ? "she" : `${now.get(who) ?? who}`);
   for (const { beats, at } of cues) for (const b of beats) {
     if (b.beat === "sound") {
@@ -72,10 +72,13 @@ function rowsOf(cues: readonly Laid[], foes: ReadonlyMap<string, string>): Row[]
       rows.push({ t, sound: b.sound!, loud: t + knock(b.sound!) / rate, gain: b.gain ?? 0 });
     } else if (b.beat === "hit") rows.push({ t: at, seen: `${name(b.who)} is hit, ${b.amount}`, lands: true });
     else if (b.beat === "arrive") rows.push({ t: at, seen: `a ${b.who} comes in` });
-    else if (b.beat === "defeat" || (b.beat === "own" && b.move === "falls")) {
-      const id = now.get(b.who!), f = id === undefined ? undefined : beastOf(id).falls;
-      rows.push({ t: at, seen: b.how === "flee" ? `${name(b.who)} goes` : `${name(b.who)} begins to fall` });
-      if (f !== undefined && b.how !== "flee") rows.push({ t: at + f.ms * f.lands, seen: `${name(b.who)} is down`, lands: id !== "loy" });
+    else if (b.beat === "defeat" || (b.beat === "own" && (b.move === "falls" || b.move === "ends"))) {
+      // The blow it falls to holds both still, and then it goes, before its own cue.
+      if (fell.has(b.who!)) continue;
+      fell.add(b.who!);
+      const id = now.get(b.who!), f = id === undefined ? undefined : beastOf(id).falls, t = at + (b.beat === "own" && b.move === "ends" ? CATCH_MS + (b.n ?? 0) : 0);
+      rows.push({ t, seen: b.how === "flee" ? `${name(b.who)} goes` : `${name(b.who)} begins to fall` });
+      if (f !== undefined && b.how !== "flee") rows.push({ t: t + f.ms * f.lands, seen: `${name(b.who)} is down`, lands: id !== "loy" });
     } else if (b.beat === "own") {
       const m = b.move!, act = readMove(m);
       if (act !== null) {

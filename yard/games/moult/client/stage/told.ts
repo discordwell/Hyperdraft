@@ -53,7 +53,9 @@ export type Moulting = (typeof MOULT)["first" | "again"];
 /** How long both stand locked on the blow one falls to, ms at normal speed: a boss, one that breaks and gets up as another, anybody else. And then it falls. */
 export const LAST = { boss: 420, breaks: 200, else: 110 } as const;
 /** The least a hit has of the replay (packages/shell stage/timing.ts), and so how long before its own cue one has begun to fall. */
-const HIT_MS = 296, CATCH_MS = 24;
+const HIT_MS = 296;
+/** How long after a hit's own cue both are caught still on it. */
+export const CATCH_MS = 24;
 export const early = (weight: string | undefined): number => Math.max(0, HIT_MS - CATCH_MS - (weight === "boss" ? LAST.boss : LAST.else));
 /** How long she stands there after the last of them is down, before the page goes on: by who it was. A press goes on at once. */
 export const QUIET: Readonly<Record<string, number>> = { boss: 1200, heavy: 600, medium: 320 };
