@@ -2,7 +2,7 @@
 // at a stop draws the way there and says what it costs and what stands at the end of it; one press goes.
 
 import type { CSSProperties, PointerEvent } from "react";
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { Fragment, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { book } from "../content/game.ts";
 import { journeys } from "../rules/chart.ts";
@@ -209,7 +209,8 @@ export function ChartPage(props: Props) {
   const w = l.phone ? 86 : 172;
   // Under a stop where ships stand, their pictures hang: she covers those as little as the stops.
   const taken = [...spots.values(), ...stops.filter((s) => s.foes.length > 0 && !s.been).map((s) => ({ x: spot(s.id).x, y: spot(s.id).y + (l.phone ? 24 : 46) }))];
-  const berthAt = (id: string): At => berth(spot(id), taken, ways.flatMap((x) => x.fall.points), w, { x0: 4, x1: box.size.w - l.city * 2.3 - 20, y0: (left) => l.bar + (l.phone ? 18 : left > 420 && local.behind === 0 ? 14 : 74), y1: box.size.h - (l.phone ? l.foot : l.strip) });
+  const feed = obs !== null && "at" in obs.page && obs.page.at === "chart" ? obs.page.feed : null;
+  const berthAt = (id: string): At => berth(spot(id), taken, ways.flatMap((x) => x.fall.points), w, { x0: 4, x1: box.size.w - l.city * 2.3 - 20, y0: (left) => l.bar + (l.phone ? (feed !== null && left < 150 ? 44 : 18) : left > 420 && local.behind === 0 ? 14 : 74), y1: box.size.h - (l.phone ? l.foot : l.strip) });
   // While the days go by she falls: from her berth onto the way, along it, and to her berth at the other end.
   useEffect(() => {
     if (sails === null) return;
@@ -238,7 +239,6 @@ export function ChartPage(props: Props) {
     return () => cancelAnimationFrame(frame);
   }, [sails]);
   const live = !model.shell.busy;
-  const feed = obs !== null && "at" in obs.page && obs.page.at === "chart" ? obs.page.feed : null;
   // A page that closed over a stop leaves the mouse lying on it: its card opens when the mouse has moved.
   const rest = useRef<Rest>(null);
   useLayoutEffect(() => { rest.current = mouseAt(); }, [live]);
@@ -299,7 +299,7 @@ export function ChartPage(props: Props) {
   }).length;
   const beside = [would, 0, 1, -1].reduce((best, side) => (hides(side) < hides(best) ? side : best));
   // Beside the name of the act stands what was left behind, and nothing else is said there (asked for so, 2026-12-23).
-  const told = local.behind > 0 && <p className="pl-says" style={l.phone ? { position: "absolute", left: 12, right: 12, top: l.bar + 2 } : undefined}>{SAID.behind(local.behind)}</p>;
+  const told = local.behind > 0 && <p className="pl-says" style={l.phone ? { position: "absolute", left: feed === null ? 12 : 150, right: 12, top: l.bar + 2 } : undefined}>{SAID.behind(local.behind)}</p>;
   return (
     <Page {...props} at="chart" without="touch" preview={false} stand={{ ...here, w }}>
       <style>{CHART_CSS}</style>
@@ -383,7 +383,7 @@ export function Told({ box, stop, obs, phone, touch, left, send }: { readonly bo
   const foes = whoOf(stop.foes);
   const tight = !phone && box.size.w < 1600;
   // Whoever is locked up there has room for two lines, and several ships stand one under the other for it.
-  const locked = pays?.person?.id ?? null, stacked = !phone && locked !== null && foes.length > 1;
+  const held = pays?.person ?? null, locked = held?.is === "person" ? held.id : null, stacked = !phone && locked !== null && foes.length > 1;
   const crowd = foes.length > 3 && !stacked;
   const who = locked !== null && tight ? 104 : stacked ? 130 : crowd ? (foes.length > 4 ? (tight ? 3 * 104 + 12 : 3 * 111 + 20) : 2 * 111 + 10) : foes.length * (foes.length > 2 ? 104 : 130) + (foes.length - 1) * 14;
   // The one ship at the end of an act is named under the heading, and not again under its picture.
@@ -417,7 +417,7 @@ export function Told({ box, stop, obs, phone, touch, left, send }: { readonly bo
       </section>
       {stop.group !== null && (
         <>
-          <section className="pl-who" data-crowd={crowd} data-stacked={stacked} style={phone ? undefined : { flexBasis: who, maxWidth: who }}>{foes.map((f) => <span key={f.id}><Craft id={f.id} w={phone ? (crowd ? 34 : 46) : stacked ? 46 : crowd ? 62 : foes.length > 2 || who < 130 ? 92 : 104} />{nameOf(f.id) !== own && <b>{nameOf(f.id)}{f.n > 1 && <i> &times;{f.n}</i>}</b>}</span>)}{phone && locked !== null && <Locked id={locked} size={40} whole={false} />}</section>
+          <section className="pl-who" data-crowd={crowd} data-stacked={stacked} style={phone ? undefined : { flexBasis: who, maxWidth: who }}>{foes.map((f) => <span key={f.id}><Craft id={f.id} w={phone ? (crowd ? 34 : 46) : stacked ? 46 : crowd ? 62 : foes.length > 2 || who < 130 ? 92 : 104} />{nameOf(f.id) !== own && <b>{nameOf(f.id)}{f.n > 1 && <i> &times;{f.n}</i>}</b>}</span>)}{phone && locked !== null && <Locked id={locked} size={40} whole={false} />}{phone && held?.is === "containers" && <b className="pl-instead">{CHART.instead(held.n)}</b>}</section>
           {last && <section className="pl-last"><p>{CHART.hull(hullOf(stop.foes[0]?.id ?? ""))}</p><p>{CHART.with(stop.after.lights)}</p></section>}
           {pays !== null && (
             <section className="pl-may">
@@ -428,9 +428,11 @@ export function Told({ box, stop, obs, phone, touch, left, send }: { readonly bo
           {pays !== null && !phone && (
             <section className="pl-pays" data-locked={locked !== null}>
               <h3>{CHART.each}</h3>
-              <p>{CHART.shows(pays.shows)} <br />{CHART.eat(pays.eat)} <br />{CHART.strip(pays.strip, pays.feasts)}</p>
+              <p>{CHART.gives(pays).map((line) => <Fragment key={line}>{line} <br /></Fragment>)}</p>
               {pays.arm && <p><b>{CHART.arm}</b></p>}
-              {locked !== null ? <Locked id={locked} size={tight ? 44 : 64} whole /> : pays.person !== null && <p><b>{CHART.person}</b></p>}
+              {held?.is === "person" && <Locked id={held.id} size={tight ? 44 : 64} whole />}
+              {held?.is === "stranger" && <p><b>{CHART.person}</b></p>}
+              {held?.is === "containers" && <b className="pl-instead">{CHART.instead(held.n)}</b>}
             </section>
           )}
         </>
