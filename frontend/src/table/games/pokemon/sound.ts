@@ -283,7 +283,7 @@ export default {
       });
     } },
     /** One of the two has a Prize card or two left: the people hold their breath, and a low note comes and goes. */
-    close: { seconds: 43, level: -22, draw(s) {
+    close: { seconds: 43, level: -25, draw(s) {
       s.strew(3, (at, i) => drone(s, at, [147, 131, 110][i], 5, 0.26));
       s.strew(5, (at, i) => s.from(i % 2 ? 0.6 : -0.6, () => crowd(s, at, 1.6, 0.4, 1.8, s.between(420, 620), 0.4)));
       s.strew(4, (at) => { for (const [late, peak] of [[0, 0.5], [0.24, 0.32]]) s.tone({ type: 'sine', freq: 74, to: 52, at: at + late, dur: 0.26, attack: 0.012, peak }); }); // a heart, not all the time
