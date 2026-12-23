@@ -26,6 +26,7 @@ import type { BeastObs, BeastState, Shape } from "../shape.tsx";
 import { READ, readsAt } from "../skin.tsx";
 import type { Stack } from "../study.tsx";
 import { LARGE, LISTED, LargeCard, facesOf, nowOf, stacked, studyLay } from "../study.tsx";
+import type { BeastFace } from "../table.tsx";
 import type { StudyPlace } from "../views.tsx";
 import { studyPlaces } from "../views.tsx";
 import { PhoneSheet } from "../phone/parts.tsx";
@@ -133,13 +134,15 @@ describe("what is new on a card Ruth would make better", () => {
       expect(news.length > 0, `${s.card.name}: ${now!.text} -> ${then.text}`).toBe(now!.text !== then.text);
       expect(news.length > 0 || /data-loud="[^"]*"[^>]*data-new=""/.test(is), `${s.card.name} says nothing new`).toBe(true);
       expect(marked(was), s.card.name).toEqual([]);
-      expect(text(was), s.card.name).toContain(now!.text);
-      expect(text(is), s.card.name).toContain(then.text);
+      // The noise is said by the mark over the picture, once (2026-12-23).
+      const said = (f: BeastFace): string => readsAt(f, LARGE.least, 261)!.text;
+      expect(text(was), s.card.name).toContain(said(now!));
+      expect(text(is), s.card.name).toContain(said(then));
       if (now!.loud !== null && now!.loud > 0) expect(was, s.card.name).toContain(`data-loud="${now!.loud}"`);
     }
   });
 
-  it("is marked on the better card of a phone's sheet, and not on the card as it is", () => {
+  it("is marked on the better card of a phone's sheet, and not on the card as it is, whose words stand there once", () => {
     const state = studyOf([kindId("surprise"), kindId("duck")]);
     const o = engine.observe(state) as BeastObs;
     const card = o.run.deck[0]!;
@@ -147,6 +150,8 @@ describe("what is new on a card Ruth would make better", () => {
     const [asItIs, better] = markup.split('data-region="peek"') as [string, string];
     expect(marked(asItIs)).toEqual([]);
     expect(marked(better).length).toBeGreaterThan(0);
+    expect(text(asItIs).split("a thing 5").length - 1, "between the two cards it stood once more").toBe(1);
+    expect([asItIs.includes('data-loud="1"'), text(asItIs).includes("Loud 1")], "and its noise").toEqual([true, false]);
   });
 });
 

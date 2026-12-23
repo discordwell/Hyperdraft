@@ -1192,9 +1192,9 @@ export type CardSlots = {
   /**
    * The least sizes, in design px, a desk's face `w` by `h` keeps its name and its words at, before its picture; null for a
    * face too small to be read there (2026-12-23, as asked for one game: "nothing one has to read stands under 16 px at 1728
-   * wide, in the hand too"). Absent: the shell's own steps. A phone keeps to its own sizes. `text`: its words as they
-   * break there, where that is not as they are, or without what the mark over its picture says (`over`): a face whose
-   * picture has no room for the mark says all its words.
+   * wide, in the hand too"). Absent: the shell's own steps. `text`: its words as they break there, where that is not as
+   * they are, or without what the mark over its picture says (`over`): a face whose picture has no room for the mark says
+   * all its words. A phone keeps to its own sizes, and takes `text` where the game draws such a mark.
    */
   readonly reads?: (face: CardFace, w: number, h: number) => { readonly name: number; readonly words: number; readonly text?: string; /** Its name as it is written there, where that is not whole: its peek and its tooltip say it whole. */ readonly title?: string } | null;
   /** The mark a card wears for a term of the game's, by the term's id: drawn in the term's own tip, so its word and its mark are known as one. Null for a term with none. */
