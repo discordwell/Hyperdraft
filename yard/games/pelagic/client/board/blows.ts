@@ -192,6 +192,14 @@ export function dashes(s: Scene, a: Actor, way: Way, secs: number): void {
 /** When one that goes faster and faster is a share `p` of its way along, as a share of its time. */
 export const whenAt = (p: number): number => clamp(p) ** (1 / 1.8);
 
+/** Whoever struck draws back from it, and one of hers has done with that and goes back to its place. */
+function leaves(s: Scene, by: Actor, q: Heading, k: number, secs: number, on: () => boolean): void {
+  const to = { x: by.x - q.dx * (90 + 60 * k), y: by.y - q.dy * 90 - 14, rot: turnOf(q, by.side === "hers") + 0.06 };
+  by.play = { strike: 0.25, coil: 0, ...to };
+  s.glide(by, to, secs * 1.1, late);
+  if (by.side === "hers") s.after(secs * 0.8, () => on() && !by.gone && (by.play = null));
+}
+
 /** What a blow took of `a` comes out of it at `p`. Those before it make room, and lie in a fan: over a hunter on along its body, over Maren up out of the way. */
 function counts(s: Scene, a: Actor, n: number, k: number, p: Pt): void {
   const hers = a.side === "hers";
@@ -230,7 +238,12 @@ export function lands(s: Scene, a: Actor, by: Actor | undefined, where: LaneNow 
   if (n > 0) counts(s, a, n, k, { x: p.x + 10, y: p.y - 22 });
   if (l !== undefined) Object.assign(l, next === undefined ? { done: true, surge: -1, came: 0 } : { came: Math.max(l.came, l.stop) });
   const on = by === undefined ? () => false : begins(s, by.id);
-  if (s.calm || secs <= 0) return;
+  if (s.calm) return;
+  if (secs <= 0) {
+    // The water holds its breath with the one that ends the hunt (scene.ts `felled`); then whoever struck it goes home.
+    if (by?.side === "hers") s.after(0.03, () => on() && !by.gone && leaves(s, by, q, k, whole * 0.7, on));
+    return;
+  }
   // Hurried, it is there all the same.
   if (by?.tween?.by !== undefined) Object.assign(by, by.tween.by(1), { tween: null });
   const pace = secs / whole;
@@ -266,11 +279,7 @@ export function lands(s: Scene, a: Actor, by: Actor | undefined, where: LaneNow 
       by.play = { strike: 0.2, coil: 0 };
       return;
     }
-    const to = { x: by.x - q.dx * (90 + 60 * k), y: by.y - q.dy * 90 - 14, rot: turnOf(q, by.side === "hers") + 0.06 };
-    by.play = { strike: 0.25, coil: 0, ...to };
-    s.glide(by, to, (secs - hold) * 1.1, late);
-    // One of hers has done, and goes back to its place.
-    if (by.side === "hers") s.after((secs - hold) * 0.8, () => on() && !by.gone && (by.play = null));
+    leaves(s, by, q, k, secs - hold, on);
   });
 }
 
