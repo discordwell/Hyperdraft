@@ -3,7 +3,7 @@
 
 import { createElement } from "react";
 import { describe, expect, it } from "vitest";
-import { LessonLayer } from "../src/app/Lesson.tsx";
+import { LessonLayer, lessonAt } from "../src/app/Lesson.tsx";
 import type { LessonStep } from "../src/game.ts";
 import { KEY, storageKey } from "../src/game.ts";
 import { memoryStore } from "../src/session/save.ts";
@@ -112,6 +112,24 @@ describe("the lesson's course", () => {
     const { store } = testStore({ game: taught, storage: memoryStore() });
     expect(store.openStart("two")).toBe(true);
     expect(lessonOf(store)).toEqual({ at: 1, of: 2, wrong: 0 });
+  });
+});
+
+describe("where the lesson's box stands", () => {
+  const box = { w: 250, h: 60 };
+  it("in the middle where nothing stands in its row", () => {
+    expect(lessonAt(box, 52, 844, [{ x: 400, y: 200, w: 100, h: 90 }])).toBe(297);
+  });
+  // Regression (its first play on a phone, 2026-12-23): it covered what the foe would strike for.
+  it("beside what stands in it, never over it, nearest the middle", () => {
+    const stands = [{ x: 70, y: 80, w: 85, h: 120 }, { x: 440, y: 70, w: 60, h: 30 }, { x: 560, y: 70, w: 60, h: 30 }];
+    const x = lessonAt(box, 52, 844, stands);
+    expect(x).toBeGreaterThanOrEqual(155);
+    expect(x + box.w).toBeLessThanOrEqual(440);
+    for (const s of stands) expect(x + box.w <= s.x || s.x + s.w <= x).toBe(true);
+  });
+  it("in the widest stretch where none holds it", () => {
+    expect(lessonAt(box, 0, 400, [{ x: 150, y: 0, w: 40, h: 20 }])).toBe(198);
   });
 });
 
