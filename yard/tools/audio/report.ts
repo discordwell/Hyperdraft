@@ -65,6 +65,8 @@ export type AudioTable = {
     readonly busPeak: Readonly<Record<string, number>>;
     /** The momentary loudness ceiling sits this far under a sound's peak, dB. */
     readonly momentaryUnderPeak: number;
+    /** How long a sound may take to be heard, ms: 5 where a game does not say. More for one whose sounds swell, a card drawn over a table. */
+    readonly leadMs?: number;
     /** Each bed bus's integrated loudness, LUFS. */
     readonly bedLufs: Readonly<Record<string, number>>;
     /** A bed's true peak, dBTP. */
@@ -110,7 +112,7 @@ export function auditCues(t: Pick<AudioTable, "cues" | "sounds">, events: readon
 }
 
 /** The rules a rendered effect must meet: heard, at its bus's peak or its loudness ceiling, never over either, and starting at once. */
-export function effectProblems(m: { readonly peak: number; readonly momentary: number; readonly leadMs: number }, busPeak: number, level: number, underPeak: number): string[] {
+export function effectProblems(m: { readonly peak: number; readonly momentary: number; readonly leadMs: number }, busPeak: number, level: number, underPeak: number, leadMs = 5): string[] {
   const out: string[] = [];
   const peakDb = busPeak + level;
   const ceiling = peakDb - underPeak;
@@ -118,7 +120,7 @@ export function effectProblems(m: { readonly peak: number; readonly momentary: n
   if (m.peak > busPeak + 0.1) out.push(`peak ${m.peak.toFixed(1)} over the bus peak ${busPeak}`);
   if (m.peak < peakDb - 0.5 && m.momentary < ceiling - 0.5) out.push(`under target: peak ${m.peak.toFixed(1)} < ${peakDb}, momentary ${m.momentary.toFixed(1)} < ${ceiling}`);
   if (m.momentary > ceiling + 0.5) out.push(`momentary ${m.momentary.toFixed(1)} over ${ceiling}`);
-  if (m.leadMs > 5) out.push(`starts ${m.leadMs.toFixed(1)} ms late`);
+  if (m.leadMs > leadMs) out.push(`starts ${m.leadMs.toFixed(1)} ms late`);
   return out;
 }
 
@@ -134,7 +136,7 @@ export async function auditEffects(t: AudioTable): Promise<readonly Line[]> {
         continue;
       }
       const m = measure(await t.render(id, v));
-      lines.push({ part: "effects", what: `${what} peak ${m.peak.toFixed(1)} dBFS, momentary ${m.momentary.toFixed(1)} LUFS`, problems: effectProblems(m, peak, s.level, t.targets.momentaryUnderPeak) });
+      lines.push({ part: "effects", what: `${what} peak ${m.peak.toFixed(1)} dBFS, momentary ${m.momentary.toFixed(1)} LUFS`, problems: effectProblems(m, peak, s.level, t.targets.momentaryUnderPeak, t.targets.leadMs) });
     }
   }
   return lines;

@@ -11,7 +11,7 @@ import type { CaseDef, EnemySlot, Example, Game, GameState, RunExample } from "@
 import { buildExampleState, caseId, cardId, newRun, observe, runRunExample, seed, step } from "@yard/core";
 import { BIG_SAL, BIG_SAL_OFFICE, GOON, MUGGER, RAGMAN_PAYING, TUESDAY, bigSalOffice, noir, twelveDollars, wineCellarExample } from "@yard/content-noir";
 import { NEW_CLIENT_PROFILE } from "../session/profile.ts";
-import { exampleAction } from "../../run/teach/guided.ts";
+import { exampleAction } from "./example-action.ts";
 import { endTurn, inCase, play } from "../../../../wiki/src/examples/dsl.ts";
 import { nightAfter } from "../../../../wiki/src/examples/drunk.ts";
 

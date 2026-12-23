@@ -511,7 +511,7 @@ export function LeadCard(props: LeadCardProps) {
       className="lead"
       data-lead-id={l.lead}
       data-arrived={props.arrived ? "true" : undefined}
-      data-lifting={props.lifting ? "true" : undefined}
+      data-taken={props.lifting ? "true" : undefined}
       data-must={props.must ? "true" : undefined}
       data-pick={props.pick !== undefined ? "true" : undefined}
       aria-label={`Lead: ${l.title}`}

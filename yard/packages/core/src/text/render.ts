@@ -604,6 +604,8 @@ export function staticText(tc: TextCtx, mod: StaticMod): string {
       return "Cards with dead symbols can be spent, and each shows 1 wild.";
     case "missPaid":
       return `Attack cards that will miss cost ${mod.extraCost} more energy and hit.`;
+    case "roomCarry":
+      return "Your unused spend limit carries over to your next turn.";
     case "energyCarry":
       return `Unused energy carries over to your next turn, up to ${mod.cap}.`;
     case "hideIntents":

@@ -10,7 +10,7 @@
 // - the phone turned upright draws "Turn the phone." over the page, and turned back the fight is as it was;
 // - the sound starts after the first tap, and stops while the page is hidden;
 // - the home screen's manifest and icons are served beside the page;
-// - the guided cellar plays to its end by taps alone.
+// - the lesson plays to its end by taps alone.
 
 import type { Page } from "@playwright/test";
 import { expect, test } from "@playwright/test";
@@ -789,7 +789,7 @@ function controlsOverEnemy(page: Page): Promise<string[]> {
 }
 
 /**
- * One move of the guided cellar by taps alone, as its marks show it; false when nothing is marked. `direct` plays a card
+ * One move of the lesson by taps alone, as its marks show it; false when nothing is marked. `direct` plays a card
  * that takes a foe by a tap on the card, then a tap on the marked foe, as the guide's words tell the player; otherwise
  * by its AIM.
  */
@@ -839,18 +839,22 @@ async function guidedMove(page: Page, f: Finger, direct: boolean): Promise<boole
 }
 
 for (const direct of [false, true]) {
-  test(`the guided cellar plays to its end by taps alone, ${direct ? "the card, then the marked foe" : "by AIM"}`, async ({ page, browserName }) => {
+  test(`the lesson plays to its end by taps alone, ${direct ? "the card, then the marked foe" : "by AIM"}`, async ({ page, browserName }) => {
     test.setTimeout(240_000);
     const errors = await open(page, null);
     const f = await finger(page, browserName);
     await tap(f, await centre(page, "[data-control=guided]"));
     await settle(page);
+    // Where nothing is marked a turn is ended as it stands, and AGAIN marks the way.
+    const [note, solved] = [page.locator("[data-region=guide] [data-lesson]"), page.locator('[data-lesson="6"][data-right=true]')];
     for (let i = 0; i < 120; i++) {
       await settle(page);
-      if ((await page.locator("[data-region=guided-end], [data-guide-off=true]").count()) > 0) break;
-      if (!(await guidedMove(page, f, direct))) await page.waitForTimeout(200);
+      if ((await solved.count()) > 0) break;
+      const right = await note.getAttribute("data-right");
+      if (right !== null) await tap(f, await centre(page, `[data-control=lesson-${right === "true" ? "next" : "again"}]`));
+      else if (!(await guidedMove(page, f, direct))) await tap(f, await centre(page, "[data-region=end-turn] button"));
     }
-    await expect(page.locator("[data-region=guided-end], [data-guide-off=true]").first()).toBeVisible();
+    await expect(solved).toBeVisible();
     expect(real(errors)).toEqual([]);
   });
 }

@@ -60,7 +60,7 @@ export function speakerHead(m: EncounterModel, line: Pick<Line, "who">): { reado
     return { x: l.augie.feet.x, top: l.augie.feet.y - h, h };
   }
   const i = m.pv.enemies.findIndex((e) => saysIt(m, line, e.uid));
-  if (i >= 0) return { x: l.enemyFeet[i]!.x, top: l.floor - l.enemyDrawn[i]!, h: l.enemyDrawn[i]! };
+  if (i >= 0) return { x: l.enemyFeet[i]!.x, top: l.enemyFeet[i]!.y - l.enemyDrawn[i]!, h: l.enemyDrawn[i]! };
   const x = m.extras.find((e) => extraSays(line, e));
   return x === undefined ? null : { x: x.feet.x, top: x.box.y, h: x.box.h };
 }
@@ -109,7 +109,7 @@ export function bubblePlace(m: EncounterModel, line: Line, w: number, h: number,
   const own = faceBox(head.x, head.top, head.h);
   const faces: Rect[] = [
     ...(augieSays ? [] : [faceBox(l.augie.feet.x, l.augie.feet.y - l.augie.height, l.augie.height)]),
-    ...m.pv.enemies.flatMap((e, i) => (saysIt(m, line, e.uid) ? [] : [faceBox(l.enemyFeet[i]!.x, l.floor - l.enemyDrawn[i]!, l.enemyDrawn[i]!)])),
+    ...m.pv.enemies.flatMap((e, i) => (saysIt(m, line, e.uid) ? [] : [faceBox(l.enemyFeet[i]!.x, l.enemyFeet[i]!.y - l.enemyDrawn[i]!, l.enemyDrawn[i]!)])),
     ...m.extras.filter((e) => !extraSays(line, e)).map((e) => faceBox(e.feet.x, e.box.y, e.box.h)),
     own,
   ];
@@ -118,7 +118,7 @@ export function bubblePlace(m: EncounterModel, line: Line, w: number, h: number,
   const body = (x: number, top: number, bh: number): Rect => ({ x: x - 0.2 * bh, y: top, w: 0.4 * bh, h: bh });
   const bodies: Rect[] = [
     ...(augieSays ? [] : [body(l.augie.feet.x, l.augie.feet.y - l.augie.height, l.augie.height)]),
-    ...m.pv.enemies.flatMap((e, i) => (saysIt(m, line, e.uid) ? [] : [body(l.enemyFeet[i]!.x, l.floor - l.enemyDrawn[i]!, l.enemyDrawn[i]!)])),
+    ...m.pv.enemies.flatMap((e, i) => (saysIt(m, line, e.uid) ? [] : [body(l.enemyFeet[i]!.x, l.enemyFeet[i]!.y - l.enemyDrawn[i]!, l.enemyDrawn[i]!)])),
     ...m.extras.filter((e) => !extraSays(line, e)).map((e) => e.box),
   ];
   const mine = m.pv.enemies.findIndex((e) => saysIt(m, line, e.uid));

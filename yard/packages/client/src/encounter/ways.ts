@@ -162,7 +162,7 @@ function placeOne(m: EncounterModel, s: WaySpec, before: readonly WaySlot[], bes
     if (!under(sl.x, sl.w)) return;
     const chips = l.chips[i];
     const inColumn = chips !== undefined && chips.over + COLUMN_HALF * u > x - half && chips.over - COLUMN_HALF * u < x + half;
-    foot = Math.min(foot, l.floor - (l.enemyDrawn[i] ?? 0) - GAP * u, inColumn ? chips.foot - CHIP_H * u - GAP * u : Infinity);
+    foot = Math.min(foot, l.enemyFeet[i]!.y - (l.enemyDrawn[i] ?? 0) - GAP * u, inColumn ? chips.foot - CHIP_H * u - GAP * u : Infinity);
   });
   // Stepped aside, it stands over the chips' line beside it too, so it never reads as one more chip of that row.
   if (!free) for (const c of enemies) if (c.from < x + 2 * half && c.to > x - 2 * half) foot = Math.min(foot, c.foot - CHIP_H * u - GAP * u);
