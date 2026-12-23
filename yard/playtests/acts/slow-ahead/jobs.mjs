@@ -2,8 +2,8 @@
 import { appendFileSync, existsSync, readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { isMainThread, parentPort, Worker, workerData } from 'node:worker_threads'
-import { open } from './build.mjs'
-import { again } from './again.mjs'
+import { LIFTED, open } from './build.mjs'
+import { again, lifted } from './again.mjs'
 import { STOPS } from './others.mjs'
 import { run } from './play.mjs'
 
@@ -17,6 +17,6 @@ export async function pool(build, jobs, file, { workers = 6, until = Infinity, s
   }))); return read(file)
 }
 if (!isMainThread && workerData?.build) {
-  const B = await open(workerData.build), DO = { run: (j) => run(B, j.player, j.seed, { on: j.on, acts: j.acts, book: j.book ?? true, turned: j.stop ? { stop: STOPS[j.stop](B) } : {}, was: j.was }), again: (j) => again(B, j) }
+  const B = await open(workerData.build), DO = { run: async (j) => run(B, j.player, j.seed, { on: j.on, acts: j.acts, book: j.book ?? true, turned: j.stop ? { stop: STOPS[j.stop](B, j.stop in LIFTED ? await lifted(B, j.stop) : null) } : {}, was: j.was }), again: (j) => again(B, j) }
   parentPort.on('message', async (j) => { const t = Date.now(); let r; try { r = await DO[j.do](j) } catch (e) { r = { error: String(e?.stack ?? e).slice(0, 600) } } parentPort.postMessage({ key: j.key, ...r, seconds: +((Date.now() - t) / 1000).toFixed(1) }) }); parentPort.postMessage('ready')
 }

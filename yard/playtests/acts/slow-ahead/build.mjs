@@ -9,6 +9,8 @@ import { fileURLToPath, pathToFileURL } from 'node:url'
 export const LIFTED = {
   /** Every ship may be sent home, not only a flight at the end of its fuel, an empty one or a hurt one: it is weighed like any other place. */
   home: { file: 'grid/players/sends.mjs', was: 'if (!K.stays && (empty || (p.fuel !== null && p.fuel <= 2) || p.hull < K.hull))', now: 'if (!K.stays)' },
+  /** Steel left in the hold is worth next to nothing to the one who chooses between fights: at 0.05 hull for one steel a small part would have to be worth 3 hull, and the best is worth 2. */
+  steel: { file: 'run/sailor.mjs', was: 'steel: 0.05', now: 'steel: 0.005' },
 }
 registerHooks({
   resolve(what, from, next) { const r = next(what, from), as = from.parentURL?.split('?lifted=')[1]; return as && r.url.startsWith('file:') && !r.url.includes('?') ? { ...r, url: `${r.url}?lifted=${as}` } : r },

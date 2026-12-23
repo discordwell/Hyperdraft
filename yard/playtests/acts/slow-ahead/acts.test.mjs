@@ -4,7 +4,7 @@ import assert from 'node:assert/strict'
 import { existsSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
-import { after, test } from 'node:test'
+import { after, beforeEach, test } from 'node:test'
 import { again, short } from './again.mjs'
 import { open } from './build.mjs'
 import { ledger } from './ledger.mjs'
@@ -14,7 +14,9 @@ import { idle, POSITIONS } from './positions.mjs'
 
 const tree = fileURLToPath(new URL('../../../', import.meta.url)), at = process.env.SHIP ?? (existsSync(`${tree}games/broadside/play`) ? tree : null), skip = at ? false : 'no build: say SHIP=<folder>/yard'
 const B = at && (await open(at)), { R, CARDS, FOES, RULES } = B || {}, was = B && { chaser: FOES.chaser, screen: FOES.screen, ahead: RULES.ahead }
-after(() => { if (!B) return; FOES.chaser = was.chaser; FOES.screen = was.screen; RULES.ahead = was.ahead; for (const id of ['planted', 'pair']) delete CARDS[id]; delete R.FOES_OF['test.one']; delete R.CAPTAIN_OF['test.match'] })
+beforeEach(() => { if (B) plain() })
+function plain() { FOES.chaser = was.chaser; FOES.screen = was.screen; RULES.ahead = was.ahead }
+after(() => { if (!B) return; plain(); for (const id of ['planted', 'pair']) delete CARDS[id]; delete R.FOES_OF['test.one']; delete R.CAPTAIN_OF['test.match'] })
 
 /** One foe that never fires and cannot be broken: right behind her, or with `beside` before the guns of her starboard side. She lies still, or goes `ahead` a turn, and then it goes after her. */
 function stage({ ahead = 0, beside = false } = {}) { RULES.ahead = ahead; FOES.chaser = { ...was.chaser, size: 99, idle: 1 }; FOES.screen = { ...was.screen, size: 99 }; R.FOES_OF['test.one'] = [beside ? [0, 'screen', 0, 4, 0] : [0, 'chaser', -6, 0, 0]]; R.GROUND_OF['test.one'] = {} }
@@ -95,4 +97,15 @@ test('the positions laid by hand: with no order the turn does not end as the lin
 test('a fight with one choice turned round is the same whether what had been thought before is thought again or not', { skip }, async () => {
   const { stops } = run(B, 'strongest', 3, { acts: 1 }), s = stops[0]; for (const turn of ['she:fire', 'she:hide:gun', 'she:home']) assert.deepEqual(await again(B, { match: s.match, turn, was: s.keys }), await again(B, { match: s.match, turn }), turn)
   assert.deepEqual(await again(B, { match: s.match }), short(s), 'and with nothing turned round it is the fight as it was')
+})
+
+/** The stops of a run, one after the other: at(state, keys) before each. */
+function stopsOf(was, at) { const W = B.road(R); let s = W.start(was.seed, 'hard'), i = 0, j = 0; while (i < was.choices.length && !s.end) { if (s.place === 'fight') { let f = s.fight; for (const k of was.stops[j].keys) f = R.step(f, k).state; j++; s = W.stands(s, f, true); continue } const keys = [...was.choices[i++].did, 'sail']; at(W, s, keys); for (const k of keys) s = W.step(s, k).state } }
+const go = (W, s, keys) => keys.reduce((q, k) => W.step(q, k).state, s)
+test('the other answers between fights are answers the run takes: a part that is bought or left by a captain has its place and is hers afterwards', { skip }, () => {
+  const seen = { buys: 0, part: 0, nothing: 0 }; for (let seed = 1; seed <= 10 && Object.values(seen).some((n) => !n); seed++) stopsOf(run(B, 'simple', seed, { acts: 1 }), (W, s, keys) => {
+    const { part, buys, nothing } = Object.fromEntries(Object.keys(seen).map((k) => [k, STOPS[k](B)(W, s, keys)])), plain = go(W, s, keys).parts.length
+    if (part) { assert.ok(go(W, s, part).parts.includes(s.here.one.part)); seen.part++ } if (nothing) { const q = go(W, s, nothing); assert.equal(q.parts.length, s.parts.length); assert.equal(q.deck.length, s.deck.length); seen.nothing++ }
+    if (buys) { const q = go(W, s, buys), did = buys.filter((k) => k.startsWith('buy:')); assert.ok(did.length && did.every((k) => q.parts.includes(k.slice(4)))); assert.equal(q.parts.length, plain + did.length); seen.buys++ }
+  }); assert.ok(Object.values(seen).every(Boolean), `one of each was met: ${JSON.stringify(seen)}`)
 })
