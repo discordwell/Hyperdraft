@@ -17,7 +17,7 @@ import { kindId } from "../../mechanics/course/kinds.ts";
 import { payloadOf } from "../../mechanics/course/row.ts";
 import { COURSE } from "../../mechanics/types.ts";
 import { cues } from "../beats.tsx";
-import { ROLLS_INTO } from "../foe-looks.ts";
+import { FELLED, ROLLS_INTO } from "../foe-looks.ts";
 import { bodyOf } from "../blow-sounds.ts";
 import { planOf } from "../plan.ts";
 import type { DelveEvent, DelveObs, DelveView, Laid, RowEvent, Shape } from "../shape.tsx";
@@ -50,9 +50,13 @@ const inBlock = (c: LaidCue<Shape>, kind: string): boolean => c.cue.t !== "panel
 const seen = (beats: readonly Beat[]): readonly Beat[] => beats.filter((b) => b.beat !== "sound");
 /** What is seen of the cue for `event` in a log made by hand. */
 function beatsAt(log: Log<DelveEvent>, event: DelveEvent, view: DelveView, obs: Observation | null): readonly Beat[] {
+  return seen(allAt(log, event, view, obs));
+}
+const heardAt = (log: Log<DelveEvent>, event: DelveEvent, view: DelveView): readonly string[] => allAt(log, event, view, null).flatMap((b) => (b.beat === "sound" ? [b.sound] : []));
+function allAt(log: Log<DelveEvent>, event: DelveEvent, view: DelveView, obs: Observation | null): readonly Beat[] {
   const cue = cuesOf(log).find((c): c is Extract<Cue<DelveEvent>, { readonly t: "event" }> => c.t === "event" && c.event === event);
   if (cue === undefined) throw new Error("no cue for the event");
-  return seen(cues.beats(cue, { view, obs: obs === null ? null : obsOf(obs) }));
+  return cues.beats(cue, { view, obs: obs === null ? null : obsOf(obs) });
 }
 
 const endTurn = (...children: DelveEvent[]): Block<DelveEvent> => ({ block: "endTurn", label: "", children });
@@ -257,8 +261,8 @@ describe("delve's cue table", () => {
     const last: DelveEvent = { e: "defeated", enemy: 2 as never, how: "killed" };
     const log = [endTurn(first, last)];
     const reward = { run: {}, screen: { view: "reward", choice: { choice: "card", options: [], take: null } }, legal: [] } as unknown as Observation;
-    expect(beatsAt(log, last, view, reward)).toEqual([{ beat: "defeat", who: foeFigure(2), how: "fall", weight: "medium" }]);
-    expect(beatsAt(log, first, view, reward)).toEqual([{ beat: "defeat", who: foeFigure(1), how: "fall", weight: "medium" }]);
+    expect(beatsAt(log, last, view, reward).filter((b) => b.beat !== "own" || b.ms > 0)).toEqual([{ beat: "defeat", who: foeFigure(2), how: "fall", weight: "medium" }]);
+    expect(beatsAt(log, first, view, reward).filter((b) => b.beat !== "own" || b.ms > 0)).toEqual([{ beat: "defeat", who: foeFigure(1), how: "fall", weight: "medium" }]);
   });
 
   it("flies a used-up card from its block to the exhausted pile, and leaves one that stands as the built thing", () => {
@@ -326,6 +330,23 @@ describe("delve's cue table", () => {
     // A pick's blow on the same foe is still walked in to.
     const pick = mech("fired");
     expect(beatsAt([endTurn(pick, hit)], pick, view, null).find((b) => b.beat === "attack")).toMatchObject({ swing: "raise" });
+  });
+
+  // Seen in the strips of a kill, 2026-12-23: the wolf stood up again from the blow that felled it, and 440 ms after that
+  // blow, as its fall was told, it lay there from one frame to the next.
+  it("throws a foe down as the blow that fells it lands, and hears it meet the ground once", () => {
+    const foe = { uid: 1, hp: 4, block: 0, statuses: {} }, view = { inner: { hp: 70, gold: 0, deck: [], encounter: { enemies: [foe] } }, row: [], fired: 0 } as unknown as DelveView;
+    const hit: DelveEvent = { e: "hit", target: { unit: "enemy", uid: 1 as never }, amount: 5, attack: true, absorbed: 0 }, fell = { e: "defeated", enemy: 1, how: "killed" } as unknown as DelveEvent;
+    const down = { beat: "own", move: FELLED, who: foeFigure(1), ms: 0 }, falls = { beat: "defeat", who: foeFigure(1), how: "fall", weight: "medium" };
+    const killed = [endTurn(mech("fired"), hit, fell)], sounds = (event: DelveEvent, log: Log<DelveEvent>) => heardAt(log, event, view).filter((s) => s === "foe.fall").length;
+    expect(beatsAt(killed, hit, view, null)).toContainEqual(down);
+    expect(beatsAt(killed, fell, view, null)).toEqual([falls]);
+    expect([sounds(hit, killed), sounds(fell, killed)]).toEqual([1, 0]);
+    // One whom no blow of hers fells goes down as its fall is told, and one that stands does not.
+    const alone = [endTurn(mech("fired"), fell)];
+    expect(beatsAt(alone, fell, view, null)).toEqual([falls, down]);
+    expect(sounds(fell, alone)).toBe(1);
+    expect(beatsAt([endTurn(mech("fired"), hit)], hit, view, null)).not.toContainEqual(down);
   });
 
   // 2026-12-22: a Watch throws his spear as he falls, and that act has begun under the blow that felled him.

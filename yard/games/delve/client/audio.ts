@@ -66,7 +66,7 @@ export function audioOf(beds: Readonly<Partial<Record<BedId, AudioBed>>>): GameA
     sounds: SOUND_TABLE,
     beds: beds as Readonly<Record<string, AudioBed>>,
     event: eventSound,
-    beat: (b) => (b.beat === "hit" || b.beat === "status" ? null : beatSound(b)),
+    beat: (b) => (b.beat === "hit" || b.beat === "status" || b.beat === "defeat" ? null : beatSound(b)),
     at: (o) => at(o.inner),
     bed: (page, where) => {
       const id = bedFor(page, where);

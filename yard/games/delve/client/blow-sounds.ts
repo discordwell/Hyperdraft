@@ -14,14 +14,14 @@ import { STAMP } from "../../../packages/shell/src/stage/timing.ts";
 import { heavyBlow } from "../../../packages/shell/src/stage/weight.ts";
 import type { DelveSound } from "../audio/cues.ts";
 import { soundOf } from "../audio/cues.ts";
-import { BOSS_FALLS, COMES_UP, CRACKS_ON, DIGS_SEAM, FREEZES, GNAWS, GOES_UNDER, HURLS, KING_CALLS, KING_DARKENS, KING_HEAVES, KING_HELD, KING_SETS, LETS_GO, MASON_HAULS, MASON_RINGS, ROLLS_INTO, ROUNDS, RUNS_BACK, STONE_FROM, TOPPLES, TOR_GATHERS } from "./foe-looks.ts";
+import { BOSS_FALLS, COMES_UP, CRACKS_ON, DIGS_SEAM, FELLED, FREEZES, GNAWS, GOES_UNDER, HURLS, KING_CALLS, KING_DARKENS, KING_HEAVES, KING_HELD, KING_SETS, LETS_GO, MASON_HAULS, MASON_RINGS, ROLLS_INTO, ROUNDS, RUNS_BACK, STONE_FROM, TOPPLES, TOR_GATHERS } from "./foe-looks.ts";
 import { signIn } from "../mechanics/course/forecast.ts";
 import type { FoeSign } from "../mechanics/types.ts";
 import { COURSE } from "../mechanics/types.ts";
 import { planOf } from "./plan.ts";
 import type { DelveEvent } from "./shape.tsx";
 import { moveOf } from "./skin/acts.ts";
-import { STAFF } from "./skin/foes.ts";
+import { FALLS, STAFF } from "./skin/foes.ts";
 
 type Ask = Extract<Beat, { readonly beat: "sound" }>;
 const ask = (sound: DelveSound, how: Omit<Ask, "beat" | "sound"> = {}): Ask => ({ beat: "sound", sound, ...how });
@@ -102,7 +102,7 @@ function windUp(b: Extract<Beat, { readonly beat: "attack" }>, h: Heard, stays: 
   return [ask(body === "stone" ? "wind.stone" : body === "shell" ? "wind.shell" : "wind.arm", { after: goes * (b.weight === "heavy" ? 180 : 90), ...heavy })];
 }
 
-/** What one does as it falls begins with the blow that fells it, whose beat for it takes no time (beats.tsx `beginsLast`): it is heard there, and not again at its fall. */
+/** What one does as it falls begins with the blow that fells it, whose beat for it takes no time (beats.tsx `goesDown`): it is heard there, and not again at its fall. */
 const begun = (ms: number, sound: DelveSound, rate: number): readonly Ask[] => (ms > 0 ? [] : [ask(sound, { rate })]);
 
 /** What a foe does besides striking, by its move's name (foe-looks.ts), as `ms` of it run before what comes of it. */
@@ -146,10 +146,11 @@ const SIGNS: Readonly<Partial<Record<FoeSign["kind"], readonly Ask[]>>> = {
   lowers: [ask("move.drag", { gain: -5, rate: 0.9 })],
 };
 
-/** One goes down: it is heard as it meets the floor, a stone one by breaking on it. */
-function fallsAs(b: Extract<Beat, { readonly beat: "defeat" }>, h: Heard): readonly Ask[] {
-  if (b.how === "flee") return [ask("foe.flee")];
-  const after = h.off ? 0 : FALL_MS;
+/** One goes down: it is heard as it meets the floor, a stone one by breaking on it. The blow that fells it may have thrown it down before its fall is told, and then it was heard there (beats.tsx `goesDown`). */
+function fallsAs(b: Extract<Beat, { readonly beat: "defeat" | "own" }>, h: Heard, boss: boolean): readonly Ask[] {
+  if (b.beat === "defeat" && b.how === "flee") return [ask("foe.flee")];
+  if (b.beat === "defeat" && !h.off && !boss) return [];
+  const after = h.off ? 0 : b.beat === "own" ? Math.round(FALLS.ms * FALLS.down) : FALL_MS;
   return [ask("foe.fall", { after }), ...(madeOf(h.foe(b.who)) === "stone" ? [ask("course.broke", { after, gain: -4 })] : []), ask("blow.deep", { after, gain: -8 })];
 }
 
@@ -159,7 +160,7 @@ export function heard(beats: readonly Beat[], h: Heard): readonly Ask[] {
   const own = beats.find((b): b is Extract<Beat, { readonly beat: "own" }> => b.beat === "own");
   for (const b of beats) {
     if (b.beat === "hit") out.push(...contact(b, h));
-    if (b.beat === "defeat") out.push(...fallsAs(b, h));
+    if (b.beat === "defeat" || (b.beat === "own" && b.move === FELLED)) out.push(...fallsAs(b, h, own?.move === BOSS_FALLS));
     if (h.off) continue;
     const plan = planOf(b);
     if (plan !== null && (plan.blows.length > 0 || plan.digs > 0)) {
@@ -176,7 +177,7 @@ export function heard(beats: readonly Beat[], h: Heard): readonly Ask[] {
   const e = h.event;
   // A blow whose way was all there is to see of it (up through the block, on to the wall that holds it) lands as that way ends.
   if (e?.e === "hit" && e.amount > 0 && !beats.some((b) => b.beat === "hit")) out.push(ask((e.taken ?? 0) > 0 ? "course.walled" : "hit.guarded", { after: h.after }));
-  const said = e === null || e.e === "hit" || e.e === "row" || (e.e === "defeated" && out.length > 0) || (h.walled && e.e === "mech" && e.ev === "walled") ? null : soundOf(e as Parameters<typeof soundOf>[0]);
+  const said = e === null || e.e === "hit" || e.e === "row" || (e.e === "defeated" && beats.some((b) => b.beat === "defeat")) || (h.walled && e.e === "mech" && e.ev === "walled") ? null : soundOf(e as Parameters<typeof soundOf>[0]);
   if (said !== null && !out.some((a) => a.sound === said)) out.push(ask(said, h.after + stamped > 0 ? { after: h.after + stamped } : {}));
   return out;
 }
