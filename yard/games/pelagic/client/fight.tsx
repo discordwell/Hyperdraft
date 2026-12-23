@@ -56,6 +56,7 @@ import { SpentRow, spentAt, spentRow } from "./spent.tsx";
 import { StoneToken, Stones } from "./stones.tsx";
 import type { HandCard } from "./table.tsx";
 import { HAND_WORDS, TERM, encounterOf, handRow, handViewOf, layoutFor, presentedHand, sizesOf, slotsOf } from "./table.tsx";
+import { purseOf } from "./told.ts";
 import { ahead, orderOf, putAt } from "./turn.tsx";
 import { UndoControl } from "./undo.tsx";
 import { Ways } from "./ways.tsx";
@@ -398,6 +399,7 @@ export function Fight(props: Props) {
   }, [riser?.id, newest]);
   if (o === null || enc === null || l === null || hands === null || board === null) return null;
   const { fall } = mechOf(o)!;
+  const purse = purseOf(m, fall);
   const z = sizesOf(box);
   const phone = box.form === "phone";
   const tap = phone ? PHONE.tap : 40;
@@ -417,7 +419,7 @@ export function Fight(props: Props) {
   /** The spent pile's cards that the held card can take. */
   const spentCards = plays === null ? [] : plays.view.aims.cards.filter((uid) => cardOfHand(uid) === null).flatMap((uid) => { const c = o.run.deck.find((x) => (x.uid as number) === uid); return c === undefined ? [] : [{ uid, face: c }]; });
   const spentIn = spentRow(l.hand, clearWater(l.stage, board, u), phone ? { w: 78, h: 110 } : z.card, spentCards.length);
-  const sources = sourcesAt(l.sources, fall.sources.length + fall.stones.n, phone ? 16 : 28, phone);
+  const sources = sourcesAt(l.sources, purse.sources.length + purse.stones.n, phone ? 16 : 28, phone);
   /** A card given to Maren as ink. */
   const give = (uid: number, drop: string): void => {
     const view = viewOf(uid);
@@ -507,7 +509,7 @@ export function Fight(props: Props) {
       {plays !== null && <Ways ways={waysOf(plays.plays, plays.view)} all={plays.plays.at.has(DROP.stage)} card={cardOfHand(plays.now.uid)!.card} view={plays.view} stage={l.stage} phone={phone} over={plays.now.over} />}
       <SpentRow m={m} cards={spentCards} row={spentIn} />
       {l.math !== null && <MathToggle rect={l.math} />}
-      <Stones m={m} fall={fall} stage={l.stage} board={board} u={u} holes={sources.tokens.slice(fall.sources.length)} pool={l.sources} onDone={(key) => send({ kind: "act", key })} />
+      <Stones m={m} fall={fall} stage={l.stage} board={board} u={u} holes={sources.tokens.slice(purse.sources.length)} pool={l.sources} onDone={(key) => send({ kind: "act", key })} />
       <AskLook settings={m.shell.settings} />
       <RingsCome settings={m.shell.settings} />
       <Asked card={card} board={board} stage={l.stage} u={u} phone={phone} settings={m.shell.settings} onBack={() => send({ kind: "local", msg: { t: "drop" } })} />
@@ -518,7 +520,7 @@ export function Fight(props: Props) {
       )}
 
       {/* ---- the right column */}
-      <Sources fall={fall} rect={l.sources} size={phone ? 16 : 28} laid={sources} then={after?.fall.manaNow ?? null} />
+      <Sources fall={purse} rect={l.sources} size={phone ? 16 : 28} laid={sources} then={after?.fall.manaNow ?? null} />
       {l.verdict !== null && !board.playing && <Verdict verdict={board.verdict} doubt={board.doubt} rect={l.verdict} />}
       <UndoControl rect={l.undo} phone={phone} kept={m.local.kept ?? null} given={m.local.laid > 0 ? (hands.hand.find((x) => x.uid === m.local.arms.at(-1)?.card)?.name ?? null) : null} />
       <div

@@ -219,8 +219,8 @@ function counts(s: Scene, a: Actor, n: number, k: number, p: Pt): void {
   s.drops.push(now);
 }
 
-/** `n` of `by`'s blow lands on `a`, and is felt for `secs`: at the end of the way it came down, or `where` it says, where it came down none. `then`: what `by` does after it, where that is not to draw back. */
-export function lands(s: Scene, a: Actor, by: Actor | undefined, where: LaneNow | Heading | undefined, n: number, told: number, then?: (left: number) => void): void {
+/** `n` of `by`'s blow lands on `a`, and is felt for `secs`: at the end of the way it came down, or `where` it says, where it came down none. `then`: what `by` does after it, where that is not to draw back; `teeth`: what it leaves on a body, where nobody's own body struck it. */
+export function lands(s: Scene, a: Actor, by: Actor | undefined, where: LaneNow | Heading | undefined, n: number, told: number, then?: (left: number) => void, teeth: Strikes | null = "darts"): void {
   const l = where !== undefined && "way" in where ? where : undefined;
   const now = s.blows;
   const hers = a.side === "hers";
@@ -235,7 +235,7 @@ export function lands(s: Scene, a: Actor, by: Actor | undefined, where: LaneNow 
   const reached = l === undefined ? null : meets(l, a);
   const q: Heading = where !== undefined && !("way" in where) ? where : reached === null ? { x: a.x + a.w * 0.4, y: a.y, dx: hers ? -1 : 1, dy: 0 } : along(l!.way.way, reached);
   const p = { x: q.x + q.dx * 12, y: q.y + q.dy * 12 };
-  const does = by === undefined ? "darts" : strikesOf(by.art);
+  const does = by === undefined ? teeth : strikesOf(by.art);
   if (n > 0) counts(s, a, n, k, { x: p.x + 10, y: p.y - 22 });
   if (l !== undefined) Object.assign(l, next === undefined ? { done: true, surge: -1, came: 0 } : { came: Math.max(l.came, l.stop) });
   const on = by === undefined ? () => false : begins(s, by.id);
@@ -256,7 +256,7 @@ export function lands(s: Scene, a: Actor, by: Actor | undefined, where: LaneNow 
   a.play = { ...(a.play ?? {}), hit: 1 };
   a.hit = Math.max(a.hit, 0.5);
   a.tween = null;
-  if (n > 0) marked(s, a, q, k, by, does);
+  if (n > 0 && does !== null) marked(s, a, q, k, by, does);
   const shove = (120 + 420 * k) * (her ? 1 : 0.6);
   Object.assign(now.give.v, { x: q.dx * shove, y: q.dy * shove + 60 * k });
   s.after(hold, () => {
