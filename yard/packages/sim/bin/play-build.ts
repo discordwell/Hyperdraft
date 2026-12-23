@@ -21,7 +21,8 @@
 //                      name FILE by a hash of what it holds. --route own: strongest by its own way, whatever was measured
 //   --draft HOW        who takes a card at a reward, in the player's place: random, random:P, none, first (the sim's own),
 //                      or trials: the player itself, that takes the card which does best in trial fights of its deck with
-//                      each card offered, or none (src/trial-draft.ts). --draft own: strongest by its own choice, whatever
+//                      each card offered, or none (src/trial-draft.ts), or deck: by trials too, and a deck that is chosen
+//                      from a collection made better by them between fights (src/deck-trials.ts). --draft own: strongest by its own choice, whatever
 //                      was measured
 //   --seeds POOL       dev or confirm; --from K starts K seeds in (default 0); --runs N (default 20)
 //   --regular          Regular difficulty (default Hard)
