@@ -38,7 +38,7 @@ describe("Act 2's foes", () => {
     model_two: { at: "alongside", hard: ["215", "block 10, hit 14, +2", "car:front+through 28, +1", "hit 17, +1"], regular: ["183", "block 10, hit 13, +2", "car:front+through 25, +1", "hit 15, +1"] },
     auditor: { at: "aboard", hard: ["185", "board:third, hit 13", "again", "bill 3, +1", "block 12, hit 13, +2", "bill 5, +1"], regular: ["157", "board:third, hit 12", "again", "bill 3, +1", "block 12, hit 12, +2", "bill 5, +1"] },
     turntable: { at: "ahead", hard: ["210", "hit 18, +1", "turn, hit 15, +1", "drag 2, hit 13, block 10"], regular: ["179", "hit 16, +1", "turn, hit 14, +1", "drag 2, hit 12, block 10"] },
-    company_town: { at: "alongside", hard: ["540", "town 14"], regular: ["459", "town 13"] },
+    company_town: { at: "alongside", hard: ["500", "town 14"], regular: ["425", "town 13"] },
     town_model: { at: "ahead", hard: ["42", "hit 11, +2", "car:rear 11, +2"], regular: ["36", "hit 10, +2", "car:rear 10, +2"] },
   });
 
@@ -63,7 +63,7 @@ describe("Act 2's foes", () => {
     const two = turnOn(one);
     const grit = (s: GameState): readonly (number | undefined)[] => encOf(s)!.enemies.map((e) => e.statuses.grit as number | undefined);
     expect([grit(one)[1], grit(two)[2]]).toEqual([0, 3]);
-    expect([shown(one)[0]![0], shown(two)[0]![0]]).toEqual([540 - 42, 540 - 42 - 52]);
+    expect([shown(one)[0]![0], shown(two)[0]![0]]).toEqual([500 - 42, 500 - 42 - 52]);
   });
 });
 

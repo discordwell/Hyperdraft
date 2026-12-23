@@ -102,7 +102,7 @@ export const ACT2_FOES = {
   // grown: 285, shells of 11, and models of 28 and 7 more each that cost it nothing, 2 harder each. small: 300, shells of 8,
   // models of 23 and 10 more each, none harder
   company_town: {
-    name: "The Company Town", role: "boss", hp: 540, data: { at: "alongside", role: "town", town: { model: "town_model", hp: 42, step: 10, shell: 14, harder: 3 } },
+    name: "The Company Town", role: "boss", hp: 500, data: { at: "alongside", role: "town", town: { model: "town_model", hp: 42, step: 10, shell: 14, harder: 3 } },
     cycle: [move("Production Line", null, [word("town", 14)])],
   },
   // Its health is the Town's to set as it builds it. The Town's factory carriage, a Model T, with a cow pun; the story's
