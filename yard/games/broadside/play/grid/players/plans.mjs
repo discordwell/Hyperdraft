@@ -26,3 +26,12 @@ export const VALUES = {
   scramble2: 0, long: 0, rack: 0, torpedo: 0, grapple: 0, gun: 0, tug2: -0.1, guard: -0.1, decoy: -0.1, decoy2: -0.1, hold2: -0.2, mine: -0.2,
   close: -0.2, boat: -0.2, gundeck: -0.3, rerun2: -0.3, close2: -0.3, spread2: -0.3, layer: -0.3, tug: -0.3, layer2: -0.5, spread: -1,
 }
+/** A deck of each plan as it would be when all of it had come together by the end of act 2: twenty-two cards, half of them refitted, and four parts. What the plan itself is worth, whatever a run offers: `count.mjs wear '[{"plan":"side"},{"plan":"ram"}]'`. */
+const mostly = (without, more) => { const l = ['fighters', 'fighters', 'corvette', 'corvette', 'tug', 'boat', 'torpedo', 'torpedo', 'torpedo', 'gun', 'gun', 'gun']; for (const id of without) l.splice(l.indexOf(id), 1); return [...l, ...more] }
+export const FINISHED = {
+  escorts: { deck: mostly(['tug', 'boat', 'torpedo'], ['frigate2', 'frigate2', 'frigate', 'destroyer2', 'destroyer', 'corvette2', 'corvette2', 'tender2', 'again', 'decoy']), parts: ['deck2', 'escort', 'rail', 'catapult'] },
+  swarm: { deck: mostly(['tug', 'boat', 'torpedo'], ['bombers2', 'bombers2', 'bombers', 'drones2', 'drones', 'lead2', 'lead', 'fighters2', 'again', 'aboard2']), parts: ['deck2', 'patrol', 'rail', 'catapult'] },
+  torpedoes: { deck: mostly(['tug', 'boat', 'gun'], ['slow2', 'slow2', 'slow', 'spread2', 'spread', 'torpedo2', 'torpedo2', 'rerun2', 'rerun', 'mine2']), parts: ['magazine', 'bowTugs', 'rack', 'telegraph'] },
+  side: { deck: mostly(['tug', 'boat', 'torpedo'], ['long2', 'long2', 'long', 'close2', 'close2', 'hold2', 'hold', 'gun2', 'gun2', 'seal2']), parts: ['gundeck', 'telegraph', 'plates', 'bowTugs'] },
+  ram: { deck: mostly(['boat', 'torpedo', 'gun'], ['ahead2', 'ahead', 'ahead', 'over2', 'over', 'grapple2', 'grapple', 'seal2', 'tug2', 'mine2']), parts: ['ram', 'telegraph', 'bowTugs', 'plates'] },
+}
