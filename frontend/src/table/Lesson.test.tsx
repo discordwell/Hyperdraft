@@ -130,6 +130,16 @@ describe('the way to a lesson', () => {
     expect(opened()).toEqual([{ game: 'small', level: 'regular', seed: 31 }]);
   });
 
+  it('begins where the moves made before it have led', async () => { // Clankers' began at the opening hand, which was kept already (2026-12-23)
+    vi.mocked(loadGame).mockResolvedValue({ ...small, lesson: { ...LESSON, before: [{ kind: 'burn' }] } } as typeof small);
+    const ask = globalThis.fetch, burnt = page([step(0, null), step(1, 'you', BURN)], [STRIKE, RING, END]);
+    vi.stubGlobal('fetch', async (url: string, init?: RequestInit) =>
+      (init?.method !== 'POST' && sent.some((s) => s.path.endsWith('/move')) ? new Response(JSON.stringify(burnt)) : ask(url, init)));
+    at('/draft/small');
+    await press('Play');
+    await waitFor(() => expect(lesson()).toHaveTextContent('Strike.'));
+  });
+
   it('with decks of their own they play those, have the pages, and may ask for the lesson there', async () => {
     at('/draft/small');
     fireEvent.click((await screen.findAllByRole('radio', { name: 'Deck c' }))[0]);
