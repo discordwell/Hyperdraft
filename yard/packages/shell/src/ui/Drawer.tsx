@@ -1,5 +1,5 @@
-// A drawer over the right of the page (SPEC §7.10): it keeps the page behind it, takes focus while open and returns it
-// to its opener, with no tooltip opened by that. What it holds scrolls under its title, with a cue while more is below.
+// A drawer over the right of the page (SPEC §7.10): it keeps the page behind it and takes focus while open (its layer
+// gives it back to its opener: app/App.tsx `DrawerLayer`). What it holds scrolls under its title, with a cue while more is below.
 // Esc closes it (the store's cancel).
 
 import type { ReactNode } from "react";
@@ -10,7 +10,6 @@ import { TipButton } from "./Button.tsx";
 import { closes } from "./click.ts";
 import { ScrollMore } from "./ScrollMore.tsx";
 import { RulesControl } from "./RunBar.tsx";
-import { focusQuietly } from "./Tip.tsx";
 
 /** What a drawer's or a panel's close says when pointed at. */
 export const CLOSE_TIP = { title: "Close", line: "Back to the game." } as const;
@@ -41,10 +40,7 @@ export function Drawer(props: { readonly title: string; readonly kind: string; r
   const ref = useRef<HTMLDivElement>(null);
   const body = useRef<HTMLDivElement>(null);
   useEffect(() => {
-    const opener = document.activeElement as HTMLElement | null;
     ref.current?.focus();
-    // The focus goes back to the drawer's opener, and opens no tooltip there (ask G2-tip-escape).
-    return () => focusQuietly(opener);
   }, []);
   return (
     <div
