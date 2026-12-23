@@ -42,7 +42,7 @@ export const craftOf = (id: string): string | null => painted(`foe/${id}`) ?? (N
 export function Craft({ id, w, n = 0, dead = false }: { readonly id: string; readonly w: number; /** Which of its fight it is: the corvettes beside one another are not the same. */ readonly n?: number; /** Nothing on it is lit any more. */ readonly dead?: boolean }) {
   // On trial a ship is the very one that is met then (asked for so, 2026-12-23).
   const corvette = smallShip(id, n);
-  if (corvette !== null) return <span className="pl-craft" data-dead={dead || undefined} style={{ display: "inline-block", width: w, height: w * 0.7, rotate: "-13deg", background: corvette.map((x) => `url("${x}") center / contain no-repeat`).join() }} />;
+  if (corvette !== null) return <span className="pl-craft" data-ship={id} data-dead={dead || undefined} style={{ display: "inline-block", width: w, height: w * 0.7, rotate: "-13deg", background: corvette.map((x) => `url("${x}") center / contain no-repeat`).join() }} />;
   const url = craftOf(id);
   if (url !== null) return <img className="pl-craft" data-dead={dead || undefined} src={url} alt="" style={{ width: w, height: w * 0.7, objectFit: "contain" }} />;
   const people = peopleOf(id) ?? "melk";

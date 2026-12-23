@@ -166,7 +166,8 @@ export const PORT = {
   wants: (n: number, for_: DealKind): string => `${boxes(n)} for ${{ part: "a part", person: "a passage", surgery: "an operation", blood: "blood" }[for_]}`,
   /** What came of a deal that is done. */
   done: "Paid.",
-  home: { title: "A part goes home", wants: (n: number): string => (n === 0 ? "for nothing" : `for ${boxes(n)}`), done: "Done.", name: "One part leaves for good", line: (next: number): string => `If it had a rack, that is free again. The next to go costs ${boxes(next)}.` },
+  // It is an offer, and not a sum. What the next one costs is told to whoever points at it (these words asked for so, 2026-12-23).
+  home: { title: "A part goes home", wants: (n: number): string => (n === 0 ? "free" : `for ${boxes(n)}`), done: "Done.", name: "Leave a part here", line: "It stays for good. If it had a rack, that is free again.", next: (n: number): string => `The next one to stay costs ${boxes(n)}.` },
   surgery: "One part grows further", surgeryIs: "You choose which, and which of its two ways.",
   blood: (n: number): string => (n > 0 ? `+${n} blood` : "Blood"), bloodIs: (to: number, most: number): string => `That makes ${to} of ${most}.`, bloodFull: (n: number): string => `Up to ${n}. We lack none.`,
 } as const;

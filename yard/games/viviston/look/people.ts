@@ -1,0 +1,9 @@
+// The people who are painted for this look, each cut free of the ground, and where their head is. Whoever is not here yet keeps the picture they have (asked for so, 2026-12-23).
+import { url } from './art.ts';
+
+/** The middle of the face from the left and from the top, and how wide a round window over the head is; all in widths of the picture, as in `client/heads.ts`. */
+type Head = readonly [x: number, y: number, wide: number];
+const HEAD: Readonly<Record<string, Head>> = {
+  esperanza: [0.488, 0.265, 0.54], pim: [0.496, 0.225, 0.48], ulla: [0.506, 0.245, 0.34],
+};
+export function paintedFace(id: string): { readonly src: string; readonly head: Head } | null { const head = HEAD[id]; return head === undefined ? null : { src: url(`face-${id}`), head }; }
