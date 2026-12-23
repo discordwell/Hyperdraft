@@ -479,6 +479,17 @@ const aimOf = (es: EncSim, ctx: EffectCtx): EnemyUid | null => {
 const blow = (es: EncSim, ctx: EffectCtx, foe: EnemyUid, n: number): void => void dealHit(es, ctx.source, PLAYER, foeUnit(foe), n, true);
 const cardOf = (ctx: EffectCtx): CardUid | null => (ctx.source.src === "card" ? ctx.source.card : null);
 
+/** A foe makes the move it shows in the middle of her turn, and none as that turn ends. */
+export function movesNow(es: EncSim, uid: EnemyUid): void {
+  const e = enemyByUid(es, uid);
+  if (es.enc.outcome !== null || e === null || e.justIn || e.intent === null || e.intent.hesitate) return;
+  const { effect } = actionDef(enemyDef(es.game.content, e.enemy).pattern, e.intent.action, es.run.difficulty);
+  if (!runFoeActs(es, uid)) runEffect(es, effect, { source: { src: "enemy", enemy: uid }, target: null, subject: null, paired: false }, null);
+  if (es.enc.outcome !== null || enemyByUid(es, uid) === null) return;
+  runFoeActed(es, uid);
+  hesitate(es, uid);
+}
+
 const DOES: { readonly [K in Does | "fallOn" | "fallOnAll"]: (es: EncSim, s: Fight, n: number, ctx: EffectCtx) => void } = {
   moult: (es, s) => void (whyStuck(es, s) === null && moult(es, s)),
   moultAt: (es, s, n) => void (whyStuck(es, s) === null && moult(es, s, n)),
@@ -647,16 +658,7 @@ const DOES: { readonly [K in Does | "fallOn" | "fallOnAll"]: (es: EncSim, s: Fig
     es.enc.turnState.out = [...(es.enc.turnState.out ?? []), ...lies];
   },
   over(es) {
-    for (const uid of everyFoe(es)) {
-      const e = enemyByUid(es, uid);
-      if (es.enc.outcome !== null) return;
-      if (e === null || e.justIn || e.intent === null || e.intent.hesitate) continue;
-      const { effect } = actionDef(enemyDef(es.game.content, e.enemy).pattern, e.intent.action, es.run.difficulty);
-      if (!runFoeActs(es, uid)) runEffect(es, effect, { source: { src: "enemy", enemy: uid }, target: null, subject: null, paired: false }, null);
-      if (es.enc.outcome !== null || enemyByUid(es, uid) === null) continue;
-      runFoeActed(es, uid);
-      hesitate(es, uid);
-    }
+    for (const uid of everyFoe(es)) movesNow(es, uid);
   },
   endTurn: (_es, s) => { s.ending = true; s.staying = true; },
   fallOnAll: (es, _s, n) => foes(es).forEach((uid) => dealHit(es, SELF.source, PLAYER, foeUnit(uid), n, false)),
@@ -879,7 +881,7 @@ export type MoultView = {
   /** Shell she has hung up until her turn ends. */
   readonly hung: number;
   /** The turn's own moult: why it cannot be done now, or null; what it costs, in energy and in health; what it would give; who would smell it. */
-  readonly moult: { readonly why: string | null; readonly cost: number; readonly health: number; readonly might: number; /** How that comes about (client/stage/worth.ts): the Shell that makes a step of it, and the Might in a step. */ readonly per: number; readonly each: number; /** And what the foes take of it. */ readonly taken?: number; /** What counts as Shell beside what she wears: with nothing on, and for the health she has lost; and the Might that comes with no Shell. */ readonly lent?: number; readonly hurt?: number; readonly cord?: number; readonly left: number; readonly smells: readonly EnemyUid[]; readonly after: number };
+  readonly moult: { readonly why: string | null; readonly cost: number; readonly health: number; /** Of that health, what a foe that has sewn her up makes it cost. */ readonly torn?: number; readonly might: number; /** How that comes about (client/stage/worth.ts): the Shell that makes a step of it, and the Might in a step. */ readonly per: number; readonly each: number; /** And what the foes take of it. */ readonly taken?: number; /** What counts as Shell beside what she wears: with nothing on, and for the health she has lost; and the Might that comes with no Shell. */ readonly lent?: number; readonly hurt?: number; readonly cord?: number; readonly left: number; readonly smells: readonly EnemyUid[]; readonly after: number };
   readonly limbs: number; readonly lost: number; readonly fewer: number;
   readonly cast: number; readonly stand: { readonly hp: number; readonly of: number } | null;
   /** How much of a hit each Might of hers stops now, at the price of itself (Barely Felt It); 0 where it stops none. */

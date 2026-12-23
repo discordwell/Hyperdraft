@@ -48,14 +48,13 @@ export const beasts3: EnemyDef[] = [
     moves: [move("loads", "Loads", null, does("loads", 20))],
     put: [move("fires", "Fires", "gun", strikes(20))],
     lunge: move("lunge", "Fires", "gun", strikes(20)),
-    rules: [{ is: "loads", on: "loads", n: 20, full: 3 }],
+    rules: [{ is: "loads", on: "loads", n: 20, full: 3 }, { is: "lit", on: "fires", n: 20 }],
   }),
   beast("barber_surgeon", "Barber-Surgeon", {
     acts, hp: 205,
     moves: [move("trims", "Takes one off", "knife", aside(9), does("trims", 3))],
-    put: [move("razor", "Razor", "knife", strikes(42))],
-    lunge: move("lunge", "Razor", "knife", strikes(35)),
-    rules: [{ is: "barbers", heals: 3 }],
+    put: [move("sews", "Takes one off and sews you up", "knife", aside(9), does("trims", 3), does("sews")), move("razor", "Razor", "knife", strikes(42))],
+    rules: [{ is: "barbers", heals: 3 }, { is: "sews", on: "sews" }],
   }),
   beast("taster", "Taster", {
     acts, hp: 170,

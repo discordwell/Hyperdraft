@@ -5,11 +5,12 @@
 // and are told as the least and the most: which of the big claws is empty, and whether a grub is among the cards she then draws.
 
 import type { ActionKey, CardUid, EncSim, GameState, LogEntry } from "../../../packages/core/src/index.ts";
-import { cloneState, createLog, encSim, forecastTurn, legalAction, legalActions, redrawPiles, seed, step } from "../../../packages/core/src/index.ts";
+import { cloneState, createLog, encSim, forecastTurn, legalAction, legalActions, observe, redrawPiles, seed, step } from "../../../packages/core/src/index.ts";
 import type { BeastData } from "./beasts.ts";
 import { GRUB, biteOf } from "./beasts.ts";
 import type { Beasts } from "./beasts/own.ts";
 import { MOULT } from "./kinds.ts";
+import type { MoultView } from "./moult.ts";
 
 /** Below 0 she ends up with more than she has. `dies`: it kills her, or it may. `might`: how much of her Might is gone by then, at the least and at the most, where the foes' turn takes any. */
 export type EndCost = { readonly least: number; readonly most: number; readonly dies: "yes" | "maybe" | null; readonly might?: { readonly least: number; readonly most: number } };
@@ -72,6 +73,16 @@ export function endCost(game: Game, state: GameState): EndCost | null {
     const [least, most] = bites.map((n) => f.lost + n) as [number, number];
     return { ...(might > 0 ? { might: { least: might, most: might } } : {}), least, most, dies: f.falls || (bites[0] > 0 && least >= s.run.hp) ? "yes" : bites[1] > 0 && most >= s.run.hp ? "maybe" : null };
   }));
+}
+
+/** The health a moult will cost her next turn by a foe that sews her up as this one ends (mechanics/beasts/king.ts `sews`), if she ends it now. */
+export function seamAfter(game: Game, state: GameState): number {
+  const copy = cloneState(state);
+  // What she draws then is not hers to know, and has no part in it.
+  redrawPiles(copy, seed(1));
+  const end = legalActions(game, copy).find((l) => l.action.t === "endTurn"), went = end === undefined ? null : step(game, copy, end.action);
+  const then = went?.ok === true ? observe(game, went.state).screen : null;
+  return then?.view === "encounter" ? (then.mech?.[MOULT] as unknown as MoultView).moult.torn ?? 0 : 0;
 }
 
 /** What it costs her to do this and end her turn then: a card, a jar or the moult. What it draws and what she then chooses is not known yet. */

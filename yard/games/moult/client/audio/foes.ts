@@ -103,7 +103,7 @@ const FOES: Readonly<Record<string, Foe>> = {
   courser: { on: "on.thin", size: 1, voice: "courser.voice", hit: "courser.bites", hits: {}, moves: { looks: "courser.voice", runs: "courser.voice", runs_on: "courser.voice" }, says: { seen: "courser.seen" }, falls: "down.light" },
   doorhead: { on: "on.held", size: 0.9, voice: "door.voice", hit: "door.butts", hits: {}, moves: { shut: "door.shuts" }, falls: "door.falls" },
   master_gunner: { on: "on.brass", size: 0.95, voice: "gun.loads", hit: "gun.fires", hits: {}, moves: { loads: "gun.loads" }, falls: "gun.falls" },
-  barber_surgeon: { on: "on.thin", size: 1.1, voice: "barber.voice", hit: "barber.razor", hits: {}, says: { trims: "barber.trims" }, falls: "barber.falls" },
+  barber_surgeon: { on: "on.thin", size: 1.1, voice: "barber.voice", hit: "barber.razor", hits: {}, says: { trims: "barber.trims", sews: "barber.sews", seam: "barber.seam" }, falls: "barber.falls" },
   taster: { on: "on.cloth", size: 1, voice: "taster.voice", hit: "taster.fork", hits: {}, moves: { wipes: "taster.voice", whets: "taster.voice" }, says: { tasted: "taster.ate" }, falls: "down.sits" },
   headsman: { on: "on.thin", size: 0.95, voice: "headsman.voice", hit: "headsman.strikes", hits: { holds: "headsman.holds" }, moves: { sways: "headsman.voice" }, says: { head: "headsman.takes" }, falls: "down.floor" },
   petitioner: { on: "on.jelly", size: 1, voice: "petitioner.voice", hit: "louse.drinks", hits: {}, says: { fastens: "petitioner.fastens", waves: "petitioner.voice" }, falls: "down.wet" },
