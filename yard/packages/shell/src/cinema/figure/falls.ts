@@ -64,6 +64,14 @@ export const FALLS = {
       return { ...UP, over: 1.5 * down - 0.08 * sways - 0.09 * jars, round: -(0.55 + 0.45 * own) * Math.sqrt(down), chest: 0.14 * sways + 0.06 * jars, crown: 0.24 * sways - 0.22 * down + 0.12 * jars, arm: -2 * down, close: 1.35 * down };
     },
   },
+  /** In iron, broad and stiff: he hangs over his heels, and goes over from there in one piece like a cupboard. What he held falls out of his hand and lies flat beside him. */
+  cupboard: {
+    knocks: [{ at: TREE, hard: 1.7 }],
+    at(ms, own) {
+      const down = part(ms, 110 + 40 * own, TREE) ** 2.6, jars = jar(ms, TREE, 190), sways = Math.sin(Math.PI * part(ms, 0, 230 + 40 * own));
+      return { ...UP, over: 1.5 * down - 0.05 * sways - 0.07 * jars, round: (0.1 + 0.12 * own) * Math.sqrt(down), chest: 0.1 * sways + 0.04 * jars, crown: 0.2 * sways - 0.16 * down + 0.12 * jars, close: 0.5 * down, drops: part(ms, 330, TREE + 40) ** 1.5 };
+    },
+  },
   /** Straight as what he holds, and holding it: over from his heels in one piece, his front to the one who plays all the way down. */
   plank: {
     knocks: [{ at: LIES, hard: 1.3 }],

@@ -60,6 +60,8 @@ export const BODIES = {
   attendant: { falls: "plank", goes: "shuffles", foot: "foe.step.felt", top: 1.09, strikes: { blow: "scrape", club: "scrape", [BOOT]: "scrape", polish: "wipe", rope: "rope" } },
   // Two boards on a hinge, a hand to each: open and shut on her, flat down on her, or out of the way of a bow.
   mummer: { falls: "heap", goes: "runs", foot: "foe.step.man", copies: true, top: 1.02, strikes: { blow: "slap", club: "slap", fist: "slap", cue: "cue", cueRiding: "cues", guard: "bow", [BOOT]: "hoof" } },
+  // In iron made of torn doors: one sword, and in the bare hand the paper he holds out all the time.
+  oathless: { falls: "cupboard", goes: "stamps", foot: "foe.step.heavy", away: 20, top: 1.05, strikes: { blow: "chop", club: "chop", [BOOT]: "stomp" } },
   // Scuff, on a board of her own file's.
   scuff: { posed: true },
 } as const satisfies Readonly<Record<string, Body>>;
@@ -105,6 +107,7 @@ export const WHOSE: Readonly<Partial<Record<string, Wears>>> = {
   crater_attendant: { ...attendant, dust: { color: 0xaba59a, much: 0.3 } },
   deep_attendant: { ...attendant, coat: 0x828b9b },
   mummer: { body: "mummer", tall: 1, reach: { left: 0.44, right: 0.4 } },
+  oathless: { body: "oathless", tall: 1, reach: { left: 0.45, right: 0.42 } },
 };
 
 /** The row of whoever is drawn under a key (`enemy/brute`, `player~spin`), or null. */
