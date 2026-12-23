@@ -22,7 +22,7 @@ export const FRY = "fry";
 // ---- keepsakes -------------------------------------------------------------------------------------------------------------
 
 /** The bosses' own keepsakes: two of Broadbill's, two of Auntie Glim's. The rest are content/keepsakes.ts's. */
-export const BOSS_KEEPSAKES = ["bill-chip", "torn-sail", "silkys-tooth", "white-glove", "scrap-of-glims-light", "glims-rod"] as const;
+export const BOSS_KEEPSAKES = ["bill-chip", "torn-sail", "silkys-tooth", "white-glove", "scrap-of-glims-light", "glims-rod", "rolled-up-arm", "yellow-bell"] as const;
 
 // ---- the hunts --------------------------------------------------------------------------------------------------------------
 
@@ -73,6 +73,7 @@ export const FIGHTS: readonly { readonly key: string; readonly act: 1 | 2 | 3; r
   { key: "boss-1", act: 1, tier: "boss", family: "teeth" },
   { key: "boss-1b", act: 1, tier: "boss", family: "teeth" },
   { key: "boss-2", act: 2, tier: "boss", family: "lure" },
+  { key: "boss-2b", act: 2, tier: "boss", family: "eye" },
   { key: "boss-3", act: 3, tier: "boss", family: "flashes" },
 ];
 

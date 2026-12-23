@@ -44,10 +44,11 @@ function orderProblem(es: EncSim, s: FallState, o: Order, shown: readonly ShownS
   if (o.guards !== undefined) {
     // A dark hunter's strikes are not known to the last, and those of one that heeds her orders come and go with them: any of them may be guarded.
     const open = typeof o.guards === "string" && (shown.some((x) => x.hidden === true) || ownHeeds(es, s));
+    if (shown.some((x) => x.ref === o.guards && x.flags.includes("squeeze"))) return `No guard stops a squeeze: ${who} would stand before it for nothing.`;
     if (!open && !shown.some((x) => x.ref === o.guards)) return typeof o.guards === "string" ? `The hunter shows no such strike for ${who} to guard.` : `${foeName(o.guards, es)} shows no strike for ${who} to guard.`;
   }
   if (o.kind === "g") {
-    if (o.guards === undefined) return shown.length === 0 ? `No strike is shown for ${who} to guard.` : `Say which strike ${who} guards: ${shown.map((x) => strikeName(x.ref, es)).join(", or ")}.`;
+    if (o.guards === undefined) return shown.every((x) => x.flags.includes("squeeze")) ? `No strike is shown for ${who} to guard.` : `Say which strike ${who} guards: ${shown.filter((x) => !x.flags.includes("squeeze")).map((x) => strikeName(x.ref, es)).join(", or ")}.`;
     if (f.tapped && !canStillGuard(es, s, f)) return `${who} is tapped this round.`;
     return lastTurn(es, s, f) ? `${who} leaves as this turn ends, before the hunt strikes.` : null;
   }
@@ -110,9 +111,9 @@ function readFloor(es: EncSim, s: FallState): Floor {
     strikes: worstFirst(shownStrikes(es)),
   };
 }
-/** A dark strike has no number: it is guarded as if it were the worst. */
+/** The strikes a guard can stand before, the worst first. A dark strike has no number: it is guarded as if it were the worst. */
 const worstFirst = (strikes: readonly ShownStrike[]): readonly ShownStrike[] =>
-  strikes.filter((x) => x.hidden === true || x.amount > 0).sort((a, b) => (b.hidden === true ? Infinity : b.amount) - (a.hidden === true ? Infinity : a.amount));
+  strikes.filter((x) => x.hidden === true || (x.amount > 0 && !x.flags.includes("squeeze"))).sort((a, b) => (b.hidden === true ? Infinity : b.amount) - (a.hidden === true ? Infinity : a.amount));
 /** The floor with the strikes that come of these orders. */
 const under = (fl: Floor, plan: Plan): Floor => (ownHeeds(fl.es, fl.s) ? { ...fl, strikes: worstFirst(strikesOn(fl.es, fl.s, [...plan.values()])) } : fl);
 

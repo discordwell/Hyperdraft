@@ -141,6 +141,8 @@ type HunterSpec = {
 
 /** The Phantom Jelly's four arms, in the order they come down. */
 const RIBBONS: Turn = [heavy(7), light(4, "beckon"), light(6), heavy(9, "gape")];
+/** Squeezes with all her arms: no guard stops it. */
+const squeeze = (n: number): Strike => ({ does: "strike", n, flags: ["heavy", "through", "squeeze"] });
 
 /** Each fight's hunter. Above each, what it asks of her deck. */
 export const HUNTER_SPECS: Readonly<Record<FightKey, HunterSpec>> = {
@@ -283,6 +285,13 @@ export const HUNTER_SPECS: Readonly<Record<FightKey, HunterSpec>> = {
     turns: [[grow(1)], [light(5), light(3)], [heavy(11, "gape"), light(3)], [light(6), heavy(8, "beckon")], [heavy(12, "gape"), light(4)], [light(7), light(4), light(3)], [heavy(13, "gape"), light(4)]],
     frenzy: [[light(7), heavy(11, "gape"), light(3)]],
     turned: { turns: [[light(8), heavy(10), light(4)], [heavy(13), light(6), light(4)], [light(8), heavy(12), light(5)]], frenzy: true } },
+  // What she lets in, and what she keeps out: an arm round Maren is +1 for everybody. Many small bodies, and a time for the fifth arm.
+  // From then on she squeezes, and an arm that is still free comes too: a sixth, a seventh and an eighth are there to be had.
+  "boss-2b": { name: "Mother Holdfast", health: 160, how: "reach",
+    own: { word: "clasp", at: 5, most: 8, holds: "goatfish", says: "Each strike that reaches you holds on, and everyone strikes 1 harder." },
+    turns: [[grow(1)], [light(3), light(2)], [heavy(9), light(2)], [light(4), light(3), light(2)], [heavy(11), light(3), light(2)], [light(5), light(4), light(3)], [heavy(12), light(4), light(3)]],
+    frenzy: [[light(7), heavy(11), light(5)]],
+    turned: { turns: [[squeeze(2), light(2)], [squeeze(3), light(3)], [squeeze(5), light(4)], [squeeze(8), light(5)], [squeeze(12), light(6)]], frenzy: true } },
   // ---- Act 3, the Bottom
   // Use your food at once: it is soon gone.
   "a3-first-slime": { name: "Hagfish Knot", health: 78,
