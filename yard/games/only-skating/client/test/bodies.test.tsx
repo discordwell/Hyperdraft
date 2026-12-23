@@ -194,15 +194,16 @@ describe("the bodies out of files", () => {
   it("has the Crawler call the others as it backs away from its bite, come up out of the ground to its place, and the Gorged one stand as high as it is to with the rings behind its neck apart", async () => {
     const { falls, goes, comes } = BODIES.crawler, figure = await read("crawler"), told = { struck: null, walked: null };
     const stood = (swells?: number): Cast => stand(figure, { height: 1, ground: 0, turn: -33, falls, goes, strikes: STRIKES, ...(swells === undefined ? {} : { swells }) }), at = (cast: Cast, name: string): Vector3 => cast.root.getObjectByName(name)!.getWorldPosition(new Vector3());
-    // On the way home from the bite that calls, its head is up and its mouth open; from any other it goes on all its feet.
+    // On the way home from the bite that calls, and for a moment there, its head is up and its mouth open; from any other it goes on all its feet.
     const [calls, bites] = ["order", "bite"].map((by) => {
       const cast = stood();
       for (const left of [1, 0.6, 0.2]) cast.animate(3 + 0.1 * (1 - left), 0, 0, null, { ...told, swing: { at: 1, left, by: "bite", with: by, held: 1, went: 0.14, gone: 0, rises: 1 } });
       const steps = (gone: number) => (cast.animate(3.2 + gone, 0, 0, null, { ...told, steps: { at: gone, of: 2, way: 1, gone, all: 2 } }), settle(cast.root), at(cast, "crown").y);
-      return [steps(0.4), steps(1.9)] as const;
+      const goes = [steps(0.4), steps(1.9)] as const;
+      return [...goes, ...[5.3, 6.2].map((time) => (cast.animate(time, 0, 0, null, told), settle(cast.root), at(cast, "crown").y))];
     });
-    expect(calls![0]).toBeGreaterThan(bites![0] + 0.15);
-    expect(calls![1]).toBeLessThan(calls![0] - 0.12);
+    for (const k of [0, 1, 2]) expect(calls![k], String(k)).toBeGreaterThan(bites![k]! + 0.12);
+    expect(calls![3]).toBeLessThan(calls![2]! - 0.12);
     // It comes from behind its place, small, and stands there as it always does once it is out.
     const cast = stood();
     expect(cast.plays!(comes.pose)).toBe("goes");

@@ -62,6 +62,8 @@ const HOLE = { up: 0.3, back: 0.9, big: 0.5, runs: 1.3 } as const;
  * It grows evenly and its rings stand closer than they grew (`PACKED`), so no plate stands far off the one before it: the hide under them is not painted.
  */
 const SWOLLEN = (s: number): number => smooth(s / 0.75) * (1 - 0.5 * smooth((s - 0.8) / 0.2)), PACKED = 0.82;
+/** How long it goes on calling once it is home, s. */
+const CALLS_ON = 0.4;
 /** As long as it lies there, ms. */
 const LIES_MS = 1e4;
 
@@ -282,7 +284,7 @@ export function crawler(figure: Figure, as: Stands, { n, own, size: built, front
   }
 
   const goes = GOES[as.goes], falls = FALLS[as.falls];
-  let walked: Told["steps"] | null = null, lies = 0, calls = 0, toldAt = 0;
+  let walked: Told["steps"] | null = null, lies = 0, called = 0, toldAt = 0;
   /** A rush ends: its feet are heard. */
   function footfalls(steps: Told["steps"] | null): void {
     const was = walked;
@@ -323,11 +325,11 @@ export function crawler(figure: Figure, as: Stands, { n, own, size: built, front
         does = { ...does, down: felled.left > 0.02, rolls: rolls * felled.left, shuts: shuts * felled.left, drops: clamp((felled.ms - 40) / 260) * felled.left, hurt: Math.max(0, 1 - felled.ms / 160) };
       } else {
         const u = swing ? clamp(swing.at * 2 - 1) : 0, left = swing ? smooth(swing.left) : 0, again = swing?.again === true;
-        // It has bitten, and calls the others: up on its hind feet, and so backwards on its way home.
-        if (swing) calls = swing.with === "order" && swing.at >= 1 ? clamp((1 - swing.left) * 2.2) : 0;
-        else if (steps) calls = steps.way === toward ? 0 : Math.min(calls, 1 - smooth(((steps.gone ?? 0) / Math.max(0.01, steps.all ?? 1) - 0.45) / 0.35));
-        else if (time - toldAt > 0.25) calls = 0;
+        // It has bitten, and calls the others: up on its hind feet, so backwards on its way home, and there until whom it called comes up.
+        if (swing) called = swing.with === "order" && swing.at >= 1 ? clamp((1 - swing.left) * 2.2) : 0;
+        else if (steps?.way === toward || time === 0) called = 0;
         if (swing || steps) toldAt = time;
+        const calls = called * (1 - smooth((time - toldAt - CALLS_ON) / 0.4));
         // From one bite to the next it stays up at her board, and only its jaw opens.
         const throws = swing ? (swing.at >= 1 ? left : again ? 1 - 0.18 * sin(Math.PI * u) : u ** 1.6) : 0, rears = swing && !again && swing.at < 1 ? (swing.at <= 0.5 ? smooth(swing.at * 2) : 1 - smooth(u * 1.4)) : 0;
         const gapes = swing === null ? 0 : swing.at >= 1 ? 0 : again ? GAPES.again * (1 - smooth((u - 0.72) / 0.28)) * smooth((1 - swing.at) * 6) : GAPES.bite * rears + GAPES.bite * (1 - rears) * (1 - smooth((u - 0.8) / 0.2));
