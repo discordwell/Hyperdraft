@@ -22,11 +22,11 @@ export type Scene = { readonly picture: string; readonly says: readonly Say[] }
 export const OPENING =
   "We're four hundred people and one body. Nine containers for Viviston, a hundred days late. There's a war on. Somebody thinks we should ring ahead."
 
-/** One line as each act's chart opens: where this is, and what is in the way. */
+/** One line under the act's name as its chart opens: what is there, and what is in the way. */
 export const ARRIVES = {
-  1: "The Approach. We've fallen down this way sixty times. The Melk are all over it now, and they look pleased to see us.",
-  2: "The Cordon. The Bitaxi keep gardens here, green behind glass. Somebody aboard knows the light in there. It used to come in at her window.",
-  3: "The Shadow. You can see the city from here, what's lit of it. There's a ship lying across our berth. It doesn't move, and it's as long as we are.",
+  1: "We've fallen down this way sixty times. The Melk are all over it now, and they look pleased to see us.",
+  2: "The Bitaxi keep gardens here, green behind glass. Somebody aboard knows the light in there. It used to come in at her window.",
+  3: "You can see the city from here, what's lit of it. There's a ship lying across our berth. It doesn't move, and it's as long as we are.",
 } as const
 
 export const SEAMS = {
