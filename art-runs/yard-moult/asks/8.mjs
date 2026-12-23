@@ -8,7 +8,9 @@ const pose = (id, name, words, size = "1536x1024", also = []) =>
 const man = (id, name, words, size = "1536x1024", also = []) =>
   cut(`foe/${id}/${name}.png`, size, `The reference picture is this same person: keep the face, age, hair, clothes, build and colours exactly, painted by the same hand at the same scale. Only the pose is new. Facing LEFT, the whole figure in the picture. ${words}`, [`foe/${id}/rest.png`, ...also]);
 
-list(8, [
+// The eighteen a player reads the fight by, painted first: what a beast's rule has done to it, and the great blows.
+const FIRST = ["watchman/back", "trapjaw/shut", "corpse-carrier/half", "corpse-carrier/bare", "sexton/lift", "squire/dressed", "squire/down", "antlion/snap", "slater/whole", "slater/bare", "annis/windup", "annis/crush", "stag/throw", "wallfish/dart", "wallfish/shut", "hornet/sting", "hornet/carries", "watchman/charge"];
+const all = [
   pose("watchman", "open", "About to fly: feet planted, body tipped forward, both hard wing cases standing straight up and open like two raised shutters, and the long creased smoke-brown flying wings half unfolded from under them."),
   pose("watchman", "charge", "In the air and coming down on something to the left with its whole weight: body level and pitched head down, wing cases held out and up, the long flying wings stretched wide, all six legs hanging forward with the claws open."),
   pose("watchman", "back", "It lies on its round back with its underside up, helpless: the ridged violet-black belly to be seen, all six thick legs in the air bent at different angles, wing cases a little open under it, head hanging back."),
@@ -70,4 +72,8 @@ list(8, [
   pose("hornet", "bite", "It has come in head first to the LEFT: body straight and level in the air, all six legs reaching forward to hold, the broad yellow face low and the jaws wide open sideways."),
   pose("hornet", "carries", "It backs away in the air with something in its jaws and front legs: a whole armoured forearm of ribbed deep lobster blue and horn-yellow shell ending in a small slender claw, like that of the woman in the second reference picture, bitten off clean at the elbow, dry, no blood. The forearm is joined to nothing and the woman is not in the picture.", "1536x1024", ["hero/idle.png"]),
   pose("hornet", "dead", "Down on the ground on its side, dying, body curled, one wing crumpled under it and the others still spread, legs drawn in."),
-]);
+];
+const first = all.filter((e) => FIRST.some((f) => e.out === `../in/foe/${f}.png`));
+if (first.length !== FIRST.length) throw new Error(`${first.length} of ${FIRST.length} found`);
+list(81, first);
+list(8, all.filter((e) => !first.includes(e)));

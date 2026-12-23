@@ -1,0 +1,166 @@
+[
+ {
+  "out": "../in/foe/watchman/charge.png",
+  "size": "1536x1024",
+  "transparent": true,
+  "refs": [
+   "../in/foe/watchman/rest.png"
+  ],
+  "prompt": "One figure alone, whole, nothing cut off by the edge, on a fully transparent background with clean real alpha down to the finest hair and spine. No ground, no cast shadow, no other object. The reference picture is this same animal: the same species, colours, markings, hair and proportions, painted by the same hand at the same scale. Only the pose is new. It faces LEFT, seen from the side, the whole of it in the picture. In the air and coming down on something to the left with its whole weight: body level and pitched head down, wing cases held out and up, the long flying wings stretched wide, all six legs hanging forward with the claws open. Watercolour and opaque body colour on vellum, in the manner of a German nature study of about 1503, as exact as Dürer's stag beetle, his great piece of turf and his blue roller's wing: every hair, pit, seam, spine and joint observed from life and drawn with the point of a very fine brush, small hatched strokes turning the form, matt and dry, never glossy, never airbrushed, no outlines like a cartoon. Cold north daylight from the upper left. Restrained colour: chalk white, lobster blue, verdigris, horn yellow, bone, umber, the green of a rose chafer. Nothing red, pink or orange anywhere. Grave and exact, like a plate made by somebody who had the thing in front of them; nothing cute, comic, friendly or fantastic about it. No text, no lettering, no signature, no border."
+ },
+ {
+  "out": "../in/foe/watchman/back.png",
+  "size": "1536x1024",
+  "transparent": true,
+  "refs": [
+   "../in/foe/watchman/rest.png"
+  ],
+  "prompt": "One figure alone, whole, nothing cut off by the edge, on a fully transparent background with clean real alpha down to the finest hair and spine. No ground, no cast shadow, no other object. The reference picture is this same animal: the same species, colours, markings, hair and proportions, painted by the same hand at the same scale. Only the pose is new. It faces LEFT, seen from the side, the whole of it in the picture. It lies on its round back with its underside up, helpless: the ridged violet-black belly to be seen, all six thick legs in the air bent at different angles, wing cases a little open under it, head hanging back. Watercolour and opaque body colour on vellum, in the manner of a German nature study of about 1503, as exact as Dürer's stag beetle, his great piece of turf and his blue roller's wing: every hair, pit, seam, spine and joint observed from life and drawn with the point of a very fine brush, small hatched strokes turning the form, matt and dry, never glossy, never airbrushed, no outlines like a cartoon. Cold north daylight from the upper left. Restrained colour: chalk white, lobster blue, verdigris, horn yellow, bone, umber, the green of a rose chafer. Nothing red, pink or orange anywhere. Grave and exact, like a plate made by somebody who had the thing in front of them; nothing cute, comic, friendly or fantastic about it. No text, no lettering, no signature, no border."
+ },
+ {
+  "out": "../in/foe/trapjaw/shut.png",
+  "size": "1536x1024",
+  "transparent": true,
+  "refs": [
+   "../in/foe/trapjaw/rest.png"
+  ],
+  "prompt": "One figure alone, whole, nothing cut off by the edge, on a fully transparent background with clean real alpha down to the finest hair and spine. No ground, no cast shadow, no other object. The reference picture is this same animal: the same species, colours, markings, hair and proportions, painted by the same hand at the same scale. Only the pose is new. It faces LEFT, seen from the side, the whole of it in the picture. The instant after it has bitten: its two long straight jaws have snapped shut in front of it, crossed at the tips, pointing LEFT; the force of it has thrown the whole animal backwards, head up, front two feet off the ground, back legs skidding. Watercolour and opaque body colour on vellum, in the manner of a German nature study of about 1503, as exact as Dürer's stag beetle, his great piece of turf and his blue roller's wing: every hair, pit, seam, spine and joint observed from life and drawn with the point of a very fine brush, small hatched strokes turning the form, matt and dry, never glossy, never airbrushed, no outlines like a cartoon. Cold north daylight from the upper left. Restrained colour: chalk white, lobster blue, verdigris, horn yellow, bone, umber, the green of a rose chafer. Nothing red, pink or orange anywhere. Grave and exact, like a plate made by somebody who had the thing in front of them; nothing cute, comic, friendly or fantastic about it. No text, no lettering, no signature, no border."
+ },
+ {
+  "out": "../in/foe/corpse-carrier/half.png",
+  "size": "1536x1024",
+  "transparent": true,
+  "refs": [
+   "../in/foe/corpse-carrier.png"
+  ],
+  "prompt": "One figure alone, whole, nothing cut off by the edge, on a fully transparent background with clean real alpha down to the finest hair and spine. No ground, no cast shadow, no other object. The reference picture is this same animal: the same species, colours, markings, hair and proportions, painted by the same hand at the same scale. Only the pose is new. It faces LEFT, seen from the side, the whole of it in the picture. The same animal creeping, but most of its heap has been knocked off: only two hollow dead beasts, one ant and one blue beetle shell, still stuck to its back with torn silk. Watercolour and opaque body colour on vellum, in the manner of a German nature study of about 1503, as exact as Dürer's stag beetle, his great piece of turf and his blue roller's wing: every hair, pit, seam, spine and joint observed from life and drawn with the point of a very fine brush, small hatched strokes turning the form, matt and dry, never glossy, never airbrushed, no outlines like a cartoon. Cold north daylight from the upper left. Restrained colour: chalk white, lobster blue, verdigris, horn yellow, bone, umber, the green of a rose chafer. Nothing red, pink or orange anywhere. Grave and exact, like a plate made by somebody who had the thing in front of them; nothing cute, comic, friendly or fantastic about it. No text, no lettering, no signature, no border."
+ },
+ {
+  "out": "../in/foe/corpse-carrier/bare.png",
+  "size": "1536x1024",
+  "transparent": true,
+  "refs": [
+   "../in/foe/corpse-carrier.png"
+  ],
+  "prompt": "One figure alone, whole, nothing cut off by the edge, on a fully transparent background with clean real alpha down to the finest hair and spine. No ground, no cast shadow, no other object. The reference picture is this same animal: the same species, colours, markings, hair and proportions, painted by the same hand at the same scale. Only the pose is new. It faces LEFT, seen from the side, the whole of it in the picture. The same animal with its whole heap gone: small, thin and narrow, a flat bare ridged dusty back with a few torn threads of silk and an old scar of glue on it, long hairy legs drawn in close, the beak tucked under, crouching. Watercolour and opaque body colour on vellum, in the manner of a German nature study of about 1503, as exact as Dürer's stag beetle, his great piece of turf and his blue roller's wing: every hair, pit, seam, spine and joint observed from life and drawn with the point of a very fine brush, small hatched strokes turning the form, matt and dry, never glossy, never airbrushed, no outlines like a cartoon. Cold north daylight from the upper left. Restrained colour: chalk white, lobster blue, verdigris, horn yellow, bone, umber, the green of a rose chafer. Nothing red, pink or orange anywhere. Grave and exact, like a plate made by somebody who had the thing in front of them; nothing cute, comic, friendly or fantastic about it. No text, no lettering, no signature, no border."
+ },
+ {
+  "out": "../in/foe/sexton/lift.png",
+  "size": "1536x1024",
+  "transparent": true,
+  "refs": [
+   "../in/foe/sexton.png"
+  ],
+  "prompt": "One figure alone, whole, nothing cut off by the edge, on a fully transparent background with clean real alpha down to the finest hair and spine. No ground, no cast shadow, no other object. The reference picture is this same animal: the same species, colours, markings, hair and proportions, painted by the same hand at the same scale. Only the pose is new. It faces LEFT, seen from the side, the whole of it in the picture. It shoves something up from below: the head and the thick front legs pushed down and under as a shovel goes under a load, back legs straight and hind part high, everything lifting. Watercolour and opaque body colour on vellum, in the manner of a German nature study of about 1503, as exact as Dürer's stag beetle, his great piece of turf and his blue roller's wing: every hair, pit, seam, spine and joint observed from life and drawn with the point of a very fine brush, small hatched strokes turning the form, matt and dry, never glossy, never airbrushed, no outlines like a cartoon. Cold north daylight from the upper left. Restrained colour: chalk white, lobster blue, verdigris, horn yellow, bone, umber, the green of a rose chafer. Nothing red, pink or orange anywhere. Grave and exact, like a plate made by somebody who had the thing in front of them; nothing cute, comic, friendly or fantastic about it. No text, no lettering, no signature, no border."
+ },
+ {
+  "out": "../in/foe/squire/down.png",
+  "size": "1024x1536",
+  "transparent": true,
+  "refs": [
+   "../in/foe/squire/rest.png"
+  ],
+  "prompt": "One figure alone, whole, nothing cut off by the edge, on a fully transparent background with clean real alpha down to the finest hair and spine. No ground, no cast shadow, no other object. The reference picture is this same person: keep the face, age, hair, clothes, build and colours exactly, painted by the same hand at the same scale. Only the pose is new. Facing LEFT, the whole figure in the picture. He sits on the ground, beaten, holding his side with one hand, the boathook lying beside him, looking tired rather than hurt. Watercolour and opaque body colour on vellum, in the manner of a German nature study of about 1503, as exact as Dürer's stag beetle, his great piece of turf and his blue roller's wing: every hair, pit, seam, spine and joint observed from life and drawn with the point of a very fine brush, small hatched strokes turning the form, matt and dry, never glossy, never airbrushed, no outlines like a cartoon. Cold north daylight from the upper left. Restrained colour: chalk white, lobster blue, verdigris, horn yellow, bone, umber, the green of a rose chafer. Nothing red, pink or orange anywhere. Grave and exact, like a plate made by somebody who had the thing in front of them; nothing cute, comic, friendly or fantastic about it. No text, no lettering, no signature, no border."
+ },
+ {
+  "out": "../in/foe/squire/dressed.png",
+  "size": "1024x1536",
+  "transparent": true,
+  "refs": [
+   "../in/foe/squire/rest.png",
+   "../in/cast/stand.png"
+  ],
+  "prompt": "One figure alone, whole, nothing cut off by the edge, on a fully transparent background with clean real alpha down to the finest hair and spine. No ground, no cast shadow, no other object. The reference picture is this same person: keep the face, age, hair, clothes, build and colours exactly, painted by the same hand at the same scale. Only the pose is new. Facing LEFT, the whole figure in the picture. He has climbed into the empty suit of blue shell in the second reference picture: his own thin bare neck and unshaven face stick up out of its broad empty collar, and all the rest of him is inside that deep lobster blue and horn yellow fluted shell, which is far too big for him, the huge crusher claw dragging on the ground beside him, the split down the back tied across with cord. Watercolour and opaque body colour on vellum, in the manner of a German nature study of about 1503, as exact as Dürer's stag beetle, his great piece of turf and his blue roller's wing: every hair, pit, seam, spine and joint observed from life and drawn with the point of a very fine brush, small hatched strokes turning the form, matt and dry, never glossy, never airbrushed, no outlines like a cartoon. Cold north daylight from the upper left. Restrained colour: chalk white, lobster blue, verdigris, horn yellow, bone, umber, the green of a rose chafer. Nothing red, pink or orange anywhere. Grave and exact, like a plate made by somebody who had the thing in front of them; nothing cute, comic, friendly or fantastic about it. No text, no lettering, no signature, no border."
+ },
+ {
+  "out": "../in/foe/antlion/snap.png",
+  "size": "1536x1024",
+  "transparent": true,
+  "refs": [
+   "../in/foe/antlion/rest.png"
+  ],
+  "prompt": "One figure alone, whole, nothing cut off by the edge, on a fully transparent background with clean real alpha down to the finest hair and spine. No ground, no cast shadow, no other object. The reference picture is this same animal: the same species, colours, markings, hair and proportions, painted by the same hand at the same scale. Only the pose is new. It faces LEFT, seen from the side, the whole of it in the picture. The jaws have closed: the head lunged up out of the sand to the LEFT, as far out as it can come, the two huge curved toothed jaws shut and crossed. The lower edge of the picture is the same low soft heap of sand, cut out with it. Watercolour and opaque body colour on vellum, in the manner of a German nature study of about 1503, as exact as Dürer's stag beetle, his great piece of turf and his blue roller's wing: every hair, pit, seam, spine and joint observed from life and drawn with the point of a very fine brush, small hatched strokes turning the form, matt and dry, never glossy, never airbrushed, no outlines like a cartoon. Cold north daylight from the upper left. Restrained colour: chalk white, lobster blue, verdigris, horn yellow, bone, umber, the green of a rose chafer. Nothing red, pink or orange anywhere. Grave and exact, like a plate made by somebody who had the thing in front of them; nothing cute, comic, friendly or fantastic about it. No text, no lettering, no signature, no border."
+ },
+ {
+  "out": "../in/foe/slater/whole.png",
+  "size": "1536x1024",
+  "transparent": true,
+  "refs": [
+   "../in/foe/slater/rest.png"
+  ],
+  "prompt": "One figure alone, whole, nothing cut off by the edge, on a fully transparent background with clean real alpha down to the finest hair and spine. No ground, no cast shadow, no other object. The reference picture is this same animal: the same species, colours, markings, hair and proportions, painted by the same hand at the same scale. Only the pose is new. It faces LEFT, seen from the side, the whole of it in the picture. The same animal before it cast anything: every one of its overlapping plates old, thick, dark slate-grey and rough, standing a little higher on its legs. Watercolour and opaque body colour on vellum, in the manner of a German nature study of about 1503, as exact as Dürer's stag beetle, his great piece of turf and his blue roller's wing: every hair, pit, seam, spine and joint observed from life and drawn with the point of a very fine brush, small hatched strokes turning the form, matt and dry, never glossy, never airbrushed, no outlines like a cartoon. Cold north daylight from the upper left. Restrained colour: chalk white, lobster blue, verdigris, horn yellow, bone, umber, the green of a rose chafer. Nothing red, pink or orange anywhere. Grave and exact, like a plate made by somebody who had the thing in front of them; nothing cute, comic, friendly or fantastic about it. No text, no lettering, no signature, no border."
+ },
+ {
+  "out": "../in/foe/slater/bare.png",
+  "size": "1536x1024",
+  "transparent": true,
+  "refs": [
+   "../in/foe/slater/rest.png"
+  ],
+  "prompt": "One figure alone, whole, nothing cut off by the edge, on a fully transparent background with clean real alpha down to the finest hair and spine. No ground, no cast shadow, no other object. The reference picture is this same animal: the same species, colours, markings, hair and proportions, painted by the same hand at the same scale. Only the pose is new. It faces LEFT, seen from the side, the whole of it in the picture. The same animal just after it has cast the whole of its shell: every plate new, thin, smooth and pale as wax, a little wrinkled, faint grey in the folds. Watercolour and opaque body colour on vellum, in the manner of a German nature study of about 1503, as exact as Dürer's stag beetle, his great piece of turf and his blue roller's wing: every hair, pit, seam, spine and joint observed from life and drawn with the point of a very fine brush, small hatched strokes turning the form, matt and dry, never glossy, never airbrushed, no outlines like a cartoon. Cold north daylight from the upper left. Restrained colour: chalk white, lobster blue, verdigris, horn yellow, bone, umber, the green of a rose chafer. Nothing red, pink or orange anywhere. Grave and exact, like a plate made by somebody who had the thing in front of them; nothing cute, comic, friendly or fantastic about it. No text, no lettering, no signature, no border."
+ },
+ {
+  "out": "../in/foe/annis/windup.png",
+  "size": "1536x1024",
+  "transparent": true,
+  "refs": [
+   "../in/foe/annis/rest.png"
+  ],
+  "prompt": "One figure alone, whole, nothing cut off by the edge, on a fully transparent background with clean real alpha down to the finest hair and spine. No ground, no cast shadow, no other object. The reference picture is this same person: keep the face, age, hair, clothes, build and colours exactly, painted by the same hand at the same scale. Only the pose is new. Facing LEFT, the whole figure in the picture. She is about to split something: feet set wide, the heavy crusher claw swung right up and back over her shoulder behind her head, body turned, the long cutter claw held out in front to the LEFT to measure where. Watercolour and opaque body colour on vellum, in the manner of a German nature study of about 1503, as exact as Dürer's stag beetle, his great piece of turf and his blue roller's wing: every hair, pit, seam, spine and joint observed from life and drawn with the point of a very fine brush, small hatched strokes turning the form, matt and dry, never glossy, never airbrushed, no outlines like a cartoon. Cold north daylight from the upper left. Restrained colour: chalk white, lobster blue, verdigris, horn yellow, bone, umber, the green of a rose chafer. Nothing red, pink or orange anywhere. Grave and exact, like a plate made by somebody who had the thing in front of them; nothing cute, comic, friendly or fantastic about it. No text, no lettering, no signature, no border."
+ },
+ {
+  "out": "../in/foe/annis/crush.png",
+  "size": "1536x1024",
+  "transparent": true,
+  "refs": [
+   "../in/foe/annis/rest.png"
+  ],
+  "prompt": "One figure alone, whole, nothing cut off by the edge, on a fully transparent background with clean real alpha down to the finest hair and spine. No ground, no cast shadow, no other object. The reference picture is this same person: keep the face, age, hair, clothes, build and colours exactly, painted by the same hand at the same scale. Only the pose is new. Facing LEFT, the whole figure in the picture. The blow has just landed: she is bent forward from the hips with her feet still set, the heavy crusher claw at full stretch low in front of her to the LEFT, just shut, the cutter claw thrown back. Watercolour and opaque body colour on vellum, in the manner of a German nature study of about 1503, as exact as Dürer's stag beetle, his great piece of turf and his blue roller's wing: every hair, pit, seam, spine and joint observed from life and drawn with the point of a very fine brush, small hatched strokes turning the form, matt and dry, never glossy, never airbrushed, no outlines like a cartoon. Cold north daylight from the upper left. Restrained colour: chalk white, lobster blue, verdigris, horn yellow, bone, umber, the green of a rose chafer. Nothing red, pink or orange anywhere. Grave and exact, like a plate made by somebody who had the thing in front of them; nothing cute, comic, friendly or fantastic about it. No text, no lettering, no signature, no border."
+ },
+ {
+  "out": "../in/foe/stag/throw.png",
+  "size": "1024x1536",
+  "transparent": true,
+  "refs": [
+   "../in/foe/stag.png"
+  ],
+  "prompt": "One figure alone, whole, nothing cut off by the edge, on a fully transparent background with clean real alpha down to the finest hair and spine. No ground, no cast shadow, no other object. The reference picture is this same animal: the same species, colours, markings, hair and proportions, painted by the same hand at the same scale. Only the pose is new. It faces LEFT, seen from the side, the whole of it in the picture. He throws: the whole front end flung up, the body nearly upright on its straight hind legs, the great branched jaws at the very top and wide open, everything having just let go of a weight. Watercolour and opaque body colour on vellum, in the manner of a German nature study of about 1503, as exact as Dürer's stag beetle, his great piece of turf and his blue roller's wing: every hair, pit, seam, spine and joint observed from life and drawn with the point of a very fine brush, small hatched strokes turning the form, matt and dry, never glossy, never airbrushed, no outlines like a cartoon. Cold north daylight from the upper left. Restrained colour: chalk white, lobster blue, verdigris, horn yellow, bone, umber, the green of a rose chafer. Nothing red, pink or orange anywhere. Grave and exact, like a plate made by somebody who had the thing in front of them; nothing cute, comic, friendly or fantastic about it. No text, no lettering, no signature, no border."
+ },
+ {
+  "out": "../in/foe/wallfish/dart.png",
+  "size": "1536x1024",
+  "transparent": true,
+  "refs": [
+   "../in/foe/wallfish/rest.png"
+  ],
+  "prompt": "One figure alone, whole, nothing cut off by the edge, on a fully transparent background with clean real alpha down to the finest hair and spine. No ground, no cast shadow, no other object. The reference picture is this same animal: the same species, colours, markings, hair and proportions, painted by the same hand at the same scale. Only the pose is new. It faces LEFT, seen from the side, the whole of it in the picture. The neck lifted and turned, and from an opening in its right side a long four-edged pointed dart of white chalk, as long as a spear, driven out straight to the LEFT, wet; the two long horns pulled right in. Watercolour and opaque body colour on vellum, in the manner of a German nature study of about 1503, as exact as Dürer's stag beetle, his great piece of turf and his blue roller's wing: every hair, pit, seam, spine and joint observed from life and drawn with the point of a very fine brush, small hatched strokes turning the form, matt and dry, never glossy, never airbrushed, no outlines like a cartoon. Cold north daylight from the upper left. Restrained colour: chalk white, lobster blue, verdigris, horn yellow, bone, umber, the green of a rose chafer. Nothing red, pink or orange anywhere. Grave and exact, like a plate made by somebody who had the thing in front of them; nothing cute, comic, friendly or fantastic about it. No text, no lettering, no signature, no border."
+ },
+ {
+  "out": "../in/foe/wallfish/shut.png",
+  "size": "1536x1024",
+  "transparent": true,
+  "refs": [
+   "../in/foe/wallfish/rest.png"
+  ],
+  "prompt": "One figure alone, whole, nothing cut off by the edge, on a fully transparent background with clean real alpha down to the finest hair and spine. No ground, no cast shadow, no other object. The reference picture is this same animal: the same species, colours, markings, hair and proportions, painted by the same hand at the same scale. Only the pose is new. It faces LEFT, seen from the side, the whole of it in the picture. It has gone in and shut the door: nothing to be seen but the great banded coiled shell resting on the ground and, filling its mouth on the left, a thick rough round lid of white chalk. Watercolour and opaque body colour on vellum, in the manner of a German nature study of about 1503, as exact as Dürer's stag beetle, his great piece of turf and his blue roller's wing: every hair, pit, seam, spine and joint observed from life and drawn with the point of a very fine brush, small hatched strokes turning the form, matt and dry, never glossy, never airbrushed, no outlines like a cartoon. Cold north daylight from the upper left. Restrained colour: chalk white, lobster blue, verdigris, horn yellow, bone, umber, the green of a rose chafer. Nothing red, pink or orange anywhere. Grave and exact, like a plate made by somebody who had the thing in front of them; nothing cute, comic, friendly or fantastic about it. No text, no lettering, no signature, no border."
+ },
+ {
+  "out": "../in/foe/hornet/sting.png",
+  "size": "1536x1024",
+  "transparent": true,
+  "refs": [
+   "../in/foe/hornet/rest.png"
+  ],
+  "prompt": "One figure alone, whole, nothing cut off by the edge, on a fully transparent background with clean real alpha down to the finest hair and spine. No ground, no cast shadow, no other object. The reference picture is this same animal: the same species, colours, markings, hair and proportions, painted by the same hand at the same scale. Only the pose is new. It faces LEFT, seen from the side, the whole of it in the picture. It stings: the whole long body bent double in the air, the horn-yellow hind part swung forward under it and pointing straight LEFT with the long dark sting full out, wings beating, legs gripping something that is not there. Watercolour and opaque body colour on vellum, in the manner of a German nature study of about 1503, as exact as Dürer's stag beetle, his great piece of turf and his blue roller's wing: every hair, pit, seam, spine and joint observed from life and drawn with the point of a very fine brush, small hatched strokes turning the form, matt and dry, never glossy, never airbrushed, no outlines like a cartoon. Cold north daylight from the upper left. Restrained colour: chalk white, lobster blue, verdigris, horn yellow, bone, umber, the green of a rose chafer. Nothing red, pink or orange anywhere. Grave and exact, like a plate made by somebody who had the thing in front of them; nothing cute, comic, friendly or fantastic about it. No text, no lettering, no signature, no border."
+ },
+ {
+  "out": "../in/foe/hornet/carries.png",
+  "size": "1536x1024",
+  "transparent": true,
+  "refs": [
+   "../in/foe/hornet/rest.png",
+   "../in/hero/idle.png"
+  ],
+  "prompt": "One figure alone, whole, nothing cut off by the edge, on a fully transparent background with clean real alpha down to the finest hair and spine. No ground, no cast shadow, no other object. The reference picture is this same animal: the same species, colours, markings, hair and proportions, painted by the same hand at the same scale. Only the pose is new. It faces LEFT, seen from the side, the whole of it in the picture. It backs away in the air with something in its jaws and front legs: a whole armoured forearm of ribbed deep lobster blue and horn-yellow shell ending in a small slender claw, like that of the woman in the second reference picture, bitten off clean at the elbow, dry, no blood. The forearm is joined to nothing and the woman is not in the picture. Watercolour and opaque body colour on vellum, in the manner of a German nature study of about 1503, as exact as Dürer's stag beetle, his great piece of turf and his blue roller's wing: every hair, pit, seam, spine and joint observed from life and drawn with the point of a very fine brush, small hatched strokes turning the form, matt and dry, never glossy, never airbrushed, no outlines like a cartoon. Cold north daylight from the upper left. Restrained colour: chalk white, lobster blue, verdigris, horn yellow, bone, umber, the green of a rose chafer. Nothing red, pink or orange anywhere. Grave and exact, like a plate made by somebody who had the thing in front of them; nothing cute, comic, friendly or fantastic about it. No text, no lettering, no signature, no border."
+ }
+]
