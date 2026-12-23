@@ -122,8 +122,10 @@ export const clone = (s) => ({ ...one(s), foes: each(s.foes), torps: each(s.torp
 export function rnd(s) { s.seed = (s.seed * 1664525 + 1013904223) >>> 0; return s.seed / 4294967296 }
 export const shuffle = (s, a) => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(rnd(s) * (i + 1)); [a[i], a[j]] = [a[j], a[i]] } return a }
 export function draw(s, n) { for (let i = 0; i < n; i++) { if (!s.deck.length) { s.deck = shuffle(s, s.pile); s.pile = [] } if (!s.deck.length) return; s.hand.push({ uid: `${s.turn}.${i}`, id: s.deck.pop() }) } }
+/** Five cards, and every so many turns, from the first on, what a Mine Rack adds to them: it is no card of the deck (part), and goes to no pile. */
+export function fill(s) { draw(s, RULES.hand); if (has(s, 'rack') && (s.turn - 1) % PARTS.rack.every === 0) s.hand.push({ uid: `${s.turn}.p`, id: PARTS.rack.card, part: 1 }) }
 /** A new hand for the turn. What was not played is spent, and five are drawn; who came aboard and was not sent out again lies there once more, on top of them. */
-export function deal(s) { const still = s.hand.filter((c) => c.home); s.pile.push(...s.hand.filter((c) => !c.home).map((c) => c.id)); s.hand = []; draw(s, RULES.hand); still.forEach((c, i) => s.hand.push({ uid: `${s.turn}.h${i}`, id: c.id })) }
+export function deal(s) { const still = s.hand.filter((c) => c.home); s.pile.push(...s.hand.filter((c) => !c.home && !c.part).map((c) => c.id)); s.hand = []; fill(s); still.forEach((c, i) => s.hand.push({ uid: `${s.turn}.h${i}`, id: c.id })) }
 /** What her parts have ready when a fight begins: a torpedo or a gun in a bay, which goes to no pile, for it is no card of the deck, or a ship that is out. */
 export function ready(s) {
   for (const part of ['patrol', 'escort']) if (has(s, part)) shipIn(s, PARTS[part].ship, berth(s, PARTS[part].bay))
@@ -137,7 +139,7 @@ export function newFight(seed, foes, { deck, lights = RULES.lights, parts = [], 
   for (let i = 0; i < 5; i++) rnd(s)
   s.y = MIDDLE[1] - 2 + Math.floor(rnd(s) * 4)
   const turned = stand(s, foes, ground)
-  s.deck = shuffle(s, deck.slice()); for (const c of taken) { s.deck.splice(s.deck.indexOf(c), 1); s.deck.push(c) } draw(s, RULES.hand) // what was just taken lies in the first hand
+  s.deck = shuffle(s, deck.slice()); for (const c of taken) { s.deck.splice(s.deck.indexOf(c), 1); s.deck.push(c) } fill(s) // what was just taken lies in the first hand
   ready(s)
   if (captain) { seat(s, turned, captain); follow(s); them(s, () => { ready(s); (captain.brings ?? []).forEach((id, i) => shipIn(s, id, berth(s, [2, 5, 0, 3][i]))) }) } // the window lies about both from the start: he may begin far off, and only there his ships have a place
   spot(s); const g = grid(s), to = course(s); for (const f of s.foes) { moves(s, f, g, to); f.aims = 0 } // nobody has aimed yet on turn one
@@ -231,7 +233,7 @@ export function lay(s, i, b, at) {
   if (K.order ? !marksOf(s, c.id).includes(at) : at === 'bow' ? !inTube(s, c.id) : !(b >= 0 && b < 6 && fits(s, c.id, b))) return false
   s.hand.splice(i, 1); s.orders -= cost; say({ t: 'use', id: c.id })
   if (at === 'bow') { s.tube = { card: c.id, what: 'torpedo', hull: 1 }; return true }
-  if (!K.order) { load(s, c.id, b); return true }
+  if (!K.order) { load(s, c.id, b, c.part); return true }
   if (now === 'grapple' && at === 'him') { s.him.grip = K.turns; hang(s, K); say({ t: 'state', id: 'him', is: 'held' }) }
   else if (now === 'grapple' && at[0] === 's') { const q = s.him.ships.find((p) => `s${p.id}` === at); q.held = K.turns; if (K.draws) q.drawn = K.turns; say({ t: 'state', id: at, is: 'held' }) }
   else if (now === 'grapple') { const f = s.foes.find((q) => fid(q) === at); f.held = Math.max(f.held, K.turns); if (K.draws) f.drawn = K.turns; if (f.to) f.to = { ...f.to, x: f.x, y: f.y, face: f.face }; say({ t: 'state', id: at, is: 'held' }) }

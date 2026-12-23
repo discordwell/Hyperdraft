@@ -67,7 +67,7 @@ The owner, 23 December: each part is good by itself in most decks, and what it d
 | Repair Crew | A bay that was hit can be used the same turn, and a ship sent home goes out again that turn, whole and loaded, for no order (since 23 December: with the bay alone it was taken 0 of 5 times) | A foundry costs more | 1 |
 | Gun Deck | Every loaded gun of hers goes off by itself, every turn, at the first foe within three spaces, and stays loaded. Fire is for whoever is further off, and empties a gun as always | Nothing | 1 |
 | Side Plates | Both her sides have 1 more armor, in short fights as well | Nothing | 1 |
-| Mine Rack | At the end of every third turn a mine is left right behind her | Nothing | 1 |
+| Mine Rack | Every second turn, from the first on, a Mine lies in her hand beside the five cards; what is not laid is gone (until 23 December every third turn a mine was left right behind her: of 174 four went off) | Nothing | 1 |
 | Standing Patrol | Fighters are out when a fight begins, every flight has 1 more fuel | Nothing | 1 |
 | Standing Escort | A Frigate is out beside her when a fight begins (a Corvette until 23 December: taken 1 of 8 times) | Nothing | 1 |
 | Deck Guard | Every small foe right beside her takes 1 a turn, and nobody holds a bay of hers shut | Nothing | 1 |
