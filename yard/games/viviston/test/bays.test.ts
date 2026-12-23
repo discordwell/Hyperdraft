@@ -4,7 +4,7 @@ import { expect, test } from "vitest";
 import { bayOf, baysOf, besideOf, type Place, type Room, seatAt, standsIn } from "../look/bays.ts";
 import { FLANK } from "../look/flank.ts";
 import { machineOf } from "../look/pieces.ts";
-import { footAt, RESTS } from "../look/stand.ts";
+import { footAt, palmOf } from "../look/stand.ts";
 import { BAYS, machinesOf } from "../rules/reckon.ts";
 
 /** A body made up for a test, by what a place takes and how her back goes: her columns from the bow on, a rib to the left of each. */
@@ -72,7 +72,7 @@ test("what finds no room in a bay under a closed back stands on that", () => {
 test("any number of arms leaves her evenly spread over her back, and no hand at rest lies on the next", () => {
   for (const many of [1, 3, 5, 6, 7, 9]) {
     const feet = Array.from({ length: many }, (_, i) => footAt(i, many)), steps = feet.slice(1).map((x, i) => x - feet[i]!);
-    for (const step of steps) { expect(step).toBeCloseTo(steps[0]!); /* a hand is as wide as two of these over its knuckles */ expect(step).toBeGreaterThan(2 * RESTS.palm); }
+    for (const step of steps) { expect(step).toBeCloseTo(steps[0]!); /* a hand is as wide as two of these over its knuckles */ expect(step).toBeGreaterThan(2 * palmOf(many)); }
     expect((feet[0]! + feet.at(-1)!) / 2).toBeCloseTo((footAt(0, 1)));
   }
 });
