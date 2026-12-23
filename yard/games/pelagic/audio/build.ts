@@ -33,7 +33,7 @@ const measure = (x: Float32Array) => parseEbur(ffmpeg(["-af", "ebur128=peak=true
 export function play(b: Bed): Float32Array {
   const tape = new Tape(b.id, b.seconds);
   SCORES[b.id](tape);
-  const x = tape.finish({ wet: 0.9, open: 2.5, close: 5 });
+  const x = tape.finish({ wet: 0.9, open: 0.25, close: 5 });
   const gain = 10 ** ((b.lufs - measure(x).integrated) / 20);
   for (let i = 0; i < x.length; i++) x[i]! *= gain;
   limit(x, 2, CEILING);
