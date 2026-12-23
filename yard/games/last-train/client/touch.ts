@@ -49,7 +49,7 @@ const PRESSES: readonly (readonly [RegExp, Ask | null])[] = [
   [/^(takeRelic:|mech:train:road:loose)/, ask("hand.fitting")],
   [/^offDuty:rest/, ask("hand.water")],
   [/^plot-/, ask("hand.mark")],
-  [/^undo$/, TAKES_BACK],
+  [/^(undo|lesson-again)$/, TAKES_BACK],
   [/^(deck|settings|credits|rules|plan|take-out-open|sell-open)$/, OPENS],
   [/^drawer-close$/, SHUTS],
   [/^(back|to-title|leaveRelic|leaveFence|finishStudy)$/, GOES_BACK],

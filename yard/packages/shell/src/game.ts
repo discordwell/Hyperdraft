@@ -104,14 +104,15 @@ export type Envelope<G extends GameShape> = {
   readonly by?: string;
 };
 
-export type UndoHistory<G extends GameShape> = { readonly base: StateOf<G>; readonly keys: readonly string[] };
+/** `turn`: the turn held whole (`Slice.holds`), of which these are the keys: those UNDO stops at are among them. */
+export type UndoHistory<G extends GameShape> = { readonly base: StateOf<G>; readonly keys: readonly string[]; readonly turn?: string };
 
 /** A save's undo history as written, or null when it is not one. */
 function undoOf<G extends GameShape>(raw: unknown): UndoHistory<G> | null {
   if (typeof raw !== "object" || raw === null) return null;
   const u = raw as Partial<Record<keyof UndoHistory<G>, unknown>>;
   if (u.base === undefined || u.base === null || !Array.isArray(u.keys) || u.keys.length === 0 || !u.keys.every((k) => typeof k === "string")) return null;
-  return { base: u.base as StateOf<G>, keys: u.keys as string[] };
+  return { base: u.base as StateOf<G>, keys: u.keys as string[], ...(typeof u.turn === "string" ? { turn: u.turn } : {}) };
 }
 
 /** What a page expects of a save: its game, its schema and this build's content hash for each variant it has. */
@@ -273,6 +274,8 @@ export type Input<Msg> =
   | { readonly kind: "drawer"; readonly open: string | null }
   | { readonly kind: "skip" }
   | { readonly kind: "undo" }
+  /** Takes back the whole turn the slice holds (`Slice.holds`), its end included. */
+  | { readonly kind: "turnBack" }
   /** Escape: closes what is open, else clears the local state's pick. */
   | { readonly kind: "cancel" }
   | { readonly kind: "settings"; readonly patch: Partial<Settings> }
@@ -318,6 +321,8 @@ export type ModelInput<G extends GameShape> = {
   readonly shell: ShellState;
   /** What the player has done over all runs, as the next run would start from it. */
   readonly profile: ProfileOf<G>;
+  /** What a player saw as the turn held whole began (`Slice.holds`); absent while there is none to go back to. */
+  readonly turnAt?: ObsOf<G>;
 };
 
 export type Slice<G extends GameShape> = {
@@ -348,6 +353,13 @@ export type Slice<G extends GameShape> = {
    * for a play that takes several), or null when there is none and the newest step is what an undo takes back.
    */
   undo?(local: LocalOf<G>): LocalOf<G> | null;
+  /**
+   * The turn that may be taken back whole once it has ended (a lesson's: `Input` "turnBack"), by a name of the game's own,
+   * or null. Asked before every step: the steps taken under one name are held from the first of them, over a reload too,
+   * and let go by the first step under another. It is named from its start on, where there is nothing to undo. UNDO goes no
+   * further back for it. A turn taken back was never played, for the run, its save and its record.
+   */
+  holds?(model: ModelOf<G>): string | null;
   /** The part of the local state a reload keeps, written into the save. */
   readonly kept?: { write(local: LocalOf<G>): unknown; read(raw: unknown): LocalOf<G> | null };
   /**

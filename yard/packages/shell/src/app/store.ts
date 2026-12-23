@@ -221,6 +221,8 @@ export class Store<G extends GameShape> {
    * play was undone, since the play's `onStep` had counted no picture of it seen (2026-12-19).
    */
   private undoLocals: (LocalOf<G> | undefined)[] = [];
+  /** The slice and `keptOn` as the turn held whole began (`Slice.holds`), or null for one that came from a save. */
+  private turnFrom: { readonly local: LocalOf<G>; readonly keptOn: string | null } | null = null;
   /**
    * What the replay playing waits for (`ReplayerDeps.held`): the player, at a panel that holds it (`Views.over`), or the
    * scene (`Views.waits`), and since when.
@@ -547,7 +549,8 @@ export class Store<G extends GameShape> {
   private modelNow(shell: ShellState = this.shellState()): ModelOf<G> {
     const obs = this.session?.obs() ?? null;
     const view: ViewOf<G> | null = this.session === null ? null : this.replayer.view();
-    return this.game.slice.model({ obs, shown: this.shownObs ?? obs, view, legal: this.offered(), local: this.local, shell, profile: this.profileNow() });
+    const turnAt = this.session?.turnAt() ?? null;
+    return this.game.slice.model({ obs, shown: this.shownObs ?? obs, view, legal: this.offered(), local: this.local, shell, profile: this.profileNow(), ...(turnAt === null ? {} : { turnAt }) });
   }
 
   // -------------------------------------------------------------------------
@@ -624,6 +627,12 @@ export class Store<G extends GameShape> {
           return "skipped";
         }
         return this.undo() ? null : "nothing to undo";
+      case "turnBack":
+        if (this.interceptsInput()) {
+          this.skip();
+          return "skipped";
+        }
+        return this.turnBack() ? null : "no turn to take back";
       case "cancel":
         this.cancel();
         return null;
@@ -680,7 +689,7 @@ export class Store<G extends GameShape> {
       this.replayer.finish();
     }
     const page = this.pageNow(), had = s.legal();
-    const r = s.act(key);
+    const r = s.act(key, this.game.slice.holds?.(this.modelNow()) ?? null);
     if (!r.ok) {
       this.status = r.reason;
       this.emit();
@@ -706,6 +715,8 @@ export class Store<G extends GameShape> {
     const c = r.committed;
     this.lastCommitted = c;
     this.changedAt = this.deps.clock.now();
+    // The first step of a turn held whole: what the page kept beside the state it was taken from.
+    if (this.session?.turnAt() === c.before) this.turnFrom = { local: this.local, keptOn: this.keptOn };
     // A step that leaves nothing to undo, and the page it was taken on (read before this step's snapshot is built).
     const depth = this.session?.undoDepth() ?? 0;
     if (depth === 0) this.keptOn = this.pageNow();
@@ -882,18 +893,36 @@ export class Store<G extends GameShape> {
     // What was held as the step was taken (the card it played) is not in the player's hand again. Regression (a player's
     // look, 2026-12-22): a card played by a click and taken back stood picked up, and the next click played it again.
     if (before !== undefined) this.local = this.withDevice(this.game.slice.cancel?.(before) ?? before);
+    this.wentBack(s, name);
+    return true;
+  }
+
+  /** Takes back the whole turn the slice holds (`Slice.holds`), its end included: the page is where the turn began. */
+  turnBack(): boolean {
+    const s = this.session;
+    if (this.introOpen || s === null || !s.turnBack()) return false;
+    const from = this.turnFrom ?? { local: this.game.slice.init(), keptOn: null };
+    this.turnFrom = null;
+    this.undoLocals = [];
+    this.keptOn = from.keptOn;
+    this.local = this.withDevice(this.game.slice.cancel?.(from.local) ?? from.local);
+    this.wentBack(s, "the whole turn");
+    return true;
+  }
+
+  /** The page stands where the session went back to; `what` was taken back. */
+  private wentBack(s: Session<G>, what: string): void {
     this.replayer.reset(s.view());
     this.show(s.obs());
     this.status = null;
     // The live region says what was taken back, by the action's name as the game says it (ask T7-undo-said, the second
     // game's slice, 2026-12-09: an undo changed the page and a screen reader heard nothing).
-    this.announce = [`Taken back: ${name}.`];
+    this.announce = [`Taken back: ${what}.`];
     this.local = this.game.slice.onSettle?.(s.obs(), this.local) ?? this.local;
     this.saveKept();
     const draw = () => this.emit();
     if (this.deps.undone === undefined) draw();
     else this.deps.undone(draw);
-    return true;
   }
 
   openDrawer(name: string | null): void {
@@ -1376,6 +1405,7 @@ export class Store<G extends GameShape> {
     this.lastCommitted = null;
     this.keptOn = null;
     this.undoLocals = [];
+    this.turnFrom = null;
     this.screen = "game";
     this.clearUi();
     this.show(session.obs());
