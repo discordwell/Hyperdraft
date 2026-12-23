@@ -10,7 +10,7 @@ import { phoneTrainLayout } from "./phone/fight.tsx";
 import { FOOT, GAP } from "./phone/rect.tsx";
 import type { DrawnTrain } from "./road.tsx";
 import { trainWon } from "./road.tsx";
-import type { LayoutInput, Model, TrainLayout, TrainLayoutFn } from "./shape.tsx";
+import type { FoeSpot, LayoutInput, Model, TrainLayout, TrainLayoutFn } from "./shape.tsx";
 import { pageObs } from "./shape.tsx";
 import { layoutInputOf } from "./table.tsx";
 
@@ -42,12 +42,18 @@ export function landLay(m: Won, box: DesignBox, under: number): LandLay {
   return { l, input, up, rail: l.rail - up };
 }
 
+/** The last foe of the fight as it stood before the blow that felled it, and the rail's row there; null where no fight was seen to end here. */
+export function lastFoe(m: Won, box: DesignBox): { readonly foe: FoeSpot | null; readonly hero: number; readonly rail: number; readonly kind: string } {
+  const input = landInput(m);
+  const { foes, rail, hero } = layFor(box)(box, { ...input, foes: input.foes.map(({ gone: _gone, ...f }) => f) }, aspectOf);
+  const uid = m.land?.fell ?? null;
+  return { foe: foes.find((x) => x.uid === uid) ?? null, hero: hero.feet.x, rail, kind: input.foes.find((x) => x.uid === uid)?.kind ?? "" };
+}
+
 /** Where the last foe of the fight stood, on the page its pay comes in on, the train `up` from where the fight had it. */
 export function fellAt(m: Won, box: DesignBox, up: number): { readonly x: number; readonly y: number } {
-  const input = landInput(m);
-  const { foes, rail } = layFor(box)(box, { ...input, foes: input.foes.map(({ gone: _gone, ...f }) => f) }, aspectOf);
-  const f = foes.find((x) => x.uid === m.land?.fell);
-  return f === undefined ? { x: box.size.w / 2, y: rail - up } : { x: f.feet.x, y: f.feet.y - up - f.height / 2 };
+  const { foe, rail } = lastFoe(m, box);
+  return foe === null ? { x: box.size.w / 2, y: rail - up } : { x: foe.feet.x, y: foe.feet.y - up - foe.height / 2 };
 }
 
 /** What dims the place a run was lost at under what is said there: more where her train still stands on it. */

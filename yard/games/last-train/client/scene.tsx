@@ -13,22 +13,23 @@
 // is drawn, the Heat.
 
 import type { DesignBox, FigureId, PageKind, StageFigure, StageScene, Weight } from "../../../packages/shell/src/game.ts";
-import { aspectOf, hasOwnCar } from "./art.tsx";
+import { aspectOf, figureId, hasOwnCar } from "./art.tsx";
 import type { Aspect, FoeSpot, LayoutInput, LtObs, Model, Spot, TrainLayout } from "./shape.tsx";
 import type { DrawnTrain } from "./road.tsx";
 import { BILL, NAILED, OFF_CARS, RIDER_TALL, SUNK, trainInFight, trainNow, trainWon } from "./road.tsx";
 import { ART, FIG, cardKind, pageObs } from "./shape.tsx";
 import { layoutInputOf, weightOf } from "./table.tsx";
-import { RAIL, bareTrain, trainLayout, trainUnits } from "./layout.tsx";
+import { LEVER, RAIL, bareTrain, leverPlace, trainLayout, trainUnits } from "./layout.tsx";
 import { STRIP } from "./strip.tsx";
 import { stripOf } from "./chart.tsx";
 import { aboardOf } from "./rail/parts.ts";
 import { startPage, startRail, startTrain } from "./start.tsx";
 import { titleLayout } from "./title.tsx";
-import { landLay, landModel } from "./land.tsx";
+import { landLay, landModel, lastFoe } from "./land.tsx";
+import LIES from "./rail/lies.json" with { type: "json" };
 import { nearOf, shedLay } from "./near.ts";
-import { offerUnder } from "./pages.tsx";
-import { phoneTrainLayout } from "./phone/fight.tsx";
+import { offerUnder } from "./offer.ts";
+import { phoneLeverPlace, phoneTrainLayout } from "./phone/fight.tsx";
 
 /** Each act's place: the backdrop the stage draws behind the line (art keys of the finals `bg.<place>.<view>`). */
 export const BACKDROPS: Readonly<Record<number, string>> = { 1: "bg/low_country/line", 2: "bg/steerworks/flats", 3: "bg/over_the_moon/trestles" };
@@ -187,11 +188,46 @@ export function stripScene(o: LtObs, box: DesignBox, high: number, to: LtObs | n
   return high === 0 ? { ...whole, hidden: true } : whole;
 }
 
+/** Where who fell last lies, over the lever: from the page's right side and from the lever's top, how wide at most and how tall it would stand at most; in px of the page as drawn, 934 and 390 high. */
+const LIES_AT = { desk: { of: 934, right: 183, over: 44, wide: 320, tall: 240 }, phone: { of: 390, right: 104, over: 5, wide: 156, tall: 66 } } as const;
+
+/**
+ * Who fell last, lying beside what the fight paid: its struck painting turned over on the free ground over the lever, no
+ * larger than that holds. Those felled before are miles behind her.
+ */
+function fallenOn(m: Model, box: DesignBox): StageFigure | null {
+  const { foe, hero, kind } = lastFoe(m, box);
+  const row = foe === null ? undefined : (LIES as Readonly<Record<string, readonly number[]>>)[figureId(foe.art) ?? ""];
+  if (foe === null || row === undefined) return null;
+  const [turn, foot, from, to, tall, cut] = row as [number, number, number, number, number, number?];
+  const phone = box.form === "phone";
+  const at = LIES_AT[phone ? "phone" : "desk"];
+  const s = box.size.h / at.of;
+  const { hub, k } = phone ? phoneLeverPlace(box.size) : leverPlace(box.size);
+  const height = Math.min(foe.height, at.tall * s, (at.wide * s) / ((to - from) * tall));
+  const wide = (to - from) * tall * height;
+  const faces = facesOf(foe, hero);
+  // Where its painting's middle comes to be: the ground only ever brings it farther back.
+  const x = Math.min(Math.max(box.size.w - at.right * s, foe.feet.x), box.size.w - 8 - wide / 2) - ((faces === "left" ? 1 : -1) * ((from + to) / 2) * tall * height);
+  return {
+    id: FIG.foe(foe.uid),
+    art: foe.art,
+    faces,
+    feet: { x, y: hub.y - LEVER.press * k - at.over * s },
+    height,
+    weight: weightOf(kind),
+    kind: "down",
+    dark: false,
+    lies: { turn: (turn * Math.PI) / 180, foot, from, to, ...(cut === undefined ? {} : { cut }) },
+  };
+}
+
 /**
  * The land what a fight paid is taken on (land.tsx): the fight's own, with its train and what rode on it where its last blow left
- * them, and nobody else. Where no fight was seen to end here the run's own train stands on it as a fight would have it.
+ * them, and who fell last (`fallenOn`). Where no fight was seen to end here the run's own train stands on it as a fight would have it.
+ * `stands`: she stands on it.
  */
-export function landScene(m: Model, box: DesignBox, under: number): StageScene | null {
+export function landScene(m: Model, box: DesignBox, under: number, stands = true): StageScene | null {
   const o = pageObs(m);
   if (o === null) return null;
   const { l, input, up, rail } = landLay(m, box, under);
@@ -201,12 +237,13 @@ export function landScene(m: Model, box: DesignBox, under: number): StageScene |
   const running: Running = { page: "run", act: actOf(o), rail, engine: l.engine.box.w, flatcars: input.flatcars, heat: 0, fight: 0 };
   const { marked: _aimed, ...land }: StageScene = stood ?? { rect: l.stage, backdrop: backdropOf(o.inner.run.act), figures: [...aboard, ...figuresOf(l, []), ...bills], acting: null, bandTop: null, scenery: running };
   const raised = (land.raised ?? 0) + (box.form === "phone" ? 0 : up);
+  const fell = fallenOn(m, box);
   return {
     ...land,
     bandTop: null,
     ...(raised > 0 ? { raised } : {}),
-    figures: land.figures.map(({ value: _dim, ...f }) => ({ ...f, feet: { x: f.feet.x, y: f.feet.y - up } })),
-    scenery: { ...land.scenery, rail },
+    figures: [...land.figures.map(({ value: _dim, ...f }) => ({ ...f, feet: { x: f.feet.x, y: f.feet.y - up } })), ...(fell === null ? [] : [fell])],
+    scenery: { ...land.scenery, rail, ...(stands ? { stands: 1 } : {}) },
   };
 }
 
@@ -252,12 +289,12 @@ export function stageScene(m: Model, box: DesignBox, page: PageKind = "fight"): 
   if (page === "fight") return sceneOf(m, box, aspectOf);
   const o = pageObs(m);
   if (o !== null && startPage(m) !== null) return startScene(o, m, box);
-  if (page === "reward") return landScene(m, box, offerUnder(m, box));
+  if (page === "reward") return landScene(m, box, offerUnder(box));
   // A phone's chart has no train of its own on the stage: it opens over the land, which goes once it is covered.
-  if (page === "run" && box.form === "phone" && m.land !== undefined && m.before !== undefined) return landScene(m, box, offerUnder({ ...m, obs: m.before }, box));
+  if (page === "run" && box.form === "phone" && m.land !== undefined && m.before !== undefined) return landScene(m, box, offerUnder(box), false);
   // A run lost ends where it was lost: her train still on its line, and those who beat it gone on.
   if (page === "ending" && m.land !== undefined) {
-    const land = landScene(m, box, 0);
+    const land = landScene(m, box, 0, false);
     return land === null ? null : { ...land, figures: land.figures.filter((f) => !m.land!.view.inner.encounter?.enemies.some((e) => FIG.foe(e.uid as number) === f.id)) };
   }
   if (page === "service" && o !== null && (o.inner.screen.view === "fence" || o.inner.screen.view === "study")) return nearScene(m, box);

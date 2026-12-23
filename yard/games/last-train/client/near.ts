@@ -15,7 +15,7 @@ export const DESK_BAR = 36;
 const DRAWN = { desk: { w: 1728, h: 934 }, phone: { w: 844, h: 390 } } as const;
 
 /** The flatcar's picture: its width over its height, and how far down it the planks end toward whoever looks, as a share of its width. */
-const FLATCAR = { aspect: 1852 / 415, planks: 85 / 1852 } as const;
+export const FLATCAR = { aspect: 1852 / 415, planks: 85 / 1852 } as const;
 
 export type Near = {
   readonly phone: boolean;
@@ -68,7 +68,7 @@ type Plate = { readonly name: string; readonly text: string };
 export const PLATE = { line: 1.18, desk: { top: 24, foot: 6, border: 3 }, phone: { top: 3, foot: 4, left: 62, right: 5, border: 2, name: 15 } } as const;
 /** A letter of a plate's words over their size: `wrap` counts a wide one, and a plate is as large as its words need. */
 const LETTER = 0.95;
-const linesIn = (text: string, px: number, w: number): number => wrap(text, px * LETTER, w).lines;
+export const linesIn = (text: string, px: number, w: number): number => wrap(text, px * LETTER, w).lines;
 
 /**
  * A phone's fittings one under another in `room`: the column no wider than their words need at 12 px, each row as tall as
