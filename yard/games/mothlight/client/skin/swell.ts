@@ -195,6 +195,8 @@ ${SLOTS}::after { z-index: 2; left: -7px; right: -7px; bottom: -35px; height: 38
 .ph .ph-end span { font-size: 14.5px; }
 .ph .ph-end[data-control="end-turn"][data-tight] { line-height: 1; padding-bottom: 6px; }
 .ph .ph-end small { color: #d8e6ee; }
+.ph .ph-end[data-control="end-turn"]:has(small) { padding-bottom: 7px; line-height: 1; }
+.ph .ph-end:has(small) b { font-size: 17.5px; }
 .ph .ph-end small[data-lit] { color: #ffdf9c; }
 .ph .ph-end small[data-out], .ph .ph-end [data-falls] { color: #ffb0a6; }
 .ph .ph-end[data-tight] b { font-size: 16px; }
