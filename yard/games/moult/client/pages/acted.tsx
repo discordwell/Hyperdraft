@@ -78,7 +78,7 @@ function Once(props: { readonly url: string; readonly act: Act; readonly w: numb
 }
 
 export const ACTED_CSS = `
-.m-acted { overflow: hidden; } .m-acted div, .m-acted img { position: absolute; inset: 0; width: 100%; height: 100%; user-select: none; }
+.m-acted { overflow: hidden; } .m-acted div, .m-acted img { position: absolute; inset: 0; width: 100%; height: 100%; }
 @keyframes m-goes-off { to { transform: translateX(-100%); } } @keyframes m-comes-on { from { transform: translateX(100%); } } @keyframes m-gives-way { to { opacity: 0; } }
 `;
 
