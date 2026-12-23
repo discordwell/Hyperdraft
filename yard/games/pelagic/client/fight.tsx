@@ -36,7 +36,7 @@ import { live, risesSaid } from "./board/live.ts";
 import type { Measure } from "./board/measure.ts";
 import { lifeBox, lifeLeft, measureOf } from "./board/measure.ts";
 import { DOOM, LOSS, PLATE } from "./board/skin-paint.ts";
-import { homes, kinSize, lowKin } from "./board/stand.ts";
+import { homes, kinSize } from "./board/stand.ts";
 import { Water, useHeld, useMath, useRiser } from "./board/water.tsx";
 import { faceInHand, faceOf } from "./cards.tsx";
 import { GANG_DRAWER } from "./gang.tsx";
@@ -52,7 +52,7 @@ import type { Colour, FallView, FightLayout, GlyphName, Model, OrderChoice, PgOb
 import { CONTROL, FIG, KEY, THING, VALUE, ZONE, mechOf, pageObs } from "./shape.tsx";
 import type { Clear } from "./spent.tsx";
 import { SpentRow, spentAt, spentRow } from "./spent.tsx";
-import { StoneToken, StonesChoice } from "./stones.tsx";
+import { StoneToken, Stones } from "./stones.tsx";
 import type { HandCard } from "./table.tsx";
 import { TERM, encounterOf, handRow, handViewOf, layoutFor, presentedHand, sizesOf, slotsOf } from "./table.tsx";
 import { ahead, orderOf, putAt } from "./turn.tsx";
@@ -235,7 +235,7 @@ function Sources(props: { readonly fall: FallView; readonly rect: Rect; readonly
   return (
     <div {...(phone ? tip : {})} data-zone={ZONE.sources} style={at(rect)}>
       {fall.sources.map((s, i) => <div key={s.card} style={at(inside(tokens[i]!))}><SourceToken card={s.card} colours={s.colours} rested={s.rested} size={size} quiet={phone} /></div>)}
-      {stones.map((c, i) => <div key={`stone-${i}`} style={at(inside(tokens[fall.sources.length + i]!))}><StoneToken colour={c} size={size} quiet={phone} /></div>)}
+      {stones.map((c, i) => <div key={`stone-${i}`} style={at(inside(tokens[fall.sources.length + i]!))}><StoneToken nth={i} colour={c} size={size} quiet={phone} /></div>)}
       <div style={{ position: "absolute", left: (rect.w - cupW) / 2, bottom: 0 }}>
         <ManaCup fall={fall} then={props.then} w={cupW} h={cupH} quiet={phone} />
       </div>
@@ -414,7 +414,7 @@ export function Fight(props: Props) {
   /** The spent pile's cards that the held card can take. */
   const spentCards = plays === null ? [] : plays.view.aims.cards.filter((uid) => cardOfHand(uid) === null).flatMap((uid) => { const c = o.run.deck.find((x) => (x.uid as number) === uid); return c === undefined ? [] : [{ uid, face: c }]; });
   const spentIn = spentRow(l.hand, clearWater(l.stage, board, u), phone ? { w: 78, h: 110 } : z.card, spentCards.length);
-  const sources = sourcesAt(l.sources, fall.sources.length + (fall.stones.colours ?? []).length, phone ? 16 : 28, phone);
+  const sources = sourcesAt(l.sources, fall.sources.length + fall.stones.n, phone ? 16 : 28, phone);
   /** A card given to Maren as ink. */
   const give = (uid: number, drop: string): void => {
     const view = viewOf(uid);
@@ -496,7 +496,7 @@ export function Fight(props: Props) {
       {plays !== null && <Ways ways={waysOf(plays.plays, plays.view)} card={cardOfHand(plays.now.uid)!.card} view={plays.view} stage={l.stage} phone={phone} over={plays.now.over} />}
       {spentCards.length > 0 && <SpentRow cards={spentCards} row={spentIn} />}
       {l.math !== null && <MathToggle rect={l.math} />}
-      {fall.stones.wait && !board.playing && <StonesChoice n={fall.stones.n} rect={phone || (board.kin.length > 0 && lowKin(board)) ? { x: l.stage.x + l.stage.w * 0.61, y: l.bandTop, w: 0, h: 0 } : { ...l.sources, y: Math.min(l.sources.y, l.bandTop) }} phone={phone} onDone={(key) => send({ kind: "act", key })} />}
+      <Stones m={m} fall={fall} stage={l.stage} board={board} u={u} holes={sources.tokens.slice(fall.sources.length)} pool={l.sources} onDone={(key) => send({ kind: "act", key })} />
       {spending && (
         <ActionButton actionKey={legalKey(KEY.spendBack)} control={CONTROL.spendBack} style={{ position: "absolute", ...back, minHeight: tap, minWidth: tap, zIndex: "var(--z-live)" }}>
           BACK

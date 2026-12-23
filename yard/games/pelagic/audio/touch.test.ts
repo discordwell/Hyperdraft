@@ -167,7 +167,7 @@ describe("a touch", () => {
   test("is heard by what it does", () => {
     const { does } = handled();
     const presses = ["endTurn:3:s", "start", "undo", "intro-continue", "travel:1a", "settings", "takeCard:pilotfish", "stone:glow", "rules", ""].map((id) => does("press", on(id)));
-    expect(presses).toEqual(["ui.end", "ui.start", "ui.undo", "ui.go", "ui.go", "ui.press", "ui.lift", "ui.put", "ui.open", "ui.press"]);
+    expect(presses).toEqual(["ui.end", "ui.start", "ui.undo", "ui.go", "ui.go", "ui.press", "ui.lift", "ui.lift", "ui.open", "ui.press"]);
     expect([does("lift", card), does("back", card), does("refused", card)]).toEqual(["ui.lift", "ui.back", "ui.refused"]);
   });
 
@@ -189,10 +189,11 @@ describe("a touch", () => {
     expect(passes()).toBe(true);
   });
 
-  test("of a card on the deck's page or in one of Maren's arms is heard by where it goes, and of a pearl by the stone it falls into", () => {
+  test("of a card on the deck's page or in one of Maren's arms is heard by where it goes, and what she is offered as it comes and as it lands", () => {
     const { does } = handled();
     for (const zone of ["home", "down", "arms"]) expect(does("press", { ...card, zone }), zone).toBeNull();
-    expect([does("back", on("stone:glow")), does("back", on("hole:glow"))]).toEqual(["ui.back", "ui.put"]);
+    expect(does("press", { ...card, zone: "look" })).toBeNull();
+    expect(["shows:0", "lands:hand", "lands:pool", "lands:draw", "lands:spent"].map((id) => does("back", on(id)))).toEqual(["ui.put", "ui.put", "ui.put", "ui.back", "ui.back"]);
   });
 
   test("of the pointer is heard now and then in a sweep, and not on the heels of a press", () => {
