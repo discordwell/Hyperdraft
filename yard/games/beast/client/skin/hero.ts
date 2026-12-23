@@ -9,6 +9,7 @@ import { MOTIONS, READY } from './motions.ts';
 import { BACK, ROOM, meets, placeFor, type Place, type Room } from './places.ts';
 import { HEAD_WORN, LETTERED, PAIRED, buildProp, type PropName } from './props.ts';
 import { LIT_Z, isDark, makeFlies } from './flies.ts';
+import { mouthOf } from './saying.ts';
 
 // The Beast: Codex's figure of beast-v0.5 (LN367) as he stood in cast.ts, with legs that step and hair that swings
 // (2026-12-22), and the acts he plays for his cards (acts.ts has the table, motions.ts the motions). At rest he is the
@@ -155,7 +156,7 @@ export function buildHero(kit: Pick<Kit, 'body' | 'joint' | 'hand'> & { readonly
     suit.rotation.set(0, 0, .035 * sin(time * 2) - .29 * attack + .26 * hit);
     head.rotation.set(.12 * attack - .17 * hit, -.17 + .31 * attack, .07 * cos(time * 2.6) + hit * .2);
     head.position.y = 31 + sin(time * 3) - 3 * hit;
-    jaw.position.y = -11 - .7 * sin(time * 4) - 5 * attack + 1.5 * hit;
+    jaw.position.y = -11 - .7 * sin(time * 4) - 5 * attack + 1.5 * hit - 6.5 * mouthOf('him', time);
     ruff.rotation.set(0, 0, 0);
     fringe.rotation.set(0, 0, 0);
     legs.forEach((leg, k) => { leg.position.set(15 * sides[k]!, -22, 0); leg.rotation.set(0, 0, 0); feet[k]!.rotation.set(0, 0, 0); });
@@ -339,13 +340,13 @@ export function buildHero(kit: Pick<Kit, 'body' | 'joint' | 'hand'> & { readonly
       s.stepNear += .7 * sin(gone * PI); s.stepFar -= .7 * sin(gone * PI);
     }
     // A jolt as it lands.
-    if (o > 0 && o < .3) spot.x += .018 * sin(o * 120) * (1 - o / .3);
+    if (o > 0 && o < .3 && motion.lies !== true) spot.x += .018 * sin(o * 120) * (1 - o / .3);
     // His hair swings on behind the way he goes.
     const speed = clamp((spot.x - before) * 6, -.8, .8);
     before = spot.x;
     swing = mix(swing, speed, .45);
     stand(s, spot);
-    const rested = waits ? 0 : over(length > .06 || (chases && far > .06) ? .82 : .55, 1, o);
+    const rested = waits || motion.lies === true ? 0 : over(length > .06 || (chases && far > .06) ? .82 : .55, 1, o);
     toward(idle, rested);
     const fresh = 1 - over(0, .13, t);
     toward(from, fresh);
