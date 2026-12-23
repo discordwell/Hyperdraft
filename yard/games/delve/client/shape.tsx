@@ -1059,9 +1059,10 @@ export type Look = {
 
 /**
  * The course's turn of a state: null off a fight's player turn (turn.tsx). Reads the state; writes nothing. "forecast"
- * leaves out where each card may be put, for a row a hand only holds a card over.
+ * leaves out where each card may be put, for a row a hand only holds a card over. `made`: the observation already made
+ * of `inner`, so it is made once.
  */
-export type TurnOf = (game: Game, inner: GameState, row: readonly Laid[], reads?: "all" | "forecast") => CourseTurn | null;
+export type TurnOf = (game: Game, inner: GameState, row: readonly Laid[], reads?: "all" | "forecast", made?: Observation) => CourseTurn | null;
 
 
 /** What the stage stands now (Views.stage): Wren, each foe that has come in, each told arrival waiting past the light. */
