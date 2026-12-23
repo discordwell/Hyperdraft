@@ -11,7 +11,7 @@ import { flameOf } from "../mechanics/wick.ts";
 import { cardKey } from "../content/cards.ts";
 import type { Shape } from "./engine.tsx";
 import { behindCount } from "./behind.ts";
-import { HERO, enemyId, marksOf } from "./table.tsx";
+import { HERO, enemyId, marksOf, signsOf } from "./table.tsx";
 
 const SCENE_TAG = "scene";
 
@@ -93,7 +93,7 @@ export const facts: FactsTable<Shape> = {
       { figure: HERO, statuses: held(e.statuses), intent: null },
       ...e.enemies.map((x) => ({
         figure: enemyId(x.uid),
-        statuses: { ...held(x.statuses), ...Object.fromEntries(marksOf(o, x.uid as unknown as number).flatMap((k) => (k.n === null || k.n === 0 ? [] : [[`foe-${k.id}`, k.n]]))) },
+        statuses: { ...held(x.statuses), ...Object.fromEntries(signsOf(marksOf(o, x.uid as unknown as number), x.intentHidden === true ? null : x.intent).flatMap((k) => (k.n === null || k.n === 0 ? [] : [[`foe-${k.id}`, k.n]]))) },
         intent: x.intentHidden === true ? { unread: true, chips: [] } : x.intent === null ? null : {
           unread: false,
           chips: x.intent.hesitate ? [{ glyph: "hesitate", n: null, times: 1 }] : x.intent.parts.map(p => heldChip(p, x.intent!.nothing !== null)),

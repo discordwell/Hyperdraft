@@ -11,7 +11,7 @@ import { lain } from '../her/wreck.js'
 import { clamp, lerp, rnd, smooth } from './hulls.js'
 import { INK, vec } from './palette.js'
 import { rock } from './rock.js'
-import { bays, metal, PICTURES, things } from './things.js'
+import { bays, metal, PLAIN, things } from './things.js'
 import { flat } from './worlds.js'
 
 const PI = Math.PI, V = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z)
@@ -39,7 +39,7 @@ function kit(root, light) {
     thing(f, { at = [0, 0, 0], turn = 0, size = 1, lit = 1 } = {}) { const g = new T.Group(), a = things(g, light); f(a); g.a = a; g.lit = lit; all.push(g); root.add(g); return k.puts(g, at, turn, size) },
     puts(g, at, turn = 0, size = 1) { g.position.set(...at); g.rotation.set(...(Array.isArray(turn) ? turn : [0, -turn, 0])); g.scale.setScalar(size * (g.unit ?? 1)); return g },
     /** What a card has on it, as long as a Frigate whatever it is. */
-    of(pic, o = {}) { const g = k.thing(PICTURES[pic]?.[2] ?? ((a) => a.steel(slab(30, 20))), { ...o, at: [0, 0, 0], turn: 0, size: 1 }), b = new T.Box3().setFromObject(g, true).getSize(V()); g.unit = 27 / Math.max(b.x, b.z, 1); return k.puts(g, o.at ?? [0, 0, 0], o.turn, o.size) }, steel: (shape, o) => k.thing((a) => a.steel(shape), o),
+    of(pic, o = {}) { const g = k.thing(PLAIN[pic]?.[2] ?? ((a) => a.steel(slab(30, 20))), { ...o, at: [0, 0, 0], turn: 0, size: 1 }), b = new T.Box3().setFromObject(g, true).getSize(V()); g.unit = 27 / Math.max(b.x, b.z, 1); return k.puts(g, o.at ?? [0, 0, 0], o.turn, o.size) }, steel: (shape, o) => k.thing((a) => a.steel(shape), o),
     /** The hull of a great ship, broken where it was struck, and nothing in it lives but the bays that are named. */
     wreck(build, struck, { at = [0, 0, 0], turn = 0, size = 1, lives = [] } = {}) { const hull = lain(build, struck), g = new T.Group(), m = metal(hull, 0, build); m.own.uLives.value.fill(0); for (const i of lives) m.own.uLives.value[i] = 1; g.add(m); g.where = hull.where; g.m = m; g.a = { gone: [hull], shines() {} }; all.push(g); root.add(g); return k.puts(g, at, turn, size) },
     stone(seed, at, size, { ice = false, turn = [seed, seed * 2, seed * 3], turns = 0, cuts = 22 } = {}) { const m = new T.Mesh(rock(seed, { cuts }), stone.clone()); m.material.uniforms.uSun = U.uSun; m.material.uniforms.uInk.value.setStyle(ice ? INK.ice : INK.rock, T.LinearSRGBColorSpace); m.castShadow = !turns; m.turns = turns; m.rotation.set(...turn); m.position.set(...at); m.scale.setScalar(size); stones.push(m); root.add(m); return m },

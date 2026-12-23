@@ -165,7 +165,8 @@ export function traitDef(t: Trait, foe: string): TraitDef {
 }
 
 /** One mark on a foe's plate: its name, its number where it counts something, and its rule. */
-export type Mark = { readonly id: string; readonly title: string; readonly n: number | null; readonly says: string };
+/** `adds`: what one more hit adds, where that is the number to know and what has come of it stands in its blow. */
+export type Mark = { readonly id: string; readonly title: string; readonly n: number | null; readonly says: string; readonly adds?: number };
 /** `locked`: the cards of the hand that are locked now; `opens`: how many more cards open them. */
 export type FoesView = { readonly foes: Readonly<Record<string, readonly Mark[]>>; readonly locked: readonly { readonly uid: CardUid; readonly name: string }[]; readonly opens: number };
 
@@ -499,11 +500,11 @@ function marksOf(es: EncSim, s: Fight, e: EnemyState): Mark[] {
       case "shut":
         return s.plays < t.n ? mark(t, t.n - s.plays) : [];
       case "swells":
-        return mark(t, t.n * mine.hits);
+        return mark(t, t.n * mine.hits).map((m) => ({ ...m, adds: t.n }));
       case "echoes":
         return mark(t, Math.floor(mine.n / 2));
       case "flinches":
-        return mark(t, Math.max(0, t.n - (mine.from - e.hp)));
+        return mine.from - e.hp >= t.n ? [] : mark(t, t.n - (mine.from - e.hp));
       case "counts": case "arms": case "heavy":
         return mark(t, mine.n);
       case "drinks":

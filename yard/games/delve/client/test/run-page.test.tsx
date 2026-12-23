@@ -169,6 +169,7 @@ describe("the run page: the act's map", () => {
       expect(words.line, stop.id).not.toMatch(/\.\./);
       expect(wayWords(stop, word, "Shield-bearer").title, stop.id).toBe(word);
       if (stop.been === undefined) expect(wayWords(stop, word, "Shield-bearer").line, stop.id).toBe(`Shield-bearer. ${words.line}`.trim());
+      for (const pay of stop.been === undefined ? stopPays(stop) : []) expect(words.line.split(pay.says).length, `${stop.id} names ${pay.says} once`).toBe(2);
     }
   });
 
