@@ -150,14 +150,14 @@ describe("dig on's control", () => {
 
   it("says the same in words, and names itself to a reader of the page", () => {
     const s = frame("reward");
-    expect(digOnWords(engine.observe(s).face!)).toBe(`Take 1 bluesilver ore at ${HEARD + 1} noise. Its noise wakes a Starving Wolf with ${A} health, which waits with the Great Tor and steps in front of him on turn 2, or as soon as he has lost half his health. You can do this 3 times here, to ${A}, ${A + B} and ${A + B + C} health. Once you take or skip what's offered, you leave the seam.`);
-    expect(digOnWords(engine.observe(press(s)).face!)).toBe(`Take 1 bluesilver ore at ${HEARD + 2} noise. The Starving Wolf waiting with the Great Tor comes with ${A + B} health, not ${A}. You can do this twice more here, to ${A + B} and ${A + B + C} health. Once you take or skip what's offered, you leave the seam.`);
+    expect(digOnWords(engine.observe(s).face!)).toBe(`Take 1 bluesilver ore at ${HEARD + 1} noise. Its noise wakes a Starving Wolf with ${A} health, which waits with the Great Tor and steps in front of him on turn 2, or as soon as he has lost half his health. You can do this 3 times here, to ${A}, ${A + B} and ${A + B + C} health. Once you take or skip what's offered, you leave the face.`);
+    expect(digOnWords(engine.observe(press(s)).face!)).toBe(`Take 1 bluesilver ore at ${HEARD + 2} noise. The Starving Wolf waiting with the Great Tor comes with ${A + B} health, not ${A}. You can do this twice more here, to ${A + B} and ${A + B + C} health. Once you take or skip what's offered, you leave the face.`);
     expect(page(s, "desk", FORMS[0][1])).toContain(`aria-label="Dig on: 1 bluesilver ore. A Starving Wolf (${A} health) goes to wait with the Great Tor"`);
   });
 
   // Regression (a first-time player, 2026-12-23): he took his card, and dig on was gone with the page. Nothing had said so.
-  it.each(FORMS)("on a %s, says at Skip that it leaves the seam, where it does and there is more to dig", (form, size) => {
-    const SAYS = "You leave the seam, so you can&#x27;t dig on.";
+  it.each(FORMS)("on a %s, says at Skip that it leaves the face, where it does and there is more to dig", (form, size) => {
+    const SAYS = "You leave the face, so you can&#x27;t dig on.";
     const skipped = (s: DelveState): DelveState => {
       const key = engine.observe(s).legal.find((l) => l.action.t === "inner" && l.action.action.t === "skipCard")!.key;
       const r = engine.step(s, key);
