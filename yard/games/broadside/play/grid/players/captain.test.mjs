@@ -24,12 +24,12 @@ test('whoever comes for her does not leave over the edge of the match', () => { 
   }
 })
 
-test('with five out he does not fill his bays with ships that wait', () => { // "waits" stood in all six of his bays at once, with five of his out (a fresh player; the lead, 2026-12-23: "keep at most one or two ships waiting"). It was five in every match of Mine Belt; three when he counts on losing one this turn
+test('with five out he does not fill his bays with ships that wait', () => { // "waits" stood in all six of his bays at once, with five of his out (a fresh player; the lead, 2026-12-23: "keep at most one or two ships waiting"). The Carrier, who sends the most: without `waits` it is six; four, once in sixteen turns, with it
   let most = 0
-  for (const seed of [1, 2]) for (let s = rules.start(seed, 'match.belt'); !rules.over(s) && s.turn < 9; s = rules.step(s, 'end').state) {
+  for (const seed of [1, 2]) for (let s = rules.start(seed, 'match.carrier'); !rules.over(s) && s.turn < 9; s = rules.step(s, 'end').state) {
     s = rules.step(s, 'his').state; const waits = s.him.bays.filter((c) => c?.what === 'out').length - Math.max(0, 5 - s.him.ships.length); most = Math.max(most, waits)
   }
-  assert.ok(most > 0 && most <= 3, `${most} wait`)
+  assert.ok(most > 0 && most <= 4, `${most} wait`)
 })
 
 test('he does not order a swing that the dark mass is sure to stop', () => { // bow to bow with her and the mass before him to starboard, Closing In ordered the same swing three turns running: it comes at once there, the mass stops it, and he neither turned nor went on
