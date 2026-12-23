@@ -174,7 +174,6 @@ export function road(toy) {
     if (h.offer?.length && w.card === undefined) return 'card'
     if (h.one && w.one === undefined) return 'one'
     if (kind === 'signal') { if (!w.pick) return 'pick'; const [, , gives] = SIGNALS[h.signal].choices[w.pick]; if (gives.refit && !w.refit) return 'refit'; if (gives.strike && !w.strike) return 'strike' }
-    if (kind === 'wreck' && h.finds.slice(0, h.shown).some((f, i) => !f.steel && w.keep?.[i] === undefined)) return 'keep'
     if (seats(s).open) return 'place'
     return course(s).set ? null : 'course'
   }

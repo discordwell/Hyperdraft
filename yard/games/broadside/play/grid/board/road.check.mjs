@@ -104,7 +104,7 @@ async function goes(size, touch, fought) {
     for (let i = 0; i < 12; i++) {
       const { asks, want, nexts, afters } = await page.evaluate(() => { const r = window.table.road, v = r.rules.see(r.state); return { asks: v.asks, want: r.state.want, nexts: v.course.nexts, afters: v.course.afters } }); if (!asks) break
       const to = (list, lane) => (s.act === 0 && list.includes(lane) ? lane : list[s.at % list.length]), lane = s.at === 0 && want.next === undefined ? `next:${to(nexts, way[0])}` : `after:${to(afters, way[s.at + 1])}`; await view(asks === 'course' ? 'chart' : 'stop')
-      await press(asks === 'course' ? `.stop[data-road="${lane}"]` : asks === 'keep' ? `[data-road="keep:${s.here.finds.findIndex((f, k) => !f.steel && want.keep?.[k] === undefined)}"]` : asks === 'one' ? ':is(.road .has .lots>div:last-child .pick,.hangs .hang:is([data-road^="part:"],[data-road="none"]))' : `.road :is(.has,.hangs) [data-road^="${asks}:"]`, `${at}, asked for ${asks}`)
+      await press(asks === 'course' ? `.stop[data-road="${lane}"]` : asks === 'one' ? ':is(.road .has .lots>div:last-child .pick,.hangs .hang:is([data-road^="part:"],[data-road="none"]))' : `.road :is(.has,.hangs) [data-road^="${asks}:"]`, `${at}, asked for ${asks}`)
     }
     // where the way needs another lane than the only one that was open, it is ordered already; else it is ordered here
     if (!s.act && s.at && s.at + 1 < way.length && await page.evaluate((k) => !!document.querySelector(`.stop[data-road="${k}"]`) && window.table.road.rules.legal(window.table.road.state).some((q) => q.key === k), `after:${way[s.at + 1]}`)) { await view('chart'); await press(`.stop[data-road="after:${way[s.at + 1]}"]`, at) }
