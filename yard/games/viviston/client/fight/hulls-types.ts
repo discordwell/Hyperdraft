@@ -19,6 +19,8 @@ export type Hull = {
   readonly r: number;
   /** How it leans, in radians, from the way it moves. */
   readonly lean: number;
+  /** A boss on its way in: how far it still is from its place, 1 out of the picture to 0. */
+  readonly far?: number;
   /** Its number stands here, about 0.7 of `r` wide: keep it quiet behind that. */
   readonly number: Spot;
   /** So far right of its middle its fires may be seen: there the numbers of the next one begin. Infinity: nothing is there. */
@@ -47,6 +49,8 @@ export type Hull = {
   readonly blow?: Doing | null;
   /** What it takes something with, on its way there and back. */
   readonly takes?: Taking | null;
+  /** It strikes a hand of hers aside: at which place, and since when, s. */
+  readonly knocks?: { readonly to: Spot; readonly t: number } | null;
   /** It has something of ours, or a hand of hers. */
   readonly has?: boolean;
   /** The last thing of ours it took, for a ship that is painted with it: how it is drawn round its middle, in points of the page, as large as it hangs at her ribs; `wreck`: it is what is left of a ship of that kind. */
@@ -70,12 +74,20 @@ export type Hulls = {
   shields?(): readonly Shield[];
   /** Its bow, or where else its weapon is made fast, in the last picture; null: it has not been drawn. */
   gun(id: string): Spot | null;
+  /** The painted ship of this kind, for its shadow; null: there is none. */
+  outline?(kind: string): HTMLImageElement | null;
+  /** Draws what this ship strikes a hand aside with, over that hand; false: the board does. */
+  shoots?(id: string, over: CanvasRenderingContext2D): boolean;
   /** How a kind moves that is painted striking; null: its weapon is drawn by the board. */
   way?(kind: string): Way | null;
   /** A ship that strikes lies over that place in the last picture, or one is out beside which nothing is read; `but`: whoever has its hand on that one, it stays. */
   hides?(at: Spot, but: string | null): boolean;
   /** Whether the picture of this kind is there, so that a ship of it is seen. Without this, it is taken to be. */
   there?(kind: string): boolean;
+  /** Where on its plates hands of hers can push against it, while it has her under it; empty: it has not. */
+  pushed?(id: string): readonly Spot[];
+  /** So large that it stands half out of the picture: what is said of it stands together at its bow. */
+  great?(kind: string): boolean;
   /** How long its picture is, in radii of the ship. Without this, as long as the plain one. */
   long?(kind: string): number;
   size(w: number, h: number, dpr: number): void;

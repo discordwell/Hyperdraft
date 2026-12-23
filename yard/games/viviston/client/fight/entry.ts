@@ -7,6 +7,7 @@
 
 import type { Spot } from "./arms-types.ts";
 import { picture, ship } from "./foes.ts";
+import type { Ev } from "./seam.ts";
 
 /** Seconds since the board was there, at the normal pace. The Harrow follows its shadow so closely that this is still at her tail. */
 const FALLS = 0.15, PASSES = 1.15, PUSHES = 1.35, HEART = FALLS + PASSES / 2;
@@ -41,17 +42,20 @@ export class Entry {
   private readonly quick: number;
   private readonly way: Way;
   private began: number | null = null;
-  private readonly told = new Set<"beats" | "pushes">();
-  constructor(id: string, kind: string, quick: number) { this.id = id; this.kind = kind; this.quick = quick; this.way = WAYS[kind] ?? SHADOW; }
+  private readonly told = new Set<string>();
+  /** Its own painted outline, if it has one. */
+  private readonly own: () => HTMLImageElement | null;
+  constructor(id: string, kind: string, quick: number, own: () => HTMLImageElement | null = () => null) { this.id = id; this.kind = kind; this.quick = quick; this.own = own; this.way = WAYS[kind] ?? SHADOW; }
 
   private t(now: number): number { return (now - (this.began ??= now)) / this.quick; }
   over(now: number): boolean { return this.t(now) >= OVER; }
   /** What is written on the board may come: it is as good as at rest. */
   written(now: number): boolean { return this.t(now) >= OVER - 0.1; }
-  /** What is heard now, each once: her heart; and the ship with its music, which is owed to whoever cuts it short. */
-  tells(now: number, cut = false): readonly ("beats" | "pushes")[] {
-    const t = this.t(now), all = (cut ? ["pushes"] as const : ["beats", "pushes"] as const).filter((x) => !this.told.has(x) && (cut || t >= (x === "beats" ? HEART : this.way.heard)));
-    for (const x of all) this.told.add(x); return all;
+  /** What is heard now, each once: its shadow, for so many ms as it passes; her heart; and the ship with its music, which is owed to whoever cuts it short. */
+  tells(now: number, cut = false): readonly Ev[] {
+    const t = this.t(now), { id } = this, all = ([[FALLS, { t: "shadows", id, n: 1000 * PASSES * this.quick }], [HEART, { t: "beats", id }], [this.way.heard, { t: "pushes", id }]] as const)
+      .filter(([at, e]) => !this.told.has(e.t) && (e.t !== "shadows" || this.way.light === "shadow") && (cut ? e.t === "pushes" : t >= at)).map(([, e]) => e);
+    for (const e of all) this.told.add(e.t); return all;
   }
   /** Her hands stand still: the cold is at them. */
   stiff(now: number): boolean { return this.way.stiff && this.t(now) >= FALLS + 0.8 * PASSES; }
@@ -81,8 +85,8 @@ export class Entry {
   /** Its own outline, black and without an edge: drawn small, and small again. */
   private shape(): HTMLCanvasElement {
     if (this.cast !== null) return this.cast;
-    const im = picture(`foe/${this.kind}`), k = im === null ? 1 : im.naturalHeight / im.naturalWidth, a = paper(56, 56 * k + 8), b = paper(224, 224 * k + 32);
-    if (im !== null) a.drawImage(im, 4, 4, 48, 48 * k); else { a.translate(28, 32); ship(a, this.kind, 22); }
+    const im = this.own() ?? picture(`foe/${this.kind}`), k = im === null ? 1 : im.naturalHeight / im.naturalWidth, /* a painted one keeps its points */ n = this.own() === null ? 1 : 3, a = paper(56 * n, (56 * k + 8) * n), b = paper(224 * n, (224 * k + 32) * n);
+    if (im !== null) a.drawImage(im, 4 * n, 4 * n, 48 * n, 48 * n * k); else { a.translate(28, 32); ship(a, this.kind, 22); }
     a.globalCompositeOperation = "source-in"; a.fillStyle = "#04080c"; a.setTransform(1, 0, 0, 1, 0, 0); a.fillRect(0, 0, a.canvas.width, a.canvas.height);
     b.imageSmoothingQuality = "high"; b.drawImage(a.canvas, 0, 0, b.canvas.width, b.canvas.height);
     return (this.cast = b.canvas);

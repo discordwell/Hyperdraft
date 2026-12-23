@@ -1,10 +1,11 @@
 // The new look on trial, behind the seam: she is a whale who carries her cargo behind her ribs. On in this branch; `?her=old` shows the body before it.
 import type { Her, HerBody, Told } from '../client/ship.ts';
 import type { Arms } from '../client/fight/arms-types.ts';
+import type { Way } from '../client/fight/blows.ts';
 import type { Hulls } from '../client/fight/hulls-types.ts';
 import { makeArms } from '../client/fight/arms.ts';
 import { SITS } from './flank.ts';
-import { shipOf, wreckage } from './ships.ts';
+import { isGreat, shipOf, wreckage } from './ships.ts';
 
 export const wanted = new URLSearchParams(globalThis.location?.search ?? '').get('her') !== 'old';
 if (wanted && typeof document !== 'undefined' && 'documentElement' in document) { document.documentElement.dataset['look'] = 'new'; const s = document.createElement('style'); s.textContent = '[data-look="new"] #hf-under{background:#0d0310}[data-look="new"] .hf-water:not([data-place="chart"]){background:#0d0310!important}[data-look="new"] .hf-water:not([data-place="chart"])>*{display:none!important}[data-look="new"] .hf-photo{background-color:#7b5a70}[data-look="new"] .hf-bar{background:linear-gradient(180deg,rgba(38,14,36,.96),rgba(28,9,28,.80) 74%,transparent)}'; document.head.append(s); }
@@ -44,13 +45,16 @@ let splinters: HTMLImageElement | null = null, fetched: Promise<void> | null = n
 /** One over the other wherever they are put: only the fight's own page lays its canvases so. */
 const canvas = (): HTMLCanvasElement => { const c = Object.assign(document.createElement('canvas'), { className: 'hff-look' }); c.style.cssText = 'position:absolute;inset:0;width:100%;height:100%'; return c; };
 
+/** How a ship of this kind moves as it strikes; null: it is not painted in this look. */
+export const wayOf = (kind: string): Way | null => (wanted ? (shipOf(kind, 0)?.way ?? null) : null);
+
 /** The ships of the Melk are corvettes; the others, and all that is no picture, as before. */
 export function withCorvettes(host: HTMLElement, hulls: Hulls): Hulls {
   const over = canvas(); host.append(over); let it: Hulls | null = null, size: Parameters<Hulls['size']> | null = null, last: Parameters<Hulls['draw']> | null = null;
   void import('./corvettes.ts').then(async (m) => { it = await m.corvettesOn(over, hulls); if (size !== null) it.size(...size); if (last !== null) it.draw(...last); }, (e: unknown) => console.warn('the corvettes did not come', e));
   const now = (): Hulls => it ?? hulls;
   return {
-    draw: (...a) => { last = a; now().draw(...a); }, falls: (...a) => now().falls?.(...a), breaks: (...a) => now().breaks(...a), struck: (...a) => now().struck?.(...a) ?? false, shields: () => now().shields?.() ?? [], gun: (id) => now().gun(id), there: (kind) => now().there?.(kind) ?? true, way: (kind) => shipOf(kind, 0)?.way ?? null, goesOff: (id) => now().goesOff?.(id) ?? false, hides: (at, but) => now().hides?.(at, but) ?? false, ...(hulls.long === undefined ? {} : { long: (kind) => (now().long ?? hulls.long)?.(kind) as number }),
+    draw: (...a) => { last = a; now().draw(...a); }, falls: (...a) => now().falls?.(...a), breaks: (...a) => now().breaks(...a), struck: (...a) => now().struck?.(...a) ?? false, shields: () => now().shields?.() ?? [], gun: (id) => now().gun(id), there: (kind) => now().there?.(kind) ?? true, way: wayOf, pushed: (id) => now().pushed?.(id) ?? [], great: (kind) => isGreat(kind) || (hulls.great?.(kind) ?? false), goesOff: (id) => now().goesOff?.(id) ?? false, hides: (at, but) => now().hides?.(at, but) ?? false, outline: (kind) => now().outline?.(kind) ?? null, shoots: (id, g) => now().shoots?.(id, g) ?? false, ...(hulls.long === undefined ? {} : { long: (kind) => (now().long ?? hulls.long)?.(kind) as number }),
     size(...a) { size = a; now().size(...a); }, dispose() { over.remove(); hulls.dispose(); },
   };
 }

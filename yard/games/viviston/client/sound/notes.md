@@ -57,7 +57,8 @@ Anything else a page says at its moment: `import { sound } from "./sound/mouth.t
 | `sound.radio()`, `sound.word()` | Somebody is on the radio; one word of theirs, as a quarter of the city burns a ship |
 | `sound.jolt()`, `sound.knock()`, `sound.ajar()` | At a signal (`signals/heard.ts`): what is in a container comes against its wall; somebody knocks in it, once; its door gives by a finger |
 | `sound.fuse()`, `sound.tick()` | A fuse in the bone round it: it flares; one tick |
-| `sound.pulls('skin', far)`, `sound.pulls('iron', far)` | New look: her hand pulls something, 0 to 1, each time that changes; `null` as it is let go of. Skin that becomes more is higher with each part of the way, the lance of one who sleeps slides out in grease and is free at 1 |
+| `sound.pulls('skin', far)`, `'iron'`, `'flesh'`, `'line'` | New look: her hand pulls something, 0 to 1, each time that changes; `null` as it is let go of. Skin that becomes more is higher with each part of the way, iron slides out in grease and is free at 1, flesh gives a finger's width at a time, a line goes tight and is heard once more half way |
+| `sound.there('ticking.pull')` | New look: a deed of hers at a signal is done, by the signal and the answer; `THERE` in mouth.ts says what is heard then (`deeds.ts`), and an answer that is not in it has nothing to say |
 | `sound.palm()` | New look: her own hand comes to lie on her flank |
 | `sound.gapes()` | New look: her jaws part for what is held before them. The bite itself is heard as what a step did |
 | `sound.sleeper()` | New look: her hand lies on a hull, and through it she feels somebody breathe in there, twice |
