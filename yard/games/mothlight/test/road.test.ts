@@ -57,6 +57,17 @@ it("seldom leaves a stop with one way on", () => {
   expect(free).toBeGreaterThan(40);
 });
 
+// A stranger, 2026-12-23: "The hard fight was two of the bird I had just beaten."
+it("deals no hard fight that is made of the act's ordinary foes only", () => {
+  const foesAt = (id: string) => game.content.cases[id as never]!.enemies.map((e) => e.enemy);
+  for (const act of [1, 2, 3] as const) {
+    const plain = new Set(Object.values(game.content.cases).filter((c) => c.act === act && c.tier === "normal").flatMap((c) => foesAt(c.id)));
+    const dealt = new Set(Array.from({ length: 40 }, (_, n) => makeMap(game, newRun(game, { seed: seed(n), difficulty: "hard" }).run, act).stops.filter((s) => s.kind === "hard").map((s) => s.case!)).flat());
+    expect([...dealt].filter((id) => foesAt(id).every((foe) => plain.has(foe))), `act ${act}`).toEqual([]);
+    expect(dealt.size, `act ${act}`).toBeGreaterThanOrEqual(4);
+  }
+});
+
 it("draws a chart for every act that keeps its own rules", () => {
   for (let n = 1; n <= 20; n++) for (const on of ACTS) {
     const map = makeMap(game, newRun(game, { seed: seed(n), difficulty: "hard" }).run, on);

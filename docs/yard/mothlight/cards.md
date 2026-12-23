@@ -199,9 +199,9 @@ A run offers three of the five. Twin Flint asks for nothing. Each of the others 
 
 | Name | Text | What it asks for | Plans | Rules |
 | --- | --- | --- | --- | --- |
-| **Twin Flint** `flint` | On turn 1, gain 1 energy and draw 2 cards. | A strong first turn | all six |  |
-| **Storm Lantern** `storm` | When you end your turn with 1 energy, gain 5 Block. | The energy you keep protects you | the Wick, the Tide |  |
-| **Hot Coals** `coal` | Once a card has burned in a fight, gain 1 more energy each turn. | Burn early | the Ash |  |
+| **Twin Flint** `flint` | On turn 1, gain 1 energy and draw a card. | A strong first turn | all six |  |
+| **Storm Lantern** `storm` | When you end your turn with 1 energy, gain 8 Block. | The energy you keep protects you | the Wick, the Tide |  |
+| **Hot Coals** `coal` | Once a card has burned in a fight, gain 1 more energy and draw 1 more card each turn. | Burn early | the Ash |  |
 | **Oil Jar** `jar` | Energy you do not spend stays for your next turn. | Save for one great turn | the Tide |  |
 | **Paper Lantern** `paper` | The fourth card you play each turn gives 1 energy. | Cheap cards, many of them | the Wings | 12 |
 

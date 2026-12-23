@@ -93,9 +93,12 @@ const CSS = `
 /* Under the right thumb */
 .ph [data-control="undo"] { min-width: 0; min-height: 0; background: none; border: none; color: var(--paper); font-size: ${SMALL} !important; }
 .ph [data-control="undo"]:disabled { opacity: 0.45; }
-.ph-stake { display: flex; flex-direction: column; align-items: flex-end; justify-content: center; gap: 1px; font-size: ${SMALL}; line-height: 1.15; white-space: nowrap; color: var(--line); }
-.ph-stake > span:last-child { max-width: calc(100% - 6px); white-space: normal; text-align: right; }
-.ph-stake > [data-now] { color: rgb(${LAMP}); }
+.ph-stake { display: flex; align-items: center; justify-content: flex-end; }
+.ph-on-one { display: grid; justify-items: end; font: 600 ${SMALL}/1.15 var(--font-body); white-space: nowrap; color: var(--paper); }
+.ph-on-one b { font-weight: 400; font-size: calc(14px * var(--k, 1)); line-height: 1.1; }
+.ph-on-one > span { display: flex; align-items: center; gap: 2px; }
+.ph-on-one :is(b, [data-now]) { color: rgb(${LAMP}); }
+.ph-on-one [data-on="other"] { display: none; }
 .ph .ph-end { min-width: 0; min-height: 0; padding: 2px 4px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; border-radius: 14px; background: #17345c; border: 1.5px solid rgba(${MOON}, 0.45); color: var(--paper); line-height: 1.1; }
 .ph-end b { font-weight: 400; font-size: 19px; }
 .ph-end span { font-size: 14px; }
