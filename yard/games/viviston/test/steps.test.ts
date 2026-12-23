@@ -67,6 +67,26 @@ describe("held and caught", () => {
     expect(by.y).toBeGreaterThanOrEqual(460);
     expect(by.y).toBeLessThan(480);
   });
+  test("what a word means is whole in the window, off the word itself and off what is pressed beside it, wherever the word stands", () => {
+    // At 1280 x 692 the meaning of a word at the foot of the page had no room under it and was pushed up over it (asked for so, 2026-12-23).
+    type Box = { left: number; top: number; right: number; bottom: number };
+    const cut = (at: { x: number; y: number }, w: number, h: number, b: Box): boolean => at.x < b.right && b.left < at.x + w && at.y < b.bottom && b.top < at.y + h;
+    let pressed = 0;
+    for (const [pw, ph] of [[1280, 692], [1728, 934], [1920, 1080]] as const) {
+      const page = { w: pw, h: ph };
+      for (const [w, h] of [[170, 64], [300, 110], [360, 190], [480, 260]] as const) for (let x = 10; x < pw - 90; x += 118) for (let y = 6; y < ph - 24; y += 47) {
+        const word: Box = { left: x, top: y, right: x + 70, bottom: y + 20 }, second: Box = { left: Math.max(10, x - 160), top: y + 22, right: Math.max(10, x - 160) + 60, bottom: y + 42 };
+        const button: Box = { left: x - 30, top: y - 60, right: x + 110, bottom: y - 14 }, tall: Box = { left: x - 60, top: Math.max(0, y - 210), right: x + 130, bottom: Math.min(ph, y + 180) };
+        for (const [what, card, read, all] of [["alone", null, [], [word]], ["in two lines", null, [], y + 42 < ph ? [word, second] : [word]], ["a button over it", null, [button], [word]], ["on a tall card", tall, [], [word]]] as const) {
+          const at = past(word, card, w, h, page, read, null, all), where = `${pw}x${ph}, ${w}x${h}, ${what}, at ${x},${y}`;
+          if (at.x < 0 || at.y < 0 || at.x + w > pw || at.y + h > ph) expect.fail(`${where}: outside`);
+          for (const b of all) if (cut(at, w, h, b)) expect.fail(`${where}: over its word`);
+          for (const b of read) { pressed++; if (cut(at, w, h, b)) expect.fail(`${where}: over the button`); }
+        }
+      }
+    }
+    expect(pressed).toBeGreaterThan(1000);
+  });
   test("what opens lies on no heading, no other card and nobody's face while there is room for it", () => {
     const page = { w: 1728, h: 934 }, cut = (at: { x: number; y: number }, w: number, h: number, b: { left: number; top: number; right: number; bottom: number }): boolean => at.x < b.right && b.left < at.x + w && at.y < b.bottom && b.top < at.y + h;
     // Three people side by side under one line of words, their names under them.

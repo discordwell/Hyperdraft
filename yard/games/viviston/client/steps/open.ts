@@ -78,7 +78,7 @@ const openWord = (el: HTMLElement): void => {
   const pic = sheet !== null && under !== null ? { left: sheet.left, right: sheet.right, top: sheet.top, bottom: under.top } : box(on?.querySelector(".hf-organ"));
   word.open(el, [means(el.dataset["word"] ?? "", nowOf(el))], (it, page) => {
     const at = el.getClientRects()[0] ?? el.getBoundingClientRect(), read = readBeside(on ?? el);
-    const lay = () => past(at, edge, it.offsetWidth, it.offsetHeight, page, read, pic), broad = lay();
+    const lay = () => past(at, edge, it.offsetWidth, it.offsetHeight, page, read, pic, [...el.getClientRects()]), broad = lay();
     if (pic === null || (broad.covers === 0 && broad.far <= NEAR)) return broad;
     // As narrow as the card it finds room on the card's picture, between its neighbours.
     it.style.maxWidth = `${Math.max(180, pic.right - pic.left)}px`;
@@ -106,12 +106,14 @@ function bodyOf(el: Element): Box {
   const k = Math.min(r.width / img.naturalWidth, r.height / img.naturalHeight), w = img.naturalWidth * k, mid = (r.left + r.right) / 2;
   return { left: mid - w / 2, right: mid + w / 2, top: r.bottom - img.naturalHeight * k, bottom: r.bottom };
 }
-/** What is looked at or read on the page beside this card: the other cards, whoever is shown whole, and all words. */
+/** What is looked at, read or pressed on the page beside this card: the other cards, whoever is shown whole, what can be pressed, and all words. */
 function readBeside(el: Element): readonly Box[] {
   // What is only just coming in is not seen yet, and will be read all the same.
   const coming = document.getAnimations().flatMap((a) => (a.effect instanceof KeyframeEffect && a.effect.target !== null && a.playState === "running" && Number.isFinite(a.effect.getComputedTiming().endTime) ? [a.effect.target] : []));
   const all: Box[] = [], seen = (x: Element): boolean => x.checkVisibility?.({ opacityProperty: true, visibilityProperty: true }) !== false || (x.checkVisibility({ visibilityProperty: true }) && coming.some((c) => c.contains(x)));
   for (const x of document.querySelectorAll("[data-card]")) if (!x.contains(el) && !el.contains(x) && seen(x)) all.push(bodyOf(x));
+  // Not over what somebody is about to press (asked for so, 2026-12-23).
+  for (const x of document.querySelectorAll(ACTS)) if (!x.contains(el) && !el.contains(x) && x.closest("[data-card]") === null && seen(x)) all.push(x.getBoundingClientRect());
   const texts = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT), range = document.createRange();
   for (let n = texts.nextNode(); n !== null; n = texts.nextNode()) {
     const by = n.parentElement, card = by?.closest("[data-card]") ?? null;
@@ -160,7 +162,8 @@ export function listen(): void {
     if (e.pointerType === "mouse") {
       uses("mouse");
       if (still && e.buttons === 0 && Math.hypot(e.clientX - down.x, e.clientY - down.y) > 4) { still = false; pointed(e); }
-    } else if (Math.hypot(e.clientX - down.x, e.clientY - down.y) > 10) finger.leaves();
+    // A finger that begins to pull shuts what it has opened by resting (asked for so, 2026-12-23).
+    } else if (Math.hypot(e.clientX - down.x, e.clientY - down.y) > 10) { finger.leaves(); shut(); }
   });
   on("pointerdown", (e) => {
     shut();

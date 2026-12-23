@@ -39,13 +39,19 @@ export function onPicture(pic: Box, w: number, h: number, page: { readonly w: nu
 /**
  * Where the meaning of a word stands: past the nearer edge of the card the word is on, so that nothing of the card is
  * covered; on a tall card under the line it is in. Asked for so by the lead, 2026-12-23: it lay over the card's own name and grip.
- * Where something else is `read` right there, it goes past that too, or on the card's own picture (`pic`).
+ * Where something else is `read` right there, it goes past that too, or on the card's own picture (`pic`), or beside the card.
+ * `all`: every piece of a word that is broken over two lines. It lies on none of them, wherever on the page the word is (asked for so, 2026-12-23).
  */
-export function past(word: Box, card: Box | null, w: number, h: number, page: { readonly w: number; readonly h: number }, read: readonly Box[] = [], pic: Box | null = null): Corner & { readonly covers: number; /** How far from its word. */ readonly far: number } {
+export function past(word: Box, card: Box | null, w: number, h: number, page: { readonly w: number; readonly h: number }, read: readonly Box[] = [], pic: Box | null = null, all: readonly Box[] = [word]): Corner & { readonly covers: number; /** How far from its word. */ readonly far: number } {
   const by = card ?? word, mid = within((word.left + word.right - w) / 2, w, page.w), xs = [mid, within(by.left, w, page.w), within(by.right - w, w, page.w)];
   const plain = xs.flatMap((x) => [{ x, y: by.top - h - GAP }, { x, y: by.bottom + GAP }]), beyond = plain.map((p) => onward(p, w, h, p.y < word.top ? -1 : 1, read)), on = pic === null ? [] : xs.map((x) => ({ x, y: pic.bottom - h - GAP }));
-  const rated = (all: readonly Corner[], most: number, off = -1) => all.map((p) => ({ ...p, far: p.y < word.top ? word.top - p.y - h - GAP : p.y - word.bottom - GAP, covers: covers(p, w, h, read) })).filter((p) => (p.far <= most || Math.max(by.top - p.y - h, p.y - by.bottom) <= off) && p.y >= MARGIN && p.y + h <= page.h - MARGIN);
-  const ways = [...rated(plain, NEAR), ...rated([...beyond.filter((p, i) => p.y !== plain[i]?.y), ...on], PAST, OVER)], cost = (p: (typeof ways)[number]): number => p.far + Math.abs(p.x - mid) / 2;
+  const whole = (p: Corner): boolean => p.x >= MARGIN && p.x + w <= page.w - MARGIN && p.y >= MARGIN && p.y + h <= page.h - MARGIN && covers(p, w, h, all) === 0;
+  const rated = (places: readonly Corner[], most: number, off = -1) => places.map((p) => ({ ...p, far: p.y < word.top ? word.top - p.y - h - GAP : p.y - word.bottom - GAP, covers: covers(p, w, h, read) })).filter((p) => (p.far <= most || Math.max(by.top - p.y - h, p.y - by.bottom) <= off) && whole(p));
+  const aside = (b: Box) => [b.right + GAP, b.left - w - GAP].map((x) => ({ x, y: within((word.top + word.bottom - h) / 2, h, page.h) })).map((p) => ({ ...p, far: p.x < word.left ? word.left - p.x - w - GAP : p.x - word.right - GAP, covers: covers(p, w, h, read) })).filter((p) => p.far <= NEAR && whole(p));
+  const near = [...rated(plain, NEAR), ...rated([...beyond.filter((p, i) => p.y !== plain[i]?.y), ...on], PAST, OVER)];
+  // On a card that leaves no room past its edges it stands under the line, or over it; and beside the word or its card only where it would else lie on something.
+  const line = near.length > 0 ? near : [Math.max(...all.map((b) => b.bottom)) + GAP, word.top - h - GAP].map((y) => ({ x: mid, y })).filter(whole).map((p) => ({ ...p, far: 0, covers: covers(p, w, h, read) }));
+  const ways = line.some((p) => p.covers === 0) ? line : [...line, ...aside(by), ...aside(word)], cost = (p: (typeof ways)[number]): number => p.far + Math.abs(p.x - mid) / 2;
   const best = ways.reduce<(typeof ways)[number] | null>((a, b) => (a === null || b.covers < a.covers || (b.covers === a.covers && cost(b) < cost(a)) ? b : a), null);
   const { x, y, far } = best ?? { x: mid, y: within(word.bottom + GAP, h, page.h), far: 0 };
   return { x, y, far, covers: covers({ x, y }, w, h, read) };
