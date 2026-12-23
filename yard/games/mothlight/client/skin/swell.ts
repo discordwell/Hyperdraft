@@ -98,6 +98,8 @@ ${CARDS}:is(:has(button:focus-visible), [data-up]) { --near: 1; z-index: 40 !imp
   /* The strip a card raised out of the dark leaves under it still takes the pointer. */
   ${CARDS}[data-cant]:hover > button::after { inset: 100% 0 -60px !important; }
 }
+/* The place of the card the dark has taken: only a piece of deep water. */
+[data-region="fight"] [data-region="lost-to-dark"] { border-color: transparent !important; color: #b9d0de !important; opacity: 1 !important; background: radial-gradient(closest-side, rgba(3, 7, 20, 0.86), rgba(3, 7, 20, 0.6) 62%, transparent) !important; }
 [data-drag-ghost] .card, [data-peek] .card { box-shadow: 0 0 36px 4px rgba(${LAMP}, 0.5); border-radius: 10px; }
 /* Shown large beside a narrow hand, a card that can't be paid for is in the dark still, near as it is; what is said of it stands over it. */
 [data-region="fight"] [data-peek]:has(.card-cost[data-playable="false"]) { --card: #26446a; --on-card: #d9e8f0; --card-frame: #46688a; --rarity-rare: #86713f; --rarity-uncommon: #31688f; }
@@ -128,8 +130,8 @@ ${CARDS}:is(:has(button:focus-visible), [data-up]) { --near: 1; z-index: 40 !imp
 .turn-ends, .ph .ph-end { --lamp-on-it: ${dark}; }
 [data-control="end-turn"][data-lit], .ph .ph-warm { --lamp-on-it: ${lit}; }
 button.turn-ends, button.turn-ends:disabled { position: relative; isolation: isolate; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; min-height: 120px; padding: 12px 12px 24px 62px; border: none; border-radius: 12px; background: ${board} center / 100% 100% no-repeat; color: #fff6e2; line-height: 1.12; text-shadow: 0 1px 3px rgba(${NIGHT}, 0.75); }
-.turn-ends::before, .ph .ph-end::after { content: ""; position: absolute; z-index: -1; left: 11px; top: 17px; width: 52px; height: 78px; background: var(--lamp-on-it) center / 100% 100% no-repeat; pointer-events: none; }
-[data-control="end-turn"][data-lit]::before, .ph .ph-end[data-lit]::after { filter: drop-shadow(0 0 14px rgba(${LAMP}, 0.9)) drop-shadow(0 0 34px rgba(${LAMP}, 0.6)); }
+.turn-ends::before, .ph .ph-end[data-control="end-turn"]::after { content: ""; position: absolute; z-index: -1; left: 11px; top: 17px; width: 52px; height: 78px; background: var(--lamp-on-it) center / 100% 100% no-repeat; pointer-events: none; }
+[data-control="end-turn"][data-lit]::before, .ph .ph-end[data-control="end-turn"][data-lit]::after { filter: drop-shadow(0 0 14px rgba(${LAMP}, 0.9)) drop-shadow(0 0 34px rgba(${LAMP}, 0.6)); }
 .turn-ends b { font-weight: 400; font-size: 29px; }
 .turn-ends small { font-size: 19px; }
 .turn-ends [data-region="turn-wick"] { font: 600 16px/1.2 var(--font-body); letter-spacing: 0; color: #c9dcec; white-space: nowrap; }
@@ -161,11 +163,12 @@ ${SLOTS}::after { z-index: 2; left: -7px; right: -7px; bottom: -35px; height: 38
 .ph .ph-slot .card-cost { visibility: hidden; }
 .ph .lights { --n-size: 36px; --n-top: 0px; }
 .ph .ph-end { isolation: isolate; border: none; background: none; color: #fff6e2; text-shadow: 0 1px 2px rgba(${NIGHT}, 0.8); }
-.ph .ph-end::before { content: ""; position: absolute; z-index: -1; inset: -6px -9px -3px; background: ${board} center / 100% 100% no-repeat; }
-.ph .ph-end::after { left: 1px; top: 22%; width: 24px; height: 36px; }
-.ph .ph-end:is([data-control="end-turn"]) { padding: 0 2px 8px 24px; }
-.ph .ph-end b { font-size: 20px; }
-.ph .ph-end span { font-size: 15px; }
+.ph .ph-end::before { content: ""; position: absolute; z-index: -1; inset: -9px -9px -5px; background: ${board} center / 100% 100% no-repeat; }
+.ph .ph-end[data-control="end-turn"]::after { left: 1px; top: 18%; width: 24px; height: 36px; }
+.ph .ph-end { padding: 0 2px 9px; }
+.ph .ph-end[data-control="end-turn"] { padding-left: 24px; line-height: 1.04; }
+.ph .ph-end b { font-size: 18.5px; }
+.ph .ph-end span { font-size: 14.5px; }
 .ph .ph-end small { color: #d8e6ee; }
 .ph .ph-end small[data-lit] { color: #ffdf9c; }
 .ph .ph-end small[data-out], .ph .ph-end [data-falls] { color: #ffb0a6; }
