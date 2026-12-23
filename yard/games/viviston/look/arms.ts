@@ -16,7 +16,7 @@ const WEB = [427, 236] as const;
 type Hand = keyof typeof HANDS;
 type Pose = { readonly hand: Hand; readonly flip: number; readonly root: Spot; readonly elbow: Spot; readonly wrist: Spot; readonly aim: number; readonly s: number; readonly arm: number; readonly thin: number; readonly long: number; readonly side: number; readonly palm: Spot; readonly lit: number; readonly pale: number };
 /** An arm from her back to where a hand begins, however that hand is drawn. `half`: half as wide as the hand is there, and where it is whole. `up`: on which side its light lies. */
-type Stretch = Pick<Pose, 'root' | 'elbow' | 'wrist' | 'arm' | 'thin' | 'pale'> & { readonly bright: number; /** Only so much of it as is higher than the hands that rest. */ readonly over?: boolean; readonly begins: Spot; readonly ends: Spot; readonly half: readonly [number, number]; readonly up: number; readonly hand: HTMLImageElement | HTMLCanvasElement; readonly shade: Shade; /** Where her back is above its root, where she is known to be. */ readonly grows: number | null; readonly past: boolean };
+type Stretch = Pick<Pose, 'root' | 'elbow' | 'wrist' | 'arm' | 'thin' | 'pale'> & { readonly bright: number; /** Only so much of it as is higher than the hands that rest. */ readonly over?: boolean; readonly begins: Spot; readonly ends: Spot; readonly half: readonly [number, number]; readonly up: number; readonly hand: HTMLImageElement | HTMLCanvasElement; readonly shade: Shade; /** Where her back is above its root, where she is known to be. */ readonly grows: number | null; readonly past: boolean; readonly round: number };
 /** How far a wrist bends, in radians: a hand that reaches or holds, one on a wound, one at rest. And how far behind the wrist the arm begins to turn into the line of the hand, in halves of a wrist. */
 const BENDS = { reaches: 0.7, wound: 1.0, rests: 1.3 }, ROUND = 1.8;
 /** The least way from her back to the palm of a hand that holds, in halves of a wrist. */
@@ -25,6 +25,8 @@ const LEAST = 11;
 const FOLDS = 0.34;
 /** How round the middle of an elbow is, in halves of a wrist, and how much of its length an arm goes over into her skin where it grows out of her. */
 const ELBOW = 1.0, FOOT = 0.20;
+/** The same for an arm that comes over her back and down with what it holds: it is bent far more, and has no corner on its inner side (asked for so, 2026-12-23). */
+const CREST = 2.3;
 /** How much thicker than its wrist an arm that reaches far is where it leaves her, at most: at its whole length it was a trunk (asked for so, 2026-12-23). */
 const THICK = 1.35;
 /** How high over her back an arm is clear of the hands that rest there, in halves of its breadth. */
@@ -65,7 +67,7 @@ export async function armsOn(behind: HTMLCanvasElement, front: HTMLCanvasElement
   /** `parts`: the arm alone, or its hand alone, where something goes between them; or both of them from where the arm is higher than the hands that rest. */
   function limb(g: CanvasRenderingContext2D, p: Pose, parts: 'both' | 'arm' | 'hand' | 'fore' = 'both'): void {
     const H = HANDS[p.hand], /* its shade lies where that of the hand lies */ up = p.hand === 'hand-hold' ? -p.flip : p.flip;
-    if (parts !== 'hand') stretch(g, { ...p, bright: 1 + 0.12 * p.lit, begins: onHand(p, H.wrist[0], H.wrist[1]), ends: onHand(p, H.whole[0], H.whole[1]), half: [H.wrist[2] * p.s, H.whole[2] * p.s], up, hand: hands[p.hand], shade: { x: H.whole[0], mid: H.whole[1], half: H.whole[2] * up * p.flip }, grows: herBack.at(p.root.x), past: false, over: parts === 'fore' });
+    if (parts !== 'hand') stretch(g, { ...p, bright: 1 + 0.12 * p.lit, begins: onHand(p, H.wrist[0], H.wrist[1]), ends: onHand(p, H.whole[0], H.whole[1]), half: [H.wrist[2] * p.s, H.whole[2] * p.s], up, hand: hands[p.hand], shade: { x: H.whole[0], mid: H.whole[1], half: H.whole[2] * up * p.flip }, grows: herBack.at(p.root.x), past: false, round: ELBOW, over: parts === 'fore' });
     else shine(g, 1 + 0.12 * p.lit, p.pale);
     if (parts !== 'arm') lay(g, p, hands[p.hand]);
     g.filter = 'none';
@@ -75,7 +77,7 @@ export async function armsOn(behind: HTMLCanvasElement, front: HTMLCanvasElement
     const long = Math.max(1, away(begins, whole)), x = (whole.x - begins.x) / long, y = (whole.y - begins.y) / long, wrist = { x: begins.x - x * ROUND * half[0], y: begins.y - y * ROUND * half[0] }, thin = half[0] / ARM.wrist, deep = (34 / 42) * r.size * 0.6, root = { x: r.root.x - (r.out?.x ?? 0) * deep, y: r.root.y - (r.out?.y ?? -1) * deep };
     // The light comes from the upper left, whichever way it goes: it changes its side only when that is plain.
     const lit = 0.8 * x - 0.6 * y, up = Math.abs(lit) < 0.25 ? (sides.get(r.id) ?? 1) : lit < 0 ? -1 : 1; sides.set(r.id, up);
-    stretch(g, { root, elbow, wrist, arm: Math.max(thin, away(root, wrist) / (ARM.w * 1.5)), thin, bright: 1 - 0.4 * dim, pale: 0.6 * dim, begins, ends: whole, half, up, hand: shade.of, shade: { ...shade, half: shade.half * up }, grows: null, past }); g.filter = 'none';
+    stretch(g, { root, elbow, wrist, arm: Math.max(thin, away(root, wrist) / (ARM.w * 1.5)), thin, bright: 1 - 0.4 * dim, pale: 0.6 * dim, begins, ends: whole, half, up, hand: shade.of, shade: { ...shade, half: shade.half * up }, grows: null, past, round: CREST }); g.filter = 'none';
   }
   const sides = new Map<string, number>();
   const shine = (g: CanvasRenderingContext2D, bright: number, pale: number): void => { g.filter = Math.abs(bright - 1) > 0.002 || pale > 0.02 ? `brightness(${bright.toFixed(2)}) saturate(${(1 - 0.5 * pale).toFixed(2)})` : 'none'; };
@@ -84,7 +86,7 @@ export async function armsOn(behind: HTMLCanvasElement, front: HTMLCanvasElement
     // Round at the elbow, round into the hand, and there as wide as the hand is and shaded as it is.
     // It has a shoulder: however flat it leaves her, it turns down into her there, and begins so deep under her back that nothing of its beginning is seen.
     const thick = 1.25 * dot, /* how wide the hollow is where it joins her */ soft = 0.8 * dot, dive = Math.max(SHOULDER, Math.abs(a.y - e.y) / Math.max(1, l1)), level = Math.sqrt(Math.max(0, 1 - dive * dive)), sunk = grows === null ? 0 : Math.max(0, (thick * level + 1.3 * soft - (a.y - grows)) / dive), start = { x: a.x + Math.sign(a.x - e.x) * level * sunk, y: a.y + dive * sunk };
-    const way = wayOf(start, [...(sunk > 0 ? [{ at: a, round: 1.5 * thick, room: Math.min(sunk * 0.9, l1 * 0.3) }] : []), { at: e, round: dot * ELBOW, room: Math.min(l1 * 0.65, l2 - into) }, { at: b, round: 1e4, room: into }], ends), long = way.long - sunk, wrist = long - away(begins, ends), elbow = way.pieces.findIndex((q, i) => 'round' in q && way.begins[i]! > sunk + l1 * 0.3), mid = elbow < 0 ? long * (ARM.elbow / ARM.w) : way.begins[elbow]! - sunk + way.pieces[elbow]!.long / 2, U = ARM.elbow / ARM.w, smooth = (t: number): number => { const k = clamp(t); return k * k * (3 - 2 * k); };
+    const way = wayOf(start, [...(sunk > 0 ? [{ at: a, round: 1.5 * thick, room: Math.min(sunk * 0.9, l1 * 0.3) }] : []), { at: e, round: dot * p.round, room: Math.min(l1 * 0.65, l2 - into) }, { at: b, round: 1e4, room: into }], ends), long = way.long - sunk, wrist = long - away(begins, ends), elbow = way.pieces.findIndex((q, i) => 'round' in q && way.begins[i]! > sunk + l1 * 0.3), mid = elbow < 0 ? long * (ARM.elbow / ARM.w) : way.begins[elbow]! - sunk + way.pieces[elbow]!.long / 2, U = ARM.elbow / ARM.w, smooth = (t: number): number => { const k = clamp(t); return k * k * (3 - 2 * k); };
     const /* where her back is not known it grows out of a point */ flat = grows !== null ? 0 : clamp(1 - Math.abs(e.y - a.y) / Math.max(1, l1) / 0.6), skinned = /* and a short one no less softly than the others: it began in a cut end (asked for so, 2026-12-23) */ Math.max(FOOT * long, Math.min(0.42 * long, 3.4 * dot)), soon = Math.min(skinned * 0.95, 0.55 * ARM.h * p.arm), last = 3.2 * half[0];
     /* It is broad where it leaves her, and as thin as the wrist it ends in, however far it reaches. */ const here = (along: number): Here => {
       const far = Math.max(0, along - sunk), u = far < mid ? (U * far) / mid : U + ((1 - U) * (far - mid)) / Math.max(1, long - mid), near = Math.max(0, 1 - u / 0.24), own = (p.arm + (p.thin - p.arm) * smooth((u - 0.5) / 0.42)) * (1 + 0.45 * (1 - flat) * Math.max(0, 1 - u / 0.18) ** 2 - 0.92 * flat * near * near), at = clamp((far - wrist) / Math.max(1, long - wrist)), hers = 1 - far / skinned;

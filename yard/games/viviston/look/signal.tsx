@@ -18,6 +18,7 @@ import { shortOf } from '../client/short.tsx';
 import { cues } from '../client/signals/heard.ts';
 import { says, wasTold } from '../client/signals/happens.tsx';
 import { toldAt } from '../client/signals/table.ts';
+import { sound } from '../client/sound/mouth.ts';
 import { SIGNAL } from '../client/words.ts';
 import { Calling, type Taken } from './calling.ts';
 import { standing } from './calls/call.ts';
@@ -35,7 +36,7 @@ function useCalling(root: RefObject<HTMLElement | null>, { box }: Props, open: O
   const paint = (i: number): string => `box-${paintNumber(boxPaint(i, racks))}`, about = { id: boxPart(Math.max(0, last)), picture: paint(Math.max(0, last)) };
   useEffect(() => {
     if (host.current === null || call === undefined) return; const told = toldAt(id); let waits: ReturnType<typeof setTimeout>[] = [];
-    const mine = (calling.current = new Calling(host.current, whale.arms, call, about.picture, { calm: calm(), pace, told: wasTold(when), begins: () => { if (told !== null) waits = says(cues(told), when); }, paint, out: (boxes) => setOut((was) => (was.join() === boxes.join() ? was : boxes)) }));
+    const mine = (calling.current = new Calling(host.current, whale.arms, call, about.picture, { calm: calm(), pace, told: wasTold(when), begins: () => { if (told !== null) waits = says([...cues(told), ...(call.hears ?? [])], when); }, paint, there: (answer) => sound.there(`${id}.${answer}` as Parameters<typeof sound.there>[0]), out: (boxes) => setOut((was) => (was.join() === boxes.join() ? was : boxes)) }));
     return () => { waits.forEach(clearTimeout); mine.dispose(); calling.current = null; };
   }, [when]);
   useEffect(() => { if (lay !== undefined) calling.current?.lies(obs?.arms.length ?? 0, box, stand, lay, about); }, [when, obs?.arms.length, box, about.id]);
@@ -92,7 +93,7 @@ function Called(props: Props) {
   const { layer, out } = useCalling(root, props, page === null || obs === null ? null : { page, obs }, stand); if (page === null || obs === null || lay === undefined) return null;
   const words = signalWords(page.id), phone = isPhone(box), rest = barOf(box), last = obs.containers - 1;
   return (
-    <Page {...props} at="signal" bare rest={rest} stand={stand} preview={false} hidden={[...(call?.box === true && last >= 0 ? [boxPart(last)] : []), ...out.map(boxPart)]} foot={legal.has('leave') ? <Go k="leave" quiet>{SIGNAL.none}</Go> : undefined}>
+    <Page {...props} at="signal" made="call" bare rest={rest} stand={stand} preview={false} hidden={[...(call?.box === true && last >= 0 ? [boxPart(last)] : []), ...out.map(boxPart)]} foot={legal.has('leave') ? <Go k="leave" quiet>{SIGNAL.none}</Go> : undefined}>
       <article ref={root} className="lk-call">
         <header style={{ width: lay.words }}><h1>{words.name}</h1>{words.says.map((line) => <p key={line}>{line}</p>)}</header>
         {page.choices.map((c) => {
