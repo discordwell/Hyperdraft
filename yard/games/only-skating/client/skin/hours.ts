@@ -31,6 +31,17 @@ export const HOURS: Readonly<Record<string, Hour>> = {
   'flares-out': { sky: [.42, .46, .66], far: .5, rim: [1, .6, .22], haze: { her: [.24, .3, .44], them: [.22, .24, .36] }, falls: 'ash', flares: false },
   // High over the front with the wind up: what warmth there is comes from under.
   'high-wind': { sky: [.8, .78, .86], far: .72, rim: [1, .46, .17], haze: { her: [.25, .36, .5], them: [.15, .22, .32] }, falls: 'embers' },
+  // A noon nobody has seen the sun at: white, flat, and paper coming down in it.
+  'sunless-noon': { sky: [1.7, 1.6, 1.36], far: .8, rim: [.95, .9, .74], haze: { her: [.36, .4, .4], them: [.34, .38, .38] }, falls: 'ash', flares: false },
+  'sunless-evening': { sky: [.62, .5, .62], far: .5, rim: [1, .56, .3], haze: { her: [.3, .3, .38], them: [.24, .22, .3] }, falls: 'ash', flares: false },
+  // Night, and what light there is comes up out of a hole.
+  'searchlight-under': { sky: [.4, .46, .56], far: .42, rim: [.8, .95, .7], haze: { her: [.2, .3, .34], them: [.2, .28, .26] }, falls: 'nothing', flares: false },
+  // The one blue day there has been.
+  'still-blue': { sky: [.8, 1.24, 1.8], far: .7, rim: [.8, .9, 1], haze: { her: [.24, .38, .58], them: [.2, .3, .46] }, falls: 'nothing', flares: false },
+  // The same day, after.
+  'embers': { sky: [.86, .42, .3], far: .5, rim: [1, .4, .1], haze: { her: [.26, .24, .34], them: [.22, .14, .14] }, falls: 'embers', flares: false },
+  // Nothing alight for miles but what is under the pot.
+  'firelight': { sky: [.62, .4, .3], far: .42, rim: [1, .5, .16], haze: { her: [.2, .26, .36], them: [.24, .15, .11] }, falls: 'embers', flares: false },
 
   // ---- Holy Ground.
   // High over the smoke, the last red going out of the sky and the wind getting up.

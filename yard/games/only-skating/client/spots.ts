@@ -110,17 +110,17 @@ export const SPOTS = {
   // A toll booth on each side, the striped poles down.
   "trench-tolls": { in: "no-mans-land", set: "trench", fights: ["a2-fees"], rides: "its sandbag lip", hour: "flares-out", hero: { x: 0.165, y: 0.604 }, floor: 0.738, perches: [{ x: 0.85, y: 0.66 }], sign: { x: 0.402, y: 0.56 }, moves: ["poles"] },
   // A rubber stamp as tall as a house, on a gibbet.
-  toll: { in: "no-mans-land", fights: ["a2-seal"], rides: "the licence office's counter", hour: "sunless-noon", ...LEVELS["no-mans-land"], sign: SIGN, moves: ["stamp"] },
+  toll: { in: "no-mans-land", fights: ["a2-seal"], rides: "the licence office's counter", hour: "sunless-noon", hero: { x: 0.165, y: 0.6 }, floor: 0.736, perches: [{ x: 0.85, y: 0.66 }], sign: { x: 0.393, y: 0.35 }, moves: ["stamp"] },
   // A second storey of forms, and the stamp come down.
-  "toll-more": { in: "no-mans-land", set: "toll", fights: ["a2-bigger"], rides: "the licence office's counter", hour: "sunless-evening", ...LEVELS["no-mans-land"], sign: SIGN, moves: ["forms"] },
+  "toll-more": { in: "no-mans-land", set: "toll", fights: ["a2-bigger"], rides: "the licence office's counter", hour: "sunless-evening", hero: { x: 0.165, y: 0.6 }, floor: 0.736, perches: [{ x: 0.85, y: 0.66 }], sign: { x: 0.393, y: 0.42 }, moves: ["forms"] },
   // A whole crater lifted out of the ground on four chains.
-  crater: { in: "no-mans-land", fights: ["a2-bowl"], rides: "its rim", hour: "searchlight-under", ...LEVELS["no-mans-land"], sign: SIGN, moves: ["chains"] },
+  crater: { in: "no-mans-land", fights: ["a2-bowl"], rides: "its rim", hour: "searchlight-under", hero: { x: 0.165, y: 0.6 }, floor: 0.736, perches: [{ x: 0.85, y: 0.66 }], sign: { x: 0.4, y: 0.5 }, moves: ["chains"] },
   // A tank gun pointing straight up, and a man floating over it.
-  gun: { in: "no-mans-land", fights: ["a2-air"], rides: "the barrel fallen flat beside it", hour: "still-blue", ...LEVELS["no-mans-land"], sign: SIGN, moves: ["floater"] },
+  gun: { in: "no-mans-land", fights: ["a2-air"], rides: "the barrel fallen flat beside it", hour: "still-blue", hero: { x: 0.165, y: 0.6 }, floor: 0.736, perches: [{ x: 0.85, y: 0.66 }], sign: { x: 0.32, y: 0.3 }, moves: ["floater"] },
   // Burnt, and the man's harness empty.
-  "gun-embers": { in: "no-mans-land", set: "gun", fights: ["a2-debt"], rides: "the barrel fallen flat beside it", hour: "embers", ...LEVELS["no-mans-land"], sign: SIGN, moves: ["letters"] },
+  "gun-embers": { in: "no-mans-land", set: "gun", fights: ["a2-debt"], rides: "the barrel fallen flat beside it", hour: "embers", hero: { x: 0.165, y: 0.6 }, floor: 0.736, perches: [{ x: 0.85, y: 0.66 }], sign: { x: 0.39, y: 0.34 }, moves: ["letters"] },
   // A pot on a fire, and a ladle in it as big as a rowing boat.
-  spit: { in: "no-mans-land", fights: ["a2-gravy"], rides: "the roasting spit", hour: "firelight", ...LEVELS["no-mans-land"], sign: SIGN, moves: ["lid"] },
+  spit: { in: "no-mans-land", fights: ["a2-gravy"], rides: "the roasting spit", hour: "firelight", hero: { x: 0.165, y: 0.6 }, floor: 0.736, perches: [{ x: 0.85, y: 0.66 }], sign: { x: 0.398, y: 0.5 }, moves: ["lid"] },
   // Four shelves up into the dark, tinned men's boots on every one.
   larder: { in: "no-mans-land", fights: ["a2-larder"], rides: "the second shelf", hour: "cold-store", ...LEVELS["no-mans-land"], sign: SIGN, moves: ["shelves"] },
   // Three pots as big as houses.
