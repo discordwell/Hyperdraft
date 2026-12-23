@@ -302,8 +302,8 @@
 .pk-lands { position: fixed; inset: 0; z-index: 41; pointer-events: none; }
 .pk-lands > i { position: absolute; pointer-events: none; }
 .pk-lands > .pk-bead-flies { display: grid; box-shadow: 0 0 0 2px #fff, 0 6px 14px rgb(20 35 60 / .4); }
-.pk-ring { box-sizing: border-box; border: 5px solid; border-radius: 50%; }
-.pk-dust { aspect-ratio: 1; border-radius: 50%; background: rgb(255 250 235 / .9); }
+.pk-ring { box-sizing: border-box; border: 5px solid; border-radius: 50%; opacity: 0; }
+.pk-dust { aspect-ratio: 1; border-radius: 50%; background: rgb(255 250 235 / .9); opacity: 0; }
 .t-moving > .t-hand-card[data-kind=Energy][data-gone=leaves] { visibility: hidden; } /* it goes to its Pokémon as a bead */
 
 /* ---- what happens */

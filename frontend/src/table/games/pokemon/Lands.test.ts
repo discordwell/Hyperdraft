@@ -1,7 +1,7 @@
 import { expect, it } from 'vitest';
 import recorded from '../../recorded/pokemon.json';
 import type { Beat, Step } from '../../types';
-import { energyCame, monCame } from './Lands';
+import { energyCame, monCame } from './arrive';
 import sound from './sound';
 import type { PokemonBoard } from './types';
 
@@ -42,4 +42,12 @@ it('has a voice for every cue it gives, and a place for every board', () => {
     for (const kind of kinds) for (const v of hears({ kind, type, on: mine, by: theirs, n: 60, seat: 'you' }, step([]))) expect(sound.voices).toHaveProperty(v);
   }
   for (const room of sound.room({ page: 'match', board })) expect(sound.rooms).toHaveProperty(room);
+});
+
+// "Start with" and "Put on the Bench" answer a question and are no play of their own: nothing was heard (2026-12-23).
+it('lets whatever comes to the court be heard, however it came', () => {
+  const settles = (before: PokemonBoard, after: PokemonBoard, kind: string) => sound.hears({ is: 'beat', step: step([], kind), beat: null, before, after, theirs: false, usual: [] })!.map((c) => c.voice);
+  expect(settles({ ...board, you: { ...board.you, active: null } }, board, 'pick')).toEqual(['lands']);
+  expect(settles(board, withEnergy(board, 'new-energy'), 'pick')).toEqual(['energy']);
+  expect(settles(board, board, 'pick')).toEqual([]);
 });

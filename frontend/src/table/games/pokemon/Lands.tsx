@@ -6,42 +6,19 @@ import { useLayoutEffect, useRef } from 'react';
 import { usePlay } from '../../kit';
 import type { Play } from '../../here';
 import type { Step } from '../../types';
+import { BEAD_MS, DOWN_MS, energyCame, monCame, type Came } from './arrive';
 import { COLOURS } from './signs';
 import { still } from './strikes';
 import type { PokemonBoard, Type } from './types';
 
-/** `sound.ts` lets the bead and the Pokémon be heard at these moments. */
-export const BEAD_MS = 270;
-export const DOWN_MS = 250;
-
-export interface Came { id: string; type: Type; on: string; from: 'hand' | 'discard' | 'deck' }
-
-const standing = (b: PokemonBoard) => [b.you, b.foe].flatMap((s) => [s.active, ...s.bench]).filter((id): id is string => !!id);
-
-/** Energy that lies on a Pokémon now and lay on none before. */
-export function energyCame(was: PokemonBoard, now: PokemonBoard): Came[] {
-  const had = new Set(standing(was).flatMap((id) => was.cards[id]?.energy?.map((e) => e.id) ?? []));
-  return standing(now).flatMap((on) => (now.cards[on]?.energy ?? []).filter((e) => !had.has(e.id)).map((e): Came => {
-    const side = now.cards[on].side ?? 'you';
-    const from = was[side].hand.includes(e.id) || now[side].hand_size < was[side].hand_size ? 'hand' : was[side].discard.includes(e.id) ? 'discard' : 'deck';
-    return { id: e.id, type: e.type, on, from };
-  }));
-}
-
-/** Pokémon that stand there now and did not before. */
-export function monCame(was: PokemonBoard, now: PokemonBoard): string[] {
-  const had = new Set(standing(was));
-  return standing(now).filter((id) => !had.has(id));
-}
-
 const mid = (r: DOMRect) => ({ x: r.left + r.width / 2, y: r.top + r.height / 2 });
 
-function flyBead(layer: HTMLElement, play: Play<PokemonBoard>, came: Came, nth: number, let_go: DOMRect | undefined) {
+function flyBead(layer: HTMLElement, play: Play<PokemonBoard>, came: Came, nth: number, letGo: DOMRect | undefined) {
   const mon = play.el(`thing:${came.on}`);
   const bead = mon?.querySelector<HTMLElement>(`.pk-beads [data-energy="${CSS.escape(came.id)}"]`);
   const to = bead?.getBoundingClientRect();
   const side = play.board.cards[came.on]?.side ?? 'you';
-  const source = let_go ?? play.el(came.from === 'hand' ? `pk:hand:${side}` : `zone:${side}.${came.from}`)?.getBoundingClientRect();
+  const source = letGo ?? play.el(came.from === 'hand' ? `pk:hand:${side}` : `zone:${side}.${came.from}`)?.getBoundingClientRect();
   if (!mon || !bead || !to?.width || !source || typeof bead.animate !== 'function') return;
   const a = mid(source), b = mid(to), delay = nth * 70;
   const flying = document.createElement('i');
@@ -72,7 +49,7 @@ function ring(layer: HTMLElement, at: { x: number; y: number }, wide: number, co
   light.className = 'pk-ring';
   Object.assign(light.style, { left: `${at.x}px`, top: `${at.y}px`, width: `${wide}px`, height: `${wide * flat}px`, borderColor: colour });
   layer.append(light);
-  const goes = light.animate([{ transform: 'translate(-50%, -50%) scale(.3)', opacity: 1 }, { transform: 'translate(-50%, -50%) scale(1)', opacity: 0 }], { duration: 380, delay, easing: 'cubic-bezier(.1,.7,.3,1)', fill: 'both' });
+  const goes = light.animate([{ transform: 'translate(-50%, -50%) scale(.3)', opacity: 1 }, { transform: 'translate(-50%, -50%) scale(1)', opacity: 0 }], { duration: 380, delay, easing: 'cubic-bezier(.1,.7,.3,1)', fill: 'forwards' });
   goes.onfinish = () => light.remove();
   goes.oncancel = () => light.remove();
 }
@@ -91,7 +68,7 @@ function comeDown(layer: HTMLElement, mon: HTMLElement, type: Type) {
     layer.append(puff);
     const goes = puff.animate(
       [{ transform: 'translate(-50%, -50%) scale(.3)', opacity: 0.85 }, { transform: `translate(-50%, -50%) translate(${way * r.width * far}px, ${-r.height * 0.05 * (i % 3)}px) scale(1.25)`, opacity: 0 }],
-      { duration: 420 + (i % 3) * 70, delay: DOWN_MS, easing: 'cubic-bezier(.1,.7,.4,1)', fill: 'both' },
+      { duration: 420 + (i % 3) * 70, delay: DOWN_MS, easing: 'cubic-bezier(.1,.7,.4,1)', fill: 'forwards' },
     );
     goes.onfinish = () => puff.remove();
     goes.oncancel = () => puff.remove();
