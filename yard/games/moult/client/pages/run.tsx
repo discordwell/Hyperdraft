@@ -155,7 +155,7 @@ function useDrawn(on: RefObject<HTMLDivElement | null>, draws: boolean, goes: bo
       const points = (over > 0 ? [0, stands, over + stands, l] : [0, l]).map((pen) => { const gone = Math.max(0, Math.min(over, pen - stands)); return { offset: pen / l, x: pen - gone, gone }; });
       const moves = (x: (p: (typeof points)[number]) => number, more: Keyframe = {}): Keyframe[] => points.map((p) => ({ offset: p.offset, transform: `translateX(${x(p)}px)`, ...more }));
       going.push(window.animate(moves((p) => p.x - w), { ...time, fill: "backwards" }), still.animate(moves((p) => w - p.x + over - p.gone), { ...time, fill: "backwards" }), quill.animate(moves((p) => p.x, { opacity: 1 }), time));
-      for (let s = 0; s < (goes ? 3 : 1); s++) says.push(setTimeout(() => sayTouch("back", { kind: "control", id: "run-drawn" }), at + (s * time.duration) / 3));
+      for (let s = 0; s < (goes ? 3 : 1); s++) says.push(setTimeout(() => sayTouch("back", { kind: "control", id: goes ? "run-goes-by" : "run-drawn" }), at + (s * time.duration) / 3));
       at += time.duration;
     });
     const stop = new AbortController(), end = (): void => { stop.abort(); says.forEach(clearTimeout); for (const a of going) a.cancel(); };

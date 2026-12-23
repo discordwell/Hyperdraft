@@ -381,7 +381,7 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
     return () => would.set(null);
   }, [adds, most]);
   const heard = useSyncExternalStore(spoken.subscribe, spoken.get, spoken.get);
-  const deeds = useSyncExternalStore(did.subscribe, did.get, did.get), stood = useRef(new Map<string, Placed>());
+  const deeds = useSyncExternalStore(did.subscribe, did.get, did.get), stood = useRef(new Map<string, Placed>()), broken = useRef(new Set<number>());
   // The hand and its piles as the replay folds them: the turn's discards leave and its draws come in on their cues.
   const dealt = presentedHand(m), places = useStanding((dealt?.hand ?? []).map((c) => c.uid), heldUid !== null);
   const dress = props.dress ?? null;
@@ -397,6 +397,10 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
   // then its first fight), nothing of it is dealt: no enemy stands, the hand is empty and the numbers are blank.
   const enemies = standing(enc, v), phone = box.form === "phone";
   const l = layoutOf(box, enc, enemies, framedOf(dress, box, o));
+  // Whoever climbs out of a shell stands there while the page still knows the shell: of him nothing is said till the step is told.
+  if (o === m.obs) broken.current.clear();
+  else for (const x of v?.enemies ?? []) if (x.hp <= 0) broken.current.add(x.uid);
+  const climbs = (e: EnemyView): boolean => broken.current.has(e.uid) && (v?.enemies.find((x) => x.uid === e.uid)?.hp ?? 0) > 0;
   const caption = dress?.caption?.(m) ?? null;
   const placed = (id: string) => l.figures.find((f) => f.id === id)!;
   for (const f of l.figures) stood.current.set(f.id, f);
@@ -490,6 +494,7 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
       {shell !== null && <Shelled view={shell} adds={adds} hardens={hardens} enc={enc} then={climb} hit={atMoult(o, enemies)} peeking={peeking} onPeek={setPeek} shell={v?.block ?? enc.block} field={countField("holds")} legal={m.legal} phone={box.form === "phone"} style={{ ...at(l.shell), height: "auto" }} />}
       {shell !== null && <CastPlate v={shell} at={l.cast} her={hero} under={(phone ? tagsAt(box.size) : l.stage.y + INSIDE.y) + tagsTo(enc.habits.map((h) => faceOf(h)), phone)} />}
       {enemies.map((e) => {
+        if (climbs(e)) return null;
         const f = placed(enemyId(e.uid));
         if ((e.enemy as string) === MAN) {
           const leaves = e.intent?.action === ("goes" as string) ? enemyPlate(e, v, enc.intentsHidden, (o as Tried).counts, enc) : null;
