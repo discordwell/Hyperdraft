@@ -47,15 +47,16 @@ export function linesAt(row: readonly Owner[], from: number, to: number, by: Let
   for (const rank of [0, 1]) for (let k = 0; k < Math.max(...row.map((o) => o.words.length)); k++) row.forEach((o, i) => { const w = o.words.filter((x) => x.rank === rank)[k]; if (w !== undefined) put([[i, w.key]]); });
   for (const text of new Set(row.flatMap((o) => o.words.flatMap((w) => (w.rank === 2 ? [w.text] : []))))) put(row.flatMap((o, i) => o.words.flatMap((w) => (w.rank === 2 && w.text === text ? [[i, w.key] as const] : []))));
   let wide = wideWith([]);
-  // A foe's name, where every foe's has room; and then the bars as long as they may be.
-  const named = row.map((o, i) => (o.name === 0 ? wide[i]! : Math.max(wide[i]!, o.name + by.apart / 2 + least[i]!))), names = row.some((o) => o.name > 0) && fits(named);
-  if (names) wide = named;
+  // A foe's name wherever there is room for it: three grubs without room for theirs took the Sexton's away, whose line was three times
+  // as long as it (the lead, 2026-12-23). Then the bars, as long as they may be.
+  const named = row.map((o, i) => (o.name === 0 ? Infinity : o.name + by.apart / 2 + least[i]!));
+  for (const [i, w] of named.entries()) { const longer = wide.map((x, k) => (k === i ? Math.max(x, w) : x)); if (fits(longer)) wide = longer; }
   for (const part of [1, 0.75, 0.5, 0.25]) { const longer = row.map((o, i) => Math.max(wide[i]!, least[i]! + (o.long - least[i]!) * part)); if (fits(longer)) { wide = longer; break; } }
   // Five on a narrow phone have a shorter bar, and stand closer.
   const close = Math.min(by.between, 6);
   if (beside(mids, wide, from, to, by.between) === null) wide = row.map((o) => Math.min(o.health + by.apart / 2 + by.bar, (to - from - close * (row.length - 1)) / row.length));
   const at = beside(mids, wide, from, to, by.between) ?? beside(mids, wide, from, to, close)!;
-  return row.map((o, i) => ({ x: at[i]!, w: Math.floor(wide[i]!), words: o.words.filter((w) => on[i]!.has(w.key)).map((w) => w.key), named: names && o.name > 0, more: more(o, on[i]!) }));
+  return row.map((o, i) => ({ x: at[i]!, w: Math.floor(wide[i]!), words: o.words.filter((w) => on[i]!.has(w.key)).map((w) => w.key), named: wide[i]! >= named[i]!, more: more(o, on[i]!) }));
 }
 
 /** On a place that is as wide as it is: the words that stand on so many rows of it, one after another, and how many of the rows they take. */
