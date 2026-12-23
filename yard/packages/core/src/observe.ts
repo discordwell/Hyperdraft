@@ -22,9 +22,9 @@ import type { CardDef, CaseDef, DoorDef, LeadDef, PatternDef, StepDef } from "./
 import { dealRule } from "./content.ts";
 import { handAtEndOfTurn } from "./engine/zones.ts";
 import type { ActorRef, DeckWork, Effect, Op } from "./ops.ts";
-import { cardDef, caseDef, defOf, deckCards, encSim, enemyDef, faceOf, leadDef, relicDef, touchable } from "./engine/lookup.ts";
+import { cardDef, caseDef, defOf, deckCards, encSim, enemyDef, leadDef, relicDef, touchable } from "./engine/lookup.ts";
 import { inFrontOf } from "./engine/damage.ts";
-import { cannotPlay, defeatEnemies, landsTwice } from "./engine/encounter.ts";
+import { cannotPlay, defeatEnemies, faceNow, landsTwice } from "./engine/encounter.ts";
 import { paysGold } from "./engine/energy.ts";
 import { favorCard, favorDef, favorsOf } from "./engine/favors.ts";
 import { heldBy } from "./engine/taken.ts";
@@ -786,8 +786,8 @@ export function whoItIsAbout(game: Game, id: CaseId): { readonly enemy: EnemyId;
   return best;
 }
 
-/** One act a module offers between fights, as the board and the reward screen show it; `gives`, what taking it makes, `instead`, one of the choices of the stop stood on, and `leave`, one that may be left (HubOffer). */
-export type HubView = { readonly key: ActionKey; readonly by: string; readonly name: string; readonly price: string; readonly gives?: string; readonly instead?: true; readonly leave?: { readonly worth: number }; readonly heals?: HubHeal };
+/** One act a module offers between fights, as the board and the reward screen show it; `gives`, what taking it makes, `instead`, one of the choices of the stop stood on, and `leave`, one that may be left (HubOffer). `worth`: for the sim's players, never shown. */
+export type HubView = { readonly key: ActionKey; readonly by: string; readonly name: string; readonly price: string; readonly gives?: string; readonly instead?: true; readonly leave?: { readonly worth: number }; readonly worth?: number; readonly heals?: HubHeal };
 
 /**
  * One setting a module lists between fights (mechanic.ts Settings; ask T3-settings), as the screens show it: taken by its
@@ -1013,7 +1013,7 @@ function relicWilds(game: Game, run: RunState): ReadonlySet<CardSymbol> {
 
 /** What a card in the hand costs now; null for one that has no cost. */
 function costInHand(es: EncSim, uid: CardUid): number | null {
-  const face = faceOf(es.game, es.run, uid);
+  const face = faceNow(es, uid);
   return face === null || !hasEnergyPool(es.game) || face.keywords.includes("unplayable") ? null : playCost(es, uid, face);
 }
 
@@ -1233,6 +1233,9 @@ function ifClearedView(es: EncSim): IfClearedView | null {
   const log: EventLog = { enabled: true, emit: (e) => void events.push(e), open() {}, close() {}, take: () => [] };
   const sim = encSim({ game: es.game, state, log });
   sim.enc.pending = null;
+  // What a clear brings, not whether the hero lives through it: a foe whose fall costs more health than is left
+  // (last-train's herd) would leave the screen with no way to win on it.
+  sim.run.hp = sim.run.maxHp;
   // Every enemy taken off as killed, left to right, the fight settled after each: a game that keeps a foe at 0 (ask
   // T3-zero-say) still reads what a clear brings. Each kill's 'Whenever an enemy is defeated' triggers run before the
   // next falls (rule 79), so what they do is part of what the clear brings: Gold Tooth's Fill on the last kill may fill
@@ -1596,7 +1599,7 @@ function encounterView(es: EncSim, legal: readonly LegalAction[]): EncounterView
     block: enc.player.block,
     statuses: { ...enc.player.statuses },
     hand: enc.piles.hand.map((h) => {
-      const face = faceOf(game, es.run, h.uid);
+      const face = faceNow(es, h.uid);
       // Rule 166 marks only Attack cards to miss.
       const miss = h.miss !== true ? null : willMiss(es, h.uid) ? "misses" : "paid";
       return {
@@ -1948,7 +1951,7 @@ function mechView(es: EncSim): { readonly mech?: Readonly<Record<string, Json>>;
  */
 function hubView(game: Game, state: GameState): { readonly hub?: readonly HubView[]; readonly settings?: readonly SettingView[] } {
   const at = hubAtOf(state) ?? ON_BOARD;
-  const hub = hubOffers(game, state.run, at).map((h): HubView => ({ key: actionKey(h.action), by: h.action.id, name: h.offer.name, price: h.offer.price, ...(h.offer.gives === undefined ? {} : { gives: h.offer.gives }), ...(h.offer.instead === true ? { instead: true as const } : {}), ...(h.offer.leave === undefined ? {} : { leave: h.offer.leave }), ...(h.offer.heals === undefined ? {} : { heals: h.offer.heals }) }));
+  const hub = hubOffers(game, state.run, at).map((h): HubView => ({ key: actionKey(h.action), by: h.action.id, name: h.offer.name, price: h.offer.price, ...(h.offer.gives === undefined ? {} : { gives: h.offer.gives }), ...(h.offer.instead === true ? { instead: true as const } : {}), ...(h.offer.leave === undefined ? {} : { leave: h.offer.leave }), ...(h.offer.worth === undefined ? {} : { worth: h.offer.worth }), ...(h.offer.heals === undefined ? {} : { heals: h.offer.heals }) }));
   const settings = settingOffers(game, state.run, at).map((s): SettingView => ({ key: actionKey(s.action), by: s.action.id, name: s.offer.name, ...(s.offer.now === undefined ? {} : { now: s.offer.now }) }));
   return { ...(hub.length === 0 ? {} : { hub }), ...(settings.length === 0 ? {} : { settings }) };
 }

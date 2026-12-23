@@ -81,3 +81,9 @@ words, with `key.png` beside them, and nothing else of this page:
 > guy," or he pops out a thing. He actually positions himself and you see,
 > in full 3D, him just taking a swing or doing something that represents
 > the attack. (12-13)
+
+**Its one tension, in a sentence a player would say:** "I could burn the whole train to finish this now, but look at what I've built."
+
+A card on a carriage works by itself every turn, so the train is worth more the longer it stands. Wide Open sets it alight: every carriage
+works twice this turn and twice the next, and then it is gone. A Highball is the small one, one more run of the train for Cinders in the next hand. Every card, foe, fitting
+and stop pushes on when to spend the train, or belongs to another game.
