@@ -85,7 +85,8 @@ function told(step: ReturnType<typeof press>, size: { readonly w: number; readon
     return look({ ...m, shell: { ...shell, settings: { ...shell.settings, ...settings } } });
   };
   const floor = (o: Pick<Model, "shown" | "view" | "told">) => fightLayout(DRESS, model(o), b.box)!;
-  return { after, settled, before: () => floor({ shown, view: e.present(step.from), told: null }), laid: () => floor({ shown, view, told: tells ?? null }) };
+  const striking = (who: string) => look(model({ shown, view: e.present(step.from), told: toldAfter(null, { cue: { t: "block", edge: "start", block: { block: "enemyAct" }, within: [] } as unknown as Delivered<BeastEvent>["cue"], beats: [{ beat: "attack", who, at: ["hero"], hits: 1, swing: "lunge", weight: "heavy" } as unknown as NonNullable<Delivered<BeastEvent>["beats"]>[number]], at: 0 }) }));
+  return { after, settled, striking, starts: () => look(model({ shown, view: e.present(step.from), told: null })), before: () => floor({ shown, view: e.present(step.from), told: null }), laid: () => floor({ shown, view, told: tells ?? null }) };
 }
 
 /** The turn that shuts him in for good, whoever he let in still loose. */
@@ -152,6 +153,8 @@ describe("the Doorman lets himself out", () => {
     for (const size of SIZES) {
       const at = told(byHisDoor, size);
       const name = `${size.w} by ${size.h}`;
+      expect(at.starts().page, `${name}: said on him before the press`).toContain('data-own-door="shuts"');
+      expect(at.striking(was).page, `${name}: and gone as he goes to strike`).not.toContain("data-own-door=");
       const floor = at.before();
       const stood = floor.stands.get(was)!;
       const x = stood.feet.x - floor.stage.x;

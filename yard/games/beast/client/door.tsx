@@ -10,7 +10,7 @@ import type { FigureId, Rect, Size } from "../../../packages/shell/src/game.ts";
 import { useSnap, useStore } from "../../../packages/shell/src/app/context.tsx";
 import { levelOf } from "../../../packages/shell/src/stage/level.ts";
 import { look } from "./art.tsx";
-import type { CageBent, CageThing, CageTold } from "./shape.tsx";
+import type { CageBent, CageThing, CageTold, Rods } from "./shape.tsx";
 import { onShakes } from "./skin/fear.ts";
 import { GIVES } from "./skin/foe-bodies.ts";
 import { ease, heave, leap } from "./skin/foe-pose.ts";
@@ -156,8 +156,54 @@ function useComesDown(under: boolean, h: number, onStands: (() => void) | undefi
   return { el, stands };
 }
 
-/** The open cage's bars, and what becomes of them. `under`: a cell just shut is in their place, and `onStands` the next ones have come down there; `inside`: the things in it; `onLands`: one that ran in has come up against them. `tight`: the door would burst it, as the turn stands or with the card held played; `burst`: it has, in the turn's end that is playing. */
-export function CageBars(props: { readonly size: Size; readonly under?: boolean; readonly onStands?: () => void; readonly inside: readonly Inside[]; readonly onLands: () => void; readonly tight: boolean; readonly burst: boolean; readonly attrs?: Readonly<Record<string, string>> }) {
+/** The bars he puts up drop in from over the cage, one after another, and come out as they went in, the last first: ms from one to the next, all of them inside `most`; the fall and what it settles in; the way out. */
+const RODS = { every: 40, most: 640, falls: 130, settles: 130, leaves: 150, from: 1.3 };
+
+/** The rods as they go from `from` to `to`, `ms` in: how many are to be drawn, how far off its place each is, how many are home, and whether it is over. */
+export function rodsAt(from: number, to: number, ms: number): { readonly rods: Rods; readonly home: number; readonly over: boolean } {
+  const many = Math.abs(to - from), every = Math.min(RODS.every, RODS.most / Math.max(1, many));
+  if (to >= from) {
+    const at = (k: number): number => ms - (k - from) * every;
+    const dropped = (k: number): number | null => {
+      const t = at(k);
+      if (k < from || t >= RODS.falls + RODS.settles) return 0;
+      return t < 0 ? null : t < RODS.falls ? -RODS.from * (1 - (t / RODS.falls) ** 2) : -0.045 * Math.sin((Math.PI * (t - RODS.falls)) / RODS.settles);
+    };
+    let home = from;
+    while (home < to && at(home) >= RODS.falls) home++;
+    return { rods: { up: to, dropped }, home, over: ms >= (many - 1) * every + RODS.falls + RODS.settles };
+  }
+  const at = (k: number): number => ms - (from - 1 - k) * every;
+  const dropped = (k: number): number | null => (k < to || at(k) <= 0 ? 0 : at(k) >= RODS.leaves ? null : -RODS.from * (at(k) / RODS.leaves) ** 2);
+  let home = from;
+  while (home > to && at(home - 1) >= 0) home--;
+  return { rods: { up: from, dropped }, home, over: ms >= (many - 1) * every + RODS.leaves };
+}
+
+/** How many of `bars` stand by now, for the number under them: it counts with the rods. */
+export function useStanding(bars: number): number {
+  const store = useStore();
+  const moves = useMoves();
+  const pace = usePace();
+  const [stands, setStands] = useState(bars);
+  const last = useRef(bars);
+  useLayoutEffect(() => {
+    const from = last.current;
+    last.current = bars;
+    if (from === bars) return;
+    if (!moves) return setStands(bars);
+    return run(store.clock, (ms) => {
+      const now = rodsAt(from, bars, ms / pace), over = now.over || (ms === 0 && store.clock.frozen());
+      last.current = over ? bars : now.home;
+      setStands(last.current);
+      return !now.over;
+    });
+  }, [store, moves, bars]);
+  return moves ? stands : bars;
+}
+
+/** The open cage's bars, and what becomes of them. `up`: how many he has put up, and `more` how many the card held would; `onRod`: one of them has come down in its place, the so-manieth of its card. `under`: a cell just shut is in their place, and `onStands` the next ones have come down there; `inside`: the things in it; `onLands`: one that ran in has come up against them. `tight`: the door would burst it, as the turn stands or with the card held played; `burst`: it has, in the turn's end that is playing. */
+export function CageBars(props: { readonly size: Size; readonly under?: boolean; readonly onStands?: () => void; readonly inside: readonly Inside[]; readonly onLands: () => void; readonly tight: boolean; readonly burst: boolean; readonly up: number; readonly more: number; readonly onRod: (step: number) => void; readonly attrs?: Readonly<Record<string, string>> }) {
   const bars = useRef<HTMLSpanElement>(null);
   const gate = useRef<HTMLDivElement>(null);
   const store = useStore();
@@ -171,12 +217,22 @@ export function CageBars(props: { readonly size: Size; readonly under?: boolean;
   // As it was drawn last, so what comes next goes on from there. Emptied, the cage is laid out lower at once.
   const was = useRef<CageBent | null>(null);
   const stood = useRef(size.h);
+  const pace = usePace();
+  // The rods as they stand or move now, and the last the cage was drawn as, so that what moves one draws the other as it is.
+  const rods = useRef<Rods>({ up: props.up });
+  const home = useRef(props.up);
+  const drawn = useRef<() => void>(() => {});
+  const more = useRef(props.more);
+  more.current = props.more;
+  const heard = useRef(props.onRod);
+  heard.current = props.onRod;
   useLayoutEffect(() => {
     const from = was.current;
     const draw = (bent: CageBent, h: number, x = 0) => {
       was.current = bent;
+      drawn.current = () => draw(bent, h, x);
       if (bars.current === null) return;
-      bars.current.innerHTML = look.cage({ w: now.current.w, h }, bent);
+      bars.current.innerHTML = look.cage({ w: now.current.w, h }, bent, { ...rods.current, more: more.current });
       bars.current.style.transform = `translate(${x}px, ${now.current.h - h}px)`;
     };
     if (from === null || !moves) {
@@ -221,11 +277,31 @@ export function CageBars(props: { readonly size: Size; readonly under?: boolean;
     if (el) el.style.translate = up ? at : "";
     if (loose) loose.style.translate = up ? "" : at;
   }), []);
+  useLayoutEffect(() => {
+    const from = home.current, { up } = props;
+    const stand = (r: Rods, n: number): void => {
+      rods.current = r;
+      home.current = n;
+      drawn.current();
+    };
+    // Behind a cell just shut they are out by the time it is carried off.
+    if (from === up || !moves || props.under === true) return stand({ up }, up);
+    let down = from;
+    return run(store.clock, (ms) => {
+      const now = rodsAt(from, up, ms / pace);
+      for (; down < now.home; down++) heard.current(down - from);
+      // On a held clock they stand as they end up.
+      if (now.over || (ms === 0 && store.clock.frozen())) stand({ up }, up);
+      else stand(now.rods, now.home);
+      return !now.over;
+    });
+  }, [store, moves, props.up, props.under]);
+  useLayoutEffect(() => drawn.current(), [props.more]);
   return (
     <>
       <span ref={down.el} style={{ display: "inline-block", lineHeight: 0, transformOrigin: "50% 100%" }}>
         <span ref={rings} style={{ display: "inline-block", lineHeight: 0, transformOrigin: "50% 100%" }}>
-          <span ref={bars} {...props.attrs} aria-hidden="true" style={{ display: "inline-block", width: size.w, height: size.h, lineHeight: 0, flex: "none", pointerEvents: "none", transformOrigin: "0 0" }} dangerouslySetInnerHTML={{ __html: look.cage(size, to) }} />
+          <span ref={bars} {...props.attrs} aria-hidden="true" style={{ display: "inline-block", width: size.w, height: size.h, lineHeight: 0, flex: "none", pointerEvents: "none", transformOrigin: "0 0" }} dangerouslySetInnerHTML={{ __html: look.cage(size, to, { up: props.up, more: props.more }) }} />
         </span>
       </span>
       {burst && moves && <div ref={gate} aria-hidden="true" style={{ position: "absolute", left: 0, top: 0, opacity: 0, lineHeight: 0, pointerEvents: "none" }} dangerouslySetInnerHTML={{ __html: look.gate({ w: size.w * 0.42, h: size.h * 0.8 }) }} />}

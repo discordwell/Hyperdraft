@@ -16,7 +16,7 @@ import { fight, foe } from "../../content/keys.ts";
 import type { RiderKey } from "../../content/riders.ts";
 import { OWED, isOwed } from "../../content/riders.ts";
 import type { TrainRun, TrainState } from "../types.ts";
-import { inForce } from "../train/bolted.ts";
+import { healthOwed, inForce } from "../train/bolted.ts";
 import { rehang } from "./bills.ts";
 import { laidHere, putBack } from "./chart.ts";
 import { fittingsOf } from "./steps.ts";
@@ -37,7 +37,7 @@ export function fightStarts(es: EncSim, s: TrainState, r: TrainRun): void {
     const id: EnemyId = foe(CAST_FOES[joins]);
     addEnemy(es, id, { origin: arrivalOrigin(es, id), cast: null, ownStep: null, from: null });
   }
-  for (const { foes } of owed) if (foes !== undefined) for (const e of enc.enemies) e.hp = Math.max(1, Math.ceil((e.maxHp * foes) / 10000));
+  for (const e of enc.enemies) e.hp = Math.min(e.hp, healthOwed(run, enc.tier, e.maxHp));
   const { notes } = s.fight;
   for (const { idle } of owed) if (idle !== undefined) notes["idle"] = idle;
   const rides = (key: RiderKey): boolean => (r.riders ?? []).includes(key);

@@ -3,6 +3,7 @@ import { PLACES, brush, placeInks, randomSource } from "./brush.ts";
 import { containment } from "./containment.ts";
 import { afraid, failing } from "./fear.ts";
 import { CONTAINMENT } from "./drawn-room.ts";
+import { PASSER, lampAt, openingOf, passerAt, passerPath, type OnWall } from "./lives.ts";
 
 /**
  * The wall's texture's share of its full 3840 by 1080 on a phone (the YARD kit, beast stage 2, 2026-12-19): a phone's
@@ -197,6 +198,95 @@ function cyclorama(backdrop: string, title: boolean) {
   return texture;
 }
 
+/** A small picture of its own, `w` by `h`, as a texture. */
+function picture(w: number, h: number, draw: (paint: CanvasRenderingContext2D) => void): THREE.CanvasTexture {
+  const canvas = document.createElement("canvas");
+  canvas.width = w;
+  canvas.height = h;
+  draw(canvas.getContext("2d")!);
+  return new THREE.CanvasTexture(canvas);
+}
+
+/** The cells that live, from the wall's middle out: on the title both sides, in a fight his own alone, since the other has the plates of what is loose before it. */
+const CELLS = { title: [[-1, 0], [1, 0], [-1, 1], [1, 1]], fight: [[-1, 0], [-1, 1]] } as const;
+/** The sign over the title's door (`paintedWall`), and the dot on it. */
+const ON_AIR = { sign: { x: -146, y: 165, w: 292, h: 48 }, dot: { x: -101, y: 180, w: 18, h: 18 } } as const;
+
+/**
+ * What lives on the wall while nobody does anything (lives.ts): dark laid over a cell as its lamp stutters, and over the
+ * title's sign as it does; somebody who goes by behind the bars. At the time 0 of a stage held still it is as it was painted.
+ */
+function wallLives(backdrop: string, title: boolean, plane: THREE.PlaneGeometry): { readonly root: THREE.Group; animate(time: number): void } {
+  const root = new THREE.Group(), offices = placeInks(backdrop) === PLACES[1];
+  const over = ({ x, y, w, h }: OnWall, near: number, material: THREE.MeshBasicMaterial): THREE.Mesh<THREE.PlaneGeometry, THREE.MeshBasicMaterial> => {
+    const mesh = new THREE.Mesh(plane, material);
+    mesh.scale.set(w / 100, h / 100, 1);
+    mesh.position.set((x + w / 2) / 100, (540 - y - h / 2) / 100, -5.8 + near);
+    mesh.visible = false;
+    root.add(mesh);
+    return mesh;
+  };
+  const dark = (map: THREE.Texture | null, more: THREE.MeshBasicMaterialParameters = {}) => new THREE.MeshBasicMaterial({ color: "#02060e", transparent: true, depthWrite: false, map, ...more });
+  const dims: { readonly mesh: ReturnType<typeof over>; readonly at: (t: number) => number }[] = [];
+  const cells = CELLS[title ? "title" : "fight"], holes = cells.map(([side, bay]) => openingOf(backdrop, side, bay));
+  const round = picture(64, 64, (paint) => {
+    const g = paint.createRadialGradient(32, 32, 0, 32, 32, 32);
+    for (const [at, a] of [[0, 0.94], [0.4, 0.88], [0.7, 0.5], [1, 0]] as const) g.addColorStop(at, `rgb(255 255 255 / ${a})`);
+    paint.fillStyle = g;
+    paint.fillRect(0, 0, 64, 64);
+  });
+  holes.forEach((o, i) => {
+    const room = offices ? { x: o.x - o.w * 0.12, y: o.y - o.h * 0.17, w: o.w * 1.24, h: o.h * 1.34 } : { x: o.x - o.w * 0.35, y: o.y - 190, w: o.w * 1.7, h: 520 };
+    dims.push({ mesh: over(room, 0.02, dark(round)), at: (t) => 1 - lampAt(i + 11, t, i === 0 || i === 3) });
+  });
+  if (title) {
+    dims.push({ mesh: over(ON_AIR.sign, 0.02, dark(null, { color: "#1a0a10" })), at: (t) => 0.8 * (1 - lampAt(90, t, true)) });
+    dims.push({ mesh: over(ON_AIR.dot, 0.03, dark(round, { color: "#6d1712" })), at: (t) => 0.5 - 0.5 * Math.cos(t * 2.3) });
+  }
+  // He is drawn between the bars, which stand before him, and in the offices behind the panes; the picture of him goes by in the opening.
+  const { w, h } = holes[0]!, high = h * PASSER.h, broad = h * PASSER.w;
+  const he = picture(160, 300, (paint) => {
+    paint.fillStyle = "#fff";
+    paint.filter = "blur(2px)";
+    paint.translate(5, 5);
+    paint.fill(new Path2D(passerPath(150, 300)));
+  });
+  he.repeat.set(w / broad, h / high);
+  const between = picture(w, h, (paint) => {
+    paint.fillStyle = "#fff";
+    paint.fillRect(0, 0, w, h);
+    paint.fillStyle = "#2a2a2a";
+    if (offices) for (let pane = 1; pane < 4; pane++) paint.fillRect(pane * 89 - 7, 0, 7, h);
+    else {
+      for (let bar = 0; bar < 11; bar++) paint.fillRect(bar * 31, 0, 13, h);
+      paint.fillRect(0, 134, w, 14);
+    }
+    // No edge of the opening is seen on him: he comes out of the dark at its sides, and his feet are lost in it.
+    paint.globalCompositeOperation = "multiply";
+    const sides = paint.createLinearGradient(0, 0, w, 0), foot = paint.createLinearGradient(0, h * 0.6, 0, h);
+    for (const [at, c] of [[0, "#000"], [0.12, "#fff"], [0.88, "#fff"], [1, "#000"]] as const) sides.addColorStop(at, c);
+    for (const [at, c] of [[0, "#fff"], [0.9, "#000"]] as const) foot.addColorStop(at, c);
+    for (const shade of [sides, foot]) {
+      paint.fillStyle = shade;
+      paint.fillRect(0, 0, w, h);
+    }
+  });
+  const passers = holes.map((o) => over(o, 0.01, dark(he, { alphaMap: between, opacity: 0.86 })));
+  return {
+    root,
+    animate(time) {
+      for (const { mesh, at } of dims) {
+        const deep = time === 0 ? 0 : at(time);
+        mesh.visible = deep > 0.01;
+        mesh.material.opacity = deep;
+      }
+      const now = time === 0 ? null : passerAt(5, time, holes.length);
+      passers.forEach((mesh, i) => { mesh.visible = now?.cell === i; });
+      if (now !== null) he.offset.set(1 - (now.across * (w + broad)) / broad, -0.02 * now.up);
+    },
+  };
+}
+
 const vertex = `
   varying vec2 tex;
   varying vec3 point;
@@ -259,7 +349,7 @@ const shafts = `
     #include <colorspace_fragment>
   }`;
 
-export function makeWorld(backdrop: string, title: boolean): { root: THREE.Group; animate(time: number, scenery?: Readonly<Record<string, string | number>>): void } {
+export function makeWorld(backdrop: string, title: boolean): { root: THREE.Group; animate(time: number, mood?: Readonly<Record<string, number>>, scenery?: Readonly<Record<string, string | number>>): void } {
   if (backdrop === CONTAINMENT) return containment(wallCanvas());
   const root = new THREE.Group();
   const palette = placeInks(backdrop);
@@ -273,7 +363,8 @@ export function makeWorld(backdrop: string, title: boolean): { root: THREE.Group
   floor.rotation.x = -Math.PI / 2;
   floor.scale.set(40, 9, 1);
   floor.position.set(0, -1.68, -1.5);
-  root.add(wall, floor);
+  const lives = wallLives(backdrop, title, plane);
+  root.add(wall, floor, lives.root);
   const fill = new THREE.HemisphereLight(0xe4f9ff, 0x9684aa, 1.42);
   const key = new THREE.DirectionalLight(0xffefd8, 2.05);
   key.position.set(-3, 5, 4);
@@ -284,7 +375,7 @@ export function makeWorld(backdrop: string, title: boolean): { root: THREE.Group
   const beams: THREE.Mesh[] = [];
   const black = new THREE.MeshBasicMaterial({ color: "#07121e" });
   const tube = new THREE.MeshBasicMaterial({ color: "#d7ffff" });
-  const warning = new THREE.MeshBasicMaterial({ color: palette.signal });
+  const warnings: THREE.MeshBasicMaterial[] = [];
   // The lamp over him is a light of its own: it stutters while he is afraid (fear.ts; asked for so, 2026-12-23: "one strip light stutters").
   const his = { tube: tube.clone(), light: new THREE.Color(palette.light) };
   const hisBeam = beamMaterial.clone();
@@ -307,6 +398,8 @@ export function makeWorld(backdrop: string, title: boolean): { root: THREE.Group
       root.add(beam);
       girder(side * offset, 4.03, -4, .76, .38, .49, black).rotation.z = -.35 * side;
       girder(side * offset, 3.84, -3.74, .59, .088, .12, over ? his.tube : tube).rotation.z = -.35 * side;
+      const warning = new THREE.MeshBasicMaterial({ color: palette.signal });
+      warnings.push(warning);
       girder(side * (offset + .29), 4.06, -3.73, .07, .07, .07, warning);
     }
     if (palette !== PLACES[2]) {
@@ -333,11 +426,8 @@ export function makeWorld(backdrop: string, title: boolean): { root: THREE.Group
   let hung: { readonly says: string; readonly mesh: THREE.Mesh } | null = null;
   return {
     root,
-    animate(time, scenery) {
+    animate(time, _mood, scenery) {
       clock.value = time;
-      const bright = afraid() ? failing(time) : 1;
-      his.tube.color.set(tube.color).multiplyScalar(.12 + .88 * bright);
-      his.light.set(palette.light).multiplyScalar(bright);
       const says = scenery?.["sign"];
       if (typeof says === "string" && hung?.says !== says) {
         hung?.mesh.removeFromParent();
@@ -345,7 +435,12 @@ export function makeWorld(backdrop: string, title: boolean): { root: THREE.Group
         root.add(hung.mesh);
       }
       if (hung !== null) hung.mesh.visible = says !== undefined;
-      warning.color.set(palette.signal).multiplyScalar(.55 + .45 * Math.sin(time * 4));
+      // Each in its own time (2026-12-23): all six went in one beat.
+      warnings.forEach((warning, index) => warning.color.set(palette.signal).multiplyScalar(.55 + .45 * Math.sin(time * (3.3 + index * .23) + (time === 0 ? 0 : index * 2.2))));
+      lives.animate(time);
+      const bright = afraid() ? failing(time) : 1;
+      his.tube.color.set(tube.color).multiplyScalar(.12 + .88 * bright);
+      his.light.set(palette.light).multiplyScalar(bright);
       air.position.y = .19 * Math.sin(time * .42);
       air.rotation.z = .03 * Math.cos(time * .29);
       beams.forEach((beam, index) => {

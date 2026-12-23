@@ -42,7 +42,7 @@ describe("the debt's value at the leaf", () => {
     expect(valueOf(fixture, owing)).toBeGreaterThan(valueOf(fixture, giftless));
   });
 
-  it("a landing that lets a debt go raises the value: its Bailiff is on her side", () => {
+  it("a landing that lets a debt go raises the value: its Bailiff costs her nothing more", () => {
     const owing = fight(fixture, owingFrenzy);
     const paid = plant(fixture, owing, (d) => {
       d.owed = [];

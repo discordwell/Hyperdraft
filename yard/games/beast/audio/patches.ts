@@ -16,7 +16,7 @@ import type { Patch } from "../../../packages/client/tools/audio/patches.ts";
 import { PATCHES as SHARED } from "../../../packages/client/tools/audio/patches.ts";
 import type { Synth } from "../../../packages/client/tools/audio/synth.ts";
 import type { BeastSound } from "./cues.ts";
-import { LANDS_PATCHES } from "./kinds.ts";
+import { ENTERS_PATCHES, LANDS_PATCHES } from "./kinds.ts";
 
 const fx = (ms: number, level: number, draw: (s: Synth) => void, variants: 1 | 2 | 3 = 3): Patch => ({ ms, variants, level, draw });
 
@@ -303,6 +303,13 @@ export const PATCHES: { readonly [K in BeastSound]: Patch } = {
     steel(s, 0.27, s.vary(640, 0.05), 0.15, 0.6);
     steel(s, 0.3, s.vary(910, 0.05), 0.12, 0.4);
   }),
+  // It runs for it, out of the room: a start, and feet that scrabble for a hold and go off, fainter and duller each step.
+  "thing.flees": fx(820, -3, (s) => {
+    s.tone({ type: "triangle", freq: s.vary(430, 0.06), to: 760, at: 0, dur: 0.1, attack: 0.006, peak: 0.45 });
+    s.grains({ at: 0.13, span: 0.1, count: 9, dur: [0.004, 0.01], freq: [900, 2600], q: 3, db: [-18, -8] });
+    for (let i = 0; i < 8; i++) s.footfall(0.2 + i * 0.068, 0.95 * 0.76 ** i, s.vary(1900 - i * 170, 0.1));
+    s.burst({ at: 0.24, dur: 0.42, type: "bandpass", freq: 1300, to: 420, q: 0.9, attack: 0.04, peak: 0.28 });
+  }),
   // It calms back down to its nerve: a breath let out, low, and a soft open fifth.
   "thing.calms": fx(720, -7, (s) => {
     s.burst({ at: 0, dur: 0.6, type: "bandpass", freq: 900, to: 300, q: 0.8, attack: 0.004, peak: 0.6 });
@@ -431,6 +438,10 @@ export const PATCHES: { readonly [K in BeastSound]: Patch } = {
   "bars.up": fx(420, -3, (s) => {
     steel(s, 0, s.vary(520, 0.05), 0.32);
     thump(s, 0, 120, 0.06, 0.4);
+  }),
+  // One rod of them home in its place: a short clink, heard a tone higher for each (client/door.tsx `CageBars`).
+  "bars.rod": fx(150, -11, (s) => {
+    steel(s, 0, s.vary(460, 0.02), 0.09);
   }),
   // A bar down: drawn up out of its slot, metal on metal, and set aside.
   "bars.down": fx(360, -6, (s) => {
@@ -582,6 +593,13 @@ export const PATCHES: { readonly [K in BeastSound]: Patch } = {
     swish(s, 0.06, 0.42, 420, 1500, 0.4);
     s.grains({ at: 0.1, span: 0.36, count: 9, dur: [0.006, 0.014], freq: [380, 900], q: 5, db: [-24, -14] });
   }, 1),
+  // On the title he knocks on his lens to see whether it records: a fingertip on glass, close to the microphone, and the
+  // stand under it gives a little.
+  "lens.knock": fx(170, -9, (s) => {
+    s.tone({ type: "sine", freq: s.vary(148, 0.04), to: 92, at: 0, dur: 0.09, attack: 0.001, peak: 1 });
+    s.burst({ at: 0, dur: 0.01, type: "bandpass", freq: 1700, q: 2.2, attack: 0.0004, peak: 0.55 });
+    s.tone({ type: "triangle", freq: s.vary(1240, 0.03), at: 0.002, dur: 0.03, attack: 0.0006, peak: 0.16 });
+  }, 1),
   // One more of the prices a cell pays, on its tag: a key of the till, and its small bell.
   "price.counts": fx(260, -5, (s) => {
     s.burst({ at: 0, dur: 0.012, type: "bandpass", freq: 2100, q: 1.6, attack: 0.0004, peak: 0.7 });
@@ -731,6 +749,7 @@ export const PATCHES: { readonly [K in BeastSound]: Patch } = {
     s.burst({ at: 0, dur: 0.03, type: "bandpass", freq: s.vary(1300, 0.08), q: 0.9, attack: 0.0006, peak: 0.9 });
     s.burst({ at: 0, dur: 0.08, type: "bandpass", freq: 600, q: 1, attack: 0.001, peak: 0.6 });
   }),
+  ...ENTERS_PATCHES,
   ...LANDS_PATCHES,
   // Block took all of it: he ducked, and it hits the cushion.
   "hit.blocked": fx(200, -2, (s) => {
@@ -1050,6 +1069,11 @@ export const PATCHES: { readonly [K in BeastSound]: Patch } = {
   "ui.press": fx(60, -13, (s) => {
     s.burst({ at: 0, dur: 0.016, type: "bandpass", freq: s.vary(1700, 0.05), q: 1.6, attack: 0.0006 });
     s.tone({ type: "sine", freq: s.vary(410, 0.03), to: 320, at: 0, dur: 0.04, attack: 0.001, peak: 0.5 });
+  }),
+  // The pointer comes to a thing: the end of a fingernail, once.
+  "ui.over": fx(34, -23, (s) => {
+    s.burst({ at: 0, dur: 0.007, type: "bandpass", freq: s.vary(3100, 0.05), q: 2.2, attack: 0.0004 });
+    s.tone({ type: "sine", freq: s.vary(980, 0.03), to: 820, at: 0, dur: 0.02, attack: 0.0006, peak: 0.35 });
   }),
   "ui.shut": fx(190, -12, (s) => {
     for (const at of [0, 0.085]) {

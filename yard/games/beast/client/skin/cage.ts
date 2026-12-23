@@ -4,7 +4,7 @@
 // brightest metal in the room (the coordinator, 2026-12-23). Every part is strokes laid one on another along its own middle,
 // so a bowed bar is as round as a straight one, and nothing here has an id: many cells stand on a page at once.
 
-import type { CageBent } from "../shape.tsx";
+import type { CageBent, Rods } from "../shape.tsx";
 import type { Size } from "../../../../packages/shell/src/game.ts";
 import { box, ellipse, fine, flat, n, poly, svg } from "../lines.ts";
 import { PALETTE } from "../skin.tsx";
@@ -47,16 +47,56 @@ export const tag = (x: number, y: number, w: number, h: number): string =>
   `<path d="M${n(x)} ${n(y)}L${n(x + w * 0.02)} ${n(y + h * 0.12)}" fill="none" stroke="#dfeef1" stroke-width="${fine(Math.max(1, w * 0.007))}"/>` +
   flat(poly([[x - w * 0.05, y + h * 0.12], [x + w * 0.09, y + h * 0.12], [x + w * 0.09, y + h * 0.22], [x - w * 0.05, y + h * 0.22]]), PALETTE.pink) + flat(poly([[x - w * 0.05, y + h * 0.12], [x + w * 0.09, y + h * 0.12], [x + w * 0.09, y + h * 0.135], [x - w * 0.05, y + h * 0.135]]), PALETTE.chalkLight);
 
-/** A frame `w` wide and `h` high from the box's left and top: its bars at `at` of its width, its rails, their rivets. */
-function framed(w: number, h: number, wide: number, thick: number, at: readonly number[], bow = 0): string {
+/**
+ * Where each rod stands, of twelve places from one end post to the other: the first six are as even a cage as all twelve,
+ * and none moves for the next. The first twelve stand; the twelve after them lie across those, in the same order from the top.
+ */
+const PLACES = [5, 1, 9, 3, 7, 11, 6, 2, 10, 4, 8, 0] as const;
+/** As many as are drawn: what more there is, the number says. */
+const MOST = 2 * PLACES.length;
+
+/** The rods in a frame of `framed`'s measures: each lies `dropped` off its place, in the frame's heights, and those a held card would put up are dashed there. */
+function rods(w: number, h: number, wide: number, thick: number, ends: readonly [number, number], bow: number, bars: Rods): string {
+  const lift = h * 0.1 * bow, first = thick / 2 + 1, last = h - thick / 2 - 1, thin = Math.max(2.5, wide * 0.3);
+  const [x0, x1] = [w * ends[0] + wide / 2, w * ends[1] - wide / 2];
+  const bulge = (x: number): number => w * 0.32 * (x / w - 0.5) * bow;
+  const one = (k: number, dashed: boolean): string => {
+    const place = (PLACES[k % PLACES.length]! + 1) / (PLACES.length + 1);
+    if (k < PLACES.length) {
+      const x = x0 + (x1 - x0) * place, y = first - lift * 4 * (x / w) * (1 - x / w);
+      return dashed ? dash(`M${n(x)} ${n(y)}Q${n(x + 2 * bulge(x))} ${n((y + last) / 2)} ${n(x)} ${n(last)}`, thin) : bar(x, y, last, thin, bulge(x));
+    }
+    const y = thick + (h - 2 * thick) * place, round = 4 * (y / h) * (1 - y / h);
+    const [from, to] = [w * ends[0] + bulge(w * ends[0]) * round, w * ends[1] + bulge(w * ends[1]) * round];
+    return dashed ? dash(`M${n(from)} ${n(y)}H${n(to)}`, thin) : rail(ROUND, from, y, to, y, thin);
+  };
+  let out = "";
+  const up = Math.min(bars.up, MOST);
+  // Those across go before those that stand.
+  for (let k = 0; k < up; k++) {
+    const off = bars.dropped === undefined ? 0 : bars.dropped(k);
+    if (off === null) continue;
+    out += off === 0 ? one(k, false) : `<g transform="translate(0 ${n(off * h)})" opacity="${n(Math.min(1, 2.6 * (1.3 - Math.abs(off))))}">${one(k, false)}</g>`;
+  }
+  for (let k = up; k < Math.min(MOST, bars.up + (bars.more ?? 0)); k++) out += one(k, true);
+  return out;
+}
+/** A rod that is not there yet, in the dashes of all that a held card would do. */
+const dash = (d: string, width: number): string => `<path d="${d}" fill="none" stroke="#04101b" stroke-opacity="0.55" stroke-width="${fine(width * 0.9)}"/><path d="${d}" fill="none" stroke="${PALETTE.pink}" stroke-width="${fine(width * 0.6)}" stroke-dasharray="${fine(width * 1.5)} ${fine(width)}"/>`;
+
+/** A frame `w` wide and `h` high from the box's left and top: its bars at `at` of its width, its rails, their rivets; `between`, what stands between its bars, goes behind its rails. */
+function framed(w: number, h: number, wide: number, thick: number, at: readonly number[], bow = 0, between = ""): string {
   const lift = h * 0.1 * bow, top = thick / 2 + 1, foot = h - thick / 2 - 1, r = Math.max(1, thick * 0.17);
   const up = (f: number): number => lift * 4 * f * (1 - f);
   return (
-    at.map((f) => bar(w * f, top - up(f), foot, wide, w * 0.32 * (f - 0.5) * bow)).join("") +
+    between + at.map((f) => bar(w * f, top - up(f), foot, wide, w * 0.32 * (f - 0.5) * bow)).join("") +
     rail(FOOT, 1, foot, w - 1, foot, thick) + rail(BEVELLED, 1, top, w - 1, top, thick, lift) +
     at.map((f) => rivet(w * f, top - up(f), r) + rivet(w * f, foot, r)).join("")
   );
 }
+
+/** The open cage's two end posts, across its body. */
+const ENDS = [0.07, 0.93] as const;
 
 /** A shut cell, over a caught figure: four thick upright bars and never a mesh, so what is in it is seen. */
 export function cell(size: Size): string {
@@ -71,14 +111,15 @@ export function cell(size: Size): string {
  * cell's own frame in `body` of the box's width, and its gate swung open on its hinge at the right, so the room can run in.
  * The door shuts as the turn ends (`cell` is the same cage with its gate to). `bent`: with more in it than its bars hold
  * (door.tsx `CageBars`), each bar's middle goes out from the cage's own, the outer ones furthest, and the top goes up.
+ * `bars`: a rod for each bar he has put up, between its two end posts (2026-12-23); without them it has four bars as a cell has.
  */
-export function openCage(size: Size, bent: CageBent, body: number): string {
+export function openCage(size: Size, bent: CageBent, body: number, bars?: Rods): string {
   const { w, h } = size;
   const thick = Math.max(5, h * 0.075), wide = Math.max(5, w * 0.075), bw = w * body;
   const hx = bw * 0.94 + wide * 0.4, gx = hx + (w - wide * 0.4 - hx) * Math.max(0.12, bent.gate ?? 0);
   return svg(
     size,
-    `<g data-cage="open">${shadow(bw / 2, h - thick * 0.4, bw * 0.5, thick * 0.8) + (bent.gate === null ? "" : shadow((hx + gx) / 2, h - thick * 0.3, (gx - hx) * 0.55, thick * 0.4) + `<g data-gate="">${swung(hx, gx, h, wide, thick)}</g>`) + framed(bw, h, wide, thick, [0.07, 0.355, 0.645, 0.93], bent.bow) + tag(bw * 0.5, thick, w, h)}</g>`,
+    `<g data-cage="open">${shadow(bw / 2, h - thick * 0.4, bw * 0.5, thick * 0.8) + (bent.gate === null ? "" : shadow((hx + gx) / 2, h - thick * 0.3, (gx - hx) * 0.55, thick * 0.4) + `<g data-gate="">${swung(hx, gx, h, wide, thick)}</g>`) + (bars === undefined ? framed(bw, h, wide, thick, [0.07, 0.355, 0.645, 0.93], bent.bow) : framed(bw, h, wide, thick, ENDS, bent.bow, rods(bw, h, wide, thick, ENDS, bent.bow, bars))) + tag(bw * 0.5, thick, w, h)}</g>`,
     `0 0 ${n(w)} ${n(h)}`,
     "none",
     true,

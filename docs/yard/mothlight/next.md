@@ -28,7 +28,7 @@ An act is a sea chart: `MapRules` (`packages/core/src/content.ts`; worked exampl
 | Fight | An ordinary fight. Gold is a range. |
 | Hard fight | An elite: a choice of two relics, more gold. Two or three an act, each reachable by more than one way. |
 | Cove | Rest or upgrade a card; before that, a warm bed for gold. |
-| Shop | Five cards, three relics, one card removed for a price that shows once you ask. It buys the light in your lantern, 15 gold a light, and the lantern goes out: with six lights and little gold there is a choice there still. |
+| Shop | Five cards, three relics, one card removed for a price that shows once you ask. It buys the light in your lantern, one at a time, 30 gold each, and says what your next fight then starts with: with six lights and little gold there is a choice there still. |
 | Wreck | No fight: a relic of two, or gold. Rare. What it shows is what it holds, whatever you meet on the way; in Act 1 nothing rare. |
 | Dark water | A question mark. **With the lantern lit, the chart shows what it is.** Behind it: a small choice, or an ambush that pays better. |
 | The beacon | The boss. |

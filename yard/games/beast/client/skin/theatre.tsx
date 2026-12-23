@@ -5,6 +5,7 @@ import { makeStage } from "../../../../packages/shell/src/cinema/stage.tsx";
 import { makeStills } from "../../../../packages/shell/src/cinema/still.ts";
 import type { Act, Told } from "../../../../packages/shell/src/stage/director.ts";
 import { figureOf, makeCast, makeFallen } from "./cast.ts";
+import { frontNow } from "./front.ts";
 import { PORTER, ROOM_DOOR_ART, SIDE_DOOR } from "./names.ts";
 import type { Rect, StageApi, StageProps, StageScene } from "../../../../packages/shell/src/game.ts";
 import { ROOM, type Body, type Room } from "./places.ts";
@@ -38,9 +39,12 @@ export const cast = (key: string) => {
 /** How far toward the camera the Porter stands, in his heights. */
 const PORTER_AHEAD = 1;
 
+/** Where he stands on the title, right of its middle, in heights of it: title-hall.jpg has him there too. */
+const TITLE_ACROSS = .389;
+
 const show = {
   makeWorld, makeCast: cast, rim: 0x84ffff, key: 0xffdcc8, accent: 0xff526c,
-  titleHeight: 2.75, titleX: .42, titleY: -.18, turn: -.32, float: 0, blow: .4,
+  titleHeight: 2.75, titleX: .42, titleAcross: TITLE_ACROSS, titleY: -.18, turn: -.32, float: 0, blow: .4,
   titleSees: { wheel: "[data-wheel]", press: REARS, ms: REARS_MS },
 };
 
@@ -76,7 +80,7 @@ export function inFight(key: string) {
 }
 
 export const Broadcast = makeTitle(show);
-const Stage = makeStage({ ...show, makeCast: inFight });
+const Stage = makeStage({ ...show, makeCast: inFight, front: { on: frontNow, not: "hero" } });
 
 /** The scene as the fight's table sets it (table.tsx `sceneWith`): with the open cage's place, in the stage's own rect, and its lights down while the door that wins the fight has just slammed, further down on a boss (../last-door.ts). */
 export type CagedScene = StageScene & { readonly cage?: Pick<Rect, "x" | "w">; readonly lights?: "dim" | "low" };

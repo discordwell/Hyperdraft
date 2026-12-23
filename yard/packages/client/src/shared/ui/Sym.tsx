@@ -357,7 +357,7 @@ export function TraitChip(props: { readonly id: string; readonly n?: number; rea
  * shield. When part of it cannot be known the number is the known part, a floor: a "+" follows it and then each
  * cause (`causes`: the hidden glyph, the draw pile's), never a bare "?"; the tooltip says what is not known and why.
  */
-export function HeartTag(props: { readonly loss: number; /** Gold that goes in its place. */ readonly gold?: number; readonly causes?: ReactNode; readonly label: string; readonly scale?: number; readonly attrs?: PartAttrs }) {
+export function HeartTag(props: { readonly loss: number; /** The health you have after it, where you change places with somebody then. */ readonly then?: number | null; /** Gold that goes in its place. */ readonly gold?: number; readonly causes?: ReactNode; readonly label: string; readonly scale?: number; readonly attrs?: PartAttrs }) {
   const u = props.scale ?? 1;
   const floor = props.causes !== undefined && props.causes !== null && props.causes !== false;
   const gold = props.gold ?? 0;
@@ -380,6 +380,12 @@ export function HeartTag(props: { readonly loss: number; /** Gold that goes in i
       {floor && (
         <span data-heart-causes="true" style={{ display: "inline-flex", alignItems: "center", gap: 2 * u }}>
           {props.causes}
+        </span>
+      )}
+      {props.then != null && (
+        <span data-heart-then={props.then} style={{ display: "inline-flex", alignItems: "center", gap: 3 * u }}>
+          <Sym name="swap" size={19 * u} style={{ color: "var(--glyph)" }} />
+          <span style={{ ...NUMBER, fontSize: 23 * u }}>{props.then}</span>
         </span>
       )}
       {pad.node}

@@ -25,23 +25,23 @@ import { CAGE, DARE } from "../mechanics/types.ts";
 import type { ScriptHeard } from "../client/shape.tsx";
 import type { Move } from "../client/turns.ts";
 import type { BedId } from "./beds.ts";
-import { KIND_LANDS } from "./kinds.ts";
+import { KIND_ENTERS, KIND_LANDS } from "./kinds.ts";
 
 /** Every sound the game plays, each a synthesized patch (patches.ts). `ui.` sounds are on the interface's bus. */
 export const SOUNDS = [
   // The hand
   "card.draw", "card.play", "card.discard", "card.shuffle", "card.spent", "card.lift", "card.over", "card.back",
   // His scare, and what it does to a thing
-  "beast.leaps", "beast.honk", "fright.land", "fright.panic", "thing.runs", "thing.calms", "thing.found", "thing.prized", "thing.winds", "thing.lunge",
+  "beast.leaps", "beast.honk", "fright.land", "fright.panic", "thing.runs", "thing.flees", "thing.calms", "thing.found", "thing.prized", "thing.winds", "thing.lunge",
   // It comes for him, by the kind of body it has (`COMES_SOUND`)
   "comes.wings", "comes.wheels", "comes.paws", "comes.heap", "comes.arms", "comes.rug", "comes.legs", "comes.stone", "comes.person",
-  // Its blow lands on him, by the same (kinds.ts)
-  ...KIND_LANDS,
+  // It walks into the room, and its blow lands on him, by the same (kinds.ts)
+  ...KIND_ENTERS, ...KIND_LANDS,
   "status.cornered", "status.star", "status.counted", "status.other",
   // The cage's bars
-  "cage.rattle", "bars.shiver", "bars.up", "bars.down", "bars.taken", "bars.broken", "bars.cut",
+  "cage.rattle", "bars.shiver", "bars.up", "bars.rod", "bars.down", "bars.taken", "bars.broken", "bars.cut",
   // The door, and a thing caged
-  "door.shut", "door.quake", "door.boss", "door.held", "door.burst", "door.locked", "door.opens", "gate.unlocks", "gate.changes", "line.door", "room.opens", "room.takes", "price.counts", "cell.sits", "cell.head", "lens.lands",
+  "door.shut", "door.quake", "door.boss", "door.held", "door.burst", "door.locked", "door.opens", "gate.unlocks", "gate.changes", "line.door", "room.opens", "room.takes", "price.counts", "cell.sits", "cell.head", "lens.lands", "lens.knock",
   // The show: Hype, the noise, and the trophies that change them
   "hype.up", "hype.spent", "show.power", "show.megaphone", "megaphone.blast", "show.louder", "show.bullhorn", "show.hush",
   "show.confetti", "show.popper", "show.muffled", "crowd.wild", "ring.light", "keys.jingle", "keys.clink",
@@ -61,7 +61,7 @@ export const SOUNDS = [
   // The last room's lines: a word of his and of hers, the terminal's window, its keys and hers
   "line.his", "line.hers", "term.opens", "term.shuts", "term.types", "term.keys", "term.enter", "term.sends",
   // The interface
-  "ui.full", "ui.dud", "ui.press", "ui.shut",
+  "ui.full", "ui.dud", "ui.press", "ui.over", "ui.shut",
 ] as const;
 export type BeastSound = (typeof SOUNDS)[number];
 
@@ -377,7 +377,8 @@ export function soundOf(e: GameEvent, bosses: ReadonlySet<string> = PACK_BOSSES)
       return null;
     case "arrived":
       if (e.def === HIM) return null;
-      return own(ROOM_SOUND, e.def as string) ?? (bosses.has(e.def) ? "thing.arrive.boss" : fromTheDoor(e.from) ? "door.opens" : "thing.arrive");
+      // Anybody else is heard by its beat (client/beats.tsx `entersBeats`), which knows its kind and how many came before it.
+      return own(ROOM_SOUND, e.def as string) ?? (bosses.has(e.def) ? "thing.arrive.boss" : fromTheDoor(e.from) ? "door.opens" : null);
     case "defeated":
       // A caged thing rings the bell: one more subscribed (style packet 2's bell).
       return e.caged === true ? "cell.head" : null;
@@ -405,11 +406,12 @@ export function beatSoundOf(hero: string): (b: Beat) => BeastSound | null {
 
 /**
  * The player's own hand on a page (packages/shell/src/game.ts `GameAudio.touch`; 2026-12-23): a card under the pointer
- * ("a soft tick", as asked: client/audio.ts `POINTED`), one up off the table and back in its place, a control pressed, and
- * one that takes no press now. What a press then does has its own cues.
+ * ("a soft tick", as asked: client/audio.ts `POINTED`), and anything else that takes a press or a thing in the room, softer
+ * still (as asked: "a soft tick; the foe looks at the pointer"); a card up off the table and back in its place, a control
+ * pressed, and one that takes no press now. What a press then does has its own cues.
  */
 export function touchSound(what: Touch, kind: Touched["kind"]): BeastSound | null {
-  if (what === "over") return kind === "card" ? "card.over" : null;
+  if (what === "over") return kind === "card" ? "card.over" : "ui.over";
   if (kind === "control") return what === "press" ? "ui.press" : what === "refused" ? "ui.shut" : null;
   return what === "lift" ? "card.lift" : what === "press" ? "ui.press" : "card.back";
 }
