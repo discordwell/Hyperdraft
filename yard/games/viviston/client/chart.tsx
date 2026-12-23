@@ -186,10 +186,11 @@ export function ChartPage(props: Props) {
   const berthAt = (id: string): At => berth(spot(id), solidsOf(id, stops, { spots, moored }, l.phone), ways.map((x) => ({ points: x.fall.points, dear: ahead.has(pair(x.a, x.b)) })), w, groundOf(box.size, l, feed !== null, local.behind > 0));
   // What draws the painted fight comes while the chart is read; its pictures as soon as it is known which fight that is (`look/needs.ts`).
   useEffect(() => { const wait = setTimeout(() => { void import("../look/corvettes.ts"); }, 400); return () => clearTimeout(wait); }, []);
+  const gone = hasGone(obs);
+  useEffect(() => { if (gone) goes(); }, [gone]);
   // While the days go by she falls: from her berth onto the way, along it, and to her berth at the other end.
   useEffect(() => {
     if (sails === null) return;
-    goes();
     const legs = sails.way.slice(1).flatMap((to, i) => {
       const from = sails.way[i] ?? "";
       const x = ways.find((q) => (q.a === from && q.b === to) || (q.a === to && q.b === from));
@@ -373,6 +374,9 @@ export function Locked({ id, size, whole }: { readonly id: string; readonly size
   );
 }
 
+/** She has gone to a stop in this act, beyond the one where she came in. */
+const hasGone = (obs: Observation): boolean => obs.chart.stops.some((s) => s.been && s.kind !== "gate");
+
 /** What stands at the stop that is pointed at, and what going there costs. */
 export function Told({ box, stop, obs, phone, touch, left, send }: { readonly box: DesignBox; readonly stop: SeenStop | null; readonly obs: Observation; readonly phone: boolean; readonly touch: boolean; readonly left: boolean; readonly send: Props["send"] }) {
   const begins = obs.begins.map((b) => beginWords[b]).filter((x) => x !== undefined);
@@ -380,7 +384,7 @@ export function Told({ box, stop, obs, phone, touch, left, send }: { readonly bo
   if (stop === null) {
     if (phone) return null;
     // At rest the chart is alone on the page: what a stop is, its card says (the trial of the new look, 2026-12-23).
-    return <p className="pl-hint">{obs.lights <= 0 && <b className="hf-bad">{CHART.dark(obs.dark)} </b>}{begins.map((b) => <b key={b}>{b}. </b>)}{obs.lights > 0 && begins.length === 0 && !went() && CHART.point}</p>;
+    return <p className="pl-hint">{obs.lights <= 0 && <b className="hf-bad">{CHART.dark(obs.dark)} </b>}{begins.map((b) => <b key={b}>{b}. </b>)}{obs.lights > 0 && begins.length === 0 && !went() && !hasGone(obs) && CHART.point}</p>;
   }
   const { pays } = stop;
   const last = stop.kind === "boss" && obs.act === obs.acts;
