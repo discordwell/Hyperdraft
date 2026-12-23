@@ -966,7 +966,8 @@ export class Director {
         r.lift.to(t, ms * 0.35, -0.12 * f.height, ease.out).to(t + ms * 0.35, ms * 0.35, 0, ease.inOut);
       }
       r.squash.set(t + ms, 0.05).to(t + ms, 220, 0, ease.out);
-    } else r.slot.place(f.feet.x);
+    } else if (moves && !r.slot.still(t)) r.slot.retarget(f.feet.x);
+    else r.slot.place(f.feet.x);
     r.height = f.height;
     r.feetY = f.feet.y;
   }

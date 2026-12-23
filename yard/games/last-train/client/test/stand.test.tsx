@@ -140,25 +140,35 @@ describe("the handcar of a man on the line", () => {
 });
 
 describe("a carriage a foe comes aboard", () => {
-  it("goes down 10 px as he lands on it, and up again; no other does, nor one he stood on as the page opened", () => {
-    const deepest = (ground: boolean): readonly number[] => {
+  // Regression (2026-12-23): it went down 270 ms before he was there. His place is on it from the moment he leaps at the
+  // engine, and he is drawn coming back from his blow long after.
+  it("goes down 10 px as he comes down on it, and up again; no other does, nor one he stood on as the page opened", () => {
+    const LANDS_AT = 400;
+    const seen = (ground: boolean): { readonly deepest: readonly number[]; readonly from: number } => {
       const travel = new Travel();
       const ride = new Ride(travel);
       const plain = new Ride(travel);
-      const feet = { x: 700, y: 250 };
-      const down = [0, 0];
+      const rider = { id: "e1", rides: "car:2", feet: { x: 700, y: 250 } };
+      const deepest = [0, 0];
+      let from = Number.NaN;
       for (let t = 0; t < 1200; t += 8) {
         travel.step(8);
-        const here = { x: Math.max(700, 1100 - t), y: 250 };
-        ride.boards([ground && t < 8 ? { id: "e1", feet: { x: 1100, y: 600 } } : { id: "e1", rides: "car:2", feet }], () => here);
-        for (const n of [1, 2]) down[n - 1] = Math.max(down[n - 1]!, ride.vehicle(`car:${n}`, n, 700, 200, 1).dy - plain.vehicle(`car:${n}`, n, 700, 200, 1).dy);
+        const onGround = ground && t < 8;
+        ride.boards([onGround ? { id: "e1", feet: { x: 700, y: 600 } } : rider]);
+        if (!onGround) ride.aboard(rider, { x: Math.min(700, 300 + t), y: 250 });
+        for (const n of [1, 2]) {
+          const down = ride.vehicle(`car:${n}`, n, 700, 200, 1).dy - plain.vehicle(`car:${n}`, n, 700, 200, 1).dy;
+          deepest[n - 1] = Math.max(deepest[n - 1]!, down);
+          if (down > 0.5 && Number.isNaN(from)) from = t;
+        }
       }
-      return down;
+      return { deepest, from };
     };
-    const [other, his] = deepest(true);
+    const { deepest: [other, his], from } = seen(true);
     expect(other).toBe(0);
     expect(his).toBeCloseTo(10, 0);
-    expect(deepest(false)).toEqual([0, 0]);
+    expect(Math.abs(from - LANDS_AT), "as he comes down").toBeLessThan(33);
+    expect(seen(false).deepest).toEqual([0, 0]);
   });
 });
 

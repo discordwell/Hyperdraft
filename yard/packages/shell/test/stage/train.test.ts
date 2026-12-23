@@ -161,6 +161,10 @@ describe("the train's stage", () => {
     d.place(scene(f("foe", 600, 300, "car")), 1000);
     const at = (t: number) => d.sampleOf(d.rigs.get("foe")!, t, o);
     expect([at(1000).x, at(1000).y]).toEqual([1000, 700]);
+    // The scene comes again on the way (its label changed): he goes on climbing, and is not there at once.
+    const midway = at(1100);
+    d.place(scene(f("foe", 600, 300, "car")), 1100);
+    expect([at(1100).x, at(1100).y]).toEqual([midway.x, midway.y]);
     expect(at(1100).x).toBeGreaterThan(600);
     expect([at(3000).x, at(3000).y]).toEqual([600, 300]);
     expect(Math.min(...Array.from({ length: 200 }, (_, i) => at(1000 + i * 10).y)), "never over where he will be").toBeGreaterThanOrEqual(299);

@@ -223,7 +223,7 @@ export const makeScenery: SceneryMaker = ({ art }): Scenery => {
         // As a highball lets go, the cars run up on each other, front to back.
         if (hard && !travel.hard) ride.jolt(7);
         ride.step();
-        ride.boards(scene.figures, f.where);
+        ride.boards(scene.figures);
         heat += (running.heat - heat) * (1 - Math.exp(-f.dt / 260));
       } else heat = running.heat;
       camera = null;
@@ -281,6 +281,7 @@ export const makeScenery: SceneryMaker = ({ art }): Scenery => {
       if (aboard) on.gear.visible = false;
       const root = layer.parent?.parent;
       const man = root ? { x: root.x, y: root.y, feet: layer.pivot.x } : undefined;
+      if (figure !== undefined && man !== undefined) ride.aboard(figure, man);
       const whole = !aboard && gear.dress(who, at, on.gear, going, turnsAbout(art, at.art, at.pose, figure?.faces), man);
       fires.dress(who, at.art, at.pose, on.burned, on.flames, layer.pivot);
       wide.dress(who, FIG.engine, at.art, on.burned, layer.pivot);

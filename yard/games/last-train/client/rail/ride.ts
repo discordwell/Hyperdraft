@@ -53,9 +53,10 @@ export const TROLLEY_DECK = 11;
 
 type Jolt = { readonly at: number; readonly from: number; readonly size: number };
 type Kick = { readonly at: number; readonly size: number };
-/** One on his way up onto a carriage, and how far a carriage goes down as he lands on it (px on the page). */
+/** One on a carriage or on his way up onto it; how far it goes down as he lands on it, and how far from his place its sway has him at most (px on the page). */
 type Boarder = { readonly id: FigureId; readonly rides?: FigureId | undefined; readonly feet: { readonly x: number; readonly y: number } };
 const LANDS = 10;
+const SWAYS = 12;
 
 /** A blow down the line: a shove that comes back, dying away, over `u` seconds. */
 const shove = (u: number): number => (u < 0 ? 0 : Math.exp(-6.5 * u) * Math.sin(u * 15));
@@ -88,17 +89,20 @@ export class Ride {
     this.jolt(3.2, index);
   }
 
-  /** Each frame, with where each figure is on its way to its place: a carriage goes down as one from the ground comes down on it. */
-  boards(figures: readonly Boarder[], where: (who: FigureId) => { readonly x: number; readonly y: number } | null): void {
-    for (const f of figures) {
-      if (f.rides === undefined) continue;
-      if (this.ground.has(f.id)) this.coming.add(f.id);
-      const at = this.coming.has(f.id) ? where(f.id) : null;
-      if (at === null || Math.hypot(at.x - f.feet.x, at.y - f.feet.y) > 1) continue;
-      this.coming.delete(f.id);
-      this.landed.set(f.rides, this.travel.clock);
-    }
+  /** Each frame, before `aboard`: who has left the ground for a carriage. */
+  boards(figures: readonly Boarder[]): void {
+    for (const f of figures) if (f.rides !== undefined && this.ground.has(f.id)) this.coming.add(f.id);
     this.ground = new Set(figures.filter((f) => f.rides === undefined).map((f) => f.id));
+  }
+
+  /**
+   * One who rides on a carriage, as he is drawn this frame: it goes down as one from the ground comes down on it. Where he
+   * is drawn and not where he has his place: that is on the carriage from the moment he leaps at the engine.
+   */
+  aboard(f: Boarder, drawn: { readonly x: number; readonly y: number }): void {
+    if (f.rides === undefined || !this.coming.has(f.id) || Math.hypot(drawn.x - f.feet.x, drawn.y - f.feet.y) > SWAYS) return;
+    this.coming.delete(f.id);
+    this.landed.set(f.rides, this.travel.clock);
   }
 
   step(): void {
