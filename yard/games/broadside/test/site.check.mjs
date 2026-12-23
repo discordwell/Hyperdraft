@@ -51,13 +51,14 @@ check: try {
   /** The run as it is saved, and as the page has it. */
   const saved = () => page.evaluate(() => JSON.parse(localStorage.getItem('yard.broadside.save')).state), mine = () => T(() => JSON.parse(JSON.stringify(window.table.road.state)))
   const agree = async (when) => { const [a, b] = [await saved(), await mine()]; must(JSON.stringify(a) === JSON.stringify(b), `the page and the saved run differ ${when}: saved, ${differs(a, b)}`) }
-  const rest = () => frame().waitForFunction(() => !window.table.busy && !window.table.scene.flying, null, { timeout: 40000 }).catch(async (e) => { await shot('stuck'); throw new Error(`the page never came to rest: ${JSON.stringify(await T(() => ({ guided: window.table?.guided, on: window.table?.road?.on, place: window.table?.road?.state?.place, busy: window.table?.busy, turn: window.table?.state?.turn, waits: window.table?.state?.waits })).catch((e) => String(e)))}, ${e.message}`) })
+  const rest = () => frame().waitForFunction(() => !window.table.busy && !window.table.scene.flying, null, { polling: 100 /* by its frames the driver asked once and never again, while the page drew on */, timeout: 40000 }).catch(async (e) => { await shot('stuck'); throw new Error(`the page never came to rest: ${JSON.stringify(await T(() => ({ guided: window.table?.guided, on: window.table?.road?.on, place: window.table?.road?.state?.place, busy: window.table?.busy, flies: window.table?.scene?.flying, still: window.table?.scene?.still, turn: window.table?.state?.turn, waits: window.table?.state?.waits })).catch((e) => String(e)))}, ${e.message}`) })
 
   if (process.argv.includes('--speed')) { await speed({ page, address, phone, shot }, { slow: +(arg('--slow') ?? 4), net: +(arg('--net') ?? 0), reads: +(arg('--reads') ?? 0) }); if (errors.length) throw new Error(errors.join('\n')); break check }
   await page.goto(address); await title('new-hard').waitFor()
   // The picture behind the title and what the game draws there are one: at any size of the window nobody sees the one go and the other come.
   await page.waitForSelector('.sa-gone', { state: 'attached', timeout: 60000 }); await T(() => { window.halted = window.requestAnimationFrame; window.requestAnimationFrame = (f) => { window.next = f; return 0 } }); await page.waitForTimeout(600); await shot('title')
   const alone = async (which) => { const s = await page.addStyleTag({ content: `[data-region=title],[data-region=page-rules]{visibility:hidden!important}.sa-picture{transition:none!important${which === 'picture' ? ';opacity:1!important;visibility:visible!important' : ''}}` }); await page.waitForTimeout(200); const png = (await page.screenshot()).toString('base64'); await s.evaluate((e) => e.remove()); return png }
+  await frame().waitForFunction(() => window.table.scene.still, null, { polling: 100 }) // none of his flights is out
   const live = await alone('live'); if (shows) {
     const webp = await page.evaluate(async (d) => { const i = await createImageBitmap(await (await fetch(`data:image/png;base64,${d}`)).blob()), c = Object.assign(document.createElement('canvas'), { width: i.width, height: i.height }); c.getContext('2d').drawImage(i, 0, 0); return c.toDataURL('image/webp', 0.8).split(',')[1] }, live)
     must(!errors.length, errors.join('\n')); writeFileSync(join(import.meta.dirname, '../client/title.webp'), Buffer.from(webp, 'base64')); console.log(`client/title.webp is taken, ${Math.round(webp.length * 0.75 / 1024)} KB: build again`); break check
@@ -116,7 +117,7 @@ check: try {
   await press(game().locator('[data-do=end]')); await rest(); await page.waitForTimeout(1500); await agree('after the turn'); await shot('turn')
   await drawer(true); await press(title('lesson')); await lesson('in a fight'); await shot('fight-again')
   const stood = JSON.stringify(await saved())
-  await page.reload(); await title('continue').waitFor(); await page.waitForTimeout(600); await shot('title-saved'); await press(title('continue')); await there(); await page.waitForTimeout(2500)
+  await page.reload(); await title('continue').waitFor(); await page.waitForTimeout(600); { const said = await title('continue').innerText(); must(/^Continue\s+Act 1,.* \d+ hull$/.test(said), `the title says of the saved run: ${said}`) } await shot('title-saved'); await press(title('continue')); await there(); await page.waitForTimeout(2500)
   must(JSON.stringify(await mine()) === stood, 'the run did not open where it stood'); await shot('again')
   if ((await mine()).place === 'fight') { await press(game().locator('[data-do=end]')); await rest(); await page.waitForTimeout(800); await agree('after a turn of the opened run') }
   // the fight to its end, however it ends: then the page of the next stop is there, or the last page of the run

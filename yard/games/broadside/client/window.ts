@@ -22,6 +22,8 @@ export type Host = {
   loud(): boolean;
   sound(on: boolean): void;
   tuned(): Tuned;
+  /** The run that waits behind Continue while the title stands, or null. */
+  saved(): Run | null;
   /** Whether the title stands: no run is open. */
   front(): boolean;
   /** The first page is drawn, and the picture of it may go. */
@@ -35,6 +37,6 @@ export type PageWindow = Window & { host?: Host; table?: Table };
 let page: PageWindow | null = null;
 export const setPage = (win: PageWindow | null): void => void (page = win);
 /** The page as it stands, for the drawer that opens over it; null before it has come. */
-export const pageNow = (): Table | null => page?.table ?? null;
+export const pageNow = (): Table | null => (typeof page?.table?.hear === "function" ? page.table : null); // until its script has run, `table` is the place in the page that is called so (23 December: a press on the title in that moment broke)
 
 export const MENU = "menu";
