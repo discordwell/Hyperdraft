@@ -96,7 +96,8 @@ export function audioOf(beds: Readonly<Partial<Record<BedId, AudioBed>>>): GameA
       const page = o?.screen.view === "encounter" ? "fight" : "run";
       return turnSound(from ?? page, to ?? page);
     },
-    hush: (m) => closing(m) !== null,
+    // The room is still at the close of the last room's script: the beds are gone, in dB no one hears.
+    hush: (_page, _obs, m) => (m !== null && closing(m) !== null ? 80 : 0),
     model: (from, to) => {
       if (from.scene !== to.scene && to.obs?.screen.view === "over") return TURN_SOUND.shutter;
       if (rewardPart(from.obs) === "card" && rewardPart(to.obs) === "trophy") return TURN_SOUND.swing;

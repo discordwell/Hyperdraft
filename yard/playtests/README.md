@@ -89,3 +89,19 @@ a line that it stands for that one too. To read one build by hand:
 ```
 node packages/sim/bin/reading.ts --game <game> --minutes 35 --rows <a folder for its runs> --to <a folder for the page>
 ```
+
+## Pairs: a list for a game's builders
+
+`packages/sim/bin/pairs.ts` tries every two things a run can own together, on a build, and lists the pairs that do together
+what neither does alone: nothing is lost however long the fight, the fight is won in a turn or two, or something comes back
+or grows without end. It is played by quick players that look one turn ahead, against single foes and bosses. The page says
+what they cannot see.
+
+```
+node packages/sim/bin/pairs.ts --game <game> --out <file>.jsonl --page <file>.md
+```
+
+There are two lists. PLAYS ITSELF holds the pairs with which the same acts are right every turn: those are worth a change.
+ABSURD AND FUN holds the strong pairs with which there is still something to decide: a strong pair is no fault, and being
+on that list is no reason to weaken one. `--tell <file>.jsonl` prints the fights behind each line, turn by turn. The same
+command with `--shuffles 1` says how sure a list is.
