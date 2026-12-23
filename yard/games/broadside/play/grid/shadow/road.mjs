@@ -2,6 +2,8 @@
 // foes: [the turn at whose end it comes, 0 for there from the start; kind; ahead of her; to her starboard; face against hers: 2 toward her bow and the usual, 0 her way]. She lies from -3 to 3 along her way and from -1 to 1 across it, and a large one stands on two spaces each way from the place that is told.
 // ridge: the places no foe crosses. The seed turns port and starboard about. Who comes is told two turns before, and nobody fires on turn one.
 // Each lasts five to eight turns. What they cost stands in foes.md; count it with `node grid/shadow/count.mjs fights`.
+import { CAPTAINS } from './captains.mjs'
+
 const row = (o, from, to) => Array.from({ length: to - from + 1 }, (_, i) => [from + i, o])
 const F = 'flight', L = 'torpedoBoat', G = 'gunboat', C = 'chaser', R = 'monitor', M = 'minelayer', S = 'screen'
 
@@ -37,3 +39,5 @@ const act1 = {
 const list = (o) => Object.entries(o).map(([id, f]) => ({ id: `road.${id}`, ridge: [], ...f }))
 export const ACTS = [act1].map((a) => ({ first: list(a.first), kinds: a.kinds.map(list), hard: list(a.hard), end: list(a.end) }))
 export const FIGHTS = ACTS.flatMap((a) => Object.values(a).flat(9))
+/** The matches, act by act; whoever `stays` is the end of it. They come into ACTS when the rules play the second chair. */
+export const MATCHES = CAPTAINS.map((l) => l.map(({ id, name, foes = [], ...captain }) => ({ id: `match.${id}`, name, foes, ridge: [], captain: { name, ...captain } })))

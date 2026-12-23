@@ -21,6 +21,7 @@ Later, when this stands: at half her hull a great ship loses the bay that was hi
 ## Who he is
 
 A captain is five things: **a hull, a deck, parts, a temper, how far he looks.** The temper is weights and not a script: one wants to ram, one never closes and lets flights work, one saves torpedoes until all of them arrive in the same turn, one shows only his armor and shoots at long range, one hunts the ships that are out. His name says it. Hard is a captain who looks as far ahead as a good player does; on Regular he looks one turn.
+The fourteen of them are data, `play/grid/shadow/captains.mjs`: act 1 Headlong, Long Fuse, Full Side, Interceptor and The Carrier at its end; act 2 Mine Belt, Close Escort, Long Range, Boarder and The Salvo; act 3 Twice Over, Dead Stop, Blind Side and The Other One.
 On the map one sees who he is before choosing him: name, hull, parts, what his deck holds. **What one takes after a won match comes out of his deck, and a part off his ship.**
 
 ## The run around it
