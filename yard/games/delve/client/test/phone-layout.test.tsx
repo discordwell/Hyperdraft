@@ -15,7 +15,7 @@ import { TIER_NAMES } from "../../mechanics/types.ts";
 import { GUARD_LINE, HERO } from "../shape.tsx";
 import { PEEK_LINE, hitRoom, tallOf } from "../table.tsx";
 import { PARTNERS } from "../../content/seeds.ts";
-import { traderLine } from "../stall.tsx";
+import { STALL_WHYS } from "./stall-whys.ts";
 import { OPENING_RULE, OPENING_STORY } from "../views.tsx";
 import { AFTER_OVER } from "../fight.tsx";
 import { bufferSize } from "../skin/theatre.tsx";
@@ -378,9 +378,9 @@ describe("the pages on a phone", () => {
   });
 
   it("keeps the trader whole, her wares at the read face's least, a finger's press each", () => {
-    // Four cards to trade for, her own two and three keepsakes; the pack beside them, from one card to a long run's; her
-    // line over her cards as each state says it, and a way on more than Leave. An old visit's stall holds three or five.
-    const lines = [traderLine(true, true, true), traderLine(false, true, true), traderLine(false, false, true), null].map((l) => l ?? "");
+    // Four cards to trade for, her own two and three keepsakes; the pack beside them, from one card to a long run's; why
+    // a card trades for nothing over them, as each case says it, and a way on more than Leave. An old visit's stall holds three or five.
+    const lines = ["", ...STALL_WHYS];
     for (const s of SIZES)
       for (const line of lines)
         for (const [first, own] of [[4, 2], [5, 2], [3, 0]] as const)
