@@ -23,11 +23,11 @@ export type Kind = {
 
 export const KINDS: Readonly<Record<string, Kind>> = {
   sitter: { name: "The man with his lunch", want: 105, weight: 2, grip: 2, way: "settle" },
-  aunt: { name: "The aunt with the crates", want: 90, weight: 2, grip: 2, way: "put" },
-  boy: { name: "The boy", want: 84, weight: 1, grip: 1, way: "jump" },
-  widow: { name: "The widow who played", want: 120, weight: 2, grip: 3, way: "climb" },
-  keeper: { name: "The caretaker", want: 84, weight: 1, grip: 3, way: "tug" },
-  lift: { name: "The lift", want: 165, weight: 0, grip: 9, way: "lift", chief: true },
+  aunt: { name: "The aunt with the crates", want: 106, weight: 2, grip: 2, way: "put" },
+  boy: { name: "The boy", want: 80, weight: 2, grip: 1, way: "jump" },
+  widow: { name: "The widow who played", want: 128, weight: 2, grip: 3, way: "climb" },
+  keeper: { name: "The caretaker", want: 72, weight: 2, grip: 3, way: "tug" },
+  lift: { name: "The lift", want: 135, weight: 0, grip: 9, way: "lift", chief: true },
   crate: { name: "A crate", want: 0, weight: 1, grip: 1, way: "none", thing: true },
 };
 
@@ -37,8 +37,8 @@ export const GROUPS: Readonly<Record<string, Group>> = {
   school: { act: 1, rank: "fight", soft: true, foes: ["boy", "sitter"] },
   recital: { act: 1, rank: "fight", foes: ["widow", "boy"] },
   rules: { act: 1, rank: "fight", foes: ["keeper", "sitter"] },
-  moving: { act: 1, rank: "fight", foes: ["aunt", "boy", "boy"] },
+  moving: { act: 1, rank: "fight", foes: ["aunt", "boy"] },
   party: { act: 1, rank: "hard", foes: ["sitter", "widow", "aunt"] },
-  meeting: { act: 1, rank: "hard", foes: ["keeper", "boy", "sitter", "boy"] },
+  meeting: { act: 1, rank: "hard", foes: ["boy", "keeper", "sitter"] },
   lift: { act: 1, rank: "boss", foes: ["lift", "sitter", "boy"] },
 };

@@ -32,14 +32,16 @@ export function turns(f: Fight, wide: number, long = 6, worth = eye): readonly L
         all.push(line);
         if (over(g) === null) next.push(line);
       }
-    front = next.sort((a, b) => b.worth - a.worth).slice(0, wide);
+    // An end laid on the floor on purpose loses as it lies there, and is worth another thought before it is given up.
+    const good = next.sort((a, b) => b.worth - a.worth).slice(0, wide);
+    front = [...good, ...next.slice(wide).filter((l) => ENDS.some((e) => l.f.laid[e])).slice(0, 3)];
   }
   return all.sort((a, b) => b.worth - a.worth);
 }
 const END: FightAct = { key: "end", kind: "end", moves: false, text: "" };
 
 type Player = (f: Fight, seed: number) => readonly FightAct[];
-export const near = (wide = 6): Player => (f) => turns(f, wide)[0]!.keys;
+export const near = (wide = 6, long = 6): Player => (f) => turns(f, wide, long)[0]!.keys;
 export const ahead = (wide = 6, tops = 5): Player => (f, seed) => {
   const best = turns(f, wide).slice(0, tops);
   if (best[0]!.worth > 500) return best[0]!.keys;
@@ -102,4 +104,3 @@ if (process.argv[1]?.endsWith("fights.ts")) {
     }
   }
 }
-void ENDS;

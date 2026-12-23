@@ -76,7 +76,7 @@ export function idle(f: Fight, uid: string, chosen: End | null = null): string |
       startle: () => (onIt(f).some(isSomebody) ? null : "Nobody is on it."),
       shove: () => (onIt(f).length > 0 ? null : "Nobody is on it."),
       shake: () => (slope(f) === 0 ? "It is level: nobody slides." : onIt(f).length === 0 ? "Nobody is on it." : null),
-      play: () => (!isLevel(f) ? "It is not level." : onIt(f).some(isSomebody) ? null : "Nobody is on it."),
+      play: () => (isLevel(f) ? null : "It is not level."),
       middle: () => (f.who.some((w) => w.place === MID) ? "The middle is taken." : null),
       mount: () => (f.who.some((w) => w.place < 0 && isSomebody(w)) ? null : "Nobody stands on the floor."),
       still: () => (f.who.some((w) => w.place < 0 && isSomebody(w)) ? null : "Nobody stands on the floor."),
@@ -176,15 +176,17 @@ function play(f: Fight, uid: string, aim: string | null, log: Log): void {
       if (level && slope(f) === 0) go(f, one, one.place > MID ? 1 : -1, Infinity, new Set(), log);
       settles();
     },
-    shake(turn) {
+    shake(push, turn) {
+      const dir = slope(f) > 0 ? -1 : 1, loose = new Set(onIt(f).map((w) => w.uid));
       if (turn) for (const w of onIt(f)) w.loose = true;
-      settles(new Set(onIt(f).map((w) => w.uid)));
+      for (const w of onIt(f).sort((a, b) => (b.place - a.place) * dir)) if (w.place >= 0) go(f, w, dir, Infinity, loose, log, push);
+      settles(loose);
     },
     shut: (e) => void (f.shut[e] = true),
     mount: (n) => ((who) => drawCards(f, n * who))(mount(f, log)),
     middle: (plays) => void (one !== undefined && middle(f, one, plays, log)),
     still: (walk) => still(f, walk, log),
-    play: (n) => tell(f, onIt(f), n * (TOP - Math.max(...f.h)), log, true),
+    play: (n) => tell(f, f.who, n * (TOP - Math.max(...f.h)), log, true),
     stay: (what, n) => void (f.stay[what] = what === "near" ? Math.max(f.stay.near, n) : f.stay[what] + n),
     just: (what, n) => void (f.just[what] = what === "again" ? f.just.again + n : Math.max(f.just[what], n)),
     draw: (n) => drawCards(f, n),
