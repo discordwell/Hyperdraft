@@ -5,7 +5,7 @@ import { slug } from '../../kit/Inspect';
 import { Table } from './Board';
 import { fallsFor } from './doing';
 import { cutAhead, Ending } from './Ending';
-import { Face, signsOf, wordsOf } from './Face';
+import { emberOf, Face, signsOf, wordsOf } from './Face';
 import { ends } from './Fall';
 import { withSigns } from './manual';
 import { BurnScreen, FightScreen, DeckWindow, DoorWindow } from './Screens';
@@ -59,7 +59,7 @@ export default defineGame<Hearthstone>({
   about: (card, id, board) => ({
     text: wordsOf(card),
     now: signsOf(card, id, board),
-    announced: board?.foe?.hearth.includes(id) ? card.ember ?? '' : undefined, // what burns is not answered: only what its fire does is told
+    announced: board?.foe?.hearth.includes(id) ? emberOf(card) : undefined, // what burns is not answered: only what its fire does is told
     line: [card.class, card.tribe || card.kind.charAt(0).toUpperCase() + card.kind.slice(1)].join(' · '),
     terms: card.armor ? ['Armor'] : card.keywords ?? [],
     wiki: card.kind === 'hero' ? `deck-${slug(card.class)}` : `card-src-cards-hearth-${slug(card.class)}-${slug(card.name)}`,
