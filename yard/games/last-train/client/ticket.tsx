@@ -156,8 +156,11 @@ export function TicketFace(props: CardDrawn): ReactNode {
   const foot = inHand ? FOOT : 0;
   const sizes = wordSizes(w, h, phone);
   const most = narrow && !phone ? Math.min(23, cut.name + 4) : nameMost(cut, w, h, phone);
-  const room = narrow ? Math.min(w, props.inSight) - 6 : nameWide(cut, w, face.rarity);
-  const key = [face.title, face.text, face.was?.text ?? "", w, h, narrow ? props.inSight : "", foot, fonts, phone].join("|");
+  const inPlace = face.was?.inPlace === true;
+  // A cost that is another, written in its place: the disc it had, small, and the one it has now.
+  const dearer = inPlace && face.was!.cost !== face.cost;
+  const room = narrow ? Math.min(w, props.inSight) - 6 : nameWide(cut, w, face.rarity) - (dearer ? cut.disc : 0);
+  const key = [face.title, face.text, face.was?.text ?? "", inPlace ? face.was!.cost : "", w, h, narrow ? props.inSight : "", foot, fonts, phone].join("|");
   const [fit, setFit] = useState<{ readonly key: string; readonly fit: Fit } | null>(null);
   const now = fit?.key === key ? fit.fit : (FITTED.get(key) ?? { words: sizes.read.at(-1)!, name: most * 0.8, lines: 2, tear: null });
   const name = useRef<HTMLSpanElement>(null);
@@ -177,7 +180,7 @@ export function TicketFace(props: CardDrawn): ReactNode {
       title!.style.whiteSpace = lines === 2 ? "normal" : "nowrap";
       return title!.scrollWidth <= room + 0.5 && (lines === 1 || title!.offsetHeight <= px * (NAME_LINE * lines + 0.2));
     };
-    const named = title === null ? { name: most, lines: 1 } : nameAt(holds, most, face.title.includes(" "));
+    const named = title === null ? { name: most, lines: 1 } : nameAt(holds, most, /[ -]/.test(face.title));
     let words = sizes.read.at(-1)!;
     if (!narrow) {
       const high = (px: number): number => ((el.style.fontSize = `${px}px`), el.scrollWidth <= w + 0.5 ? el.offsetHeight : Infinity);
@@ -208,6 +211,13 @@ export function TicketFace(props: CardDrawn): ReactNode {
       {no && <span data-cant-play="" aria-hidden="true" />}
     </span>
   );
+  const costs = !dearer ? cost : (
+    <span data-change="cost" style={{ display: "inline-flex", alignItems: "center", gap: 1 }}>
+      <span className="card-was card-cost display" style={{ width: disc * 0.76, height: disc * 0.76, fontSize: disc * 0.46 }}>{face.was!.cost}</span>
+      <span className="card-to" aria-label="now">{"\u25b8"}</span>
+      {cost}
+    </span>
+  );
   const bolt = phone ? 5 : Math.max(5.5, corner * 0.88);
   const rarity = slots?.rarity === undefined ? <RarityCorner rarity={face.rarity} w={w} radius={0} words={!phone && !narrow} /> : slots.rarity(face);
   return (
@@ -222,7 +232,7 @@ export function TicketFace(props: CardDrawn): ReactNode {
           <span data-shade="" aria-hidden="true" />
           {rarity}
           <span data-head="" style={{ position: "absolute", inset: 0, ...(narrow ? { width: Math.min(w, props.inSight) } : {}), display: "flex", ...(narrow ? { flexDirection: "column", justifyContent: "space-between", padding: `6px 3px 5px` } : { alignItems: "center", height: `min(100%, ${Math.max(disc, now.lines * now.name * NAME_LINE) + 2 * (phone ? 3 : 5)}px)`, gap: phone ? 4 : 6, paddingLeft: phone ? 5 : 7 }), ...(burnt ? { top: deep * 0.6 } : {}) }}>
-            <span style={{ flex: "none", display: "inline-flex", ...(narrow ? { paddingLeft: 2 } : {}) }}>{cost}</span>
+            <span style={{ flex: "none", display: "inline-flex", ...(narrow ? { paddingLeft: 2 } : {}) }}>{costs}</span>
             {(!narrow || props.inSight >= 56) && (
               <span ref={name} data-card-name="true" className="display" style={{ minWidth: 0, maxWidth: room, fontSize: now.name, lineHeight: NAME_LINE, whiteSpace: now.lines > 1 ? "normal" : "nowrap", ...(narrow ? { alignSelf: "center", textAlign: "center", textWrap: "balance" } : {}) }}>
                 {face.title}
@@ -233,7 +243,7 @@ export function TicketFace(props: CardDrawn): ReactNode {
         </span>
         {rows === null ? (
           <div ref={text} className="card-text" data-words="rules" data-fit-text={now.words} style={{ position: "relative", flex: "none", fontSize: now.words }}>
-            {parts === null ? <div data-side="one">{face.text.trim() !== "" && <RulesText text={face.text} size={now.words} tips={props.tips} was={face.was?.text} inPlace={face.was?.inPlace === true} />}</div> : <RulesText text={face.text} size={now.words} tips={props.tips} was={face.was?.text} inPlace={face.was?.inPlace === true} />}
+            {parts === null ? <div data-side="one">{face.text.trim() !== "" && <RulesText text={face.text} size={now.words} tips={props.tips} was={face.was?.text} inPlace={inPlace} />}</div> : <RulesText text={face.text} size={now.words} tips={props.tips} was={face.was?.text} inPlace={inPlace} />}
           </div>
         ) : (
           <div ref={text} className="card-text" style={{ position: "relative", flex: "none", width: Math.min(w, props.inSight) }}>

@@ -143,7 +143,8 @@ export function shopLay(box: DesignBox, cards: number, fittings: readonly Plate[
     ...near,
     deck,
     car: carAt(box, deck),
-    trader: { x: w - 1038 * s, y: deck - 432 * s, w: 990 * s, h: 459 * s },
+    // In a narrow window she stands further along, her face clear of the cards.
+    trader: { x: Math.max(w - 1038 * s, Math.min(w - 930 * s, x0 + cards * 212 * share - 440 * s)), y: deck - 432 * s, w: 990 * s, h: 459 * s },
     cards: row,
     rolls: null,
     prices: row.map((r) => ({ x: r.x + r.w / 2, y: deck + 12 * s })),
@@ -185,7 +186,7 @@ const ONE_ROW = 7;
 /** The least a card is read at where more than two such rows are asked for, in px of the page as drawn; and the least on any page. */
 const LEAST = { drawn: 150, any: 120 } as const;
 
-export function benchLay(box: DesignBox, n: number, what: BenchFor): BenchLay {
+export function benchLay(box: DesignBox, n: number, what: BenchFor, feet = false): BenchLay {
   const near = nearOf(box);
   const { w, h } = box.size;
   const { s, u } = near;
@@ -217,7 +218,7 @@ export function benchLay(box: DesignBox, n: number, what: BenchFor): BenchLay {
     };
   }
   const deck = Math.round((what === "shed" ? 838 : 790) * s);
-  const [x0, gap] = [34 * u, 12 * u];
+  const [x0, gap] = [34 * u, (n > ONE_ROW ? 12 : 16) * u];
   const room = w - 2 * x0;
   const seven = (room - 6 * gap) / ONE_ROW;
   const least = Math.max(LEAST.any, LEAST.drawn * s);
@@ -225,9 +226,10 @@ export function benchLay(box: DesignBox, n: number, what: BenchFor): BenchLay {
   const cw = n <= ONE_ROW ? Math.min(236 * s, (room - (per - 1) * gap) / per) : n <= 2 * ONE_ROW ? seven : (room - (per - 1) * gap) / per;
   const rows = Math.ceil(n / per);
   const one = (what === "shed" ? 356 : 330) * s;
-  // Two rows stand lower, the second on the deck and the first over it, and the page goes on over them.
-  const apart = 22 * s;
-  const ch = rows === 1 ? one : 288 * s;
+  // Two rows stand lower, the second on the deck and the first over it, and the page goes on over them. `feet`: what each
+  // card pays stands under it, and a row keeps clear of those over it.
+  const apart = feet ? Math.max(43, 46 * s) : 22 * s;
+  const ch = rows === 1 ? one : (598 * s - apart) / 2;
   const face = { w: cw, h: ch };
   const top = rows === 1 ? deck - ch : deck - 2 * ch - apart;
   const roll = rows > 2;

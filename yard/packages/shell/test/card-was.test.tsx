@@ -5,7 +5,7 @@ import { createElement } from "react";
 import { describe, expect, it } from "vitest";
 import type { CardFace } from "../src/game.ts";
 import { Card } from "../src/ui/card/Card.tsx";
-import { newIn } from "../src/ui/card/diff.ts";
+import { changeIn, newIn } from "../src/ui/card/diff.ts";
 import { render, testStore } from "./helpers.ts";
 
 const face: CardFace = { uid: 1, title: "Beam", text: "Deal 9 damage. Draw a card.", kind: "attack", rarity: "common", art: null, glyph: null, cost: 1, upgraded: true };
@@ -47,5 +47,23 @@ describe("a text read against what it was", () => {
   it("says the whole of the text, whatever changed", () => {
     for (const [before, after] of [["", "Draw 2."], ["Draw 2.", ""], ["{glyph:a}1", "{glyph:b}1"], ["a-1 b", "a-2 b"], ["x", "{glyph:a}\u22122/3+4 {"]] as const)
       expect(newIn(before, after).map((run) => run.map((p) => p.text).join("")).join(" ")).toBe(after);
+  });
+});
+
+describe("a text and what an upgrade makes of it, written once", () => {
+  const said = (before: string, after: string) => changeIn(before, after).map((run) => run.map((c) => ("text" in c ? c.text : `[${c.was}>${c.now}]`)).join("")).join(" ");
+
+  it("writes a number, a word and a count of the same word in the place of the old one", () => {
+    expect(said("Deal 5 damage and draw a card.", "Deal 7 damage and draw 2 cards.")).toBe("Deal [5>7] damage and draw [a>2] cards.");
+    expect(said("It fires again.", "It fires twice more.")).toBe("It fires [again>twice more].");
+    expect(said("Deal damage equal to half of your Block.", "Deal damage equal to your Block.")).toBe("Deal damage equal to [half of>] your Block.");
+  });
+
+  it("marks the words added after a comma and not the comma", () => {
+    expect(said("The first card fires it again.", "The first card fires it again, and so does the second.")).toBe("The first card fires it again, [>and so does the second].");
+  });
+
+  it("writes a sentence whose words change in many places as it now is", () => {
+    expect(said("Gain 2. The first other car lost each turn comes back next turn.", "Gain 3. Whenever another car is lost, it comes back next turn.")).toBe("Gain [2>3]. [>Whenever another car is lost, it] comes back next turn.");
   });
 });

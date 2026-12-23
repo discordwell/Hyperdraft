@@ -16,7 +16,7 @@ import { audio } from "../audio.ts";
 import { LAYS_MS } from "../blow.ts";
 import { client } from "../index.tsx";
 import type { Shape } from "../shape.tsx";
-import { OPEN_REMOVAL } from "../pages.tsx";
+import { OPEN_REMOVAL } from "../shop.tsx";
 import { ZONE } from "../shape.tsx";
 import { hand } from "../touch.ts";
 import { drawnAt, frameOf, scripted } from "./page-at.tsx";

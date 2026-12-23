@@ -20,13 +20,22 @@ import { ScrollMore } from "../../../packages/shell/src/ui/ScrollMore.tsx";
 import { TAKE_OUT } from "../../../packages/shell/src/ui/TakeOut.tsx";
 import type { TipWords } from "../../../packages/shell/src/ui/Tip.tsx";
 import { TAP_WHOLE, useTip } from "../../../packages/shell/src/ui/Tip.tsx";
+import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
 import { BerthMark, BillOn } from "./marks.tsx";
-import { Count, CutTitle, press } from "./kit.tsx";
+import { Count, CutTitle, Tag, press } from "./kit.tsx";
 import type { BenchFor, BenchLay } from "./near.ts";
 import { benchLay } from "./near.ts";
 import { NearCar, Rolls, WARE, comeTo, placed, useArrives } from "./near.tsx";
 import type { LtObs, Model } from "./shape.tsx";
 import { faceOf } from "./shape.tsx";
+
+/** What a thing pays, on its foot. */
+export const PaysTag = (props: { readonly text: string }) => (
+  <Tag>
+    <Glyph name="gold" style={{ width: ".85em", height: ".85em" }} />
+    {props.text}
+  </Tag>
+);
 
 /** One kind laid out. */
 export type Laid = {
@@ -85,7 +94,7 @@ export function Bench(props: {
   readonly car?: false;
 }) {
   const { things } = props;
-  const L = benchLay(props.box, things.length, props.what);
+  const L = benchLay(props.box, things.length, props.what, things.some((t) => t.foot !== undefined));
   const [picked, setPicked] = useState<number | null>(null);
   const page = useRef<HTMLDivElement>(null);
   const list = useRef<HTMLDivElement>(null);
@@ -131,10 +140,7 @@ export function Bench(props: {
   const taking =
     going === null ? null : (
       <span ref={take} onClickCapture={once} style={{ position: "absolute", zIndex: 3, ...(L.phone ? { right: 14, top: L.back.y } : { left: Math.max(8, Math.min(props.box.size.w - 8, at!.x + at!.w / 2)), top: at!.y + at!.h + (L.rows === 1 ? 10 : -14) * L.s, translate: "-50% 0" }) }}>
-        <ActionButton actionKey={going.key} control={TAKE_OUT.take} attrs={press("next")} style={{ display: "inline-flex", alignItems: "center", justifyContent: "center", gap: 10, whiteSpace: "nowrap", minHeight: 44, height: L.phone ? 44 : Math.max(44, 52 * L.s), padding: L.phone ? "0 14px" : "0 20px", fontSize: L.phone ? 18 : Math.round(26 * L.s) }}>
-          {going.take?.word}
-          {going.take?.price}
-        </ActionButton>
+        <TakeIt t={going} L={L} card={() => page.current?.querySelector('[data-ware][aria-pressed="true"]') ?? null} />
       </span>
     );
   const said = going?.take?.gone !== undefined && going.take.gone !== "" ? going.take.gone : props.under;
@@ -147,7 +153,7 @@ export function Bench(props: {
         </div>
       )}
       <div data-head="" style={{ position: "absolute", left: L.title.x, top: L.title.y, display: "flex", flexDirection: "column", alignItems: "flex-start", gap: L.phone ? 0 : 8 * L.s, zIndex: 1, pointerEvents: "none" }}>
-        <span style={{ display: "flex", alignItems: "center", gap: ".6em", fontSize: L.title.px / 2.4 }}>
+        <span style={{ display: "flex", alignItems: "center", gap: ".6em", fontSize: Math.max(12, L.title.px / 2.4) }}>
           <CutTitle px={L.title.px}>{props.title}</CutTitle>
           <span style={{ pointerEvents: "auto" }}>{props.price}</span>
           {L.phone && said !== undefined && <Under px={12.5}>{said}</Under>}
@@ -167,6 +173,18 @@ export function Bench(props: {
       {(L.rolls === null || L.phone) && taking}
       <BackWay L={L} back={back} once={once} />
     </div>
+  );
+}
+
+/** The button that takes the card picked. Its tooltip stands off the card, whose words are what is read before it is pressed. */
+function TakeIt(props: { readonly t: Laid; readonly L: BenchLay; readonly card: () => HTMLElement | null }) {
+  const { t, L } = props;
+  const tip = useTip({ title: t.take?.word ?? "", line: t.take?.gone ?? "" }, { focusOpens: false, anchor: props.card });
+  return (
+    <ActionButton actionKey={t.key} control={TAKE_OUT.take} tip={tip} attrs={press("next")} style={{ display: "inline-flex", alignItems: "center", justifyContent: "center", gap: 10, whiteSpace: "nowrap", minHeight: 44, height: L.phone ? 44 : Math.max(44, 52 * L.s), padding: L.phone ? "0 14px" : "0 20px", fontSize: L.phone ? 18 : Math.round(26 * L.s) }}>
+      {t.take?.word}
+      {t.take?.price}
+    </ActionButton>
   );
 }
 
@@ -205,6 +223,7 @@ function Kind(props: { readonly t: Laid; readonly r: Rect; readonly zone: string
   const { face } = t;
   const tip = useTip(props.works ?? { title: `${face.title}${face.upgraded ? "+" : ""}`, line: face.text }, { focusable: false });
   const why = useTip({ title: face.title, line: t.why ?? "It stays in your deck." });
+  const picks = useTip({ title: face.title, line: "Pick it out. Nothing goes until you say so." }, { focusable: false });
   const rise = { ["--rises" as string]: phone ? "-8px" : `${-Math.round(20 * s)}px` };
   const inside = (
     <span data-forward="" data-from-deck="" {...(props.picked ? { "data-take-out-large": "" } : {})} style={{ position: "relative", display: "block", width: r.w, height: r.h, ...rise }}>
@@ -212,7 +231,7 @@ function Kind(props: { readonly t: Laid; readonly r: Rect; readonly zone: string
       {t.billed === true && <BillOn h={r.h} tips={false} />}
       <Count n={t.n} style={{ position: "absolute", right: phone ? 0 : 4, top: phone ? -9 : -Math.round(16 * s), ...(!phone && r.w < 180 ? { fontSize: 18, top: -18 } : {}) }} />
       {t.berth !== undefined && <BerthMark flatcar={t.berth} name={face.title} short={phone} at={{ left: 6, bottom: phone ? -8 : -12 }} />}
-      {t.foot !== undefined && !props.picked && <span style={{ position: "absolute", left: "50%", top: r.h + (phone ? -10 : 8 * s), translate: "-50% 0" }}>{t.foot}</span>}
+      {t.foot !== undefined && !props.picked && <span style={{ position: "absolute", left: "50%", top: r.h + (phone ? -10 : 5 * s), translate: "-50% 0" }}>{t.foot}</span>}
     </span>
   );
   if (t.key === null)
@@ -229,7 +248,7 @@ function Kind(props: { readonly t: Laid; readonly r: Rect; readonly zone: string
       </ActionButton>
     );
   return (
-    <UiButton control={TAKE_OUT.pick(t.uid)} label={`Pick ${face.title}`} selected={props.picked} onClick={props.onPick} attrs={{ [TAP_WHOLE]: "", "data-ware": "", "data-copies": String(t.n), "aria-pressed": String(props.picked) }} style={at}>
+    <UiButton control={TAKE_OUT.pick(t.uid)} tip={picks} label={`Pick ${face.title}`} selected={props.picked} onClick={props.onPick} attrs={{ [TAP_WHOLE]: "", "data-ware": "", "data-copies": String(t.n), "aria-pressed": String(props.picked) }} style={at}>
       {inside}
     </UiButton>
   );

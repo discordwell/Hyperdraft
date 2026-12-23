@@ -30,9 +30,9 @@ import type { StopNow, Way } from "../mechanics/road/stops.ts";
 import { ROAD_ACT } from "../mechanics/road/stops.ts";
 import { art } from "./art.tsx";
 import type { Laid } from "./bench.tsx";
-import { Bench, berthOfCard, deckFace, kindsOf } from "./bench.tsx";
-import { SHOP_CARD } from "./faces.ts";
-import { Tag } from "./kit.tsx";
+import { Bench, PaysTag, berthOfCard, deckFace, kindsOf } from "./bench.tsx";
+import { BILLED_CARD } from "./faces.ts";
+import { CutTitle } from "./kit.tsx";
 import { BillOn } from "./marks.tsx";
 import { BILL, RIDER_TALL, drawnTrain, trainNow } from "./road.tsx";
 import { castName } from "./said.ts";
@@ -44,7 +44,7 @@ import { backdropOf } from "./scene.tsx";
 import type { LtObs, Model, Shape } from "./shape.tsx";
 import { ART, faceOf, pageObs } from "./shape.tsx";
 import type { Staging, Stood } from "./staged.tsx";
-import { Front, Moving, ON_RAIL, Standing, moves, trainWith } from "./staged.tsx";
+import { Front, Moving, ON_RAIL, PAINTED_LOW, Standing, moves, painted, shownOf, trainWith } from "./staged.tsx";
 
 // ---- what the stop is ------------------------------------------------------------------------------------------------
 
@@ -104,26 +104,8 @@ function lyingBy(stop: Pick<StopNow, "kind">, span: { readonly from: number; rea
   ];
 }
 
-/** The part of a place's picture a box shows, as a share of the picture's width and height, when it is cut as `Front` cuts it. */
-export function shownOf(box: Size, low: number): { readonly from: number; readonly w: number; readonly top: number; readonly h: number } {
-  const ratio = 1672 / 941;
-  const pw = Math.max(box.w, box.h * ratio);
-  const ph = pw / ratio;
-  return { from: (1 - box.w / pw) / 2, w: box.w / pw, top: low * (1 - box.h / ph), h: box.h / ph };
-}
-
 /** Where a stop's page cuts its place: the sky goes first, and the ground keeps room for who stands on it. */
 export const STOP_LOW = { desk: 0.42, phone: 0.62 } as const;
-
-/** Where a painted scene is cut when whoever speaks in it stands near its top or its foot, so that he is seen, head and all: 0 keeps its top, 1 its foot. */
-const PAINTED_LOW: Readonly<Record<string, number>> = {
-  "panel/a1_deal": 0,
-  "panel/a2_deal": 0,
-  "panel/a1_points": 0,
-  "panel/a1_desk": 1,
-  "panel/a2_union": 0.3,
-  "panel/a3_auction": 0,
-};
 
 /**
  * The stop's place in `box`: the run's own train on the line, every carriage of it in the window, and what lies beside it. A painted
@@ -143,11 +125,8 @@ export function stopStaging(o: LtObs, stop: Pick<StopNow, "kind" | "key">, box: 
 /** The stop's own picture for what one of its choices is told, by its scene's id (`<the stop>/<the choice>`); null for a scene that is no stop's. */
 export function stopPicture(o: LtObs, id: string): Staging | null {
   const picture = STOP_SCENES[id] === undefined ? null : paintedStop(o.inner.run.act, id.split("/")[0]!);
-  return picture === null ? null : { picture, low: PAINTED_LOW[picture] ?? 0.5, stood: [] };
+  return picture === null ? null : painted(picture);
 }
-
-/** The train on its way, over the act's line. A narrow window keeps the engine, where some of the riders sit. */
-export const onItsWay = (o: LtObs): Staging => ({ picture: backdropOf(o.inner.run.act), low: 0.3, focus: 0, stood: trainWith(trainNow(o), { x: 0.03, w: 0.94, feet: ON_RAIL, h: 0.22 }) });
 
 /** The Devil takes what is his (Act 3's opening): the carriages with his bills on let go by themselves and roll away behind the train, and he rides past, far off and dark against the sky: he wears his long black coat from here on, and no figure of him on his horse has it on. */
 export function collecting(o: LtObs): Staging | null {
@@ -349,7 +328,7 @@ export function billsOf(stop: StopNow): { readonly cards: readonly number[]; rea
 
 /** The page's sizes by form: its sides, the room between its parts, how tall a figure of height 1 stands at most, a billed card, a line's words. */
 const LAY = {
-  desk: { pad: 20, gap: 16, tall: 560, card: SHOP_CARD, line: null },
+  desk: { pad: 20, gap: 16, tall: 560, card: BILLED_CARD, line: null },
   phone: { pad: 8, gap: 8, tall: 200, card: PHONE_FACE, line: { "--fs-lg": "13px", "--fs-sm": "11px" } as CSSProperties },
 } as const;
 
@@ -391,7 +370,10 @@ export function StopPage(props: { readonly model: Model; readonly box: DesignBox
       <style>{LIT}</style>
       <div data-region="stop" data-stop={stop.key ?? stop.kind} style={{ position: "absolute", left: 0, right: 0, top, bottom: 0, ...L.line }}>
         {place}
-        <StopName name={nameOfStop(o)} phone={phone} />
+        {/* Over the picture's top left corner, where no scene is painted with a face. */}
+        <span data-region="stop-name" style={{ position: "absolute", left: phone ? 10 : 28, top: phone ? 6 : 16 }}>
+          <CutTitle px={phone ? 24 : 58}>{nameOfStop(o)}</CutTitle>
+        </span>
         {/* Under the rail: what is said, over the choices. */}
         <div style={{ position: "absolute", left: L.pad, right: L.pad, top: beside ? L.pad : rail + (phone ? 0 : 6), bottom: L.pad, display: "grid", gridTemplateColumns: columns, gridTemplateRows: `minmax(0, 1fr) auto${under ? " auto" : ""}`, columnGap: L.gap, rowGap: phone ? 4 : 12, containerType: "size" }}>
           {beside && <span style={{ gridColumn: 1, gridRow: "1 / -1", alignSelf: "end" }}>{billed}</span>}
@@ -427,16 +409,6 @@ export function StopPage(props: { readonly model: Model; readonly box: DesignBox
         </div>
       </div>
     </Moving.Provider>
-  );
-}
-
-/** The stop's name over its picture's top left corner, where no scene is painted with a face. */
-function StopName(props: { readonly name: string; readonly phone: boolean }) {
-  const { name, phone } = props;
-  return (
-    <h2 className="display" data-region="stop-name" style={{ position: "absolute", left: phone ? 10 : 24, top: phone ? 4 : 10, margin: 0, fontSize: phone ? 20 : "var(--fs-title)", lineHeight: 1.15, color: "var(--game-ink-bone)", WebkitTextStroke: `${phone ? 4 : 7}px var(--game-ink-plum)`, paintOrder: "stroke fill" }}>
-      {name}
-    </h2>
   );
 }
 
@@ -530,14 +502,6 @@ export function givenLaid(o: LtObs, given: readonly Given[]): readonly Laid[] {
   });
   return [...cards, ...fittings];
 }
-
-/** What a thing pays, on its foot. */
-const PaysTag = (props: { readonly text: string }) => (
-  <Tag>
-    <Glyph name="gold" style={{ width: ".85em", height: ".85em" }} />
-    {props.text}
-  </Tag>
-);
 
 /** A stop that asks which one: her own cards laid out on a flatcar beside the train, one picked, what comes of it said, and only then given. */
 export function WhichOne(props: { readonly model: Model; readonly box: DesignBox }) {

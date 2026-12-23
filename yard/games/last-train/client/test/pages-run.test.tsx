@@ -23,8 +23,11 @@ import { spokenName } from "../../../../packages/protocol/src/index.ts";
 import { game } from "../../content/index.ts";
 import { art } from "../art.tsx";
 import { RunPage } from "../chart.tsx";
-import { Ending, PILE_STEP, Rest, Reward, Shed, Shop, layRows, over, panelKey, route, seamPictures, shedRows } from "../pages.tsx";
-import { stagingOf } from "../staged.tsx";
+import { benchLay } from "../near.ts";
+import { Offer } from "../offer.tsx";
+import { Ending, Rest, over, panelKey, route, seamPictures } from "../pages.tsx";
+import { Shed } from "../shed.tsx";
+import { Shop } from "../shop.tsx";
 import { FACE_LEAST } from "../faces.ts";
 import { SLOT } from "../layout.tsx";
 import { BERTH_FACE, deckRow } from "../chart.tsx";
@@ -100,6 +103,7 @@ function expectPage(m: Model, html: string): void {
 }
 
 type Seen = {
+  board?: GameState;
   cardReward?: GameState;
   relicReward?: GameState;
   shop?: GameState;
@@ -147,6 +151,7 @@ function walk(n: number, tough = false): Seen {
       seen.shed ??= s;
       a = (find("upgrade") ?? find("finishStudy")!).action;
     } else if (v === "board") {
+      if (find("travel") !== undefined) seen.board ??= s;
       // Water's drink is tried aside at half health: the first is the rest's page.
       const drink = find("offDuty", (x) => x.t === "offDuty" && x.what === "rest");
       if (drink !== undefined) {
@@ -194,27 +199,31 @@ const rested = more((x) => x.rest !== undefined)?.rest;
 // ---- the pages -----------------------------------------------------------------------------------------------------
 
 describe("the pages between fights", () => {
-  it("draws the reward's card of three, each the control that takes it, and SKIP", () => {
+  it("draws the reward's card of three, each the control that takes it, and the lever that goes on", () => {
     const m = modelOf(seen.cardReward!);
     expect(route(m)).toEqual({ view: "reward" });
-    const html = draw(m, Reward);
+    const html = draw(m, Offer);
     expectPage(m, html);
     expect((html.match(/data-card-zone="reward"/g) ?? []).length).toBe(3);
   });
 
   // Regression (a player's look, 2026-12-23): File a claim gave three cards on a bare page, with no word of where she was.
-  it("heads the cards a stop gives with the stop's name, as it heads a fight's with the fight", () => {
+  it("letters the stop's name on the car whose cards it gives, and the money on one a fight paid with", () => {
     const at = standing("unknown", { act: 1, stands: "a1-desk", money: 200 });
     const claim = asks(at).ways.find((w) => w.payload === "road:claim")!;
     const { state } = choose(at, claim.payload.slice("road:".length));
     const title = story.scenes.find((x) => x.key === "a1-desk")!.title;
-    expect(draw(modelOf(state), Reward)).toContain(`>${title}</h2>`);
-    expect(draw(modelOf(seen.cardReward!, { won: { fight: "Heelers", gold: 12, heal: 4 } }), Reward)).toMatch(/Heelers(<!-- -->)?: beaten/);
+    const side = (m: Model): string => draw(m, Offer).replace(/<h2.*?<\/h2>/, "").replace(/<[^>]*>/g, "");
+    expect(side(modelOf(state))).toContain(title);
+    const won = modelOf(seen.cardReward!, { won: { fight: "Heelers", gold: 12, heal: 4 } });
+    expect(side(won)).toContain("+12");
+    // No heading is seen on either; a reader hears one.
+    expect(draw(won, Offer)).toMatch(/<h2 class="sr-only">Heelers: beaten</);
   });
 
   it("draws the fittings a hard fight pays, each by its picture through the shell's offer", () => {
     const m = modelOf(seen.relicReward!);
-    const html = draw(m, Reward);
+    const html = draw(m, Offer);
     expectPage(m, html);
     const o = m.obs!.inner;
     if (o.screen.view !== "reward" || o.screen.choice.choice === "card") throw new Error("not a fittings reward");
@@ -316,7 +325,7 @@ describe("the act seam", () => {
     // The page under the seam keeps the run's money on screen (a fight's page, the next act's cold open, is the fight's).
     const under = route(m);
     if (under.view !== "fight") {
-      const View = under.view === "reward" ? Reward : under.view === "rest" ? Rest : under.view === "service" ? (under.service === "fence" ? Shop : Shed) : under.view === "ending" ? Ending : RunPage;
+      const View = under.view === "reward" ? Offer : under.view === "rest" ? Rest : under.view === "service" ? (under.service === "fence" ? Shop : Shed) : under.view === "ending" ? Ending : RunPage;
       expectPage(m, draw(m, View));
     }
   });
@@ -327,42 +336,59 @@ describe("the act seam", () => {
     const scenes = new Set([...game.content.acts.flatMap((a) => [...(a.closing ?? []), ...(a.opening ?? [])]), ...(game.content.map?.scenes ?? []).flatMap((x) => x.panels)].flat().map((x) => x.panel));
     expect(scenes.size).toBeGreaterThan(8);
     for (const x of scenes) expect(art.picture(panelKey(x)), x).not.toBeNull();
-    const seen = [...scenes].map((x) => { const key = panelKey(x); return key.startsWith("panel/") ? key : JSON.stringify(stagingOf(x)); });
-    expect(new Set(seen).size).toBe(scenes.size);
+    expect(new Set([...scenes].map(panelKey)).size).toBe(scenes.size);
   });
 });
 
 // The early slice's resize sweep (2026-12-14): the Cash Cow's deck was laid in rows of as many cards as fit, so a window
-// dragged a few pixels wider sent a card 575 px up a row in one frame, and the card's size stepped 4 px at a time. The
-// rows now hold a count set by the piles alone, and the face follows the width a pixel at a time.
-describe("a page's piles as the window is dragged", () => {
-  it("keeps every pile in its row and grows each face no faster than the width", () => {
-    const sets = [[5, 5, 1, 1], [1, 1, 1], [3, 2, 2, 1, 1, 1, 1], [4, 1, 3, 1, 1, 2, 1, 1, 1, 1, 2]];
-    for (const copies of sets)
-      for (const [a, most] of [[1, 6], [2, 3]] as const) {
-        const spans = copies.map((k) => ({ a, b: (a - 1) * 30 + (k - 1) * PILE_STEP }));
-        let was: ReturnType<typeof layRows> | null = null;
-        for (let w = 900; w <= 1400; w += 2) {
-          const got = layRows(spans, w, most, 10, 10);
-          const where = `${copies.join("/")} at ${w}`;
+// dragged a few pixels wider sent a card 575 px up a row in one frame, and the card's size stepped 4 px at a time. One row
+// holds up to seven kinds and two hold fourteen, at every width, and the face follows the width a pixel at a time.
+describe("her deck laid out, as the window is dragged", () => {
+  const boxOf = (w: number, h: number) => {
+    const r = boxFor({ w, h }, "desk", true);
+    if (!r.ok) throw new Error("no box");
+    return r.box;
+  };
+  it("keeps every kind in its row and grows each face no faster than the width", () => {
+    for (const what of ["shop", "shed"] as const)
+      for (const n of [1, 3, 4, 7, 8, 11, 14]) {
+        let was: ReturnType<typeof benchLay> | null = null;
+        for (let w = 1024; w <= 1500; w += 2) {
+          const got = benchLay(boxOf(w, 768), n, what);
+          const where = `${n} kinds in the ${what} at ${w}`;
           if (was !== null) {
             expect(Math.abs(got.face.w - was.face.w), `${where}: the face jumped a size`).toBeLessThanOrEqual(2);
-            expect(got.rows, `${where}: a pile changed rows`).toEqual(was.rows);
+            expect([got.per, got.rows], `${where}: a kind changed rows`).toEqual([was.per, was.rows]);
           }
-          expect(got.face.w, where).toBeGreaterThanOrEqual(FACE_LEAST.w);
-          expect(got.face.w, where).toBeLessThanOrEqual(SLOT.w);
-          // The rows are as wide as the width, unless the faces stand at the least (then the rows scroll).
-          if (got.face.w > FACE_LEAST.w) expect(got.width, `${where}: the rows are wider than the width`).toBeLessThanOrEqual(w);
           was = got;
         }
       }
   });
+
+  it("stands every kind on the page up to fourteen at the least, no face under the least, none over another", () => {
+    for (const [w, h] of [[1024, 768], [1280, 720], [1440, 900], [1728, 934], [1920, 1080]] as const)
+      for (const what of ["shop", "shed"] as const)
+        for (const [n, feet] of [1, 5, 7, 8, 14, 15, 24, 40].flatMap((n) => [[n, false], [n, true]] as const)) {
+          const [box, where] = [boxOf(w, h), `${n} kinds in the ${what} at ${w}x${h}${feet ? ", with what each pays" : ""}`];
+          const l = benchLay(box, n, what, feet);
+          expect(l.face.w, where).toBeGreaterThanOrEqual(FACE_LEAST.w);
+          if (n <= 14) expect(l.rolls, where).toBeNull();
+          if (n >= 24) expect(l.rolls, where).not.toBeNull();
+          for (const [i, a] of l.cards.entries()) {
+            expect(a.x, where).toBeGreaterThanOrEqual(0);
+            expect(a.x + a.w, where).toBeLessThanOrEqual(box.size.w);
+            if (l.rolls === null) expect(a.y + a.h, where).toBeLessThanOrEqual(box.size.h);
+            // What a card pays hangs 36 px and its shadow under it, over none of the next row.
+            for (const b of l.cards.slice(i + 1)) expect(a.x + a.w <= b.x + 0.01 || b.x + b.w <= a.x + 0.01 || a.y + a.h + (feet ? 42 : 0) <= b.y + 0.01, where).toBe(true);
+          }
+        }
+  });
 });
 
 // The slice's gate (2026-12-15, screen.clipping): at 1024 by 768 the Cash Cow's pick of the deck drew 93 by 136 faces
-// and the shed 96 by 146, and the Ash Hopper's words ran past them. Each card's copies are one pile, each copy the
-// control of its own action, and the faces stand at the least that holds every card's words or larger.
-describe("a deck's copies as piles, on the Cash Cow's page and in the engine shed", () => {
+// and the shed 96 by 146, and the Ash Hopper's words ran past them. Each kind stands once with its count, at the least
+// face that holds every card's words or larger.
+describe("her deck laid out, at the Cash Cow's and in the engine shed", () => {
   /** A deck by what its copies share: the card and its words. */
   const kindsOf = <C extends { readonly card: unknown; readonly text: string }>(deck: readonly C[]): ReadonlyMap<string, readonly C[]> => {
     const out = new Map<string, C[]>();
@@ -370,61 +396,57 @@ describe("a deck's copies as piles, on the Cash Cow's page and in the engine she
     return out;
   };
   const sizes = [[1024, 768], [1280, 720], [1440, 900]] as const;
+  const counted = (html: string): number[] => [...html.matchAll(/data-count="(\d+)"/g)].map((x) => Number(x[1])).sort();
 
-  it("draws the starter deck's copies as one pile a card, each copy its own control, none under the least face", () => {
+  it("draws each kind of the starter deck once, with how many she has of it, one control for them all", () => {
     // Her deck open (LN539), as a press of the removal's control opens it.
     const m = modelOf(seen.shop!, { removing: true });
-    const o = m.obs!.inner;
-    const kinds = kindsOf(o.run.deck);
+    const kinds = kindsOf(m.obs!.inner.run.deck);
     for (const [w, h] of sizes) {
       const html = draw(m, Shop, w, h);
       expectPage(m, html);
-      expect([...html.matchAll(/data-take-out-pile="(\d+)"/g)].map((x) => Number(x[1])).sort(), `${w}x${h}`).toEqual([...kinds.values()].map((c) => c.length).filter((n) => n > 1).sort());
-      for (const c of o.run.deck) expect(html, `${w}x${h}`).toContain(`data-control="${TAKE_OUT.pick(c.uid as unknown as number)}"`);
-      const faces = [...html.matchAll(/data-card-zone="remove"[^>]*style="[^"]*width:(\d+)px;height:(\d+)px/g)].map((x) => Number(x[1]));
-      expect(faces.length, `${w}x${h}`).toBe(o.run.deck.length);
-      for (const f of faces) expect(f, `${w}x${h}`).toBeGreaterThanOrEqual(FACE_LEAST.w);
+      expect(counted(html), `${w}x${h}`).toEqual([...kinds.values()].map((c) => c.length).filter((n) => n > 1).sort());
+      expect((html.match(/data-card-zone="remove"/g) ?? []).length, `${w}x${h}`).toBe(kinds.size);
+      for (const copies of kinds.values()) expect(copies.filter((c) => html.includes(`data-control="${TAKE_OUT.pick(c.uid as unknown as number)}"`)).length, `${w}x${h}`).toBe(1);
     }
   });
 
-  it("keeps a Berth's card out of its copies' pile, its carriage on it, and says why a card that can't go stays", () => {
+  it("keeps a Berth's card out of its copies' kind, its carriage on it, and says why a card that can't go stays", () => {
     const m0 = modelOf(seen.shop!, { removing: true });
-    const kinds = kindsOf(m0.obs!.inner.run.deck);
-    const [rides, stays] = [...kinds.values()].filter((c) => c.length > 1).map((c) => c[0]!.uid as unknown as number);
-    const m = { ...m0, obs: { ...m0.obs!, berths: [{ flatcar: 2, card: rides! }] }, legal: m0.legal.filter((l) => l.key !== `removeCard:${stays}`) };
+    const kinds = [...kindsOf(m0.obs!.inner.run.deck).values()].filter((c) => c.length > 1);
+    const rides = kinds[0]![0]!.uid as unknown as number;
+    const stay = kinds[1]!.map((c) => c.uid as unknown as number);
+    const m = { ...m0, obs: { ...m0.obs!, berths: [{ flatcar: 2, card: rides }] }, legal: m0.legal.filter((l) => !stay.some((u) => l.key === `removeCard:${u}`)) };
     const html = draw(m, Shop);
     expect((html.match(/data-berth-mark="2"/g) ?? []).length).toBe(1);
-    const piled = [...html.matchAll(/data-take-out-pile="(\d+)"/g)].reduce((n, x) => n + Number(x[1]), 0);
-    const alone = [...kinds.values()].filter((c) => c.length > 1).reduce((n, c) => n + c.length, 0);
-    expect(piled).toBe(alone - 2);
-    expect(html).not.toContain(`data-control="${TAKE_OUT.pick(stays!)}"`);
-    expect((html.match(/data-stays-in=""/g) ?? []).length).toBe(1);
+    expect(counted(html)).toEqual(kinds.map((c, i) => c.length - (i === 0 ? 1 : 0)).filter((n) => n > 1).sort());
+    for (const u of stay) expect(html).not.toContain(`data-control="${TAKE_OUT.pick(u)}"`);
     expect(html).toContain("It&#x27;s your last attack.");
   });
 
-  it("draws each card of the shed as its copies stand, beside the one the work makes, each copy a control of its own", () => {
+  // Regression (a player's three runs, 2026-12-23): nothing said what changes, and he compared two cards word by word each
+  // time. The change is written where it is, on the one card there is of each kind.
+  it("draws each kind of the shed once, its change written in its place, one control for its copies", () => {
     const m = modelOf(seen.shed!);
     const o = m.obs!.inner;
     if (o.screen.view !== "study") throw new Error("not the shed");
     const ups = o.screen.upgrades;
-    const kinds = new Set(ups.map((c) => o.run.deck.find((d) => d.uid === c.uid)!.text));
+    const kinds = kindsOf(ups.map((c) => o.run.deck.find((d) => d.uid === c.uid)!));
     for (const [w, h] of sizes) {
       const html = draw(m, Shed, w, h);
       expectPage(m, html);
-      expect((html.match(/data-card-zone="study"/g) ?? []).length, `${w}x${h}`).toBe(kinds.size);
-      expect((html.match(/data-card-zone="study-now"/g) ?? []).length, `${w}x${h}`).toBe(ups.length);
-      for (const c of ups) expect(html, `${w}x${h} card ${c.uid}`).toContain(`data-action-key="upgrade:${c.uid}"`);
-      const r = boxFor({ w, h }, "desk", true);
-      if (!r.ok) throw new Error("no box");
-      expect(shedRows(r.box, [...kinds].map((k) => ups.filter((c) => o.run.deck.find((d) => d.uid === c.uid)!.text === k).length)).face.w, `${w}x${h}`).toBeGreaterThanOrEqual(FACE_LEAST.w);
+      const cards = html.split(/(?=<[a-z]+[^>]*data-card=")/).slice(1).filter((c) => c.slice(0, c.indexOf(">")).includes('data-card-zone="study"'));
+      expect(cards.length, `${w}x${h}`).toBe(kinds.size);
+      for (const c of cards) expect(c, c.slice(0, 120)).toContain("data-change=");
+      expect((html.match(/data-action-key="upgrade:/g) ?? []).length, `${w}x${h}`).toBe(kinds.size);
     }
   });
 });
 
 describe("the Berth's choice (verifier r3: its blocker and finding 4)", () => {
-  /** A card reward with the Berth held and no card in it yet: the train's hub offers it each card of the deck. */
+  /** The chart with the Berth held and no card in it yet: the train's hub offers it each card of the deck. */
   const withBerth = (() => {
-    const s = structuredClone(seen.cardReward!);
+    const s = structuredClone(seen.board!);
     s.run.relics.push("first_class_berth" as never);
     return s;
   })();
@@ -444,7 +466,7 @@ describe("the Berth's choice (verifier r3: its blocker and finding 4)", () => {
     const keys = actsOf(m, "berth");
     expect(keys.length).toBeGreaterThan(0);
     for (const [w, h] of [[1024, 768], [1440, 900]] as const) {
-      const html = draw(m, Reward, w, h);
+      const html = draw(m, RunPage, w, h);
       expectPage(m, html);
       // Each card at the Berth's face, which the faces test holds to every card's words (test/faces.test.tsx).
       const faces = [...html.matchAll(/data-card-zone="berth"[^>]*style="[^"]*width:(\d+)px;height:(\d+)px/g)];
@@ -478,7 +500,7 @@ describe("the Berth's choice (verifier r3: its blocker and finding 4)", () => {
     expect(keys).toHaveLength(3);
     const name = nameIn(picked, keys[0]!);
     for (const [w, h] of [[1024, 768], [1440, 900]] as const) {
-      const html = draw(m, Reward, w, h);
+      const html = draw(m, RunPage, w, h);
       expectPage(m, html);
       expect(bare(html)).toContain(`Which carriage does ${name} ride on?`);
       expect([...html.matchAll(/data-card-zone="berth"/g)]).toHaveLength(1);
@@ -500,12 +522,12 @@ describe("the Berth's choice (verifier r3: its blocker and finding 4)", () => {
     const name = nameIn(picked, key);
     expect(local.berthed).toEqual({ flatcar: 2, name });
     const m = { ...modelOf(set, { berthed: local.berthed! }), obs: now, legal: now.legal };
-    const html = draw(m, Reward);
+    const html = draw(m, RunPage);
     expect(html).not.toContain('data-zone="berth"');
     expect(bare(html)).toContain(`${name} rides on carriage 2`);
     // The fitting on the bar names its card, with the note and once the note is gone.
     const { berthed: _gone, ...noted } = m;
-    for (const page of [html, draw(noted, Reward)]) expect(page).toContain(`aria-label="First-Class Berth: ${name}" data-held="relic/first_class_berth"`);
+    for (const page of [html, draw(noted, RunPage)]) expect(page).toContain(`aria-label="First-Class Berth: ${name}" data-held="relic/first_class_berth"`);
     // The next step lets the note go; the bar keeps naming the card.
     expect(slice.onStep!({ before: now, after: now, action: { t: "inner", action: { t: "skipCard" } }, shown: [] } as never, local).berthed).toBeUndefined();
   });

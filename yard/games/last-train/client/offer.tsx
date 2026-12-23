@@ -26,6 +26,7 @@ import { Lever } from "./lever.tsx";
 import { NearCar, WARE, placed } from "./near.tsx";
 import type { FittingLay, OfferLay } from "./offer.ts";
 import { PLATE_LINE, offerLay, offerUnder } from "./offer.ts";
+import { TAP } from "./phone/rect.tsx";
 import { closingOf } from "./said.ts";
 import type { Model, Shape, Won } from "./shape.tsx";
 import { ZONE, faceOf, pageObs } from "./shape.tsx";
@@ -82,23 +83,24 @@ export function Offer(props: Props) {
   const L = offerLay(box, rail, found === null ? { tickets: cards.length } : { fittings: found });
   const keyOf = (card: string): ActionKey | null => m.legal.find((l) => l.action.t === "inner" && l.action.action.t === "takeCard" && (l.action.action as { card?: string }).card === card)?.key ?? null;
   const way = wayOn(m);
+  const brought = { "data-brought": "", "data-dropped": leaves && way.key !== null ? "" : undefined, style: { position: "relative", "--back": `${-L.back}px` } as CSSProperties };
   return (
     <>
       <div ref={page} data-region="reward" style={{ position: "absolute", inset: 0 }}>
         <h2 className="sr-only">{won === null ? foundAt(o) : `${won.fight}: beaten`}</h2>
         <div data-comes="along" data-rolls="">
-          <div data-brought="" data-dropped={leaves && way.key !== null ? "" : undefined} style={{ "--back": `${-L.back}px` } as CSSProperties}>
+          <div {...brought}>
             <NearCar r={L.car} />
-            <div data-zone={ZONE.reward} data-at-once="">
-              {cards.map((face, i) => (
-                <Ticket key={`${face.card}-${i}`} face={face} uid={1000 + i} actionKey={keyOf(face.card)} r={L.tickets[i]!} phone={L.phone} />
-              ))}
-              {(found ?? []).map((f, i) => (
-                <Fitting key={f.relic} found={f} l={L.fittings[i]!} phone={L.phone} />
-              ))}
-            </div>
           </div>
           {L.side !== null ? <OnItsSide at={L.side} phone={L.phone}>{won === null ? <span>{foundAt(o)}</span> : <Paid won={won} o={o} px={L.side.px} phone={L.phone} />}</OnItsSide> : won !== null && <PaidUnseen won={won} />}
+          <div {...brought} data-zone={ZONE.reward} data-at-once="">
+            {cards.map((face, i) => (
+              <Ticket key={`${face.card}-${i}`} face={face} uid={1000 + i} actionKey={keyOf(face.card)} r={L.tickets[i]!} phone={L.phone} />
+            ))}
+            {(found ?? []).map((f, i) => (
+              <Fitting key={f.relic} found={f} l={L.fittings[i]!} phone={L.phone} />
+            ))}
+          </div>
         </div>
         {won !== null && won.heal > 0 && <Healed won={won} o={o} l={L.healed} phone={L.phone} />}
         {won !== null && <Closing won={won} L={L} rail={rail} w={box.size.w} />}
@@ -181,6 +183,9 @@ const OnItsSide = (props: { readonly at: NonNullable<OfferLay["side"]>; readonly
   </CutTitle>
 );
 
+/** A finger's room for a tooltip drawn `px` tall, which takes none of the row. */
+const aFinger = (px: number): CSSProperties => ({ minWidth: TAP, minHeight: TAP, marginBlock: (px - TAP) / 2 });
+
 /** The plum the cut letters have round them, round a drawing. */
 const cutRound = (px: number): CSSProperties => ({ filter: [[1, 0], [-1, 0], [0, 1], [0, -1]].map(([x, y]) => `drop-shadow(${x! * px}px ${y! * px}px 0 ${DEEP})`).join(" ") });
 
@@ -193,29 +198,32 @@ function Paid(props: { readonly won: Won; readonly o: Observation; readonly px: 
   return (
     <>
       {won.gold > 0 && (
-        <span {...tip} data-paid="gold" role="img" aria-label={says.tip.title} style={{ display: "inline-flex", alignItems: "center", gap: px * 0.18 }}>
+        <span {...tip} data-paid="gold" role="img" aria-label={says.tip.title} style={{ display: "inline-flex", alignItems: "center", gap: px * 0.18, ...(props.phone ? aFinger(px) : {}) }}>
           <Glyph name="gold" size={px * 0.92} style={cutRound(round)} />
           <span>{says.n}</span>
           {says.tab !== null && <span style={{ fontSize: px * 0.5 }}>{says.tab}</span>}
         </span>
       )}
-      {props.o.run.relics.filter((r) => won.fittings?.includes(r.relic) === true).map((r) => <PaidFitting key={r.relic} relic={r.relic} name={r.name} text={r.text} px={px} bare={props.phone} />)}
+      {unasked(won, props.o).map((r) => <PaidFitting key={r.relic} relic={r.relic} name={r.name} text={r.text} px={px} phone={props.phone} />)}
     </>
   );
 }
+
+/** The fittings a fight paid without asking which. */
+export const unasked = (won: Won, o: Observation): Observation["run"]["relics"] => o.run.relics.filter((r) => won.fittings?.includes(r.relic) === true);
 
 /**
  * A fitting the fight paid without asking: its picture, and its name where there is room for one. Regression (a player's
  * run, 2026-12-23): the one the Bum Steer promises went to the bar in silence, and the page of what the fight paid did not
  * show it.
  */
-function PaidFitting(props: { readonly relic: string; readonly name: string; readonly text: string; readonly px: number; readonly bare: boolean }) {
+function PaidFitting(props: { readonly relic: string; readonly name: string; readonly text: string; readonly px: number; readonly phone: boolean }) {
   const { px } = props;
   const tip = useTip({ title: props.name, line: props.text });
   return (
-    <span {...tip} data-paid-fitting={props.relic} role="img" aria-label={props.name} style={{ display: "inline-flex", alignItems: "center", gap: px * 0.12 }}>
+    <span {...tip} data-paid-fitting={props.relic} role="img" aria-label={props.name} style={{ display: "inline-flex", alignItems: "center", gap: px * 0.12, ...(props.phone ? aFinger(px) : {}) }}>
       <Art artKey={`relic/${props.relic}`} w={Math.round(px * 1.1)} h={Math.round(px * 1.1)} fit="contain" alt="" />
-      {!props.bare && <span style={{ fontSize: px * 0.5 }}>{props.name}</span>}
+      {!props.phone && <span style={{ fontSize: px * 0.5 }}>{props.name}</span>}
     </span>
   );
 }
@@ -242,11 +250,13 @@ function Healed(props: { readonly won: Won; readonly o: Observation; readonly l:
   const tip = useTip({ title: `Healed ${heal}`, line: `Daisy heals ${game.content.economy.healAfterCase[run.difficulty]} after each fight, up to her full health.` });
   const strap: CSSProperties = { position: "absolute", bottom: "100%", width: h * 0.14, height: h * 0.44, background: "var(--game-ink-steel)", border: `${props.phone ? 1 : 2}px solid ${DEEP}`, boxSizing: "border-box" };
   return (
-    <span {...tip} data-head="" data-paid="health" role="img" aria-label={`Healed ${heal}`} className="display" style={{ position: "absolute", left: x, top: y, height: h, boxSizing: "border-box", display: "inline-flex", alignItems: "center", gap: px * 0.3, padding: `0 ${px * 0.55}px`, background: DEEP, border: `${props.phone ? 1 : 2}px solid var(--game-ink-plum-light)`, borderRadius: props.phone ? 4 : 7, color: "var(--game-ink-bone)", fontSize: px, lineHeight: 1, whiteSpace: "nowrap" }}>
-      <span aria-hidden="true" style={{ ...strap, left: "18%" }} />
-      <span aria-hidden="true" style={{ ...strap, right: "18%" }} />
-      <Glyph name="health" size={px} />
-      <span>{run.hp >= run.maxHp ? `+${heal}, to full` : `+${heal}`}</span>
+    <span {...tip} data-head="" data-paid="health" role="img" aria-label={`Healed ${heal}`} style={{ position: "absolute", left: x, top: y, display: "inline-flex", alignItems: "center", ...(props.phone ? aFinger(h) : {}) }}>
+      <span className="display" style={{ position: "relative", height: h, boxSizing: "border-box", display: "inline-flex", alignItems: "center", gap: px * 0.3, padding: `0 ${px * 0.55}px`, background: DEEP, border: `${props.phone ? 1 : 2}px solid var(--game-ink-plum-light)`, borderRadius: props.phone ? 4 : 7, color: "var(--game-ink-bone)", fontSize: px, lineHeight: 1, whiteSpace: "nowrap" }}>
+        <span aria-hidden="true" style={{ ...strap, left: "18%" }} />
+        <span aria-hidden="true" style={{ ...strap, right: "18%" }} />
+        <Glyph name="health" size={px} />
+        <span>{run.hp >= run.maxHp ? `+${heal}, to full` : `+${heal}`}</span>
+      </span>
     </span>
   );
 }

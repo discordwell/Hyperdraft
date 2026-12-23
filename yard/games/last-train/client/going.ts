@@ -2,8 +2,8 @@
 // the bar, and the deck's count takes it in as it lands; a fitting flies to its place in the bar's row; money comes from
 // where it was won to the money in the bar, which counts up, and leaves it as it is paid; a card given up falls off the
 // page; one that is made better has its bolts turned and its old words taken off first; a rider picked up leaps onto the
-// train above her; what is owed from here on goes to its place on the chart. The rest of a page falls away, closes on her
-// engine, or rolls off behind her as she pulls out.
+// train above her; what is owed from here on goes to its place on the chart. The rest of a page closes on her engine, or rolls
+// off behind her as she pulls out.
 //
 // The page that comes is there from the first frame, takes every press, and is what a reader reads: what moves is a copy,
 // which takes no press and says nothing, and a number on its way is drawn over a label that has the true one already.
@@ -14,7 +14,7 @@
 // With the motion off, at Instant and on a page that stands still for a picture nothing moves and every number is there.
 
 import type { RefObject } from "react";
-import { useEffect, useLayoutEffect, useMemo, useReducer } from "react";
+import { useEffect, useLayoutEffect, useMemo, useReducer, useRef } from "react";
 import type { Observation } from "../../../packages/core/src/index.ts";
 import { useStore } from "../../../packages/shell/src/app/context.tsx";
 import type { DesignBox, ShellState } from "../../../packages/shell/src/game.ts";
@@ -56,7 +56,7 @@ export const GOES = {
   pays: 240,
   /** A number running to what it is now. */
   counts: 220,
-  /** What is left lying falls off the page; a page closes on her engine; the chart opens over the land. */
+  /** What falls off a page is gone; a page closes on her engine; the chart opens over the land. */
   falls: 280,
   closes: 380,
   opens: 480,
@@ -553,7 +553,8 @@ function boltsTurn(box: HTMLElement, ms: number): void {
   const plate = words.cloneNode(true) as HTMLElement;
   newWords(box);
   Object.assign(plate.style, { position: "absolute", left: `${words.offsetLeft}px`, top: `${words.offsetTop}px`, width: `${words.offsetWidth}px`, height: `${words.offsetHeight}px`, margin: "0", boxSizing: "border-box", background: "var(--card)", outline: "2px solid var(--game-ink-plum-deep)", borderRadius: "3px", transformOrigin: "0 0" });
-  const card = words.offsetParent ?? words.parentElement!;
+  // On the ticket and not in the sheet it is punched from, which would cut the plate off at its edge.
+  const card = words.closest("[data-ticket]") ?? words.offsetParent ?? words.parentElement!;
   // Off by its own weight, over the edge of the card.
   if (card instanceof HTMLElement) card.style.overflow = "visible";
   card.append(plate);
@@ -561,27 +562,59 @@ function boltsTurn(box: HTMLElement, ms: number): void {
 }
 
 /**
- * A card taken from a scene that lies over the chart (gift.tsx) goes to the deck in the chart's bar as the scene gives way.
- * `offers`: each card the scene holds out, by its action's key and what it is.
+ * What lay over the page gives way to it: as `over` goes, a copy of it is left over the page, and `how` moves that away.
+ * Nothing of it where the page does not move.
  */
-export function useTakenOver(scene: RefObject<HTMLElement | null>, offers: readonly { readonly key: string; readonly kind: string }[]): void {
+function useGivesWay(over: RefObject<HTMLElement | null>, how: (copy: HTMLElement, el: HTMLElement, app: HTMLElement, pace: number, m: Model) => Animation): void {
   const store = useStore();
+  const goes = useRef(how);
+  goes.current = how;
   useLayoutEffect(() => {
-    const el = scene.current;
+    const el = over.current;
     return () => {
       const m = store.getSnapshot().model as unknown as Model;
-      const [app, deck, to, pace] = [appOf(), valueAt(VALUE.deck), rollsWith(m), paceOf(m.shell)];
-      if (el === null || app === null || deck === null || to === null || pace === 0) return;
-      const took = gaveBy(m.before!.inner, to.inner).cards[0]!.card;
-      const card = el.querySelector<HTMLElement>(`[data-action-key="${offers.find((o) => o.kind === took)?.key}"] [data-card]`);
-      if (card === null) return;
+      const [app, pace] = [appOf(), paceOf(m.shell)];
+      if (el === null || app === null || pace === 0) return;
+      const { box } = held(el, app);
+      box.style.zIndex = "calc(var(--z-flight) - 1)";
+      box.style.overflow = "hidden";
+      app.append(box);
+      gone(box, goes.current(box, el, app, pace, m));
+    };
+  }, []);
+}
+
+/** A scene over the page goes by, as its pictures do (scenes.tsx). */
+export function useGoesBy(scene: RefObject<HTMLElement | null>): void {
+  useGivesWay(scene, (copy, _el, _app, pace) => copy.animate([{ clipPath: "inset(0)", translate: "0 0" }, { clipPath: "inset(0)", translate: "-100% 0" }], { duration: GOES.closes * pace, easing: "cubic-bezier(.45, .05, .35, 1)", fill: "both" }));
+}
+
+/**
+ * Buck's cab (gift.tsx) gives way to the chart, which unrolls from its wall: `wall`, where it hangs, in shares of the scene.
+ * The card taken goes from the floor to the deck in the chart's bar. `offers`: each card he holds out, by its action's key
+ * and what it is.
+ */
+export function useTakenOver(scene: RefObject<HTMLElement | null>, offers: readonly { readonly key: string; readonly kind: string }[], wall: { readonly x: number; readonly y: number; readonly w: number; readonly h: number }): void {
+  useGivesWay(scene, (copy, el, app, pace, m) => {
+    const [deck, to] = [valueAt(VALUE.deck), rollsWith(m)];
+    const took = to === null ? undefined : gaveBy(m.before!.inner, to.inner).cards[0]?.card;
+    const nth = offers.findIndex((o) => o.kind === took);
+    const card = nth < 0 ? null : el.querySelector<HTMLElement>(`[data-action-key="${offers[nth]!.key}"] [data-card]`);
+    if (card !== null && deck !== null) {
       const { box, at } = held(card, app);
       app.append(box);
       gone(box, fly(box, at, standsAt(deck.closest("button, [role=img]") ?? deck, app), 26, GOES.flies * pace, GOES.clips * pace));
       gives(deck, 160 * pace, (GOES.clips + GOES.flies) * pace);
       clipped(box, at, GOES.clips * pace);
+      const lay = copy.querySelectorAll<HTMLElement>("[data-lies-on-floor]")[nth];
+      if (lay !== undefined) lay.style.visibility = "hidden";
+    }
+    const hole = (x: number, y: number, w: number, h: number): string => {
+      const p = (a: number, b: number) => `${a * 100}% ${b * 100}%`;
+      return `polygon(evenodd, ${p(0, 0)}, ${p(1, 0)}, ${p(1, 1)}, ${p(0, 1)}, ${p(0, 0)}, ${p(x, y)}, ${p(x + w, y)}, ${p(x + w, y + h)}, ${p(x, y + h)}, ${p(x, y)})`;
     };
-  }, []);
+    return copy.animate([{ clipPath: hole(wall.x + wall.w / 2, wall.y, 0, wall.h) }, { clipPath: hole(wall.x, wall.y, wall.w, wall.h), offset: 0.3 }, { clipPath: hole(-0.02, -0.02, 1.04, 1.04) }], { duration: GOES.opens * pace, easing: "cubic-bezier(.45, 0, .25, 1)", fill: "both" });
+  });
 }
 
 /**

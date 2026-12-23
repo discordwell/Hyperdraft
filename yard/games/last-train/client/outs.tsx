@@ -4,15 +4,15 @@
 import type { ActionKey, ViewProps } from "../../../packages/shell/src/game.ts";
 import { SHE_BUYS } from "../mechanics/road/shop.ts";
 import type { Laid } from "./bench.tsx";
-import { Bench, berthOfCard, deckFace, kindsOf } from "./bench.tsx";
+import { Bench, PaysTag, berthOfCard, deckFace, kindsOf } from "./bench.tsx";
 import { TrainBar } from "./chart.tsx";
-import { PriceTag, Tag } from "./kit.tsx";
+import { PriceTag } from "./kit.tsx";
 import type { LtObs, Model, Shape } from "./shape.tsx";
 import { ZONE, pageObs } from "./shape.tsx";
 import type { Given } from "./stop.tsx";
 import { HIS_BILL, givenLaid } from "./stop.tsx";
-import { saysAttrs } from "../../../packages/shell/src/page.ts";
 import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
+import { saysAttrs } from "../../../packages/shell/src/page.ts";
 
 type Props = ViewProps<Shape>;
 
@@ -111,12 +111,3 @@ export function TakenOut(props: Props) {
     </>
   );
 }
-
-/** What a thing pays, on its foot. */
-export const PaysTag = (props: { readonly text: string }) => (
-  <Tag>
-    <Glyph name="gold" style={{ width: ".85em", height: ".85em" }} />
-    {props.text}
-  </Tag>
-);
-

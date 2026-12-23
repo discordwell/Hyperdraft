@@ -6,7 +6,8 @@
 // left and in the middle, a column that scrolls up and down by finger where it holds more than the phone shows; and a
 // column at the right (`COL_W`) whose foot holds the page's way on (DONE, TITLE), where the right thumb rests, and
 // whose head holds a line said there. A card is drawn no narrower than `PHONE_FACE`, whose words stand whole at 12 px; a
-// row of cards wider than its room scrolls sideways by finger. What a fight paid is laid out in offer.ts, for both forms. Pure: no React, no DOM.
+// row of cards wider than its room scrolls sideways by finger. What a fight paid is laid out in offer.ts, for both forms.
+// Pure: no React, no DOM.
 
 import type { Rect, Size } from "../../../../packages/shell/src/game.ts";
 import type { Said } from "../../../../packages/shell/src/ui/Caption.tsx";
@@ -21,7 +22,7 @@ export const COL_W = 156;
 
 /** A card's least face on a phone: 150 wide, whose every card's words stand whole at 12 px; the hand's ratio. */
 export const PHONE_FACE = { w: 150, h: 219 } as const;
-/** A card's most face on a phone: the desk reward's. */
+/** A card's most face in the phone's drawer. */
 export const PHONE_FACE_MOST = { w: 188, h: 275 } as const;
 const RATIO = PHONE_FACE.h / PHONE_FACE.w;
 
@@ -40,19 +41,6 @@ export function phoneFrame(size: Size, column = true): PhoneFrame {
 export function phoneWays(col: Rect, n: number): { readonly ways: readonly Rect[]; readonly top: number } {
   const ways = Array.from({ length: n }, (_, i) => ({ x: col.x, y: col.y + col.h - (n - i) * TAP - (n - 1 - i) * GAP, w: col.w, h: TAP }));
   return { ways, top: n === 0 ? col.y + col.h : ways[0]!.y - GAP };
-}
-
-/**
- * A row of `n` faces in a room `w` wide and `h` tall: as large as the room's height lets a face stand, the desk
- * reward's at most and `PHONE_FACE` at least, and no wider than the row shares out; a row wider than its room at the
- * least face scrolls (`scrolls`).
- */
-export function phoneFaces(n: number, room: Pick<Rect, "w" | "h">, gap = GAP): { readonly face: { readonly w: number; readonly h: number }; readonly scrolls: boolean; readonly span: number } {
-  const byH = Math.floor(room.h / RATIO);
-  const byW = Math.floor((room.w - (Math.max(1, n) - 1) * gap) / Math.max(1, n));
-  const w = Math.max(PHONE_FACE.w, Math.min(PHONE_FACE_MOST.w, byH, byW));
-  const span = n * w + Math.max(0, n - 1) * gap;
-  return { face: { w, h: Math.round(w * RATIO) }, scrolls: span > room.w + 0.5, span };
 }
 
 /** A control's width for words at `px` in the display face's capitals, with its padding; a tap at least. */
@@ -217,85 +205,15 @@ export function phoneEndingLayout(size: Size, need: { readonly won: boolean; rea
 
 // ---- notes over a page ---------------------------------------------------------------------------------------------------
 
-/** The act seam's picture panel on a phone: the box under the bar, inside the sides. */
-export function phoneSeamPanel(size: Size): Rect {
-  return { x: SIDE, y: BAR_H + GAP, w: size.w - 2 * SIDE, h: size.h - FOOT - BAR_H - GAP };
-}
-
-/**
- * A scene in its panel on a phone: the picture's shares of the panel's width, largest first; the words' sizes, the
- * speaker's beside each (the phone's least or more); the room round the words and CONTINUE's row under them.
- */
-export const PHONE_SCENE = { shares: [0.58, 0.5, 0.42, 0.34, 0.26], px: [{ px: 16, name: 13 }, { px: 14, name: 12 }], pad: SIDE, gap: 8 } as const;
-
-/** The parts of a scene's panel on a phone, relative to the panel: the picture, the words, CONTINUE's row. */
-export type PhoneSceneLayout = { readonly picture: Rect; readonly words: Rect; readonly go: Rect; readonly px: number; readonly namePx: number; readonly fits: boolean };
-
-/**
- * A scene's panel on a phone (`panel`, from `phoneSeamPanel`): the picture at the left, as large a share as leaves every
- * picture's words (`lines`, one list a picture, so the picture stands still from page to page) whole beside it at 16
- * px, else 14; its words in a column at the right that a finger scrolls where they still do not fit (`fits` false), and
- * CONTINUE in a row under them, never over them.
- * Regression (last-train-phone verify r1, seam.mjs): the shell's scene window gave the picture 58% and centred the words
- * in a column that hid what spilled; a long line ran off its top and bottom out of reach, under CONTINUE.
- */
-export function phoneSceneLayout(panel: Pick<Rect, "w" | "h">, lines: readonly (readonly Said[])[]): PhoneSceneLayout {
-  const s = PHONE_SCENE;
-  const at = (share: number, px: number, name: number, fits: boolean): PhoneSceneLayout => {
-    const pw = Math.round(panel.w * share);
-    const x = pw + s.pad;
-    const w = panel.w - x - s.pad;
-    const go: Rect = { x, y: panel.h - s.pad - TAP, w, h: TAP };
-    return { picture: { x: 0, y: 0, w: pw, h: panel.h }, words: { x, y: s.pad, w, h: go.y - s.gap - s.pad }, go, px, namePx: name, fits };
-  };
-  for (const share of s.shares)
-    for (const { px, name } of s.px) {
-      const l = at(share, px, name, true);
-      if (lines.every((x) => captionNeed(x, l.words.w, px, name) <= l.words.h)) return l;
-    }
-  const last = s.px[s.px.length - 1]!;
-  return at(s.shares[s.shares.length - 1]!, last.px, last.name, false);
-}
-
-/** Cards held out on a phone: the least the picture's column is wide, its share of the panel where the cards leave it, the least the picture is tall. */
-const GIFT = { least: 200, share: 0.34, picture: 72 } as const;
-
-/**
- * Cards held out in a scene on a phone (gift.tsx), relative to the panel: its picture at the left over what is said and
- * the row that leaves them, and `n` cards at the right, as large as the panel is tall.
- */
-export function phoneGiftLayout(size: Size, lines: readonly Said[], n = 3): Page & { readonly panel: Rect; readonly picture: Rect; readonly words: Rect; readonly go: Rect; readonly cards: Rect; readonly face: { readonly w: number; readonly h: number }; readonly px: number; readonly namePx: number } {
-  const s = PHONE_SCENE;
-  const panel = phoneSeamPanel(size);
-  const w = Math.max(GIFT.least, Math.min(Math.round(panel.w * GIFT.share), panel.w - 2 * s.pad - n * PHONE_FACE.w - (n - 1) * GAP));
-  const cards: Rect = { x: w + s.pad, y: s.pad, w: panel.w - w - 2 * s.pad, h: panel.h - 2 * s.pad };
-  const { face } = phoneFaces(n, cards);
-  const go: Rect = { x: s.pad, y: panel.h - s.pad - TAP, w: w - s.pad, h: TAP };
-  const most = go.y - s.gap - GIFT.picture - s.gap;
-  const { px, name } = s.px.find((p) => captionNeed(lines, go.w, p.px, p.name) <= most) ?? s.px[s.px.length - 1]!;
-  const h = Math.min(most, captionNeed(lines, go.w, px, name));
-  const words: Rect = { x: go.x, y: go.y - s.gap - h, w: go.w, h };
-  const picture: Rect = { x: 0, y: 0, w, h: words.y - s.gap };
-  const on = (r: Rect): Rect => ({ ...r, x: panel.x + r.x, y: panel.y + r.y });
-  const x0 = cards.x + (cards.w - n * face.w - (n - 1) * GAP) / 2;
-  const parts: Part[] = [
-    part("picture", "picture", on(picture)),
-    part("words", "words", on(words), { px }),
-    part("leave", "control", on(go), { px: WAY_PX }),
-    ...Array.from({ length: n }, (_, i) => part(`card-${i + 1}`, "control", on({ x: x0 + i * (face.w + GAP), y: cards.y + (cards.h - face.h) / 2, ...face }), { px: 12 })),
-  ];
-  return { size, parts, panel, picture, words, go, cards, face, px, namePx: name };
-}
-
 // ---- the run's introduction ------------------------------------------------------------------------------------------
 
 /**
  * The shell's introduction on a phone (packages/shell/src/app/Intro.tsx `PhoneScreen`) as it draws it: the picture's
  * shape, the room round its parts, the row of SKIP and CONTINUE under them with its gap, the gap between the picture and
  * its lines, a line's leading and its speaker's, the gap between lines and under a speaker's name. Here the game stands
- * it under its run bar; the picture's shares and the words' sizes are the act seam's (`PHONE_SCENE`).
+ * it under its run bar; the picture's shares of the width, largest first, and its lines' sizes.
  */
-export const PHONE_INTRO = { aspect: 1672 / 941, pad: SIDE, controls: TAP + 8, gap: 16, lineGap: 8, byGap: 2, lead: 1.4, byLead: 1.35, shares: PHONE_SCENE.shares, px: [{ px: 16, name: 14 }, { px: 14, name: 12 }] } as const;
+export const PHONE_INTRO = { aspect: 1672 / 941, pad: SIDE, controls: TAP + 8, gap: 16, lineGap: 8, byGap: 2, lead: 1.4, byLead: 1.35, shares: [0.58, 0.5, 0.42, 0.34, 0.26], px: [{ px: 16, name: 14 }, { px: 14, name: 12 }] } as const;
 
 /** A line of the introduction: its words, and who says them (null: the telling's own). */
 export type IntroSaid = { readonly by: string | null; readonly text: string };
@@ -315,7 +233,7 @@ export type PhoneIntroLayout = { readonly room: Rect; readonly picture: Rect; re
 /**
  * The run's introduction on a phone of `size`, under the run bar that stands over it (chart.tsx `BAR_LAYER`, LN294: the
  * money on screen at every point of a run): the picture at the left, as large a share as leaves every screen's lines
- * (`screens`, so the picture stands still from screen to screen) whole beside it at 16 px, else 14, as the act seam's;
+ * (`screens`, so the picture stands still from screen to screen) whole beside it at 16 px, else 14;
  * the lines in their column, centred, from their first where they still do not fit (`fits` false: the column scrolls);
  * SKIP and CONTINUE's row along the foot, as the shell draws it.
  * Regression (last-train-phone verify r2, intro.mjs and textcover.mjs in Chromium and WebKit): the shell drew the
