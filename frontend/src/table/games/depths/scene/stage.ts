@@ -1136,9 +1136,12 @@ export class Stage {
       } else this.boat(g, b, lightOf(b), view);
     }
     if (!this.afloat && (T > 1.5 || (this.lighted && order.every((b) => this.dresses.get(b.hull, b.long * this.scale))))) {
-      this.afloat = true;
-      delete this.live.dataset.arriving;
-      if (!this.still) for (const b of order) b.born = 0; // all of them at once, out of the dark
+      delete this.live.dataset.arriving; // the page may be turned to it
+      if (this.still || !document.querySelector('.t-covered')) {
+        this.afloat = true;
+        delete this.live.dataset.empty;
+        if (!this.still) for (const b of order) b.born = 0; // all of them at once, out of the dark, and before your eyes
+      }
     }
     this.waves(g, m);
     for (const p of this.leaks) {

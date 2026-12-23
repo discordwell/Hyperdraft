@@ -70,7 +70,7 @@
 .dp-boat[data-side=you] .dp-tags { left: 54%; }
 .dp-boat[data-side=foe] .dp-tags { left: 46%; flex-direction: row-reverse; }
 .dp-boat[data-side=foe] .dp-hull { flex-direction: row; }
-.dp-sea[data-arriving] ~ * .dp-tags { opacity: 0; } /* no numbers before there are boats */
+.dp-sea[data-empty] ~ * .dp-tags { opacity: 0; } /* no numbers before there are boats */
 .dp-boat:not([data-seen=hull]) .dp-tags { bottom: 50%; translate: -50% 50%; }
 .dp-boat[data-quiet] .dp-tags { opacity: .3; }
 .dp-boat[data-lensed] .dp-tags { opacity: 0; }
