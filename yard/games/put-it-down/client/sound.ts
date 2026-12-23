@@ -165,13 +165,17 @@ const PATCHES: Readonly<Record<string, Patch>> = {
 const WHITE: readonly number[] = Array.from({ length: 52 }, (_, i) => i + 40).filter((midi) => ![1, 3, 6, 8, 10].includes(midi % 12));
 const gcd = (a: number, b: number): number => (b === 0 ? a : gcd(b, a % b));
 /** Each hand's cards lie on keys side by side, dealt by steps of `by`, so that cards that come early in the table sound well together. */
-const KEY_OF: ReadonlyMap<string, number> = new Map((["his", "both", "hers"] as const).flatMap((who, i) => {
-  const mine = Object.entries(CARDS).filter(([, c]) => c.by === who && c.build !== "curse").map(([id]) => id);
-  const from = [0, 10, 15][i]!;
-  let by = [3, 1, 2][i]!;
-  while (gcd(by, mine.length) !== 1) by++;
-  return mine.map((id, n): [string, number] => [id, WHITE[Math.min(WHITE.length - 1, from + ((n * by) % mine.length))]!]);
-}));
+const KEY_OF: ReadonlyMap<string, number> = (() => {
+  const keys = new Map<string, number>();
+  for (const [who, least] of [["his", 3], ["both", 1], ["hers", 2]] as const) {
+    const mine = Object.entries(CARDS).filter(([, c]) => c.by === who && c.build !== "curse").map(([id]) => id);
+    const from = keys.size;
+    let by: number = least;
+    while (gcd(by, mine.length) !== 1) by++;
+    mine.forEach((id, n) => keys.set(id, WHITE[Math.min(WHITE.length - 1, from + ((n * by) % mine.length))]!));
+  }
+  return keys;
+})();
 /** The note a card is: clean once it is tuned, a little sour before. */
 export function noteOf(id: string, level: number): { readonly sound: string; readonly rate: number } {
   const midi = KEY_OF.get(id);
