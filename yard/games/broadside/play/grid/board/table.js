@@ -434,8 +434,9 @@ export function mountTable(root, toy, words = {}, given = {}) {
     const words = (broad) => { hand.classList.toggle('broad', broad); const each = hand.clientWidth / places.length, tight = each < (phone ? 92 : 150), most = !phone ? 212 : !tight ? 114 : w < 760 ? 134 : 126; hand.classList.toggle('tight', tight) /* so many that each is as wide as the next */; let tall = 0
       for (const c of all) { const p = c.querySelector('.brief'), foot = c.querySelector('footer'); p.style.fontSize = ''; const least = innerWidth < 1400 ? 8 : 16; for (let n = parseFloat(getComputedStyle(p).fontSize); n > least && c.offsetHeight > most; n -= 0.5) p.style.fontSize = `${n - 0.5}px`; tall = Math.max(tall, c.offsetHeight - Math.min(0, c.querySelector('.thing').offsetTop)); c.style.setProperty('--sunk', `${phone ? 2 : foot.offsetHeight + 1}px`) } // one that cannot be laid goes down by the line that says where it would lie, and by its platform (lift.css), and by none of its words (the lead, 2026-12-23)
       return tall }
-    const ends = () => Math.max(0, ...[...left.querySelectorAll('button')].map((b) => b.getBoundingClientRect().bottom)); if (lane !== V.turn) { lane = null; left.classList.remove('strip') }
-    let tall = words(full); if (full && ends() > innerHeight - tall - lip) { if (phone) { lane = V.turn; left.classList.add('strip') } else tall = words(false) }
+    const ends = () => Math.max(0, ...[...left.querySelectorAll('button')].map((b) => b.getBoundingClientRect().bottom)); const was = lane; if (lane !== V.turn) { lane = null; left.classList.remove('strip') }
+    let tall = words(full); if (full && ends() > innerHeight - tall - lip) { if (phone && (w - 2 * side) / places.length < 92 /* beside her orders the words would be too small */) { lane = V.turn; left.classList.add('strip') } else tall = words(false) }
+    if (!lane !== !was) sc.frees(room(), root.classList.contains('enters') ? 0 : 0.4) // the picture makes room for them, or has it back
     root.style.setProperty('--tall', `${tall + (phone ? 6 : 4)}px`)
     // the line that tells something stands under her orders, where nothing can be pressed; is there no room, below the bar (the lead, 2026-12-23: over the hand it lay on a space she could move to)
     const low = hand.classList.contains('broad') ? tall + (phone ? 10 : 17) : phone ? 12 : 20; first.style.bottom = `${low + (phone ? 6 : 14)}px`; first.classList.remove('high'); first.classList.toggle('high', !lane && !!first.textContent && innerHeight - low - first.offsetHeight - (phone ? 10 : 24) < Math.max(ends(), left.getBoundingClientRect().bottom))
@@ -719,7 +720,9 @@ export function mountTable(root, toy, words = {}, given = {}) {
   })
 
   const formed = (id) => options.form?.(id) ?? 'mount'
-  function layout() { const w = innerWidth, h = innerHeight; { const { back, edge } = strip(w, phone); deckB.innerHTML = back; deckF.innerHTML = edge } sc.resize(w, h, wide ? (phone ? [126, 36, w, h - 106] : [476, 62, w, h - 168]) : root.classList.contains('ended') ? (phone ? [300, 34, w - 14, h - 14] : [450, 80, w - 40, h - 40]) : rules.OPEN ? (phone ? [124, 22, w - 10, h - 104] : [236, 40, w - 24, h - 176]) : phone ? [118, 30, w - 118, h - 92] : [236, 58, w - 236, h - 178]); for (const e of tags.children) place(e); if (S) draw() }
+  /** The room the page leaves the picture. */
+  const room = (w = innerWidth, h = innerHeight) => (wide ? (phone ? [126, 36, w, h - 106] : [476, 62, w, h - 168]) : root.classList.contains('ended') ? (phone ? [300, 34, w - 14, h - 14] : [450, 80, w - 40, h - 40]) : rules.OPEN ? (phone ? [124, lane ? 56 : 22, w - 10, h - 104] : [236, 40, w - 24, h - 176]) : phone ? [118, lane ? 74 : 30, w - 118, h - 92] : [236, 58, w - 236, h - 178])
+  function layout() { const w = innerWidth, h = innerHeight; { const { back, edge } = strip(w, phone); deckB.innerHTML = back; deckF.innerHTML = edge } sc.resize(w, h, room()); for (const e of tags.children) place(e); if (S) draw() }
   addEventListener('resize', layout)
   let quick = false; const QUICK = 1.7 // so much quicker a turn plays where one has asked for it: all of it alike, so what is wound up, what strikes and what comes of it stay
   const beat = pulse(); for (const e of ['pointermove', 'pointerdown', 'keydown']) addEventListener(e, beat.stir, true)
