@@ -4,7 +4,7 @@
 // game heals 12, and nothing on it said that a foe has more health.
 
 import type { ActNo, Bps, CaseId, EnemyDef, Game } from "@yard/core";
-import { andList, capitalize, caseSteps, enemiesOfCase, firstEliteBy, heroHealthWord, initialRun, moneyWord, orList, seed, wordsOf } from "@yard/core";
+import { andList, capitalize, caseSteps, enemiesOfCase, firstEliteBy, heroHealthWord, initialRun, orList, seed, sumSaid, wordsOf } from "@yard/core";
 import { changesOnHard, healthMet } from "./behaviour.ts";
 import { healthSaid, tierSaid } from "./cases.ts";
 import { fightHealSaid, healsBetween } from "./heals.ts";
@@ -23,7 +23,7 @@ export function startsWith(game: Game): string {
   // Every card with its count and the last after "and", so a name with a comma in it stays one card (W1 r2, looker-rules
   // F10: "2 Duck, Hello, Everybody!." read as two cards).
   const deck = andList([...copies].map(([name, n]) => (n === 1 ? name : `${name} ×${n}`)));
-  return `${economy.maxHp} ${heroHealthWord(w)} (also your maximum), ${economy.startGold} ${moneyWord(w)} and ${starterDeck.length} cards: ${deck}.`;
+  return `${economy.maxHp} ${heroHealthWord(w)} (also your maximum), ${sumSaid(w, economy.startGold)} and ${starterDeck.length} cards: ${deck}.`;
 }
 
 /** The junk card Hard puts in the deck, by its name; undefined for a game that has none. */
