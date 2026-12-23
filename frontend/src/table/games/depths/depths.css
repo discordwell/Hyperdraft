@@ -4,7 +4,7 @@
   --dp-sea: linear-gradient(#e6dfae, #9fb4b4 22.4%, #7fb09a 22.6%, #3d8482 40%, #12405a 62%, #082134 84%, #03101b); } /* until the painted one is dry */
 .t-table[data-game=depths][data-page=match] .t-strip { background: linear-gradient(rgb(10 24 31 / .82), rgb(10 24 31 / .5)); }
 .t-table[data-game=depths] .t-strip-name, .t-table[data-game=depths] .t-strip-turn { font: 400 17px/1 var(--dp-face); text-transform: uppercase; letter-spacing: .03em; color: var(--dp-salt); }
-.t-table[data-game=depths] .t-banner span { background: none; color: #fff7dc; font: 400 74px/1 var(--dp-face); text-transform: uppercase; letter-spacing: .03em; text-shadow: 0 3px 0 #17262c, 0 0 34px #04202a, 0 0 8px #04202a; }
+.t-table[data-game=depths] .t-banner span { background: none; box-shadow: none; color: #fff7dc; font: 400 74px/1 var(--dp-face); text-transform: uppercase; letter-spacing: .03em; text-shadow: 0 3px 0 #17262c, 0 0 34px #04202a, 0 0 8px #04202a; }
 
 /* ---- the water */
 .dp { position: absolute; inset: -40px 0 0; overflow: hidden; overflow: clip; background: var(--dp-sea); color: var(--dp-salt); }
@@ -103,6 +103,8 @@
 .dp .dp-order[data-acting] { scale: 1.12; }
 .dp-flag { display: flex; align-items: center; gap: 8px; font: 400 19px/1 var(--dp-face); text-transform: uppercase; text-shadow: 0 1px 5px #06202a; }
 .dp-flag i { font-style: normal; }
+@media (prefers-reduced-motion: no-preference) { .dp-flag { transform-origin: 0 50%; animation: dp-stamp .32s cubic-bezier(.2, .9, .3, 1); } }
+@keyframes dp-stamp { from { opacity: 0; scale: 1.9; } }
 .dp-foe { --s: 32px; position: absolute; z-index: 9; right: 30px; top: 52px; display: flex; align-items: center; gap: 16px; }
 .dp-foe > span { display: inline-flex; align-items: center; }
 .dp-chart { height: calc(var(--s) * 1.12); width: auto; display: block; }
