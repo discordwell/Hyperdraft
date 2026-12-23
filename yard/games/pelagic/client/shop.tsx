@@ -8,9 +8,11 @@
 // The frames runner holds every legal action's control on the page drawn at rest: a removal's is reached through the
 // clean-out, and with the deck open everything else through BACK (gestures.tsx, the shell's `via`; LN2089).
 
+import { useEffect } from "react";
 import type { FenceView } from "../../../packages/core/src/index.ts";
 import type { ActionKey, DesignBox, Send, Size, ViewProps } from "../../../packages/shell/src/game.ts";
 import { saysAttrs } from "../../../packages/shell/src/page.ts";
+import { levelOf } from "../../../packages/shell/src/stage/level.ts";
 import { PHONE } from "../../../packages/shell/src/theme/css.ts";
 import { Art } from "../../../packages/shell/src/ui/Art.tsx";
 import { ActionButton, UiButton } from "../../../packages/shell/src/ui/Button.tsx";
@@ -64,7 +66,7 @@ export const CLEAN_OUT = {
 export function Price(props: { readonly n: number; readonly on: readonly ActionKey[] }) {
   const claim = props.on.length === 0 ? {} : saysAttrs({ what: "costs", of: VALUE.gold, n: props.n, on: props.on.map((k) => k as string) });
   return (
-    <span {...claim} role="img" aria-label={SHOP_WORDS.catch(props.n)} className="display" style={{ display: "inline-flex", alignItems: "center", gap: 4, opacity: props.on.length === 0 ? 0.6 : 1 }}>
+    <span {...claim} role="img" data-price="" aria-label={SHOP_WORDS.catch(props.n)} className="display" style={{ display: "inline-flex", alignItems: "center", gap: 4 }}>
       <Glyph name="catch" size={18} />
       <span>{props.n}</span>
     </span>
@@ -98,11 +100,34 @@ const PRICED = 28;
  */
 const shelfOf = (l: StopLayout): Size => ({ w: 132, h: Math.min(l.card.h, Math.max(176, l.body.h - PHONE_STRIP - l.pad - PRICED)) });
 
+/** What she has not the catch for is as plain to read as the rest, and its price is red. */
+const SHORT = `
+[data-short] [data-price] { color: color-mix(in srgb, var(--game-hurt), white 34%); }
+[data-short] button:disabled { opacity: 1; }
+[data-tile][data-short] button { background: transparent; }
+`;
+const SHAKE = { transform: ["translateX(0)", "translateX(-6px)", "translateX(5px)", "translateX(-4px)", "translateX(2px)", "translateX(0)"] };
+
+/** Pressed, it says why it stays: its price shakes, and so does the catch on the bar it is more than. */
+function useShort(still: boolean): void {
+  useEffect(() => {
+    const press = (e: PointerEvent): void => {
+      const thing = document.elementFromPoint(e.clientX, e.clientY)?.closest("[data-short]") ?? null;
+      if (thing === null) return;
+      const catches = document.querySelector('[data-region="run-bar"] [data-value-of="gold"]')?.parentElement;
+      for (const el of [thing.querySelector("[data-price]"), catches]) el?.animate?.({ ...(still ? {} : SHAKE), color: ["var(--game-hurt)", "var(--game-hurt)", getComputedStyle(el).color] }, { duration: 420, easing: "ease-out" });
+    };
+    window.addEventListener("pointerdown", press, { capture: true, passive: true });
+    return () => window.removeEventListener("pointerdown", press, { capture: true });
+  }, [still]);
+}
+
 /** The stock: the cards and keepsakes for sale, each with its price, the clean-out, and LEAVE. */
 function Stock(props: Page) {
   const m = props.model;
   const o = pageObs(m)!;
   const f = props.f;
+  useShort(levelOf(m.shell.settings.motion) === "off");
   const buys = f.cards.map((c) => (c.sold ? null : keyWhere(m.legal, (a) => a.t === "buyCard" && a.card === c.card.card)));
   const keeps = f.relics.map((r) => (r.sold ? null : keyWhere(m.legal, (a) => a.t === "buyRelic" && a.relic === r.relic)));
   const leave = keyWhere(m.legal, (a) => a.t === "leaveFence");
@@ -125,7 +150,8 @@ function Stock(props: Page) {
   );
   return (
     <StopPage m={m} box={props.box} send={props.send} region="fence" foot={foot} behind={{ art: ART.stop(`shop-${o.run.act}`), lit: true }} head={phone && footed ? null : title}>
-      <Offered zone="shop" size={size} gap={l.gap} cards={f.cards.map((c, i) => ({ face: c.card, uid: 2000 + i, key: buys[i] ?? null, tip: SHOP_WORDS.buyCard(c.card.name, c.price), gone: c.sold, under: <Price n={c.price} on={buys[i] === null || buys[i] === undefined ? [] : [buys[i]!]} /> }))} />
+      <style>{SHORT}</style>
+      <Offered zone="shop" size={size} gap={l.gap} cards={f.cards.map((c, i) => ({ face: c.card, uid: 2000 + i, key: buys[i] ?? null, tip: SHOP_WORDS.buyCard(c.card.name, c.price), gone: c.sold, short: (buys[i] ?? null) === null, under: <Price n={c.price} on={buys[i] === null || buys[i] === undefined ? [] : [buys[i]!]} /> }))} />
       {f.relics.length > 0 && (
         <div className="row" data-region="keepsakes" style={{ gap: l.gap, justifyContent: "center", flexWrap: "wrap", width: "100%" }}>
           {f.relics.map((r, i) => (
@@ -164,7 +190,7 @@ function KeepsakeForSale(props: { readonly relic: string; readonly name: string;
   const pic = phone ? 40 : wide ? 72 : 48;
   return (
     // Its own ground, so that one she cannot pay for, half seen through, has nothing of the picture under its words.
-    <span {...(props.sold ? { "aria-hidden": true, "data-empty": "" } : {})} style={{ display: "flex", flex: `0 1 ${phone ? TILE.phone : wide ? TILE.wide : TILE.desk}px`, minWidth: 0, borderRadius: 8, background: "#1b1420", ...(props.sold ? { visibility: "hidden" } : {}) }}>
+    <span data-tile="" {...(props.sold ? { "aria-hidden": true, "data-empty": "" } : props.k === null ? { "data-short": "" } : {})} style={{ display: "flex", flex: `0 1 ${phone ? TILE.phone : wide ? TILE.wide : TILE.desk}px`, minWidth: 0, borderRadius: 8, background: "#1b1420", ...(props.sold ? { visibility: "hidden" } : {}) }}>
       <ActionButton actionKey={props.k} tip={tip} attrs={{ "data-keepsake": props.relic }} style={{ flex: "1 1 auto", display: "flex", flexDirection: "column", alignItems: "stretch", gap: 4, padding: phone ? "6px 10px" : "8px 12px", minHeight: PHONE.tap, textTransform: "none", textAlign: "left", whiteSpace: "normal" }}>
         <span className="row" style={{ gap: 8, alignItems: "center", flexWrap: "nowrap" }}>
           <span aria-hidden="true" data-home={ART.relic(props.relic)} style={{ width: pic, height: pic, flex: "none" }}>
@@ -197,7 +223,7 @@ function CleanOutButton(props: { readonly f: FenceView; readonly removes: readon
   const tap = props.box.form === "phone" ? PHONE.tap : 40;
   if (f.removalUsed || f.noRemoval === true) return null;
   return (
-    <div data-region="removal" className="col" style={{ alignItems: "center", gap: 2 }}>
+    <div data-region="removal" className="col" {...(can ? {} : { "data-short": "" })} style={{ alignItems: "center", gap: 2 }}>
       <UiButton control={CONTROL.removal} tip={tip} label={SHOP_WORDS.cleanOutTitle} disabled={!can} onClick={() => props.send(CLEAN_OUT.open)} style={{ minHeight: tap, display: "inline-flex", alignItems: "center", gap: 10 }}>
         <span>{SHOP_WORDS.cleanOut}</span>
         <Price n={f.removalPrice} on={props.removes} />

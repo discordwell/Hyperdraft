@@ -338,15 +338,24 @@ export function MoveOn(props: { readonly k: ActionKey; readonly word: string; re
 // ---- cards offered ----------------------------------------------------------------------------------------------------------
 
 /** A card offered on a page: its face, the key that takes it (null: it cannot be taken now), and anything under it. */
-export type Offer = { readonly face: CardFaceView; readonly uid: number; readonly key: ActionKey | null; readonly tip: { readonly title: string; readonly line: string } | null; readonly under?: ReactNode; /** It has been taken, and its place stands empty. */ readonly gone?: boolean };
+export type Offer = { readonly face: CardFaceView; readonly uid: number; readonly key: ActionKey | null; readonly tip: { readonly title: string; readonly line: string } | null; readonly under?: ReactNode; /** It has been taken, and its place stands empty. */ readonly gone?: boolean; /** She has not the catch for it. */ readonly short?: boolean };
 
 /**
  * Cards offered, each the button that takes it, in rows that wrap: drawn as the hand draws them, with its wiki page on
  * the button that carries its words (`useTip`'s `page`) and what it does when pointed at or held.
  */
+const OFFERED = `
+[data-offered] .card { transition: translate 140ms cubic-bezier(.2,.9,.3,1.4), box-shadow 140ms ease-out; }
+[data-offered] > button:enabled:is(:hover, :focus-visible) .card { translate: 0 -7px; box-shadow: 0 12px 22px -8px var(--ink); }
+[data-offered] > button:enabled:is(:hover, :focus-visible) { outline: none; box-shadow: none; }
+[data-offered] > button:enabled:is(:hover, :focus-visible) .card { outline: 3px solid var(--focus); outline-offset: 1px; }
+[data-price] { transition: transform 140ms cubic-bezier(.2,.9,.3,1.4), color 140ms ease-out; }
+:is([data-offered], [data-tile]):has(button:enabled:is(:hover, :focus-visible)) [data-price] { transform: scale(1.22); color: var(--game-glow); }
+`;
 export function Offered(props: { readonly cards: readonly Offer[]; readonly zone: string; readonly size: Size; readonly gap: number }) {
   return (
     <div className="row" data-zone={props.zone} data-glide="" style={{ justifyContent: "center", alignItems: "flex-start", gap: props.gap, flexWrap: "wrap", width: "100%" }}>
+      <style>{OFFERED}</style>
       {props.cards.map((c) => (c.gone === true ? <span key={c.uid} aria-hidden="true" data-empty="" style={{ width: props.size.w, height: props.size.h, flex: "none" }} /> : <OfferedCard key={c.uid} c={c} zone={props.zone} size={props.size} />))}
     </div>
   );
@@ -359,7 +368,7 @@ function OfferedCard(props: { readonly c: Offer; readonly zone: string; readonly
   // 2026-12-20: a tap on Pumice for sale opened "Vent"); its words are read whole on its face.
   const tips = useForm() !== "phone";
   return (
-    <span className="col" style={{ alignItems: "center", gap: 4 }}>
+    <span className="col" data-offered="" {...(c.short === true ? { "data-short": "" } : {})} style={{ alignItems: "center", gap: 4 }}>
       <ActionButton actionKey={c.key} tip={c.tip === null ? undefined : tip} style={{ padding: 0, border: "none", background: "transparent", minHeight: 0, minWidth: 0, textTransform: "none" }}>
         {/* No kind word: the head says the kind (cards.tsx); a word on the face too was the template's double. */}
         <Card face={faceOf(c.face, c.uid)} w={props.size.w} h={props.size.h} zone={props.zone} tips={tips} kindWord={false} />

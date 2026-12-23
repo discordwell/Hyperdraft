@@ -26,7 +26,7 @@ import { stopArt } from "../../skin/stops/index.ts";
 import client from "../index.tsx";
 import type { PgObs, PgState, Shape } from "../shape.tsx";
 import { VALUE } from "../shape.tsx";
-import { STOP_WORDS, stopLayout, unknownNow } from "../stops.tsx";
+import { STOP_WORDS, othersOf, stopLayout, unknownNow } from "../stops.tsx";
 import { paysOf, wonAt } from "./won.ts";
 
 const still: Clock = { now: () => 0, loop: () => undefined, frozen: () => true };
@@ -125,6 +125,16 @@ function bossKeepsakes(): string[] {
   const [c] = paysOf("boss-1");
   return c?.choice === "bossRelic" ? [...c.options] : [];
 }
+
+describe("a stop's page as she goes on from it", () => {
+  // Regression (2026-12-23): the practice page stood for its whole turn with the slope's ways in its foot.
+  it("offers nothing of the page after it", () => {
+    const study = after(atStop(STOP.rest), (k) => k === "offDuty:study");
+    const { model } = storeAt(after(study, (k) => k.startsWith("upgrade:"))).getSnapshot();
+    expect(othersOf(model, new Set()).length).toBeGreaterThan(0);
+    expect(othersOf({ ...model, shown: obsOf(study) }, new Set())).toEqual([]);
+  });
+});
 
 describe("each stop's page", () => {
   for (const p of PAGES) {

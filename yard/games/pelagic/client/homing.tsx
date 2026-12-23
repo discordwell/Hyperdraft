@@ -337,6 +337,8 @@ function paid(g: Going, n: number, thing: Box): { readonly at: number; readonly 
       { at: 0, ms: first - 30, draw: (k) => { const q = both(k); put(lerp(who.x, there.x, q), lerp(who.y, there.y, q), turned(who.heading, to, Math.min(1, k * 2.4)), 1 + 0.16 * Math.sin(Math.PI * k), roll(k, who.flip, flipTo)); } },
       // It snaps at each, and at the last it gives the thing a push.
       { at: first - 30, ms: stays + 80, draw: (k) => { const t = k * (stays + 80); const snap = Math.abs(Math.sin((t / every) * Math.PI)) * (t < stays ? 1 : 0); const shove = Math.sin(Math.PI * Math.max(0, Math.min(1, (t - stays + 40) / 120))); put(there.x + push.x * (0.35 * snap + 1.3 * shove), there.y + push.y * (0.35 * snap + 1.3 * shove), to, 1 + 0.07 * snap, flipTo); } },
+      // Home again behind what it has let go.
+      { at: done + 100, ms: 0, end: () => g.layer.prepend(c) },
       { at: done + 100, ms: 460, draw: (k) => { const q = both(k); const back = (Math.atan2(who.y - there.y, who.x - there.x) * 180) / Math.PI; const flip = Math.abs(back) > 90 ? -1 : 1; const late = Math.max(0, (k - 0.72) / 0.28); put(lerp(there.x, who.x, q), lerp(there.y, who.y, q) + 14 * Math.sin(Math.PI * k), turned(turned(to, back, Math.min(1, k * 3)), who.heading, late), 1, late > 0 ? roll(late, flip, who.flip) : roll(k, flipTo, flip)); }, end: () => (c.remove(), who.el.removeAttribute("data-away")) },
     );
   }
