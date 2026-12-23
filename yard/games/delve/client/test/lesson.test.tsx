@@ -16,9 +16,9 @@ import { lesson } from "../lesson.ts";
 import type { Shape } from "../shape.tsx";
 import { KEY } from "../shape.tsx";
 
-function fresh(storage = memoryStore()): Store<Shape> {
-  const store = new Store<Shape>({ randomSeed: () => 1, strict: true, game: client, clock: new ManualClock(), storage, replayer: createReplayer });
-  store.setSettings({ speed: "instant" });
+function fresh(storage = memoryStore(), clock = new ManualClock(), speed: "instant" | "normal" = "instant"): Store<Shape> {
+  const store = new Store<Shape>({ randomSeed: () => 1, strict: true, game: client, clock, storage, replayer: createReplayer });
+  store.setSettings({ speed });
   return store;
 }
 
@@ -58,6 +58,30 @@ describe("Delve's lesson", () => {
     expect(obs!.inner.run.deck.length).toBeGreaterThan(3);
     // What it taught, the first fight does not say again.
     expect((store.getSnapshot().model as { readonly hintsDone?: readonly string[] }).hintsDone).toEqual(["lay", "work", "dig"]);
+  });
+
+  // Regression (2026-12-23): the ore a won fight pays was told after the fight was over, and as the board gave way to the
+  // next it stood without its table, dark.
+  it("draws a board as it was fought until the next one stands", async () => {
+    const clock = new ManualClock();
+    const store = fresh(memoryStore(), clock, "normal");
+    store.openLesson();
+    for (const [card, at] of LESSON_ROWS.lay) expect(store.press(KEY.lay(uidOf(store, kindId(card)), at))).toBeNull();
+    for (let i = 0; i < 200; i++) clock.advance(16);
+    const told: boolean[] = [];
+    store.subscribe(() => {
+      const { shell, model } = store.getSnapshot();
+      const view = (model as { readonly view: { readonly inner: { readonly encounter: unknown } } | null }).view;
+      if (shell.lesson?.at === 0 && view !== null) told.push(view.inner.encounter !== null);
+    });
+    expect(store.press(KEY.work)).toBeNull();
+    for (let i = 0; i < 1000 && store.getSnapshot().shell.lesson?.at === 0; i++) {
+      clock.advance(16);
+      await Promise.resolve();
+    }
+    expect(store.getSnapshot().shell.lesson).toEqual({ at: 1, of: 6, wrong: 0 });
+    expect(told.length).toBeGreaterThan(3);
+    expect(told).not.toContain(false);
   });
 
   it("opens the same board again after a wrong try, and rings the move after two", () => {

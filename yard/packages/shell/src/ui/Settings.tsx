@@ -16,7 +16,7 @@ import { openWiki } from "../wiki/store.ts";
 import { guideAgain } from "../wiki/Tutorial.tsx";
 
 /** What asking for the guide again says when pointed at. */
-const LESSON_TIP = { title: "The first steps", line: "Small fights, one thing at a time. A saved run waits." } as const;
+const LESSON_TIP = { title: "The first steps", line: "Small fights. A saved run waits." } as const;
 const GUIDE_AGAIN_TIP = { title: "Show the guide again", line: "The next fight shows the first steps again." } as const;
 
 /** A choice of the drawer: its value, its words, and what it does in a sentence, its tooltip (ask T7-tip-shell-more). */
