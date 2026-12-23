@@ -93,6 +93,7 @@ const economy: Economy = {
   relicPrice: { common: 200, uncommon: 300, rare: 400 },
   // 75, and 25 more each time (2.11).
   removal: { base: 75, step: 25 },
+  deck: "changes",
   // LN538 (2026-12-19): the cart holds more than a fight's three, and other things: ten cards at a hard fight's odds, five
   // a fight could offer, three that Wheels has fixed already and two sold only here (`SHOP_ONLY`), one of the ten at half
   // price, and three parts. It stays open until she leaves it.
