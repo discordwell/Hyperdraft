@@ -338,6 +338,96 @@ button.study-card:hover:not(:disabled) { outline: var(--stroke) solid var(--spot
 [data-form="phone"] .deck-list li { min-height: 44px; }
 [data-form="phone"] .over-grid [data-portrait] { width: 72px !important; height: 72px !important; }
 [data-form="phone"] .over-grid [data-region="strand"] blockquote { font-size: var(--fs-md) !important; }
+/* A run won on Hard (Bench.tsx): the run above, Strand, and the bench of four under him, each of them one button. The
+   sizes are shares of the page, so four cards hold the same words at 1024 and at 1920. */
+.won { position: absolute; inset: 0; display: flex; flex-direction: column; justify-content: space-between; gap: clamp(8px, 2vh, 24px); padding: clamp(12px, 2.6vh, 32px) clamp(16px, 2.3vw, 48px); overflow-y: auto; }
+.won-head { display: flex; gap: clamp(16px, 2.1vw, 44px); align-items: flex-start; }
+.won-ending { flex: none; width: min(27.7vw, 48vh); aspect-ratio: 16 / 9; border: var(--stroke) solid var(--paper); }
+.won-result { flex: 0 1 19vw; min-width: 190px; display: flex; flex-direction: column; gap: 10px; align-items: flex-start; }
+.won-result h1 { margin: 0; font-size: calc(var(--fs-title) * 0.9); line-height: 0.95; }
+.won-head .over-days { flex: 1; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 6px; }
+.won-head .day-tile { padding: 3px; gap: 2px; }
+.won-head .day-hp { flex-direction: column; gap: 0; font-size: var(--fs-sm); }
+.won-head .day-hp .fact svg { width: 12px; height: 12px; }
+.deck-peek { position: relative; display: inline-block; }
+.deck-peek > button { padding: 4px 0; font-size: var(--fs-md); border: none; border-bottom: var(--stroke-hair) solid var(--line); min-height: 0; background: none; color: inherit; font-family: var(--font-body); }
+.deck-peek-list { position: absolute; left: 0; top: 100%; z-index: 5; width: min(60vw, 960px); max-height: 46vh; overflow-y: auto; padding: 14px; background: var(--ink); border: var(--stroke) solid var(--paper); }
+.won-strand { display: flex; gap: 20px; align-items: center; }
+.won-bust { flex: none; width: clamp(64px, 5.6vw, 120px); aspect-ratio: 1; border: var(--stroke) solid var(--paper); background: var(--ink); overflow: hidden; }
+.won-strand blockquote { margin: 0; display: flex; flex-direction: column; gap: 6px; font-family: var(--font-body); font-style: italic; }
+.won-kept { font-family: var(--font-body); font-style: italic; font-size: clamp(16px, 1.2vw, 26px); line-height: 1.3; opacity: 0.85; }
+.won-call { font-family: var(--font-body); font-style: italic; font-size: clamp(19px, 1.62vw, 34px); line-height: 1.25; }
+.won-last { display: flex; flex-direction: column; gap: 8px; }
+.won-last-word { display: flex; gap: 12px; align-items: center; }
+.bench { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: clamp(10px, 1.16vw, 24px); }
+.called { display: grid; grid-template-columns: auto minmax(0, 1fr); grid-template-rows: auto 1fr; gap: clamp(8px, 1.6vh, 20px) clamp(10px, 1.05vw, 22px); padding: clamp(10px, 1vw, 22px); align-items: start; text-align: left; background: var(--ground); color: var(--paper); border: var(--stroke) solid var(--line); text-transform: none; letter-spacing: normal; white-space: normal; cursor: pointer; }
+.called[data-first="true"] { border-color: var(--spot); }
+.called:hover, .called:focus-visible { border-color: var(--paper); background: color-mix(in srgb, var(--paper) 9%, var(--ground)); }
+.called-face { width: clamp(72px, 8.56vw, 180px); aspect-ratio: 1; border: var(--stroke) solid var(--paper); background: var(--ink); overflow: hidden; }
+.called-who { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.called-name { font-size: clamp(22px, 2.2vw, 46px); line-height: 1; text-transform: uppercase; }
+.called-says { font-family: var(--font-body); font-style: italic; font-size: clamp(15px, 1.33vw, 28px); line-height: 1.25; }
+.called-rule { grid-column: 1 / -1; font-family: var(--font-body); font-size: clamp(14px, 1.1vw, 23px); line-height: 1.4; }
+.won-foot { display: flex; gap: 10px; }
+/* The folder on the new-run page: everybody who tells it another way, small, a signature under one who has signed. */
+.folder { display: flex; flex-wrap: wrap; gap: 8px; }
+button.filed { position: relative; width: 48px; height: 48px; min-height: 0; padding: 0; background: var(--ink); border: var(--stroke-hair) solid var(--line); overflow: visible; }
+button.filed:hover:not(:disabled), button.filed:focus-visible { border-color: var(--spot); }
+.filed-face { display: block; width: 100%; height: 100%; overflow: hidden; }
+.filed[data-seen="false"] .filed-face { filter: brightness(0); opacity: 0.7; }
+.filed-signed { position: absolute; left: -2px; right: -4px; bottom: -7px; width: 54px; height: 18px; color: var(--paper); filter: drop-shadow(0 0 2px var(--ink)) drop-shadow(0 0 1px var(--ink)); }
+[data-form="phone"] .won { padding: 6px 10px; gap: 6px; }
+[data-form="phone"] .won-head { gap: 14px; align-items: center; }
+[data-form="phone"] .won-result { flex: 0 1 200px; gap: 2px; min-width: 0; }
+[data-form="phone"] .won-result h1 { font-size: 32px; }
+[data-form="phone"] .won-result [data-region="run-count"] svg { height: 16px; width: auto; }
+[data-form="phone"] .won-result [data-region="run-count"] span { font-size: 13.5px !important; line-height: 1.2 !important; }
+[data-form="phone"] .won-strand { flex: 1; min-width: 0; gap: 10px; }
+[data-form="phone"] .won-bust { width: 48px; }
+[data-form="phone"] .won-strand blockquote { gap: 2px; }
+[data-form="phone"] .won-kept { font-size: 14px; }
+[data-form="phone"] .won-call { font-size: 16.5px; line-height: 1.2; }
+[data-form="phone"] .bench { flex: 1; gap: 8px; }
+[data-form="phone"] .called { padding: 8px; gap: 6px 8px; grid-template-rows: auto auto 1fr; align-items: center; }
+[data-form="phone"] .called-face { width: 52px; }
+[data-form="phone"] .called-who { display: contents; }
+[data-form="phone"] .called-name { font-size: 21px; }
+[data-form="phone"] .called-says { grid-column: 1 / -1; font-size: 14.5px; line-height: 1.2; }
+[data-form="phone"] .called-rule { font-size: 13.5px; line-height: 1.3; align-self: start; }
+[data-form="phone"] .won-sheet { position: absolute; inset: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 12px; padding: 10px; }
+[data-form="phone"] .won-sheet > button { position: sticky; bottom: 0; align-self: flex-start; background: var(--ink); }
+/* Room 9's two ways on: the next run, large and lit, and the statement of the last. Room 9 shows no act's colour. */
+.room9-next { flex: none; display: flex; flex-direction: row-reverse; align-items: flex-start; gap: 16px; margin-top: 10px; }
+.room9-proved { display: block; margin-top: 4px; }
+.room9-again { display: flex; flex-direction: column; align-items: center; gap: 4px; }
+[data-form="phone"] .room9-next { margin: 0; gap: 8px; }
+[data-form="phone"] .room9-again > .small { font-size: 12.5px; line-height: 1.1; }
+/* The draft a run opens with (Draft.tsx): a page of cards or relics all in sight, a tick on each picked up. */
+.draft { position: absolute; inset: 0; display: flex; flex-direction: column; gap: 14px; padding: 16px; }
+.draft-head { flex: none; height: 76px; display: flex; gap: 16px; align-items: center; justify-content: center; }
+.draft-face { width: 72px; height: 72px; flex: none; border: var(--stroke) solid var(--paper); background: var(--ink); overflow: hidden; }
+.draft-asks { font-size: calc(var(--fs-title) * 0.5); line-height: 1; }
+.draft-after { font-family: var(--font-body); font-size: var(--fs-lg); opacity: 0.8; }
+.draft-cards { flex: 1; min-height: 0; display: grid; grid-auto-rows: max-content; grid-template-columns: repeat(var(--across), max-content); gap: 14px; justify-content: center; align-content: center; }
+.draft-relics { flex: 1; min-height: 0; display: grid; grid-auto-rows: minmax(max-content, auto); grid-template-columns: repeat(var(--across), minmax(0, 300px)); gap: 14px; justify-content: center; align-content: center; }
+.draft-foot { flex: none; min-height: 52px; display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+.pick { position: relative; cursor: pointer; }
+.pick[data-pick="on"] { border-color: var(--spot) !important; box-shadow: 0 0 0 3px var(--spot); }
+.pick[data-full="true"] { opacity: 0.55; }
+.pick-mark { position: absolute; right: -8px; top: -8px; width: 34px; height: 34px; display: grid; place-items: center; background: var(--spot); color: var(--ink); border-radius: 50%; z-index: 2; --cut: var(--spot); }
+[data-form="phone"] .draft { padding: 6px 10px; gap: 6px; }
+[data-form="phone"] .draft-head { height: 44px; gap: 10px; justify-content: flex-start; }
+[data-form="phone"] .draft-head > div { display: flex; gap: 14px; align-items: baseline; }
+[data-form="phone"] .draft-face { width: 42px; height: 42px; }
+[data-form="phone"] .draft-asks { font-size: 24px; }
+[data-form="phone"] .draft-after { font-size: 15px; }
+[data-form="phone"] .draft-cards { gap: 8px 6px; overflow-y: auto; align-content: start; padding: 8px 0; }
+[data-form="phone"] .draft-relics { gap: 8px; overflow-y: auto; align-content: start; padding: 8px 0; }
+[data-form="phone"] .draft-relics .relic-face { padding: 8px; gap: 4px; }
+[data-form="phone"] .draft-relics .emblem { width: 44px; height: 44px; }
+[data-form="phone"] .draft-relics .nm { font-size: var(--fs-lg); }
+[data-form="phone"] .draft-relics .tx { font-size: var(--fs-sm); }
+[data-form="phone"] .draft-foot .deck-strip { gap: 10px; }
 /* The case file on a phone (hub/Office.tsx CaseFile): a lead's picture, name and words scroll inside its card, over its
    facts and FOLLOW, which stay where a finger meets them (verify r1: the words ran under the facts and past the card). */
 [data-form="phone"] .lead-body { padding: 8px 8px 10px; gap: 6px; }

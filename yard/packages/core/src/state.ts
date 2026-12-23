@@ -737,10 +737,11 @@ export const cardsTaken = <T extends object>(offer: T & { readonly partner?: T }
 export type RewardChoice =
   /** `take`: an elite's take (rule 100's second card choice, its grant's from the case's close), named on screen. */
   /** `picks`: how many of the cards may still be taken, where it is more than one. `all`: one take takes them all (`Economy` "wholeOffer"). */
-  | { readonly choice: "card"; readonly options: readonly RewardOffer[]; readonly take?: true; readonly opening?: true; readonly picks?: number; readonly all?: true }
+  | { readonly choice: "card"; readonly options: readonly RewardOffer[]; readonly take?: true; readonly opening?: true; readonly picks?: number; readonly all?: true; /** A page of a draft: none of it may be passed (content `DealRules` opens). */ readonly draft?: true }
   /** Rule 100 (ruling 23): an elite case's relic, chosen of `economy.eliteRelicOffer` drawn as rule 100 draws one. */
-  | { readonly choice: "eliteRelic"; readonly options: readonly RelicId[] }
-  | { readonly choice: "bossRelic"; readonly options: readonly RelicId[] }
+  /** `picks`: how many of them may still be taken, on a page of a draft (content `DealRules` opens). */
+  | { readonly choice: "eliteRelic"; readonly options: readonly RelicId[]; readonly picks?: number; readonly draft?: true }
+  | { readonly choice: "bossRelic"; readonly options: readonly RelicId[]; readonly picks?: number; readonly draft?: true }
   /** A prize stop's relics (content `StopDoes` prize): one may be taken, or the choice left (`leaveRelic`). */
   | { readonly choice: "prizeRelic"; readonly options: readonly RelicId[]; readonly opening?: true }
   /** The things a prize stop holds (content `StopDoes` prize `oneOf`), one of which is taken (`takeThing`). */
@@ -784,6 +785,8 @@ export type RewardRoll =
   | { readonly choice: "favor"; readonly favor: FavorId }
   /** A piece for a kit that is full (rule 191): which one stays behind is picked on the study screen. */
   | { readonly choice: "leavePiece"; readonly piece: FoundPiece }
+  /** A page of the draft a run under a deal opens with (content `DealRules` opens). */
+  | { readonly choice: "draft"; readonly of: "cards" | "relics" | "bossRelics"; readonly page: number }
   /** The run's own first choice (content `FirstChoice`), its cards or its relics, as the data lists them: no roll. */
   | { readonly choice: "opening"; readonly of: "cards" | "relics" };
 

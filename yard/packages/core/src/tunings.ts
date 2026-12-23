@@ -10,7 +10,7 @@
 // default), its content hash is the tuned content's, so a save, a replay and the trace each know which game they
 // belong to. Callers pick the game a state plays under with `gameForRun`.
 
-import type { CardDef, Content } from "./content.ts";
+import type { CardDef, Content, DealRules } from "./content.ts";
 import { indexById } from "./content.ts";
 import type { NonEmpty } from "./symbols.ts";
 import type { Game } from "./rules.ts";
@@ -45,6 +45,8 @@ export type NamedTuning = {
   readonly leaves?: readonly string[];
   /** The cards only a run under that deal holds (deals.ts `DealFile.adds`). */
   readonly adds?: readonly CardDef[];
+  /** What that deal changes past the pack's numbers (deals.ts `DealFile.rules`). */
+  readonly rules?: DealRules;
 };
 
 /**
@@ -125,7 +127,7 @@ export function tuningFaults(base: Content, t: NamedTuning): string[] {
 export function applyTuning(base: Content, t: NamedTuning): Content {
   const faults = tuningFaults(base, t);
   if (faults.length > 0) throw new Error(`tuning ${t.name} does not apply:\n  ${faults.join("\n  ")}`);
-  let content: unknown = t.deal === undefined ? base : { ...base, deal: t.deal, ...(t.leaves === undefined ? {} : { notOffered: t.leaves }) };
+  let content: unknown = t.deal === undefined ? base : { ...base, deal: t.deal, ...(t.leaves === undefined ? {} : { notOffered: t.leaves }), ...(t.rules === undefined ? {} : { dealRules: t.rules }) };
   if (t.adds !== undefined) content = { ...(content as Content), cards: { ...base.cards, ...indexById(t.adds) } };
   for (const [path, value] of Object.entries(t.sets)) content = setContentPath(content, path.split("."), value);
   return content as Content;
