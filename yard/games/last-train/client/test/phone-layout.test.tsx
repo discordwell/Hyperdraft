@@ -24,7 +24,7 @@ import type { FoePlace, LayoutInput } from "../shape.tsx";
 import { ART, DROP, faceOf } from "../shape.tsx";
 import { faceTexts } from "../../art/faces.ts";
 import { dropsOf, stageAim, layoutOfModel, viewAt } from "../table.tsx";
-import { BAR_PARTS, LEVER_K, PLACE, PLATE_H, captionNeed, phoneCaptionRoom, TAB_H, TAB_SIGN, SHEET_TITLE_PX, intentPress, isPhoneLayout, nameNeed, nameRoom, phoneCardSheet, phoneHandTabs, phoneRows, phoneTrainLayout, sheetHolds, sheetRoom, signsIn, stageHigh } from "../phone/fight.tsx";
+import { BAR_PARTS, LEVER_K, PLACE, PLATE_H, captionNeed, phoneCaptionRoom, TAB_H, TAB_SIGN, SHEET_TITLE_PX, intentPress, isPhoneLayout, nameNeed, nameRoom, phoneCardSheet, phoneHandTabs, phoneRows, phoneTrainLayout, sheetHolds, sheetRoom, signsIn, stageHigh, wordsBy } from "../phone/fight.tsx";
 import { signRows } from "../ticket.tsx";
 import type { MapFacts } from "../../../../packages/shell/src/page.ts";
 import { newRun, observe, seed } from "../../../../packages/core/src/index.ts";
@@ -133,6 +133,28 @@ describe("the fight on a phone", () => {
         });
       }
     expect(faults).toEqual([]);
+  });
+
+  // Regression (looked at, 2026-12-23): "Next turn" and the move after the next stood over the intent wherever that was, and
+  // the intent of a foe ahead stands right under Daisy's plate: they lay on her Block and her states, and in some fights on her health.
+  it("stands the words by what a foe means to do clear of every plate, of the bar and of what the others mean to do", () => {
+    const faults: string[] = [];
+    for (const size of PHONE_SIZES)
+      for (const { name, input } of fights()) {
+        const l = phoneTrainLayout(box(size), input, aspectOf);
+        for (const f of l.foes)
+          for (const chips of [1, 2, 3])
+            for (const w of size.w < 800 ? [66] : [66, 82]) {
+              const at = `${size.w}x${size.h} ${name}: ${f.id}'s ${w} px with ${chips} chips`;
+              const r: Rect = { ...wordsBy(l, f.uid, chipsAt(f.intent, chips, TAP).w, w, 20), w, h: 20 };
+              if (!inside(r, size)) faults.push(`${at} leaves the box`);
+              if (meets(r, l.bar)) faults.push(`${at} stands on the bar`);
+              if (meets(r, l.hero.plate)) faults.push(`${at} stands on Daisy's plate`);
+              for (const o of l.foes) if (meets(r, o.plate)) faults.push(`${at} stands on ${o.id}'s plate`);
+              for (const o of l.foes) if (o !== f && meets(r, { ...intentPress(o.intent), y: o.intent.y - 24, h: 24 })) faults.push(`${at} stands on what ${o.id} means to do`);
+            }
+      }
+    expect(faults.slice(0, 20)).toEqual([]);
   });
 
   // Regression (Burning Ties at 750 by 340, 2026-12-22): on a plate of 96 px a foe's two marks stood one over the other,

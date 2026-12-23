@@ -23,12 +23,14 @@ import { CREDITS } from "./credits.ts";
 import { engine } from "./engine.tsx";
 import { facts, frames } from "./facts.tsx";
 import { gestures } from "./gestures.tsx";
+import { stamps } from "./gains.tsx";
 import { glyphs } from "./glyphs.tsx";
 import { hardLine } from "./hard.ts";
 import { INTRO } from "./intro.ts";
 import { nextPictures } from "./next.ts";
 import { goesOn, runSaid } from "./ran.ts";
 import { sent } from "./sent.ts";
+import { numbers } from "./numbers.tsx";
 import type { Shape } from "./shape.tsx";
 import { nightLine } from "./skin.tsx";
 import { slice } from "./slice.tsx";
@@ -76,6 +78,8 @@ export const client: GameClient<Shape> = {
   slice,
   cues: heardIn(cues),
   stage,
+  numbers,
+  stamps,
   gestures,
   frames,
   facts,

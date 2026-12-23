@@ -10,6 +10,7 @@ import type { FigureId } from "../../../../packages/shell/src/game.ts";
 import type { Carry } from "../../../../packages/shell/src/stage/scenery.ts";
 import FOES from "./foes.json" with { type: "json" };
 import { DROPS_MS } from "../blow.ts";
+import type { Missile } from "./shots.ts";
 import type { Travel } from "./travel.ts";
 
 const DEG = Math.PI / 180;
@@ -31,13 +32,21 @@ export type Gait = "paws" | "hooves" | "air" | "legs" | "wheels" | "trolley";
  * horse. `wheels`: a machine's seen from a corner, which art/take_in.py does not find, by pose: its middle as shares of
  * the painted part's width and height, its radius as a share of the height, and how narrow it is seen. `round`: its
  * pictures in the game face right, where all others face left. `strikes`: it runs before the train and strikes behind
- * itself, so its blow's picture goes that way and not the way it runs. The other parts are art/take-in.ts's alone, which
- * takes what is of one picture away with that picture.
+ * itself, so its blow's picture goes that way and not the way it runs. `burst`: its attack is painted as it lands, the burst
+ * in it. `foot`: the middle of its foot in that picture, a share of the picture's width, where the burst or the weapon comes
+ * down to the ground and would be read as its foot: he stood up to 190 px further back in his blow than before and after it
+ * (measured off the finals, by what both pictures have the same near the ground). `throws`: what a machine strikes with, which crosses to the train while it stays on its rail; a bolt where it does not
+ * say. The other parts are art/take-in.ts's alone, which takes what is of one picture away with that picture.
  */
 export type Rig = "engine" | "town" | "model" | "horse";
-type Foe = { readonly gait: Gait; readonly rails?: boolean; readonly stretch?: number; readonly rig?: Rig; readonly round?: boolean; readonly strikes?: "right"; readonly wheels?: Readonly<Record<string, readonly (readonly number[])[]>> };
+type Foe = { readonly gait: Gait; readonly rails?: boolean; readonly stretch?: number; readonly rig?: Rig; readonly round?: boolean; readonly strikes?: "right"; readonly burst?: boolean; readonly foot?: number; readonly throws?: "hook" | Missile; readonly wheels?: Readonly<Record<string, readonly (readonly number[])[]>> };
 const foeOf = (art: string): Foe | undefined => (FOES as Readonly<Record<string, unknown>>)[art.replace(/^enemy\//, "")] as Foe | undefined;
 export const gaitOf = (art: string): Gait | null => foeOf(art)?.gait ?? null;
+export const throwsOf = (art: string): "hook" | Missile => foeOf(art)?.throws ?? "iron";
+/** Whether a foe's attack picture is of the blow as it lands, not of a blow held up. */
+export const isBurst = (art: string): boolean => foeOf(art)?.burst === true;
+/** Where in the picture of its blow a foe's foot is, as a share of the picture's width, for one whose picture does not show it. */
+export const footOf = (art: string, pose: string): number | null => (pose === "attack" ? (foeOf(art)?.foot ?? null) : null);
 export const rigOf = (art: string): Rig | null => foeOf(art)?.rig ?? null;
 /**
  * Which way a foe's picture in a pose faces, which is the way its blow goes: the stage draws it left for right where the

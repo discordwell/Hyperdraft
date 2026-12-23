@@ -18,6 +18,8 @@ import type { Sound } from "./audio.ts";
 import { nearEnd } from "./beds.ts";
 import { UP_AGAIN_MS } from "./arrival.ts";
 import { LAYS_MS, sizeOf, sizeTold } from "./blow.ts";
+import { GAIN_MS } from "./gains.tsx";
+import { gaitOf } from "./rail/ride.ts";
 import type { LtEvent, Shape } from "./shape.tsx";
 import { FIG } from "./shape.tsx";
 import { BOSSES } from "./said.ts";
@@ -36,7 +38,7 @@ type Foe = {
   readonly on: Stuff;
   readonly falls: Fall;
   /** What he strikes with, where his move does not say (`BY_HOW`), or whatever it says. */
-  readonly by?: Strike | "ram";
+  readonly by?: Strike;
   /** How large he is beside others of his voice: under 1 lower and slower. */
   readonly rate?: number;
 };
@@ -44,8 +46,8 @@ type Foe = {
 const MAN: Foe = { voice: "voice.man", on: "flesh", falls: "falls.man" };
 const CLERK: Foe = { voice: "voice.clerk", on: "flesh", falls: "falls.man", by: "by.stamp" };
 const RIDER: Foe = { voice: "voice.horse", on: "hide", falls: "falls.horse", by: "by.whip" };
-const ENGINE: Foe = { voice: "voice.engine", on: "iron", falls: "falls.engine", by: "ram" };
-const MACHINE: Foe = { voice: "voice.machine", on: "iron", falls: "falls.machine" };
+const ENGINE: Foe = { voice: "voice.engine", on: "iron", falls: "falls.engine", by: "by.steam" };
+const MACHINE: Foe = { voice: "voice.machine", on: "iron", falls: "falls.machine", by: "by.iron" };
 
 /** Every kind of foe there is, by what he is drawn as. */
 export const FOES: Readonly<Record<string, Foe>> = {
@@ -82,7 +84,7 @@ export const FOES: Readonly<Record<string, Foe>> = {
   cold_front: { voice: "voice.cold", on: "flesh", falls: "falls.man" },
   model_two: { ...MACHINE, rate: 0.8, by: "by.hammer" },
   auditor: { ...CLERK, rate: 0.92 },
-  turntable: { ...MACHINE, voice: "voice.horn" },
+  turntable: { ...MACHINE, voice: "voice.horn", by: "by.steam" },
   company_town: { ...ENGINE, rate: 0.78 },
   town_model: { ...MACHINE, voice: "voice.motor", rate: 1.15 },
 
@@ -232,10 +234,11 @@ function foeActs(who: FigureId, at: At, hits: boolean): readonly Beat[] {
   if (!hits) return it.voice === "voice.devil" ? [ask(it.voice)] : [ask(it.voice, { rate: rate * 1.04, gain: -7 })];
   const how = ENEMIES[foe?.enemy ?? ""]?.pattern?.actions.find((a) => a.id === foe?.action)?.how;
   const by = it.by ?? BY_HOW[how ?? ""] ?? "by.club";
-  const strike = by === "ram" ? ask("train.couple", { lands: 0, rate: 0.72, gain: -4 }) : ask(by, { lands: LANDS[by] });
-  if (it.voice === "voice.devil") return [{ beat: "hold", ms: SILENCE.ms }, ask(it.voice, { dip: SILENCE.dip }), ...SILENCE.again.map((after) => ask(it.voice, { after, gain: -24, dip: SILENCE.dip })), strike];
+  // A machine is stopped hard on its rail as what it strikes with lands (rail/drives.ts).
+  const strike = [ask(by, { lands: LANDS[by] }), ...(gaitOf(foe?.enemy ?? "") === "wheels" ? [ask("train.couple", { lands: 10, rate: 0.72, gain: -8 })] : [])];
+  if (it.voice === "voice.devil") return [{ beat: "hold", ms: SILENCE.ms }, ask(it.voice, { dip: SILENCE.dip }), ...SILENCE.again.map((after) => ask(it.voice, { after, gain: -24, dip: SILENCE.dip })), ...strike];
   // His cue is as long as it takes to hear who he is, however slowly he says it.
-  return [{ beat: "hold", ms: SPEAKS_MS }, ask(it.voice, { lands: SPEAKS_MS * rate, rate, gain: 2.5, dip: 3 }), strike];
+  return [{ beat: "hold", ms: SPEAKS_MS }, ask(it.voice, { lands: SPEAKS_MS * rate, rate, gain: 2.5, dip: 3 }), ...strike];
 }
 
 /** What is laid on a figure, by its glyph; anything else is harm. */
@@ -281,7 +284,7 @@ export function withSound(cue: Told, at: At, beats: readonly Beat[]): readonly B
     if (b.beat === "guard") out.push(ask(`plates.${b.amount >= 13 ? 2 : b.amount >= 6 ? 1 : 0}`, isFoe(b.who) ? { rate: 0.84, gain: -5 } : {}));
     // Between fights the page says itself when her health is heard: as it gets to the bar.
     if (b.beat === "heal" && !out.some((x) => x.beat === "sound" && x.sound === "mark.heals")) out.push(ask("mark.heals"));
-    if (b.beat === "status" && b.delta > 0) out.push(ask(MARK[b.glyph] ?? "mark.harm"));
+    if (b.beat === "status" && b.delta > 0) out.push(ask(MARK[b.glyph] ?? "mark.harm", b.glyph === STRENGTH ? { after: GAIN_MS.leaves } : {}));
     if (b.beat === "defeat") {
       const it = kindOf(b.who, at);
       const goes = b.by === undefined ? undefined : GOES_BY[foeOf(b.who, at)?.enemy ?? ""];
