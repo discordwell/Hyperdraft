@@ -12,7 +12,7 @@ import { say } from '../../audio';
 import { usePlay } from '../../kit';
 import { copyOf, still, within } from '../../kit/motion';
 import { bake, baked } from './bake';
-import { ARMED, BLOW, BORN, CAST, GROWS, Now, SET, SWALLOWED, THEIRS_BORN, cardIn, inTime, lookOf, type Doing } from './doing';
+import { ARMED, BLOW, BORN, CAST, GROWS, Now, SET, SWALLOWED, THEIRS_BORN, cardIn, inTime, lookOf, meltedOf, type Doing } from './doing';
 import { shining } from './Hearth';
 import { beds, type Layout } from './layout';
 import { jobOf, useScale } from './Pane';
@@ -167,12 +167,14 @@ function show(d: Doing, { l, k, root, sheet, el, stood, stands: ends, beatMs, le
   const isHero = (id: string) => id === board.you.hero || id === board.foe.hero;
   const tint = (id: string) => { const c = cardIn(d, id), mine = before.you.minions.includes(id); return c ? tintsOf(c.art, baked(jobOf(c.art, isHero(id) ? 'hero' : 'pane', mine || id === board.you.hero ? 'warm' : 'cool', k, isHero(id) ? [l.hero.you.w, l.hero.you.h] : l.pane))?.small) : []; };
 
+  const melted = new Set((['you', 'foe'] as const).flatMap((who) => meltedOf(d, who)));
   // ---- what is gone: a likeness of it stands in its place until it breaks
   const gone = new Map<string, HTMLElement>();
   let card: DOMRect | null = null; // the copy of a card that was cast
   for (const copy of over?.querySelectorAll<HTMLElement>('[data-gone]:not([data-seen])') ?? []) {
     copy.dataset.seen = '';
     if (copy.classList.contains('hs-stone') && throws) copy.remove(); // it is in the air
+    else if (copy.classList.contains('hs-stone') && d.melts && melted.has(copy.dataset.own ?? '')) for (const a of copy.getAnimations?.({ subtree: true }) ?? []) a.effect?.updateTiming({ delay: d.melts });
     else if (copy.classList.contains('hs-minion') && copy.dataset.gone === 'dies' && copy.dataset.own && copy.querySelector<HTMLCanvasElement>('.hs-on')?.width) {
       const rect = copy.getBoundingClientRect(), like = copyOf(copy);
       copy.style.visibility = 'hidden';
@@ -319,9 +321,17 @@ function show(d: Doing, { l, k, root, sheet, el, stood, stands: ends, beatMs, le
 
   // ---- stones that leave their beds: back into the hand, or melted for something
   if (!throws && !d.threw) for (const who of ['you', 'foe'] as const) for (const [i, id] of before[who].hearth.entries()) {
-    if (board[who].hearth.includes(id) || (d.kind === 'trap' && id === d.source)) continue;
+    if (board[who].hearth.includes(id)) {
+      // Those behind one that melts move up when its bed is empty.
+      const e = d.melts && before[who].hearth.slice(0, i).some((x) => melted.has(x)) ? el(`thing:${id}`) : null, stood = came(e), there = stood && `${stood.x}px ${stood.y}px`, holds = d.melts + 200;
+      if (there) go(e, [{ translate: there }, { translate: there, offset: holds / (holds + 240), easing: 'cubic-bezier(.5,0,.2,1)' }, { translate: '0 0' }], { duration: holds + 240 });
+      continue;
+    }
+    if (d.kind === 'trap' && id === d.source) continue;
     const from = bedOf(who, i), cold = who === 'foe', hand = board[who].hand.includes(id) ? middle(el(`thing:${id}`)) : undefined, small = l.phone ? 0.6 : 1;
-    sheet.add(acts.glow(from, 74 * u * small, cold ? '#9fc8ff' : '#ffb04a', t0, 420), acts.embers(from, 12, u * small, t0, { up: 260, wide: 1.2, ms: 640, cool: cold }));
+    const goes = t0 + (melted.has(id) ? d.melts : 0);
+    if (melted.has(id) && who !== by && source && d.melts) drawn(lookOf(source), origin(d.source!) ?? from, from, id, 1, true, d.melts);
+    sheet.add(acts.glow(from, 74 * u * small, cold ? '#9fc8ff' : '#ffb04a', goes, 420), acts.embers(from, 12, u * small, goes, { up: 260, wide: 1.2, ms: 640, cool: cold }));
     if (hand) {
       const carried = who === 'you' && letGo; // it is in the hand already
       if (!carried) sheet.add(acts.motes([from, from, from], hand, u, t0, cold, 260));
