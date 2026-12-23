@@ -33,7 +33,7 @@
 // what waits at the gate stands there in a queue, one mark for each thing a hard room walked past let out. Every act
 // pins its boss's page beside its last stop, its name and its drawing (the G2 fixer, 2026-12-17).
 
-import type { CSSProperties } from "react";
+import type { CSSProperties, ReactNode } from "react";
 import { useState, useSyncExternalStore } from "react";
 import type { CaseId, Game, LeadPay, Observation, StopKindDef } from "../../../packages/core/src/index.ts";
 import { LAST_STOP, UNKNOWN_STOP, caseSlots, goldText, mulBps } from "../../../packages/core/src/index.ts";
@@ -1248,12 +1248,15 @@ export function DoorsNote(props: { readonly note: string; readonly style?: CSSPr
  * is, what the route left behind, and the key beside it where there is room. `open`: the rooms he may enter now, each by
  * the legal action that takes it; empty, the plan is looked at (the drawer) and nothing on it is taken. `game`: the game
  * the plan's act is read from (its place, the run's acts, the boss's page); absent, the one `planOf` read the plan with.
- * `note`: what waits with the Doorman (behind.ts `doorsNote`), under the key.
+ * `note`: what waits with the Doorman (behind.ts `doorsNote`), under the key. `over`: what the page says or asks over the
+ * plan for a moment (`OverPlan`). `legend` false: neither card beside the sheet is drawn, and their room stays theirs, so
+ * the sheet never moves as they come.
  */
-export function SitePlan(props: { readonly note?: string | null; readonly map: MapFacts; readonly open: Readonly<Record<string, ActionKey>>; readonly w: number; readonly h: number; readonly act: number; readonly legend?: boolean; readonly fighting?: boolean; readonly choosing?: boolean; readonly block?: readonly BlockCell[]; readonly game?: Game }) {
+export function SitePlan(props: { readonly note?: string | null; readonly over?: ReactNode; readonly map: MapFacts; readonly open: Readonly<Record<string, ActionKey>>; readonly w: number; readonly h: number; readonly act: number; readonly legend?: boolean; readonly fighting?: boolean; readonly choosing?: boolean; readonly block?: readonly BlockCell[]; readonly game?: Game }) {
   const { map } = props;
   const g = props.game ?? planGame(map);
-  const keyW = props.legend === false ? 0 : 196;
+  const keyW = 196;
+  const cards = props.legend !== false;
   const gap = 18;
   const side = sidesOf(props.w, props.h, keyW, (props.block ?? []).length);
   const withKey = side.key;
@@ -1289,8 +1292,8 @@ export function SitePlan(props: { readonly note?: string | null; readonly map: M
     <div className="row" style={{ width: props.w, height: props.h, gap, alignItems: "stretch", justifyContent: "center", flexWrap: "nowrap", flex: "none" }}>
       {withKey && (
         <div className="col" style={{ width: keyW, flex: "none", gap, alignItems: "stretch" }}>
-          <Key map={map} glyphs={glyphs} w={keyW} game={g} />
-          {props.note != null && <DoorsNote note={props.note} />}
+          {cards && <Key map={map} glyphs={glyphs} w={keyW} game={g} />}
+          {cards && props.note != null && <DoorsNote note={props.note} />}
         </div>
       )}
       <div data-region="map" onPointerOver={pointed} onPointerLeave={() => setOver(null)} onFocus={pointed} onBlur={() => setOver(null)} style={{ position: "relative", width: sheetW, height: props.h, flex: "none" }}>
@@ -1348,6 +1351,7 @@ export function SitePlan(props: { readonly note?: string | null; readonly map: M
         })}
         {keep !== null && <div data-tip-clear="" aria-hidden="true" style={{ position: "absolute", left: keep.x, top: keep.y, width: keep.r - keep.x, height: keep.b - keep.y, pointerEvents: "none" }} />}
         {page !== null && <BossSpot page={page} box={bossPageOf(sheet, page)} thing={bossThing(g, props.act)} g={g} act={props.act} />}
+        {props.over != null && <OverPlan paper={p} low={map.at === null || (byId.get(map.at)?.row ?? 0) < 2}>{props.over}</OverPlan>}
         {/* His face, pinned on the room he stands in. */}
         {here !== null && (
           <span aria-hidden="true" data-here-face="" style={{ position: "absolute", left: faceAt(here.box, sheet.grid, face).x, top: faceAt(here.box, sheet.grid, face).y, width: face, height: face, borderRadius: "50%", overflow: "hidden", boxShadow: `0 0 0 2px ${INK.chalk}`, pointerEvents: "none" }}>
@@ -1355,7 +1359,23 @@ export function SitePlan(props: { readonly note?: string | null; readonly map: M
           </span>
         )}
       </div>
-      {side.block && <BlockCard block={props.block ?? []} w={BLOCK_W} h={props.h} game={g} />}
+      {side.block && (cards ? <BlockCard block={props.block ?? []} w={BLOCK_W} h={props.h} game={g} /> : <div style={{ width: BLOCK_W, flex: "none" }} />)}
+    </div>
+  );
+}
+
+/**
+ * What the page says or asks for a moment, on the sheet itself, so that no room moves as it comes and goes: across the
+ * sheet's foot, whose rooms are behind him, or, while he is `low` on the sheet himself, in its empty corner beside the
+ * boss's page. Regression (a fresh player, 2026-12-23): a Rest room's choice and then the +21 of his sleep each took a row
+ * over the sheet, so the map went down and up again, and a click where a room had just been fell on nothing.
+ */
+function OverPlan(props: { readonly paper: Rect; readonly low: boolean; readonly children: ReactNode }) {
+  const { paper: p } = props;
+  const at: CSSProperties = props.low ? { left: p.x + MARGIN.left + 6, top: p.y + MARGIN.top + 6 } : { left: p.x + p.w / 2, bottom: MARGIN.bottom, transform: "translateX(-50%)" };
+  return (
+    <div data-over-plan="" style={{ position: "absolute", ...at, display: "flex", flexDirection: "column", alignItems: "center", gap: 8, width: "max-content", zIndex: 2 }}>
+      {props.children}
     </div>
   );
 }

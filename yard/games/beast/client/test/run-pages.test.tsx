@@ -712,6 +712,35 @@ describe("a Rest room, one thing or the other (LN125, LN126)", () => {
     expect(roomLine({ ...o.run.map!.stops.find((x) => x.id === o.run.map!.at)!, been: "taken" }, "")).toContain("Done.");
   });
 
+  // Regression (a fresh player, 2026-12-23): the choice, and then the "+21" of his sleep, each took a row over the plan, so
+  // every room moved down and up again, and a click where one had just been fell on nothing.
+  it("keeps the plan and every room on it where they are while the choice, then what he healed, stand on it, then neither", () => {
+    const state = bare(PAGES.get("choice")!);
+    const m = modelOf(obsOf(state));
+    const slept = step(gameForRun(game, state.run), state, state.screen.screen === "board" ? m.legal.find((l) => l.key === choiceParts(m).things.find((t) => t.what === "rest")!.k)!.action : { t: "endTurn" } as never);
+    expect(slept.ok).toBe(true);
+    const next = bare((slept as { state: GameState }).state);
+    const on = next.screen.screen === "board" ? next : bare(PAGES.get("board")!);
+    const placed = (tag: string): string => [...tag.matchAll(/(?:^|[;"])(left|top|width|height):([^;"]+)/g)].map((x) => `${x[1]} ${x[2]}`).sort().join(" ");
+    for (const [w, h] of [[1024, 768], [1280, 720], [1440, 900], [1728, 934]] as const) {
+      const at = (x: GameState, more: Partial<Model>): string => {
+        const html = renderView(x, viewsOf(null).run as never, { ...modelOf(obsOf(x)), ...more }, w, h);
+        const over = html.indexOf("data-over-plan"), sheet = html.indexOf('data-region="map"');
+        expect(over < 0 || over > sheet, "said on the sheet, not over it").toBe(true);
+        return [/<div data-region="map"[^>]*>/.exec(html)![0], ...[...html.matchAll(/<[^>]*data-stop="([^"]*)"[^>]*>/g)].map((t) => t[0])].map(placed).join("\n");
+      };
+      const heal = { heal: 21, by: "rest" as const };
+      const still = at(on, {});
+      expect(still.split("\n").length).toBeGreaterThan(10);
+      expect(at(on, { rest: heal }), `${w}x${h}: healed`).toBe(still);
+      if (on === next) expect(at(state, {}), `${w}x${h}: choosing`).toBe(still);
+      // A scene over the page takes the cards beside the sheet away and not their room.
+      const told = { ...on, run: { ...on.run, map: { ...on.run.map!, scenes: PAGES.get("board")!.run.map!.scenes } } } as GameState;
+      expect(at(told, {}), `${w}x${h}: told`).toBe(still);
+    }
+    expect(renderPage(state)).toMatch(/data-over-plan[\s\S]*data-region="choice"/);
+  });
+
   it("opens Ruth's page with BACK while no card is made better, and BACK goes back to the choice", () => {
     const state = PAGES.get("study")!;
     const o = obsOf(state);
