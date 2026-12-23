@@ -643,7 +643,13 @@ export class Stage {
   /** Where a hand is that has nothing to do. One that a ship clings to is over her back. */
   private side(a: Hand | undefined): "back" | "under" { return a?.stuck == null ? "under" : "back"; }
   /** Where a hand lies that has just stowed something: on her back over that bay, tired, through the next turn (asked for so, 2026-12-23). `foot`: where its arm comes up from behind her. */
-  private overBay(a: Hand | undefined): { readonly palm: Spot; readonly foot: Spot } | null { const n = this.trial ? stowedIn(a) : null, c = n === null ? null : this.o.her.place(`cubicle:${n}`), line = c === null ? null : herBack.at(c.x); return c === null || line === null ? null : { palm: { x: c.x + 12 * this.u, y: line - 13 * this.u }, foot: { x: c.x - 50 * this.u, y: herBack.at(c.x - 50 * this.u) ?? line } }; }
+  private overBay(a: Hand | undefined): { readonly palm: Spot; readonly foot: Spot } | null {
+    const n = this.trial ? stowedIn(a) : null, c = n === null ? null : this.o.her.place(`cubicle:${n}`), v = this.view, { u } = this; if (c === null || v === null || herBack.at(c.x) === null) return null;
+    // Beside the arms that stand there with something, not among them.
+    const stand = v.arms.flatMap((q) => { const p = q === a || q.on === null || foeOf(v, q.on) !== undefined ? undefined : this.home.get(q.id); return p === undefined ? [] : [p.x]; }), room = (by: number): number => Math.min(60, ...stand.map((x) => Math.max(c.x + (by - 50) * u - x, x - (c.x + (by + 40) * u)) / u - 26));
+    const by = [0, -30, 30, -60, 60, -95, 95].filter((q) => herBack.at(c.x + (q - 50) * u) !== null && herBack.at(c.x + (q + 40) * u) !== null).reduce((best, q) => (room(best) >= 0 || room(q) <= room(best) ? best : q), 0), x = c.x + (by + 12) * u, foot = c.x + (by - 50) * u;
+    return { palm: { x, y: herBack.at(x)! - 13 * u }, foot: { x: foot, y: herBack.at(foot)! } };
+  }
   private restAt(a: Hand | undefined, seat: number, among: number): Spot | null { const lies = this.overBay(a); if (lies !== null) return lies.palm; const side = this.side(a), foot = this.footOn(side, seat, among), { x, y } = restOf(side, this.trial ? 1 : among, this.phone), k = LONG * this.u * (this.trial ? this.shrunk : 1); return foot === null ? null : { x: foot.x + x * k, y: foot.y + y * k }; }
   /** Another number each time she has other hands than before. */
   private others(arms: readonly Hand[]): number { const of = arms.map((a) => a.id).join(" "); if (of !== this.had.of) this.had = { of, n: this.had.n + 1 }; return this.had.n; }
