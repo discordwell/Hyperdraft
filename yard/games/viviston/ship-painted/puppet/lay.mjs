@@ -1,8 +1,8 @@
 // One pen for every picture: lays a manner over the pictures the game has. WebP in, WebP out, alpha kept, no picture is changed.
-//   node lay.mjs <folder with viviston's art, client/art> <out folder> [--as pen|atlas|chalk|oil|print|flat|line] [--only name,name] [--width px]
+//   node lay.mjs <folder with viviston's art, client/art> <out folder> [--as pen|atlas|chalk|oil|print|flat|line] [--in client/art] [--only name,name] [--width px]
 // Every picture is drawn at the size it stands on the page (SHOWN below), at two pixels for one: a stroke is 4.6 page pixels wide on a card as on a ship.
 import { createServer } from 'node:http'; import { existsSync, mkdirSync, readFileSync, readdirSync, statSync, writeFileSync } from 'node:fs'; import { createRequire } from 'node:module'; import { basename, dirname, extname, join } from 'node:path'; import { fileURLToPath } from 'node:url';
-const here = dirname(fileURLToPath(import.meta.url)), args = process.argv.slice(2), flag = (n, d) => { const i = args.indexOf(`--${n}`); return i < 0 ? d : args.splice(i, 2)[1]; }, as = flag('as', 'pen'), only = flag('only', ''), width = flag('width', ''), across = flag('across', ''), [root, out] = args;
+const here = dirname(fileURLToPath(import.meta.url)), args = process.argv.slice(2), flag = (n, d) => { const i = args.indexOf(`--${n}`); return i < 0 ? d : args.splice(i, 2)[1]; }, as = flag('as', 'pen'), only = flag('only', ''), width = flag('width', ''), across = flag('across', ''), folder = flag('in', ''), [root, out] = args;
 const HEADS = JSON.parse(readFileSync(join(here, 'heads.json'), 'utf8'));
 /** For each folder: how wide (or high) it is shown, more than once where it stands at more than one size, and what it is made of. */
 const SHOWN = {
@@ -13,7 +13,7 @@ const SHOWN = {
   'client/art/log': { widths: [720], matter: 'own', shift: 0.05, swell: 0.05, local: 0.2 },
   'client/art/sky': { widths: [1728], matter: 'own', dense: 1, shift: 0.1, swell: 0.03 },
 };
-const jobs = Object.entries(SHOWN).flatMap(([dir, how]) => (existsSync(join(root, dir)) ? readdirSync(join(root, dir)).filter((f) => f.endsWith('.webp') && !f.includes('.relief')).map((f) => ({ dir, how, id: basename(f, '.webp') })) : [])).filter((j) => only === '' || only.split(',').includes(j.id));
+const jobs = Object.entries(SHOWN).filter(([dir]) => dir.startsWith(folder)).flatMap(([dir, how]) => (existsSync(join(root, dir)) ? readdirSync(join(root, dir)).filter((f) => f.endsWith('.webp') && !f.includes('.relief')).map((f) => ({ dir, how, id: basename(f, '.webp') })) : [])).filter((j) => only === '' || only.split(',').includes(j.id));
 const { chromium } = createRequire(join(here, '../../../../node_modules/.pnpm/playwright-core@1.65.0/node_modules/playwright-core/package.json'))('playwright-core');
 const T = { '.html': 'text/html', '.js': 'text/javascript', '.webp': 'image/webp' }, server = createServer((q, r) => { const u = decodeURIComponent(q.url.split('?')[0]), f = u.startsWith('/src/') ? join(root, u.slice(5)) : join(here, u); if (u.includes('..') || !existsSync(f)) { r.writeHead(404); r.end(); return; } r.writeHead(200, { 'content-type': T[extname(f)] ?? 'application/octet-stream' }); r.end(readFileSync(f)); });
 await new Promise((ok) => server.listen(0, '127.0.0.1', ok));

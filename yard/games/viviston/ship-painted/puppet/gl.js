@@ -2,7 +2,7 @@
 export const canvas = document.createElement('canvas');
 export const gl = canvas.getContext('webgl2', { alpha: true, premultipliedAlpha: true, antialias: false, preserveDrawingBuffer: true });
 if (!gl.getExtension('EXT_color_buffer_float')) throw new Error('no float targets');
-gl.getExtension('OES_texture_float_linear');
+gl.getExtension('OES_texture_float_linear'); gl.getExtension('EXT_float_blend');
 const HEAD = '#version 300 es\nprecision highp float;precision highp int;precision highp sampler2D;\n';
 export const NOISE = `
 float hash(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
@@ -17,7 +17,7 @@ export function program(vs, fs) {
 }
 const tex = (w, h, inner, format, type, data = null, mips = false) => { const t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t); gl.texImage2D(gl.TEXTURE_2D, 0, inner, w, h, 0, format, type, data); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, mips ? gl.LINEAR_MIPMAP_LINEAR : gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE); return t; };
 export function target(w, h, floats = [false], mips = false) {
-  const f = gl.createFramebuffer(), ts = floats.map((fl) => (fl ? tex(w, h, gl.RGBA16F, gl.RGBA, gl.HALF_FLOAT, null, mips) : tex(w, h, gl.RGBA8, gl.RGBA, gl.UNSIGNED_BYTE, null, mips)));
+  const f = gl.createFramebuffer(), ts = floats.map((fl) => (fl ? tex(w, h, gl.RGBA32F, gl.RGBA, gl.FLOAT, null, mips) : tex(w, h, gl.RGBA8, gl.RGBA, gl.UNSIGNED_BYTE, null, mips)));
   gl.bindFramebuffer(gl.FRAMEBUFFER, f); ts.forEach((t, i) => gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0 + i, gl.TEXTURE_2D, t, 0)); gl.drawBuffers(ts.map((_, i) => gl.COLOR_ATTACHMENT0 + i));
   if (gl.checkFramebufferStatus(gl.FRAMEBUFFER) !== gl.FRAMEBUFFER_COMPLETE) throw new Error('target'); return { f, ts, w, h };
 }
@@ -40,6 +40,8 @@ float g(vec2 uv,float r){float a=0.,n=0.;for(int i=0;i<24;i++){float f=(float(i)
 void main(){vec2 uv=gl_FragCoord.xy/size;float a=g(uv,wide),b=g(uv,wide*2.1),d=(b-a)/(b+.12);o=vec4(smoothstep(.015,.075,d),g(uv,wide*3.),l(uv)*texture(s,uv).a,texture(s,uv).a);}`);
 const image = (src) => new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => no(new Error(src)); i.src = src; });
 const pics = new Map();
+/** How large a picture is, before anything is done with it. */
+export const sizeOf = async (name) => { const i = await image(`src/${name}.webp`); return { w: i.width, h: i.height }; };
 /** `r`: how coarse the brush; `wide`: how thick the drawn lines, both in the picture's own pixels. */
 export async function picture(name, r = 12, wide = 2.2) {
     const key = `${name} ${r} ${wide}`; if (pics.has(key)) return pics.get(key);

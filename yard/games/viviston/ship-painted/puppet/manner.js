@@ -26,14 +26,14 @@ void main(){vec2 q=uv;float hole=0.,lip=0.,deep=0.;
  float al=join>0.?1.-smoothstep(.15*join,join*.95,h.x):1.;o0=vec4(c.rgb,al);o1=vec4(tone,l.r*(1.-fade)*(cuff>0.?smoothstep(.965,.86,uv.y):1.),id*8.+matter,al);if(hole>.5){o1=vec4(.22+.3*step(.2,deep),0.,(id+1.)*8.+4.,1);}
  vec4 round=textureLod(lines,q,3.6);float bulge=swell*(join>0.?1.-smoothstep(-2.2*join,0.,h.x):1.)*(hasRelief>.5?tile(q,vec2(0,1)):round.b/max(round.a,.1)*.7+.5*round.a);float run=axis.z>0.?mix(h.z,dot(h.xy,axis.xy),axis.z):h.z;/* the strokes go over a muscle as over a hill */o2=vec4(run+bulge,h.x,h.y,al);o3=vec4(max(fine,near*.9)*.5,0,0,al);}`);
 const PRINTER = program(FULL, `${NOISE}
-uniform sampler2D g0,g1,g2,g3;uniform float px;/* pixels of this sheet for one of the page */uniform int manner;uniform float contour,strokes,ground,boil,blank;out vec4 o;
+uniform sampler2D g0,g1,g2,g3;uniform float px;/* pixels of this sheet for one of the page */uniform int manner;uniform float contour,strokes,ground,boil,blank,alone;/* one thing by itself: far from its edge nobody has to look for one */out vec4 o;
 ivec2 size;/* where an arm goes over into its hand it is laid thin: what lies there is weighed by how much of it there is */
 vec4 solid(vec4 t){return t.a>0.?vec4(t.rgb/t.a,t.a):t;}
 vec4 a1(vec2 q){return solid(texelFetch(g1,clamp(ivec2(q),ivec2(0),size-1),0));}
 vec3 hex(int c){return vec3(float((c>>16)&255),float((c>>8)&255),float(c&255))/255.;}
 float idOf(vec4 b){return floor((b.z+.5)/8.);}float matterOf(vec4 b){return b.z-8.*idOf(b);}
 /* what somebody wears and the colour of their skin: as a wash, lighter than it is and muted */
-vec3 worn(vec3 c){float l=dot(c,vec3(.3,.55,.15));vec3 hue=mix(vec3(1),c/max(l,.03),.88)*vec3(1.03,1.,.95);return clamp(hue*mix(.34,.93,pow(l,.62)),0.,1.);}
+vec3 worn(vec3 c){float l=dot(c,vec3(.3,.55,.15));vec3 hue=mix(vec3(1),c/max(l,.03),.88)*vec3(1.03,1.,.95);return clamp(hue*mix(.25,.94,pow(l,.85)),0.,1.);}
 int kind(vec3 c,float m){if(m>5.5)return 6;if(m>4.5)return 0;if(m>3.5)return 4;if(m>2.5)return 3;if(m>1.5)return 2;if(m>.5)return 1;return (c.r-c.b)/(c.r+c.g+c.b+.02)>-.008?0:5;}
 vec3 own(vec3 c){float l=max(c.r,max(c.g,c.b));c=c/max(l,.05);return mix(vec3(dot(c,vec3(.33))),c,1.25);}
 vec3 flatly(int k,int t,vec3 c){
@@ -68,7 +68,7 @@ vec3 page(vec2 p){
 void main(){size=textureSize(g1,0);vec2 f=gl_FragCoord.xy,p=vec2(f.x,float(size.y)-f.y)/px;ivec2 at=ivec2(f);vec4 A=solid(texelFetch(g0,at,0)),B=solid(texelFetch(g1,at,0)),H=solid(texelFetch(g2,at,0));
  vec3 bg=page(p);bool in0=A.a>.5;float id=idOf(B);
  /* how near the edge of this thing is, where something lower or nothing lies beyond it */
- float d=99.;vec2 way=vec2(0);if(in0&&contour>0.)for(int i=0;i<28;i++){float t=float(i)*.2244;vec2 e=vec2(cos(t),sin(t));for(int j=1;j<=9;j++){float r=float(j)*.62*px;vec4 s=a1(f+e*r);if(s.a<.5||idOf(s)<id-.5){d=min(d,r/px);way+=e/float(j);break;}}}
+ float d=99.;vec2 way=vec2(0);if(in0&&contour>0.&&(alone<.5||textureLod(g0,f/vec2(size),log2(12.*px)).a<.9995))for(int i=0;i<28;i++){float t=float(i)*.2244;vec2 e=vec2(cos(t),sin(t));for(int j=1;j<=9;j++){float r=float(j)*.62*px;vec4 s=a1(f+e*r);if(s.a<.5||idOf(s)<id-.5){d=min(d,r/px);way+=e/float(j);break;}}}
  if(length(way)>0.)way=normalize(way);
  finer=solid(texelFetch(g3,at,0)).r*2.;float pen=1.-.38*finer;vec2 h=H.yz;float c=H.x,T=B.x;int k=kind(A.rgb,matterOf(B));vec3 col;float al=1.;
  float press=fbm(p/38.+boil*17.),under=.5+.5*dot(way,vec2(.55,-.83));
@@ -122,9 +122,9 @@ function layPart(it, w, h) {
   bind(p, 0, 'skin', pic.skin); bind(p, 1, 'lines', pic.lines); bind(p, 2, 'relief', pic.relief ?? pic.lines); gl.uniform1f(p.at('hasRelief'), pic.relief ? 1 : 0); gl.uniform2f(p.at('range'), pic.lo, pic.hi);
   for (const [n, x] of Object.entries({ id, matter, relit, shift, grown, fade, join, cuff, swell, local, fine })) gl.uniform1f(p.at(n), x); gl.uniform4f(p.at('band'), 0, 0, 0, band); gl.uniform4fv(p.at('face'), face); gl.uniform3fv(p.at('axis'), axis); gl.uniform4fv(p.at('only'), only); gl.uniform4fv(p.at('slits'), slitsOf(it)); mesh(m);
 }
-function print(g, to, manner, px, { contour = 1, strokes = 1, ground = 0, boil = 0, blank = 0 } = {}) {
-  onto(to); gl.disable(gl.BLEND); const p = PRINTER; gl.useProgram(p.it); g.ts.forEach((t, i) => bind(p, i, `g${i}`, t)); gl.uniform1f(p.at('px'), px); gl.uniform1i(p.at('manner'), MANNERS.indexOf(manner));
-  for (const [n, x] of Object.entries({ contour, strokes, ground, boil, blank })) gl.uniform1f(p.at(n), x); full();
+function print(g, to, manner, px, { contour = 1, strokes = 1, ground = 0, boil = 0, blank = 0, alone = 0 } = {}) {
+  onto(to); gl.disable(gl.BLEND); const p = PRINTER; if (alone) { gl.bindTexture(gl.TEXTURE_2D, g.ts[0]); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR); gl.generateMipmap(gl.TEXTURE_2D); } gl.useProgram(p.it); g.ts.forEach((t, i) => bind(p, i, `g${i}`, t)); gl.uniform1f(p.at('px'), px); gl.uniform1i(p.at('manner'), MANNERS.indexOf(manner));
+  for (const [n, x] of Object.entries({ contour, strokes, ground, boil, blank, alone })) gl.uniform1f(p.at(n), x); full();
 }
 const empty = (g) => { onto(g); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT); };
 /** The strokes are drawn on the puppet as it stands: everything is laid down first, and then printed or painted once. `px`: how many pixels of `to` one of the page has. */
