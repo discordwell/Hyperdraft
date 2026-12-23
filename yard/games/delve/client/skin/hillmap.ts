@@ -171,6 +171,8 @@ export function* hillMap(hill: Hill): Generator<void, Raster> {
   // Her lamp is the brightest; the rooms behind her keep a little of theirs, and each tunnel's end has light on it.
   seats.forEach((s, i) => {
     if (dug(i)) r.lamp(mid(s), s.y + s.h * 0.6, DEEP - 3, Math.max(s.w, s.h) * (i === hill.at ? 1 : 0.66));
+    // Hers stands beside her (`wrenIn`), and lights the room as it flickers.
+    if (i === hill.at) r.lives("light", s.x + 7, s.y + 1, 0, 10, 14, 1);
   });
   hill.ways.forEach((o, i) => {
     const l = lines[i]!, to = seats[o.to]!;

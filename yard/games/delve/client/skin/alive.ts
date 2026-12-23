@@ -161,6 +161,7 @@ export class Alive {
     for (const o of world.living) {
       const seed = noise(o.x, o.y, 17);
       if (o.what === "lamp" && burns(o, lit)) lights.push(glow(world, o, REACH.lamp, lit, true, seed));
+      if (o.what === "light") lights.push(glow(world, o, REACH.fire, lit, false, seed));
       if (o.what === "window" && burns(o, lit)) others.push(pane(world, o, seed));
       if (o.what === "fire" && burns(o, hot)) {
         lights.push(glow(world, o, REACH.fire, hot, false, seed));
