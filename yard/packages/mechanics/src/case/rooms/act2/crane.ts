@@ -33,6 +33,6 @@ export const craneRule: RoomRule = {
   observe: (es, s) => {
     const on = under(es, s);
     const he = es.enc.enemies.find((e) => e.uid === on);
-    return { short: he === undefined ? "The hook is over you" : `The hook is over ${he.cast ?? enemyDef(es.game.content, he.enemy).name}` };
+    return { sign: { n: hits(es), who: on }, short: he === undefined ? "The hook is over you" : `The hook is over ${he.cast ?? enemyDef(es.game.content, he.enemy).name}` };
   },
 };

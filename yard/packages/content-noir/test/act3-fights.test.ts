@@ -353,8 +353,8 @@ describe("Act 3's elites", () => {
   });
 
   it("the Other Mr. Sloane: your next three cards hit you and cover him, and one with neither is thrown", () => {
-    // On turn 2 he signs your name, which is two cards; the turn after he plays all three.
-    const long = (deck: CardDef) => end(end(start("the_other_mr_sloane", deck, [], 900, [], "regular", 30)));
+    // On turns 2 and 3 he signs your name, which is two cards; the turn after he plays all three.
+    const long = (deck: CardDef) => end(end(end(start("the_other_mr_sloane", deck, [], 900, [], "regular", 30))));
     let s = long(HEAVY);
     const hp = s.run.hp;
     s = end(s);

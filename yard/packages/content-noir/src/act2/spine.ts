@@ -76,7 +76,7 @@ const A_MAN = 2;
  */
 export const downNumberNine: CaseDef = {
   id: DOWN_NUMBER_NINE, name: "Down Number Nine", act: 2, tier: "normal", street: false,
-  mech: says(`One more comes out of the dark every turn. Each man on his feet when the cage goes up is ${A_MAN} more max health.`, "Bring them up", { rule: { id: "cage", men: [DEEP_SHIFT, SANDHOG], dark: DEEP_SHIFT, n: 3, room: 5, from: { x: 0.02, lift: 0.12 }, cage: THE_CAGE_GOES_UP, each: A_MAN } }),
+  mech: says(`One more comes out of the dark every turn. Each man on his feet when the cage goes up is ${A_MAN} more max health.`, "Bring them up", { pic: "lift" }, { rule: { id: "cage", men: [DEEP_SHIFT, SANDHOG], dark: DEEP_SHIFT, n: 3, room: 5, from: { x: 0.02, lift: 0.12 }, cage: THE_CAGE_GOES_UP, each: A_MAN } }),
   place: deepHeading,
   opening: null,
   people: [{ who: NELL, at: 0.06 }],

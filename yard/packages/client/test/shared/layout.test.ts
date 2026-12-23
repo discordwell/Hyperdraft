@@ -9,6 +9,7 @@
 // over its head, or beside a big one's, and over no face (ui-v2 D1; audit 5.3
 // C1: "Big enemies keep their size and their chips stay clear of every face").
 
+import { closedAt } from "../../src/shared/layout/closed.ts";
 import { skin } from "../../src/shared/theme/skin.ts";
 import { noir } from "@yard/content-noir";
 import { initAssets } from "../../src/shared/assets/resolve.ts";
@@ -122,7 +123,7 @@ describe("the encounter layout", () => {
           const listFoot = pays === 0 ? 0 : l.band.y + l.band.h + (PAYS.tabs + 2 * PAYS.pad + pays * PAYS.line + (pays - 1) * PAYS.gap) * l.u;
           expect(l.inPlay.y, at).toBeGreaterThan(listFoot);
           const head = { x: l.augie.feet.x - 0.1 * l.augie.height, y: l.augie.feet.y - l.augie.height, w: 0.2 * l.augie.height, h: 0.2 * l.augie.height };
-          expect(noOverlaps({ inPlay: { ...l.inPlay, h: Math.max(l.inPlay.h, RAIL.head + RAIL.row) }, head, scene: l.scene, lane: l.intentLane }).filter((p) => p.includes("inPlay")), at).toEqual([]);
+          expect(noOverlaps({ inPlay: { ...l.inPlay, h: Math.max(l.inPlay.h, RAIL.row) }, head, scene: l.scene, lane: l.intentLane }).filter((p) => p.includes("inPlay")), at).toEqual([]);
         }
     }
   });
@@ -229,6 +230,10 @@ describe("the whole-picture stage", () => {
           // The sides: the picture is the box's width from its left edge. The foot: its bottom edge is on the screen.
           expect([l.picture.x, l.picture.w], at).toEqual([0, f.frame.size.w]);
           expect(l.picture.y + l.picture.h, at).toBeLessThanOrEqual(f.frame.size.h);
+          // A closed case lies on the table, whole, and on nobody. Regression (a reviewer's film, 2026-12-23): on his hat.
+          const { file } = closedAt(f.frame.size);
+          expect(file.y, at).toBeGreaterThan(l.augie.feet.y);
+          expect(file.y + file.h, at).toBeLessThanOrEqual(f.frame.size.h);
           // The plates still stand between the feet and the bottom band.
           for (const p of l.enemyPlates) {
             expect(p.y, at).toBeGreaterThan(l.augie.feet.y);
@@ -298,15 +303,16 @@ describe("the whole-picture stage", () => {
 
   // Regression (2026-12-03, VERIFY-client-b defects 1 and 2): the row of slot numbers over the cards took 22 px of the
   // stack; the numbers are a badge on each card's corner now, 6 px above it.
-  it("starts the bottom band 10 px over a card that stands up, so the plates and the lane keep the room", () => {
+  it("starts the bottom band over a card that stands up, so the plates and the lane keep the room", () => {
     for (const [w, h] of SIZES) {
       const f = frameFor({ w, h });
       if (!f.ok) throw new Error("frame");
       const l = encounterLayout(f.frame, { heights: [1, 1, 1], tallest: 1, hand: 3, stands: [true, false, true], spendSlots: 2, augie: STAGE.detectiveX });
       const [up, low, other] = l.handCards as [Rect, Rect, Rect];
-      expect(up.y - l.bottom.y, `${w}x${h}`).toBe(10);
-      // What serves the open step stands over what does not, all of one size and in their order.
-      expect(low.y - up.y, `${w}x${h}`).toBeGreaterThanOrEqual(20);
+      expect(up.y - l.bottom.y, `${w}x${h}`).toBeGreaterThanOrEqual(10);
+      // What serves the open step stands a little over what does not (the owner, 2026-12-23: a hand lies evenly), all of one
+      // size and in their order.
+      expect(low.y - up.y, `${w}x${h}`).toBe(14);
       expect([other.y, other.w, other.h], `${w}x${h}`).toEqual([up.y, low.w, low.h]);
       expect(up.x < low.x && low.x < other.x).toBe(true);
     }

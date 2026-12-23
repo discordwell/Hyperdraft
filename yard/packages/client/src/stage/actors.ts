@@ -779,7 +779,8 @@ export class ActorView {
     const ks = k * art.poseScale;
     const ax = art.placed?.anchor ?? art.feetX;
     const ay = art.placed?.baseline ?? art.bottom;
-    const toward = r.side === 1 ? "right" : "left";
+    // Augie at a step on his left is painted facing it.
+    const toward = (r.side === 1) !== s.pose.endsWith(".left") ? "right" : "left";
     const own = this.acts(s.pose) ? null : bodyOf(paintingFile(this.id, "", s.pose));
     const end = (own !== null ? reachIn(own, s.pose, this.faces, true) : this.reach(s.pose))?.strikes[toward];
     const up = (end?.up ?? ay - art.ends[toward]) * ks * s.sy;

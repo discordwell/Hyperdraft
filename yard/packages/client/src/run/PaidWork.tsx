@@ -12,22 +12,23 @@ import { ScrollMore } from "../shared/ui/ScrollMore.tsx";
 import { useTip } from "../shared/ui/Tip.tsx";
 import { phoneTextFloor } from "../shared/layout/run-phone.ts";
 import type { Frame } from "../shared/layout/screens.ts";
+import type { SymbolName } from "../shared/theme/symbols.ts";
 import { LeavePiece } from "./LeavePiece.tsx";
 import type { Listed } from "./CardRoom.tsx";
 import { CardRoom, LIST_K, Many, once } from "./CardRoom.tsx";
 import { InHandPresses, PickTile, PickedUp } from "./PickedUp.tsx";
-import { RunScreen, STUDY_K, faceScaleAt } from "./parts.tsx";
+import { CountPips, RunScreen, STUDY_K, faceScaleAt, useRoom } from "./parts.tsx";
 
 type Work = Exclude<NonNullable<StudyView["does"]>, "leavePiece">;
 
-const cards = (n: number, held: boolean): string => `${n === 1 ? "A CARD" : `${n} CARDS`}${held ? " YOU STILL HELD" : ""}`;
+const cards = (n: number, held: boolean): string => `${n === 1 ? "a card" : `${n} cards`}${held ? " you still held" : ""}`;
 
-/** Each kind of work by how many cards it takes and which: any of the deck's, or `held`, those still in your hand as the case closed. */
-const WORK: Record<Work, { readonly head: (n: number, held: boolean) => string; readonly press: string; readonly does: string }> = {
-  upgrade: { head: (n, held) => `MAKE ${cards(n, held)} BETTER`, press: "Upgrade", does: "UPGRADE" },
-  remove: { head: (n, held) => `LOSE ${cards(n, held)}`, press: "Take out", does: "TAKE IT OUT" },
-  copy: { head: (n, held) => `A SECOND ONE, OF ${n === 1 && !held ? "ANY CARD" : cards(n, held)}`, press: "Make another", does: "MAKE ANOTHER" },
-  letGo: { head: () => "THREE CAN OWE YOU. LET ONE GO", press: "Let go of", does: "LET GO" },
+/** Each kind of work: its picture at the page's head, one for each card it takes, and what that says pointed at: any of the deck's, or `held`, those still in your hand as the case closed. */
+const WORK: Record<Work, { readonly sym: SymbolName; readonly head: (n: number, held: boolean) => string; readonly press: string; readonly does: string }> = {
+  upgrade: { sym: "upgrade", head: (n, held) => `Make ${cards(n, held)} better`, press: "Upgrade", does: "UPGRADE" },
+  remove: { sym: "remove", head: (n, held) => `Lose ${cards(n, held)}`, press: "Take out", does: "TAKE IT OUT" },
+  copy: { sym: "gift", head: (n, held) => `A second one, of ${n === 1 && !held ? "any card" : cards(n, held)}`, press: "Make another", does: "MAKE ANOTHER" },
+  letGo: { sym: "owed", head: () => "Three can owe you. Let one go", press: "Let go of", does: "LET GO" },
 };
 
 function Pick(props: { readonly title: string; readonly now: CardFaceView; readonly up?: CardFaceView; readonly actionKey: string | null; readonly act: number; readonly textFloor: number | undefined }) {
@@ -50,6 +51,7 @@ export function PaidWork(props: { readonly frame: Frame }) {
 function DeckWork(props: { readonly frame: Frame }) {
   const snap = useSnap();
   const grid = useRef<HTMLDivElement>(null);
+  const room = useRoom(props.frame);
   const obs = snap.shown;
   const s = obs?.screen.view === "study" ? obs.screen : null;
   const does = s?.does === undefined || s.does === "leavePiece" ? "upgrade" : s.does;
@@ -71,11 +73,11 @@ function DeckWork(props: { readonly frame: Frame }) {
   const done = keyOf(obs, "finishStudy");
   const picked = tiles.find((t) => t.key !== null && t.key === snap.pickedUp);
   return (
-    <RunScreen region="study" room={snap.room === null ? undefined : { art: snap.room, act }}>
+    <RunScreen region="study" room={room}>
       <div className="col" style={{ position: "absolute", inset: 0, gap: 0 }}>
         <header className="row study-head" data-paid-work={does}>
-          <h1 className="display" style={{ fontSize: "var(--fs-xl)", margin: 0 }}>
-            {words.head(s.left, s.held === true)}
+          <h1 style={{ margin: 0 }}>
+            <CountPips sym={words.sym} on={s.left} of={s.left} tip={{ title: words.head(s.left, s.held === true), line: `Press a card to see it large. A second press: ${words.does}.` }} data={{ left: s.left }} />
           </h1>
           <span style={{ flex: 1 }} />
           {done !== null && (
