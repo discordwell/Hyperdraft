@@ -11,7 +11,7 @@ import type { Beat, Log, MotionLevel } from "../../../../packages/shell/src/game
 import type { Laid } from "../../../../packages/shell/src/stage/timeline.ts";
 import { layoutReplay } from "../../../../packages/shell/src/stage/timeline.ts";
 import { READ_MS } from "../../../../packages/shell/src/stage/timing.ts";
-import { ACT_LEAD } from "../../../../packages/shell/src/stage/weight.ts";
+import { ACT_LEAD, blowPause } from "../../../../packages/shell/src/stage/weight.ts";
 import { seedsOf } from "../../../../packages/sim/src/seeds.ts";
 import { game } from "../../content/index.ts";
 import type { CardKey } from "../../content/keys.ts";
@@ -178,14 +178,20 @@ describe("a landing", () => {
     expect(beatsOf(land.laid, "defeat").map((d) => d.who)).toContain(FIG.foe(1));
   });
 
-  it("lays the one it fells on his back from the blow itself, and the next blow falls before he is taken off the board", () => {
+  it("goes through the row: the first has the whole stop, each next is struck 200 after the one before, and falls while she is at the one behind him", () => {
     const s = edit(game, lineOfThree().state, (es) => {
-      es.enc.enemies[0]!.hp = 1;
+      for (const e of es.enc.enemies.slice(0, 2)) e.hp = 1;
     });
     const { laid } = take(s, "endTurn:land:1");
-    const [felling, next] = laid.filter((c) => c.beats.some((b) => b.beat === "hit"));
-    expect(beatsOf([felling!], "defeat").map((d) => [d.who, d.how])).toEqual([[FIG.foe(1), "down"]]);
-    expect(next!.at - felling!.at).toBeLessThan(600);
+    const blows = laid.filter((c) => c.beats.some((b) => b.beat === "hit"));
+    expect(blows).toHaveLength(3);
+    expect(beatsOf(blows.slice(0, 2), "defeat").map((d) => [d.who, d.how])).toEqual([[FIG.foe(1), "down"], [FIG.foe(2), "down"]]);
+    const [first, second, third] = blows;
+    expect(second!.at - first!.at).toBe(blowPause(beatsOf([first!], "hit")[0]!) + 160);
+    expect(third!.at - second!.at).toBe(200);
+    // He is still on his way down as she strikes the next.
+    expect(second!.at + second!.dur).toBeGreaterThan(third!.at);
+    expect(blows.map((c) => laid.find((x) => x.blows?.[FIG.hero] !== undefined)!.blows![FIG.hero]!.find((b) => b.at === c.at)!.pause)).toEqual([blowPause(beatsOf([first!], "hit")[0]!), 40, 40]);
   });
 
   it("that ends the fight slows everything until he lies, is quiet a moment, and turns the page with nothing of its own added", () => {
@@ -225,7 +231,6 @@ describe("a landing", () => {
     const landed = landingCue(land.laid);
     const hit = land.laid.find((c) => c.beats.some((b) => b.beat === "hit"))!;
     expect(hit.at).toBe(landed.at + landed.dur);
-    expect(hit.beats.filter((b) => b.beat === "status").map((b) => b.glyph)).toContain("ultimate");
   });
 
   // The verifier's break M41 (T7 r1, 2026-12-15): a landing one spin short of the 720 posed as seven_twenty passed.
@@ -239,14 +244,13 @@ describe("a landing", () => {
   });
 
   // LN263, LN498: the 720 is spin's Ultimate, and the Carver's feat in Act 1 while his Bailiff stands.
-  it("of a 720 lands on a 720 and stamps the Ultimate; letting the Carver's debt go, the gods' line holds", () => {
+  it("of a 720 lands on a 720; letting the Carver's debt go, the gods' line holds", () => {
     const s = spins(owingTheCarver(), 4);
     expect(lineIn(game, s).bar.spin).toBeGreaterThanOrEqual(4);
     const land = take(s, `endTurn:land:${read(game, s).enc.enemies[0]!.uid}`);
     const landed = landingCue(land.laid);
     expect(posesOf(landed).at(-1)!.pose).toMatch(/^slam-720\//);
     expect(landed.beats.at(-1)).toMatchObject({ beat: "attack", who: FIG.hero });
-    expect(beatsOf(land.laid, "status").filter((b) => b.glyph === "ultimate" && b.who === FIG.hero).length).toBeGreaterThanOrEqual(1);
     const letGo = only(land.laid.filter((c) => isMech(c, DEBT, DEBT_EV.letGo)), "debts let go");
     expect(letGo.beats).toEqual([{ beat: "hold", ms: HOLD.letGo }]);
   });
@@ -336,7 +340,7 @@ describe("a ride and their turn", () => {
     const inAct = (c: Laid<Shape>): boolean => c.cue.t === "event" && c.cue.within.some((b) => b.block === "enemyAct");
     const blow = ride.laid.find((c) => inAct(c) && c.beats.some((b) => b.beat === "hit" && b.who === FIG.hero))!;
     expect(blow.beats[0]).toMatchObject({ beat: "hit", who: FIG.hero });
-    expect(blow.beats.slice(1)).toEqual([{ beat: "status", who: FIG.foe(1), glyph: "gold", delta: expect.any(Number) }]);
+    expect(blow.beats.slice(1)).toEqual([{ beat: "status", who: FIG.foe(1), glyph: "gold", delta: expect.any(Number), by: FIG.hero, pieces: expect.any(Number) }]);
   });
 
   it("knocks her down for good on the blow that ends her, and the page waits until she has been seen to lie there", () => {

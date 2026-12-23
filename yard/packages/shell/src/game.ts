@@ -679,12 +679,17 @@ export type Beat =
    * `over`: whom the blow was aimed at, where `who` has stepped in front to take it: a move that goes there goes to that one's place.
    * `after`: how much later than its cue it lands, in ms at Normal, one of a ripple that passes along the row: no flash on it.
    * `toward`: the way it throws, 1 to the right, where it does not come from the other side.
+   * `pause`: how long it holds, in ms at Normal, instead of what its amount and force would. `next`: how long after it the
+   * attack's next blow lands: what this one does goes on under that, so a row goes down like stones that push each other.
    */
-  | { readonly beat: "hit"; readonly who: FigureId; readonly amount: number; readonly blocked: boolean; readonly by: Weight | null; readonly force?: number; readonly over?: FigureId; readonly after?: number; readonly toward?: 1 | -1 }
+  | { readonly beat: "hit"; readonly who: FigureId; readonly amount: number; readonly blocked: boolean; readonly by: Weight | null; readonly force?: number; readonly over?: FigureId; readonly after?: number; readonly toward?: 1 | -1; readonly pause?: number; readonly next?: number }
   | { readonly beat: "guard"; readonly who: FigureId; readonly amount: number }
   | { readonly beat: "heal"; readonly who: FigureId; readonly amount: number }
-  /** A status stamp slams onto the figure and drops to its plate. */
-  | { readonly beat: "status"; readonly who: FigureId; readonly glyph: string; readonly delta: number }
+  /**
+   * A status stamp slams onto the figure and drops to its plate. `by`: it comes across from the one who did it, and lands
+   * as it is there. `pieces`: so many of it cross over from `by` one after another and are his, with no stamp: coin.
+   */
+  | { readonly beat: "status"; readonly who: FigureId; readonly glyph: string; readonly delta: number; readonly by?: FigureId; readonly pieces?: number }
   /** A figure comes in from an edge, or, with `out`, out of a way open on another figure's body; or, one that fell, gets up `from` the floor where it lay. */
   | { readonly beat: "arrive"; readonly who: FigureId; readonly from: "left" | "right" | "floor"; readonly out?: WayOut }
   /**

@@ -15,8 +15,9 @@ import { pageRate } from "./pace.ts";
 
 /** How far a card picked up for its foe stands raised over the hand (packet section 6: "held, stands raised"). */
 export const RAISED = 14;
-/** How large a card is that is pointed at: its top just reaches the line. */
+/** How large a card is that is pointed at, and one picked up under the pointer: the top of either just reaches the line. */
 const LOOKED_AT = 1.18;
+const HELD_AT = 1.1;
 /** How far the first and the second card on either side of it stand aside, px. */
 const ASIDE = [0, 14, 7] as const;
 /** The lean of a card picked up, in degrees, and the most one leans into its speed. */
@@ -34,7 +35,7 @@ export function stands(props: { readonly from: number | null; readonly up: boole
   const { from, up, spine } = props;
   const large = from === 0 && !spine;
   const aside = from === null || from === 0 || spine ? 0 : Math.sign(from) * (ASIDE[Math.abs(from)] ?? 0);
-  const move = [aside === 0 ? "" : `translateX(${aside}px)`, up ? `translateY(${-RAISED}px)${spine ? "" : ` rotate(${UP}deg)`}` : "", large ? `scale(${LOOKED_AT})` : ""].filter((x) => x !== "").join(" ");
+  const move = [aside === 0 ? "" : `translateX(${aside}px)`, up ? `translateY(${-RAISED}px)${spine ? "" : ` rotate(${UP}deg)`}` : "", large ? `scale(${up ? HELD_AT : LOOKED_AT})` : ""].filter((x) => x !== "").join(" ");
   return {
     position: "absolute",
     inset: 0,

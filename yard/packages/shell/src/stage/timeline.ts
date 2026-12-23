@@ -15,7 +15,7 @@ import { levelOf } from "./level.ts";
 import { actsOn, isBack, isPile, playedIn, sentFrom } from "./played.ts";
 import type { TimingCtx } from "./timing.ts";
 import { HOME_MS, MOVE_MS, PRESS_LEAD_MS, SKIP_RATE, cueTiming, returnMs, speedFactor } from "./timing.ts";
-import { FORCE_PAUSE, KILL_GAP, defeatMs, hitPause } from "./weight.ts";
+import { KILL_GAP, blowPause, defeatMs } from "./weight.ts";
 
 /** A cue placed on the replay's clock, with the presented view once it has landed. Times are ms at the laid speed. */
 export type Laid<G extends GameShape> = { readonly cue: Cue<EventOf<G>>; readonly beats: readonly Beat[]; readonly at: number; readonly dur: number; readonly seq: number; readonly view: ViewOf<G>; readonly blows?: Readonly<Record<string, readonly BlowAhead[]>>; readonly plays?: CardPlayed; readonly falls?: readonly FallAhead<EventOf<G>>[]; readonly fell?: true };
@@ -88,8 +88,8 @@ export const STILL_MS = 300;
 /** What may stand beside a blow, or between it and the fall it brings, and not come between the two. */
 const BESIDE: ReadonlySet<BeatKind> = new Set<BeatKind>(["hit", "defeat", "guard", "heal", "status", "card", "sound", "pace"]);
 
-/** The pause a hit holds, as the stage holds it (director.ts `hit`): Block that stops it whole is a shorter one. */
-const pauseOf = (b: Extract<Beat, { readonly beat: "hit" }>): number => hitPause(b.amount, b.by) * (b.blocked || b.amount <= 0 ? 0.7 : 1);
+/** The pause a hit holds before what its force adds, as the stage holds it (director.ts `hit`). */
+const pauseOf = (b: Extract<Beat, { readonly beat: "hit" }>): number => blowPause({ ...b, force: 0 });
 
 function lay<G extends GameShape>(s: LayoutState<G>, cue: Cue<EventOf<G>>, d: LayoutDeps<G>): MutLaid<G> {
   // Each hit is the newest attack's with a hit owed to its victim (beats.ts `Strikes`): a hit the game left unweighted
@@ -181,7 +181,7 @@ function lay<G extends GameShape>(s: LayoutState<G>, cue: Cue<EventOf<G>>, d: La
   if (!beats.every((b) => BESIDE.has(b.beat))) s.struck.clear();
   else
     for (const b of beats) {
-      if (b.beat === "hit" && !b.blocked && b.amount > 0) s.struck.set(b.who, { by: laid, after: (b.after ?? 0) + pauseOf(b) + FORCE_PAUSE * (b.force ?? 0) + KILL_GAP });
+      if (b.beat === "hit" && !b.blocked && b.amount > 0) s.struck.set(b.who, { by: laid, after: (b.after ?? 0) + blowPause(b) + KILL_GAP });
       else if (b.beat === "hit" || b.beat === "status" || b.beat === "guard" || b.beat === "heal") s.struck.delete(b.who);
     }
   for (const b of beats) {
@@ -200,7 +200,7 @@ function lay<G extends GameShape>(s: LayoutState<G>, cue: Cue<EventOf<G>>, d: La
   }
   // The attack's cue lasts until its first blow lands; its last blow holds the next cue while its attacker goes home (one that `stays` is there).
   for (const b of struck) {
-    s.landing.get(b.who)?.push({ who: b.on.over ?? b.on.who, at, dur: tm.dur, pause: pauseOf(b.on) });
+    s.landing.get(b.who)?.push({ who: b.on.over ?? b.on.who, at, dur: tm.dur, pause: blowPause(b.on) });
     const attack = s.awaiting.get(b.who);
     if (attack !== undefined) {
       attack.dur = at - attack.at;

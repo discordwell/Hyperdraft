@@ -51,6 +51,9 @@ export const GETS_UP_MS = 640;
 /** A status's stamp: it slams on in 120, holds 220 and drops to the plate in 120; the next cue may start after 180. `off`: one that goes down, which has no stamp. */
 export const STAMP = { land: 120, hold: 220, drop: 120, gap: 180, off: 80 } as const;
 
+/** What crosses over from one figure to another: a stamp's way, and pieces', each so long after the one before. */
+export const CROSSES = { stamp: 200, piece: 260, apart: 40 } as const;
+
 type BeatOf<K extends BeatKind> = Extract<Beat, { readonly beat: K }>;
 
 /**
@@ -88,11 +91,15 @@ export const beatTimings: { readonly [K in BeatKind]: (b: BeatOf<K>, c: TimingCt
     const step = melee(b.swing) && first !== undefined ? Math.max(0, c.reach(b.who, first)) : 0;
     return fixed(ACT_LEAD[b.weight] + step);
   },
-  hit: (b, c) => fixed(c.level === "off" ? readMs(b.blocked ? 0 : b.amount) : 220 + windowPause(b.amount, b.by, b.force)),
+  hit: (b, c) => {
+    if (c.level === "off") return fixed(readMs(b.blocked ? 0 : b.amount));
+    const dur = 220 + (b.pause ?? windowPause(b.amount, b.by, b.force));
+    return { dur, gap: b.next ?? dur };
+  },
   guard: (b, c) => fixed(c.level === "off" ? readMs(b.amount) : 180),
   heal: (b, c) => fixed(c.level === "off" ? readMs(b.amount) : 300),
   // One that goes down or off stamps nothing: its plate changes and the turn goes on.
-  status: (b, c) => (c.level === "off" ? fixed(readMs(b.delta)) : b.delta <= 0 ? fixed(STAMP.off) : { dur: STAMP.land + STAMP.hold + STAMP.drop, gap: STAMP.gap }),
+  status: (b, c) => (c.level === "off" ? fixed(readMs(b.delta)) : b.delta <= 0 ? fixed(STAMP.off) : b.pieces !== undefined ? { dur: CROSSES.piece + CROSSES.apart * (b.pieces - 1), gap: STAMP.gap } : { dur: (b.by === undefined ? STAMP.land : CROSSES.stamp) + STAMP.hold + STAMP.drop, gap: b.by === undefined ? STAMP.gap : CROSSES.stamp }),
   arrive: (b, c) => fixed(c.level === "off" ? READ_MS : b.from === "floor" ? GETS_UP_MS : b.out === undefined ? 350 : 350 + DOORWAY.out + DOORWAY.blinks),
   defeat: (b, c) => fixed(b.how === "down" ? (c.level === "off" ? READ_MS : GOES_DOWN.fall + GOES_DOWN.lies) : c.level === "off" ? 0 : defeatMs(b.how, b.weight)),
   // A pose shows at least half a second, unless its own move is shorter; what it does may start as it comes on.
@@ -131,7 +138,8 @@ function felledIn(b: Beat, beats: readonly Beat[], c: TimingCtx): Timing | null 
   if (b.beat !== "defeat" || b.how !== "down" || c.level === "off") return null;
   const blow = beats.find((x) => x.beat === "hit" && x.who === b.who);
   if (blow?.beat !== "hit") return null;
-  return fixed(blowPause(blow) + GOES_DOWN.fall);
+  const dur = blowPause(blow) + GOES_DOWN.fall;
+  return { dur, gap: blow.next ?? dur };
 }
 
 /**

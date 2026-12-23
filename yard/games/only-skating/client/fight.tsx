@@ -65,7 +65,7 @@ import { TurnedUp } from "./trace.tsx";
 import { LiftFlight } from "./lifted.tsx";
 import { PayFlight, SpotBoard, SpotMoves, SpotThing, wakes, wouldDo } from "./spot-board.tsx";
 import { FallenWords, FoePlate } from "./fallen.tsx";
-import { BlowMarks, LandingCount, chestIn } from "./sum.tsx";
+import { BlowMarks, FourLit, LandingCount, chestIn } from "./sum.tsx";
 import { LINE_UID, LandMark, Line, NextIn, SEEN_LINE, SkateMark, Sticker, bibleWord, featTerm, landRect, landings, lineFace, offWords, skateEnd, written } from "./line.tsx";
 import type { Stamp } from "./line.tsx";
 import { HandStamp } from "./line.tsx";
@@ -776,6 +776,7 @@ export function Fight(props: Props) {
         </div>
       )}
       <PartPops pops={m.pops ?? []} relics={o.run.relics} at={{ x: Math.max(8, l.hero.feet.x - l.hero.height * 0.42), y: l.hero.feet.y - l.hero.height * 1.02 }} />
+      <FourLit landed={m.landed ?? null} obs={o} />
       <LandingCount landed={m.landed ?? null} obs={o} at={{ x: l.hero.feet.x + l.hero.height * 0.46, y: l.hero.feet.y - l.hero.height * 0.72 }} on={(uid) => chestIn(l, uid)} wide={box.size.w} />
       <FightEnds ends={m.ends ?? null} hero={l.hero} />
       <BlowMarks layout={l} wide={box.size.w} />

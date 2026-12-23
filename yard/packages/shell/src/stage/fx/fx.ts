@@ -17,7 +17,7 @@
 
 import type { Beat, CardPlayed, Clock, Delivered, FigureId, GameEvent, GameShape, MotionLevel, Point, Rect, Replayer, Size } from "../../game.ts";
 import { ATTR, attrIs } from "../../page.ts";
-import { HOME_MS } from "../timing.ts";
+import { CROSSES, HOME_MS } from "../timing.ts";
 
 /** A pose of a flying card at one moment of the replay. */
 export type Key = { readonly t: number; readonly r: Rect };
@@ -38,7 +38,10 @@ export type Item =
    * width: it is hit in, stands, and then rises and goes.
    */
   | { readonly kind: "pop"; readonly id: string; readonly of: "hit" | "blocked" | "guard" | "heal"; readonly who: FigureId; readonly n: number; readonly at: Point; readonly room: number | null; readonly from: number; readonly until: number; readonly still: boolean; readonly force: number }
-  | { readonly kind: "stamp"; readonly id: string; readonly glyph: string; readonly at: Rect; readonly from: number; readonly until: number };
+  /** A status's mark. `comes`: where it crosses over from, there `lands` after `from`. */
+  | { readonly kind: "stamp"; readonly id: string; readonly glyph: string; readonly at: Rect; readonly comes: Point | null; readonly lands: number; readonly from: number; readonly until: number }
+  /** One piece of what crosses over from one figure to another, and is gone there. */
+  | { readonly kind: "piece"; readonly id: string; readonly glyph: string; readonly at: Point; readonly to: Point; readonly from: number; readonly until: number };
 
 type CardBeat = Extract<Beat, { readonly beat: "card" }>;
 
@@ -422,6 +425,12 @@ export class Effects {
     return out;
   }
 
+  /** The middle of a figure, where a blow's number stands on it, else its plate's top; null for one not on the page. */
+  private bodyOf(who: FigureId): Point | null {
+    const r = this.locate(attrIs(ATTR.blowsOn, who)) ?? this.locate(attrIs(ATTR.numbersOf, who)) ?? this.locate(attrIs(ATTR.plateOf, who));
+    return r === null ? null : { x: r.x + r.w / 2, y: r.y };
+  }
+
   private lay(b: Beat, t0: number, dur: number): void {
     switch (b.beat) {
       case "card": {
@@ -469,7 +478,18 @@ export class Effects {
         const born = this.locate(attrIs(ATTR.numbersOf, b.who));
         const plate = born !== null && born.x + born.w > 0 ? born : this.locate(attrIs(ATTR.plateOf, b.who));
         if (plate === null) return;
-        this.items.push({ kind: "stamp", id: this.id("stamp"), glyph: b.glyph, at: plate, from: t0, until: t0 + Math.max(dur, STAMP_MS) });
+        const factor = this.factor(), by = b.by === undefined ? null : this.bodyOf(b.by);
+        if (b.pieces !== undefined) {
+          const to = this.bodyOf(b.who);
+          if (by === null || to === null) return;
+          for (let i = 0; i < b.pieces; i++) {
+            const from = t0 + CROSSES.apart * i * factor;
+            this.items.push({ kind: "piece", id: this.id("piece"), glyph: b.glyph, at: by, to, from, until: from + CROSSES.piece * factor });
+          }
+          return;
+        }
+        const lands = by === null ? 0 : CROSSES.stamp * factor;
+        this.items.push({ kind: "stamp", id: this.id("stamp"), glyph: b.glyph, at: plate, comes: by, lands, from: t0, until: t0 + lands + (by === null ? Math.max(dur, STAMP_MS) : STAMP_MS * factor) });
         return;
       }
       default:

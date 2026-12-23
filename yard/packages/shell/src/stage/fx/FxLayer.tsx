@@ -76,6 +76,9 @@ function Copy(props: { readonly node: Element }) {
   return <div ref={box} />;
 }
 
+/** How high over the straight way a piece flies that crosses over, px. */
+const ARC = 48;
+
 /** How much of its way a card drawn from a pile is turned up over. */
 const TURNS_BY = 0.7;
 
@@ -109,14 +112,27 @@ export function FxLayer(props: FxLayerProps) {
           );
         }
         if (t < it.from) return null;
-        const f = (t - it.from) / Math.max(1, it.until - it.from);
+        if (it.kind === "piece") {
+          const w = Math.min(1, (t - it.from) / Math.max(1, it.until - it.from)), size = 24;
+          return (
+            <div key={it.id} data-fx="piece" data-fx-glyph={it.glyph} style={{ position: "absolute", left: it.at.x + (it.to.x - it.at.x) * ease(w) - size / 2, top: it.at.y + (it.to.y - it.at.y) * ease(w) - ARC * Math.sin(Math.PI * w) - size / 2, width: size, height: size, transform: `scale(${1 - 0.3 * w * w})` }}>
+              <Glyph glyphs={props.glyphs} name={it.glyph} size={size} />
+            </div>
+          );
+        }
+        // One that comes across is on its way first, as large as it slams on.
+        const way = it.kind === "stamp" && it.lands > 0 ? Math.min(1, (t - it.from) / it.lands) : 1;
+        const from = it.kind === "stamp" ? it.from + it.lands : it.from;
+        const f = Math.max(0, t - from) / Math.max(1, it.until - from);
         if (it.kind === "stamp") {
           // Slams on large, holds, and drops toward the plate's chips as it shrinks.
-          const slam = f < 0.3 ? 1 + 0.8 * (1 - ease(f / 0.3)) : f > 0.75 ? 1 - 0.4 * ((f - 0.75) / 0.25) : 1;
+          const slam = way < 1 ? 1 + 0.4 * ease(way) : it.comes !== null && f < 0.15 ? 1 + 0.4 * (1 - ease(f / 0.15)) : it.comes !== null && f <= 0.75 ? 1 : f < 0.3 ? 1 + 0.8 * (1 - ease(f / 0.3)) : f > 0.75 ? 1 - 0.4 * ((f - 0.75) / 0.25) : 1;
           const drop = f > 0.75 ? ((f - 0.75) / 0.25) * it.at.h * 0.6 : 0;
           const size = Math.max(28, Math.min(48, it.at.h * 1.4));
+          const x = it.at.x + it.at.w / 2, y = it.at.y - size / 2 - 6;
+          const [left, top] = it.comes === null ? [x, y] : [it.comes.x + (x - it.comes.x) * ease(way), it.comes.y + (y - it.comes.y) * ease(way)];
           return (
-            <div key={it.id} data-fx="stamp" data-fx-glyph={it.glyph} style={{ position: "absolute", left: it.at.x + it.at.w / 2 - size / 2, top: it.at.y - size - 6 + drop, width: size, height: size, transform: `scale(${slam})`, display: "flex", alignItems: "center", justifyContent: "center" }}>
+            <div key={it.id} data-fx="stamp" data-fx-glyph={it.glyph} style={{ position: "absolute", left: left - size / 2, top: top - size / 2 + drop, width: size, height: size, transform: `scale(${slam})`, display: "flex", alignItems: "center", justifyContent: "center" }}>
               <Glyph glyphs={props.glyphs} name={it.glyph} size={size} />
             </div>
           );
