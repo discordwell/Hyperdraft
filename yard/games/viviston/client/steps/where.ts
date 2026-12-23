@@ -39,11 +39,12 @@ export function onPicture(pic: Box, w: number, h: number, page: { readonly w: nu
  * covered; on a tall card under the line it is in. Asked for so by the lead, 2026-12-23: it lay over the card's own name and grip.
  * Where something else is `read` right there, it goes past that too, or on the card's own picture (`pic`).
  */
-export function past(word: Box, card: Box | null, w: number, h: number, page: { readonly w: number; readonly h: number }, read: readonly Box[] = [], pic: Box | null = null): Corner {
+export function past(word: Box, card: Box | null, w: number, h: number, page: { readonly w: number; readonly h: number }, read: readonly Box[] = [], pic: Box | null = null): Corner & { readonly covers: number } {
   const by = card ?? word, mid = within((word.left + word.right - w) / 2, w, page.w), xs = [mid, within(by.left, w, page.w), within(by.right - w, w, page.w)];
   const plain = xs.flatMap((x) => [{ x, y: by.top - h - GAP }, { x, y: by.bottom + GAP }]), beyond = plain.map((p) => onward(p, w, h, p.y < word.top ? -1 : 1, read)), on = pic === null ? [] : xs.map((x) => ({ x, y: pic.bottom - h }));
   const rated = (all: readonly Corner[], most: number) => all.map((p) => ({ ...p, far: p.y < word.top ? word.top - p.y - h - GAP : p.y - word.bottom - GAP, covers: covers(p, w, h, read) })).filter((p) => p.far <= most && p.y >= MARGIN && p.y + h <= page.h - MARGIN);
   const ways = [...rated(plain, NEAR), ...rated([...beyond.filter((p, i) => p.y !== plain[i]?.y), ...on], PAST)], cost = (p: (typeof ways)[number]): number => p.far + Math.abs(p.x - mid) / 2;
   const best = ways.reduce<(typeof ways)[number] | null>((a, b) => (a === null || b.covers < a.covers || (b.covers === a.covers && cost(b) < cost(a)) ? b : a), null);
-  return best === null ? { x: mid, y: within(word.bottom + GAP, h, page.h) } : { x: best.x, y: best.y };
+  const { x, y } = best ?? { x: mid, y: within(word.bottom + GAP, h, page.h) };
+  return { x, y, covers: covers({ x, y }, w, h, read) };
 }

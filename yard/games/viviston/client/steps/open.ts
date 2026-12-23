@@ -58,7 +58,7 @@ class Opens {
     el.replaceChildren(...all);
     document.body.append(el);
     this.at = at;
-    delete el.dataset["lies"];
+    delete el.dataset["lies"]; el.style.maxWidth = "";
     const p = place(el, { w: innerWidth, h: innerHeight });
     el.style.left = `${p.x}px`; el.style.top = `${p.y}px`;
   }
@@ -69,7 +69,20 @@ const shut = (): void => { for (const x of both) x.shut(); };
 const openWord = (el: HTMLElement): void => {
   // A word that is broken over two lines is two boxes, and the first of them is where it begins.
   const on = el.closest(CARD), box = (x: Element | null | undefined): DOMRect | null => x?.getBoundingClientRect() ?? null;
-  word.open(el, [means(el.dataset["word"] ?? "", nowOf(el))], ({ offsetWidth: w, offsetHeight: h }, page) => past(el.getClientRects()[0] ?? el.getBoundingClientRect(), box(on), w, h, page, readBeside(on ?? el), box(on?.querySelector(".hf-organ"))));
+  const own = el.closest("[data-card]:not(.hf-wide)"), under = box(own?.querySelector(".hf-words")), card = box(on), sheet = box(own);
+  // The card's own picture is all that lies over its words.
+  const pic = sheet !== null && under !== null ? { left: sheet.left, right: sheet.right, top: sheet.top, bottom: under.top } : box(on?.querySelector(".hf-organ"));
+  word.open(el, [means(el.dataset["word"] ?? "", nowOf(el))], (it, page) => {
+    const at = el.getClientRects()[0] ?? el.getBoundingClientRect(), grip = box(own?.querySelector(".hf-grip-of")), read = [...readBeside(on ?? el), ...(grip === null ? [] : [grip])];
+    const lay = () => past(at, card, it.offsetWidth, it.offsetHeight, page, read, pic), broad = lay();
+    if (broad.covers === 0 || pic === null) return broad;
+    // As narrow as the card it finds room on the card's picture, between its neighbours.
+    it.style.maxWidth = `${Math.max(180, pic.right - pic.left)}px`;
+    const slim = lay();
+    if (slim.covers < broad.covers) return slim;
+    it.style.maxWidth = "";
+    return broad;
+  });
   if (word.at === el) el.dataset["open"] = "";
 };
 /** The steps of the one card in here; null: it has none, or they are on the page beside it already. */
@@ -91,7 +104,9 @@ function bodyOf(el: Element): Box {
 }
 /** What is looked at or read on the page beside this card: the other cards, whoever is shown whole, and all words. */
 function readBeside(el: Element): readonly Box[] {
-  const all: Box[] = [], seen = (x: Element): boolean => x.checkVisibility?.({ opacityProperty: true, visibilityProperty: true }) !== false;
+  // What is only just coming in is not seen yet, and will be read all the same.
+  const coming = document.getAnimations().flatMap((a) => (a.effect instanceof KeyframeEffect && a.effect.target !== null && a.playState === "running" && Number.isFinite(a.effect.getComputedTiming().endTime) ? [a.effect.target] : []));
+  const all: Box[] = [], seen = (x: Element): boolean => x.checkVisibility?.({ opacityProperty: true, visibilityProperty: true }) !== false || (x.checkVisibility({ visibilityProperty: true }) && coming.some((c) => c.contains(x)));
   for (const x of document.querySelectorAll("[data-card]")) if (!x.contains(el) && !el.contains(x) && seen(x)) all.push(bodyOf(x));
   const texts = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT), range = document.createRange();
   for (let n = texts.nextNode(); n !== null; n = texts.nextNode()) {
