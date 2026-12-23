@@ -115,13 +115,14 @@ function lay<G extends GameShape>(s: LayoutState<G>, cue: Cue<EventOf<G>>, d: La
   // A cut waits until every figure going has gone. Regression (ask T7-fall-cut, the second game's slice, 2026-12-09):
   // the fall held 400 ms while the stage's fall and going ran past it, so a fight won swapped to its reward on a foe
   // still falling.
-  if (beats.some((b) => b.beat === "cut")) s.t = Math.max(s.t, s.gone);
+  const turns = beats.some((b) => b.beat === "cut" && b.same !== true);
+  if (turns) s.t = Math.max(s.t, s.gone);
   // A cut after a blow (a fight won by it) holds the page with the blow folded in for a beat, at every motion level
   // (ask T7-last-blow-hold: at off the third game's won fight turned to its reward in under 26 ms after the blow, and at
   // light a cage stood under 0.7 s): where a felled figure's going runs past the blow it is that beat, and the cut
   // comes as it ends (ask T7-fall-cut); where nothing goes (a foe caged, or at off), the page holds past the blow.
   // A game that holds the page itself after its last blow has said how long.
-  if (beats.some((b) => b.beat === "cut") && s.blow !== null && s.gone <= s.blow && s.held < s.blow) s.t = Math.max(s.t, s.blow + lastBlowHold(d.timing.level));
+  if (turns && s.blow !== null && s.gone <= s.blow && s.held < s.blow) s.t = Math.max(s.t, s.blow + lastBlowHold(d.timing.level));
   let at: number;
   // A cue that is only heard is placed as one with no beats: a sound never moves what is seen.
   if (cue.t === "event" && (atOnce || timed.every((b) => b.beat === "sound"))) {
@@ -132,7 +133,10 @@ function lay<G extends GameShape>(s: LayoutState<G>, cue: Cue<EventOf<G>>, d: La
     s.anchor = at;
     s.t += tm.gap;
   }
-  s.busy = Math.max(s.busy, at + tm.dur);
+  // Cards on their way behind what comes next hold up nothing, but the replay is not over before they are there.
+  const behind = beats.length > 0 && beats.every((b) => (b.beat === "card" && b.behind === true) || b.beat === "sound");
+  s.busy = Math.max(s.busy, at + (behind ? tm.gap : tm.dur));
+  if (behind) s.home = Math.max(s.home, at + tm.dur);
   const laid: MutLaid<G> = { cue, beats, at, dur: tm.dur, seq: s.cues.length, view: s.view };
   s.cues.push(laid);
   // A figure's pose and its attack are one move (director.ts `Act`): the pose's cue is told the attack's blows too. A

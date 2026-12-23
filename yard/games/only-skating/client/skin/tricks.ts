@@ -19,7 +19,7 @@ export type Trick = {
   readonly grind: Grind | null;
   /** How high she goes, in her own heights. */
   readonly air: number;
-  readonly act: 'trick' | 'plant' | 'brace' | 'look' | 'nod' | 'slide' | 'raise' | 'bail' | 'slam' | 'over' | 'falls' | Five;
+  readonly act: 'trick' | 'plant' | 'brace' | 'look' | 'nod' | 'slide' | 'raise' | 'bail' | 'slam' | 'over' | 'falls' | 'push' | Five;
   /** Done as one of a landing's line: only the heart of it, on the spot. */
   readonly inLine?: boolean;
   /** How long it takes, in ms, the way back to her place and all. */
@@ -112,7 +112,7 @@ const OWN: Readonly<Record<string, Partial<Trick>>> = {
   juggling_act: { flips: 3, air: .62, ms: 1050 }, steeze: { shove: .5, grab: 'back', air: .5 }, encore: { flips: 1, turns: .5, air: .58 }, fingerflip: { flips: 1, grab: 'nose', air: .5 }, gazelle_flip: { flips: 1, turns: 1, air: .68, ms: 1150 }, impossible: { flips: 0, shove: 1.5, air: .66, ms: 1050 }, nightmare_flip: { flips: 2, shove: .5, air: .58, ms: 950 },
   eat_it: { act: 'bail', ms: 900 }, say_your_prayers: { act: 'plant', grab: 'both', ms: 1100 }, ledge_hog: { grind: 'board', ms: 1100 }, salad_grind: { grind: 'smith', ms: 1000 }, bluntslide: { grind: 'tail', shove: .5, ms: 1000 },
   duck: { grab: 'both', air: .06, ms: 640 }, too_cool: { act: 'nod' }, bank_it: { act: 'raise' }, whiplash_claim: { act: 'bail', ms: 900 }, money_talks: { act: 'raise' }, manual: { act: 'slide', ms: 900 }, when_in_rome: { act: 'raise' }, not_yet: { act: 'look' },
-  bail: { act: 'bail', ms: 900 }, land: { air: .3 }, falls: { act: 'falls' },
+  bail: { act: 'bail', ms: 900 }, land: { air: .3 }, falls: { act: 'falls' }, ride_on: { act: 'push', ms: 620 },
   // The golden hand's (golden.ts), and what is left of it run off (theatre.tsx), at the pace it was going.
   high_five: { act: 'high_five' }, fist_bump: { act: 'fist_bump' }, five_over: { act: 'over' },
 };
@@ -227,6 +227,7 @@ function body(t: Trick, u: number): Stance {
     case 'plant': return onOneHand(t, u);
     case 'bail': return offTheBoard(u);
     case 'falls': return falls(u);
+    case 'push': return pushes(u);
     case 'slam': return stomp(t, u);
     case 'high_five': case 'fist_bump': return meets(t.act, u);
     case 'over': return ROLL;
@@ -304,6 +305,12 @@ function standing(act: 'brace' | 'look' | 'nod' | 'slide' | 'raise', u: number):
     s.loose = up; s.feet = 4.5; s.left = { on: [-19, -1, 7], w: up }; s.right = { on: [19, -1, 7], w: up };
   }
   return s;
+}
+
+/** She rides on: low over the board, a push, and forward on it; the street brings her back. */
+function pushes(u: number): Stance {
+  const ride = copy(through([[0, 'roll'], [.12, 'crouch'], [.3, 'crouch'], [.5, 'land'], [1, 'roll']], u));
+  return { ...REST, ride, at: [.34*TALL*past(u, .1, .4)*(1-past(u, .5, 1)), 0], swoosh: 0, sparks: 0 };
 }
 
 /** A landing's blow comes down this far through it. */

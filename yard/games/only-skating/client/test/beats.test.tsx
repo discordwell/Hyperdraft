@@ -25,6 +25,7 @@ import { edit, fightOf, lineIn, read } from "../../test/helpers/fight.ts";
 import { AS, HANG_POSE, HOLD, WIPE_OUT_POSE, cues } from "../beats.tsx";
 import type { Shape, SkateObs } from "../shape.tsx";
 import { FIG, ZONE } from "../shape.tsx";
+import { PACE } from "../pace.ts";
 import { landingOn } from "../playback.ts";
 import { fallenAt } from "../slice.tsx";
 import { inLine } from "../skin/plays.ts";
@@ -121,16 +122,21 @@ const wagonFight = (): GameState => fightOf(game, fight("a1-boss"), STARTER, { s
 // ---- the tests ---------------------------------------------------------------------------------------------------
 
 describe("a card played", () => {
-  it("is Scuff's pose by the card's slug, then the card flies from the hand to the line; its move to the discard pile is silent", () => {
+  it("leaves the hand on the press, she pops 60 after it, and the page's line has it as it is there; its move to the discard pile is silent", () => {
     const first = lineOfThree().steps[0]!;
     const pose = only(beatsOf(first.laid, "pose"), "poses");
     expect(pose).toMatchObject({ beat: "pose", who: FIG.hero, pose: "ollie", as: AS.trick });
     const flights = beatsOf(first.laid, "card");
     expect(flights).toHaveLength(1);
     expect(flights[0]).toMatchObject({ from: ZONE.hand, to: ZONE.line });
-    // The pose comes first: the card leaves her hand as she pops.
-    const at = (k: Beat["beat"]) => first.laid.find((c) => c.beats.some((b) => b.beat === k))!.seq;
-    expect(at("pose")).toBeLessThan(at("card"));
+    const cue = (k: Beat["beat"]) => first.laid.find((c) => c.beats.some((b) => b.beat === k))!;
+    expect(cue("card").at).toBe(0);
+    expect(cue("pose").at + (pose.after ?? 0)).toBe(60);
+    // The picture stays as the page is drawn anew, and nothing waits for it: she plays the next one.
+    expect(cue("cut")).toMatchObject({ at: PACE.way, dur: 0, beats: [{ beat: "cut", same: true }] });
+    expect(first.laid.at(-1)!.at).toBe(PACE.way);
+    // With motion off it is there at once.
+    expect(lineOfThree("off").steps[0]!.laid.at(-1)!.at).toBe(0);
   });
 
   it("flies a card to the line exactly when its play joins the line, else to the pile its play leaves it in", () => {

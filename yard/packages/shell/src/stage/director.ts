@@ -1155,7 +1155,7 @@ export class Director {
         this.act(b.who, b.pose, t + (b.after ?? 0), b.ms ?? null, b.at ?? [], blows);
         return;
       case "cut":
-        this.cutAt(t);
+        if (b.same !== true) this.cutAt(t);
         return;
       case "turned": {
         const r = this.rigs.get(b.who);

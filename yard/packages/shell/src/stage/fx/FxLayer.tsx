@@ -5,6 +5,7 @@
 
 import { useLayoutEffect, useRef, useSyncExternalStore } from "react";
 import type { GlyphSet } from "../../game.ts";
+import { CardBack } from "../../ui/card/Card.tsx";
 import type { Effects, Item } from "./fx.ts";
 import { ON_BODY, ease, poseAt } from "./fx.ts";
 
@@ -75,6 +76,19 @@ function Copy(props: { readonly node: Element }) {
   return <div ref={box} />;
 }
 
+/** How much of its way a card drawn from a pile is turned up over. */
+const TURNS_BY = 0.7;
+
+/** A card on its way from a pile it lay face down in, `f` of the way there: its back, then its face. */
+function Turned(props: { readonly node: Element; readonly size: { readonly w: number; readonly h: number }; readonly f: number }) {
+  const u = Math.min(1, Math.max(0, props.f / TURNS_BY));
+  return (
+    <div data-fx-face={u < 0.5 ? "down" : "up"} style={{ width: props.size.w, height: props.size.h, transform: `scaleX(${Math.abs(Math.cos(Math.PI * u))})` }}>
+      {u < 0.5 ? <CardBack w={props.size.w} h={props.size.h} /> : <Copy node={props.node} />}
+    </div>
+  );
+}
+
 export function FxLayer(props: FxLayerProps) {
   const fx = props.fx;
   useSyncExternalStore(fx.subscribe, fx.getVersion, fx.getVersion);
@@ -90,7 +104,7 @@ export function FxLayer(props: FxLayerProps) {
           // Scaled rather than laid out again, so a shrinking card keeps its print.
           return (
             <div key={it.id} data-fx="card" data-fx-uid={it.uid} style={{ position: "absolute", left: r.x, top: r.y, width: it.size.w, height: it.size.h, transform: `scale(${r.w / Math.max(1, it.size.w)})`, transformOrigin: "0 0", ...(it.fades === undefined ? {} : { opacity: 1 - Math.min(1, Math.max(0, (t - it.fades) / Math.max(1, it.until - it.fades))) }) }}>
-              <Copy node={it.clone} />
+              {it.turns === true ? <Turned node={it.clone} size={it.size} f={(t - it.keys[0]!.t) / Math.max(1, it.until - it.keys[0]!.t)} /> : <Copy node={it.clone} />}
             </div>
           );
         }

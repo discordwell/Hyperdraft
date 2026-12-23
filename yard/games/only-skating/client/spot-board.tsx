@@ -262,11 +262,11 @@ export function SpotMoves(props: { readonly trick: SpotTrickView; readonly turn:
 
 ;
 
-/** Chalk round the thing the trick is done to, lit with the board. */
-function ChalkMark(props: { readonly at: Point; readonly lit: boolean; readonly size: number }) {
+/** Chalk round the thing the trick is done to, on the ground behind all she can press: lit with the board, and rubbed out while a step of the fight plays. */
+function ChalkMark(props: { readonly at: Point; readonly lit: boolean; readonly live: boolean; readonly size: number }) {
   const s = props.size;
   return (
-    <svg aria-hidden="true" data-chalk={props.lit ? "lit" : "plain"} width={s} height={s} viewBox="0 0 60 60" style={{ position: "absolute", left: props.at.x - s / 2, top: props.at.y - s / 2, pointerEvents: "none", overflow: "visible", zIndex: "var(--z-live)", color: props.lit ? "var(--hot)" : "var(--paper)", opacity: props.lit ? 1 : 0.8 }}>
+    <svg aria-hidden="true" data-chalk={props.lit ? "lit" : "plain"} width={s} height={s} viewBox="0 0 60 60" style={{ position: "absolute", left: props.at.x - s / 2, top: props.at.y - s / 2, pointerEvents: "none", overflow: "visible", color: props.lit ? "var(--hot)" : "var(--paper)", opacity: !props.live ? 0 : props.lit ? 1 : 0.8, transition: "opacity var(--short)" }}>
       <path d="M31 5C14 4 5 17 6 31c1 15 12 24 26 23 14-1 23-12 22-26C53 14 43 6 27 7" fill="none" stroke="currentColor" strokeWidth={4} strokeLinecap="round" strokeDasharray="9 1.5 14 1" />
     </svg>
   );
@@ -319,7 +319,7 @@ export function SpotThing(props: { readonly line: LineView; readonly turn: LineT
   return (
     <>
       <ChalkedNumbers trick={trick} stage={props.l.stage} lit={lit} phone={props.phone === true} />
-      <ChalkMark at={p} lit={lit} size={props.phone === true ? MARK : 72} />
+      <ChalkMark at={p} lit={lit} live={props.live} size={props.phone === true ? MARK : 72} />
     </>
   );
 }

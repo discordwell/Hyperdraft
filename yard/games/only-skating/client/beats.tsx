@@ -126,6 +126,10 @@ export const LAND_POSE = "land";
 /** A wipe-out's pose: she comes off the board, the pose plan's `bail` (style/poses.json), and gets back on with the line kept (LN501). A stage with no move for it shows her hit. */
 export const WIPE_OUT_POSE = "bail";
 
+/** She rides on: a push, on the press. */
+const PUSH_POSE = "ride_on";
+const pushesOff = (): Beat => ({ ...(move(PUSH_POSE, AS.card) as Extract<Beat, { readonly beat: "pose" }>), quick: true });
+
 /** She goes down for good, without her board. */
 export const FALLS_POSE = "falls";
 /** The blow that ends her: how much of one it is, when she goes over from it, and how long the page stands from it before whoever struck it is home. */
@@ -337,6 +341,9 @@ function playedCard(block: Block<GameEvent>, at: At): string | null {
 /** Whether a block joins this card to the line (the line's `trick` event names it). */
 const joinsLine = (block: Block<GameEvent>, card: number): boolean => flat(block).some((e) => isMech(e, LINE, LINE_EV.trick) && e.about?.card === card);
 
+/** Whether this card's play is that it goes on the line, and nobody is hit by it: the way of nearly every card. */
+const goesOnLine = (block: Block<GameEvent>, card: number): boolean => joinsLine(block, card) && !flat(block).some((e) => isFoeHit(e) || cardLanding(e) !== null);
+
 /** Whether a block feeds a card to the Wood Chipper: no trick of hers, but a card gone into the machine and others out of it. */
 const feeds = (block: Block<GameEvent>): boolean => flat(block).some((e) => isMech(e, LINE, LINE_EV.fed));
 
@@ -352,6 +359,8 @@ function playBeats(block: Block<GameEvent>, at: At): readonly Beat[] {
   const card = playedCard(block, at);
   const moved = flat(block).find((e): e is Of<"cardMoved"> => e.e === "cardMoved" && e.from === "hand");
   const trick = moved !== undefined && joinsLine(block, moved.card);
+  // The card leaves her hand on the press itself, and the trick begins with it (`ontoLine`).
+  if (moved !== undefined && goesOnLine(block, moved.card)) return [];
   const pose = card === null ? ({ beat: "pose", who: HERO, pose: AS.card } as const) : move(cardSlug(card), trick ? AS.trick : AS.card);
   if (block.children.some((x) => !isBlock(x) && cardLanding(x) !== null)) return trick ? [] : [pose, hold("ms" in pose ? pose.ms * 0.8 : HOLD.line, at.level)];
   const hits = flat(block).filter(isFoeHit).map((e) => FIG.foe(e.target.uid));
@@ -363,21 +372,33 @@ function playBeats(block: Block<GameEvent>, at: At): readonly Beat[] {
  * A card leaving the hand as it is played (core moves it to `resolving`, which no pile draws): a trick flies to the line,
  * any other card to the pile its play leaves it in. The move out of `resolving` after it is silent.
  */
-function playedFlight(e: Of<"cardMoved">, cue: EventCue): readonly Beat[] {
+function playedFlight(e: Of<"cardMoved">, cue: EventCue, at: At): readonly Beat[] {
   const play = cue.within.findLast((b) => b.block === "play");
   if (play === undefined) return [];
+  if (goesOnLine(play, e.card)) return ontoLine(e.card, playedCard(play, at), at);
   if (joinsLine(play, e.card)) return [{ beat: "card", uid: e.card, from: ZONE.hand, to: ZONE.line }];
   const out = flat(play).find((x): x is Of<"cardMoved"> => x.e === "cardMoved" && x.card === e.card && x.from === "resolving");
   const to = out === undefined ? undefined : ZONE_OF[out.to];
   return to === undefined || to === ZONE.hand ? [] : [{ beat: "card", uid: e.card, from: ZONE.hand, to }];
 }
 
-function cardBeats(e: Of<"cardMoved">, cue: EventCue): readonly Beat[] {
-  if (e.from === "hand" && e.to === "resolving") return playedFlight(e, cue);
+/** How long after the press she is off the ground, ms at Normal. */
+const POPS = 60;
+/** A card on its way to its place on the line, and her with the trick it is: the line takes it as it is there. */
+const ontoLine = (uid: number, card: string | null, at: At): readonly Beat[] => {
+  const pose: Beat = card === null ? { beat: "pose", who: HERO, pose: AS.card } : move(cardSlug(card), AS.trick);
+  return [{ beat: "card", uid, from: ZONE.hand, to: ZONE.line }, { ...pose, after: POPS, quick: true } as Beat, ...(at.level === "off" ? [] : [hold(PACE.way, at.level)])];
+};
+
+function cardBeats(e: Of<"cardMoved">, cue: EventCue, at: At): readonly Beat[] {
+  if (e.from === "hand" && e.to === "resolving") return playedFlight(e, cue, at);
   const fed = cue.within.some(feeds);
   const from = fed && e.from === "deck" ? ZONE.chipper : ZONE_OF[e.from];
   const to = fed && e.to === "exhausted" ? ZONE.chipper : ZONE_OF[e.to];
-  return from === undefined || to === undefined || from === to ? [] : [{ beat: "card", uid: e.card, from, to }];
+  if (from === undefined || to === undefined || from === to) return [];
+  // The hand goes off close together, and the first of them draws back behind it; the next one comes card by card.
+  if (e.from === "hand" && e.to === "discard" && cue.within.some((b) => b.block === "endTurn")) return [{ beat: "card", uid: e.card, from, to, quick: true, gap: PACE.away, behind: true }];
+  return [{ beat: "card", uid: e.card, from, to, ...(from === ZONE.draw && to === ZONE.hand ? { gap: PACE.row, turns: true as const } : {}) }];
 }
 
 // ---- a landing ---------------------------------------------------------------------------------------------------
@@ -586,8 +607,20 @@ function hitBeat(e: Of<"hit">, force?: number, reaches: number | null = null): B
 /** What a foe did to her, by the line's event for it (line/foes.ts `FOE_EV`), as the stamp it leaves on her. */
 const ON_HER: Readonly<Record<string, GlyphName>> = { [FOE_EV.grabbed]: "grabbed", [FOE_EV.roped]: "roped", [FOE_EV.whistled]: "whistled", [FOE_EV.sanded]: "sand", [FOE_EV.marked]: "marked", [FOE_EV.heckled]: "heckled", [FOE_EV.framed]: "framed", [FOE_EV.netted]: "grip" };
 
+/** Whether they get a hit in as she rides by. */
+function closesIn(cue: EventCue): boolean {
+  const { list, i } = placeOf(cue), next = list[i + 1];
+  return next !== undefined && !isBlock(next) && isHeroHit(next);
+}
+
 function lineBeats(e: Mech, cue: EventCue, at: At): readonly Beat[] {
   switch (e.ev) {
+    case LINE_EV.trick: {
+      // The card is there: from here the page's line and what a landing would do are with it.
+      const play = cue.within.findLast((b) => b.block === "play");
+      const card = e.about?.card;
+      return play !== undefined && card !== undefined && goesOnLine(play, card) ? [{ beat: "cut", same: true }] : [];
+    }
     case LINE_EV.ultimate:
       return KINDS[e.n] === undefined ? [] : [stamp(HERO, "ultimate")];
     case LINE_EV.hand:
@@ -596,8 +629,11 @@ function lineBeats(e: Mech, cue: EventCue, at: At): readonly Beat[] {
       // Her answer to the crowd, on her as she gives it.
       return KINDS[e.n] === undefined ? [] : [stamp(HERO, KINDS[e.n]!)];
     case LINE_EV.rode:
-    case LINE_EV.closedIn:
-      return [hold(HOLD.ride, at.level)];
+    case LINE_EV.closedIn: {
+      // Whoever stands in front puts his boot into her as she comes by, and is back in his place for his own turn.
+      const front = closesIn(cue) ? (at.view.encounter?.enemies.find((x) => x.hp > 0)?.uid as number | undefined) : undefined;
+      return front === undefined || at.level === "off" ? [hold(HOLD.ride, at.level)] : [{ beat: "attack", who: FIG.foe(front), at: [HERO], hits: 1, swing: "blow", weight: "small" }];
+    }
     case LINE_EV.fired:
       // The Wood Chipper chews (chipper.tsx) before anything comes out of it.
       return e.about?.relic === "wood_chipper" ? [hold(HOLD.chews, at.level)] : [];
@@ -706,6 +742,17 @@ function eventBeats(cue: EventCue, at: At): readonly Beat[] {
   return [...ownBeats(cue, at), ...before];
 }
 
+/** How long after her wheel begins to turn the first card comes, and one point after it that a fall costs her, ms at Normal. */
+const THEN_THE_CARDS = 60;
+/** The wheel has turned full before the point a fall costs her goes out by itself. */
+function energyBeats(cue: EventCue, at: At): readonly Beat[] {
+  if (cue.within.at(-1)?.block !== "turnStart" || at.level === "off") return [];
+  const { list, i } = placeOf(cue);
+  const lost = (x: GameEvent | Block<GameEvent> | undefined): boolean => x !== undefined && !isBlock(x) && x.e === "energy" && x.delta < 0;
+  if (list.slice(i + 1).some(lost)) return [hold(PACE.spin, at.level)];
+  return lost(list[i]) ? [hold(PACE.short, at.level)] : [];
+}
+
 function ownBeats(cue: EventCue, at: At): readonly Beat[] {
   if (isWays(cue, at)) return waysBeats(cue, at);
   const e = cue.event;
@@ -749,9 +796,11 @@ function ownBeats(cue: EventCue, at: At): readonly Beat[] {
       // Velvet taken by the Receiver goes down into her shadow, not off the stage as a foe that flees (LN620).
       return [...(fellLast(e.enemy, cue, at) ? LIES_THERE : []), { beat: "defeat", who: FIG.foe(e.enemy), how: e.how === "fled" && e.enemy !== velvetIn(at) ? "flee" : "fall", weight: weightOf(FIG.foe(e.enemy), at) }];
     case "cardMoved":
-      return cardBeats(e, cue);
+      return cardBeats(e, cue, at);
     case "turnStarted":
-      return [{ beat: "turn", who: HERO }];
+      return [{ beat: "turn", who: HERO }, ...(at.level === "off" ? [] : [hold(THEN_THE_CARDS, at.level)])];
+    case "energy":
+      return energyBeats(cue, at);
     case "encounterEnded":
       return [{ beat: "cut" }];
     default:
@@ -767,7 +816,8 @@ export const cues: CueTable<Shape> = {
     if (cue.block.block === "enemyAct") return actBeats(cue.block, cue.within, at);
     if (cue.block.block === "endTurn") {
       const landed = landedIn(cue.block);
-      return landed === null ? [] : landingBeats(cue.block.children, landed, at);
+      if (landed !== null) return landingBeats(cue.block.children, landed, at);
+      return cue.block.children.some((x) => !isBlock(x) && isMech(x, LINE, LINE_EV.rode)) ? [pushesOff()] : [];
     }
     return [];
   },

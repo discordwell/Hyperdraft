@@ -28,9 +28,9 @@ export type Item =
    * null while where it lands is not drawn yet (`wait`: a card drawn from a pile lands in a hand drawn after its cue).
    * `goes`: when it sets out; till then it stands. `lands`: the card's own place it flies to, which moves as the page lays
    * out more beside it. `played`: it is flown for its play, with no beat of its own. `fades`: it goes out from then on, where
-   * no pile takes it. `free`: its replay was cut short by the next one, and its times are the page's clock's.
+   * no pile takes it. `turns`: it sets out face down and is turned up on its way. `free`: its replay was cut short by the next one, and its times are the page's clock's.
    */
-  | { readonly kind: "card"; readonly id: string; readonly uid: number; readonly keys: readonly Key[] | null; readonly clone: Element | null; readonly size: Size; readonly goes: number; readonly lands: string | null; readonly wait: { readonly at: string; readonly from: Rect; readonly t0: number; readonly dur: number } | null; readonly until: number; readonly played?: true; readonly fades?: number; readonly free?: true }
+  | { readonly kind: "card"; readonly id: string; readonly uid: number; readonly keys: readonly Key[] | null; readonly clone: Element | null; readonly size: Size; readonly goes: number; readonly lands: string | null; readonly wait: { readonly at: string; readonly from: Rect; readonly t0: number; readonly dur: number } | null; readonly until: number; readonly played?: true; readonly fades?: number; readonly turns?: true; readonly free?: true }
   /**
    * A number over a plate: it rises and fades, or at motion off (`still`) stands where it is until it goes.
    * `blocked`: what Block took of a blow it stopped, n spent. `force` (a hit's, 0 to 1, less over a phone's small
@@ -398,10 +398,13 @@ export class Effects {
     const place = cardIn(b.uid, b.to);
     const own = this.locate(place);
     const zone = this.locate(zoneOf(b.to));
-    const to = own ?? (zone === null ? null : landIn(from, zone));
+    // A place of another shape (a line's chip) takes it in; one of its own has it whole.
+    const alike = own !== null && Math.abs((own.w * drawn.h) / Math.max(1, own.h * drawn.w) - 1) < 0.1;
+    const into = own ?? zone;
+    const to = alike ? own : into === null ? null : landIn(from, into);
     if (to === null) return true;
     const stands = at > t0 ? [{ t: t0, r: from }] : [];
-    this.items.push({ kind: "card", id: this.id("card"), uid: b.uid, keys: [...stands, { t: at, r: from }, { t: at + dur, r: to }], clone: this.capture(here), size: drawn, goes: at, lands: own === null ? null : place, wait: null, until: at + dur });
+    this.items.push({ kind: "card", id: this.id("card"), uid: b.uid, keys: [...stands, { t: at, r: from }, { t: at + dur, r: to }], clone: this.capture(here), size: drawn, goes: at, lands: alike ? place : null, wait: null, until: at + dur });
     return true;
   }
 
@@ -431,7 +434,7 @@ export class Effects {
         // Drawn nowhere where it starts (a card drawn from a pile): from the pile's zone to its place, once that is drawn.
         const pile = this.locate(zoneOf(b.from));
         if (pile === null) return;
-        this.items.push({ kind: "card", id: this.id("card"), uid: b.uid, keys: null, clone: null, size: pile, goes: t0, lands: null, wait: { at: cardIn(b.uid, b.to), from: pile, t0, dur }, until: t0 + dur });
+        this.items.push({ kind: "card", id: this.id("card"), uid: b.uid, keys: null, clone: null, size: pile, goes: t0, lands: null, wait: { at: cardIn(b.uid, b.to), from: pile, t0, dur }, until: t0 + dur, ...(b.turns === true ? { turns: true } : {}) });
         return;
       }
       case "hit":

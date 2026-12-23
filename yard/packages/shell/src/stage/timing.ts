@@ -104,8 +104,8 @@ export const beatTimings: { readonly [K in BeatKind]: (b: BeatOf<K>, c: TimingCt
   // It eases over beside whatever comes next.
   turned: () => fixed(0),
   // Cards fly overlapping, one every 90 ms; those of a whole hand, twice as close.
-  card: (b, c) => (c.level === "off" ? fixed(0) : b.quick === true ? { dur: 160, gap: 45 } : { dur: 200, gap: 90 }),
-  cut: (_b, c) => fixed(c.level === "off" ? 0 : 300),
+  card: (b, c) => (c.level === "off" ? fixed(0) : { dur: b.quick === true ? 160 : 200, gap: b.gap ?? (b.quick === true ? 45 : 90) }),
+  cut: (b, c) => fixed(c.level === "off" || b.same === true ? 0 : 300),
   hold: (b, c) => fixed(Math.max(0, b.ms) / (b.real === true ? (c.factor ?? 1) : 1)),
   // The game's own drawing moves with what comes next, unless the game holds for it; nothing waits for it at off.
   scenery: (b, c) => fixed(c.level === "off" ? 0 : Math.max(0, b.ms ?? 0)),
