@@ -486,10 +486,15 @@ export type EventNeeds = {
   readonly choices: readonly { readonly label: string; readonly line: string | null }[];
   /** A choice taken: the page says what came of it, and Go on. */
   readonly chose: boolean;
+  /** What the choice taken gave, over Go on: a keepsake with its words, a card, or marks of what is counted; absent, nothing. */
+  readonly gave?: keyof typeof GAVE_H;
   /** The words under the picture: its way in, or what came of the choice. */
   readonly text: string;
   readonly leftover: number;
 };
+
+/** How tall what an event gave stands on its page, where the room has it: a card as tall as the desk's. */
+export const GAVE_H = { keepsake: 104, card: 212, marks: TAP } as const;
 
 /** The event's picture at most: the voxel vignettes' own shape, two wide to one high (views.tsx `EVENT_ART`). */
 export const EVENT_ART_MOST = { w: 312, h: 156 } as const;
@@ -509,7 +514,7 @@ export function choiceH(c: { readonly label: string; readonly line: string | nul
 /**
  * An event (the lane's A4 r3 page, views.tsx `EventPage`) on a phone: at the left its keeper and its name over its
  * picture, and under the picture its way in (or what came of the choice taken), scrolling where it runs long; at the
- * right its choices, each a button holding its label and what it costs and gives, or Go on once one is taken; the
+ * right its choices, each a button holding its label and what it costs and gives, or what the one taken gave and Go on; the
  * leftover actions at the right's foot. Choices the room cannot hold scroll in it (`choicesScroll`).
  */
 export function phoneEventLayout(size: Size, need: EventNeeds): Page & { readonly choicesScroll: boolean; readonly textScrolls: boolean } {
@@ -529,8 +534,11 @@ export function phoneEventLayout(size: Size, need: EventNeeds): Page & { readonl
   const textScrolls = wrap(need.text, 13, text.w).lines * lineH(13) > text.h + 0.5;
   const room = over(right, ways);
   let choicesScroll = false;
-  if (need.chose) parts.push(part("go on", "control", { x: right.x, y: right.y, w: Math.min(GO_ON_W, right.w), h: TAP }, { px: 14 }));
-  else {
+  if (need.chose) {
+    const high = need.gave === undefined ? 0 : Math.min(GAVE_H[need.gave], room.h - TAP - GAP);
+    if (high > 0) parts.push(part("gave", "explain", { x: right.x, y: right.y, w: right.w, h: high }));
+    parts.push(part("go on", "control", { x: right.x, y: right.y + (high > 0 ? high + GAP : 0), w: Math.min(GO_ON_W, right.w), h: TAP }, { px: 14 }));
+  } else {
     parts.push(part("choices", "area", room));
     let y = room.y;
     for (let i = 0; i < need.choices.length; i++) {

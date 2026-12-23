@@ -46,7 +46,8 @@ import { HOSTS, choiceLine, openingLine } from "../views.tsx";
 import { DigPage } from "../dig.tsx";
 import type { Host } from "../views.tsx";
 import { GO_ON } from "../../mechanics/course/events.ts";
-import type { EventChoiceView } from "../event.ts";
+import type { EventChoiceView, Gave } from "../event.ts";
+import { Given } from "../gave.tsx";
 import { Forge, Gain, NextFight, goneWords, OPENING_RULE, OPENING_STORY, OfferedCard, RUN_LINE, SoldMark, CARD_BUTTON, CardForGold, WarePrice, dugWords, forgeGrid, forgeShort, healedWords, leftOver, paidWords, PHONE_TILE, rewardHeading, TAKE_LINE, rewardKind, rewardParts, runParts, stockLine, wareInk, wonGoldWords } from "../views.tsx";
 import type { Stock } from "../views.tsx";
 import type { Page as Laid } from "./rect.tsx";
@@ -54,7 +55,7 @@ import { GAP } from "./fight.tsx";
 import { TAB_GHOST } from "./hand.tsx";
 import { BAR_H, TAP } from "./rect.tsx";
 import { useSaid } from "./words.tsx";
-import type { WareAt } from "./pages.tsx";
+import type { EventNeeds, WareAt } from "./pages.tsx";
 import { CHOICE, choiceH, KEEPSAKE_PIC, NIGHT_CHOICE, PAIRS_LINES_PX, phoneEventLayout, phoneNightLayout, phoneRestLayout, phoneRewardLayout, phoneRunLayout, phoneTraderLayout, COL_W, PACK_TAB_GAP, PACK_TAB_H } from "./pages.tsx";
 import { acrossCentres, PhoneMap } from "./map.tsx";
 
@@ -669,9 +670,15 @@ function PhoneChoice(props: { readonly c: EventChoiceView; readonly k: ActionKey
   );
 }
 
+/** What the choice taken gave, as the page's layout measures it. */
+function gaveNeeds(gave: readonly Gave[], healed: number): Pick<EventNeeds, "gave"> {
+  const has = (k: Gave["k"]) => gave.some((g) => g.k === k);
+  return has("card") ? { gave: "card" } : has("keepsake") ? { gave: "keepsake" } : gave.length > 0 || healed > 0 ? { gave: "marks" } : {};
+}
+
 /**
  * An event on a phone (the lane's A4 r3 page, views.tsx `EventPage`): its keeper and name over its picture, its way in
- * under the picture, its choices at the right; once one is taken, what came of it and Go on.
+ * under the picture, its choices at the right; once one is taken, what came of it, what it gave and Go on.
  */
 export function PhoneEvent(props: Props) {
   const o = pageObs(props.model);
@@ -691,10 +698,12 @@ export function PhoneEvent(props: Props) {
   const drawn = ev.chose === null ? ev.choices.map((c) => keyOf(c.payload)) : [on];
   const rest = leftOver(legal, drawn);
   const text = ev.chose === null ? openingLine(ev) : (ev.said ?? "");
-  const l = phoneEventLayout(props.box.size, { host: ev.host !== null, choices: ev.choices.map((c) => ({ label: c.label, line: phoneChoiceLine(c) })), chose: ev.chose !== null, text, leftover: rest.length });
+  const healed = props.model.healed ?? 0;
+  const l = phoneEventLayout(props.box.size, { host: ev.host !== null, choices: ev.choices.map((c) => ({ label: c.label, line: phoneChoiceLine(c) })), chose: ev.chose !== null, ...gaveNeeds(ev.gave, healed), text, leftover: rest.length });
   const pic = rectOf(l, "picture")!;
   const room = rectOf(l, "choices");
   const go = rectOf(l, "go on");
+  const gave = rectOf(l, "gave");
   return (
     <PhonePage {...props} region="event">
       {ev.host !== null && rectOf(l, "host") !== null && <PhoneHost who={ev.host} r={rectOf(l, "host")!} />}
@@ -712,6 +721,11 @@ export function PhoneEvent(props: Props) {
           {ev.choices.map((c) => (
             <PhoneChoice key={c.payload} c={c} k={keyOf(c.payload)} w={room.w} />
           ))}
+        </div>
+      )}
+      {gave !== null && (
+        <div style={at(gave)}>
+          <Given gave={ev.gave} healed={healed} o={o} phone={gave} />
         </div>
       )}
       {go !== null && (
