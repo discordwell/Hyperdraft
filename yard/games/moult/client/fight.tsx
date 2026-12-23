@@ -436,7 +436,7 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
   // A hand that is being dealt stands from its first card on as it will with its last.
   const laidOut = withComing(held.hand, (encounterOf(m.obs)?.hand ?? []) as unknown as typeof held.hand), faces = laidOut.map((h) => faceOf(h));
   const needs: Needs = (h) => faces.map((f) => phoneNeeds(f, h, letters));
-  const written = phone ? { whole: false, at: phoneSpots(faces.length, l.hand, needs).map((spot): EntrySpot => ({ ...spot, as: { form: "phone" } })) } : layEntries(faces.map((f) => ({ title: nameOf(f), text: f.text, sum: sumOf(f) })), { ...l.hand, high: raisedTo(l) }, letters);
+  const written = phone ? { whole: false, tight: TIGHT, at: phoneSpots(faces.length, l.hand, needs).map((spot): EntrySpot => ({ ...spot, as: { form: "phone" } })) } : layEntries(faces.map((f) => ({ title: nameOf(f), text: f.text, sum: sumOf(f) })), { ...l.hand, high: raisedTo(l) }, letters);
   // Whole entries can be read as they stand, and while cards are marked to be given a slip over them would hide which are.
   const inPlace = choice !== null && written.whole;
   const spots = held.hand.map((h) => written.at[laidOut.findIndex((x) => x.uid === h.uid)]!).map((s) => (inPlace ? { ...s, lifted: { w: s.w, h: s.h } } : s));
@@ -622,7 +622,7 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
         onUp={(card) => choice !== null ? card !== null && picks.press(card) : send({ kind: "local", msg: card === null ? { t: "drop" } : { t: "aim", card } })}
         onGive={(card) => !marked.includes(card) && picks.press(card)}
         row={rowWith(l.hand, filled)}
-        tight={TIGHT}
+        tight={written.tight}
         until={l.hand.w}
         spots={[...spots, ...filled.map((place) => spotIn(place, l.hand))]}
         draw={(card, spot, state) => jarred.has(card.uid) ? <JarFace card={card} id={jarred.get(card.uid)!} spot={spot} up={state.up} can={state.playable} /> : <InHand card={card} spot={spot as EntrySpot} state={state} glued={isGlued(card.uid)} peek={grown.get(card.uid)?.is ?? null} measure={letters} bare={card.uid === dragged} goes={choice !== null && marked.includes(card.uid) ? goes(choice) : null} />}

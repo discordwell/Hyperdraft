@@ -19,7 +19,7 @@ import type { HandLaid as Laid, HandRoom, Measure } from "../hand/lay.ts";
 import { HAND_CSS, phoneNeeds, sumOf } from "../hand/Entry.tsx";
 import { OVER_A_FOE } from "../hand/Dragged.tsx";
 import { figuresOf } from "../hand/figures.ts";
-import { AGAIN, AT_A_FOE, CLOSE_SUM, CLOSE_X, LINE, NAME_PX, NAME_SMALL, ROWS, TIGHT, WORDS_PX, closeName, layEntries, linesOf, longName, nameAt, namedTo, slipIn, slipOf, sumWide, wordsFrom } from "../hand/lay.ts";
+import { AGAIN, AT_A_FOE, CLOSE_SUM, CLOSE_X, LINE, NAME_PX, NAME_SMALL, ROWS, WORDS_PX, closeName, layEntries, linesOf, longName, nameAt, namedTo, slipIn, slipOf, sumWide, wordsFrom } from "../hand/lay.ts";
 import client from "../index.tsx";
 import { CORNER } from "../stage/Corner.tsx";
 import { phoneSpots } from "../stage/phone.tsx";
@@ -69,7 +69,7 @@ function pageOf(ids: readonly string[], energy: number, form: Form, size: { read
 }
 
 /** How wide the hand is in a window of 1728 px, and in one of 1280. */
-const DESK = 1000, SMALL = 730, HIGH = 273, FIVE = ["cut", "plate", "crusher", "claw", "legs"], TEN = ["cut", "plate", "four", "crusher", "over", "tomorrow", "set", "legs", "claw", "bigger"];
+const DESK = 1000, SMALL = 730, HIGH = 274, FIVE = ["cut", "plate", "crusher", "claw", "legs"], TEN = ["cut", "plate", "four", "crusher", "over", "tomorrow", "set", "legs", "claw", "bigger"];
 const ALL = Object.values(game.content.cards as Readonly<Record<string, CardDef>>).filter((c) => c.type !== "junk" && !c.id.startsWith("jar_")) as readonly Exclude<CardDef, { readonly type: "junk" }>[];
 
 /** What stands at the foot of a slip: what a press does, or why it cannot be played. */
@@ -77,10 +77,10 @@ const FEET = [undefined, AGAIN, AT_A_FOE, "It costs 2 energy, and you have none 
 
 describe("how a hand is written", () => {
   const says = (words: number) => ({ title: "Cut", text: "shell ".repeat(words).trim() });
-  const words = ALL.flatMap((c) => ["", "+"].map((up) => ({ title: `${c.name}${up}`, text: faceOf(handOf([c.id], 3)[0]!).text })));
+  const words = ALL.flatMap((c) => ["", "+"].map((up) => ((face) => ({ title: `${c.name}${up}`, text: face.text, sum: sumOf(face) }))(faceOf(handOf([c.id], 3)[0]!))));
   /** Hands of so many, every card in some. */
   const handsOf = (n: number) => words.map((_, k) => Array.from({ length: n }, (_x, i) => words[(k * 7 + i * 5) % words.length]!));
-  const wholeIn = (hand: readonly { readonly title: string; readonly text: string }[], room: number) => layEntries(hand, { w: room, h: HAND_H, high: HIGH }, measure);
+  const wholeIn = (hand: Parameters<typeof layEntries>[0], room: number) => layEntries(hand, { w: room, h: HAND_H, high: HIGH }, measure);
   it("has a miniature over all its words while they leave it room, and then the picture gives way", () => {
     const [few, more] = [8, 30].map((n) => wholeIn(Array.from({ length: 5 }, () => says(n)), DESK)) as [Laid, Laid];
     expect([few.whole, few.at[0]!.as.form]).toEqual([true, "long"]);
@@ -97,9 +97,9 @@ describe("how a hand is written", () => {
   // They go aside for it (packages/shell/src/ui/hand/raise.ts), and there is room for that.
   it.each([DESK, 797, SMALL].flatMap((room) => [1, 2, 5, 7, 8, 9, 10].map((n) => [n, room] as const)))("of %i cards on %i px, any one is raised as large as it asks, all it says on it, and covers no name", (n, room) => {
     for (const hand of handsOf(n)) {
-      const { at } = wholeIn(hand, room);
+      const { at, tight } = wholeIn(hand, room);
       for (const [i, own] of at.entries()) for (const lift of [0, 12]) {
-        const { rect: r, by } = raise(at, i, own.lifted!, { left: 0, right: room, tight: TIGHT }, { lift }), { title } = hand[i]!;
+        const { rect: r, by } = raise(at, i, own.lifted!, { left: 0, right: room, tight }, { lift }), { title } = hand[i]!;
         expect([Math.round(r.w), Math.round(r.h)], title).toEqual([own.lifted!.w, own.lifted!.h]);
         expect(r.w, title).toBeGreaterThan(own.w);
         for (const [k, o] of at.entries()) if (k !== i && o.y + (namedTo(o.as) ?? ROWS.top + nameAt(hand[k]!.title, o.w, ROWS.lines, NAME_PX, measure).lines * 16) > r.y && o.y < r.y + r.h) {
@@ -114,8 +114,16 @@ describe("how a hand is written", () => {
       }
     }
   });
+  // Room was kept beside the entries for a raised one, and ten in a window 1440 px wide fell into two rows of names and slices of pictures (2026-12-23).
+  it("stands in one row with ten cards in a window 1440 px wide, with the sums of a good turn", () => {
+    const hits = (sum: string) => ({ glyph: "hit", text: sum }) as const;
+    for (const ids of [["four", "four", "crusher", "crusher", "after", "plate", "cut", "cut", "better", "eyes"], TEN]) {
+      const hand = handOf(ids, 3).map((h) => faceOf(h)).map((f) => ({ title: f.title, text: f.text, sum: sumOf(f)?.glyph === "hit" ? hits(f.title.startsWith("All Four") ? "4×27" : "54") : sumOf(f) }));
+      expect(wholeIn(hand, 797).at.map(({ y, as }) => [y, as.form])).toEqual(hand.map(() => [0, "close"]));
+    }
+  });
   it("leaves out the longest first", () => {
-    const at = wholeIn(Array.from({ length: 10 }, (_, i) => says(i === 1 ? 50 : 10)), DESK).at;
+    const at = wholeIn(Array.from({ length: 10 }, (_, i) => says(i === 1 ? 50 : 6)), 797).at;
     const whole = at.map(({ as }) => as.form === "close" && as.whole);
     expect([whole[1], whole.filter(Boolean).length > 4]).toEqual([false, true]);
   });

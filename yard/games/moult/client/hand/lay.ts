@@ -86,13 +86,13 @@ const HEADS: readonly Head[] = [{ beside: true, lines: 2 }, { beside: true, line
 const UNDER = HEADS.filter((h) => !h.beside), SMALL: readonly Head[] = [3, 4].map((lines) => ({ beside: false, lines, small: true }));
 /** A card's place, with how it is written there and how large it is raised (packages/shell/src/ui/hand/raise.ts). */
 export type EntrySpot = HandSpot & { readonly as: Form };
-/** The hand, a place for each of its cards. `whole`: every word of it stands there. */
-export type HandLaid = { readonly whole: boolean; readonly at: readonly EntrySpot[] };
+/** The hand, a place for each of its cards. `whole`: every word of it stands there. `tight`: what is left between two entries that go aside for a third. */
+export type HandLaid = { readonly whole: boolean; readonly tight: number; readonly at: readonly EntrySpot[] };
 /** The row the hand stands in, and the highest one of its cards is raised to. */
 export type HandRoom = { readonly w: number; readonly h: number; readonly high: number };
 
-/** What is left between two entries that go aside for a third: the penwork of the second stands there. */
-export const TIGHT = 11;
+/** What is left between two entries that go aside for a third: the penwork of the second stands there. In a hand too full for all its words it is no more than the points of that, or ten cards in a window 1440 px wide would stand in two rows. */
+export const TIGHT = 11, CROWDED = 5;
 export const GAP = { long: 22, close: 10, rows: 12 } as const, WIDEST = { long: 236, close: 190, rows: 200 } as const;
 /** From a close entry's left edge: its words, clear of the penwork, and a name beside its initial, which is so large. */
 export const CLOSE_X = 9, BESIDE_X = 43, CLOSE_INITIAL = 36, UNDER_INITIAL = 38;
@@ -157,31 +157,32 @@ function inRow(wide: readonly number[], gap: number, room: number, h: number, y:
 /** The hand in its row. Beside the raised one of them each shows as much as at rest: so much room is kept for that. */
 export function layEntries(cards: readonly Says[], { w: room, h, high }: HandRoom, measure: Measure): HandLaid {
   const n = cards.length, on = linesIn(h);
-  if (n === 0) return { whole: true, at: [] };
+  if (n === 0) return { whole: true, tight: TIGHT, at: [] };
   const wide = Math.min(WIDEST.long, Math.floor((room - GAP.long * (n - 1)) / n)), spare = room - n * wide - TIGHT * (n - 1);
   for (const px of WORDS_PX) {
     const most = Math.max(1, ...cards.map((c) => linesOf(c.text, px, wide - WORDS_X, "book", measure)));
-    if (HEAD + MINI.least + most <= on && cards.every((c) => longName(c.title, wide, measure).lines <= 2)) return { whole: true, at: inRow(cards.map(() => wide), GAP.long, room, h, 0, () => ({ as: { form: "long", px, mini: Math.min(MINI.most, on - HEAD - most) }, lifted: { w: wide + Math.min(GROWS.long, spare), h: high } })) };
+    if (HEAD + MINI.least + most <= on && cards.every((c) => longName(c.title, wide, measure).lines <= 2)) return { whole: true, tight: TIGHT, at: inRow(cards.map(() => wide), GAP.long, room, h, 0, () => ({ as: { form: "long", px, mini: Math.min(MINI.most, on - HEAD - most) }, lifted: { w: wide + Math.min(GROWS.long, spare), h: high } })) };
   }
   const free = room - GAP.close * (n - 1), least = WORDS_PX.at(-1)!;
   const bare = cards.map((c) => slipNeeds(c, high, false, measure)), drawn = cards.map((c, i) => Math.max(bare[i]!, slipNeeds(c, high, true, measure)));
   /** What has to be free beside entries so wide, for any one of them to be raised to so much. */
   const over = (slips: readonly number[], wide: readonly number[]): number => Math.max(GROWS.close, ...slips.map((s, i) => s - wide[i]!));
-  const fits = (wide: readonly number[]): boolean => sum(wide) + over(bare, wide) <= free;
-  const close = (px: number, head: Head, need: readonly number[], whole: readonly boolean[]): HandLaid => {
-    const kept = Math.min(free - sum(need), over(drawn, need));
-    return { whole: whole.every((w) => w), at: inRow(shareOut(Math.min(free - kept, WIDEST.close * n), need, LEAST_W), GAP.close, room, h, 0, (i, w) => ({ as: { form: "close", px, head, whole: whole[i]! }, lifted: { w: Math.max(w + GROWS.close, Math.min(drawn[i]!, w + kept)), h: high } })) };
+  const roomAt = (tight: number): number => room - Math.min(tight, GAP.close) * (n - 1);
+  const fits = (wide: readonly number[], tight: number): boolean => sum(wide) <= free && sum(wide) + over(bare, wide) <= roomAt(tight);
+  const close = (px: number, head: Head, need: readonly number[], whole: readonly boolean[], tight: number): HandLaid => {
+    const kept = Math.min(roomAt(tight) - sum(need), over(drawn, need));
+    return { whole: whole.every((w) => w), tight, at: inRow(shareOut(Math.min(free, roomAt(tight) - kept, WIDEST.close * n), need, LEAST_W), GAP.close, room, h, 0, (i, w) => ({ as: { form: "close", px, head, whole: whole[i]! }, lifted: { w: Math.max(w + GROWS.close, Math.min(drawn[i]!, w + kept)), h: high } })) };
   };
   const needOf = (px: number | null, head: Head): readonly number[] => cards.map((c) => Math.max(needs(c, px, head, on, measure), px === null ? sumNeeds(c, measure) : 0));
-  for (const head of HEADS) for (const px of WORDS_PX) if (fits(needOf(px, head))) return close(px, head, needOf(px, head), cards.map(() => true));
+  for (const tight of [TIGHT, CROWDED]) for (const head of HEADS) for (const px of WORDS_PX) if (fits(needOf(px, head), tight)) return close(px, head, needOf(px, head), cards.map(() => true), tight);
   // As many with their words as have room, those first that take the least of it.
   const some = (heads: readonly Head[]): HandLaid | undefined => heads.flatMap((head) => {
     const bare = needOf(null, head), full = needOf(least, head), whole = cards.map(() => false), wide = [...bare];
-    if (!fits(bare)) return [];
-    for (const { i } of full.map((w, i) => ({ more: w - bare[i]!, i })).sort((a, b) => a.more - b.more)) if (fits(wide.with(i, full[i]!))) [wide[i], whole[i]] = [full[i]!, true];
+    if (!fits(bare, CROWDED)) return [];
+    for (const { i } of full.map((w, i) => ({ more: w - bare[i]!, i })).sort((a, b) => a.more - b.more)) if (fits(wide.with(i, full[i]!), CROWDED)) [wide[i], whole[i]] = [full[i]!, true];
     return [{ head, whole, wide }];
-  }).sort((a, b) => b.whole.filter(Boolean).length - a.whole.filter(Boolean).length).map((s) => close(least, s.head, s.wide, s.whole))[0];
-  return some(UNDER) ?? some(SMALL) ?? { whole: false, at: inTwo(cards, { w: room, h, high }, measure) };
+  }).sort((a, b) => b.whole.filter(Boolean).length - a.whole.filter(Boolean).length).map((s) => close(least, s.head, s.wide, s.whole, CROWDED))[0];
+  return some(UNDER) ?? some(SMALL) ?? { whole: false, tight: TIGHT, at: inTwo(cards, { w: room, h, high }, measure) };
 }
 
 /** Where a name ends that stands under its initial in one of two rows, on as many lines as it may take there. */
