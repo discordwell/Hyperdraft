@@ -32,13 +32,15 @@ const over = { position: "absolute", inset: 0 } as const;
 export function Field(props: Pick<StageProps, "scene" | "clock" | "motion" | "frozen">) {
   const { scene, clock, frozen } = props;
   const now = fieldOf(scene), stands = now !== null;
-  const still = frozen || levelOf(props.motion()) === "off";
+  const off = levelOf(props.motion()) === "off";
   const last = useRef<Spot | null>(null);
   const [burst, setBurst] = useState<Spot | null>(null);
+  // A frozen page holds its idles at rest, and what a step does is still seen on it.
+  const still = off || (frozen && burst === null);
   if (now !== null) last.current = now;
   useLayoutEffect(() => {
     if (stands) return setBurst(null);
-    setBurst(still ? null : last.current);
+    setBurst(off ? null : last.current);
     last.current = null;
   }, [stands]);
   const colour = useRef<HTMLDivElement>(null), light = useRef<HTMLDivElement>(null), rings = useRef<SVGSVGElement>(null);
