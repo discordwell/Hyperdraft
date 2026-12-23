@@ -130,6 +130,7 @@ function launch({ at, e, struck }: Beat, t: number, s: Stage, own: ReadonlySet<E
   if (e.t === "blast" && e.id !== undefined) s.blow(e.id, rib === null ? s.middle : s.rib(rib), lead, "self");
   const hand = cut.get(e) ?? null; if (hand !== null && s.pos.has(by) && (e.act === "press" ? s.takes(by, hand, lead) : s.cuts(by, hand, lead))) seen.add(e);
   if (e.t === "seize" && e.id !== undefined && s.pos.has(by) && s.takes(by, e.id, lead)) seen.add(e);
+  if (e.t === "still") s.shuts(lead);
   if (e.t === "break") s.falls(e.id ?? "", Math.max(0, now / 1000 - (struck === true ? HIT / 1000 : BARE)));
   // Whom she has in her hands strikes whom she wants.
   if (e.t === "gun" && e.to != null && e.id !== undefined && e.id !== e.to && s.blow(e.id, place(e.to), lead)) { seen.add(e); s.enters(e.to, place(e.id), e.id, lead * 0.8); }
