@@ -52,7 +52,8 @@ import type { ShelfCard, Size } from "./shop.tsx";
 import { PartsForSale, Price, SHELF_WORDS, ShopWithDeck, TakeOutTile, shelfName, shopOf } from "./shop.tsx";
 import { bibleScene, pictureOf, scenePictureKey } from "./slice.tsx";
 import { FitStrip, fitsOf } from "./fit.tsx";
-import { QuitsHead } from "./quits.tsx";
+import type { Figure } from "./quits.tsx";
+import { QuitsHead, Standing } from "./quits.tsx";
 import { StashThings, WORK } from "./stash.tsx";
 import { TurnedUp } from "./trace.tsx";
 import { faceOf, sceneOf } from "./table.tsx";
@@ -361,7 +362,7 @@ function Choice(props: { readonly k: ActionKey; readonly glyph: string; readonly
  */
 const HOME_PEOPLE = [
   { id: "mentor", pose: "idle", at: 0.25, who: "She runs the cart.", shadow: false, shows: 0.66 },
-  { id: "villain", pose: "sit", at: 0.75, who: "She sells the dark gods' gifts, to anybody.", shadow: true, shows: 0.8 },
+  { id: "villain", pose: "sit", at: 0.75, who: "She sells the dark gods' blessings, to anybody.", shadow: true, shows: 0.8 },
 ] as const;
 
 /**
@@ -561,6 +562,7 @@ function Shop(props: Props) {
   return (
     <>
       <PlaceBehind o={pageObs(m)} w={props.box.size.w} h={props.box.size.h} region="fence" />
+      <WheelsAtTheCart tall={Math.min(props.box.size.h * 0.36, (props.box.size.w - 3 * size.w - SHELF.between - size.w) / 2 / 1.3)} style={{ position: "absolute", right: 14, bottom: 14 }} />
       <Bar {...props} />
       {shop !== null && (
         <ShopWithDeck
@@ -592,6 +594,20 @@ function Shop(props: Props) {
         />
       )}
     </>
+  );
+}
+
+/** Wheels's picture with her cart behind her (char.mentor.idle): what of its canvas they fill. */
+const WHEELS: Figure = { art: "char/mentor/idle", tall: 0.591, wide: 976 / 1200, broad: 0.869, mid: 0.5, foot: 0.059 };
+/** Wheels, whose cart the Shop is, by it and turned to what she sells; nowhere on a page with no room for her. */
+export function WheelsAtTheCart(props: { readonly tall: number; readonly style?: CSSProperties }) {
+  const person = HOME_PEOPLE[0];
+  const tip = useTip({ title: story.cast.find((c) => c.id === person.id)?.name ?? person.id, line: person.who }, { focusable: false });
+  if (props.tall < 80) return null;
+  return (
+    <div {...tip} data-person={person.id} style={{ transform: "scaleX(-1)", ...props.style }}>
+      <Standing figure={WHEELS} tall={props.tall} />
+    </div>
   );
 }
 
@@ -835,6 +851,18 @@ const overRect = (props: Props): Rect => ({ x: PAD, y: BAR_H + PAD, w: props.box
  * save taken on it opens on it again.
  */
 function SceneOver(props: Props) {
+  return (
+    <>
+      <style>{HEADS_IN}</style>
+      <ScenePage {...props} />
+    </>
+  );
+}
+
+/** A desk's window is wider than a scene's picture: what it cannot show is cut from the ground under them, never from their heads. */
+const HEADS_IN = `[data-region="scene-picture"] > img { object-position: 50% 10%; }`;
+
+function ScenePage(props: Props) {
   const m = props.model;
   const pictures = overPictures(m);
   const n = Math.min(m.scene, pictures.length - 1);

@@ -20,6 +20,7 @@ import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixtu
 import { saysIn } from "../../../../packages/shell/node/sweep.tsx";
 import { PHONE_GRID, SIZE_GRID } from "../../../../harness/targets.ts";
 import { game } from "../../content/index.ts";
+import { Water } from "../../test/helpers/water.ts";
 import { engine } from "../engine.tsx";
 import { Fight, playsOf } from "../fight.tsx";
 import client from "../index.tsx";
@@ -175,5 +176,20 @@ describe("the hand drawn", () => {
       }
     }
     expect(held).toBeGreaterThan(0);
+  });
+});
+
+// Regression (three of four players at a whole run, 2026-12-23): the turn drew past the hand's limit and the new cards went, and nothing before it showed them or asked.
+describe("a hand that the turn itself fills past its limit", () => {
+  it("shows the card to come face down, marked to go until she picks another", () => {
+    const w = new Water({ hunt: "a1-shark", floor: ["basket-star", "grouper"], hand: ["nip", "scraps", "krill", "moray", "settle", "goatfish", "rockfish", "grouper"], food: 6 });
+    const nip = w.es.enc.piles.hand[0]!.uid as number;
+    const eats = { orders: [{ follower: w.follower("grouper").id, kind: "e" as const }], spend: [] as readonly number[] };
+    const backs = (spend: readonly number[], spending = true): readonly (string | undefined)[] => {
+      const store = storeOf({ inner: w.state, draft: { ...eats, spend }, spending });
+      const page = renderToStaticMarkup(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, createElement(Fight, { model: store.getSnapshot().model, send: () => null, box: boxOf(1728, 934, "desk") })));
+      return [/data-draws="(\d+)"/.exec(page)?.[1], /data-going="(\d+)"/.exec(page)?.[1]];
+    };
+    expect([backs([], false), backs([]), backs([nip])]).toEqual([[undefined, undefined], ["1", "1"], ["1", "0"]]);
   });
 });
