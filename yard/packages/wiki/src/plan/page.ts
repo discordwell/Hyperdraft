@@ -13,7 +13,7 @@ import type { Chance } from "./chance.ts";
 import { changed } from "./changed.ts";
 import { DEEP, PLAN_CSS } from "./look.ts";
 import type { PlanLook } from "./look.ts";
-import { metBy, metSays, onAverage, said } from "./met.ts";
+import { metBy, metSays, onAverage, paidAlong, paidSays, said } from "./met.ts";
 import type { Met } from "./met.ts";
 import { Odds, isWare, laidAt } from "./odds.ts";
 import type { Act, Form, Hidden, Kind, Offer, RunPlan, Stop, StopId, Thing, Who } from "./plan.ts";
@@ -137,7 +137,7 @@ function wayView(plan: RunPlan, frame: PlanFrame, rich: (s: string) => string): 
   const acts = plan.acts.map((a, i) => `<article class="pl-act"><h2>${esc(a.name)}</h2><p class="pl-hard">${esc(hardSays(plan, a))}</p>${actTable(plan, a, i)}${(a.where ?? []).filter((l) => !once.lines.includes(l)).map((l) => `<p>${rich(l)}</p>`).join("")}${crewList(plan, a, frame, rich)}${(a.hidden ?? []).map((h) => shut(plan, h, frame, rich)).join("")}</article>`).join("");
   const rows = plan.acts.some((a) => a.rows !== undefined);
   return `<p class="pl-say">${rows ? "A number is how often that kind of stop stands there, in a hundred. " : ""}Press a stop to go that way: every chance on the page follows.</p>
-<div class="pl-ways"><div class="pl-row-of">${presets}</div><p class="pl-sum"></p></div>${once.lines.length === 0 ? "" : `
+<div class="pl-ways"><div class="pl-row-of">${presets}</div><p class="pl-sum"></p>${plan.acts.some((a) => a.pays !== undefined) ? `<p class="pl-paid">${esc(paidSays(paidAlong(plan, usualRoute(plan))))}</p>` : ""}</div>${once.lines.length === 0 ? "" : `
 <div class="pl-every"><h2>In ${esc(once.acts)}</h2>${once.lines.map((l) => `<p>${rich(l)}</p>`).join("")}</div>`}
 <div class="pl-acts">${acts}</div>`;
 }

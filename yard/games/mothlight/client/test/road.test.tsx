@@ -79,6 +79,6 @@ it("the chart says what the dark costs past Act 1, and promises no light to a la
   expect([at(1, 0), at(1, 1), at(1, 0, false, true)]).toEqual([null, null, null]);
   expect(at(1, 0, true)).toBe("Your lantern is out. Win with 1 energy left and it shows what waits in the dark water.");
   expect(at(2, 0)).toBe("Your lantern is out. You start with 1 card fewer, foes with Flame. Win with 1 energy left and it is lit.");
-  expect(at(2, 0, true, true)).toBe("Your lantern never stays lit. You start with 1 card fewer, foes with Flame.");
+  expect(at(2, 0, true, true)).toBeNull();
   expect(at(3, 2, true)).toBe("Your lantern shows the next 3 rows.");
 });

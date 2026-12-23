@@ -4,9 +4,11 @@ import type { GameEvent, GameState } from "../../../../packages/core/src/index.t
 import { cardLabel } from "../../../../packages/core/src/index.ts";
 import type { ActionKey, Delivered } from "../../../../packages/shell/src/game.ts";
 import { cuesOf } from "../../../../packages/shell/src/game.ts";
-import { fight as room, play } from "../../test/table.ts";
+import { fight as room, play, withEnergy } from "../../test/table.ts";
+import { lanternOf, wickOf } from "../../mechanics/wick.ts";
 import client from "../index.tsx";
-import { outcomeOf } from "../outcome.tsx";
+import { stakeOf } from "../lantern.tsx";
+import { outcomeOf, wonBy } from "../outcome.tsx";
 import { KINDS, cardFace } from "../wiki.tsx";
 
 const frames = client.frames.scripted();
@@ -158,6 +160,26 @@ it("tells of a card held over a foe exactly what playing it does, in every fight
         expect(said.next[e.uid]).toEqual(left?.intent);
       }
     }
+  }
+});
+
+// Regression (a test player, 2026-12-22): Kingfisher gives its energy back for the last foe too, and the page says before the
+// play what the lantern is left with.
+it("says what the lantern is left with by the card that would win the fight", () => {
+  const at = (energy: number) => withEnergy(room(["diver", "fold", "fold", "fold", "fold", "fold", "fold"], { room: "1_shore", foes: [5], lit: 2 }), energy);
+  for (const energy of [1, 2]) {
+    const state = at(energy), obs = client.engine.observe(state), key = "play:1:e1";
+    const over = play(state, key).run;
+    expect(outcomeOf(obs, key)?.won).toMatchObject({ lit: lanternOf(over).lit, last: lanternOf(over).last });
+    expect(outcomeOf(obs, "play:2")?.won ?? null).toBeNull();
+    const said = stakeOf(wickOf(obs.screen.view === "encounter" ? obs.screen : {}), wonBy([outcomeOf(obs, key)]), obs.lantern);
+    expect([said?.kept, said?.turns, said?.lines[0]?.says]).toEqual(energy === 1 ? [true, false, "Light stays"] : [false, false, "Light goes out"]);
+  }
+  // First Light gives nothing back: on 2 it keeps the light a win now would lose, and the other way round on 1.
+  for (const [energy, kept] of [[2, true], [1, false]] as const) {
+    const obs = client.engine.observe(withEnergy(room(["beam", "fold", "fold", "fold", "fold", "fold"], { room: "1_shore", foes: [5], lit: 2 }), energy));
+    const said = stakeOf(wickOf(obs.screen.view === "encounter" ? obs.screen : {}), wonBy([outcomeOf(obs, "play:1:e1")]), obs.lantern);
+    expect([said?.kept, said?.turns]).toEqual([kept, true]);
   }
 });
 

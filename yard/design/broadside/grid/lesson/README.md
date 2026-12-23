@@ -59,5 +59,5 @@ const stop = refresher(element, { rules, lessons, leave: ({ skipped }) => {}, dr
 `draw(element, rules, state, events)` paints one state, and `events` are what led to it; without it a plain board is drawn. A page of its own that wants more
 takes `lesson.mjs` alone: `begin(lessons)` gives a plain state, `act(rules, lessons, state, press)` the next one, with the `frames` to show. The phases stand above `begin`.
 
-`index.html` tries the lessons of a toy: serve the folder `grid/`, open `lesson/index.html?toy=../rules/sample.mjs&lessons=found/sample.json`.
-`found/` holds the lessons of the sample and of the big made-up fight, without words: neither is a toy.
+`index.html` tries the lessons of a toy: serve the folder `grid/`, open `lesson/index.html?toy=../players/tiny/huge.mjs&lessons=found/huge.json`.
+`found/` holds the lessons of the big made-up fight, without words: it is no toy. The sample has none since it is played with cards.

@@ -127,6 +127,7 @@ export const PLAN_CSS = `
 .pl-ways { display: flex; flex-wrap: wrap; gap: 6px 18px; align-items: center; margin: 0 0 14px; }
 .pl-row-of { display: flex; flex-wrap: wrap; gap: 6px; }
 .pl .pl-sum { margin: 0; font: 14px/1.4 var(--pl-num); color: var(--pl-soft); }
+.pl .pl-paid { flex-basis: 100%; margin: 0; font-size: 14px; line-height: 1.4; }
 .pl-every { margin: 0 0 16px; }
 .pl .pl-every h2 { font: 700 16px/1.4 var(--pl-text); color: var(--pl-ink); margin: 0; border: 0; padding: 0; text-transform: none; }
 .pl .pl-every p { margin: 0; }
