@@ -60,8 +60,8 @@ export const PEOPLE = {
     tier: "ship", looks: "nerve",
     // Nothing is asked for it: a hand that opened after two turns was a line to read and no choice (asked for so, 2026-12-23).
     fight: rule({
-      n: {}, text: "Any hand can grab a container, wreck or missile and throw it in the same turn.",
-      on: { again: (c, _a, _n, id) => c.thing(id) !== undefined },
+      n: {}, text: "Any hand can throw a container, wreck or missile in the turn it grabs it, or stow it.",
+      on: { again: (c, _a, _n, id) => c.thing(id) !== undefined, stowsNow: () => true },
     }),
   },
   ulla: {
@@ -99,7 +99,7 @@ export const PEOPLE = {
           const pairs = String(c.noted("keepDry", "pairs") ?? "");
           if (!pairs.includes(`,${what.id},`)) return;
           c.note("keepDry", "pairs", pairs.replace(`,${what.id},`, ""));
-          c.stow(c.crate({ stands: true }));
+          c.stow(c.crate());
         },
       },
     }),
@@ -258,10 +258,11 @@ export const PEOPLE = {
       n: { x: 1 }, text: "One more place: a hand more each turn.",
       on: { room: (_c, _a, n, r) => r + n.x },
       asks: {
-        text: "The smallest container or wreck in a hand when a fight ends does not pay.",
+        // Asked of hands alone, stowing was a way round it (asked for so, 2026-12-23).
+        text: "The smallest wreck kept from a fight does not pay, held or stowed.",
         on: {
           fightEnd: (c) => {
-            const [x] = inHands(c).filter((y) => (y.kind === "crate" || y.kind === "wreck") && y.memo["pays"] !== 0).sort((p, q) => p.n - q.n || Number(q.kind === "wreck") - Number(p.kind === "wreck"));
+            const [x] = c.s.things.filter((y) => y.kind === "wreck" && y.memo["pays"] !== 0 && (y.home !== null || c.holders(y.id).length > 0 || Number(y.memo["pays"] ?? 0) > 0)).sort((p, q) => p.n - q.n);
             if (x) c.pays(x, 0);
           },
         },
@@ -387,13 +388,18 @@ export const PEOPLE = {
   usher: {
     tier: "signal", looks: "bell", great: true,
     fight: rule({
-      n: {}, text: "The first hand to let go, throw or slip each turn is back next turn, with its full grip, a Hauling Hook a turn later.",
+      // Nothing is asked for it: a hand that comes back in the place of a new one is no gift, so it comes beside them (asked for so, 2026-12-23).
+      n: {}, text: "The first hand to let go, throw or slip each turn is back next turn beside the new ones, with its full grip, a Hauling Hook a turn later.",
       on: {
         letGo: (c, a) => void isFirst(c, "usher", c.s.turn, a.id),
         stays: (c, a) => served(c, "usher", c.s.turn).includes(a.id),
-        night: (c) => { for (const id of served(c, "usher", c.s.turn)) { const a = c.hand(id); if (a?.on === null) back(c, a); } },
+        night: (c) => {
+          const mine = served(c, "usher", c.s.turn).flatMap((id) => { const a = c.hand(id); return a?.on === null ? [a] : []; });
+          for (const a of mine) back(c, a);
+          c.note("usher", "back", mine.length);
+        },
+        room: (c, _a, _n, r) => r + Number(c.noted("usher", "back") ?? 0),
       },
-      asks: { text: "One new hand fewer comes then.", on: {} },
     }),
   },
   wilf: {

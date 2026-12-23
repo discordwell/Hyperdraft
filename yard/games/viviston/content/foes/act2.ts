@@ -2,13 +2,13 @@
 
 import { type Act, type C, foe, type Hand, type SeenFoe } from "../../fight/types.ts";
 import { CARRIES } from "../parts/found.ts";
-import { graze, GRAZES } from "./common.ts";
+import { graze, GRAZES, row } from "./common.ts";
 
 /** Can you be in two places? */
 export const boom = foe({
-  act: 2, hull: 40, pull: 12, wreck: 8, parts: CARRIES.boom, n: { hit: 13 },
-  text: "Caught or not, it mends at once unless the other one is hurt in the same turn.",
-  plan: (_f, _turn, roll, n) => [{ t: "shot", rib: roll(5), n: n.hit }],
+  act: 2, hull: 40, pull: 12, wreck: 8, parts: CARRIES.boom, n: { hit: 4.5, bays: 3 },
+  text: "Strikes {bays:word} bays side by side. Caught or not, it mends at once unless the other one is hurt in the same turn.",
+  plan: (_f, _turn, roll, n) => row(roll, n.bays, n.hit),
   on: {
     after: (c, f) => {
       const other = c.s.foes.find((g) => g.kind === "boom" && g.id !== f.id);
@@ -35,7 +35,7 @@ export const bosun = foe({
 
 /** Which hand can you spare? */
 export const cutter = foe({
-  act: 2, hull: 35, pull: 13, wreck: 6, parts: CARRIES.cutter, n: { turns: 1, hit: 7 },
+  act: 2, hull: 35, pull: 13, wreck: 6, parts: CARRIES.cutter, n: { turns: 1, hit: 11 },
   text: "Strikes, and cuts the strongest hand that's holding: it lets go, and is no use next turn.",
   plan: (_f, _turn, roll, n): readonly Act[] => [{ t: "snip" }, { t: "shot", rib: roll(5), n: n.hit }],
   does: { snip: { text: "Cuts the strongest hand that's holding.", run: (c, _f, n, act) => { const a = c.hand(act.id ?? null); if (a) { c.letGo(a); c.out(a, n.turns + 1); } } } },
@@ -51,7 +51,7 @@ export const cutter = foe({
 
 /** What gets worse if you leave it? */
 export const kettle = foe({
-  act: 2, hull: 53, pull: 15, wreck: 8, parts: CARRIES.kettle, n: { first: 7, times: 2, tires: 2 },
+  act: 2, hull: 53, pull: 15, wreck: 8, parts: CARRIES.kettle, n: { first: 8.4, times: 2, tires: 2 },
   text: "After every turn that ends with no hand on it, its blow is {times:times} as large. It pulls hard: hands on it tire by {tires} a turn.",
   plan: (f, _turn, roll, n) => [{ t: "shot", rib: roll(5), n: Number(f.memo["n"] ?? n.first) }],
   on: {
@@ -70,7 +70,7 @@ export const loft = foe({
   },
 });
 export const pigeon = foe({
-  act: 0, hull: 7, pull: 3, wreck: 3, parts: CARRIES.loft, n: { hit: 5 },
+  act: 0, blunt: true, hull: 7, pull: 3, wreck: 3, parts: CARRIES.loft, n: { hit: 4.5 },
   // What it does, and nothing else: asked for so, 2026-12-23.
   text: "Strikes every turn.",
   plan: (_f, _turn, roll, n) => [{ t: "shot", rib: roll(5), n: n.hit }],
@@ -78,15 +78,15 @@ export const pigeon = foe({
 
 /** What can't be thrown at? */
 export const bouncer = foe({
-  act: 2, hull: 51, pull: 14, wreck: 9, parts: CARRIES.bouncer, n: { hit: 9, bays: 2 },
+  act: 2, blunt: true, hull: 51, pull: 14, wreck: 9, parts: CARRIES.bouncer, n: { hit: 4.5, bays: 3 },
   text: "Strikes {bays:word} bays side by side. Sends back whatever we throw at it, until it's caught.",
-  plan: (_f, _turn, roll, n) => { const rib = roll(6 - n.bays); return Array.from({ length: n.bays }, (_, i): Act => ({ t: "shot", rib: rib + i, n: n.hit })); },
+  plan: (_f, _turn, roll, n) => row(roll, n.bays, n.hit),
   on: { thrownAt: (c, f, _n, t) => (t.to === f.id && c.thing(t.id) && !c.caught(f) ? "back" : undefined) },
 });
 
 /** Will you spend hands on yourself to hurt it? One of the two that burn (common.ts): it drinks, that is all it does. */
 export const tick = foe({
-  act: 2, hull: 48, pull: 14, wreck: 8, parts: CARRIES.tick, n: { hit: 8, graze: 3 },
+  act: 2, hull: 48, pull: 14, wreck: 8, parts: CARRIES.tick, n: { hit: 9.5, graze: 3 },
   text: "Caught or not, it burns us for {graze} a turn, and mends by as much as our open wounds bleed.",
   plan: (_f, _turn, roll, n) => [{ t: "shot", rib: roll(5), n: n.hit }, graze(n.graze)],
   does: GRAZES,
@@ -104,7 +104,7 @@ function handBack(c: C, f: SeenFoe): void {
 
 /** What do you do about your own hand? */
 export const pressBoat = foe({
-  act: 2, hull: 46, pull: 12, wreck: 8, parts: CARRIES.pressBoat, n: { hit: 13 },
+  act: 2, blunt: true, hull: 46, pull: 12, wreck: 8, parts: CARRIES.pressBoat, n: { hit: 12 },
   text: "Takes our strongest hand and strikes with its grip as well. Caught, it gives it back.",
   plan: (f, _turn, roll, n) => {
     const has = typeof f.memo["card"] === "string" && f.memo["card"] !== "";

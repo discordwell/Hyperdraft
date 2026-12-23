@@ -338,11 +338,11 @@ export const wisdomTooth = part({
 });
 
 export const churchOrgan = part({
-  id: "churchOrgan", name: "Full Rank", family: "taken", rarity: "rare", looks: "battery", grip: 4, places: 2, n: {},
+  id: "churchOrgan", name: "Full Rank", family: "taken", rarity: "rare", looks: "battery", grip: 4, places: 2, n: { twice: 2 },
   text: "When it throws at a ship, every container in her bays is thrown at that ship, too.",
   job: "the whole delivery as one throw",
   on: {
-    threw: (c, a, _n, t) => {
+    threw: (c, a, n, t) => {
       if (!t.act || t.to[0] !== "f") return;
       const at = (not?: string): SeenFoe | undefined => (t.to === not ? undefined : c.foe(t.to)) ?? c.weakest(not);
       const flew: { readonly id: string; readonly n: number; readonly pays: number | string | undefined }[] = [];
@@ -352,6 +352,11 @@ export const churchOrgan = part({
         flew.push({ id: x.id, n: x.n, pays: x.memo["pays"] });
         c.hurl(x.id, f.id);
       }
+      if (has(a, "churchOrgan", "metal")) for (const x of c.s.things.filter((y) => y.kind === "wreck" && y.home !== null).reverse()) {
+        const f = at();
+        if (!f) break;
+        c.hurl(x.id, f.id, n.twice);
+      }
       // What is left of one is made whole again; what broke is there anew.
       if (has(a, "churchOrgan", "own") && !c.foe(t.to)) for (const { id, n, pays } of flew.reverse()) {
         const x = c.thing(id) ?? c.crate();
@@ -359,15 +364,10 @@ export const churchOrgan = part({
         if (pays !== undefined) c.memo(x, "pays", pays);
         c.stow(x);
       }
-      if (has(a, "churchOrgan", "metal")) for (const id of c.s.arms.filter((b) => b.id !== a.id).flatMap((b) => c.held(b))) {
-        const live = c.foe(id);
-        const f = at(id);
-        if (f && (c.thing(id) || (live?.tame && c.caught(live)))) c.hurl(id, f.id);
-      }
     },
   },
   own: { name: "Recall", grip: 5, text: "If that ship breaks, all those containers are in her bays again." },
-  metal: { name: "Every Hand", grip: 5, text: "Every container, wreck, missile and caught ship in her other hands is thrown at it as well." },
+  metal: { name: "Iron Broadside", grip: 5, text: "So is every wreck in her bays, {twice:times} as large." },
 });
 
 /**

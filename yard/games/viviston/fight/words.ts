@@ -137,7 +137,7 @@ export const cardText = (k: Known, c: Pick<Card, "card" | "way" | "learned">): s
 function late(k: Known, s: State, x: NonNullable<State["comes"]>[number]): Told {
   const kind = k.foes.get(x.kind); if (kind === undefined) return { title: k.book.name(x.kind), words: "" };
   const f = new Fight(k, structuredClone(s)), it = newFoe("", x.kind, kind, x.slot, Math.round(kind.hull * (s.hulls ?? 1))), turn = s.turn + x.in;
-  const does = new Set([0, 1, 2, 3, 4, 5].map((n) => plans(k, s, it, kind.plan(it, turn, (below) => n % below, kind.n, f).map((a) => ({ ...f.sized(it, a, turn), ...(a.rib === undefined ? {} : { rib: null }) })))));
+  const does = new Set([0, 1, 2, 3, 4, 5].map((n) => plans(k, s, it, f.planned(it, kind.plan(it, turn, (below) => n % below, kind.n, f), turn).map((a) => ({ ...a, ...(a.rib === undefined ? {} : { rib: null }) })))));
   return { title: k.book.name(x.kind), words: fill(kind.text, { ...kind.n, hits: s.hits }), now: [x.in <= 1 ? "Comes next turn." : `Comes in ${x.in} turns.`, does.size === 1 ? [...does][0]! : ""].filter((q) => q !== "").join(" ") };
 }
 
@@ -162,7 +162,7 @@ export function tell(k: Known, s: State, id: string): Told {
     const acts = foe.still > 0 ? [] : caught ? foe.acts.filter((x) => x.always) : foe.acts;
     return {
       title: nameOf(k, s, foe.id), words: fill(kind.text, { ...kind.n, hits: s.hits }), now: [foe.thin === null ? "" : fill(foe.thin === "" ? "The first hand on it has {x:times} its grip." : "The first hand on it has {x:times} its grip, as long as it holds on.", { x: RULES.thin }), caught ? "Caught." : "", foe.still > 0 ? "Does nothing this turn." : "", plans(k, s, foe, acts)].filter((x) => x !== "").join(" "),
-      ...(foe.next === null ? {} : { next: plans(k, s, foe, unlit(s, foe) ? [{ t: "none" }] : foe.next.map((x) => f.sized(foe, x, s.turn + 1))) }),
+      ...(foe.next === null ? {} : { next: plans(k, s, foe, unlit(s, foe) ? [{ t: "none" }] : f.planned(foe, foe.next, s.turn + 1)) }),
     };
   }
   const x = f.thing(id);

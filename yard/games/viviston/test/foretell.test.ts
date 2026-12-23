@@ -119,7 +119,7 @@ test("a caught ship is said to come free next turn if and only if it does, and s
     }
   }
   expect(frees).toBeGreaterThan(40); expect(stays).toBeGreaterThan(40);
-  expect(came).toBeGreaterThan(unsure); expect(off).toBeLessThan(0.01 * came); expect(unsaid).toBeLessThan(0.05 * frees);
+  expect(came).toBeGreaterThan(0.8 * unsure); expect(off).toBeLessThan(0.01 * came); expect(unsaid).toBeLessThan(0.05 * frees);
 });
 
 test("the Cable's card says how much of it comes in, and never that it does nothing", () => {

@@ -60,13 +60,33 @@ export async function corvettesOn(over: HTMLCanvasElement, all: Hulls, first: re
     const left = p.side < 0, off = Math.max(40, Math.min(240, (own(q, q.blow.to)[1] - made.halves[left ? 0 : 1]) * p.side)), far = q.blow.t > 0.2 ? null : APART + (off - APART) * soft(0.8, 0.99, p.near), had = spread.get(q.id) ?? [APART, APART], now: [number, number] = far === null ? had : left ? [far, far] : [had[0], far], late = p.late ?? 0;
     spread.set(q.id, now); return late < 0.01 ? null : { aside: [now[0] * late, now[1] * late], back: [0, BACK * (1 - (p.out ?? 0)) * late] };
   };
+  /** The spar it shoots at her. */
+  const spears = (q: Hull): NonNullable<Stands['spear']> | null => { const p = q.blow?.p; return ship(q).made.t !== 'spears' || q.blow == null || p === undefined || (p.open ?? 0) < 0.01 ? null : { to: own(q, q.blow.to), out: Math.min(1.02, p.out ?? 0), aims: p.late ?? 0, root: p.side === 1 ? 1 : 0, thick: 1 + 0.45 * (q.how ?? 0) }; };
   /** What a ship has on her as long as it is there (feeds.ts): how far that is out, and how plainly it is still seen once the ship is gone. */
-  const fed = new Map<string, { q: Hull; out: number; seen: number }>(), /** How much is in its tanks by now. */ drunk = new Map<string, number>();
+  const fed = new Map<string, { q: Hull; /** Where it hangs when it does not strike. */ at: Spot; out: number; seen: number }>(), /** How much is in its tanks by now. */ drunk = new Map<string, number>();
+  /** The tether from the ship that has it to where her hands haul, and on to where it is made fast in her: four strands and a clamp for every length, and the clamps go by as it is hauled in. Once it gives, both ends fly back to where they are fast (asked for so, 2026-12-23). */
+  const ropes = new Map<string, { q: Hull; ends: readonly [Spot, Spot]; left: number; gives: number }>(), held = (q: Hull): boolean => q.rope?.from != null && !q.wreck && seen.get(q.rope.from) !== undefined && ship(seen.get(q.rope.from)!).tied !== undefined;
+  function tethers(hulls: readonly Hull[], now: number, calm: boolean, dt: number): void {
+    for (const q of hulls) if (held(q)) { const by = seen.get(q.rope!.from!)!, had = ropes.get(q.id), left = had === undefined || calm ? q.rope!.left : had.left + (q.rope!.left - had.left) * (1 - Math.exp(-dt * 4)); ropes.set(q.id, { q, ends: [put(by, ship(by).tied!), q.rope!.to], left, gives: 0 }); }
+    for (const [id, it] of ropes) {
+      if (!hulls.some((q) => q.id === id && held(q))) { it.gives += dt / 0.55; if (calm || it.gives >= 1) { ropes.delete(id); continue; } }
+      // One bow from the ship by way of her hands into her back.
+      const im = art('tether'), high = 0.15 * it.q.r, one = (im.width * high) / im.height, STEP = one / 3, [a, foot] = it.ends, mid = it.q.at, b = { x: foot.x, y: Math.max(foot.y, (herBack.at(foot.x) ?? foot.y) + 0.3 * high) }, c = { x: 2 * mid.x - (a.x + b.x) / 2, y: 2 * mid.y - (a.y + b.y) / 2 }, N = 40;
+      const row = Array.from({ length: N + 1 }, (_, i) => { const u = i / N, v = 1 - u; return { x: v * v * a.x + 2 * u * v * c.x + u * u * b.x, y: v * v * a.y + 2 * u * v * c.y + u * u * b.y, far: 0 }; }); row.forEach((p, i) => { if (i > 0) p.far = row[i - 1]!.far + Math.hypot(p.x - row[i - 1]!.x, p.y - row[i - 1]!.y); });
+      const all = row[N]!.far, at = (far: number): Spot => { const i = Math.max(1, row.findIndex((p) => p.far >= far)), p = row[i - 1]!, n = row[i]!, u = clamp((far - p.far) / Math.max(1e-6, n.far - p.far)); return { x: p.x + (n.x - p.x) * u, y: p.y + (n.y - p.y) * u }; }, gone = it.gives ** 2, half = 0.5 * all * (1 - gone), went = (((-it.left * one) % one) + one) % one;
+      g.filter = 'none'; g.globalAlpha = it.q.alpha * (1 - gone); g.setTransform(d, 0, 0, d, b.x * d, b.y * d); g.fillStyle = '#1d141c'; g.beginPath(); g.ellipse(0, 0, 0.8 * high, 0.34 * high, 0, 0, 7); g.fill(); g.strokeStyle = '#8b868d'; g.lineWidth = 0.16 * high; g.stroke();
+      for (let n = -3; n * STEP + went < all; n++) {
+        const from = Math.max(0, n * STEP + went), to = Math.min(all, (n + 1) * STEP + went); if (to <= from || (from > half && to < all - half)) continue; const p = at(from), e = at(to), k = im.width / one, x = ((((n % 3) + 3) % 3) * STEP + from - n * STEP - went) * k;
+        g.setTransform(d, 0, 0, d, p.x * d, p.y * d); g.rotate(Math.atan2(e.y - p.y, e.x - p.x)); g.drawImage(im, x, 0, Math.min(im.width - x, (to - from) * k), im.height, 0, -high / 2, to - from + 0.7, high);
+      }
+    }
+    g.globalAlpha = 1;
+  }
   function feeds(now: number, calm: boolean, dt: number): void {
-    for (const q of seen.values()) { const s = ship(q); if (q.wreck || s.feeds === undefined) continue; const f = fed.get(q.id) ?? { q, out: 0, seen: 1 }, to = s.feeds === 'drinks' ? 1 - clamp((q.blow?.p.near ?? 0) * 4) : 1; fed.set(q.id, { q, out: calm ? to : f.out + (to - f.out) * (1 - Math.exp(-dt * (to > f.out ? 3.2 : 14))), seen: 1 }); }
+    for (const q of seen.values()) { const s = ship(q); if (q.wreck || q.late !== undefined || s.feeds === undefined) continue; const f = fed.get(q.id) ?? { q, at: q.at, out: 0, seen: 1 }, to = s.feeds === 'drinks' ? 1 - clamp((q.blow?.p.near ?? 0) * 4) : 1; fed.set(q.id, { q, at: q.blow == null ? q.at : f.at, out: calm ? to : f.out + (to - f.out) * (1 - Math.exp(-dt * (to > f.out ? 3.2 : 14))), seen: 1 }); }
     for (const [id, f] of fed) {
       if (f.q !== seen.get(id)) { f.seen -= dt * 2.4; f.out *= 1 - dt * 1.5; if (f.seen <= 0 || calm) { fed.delete(id); continue; } }
-      const s = ship(f.q), z = Math.min(1.3, f.q.r / 90 / 0.9); g.setTransform(d, 0, 0, d, 0, 0); g.filter = 'none'; g.globalAlpha = f.q.alpha * f.seen; if (s.feeds === 'drinks') drinks(g, put(f.q, s.bow), turned(f.q) + Math.PI, f.out, z, now, calm); else rubs(g, art('eider-blade'), f.q.at, f.out, z, now, calm);
+      const s = ship(f.q), z = Math.min(1.3, f.q.r / 90 / 0.9); g.setTransform(d, 0, 0, d, 0, 0); g.filter = 'none'; g.globalAlpha = f.q.alpha * f.seen; if (s.feeds === 'drinks') drinks(g, put(f.q, s.bow), turned(f.q) + Math.PI, f.out, z, now, calm); else rubs(g, art('eider-blade'), f.at, f.out, z, now, calm);
     }
     g.globalAlpha = 1;
   }
@@ -108,8 +128,8 @@ export async function corvettesOn(over: HTMLCanvasElement, all: Hulls, first: re
     if (far < 0.98 && (dark < 0.02 || s.great !== undefined)) s.fires.forEach(([x, y, high], i) => { const f = (1 - far) * (calm ? 1 : 0.9 + 0.16 * Math.sin(now * 23 + i * 2 + s.w) + 0.10 * Math.sin(now * 41 + i)) * (hold < 0.5 || s.pulls === true ? 1 + (s.pulls === true ? 0.35 * hold : 0) : /* in her hand it only coughs now and then */ calm ? 0 : clamp(Math.sin(now * 3.1 + i * 2.3) * Math.sin(now * 17 + i) * 2 - 0.9) * 0.6); if (f > 0.03) g.drawImage(fire, x - high / 6, y - high / 2, (fire.width * 0.95 * f * high) / 60, high); });
     g.filter = far > 0.02 ? `drop-shadow(0 0 ${(1.5 * d).toFixed(1)}px rgba(216,182,232,${(0.95 * far).toFixed(2)}))` : bright(q);
     if (s.great !== undefined && q.knocks != null) tine(g, s.great, own(q, q.knocks.to), q.knocks.t);
-    if (s.glass !== undefined) { const how = Math.max(q.blow?.p.near ?? 0, hold); if (how > 0.05) glow.shine(q.id, put(q, s.glass), 0.42 * k * s.w, q.alpha * clamp(how * 1.4)); }
-    const bite = q.blow?.p.bite ?? 0; paintShip(g, art, s, { open, late: q.blow?.p.late ?? 0, buckled, burst: hold > 0.05 ? clamp(s.great === undefined ? hold * 1.6 : 0.8 * (hold - 0.4) / 0.3) : 0, runs: { teeth: calm ? 0 : -now * 26, fast: q.blow == null ? 0 : clamp((q.blow.t + 0.6) / 0.3) * clamp((0.9 - q.blow.t) / 0.3) }, out: out(q), load: load(q), forks: forks(q), noose: noosed(q), into: into(q), gone: roosts.get(q.id)?.flown.length ?? 0, grown: s.made.t === 'drinks' ? (drunk.get(q.id) ?? 0) : (q.how ?? 0), dark: s.great === undefined && far > 0.02 ? Math.max(0.03, dark) : dark, dusk: s.great === undefined ? 0.8 * far : 0.30 * (1 - soft(1, 1.14, large)), white: s.tanks === undefined || q.blow == null ? 0 : clamp((q.blow.t + 0.3) / 0.3) ** 2 });
+    if (s.glass !== undefined) { const how = Math.max(q.blow?.p.near ?? 0, hold); if (how > 0.05) glow.shine(q.id, put(q, s.glass), 0.42 * k * s.w, q.alpha * clamp(how * 1.4) * (s.feeds === 'rubs' ? /* what shines there is only between its blades */ 0.4 : 1)); }
+    const bite = q.blow?.p.bite ?? 0; paintShip(g, art, s, { open, late: q.blow?.p.late ?? 0, buckled, burst: hold > 0.05 ? clamp(s.great === undefined ? hold * 1.6 : 0.8 * (hold - 0.4) / 0.3) : 0, runs: { teeth: calm ? 0 : -now * 26, fast: q.blow == null ? 0 : clamp((q.blow.t + 0.6) / 0.3) * clamp((0.9 - q.blow.t) / 0.3) }, out: out(q), load: load(q), forks: forks(q), noose: noosed(q), spear: spears(q), rubs: s.made.t === 'rasp' && q.blow != null ? own(q, q.blow.to)[0] : null, into: into(q), gone: roosts.get(q.id)?.flown.length ?? 0, grown: s.made.t === 'drinks' ? (drunk.get(q.id) ?? 0) : (q.how ?? 0), dark: s.great === undefined && far > 0.02 ? Math.max(0.03, dark) : dark, dusk: s.great === undefined ? 0.8 * far : 0.30 * (1 - soft(1, 1.14, large)), white: s.tanks === undefined || q.blow == null ? 0 : clamp((q.blow.t + 0.3) / 0.3) ** 2 });
     if (s.great !== undefined && !calm) for (const { t, from } of since.values()) if (from !== null) gate(s.great.gate, (now - t) / OUT);
     g.filter = 'none';
     // Far off its engine is a point of light, and no more (asked for so, 2026-12-23).
@@ -117,12 +137,14 @@ export async function corvettesOn(over: HTMLCanvasElement, all: Hulls, first: re
     if (bite > 0.02 && q.blow != null && !calm) flecks(q.blow.to, bite, s.made.t === 'row' ? 0.25 : -Math.PI / 2, now, q.r / 80);
   }
   /** One toothed line from the drum of the one to that of the other, drawn tight; whoever is alone lets its end hang. As one of them strikes it is drawn down over her rib, and runs; does the other strike before it is up again, it goes over from the one rib to the other (asked for so, 2026-12-23). */
-  function lines(now: number, calm: boolean): void {
+  function lines(now: number, calm: boolean, heat: number): void {
     const on = [...seen.values()].filter((q) => !q.wreck && q.late === undefined && ship(q).line !== undefined).toSorted((a, b) => a.at.x - b.at.x), first = on[0]; if (first === undefined) return;
     const z = first.r / 80, ends = on.map((q) => put(q, ship(q).line!)), a = ends[0]!, b = ends[1] ?? null, pulls = on.flatMap((q) => (q.blow != null && (q.blow.p.out ?? 0) > 0 ? [{ at: q.blow.to, out: q.blow.p.out as number }] : [])), sways = calm ? 0 : 5 * Math.sin(now * 1.1), rest = b === null ? { x: a.x + sways * z, y: a.y + 92 * z } : { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 }, far = Math.max(1, pulls.reduce((n, p) => n + p.out, 0)), to = pulls.reduce((at, p) => ({ x: at.x + ((p.at.x - rest.x) * p.out) / far, y: at.y + ((p.at.y - rest.y) * p.out) / far }), rest), STEP = 9 * z;
     let along = calm || pulls.length === 0 ? 0 : now * 520 * z; g.globalAlpha = first.alpha;
     for (const [p, q] of b === null ? [[a, to]] as const : [[a, to], [to, b]] as const) {
       const long = Math.hypot(q.x - p.x, q.y - p.y); if (long < 1) continue; g.setTransform(d, 0, 0, d, p.x * d, p.y * d); g.rotate(Math.atan2(q.y - p.y, q.x - p.x)); g.lineCap = 'round'; g.strokeStyle = '#3d3a42'; g.lineWidth = 3.4 * z; g.beginPath(); g.moveTo(0, 0); g.lineTo(long, 0); g.stroke(); g.strokeStyle = '#8d8a90'; g.lineWidth = 1.5 * z; g.stroke();
+      // As it runs it gets hot, and shines a little.
+      if (heat > 0.02) for (const [wide, tone] of [[9, 'rgba(255,96,48,.22)'], [3.2, '#f0703c'], [1.3, '#ffd9ac']] as const) { g.globalAlpha = first.alpha * heat; g.lineWidth = wide * z; g.strokeStyle = tone; g.stroke(); } g.globalAlpha = first.alpha;
       g.fillStyle = '#c9c4c4'; g.beginPath(); for (let x = ((along % STEP) + STEP) % STEP; x < long - 4 * z; x += STEP) { g.moveTo(x, 0.8 * z); g.lineTo(x + 1.6 * z, 6.4 * z); g.lineTo(x + 4.6 * z, 0.8 * z); } g.fill(); along -= long;
     }
     g.globalAlpha = 1;
@@ -158,8 +180,9 @@ export async function corvettesOn(over: HTMLCanvasElement, all: Hulls, first: re
     draw(hulls, now, calm) {
       clock = now;
       // What cannot be seen at all is not reckoned with there: it stays as good as gone.
-      all.draw(hulls.flatMap((q) => (mine(q) ? (q.late?.dark === 1 ? [] : [{ ...q, alpha: 0.005 }]) : /* nor is it said beforehand where one of these will stand */ isPainted(q.kind) ? [] : [q])), now, calm); const already = seen.size > 0; seen.clear(); const dt = clamp(now - last, 0, 0.1); last = now;
+      all.draw(hulls.flatMap((q) => (mine(q) ? (q.late?.dark === 1 ? [] : [{ ...q, alpha: 0.005 }]) : held(q) ? [{ ...q, alpha: 0.005 }] : /* nor is it said beforehand where one of these will stand */ isPainted(q.kind) ? [] : [q])), now, calm); const already = seen.size > 0; seen.clear(); const dt = clamp(now - last, 0, 0.1); last = now;
       for (const q of hulls) if (mine(q) && !q.wreck) { const { made } = ship(q); if (made.t === 'perches') { const at = made.at.slice(1).map((x, i) => put(q, [(x + made.at[i]!) / 2, made.sits])), had = roosts.get(q.id); if (had === undefined) roosts.set(q.id, { lets: made.lets, flown: [], at }); else had.at = at; } }
+      const heat = Math.max(0, ...hulls.flatMap((q) => (mine(q) && !q.wreck && ship(q).made.t === 'reel' ? [q.blow?.p.open ?? 0] : [])));
       for (const q of hulls) if (mine(q)) {
         if (!ready.has(q.kind)) { void brings(q.kind); continue; }
         // Whoever is there when nobody was before came with the fight; the others come out of the great one.
@@ -172,13 +195,13 @@ export async function corvettesOn(over: HTMLCanvasElement, all: Hulls, first: re
         // Held before a rib it lies across all of her.
         if (ship(q).great !== undefined) { const to = q.spans === undefined ? 0 : 1, had = level.get(q.id) ?? to, l = calm ? to : had + (to - had) * (1 - Math.exp(-dt * 4)), at = q.spans ?? wide.get(q.id) ?? q.at.x; level.set(q.id, l); wide.set(q.id, at); const p = seen.get(q.id)!; if (l > 0.002) seen.set(q.id, { ...p, at: { x: p.at.x + (at - p.at.x) * l, y: p.at.y } }); }
         // Whoever strikes this turn has its bow a little open. What it does as it strikes is said to the moment; what it has it has shut on.
-        const s = ship(q), opens = q.blow?.p.open ?? q.rears?.open, want = s.tanks !== undefined ? /* nearer by the turn, and it is seen to breathe */ 0.75 * (q.how ?? 0) * (calm ? 1 : 0.86 + 0.14 * Math.sin(now * (3 + 6 * (q.how ?? 0)))) : s.made.t === 'noose' ? (q.takes != null ? 1 - q.takes.p.open : hasHand(q) ? 1 : 0) : s.hangs !== undefined ? /* it shuts on what it takes, and is pushed open again by that */ (q.load != null && (stowed.get(q.id) ?? 1) < 0.8 ? 1 : 0) : s.great !== undefined && (q.gapes ?? 0) > 0 ? /* it stands open along its whole length, and breathes */ 0.8 + (calm ? 0 : 0.07 * Math.sin(now * 2.1)) : q.has === true ? 1 : s.made.t !== 'jaws' || q.aims === null ? 0 : 0.35, jaw = jaws.get(q.id) ?? want;
+        const s = ship(q), opens = s.made.t === 'reel' ? heat : (q.blow?.p.open ?? q.rears?.open), want = s.tanks !== undefined ? /* nearer by the turn, and it is seen to breathe */ 0.75 * (q.how ?? 0) * (calm ? 1 : 0.86 + 0.14 * Math.sin(now * (3 + 6 * (q.how ?? 0)))) : s.made.t === 'noose' ? (q.takes != null ? 1 - q.takes.p.open : hasHand(q) ? 1 : 0) : s.hangs !== undefined ? /* it shuts on what it takes, and is pushed open again by that */ (q.load != null && (stowed.get(q.id) ?? 1) < 0.8 ? 1 : 0) : s.great !== undefined && (q.gapes ?? 0) > 0 ? /* it stands open along its whole length, and breathes */ 0.8 + (calm ? 0 : 0.07 * Math.sin(now * 2.1)) : q.has === true ? 1 : s.made.t !== 'jaws' || q.aims === null ? 0 : 0.35, jaw = jaws.get(q.id) ?? want;
         if (q.load == null) stowed.set(q.id, 0); else { const to = q.takes != null && q.takes.t >= 0 && s.made.t === 'tool' ? 1 - q.takes.p.out : 1, had = stowed.get(q.id); stowed.set(q.id, had === undefined || calm ? to : had + (to - had) * (1 - Math.exp(-dt * 9))); }
         if (s.made.t === 'drinks') { const to = clamp((q.how ?? 0) + (q.blow != null && q.blow.t > 0 ? 0.06 * soft(0, 0.5, q.blow.t) : 0)), had = drunk.get(q.id) ?? to; drunk.set(q.id, calm ? to : had + (to - had) * (1 - Math.exp(-dt * 2.6))); }
         jaws.set(q.id, opens !== undefined ? (s.tanks !== undefined ? Math.max(opens, jaw) : s.made.t === 'noose' && hasHand(q) ? 1 : opens) : (calm ? want : jaw + (want - jaw) * (1 - Math.exp(-dt * 12))));
       }
       glow.sweeps(); parting = parting.filter((p) => now - p.t < p.lasts); if (seen.size === 0 && parting.length === 0 && !shown) return; shown = seen.size > 0 || parting.length > 0; g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, over.width, over.height); g.imageSmoothingQuality = 'high';
-      lines(now, calm); feeds(now, calm, dt);
+      tethers(hulls, now, calm, dt); lines(now, calm, heat); feeds(now, calm, dt);
       // The great one is behind all others, but when it comes down over her.
       for (const q of [...seen.values()].toSorted((a, b) => rank(a) - rank(b))) {
         if (!q.wreck) { draw(q, now, calm); continue; }
