@@ -340,8 +340,9 @@ export type Slice<G extends GameShape> = {
   /**
    * Escape: the local state with what a view holds let go (a card picked up, a cursor), or null when nothing is held.
    * Only the game knows which part of its local state is a pick. On null Escape goes on to end a replay.
+   * A step taken back puts back the local state from before it, through here too: `from` is the one it had come to, for what the player has been told meanwhile.
    */
-  cancel?(local: LocalOf<G>): LocalOf<G> | null;
+  cancel?(local: LocalOf<G>, from?: LocalOf<G>): LocalOf<G> | null;
   /**
    * Undo: the local state with the newest thing taken back that a view holds and no step has sent yet (a card laid out
    * for a play that takes several), or null when there is none and the newest step is what an undo takes back.
@@ -1843,6 +1844,18 @@ export type GameClient<G extends GameShape> = {
    * or what lies over the page ("intro", "over:scene", "drawer:deck"); null for a cut, undefined for the shell's.
    */
   readonly turn?: false | ((from: string, to: string) => { readonly ms: number } | null | undefined);
+  /**
+   * What the page he goes to is drawn with and is not here yet, while it is on its way: by the page's name, as `turn` has it,
+   * and what the run shows there; null where nothing is missed. Until it has come or was given up on, the page he goes from stands as it did
+   * (app/turn.ts). It is asked for the topmost of what stands alone: under an introduction or a panel a fight comes meanwhile. Absent: a page comes at once, and a fight
+   * still on its way says so.
+   */
+  readonly needs?: (page: string, obs: ObsOf<G> | null) => Promise<unknown> | null;
+  /**
+   * A run that begins in a fight comes to it as the way over the map comes to any other (`Engine.begins`): its foes come in
+   * and its cards are dealt once the page is seen. Absent: they stand there, but after the lesson of a game that has `coached`.
+   */
+  readonly comesIn?: boolean;
   /**
    * How the cards of the hand move where the page only says where they stand (ui/hand/moves.ts; ui/hand/way.ts `HAND_MOVES`): those that
    * stay glide to their new places (`glide`), the one shown large grows out of its place and goes back into it (`grows`,

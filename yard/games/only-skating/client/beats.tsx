@@ -711,8 +711,8 @@ function closesIn(cue: EventCue): boolean {
   return next !== undefined && !isBlock(next) && next.e === "hit" && next.target.unit === "player";
 }
 
-/** How long his whole going takes with her bag in his hand, from the moment he lifts it down. */
-export const GOES_WITH_IT = 1700;
+/** How long his whole going takes with her bag in his hand, from the moment he lifts it down: until he has it, and his own run off the stage (the shell's stage/director.ts `walk`). The set's bag goes by the same two (skin/spots/plinths.ts). */
+export const GOES_WITH_IT = HOLD.lifted + 350;
 
 /** Whether the step leaves no fight behind. */
 const isOver = (at: At): boolean => at.obs !== null && at.obs.screen.view !== "encounter";
