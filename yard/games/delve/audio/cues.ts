@@ -380,7 +380,7 @@ export function farSound(page: PageKind, at: BedAt, n: number): DelveSound | nul
 }
 
 /** The presses that are heard by what they do: a card or a keepsake taken, bought or traded, a stop walked to, a Work. */
-const HEARD = /^(takeCard|takeRelic|buy\w*|tradeCard|removeCard|travel|lay|lift|move|work)\b/;
+const HEARD = /^(takeCard|buy\w*|tradeCard|removeCard|travel|lay|lift|move)\b/;
 
 /** What stands on a stall's cart and can be taken: a card by the zone it lies in, a keepsake by its action. */
 const isWare = (on: Touched): boolean => (on.kind === "card" ? on.zone === "shop" : on.id.startsWith("buyRelic:"));
@@ -394,8 +394,11 @@ const isWare = (on: Touched): boolean => (on.kind === "card" ? on.zone === "shop
 export function touchSound(what: Touch, on: Touched): DelveSound | null {
   const card = on.kind === "card";
   switch (what) {
-    case "press":
+    // A button knocks as it goes down (client/blocks.ts), Work too (2026-12-23, as asked: "down 4 px on the press, with a knock").
+    case "down":
       return !card && !HEARD.test(on.id) ? "ui.press" : null;
+    case "press":
+      return null;
     case "over":
       // A card a reward offers comes up under the pointer as one of the hand does; a ware of the stall knocks on its shelf.
       return isWare(on) ? "stall.lift" : card || /^takeCard\b/.test(on.id) ? "card.over" : null;

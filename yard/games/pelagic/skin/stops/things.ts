@@ -51,11 +51,6 @@ export function stones(points: readonly At[], n: number, size: number, colors: r
     return put(round(x),round(y),shape(edge,coat(back,belly),5) + stroke(`M${round(-long*.5)} ${round(-high*.42)}Q${round(-long*.1)} ${round(-high*.74)} ${round(long*.36)} ${round(-high*.5)}`,'#fff',5,.32),angle+round((r()-.5)*16))
   }).join('')
 }
-/** Maren's two eyes shut in sleep, on her drawn `width` across at `x`, `y` (unknowns/kit.ts `octopus`). */
-export const lids = (x: number, y: number, width: number, angle: number) => put(x,y,[[.037,-.137,.046],[.2,-.17,.034]].map(([u,v,r]) => {
-  const k = round(r!*width)
-  return put(round(u!*width),round(v!*width),oval(0,0,k,round(k*.86),'#b98aa8') + stroke(`M${-k} ${round(-k*.1)}Q0 ${round(k*.9)} ${k} ${round(-k*.1)}`,line(),round(k*.26)))
-}).join(''),angle)
 /** A weed (story/growth.ts) on its foot at `x`, `y`, that leans with the water and back, more the longer it is. */
 export function swaying(x: number, y: number, h: number, lean: number, colors: readonly [string, string], ms: number, a = 1): Piece {
   const half = round(h*.5+Math.abs(lean)), far = 2+420/(h+60)

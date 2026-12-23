@@ -29,7 +29,7 @@ import { clods, coldBreath, cracksOn, drawPieces, flungStone, looseOre, type Clo
 import { room, unitOf } from "./rooms.ts";
 import { CONTACT, contactOn, hardOf, type Contact } from "./chips.ts";
 import { SINKS, gutters, stooped } from "./hurt.ts";
-import { LIES, fallenBody, struckBody, throwsHer, wayOf, type Fallen, type Struck } from "./struck.ts";
+import { LIES, THROUGH, fallenBody, struckBody, throwsHer, wayOf, type Fallen, type Struck } from "./struck.ts";
 import { Model, cached, type Raster } from "./voxels.ts";
 import { REST, wren, type Body, type Hands } from "./wren.ts";
 
@@ -365,9 +365,13 @@ export class FightStage {
       acts = true;
     }
     const out = hero !== undefined && actor.busy(t);
-    for (const b of d.beats) if (b.beat === "hit" && b.amount > 0 && b.after === undefined) this.meets(b.who, b.amount, b.blocked, b.toward === 1 || b.who !== HERO ? 1 : -1, t);
+    for (const b of d.beats) if (b.beat === "hit" && b.amount > 0 && b.after === undefined) {
+      const way = b.toward === 1 || b.who !== HERO ? 1 : -1, held = b.held ?? 0;
+      if (held > 0) this.meets(b.who, held, "guard", way, t);
+      if (held <= 0 || !b.blocked) this.meets(b.who, b.amount, b.blocked ? "walls" : null, way, t+(held > 0 ? THROUGH : 0));
+    }
     // What is stopped strikes a few chips off all the same, what breaks a ring of a shell more, and what splits a stone a great many (beats.tsx `BREAKS`).
-    for (const b of d.beats) if (b.beat === "own" && b.move === STOPPED) this.meets(b.who, d.beats.flatMap(x => x.beat === "own" && x.move === BREAKS_OFF ? [x.n ?? 5] : [])[0] ?? 5, false, 1, t);
+    for (const b of d.beats) if (b.beat === "own" && b.move === STOPPED) this.meets(b.who, d.beats.flatMap(x => x.beat === "own" && x.move === BREAKS_OFF ? [x.n ?? 5] : [])[0] ?? 5, null, 1, t);
     // A foe that strikes at her strikes where she is.
     const home = hero?.slot.final() ?? 0, away = out && d.beats.some(b => b.beat === "attack" && b.who !== HERO);
     if (away) hero!.slot.place(actor.x(t));
@@ -527,14 +531,14 @@ export class FightStage {
     if (rig !== undefined && x !== undefined) this.flung.push({ x, from: rowOf(this.scene), to: this.placeOf(rig)-rig.height*figureAspect(rig.art)*.12, y: rig.feetY-rig.height*.5, t0: t, t1: t+ms, gone: t+ms+SCATTERS });
   }
 
-  /** A blow of `amount` meets `who`: on the side it comes from, half way up. What her Guard or her walls take flies off those. */
-  private meets(who: string, amount: number, blocked: boolean, way: 1 | -1, t: number) {
+  /** A blow of `amount` meets `who`: on the side it comes from, half way up. What Guard or her walls take (`by`) flies off those. */
+  private meets(who: string, amount: number, by: "guard" | "walls" | null, way: 1 | -1, t: number) {
     const rig = this.driver.director.rigs.get(who);
     if (rig === undefined) return;
     const x = rig.who === HERO && this.actor.busy(t) ? this.actor.x(t) : rig.slot.final()+this.foes.off(rig.who, t).x;
     this.contacts.push({
-      x: x-way*rig.height*figureAspect(rig.art)*.3, y: rig.feetY-rig.height*.56, floor: rig.feetY, way: blocked ? (way === 1 ? -1 : 1) : way,
-      inks: blocked ? [I.slateLight, I.guard, I.stone] : inksOf(rig.art), much: hardOf(amount)*(blocked ? .6 : 1), t0: t, seed: ++this.struckNo,
+      x: x-way*rig.height*figureAspect(rig.art)*.3, y: rig.feetY-rig.height*.56, floor: rig.feetY, way: by !== null ? (way === 1 ? -1 : 1) : way,
+      inks: by === "guard" ? [I.guard, I.rime, I.azure] : by === "walls" ? [I.slateLight, I.guard, I.stone] : inksOf(rig.art), much: hardOf(amount)*(by !== null ? .6 : 1), t0: t, seed: ++this.struckNo, ...(by === "guard" ? { blocks: true } : {}),
     });
   }
 
@@ -593,7 +597,7 @@ export class FightStage {
       o.reeled = true;
       if (now >= o.over) continue;
       this.foes.struck(rig.who, o.gapes, takesBlow(blowsOf(rig.art)[0], o.n, false));
-      for (const way of [1, -1] as const) this.meets(who, o.n, false, way, o.gapes);
+      for (const way of [1, -1] as const) this.meets(who, o.n, null, way, o.gapes);
     }
   }
   private runOn(from: string, to: string, t: number, dur: number) {

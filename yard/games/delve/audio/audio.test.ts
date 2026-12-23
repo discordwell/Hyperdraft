@@ -189,7 +189,7 @@ describe("the cue table", () => {
     for (const s of ["walk.step", "card.take", "card.pass", "noise.heard", "noise.mark"] as const) played.add(s);
     // Asked for by the client's own beats, as what is paid at a stall gets where it goes (client/stall-times.ts).
     for (const s of ["stall.slot", "stall.coin", "stall.mill"] as const) played.add(s);
-    for (const what of ["over", "press", "lift", "back", "refused"] as const) for (const kind of ["card", "control"] as const) played.add(touchSound(what, { kind, id: "settings" }) ?? "ui.full");
+    for (const what of ["over", "down", "press", "lift", "back", "refused"] as const) for (const kind of ["card", "control"] as const) played.add(touchSound(what, { kind, id: "settings" }) ?? "ui.full");
     // What comes in on the page after a fight won (client/won.tsx).
     for (const s of ["gold.lands", "ore.lands", "card.laid"] as const) played.add(s);
     played.add(touchSound("over", { kind: "card", id: "3001", zone: "shop" }) ?? "ui.full");
@@ -200,8 +200,8 @@ describe("the cue table", () => {
   });
 
   test("a press is heard by what it does where that has a sound of its own, and as a press where it has none", () => {
-    for (const id of ["takeCard:pick", "takeRelic:lantern", "travel:s4", "lay:3@0", "work"]) expect(touchSound("press", { kind: "control", id }), id).toBeNull();
-    for (const id of ["start", "new-run", "skipCard", "leave"]) expect(touchSound("press", { kind: "control", id }), id).toBe("ui.press");
+    for (const id of ["takeCard:pick", "travel:s4", "lay:3@0"]) expect(touchSound("down", { kind: "control", id }), id).toBeNull();
+    for (const id of ["start", "new-run", "skipCard", "leave", "work"]) expect(touchSound("down", { kind: "control", id }), id).toBe("ui.press");
   });
 
   // 2026-12-23: in a fight only the King's miners are heard, for they stop after the last blow; at a stall only the harp.

@@ -694,8 +694,9 @@ export type Beat =
    * `over`: whom the blow was aimed at, where `who` has stepped in front to take it: a move that goes there goes to that one's place.
    * `after`: how much later than its cue it lands, in ms at Normal, one of a ripple that passes along the row: no flash on it.
    * `toward`: the way it throws, 1 to the right, where it does not come from the other side.
+   * `held`: what of it Block held, beside what went through or in all: a game with numbers of its own (`GameClient.numbers`) has it as one more number.
    */
-  | { readonly beat: "hit"; readonly who: FigureId; readonly amount: number; readonly blocked: boolean; readonly by: Weight | null; readonly force?: number; readonly over?: FigureId; readonly after?: number; readonly toward?: 1 | -1 }
+  | { readonly beat: "hit"; readonly who: FigureId; readonly amount: number; readonly blocked: boolean; readonly by: Weight | null; readonly force?: number; readonly over?: FigureId; readonly after?: number; readonly toward?: 1 | -1; readonly held?: number }
   | { readonly beat: "guard"; readonly who: FigureId; readonly amount: number }
   | { readonly beat: "heal"; readonly who: FigureId; readonly amount: number }
   /** A status stamp slams onto the figure and drops to its plate. */
@@ -1577,6 +1578,8 @@ export type AudioMix = {
   readonly gain?: Partial<Readonly<Record<"master" | "music" | "effects" | "ui", number>>>;
   /** How long one bed fades into the next, ms. */
   readonly crossfadeMs?: number;
+  /** How long a bed takes to come up, ms, where the next page's is to be heard sooner than the last one's is gone. Absent: `crossfadeMs`. */
+  readonly riseMs?: number;
   /** How far a page's ground sinks while a tune plays over it (`GameAudio.bed`), dB. Absent: not at all. */
   readonly groundUnder?: number;
   /** What sounds when a replay is skipped or overtaken by the next action rings out; absent, it stops at once. */
@@ -1591,8 +1594,11 @@ export type AudioMix = {
   readonly voices?: number;
 };
 
-/** What a pointer, a finger or a key does to a thing on the page (`GameAudio.touch`). */
-export type Touch = "over" | "press" | "lift" | "back" | "refused";
+/**
+ * What a pointer, a finger or a key does to a thing on the page (`GameAudio.touch`). `down`: a control goes down, said of
+ * every one that takes a press: under a mouse as its button does, with a finger or a key as it is pressed, before `press`.
+ */
+export type Touch = "over" | "down" | "press" | "lift" | "back" | "refused";
 /**
  * The thing it does it to. `id`: a control's action key, or its name where it has none (page.ts `data-control`); a card's
  * uid, with the `zone` it lies in.
@@ -1680,6 +1686,11 @@ export type GameAudio<G extends GameShape = GameShape> = {
    */
   readonly early?: boolean;
   /**
+   * How many drawn beds are held past their page, the one that plays among them; what is wanted, plays or is named by
+   * `soon` is held whatever this says. Each is its whole length in memory. Absent: five.
+   */
+  readonly loopsKept?: number;
+  /**
    * When a file bed's file is fetched. "unlock" (absent): every file bed's element is made and loaded on the press that
    * unlocks sound, so each may start later outside a press (iOS), and the browser fetches every bed then. "wanted": a
    * bed's element is made when its bed is first wanted and kept for its next time, so a page fetches only the beds it has
@@ -1753,7 +1764,8 @@ export type GameClient<G extends GameShape> = {
    * How the cards of the hand move where the page only says where they stand (ui/hand/moves.ts; ui/hand/way.ts `HAND_MOVES`): those that
    * stay glide to their new places (`glide`), the one shown large grows out of its place and goes back into it (`grows`,
    * `back`), all in ms at Normal, and the cards beside it make way, at most by `way` of their own width. A card played
-   * goes to where it acts in `plays`, and on to its pile. 0 for none of it. Absent: the shell's. `false`: each stands where
+   * goes to where it acts in `plays`, and on to its pile. One an undo brings back glides home in `undone` from where it lay,
+   * and is heard as a card put back is; the shell's is 0. 0 for none of it. Absent: the shell's. `false`: each stands where
    * the page puts it at once, and a card played flies only by a `card` beat of the game's.
    */
   readonly handMoves?: false | Partial<HandMoves>;
@@ -1918,13 +1930,14 @@ export type BoardSeen<G extends GameShape = GameShape> = {
 
 /**
  * One step of the lesson (`GameClient.boards`). `start`: the board it opens on, a name of the engine's `starts`. `says`:
- * what to do, one sentence or two of at most `LESSON_WORDS` words, by the input in use. `at`: what is ringed now, each a
+ * what to do, one sentence or two of at most `LESSON_WORDS` words, by the input in use and, where the thing takes two moves,
+ * by how far he is (`seen`); what it said stands while a try plays. `at`: what is ringed now, each a
  * selector of the game's own page attributes. `came`: what a step the player took came to: true, the thing was done and
  * the next board opens; false, a wrong try, and the same board opens again; null, no try yet (a card laid).
  */
 export type LessonBoard<G extends GameShape = GameShape> = {
   readonly start: string;
-  says(input: BoardSeen<G>["input"]): string;
+  says(input: BoardSeen<G>["input"], seen: BoardSeen<G>): string;
   at(seen: BoardSeen<G>): readonly string[];
   came(step: Committed<G>): boolean | null;
 };

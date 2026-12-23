@@ -24,7 +24,7 @@ import { moveOf } from "./skin/acts.ts";
 import { FALLS, STAFF } from "./skin/foes.ts";
 import { FALL as TOR_FALL, HURLED } from "./skin/tor.ts";
 import { ARM_OUT } from "./skin/hole.ts";
-import { LIES } from "./skin/struck.ts";
+import { LIES, THROUGH } from "./skin/struck.ts";
 
 type Ask = Extract<Beat, { readonly beat: "sound" }>;
 const ask = (sound: DelveSound, how: Omit<Ask, "beat" | "sound"> = {}): Ask => ({ beat: "sound", sound, ...how });
@@ -95,7 +95,10 @@ function contact(b: Extract<Beat, { readonly beat: "hit" }>, h: Heard): readonly
   const hero = b.who.startsWith("hero"), gain = loud(b.amount), rate = pitch(b.amount), deep = heavyBlow(b.amount, b.by) ? [ask("blow.deep", { gain: Math.min(0, -9 + b.amount / 5) })] : [];
   // Her walls' stone takes its part as it lands.
   const wall = h.event?.e === "hit" && (h.event.taken ?? 0) > 0 ? [ask("course.walled", { gain: loud(h.event.taken ?? 0) })] : [];
-  if (b.blocked || b.amount <= 0) return [...(wall.length > 0 ? wall : [ask("hit.guarded", { gain: Math.min(0, gain + 2) })]), ...deep];
+  const held = b.held ?? 0, guarded = ask("hit.guarded", { gain: Math.min(0, loud(held > 0 ? held : b.amount) + 2) });
+  if (b.blocked || b.amount <= 0) return [...(wall.length > 0 && held <= 0 ? [] : [guarded]), ...wall, ...deep];
+  // Guard's part is heard first, with her walls', and then what goes through (struck.ts `THROUGH`).
+  if (held > 0) return [guarded, ...contact({ ...b, held: 0 }, h).map((a) => (h.off || a.sound === "course.walled" ? a : { ...a, after: (a.after ?? 0) + THROUGH }))];
   const made = hero ? null : madeOf(h.foe(b.who));
   // Nobody struck it: the stone in it gives, low, and as loud as what it takes.
   if (h.cracks === true) return [ask("course.broke", { gain, rate: 0.7 * rate }), ...(made === null ? [] : [ask(`body.${made}`, { gain: gain - 3, rate })]), ...deep];
