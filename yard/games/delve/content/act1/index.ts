@@ -1,9 +1,8 @@
 // Act one, the Long Meadow (A4, the acts rough, the act-one author, 2026-12-18): every encounter of the act, staged,
-// with its foes, its people, its words and its place on the act's map, written from the story's Act 1 (bible/story.ts
+// with its foes, its words and its place on the act's map, written from the story's Act 1 (bible/story.ts
 // 7.1; docs/yard/delve/story/synthesis.md 7.1 and 12) and the pool A3 wrote. The pack's shared files join it:
 // `ACT_ONE.cases` are the act's cases (content/fights.ts keeps the other acts'), `ACT_ONE.enemies` its new kinds beside
-// content/foes.ts's table, `ACT_ONE.act` and `ACT_ONE.leads` its act (content/acts.ts), `ACT_ONE.people` the people it
-// stages, and `ACT_ONE.caseRows` and `ACT_ONE.follows` its rows of the run's map (content/map.ts).
+// content/foes.ts's table, `ACT_ONE.act` and `ACT_ONE.leads` its act (content/acts.ts), and `ACT_ONE.caseRows` and `ACT_ONE.follows` its rows of the run's map (content/map.ts).
 //
 // The seven fights the probe pack built keep their ids and their foes, so every frame, fixture and measure that plays
 // one still plays it (client/facts.tsx, client/test/rendered.test.tsx and the first-minute tests read fights 1, 2, 3, 5
@@ -15,8 +14,8 @@
 // Staging. A fight has no steps here: the cleared room wins it (rule 181), so its stages are its waves, in order. Wren
 // stands at the left of every picture facing right, the course running from her to the foes; the foes stand at her
 // right facing her, the first listed nearest (the front foe her lamp lights and her row strikes first), the rest behind
-// in their order. A wave comes in at the back of the room, by the way named where the picture has one. A bystander
-// stands where `people` puts them, never in the fight. The pictures are each fight's own plate (`bg/case/<id>`), a
+// in their order. A wave comes in at the back of the room, by the way named where the picture has one. Nobody else
+// is there: the four bystanders the fights named until 2026-12-23 were in no picture. The pictures are each fight's own plate (`bg/case/<id>`), a
 // variant of the meadow's night plate (art/tables.ts), which the acts' art stage paints.
 //
 // Words. A fight's name is its story piece's, read here from the bible, their one home. It says nothing as it opens and
@@ -31,8 +30,8 @@
 //
 // Every number of a fight here is a draft; A6 tunes it.
 
-import type { ActDef, ActionId, CaseDef, CaseId, CaseTier, EnemyDef, EnemyId, EnemySlot, LeadDef, LeadId, LeadKind, Mark, Person, PersonDef, Way, WaveDef } from "../../../../packages/core/src/index.ts";
-import { caseId, leadId, personId, wayId } from "../../../../packages/core/src/index.ts";
+import type { ActDef, ActionId, CaseDef, CaseId, CaseTier, EnemyDef, EnemyId, EnemySlot, LeadDef, LeadId, LeadKind, Way, WaveDef } from "../../../../packages/core/src/index.ts";
+import { caseId, leadId, wayId } from "../../../../packages/core/src/index.ts";
 import type { Scene } from "../../../../packages/lint/src/story/types.ts";
 import { story } from "../../bible/story.ts";
 import type { CourseCaseData, NoiseCaseData, Tier } from "../../mechanics/types.ts";
@@ -49,27 +48,6 @@ export const MEADOW = "The Long Meadow";
 
 /** What the meadow's noise sends: a Starving Wolf (6.2; content/fights.ts `SENDS.fell`). */
 const SENDS: EnemyId = foeId("wolf");
-
-// ---- the people it stages --------------------------------------------------------------------------------------
-
-const MARL = personId("delve_surveyor");
-const TINKER = personId("delve_tinker");
-const FLOCK = personId("delve_flock");
-const MULE = personId("delve_mule");
-
-/**
- * The people of the act's fights, each in the picture and never in the fight: Marl (the story's surveyor; art id
- * `surveyor`), cornered at the back of his old tunnel; the tinker up his tree; the wild sheep the wolves came for; and
- * Tansy's mule, cornered down Wren's tunnel. Each is a figure of its own for the art plan.
- */
-export const PEOPLE: readonly PersonDef[] = [
-  { id: MARL, name: "Marl" },
-  { id: TINKER, name: "The tinker" },
-  { id: FLOCK, name: "The wild sheep" },
-  { id: MULE, name: "Tansy's mule" },
-];
-
-const at = (who: PersonDef["id"], mark: Mark): Person => ({ who, at: mark });
 
 // ---- the ways in ---------------------------------------------------------------------------------------------------
 
@@ -102,7 +80,6 @@ type Fight = {
   readonly foes: readonly [Foe, ...Foe[]];
   /** A written wave (rule 180): the foes the cleared room brings in, by `via`; `turn` brings it sooner, and with `after` they stand up once the Work is done, so the rest of the row strikes none of them (core `WaveDef.afterTurnEnd`). */
   readonly wave?: { readonly foes: readonly [Foe, ...Foe[]]; readonly turn?: number; readonly via?: Way; readonly after?: true };
-  readonly people?: readonly Person[];
   /** The fight's own seam, where the piece is about one (`mech.course.seam`); else the meadow's. */
   readonly seam?: { readonly metal: Tier; readonly ore: number };
   /** What a kind of foe asks here in place of its own question (`mech.course.asks`). */
@@ -160,12 +137,12 @@ const FIGHTS: readonly Fight[] = [
 
   // The middle: the rock has Marl cornered at the back of his old tunnel, behind it. When it splits, what chewed the props
   // comes up the tunnel at what she built against the rock (2026-12-22).
-  { id: IDS.tunnel, scene: "a1.mid", role: "middle", foes: [own("stone")], wave: { foes: [own("gnawer")], after: true }, people: [at(MARL, 0.9)] },
+  { id: IDS.tunnel, scene: "a1.mid", role: "middle", foes: [own("stone")], wave: { foes: [own("gnawer")], after: true } },
 
   // The plain fights, from the second row.
   { id: IDS.rock, scene: "a1.rock", role: "pool", foes: [own("stone")], row: ROW.second },
   // The flock grazes behind Wren, and the wolves come at them through her.
-  { id: IDS.flock, scene: "a1.flock", role: "pool", foes: [kept("wolf"), kept("wolf"), kept("wolf")], people: [at(FLOCK, 0.05)], row: ROW.second },
+  { id: IDS.flock, scene: "a1.flock", role: "pool", foes: [kept("wolf"), kept("wolf"), kept("wolf")], row: ROW.second },
   // A Great Digger under the orchard's trees: a lone big one.
   { id: IDS.orchard, scene: "a1.orchard", role: "pool", foes: [own("delver")], row: ROW.second },
   { id: IDS.bear, scene: "a1.bear", role: "pool", foes: [own("bear")], row: ROW.second },
@@ -175,8 +152,8 @@ const FIGHTS: readonly Fight[] = [
   // Two roll on the first turn, as in the vein, and the third settles (2026-12-22: with three at once, 7 openings of 40 lost
   // health whatever she laid).
   { id: IDS.rocks, scene: "a1.rocks", role: "pool", foes: [own("pebble"), own("pebble"), opensOn("pebble", "Settle")], row: ROW.third, follows: IDS.rock },
-  // The tinker sits up his tree behind the night's things. The rock settles while the wolves come first.
-  { id: IDS.tinker, scene: "a1.tinker", role: "pool", foes: [kept("wolf"), kept("wolf"), opensOn("pebble", "Settle")], people: [at(TINKER, { x: 0.86, lift: 0.3 })], row: ROW.third },
+  // The rock settles while the wolves come first.
+  { id: IDS.tinker, scene: "a1.tinker", role: "pool", foes: [kept("wolf"), kept("wolf"), opensOn("pebble", "Settle")], row: ROW.third },
   { id: IDS.down, scene: "a1.down", role: "pool", foes: [own("dam"), kept("wolf")], row: ROW.third },
   // Two Diggers dug the hollow toward the house (the probe pack's Under the Floor: client/facts.tsx reads its two
   // Diggers, the front one read and the one behind unread).
@@ -186,8 +163,7 @@ const FIGHTS: readonly Fight[] = [
   // (2026-12-22: both struck then, and 9 openings of 40 had no row that lost nothing; now 1 has none).
   { id: IDS.diggers, scene: "a1.diggers", role: "pool", foes: [opensOn("noonman", "Stand Firm"), own("delver")], row: ROW.afterMiddle, follows: IDS.burrow },
   { id: IDS.diggings, scene: "a1.diggings", role: "pool", foes: [own("gnawer"), own("gnawer"), own("gnawer")], row: ROW.afterMiddle },
-  // The mule is cornered at the far end, behind the things that have it.
-  { id: IDS.mule, scene: "a1.mule", role: "pool", foes: [own("gnawer"), own("gnawer"), kept("wolf")], people: [at(MULE, 0.93)], row: ROW.afterMiddle },
+  { id: IDS.mule, scene: "a1.mule", role: "pool", foes: [own("gnawer"), own("gnawer"), kept("wolf")], row: ROW.afterMiddle },
   // Rocks round something much bigger: the Great Tor's ring, the last fight before the bunk's row.
   { id: IDS.late, scene: "a1.late", role: "pool", foes: [own("stone"), opensOn("pebble", "Settle")], row: ROW.afterMiddle },
 
@@ -229,7 +205,7 @@ function caseOf(f: Fight): CaseDef {
     street: false,
     place: { plate: `bg/case/${f.id}`, mirror: false, ways: f.wave?.via === undefined ? [] : [f.wave.via] },
     opening: null,
-    people: f.people ?? [],
+    people: [],
     enemies: f.foes.map(slot),
     waves,
     scene: { name: MEADOW, pattern: null },
@@ -308,7 +284,6 @@ export const ACT_ONE = {
   enemies: ACT_ONE_ENEMIES,
   /** Every case of the act: cold opens, middle, plain, harder and boss. */
   cases: CASES,
-  people: PEOPLE,
   act: ACT,
   leads: [street, midLead, ...eliteLeads, ...poolLeads] as readonly LeadDef[],
   coldOpens: ACT.coldOpens,

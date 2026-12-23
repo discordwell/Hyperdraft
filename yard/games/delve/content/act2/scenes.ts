@@ -66,7 +66,7 @@ export const ACT_TWO_SCENES: Scene[] = [
     ],
   },
   {
-    key: "a2.mid", act: 2, day: 6, slot: "midpoint", title: "Marl's Lamp", fight: true, names: { people: ["surveyor", "boss-2"] }, states: ["boss-2.harm"],
+    key: "a2.mid", act: 2, day: 6, slot: "midpoint", title: "A Lamp on the Stair", fight: true, names: { people: ["surveyor", "boss-2"] }, states: ["boss-2.harm"],
     opening: n("Marl's lamp sits on the stair, still lit, and Marl is gone."),
     close: n("Marl has chalked on a step, \"The Mason's got me. Gone down.\""),
   },
@@ -111,7 +111,7 @@ export const ACT_TWO_SCENES: Scene[] = [
   // The story's follow-up to the Scaffold, built as the act's second harder fight (story 12: the second elites are A4's
   // to build): its way in reads alone, since a run may meet him with no scaffold felled.
   elite("a2.foreman", 6, "The Foreman", n("The foreman swings a hammer as big as you are."), n("He drops the hammer and runs for the stair.")),
-  find("a2.chalk", 5, "Marl's Chalk", n("Marl has chalked an arrow on the wall pointing down, and under it, \"Older than anything up top.\""), n("The stone under the chalk is as cold as ice."),
+  find("a2.chalk", 5, "A Chalk Arrow", n("Marl has chalked an arrow on the wall pointing down, and under it, \"Older than anything up top.\""), n("The stone under the chalk is as cold as ice."),
     { names: { people: ["surveyor"] }, optional: { name: "Read the rest of his marks", pays: [{ kind: "tip" }] } }),
   fight("a2.shell", 5, "Shell and Eel", n("An eel waits beside a shell as big as a cart."), n("The shell is empty now."),
     { optional: { name: "Take its pearl", pays: [{ kind: "gold", amount: 30 }] } }),

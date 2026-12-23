@@ -17,6 +17,7 @@ import { boxFor } from "../../../../packages/shell/src/layout/screens.ts";
 import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixture/replayer.ts";
 import { EVENTS } from "../../content/events.ts";
 import { game } from "../../content/index.ts";
+import { kindId } from "../../mechanics/course/kinds.ts";
 import { DEALS } from "../../deals/index.ts";
 import type { CourseRun } from "../../mechanics/types.ts";
 import { DEALS_DRESS } from "../deals.tsx";
@@ -78,11 +79,14 @@ function shown(page: string): string[] {
   return [...out].sort();
 }
 
+/** The one card the run took, which an event takes: a foe has its name too, and `named` reads no foe's name as a card's. */
+const STANDING = kindId("standing");
+
 /** The event page of `def` at its stop, every other event met elsewhere. */
 function atEvent(def: (typeof EVENTS)[number]): DelveState {
   const s = frame(FRAME.bench);
   const inner = structuredClone(s.inner);
-  Object.assign(inner.run, { act: def.acts[0]!, gold: 300, hp: inner.run.maxHp });
+  Object.assign(inner.run, { act: def.acts[0]!, gold: 300, hp: inner.run.maxHp, deck: Object.fromEntries(Object.entries(inner.run.deck).map(([uid, c]) => [uid, c.card === STANDING ? { ...c, card: kindId("cairn") } : c])) });
   const course = inner.run.mech?.["course"] as CourseRun;
   inner.run.mech = { ...inner.run.mech, course: { ...course, met: EVENTS.filter((e) => e.id !== def.id).map((e) => ({ act: 9, stop: "elsewhere", event: e.id })) } };
   return { ...s, inner };

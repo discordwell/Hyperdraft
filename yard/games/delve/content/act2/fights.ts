@@ -43,7 +43,7 @@ export type ActTwoFight = {
   readonly then?: readonly InActTwo[];
   /**
    * The second wave stands up after the Work that felled the first (core `WaveDef.afterTurnEnd`). 2026-12-22, as asked,
-   * for the Watch on the Shelf, Shell and Eel, the Ravine and Marl's Lamp: "what comes in must not be struck by the rest of the row
+   * for the Watch on the Shelf, Shell and Eel, the Ravine and A Lamp on the Stair: "what comes in must not be struck by the rest of the row
    * that felled the first." On Hard a strong row felled both watches in one Work.
    */
   readonly after?: true;
@@ -111,7 +111,7 @@ export const FIGHTS_TWO: readonly ActTwoFight[] = [
   // calls a miner after a quiet Work; fell him and the horn is Wren's, and fewer come when the King calls. The seam is a
   // metal softer than the caves', so a stone Pick is heard on it (2026-12-22: half her hands on turn 1 had no way to be
   // loud), and holds a third more ore for that.
-  // 2026-12-22 (the first turn): the Watch lowers his spear on turn one and strikes from turn two, as in Marl's Lamp, so
+  // 2026-12-22 (the first turn): the Watch lowers his spear on turn one and strikes from turn two, as in A Lamp on the Stair, so
   // turn one asks about her noise alone. His Strike beside a Jab was 34 on Hard, half of what the room cost.
   { key: "a2.horn", id: own("horn"), slot: "pool", foes: ["watch", "hornblower"], turnOne: { 0: { opensWith: [actionId("watch_4")] } }, sends: "crawler", gives: "song", seam: { metal: 2, ore: 8 } },
   // In order: two climb out, then two more.

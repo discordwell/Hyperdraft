@@ -86,6 +86,16 @@ describe("the pool (LN469, LN480)", () => {
     expect(new Set(EVENTS.map((e) => e.id)).size).toBe(EVENTS.length);
   });
 
+  // 2026-12-23, as asked: an event is a place, and says one short sentence at most, only where its picture and its buttons
+  // do not show what is there. Nobody of the story is named in one.
+  it("says one short sentence at most and names nobody a run never meets", () => {
+    for (const e of EVENTS) {
+      const words = [e.name, e.opening ?? "", ...e.choices.flatMap((c) => [c.label, ...(betOf(c) ?? []).map((o) => o.says ?? "")])];
+      expect([e.id, words.filter((w) => /\b(Tansy|Keld|Marl)\b/.test(w))]).toEqual([e.id, []]);
+      expect([e.id, (e.opening ?? "").split(/\s+/).length <= 12, (e.opening ?? "").split(/[.!?](?:\s|$)/).filter((x) => x !== "").length <= 1]).toEqual([e.id, true, true]);
+    }
+  });
+
   // 2026-12-19, LN480 (the maintainer): no choice simply hands over a card; a choice costs or bets.
   it("no choice gives anything for nothing: each but Walk on has a price or is a gamble, and a gamble can go badly", () => {
     const bad = (xs: readonly Change[]): boolean => xs.length === 0 || xs.some((x) => (x.k === "hp" || x.k === "gold") && x.n < 0);

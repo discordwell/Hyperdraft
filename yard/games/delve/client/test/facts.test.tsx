@@ -18,7 +18,7 @@ import { CREDITS_TAG, PEEK_TAG, PIECE, PRESS_TAG, RUN_SEED, facts, frames, scrip
 import type { DelveObs, DelveState, Msg } from "../shape.tsx";
 import { COMPOSED, COUNTS, FRAME, HERO, VALUE, composeTag, foeFigure } from "../shape.tsx";
 import { runCounts } from "../stats.tsx";
-import { COURSE_SPAN, nextOf } from "../table.tsx";
+import { COURSE_SPAN, nextInDark, nextOf } from "../table.tsx";
 import { hintNow } from "../hints.tsx";
 
 const variants = [null, ...engine.variants.filter((v) => !v.isDefault).map((v) => v.name)];
@@ -531,7 +531,7 @@ describe("the facts", () => {
           hidden++;
           // Where the pack marks its next move all the same (LN94), the chip names that move (G2 r1 p1, looker-rules 6). One
           // just in does nothing in the coming foes' turn, seen or not, and its chip says that first (table.tsx `intentOf`).
-          expect(h.intent, f.id).toEqual(!x.justIn && nextOf(x.moves) === undefined ? { unread: true, chips: [] } : { unread: false, chips: [{ glyph: x.justIn ? "waits" : "unread", n: null, times: 1 }] });
+          expect(h.intent, f.id).toEqual(!x.justIn && nextOf(x.moves) === undefined ? { unread: true, chips: [] } : { unread: false, chips: (x.justIn ? ["waits"] : nextInDark(x.enemy, x.moves)!.hits ? ["hit", "unread"] : ["act"]).map((glyph) => ({ glyph, n: null, times: 1 })) });
           continue;
         }
         // A move that will do nothing draws no number, but one that runs her row draws its 0 (2026-12-22; table.tsx `runsRow`).

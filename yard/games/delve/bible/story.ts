@@ -185,12 +185,12 @@ const act1: Scene[] = [
   { key: "a1.diggers", act: 1, day: 7, slot: "follow-up", follows: "a1.burrow", title: "The Burrow's End", fight: true, names: HOUSE,
     opening: n("Diggers as big as carts are tunnelling toward your house."), close: n("They pile up in the tunnel, and the rest turn back.") },
   elite("a1.ring", 1, 6, "The Stone Ring", n(`Rocks stand in a ring on ${MOUNTAIN}, all facing in.`), n("The ring is broken, and the mountain is quieter.")),
-  fight("a1.diggings", 1, 7, "Marl's Old Diggings", n("Something is chewing the timber props in Marl's old tunnels."), n("His marks on the wall point deeper."),
+  fight("a1.diggings", 1, 7, "The Old Diggings", n("Something is chewing the timber props in Marl's old tunnels."), n("His marks on the wall point deeper."),
     { names: { people: ["surveyor"] }, optional: { name: "Read his marks", pays: [{ kind: "tip" }] } }),
   // 5.3 (LN53): the dark's answer where a player sees it work before he needs it.
   find("a1.seam", 1, 8, "A Lampstone Seam", n("Lampstone glows in a seam, and two rocks sit frozen half out of the wall beside it."), n("You chip the lampstone out, and the rocks don't move."),
     { optional: { name: "Take the whole seam", pays: [{ kind: "card" }] } }),
-  fight("a1.mule", 1, 9, "Tansy's Mule", n("Tansy's mule ran off down your tunnel, and something has it cornered."), say("trader", "That mule owes you. So do I."),
+  fight("a1.mule", 1, 9, "A Side Tunnel", n("Tansy's mule ran off down your tunnel, and something has it cornered."), say("trader", "That mule owes you. So do I."),
     { names: { people: ["trader"] }, optional: { name: "Lead it home", pays: [{ kind: "gold", amount: 20 }] } }),
 ];
 

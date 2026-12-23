@@ -129,7 +129,7 @@ export function sleeperWords(v: DigView, s: DigSleeper): { readonly title: strin
 function markWords(v: DigView, at: number): { readonly title: string; readonly line: string } | null {
   const drew = v.arrow?.drew ?? null;
   if (drew === null) return null;
-  if (v.blocks[at]!.kind === "mark" && drew.at === at) return drew.is === "true" ? { title: "Marl's mark", line: "The arrow is Marl's." } : { title: "Claw marks", line: "Marl did not draw the arrow." };
+  if (v.blocks[at]!.kind === "mark" && drew.at === at) return drew.is === "true" ? { title: "A miner's mark", line: "A miner drew the arrow." } : { title: "Claw marks", line: "No miner drew the arrow." };
   if (v.blocks[at]!.kind === "past" && drew.is === "den" && v.blocks[at]!.swing === null && !v.blocks[at]!.open) return { title: "A den", line: `${cap(v.blocks[at]!.words ?? "nothing")} lies at the back of it.` };
   return null;
 }

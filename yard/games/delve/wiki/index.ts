@@ -48,7 +48,6 @@ import { DRAW_PER_FOUND } from "../mechanics/course/index.ts";
 import { ruleOf, snapsPast } from "../mechanics/course/foes/index.ts";
 import { courseTuning } from "../mechanics/course/tuning.ts";
 import { PLACE_NAMES, tierName } from "../mechanics/course/words.ts";
-import { MOUNTAIN } from "../bible/story.ts";
 import { wakingWords } from "../mechanics/noise/index.ts";
 import { noiseTuning } from "../mechanics/noise/tuning.ts";
 import type { Place } from "../mechanics/types.ts";
@@ -104,29 +103,19 @@ const PLATE: Readonly<Record<Place, string>> = { fell: "bg/meadow/night", salt: 
 
 /**
  * The picture table: each key the wiki names that the client draws by another. A foe by its figure (`enemy/<id>`), and a
- * fight by its place's plate. A person as the game draws them elsewhere (W1 r1 p1, looker-screen 7, looker-rules F20:
- * the People page showed four empty frames): Marl by his bust at the stops (client views.tsx `HOSTS.surveyor`), and the
- * tinker by his pack at his event (content/events.ts, the tinker of Caught Out), and Tansy and Keld by theirs. The
- * client draws the wild sheep and Tansy's mule nowhere (ask W1-people-drawn).
+ * fight by its place's plate. The tinker as his event draws him.
  */
 const PICTURES: Readonly<Record<string, string>> = {
   ...Object.fromEntries(Object.keys(game.content.enemies).map((id) => [`char/${id}/idle`, `enemy/${id}`])),
   ...Object.fromEntries(Object.values(game.content.cases).map((c) => [c.place.plate, PLATE[placeOf(game, c.id, c.act)]])),
-  "person/delve_surveyor": "bust/surveyor",
   "person/delve_tinker": "event/tinker",
   "person/delve_trader": "bust/trader",
-  "person/delve_smith": "bust/smith",
 };
 
-/** The people the fights and the rules name, each with what the game says of them (bible/story.ts, client views.tsx `HOSTS`). */
+/** The people a run meets, each with what the game says of them. 2026-12-23: a stop is a place, so only the tinker, who walks the road. */
 const PEOPLE: NonNullable<PackWikiData["people"]> = [
-  { id: "delve_surveyor", name: "Marl", also: [], line: `He maps the ground under ${MOUNTAIN}, and leaves his marks for whoever comes after.` },
-  { id: "delve_tinker", name: "The tinker", also: [], line: "He sits up a tree while the night's things wait underneath. Later he opens his pack of odd things by the road." },
-  { id: "delve_flock", name: "The wild sheep", also: [], line: "Wolves came up out of the hole after them." },
-  { id: "delve_mule", name: "Tansy's mule", also: [], line: "It ran off down Wren's tunnel, and something has it cornered." },
-  // W1 r1 p1 (looker-rules F17): the rules name Keld ("Keld raises one card"), who was on no page.
+  { id: "delve_tinker", name: "The tinker", also: [], line: "He walks the road with a pack of odd things. He sells one, swaps one for a card of yours, or plays you at cups for one." },
   { id: "delve_trader", name: "Tansy", also: [], line: "She trades a card of yours for one of hers. For gold she sells keepsakes and two cards of her own, and takes a card out of your deck." },
-  { id: "delve_smith", name: "Keld", also: [], line: "She makes things from stone and metal, and what she makes costs." },
 ];
 
 /**
@@ -212,8 +201,8 @@ const ownPrice = (rarity: "uncommon" | "rare"): number => {
   return ECO.cardPrice[rarity] + Math.floor((ECO.cardPrice[rarity] * (p !== undefined && "markup" in p ? p.markup : 0)) / 10000);
 };
 
-/** A run state at an act, for the event words (mechanics/course/events.ts), which read only the act: its ore's metal. */
-const atAct = (act: number): RunState => ({ act }) as unknown as RunState;
+/** A run state at an act, for the event words (mechanics/course/events.ts), which read only the act, for its ore's metal, and the deck: with no card in it, a card an event's keeper picks out is said by his rule. */
+const atAct = (act: number): RunState => ({ act, deck: {} }) as unknown as RunState;
 
 const listed = (xs: readonly string[]): string => (xs.length <= 1 ? (xs[0] ?? "") : `${xs.slice(0, -1).join(", ")} and ${xs.at(-1)}`);
 /** A figure of each act, in a list: "10 in Act 1, 35 in Act 2 and 50 in Act 3". */

@@ -7,7 +7,7 @@
 // plain "Walk on" costs something (health, gold, ore, a card of the deck) or is a gamble whose outcomes its words name.
 // The events the acts held before are in the pool: the stonecutter's bench, which gave a Cairn, a Drystone Wall or a
 // Lampstone for nothing, now sells a Cairn or a Drystone Wall, and the Lampstone comes out of a seam for health or a
-// gamble; the story's pieces with nobody to fight (bible/story.ts: the cottage, A Lampstone Seam, Marl's Chalk, An Old
+// gamble; the story's pieces with nobody to fight (bible/story.ts: the cottage, A Lampstone Seam, A Chalk Arrow, An Old
 // Camp, A Laid Table, The Low Sky) are events too.
 //
 // 2026-12-23, as asked: an event is a place. What a person did there the place does, and nobody is named; somebody stands
@@ -138,7 +138,7 @@ export const EVENTS: readonly EventDef[] = [
     id: "well", name: "A Dry Well", acts: [1, 2], dig: "well", choices: [],
   },
   {
-    id: "chalk", name: "Marl's Chalk", acts: [2], scene: "a2.chalk", dig: "chalk", choices: [],
+    id: "chalk", name: "A Chalk Arrow", acts: [2], scene: "a2.chalk", dig: "chalk", choices: [],
   },
   {
     id: "camp", name: "An Old Camp", acts: [2], scene: "a2.camp",

@@ -11,7 +11,7 @@ import type { ReactNode } from "react";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
-import type { RelicId } from "../../../../packages/core/src/index.ts";
+import type { CardUid, RelicId } from "../../../../packages/core/src/index.ts";
 import { LAST_STOP, cardsForSale } from "../../../../packages/core/src/index.ts";
 import type { ActionKey, GameShape, Legal, View } from "../../../../packages/shell/src/game.ts";
 import { Page } from "../../../../packages/shell/src/app/App.tsx";
@@ -304,6 +304,30 @@ describe("the forge lists every raise (screens.json: Crafting table, The anvil, 
     const p3 = pageOf(storeOf(full));
     expect(p3).toContain("data-forge-short");
     expect(p3).not.toContain("A raise here takes");
+  });
+
+  // Regression (a fresh player, 2026-12-23): "Chisel's price read 3 (green) before I dug and 5 (red) after: the same raise
+  // costs another number once I hold the red ore, nothing says so." Every ore that may pay stands on the tile from the first.
+  it("shows a raise's price in each ore that may pay for it, the same before and after more is dug, and says which it takes", () => {
+    const base = frame("run");
+    const uid = Number(Object.entries(base.inner.run.deck).find(([, c]) => c.card === kindId("chisel"))![0]);
+    const at = (ore: Readonly<Record<string, number>>) => {
+      const deck = { ...base.inner.run.deck, [uid]: { ...base.inner.run.deck[uid as CardUid]!, tier: 2 } };
+      const s = withOre({ ...base, inner: { ...base.inner, run: { ...base.inner.run, act: 3, deck } } } as unknown as DelveState, ore);
+      const tile = forgeTiles(engine.observe(s), engine.observe(s).legal).map((t) => ("open" in t ? t.open : t.short)).find((t) => (t.card?.uid as unknown as number) === uid)!;
+      const page = pageOf(storeOf(s));
+      const from = page.search(new RegExp(`data-(?:raise-short="${uid}"|action-key="[^"]*raise:${uid}")`));
+      return { ore: tile.ore, line: offerWords(tile).line, prices: [...page.slice(from, page.indexOf("data-tile-name", page.indexOf("data-tile-name", from) + 1)).matchAll(/data-tile-ore="([^"]*)" style="([^"]*)"/g)].map((m) => [m[1], m[2]!.includes("opacity")]) };
+    };
+    const before = at({ "3": 2, "4": 4 }), after = at({ "3": 2, "4": 7 }), both = at({ "3": 4, "4": 7 });
+    expect(before.prices).toEqual([["3:4", false], ["4:6", false]]);
+    // The one it takes stands out, and its words say why it is that one.
+    expect(after.prices).toEqual([["3:4", true], ["4:6", false]]);
+    expect(both.prices).toEqual([["3:4", false], ["4:6", true]]);
+    expect(after.line).toContain("It costs 6 roots-metal ore. 4 lake-iron ore would pay for it too, and you have 2.");
+    expect(both.line).toContain("It costs 4 lake-iron ore. With less than that it takes 6 roots-metal ore.");
+    // Of an ore she has none of here, but the place's own, no price is said.
+    expect(at({ "4": 7 }).prices).toEqual([["4:6", false]]);
   });
 
   // Regression (a fresh player, 2026-12-22): with Keld's File the Pick's tile said 3 ore while the pack held them and 4
@@ -821,20 +845,6 @@ describe("a keepsake offered", () => {
     if (done.said === null) expect(said).toContain("data-gave=");
     else expect(textOf(said)).toContain(html(done.said));
     expect(drawn(said)).toContain("Go on");
-  });
-
-  // Regression (seen on the pages, 2026-12-22): Keld's bust hung beside her picture, taller than it and outside its row,
-  // so it covered the first words of the story under them. A bust stands in the picture's row and is no taller.
-  it("stands an event's keeper in the row of its picture, no taller, clear of the words under it", () => {
-    for (const id of [FRAME.bench, FRAME.cache]) {
-      const page = pageOf(storeOf(frame(id)));
-      const styleOf = (attr: string) => page.match(new RegExp(`<span[^>]*${attr}="[^"]*"[^>]*style="([^"]*)"`))?.[1] ?? "";
-      const tall = (style: string) => Number(style.match(/(?:^|;)height:(\d+)px/)?.[1]);
-      const bust = styleOf("data-host"), picture = styleOf("data-event-art");
-      expect(bust, id).not.toContain("position");
-      expect(tall(picture), id).toBeGreaterThan(0);
-      expect(tall(bust), id).toBeLessThanOrEqual(tall(picture));
-    }
   });
 
   // A4 r3 (2026-12-19; LN470, LN481): with no count of the King's keepers' things, each is shown as it is gained, on the
