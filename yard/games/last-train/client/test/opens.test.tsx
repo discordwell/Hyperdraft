@@ -205,6 +205,24 @@ describe("a fight opens once it can be seen", () => {
     await run(4000);
     expect(turnShown(store)).toBeGreaterThan(0);
   });
+
+  // Regression (a film with the motion off, 2026-12-23): his first turn was told before the page was drawn, so his name
+  // stood on no board and he said nothing; at the instant speed too.
+  it.each([{ motion: "reduced" }, { speed: "instant" }] as const)("draws a boss who does not ride in (%o) with his name beside him, and only then deals the hand, at once", async (patch) => {
+    const { state, key } = beforeBoss();
+    const { store, run } = opened(state);
+    store.setSettings(patch);
+    store.press(key);
+    store.setPresent([FIG.hero]);
+    await run(RUN.all + 1000);
+    expect(foesShown(store)).toHaveLength(2);
+    expect(turnShown(store)).toBe(0);
+    const page = createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, createElement(Fight, { box: desk(), model: store.getSnapshot().model, send: sendOf(store) }));
+    expect(renderToStaticMarkup(page)).toContain("data-name-board");
+    store.setPresent([FIG.hero, ...foesShown(store)]);
+    await run(200);
+    expect(turnShown(store)).toBe(1);
+  });
 });
 
 describe("a turn hurried to its end", () => {
