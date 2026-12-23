@@ -73,7 +73,7 @@ for (const motion of ["light", "off"] as const) {
       const left = ["data-homing", "data-away", "data-counts", "data-lands", "data-pays"].filter((a) => document.querySelector(`[${a}]`) !== null);
       return { revision: y.revision(), air: document.querySelectorAll("[data-homing]").length, left, gold: [run.gold, Number(document.querySelector('[data-region="run-bar"] [data-value-of="gold"]')?.textContent)] };
     });
-  /** The steps the presses took, the page's own number the engine's throughout, something in the air or nothing, and after it nothing left. */
+  /** The steps the presses took, something in the air or nothing, and after it nothing left and the bar's number the engine's. */
   const tells = async (name: string, steps: number, does: () => Promise<void>, air = motion !== "off"): Promise<void> => {
     doing = `${name}, motion ${motion}:`;
     const before = await seen();
@@ -82,14 +82,16 @@ for (const motion of ["light", "off"] as const) {
     const now = await seen();
     if (now.revision - before.revision !== steps) fault(`${now.revision - before.revision} steps taken of ${steps}`);
     if (now.air > 0 !== air) fault(now.air > 0 ? "something is in the air" : "nothing is in the air");
-    if (now.gold[0] !== now.gold[1]) fault(`the bar says ${now.gold[1]} of ${now.gold[0]} catch`);
     // It goes by the page's own frames, which are few on a full machine.
     const since = performance.now();
     while (performance.now() - since < 12_000 && (await seen()).left.length > 0) await page.waitForTimeout(100);
     const after = await seen();
     if (after.left.length > 0) fault("the page has left", after.left.join(" "));
     console.log(doing, JSON.stringify(now.gold), now.air, `gone after ${Math.round(performance.now() - since)} ms`);
-    await page.waitForTimeout(300);
+    // The shell counts the number under it to what is so (RunBar.tsx), and is done by now.
+    await page.waitForTimeout(800);
+    const rest = await seen();
+    if (rest.gold[0] !== rest.gold[1]) fault(`the bar says ${rest.gold[1]} of ${rest.gold[0]} catch`);
   };
 
   await load(at(STOP.shop, 900));
