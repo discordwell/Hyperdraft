@@ -110,6 +110,8 @@ export interface GameModule<B extends Board = Board> {
   Board: ComponentType<BoardProps<B>>;
   Face: ComponentType<FaceProps<CardOf<B>>>;
   intro: readonly [Screen, Screen];
+  /** The game's own hand for them, over the table; `onClose` when they are read. Default: a sheet, a page at a time (Intro.tsx). */
+  Intro?: ComponentType<{ onClose: () => void }>;
   /** The first steps on the table itself, for a game that stands on a rule nobody knows from elsewhere. Somebody new is dealt it in place
    * of the pages of `intro`. */
   lesson?: Lesson;
