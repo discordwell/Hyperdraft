@@ -40,7 +40,7 @@ function Far({ place, act }: { readonly place: Place; readonly act: number }): R
 export function Water({ place, act = 1 }: { readonly place: string; readonly act?: number }): ReactNode {
   const { water } = under();
   const at: Place = (PLACES as readonly string[]).includes(place) ? (place as Place) : "open";
-  const of = at === "title" ? "title" : at === "arrived" ? "viviston" : at === "dark" ? "dark" : `act${act}`;
+  const of = at === "title" ? "title" : at === "arrived" || at === "dark" ? "viviston-far" : `act${act}`;
   const url = painted(`sky/${of}`);
   useLayoutEffect(() => { Object.assign(water.dataset, { place: at, act: String(act) }); }, [at, act, water]);
   return createPortal(

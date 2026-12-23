@@ -30,7 +30,7 @@ import type { Eye, Plate } from "./kinds.ts";
 import type { Mark } from "./marks.ts";
 import { aside, beside } from "./marks.ts";
 import { shows } from "./shows.ts";
-import { behind, DRAWN, grazes, hooked, longship, moved, near, sign, tag } from "./kinds.ts";
+import { behind, DRAWN, grazes, hooked, longship, moorings, moved, near, sign, tag } from "./kinds.ts";
 import type { Line } from "./teach.ts";
 import { END, known, learnt, line, stays } from "./teach.ts";
 import type { News } from "./left.ts";
@@ -1124,6 +1124,7 @@ export class Stage {
     }
     this.sign(t, v, then, seen, end, busy ? null : rules.next(then), eye);
     for (const f of seen) this.foe(g, t, f, end?.state ?? null, about !== null && !about.has(f.id) ? 0.45 : 1);
+    moorings(g, v, eye, quiet);
     this.ships(v, standing, lands, about);
     if (this.missing) { this.arms.draw([], this.now, this.o.calm); this.o.note(null); this.o.tell(null); g.restore(); t.restore(); return; }
     this.drifting.length = 0;

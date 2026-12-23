@@ -232,12 +232,12 @@ export const HARD = {
     cell: "They'd made her fast at both ends. She'd undone one.",
   },
   leastSaid: {
-    name: "Eider", act: 2, prisoner: "lunt",
+    name: "Eider", act: 2, prisoner: "luis",
     looks: "Layer on layer of thin loose blades.",
     does: "Anything hard is lost among the blades. Only a little of it goes in, and that's less every turn.",
     asks: "What have you got that's small?",
     parts: ["fishSlice", "politeCough", "umbrella"],
-    cell: "She was sitting very upright between two of the blades. She'd heard us coming for two days.",
+    cell: "They had knocked him down every morning. He was standing.",
   },
   lightsOutAtNine: {
     name: "Curfew", act: 3, prisoner: "bashir",

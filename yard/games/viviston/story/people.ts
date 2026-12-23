@@ -46,7 +46,7 @@ export const PEOPLE = {
     pic: "The Sixtieth, no human being but one of the Bitaxi, an alien people of nomads who descend from flying creatures, as a bird of prey and a heron might after a hundred million years of thinking: tall, narrow, very upright, hollow-boned and light, a long neck, a narrow head with large, forward-looking, intelligent dark eyes and a short, blunt, ivory beak as part of a mobile face that can show regret; close, fine, slate-blue plumage like short velvet; long thin arms folded like wings, with three long fingers. She wears what a family of travellers has worn for sixty generations: a long, light, dark green wrapped coat with many small pockets, a seedling in one of them, and a loose tether round the waist, whose other end she holds in her own hand and has just untied.",
   },
   lunt: {
-    name: "Miss Lunt", was: "listened to other people's ships", from: "hard",
+    name: "Miss Lunt", was: "listened to other people's ships", from: "anywhere",
     habit: "Hears what a ship means to do a turn before it does it.",
     look: "Ears like folded sails. She closes them to be polite.",
     pic: "Miss Lunt, who listened to other people's ships for a living, fifty-five, tall, thin, very well-mannered, pale and freckled, her grey hair pinned up. The one change: her ears. Two large, thin, beautifully folded sails of living skin and fine cartilage, each as tall as her head and ribbed like a fan, rosy where the light comes through, one turned towards us, one towards something far away. A severe, elegant dark green coat with a wide open collar that leaves them room, and buttoned gloves. One finger raised: she has just heard something.",
@@ -126,7 +126,7 @@ export const PEOPLE = {
     pic: "Graham Petty, who assesses damage for insurers, a slim, correct man of forty in an immaculate three-piece charcoal suit, white shirt, silver tie. The one change: instead of hair he has the winter fur of a wolf, thick, silver-grey with black guard hairs, from a sharp line above the forehead over his head, down before the ears like whiskers, down the nape into his collar and out again at the cuffs over the backs of his hands, brushed and quite real. The face is a bare, pale, patient human face with light grey eyes. He holds a slim folder and a pen.",
   },
   luis: {
-    name: "Luis Marte", was: "lost wrestling matches professionally", from: "anywhere",
+    name: "Luis Marte", was: "lost wrestling matches professionally", from: "hard",
     habit: "Good at being thrown. Gets up better than he went down.",
     look: "He lost his mask six hundred times. So he had it grown.",
     pic: "Luis Marte, who lost wrestling matches professionally, a huge, soft, good-natured man of forty-six with cauliflower ears and a broken nose. The one change: his wrestler's mask, which he can no longer lose, because it is his own skin: from the crown of the shaven head to the jaw his face is patterned with great sharp-edged flames in scarlet, white and gold round the eyes and the mouth, smooth, living skin with stubble and laughter lines in it. A worn, short, quilted satin gown over a bare chest, a towel round his neck, taped wrists, both hands out to be shaken.",
