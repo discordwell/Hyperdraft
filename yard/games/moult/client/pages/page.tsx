@@ -67,12 +67,12 @@ type Shows = { readonly picture?: string | undefined; readonly figures?: readonl
  * A picture in its frame: a painted one, or whoever is there, on a field; what is not painted yet as its bare drawing on
  * the vellum, and the frame then only ruled. `k`: how large the frame is painted.
  */
-export function Picture(props: Shows & { readonly at: Rect; readonly k: number; /** The room left over their heads and beside them. */ readonly clear: number; /** A bare drawing is shown whole, its frame as wide as it is, in the middle of the room. */ readonly whole?: boolean }) {
+export function Picture(props: Shows & { readonly at: Rect; readonly k: number; /** The room left over their heads and beside them. */ readonly clear: number; /** Shown whole, its frame as wide as it is, in the middle of the room. */ readonly whole?: boolean }) {
   const { picture, figures = [], k, field, ground = null } = props;
   const url = picture === undefined ? undefined : pictureOf(picture), drawings = figures.filter((f) => f.drawn), drawn = url !== undefined ? !PAINTED.has(picture!) : drawings.length > 0;
   const there = drawn ? drawings : figures, floor = ground === null ? undefined : GROUNDS[ground];
   if (url === undefined && there.length === 0) return null;
-  const at = props.whole === true && drawn ? hugged(props.at, (picture === undefined ? undefined : SHAPES[picture]) ?? STAGE, 24 * k - 1) : props.at;
+  const at = props.whole === true && (drawn || url !== undefined) ? hugged(props.at, (picture === undefined ? undefined : SHAPES[picture]) ?? STAGE, 24 * k - 1) : props.at;
   return (
     <div className="b-miniature m-beside" data-drawn={drawn ? "" : undefined} aria-hidden="true" style={{ left: at.x, top: at.y, width: at.w, height: at.h, ["--in" as string]: `${24 * k - 1}px` }}>
       {!drawn && <Field of={field} />}

@@ -62,9 +62,9 @@ ${all.map(line).join("\n")}
 /** Which of them the book's painter has made; the others are the bare drawings of older ones, until he has. */
 export const PAINTED: ReadonlySet<string> = new Set([${all.filter((k) => painted.has(k)).map((k) => `"${k}"`).join(", ")}]);
 
-/** How wide the bare drawings are for their height: each is shown whole, in a frame of its own shape. */
+/** How wide each is for its height: one shown whole has a frame of its own shape. */
 export const SHAPES: Readonly<Record<string, number>> = {
-${drawn.map(shape).join("\n")}
+${all.map(shape).join("\n")}
 };
 `);
 
