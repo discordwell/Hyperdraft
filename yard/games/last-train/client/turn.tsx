@@ -87,7 +87,8 @@ const FRONT_CSS = `
 @keyframes lt-back { from { translate: var(--car-dx) var(--car-dy); scale: var(--car-k, 1) } }
 @keyframes lt-up { from { translate: 0 40%; opacity: 0 } }
 @keyframes lt-down { to { translate: 0 40%; opacity: 0 } }
-@keyframes lt-past { to { translate: -102% 0 } }
+@keyframes lt-past { to { translate: -100% 0 } }
+@keyframes lt-aboard { 40% { opacity: 1 } to { scale: 1.6; opacity: 0 } }
 ${goes("title", "newRun", '[data-region="title-board"]')} { view-transition-name: lt-menu }
 ${goes("title", "newRun", '[data-region="title-head"]')} { view-transition-name: lt-head }
 ${goes("newRun", "title", '[data-region="picks"]')} { view-transition-name: lt-picks }
@@ -100,6 +101,8 @@ ${on("newRun", "title", "::view-transition-old(lt-picks)")} { animation: lt-down
 ${on("newRun", "title", ' [data-region="title-board"]')} { transform-origin: var(--car-x) var(--car-y); animation: lt-back var(--turn-ms) ${ROLL} both }
 ${on("newRun", "title", ' [data-region="title-head"]')} { animation: yard-comes calc(var(--turn-ms) * .4) ease-out calc(var(--turn-ms) * .5) both }
 ${[...FRONT].map((page) => `html[data-turn-from="${page}"]:not([data-turn-to="title"], [data-turn-to="newRun"], [data-turn-to^="drawer"], [data-turn-to^="over"])::view-transition-old(root)`).join(", ")} { animation: lt-past var(--turn-ms) cubic-bezier(.45, .05, .35, 1) both }
+/* Out of the opening's last painting the page goes in under the cab's roof, to her. */
+html[data-turn-from="intro"]:not([data-turn-to="newRun"])::view-transition-old(root) { transform-origin: 38% 45%; animation: lt-aboard var(--turn-ms) cubic-bezier(.5, 0, .8, .7) both }
 `;
 
 const CSS = `
