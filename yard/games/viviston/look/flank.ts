@@ -40,7 +40,7 @@ export const OPEN: Flank = {
   back: [[150, 12], [180, 8], [210, 6], [1326, 6], [1366, 1], [1450, 0], [1500, 1], [1600, 9]],
   hold: { x: 210, floor: 292, across: 5, up: 4, w: HOLD.box.wide, h: 67 },
   skin: [0.32, 0.21, 0.36],
-  bays: { at: BAYS.map(([x, wide]) => bay({ x, wide, ...HOLD })), roots: { above: [[186, 9, 104], [424, 7, 139], [672, 7, 138], [908, 7, 137], [1146, 7, 138], [1388, 2, 139]].map(([x = 0, y = 0, wide = 0]) => ({ x, y, wide })), below: [299, 553, 796, 1028, 1252].map((x) => ({ x, y: 420, wide: 120 })) } },
+  bays: { at: BAYS.map(([x, wide]) => bay({ x, wide, ...HOLD })), roots: { above: [[186, 9, 104], [424, 7, 139], [672, 7, 138], [908, 7, 137], [1146, 7, 138], [1368, 1, 100]].map(([x = 0, y = 0, wide = 0]) => ({ x, y, wide })), below: [299, 553, 796, 1028, 1252].map((x) => ({ x, y: 420, wide: 120 })) } },
   tones: { dark: [0.24, 0.11, 0.22], pale: [0.91, 0.55, 0.56] },
 };
 /** A window as low as a phone's: there she still lies in the body she had (asked for so, 2026-12-23). */
