@@ -9,7 +9,7 @@ import { StageDriver } from "../../../../packages/shell/src/stage/driver.ts";
 import { RETURN_MS } from "../../../../packages/shell/src/stage/timing.ts";
 import { STAMP_MS } from "../../../../packages/shell/src/stage/fx/fx.ts";
 import { numbers } from "../numbers.tsx";
-import { BOSS_FALLS, BREAKS_OFF, COLD_TO, COMES_UP, CRACKS_ON, FELLED, FIGHT_WON, LAST_BLOW, GETS_UP, GOES_UNDER, KING_HEAVES, ROUNDS, SPILLS, STONE_FROM, STOPPED, WAKES_UP, WREN_FALLS, TOR_RISES, CRACKS_OPEN, gapesAfter, KING_COMES, ROW_LANDS } from "../foe-looks.ts";
+import { NEARS, BOSS_FALLS, BREAKS_OFF, COLD_TO, COMES_UP, CRACKS_ON, FELLED, FIGHT_WON, LAST_BLOW, GETS_UP, GOES_UNDER, KING_HEAVES, ROUNDS, SPILLS, STONE_FROM, STOPPED, WAKES_UP, WREN_FALLS, TOR_RISES, CRACKS_OPEN, gapesAfter, KING_COMES, ROW_LANDS } from "../foe-looks.ts";
 import { BELOW, IN_HOLE, belowOf, bossOf, holeOf, hollowOf, hourOf, ontoOf, planOf, rowOf, runOf, lowOf, spotsOf, toldOf, yardOf, type BossKey } from "../plan.ts";
 import { HERO, HERO_OUT, foeFigure } from "../shape.tsx";
 import { INK as I, LIGHT, type Lighting } from "../skin.tsx";
@@ -23,12 +23,12 @@ import { ARM, ARM_BACK, ARM_OUT, BOARD_FALLS, LOOKS_OUT, arm, hole, holeAt, type
 import { King } from "./king.ts";
 import { Mason } from "./mason.ts";
 import { poseAt } from "./motions.ts";
-import { endMusic } from "./quiet.ts";
+import { bossComes, endMusic } from "./quiet.ts";
 import { Tor } from "./tor.ts";
 import { fallingAt, lastPieces, swimmingAt, overAt, type Her, type Last } from "./last.ts";
 import { buried, contact, cracked, drawFigure, picture, rimOf, shadow, surface, type Cracked } from "./paint.ts";
 import { pointed } from "./pointed.ts";
-import { clods, coldBreath, cracksOn, drawPieces, flungStone, looseOre, type Clods, type Cold, type Flung, type RunsOn, type Spilt, type View } from "./pieces.ts";
+import { TRICKLE_GOES, clods, coldBreath, trickle, type Trickle, cracksOn, drawPieces, flungStone, looseOre, type Clods, type Cold, type Flung, type RunsOn, type Spilt, type View } from "./pieces.ts";
 import { room, unitOf } from "./rooms.ts";
 import { CONTACT, contactOn, hardOf, type Contact } from "./chips.ts";
 import { SINKS, gutters, stooped } from "./hurt.ts";
@@ -155,6 +155,8 @@ export class FightStage {
   private readonly opens = new Map<string, { readonly t0: number; readonly gapes: number; readonly over: number; readonly n: number; reeled: boolean; readonly fells?: number }>();
   /** The stones out of her walls, on their way to the foes they hit. */
   private flung: Flung[] = [];
+  /** The small stones that run down before a boss, where he will stand. */
+  private nears: Trickle | null = null;
   /** The hole behind Wren (2026-12-23): how many of its boards are up, and since when the last to go is falling. */
   private hole: { readonly boards: number; readonly t0: number } | null = null;
   /** The blows out of it: when its arm starts, and when it lands. */
@@ -282,6 +284,7 @@ export class FightStage {
     this.opens.clear();
     this.entrance = null;
     this.flung = [];
+    this.nears = null;
     this.reaches = [];
     this.thuds = [];
     this.rowLands = null;
@@ -293,10 +296,17 @@ export class FightStage {
     if (this.hole !== null) this.hole = { ...this.hole, t0: -Infinity };
   }
 
+  /** It is quiet before the boss of `act`, `gone` ms of it over, each of its own ms `pace` long. The stage comes with the page of his fight, after the cue that is quiet has begun. */
+  isQuiet(act: number, gone: number, pace: number) {
+    const n = NEARS[act-1];
+    if (this.nears === null && n !== undefined && this.level !== "off") this.nears = { ...n, t: this.driver.time.now()-gone, pace, falls: act > 1 };
+  }
+
   /** A cue of the replay: the director's figures take its beats, and Wren her acts. */
   cue(told: StageCue) {
     const { driver, actor } = this, { director } = driver, hero = this.hero(), d = ofWren(told);
     if (d.snap || this.level === "off") {
+      bossComes();
       this.clear();
       driver.onCue(d);
       return;
@@ -311,6 +321,11 @@ export class FightStage {
         this.waking.set(b.who, { t, ms: dur });
         this.wakeUp();
         continue;
+      }
+      if (b.beat === "arrive" || (b.beat === "own" && b.move === TOR_RISES)) {
+        bossComes();
+        // A press brought him sooner: the stones go as he sets out, and none falls after.
+        if (this.nears !== null) this.nears = { ...this.nears, ms: Math.min(this.nears.ms, (t-this.nears.t)/this.nears.pace) };
       }
       if (b.beat === "own" && b.move === TOR_RISES) {
         this.coming = { who: b.who, t, ms: dur };
@@ -631,7 +646,7 @@ export class FightStage {
   /** Whether anything on the stage moves, or may still. */
   moving(): boolean {
     const t = this.driver.time.now();
-    return (this.flares !== null && t < this.flares+FLARE.ms) || [...this.below.values()].some(t0 => t < t0+CLIMBS) || (this.fallen !== null && t < this.fallen.t+this.fallen.ms) || this.driver.director.moving(t) || this.actor.moving(t) || this.foes.moving() || this.boss.moving(t) || this.ring.size > 0 || this.sized.size > 0 || this.opens.size > 0 || [...this.lasts.values()].some(l => t < overAt(l)) || [...this.spilt, ...this.cold, ...this.running].some(o => t < o.t1) || this.flung.some(o => t < o.gone) || [...this.digging.values()].some(o => t < o.t1+DUST) || (this.hole !== null && t < this.hole.t0+BOARD_FALLS+LOOKS_OUT) || this.reaches.some(o => t < o.lands+ARM_BACK) || this.thuds.some(o => t < o.t0+THUD) || this.dusty() || this.contacts.some(o => t < o.t0+CONTACT.ms) || (this.hurt !== null && t < this.hurt.t+this.hurt.ms) || [...this.rising.values()].some(r => t < r.t1);
+    return (this.flares !== null && t < this.flares+FLARE.ms) || (this.nears !== null && t < this.nears.t+(this.nears.ms+TRICKLE_GOES)*this.nears.pace) || [...this.below.values()].some(t0 => t < t0+CLIMBS) || (this.fallen !== null && t < this.fallen.t+this.fallen.ms) || this.driver.director.moving(t) || this.actor.moving(t) || this.foes.moving() || this.boss.moving(t) || this.ring.size > 0 || this.sized.size > 0 || this.opens.size > 0 || [...this.lasts.values()].some(l => t < overAt(l)) || [...this.spilt, ...this.cold, ...this.running].some(o => t < o.t1) || this.flung.some(o => t < o.gone) || [...this.digging.values()].some(o => t < o.t1+DUST) || (this.hole !== null && t < this.hole.t0+BOARD_FALLS+LOOKS_OUT) || this.reaches.some(o => t < o.lands+ARM_BACK) || this.thuds.some(o => t < o.t0+THUD) || this.dusty() || this.contacts.some(o => t < o.t0+CONTACT.ms) || (this.hurt !== null && t < this.hurt.t+this.hurt.ms) || [...this.rising.values()].some(r => t < r.t1);
   }
   /** How large a figure is drawn now, of the size the page has for it: it comes to a new one in a few steps. */
   private sizeOf(rig: Rig, now: number): number {
@@ -821,6 +836,7 @@ export class FightStage {
       for (const o of this.digging.values()) if (now < o.t1+DUST) clods(o.till === undefined || over === null ? view : { ...view, stamp: over }, o);
       this.cold = this.cold.filter(o => now < o.t1);
       for (const o of this.cold) coldBreath(view, o);
+      if (this.nears !== null) trickle(view, this.nears, w*.7, hero?.feetY ?? view.floor);
       this.flung = this.flung.filter(o => now < o.gone);
       for (const o of this.flung) flungStone(view, o);
       this.spilt = this.spilt.filter(o => now < o.t1);

@@ -28,7 +28,7 @@ import { wayside, type Glows, type How, type Stop } from "./wayside.ts";
 import { entrance, garden, roadside, titleHero } from "./world.ts";
 import { batch, type Stamp } from "./batch.ts";
 import { NAME, name } from "./name.ts";
-import { keepsTime, knocks } from "./quiet.ts";
+import { keepsTime, knocks, nearing } from "./quiet.ts";
 import { KNOCK, TitleLife, knocksBy } from "./title.ts";
 
 /**
@@ -469,6 +469,8 @@ export function Theatre(props: StageProps) {
     let last = 0;
     clock.loop(() => {
       if (!active) return false;
+      const quiet = nearing(), plays = replay.progress();
+      if (quiet !== null && plays !== null) stage.isQuiet(quiet.act, quiet.gone, 1/plays.factor);
       const idle = !latest.current.frozen && levelOf(latest.current.motion()) !== "off";
       if (facts.moving || stage.moving() || (idle && clock.now()-last >= 50)) {
         end.ask();

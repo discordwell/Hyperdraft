@@ -13,6 +13,7 @@ import { cuesOf } from "../../../packages/shell/src/game.ts";
 import { PAGE_KINDS } from "../../../packages/shell/src/page.ts";
 import { engineEvents } from "../../../tools/audio/events.ts";
 import { auditCues, builtHere } from "../../../tools/audio/report.ts";
+import { EVEN, takesApart } from "../../../tools/audio/takes.ts";
 import { foeId } from "../content/foes.ts";
 import { RAVENOUS, RISE } from "../content/statuses.ts";
 import { nightBeats } from "../client/nights.ts";
@@ -193,6 +194,7 @@ describe("the cue table", () => {
     for (const s of ["walk.step", "card.take", "card.pass", "noise.heard", "noise.mark"] as const) played.add(s);
     // Asked for by the client's own beats, as what is paid at a stall gets where it goes (client/stall-times.ts).
     for (const s of ["stall.slot", "stall.coin", "stall.mill"] as const) played.add(s);
+    played.add("ui.purse");
     for (const what of ["over", "down", "press", "lift", "back", "refused"] as const) for (const kind of ["card", "control"] as const) played.add(touchSound(what, { kind, id: "settings" }) ?? "ui.full");
     // What comes in on the page after a fight won (client/won.tsx).
     for (const s of ["gold.lands", "ore.lands", "card.laid"] as const) played.add(s);
@@ -293,6 +295,13 @@ describe("the mechanic's own sounds", () => {
       expect(blow.momentary - breath.momentary).toBeGreaterThan(3);
       expect(breath.momentary - flame.momentary).toBeGreaterThan(4);
     }
+  });
+
+  // Regression (2026-12-23): one take in three of who shakes himself by the seam was 5 dB softer than its brothers.
+  test("the takes of a sound are as loud as each other", async () => {
+    const uneven: string[] = [];
+    for (const id of SOUNDS) if ((await takesApart(id, PATCHES[id])) > EVEN) uneven.push(id);
+    expect(uneven, "node tools/audio/takes.ts --game delve").toEqual([]);
   });
 
   test("every sound carries above the bass a small speaker cannot play: a third of its energy over 88 Hz", async () => {

@@ -18,8 +18,9 @@ import { FAR_EVERY, SOUNDS, beatSound, bedFor, busOf, farSound, minersFor, pageS
 import { MINERS, drawMiners, type MinersId } from "../audio/miners.ts";
 import { PATCHES } from "../audio/patches.ts";
 import { placed } from "./blow-sounds.ts";
-import { nextMusic, takeBeds } from "./skin/quiet.ts";
-import type { DelveEvent, Shape } from "./shape.tsx";
+import { saidNow } from "./no.ts";
+import { bossNears, nextMusic, takeBeds } from "./skin/quiet.ts";
+import type { DelveEvent, Model, Shape } from "./shape.tsx";
 import { walksOn } from "./turns.ts";
 import { onSounds } from "./walk.tsx";
 import { dugOnSounds, nextDealtSounds, wonSounds } from "./won.tsx";
@@ -72,6 +73,12 @@ export function eventSound(e: DelveEvent): DelveSound | null {
 /** Whether the pointer is on the stop of the act's boss. */
 const lastStop = (id: string): boolean => typeof document !== "undefined" && document.querySelector(`[data-stop-kind="${LAST_STOP}"]:is([data-action-key="${id}"], [data-control="${id}"])`) !== null;
 
+/** The act whose boss the page's fight is with, or null. */
+const bossAct = (m: Model): number | null => {
+  const o = (m.obs ?? m.shown)?.inner;
+  return o?.screen.view === "encounter" && game.content.cases[o.screen.case.id]?.tier === "boss" ? o.run.act : null;
+};
+
 const asked = (sound: DelveSound | null): SoundAsk | null => (sound === null ? null : { sound });
 
 /**
@@ -91,10 +98,13 @@ export function audioOf(beds: Readonly<Partial<Record<BedId, AudioBed>>>): GameA
     beat: (b) => (b.beat === "hit" || b.beat === "status" || b.beat === "defeat" ? null : beatSound(b)),
     page: (from, to, _, model) => {
       if (from === "fight") nextMusic();
+      const act = from === "run" && to === "fight" && model !== null ? bossAct(model) : null;
+      // Once the page has asked for his music.
+      if (act !== null) queueMicrotask(() => bossNears(act));
       return (model === null ? asked(pageSound(from, to)) : from === "fight" && to === "reward" ? wonSounds(model) : walksOn(from, to) ? onSounds(model) : asked(pageSound(from, to)));
     },
     model: (from, to) => dugOnSounds(from, to) ?? nextDealtSounds(from, to),
-    touch: (what, on) => asked(what === "over" && lastStop(on.id) ? touchSound(what, on, true) : touchSound(what, on)),
+    touch: (what, on) => asked(what === "refused" && saidNow() === "purse" ? "ui.purse" : what === "over" && lastStop(on.id) ? touchSound(what, on, true) : touchSound(what, on)),
     at: (o) => {
       const { screen } = o.inner;
       return { ...at(o.inner), hard: screen.view === "encounter" && game.content.cases[screen.case.id]?.tier === "elite", event: o.event !== undefined };
