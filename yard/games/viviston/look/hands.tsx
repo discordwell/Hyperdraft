@@ -41,6 +41,8 @@ export type InHand = {
   readonly outer?: true;
   /** It lies in a hand along her back. */
   readonly waits?: boolean;
+  /** Its picture may be seen from the other side, so that its hand is over the upright her arm comes from, and no arm goes across another (asked for so, 2026-12-23). */
+  readonly turns?: true;
   /** It is only there to be looked at beside the others: always quieter than they. */
   readonly quiet?: true;
 };
@@ -96,7 +98,7 @@ function standsOn(holds: readonly Hold[], tops: readonly Spot[], x: (t: Sized) =
   return new Map(all.flatMap(({ id }, i) => { const n = at[i]; return n == null ? [] : [[id, n] as const]; }));
 }
 /** How an arm stood in the last picture. */
-type Stood = { /** How high on the page its upright is; she sways, and its hand does not grow and shrink for that. */ readonly foot: number | null; readonly turn: number; readonly grows: number; readonly side: 1 | -1; readonly dim: number };
+type Stood = { /** What it held, and whether that was seen from its other side: it stays so. */ readonly of: string; readonly other: boolean; /** How high on the page its upright is; she sways, and its hand does not grow and shrink for that. */ readonly foot: number | null; readonly turn: number; readonly grows: number; readonly side: 1 | -1; readonly dim: number };
 
 /**
  * Her hands and what is in them: sixty times a second, and none of it through the page. The hands are painted ones, laid behind and before the thing, and the arms go over into them (`cuff.ts`).
@@ -167,8 +169,10 @@ export function Hands({ things, arms, box, root, near = null, lifted = null, at,
       for (const arm of stood.keys()) if (!holds.some((x) => x.arm === arm)) stood.delete(arm);
       const tops = Array.from({ length: UPRIGHTS }, (_, i) => ship.place(`arm:${i}/${UPRIGHTS}`)).filter((p) => p !== null); on = standsOn(holds, tops, (t) => t.x * k + box.offset.x, on);
       const drawn = holds.flatMap(({ arm, has }, i): (Reach & { readonly cuff: Cuff; readonly before: boolean })[] => {
-        const [mine] = has, { whole } = mine, hand = whole?.hand ?? HOLD, up = mine.id === lifted, fronted = mine.id === out, host = fronted ? beforeHer : behindHer, other = whole === null && (mine.outer === true || otherHand(mine.find, mine.thing.x < box.size.w * 0.545));
+        const [mine] = has, { whole } = mine, hand = whole?.hand ?? HOLD, up = mine.id === lifted, fronted = mine.id === out, host = fronted ? beforeHer : behindHer;
         const was = stood.get(arm), upright = tops[on.get(mine.id) ?? -1], stays = was?.foot ?? null, foot = upright === undefined ? null : stays === null || still ? upright.y : Math.abs(upright.y - stays) < 14 * k ? stays : stays + (upright.y - stays) * share(5);
+        // Its hand is far to the side in some pictures: that side is the one its arm comes from.
+        const reach = (hand.wrist.x - hand.pinch.x) * sizeOf(mine, hand) * k, off = upright === undefined ? 0 : upright.x - mine.thing.x * k - box.offset.x, other = was?.of === mine.id ? was.other : whole === null ? mine.outer === true || otherHand(mine.find, mine.thing.x < box.size.w * 0.545) : mine.turns === true && Math.abs(reach) > 0.3 * mine.thing.h * k && reach * off < 0;
         const sits = fitsOver(mine, hand, foot === null ? null : (foot - box.offset.y) / k - mine.thing.y), size = sits.size * k, long = Math.hypot(hand.wrist.x - hand.pinch.x, hand.wrist.y - hand.pinch.y) * size, own = upright?.x ?? stern.x + (bow.x - stern.x) * rootAt(Math.max(0, arm), arms), all = [...host.querySelectorAll<HTMLImageElement>(`[data-hand="${arm}"] > img`)], imgs = all.filter((el) => el.dataset["ghost"] === undefined);
         let g: Spot = { x: 0, y: 0 }, over = 0;
         has.forEach((q, j) => {
@@ -193,7 +197,7 @@ export function Hands({ things, arms, box, root, near = null, lifted = null, at,
         const side = sideOf(g.x, own, was?.side, k), wants = fronted && upright === undefined ? growsAt(own, g.x, side, over, k) : own, grows = was === undefined || still || upright !== undefined ? wants : was.grows + (wants - was.grows) * share(9), spot = upright ?? backAt(grows), sway = still ? 0 : 0.045 * Math.sin(t / 1900 + i * 2.1);
         // It leans the way its arm comes; one that waits lies along her back.
         const stands = sway + (mine.waits === true ? (other ? -1 : 1) * (upright === undefined ? 1.36 : 0.95) : 0.6 * Math.max(-0.9, Math.min(0.9, Math.atan2(g.x - spot.x, 1.5 * Math.max(1, spot.y + 130 * k - g.y))))), to = pointsTo(stands, g.x, spot.x, side, over, k), turn = was === undefined || still ? to : turned(was.turn, to, share(fronted ? 13 : 7)), dims = quiets * (lifted !== null ? (up ? 0 : 1) : mine.quiet === true ? STILL : near !== null && !has.some((q) => q.id === near) ? QUIET : 0), dim = was === undefined || still ? dims : was.dim + (dims - was.dim) * share(14);
-        stood.set(arm, { foot, turn, grows, side, dim });
+        stood.set(arm, { of: mine.id, other, foot, turn, grows, side, dim });
         const pose: Pose = { hand, at: g, turn, size: large, other };
         for (const el of imgs) el.style.transform = laidOn(pose);
         const wristAt = onPage(pose, hand.wrist), much = mine.becomes ?? 1;

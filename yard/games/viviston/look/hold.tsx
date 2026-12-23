@@ -140,7 +140,7 @@ const SHUTS = 360;
 
 /** The picture of her hand with this very thing in it, where there is one. */
 const wholeOf = (t: HandSpot): InHand["whole"] => (t.card === null ? null : partIn(t.card.id));
-const inHand = (t: HandSpot): InHand => ({ id: t.id, thing: t.thing, arm: t.arm, waits: t.waits, whole: wholeOf(t), find: t.card?.id ?? null, looks: <Picture t={t} />, ...(t.card !== null ? {} : t.waits ? { more: WRECK } : /* the last of the row: her hand has it by its far end, and it is clear of what the others hold (asked for so, 2026-12-23) */ { more: WRECK, outer: true as const, thing: { ...t.thing, x: t.thing.x + ((WRECK - 1) / 2) * t.thing.w } }) });
+const inHand = (t: HandSpot): InHand => ({ id: t.id, turns: true, thing: t.thing, arm: t.arm, waits: t.waits, whole: wholeOf(t), find: t.card?.id ?? null, looks: <Picture t={t} />, ...(t.card !== null ? {} : t.waits ? { more: WRECK } : /* the last of the row: her hand has it by its far end, and it is clear of what the others hold (asked for so, 2026-12-23) */ { more: WRECK, outer: true as const, thing: { ...t.thing, x: t.thing.x + ((WRECK - 1) / 2) * t.thing.w } }) });
 /** So much larger than its place a wreck is drawn. */
 const WRECK = 1.24;
 
