@@ -26,7 +26,7 @@ describe("the Same Thing", () => {
   });
 
   it("steps out of a door he holds, and what is in there with it is shut in", () => {
-    const f = foeFight([{ key: "twin", in: true }, "twin", { key: "moth", in: true }], ["duck"], { bars: 4 });
+    const f = foeFight([{ key: "twin", in: true }, "twin", { key: "chair", in: true }], ["duck"], { bars: 4 });
     const night = asShown(f, "hold");
     expect(night.heads).toBe(1);
     expect(lineOf(night.after, 0).inCage).toBe(false);
@@ -114,7 +114,7 @@ describe("the Third Chair", () => {
   }
 
   it("rams for a door he held and for A Hundred Days, and not from inside the cage nor with no door", () => {
-    const f = foeFight(["third_chair", { key: "moth", in: true }], ["hundred_days"], { bars: 0 });
+    const f = foeFight(["third_chair", { key: "chair", in: true }], ["hundred_days"], { bars: 0 });
     expect(asShown(f, "hold").signs.map((s) => s.kind)).toEqual(["rams"]);
     const g = playIn(f, 0);
     expect([g.signs.map((s) => s.kind), f.s.run.hp - g.s.run.hp]).toEqual([["rams"], 5]);

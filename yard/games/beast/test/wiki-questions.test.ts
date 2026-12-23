@@ -350,11 +350,11 @@ const PROOFS: Readonly<Record<string, Proof>> = {
   },
   "all-out": {
     says: "fact",
-    shows: "Three moths push 12 on 6 bars, and the burst lets out all three. 12 bars, or the door held, shut all three in.",
+    shows: "Three moths push 12 on 6 bars, and the burst lets out all three. 12 bars shut all three in; a door held shuts in two, and the last in slips out of it.",
     plays: [
       { setup: fight(fightId("moths"), { M1: 1, M2: 2, M3: 3 }, [...HELLOS, ...some(7, "Duck", "duck")]), script: [play("Hello1"), play("Hello2"), play("Bars1"), now(seen("push", 12)), end(), now(board("M1", "M2", "M3"), ...[0, 1, 2].flatMap((n) => thing(n, { inCage: false })))] },
       { setup: fight(fightId("moths"), { M1: 1, M2: 2, M3: 3 }, [...HELLOS, card("Bars2", "put_up_bars"), card("Duck", "duck")]), script: [play("Hello1"), play("Hello2"), play("Bars1"), play("Bars2"), end(), now(WON)] },
-      { setup: fight(fightId("moths"), { M1: 1, M2: 2, M3: 3 }, [...HELLOS, ...some(2, "Duck", "duck")]), script: [play("Hello1"), play("Hello2"), play("Bars1"), end("hold"), now(WON, hp(70 - 2 * 6))] },
+      { setup: fight(fightId("moths"), { M1: 1, M2: 2, M3: 3 }, [...HELLOS, ...some(2, "Duck", "duck")]), script: [play("Hello1"), play("Hello2"), play("Bars1"), now(seen("door.hold", 2 * 6)), end("hold"), now(board("M3"), hp(70 - 2 * 6), ...thing(0, { fright: 4, inCage: false }))] },
     ],
   },
   "block-bars": {

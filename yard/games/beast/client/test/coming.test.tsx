@@ -97,7 +97,7 @@ function clearing(room: string): { readonly from: BeastState; readonly to: Beast
 // beside it, and its nerve and its next move faded in after the page had said it was the player's turn.
 describe("one who comes in as the room is cleared", () => {
   it("steps out of the dark where it stood, with its line, from its own cue on", () => {
-    const { from, to, events } = clearing("laundry");
+    const { from, to, events } = clearing("showers");
     const e = client.engine;
     const [shown, obs] = [e.observe(from), e.observe(to)];
     const store = opened(from);
