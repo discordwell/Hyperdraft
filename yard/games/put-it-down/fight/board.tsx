@@ -311,9 +311,11 @@ function Person(props: { readonly w: Body; readonly spot: Spot; readonly left: n
   const k = kindOf(w);
   const tip = useTip({ title: k.name, line: `Wants it ${w.want}. Weighs ${w.weight}${k.grip < 9 ? ` and slides at a slope of ${k.grip}` : ""}. ${props.will}` }, { page: `e:${w.id}` });
   const now = stand(spot), glide = `transform ${props.glide}`;
+  // On an end that is held high his head comes up over the bar at the top of the page, in front of it; what he says beside it stays under the bar.
+  const head = spot.y - BODY - over(w, props.ev), high = w.place >= 0 && head < BAR_H, down = Math.max(0, BAR_H + 4 - (head + 30 - props.talk.h / 2));
   return (
     // One whose words are held up over another's stands behind him, so that what points down to his head goes behind that one's number too; and a crate on the floor stands behind everybody.
-    <div data-body={w.uid} style={{ position: "absolute", inset: 0, pointerEvents: "none", zIndex: props.talk.up > 24 || (isThing(w) && w.place < 0) ? 1 : 2 }}>
+    <div data-body={w.uid} style={{ position: "absolute", inset: 0, pointerEvents: "none", zIndex: high ? 8 : props.talk.up > 24 || (isThing(w) && w.place < 0) ? 1 : 2 }}>
       <div aria-hidden="true" data-shade={w.uid} style={{ ...SHADE, transform: shadeAt(now), transition: glide }} />
       <div data-box={w.uid} style={{ position: "absolute", left: 0, top: 0, width: BODY, height: BODY, transformOrigin: "50% 100%", transform: boxAt(now), transition: glide }}><Figure w={w} ev={props.ev} old={props.old} /></div>
       <div {...tip} data-chip={w.uid} style={{ position: "absolute", left: 0, top: 0, width: BODY, height: BODY, transform: chipAt(now), transition: glide, pointerEvents: "auto", display: "flex", justifyContent: "center", alignItems: "flex-start" }}>
@@ -325,7 +327,7 @@ function Person(props: { readonly w: Body; readonly spot: Spot; readonly left: n
           </span>
         )}
         {!isThing(w) && !props.inside && (
-          <span data-tip-clear="" style={{ ...SAYS, position: "absolute", left: BODY / 2, bottom: BODY + over(w, props.ev) + (props.talk.beside === 0 ? props.talk.up - 26 + OVER : -56 - props.talk.h / 2), minWidth: 34, transform: props.talk.beside === 0 ? `translateX(calc(-50% + ${props.talk.aside}px))` : props.talk.beside > 0 ? "translateX(36px)" : "translateX(calc(-100% - 36px))" }}>
+          <span data-tip-clear="" style={{ ...SAYS, position: "absolute", left: BODY / 2, bottom: BODY + over(w, props.ev) + (props.talk.beside === 0 ? props.talk.up - 26 + OVER : -56 - props.talk.h / 2 - down), minWidth: 34, transform: props.talk.beside === 0 ? `translateX(calc(-50% + ${props.talk.aside}px))` : props.talk.beside > 0 ? "translateX(36px)" : "translateX(calc(-100% - 36px))" }}>
             {props.aloud !== null && <span data-says="" style={{ fontSize: 16, lineHeight: 1, padding: "6px 9px 0", whiteSpace: "nowrap" }}>{props.aloud}</span>}
             <span className="display" data-number={w.uid} style={{ ...CHIP, padding: "1px 7px", position: "relative" }}>
               {props.left < w.want ? <>{w.want}<span style={{ color: "var(--hot)" }}> {"→"} {props.left === 0 ? "home" : props.left}</span></> : w.want}
