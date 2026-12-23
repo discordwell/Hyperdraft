@@ -39,7 +39,7 @@ export const WORKS_CARDS = {
       [{ do: "block", n: 2, per: "ownRepeats", plus: 2 }],
       [{ do: "block", n: 3, per: "ownRepeats", plus: 3 }],
     ],
-    own: { coupled: "Gain {block.plus} Block, and {block} more for each time it has repeated this turn." },
+    own: { coupled: "Gain {block.plus} Block, plus {block} for each time it has repeated this turn." },
   },
   governor: {
     name: "Governor", rarity: "uncommon", cost: [1, 1], paint: "jade",
@@ -51,7 +51,7 @@ export const WORKS_CARDS = {
       [{ do: "on", hears: "repeat", first: 1, then: [{ do: "energy", n: 1 }] }],
       [{ do: "on", hears: "repeat", first: 1, then: [{ do: "energy", n: 1 }, { do: "draw", n: 1 }] }],
     ],
-    own: { coupled: ["The first repeat each turn gives you {energy} energy.", "The first repeat each turn gives you {energy} energy and {draw|cards}."] },
+    own: { coupled: ["The first repeat each turn gives you {energy} energy.", "The first repeat each turn gives you {energy} energy and draws you {draw|cards}."] },
   },
   overtime: {
     name: "Overtime", rarity: "uncommon", cost: [1, 1], paint: "bone",
@@ -72,8 +72,8 @@ export const WORKS_CARDS = {
       [{ do: "heat", n: 4, per: "repeatsTurn", plus: 4 }],
     ],
     coupled: [
-      [{ do: "on", hears: "repeat", then: [{ do: "heat", n: 2, per: "itsFires" }] }],
-      [{ do: "on", hears: "repeat", then: [{ do: "heat", n: 3, per: "itsFires" }] }],
+      [{ do: "on", hears: "repeat", then: [{ do: "heat", n: 4 }] }],
+      [{ do: "on", hears: "repeat", then: [{ do: "heat", n: 6 }] }],
     ],
   },
   crankshaft: {

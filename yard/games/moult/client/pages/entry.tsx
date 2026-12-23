@@ -16,7 +16,7 @@ import { withArt } from "../pack.tsx";
 const { initial, fillet } = MANNER.book;
 
 /** A leaf of ivy, its stalk at 0 0, that a bar or its barb ends in. */
-const IVY = "M0 0C-1 5 -5 6 -8 4C-11 8 -9 12 -5 13C-6 17 -3 20 0 23C3 20 6 17 5 13C9 12 11 8 8 4C5 6 1 5 0 0Z";
+export const IVY = "M0 0C-1 5 -5 6 -8 4C-11 8 -9 12 -5 13C-6 17 -3 20 0 23C3 20 6 17 5 13C9 12 11 8 8 4C5 6 1 5 0 0Z";
 /** How far to the left of the bar's own line its cusps and its last leaf reach, and how wide the whole is, px. */
 const OUT = 13, WIDE = 34;
 
@@ -68,7 +68,7 @@ export const nameOf = (face: CardFace): string => `${face.title}${face.upgraded 
 export const INITIAL = 2.35, LINE = 1.17, TITLE = 1.36;
 
 /** `h`: how high it stands; `e`: how large its words are written, px; `k`: how large its penwork is drawn. */
-export function EntryFace(props: { readonly face: CardFace; readonly h: number; readonly e: number; readonly k: number; /** Where it stands, for what is told and heard of it. */ readonly zone?: string }): ReactNode {
+export function EntryFace(props: { readonly face: CardFace; /** How many alike there are, where that is said. */ readonly n?: number; readonly h: number; readonly e: number; readonly k: number; /** Where it stands, for what is told and heard of it. */ readonly zone?: string }): ReactNode {
   const face = withArt(props.face), el = useRef<HTMLSpanElement>(null);
   // So that what is held over it shows what it would be made better (packages/shell/src/ui/card/faces.ts).
   useLayoutEffect(() => {
@@ -81,9 +81,9 @@ export function EntryFace(props: { readonly face: CardFace; readonly h: number; 
       <Slip />
       <Initial cost={face.cost} />
       <span className="m-bar"><Penwork h={props.h - INITIAL * props.e} k={props.k} colour={initial[face.kind as keyof typeof initial] ?? INK.iron} /></span>
-      <b className="m-entry-name">{nameOf(face)}</b>
-      <span className="m-entry-says" data-words="rules">{face.was === undefined ? <Words text={face.text} way="mark" /> : <RulesText text={face.text} size={props.e} tips={false} was={face.was.text} />}</span>
+      <b className="m-entry-name">{nameOf(face)}{props.n !== undefined && props.n > 1 && <i aria-label={`${props.n} of them`}>×{props.n}</i>}</b>
       <span className="m-entry-mini" data-kind={face.kind} data-rarity={face.rarity}><Art artKey={face.art ?? ""} w={300} h={200} fit="cover" style={{ objectPosition: "50% 6%" }} /></span>
+      <span className="m-entry-says" data-words="rules">{face.was === undefined ? <Words text={face.text} way="mark" /> : <RulesText text={face.text} size={props.e} tips={false} was={face.was.text} />}</span>
     </span>
   );
 }

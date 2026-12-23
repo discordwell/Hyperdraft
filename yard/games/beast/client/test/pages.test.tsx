@@ -6,15 +6,15 @@
 // - The page keeps no copy of an engine rule: each claim it draws (a cost mark, a forecast's words, a word on what stays
 //   or leaves; page.ts `Says`) is what the engine's own step does.
 //
-// The client template's copy runs as it is in every game's client folder. From yard/:
+// The client template's copy, but for the sweep it reads: Beast!'s is made once in a run of the tests, since
+// sweep-sample.test.tsx reads the same one. From yard/:
 //   node_modules/.bin/vitest run --config <the client's folder>/vitest.config.ts test/pages.test.tsx
 
 import { describe, expect, it } from "vitest";
-import { atLine, sweep } from "../../../../packages/shell/node/sweep.tsx";
-import { game } from "../../content/index.ts";
-import client from "../index.tsx";
+import { atLine } from "../../../../packages/shell/node/sweep.tsx";
+import { unitSweep } from "./unit-sweep.ts";
 
-const out = sweep(client, game);
+const out = unitSweep();
 
 describe("this client's pages, every card kind", () => {
   it("reaches the game's pages from its pack", () => {

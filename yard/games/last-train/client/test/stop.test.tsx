@@ -23,12 +23,13 @@ import type { Run } from "../../test/helpers/road-stops.ts";
 import { asks, between, changed, choose, standing } from "../../test/helpers/road-stops.ts";
 import { gestures } from "../gestures.tsx";
 import client from "../index.tsx";
-import { SELL_OPEN } from "../pages.tsx";
+import { SELL_OPEN } from "../shop.tsx";
 import { BILL } from "../road.tsx";
 import type { Model, Shape } from "../shape.tsx";
 import { pageObs } from "../shape.tsx";
-import { STOP_LOW, askedMark, givenMarks, linesAt, shownOf, stopStaging, wayKey, waysOf, whichWords } from "../stop.tsx";
-import { PHONES, drawnAt, esc, redraw, redrawOver, tagsWith } from "./page-at.tsx";
+import { STOP_LOW, askedMark, givenLaid, givenMarks, linesAt, stopStaging, wayKey, waysOf, whichWords } from "../stop.tsx";
+import { shownOf } from "../staged.tsx";
+import { PHONES, attr, drawnAt, esc, redraw, redrawOver, tagsWith } from "./page-at.tsx";
 
 afterEach(() => setInputKind("mouse", undefined));
 
@@ -125,10 +126,12 @@ describe("a stop on its page", () => {
     const s = choose(standing("unknown", { act: 3, stands: "a3-auction", fittings: ["salt_lick"] }), "sell").state;
     const { deck } = observe(game, s).run;
     for (const [form, size] of BOXES) {
-      const feet = [...at(s, form, size).markup.matchAll(/data-given-foot="([^"]*)"/g)].map((m) => m[1]!);
-      expect(feet.length, form).toBe(waysOf(asks(s)).choices.length);
-      for (const f of feet) expect(f, form).toMatch(/(^|  )\+\d+$/);
-      expect(feet.some((f) => f.startsWith(`×${deck.filter((c) => String(c.card) === "brace").length}  +`)), form).toBe(true);
+      const things = at(s, form, size).markup.split(/(?=<button[^>]*data-control="pick-out:)/).slice(1);
+      expect(things.length, form).toBe(waysOf(asks(s)).choices.length);
+      for (const t of things) expect(t, form).toMatch(/data-tag="can".*?\+\d+</s);
+      const braces = things.find((t) => t.includes('data-card="Brace"'))!;
+      expect(attr(braces, "data-copies"), form).toBe(String(deck.filter((c) => String(c.card) === "brace").length));
+      expect(attr(braces, "data-count"), form).toBe(attr(braces, "data-copies"));
     }
   });
 
@@ -151,7 +154,7 @@ describe("a stop on its page", () => {
       for (const [form, size] of BOXES) {
         const { markup } = at(s, form, size);
         const title = story.scenes.find((x) => x.key === name.replace(/^deal-(\d)$/, "a$1-deal"))?.title ?? (name.startsWith("pickup") ? "Pick-up" : "Wreck");
-        expect(/data-region="stop-name"[^>]*>([^<]*)</.exec(markup)?.[1], `${name} on ${form}`).toBe(esc(title));
+        expect(/data-region="stop-name"[^>]*><h2[^>]*>([^<]*)</.exec(markup)?.[1], `${name} on ${form}`).toBe(esc(title));
       }
   });
 
@@ -346,18 +349,19 @@ describe("which one", () => {
   });
 
   it("asks with the word its choices are named by, and its button says the same", () => {
-    const said = new Map<string, { readonly ask: string; readonly take: string }>();
+    const VERBS = ["Give him", "Give up", "Leave", "Sell"];
+    const said = new Set<string>();
     for (const [name, s] of stops({ ...PLAY, money: 400 }))
       for (const w of waysOf(asks(s)).choices) {
         const after = choose(s, w.payload.slice("road:".length)).state;
         const stop = after.screen.screen === "board" ? stopNow(game, after.run) : null;
         if (stop === null || !stop.ways[0]!.payload.includes("it/")) continue;
-        const words = whichWords(stop);
-        const verb = words.take.replace(/ it( up| to him)?$/, "$1").replace(" to", "");
-        for (const x of waysOf(stop).choices) expect(x.name.startsWith(`${verb} `), `${name}: ${x.name}, ${words.take}`).toBe(true);
-        said.set(verb, words);
+        const verb = VERBS.find((v) => waysOf(stop).choices[0]!.name.startsWith(`${v} `))!;
+        expect(whichWords(stop).toLowerCase(), name).toContain(verb.toLowerCase());
+        for (const l of givenLaid(pageObs(modelOf(at(after, "desk", BOXES[0]![1]).store))!, waysOf(stop).choices.map((way) => ({ way, key: wayKey(way), it: way.payload.split("it/")[1]! })))) expect(l.take!.word.startsWith(verb), `${name}: ${l.take!.word}`).toBe(true);
+        said.add(verb);
       }
-    expect([...said.keys()].sort()).toEqual(["Give him", "Give up", "Leave", "Sell"]);
+    expect([...said].sort()).toEqual([...VERBS].sort());
   });
 
   // The fittings were numbered by their place in the list, so with one sold the next stood picked in its place, one press from sold.

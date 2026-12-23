@@ -503,25 +503,22 @@ function scripted(variant: string | null = null): readonly FrameRecord[] {
         // The shop with Daisy's deck open to take a card off her hands (LN539: it opens only on a press of its control).
         if (what === "fence") push("shop-remove", lt(t.s), [REMOVING_TAG]);
       }
-      // The chart with a Berth's card to pick under it (the Berth held, no card in it yet).
-      if (!has("run-berth")) push("run-berth", lt(own(withBerth(s))));
+      // The chart with a Berth's card to pick under it (the Berth held, no card in it yet), the card picked and the carriages it may ride, and the card set (`berthed:`).
+      if (!has("run-berth")) {
+        const b = own(withBerth(s));
+        push("run-berth", lt(b));
+        const act = (at: GameState, on: string) => legalActions(g, at).find((l) => l.action.t === "mech" && l.action.payload.startsWith(on));
+        const card = act(b, "berth:");
+        const asks = card === undefined ? null : go(g, b, card.action);
+        if (asks !== null) push("run-berth-carriage", lt(asks.s));
+        const pick = asks === null ? undefined : act(asks.s, "berth_2:");
+        const t = asks === null || pick === undefined ? null : go(g, asks.s, pick.action);
+        const set = t === null || pick === undefined || pick.action.t !== "mech" ? null : berthSetBy(pick.action, { inner: observe(g, t.s) } as LtObs);
+        if (t !== null && set !== null) push("run-berth-set", lt(t.s), [berthTag(set)]);
+      }
     } else if (sc.view === "reward" && sc.choice.choice === "card") {
       // The reward of a fight that hurt her: its page says what she was paid and what she was healed.
       if (won !== null && won.heal > 0) push("reward", lt(own(s)), [wonTag(won)]);
-      // The reward with a Berth's card to pick under it, and the page once one is picked (`berthed:`).
-      if (!has("reward-berth")) {
-        const b = own(withBerth(s));
-        push("reward-berth", lt(b), won === null ? [] : [wonTag(won)]);
-        const act = (at: GameState, on: string) => legalActions(g, at).find((l) => l.action.t === "mech" && l.action.payload.startsWith(on));
-        const card = act(b, "berth:");
-        const picked = card === undefined ? null : go(g, b, card.action);
-        // The card picked, and the carriages it may ride.
-        if (picked !== null) push("reward-berth-carriage", lt(picked.s), won === null ? [] : [wonTag(won)]);
-        const pick = picked === null ? undefined : act(picked.s, "berth_2:");
-        const t = picked === null || pick === undefined ? null : go(g, picked.s, pick.action);
-        const set = t === null || pick === undefined || pick.action.t !== "mech" ? null : berthSetBy(pick.action, { inner: observe(g, t.s) } as LtObs);
-        if (t !== null && set !== null) push("reward-berth-set", lt(t.s), [...(won === null ? [] : [wonTag(won)]), berthTag(set)]);
-      }
     } else if (sc.view === "reward") {
       offered(s);
     } else if (sc.view !== "encounter") {

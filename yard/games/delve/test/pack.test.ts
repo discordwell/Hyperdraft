@@ -313,7 +313,7 @@ describe("the probe pack", () => {
   });
 
   // Whole runs: a machine with other work on it needs minutes, and running out of time says nothing of the game (2026-12-22).
-  it("plays whole runs in the text game to their end, on both difficulties, past the first fight to its reward and the board", { timeout: 300_000 }, () => {
+  it("plays whole runs in the text game to their end, on both difficulties, past the first fight to its reward and the board", () => {
     const screens = new Set<string>();
     for (const difficulty of ["regular", "hard"] as const) {
       const run = playInText(2, difficulty);
