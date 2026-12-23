@@ -96,8 +96,8 @@ export function PayMark(props: { readonly pay: SpotPay; readonly size: number; r
 
 // ---- the board ---------------------------------------------------------------------------------------------------------------
 
-/** On a desk it hangs from the top row, and a sentence takes one line of it: the foes' intents begin at `foot`, all but a knight's. `chips`: half a foe's intent and a gap; `edge`: as near the page's edge as it goes; `folds`: the narrowest it hangs on two lines. */
-const DESK = { from: 0.405, wide: 690, text: 20, line: 24, foot: 118, chips: 90, edge: 16, folds: 320 } as const;
+/** On a desk it hangs from the top row, and a sentence takes one line of it: the foes' intents begin at `foot`, all but a knight's. `chips`: half a foe's intent and a gap; `edge`: as near the page's edge as it goes; `drop`: how much lower it hangs over the page's left, where the gods' feats stand along the top. */
+const DESK = { from: 0.405, wide: 690, text: 20, line: 24, foot: 118, chips: 90, edge: 16, drop: 36 } as const;
 /** On a phone it is the top row's middle, from who is next in to the buttons: under it the foes' intents stand. */
 const TOUCH = { from: 334, right: 222, text: 13, line: 14 } as const;
 const CHAIN = 9;
@@ -106,15 +106,15 @@ const WORDED = 2;
 
 /**
  * Where the board hangs: over the middle of the stage, in the same place in every fight but one. A knight stands so high
- * that the move over his head would be behind it: there it ends short of him, on two lines, and where he leaves it no
- * room for that it hangs left of him. (On its one line it hung under the gods' feats, at the page's left, by the last boss.)
+ * that the move over his head would be behind it: there it hangs left of him, and under the gods' feats, which stand along
+ * the top there. (By the last boss it hung behind them.)
  */
-export function boardAt(w: number, phone: boolean, foes: FightLayout["foes"] = []): { readonly x: number; readonly w: number } {
-  if (phone) return { x: TOUCH.from, w: w - TOUCH.from - TOUCH.right };
-  const at = { x: Math.round(w * DESK.from), w: Math.min(DESK.wide, Math.round(w * 0.4)) };
+export function boardAt(w: number, phone: boolean, foes: FightLayout["foes"] = []): { readonly x: number; readonly w: number; readonly drop: number } {
+  if (phone) return { x: TOUCH.from, w: w - TOUCH.from - TOUCH.right, drop: 0 };
+  const at = { x: Math.round(w * DESK.from), w: Math.min(DESK.wide, Math.round(w * 0.4)), drop: 0 };
   const high = foes.filter((f) => f.intent.y < DESK.foot).map((f) => f.intent.x - DESK.chips);
-  const room = Math.min(...high) - at.x;
-  return high.length === 0 || room >= at.w ? at : room >= DESK.folds ? { ...at, w: room } : { ...at, x: Math.max(DESK.edge, Math.min(at.x, ...high.map((x) => x - at.w))) };
+  const x = Math.max(DESK.edge, Math.min(at.x, ...high.map((x) => x - at.w)));
+  return x === at.x ? at : { ...at, x, drop: DESK.drop };
 }
 
 /** Whether the line as it stands would do the trick, by one end of the turn or another. */
@@ -162,9 +162,9 @@ export function SpotBoard(props: { readonly trick: SpotTrickView; readonly place
     );
   /** Whether a kind's own pay has been had in this fight. */
   const had = (x: SpotPay): boolean => x.for !== undefined && trick.on.includes(KINDS.indexOf(x.for));
-  const chain: CSSProperties = { position: "absolute", bottom: "100%", width: 0, height: CHAIN, borderLeft: "3px dotted var(--game-iron-edge)" };
+  const chain: CSSProperties = { position: "absolute", bottom: "100%", width: 0, height: CHAIN + r.drop, borderLeft: "3px dotted var(--game-iron-edge)" };
   return (
-    <div data-region="spot-board" data-spot-trick={trick.key} data-trick-state={trick.state} {...(props.lit && !gone ? { "data-lit": "true" } : {})} {...(then !== null && lit !== props.lit ? { "data-would-light": String(lit) } : {})} style={{ position: "absolute", left: r.x, top: props.top + (p ? 0 : CHAIN), width: r.w, display: "flex", justifyContent: "center", pointerEvents: "none", zIndex: "var(--z-live)", transition: "transform 420ms ease-in 260ms", transform: up ? "translateY(-190%)" : undefined }}>
+    <div data-region="spot-board" data-spot-trick={trick.key} data-trick-state={trick.state} {...(props.lit && !gone ? { "data-lit": "true" } : {})} {...(then !== null && lit !== props.lit ? { "data-would-light": String(lit) } : {})} style={{ position: "absolute", left: r.x, top: props.top + (p ? 0 : CHAIN) + r.drop, width: r.w, display: "flex", justifyContent: "center", pointerEvents: "none", zIndex: "var(--z-live)", transition: "transform 420ms ease-in 260ms", transform: up ? "translateY(-190%)" : undefined }}>
       <div {...tip} role="note" aria-label={`${props.place}. ${trick.says}`} style={{ ...LINE_LOOK, position: "relative", boxSizing: "border-box", maxWidth: "100%", padding: p ? "2px 6px 3px" : "3px 14px 5px", borderRadius: p ? "0 0 6px 6px" : 6, borderColor: lit && !gone && !spoilt ? "var(--hot)" : "var(--game-iron-edge)", boxShadow: lit && !gone && !spoilt ? "0 0 14px var(--hot)" : undefined, opacity: gone || spoilt ? 0.45 : 1, pointerEvents: "auto", transition: then === null ? "opacity 300ms, box-shadow 200ms" : "opacity var(--would-ms, 0ms), box-shadow var(--would-ms, 0ms)" }}>
         {!p && <span aria-hidden="true" style={{ ...chain, left: 26 }} />}
         {!p && <span aria-hidden="true" style={{ ...chain, right: 26 }} />}
@@ -404,7 +404,7 @@ export function PayFlight(props: { readonly paid: Paid | null; readonly wide: nu
   if (paid === null || t === null || t > HOLD.trick + 200) return null;
   const phone = props.phone === true;
   const r = boardAt(props.wide, phone, props.foes);
-  const from: Point = { x: r.x + r.w * 0.75, y: props.top + (phone ? 40 : 62) };
+  const from: Point = { x: r.x + r.w * 0.75, y: props.top + r.drop + (phone ? 40 : 62) };
   return (
     <div ref={here} aria-hidden="true" data-pay-flight="" style={{ position: "absolute", inset: 0, pointerEvents: "none", zIndex: "calc(var(--z-live) + 3)" }}>
       {paid.pays.map((p, i) => {

@@ -339,11 +339,11 @@ describe("the replay of their turn", () => {
         for (const f of foes.filter((x) => x.intent.y < 118)) expect(at.x + at.w, key).toBeLessThan(f.intent.x - 60);
         expect(at.x, key).toBeGreaterThan(0);
       }
-      // By the last boss it hung under the gods' feats, which stand at the page's left (2026-12-23).
+      // By the last boss it hung behind the gods' feats, which stand along the top at the page's left (2026-12-23).
       const boss = layoutFor(box, encounterOf(engine.observe(lastBoss))!).foes;
       const by = boardAt(box.size.w, false, boss);
-      for (const f of boss.filter((x) => x.intent.y < 118)) expect(by.x + by.w).toBeLessThan(f.intent.x - 60);
-      if (box.size.w > 1024) expect(by.x).toBe(middle.x);
+      expect(by.x).toBeLessThan(middle.x);
+      expect(by.drop).toBeGreaterThan(middle.drop);
     }
   });
 
