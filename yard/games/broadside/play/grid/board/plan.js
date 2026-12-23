@@ -10,7 +10,12 @@ const same = (a, b) => String(a) === String(b), TAU = Math.PI * 2
 const dart = (x, z, s) => [[x + 0.16 * s, z], [x - 0.12 * s, z + 0.12 * s], [x - 0.05 * s, z], [x - 0.12 * s, z - 0.12 * s]], hull = (l, w) => [[l / 2, 0], [l * 0.22, w / 2], [-l / 2, w * 0.42], [-l / 2, -w * 0.42], [l * 0.22, -w / 2]]
 const FLIGHT = [dart(0.16, 0, 1.2), dart(-0.14, 0.2, 1.2), dart(-0.14, -0.2, 1.2)], LONG = { corvette: [0.6, 0.26], tug: [0.42, 0.3], boardingBoat: [0.46, 0.2], frigate: [0.8, 0.34], destroyer: [0.8, 0.24], tender: [0.66, 0.36], decoy: [0.44, 0.26], minelayer: [0.6, 0.3], torpedo: [0.44, 0.1], slowTorpedo: [0.5, 0.16], smallTorpedo: [0.3, 0.08] }
 const FLIES = new Set(['fighters', 'bombers', 'drones', 'leadFlight', 'guardFlight', 'flight'])
-export const mark = (kind, big = 1) => (FLIES.has(kind) ? FLIGHT : [hull(...(LONG[kind] ?? [0.7, 0.24]).map((n) => n * big))])
+/** A mine: a ball with its horns, as it lies there afterwards. */
+const MINE = [Array.from({ length: 12 }, (_, i) => [Math.cos(i * TAU / 12) * 0.18, Math.sin(i * TAU / 12) * 0.18]), ...Array.from({ length: 8 }, (_, i) => [[-0.035, 0.16], [-0.03, 0.31], [0.03, 0.31], [0.035, 0.16]].map(([u, w]) => { const a = i * TAU / 8, c = Math.cos(a), n = Math.sin(a); return [u * c - w * n, u * n + w * c] }))]
+export const mark = (kind, big = 1) => (kind === 'mine' ? MINE : FLIES.has(kind) ? FLIGHT : [hull(...(LONG[kind] ?? [0.7, 0.24]).map((n) => n * big))])
+
+/** What will lie on that space at the end of the turn, as a mark in the colour of whose it is. */
+export const ghosted = (sc, kind, c, face, color, k, big) => { const [x, z] = sc.flat(c), a = sc.face(face), [n, m] = [Math.cos(a) * sc.S, Math.sin(a) * sc.S]; for (const p of mark(kind, big)) sc.low.poly(p.map(([u, w]) => [x + u * n - w * m, z + u * m + w * n]), color, k, 0.95) }
 
 /** What each of his takes of her hull when this turn ends, by its id: that burns, and what comes to nothing is thin. (The lead, 2026-12-23: on a full board it is what one must see first.) */
 export const burns = (turn) => { const out = new Map(); for (const e of turn?.events ?? []) if (e.t === 'hit' && e.to === 'me' && e.his && e.dmg > 0 && /^[sf]\d/.test(e.by)) out.set(e.by, (out.get(e.by) ?? 0) + e.dmg); return out }
@@ -23,7 +28,7 @@ const stones = (sc, c) => { const [x, z] = sc.flat(c); for (const p of STONES) {
 export function plan(t, f, idle = new Map()) {
   const sc = t.scene, { low, high } = sc, v = f.seen, turn = f.turns[0]; if (!turn) return
   const at = (c) => sc.flat(c), ships = v.ships ?? [], hurts = burns(turn), body = new Map(bodies(v).map((q) => [q.id, q])), after = new Map(bodies(turn.after).map((q) => [q.id, q]))
-  const ghost = (kind, c, face, color, k, big) => { const [x, z] = at(c), a = sc.face(face), [n, m] = [Math.cos(a) * sc.S, Math.sin(a) * sc.S]; for (const p of mark(kind, big)) low.poly(p.map(([u, w]) => [x + u * n - w * m, z + u * m + w * n]), color, k, 0.95) }
+  const ghost = (...of) => ghosted(sc, ...of)
   const short = (a, b, cut) => { const dx = b[0] - a[0], dz = b[1] - a[1], d = Math.hypot(dx, dz) || 1, k = Math.min(cut, d * 0.35); return [[a[0] + dx / d * k, a[1] + dz / d * k], [b[0] - dx / d * k, b[1] - dz / d * k]] }
   const arrow = (a, b, w, color, k, o = {}) => { const d = Math.atan2(b[1] - a[1], b[0] - a[0]), s = 8 + w * 2.6, e = [b[0] - Math.cos(d) * s * 0.4, b[1] - Math.sin(d) * s * 0.4]; low.line([a, e], w, color, k, o); low.tip(b, d, s, color, Math.min(1, k * 1.15), (o.y ?? 0.6) + 0.1) }
 
