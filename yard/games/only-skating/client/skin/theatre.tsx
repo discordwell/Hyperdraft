@@ -63,7 +63,8 @@ function leaving(rig: Pick<Cast, 'animate' | 'plays'>, root: Group): Pick<Cast, 
       const at = act?.name === LEAVES ? act.at : 1, round = Math.min(1, at/GOES.turn), foot = Math.max(0, at-GOES.turn)/(1-GOES.turn)*GOES.steps;
       const part = foot-Math.floor(foot), swing = foot > 0 && foot < GOES.steps ? Math.sin(part*Math.PI) : 0;
       root.rotation.set(0, Math.PI*round*round*(3-2*round), swing*GOES.rock*(Math.floor(foot)%2 ? 1 : -1));
-      return [(Math.floor(foot)+part*part*(3-2*part))/GOES.steps*GOES.far, swing*GOES.up];
+      root.position.x += (Math.floor(foot)+part*part*(3-2*part))/GOES.steps*GOES.far;
+      root.position.y += swing*GOES.up;
     },
   };
 }

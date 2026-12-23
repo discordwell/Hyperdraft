@@ -3,6 +3,7 @@
 //
 //   node games/only-skating/audio/listen-turns.ts --out <dir> [--track <file>] [--stems] [--fast] [--only <word>[,<word>…]]
 //
+// `--only session`: a fight and the pages after it, a Rest and a boss, and the loudness of the three as one.
 // `--track`: the built track (tools/audio/build.ts), or none. `--stems`: the effects alone, and the music and air alone, as
 // files too.
 
@@ -17,7 +18,7 @@ import { heard, over, picture } from "./ears.ts";
 import { SOUNDS, take } from "./table.ts";
 import type { Turn } from "./turns.tsx";
 
-type Turns = { turns(client: unknown, ctx: unknown, track: readonly Float32Array[] | null, set: { readonly music: number; readonly effects: number; readonly speed: "normal" | "fast" }, only?: readonly string[]): Promise<readonly Turn[]> };
+type Turns = { readonly SESSION: string; turns(client: unknown, ctx: unknown, track: readonly Float32Array[] | null, set: { readonly music: number; readonly effects: number; readonly speed: "normal" | "fast" }, only?: readonly string[]): Promise<readonly Turn[]> };
 
 const flag = (name: string): string | undefined => {
   const i = process.argv.indexOf(name);
@@ -84,3 +85,8 @@ for (const [i, t] of whole.entries()) {
   ].sort((a, b) => a.at - b.at);
   for (const x of rows) console.log(`${x.at.toFixed(3).padStart(8)}  ${x.say}`);
 }
+// A session as one: what a player sets the volume for.
+const session = whole.filter((t) => t.name.startsWith(other.SESSION));
+if (session.length > 1) console.log(write("session", { name: "session", channels: [0, 1].map((c) => Float32Array.from(session.flatMap((t) => Array.from(t.channels[c]!)))), started: [], pressed: [] }));
+// The game's own timers would keep this open.
+process.exit(0);
