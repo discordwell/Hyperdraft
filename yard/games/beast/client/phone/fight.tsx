@@ -446,7 +446,8 @@ const equalTabs = (count: number, hand: Rect): readonly HandSpot[] => phoneHandS
 const TAB_NAME_PX = [12, 11.5, TEXT_LEAST, 10.5, 10, 9.5, 9, 8.5, 8] as const;
 export const TAB_NAME_LEAST = 8;
 export const TAB_LINE = 1.06;
-export const TAB_PAD = 1;
+/** The room inside a tab's border, and at its top, where its name stands clear of the clip over it. */
+export const TAB_PAD = 1, TAB_TOP = 3;
 /** What a tab's border and padding take of its width. */
 export const TAB_IN = 2 * (TAB_PAD + 2);
 /** Between two tabs. */
@@ -457,7 +458,7 @@ const TAB_MARKS_H = 13;
 const TAB_WIDE = 140;
 export const TAB_SAYS_W = 84;
 
-const tabRows = (h: number) => (px: number): number => Math.floor((h - TAB_IN - TAB_MARKS_H) / (px * TAB_LINE));
+const tabRows = (h: number) => (px: number): number => Math.floor((h - 4 - TAB_TOP - TAB_PAD - TAB_MARKS_H) / (px * TAB_LINE));
 /** A card's name on its tab: whole over its marks, and no word of it broken. */
 export const tabName = (name: string, w: number, h: number): NameSet => nameIn(name, w - TAB_IN, tabRows(h), TAB_NAME_PX, TEXT_LEAST);
 const holdsName = (name: string, w: number, h: number): boolean => setName(name, w - TAB_IN, tabRows(h), TAB_NAME_PX, TEXT_LEAST) !== null;
