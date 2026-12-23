@@ -6,14 +6,14 @@ import { rules } from "../../../packages/mechanics/src/index.ts";
 import { EVENTS } from "./events.ts";
 import { economy, road } from "./road.ts";
 import { withTracks } from "./tracks.ts";
-import { cards } from "./cards/index.ts";
+import { cards, leans } from "./cards/index.ts";
 import { offerWeight } from "./cards/offers.ts";
 import { beasts1, fights1 } from "./foes/act1.ts";
 import { beasts2, fights2, left2 } from "./foes/act2.ts";
 import { beasts3, fights3 } from "./foes/act3.ts";
 import { FLAGS, INTRO, SPEAKERS, endingOf, scenesOf } from "./story.ts";
 import { favors, jarCards, jars } from "./potions.ts";
-import { WEDGE, relics } from "./relics.ts";
+import { WEDGE, asks, relics } from "./relics.ts";
 import { withBeasts } from "../mechanics/beasts.ts";
 import { moultRule } from "../mechanics/moult.ts";
 import { roadFaults, roadHub, withRoad } from "../mechanics/road.ts";
@@ -73,4 +73,4 @@ const content: Content = {
   intro: INTRO,
 };
 
-export const game: Game = { content, anyBuild: true, rules: { ...rules, mechanics: { defining: withTally(withTracks(withRoad(withThings({ ...withBeasts(moultRule), offerWeight, check: (g) => roadFaults(g, EVENTS), hub: roadHub(EVENTS) }, { start: WEDGE, jars })), OPENERS, THIRDS)) } }, statuses, words };
+export const game: Game = { content, anyBuild: true, rules: { ...rules, mechanics: { defining: withTally(withTracks(withRoad(withThings({ ...withBeasts(moultRule), offerWeight, check: (g) => roadFaults(g, EVENTS), hub: roadHub(EVENTS) }, { start: WEDGE, jars, asks, leans })), OPENERS, THIRDS)) } }, statuses, words };
