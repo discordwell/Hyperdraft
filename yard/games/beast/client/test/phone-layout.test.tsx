@@ -34,6 +34,7 @@ import type { Tagged } from "../in-locker.ts";
 import { TAKE, inLocker } from "../in-locker.ts";
 import { miniName } from "../trays.tsx";
 import { DRAWER_TAB, ENDING_BUTTON_W, ROOM, columnsOf, phoneDrawerLayout, phoneEndingLayout, phoneFightPage, phonePlanGeometry, phonePopout, phoneRestLayout, phoneRestedLayout, phoneRewardLayout, phoneRunLayout, phoneSceneLayout, phoneShopLayout, phoneStudyLayout, phoneTitleLayout, phoneTraySheet, sheetParts } from "../phone/pages.tsx";
+import { cardFace } from "../wiki.tsx";
 import type { Page, Part } from "../phone/rect.tsx";
 import { BONUS_PX, BONUS_REST } from "../phone/views.tsx";
 import { BAR_H, PHONE_NARROW, PHONE_SHORT, PHONE_SIZES, PHONE_WIDE, RULES_LEAST, TAP, TEXT_LEAST, inside, least, lineH, meets, wrap } from "../phone/rect.tsx";
@@ -479,7 +480,15 @@ describe("the pages between fights on a phone", () => {
       const [a, b] = [sheet.faces[0]!, sheet.faces[1]!];
       expect([a.x >= room.x, a.x + a.w <= b.x, b.x + b.w <= sheet.act.x, a.y + a.h <= room.y + room.h, sheet.close.y + sheet.close.h <= sheet.act.y], at(s)).toEqual([true, true, true, true, true]);
       expect(a.w, at(s)).toBeGreaterThanOrEqual(136);
-      for (const cards of [0, 5, 12, 24]) keep(phoneStudyLayout(s, { bar: RUN_BAR, cards, reading: true, ways: 3 }), `Ruth's page, ${cards} cards`);
+      const says = Object.values(game.content.cards).map((c) => cardFace(c.id)!);
+      for (const n of [0, 5, 12, 24]) keep(phoneStudyLayout(s, { bar: RUN_BAR, cards: says.slice(0, n), reading: true, ways: 3 }), `Ruth's page, ${n} cards`);
+      // Every card's words stand whole at 15 px, and at the least three cards are read before the list is scrolled.
+      const page = phoneStudyLayout(s, { bar: RUN_BAR, cards: says, reading: false, ways: 1 });
+      for (const [i, c] of says.entries()) {
+        const { w, h } = page.tabs[i]!, words = wrap(c.text, 15, w - 20);
+        expect([c.title, words.fits, words.lines * lineH(15) + lineH(14) + 10 <= h], at(s)).toEqual([c.title, true, true]);
+      }
+      expect(page.parts.filter((p) => p.name.startsWith("card ")).length, at(s)).toBeGreaterThanOrEqual(3);
     }
   });
 

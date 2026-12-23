@@ -14,6 +14,7 @@ import { Art } from "../../../../packages/shell/src/ui/Art.tsx";
 import { ActionButton, UiButton } from "../../../../packages/shell/src/ui/Button.tsx";
 import { Card } from "../pictured.tsx";
 import { CardsCell, shutInOf } from "../offer.tsx";
+import { RulesText } from "../../../../packages/shell/src/ui/card/Card.tsx";
 import { Glyph } from "../../../../packages/shell/src/ui/Glyph.tsx";
 import { shortOf, whyNot } from "../../../../packages/shell/src/ui/refused.ts";
 import { BarItem, RunBar } from "../../../../packages/shell/src/ui/RunBar.tsx";
@@ -44,7 +45,8 @@ import type { BeastObs, Model, Shape } from "../shape.tsx";
 import { HERO, VALUE, ZONE } from "../shape.tsx";
 import { CHALK, PALETTE } from "../skin.tsx";
 import { stopNow, useCardComes, useDeckNow, useMoney, walksTo } from "../stop-moves.ts";
-import { InHerHands, studyPlace } from "../study.tsx";
+import type { Stack } from "../study.tsx";
+import { InHerHands, stacked, studyPlace } from "../study.tsx";
 import { cardNumbers, faceOf, forThisFight, pageObs, pileCards, presentedHand, raisedNumbers } from "../table.tsx";
 import { valueField } from "../../../../packages/shell/src/ui/plate/PlateParts.tsx";
 import { openWiki } from "../../../../packages/shell/src/wiki/store.ts";
@@ -56,7 +58,7 @@ import type { BarNeeds } from "./bar.tsx";
 import { phoneBar } from "./bar.tsx";
 import { TabMarks } from "./marks.tsx";
 import type { Page as Laid } from "./rect.tsx";
-import { DRAWER_TAB, drawerPanel, phonePlanGeometry, phoneRestLayout, phoneRewardLayout, phoneRunLayout, phoneShopLayout, phoneStudyLayout, phoneTraySheet, TRAY } from "./pages.tsx";
+import { DRAWER_TAB, SAID_TAB, drawerPanel, phonePlanGeometry, phoneRestLayout, phoneRewardLayout, phoneRunLayout, phoneShopLayout, phoneStudyLayout, phoneTraySheet, TRAY } from "./pages.tsx";
 import type { Listed } from "./parts.tsx";
 import { PhoneSheet, PhoneStyle, box, listedWords } from "./parts.tsx";
 import { TAP, lineH } from "./rect.tsx";
@@ -718,8 +720,9 @@ function TabBody(props: { readonly face: ReturnType<typeof faceOf>; readonly car
 // ---- Ruth's page --------------------------------------------------------------------------------------------------------
 
 /**
- * Ruth's page on a phone: the heading, the cards she can make better as tabs (a tap opens the card as it is with the
- * card made better beside it, and MAKE BETTER), and in the column his own reading while she is held and the ways on.
+ * Ruth's page on a phone: the heading, the cards she can make better with their words, equal ones once (a tap opens the card
+ * as it is with the card made better beside it, and MAKE BETTER), and in the column his own reading while she is held and
+ * the ways on.
  */
 export function PhoneStudy(props: Dressed) {
   const m = props.model;
@@ -735,10 +738,12 @@ export function PhoneStudy(props: Dressed) {
     );
   const work = workOf(o);
   const held = ruthHeld(o) && work === "upgrade";
-  const l = phoneStudyLayout(props.box.size, { bar: barNeedsOf(o, props.dress?.middle !== undefined), cards: places.length, reading: held, ways: parts.plain.length });
+  const cards = stacked(places).map((c) => {
+    const card = o.run.deck.find((x) => x.uid === c.uid) ?? c.card;
+    return { c, card, face: faceOf(card, c.uid, o) };
+  });
+  const l = phoneStudyLayout(props.box.size, { bar: barNeedsOf(o, props.dress?.middle !== undefined), cards: cards.map((x) => x.face), reading: held, ways: parts.plain.length });
   const area = rectOf(l, "cards")!;
-  const tabW = rectOf(l, "card 1")?.w ?? 128;
-  const cols = Math.max(1, Math.floor((area.w + 6) / (tabW + 6)));
   const shown = parts.cards.find((c) => c.uid === sheet) ?? null;
   const now = shown === null ? null : (o.run.deck.find((c) => c.uid === shown.uid) ?? null);
   return (
@@ -750,13 +755,10 @@ export function PhoneStudy(props: Dressed) {
         </div>
       )}
       <div data-zone="study" style={{ ...box(area), overflowY: "auto", overflowX: "hidden" }}>
-        <div style={{ position: "relative", height: Math.ceil(places.length / cols) * (56 + 6) }}>
-          {places.map((c, i) => {
-            const card = o.run.deck.find((x) => x.uid === c.uid) ?? c.card;
-            const face = faceOf(card, c.uid, o);
-            const r: Rect = { x: (i % cols) * (tabW + 6), y: Math.floor(i / cols) * (56 + 6), w: tabW, h: 56 };
-            return c.made ? <MadeTab key={c.uid} uid={c.uid} face={face} card={card} o={o} r={r} /> : <StudyTab key={c.uid} uid={c.uid} face={face} card={card} o={o} r={r} says={work === "remove" ? (keptWhy(card, c.k, true) ?? PAGE_WORK[work].press) : PAGE_WORK[work].press} off={c.k === null} open={() => setSheet(c.uid)} />;
-          })}
+        <div style={{ position: "relative", height: l.tall }}>
+          {cards.map(({ c, card, face }, i) =>
+            c.made ? <MadeTab key={c.key} c={c} face={face} r={l.tabs[i]!} /> : <StudyTab key={c.key} c={c} face={face} r={l.tabs[i]!} says={work === "remove" ? (keptWhy(card, c.k, true) ?? PAGE_WORK[work].press) : PAGE_WORK[work].press} off={c.k === null} open={() => setSheet(c.uid)} />,
+          )}
         </div>
       </div>
       <Ways l={l} legal={parts.plain} names={parts.plain.map((_, i) => `way ${i + 1}`)} back={o.screen.back === true} finish={finishWords(studyLeft(o), studyAll(o), work)} />
@@ -779,15 +781,31 @@ export function PhoneStudy(props: Dressed) {
   );
 }
 
-/** A card made better on this visit, in its place (views.tsx `studyPlaces`): its tab as the deck holds it now, marked. */
-function MadeTab(props: { readonly uid: number; readonly face: ReturnType<typeof faceOf>; readonly card: CardFaceView; readonly o: Observation; readonly r: Rect }) {
+/** A card of a list with its words, inside: its name, how many he holds of it, and what it says, whole (pages.tsx `saidTabs`). */
+function SaidBody(props: { readonly face: ReturnType<typeof faceOf>; readonly n: number }) {
+  return (
+    <>
+      <span className="display" style={{ display: "flex", justifyContent: "space-between", gap: 6, fontSize: SAID_TAB.name, lineHeight: `${lineH(SAID_TAB.name)}px` }}>
+        <span>{props.face.title}</span>
+        {props.n > 1 && <span data-copies-chip={props.n}>×{props.n}</span>}
+      </span>
+      <span data-words="rules" style={{ fontSize: SAID_TAB.words, lineHeight: `${lineH(SAID_TAB.words)}px` }}>
+        <RulesText text={props.face.text} size={SAID_TAB.words} tips={false} />
+      </span>
+    </>
+  );
+}
+const SAID: CSSProperties = { ...TAB, justifyContent: "flex-start", padding: `4px ${SAID_TAB.side}px` };
+
+/** Cards she has made better on this visit, in their place (views.tsx `studyPlaces`): as the deck holds them now, marked. */
+function MadeTab(props: { readonly c: Stack; readonly face: ReturnType<typeof faceOf>; readonly r: Rect }) {
   const tip = useSaid(madeTip(props.face));
   return (
-    <span {...tip} {...studyPlace(props.uid)} role="img" aria-label={madeTip(props.face).title} style={box(props.r)}>
-      <span style={{ ...TAB, width: "100%", height: "100%", opacity: 0.6 }}>
-        <TabBody face={props.face} card={props.card} o={props.o} w={props.r.w} />
+    <span {...tip} {...studyPlace(props.c.uid)} role="img" aria-label={madeTip(props.face).title} style={box(props.r)}>
+      <span style={{ ...SAID, width: "100%", height: "100%", opacity: 0.6 }}>
+        <SaidBody face={props.face} n={props.c.n} />
       </span>
-      <MadeMark h={20} style={{ left: "auto", right: 4, top: 4, transform: "none" }} />
+      <MadeMark h={20} style={{ left: "auto", right: 40, top: 2, transform: "none" }} />
     </span>
   );
 }
@@ -799,16 +817,18 @@ const onHerTable = (size: { readonly w: number; readonly h: number }) => {
 };
 
 /** A card on Ruth's page: a tap, or a hold, opens it as it is with the card made better beside it. */
-function StudyTab(props: { readonly uid: number; readonly face: ReturnType<typeof faceOf>; readonly card: CardFaceView; readonly o: Observation; readonly r: Rect; readonly says: string; readonly off: boolean; readonly open: () => void }) {
-  const tip = useSaid({ title: props.face.title, line: `${props.face.text} ${props.says}` });
+function StudyTab(props: { readonly c: Stack; readonly face: ReturnType<typeof faceOf>; readonly r: Rect; readonly says: string; readonly off: boolean; readonly open: () => void }) {
+  const { c, face } = props;
+  const tip = useSaid({ title: face.title, line: `${face.text} ${props.says}` });
   const open = useRef(props.open);
   useLayoutEffect(() => void (open.current = props.open));
   const [hold] = useState(() => holdOpens(() => window, () => open.current()));
   useEffect(() => hold.stop, [hold]);
   return (
     <span onPointerDown={hold.down} style={{ display: "contents" }}>
-      <UiButton control={`study-${props.face.title}`} label={`Read ${props.face.title}`} tip={tip} attrs={studyPlace(props.uid)} onClick={props.open} style={{ ...box(props.r), ...TAB, ...(props.off ? SHORT : {}) }}>
-        <TabBody face={props.face} card={props.card} o={props.o} w={props.r.w} />
+      <UiButton control={`study-${face.title}`} label={`Read ${face.title}`} tip={tip} attrs={{ ...studyPlace(c.uid), ...(c.n > 1 ? { "data-study-more": "" } : {}) }} onClick={props.open} style={{ ...box(props.r), ...SAID, ...(props.off ? SHORT : {}) }}>
+        <SaidBody face={face} n={c.n} />
+        {c.done > 0 && <MadeMark h={20} style={{ left: "auto", right: 40, top: 2, transform: "none" }} />}
       </UiButton>
     </span>
   );
