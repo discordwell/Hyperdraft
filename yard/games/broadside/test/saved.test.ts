@@ -6,7 +6,8 @@ import type { ActionKey } from "../../../packages/shell/src/engine.ts";
 import { openEnvelope } from "../../../packages/shell/src/game.ts";
 import { memoryStore, readSlot } from "../../../packages/shell/src/session/save.ts";
 import { Session, expectOf } from "../../../packages/shell/src/session/session.ts";
-import { run } from "../content/run.ts";
+import { fight, run } from "../content/run.ts";
+import { captain } from "../play/grid/players/captain.mjs";
 import type { Run } from "../play/run/road.mjs";
 import type { Shape } from "../client/engine.ts";
 import { engine } from "../client/engine.ts";
@@ -31,6 +32,16 @@ function played(done: (s: Run) => boolean, seed = 7): { readonly state: Run; rea
   return { state, keys };
 }
 const inFight = played((s) => s.place === "fight" && (s.fight as { turn?: number }).turn !== 1 && s.fight !== null).state;
+
+type Match = { readonly captain: { readonly temper: string }; readonly waits: number; readonly him: { readonly deck: readonly string[] } };
+/** A run as its first match begins: the map leads there, and the short fights before it are won by whoever plays by lot. */
+function met(): Run {
+  for (let seed = 1; seed < 200; seed++) {
+    const { state } = played((s) => s.end !== null || (s.place === "fight" && (s.fight as Partial<Match>).captain !== undefined), seed);
+    if (state.end === null) return state;
+  }
+  throw new Error("no run came to a captain");
+}
 
 const left = (state: Run): string => JSON.stringify({ v: 2, game: "broadside", schema: engine.schema, contentHash: "an-earlier-build", variant: null, state, profile: null, kept: null, rec: null, undo: null });
 
@@ -80,6 +91,53 @@ describe("a match that is over", () => {
     const o = openEnvelope<Shape>(left(old as Run), now);
     expect(o.kind).toBe("ok");
     expect(run.step(old as Run, "end").state.place).toBeDefined();
+  });
+});
+
+describe("a match against a captain", () => {
+  /** What the page does after every turn: he thinks from what he may know, and all his orders are one key. */
+  const his = (s: Run): string => { const f = s.fight as Match; return `his:${captain(fight.veiled(fight.turned(f)), f.captain.temper, "regular").join(";")}`; };
+  const step = (s: Run, key: string): Run => { const r = engine.step(s, key as ActionKey); if (!r.ok) throw new Error(`${key}: ${r.reason}`); return r.state; };
+  const waits = (s: Run): boolean => (s.fight as Match).waits === 1;
+  const began = met();
+
+  it("is the same one when the run is opened again, before he has ordered, after it, and in the middle of a turn", () => {
+    let page = began;
+    let turns = 0;
+    for (; turns < 3 && page.place === "fight"; turns++) {
+      expect(waits(page)).toBe(true);
+      const key = his(page);
+      const opened = openEnvelope<Shape>(left(page), now);
+      expect(opened.kind).toBe("ok");
+      if (opened.kind !== "ok") return;
+      expect(his(opened.envelope.state), "he orders the same again").toBe(key);
+      page = step(page, key);
+      let again = step(opened.envelope.state, key);
+      const mine = engine.legal(page).find((l) => l.action.kind === "card");
+      for (const k of [...(mine === undefined ? [] : [mine.key]), "end"]) {
+        const o = openEnvelope<Shape>(left(again), now);
+        expect(o.kind).toBe("ok");
+        if (o.kind !== "ok") return;
+        page = step(page, k);
+        again = step(o.envelope.state, k);
+        expect(copy(again)).toEqual(copy(page));
+      }
+    }
+    expect(turns).toBeGreaterThan(1);
+  });
+  it("keeps his orders among the keys, so that it is played back without him, and Undo stops at them", () => {
+    let s = began;
+    const stood = [copy(s.fight)];
+    for (let i = 0; i < 2; i++) for (const k of [his(s), "end"]) { s = step(s, k); stood.push(copy(s.fight)); }
+    expect(s.match!.keys.filter((k) => k.startsWith("his:")).length).toBe(2);
+    expect(run.replay(copy(s.match!)).map((b) => copy(b.state))).toEqual(stood);
+    const r = engine.step(began, his(began) as ActionKey);
+    expect(r.ok && engine.undoable(r.action, r.log)).toBe(false);
+  });
+  it("is refused when his deck holds what this build has not", () => {
+    const f = began.fight as Match;
+    const gone = { ...began, fight: { ...f, him: { ...f.him, deck: ["gone", ...f.him.deck] } } };
+    expect(openEnvelope<Shape>(left(gone as unknown as Run), now).kind).toBe("stale");
   });
 });
 

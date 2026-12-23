@@ -219,8 +219,8 @@ function land(what, d, t) {
 const SEEN = 'broadside.shadow.refresher', seen = (set) => { try { if (set) localStorage.setItem(SEEN, '1'); return !!localStorage.getItem(SEEN) } catch { return false } }
 /** Whatever fight stood there stands there again. */
 const led = (show) => (t, first) => { const stood = t.guided ? null : t.state, was = t.road?.on; show(t, () => { seen(true); if (t.road?.back(was)) return; t.begin(stood); if (first) t.menu() }) } // after the very first lessons he chooses what to begin: the voyage stands first there (a player who was told nothing had to look for it, 2026-12-22)
-/** The captain thinks a few milliseconds at a time, so that the turn that is being seen does not stand still. How far he looks stands with him (captains.mjs); on Regular it is one turn. */
-const thinks = (s) => new Promise((done) => {
+/** The captain thinks a few milliseconds at a time, so that the turn that is being seen does not stand still. How far he looks stands with him (captains.mjs); on Regular it is one turn. A run that is opened again in a match asks him before this page has its table, so the table comes along. */
+const thinks = (s, table) => new Promise((done) => {
   const hard = (table.road?.on ? table.road.state.hard : table.choice.hard) === 'hard', it = captaining(rules.veiled(rules.turned(s)), s.captain.temper, hard ? { ...HARD, far: s.captain.far ?? HARD.far } : REGULAR)
   const more = () => { const stop = performance.now() + 7; try { for (;;) { const r = it.next(); if (r.done) return done(`his:${r.value.join(';')}`); if (performance.now() > stop && !document.hidden) return void setTimeout(more, 4) } } catch (e) { console.warn('the captain gave no orders; the plain one does', e); done('his') } }
   more()

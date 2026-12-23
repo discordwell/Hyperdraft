@@ -1,13 +1,16 @@
-// The built site as a person meets it: node games/broadside/test/site.check.mjs [--phone] [--pictures DIR], from yard/ after
+// The built site as a person meets it: node games/broadside/test/site.check.mjs [--phone] [--match] [--pictures DIR], from yard/ after
 // `pnpm client:build --game broadside`. It serves the build under a sub-path as the host does, starts a run by the title's
 // button, looks at the lessons and leaves them (before the run, from the drawer on the map and in a fight), goes to a fight,
 // lays a card, ends a turn, reloads, goes on, and holds the page's run against the saved one after each. It fails on any
-// error of the page. About two minutes.
+// error of the page. About two minutes. --match: instead of all that, a fight is won with its last key, and
+// then a match, from a run that stands before its first captain: he orders, a turn is played, the page is read again before he has ordered and after it, and it is the same match. Half a minute.
 import { createReadStream, existsSync, readdirSync, statSync } from 'node:fs'
 import { createServer } from 'node:http'
 import { createRequire } from 'node:module'
 import { homedir } from 'node:os'
 import { extname, join, resolve } from 'node:path'
+import * as fight from '../play/grid/shadow/rules.mjs'
+import { road } from '../play/run/road.mjs'
 
 const yard = resolve(import.meta.dirname, '../../..'), dist = join(yard, 'packages/shell/dist/broadside'), AT = '/roguelike/broadside/', arg = (n) => (process.argv.includes(n) ? process.argv[process.argv.indexOf(n) + 1] : null), phone = process.argv.includes('--phone'), pictures = arg('--pictures')
 const { chromium } = createRequire(join(yard, 'packages/shell/package.json'))('@playwright/test'), cache = join(homedir(), '.cache/ms-playwright')
@@ -18,9 +21,16 @@ const server = createServer((q, r) => { if (q.url === `${AT}runlog`) return r.wr
 await new Promise((go) => server.listen(0, '127.0.0.1', go))
 const address = `http://127.0.0.1:${server.address().port}${AT}`
 const browser = await chromium.launch({ executablePath: shell, args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] }), errors = []
+const match = process.argv.includes('--match')
+const R = road(fight)
+/** The first run played by lot in which this is so: how it stood there, and one key before. */
+function lot(is) {
+  for (let seed = 1; seed < 300; seed++) { let s = R.start(seed, 'hard'), n = seed; for (let i = 0; i < 4000 && !s.end; i++) { const keys = R.legal(s).map((k) => k.key); n = (Math.imul(n, 1103515245) + 12345) >>> 0; const key = keys.includes('sail') ? 'sail' : keys[(n >>> 8) % keys.length], was = s; s = R.step(s, key).state; if (is(s, was)) return { s, was, key } } }
+  throw new Error('no run came there')
+}
 const CELL = 0.03 // of the page's width: what a cell has at least where the board has the eye
 const must = (is, why) => { if (!is) throw new Error(why) }
-try {
+check: try {
   const page = await browser.newPage(phone ? { viewport: { width: 844, height: 390 }, hasTouch: true, isMobile: true, deviceScaleFactor: 2 } : { viewport: { width: 1728, height: 934 } })
   page.on('pageerror', (e) => errors.push(String(e.stack).slice(0, 700))); page.on('console', (m) => m.type() === 'error' && errors.push(m.text().slice(0, 700))); page.on('response', (r) => r.status() >= 400 && errors.push(`${r.status()} ${r.url()}`))
   let n = 0; const shot = async (name) => { if (pictures) await page.screenshot({ path: join(pictures, `${phone ? 'phone' : 'desk'}-${++n}-${name}.png`) }) }
@@ -30,10 +40,25 @@ try {
   /** The run as it is saved, and as the page has it. */
   const saved = () => page.evaluate(() => JSON.parse(localStorage.getItem('yard.broadside.save')).state), mine = () => T(() => JSON.parse(JSON.stringify(window.table.road.state)))
   const agree = async (when) => { const [a, b] = [JSON.stringify(await saved()), JSON.stringify(await mine())]; must(a === b, `the page and the saved run differ ${when}`) }
-  const rest = () => frame().waitForFunction(() => !window.table.busy, null, { timeout: 60000 })
+  const rest = () => frame().waitForFunction(() => !window.table.busy, null, { timeout: 40000 }).catch(async (e) => { await shot('stuck'); throw new Error(`the page never came to rest: ${JSON.stringify(await T(() => ({ guided: window.table?.guided, on: window.table?.road?.on, place: window.table?.road?.state?.place, busy: window.table?.busy, turn: window.table?.state?.turn, waits: window.table?.state?.waits })).catch((e) => String(e)))}, ${e.message}`) })
 
   await page.goto(address); await title('new-hard').waitFor(); await page.waitForTimeout(800); await shot('title')
   await press(title('new-hard')); await there(); await page.waitForTimeout(2500); await shot('first')
+  const over = async () => { must(!errors.length, errors.join('\n')) }
+  if (match) {
+    /** The run opened again from what is saved: it stands where it stood. state: this one is put in its place first, from another page of the site, for the shell saves its own run as it goes. */
+    const again = async (state) => { if (state) { await page.goto(`${address}wiki/index.html`); await page.evaluate((s) => { localStorage.setItem('broadside.shadow.refresher', '1'); const k = 'yard.broadside.save'; localStorage.setItem(k, JSON.stringify({ ...JSON.parse(localStorage.getItem(k)), state: s, rec: null, undo: null })) }, state); await page.goto(address) } else await page.reload(); await title('continue').waitFor(); await press(title('continue')); await there(); if (state) must((await mine()).seed === state.seed && (await mine()).at === state.at, 'the run that was put in did not open') }
+    const his = async () => (await saved()).match.keys.filter((k) => k.startsWith('his')), ordered = async (n) => { for (let i = 0; i < 150 && (await his()).length < n; i++) await page.waitForTimeout(200); must((await his()).length === n, `he has not ordered ${n} times`); must((await his()).every((k) => k.startsWith('his:')), 'the plain captain ordered: the real one failed'); await rest(); await agree(`after his orders ${n}`) }
+    // a fight that is won with the next key: the page of the stop comes, and the run goes on from it
+    const wins = lot((s, was) => was.place === 'fight' && s.place === 'stop'); await again(wins.was); await rest(); await page.waitForTimeout(1500); await T((k) => void window.table.press(k), wins.key); await rest(); await page.waitForTimeout(3500); await shot('won')
+    must(await T(() => [...document.querySelectorAll('.road')].some((e) => !e.hidden && e.offsetHeight > 0)), 'nothing came after a fight that was won'); must((await saved()).place === 'stop', 'the run did not go on after a fight that was won'); await agree('after a fight that was won')
+    await again(lot((s) => s.place === 'fight' && s.fight.captain).s); await ordered(1); await page.waitForTimeout(2500); await shot('match'); const first = await saved()
+    await again(); await rest(); must(JSON.stringify(await mine()) === JSON.stringify(first), 'after his orders the match did not open where it stood')
+    await press(game().locator('[data-do=end]')); await rest(); await ordered(2); await page.waitForTimeout(1500); await shot('match-turn'); const second = await saved()
+    // the same turn, read again while he still thinks: he comes to the same orders
+    const before = R.step(first, 'end').state; await again(before); await ordered(2); must(JSON.stringify(await saved()) === JSON.stringify(second), 'he ordered something else when the page was read again'); await shot('match-again')
+    await over(); console.log(`holds: a match ${phone ? 'by touch' : 'on the desk'}, he ordered twice, the page was read again before and after his orders, and it is the same match, no error`); break check
+  }
   /** The lessons, wherever they were opened: the board has the eye there, also when whatever the map had begun is long over, and she lies large in it. Then they are left, and what stood there stands there again. */
   const lesson = async (where) => {
     await page.waitForTimeout(3000); must(await T(() => window.table.guided && !window.table.road.on), `no lesson ${where}`); await shot(`lesson ${where}`.replaceAll(' ', '-'))
@@ -66,6 +91,6 @@ try {
   for (let i = 0; i < 40 && (await saved()).place === 'fight'; i++) { await T(() => { const t = window.table; if (t.keys().includes('fire')) t.press('fire'); t.press('end') }); await page.waitForTimeout(150); await T(() => window.table.skip()); await rest(); await page.waitForTimeout(150) }
   const after = await saved(); must(after.place !== 'fight', 'the fight never ended'); await page.waitForTimeout(3000); await shot('after-the-fight'); await agree('after the fight')
   must(await T((end) => (end ? !document.querySelector('.tb-panel').hidden : [...document.querySelectorAll('.road')].some((e) => !e.hidden && e.offsetHeight > 0)), !!after.end), 'nothing came after the fight'); console.log(`after the fight: ${after.end ? 'the run is over' : `stop ${after.at}, ${after.hull} hull`}`)
-  await drawer(); await shot('menu'); await press(title('to-title')); await title('continue').waitFor()
-  must(!errors.length, errors.join('\n')); console.log(`holds: ${phone ? 'by touch at 844 by 390' : 'at 1728 by 934'}, a run began, a card was laid, taken back and laid, a turn ended, the page was read again and the run went on, no error`)
+  await drawer(); await shot('menu'); await press(title('to-title')); await title(after.end ? 'new-hard' : 'continue').waitFor()
+  await over(); console.log(`holds: ${phone ? 'by touch at 844 by 390' : 'at 1728 by 934'}, a run began, a card was laid, taken back and laid, a turn ended, the page was read again and the run went on, no error`)
 } catch (e) { console.error(e.message, errors.length ? `\nThe page said:\n${errors.join('\n')}` : ''); process.exitCode = 1 } finally { await browser.close(); server.close() }

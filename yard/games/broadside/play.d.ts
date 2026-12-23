@@ -14,7 +14,7 @@ declare module "*/run/road.mjs" {
     readonly hull: number; readonly of: number; readonly steel: number;
     readonly here: Here | null; readonly want: { readonly next?: number }; readonly ordered: number | null;
     readonly fight: Fight | null; readonly match: Match | null; readonly fighting: string | null;
-    readonly log: readonly { readonly at: number; readonly id: string; readonly kind: string; readonly before: number; readonly left: number; readonly match?: Match | null }[];
+    readonly log: readonly { readonly at: number; readonly id: string; readonly kind: string; readonly before: number; readonly left: number; /** he, or she, got away */ readonly away?: 1; readonly match?: Match | null }[];
     readonly chart: { readonly rows: readonly (readonly Stop[])[]; readonly end: string; readonly cross: readonly (readonly number[])[] };
   };
   /** Who waits in a match, as he stands on the map. */
@@ -59,6 +59,11 @@ declare module "*/shadow/rules.mjs" {
   export const FOES_OF: Readonly<Record<string, readonly (readonly [number, string, ...unknown[]])[]>>;
   export const ROAD: { readonly trades: readonly string[]; readonly cards: Readonly<Record<string, readonly [number, Rarity]>>; readonly drilled: Readonly<Record<string, string>>; readonly parts: Readonly<Record<string, string>>; readonly ways: readonly string[]; readonly lineups: readonly { readonly id: string; readonly name: string }[] };
   export function start(seed: number, fight: string, hard: Hard, more?: object): Fight;
+  /** The same fight from the other chair; and what whoever sits in a chair may know. */
+  export function turned(s: Fight): Fight;
+  export function veiled(s: Fight): Fight;
+  /** Every match by itself, and whoever commands the other ship in it. */
+  export const MATCHES: readonly { readonly id: string; readonly name: string }[];
   export function see(s: Fight): { readonly turn: number; readonly me: { readonly hull: number } };
 }
 
@@ -66,6 +71,12 @@ declare module "*/players/who.mjs" {
   import type { Fight } from "*/run/road.mjs";
   /** The keys of a whole turn, without `end`. */
   export function player(who: string, how?: object): (s: Fight) => readonly string[];
+}
+
+declare module "*/players/captain.mjs" {
+  import type { Fight, Hard } from "*/run/road.mjs";
+  /** His orders for one turn, from what he may know in his own chair: the same state, the same orders. */
+  export function captain(state: Fight, temper: unknown, how?: Hard | object): readonly string[];
 }
 
 declare module "*/run/sailor.mjs" {
