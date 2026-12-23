@@ -21,6 +21,8 @@ type ByItself = {
   /** What he does otherwise than `STRIKES` has it, and how far his face is turned to her as he stands, degrees. */
   readonly strikes?: Partial<Strikes>;
   readonly looks?: number;
+  /** How far his front is turned to the side he goes off to, degrees: little for one whose file is guessed work from the side on. */
+  readonly away?: number;
   /** The part that comes to pieces as he lands, by its name in the file. */
   readonly breaks?: string;
 };
@@ -50,7 +52,7 @@ export const BODIES = {
   // His hands stay on his rifle: the point of it, or the other end.
   trooper: { falls: "fold", goes: "runs", foot: "foe.step.man", tint: 0xaab5bb, looks: 20, strikes: { blow: "lunge", club: "butt", fist: "butt" } },
   // His pole lies on his shoulder, hook behind him: over his head with it, down on her, and hauled in. It stays there where all he gives her is his hoof.
-  bailiff: { falls: "folds", goes: "stamps", foot: "foe.step.heavy", strikes: { blow: "crook", hook: "crook", [BOOT]: "hoof" } },
+  bailiff: { falls: "folds", goes: "stamps", foot: "foe.step.heavy", away: 20, strikes: { blow: "crook", hook: "crook", [BOOT]: "hoof" } },
 } as const satisfies Readonly<Record<string, Body>>;
 export type BodyId = keyof typeof BODIES;
 
