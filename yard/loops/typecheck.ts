@@ -36,6 +36,8 @@ const NAMED = [
   "harness/scaffold/client",
   "harness/scaffold/client/test",
   "harness/starter",
+  "harness/ground",
+  "harness/ground/client",
   "packages/shell/test/bench",
 ];
 
