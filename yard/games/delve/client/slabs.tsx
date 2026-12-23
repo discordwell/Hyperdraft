@@ -12,7 +12,7 @@ import type { TipProps } from "../../../packages/shell/src/ui/Tip.tsx";
 import { at } from "../../../packages/shell/src/ui/place.ts";
 import { HpBar, HpNumbers } from "../../../packages/shell/src/ui/plate/PlateParts.tsx";
 import { figureAspect, look } from "./art.tsx";
-import { useOpenFace } from "./digon.tsx";
+import { holeOf, useOpenFace } from "./digon.tsx";
 import { useLively, usePace } from "./lively.ts";
 import { DUSK, groundOf, type Hour } from "./plan.ts";
 import type { Stone } from "./raise.tsx";
@@ -134,7 +134,7 @@ export function WonPlace(props: { readonly model: Model; readonly size: DesignBo
   const hour: Hour = o.won === undefined ? DUSK : hourAt(place, o.inner.run.map, o.won.fight), ground = groundOf(place, hour);
   const open = useOpenFace(props.face, p.room, lively);
   const art = fell === null || p.lies.tall === 0 ? null : look.figureArt(fell.enemy), out = m.took != null && m.took.cards.length === 0 && m.took.relic === null;
-  const rock: Rock = { w: Math.ceil(size.w / unit), h: Math.ceil((size.h - bar) / unit), from: p.from, foot: Math.round(p.foot / unit), ground, beds: p.offers.map((r) => cells(r, unit)), way: cells(p.way, unit), pit: p.pit === null ? null : cells(p.pit, unit), lamp: { x: Math.round(p.room.home + 8), y: Math.round(p.room.floor - 44 * p.room.k) }, deep: Math.round(p.high / unit) + BRINK };
+  const rock: Rock = { w: Math.ceil(size.w / unit), h: Math.ceil((size.h - bar) / unit), from: p.from, foot: Math.round(p.foot / unit), ground, beds: p.offers.map((r) => cells(r, unit)), way: cells(p.way, unit), pit: p.pit === null ? null : cells(holeOf(p.pit), unit), lamp: { x: Math.round(p.room.home + 8), y: Math.round(p.room.floor - 44 * p.room.k) }, deep: Math.round(p.high / unit) + BRINK };
   return (
     <WonRoom {...open} strikes={props.strikes} offers={props.offers} won={{ place, hour, high: p.high, rock, lies: art === null ? null : { art, x: p.lies.x / unit, y: p.lies.y / unit, tall: p.lies.tall / unit }, out: out && pace > 0 ? OUT * pace : null, breaks: { first: BREAKS.first * pace, next: BREAKS.next * pace } }} />
   );
