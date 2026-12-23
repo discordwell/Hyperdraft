@@ -10,8 +10,8 @@ import { noise, type Raster } from "./voxels.ts";
 import { entrance, titleHero } from "./world.ts";
 import { REST, between, type Body } from "./wren.ts";
 
-/** When it first knocks and how often after that; the blows of one knock, from its first (ms), and how long the bars are up at each. */
-export const KNOCK = { first: 3200, every: 9000, blows: [0, 340], up: 90 } as const;
+/** When it first knocks and how often after that; the blows of one knock, from its first (ms), how long the bars are up at each, and how long ahead its sound is asked for. */
+export const KNOCK = { first: 3200, every: 9000, blows: [0, 340], up: 90, ahead: 150 } as const;
 /** She looks round this long after it, for so long, her head and her chest turned so far (degrees); a turn takes so long. */
 const LOOKS = { after: 260, ms: 1900, head: 104, chest: 26, turn: 170 } as const;
 /** The dust under the gate's arch: how many bits, how far they lie to each side of its middle, and how they fall. */

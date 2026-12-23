@@ -913,6 +913,10 @@ describe("the trophies in the bar", () => {
     const list = renderToStaticMarkup(createElement("div", null, tip.extra!.node));
     expect(list.split("data-held-more-of=").length - 1).toBe(2);
     for (const r of rest) expect(html2text(list)).toContain(`>${r.name}</span> ${r.text}<`);
+    // Regression (2026-12-23): every trophy's hover at 1728 by 934 stood in one column, 2,318 px tall in a window of 934.
+    const every = moreTrophiesTip(Array.from({ length: 29 }, (_, i) => ({ ...rest[0]!, relic: `r${i}` })), 58).extra!;
+    expect(renderToStaticMarkup(createElement("div", null, every.node))).toContain("column-count:4");
+    expect(every.wide).toBe(4 * tip.extra!.wide!);
   });
 
   it("is scripted with every trophy held on the plan, the reward and a fight, where the gate reads the bar whole", () => {
@@ -1081,7 +1085,7 @@ describe("the pages between fights", () => {
     const base = modelOf(page("fence"));
     const scenes = [{ id: "a3-home", panels: [{ panel: "scene/a3-home", lines: [{ name: "The Grey Man", says: "Is he gone?" }] }] }];
     const withScene = (o: Observation | null) => (o === null ? null : ({ ...o, run: { ...o.run, map: { ...(o.run.map ?? {}), scenes } } } as unknown as Observation));
-    const m = { ...base, obs: withScene(base.obs), shown: withScene(base.shown) } as typeof base;
+    const here = withScene(base.obs), m = { ...base, obs: here, shown: here } as typeof base;
     expect(overOf(m)).toBe("scene");
     expect(overOf({ ...m, rest: { heal: 21, by: "rest" as const } })).toBe("rested");
   });

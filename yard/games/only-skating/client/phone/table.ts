@@ -292,7 +292,12 @@ export function phonePerchOf(box: DesignBox, foes: readonly { readonly uid: numb
   // Seven at the Last Park (Velvet, her two and four Bailiffs owed) with one on the perch: the others' plates and intents
   // lay over each other either side of it (2026-12-23).
   if (perch === null || foes.length >= CROWDED) return null;
-  return laidOut(box, foes, place, perch).hero.height * DRAWN_SHARE >= LEAST_HERO * box.size.h ? perch : null;
+  const l = laidOut(box, foes, place, perch);
+  // Whoever is before him in the row is before him on the stage. Regression (2026-12-23): two of the Pay Wagon's men stood
+  // behind it, where the rule lets her land on nobody but those before it.
+  const x = (uid: number): number => l.foes.find((f) => f.uid === uid)!.feet.x;
+  if (foes.slice(0, foes.findIndex((f) => f.uid === perch.uid)).some((f) => x(f.uid) > x(perch.uid))) return null;
+  return l.hero.height * DRAWN_SHARE >= LEAST_HERO * box.size.h ? perch : null;
 }
 
 /** The least Scuff is drawn on a phone, as a share of the box's height: a fourteenth, beside a boss twice her height. */

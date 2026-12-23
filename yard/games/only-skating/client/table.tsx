@@ -1013,6 +1013,7 @@ const STANDS: Readonly<Record<string, IntentChip["glyph"]>> = {
   across: "roped",
   behind_pots: "roped",
   his_only: "roped",
+  behind_sword: "roped",
   wet: "wet",
   says_hurt: "letter",
   at_front: "first",
@@ -1092,7 +1093,7 @@ export function foePlate(e: EnemyView, enc: EncounterView, v: View | null, mech:
   const traits = traitWords(e);
   // A debt's Bailiff says what sends him off: the feat that pays the debt he stands for.
   const god = bailiffGod(e.enemy as string);
-  const due = god === null ? undefined : gods.owed.find((d) => d.god === god && d.bailiff === "standing");
+  const due = god === null ? undefined : gods.owed.find((d) => d.stands === (e.uid as number));
   return {
     figure: FIG.foe(e.uid as number),
     hp,

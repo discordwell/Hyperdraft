@@ -43,7 +43,7 @@ export function Out(props: { readonly box: Props["box"]; readonly cards: readonl
   const phone = onPhone(box);
   const room = roomOf(box);
   return (
-    <div ref={all} className="m-out m-offer" data-cutting={cut === null ? undefined : ""} data-region="take-out" role="dialog" aria-label="Which one goes?" data-form={box.form} style={{ ...sized(box), top: room.top }}>
+    <div ref={all} className="m-out m-offer" data-cutting={cut === null ? undefined : ""} data-region="take-out" role="dialog" aria-label="Which one goes?" data-form={box.form} style={sized(box)}>
       <div className="m-top" data-take-out-ask="">
         <Heading>{going === null ? "Which one goes?" : `${going.face.title} goes`}</Heading>
         <ActionButton actionKey={going?.key ?? null} {...(going === null ? { tip: first } : {})} control={TAKE_OUT.take} className="m-way m-main m-take">

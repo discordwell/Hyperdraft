@@ -495,5 +495,5 @@ describe("fights of the pack, played and recorded with the forks' own players", 
     const last = a.fights.at(-1)!;
     expect(a.fights).toHaveLength(1);
     expect({ cleared: a.cleared, hpEnd: a.hpEnd, fight: last.fight, won: last.won, turns: last.turns.length, hpEnd1: last.hpEnd }).toEqual({ cleared: false, hpEnd: 0, fight: fightId(ACT_ORDER[0]!), won: false, turns: 0, hpEnd1: 0 });
-  }, 60_000);
+  });
 });

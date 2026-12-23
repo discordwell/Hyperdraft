@@ -121,11 +121,13 @@ describe("the fight's layout, by what each figure's drawing takes", () => {
       for (const f of fights) {
         const l = layoutOf(box, f.foes);
         const drawn = drawnBoxes(l, f.foes);
+        // A crowd too wide for the window at the least a figure reads at stands closer than its rooms, each two fifths behind the next at the most (table.tsx `LEAST_TALLEST`): three of the largest men at 1024 wide.
+        const crowd = Math.max(l.hero.height, ...l.foes.map((x) => x.height)) <= Math.ceil(0.23 * box.size.h);
         for (const [i, d] of drawn.entries()) {
           expect(d.lo, `${f.name}: foe ${i + 1}'s left at ${size}`).toBeGreaterThanOrEqual(l.hero.feet.x);
           expect(d.hi, `${f.name}: foe ${i + 1}'s right at ${size}`).toBeLessThanOrEqual(box.size.w);
           // A swarm is a heap: its heaps, and the brood it calls in, stand close.
-          if (i > 0 && !swarm(f.foes)) expect(d.lo, `${f.name}: foe ${i + 1} over foe ${i} at ${size}`).toBeGreaterThanOrEqual(drawn[i - 1]!.hi);
+          if (i > 0 && !swarm(f.foes)) expect(d.lo, `${f.name}: foe ${i + 1} over foe ${i} at ${size}`).toBeGreaterThanOrEqual(drawn[i - 1]!.hi - (crowd ? 0.4 * (d.hi - d.lo) : 0));
         }
       }
   });
@@ -229,7 +231,7 @@ describe("a foe's intent", () => {
 describe("the debts' count on the kerb", () => {
   // M27: the chip counting one too many passed.
   it("counts the debts she owes", () => {
-    const owed = (n: number) => ({ places: [], owed: Array.from({ length: n }, (_, i) => ({ id: i + 1, god: "spin" as const, blessing: null, bailiff: null, asks: "Land 4 spins in one line." })), letGo: 0, seen: [], line: null }) as never;
+    const owed = (n: number) => ({ places: [], owed: Array.from({ length: n }, (_, i) => ({ id: i + 1, god: "spin" as const, blessing: null, stands: null, asks: "Land 4 spins in one line.", ways: [] })), letGo: 0, seen: [], line: null }) as never;
     const store = storeOf(troopers()) as unknown as Store<GameShape>;
     const drawn = (n: number) => renderToStaticMarkup(createElement(StoreContext.Provider, { value: store }, createElement(DebtCount, { gods: owed(n), px: 20 })));
     expect(drawn(0)).toBe("");

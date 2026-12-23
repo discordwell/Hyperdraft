@@ -554,9 +554,6 @@ export const story: Bible = {
     // LN264 (2026-12-13): the owner's line, built first exactly as given, to the letter and in his lower case. The dark
     // gods say it, at speaking volume, each time a landed feat lets her off a debt. No other screen says it.
     { path: "gods/let-off", text: "yeah, consequences are for other people.", story: true },
-    // LN611: the feat that lets a debt go grows by act, and no line says the rule. When she lands one the act no
-    // longer counts, they say this, if the debt's rules can tell (T3's).
-    { path: "gods/seen", text: "we've seen that.", story: true },
     // The dark gods say nothing as they offer, nor as a gift is taken or left: what it costs is the rule beside it.
     // 8.6: the loss. Act 4's alone has a line, the gods': what they have done to her is what they did to Velvet.
     { path: "loss/act-4", text: "now you'll never fall.", story: true },

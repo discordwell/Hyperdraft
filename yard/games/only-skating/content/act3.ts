@@ -175,9 +175,9 @@ const AT_THEIR_WORST: Readonly<Partial<Record<FoeKey, ActionId>>> = Object.fromE
  * comes in, so the turn he is met on is the one that has to answer it.
  */
 const LATER3: Readonly<Record<string, readonly Later[]>> = {
-  // Four knights, one behind the other: a cleared room brings the next. Each has his sword half round as he steps in, so
-  // somebody hits her at the end of every turn but the last.
-  "a3-oath": [1, 2, 3].map(() => ({ foes: ["oathless"], opensOn: AT_THEIR_WORST, onIn: glancing(["oathless"], 1 / 3) })),
+  // Four knights, one behind the other: a cleared room brings the next. Each does something else as he steps in: this one
+  // has his sword half round, and what the two after him do is their place's (line/spots-hard.ts).
+  "a3-oath": [{ foes: ["oathless"], opensOn: AT_THEIR_WORST, onIn: glancing(["oathless"], 1 / 3) }, { foes: ["oathless"], opensOn: AT_THEIR_WORST }, { foes: ["oathless"], opensOn: AT_THEIR_WORST }],
   // The guests are out, the gallery's own come for her with their staffs up, and then whoever is to hang her on the wall.
   "a3-private": [{ foes: ["deep_attendant", "deep_attendant"], onIn: glancing(["deep_attendant"], 1 / 2) }, { foes: ["mummer", "framer"], opensOn: AT_THEIR_WORST, onIn: glancing(["mummer", "framer"], 1 / 2) }],
 };

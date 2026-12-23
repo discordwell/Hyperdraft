@@ -143,6 +143,8 @@ export const FOE_EV = {
   aimBroken: "aimBroken",
   /** The Receiver keeps the cards of the landing that put it down; n: how many. */
   kept: "kept",
+  /** It hits her with them, and with those in her hand, one after another (`Thrown`); n: the health they take together. */
+  thrown: "thrown",
   /** A foe took cards of her next draw; n: how many. */
   lifted: "lifted",
   /** A foe took the Block she had left; n: how much. */
