@@ -300,12 +300,14 @@ export class Part extends THREE.Group {
 
 /** What a foe's body can be told of the fight (tells.ts), each number eased on its way: its own rule's, and a few that are any foe's. */
 type Said =
-  | "guard" | "crust" | "hide" | "shut" | "swells" | "spines" | "heavy" | "flinches" | "counts" | "drinks" | "fears" | "dims" | "twin" | "rights" | "arms" | "splits" | "shoal" | "joins" | "locks"
+  | "guard" | "crust" | "hide" | "shut" | "swells" | "spines" | "heavy" | "flinches" | "counts" | "drinks" | "fears" | "dims" | "twin" | "rights" | "arms" | "splits" | "shoal" | "joins" | "learns" | "locks"
   | "asleep" | "thief" | "mourns" | "leads" | "new" | "rising"
+  /** The Block it stands behind. */
+  | "block"
   /** Energy you hold now; its health and its Flame; how many others stand with it, and how many of its kind stand before it. */
   | "light" | "health" | "flame" | "company" | "nth"
-  /** It has lost its move; it has just fed; it has just got up; it is going down. */
-  | "stops" | "fed" | "fresh" | "fallen";
+  /** It has lost its move; it has just fed; it has just gained Block; it has just got up; it is going down. */
+  | "stops" | "fed" | "braced" | "fresh" | "fallen";
 /** The move it shows: one of these at 1. */
 type Shown = `next${number}`;
 export type Tell = Said | Shown;

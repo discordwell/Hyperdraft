@@ -25,10 +25,12 @@ import { lamprey } from "./foes/lamprey.ts";
 import { leech } from "./foes/leech.ts";
 import { master } from "./foes/master.ts";
 import { mourner } from "./foes/mourner.ts";
+import { nautilus } from "./foes/nautilus.ts";
 import { organ, pipeEel } from "./foes/organ.ts";
 import { organist } from "./foes/organist.ts";
 import { precentor } from "./foes/precentor.ts";
 import { seal } from "./foes/seal.ts";
+import { shipwright } from "./foes/shipwright.ts";
 import { snuffer } from "./foes/snuffer.ts";
 import { sprat } from "./foes/sprat.ts";
 import { urchin } from "./foes/urchin.ts";
@@ -40,12 +42,13 @@ type Made = Build | { readonly build: Build; readonly ragged?: boolean; readonly
 const BODIES: Readonly<Record<string, Made>> = {
   post: bollard, clam: { build: clam, inside: true }, sprat, puff: bellows, seal,
   port, star: starboard, snuff: { build: snuffer, inside: true }, master: { build: master, inside: true },
+  wright: { build: shipwright, inside: true },
   wax: { build: acolyte, inside: true }, leech, beadle: { build: beadle, inside: true }, stone: { build: gargoyle, inside: true },
   effigy: { build: effigy, inside: true }, chorister: { build: chorister, inside: true }, window: rose, pane: { build: pane, inside: true },
   cantor: { build: precentor, inside: true }, verger: { build: verger, inside: true }, bell: { build: greatBell, inside: true },
   organ, pipe: { build: pipeEel, inside: true }, organist: { build: organist, inside: true },
   drop: droplet, angler: { build: angler, inside: true }, gloam: { build: gloam, ragged: true }, urchin,
-  weight: { build: deadweight, inside: true }, lamprey: { build: lamprey, inside: true }, dial: { build: dial, inside: true }, mourner: { build: mourner, inside: true },
+  weight: { build: deadweight, inside: true }, lamprey: { build: lamprey, inside: true }, dial: { build: dial, inside: true }, mourner: { build: mourner, inside: true }, nautilus: { build: nautilus, inside: true },
   ring: diamondRing, total: totality, last: { build: lastDark, ragged: true },
   light: { build: deadLight, inside: true }, keeper: { build: keeper, inside: true }, lit: { build: deadLightLit, inside: true },
 };

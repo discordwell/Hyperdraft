@@ -1,25 +1,31 @@
-// What a card reward offers. The rarity is rolled first (core); among the cards of it, one in the deck's colours comes
-// likelier. In Act 1 one place of a page holds a card a build starts with, and once she owns enough cards of one build,
-// every other page keeps a place for another of it. Which place that is, is rolled, so nothing on the page says so.
+// What a card reward offers. The rarity is rolled first (core); among the cards of it, one in the colours of the cards she
+// has taken comes likelier. In Act 1 one place of a page holds a card a build starts with, and once she owns enough cards
+// of one build, every other page keeps a place for another of it. Which place that is, is rolled, so nothing on the page
+// says so.
 
 import type { CardId, Game, OfferPlace, RunState } from "../../../../packages/core/src/index.ts";
 import { cardDef, deckCards } from "../../../../packages/core/src/index.ts";
 import type { Build, Colour, FallCard } from "../types.ts";
+import { COLOURS } from "../types.ts";
 import { cardOf, idOf } from "./data.ts";
 import { fallTuning } from "./tuning.ts";
 
-/** How likely a card is by its colours: her sources give all of them, some of them or it has none, none of them. */
+/** How likely a card is by its colours: the cards she has taken are of all of them, of some of them or it has none, of none. */
 export const LEAN = { all: 3, some: 2, none: 1 } as const;
 const BRISTLEMOUTH = idOf("bristlemouth");
 
-/** The colours her sources give. */
-export function deckColours(game: Game, run: RunState): ReadonlySet<Colour> {
+/**
+ * The colours of the cards she has taken, at home or not. Before the first she has every one: what she started with and the
+ * plain sources that follow it are nobody's choice, and they have no Heat, so by them a build of Heat came a third as often.
+ */
+export function colourLean(game: Game, run: RunState): ReadonlySet<Colour> {
   const out = new Set<Colour>();
   for (const inst of deckCards(run)) {
     const card = cardOf(game, inst.card);
-    if (card?.kind === "source") for (const c of card.colours) out.add(c);
+    if (card === null || card.source?.basic === true || cardDef(game.content, inst.card).rarity === "starter") continue;
+    for (const c of card.colours) out.add(c);
   }
-  return out;
+  return out.size === 0 ? new Set(COLOURS) : out;
 }
 
 function lean(card: FallCard, held: ReadonlySet<Colour>): number {
@@ -29,7 +35,7 @@ function lean(card: FallCard, held: ReadonlySet<Colour>): number {
 }
 
 /** How likely a card is on any page of this run: by its colours, and Bristlemouth many times as likely once she owns one. */
-export function cardWeight(game: Game, run: RunState, card: CardId, colours: ReadonlySet<Colour> = deckColours(game, run)): number {
+export function cardWeight(game: Game, run: RunState, card: CardId, colours: ReadonlySet<Colour> = colourLean(game, run)): number {
   const data = cardOf(game, card);
   if (data === null) return 1;
   const owns = card === BRISTLEMOUTH && deckCards(run).some((c) => c.card === BRISTLEMOUTH);

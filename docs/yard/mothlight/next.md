@@ -37,7 +37,7 @@ An act is a sea chart: `MapRules` (`packages/core/src/content.ts`; worked exampl
 - Passing on a card pays nothing. A card that is only fair has to cost something to add, or passing is not a choice.
 - The chart is dark. A stop you have passed is a lamp left burning behind you. When the boss falls its beacon lights and sweeps the chart. In a fight the lighthouse behind you is dark until its boss is beaten; beacons already lit are seen far off in the next acts.
 - The ending: the three beacons answer each other, the ferry comes in, her light meets yours. Then the run on one page: the way you came, the deck, the longest the lantern stayed lit. **Again** starts the next run at once on the same setting. A lost run gets the same page, with who put the light out, and the same button.
-- A win on Hard opens the deals (`games/mothlight/deals/`): three gifts with a catch, one to a run, laid on the ending and on the page of a new run. Each turns one rule over for the whole run: the hand stays, every card happens twice, every win is a light. A deal that is only a number does not belong here.
+- A win on Hard opens the deals (`games/mothlight/deals/`): six gifts with a catch, three laid out at a time and one to a run, on the ending and on the page of a new run. Each turns one rule over for the whole run: the hand stays, every card happens twice, every win is a light, what you play burns, a fallen foe's Flame is yours. The Long Night alone is only numbers (3 relics more, foes with half as much health again): two of three test players who had won on Hard asked for a harder game (2026-12-23).
 
 ## The cards
 

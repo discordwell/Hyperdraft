@@ -4,7 +4,7 @@
 import type { ActNo, ActionDef, ActionId, EnemyDef, EnemyId, Json, Op } from "../../../packages/core/src/index.ts";
 import { actionId, enemyId } from "../../../packages/core/src/index.ts";
 import type { Rise, Trait } from "../mechanics/foes.ts";
-import { traitDef } from "../mechanics/foes.ts";
+import { PLANKS, traitDef } from "../mechanics/foes.ts";
 import { cardKey } from "./cards.ts";
 
 export const enemies: EnemyDef[] = [];
@@ -13,9 +13,11 @@ type Role = "regular" | "elite" | "boss";
 /** How much harder the foes of an act hit, and how much more they stand, than they were first written: a foe that stands must be felt, and one hand must not settle a hard fight. */
 const HARDER: Readonly<Partial<Record<ActNo, Readonly<Record<Role, number>>>>> = { 1: { regular: 1, elite: 1.2, boss: 1.4 }, 2: { regular: 1.1, elite: 1.25, boss: 1.3 }, 3: { regular: 1.25, elite: 1.35, boss: 1.45 } };
 /** And on Hard again: people who had never seen the game won five of six Hard runs, and half of their fights cost them nothing (22 December). */
-const FIERCER: Readonly<Partial<Record<ActNo, Readonly<Record<Role, number>>>>> = { 1: { regular: 1.2, elite: 1.15, boss: 1.15 }, 2: { regular: 1.15, elite: 1.05, boss: 1.1 }, 3: { regular: 1.2, elite: 1.1, boss: 1.2 } };
+const FIERCER: Readonly<Partial<Record<ActNo, Readonly<Record<Role, number>>>>> = { 1: { regular: 1.2, elite: 1.15, boss: 1.15 }, 2: { regular: 1.1, elite: 1, boss: 1.1 }, 3: { regular: 1.13, elite: 1.07, boss: 1.13 } };
 const STOUTER: Readonly<Partial<Record<ActNo, Readonly<Record<Role, number>>>>> = { 1: { regular: 1, elite: 1.2, boss: 1.25 }, 2: { regular: 1, elite: 1.15, boss: 1.1 }, 3: { regular: 1, elite: 1.15, boss: 1.1 } };
 const hit = (amount: number, times = 1): Op => ({ op: "attack", amount, times });
+/** A blow with all it has nailed on behind it. */
+const planks = (amount: number): Op => ({ op: "attack", amount, times: 1, flags: [PLANKS] });
 const block = (amount: number): Op => ({ op: "gainBlock", amount, target: { sel: "self" } });
 const shield = (amount: number): Op => ({ op: "gainBlock", amount, target: { sel: "leftOfSelf" } });
 const flame = (stacks: number): Op => ({ op: "applyStatus", status: "grit", stacks, target: { sel: "self" } });
@@ -94,6 +96,8 @@ const harbour = {
   port: foe(1, "port", "Port", "elite", 48, [{ is: "twin", n: 18 }], ["Red glare", hit(8)], ["Swing", hit(5), block(5)]),
   starboard: foe(1, "star", "Starboard", "elite", 48, [{ is: "twin", n: 18 }], ["Green glare", hit(3, 2)], ["Swing", hit(9)]),
   snuffer: foe(1, "snuff", "Old Snuffer", "elite", 98, [{ is: "drinks", n: 3 }], ["Pinch", hit(10)], ["Smother", block(8), hit(7)], ["Snuff", hit(13)]),
+  // Each card that shields you boards it up, and every fourth turn all of that comes down on you: what you knock off it before then is worth as much as Block.
+  wright: foe(1, "wright", "The Shipwright", "elite", 84, [{ is: "nails" }], ["Hammer down", hit(12)], ["Plank up", block(8), hit(5)], ["Down the slip", planks(6)], ["Tacks", hit(3, 3)]),
   king: foe(1, "boss", "The Buoy King", "boss", 145, [{ is: "rights", n: 60 }], ["Black tide", hit(10), block(5)], ["Shipwreck", hit(5, 2)], ["Low water", block(5), hit(6)], ["High water", hit(16)]),
   // Two hard turns, then three light ones that leave you worse off for the next two: waiting him out costs more each round.
   master: foe(1, "master", "The Harbour Master", "boss", 160, [{ is: "arms", n: ARMS }],
@@ -147,6 +151,8 @@ const sound = {
   ray: foe(3, "ray", "Noon Eater", "elite", 262, [{ is: "eats", n: 3 }], ["Undertow", hit(28), on("shaken")], ["Breach", hit(15, 2)], ["Swallow the sun", flame(3), hit(21)]),
   dial: foe(3, "dial", "Star Dial", "elite", 280, [{ is: "dial" }], ["North", hit(44)], ["East", block(18), hit(20)], ["South", hit(11, 3)], ["West", on("exposed"), shadow, hit(15)]),
   mourner: foe(3, "mourner", "The Mourner", "elite", 190, [{ is: "mourns", n: 4 }], ["Veil", block(12), hit(13)], ["Lament", hit(22)], ["Wail", hit(10, 2)]),
+  // A thin deck of one good blow has to find another: many copies of a small one do half after the first.
+  nautilus: foe(3, "nautilus", "The Nautilus", "elite", 280, [{ is: "learns" }], ["Jet", hit(25), on("shaken")], ["Ninety arms", hit(6, 5)], ["Hood", block(22), flame(1), hit(18)], ["Beak", hit(42)]),
 };
 const moon = foe(3, "jelly", "Moon Drop", "regular", 88, [{ is: "falls", into: sound.droplet, count: 2, name: "Droplet" }], ["Moonburn", on("bleeding"), hit(11)], ["Falling stars", hit(5, 3)]);
 const last = foe(3, "last", "The Last Dark", "boss", 240, [{ is: "dims" }], ["Nightfall", hit(27)], ["No stars", hit(12, 2)], ["Hush of the sea", block(18), hit(19)]);

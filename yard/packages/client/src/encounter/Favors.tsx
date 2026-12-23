@@ -20,12 +20,14 @@ import { RaisedFace } from "./PhoneHand.tsx";
 import { at } from "./place.ts";
 import { playControl } from "./targeting.ts";
 
-/** The rows' places, the first at the foot of the margin, and the line over them. */
+/** The rows' places, the first at the foot of the margin. More than three on a phone, which only a deal's longer rack holds, stand in two columns. */
 export function favorRects(m: EncounterModel, n: number): readonly Rect[] {
   const { inPlay, phone, u } = m.layout;
   const h = phone === true ? PHONE.tap : 32 * u;
-  const w = Math.min(inPlay.w, phone === true ? 110 : 172 * u);
-  return Array.from({ length: n }, (_, i) => ({ x: inPlay.x, y: inPlay.y + inPlay.h - (i + 1) * (h + 4), w, h }));
+  const two = phone === true && n > 3;
+  const w = two ? 92 : Math.min(inPlay.w, phone === true ? 110 : 172 * u);
+  const rows = two ? Math.ceil(n / 2) : n;
+  return Array.from({ length: n }, (_, i) => ({ x: inPlay.x + Math.floor(i / rows) * (w + 4), y: inPlay.y + inPlay.h - ((i % rows) + 1) * (h + 4), w, h }));
 }
 
 export function Favors(props: { readonly m: EncounterModel }) {
@@ -35,7 +37,7 @@ export function Favors(props: { readonly m: EncounterModel }) {
   const rack = m.live ? (m.enc.rack ?? []) : [];
   if (rack.length === 0) return null;
   const rects = favorRects(m, rack.length);
-  const top = rects[rects.length - 1]!;
+  const top = rects.reduce((a, r) => (r.y < a.y ? r : a));
   const raised = rack.findIndex((f) => f.card.uid === snap.selected);
   const spendable = store.spendable();
   return (
