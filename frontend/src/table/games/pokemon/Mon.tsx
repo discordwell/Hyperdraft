@@ -415,7 +415,7 @@ export function Mon({ id, ghost = false, active = false, comes }: { id: string; 
   const tool = card.tool ?? (then && typeof then.tool?.name === 'string' ? then.tool : null);
   const notes = card.notes ?? [], worn = evolves?.was ?? card; // its Hit Points climb when it is back in its place
   return (
-    <Thing id={id} ghost={ghost} className={`pk-mon ${active ? 'pk-active' : 'pk-benched'}`} data-side={whose} data-fallen={card.fallen ? '' : undefined}
+    <Thing id={id} ghost={ghost} className={`pk-mon ${active ? 'pk-active' : 'pk-benched'}`} data-side={whose} data-small={active ? undefined : ''} data-fallen={card.fallen ? '' : undefined}
       data-evolves={evolves ? (evolves.open ? 'open' : 'glows') : undefined} data-great={evolves?.is.stage === 'Stage 2' ? '' : undefined} data-leaves={comes ? '' : undefined} data-new={!board.cards[id] ? '' : undefined}
       style={{ '--type': COLOURS[card.type ?? 'Colorless'] } as CSSProperties}>
       <div className="pk-stand">

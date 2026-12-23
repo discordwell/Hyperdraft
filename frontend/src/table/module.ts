@@ -137,6 +137,8 @@ export interface GameModule<B extends Board = Board> {
   /** The words a card's text is read for, with what each means there, where that is not `terms`: in a game whose keywords
    * are everyday verbs, a card that says "it burns the first thing" does not have Burns. */
   spoken?: Readonly<Record<string, string>>;
+  /** Those of them that say what the table shows anyway ("Bench"): told only where a card is held open to be read. */
+  plain?: readonly string[];
   about?: (card: CardOf<B>, id: string, board: B) => About;
   /** How the signs a card prints in a text or a cost ("{2}{W}") are drawn. Default: as they are written. */
   signs?: (text: string) => ReactNode;

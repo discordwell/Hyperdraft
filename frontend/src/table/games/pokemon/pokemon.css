@@ -436,7 +436,6 @@
 /* a kindness to one of yours is no blow */
 [data-game=pokemon] .t-line:not([data-sure]) g :is(path, circle), [data-game=pokemon]:has(.pk-mon[data-side=you][data-aimed]) .t-held ~ .t-line g :is(path, circle) { fill: #f0a800; }
 [data-game=pokemon] .t-strip { background: var(--t-ground); }
-[data-game=pokemon] .t-inspect p { white-space: pre-line; }
 /* On the open floor between the two in front and the hand; on a phone, where none is, over the foot of their Bench. */
 [data-game=pokemon] .t-banner { --u: min(calc(100vw / 1728), calc((100dvh - 40px) / 894)); bottom: auto; height: calc(80px + 2 * 652 * var(--u)); }
 [data-game=pokemon] .t-banner span { padding: .15em 1.1em .22em; background: var(--t-accent); color: #fff; font-size: calc(32 * var(--u)); }
