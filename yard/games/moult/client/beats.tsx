@@ -132,7 +132,7 @@ function putsOn(uid: number, e: GameEvent, within: Within): boolean {
  * own plate, a number.
  */
 const PLATES: ReadonlySet<string> = new Set([
-  "springs", "takesLimb", "staysOn", "shedOff", "dresses", "climbs", "trips",
+  "springs", "again", "takesLimb", "staysOn", "shedOff", "dresses", "climbs", "trips",
   "stops", "disobeys", "sham", "real", "drinks", "whirls", "headless", "roused", "breaks", "cracksYou", "movesUp", "ceiling", "robbed", "drops", "cools", "lays", "undoes", "glues", "blunders",
   "drinksDeep", "seen", "tasted", "trims", "bursts", "fastens", "head", "tears", "bare", "sits", "takesRoot", "climbsOut",
 ]);
@@ -171,6 +171,13 @@ function happened(e: Extract<GameEvent, { readonly e: "mech" }>, at: At): readon
     case "busy": return foe === null ? [] : [own("eats", foe, still ? 0 : 240)];
     case "shutIn": return foe === null ? [] : [own("shut", foe, still ? 0 : 160)];
     case "missed": return [own("missed", HERO, 0)];
+    // The same blow once more, though no block of its own says so.
+    case "again": {
+      const it = uid === undefined ? null : foeAt(uid, at);
+      if (foe === null || it === null) return [];
+      const move: Move = { foe: it.enemy as string, move: (it.intent?.action as string | undefined) ?? "", hits: 1, most: e.n, through: false };
+      return [own(moveWord(move), foe, still ? 0 : lead(moveBlow(move)), { to: HERO })];
+    }
     case "ate": return [own("ate", HERO, still ? 0 : 300)];
     case "bodyOff": return foe === null ? [] : [own("body", foe, 0), ...turns(uid, at, 0)];
     case "body": return turns(uid, at, 160);

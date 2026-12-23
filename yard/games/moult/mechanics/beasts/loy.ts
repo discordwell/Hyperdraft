@@ -20,6 +20,8 @@ export type LoyRule =
   | { readonly is: "runs" }
   | { readonly is: "copies"; readonly on: string; readonly times: number }
   | { readonly is: "mended" }
+  /** A hit of his that misses is struck again, once (moult.ts `missesOf`). */
+  | { readonly is: "again" }
   | { readonly is: "sits" };
 
 const maxOf = (a: At, id: string): number => enemyMaxHp(a.es.game, a.es.run, enemyDef(a.es.game.content, id as never));
@@ -149,6 +151,8 @@ export const LOY: Table<LoyRule> = {
     turn: (a) => void (a.mine.done = false),
     marks: (a) => (a.mine.done ? [] : [{ id: "half", name: "First hit", says: "Not hit yet this turn." }]),
   },
+  // 2026-12-23, the lead: whoever lives by misses won this fight without being asked anything. A shell takes his hits as before.
+  again: { words: { name: "Hits again", says: () => "When a hit of Loy's misses, Loy hits again, once." } },
   // n: the turn he sat down in; done: what happens now is not her doing, and does nothing to him.
   // 2026-12-23, the lead: "Nobody spares him without choosing." She has one whole turn with him sitting there, after the one
   // his last shell broke in; if she ends it and has not hit him, he puts the old gauntlet down and goes. On that turn he shows it,

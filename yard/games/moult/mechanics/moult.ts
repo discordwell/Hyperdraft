@@ -350,19 +350,28 @@ const willDo = (es: EncSim, s: Fight, card: CardUid, foe: EnemyUid): boolean => 
 /** The attacks in what a foe is about to do, as things stand. */
 const attacksOf = (es: EncSim, effect: Effect, ctx: EffectCtx): Extract<Op, { readonly op: "attack" }>[] =>
   effect.flatMap((op) => (op.op === "if" ? attacksOf(es, evalCondition(es, op.cond, ctx) ? op.then : op.else, ctx) : op.op === "attack" ? [attackNow(es, op, ctx)] : []));
+/** How often one hit of this foe's has to miss her before it is over: twice where it hits again (beasts/loy.ts `again`). */
+function missesOf(es: EncSim, foe: EnemyUid): number {
+  const e = enemyByUid(es, foe), of = e === null || e === undefined ? undefined : (enemyDef(es.game.content, e.enemy).mech?.[MOULT] as unknown as { readonly rules?: readonly { readonly is: string }[] } | undefined);
+  return of?.rules?.some((r) => r.is === "again") === true ? 2 : 1;
+}
 /** What will come at her as this turn ends, hit by hit: what is turned aside does not, the hurdle halves it, and the next hits that miss are none. */
 function hitsAtHer(es: EncSim, s: Fight): number[] {
   const f = hitFactors(es.game.content.tuning);
-  const hits = es.enc.enemies.flatMap((e) => {
+  let { slip } = s;
+  return es.enc.enemies.flatMap((e) => {
     const elsewhere = shutOf(s, e.uid) !== null || s.turned.some((t) => t.foe === e.uid) || (s.front !== null && (s.front.foe !== e.uid || s.front.both));
     if (elsewhere || e.intent === null || !aboutToAttack(es, e)) return [];
     const ctx: EffectCtx = { source: { src: "enemy", enemy: e.uid }, target: null, subject: null, paired: false };
     return attacksOf(es, actionDef(enemyDef(es.game.content, e.enemy).pattern, e.intent.action, es.run.difficulty).effect, ctx).flatMap((op) => {
       const hit = computeHit(foeDeals(es, ctx.source, evalAmount(es, op.amount, ctx)), e.statuses, es.enc.player.statuses, isAttack(ctx.source, "attack"), f, statusTableOf(es.game));
       return Array.from({ length: Math.max(0, evalAmount(es, op.times, ctx)) }, () => (s.wedge === 1 ? Math.floor(hit / 2) : hit));
+    }).filter(() => {
+      const needs = missesOf(es, e.uid), misses = slip >= needs;
+      slip = Math.max(0, slip - needs);
+      return !misses;
     });
   });
-  return hits.slice(s.slip);
 }
 
 /** A shell with `hp` Shell in it stands in front of her, with what stands there already. */
@@ -950,11 +959,13 @@ const mechanic: Mechanic<Fight & Json> = {
       if (barely === 2 && from !== null) pushEffect(es, [own("fallOn", less)], { ...SELF, subject: { subj: "enemy", uid: from } }, null);
       if (amount === 0) return { pass: 0, block: true, amount: 0 };
     }
-    if (s.slip > 0) {
+    for (let left = from === null ? 1 : missesOf(es, from); s.slip > 0; ) {
       s.slip -= 1;
       emitMech(es, MOULT, "missed", amount, () => "It misses.", foe);
       later(es, s, "missed", amount, foe);
-      return { pass: 0, block: true, amount: 0 };
+      left -= 1;
+      if (left === 0) return { pass: 0, block: true, amount: 0 };
+      emitMech(es, MOULT, "again", amount, () => "It hits again.", foe);
     }
     const pass = onCast(es, s, amount);
     if (pass > 0 && s.decoys.length > 0 && whyStuck(es, s) === null) {

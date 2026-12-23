@@ -140,6 +140,24 @@ it("her own old shell is met whole, and the one before it still comes down on he
   expect(enc(next).enemies[0]).toMatchObject({ enemy: "loy_her", hp: whole - 3, intent: { action: "cuts" } });
 });
 
+it("in her old shell a hit of his that misses is struck again, once, and the page counts it before", () => {
+  // The Pot of Axle Grease makes a miss of all Shell she would gain, and a deck of it won 43 runs of 43: no blow of his ever found it (2026-12-23).
+  const at = (shell: string, slip: number): { readonly told: number; readonly lost: number; readonly left: number } => {
+    const state = facing(1), [foe] = enc(state).enemies, { mech } = enc(state) as unknown as { mech: { moult: { slip: number; beasts: { loy: { at: number } } } } };
+    if (shell === "loy_her") mech.moult.beasts.loy.at = 3;
+    Object.assign(foe!, { enemy: shell, intent: { action: shell === "loy_her" ? "cuts" : "arm", hesitate: false } });
+    Object.assign(state.run, { hp: 900, maxHp: 900 });
+    enc(state).player.block = 0;
+    mech.moult.slip = slip;
+    const { screen } = observe(game, state), after = act(state, "endTurn");
+    if (screen.view !== "encounter") throw new Error("no fight");
+    return { told: screen.incoming.total, lost: 900 - after.run.hp, left: (enc(after).mech as unknown as typeof mech).moult.slip };
+  };
+  // Two hits of 23 in hers, two of 22 in the King's, and the hurdle she sets out with halves them.
+  expect([0, 1, 2, 3, 4, 5].map((slip) => at("loy_her", slip))).toEqual([[22, 0], [22, 0], [11, 0], [11, 0], [0, 0], [0, 1]].map(([lost, left]) => ({ told: lost, lost, left })));
+  expect([1, 2].map((slip) => at("loy_king", slip).lost)).toEqual([11, 0]);
+});
+
 describe("a card that makes him move now", () => {
   // Get It Over With put Loy into the next shell, still showing the move of a man in the open, and the page died at the next look (2026-12-23).
   /** The fight with her hand all of one card, played on till Loy is out on the floor and shows this. */
