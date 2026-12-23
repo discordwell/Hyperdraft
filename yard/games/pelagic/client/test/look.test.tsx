@@ -225,8 +225,8 @@ describe("art made in Node", () => {
     expect(after).not.toContain(ridge);
   });
 
-  it("reserves the three bosses for their encounters", () => {
-    const bosses = new Set(["broadbill", "glim", "carmine"]);
+  it("reserves the bosses for their encounters", () => {
+    const bosses = new Set(["broadbill", "gloves", "glim", "carmine"]);
     // A boss that is not drawn yet stands there as something else, and is in no deal.
     const undrawn = new Set(FIGHTS.filter((f) => f.undrawn).map((f) => foeId(hunterOf(f.key)) as string));
     for (const [id, enemy] of Object.entries(game.content.enemies)) {
