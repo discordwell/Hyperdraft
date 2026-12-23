@@ -52,6 +52,9 @@ export const GETS_UP_MS = 640;
 /** A status's stamp: it slams on in 120, holds 220 and drops to the plate in 120; the next cue may start after 180. `off`: one that goes down, which has no stamp. */
 export const STAMP = { land: 120, hold: 220, drop: 120, gap: 180, off: 80 } as const;
 
+/** What a scratch's window is beside its pause (game.ts Beat "hit" `light`), where any other hit's is 220. */
+export const LIGHT_WINDOW = 150;
+
 type BeatOf<K extends BeatKind> = Extract<Beat, { readonly beat: K }>;
 
 /**
@@ -89,7 +92,7 @@ export const beatTimings: { readonly [K in BeatKind]: (b: BeatOf<K>, c: TimingCt
     const step = melee(b.swing) && first !== undefined ? Math.max(0, c.reach(b.who, first)) : 0;
     return fixed(ACT_LEAD[b.weight] + step + (b.swing === "shot" ? (b.flies ?? 0) : 0));
   },
-  hit: (b, c) => fixed(c.level === "off" ? readMs(b.blocked ? 0 : b.amount) : 220 + windowPause(b.amount, b.by, b.force)),
+  hit: (b, c) => fixed(c.level === "off" ? readMs(b.blocked ? 0 : b.amount) : (b.light === true ? LIGHT_WINDOW : 220) + windowPause(b.amount, b.by, b.force)),
   guard: (b, c) => fixed(c.level === "off" ? readMs(b.amount) : 180),
   heal: (b, c) => fixed(c.level === "off" ? readMs(b.amount) : 300),
   // One that goes down or off stamps nothing: its plate changes and the turn goes on.
@@ -158,3 +161,6 @@ export const PRESS_LEAD_MS = 300;
 
 /** A skip's first press plays the rest at this many times speed. */
 export const SKIP_RATE = 4;
+
+/** A lesson's stage given to the run's first fight, ms at Normal: whoever stands there runs off, and then nobody is there. */
+export const CLEARS = { offMs: 300, emptyMs: 200 } as const;

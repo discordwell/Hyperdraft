@@ -1,0 +1,93 @@
+// An entry of the bestiary, which is what a card is on a page of this book: a painted initial, that is its cost in the
+// colour of its kind, a bar of penwork growing out of it down the left, its name, its miniature, and its words. It has no
+// frame. Taken up, it is a slip cut out of the leaf. Laid wide and low here, for entries that stand under one another.
+
+import type { ReactNode } from "react";
+import { useLayoutEffect, useRef } from "react";
+import type { CardFace } from "../../../../packages/shell/src/game.ts";
+import { Art } from "../../../../packages/shell/src/ui/Art.tsx";
+import { Words } from "../../../../packages/shell/src/ui/Words.tsx";
+import { setCardFace } from "../../../../packages/shell/src/ui/card/faces.ts";
+import { MANNER } from "../book/manner.ts";
+import { INK } from "../inks.ts";
+import { withArt } from "../pack.tsx";
+
+const { initial, fillet } = MANNER.book;
+
+/** A leaf of ivy, its stalk at 0 0, that a bar or its barb ends in. */
+const IVY = "M0 0C-1 5 -5 6 -8 4C-11 8 -9 12 -5 13C-6 17 -3 20 0 23C3 20 6 17 5 13C9 12 11 8 8 4C5 6 1 5 0 0Z";
+/** How far to the left of the bar's own line its cusps and its last leaf reach, and how wide the whole is, px. */
+const OUT = 13, WIDE = 34;
+
+/** The bar, `h` px high, of a kind's colour: a thin rule between two lines of ink, cusped where it is long, a leaf at its foot and a barb over it. */
+export function Penwork(props: { readonly h: number; readonly colour: string; readonly k?: number }): ReactNode {
+  const k = props.k ?? 1, h = props.h / k, foot = h - 30, cusps = Math.max(1, Math.round(foot / 150));
+  const at = Array.from({ length: cusps }, (_, i) => ((i + 1) * foot) / (cusps + 1));
+  const x = OUT, w = 5;
+  return (
+    <svg className="m-penwork" aria-hidden="true" width={WIDE * k} height={props.h} viewBox={`0 0 ${WIDE} ${h}`}>
+      <g stroke={INK.iron} strokeWidth={1.3} strokeLinejoin="round" strokeLinecap="round">
+        {at.map((y) => <path key={y} d={`M${x} ${y - 9}C${x - 3} ${y - 4} ${x - 7} ${y - 2} ${x - 11} ${y}C${x - 7} ${y + 2} ${x - 3} ${y + 4} ${x} ${y + 9}Z`} fill={fillet.gold} />)}
+        <path d={`M${x} 0V${foot - 8}C${x} ${foot + 4} ${x + 4} ${foot + 9} ${x + 12} ${foot + 8}C${x + 8} ${foot + 5} ${x + w} ${foot} ${x + w} ${foot - 8}V0Z`} fill={props.colour} />
+        <path d={`M${x} ${foot - 12}C${x - 6} ${foot - 8} ${x - 9} ${foot} ${x - 6} ${foot + 6}`} fill="none" />
+        <circle cx={x - 5.4} cy={foot + 8} r={2.3} fill={props.colour} />
+        <path d={IVY} transform={`translate(${x + 11} ${foot + 7}) rotate(-28) scale(.88)`} fill={fillet.gold} />
+      </g>
+      <path d={`M${x + 1.6 + w / 4} 3V${foot - 12}`} stroke={INK.flake} strokeWidth={1} fill="none" />
+    </svg>
+  );
+}
+
+/** The edge of a slip, cut by hand: a contour in hundredths of its size, not quite straight. */
+const EDGE = [[0.4, 1.4], [23, 0.3], [51, 1.1], [78, 0.2], [99.7, 1], [99.4, 34], [99.9, 68], [99.5, 98.8], [71, 99.6], [44, 98.7], [18, 99.7], [0.2, 98.9], [0.6, 63], [0.1, 30]] as const;
+const edge = `M${EDGE.map(([x, y]) => `${x} ${y}`).join("L")}Z`;
+export const Slip = (): ReactNode => <svg className="m-slip" aria-hidden="true" viewBox="0 0 100 100" preserveAspectRatio="none"><path d={edge} vectorEffect="non-scaling-stroke" /></svg>;
+
+/** The painted initial: what the card costs, in the colour of its kind, in a frame of gold where it is rare, a hair of gold where it is not common; a card with no cost has its colour alone. */
+export const Initial = (props: { readonly cost: number | null }): ReactNode => <i className="m-initial">{props.cost ?? ""}</i>;
+
+export const nameOf = (face: CardFace): string => `${face.title}${face.upgraded ? "+" : ""}`;
+
+/** How large its initial is, and how high a line of its words, in the size of the words. */
+export const INITIAL = 2.35, LINE = 1.17;
+
+/** `h`: how high it stands; `e`: how large its words are written, px; `k`: how large its penwork is drawn. */
+export function EntryFace(props: { readonly face: CardFace; readonly h: number; readonly e: number; readonly k: number }): ReactNode {
+  const face = withArt(props.face), el = useRef<HTMLSpanElement>(null);
+  // So that what is held over it shows what it would be made better (packages/shell/src/ui/card/faces.ts).
+  useLayoutEffect(() => {
+    const on = el.current!;
+    setCardFace(on, face);
+    return () => setCardFace(on, null);
+  });
+  return (
+    <span ref={el} className="m-entry" data-card={nameOf(face)} data-card-uid={face.uid} data-card-zone="reward" data-kind={face.kind} data-rarity={face.rarity} style={{ height: props.h }}>
+      <Slip />
+      <Initial cost={face.cost} />
+      <span className="m-bar"><Penwork h={props.h - INITIAL * props.e} k={props.k} colour={initial[face.kind as keyof typeof initial] ?? INK.iron} /></span>
+      <b className="m-entry-name">{nameOf(face)}</b>
+      <span className="m-entry-says" data-words="rules"><Words text={face.text} way="mark" /></span>
+      <span className="m-entry-mini" data-kind={face.kind} data-rarity={face.rarity}><Art artKey={face.art ?? ""} w={300} h={200} fit="cover" style={{ objectPosition: "50% 6%" }} /></span>
+    </span>
+  );
+}
+
+const kinds = (["attack", "skill", "habit", "junk"] as const).map((k) => `.m-entry[data-kind="${k}"], .m-line[data-kind="${k}"] { --kind: ${initial[k]}; }`).join("\n");
+
+/** `--e` is the size its words are written at, px, `--name` how high the line of its name is in that, and `--apart` what is between it and the next. */
+export const ENTRY_CSS = `
+${kinds}
+.m-initial { box-sizing: border-box; display: grid; place-items: center; background: var(--kind); color: ${INK.flake}; font-family: var(--font-display); font-style: normal; font-weight: 700; line-height: 1; box-shadow: inset 0 0 0 1.4px ${INK.iron}; }
+.m-entry { position: relative; display: grid; grid-template: auto 1fr / calc(${INITIAL} * var(--e)) minmax(0, 1fr) auto; column-gap: calc(.62 * var(--e)); align-items: start; text-align: left; color: ${INK.iron}; font-size: var(--e); }
+.m-entry > :not(.m-slip) { position: relative; }
+.m-entry > .m-initial { grid-area: 1 / 1 / 3 / 2; width: calc(${INITIAL} * var(--e)); height: calc(${INITIAL} * var(--e)); font-size: calc(1.8 * var(--e)); box-shadow: inset 0 0 0 1.6px ${INK.iron}, inset 0 0 0 calc(1.6px + .06 * var(--e)) var(--kind), inset 0 0 0 calc(2.6px + .06 * var(--e)) ${INK.flake}; }
+.m-entry[data-rarity="rare"] > .m-initial { box-shadow: inset 0 0 0 1.6px ${INK.iron}, inset 0 0 0 calc(1.6px + .17 * var(--e)) ${fillet.gold}, inset 0 0 0 calc(2.6px + .17 * var(--e)) ${INK.iron}; }
+.m-entry[data-rarity="uncommon"] > .m-initial { box-shadow: inset 0 0 0 1.6px ${INK.iron}, inset 0 0 0 calc(1.6px + .06 * var(--e)) var(--kind), inset 0 0 0 calc(3.2px + .06 * var(--e)) ${fillet.gold}; }
+.m-entry > .m-bar { position: absolute; left: 0; top: calc(${INITIAL} * var(--e)); }
+.m-penwork { display: block; overflow: visible; }
+.m-entry-name { grid-area: 1 / 2; align-self: start; height: calc(var(--name) * var(--e)); display: flex; align-items: center; font-family: var(--font-display); font-weight: 700; font-size: calc(1.36 * var(--e)); line-height: 1.02; }
+.m-entry-says { grid-area: 2 / 2; font-family: var(--font-body); font-weight: 500; line-height: ${LINE}; text-wrap: pretty; }
+.m-entry-mini { grid-area: 1 / 3 / 3 / 4; align-self: start; box-sizing: border-box; border: 1.6px solid ${INK.iron}; overflow: hidden; }
+.m-slip { position: absolute; left: calc(-.6 * var(--e)); top: calc(-.5 * var(--apart)); width: calc(100% + 1.2 * var(--e)); height: calc(100% + var(--apart)); opacity: 0; transition: opacity .1s; overflow: visible; }
+.m-slip path { fill: ${INK.flake}; stroke: ${INK.iron}; stroke-width: 1.5; }
+`;

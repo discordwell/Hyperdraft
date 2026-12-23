@@ -6,13 +6,14 @@ import { execFileSync } from "node:child_process";
 import { join } from "node:path";
 import { describe, expect, test } from "vitest";
 import type { GameEvent } from "../../../packages/core/src/index.ts";
-import { RATE } from "../../../packages/client/tools/audio/loudness.ts";
+import { RATE, measure } from "../../../packages/client/tools/audio/loudness.ts";
 import { OfflineAudioContext } from "../../../packages/client/tools/audio/render-sfx.ts";
 import type { Beat, PageKind } from "../../../packages/shell/src/game.ts";
 import { cuesOf } from "../../../packages/shell/src/game.ts";
 import { PAGE_KINDS } from "../../../packages/shell/src/page.ts";
 import { engineEvents } from "../../../tools/audio/events.ts";
 import { auditCues, builtHere } from "../../../tools/audio/report.ts";
+import { EVEN, takesApart } from "../../../tools/audio/takes.ts";
 import { foeId } from "../content/foes.ts";
 import { RAVENOUS, RISE } from "../content/statuses.ts";
 import { nightBeats } from "../client/nights.ts";
@@ -108,9 +109,10 @@ function power(x: Float32Array): { readonly p: Float64Array; readonly hz: number
 /**
  * What an ear tells two short sounds apart by: brightness (the spectral centroid), length (the last 10 ms still within
  * 30 dB of the peak) and noisiness (the spectral flatness from 100 Hz to 8 kHz: a ring is near 0, a rasp near 1). Also
- * the share of the sound's energy above 88 Hz, the part a laptop's or a phone's speaker plays.
+ * the share of the sound's energy above 88 Hz, the part a laptop's or a phone's speaker plays, and the most of it that
+ * lies in any one semitone: a note has nearly half of itself in one, and air has next to nothing in each.
  */
-function listen(x: Float32Array): { readonly centroid: number; readonly ms: number; readonly flatness: number; readonly above88: number } {
+function listen(x: Float32Array): { readonly centroid: number; readonly ms: number; readonly flatness: number; readonly above88: number; readonly note: number } {
   let peak = 0;
   for (const v of x) peak = Math.max(peak, Math.abs(v));
   const block = RATE / 100;
@@ -127,18 +129,21 @@ function listen(x: Float32Array): { readonly centroid: number; readonly ms: numb
   let logs = 0;
   let mid = 0;
   let count = 0;
+  const semitones = new Map<number, number>();
   for (let k = 1; k < p.length; k++) {
     const f = k * hz;
     sum += p[k]!;
     moment += p[k]! * f;
     if (f > 88) above += p[k]!;
+    const semitone = Math.round(12 * Math.log2(f / 440));
+    semitones.set(semitone, (semitones.get(semitone) ?? 0) + p[k]!);
     if (f > 100 && f < 8000) {
       logs += Math.log(p[k]! + 1e-20);
       mid += p[k]! + 1e-20;
       count++;
     }
   }
-  return { centroid: moment / sum, ms: (last / RATE) * 1000, flatness: Math.exp(logs / count) / (mid / count), above88: above / sum };
+  return { centroid: moment / sum, ms: (last / RATE) * 1000, flatness: Math.exp(logs / count) / (mid / count), above88: above / sum, note: Math.max(...semitones.values()) / sum };
 }
 
 const heard = new Map<string, ReturnType<typeof listen>>();
@@ -189,10 +194,12 @@ describe("the cue table", () => {
     for (const s of ["walk.step", "card.take", "card.pass", "noise.heard", "noise.mark"] as const) played.add(s);
     // Asked for by the client's own beats, as what is paid at a stall gets where it goes (client/stall-times.ts).
     for (const s of ["stall.slot", "stall.coin", "stall.mill"] as const) played.add(s);
+    played.add("ui.purse");
     for (const what of ["over", "down", "press", "lift", "back", "refused"] as const) for (const kind of ["card", "control"] as const) played.add(touchSound(what, { kind, id: "settings" }) ?? "ui.full");
     // What comes in on the page after a fight won (client/won.tsx).
     for (const s of ["gold.lands", "ore.lands", "card.laid"] as const) played.add(s);
     played.add(touchSound("over", { kind: "card", id: "3001", zone: "shop" }) ?? "ui.full");
+    for (const id of ["foe:e1", "big:e3"]) played.add(touchSound("over", { kind: "thing", id }) ?? "ui.full");
     // Nobody asks for the night's (client/audio.ts `far`).
     for (const act of [1, 2, 3]) for (let n = 0; n < 4; n++) played.add(farSound("run", { act, boss: false }, n)!);
     // A blow's own, asked for by the client's beats (client/blow-sounds.ts).
@@ -219,6 +226,14 @@ describe("the cue table", () => {
     for (const page of ["title", "newRun", "run", "reward", "rest"] as const) for (const act of [null, 1, 2, 3]) for (let n = 0; n < 5; n++) expect(farSound(page, { act, boss: false }, n), page).toMatch(/^far\./);
     expect(farSound("service", { act: 1, boss: false, event: true }, 0), "an event").toBe("far.owl");
     for (const page of ["fight", "service", "ending"] as const) for (const act of [1, 2, 3]) expect(farSound(page, { act, boss: false }, 0), page).toBeNull();
+  });
+
+  // 2026-12-23, as asked: "with a soft tick, a little lower for a big one; the stops on the map answer the same way".
+  test("a foe, a stop or a block ticks as the pointer comes to it, a big one lower, and a button does not", () => {
+    const over = (kind: "thing" | "control", id: string, big?: boolean) => touchSound("over", { kind, id }, big);
+    expect([over("thing", "foe:e1"), over("thing", "block:2"), over("control", "travel:s4"), over("control", "plot-s7")]).toEqual(["ui.over", "ui.over", "ui.over", "ui.over"]);
+    expect([over("thing", "big:e3"), over("control", "travel:s9", true)]).toEqual(["ui.over.big", "ui.over.big"]);
+    expect([over("control", "work"), over("control", "lay:3@0"), over("control", "leave")]).toEqual([null, null, null]);
   });
 
   test("a silent kind plays nothing, and the course's narration and the snap are heard through their own events", () => {
@@ -252,6 +267,7 @@ describe("the mechanic's own sounds", () => {
     "a Work": ["fire.wood", "fire.stone", "fire.metal", "course.dug", "course.quiet", "course.rang", "course.loosed", "course.walled", "course.built", "course.nothing", "course.beside", "course.shied", "course.stoned", "course.flat", "course.broke", "hit.foe", "hit.guarded"],
     "between fights": ["forge.raise", "card.gain", "keepsake.take", "kit.take", "ore.pay"],
     "a fight won": ["gold.lands", "ore.lands", "card.laid"],
+    "Wren near death": ["hero.breath.in", "hero.breath.out", "hero.lamp"],
     "far off": ["far.owl", "far.drip", "far.stone", "far.knock"],
     "the stall": ["stall.lift", "stall.slot", "stall.coin", "stall.mill", "card.gain", "keepsake.take"],
   };
@@ -262,6 +278,31 @@ describe("the mechanic's own sounds", () => {
         for (let j = i + 1; j < ids.length; j++) if (!apart(await hear(ids[i]!), await hear(ids[j]!))) alike.push(`${ids[i]} ~ ${ids[j]}`);
       expect(alike).toEqual([]);
     });
+
+  // 2026-12-23, as asked: "Near death it is breath and lamp, no heart".
+  test("near death one hears air and no note: a breath in, a longer one out, a little flame, all well under any blow", async () => {
+    const loud = async (id: DelveSound) => measure(await audio.render(id, 0));
+    const into = await hear("hero.breath.in"), out = await hear("hero.breath.out"), lamp = await hear("hero.lamp");
+    for (const x of [into, out, lamp]) expect(x.note).toBeLessThan(0.2);
+    expect(out.ms).toBeGreaterThan(into.ms * 1.2);
+    // The one out begins half a second after the one in (client/skin/hurt.ts `STEP`): about 1.1 s in all.
+    expect(into.ms).toBeLessThan(500);
+    expect(Math.abs(500 + out.ms - 1100)).toBeLessThan(100);
+    const blows = await Promise.all((["hit.foe", "hit.wren", "hit.guarded", "hit.light", "hit.flung", "blow.deep", "course.broke"] as const).map(loud));
+    const breaths = [await loud("hero.breath.in"), await loud("hero.breath.out")], flame = await loud("hero.lamp");
+    for (const blow of blows) for (const breath of breaths) {
+      expect(blow.peak - breath.peak).toBeGreaterThan(15);
+      expect(blow.momentary - breath.momentary).toBeGreaterThan(3);
+      expect(breath.momentary - flame.momentary).toBeGreaterThan(4);
+    }
+  });
+
+  // Regression (2026-12-23): one take in three of who shakes himself by the seam was 5 dB softer than its brothers.
+  test("the takes of a sound are as loud as each other", async () => {
+    const uneven: string[] = [];
+    for (const id of SOUNDS) if ((await takesApart(id, PATCHES[id])) > EVEN) uneven.push(id);
+    expect(uneven, "node tools/audio/takes.ts --game delve").toEqual([]);
+  });
 
   test("every sound carries above the bass a small speaker cannot play: a third of its energy over 88 Hz", async () => {
     const lost: string[] = [];

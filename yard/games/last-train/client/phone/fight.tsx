@@ -26,6 +26,7 @@ import type { LeverPlace } from "../layout.tsx";
 import { CAR, COUPLING, DROP_UNDER, FLATCARS_MOST, LEVER, NEAR, RIDER, crateRect, isRider, leverPress, leverRows, spread, withComing } from "../layout.tsx";
 import type { Aspect, CarSpot, FoePlace, FoeSpot, LayoutInput, Spot, TrainLayout } from "../shape.tsx";
 import { SIGHT } from "../ahead.tsx";
+import { reachOf } from "../reach.ts";
 import { ART, FIG, MORE, firstSign } from "../shape.tsx";
 import { BAR_H, FOOT, GAP, SIDE, TAP, TEXT_LEAST, lerp, lineH, meets, phoneFy, textW, wrap } from "./rect.tsx";
 
@@ -391,6 +392,11 @@ function arrange(box: Pick<DesignBox, "size">, input: LayoutInput, aspect: Aspec
   const inBox = (x: number, w: number): number => Math.max(SIDE + w / 2, Math.min(W - SIDE - w / 2, x));
   const meets = (a: Rect, b: Rect): boolean => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
   type Placed = Omit<FoeSpot, "intent"> & { readonly row: boolean };
+  /** A foe ahead whose picture is `w` wide about `middle`, on the row `y`: it stands by its feet, facing Daisy (scene.tsx `facesOf`). */
+  const drawnAt = (f: { readonly art: string; readonly h: number }, middle: number, w: number, y: number): { readonly feet: Point; readonly box: Rect } => {
+    const left = middle - w / 2;
+    return { feet: { x: left + reachOf(f.art, middle < heroFeet.x ? "right" : "left").left * w, y }, box: { x: left, y: y - f.h, w, h: f.h } };
+  };
   const placed: Placed[] = foes.map((f): Placed => {
     const p = f.place;
     const w = f.h * wide(f.art);
@@ -402,12 +408,13 @@ function arrange(box: Pick<DesignBox, "size">, input: LayoutInput, aspect: Aspec
     if (p.at === "alongside" || near.includes(f)) {
       const i = near.length > 0 ? [...near, ...alongside].indexOf(f) : alongside.indexOf(f);
       const plate = near.length > 0 ? nearPlates[i]! : alongPlates[i]!;
-      const feet = { x: inBox(near.length > 0 ? nearCentres[i]! : alongCentres[i]!, w), y: alongFeet };
-      return { id: FIG.foe(f.uid), art: f.art, feet, height: f.h, box: standing(feet, w, f.h), uid: f.uid, place: p, plate: { x: plate.x, y: alongPlateY, w: plate.w, h: PLATE_H }, row: false };
+      const middle = { x: inBox(near.length > 0 ? nearCentres[i]! : alongCentres[i]!, w), y: alongFeet };
+      const { feet, box } = near.includes(f) ? drawnAt(f, middle.x, w, alongFeet) : { feet: middle, box: standing(middle, w, f.h) };
+      return { id: FIG.foe(f.uid), art: f.art, feet, height: f.h, box, uid: f.uid, place: p, plate: { x: plate.x, y: alongPlateY, w: plate.w, h: PLATE_H }, row: false };
     }
     const i = past.indexOf(f);
-    const feet = { x: aheadLeft[i]! + aheadW[i]! / 2, y: rail };
-    return { id: FIG.foe(f.uid), art: f.art, feet, height: f.h, box: standing(feet, aheadW[i]!, f.h), uid: f.uid, place: p, plate: rowPlate.get(f.uid)!, row: true };
+    const { feet, box } = drawnAt(f, aheadLeft[i]! + aheadW[i]! / 2, aheadW[i]!, rail);
+    return { id: FIG.foe(f.uid), art: f.art, feet, height: f.h, box, uid: f.uid, place: p, plate: rowPlate.get(f.uid)!, row: true };
   });
   // What an intent stands clear of: everything else a finger presses at rest, and the band.
   const taken: readonly Rect[] = [bar, heroPlate, heat, dragCount, gauge, ...piles, band, ...leverAll, ...placed.map((f) => f.plate), ...cars.map((c) => c.chip)];

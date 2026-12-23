@@ -42,10 +42,10 @@ export function cardFace(id: string): CardFace | null {
   return def === undefined ? null : packFace(game, def, game.content.tuning.starterTier ?? 0, []);
 }
 
-/** The same at a tier of its own, by the page of the last fight's packs (king-page.tsx). */
-export function cardFaceAt(id: string, tier: number): CardFace | null {
+/** The same at a tier of its own, by the page of the last fight's packs (king-page.tsx) and where a sentence says its metal (named.tsx), as the keepsakes `held` leave it. */
+export function cardFaceAt(id: string, tier: number, held: readonly string[] = []): CardFace | null {
   const def = defOf(game, id);
-  return def === undefined ? null : packFace(game, def, tier, []);
+  return def === undefined ? null : packFace(game, def, tier, held);
 }
 
 /**
@@ -84,10 +84,10 @@ const GUIDE_AT: Readonly<Record<HintId, string>> = { lay: '[data-block="0"]', wo
 
 /**
  * What the guide's words keep off: the bar over the page, every figure, its plate and marks, the line spoken over the
- * field, and the course. The first one lay over Wren's own marks (the owner's fresh player, 2026-12-22), and on a phone
+ * field, the course, and the lamp on Work, which its own step lay over (2026-12-23). The first one lay over Wren's own marks (the owner's fresh player, 2026-12-22), and on a phone
  * over her line.
  */
-const GUIDE_CLEAR = "[data-region=run-bar], [data-figure-tip], [data-plate-of], [data-marks-of], [data-stage-line] > *, [data-block]";
+const GUIDE_CLEAR = "[data-region=run-bar], [data-figure-tip], [data-plate-of], [data-marks-of], [data-stage-line] > *, [data-block], [data-work-lamp]";
 
 /**
  * The first fight's guide (the YARD kit's design 2.5), from the first-time hints (hints.tsx `HINTS`): lay a card, press

@@ -13,6 +13,7 @@ import type { Form } from "../../../../packages/shell/src/layout/screens.ts";
 import { ManualClock } from "../../../../packages/shell/src/stage/clock.ts";
 import { createReplayer } from "../../../../packages/shell/src/stage/timeline.ts";
 import { audio } from "../audio.ts";
+import { LAYS_MS } from "../blow.ts";
 import { client } from "../index.tsx";
 import type { Shape } from "../shape.tsx";
 import { OPEN_REMOVAL } from "../pages.tsx";
@@ -95,7 +96,8 @@ describe("the player's hand", () => {
         // A card of the hand is lifted and let go, and not pressed.
         if (c.on.zone !== ZONE.hand) page.touch("press", c.on);
         page.store.press(c.key as ActionKey);
-      });
+        // A card laid is heard as it is down on its flatcar.
+      }, c.key.startsWith("lay:") ? AT_ONCE + LAYS_MS : AT_ONCE);
       // The chart that opens after some of them is heard for itself, as it is seen.
       const heard = sounds.filter((sound) => sound !== "chart.open");
       if (heard.length !== 1) wrong.push(`${c.frame} ${c.key} (${c.on.kind} ${c.on.zone ?? ""}): ${heard.join(", ") || "nothing"}`);
@@ -113,6 +115,17 @@ describe("the player's hand", () => {
       for (const c of its) if (h.touch("press", c.on)?.sound !== sound) wrong.push(`${does} (${c.on.kind} ${c.on.zone ?? ""})`);
     }
     expect(wrong).toEqual([]);
+  });
+
+  it("hears the sight shut on another foe once it is there: at Normal, at Fast, and at once with Motion off", async () => {
+    const sight = controls().find((c) => c.key.startsWith("mech:train:aim"))!;
+    for (const [set, by, notBy] of [[{}, 134, 80], [{ speed: "fast" }, 96, 40], [{ motion: "reduced" }, 34, 0]] as const) {
+      const shuts = async (within: number) => {
+        const page = await pageOn(sight.frame, set);
+        return (await page.hears(() => page.store.press(sight.key as ActionKey), within)).filter((s) => s === "lever.notch").length;
+      };
+      expect([await shuts(by), notBy === 0 ? 0 : await shuts(notBy)], JSON.stringify(set)).toEqual([1, 0]);
+    }
   });
 
   it("is answered once however a page is opened, shut, gone on from or taken back", async () => {

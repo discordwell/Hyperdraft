@@ -104,6 +104,12 @@ export function domLocate(selector: string): Rect | null {
   return el === null ? null : placeIn(el);
 }
 
+/** The cards the page draws in a zone, each once. */
+export function domDrawn(zone: string): readonly number[] {
+  if (typeof document === "undefined") return [];
+  return [...new Set([...document.querySelectorAll(`${attrIs(ATTR.cardZone, zone)}[${ATTR.cardUid}]`)].map((el) => Number(el.getAttribute(ATTR.cardUid))))];
+}
+
 /** easeOutCubic: fast start, gentle landing. */
 export function ease(f: number): number {
   const c = Math.min(1, Math.max(0, f));
@@ -173,6 +179,7 @@ const zoneOf = (zone: string): string => attrIs(ATTR.zone, zone);
 export type EffectsOptions = {
   readonly locate?: Locate;
   readonly capture?: Capture;
+  readonly drawn?: (zone: string) => readonly number[];
   /** How much the stage moves, read as each beat is laid: at off nothing flies and numbers stand still. */
   readonly level?: () => MotionLevel;
   /** Where the pointer let a card go, for the one a drop is playing: its flight sets out from there. */
@@ -192,6 +199,7 @@ export class Effects {
   private readonly clock: Clock;
   private readonly locate: Locate;
   private readonly capture: Capture;
+  private readonly drawn: (zone: string) => readonly number[];
   private readonly level: () => MotionLevel;
   private readonly letGo: (uid: number) => Rect | null;
   private readonly stands: (who: FigureId) => Rect | null;
@@ -212,6 +220,7 @@ export class Effects {
     this.clock = clock;
     this.locate = opts.locate ?? domLocate;
     this.capture = opts.capture ?? domCapture;
+    this.drawn = opts.drawn ?? domDrawn;
     this.level = opts.level ?? (() => "light");
     this.letGo = opts.letGo ?? (() => null);
     this.stands = (who) => opts.stands?.(who) ?? this.locate(attrIs(ATTR.plateOf, who));
@@ -277,6 +286,20 @@ export class Effects {
       const at = (x: number): number => now + x - t;
       return { ...it, free: true, keys: it.keys.map((k) => ({ t: at(k.t), r: k.r })), goes: at(it.goes), until: at(it.until), ...(it.fades === undefined ? {} : { fades: at(it.fades) }) };
     });
+  }
+
+  /** The page is about to change to one its hand has no part in: the cards drawn there drop out of the picture, in `ms` of the page's clock. */
+  handDrops(ms: number): void {
+    if (this.level() === "off") return;
+    const goes = this.clock.now();
+    for (const uid of this.drawn("hand")) {
+      const here = cardIn(uid, "hand");
+      const r = this.locate(here);
+      if (r === null) continue;
+      this.items.push({ kind: "card", id: this.id("card"), uid, keys: [{ t: goes, r }, { t: goes + ms, r: { ...r, y: r.y + r.h * 1.5 } }], clone: this.capture(here), size: r, goes, lands: null, wait: null, until: goes + ms, free: true, fades: goes });
+    }
+    this.loop();
+    this.bump();
   }
 
   /** Nothing is in the air any more: a page that is put still (`Store.settleNow`). */
@@ -478,6 +501,8 @@ export class Effects {
         const plate = body ?? this.locate(attrIs(ATTR.numbersOf, b.who)) ?? this.locate(attrIs(ATTR.plateOf, b.who)) ?? this.locate(attrIs(ATTR.cardZone, b.who));
         if (plate === null) return;
         const blocked = b.beat === "hit" && b.blocked && b.amount > 0;
+        // A blow that takes nothing away (a carriage hooked off a train) has no number to show.
+        if (b.beat === "hit" && b.amount === 0 && !b.blocked) return;
         const n = b.beat === "hit" && b.blocked && !blocked ? 0 : b.amount;
         // At off the mark stands for its cue, as long as its number takes to read: the next on the same plate takes
         // its place, never over it (ask T7-off-pace).
