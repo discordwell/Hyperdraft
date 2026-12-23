@@ -30,6 +30,7 @@ import { ROSE_NOW, cheaper, copy, join, rise } from "./verbs/join.ts";
 import { dazzle } from "./verbs/mark.ts";
 import { hit } from "./verbs/strike.ts";
 import { fallTuning } from "./tuning.ts";
+import { ownHears } from "./own.ts";
 
 const WAITS = "choose your stones' colours first";
 const waits = (s: FallState): boolean => s.stones.colours === null;
@@ -499,6 +500,7 @@ function ink(es: EncSim, s: FallState, a: InkAct): void {
       }
     happen(es, s, { what: "ink", who: null, n: fight.inks, cause: by });
   });
+  if (es.enc.outcome === null) ownHears(es, s, "inked");
 }
 function cloud(es: EncSim, s: FallState, colour: Colour, cause: Cause): void {
   const t = fallTuning(es.game).ink;

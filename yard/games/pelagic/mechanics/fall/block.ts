@@ -421,5 +421,7 @@ export function fallAfterHit(es: EncSim, s: FallState, hit: IncomingHit): void {
   const lost = s.hpAtHit - es.run.hp;
   if (lost <= 0) return;
   s.touched = true;
+  const arm = ["arm1", "arm2", "arm3", "arm4"].findIndex((w) => hit.flags.includes(w)) + 1;
   if (hit.source.src === "enemy") tell(es, s, FALL_EV.reaches, lost, { foe: { e: hit.source.enemy }, cause: foeCause(es, hit.source.enemy), strike: strikeOf(es, s, hit.source.enemy) });
+  if (arm > 0) ownHears(es, s, "reached", arm);
 }

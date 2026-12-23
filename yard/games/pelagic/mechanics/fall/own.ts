@@ -6,7 +6,7 @@
 // The forecast needs nothing from here: it plays the turn, and the rule plays with it.
 
 import type { ActionDef, EncSim, EnemyDef, EnemyState } from "../../../../packages/core/src/index.ts";
-import { actionDef, enemyByUid, enemyDef, patternOf } from "../../../../packages/core/src/index.ts";
+import { actionDef, loseHp, enemyByUid, enemyDef, patternOf } from "../../../../packages/core/src/index.ts";
 import type { FallState, Follower, OwnRule, OwnWord } from "../types.ts";
 import { FALL_EV } from "../types.ts";
 import { foeOf } from "./data.ts";
@@ -47,6 +47,10 @@ type Moments = {
   readonly rose: readonly [kin: number, power: number];
   /** The round is over. */
   readonly over: readonly [];
+  /** A strike of the hunter's, made with that arm, took health off Maren. */
+  readonly reached: readonly [arm: number];
+  /** She has inked, and all its clouds are done. */
+  readonly inked: readonly [];
 };
 /**
  * The rule on the view. `count`: "5 of 7". `now`: what is so at this moment, said whole where the count does not say it.
@@ -260,6 +264,33 @@ const WORDS: { readonly [W in OwnWord]: Word<Extract<OwnRule, { readonly word: W
       swimOut(es, s, { e: e.uid });
     },
   },
+  clings: {
+    count: ({ s, own }) => (s.flags[TURNED] === undefined ? { n: clung(s).length, of: own.arms, what: "arms" } : null),
+    later: () => "When she inks her way out, his eighth arm comes out, and he frenzies.",
+    now: ({ es, s, e, own }) => (s.flags[TURNED] !== undefined ? "He holds nobody now." : clung(s).length === 0 ? null : `They squeeze her for ${squeezeOf(es, s, e, own.each)} this turn, ${clung(s).length} more next turn, and strike nothing.`),
+    figure: ({ s }) => clung(s).length,
+    form: ({ s }) => (s.flags[TURNED] === undefined ? `m${clung(s).reduce((n, k) => n + (1 << (k - 1)), 0)}` : null),
+    reached: ({ es, s, e }, arm) => {
+      if (s.flags[TURNED] !== undefined || es.enc.outcome !== null) return;
+      s.flags[`${CLUNG}${arm}`] = es.enc.turn;
+      tell(es, s, FALL_EV.clasps, clung(s).length, { foe: { e: e.uid }, cause: ruleCause("own") });
+    },
+    begins: ({ es, s, e, own }) => {
+      const n = squeezeOf(es, s, e, own.each);
+      if (n <= 0) return;
+      tell(es, s, FALL_EV.squeezes, n, { foe: { e: e.uid }, cause: ruleCause("own") });
+      s.touched = true;
+      loseHp(es, { unit: "player" }, n, { src: "enemy", enemy: e.uid });
+    },
+    inked: ({ es, s, e }) => {
+      const n = clung(s).length;
+      if (n === 0) return;
+      for (const k of clung(s)) delete s.flags[`${CLUNG}${k}`];
+      tell(es, s, FALL_EV.slips, n, { foe: { e: e.uid }, cause: ruleCause("own") });
+      // The arms she slips out of strike nothing this turn: its form stands as it was.
+      turnsHunt(es, s);
+    },
+  },
   smallest: {
     later: (own) => `When he falls he eats his pack and rises: then he eats ${numberWord(own.risen)} a turn, and one more for each he ate.`,
     now: (at) => (at.s.risen ? `He has risen: he eats ${numberWord(at.own.risen + (at.s.flags[PACK] ?? 0))} a turn, and strikes 1 harder each turn.` : null),
@@ -288,6 +319,11 @@ const WORDS: { readonly [W in OwnWord]: Word<Extract<OwnRule, { readonly word: W
     },
   },
 };
+/** The flags that keep which of his arms have hold of her. */
+const CLUNG = "own.clung ";
+const clung = (s: FallState): readonly number[] => Object.keys(s.flags).filter((k) => k.startsWith(CLUNG)).map((k) => Number(k.slice(CLUNG.length)));
+/** What the arms on her take as the hunt's turn begins: each `each` in the turn after it got hold, and 1 more every turn. */
+const squeezeOf = (es: EncSim, s: FallState, e: EnemyState, each: number): number => clung(s).reduce((n, k) => n + each + foeRead(s, e.uid).growth + es.enc.turn - s.flags[`${CLUNG}${k}`]! - 1, 0);
 /**
  * It lets one go for each "each" of damage it has taken, while her floor has room: one that came out onto a full floor would
  * sink another of hers. The rest wait inside.

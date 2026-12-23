@@ -363,9 +363,10 @@ export type OwnRule = { readonly says: string } & (
   | { readonly word: "sword" }
   | { readonly word: "mouth"; readonly at: number; readonly holds: string }
   | { readonly word: "smallest"; readonly risen: number }
+  | { readonly word: "clings"; readonly arms: number; readonly each: number }
 );
 export type OwnWord = OwnRule["word"];
-export const OWN_WORDS: readonly OwnWord[] = ["fewer", "leaves", "ring", "told", "sleeps", "cap", "tires", "holds", "barrels", "smells", "arms", "buried", "ribbons", "breath", "keeps", "sword", "mouth", "smallest"];
+export const OWN_WORDS: readonly OwnWord[] = ["fewer", "leaves", "ring", "told", "sleeps", "cap", "tires", "holds", "barrels", "smells", "arms", "buried", "ribbons", "breath", "keeps", "sword", "mouth", "smallest", "clings"];
 /**
  * A foe's word to the fall in its intent. A strike is core's `attack` with its words; a Call is core's `summon`. `rest`
  * is a hunter's quiet turn; `tail` stuns each follower that struck this turn, which stays tapped through her next; `swallow`
@@ -374,8 +375,8 @@ export const OWN_WORDS: readonly OwnWord[] = ["fewer", "leaves", "ring", "told",
 export type FoeEv = "eat" | "grow" | "wait" | "rake" | "rest" | "tail" | "swallow" | "air";
 export const FOE_EVS: readonly FoeEv[] = ["eat", "grow", "wait", "rake", "rest", "tail", "swallow", "air"];
 /** The words on a foe's strike. `light` and `heavy` say its weight; a heavy one stops at a guard unless it says `through`. `sword`: it is made with his sword (`OwnRule`). */
-export type HitFlag = "light" | "heavy" | "through" | "beckon" | "gape" | "sting" | "sword";
-export const HIT_FLAGS: readonly HitFlag[] = ["light", "heavy", "through", "beckon", "gape", "sting", "sword"];
+export type HitFlag = "light" | "heavy" | "through" | "beckon" | "gape" | "sting" | "sword" | "arm1" | "arm2" | "arm3" | "arm4";
+export const HIT_FLAGS: readonly HitFlag[] = ["light", "heavy", "through", "beckon", "gape", "sting", "sword", "arm1", "arm2", "arm3", "arm4"];
 export type FightDeed = "together" | "untouched" | "crowd";
 /** `mech.fall` on a case: the food it opens on, whether the kit stands with her, its deeds, and the kin that come, by turn. `every`: one more as each turn starts, from that turn on. */
 export type FallCase = { readonly fall?: number; readonly kit?: true; readonly deeds?: readonly FightDeed[]; readonly arrivals?: Readonly<Record<string, readonly string[]>>; readonly every?: { readonly from: number; readonly kin: string } };
@@ -477,6 +478,9 @@ export const FALL_EV = {
   arms: "arms", // as the hunt's turn begins, a strike more for each that struck; n: how many
   unfound: "unfound", // a strike of hers does not find it; n: 0; `who` struck, about.foe
   air: "air", // it goes up to breathe, and the hunt is won; n: the turn
+  clasps: "clasps", // an arm that reached her holds on; n: how many hold her now
+  squeezes: "squeezes", // the arms on her squeeze; n: the health it takes
+  slips: "slips", // she inks, and all his arms let go; n: how many held her
   wakes: "wakes", // the hunter that slept is awake; n: the first turn it strikes on
   sword: "sword", // his sword breaks off in the guard that lived through it, which keeps it; n: the power it gives
   mouth: "mouth", // she closes her mouth on one of hers that struck her, or as the fight opens on the one she had: about.foe; n: how many she holds now; `was` in own

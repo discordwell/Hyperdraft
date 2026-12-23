@@ -131,6 +131,8 @@ type HunterSpec = {
   readonly how?: ActionDef["how"];
 };
 
+/** Each arm of his that is out and holds nobody strikes: two light ones, a heavy one from turn 3, another from turn 4. */
+const hugs = (a: number, b: number, c: number, d?: number): Turn => [light(a, "arm1"), light(b, "arm2"), heavy(c, "arm3"), ...(d === undefined ? [] : [heavy(d, "arm4")])];
 /** Each fight's hunter. Above each, what it asks of her deck. */
 export const HUNTER_SPECS: Readonly<Record<FightKey, HunterSpec>> = {
   // ---- Act 1, the Blue. The bite is on turns 4 and 5 (a hard hunt's on 6 too), one strike more than a new floor has guards
@@ -257,11 +259,11 @@ export const HUNTER_SPECS: Readonly<Record<FightKey, HunterSpec>> = {
     frenzy: [[light(5), heavy(9)]] },
   // Whom to spare for her, and when to strike with all at once: a floor that strikes early guards nothing until her light is
   // out. Then she is at her worst, and all of them are back.
-  "boss-2": { name: "Auntie Glim", health: 96,
-    own: { word: "mouth", at: 70, holds: "goatfish", says: "Whoever strikes her stays in her mouth till her light goes out." },
-    turns: [[grow(1)], [light(5), light(3)], [heavy(11, "gape"), light(3)], [light(6), heavy(8, "beckon")], [heavy(12, "gape"), light(4)], [light(7), light(4), light(3)], [heavy(13, "gape"), light(4)]],
-    frenzy: [[light(7), heavy(11, "gape"), light(3)]],
-    turned: { turns: [[light(7), heavy(9), light(3)], [heavy(12), light(5), light(3)], [light(7), heavy(11), light(4)]], frenzy: true } },
+  "boss-2": { name: "Uncle Hugo", health: 96, how: "reach",
+    own: { word: "clings", arms: 4, each: 2, says: "An arm that reaches Maren holds on, squeezing harder until she inks." },
+    turns: [rested("Circle"), [light(5, "arm1"), light(4, "arm2")], hugs(5, 4, 10), hugs(6, 5, 11, 9), hugs(6, 5, 12, 10), hugs(7, 6, 13, 11), hugs(7, 6, 14, 12)],
+    frenzy: [hugs(8, 7, 14, 12)],
+    turned: { turns: [[light(9), heavy(11), light(5)], [heavy(13), light(7), light(5)], [light(9), heavy(12), light(6)]], frenzy: true } },
   // ---- Act 3, the Bottom
   // Use your food at once: it is soon gone.
   "a3-first-slime": { name: "Hagfish Knot", health: 78,
@@ -390,7 +392,12 @@ function hunterFoe(fight: (typeof FIGHTS)[number]): EnemyDef {
     return left.length === t.length || left.length === 0 ? [] : [actionOf(`${id}_dry`, left, h.how)];
   });
   const turned = (h.turned?.turns ?? []).map((t, i) => actionOf(`turned_${i + 1}`, h.turned!.frenzy ? frenzied(t) : t, h.how));
-  const [first, ...others] = [...opener, ...frenzy, ...dry, ...forms, ...turned];
+  // One whose arms hold on: each turn without the strikes of the arms that hold her.
+  const held = own?.word !== "clings" ? [] : written.flatMap(([id, t]) => Array.from({ length: 1 << own.arms }, (_, mask) => {
+    const left = t.filter((m) => m.does !== "strike" || !m.flags.some((f) => f.startsWith("arm") && (mask & (1 << (Number(f.slice(3)) - 1))) !== 0));
+    return actionOf(`${id}_m${mask}`, (left.length === 0 ? rested("Hold") : left) as unknown as Turn, h.how);
+  }));
+  const [first, ...others] = [...opener, ...held, ...frenzy, ...dry, ...forms, ...turned];
   const [round, ...rounds] = frenzy.map((a) => a.id);
   const data: FallFoe = {
     role: "hunter",
