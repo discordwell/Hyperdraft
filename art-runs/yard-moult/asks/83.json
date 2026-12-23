@@ -1,0 +1,29 @@
+[
+ {
+  "out": "../in/foe/loy-walks.png",
+  "size": "1024x1536",
+  "transparent": true,
+  "refs": [
+   "../in/person/loy.png"
+  ],
+  "prompt": "One figure alone, whole, nothing cut off by the edge, on a fully transparent background with clean real alpha down to the finest hair and spine. No ground, no cast shadow, no other object. Perkin Loy, the man in the reference picture: keep his face, his thinning fair hair, his linen shirt, his grey hose and his bare feet exactly as they are there. The gauntlet is gone: both his hands are a small man's ordinary hands, empty, hanging at his sides. He has been let go and is walking away, upright, in the middle of an ordinary step, from right to left, his head a little down, in no hurry, not looking back. Seen from the side, facing LEFT, the whole figure from head to feet in the picture and filling its height. Watercolour and opaque body colour on vellum, in the manner of a German nature study of about 1503, as exact as Dürer's stag beetle, his great piece of turf and his blue roller's wing: every hair, pit, seam, spine and joint observed from life and drawn with the point of a very fine brush, small hatched strokes turning the form, matt and dry, never glossy, never airbrushed, no outlines like a cartoon. Cold north daylight from the upper left. Restrained colour: chalk white, lobster blue, verdigris, horn yellow, bone, umber, the green of a rose chafer. Nothing red, pink or orange anywhere. Grave and exact, like a plate made by somebody who had the thing in front of them; nothing cute, comic, friendly or fantastic about it. No text, no lettering, no signature, no border."
+ },
+ {
+  "out": "../in/foe/loy-gauntlet.png",
+  "size": "1024x1024",
+  "transparent": true,
+  "refs": [
+   "../in/person/loy.png"
+  ],
+  "prompt": "One figure alone, whole, nothing cut off by the edge, on a fully transparent background with clean real alpha down to the finest hair and spine. No ground, no cast shadow, no other object. One gauntlet alone: the old fluted lobster-blue gauntlet of grown plate that the man in the reference picture has on his left hand, the same plates, colour and wear. It lies where it has been put down, palm down, its fingers a little curled, the open empty cuff toward us on the right, the fingers pointing LEFT, seen from the side and a little from above. Nobody is in it and nothing else is in the picture: no hand, no arm, no floor. Watercolour and opaque body colour on vellum, in the manner of a German nature study of about 1503, as exact as Dürer's stag beetle, his great piece of turf and his blue roller's wing: every hair, pit, seam, spine and joint observed from life and drawn with the point of a very fine brush, small hatched strokes turning the form, matt and dry, never glossy, never airbrushed, no outlines like a cartoon. Cold north daylight from the upper left. Restrained colour: chalk white, lobster blue, verdigris, horn yellow, bone, umber, the green of a rose chafer. Nothing red, pink or orange anywhere. Grave and exact, like a plate made by somebody who had the thing in front of them; nothing cute, comic, friendly or fantastic about it. No text, no lettering, no signature, no border."
+ },
+ {
+  "out": "../in/foe/earwig-bare.png",
+  "size": "1536x1024",
+  "transparent": true,
+  "refs": [
+   "../in/foe/earwig.png"
+  ],
+  "prompt": "One figure alone, whole, nothing cut off by the edge, on a fully transparent background with clean real alpha down to the finest hair and spine. No ground, no cast shadow, no other object. The reference picture is this same animal: the same species, colours, markings, hair and proportions, painted by the same hand at the same scale. Only the pose is new. The heap of eggs under her is gone, every one: they have hatched and the young are elsewhere. She stands over the bare place in the same pose, all six legs and her raised pincers as before, the space under her belly open and empty so that one can look through between her legs. Watercolour and opaque body colour on vellum, in the manner of a German nature study of about 1503, as exact as Dürer's stag beetle, his great piece of turf and his blue roller's wing: every hair, pit, seam, spine and joint observed from life and drawn with the point of a very fine brush, small hatched strokes turning the form, matt and dry, never glossy, never airbrushed, no outlines like a cartoon. Cold north daylight from the upper left. Restrained colour: chalk white, lobster blue, verdigris, horn yellow, bone, umber, the green of a rose chafer. Nothing red, pink or orange anywhere. Grave and exact, like a plate made by somebody who had the thing in front of them; nothing cute, comic, friendly or fantastic about it. No text, no lettering, no signature, no border."
+ }
+]
