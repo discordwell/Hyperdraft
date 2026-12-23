@@ -26,6 +26,7 @@ import { Meant, ON_HARD } from "./skin/boards.tsx";
 import { cardLanding } from "./playback.ts";
 import type { EndingKey, Shape, SkateObs } from "./shape.tsx";
 import { mechOf } from "./shape.tsx";
+import { LINE, LINE_EV } from "../mechanics/types.ts";
 import { scenePictureKey } from "./slice.tsx";
 import { keep, mostly, wheelsSays } from "./wheels.ts";
 
@@ -89,13 +90,41 @@ export function leftRead(raw: unknown): Left | null {
   return typeof x?.["name"] === "string" && typeof x["hp"] === "number" && typeof x["of"] === "number" ? { name: x["name"], hp: x["hp"], of: x["of"], held: x["held"] === true, line: typeof x["line"] === "number" ? x["line"] : 0 } : null;
 }
 
-/** Where a run stands, and on a lost one what beat it: the foe whose turn was the hardest as she fell. */
+/** The blow that took her last health, as a lost step's own log has it: the act it fell in, and what the line said just before it. */
+type Blow = { readonly act: string | null; readonly said: string | null; readonly by: Extract<GameEvent, { readonly e: "hp" }>["by"] };
+function lastBlow(shown: readonly (GameEvent | Block<GameEvent>)[]): Blow | null {
+  let blow: Blow | null = null;
+  const walk = (xs: readonly (GameEvent | Block<GameEvent>)[], act: string | null): void => {
+    let said: string | null = null;
+    for (const x of xs) {
+      if (isBlock(x)) walk(x.children, x.block === "enemyAct" ? x.label : act);
+      else if (x.e === "mech" && x.by === LINE) said = x.ev;
+      else if (x.e === "hp" && x.unit.unit === "player") blow = x.after <= 0 ? { act, said, by: x.by } : null;
+    }
+  };
+  walk(shown, null);
+  return blow;
+}
+
+/** What took her last health where it was no foe's own act, by what the line said as it fell. */
+const BLOWS: Readonly<Record<string, string>> = { [LINE_EV.rode]: "Closing in", [LINE_EV.closedIn]: "Closing in", [LINE_EV.heldLanded]: "Dead Hang", [LINE_EV.wipedOut]: "The pavement" };
+
+/** Where a run stands, and on a lost one what beat it: whoever's blow took her last health. */
 export function runSaid(o: SkateObs, end: Committed<Shape> | null): RunSaid {
+  const where = `in Act ${o.run.act}`;
   const b = end?.before.screen;
-  const hits = (e: { readonly intent: { readonly parts: readonly { readonly part: string }[] } | null }): number =>
-    (e.intent?.parts ?? []).reduce((n, p) => { const x = p as { readonly part: string; readonly perHit?: number; readonly hits?: number }; return n + (x.part === "hit" ? (x.perHit ?? 0) * (x.hits ?? 1) : 0); }, 0);
-  const by = b?.view !== "encounter" ? undefined : [...b.enemies].filter((e) => e.hp > 0).sort((x, y) => hits(y) - hits(x) || y.maxHp - x.maxHp)[0];
-  return { where: `in Act ${o.run.act}`, by: by === undefined ? null : { name: by.name, foe: by.enemy as string } };
+  const blow = end === null ? null : lastBlow(end.shown);
+  if (b?.view !== "encounter" || blow === null) return { where, by: null };
+  const { enemies, cards, relics } = game.content;
+  if (blow.act !== null) {
+    const id = b.enemies.find((e) => enemies[e.enemy as keyof typeof enemies]?.name === blow.act)?.enemy ?? Object.keys(enemies).find((k) => enemies[k as keyof typeof enemies].name === blow.act);
+    return { where, by: { name: blow.act, foe: id === undefined ? null : String(id) } };
+  }
+  // They close in together: the biggest of them stands for the lot.
+  const front = [...b.enemies].filter((e) => e.hp > 0).sort((x, y) => y.maxHp - x.maxHp)[0];
+  const own = blow.by?.src === "card" ? o.run.deck.find((c) => c.uid === (blow.by as { readonly card: unknown }).card)?.card : undefined;
+  const name = own !== undefined ? cards[own as keyof typeof cards]?.name : blow.by?.src === "relic" ? relics[blow.by.relic as keyof typeof relics]?.name : BLOWS[blow.said ?? ""];
+  return { where, by: name === undefined ? null : { name, foe: name === BLOWS[LINE_EV.rode] && front !== undefined ? String(front.enemy) : null } };
 }
 
 // ---- the two endings ------------------------------------------------------------------------------------------------------
@@ -230,7 +259,7 @@ function WonPage(props: { readonly o: SkateObs; readonly best: Best | null; read
   const tall = phone ? 82 : 170;
   const title = (
     <>
-      <h1 style={{ margin: 0, fontSize: phone ? 32 : 64, lineHeight: 1, whiteSpace: "nowrap" }}>{board === null ? "You won" : `You won on ${board.name}`}</h1>
+      <h1 style={{ margin: 0, fontSize: phone ? 32 : 64, lineHeight: 1, textWrap: "balance" }}>{board === null ? "You won" : `You won on ${board.name}`}</h1>
       {props.named !== null && ending !== null && <EndingTitle title={props.named} ending={ending} size={phone ? "var(--fs-md)" : "var(--fs-xl)"} />}
     </>
   );
@@ -267,9 +296,10 @@ function WonPage(props: { readonly o: SkateObs; readonly best: Best | null; read
           <EndLine style={{ ...P, fontSize: "var(--fs-md)", marginLeft: "auto" }} />
         </div>
       ) : (
-        <div className="row" style={{ gap: 52, alignItems: "center" }}>
+        <div className="row" style={{ gap: 52, alignItems: "center", flexWrap: "nowrap" }}>
           <EndPicture art={ending === null ? props.plate : scenePictureKey(ending, KEPT[ending])} foe={false} w={560} />
-          <div className="col" style={{ alignItems: "flex-start", gap: 12 }}>
+          {/* A long name takes a second row beside the picture, and never the room under it: the boards lie there. */}
+          <div className="col" style={{ alignItems: "flex-start", gap: 12, flex: "1 1 0", minWidth: 0 }}>
             {title}
             <RunDid o={o} best={best} phone={false} />
             <EndLine style={{ ...P, fontSize: "var(--fs-lg)" }} />

@@ -3,7 +3,11 @@
 
 import { describe, expect, it } from "vitest";
 import type { Best } from "../end.tsx";
-import { bestOf, bestRead, endingTitle, heldWords, leftOf, leftRead, leftWords } from "../end.tsx";
+import { game } from "../../content/index.ts";
+import { fight } from "../../content/keys.ts";
+import { fightOf } from "../../test/helpers/fight.ts";
+import { bestOf, bestRead, endingTitle, heldWords, leftOf, leftRead, leftWords, runSaid } from "../end.tsx";
+import { engine } from "../engine.tsx";
 
 type Step = Parameters<typeof bestOf>[0];
 const foe = (uid: number, name: string, hp: number, maxHp: number) => ({ uid, name, hp, maxHp, enemy: name, intent: null });
@@ -49,6 +53,30 @@ describe("how close a lost run was", () => {
   });
   it("is nothing on a won run", () => {
     expect(leftOf(step("endTurn:land:1", { view: "over", result: "won" }))).toBeNull();
+  });
+});
+
+describe("what beat her", () => {
+  // Regression (2026-12-23, a fresh player): "Greedygut beat you", whose 13 had gone whole into her Block, where the trooper after him felled her.
+  it("is whoever's blow took her last health, however much a bigger one hit her Block for", () => {
+    const s = structuredClone(fightOf(game, fight("a2-trench"), ["kickflip", "kickflip", "ollie", "ollie", "ollie"]));
+    s.run.hp = 1;
+    if (s.screen.screen !== "encounter") throw new Error("no fight");
+    const names = s.screen.enc.enemies.map((e) => game.content.enemies[e.enemy as keyof typeof game.content.enemies].name);
+    const beat: (string | undefined)[] = [];
+    for (let block = 0; block < 90; block++) {
+      const at = structuredClone(s);
+      if (at.screen.screen === "encounter") at.screen.enc.player.block = block;
+      const r = engine.step(at, "endTurn:ride" as Parameters<typeof engine.step>[1]);
+      if (!r.ok || engine.ended(r.log) !== "lost") break;
+      const end = { before: engine.observe(at), after: engine.observe(r.state), shown: engine.shown(r.log, engine.observe(at), engine.observe(r.state)) };
+      beat.push(runSaid(end.after, end as unknown as Parameters<typeof runSaid>[1]).by?.name);
+    }
+    // Each in the order they come at her, as her Block takes the ones before.
+    const order = beat.filter((x, i) => x !== beat[i - 1]);
+    expect(order[0]).toBe("Closing in");
+    expect(order.at(-1)).toBe(names.at(-1));
+    expect(order.length).toBeGreaterThan(2);
   });
 });
 
