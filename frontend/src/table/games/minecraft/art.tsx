@@ -3,15 +3,46 @@ import type { Mats, Stuff } from './board';
 import { STUFFS } from './board';
 
 export const slug = (name: string) => name.toLowerCase().replace(/['’]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+/** The painting of the empty land that stands there until the scene does. */
+export const landOf = (phone: boolean) => `/minecraft/land${phone ? '-phone' : ''}.webp`;
 export const picture = (name: string) => `/minecraft/${slug(name)}.webp`;
+
+/** Pictures that are here already, by their address: the server lets none be kept, so the page keeps them itself. */
+const here = new Map<string, { src: string; image: HTMLImageElement }>();
+const asked = new Set<string>();
+/** Fetches and unpacks pictures before they are wanted, so that none comes in late. */
+export function ahead(addresses: readonly string[]): void {
+  if (typeof URL.createObjectURL !== 'function') return;
+  for (const address of addresses) {
+    if (asked.has(address)) continue;
+    asked.add(address);
+    void (async () => {
+      try {
+        const answer = await fetch(address);
+        if (!answer.ok) throw new Error(String(answer.status));
+        const image = new Image();
+        image.src = URL.createObjectURL(await answer.blob());
+        await image.decode();
+        here.set(address, { src: image.src, image });
+      } catch {
+        asked.delete(address); // it is asked for again where it stands
+      }
+    })();
+  }
+}
+/** What an `img` of it is given: one that is here is drawn in the same moment as what it lies on. */
+export const drawn = (address: string): { src: string; decoding: 'sync' | 'async' } => {
+  const got = here.get(address);
+  return got ? { src: got.src, decoding: 'sync' } : { src: address, decoding: 'async' };
+};
 
 /** The same picture inside a box of its own: on a card, in the wiki. */
 export function Picture({ of, className = '', flip }: { of: string; className?: string; flip?: boolean }) {
-  return <img className={`mc-picture ${className}`} data-flip={flip ? '' : undefined} src={picture(of)} alt="" draggable={false} decoding="async" />;
+  return <img className={`mc-picture ${className}`} data-flip={flip ? '' : undefined} {...drawn(picture(of))} alt="" draggable={false} />;
 }
 
 export function Bit({ of, className = '' }: { of: Stuff; className?: string }) {
-  return <img className={`mc-bit ${className}`} src={picture(`stuff ${of}`)} alt={of} title={of} draggable={false} />;
+  return <img className={`mc-bit ${className}`} {...drawn(picture(`stuff ${of}`))} alt={of} title={of} draggable={false} />;
 }
 
 /** "2 wood" as two logs. */
