@@ -100,6 +100,21 @@ describe("the one more foe on Hard", () => {
     expect(by("regular")).toEqual(Array.from({ length: 4 }, () => [[], null]));
   });
 
+  // As asked, 2026-12-23: "a Lamp-eater comes in on turn 3 and strikes from turn 4", named from turn one.
+  it("The Lamp-thief on Hard: after the Hound a Lamp-eater is there all of turn three, creeping in, and strikes on turn four", () => {
+    let s = open("The Lamp-thief", "hard");
+    const turns = Array.from({ length: 4 }, () => {
+      const joins = ((fightOf(s)!.mech?.["course"] as { joins?: readonly { name: string; turn: number }[] } | undefined)?.joins ?? []).map((j) => `${j.name} ${j.turn}`);
+      const eater = s.screen.screen === "encounter" ? s.screen.enc.enemies.find((e) => game.content.enemies[e.enemy]!.name === "Lamp-eater") : undefined;
+      const move = eater === undefined ? null : game.content.enemies[eater.enemy]!.pattern.actions.find((a) => a.id === eater.intent!.action)!.name;
+      const well = structuredClone(s);
+      well.run.hp = well.run.maxHp = 500;
+      s = bareTurn(well);
+      return [joins, move];
+    });
+    expect(turns).toEqual([[["Stone Hound 2", "Lamp-eater 3"], null], [["Lamp-eater 3"], null], [[], "Creep In"], [[], "Reach"]]);
+  });
+
   it.each(ROOMS)("%s on Hard: a Work that fells the first ends no fight, and nothing of it strikes %s", (name, who) => {
     const own = ownOf(felled(open(name, "hard")));
     expect(own.map((e) => [game.content.enemies[e.enemy]!.name, e.hp === e.maxHp, e.justIn])).toEqual([[who, true, false]]);

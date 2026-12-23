@@ -16,7 +16,7 @@
 // only what the rules allow (no word that points left, no spike with a top); the parser refuses the rest, so a planted
 // break written as JSON is caught by the check.
 
-import type { CardUid, EnemyUid, Json, RelicId, Tuning } from "../../../packages/core/src/index.ts";
+import type { CardUid, EnemyId, EnemyUid, Json, RelicId, Tuning } from "../../../packages/core/src/index.ts";
 
 // ---- places and tiers (2.1, 2.7) ---------------------------------------------------------------------------------
 
@@ -493,6 +493,9 @@ export type CourseFoeData = { readonly night: boolean; readonly snaps?: number }
  * blow while a part of it comes from behind Wren (course/behind.ts).
  */
 export type HitFlag = "batter" | "reach" | "stretch" | "behind";
+
+/** One who joins a fight on Hard and is still to come (course/joins.ts): the turn he comes in on, and whether a wave of the fight's own waits before him for a cleared room. */
+export type JoinView = { readonly enemy: EnemyId; readonly name: string; readonly turn: number; readonly afterOwn: boolean };
 
 /**
  * The hole behind Wren (course/behind.ts), from a fight's first turn: the turn blows start to come from it, the part of

@@ -13,6 +13,7 @@ import { NOISE_TUNING } from "../noise/tuning.ts";
 import { COURSE, FROM_HAND, placeIndex } from "../types.ts";
 import { RAVENOUS, SNAP, cardData, caseData, courseFaults, courseOf, dataFn, frontOf, handOf, inLamplight, isNight, laidCards, metalOf, placeOf, rowView, rowWords, snapsOf, workRules } from "./data.ts";
 import { drawnTo, handTopple, handWaits, layFelled, layLent, lookBeforeWork, markLent, returnLent, sendBack } from "./deals.ts";
+import { joinsView } from "./joins.ts";
 import { BEHIND, behindRule, behindView, behindWords, fromBehind, partBehind } from "./behind.ts";
 import { fires } from "./forecast.ts";
 import { countWork, dayDug, fightDug, foeFelled } from "./dug.ts";
@@ -461,6 +462,7 @@ function observe(es: EncSim, s: Json): Json {
       ...(countsRow(questionOf(c, e)) ? { counts: true } : {}),
     })),
     ...((hole) => (hole === undefined ? {} : { behind: hole }))(behindView(es)),
+    ...((joins) => (joins.length === 0 ? {} : { joins }))(joinsView(es)),
     example: example(es, c),
   };
   return view as unknown as Json;

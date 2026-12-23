@@ -167,7 +167,7 @@ const FOES = {
   hungry: {
     name: "Lamp-eater", hp: [138, 155], role: "regular",
     moves: [move("Reach", "reach", reach([22, 28])), move("Grasp", "reach", reach([11, 14], 2))],
-    asides: [move("Feed", "reach", reach([11, 14]), { k: "own", ev: "eats" })],
+    asides: [move("Feed", "reach", reach([11, 14]), { k: "own", ev: "eats" }), move("Creep In", null)],
   },
   // New. The King's kennels (story a3.hounds), and what the Old Country's noise wakes: a light kind, so a long fight's
   // arrivals grow from a small one. Its bay raises it and still bites.

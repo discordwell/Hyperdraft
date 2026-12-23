@@ -722,8 +722,8 @@ export type Waiting = {
   readonly low?: { readonly foe: number; readonly hp: number };
 };
 
-/** A foe of a wave still to come, when it comes, and whether it is the one more foe only Hard has here (content/second.ts). */
-export type Coming = { readonly enemy: string; readonly name: string; readonly when: "wave" | "cleared"; readonly more: boolean };
+/** A foe of a wave still to come and when it comes; `on`: the turn of one more that only Hard has here (content/second.ts), null for a fight's own. */
+export type Coming = { readonly enemy: string; readonly name: string; readonly when: "wave" | "cleared"; readonly on: number | null };
 
 /**
  * The foes of the waves still to come that a page can name, and when they come: those the fight's tell says come in at this
@@ -731,14 +731,17 @@ export type Coming = { readonly enemy: string; readonly name: string; readonly w
  * come). A wave with no turn of its own waits for a cleared room, and no tell ever names it (T7 r5 fixer, 2026-12-09,
  * looker-rules 3, looker-first-timer F2: Salt-Eels' third eel walked in when the last eel fell, and nothing had shown it).
  * The two are one wave wherever the told one is the next in order. The one more foe Hard brings is told while the room's
- * own second wave still waits, and then both are named: a row that clears the room now meets that wave first.
+ * own second wave still waits, and then both are named: a row that clears the room now meets that wave first. One more who
+ * comes on a later turn than the next is named from the first turn too, by that turn (2026-12-23), and by nothing else.
  */
 export function wavesComing(o: Observation, enc: EncounterView): readonly Coming[] {
-  const tell = enc.scene.tell?.arrivals ?? [], kase = playedGame(o).content.cases[enc.case.id];
-  const more = tell.length > 0 && o.run.difficulty === "hard" && kase?.hardWaves?.some((w) => w.turn === enc.turn + 1) === true;
-  const c = enc.ifCleared, clear = c !== null && (c.then === "next" || c.then === "again") && (tell.length === 0 || (more && kase.waves.length > 0)) ? c.comes : [];
-  const each = (as: typeof tell, when: Coming["when"], own: boolean): Coming[] => as.flatMap((a) => Array.from({ length: a.count }, () => ({ enemy: a.enemy, name: a.name, when, more: own })));
-  return [...each(tell, "wave", more), ...each(clear, "cleared", false)];
+  const tell = enc.scene.tell?.arrivals ?? [];
+  const joins = (enc.mech?.[COURSE] as CourseView | undefined)?.joins ?? [], next = enc.turn + 1;
+  const more = joins.some((j) => j.turn === next), later = joins.filter((j) => j.turn > next);
+  // Where the next to come is one who joins, his turn says it.
+  const c = enc.ifCleared, clear = c !== null && (c.then === "next" || c.then === "again") && (joins.length === 0 ? tell.length === 0 : joins[0]!.afterOwn && (more || tell.length === 0)) ? c.comes : [];
+  const each = (as: typeof tell, when: Coming["when"], on: Coming["on"]): Coming[] => as.flatMap((a) => Array.from({ length: a.count }, () => ({ enemy: a.enemy, name: a.name, when, on })));
+  return [...each(tell, "wave", more ? next : null), ...later.map(({ enemy, name, turn }): Coming => ({ enemy, name, when: "wave", on: turn })), ...each(clear, "cleared", null)];
 }
 
 /** The health a kind of foe comes in with at the run's difficulty, as the engine deals it (core `enemyMaxHp`). */
@@ -808,7 +811,7 @@ export function waitingOf(m: Pick<Model, "obs" | "shown" | "view">): readonly Wa
     return {
       id: waveFigure(k), enemy: a.enemy, name: a.name, hp: dealtHealth(o.inner, a.enemy), rise: 0, turns: 0, from: a.when, waited: null,
       ...(typeof by === "number" ? { within: by - enc.turn } : {}),
-      ...(a.more ? { second: { turn: enc.turn + 1, opens: joinerOpens(a.enemy) } } : {}),
+      ...(a.on === null ? {} : { second: { turn: a.on, opens: joinerOpens(a.enemy) } }),
     };
   });
   const told: Waiting[] = (noiseOf(o)?.told ?? []).map((t, k) => ({ id: toldFigure(k), enemy: t.kind, name: t.name, hp: t.hp, rise: t.rise, turns: t.turns, from: "noise", waited: t.waited ?? null, ...(t.low === undefined ? {} : { low: t.low }) }));
