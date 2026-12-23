@@ -15,6 +15,8 @@ import type { Looks, Shared } from './look.ts';
 import type { Origin, Part } from './part.ts';
 import { STEPS } from './pace.ts';
 import { pace } from './watch.ts';
+import type { Dead } from './dead.ts';
+import { falls } from './dead.ts';
 import type { Sway } from './struck.ts';
 import { DENTS, Struck, gives, hop } from './struck.ts';
 export type { Origin, Part } from './part.ts';
@@ -29,6 +31,8 @@ export type Ship = {
   act(part: string, what: 'fire' | 'reach' | 'bite' | 'flinch' | 'glow', to?: { x: number; y: number }): Promise<void>;
   /** `harm`: the blood it costs her. `room`: seconds until she has to lie level again. */
   hit(at: { part?: string; x?: number; y?: number }, harm: number, room?: number): void;
+  /** She dies, and how far it has come with her; null: she lives. */
+  dies(how: Dead | null): void;
   /** `level`: where it is when no blow has moved her. */
   place(part: string, level?: boolean): { x: number; y: number; r: number };
   /** Her underside where the canvas is `x` pixels from its left: the lowest point of her body there, without fins, arms and parts, and the way out of her
@@ -210,6 +214,8 @@ export function createShip(host: HTMLElement | HTMLCanvasElement, opts: Options 
   let hull: Hull | null = null, parts: Part[] = [], now = 0, last = 0, blowAt = -99, gone = false, dirty = true, shadowAge = 99;
   /** The blows that are on her, and what they do to her in this picture. */
   const struck = new Struck(); let swayed: Sway | null = null;
+  /** Since when she does not breathe, and since when she goes down; how much of the way down is still seen. */
+  let dead: Dead | null = null, stopped = 0, went = 0, sank = 1;
   let folded = 0, foldTo = 0, holds: { arm: number; x: number; y: number }[] = [];
   /** its age as the skin needs it: how far it has grown out, how raw it still is, how near the flying metal is */
   const stage = (l: Life | undefined) => { if (!l || l.age >= HEALED) return { grow: 1, age: HEALED, fly: 1 }; const wait = l.flies ? 0.2 : 0, a = Math.max(0, l.age - wait) / (1 - wait); return { grow: Math.min(1, a), age: a, fly: l.flies ? clamp((l.age * l.long) / 0.42) : 1 }; };
@@ -343,11 +349,13 @@ export function createShip(host: HTMLElement | HTMLCanvasElement, opts: Options 
     const start = performance.now();
     if (!eyeNow) eyeNow = want ?? aim(wanted, hull.plan, size.w / Math.max(1, size.h));
     if (want) { const k = opts.still ? 1 : 1 - Math.exp(-dt * 5.5); eyeNow.dir.lerp(want.dir, k).normalize(); eyeNow.look.lerp(want.look, k); eyeNow.dist += (want.dist - eyeNow.dist) * k; eyeNow.x += (want.x - eyeNow.x) * k; eyeNow.y += (want.y - eyeNow.y) * k; }
-    point(eyeNow, size.w / Math.max(1, size.h), calmly); swayed = struck.moves(now) ? struck.sway(now) : null; point(eyeNow, size.w / Math.max(1, size.h), cam, swayed);
+    point(eyeNow, size.w / Math.max(1, size.h), calmly); swayed = struck.moves(now) ? struck.sway(now) : null;
+    if (dead === 'goes' || dead === 'lies') { if (dead === 'lies') sank *= Math.exp(-dt * 5.5); swayed = falls(swayed, opts.still ? 99 : now - went, opts.still && dead === 'lies' ? 0 : sank); }
+    point(eyeNow, size.w / Math.max(1, size.h), cam, swayed);
     { const one = 1 / long(); (common['dents']!.value as THREE.Vector3[]).forEach((v, i) => { const d = swayed?.dents[i]; if (d === undefined) v.set(0, 0, 0); else v.set(d.x, d.deep * one, 1 / d.wide); }); (common['hops']!.value as THREE.Vector4).set(...(swayed?.hops ?? NO_HOPS)).multiplyScalar(one); common['hopsAt']!.value = swayed?.hopsAt ?? 0; }
     frame(now, dt);
     common['reads']!.value = fine().reads; common['grain']!.value = fine().grain ? 1 : 0;
-    common['time']!.value = opts.still ? 0 : now; common['breathe']!.value = opts.still ? 0 : 1; common['blowT']!.value = now - blowAt;
+    common['time']!.value = opts.still ? 0 : now; common['breathe']!.value = opts.still ? 0 : dead === null ? 1 : Math.max(0, 1 - (now - stopped) / 0.4); common['blowT']!.value = now - blowAt;
     common['tone']!.value = (common['tone']!.value as number) + (hull.plan.tone - (common['tone']!.value as number)) * (opts.still ? 1 : Math.min(1, dt * 1.5));
     write(hull.plan, states, false);
     if (!show) return;
@@ -517,6 +525,15 @@ export function createShip(host: HTMLElement | HTMLCanvasElement, opts: Options 
       struck.add({ at: now, harm, x: w.x, where: clamp(((w.x - middle) * 2) / whole, -1, 1), room });
       sparks.push({ a: w, b: w, t0: now, long: 0.45, size: 0.6 + 0.9 * clamp(how), kind: 'flash' });
       if (hull) for (const q of hull.plan.placed) { const d = Math.hypot(q.mid[0] - w.x, q.mid[1] - w.y, q.mid[2] - w.z), l = lives.get(q.part.id); if (l && d < 2.4) { const a = (1 - d / 2.4) * clamp(how, 0.2, 1); void over(380, (t) => { l.flash = a * (1 - t) ** 2 * 0.8; }); } }
+    },
+    dies(how) {
+      if (how === dead) return;
+      if (dead === null) stopped = now;
+      // Another one sets out, and has no wounds.
+      if (how === null) open.fill(0);
+      // Who comes upon her later finds her as she lies.
+      if (how === 'goes') { went = now; sank = 1; } else if (how === 'lies' && dead !== 'goes') { went = now - 99; sank = 0; }
+      dead = how; dirty = true;
     },
     wound(rib, size) { if (rib >= 0 && rib < 5) open[rib] = clamp(size); dirty = true; },
     reach(list) { holds = list.map((h) => ({ ...h })); dirty = true; },

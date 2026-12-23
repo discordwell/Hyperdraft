@@ -111,10 +111,12 @@ export function voice(): Voice {
       case "ends": return n > 0 ? sound.brace({ gain: -4 }) : undefined;
       case "enter": return sound.comes(whose(id));
       case "undone": return sound.again();
-      // Her heart stands still.
-      case "lost": sound.blood(null); sound.open(0); return sound.groan({ after: 160, rate: 0.92 });
+      // The music goes. Her heart beats twice more; then nothing is heard, until she goes.
+      case "lost": sound.blood(null); sound.open(0); return sound.still(500);
       // She lets her breath go; not into the chord.
       case "won": return performance.now() - closed < CHORD ? undefined : sound.breath({ gain: -2 });
+      case "heart": return sound.beat(n === 0 ? { gain: 4 } : { gain: 1, rate: 0.88 });
+      case "goes": return sound.groan({ gain: 2, rate: 0.82 });
       case "seize": takes(e.by); return sound.leaves({ gain: -3 });
       case "stick": return takes(e.by);
       case "cut": return sound.holds(whose(e.by));

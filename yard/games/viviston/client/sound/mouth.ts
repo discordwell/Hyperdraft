@@ -115,6 +115,8 @@ export const sound = {
     if (now !== leaks) beats = 0;
     leaks = now;
   },
+  /** One beat of her heart, and none after it but those that are asked for. */
+  beat: (how?: How): void => { sound.blood(null); sound.open(0); say("heart", how); },
   breath: (how?: How): void => say("breath", how),
   groan: (how?: How): void => say("groan", how),
   // Her hands.

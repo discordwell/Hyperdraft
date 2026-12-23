@@ -104,13 +104,15 @@ export type HerProps = Body & {
   readonly view: Stand;
   /** She is not on this page. */
   readonly away?: boolean;
+  /** She has died: she lies as she went down, her wounds open. */
+  readonly dead?: boolean;
   /** What is pointed at is shown on her, close. */
   readonly preview?: boolean;
   /** Parts that are out of sight for now (a container that a hand has lifted), by id. She is not built again for it. */
   readonly hidden?: readonly string[];
 };
 /** Her, on this page: every way of drawing her goes through here (`ship.ts`). */
-export function Her({ deck, people, arms, containers, racks, far, wounds = [], size: box, view: asked, away = false, preview = true, hidden = [] }: HerProps): ReactNode {
+export function Her({ deck, people, arms, containers, racks, far, wounds = [], size: box, view: asked, away = false, dead = false, preview = true, hidden = [] }: HerProps): ReactNode {
   const { maybe, lit } = usePoint(), view = risen(asked, far);
   const body: Body = { deck, people, arms, containers, racks, ...(far === undefined ? {} : { far }) };
   const key = JSON.stringify([deck, people.map((p) => p.id), arms, containers, racks, far]);
@@ -142,6 +144,7 @@ export function Her({ deck, people, arms, containers, racks, far, wounds = [], s
     }, maybe === null ? 0 : 90);
     return () => { live = false; clearTimeout(wait); };
   }, [key, maybe, lit, box, view.x, view.y, view.w, preview, away, hidden.join()]);
+  useEffect(() => { if (!away) void theShip()?.tell({ dead: dead ? "lies" : null }); }, [dead, away]);
   const open = wounds.join();
   useEffect(() => { if (!away) void ship?.tell({ wounds: { ...wounds } }); }, [open, away]);
   return null;

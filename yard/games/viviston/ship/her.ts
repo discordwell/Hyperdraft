@@ -1,6 +1,7 @@
 // The grown body behind the seam (`client/ship.ts`): what she is told and asked there, in the words of `index.ts`.
 import type { Answers, HerBody } from '../client/ship.ts';
 import { makeArms } from '../client/fight/arms.ts';
+import { dims } from './dead.ts';
 import { createShip } from './index.ts';
 
 /** She takes this much of the window's width when she is seen whole at a zoom of 1. */
@@ -20,7 +21,7 @@ export const grown: HerBody = {
     return {
       place, under: ship.under, pick: ship.pick, paint: ship.paint,
       coming: () => canvas.dataset['her'] === 'coming', canvas: () => canvas,
-      async tell({ parts, wounds, hang, view, struck }) {
+      async tell({ parts, wounds, hang, view, struck, dead }) {
         if (view !== undefined) {
           const x = view.at.x / innerWidth - 0.5, y = view.at.y / innerHeight - 0.5;
           ship.view(view.is === 'whole' ? { from: 'side', zoom: view.long / innerWidth / WHOLE, turn: 0, x, y } : { from: 'close', part: view.part, zoom: view.near, most: view.most, turn: 0, x, y });
@@ -28,6 +29,7 @@ export const grown: HerBody = {
         for (const [rib, open] of Object.entries(wounds ?? {})) ship.wound(Number(rib), open);
         if (hang !== undefined) ship.arms(hang);
         if (struck !== undefined) ship.hit(struck.at, struck.harm, struck.room);
+        if (dead !== undefined) { ship.dies(dead); if (dead !== 'still') dims(canvas, dead !== null, still || dead !== 'goes'); }
         if (parts !== undefined) await ship.set([...parts]);
       },
     };
