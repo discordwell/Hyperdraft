@@ -188,3 +188,20 @@ def test_a_guest_is_told_that_a_skinwalker_may_stay():
     game = skin_comes((FOE, "Lost Soul", "lane1")).game
     assert "Skinwalker: stay what it is" in GAME.listed(PORT.legal(game, PORT.decision(game)))
     assert [line[0].label for line in GAME.lines(game, SEATS[ME], "", 5.0, 3)][0] == "Skinwalker: stay what it is"
+
+
+@pytest.mark.parametrize("known", [False, True])
+def test_a_strike_that_shows_a_card_of_theirs_cannot_be_taken_back(known):
+    """The Whispering Wraith takes the last card they drew: strike, read its name, take the strike back."""
+    match = skin_comes()
+    w = match.game.world
+    wraith = C.raise_token(w, ME, "Whispering Wraith", "lane0")
+    wraith.fresh, lost = False, w.seats[FOE].hand[-1]
+    w.seats[FOE].shown = frozenset({lost} if known else ())
+    match._listed = PORT.legal(match.game, PORT.decision(match.game))
+    match._publish()
+    strike = next(a for a in match.legal() if a.id == f"strike:{wraith.id}:base")
+    assert match.preview(strike.id)["sure"] == known
+    assert match.act(strike.id) is None
+    assert match.board()["foe"]["graveyard"][-1] == lost
+    assert (match.undo_refusal is None) == known
