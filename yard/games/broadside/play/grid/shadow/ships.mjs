@@ -172,10 +172,10 @@ export function clear(s, on, dark, ahead) {
 export function settled(s) { for (const p of s.ships) if (p.bay !== null) { dock(s, p); say({ t: 'shove', id: sid(p), at: [p.x, p.y], by: 'me' }) } else if (p.on === null) p.keep = rel(s, p.x, p.y) }
 /** Whom foe f shoots at, whatever lies in its line: a ship of hers that stands beside it and lets no shot past. */
 export const stopper = (s, f) => s.ships.find((p) => CARDS[p.card].stops && p.bay === null && touches(f, p.x, p.y)) ?? null
-/** The Decoy foe f turns to and not to her: the nearest, if it is nearer than she is. */
+/** The Decoy foe f turns to and not to her: the nearest, if it is as near as she is. (Only a nearer one did nothing against a Gunboat: that one touches her.) */
 export function lure(s, f) {
   const hers = B.cells(her(s)); let far = 99, at = null; for (const [x, y] of hers) far = Math.min(far, away(f, x, y))
-  for (const p of s.ships) if (CARDS[p.card].lures && p.bay === null && away(f, p.x, p.y) < far) { far = away(f, p.x, p.y); at = p }
+  for (const p of s.ships) if (CARDS[p.card].lures && p.bay === null && away(f, p.x, p.y) <= far) { far = away(f, p.x, p.y); at = p }
   return at
 }
 /** A shot of n that meets a ship of hers. Drones that cover take it for whoever is within three of them. */
