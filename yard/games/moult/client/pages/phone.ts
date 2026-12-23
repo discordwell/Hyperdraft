@@ -61,7 +61,6 @@ ${P} .m-top { align-items: center; justify-content: flex-start; gap: 16px; min-h
 ${P} .m-top .m-foot { margin-left: auto; }
 ${P} .m-offer > .m-foot { position: absolute; right: 16px; top: 10px; bottom: auto !important; min-height: 0; }
 ${P} .m-offer .m-foot .m-way { min-height: 44px; }
-${P} .m-offer .m-deal { padding: 2px 6px 6px; }
 ${P} .m-rewrite { flex-direction: row; gap: 26px; }
 ${P} .m-pair { gap: 12px; }
 ${P} .m-gilt { inset: -5px; padding: 4px; }

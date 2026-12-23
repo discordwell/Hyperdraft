@@ -7,7 +7,7 @@
 export const PAINTS = {
   blue: "#34569c", blue2: "#213a70", green: "#7a9468", green2: "#557048", ochre: "#d9a441", ochre2: "#ad7629", umber: "#8d5a34", umber2: "#683d20",
   slate: "#94a2ab", slate2: "#6d7c87", bone: "#f1e2c0", bone2: "#d4bb8b", red: "#b03d24", red2: "#82281a", ink: "#2a1c13",
-  pearl: "#fdfaf2",
+  oyster: "#42586d", oyster2: "#26364a", pearl: "#f7f5f0", pearl2: "#b4c1cf", spark: "#ffffff",
 } as const;
 export type Paint = keyof typeof PAINTS;
 type Pt = readonly [number, number];
@@ -68,7 +68,7 @@ function flat(paint: Paint, p: readonly Piece[]): string {
   const xs = p.map((s) => s[0][0]), ys = p.map((s) => s[0][1]), x = Math.min(...xs), y = Math.min(...ys), w = Math.max(...xs) - x, h = Math.max(...ys) - y;
   const short = (long: number, part: number, most: number): number => (long < 26 ? 1 : 1 - Math.min(most, long * part) / long);
   const sx = short(w, 0.13, 7.5), sy = short(h, 0.07, 4.5), d = `${run(p)}Z`;
-  if (paint === "bone" || paint === "pearl" || paint === "ink" || (sx === 1 && sy === 1)) return `<path d="${d}" fill="${PAINTS[paint]}" stroke="none"/>`;
+  if (paint === "bone" || paint === "pearl" || paint === "oyster2" || paint === "ink" || (sx === 1 && sy === 1)) return `<path d="${d}" fill="${PAINTS[paint]}" stroke="none"/>`;
   return `<path d="${d}" fill="${PAINTS.bone}" stroke="none"/><path d="${d}" fill="${PAINTS[paint]}" stroke="none" transform="matrix(${sx.toFixed(3)} 0 0 ${sy.toFixed(3)} ${n(x * (1 - sx))} ${n(y * (1 - sy))})"/>`;
 }
 const shape = (paint: Paint, p: readonly Piece[]): string => `${flat(paint, p)}<path d="${nib(p, true, NIB)}" fill-rule="evenodd"/>`;

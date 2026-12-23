@@ -576,6 +576,8 @@ export type Mechanic<S extends Json = Json, R extends Json = Json> = {
     readonly cardDrawn?: (es: EncSim, s: S, card: CardUid) => void;
     /** After a card's text has finished and the card has left play, with the foe it went to: a foe that counts cards. */
     readonly cardDone?: (es: EncSim, s: S, card: CardUid, target: EnemyUid | null) => void;
+    /** After a favor has done all it does: it is no card of the deck, and `cardDone` does not hear of it. */
+    readonly favorDone?: (es: EncSim, s: S, card: CardUid) => void;
     /**
      * The discard pile has just become the draw pile, by a draw or a scry (never the shuffle that opens a fight), once
      * the card that was being drawn is in the hand, or the scry is answered. Defining then risk, the risk module's under
@@ -1353,6 +1355,15 @@ export function runCardDone(es: EncSim, card: CardUid, target: EnemyUid | null):
     if (es.enc.outcome !== null) return;
     const hook = m.hooks.cardDone;
     if (hook !== undefined) guarded(es, m, "cardDone", () => hook(es, mechState(es, m), card, target));
+  }
+}
+
+/** As a favor has done all it does (`hooks.favorDone`). */
+export function runFavorDone(es: EncSim, card: CardUid): void {
+  for (const m of modulesIn(es)) {
+    if (es.enc.outcome !== null) return;
+    const hook = m.hooks.favorDone;
+    if (hook !== undefined) guarded(es, m, "favorDone", () => hook(es, mechState(es, m), card));
   }
 }
 
