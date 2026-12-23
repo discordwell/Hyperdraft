@@ -3,6 +3,7 @@ import { useRef, type CSSProperties } from 'react';
 import type { FaceProps } from '../../module';
 import { useMaybePlay } from '../../here';
 import { jobOf, Lit, Pane, SCREEN, useScale } from './Pane';
+import { burnsIn } from './doing';
 import { useFlicker } from './flicker';
 import { Gem } from './Gem';
 import { Fire } from './Hearth';
@@ -113,7 +114,7 @@ export function Face({ id, card, size }: FaceProps<Card>) {
   if (!known(card)) return <Back />;
   // A trap springs on the other one's move: whose it is says the hearth it lay in.
   const theirs = coming?.by === 'foe' ? !hearths?.you.hearth.includes(id) : hearths?.foe.hearth.includes(id);
-  if (size === 'large' && coming && theirs && table?.shows?.id === id && card.kind !== 'hero') return <HeldUp card={card} burns={coming.kind === 'burn' && coming.source === id} ms={table.standsMs} />;
+  if (size === 'large' && coming && theirs && table?.shows?.id === id && card.kind !== 'hero') return <HeldUp card={card} burns={burnsIn(coming) && coming.source === id} ms={table.standsMs} />;
   if (size === 'large') return <Large card={card} />;
   return <Held card={card} />;
 }
