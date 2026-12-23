@@ -18,13 +18,15 @@ export function PageCard(props: { readonly face: CardFace; readonly size: Size; 
   if (size.w <= PAGE_CARD.w)
     return (
       <CardBarred face={face} w={size.w}>
-        <Card face={face} w={size.w} {...lies(size.h)} zone={zone} tips kindWord={false} />
+        <span style={{ display: "flow-root", width: size.w, height: size.h, flex: "none" }}>
+          <Card face={face} w={size.w} {...lies(size.h)} zone={zone} tips kindWord={false} />
+        </span>
       </CardBarred>
     );
   return (
     <CardBarred face={face} w={size.w}>
       <span style={{ display: "block", width: size.w, height: size.h, flex: "none" }}>
-        <span style={{ display: "block", width: PAGE_CARD.w, height: PAGE_CARD.h, transformOrigin: "0 0", transform: `scale(${size.w / PAGE_CARD.w})` }}>
+        <span style={{ display: "flow-root", width: PAGE_CARD.w, height: PAGE_CARD.h, transformOrigin: "0 0", transform: `scale(${size.w / PAGE_CARD.w})` }}>
           <Card face={face} w={PAGE_CARD.w} {...lies(PAGE_CARD.h)} zone={zone} tips kindWord={false} />
         </span>
       </span>
