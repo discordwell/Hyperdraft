@@ -74,7 +74,7 @@ describe("what loads before the title", () => {
 
   // Regression (2026-12-22): a name read from Pelagic's figures in the beats, and one in the pages between fights, put
   // every figure (100 KB packed) back before the title, two hours after they had been put behind it.
-  it("nor does Pelagic's take its figures, pictures or the fight's stage (client/deep.ts brings them)", () => {
-    expect(lateIn(join(YARD, "games/pelagic/client/index.tsx"), /^games\/pelagic\/(?:skin\/(?:figures|pictures|places|theatre|roster)|client\/(?:deep|fight|board\/stage))\.tsx?$/)).toEqual([]);
+  it("nor does Pelagic's take its figures, pictures, the pages between its fights or the fight's stage (client/later.tsx brings them)", () => {
+    expect(lateIn(join(YARD, "games/pelagic/client/index.tsx"), /^games\/pelagic\/(?:skin\/(?:figures|pictures|places|theatre|roster)|client\/(?:deep|pages|story|drawn|fight|board\/stage))\.tsx?$/)).toEqual([]);
   });
 });
