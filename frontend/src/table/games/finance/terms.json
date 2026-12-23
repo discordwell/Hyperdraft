@@ -1,7 +1,7 @@
 {
   "Capital": "What you live on. At 0 you are out.",
   "Cash": "What you spend on cards. It fills up every turn, 1 more each time, up to 5.",
-  "Debt": "Borrowed on a Trader: 1 Cash at once, and 1 more Attack while it hangs there. It costs the Rate every turn, and 1 Capital if the Trader dies.",
+  "Debt": "Borrowed on a Trader: 1 Cash at once, and 1 more Attack while it hangs there. It costs the Rate every turn, and 1 Capital if the Trader dies. From your next turn 1 Cash pays it back.",
   "Credit": "How much Debt a Trader can carry.",
   "Rate": "What each Debt costs you when you end your turn. The next three days are known.",
   "Attack": "What it hits for. Every Debt on it is 1 more.",
