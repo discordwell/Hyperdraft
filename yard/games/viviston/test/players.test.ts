@@ -47,3 +47,12 @@ it("sees that a ship can be caught and thrown at another in one turn, whichever 
   expect(did.some((key) => /^throw:f\d:f\d$/.test(key))).toBe(true);
   expect(s.over).toBe("won");
 });
+
+it("sees that somebody aboard gives what she lets go of to another hand, which throws it in the turn it was taken", () => {
+  for (const [people, throws] of [[["junho"], true], [[], false]] as const) {
+    let s = board({ hand: ["palm", "palm"], deck: ["palm", "palm"], crates: 2, foes: [{ hull: 6, pull: 99, acts: [{ t: "shot", rib: 2, n: 12 }] }], people: [...people], turn: 1 });
+    const play = player(K, PLAYERS.QUICK, 1);
+    while (s.turn === 1 && s.over === null) s = press(s, play(s));
+    expect(s.foes.length === 0).toBe(throws);
+  }
+});
