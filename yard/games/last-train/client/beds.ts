@@ -9,7 +9,7 @@ import { TRACK } from "../audio/track.ts";
 import type { LtObs } from "./shape.tsx";
 
 /** What the page's music follows, as bits of `BedAt.part`. */
-export const PART = { fire: 1, late: 2, bossNext: 4, lost: 8, low: 16 } as const;
+export const PART = { fire: 1, late: 2, bossNext: 4, lost: 8, low: 16, comes: 32, rides: 64 } as const;
 
 /** Under this share of his health a boss is in his last third. */
 const LATE = 1 / 3;
@@ -29,7 +29,10 @@ export function bedAt(o: LtObs): BedAt {
     (boss !== undefined && boss.hp <= boss.maxHp * LATE ? PART.late : 0) |
     (ahead ? PART.bossNext : 0) |
     (screen.view === "over" && screen.result === "lost" ? PART.lost : 0) |
-    (nearEnd(o) ? PART.low : 0);
+    (nearEnd(o) ? PART.low : 0) |
+    // He draws up on the first turn, and by the second he has long been there.
+    (screen.view === "encounter" && boss !== undefined && screen.turn === 1 ? PART.comes : 0) |
+    (boss?.enemy.startsWith("devil") === true ? PART.rides : 0);
   return { act: run.act, boss: boss !== undefined, part };
 }
 
@@ -50,7 +53,7 @@ export function bedsUnder(page: PageKind, at: BedAt): readonly BedName[] {
     case "reward":
       return ["roll.near", TRACK, ...low];
     case "fight":
-      if (at.boss) return ["roll.near", "boss", ...(has(at, PART.fire) ? (["fire-boss"] as const) : []), ...(has(at, PART.late) ? (["boss-late"] as const) : []), ...low];
+      if (at.boss) return ["roll.near", "boss", ...(has(at, PART.comes) ? [has(at, PART.rides) ? ("roll.rides" as const) : ("roll.comes" as const)] : []), ...(has(at, PART.fire) ? (["fire-boss"] as const) : []), ...(has(at, PART.late) ? (["boss-late"] as const) : []), ...low];
       return ["roll.near", "fight", ...(has(at, PART.fire) ? (["fire"] as const) : []), ...low];
     case "ending":
       return has(at, PART.lost) ? ["roll.wind"] : ["roll.stands", "won"];
@@ -60,5 +63,5 @@ export function bedsUnder(page: PageKind, at: BedAt): readonly BedName[] {
 /** What to have ready: from the chart, the fight that may be next; in a fight, the parts that may come into it. */
 export function bedsAhead(page: PageKind, at: BedAt): readonly BedName[] {
   if (page === "fight") return at.boss ? ["boss-late", "fire-boss"] : ["fire", "roll.far"];
-  return has(at, PART.bossNext) ? ["roll.near", "boss"] : ["roll.near", "fight"];
+  return has(at, PART.bossNext) ? ["roll.near", at.act === 3 ? "roll.rides" : "roll.comes", "boss"] : ["roll.near", "fight"];
 }

@@ -54,6 +54,16 @@ describe("what plays under a page", () => {
   });
 });
 
+describe("who holds the act", () => {
+  it("is heard coming under her own wheels on his first turn, his own wheels or his horse, and in step with her by the time his tune falls", () => {
+    expect(bedsUnder("fight", { act: 1, boss: true, part: PART.comes })).toEqual(["roll.near", "boss", "roll.comes"]);
+    expect(bedsUnder("fight", { act: 3, boss: true, part: PART.comes | PART.rides })).toEqual(["roll.near", "boss", "roll.rides"]);
+    // Both come in on the same joint of the bed under them.
+    const all = bedsHere(Object.fromEntries(SCORES.map((s) => [`../audio/built/${s.file}.webm`, "/x.webm"])));
+    for (const id of ["boss", "roll.comes", "roll.rides"] as const) expect(all[id]).toMatchObject({ layerOf: "roll.near", enters: BEAT });
+  });
+});
+
 describe("her end near", () => {
   const at = (hp: number): LtObs => {
     const o = engine.observe({ inner: fightStart(game, { caseId: fight(FIGHT_KEYS[0]!), seed: 3, deck: STARTER.map((k) => ({ card: card(k), tier: 0 })), hp, maxHp: 80, flatcars: 3 }), seam: [] });

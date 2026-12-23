@@ -10,7 +10,7 @@
 // Every piece is so many joints long (roll.ts `BEAT`), in fours, so each lies on the wheels under it and each layer on the
 // piece under that, wherever one comes in.
 
-import { BEAT } from "./roll.ts";
+import { BEAT, FALLS_IN } from "./roll.ts";
 import type { Score } from "./score-list.ts";
 import { SCORE_RATE, secondsOf } from "./score-list.ts";
 import type { Place, Stroke } from "./tape.ts";
@@ -180,7 +180,10 @@ function boss(t: Tape): void {
   for (let round = 0; round < 3; round++)
     for (let c = 0; c < 4; c++) {
       const from = (round * 32 + c * 8) * BEAT;
+      // He is heard coming first (roll.ts `comes`): only the low voices swell under that, and bell and tread fall as he is in step.
+      const opens = round === 0 && c === 0 ? FALLS_IN : 0;
       WALK[c]!.forEach((m, i) => {
+        if (i < opens) return;
         const at = from + i * BEAT;
         const lean = (i % 4 === 0 ? 1 : 0.78) * t.between(0.94, 1.05);
         for (const [up, gain, pan] of [[0, 0.5, 0.3], [-12, 0.42, 0.1], [12, round === 1 ? 0.2 : 0.11, 0.4]] as const) t.lay(t.section(up === 12 ? 3 : 4, { hz: hz(m + up), long: BEAT * 0.72, bite: 0.07, off: 0.3, bright: 950, dies: 1.6 }), at, gain * lean, { pan, send: 0.45 });
@@ -189,7 +192,7 @@ function boss(t: Tape): void {
         if (i % 4 === 3) t.lay(b.drum(32), at + HALF, 0.36, { send: 0.45 });
       });
       // The bell, on the first of every four, and now and then a smaller one that answers it late.
-      for (const four of [0, 4]) t.lay(bells(54), from + four * BEAT, four === 0 ? 0.3 : 0.23, { pan: -0.35, send: 0.8 });
+      for (const four of [0, 4]) if (four >= opens) t.lay(bells(54), from + four * BEAT, four === opens ? 0.3 : 0.23, { pan: -0.35, send: 0.8 });
       if ((round + c) % 3 === 1) t.lay(bells(61), from + 6.5 * BEAT, 0.12, { pan: -0.6, send: 1 });
       // Low voices of the chord, that swell and stop short; the half step in them is the track's own, C against C sharp.
       const chord = CHORD[c]!;
@@ -197,7 +200,7 @@ function boss(t: Tape): void {
       if (round > 0) for (const m of [78, c % 2 === 0 ? 73 : 72]) t.lay(t.section(3, { hz: hz(m), long: 7 * BEAT, bite: 3, off: 1.2, bright: 1700, shake: 8.75 }), from, 0.03 * round, { pan: -0.5, send: 0.9 });
       if (round === 1) for (const [when, a, o] of PIANO[c]!) for (const m of [a, o]) t.lay(b.piano(m - 12), from + when * BEAT, 0.13, { pan: 0.55, send: 0.9 });
       // One hammer, far off, on the joints between.
-      for (const i of [2, 6]) t.lay(b.hammer(1), from + i * BEAT, 0.09, { pan: 0.6, send: 0.9 });
+      for (const i of [2, 6]) if (i >= opens) t.lay(b.hammer(1), from + i * BEAT, 0.09, { pan: 0.6, send: 0.9 });
     }
 }
 

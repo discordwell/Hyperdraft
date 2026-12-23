@@ -148,6 +148,57 @@ function* bell(t: Tape, joints: number): Generator<void> {
   }
 }
 
+/** How many joints he who holds the act is on his way before he is in step with her. */
+export const FALLS_IN = 4;
+/** How long one hears of it, joints: from where he stands beside her he sinks under his own music, and is gone long before the loop ends. */
+const COMING = 128;
+/** How loud he is, joints from where he was first heard. */
+const NEARS = [[0, 0.1], [2, 0.42], [FALLS_IN, 1], [8, 0.9], [16, 0.32], [60, 0.14], [100, 0]] as const;
+const nears = (j: number): number => {
+  const i = NEARS.findIndex(([at]) => at > j);
+  if (i < 0) return 0;
+  const [[a, from], [b, to]] = [NEARS[Math.max(0, i - 1)]!, NEARS[i]!];
+  return b === a ? to : from + ((to - from) * (j - a)) / (b - a);
+};
+
+/** One fall of a hoof on hard ground, with a horse of his weight on it. */
+function hoof(t: Tape): Stroke {
+  const s = t.struck(t.stroke(0.3), 0, ([[84, 0.09, 0.9], [163, 0.06, 0.8], [331, 0.04, 0.5], [705, 0.02, 0.25]] as const).map(([hz, ring, amp]) => [t.vary(hz, 0.05), ring, amp * t.between(0.8, 1.1)] as const), 0.003);
+  return t.press(t.burst(s, { at: 0, rise: 0.002, fall: 0.045, hz: t.vary(520, 0.1), to: 260, q: 0.8, amp: 0.8 }), 1.4);
+}
+
+/**
+ * Who holds the act comes up from behind, under her own beat: slower than hers and heavier, on no joint of hers; at the
+ * fourth he is beside her and falls into step, and keeps it. `rides`: he has no engine, he has a horse. Begun on a joint
+ * of the bed under it, as a layer is, it is in step when he is.
+ */
+function* comes(t: Tape, rides: boolean): Generator<void> {
+  const falls = many(6, () => (rides ? hoof(t) : wheel(t, t.between(0.9, 1.1), false)));
+  const steam = many(4, () => breath(t));
+  yield;
+  let n = 0;
+  const lay = (at: number, gain: number, pan: number, speed: number): void => t.lay(falls[n++ % falls.length]!, at, gain, { pan }, t.vary(speed, 0.02));
+  /** One turn of his, `at` joints in, `k` of its full weight. */
+  const turn = (at: number, k: number): void => {
+    // He draws level from the right, where she has been.
+    const [w, pan] = [nears(at) * k * t.between(0.92, 1.06), 0.75 - 0.45 * Math.min(1, at / FALLS_IN)];
+    const from = at * BEAT + (at < FALLS_IN ? 0 : t.between(0, 0.005));
+    if (rides) for (const [after, hard] of [[0, 1], [0.15, 0.55], [0.262, 0.8]] as const) lay(from + after * t.vary(1, 0.04), 0.3 * w * hard, pan, 0.95);
+    else {
+      for (const [after, hard, speed] of [[0, 1, 0.66], [0.155, 0.75, 0.63], [0.47, 0.35, 0.74], [0.6, 0.28, 0.72]] as const) lay(from + after, 0.34 * w * hard, pan, speed);
+      t.lay(steam[n % steam.length]!, from + 0.03, 0.16 * w, { pan }, 0.6);
+    }
+  };
+  // On his way: a turn of his takes a quarter longer than one of hers, and less and less.
+  for (const at of rides ? [0.36, 0.98, 1.59, 2.19, 2.78, 3.37] : [0.42, 1.67, 2.86]) turn(at, 1);
+  yield;
+  for (let j = FALLS_IN; j < 100; j += rides ? 0.5 : 1) {
+    turn(j, j % 1 === 0 ? 1 : 0.7);
+    if (j % 16 === 0) yield;
+  }
+  yield* t.air({ from: 0, to: 24 * BEAT, hz: () => 88, q: 0.8, amp: (x) => (rides ? 0.02 : 0.06) * nears(x / BEAT) * Math.max(0, 1 - x / (24 * BEAT)), wide: 0.4 });
+}
+
 type Bed = Extract<AudioBed, { readonly seconds: number }>;
 
 /** How long a page is kept from drawing at most while a loop is written, ms. */
@@ -185,6 +236,9 @@ export const ROLL = {
   "roll.near": drawn("roll.near", JOINTS * BEAT, 16_000, (t) => rolling(t, { joints: JOINTS, far: false, level: { wheels: 0.14, cars: 0.1, steam: 0.06, rumble: 0.02, wind: 0.012 } })),
   /** Over it while she is near her end. */
   "bell.low": { ...drawn("bell.low", 45 * BEAT, 16_000, (t) => bell(t, 45)), layerOf: "roll.near", enters: BEAT },
+  /** Over it as an act's boss draws up beside her (client/beds.ts): his wheels, and the Devil's horse. */
+  "roll.comes": { ...drawn("roll.comes", COMING * BEAT, 8_000, (t) => comes(t, false)), layerOf: "roll.near", enters: BEAT },
+  "roll.rides": { ...drawn("roll.rides", COMING * BEAT, 8_000, (t) => comes(t, true)), layerOf: "roll.near", enters: BEAT },
   /** Over the act's chart: the same train, small and far off. */
   "roll.far": drawn("roll.far", 56 * BEAT, 12_000, (t) => rolling(t, { joints: 56, far: true, level: { wheels: 0.06, cars: 0.045, steam: 0.016, rumble: 0.012, wind: 0.015 } })),
   /** At a stop. */
