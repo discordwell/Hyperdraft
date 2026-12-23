@@ -45,6 +45,9 @@ export const jumps = (u: number): string => (u <= 0 || u >= 1 ? "" : `scale(${1 
 /** What the step now told does at a stop, as the page that told it still stands; null at rest. */
 export const stopNow = (m: Pick<Model, "obs" | "shown">): Stop | null => stopOf(m.shown, m.obs);
 
+/** The room of the plan he is on his way to, as the page that told it still stands; null at rest. */
+export const walksTo = (m: Pick<Model, "obs" | "shown">): string | null => ((stop) => (stop?.on === "walks" ? stop.to : null))(stopNow(m));
+
 /** Calls `draw` on every frame of the replay with how far it is, in ms at Normal, until what it gives back is called. */
 function told({ clock, replayer }: ReturnType<typeof useStore>, draw: (t: number) => void): () => void {
   let on = true;

@@ -14,8 +14,12 @@ import { FALL } from "../mechanics/types.ts";
 import type { PgObs, Shape } from "./shape.tsx";
 import { ART, CONTROL, THING, VALUE, pageObs } from "./shape.tsx";
 import type { StepCard } from "./stops.tsx";
+<<<<<<< HEAD
 import { Title, stopLayout } from "./stops.tsx";
 import { YardPage, learners } from "./yard.tsx";
+=======
+import { StepPairs, StopPage, Title, facesFor, kindsOf, stopLayout } from "./stops.tsx";
+>>>>>>> origin/pelagic/screen
 
 export const PRACTISE_WORDS = {
   practise: "PRACTISE",
@@ -93,5 +97,21 @@ export function Practise(props: ViewProps<Shape>) {
       {said}
     </Title>
   );
+<<<<<<< HEAD
   return <YardPage m={props.model} box={props.box} send={props.send} region="practise" zone="unknown" all={learners(cards)} title={title} under={48} foot={foot} behind={{ art: ART.stop(`shop-${o.run.act}`) }} />;
+=======
+  const head = phone ? (
+    <div className="row" style={{ gap: 16, alignItems: "center", justifyContent: "center", flex: "none" }}>
+      {title}
+      {said}
+    </div>
+  ) : (
+    title
+  );
+  return (
+    <StopPage m={props.model} box={props.box} send={props.send} region="practise" foot={foot} head={head} behind={{ art: ART.stop(`shop-${o.run.act}`) }}>
+      <StepPairs cards={cards} deck={o.run.deck} size={facesFor(props.box, l, kindsOf(cards, (c) => c.face).length, { under: 48, pair: true })} gap={l.gap} />
+    </StopPage>
+  );
+>>>>>>> origin/pelagic/screen
 }

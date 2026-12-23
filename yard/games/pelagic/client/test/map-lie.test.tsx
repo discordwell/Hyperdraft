@@ -4,9 +4,11 @@
 import { describe, expect, it } from "vitest";
 import { initialRun, makeMap, mapView, seed } from "../../../../packages/core/src/index.ts";
 import type { MapFacts } from "../../../../packages/shell/src/page.ts";
+import { boxFor } from "../../../../packages/shell/src/layout/screens.ts";
 import { PHONE } from "../../../../packages/shell/src/theme/css.ts";
 import { game } from "../../content/index.ts";
 import { along, chartOf } from "../map-lie.ts";
+import { placeOfRow } from "../stays.tsx";
 
 const mapOf = (n: number, act: 1 | 2 | 3): MapFacts => {
   const run = { ...initialRun(game, { seed: seed(n), difficulty: "regular" }), act };
@@ -33,5 +35,19 @@ describe("the map on its slope", () => {
     const places = (m: MapFacts) => m.stops.map((s) => chartOf(m, act, DESK, "desk").at(s.id));
     expect(places(later)).toEqual(places(map));
     expect(places(other.map)).not.toEqual(places(map));
+  });
+
+  // Regression (2026-12-23, the owner's side): "Who stays home?" stood over the lowest row of the map.
+  it.each([[1728, 934], [1440, 900], [1280, 720], [1024, 768]])("has no stop under the sand of who stays home, in a window of %i by %i", (w, h) => {
+    const made = boxFor({ w, h }, "desk");
+    if (!made.ok) throw new Error("no box");
+    const { bank } = placeOfRow(made.box, "board", 4);
+    for (const { act, map } of maps) {
+      const c = chartOf(map, act, made.box.size, "desk");
+      for (const { id, kind } of map.stops.filter((s) => s.kind !== "last")) {
+        const { x, y } = c.at(id);
+        expect(x - c.picture.w / 2 >= bank.x + bank.w ? 0 : Math.max(0, Math.round(y + c.picture.h / 2 - bank.y)), `act ${act}, ${kind} ${id}`).toBeLessThanOrEqual(3);
+      }
+    }
   });
 });

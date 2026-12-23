@@ -52,7 +52,8 @@ const DRESS = `
 [data-her-turns] { transition: transform 240ms cubic-bezier(.3,1.3,.5,1); }
 [data-part="waits"] { transition: scale 600ms cubic-bezier(.2,.8,.3,1), translate 600ms cubic-bezier(.2,.8,.3,1); }
 [data-slope-wakes] [data-part="waits"] { scale: 1.1; translate: -46px -10px; }
-[data-part="whale"] { translate: 0 var(--whale-at); rotate: var(--whale-turn); animation: slope-sinks 5200ms 300ms cubic-bezier(.2,.5,.3,1) backwards; }
+[data-part="whale"] { translate: 0 var(--whale-at); rotate: var(--whale-turn); }
+[data-slope="alive"]:not([data-ended]) [data-part="whale"] { animation: slope-sinks 5200ms 300ms cubic-bezier(.2,.5,.3,1) backwards; }
 @keyframes slope-sinks { from { translate: 0 var(--whale-was); } }
 [data-comes="whole"] [data-wipe] { overflow: hidden; animation: slope-down ${DOWN_MS}ms linear both; }
 [data-comes="whole"] [data-wipe] > div { animation: slope-down-in ${DOWN_MS}ms linear both; }
@@ -174,6 +175,8 @@ export function Slope(props: { readonly map: MapFacts; readonly open: Readonly<R
   // Before the act's first stop she hangs between the first two open to her, or beside the only one.
   const [a, b] = next.map(chart.at).sort((p, q) => p.x - q.x);
   const her = map.at !== null ? chart.at(map.at) : a === undefined ? null : { x: b === undefined ? a.x - 1.4 * hers : (a.x + b.x) / 2, y: Math.max(hers * 0.45, a.y - 6) };
+  // Her health hangs under her, but over her where a stop open to her lies close beneath: it hid that one and its way.
+  const closeUnder = her !== null && her.y > 90 && next.some((id) => { const p = chart.at(id); return Math.abs(p.x - her.x) < 95 && p.y > her.y && p.y - her.y < 96; });
   const to = pointed === null ? null : chart.at(pointed);
   const lean = her === null || to === null ? 0 : Math.max(-14, Math.min(24, (Math.atan2(to.y - her.y, Math.abs(to.x - her.x) + 60) * 180) / Math.PI / 2.4)) * face;
   const ways = pointed === null ? [] : waysTo(map, map.at !== null ? [map.at] : next, pointed);
@@ -238,7 +241,7 @@ export function Slope(props: { readonly map: MapFacts; readonly open: Readonly<R
               <div data-her-turns="" aria-hidden="true" style={{ position: "absolute", inset: 0, transform: `rotate(${lean}deg) scaleX(${face})` }}>
                 <Maren act={act} w={hers} lost={props.lost ?? 0} />
               </div>
-              {props.plate?.({ x: hers / 2, y: (hers * it.HER.h) / it.HER.w / 2 })}
+              {props.plate?.({ x: hers / 2, y: (hers * it.HER.h) / it.HER.w / 2 - (closeUnder ? 88 : 0) })}
             </div>
           </>
         )}

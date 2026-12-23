@@ -36,6 +36,7 @@ import { RunBar, barHeight, lostNow } from "./bar.tsx";
 import { faceOf } from "./cards.tsx";
 import { DRESS } from "./dress.tsx";
 import { LINE_W } from "./frame.ts";
+import { readable } from "./letters.ts";
 import { Lying } from "./lying.tsx";
 import { Pass } from "./pass.tsx";
 import { YardPage, learners } from "./yard.tsx";
@@ -44,6 +45,7 @@ import { SaidLine } from "./said.tsx";
 import type { Out } from "./reward.tsx";
 import type { GlyphName, Model, PgObs, Shape } from "./shape.tsx";
 import { ART, THING, pageObs, placeOf } from "./shape.tsx";
+import { footTaken } from "./stays.tsx";
 
 type Props = ViewProps<Shape>;
 
@@ -163,6 +165,13 @@ export function facesFor(box: DesignBox, l: StopLayout, n: number, opts: { reado
   }
   return sized(isWide(box) ? 256 : CARD.h);
 }
+<<<<<<< HEAD
+=======
+/** A pair's arrow over "1 of 3", its gaps and its button's edge, beside its two faces. */
+const PAIR_ROOM = 72;
+/** What its button's edge adds to its height, above and below. */
+const PAIR_EDGE = 10;
+>>>>>>> origin/pelagic/screen
 
 export const at = (r: Rect) => ({ position: "absolute", left: r.x, top: r.y, width: r.w, height: r.h }) as const;
 
@@ -209,6 +218,9 @@ function underHer(piece: string, { w, h }: Rect): Point | undefined {
   return { x: x * k, y: Math.min(h - 30, h / 2 + (y + high * 0.6 - frame.h / 2) * k) };
 }
 
+/** On a phone the arrow to what lies below stands left of the sand and not under it. */
+const MORE_BY_SAND = "[data-scroll-more] { justify-content: flex-start !important; padding-left: 22px; }";
+
 /**
  * A stop's page: the bar, the act's water, the body that scrolls (its title, what the page offers), and the foot. A page
  * with a story to tell (`met`) shows its picture and keeps the body to the words' own place.
@@ -218,6 +230,8 @@ export function StopPage(props: { readonly m: Model; readonly box: DesignBox; re
   const o = pageObs(props.m);
   const l = stopLayout(props.box, o, props.foot !== null);
   const met = props.met;
+  // On a phone what the page holds can be scrolled out from behind the sand at its foot (stays.tsx).
+  const sand = props.box.form === "phone" ? Math.max(0, footTaken(props.m, props.box) - (props.box.size.h - l.body.y - l.body.h)) : 0;
   return (
     <>
       <Water m={props.m} o={o} box={props.box} top={barHeight(props.box, o)} behind={props.behind} />
@@ -230,17 +244,18 @@ export function StopPage(props: { readonly m: Model; readonly box: DesignBox; re
       )}
       <RunBar m={props.m} box={props.box} send={props.send} her={met === undefined || met.dim === true ? undefined : underHer(met.piece, met.picture)} />
       <div data-region={props.region} className="col" style={{ ...at(met?.words ?? l.body), gap: 0, ...(met?.over === true ? { justifyContent: "center" } : {}) }}>
-        <div ref={list} data-scroll={props.region} className={met?.over === true ? "plate col" : "col"} style={{ flex: met?.over === true ? "0 1 auto" : "1 1 auto", minHeight: 0, overflowX: "hidden", overflowY: "auto", overscrollBehavior: "contain", padding: l.pad, ...(met === undefined || met.dim === true ? { paddingInline: l.pad + l.side } : {}) }}>
+        <div ref={list} data-scroll={props.region} className={met?.over === true ? "plate col" : "col"} style={{ flex: met?.over === true ? "0 1 auto" : "1 1 auto", minHeight: 0, overflowX: "hidden", overflowY: "auto", overscrollBehavior: "contain", padding: l.pad, paddingBottom: l.pad + sand, ...(met === undefined || met.dim === true ? { paddingInline: l.pad + l.side } : {}) }}>
           {/* Centred where it is short, from its top where it scrolls. */}
           <div className="col" style={{ marginBlock: "auto", alignItems: "center", gap: l.gap, width: "100%" }}>
             {props.head}
             {props.children}
           </div>
         </div>
+        {sand > 0 && <style>{MORE_BY_SAND}</style>}
         <ScrollMore list={list} name={props.region} />
       </div>
       {l.foot !== null && (
-        <div data-region="foot" className="row" style={{ ...at(l.foot), alignItems: "center", justifyContent: props.box.form === "phone" ? "center" : "flex-end", gap: l.gap, padding: `0 ${l.pad}px`, flexWrap: "nowrap" }}>
+        <div data-region="foot" className="row" style={{ ...at(l.foot), ...(props.box.form === "phone" ? { zIndex: 5 } : {}), alignItems: "center", justifyContent: props.box.form === "phone" ? "center" : "flex-end", gap: l.gap, padding: `0 ${l.pad}px`, flexWrap: "nowrap" }}>
           {props.foot}
         </div>
       )}
@@ -399,7 +414,7 @@ function OfferedCard(props: { readonly c: Offer; readonly zone: string; readonly
     <span className="col" data-offered="" {...(c.short === true ? { "data-short": "", ...whyNot(c.lacks) } : {})} {...props.out} style={{ alignItems: "center", gap: 4, ...props.out?.style }}>
       <ActionButton actionKey={c.key} tip={c.tip === null ? undefined : tip} style={{ padding: 0, border: "none", background: "transparent", minHeight: 0, minWidth: 0, textTransform: "none" }}>
         {/* No kind word: the head says the kind (cards.tsx); a word on the face too was the template's double. */}
-        <Card face={faceOf(c.face, c.uid)} w={props.size.w} h={props.size.h} zone={props.zone} tips={tips} kindWord={false} />
+        <Card face={faceOf(c.face, c.uid)} w={props.size.w} h={props.size.h} zone={props.zone} tips={tips} kindWord={false} {...readable(!tips, props.size.w)} />
       </ActionButton>
       {c.under}
     </span>
@@ -540,7 +555,11 @@ export function Unknown(props: Props) {
       </StopPage>
     );
   }
+<<<<<<< HEAD
   const faces = facesFor(props.box, l, now?.cards.length ?? 0, { under: 24 + l.gap });
+=======
+  const faces = facesFor(props.box, l, now === null ? 0 : now.step === "practise" ? kindsOf(now.cards, (c) => c.face).length : now.cards.length, { under: 24 + l.gap, pair: now?.step === "practise" });
+>>>>>>> origin/pelagic/screen
   // On a ground of its own: the picture behind it has bright things anywhere.
   const head = (
     <div className="plate col" style={{ alignItems: "center", gap: 0, padding: phone ? "2px 16px" : "4px 24px 8px" }}>
@@ -592,3 +611,61 @@ function WayFaces(props: { readonly cards: readonly CardFaceView[] }) {
   );
 }
 const SMALL_TIP: Size = sized(196);
+<<<<<<< HEAD
+=======
+
+/**
+ * One of each kind of card, and how many of it there are: three Rockfish to practise are one pair, and "1 of 3" says so. One
+ * that differs from its like (a Greenland Shark grown for the run) is a kind of its own. Eleven pairs, five of them the same,
+ * stood in cards too small for words of 16 px (2026-12-23).
+ */
+export function kindsOf<T>(cards: readonly T[], face: (c: T) => CardFaceView): readonly { readonly one: T; readonly n: number }[] {
+  const kinds = new Map<string, { readonly one: T; n: number }>();
+  for (const c of cards) {
+    const kind = JSON.stringify(faceOf(face(c), 0));
+    const has = kinds.get(kind);
+    if (has === undefined) kinds.set(kind, { one: c, n: 1 });
+    else has.n += 1;
+  }
+  return [...kinds.values()];
+}
+
+/** An Unknown's practice: each kind of card beside what it becomes, as the Rest's practice shows it. */
+export function StepPairs(props: { readonly cards: readonly StepCard[]; readonly deck: readonly CardView[]; readonly size: Size; readonly gap: number }) {
+  const like = (c: CardView): number => props.deck.filter((x) => x.card === c.card && x.tier === c.tier).length;
+  return (
+    <div className="row" data-zone="unknown" style={{ gap: props.gap, justifyContent: "center", flexWrap: "wrap", width: "100%" }}>
+      {kindsOf(props.cards, (c) => c.face).map(({ one: c }) => {
+        const up = upgradesOf(faceOf(c.face, c.uid))?.[0];
+        const was = c.face as CardView;
+        return up === undefined ? (
+          <Offered key={c.key} zone="unknown" size={props.size} gap={props.gap} cards={[{ face: c.face, uid: c.uid, key: c.key, tip: { title: c.name, line: c.face.text } }]} />
+        ) : (
+          <PracticePair key={c.key} was={was} up={up} k={c.key} name={c.name} size={props.size} like={like(was)} />
+        );
+      })}
+    </div>
+  );
+}
+
+/** `like`: how many of this card she owns at this tier: a practice is of one. */
+function PracticePair(props: { readonly was: CardView; readonly up: PgFace; readonly k: ActionKey; readonly name: string; readonly size: Size; readonly like: number }) {
+  const tip = useTip({ title: props.name, line: props.up.text }, { page: THING.card(props.was.card) });
+  const tips = useForm() !== "phone";
+  return (
+    <span style={{ display: "inline-flex" }}>
+      <ActionButton actionKey={props.k} tip={tip} attrs={{ "data-pair": String(props.was.uid) }} style={{ display: "inline-flex", alignItems: "center", gap: 4, padding: 4, minHeight: 0, textTransform: "none" }}>
+        <Card face={faceOf(props.was, props.was.uid)} w={props.size.w} h={props.size.h} zone="unknown" tips={tips} kindWord={false} {...readable(!tips, props.size.w)} />
+        <span className="col" style={{ alignItems: "center", gap: 2, flex: "none" }}>
+          <span aria-hidden="true" className="display">
+            →
+          </span>
+          {props.like > 1 && <span style={{ fontSize: "var(--fs-sm)", whiteSpace: "nowrap" }}>{STOP_WORDS.like(props.like)}</span>}
+        </span>
+        <StaysHome uid={props.was.uid} />
+        <Card face={betterThan(props.up, props.was)} w={props.size.w} h={props.size.h} tips={tips} kindWord={false} {...readable(!tips, props.size.w)} />
+      </ActionButton>
+    </span>
+  );
+}
+>>>>>>> origin/pelagic/screen

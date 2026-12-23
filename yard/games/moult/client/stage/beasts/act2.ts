@@ -4,12 +4,12 @@ import type { Beast } from "./kinds.ts";
 import { PLAIN, bite, crumple, point, quiet, rush } from "./kinds.ts";
 
 /** Four of them are one line, and each blow is the whole line's: the front man's is the heaviest. */
-const queued = (force: number, heavy: number, fists = false): Beast => ({
+const queued = (force: number, heavy: number, mark: "butt" | "stab" = "butt"): Beast => ({
   ...PLAIN, breath: [3000, 0.01], heavy, hurt: { x: -0.06, lean: -0.1, bend: 0.06 }, falls: { ...crumple, ms: 560, how: "flat" },
   moves: {
-    hits: point({ wind: 220, wait: 90, go: 90, step: fists ? 1 : 0.6, draw: { lean: -0.1 }, hit: { lean: 0.2, reach: 0.12 }, mark: fists ? "butt" : "stab", at: 0.6, force }),
+    hits: point({ wind: 220, wait: 90, go: 90, step: 1, draw: { lean: -0.12 }, hit: { lean: 0.24, reach: 0.1 }, mark, at: mark === "stab" ? 0.4 : 0.6, force }),
     steps: quiet({ wind: 360, stay: 120, draw: { lean: 0.08, y: 0.02 }, hit: { x: 0.06, lean: 0.04 }, poses: ["rest", "rest"] }),
-    lunge: point({ wind: 70, wait: 0, go: 120, step: fists ? 1 : 0.7, draw: {}, hit: { lean: 0.26, reach: 0.12 }, poses: ["rest", "strike"], mark: fists ? "butt" : "stab", at: 0.6, force }),
+    lunge: point({ wind: 70, wait: 0, go: 120, step: 1, draw: {}, hit: { lean: 0.26, reach: 0.12 }, poses: ["rest", "strike"], mark, at: mark === "stab" ? 0.4 : 0.6, force }),
   },
 });
 
@@ -123,7 +123,7 @@ export const ACT2: Readonly<Record<string, Beast>> = {
       lunge: rush({ wind: 40, wait: 0, go: 24, stop: 130, back: 380, step: 1, draw: {}, hit: { reach: 0.16, lean: 0.12, rot: 0.04 }, poses: ["rest", "strike"], mark: "crush", force: 0.8 }),
     },
   },
-  queue_1: queued(0.65, 0.4), queue_2: queued(0.4, 0.7), queue_3: queued(0.3, 1), queue_4: queued(0.15, 1.4, true),
+  queue_1: queued(0.65, 0.4), queue_2: queued(0.4, 0.7, "stab"), queue_3: queued(0.3, 1), queue_4: queued(0.15, 1.4),
   // Half out of its hole, and falls the rest. Hit, back in, and dust; dead, the head stays out and nods.
   // The beam stays where it is: only what is in it goes for her. Its parts: the beetle, and the beam it goes back under.
   death_watch: {
@@ -141,7 +141,7 @@ export const ACT2: Readonly<Record<string, Beast>> = {
   // The door is open and shut again and she has been moved a yard. Hit, it draws back into the dark; dead, the door opens by itself.
   // The house does not give: what is in the door comes out of it. Its parts: the spider, and on it the low leg, the top one, the one under that, the near one, the jaws.
   number_nine: {
-    ...PLAIN, breath: [4800, 0], heavy: 0.2, hurt: { shake: 0.006 }, falls: { ms: 2100, reels: { shake: 0.008 }, to: {}, pose: "dead", lands: 0.6, force: 0.7, stays: true }, holds: { shut: "shut" },
+    ...PLAIN, breath: [4800, 0], heavy: 0.2, hurt: { shake: 0.006 }, falls: { ms: 2100, reels: { shake: 0.002 }, to: {}, meets: {}, firm: true, pose: "dead", lands: 0.6, force: 0.7, stays: true }, holds: { shut: "shut" },
     limbs: [
       { sways: [0.006, 0, 0, 0.014], struck: [0.03, 0, 0, -0.12], hangs: [-0.14, 0, -0.07, -0.12] }, { sways: 0.02, struck: 0.25, hangs: 0.35 }, { sways: 0.03, struck: 0.45, hangs: -0.9 },
       { sways: 0.035, struck: 0.35, hangs: -0.7 }, { sways: 0.01, struck: 0.1, hangs: 0.2 }, { sways: 0.045, struck: 0.4, hangs: -0.2 },
@@ -157,7 +157,7 @@ export const ACT2: Readonly<Record<string, Beast>> = {
   // Reaches down without looking. Hit, holds on tighter; dead, lets go one leg at a time.
   // Its parts: the upper leg before and the one behind, the small claw, the great one, two feelers.
   robber: {
-    ...PLAIN, breath: [5000, 0.009], heavy: 0.25, hurt: { sy: 0.975, shake: 0.006 }, falls: { ms: 2300, reels: { rot: 0.12, shake: 0.012 }, to: { rot: -2.3, about: 1, y: -0.05 }, pose: "dead", lands: 0.62, force: 1, how: "drops" },
+    ...PLAIN, breath: [5000, 0.009], heavy: 0.25, hurt: { sy: 0.975, shake: 0.006 }, falls: { ms: 2300, reels: { rot: 0.12, shake: 0.012 }, to: { rot: -2.3, about: 1, y: -0.05 }, meets: { rot: -3, about: 1, sy: 0.86 }, hop: 0.12, pose: "dead", lands: 0.62, force: 1, how: "drops" },
     limbs: [
       { sways: 0.03, struck: 0.3, hangs: -0.5 }, { sways: 0.03, struck: -0.3, hangs: 0.6 }, { sways: 0.04, struck: 0.3, hangs: 0.6 }, { sways: 0.03, struck: 0.22, hangs: 0.7 },
       { sways: 0.07, struck: 0.4, hangs: -0.4 }, { sways: 0.07, struck: -0.4, hangs: 0.4 },
@@ -173,7 +173,7 @@ export const ACT2: Readonly<Record<string, Beast>> = {
   // Carves, never swings. Hit, he puts his hand on the lid before he looks; dead, he goes down behind his copper, the hand last.
   // Its parts: the man, on him the arm with the fork, the copper before him, the lid, his hand on it, the steam.
   victualler: {
-    ...PLAIN, breath: [5400, 0], heavy: 0.18, hurt: { shake: 0.006 }, falls: { ms: 2100, reels: { shake: 0.004 }, to: {}, pose: "dead", lands: 0.55, force: 0.9, how: "sits", stays: true },
+    ...PLAIN, breath: [5400, 0], heavy: 0.18, hurt: { shake: 0.006 }, falls: { ms: 2100, reels: { shake: 0.004 }, to: {}, meets: { rot: -0.4, sy: 0.92 }, pose: "dead", lands: 0.55, force: 0.9, how: "sits", stays: true },
     limbs: [
       { sways: [0.008, 0, 0.004], struck: [0.11, -0.02, 0], hangs: [-0.1, 0, -0.42] }, { sways: 0.025, struck: 0.3, hangs: -0.5 }, { sways: 0, struck: 0, hangs: 0 },
       { sways: 0.004, struck: 0.05, hangs: 0 }, { sways: 0, struck: -0.1, hangs: [0.1, 0.03, 0.4] }, { sways: [0.09, 0, 0, 0.06], struck: 0.3, hangs: [0, 0, 0, -0.9] },

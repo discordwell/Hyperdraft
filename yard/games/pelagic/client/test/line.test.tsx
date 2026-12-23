@@ -13,7 +13,7 @@ describe("the sounding line", () => {
         for (const share of [0, 0.5, 1])
           for (const deeds of [false, true]) {
             const at = hung(n, foot, share, deeds);
-            expect(at.lead + 62, `${n} on ${foot}`).toBeLessThanOrEqual(foot);
+            expect(at.lead + 64, `${n} on ${foot}`).toBeLessThanOrEqual(foot);
             expect(at.first + n * at.every, `${n} on ${foot}`).toBeLessThanOrEqual(at.lead);
             if (n <= 12 && foot >= 568) expect(at.every === 0 || at.every >= 24, `${n} on ${foot}: ${at.every}`).toBe(true);
           }

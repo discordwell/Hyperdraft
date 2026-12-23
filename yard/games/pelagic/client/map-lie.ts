@@ -12,7 +12,7 @@ export type Point = { readonly x: number; readonly y: number };
 /** A current: from its first point to its last, bent by the two between them (a cubic's). */
 export type Way = readonly [Point, Point, Point, Point];
 /** The room there is, in the px of the map's box: how large a stop's picture stands in it, and where the last stop, the act's boss, is. */
-export type Ground = { readonly w: number; readonly h: number; readonly picture: { readonly w: number; readonly h: number }; readonly boss: Point & { readonly rx: number; readonly ry: number }; /** How far down the first row and the last but one before the boss lie, and in the last the stop farthest from him, which lies lowest, so that its current runs under the others. */ readonly from: number; readonly to: number; readonly low: number; /** The room at each side, for the first row and for the last. */ readonly sides: readonly [first: readonly [number, number], last: readonly [number, number]] };
+export type Ground = { readonly w: number; readonly h: number; readonly picture: { readonly w: number; readonly h: number }; /** How far from a stop's middle a current keeps that does not lead to it, of its picture. */ readonly clear: readonly [across: number, down: number]; /** How far a stop lies from the next on its way, if there is room, of its picture; on a desk her health hangs between them. */ readonly apart: readonly [across: number, down: number]; readonly boss: Point & { readonly rx: number; readonly ry: number }; /** How far down the first row and the last but one before the boss lie, and in the last the stop farthest from him, which lies lowest, so that its current runs under the others. */ readonly from: number; readonly to: number; readonly low: number; /** The room at each side, for the first row and for the last. */ readonly sides: readonly [first: readonly [number, number], last: readonly [number, number]] };
 export type Lie = { readonly at: (id: string) => Point; readonly way: (from: string, to: string) => Way };
 
 const seedOf = (text: string): number => [...text].reduce((n, c) => Math.imul(n ^ c.charCodeAt(0), 16777619) >>> 0, 2166136261);
@@ -106,7 +106,7 @@ function laid(map: MapFacts, seed: number, g: Ground): Lie & { readonly over: nu
   const mine = at.map((_, i) => ways.flatMap((w, k) => (w.a === i || w.b === i ? [k] : [])));
   const runs: Way[] = [], lines = ways.map((): Line => ({ p: new Float64Array(2 * POINTS), x0: 0, x1: 0, y0: 0, y1: 0 }));
   // The currents to the boss end at the edge of his dark, each on the side it comes from.
-  const ends = (w: { readonly a: number; readonly b: number }): Point => (last[w.b] ? { x: g.boss.x + Math.max(-0.86, Math.min(0.5, (at[w.a]!.x - g.boss.x) / (3 * g.boss.rx))) * g.boss.rx, y: Math.max(g.boss.y - 0.42 * g.boss.ry, at[w.a]!.y + 4) } : at[w.b]!);
+  const ends = (w: { readonly a: number; readonly b: number }): Point => (last[w.b] ? { x: g.boss.x + Math.max(-0.66, Math.min(0.5, (at[w.a]!.x - g.boss.x) / (3 * g.boss.rx))) * g.boss.rx, y: Math.max(g.boss.y - 0.3 * g.boss.ry, at[w.a]!.y + 4) } : at[w.b]!);
   const draw = (k: number): void => {
     const w = ways[k]!;
     runs[k] = bent(at[w.a]!, ends(w), w.bend, w.fall);
@@ -117,7 +117,7 @@ function laid(map: MapFacts, seed: number, g: Ground): Lie & { readonly over: nu
   const over = (k: number, i: number): number => {
     const w = ways[k]!;
     if (w.a === i || w.b === i) return 0;
-    const rx = last[i] ? g.boss.rx : 0.64 * W, ry = last[i] ? g.boss.ry : (last[w.b] ? 0.5 : 0.64) * H, p = at[i]!, l = lines[k]!;
+    const rx = last[i] ? g.boss.rx : g.clear[0] * W, ry = last[i] ? g.boss.ry : (last[w.b] ? 0.5 : g.clear[1]) * H, p = at[i]!, l = lines[k]!;
     if (l.x1 < p.x - rx || l.x0 > p.x + rx || l.y1 < p.y - ry || l.y0 > p.y + ry) return 0;
     let sum = 0;
     for (let j = 0; j < 2 * POINTS; j += 2) {
@@ -143,7 +143,7 @@ function laid(map: MapFacts, seed: number, g: Ground): Lie & { readonly over: nu
       const w = ways[k]!, a = at[w.a]!, b = at[w.b]!;
       for (let j = 0; j < n; j++) sum += over(k, j);
       // Far enough apart for the current between them to be seen.
-      const far = Math.hypot((b.x - a.x) / (1.3 * W), (b.y - a.y) / (1.5 * H));
+      const far = Math.hypot((b.x - a.x) / (g.apart[0] * W), (b.y - a.y) / (g.apart[1] * H));
       if (far < 1) sum += 2 + 16 * (1 - far);
       if (b.y - a.y < 0.5 * gap) sum += 10 + (0.5 * gap - (b.y - a.y)) * 0.6;
       sum += last[w.b] ? 0 : Math.max(0, Math.abs(b.x - a.x) / W - 2.7) * 1.2;
@@ -212,9 +212,9 @@ const bossIn = ({ w, h }: Size): Ground["boss"] => {
 const ground = (w: number, h: number, more: Omit<Ground, "w" | "h" | "boss">): Ground => ({ w, h, boss: bossIn({ w, h }), ...more });
 /** The size each is laid out in once; a page of another size has the same map, stretched. At a desk the left edge is left free for the line that hangs there. */
 const GROUNDS: Readonly<Record<Laid, Ground>> = {
-  desk: ground(1728, 900, { picture: { w: 110, h: 76 }, from: 66, to: 640, low: 750, sides: [[160, 1230], [300, 1090]] }),
-  phone: ground(820, 900, { picture: { w: 88, h: 62 }, from: 60, to: 644, low: 730, sides: [[60, 750], [60, 500]] }),
-  drawer: ground(320, 880, { picture: { w: 76, h: 54 }, from: 40, to: 640, low: 716, sides: [[38, 282], [38, 236]] }),
+  desk: ground(1728, 900, { picture: { w: 100, h: 69 }, clear: [0.7, 0.74], apart: [1.4, 1.9], from: 66, to: 640, low: 750, sides: [[160, 1230], [300, 1090]] }),
+  phone: ground(820, 900, { picture: { w: 88, h: 62 }, clear: [0.64, 0.64], apart: [1.3, 1.5], from: 60, to: 644, low: 730, sides: [[60, 750], [60, 500]] }),
+  drawer: ground(320, 880, { picture: { w: 76, h: 54 }, clear: [0.64, 0.64], apart: [1.3, 1.5], from: 40, to: 640, low: 716, sides: [[38, 282], [38, 236]] }),
 };
 /** How high a map is drawn that scrolls. */
 export const highOf = (laid: Laid): number => GROUNDS[laid].h;
