@@ -128,7 +128,7 @@ describe("Stolen Light", () => {
     expect(s!["grit"]).toBe((plain!["grit"] ?? 0) + THEIRS);
   });
   it("adds none at a beacon, and gives what a foe there has all the same", () => {
-    for (const room of ["1_beacon", "1_quay"]) {
+    for (const room of ["1_beacon", "1_quay", "1_fog"]) {
       const s = fight(["beam", ...FILL], { deal, room, foes: [400] });
       expect(marks(s)["grit"] ?? 0, room).toBe(marks(fight(FILL, { room }))["grit"] ?? 0);
     }

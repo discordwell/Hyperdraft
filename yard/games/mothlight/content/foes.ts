@@ -103,6 +103,9 @@ const harbour = {
   // Two hard turns, then three light ones that leave you worse off for the next two: waiting him out costs more each round.
   master: foe(1, "master", "The Harbour Master", "boss", 160, [{ is: "arms", n: ARMS }],
     ["Harbour dues", hit(2, ARMS)], ["All hands", hit(3, ARMS)], ["Ink", on("shaken", 1), hit(1, ARMS)], ["Batten down", block(8), hit(1, ARMS)], ["Roll call", hit(1, ARMS), flame(1)]),
+  // Most decks here build up to their heaviest blow; it asks for that one first, while the light is still held.
+  whiskers: foe(1, "catfish", "Grey Whiskers", "boss", 115, [{ is: "fog", n: 2 }],
+    ["Whiskers", hit(4, 3)], ["Roll over", hit(16)], ["Stir the mud", block(8), flame(1), hit(6)], ["Barb", on("bleeding"), hit(8)]),
 };
 
 // ---- Act 2, the Drowned Choir: a shell, a hide, and foes who listen to what you play ----
@@ -138,6 +141,10 @@ const eel = foe(2, "pipe", "Pipe Eel", "boss", 38, [{ is: "shoal", n: 2 }], ["Bl
 const organ = foe(2, "organ", "The Drowned Organ", "boss", 145, [
   { is: "counts", every: 5, hit: 8 }, returns("When it falls, 3 Pipe Eels swim free. When they fall, the Organist.", [eel, eel, eel], [organist])],
   ["Prelude", hit(16)], ["Stops out", hit(7, 2)], ["Swell", block(10), flame(2), hit(12)]);
+// Two who sing by turns: while one strikes hard the other catches breath, so whom to fell first is a question of whose blows you would rather keep.
+const ebb = foe(2, "ebb", "Brother Ebb", "boss", 125, [{ is: "calls", n: 3 }], ["Long note", hit(13)], ["Undertone", on("shaken", 1), hit(5)], ["Breathe out", block(9), flame(1), hit(4)]);
+const flow = foe(2, "flow", "Brother Flow", "boss", 125, [{ is: "calls", n: 3 }], ["Run of notes", hit(3, 3)], ["High note", hit(12)], ["Breathe in", block(9), flame(1), hit(4)]);
+const abbot = foe(2, "abbot", "The Abbot", "boss", 180, [{ is: "withdraws" }], ["Crozier", hit(22)], ["Rosary", hit(6, 3)], ["Kneel", block(14), flame(2), hit(9)], ["Penance", on("exposed"), hit(14)]);
 
 // ---- Act 3, Midnight Sound: the same questions with more at stake ----
 
@@ -172,6 +179,6 @@ const lighthouse = foe(3, "light", "The Dead Light", "boss", 195, [
 
 export const cast = {
   1: harbour,
-  2: { ...choir, window, verger, mother, organ },
+  2: { ...choir, window, verger, mother, organ, ebb, flow, abbot },
   3: { ...sound, moon, eclipse, lighthouse },
 } as const;
