@@ -67,7 +67,7 @@ export const HAND_H = 232;
 /** The hand's band, and what stands at its foot beside the cards (the counters, the jars, END TURN). */
 const BAND_H = HAND_H + 14;
 
-const PLATE_W = 230;
+const PLATE_W = 230, /** One that stands there alone has room for seven marks in a row: Loy in the last shell has six (2026-12-23). */ PLATE_ALONE = 300;
 /** The narrowest a foe's plate reads at, the one that has four marks in a row, and what is left between two and at the page's edge. */
 const PLATE_LEAST = 132, PLATE_FOUR = 200;
 const GAP = 10;
@@ -160,7 +160,7 @@ export function layoutOf(box: DesignBox, enc: EncounterView, foes: readonly Enem
   const placed = new Map<number, Placed>();
   sized.forEach((e, i) => {
     const slot = slots[i]!, k = ks[i]!, feet = x + (slot - e.wide * k) / 2 + e.before * k;
-    placed.set(e.uid, place(enemyId(e.uid), feet, e.height * k, Math.min(PLATE_W, Math.max(PLATE_LEAST, slot - GAP)), -deep(i), [e.before * k, (e.wide - e.before) * k], [x, x + slot], risesOf(e.enemy), signOf(e.enemy)));
+    placed.set(e.uid, place(enemyId(e.uid), feet, e.height * k, Math.min(row.length === 1 ? PLATE_ALONE : PLATE_W, Math.max(PLATE_LEAST, slot - GAP)), -deep(i), [e.before * k, (e.wide - e.before) * k], [x, x + slot], risesOf(e.enemy), signOf(e.enemy)));
     x += slot + GAP;
   });
   // Nothing of them goes past the frame's outer edge: the row stands so much further to the left.
@@ -178,6 +178,9 @@ export function layoutOf(box: DesignBox, enc: EncounterView, foes: readonly Enem
   if (beside > 0) for (const [uid, p] of placed) placed.set(uid, { ...p, feet: { ...p.feet, x: Math.round(p.feet.x - beside) }, intent: { ...p.intent, x: Math.round(p.intent.x - beside) } });
   const suit = row.find((e) => e.enemy === SUIT);
   if (suit !== undefined) for (const e of alive) if (inSuit(e.enemy, all)) placed.set(e.uid, lordAt(enemyId(e.uid), e.enemy, placed.get(suit.uid)!, onKnees(foes)));
+  // Her plate stands under her, between her Shell and where the foes' begin, on however narrow a leaf.
+  const shell: Rect = { x: win.x + 22, y: ground + UNDER.plate - 2, w: 218, h: 160 }, plates = [shell.x + shell.w + GAP, from - 2 * GAP] as const;
+  const her = place(HERO, win.x + w * 0.255, she, Math.min(PLATE_W, plates[1] - plates[0]), 0, [PLATE_W / 2, PLATE_W / 2], plates);
   return {
     bar,
     window: win,
@@ -189,8 +192,8 @@ export function layoutOf(box: DesignBox, enc: EncounterView, foes: readonly Enem
     ground: { x: win.x, y: win.y, w, h: bandTop - win.y },
     floor: ground,
     cast: { lies: above(CAST_AT.lies), stands: above(CAST_AT.stands) },
-    shell: { x: win.x + 22, y: ground + UNDER.plate - 2, w: 218, h: 160 },
-    figures: [slope === null ? place(HERO, win.x + w * 0.255, she, PLATE_W) : { ...place(HERO, win.x + w * 0.255 + slope.on * she, she, PLATE_W, -slope.up * she), plate: place(HERO, win.x + w * 0.255, she, PLATE_W).plate }, ...foes.map((e) => ((p: Placed): Placed => ((e.traits ?? []).some((t) => t.id === "shutIn") ? { ...p, intent: { ...p.intent, y: Math.min(p.intent.y, ground - she - 12) } } : p))(placed.get(e.uid as unknown as number)!))],
+    shell,
+    figures: [slope === null ? her : { ...place(HERO, win.x + w * 0.255 + slope.on * she, she, PLATE_W, -slope.up * she), plate: her.plate }, ...foes.map((e) => ((p: Placed): Placed => ((e.traits ?? []).some((t) => t.id === "shutIn") ? { ...p, intent: { ...p.intent, y: Math.min(p.intent.y, ground - she - 12) } } : p))(placed.get(e.uid as unknown as number)!))],
   };
 }
 
@@ -329,7 +332,7 @@ export function intentOf(i: IntentView | null, hidden: boolean, traits: EnemyVie
   if (i === null) return null;
   // One that was made to stop makes no move, and that too stands over it; and what it only puts off, as a blow that comes a turn later.
   const later = (traits ?? []).find((t) => t.id === "next" && t.n !== undefined);
-  if (i.parts.length === 0) return { chips: [{ glyph: eats(traits) ? "busy" : "still", n: null, times: 1, tip: eats(traits) ? "It is eating and makes no move." : "It makes no move." }, ...(later === undefined ? [] : [{ glyph: "winds", n: later.n!, times: 1, tip: `${later.name}: ${later.says}` }])], unread: false };
+  if (i.parts.length === 0) return { chips: [{ glyph: eats(traits) ? "busy" : "still", n: null, times: 1, tip: eats(traits) ? "It is eating and makes no move." : "It makes no move." }, ...(later === undefined ? [] : [{ glyph: "winds", n: later.n!, times: 1, tip: later.says }])], unread: false };
   return { chips: i.parts.map((p) => chipOf(p, i)), unread: false };
 }
 

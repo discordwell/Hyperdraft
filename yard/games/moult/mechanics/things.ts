@@ -286,7 +286,12 @@ export function withThings(inner: Mechanic, wears: { readonly start: RelicId; re
       if (s.cast > 0) s.cast = Math.floor(s.cast / 2);
       else if (s.stand !== null) s.stand = { ...s.stand, hp: Math.ceil(s.stand.hp / 2) };
     },
-    owner: (es, _s, n) => void gainGold(es, -Math.min(n, es.run.gold)),
+    owner(es, _s, n) {
+      const pays = Math.min(n, es.run.gold);
+      if (pays <= 0) return;
+      emitMech(es, MOULT, "paysOwner", pays, () => `You pay the owner ${pearls(pays)}.`);
+      gainGold(es, -pays);
+    },
     hush(es, s, _n, ctx) {
       const foes = es.enc.enemies.map((e) => ({ e, intent: e.intent }));
       for (const { e } of foes) e.intent = null;

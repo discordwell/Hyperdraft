@@ -17,7 +17,7 @@ import { imageOf } from "./fetched.ts";
 import { BOOK } from "./bestiary.ts";
 import { ALL, aimed, alone, castNow, climbs, did, dry, laid, meant, named, spoken, would } from "./castnow.ts";
 import { STAND, meantAfter } from "./meant.ts";
-import { CAST, Company, dirOf } from "./company.ts";
+import { CAST, Company, dirOf, emptyOf } from "./company.ts";
 import { flatPainter } from "./flat.ts";
 import { numbersIn } from "./numbers.ts";
 import type { Ground, Painter } from "./paint.ts";
@@ -174,7 +174,9 @@ function Stage(props: StageProps) {
       const arts = [...new Set([...p.scene.figures.map((f) => f.art), ...began(wordAt(p.scene.figures.find((f) => f.id === "player")?.mood?.["fight"]).split(":")[2] ?? "").map((e) => `enemy/${e.enemy}`)])];
       // Perkin Loy is out of a shell and in the next within a second.
       const loy = p.scene.figures.find((f) => f.art.startsWith("enemy/loy_")), coming = loy === undefined ? [] : ["loy_open", "loy", wordAt(loy.mood?.["comes"])].filter((x) => x !== "");
-      const dirs = new Set([...arts.map((art) => (art === "hero" ? "hero" : dirOf(art.slice(6)))), ...coming.map(dirOf)]);
+      // So is the Dowager, and what she leaves stands there.
+      const climbing = arts.flatMap((art) => { const foe = art.slice(6), left = emptyOf(foe); return left === null ? [] : [left, foe.replace(/\d$/, (n) => `${Number(n) + 1}`)]; });
+      const dirs = new Set([...arts.map((art) => (art === "hero" ? "hero" : dirOf(art.slice(6)))), ...[...coming, ...climbing].map(dirOf)]);
       const theirs = [...dirs].flatMap((d) => { const dir = `${d}/`; return Object.keys(PICTURES).filter((pic) => pic.startsWith(dir)); });
       for (const pic of theirs.sort((a, b) => Number(/\/(idle|rest)$/.test(b)) - Number(/\/(idle|rest)$/.test(a)))) paint.want(pic);
       paint.want("cast/stand");

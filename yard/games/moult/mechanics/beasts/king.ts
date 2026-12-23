@@ -17,7 +17,8 @@ export type KingRule =
   | { readonly is: "drinks"; readonly might: number }
   /** The move it looks in. */
   | { readonly is: "courses"; readonly on: string; readonly under: number }
-  | { readonly is: "doors"; readonly on: string; readonly shell: number }
+  /** The move it stands shut in, and the least single hit that shuts it. */
+  | { readonly is: "doors"; readonly on: string; readonly shell: number; readonly least: number }
   /** What each turn puts in, and how many it fires at once. */
   | { readonly is: "loads"; readonly on: string; readonly n: number; readonly full: number }
   | { readonly is: "barbers"; readonly heals: number }
@@ -157,14 +158,16 @@ export const KING: Table<KingRule> = {
     },
   },
   doors: {
-    words: { name: "Is the door", says: (r) => `Hit it while it is open and it shuts until its next move: ${r.shell} Shell, no blow, and you cannot hit anybody behind it.` },
+    words: { name: "Is the door", says: (r) => `One hit of ${r.least} or more while it is open and it shuts until its next move: ${r.shell} Shell, no blow, you cannot hit anybody behind it, and no hit takes it below a quarter.` },
     // It puts up again what she has knocked off it.
     turn: (a, r) => void (shows(a.e) === r.on && addBlock(a.es, unit(a.e), r.shell - a.e.block)),
     bars: (a, r) => shows(a.e) === r.on,
     // flat: it was open, and a hit has shut it.
     shutNow: (a) => a.mine.flat,
-    struck(a, r) {
-      if (shows(a.e) === null || shows(a.e) === r.on || a.e.hp <= 0 || !yourTurn(a.es)) return;
+    // So its blow comes, whatever she deals: shut, it could be broken in the same turn.
+    floor: (a) => (a.mine.flat ? quarterOf(a.e) : null),
+    blow(a, r, hit) {
+      if (hit.foe !== a.e.uid || hit.amount < r.least || shows(a.e) === null || shows(a.e) === r.on || a.e.hp <= 0 || !yourTurn(a.es)) return;
       a.mine.flat = true;
       showMove(a.es, a.e.uid, actionId(r.on));
       say(a, "shuts", r.shell, "Shuts.");
@@ -175,7 +178,7 @@ export const KING: Table<KingRule> = {
       if (a.mine.flat) a.e.cursor.taken -= 1;
       a.mine.flat = false;
     },
-    marks: (a, r) => [shows(a.e) === r.on ? { id: "shutDoor", name: "Shut", says: "You cannot hit anybody behind it." } : { id: "openDoor", name: "Open", says: "You can hit whoever is behind it. Hit this one and it shuts." }],
+    marks: (a, r) => [shows(a.e) === r.on ? { id: "shutDoor", name: "Shut", says: `You cannot hit anybody behind it.${a.mine.flat ? ` No hit takes it below ${quarterOf(a.e)} now.` : ""}`, ...(a.mine.flat ? { n: quarterOf(a.e) } : {}) } : { id: "openDoor", name: "Open", n: r.least, says: `You can hit whoever is behind it. One hit of ${r.least} or more on this one and it shuts.` }],
   },
   // n: turns it has loaded.
   loads: {

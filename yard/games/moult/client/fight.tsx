@@ -77,13 +77,13 @@ function foeRect(f: Placed): Rect {
   return { x, y: top, w: to - x, h: (f.face === undefined ? foot : Math.max(foot, f.feet.y)) - top };
 }
 
-/** A mark's width on a plate, with its number: the shell's (ui/plate/PlateParts.tsx `ChipFace`) at the size it has on this page (book/sheet.ts), and a row's height with its gap. */
-const markWide = (c: PlateModel["statuses"][number]): number => 36 + (c.shown === "none" ? 0 : 1 + 12.3 * (String(c.n).length + (c.shown === "adds" ? 1 : 0))), ROW = 31;
+/** A mark's width on a plate, with its number: the shell's (ui/plate/PlateParts.tsx `ChipFace`) at the size it has on this page, with no room at its left (book/sheet.ts); and a row's height with its gap. */
+const markWide = (c: PlateModel["statuses"][number]): number => 31 + (c.shown === "none" ? 0 : 2 + 12.3 * (String(c.n).length + (c.shown === "adds" ? 1 : 0))), ROW = 31;
 /** Where a plate stands: a second row of marks lifts it, and so does a foe's Shell, which is taller than its numbers: its foot is never on the hand. */
 function plateRect(r: Rect, { statuses: marks, block }: PlateModel): Rect {
   let rows = 1, at = 0;
   for (const w of marks.map(markWide)) {
-    if (at > 0 && at + w > r.w - 9) { rows += 1; at = 0; }
+    if (at > 0 && at + w > r.w) { rows += 1; at = 0; }
     at += w + 4;
   }
   return { ...r, y: r.y - ROW * (rows - 1) - (block > 0 ? 6 : 0) };
@@ -381,7 +381,7 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
     return () => would.set(null);
   }, [adds, most]);
   const heard = useSyncExternalStore(spoken.subscribe, spoken.get, spoken.get);
-  const deeds = useSyncExternalStore(did.subscribe, did.get, did.get), stood = useRef(new Map<string, Placed>());
+  const deeds = useSyncExternalStore(did.subscribe, did.get, did.get), stood = useRef(new Map<string, Placed>()), broken = useRef(new Set<number>());
   // The hand and its piles as the replay folds them: the turn's discards leave and its draws come in on their cues.
   const dealt = presentedHand(m), dealing = (dealt?.hand ?? []).map((c) => c.uid), stands = useStanding(dealing, heldUid !== null), whole = encounterOf(m.obs)?.hand ?? [], places = withComing(stands, dealing, whole.map((h) => h.uid as unknown as number));
   const letters = useMeasure(), pace = usePace();
@@ -398,6 +398,10 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
   // then its first fight), nothing of it is dealt: no enemy stands, the hand is empty and the numbers are blank.
   const enemies = standing(enc, v), phone = box.form === "phone";
   const l = layoutOf(box, enc, enemies, framedOf(dress, box, o));
+  // Whoever climbs out of a shell stands there while the page still knows the shell: of him nothing is said till the step is told.
+  if (o === m.obs) broken.current.clear();
+  else for (const x of v?.enemies ?? []) if (x.hp <= 0) broken.current.add(x.uid);
+  const climbs = (e: EnemyView): boolean => broken.current.has(e.uid) && (v?.enemies.find((x) => x.uid === e.uid)?.hp ?? 0) > 0;
   const caption = dress?.caption?.(m) ?? null;
   const placed = (id: string) => l.figures.find((f) => f.id === id)!;
   for (const f of l.figures) stood.current.set(f.id, f);
@@ -504,6 +508,7 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
       {shell !== null && <Shelled view={shell} adds={adds} hardens={hardens} enc={enc} then={climb} hit={atMoult(o, enemies)} peeking={peeking} onPeek={setPeek} shell={v?.block ?? enc.block} field={countField("holds")} legal={m.legal} phone={box.form === "phone"} style={{ ...at(l.shell), height: "auto" }} />}
       {shell !== null && <CastPlate v={shell} at={l.cast} her={hero} under={(phone ? tagsAt(box.size) : l.stage.y + INSIDE.y) + tagsTo(enc.habits.map((h) => faceOf(h)), phone)} />}
       {enemies.map((e) => {
+        if (climbs(e)) return null;
         const f = placed(enemyId(e.uid));
         if ((e.enemy as string) === MAN) {
           const leaves = e.intent?.action === ("goes" as string) ? enemyPlate(e, v, enc.intentsHidden, (o as Tried).counts, enc) : null;

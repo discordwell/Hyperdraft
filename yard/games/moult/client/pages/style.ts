@@ -448,7 +448,7 @@ const DECK = `
 
 .m-end-side { position: absolute; z-index: 2; left: calc(56 * var(--u)); top: calc(26 * var(--u)); height: calc(var(--high) - 26 * var(--u)); width: var(--wide); display: flex; flex-direction: column; gap: calc(18 * var(--u)); }
 .m-end-side > * { flex: none; }
-.m-rubric { margin-bottom: calc(12 * var(--u)) !important; color: ${INK.hornDark}; font-family: var(--font-display); font-weight: 600; font-size: max(16px, calc(28 * var(--u))); line-height: 1; }
+.m-end-by { margin-bottom: calc(12 * var(--u)) !important; color: ${INK.hornDark}; font-family: var(--font-display); font-weight: 600; font-size: max(16px, calc(28 * var(--u))); line-height: 1; }
 .m-end-how h1 { line-height: 1.12; white-space: nowrap; }
 .m-end .m-end-rules { position: absolute; right: 0; top: calc(-14 * var(--u)); min-height: 44px; font-size: max(17px, calc(28 * var(--u))); }
 .m-end-how h1[data-lines="2"] { line-height: 1; white-space: normal; text-wrap: balance; } .m-end-how h1[data-lines="2"]::first-letter { float: left; font-size: 1.92em; line-height: .9; margin: .03em .09em 0 0; }

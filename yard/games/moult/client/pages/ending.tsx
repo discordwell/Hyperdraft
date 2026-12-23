@@ -41,8 +41,8 @@ export function Ending(props: Props & { readonly under: boolean }) {
   const difficulty = store.currentSession()?.runKept()?.difficulty ?? store.lastDifficulty;
   const deck = o?.run.deck ?? [], relics = o?.run.relics ?? [];
   const foes = last?.foes ?? [], ground = groundOf({ enemies: foes.map((enemy) => ({ enemy })) } as never);
-  const figures = won ? victor(tally?.cast ?? null) : [...down(last?.worn === true), ...(last?.stood ?? []).map(beast)], piles = pilesOf(deck);
-  const edge = (phone ? 8 : 26) * u, side = (phone ? 14 : 56) * u, run = tally === null ? null : runOf(tally, won ? null : { by: last?.by?.foe ?? null, worn: last?.worn === true }, phone, u, box.size.w, side);
+  const figures = won ? victor(tally?.cast ?? null) : [...down(last?.worn === true), ...(last?.stood ?? []).map(beast)], cards = pilesOf(deck).flatMap(({ card, n }) => Array.from({ length: n }, () => card));
+  const edge = (phone ? 8 : 26) * u, side = (phone ? 14 : 56) * u, run = tally === null || (tally.bouts ?? []).length === 0 ? null : runOf(tally, won ? null : { by: last?.by?.foe ?? null, worn: last?.worn === true }, phone, u, box.size.w, side);
   const x = (phone ? 424 : 640) * u, high = box.size.h - 2 * edge - (run === null ? 0 : run.high + (phone ? 4 : 14) * u), wide = x - side - (phone ? 12 : 34) * u, name = won ? "Won" : (last?.by?.name ?? last?.fight ?? "Dead");
   return (
     <div className="m-page m-end" data-region="ending" data-form={box.form} style={{ ...sized(box), ["--high" as string]: `${edge + high}px`, ["--wide" as string]: `${wide}px` }}>
@@ -50,7 +50,7 @@ export function Ending(props: Props & { readonly under: boolean }) {
       <div className="m-end-side">
         <section className="m-end-how">
           <button type="button" data-control="rules" className="m-way m-end-rules" onClick={() => openWiki()}>Rules</button>
-          {!won && last !== null && <p className="m-rubric">{alone ? "Died fighting" : "Killed by"}</p>}
+          {!won && last !== null && <p className="m-end-by">{alone ? "Died fighting" : "Killed by"}</p>}
           <Name of={name} wide={wide} most={phone ? 34 : 92 * u} least={phone ? 24 : 46 * u} />
           <p className="m-where">{lineOf(won, last, o === null ? "" : `${howFar(o, { one: "stop", many: "stops" })} of ${ACTS[game.content.acts.length] ?? game.content.acts.length}`)}</p>
           <EndLine />
@@ -59,7 +59,7 @@ export function Ending(props: Props & { readonly under: boolean }) {
         <section className="m-end-deck">
           <button type="button" className="m-initials" data-control="deck" aria-label={`${deck.length} cards`} onClick={() => props.send({ kind: "drawer", open: "deck" })}>
             <span>{deck.length} cards</span>
-            {piles.flatMap(({ card, n }) => Array.from({ length: n }, (_, i) => <i key={`${card.card} ${card.tier} ${i}`} data-kind={card.type}>{card.cost ?? ""}</i>))}
+            {cards.map((card, i) => { const next = cards[i + 1]; return <i key={i} data-kind={card.type} data-same={(next?.type === card.type && next.cost === card.cost) || undefined}>{card.cost ?? ""}</i>; })}
           </button>
           {relics.length > 0 && <div className="m-kept">{relics.map((r) => <Kept key={r.relic} id={r.relic} name={r.name} says={r.text} />)}</div>}
         </section>
@@ -69,7 +69,7 @@ export function Ending(props: Props & { readonly under: boolean }) {
           <button type="button" data-control="to-title" data-move-on="title" className="m-way" onClick={() => props.send({ kind: "title" })}>Title</button>
         </nav>
       </div>
-      {run !== null && tally !== null && <Run run={run} tally={tally} draws={!props.under} hardest={hardestOf(tally.blow, featsOf(props.model))} />}
+      {run !== null && tally !== null && <Run run={run} draws={!props.under} hardest={hardestOf(tally.blow, featsOf(props.model))} />}
     </div>
   );
 }

@@ -31,5 +31,5 @@ export const CUTS = { cut: 190, falls: 330 } as const;
 export const PASSES = { ms: 420, same: 130 } as const;
 /** An oyster's page has come: it lies there shut, is pulled at after so long, gives after so long, and springs open; then what was in it comes out, one after another. The sound of it (audio/things.ts `oyster.opens`) lets go as it gives. */
 export const OPENS = { pulled: 300, gives: 680, springs: 260, comes: 240, apart: 60 } as const;
-/** At the foot of the last page a quill draws the run: it sets out as the leaf is off it, and takes so long and so much for each fight, but no longer than so; one longer than the leaf goes by under it, in so long however long it is. */
-export const DRAWS = { after: 480, least: 260, each: 55, most: 1500, passes: 2500 } as const;
+/** At the foot of the last page a quill draws the run: it sets out as the leaf is off it, and takes so long and so much for each fight, but no longer than so; one longer than the leaf goes by under it, in so long however long it is, stands at its end so long, and goes back to its hardest blow. */
+export const DRAWS = { after: 480, least: 260, each: 55, most: 1500, passes: 2500, ends: 450, back: 700 } as const;
