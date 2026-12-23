@@ -218,6 +218,9 @@ describe("Suet the Cook", () => {
     expect(viewOf(having(s, 0, 149)).lands.map((l) => l.foe)).toEqual(foes(s, "brute").map((e) => e.uid));
     const full = having(s, 200, 5000);
     expect([viewOf(full).thing!.each, viewOf(full).thing!.words.includes("It splashes: you lose 1 health.")]).toEqual([150, true]);
+    // Regression (2026-12-23, a person on Hard): "= 1580. ×1.6: 2528. The pot's 150 on each: 379200": what the landing came to was multiplied by the heat.
+    expect(viewOf(full).thing!.words).toMatch(/The pot's 150 on each\. /);
+    expect(viewOf(full).thing!.words.match(/\d+/g)!.map(Number).filter((n) => n > 5000 * 150 / 2)).toEqual([]);
     const after = endTurn(game, full, "thing").state;
     expect([cook(after).hp, after.run.hp]).toEqual([cook(s).hp - 150, 90 - 1]);
   });

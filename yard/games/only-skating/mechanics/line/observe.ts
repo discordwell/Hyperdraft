@@ -126,8 +126,8 @@ function sumWords(l: Landing): string {
       sums.push(i.words.trim());
     } else if (i.what === "thing") {
       close();
-      sum = Math.floor(sum * i.n + 1e-9);
-      after.push(`${capitalize(i.words.trim())}: ${shown(sum)}`);
+      sum = i.whole === true ? i.n : Math.floor(sum * i.n + 1e-9);
+      after.push(i.whole === true ? capitalize(i.words.trim()) : `${capitalize(i.words.trim())}: ${shown(sum)}`);
     } else if (i.what === "mark" || i.what === "sand") {
       close();
       sum = Math.floor(sum + 1e-9) - i.n;

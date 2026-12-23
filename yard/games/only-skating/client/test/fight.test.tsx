@@ -646,6 +646,26 @@ describe("a landing mark", () => {
     expect(page(four)).toContain(`>${ULTIMATE}<`);
     for (const t of tagsWith(page(troopersWithALine()), "data-land")) expect(t.tag).not.toContain("data-ultimate");
   });
+
+  // Regression (2026-12-23, seen on film): four spins on a line of no points said ULTIMATE and LAND 0 in the colour of what is
+  // worth doing; she spun in place, nothing was hit, and she was struck four times.
+  it("has no light and no word on a landing that does nothing to anybody", () => {
+    const none = edit(game, troopersFourSpins(), (es) => {
+      const l = es.enc.mech!["line"] as unknown as { trickPoints: number; plainPoints: number };
+      l.trickPoints = 0;
+      l.plainPoints = 0;
+      es.enc.player.energy = 0;
+    });
+    const lands = tagsWith(page(none), "data-land");
+    expect(lands.length).toBeGreaterThan(0);
+    for (const t of lands) {
+      expect(t.tag).toContain('data-idle="true"');
+      expect(t.tag).not.toContain("--hot");
+      expect(t.tag).not.toContain("data-ready");
+    }
+    expect(page(none)).not.toContain(`>${ULTIMATE}<`);
+    expect(tagsWith(page(troopersFourSpins()), "data-idle")).toEqual([]);
+  });
 });
 
 // LN621, LN622 (2026-12-19): Skate with her, a second control beside the landing, only while it is listed: Velvet stands

@@ -558,6 +558,8 @@ export type LandingItem = {
   readonly what: "tricks" | "spin" | "plain" | "seven20" | "blessing" | "part" | "board" | "sand" | "mark" | "thing";
   /** The item's number: points added, or a multiplier (`spin`, `blessing` at a share). */
   readonly n: number;
+  /** `n` is what each of them takes, however large the landing was (a pot's heat). */
+  readonly whole?: true;
   readonly words: string;
   /** The part of hers it comes from: it is seen to do it as she lands. */
   readonly by?: PartKey;
