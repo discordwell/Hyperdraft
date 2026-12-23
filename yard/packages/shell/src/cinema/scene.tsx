@@ -60,6 +60,8 @@ export interface Cast {
   readonly strikes?:true;
   /** It answers a blow with its own body: the shell shoves it, and leaves its lean, its hop and its turn to it (`Told.struck`). */
   readonly answers?:true;
+  /** It watches the one it faces: the shell tells it of their moves (`Told.saw`). */
+  readonly watches?:true;
   /** `false`: its blows trail no light and none grows behind it for them. Absent: they do. */
   readonly trails?:false;
   /**
@@ -346,7 +348,7 @@ function actor(key: string, style: Cinema, keyed: boolean) {
     held = on ? Math.min(1,held+ms/TO_THE_LENS) : Math.max(0,held-ms/TO_THE_LENS);
     model.lens?.(held);
   };
-  return { group, root: model.root, halo, footing: model.footing, gait: model.gait, falls: model.falls, get lies() { return model.lies?.() ?? 0; }, reach: model.reach, strikes: model.strikes, answers: model.answers, muzzle: model.muzzle, animate, lens, sees, key, becomes, plays: moves.plays, body: moves.body, stands: [0,0] as readonly [across:number,up:number], alpha: 1, aloft: 0 };
+  return { group, root: model.root, halo, footing: model.footing, gait: model.gait, falls: model.falls, get lies() { return model.lies?.() ?? 0; }, reach: model.reach, strikes: model.strikes, answers: model.answers, watches: model.watches, muzzle: model.muzzle, animate, lens, sees, key, becomes, plays: moves.plays, body: moves.body, stands: [0,0] as readonly [across:number,up:number], alpha: 1, aloft: 0 };
 }
 
 /** How far round the blow the arc of a Block goes and of how wide a ring it is, in the figure's heights, and how many sparks fly off it, half to each side. */
@@ -537,6 +539,7 @@ export function world(canvas:HTMLCanvasElement, style:Cinema, backdrop:string, t
   const strikes = (id:string) => cast.get(id)?.strikes ?? false;
   /** Whether it answers a blow with its own body. */
   const answers = (id:string) => cast.get(id)?.answers ?? false;
+  const watches = (id:string) => cast.get(id)?.watches ?? false;
   /** Has the figure standing as `id` look into the lens, or no more (`actor`'s `lens`). */
   function lens(id:string, on:boolean, ms:number) {
     cast.get(id)?.lens(on,ms);
@@ -629,7 +632,7 @@ export function world(canvas:HTMLCanvasElement, style:Cinema, backdrop:string, t
   const body = (id:string) => cast.get(id)?.body ?? {low:-.5,high:.5};
   /** How bright the motes are, 0 to 1. */
   const dust = (light:number) => { motes.material.opacity = light; };
-  return {size,look,lens,sees,place,rename,plays,gait,falls,strikes,answers,reach,lifted,built,stands,body,draw,dust,camera,shots,mouthOf,chestOf,
+  return {size,look,lens,sees,place,rename,plays,gait,falls,strikes,answers,watches,reach,lifted,built,stands,body,draw,dust,camera,shots,mouthOf,chestOf,
     /** Where the figures stand, for one a game builds, moves and takes away itself. */
     actors, destroy() {
     release(actors);

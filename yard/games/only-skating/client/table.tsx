@@ -39,7 +39,8 @@ import { TOP, besideHer, phoneLayoutOf } from "./phone/table.ts";
 import type { Fallen, FaceOf, FightLayout, FightMech, FightPlace, GlyphName, Gods, Kind, LaidFoe, LayoutOf, LineView, PartyId, SceneOf, Seized, SetLevels, Share } from "./shape.tsx";
 import { ART, DRAWN_SHARE, FEET_DROP, FIG, KINDS, PLATE, SET, godGlyph, heroArt, kindGlyph, mechOf, pageObs, placeOfFight } from "./shape.tsx";
 import { LIFTS, look } from "./art.tsx";
-import { whoseBody } from "./bodies.ts";
+import { withOf } from "./blows.ts";
+import { topOf, whoseBody } from "./bodies.ts";
 import { MECH_GLYPH, MECH_NUMBERED, hitGlyphOf, partyOf } from "./foe-signs.ts";
 import type { Span } from "./spans.ts";
 import type { SpotId } from "./spots.ts";
@@ -192,8 +193,13 @@ export function placeIn(enc: Pick<EncounterView, "case">, act?: number): FightPl
 type Reach = Pick<Span, "left" | "right">;
 const WIDEST: Reach = { left: 0.5, right: 0.5 };
 export const spanOf = (art: string): Reach => whoseBody(art)?.reach ?? SPANS[figureId(art) ?? ""] ?? WIDEST;
-/** How high a foe stands as a share of its drawn height, what is over its head with it: its intent's row stands on that. */
-export const crestOf = (enemy: string): number => whoseBody(look.figureArt(enemy))?.crest ?? 1;
+/** How high a foe stands as a share of its drawn height, what is over its head with it: its intent's row stands on that. One whose body is out of a file is as high as that is (bodies.ts `topOf`), in the height a figure is built in. */
+export function crestOf(enemy: string): number {
+  const top = topOf(look.figureArt(enemy));
+  return top === null ? 1 : top / DRAWN_SHARE;
+}
+/** Whether somebody may ask a debt back in this foe's place: what that asks stands over his badge. */
+export const mayAsk = (enemy: string): boolean => whoseBody(look.figureArt(enemy))?.body === "bailiff";
 /** The ground kept before one who stands apart, as a share of his height: across a gap from the others (The Flyover, whose far man could not be told from the two beside him). */
 const APART = 0.5;
 /** The room a foe's drawing takes either side of its feet, in shares of its height, with the ground before one who stands apart. */
@@ -602,7 +608,8 @@ export const sceneOf: SceneOf = (m, box) => {
       ...foes.map((e): StageFigure => {
         const f = placeOf(l, e.uid as number);
         const art = look.figureArt(e.enemy as string);
-        return { id: FIG.foe(f.uid), art, faces: "left", feet: local(f.feet), height: f.height, weight: weightOf(e.enemy as string), kind: "fighter", dark: false, ...lifts(art) };
+        const ready = readyWith(e, enc);
+        return { id: FIG.foe(f.uid), art, faces: "left", feet: local(f.feet), height: f.height, weight: weightOf(e.enemy as string), kind: "fighter", dark: false, ...(ready === undefined ? {} : { ready }), ...lifts(art) };
       }),
     ],
     acting: null,
@@ -1047,6 +1054,13 @@ export function intentOf(e: EnemyView, enc: Pick<EncounterView, "intentsHidden" 
   if (!e.justIn) return { chips, unread: false };
   const his = waitOf(e, enc);
   return { chips: [his === null ? WAITS_CHIP : { ...WAITS_CHIP, n: his.n > 1 ? his.n : null, tip: his.says }, ...chips.map((c) => ({ ...c, tip: `${his?.then ?? JUST_IN} ${c.tip}` }))], unread: false };
+}
+
+/** What he will make his next move with (blows.ts `withOf`), as far as the badge over him shows that move for their next turn: he stands ready for it. */
+function readyWith(e: EnemyView, enc: Pick<EncounterView, "intentsHidden" | "mech">): string | undefined {
+  if (e.intent === null || e.intent.hesitate || e.justIn || banOf(e, enc) !== undefined || intentOf(e, enc)?.unread === true) return undefined;
+  const { action } = e.intent, act = game.content.enemies[e.enemy as keyof typeof game.content.enemies]?.pattern.actions.find((a) => a.id === action);
+  return act && withOf(act);
 }
 
 /** A Bailiff who waits (`DebtView.waits`): how many of their turns go by before he hits, and the turn he hits on. Null for any other foe. */
