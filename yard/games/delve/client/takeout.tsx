@@ -6,6 +6,7 @@ import type { CSSProperties, ReactNode } from "react";
 import type { CardView, Game } from "../../../packages/core/src/index.ts";
 import type { ActionKey } from "../../../packages/shell/src/game.ts";
 import { saysAttrs } from "../../../packages/shell/src/page.ts";
+import { useForm } from "../../../packages/shell/src/app/box.ts";
 import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
 import type { ListSizes } from "../../../packages/shell/src/ui/CardList.tsx";
 import type { TakeOutAt, TakeOutWords } from "../../../packages/shell/src/ui/TakeOut.tsx";
@@ -14,6 +15,7 @@ import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { cardPage } from "../../../packages/shell/src/wiki/pages.ts";
 import { changes } from "./found.tsx";
 import { Card } from "./card.tsx";
+import { OverPage } from "./frame/over.tsx";
 import { LISTED, STRIP, Strip, eachOnce, useListed } from "./listed.tsx";
 import { ALIKE_H } from "./phone/pages.tsx";
 import type { DelveObs } from "./shape.tsx";
@@ -66,22 +68,24 @@ export const removalCosts = (keys: readonly ActionKey[], price: number): Readonl
 /** The opened deck's words: the skin's ink for them is a card back's, too close to the night scene seen through the ground. */
 const ON_DECK = { display: "contents", "--on-back": "var(--paper)" } as CSSProperties;
 
-export function DeckOut(props: { readonly o: DelveObs; readonly cards: readonly Going[]; readonly words: TakeOutWords; readonly price: ReactNode; readonly zone: string; readonly top: number; readonly first?: number | null; readonly onBack: () => void }) {
+export function DeckOut(props: { readonly o: DelveObs; readonly cards: readonly Going[]; readonly words: TakeOutWords; readonly price: ReactNode; readonly zone: string; readonly first?: number | null; readonly onBack: () => void }) {
   const g = playedGame(props.o.inner);
   const goings = new Map(props.cards.map((c) => [uidOf(c.card), c] as const));
   return (
     <div style={ON_DECK}>
-      <TakeOut
-        cards={props.cards.map(({ card, key }) => ({ uid: uidOf(card), face: faceOf(card, uidOf(card), props.o.inner).face, key, why: key === null ? staysWhy(card, g) : null }))}
-        words={props.words}
-        price={props.price}
-        zone={props.zone}
-        top={props.top}
-        first={props.first ?? null}
-        onBack={props.onBack}
-        list={{ sizes: DECK_LIST, tabLeast: STRIP.wide, tab: ({ uid }, at) => <OutStrip going={goings.get(uid)!} selected={at.selected} o={props.o} /> }}
-        draw={({ uid }, at) => <OutCard going={goings.get(uid)!} at={at} o={props.o} />}
-      />
+      <OverPage>
+        <TakeOut
+          cards={props.cards.map(({ card, key }) => ({ uid: uidOf(card), face: faceOf(card, uidOf(card), props.o.inner).face, key, why: key === null ? staysWhy(card, g) : null }))}
+          words={props.words}
+          price={props.price}
+          zone={props.zone}
+          top={0}
+          first={props.first ?? null}
+          onBack={props.onBack}
+          list={{ sizes: DECK_LIST, tabLeast: STRIP.wide, tab: ({ uid }, at) => <OutStrip going={goings.get(uid)!} selected={at.selected} o={props.o} /> }}
+          draw={({ uid }, at) => <OutCard going={goings.get(uid)!} at={at} o={props.o} />}
+        />
+      </OverPage>
     </div>
   );
 }
@@ -91,7 +95,7 @@ const goes = ({ card, key, goes }: Going, large: boolean) => (key === null ? {} 
 
 /** A card of the opened deck on a desk, in the list or large beside it. */
 function OutCard(props: { readonly going: Going; readonly at: TakeOutAt; readonly o: DelveObs }) {
-  const { at, going } = props, { card, alike = 1 } = going;
+  const { at, going } = props, { card, alike = 1 } = going, phone = useForm() === "phone";
   const f = faceOf(card, uidOf(card), props.o.inner), layout = at.w < LISTED.w ? at : LISTED;
   const tip = useListed(f.said, cardPage(f.face));
   return (
@@ -100,7 +104,8 @@ function OutCard(props: { readonly going: Going; readonly at: TakeOutAt; readonl
       <SmallCard layout={layout} size={at}>
         <Card face={f.face} w={layout.w} h={layout.h} zone={at.zone} selected={at.selected} pick tips kindWord={false} />
       </SmallCard>
-      <Alike n={alike} hangs="over" />
+      {/* On a phone the large card's column has no room over it for the tag: it was cut by the page's top. */}
+      <Alike n={alike} {...(phone ? {} : { hangs: "over" })} />
     </span>
   );
 }

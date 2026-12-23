@@ -1,5 +1,5 @@
 // The fight (packages/shell/src/game.ts `Views.fight`; the T7 fight unit, 2026-12-09), drawn over the stage the shell
-// draws from `sceneOf` (table.tsx): the run bar; a plate under each figure with its Guard and statuses, and what the
+// draws from `sceneOf` (table.tsx): a plate under each figure with its Guard and statuses, and what the
 // Work as laid would leave of it; each foe's intent over its head, and its marks on the course (front, lit or in the
 // dark, a night thing, what it snaps back for) beside its statuses in its plate; at the rim of the light, what the noise has told and what this row would
 // wake; the course with Work at its far end (course.tsx); the hand under it between its piles, and UNDO.
@@ -42,7 +42,7 @@ import { BOARD, stoneOn } from "./blocks.ts";
 import { pointAt } from "./skin/pointed.ts";
 import { ReadsLit } from "./reads.tsx";
 import { foeTouched } from "./answers.ts";
-import { TopBar, oreInks } from "./bar.tsx";
+import { oreInks } from "./bar.tsx";
 import { setDown } from "./beats.tsx";
 import { Chip, Course, rowFace, useDragged, workPressed } from "./course.tsx";
 import { whatIf } from "./engine.tsx";
@@ -51,7 +51,7 @@ import { handChips, leftShown, orderIn, signChips } from "./left.tsx";
 import { nextFace } from "./peek.tsx";
 import { OreFlies } from "./ore-flies.tsx";
 import { usePace } from "./lively.ts";
-import { moving } from "./plate-moves.tsx";
+import { moving, shieldRoom } from "./plate-moves.tsx";
 import { wholeSentence } from "./turn.tsx";
 import { MORE_CSS } from "./found.tsx";
 import { HandFeet, HandRow, feetOf } from "./hand.tsx";
@@ -66,13 +66,13 @@ import { bedrockOf, groundOf, type Ground, type Hour } from "./plan.ts";
 import type { Came, FightLayout, Held, LineItem, Mark, Waiting } from "./table.tsx";
 import { HOLDS_CARDS, HeldCards } from "./foe-things.tsx";
 import { AtNotch, NotchCalls } from "./waits.tsx";
-import { Under } from "./frame/frame.tsx";
+import { Frame, Under } from "./frame/frame.tsx";
 import { READ, aheadWords, withSnaps, darkHead, hourAt, foesDid, playedGame, EDGE, cellAt, JUST_IN_LINE, LINE_GAP, VILLAIN, LINE_U, movesLine, movesOfKind, movesWith, chipItem, markName, chipNamePx, plateScale, courseOf, digitsOf, encounterOf, faceOf, foeNameIn, foePlate, bothSides, foeSaid, headOf, heroPlate, heroSaid, intentOf, letGo, nearBlock, lightFired, laysAnywhere, layoutOfModel, laysNowhere, lineScale, markItem, marksOf, metByWalls, noiseOf, pageObs, reachHeld, reachingMoves, rosterOf, rowLights, rowShown, standing, statusLine, stonedNow, waitingOf, wavesCameIn, lineKeyOf, LOST_LINE, closingMark, cutOf } from "./table.tsx";
 import type { Listed } from "./phone/hand.tsx";
 import { PhoneColumn, PhoneHand, PhonePiles, chipsListed, listedWords, listsAttrs } from "./phone/hand.tsx";
 import type { HeadMark, HeadRow } from "./phone/fight.tsx";
 import { ON_GROUND, freePlaces, lineOn, openingOn } from "./phone/ground.ts";
-import { columnOf, headRows, headWidth, isPhone, phoneRefusal, phoneHandSlots } from "./phone/fight.tsx";
+import { GAP, columnOf, headRows, headWidth, isPhone, phoneRefusal, phoneHandSlots } from "./phone/fight.tsx";
 import { SIDE } from "./phone/rect.tsx";
 import { PHONE_QUIET_CSS, namesPrinted, useQuietNames } from "./phone/names.tsx";
 import { Coiled } from "./coils.tsx";
@@ -101,6 +101,8 @@ export const ON_PLATE = { "--chip": "var(--plate)", "--chip-frame": "var(--plate
  * L74). One shield a plate is a few edges in the figures' band, not the row of framed chips r7 took out.
  */
 export const PLATE_INKS = { ...ON_PLATE, "--chip": "var(--game-ink-guard)", "--on-chip": "var(--game-ink-text)" } as CSSProperties;
+/** How a plate is drawn: a phone's keeps its health at its top, over its line. */
+export const plateInks = (phone: boolean): CSSProperties => (phone ? { ...PLATE_INKS, alignItems: "flex-start", "--plate-rows": "1px" } as CSSProperties : PLATE_INKS);
 
 /** A move lost, as its intent draws it. */
 const LOST_INTENT = { chips: [{ glyph: "lost", n: null, times: 1, tip: LOST_LINE }], unread: false } as const;
@@ -745,7 +747,7 @@ function Rim(props: { readonly l: FightLayout; readonly m: Model; readonly noise
   const rows: Listed[] = !phone ? [] : told.map((x): Listed => ({ glyph: "health", title: toldWords(x.t, x.line).title, n: x.t.hp, line: x.figure }));
   return (
     <>
-      {rows.length > 0 && <PhoneColumn figure={"rim" as FigureId} r={l.rim} words={{ title: RIM_TITLE, line: "" }} rows={rows} rim />}
+      {rows.length > 0 && isPhone(l) && <PhoneColumn figure={"rim" as FigureId} r={columnOf(l, "rim" as FigureId, l.rim)} words={{ title: RIM_TITLE, line: "" }} rows={rows} rim />}
       {told.map(({ t, f, came, line, held, figure }) => {
         const r = figureBox(f, figureAspect(look.figureArt(t.enemy)));
         // Its figure has a hover too, as every figure does (T7 r2 fixer, 2026-12-09, looker-rules 8).
@@ -1060,11 +1062,11 @@ const AWAY_LIFT = 44;
 
 /**
  * Where a refusal's words stand: over the forecast's row, centred on the block, kept inside the page; a card let go away
- * from every block, over the point it was let go at, kept inside the page under the run bar.
+ * from every block, over the point it was let go at, kept inside the page.
  */
 function refusalBox(l: FightLayout, r: Refusal): { readonly left: number; readonly top: number; readonly width: number } {
   const mid = r.point?.x ?? l.course.x + r.at * (l.course.block + l.course.gap) + l.course.block / 2;
-  const top = r.point === undefined ? l.course.y - 4 : Math.max(l.bar.y + l.bar.h + 8, Math.min(r.point.y - AWAY_LIFT, l.size.h - 48));
+  const top = r.point === undefined ? l.course.y - 4 : Math.max(8, Math.min(r.point.y - AWAY_LIFT, l.size.h - 48));
   return { left: Math.max(16, Math.min(mid - REFUSAL_W / 2, l.size.w - 16 - REFUSAL_W)), top, width: REFUSAL_W };
 }
 
@@ -1188,7 +1190,7 @@ export function overFinger(card: Rect, x: number): Rect {
 const FIGHT: CSSProperties = { position: "absolute", inset: 0, userSelect: "none", WebkitUserSelect: "none" };
 
 /**
- * On a phone the sheet of a card held stands over the bar and the stage, the course and the hand left live under it: what it covers
+ * On a phone the sheet of a card held stands over the stage, the course and the hand left live under it: what it covers
  * is inert while it is open, so no finger and no key reaches it (delve-merge, 2026-12-20: the phone checks found the bar's
  * controls and the figures' columns under the sheet, each a press no finger could reach). The desk draws its parts as
  * they were.
@@ -1346,7 +1348,7 @@ export function Fight(props: Props) {
   const o = pageObs(m);
   const enc = encounterOf(o?.inner ?? null);
   const l = layoutOfModel(m, box);
-  const bar = <TopBar model={m} send={send} rect={l.bar} />;
+  const frame = <Frame model={m} send={send} size={box.size} {...(isPhone(l) ? { depthTo: l.course.y - GAP } : {})} />;
   const v = m.view?.inner.encounter ?? null;
   const course = courseOf(o);
   const place = course?.place ?? "fell";
@@ -1355,15 +1357,15 @@ export function Fight(props: Props) {
   // Until the replay has folded the fight's start in, nothing of it is drawn but the ground: no foe, no card, no number.
   const bare = useRef(false), won = useWon(v === null || (!busy && real.obs?.inner.screen.view === "encounter")), health = m.view?.inner.hp ?? 0;
   useNearDeath(!busy && v !== null && health > 0 && isLow(health, o?.inner.run.maxHp ?? 0), levelOf(motion) !== "off");
-  if (o === null || enc === null) return <div data-region="fight" style={FIGHT}>{bar}</div>;
+  if (o === null || enc === null) return <div data-region="fight" style={FIGHT}>{frame}</div>;
   const hour = hourAt(place, o.inner.run.map, enc.case.id), ground = groundOf(place, hour);
   if (v === null) {
     bare.current = true;
-    // Regression (a film of an act's first fight, 2026-12-23): the page had no ground under the stage for 200 ms, only the bar's own flat slab, and then all of it in one frame.
+    // Regression (a film of an act's first fight, 2026-12-23): the page had no ground under the stage for 200 ms, only a flat slab, and then all of it in one frame.
     return (
       <div data-region="fight" {...stoneOn(m)} style={FIGHT}>
         <CutFace place={ground} hour={hour} l={l} />
-        {bar}
+        {frame}
         <HandBand place={ground} l={l} />
         <HandFeet place={ground} l={l} feet={[]} />
       </div>
@@ -1496,8 +1498,7 @@ export function Fight(props: Props) {
   const plates = foes.map(plateNow);
   // A sign its move brings to the plate (Batter) is named as its marks are.
   const named = namedFirst(marksAll.map((x, i) => ({ uid: x.uid, marks: [...plates[i]!.rest, ...x.marks].filter((k) => k.now === true) })));
-  // A phone's plate keeps its health at its top, over its line.
-  const plateStyle = phone === null ? PLATE_INKS : { ...PLATE_INKS, alignItems: "flex-start", "--plate-rows": "1px" } as CSSProperties;
+  const plateStyle = plateInks(phone !== null);
   // How each foe's marks stand over its head, so none lies over its neighbour's nor over the rim's.
   const rimHeld = waitingOf(m).length > 0;
   const rowsOver = (es: typeof foes, ps: typeof plates) => headRows(es.map((e, i) => ({ x: placed(foeFigure(e.uid as unknown as number)).intent.x, marks: headMarks(ps[i]!.over, names) })), rimHeld ? l.rim.x : box.size.w - SIDE, phone === null ? "desk" : "phone");
@@ -1537,7 +1538,7 @@ export function Fight(props: Props) {
       {won !== null && <style>{WON_CSS}</style>}
       <UnderSheet phone={phone !== null} open={read !== undefined}>
       <CutFace place={ground} hour={hour} l={l} />
-      {bar}
+      {frame}
       {phone !== null ? (
         <PhoneColumn figure={HERO} r={columnOf(phone, HERO, figureBox(hero, figureAspect("hero")))} words={heroSaid(hp, o.inner.run.maxHp)} rows={chipsListed(null, wren.statuses, [], heroNext === null ? null : nextListed(heroNext.hero, hp, dark, heroNext.won))} />
       ) : (
@@ -1546,7 +1547,7 @@ export function Fight(props: Props) {
       {course?.behind !== undefined && <HoleTip stage={l.stage} hero={hero} says={course.behind.says} />}
       {/* Wren's plate, her Guard, and her health as her next turn starts with the row as laid (ADDENDUM-13 item 1). */}
       {/* A4 r2 (2026-12-18, LN444): the lights lit, the one count of light, on Wren's plate at the page's left. */}
-      <Plate plate={moving(phone !== null ? { ...wren, statuses: [] } : wren, phone !== null ? PHONE.u : 1)} name="Wren" rect={hero.plate} clear style={plateStyle} {...(phone !== null ? { u: PHONE.u } : {})} />
+      <Plate plate={moving(phone !== null ? { ...wren, statuses: [] } : wren, phone !== null ? PHONE.u : 1)} name="Wren" rect={hero.plate} clear {...(phone !== null ? { u: PHONE.u, style: { ...plateStyle, ...shieldRoom(wren.block, PHONE.u) } } : { style: plateStyle })} />
       {phone !== null && <WrenLine chips={wren.statuses} plate={hero.plate} />}
       {heroNext !== null && <NextTag hero={heroNext.hero} hp={hp} dark={dark} won={heroNext.won} r={hero.plate} />}
       {foes.map((e, i) => {
@@ -1578,7 +1579,7 @@ export function Fight(props: Props) {
         const own = course?.foes.find((x) => x.uid === uid);
         const cut = cutOf(own, plate.maxHp, waits?.low!.hp);
         const u = plateScale(f.plate.w, plate.maxHp, plate.maxHp, phone === null ? READ : 0);
-        const drawn = <Plate plate={{ ...moving(plate, u), statuses: [], ...((next?.bite ?? 0) > 0 && next !== null ? { soon: { hp: next.hp, loses: next.bite! } } : {}), ...cut }} name={called} rect={f.plate} clear u={u} style={plateStyle} />;
+        const drawn = <Plate plate={{ ...moving(plate, u), statuses: [], ...((next?.bite ?? 0) > 0 && next !== null ? { soon: { hp: next.hp, loses: next.bite! } } : {}), ...cut }} name={called} rect={f.plate} clear u={u} style={phone === null ? plateStyle : { ...plateStyle, ...shieldRoom(plate.block, u) }} />;
         return (
           <FoeParts key={uid} figure={fig} plate={f.plate}>
             {phone !== null ? (

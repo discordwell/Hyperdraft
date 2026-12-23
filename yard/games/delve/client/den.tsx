@@ -23,6 +23,11 @@ import { foeTouched, headEdge } from "./answers.ts";
 import { DEN, type DenLook, boxOf, heardMark, marksOf, whole } from "./skin/den.ts";
 import { type FightLayout, type Wakes, blockAt, encounterOf, noiseOf, pageObs, wakeWords, wakesOf } from "./table.tsx";
 
+/** How wide his health is with the heart before it and his sleep after it, of three figures. */
+export const HEALTH_W = 72;
+/** How far that stands in from his hollow's right edge: out of a phone's narrow one toward Work, so it leaves the seam's ore beside him in sight. */
+export const healthRight = (l: FightLayout): number => (isPhone(l) ? Math.min(2, Math.max(l.den.w - HEALTH_W, l.den.x + l.den.w + 2 - l.work.x)) : 2);
+
 /** What the Work as laid does to who sleeps by the seam, in a word on his hollow. */
 const DOES = { sleeps: "Sleeps", stirs: "Stirs", wakes: "Wakes" } as const;
 
@@ -178,7 +183,7 @@ export function Den(props: { readonly m: Model; readonly o: DelveObs; readonly l
         {answers && <span data-catches="" aria-hidden="true" style={{ lineHeight: 0 }} dangerouslySetInnerHTML={{ __html: headEdge(asleep)(box) }} />}
         {heard !== null && <Lit den={r} look={asleep} from={Math.floor(from)} heard={heard} played={played} />}
         {who !== null && (
-          <span aria-hidden="true" style={{ position: "absolute", right: 2, top: phone ? -l.course.marks : -30, pointerEvents: "none" }}>
+          <span aria-hidden="true" style={{ position: "absolute", right: healthRight(l), top: phone ? -l.course.marks : -30, pointerEvents: "none" }}>
             {/* As asked (2026-12-23): his health by the heart, as everybody's, and after it that he sleeps. */}
             <ChipFace glyph="health" u={0.8} dashed={wakes !== null} label={`${(wakes ?? who).hp} health`}>
               <span>{(wakes ?? who).hp}</span>

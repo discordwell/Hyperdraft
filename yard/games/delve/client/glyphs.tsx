@@ -48,7 +48,7 @@ const STAR = "M12 2V22M20.7 7L3.3 17M20.7 17L3.3 7";
 export const glyphTitle = (g: string): string => (glyphs as Readonly<Record<string, { readonly title: string }>>)[g]?.title ?? g;
 
 export const glyphs: Readonly<Record<GlyphName, { readonly svg: string; readonly title: string }>> = {
-  // ---- the run bar and the piles ----
+  // ---- the belt and the piles ----
   health: { svg: inked(HEART, INK.health), title: "Health" },
   // A coin of gold with a square hole.
   gold: { svg: `<path d="M12 2.2a9.8 9.8 0 1 0 0.01 0ZM9.6 9.6V14.4H14.4V9.6Z" fill="${INK.gold}" fill-rule="evenodd" stroke="${INK.key}" stroke-width="1.4"/>` + line("M6.4 7.6A7 7 0 0 1 9 5.2", 1.4, INK.paper), title: "Gold" },
@@ -219,7 +219,7 @@ export const glyphs: Readonly<Record<GlyphName, { readonly svg: string; readonly
   on: { svg: block(1.2, 9.6, 7.2, 13.2, INK.turf) + block(15.6, 9.6, 7.2, 13.2, INK.turf) + line("M12 1.8V16.8M7.8 12.6L12 16.8L16.2 12.6", 2.4), title: "Dig on" },
   // Keld's forge: a block of stone with its warm mouth, a hammer over it (no flame: packet section 1).
   forge: { svg: miniature(forge()), title: "Forge" },
-  // A paper slip: its own marks in the text's ink, so they read on the dark run bar too.
+  // A paper slip: its own marks in the text's ink, so they read on a dark slab too.
   card: { svg: block(5.4, 2.4, 13.2, 19.2, INK.paper) + flat(8.4, 6, 7.2, 1.6, INK.text) + flat(10.2, 15, 3.6, 3.6, INK.uncommon), title: "Card" },
   // One for one: an arrow each way.
   trade: { svg: line("M2.4 7.2H20.4M15 1.8L20.4 7.2L15 12.6", 2.6) + line("M21.6 16.8H3.6M9 11.4L3.6 16.8L9 22.2", 2.6), title: "Traded for" },
@@ -240,7 +240,7 @@ export const glyphs: Readonly<Record<GlyphName, { readonly svg: string; readonly
   relic: { svg: inked("M4.8 2.4H19.2L16.8 21.6H7.2Z", INK.bluesilver) + flat(10.8, 6, 2.4, 9.6, INK.gold) + flat(7.2, 3.4, 9.6, 1.4, INK.paper), title: "Relic" },
   // The act's boss at the foot of its map (A1 r2, 2026-12-12, LN162): a crown cut square, in rose, on a block of stone.
   boss: { svg: block(3, 15.6, 18, 6.6, INK.stone) + inked("M3.6 14.4V4.8L8.4 9.6L12 2.4L15.6 9.6L20.4 4.8V14.4Z", INK.rose) + flat(10.8, 9.6, 2.4, 2.4, INK.gold), title: "Boss" },
-  // ---- G2 (the look unit, 2026-12-12): the run bar's depth, the statistics, a hint, the house, the kit, a peek ----
+  // ---- G2 (the look unit, 2026-12-12): the depth, the statistics, a hint, the house, the kit, a peek ----
   // The depth: the run's layer cut open, turf over violet soil over blue stone (`RUN.open`), with Wren's mustard pennant
   // at the band she has dug to.
   depth: { svg: block(9, 1.8, 12.6, 5.4, INK.turf) + block(9, 7.2, 12.6, 6.6, RUN.open[0]) + block(9, 13.8, 12.6, 8.4, RUN.open[1]) + inked("M1.2 14.4H5.4L8.4 17.4L5.4 20.4H1.2Z", INK.work), title: "Depth" },
@@ -256,6 +256,8 @@ export const glyphs: Readonly<Record<GlyphName, { readonly svg: string; readonly
   stall: { svg: inked("M5.4 10.8H7.8V16.2H16.2V10.8H18.6V16.2H21.6V22.2H2.4V16.2H5.4Z", INK.paper) + inked("M4.2 1.8H19.8L22.8 7.8V12H18.6V10.2H14.1V12H9.9V10.2H5.4V12H1.2V7.8Z", INK.paper) + line("M8.7 1.8L7.6 10.2M15.3 1.8L16.4 10.2", 1.4, INK.key), title: "Stall" },
   // The act she is in, a signpost in one tone: the depth beside it counts her rows (2026-12-23, as asked: one sign for each).
   signpost: { svg: inked("M10.2 1.2H13.8V4.2H18.6L22.8 8.4L18.6 12.6H13.8V22.8H10.2V12.6H3.6V4.2H10.2Z", INK.paper), title: "Act" },
+  // Nothing of the run is kept: a written leaf struck through in the rose of a loss.
+  unkept: { svg: block(4.2, 1.8, 15.6, 20.4, INK.paper) + flat(7.2, 6, 9.6, 1.8, INK.text) + flat(7.2, 10.2, 9.6, 1.8, INK.text) + flat(7.2, 14.4, 6, 1.8, INK.text) + keyed("M2.4 20.4L21.6 3.6", INK.rose, 3), title: "Not saving" },
   // A keeper's thing the kit holds (content/kit.ts): a pack strapped shut, its buckle gold.
   kit: { svg: line("M7.2 9.6C7.2 2.4 16.8 2.4 16.8 9.6", 2.2, INK.wood) + block(3, 8.4, 18, 13.8, INK.pack) + block(3, 8.4, 18, 5.4, INK.apron) + flat(10.8, 12, 2.4, 3.6, INK.gold), title: "Keeper" },
   // A card's next tier: the card, and behind it the same card raised to bluesilver, its corner turned up.

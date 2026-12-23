@@ -22,7 +22,7 @@
 // glyphs, and the rest's picture (`HOUSE_ART`).
 
 import type { CaseId, EnemyId, Action, CardView, Game, GameEvent, GameState, HubView, IntentView, Observation, Profile, View } from "../../../packages/core/src/index.ts";
-import type { ActionKey, DesignBox, Drawn, FigureId, Legal, Rect, Send, ShellState, StageScene } from "../../../packages/shell/src/game.ts";
+import type { ActionKey, DesignBox, Drawn, FigureId, Legal, Rect, Send, ShellState, Size, StageScene } from "../../../packages/shell/src/game.ts";
 import type { Counted, Fire, Lift, Struck } from "../mechanics/course/forecast.ts";
 import type { FoeNow } from "../mechanics/course/names.ts";
 import type { CourseView } from "../mechanics/course/words.ts";
@@ -443,7 +443,7 @@ export type DelveView = {
   readonly fired: number;
   /**
    * The ore this fight has won (ops/dig.ts `oreWonOf`), the Work being replayed folded in as each piece of it lands, so
-   * the run bar's count rises then and not after the foes' turn (2026-12-22). Absent: read it off the page.
+   * her belt's count rises then and not after the foes' turn (2026-12-22). Absent: read it off the page.
    */
   readonly ore?: number;
   /**
@@ -492,7 +492,7 @@ export type Local = {
   readonly healed?: number;
   /**
    * G2 r1 p1: the gold and the ore the fight's end put in the run (the ore by metal, a plain fight's pay among it), while
-   * its reward stands (looker-rules 5, looker-first-timer F9: the 15 gold and the ore dug went into the bar unseen).
+   * its reward stands (looker-rules 5, looker-first-timer F9: the 15 gold and the ore dug went onto the bar of then unseen).
    * Absent: none.
    */
   readonly gained?: Gained | null;
@@ -751,7 +751,7 @@ export const CONTROL = {
   toTitle: "to-title",
   draw: "draw-pile",
   discard: "discard-pile",
-  // G2: the statistics drawer's button on the run bar (stats.tsx); the won ending's way on to the credits.
+  // G2: the statistics drawer's button, the rock's edge (stats.tsx); the won ending's way on to the credits.
   stats: "stats",
   credits: "credits",
   // The bunk's two nights that take a card (2026-12-22), each opening its list over the page.
@@ -776,7 +776,7 @@ export const VALUE = {
   discard: "discard",
   /** Ore left in the seam. */
   seam: "seam",
-  /** Ore won in this fight (bar.tsx `dugNow`), paid when it is won: drawn on the run bar while it is more than 0. */
+  /** Ore won in this fight (bar.tsx `dugNow`), paid when it is won: drawn on her belt while it is more than 0. */
   dug: "dug",
   /** A standing wall's health on block `at`. */
   wall: (at: number) => `wall:${at}`,
@@ -800,7 +800,7 @@ export const VALUE = {
    * card has (LN114: a hand card's width is its cost mark, held by page.says-true to what a lay takes).
    */
   free: "free",
-  /** G2: the act and the row of the act's map the run stands on, from 1, as the run bar draws them (the depth). */
+  /** G2: the act and the row of the act's map the run stands on, from 1, as the rock's edge draws them (the depth). */
   act: "act",
   row: "row",
   /** The most health one Work of the run took from the foes, on its last page (lastdig.tsx). */
@@ -814,7 +814,7 @@ export const VALUE = {
  * id; delve's are `rise` and `ravenous`, and the chassis's four stay for a scripted frame.
  */
 export const GLYPHS = [
-  // the run bar and piles
+  // the belt and piles
   "health", "gold", "ore", "deck", "hand", "draw", "discard", "exhausted",
   // intents and a hit's words (core PartView `flags`, course types.ts HitFlag)
   "hit", "guard", "rise", "ravenous", "reach", "behind", "batter", "stretch", "snap", "arrive", "asleep", "flee", "act", "unread", "waits",
@@ -844,7 +844,7 @@ export const GLYPHS = [
   // between fights; round 9: a way on shut by rock (B5.27-run-page), and a relic a fight pays; A1 r2 (2026-12-12,
   // LN162): the act's boss on its map
   "fight", "elite", "on", "forge", "card", "shut", "relic", "boss",
-  // G2 (2026-12-12): the run bar's depth (the act and its row); the statistics drawer; a first-time hint's mark; the
+  // G2 (2026-12-12): the depth (the act and its row); the statistics drawer; a first-time hint's mark; the
   // house (a rest at the bunk); a keeper's thing the kit holds (content/kit.ts); a card's next tier on its peek. Each
   // stands in glyphs.tsx as a placeholder until the look unit draws it.
   "depth", "stats", "hint", "house", "kit", "peek",
@@ -865,6 +865,8 @@ export const GLYPHS = [
   "kept", "fires",
   // A stall (2026-12-22): one card for another, where a ware for gold has its price
   "trade",
+  // This browser keeps nothing of the run (2026-12-23)
+  "unkept",
 ] as const;
 export type GlyphName = (typeof GLYPHS)[number];
 
@@ -927,11 +929,11 @@ export const FRAME = {
   // G2 (the architect, 2026-12-12): a frame that opens each screen of the screen list (bible/screens.json) that no frame
   // opened before (parity.ts `PARITY` names the frames of every line marked ours or changed; test/screens.test.tsx holds
   // each to the script).
-  /** The run bar holding everything it can: gold, every metal of ore, more keepsakes than it draws, the act and its row. */
+  /** Her belt holding everything it can: gold, every metal of ore, a row of keepsakes. */
   barFull: "bar-full",
-  /** Act 3's run bar with the kit's pieces the keepers gave (content/kit.ts), and the keystone. */
+  /** Act 3's belt with the kit's pieces the keepers gave (content/kit.ts), and the keystone. */
   barKit: "bar-kit",
-  /** The statistics drawer (pause and statistics), opened from the run bar on the run page. */
+  /** The statistics drawer (pause and statistics), opened from the rock's edge on the run page. */
   stats: "stats",
   /** The shell's settings drawer opened on the run page: the pause. */
   pause: "pause",
@@ -991,7 +993,7 @@ export const CRUSHER_SPENT_ART = "stall/crusher-spent";
 /** One turn of its stones, `TURN` pictures side by side (skin/stall.ts `crusherTurns`). */
 export const CRUSHER_TURNS_ART = "stall/crusher-turns";
 
-/** G2: a keepsake's picture on the run bar and where one is offered (the shell's `ThingOffer` reads `relic/<id>`). */
+/** G2: a keepsake's picture on her belt and where one is offered (the shell's `ThingOffer` reads `relic/<id>`). */
 export const keepsakeArt = (relic: string): string => `relic/${relic}`;
 
 // ---- the look's drawn parts (art.tsx) -------------------------------------------------------------------------------
@@ -1051,7 +1053,7 @@ export type Look = {
 // fight.tsx     `Fight: View<Shape>`, `fightKeys: Keys`
 // course.tsx    the course row, drawn inside the fight
 // gestures.tsx  `gestures: Gestures<Shape>`
-// bar.tsx       `TopBar` (TopBarProps)
+// frame/frame.tsx  `Frame` (FrameProps); bar.tsx says what hangs on her belt
 // grid.tsx      `layerOf: (m: Model) => RunLayer<string>`, the act's map (`ActMap`); hillmap.tsx the rock under it
 // views.tsx     `views: Views<Shape>`
 // facts.tsx     `facts: FactsTable<Shape>`, `frames: FrameSource<Shape>`
@@ -1076,8 +1078,8 @@ export type SceneOf = (m: Model, box: DesignBox) => StageScene | null;
 /** A key the page takes (Views.keys' part for a page). */
 export type Keys = (e: KeyboardEvent, m: Model, send: Send<Shape>) => boolean;
 
-/** The run bar on every page: health, gold, ore carried and the deck. A page places it at `rect`. */
-export type TopBarProps = { readonly model: Model; readonly send: Send<Shape>; readonly rect: Rect; };
+/** Her frame round every page of a run, over a page of `size`: her gold, her ore, her keepsakes, the deck, how deep she is, the rules and the settings. `depthTo`: how far down a finger presses that depth, where the page has a press of its own under it. */
+export type FrameProps = { readonly model: Model; readonly send: Send<Shape>; readonly size: Size; readonly depthTo?: number };
 
 /** The forge's offers on a page between fights (`BoardView.hub`, `RewardView.hub`): each a control with its key. */
 export type Forge = readonly HubView[];

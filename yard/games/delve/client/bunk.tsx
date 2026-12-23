@@ -27,12 +27,15 @@ import { TAP_WHOLE, useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { ScrollMore } from "../../../packages/shell/src/ui/ScrollMore.tsx";
 import { Words } from "../../../packages/shell/src/ui/Words.tsx";
 import { NIGHT_ACT, burnsWith } from "../mechanics/course/bunk.ts";
+import { besideHer, hersIn } from "./frame/herself.tsx";
+import { OverPage } from "./frame/over.tsx";
+import { WALL, overBelt } from "./frame/room.ts";
 import { WaysOn, placeOfAct } from "./grid.tsx";
 import { LISTED, LISTS, Strip, markedNew } from "./listed.tsx";
 import { Peekable, nextFace } from "./peek.tsx";
 import type { DelveObs, Model, Msg, Night, NightWork, Shape, Spent } from "./shape.tsx";
 import { CONTROL, HERO, VALUE } from "./shape.tsx";
-import { ALIKE_H } from "./phone/pages.tsx";
+import { ALIKE_H, NIGHT_CHOICE } from "./phone/pages.tsx";
 import type { NightRooms } from "./phone/pages.tsx";
 import { cardFrame } from "./skin.tsx";
 import { EAVES, roofsAt } from "./skin/bunkhouse.ts";
@@ -46,8 +49,8 @@ import { NEVER_RAISED, neverRaised, numberWord, raiseName } from "../mechanics/c
 import { faceOf, playedGame, raisedTier } from "./table.tsx";
 import { Alike, DeckOut, TAKE_OUT_WORDS, eachForFire } from "./takeout.tsx";
 import type { Faced } from "./table.tsx";
-import { FORGE_W, Forge } from "./forge.tsx";
-import { BAR, CARD, CARD_BUTTON, Gain, GoneCard, Leftover, ON_SLAB, PAD, Page, RUN_SLAB, SmallCard, forgeShort, forgeTop, pageObs, runForge, runParts } from "./views.tsx";
+import { Forge } from "./forge.tsx";
+import { CARD, CARD_BUTTON, Gain, GoneCard, Leftover, ON_SLAB, PAD, Page, RUN_SLAB, SmallCard, forgeShort, forgeTop, pageObs, runForge, runParts } from "./views.tsx";
 
 type Props = ViewProps<Shape>;
 
@@ -207,14 +210,14 @@ function NightChoice(props: { readonly on: "sleep" | NightWork; readonly nights:
   const tip = useTip({ title: words.title, line: on === "sleep" ? sleepLine(nights.heals) : workLine(on, o, cards) });
   const look: CSSProperties = { ...CARD_BUTTON, width: rooms.w, height: rooms.h, display: "flex", flexDirection: "column", justifyContent: "flex-end", opacity: 1 };
   const inside: ReactNode = (
-    <span className="col" style={{ ...ON_SLAB, height: rooms.words, flex: "none", alignItems: "center", justifyContent: "center", gap: 6, padding: "4px 10px", textAlign: "center", boxSizing: "border-box", width: "100%" }}>
+    <span className="col" style={{ ...ON_SLAB, height: rooms.words, flex: "none", alignItems: "center", justifyContent: "center", gap: rooms.w < NIGHT_CHOICE.narrow ? 4 : 6, padding: rooms.w < NIGHT_CHOICE.narrow ? 4 : "4px 10px", textAlign: "center", boxSizing: "border-box", width: "100%" }}>
       <span className="display" style={{ fontSize: props.px.title, lineHeight: 1.1, ...(cards === 0 ? { opacity: 0.55 } : {}) }}>
         {words.title}
       </span>
       {on === "sleep" || words.line === null ? (
         <HealthAfter hp={run.hp} max={run.maxHp} heals={nights.heals} height={rooms.words > 100 ? 14 : 10} font={props.px.title} runs={props.runs} />
       ) : (
-        <span data-words="rules" style={{ fontSize: props.px.line, lineHeight: 1.32, textWrap: "balance" }}>
+        <span data-words="rules" style={{ fontSize: props.px.line, lineHeight: 1.32, letterSpacing: "normal", textWrap: "balance" }}>
           <Words text={cards === 0 ? workLine(on, o, 0) : words.line} />
         </span>
       )}
@@ -366,14 +369,14 @@ export function RaiseIt(props: { readonly pick: RaisedCard; readonly live: boole
 /** The choices on the desk: the gap between two, the most each is wide, the height of its words, and the room over the first and under all, in px. */
 const CHOICE = { gap: 20, w: 290, words: 132, over: 72, under: 28 } as const;
 
-/** Where the three choices stand in the room left of the forge: each its room of the bunk, from its roof down, and its words under it. */
-export function choicesAt(room: Size, clear: number): NightRooms {
-  const free = room.w - clear;
+/** Where the three choices stand on a page `room` large, `from` her to what is `clear` for the forge at its right: each its room of the bunk, from its roof down, and its words under it. */
+export function choicesAt(room: Size, from: number, clear: number): NightRooms {
+  const free = room.w - clear - from;
   const wide = EAVES.left + 3 + EAVES.right;
-  const pitch = Math.min(CHOICE.w + CHOICE.gap, Math.floor((free - PAD) / wide));
+  const pitch = Math.min(CHOICE.w + CHOICE.gap, Math.floor(free / wide));
   const texel = room.h / 168;
   const y = Math.max(CHOICE.over, Math.round(room.h - CHOICE.under - CHOICE.words - (roofsAt(pitch / texel) + 2) * texel));
-  return { x: Math.round((free - wide * pitch) / 2 + EAVES.left * pitch), y, w: pitch - CHOICE.gap, h: room.h - y - CHOICE.under, gap: CHOICE.gap, words: CHOICE.words };
+  return { x: Math.round(from + (free - wide * pitch) / 2 + EAVES.left * pitch), y, w: pitch - CHOICE.gap, h: room.h - y - CHOICE.under, gap: CHOICE.gap, words: CHOICE.words };
 }
 
 export function Rest(props: Props) {
@@ -381,11 +384,10 @@ export function Rest(props: Props) {
   const o = pageObs(m);
   const { layer, stops, tiles, rest, nights } = runParts(m);
   if (o === null) return <Page {...props} region="rest">{null}</Page>;
-  const { w, h } = props.box.size;
-  const room = { w, h: h - BAR };
-  const f = runForge(room);
-  const mid = (room.w - f.clear) / 2;
-  const at = choicesAt(room, f.clear);
+  const room = overBelt(props.box.size, "desk"), { from, to } = besideHer(props.box);
+  const f = runForge(props.box);
+  const mid = (from + room.w - f.clear) / 2;
+  const at = choicesAt(room, from, f.clear);
   const open = nights === null ? null : (m.night ?? null);
   const under = open !== null && nights!.cards[open].length > 0;
   const passes = m.passes ?? null;
@@ -393,7 +395,7 @@ export function Rest(props: Props) {
   // The page's own things go as a night begins, and come up with the morning after it.
   const comes = (k: number): CSSProperties => (passes === null ? {} : nights !== null ? GOES : rises(k));
   return (
-    <Page {...props} region="rest" body={{ padding: 0, isolation: "isolate" }}>
+    <Page {...props} region="rest" body={{ padding: 0, isolation: "isolate" }} her={{ place: { act: o.inner.run.act, deep: room.h - hersIn(props.box).feet.y + 6 }, plateOnly: passes !== null }}>
       {nights === null && <Bunkhouse place={place} rooms={roomsOn(room, at)} day />}
       {nights === null && <Morning on={passes} place={place} rooms={roomsOn(room, at)} />}
       <div inert={under} aria-hidden={under ? true : undefined} style={{ position: "absolute", inset: 0 }}>
@@ -416,8 +418,8 @@ export function Rest(props: Props) {
             )}
           </div>
         )}
-        <div style={{ position: "absolute", right: PAD, top: PAD, ...ON_SLAB, ...comes(1) }}>
-          <Forge tiles={tiles} raised={m.raised} o={o} lay={{ cols: 1, w: FORGE_W, maxH: f.maxH }} pane="left" short={forgeShort(o)} />
+        <div style={{ position: "absolute", right: room.w - to, top: PAD, ...ON_SLAB, ...comes(1) }}>
+          <Forge tiles={tiles} raised={m.raised} o={o} lay={f.lay} pane="left" short={forgeShort(o)} />
         </div>
         {rest.length > 0 && (
           <div style={{ position: "absolute", left: 0, right: 0, bottom: PAD, ...comes(1) }}>
@@ -425,8 +427,8 @@ export function Rest(props: Props) {
           </div>
         )}
       </div>
-      {under && open === "sit" && <NightList picks={nights!.cards.sit} kept={nights!.kept} picked={m.nightPick ?? null} o={o} room={room} send={props.send} />}
-      {under && open === "burn" && <FireOut picks={nights!.cards.burn} o={o} top={0} send={props.send} />}
+      {under && open === "sit" && <OverPage><NightList picks={nights!.cards.sit} kept={nights!.kept} picked={m.nightPick ?? null} o={o} room={{ ...room, w: room.w - WALL.desk }} send={props.send} /></OverPage>}
+      {under && open === "burn" && <FireOut picks={nights!.cards.burn} o={o} send={props.send} />}
     </Page>
   );
 }
@@ -529,8 +531,8 @@ export function Forged(props: { readonly style: CSSProperties }) {
 }
 
 /** The deck opened for a card to burn, the desk's and the phone's (takeout.tsx). */
-export function FireOut(props: { readonly picks: readonly NightCard[]; readonly o: DelveObs; readonly top: number; readonly send: Props["send"] }) {
-  return <DeckOut o={props.o} cards={eachForFire(props.o, props.picks)} words={TAKE_OUT_WORDS.burn} price={null} zone="burn" top={props.top} onBack={() => props.send({ kind: "local", msg: SHUT_NIGHT })} />;
+export function FireOut(props: { readonly picks: readonly NightCard[]; readonly o: DelveObs; readonly send: Props["send"] }) {
+  return <DeckOut o={props.o} cards={eachForFire(props.o, props.picks)} words={TAKE_OUT_WORDS.burn} price={null} zone="burn" onBack={() => props.send({ kind: "local", msg: SHUT_NIGHT })} />;
 }
 
 /**

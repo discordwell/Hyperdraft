@@ -1,11 +1,11 @@
 // The statistics drawer (the G2 architect, 2026-12-12; screens.json, Pause and statistics: "Pause, and the run's counts:
 // blocks dug, fights, nights held, keepers beaten, the deepest row"). The pause is the shell's settings drawer, on the
-// run bar; this drawer is the game's (`DRAWER.stats`), opened by the bar's button (`CONTROL.stats`, bar.tsx), and holds
+// frame; this drawer is the game's (`DRAWER.stats`), opened at the rock's edge (`CONTROL.stats`, frame/frame.tsx), and holds
 // the run's counts, each a glyph and its number (`VALUE.count`) with its words a tooltip, and the run's seed to share
 // once the shell can start a run from one (ask G2-seed). Every count is read off the observation (`runCounts`); the
 // page keeps none.
 //
-// The run bar reads its depth (the act and the row) and the keepers' things from here too, so the bar, the drawer and
+// The frame reads its depth (the act and the row) and the keepers' things from here too, so the frame, the drawer and
 // the facts' truth (facts.tsx) say one number each.
 
 import type { ReactNode } from "react";
@@ -89,9 +89,8 @@ export function depthWords(o: DelveObs): TipWords {
   const place = placeOf(o);
   const title = place === null ? `Act ${actWord(act)}` : `Act ${actWord(act)}: ${place}`;
   const map = o.inner.run.map;
-  // Before the act's map is first offered (the run's first choice, the first fight) the chip reads "1 · 0": its line
-  // says what the 0 is (G2 r1 p1, looker-first-timer F11: "Where you are in the run." left it unexplained).
-  if (map === undefined) return { title, line: row === 0 ? "The second number is how many rows down you are. You haven't gone down yet." : `You're ${row} ${row === 1 ? "row" : "rows"} down.` };
+  // Before the act's map is first offered (the run's first choice, the first fight) she has gone down no row.
+  if (map === undefined) return { title, line: row === 0 ? "You haven't gone down yet." : `You're ${row} ${row === 1 ? "row" : "rows"} down.` };
   const boss = `The boss is ${map.rows + 1} rows down.`;
   return { title, line: row === 0 ? `You're at the top of this act's map. ${boss}` : `You're ${row} ${row === 1 ? "row" : "rows"} down. ${boss}` };
 }
