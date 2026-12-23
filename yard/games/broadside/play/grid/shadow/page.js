@@ -242,8 +242,8 @@ function bay(t, me, c, shot = null, tone = HERS, first = null) {
   if (stuck && !waits) { const [[x, z], [u, w]] = dir, d = Math.atan2(w - z, u - x), r = sc.S * 0.34; sc.high.line(dir, 3, PALE, 0.9, { y: sc.UP + 0.4 }); sc.high.line([-1, 1].map((k) => [u - Math.sin(d) * r * k, w + Math.cos(d) * r * k]), 6, PALE, 1, { y: sc.UP + 0.5 }) }
   if (holds !== 'gun' && !stuck) { sc.high.line(dir, 3, tone, 0.9, { y: sc.UP + 0.4 }); sc.high.tip(dir[1], Math.atan2(dir[1][1] - dir[0][1], dir[1][0] - dir[0][0]), 17, tone, 1, sc.UP + 0.5) }
   if (tone === HERS && !stuck && !early && t.over?.startsWith('card:') && t.over.split(':')[2] === String(c.bay)) return // the card beside it has the name; when it is let go the thing goes in, and then its name
-  if (!asked && (!his || stuck || waits || c.shut)) return
-  const tag = t.tag(...his ? [aside(), 0] : [at, sc.UP + 6], `<i>${short(id)}${waits ? '<em class="stays">waits</em>' : stuck ? '<em>way blocked</em>' : early ? '<em>lost before it fires</em>' : c.shut === 'boarded' ? '<em>held shut</em>' : ''}</i>${holds === 'gun' && c.n ? `<b>${c.n}</b>` : ''}`, `${his ? 'line' : 'chip'} ${holds}${shot ? ' struck' : ''}${shot?.lost ? ' gone' : ''}`), late = sc.until(tone === THEIRS ? 'him' : 'me', c.bay); tag.style.setProperty('--tone', cards[id]?.tone ?? '#3f6fa8'); if (his) tag.dataset.of = c.bay
+  if (!asked && (his ? stuck || waits || c.shut : !early && !shot?.lost)) return // what she loses this turn is to be acted on, and stands there (the lead, 2026-12-23, letter 32: "on the bay itself, the gun marked as lost")
+  const tag = t.tag(...his ? [aside(), 0] : [at, sc.UP + 6], `<i><span>${short(id)}</span>${waits ? '<em class="stays">waits</em>' : stuck ? '<em>way blocked</em>' : early ? '<em>lost before it fires</em>' : c.shut === 'boarded' ? '<em>held shut</em>' : ''}</i>${holds === 'gun' && c.n ? `<b>${c.n}</b>` : ''}`, `${his ? 'line' : 'chip'} ${holds}${shot ? ' struck' : ''}${shot?.lost ? ' gone' : ''}`), late = sc.until(tone === THEIRS ? 'him' : 'me', c.bay); tag.style.setProperty('--tone', cards[id]?.tone ?? '#3f6fa8'); if (his) tag.dataset.of = c.bay
   if (late) tag.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 140, delay: late * 1000, fill: 'backwards' }) // the thing itself is seen going in, and then its name
 }
 /** Which of her bays is hit in the turn after this one, as things stand: the rows at the left say the side and no more (a stranger, 2026-12-23). Dashed and pale beside what is hit now. */
@@ -436,7 +436,7 @@ let known = null
 const losses = (f) => (known?.state === f.state ? known : known = { state: f.state, all: rules.over(f.state) || !rules.losses ? [] : rules.losses(f.state) }).all
 const crowd = (ids) => [...new Set(ids)].map((k) => { const n = ids.filter((q) => q === k).length; return `${kinds[k]?.name ?? k}${n > 1 ? ` ×${n}` : ''}` }).join(', ')
 const way = (f) => losses(f).flatMap(({ sides, lost }, i) => [
-  ...sides.flatMap((q) => (q.side.startsWith('falls') ? [{ text: `${kinds[q.side.slice(6)]?.falls ?? kinds[q.side.slice(6)]?.name}: −${q.n}`, harm: true }] : [q.n && { text: `${q.side} −${q.n}: ${crowd(q.by)}`, harm: true }, q.out.length && { text: `${q.side}: ${q.out.map((c) => cards[c]?.name ?? c).join(', ')} hit` }])),
+  ...sides.flatMap((q) => (q.side.startsWith('falls') ? [{ text: `${kinds[q.side.slice(6)]?.falls ?? kinds[q.side.slice(6)]?.name}: −${q.n}`, harm: true }] : [q.n && { text: `${q.side} −${q.n}: ${crowd(q.by)}`, harm: true }, q.out.length && { text: `${q.side}: ${q.out.map((c) => cards[c]?.name ?? c).join(', ')} lost` }])),
   lost && { text: 'She is lost', harm: true },
 ].filter(Boolean).map((q) => ({ in: i + 1, ...q })))
 /** Under End turn when it is the end of her: what does it, 'a torpedo at her bow', and whether anything of hers can still stop it; which, one finds by pointing. (The lead's words, 2026-12-23.) */
