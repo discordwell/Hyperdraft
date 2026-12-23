@@ -41,6 +41,8 @@ export const ATTR = {
   /** On what takes no press now: why, in a word or two ("9 short"), said where it is pressed (ui/refused.ts). A press on it opens nothing. */
   whyNot: "data-why-not",
   moveOn: "data-move-on",
+  /** A thing that answers a pointer over it, whether or not it takes a press, by a figure's id: it is heard (audio/touch.ts), and the figure looks at it (cinema/stage.tsx). */
+  points: "data-points",
   /** A card: its uid and the zone it is drawn in (the game's word: `hand`, `bench:2`, `reward`). */
   cardUid: "data-card-uid",
   cardZone: "data-card-zone",

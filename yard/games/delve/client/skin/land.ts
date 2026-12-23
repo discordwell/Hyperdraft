@@ -3,7 +3,7 @@
 import { GROUND, INK as I, RUN, tone } from "../skin.tsx";
 import { DUSK, type Ground, type Hour, bedrockOf, groundOf } from "../plan.ts";
 import type { Place } from "../shape.tsx";
-import { under, underOn } from "./under.ts";
+import { cavern, mouthOf, ray, under, underOn } from "./under.ts";
 import { Raster, noise } from "./voxels.ts";
 
 export const BLOCK = 12;
@@ -168,7 +168,13 @@ function meadow(r: Raster, hour: Hour) {
     if (z/2-3*i < horizon)
       r.box(i*12,-12,z,12,12,12,red ? I.hot : I.lake,"glass",-4-seed%2,seed);
   }
-  if (!red) headland(r, r.w*(.38+.04*hour.gone), horizon-7+6*hour.gone, 1/(1+1.8*hour.gone));
+  const u = 1/(1+1.8*hour.gone), mouth = hour.round==="cave" ? mouthOf(hour.deep) : null;
+  if (mouth!==null && mouth.foot*r.h > horizon+8) {
+    // Through a chink so high up she sees the headland's top alone, and one star over it.
+    headland(r, r.w*mouth.at+9, mouth.foot*r.h-14*u+2, u);
+    star(r, Math.round(r.w*(mouth.at+.07)), Math.round(r.h*(mouth.top-.08)), I.moon);
+  }
+  else if (!red) headland(r, r.w*(.38+.04*hour.gone), horizon-7+6*hour.gone, u);
   for (const side of [0,1]) {
     for (let i=0;i<5;i++) {
       const at = side ? r.w-i*13 : i*13;
@@ -320,12 +326,14 @@ function hall(r: Raster) {
 /** Which of the room's three lamps burn, from Wren's side; `none` when a page stands things of its own in it, `hole` where the hole behind her takes the place of the first; how far each lights the floor, and by how much at most; the lamp she wears, where she stands on the stage (cells from its left and up from its foot); and `also`, what else burns in it: where, and how far it lights. */
 export type Lamps = { readonly burning: number; readonly none?: true; readonly hole?: true; readonly reach?: number; readonly most?: number; readonly hers?: { readonly u: number; readonly v: number }; readonly also?: readonly (readonly [x: number, y: number, z: number, reach: number])[] };
 
-/** Where the three stand, and the light they throw on whatever is drawn after them. */
-function lamps(r: Raster, ground: string, depth: number, { burning, none, hole, reach = 34, most }: Lamps) {
-  const at = (none ? [] : [.02,.255,.945]).map((f,i) => {
-    const {x,z}=groundAt(r,f*r.w-9, i!==1 ? 19 : 6*(depth-1), 4);
-    return {x:x+6,z:z+6,y:i!==1 ? 12 : 1};
-  }).slice(hole ? 1 : 0);
+/** Where the three stand. */
+const postsAt = (r: Raster, depth: number, { none, hole }: Pick<Lamps, "none" | "hole">) => (none ? [] : [.02,.255,.945]).map((f,i) => {
+  const {x,z}=groundAt(r,f*r.w-9, i!==1 ? 19 : 6*(depth-1), 4);
+  return {x:x+6,z:z+6,y:i!==1 ? 12 : 1};
+}).slice(hole ? 1 : 0);
+/** The three, and the light they throw on whatever is drawn after them. */
+function lamps(r: Raster, ground: string, depth: number, lit: Lamps) {
+  const { burning, reach = 34, most } = lit, at = postsAt(r,depth,lit);
   at.forEach(({x,y,z}, i) => { if (i < burning) r.lamp(x,y+12,z,reach,most); });
   return () => at.forEach(({x,y,z}, i) => {
     r.box(x-6,0,z-6,12,y,12,ground,"bed",-2,x);
@@ -339,7 +347,8 @@ export function posts(w: number, h: number, lit: Lamps): Raster {
   return r;
 }
 
-export function court(r: Raster, p: Ground, depth = 5, lit: Lamps = { burning: 3 }) {
+/** The floor of a place; `grass`: how much of a floor of earth still has the meadow's on it, in eighths. */
+export function court(r: Raster, p: Ground, depth = 5, lit: Lamps = { burning: 3 }, grass = 0) {
   // Ice lies in the blue rock of the caves.
   const ice = p==="ice", g=GROUND[bedrockOf(p)], { hers } = lit;
   const n = Math.ceil(r.w/24)+4;
@@ -355,7 +364,8 @@ export function court(r: Raster, p: Ground, depth = 5, lit: Lamps = { burning: 3
     const shade = (seed%3)-4 - (back?2:0);
     // These are full quarry pavers. Irregular beds of lichen and slate
     // go through the stone, including the exposed returns of the ledge.
-    const ink = ice ? (seed%11===0 ? I.ice : seed%3 ? I.slate : I.azure) : p==="rock" ? (seed%4 ? I.folk : I.granite) : p==="fell" && seed%5===0 ? I.hill : g.top;
+    const sod = p==="earth" && noise(i>>1,j>>1,6)%8 < grass;
+    const ink = sod ? (seed%5===0 ? I.hill : GROUND.fell.top) : p==="earth" ? (seed%9===0 ? I.granite : g.top) : ice ? (seed%11===0 ? I.ice : seed%3 ? I.slate : I.azure) : p==="rock" ? (seed%4 ? I.folk : I.granite) : p==="fell" && seed%5===0 ? I.hill : g.top;
     r.box(x,-12,z,12,12,12,ink,ice && seed%11===0 ? "glass" : "rock",ice ? shade-1 : shade,seed);
     if (p==="fell" && k===-4) {
       r.box(x,-10,z-1,12,3,13,I.slate,"bed",-3,seed);
@@ -371,7 +381,7 @@ export function court(r: Raster, p: Ground, depth = 5, lit: Lamps = { burning: 3
         }
       }
     }
-    if (back && seed%4===0 && p!=="hall" && p!=="rock") {
+    if (back && seed%4===0 && p!=="hall" && p!=="rock" && (p!=="earth" || sod)) {
       const ink = ice ? I.ice : p==="salt" ? I.jade : I.turfLit;
       tuft(r,x+2,z+3,b => noise(i,b),ink,ice || p==="salt"?"glass":"leaf");
     }
@@ -401,15 +411,25 @@ function cutStone(r: Raster) {
 export function room(place: Place, w: number, h: number, yard = false, lamps?: Lamps, depth = 5, hour: Hour = DUSK): Raster {
   const r=land(w,h);
   const ground = groundOf(place,hour);
-  const round = hour.round==="tunnel" || hour.round==="ring" ? hour.round : null;
+  const round = hour.round==="tunnel" || hour.round==="ring" ? hour.round : null, deep = hour.round==="cave" ? hour.deep : null;
   if (round!==null) under(r,round);
+  else if (deep!==null) {
+    if (mouthOf(deep)!==null) meadow(r,hour);
+  }
   else if (place==="fell") meadow(r,hour);
   else if (place==="salt") salt(r);
   else hall(r);
+  const outside = [...r.pixels], open = (x: number, y: number) => r.pixels[y*w+x]===outside[y*w+x];
   if (ground==="ice") iceCave(r);
+  if (deep!==null) cavern(r,deep,postsAt(r,depth,lamps ?? {}).slice(0,lamps?.burning ?? 3));
   r.contact().layer();
-  court(r,ground,depth,lamps);
+  court(r,ground,depth,lamps,deep===1 ? 5 : 2);
   if (round!==null) underOn(r,round);
   if (yard) cutStone(r);
+  if (deep!==null) ray(r,deep,open);
+  // What lives outside is seen through the mouth alone.
+  if (ground==="ice" || deep!==null) r.living.forEach((o,i) => {
+    if (o.what==="smoke") r.living[i] = { ...o, open };
+  });
   return r;
 }

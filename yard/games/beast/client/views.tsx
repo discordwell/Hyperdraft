@@ -54,8 +54,11 @@ import { Words } from "../../../packages/shell/src/ui/Words.tsx";
 import { useForm } from "../../../packages/shell/src/app/box.ts";
 import { useSnap, useStore } from "../../../packages/shell/src/app/context.tsx";
 import { endLine } from "../../../packages/shell/src/session/past.ts";
-import { BackIn, PhoneBackIn, useCaughtPictures } from "./back_in.tsx";
+import { BackIn, PhoneBackIn, useCaughtPictures, whoIsIn } from "./back_in.tsx";
 import { Cover } from "./cover.tsx";
+import type { Lit } from "./lights-up.tsx";
+import { useLights } from "./lights-up.tsx";
+import { WallLine } from "./wall-line.tsx";
 import type { Dress } from "./dress.tsx";
 import { story } from "../bible/story.ts";
 import { game } from "../content/index.ts";
@@ -66,6 +69,7 @@ import { behindCount, byFlags, moreAhead } from "./behind.ts";
 import { namesOf } from "./cage.tsx";
 import { CAPTION_LINES, captionsOf, speakerName } from "./dress.tsx";
 import { CHALK, PALETTE, TAG_ABOVE } from "./skin.tsx";
+import { DEEP_CELLS } from "./skin/brush.ts";
 import { aheadLine } from "./cage.tsx";
 import type { FaceMark, PictureAt } from "./fight.tsx";
 import { bareMarks, FaceNumbers, Fight, Held, LoudOver, MAP_LINE, PRIZE_LINE, RESTED_CHIP, fightKeys, healedWords } from "./fight.tsx";
@@ -73,7 +77,7 @@ import { gameAt, ruthHeld, studyCount } from "./acts.ts";
 import { BagLine, DeckItem, bagWords, deckCount, planNote } from "./bag.tsx";
 import { DeskBar } from "./desk-bar.tsx";
 import { gateAsked, gateStartOf } from "./gate.ts";
-import { BLOCK_W, BehindItem, BlockCard, CellsItem, SitePlan, layerOf, numberWord } from "./grid.tsx";
+import { BLOCK_W, BehindItem, BlockCard, CellsItem, SitePlan, blockFit, layerOf, numberWord } from "./grid.tsx";
 import { PAYS } from "./beats.tsx";
 import { run, useMoves } from "./door.tsx";
 import { Book, Videos } from "./history.tsx";
@@ -83,7 +87,7 @@ import type { Tray } from "./trays.tsx";
 import { Machine, machineInside } from "./machine.tsx";
 import { DIMMED, PlaceAlive, PlaceBehind, RestBehind, RoomBehind, placeOfStop, stageScene } from "./room-behind.tsx";
 import { RestRoom } from "./rest-room.tsx";
-import { stopNow, useCardComes, useDeckNow, useMoney, useShakesHead } from "./stop-moves.ts";
+import { stopNow, useCardComes, useDeckNow, useMoney, useShakesHead, walksTo } from "./stop-moves.ts";
 import type { Stop } from "./stops.ts";
 import type { Does, Dropped } from "./vending.tsx";
 import { Storeroom } from "./storeroom.tsx";
@@ -551,7 +555,7 @@ function Plan(props: { readonly model: Model; readonly w: number; readonly h: nu
   const act = o?.run.act ?? 1;
   const open = props.open ? Object.fromEntries(layer.open.map((x) => [x.place.id, x.key] as const)) : {};
   // His block stands beside the plan on the run page, where the plan's rooms are the page's controls.
-  return <SitePlan over={props.over} note={planNote(o, Object.keys(open))} map={layer.map} open={open} w={props.w} h={props.h} act={act} fighting={o?.screen.view === "encounter"} choosing={choiceParts(props.model).things.length > 0} {...(props.legend === undefined ? {} : { legend: props.legend })} {...(props.open ? { block: o?.block ?? [] } : {})} />;
+  return <SitePlan over={props.over} note={planNote(o, Object.keys(open))} map={layer.map} open={open} w={props.w} h={props.h} act={act} fighting={o?.screen.view === "encounter"} choosing={choiceParts(props.model).things.length > 0} walks={walksTo(props.model)} {...(props.legend === undefined ? {} : { legend: props.legend })} {...(props.open ? { block: o?.block ?? [] } : {})} />;
 }
 
 // ---- a stop of one thing or another -------------------------------------------------------------------------------------
@@ -1603,16 +1607,23 @@ const endingFoot = (rows: number): number => rows * 32 + (rows - 1) * 6 + 26 + 1
  * `BlockCard`), each cell's heads and days as the facts give them, at the picture's top right and no lower than the
  * picture. It replaces round 1's "Locked up: 6, in 3 cells", which named what the doors now show (L60).
  */
-function PinnedBlock(props: { readonly block: BeastObs["block"]; readonly rect: Rect; readonly rows: number; /** A contract lies beside it. */ readonly beside: boolean }) {
+function PinnedBlock(props: { readonly block: BeastObs["block"]; readonly rect: Rect; readonly rows: number; /** A contract lies beside it. */ readonly beside: boolean; readonly lit: Lit }) {
   // On a phone, over the picture's top right, one tap (phone/views.tsx).
   const phone = useForm() === "phone";
-  if (phone) return <PhonePinnedBlock block={props.block} h={props.rect.h} {...(props.beside && props.rect.w < NARROW ? { w: BLOCK_W } : {})} />;
+  const h = pinnedH(phone, props.rect, props.rows);
+  if (phone) return <PhonePinnedBlock block={props.block} h={h} lit={props.lit} {...(props.beside && props.rect.w < NARROW ? { w: BLOCK_W } : {})} />;
   return (
     <div data-region="ending-block" style={{ position: "absolute", right: PAD, top: PAD, width: BLOCK_W }}>
-      <BlockCard block={props.block} w={BLOCK_W} h={Math.max(0, props.rect.h - endingFoot(props.rows) - 2 * PAD)} />
+      <BlockCard block={props.block} w={BLOCK_W} h={h} lit={props.lit} />
     </div>
   );
 }
+
+/** How tall that card may be: no lower than the picture, and on a phone a card of its own. */
+const pinnedH = (phone: boolean, rect: Rect, rows: number): number => (phone ? Math.min(PHONE_BLOCK.h, rect.h - 2 * PHONE_BLOCK.pad) : Math.max(0, rect.h - endingFoot(rows) - 2 * PAD));
+
+/** The room the line stands in: the wall of his block at night, a lamp over it. */
+const WALL_AT_NIGHT = `radial-gradient(ellipse 60% 150% at 50% 100%, ${DEEP_CELLS.steel} 0%, ${DEEP_CELLS.deep} 72%)`;
 
 /** No cells: a run that is not won draws nobody back in. */
 const NOBODY: BeastObs["block"] = [];
@@ -1649,18 +1660,26 @@ function Ending(props: Dressed) {
   // picture his block takes.
   const end = useStore().ended()?.end ?? null;
   const row = end === null ? null : endLine(end);
-  const lines: readonly Said[] = wonCard ? (under ? [] : [WON_WORDS, ...(row === null ? [] : [row])].map((text) => ({ by: null, text }))) : page.lines;
+  // The last page of either end, whose room for lines stood all but empty, has its line on the wall there, large (the
+  // coordinator, 2026-12-23): that the run is won, or its report's first line once more.
+  const wall = !last || page.lines.length > 0 || under ? null : won ? WON_WORDS : endingLines(false)[0]!.text;
   // The last of a won run's pictures is his whole block with everybody in it, so no card of it is pinned over that.
   const backIn = won && page.picture === ART.endCard;
   useCaughtPictures(won ? o.block : NOBODY);
   const blocked = last && o !== null && o.block.length > 0 && !backIn;
+  // Those that are drawn: a card too small for all of them says how many more, and nothing is heard of those.
+  const cells = o === null ? 0 : backIn ? whoIsIn(o.block).length : blocked ? blockFit(o.block.length, pinnedH(phone, rect, rows)).shown : 0;
+  // His block stands under the last thing he says too, so its doors light up from there; the line waits for the last page.
+  const lit = useLights(cells, backIn || blocked, last);
+  // As tall as the lines' room, with the streak's row under it; on a phone the line stands in two rows beside the picture.
+  const wallPx = phone ? (props.box.size.h < 320 ? 28 : 32) : Math.min(84, rows * 38 - 6 - (won && row !== null ? 40 : 6));
   const beside = !won && !(phone && blocked);
   const Everybody = phone ? PhoneBackIn : BackIn;
   const pinned = (
     <>
-      {backIn && <Everybody block={o.block} game={gameAt(o)} at={{ w: rect.w * (phone ? PHONE_PICTURE : 1), h: rect.h - (phone ? 0 : endingFoot(rows)) }} />}
+      {backIn && <Everybody block={o.block} game={gameAt(o)} lit={lit} at={{ w: rect.w * (phone ? PHONE_PICTURE : 1), h: rect.h - (phone ? 0 : endingFoot(rows)) }} />}
       {beside && <PinnedRun aside={fresh !== null} />}
-      {blocked && <PinnedBlock block={o.block} rect={rect} rows={rows} beside={fresh !== null} />}
+      {blocked && <PinnedBlock block={o.block} rect={rect} rows={rows} beside={fresh !== null} lit={lit} />}
       {fresh !== null && (
         <HandedContract key="contract" deal={fresh} send={props.send} from={phone ? "left" : "right"} style={phone ? { left: PHONE_BLOCK.pad, width: `max(${PHONE_CONTRACT_W}px, 100% - ${PHONE_BLOCK.w + 3 * PHONE_BLOCK.pad}px)`, top: PHONE_BLOCK.pad, bottom: PHONE_BLOCK.pad, maxHeight: 240, margin: "auto 0" } : { right: 2 * PAD + BLOCK_W, bottom: 20, width: 300, height: CONTRACT_H }} />
       )}
@@ -1693,7 +1712,7 @@ function Ending(props: Dressed) {
   return (
     <div data-region="ending" style={{ position: "absolute", inset: 0 }}>
       <Bar {...props} />
-      <SceneWindow turn={{ n, ms: SCENE_IN_MS[levelOf(props.model.shell.settings.motion)] }} at={{ rect, radius: props.dress?.frame.radius ?? 12 }} picture={page.picture} lines={lines} rows={rows} words="story" over={pinned}>
+      <SceneWindow turn={{ n, ms: SCENE_IN_MS[levelOf(props.model.shell.settings.motion)] }} at={{ rect, radius: props.dress?.frame.radius ?? 12 }} picture={page.picture} lines={page.lines} rows={rows} words="story" over={pinned} {...(wall === null ? {} : { said: <WallLine text={wall} size={wallPx} lit={lit} row={won} />, style: { background: WALL_AT_NIGHT } })}>
         <div className="row" style={{ alignSelf: "stretch", justifyContent: "space-between", alignItems: "center", flexWrap: "nowrap", gap: 12 }}>
           {last && under ? null : last ? (
             <>

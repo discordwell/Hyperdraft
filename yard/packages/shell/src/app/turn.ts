@@ -136,9 +136,12 @@ export const LATEST_MS = 1000;
 /** The page's clock as a turn stands it (stage/clock.ts `BrowserClock`). */
 type Standing = { frozen(): boolean; stand(): () => void };
 
-/** Turns the store's pages (`Store.page`) by what the browser lends; a page with nothing to lend is left as it is. */
-export function installTurns<G extends GameShape>(store: Store<G>, clock: Standing, world: TurnWorld | null = browserTurns()): void {
-  if (world === null || store.game.turn === false) return;
+/**
+ * Turns the store's pages (`Store.page`) by what the browser lends; a page with nothing to lend is left as it is. What it
+ * gives back makes a change without a turn: the page is the new one as it returns.
+ */
+export function installTurns<G extends GameShape>(store: Store<G>, clock: Standing, world: TurnWorld | null = browserTurns()): (change: () => void) => void {
+  if (world === null || store.game.turn === false) return (change) => change();
   const listeners = new Set<() => void>();
   const followers = new Set<() => void>();
   const tell = () => {
@@ -162,6 +165,8 @@ export function installTurns<G extends GameShape>(store: Store<G>, clock: Standi
   let turns = 0;
   /** The turn whose page is drawn and not yet on the glass, or 0. */
   let unseen = 0;
+  /** Whether what changes now is no turn. */
+  let cuts = false;
 
   function turn(how: NonNullable<ReturnType<typeof turnOf>>): void {
     const mine = ++turns;
@@ -211,11 +216,19 @@ export function installTurns<G extends GameShape>(store: Store<G>, clock: Standi
     if (goes) return;
     const next = read();
     const { settings } = next.snap.shell;
-    const how = listeners.size === 0 || clock.frozen() || world.hidden() || levelOf(settings.motion) === "off" ? null : turnOf(store.game as unknown as GameClient<GameShape>, shown.stands, next.stands, settings.speed);
+    const how = cuts || listeners.size === 0 || clock.frozen() || world.hidden() || levelOf(settings.motion) === "off" ? null : turnOf(store.game as unknown as GameClient<GameShape>, shown.stands, next.stands, settings.speed);
     if (how !== null) return turn(how);
     shown = next;
     tell();
     if (unseen === 0) seen();
   });
   store.page = { subscribe: joins(listeners), getSnapshot: () => (goes ? shown.snap : store.getSnapshot()), follow: joins(followers) };
+  return (change) => {
+    cuts = true;
+    try {
+      change();
+    } finally {
+      cuts = false;
+    }
+  };
 }

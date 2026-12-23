@@ -130,7 +130,7 @@ ${cornerStyle}
 .paid { display: flex; flex-direction: column; gap: ${u(4)}; align-items: flex-start; }
 .paid-row { display: flex; align-items: center; justify-content: flex-start; gap: ${u(10, 5)}; font-family: var(--font-display); font-size: ${u(34, 17)}; line-height: 1; }
 .paid-row i { display: block; width: ${u(68, 32)}; height: ${u(68, 32)}; }
-.paid-row i[data-counted] { display: flex; align-items: center; width: auto; min-width: ${u(68, 32)}; }
+.paid-row i[data-counted] { display: flex; align-items: center; width: auto; }
 .paid-row i[data-counted] b { display: block; width: ${u(40, 20)}; height: ${u(40, 20)}; }
 .paid-row i[data-counted] b + b { margin-left: ${u(-8, -4)}; }
 .paid-row i[data-counted] b:nth-child(even) { translate: 0 ${u(9, 4)}; }
@@ -337,7 +337,7 @@ ${PANEL_CSS}
 [data-region="app"]:has([data-keeper-name]) [data-fx="stamp"] { margin-top: -24px; }
 ${SWELL_CSS}
 /* A button gives under the finger. */
-:is([data-control="end-turn"], [data-control="done-choosing"], [data-control="undo"], .harbour nav button, .road-main, .road-quiet):active:not(:disabled) { translate: 0 2px; }
+:is([data-control="end-turn"], [data-control="done-choosing"], [data-control="undo"], .harbour nav button, .road-main, .road-quiet):is(:active, [data-down]):not(:disabled) { translate: 0 2px; }
 /* What the end of a turn would do is said once the turn is yours. */
 [data-control="end-turn"] :is(small, [data-region="turn-cost"]) { transition: opacity 180ms ease-out; }
 [data-waits] [data-control="end-turn"] :is(small, [data-region="turn-cost"]) { opacity: 0; transition-duration: 90ms; }

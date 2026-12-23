@@ -27,7 +27,7 @@ import { stanced } from "../skin/foe-acts.ts";
 import { fieldOf } from "../skin/field.tsx";
 import { ROOM_DOOR_ART } from "../skin/names.ts";
 import { toldAfter } from "../slice.tsx";
-import { sceneWith } from "../table.tsx";
+import { fightLayout, sceneWith } from "../table.tsx";
 
 const SIZES = [{ w: 1728, h: 934 }, { w: 1024, h: 768 }, { w: 844, h: 390 }];
 const flat = (log: readonly unknown[]): readonly BeastEvent[] => log.flatMap((x) => ((x as { children?: readonly unknown[] }).children !== undefined ? flat((x as { children: readonly unknown[] }).children) : [x as BeastEvent]));
@@ -45,6 +45,9 @@ const caught = (s: BeastState): BeastState => edit(s, (es, c) => { for (const x 
 
 /** The turn that shuts the Doorman in, and the one that shuts him in for good. */
 const first = press(caught(press(beforeGate(11, GATE_DECKS[0]!) as BeastState, "travel:").to), "endTurn:press");
+
+/** The turn he is shut in the other way: loose, with a point of nerve left, and his own door swings back on him (mechanics/cage/index.ts `swing`). */
+const byHisDoor = press(edit(press(beforeGate(11, GATE_DECKS[0]!) as BeastState, "travel:").to, (es) => { es.enc.player.block = 999; for (const x of es.enc.enemies) x.hp = 1; }, game) as BeastState, "endTurn:press");
 
 /** The page after each event of a step, as the replay tells it. */
 function told(step: ReturnType<typeof press>, size: { readonly w: number; readonly h: number }) {
@@ -81,7 +84,9 @@ function told(step: ReturnType<typeof press>, size: { readonly w: number; readon
     const m = model({ shown: obs, view: e.present(step.to), told: null });
     return look({ ...m, shell: { ...shell, settings: { ...shell.settings, ...settings } } });
   };
-  return { after, settled };
+  const floor = (o: Pick<Model, "shown" | "view" | "told">) => fightLayout(DRESS, model(o), b.box)!;
+  const striking = (who: string) => look(model({ shown, view: e.present(step.from), told: toldAfter(null, { cue: { t: "block", edge: "start", block: { block: "enemyAct" }, within: [] } as unknown as Delivered<BeastEvent>["cue"], beats: [{ beat: "attack", who, at: ["hero"], hits: 1, swing: "lunge", weight: "heavy" } as unknown as NonNullable<Delivered<BeastEvent>["beats"]>[number]], at: 0 }) }));
+  return { after, settled, striking, starts: () => look(model({ shown, view: e.present(step.from), told: null })), before: () => floor({ shown, view: e.present(step.from), told: null }), laid: () => floor({ shown, view, told: tells ?? null }) };
 }
 
 /** The turn that shuts him in for good, whoever he let in still loose. */
@@ -136,6 +141,46 @@ describe("the Doorman lets himself out", () => {
       expect(at.settled({ speed: "normal", motion: "lively" }).page, name).not.toContain(line);
       expect(then.page, name).toContain(`data-intent-of="${is}"`);
       expect(then.figures.map((f) => f.id), name).toEqual(["hero", ROOM_DOOR, is]);
+    }
+  });
+
+  // Regression (2026-12-23, found by filming the whole fight): shut in by his own door he walked out through that cell's
+  // bars to the open cage, said his line and changed in there, and slid back.
+  it("does all of it where he stood when his own door shuts on him, and the open cage stands where it was", () => {
+    const uidOf = (is: (x: GameEvent) => boolean) => (byHisDoor.events.find((x) => is(x as unknown as GameEvent)) as unknown as { readonly enemy: number }).enemy;
+    const [was, is] = [thingFigure(uidOf((x) => x.e === "defeated")), thingFigure(uidOf(arrives("beast_a3_gate_two")))];
+    expect(byHisDoor.events.some((x) => isMech("swung")(x as unknown as GameEvent))).toBe(true);
+    for (const size of SIZES) {
+      const at = told(byHisDoor, size);
+      const name = `${size.w} by ${size.h}`;
+      expect(at.starts().page, `${name}: said on him before the press`).toContain('data-own-door="shuts"');
+      expect(at.striking(was).page, `${name}: and gone as he goes to strike`).not.toContain("data-own-door=");
+      const floor = at.before();
+      const stood = floor.stands.get(was)!;
+      const x = stood.feet.x - floor.stage.x;
+      const cage = (page: string) => {
+        expect(page, name).toContain('data-open-cage="0"');
+        expect(page, `${name}: the open cage is whole`).not.toContain("data-cage-shut");
+      };
+      for (const [told, kind] of [[(x: GameEvent) => x.e === "defeated", "down"], [arrives("beast_a3_gate_two"), "fighter"]] as const) {
+        const { figures, page } = at.after(told);
+        expect(figures.find((f) => f.id === was), name).toMatchObject({ kind, feet: { x }, height: stood.height });
+        expect(page, name).toContain(`data-his-cell="${kind === "down" ? "shut" : "open"}"`);
+        cage(page);
+        const l = at.laid();
+        expect(l.cage, name).toEqual(floor.cage);
+        expect(l.stood!.x + l.stood!.w / 2, `${name}: his cell is round him`).toBeCloseTo(stood.feet.x, 5);
+        expect(l.stood!.x, `${name}: and clear of the open cage`).toBeGreaterThan(l.cage.x + l.cage.w);
+      }
+      const his = at.laid().stood;
+      const { figures, page } = at.after(isMech("unlocked"));
+      expect(figures.find((f) => f.id === is)!.feet.x, `${name}: on the spot`).toBeCloseTo(x, 5);
+      expect(figures.some((f) => f.id === was), "he is one, never two").toBe(false);
+      expect(at.laid().stood, `${name}: it gives way where it stood`).toEqual(his);
+      expect(page, `${name}: his line is on the side with room for it`).toContain('data-gate-says="left"');
+      cage(page);
+      const then = at.settled();
+      expect(then.page, name).toContain(OUT);
     }
   });
 });
