@@ -95,7 +95,7 @@ function PinTag(props: { readonly lead: LeadView; readonly day: number; readonly
 function PinButton(props: { readonly pin: Pin; readonly at: { readonly x: number; readonly y: number }; readonly day: number; readonly act: number; /** Why it cannot be followed today, or null. */ readonly shut: string | null; readonly arrived: boolean; readonly lift: number | null; readonly onOpen: () => void }) {
   const p = props.pin;
   const l = p.lead;
-  const words = useCardWords(l.lead, props.act);
+  const words = useCardWords(l.lead);
   const tip = useTip({ title: l.title, ...(props.shut === null ? { line: words.says.join(" "), story: true } : { line: props.shut }), page: l.redPencil ? "t:elite" : "t:lead" });
   const face = words.corner !== null && isReal(words.corner) ? words.corner : null;
   return (

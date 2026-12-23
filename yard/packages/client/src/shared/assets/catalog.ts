@@ -411,7 +411,6 @@ export function storyArt(): string[] {
   };
   for (const c of noirStory.cases) {
     face(c.speaker);
-    face(c.answer?.speaker);
     face(c.hands?.by);
     face(c.head);
     for (const k of [c.picture?.cracked, c.picture?.passed, ...(c.picture?.when ?? []).map((w) => w.then)]) face(k);

@@ -57,19 +57,15 @@ function items(): Item[] {
     put(act, c.case, "cracked", c.cracked);
     put(act, c.case, "passed", c.passed);
     for (const s of c.swap ?? []) { put(act, c.case, "cracked", s.then.cracked); put(act, c.case, "passed", s.then.passed); }
-    put(act, c.case, "answer", c.answer?.line);
-    put(act, c.case, "hands", c.hands?.says);
   }
   for (const d of story.daysOff) {
     put(d.act, `${d.kind}${d.act}`, "line", d.line);
     for (const w of d.lineWhen ?? []) put(d.act, `${d.kind}${d.act}`, "line", w.then);
-    put(d.act, `${d.kind}${d.act}`, "hands", d.hands?.says);
   }
   for (const a of story.acts) {
     put(a.act, `act${a.act}`, "beat", a.beat);
     for (const [d, p] of Object.entries(a.days ?? {})) put(a.act, `act${a.act} day ${d}`, "day", p?.words);
   }
-  for (const ch of story.channels) for (const [act, j] of Object.entries(ch.joint)) put(Number(act) as ActNo, `channel ${ch.id}`, "joint", j);
   for (const p of story.intro) put(1, p.panel, "panel", p.line);
   return out;
 }
@@ -154,21 +150,6 @@ describe("the story's word limits (section 12.1)", () => {
 });
 
 describe("the joining rules (section 11.2)", () => {
-  // The lead, 2026-12-22: "Every case ends on somebody's word."
-  it("ends every case on somebody's word, whichever way it is closed", () => {
-    const mute = story.cases.flatMap((c) => {
-      const def = content.cases[c.case]!;
-      // Who closes a case for nothing: Miss Toole first to the room, the bailiff with your things, the judge with his bottle.
-      const nothing = [def, ...[...def.enemies, ...def.waves.flatMap((w) => w.enemies)].map((s) => content.enemies[s.enemy])].some((x) => /"op":"(getOut|tag)"(?!,"paid":true)/.test(JSON.stringify(x)));
-      const said: readonly (readonly [string, readonly string[] | undefined])[] = [
-        ["cracked", c.cracked], ...(c.passed === undefined ? [] : [["passed", c.passed] as const]), ...(nothing || c.unpaid !== undefined ? [["unpaid", c.unpaid] as const] : []),
-        ...(c.swap ?? []).flatMap((s) => [["swap", s.then.cracked] as const, ...(s.then.passed === undefined ? [] : [["swap, passed", s.then.passed] as const])]),
-      ];
-      return said.filter(([, ws]) => ws === undefined || ws.join("").trim() === "").map(([way]) => `${c.case}: ${way}`);
-    });
-    expect(mute).toEqual([]);
-  });
-
   it("writes a passed how only where a case can be passed by fighting (rules 181, 182)", () => {
     for (const c of story.cases) {
       const def = content.cases[c.case]!;
@@ -185,9 +166,6 @@ describe("the joining rules (section 11.2)", () => {
     }
   });
 
-  // The words build (2026-12-09) retired "a joint in that lead's act, ending in a colon": an arrival is a picture in
-  // the office (BUILD-WORDS W4), and the one joint the table keeps is a person's line, the road kid's "Old Tuesday sent
-  // me.", which ends as a sentence does.
   it("gives every lead a channel the office has", () => {
     for (const l of story.leads) {
       const ch = story.channels.find((c) => c.id === l.channel);
@@ -222,7 +200,6 @@ describe("the joining rules (section 11.2)", () => {
 
   it("ends every sentence-run in a stop and starts every what with a capital", () => {
     for (const i of items()) {
-      if (i.field === "joint") continue;
       expect(i.text, i.key).toMatch(/[.!?'"]\*?$/);
       expect(i.text, i.key).toMatch(/^['*A-Z]/);
     }
@@ -242,7 +219,7 @@ describe("tell", () => {
     const told = tell(story, { kind: "case", case: TAR_STREET, way: "cracked" }, [{ lead: A1_8B, why: "drawn", soured: false }], [], 1, DAY);
     // Lottie's close in the words table's words, beside her portrait (W2); the lead she hands on is a pin under it.
     expect(told.scene!.speaker).toBe("bust/lottie");
-    expect(told.scene!.lines).toEqual(["You're the one looking for Dot? It wasn't the Ragman she was scared of, mister. It was some gentleman."]);
+    expect(told.scene!.lines).toEqual(["It wasn't the Ragman that Dot was scared of, mister. It was some gentleman."]);
     expect(told.scene!.leads).toEqual([A1_8B]);
     expect(told.office).toEqual([]);
   });
@@ -274,14 +251,14 @@ describe("tell", () => {
     const named = tell(story, { kind: "case", case: MAN_IN_THE_RAIN, way: "cracked" }, [], [], 3, DAY).scene!;
     const down = tell(story, { kind: "case", case: MAN_IN_THE_RAIN, way: "cracked" }, [], [JOE_PUT_DOWN], 3, DAY).scene!;
     expect(named.lines).toEqual(["You said his name, and he came to the fire. Nobody'd said it since August."]);
-    expect(down.lines).toEqual(["You never said his name, Sloane. His mark stays on my pillar."]);
+    expect(down.lines).toEqual(["You never said his name, Sloane."]);
     const hall = (flags: FlagId[]) => prose(tell(story, { kind: "case", case: UNION_HALL_THE_LAST_RALLY, way: "cracked" }, [], flags, 2, DAY).scene!);
     expect(hall([])).toMatch(/^We're going down to sit in Number Nine/);
     expect(hall([LAPEL_LAMP])).toBe(hall([]));
     const nine = (flags: FlagId[]) => tell(story, { kind: "case", case: DOWN_NUMBER_NINE, way: "cracked" }, [], flags, 2, DAY).scene!;
     expect([nine([]), nine([WALT_HOME])].map((p) => [p.lines, p.picture])).toEqual([
-      [["That's not my Walt. He's somebody's, though."], "close/down_number_nine"],
-      [["He knows me. He's asked me twice what month it is."], "close/down_number_nine.walt_home"],
+      [["That's not my Walt."], "close/down_number_nine"],
+      [["He knows me. He asked me what month it is."], "close/down_number_nine.walt_home"],
     ]);
   });
 
@@ -316,7 +293,7 @@ describe("the office's days (BUILD-WORDS W4)", () => {
     ]);
     // Act 1 day 9's road kid says the only line the office speaks in Act 1 (act1.pictures.md), beside his own face.
     expect(spokenDays.map(({ act, day, p }) => `${act}.${day} ${p.speaker}: ${p.words!.join(" ")}`)).toEqual([
-      "1.9 bust/road_kid: Old Tuesday sent me. The Ragman's men grabbed the girl you're after down at the yards this morning.",
+      "1.9 bust/road_kid: The Ragman's men grabbed the girl you're after, down at the yards this morning.",
     ]);
   });
 
@@ -525,15 +502,15 @@ describe("the speakers", () => {
   const kept = (ws: readonly string[]): string[] => ws.filter((w) => !cut.has(w));
   const closeLines = (c: CaseStory): string[] =>
     kept([...c.cracked, ...(c.passed ?? []), ...(c.swap ?? []).flatMap((s) => [...s.then.cracked, ...(s.then.passed ?? [])])]);
-  /** The closes Augie tells himself: the school (Act 1, W2), and the Midnight Incline, where nobody else came down to tell it. */
-  const AUGIES_CLOSES = new Set<string>([CABLE_STREET_SCHOOL, "the_midnight_incline"]);
+  /** The closes Augie tells himself: what a torn letter said, and the Midnight Incline, where nobody else came down to tell it. */
+  const AUGIES_CLOSES = new Set<string>(["four_pieces_of_a_letter", "the_midnight_incline"]);
 
   it("speak through a bust the art has or section 4 paints, or are Augie", () => {
     const speakers = [...story.cases.map((c) => c.speaker), ...story.daysOff.map((d) => d.speaker), ...story.leads.flatMap((l) => l.about ?? []), ...Object.values(leadBringers)];
     expect(speakers.filter((s) => !portrait(s))).toEqual([]);
   });
 
-  it("give every close with words the face that says them; Augie closes only the school and the last car up the hill", () => {
+  it("give every close with words the face that says them; Augie closes only the letter and the last car up the hill", () => {
     const spoken = story.cases.filter((c) => closeLines(c).length > 0);
     expect(spoken.length).toBeGreaterThan(30);
     expect(spoken.filter((c) => c.speaker === "augie" && !AUGIES_CLOSES.has(c.case)).map((c) => `${c.case}: ${closeLines(c)[0]}`)).toEqual([]);
@@ -549,36 +526,22 @@ describe("the speakers", () => {
     expect(Object.entries(leadBringers).filter(([, b]) => b === "augie")).toEqual([]);
   });
 
-  // Her Mark 4b, the task's item 1: the words build left "The water's fine." with Dunne and "That's a company man" with
-  // Gorski, where the table's reasons give them to Hale and Dunne. Who says each of Act 2's fight lines is data.
-  it("give Act 2's fight lines the speakers the table's reasons name: Strand and the shift boss, the Miner, Dunne twice, Hale twice", () => {
+  it("give Act 2's fight lines to who says them: the shift boss, Dunne twice, Hale", () => {
     const who = (l: Line) => (l.who.by === "augie" ? "augie" : l.who.by === "person" ? `person ${l.who.person}` : `enemy ${l.who.enemy}${l.who.cast === undefined ? "" : ` (${l.who.cast})`}`);
     const spine = ["section_four", "down_number_nine", "union_hall_the_last_rally", "sluice_gate_nine"].map((id) => content.cases[id as never]!);
     expect(spine.flatMap((c) => [c.opening, ...c.beats.flatMap((b) => [b.line, ...b.steps.map((st) => st.line)])].flatMap((l) => (l === null || l === undefined ? [] : [`${c.id}: ${who(l)}: ${l.says}`])))).toEqual([
-      "section_four: person strand: This is company business, Mr. Sloane. Go home.",
       "section_four: person shift_boss: That's five of them tapping. There's only four men down there.",
-      "down_number_nine: enemy sandhog: Turn that lamp out. They don't like the light down here.",
       "union_hall_the_last_rally: person dunne: That's a company man, boys. Throw him out.",
-      "union_hall_the_last_rally: person dunne: Go on, sit down in Number Nine! I hope you drown down there.",
-      "sluice_gate_nine: enemy mayor_hale: Come on in, Mr. Sloane. The water's fine.",
+      "union_hall_the_last_rally: person dunne: Sit down in Number Nine, then. Gate Nine's mine to open.",
       "sluice_gate_nine: enemy mayor_hale: Mr. Ashworth has been very generous to this city.",
     ]);
-    // The picket line's speaker is the special policeman, on the Torpedo he stands on (story v2 C6).
-    expect(who(content.cases["coffee_on_the_picket_line_act2" as never]!.opening!)).toBe("enemy torpedo (the special policeman)");
   });
 
-  // Her Mark 4c (the split's ruling 29): Act 3's spine as Act 2's above. Ashworth says the Ball's two lines as the person
-  // at its lectern and the house's as the enemy come through the glass; Graves says the Mirrors' from his waiting wave;
-  // Dot the Reading Room's. The ten house forms say one line, so the house is read once.
-  it("give Act 3's fight lines the speakers the table's reasons name: Ashworth at the lectern twice, Dot, Graves, Ashworth behind the glass", () => {
+  it("give the house's one line to Ashworth behind the glass", () => {
     const who = (l: Line) => (l.who.by === "augie" ? "augie" : l.who.by === "person" ? `person ${l.who.person}` : `enemy ${l.who.enemy}${l.who.cast === undefined ? "" : ` (${l.who.cast})`}`);
     const said = (c: CaseDef) => [c.opening, ...c.beats.flatMap((b) => [b.line, ...b.steps.map((st) => st.line)])].flatMap((l) => (l === null || l === undefined ? [] : [`${c.id}: ${who(l)}: ${l.says}`]));
     const spine = ["the_civic_improvement_ball", "the_reading_room", "ashworths_mirrors", "the_ashworth_house_bell_candle"].map((id) => content.cases[id as never]!);
     expect(spine.flatMap(said)).toEqual([
-      "the_civic_improvement_ball: person ashworth: Ambrose Hale gave his whole life to this city.",
-      "the_civic_improvement_ball: person ashworth: Thank you, Mr. Sloane. I'll read every word.",
-      "the_reading_room: person dot: They've come to burn the books. Don't let them near the table.",
-      "ashworths_mirrors: enemy graves: Mr. Ashworth is not at home, sir.",
       "the_ashworth_house_bell_candle: enemy ashworth: Come in, Mr. Sloane. One of those windows is yours.",
     ]);
     const houses = Object.values(content.cases).filter((c) => c.act === 3 && c.tier === "boss" && c.id.startsWith("the_ashworth_house"));

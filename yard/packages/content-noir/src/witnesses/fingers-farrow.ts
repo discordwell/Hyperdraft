@@ -8,8 +8,6 @@ export const FINGERS_FARROW: Witness = {
   name: "Fingers Farrow",
   called: "Mr. Farrow",
   face: "bust/fingers_farrow",
-  says: "He had it all up his sleeve.",
-  last: "Nobody ever asks about the other sleeve.",
   exactly: "No card is played twice in a turn: one that comes back to your hand can still be spent. What you hold that draws more still draws more. Cards and relics that only give energy, count it or ask for more of it are out of the run.",
   deal: {
     name: "Fingers Farrow",

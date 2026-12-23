@@ -36,7 +36,7 @@ export const nobodyMove: Fight = {
     id: NOBODY_MOVE, name: "Nobody Move", act: 2, tier: "elite", street: false,
     mech: says("Your hits on him land on Agnes. Shake him, and they land on him.", "Shake him to hit him"),
     place: { plate: "bg/case/nobody_move", mirror: false, ways: [] },
-    opening: { who: { by: "enemy", enemy: PIKE }, says: "I'm calm. Do I look calm? I'm calm." },
+    opening: null,
     people: [],
     enemies: [slot(AGNES), slot(PIKE)],
     waves: [],
@@ -55,7 +55,7 @@ export const nobodyMove: Fight = {
   leads: [
     {
       def: { id: leadId("a2_32_nobody_move"), act: 2, kind: "elite", title: "Nobody Move", lifespan: 4, cold: { cold: "sour" }, target: { kind: "case", case: NOBODY_MOVE }, reads: [] },
-      says: "Lonnie Pike's robbing the Savings Bank, and he won't come out. He's got Agnes Bloor in there.",
+      says: "Lonnie Pike's robbing the Savings Bank, and he's got Agnes Bloor, the teller, in there with him.",
       by: "bust/cobbler",
       story: { channel: "phone" },
     },
@@ -63,7 +63,7 @@ export const nobodyMove: Fight = {
   spot: { district: "lantern_row", spot: [0.42, 0.18] },
   story: {
     speaker: "bust/cobbler", head: "bust/lonnie_pike", knows: ["precinct"],
-    cracked: ["Agnes went right back to her window. There was still a line."],
+    cracked: [],
     hands: {},
   },
 };

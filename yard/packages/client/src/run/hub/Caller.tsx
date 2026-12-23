@@ -23,7 +23,7 @@ export function Caller(props: { readonly caller: NonNullable<BoardView["caller"]
         <div className="caller-who">
           <Face art={by} act={props.act} className="caller-face" />
           <h1>{name}</h1>
-          <p data-words="story">{says}</p>
+          {says !== undefined && <p data-words="story">{says}</p>}
         </div>
         <div className="caller-ways">
           {ways.map((w) => (

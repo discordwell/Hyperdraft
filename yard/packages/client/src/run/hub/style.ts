@@ -205,10 +205,6 @@ export const HUB_CSS = `
 .prologue .panel-pic { width: min(max(1100px, 74cqw), 90cqw, calc((100cqh - 230px) * 16 / 9)); border: var(--stroke) solid var(--paper); overflow: hidden; }
 .prologue .panel-lines { display: flex; flex-direction: column; gap: 8px; max-width: min(1100px, 90cqw); }
 .prologue .panel-said { display: flex; gap: 14px; align-items: center; }
-/* A second speaker who comes in a moment after the first. */
-.prologue .panel-said[data-late] { animation: yard-late 500ms var(--ease-out) 1000ms both; }
-@keyframes yard-late { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
-@media (prefers-reduced-motion: reduce) { .prologue .panel-said[data-late] { animation: none; } }
 .prologue .panel-face { width: 64px; height: 64px; flex: none; border: var(--stroke) solid var(--paper); background: var(--paper); }
 .prologue .panel-line { margin: 0; font-family: var(--font-body); font-size: var(--fs-lg); text-align: left; }
 

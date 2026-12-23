@@ -205,22 +205,21 @@ describe("on the first game's content, as the words build tells it", () => {
   // brings it, by the line its fight opens on over its name; each is read as the screen shows it.
   it("reads each case's way in from the lead card that brings it, else from its fight's first frame", async () => {
     const pack = (await import(pathToFileURL(join(YARD, "packages/content-noir/src/index.ts")).href)) as Record<string, unknown>;
-    const cardWords = pack["cardWords"] as (story: unknown, lead: string, act: number, scene: null) => { corner: string | null; says: readonly string[] };
-    const told = pack["noirStory"];
+    const cardWords = pack["cardWords"] as (lead: string, scene: null) => { corner: string | null; says: readonly string[] };
     const leads = game.content.leads as Readonly<Record<string, { readonly title: string; readonly act: number; readonly target: { readonly kind: string; readonly case?: string; readonly routes?: readonly { readonly case: string }[] } }>>;
     const cases = game.content.cases as Readonly<Record<string, { readonly name: string; readonly opening: { readonly says: string } | null }>>;
     const scene = (id: string) => content.scenes.find((s) => s.key === id)!;
     const cardTo = (lead: string) => { const t = leads[lead]!.target; return t.kind === "case" ? [t.case!] : t.routes!.map((r) => r.case); };
     // A card with a speech: its bringer says it (the Jungle: Tuesday at his fire).
     const jungle = Object.keys(leads).find((l) => cardTo(l).includes("the_jungle_under_the_viaduct"))!;
-    const w = cardWords(told, jungle, leads[jungle]!.act, null);
+    const w = cardWords(jungle, null);
     expect(scene("the_jungle_under_the_viaduct").opening).toEqual({ by: w.corner!.replace(/^bust\//, ""), text: w.says.join(" ") });
     // A card whose title says it: the title, as the screen's.
     const packard = Object.keys(leads).find((l) => cardTo(l).includes("the_gray_homburg"))!;
-    expect(cardWords(told, packard, 1, null).says).toEqual([]);
+    expect(cardWords(packard, null).says).toEqual([]);
     expect(scene("the_gray_homburg").opening).toEqual({ by: "narrator", text: leads[packard]!.title });
-    // No card: the line the fight opens on (the landlady in Dot's doorway), or the case's name over its first frame.
-    expect(scene("somebodys_been_in_her_room").opening?.text).toBe(cases["somebodys_been_in_her_room"]!.opening!.says);
+    // No card: the line the fight opens on (Night Court's), or the case's name over its first frame.
+    expect(scene("night_court").opening?.text).toBe(cases["night_court"]!.opening!.says);
     expect(cases["the_ashworth_house_bell_candle"]!.opening).toBeNull();
     expect(scene("the_ashworth_house_bell_candle").opening).toEqual({ by: "narrator", text: cases["the_ashworth_house_bell_candle"]!.name });
     // Every case has a way in and a way out, read as the screens tell them.
