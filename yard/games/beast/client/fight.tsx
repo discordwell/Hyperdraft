@@ -62,6 +62,7 @@ import { FOES, keyOf } from "../mechanics/cage/foes/index.ts";
 import { REFUSED, nameList, numberWord } from "../mechanics/cage/words.ts";
 import { slotsOf } from "../mechanics/cage/row.ts";
 import type { DareView } from "../mechanics/dare/index.ts";
+import { HIM, landsAt, roomOf, thingAt } from "./aim.ts";
 import { behindCount, behindTip, lastCaseOf, moreAhead } from "./behind.ts";
 import { lensGrown, look } from "./art.tsx";
 import { CageCounts, CagePairs, CagePlate, Count, DareChips, ForfeitFlies, DoorWay, Ends, NextUp, ThingLine, STAMPS, aimSays, asksOf, breakPreview, endKeyStale, endKeyTaken, freeNow, nothingLeft, picksOn, shutInSays, signMarks, WARN, barsMore } from "./cage.tsx";
@@ -1195,9 +1196,6 @@ export function AimRing(props: { readonly figure: FigureId | "cage"; readonly bo
   return <div data-aim-at={props.figure} data-aim-over={props.over ? "true" : undefined} aria-hidden="true" style={{ ...at(props.box), boxSizing: "border-box", borderRadius: "var(--radius)", border: props.over ? "var(--stroke-heavy) solid var(--focus)" : "var(--stroke) dashed var(--focus)", pointerEvents: "none", zIndex: "var(--z-live)", transition: "background-color 90ms ease-out, box-shadow 90ms ease-out", ...(props.over ? { background: "color-mix(in srgb, var(--focus) 7%, transparent)", boxShadow: "0 0 26px 4px color-mix(in srgb, var(--focus) 60%, transparent), inset 0 0 40px color-mix(in srgb, var(--focus) 30%, transparent)" } : {}) }} />;
 }
 
-/** Him, as what the pointer is on (`setOverThing`): a card that goes to a thing can't go to him. */
-const HIM = -2;
-
 /**
  * Where a card that aims at no thing does what it does, each lit while it is held as a thing is for a scare (asked for so,
  * 2026-12-23: "as strongly as a foe is lit"): the cage for its bars or its calm, each loose thing it touches, him for all else.
@@ -1899,14 +1897,21 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
   // What opens over the page puts it back.
   useEffect(() => void (m.shell.drawer !== null && cancelDrags()), [m.shell.drawer]);
   // Kept with the page's own state, whose changes the shell voices (audio.ts `model`).
-  const playsOn = overOf(m.legal, drag, m.aim, overThing);
-  const dragOver = drag === null ? null : drag.over !== null && drag.over.startsWith("e") ? Number(drag.over.slice(1)) : null;
-  const heldKey = drag !== null ? previewKey(m.legal, drag.uid, dragOver) : previewKey(m.legal, m.aim, overThing);
-  useEffect(() => props.send({ kind: "local", msg: { t: "over", on: playsOn, play: heldKey } }), [playsOn, heldKey]);
   const dress = props.dress ?? null;
   const o = pageObs(m);
   const enc = encounterOf(o);
   const l = fightLayout(dress, m, box);
+  const enemyOf = (uid: number): string => ([...(enc?.enemies ?? []), ...standing(m)].find((e) => (e.uid as unknown as number) === uid)?.enemy as string | undefined) ?? cagedOf(m).find((c) => c.uid === uid)?.enemy ?? "";
+  const pressed = o === null || l === null ? null : roomOf(l, l.bandTop, enemyOf, gameAt(o));
+  const inRoom = useRef(pressed);
+  inRoom.current = pressed;
+  // The thing a press here with the card held goes to (aim.ts): the one the pointer is on, or beside, or under a sign of.
+  const near = carries === null || pressed === null || overThing !== null ? null : thingAt(pressed, carries);
+  const aimedOver = near !== null && playsOf(m.legal, carries!.uid).some((p) => p.target === near) ? near : overThing;
+  const playsOn = overOf(m.legal, drag, m.aim, aimedOver);
+  const dragOver = drag === null ? null : drag.over !== null && drag.over.startsWith("e") ? Number(drag.over.slice(1)) : null;
+  const heldKey = drag !== null ? previewKey(m.legal, drag.uid, dragOver) : previewKey(m.legal, m.aim, aimedOver);
+  useEffect(() => props.send({ kind: "local", msg: { t: "over", on: playsOn, play: heldKey } }), [playsOn, heldKey]);
   if (o === null || enc === null || l === null) return null;
   const v = m.view?.encounter ?? null;
   const dealt = v !== null;
@@ -1981,6 +1986,7 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
       event: e.nativeEvent,
       card: designRect(cardOf(e.currentTarget)),
       blocked: () => latest.current.shell.replayKind === "other",
+      ...(takesThing(playsOf(m.legal, uid)) ? { over: (x: number, y: number) => (inRoom.current === null ? null : landsAt(inRoom.current, { x, y })) } : {}),
       onDrop: (c, target, at) => {
         const r = dropKey(latest.current.legal, c, target);
         if (r === null) return "none";
@@ -2067,7 +2073,6 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
   // A choice from the hand the engine waits on (Give It Away's put-back, Cardboard Box's card): the hand's cards answer it.
   const choice = enc.pending !== null && enc.pending.choice !== "scryPlace" ? enc.pending : null;
   const done = m.legal.find((x) => x.action.t === "doneChoosing")?.key ?? null;
-  const enemyOf = (uid: number): string => ([...enc.enemies, ...things].find((e) => (e.uid as unknown as number) === uid)?.enemy as string | undefined) ?? caged.find((c) => c.uid === uid)?.enemy ?? "";
   const band = { left: l.window.x, top: l.bandTop, width: l.window.w, height: l.window.y + l.window.h - l.bandTop };
   const inCage = l.things.filter((t) => t.stand === "cage").length;
   const coming = comingOf(m);
@@ -2122,7 +2127,11 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
       style={{ ...PAGE, ...litBy(backdrop) }}
       onClick={(e) => {
         // The room takes the click for a card that goes anywhere in it.
-        if (aim !== null && choice === null && !e.defaultPrevented && roomClick(e.target)) putDown();
+        if (aim === null || choice !== null || e.defaultPrevented || !roomClick(e.target)) return;
+        const uid = pressed === null ? null : thingAt(pressed, designPoint(e.clientX, e.clientY));
+        const on = aimKeys.find((k) => k.target !== null && k.target === uid);
+        if (on === undefined) putDown();
+        else act(on.key);
       }}
       onContextMenuCapture={(e) => {
         if (aim === null || choice !== null) return;
@@ -2286,7 +2295,7 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
           </div>
         );
       })}
-      <Signs things={signed} atDoor={atTheDoor(cage, m)} door={cage?.door ?? null} cage={l.cage} stage={l.stage} preview={preview} typed={typed} sure={sureOf(heldPlays)} ends={ends} endsNow={signsNow} bars={barsThen} him={{ x: hero.feet.x - hero.height * 0.3, y: hero.feet.y - hero.height, w: hero.height * 0.6, h: hero.height }} block={{ now: v?.block ?? enc.block, end: preview?.block ?? v?.block ?? enc.block }} small={smallCard} made={m.told?.made} told={m.told ?? null} pile={l.piles.discard} still={levelOf(m.shell.settings.motion) === "off"} mouth={{ x: hero.feet.x + hero.height * 0.14, y: hero.feet.y - hero.height * 0.82 }} hand={{ x: hero.feet.x + hero.height * 0.5, y: hero.feet.y - hero.height * 0.58 }} />
+      <Signs things={signed} held={lifted !== null} atDoor={atTheDoor(cage, m)} door={cage?.door ?? null} cage={l.cage} stage={l.stage} preview={preview} typed={typed} sure={sureOf(heldPlays)} ends={ends} endsNow={signsNow} bars={barsThen} him={{ x: hero.feet.x - hero.height * 0.3, y: hero.feet.y - hero.height, w: hero.height * 0.6, h: hero.height }} block={{ now: v?.block ?? enc.block, end: preview?.block ?? v?.block ?? enc.block }} small={smallCard} made={m.told?.made} told={m.told ?? null} pile={l.piles.discard} still={levelOf(m.shell.settings.motion) === "off"} mouth={{ x: hero.feet.x + hero.height * 0.14, y: hero.feet.y - hero.height * 0.82 }} hand={{ x: hero.feet.x + hero.height * 0.5, y: hero.feet.y - hero.height * 0.58 }} />
       <ComesBack cards={givenBack(m)} from={{ x: l.cage.x + l.cage.w / 2, y: l.cage.y + l.cage.h * 0.55 }} pile={l.piles.discard} small={smallCard} stage={l.stage} rate={levelOf(m.shell.settings.motion) === "off" ? 0 : speedFactor[m.shell.settings.speed]} />
       {doors !== null && signed.filter((t) => t.x.uid === doors.on).map((t) => <OwnDoor key="own-door" doors={doors} faint={doorsNew} him={t.box} tips={lifted === null} />)}
       <CagedIntents

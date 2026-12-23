@@ -38,6 +38,8 @@ export type SignsProps = {
   readonly ends: readonly FoeSign[];
   /** The same as the turn stands, so that what only the card held would bring is drawn as that. */
   readonly endsNow: readonly FoeSign[];
+  /** A card is in the air: what lies over a thing lets the pointer through to it. */
+  readonly held?: boolean;
   /** The Night Guard whose hand is on the cage's door, by uid (table.tsx `atTheDoor`). */
   readonly atDoor: number | null;
   /** What the door does as the turn stands (`CageView.door`). */
@@ -420,7 +422,7 @@ export const doorHeOf = (does: readonly FoeSign[]): { readonly short: number } |
  * hooked pole is round the gate's edge for as long as he is loose. With a card held that runs something in, the way he
  * throws the gate to, and over it that it shuts, or how many bars short it is.
  */
-function HisDoor(props: { readonly t: Signed; readonly does: ReturnType<typeof doorHeOf>; readonly cage: Rect; readonly stage: Rect; readonly u: number }) {
+function HisDoor(props: { readonly t: Signed; /** His pole says what it is under the pointer: on a desk, with no card held. */ readonly tips: boolean; readonly does: ReturnType<typeof doorHeOf>; readonly cage: Rect; readonly stage: Rect; readonly u: number }) {
   const { t, does, cage, stage, u } = props;
   // The gate stands open in the last fifth of the cage's box (skin/cage.ts `openCage`).
   const gate = { x: cage.x + cage.w - 3 * u, y: cage.y + cage.h * 0.36 };
@@ -439,9 +441,10 @@ function HisDoor(props: { readonly t: Signed; readonly does: ReturnType<typeof d
     : { title: `${does.short} ${does.short === 1 ? "bar" : "bars"} short`, line: `${t.x.name} shuts the door as soon as this card is done, and everything in the cage walks straight out.` };
   return (
     <>
-      <Said tip={tip} attrs={{ "data-his-door": String(t.x.uid) }} at={at} style={{ zIndex: 2 }}>
+      <Said tip={tip} attrs={{ "data-his-door": String(t.x.uid) }} at={at} style={{ zIndex: 2, pointerEvents: "none" }}>
         <svg width={at.w} height={at.h} viewBox={`${at.x} ${at.y} ${at.w} ${at.h}`} aria-hidden="true" style={{ position: "absolute", inset: 0, overflow: "visible" }}>
           <g dangerouslySetInnerHTML={{ __html: rod(pole + hook, 8 * u) }} />
+          {props.tips && <path d={pole + hook} fill="none" stroke="transparent" strokeWidth={22 * u} style={{ pointerEvents: "stroke" }} />}
           <circle cx={fist.x} cy={fist.y} r={11 * u} fill="#8a5239" />
           <circle cx={fist.x} cy={fist.y - 0.8 * u} r={10 * u} fill="#d99a72" />
           <circle cx={fist.x - u} cy={fist.y - 3 * u} r={6.5 * u} fill="#FFC699" />
@@ -495,13 +498,13 @@ export function GetsOut(props: { readonly things: readonly Signed[]; readonly pr
 }
 
 /** The Night Guard at the cage's door, and over each thing that walks straight out of it with the card held, that it does. */
-export function AtTheDoor(props: { readonly things: readonly Signed[]; /** The front loose Night Guard, by uid (table.tsx `atTheDoor`). */ readonly him: number | null; readonly does: readonly FoeSign[]; readonly cage: Rect; readonly stage: Rect; readonly u: number }) {
+export function AtTheDoor(props: { readonly things: readonly Signed[]; /** The front loose Night Guard, by uid (table.tsx `atTheDoor`). */ readonly him: number | null; /** His pole says what it is (`HisDoor`). */ readonly tips?: boolean; readonly does: readonly FoeSign[]; readonly cage: Rect; readonly stage: Rect; readonly u: number }) {
   const { things, does, cage, stage, u } = props;
   const him = things.find((t) => t.x.uid === props.him);
   const out = walkOutOf(does);
   return (
     <>
-      {him !== undefined && <HisDoor t={him} does={doorHeOf(does)} cage={cage} stage={stage} u={u} />}
+      {him !== undefined && <HisDoor t={him} tips={props.tips === true} does={doorHeOf(does)} cage={cage} stage={stage} u={u} />}
       {things.filter((t) => out.includes(t.x.uid)).map((t) => (
         <Said key={`walks-out-${t.x.uid}`} tip={{ title: "Walks straight out", line: `${t.x.name} runs in, and the door is short of bars, so it's loose again, halfway to breaking at most.` }} attrs={{ "data-walks-out": String(t.x.uid), "data-preview": "" }} at={tagAt(t, stage, u)} style={{ display: "flex", justifyContent: "center" }}>
           <Tag faint u={u}>WALKS OUT</Tag>
@@ -898,7 +901,7 @@ export function Signs(props: SignsProps) {
       {ending("walksIn").flatMap(({ s, faint }) => loose.filter((t) => t.x.uid === s.foe).map((t) => <WalksIn key={`walks-${s.foe}`} t={t} faint={faint} cage={props.cage} stage={props.stage} u={u} />))}
       <OtherDoorway things={props.things} out={doorwayOf(ending("stepsOut"))} door={props.preview?.door ?? props.door} held={props.preview !== null} cage={props.cage} u={u} />
       <Pulls things={props.things} ends={ending("pulled")} cage={props.cage} stage={props.stage} u={u} />
-      <AtTheDoor things={props.things} him={props.atDoor} does={does} cage={props.cage} stage={props.stage} u={u} />
+      <AtTheDoor things={props.things} him={props.atDoor} tips={props.held !== true} does={does} cage={props.cage} stage={props.stage} u={u} />
       <Threads things={props.things} stage={props.stage} u={u} />
       {props.door !== null && <OutAtTheGate things={props.things} door={props.door} then={props.preview?.door ?? null} cage={props.cage} u={u} />}
       {counted !== undefined && <NewBars n={props.bars.bars - counted.bars} old={counted.bars} who={counted.by} faint={props.bars.then} cage={props.cage} u={u} />}
