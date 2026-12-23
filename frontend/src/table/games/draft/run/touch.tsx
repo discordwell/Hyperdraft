@@ -9,11 +9,12 @@ import { splitAtTerms } from '../../../kit/Words';
 import { MagicFace, magic } from '../../../magic';
 import { say } from '../../../audio';
 import type { PackCard } from './api';
-import { Air, comesDown, edgeOf, pan, still, useCovered } from './feel';
+import { Air, DEAF_MS, comesDown, edgeOf, pan, still, useCovered } from './feel';
 
 const SLACK = 7;
 const REST_MS = 60; // so long the mouse has lain on a card
 const PRESS_MS = 430;
+const SPOT = 60; // px: so near is the same spot
 
 interface Carried {
   name: string;
@@ -34,8 +35,10 @@ const Carry = createContext<Carried | null>(null);
 /** What is being carried, and over what. */
 export const useCarried = () => useContext(Carry);
 
-export function Cards({ cards, onTap, onDrop, children, className }: {
+export function Cards({ cards, came = '', onTap, onDrop, children, className }: {
   cards: Record<string, PackCard>;
+  /** Another word whenever all of it is laid out anew (the next pack): for a moment nothing of that is taken. */
+  came?: string;
   /** 'read': the tap means only that it is wanted closer. */
   onTap: (name: string) => 'read' | void;
   onDrop: (name: string, place: string) => void;
@@ -48,10 +51,17 @@ export function Cards({ cards, onTap, onDrop, children, className }: {
   const [read, setRead] = useState<{ name: string; at: HTMLElement; pinned: boolean } | null>(null);
   const live = useRef({ onTap, onDrop, carried, read });
   live.current = { onTap, onDrop, carried, read };
+  /** Where a tap has just moved a card, and in which row: what lies there now has only come under the finger. */
+  const went = useRef<{ at: number; x: number; y: number; row: Element | null } | null>(null);
+  const lay = useRef(came);
+  useLayoutEffect(() => {
+    if (lay.current !== came) went.current = { at: performance.now(), x: NaN, y: NaN, row: root.current };
+    lay.current = came;
+  }, [came]);
 
   useEffect(() => {
     const el = root.current!;
-    let press: { pointer: number; name: string; el: HTMLElement; x: number; y: number; leafs: boolean } | null = null;
+    let press: { pointer: number; name: string; el: HTMLElement; x: number; y: number; leafs: boolean; deaf: boolean } | null = null;
     let timer: ReturnType<typeof setTimeout> | undefined;
     let leans: HTMLElement | null = null; // the card the pointer lies on
     let rests: { x: number; y: number } | null = null; // where the mouse has lain since it was let go: what comes under it by itself is not wanted closer
@@ -67,6 +77,10 @@ export function Cards({ cards, onTap, onDrop, children, className }: {
     };
     const cardAt = (t: EventTarget | null) => (t as Element | null)?.closest?.<HTMLElement>('[data-card]') ?? null;
     const placeAt = (x: number, y: number) => document.elementFromPoint(x, y)?.closest<HTMLElement>('[data-drop]')?.dataset.drop ?? null;
+    const deaf = (at: HTMLElement, x: number, y: number) => {
+      const last = went.current;
+      return !!last && performance.now() - last.at < DEAF_MS && (!!last.row?.contains(at) || Math.hypot(x - last.x, y - last.y) < SPOT);
+    };
     const empty = () => {
       cancelAnimationFrame(hand.frame);
       copy.current?.replaceChildren();
@@ -106,7 +120,7 @@ export function Cards({ cards, onTap, onDrop, children, className }: {
       if (live.current.read) setRead(null);
       if (!at) return;
       const touch = e.pointerType !== 'mouse';
-      press = { pointer: e.pointerId, name: at.dataset.card!, el: at, x: e.clientX, y: e.clientY, leafs: touch && at.closest('[data-leaf]') !== null };
+      press = { pointer: e.pointerId, name: at.dataset.card!, el: at, x: e.clientX, y: e.clientY, leafs: touch && at.closest('[data-leaf]') !== null, deaf: deaf(at, e.clientX, e.clientY) };
       if (touch) {
         timer = setTimeout(() => {
           if (!press) return;
@@ -178,10 +192,14 @@ export function Cards({ cards, onTap, onDrop, children, className }: {
           if (moved.delete(was.name) && was.el.isConnected) home(was.el, from);
           else delete was.el.dataset.lifted;
         });
-      } else {
+      } else if (!was.deaf) {
         moved.set(was.name, null);
+        const row = was.leafs ? was.el.closest('[data-leaf]') : null;
         if (live.current.onTap(was.name) === 'read') setRead({ name: was.name, at: was.el, pinned: true });
-        else say('take', { pan: pan(e.clientX) });
+        else {
+          went.current = { at: performance.now(), x: e.clientX, y: e.clientY, row };
+          say('take', { pan: pan(e.clientX) });
+        }
         requestAnimationFrame(() => moved.delete(was.name));
       }
     };
