@@ -39,7 +39,7 @@ const GAMES: readonly CardGame[] = [
   { id: 'minecraft', name: 'Minecraft', line: 'You’ve got a base with a bed in it. Dig, build, and send your mobs at theirs. Monsters come at night.', old: true,
     news: { said: 'New: a first lesson; blasts hit everybody at once', at: '2026-12-23T10:17:00Z' } },
   { id: 'cats', name: 'Cats', line: 'You’ve got a house full of cats, and everybody wants the couch. Win a round and both cats come home with you.', old: true,
-    news: { said: 'New: a first lesson, and fights that fill the garden', at: '2026-12-23T10:20:00Z' } },
+    news: { said: 'New: a first lesson; matches end in the garden', at: '2026-12-23T10:48:00Z' } },
   { id: 'depths', name: 'Depths', line: 'You’ve got a fleet of submarines. You can’t shoot what you can’t see, and shooting gives you away.', old: true,
     faces: ['card/depths/submarine_fleet/pack_leader_u_99.png', 'card/depths/submarine_fleet/light_carrier_shoho.png'],
     news: { said: 'New: a first lesson; their cards turn into boats', at: '2026-12-23T08:22:00Z' } },

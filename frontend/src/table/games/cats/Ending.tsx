@@ -2,7 +2,7 @@
 import { useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
 import type { EndingProps } from '../../module';
 import { areaOf } from './Board';
-import { layoutOf, type Layout } from './layout';
+import { layoutOf, windowBox, type Layout } from './layout';
 import type { CatsBoard } from './types';
 
 const HOP_MS = 45; // from one letter to the next
@@ -32,7 +32,10 @@ function Laid({ at, won, words, cause, told, story, record, again, decks, back }
 export function Ending(props: EndingProps<CatsBoard>) {
   const own = useRef<HTMLDivElement>(null), [at, setAt] = useState<Layout | null>(null);
   useLayoutEffect(() => {
-    const measure = () => own.current?.clientWidth && setAt(layoutOf(own.current.clientWidth, own.current.clientHeight));
+    const measure = () => {
+      const { w, h } = windowBox();
+      setAt(layoutOf(own.current?.clientWidth || w, own.current?.clientHeight || h));
+    };
     measure();
     window.addEventListener('resize', measure);
     return () => window.removeEventListener('resize', measure);
