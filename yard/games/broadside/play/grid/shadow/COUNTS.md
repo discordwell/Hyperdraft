@@ -2,6 +2,11 @@
 
 One line each: what, how many fights, what it means. How: `count.mjs`, its first lines.
 
+- 23 Dec 09:19, **whoever forgets the ships that are out** (what lies in a bay goes, and then it stays where it is) passes act 1 in 1 of 24 Hard runs, the same player who sends them on in 19; a captain costs 7.7 and 2.6.
+- 23 Dec 09:15, the ram, on decks of the sailor who wants it, 52 matches each against acts 2 and 3: she rams 0.2 times a match, about turn 7, for 7 hull; the Ram on board changes nothing (+0.5, 0.4 either way), a player who wants only that rams 0.4 times and pays 1.5 more. Without the Ram's price (4 plates at the bow, not 2): 0.6 less. **It fails at getting there.**
+- 23 Dec 09:11, guns, on decks of the sailor who wants them, 52 matches each: two Close Guns cost her 0.8 more at a reach of one space, 0.4 more at two, 0.5 less at three (0.7 either way); a Gun Deck 0.1 more, one whose guns go off by themselves 0.7 more.
+- 23 Dec 09:07, torpedoes, the same way, 78 matches each: two Spreads save 1.8, with 3 instead of 2 to a hit 2.0; a Magazine saves 0.4, **with 2 more and not 1 to a hit 1.5**; Run Again and a Slow Torpedo 1.2 (0.3 to 0.6 either way).
+- 23 Dec 08:59, **five sailors of one mind** (each takes the cards of its plan and leaves the heart of the others), 24 whole Hard runs each on the same roads: small ships 6 won, flights 2, torpedoes 1, guns 0, ram 0. Who takes what is best won 13 of 36. The torpedo sailor ends with 3.2 Torpedoes, three of them from the first deck: a run gives too few cards of one kind.
 - 23 Dec 08:46, the same captains with a Destroyer+ in their new decks or with Corvette+, Frigate+, Bombers+ in its place, 144 matches each: she loses 3.6 and 3.4 (0.4 either way). So no Destroyer+: each captain who has one leaves it to her.
 - 23 Dec 08:41, act 1 on captains who come for her from turn five on, hulls 7 to 16: 72 first acts, 62 passed; a captain costs 2.2, the Carrier 2.6; 3 of 100 end away. Long Fuse with a Corvette+ and a Frigate for his Tug and Guard Flight costs 3.3 and not 0.7 (24 matches each).
 - 23 Dec 08:32, **whole Hard runs against captains of acts 2 and 3 with better ships and one or two parts more: 36, 13 won**; the same roads without: 22. A captain costs 1.8 / 2.9 / 3.0 by act, an end 2.6 / 5.5 / 3.7; 2 end in act 1, 16 in act 2, 5 in act 3.

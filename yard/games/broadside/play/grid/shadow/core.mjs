@@ -200,12 +200,14 @@ export const berth = (s, b) => cell(s, ROWS[b % 3][b % 3 === 1 ? 1 : 0], b < 3 ?
 /** What it costs to play a card of the hand now. */
 export const costs = (s, c) => (c.free ? 0 : CARDS[c.id].cost)
 const away = (s, f) => { const hers = B.cells(her(s)); let d = 99; for (const [x, y] of FOES[f.kind] ? cellsOf(f) : [[f.x, f.y]]) for (const [a, b] of hers) d = Math.min(d, Math.abs(a - x) + Math.abs(b - y)); return d }
+/** So many spaces from hull to hull, she and the other great ship. */
+const between = (s) => { const his = B.cells(her(s.him)); let d = 99; for (const [x, y] of B.cells(her(s))) for (const [a, b] of his) d = Math.min(d, Math.abs(a - x) + Math.abs(b - y)); return d }
 /** The flights that can be called out of the deck, and then those among the spent: the heaviest first, and never by the order they lie in, for nobody knows that. (23 December: a captain counted on Fighters and Bombers came.) */
 const flights = (s) => [s.deck, s.pile].flatMap((l) => l.filter((id) => CARDS[id].fly).sort((a, b) => CARDS[b].cost - CARDS[a].cost || (a < b ? -1 : 1)))
 /** Where an order card can go: a foe by its id, 'me', or the way she should swing, `w-1` or `w1`. Orders are not counted here. */
 export function marksOf(s, id) {
   const K = CARDS[id], now = plain(id)
-  if (K.order === 'foe') return [...s.foes.filter((f) => FOES[f.kind].go && f.held < K.turns && away(s, f) <= K.within).map(fid), ...(s.him?.ships ?? []).filter((q) => q.bay === null && (q.held ?? 0) < K.turns && !inRubble(s, q.x, q.y) && away(s, q) <= K.within).map((q) => `s${q.id}`)]
+  if (K.order === 'foe') return [...s.foes.filter((f) => FOES[f.kind].go && f.held < K.turns && away(s, f) <= K.within).map(fid), ...(s.him?.ships ?? []).filter((q) => q.bay === null && (q.held ?? 0) < K.turns && !inRubble(s, q.x, q.y) && away(s, q) <= K.within).map((q) => `s${q.id}`), ...(K.great && s.him && !s.him.still && between(s) <= K.within ? ['him'] : [])]
   if (K.order === 'wheel') return s.helm ? [] : ['w-1', 'w1']
   if (now === 'scramble') return flights(s).length ? ['me'] : []
   if (now === 'aboard') return s.ships.some((p) => CARDS[p.card].fly && !CARDS[p.card].stays) ? ['me'] : []
@@ -223,7 +225,8 @@ export function lay(s, i, b, at) {
   if (K.order ? !marksOf(s, c.id).includes(at) : !(b >= 0 && b < 6 && fits(s, c.id, b))) return false
   s.hand.splice(i, 1); s.orders -= cost; say({ t: 'use', id: c.id })
   if (!K.order) { load(s, c.id, b); return true }
-  if (now === 'grapple' && at[0] === 's') { const q = s.him.ships.find((p) => `s${p.id}` === at); q.held = K.turns; if (K.draws) q.drawn = K.turns; say({ t: 'state', id: at, is: 'held' }) }
+  if (now === 'grapple' && at === 'him') { s.him.still = 1; say({ t: 'state', id: 'him', is: 'held' }) } // it goes nowhere this turn. `great` on the card, and none has it yet: counted for the ram plan (../players/)
+  else if (now === 'grapple' && at[0] === 's') { const q = s.him.ships.find((p) => `s${p.id}` === at); q.held = K.turns; if (K.draws) q.drawn = K.turns; say({ t: 'state', id: at, is: 'held' }) }
   else if (now === 'grapple') { const f = s.foes.find((q) => fid(q) === at); f.held = Math.max(f.held, K.turns); if (K.draws) f.drawn = K.turns; if (f.to) f.to = { ...f.to, x: f.x, y: f.y, face: f.face }; say({ t: 'state', id: at, is: 'held' }) }
   else if (now === 'over') { s.helm = { by: Number(at.slice(1)), in: 1, card: 1 }; settle(s); say({ t: 'order', is: 'begins', what: 'wheel', by: s.helm.by, in: 1, now: true }) } // they see it, and choose again
   else if (now === 'scramble') for (const id of flights(s).slice(0, K.flights)) { const from = s.deck.includes(id) ? s.deck : s.pile; from.splice(from.lastIndexOf(id), 1); s.hand.push({ uid: `${s.turn}.s${s.next++}`, id, free: K.free ?? 0 }) }

@@ -157,7 +157,7 @@ export function legal(s) {
 const with1 = (s, x, y) => { if (s.him) return mark(s, { on: null, x, y }); const f = target(s, { on: null, x, y }); return f && { id: fid(f) } }
 function act(s, key) {
   const [what, a, b, how] = key.split(':'), i = what === 'card' ? s.hand.findIndex((c) => c.uid === a) : -1
-  return what === 'end' ? end(s) : what === 'fire' ? fire(s) : what === 'load' ? reload(s, Number(a)) : what === 'twice' ? twice(s, a) : what === 'wheel' ? wheel(s, Number(a)) : what === 'tugs' ? pull(s, Number(a)) : what === 'ring' ? ring(s, Number(a)) : what === 'send' ? send(s, a, b, how) : i >= 0 && (/^[fmsw]/.test(b) ? lay(s, i, -1, b) : lay(s, i, Number(b)))
+  return what === 'end' ? end(s) : what === 'fire' ? fire(s) : what === 'load' ? reload(s, Number(a)) : what === 'twice' ? twice(s, a) : what === 'wheel' ? wheel(s, Number(a)) : what === 'tugs' ? pull(s, Number(a)) : what === 'ring' ? ring(s, Number(a)) : what === 'send' ? send(s, a, b, how) : i >= 0 && (/^[fhmsw]/.test(b) ? lay(s, i, -1, b) : lay(s, i, Number(b)))
 }
 /** His orders, in his own chair: `his:<key>;<key>`, or `his` alone and minds.captain gives them. */
 function orders(s, key) {
