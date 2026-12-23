@@ -5,7 +5,7 @@
 // The train heads left, so everything of the land goes to the right. Lengths are stage px unless said. A frame that is
 // not `moving` (motion off, a frozen page) is the rest picture: `way`, `clock` and `rush` 0, the same whenever taken.
 
-import type { Container } from "pixi.js";
+import type { Container, Texture } from "pixi.js";
 import type { FigureId } from "../../../../packages/shell/src/game.ts";
 import type { SceneryView } from "../../../../packages/shell/src/stage/scenery.ts";
 import { hash01 } from "../../../../packages/shell/src/stage/rig.ts";
@@ -147,6 +147,8 @@ export type Land = {
  * one it draws whole. `man`: where his feet are drawn this frame, and where in his drawing they are.
  */
 export type Gear = {
+  /** The painted horses, cut in pieces, once they are in. */
+  horses(): Texture | null;
   /** What carries a man on the rails: it lies behind the figures, on the line. */
   readonly back: Container;
   dress(who: FigureId, at: { readonly art: string; readonly pose: string; readonly w: number; readonly h: number }, layer: Container, g: Going, turned?: boolean, man?: { readonly x: number; readonly y: number; readonly feet: number }): boolean;

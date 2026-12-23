@@ -1155,6 +1155,14 @@ export class Store<G extends GameShape> {
   /** What takes back the new run he asked for, while the page finds out whether a newer build stands there to begin it on; null with none asked for. */
   private takeBack: (() => void) | null = null;
 
+  /** Whether the title and the new-run page are only gone through: the run he asked for before the script stood is about to begin (main.tsx). No stage is built for them, so its canvas does not come before what the run opens with. */
+  passing = false;
+  /** No run began: the page he is on is the one he stays on. */
+  stay(): void {
+    this.passing = false;
+    this.emit();
+  }
+
   /** Begins the run he asked for, on the newest build (StoreDeps.newest). */
   private beginRun(run: NextRun): void {
     let begun = false;
@@ -1169,6 +1177,7 @@ export class Store<G extends GameShape> {
     if (!begun)
       this.takeBack = () => {
         this.takeBack = null;
+        this.passing = false;
         stop();
       };
   }
@@ -1185,6 +1194,7 @@ export class Store<G extends GameShape> {
    */
   newRun(difficulty: Difficulty, opts: { readonly seed?: number; readonly mode?: "run" | "fixture"; readonly variant?: string | null; readonly intro?: boolean } = {}): void {
     const mode = opts.mode ?? "run";
+    this.passing = false;
     this.lift();
     const variant = this.knownVariant(opts.variant) ?? this.variantChoice;
     // Read before the run is written: the first steps are for somebody who has not played here.

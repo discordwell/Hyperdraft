@@ -178,12 +178,13 @@ const deckOf = (s: GameState): string[] => Object.values(s.run.deck).sort((a, b)
 const keysOf = (s: GameState): string[] => observe(game, s).legal.map((l) => l.key);
 
 describe("the train between fights, on the chart through step", () => {
-  it("shows The First Switch as the run opens, before the first fight, Buck's words under his name", () => {
+  it("shows The First Switch as the run opens, before the first fight, what is said there under who says it", () => {
     const s = atSwitch(SEEDS[0]!);
     const shown = observe(game, s).run.map?.scenes?.map((x) => x.id);
     expect(shown).toEqual(["a1-switch"]);
     const text = renderObservation(observe(game, s));
-    for (const l of story.scenes.find((x) => x.key === "a1-switch")!.lines!) expect(text).toContain(`Buck: “${l.text}”`);
+    const { lines } = story.scenes.find((x) => x.key === "a1-switch")!;
+    for (const l of lines!) expect(text).toContain(`${l.by === "ox" ? "Buck" : "Clinker"}: “${l.text}”`);
   });
 
   it("promise 22: Buck climbs aboard at the first switch on every run, so the first fight has his carriage", () => {

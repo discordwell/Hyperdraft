@@ -14,6 +14,8 @@ const SETTLE = { ms: 1500, car: 90 } as const;
 const HOLD_MS = 900;
 const RUN_UP = 260;
 const RUN_DOWN = 700;
+/** From a stand to the cruise: a heavy train takes the slack up first. */
+const SET_OFF_MS = 3200;
 /** To come to a halt beside what she stops at, and to gather way again. */
 const HALT = { stops: 900, starts: 1300 } as const;
 /** She pulls once more as a fight is won, before she brakes for what fell. */
@@ -38,8 +40,8 @@ export class Travel {
   stride = 0;
   pace = 1;
   private cars = 0;
-  /** What the train is doing: cruising, running (its cars fire), running hard, or coming to a stand for good. */
-  private doing: "cruise" | "run" | "hard" | "dies" = "cruise";
+  /** What the train is doing: standing, pulling out, cruising, running (its cars fire), running hard, or coming to a stand for good. */
+  private doing: "stand" | "off" | "cruise" | "run" | "hard" | "dies" = "cruise";
   /** How long the fire has been out, by the stage's time, ms. */
   private out = 0;
   private from = 1;
@@ -55,7 +57,7 @@ export class Travel {
     this.cars = cars;
   }
 
-  private turn(to: "cruise" | "run" | "hard"): void {
+  private turn(to: "off" | "cruise" | "run" | "hard"): void {
     if (this.dying) return;
     this.doing = to;
     this.pull = 1;
@@ -96,7 +98,7 @@ export class Travel {
 
   /** A car is about to fire: the train runs quicker, or goes on running hard. */
   car(): void {
-    if (this.doing === "cruise") this.turn("run");
+    if (this.doing === "cruise" || this.doing === "off") this.turn("run");
     this.until = this.clock + LAST_CAR;
     if (this.doing === "hard") this.until = Math.max(this.until, this.height);
   }
@@ -107,9 +109,24 @@ export class Travel {
     else this.stop();
   }
 
+  /** It has not left yet. */
+  waits(): void {
+    if (this.dying) return;
+    this.doing = "stand";
+    this.pace = 0;
+  }
+
+  /** It leaves, if it stood: whether it did. */
+  setOff(): boolean {
+    if (this.doing !== "stand") return false;
+    this.turn("off");
+    this.until = Number.POSITIVE_INFINITY;
+    return true;
+  }
+
   /** Whatever it was doing is over: it settles now. */
   stop(): void {
-    if (this.doing !== "cruise") this.turn("cruise");
+    if (this.doing === "run" || this.doing === "hard") this.turn("cruise");
     this.until = Number.POSITIVE_INFINITY;
   }
 
@@ -189,17 +206,19 @@ export class Travel {
       this.stride += dt;
       return;
     }
+    if (this.doing === "stand") return;
     if (this.clock >= this.until) this.stop();
     const u = (ms: number): number => Math.min(1, (this.clock - this.since) / ms);
     const rest = this.halted ? 0 : 1;
     const goal = this.doing === "hard" ? HARD * this.pull : this.doing === "run" ? RUN : rest;
-    const ms = this.doing === "hard" ? this.gathers : this.doing === "run" ? RUN_UP : this.halted ? HALT.stops : this.from >= 0 && this.from < 1 ? HALT.starts : this.from > RUN + 0.2 ? SETTLE.ms + SETTLE.car * this.cars : RUN_DOWN;
+    const ms = this.doing === "hard" ? this.gathers : this.doing === "run" ? RUN_UP : this.doing === "off" ? SET_OFF_MS : this.halted ? HALT.stops : this.from >= 0 && this.from < 1 ? HALT.starts : this.from > RUN + 0.2 ? SETTLE.ms + SETTLE.car * this.cars : RUN_DOWN;
     const k = u(ms);
     // Gathering starts slow and bites; settling lets go at once and trails off.
-    const e = this.doing === "cruise" ? 1 - (1 - k) ** 2.2 : k * k * (3 - 2 * k);
+    const e = this.doing === "off" ? k * k : this.doing === "cruise" ? 1 - (1 - k) ** 2.2 : k * k * (3 - 2 * k);
     this.pace = this.from + (goal - this.from) * e;
     this.way += CRUISE * this.pace * dt;
-    this.stride += dt * Math.sqrt(Math.max(0.6, this.pace));
+    this.stride += dt * Math.sqrt(this.doing === "off" ? this.pace : Math.max(0.6, this.pace));
+    if (this.doing === "off" && k === 1) this.turn("cruise");
     this.past.push({ at: this.clock, rush: this.rush });
     while (this.past.length > 2 && this.past[0]!.at < this.clock - KEPT) this.past.shift();
   }
