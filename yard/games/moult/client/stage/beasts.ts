@@ -64,6 +64,8 @@ export type Beast = {
 
 const over: Fall = { ms: 620, to: { rot: -2.9, about: 1, y: -0.06 }, pose: "dead", hop: 0.16, lands: 0.62, force: 0.5 };
 const crumple: Fall = { ms: 560, to: { sy: 0.62, sx: 1.14, bend: 0.16, lean: 0.1 }, pose: "dead", lands: 0.55, force: 0.35 };
+/** A shell with nobody in it any more: it comes down where it stood. */
+export const HUSK: Fall = { ms: 900, reels: { rot: 0.12, sy: 1.02 }, to: { sy: 0.52, sx: 1.14, rot: 0.2 }, pose: "dead", lands: 0.6, force: 0.9, how: "sinks", stays: true };
 const PLAIN: Omit<Beast, "moves"> = { breath: [3400, 0.012], hurt: { x: -0.16, rot: -0.1, bend: -0.08, sy: 0.95 }, heavy: 1, falls: crumple };
 
 export const BEASTS: Readonly<Record<string, Beast>> = {
@@ -221,11 +223,37 @@ export const BEASTS: Readonly<Record<string, Beast>> = {
       lunge: bite({ wind: 60, wait: 0, go: 130, stop: 50, back: 400, hit: { rot: 0.2 }, poses: ["rest", "bite"], at: 0.6, force: 0.45 }),
     },
   },
+
+  // ---- Perkin Loy: a small man in what is not his. A step back before the step forward, and his weight on the right foot.
+  loy_king: {
+    ...PLAIN, breath: [4600, 0.006], heavy: 2.4, hurt: { x: -0.03, rot: -0.03, shake: 0.012 }, falls: HUSK,
+    moves: {
+      drags: rush({ wind: 620, wait: 160, go: 240, stop: 200, stay: 140, back: 700, step: 0.55, draw: { x: 0.05, rot: 0.05, shake: 0.004 }, hit: { x: -0.02, rot: -0.09, lean: 0.05 }, poses: ["rest", "rest"], mark: "press", at: 0.2, force: 0.9 }),
+      lifts: quiet({ wind: 900, stay: 300, poses: ["rest", "lifts"], draw: { rear: 0.1, rot: 0.04, shake: 0.006 }, hit: { rear: 0.09, rot: 0.05 } }),
+      arm: rush({ wind: 420, wait: 260, go: 120, stop: 240, stay: 240, back: 760, step: 0.75, draw: { rear: 0.14, rot: 0.1, shake: 0.008 }, hit: { rear: -0.12, rot: -0.16, lean: 0.08 }, poses: ["lifts", "rest"], mark: "press", at: 0.6, force: 1 }),
+      lunge: rush({ wind: 260, wait: 60, go: 160, stop: 200, stay: 100, back: 640, step: 0.7, draw: { rear: 0.08, rot: 0.05 }, hit: { rear: -0.1, rot: -0.12 }, poses: ["rest", "rest"], mark: "press", at: 0.6, force: 0.9 }),
+    },
+  },
+  loy_her: {
+    ...PLAIN, breath: [3300, 0.012], heavy: 0.9, falls: HUSK,
+    moves: {
+      cuts: bite({ wind: 170, wait: 40, go: 60, stop: 60, stay: 60, back: 320, draw: { x: -0.12, lean: -0.08 }, hit: { lean: 0.16, reach: 0.12 }, poses: ["rest", "rest"], at: 0.62, force: 0.4 }),
+      plates: bite({ wind: 220, wait: 60, go: 70, stop: 70, stay: 60, back: 320, draw: { x: -0.1, lean: -0.06, sy: 0.94 }, hit: { lean: 0.14, reach: 0.12 }, poses: ["rest", "rest"], at: 0.62, force: 0.42 }),
+      crusher: rush({ wind: 340, wait: 230, go: 80, stop: 170, stay: 160, back: 480, step: 1, draw: { x: -0.14, lean: -0.24, bend: -0.12, rear: 0.08 }, hit: { lean: 0.3, reach: 0.12, sy: 0.95 }, poses: ["rest", "rest"], mark: "crush", at: 0.55, force: 1 }),
+      leaves: rush({ wind: 220, wait: 90, go: 90, stop: 110, stay: 80, back: 380, draw: { x: -0.12, lean: -0.16 }, hit: { lean: 0.22, reach: 0.12 }, poses: ["rest", "rest"], at: 0.6, force: 0.6 }),
+    },
+  },
+  loy_cast: { ...PLAIN, breath: [3000, 0.006], falls: HUSK, moves: { pokes: point({ wind: 260, wait: 120, go: 70, stop: 110, stay: 90, back: 380, draw: { x: -0.12, lean: -0.08 }, poses: ["rest", "rest"], at: 0.6, force: 0.6 }) } },
+  // Out of it he is a thin old man on the floor.
+  loy_open: { ...PLAIN, sheds: "wet", breath: [900, 0.02], heavy: 0.5, hurt: { x: -0.24, rot: -0.26, bend: -0.16 }, moves: { tumbles: quiet({ wind: 200, draw: { sy: 0.8, rot: 0.1 }, hit: { sy: 0.82, rot: 0.06, shake: 0.006 }, poses: ["rest", "rest"] }), runs: quiet({ wind: 60, stay: 0, back: 60, poses: ["rest", "rest"] }) } },
+  loy: { ...PLAIN, sheds: "wet", breath: [2600, 0.012], heavy: 0.5, hurt: { rot: -0.08, sy: 0.94 }, falls: { ms: 1500, to: { rot: -1.35, sy: 0.86 }, pose: "dead", lands: 0.7, force: 0.05, how: "sinks", stays: true }, moves: { sits: quiet({ wind: 200, stay: 0, poses: ["rest", "rest"], draw: {}, hit: {} }) } },
 };
 /** Man and wife are one animal; she waits half in the ground. */
 const sextonHen: Beast = { ...BEASTS["sexton"]! };
 
-export const beastOf = (id: string): Beast => (id === "sexton_hen" ? sextonHen : BEASTS[id]) ?? { ...PLAIN, moves: {} };
+/** Loy in what she broke moves as it did, on his own feet. */
+const worn = ({ hangs: _h, wings: _w, ...b }: Beast): Beast => ({ ...b, falls: HUSK });
+export const beastOf = (id: string): Beast => (id === "sexton_hen" ? sextonHen : BEASTS[id] ?? (id.startsWith("loy_") && BEASTS[id.slice(4)] !== undefined ? worn(BEASTS[id.slice(4)]!) : undefined)) ?? { ...PLAIN, moves: {} };
 
 /** A move's blow: its own line, else one by what it does: a many-hit bite, one great blow, or nothing that lands. */
 export function moveOf(id: string, move: string, hits: number, most: number): Blow {

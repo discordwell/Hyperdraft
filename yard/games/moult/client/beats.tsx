@@ -90,9 +90,19 @@ function moveIn(block: Block<GameEvent>, within: Within, at: At): { readonly uid
 
 const own = (move: string, who: FigureId, ms = 0, more: { readonly to?: FigureId; readonly n?: number } = {}): Beat => ({ beat: "own", move, who, ms, ...more });
 
-/** What Moult's own rules and the beasts' say has happened, as the stage shows it. */
+/** What it gets up as, where one that goes down in this step gets up as another: the shell he is in breaks, and he is out of it. */
+function risesIn(uid: number, e: GameEvent, within: Within): string | null {
+  const all = within[0] === undefined ? [] : flat(within[0]), i = all.indexOf(e);
+  const up = all.slice(i + 1).find((x): x is Extract<GameEvent, { readonly e: "arrived" }> => x.e === "arrived" && x.enemy === uid);
+  return up === undefined ? null : (up.def as string);
+}
+
+/** What Moult's own rules and the beasts' say has happened, as the stage shows it: and whoever speaks in it is heard. */
 function told(e: Extract<GameEvent, { readonly e: "mech" }>, at: At): readonly Beat[] {
-  if (e.by !== "moult") return [];
+  const who = (e.about as { readonly foe?: number } | undefined)?.foe, said = /“([^”]+)”/.exec((e as { readonly told?: string | null }).told ?? "")?.[1];
+  return e.by !== "moult" ? [] : [...happened(e, at), ...(who === undefined || said === undefined ? [] : [own(`says:${said}`, enemyId(who), 0)])];
+}
+function happened(e: Extract<GameEvent, { readonly e: "mech" }>, at: At): readonly Beat[] {
   const uid = (e.about as { readonly foe?: number } | undefined)?.foe;
   const foe = uid === undefined ? null : enemyId(uid);
   const still = at.level === "off";
@@ -111,6 +121,11 @@ function told(e: Extract<GameEvent, { readonly e: "mech" }>, at: At): readonly B
     case "ate": return [own("ate", HERO, still ? 0 : 300)];
     case "bodyOff": return foe === null ? [] : [own("body", foe, 0)];
     case "shuts": case "opens": case "climbs": case "halfCast": case "topples": return foe === null ? [] : [own("stir", foe, still ? 0 : 160)];
+    case "pullsOn": {
+      const into = uid === undefined ? null : ((fightOf(at.obs)?.enemies ?? []).find((x) => x.uid === uid)?.enemy ?? null);
+      return foe === null || into === null ? [] : [own(`puts:${into as string}`, foe, still ? 0 : 860, (into as string) === "loy_cast" ? { to: CAST } : {})];
+    }
+    case "sheds": return foe === null ? [] : [own("sheds", foe, still ? 0 : 420)];
     default: return [];
   }
 }
@@ -136,7 +151,7 @@ function eventBeats(e: GameEvent, within: Within, at: At): readonly Beat[] {
       if (e.target.unit === "player" && through <= 0 && (e.taken ?? 0) >= e.amount && within.some((b) => flat(b).some((x) => x.e === "mech" && x.ev === "castHit" && (x.about as { readonly foe?: number } | undefined)?.foe === undefined))) return [];
       const hit: Beat = { beat: "hit", who: whoOf(e.target), amount: through > 0 ? through : e.amount, blocked: e.amount > 0 && through <= 0, by: on || force < 0.35 ? null : force >= 0.7 ? "heavy" : "medium", ...(!on && force >= 0.75 ? { force: (force - 0.7) * 1.6 } : {}) };
       if (e.target.unit !== "enemy" || at.level === "off" || on || !kills(e, e.target.uid, within)) return [hit];
-      const held = LAST[weightAt(enemyId(e.target.uid), at) ?? "medium"] ?? 0;
+      const held = LAST[risesIn(e.target.uid, e, within) !== null ? "heavy" : weightAt(enemyId(e.target.uid), at) ?? "medium"] ?? 0;
       return held === 0 ? [hit] : [hit, own("last", enemyId(e.target.uid), held + 200, { n: held })];
     }
     case "block":
@@ -149,10 +164,14 @@ function eventBeats(e: GameEvent, within: Within, at: At): readonly Beat[] {
     case "hp":
       return e.cause === "heal" && e.delta > 0 ? [{ beat: "heal", who: whoOf(e.unit), amount: e.delta }] : [];
     case "arrived":
+      if (flat(within[0] ?? { t: "none" } as never).some((x) => x.e === "defeated" && x.enemy === e.enemy)) return [];
       return [{ beat: "arrive", who: enemyId(e.enemy), from: "right" }];
-    case "defeated":
+    case "defeated": {
+      const up = risesIn(e.enemy, e, within);
+      if (up !== null) return [own(`becomes:${up}`, enemyId(e.enemy), at.level === "off" ? 0 : 900)];
       if (e.how !== "fled" && goesOn(e, within)) return [own("falls", enemyId(e.enemy), at.level === "off" ? 0 : 90)];
       return [{ beat: "defeat", who: enemyId(e.enemy), how: e.how === "fled" ? "flee" : "fall", weight: weightAt(enemyId(e.enemy), at) }];
+    }
     case "cardMoved": {
       const from = ZONE[e.from];
       const to = ZONE[e.to];

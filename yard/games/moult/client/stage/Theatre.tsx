@@ -9,7 +9,7 @@ import { frameEnd } from "../../../../packages/shell/src/stage/frame-end.ts";
 import { graphicsOf } from "../../../../packages/shell/src/stage/graphics.ts";
 import { levelOf } from "../../../../packages/shell/src/stage/level.ts";
 import { SHARP } from "../../../../packages/shell/src/stage/resolution.ts";
-import { alone, castNow } from "./castnow.ts";
+import { alone, castNow, spoken } from "./castnow.ts";
 import { CAST, Company } from "./company.ts";
 import { flatPainter } from "./flat.ts";
 import { numbersIn } from "./numbers.ts";
@@ -108,6 +108,7 @@ function Stage(props: StageProps) {
         const { t, dur } = time.of(d);
         for (const b of d.beats) {
           company.beat(b, t, dur);
+          if (b.beat === "own" && b.move.startsWith("says:")) spoken.say({ who: b.who, words: b.move.slice(5) }, clock.now());
           if (b.beat === "hit" && b.who === CAST) castNow.loses(b.amount);
         }
         alone.set(company.won);
@@ -136,6 +137,7 @@ function Stage(props: StageProps) {
       if (!active) return false;
       if (graphics?.gone() === true) { setFlat(true); return false; }
       const p = latest.current;
+      spoken.heard(clock.now());
       if (company.moving(time.now()) || facts.moving || (!p.frozen && !company.still && clock.now() - drawn >= IDLE_MS)) end.ask();
       return active;
     });
@@ -143,6 +145,7 @@ function Stage(props: StageProps) {
     return () => {
       active = false;
       alone.set(false);
+      spoken.say(null);
       graphics?.stop();
       unsubscribe();
       replay.setReach(null);

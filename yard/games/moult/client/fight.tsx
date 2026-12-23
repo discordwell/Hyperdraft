@@ -8,7 +8,7 @@
 
 import type { CSSProperties } from "react";
 import { useState, useSyncExternalStore } from "react";
-import type { Observation } from "../../../packages/core/src/index.ts";
+import type { EncounterView, Observation } from "../../../packages/core/src/index.ts";
 import type { ActionKey, Intent, Legal, Rect, ViewProps } from "../../../packages/shell/src/game.ts";
 import type { Says } from "../../../packages/shell/src/page.ts";
 import { ActionButton } from "../../../packages/shell/src/ui/Button.tsx";
@@ -39,7 +39,9 @@ import { BehindItem } from "./grid.tsx";
 import { viewOf } from "../mechanics/moult.ts";
 import { said } from "../mechanics/words.ts";
 import { useMeanings } from "./pages/meaning.tsx";
-import { alone } from "./stage/castnow.ts";
+import { alone, spoken } from "./stage/castnow.ts";
+import { LOY } from "../content/story.ts";
+import type { BeastsView } from "../mechanics/beasts.ts";
 import { BIG, CastPlate, Shelled } from "./stage/Moult.tsx";
 import { AGAIN, AT_A_FOE, EmptyPlaces, JarFace, JarSays, LIFTS_CSS, Lifts, jarCard, rackPlaces, spotIn } from "./stage/Rack.tsx";
 import { BAR_H, HAND_LAY, HERO, countField, encounterOf, enemyId, enemyPlate, faceOf, handSpots, heroPlate, intentOf, landing, layoutOf, presentedHand, standing, traitChips } from "./table.tsx";
@@ -111,6 +113,29 @@ function FigureTip(props: { readonly name: string; readonly line: string; readon
   const tip = useTip({ title: props.name, line: props.line });
   return <span {...tip} aria-hidden="true" style={at(props.rect)} />;
 }
+
+/** What somebody in the fight says: beside his head, in the type of an event's words. */
+function Says(props: { readonly words: string; readonly f: Placed; readonly clear: Layout["window"] }) {
+  const { f } = props, w = 380;
+  const x = Math.max(props.clear.x + 12, f.feet.x - f.before * 0.5 - w - 24), y = Math.max(props.clear.y + 18, f.feet.y - f.height * 0.98);
+  return <p data-region="says" role="status" className="plate" style={{ position: "absolute", left: x, top: y, width: "max-content", maxWidth: w, boxSizing: "border-box", margin: 0, padding: "10px 18px 12px", fontSize: 23, lineHeight: 1.3, textWrap: "pretty", zIndex: "calc(var(--z-live) + 1)", pointerEvents: "none" }}>&ldquo;{props.words}&rdquo;</p>;
+}
+
+/** The order of this turn, and of the next, of one that gives them. */
+function Orders(props: { readonly e: EncounterView["enemies"][number]; readonly at: Layout["window"] }) {
+  const of = (id: string) => (props.e.traits ?? []).find((t) => t.id === id), now = of("order"), next = of("orderNext");
+  if (now === undefined) return null;
+  const broken = now.says.startsWith("Broken");
+  return (
+    <div data-region="orders" className="plate" role="status" style={{ position: "absolute", left: "50%", translate: "-50% 0", top: props.at.y + 14, padding: "8px 22px 10px", textAlign: "center", zIndex: "var(--z-live)", ...(broken ? { borderColor: "var(--hot)" } : {}) }}>
+      <span className="display" style={{ display: "block", fontSize: "var(--fs-2xl, 30px)", lineHeight: 1.1, ...(broken ? { color: "var(--hot)", textDecoration: "line-through", textDecorationThickness: 2 } : {}) }}>{now.name}</span>
+      <span style={{ display: "block", fontSize: "var(--fs-md)", lineHeight: 1.25 }}>{now.says}</span>
+      {next !== undefined && <span style={{ display: "block", marginTop: 3, fontSize: "var(--fs-sm)", opacity: 0.8 }}>{next.name}</span>}
+    </div>
+  );
+}
+/** The man himself, sitting on the floor: nothing is over him or under him. */
+const MAN = "loy";
 
 /** The word under a blow that will find nobody, in place of its number. */
 const Misses = () => <span className="display" style={{ background: "var(--chip)", color: "var(--on-chip)", border: "1.5px solid var(--chip-frame)", borderRadius: 6, padding: "1px 7px", fontSize: "var(--fs-lg)", lineHeight: 1.1 }}>misses</span>;
@@ -221,6 +246,7 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
   // The card the mouse is on.
   const [read, setRead] = useState<number | null>(null);
   const won = useSyncExternalStore(alone.subscribe, alone.get, alone.get);
+  const heard = useSyncExternalStore(spoken.subscribe, spoken.get, spoken.get);
   const dress = props.dress ?? null;
   const o = m.shown ?? m.obs;
   const enc = encounterOf(o);
@@ -253,7 +279,7 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
   }));
   const cards = held.hand.map((h): HandCard => {
     const ways = choice === null ? waysOf(m.legal, h.uid) : [];
-    if (choice === null) return { uid: h.uid, face: grown.get(h.uid)?.face ?? faceOf(h), ways, why: ways.length > 0 || enc.unused?.includes("energy") === true ? undefined : tooDear(h.cost, v?.energy ?? enc.energy), says: costSays(h.cost, ways, enc) };
+    if (choice === null) return { uid: h.uid, face: grown.get(h.uid)?.face ?? faceOf(h), ways, why: ways.length > 0 || enc.unused?.includes("energy") === true ? undefined : (tooDear(h.cost, v?.energy ?? enc.energy) ?? h.why ?? undefined), says: costSays(h.cost, ways, enc) };
     const answer = m.legal.find((x) => x.action.t === "chooseCard" && x.action.card === h.uid)?.key ?? null;
     return { uid: h.uid, face: faceOf(h), ways, answer, says: choiceSays(h.uid, answer) };
   });
@@ -312,6 +338,7 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
       {shell !== null && <CastPlate v={shell} at={l.cast} />}
       {enemies.map((e) => {
         const f = placed(enemyId(e.uid));
+        if ((e.enemy as string) === MAN) return o === m.obs ? <Says key={e.uid} words={LOY.floor} f={f} clear={l.window} /> : null;
         const next = then?.enemies.find((x) => x.uid === e.uid) ?? e;
         const turned = next !== e && shell?.moult.smells.includes(e.uid) === true;
         // A foe with two blows shows both: the one that comes as things stand, and small beside it the other. They change places as she does.
@@ -341,6 +368,13 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
           </div>
         );
       })}
+      {enemies.map((e) => <Orders key={e.uid} e={e} at={l.window} />)}
+      {heard !== null && l.figures.some((f) => f.id === heard.who) && !(o === m.obs && enemies.some((e) => (e.enemy as string) === MAN)) && <Says words={heard.words} f={placed(heard.who)} clear={l.window} />}
+      {((enc.mech?.["moult"] as { readonly beasts?: BeastsView } | undefined)?.beasts?.eats ?? false) && choice === null && (
+        <span data-region="eats" role="status" className="display" style={{ position: "absolute", left: l.hand.x, width: l.hand.w, top: l.hand.y + l.hand.h * 0.36, zIndex: "calc(var(--z-live) + 1)", display: "grid", placeItems: "center", pointerEvents: "none" }}>
+          <span style={{ padding: "4px 18px 6px", background: "var(--ink)", color: "var(--paper)", border: "2px solid var(--hot)", fontSize: "var(--fs-lg)" }}>The next card you play does nothing</span>
+        </span>
+      )}
       <Counts counts={((o as Tried).counts ?? []).filter((c) => shell === null || c.id !== "holds")} at={hero.intent} />
       {caption !== null && <Captions lines={[caption]} style={{ position: "absolute", left: l.window.x + 16, width: l.window.w - 32, top: l.window.y + 12 }} />}
       <div

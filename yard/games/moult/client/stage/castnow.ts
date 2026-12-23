@@ -21,6 +21,29 @@ export const castNow = {
   },
 };
 
+export type Speech = { readonly who: string; readonly words: string };
+let speech: Speech | null = null, until = 0;
+const hears = new Set<() => void>();
+/** What somebody in the fight says aloud: up for three seconds, or until the next is said. */
+export const spoken = {
+  get: (): Speech | null => speech,
+  subscribe: (f: () => void): (() => void) => {
+    hears.add(f);
+    return () => void hears.delete(f);
+  },
+  /** `clock`: the stage's own. */
+  say(now: Speech | null, clock = 0): void {
+    until = clock + 3000;
+    if (now === speech) return;
+    speech = now;
+    for (const f of hears) f();
+  },
+  /** Once a frame. */
+  heard(clock: number): void {
+    if (speech !== null && clock > until) spoken.say(null);
+  },
+};
+
 let gone = false;
 const told = new Set<() => void>();
 /** The last blow of a boss has landed and he starts to fall: the page goes away, and she and he are alone on it. */

@@ -120,7 +120,9 @@ export function layoutOf(box: DesignBox, enc: EncounterView, foes: readonly Enem
   const at = (x: number): Rect => ({ x: Math.round(x - 46), y: ground + 10, w: 92, h: 40 });
   const from = win.x + w * 0.41, room = win.x + w - SHADOW - from;
   // Everyone the fight began with has a place, and keeps it; more come in between, and the fallen give theirs up only for want of room.
-  const start = began(enc.case.id as string), alive = foes.map((e): Foe => ({ uid: e.uid as unknown as number, enemy: e.enemy as string }));
+  const alive = foes.map((e): Foe => ({ uid: e.uid as unknown as number, enemy: e.enemy as string }));
+  // One that has become another since is as large as what it is now.
+  const start = began(enc.case.id as string).map((x) => alive.find((e) => e.uid === x.uid) ?? x);
   const all = [...start, ...alive.filter((e) => !start.some((x) => x.uid === e.uid))];
   const least = (row: readonly Foe[]) => row.length * (PLATE_LEAST + GAP);
   const row = least(all) <= room ? all : alive;
@@ -233,7 +235,8 @@ const COUNTS_OF: Readonly<Record<string, string>> = { bodiesLeft: "bodies", on: 
 /** A foe's own rules as marks under it: each with its number now, where it keeps one, and its words. */
 export function traitChips(e: EnemyView): StatusChip[] {
   const all = e.traits ?? [];
-  const own = all.filter((t) => !all.some((r) => r.id === COUNTS_OF[t.id]));
+  // Its orders stand on the page in words.
+  const own = all.filter((t) => !all.some((r) => r.id === COUNTS_OF[t.id]) && t.id !== "order" && t.id !== "orderNext");
   return own.map((t) => {
     const live = all.find((x) => COUNTS_OF[x.id] === t.id);
     const n = live?.n ?? t.n;

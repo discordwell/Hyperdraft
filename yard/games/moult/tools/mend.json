@@ -12,5 +12,13 @@
  "hero/soft-hurt": {"by": 0.95},
  "cast/fallen": {"by": 0.86},
  "hero/soft-out": {"as": "hero/free"},
- "hero/free": {"by": 1.226, "foot": [0.745, 0.968]}
+ "hero/free": {"by": 1.226, "foot": [0.745, 0.968]},
+ "foe/loy-kings-shell": {"as": "foe/loy-king/rest"},
+ "foe/loy-kings-shell/rest": {"as": "foe/loy-king/rest"},
+ "foe/loy-hers": {"as": "foe/loy-her/rest"},
+ "foe/loy-hers/rest": {"as": "foe/loy-her/rest"},
+ "foe/loy-running": {"as": "foe/loy-open/rest"},
+ "foe/loy-running/rest": {"as": "foe/loy-open/rest"},
+ "foe/loy-sitting": {"as": "foe/loy/rest"},
+ "foe/loy-sitting/rest": {"as": "foe/loy/rest"}
 }
