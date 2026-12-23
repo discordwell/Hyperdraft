@@ -46,6 +46,8 @@ function lines(says: readonly Run[], across: number): number {
   }
   return at > 0 && at + word > across ? n + 1 : n;
 }
+/** How many lines plain words take in a place `w` wide, in letters `size` high. */
+export const rowsOf = (text: string, w: number, size: number): number => lines([{ text, in: "plain" }], w / size);
 const said = ({ text, spans }: Written): readonly Run[] => (spans ?? [{ text, changed: false }]).map((s) => ({ text: s.text, in: s.changed ? "strong" : "plain" }));
 /** The largest letters in which all of this stands on a card of `w` by `h`, `most` at most; 0 when they would be smaller than `least`. */
 /** How much larger than its words the name on a card is, and on one that says its rule short. */
