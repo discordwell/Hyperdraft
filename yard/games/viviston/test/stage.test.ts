@@ -2118,3 +2118,15 @@ test("a painted ship is told what it has of ours, and what it catches in its net
   expect(burst).not.toContain("chips");
   stage.dispose();
 });
+
+// They stood over her raised hands, with what was done to them, until the next page (2026-12-23).
+test("when the last ship of the run has broken its windows fall with it, held or not, before the page changes", async () => {
+  const s = { ...board({ hand: ["palm:9", "palm:9"], foes: [{ kind: "everythingInItsPlace", hull: 5 }, "station", "station"], on: { a0: "f1", a1: "f2" }, city: 9, lights: 9, turn: 5 }), act: 3, rank: "boss" } as State, done = step(K, s, "end"), at = (q: State): Fight => q as unknown as Fight;
+  const stage = up(1728, 934, false, false), seen = stage as unknown as { hulls: unknown; o: { her: { loosens?: () => null } } }, fell: string[] = []; expect(done.state.over).toBe("won");
+  seen.o.her.loosens = () => null; seen.hulls = { draw: () => undefined, gun: () => null, breaks: (id: string) => void fell.push(id), size: () => undefined, dispose: () => undefined };
+  await lies(stage, s);
+  let t = 0; stage.show({ see: at(s), next: at(done.state), played: { n: 1, key: "end", events: done.events as readonly Ev[] }, clock: () => t, legal: new Set() });
+  for (; t < 8000 && stage.busy; t += 16) frame?.(5000 + t);
+  expect(fell).toEqual(["f1", "f2", "f3"]);
+  stage.dispose();
+});
