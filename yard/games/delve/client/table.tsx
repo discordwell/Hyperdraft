@@ -885,6 +885,9 @@ export function stonedNow(m: Pick<Model, "obs" | "shown" | "view">): ReadonlySet
   return new Set(o.turn.after.foes.filter((f) => f.lost && !f.down).map((f) => f.uid));
 }
 
+/** What is said over a foe, or over one on his way, is at least so wide, and stands so high over his head's place. */
+const OVER = { w: 110, h: 64 } as const;
+
 /**
  * What the stage stands now (Views.stage): Wren, each foe the replay has brought in (dark while it stands unlit on the
  * Fell, until a light the Work fires reaches it, or while the Work as laid would leave it in the dark), and each arrival the noise has told, waiting dark past the light. Null
@@ -927,7 +930,13 @@ export function sceneOf(m: Model, box: DesignBox): StageScene | null {
   });
   // Where each block of the course is, across the stage: Wren goes to the block her card lies on (plan.ts).
   const spots = Array.from({ length: course?.len ?? 0 }, (_, i) => cellAt(l.course, i)).map((r) => r.x + r.w / 2 - l.stage.x);
-  const scene: CourseScene = { rect: l.stage, backdrop: look.backdrop(place), figures: [...figures, ...waiting], acting: null, bandTop: l.bandTop, spots, row: cellAt(l.course, 0).y - l.stage.y, hollow: { x: l.den.x + l.den.w * 0.65 - l.stage.x, y: l.den.y + l.den.h * 0.15 - l.stage.y }, yard: course?.foes.some((f) => f.ask === "maren") === true, low: isLow(m.view?.inner.hp ?? o.inner.run.hp, o.inner.run.maxHp), boss: bossSeen(m, box.form), hole: course?.behind === undefined ? null : { boards: course.behind.boards }, below: [...belowOn(m)] };
+  const tells = [...l.figures, ...l.told].flatMap((f) => {
+    const drawn = f.id === HERO ? undefined : [...figures, ...waiting].find((x) => x.id === f.id);
+    if (drawn === undefined) return [];
+    const w = Math.max(OVER.w, f.height * figureAspect(drawn.art)), y = f.intent.y - OVER.h;
+    return [{ x: f.feet.x - w / 2, y, w, h: f.feet.y - y }, f.plate].map((r) => ({ ...r, x: r.x - l.stage.x, y: r.y - l.stage.y }));
+  });
+  const scene: CourseScene = { rect: l.stage, told: tells, backdrop: look.backdrop(place), figures: [...figures, ...waiting], acting: null, bandTop: l.bandTop, spots, row: cellAt(l.course, 0).y - l.stage.y, hollow: { x: l.den.x + l.den.w * 0.65 - l.stage.x, y: l.den.y + l.den.h * 0.15 - l.stage.y }, yard: course?.foes.some((f) => f.ask === "maren") === true, low: isLow(m.view?.inner.hp ?? o.inner.run.hp, o.inner.run.maxHp), boss: bossSeen(m, box.form), hole: course?.behind === undefined ? null : { boards: course.behind.boards }, below: [...belowOn(m)] };
   return scene;
 }
 

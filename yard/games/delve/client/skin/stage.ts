@@ -8,7 +8,7 @@ import type { Rig } from "../../../../packages/shell/src/stage/director.ts";
 import { StageDriver } from "../../../../packages/shell/src/stage/driver.ts";
 import { RETURN_MS } from "../../../../packages/shell/src/stage/timing.ts";
 import { BOSS_FALLS, BREAKS_OFF, COLD_TO, COMES_UP, CRACKS_ON, FELLED, FIGHT_WON, LAST_BLOW, GETS_UP, GOES_UNDER, KING_HEAVES, ROUNDS, SPILLS, STONE_FROM, STOPPED, WAKES_UP, WREN_FALLS, TOR_RISES, CRACKS_OPEN, gapesAfter, KING_COMES } from "../foe-looks.ts";
-import { BELOW, IN_HOLE, belowOf, bossOf, holeOf, hollowOf, ontoOf, planOf, rowOf, runOf, lowOf, spotsOf, yardOf, type BossKey } from "../plan.ts";
+import { BELOW, IN_HOLE, belowOf, bossOf, holeOf, hollowOf, ontoOf, planOf, rowOf, runOf, lowOf, spotsOf, toldOf, yardOf, type BossKey } from "../plan.ts";
 import { HERO, HERO_OUT, foeFigure } from "../shape.tsx";
 import { INK as I, type Lighting } from "../skin.tsx";
 import { Actor, type Foe, type Ground } from "./actor.ts";
@@ -82,9 +82,6 @@ const GOES_WITH = .3;
 
 /** Two figures stand clear of one another this far apart, of both their pictures' widths. */
 const CLEAR = .46;
-
-/** The part of the stage that is a foe's own, with its intent over it, against its picture: nothing in the room moves there. What is said of those on their way stands higher over them. */
-const ABOUT = { wide: 1.1, tall: 1.35, waiting: 2.1 } as const;
 
 /** A Hall Miner climbs down onto her course in so long (ms). */
 const CLIMBS = 420;
@@ -649,12 +646,9 @@ export class FightStage {
       if (typeof requestIdleCallback === "function") requestIdleCallback(() => void this.flare?.());
     }
     stamp(surface(this.background), 0, h-rh*unit, rw*unit, rh*unit);
-    // What lives in it, but nothing near a foe, its intent and its plate.
+    // What lives in it, but nothing by a foe, his intent and his plate.
     const lives = !reduced && !show.frozen, rests = lives && !this.moving();
-    aliveIn(this.background).draw(stamp, lives ? now : 0, unit, h-rh*unit, [...director.rigs.values()].filter(r => r.kind !== "down" && r !== this.hero()).map(r => {
-      const wide = r.height*figureAspect(r.art)*ABOUT.wide, tall = r.height*(r.kind === "waiting" ? ABOUT.waiting : ABOUT.tall);
-      return { x: r.slot.final()-wide/2, y: r.feetY-tall, w: wide, h: tall };
-    }));
+    aliveIn(this.background).draw(stamp, lives ? now : 0, unit, h-rh*unit, toldOf(scene));
     const flares = reduced || this.flares === null ? 0 : flareAt(now-this.flares);
     if (flares > 0) stamp(this.flare!(), 0, h-rh*unit, rw*unit, rh*unit, flares);
     director.level = reduced ? "light" : show.level;
