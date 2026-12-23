@@ -20,9 +20,9 @@ const keep = (which: "leftmost" | "all"): StaticMod => ({ mod: "endOfTurnKeep", 
 /** `acts: []` keeps a lantern out of what is found later. */
 const lantern = (...r: Parameters<typeof relic>): RelicDef => ({ ...relic(...r), acts: [] });
 export const lanterns = [
-  lantern("flint", "Twin Flint", "rare", "On turn 1, gain 1 energy and draw 2 cards.", [first(oil(1), draw(2))]),
-  lantern("storm", "Storm Lantern", "rare", "When you end your turn with 1 energy, gain 5 Block.", [turnEnd([block(5)], sparked)]),
-  lantern("coal", "Hot Coals", "rare", "Once a card has burned in a fight, gain 1 more energy each turn.", [more(1, atLeast(burned, 1))]),
+  lantern("flint", "Twin Flint", "rare", "On turn 1, gain 1 energy and draw a card.", [first(oil(1), draw(1))]),
+  lantern("storm", "Storm Lantern", "rare", "When you end your turn with 1 energy, gain 8 Block.", [turnEnd([block(8)], sparked)]),
+  lantern("coal", "Hot Coals", "rare", "Once a card has burned in a fight, gain 1 more energy and draw 1 more card each turn.", [more(1, atLeast(burned, 1)), cards(1, atLeast(burned, 1))]),
   lantern("jar", "Oil Jar", "rare", "Energy you do not spend stays for your next turn.", [{ mod: "energyCarry", cap: 10 }]),
   lantern("paper", "Paper Lantern", "rare", "The fourth card you play each turn gives 1 energy.", [on("played", [oil(1)], exactly(plays, 4))]),
 ];

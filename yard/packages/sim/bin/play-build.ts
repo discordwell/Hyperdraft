@@ -40,7 +40,8 @@
 //   --again FILE       the runs of rows made with --acts gone through again by their own actions: no player thinks, so
 //                      it takes a second a run, and a newer --acts reads them anew
 //   --again ROWS --given FILE   fights of those runs begun anew by the player, each as it came to be and with each thing of
-//                      FILE given (src/given.ts): [{"id": "Mailbag", "relics": ["mailbag"], "acts": [2, 3]}], or "cards". --tiers
+//                      FILE given (src/given.ts): [{"id": "Mailbag", "relics": ["mailbag"], "acts": [2, 3]}], or "cards"; or
+//                      {"id": "Rookery", "room": "moth_3_rookery", "acts": [3]}: that fight in its place. --tiers
 //                      elite,boss says which kinds of fight (the default), --each N how many of every act and kind (8)
 //   --positions FILE   in place of whole runs, fights set up by hand (src/position.ts), each with the shuffles of N seeds,
 //                      by the player and by the line that goes with it: whether it finds what is there to be done

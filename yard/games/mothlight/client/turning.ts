@@ -19,7 +19,7 @@ import { nightOver } from "./asleep.ts";
 import { carries, opens, setsOut, waitsFor, wayOf } from "./passages.ts";
 import { sew } from "./sewn.ts";
 import { holds, saidOf } from "./sums.ts";
-import { asLamp, bump, lastRelic, takeAway } from "./taken.ts";
+import { asLamp, bump, lastRelic, pour, takeAway } from "./taken.ts";
 
 export type PageForm = "open" | "covered";
 type Spot = { readonly x: number; readonly y: number };
@@ -33,9 +33,9 @@ type Spot = { readonly x: number; readonly y: number };
  * The trading boat that lies `alongside` already is there sooner, and she falls `astern` as she is left. What `rises` is a
  * fight's hand, gone on with from the title.
  */
-export const TURNS = { flies: 620, falls: 260, comes: 380, waits: 260, hands: 800, sews: 410, beside: 600, sleeps: 900, ends: 900, alongside: 240, astern: 520, rises: 460 } as const;
+export const TURNS = { flies: 620, falls: 260, comes: 380, waits: 260, hands: 800, sews: 640, beside: 600, sleeps: 900, ends: 900, alongside: 240, astern: 520, rises: 460 } as const;
 
-const PIECES = ".title-side, .shore-head, .shore-foot, .shore-side, .deal > *, .things > *, .setting-out > *, .shore-main > *:not(.deal, .things, .setting-out)";
+const PIECES = ".title-side, .shore-head, .shore-foot, .shore-side, .deal > *, .things > *, .setting-out > *, .shore-main > *:not(.deal, .things, .setting-out), [data-over-sea] > [data-shade], [data-over-sea] > .road-page";
 const CHOICES = ".deal-card, .thing";
 /** What of a page may be half come, dimmed, lifted or lit as it is left, and how that shows. */
 const STANDS = `${PIECES}, ${CHOICES}, .shore-page, .deal-face, .thing-picture, .trader-rides, .trader-sways`, LIT = "button:hover, button:focus-visible";
@@ -111,13 +111,15 @@ function copyAsItStands(el: HTMLElement): HTMLElement {
   return copy;
 }
 
+/** At which part of its way a thing is where it is kept: what is left of it is its going in. */
+export const LANDS = 0.92;
 /** Sends a thing `x`, `y` px on its way, `after` ms from now: it comes up toward you first, and is small as it gets there. It `stays` there where that is its place, and else goes in. */
 export const fly = (thing: HTMLElement, x: number, y: number, ms: number, small = 0.1, after = 0, stays = false): Animation =>
   thing.animate(
     [
       { translate: "0 0", scale: 1, opacity: 1, easing: "cubic-bezier(0.2, 0.8, 0.4, 1)" },
       { translate: "0 -26px", scale: 1.07, opacity: 1, offset: 0.24, easing: "cubic-bezier(0.6, 0, 0.8, 0.4)" },
-      { translate: `${x}px ${y}px`, scale: small, opacity: 1, offset: 0.92 },
+      { translate: `${x}px ${y}px`, scale: small, opacity: 1, offset: LANDS },
       { translate: `${x}px ${y}px`, scale: stays ? small : small * 0.4, opacity: stays ? 1 : 0 },
     ],
     { duration: ms, delay: after, fill: "both" },
@@ -302,6 +304,17 @@ function sinks(side: HTMLElement, pace: number): readonly Animation[] {
   });
 }
 
+/** A piece that goes leaves the list that scrolls first: at the list's edge it was cut off (filmed 2026-12-23). */
+function outOfList(piece: HTMLElement, copy: HTMLElement): void {
+  const list = piece.closest<HTMLElement>(".deal[data-scrolls]");
+  if (list === null) return;
+  const at = middle(piece, copy), w = piece.offsetWidth, h = piece.offsetHeight, out = list.cloneNode() as HTMLElement;
+  out.removeAttribute("data-scrolls");
+  Object.assign(out.style, { position: "absolute", left: `${at.x - w / 2}px`, top: `${at.y - h / 2}px`, width: `${w}px`, height: `${h}px`, maxWidth: "none" });
+  out.append(piece);
+  copy.append(out);
+}
+
 /** Sends the page left behind on its way. `over`: the next one, where that is a picture that takes `comes` to come over it. */
 function go(over: HTMLElement | null, comes = 0): readonly Animation[] {
   if (left === null) return [];
@@ -345,6 +358,9 @@ function go(over: HTMLElement | null, comes = 0): readonly Animation[] {
         ends.push(piece.animate([{}, { opacity: 0, translate: drops ? "0 60px" : "0 0" }], { duration: TURNS.falls * pace, easing: drops ? "ease-in" : "ease-out", fill: "both" }));
         continue;
       }
+      outOfList(piece, copy);
+      // It was copied under the press, and is let go of (press.ts).
+      if (moves(thing)) thing.style.filter = thing.style.translate = "";
       // A thing goes, and what was said of it stays behind.
       const words = piece.querySelector(".thing-words"), shown = piece.querySelector(".thing-picture") ?? thing!, from = middle(shown, copy), x = to.x - from.x, y = to.y - from.y;
       // One card of a pile goes: those under it stay behind with the rest.
@@ -354,7 +370,7 @@ function go(over: HTMLElement | null, comes = 0): readonly Animation[] {
       // It grows small about what is seen of it: about the middle of a lantern and its words, it came down beside Pip's hand.
       const about = middle(shown, piece);
       piece.style.transformOrigin = `${about.x}px ${about.y}px`;
-      const face = thing!.querySelector(".deal-face"), sewn = sews(copy) && moves(face) ? sew(face, pace) : [], after = sewn.length === 0 ? 0 : TURNS.sews * pace;
+      const face = thing!.querySelector(".deal-face"), sewn = sews(copy) && moves(face) ? sew(face, piece.querySelector<HTMLElement>(".deal-was > .deal-face"), pace, TURNS.sews) : [], after = sewn.length === 0 ? 0 : TURNS.sews * pace;
       const lamp = thing!.matches(".thing") && handOf(copy) === null ? asLamp(landing(thing!), shown.getBoundingClientRect().width) : null;
       const way = fly(piece, x, y, TURNS.flies * pace, lamp ?? 0.1, after, lamp !== null);
       ends.push(...sewn, way);
@@ -413,6 +429,8 @@ export function useTurning(form: PageForm, pace: number): RefObject<HTMLDivEleme
       if (waits > 0) all.push(noPressIn(el, waits * takes));
       untilPressed(all);
     }
+    // The last page of a run lost lies on the water of its last fight, which goes on under it.
+    if (into === "open" && last && takes > 0 && moves(el)) el.animate([{ opacity: 0 }, { opacity: 1 }], { duration: TURNS.ends * takes, easing: "ease-in-out" });
     // The pointer lies where the last page left it: what comes up under it is not pointed at until it moves. After a fight
     // it lay on one prize of three, and the others stood dimmed (filmed 2026-12-23).
     el.dataset["unmoved"] = "";
@@ -436,6 +454,8 @@ export function useTurning(form: PageForm, pace: number): RefObject<HTMLDivEleme
         if (done?.matches('[data-control="rest"]') === true) el.dataset["slept"] = "";
         if (done?.matches('[data-move-on="leave"]') === true) el.dataset["left"] = "";
         if (done?.matches('[data-control="bed"]') === true && now.current.pace > 0 && moves(el)) nightOver(el, TURNS.sleeps * now.current.pace, "morning");
+        const pays = done?.querySelector<HTMLElement>("[data-pays]"), had = saidOf("gold");
+        if (pays != null && had !== null) pour(pays, "gold", { of: "gold", was: had, n: Number(pays.dataset["pays"]) }, now.current.pace, 0, el);
         if (done != null) takeAway(meantBy(by.closest("[data-action-key]") ?? by), el, now.current.pace);
         return;
       }

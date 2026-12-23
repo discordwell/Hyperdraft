@@ -1,3 +1,5 @@
+import { titleLetters } from "./letters.ts";
+
 /** The shell's way to the rules and the plan, at the corner of a page with no quay: on the title from its first frame. */
 export const cornerStyle = `.left-corner { display: flex; gap: 8px; }
 :is([data-region="page-rules"], .left-corner) button { text-transform: lowercase; font-size: 19px; min-height: 44px; padding: 0 22px; }
@@ -7,15 +9,18 @@ export const cornerStyle = `.left-corner { display: flex; gap: 8px; }
 // on stand in the dark half, the first of them lit. The words' case is set here as in skin/pages.ts, for the title stands
 // before the script that adds those rules has come (packages/shell/src/app/early.ts).
 export const harbourStyle = `
+${titleLetters}
 .title-shade { position: absolute; inset: 0; pointer-events: none; background: linear-gradient(90deg, #040a1cf2, #071326c4 30%, transparent 58%), linear-gradient(0deg, #04061799, transparent 30%); }
 .title-side { position: absolute; left: max(26px, calc(118 * var(--u))); top: 0; bottom: 0; width: max(240px, 36%); display: flex; flex-direction: column; justify-content: center; align-items: flex-start; gap: max(12px, calc(44 * var(--u))); padding-bottom: calc(40 * var(--u)); }
 /* After another page it comes once that one's own line is gone (turning.ts). */
 .harbour[data-follows] .title-side { animation: title-follows 300ms ease-out 130ms both; }
 @keyframes title-follows { from { opacity: 0; } }
-.harbour .name { text-transform: none; font-family: var(--font-display); font-size: max(46px, calc(122 * var(--u))); line-height: 1; letter-spacing: -0.01em; color: #eaf3f6; text-shadow: 0 0 calc(50 * var(--u)) #7fb6be55; }
+.harbour .name { text-transform: none; font-family: "Title letters", var(--font-display); font-size: max(46px, calc(122 * var(--u))); line-height: 1; letter-spacing: -0.01em; color: #eaf3f6; text-shadow: 0 0 calc(50 * var(--u)) #7fb6be55; }
 .harbour .name span { color: #ffd489; text-shadow: 0 0 calc(34 * var(--u)) #ffb94fb0, 0 0 calc(90 * var(--u)) #ff9c3a66; }
+/* Over the name, taking no room of its own, so nothing under it stands elsewhere for it. */
+.harbour .first-words { position: relative; top: -7px; height: 0; margin: 0 0 calc(-1 * max(12px, calc(44 * var(--u)))) calc(6 * var(--u)); display: flex; align-items: flex-end; white-space: nowrap; color: #cfdee6; font-size: max(17px, calc(27 * var(--u))); }
 .harbour nav { display: flex; flex-direction: column; align-items: flex-start; gap: max(8px, calc(15 * var(--u))); }
-.harbour nav button { text-transform: none; letter-spacing: 0.005em; min-height: max(44px, calc(56 * var(--u))); padding: 0 max(20px, calc(32 * var(--u))); font-size: max(18px, calc(27 * var(--u))); }
+.harbour nav button { text-transform: none; font-family: "Title letters", var(--font-display); letter-spacing: 0.005em; min-height: max(44px, calc(56 * var(--u))); padding: 0 max(20px, calc(32 * var(--u))); font-size: max(18px, calc(27 * var(--u))); }
 .harbour nav button.first { min-height: max(48px, calc(66 * var(--u))); margin-bottom: calc(6 * var(--u)); padding: 0 max(24px, calc(42 * var(--u))); font-size: max(19px, calc(31 * var(--u))); }
 /* Where the run stands is said inside the board's rim. */
 .harbour nav button:has([data-region="goes-on"]) { padding-top: max(7px, calc(9 * var(--u))); padding-bottom: max(12px, calc(16 * var(--u))); line-height: 1.1; }

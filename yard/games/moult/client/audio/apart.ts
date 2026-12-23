@@ -1,5 +1,8 @@
 // The sounds are worked out sample by sample, a few hundred of them from the first press on. On the page's own thread
 // the longest held it for 50 ms at a time, just as the first pages turned (2026-12-23); so a thread of their own does it.
+// The shell asks for them one by one, as the page has a moment to spare (its audio/takes.ts). On a fast machine that is as
+// good without this thread; on a phone four times slower the page alone had about half of them at best 14 s after the first press,
+// and this thread all (2026-12-23).
 
 import type { AudioSound } from "../../../../packages/shell/src/game.ts";
 import type { Made } from "./matter.ts";

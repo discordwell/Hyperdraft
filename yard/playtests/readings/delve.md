@@ -1,10 +1,10 @@
-# Delve!: the next Hard, five rooms and The Mason moved (0f7dd59db, not out yet), read by 15:53 UTC on 23 December 2026
+# Delve!: the build that is live since 19:59 UTC on 23 December 2026 (03c6ba5fda), read by 19:59 UTC
 
-- **A strong human should still win between a quarter and a bit over half of the runs on Hard.** Our strongest test player, which chooses its cards by trial fights and looks three turns ahead, won 13 of 30. On the same 30 starts it won 15 on the build before (c6684d0e7), so the two cannot be told apart.
-- **A player with a person's habits still wins almost nothing:** 2 of 30, from 1. Hard no longer opens with the wolves, and it now loses 5 runs in Act 1, from 9.
-- **Runs now end where they should.** Of the strongest's 17 lost runs 11 ended at a boss, from 4 of 15. Ordinary rooms ended 2 runs in 178 meetings, from 8 in 176.
-- **The Mason is the wall of this build.** He takes 28.6 health, from 16.2, and ended 5 of 27 meetings, from 1 of 24. With habits he ended 5 of 15. His Spear on turn three takes 18 of it: have Guard ready for that turn, since walls do not stop it.
-- **Two rooms became lighter than meant.** Crawlers takes 9 health, from 31. The hard fight The Thing in the Lake takes 12, from 26, because its eel shocks for less too.
-- **Miner, Hound and Mender is a real fight now,** 20 health, from 9, and it ended none of 19.
-- **What to change first:** nothing more on The Mason. If Hard should be harder, give The Thing in the Lake its old Shock back and Crawlers about half of what it lost. Then look at Act 3's light rooms, Lamp-eaters and A Mender at the Wall.
-- How: 60 runs on Hard from the same 30 starts, 30 by each player; both see only what a player sees. Regular was not played.
+- **A strong human should win between a quarter and a bit over half of the runs on Hard.** Our strongest test player, which chooses its cards by trial fights and looks three turns ahead, won 12 of 30 on f57d6ccfde. Three rules have changed since (Temper, one room, one boss), and no whole runs were counted on the new ones.
+- **A player with a person's habits wins next to nothing on Hard:** 0 of 30 there. Of its runs 27 reached Act 2 and 9 reached Act 3.
+- **A Lamp on the Stair is fair now.** The Ravine Climber climbs out first and grabs from turn three, where it used to strike on turn two, unannounced. Eighteen meetings begun again from their doors: 8 lost now, 11 before. The strongest player's ten doors cost 23.0 health, from 30.7, and lost 3, from 6. Whoever comes in whole loses 1 of 6; with 30 health or less, 6 of 7.
+- **Temper is a bargain, not a strong first card.** Opened with it the strongest won 2 of 14 starts, with its own card 5 of the same 14. The new rule helps in Act 2, 23.3 health a fight from 26.3. But its decks come to Act 2 with fewer things that stand, 2.6 against 3.8.
+- **The Mason has a new form.** He lays two steps after his Break and treads the ones left on his next turn, and any card laid on a step breaks it. The game's lead played twenty meetings with the strongest player: 21.2 health each, and one ended. We have not counted him ourselves. On f57d6ccfde he took 18.9.
+- **Act 2 is where runs end:** 10 of the strongest's 18 lost runs and 18 of the habits' 30, on f57d6ccfde. The Thing in the Lake ended 5 of 15 meetings, all five of runs that came in with 39 health or less. It stays as it is.
+- **What to change first:** nothing. The room and the card we asked about are both settled.
+- How: Hard only. Whole runs: 30 by each player on f57d6ccfde. Temper: fourteen starts, and the room: eighteen doors, both on b85c6338f, which has this build's rules but for The Mason. On this build itself we played one run, to see that it plays through to its end. Both players see only what a player sees.

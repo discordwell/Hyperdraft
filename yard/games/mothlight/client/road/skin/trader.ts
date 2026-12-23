@@ -91,8 +91,8 @@ export const traderStyle = `
 .trader-lamp{position:absolute;width:40px;height:24px}
 .trader-find{display:block;position:absolute;left:50%;top:0;translate:-50% 0;filter:drop-shadow(0 6px 6px ${night(0.7)})}
 .trader-said{position:absolute;display:grid;justify-items:center;align-content:start;text-shadow:${shadowText};color:var(--pale)}
-.trader-said b{font-family:var(--font-display);font-weight:400;display:inline-flex;align-items:center;gap:14px;line-height:1.1}
-.trader-said b>span{display:inline-flex;align-items:center;gap:6px;color:var(--warm)}
+.trader-said b{font-family:var(--font-display);font-weight:400;display:flex;flex-wrap:wrap;justify-content:center;align-items:baseline;column-gap:12px;line-height:1.1;white-space:nowrap}
+.trader-said b>span{font-size:0.84em;color:var(--warm)}
 [data-out] .trader-said b>span{color:var(--soft)}
 [data-out] .trader-find{filter:brightness(.62) saturate(.8)}
 .trader-said .rule{display:block;text-wrap:balance}
