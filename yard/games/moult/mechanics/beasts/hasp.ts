@@ -62,7 +62,7 @@ const reddens = (a: At, r: { readonly per: number }): number => 1 + Math.floor(a
 export const HASP: Table<HaspRule> = {
   // n: turns he has sharpened.
   waits: {
-    words: { name: "Waits for you", says: (r) => `It leaves you alone while you have Shell on, and sharpens. Go Soft and it cuts. From turn ${r.until} it waits no more.` },
+    words: { name: "Waits for you", says: (r) => `It leaves you alone while you have Shell on, and sharpens. Go Soft and it cuts. From turn ${r.until} it cuts anyway.` },
     live: true,
     put: (a, r) => (a.es.enc.turn + (yourTurn(a.es) ? 0 : 1) >= r.until ? "opens" : soft(a.es) ? (LUNGE as string) : null),
     size: (a, r, move, n) => (move === (LUNGE as string) ? n + r.n * a.mine.n : n),
@@ -142,7 +142,7 @@ export const HASP: Table<HaspRule> = {
   },
   // done: she knows; in: it is a sham.
   sham: {
-    words: { name: "One big claw", says: (r) => `It is real, or it grew back and there is nothing in it: then it does ${r.n}. One hit of ${r.tells} or more tells you which.` },
+    words: { name: "One big claw", says: (r) => `Either the claw is real, or it grew back with nothing in it and does ${r.n}. One hit of ${r.tells} or more tells you which.` },
     size: (a, r, move, n) => (move === r.on && a.mine.done && a.mine.in ? r.n : n),
     // The forecast is told no more than she is: it reads the whole blow.
     acts: (a, r) => void (shows(a.e) === r.on && !a.mine.done && a.es.run.ahead !== true && found(a)),
@@ -188,7 +188,7 @@ export const HASP: Table<HaspRule> = {
     acted: (a) => void Object.assign(a.mine, { done: false, flat: false }),
   },
   queues: {
-    words: { name: "They queue", says: () => "Kill one, and every smaller one moves up a suit, whole." },
+    words: { name: "They queue", says: () => "Kill one, and every smaller one moves up a suit, with full health." },
     fell(a, r) {
       for (const e of a.es.enc.enemies) {
         const at = r.suits.indexOf(e.enemy);
@@ -217,7 +217,7 @@ export const HASP: Table<HaspRule> = {
   },
   // n: cards it has counted.
   door: {
-    words: { name: "Behind a door", says: (r) => `While the door is shut you cannot hurt it, and it counts your cards. Then it comes out: ${r.each} for each.` },
+    words: { name: "Behind a door", says: (r) => `While the door is shut you cannot hurt it, and it counts your cards. Then it comes out, and hits ${r.each} harder for each.` },
     takes: (a, r, n) => (shows(a.e) === r.on ? 0 : n),
     instead: (a, r) => (shows(a.e) === r.on ? "The door is shut: it does nothing." : null),
     size: (a, r, move, n) => (move === "comes" ? n + r.each * a.mine.n : n),

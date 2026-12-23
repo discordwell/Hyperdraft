@@ -64,7 +64,7 @@ export const WOOD: Table<WoodRule> = {
     },
   },
   nips: {
-    words: { name: "Takes a limb", says: () => "If its jaws reach your health, they take a limb. When you moult it grows back." },
+    words: { name: "Takes a limb", says: () => "If its jaws reach your health, they take a limb." },
     // Sprung, it shows itself spent before the bite lands.
     landed(a, r, hit, move) {
       if ((move !== r.on && move !== "spent") || (hit.lost ?? 0) <= 0 || !spare(a)) return;
@@ -138,10 +138,10 @@ export const WOOD: Table<WoodRule> = {
     words: { name: "One nest", says: (r) => `When one dies, the others smell it and hit ${r.n} harder.` },
     fell(a, r) { for (const e of a.es.enc.enemies) if (e.enemy === a.e.enemy) might(a.es, e, r.n); },
   },
-  reaches: { words: { name: "Long in the face", says: () => "After it squeaks, its next bite goes past Shell." } },
+  reaches: { words: { name: "Narrow head", says: () => "After it squeaks, its next bite goes past Shell." } },
   // in: he is in a cast; n: the Shell it had.
   dresses: {
-    words: { name: "Wants a shell", says: () => "If your cast is lying there when your turn ends, it gets into it and wears its Shell." },
+    words: { name: "Wants a shell", says: () => "If your cast is lying there when your turn ends, it gets in and wears its Shell." },
     put: (a) => (a.mine.in ? "swings" : null),
     dusk(a) {
       const { es, s, e, mine } = a;
@@ -167,7 +167,7 @@ export const WOOD: Table<WoodRule> = {
       if (a.mine.n === 0) return;
       a.mine.n = 0;
       a.mine.more += r.sand;
-      say(a, "climbs", 0, "She is back at the lip.");
+      say(a, "climbs", 0, "You are back at the lip.");
     },
     acted(a, r, move) {
       if (move === "sand") a.mine.n += 1;
@@ -208,7 +208,7 @@ export const WOOD: Table<WoodRule> = {
   },
   // in: it is behind its lid; done: it has had it.
   lid: {
-    words: { name: "Shuts its door", says: (r) => `No hit takes it past half its health. There, once, it goes in behind a lid of ${r.shell} Shell and heals ${r.heals} a turn. It cannot smell you in there.` },
+    words: { name: "Shuts its door", says: (r) => `At half its health it goes in, once, behind a lid of ${r.shell} Shell, and no hit takes it lower before that. In there it heals ${r.heals} a turn and cannot smell you.` },
     put: (a) => (a.mine.in ? "shut" : null),
     // The blow that would have carried it past half meets the door.
     takes: ({ e, mine }, _r, n) => (mine.done ? n : Math.min(n, e.block + Math.max(0, e.hp - Math.floor(e.maxHp / 2)))),
@@ -233,7 +233,7 @@ export const WOOD: Table<WoodRule> = {
   },
   // done: it has taken a limb this turn.
   limbs: {
-    words: { name: "Takes limbs", says: () => "Each turn that it draws blood, it takes a limb. When you have none to spare it carries you off, until you moult." },
+    words: { name: "Takes limbs", says: () => "Each turn that it reaches your health, it takes a limb. When you have none to spare it carries you off, until you moult." },
     live: true,
     put: (a) => (spare(a) ? null : "carries"),
     landed(a, _r, hit) {

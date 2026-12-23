@@ -165,7 +165,7 @@ export const KING: Table<KingRule> = {
     marks: ({ mine }) => (mine.in ? [{ id: "fed", name: "Has had its taste", says: "Your cards work for the rest of this turn." }] : [{ id: "hungry", name: "Tastes the next card", says: "It will do nothing." }]),
   },
   heads: {
-    words: { name: "Wants the head", says: (r) => `If a blow of its reaches your health and leaves you under ${r.under}, you are dead.` },
+    words: { name: "Wants the head", says: (r) => `If its blow reaches your health and leaves you under ${r.under}, you are dead.` },
     landed(a, r, hit) {
       if ((hit.lost ?? 0) <= 0 || a.es.run.hp <= 0 || a.es.run.hp >= r.under) return;
       say(a, "head", 1, "It has your head.");
@@ -211,7 +211,7 @@ export const KING: Table<KingRule> = {
   },
   // in: its hands are bare.
   pair: {
-    words: { name: "A Stinger in each fist", says: () => "While it holds a Stinger, your hits on it do half. Kill one, and as the turn ends it tears the other in two whole ones. Kill both in one turn and its hands are bare." },
+    words: { name: "A Stinger in each fist", says: () => "While it holds a Stinger, your hits on it do half. Kill one, and as the turn ends it tears the other in half and has two again. Kill both in one turn and its hands are bare." },
     live: true,
     put: (a) => (a.mine.in ? "slaps" : null),
     takes: (a, r, n) => (others(a, r.of).length > 0 ? Math.ceil(n / 2) : n),
@@ -282,7 +282,7 @@ export const KING: Table<KingRule> = {
       if (was.was.hp > 0 || r.into === null || r.leaves === null) return;
       const at = a.es.enc.enemies.length, up = risesAs(a, was, r.into, "steps_out");
       Object.assign(up.mine, { flat: true, done: yourTurn(a.es) });
-      say(up, "climbsOut", 1, "It splits down the back, and she climbs out of it.");
+      say(up, "climbsOut", 1, "It splits down the back and climbs out.");
       applyStatus(a.es, unit(up.e), "exposed", 3, SELF);
       moveEnemy(a.es, comeIn(a.es, r.leaves), at);
     },

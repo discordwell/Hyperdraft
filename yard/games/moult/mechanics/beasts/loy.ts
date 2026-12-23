@@ -34,14 +34,14 @@ function out(a: At, fallen: FallenFoe, inCast: boolean): void {
   if (next === undefined) {
     const man = risesAs(a, fallen, MAN, "sits");
     man.mine.n = a.es.enc.turn;
-    return say(man, "undone", 1, `He undoes it, and sits down on the floor. “${SAYS.floor}”`);
+    return say(man, "undone", 1, `Loy undoes it, and sits down on the floor. “${SAYS.floor}”`);
   }
   const hp = inCast ? loy.left : maxOf(a, next), rest = running ? a.mine.n : mine ? 1 : 0;
   const up = risesAs(a, fallen, OPEN, rest > 0 ? "tumbles" : "runs", hp);
   up.e.maxHp = maxOf(a, next);
   // The rest of the blow that broke it is lost.
   Object.assign(up.mine, { n: rest, done: mine });
-  say(up, "shellBroken", loy.at, `${running ? "He runs past that one." : "It breaks, and he falls out of it."}${inCast ? "" : ` “${SAYS.runs[loy.at - 1] ?? ""}”`}`);
+  say(up, "shellBroken", loy.at, `${running ? "Loy runs past that one." : "It breaks, and Loy falls out of it."}${inCast ? "" : ` “${SAYS.runs[loy.at - 1] ?? ""}”`}`);
 }
 
 /** He pulls on the first that is to hand: her cast if it lies there, or else the next of his own. */
@@ -54,7 +54,7 @@ function dresses(a: At): void {
   Object.assign(e, { enemy: into, ...(cast > 0 ? { hp: cast, maxHp: cast } : { maxHp: maxOf(a, into) }) });
   e.cursor.taken = 0;
   // He asks once, and does it again without asking.
-  say(a.anew(e), "pullsOn", loy.at, cast > 0 ? `He gets into the shell you left.${loy.asked ? "" : ` “${SAYS.hers}”`}` : "He is in the next one.");
+  say(a.anew(e), "pullsOn", loy.at, cast > 0 ? `Loy gets into the shell you left.${loy.asked ? "" : ` “${SAYS.hers}”`}` : "Loy is in the next one.");
   if (cast > 0) loy.asked = true;
 }
 
@@ -72,7 +72,7 @@ export const LOY: Table<LoyRule> = {
   },
   // n: turns he lies there before he runs; done: the rest of the blow that broke the last one is lost.
   runs: {
-    words: { name: "In the open", says: () => "Nothing on, and no blow for you. What you do to Loy now is already done to the next shell. If your cast lies there when Loy moves, that is the next one." },
+    words: { name: "In the open", says: () => "Loy has nothing on and does not hit you. Health Loy loses now is missing from the next shell. If your cast lies there when Loy moves, that is the next shell." },
     live: true,
     put: (a) => (a.mine.n > 0 ? "tumbles" : null),
     takes: (a, _r, n) => (a.mine.done ? 0 : n),
@@ -88,7 +88,7 @@ export const LOY: Table<LoyRule> = {
     marks(a) {
       const { loy } = a.s.beasts, next = loy === null ? undefined : loy.shells[loy.at];
       if (next === undefined) return [];
-      return [a.s.cast > 0 ? { id: "toCast", name: "Runs for your cast", says: "It is the nearest." } : { id: "toNext", name: `Runs for ${nameOfShell(a, next).replace("Loy in ", "")}`, says: "Its health is what is left on him now." }];
+      return [a.s.cast > 0 ? { id: "toCast", name: "Runs for your cast", says: "It is the nearest." } : { id: "toNext", name: `Runs for ${nameOfShell(a, next).replace("Loy in ", "")}`, says: "It starts with the health Loy has left now." }];
     },
   },
   // What she does, he does: the third of his turns is a moult and a Crusher.

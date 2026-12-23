@@ -82,7 +82,7 @@ export const beasts3: EnemyDef[] = [
   }),
   beast("sac", "The Sac", {
     acts, hp: 110, role: "elite",
-    moves: [move("lies", "Is minded", null, does("still"))],
+    moves: [move("lies", "Lies there", null, does("still"))],
     put: [move("feeds", "Feeds", "bite", past(10))],
     rules: [{ is: "roots", in: "sir_aubrey", shell: 20, n: 10, more: 2 }, ...thing()], grows: { feeds: 2 },
   }),
@@ -184,7 +184,7 @@ export const beasts3: EnemyDef[] = [
   }),
   beast("loy_stag", "Loy in the Stag", {
     acts, hp: 115, role: "boss",
-    moves: [move("under", "Gets the horns under you", null, winds()), move("throws", "Throws you", "hook", fall()), move("lands", "Comes down on you", "club", strikes(24, 2))],
+    moves: [move("under", "Gets its horns under you", null, winds()), move("throws", "Throws you", "hook", fall()), move("lands", "Comes down on you", "club", strikes(24, 2))],
     lunge: move("lunge", "Hooks at you", "hook", strikes(32)),
     rules: [{ is: "wears" }, { is: "throws" }], grows: { lands: 4 },
   }),
