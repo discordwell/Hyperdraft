@@ -166,8 +166,5 @@ ${kinds}
 [data-region="other-blow"], [data-region="fight"] [data-tip-clear] > [role="img"][aria-label="Soft"], [data-region="fight"] [data-tip-clear] > [role="img"][aria-label="In Shell"] { background: ${INK.flake} ${at(b.vellum)} !important; border: none !important; border-radius: 0 !important; border-image: ${line} !important; opacity: 1 !important; }
 [data-region="other-blow"] { font-size: 18px !important; padding: 3px 7px 4px !important; }
 
-.m-doing.m-doing { box-shadow: none !important; border-image: ${panel}; }
-.m-doing.m-doing:hover:not(:disabled) { border-image: ${panelOver}; }
-button.m-doing.m-doing.m-doing:disabled:not([data-held]) { background: none !important; border-image: ${line}; }
 `;
 }

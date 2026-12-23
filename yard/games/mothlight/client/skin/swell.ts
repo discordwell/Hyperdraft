@@ -130,7 +130,6 @@ ${GOES_DARK} :is(.card-window, .ph-art)::after { content: ""; position: absolute
 .lights[data-catches] .light[data-wick] .light-flame { scale: 1.6; }
 .lights[data-catches] .light[data-wick] .light-halo { scale: 2.1; }
 .spent-light { position: absolute; width: 28px; height: 36px; margin: -30px 0 0 -14px; background: ${light} center / 100% 100%; pointer-events: none; z-index: var(--z-flight); filter: drop-shadow(0 0 8px rgb(${LAMP})); }
-.piles { display: flex; align-items: center; gap: 13px; color: var(--paper); filter: drop-shadow(0 0 3px rgb(${NIGHT})) drop-shadow(0 0 5px rgb(${NIGHT})); }
 
 /* The way a turn ends: a board on two posts, and the lamp on it, whose wick catches while ending now would light it. */
 .turn-ends, .ph .ph-end { --lamp-on-it: ${dark}; }
@@ -180,7 +179,7 @@ ${SLOTS}::after { z-index: 2; left: -7px; right: -7px; bottom: -35px; height: 38
 .ph .ph-end small[data-out], .ph .ph-end [data-falls] { color: #ffb0a6; }
 .ph .ph-end[data-tight] b { font-size: 17px; }
 .ph .ph-end[data-tight] span { font-size: 13px; }
-.ph :is(.ph-piles, .ph-stake, [data-control="undo"]) { text-shadow: 0 0 3px rgb(${NIGHT}), 0 0 6px rgb(${NIGHT}); }
+.ph :is(.ph-stake, [data-control="undo"]) { text-shadow: 0 0 3px rgb(${NIGHT}), 0 0 6px rgb(${NIGHT}); }
 [data-resting] :is(${SLOTS} > *, .ph .light-flame) { animation-play-state: paused; }
 
 /* Motion off: everything is where it belongs, at once. */
