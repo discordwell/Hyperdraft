@@ -47,7 +47,7 @@ const act = async (a) => {
   const [s, how] = a.split('@')
   if (s === 'wait') return [[Number(how), null]]
   if (s !== 'drag') return [[0, () => page.locator(s).first().click({ timeout: 8000, noWaitAfter: true, force: true })]]
-  const [x, b] = how.split('>'), from = await spot(x, '.t-hand-card, .clk-lying, .clk-robot'), to = b === 'floor' ? [1250, 480] : b === 'out' ? [1000, 300] : b === 'back' ? null : await spot(b, '.clk-robot, .clk-core'), via = to ?? [1100, 420]
+  const [x, b] = how.split('>'), from = await spot(x, '.t-hand-card, .clk-lying, .clk-robot'), to = b === 'floor' ? [1250, 480] : b === 'out' ? [1000, 300] : b === 'back' ? null : b[0] === '.' ? await page.evaluate((s) => { const r = document.querySelector(s)?.getBoundingClientRect(); return r && [r.left + r.width / 2, r.top + r.height / 2] }, b) : await spot(b, '.clk-robot, .clk-core'), via = to ?? [1100, 420]
   if (!from || (!to && b !== 'back')) { console.log('no', x, b, from, to); return [] }
   const moves = [[0, () => page.mouse.move(...from)], [200, () => page.mouse.down()]]
   for (let i = 1; i <= 12; i++) moves.push([28, () => page.mouse.move(from[0] + (via[0] - from[0]) * i / 12, from[1] + (via[1] - from[1]) * i / 12)])

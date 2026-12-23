@@ -5,6 +5,7 @@ const [, , port, size, tag, kinds, only = '', count = '1', pace = 'normal', firs
 const base = `http://127.0.0.1:${port}`, wait = (ms) => new Promise((r) => setTimeout(r, ms)), touch = size === 'phone'
 const { page, shot, problems, close } = await open({ size })
 await listenIn(page)
+if (process.env.REDUCE) await page.emulateMedia({ reducedMotion: 'reduce' })
 await page.addInitScript(() => { const st = window.setTimeout; window.setTimeout = (f, t, ...a) => st(function run() { if (window.__hold) st(run, 60); else f(...a) }, t) })
 await page.goto(`${base}/draft`)
 const api = (path, body) => page.evaluate(async ([p, b]) => { const r = await fetch(p, b ? { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(b) } : undefined); return r.json() }, [path, body])
@@ -25,7 +26,7 @@ for (let seed = +first; seed < 60 && done < +count; seed++) for (const deck of d
     const hit = n > 3 && moves.find((m) => want.includes(m.kind) && !seen.has(who(m)) && (!only || who(m)?.includes(only)))
     if (hit) {
       const name = who(hit); if (['break', 'way'].includes(hit.kind)) seen.add(name)
-      await page.goto(`${base}/play/${made.id}`); await page.waitForSelector('.scp-light[data-lit]', { timeout: 25000 }).catch(() => {}); await page.mouse.click(4, 4); await wait(2600)
+      await page.goto(`${base}/play/${made.id}`); await page.waitForSelector('.scp-light[data-lit]', { timeout: 25000 }).catch(() => {}); await page.mouse.click(4, 4); await wait(+(process.env.WARM || 2600))
       const f = await film(page, `shots/${tag}-${done}`)
       const r = await page.locator(`[data-move="${hit.id}"]`).first().boundingBox().catch(() => null)
       if (['heat', 'run', 'gain', 'draw'].includes(hit.kind)) { // carried by hand

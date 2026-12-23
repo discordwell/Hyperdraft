@@ -8,7 +8,7 @@ const { page, close } = await open({ size, delay: 60 }), touch = size === 'phone
 await listenIn(page)
 const reel = await film(page, `./shots/film-door-${game}-${size}`), said = []
 const mark = (s) => { said.push(s); reel.mark(s) }
-const press = async (loc, what) => { const l = loc.first(); if (!(await l.count())) { said.push(`(no ${what})`); return false } await l.scrollIntoViewIfNeeded().catch(() => {}); if (!touch) { await l.hover({ timeout: 4000 }).catch(() => {}); await wait(500) } mark(`press ${what}`); await (touch ? l.tap({ timeout: 6000 }) : l.click({ timeout: 6000 })).catch((e) => said.push(`(${what}: ${String(e).slice(0, 80)})`)); return true }
+const press = async (loc, what) => { const l = loc.first(); if (!(await l.count())) { said.push(`(no ${what})`); return false } await l.scrollIntoViewIfNeeded().catch(() => {}); if (!touch) { await l.hover({ timeout: 4000 }).catch(() => {}); await wait(500) } mark(`press ${what}`); await (touch ? l.tap({ timeout: 6000, force: true }) : l.click({ timeout: 6000, force: true })).catch((e) => said.push(`(${what}: ${String(e).slice(0, 80)})`)); return true }
 mark('the shelf'); await page.goto(`${base}/`); await wait(3000)
 const link = page.locator(`a[href*="/draft/${game}"]:not([href*="guest"])`); if (!(await press(link, `${game} on the shelf`))) { mark('its door'); await page.goto(`${base}/draft/${game}`) }
 await page.waitForSelector('.t-start, .t-door-ready', { timeout: 30000 }).catch(() => {}); await wait(2500)

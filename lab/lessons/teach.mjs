@@ -14,10 +14,10 @@ let reel = null; if (process.env.FILM) await listenIn(page)
 const tell = (what) => said.set(what, (said.get(what) ?? 0) + 1)
 const count = 40, seed = 0, deck = undefined, foe = undefined
 const lesson = JSON.parse(readFileSync(process.env.LESSON ?? `~/wt/evening-frame/frontend/src/table/games/${game}/lesson.json`, 'utf8'))
-await page.goto(`${base}/draft/${game}`); await page.waitForSelector('.t-start, .t-door-ready', { timeout: 30000 }); await wait(900); await shot(`lesson-${game}-${size}-${mode}-door`)
+await page.goto(`${base}/draft/${game}`); await page.waitForSelector('.t-start, .t-door-ready', { timeout: 90000 }); await wait(900); await shot(`lesson-${game}-${size}-${mode}-door`)
 if (process.env.LEVEL) await page.locator('.t-level .t-button', { hasText: process.env.LEVEL === 'hard' ? 'Hard' : 'Regular' }).first().click()
-await page.locator(mode === 'again' ? '.t-learn' : '.t-start').click(); await page.waitForURL('**/play/*', { timeout: 30000 }); const id = page.url().split('/').pop()
-await page.waitForSelector('.t-play', { timeout: 20000 }); await wait(600)
+await page.locator(mode === 'again' ? '.t-learn' : '.t-start').click(); await page.waitForURL('**/play/*', { timeout: 90000 }); const id = page.url().split('/').pop()
+await page.waitForSelector('.t-play', { timeout: 90000 }); await wait(600)
 page.on('requestfinished', (r) => { if (r.url().endsWith('/preview')) looks.push(r.timing().responseEnd) })
 
 const game_id = id

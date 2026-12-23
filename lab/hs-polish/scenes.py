@@ -78,6 +78,18 @@ def scene(n):
     if n == 16:  # the same end by their Last Fire
         game, g = table("Paladin", "Warlock"); g.sides[me].mana = 3; g.sides[me].life = 5; hold(g, me, "old_river", "banner_bearer"); lay(g, me, "ember_mountain")
         hold(g, foe, "last_fire"); lay(g, foe, "ember_mountain", "pit_lord", "old_river", "feed_the_fire", "burning_mare", "blood_rite", "pit_lord", "old_river")
+    if n == 23:  # those that grow: one by eight, three by two, one by a shield
+        game, g = table("Paladin", "Warrior"); g.sides[me].mana = 9
+        hold(g, me, "oath", "drill_captain", "fox_guard", "banner_bearer"); lay(g, me, "ember_mountain", "old_river", "trapper", "pack_leader")
+        stand(g, me, "retainer", "retainer", "retainer"); stand(g, foe, "red_mask", "anvil_brute")
+    if n == 24:  # a weapon, armour
+        game, g = table("Warrior", "Mage"); g.sides[me].mana = 9
+        hold(g, me, "ember_blade", "old_river"); lay(g, me, "ember_mountain", "old_river", "trapper", "pack_leader")
+        stand(g, me, "red_mask"); stand(g, foe, "trapper", "hound")
+    if n == 25:  # they freeze
+        game, g = table("Mage", "Paladin"); g.sides[me].mana = 9
+        hold(g, me, "cold_moon", "old_river"); lay(g, me, "ember_mountain", "old_river", "trapper", "pack_leader")
+        stand(g, me, "trapper"); stand(g, foe, "trapper", "ember_mountain", "banner_bearer")
     return game
 def laid(self, setup):
     if not 9010 <= setup.seed < 9030: return real(self, setup)

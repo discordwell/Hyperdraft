@@ -22,7 +22,8 @@ await page.goto(`${base}/play/${id}`); await page.waitForSelector('.t-play', { t
 const game_id = id
 if (process.env.FILM) reel = await film(page, `./shots/film-${game}-${size}`)
 const now = () => page.evaluate(async (i) => { const p = await (await fetch(`/api/table/${i}?since=999999`)).json(); return { last: p.last, turn: p.turn, over: p.over, moves: p.moves.filter((m) => !m.why_not) } }, id)
-const mine = async () => { for (let i = 0; i < 400; i++) { const s = await now(); if (s.over) return s; if (s.turn === 'you' && !(await page.evaluate(() => document.querySelector('.t-play').hasAttribute('data-watching')))) return s; await wait(150) } return null }
+const still = () => page.evaluate(() => !document.querySelector('.t-play')?.hasAttribute('data-watching'))
+const mine = async () => { for (let i = 0; i < 400; i++) { const s = await now(); if (s.over) return s; if (s.turn === 'you' && await still()) { await wait(260); if (await still()) return s } await wait(150) } return null } // twice: the page can be a step behind the server and not know it yet
 const at = async (sel) => page.evaluate((s) => { const e = document.querySelector(s); if (!e) return null; let r = e.getBoundingClientRect(); if (!r.width) r = e.querySelector('[data-thing]')?.getBoundingClientRect() ?? r; return r.width ? { x: r.left + r.width / 2, y: r.top + r.height / 2, l: r.left, w: r.width, h: r.height, t: r.top } : null }, sel)
 const q = (s) => CSS_escape(s), CSS_escape = (s) => String(s).replace(/["\\]/g, '\\$&')
 // Where a person would touch it: the middle, or else a part that no other card covers.
@@ -51,7 +52,7 @@ const tap = async (p) => { if (touch) await page.touchscreen.tap(p.x, p.y); else
 const free = async () => page.evaluate(() => { // an empty place on the table, near its middle
   const b = document.querySelector('.t-board').getBoundingClientRect(), spots = [0.52, 0.44, 0.6, 0.36, 0.66, 0.28].flatMap((h) => [0.5, 0.3, 0.7, 0.12, 0.88, 0.04, 0.96].map((w) => ({ x: b.left + b.width * w, y: b.top + b.height * h })))
   const up = document.querySelector('.t-hand-card[data-held]')?.getBoundingClientRect(), clear = (s) => !up || s.y < up.top - 8 || s.x < up.left - 70 || s.x > up.right + 70 // well beside the lifted card: a tap on it, or where it lay, plays nothing
-  const bare = (s, not) => clear(s) && !document.elementFromPoint(s.x, s.y)?.closest(not); return spots.find((s) => bare(s, '[data-thing], [data-place], button, a')) ?? spots.find((s) => bare(s, '[data-thing], button, a')) ?? spots[0] })
+  const bare = (s, not) => clear(s) && !document.elementFromPoint(s.x, s.y)?.closest(not); return spots.find((s) => bare(s, '[data-thing], [data-place][data-can="spot"], button, a')) ?? spots.find((s) => bare(s, '[data-thing], button, a')) ?? spots[0] })
 // Presses each thing that has a move twice where it stands, and puts it back: that must never make a move.
 let pressed = 0, last = null
 const press = async (ids, last) => {
