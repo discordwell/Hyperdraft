@@ -244,6 +244,7 @@ export function PhoneSheet(props: { readonly box: DesignBox; readonly foes: numb
 ${F} [data-status], ${F} [data-chip-glyph] { min-width: 0 !important; min-height: 0 !important; margin: 0 !important; }
 ${F} [data-status] > .display { min-height: 21px !important; padding: 0 3px !important; font-size: 15px !important; gap: 1px !important; }
 ${F} [data-status] > .display > :is(svg, [data-glyph]), ${F} [data-status] > .display > :is(svg, [data-glyph]) svg { width: 17px !important; height: 17px !important; }
+${F} [data-status] { position: relative; } ${F} [data-status]::after { content: ""; position: absolute; inset: -9px -1px -6px; }
 ${F} [data-status-row] { gap: 3px !important; min-height: 0 !important; flex: 1 0 100%; }
 ${F} [data-plate-of] [role="img"]:has(> [data-value-of$=".block"]) { width: 24px !important; height: 25px !important; min-width: 0 !important; padding: 0 !important; margin: -3px 0 !important; }
 ${F} [data-plate-of] [role="img"]:has(> [data-value-of$=".block"]) > svg { width: 24px; height: 26px; }

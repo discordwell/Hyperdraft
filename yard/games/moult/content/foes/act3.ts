@@ -191,20 +191,20 @@ export const beasts3: EnemyDef[] = [
     acts, hp: 225, role: "boss",
     moves: [move("under", "Gets its horns under you", "hook", winds(), aside(8)), move("throws", "Throws you", "hook", fall()), move("lands", "Comes down on you", "club", strikes(21, 4))],
     lunge: move("lunge", "Hooks at you", "hook", strikes(13, 5)),
-    rules: [{ is: "wears" }, { is: "throws" }], grows: { lands: 3 },
+    rules: [{ is: "wears", stops: true }, { is: "throws" }], grows: { lands: 3 },
   }),
   beast("loy_wallfish", "Loy in the Wallfish", {
     acts, hp: 225, role: "boss",
     moves: [move("rasps", "Rasps", "bite", strikes(13, 4)), move("draws", "Draws back the dart", "bite", winds(), aside(8)), move("dart", "Dart", "knife", strikes(26, 3))],
     lunge: move("lunge", "Rears and drops", "club", strikes(13, 5)),
-    rules: [{ is: "wears" }, { is: "rasps", on: "rasps" }], grows: { rasps: 2, dart: 3 },
+    rules: [{ is: "wears", stops: true }, { is: "rasps", on: "rasps" }], grows: { rasps: 2, dart: 3 },
   }),
   beast("loy_hornet", "Loy in the Hornet", {
     acts, hp: 225, role: "boss",
     moves: [move("bites", "Bites", "bite", strikes(15, 4)), move("circles", "Circles", "bite", winds(), aside(8)), move("sting", "Sting", "knife", strikes(22, 3))],
     put: [move("carries", "Carries you off", "reach", strikes(25), past(33))],
     lunge: move("lunge", "Darts in", "bite", strikes(13, 5)),
-    rules: [{ is: "wears" }, { is: "limbs", drop: 26 }], grows: { bites: 1, sting: 3 },
+    rules: [{ is: "wears", stops: true }, { is: "limbs", drop: 26 }], grows: { bites: 1, sting: 3 },
   }),
   beast("loy_her", "Loy in your old shell", {
     acts, hp: 370, role: "boss",
@@ -213,7 +213,7 @@ export const beasts3: EnemyDef[] = [
       move("crusher", "Climbs out, Crusher", "club", does("sheds"), strikes(40)), move("leaves", "Leave Him the Arm, Cut, Plate", "hook", strikes(37), strikes(20), plates(18)),
     ],
     put: COMES_DOWN,
-    rules: [{ is: "wears", last: true }, { is: "copies", on: "crusher", times: 3 }, { is: "mended" }, { is: "again" }],
+    rules: [{ is: "wears", last: true }, { is: "copies", on: "crusher", times: 3 }, { is: "mended" }, { is: "again" }, { is: "strikesFirst", but: ["tumbles", "tumbles_king"], loy: true }],
   }),
   beast("loy_cast", "Loy in your cast", { acts, hp: 30, role: "boss", moves: [move("pokes", "Boathook", "reach", strikes(26))], rules: [{ is: "wears", light: true }], grows: { pokes: 4 } }),
   beast("loy_open", "Perkin Loy", {

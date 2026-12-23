@@ -34,7 +34,7 @@ import type { Placed } from "../shape.tsx";
 import { HERO, thingFigure } from "../shape.tsx";
 import { atSideDoor, sideDoor } from "../side-door.ts";
 import type { FigureSize, FightLayout, LayoutInput, Stand } from "../table.tsx";
-import { CAGE_BODY, HUDDLE, backToFront, cagedSpots, lastRoom, lineUp, rowRoom, sharesOf } from "../shares.ts";
+import { CAGE_BODY, HUDDLE, backToFront, cagedSpots, gapStand, lastRoom, lineUp, rowRoom, sharesOf } from "../shares.ts";
 import { fightBarSlots } from "./bar.tsx";
 import { BAR_H, FOOT, RULES_LEAST, SIDE, TAP, TEXT_LEAST, lerp, lineH, phoneFx, phoneFy, textW, wrap } from "./rect.tsx";
 
@@ -193,7 +193,7 @@ export function phoneFightLayout(i: LayoutInput, lay: (floor: Floor) => readonly
   const cageTo = cageFrom + cageW;
 
   // The things' homes across the rest, to the ends' column; a crowd where a home would be narrower than a line's least.
-  const { from, to, row, spots, ceiling, door: roomDoor } = lastRoom(i, cageTo + GAP, endsX - GAP, capBottom, ground, heroH, CROWD_SHARE, TAP);
+  const { from, to, row, spots, cell, ceiling, door: roomDoor } = lastRoom(i, cageTo + GAP, endsX - GAP, capBottom, ground, heroH, CROWD_SHARE, TAP);
   const n = row.length;
   const crowded = n > 0 && (to - from + LINE_GAP) / n < CROWD_SHARE;
   const upperTop = plateTop - PLATE_H - ROW_GAP;
@@ -244,12 +244,14 @@ export function phoneFightLayout(i: LayoutInput, lay: (floor: Floor) => readonly
     const box = boxOf(s, size(uid).reach);
     stands.set(s.id, s);
     homes.push(box);
-    // The cells of the script's room stand closer than a finger is wide.
+    // A cell's place to tap is a finger wide, or its even share of the cells' room where that is less: they touch, and
+    // none lies over the next (2026-12-23). In the script's room it is no taller than the cell, clear of what is under it.
+    const shut = i.stands.get(uid) === "shut";
     const wide = phoneFallenSpot(box);
-    // By its middle and not its drawn box's, whose whole pixels put two cells a finger apart one pixel nearer.
-    const spot = i.stands.get(uid) === "shut" && script ? box : { ...wide, x: Math.round(s.feet.x - wide.w / 2) };
+    const x = Math.max(Math.round(s.feet.x - wide.w / 2), Math.round(s.feet.x - cell / 2));
+    const spot = !shut ? wide : { ...(script ? box : wide), x, w: Math.min(x + wide.w, Math.round(s.feet.x + cell / 2)) - x };
     lines.set(uid, spot);
-    intents.set(uid, i.stands.get(uid) === "shut" && !script ? { x: spot.x, y: spot.y - INTENT_H, w: spot.w, h: INTENT_H } : box);
+    intents.set(uid, shut && !script ? { x: spot.x, y: spot.y - INTENT_H, w: spot.w, h: INTENT_H } : box);
     things.push({ figure: s.id, box, uid, stand: i.stands.get(uid) ?? "loose" });
   }
   const doors: Stand[] = [];
@@ -331,15 +333,22 @@ export function phoneFightLayout(i: LayoutInput, lay: (floor: Floor) => readonly
   });
   const cageH = Math.round(high);
   const cage: Rect = { x: cageFrom, y: Math.round(ground + 2 - cageH), w: cageW, h: cageH };
+  const inGap = gapStand(i, cage, tall);
+  if (inGap !== null) {
+    const { uid, stand: s } = inGap;
+    stands.set(s.id, crowded ? { ...s, intent: homeStands.get(uid)!.intent } : s);
+    things.push({ figure: s.id, box: boxOf(s, size(uid).reach), uid, stand: "cage" });
+  }
+  const all = inGap === null ? inCage : [...inCage, inGap.uid];
   // A caged thing's intent stands over the cage, clear of its bars (the desk's rule), in the cage's column: each its
   // share of the cage's width, in the order they stand in it. Its line stays under its empty home, and where the shares
   // are too narrow for the signs, each sign stands over its own line, at the same height.
-  const overLines = !crowded && inCage.length > 0 && cageW / inCage.length < MARK_W;
+  const overLines = !crowded && all.length > 0 && cageW / all.length < MARK_W;
   if (!crowded)
-    inCage.forEach((uid, k) => {
+    all.forEach((uid, k) => {
       const s = stands.get(thingFigure(uid))!;
       stands.set(s.id, { ...s, intent: { x: s.feet.x, y: Math.min(s.intent.y, cage.y - 4) } });
-      const per = cageW / inCage.length;
+      const per = cageW / all.length;
       const y = Math.max(capBottom + 2, cage.y - 4 - INTENT_H);
       const line = lines.get(uid)!;
       intents.set(uid, overLines ? { x: line.x, y, w: line.w, h: INTENT_H } : { x: Math.round(cageFrom + k * per + 1), y, w: Math.floor(per - 2), h: INTENT_H });

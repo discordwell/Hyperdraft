@@ -69,7 +69,7 @@ export const bothSides: Fight = {
         step("read_walts_report", "Read Walt's report out loud", [symbols(4, "lips", "book")], { at: 0.24, pose: "book" }),
         step(STOP_IT, "Stop the truck", [symbols(4, "boot", "key")], { at: 0.32, pose: "force", subject: { thing: "the truck", at: 0.45 } }),
       ),
-      together(step("get_gorskis_name_on_it", "Get Gorski's name on it", [symbols(3, "book", "lips")], { at: 0.2, pose: "book", line: { who: { by: "person", person: DUNNE }, says: "Sit down in Number Nine, then. Gate Nine's mine to open." } })),
+      together(step("get_gorskis_name_on_it", "Get Gorski's name on it", [symbols(3, "book", "lips")], { at: 0.2, pose: "book", line: { who: { by: "person", person: DUNNE }, says: "Sit down in Number Nine, then. I'll let the lake in." } })),
     ],
     optional: null, rival: null, onClose: [], followUps: [],
     pays: [

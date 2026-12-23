@@ -16,7 +16,7 @@ import { setCardFace } from "../../../../packages/shell/src/ui/card/faces.ts";
 import { MANNER } from "../book/manner.ts";
 import { INK } from "../inks.ts";
 import { Penwork, Slip, nameOf } from "../pages/entry.tsx";
-import { WRITES } from "../pages/times.ts";
+import { INTO_HAND } from "../pages/times.ts";
 import { saysMore } from "./figures.ts";
 import type { Measure, Name, SlipLaid, Written } from "./lay.ts";
 import { HEAD, LINE, NAME_PX, NAME_X, WORDS_X, linesOf, footPx, nameAt, slipPad, wordsIn } from "./lay.ts";
@@ -205,8 +205,8 @@ const PAINTS_MS = 160;
 const over = (left: string): string => `inset(-24px ${left} -24px -14px)`;
 const WRITTEN = `@keyframes h-pen { from { clip-path: ${over("100%")}; } to { clip-path: ${over("-14px")}; } }
 @keyframes h-brush { from { opacity: 0; } }
-[data-zone="hand"] .h-entry { animation: h-pen calc(${WRITES.ms}ms * var(--pace, 1)) cubic-bezier(.4, .1, .6, 1) backwards; }
-[data-zone="hand"] [data-paint="on"] .h-paint { animation: h-brush calc(${WRITES.ms - 70}ms * var(--pace, 1)) calc(70ms * var(--pace, 1)) ease-in backwards; }`;
+[data-zone="hand"] .h-entry { animation: h-pen calc(${INTO_HAND.ms}ms * var(--pace, 1)) cubic-bezier(.4, .1, .6, 1) backwards; }
+[data-zone="hand"] [data-paint="on"] .h-paint { animation: h-brush calc(${INTO_HAND.ms - 70}ms * var(--pace, 1)) calc(70ms * var(--pace, 1)) ease-in backwards; }`;
 
 export const HAND_CSS = `
 ${kinds}

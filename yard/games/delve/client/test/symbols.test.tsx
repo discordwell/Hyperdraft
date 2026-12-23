@@ -4,6 +4,8 @@
 // Held here over the whole pool: a card wears the hit's mark only where, laid, it hits a foe, and every card wears a
 // mark its own face line shows or a picture of its own.
 
+import { Fragment, createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import type { CaseId, RelicId } from "../../../../packages/core/src/index.ts";
 import { step } from "../../../../packages/core/src/index.ts";
@@ -17,6 +19,8 @@ import { payloadOf } from "../../mechanics/course/row.ts";
 import { courseTuning } from "../../mechanics/course/tuning.ts";
 import { cardText } from "../../mechanics/course/words.ts";
 import type { CourseCardData } from "../../mechanics/types.ts";
+import { mainSign } from "../phone/hand.tsx";
+import { pinnedOf, skins } from "../skin.tsx";
 import { faceLine, windowGlyph } from "../table.tsx";
 
 const kinds = (Object.keys(KINDS) as KindKey[]).filter((k) => game.content.cards[kindId(k)] !== undefined);
@@ -114,6 +118,26 @@ describe("a card's symbol is what it does (ADDENDUM 10 item 3)", () => {
     const wearers = kinds.filter((k) => windowGlyph(cardData(game, kindId(k))) === "hit");
     expect(wearers.length).toBeGreaterThan(5);
     expect(wearers.filter((k) => !hitsWhenLaid(k, kinds.indexOf(k))).map((k) => KINDS[k].name)).toEqual([]);
+  });
+
+  // 2026-12-23, off a film: a phone's hand said names only.
+  it("in a phone's hand a card shows its main sign with its number, and never what every card has", () => {
+    const of = (k: KindKey) => mainSign(faceLine(cardData(game, kindId(k)), 1, 1, t));
+    expect([of("pick"), of("wall"), of("brace"), of("lamp"), of("hammer")]).toEqual([{ glyph: "hit", n: "5" }, { glyph: "wall", n: "10" }, { glyph: "guard", n: "6" }, { glyph: "lit", n: "" }, { glyph: "hit", n: "5×2" }]);
+    // A tier it shows is one it gives, never its own.
+    for (const k of kinds) {
+      const d = cardData(game, kindId(k)), main = d === null ? null : mainSign(faceLine(d, 1, 2, t));
+      expect(main?.glyph === "width" || (main?.glyph === "tier" && !main.n.startsWith("+")), KINDS[k].name).toBe(false);
+    }
+  });
+
+  // 2026-12-23, off a film: a card's tier is the notches of its frame, one each, in the tier's own metal.
+  it("its frame has a notch for each tier it fires at, none for wood, and a number past five", () => {
+    const of = (tier: number): string => renderToStaticMarkup(createElement(Fragment, null, skins.skins[0]!.card!.pinned!(pinnedOf(tier, 150), 157)));
+    for (const tier of [1, 2, 3, 4, 5]) expect([of(tier).split("<path").length - 2, of(tier).includes("<text")], `tier ${tier}`).toEqual([tier, false]);
+    expect(of(2)).toContain("var(--game-metal-bluesilver)");
+    expect(of(0)).not.toContain("<svg");
+    expect(of(7)).toContain(">7</text>");
   });
 
   it("over the whole pool, every card wears a mark its own face shows, or a picture of its own", () => {

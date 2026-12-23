@@ -76,6 +76,8 @@ ${SHEETS} { background: ${INK.flake} ${at(b.vellum)} !important; color: ${ink}; 
 :is([data-field="blue"], [data-field="dark"]) > .b-light > div { background: ${FLOWERS}; }
 .b-falls { overflow: hidden; pointer-events: none; } .b-falls > span { position: absolute; left: 0; top: 0; width: 0; height: 0; } .b-falls svg { position: absolute; translate: -50% -50%; overflow: visible; }
 .b-light[data-on="border"] svg { display: block; width: 100%; height: 100%; } .b-light[data-on="border"] rect { fill: none; stroke: ${LIT}; stroke-width: 3; }
+/* What is worn off the field lies over it and its light, and under whatever is painted on it. */
+.b-wear > canvas { display: block; width: 100%; height: 100%; }
 ${FLOOR_CSS}
 .b-ground { width: calc(100% - 2 * var(--in)); height: calc(100% - 2 * var(--in)); object-fit: cover; object-position: 50% 100%; }
 .b-along { display: flex; justify-content: center; align-items: flex-end; overflow: hidden; }

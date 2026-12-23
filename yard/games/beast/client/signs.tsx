@@ -10,7 +10,7 @@ import { Art } from "../../../packages/shell/src/ui/Art.tsx";
 import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import type { TipWords } from "../../../packages/shell/src/ui/Tip.tsx";
-import type { CageView } from "../mechanics/cage/words.ts";
+import type { CageView, DoorForecast } from "../mechanics/cage/words.ts";
 import { TIMES as TOO_MANY_TIMES } from "../mechanics/cage/foes/scp_079.ts";
 import { TIMES as CAUGHT_TIMES } from "../mechanics/cage/foes/scp_106.ts";
 import { nameList, numberWord } from "../mechanics/cage/words.ts";
@@ -18,6 +18,7 @@ import { EVEN, LOUDER, settingSays } from "../mechanics/cage/foes/scp_914.ts";
 import { ZONE, dueOf, handUp, lostBy, worksOf } from "./shape.tsx";
 import type { CageThing, CageTold, CageTurn, FoeSign, MadeSign, PlayPreview, ThingAfter, Works } from "./shape.tsx";
 import { PALETTE } from "./skin.tsx";
+import { rod } from "./skin/cage.ts";
 import { FOE_LEAD } from "./skin/foe-acts.ts";
 import { Sunk } from "./behind.tsx";
 import { HeldSlip, filledBy } from "./slip.tsx";
@@ -38,6 +39,8 @@ export type SignsProps = {
   readonly endsNow: readonly FoeSign[];
   /** The Night Guard whose hand is on the cage's door, by uid (table.tsx `atTheDoor`). */
   readonly atDoor: number | null;
+  /** What the door does as the turn stands (`CageView.door`). */
+  readonly door: DoorForecast | null;
   /** The bars up and which of them count at the door (`CageView.counted`), the card held played or not; `then`: only the card held makes them so. */
   readonly bars: BarsThen;
   /** His figure's box, and his Block now and as the turn would end. */
@@ -292,13 +295,13 @@ export const doorHeOf = (does: readonly FoeSign[]): { readonly short: number } |
  */
 function HisDoor(props: { readonly t: Signed; readonly does: ReturnType<typeof doorHeOf>; readonly cage: Rect; readonly stage: Rect; readonly u: number }) {
   const { t, does, cage, stage, u } = props;
-  // The gate stands open in the last fifth of the cage's box (art.tsx `openCage`).
+  // The gate stands open in the last fifth of the cage's box (skin/cage.ts `openCage`).
   const gate = { x: cage.x + cage.w - 3 * u, y: cage.y + cage.h * 0.36 };
   const post = cage.x + cage.w * 0.79;
   // With his net back for a blow (skin/foe-acts.ts `cocks`), his hands are a head further off.
   const fist = t.strikes === true ? { x: t.box.x + t.box.w * 0.7, y: t.box.y + t.box.h * 0.55 } : { x: t.box.x + t.box.w * 0.44, y: t.box.y + t.box.h * 0.42 };
   const pole = `M${fist.x + 16 * u} ${fist.y + 3 * u}L${gate.x + 13 * u} ${gate.y - 9 * u}`;
-  const hook = `M${gate.x + 13 * u} ${gate.y - 9 * u}C${gate.x + 4 * u} ${gate.y - 26 * u} ${gate.x - 17 * u} ${gate.y - 16 * u} ${gate.x - 13 * u} ${gate.y + 5 * u}`;
+  const hook = `C${gate.x + 4 * u} ${gate.y - 26 * u} ${gate.x - 17 * u} ${gate.y - 16 * u} ${gate.x - 13 * u} ${gate.y + 5 * u}`;
   const foot = cage.y + cage.h - 10 * u;
   const swing = `M${gate.x + 8 * u} ${foot}Q${(gate.x + post) / 2 + 10 * u} ${foot + 24 * u} ${post - 26 * u} ${foot + 6 * u}`;
   const swung = `M${post - 9 * u} ${foot - 9 * u}L${post - 28 * u} ${foot + 6 * u}L${post - 8 * u} ${foot + 17 * u}`;
@@ -311,11 +314,10 @@ function HisDoor(props: { readonly t: Signed; readonly does: ReturnType<typeof d
     <>
       <Said tip={tip} attrs={{ "data-his-door": String(t.x.uid) }} at={at} style={{ zIndex: 2 }}>
         <svg width={at.w} height={at.h} viewBox={`${at.x} ${at.y} ${at.w} ${at.h}`} aria-hidden="true" style={{ position: "absolute", inset: 0, overflow: "visible" }}>
-          <g fill="none" strokeLinecap="round" strokeLinejoin="round">
-            <path d={`${pole}${hook}`} stroke={INK} strokeWidth={11 * u} />
-            <path d={`${pole}${hook}`} stroke={PALETTE.steel} strokeWidth={6 * u} />
-          </g>
-          <circle cx={fist.x} cy={fist.y} r={10 * u} fill="#FFC699" stroke={INK} strokeWidth={3 * u} />
+          <g dangerouslySetInnerHTML={{ __html: rod(pole + hook, 8 * u) }} />
+          <circle cx={fist.x} cy={fist.y} r={11 * u} fill="#8a5239" />
+          <circle cx={fist.x} cy={fist.y - 0.8 * u} r={10 * u} fill="#d99a72" />
+          <circle cx={fist.x - u} cy={fist.y - 3 * u} r={6.5 * u} fill="#FFC699" />
         </svg>
       </Said>
       {words !== null && does !== null && (
@@ -350,6 +352,60 @@ export function AtTheDoor(props: { readonly things: readonly Signed[]; /** The f
         </Said>
       ))}
     </>
+  );
+}
+
+/** What stands at the gate on whoever gets out of the door as it shuts by a rule drawn there, by whose rule it is. */
+const OUT_AT_THE_GATE: Readonly<Record<string, { readonly tag: string; readonly title: (who: string) => string; readonly line: string }>> = {
+  moth: { tag: "SLIPS OUT", title: (who) => `${who} is in the gap`, line: "Hold the door and it slips out all the same. Put up the bars you're short and it's shut in." },
+  scp_1048: { tag: "LET OUT", title: (who) => `A bear lets ${who} out`, line: "No door holds it while a Little Bear is loose. Shut the bears in first, or with it." },
+};
+
+/**
+ * Who gets out of the door at the gate as it shuts, or as he holds it: the Hall Moth in its gap (mechanics/cage/foes/moth.ts;
+ * asked for 2026-12-23), for as long as the bars are short, and SCP-1048 (scp_1048.ts), for as long as a bear of its is loose.
+ */
+export function OutAtTheGate(props: { readonly things: readonly Signed[]; readonly door: DoorForecast; /** The door with the card held played. */ readonly then: DoorForecast | null; readonly cage: Rect; readonly u: number }) {
+  const { door, cage, u } = props;
+  const who = (d: DoorForecast): Signed | undefined => props.things.find((t) => OUT_AT_THE_GATE[t.x.foe?.ask ?? ""] !== undefined && d.slips?.includes(t.x.uid) === true);
+  const out = who(props.then ?? door);
+  if (out === undefined) return null;
+  const faint = out !== who(door);
+  const { tag, title, line } = OUT_AT_THE_GATE[out.x.foe!.ask]!;
+  return (
+    <Said tip={{ title: title(out.x.name), line }} attrs={{ "data-out-at-gate": String(out.x.uid), ...(faint ? { "data-preview": "" } : {}) }} at={{ x: cage.x + cage.w - 92 * u, y: cage.y + cage.h - 42 * u, w: 148 * u, h: 34 * u }} style={{ display: "flex", justifyContent: "center" }}>
+      <Tag faint={faint} u={u}>{tag}</Tag>
+    </Said>
+  );
+}
+
+/** The thread on its needle (skin/elites1.ts `raspberry`). */
+const THREAD = "#E63353";
+
+/** SCP-1048 in the cage is sewn to each of its loose bears (mechanics/cage/foes/scp_1048.ts): the thread each lets it out by. */
+export function Threads(props: { readonly things: readonly Signed[]; readonly stage: Rect; readonly u: number }) {
+  const { things, stage, u } = props;
+  const it = things.find((t) => t.x.inCage && t.x.worn !== true && t.x.foe?.ask === "scp_1048");
+  const bears = things.filter((t) => !t.x.inCage && t.x.foe?.ask === "bear");
+  if (it === undefined || bears.length === 0) return null;
+  const from = { x: it.box.x + it.box.w * 0.6, y: it.box.y + it.box.h * 0.5 };
+  const runs = bears.map((t) => {
+    const to = { x: t.box.x + t.box.w * 0.4, y: t.box.y + t.box.h * 0.6 };
+    return { uid: t.x.uid, to, d: `M${from.x} ${from.y}Q${(from.x + to.x) / 2} ${Math.max(from.y, to.y) + 34 * u} ${to.x} ${to.y}` };
+  });
+  return (
+    <svg data-threads={String(bears.length)} aria-hidden="true" style={place(stage, { pointerEvents: "none", zIndex: 2, overflow: "visible" })} viewBox={`${stage.x} ${stage.y} ${stage.w} ${stage.h}`}>
+      <g fill="none" strokeLinecap="round">
+        {runs.map((r) => (
+          <g key={r.uid}>
+            <path d={r.d} stroke={INK} strokeWidth={6 * u} />
+            <path d={r.d} stroke={THREAD} strokeWidth={3 * u} strokeDasharray={`${11 * u} ${5 * u}`} />
+            <path d={`M${r.to.x - 8 * u} ${r.to.y - 8 * u}L${r.to.x + 8 * u} ${r.to.y + 8 * u}M${r.to.x + 8 * u} ${r.to.y - 8 * u}L${r.to.x - 8 * u} ${r.to.y + 8 * u}`} stroke={INK} strokeWidth={7 * u} />
+            <path d={`M${r.to.x - 8 * u} ${r.to.y - 8 * u}L${r.to.x + 8 * u} ${r.to.y + 8 * u}M${r.to.x + 8 * u} ${r.to.y - 8 * u}L${r.to.x - 8 * u} ${r.to.y + 8 * u}`} stroke={THREAD} strokeWidth={3.4 * u} />
+          </g>
+        ))}
+      </g>
+    </svg>
   );
 }
 
@@ -686,6 +742,8 @@ export function Signs(props: SignsProps) {
       {ending("walksIn").flatMap(({ s, faint }) => loose.filter((t) => t.x.uid === s.foe).map((t) => <WalksIn key={`walks-${s.foe}`} t={t} faint={faint} cage={props.cage} stage={props.stage} u={u} />))}
       {ending("stepsOut").slice(0, 1).map(({ s, faint }) => <StepsOut key="steps-out" who={nameOf(s.foe)} faint={faint} cage={props.cage} u={u} />)}
       <AtTheDoor things={props.things} him={props.atDoor} does={does} cage={props.cage} stage={props.stage} u={u} />
+      <Threads things={props.things} stage={props.stage} u={u} />
+      {props.door !== null && <OutAtTheGate things={props.things} door={props.door} then={props.preview?.door ?? null} cage={props.cage} u={u} />}
       {counted !== undefined && <NewBars n={props.bars.bars - counted.bars} old={counted.bars} who={counted.by} faint={props.bars.then} cage={props.cage} u={u} />}
       {rams.length > 0 && <Rams n={rams.reduce((n, { s }) => n + (s.n ?? 0), 0)} block={midRams.length > 0 ? props.block.now : props.block.end} who={nameOf(rams[0]!.s.foe)} faint={rams.every((r) => r.faint)} him={props.him} u={u} />}
       {rolls.map((r, i) => <Rolls key={`rolls-${r.from.x.uid}-${r.to.x.uid}-${i}`} {...r} stage={props.stage} u={u} />)}

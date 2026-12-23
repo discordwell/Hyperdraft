@@ -27,8 +27,8 @@ beforeAll(async () => {
   const page = readFileSync(join(YARD, "harness/film/check.html"));
   server = createServer((q, r) => {
     asked.push(q.method!);
-    r.setHeader("content-type", "text/html");
-    r.end(q.url === "/" ? page : "");
+    r.setHeader("content-type", q.url === "/worker.js" ? "text/javascript" : "text/html");
+    r.end(q.url === "/" ? page : q.url === "/worker.js" ? "onmessage = (e) => postMessage(`${e.data}, answered`)" : "");
   });
   await new Promise<void>((done) => server.listen(0, "127.0.0.1", done));
 });
@@ -50,6 +50,8 @@ const pressed = async (label: string, ...how: readonly string[]): Promise<Moment
 
 it("says when a page moved and sounded after a press, in life's time and picture by picture, and lets nothing out", { timeout: 170_000 }, async () => {
   await film("start", NAME, `http://127.0.0.1:${(server.address() as AddressInfo).port}/`, "--plain", "--fresh");
+  // Regression (living, 2026-12-23): what a page sent to a worker as it made it was lost, and a ship's body was missing on film.
+  expect(await film("do", NAME, 'page.evaluate(() => new Promise((ok) => { const w = new Worker("/worker.js", { type: "module" }); w.onmessage = (e) => ok(e.data); w.postMessage("sent at once"); setTimeout(ok, 5000, "lost") }))')).toContain("sent at once, answered");
   const live = await pressed("live", "--live");
   // Only a machine without a graphics card films picture by picture.
   const slow = process.platform === "darwin" ? null : (await film("do", NAME, "await page.reload(); await wait(500)"), await pressed("slow", "--slow"));

@@ -23,13 +23,19 @@ export type Gait = "paws" | "hooves" | "air" | "legs" | "wheels" | "trolley";
  * line ahead, or beside it) stands on a trolley that is pushed along, or he would skate. `rails`: its wheels are a
  * train's, so a track is laid under it. `stretch`: how far a runner's stretched drawing stands from its gathered one, as a
  * share of its height: the two are painted with their feet at different places, and this lays their bodies over each
- * other (measured off the finals). `rig`: gear.ts draws its wheels by a rig of its own. `wheels`: a machine's seen from
- * a corner, which art/take_in.py does not find, by pose: its middle as shares of the painted part's width and height,
- * its radius as a share of the height, and how narrow it is seen. The other parts are art/take-in.ts's alone.
+ * other (measured off the finals). `rig`: the rig gear.ts drew by hand onto this very picture, for its wheels or its
+ * horse. `wheels`: a machine's seen from a corner, which art/take_in.py does not find, by pose: its middle as shares of
+ * the painted part's width and height, its radius as a share of the height, and how narrow it is seen. `mirrored`: it
+ * stands ahead of the train and is painted with its back to it, so the stage draws it left for right. The other parts are
+ * art/take-in.ts's alone, which takes what is of one picture away with that picture.
  */
-type Foe = { readonly gait: Gait; readonly rails?: boolean; readonly stretch?: number; readonly rig?: boolean; readonly wheels?: Readonly<Record<string, readonly (readonly number[])[]>> };
+export type Rig = "engine" | "town" | "model" | "horse";
+type Foe = { readonly gait: Gait; readonly rails?: boolean; readonly stretch?: number; readonly rig?: Rig; readonly mirrored?: boolean; readonly wheels?: Readonly<Record<string, readonly (readonly number[])[]>> };
 const foeOf = (art: string): Foe | undefined => (FOES as Readonly<Record<string, unknown>>)[art.replace(/^enemy\//, "")] as Foe | undefined;
 export const gaitOf = (art: string): Gait | null => foeOf(art)?.gait ?? null;
+export const rigOf = (art: string): Rig | null => foeOf(art)?.rig ?? null;
+/** Whether the stage draws its pictures left for right where it faces the train that comes at it. */
+export const mirrored = (art: string): boolean => foeOf(art)?.mirrored === true;
 /** Whether a foe beside the train rolls on rails of its own. */
 export const onRails = (art: string): boolean => foeOf(art)?.rails === true || gaitOf(art) === "trolley";
 /** How high a trolley's deck stands over its rail, in stage px. */

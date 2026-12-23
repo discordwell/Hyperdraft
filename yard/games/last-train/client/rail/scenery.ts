@@ -288,6 +288,7 @@ export const makeScenery: SceneryMaker = ({ art }): Scenery => {
       smoke.destroy();
       fires.destroy();
       cows.destroy();
+      outlines.destroy();
       wide.destroy();
       kit.destroy();
       light.destroy();

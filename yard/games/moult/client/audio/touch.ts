@@ -19,8 +19,7 @@ const SETS_OUT = /^(travel:|mech:moult:event:)/;
 /** What has no cue and no pointer: a page says it itself, `sayTouch("back", { kind: "control", id })` (packages/shell/src/audio/touch.ts), as it is seen. */
 const SAID: Readonly<Record<string, SoundName>> = {
   "leaf-falls": "leaf.falls",
-  counts: "counts",
-  "counts-last": "counts.last",
+  "run-drawn": "pen",
   "jar-lands": "jar.kept",
 };
 
@@ -35,6 +34,7 @@ export function touch(what: Touch, on: Touched): Ask | null {
   if (said !== undefined) return { sound: said };
   switch (what) {
     case "over": return { sound: on.kind === "card" ? "card.under" : on.id.startsWith("travel:") ? "place.under" : "tick" };
+    case "down": return null;
     case "lift": return { sound: "card.up" };
     case "back": return { sound: "card.back" };
     case "refused": return { sound: tooDear() ? "price.short" : "refused" };
