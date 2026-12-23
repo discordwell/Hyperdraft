@@ -50,7 +50,7 @@ export function plan(t, f) {
     for (const h of hits) if (h.to === 'me') add(h.cell ?? end, h)
   }
   for (const h of turn.bumps) if (h.to === 'me' && h.cell) add(h.cell, h)
-  for (const { c, all } of lands.values()) { const n = all.reduce((k, h) => k + (h.dmg || h.stopped || 0), 0), card = all.find((h) => h.card)?.card; t.tag(at(c), sc.UP, `−${n}${card ? `<i>${t.nameOf(card)}</i>` : ''}`, 'hit') }
+  for (const { c, all } of lands.values()) { const n = all.reduce((k, h) => k + (h.dmg || h.stopped || 0), 0); if (n) t.tag(at(c), sc.UP, `−${n}`, `hit${all.some((h) => h.dmg) ? '' : ' held'}`) }
 
   // hers: what hits it, whether it is gone, the fuel that is left
   for (const q of ships) if (q.cell) {
