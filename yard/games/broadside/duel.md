@@ -107,6 +107,9 @@ They use their Engine Telegraph and Bow Tugs too, which the search had never tri
 | Closing In | 16 | 18 | 2.2 | 0 | 7.7 |
 | The Other One | 16 | 46 | 3.5 | 7 | 6.4 |
 
+**Read that table with care** (23 December). In 80 runs a captain of act 3 is met 16 to 30 times, give or take 1 hull. 48 matches each, on the decks he was really met with and her hull whole: Twice Over 4.4 (the table says 1.8), Dead Stop 3.9, Closing In 2.8, Second Pass 2.1.
+**It matters whom she meets first.** The captains of act 1 come in any order. Long Fuse cost 7.4 as the first, with half of those runs lost, and 2.6 as the third: with two strong torpedoes of each kind he has five on the board by turn three, and the first deck has two Fighters. He has one of each kind now: 3.6 where he cost 4.4, on the decks of the first and second captain; Held Fire costs 2.4 there. Count a captain of act 1 on early decks, not on all of act 1: there the same Long Fuse cost 2.1.
+
 **What they cost her** stands in `play/grid/shadow/tuning.mjs` beside each hull, and is counted again with whole runs whenever something in him changes.
 **The ends have company** (23 December). The Carrier has two Shield Ships that stand between him and her: what she fires ends there, so she goes through with her bow or comes round. The Salvo has two Launchers on her other side: she begins between them and him, and a bow can look at one side only. Both are said on the map under his name.
 On the map one sees who he is before choosing him: name, hull, parts, what his deck holds. **What one takes after a won match comes out of his deck, and a part off his ship.**
