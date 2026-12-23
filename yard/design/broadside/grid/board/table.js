@@ -13,7 +13,7 @@ import { firstLook } from '../pieces/firstlook.js'
 import { pulse } from './pulse.js'
 import { speed } from './speed.js'
 import * as Voyage from './voyage.js'
-import { makeRoad } from './road.js'
+import { makeRoad, meets } from './road.js'
 import { NAMES, put as another, SHIP } from '../her/ships.js'
 import SAID from '../orders/orders.json'
 
@@ -125,7 +125,8 @@ export function mountTable(root, toy, words = {}, given = {}) {
     const lines = SAID.orders[o.what]?.[{ given: 'given', begins: 'begun', done: o.what === 'fire' ? 'begun' : 'done' }[o.is]]?.filter((l) => typeof l === 'string' || !l.if); if (!lines?.length) return
     const l = lines[said++ % lines.length], side = o.side ?? (o.by < 0 ? 'port' : 'starboard'), Side = side[0].toUpperCase() + side.slice(1), who = SAID.people[l.who ?? SAID.orders[o.what].who], six = V.me.sides && !/^(port|starboard)$/.test(side), put = (t) => (six ? t.replace(/\bFilling to \{side\}/, 'Filling the {side}').replace(/\bto \{side\}/gi, (m) => `${m.slice(0, 2)} the {side}`) : t).replaceAll('{side}', side).replaceAll('{Side}', Side)
     const text = put(l.says ?? l); if (text.includes('{')) return
-    voice.innerHTML = `<b>${esc(put(who?.name ?? ''))}</b> ${esc(text)}`; voice.classList.remove('on'); void voice.offsetWidth; voice.classList.add('on')
+    const is = meets(who?.name, [road?.state?.at, trip?.leg, V.turn].join()); // for a whole turn: two may speak in one breath, and only the last is seen
+    voice.innerHTML = `<b>${esc(put(who?.name ?? ''))}</b>${is ? `<i>, ${esc(is)}:</i>` : ''} ${esc(text)}`; voice.classList.remove('on'); void voice.offsetWidth; voice.classList.add('on')
   }
 
   // ------------------------------------------------ what is painted on the cells

@@ -125,6 +125,8 @@ export const WORDS = {
     won: { place: "Teo plays the one pipe first, twice, so that whoever is behind the wall can step back. Then she turns her side to it, and the needles go round to forty. Behind the ice are stairs, and chimneys, and washing lines. It is the harbor, from the back. Some children are standing on the lowest step, each with one red ear. Sabine reads twenty-four names, and has twenty-four answers.", says: [["The Harbormaster", "You're letting the cold in.", "in her slippers"], ["Kit Larkin", "I can see both ends of you. I can see both ends!"], ["The captain of the Prompt", "Next week, then."], ["Una Hale", "It'll want doing again by then. Slow ahead."]] },
   },
 }
+/** Half a line on each of the four who speak, for the first time they do. (A fresh player, 23 December, at "That is us": he did not know who that was.) */
+export const WHO = { 'Una Hale': 'first hand of the Works, who oil every wheel aboard', 'Teo Marsh': 'the Organist, who calls her guns pipes', 'Sabine Orr': 'the Reader, who reads the news to the whole ship', 'Kit Larkin': 'nineteen, in the first boat out' }
 /** The three that say the same every time. */
 export const PLACES = {
   wreck: ["A wreck", "She has been frozen in for longer than anybody has been afloat. One thing lies near the door.", "Further in it takes hands. Whole districts have to go over, and they are out until they are mended."],

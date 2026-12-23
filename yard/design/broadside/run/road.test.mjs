@@ -146,3 +146,11 @@ test('of a drilled card the page knows what is new and what is gone', () => {
   assert.equal(only('Counts 1. Once a turn.', 'Counts 2. Once a turn.', 1), '2.'); assert.equal(only('Counts 1.', 'Counts 1. Costs no order.', 1), 'Costs no order.')
   const was = 'Calls all back. Once a fight. Free if one is away.', is = 'Calls all back. Free if one is away.'; assert.equal(only(was, is, 1), ''); assert.equal(only(was, is, -1), 'Once a fight.'); assert.equal(only(was, is, 0), is)
 })
+// (23 December: the deck page's `.over` had laid a dark pane over a fight, whose labels have that class too.)
+test('no style of the road reaches past its own sheet', () => {
+  const css = readFileSync(new URL('../grid/board/road.css', import.meta.url), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '').replace(/@keyframes [\w-]+\{(?:[^{}]*\{[^{}]*\})*\}/g, ''), all = [...css.matchAll(/([^{}]+)\{/g)].flatMap(([, q]) => q.split(/,(?![^(]*\))/)).map((q) => q.trim())
+  assert.ok(all.length > 200); assert.deepEqual(all.filter((q) => !/\.road\b|\.on-road\b|\.ends\b|\.sailed\b/.test(q)), [])
+})
+test('an offer after a fight is two cards of the trade the chart has promised, and one of another', () => {
+  for (const { id, rules } of toys) { const R = road(standIn(rules)); for (let seed = 1; seed <= 30; seed++) { const s = to(R, 'fight', seed * 60), { trade } = R.see(s).stop, won = s.place === 'fight' ? ends(R, s, s.districts) : s; assert.equal(won.here.offer.filter((c) => rules.ROAD.cards[c][0] === trade).length, 2, `${id}, road ${seed}`) } }
+})
