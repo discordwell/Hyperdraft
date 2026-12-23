@@ -112,6 +112,11 @@ test('a match: what the page says End turn will do is what it does, to both grea
   assert.ok(turns > 150 && crushed > 3 && told > 100, `${turns} turns, ${rams} rams, ${crushed} crushed, ${told} cones`)
 })
 
+test('Scramble brings the same flights whatever order the deck lies in', () => {
+  const s = rules.start(1, 'match.twice', 'hard'), t = { ...rules.turned(s), hand: [{ uid: 'x', id: 'scramble' }] }, brings = (deck) => rules.step({ ...t, deck }, 'card:x:me').state.hand.map((c) => c.id)
+  assert.equal(brings(t.deck).length, 2); assert.deepEqual(brings(t.deck), brings(t.deck.slice().reverse())); assert.deepEqual(brings(t.deck), brings(t.deck.slice().sort()))
+})
+
 test('his sealed swing is nowhere in what anybody can see or know, and his chair is the same game', () => {
   const s = rules.start(3, MATCHES[0]), one = (by) => rules.step(s, `his:${by ? `wheel:${by}` : ''}`), port = one(-1), starboard = one(1), a = rules.see(port.state)
   assert.deepEqual(a, rules.see(starboard.state)); assert.deepEqual(port.events, starboard.events); assert.deepEqual(rules.losses(port.state), rules.losses(starboard.state)); assert.deepEqual(rules.veiled(port.state), rules.veiled(starboard.state)); assert.equal(a.him.cone.length, 3); assert.equal(rules.see(one(0).state).him.cone.length, 3); assert.ok(!JSON.stringify(a).includes('"hand":[{"uid":"1.0"') || a.him.hand === undefined)
