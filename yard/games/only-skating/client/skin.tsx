@@ -110,8 +110,8 @@ export const vigil: Skin = {
   id: "vigil",
   title: "Vigil",
   sheet: SHEET,
-  // The kinds of trick a card lays on the line, by their signs.
-  card: { pinned: (symbols, h) => <CardSigns symbols={symbols} h={h} /> },
+  // The kinds of trick a card lays on the line, by their signs, and the points it adds.
+  card: { pinned: (pinned, h) => <CardSigns pinned={pinned} h={h} /> },
   tokens: {
     ink: PALETTE.ink,
     // The words on the page are bone on its dark; a light thing's words are its dark.

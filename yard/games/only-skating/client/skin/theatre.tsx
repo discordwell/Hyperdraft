@@ -5,18 +5,24 @@ import { DRAWN_SHARE, FEET_DROP, heroGodsOf } from '../shape.tsx';
 import { isParty } from './parties.ts';
 import { makeCast } from './cast.ts';
 import { LEAVES } from './below/names.ts';
+import { byItself, goes, onLegs, wayOf } from './goes.ts';
 import { goldenHand } from './golden.ts';
 import { withMachine } from './machine.ts';
 import { marksOf } from './marks.ts';
-import { BOSS_GOES, FIVE_OVER, plays, trickFor } from './plays.ts';
+import { BOSS_GOES, FIVE_OVER, RIDES_ON, plays, trickFor } from './plays.ts';
+import { pushesOffAt, withStreet } from './street.ts';
 import { mix } from './poses.ts';
 import { smallAt } from '../life.ts';
 import { ROLL, TALL, betweenStances, isFive, stanceOf, type Five, type Stance } from './tricks.ts';
 import { makeWorld } from './world.ts';
 import { P, step, type Step } from './palette.ts';
+import { DECK } from './spot.ts';
 import { makeShots } from './shots.ts';
 
 export { step, type Step };
+
+/** Where her board is as she holds it up against a blow (tricks.ts `guards`), before her middle and up from it, in her heights. */
+const HER_BOARD = [.3, -.02] as const;
 
 function fightCast(key: string, mode: Step, rank: number) {
   const rig = makeCast(key, rank, mode);
@@ -31,9 +37,10 @@ function fightCast(key: string, mode: Step, rank: number) {
   rig.root.scale.setScalar(scale);
   rig.root.position.y = FEET_DROP - .53 / DRAWN_SHARE - idle.min.y * scale;
   if (!heroGodsOf(key)) {
-    const muzzle = rig.root.getObjectByName('muzzle');
-    const whole = 'plays' in rig ? rig : { ...rig, ...sinking(rig) };
-    return { ...whole, root, ...(muzzle ? { muzzle } : {}), ...(key.includes('bailiff') ? leaving(whole, root) : {}) };
+    const muzzle = rig.root.getObjectByName('muzzle'), way = wayOf(key);
+    const whole = 'plays' in rig ? { ...rig, animate: way ? byItself(rig.animate) : rig.animate } : { ...rig, ...sinking(rig, way ? onLegs(way, rig.pose) : rig.animate) };
+    const body: Omit<Cast, 'root'> = key.includes('bailiff') ? { ...whole, ...leaving(whole, root) } : whole;
+    return { ...body, root, trails: false as const, ...(muzzle ? { muzzle } : {}), ...(way ? goes(way, root, body.animate) : {}) };
   }
   // The golden hand stands in her units on her own ground, and comes and goes with her.
   const golden = goldenHand(), ground = new Group();
@@ -45,7 +52,7 @@ function fightCast(key: string, mode: Step, rank: number) {
     rig.root.position.z = ground.position.z = five ? 2.2 : 0;
     golden.show(five, at, time);
   };
-  return { ...rig, root, plays, ...skating(rig, scale, front) };
+  return { ...rig, root, plays, ...skating(rig, scale, front), ward: HER_BOARD };
 }
 
 /** How a Bailiff who is paid goes: the share of it he takes to turn his back, the steps he walks off in, how far that is in his heights, and how he rocks over each foot. */
@@ -56,9 +63,9 @@ function leaving(rig: Pick<Cast, 'animate' | 'plays'>, root: Group): Pick<Cast, 
   let gone = false;
   return {
     plays: (name) => name === LEAVES || (rig.plays?.(name) ?? false),
-    animate(time, attack, hit, act) {
+    animate(time, attack, hit, act, told) {
       gone ||= act?.name === LEAVES;
-      if (!gone) return rig.animate(time, attack, hit, act);
+      if (!gone) return rig.animate(time, attack, hit, act, told);
       rig.animate(time, 0, 0, null);
       const at = act?.name === LEAVES ? act.at : 1, round = Math.min(1, at/GOES.turn), foot = Math.max(0, at-GOES.turn)/(1-GOES.turn)*GOES.steps;
       const part = foot-Math.floor(foot), swing = foot > 0 && foot < GOES.steps ? Math.sin(part*Math.PI) : 0;
@@ -82,15 +89,15 @@ export function sunkAt(ms: number): number {
 }
 
 /** One of theirs, who has a wreck of his own drawn (`defeat`) and goes down into it where he stands. */
-function sinking(rig: ReturnType<typeof makeCast>): Pick<Cast, 'animate' | 'plays'> {
+function sinking(rig: ReturnType<typeof makeCast>, stands: Cast['animate']): Pick<Cast, 'animate' | 'plays'> {
   const parts: Object3D[] = [];
   rig.root.traverse(part => parts.push(part));
   const stand = () => parts.map(part => ({ at: part.position.clone(), turn: part.quaternion.clone(), size: part.scale.clone() }));
   let goes: { readonly from: ReturnType<typeof stand>; readonly to: ReturnType<typeof stand> } | null = null;
   return {
     plays: name => name === 'defeat',
-    animate(time, attack, hit, act) {
-      if (act?.name !== 'defeat' && !goes) { rig.animate(time, attack, hit); return; }
+    animate(time, attack, hit, act, told) {
+      if (act?.name !== 'defeat' && !goes) { stands(time, attack, hit, null, told); return; }
       if (!goes) {
         rig.animate(time, 0, 1);
         const from = stand();
@@ -127,7 +134,7 @@ function skating(rig: ReturnType<typeof makeCast>, scale: number, golden: (five:
     animate(time, attack, hit, act) {
       let stance: Stance | null = null;
       if (act) {
-        if (act.began !== began) { began = act.began; from = last?.stance ?? ROLL; }
+        if (act.began !== began) { began = act.began; from = last?.stance ?? ROLL; if (act.name === RIDES_ON) pushesOffAt(began); }
         const trick = trickFor(act.name), rest = act.name === FIVE_OVER ? met : null;
         // The golden hand's moment run off: from where it stood to its end, however soon it was cut.
         if (rest) met = { five: rest.five, left: rest.left ?? rest.at, at: mix(rest.left ?? rest.at, 1, act.at) };
@@ -169,12 +176,12 @@ function cinema(mode: Step): Cinema & { step: Step } {
     makeWorld(name, title) {
       ranks.clear();
       const world = makeWorld(name, title, mode);
-      return title ? world : withMachine(world, name, mode);
+      return title ? world : withStreet(withMachine(world, name, mode));
     },
     // The shell also adds the lamp colour to every mote. Keep that rose
     // down in the ash, leaving the brighter edge to the rim alone.
     rim: P.vigil, key: P.fill, accent: 0x261e21,
-    makeShots, clears: true,
+    makeShots, clears: true, ground: DECK.z,
     float: 0, turn: -.23, titleX: .42, titleHeight: 2.59, titleY: -.21
   };
 }

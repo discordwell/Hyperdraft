@@ -9,8 +9,8 @@ Three bosses and two hard fights get a new idea: the Pay Wagon, Suet the Cook, L
 Velvet and the Receiver keep theirs, because it is right. Numbers are for Hard as the page shows them, with the act's level
 already in; Regular's stand beside them.
 
-**In the game:** the Pay Wagon, Suet, Lord Alabaster and the Last Park (2026-12-23). Their sections say what stands. **Not yet:**
-Old No and the Huntsman, whose sections are still plans.
+**In the game:** the Pay Wagon, Suet, Lord Alabaster, the Last Park and Old No (2026-12-23). Their sections say what stands.
+**Not yet:** the Huntsman, whose section is still a plan.
 
 Beside a number stands where it comes from. **Counted:** 28 whole runs of the careful player on Hard. **Tried:** the
 rule laid over the engine in a throwaway script, and decks out of whole runs fought again from the boss's door, with the
@@ -87,8 +87,8 @@ No boss has changed since these were fought, but the gods' Bailiffs have: lighte
   other.
 - **Why** (for `story/reasons.md`): a man who can't get his pay out of her takes it out of the box it was promised from,
   and whoever has been paid goes home, because pay is all he stayed for.
-- **There:** the Wagon, 430 health, then the 270; Troopers of 18. On Regular 280 and 175; Troopers of 12 who hit for 1;
-  the cannon at 5, 8 and 11; and a plate is 70, so that a new player's little Block is worth a landing.
+- **There:** the Wagon, 430 health, then the 270; Troopers of 18. On Regular 280 and 176; Troopers of 12 who hit for 1;
+  the cannon at 4, 6 and 8; and a plate is 70, so that a new player's little Block is worth a landing.
 - **It asks a small deck** to stand there. One Brace stops both men, and that is 80 off the Wagon, a landing it hasn't
   got. So riding on with Block up pays, while the line grows and the hits for riding double.
 - **It asks a big deck** whether to go through the men, who eat 18 each, or to let them work and keep the line another
@@ -180,7 +180,8 @@ whoever falls was not tried again.
 | | **as he is** | 0, 0, 0 | 8.1 | 21.9 | 6 of 30 |
 | blind on Hard | the old Cook | 2, 28, 42 | 3.1 | 2.3 | 0 of 40 |
 | | pots of 150, 300, 450, 600 | 0, 0, 0 | 8.2 | 30.6 | 7 of 30 |
-| careful on Regular | pots of 90, 180, 270 | 0, 0, 0 | 5.9 | 8.8 | 0 of 24 |
+| | **as he is** | 0, 0, 0 | 10.2 | 25.2 | 7 of 30 |
+| careful on Regular | **as he is**, pots of 90, 180, 270 | 0, 0, 0 | 6.1 | 9.8 | 1 of 24 |
 
 The cooler pots after the first came with 1,690 health where he had 2,200, and with a test player that builds its line for a pot
 that one turn's cards can't tip. In the middle fight he now takes 14. Of the six he ended, two came with 38 health or less, and
@@ -254,40 +255,62 @@ The rule is `mechanics/line/spots4.ts`, every number is in `content/park-level.t
 - **Played, before the parts:** *39 loose cards, two debts:* four turns, 34 coming at 36 health, and I counted my own Block
   because he would wear it. *23 cards that cost nothing:* 8,814 on turn 2, and I laughed at the number and never felt him.
 
-## 5. Old No (`a1-under-last`, a hard fight)
+## 5. Old No (`a1-under-last`, a hard fight): built
 > **He gets up as long as one of his signs stands.**
-- **On the stage, before a card:** the heap of every NO SKATING sign there ever was, Old No on it, and one sign planted
-  in the row in front of him, with the kind of trick she does most crossed out on it.
-- **The rule:** as each of her turns starts he plants one more, against the kind she played most that has none, so four
-  at the most. A trick of a kind with a sign up costs her 4, as now. The signs can be felled, and a landing goes through
-  them into him. While one still stands he gets back up with half his health, every time.
+
+Built on 2026-12-23: his row is in `mechanics/line/spots-hard.ts`, he and his signs are in `content/act1.ts`.
+- **On the stage, before a card:** the heap of every NO SKATING sign there ever was, Old No on it, and one sign up before him
+  with the kind of trick her deck has most of struck out on it.
+- **The rule:** a trick of a kind with a sign up costs her 4, and does its work all the same. As each of her turns starts he brings
+  his hammer down on his floor and one more sign swings up out of it, against the kind she did most in the turn before that has
+  none yet: four at the most. A sign can be landed on, and the landing goes on through it into him. While one of them stands he
+  gets back up with half his health, every time he falls.
+- **What she sees as she plays:** the 4 over the sign of that kind. On the board, which kind is next: "No grinds next", which turns
+  as her line does. Under his bar, 78, the health he would get up with, gone once the landing she is looking at takes the last sign
+  down. On the buttons, that the same landing keeps him down when it goes through the sign first and not when it goes to him.
 - **It grows:** a sign a turn, and his No, 4 harder each time he says it.
 - **Why:** he can't lie down while there is a sign up. Somebody might skate.
-- **There:** Old No, 155 health; signs of 20. He starts with the small one: Mind the Post, 9 and a little Block; then
-  No, 16; then No, No, No, 6 three times. Regular: 87 health, signs of 10, and a trick costs 2.
-- **It asks a small deck** to do the arithmetic of the row. Named on him, a landing says "gets back up with 78". Named
-  on the sign before him, the same landing says "stays down".
-- **It asks a big deck** to pay: the more it does of one thing, the more of what it does is crossed out.
-- **A turn-1 kill:** 175 through the one sign and him. 2 fights of 29.
-- **Good today, and stays:** the sign against her favourite, and doing it anyway for 4. Players call him the best foe of
-  the game for that.
-- **Goes:** three kinds to keep him down, which is another foe's rule, and his 21 on turn 1. It took 13.5 of the 17.2
-  health he costs before she could do anything about it. Now turn 1 takes 2.
+- **There:** Old No, 155 health; signs of 20. He starts with the small one: Mind the Post, 9 and a little Block; then No, 16; then
+  No, No, No, 6 three times. On Regular 100, signs of 13, his blows
+  half as hard, and a trick costs 2.
+- **It asks a small deck** which one first: the sign that costs it 4 a trick, or him, who gets up again.
+- **It asks a big deck** to pay: the more it does of one thing, the more of what it does is struck out.
+- **A turn-1 kill:** 175 through the one sign and him.
+- **Went:** three kinds to keep him down, which is another foe's rule, and his 21 on turn 1. It took 13.5 of the 17.2 health he cost
+  before she could do anything about it.
+- **To make it harder or easier:** the health of a sign, which is how much of a landing he is safe behind; then the 4.
 
-| Tried | | 1, 2, 3 | Turns | Health | Runs it ended |
+Where the page led away from the plan:
+- *He is seen to do it.* A sign that was simply there as her hand came was nobody's. So he strikes first, and the sign comes up as
+  the hammer lands.
+- *78, and not "once more".* An arrow with a 1 beside it read as one more time and then no more. What he gets up with is a number
+  she can do sums with, and it says that he will.
+- *The price stands on the sign.* It stood under her own plate, where nothing said which sign asked it.
+- *The board says what is next, the buttons don't.* "One more sign" stood on every button, and was true of each of them.
+- *The signs stand nearer than he does.* The second one was behind his arms.
+- *He comes to pieces, and out of them again.* Lying there while his bar fills says nothing. It is what makes "gets up" something
+  she saw.
+
+| Counted | | 1, 2, 3 | Turns | Health | Runs it ended |
 |---|---|---|---|---|---|
-| careful | today | 3, 69, 17 | 2.3 | 17.2 | 1 of 29 |
-| | with this | **7, 17, 55** | **3.3** | **11.9** | 1 of 29 |
-| newcomer | today | | 3.2 | 23.4 | 17 of 23 |
-| | with this | | 4.3 | 19.7 | 15 of 23 |
+| careful on Hard | the old one | 7, 59, 21 | 2.4 | 16.7 | 1 of 29 |
+| | **as he is** | 10, 28, 31 | 2.9 | 13.1 | 1 of 29 |
+| blind on Hard | the old one | 0, 53, 20 | 2.7 | 18.5 | 3 of 30 |
+| | **as he is** | 7, 20, 33 | 3.3 | 14.0 | 2 of 30 |
+| careful on Regular | the old one | 25, 54, 17 | 2.0 | 5.4 | 0 of 24 |
+| | **as he is** | 21, 50, 25 | 2.1 | 1.8 | 0 of 24 |
+| newcomer on Regular | the old one | | 3.4 | 25.1 | 18 of 23 |
+| | **as he is** | | 4.6 | 23.2 | 17 of 23 |
 
-- **Played:** *16 cards, two 540s, 47 health:* the deck that was through with him in two turns, with one card played
-  twice, still is, at 105 and 113, for 17 health where it was 25. Of 29 decks 7 are through with him by turn 2, where 21
-  were.
-- **The other idea: smaller every time.** He gets up again and again, half as big, with a smaller No. With three kinds
-  still keeping him down nothing changed; without, it was five turns, 37 health and 11 runs of 29. What it had, the
-  smaller No, is funny, and the getting up here can have it: his second one is said from lower down.
-- **Lacks:** signs as foes, each with its kind; getting up that asks the row.
+Fewer of his fights are over by turn 2, and he costs a little less, since what went was the blow nobody could answer. On Regular
+a deck built well is through with him as fast as before.
+
+**Played**, on the page: *16 cards, 84 of 85 health:* the first sign on turn 1, past the second on turn 2, and on turn 3 a 900 with
+No Spins up, which cost 12, and 501 through both signs and him: 28 health. *8 cards, 52 of 70:* five turns, each landing through
+every sign that stood and into him, and he never got up: 8 health.
+
+- **The other idea: smaller every time.** He gets up again and again, half as big, with a smaller No. Without the three kinds that
+  kept him down it was five turns, 37 health and 11 runs of 29.
 
 ## 6. The Huntsman (`a2-hunt`, a hard fight)
 > **He won't shoot into his dogs. Each turn he waits, his shot is harder.**
@@ -346,7 +369,7 @@ The rule is `mechanics/line/spots4.ts`, every number is in `content/park-level.t
 | Suet the Cook | each next pot | the dip, 3 for each 100 of heat: the heat from turn 1, his hand on her a turn before | now, or hotter? | four landings, not one | 0 or 1, then 5 |
 | Lord Alabaster | the marks | none: 1 for each mark, every turn, on the floor as she plays | leave them polishing? | is one more trick worth it? | 0, then 2 |
 | The Receiver | its parts, and what it wears | its next hit, over its head: harder each turn, and half of the Block she keeps | how much Block to keep | which cards to put it down with | as today |
-| Old No | the signs | none: 16 at the most, and the small one first | which one first? | pay for your favourite | 1, then 2 |
+| Old No | the signs | none: his No, 16 and 4 more each time, and the small one first | which one first? | pay for your favourite | 1, then 2 |
 | The Huntsman | his shot | the shot, 20 and 10 more a turn: over his head from turn 1, and she says when | when does it go off? | Block with the landing | 1, then 1 or 2 |
 
 The moves are the middle fight's of the careful player (Suet's as built: one a turn from the second on). No two of them ask
@@ -354,7 +377,7 @@ the same thing, and each asks something the act has shown before: men who loot, 
 sign that costs 4. The dogs are new.
 
 **How evenly it takes.** An average hides a boss who costs nothing five times and then the run. These are the careful
-one's fights in the trials, before and with the plan; Suet's and the Receiver's rules have changed since:
+one's fights in the trials, before and with the plan; Suet's, the Receiver's and Old No's rules have changed since:
 
 | | Of 100, cost her nothing | The middle fight | The dearest |
 |---|---|---|---|
@@ -377,16 +400,10 @@ the place does as a trick joins the line, a price no Block meets (`placeCostsHer
 fight knows (`now`), and Block a foe keeps (core's `foesKeepBlock`, for a module to answer). A man called in their turn
 acts in the next one, with her whole turn between, so nobody a boss calls hits as he comes in.
 
-| The word | What it is | Whose |
-|---|---|---|
-| **A row for a boss** | `spotOf` gives a row to ordinary fights only, and a fight with a row loses the spot's bonus by kind. A boss and a hard fight have both. | all five |
-| **He has done his move** | Core tells a module (`foes.acted`), and how much health the move took (`tookFromYou`). The line has to pass both on to the row. | the Wagon, the lord, the Huntsman |
-| **Behind the others** | She can't name him while somebody stands before him, and a landing still runs on to him. `out` is both at once; this is its first half. | the Wagon |
-| **Call so many, in front** | Core's call has a number and a place before the caller (`count`, `before`). The acts' own word for it (`summon`, `content/act2.ts`) passes on neither. | the Wagon, the lord, the Huntsman |
-| **Held over the pot** | The thing in the row stays open while somebody has hold of her, and tipping it takes her out of his hand. | Suet |
-| **He gets up, says the row** | `getsUpWith` asks the row first: with how much, given whom this landing fells. | Old No |
-| **A sign with a kind** | One foe, `sign`, that never hits, and wears the kind the row gave it. | Old No |
-| **Words for what follows** | Where a landing changes what is about to come, its preview says so: the new number, or "and he shoots: 20". | the lord, the Huntsman, the Wagon's men |
+**What came with those that are built:** what a foe's move did, and how much health it took, told to the row (`foes.acted`); a foe
+she can't name while others stand before him (`out`); a call that brings so many men into the places before the caller; a thing in
+the row that stays open while somebody has hold of her; getting up that asks the place (`rises`), given whom the landing fells; and
+a word on a landing for what it changes in the turn to come (`does`). The Huntsman needs no more than these.
 
 How a boss comes and how he falls is `polish.md`, 10; what *A turn-1 kill* tells above is what else moves then. On the
 stage: the queue that gets shorter, the doors, plates that come off one at a time (the gate); the pot's heat as light,
@@ -400,10 +417,8 @@ trials it let the men strip the Wagon, and tipped the pot after turn 1 in 15 fig
 ## Who builds what
 
 The bosses' rows are in `mechanics/line/spots-bosses.ts`, the Last Park's in `spots4.ts`; the stage's things come from
-whoever has the places. In are the Pay Wagon, Suet, Lord Alabaster and the Last Park. To come:
-
-1. **Old No**: small, and he shares only the row.
-2. **The Huntsman**, last, since a dog has to be made for him. Nobody waits for him.
+whoever has the places; Old No's row is in `spots-hard.ts`. All are in but **the Huntsman**, who is last because a dog has to be
+made for him. Nobody waits for him.
 
 The acts' level is set in `content/level.ts` ([level.md](level.md)), each boss's own by the lever its section names.
 

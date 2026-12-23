@@ -43,7 +43,7 @@ import { script } from "../facts.tsx";
 import { lineChips } from "../fight.tsx";
 import { glyphs } from "../glyphs.tsx";
 import client, { termsOf } from "../index.tsx";
-import { LAND_TO_END, Sticker, afterLine, chipsIn, countsW, nextShort, offWords } from "../line.tsx";
+import { LAND_TO_END, Sticker, afterLine, countsW, nextShort, offWords, rowIn } from "../line.tsx";
 import type { End, Model, Shape } from "../shape.tsx";
 import { ART, FIG, mechOf } from "../shape.tsx";
 import { healedBefore, saidAt, seamFromContent, seamOf, slice } from "../slice.tsx";
@@ -207,16 +207,15 @@ describe("the words of the line and the turn", () => {
     expect(m).toContain(`0 → ${after.run.hp}`);
   });
   // The Mac, 2026-12-23, from a still: three soldiers show 6 each, two of them fall down the stairs, and RIDE ON said 8.
-  it("RIDE ON says what they close in with beside its own sign, so that the hits it shows are the hits they show", () => {
+  it("RIDE ON says why its number is more than the hits they show: what they close in with has a line of its own under the pointer", () => {
     const s = troopers();
     const turn = turnOf(s)!;
     const ride = turn.ends.find((e) => e.kind === "ride")!;
-    const front = ride.after!.takes - ride.after!.closes!;
-    expect(ride.after!.closes).toBe(2);
+    expect(ride.made!.find((x) => x.why === "closes")).toEqual({ why: "closes", n: 2 });
     const m = unescape(wrap(storeOf(s), createElement(Sticker, { turn, open: true, hp: 70 })));
-    expect(m).toContain(`−${front}`);
-    expect(m).toContain("−2");
-    expect(m).not.toContain(`−${ride.after!.takes}`);
+    expect(m).toContain(`−${ride.after!.takes}`);
+    expect(m).toContain(`Hits take ${ride.after!.takes - 2}`);
+    expect(m).toContain("They close in for 2");
   });
 
   // First-timer 7: Whistled with a line open, END TURN went grey and nothing said how to end the turn.
@@ -360,7 +359,8 @@ describe("the replay of their turn", () => {
       // On a narrow page the last boss stands near her, with no room for it between him and the page's edge: it hung over his head and his move (2026-12-23).
       const boss = layoutFor(box, encounterOf(engine.observe(lastBoss))!).foes;
       const by = boardAt(box.size.w, false, boss);
-      for (const f of boss) expect(by.x + by.w < f.intent.x - 60 || by.x > f.intent.x + 60, `${f.uid} at ${box.size.w}`).toBe(true);
+      // His row is four signs wide, near 200 px: the first of them lay under the sentence at 1728 (2026-12-23, a player on Hard).
+      for (const f of boss) expect(by.x + by.w < f.intent.x - 100 || by.x > f.intent.x + 100, `${f.uid} at ${box.size.w}`).toBe(true);
       expect(by.x).toBeGreaterThan(0);
       expect(by.x + by.w).toBeLessThanOrEqual(box.size.w);
     }
@@ -389,8 +389,8 @@ describe("the replay of their turn", () => {
       const { room, low } = besideBoard(box.size.w, layoutFor(box, encounterOf(o)!).foes, line.spot.trick, 50);
       return nextShort(line, room, low);
     };
-    // The Lost's sentence is short enough to leave them room on the narrow page too.
-    for (const [key, narrow] of [["a3-hook", true], ["a3-seen", true], ["a3-lost", false]] as const) expect([key, shortAt(key, { ...boxOf(1728, 934), size: { w: 1728, h: 934 } }), shortAt(key, box1024)]).toEqual([key, false, narrow]);
+    // One man on the Ledges has room for his name on the narrow page too; the Lost's two, with the 12 coin they take, have not.
+    for (const [key, narrow] of [["a3-hook", true], ["a3-seen", true], ["a3-lost", true], ["a3-ledges", false]] as const) expect([key, shortAt(key, { ...boxOf(1728, 934), size: { w: 1728, h: 934 } }), shortAt(key, box1024)]).toEqual([key, false, narrow]);
   });
 
   // The Flyover's far man could not be told from the two on this side (2026-12-23, the same player).
@@ -422,7 +422,7 @@ describe("the replay of their turn", () => {
     const line = mechOf(o)!.line;
     expect(line.cards.length).toBe(5);
     const l = layoutFor(box1024, encounterOf(o)!);
-    const { shown, more } = chipsIn(l.line.w - countsW(line, true), lineChips(line, o));
+    const { shown, more } = rowIn({ from: l.line.x, to: l.hero.plate.w, most: l.line.x + l.line.w }, countsW(line, true), 0, lineChips(line, o));
     expect(more).toEqual([]);
     expect(shown.w).toBeGreaterThanOrEqual(34);
   });
