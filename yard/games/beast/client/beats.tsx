@@ -43,7 +43,8 @@ import { HERO, MARK_GLYPH, SIGN_GLYPH, ZONE, isMade, thingFigure } from "./shape
 import { outIn, signIn } from "../mechanics/cage/foes/forecast.ts";
 import { slam } from "../audio/cues.ts";
 import { slamOf } from "./skin/foe-bodies.ts";
-import { ANSWERS, BURSTS, BURSTS_MS, FLEES, FLEES_MS, FOE_ACTS, FOE_LEAD, foeActOf } from "./skin/foe-acts.ts";
+import { ANSWERS, BURSTS, BURSTS_MS, FLEES, FLEES_MS, FOE_ACTS, FOE_LEAD, UNLOCKS, UNLOCKS_MS, foeActOf } from "./skin/foe-acts.ts";
+import { GOES, KEYS_AT, STANDS_SHUT } from "./unlocks.ts";
 import { ACT_LEAD, ACT_MS, CHASE, CHASE_MS, DOOR, actNamed, goesTo, staying } from "./skin/acts.ts";
 
 type At = Parameters<CueTable<Shape>["beats"]>[1];
@@ -567,7 +568,10 @@ function cellBeats(caught: readonly number[], at: At, locked: boolean): readonly
   // Held at every motion level, the heads it holds its number: at off a hold with no number holds nothing, and the page
   // cut to the reward as the door shut. Regression (G2 r1 p1, the first-timer, 2026-12-17): the Tenant's cell stood 250
   // to 500 ms before the reward page.
-  return [...falls, ...heard, ...(ends && falls.length > 0 ? [hold(HOLD.lastCell, at, caught.length)] : [])];
+  // The Doorman has a key of his own: his cell stands long enough to be believed, then the keys are heard in it.
+  const his = at.level !== "off" && caught.some((uid) => standing(uid, at)?.def?.id === BOSSES_LATER.enemies.doorman);
+  const keys = his ? [hold(STANDS_SHUT, at), ...KEYS_AT.map((after): Beat => ({ beat: "sound", sound: "keys.jingle", after }))] : [];
+  return [...falls, ...heard, ...keys, ...(ends && falls.length > 0 ? [hold(HOLD.lastCell, at, caught.length)] : [])];
 }
 
 const healOf = (e: BeastEvent): e is Of<"hp"> & { readonly unit: OnThing } => e.e === "hp" && e.cause === "heal" && e.delta > 0 && e.unit.unit === "enemy";
@@ -688,9 +692,10 @@ const CAGE_BEATS: { readonly [K in CageEvent]: (e: Mech, cue: EventCue, at: At) 
     return foe === null ? [] : stampOn(thingFigure(foe), "lost", at);
   },
   faced: (_e, cue, at) => [hold(inHits(cue, HOLD.power), at)],
-  // A4 r3 (the act-three author; mechanics/cage/gate.ts): the Doorman unlocks his own cell, a beat for his line; going
+  // A4 r3 (the act-three author; mechanics/cage/gate.ts): going
   // into SCP-3125's room and each line of the script hold a moment for their words; the spiders' fading, a beat.
-  unlocked: (_e, _cue, at) => [hold(HOLD.door, at)],
+  // He is out by then (`arrived`): he goes to his place, and his cell to its own.
+  unlocked: (_e, _cue, at) => (at.level === "off" ? [] : [hold(GOES, at)]),
   entered: (_e, _cue, at) => [hold(HOLD.door, at)],
   script: (_e, _cue, at) => [hold(HOLD.power, at)],
   derealized: (_e, _cue, at) => [hold(HOLD.door, at)],
@@ -916,6 +921,7 @@ function eventBeats(cue: EventCue, at: At): readonly Beat[] {
       if (isFright(e)) return frightBeats(cue, at);
       return e.cause === "heal" && e.delta > 0 && !partOfBurst(cue) ? [{ beat: "heal", who: whoOf(e.unit), amount: e.delta }] : [];
     case "arrived":
+      if (e.def === BOSSES_LATER.enemies.unlocked && at.level !== "off") return [{ beat: "pose", who: thingFigure(e.enemy as number), pose: UNLOCKS, as: "attack", ms: UNLOCKS_MS }, hold(UNLOCKS_MS, at)];
       return [{ beat: "arrive", who: thingFigure(e.enemy as number), from: "right", ...outOfHisDoor(e.enemy as number, at) }];
     case "defeated": {
       const cell = cellOf(cue);

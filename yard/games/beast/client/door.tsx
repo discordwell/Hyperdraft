@@ -13,6 +13,8 @@ import { look } from "./art.tsx";
 import type { CageBent } from "./shape.tsx";
 import { GIVES } from "./skin/foe-bodies.ts";
 import { ease, heave, leap } from "./skin/foe-pose.ts";
+import { GOES, KEYS_AT, SWINGS } from "./unlocks.ts";
+import { speedFactor } from "../../../packages/shell/src/stage/timing.ts";
 
 /** How long the bars shake, and how far at first, as a share of the cage's width. */
 const SHAKES = { ms: 300, far: 0.05 };
@@ -46,6 +48,9 @@ export type Door = "there" | "going" | null;
 
 /** Whether the page moves at all. */
 export const useMoves = (): boolean => levelOf(useSnap().shell.settings.motion) !== "off";
+
+/** How long a moment takes at the speed the page plays at, for one ms at Normal. */
+const usePace = (): number => Math.max(0.01, speedFactor[useSnap().shell.settings.speed]);
 
 /** How the open cage stands: whole; bowed, too much in it for its bars; and once it burst, until his next turn. */
 const STANDS = { whole: { bow: 0, gate: 1 }, tight: { bow: 0.5, gate: 1 }, burst: { bow: 0.16, gate: null } } as const satisfies Readonly<Record<string, CageBent>>;
@@ -199,12 +204,28 @@ export function useCounted(of: number, onCount: (n: number) => void): number {
   return counted ?? of;
 }
 
-/** The cage as the door that wins the fight slams, `big` as `slamOf`. */
-export function Slammed(props: { readonly size: Size; readonly big: number; readonly children: ReactNode }) {
+/** The bars as somebody in there tries a key in the lock, `ms` from the slam: they tremble with each. */
+const tried = (ms: number, w: number): string => {
+  const since = ms - (KEYS_AT.findLast((k) => k <= ms) ?? Number.POSITIVE_INFINITY);
+  const by = since < 0 ? 0 : Math.exp(-since / 90) * Math.sin(since / 11);
+  return `translateX(${0.012 * w * by}px) rotate(${0.5 * by}deg)`;
+};
+const TRIED_MS = KEYS_AT.at(-1)! + 400;
+
+/** The cage as a door slams that leaves it standing there: the one that wins the fight, or the Doorman's own, with his `keys` heard in it. `big` as `slamOf`. */
+export function Slammed(props: { readonly size: Size; readonly big: number; readonly keys: boolean; readonly children: ReactNode }) {
   const el = useRef<HTMLDivElement>(null);
   const store = useStore();
   const moves = useMoves();
-  useLayoutEffect(() => (moves ? run(store.clock, (ms) => { if (el.current !== null) el.current.style.transform = knocked(ms, props.big, props.size.w, props.size.h); return ms < SHAKES.ms; }) : undefined), [store, moves]);
+  const pace = usePace();
+  useLayoutEffect(() => {
+    if (!moves) return;
+    return run(store.clock, (now) => {
+      const ms = now / pace;
+      if (el.current !== null) el.current.style.transform = props.keys && ms > KEYS_AT[0] ? tried(ms, props.size.w) : knocked(now, props.big, props.size.w, props.size.h);
+      return props.keys ? ms < TRIED_MS : now < SHAKES.ms;
+    });
+  }, [store, moves]);
   return <div ref={el} style={{ position: "absolute", inset: 0, transformOrigin: "50% 100%" }}>{props.children}</div>;
 }
 
@@ -275,6 +296,66 @@ export function CellGoes(props: { readonly figure: FigureId; readonly home: numb
         <div style={there ? { opacity: 0 } : undefined}>{props.cell}</div>
         <div ref={tag} style={{ position: "absolute", left: 0, top: 0, zIndex: 2 }}>{props.tag}</div>
       </div>
+    </>
+  );
+}
+
+/**
+ * The cell the Doorman has let himself out of (table.tsx `ownKey`), open and empty at its place (`box`) for the rest of the
+ * fight. While he `comes` "out" it stands where the door shut on him, in the open cage's place (`cage`), its door thrown
+ * open; once he is "free" it goes to its place, as any cell does (`CellGoes`, whose `onDoor` and `onHeard` these are).
+ */
+export function CellLeft(props: { readonly comes: "out" | "free" | "in" | undefined; readonly box: Rect; readonly cage: Rect; readonly onDoor: (door: Door) => void; readonly onHeard: (what: "goes" | "sits") => void; readonly tag: ReactNode }) {
+  const el = useRef<HTMLDivElement>(null);
+  const store = useStore();
+  const moves = useMoves();
+  const pace = usePace();
+  const [there, setThere] = useState(false);
+  const now = useRef(props);
+  now.current = props;
+  const comes = props.comes === "in" ? undefined : props.comes;
+  // The open cage is back in its place too where the step is cut short.
+  useLayoutEffect(() => {
+    if (comes !== undefined) return;
+    setThere(false);
+    now.current.onDoor(null);
+  }, [comes]);
+  useLayoutEffect(() => {
+    if (comes === undefined || !moves) return;
+    const opens = comes === "out";
+    const { onDoor, onHeard } = now.current;
+    setThere(true);
+    onDoor(opens ? "there" : "going");
+    if (!opens) onHeard("goes");
+    return run(store.clock, (real) => {
+      const ms = real / pace;
+      const { box, cage } = now.current;
+      const k = opens ? 0 : ease(ms, 0, GOES);
+      const mix = (a: number, b: number): number => a + (b - a) * k;
+      // Thrown right open, and back a little off its stop.
+      const back = Math.max(0, ms - SWINGS);
+      const gate = opens ? ease(ms, 0, SWINGS) - 0.12 * Math.exp(-back / 130) * Math.sin(back / 42) : 1;
+      if (el.current !== null) {
+        const size = { w: mix(cage.w, box.w), h: mix(cage.h, box.h) };
+        const knock = opens ? 0.02 * size.w * leap(ms, SWINGS - 40, SWINGS + 160, 1) : 0;
+        el.current.style.transform = `translate(${mix(cage.x, box.x) + knock}px, ${mix(cage.y, box.y)}px)`;
+        el.current.innerHTML = look.cage(size, { bow: 0, gate });
+      }
+      if (opens ? ms < SWINGS + 700 : k < 1) return true;
+      if (opens) return false;
+      setThere(false);
+      now.current.onDoor(null);
+      now.current.onHeard("sits");
+      return false;
+    });
+  }, [store, moves, comes]);
+  const { box } = props;
+  return there ? (
+    <div ref={el} data-cell-left="opens" aria-hidden="true" style={{ position: "absolute", left: 0, top: 0, lineHeight: 0, zIndex: 1, pointerEvents: "none" }} />
+  ) : (
+    <>
+      <div data-cell-left="" aria-hidden="true" style={{ position: "absolute", left: box.x, top: box.y, width: box.w, height: box.h, lineHeight: 0, zIndex: 1 }} dangerouslySetInnerHTML={{ __html: look.cage({ w: box.w, h: box.h }) }} />
+      <div style={{ position: "absolute", left: 0, top: 0, zIndex: 2 }}>{props.tag}</div>
     </>
   );
 }

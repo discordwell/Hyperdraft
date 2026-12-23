@@ -39,7 +39,7 @@ import { DARE } from "../mechanics/types.ts";
 import type { MadeCard } from "../mechanics/types.ts";
 import type { AmountNow } from "../mechanics/cage/now.ts";
 import { SCENE_ART, figureAir, figureReach, figureScale, look, reachDrawn } from "./art.tsx";
-import { gameAt } from "./acts.ts";
+import { BOSSES_LATER, gameAt } from "./acts.ts";
 import { asWho } from "./who.ts";
 import { cardPicture } from "./pictured.tsx";
 import { besideWide, signsLaid, sleeps } from "./one-hand.tsx";
@@ -187,8 +187,23 @@ export function standOf(m: Pick<Model, "obs" | "shown" | "view" | "told">, uid: 
   const told = m.told ?? null;
   const inCage = told !== null && told.ran.includes(uid) ? true : told !== null && (told.burst || told.out?.includes(uid) === true) ? false : lineOf(cageOf(pageObs(m)), uid)?.inCage === true;
   if (uid >= COMING_UID) return "coming";
-  if (cagedOf(m).some((c) => c.uid === uid)) return inCage && wonByThisStep(m) ? "cage" : "shut";
+  if (cagedOf(m).some((c) => c.uid === uid)) return inCage && (wonByThisStep(m) || ownKey(m)?.out === false) ? "cage" : "shut";
   return inCage ? "cage" : "loose";
+}
+
+/**
+ * The Doorman's first form once he is shut in, by its uid, and whether he is `out` of that cell again (mechanics/cage/gate.ts):
+ * until he is, the cell stands where the door shut on him; from then on it is open and empty. Null before he is caught.
+ */
+export function ownKey(m: Pick<Model, "obs" | "shown" | "view" | "told">): { readonly uid: number; readonly out: boolean } | null {
+  const him = cagedOf(m).find((c) => c.enemy === BOSSES_LATER.enemies.doorman);
+  return him === undefined ? null : { uid: him.uid, out: m.told?.gate !== undefined || cageOf(pageObs(m))?.gate?.stage !== "one" };
+}
+
+/** The Doorman's second form while it comes out of that cell, by its uid: it stands in the cell's door till it goes to its place, with no plate and no sign yet. */
+export function outOfHisCell(m: Pick<Model, "obs" | "shown" | "view" | "told">): number | null {
+  const him = m.told?.gate === "out" ? standing(m).find((e) => (e.enemy as string) === BOSSES_LATER.enemies.unlocked) : undefined;
+  return him === undefined ? null : (him.uid as unknown as number);
 }
 
 /**
@@ -875,13 +890,18 @@ export function sceneWith(dress: Dress | null): SceneOf {
     const figures: StageFigure[] = [{ id: HERO, art: "hero", faces: "right", feet: local(hero.feet), height: hero.height, weight: "medium", kind: "fighter", dark: false }];
     // Only the things the presented view holds stand as fighters; the shut stay down in their cells.
     const loose = new Set(standing(m).map((e) => thingFigure(e.uid as unknown as number)));
-    const dark = outOfTheDark(m);
+    const dark = new Map(outOfTheDark(m));
+    // The Doorman's second form is his first, come out of its cell.
+    const own = ownKey(m);
+    const comes = outOfHisCell(m);
+    if (own !== null && comes !== null) dark.set(comes, own.uid);
     const shut = new Set(cagedOf(m).map((c) => thingFigure(c.uid)));
     // Which of those one door shut in it is: they go down one just after another (skin/foe-bodies.ts).
     const nth = (figure: FigureId): number => Math.max(0, (l.cells.find((c) => c.includes(figure)) ?? l.things.filter((x) => x.stand === "cage").map((x) => x.figure)).indexOf(figure));
     for (const t of l.things) {
       const s = l.stands.get(t.figure)!;
       const enemy = enemyOf.get(t.figure) ?? "";
+      if (own?.out === true && t.uid === own.uid) continue;
       // A shut thing is down in its cell; the door that wins the fight shuts it down where it stands in the cage.
       if (t.stand === "coming") figures.splice(1, 0, { id: t.figure, art: look.figureArt(enemy), faces: "left", feet: local(s.feet), height: s.height, weight: weightOf(enemy, g), kind: "waiting", dark: true });
       else if (t.stand === "shut" || (t.stand === "cage" && shut.has(t.figure))) figures.push({ id: t.figure, art: stanced(look.figureArt(enemy), shutAs(nth(t.figure))), faces: "left", feet: local(s.feet), height: s.height, weight: weightOf(enemy, g), kind: "down", dark: false });
@@ -893,7 +913,9 @@ export function sceneWith(dress: Dress | null): SceneOf {
         const up = (t.stand === "loose" && gotUp(t.uid, enemy)) || inAir(t.uid, enemy);
         const art = stanced(up ? `${look.figureArt(enemy)}_up` : look.figureArt(enemy), stanceOf(t.uid, enemy), readyOf(t.uid, enemy, t.stand), ...keysOn(now(t.uid)?.ring), ...memoryOn(now(t.uid)?.foe?.memory), ...inWall(now(t.uid)?.foe?.behind));
         const was = dark.get(t.uid);
-        const feet = local(s.feet);
+        const home = local(s.feet);
+        // He comes through the door of his cell, and stands beside it as big as he is.
+        const feet = t.uid === comes ? { x: Math.min(home.x, l.cage.x - l.stage.x + l.cage.w * CAGE_BODY + 0.6 * figureReach(art) * s.height), y: home.y } : home;
         figures.push({ id: t.figure, art, faces: "left", feet: { x: feet.x - (t.stand === "loose" ? nearer(t.uid, s.height) : 0), y: feet.y }, height: s.height * (keyOf(enemy) === "extra_dog" && !up ? 0.8 : 1), weight: weightOf(enemy, g), kind: "fighter", dark: false, ...(was === undefined ? {} : { was: thingFigure(was) }) });
       }
     }

@@ -435,6 +435,18 @@ export const PATCHES: { readonly [K in BeastSound]: Patch } = {
     thump(s, 0.21, 150, 0.06, 1);
     thump(s, 0.36, 95, 0.08, 1);
   }, 2),
+  // The Doorman lets himself out of the cell he was shut in (client/unlocks.ts): the lock turns over, the door is thrown open
+  // against its stop, and what comes through it goes on growing, a growl that climbs and opens until he stands.
+  "gate.unlocks": fx(1700, 0, (s) => {
+    latch(s, 0, 1);
+    scrape(s, 0.05, 0.16, 500, 1100, 0.6);
+    thump(s, 0.23, 90, 0.2, 1);
+    steel(s, 0.23, s.vary(270, 0.03), 0.5, 0.8);
+    const o = s.osc("sawtooth", s.vary(46, 0.03), 0.3, 1.2, 92);
+    s.chain(o, s.filter("lowpass", 160, 2, { to: 1100, at: 0.3, until: 1 }), s.swell(0.3, 0.6, 0.25, 0.35, 0.9));
+    growl(s, 0.42, 1, 210, 0.7);
+    thump(s, 0.98, 64, 0.4, 1);
+  }, 1),
   // A cell set down in its place: the weight of it on the floor, and its frame settling.
   "cell.sits": fx(420, -5, (s) => {
     thump(s, 0, 62, 0.16);

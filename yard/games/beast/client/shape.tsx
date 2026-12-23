@@ -404,6 +404,8 @@ export type CageTold = {
   /** The thing whose blow is on its way to him, and those whose blow has landed since the step began (2026-12-22): they are not ready to strike any more (skin/foe-acts.ts `READY`). */
   readonly strikes?: FigureId;
   readonly struck?: readonly FigureId[];
+  /** What the front gate's chain has told since the step began (mechanics/cage/gate.ts): the Doorman comes `out` of the cell he was shut in, then he is `free` and goes to his place; or the Beast is `in` SCP-3125's room. */
+  readonly gate?: "out" | "free" | "in";
 };
 export type Msg =
   | { readonly t: "aim"; readonly card: number }

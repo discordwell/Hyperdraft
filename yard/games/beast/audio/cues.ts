@@ -15,6 +15,7 @@
 
 import type { GameEvent } from "../../../packages/core/src/index.ts";
 import type { Beat, BedAt, PageKind, SoundAsk, Touch, Touched } from "../../../packages/shell/src/game.ts";
+import { actThreeThingId } from "../content/act3/things.ts";
 import { fromTheDoor } from "../content/hard.ts";
 import { game } from "../content/index.ts";
 import { CORNERED, COUNTED, STARSTRUCK } from "../content/keys.ts";
@@ -35,7 +36,7 @@ export const SOUNDS = [
   // The cage's bars
   "cage.rattle", "bars.up", "bars.down", "bars.taken", "bars.broken", "bars.cut",
   // The door, and a thing caged
-  "door.shut", "door.quake", "door.held", "door.burst", "door.locked", "door.opens", "price.counts", "cell.sits", "cell.head",
+  "door.shut", "door.quake", "door.held", "door.burst", "door.locked", "door.opens", "gate.unlocks", "price.counts", "cell.sits", "cell.head",
   // The show: Hype, the noise, and the trophies that change them
   "hype.up", "hype.spent", "show.power", "show.megaphone", "megaphone.blast", "show.louder", "show.bullhorn", "show.hush",
   "show.confetti", "show.popper", "show.muffled", "crowd.wild", "ring.light", "keys.jingle", "keys.clink",
@@ -201,9 +202,10 @@ export const CAGE_SOUND: ModuleSounds<CageEvent, BeastSound | null> = {
   // A4 r1 (the fixer): a room's optional step done is the crowd's cheer; what it pays is heard as its own event (a heal,
   // prize money, a card to pick).
   step: "crowd.wild",
-  // A4 r3 (the act-three author; mechanics/cage/gate.ts): the Doorman's keys as he unlocks his own cell; going into
-  // SCP-3125's room, the script's lines and the spiders fading are heard as their own beats (the arrival, the captions).
-  unlocked: "keys.jingle",
+  // A4 r3 (the act-three author; mechanics/cage/gate.ts): the Doorman's keys are heard in his cell as it stands, and its
+  // door as he comes out (client/beats.tsx, `soundOf`); going into SCP-3125's room, the script's lines and the spiders
+  // fading are heard as their own beats (the arrival, the captions).
+  unlocked: null,
   // A4 r3 (the act-one author; LN703): SCP-173 kept still by a look loses its move, as a prize's thing does, and so does
   // SCP-035 as it falls off somebody; SCP-096 looked at comes at him.
   watched: "thing.prized", fell: "thing.prized",
@@ -283,6 +285,9 @@ export function statusSound(status: string): BeastSound {
 
 const own = (table: Readonly<Record<string, BeastSound | null>>, ev: string): BeastSound | null => (Object.hasOwn(table, ev) ? (table[ev] ?? null) : null);
 
+/** The Doorman's second form, which comes out of the cell his first was shut in. */
+const HIMSELF_OUT = actThreeThingId("gate_two");
+
 /**
  * The sound an engine event plays, or null for none. `bosses`: the enemy ids whose arrival is a boss's. Never throws: an
  * event this table does not know (a module's event added after it) plays nothing.
@@ -321,7 +326,7 @@ export function soundOf(e: GameEvent, bosses: ReadonlySet<string> = PACK_BOSSES)
       if (e.by === DARE) return own(DARE_SOUND, e.ev);
       return null;
     case "arrived":
-      return bosses.has(e.def) ? "thing.arrive.boss" : fromTheDoor(e.from) ? "door.opens" : "thing.arrive";
+      return e.def === HIMSELF_OUT ? "gate.unlocks" : bosses.has(e.def) ? "thing.arrive.boss" : fromTheDoor(e.from) ? "door.opens" : "thing.arrive";
     case "defeated":
       // A caged thing rings the bell: one more subscribed (style packet 2's bell).
       return e.caged === true ? "cell.head" : null;

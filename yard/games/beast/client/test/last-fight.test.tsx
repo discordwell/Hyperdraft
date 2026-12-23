@@ -1,0 +1,115 @@
+// The front gate's chain as it is seen (mechanics/cage/gate.ts), from each event's own cue on, on the desk and on a phone.
+// From yard/: node_modules/.bin/vitest run --config games/beast/client/vitest.config.ts test/last-fight.test.tsx
+
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+import { describe, expect, it } from "vitest";
+import type { GameEvent } from "../../../../packages/core/src/index.ts";
+import type { Delivered, GameShape } from "../../../../packages/shell/src/game.ts";
+import { StoreContext } from "../../../../packages/shell/src/app/context.tsx";
+import { Store } from "../../../../packages/shell/src/app/store.ts";
+import { boxFor } from "../../../../packages/shell/src/layout/screens.ts";
+import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixture/replayer.ts";
+import { GATE_DECKS } from "../../content/gate-decks.ts";
+import { UNLOCKED_SAYS } from "../../content/act3/script.ts";
+import { game } from "../../content/index.ts";
+import { edit, putIn } from "../../test/helpers/cage-fixture.ts";
+import { DRESS } from "../dress.tsx";
+import { Fight } from "../fight.tsx";
+import { beforeGate } from "../gate.ts";
+import client from "../index.tsx";
+import type { BeastEvent, BeastState, Model, Shape } from "../shape.tsx";
+import { thingFigure } from "../shape.tsx";
+import { toldAfter } from "../slice.tsx";
+import { sceneWith } from "../table.tsx";
+
+const SIZES = [{ w: 1728, h: 934 }, { w: 1024, h: 768 }, { w: 844, h: 390 }];
+const flat = (log: readonly unknown[]): readonly BeastEvent[] => log.flatMap((x) => ((x as { children?: readonly unknown[] }).children !== undefined ? flat((x as { children: readonly unknown[] }).children) : [x as BeastEvent]));
+
+function press(s: BeastState, start: string): { readonly from: BeastState; readonly to: BeastState; readonly events: readonly BeastEvent[] } {
+  const e = client.engine;
+  const key = e.legal(e.observe(s)).find((l) => (l.key as string).startsWith(start))!.key;
+  const r = e.step(s, key);
+  if (!r.ok) throw new Error(r.reason);
+  return { from: s, to: r.state, events: flat(e.shown(r.log, e.observe(s), e.observe(r.state))) };
+}
+
+/** Everybody loose is in the cage, behind bars that hold. */
+const caught = (s: BeastState): BeastState => edit(s, (es, c) => { for (const x of es.enc.enemies) putIn(es, c, x.uid); c.bars = 200; }, game) as BeastState;
+
+/** The turn that shuts the Doorman in, and the one that shuts him in for good. */
+const first = press(caught(press(beforeGate(11, GATE_DECKS[0]!) as BeastState, "travel:").to), "endTurn:press");
+
+/** The page after each event of a step, as the replay tells it. */
+function told(step: ReturnType<typeof press>, size: { readonly w: number; readonly h: number }) {
+  const e = client.engine;
+  const store = new Store<Shape>({ randomSeed: () => 1, strict: true, game: client, clock: new ManualClock(), storage: null, replayer: fakeReplayer });
+  store.setSettings({ speed: "instant" });
+  store.loadFixture(JSON.parse(JSON.stringify(step.from)) as BeastState);
+  const { shell } = store.getSnapshot().model;
+  const [shown, obs] = [e.observe(step.from), e.observe(step.to)];
+  const b = boxFor(size, size.h < 500 ? "phone" : "desk");
+  if (!b.ok) throw new Error("no box");
+  let view = e.present(step.from);
+  let tells: Model["told"] = null;
+  const model = (o: Pick<Model, "shown" | "view" | "told">): Model => ({ obs, legal: [], aim: null, rest: null, scene: 0, shell, ...o });
+  const look = (m: Model) => ({
+    figures: sceneWith(DRESS)(m, b.box)!.figures,
+    page: renderToStaticMarkup(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, createElement(Fight, { model: m, send: () => {}, box: b.box, dress: DRESS }))),
+  });
+  const after = (is: (x: GameEvent) => boolean) => {
+    const at = step.events.findIndex((x) => is(x as unknown as GameEvent));
+    if (at < 0) throw new Error("no such event");
+    view = e.present(step.from);
+    tells = null;
+    for (const x of step.events.slice(0, at + 1)) {
+      view = e.fold(view, x);
+      tells = toldAfter(tells, { cue: { t: "event", event: x } as unknown as Delivered<BeastEvent>["cue"] });
+    }
+    return look(model({ shown, view, told: tells }));
+  };
+  return { after, settled: () => look(model({ shown: obs, view: e.present(step.to), told: null })) };
+}
+
+const isMech = (ev: string) => (x: GameEvent) => x.e === "mech" && x.ev === ev;
+const arrives = (def: string) => (x: GameEvent) => x.e === "arrived" && (x.def as string) === def;
+const inPage = (line: string): string => line.replaceAll("&", "&amp;").replaceAll('"', "&quot;").replaceAll("'", "&#x27;");
+const OUT = 'data-cell-left=""';
+
+// 2026-12-23, asked for so: his change is seen, in the place where he was shut in.
+describe("the Doorman lets himself out", () => {
+  const [him] = first.events.flatMap((x) => (x.e === "defeated" ? [x.enemy as unknown as number] : []));
+  const risen = (first.events.find((x) => arrives("beast_a3_gate_two")(x as unknown as GameEvent)) as unknown as { readonly enemy: number }).enemy;
+  const line = inPage(UNLOCKED_SAYS.split(/[.!?]/)[0]!);
+
+  it("stands shut where the door caught him, comes out of that door as himself with his line, and leaves his cell open at the side", () => {
+    for (const size of SIZES) {
+      const at = told(first, size);
+      const name = `${size.w} by ${size.h}`;
+      const shut = at.after((x) => x.e === "defeated");
+      const [caged] = shut.figures.filter((f) => f.id === thingFigure(him!));
+      expect(caged, name).toMatchObject({ kind: "down" });
+      expect(shut.page, name).not.toContain("data-cell-left");
+      expect(shut.page, name).not.toContain(line);
+
+      const out = at.after(arrives("beast_a3_gate_two"));
+      const comes = out.figures.find((f) => f.id === thingFigure(risen))!;
+      expect(comes, name).toMatchObject({ kind: "fighter", was: caged!.id });
+      expect(out.figures.some((f) => f.id === caged!.id), "he is one, never two").toBe(false);
+      expect(out.page, name).toContain(line);
+      expect(out.page, "no number over him yet").not.toContain(`data-intent-of="${comes.id}"`);
+
+      const free = at.after(isMech("unlocked"));
+      const goes = free.figures.find((f) => f.id === thingFigure(risen))!;
+      expect(goes.feet.x, `${name}: from the door to his place`).toBeGreaterThanOrEqual(comes.feet.x);
+      expect(comes.feet.x, `${name}: he comes where he was shut in`).toBeGreaterThan(caged!.feet.x);
+      expect(free.page, name).toContain(`data-intent-of="${comes.id}"`);
+
+      const then = at.settled();
+      expect(then.page, name).toContain(OUT);
+      expect(then.page, name).toContain(line);
+      expect(then.figures.map((f) => f.id), name).toEqual(["hero", thingFigure(risen)]);
+      expect(then.figures[1]!.feet, name).toEqual(goes.feet);
+    }
+  });
+});

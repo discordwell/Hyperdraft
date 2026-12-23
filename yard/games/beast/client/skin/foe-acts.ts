@@ -154,6 +154,17 @@ const answers: FoeAct = {
   at: (t) => ({ across: 0.16 * trip(t, L - 20, L + 60, L + 100, 700), up: leap(t, L - 20, L + 200, 0.12), tip: -0.2 * trip(t, L - 20, L + 60, L + 120, 700), wide: 1 + 0.1 * swell(t, L - 20, L + 50, 560), tall: 1 - 0.12 * swell(t, L - 20, L + 50, 560) }),
 };
 
+/**
+ * The move of the Doorman as he lets himself out of the cell he was shut in (mechanics/cage/gate.ts): he comes through its
+ * door no bigger than he went in, grows out of it into what he is, past his size and back, and throws out every arm he has.
+ */
+export const UNLOCKS = "unlocks";
+export const UNLOCKS_MS = 1300;
+const unlocks: FoeAct = {
+  ms: UNLOCKS_MS, aim: "none",
+  at: (t) => ({ tall: 0.46 + 0.54 * ease(t, 120, 860) + 0.13 * swell(t, 760, 920, 1180), wide: 0.3 + 0.7 * ease(t, 260, 940) + 0.12 * swell(t, 820, 980, 1240), tip: 0.05 * sin(t / 38) * trip(t, 100, 300, 700, 940), attack: trip(t, 620, 900, 1020, UNLOCKS_MS) }),
+};
+
 /** SCP-914 on any setting but 1:1. */
 const satDown = (t: number): FoePose => ({ tall: 1 - 0.035 * ease(t, 0, 300) });
 
@@ -375,7 +386,7 @@ export const unstanced = (key: string): readonly [key: string, stances: readonly
 
 const isAct = (name: string): name is SignKind => Object.hasOwn(FOE_ACTS, name);
 /** The act a move's name says, or null. */
-export const foeActOf = (name: string): FoeAct | null => (name === ANSWERS ? answers : isAct(name) ? FOE_ACTS[name] : null);
+export const foeActOf = (name: string): FoeAct | null => (name === ANSWERS ? answers : name === UNLOCKS ? unlocks : isAct(name) ? FOE_ACTS[name] : null);
 
 /** Where a body stands from its place, tipped on its foot and grown from the floor: its middle, half its height over the floor at rest. */
 export function middleOf(p: FoePose): readonly [across: number, up: number] {
