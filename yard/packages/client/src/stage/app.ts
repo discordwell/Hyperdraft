@@ -619,8 +619,7 @@ export class StageApp {
       const body = s.body === null ? 0 : (s.body.rise + s.body.nod + s.body.waist) * r.height;
       idleKey += `${Math.round(s.x / IDLE_STEP)},${Math.round((r.height * s.sy) / IDLE_STEP)},${Math.round((r.height * s.rotation) / IDLE_STEP)},${Math.round((r.height * s.skew) / IDLE_STEP)},${Math.round(body / IDLE_STEP)};`;
       v.draw(r, s, { flash: this.flash, ink: this.ink }, light);
-      // Down over what is on the floor he is behind it: it lies between his feet, under his fist.
-      const over = s.pose === LOW;
+      const over = r.astride && s.pose === LOW;
       const depth = depthOf(s.ground, r.clip !== null, scene.floor, r.who === lamp && !over, t < r.homing, r.role === "boss" || r.role === "elite") - LYING_BEHIND * s.lie - (over ? 0.1 : 0);
       const height = r.height * (inRow(r) ? rowK : 1);
       const solid = this.solid(r);
