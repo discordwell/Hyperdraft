@@ -9,7 +9,7 @@ import { Glyph } from "../../../../packages/shell/src/ui/Glyph.tsx";
 import { Card, RulesText } from "../../../../packages/shell/src/ui/card/Card.tsx";
 import { faceOf } from "../table.tsx";
 import { PickCard } from "./dark.tsx";
-import { BOAT, CLOTHS, railAt } from "./lighter.ts";
+import { BOAT, CLOTHS, FIRE, railAt } from "./lighter.ts";
 import { HIGH, Place, pictureOf, RelicPicture, wideOf } from "./place.tsx";
 import { SELL } from "./sale.ts";
 import type { LightSale } from "./sale.ts";
@@ -19,9 +19,9 @@ import { Hung, Laid, Rail, Shade, Trader } from "./trader.tsx";
 /** How far from its place's middle a find's words reach, and what stands at her bow and under her fire: in her own px. */
 const WORDS = 152, SELLS = { left: 82, top: 706, width: 214 } as const, BURNS = { left: 1448, top: 652, width: 214 } as const;
 
-export function Shop(props: { readonly box: DesignBox; readonly act: number; readonly stock: FenceView; readonly gold: number; readonly deck: readonly CardView[]; readonly light: LightSale | null; /** Lights the shops have bought on this run. */ readonly sold: number; readonly legal: readonly { readonly key: ActionKey; readonly action: { readonly t: string } }[] }) {
+export function Shop(props: { readonly box: DesignBox; readonly act: number; /** Which of the run's stops this is. */ readonly stop: string; readonly stock: FenceView; readonly gold: number; readonly deck: readonly CardView[]; readonly light: LightSale | null; /** Lights the shops have bought on this run. */ readonly sold: number; readonly legal: readonly { readonly key: ActionKey; readonly action: { readonly t: string } }[] }) {
   const { stock, gold } = props;
-  const wide = wideOf(props.box), scale = Math.min(1, wide / BOAT.w), { card } = CLOTHS.desk;
+  const wide = wideOf(props.box), scale = Math.min(1, wide / BOAT.w), left = (wide - BOAT.w * scale) / 2, top = HIGH - BOAT.h * scale, { card } = CLOTHS.desk;
   const [burning, setBurning] = useState(false);
   /** The fire's price stands on its button once it has been asked. */
   const [asked, setAsked] = useState(false);
@@ -33,7 +33,7 @@ export function Shop(props: { readonly box: DesignBox; readonly act: number; rea
   return (
     <Place box={props.box} region="fence" picture={pictureOf("shop", props.act)}>
       <style>{roadStyle}</style>
-      <Trader act={props.act} scale={scale} x={(wide - BOAT.w * scale) / 2} y={HIGH - BOAT.h * scale}>
+      <Trader act={props.act} stop={props.stop} scale={scale} x={left} y={top}>
         {stock.cards.map((c, i) => (
           <Hung key={i} i={i} form="desk" act={props.act} out={c.price > gold} sold={c.sold} price={<Price n={c.price} />}>
             <ActionButton actionKey={c.sold ? null : has(`buyCard:${c.card.card}`)} className="trader-pick" control={`card-${i}`} reason={c.sold ? "Sold" : `It costs ${c.price} gold`} style={{ left: 0, top: 0, width: card.w, height: card.h }}>
@@ -52,7 +52,7 @@ export function Shop(props: { readonly box: DesignBox; readonly act: number; rea
             </ActionButton>
           </Laid>
         ))}
-        <Rail sold={props.sold} hook={props.light !== null} />
+        <Rail form="desk" sold={props.sold} hook={props.light !== null} />
         {props.light !== null && (selling === props.light.lights ? (
           <ActionButton actionKey={props.light.key} className="trader-board" control="sell" style={SELLS}>{props.light.sure}<span><Price n={props.light.gold} more /></span><Ropes of={SELLS} /></ActionButton>
         ) : (
@@ -65,7 +65,7 @@ export function Shop(props: { readonly box: DesignBox; readonly act: number; rea
         )}
       </Trader>
       <ActionButton actionKey={has("leaveFence")} className="road-quiet" control="leave" moveOn="leave" style={{ position: "absolute", right: 54, bottom: 40, fontSize: 21 }}>Sail on</ActionButton>
-      {burning && may.length > 0 && !stock.removalUsed && <PickCard title={`Remove a card for ${stock.removalPrice} gold`} cards={may} wide={wide} keyFor={uid => `removeCard:${uid}`} back={() => setBurning(false)} />}
+      {burning && may.length > 0 && !stock.removalUsed && <PickCard title={<>Remove a card <span style={{ display: "inline-flex", alignItems: "center", gap: 8, marginLeft: 12, color: "var(--warm)" }}><Glyph name="gold" size={32} />{stock.removalPrice}</span></>} cards={may} wide={wide} fire={{ x: left + FIRE.x * scale, y: top + (FIRE.y - 50) * scale }} keyFor={uid => `removeCard:${uid}`} back={() => setBurning(false)} />}
     </Place>
   );
 }

@@ -169,17 +169,23 @@ const CSS = `
 .ph-says-stop > span { display: flex; flex-wrap: wrap; column-gap: 12px; }
 
 /* The road's pages */
-/* A phone's shop is one column that scrolls: its cards over their prices, then its relics. */
-.market { display: flex; flex-direction: column; align-items: center; gap: 10px; width: 100%; max-height: 100%; min-height: 0; overflow-y: auto; scrollbar-width: none; }
-.market > .deal { flex: none; max-height: none; }
-.tag { display: flex; align-items: center; justify-content: center; gap: 3px; margin-top: 4px; font-family: var(--font-display); font-size: 15px; line-height: 1; }
-[data-form="phone"] .market .things { flex: none; padding-bottom: 6px; }
-[data-form="phone"] .market .thing-picture { width: 84px; }
-[data-form="phone"] .market .thing-words { min-height: 0; }
-[data-form="phone"] .tag[data-short] { color: var(--line); opacity: 0.7; }
+/* The trading boat: she scrolls under the strip and the buttons, and is pressed past the page's empty middle. */
+.ph-aboard { overflow: auto; scrollbar-width: none; overscroll-behavior: contain; }
+.ph-aboard::-webkit-scrollbar { display: none; }
+.shore:has(> .ph-aboard) > .shore-page { pointer-events: none; }
+.shore:has(> .ph-aboard) .shore-foot > * { pointer-events: auto; }
+/* Dark under the buttons; and under the strip, once a card has gone behind it. */
+.ph-aboard-veils { position: absolute; left: ${-PAST}px; right: ${-PAST}px; top: 0; bottom: 0; pointer-events: none; }
+.ph-aboard-veils::before, .ph-aboard-veils::after { content: ""; position: absolute; left: 0; right: 0; }
+.ph-aboard-veils::before { bottom: ${-PAST}px; height: ${PAST + 70}px; background: linear-gradient(to bottom, rgba(${NIGHT}, 0), rgba(${NIGHT}, 0.8) 32px, rgba(${NIGHT}, 0.94) 70px); }
+.ph-aboard-veils::after { top: ${-PAST}px; height: calc(${PAST}px + var(--bar) + 22px); background: linear-gradient(to top, rgba(${NIGHT}, 0), rgba(${NIGHT}, 0.9) 26px); opacity: 0; transition: opacity 200ms; }
+.ph-aboard-veils[data-past]::after { opacity: 1; }
+[data-form="phone"] .shore .ph-aboard .trader-hangs .deal-card { filter: none; box-shadow: 0 3px 9px rgba(51, 32, 29, 0.55); }
+[data-form="phone"] .shore .trader-pick[data-picked] b { color: rgb(${LAMP}); }
+.ph-aboard .trader-pick { transition: opacity 140ms; }
+.ph-aboard:has([data-picked]) .trader-pick:not([data-picked]) { opacity: 0.55; }
 /* Clear of the moon. */
 [data-form="phone"] .shore[data-region="cove"] .shore-head { padding-right: 24%; }
-.ph-dear { font-size: 16px; color: rgb(${LAMP}); }
 [data-form="phone"] button.ph-answer { position: relative; display: grid; gap: 2px; width: 100%; min-height: ${TAP}; padding: 8px 14px; text-align: left; border: 1.5px solid rgba(${MOON}, 0.26); border-radius: 14px; background: rgba(${NIGHT}, 0.74); color: var(--paper); font-family: var(--font-body); font-weight: 500; font-size: 14px; line-height: 1.28; }
 .ph-answer b { font-weight: 400; font-size: 18px; line-height: 1.12; }
 .ph-answer small { display: block; font-size: 13px; color: var(--line); }
@@ -204,9 +210,10 @@ const CSS = `
 .ph-scrolls { position: relative; min-width: 0; min-height: 0; display: grid; }
 .ph-scrolls > [data-below] { -webkit-mask: linear-gradient(#000 calc(100% - 44px), rgba(0, 0, 0, 0.25)); mask: linear-gradient(#000 calc(100% - 44px), rgba(0, 0, 0, 0.25)); }
 [data-form="phone"] .shore button.ph-more { position: absolute; left: 50%; bottom: 2px; transform: translateX(-50%); width: ${TAP}; min-width: 0; height: ${TAP}; min-height: 0; padding: 0; display: grid; place-items: center; border-radius: 50%; border: 1.5px solid rgba(${MOON}, 0.45); background: rgba(${NIGHT}, 0.92); color: var(--paper); }
-/* The shop's relics, under its cards and past the fold on most phones. */
-[data-form="phone"] .shore button.ph-finds { display: inline-flex; align-items: center; gap: 3px; padding: 0 12px; border-color: rgba(${LAMP}, 0.6); transition: opacity 140ms; }
-.ph-finds[data-seen] { opacity: 0; pointer-events: none; }
+/* The shop's relics, in the hold under its cards; and back up. */
+[data-form="phone"] .shore button.ph-finds { display: inline-flex; align-items: center; gap: 3px; padding: 0 12px; border-color: rgba(${LAMP}, 0.6); }
+.ph-finds > svg { transition: transform 200ms; }
+.ph-finds[data-seen] > svg { transform: rotate(180deg); }
 .ph-dark-asks { min-height: 0; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none; display: flex; flex-direction: column; gap: 8px; padding: 2px 12px 12px 0; }
 .ph-dark-asks > :first-child { margin-top: auto; }
 .ph-dark-asks > :last-child { margin-bottom: auto; }
@@ -264,7 +271,7 @@ const CSS = `
 [data-form="phone"] .shore :is(button.go, button.quiet) { min-height: ${TAP}; padding: 0 20px; font-size: 16px; }
 [data-form="phone"] .shore .stand-words span, [data-form="phone"] .shore .thing-words .asks, [data-form="phone"] .shore .ways-notes, [data-form="phone"] .shore .way span { font-size: 13px; }
 /* More below: the row at the foot of what scrolls fades out. */
-[data-form="phone"] .shore :is(.deal, .market)[data-scrolls] { -webkit-mask: linear-gradient(#000 calc(100% - 18px), transparent); mask: linear-gradient(#000 calc(100% - 18px), transparent); padding-bottom: 18px; overscroll-behavior: contain; }
+[data-form="phone"] .shore .deal[data-scrolls] { -webkit-mask: linear-gradient(#000 calc(100% - 18px), transparent); mask: linear-gradient(#000 calc(100% - 18px), transparent); padding-bottom: 18px; overscroll-behavior: contain; }
 [data-form="phone"] .shore[data-region="ending"] h1 { font-size: 26px; line-height: 1.2; }
 [data-form="phone"] .shore .deal-card[data-gone] { filter: saturate(0.5) brightness(0.6); }
 [data-form="phone"] .shore .deal > [data-sold] { visibility: hidden; }

@@ -19,6 +19,9 @@ type Props = ViewProps<Shape>;
 export const obsOf = (props: Props): MothObs | null => props.model.shown ?? props.model.obs;
 export const moves = (props: Props): boolean => levelOf(props.model.shell.settings.motion) !== "off" && props.model.shell.settings.speed !== "instant";
 
+/** Which of the run's stops it is at. */
+export const stopOf = (o: MothObs): string => `${o.run.act} ${o.run.map?.at ?? ""}`;
+
 /** The answer the page shows now, where anything moves. */
 export const deedNow = (model: Model) => (paceOf(model) === 0 ? null : model.deed);
 
@@ -48,7 +51,7 @@ export function ChartOver(props: Props) {
 
 export function Shop(props: Props) {
   const o = obsOf(props);
-  return o?.screen.view === "fence" ? <Market box={props.box} act={o.run.act} stock={o.screen} gold={o.run.gold} deck={o.run.deck} legal={props.model.legal} light={lightSale(props.model.legal, o.lantern)} sold={o.road.sold} /> : null;
+  return o?.screen.view === "fence" ? <Market box={props.box} act={o.run.act} stop={stopOf(o)} stock={o.screen} gold={o.run.gold} deck={o.run.deck} legal={props.model.legal} light={lightSale(props.model.legal, o.lantern)} sold={o.road.sold} /> : null;
 }
 
 export function LastPage(props: Props) {

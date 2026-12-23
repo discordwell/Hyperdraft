@@ -30,11 +30,14 @@ const SWINGS = 1900, BLOWN = 760;
 
 const Svg = ({ of, className, style }: { readonly of: string; readonly className: string; readonly style?: CSSProperties }) => <i aria-hidden="true" className={className} style={style} dangerouslySetInnerHTML={{ __html: of }} />;
 
-/** Brings her alongside `root`, once. */
-function useAlongside(root: RefObject<HTMLDivElement | null>, pace: number): void {
+/** The stop where she has come alongside: the chart shut over her again, or a card chosen for her fire, she is there already. */
+let there = "";
+/** Brings her alongside `root`, once at each `stop`. */
+function useAlongside(root: RefObject<HTMLDivElement | null>, pace: number, stop: string): void {
   useLayoutEffect(() => {
-    const el = root.current, boat = el?.querySelector<HTMLElement>(".trader-comes");
-    if (pace === 0 || el === null || boat == null || typeof boat.animate !== "function") return;
+    const el = root.current, boat = el?.querySelector<HTMLElement>(".trader-comes"), came = there === stop;
+    there = stop;
+    if (came || pace === 0 || el === null || boat == null || typeof boat.animate !== "function") return;
     const all = [boat.animate([{ translate: `${FROM}px 0` }, { translate: "0 0" }], { duration: GLIDES * pace, easing: "cubic-bezier(0.08, 0.72, 0.2, 1)", fill: "backwards" })];
     // Lit lamps alone: one that is out stays out.
     const lamps = [...el.querySelectorAll<HTMLElement>("[data-lamp]")].sort((a, b) => Number(a.dataset["lamp"]) - Number(b.dataset["lamp"]));
@@ -46,20 +49,23 @@ function useAlongside(root: RefObject<HTMLDivElement | null>, pace: number): voi
   }, []);
 }
 
-/** A thing too dear, asked for all the same: its lamp catches, fails, and it sinks a little into the dark. A shut button hears no click, so the page listens for it. */
+/** A thing too dear, asked for all the same: its lamp catches, fails, and it sinks a little into the dark. A shut button hears no click, so a mouse is answered as it goes down; a finger may be on its way to swipe. */
 function useGutters(root: RefObject<HTMLDivElement | null>, pace: number): void {
   useLayoutEffect(() => {
     const el = root.current;
     if (el === null) return;
+    let finger = false;
     const pressed = (e: Event): void => {
+      if (e.type === "pointerdown") finger = (e as PointerEvent).pointerType === "touch";
+      if (finger !== (e.type === "click")) return;
       const slot = e.target instanceof Element ? e.target.closest<HTMLElement>(".trader-slot[data-out]") : null;
       if (slot === null || pace === 0) return;
       for (const lit of slot.querySelectorAll<HTMLElement>(".trader-lit")) lit.animate?.([{ opacity: 0 }, { opacity: 0.55, offset: 0.12 }, { opacity: 0.12, offset: 0.26 }, { opacity: 0.4, offset: 0.36 }, { opacity: 0.06, offset: 0.55 }, { opacity: 0 }], { duration: GUTTERS * pace });
       slot.querySelector<HTMLElement>(".trader-sinks")?.animate?.([{ translate: "0 0", easing: "cubic-bezier(0.3, 0, 0.4, 1)" }, { translate: "0 11px", offset: 0.45, easing: "ease-in-out" }, { translate: "0 0" }], { duration: GUTTERS * 1.5 * pace });
     };
-    // A shut button lets no press through itself, but what stands in it does.
-    el.addEventListener("pointerdown", pressed);
-    return () => el.removeEventListener("pointerdown", pressed);
+    const heard = ["pointerdown", "click"] as const;
+    for (const what of heard) el.addEventListener(what, pressed);
+    return () => { for (const what of heard) el.removeEventListener(what, pressed); };
   }, [pace]);
 }
 
@@ -79,9 +85,9 @@ function useLeft(ref: RefObject<HTMLElement | null>, sold: boolean, pace: number
  * Her place on a page: `scale` of her own px, her upper left corner at (`x`, `y`), so that the page lays her out as it lays
  * its picture.
  */
-export function Trader(props: { readonly act: number; readonly scale: number; readonly x: number; readonly y: number; readonly children: ReactNode }) {
+export function Trader(props: { readonly act: number; /** Which of the run's stops this is. */ readonly stop: string; readonly scale: number; readonly x: number; readonly y: number; readonly children: ReactNode }) {
   const root = useRef<HTMLDivElement>(null), pace = paceOf(useStore().getSnapshot()), [hull, light, fire] = traderLayers(props.act);
-  useAlongside(root, pace);
+  useAlongside(root, pace, props.stop);
   useGutters(root, pace);
   return (
     <div ref={root} className="trader" data-moves={pace > 0 ? "" : undefined} style={{ left: props.x, top: props.y, width: BOAT.w * props.scale, height: BOAT.h * props.scale }}>
@@ -145,8 +151,8 @@ export function Laid(props: { readonly i: number; readonly out: boolean; readonl
 }
 
 /** The lights she has bought, along her rail from the bow, and the hook for the next while there is one to sell. */
-export function Rail({ sold, hook }: { readonly sold: number; readonly hook: boolean }) {
-  const n = Math.min(RAIL.most, sold), all = n + (hook ? 1 : 0), step = Math.min(44, RAIL.long / Math.max(1, all - 1)), pace = paceOf(useStore().getSnapshot());
+export function Rail({ sold, hook, form }: { readonly sold: number; readonly hook: boolean; readonly form: Form }) {
+  const rail = RAIL[form], n = Math.min(RAIL.most, sold), all = n + (hook ? 1 : 0), step = Math.min(44, rail.long / Math.max(1, all - 1)), pace = paceOf(useStore().getSnapshot());
   const last = useRef<HTMLSpanElement>(null), [had] = useState(sold);
   useLayoutEffect(() => {
     if (sold <= had || pace === 0) return;
@@ -154,7 +160,7 @@ export function Rail({ sold, hook }: { readonly sold: number; readonly hook: boo
   }, [sold]);
   return (
     <span ref={last} className="trader-rail" aria-hidden="true">
-      {Array.from({ length: all }, (_, i) => { const x = RAIL.x + i * step; return <Svg key={i} className={i < n ? "trader-light" : "trader-hook"} of={i < n ? SOLD_LIGHT : HOOK} style={{ left: x, top: railAt(x) + 3 }} />; })}
+      {Array.from({ length: all }, (_, i) => { const x = rail.x + i * step; return <Svg key={i} className={i < n ? "trader-light" : "trader-hook"} of={i < n ? SOLD_LIGHT : HOOK} style={{ left: x, top: railAt(x) + 3 }} />; })}
     </span>
   );
 }

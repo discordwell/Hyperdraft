@@ -17,8 +17,8 @@ export const CLOTHS = { desk: { w: 230, hem: 26, card: { w: 208, h: 292 }, foot:
 export const HOLDS: readonly Spot[] = [{ x: 470, y: 628 }, { x: 790, y: 634 }, { x: 1110, y: 628 }];
 /** The fire in her stern: the foot of its flames. */
 export const FIRE: Spot = { x: 1566, y: 474 };
-/** Along her rail, from the bow: the first light she has bought, and the room for all of them. */
-export const RAIL = { x: 52, y: 578, long: 232, most: 12 } as const;
+/** Along her rail, from the bow: the first light she has bought, and the room for all of them. A phone does not see her stem. */
+export const RAIL = { desk: { x: 52, long: 232 }, phone: { x: 122, long: 180 }, most: 12 } as const;
 
 /** Her near rail, and the far one, from the bow to the stern. */
 export const NEAR: readonly (readonly [number, number])[] = [[22, 504], [90, 552], [200, 592], [340, 622], [560, 644], [790, 650], [1020, 645], [1240, 628], [1420, 602], [1570, 570], [1702, 528]];

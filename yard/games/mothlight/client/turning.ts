@@ -223,6 +223,9 @@ function leave(el: HTMLElement, form: PageForm, pace: number): void {
     home.prepend(dark);
   }
   home.append(copy);
+  // A copy is scrolled to its top, wherever what it is of was (2026-12-23: a phone's shop left from its relics jumped to its cards).
+  const rolled = el.querySelectorAll("[data-scrolls]");
+  copy.querySelectorAll("[data-scrolls]").forEach((x, i) => { x.scrollTop = rolled[i]!.scrollTop; x.scrollLeft = rolled[i]!.scrollLeft; });
   if (cornerStood !== null) thins(cornerStood, home, TURNS.falls * pace);
   cornerStood = null;
   left = { copy, dark, form, pace, bare: el.matches(BARE), had: { deck: saidOf("deck"), relics: saidOf("relics") } };
@@ -252,7 +255,7 @@ function go(over: HTMLElement | null): readonly Animation[] {
   }
   if (form === "covered") {
     // The trading boat falls astern: Pip sails on.
-    const boat = copy.querySelector(".trader-comes");
+    const boat = copy.dataset["left"] === undefined ? null : copy.querySelector(".trader-comes");
     if (moves(boat)) ends.push(boat.animate([{}, { translate: "-520px 0", scale: 0.94 }], { duration: TURNS.astern * pace, easing: "cubic-bezier(0.35, 0, 0.7, 0.6)", fill: "forwards" }));
     if (over !== null) {
       copy.style.zIndex = "0";
@@ -356,6 +359,7 @@ export function useTurning(form: PageForm, pace: number): RefObject<HTMLDivEleme
       if (now.current.form === "covered") {
         const by = e.target.closest('[data-move-on="take"], [data-at-once]') !== null ? el.querySelector("[data-picked]") ?? e.target : e.target, done = e.target.closest("[data-action-key]");
         if (done?.matches('[data-control="rest"]') === true) el.dataset["slept"] = "";
+        if (done?.matches('[data-move-on="leave"]') === true) el.dataset["left"] = "";
         if (done?.matches('[data-control="bed"]') === true && now.current.pace > 0 && moves(el)) nightOver(el, TURNS.sleeps * now.current.pace, "morning");
         if (done != null) takeAway(meantBy(by.closest("[data-action-key]") ?? by), el, now.current.pace);
         return;
