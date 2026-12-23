@@ -100,7 +100,7 @@ export const TERMS: Readonly<Record<string, { readonly gives: Term; readonly tak
     takes: { signs: ["leftOver", TO, "push", say("×2")], line: "One left over pushes double." },
   },
   "shush-storage": {
-    gives: { signs: ["asleep", say("="), "guest"], line: "Last fight's lot count as heads." },
+    gives: { signs: ["asleep", say("="), "guest"], line: "Last fight's catch still counts." },
     takes: { signs: ["loud", say(STORAGE.loud), TO, "push", say(`+${STORAGE.push}`)], line: `Loud ${STORAGE.loud} wakes them to push.` },
   },
 };
