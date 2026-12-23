@@ -36,7 +36,7 @@ const MOUTHS: Readonly<Record<string, Readonly<Record<string, Mouth>>>> = {
   "panel/a2_mid": { villain: { at: [0.855, 0.21], side: "below", grows: "left" }, player: { at: [0.37, 0.41], side: "below", grows: "left" } },
   "panel/a2_late": { ox: { at: [0.4, 0.39], side: "below", grows: "left" }, yokemate: { at: [0.6, 0.42], side: "below", grows: "right" } },
   "panel/a2_close": { "boss-2": { at: [0.64, 0.25], side: "below", grows: "right" } },
-  "panel/act3_open": { villain: { at: [0.715, 0.24], side: "below", grows: "left" }, player: { at: [0.42, 0.26], side: "below", grows: "left" }, stoker: { at: [0.42, 0.26], side: "below", grows: "left", unseen: true } },
+  "panel/act3_open": { villain: { at: [0.7, 0.18], side: "below", grows: "left" }, player: { at: [0.42, 0.26], side: "below", grows: "left" }, stoker: { at: [0.42, 0.26], side: "below", grows: "left", unseen: true } },
   "panel/a3_mid": { ox: { at: [0.86, 0.29], side: "below", grows: "left" } },
   "panel/a3_late": { stoker: { at: [0.66, 0.29], side: "below", grows: "left" } },
   "panel/a1_desk": { filer: { at: [0.27, 0.76], side: "above", grows: "right" } },
@@ -53,8 +53,14 @@ export type StoryPicture = ScenePicture & { readonly low?: number };
 const PLATE = { desk: { px: 26, least: 16, w: 560, pad: { x: 36, y: 26 }, tail: { w: 26, h: 24 } }, phone: { px: 14, least: 14, w: 300, pad: { x: 20, y: 13 }, tail: { w: 14, h: 13 } } } as const;
 /** The least a plate stands off the page's edges, and how far along itself its corner is from its near end. */
 const EDGE = 10, ALONG = 44;
-/** A letter's width in a plate over the type's, with a little to spare so that no line breaks but where it is meant to. */
-const LETTER = 0.84;
+/** How wide words are in a plate's letters: measured where there is a page to measure on, else by their count. */
+let pen: CanvasRenderingContext2D | null | undefined;
+function wide(words: string, px: number): number {
+  if (pen === undefined) pen = typeof document === "undefined" ? null : (document.createElement("canvas").getContext("2d") ?? null);
+  if (pen === null) return textW(words.length, px);
+  pen.font = `${px}px ${getComputedStyle(document.documentElement).getPropertyValue("--font-body")}`;
+  return pen.measureText(words).width;
+}
 
 /** Lines said one after another by one speaker stand in one plate. */
 export function plates(lines: readonly Said[]): readonly { readonly by: string | null; readonly says: readonly string[] }[] {
@@ -67,13 +73,29 @@ export function plates(lines: readonly Said[]): readonly { readonly by: string |
   return out;
 }
 
-/** How wide a plate's words make it, and about how tall. */
+/** How many lines `words` break into in a room `w` wide, each word where the one before it leaves it room. */
+function linesIn(words: string, px: number, w: number): number {
+  const space = wide("a a", px) - 2 * wide("a", px);
+  let [n, x] = [1, 0];
+  for (const word of words.split(" ")) {
+    const of = wide(word, px);
+    if (x > 0 && x + space + of > w) [n, x] = [n + 1, of];
+    else x += (x > 0 ? space : 0) + of;
+  }
+  return n;
+}
+
+/**
+ * How wide and how tall a plate's words make it: as narrow as leaves them the lines they have in the most room it may take, so
+ * that its lines are of one length and no word stands alone under them.
+ */
 export function plateSize(says: readonly string[], px: number, most: number, pad: { readonly x: number; readonly y: number }): Size {
-  const full = says.map((t) => textW(t.length, px) * LETTER);
   const room = most - pad.x;
-  // Two lines of one length read better than a long one and a word.
-  const w = Math.max(...full.map((f) => Math.min(f, Math.max(room * 0.55, (f / Math.ceil(f / room)) * 1.1))));
-  return { w: Math.ceil(Math.min(room, w) + pad.x), h: Math.ceil(full.reduce((n, f) => n + Math.ceil(f / Math.min(room, w)), 0) * px * 1.2 + (says.length - 1) * px * 0.35 + pad.y) };
+  const count = (w: number): number => says.reduce((n, t) => n + linesIn(t, px, w), 0);
+  const lines = count(room);
+  let w = Math.min(room, Math.max(...says.map((t) => wide(t, px))));
+  while (w > px * 2 && count(w - px / 4) === lines) w -= px / 4;
+  return { w: Math.ceil(w + pad.x) + 2, h: Math.ceil(lines * px * 1.2 + (says.length - 1) * px * 0.35 + pad.y) };
 }
 
 /** What is said, `i` plates in, `ms` after the painting began to come. */
