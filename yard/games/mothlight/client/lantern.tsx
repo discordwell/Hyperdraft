@@ -83,7 +83,7 @@ export function LanternStake({ lantern, wick, would }: { readonly lantern: Lante
   if (stake === null) return null;
   const { kept, turns, lines } = stake;
   return (
-    <span {...tip} data-region="lantern" data-lit={kept ? "" : undefined} className="display" style={{ display: "inline-flex", alignItems: "center", gap: 8, fontSize: 15, lineHeight: 1.2, whiteSpace: "nowrap", color: kept ? "var(--focus)" : "var(--line)", ...(turns ? { outline: "3px solid var(--focus)", outlineOffset: 4, borderRadius: 8 } : {}) }}>
+    <span {...tip} data-region="lantern" data-lit={kept ? "" : undefined} className="display" style={{ display: "inline-flex", alignItems: "center", gap: 8, fontSize: 16, lineHeight: 1.2, whiteSpace: "nowrap", color: kept ? "var(--focus)" : "var(--line)", ...(turns ? { outline: "3px solid var(--focus)", outlineOffset: 4, borderRadius: 8 } : {}) }}>
       <Glyph name={kept ? "lantern" : "lantern-out"} size={30} />
       <span>
         {lines.map(({ says, glyph, now }) => (

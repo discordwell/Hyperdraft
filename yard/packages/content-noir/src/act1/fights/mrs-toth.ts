@@ -68,7 +68,7 @@ export const mrsToth: Fight = {
     id: leadId("a1_mrs_toths_furniture"), act: 1, kind: "pool", title: "Mrs. Toth's Furniture",
     lifespan: 3, cold: { cold: "vanish" }, target: { kind: "case", case: CASE }, reads: [],
   },
-  card: { says: "The marshal's putting Mrs. Toth out. Whatever you keep off the curb, you can have your pick of it.", by: "bust/landlady" },
+  card: { says: "They're putting Mrs. Toth out, next door to me. She'll pay you in what you save.", by: "bust/landlady" },
   where: { district: "flats", spot: [0.05, 0.43] },
   close: {
     speaker: "bust/landlady", knows: ["flats", "laundry"],

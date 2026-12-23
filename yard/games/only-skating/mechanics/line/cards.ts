@@ -87,7 +87,7 @@ const OUT: Rarity = "special";
 export const POOL: Readonly<Record<CardKey, PoolCard>> = {
   // ---- the starter (LN77, LN661) and the plain cards ----
   ollie: { name: "Ollie", rarity: "starter", kind: null, cost: less(1), points: same(6), symbols: sym({}) },
-  brace: { name: "Brace", rarity: "starter", kind: null, cost: same(1), block: same(5), draw: adds(1) },
+  brace: { name: "Board Up", rarity: "starter", kind: null, cost: same(1), block: same(5), draw: adds(1) },
   boneless: { name: "Boneless", rarity: "starter", kind: null, cost: same(1), points: same(4), symbols: sym({}, { hands: 1 }), block: same(4) },
   // 2026-12-20, LN661 (LN669): the starter's one trick of each kind, built as given: an Ollie that spins and an Ollie that
   // flips in place of two Ollies, the grind one and the Hands one in place of two Braces, each the weakest of its kind so

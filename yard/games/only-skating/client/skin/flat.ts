@@ -88,10 +88,14 @@ export function godMark(kind: TrickMark): string {
 // The plane of the deck is seen from just above the trucks. When it
 // fills, stack the cuts along its length, keeping the total outside it.
 export function debtBoard(kinds:readonly TrickMark[], tag=true) {
-  const step=Math.min(19,34/Math.max(1,kinds.length-1));
   const deck=path('M-26-10L-17-7H17L26-10L26 3L17 8H-17L-26 3Z','#302d42',pearl,1.5)+
     circle(-14,11,2.6,pearl)+circle(14,11,2.6,pearl);
-  return deck+kinds.map((kind,i)=>{
+  return deck+debtCracks(kinds,tag);
+}
+/** The cuts alone, for a board that is a picture (kerb-bar.tsx). */
+export function debtCracks(kinds:readonly TrickMark[], tag=true) {
+  const step=Math.min(19,34/Math.max(1,kinds.length-1));
+  return kinds.map((kind,i)=>{
     const crowded=kinds.length>4;
     const cut=tr((i-(kinds.length-1)/2)*step,crowded?(i%2?3:-5):-1,
       path(icons[kind]!,pitch,violet,crowded?2.9:2.25),crowded?.345:kinds.length>2?.46:.62);
