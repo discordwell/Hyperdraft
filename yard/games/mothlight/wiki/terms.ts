@@ -349,7 +349,7 @@ export const terms: GameTerms = {
         `Win at a beacon with exactly 1 energy left and gain ${WICK_TUNING.beacon} max health for each light, the new one too. Then all but one go out.`,
         `${card("cover")} keeps it lit after any win.`,
         ...each(RELICS.fee, (it, n) => `${it} keeps it lit too, for ${n} gold.`),
-        ...each(RELICS.neverLit, (it) => `The ${it} never lets it stay lit, and the dark costs you nothing.`),
+        ...each(RELICS.neverLit, (it) => `The ${it} never lets it stay lit, but in a fight the dark costs you nothing.`),
         `The ${word(lanterns.length)} relics you choose from as you set out are called lanterns too: ${and(lanterns.map((l) => l.name))}. They are other things, and work whether your own lantern is lit or dark.`,
       ],
       rules: ["wick.carry", "wick.dark"],

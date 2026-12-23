@@ -35,7 +35,7 @@ export const beaconRule = "Light a beacon and gain 2 max health for each light i
 /** A light was a small gift before: a run won as often with none (7 of 27 starts either way, 2026-12-22), and two fights of three began without. The numbers are the rooms' (content/coasts.ts `DARK`). */
 export const darkRule = "From Act 2 on, a dark lantern means a first hand 1 card short, and every foe starts with Flame.";
 /** For a lantern that is never lit (`darkCosts`). */
-export const neverRule = "Your lantern never stays lit, and the dark costs you nothing.";
+export const neverRule = "Your lantern never stays lit, but in a fight the dark costs you nothing.";
 /** What the dark costs, between fights. */
 export const darkShort = "You start with 1 card fewer, foes with Flame";
 /** Regression (2026-12-22): a deck that had burned every card that strikes, and kept three that block, stood a hundred turns before a foe that could not get through. */

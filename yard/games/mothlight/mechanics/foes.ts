@@ -755,6 +755,8 @@ const mechanic: Mechanic<Fight & Json> = {
       if (s.locked.length > 0 && s.plays >= s.opens) open(es, s);
       s.last = defOf(es.game, es.run, card).type === "attack" ? "attack" : "other";
       if (target !== null) s.aimed = true;
+      // By a hit it broke as the hit landed; by Bleeding a card brought on it stood whole until the next hit (a guest, 2026-12-23).
+      if (es.enc.enemies.filter((e) => breaks(es, s, e)).length > 0) settle(es);
       for (const { knows: has = {} } of Object.values(s.foes)) for (const name of Object.keys(has)) has[name as CardId] = null;
       for (const e of [...es.enc.enemies]) {
         const t = traitOf(es, e, "counts");

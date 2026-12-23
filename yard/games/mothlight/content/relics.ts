@@ -23,7 +23,7 @@ export const lanterns = [
   lantern("flint", "Twin Flint", "rare", "On turn 1, gain 1 energy and draw 2 cards.", [first(oil(1), draw(2))]),
   lantern("storm", "Storm Lantern", "rare", "When you end your turn with 1 energy, gain 5 Block.", [turnEnd([block(5)], sparked)]),
   lantern("coal", "Hot Coals", "rare", "Once a card has burned in a fight, gain 1 more energy each turn.", [more(1, atLeast(burned, 1))]),
-  lantern("dark", "Dark Lantern", "rare", "Gain 1 more energy and draw 1 more card each turn. Your lantern never stays lit, and the dark costs you nothing.", [more(1), cards(1), rule("neverLit")]),
+  lantern("dark", "Dark Lantern", "rare", "Gain 1 more energy and draw 1 more card each turn. Your lantern never stays lit, but in a fight the dark costs you nothing.", [more(1), cards(1), rule("neverLit")]),
   lantern("jar", "Oil Jar", "rare", "Energy you do not spend stays for your next turn.", [{ mod: "energyCarry", cap: 10 }]),
   lantern("paper", "Paper Lantern", "rare", "The fourth card you play each turn gives 1 energy.", [on("played", [oil(1)], exactly(plays, 4))]),
 ];
