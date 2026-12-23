@@ -34,7 +34,7 @@ export function StoryPage(props: Props & { readonly at: string; /** Where its pa
   const stand: Stand = { x: w * 0.275, y: h * (near !== undefined ? (phone ? 0.33 : 0.31) : phone ? 0.5 : 0.47), w: w * (near === undefined ? 0.49 : 0.44), band: [barOf(box), h - 4] };
   if (url === null) return <Page {...props} at={at} bare rest={barOf(box) + (phone ? 8 : 40)} stand={stand} foot={foot}>{near !== undefined && <Beside near={near} w={w} h={h} phone={phone} />}<article className="hf-story" data-solid="">{children}</article></Page>;
   return (
-    <Page {...props} at={at} bare rest={phone ? 96 : h * 0.33} foot={foot}>
+    <Page {...props} at={at} bare rest={phone ? 96 : h * 0.27} foot={foot}>
       <article className="hf-signal hf-paper" data-solid=""><figure className="hf-scene" style={{ backgroundImage: `url("${url}")` }} {...(picture === undefined ? { "aria-hidden": true } : { role: "img", "aria-label": picture })} /><div>{children}</div></article>
     </Page>
   );

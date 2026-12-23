@@ -12,7 +12,7 @@ import { nameOf } from "./engine.ts";
 import type { Pile } from "./face.ts";
 import { faceOf, linesOf, named, piles } from "./face.ts";
 import type { Laid, Written } from "./fit.ts";
-import { below, fit, letters, lettersAt } from "./fit.ts";
+import { DRAWN_OUT, below, fit, letters, lettersAt } from "./fit.ts";
 import { Wreck } from "./craft.tsx";
 import { skinned } from "./shapes.ts";
 import { Box, Figure, Hand, Hands, Mark } from "./marks.tsx";
@@ -31,15 +31,13 @@ const askOf = <K extends string>(p: Props, ask: K): AskOf<K> | null => { const p
 const joins = (asks: boolean, more: Will = {}): Will => (asks ? more : { ...more, rack: "take" });
 
 /** Too little room for words that can be read: they are left to the whole card, which comes up beside it. */
-const small = (card: CardOffer, w: number, h: number): boolean => (h > 200 ? letters(faceOf(card), w, Math.min(h, w * MOST)) === 0 : w < 112);
-/** The most a narrow card may be drawn out, for its height by its width. */
-const MOST = 1.8;
+const small = (card: CardOffer, w: number, h: number): boolean => (h > 200 ? letters(faceOf(card), w, Math.min(h, w * DRAWN_OUT)) === 0 : w < 112);
 /** A card on a page: whole where there is room, lying on its side or small on a phone. */
 export function Shown({ card, w, h, foot }: { readonly card: CardOffer; readonly w: number; readonly h: number; readonly foot?: ReactNode }) {
   if (small(card, w, h)) return <PartTile card={card} w={Math.min(w, h / 1.02)} />;
   if (h < w * (h > 200 ? 0.95 : 1.05)) return <PartCard card={card} w={w} tall={h / w} wide foot={foot} />;
   // A narrow one is drawn out, so that its words need not be small.
-  if (h > 200 && w < 190) return <PartFits card={card} w={w} h={Math.min(h, w * MOST)} foot={foot} />;
+  if (h > 200 && w < 190) return <PartFits card={card} w={w} h={Math.min(h, w * DRAWN_OUT)} foot={foot} />;
   const wide = Math.min(w, h / 1.28);
   return <PartCard card={card} w={wide} tall={Math.min(1.42, h / wide)} foot={foot} />;
 }
@@ -116,11 +114,11 @@ function Asker({ id }: { readonly id: string }) {
 export function AboardPage(props: Props) {
   const page = askOf(props, "aboard");
   if (page === null) return null;
-  const { who, from } = page;
+  const { who, from } = page, refuse = props.model.legal.has("nobody");
   return (
-    <Page {...props} at="aboard" place={from === "lifeboat" ? "lifeboat" : "aboard"} without="her" bare foot={props.model.legal.has("nobody") ? <Choice k="nobody" control="nobody">{ABOARD.nobody.name}</Choice> : undefined}>
+    <Page {...props} at="aboard" place={from === "lifeboat" ? "lifeboat" : "aboard"} without="her" bare foot={refuse ? <Choice k="nobody" control="nobody">{ABOARD.nobody.name}</Choice> : undefined}>
       <article className="hf-asked hf-paper" data-solid="">
-        <header><h1>{ABOARD.title[from]}</h1><p>{ABOARD.under(from, who.length, props.model.legal.has("nobody"))}</p></header>
+        <header><h1>{ABOARD.title[from]}</h1><p>{ABOARD.under(from, who.length, refuse)}</p></header>
         <div className="hf-askers" style={{ "--n": who.length } as CSSProperties}>{who.map((id) => <Asker key={id} id={id} />)}</div>
       </article>
     </Page>
@@ -294,13 +292,15 @@ export function HomePage(props: Props) {
 /** What it costs, standing beside the thing: the very containers it takes, which are the last in her racks. */
 const Price = ({ n, have, racks, size, told }: { readonly n: number; readonly have: number; readonly racks: number; readonly size: number; /** In words, too. */ readonly told: boolean }) => <span className="hf-price" data-poor={n > have}><span>{Array.from({ length: n }, (_, i) => <Box key={i} i={n > have ? i : have - 1 - i} racks={racks} size={size} />)}</span>{told && <b>{boxes(n)}</b>}</span>;
 /** Something to be had that is no part of the ship, laid out like a part. */
-function Deed({ id, picture, name, w, h, says, slim = false, children }: { readonly id: string; /** Its words, a piece for each line they begin, where they can be long: the letters are then as small as they need. */ readonly says?: readonly string[]; /** Its picture is narrow, and leaves the room to the words; they are left to a longer look where they have none even so. */ readonly slim?: boolean; readonly picture: ReactNode; readonly name: string; readonly w: number; readonly h: number; readonly children: ReactNode }) {
-  const px = says === undefined ? 16 : letters({ name, way: null, text: says[0] ?? "", ...(says.length > 1 ? { foot: says.slice(1).join(" ") } : {}) }, w, h - 12, 9);
+function Deed({ id, picture, name, w, h, says, slim = false, children }: { readonly id: string; /** Its words, a piece for each line they begin, where they can be long: the letters are then as small as they need. */ readonly says?: readonly string[]; /** Its picture is narrow, and leaves the room to the words; they are cut down to what somebody does where there is too little even so. */ readonly slim?: boolean; readonly picture: ReactNode; readonly name: string; readonly w: number; readonly h: number; readonly children: ReactNode }) {
+  const all = says === undefined ? 16 : letters({ name, way: null, text: says[0] ?? "", ...(says.length > 1 ? { foot: says.slice(1).join(" ") } : {}) }, w, h - 12, 9);
+  // Where not all of it can stand, what they do stands there and the rest is left to a longer look.
+  const px = all || (slim ? letters({ name, way: null, text: says?.[0] ?? "" }, w * 1.17, h, 8.5) : 0);
   return (
-    <span className="hf-card hf-wide" data-family="grown" data-slim={slim} style={{ width: w, height: h, fontSize: Math.max(9.5, Math.min(h * 0.1, w * 0.056, px || 9)) }}>
+    <span className="hf-card hf-wide" data-family="grown" data-slim={slim} style={{ width: w, height: h, fontSize: Math.max(slim ? 8.5 : 9.5, Math.min(slim ? 11 : h * 0.1, slim ? 11 : w * 0.056, px || 9)) }}>
       <Hide family="grown" id={id} w={w} h={h} />
       <span className="hf-deed-pic">{picture}</span>
-      <span className="hf-words"><b>{name}</b>{(px || !slim) && <span>{children}</span>}</span>
+      <span className="hf-words"><b>{name}</b>{all || !slim ? <span>{children}</span> : <span className="hf-lines"><Said text={says?.[0] ?? ""} /></span>}</span>
     </span>
   );
 }
@@ -332,7 +332,7 @@ export function PortPage(props: Props) {
   return (
     <Page {...props} at="port" bare rest={rest} foot={<Go k="leave">{PORT.leave}</Go>}>
       <h1 className="hf-corner-head">{PORT.title}</h1>
-      <div className="hf-port" style={{ gridTemplateColumns: `repeat(${cols}, ${slipW}px)`, gridAutoRows: slipH, gap }}>
+      <div className="hf-port" style={{ "--slip-w": `${slipW}px`, "--slip-h": `${slipH}px`, gap } as CSSProperties}>
         {page.deals.map((d) => {
           const { goods } = d;
           const paid: Will = { containers: obs.containers - d.price };
@@ -376,13 +376,12 @@ export function QuietPage(props: Props) {
   const skin = (id: string): ReactNode => <svg className="hf-hide" viewBox={`0 0 ${bw} ${bh}`} width={bw} height={bh} aria-hidden="true"><defs><radialGradient id={`deed-${id}`} cx="34%" cy="16%" r="92%"><stop offset="0" stopColor="#fff6ee" /><stop offset=".5" stopColor="#f0dacd" /><stop offset="1" stopColor="#d3a29f" /></radialGradient></defs><path d={skinned(`quiet-${id}`, bw, bh, 1.6)} fill={`url(#deed-${id})`} /></svg>;
   return (
     <Page {...props} at="quiet" foot={<Go k="leave" quiet>{QUIET.leave}</Go>}>
-      <Head>{QUIET.title}</Head>
+      <Head under={page.grow.open ? <Exchange obs={obs} room={page.grow} /> : null}>{QUIET.title}</Head>
       <div className="hf-row hf-offer hf-still">
         <Choice k="heal" {...deed} control="heal" can={page.heal} will={{ ...will, blood: page.heal.to }}>{skin("heal")}<Mark name="blood" size={size} /><b>{QUIET.heal.title}</b><span className="hf-good">{QUIET.heal.gives(page.heal.n)}</span>{price}</Choice>
         <Choice k="further" {...deed} control="further" can={page.further} will={will}>{skin("further")}<Mark name="own" size={size} /><b>{QUIET.further.title}</b><span>{QUIET.further.line}</span>{price}</Choice>
         <Choice k="grow" {...deed} control="grow" can={page.grow} will={will}>{skin("grow")}<Mark name="hand" size={size} /><b>{QUIET.grow.title}</b><span>{QUIET.grow.line(page.grow.n)}</span>{price}</Choice>
       </div>
-      {page.grow.open && <p className="hf-under-row"><Exchange obs={obs} room={page.grow} /></p>}
     </Page>
   );
 }
@@ -400,7 +399,7 @@ export function GraveyardPage(props: Props) {
   const any = page.things.some((t) => t.lifted);
   return (
     <Page {...props} at="graveyard" foot={<Go k="done" quiet={!any}>{any ? GRAVES.done : GRAVES.nothing}</Go>}>
-      <Head under={<span className="hf-lifting">{Array.from({ length: page.hands }, (_, i) => <Hand key={i} size={phone ? 18 : 30} open={i >= page.held} />)}<b>{GRAVES.held(page.held, page.hands)}</b>{page.overboard > 0 && <em>{GRAVES.overboard(page.overboard)}</em>}{page.behind > 0 && <em>{GRAVES.behind(page.behind)}</em>}</span>}>{GRAVES.title}</Head>
+      <Head under={<><span className="hf-lifting">{Array.from({ length: page.hands }, (_, i) => <Hand key={i} size={phone ? 18 : 30} open={i >= page.held} />)}<b>{GRAVES.held(page.held, page.hands)}</b>{page.overboard > 0 && <em>{GRAVES.overboard(page.overboard)}</em>}{page.behind > 0 && <em>{GRAVES.behind(page.behind)}</em>}</span>{obs.racks.free > 0 && page.overboard === 0 && page.things.some((t) => t.card !== null) && <Exchange obs={obs} room={{ open: true, why: null, overboard: false }} />}</>}>{GRAVES.title}</Head>
       <div className="hf-row hf-graves">
         {page.things.map((t, i) => (
           <span key={i} className="hf-thing" data-lifted={t.lifted}>
@@ -417,7 +416,6 @@ export function GraveyardPage(props: Props) {
           </span>
         ))}
       </div>
-      {obs.racks.free > 0 && page.overboard === 0 && page.things.some((t) => t.card !== null) && <p className="hf-under-row"><Exchange obs={obs} room={{ open: true, why: null, overboard: false }} /></p>}
     </Page>
   );
 }
