@@ -75,7 +75,7 @@ import { HandStamp } from "./line.tsx";
 import { godName } from "./offer.tsx";
 import type { Aside, N, Takes } from "./num.tsx";
 import { knowsPlaying } from "./played.ts";
-import { Num, WOULD_FRAMES, wouldCome, wouldPace } from "./num.tsx";
+import { Foretold, Num, WOULD_FRAMES, wouldCome, wouldPace } from "./num.tsx";
 import { costWith, doesNothing, endThen, fallsWith, landsWith, useWould } from "./would.ts";
 import { levelOf } from "../../../packages/shell/src/stage/level.ts";
 import type { FightLayout, FightMech, Keys, LineView, Said, Shape, SkateObs } from "./shape.tsx";
@@ -629,7 +629,7 @@ export function Fight(props: Props) {
   const [asksRide, setAsksRide] = useState(false);
   // The card she looks at: the one carried, the one under the pointer, or the one picked up.
   const looksAt = dragged ?? peek ?? m.aim;
-  const would = useWould(m, looksAt, dragged === null ? (overFoe === null ? null : DROP.foe(overFoe)) : over);
+  const { would, said } = useWould(m, looksAt, dragged === null ? (overFoe === null ? null : DROP.foe(overFoe)) : over);
   const still = levelOf(useSnap().shell.settings.motion) === "off";
   usePaceVars();
   const deal = useStore().deal();
@@ -728,6 +728,7 @@ export function Fight(props: Props) {
         if (putsBack(aim, e.detail, (e.target as Element).closest(TAKES_A_CLICK) !== null)) send({ kind: "local", msg: { t: "drop" } });
       }}
     >
+      <Foretold.Provider value={said}>
       <style>{WOULD_FRAMES}</style>
       <RunBar model={m} send={send} rect={{ x: 0, y: 0, w: box.size.w, h: BAR_H }} />
       {/* The stage takes a card dropped on no one: a play with no target. Lit while such a card is held (LN503). */}
@@ -935,6 +936,7 @@ export function Fight(props: Props) {
           );
         }}
       />
+      </Foretold.Provider>
     </div>
   );
 }

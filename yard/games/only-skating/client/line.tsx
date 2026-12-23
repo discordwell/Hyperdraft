@@ -26,7 +26,7 @@
 // popout carries the way to it (`useTermTip`). The counter's words mark the rule words they hold (the shell's `Words`).
 
 import type { CSSProperties, MouseEvent as ReactMouseEvent, PointerEvent as ReactPointerEvent, ReactNode } from "react";
-import { useId, useLayoutEffect, useRef } from "react";
+import { useContext, useId, useLayoutEffect, useRef } from "react";
 import { andList, capitalize } from "../../../packages/core/src/index.ts";
 import type { ActionKey, CardFace, FigureId, PlateModel, Point, Rect } from "../../../packages/shell/src/game.ts";
 import type { Says } from "../../../packages/shell/src/page.ts";
@@ -54,7 +54,7 @@ import { GOD_TRICK_OF } from "../mechanics/types.ts";
 import { SumParts, figure, partsSaid, said, whole, wholeFigure } from "./sum.tsx";
 import { FRAMED_EDGE, KIND_INK } from "./skin.tsx";
 import type { Aside, N, Takes, Worse } from "./num.tsx";
-import { ARROW, Num, ON_PAPER, UNSURE, WORSE_INK, WORSE_ON_PAPER, WOULD_GO, WOULD_INK, useLater, wayInk, wouldCome } from "./num.tsx";
+import { ARROW, Foretold, Num, ON_PAPER, UNSURE, WORSE_INK, WORSE_ON_PAPER, WOULD_GO, WOULD_INK, useLater, wayInk, wouldCome } from "./num.tsx";
 import { CURVE, PACE, comesDown, pageRate } from "./pace.ts";
 import type { EndNumbers, Numbers } from "./would.ts";
 import type { End, FightLayout, GlyphName, Kind, LineTurn, LineView, SpotShape, Took } from "./shape.tsx";
@@ -951,13 +951,14 @@ export function LandMark(all: LandProps) {
   // It takes its new number whole, with every word of it, and not before its turn.
   const props = useLater(all, `${end.deals}|${end.took.map((t) => `${t.uid}:${t.hp}:${t.falls}`).join()}|${end.key}`, LANDS.after + LANDS.each * nth);
   const box = useRef<HTMLSpanElement>(null);
+  const said = useContext(Foretold);
   const was = useRef<{ readonly n: number | null; readonly fell: boolean } | null>(null);
   const deals = props.end.deals;
   useLayoutEffect(() => {
     const [had, now] = [was.current, { n: deals, fell: fells(props.end) }];
     was.current = now;
     if (had !== null && had.n === now.n && had.fell === now.fell) return;
-    comesDown(box.current?.closest("button") ?? null, now.fell && had?.fell !== true ? LANDS.kills : LANDS.slam, had === null ? LANDS.after + LANDS.each * nth : 0);
+    comesDown(box.current?.closest("button") ?? null, now.fell && had?.fell !== true ? LANDS.kills : LANDS.slam, had === null && !said ? LANDS.after + LANDS.each * nth : 0);
   }, [deals, props.end]);
   return <LandFace {...all} {...(props.end === end ? {} : { end: props.end, foeHp: props.foeHp, then: undefined })} fell={props.end === end ? fell : fells(props.end)} mark={box} />;
 }

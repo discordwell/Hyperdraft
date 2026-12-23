@@ -52,7 +52,7 @@ import { FallenWords, FoePlate, walksOff } from "../fallen.tsx";
 import { BlowMarks, FourLit, LandingCount, chestIn } from "../sum.tsx";
 import { LINE_UID, LandComes, LandMark, NextIn, SkateMark, Sticker, asksFirst, blockThen, healthThen, landRect, landings, lineFace, offWords, skateEnd, tagsIn, written } from "../line.tsx";
 import type { N } from "../num.tsx";
-import { Num, WOULD_FRAMES, wouldPace } from "../num.tsx";
+import { Foretold, Num, WOULD_FRAMES, wouldPace } from "../num.tsx";
 import { costWith, endThen, fallsWith, landsWith, useWould } from "../would.ts";
 import { herOf, holdsPart, stampOf } from "../fight.tsx";
 import { HandStamp } from "../line.tsx";
@@ -336,7 +336,7 @@ export function PhoneFight(props: Props) {
   const over = useSyncExternalStore(drags.subscribe, dragOver, dragOver);
   // The card she looks at: the one carried, the one under her finger, or the one picked up.
   const looksAt = dragged ?? pressed ?? m.aim;
-  const would = useWould(m, looksAt, over);
+  const { would, said } = useWould(m, looksAt, over);
   const still = levelOf(useSnap().shell.settings.motion) === "off";
   usePaceVars();
   const deal = useStore().deal();
@@ -419,6 +419,7 @@ export function PhoneFight(props: Props) {
   const herPlate = heroPlate(o, enc, v, mech, o.gods, true);
   return (
     <div data-region="fight" style={{ position: "absolute", inset: 0, userSelect: "none", ...wouldPace(still) }}>
+      <Foretold.Provider value={said}>
       <style>{WOULD_FRAMES}</style>
       <PhoneBar {...props} fight {...(choice === null ? {} : { middle: <ChoicePrompt choice={choice} /> })} />
       {crowd !== null && <ParkDark dark={darkOf(mech, enc.enemies)} rect={l.stage} />}
@@ -555,6 +556,7 @@ export function PhoneFight(props: Props) {
           </Carried>
         )}
       />
+      </Foretold.Provider>
     </div>
   );
 }

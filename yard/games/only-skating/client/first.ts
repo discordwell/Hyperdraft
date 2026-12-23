@@ -15,7 +15,7 @@ import type { Shape } from "./shape.tsx";
 import { comesFirst, fightNeeds, wantSets } from "./skin/site.tsx";
 import type { SpotId } from "./spots.ts";
 import { SPOT_IDS, spotOfFight } from "./spots.ts";
-import { placeIn } from "./table.tsx";
+import { encounterOf, placeIn } from "./table.tsx";
 
 /** The spots a run's first fight may stand in, each once: a new player's very first, and the others it may open on. */
 export const FIRST_SPOTS: readonly SpotId[] = [
@@ -46,6 +46,7 @@ comesFirst(
 /** The shell's `GameClient.needs`: a fight stands there whole or not yet. Every other page is here with the script. */
 export const needs: NonNullable<GameClient<Shape>["needs"]> = (page, obs) => {
   if (page.split(":")[0] !== "fight") return null;
-  const place = obs?.screen.view === "encounter" ? placeIn(obs.screen.enc, obs.run.act) : null;
+  const enc = encounterOf(obs);
+  const place = obs === null || enc === null ? null : placeIn(enc, obs.run.act);
   return fightNeeds(SPOT_IDS.find((id) => id === place) ?? null);
 };
