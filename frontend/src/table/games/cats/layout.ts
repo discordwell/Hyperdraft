@@ -206,6 +206,13 @@ function small(H: number): Omit<Layout, 's'> {
   };
 }
 
+/** Where two cats fight: in the middle of the garden, near each other and as much larger as it has room for. */
+export interface Ring { mid: number; y: number; half: number; grow: number }
+export function ringOf({ phone, stand: { you, foe }, standU, s }: Pick<Layout, 'phone' | 'stand' | 'standU' | 's'>): Ring {
+  const grow = phone ? 1.36 : 1.65;
+  return { mid: (you.x + foe.x) / 2, y: you.y, half: (phone ? 68 : 100) * standU * s * grow, grow };
+}
+
 export const edgeAt = (lap: Layout['lap'], x: number) => lap.y + lap.amp * Math.cos((x - lap.mid) / lap.len);
 
 /** One cat's place in a house: where its feet are, how large, which way, how it lies. */

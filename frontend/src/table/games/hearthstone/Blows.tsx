@@ -169,13 +169,16 @@ function show(d: Doing, { l, k, root, sheet, el, stood, stands: ends, beatMs, le
   const tint = (id: string) => { const c = cardIn(d, id), mine = before.you.minions.includes(id); return c ? tintsOf(c.art, baked(jobOf(c.art, isHero(id) ? 'hero' : 'pane', mine || id === board.you.hero ? 'warm' : 'cool', k, isHero(id) ? [l.hero.you.w, l.hero.you.h] : l.pane))?.small) : []; };
 
   const melted = new Set((['you', 'foe'] as const).flatMap((who) => meltedOf(d, who)));
+  const gathers = (source?.kind === 'spell' ? CAST : 40) * slow, rose = new Set(d.rises.values());
+  /** After how many ms a stone is gone from its bed. */
+  const leaves = (id: string) => (melted.has(id) ? d.melts : rose.has(id) ? gathers : 0);
   // ---- what is gone: a likeness of it stands in its place until it breaks
   const gone = new Map<string, HTMLElement>();
   let card: DOMRect | null = null; // the copy of a card that was cast
   for (const copy of over?.querySelectorAll<HTMLElement>('[data-gone]:not([data-seen])') ?? []) {
     copy.dataset.seen = '';
     if (copy.classList.contains('hs-stone') && throws) copy.remove(); // it is in the air
-    else if (copy.classList.contains('hs-stone') && d.melts && melted.has(copy.dataset.own ?? '')) for (const a of copy.getAnimations?.({ subtree: true }) ?? []) a.effect?.updateTiming({ delay: d.melts });
+    else if (copy.classList.contains('hs-stone') && leaves(copy.dataset.own ?? '')) for (const a of copy.getAnimations?.({ subtree: true }) ?? []) a.effect?.updateTiming({ delay: leaves(copy.dataset.own ?? '') });
     else if (copy.classList.contains('hs-minion') && copy.dataset.gone === 'dies' && copy.dataset.own && copy.querySelector<HTMLCanvasElement>('.hs-on')?.width) {
       const rect = copy.getBoundingClientRect(), like = copyOf(copy);
       copy.style.visibility = 'hidden';
@@ -324,13 +327,13 @@ function show(d: Doing, { l, k, root, sheet, el, stood, stands: ends, beatMs, le
   if (!throws && !d.threw) for (const who of ['you', 'foe'] as const) for (const [i, id] of before[who].hearth.entries()) {
     if (board[who].hearth.includes(id)) {
       // Those behind one that melts move up when its bed is empty.
-      const e = d.melts && before[who].hearth.slice(0, i).some((x) => melted.has(x)) ? el(`thing:${id}`) : null, stood = came(e), there = stood && `${stood.x}px ${stood.y}px`, holds = d.melts + 200;
+      const last = Math.max(0, ...before[who].hearth.slice(0, i).map(leaves)), e = last ? el(`thing:${id}`) : null, stood = came(e), there = stood && `${stood.x}px ${stood.y}px`, holds = last + 200;
       if (there) go(e, [{ translate: there }, { translate: there, offset: holds / (holds + 240), easing: 'cubic-bezier(.5,0,.2,1)' }, { translate: '0 0' }], { duration: holds + 240 });
       continue;
     }
     if (d.kind === 'trap' && id === d.source) continue;
     const from = bedOf(who, i), cold = who === 'foe', hand = board[who].hand.includes(id) ? middle(el(`thing:${id}`)) : undefined, small = l.phone ? 0.6 : 1;
-    const goes = t0 + (melted.has(id) ? d.melts : 0);
+    const goes = t0 + leaves(id);
     if (melted.has(id) && who !== by && source && d.melts) drawn(lookOf(source), origin(d.source!) ?? from, from, id, 1, true, d.melts);
     sheet.add(acts.glow(from, 74 * u * small, cold ? '#9fc8ff' : '#ffb04a', goes, 420), acts.embers(from, 12, u * small, goes, { up: 260, wide: 1.2, ms: 640, cool: cold }));
     if (hand) {
@@ -376,8 +379,8 @@ function show(d: Doing, { l, k, root, sheet, el, stood, stands: ends, beatMs, le
   d.called.forEach((id, i) => {
     const e = el(`thing:${id}`), to = stands.get(id), c = cardIn(d, id), who = board.you.minions.includes(id) ? 'you' as const : 'foe' as const;
     if (!e || !to || !c) return;
-    const lay = (['you', 'foe'] as const).find((w) => before[w].hearth.includes(id)), from = (lay ? bedOf(lay, before[lay].hearth.indexOf(id)) : d.source ? origin(d.source) : undefined) ?? spot(board[who].hero) ?? to;
-    const job = jobOf(c.art, 'pane', who === 'you' ? 'warm' : 'cool', k, l.pane), ms = 460 * slow, wait = (source?.kind === 'spell' ? CAST : 40) * slow + i * 90, w = e.offsetWidth, h = e.offsetHeight;
+    const stone = d.rises.get(id), lay = stone && (['you', 'foe'] as const).find((w) => before[w].hearth.includes(stone)), from = (lay ? bedOf(lay, before[lay].hearth.indexOf(stone)) : d.source ? origin(d.source) : undefined) ?? spot(board[who].hero) ?? to;
+    const job = jobOf(c.art, 'pane', who === 'you' ? 'warm' : 'cool', k, l.pane), ms = 460 * slow, wait = gathers + i * 90, w = e.offsetWidth, h = e.offsetHeight;
     const hides = go(e, [{ opacity: 0 }, { opacity: 0 }], { duration: 2000 });
     const put = (picture: ImageBitmap | undefined, late: number) => {
       const starts = Math.max(performance.now(), t0 + wait), lies = starts - performance.now() + (picture ? ms : 0);
