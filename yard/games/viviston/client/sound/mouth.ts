@@ -8,6 +8,7 @@ import { pageShown, windowPresses } from "../../../../packages/shell/src/audio/i
 import { AudioPlayer } from "../../../../packages/shell/src/audio/player.ts";
 import { readSettings } from "../../../../packages/shell/src/session/save.ts";
 import type { Shape } from "../engine.ts";
+import type { Bite } from "./bites.ts";
 import { SOUND, hand, tell } from "./index.ts";
 import { PUSH } from "./flesh.ts";
 import { mix } from "./kit.ts";
@@ -17,6 +18,7 @@ import { blowOf } from "./strikes.ts";
 import { varied } from "./varied.ts";
 import type { People } from "../peoples.ts";
 import type { Takes, Weapon } from "../weapons.ts";
+import { NEW_LOOK } from "../weapons.ts";
 
 const settings = (): Settings => readSettings(localStorage, namespaceOf("viviston"));
 let mouth: AudioPlayer<Shape> | null = null;
@@ -90,8 +92,17 @@ function creep(): void {
   creeping = setTimeout(creep, mix(4600, 1500, near) * (0.96 + Math.random() * 0.08));
 }
 
-function theirs(what: "comes" | "grip" | "squeeze" | "dent" | "caught" | "hull", { whose = "melk", ...how }: Whose): void {
+function theirs(what: "comes" | "grip" | "dent" | "caught" | "hull", { whose = "melk", ...how }: Whose): void {
   say(`${what}.${whose}`, how);
+}
+/** Her hand on a ship of theirs: in the new look it is bare, and on those of the Melk one hears the hand and not their iron (asked for so, 2026-12-23). */
+function hers(what: "grip" | "squeeze", { whose = "melk", ...how }: Whose): void {
+  say(NEW_LOOK && whose === "melk" ? `${what}.look` : `${what}.${whose}`, how);
+}
+/** A blow in one of her ribs: the heavier, the lower and the slower. */
+function lands(id: Sound, harm: number, { rate = 1, ...how }: How): void {
+  const k = size(harm, 7, 15) - 1;
+  say(id, { gain: [-5, -2.5, 0][k]!, dip: harm >= 7 ? 4 : 0, ...how, rate: rate * [1.1, 1, 0.92][k]! });
 }
 /** Things that grow one after the other climb, for as long as the next comes within this; and those that grow at once are heard so far apart. ms */
 const CLIMBS = 1500, AFTER = 80;
@@ -130,12 +141,12 @@ export const sound = {
   /** A new hand comes out of her, the `i`th of those that come now: its joint goes home a little higher than the one before. */
   out: (i: number, how?: How): void => say("out", { step: i, ...how }),
   /** It closes on a ship, or on what is left of one. */
-  grip: (how: Whose = {}): void => theirs("grip", how),
+  grip: (how: Whose = {}): void => hers("grip", how),
   /** `harm`: what it took off the hull. */
-  squeeze: (harm = 6, how: Whose = {}): void => theirs("squeeze", { gain: [-5, -2, 0][size(harm, 5, 12) - 1]!, ...how }),
+  squeeze: (harm = 6, how: Whose = {}): void => hers("squeeze", { gain: [-5, -2, 0][size(harm, 5, 12) - 1]!, ...how }),
   /** It closes on nothing. */
   closes: (how?: How): void => say("closes", how),
-  letGo: (how?: How): void => say("letGo", how),
+  letGo: (how?: How): void => say(NEW_LOOK ? "letGo.look" : "letGo", how),
   /** Her wrist is struck aside with something flat and heavy: whoever does it means her to wait. */
   knocks: (how?: How): void => say("knocks", how),
   // Her wounds. `harm`: the blood it cost.
@@ -181,11 +192,10 @@ export const sound = {
   // Them. `harm`: what it does. `whose`: by ear one knows who it is.
   /** One of them comes alongside. */
   comes: (how: Whose = {}): void => theirs("comes", how),
-  /** A weapon of theirs in one of her ribs: the heavier the blow, the lower and the slower. */
-  blow(weapon: Weapon, harm = 8, { whose = "melk", rate = 1, ...how }: Whose = {}): void {
-    const k = size(harm, 7, 15) - 1;
-    say(blowOf(weapon, whose), { gain: [-5, -2.5, 0][k]!, dip: harm >= 7 ? 4 : 0, ...how, rate: rate * [1.1, 1, 0.92][k]! });
-  },
+  /** A weapon of theirs in one of her ribs. */
+  blow: (weapon: Weapon, harm = 8, { whose = "melk", ...how }: Whose = {}): void => lands(blowOf(weapon, whose), harm, how),
+  /** And in the new look what each of them has there: it strikes her with it, or takes something. */
+  bite: (id: Bite, harm = 8, how: How = {}): void => lands(id, harm, how),
   /** They take something of ours, or keep it off, each with a tool of their own. */
   taking: (tool: Takes, how?: How): void => say(tool, how),
   /** How near something is that creeps toward her, 0 to 1: a low pulse, until it is told null. */
