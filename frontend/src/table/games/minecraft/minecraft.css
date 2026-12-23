@@ -32,6 +32,8 @@
 .mc-body:is([data-held=drag], [data-held=click]) .mc-plate { visibility: hidden; }
 .mc .t-fate { background: none; font-size: 58px; color: var(--bone); filter: drop-shadow(0 0 0 var(--ink)) drop-shadow(3px 3px 0 var(--ink)); }
 .t-table:has(.mc) [data-gone] .t-fate { display: none; } /* it has come true */
+.mc-body[data-gone=dies] .mc-plate { animation: mc-falls var(--falls) ease-in forwards; } /* its number is gone with its figure, before the others close up (fallsFor in stage.ts) */
+@keyframes mc-falls { 58% { opacity: 1; translate: 0 0; } 100% { opacity: 0; translate: 0 8px; } }
 .t-table:has(.mc[data-carry]) :is(.t-held, .t-line:not([data-quiet])) { display: none; }
 
 /* ---- numbers: a blade and a heart, each with its number beside it */
@@ -191,6 +193,7 @@
 .mc-says > span { display: inline-flex; align-items: center; gap: 5px; padding: 5px 11px 6px; background: var(--ink); color: var(--bone); font-size: 22px; line-height: 1.05; white-space: nowrap; box-shadow: 0 0 0 2px var(--bone); }
 .mc-asked { position: absolute; z-index: 3; top: 48px; left: 50%; padding: 8px 14px; transform: translateX(-50%); background: var(--ink); font-size: 22px; box-shadow: 0 0 0 2px var(--bone); }
 .t-table:has(.mc) .t-float { font: 400 36px/1 Blockhand, monospace; }
+.t-table:has(.mc[data-fast]) .t-float { animation-duration: .75s; } /* gone before the next blow has its own */
 
 /* whose turn it is: the light lies on the side that moves, and goes over to the other when the turn does */
 .mc-whose { position: absolute; inset: 0; pointer-events: none; }

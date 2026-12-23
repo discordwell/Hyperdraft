@@ -38,7 +38,7 @@ const GAMES: readonly CardGame[] = [
     faces: ['pokemon/sv3-223', 'pokemon/sv1-244'],
     news: { said: 'A coin falls first, cameras flash last', at: '2026-12-23T11:19:00Z' } },
   { id: 'minecraft', name: 'Minecraft', line: 'You’ve got a base with a bed in it. Dig, build, and send your mobs at theirs. Monsters come at night.', old: true,
-    news: { said: 'The last page is built of blocks', at: '2026-12-23T11:07:00Z' } },
+    news: { said: 'The Warden roars; a kill has its moment', at: '2026-12-23T12:01:00Z' } },
   { id: 'cats', name: 'Cats', line: 'You’ve got a house full of cats, and everybody wants the couch. Win a round and both cats come home with you.', old: true,
     news: { said: 'A first lesson, and matches end in the garden', at: '2026-12-23T10:48:00Z' } },
   { id: 'depths', name: 'Depths', line: 'You’ve got a fleet of submarines. You can’t shoot what you can’t see, and shooting gives you away.', old: true,
@@ -48,7 +48,7 @@ const GAMES: readonly CardGame[] = [
     faces: ['scp/kbo/kbo-hero-warden-vela-cross.png', 'scp/eth/eth-hero-sister-redline.png'],
     news: { said: 'A first lesson, and endings behind the curtain', at: '2026-12-23T11:12:00Z' } },
   { id: 'clankers', name: 'Clankers', line: 'You build robots. Whatever gets knocked off one lands in the yard, and anybody can bolt it back on.', old: true,
-    news: { said: 'The crane lets the last page down', at: '2026-12-23T10:57:41Z' } },
+    news: { said: 'After a fight the robots walk home in turn', at: '2026-12-23T12:01:08Z' } },
   { id: 'finance', name: 'Finance', line: 'You’re a trader living on borrowed money. Debt makes your people hit harder, and you pay for it every day.', old: true,
     news: { said: 'The end is written in balloons', at: '2026-12-23T11:02:00Z' } },
 ];
