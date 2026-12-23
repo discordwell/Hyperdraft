@@ -43,7 +43,7 @@ export const CAPTAINS = [[
   { id: 'sealed', name: 'Sealed', hull: 6, parts: ['plates'], temper: like('wall', { near: 4, pull: 4, care: 9, guns: 2, stern: 14, bow: 0, nerve: 0.3, wish: { closed: 14, along: 10, fresh: 30 } }), far: 2, at: [18, 0, 2], rubble: [...rock(9, -6), ...rock(9, 5)],
     ...comes(5, like('ram', { near: 3, pull: 5, care: 5, bite: 13, guns: 3, bow: 0, wish: { meet: 24, fresh: 30 } })),
     does: 'He comes bow on, and turns a long side to you when his bow is worn.',
-    asks: 'He comes bow on, and once his bow is worn he turns a long side to you. Behind Seal the Bays his bow does not wear and nothing leaves his bays: save what is strong for the turn after.',
+    asks: 'He comes bow on, and once his bow is worn he turns a long side to you. Behind Seal the Bays his bow does not wear and nothing leaves his bays, often two or three turns running: save what is strong for a turn in which they are open.',
     deck: [...n(2, 'seal', 'close', 'gun', 'grapple'), ...n(3, 'corvette'), ...n(1, 'torpedo', 'fighters')] /* three Seal the Bays among twelve, and he was sealed in every turn */ },
   { id: 'ambush', name: 'Ambush', hull: 5, parts: ['rack'], temper: { near: 8, pull: 0.6, ships: 1.4, stern: 14, ram: 10, nerve: 0.3, wish: { cover: 24, mined: 8 } }, ...comes(5, like('ram', { near: 4, pull: 4, care: 6, bite: 12, ram: 30, wish: { meet: 14, facing: 8 } }), 8), far: 2, at: [11, -9, 1], rubble: [...rock(4, -5), ...rock(8, -5), ...rock(12, -5)], // he went along beside her behind his rubble and got away in 13 of 14 matches
     does: 'He waits behind rubble with mines before it, and comes out as you go by.',
