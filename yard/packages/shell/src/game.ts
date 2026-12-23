@@ -1886,8 +1886,9 @@ export type GameClient<G extends GameShape> = {
    * The game's own picture for the page of a phone held upright (app/Upright.tsx): by its art keys, `ground` filling the
    * page and `figure` on it, its feet on the ground picture's row `stands` (a share of its height; absent, over the
    * words); or the title's own scene, for a game that draws one at any shape. Absent, the page is the game's name alone.
+   * `early`: rules alone lay the scene in any window, so the page stands before the script too (app/early.ts `upright`).
    */
-  readonly cover?: { readonly ground: string; readonly figure?: string; readonly stands?: number } | { readonly scene: ComponentType };
+  readonly cover?: { readonly ground: string; readonly figure?: string; readonly stands?: number } | { readonly scene: ComponentType; readonly early?: true };
   /**
    * The screens the story has shown on this device since the introduction, in the story's order, by the new-run page's
    * model: THE STORY draws them after the introduction's own (as asked, 2026-12-23). Absent, or none yet: the

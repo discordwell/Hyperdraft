@@ -96,7 +96,7 @@ describe("the Lake Eel on the page", () => {
         const page = render(s, box);
         const sign = /data-sign="stretch".*?<\/div>/s.exec(page)?.[0] ?? "";
         expect(sign, box).toContain(`>${n}<`);
-        expect(page, box).toContain("longest unbroken stretch, 6 a block, and 3 a block from the card that fells it.");
+        expect(page, box).toContain("longest unbroken stretch, 6 a block (8 in a harder fight), and 3 a block from the card that fells it.");
       }
     }
   });
@@ -111,7 +111,7 @@ describe("the Lake Eel on the page", () => {
 describe("a move that her row changes", () => {
   it("is over the foe's head as the row will bring it: the Climber's arm, the Horn-blower's horn", () => {
     const CLIMBER: FoePut = { key: "climber" };
-    expect(head(laid([CLIMBER], [null]))).toEqual([["hit", 29], ["reach", null]]);
+    expect(head(laid([CLIMBER], [null]))).toEqual([["reach", 29]]);
     expect(head(laid([CLIMBER], ["pick"]))).toEqual([["hit", 14]]);
     const HORN: FoePut = { key: "hornblower" };
     expect(head(laid([HORN], ["pick"])).map(([glyph]) => glyph)).not.toContain("hit");
@@ -167,9 +167,9 @@ describe("the harder foes of the caves on the page", () => {
 describe("the Lamp-eater on the page", () => {
   it("its blow of 28 on its head turns to a hand and a grasp of 14 as a light is laid, with a hand on that light, and its hover says it eats and grabs", () => {
     const EATER: FoePut = { key: "hungry" };
-    expect(head(laid([EATER], [null]))[0]).toEqual(["hit", 28]);
+    expect(head(laid([EATER], [null]))[0]).toEqual(["reach", 28]);
     const s = laid([EATER], ["lamp"]);
-    expect(head(s)).toEqual([["hit", 14], ["reach", null], ["claim", null]]);
+    expect(head(s)).toEqual([["reach", 14], ["claim", null]]);
     for (const box of ["desk", "phone"] as const) {
       const page = render(s, box);
       expect(page, box).toContain('data-sign="eats"');
