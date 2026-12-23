@@ -75,7 +75,7 @@
 
 - `turned(state)`: the same state from his chair. He is `me` in it, she is `him`, his ships are `ships` with `mine: true`. Turned twice it is the same state again. `legal`, `step`, `see`, `worth`, `losses`, `over` work in it as they do for her.
 - `veiled(state)`: what the one in the chair may know, for whoever looks ahead: the hand of the other is empty (`him.cards` still says how many), their draw pile holds hand and pile together in an order that says nothing, and a sealed swing is gone. `captain` gets `veiled(turned(state))`. A player in her chair gets `veiled(state)`.
-- `over(state)`: `null`, `'won'`, `'lost'`, and new: **`'away'`**, he has got away after his twelfth turn, or the two are more than 26 spaces apart: nothing lost, nothing to take. Both gone in the same turn is `'lost'`.
+- `over(state)`: `null`, `'won'`, `'lost'`, and new: **`'away'`**, he has got away after his twelfth turn, or the two are more than 26 spaces apart: nothing lost, nothing to take. A captain who `stays` does not get away: more than 32 spaces off he is drawn along with her. Both gone in the same turn is `'lost'`.
 
 ### Whose turn it is to say something
 
@@ -103,6 +103,7 @@ So a page that wants to think while the last turn is shown calls `captain` itsel
 
 - `him`: the shape of `me`: `at`, `face`, `facing`, `cells`, `hull`, `hullMax`, `parts`, `speed`, `orders` (in words; a sealed one is not among them), `fires`, `full`, `ready`, `bays` (each with `cells`, `at`, `holds`, `id`, `n`, `hull`, `shut`, `next`, `run`), `shadow` (his way: certain for this turn), and
   - `cone: [{ by: -1 | 0 | 1, cells }]`: where he can lie after the turn after this one. Only what is possible: with all three orders spent in the open there is one outline.
+  - `also: [{ by, go, needs, cells }]`: where else he can lie then if he gives an order for it next turn, in the open, before she orders: with his Bow Thrusters, his Throttle, a Full Burn or a hard swing. `needs`: the ids of the parts and cards it takes, out of what everybody can see he has. For whoever asks (pointing at him), fainter than the cone. In `cone` or in `also` he always is, if no bow stops him and he has room to swing.
   - `then: { at, face, cells }`, for `me` as well: exactly where the ship lies after End turn, a ram and a shove counted in. `shadow` is what it covers on the way if nobody stops it.
   - `sealed`: `true` when more than one is possible. The sealed way itself is nowhere in `see`.
   - `name`, `temper`, `cards` (how many he holds), `deck` (his whole list as a match begins), `piles`, `spent` (orders he has spent in the open), `gone`, `out`.

@@ -2,6 +2,8 @@
 import { mountTable } from '../board/table.js'
 import { future as coming } from '../board/future.js'
 import { refresher } from '../board/refresher.js'
+import { captaining } from '../players/captain.mjs'
+import { HARD, REGULAR } from '../players/match.mjs'
 import { lessons } from './lessons.mjs'
 import * as rules from './rules.mjs'
 import { WORDS } from './words.mjs'
@@ -218,13 +220,13 @@ function land(what, d, t) {
 const SEEN = 'broadside.shadow.refresher', seen = (set) => { try { if (set) localStorage.setItem(SEEN, '1'); return !!localStorage.getItem(SEEN) } catch { return false } }
 /** Whatever fight stood there stands there again. */
 const led = (show) => (t, first) => { const stood = t.guided ? null : t.state, was = t.road?.on; show(t, () => { seen(true); if (t.road?.back(was)) return; t.begin(stood); if (first) t.menu() }) } // after the very first lessons he chooses what to begin: the voyage stands first there (a player who was told nothing had to look for it, 2026-12-22)
-/** He thinks in slices between two pictures, while the last turn is still being shown. How far he looks: `far` of captains.mjs. */
-async function thinks(state) {
-  const { temper, name } = state.captain, far = rules.MATCHES.find((m) => m.captain.name === name)?.captain.far
-  try { const it = captaining(rules.veiled(rules.turned(state)), temper, far < 3 ? 'regular' : 'hard'); for (;;) { const until = performance.now() + 7; do { const r = it.next(); if (r.done) return `his:${r.value.join(';')}` } while (performance.now() < until); await new Promise((go) => setTimeout(go, 4)) } }
-  catch (e) { console.warn('the captain gave no orders; the plain one does', e); return 'his' }
-}
-const options = { captain: thinks, host: window.host /* who holds the run, when this page stands in the shell: ../../../client/play.tsx */, marks, then, rests: (t) => { if (!t.busy) apart(t) }, land, way, refresher: led((t, back) => refresher(t, lessons, back)) }
+/** The captain thinks a few milliseconds at a time, so that the turn that is being seen does not stand still. How far he looks stands with him (captains.mjs); on Regular it is one turn. */
+const thinks = (s) => new Promise((done, not) => {
+  const t = window.table /* not there yet while the first match begins */, hard = (t?.road?.on ? t.road.state.hard : t?.choice.hard ?? 'hard') === 'hard', it = captaining(rules.veiled(rules.turned(s)), s.captain.temper, hard ? { ...HARD, far: s.captain.far ?? HARD.far } : REGULAR)
+  const more = () => { const stop = performance.now() + 7; try { for (;;) { const r = it.next(); if (r.done) return done(`his:${r.value.join(';')}`); if (performance.now() > stop && !document.hidden) return void setTimeout(more, 4) } } catch (e) { not(e) } }
+  more()
+})
+const options = { host: window.host /* who holds the run, when this page stands in the shell: ../../../client/play.tsx */, marks, then, rests: (t) => { if (!t.busy) apart(t) }, land, way, captain: thinks, refresher: led((t, back) => refresher(t, lessons, back)) }
 const table = window.table = mountTable(root, rules, WORDS, options)
 table.scene.cast(false)
 if (options.refresher && !seen() && !/fight|wall|look/.test(location.hash)) options.refresher(table, true)

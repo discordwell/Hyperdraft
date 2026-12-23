@@ -17,7 +17,7 @@ const MIDDLE = [W / 2, H / 2], ROOM = [5, 4] // so far she goes from the middle 
 export const RULES = {
   reach: 4, orders: 3, hand: 5, lights: 12, ahead: 2, full: 2, run: 3, told: 2, // told: so many turns before it comes a foe is seen coming
   seen: true, // when the wheel answers at once, they choose again where to go: only who cannot leave is caught
-  armor: { port: 2, starboard: 2, bow: 4, stern: 0 }, ram: 6, ramCost: 1, bows: 3, lasts: 12, apart: 26, // a match: ./duel.mjs
+  armor: { port: 2, starboard: 2, bow: 4, stern: 0 }, ram: 6, ramCost: 1, bows: 3, lasts: 12, apart: 26, kept: 32, // a match: ./duel.mjs
   long: 8, // a fight that has no end of its own lasts so many turns: then they break off
 }
 export const B = board({ kind: 'square', w: W, h: H, shapes: { her: long(3, 3, 1) } })
@@ -330,7 +330,7 @@ function apart(s) {
 /** The window follows her. What is so far behind that it falls out of it is lost, a foe comes along at its rim, and so does a ship of hers. */
 export function follow(s) {
   const h = s.him, one = (a, mid, room) => (Math.abs(a - mid) > room ? mid - a : 0)
-  if (h) { h.x = Math.max(s.x - RULES.apart, Math.min(s.x + RULES.apart, h.x)); h.y = Math.max(s.y - RULES.apart, Math.min(s.y + RULES.apart, h.y)) } // only the captain at the end of an act: he keeps up. With any other the match is over by then
+  if (h) { h.x = Math.max(s.x - RULES.kept, Math.min(s.x + RULES.kept, h.x)); h.y = Math.max(s.y - RULES.kept, Math.min(s.y + RULES.kept, h.y)) } // only a captain who stays: with any other the match is over by then
   const two = (a, b, n) => (Math.min(a, b) < 9 || Math.max(a, b) > n - 10 ? (n >> 1) - ((a + b) >> 1) : 0), dx = h ? two(s.x, h.x, W) : one(s.x, MIDDLE[0], ROOM[0]), dy = h ? two(s.y, h.y, H) : one(s.y, MIDDLE[1], ROOM[1]); if (!dx && !dy) return
   const put = (q, n = 1) => ({ ...q, x: Math.max(0, Math.min(W - n, q.x + dx)), y: Math.max(0, Math.min(H - n, q.y + dy)) }), in1 = (q) => IN(q.x + dx, q.y + dy)
   s.ox -= dx; s.oy -= dy; s.x += dx; s.y += dy; s.foes = s.foes.map((f) => put(f, wideOf(f))); s.late = s.late.map((q) => (q.from ? q : put(q, FOES[q.kind].wide)))

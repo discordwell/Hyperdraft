@@ -1,15 +1,15 @@
 // look.js: what the two great ships and the ring share: the light, a few numbers, and the words of their shaders.
 import * as T from 'three'
+import { LIGHT } from '../pieces/palette.js'
 import { HERS, HIS } from './line.js'
-import { RING } from './ring.js'
 
 export const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x)), lerp = (a, b, t) => a + (b - a) * t, smooth = (a, b, x) => { const t = clamp((x - a) / (b - a)); return t * t * (3 - 2 * t) }
 export const rng = (a) => () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296 }
 /** how high the ring lies under the cells; into how many parts a great ship can lose; how many shots are seen at once */
 export const ICE = -20, LIGHTS = 12, SHOTS = 36
-export const SUN = new T.Vector3(-0.50, 0.50, -0.70).normalize()
+export const SUN = new T.Vector3(...LIGHT.from).normalize()
 export const U = {
-  ...RING, uT: { value: 0 }, uSun: { value: SUN }, uCast: { value: 1 }, uHush: { value: 0 }, // how far all of it holds its breath
+  uT: { value: 0 }, uSun: { value: SUN }, uCast: { value: 1 }, uHush: { value: 0 }, // how far all of it holds its breath
   uHers: { value: new T.Matrix4() }, uHis: { value: new T.Matrix4() }, uThere: { value: new T.Vector2() }, // from the world into her frame and into his; 1 for who is there
   uEye: { value: new T.Vector4(0, 0, 0, 434) }, // the middle of the picture, which way is right in it, and how much of the board it shows
   uRim: { value: [new T.Vector3(), new T.Vector3()] }, // from where a little light comes back, as it lies from where the table is looked at

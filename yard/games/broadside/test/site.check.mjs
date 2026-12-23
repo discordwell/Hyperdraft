@@ -1,7 +1,8 @@
 // The built site as a person meets it: node games/broadside/test/site.check.mjs [--phone] [--pictures DIR], from yard/ after
 // `pnpm client:build --game broadside`. It serves the build under a sub-path as the host does, starts a run by the title's
-// button, sails to a fight, lays a card, ends a turn, reloads, goes on, and holds the page's run against the saved one
-// after each. It fails on any error of the page. About a minute.
+// button, looks at the lessons and leaves them (before the run, from the drawer on the map and in a fight), goes to a fight,
+// lays a card, ends a turn, reloads, goes on, and holds the page's run against the saved one after each. It fails on any
+// error of the page. About two minutes.
 import { createReadStream, existsSync, readdirSync, statSync } from 'node:fs'
 import { createServer } from 'node:http'
 import { createRequire } from 'node:module'
@@ -17,6 +18,7 @@ const server = createServer((q, r) => { if (q.url === `${AT}runlog`) return r.wr
 await new Promise((go) => server.listen(0, '127.0.0.1', go))
 const address = `http://127.0.0.1:${server.address().port}${AT}`
 const browser = await chromium.launch({ executablePath: shell, args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] }), errors = []
+const CELL = 0.03 // of the page's width: what a cell has at least where the board has the eye
 const must = (is, why) => { if (!is) throw new Error(why) }
 try {
   const page = await browser.newPage(phone ? { viewport: { width: 844, height: 390 }, hasTouch: true, isMobile: true, deviceScaleFactor: 2 } : { viewport: { width: 1728, height: 934 } })
@@ -32,11 +34,19 @@ try {
 
   await page.goto(address); await title('new-hard').waitFor(); await page.waitForTimeout(800); await shot('title')
   await press(title('new-hard')); await there(); await page.waitForTimeout(2500); await shot('first')
-  // whatever is told first can be left: the page's own button for it, then the run stands there
-  for (let i = 0; i < 20 && !(await T(() => window.table.road.on)); i++) { const skip = game().getByRole('button', { name: /skip|leave|enough|done|close/i }).first(); if (await skip.count()) await press(skip); await page.waitForTimeout(400) }
-  must(await T(() => window.table.road.on), 'the first lesson could not be left'); await page.waitForTimeout(2500); await shot('quay'); await agree('at her quay')
-  // to the first fight, by the keys the page itself presses
-  const sail = async () => { for (let i = 0; i < 80 && (await mine()).place === 'stop'; i++) { const done = await T(() => { const r = window.table.road, all = r.rules.legal(r.state).map((k) => k.key), key = all.includes('sail') ? 'sail' : ['card:0', 'part:leave', 'keep:', 'next:', 'after:'].map((k) => all.find((q) => q.startsWith(k) && !(k === 'keep:' && r.state.want.keep?.[q.slice(5)] !== undefined))).filter((q, j) => q && (j || r.state.want.card === undefined))[0]; r.act(key); return key }); await page.waitForTimeout(done === 'sail' ? 4500 : 60) } }
+  /** The lessons, wherever they were opened: the board has the eye there, also when whatever the map had begun is long over, and she lies large in it. Then they are left, and what stood there stands there again. */
+  const lesson = async (where) => {
+    await page.waitForTimeout(3000); must(await T(() => window.table.guided && !window.table.road.on), `no lesson ${where}`); await shot(`lesson ${where}`.replaceAll(' ', '-'))
+    const wide = await T(() => { const { scene: sc, seen } = window.table, [x, y] = seen.me.at, [a, b] = [[x, y], [x + 1, y]].map((c) => sc.px(sc.flat(c))); return Math.hypot(a[0] - b[0], a[1] - b[1]) / innerWidth }); console.log(`a cell in the lesson ${where}: ${(wide * 100).toFixed(1)} of 100 of the page`)
+    must(wide > CELL, `she is small in the lesson ${where}: the map still has the eye`)
+    for (let i = 0; i < 20 && !(await T(() => window.table.road.on)); i++) { const skip = game().getByRole('button', { name: 'Skip' }).first(); if (await skip.count()) await press(skip); await page.waitForTimeout(400) }
+    must(await T(() => window.table.road.on), `the lesson ${where} could not be left`); await page.waitForTimeout(2500); await agree(`after the lesson ${where}`)
+  }
+  const drawer = async () => { const over = game().locator('.tb-panel:not([hidden]) [data-do=menu]'); await press((await over.count()) ? over.first() : game().locator('[data-do=menu]:visible').first()); await page.locator('[data-control=to-title]').waitFor(); await page.waitForTimeout(400) }
+  await lesson('before the run'); await shot('quay')
+  await drawer(); await press(title('lesson')); await lesson('on the map')
+  // to the first fight, by the keys the page itself presses: at every stop the shortest way to sail on
+  const sail = async () => { for (let i = 0; i < 12 && (await mine()).place === 'stop'; i++) { must(await T(() => { const r = window.table.road, R = r.rules, seen = new Set(); let front = [[r.state, []]]; for (let deep = 0; deep < 8 && front.length; deep++) { const more = []; for (const [q, keys] of front) for (const { key } of R.legal(q)) { if (key === 'sail') { for (const k of [...keys, key]) r.act(k); return true } if (key === 'look') continue; const s = R.step(q, key).state, k = JSON.stringify(s.want); if (!seen.has(k)) { seen.add(k); more.push([s, [...keys, key]]) } } front = more } return false }), 'there is no way on from a stop'); await page.waitForTimeout(4500) } }
   await sail(); must((await mine()).place === 'fight', 'no fight came'); await rest(); await page.waitForTimeout(1500); await agree('as the fight begins'); await shot('fight')
   // a card laid by hand: lifted, then put down where the page lights a place
   const before = JSON.stringify((await mine()).fight), place = await T(() => { const t = window.table, k = t.keys().map((key) => key).find((key) => /^card:/.test(key)); return k })
@@ -47,10 +57,15 @@ try {
   await press(game().locator('[data-do=undo]')); await page.waitForTimeout(500); must(JSON.stringify((await mine()).fight) === before, 'Undo did not bring the board back'); await agree('after Undo')
   await T((k) => void window.table.press(k), place); await page.waitForTimeout(700); await agree('after a card')
   await press(game().locator('[data-do=end]')); await rest(); await page.waitForTimeout(1500); await agree('after the turn'); await shot('turn')
+  await drawer(); await press(title('lesson')); await lesson('in a fight'); await shot('fight-again')
   const stood = JSON.stringify(await saved())
   await page.reload(); await title('continue').waitFor(); await page.waitForTimeout(600); await shot('title-saved'); await press(title('continue')); await there(); await page.waitForTimeout(2500)
   must(JSON.stringify(await mine()) === stood, 'the run did not open where it stood'); await shot('again')
   if ((await mine()).place === 'fight') { await press(game().locator('[data-do=end]')); await rest(); await page.waitForTimeout(800); await agree('after a turn of the opened run') }
-  await press(game().locator('[data-do=menu]').first()); await page.locator('[data-control=to-title]').waitFor(); await page.waitForTimeout(400); await shot('menu'); await press(title('to-title')); await title('continue').waitFor()
+  // the fight to its end, however it ends: then the page of the next stop is there, or the last page of the run
+  for (let i = 0; i < 40 && (await saved()).place === 'fight'; i++) { await T(() => { const t = window.table; if (t.keys().includes('fire')) t.press('fire'); t.press('end') }); await page.waitForTimeout(150); await T(() => window.table.skip()); await rest(); await page.waitForTimeout(150) }
+  const after = await saved(); must(after.place !== 'fight', 'the fight never ended'); await page.waitForTimeout(3000); await shot('after-the-fight'); await agree('after the fight')
+  must(await T((end) => (end ? !document.querySelector('.tb-panel').hidden : [...document.querySelectorAll('.road')].some((e) => !e.hidden && e.offsetHeight > 0)), !!after.end), 'nothing came after the fight'); console.log(`after the fight: ${after.end ? 'the run is over' : `stop ${after.at}, ${after.hull} hull`}`)
+  await drawer(); await shot('menu'); await press(title('to-title')); await title('continue').waitFor()
   must(!errors.length, errors.join('\n')); console.log(`holds: ${phone ? 'by touch at 844 by 390' : 'at 1728 by 934'}, a run began, a card was laid, taken back and laid, a turn ended, the page was read again and the run went on, no error`)
 } catch (e) { console.error(e.message, errors.length ? `\nThe page said:\n${errors.join('\n')}` : ''); process.exitCode = 1 } finally { await browser.close(); server.close() }
