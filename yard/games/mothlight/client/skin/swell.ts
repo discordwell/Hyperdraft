@@ -158,7 +158,7 @@ button.turn-ends:hover:not(:focus-visible, [data-would]) { outline: none; }
 [data-control="end-turn"][data-would] { outline: 2px solid var(--focus); outline-offset: 3px; }
 
 /* What stands over the board, on the open water. 1 energy is what the game turns on, so its sign is the largest word there after the board's own. */
-.on-one { display: grid; justify-items: start; min-width: 166px; gap: 1px; font: 600 17px/1.24 var(--font-body); white-space: nowrap; color: var(--paper); cursor: default; }
+.on-one { display: grid; justify-items: start; min-width: 158px; gap: 1px; font: 600 17px/1.24 var(--font-body); white-space: nowrap; color: var(--paper); cursor: default; }
 .on-one b { display: flex; align-items: center; gap: 6px; margin-left: -2px; font-weight: 400; font-size: 23px; line-height: 1.15; color: rgb(${LAMP}); }
 .on-one > span { display: flex; align-items: center; gap: 3px; }
 .on-one [data-now] { color: rgb(${LAMP}); }

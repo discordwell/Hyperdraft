@@ -15,6 +15,8 @@ export const harbourStyle = `
 @keyframes title-follows { from { opacity: 0; } }
 .harbour .name { text-transform: none; font-family: var(--font-display); font-size: max(46px, calc(122 * var(--u))); line-height: 1; letter-spacing: -0.01em; color: #eaf3f6; text-shadow: 0 0 calc(50 * var(--u)) #7fb6be55; }
 .harbour .name span { color: #ffd489; text-shadow: 0 0 calc(34 * var(--u)) #ffb94fb0, 0 0 calc(90 * var(--u)) #ff9c3a66; }
+/* Over the name, taking no room of its own, so nothing under it stands elsewhere for it. */
+.harbour .first-words { height: 0; margin: 0 0 calc(-1 * max(12px, calc(44 * var(--u)))) calc(6 * var(--u)); display: flex; align-items: flex-end; white-space: nowrap; color: #cfdee6; font-size: max(17px, calc(27 * var(--u))); }
 .harbour nav { display: flex; flex-direction: column; align-items: flex-start; gap: max(2px, calc(8 * var(--u))); margin-left: calc(-22 * var(--u)); }
 .harbour nav button { text-transform: none; letter-spacing: 0.005em; min-height: max(44px, calc(56 * var(--u))); padding: 0 calc(24 * var(--u)); border: none; border-radius: 999px; background: none; color: #cfdee6; font-size: max(18px, calc(29 * var(--u))); transition: color 140ms, background 140ms, opacity 140ms; }
 .harbour nav button.first { background: #ffcf78; color: #1a1c33; margin: 0 0 calc(8 * var(--u)) calc(22 * var(--u)); padding: 0 max(20px, calc(38 * var(--u))); box-shadow: 0 0 calc(40 * var(--u)) #ffb94f4d; }
