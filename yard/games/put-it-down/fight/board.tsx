@@ -166,7 +166,7 @@ export function wayOf(w: Body, ev: Ev | null, gone = false): readonly string[] {
 }
 /** A cut-out stands with its feet in the middle of the box's foot, as large as it is. `flip`: it was painted going to the left. */
 const Cut = ({ p, flip = false }: { readonly p: Painted; readonly flip?: boolean }) => <img src={p.url} alt="" draggable={false} style={{ position: "absolute", left: (BODY - p.w) / 2, bottom: -3, width: p.w, height: p.h, maxWidth: "none", transform: flip ? "scaleX(-1)" : undefined }} />;
-const picOf = (w: Body, ev: Ev | null, gone = false): Painted | null => figureOf(w.id, ...wayOf(w, ev, gone));
+const picOf = (w: Body, ev: Ev | null, gone = false): Painted | null => figureOf(w.id, ...wayOf(w, ev, gone), "sits", "stands");
 /** How far his head is over the box he stands in. */
 const over = (w: Body, ev: Ev | null): number => Math.max(-30, (picOf(w, ev)?.h ?? BODY) - BODY);
 

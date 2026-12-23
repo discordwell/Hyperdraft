@@ -166,6 +166,8 @@ export function play({ root, air, l, was, drawn, shown, pace, glides }: Playing)
     const home = ev.t === "go" ? goesHome(l, was, b, ev.uids.indexOf(b.uid), ev.last === true) : { ms, pose: (t: number) => moves.body(b, t) };
     carry(b, home.ms, true, body, under, home.pose);
     for (const el of [body, under]) for (const a of el.getAnimations()) a.onfinish = () => el.remove();
+    const burst = isThing(b) ? painted(`foe.${b.id}.broken`) : null;
+    if (burst !== null) ((at) => fly({ width: `${burst.w}px`, height: `${burst.h}px`, background: `url("${burst.url}") center / 100% 100%`, transformOrigin: "50% 100%" }, w.land + 700, (t) => ((u) => ({ transform: `translate(${at.x - burst.w / 2}px, ${at.y - burst.h}px) scale(${0.7 + 0.6 * (1 - (1 - u) ** 3)})`, opacity: t < w.land + 60 ? 0 : 1 - Math.max(0, u - 0.55) / 0.45 }))(Math.max(0, Math.min(1, (t - w.land - 60) / 640)))))(moves.body(b, w.land + 60));
     if (isThing(b)) for (let i = 0; i < 5; i++) {
       const at = moves.body(b, w.land + 60), out = (i - 2) * 34;
       fly({ width: "44px", height: "9px", borderRadius: "2px", background: i % 2 === 0 ? INK.ochre : INK.brass }, w.land + 620, (t) => ((u) => ({ transform: `translate(${at.x - 22 + out * (0.3 + u * 1.5)}px, ${at.y - 30 - 90 * 4 * u * (1 - u) * (0.6 + (i % 3) * 0.3) + 24 * u}px) rotate(${out * 6 * u}deg)`, opacity: t < w.land + 110 ? 0 : 1 - Math.max(0, u - 0.75) * 4 }))(Math.max(0, Math.min(1, (t - w.land - 110) / 510))));
