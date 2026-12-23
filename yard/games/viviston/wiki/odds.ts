@@ -5,7 +5,7 @@
 import type { Book, Range } from "../rules/book.ts";
 import type { Die } from "../rules/dice.ts";
 import { loose } from "../rules/dice.ts";
-import { costless, mayCome } from "../rules/stock.ts";
+import { costless, mayCome, metIn } from "../rules/stock.ts";
 import type { Rank, Shown, StopKind } from "../rules/types.ts";
 
 type Lists = Omit<Book, "door">;
@@ -217,34 +217,38 @@ const boatsAhead = (b: Lists, turns: readonly Turn[]): number[] => turns.map((t,
 });
 
 /**
- * The strangers of a route, those who cost nothing and those who do: of each kind any one is as likely as another, so it is enough to
- * count how many of each were met. `strange`: the chance that a hard ship frees one.
+ * The strangers of a route. Any two who both cost nothing, or both do, and are met in the same acts are as likely as each other, so it
+ * is enough to count how many of each such kind are left. `strange`: the chance that a hard ship frees one.
  */
-export function strangersOn(b: Lists, turns: readonly Turn[], means: Means, strange: (t: Turn) => number): { readonly costless: Chance; readonly dear: Chance } {
-  const plain = peopleOf(b), n = [plain.filter((id) => costless(b, id)).length, plain.filter((id) => !costless(b, id)).length] as const;
-  const ahead = boatsAhead(b, turns), can = within(b.numbers.port.person, means.containers), met = [0, 0] as [number, number], could = [0, 0] as [number, number];
-  const lines = [0, 1].map(() => ({ seen: [] as number[], able: [] as number[] })) as [{ seen: number[]; able: number[] }, { seen: number[]; able: number[] }];
-  /** How likely it is that so many of each are still to be met. */
-  let left = new Map<string, readonly [number, number, number]>([["", [n[0], n[1], 1]]]);
+export function strangersOn(b: Lists, turns: readonly Turn[], means: Means, strange: (t: Turn) => number): ReadonlyMap<string, Chance> {
+  const kinds = new Map<string, string[]>();
+  for (const id of peopleOf(b)) { const key = `${costless(b, id)} ${b.people[id]?.acts ?? ""}`; kinds.set(key, [...(kinds.get(key) ?? []), id]); }
+  const alike = [...kinds.values()], ahead = boatsAhead(b, turns), can = within(b.numbers.port.person, means.containers), sum = (n: readonly number[]): number => n.reduce((x, y) => x + y, 0);
+  const lines = alike.map((ids) => ({ ids, free: costless(b, ids[0] as string), met: 0, could: 0, seen: [] as number[], able: [] as number[] }));
+  /** How likely it is that so many of each kind are still to be met. */
+  let left = new Map<string, { readonly n: readonly number[]; readonly p: number }>([["", { n: alike.map((ids) => ids.length), p: 1 }]]);
   for (const [i, t] of turns.entries()) {
     const comes = (chance: number, share: number, kept: boolean): void => {
-      const next = new Map<string, readonly [number, number, number]>();
-      const add = (a: number, z: number, p: number): void => { if (p > 0) next.set(`${a} ${z}`, [a, z, p + (next.get(`${a} ${z}`)?.[2] ?? 0)]); };
-      for (const [a, z, p] of left.values()) {
-        const one = kept && a > 0 ? 1 : a > (ahead[i] as number) ? a / (a + z) : 0, other = z > 0 ? 1 - one : 0;
-        add(a - 1, z, p * chance * one);
-        add(a, z - 1, p * chance * other);
-        add(a, z, p * (1 - chance * (one + other)));
-        for (const [k, of] of [one, other].entries()) { met[k as 0 | 1] += p * chance * of; could[k as 0 | 1] += p * chance * of * share; }
+      const next = new Map<string, { readonly n: readonly number[]; readonly p: number }>();
+      const add = (n: readonly number[], p: number): void => { if (p > 0) next.set(n.join(" "), { n, p: p + (next.get(n.join(" "))?.p ?? 0) }); };
+      for (const { n, p } of left.values()) {
+        const here = n.map((x, k) => (metIn(b, alike[k]?.[0] as string, t.act) ? x : 0)), free = here.map((x, k) => (lines[k]?.free ? x : 0));
+        const pool = kept && sum(free) > 0 ? free : sum(free) > (ahead[i] as number) ? here : here.map((x, k) => x - (free[k] as number)), all = sum(pool);
+        for (const [k, line] of lines.entries()) {
+          const of = all > 0 ? (p * chance * (pool[k] as number)) / all : 0;
+          line.met += of; line.could += of * share;
+          add(n.map((x, m) => (m === k ? x - 1 : x)), of);
+        }
+        add(n, all > 0 ? p * (1 - chance) : p);
       }
       left = next;
     };
     if (t.kind === "hard") comes(strange(t), 1, false);
     if (t.kind === "lifeboat") for (let j = 0; j < b.numbers.lifeboat; j++) comes(1, 1, j === 0);
     if (t.kind === "port") for (let j = 0; j < b.numbers.port.deals.person; j++) comes(1, can, false);
-    for (const k of [0, 1] as const) { lines[k].seen.push(met[k] / Math.max(1, n[k])); lines[k].able.push(could[k] / Math.max(1, n[k])); }
+    for (const line of lines) { line.seen.push(line.met / line.ids.length); line.able.push(line.could / line.ids.length); }
   }
-  return { costless: lines[0], dear: lines[1] };
+  return new Map(lines.flatMap(({ ids, seen, able }) => ids.map((id) => [id, { seen, able }] as const)));
 }
 
 export function reckon(b: Lists, route: Route, means: Means): Map<string, Chance> {
@@ -315,8 +319,7 @@ export function reckon(b: Lists, route: Route, means: Means): Map<string, Chance
     const of = t.group === null ? open(t.act, "hard") : [t.group];
     return of.filter((g) => lockedIn(b, g) === null).length / Math.max(1, of.length);
   };
-  const strangers = strangersOn(b, turns, means, strange);
-  for (const id of peopleOf(b)) out.set(id, costless(b, id) ? strangers.costless : strangers.dear);
+  for (const [id, chance] of strangersOn(b, turns, means, strange)) out.set(id, chance);
 
   // Somebody only a signal brings.
   for (const id of Object.keys(b.people).filter((p) => b.people[p]?.tier === "signal")) {
@@ -394,7 +397,7 @@ export function roll(b: Lists, route: Route, means: Means, runs: number, seed = 
         if (can && a[r] === NEVER) a[r] = i;
       };
       const meet = (can: () => boolean, kept = false): void => {
-        const first = kept ? folk.filter((id) => costless(b, id)) : [], pool = first.length > 0 ? first : mayCome(b, folk, ahead[i] as number);
+        const here = folk.filter((id) => metIn(b, id, t.act)), first = kept ? here.filter((id) => costless(b, id)) : [], pool = first.length > 0 ? first : mayCome(b, here, ahead[i] as number);
         const who = pool[Math.floor(d() * pool.length)];
         if (who === undefined) return;
         folk.splice(folk.indexOf(who), 1);

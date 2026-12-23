@@ -410,9 +410,10 @@ export const PEOPLE = {
     fight: rule({ n: {}, text: "As a turn ends, each empty hand hits the ship with the least hull for its grip.", on: { empty: (c, a) => { const f = c.weakest(), x = c.power(a); if (f && x > 0) c.hurt(f, x, a); } } }),
   },
   ifeoma: {
-    tier: "plain", looks: "eye",
+    // Not in the first act: asked for so by the lead, 2026-12-23. Hauling Hook grown to Second Cast stands there too, and would rest every other turn.
+    tier: "plain", looks: "eye", acts: [2, 3],
     fight: rule({
-      n: { turns: 1 }, text: "On a turn when none of your hands acts, no ship acts either.",
+      n: { turns: 1 }, text: "On a turn when none of your hands acts, no ship acts and no wound bleeds.",
       on: {
         ends: (c, _a, n) => {
           const [turn, times] = String(c.noted("ifeoma", "rested") ?? "").split(":");
@@ -420,6 +421,7 @@ export const PEOPLE = {
           c.note("ifeoma", "quiet", c.s.turn);
           for (const f of c.s.foes) c.still(f, n.turns);
         },
+        bleeds: (c, _a, _n, b) => (c.noted("ifeoma", "quiet") === c.s.turn ? 0 : b),
       },
       asks: {
         text: "Not again on the very next turn.",
