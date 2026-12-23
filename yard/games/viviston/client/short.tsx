@@ -39,7 +39,7 @@ export const SHORT_CSS = `
 .hf-leaf { transform-box: fill-box; transform-origin: 0 50%; } .hf-leaf[data-side="1"] { transform-origin: 100% 50%; }
 .hf-price[data-open] .hf-leaf { transform: scaleX(-.3); } .hf-price[data-open] .hf-drains { clip-path: inset(var(--left) 0 0 0); }
 /* Beside words it is only seen once it was asked for, and moves none of them. */
-.hf-answer .hf-price { position: absolute; margin-left: .7em; opacity: 0; } .hf-answer .hf-price:has(.hf-drop) { margin-top: -.2em; } .hf-answer .hf-price[data-open] { opacity: 1; }
+:is(.hf-answer, .hf-takes) .hf-price { position: absolute; margin-left: .7em; opacity: 0; } :is(.hf-answer, .hf-takes) .hf-price:has(.hf-drop) { margin-top: -.2em; } :is(.hf-answer, .hf-takes) .hf-price[data-open] { opacity: 1; }
 /* A rack shuts: a lid from above and one from below. */
 .hf-bar .hf-rack::before, .hf-bar .hf-rack::after { content: ""; position: absolute; z-index: 1; left: 0; right: 0; top: 0; height: 50%; background: linear-gradient(180deg, #55656b, #2c373c); transform: scaleY(0); transform-origin: 50% 0; } .hf-bar .hf-rack::after { top: 50%; background: linear-gradient(0deg, #39474d, #202a2e); transform-origin: 50% 100%; }
 .hf-hand > path { transform-box: fill-box; transform-origin: 50% 100%; }

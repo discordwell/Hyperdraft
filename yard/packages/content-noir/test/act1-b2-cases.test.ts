@@ -68,7 +68,7 @@ describe("Fulton Street at Dawn (encounter v2 6.6)", () => {
     const s = start(noir, { case: "fulton_street_at_dawn", deck: ducks(10) });
     expect(people(s)).toEqual([]);
     expect(beats(s)).toEqual([
-      ["open", ["Which one has her scarf: 2 of lens or lips"]],
+      ["open", ["Spot her scarf: 2 of lens or lips"]],
       ["locked", ["Corner him: 2 of boot or key"]],
       ["locked", ["What Dot took: 2 of lips or book"]],
     ]);
@@ -187,11 +187,11 @@ describe("The Ashworth Study (encounter v2 6.6)", () => {
   const studyOf = (deck: string[]) => start(noir, { case: "ashworth_study", deck, picks: [1, 2, 3, 4].map((turn) => ({ actor: 2, turn, action: "punch" })) });
 
   // The words table cuts the housekeeper's warning (2026-12-09): Bridget holds the kitchen door in the picture.
-  it("opens with no line; the Butler and the footman are in the study", () => {
+  it("opens with no line; the Butler and the gardener are in the study", () => {
     const s = studyOf(ducks(10));
     expect(screen(s).stage.line).toBeNull();
     expect(people(s)).toEqual([]);
-    expect(onBoard(s)).toEqual(["butler", "the footman"]);
+    expect(onBoard(s)).toEqual(["butler", "the gardener"]);
     expect(beats(s)).toEqual([["open", ["Search the study: 5 of lens or key"]], ["locked", ["The locked cabinet: 3 of key"]]]);
   });
 

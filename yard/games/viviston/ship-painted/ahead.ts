@@ -3,8 +3,10 @@
 import type { Arms } from "../client/fight/arms-types.ts";
 import { forge } from "../client/fight/forge.ts";
 import type { Hulls } from "../client/fight/hulls-types.ts";
-import { breath, inSlices } from "../ship/slices.ts";
-import { CONTEXT, createArms } from "./arms.ts";
+import { cardFree } from "../ship/card.ts";
+import { inSlices } from "../ship/slices.ts";
+import { CONTEXT, WORDS, createArms } from "./arms.ts";
+import { begin } from "./gl.ts";
 import { gritting } from "./grit.ts";
 import { createHulls } from "./hulls.ts";
 
@@ -21,13 +23,13 @@ export type Kept = {
 };
 type Place<T> = { readonly canvas: HTMLCanvasElement; readonly it: T; out: boolean };
 
-const keeper = <T extends Kept & { dispose(): void }>(make: (canvas: HTMLCanvasElement) => T): { open(as: WebGLContextAttributes): void; have(): Place<T>; take(host: HTMLElement, name: string): T } => {
+const keeper = <T extends Kept & { dispose(): void }>(make: (canvas: HTMLCanvasElement) => T): { open(): void; have(): Place<T>; take(host: HTMLElement, name: string): T } => {
   let kept: Place<T> | null = null, spare: HTMLCanvasElement | null = null;
   const fresh = (): Place<T> => { const canvas = spare ?? document.createElement("canvas"); spare = null; return { canvas, it: make(canvas), out: false }; };
   const have = (): Place<T> => (kept === null || kept.it.lost() ? (kept = fresh()) : kept);
   return {
-    /** Has the graphics card take hold of a canvas for it, and no more: that by itself takes long. */
-    open(as) { if (kept !== null || spare !== null) return; const canvas = document.createElement("canvas"); if (canvas.getContext("webgl2", as) !== null) spare = canvas; },
+    /** Has the graphics card take hold of a canvas for her arms and begin what they are drawn with, and no more: that by itself takes long. */
+    open() { if (kept !== null || spare !== null) return; const canvas = document.createElement("canvas"), gl = canvas.getContext("webgl2", CONTEXT); if (gl !== null) { begin(gl, WORDS); spare = canvas; } },
     have,
     take(host, name) {
       const spare = have().out, mine = spare ? fresh() : have(); mine.out = true; mine.canvas.className = name; host.append(mine.canvas);
@@ -44,9 +46,13 @@ export const takeHulls = (host: HTMLElement, name: string): Hulls => hulls.take(
 const bring = async (what: { have(): Place<Kept> }, names: readonly string[]): Promise<void> => { try { await what.have().it.ready(names); } catch (e) { console.warn("nothing painted can be brought", e); } };
 /** And what the ships strike and take with. */
 const arm = async (foes: readonly string[], until?: number): Promise<void> => { try { await forge(foes, until); } catch (e) { console.warn("no weapon can be made ahead", e); } };
+/** Makes the drawing of her arms, without a picture of them yet, in pieces between which a press is heard. */
+export const armsOpen = async (): Promise<void> => {
+  try { await inSlices(gritting()); await cardFree(); arms.open(); await cardFree(); arms.have(); } catch (e) { console.warn("nothing painted can be brought", e); }
+};
 /** Brings them in good time: her own hands first, then the ships in the order given. */
 export const ahead = async (cast: Cast): Promise<void> => {
-  await inSlices(gritting()); arms.open(CONTEXT); await breath(); await bring(arms, cast.hands);
+  await armsOpen(); await bring(arms, cast.hands);
   for (const f of new Set(cast.foes)) { await bring(hulls, [f]); await arm([f]); }
 };
 /** Settles when all of them can be drawn, or after `most` milliseconds. The fight opens then. */

@@ -8,29 +8,28 @@ import { painted } from "./art.ts";
 import { reaching } from "./her-layer.tsx";
 import { Holding } from "./holding.tsx";
 import { StoryPage } from "./story.tsx";
-import { Hide, PartCard, PartFits, PartTile, most } from "./card.tsx";
+import { Hide, InRow, PartCard, PartFits, PartTile, most } from "./card.tsx";
 import { nameOf } from "./engine.ts";
 import type { Pile, Says } from "./face.ts";
 import { briefOf, faceOf, linesOf, named, piles, saysAt, saysOn } from "./face.ts";
 import type { Laid, Written } from "./fit.ts";
-import { DRAWN_OUT, LEAST, below, fit, lies } from "./fit.ts";
+import { DRAWN_OUT, below, fit, lies } from "./fit.ts";
 import { Wreck } from "./fight/wreck.tsx";
-import { skinned } from "./shapes.ts";
-import { Box, Figure, Hand, Hands, Mark } from "./marks.tsx";
+import { Box, Figure } from "./marks.tsx";
 import type { AskOf, PageOf, Props } from "./parts.tsx";
-import { Choice, Exchange, Go, Head, Lines, Page, barOf, bodyOf, daysWill, isPhone, overhead, restOf } from "./parts.tsx";
+import { Choice, Exchange, Go, Head, Lines, Page, barOf, bodyOf, isPhone, overhead, restOf } from "./parts.tsx";
 import { boxPart, racksOf } from "./her.ts";
 import { signalWords, wasOf, wayOf } from "./say.ts";
 import type { Will } from "./point.ts";
 import { Asks, shortOf } from "./short.tsx";
-import { ABOARD, ARM, CHART, FURTHER, GRAVES, HOME, PARTS, QUIET, ROOM, SEAM, SIGNAL, WHY, WRECKS, days } from "./words.ts";
+import { ABOARD, ARM, CHART, FURTHER, HOME, PARTS, ROOM, SEAM, SIGNAL, WHY, WRECKS, days } from "./words.ts";
 import { Said } from "./steps/said.tsx";
 
-const placeOf = <K extends string>(p: Props, at: K): PageOf<K> | null => { const page = p.model.obs?.page; return page !== undefined && "at" in page && page.at === at ? (page as PageOf<K>) : null; };
+export const placeOf = <K extends string>(p: Props, at: K): PageOf<K> | null => { const page = p.model.obs?.page; return page !== undefined && "at" in page && page.at === at ? (page as PageOf<K>) : null; };
 const askOf = <K extends string>(p: Props, ask: K): AskOf<K> | null => { const page = p.model.obs?.page; return page !== undefined && "ask" in page && page.ask === ask ? (page as AskOf<K>) : null; };
 
 /** What a part that joins does to her racks: it takes a free one, or she is asked first what goes. */
-const joins = (asks: boolean, more: Will = {}): Will => (asks ? more : { ...more, rack: "take" });
+export const joins = (asks: boolean, more: Will = {}): Will => (asks ? more : { ...more, rack: "take" });
 
 /** How a card lies in a place of `w` by `h`: on its side where that is low, drawn out where it is narrow, so that its words need not be small. */
 function lieIn(w: number, h: number, phone: boolean): { readonly w: number; readonly h: number; readonly wide: boolean } {
@@ -176,7 +175,7 @@ export function PartsPage(props: Props) {
     <Page {...props} at="parts" rest={rest} stand={overhead(box, rest, false, reaching)} foot={<Go k="none" quiet>{PARTS.none}</Go>}>
       <Head under={<Exchange obs={obs} room={page.take} />}>{PARTS[page.from]}</Head>
       <div className="hf-row hf-offer" style={{ gap }}>
-        {page.cards.map((c) => <Choice key={c.id} k={`take:${c.id}`} className="hf-take" control="take" can={page.take} quiet maybe={{ is: "card", card: c }} will={joins(page.take.overboard)} card={c} send={send}><Shown card={c} w={cardW} h={phone ? 176 : h - rest - 134} phone={phone} /></Choice>)}
+        <InRow key={page.cards.map((c) => c.id).join()}>{page.cards.map((c) => <Choice key={c.id} k={`take:${c.id}`} className="hf-take" control="take" can={page.take} quiet maybe={{ is: "card", card: c }} will={joins(page.take.overboard)} card={c} send={send}><Shown card={c} w={cardW} h={phone ? 176 : h - rest - 134} phone={phone} /></Choice>)}</InRow>
       </div>
     </Page>
   );
@@ -300,63 +299,6 @@ export function HomePage(props: Props) {
 // ---------------------------------------------------------------------------
 // Stops.
 
-export function QuietPage(props: Props) {
-  const page = placeOf(props, "quiet");
-  const { obs } = props.model;
-  if (page === null || obs === null) return null;
-  const phone = isPhone(props.box);
-  const will = daysWill(obs, page.days, page.after);
-  const size = phone ? 34 : 78;
-  const price = <span className="hf-takes">{QUIET.costs(page.days)}</span>;
-  const [bw, bh] = phone ? [186, 146] : [384, 272];
-  const deed = { className: "hf-deed", style: { width: bw, height: bh } };
-  const skin = (id: string): ReactNode => <svg className="hf-hide" viewBox={`0 0 ${bw} ${bh}`} width={bw} height={bh} aria-hidden="true"><defs><radialGradient id={`deed-${id}`} cx="34%" cy="16%" r="92%"><stop offset="0" stopColor="#fff6ee" /><stop offset=".5" stopColor="#f0dacd" /><stop offset="1" stopColor="#d3a29f" /></radialGradient></defs><path d={skinned(`quiet-${id}`, bw, bh, 1.6)} fill={`url(#deed-${id})`} /></svg>;
-  return (
-    <Page {...props} at="quiet" foot={<Go k="leave" quiet>{QUIET.leave}</Go>}>
-      <Head under={page.grow.open ? <Exchange obs={obs} room={page.grow} /> : null}>{QUIET.title}</Head>
-      <div className="hf-row hf-offer hf-still">
-        <Choice k="heal" {...deed} control="heal" can={page.heal} will={{ ...will, blood: page.heal.to }}>{skin("heal")}<Mark name="blood" size={size} /><b>{QUIET.heal.title}</b><span className="hf-good">{QUIET.heal.gives(page.heal.n)}</span>{price}</Choice>
-        <Choice k="further" {...deed} control="further" can={page.further} will={will}>{skin("further")}<Mark name="own" size={size} /><b>{QUIET.further.title}</b><span>{QUIET.further.line}</span>{price}</Choice>
-        <Choice k="grow" {...deed} control="grow" can={page.grow} will={will}>{skin("grow")}<Mark name="hand" size={size} /><b>{QUIET.grow.title}</b><span>{QUIET.grow.line(page.grow.n)}</span>{price}</Choice>
-      </div>
-    </Page>
-  );
-}
-
-export function GraveyardPage(props: Props) {
-  const page = placeOf(props, "graveyard");
-  const { box, model, send } = props;
-  const { obs } = model;
-  if (page === null || obs === null) return null;
-  const phone = isPhone(box);
-  const { w, h } = box.size;
-  const n = page.things.length;
-  const cardW = Math.min(phone ? 130 : 232, (w - (phone ? 30 : 110)) / n - (phone ? 6 : 14));
-  const cardH = phone ? 150 : cardW * 1.36;
-  const any = page.things.some((t) => t.lifted);
-  return (
-    <Page {...props} at="graveyard" foot={<Go k="done" quiet={!any}>{any ? GRAVES.done : GRAVES.nothing}</Go>}>
-      <Head under={<><span className="hf-lifting">{Array.from({ length: page.hands }, (_, i) => <Hand key={i} size={phone ? 18 : 30} open={i >= page.held} />)}<b>{GRAVES.held(page.held, page.hands)}</b>{page.overboard > 0 && <em>{GRAVES.overboard(page.overboard)}</em>}{page.behind > 0 && <em>{GRAVES.behind(page.behind)}</em>}</span>{obs.racks.free > 0 && page.overboard === 0 && page.things.some((t) => t.card !== null) && <Exchange obs={obs} room={{ open: true, why: null, overboard: false }} />}</>}>{GRAVES.title}</Head>
-      <div className="hf-row hf-graves">
-        {page.things.map((t, i) => (
-          <span key={i} className="hf-thing" data-lifted={t.lifted}>
-            <Choice k={t.key} className="hf-take" control={`thing-${i}`} can={t.lifted ? { open: true, why: null } : t} {...(t.card === null ? { lit: undefined } : { maybe: { is: "card" as const, card: t.card }, will: joins(obs.racks.free <= 0), card: t.card, send, peek: small(t.card, cardW, cardH, phone) })}>
-              <span className="hf-want"><Hands n={t.hands} size={phone ? 15 : 24} /></span>
-              {t.card !== null ? <Shown card={t.card} w={cardW} h={cardH} phone={phone} /> : (
-                <span className="hf-card hf-salvage" style={{ width: cardW, height: cardH, fontSize: phone ? 11 : Math.max(LEAST, cardW * 0.077) } as CSSProperties}>
-                  <Hide family="start" id={t.salvage} w={cardW} h={cardH} />
-                  <span className="hf-heap">{t.salvage === "larder" || t.salvage === "tank" || t.salvage === "surgery" ? <Mark name="blood" size={cardW * 0.36} /> : t.salvage === "crate" || t.salvage === "stack" ? <span className="hf-stack">{Array.from({ length: t.salvage === "crate" ? 1 : 4 }, (_, j) => <Box key={j} i={i * 3 + j} size={cardW * (phone ? 0.13 : 0.2)} />)}</span> : <Mark name="graveyard" size={cardW * 0.4} />}</span>
-                  <span className="hf-words" style={{ top: "50%" }}><b>{nameOf(t.salvage)}</b><span>{t.words}</span></span>
-                </span>
-              )}
-            </Choice>
-          </span>
-        ))}
-      </div>
-    </Page>
-  );
-}
-
 export function SignalPage(props: Props) {
   const page = placeOf(props, "signal");
   const { send, model: { obs } } = props;
@@ -387,9 +329,8 @@ export function SeamPage(props: Props) {
   const page = placeOf(props, "seam");
   const { obs } = props.model;
   if (page === null || obs === null) return null;
-  // She is painted there with her racks full.
   return (
-    <StoryPage {...props} at="seam" slot={obs.containers === 0 ? null : wayOf(obs)} foot={<Go k="on" will={{ blood: obs.blood + page.mends }}>{SEAM.on}</Go>}>
+    <StoryPage {...props} at="seam" slot={wayOf(obs)} foot={<Go k="on" will={{ blood: obs.blood + page.mends }}>{SEAM.on}</Go>}>
       <h1>{CHART.act[obs.act]}</h1>
       <p>{SEAM.brings(obs.containers)}</p>
       {page.mends > 0 && <b className="hf-good hf-mends">{SEAM.mends(page.mends)}</b>}

@@ -24,7 +24,7 @@ describe("the Works' cards", () => {
     },
     flywheel: { says: "Play: Deal # damage, and # more for each repeat this turn. Couple: Deal # damage for each repeat since it last activated this turn.", grows: [SCALE_COUNTS.repeats] },
     ratchet: { says: "Play: Deal # damage. Your front carriage activates. Couple: Whenever a carriage repeats, deal # damage." },
-    switchback: { says: "Play: Gain # Block. Swap your front and back carriages. Couple: Gain # Block, and # more each time it repeats this turn.", grows: [SCALE_COUNTS.repeats] },
+    switchback: { says: "Play: Gain # Block. Swap your front and back carriages. Couple: Gain # Block, and # more for each time it has repeated this turn.", grows: [SCALE_COUNTS.repeats] },
     governor: {
       says: "Play: Draw # cards, and one more for each repeat this turn. Couple: The first repeat each turn gives you # energy.",
       plus: "Play: Draw # cards, and one more for each repeat this turn. Couple: The first repeat each turn gives you # energy and a card.",
@@ -34,10 +34,10 @@ describe("the Works' cards", () => {
       says: "Play: Your two front carriages activate. Couple: At the end of your turn, the carriage ahead activates.",
       plus: "Play: Your three front carriages activate. Couple: At the end of your turn, the carriage ahead activates twice.",
     },
-    friction: { says: "Play: Gain # Heat, and # more for each repeat this turn. Couple: Whenever a carriage repeats, generate # Heat for each time it has activated this turn.", grows: [SCALE_COUNTS.repeats] },
-    crankshaft: { says: "Play: Deal # damage, doubled for each time your front carriage has repeated this turn. Couple: Deal # damage, doubled for each time it has repeated this turn.", grows: [SCALE_COUNTS.repeats] },
-    double_header: { says: "Play: Every carriage on your train activates twice. Couple: Every carriage ahead of it activates again." },
-    perpetual_mootion: { says: "Play: Draw a card for each carriage on your train. Couple: Whenever a carriage repeats, draw a card.", plus: "Play: Draw a card for each carriage on your train. Couple for #: Whenever a carriage repeats, draw a card.", grows: [SCALE_COUNTS.cars] },
+    friction: { says: "Play: Generate # Heat, and # more for each repeat this turn. Couple: Whenever a carriage repeats, generate # Heat for each time it has activated this turn.", grows: [SCALE_COUNTS.repeats] },
+    crankshaft: { says: "Play: Deal # damage. Double it for each time your front carriage has repeated this turn. Couple: Deal # damage. Double it for each time it has repeated this turn.", grows: [SCALE_COUNTS.repeats] },
+    double_header: { says: "Play: Every carriage activates twice. Couple: Every carriage ahead of it activates again." },
+    perpetual_mootion: { says: "Play: Draw a card for each loaded carriage. Couple: Whenever a carriage repeats, draw a card.", plus: "Play: Draw a card for each loaded carriage. Couple for #: Whenever a carriage repeats, draw a card.", grows: [SCALE_COUNTS.cars] },
   });
 
   /** A turn in which that many carriages have repeated. */
@@ -46,11 +46,11 @@ describe("the Works' cards", () => {
   it("Ratchet: damage, and the front carriage activates; coupled, damage for every repeat", () => {
     expect(playCard(ride({ hand: ["ratchet"], cars: ["coal_shovel", "headbutt"] }), 0, 1)).toMatchObject({ dealt: 6, heat: 3 });
     expect(playCard(ride({ hand: ["ratchet+"], cars: ["headbutt"] }), 0, 1).dealt).toBe(9 + 2);
-    expect(end(ride({ cars: ["ratchet", "coal_shovel", "double_shift"] })).dealt).toBe(3);
-    expect(end(ride({ cars: ["ratchet+", "coal_shovel", "double_shift", "double_shift"] })).dealt).toBe(3 * 5);
+    expect(end(ride({ cars: ["ratchet", "coal_shovel", "double_shift"] })).dealt).toBe(5);
+    expect(end(ride({ cars: ["ratchet+", "coal_shovel", "double_shift", "double_shift"] })).dealt).toBe(3 * 7);
     // A Highball after the turn's pass: every carriage of the four repeats, the Double Shift's own two times over.
     const train = end(ride({ cars: ["coal_shovel", "coal_shovel", "coal_shovel", "ratchet"] }));
-    expect(end(train, ":hb").dealt).toBe(4 * 3);
+    expect(end(train, ":hb").dealt).toBe(4 * 5);
   });
 
   it("Switchback: Block, and the front and back carriages change places; coupled, Block that grows as it repeats", () => {

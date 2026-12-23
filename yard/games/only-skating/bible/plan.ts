@@ -35,7 +35,7 @@ export const PROMISES = [
   "The line's multiplier works on the points of tricks only; a plain card's points add after. It is spin's figure, with 0.25 more for each symbol on the bar and 0.5, 1 or 2 more for two, three or four kinds (LN665, LN666).",
   "Four spins on the bar when she lands is a 720: the landing takes the jump to four times.",
   "Ride with four grinds leading and her Block does not fall at her next turn's start: Last Rail.",
-  "Ride with four Hands leading and the closing-in hit is held, its count still doubling: Dead Hang. Everything held lands when she rides without Hands leading, or lands with a foe still standing. A landing that ends the fight pays none of it.",
+  "Ride with four Hands leading and the closing-in hit is held, its count still doubling: Dead Hang. Everything held lands when she rides without Hands leading, lands with a foe still standing, or has more held than health. A landing that ends the fight pays none of it.",
   "Ride with four flips leading and nothing comes off the bar that turn, by decay or by a foe: Four Under.",
   "A ride gets one riding god trick at most, the lead kind's: four or more of a kind and more of it than of any other.",
   "A card added to the line never makes the landing smaller.",
@@ -66,7 +66,7 @@ export const PROMISES = [
   "Nothing is hidden but the Forewarned's intent while her line rides, and landing shows it.",
   // The gods' deal.
   "A blessing works from the moment she takes it, for good.",
-  "A debt's Bailiff comes to her next fight and every fight after until the debt goes: as many as the act's number stand there as a fight opens, the oldest debts' first, and one more walks in each turn. Landing the feat led by his god's kind while he stands pays it, and from then on he fights for her: each time she lands he hits too, harder for each trick of his god's kind she has landed in that fight.",
+  "A debt's Bailiff comes to her next fight and every fight after until the debt goes: as many as the act's number stand there as a fight opens, the oldest debts' first, and one more walks in each turn. Landing the feat led by his god's kind while he stands pays it: he goes for good, and she keeps the blessing.",
   "His first hit is larger for each blessing she held when she took his, never falls on a fight's first turn, and doubles each turn after it. Knocked out, he is gone for that fight and the debt stands.",
   "A debt a feat has paid is paid for the run; a fight takes nothing for one she still owes.",
   "A blessing once taken cannot be handed back.",

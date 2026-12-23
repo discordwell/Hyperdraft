@@ -33,6 +33,8 @@ Anything else a page says at its moment: `import { sound } from "./sound/mouth.t
 | `sound.feels(hand)` | The pointer lies on something: hardly there. `move/answer.ts` (`touches`) says when: 50 ms after it has come to lie, 90 ms after the last one at the least |
 | `sound.out(i)` | A new hand comes out of her, the `i`th of those that come now: each is a little higher |
 | `sound.more(n)` | What a hand holds is `n` more, or less. Several one after the other climb |
+| `sound.drifts()` | She is dead and goes: one tone that keeps its height and gets farther away; nothing of her end may sound as if it sank or went under (asked for so, 2026-12-23) |
+| `sound.skin()` | A hand that was let go over nothing is back at her |
 | `sound.arm()`, `sound.letGo()` | An arm goes out; it opens |
 | `sound.closes()` | It closes on nothing, as on the title: drawn before the first press, for it answers it |
 | `sound.grip({ whose })`, `sound.squeeze(harm, { whose })` | It closes on a ship or a wreck; it presses |
@@ -93,7 +95,7 @@ What each of them does in the bone is said where it is drawn. A new one has to b
 - Everybody who can be told from the rest is a throat and a mouth of their own (`person`, choir.ts): the mouth's rings stay where they are while the note moves, open after it has begun and shut before it ends. They breathe in each for themselves, drift, and come in late; three or four of a dozen are flat, sharp, late or lost. The first of them is always right. `hum` is some of them on a line; `mass` is eight on a held note, each stopping for breath in their own time, before a crowd made of noise as wide as it is out of tune. A line held past four seconds goes flat if they are tired.
 - Whatever is low has its octave, and the fifth over that, drawn with it, so that it is still there on a laptop. `ears.mjs` says what is lost with nothing under 150 Hz (`laptop`, in LU).
 - A bed is a score of records made in a worker (`press.ts`, `worker.ts`) and drawn at 24 kHz. Where there is no worker they are made on the page, one at a time.
-- Beds are 184 to 196 s and 20 LUFS under full scale, the quiet places 2 less (`LEVEL` in beds.ts: measure again after a change).
+- Beds are 184 to 196 s; 20 LUFS under full scale in a fight, where the blows come on top, 16.5 where nobody strikes, the quiet places 2 less (`LEVEL` in beds.ts: measure again after a change). The whole mix, as a player gets it, stands between -20 and -16 LUFS on every page but the quiet ones; the music alone, while somebody thinks in a fight, 4 under that.
 - The music of a place is there when she arrives (2026-12-23). Whatever may come next is drawn on the page before (`nextOf` in index.ts; `test/music.test.ts` walks whole runs and says what it forgot); where she sails to begins as she sets out (`bound` in heard.ts), only a boss is waited for; and a bed is up in 600 ms while the last one takes 2.2 s to go (`riseMs`). What is asked sounds like where she lies.
 - A bed is 36 MB. On a phone, or with 4 GB and less, two are drawn ahead and three held; otherwise five and five.
 - Each sound is drawn once, though two players play them (`sounds.ts`), and only once it may be needed (`NEAR`): at the first press what a first fight can need, the Court, the Bitaxi, a dock's and the last ship's when a stop with them is next. `ears.mjs <dir> total` says how much there is in all. No piece of the drawing should hold the page for 50 ms: an echo is cut where its sound ends (`until` in kit.ts), for the browser prepares it on the page's own thread.
