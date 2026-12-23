@@ -151,9 +151,11 @@ describe("a carriage with a foe aboard, on a phone", () => {
     const placed = (at: number): string => markup.slice(0, at).match(/.*(<div style="position:absolute;left:[^"]*")/s)![1]!;
     const struck = [...markup.matchAll(/<span data-struck="\d+"[^>]*>/g)].map((m) => ({ x: px(m[0], "left"), foot: px(m[0], "top") }));
     const CHIP = 21;
+    /** A finger presses a sign this far past its foot. */
+    const REACH = 10;
     const said = [
       ...[...markup.matchAll(/data-intent-of="[^"]*"/g)].map((m) => ({ x: px(placed(m.index), "left"), top: px(placed(m.index), "top") - CHIP })),
-      ...[...markup.matchAll(/data-then-act=""/g)].map((m) => ({ x: px(placed(m.index), "left") + px(placed(m.index), "width") / 2, top: px(placed(m.index), "top") })),
+      ...[...markup.matchAll(/data-then-act=""/g)].map((m) => ({ x: px(placed(m.index), "left") + px(placed(m.index), "width") / 2, top: px(placed(m.index), "top") - REACH })),
     ];
     const there = struck.flatMap((k) => said.filter((m) => Math.abs(m.x - k.x) < 40).map((m) => ({ k, m })));
     expect(there.length).toBeGreaterThanOrEqual(name.includes("devil") ? 2 : 1);

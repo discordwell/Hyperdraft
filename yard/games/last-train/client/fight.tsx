@@ -869,8 +869,13 @@ export function Fight(props: Props) {
   const thenOf = (uid: number): IntentView | null => againOf(uid) ?? (turn?.foes[String(uid)]?.falls != null ? null : (fight?.after?.[String(uid)] ?? null));
   /** All that says what a foe will do, as drawn: its signs, and on a phone the words by them. */
   const said = [...meant].flatMap(([uid, r]): readonly Rect[] => {
+    if (neverActs(turn, uid)) return [];
     const own = phone === null ? null : wordsWide(foes.get(uid)!.justIn, thenOf(uid));
-    return neverActs(turn, uid) ? [] : own === null ? [r] : [r, { ...wordsBy(phone!, uid, r.w, own.w, own.h), ...own }];
+    if (own === null) return [r];
+    // A sign's press reaches this far past its foot: the words are lower than a finger, and all of them would be under it.
+    const reach = (PHONE.tap - PHONE_INTENT.h) / 2;
+    const by = wordsBy(phone!, uid, r.w, own.w, own.h);
+    return [r, { x: by.x, y: by.y - reach, w: own.w, h: own.h + reach }];
   });
   /** Whether a card played now would do nothing, for no carriage has a card on it yet. */
   const idlePlay = (h: { readonly card: unknown; readonly tier: number }): boolean => coupledNow === 0 && playsOnCarriages(String(h.card), h.tier);
