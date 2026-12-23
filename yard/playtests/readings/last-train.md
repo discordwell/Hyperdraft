@@ -1,4 +1,4 @@
-# Last Train: the build of the evening of 22 December 2026 with the harder Act 3 (9d9fe4147), read by 06:05 UTC on 23 December
+# Last Train: the build of the evening of 22 December 2026 with the harder Act 3 (9d9fe4147), read by 06:01 UTC on 23 December
 
 - **A strong human should win about two runs in three on Hard.** Our strongest test player won 21 of 30 runs when it went boldly over the map (hard fights and upgrades, a rest only below half health), so 52 to 83 in 100. By its own, more careful way it won 17 of the same 30. The player with a person's habits won 12 of 30, so 25 to 58 in 100.
 - **Act 1 is no longer where a run is lost.** With habits 27 of 30 runs get out of it, where 15 of 30 did on the build read before. A hard fight there takes 17 of 80 health where it took 29, and The Hangman Express takes 13 where it took 25 and ended no run of any player.
