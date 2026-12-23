@@ -417,6 +417,14 @@ test('a Spread leaves one bay as three side by side, drilled three more leave th
     for (const o of sides > 1 ? [-2, 2] : [-2]) { const at = lanes.filter((q) => q[1] === o).map((q) => q[0]).sort((x, y) => x - y); assert.deepEqual(at.map((n) => n - at[0]), [0, 1, 2], 'side by side') }
   }
 })
+test('torpedoes of one side fly past one another: three of a Spread that turn in one turn all reach him, hers and his', () => { // found by hand, 2026-12-23: the one behind ran into the one before it, and two of three were gone
+  for (const mine of [1, 0]) {
+    const s = rules.now(rules.start(1, 'match.headlong', 'hard', { deck: ['gun'] })); Object.assign(s, { waits: 0, still: 1, helm: null, rubble: [], hand: [], bays: Array(6).fill(null), ships: [], torps: [] }); Object.assign(s.him, { still: 1, helm: null, parts: [], hand: [], bays: Array(6).fill(null), ships: [], face: s.face }); [s.him.x, s.him.y] = cell(s, 0, 9)
+    for (const i of [0, 1, 2]) { const [x, y] = cell(s, -7 + i, mine ? 9 : 0); s.torps.push({ id: 90 + i, kind: 'torpedo', card: 'spread', mine, x, y, face: (s.face + 1) % 4, n: 2, run: 3, turns: 1, hull: 1 }) }
+    let t = s; const hits = []; for (let i = 0; i < 4 && !rules.over(t); i++) { const { state, events } = rules.step(t, 'end'); hits.push(...events.filter((e) => e.t === 'hit' && e.to === (mine ? 'him' : 'me')).map((e) => e.by)); t = rules.over(state) ? state : press(state, 'his:') }
+    assert.deepEqual(hits.sort(), ['s90', 's91', 's92'])
+  }
+})
 test('a Pusher sent to the other great ship moves it a space, and the page has told where to', () => {
   let s = rules.now(rules.start(1, 'match.headlong', 'hard', { deck: ['gun'] })); s.rubble = []; s.him.face = s.face; [s.him.x, s.him.y] = cell(s, 0, 7); shipIn(s, 'tug', cell(s, 0, 4)); s.waits = 1; s = press(s, 'his:')
   const way = rules.legal(s).find((k) => k.kind === 'send' && k.key.includes(':him:')); s = press(s, way.key); const v = rules.see(s), next = rules.see(press(s, 'end'))

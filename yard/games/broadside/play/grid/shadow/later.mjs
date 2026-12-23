@@ -13,6 +13,14 @@ function reachOf(t, p, g, swept) {
   const near = new Set(), add = (side, n, m, open) => { const q = to[side] ??= { n: 0, m: 0, open: false }; q.n = Math.max(q.n, n); q.m = Math.max(q.m, m); q.open ||= open }
   const hits = K.hits && !(K.loads && p.load <= 0) ? K.hits : 0, again = hits && !(K.loads && p.load < 2) ? hits : 0
   const sends = K.sends && p.age % K.sends === 0 ? CARDS.torpedo.hits + (t.parts.includes('magazine') ? PARTS.magazine.hits : 0) : 0
+  const flies = (x, y, way, left, turns, beside) => {
+    const [dx, dy] = D[way], brings = (side) => add(side, sends + (beside ? hits : 0), sends + (beside ? again : 0), true)
+    for (let i = 1; i <= left; i++) {
+      if (turns) for (const q of [way + 1, way + 3]) flies(x + dx * (i - 1), y + dy * (i - 1), q % 4, left - i + 1, turns - 1, beside)
+      const a = x + dx * i, b = y + dy * i, v = IN(a, b) ? g[b * W + a] : 5; if (v === 3) brings(sideBy(her, way)); if (v && v < 70) return
+    }
+    if (swept[(y + dy * left) * W + x + dx * left]) brings('bow') // it lies where she goes, and she runs over it
+  }
   for (const [x, y] of at) {
     const part = partOf(her, x, y); if (part !== null) near.add(sideOf(part)); if (part !== null && hits) add(sideOf(part), hits, again, !takes(her, part))
     if (K.bursts && typeof part === 'number' && her.shut[part] !== 'taken' && !her.parts.includes('rail')) { const done = x === p.x && y === p.y && p.boards === `him${part}` ? p.boarded : 0; add(sideOf(part), done + 1 >= K.boards ? K.bursts : 0, done + 1 < K.boards && done + 2 >= K.boards ? K.bursts : 0, true) } // the bay it takes blows up
@@ -20,7 +28,7 @@ function reachOf(t, p, g, swept) {
       const far = (a, b) => Math.abs(a - q.x) + Math.abs(b - q.y), [d, c] = body.map((c) => [far(...c), c]).sort((a, b) => a[0] - b[0])[0]; if (her.ships.some((o) => o !== q && far(o.x, o.y) < d)) continue
       const done = p.boards === sid(q) ? p.boarded : 0, side = sideBy(her, facing(c[0] - x, c[1] - y)); add(side, done + 1 >= K.boards ? K.bursts : 0, done + 1 < K.boards ? K.bursts : 0, true)
     }
-    if (sends) { const way = x === p.x && y === p.y ? p.face : facing(x - p.x, y - p.y), [dx, dy] = D[way]; for (let i = 1; i <= CARDS.torpedo.run; i++) { const a = x + dx * i, b = y + dy * i, v = IN(a, b) ? g[b * W + a] : 5; if (v === 3) add(sideBy(her, way), sends + (part !== null ? hits : 0), sends + (part !== null ? again : 0), true); if (t.parts.includes('magazine') && PARTS.magazine.turns) for (const q of [way + 1, way + 3].map((q) => q % 4)) for (let j = 1; j <= CARDS.torpedo.run - i + 1; j++) { const v = IN(a - dx + D[q][0] * j, b - dy + D[q][1] * j) ? g[(b - dy + D[q][1] * j) * W + a - dx + D[q][0] * j] : 5; if (v === 3) add(sideBy(her, q), sends + (part !== null ? hits : 0), sends + (part !== null ? again : 0), true); if (v && v < 70) break } /* or it turns once on the way */ if (v && v < 70) break } } // straight ahead, the way it came; a torpedo of hers that lies there is gone by then
+    if (sends) flies(x, y, x === p.x && y === p.y ? p.face : facing(x - p.x, y - p.y), CARDS.torpedo.run, t.parts.includes('magazine') ? PARTS.magazine.turns : 0, part !== null) // straight ahead, the way it came, or with a turn on the way; a torpedo of hers that lies there is gone by then
   }
   const under = (cells) => cells.filter(([x, y]) => IN(x, y) && swept[y * W + x]).length, row = (dx, dy) => under(K.lays > 1 ? [[p.x, p.y], [p.x - dx, p.y - dy], [p.x + dx, p.y + dy]] : [[p.x, p.y]]), lays = K.lays && all.size ? CARDS.mine.hits * Math.max(row(1, 0), row(0, 1)) : 0 // where it lies now, once it goes
   return { id: sid(p), to, past: lays, near, leads: hits && K.leads }
