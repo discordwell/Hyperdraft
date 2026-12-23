@@ -22,8 +22,8 @@
 // - Trophies: Velvet Rope (a guest pushes half), Name Tags (each thing that runs in after another in a turn is a guest;
 //   2026-12-22: only what Everybody Back In ran in was, a card 15 runs of 100 are offered in Act 1), Collector's Shelf
 //   (each guest two more heads, not one), Clown Car (things push a quarter less; a held door costs twice). Their numbers
-//   are `CROWD_TROPHIES`, read by their rules and their words alike (TT-0.3). Velvet Rope and Collector's Shelf come only
-//   to a run that holds something that makes a guest (offers.ts).
+//   are `CROWD_TROPHIES`, read by their rules and their words alike (TT-0.3). 2026-12-23: the first thing to run in each
+//   fight is held by Velvet Rope as a guest is, and Collector's Shelf pays for each kind of thing shut in first (plain.ts).
 //
 // What this file imports from the cage's other files (rules.ts, value.ts, port.ts, words.ts) it calls only inside a
 // function, never as the file loads: those files load the registry, which loads this file (ops/family.ts).
@@ -36,6 +36,7 @@ import { thingDataOf } from "../data.ts";
 import { cagePort } from "../port.ts";
 import { countHeads, frightOf, pushOf } from "../rules.ts";
 import { cageTuning } from "../tuning.ts";
+import { plainSaid } from "../plain.ts";
 import type { CardFight } from "../value.ts";
 import { BAR, FOE_HP, moneyWorth } from "../value.ts";
 import type { Said, Who } from "../words.ts";
@@ -55,6 +56,8 @@ export type CrowdState = {
   onRun: number;
   /** Name Tags: how many things have run in this turn. */
   ran: number;
+  /** Velvet Rope: the first thing that ran in this fight, by uid. */
+  first?: number;
 };
 
 const fresh = (): CrowdState => ({ guests: {}, shutIn: 0, plays: {}, onRun: 0, ran: 0 });
@@ -110,14 +113,14 @@ function makeGuest(st: CrowdState, uid: number): void {
 const guestsHere = (s: CageState, port: WordAct["port"]): number => port.things().filter((th) => guestsOf(s, th.uid) > 0).length;
 
 /** A thing's push with Clown Car's and Velvet Rope's shares taken off (each rounded down). */
-function pushIn(push: number, guests: number, ctx: RuleCtx, told?: PushTold): number {
+function pushIn(push: number, soft: boolean, ctx: RuleCtx, told?: PushTold): number {
   let p = push;
   const now = (by: TrophyKey, n: number): void => {
     if (n !== p) told?.(by, n - p);
     p = n;
   };
   if (ctx.r.clown_car) now("clown_car", Math.floor((p * (100 - T.clownCar)) / 100));
-  if (ctx.r.velvet_rope && guests > 0) now("velvet_rope", Math.floor((p * T.velvetRope) / 100));
+  if (ctx.r.velvet_rope && soft) now("velvet_rope", Math.floor((p * T.velvetRope) / 100));
   return p;
 }
 
@@ -539,9 +542,9 @@ function meanPush(game: Game): number {
 
 const TROPHIES: Partial<Readonly<Record<TrophyKey, TrophyRule>>> = {
   velvet_rope: {
-    text: () => `A Special Guest pushes ${asHard(T.velvetRope)} in the cage.`,
-    // The bars a guest no longer needs, for the guests a fight takes.
-    worth: (game) => BAR * meanPush(game) * (1 - T.velvetRope / 100) * GUESTS,
+    text: () => `The first thing to run in each fight pushes ${asHard(T.velvetRope)} in the cage, as does each Special Guest.`,
+    // The bars the first in and a guest no longer need, for the guests a fight takes.
+    worth: (game) => BAR * meanPush(game) * (1 - T.velvetRope / 100) * (1 + GUESTS),
   },
   name_tags: {
     text: () => "Each turn, what runs in after the first becomes a Special Guest.",
@@ -549,7 +552,7 @@ const TROPHIES: Partial<Readonly<Record<TrophyKey, TrophyRule>>> = {
     worth: (game) => moneyWorth(game) * moreHeads(2, 1) * FIGHT.doors * FIGHT.doorsOfTwo,
   },
   collector_shelf: {
-    text: () => `Each Special Guest counts as ${numberWord(T.shelf)} more heads in the cage, not one.`,
+    text: () => `${plainSaid("collector_shelf")} Special Guests count as ${numberWord(1 + T.shelf)} heads.`,
     // The heads each guest counts past one, at its cell's square, for the guests a fight takes.
     worth: (game) => moneyWorth(game) * (moreHeads(CELL, T.shelf) - moreHeads(CELL, 1)) * GUESTS,
   },
@@ -606,6 +609,7 @@ export const crowd: Family = {
       if (s.fam?.crowd !== undefined) s.fam.crowd.shutIn = 0;
     },
     ran: ({ s, port, ctx, kit, th }) => {
+      if (ctx.r.velvet_rope) stateOf(s).first ??= th.uid;
       if (ctx.r.name_tags) {
         const st = stateOf(s);
         st.ran += 1;
@@ -622,7 +626,7 @@ export const crowd: Family = {
       s.bars += x;
       port.emit("crowd:helped", x, th.uid);
     },
-    push: ({ s, ctx, th, push, told }) => pushIn(push, guestsOf(s, th.uid), ctx, told),
+    push: ({ s, ctx, th, push, told }) => pushIn(push, guestsOf(s, th.uid) > 0 || s.fam?.crowd?.first === th.uid, ctx, told),
     heads: ({ s, ctx, th, heads }) => heads + guestsOf(s, th.uid) * perGuest(ctx),
     holdPrice: ({ ctx, price }) => (ctx.r.clown_car ? price * T.clownPrice : price),
     // A thing caged takes its guests into its cell: the state keeps none for a thing gone from the board.

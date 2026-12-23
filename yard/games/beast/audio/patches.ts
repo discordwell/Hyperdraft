@@ -206,6 +206,12 @@ function pop(s: Synth, at: number, body: number, peak = 1): void {
   thump(s, at, body, 0.08, peak * 0.6);
 }
 
+/** A key of the laptop's: the cap's click and its bottom. */
+function key(s: Synth, at: number, f: number, peak = 1): void {
+  s.burst({ at, dur: 0.012, type: "bandpass", freq: f * 1.9, q: 2, attack: 0.0004, peak });
+  s.burst({ at: at + 0.006, dur: 0.026, type: "bandpass", freq: f * 0.5, q: 1.6, attack: 0.0008, peak: peak * 0.8 });
+}
+
 /** Paper drifting down: a soft rustle of slow grains. */
 function flutter(s: Synth, at: number, span: number, count: number, peak = 1): void {
   s.grains({ at, span, count, dur: [0.008, 0.025], freq: [1800, 5200], q: 1.2, db: [-20 + 20 * Math.log10(peak), -6 + 20 * Math.log10(peak)], accel: 0.8 });
@@ -427,6 +433,14 @@ export const PATCHES: { readonly [K in BeastSound]: Patch } = {
     for (let i = 0; i < 4; i++) chalk(s, 0.22 + i * 0.13, 0.08, 0.8);
     chalk(s, 0.8, 0.14, 0.9);
   }, 1),
+  // The one who waited at the room's side door comes in: the latch, a dry hinge, the door against the wall, a boot.
+  "door.opens": fx(460, -3, (s) => {
+    latch(s, 0, 0.4);
+    const hinge = s.osc("sawtooth", s.vary(210, 0.04), 0.05, 0.17, 370);
+    s.chain(hinge, s.filter("bandpass", 740, 2.5), s.swell(0.05, 0.02, 0.1, 0.05, 0.8));
+    thump(s, 0.21, 150, 0.06, 1);
+    thump(s, 0.36, 95, 0.08, 1);
+  }, 2),
   // A cell set down in its place: the weight of it on the floor, and its frame settling.
   "cell.sits": fx(420, -5, (s) => {
     thump(s, 0, 62, 0.16);
@@ -614,6 +628,34 @@ export const PATCHES: { readonly [K in BeastSound]: Patch } = {
     rumble(s, 0.3, 1.2, 55, 45, 0.7);
     stab(s, 0.3, 330, 1.1, 0.3);
   }, 1),
+  // The star tears open in SCP-3125's room, in time with its picture (client/skin/room-acts.ts `tearsOpen`): a crack runs
+  // down the wall, ticking, and at 0.46 s it is ripped wide, cloth and glass at once, over a low blow.
+  "star.tears": fx(1150, -1, (s) => {
+    s.grains({ at: 0, span: 0.4, count: 30, dur: [0.002, 0.007], freq: [2200, 5200], q: 4, db: [-20, -8], accel: 1.8 });
+    scrape(s, 0.44, 0.24, 700, 4200, 0.9);
+    s.burst({ at: 0.46, dur: 0.34, type: "bandpass", freq: 3000, to: 420, q: 0.9, attack: 0.002, peak: 0.8 });
+    thump(s, 0.47, 92, 0.3, 0.9);
+    stab(s, 0.5, 415, 0.55, 0.22);
+  }, 1),
+  // It is drawn shut and runs up the wall: the breath goes in, a snap, and one thin high tick.
+  "star.shuts": fx(820, -4, (s) => {
+    s.burst({ at: 0, dur: 0.33, type: "bandpass", freq: 500, to: 3600, q: 1.3, attack: 0.28, peak: 0.6 });
+    s.burst({ at: 0.34, dur: 0.02, type: "highpass", freq: 2600, attack: 0.0004, peak: 0.9 });
+    thump(s, 0.34, 170, 0.08, 0.6);
+    s.modal(0.66, [{ f: s.vary(3100, 0.02), decay: 0.12, amp: 0.35 }]);
+  }, 1),
+  // A spider comes through it (`comesOut`): two hard feet on the edge, a rush of air as it jumps, and all five down together.
+  "spider.comes": fx(1000, -3, (s) => {
+    for (const at of [0.04, 0.17]) s.modal(at, [{ f: s.vary(1500, 0.08), decay: 0.05, amp: 0.6 }, { f: s.vary(2900, 0.08), decay: 0.03, amp: 0.4 }]);
+    s.burst({ at: 0.36, dur: 0.36, type: "bandpass", freq: 700, to: 1900, q: 1.6, attack: 0.16, peak: 0.35 });
+    for (let i = 0; i < 5; i++) s.modal(0.77 + i * 0.016, [{ f: s.vary(1100, 0.12), decay: 0.06, amp: 0.55 }, { f: s.vary(2350, 0.1), decay: 0.03, amp: 0.35 }]);
+    thump(s, 0.78, 130, 0.12, 0.8);
+  }),
+  // One of them lets go and is not there (`goesOut`): a flutter that thins out upward, and nothing where it ends.
+  "spider.gone": fx(420, -8, (s) => {
+    s.grains({ at: 0, span: 0.3, count: 16, dur: [0.004, 0.012], freq: [900, 3400], q: 3, db: [-16, -6], accel: 0.6 });
+    s.tone({ type: "sine", freq: s.vary(720, 0.03), to: 1500, at: 0, dur: 0.34, attack: 0.004, peak: 0.4 });
+  }, 2),
   // A fight starts: the camera's two record beeps, and its motor.
   "fight.start": fx(560, -4, (s) => {
     beep(s, 0, 1760, 0.08);
@@ -714,6 +756,45 @@ export const PATCHES: { readonly [K in BeastSound]: Patch } = {
     thump(s, 0.17, 150, 0.12, 0.9);
     latch(s, 0.17, 0.7);
   }, 1),
+
+  // ---- The last room's lines
+  // A line of his comes up: a low bubble that pops. Hers is a small one, higher. Neither is a voice (the top of the file).
+  "line.his": fx(170, -8, (s) => {
+    s.tone({ type: "triangle", freq: s.vary(190, 0.05), to: 330, at: 0, dur: 0.1, attack: 0.004 });
+    s.burst({ at: 0.07, dur: 0.03, type: "bandpass", freq: s.vary(900, 0.08), q: 1.2, attack: 0.001, peak: 0.5 });
+  }),
+  "line.hers": fx(150, -9, (s) => {
+    s.tone({ type: "triangle", freq: s.vary(430, 0.04), to: 700, at: 0, dur: 0.08, attack: 0.003 });
+    s.burst({ at: 0.055, dur: 0.02, type: "bandpass", freq: s.vary(2100, 0.08), q: 1.4, attack: 0.001, peak: 0.45 });
+  }),
+  // The terminal's window comes up out of the lid, two notes up, and goes back in, down.
+  "term.opens": fx(300, -10, (s) => {
+    swish(s, 0, 0.2, 900, 2600, 0.5);
+    for (const [at, f] of [[0.05, 523], [0.13, 784]] as const) s.tone({ type: "square", freq: f, at, dur: 0.07, attack: 0.002, peak: 0.3 });
+  }, 1),
+  "term.shuts": fx(240, -12, (s) => {
+    swish(s, 0, 0.17, 2400, 800, 0.5);
+    s.tone({ type: "square", freq: 523, to: 392, at: 0.04, dur: 0.08, attack: 0.002, peak: 0.3 });
+  }, 1),
+  // Claude types: even, quick and light, a teletype far off. Ruth's own keys are deeper and never even; ENTER is the big one.
+  "term.types": fx(460, -13, (s) => {
+    for (let i = 0; i < 11; i++) {
+      s.burst({ at: i * 0.04, dur: 0.008, type: "bandpass", freq: s.vary(3400, 0.06), q: 3, attack: 0.0004, peak: 0.8 });
+      s.tone({ type: "square", freq: s.vary(1180, 0.03), at: i * 0.04, dur: 0.012, attack: 0.001, peak: 0.16 });
+    }
+  }),
+  "term.keys": fx(300, -9, (s) => {
+    let at = 0;
+    for (let i = 0; i < 5; i++) {
+      key(s, at, s.vary(1500, 0.12), s.between(0.55, 1));
+      at += s.between(0.032, 0.075);
+    }
+  }),
+  "term.enter": fx(210, -5, (s) => {
+    key(s, 0, 850, 1);
+    thump(s, 0.004, 120, 0.07, 0.6);
+    key(s, 0.085, 1250, 0.35);
+  }),
 
   // ---- The interface
   // The hand is full: a dull refusal.

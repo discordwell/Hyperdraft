@@ -33,7 +33,9 @@
 import type { CardDef, CardUid, EnemyDef, GameEvent, HowDone, UnitRef, Zone } from "../../../packages/core/src/index.ts";
 import type { Beat, Block, Cue, CueTable, FigureId, Swing, WayOut, Weight } from "../../../packages/shell/src/game.ts";
 import { readMs } from "../../../packages/shell/src/stage/timing.ts";
-import { CORNERED, BAG, COUNTED } from "../content/keys.ts";
+import { actOneThingId } from "../content/act1/things.ts";
+import { actThreeThingId } from "../content/act3/things.ts";
+import { CORNERED, BAG, COUNTED, thingId } from "../content/keys.ts";
 import { loudSaid } from "../mechanics/cage/words.ts";
 import type { CageEvent } from "../mechanics/types.ts";
 import { CAGE, DARE } from "../mechanics/types.ts";
@@ -44,6 +46,8 @@ import { outIn, signIn } from "../mechanics/cage/foes/forecast.ts";
 import { slam } from "../audio/cues.ts";
 import { slamOf } from "./skin/foe-bodies.ts";
 import { ANSWERS, BURSTS, BURSTS_MS, FLEES, FLEES_MS, FOE_ACTS, FOE_LEAD, foeActOf } from "./skin/foe-acts.ts";
+import { ROOM_ACTS, roomMove } from "./skin/room-acts.ts";
+import { scriptBeats } from "./script-stage.tsx";
 import { ACT_LEAD, ACT_MS, CHASE, CHASE_MS, DOOR, actNamed, goesTo, staying } from "./skin/acts.ts";
 
 type At = Parameters<CueTable<Shape>["beats"]>[1];
@@ -104,6 +108,8 @@ const flat = (x: BeastEvent | Block<BeastEvent>): BeastEvent[] => (isBlock(x) ? 
 
 /** A cage event, of one of `evs` where any are named. */
 const isCage = (e: BeastEvent, ...evs: readonly CageEvent[]): e is Mech => e.e === "mech" && e.by === CAGE && (evs.length === 0 || evs.includes(e.ev as CageEvent));
+/** How many of a cage event's kind the block it is in told before it. */
+const saidBefore = (cue: EventCue, ev: CageEvent): number => earlier(cue).filter((x) => isCage(x, ev)).length;
 /** The thing a module's event is about (`about.foe`), or null. */
 const foeOf = (e: Mech): number | null => (e.about?.foe === undefined ? null : (e.about.foe as number));
 
@@ -124,6 +130,24 @@ const LITTLE_DOOR = { ahead: 0.1, up: 0.2, fits: 0.3 };
 function outOfHisDoor(uid: number, at: At): { readonly out?: WayOut } {
   const him = enemiesIn(at.before).find((e) => e.enemy === BOSSES_LATER.enemies.unlocked);
   return him === undefined || (him.uid as number) === uid ? {} : { out: { of: thingFigure(him.uid as number), ...LITTLE_DOOR } };
+}
+
+/** The star in SCP-3125's room, open before a cue: every spider comes out of it. */
+const starOf = (at: At) => enemiesIn(at.before).find((e) => e.enemy === BOSSES_LATER.enemies.portal);
+
+/**
+ * How a figure of SCP-3125's room comes in (2026-12-23; skin/room-acts.ts): the star tears open where it stands, and a
+ * spider comes out through it, which gives as it does. Null for everybody else.
+ */
+function roomComes(who: FigureId, def: string, at: At): readonly Beat[] | null {
+  if (def === BOSSES_LATER.enemies.portal) return [{ beat: "arrive", who, from: "right", by: roomMove("tearsOpen") }];
+  const star = def === BOSSES_LATER.enemies.spider ? starOf(at) : undefined;
+  if (star === undefined) return null;
+  const from = thingFigure(star.uid as number);
+  return [
+    ...(at.level === "off" ? [] : [{ beat: "pose", who: from, pose: "yields", ms: ROOM_ACTS.yields.ms, quick: true } as const]),
+    { beat: "arrive", who, from: "right", by: roomMove("comesOut", { at: [from] }) },
+  ];
 }
 
 /** Who was shut in the cell a cue's event opens (mechanics/cage/foes/masked.ts), by the uid each was caged under: those that come in right after it. */
@@ -173,8 +197,15 @@ function weightOf(who: FigureId, at: At): Weight {
   return role === undefined ? "medium" : (ROLE_WEIGHT[role] ?? "medium");
 }
 
-/** How a thing's move hits: a bite bites, a reach reaches from where it stands, a gun shoots, the elements are thrown. */
-const SWING: Readonly<Partial<Record<HowDone, Swing>>> = { bite: "bite", reach: "sweep", gun: "shot", flame: "throw", water: "throw", earth: "throw" };
+/** How a thing's move hits: a bite bites, a gun shoots, the elements are thrown, and every other blow is brought to him, a reach too. */
+const SWING: Readonly<Partial<Record<HowDone, Swing>>> = { bite: "bite", gun: "shot", flame: "throw", water: "throw", earth: "throw" };
+
+/** Who cannot leave its place to reach him: what is in a wall, in a doorway or up a pole, a voice, a stare, and who fills the room. */
+const STAYS: ReadonlySet<string> = new Set<string>([
+  thingId("eyes"),
+  ...(["tapper", "twin", "old_wing"] as const).map(actOneThingId),
+  ...(["pole", "scp_035", "gate_one", "gate_two", "scp_3125", "spider"] as const).map(actThreeThingId),
+]);
 
 /** A thing's swing in its act: its shown move's (the step's first observation), else the one its every move shares. */
 function swingOf(uid: number, at: At): Swing {
@@ -183,6 +214,7 @@ function swingOf(uid: number, at: At): Swing {
   const shown = moves.find((a) => a.id === s?.move)?.how;
   const hows = [...new Set(moves.flatMap((a) => (a.how === undefined ? [] : [a.how])))];
   const how = shown ?? (hows.length === 1 ? hows[0] : undefined);
+  if (how === "reach" && STAYS.has(s?.def?.id as string)) return "sweep";
   return how === undefined ? "blow" : (SWING[how] ?? "blow");
 }
 
@@ -689,10 +721,10 @@ const CAGE_BEATS: { readonly [K in CageEvent]: (e: Mech, cue: EventCue, at: At) 
   },
   faced: (_e, cue, at) => [hold(inHits(cue, HOLD.power), at)],
   // A4 r3 (the act-three author; mechanics/cage/gate.ts): the Doorman unlocks his own cell, a beat for his line; going
-  // into SCP-3125's room and each line of the script hold a moment for their words; the spiders' fading, a beat.
+  // into SCP-3125's room holds a moment; the script's two scenes hold until they are read; the spiders' fading, a beat.
   unlocked: (_e, _cue, at) => [hold(HOLD.door, at)],
   entered: (_e, _cue, at) => [hold(HOLD.door, at)],
-  script: (_e, _cue, at) => [hold(HOLD.power, at)],
+  script: (e, cue, at) => scriptBeats(e.n, saidBefore(cue, "script"), at.level === "off"),
   derealized: (_e, _cue, at) => [hold(HOLD.door, at)],
   // The Hard tuning (2026-12-22): the Doorman's door swings back on him, a stamp. Its Fright pops as it lands, as what a
   // cell gives him does. His keys, as one is hung and as one is turned, each a stamp.
@@ -846,7 +878,11 @@ function actBeats(act: Block<BeastEvent>, within: readonly Block<BeastEvent>[], 
   const evs = flat(act);
   const hits = evs.filter((e) => e.e === "hit" && e.attack && e.target.unit === "player").length;
   const turn: Beat = { beat: "turn", who };
-  if (hits > 0) return [turn, { beat: "attack", who, at: [HERO], hits, swing: swingOf(uid, at), weight: weightOf(who, at) }];
+  if (hits > 0) {
+    // One that reaches him from its place has no way to come that says so beforehand: it draws back for as long as he does.
+    const swing = swingOf(uid, at);
+    return [turn, { beat: "attack", who, at: [HERO], hits, swing, weight: weightOf(who, at) }, ...(swing === "sweep" && at.level !== "off" ? [hold(ACT_LEAD, at)] : [])];
+  }
   return evs.some((e) => isCage(e, "cut")) ? [turn, { beat: "pose", who, pose: "attack" }] : [turn];
 }
 
@@ -916,10 +952,11 @@ function eventBeats(cue: EventCue, at: At): readonly Beat[] {
       if (isFright(e)) return frightBeats(cue, at);
       return e.cause === "heal" && e.delta > 0 && !partOfBurst(cue) ? [{ beat: "heal", who: whoOf(e.unit), amount: e.delta }] : [];
     case "arrived":
-      return [{ beat: "arrive", who: thingFigure(e.enemy as number), from: "right", ...outOfHisDoor(e.enemy as number, at) }];
+      return roomComes(thingFigure(e.enemy as number), e.def as string, at) ?? [{ beat: "arrive", who: thingFigure(e.enemy as number), from: "right", ...outOfHisDoor(e.enemy as number, at) }];
     case "defeated": {
       const cell = cellOf(cue);
       if (cell !== null) return cell.first ? cellBeats(cell.caught, at, cell.locked) : [];
+      if (e.enemy === starOf(at)?.uid) return [{ beat: "sound", sound: "star.shuts" }, { beat: "defeat", who: thingFigure(e.enemy as number), how: "flee", weight: "medium", by: roomMove("closesUp") }];
       return [{ beat: "defeat", who: thingFigure(e.enemy as number), how: e.how === "fled" ? "flee" : "fall", weight: weightOf(thingFigure(e.enemy as number), at) }];
     }
     case "cardMoved":

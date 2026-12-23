@@ -40,6 +40,8 @@ export function beforeGate(n: number, d: GateDeck): GameState {
   const card = (k: string) => ({ card: cardId(`beast_${k.replace(/\+$/, "")}`), upgraded: k.endsWith("+") });
   const state = newRun(game, { seed: seed(n >>> 0), difficulty: "hard", profile: NEW_PROFILE, deck: d.cards.map(card), relics: d.trophies.map((k) => relicId(`beast_${k}`)), hp: GATE_HEALTH, flags: [markOf(d)] });
   const run = state.run;
+  // The run opens on its first room, where a trophy may heal him already (the Biscuit Tin): he stands at the gate with his 66.
+  run.hp = GATE_HEALTH;
   run.act = ACT_THREE.act.act;
   run.day = 1;
   delete run.map;

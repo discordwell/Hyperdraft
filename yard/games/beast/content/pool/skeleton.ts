@@ -220,9 +220,9 @@ export const WAITING_CARDS = {
 /** Every trophy of the decided pool, by key (A3 r1 synthesis 6, the fixer's F1 words), less the four that wait (`WAITING_TROPHIES`). `builder` builds its rule and its words. */
 export const TROPHIES = {
   chalk: { name: "The Stick of Chalk", rarity: "common", builder: "P-rules", lean: "Crowd", readAt: "cage door", opening: true, probe: true, does: "When a door shuts, your next card also gives every loose thing 3 Fright for each head past the first." },
-  biscuit: { name: "The Biscuit Tin", rarity: "common", builder: "P-rules", lean: "Show", readAt: "cage init", opening: false, probe: true, does: "Start each fight with 3 Hype." },
+  biscuit: { name: "The Biscuit Tin", rarity: "common", builder: "P-rules", lean: "Show", readAt: "cage init", opening: true, probe: true, does: "Start each fight with 3 Hype." },
   ring_light: { name: "Ring Light", rarity: "common", builder: "P-rules", lean: "Show", readAt: "cage door", opening: false, probe: true, does: "Each time a door shuts, Hype +2." },
-  stunt_mat: { name: "Stunt Mat", rarity: "common", builder: "P-dares", lean: "risk", readAt: "dare", opening: false, probe: true, does: "Every forfeit is halved." },
+  stunt_mat: { name: "Stunt Mat", rarity: "common", builder: "P-dares", lean: "risk", readAt: "dare", opening: true, probe: true, does: "Every forfeit is halved." },
   boombox: { name: "Old Boombox", rarity: "common", builder: "P-trophies", lean: "Volume", readAt: "cage init", opening: false, probe: false, does: "Each fight starts with the big noise at 4." },
   creepy_doll: { name: "Creepy Doll", rarity: "common", builder: "P-dread", lean: "Dread", readAt: "cage init", opening: true, probe: false, does: "Each fight starts with every thing Creeped Out 2." },
   bedtime: { name: "Incident Report", rarity: "common", builder: "P-dread", lean: "Dread", readAt: "cage creep words", opening: false, probe: false, does: "Each time you give Creeped Out, give 1 more." },
@@ -249,8 +249,8 @@ export const TROPHIES = {
   catch_release: { name: "Catch and Release", rarity: "uncommon", builder: "P-trophies", lean: "Show", readAt: "cage burst", opening: false, probe: false, does: "Hype +3 for each thing a burst lets out." },
   foam_finger: { name: "Foam Finger", rarity: "uncommon", builder: "P-trophies", lean: "Crowd", readAt: "cage runIn", opening: false, probe: false, does: "Hype +2 for each thing that runs in after another this turn (A3 r2, judge-sameness 1.4)." },
   velvet_rope: { name: "Velvet Rope", rarity: "uncommon", builder: "P-crowd", lean: "Crowd", readAt: "cage push", opening: false, probe: false, does: "A Special Guest pushes half." },
-  name_tags: { name: "Name Tags", rarity: "uncommon", builder: "P-crowd", lean: "Crowd", readAt: "cage runIn", opening: true, probe: false, does: "What runs in after another this turn is a Special Guest (2026-12-22; it was what Everybody Back In ran in)." },
-  folding_chairs: { name: "Folding Chairs", rarity: "uncommon", builder: "P-trophies", lean: "Build", readAt: "cage door", opening: true, probe: false, does: "A door leaves 2 bars standing for each head it shuts on." },
+  name_tags: { name: "Name Tags", rarity: "uncommon", builder: "P-crowd", lean: "Crowd", readAt: "cage runIn", opening: false, probe: false, does: "What runs in after another this turn is a Special Guest (2026-12-22; it was what Everybody Back In ran in)." },
+  folding_chairs: { name: "Folding Chairs", rarity: "uncommon", builder: "P-trophies", lean: "Build", readAt: "cage door", opening: false, probe: false, does: "A door leaves 2 bars standing for each head it shuts on." },
   gaffer: { name: "Gaffer Tape", rarity: "uncommon", builder: "P-giveaway", lean: "Giveaway", readAt: "cage used-up", opening: false, probe: false, does: "Each card used up puts up 1 bar more than the last (2026-12-22; it halved the bars a thing's cut took)." },
   tally_wall: { name: "The Tally Wall", rarity: "uncommon", builder: "P-trophies", lean: "days", readAt: "cage init, reads the block", opening: false, probe: false, does: "Each fight starts with 2 Block for every 5 things you have shut in this run (2026-12-22: it counts as Tally Marks does)." },
   prop_box: { name: "Prop Box", rarity: "uncommon", builder: "P-trophies", lean: "variety", readAt: "cage aimed", opening: false, probe: false, does: "Each card you aim frightens its target 2 more for each status and mark on it." },
