@@ -67,6 +67,15 @@ describe("one that fell lies where the scene has it", () => {
     expect(xs).toEqual([1000, 1075, 1075, 1150]);
   });
 
+  it("is not who stands under its name in the next fight", () => {
+    const d = fight();
+    d.place(scene([fallen]), 100);
+    d.prune(2000);
+    d.place(scene([{ ...stands, faces: "right" }]), 2000);
+    const s = at(d, 3000);
+    expect([s.x, s.lies, s.pose, s.alpha, d.rigs.get("e1")!.side]).toEqual([1000, undefined, "idle", 1, 1]);
+  });
+
   it("goes with its scene once the scene goes on without it", () => {
     const d = fight();
     d.place(scene([fallen]), 0);

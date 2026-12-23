@@ -219,10 +219,11 @@ export const unasked = (won: Won, o: Observation): Observation["run"]["relics"] 
  */
 function PaidFitting(props: { readonly relic: string; readonly name: string; readonly text: string; readonly px: number; readonly phone: boolean }) {
   const { px } = props;
+  const size = Math.round(px * 1.1);
   const tip = useTip({ title: props.name, line: props.text });
   return (
     <span {...tip} data-paid-fitting={props.relic} role="img" aria-label={props.name} style={{ display: "inline-flex", alignItems: "center", gap: px * 0.12, ...(props.phone ? aFinger(px) : {}) }}>
-      <Art artKey={`relic/${props.relic}`} w={Math.round(px * 1.1)} h={Math.round(px * 1.1)} fit="contain" alt="" />
+      <Art artKey={`relic/${props.relic}`} w={size} h={size} fit="contain" alt="" style={{ width: size, height: size }} />
       {!props.phone && <span style={{ fontSize: px * 0.5 }}>{props.name}</span>}
     </span>
   );

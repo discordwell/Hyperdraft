@@ -71,8 +71,8 @@ export const GOES = {
   unfolds: 190,
   /** A flatcar with an offer on it runs in, or goes for the next one. */
   runs: 440,
-  /** The lever goes over as she goes on. */
-  pulls: 250,
+  /** The lever goes over as she goes on, and is there before the chart comes up over it. */
+  pulls: 220,
 } as const;
 
 /** How long the page's own moves take, by what the player asked for: 0 for none. */
@@ -750,8 +750,8 @@ function leave(page: NonNullable<Lifted["page"]>, app: HTMLElement, bar: HTMLEle
   return [stands, ...goes];
 }
 /** The arm pulled over all its notches, in degrees, as the lever's own moves have it (lever.tsx `PULL`). */
-const ARM_LANDS = 0.74;
-const ARM_GOES = [[0, 0], [0.36, 36], [ARM_LANDS, 68.5], [0.88, 62.5], [1, 64]] as const;
+const ARM_LANDS = 0.64;
+const ARM_GOES = [[0, 0], [0.3, 36], [ARM_LANDS, 68.5], [0.84, 62.5], [1, 64]] as const;
 /** What the hand hears as it lands. */
 export const PULLED_HEARD = "lever:over";
 

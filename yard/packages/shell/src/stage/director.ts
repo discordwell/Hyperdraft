@@ -725,6 +725,8 @@ export class Director {
     this.height = scene.rect.h;
     const live = new Set<FigureId>(scene.figures.map((f) => f.id));
     for (const f of scene.figures) {
+      // One that fell lies for good: who stands under its name next (the next fight's first foe) is another.
+      if (f.lies === undefined && (this.rigs.get(f.id)?.laid ?? null) !== null) this.rigs.delete(f.id);
       if (f.was !== undefined && !live.has(f.was)) this.carryOn(f.was, f.id, t);
       if (f.rides !== undefined) this.ride(f, t, playing);
       else if (f.kind === "fighter") this.put(f, t, playing);
