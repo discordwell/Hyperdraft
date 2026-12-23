@@ -31,4 +31,14 @@ export const NEAR_CSS = `
 [data-forward]:has([data-took]) [data-corners] { opacity: 0; transition: none; }
 [data-brought] { transition: translate 160ms ease-out, filter 160ms ease-out; }
 [data-brought][data-dropped] { translate: var(--back) 0; filter: brightness(.55) saturate(.75); }
+/* The station: the tower and the shed come forward from their feet, their words lit under them on the platform's side. */
+[data-ware="way"] > [data-forward] { transform-origin: 50% 100%; transition: scale 110ms cubic-bezier(.2, .9, .3, 1); translate: none !important; }
+[data-ware="way"]:is(:focus-visible, :active) > [data-forward] { scale: 1.05; }
+@media (hover: hover) { [data-ware="way"]:hover:not(:disabled) > [data-forward] { scale: 1.05; } }
+[data-way-plate] { box-sizing: border-box; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: .08em; padding: 0 8px; border: 3px solid var(--game-ink-plum-deep); border-radius: 7px; line-height: 1.1; text-align: center; white-space: nowrap; background: var(--game-ink-lemon); color: var(--game-ink-plum); }
+[data-way-plate="not"] { background: var(--game-ink-plum); color: var(--game-ink-bone); }
+[data-ware="way"]:focus-visible > [data-way-plate] { outline: 3px solid var(--game-ink-white); outline-offset: 2px; }
+/* What has no use there lies a step quieter than the two that have. */
+[data-aside] { filter: brightness(.88) saturate(.86); }
+[data-reader="lit"] [data-lamp] { fill: var(--game-paint-jade); }
 `;

@@ -169,7 +169,7 @@ describe("what is taken", () => {
     expect([0, 100, 200, 300, 9000].map((t) => countAt(paid, t))).toEqual([40, 40, 52, 63, 63]);
   });
 
-  // Regression (a film, 2026-12-23): the bar rose to 75 as she drank at the Water, fell back to 49 with the page and rose again.
+  // Regression (a film, 2026-12-23): the bar rose to 75 as she drank at a station, fell back to 49 with the page and rose again.
   it("never sends her health back once the bar has shown it", () => {
     const at = (o: LtObs, hp: number): LtObs => ({ ...o, inner: { ...o.inner, run: { ...o.inner.run, hp } } });
     const [thirsty, drunk] = [at(step.after, 49), at(step.after, 75)];

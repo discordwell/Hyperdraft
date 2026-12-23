@@ -42,10 +42,10 @@ export function shedHead(o: Observation): string {
   return n === null ? W.dayOffName.study : n > 1 ? `Upgrade up to ${n} cards` : "Upgrade a card";
 }
 
-/** Whether the shed's way out goes back to Water's choice (core `StudyView.back`: nothing made better yet), and the words on it. */
+/** Whether the shed's way out goes back to the station (core `StudyView.back`: nothing made better yet), and the words on it. */
 export function shedOut(o: Observation): { readonly word: string; readonly tip: TipWords; readonly back: boolean } {
   const back = o.screen.view === "study" && o.screen.back === true;
-  if (back) return { word: "BACK", back, tip: { title: "Back", line: "Back to the water, with no card upgraded." } };
+  if (back) return { word: "BACK", back, tip: { title: "Back", line: "Back to the station, with no card upgraded." } };
   return { word: "DONE", back, tip: { title: "Done", line: givenWork(o) === null ? `${W.finishUpgrades[0]!.toUpperCase()}${W.finishUpgrades.slice(1)}, and roll on.` : "Keep the rest as they are, and roll on." } };
 }
 

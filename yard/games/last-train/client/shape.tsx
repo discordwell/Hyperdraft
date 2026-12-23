@@ -229,7 +229,7 @@ export type Local = {
   /** A card picked up, waiting for its target or its flatcar. */
   readonly aim: number | null;
   /**
-   * A drink at Water just taken: what it healed, shown on its own page until the next step.
+   * A drink at a station just taken: what it healed, shown on its own page until the next step.
    */
   readonly rest: Rest | null;
   /** The pictures the last step played (its act seam, then its row's scenes) that the player has gone on from (views `over`). */
@@ -296,7 +296,7 @@ export type Ending = Lever;
  */
 export type Fallen = { readonly uid: number; readonly kind: string; readonly by?: number };
 
-/** A drink at Water just taken: what it healed. The chart waits there for the player's press (content/map.ts `waits`). */
+/** A drink at a station just taken: what it healed. The chart waits there for the player's press (content/map.ts `waits`). */
 export type Rest = { readonly heal: number };
 
 /** A Berth's card just set: the flatcar it rides and the card's name, as the deck names it. */
@@ -414,6 +414,9 @@ export type Shape = {
 
 /** The page's observation: the one presented (a step's first, until a cut), else the newest. */
 export const pageObs = (m: Pick<Model, "obs" | "shown">): LtObs | null => m.shown ?? m.obs;
+
+/** Whether she stands at a station with something still to take there: a drink, or her cards worked on (station.tsx). */
+export const atStation = (o: LtObs): boolean => o.inner.screen.view === "board" && o.inner.legal.some((l) => l.action.t === "offDuty");
 
 // ---- the stage's figures, the page's zones, drops, controls and numbers ---------------------------------------------
 

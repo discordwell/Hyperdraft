@@ -1,5 +1,5 @@
 // The pages between fights and at the run's end (pages.tsx): the reward (a card, and the fittings a hard fight pays),
-// the Cash Cow's shop, the engine shed, the water tower's rest, the ending won and lost, and the act seam drawn over a
+// the Cash Cow's shop, the engine shed, what a drink healed, the ending won and lost, and the act seam drawn over a
 // page. Each is drawn from a state a seeded run of the pack reaches, over a store that holds the page's legal actions:
 // every legal action is a control with its key, and the run's money is on every page (LN294). From yard/:
 //   node_modules/.bin/vitest run --config games/last-train/client/vitest.config.ts test/pages-run.test.tsx --maxWorkers 2
@@ -123,7 +123,7 @@ function doesAt(s: GameState, stop: string): string | null {
 
 /**
  * One seeded run of the pack to its end, Daisy at full health between steps: each fight by its first play else the
- * plain end of the turn; on the chart Water until a drink has come back to the chart (its engine shed once, then its
+ * plain end of the turn; on the chart a station until a drink has come back to the chart (its engine shed once, then its
  * drink, taken at half health), a hard fight until one has paid its fittings, the shop once, then the first stop open;
  * the first state of each page kept. `tough`: at a health no foe gets through, for the end of a run won.
  */
@@ -152,7 +152,7 @@ function walk(n: number, tough = false): Seen {
       a = (find("upgrade") ?? find("finishStudy")!).action;
     } else if (v === "board") {
       if (find("travel") !== undefined) seen.board ??= s;
-      // Water's drink is tried aside at half health: the first is the rest's page.
+      // A station's drink is tried aside at half health: the first is the rest's page.
       const drink = find("offDuty", (x) => x.t === "offDuty" && x.what === "rest");
       if (drink !== undefined) {
         const before: GameState = { ...s, run: { ...s.run, hp: Math.floor(s.run.maxHp / 2) } };
@@ -193,7 +193,7 @@ const seen = walk(7);
 const more = (want: (x: Seen) => boolean): Seen | undefined => (want(seen) ? seen : [8, 9, 10, 11, 12, 13, 14, 15].map((n) => walk(n)).find(want));
 /** A run won. */
 const won = walk(8, true).won;
-/** A drink at Water: the first of a few seeds' walks. */
+/** A drink at a station: the first of a few seeds' walks. */
 const rested = more((x) => x.rest !== undefined)?.rest;
 
 // ---- the pages -----------------------------------------------------------------------------------------------------
@@ -250,7 +250,7 @@ describe("the pages between fights", () => {
     expectPage(m, draw(m, Shed));
   });
 
-  it("draws the water tower's rest: what it healed, and the chart's ways on", () => {
+  it("draws a drink taken: what it healed, and the chart's ways on", () => {
     const { before, after } = rested!;
     const heal = after.run.hp - before.run.hp;
     expect(heal).toBeGreaterThan(0);

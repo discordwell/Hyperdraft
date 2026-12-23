@@ -26,6 +26,7 @@ import type { LeverPlace } from "../layout.tsx";
 import { CAR, COUPLING, DROP_UNDER, FLATCARS_MOST, LEVER, NEAR, RIDER, crateRect, isRider, leverPress, leverRows, spread, withComing } from "../layout.tsx";
 import type { Aspect, CarSpot, FoePlace, FoeSpot, LayoutInput, Spot, TrainLayout } from "../shape.tsx";
 import { SIGHT } from "../ahead.tsx";
+import { PURSE_SIGN } from "../clopper.tsx";
 import { reachOf } from "../reach.ts";
 import { ART, FIG } from "../shape.tsx";
 import { BAR_H, FOOT, GAP, SIDE, TAP, TEXT_LEAST, lerp, lineH, meets, phoneFy, textW, wrap } from "./rect.tsx";
@@ -545,8 +546,8 @@ export const PHONE_CAPTION = { least: 200, most: 420, high: 2 * lineH(13) + 8, g
 /** Where the opening line stands on a phone, the size its words are drawn at there, and its breaths as they are drawn there. */
 export type CaptionRoom = Rect & { readonly px: number; readonly lines: readonly Said[] };
 
-/** An item of the run bar on a phone: its glyph (18), its gap (5) and `chars` digits at 16 px. */
-const barItem = (chars: number): number => 18 + 5 + Math.ceil(textW(chars, 16, "digits"));
+/** An item of the run bar on a phone: its glyph (18; her card, `sign`), its gap (5) and `chars` digits at 16 px. */
+const barItem = (chars: number, sign = 18): number => sign + 5 + Math.ceil(textW(chars, 16, "digits"));
 
 /**
  * What stands on the bar at a phone's left (the bar's side, three digits of money, the 14 px between items, a day of
@@ -555,7 +556,7 @@ const barItem = (chars: number): number => 18 + 5 + Math.ceil(textW(chars, 16, "
  * side and the deck's wider number, so the opening line lay over UNDO. And (played at 844 by 390, the same day) the left
  * was counted as two taps and 40 px, and a line of two rows cut the day's "2/12".
  */
-export const BAR_PARTS = { money: SIDE + barItem(3) + 14, left: SIDE + barItem(3) + 14 + barItem(5) + GAP, right: 4 * TAP + 3 * 14 + 12 + 18, fitting: TAP + 4 } as const;
+export const BAR_PARTS = { money: SIDE + barItem(3, PURSE_SIGN.w) + 14, left: SIDE + barItem(3, PURSE_SIGN.w) + 14 + barItem(5) + GAP, right: 4 * TAP + 3 * 14 + 12 + 18, fitting: TAP + 4 } as const;
 
 /** One speaker's breaths as one line: a phone has the height for one bubble a speaker where the desk has it for each breath. */
 export function oneBreath(lines: readonly Said[]): readonly Said[] {
@@ -700,12 +701,12 @@ export function phoneHandTabs(row: Pick<Rect, "w" | "h">, names: readonly string
 
 /**
  * The run bar's money at its left on a phone, as the shell's RunBar and BarItem draw it: the bar's padding, the money's
- * glyph (18) and its gap (5), four digits at 16 px; and a gap after it. A raised card's sheet stands from there on, so
+ * card (`PURSE_SIGN`) and its gap (5), four digits at 16 px; and a gap after it. A raised card's sheet stands from there on, so
  * the money stays in sight while a card is held (LN294: the run's money on screen at every point of a run).
  * Regression (last-train-phone verify r1 13 and r2, textcover.mjs at every phone size): the sheet stood over the whole
  * bar, and while a card was held the money lay under the card's face.
  */
-export const MONEY_ROOM = SIDE + barItem(4) + GAP;
+export const MONEY_ROOM = SIDE + barItem(4, PURSE_SIGN.w) + GAP;
 
 /** The room round the sheet's parts. */
 export const SHEET_PAD = 4;

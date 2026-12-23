@@ -3,7 +3,7 @@
 // holds. Every word of the bible's line is kept: a sentence too long for one caption with its speaker's name is cut at
 // its comma nearest the middle, else at the word nearest it (screen.dress holds a caption to CAPTION_WORDS words, the
 // speaker's name counted). Regression (T7 r1 verifier finding 1): no fight's line reached the screen, so after the
-// intro a player heard the story only at the shop, the water tower and the ending.
+// intro a player heard the story only at the shop, the station and the ending.
 
 import { CAPTION_WORDS } from "../../../packages/shell/src/page.ts";
 import type { Said } from "../../../packages/shell/src/ui/Caption.tsx";

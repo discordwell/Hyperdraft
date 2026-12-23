@@ -33,7 +33,7 @@ import { OFF_CARS, RIDER_TALL, SUNK, drawnTrain } from "./road.tsx";
 import { INK } from "./skin.tsx";
 import { stopOf } from "./stop.tsx";
 import type { LtObs, Model, RunTrain } from "./shape.tsx";
-import { ART, FIG, VALUE, ZONE, keptDeck, pageObs } from "./shape.tsx";
+import { ART, FIG, VALUE, ZONE, atStation, keptDeck, pageObs } from "./shape.tsx";
 
 /** How long each takes, in ms at Normal. */
 export const GOES = {
@@ -154,10 +154,10 @@ export function countAt(c: Count, t: number): number {
   return t <= c.at ? c.from : Math.round(c.from + ((c.to - c.from) * (t - c.at)) / c.ms);
 }
 
-/** Whether a step on the chart is a drink at the Water she stands at: a stop's work done there ends the day, as a way taken does. */
+/** Whether a step is a drink at the station she stands at. */
 export const drinks = (was: Observation, now: Observation): boolean => was.screen.view === "board" && now.screen.view === "board" && was.legal.some((l) => l.action.t === "offDuty") && now.run.hp > was.run.hp;
 
-/** What a step leads to, where it plays on the chart it was taken on and what it gives is there from the press on: Buck's card, taken as she rolls to her first fight, and a drink. */
+/** What a step leads to, where it plays on the page it was taken on and what it gives is there from the press on: Buck's card, taken as she rolls to her first fight, and a drink. */
 function rollsWith(m: Model): LtObs | null {
   const page = pageObs(m);
   if (page === null || m.before !== page || m.obs === null || m.obs === page) return null;
@@ -166,7 +166,7 @@ function rollsWith(m: Model): LtObs | null {
 
 /**
  * The numbers the bar shows now, and whether one is still on its way. Health is counted on from what the bar showed last.
- * Regression (a film, 2026-12-23): at the Water it rose to 75 as she drank, fell back to the 49 before it as the page
+ * Regression (a film, 2026-12-23): at a station it rose to 75 as she drank, fell back to the 49 before it as the page
  * went, and counted up again.
  */
 export function shownNow(m: Model, has: BarNumbers, pace = paceOf(m.shell), clock = performance.now()): { readonly n: BarNumbers; readonly runs: boolean } {
@@ -198,7 +198,7 @@ export function shownNow(m: Model, has: BarNumbers, pace = paceOf(m.shell), cloc
 // ---- copies -----------------------------------------------------------------------------------------------------------
 
 /** What a reader of the page finds a thing by: a copy has none of it. */
-const NAMES = ["data-region", "data-zone", "data-part", "data-control", "data-action-key", "data-action-name", "data-action-label", "data-move-on", "data-way", "data-card", "data-card-uid", "data-card-zone", "data-drop", "data-value-of", "data-stop", "data-stop-state", "data-held", "data-engine", "data-tip-clear", "id", "role", "aria-label", "aria-live", "tabindex"];
+const NAMES = ["data-region", "data-zone", "data-part", "data-control", "data-action-key", "data-action-name", "data-action-label", "data-move-on", "data-way", "data-card", "data-card-uid", "data-card-zone", "data-drop", "data-value-of", "data-stop", "data-stop-state", "data-held", "data-engine", "data-choice", "data-tip-clear", "id", "role", "aria-label", "aria-live", "tabindex"];
 
 /** A copy's own movements by the sheet begin anew with it: each is set on from where it stood, one that has ended at its end. Regression (a film, 2026-12-23): her train, long come to a stand at a stop, stood 200 px off its place as the stop's page went. */
 function goesOn(from: Element, copy: HTMLElement | SVGElement): void {
@@ -336,8 +336,11 @@ export function kindOf(m: Model): "chart" | "reward" | "stop" | "fight" | "other
   const { view } = o.inner.screen;
   if (view === "encounter") return "fight";
   if (view === "reward") return "reward";
-  return view === "over" ? "other" : view === "fence" || view === "study" || stopOf(m) !== null ? "stop" : "chart";
+  return view === "over" ? "other" : view === "fence" || view === "study" || atStation(o) || stopOf(m) !== null ? "stop" : "chart";
 }
+
+/** Whether a page is one of those she stands beside (near.ts): what lies there rolls off behind her as she goes on. */
+const besideHer = (o: LtObs): boolean => o.inner.screen.view === "fence" || o.inner.screen.view === "study" || atStation(o);
 
 /** What a reward's page offers now, by name: another offer on the same page comes in as the first did. */
 export function offerOf(o: Observation | undefined): string {
@@ -418,9 +421,8 @@ function lift(bar: HTMLElement, was: Model, now: Model): Lifted | null {
   const rider = came === undefined ? null : boards(app, came, a.road!.train, b.road!.train);
   if (rider !== null) took.push(app.querySelector<HTMLElement>(`[data-rider="${rider.key}"] [data-stood="${rider.key}"]`)!);
   if (onLand || (comes === "chart" && (left === "reward" || left === "stop"))) {
-    const { view } = a.inner.screen;
-    // Where she stood beside what lay on a flatcar (near.tsx, offer.tsx), it stays behind, or makes way for the next one; the scenes of the stops close.
-    const how = onLand ? "passes" : left === "reward" || view === "fence" || view === "study" ? "rolls" : "closes";
+    // Where she stood beside what lay on a flatcar or a platform (near.tsx, offer.tsx), it stays behind, or makes way for the next one; the scenes of the stops close.
+    const how = onLand ? "passes" : left === "reward" || besideHer(a) ? "rolls" : "closes";
     for (const el of took) el.dataset["took"] = "";
     const copy = document.createElement("div");
     copy.setAttribute("aria-hidden", "true");
@@ -454,8 +456,9 @@ function token(of: string, app: HTMLElement, at: Spot, size: number): { readonly
   box.setAttribute("aria-hidden", "true");
   box.setAttribute("data-going", "");
   Object.assign(box.style, { position: "absolute", left: `${at.x - size / 2}px`, top: `${at.y - size / 2}px`, width: `${size}px`, height: `${size}px`, zIndex: OVER, pointerEvents: "none" });
-  const copy = copyOf(glyph);
-  Object.assign(copy.style, { width: "100%", height: "100%" });
+  // Her purse stands there as a card, and what goes to it and from it is money (clopper.tsx `Purse`).
+  const copy = copyOf(glyph.querySelector("[data-token] > *") ?? glyph);
+  Object.assign(copy.style, { width: "100%", height: "100%", visibility: "visible" });
   box.append(copy);
   app.append(box);
   return { box, at: { ...at, w: size, h: size } };
@@ -840,7 +843,7 @@ export function useGoings(m: Model, box: DesignBox | null, bar: RefObject<HTMLEl
     const side = document.querySelector<HTMLElement>('[data-paid="gold"] > svg');
     paying.push(...comes(VALUE.gold, app, side === null ? from : standsAt(side, app), pace, paysAt(page.inner) * pace));
   }, [page]);
-  // A drink is poured at the press, also while the chart still plays it.
+  // A drink is poured at the press, also while the station still plays it.
   const poured = page !== null && rollsWith(m) !== null && drinks(page.inner, m.obs!.inner) ? m.obs : null;
   useLayoutEffect(() => {
     const [app, pace] = [appOf(), paceOf(m.shell)];
@@ -860,42 +863,42 @@ export function useUnfolds(board: RefObject<HTMLElement | null>, from: Spot, key
   }, [key]);
 }
 
+/** What the reader says as her card is put on it (station.tsx): its two tones, once a station. */
+export const TAGGED_HEARD = "clopper:tags";
+
 /** The drink that was poured last: seen on the page before it and on the one after, it is poured once. */
 let drunk: LtObs | null = null;
 
-/** A drink at the Water she stands at: it runs into her engine, and her health goes from Daisy in its cab to the bar. */
+/** A drink at the station: it runs from the tower's spout, and her health goes from there to the bar. */
 function drinksUp(to: LtObs, app: HTMLElement, pace: number): void {
   if (drunk === to) return;
   drunk = to;
   comes(valueField.hp(FIG.hero), app, pours(app, pace), pace, GOES.behind * pace);
 }
 
-/** Water falls from the tower's spout into her engine on the chart; returns where Daisy is, over the roof of its cab. */
+/** Water falls from the tower's spout onto the platform (station.tsx `data-spout`, on the page or on the copy of it that goes); returns where the heart rises. */
 function pours(app: HTMLElement, pace: number): Spot {
-  const engine = document.querySelector("[data-engine]");
-  if (engine === null) return sheAt(app);
-  const her = standsAt(engine, app);
-  // Its filler is the dome in the middle of its back, between the stack and the cab. Regression (a film, 2026-12-23): it
-  // fell through the roof of the cab onto Daisy's face, behind the heart.
-  const [x, y, u] = [her.x, her.y - her.h * 0.22, her.w / 90];
-  const drop = (w: number, h: number, at: Spot): HTMLElement => {
-    const el = document.createElement("div");
+  const spout = document.querySelector<HTMLElement>("[data-spout]");
+  if (spout === null) return sheAt(app);
+  const { x, y, h } = standsAt(spout, app);
+  const u = h / 170;
+  const drop = (style: Partial<CSSStyleDeclaration>): HTMLElement => {
+    const el = document.createElement("span");
     el.setAttribute("aria-hidden", "true");
-    el.setAttribute("data-going", "");
-    Object.assign(el.style, { position: "absolute", left: `${at.x - w / 2}px`, top: `${at.y}px`, width: `${w}px`, height: `${h}px`, borderRadius: `${w}px`, background: INK.brim, zIndex: OVER, pointerEvents: "none" });
-    app.append(el);
+    Object.assign(el.style, { position: "absolute", background: INK.brim, ...style });
+    spout.append(el);
     return el;
   };
-  const [high, wide] = [34 * u, 6 * u];
-  const jet = drop(wide, high, { x, y: y - high });
-  gone(jet, jet.animate([{ clipPath: "inset(0 0 100% 0)" }, { clipPath: "inset(0 0 0 0)", offset: 0.25 }, { clipPath: "inset(0 0 0 0)", offset: 0.7 }, { clipPath: "inset(100% 0 0 0)" }], { duration: 340 * pace, fill: "both" }));
-  for (let i = 0; i < 8; i++) {
-    const [side, size] = [i % 2 === 0 ? 1 : -1, (2.5 + (i % 3)) * u];
-    const d = drop(size, size, { x, y: y - size });
-    const far = side * (7 + 5 * (i % 4)) * u;
-    gone(d, d.animate([{ translate: "0 0", opacity: 1, easing: "ease-out" }, { translate: `${far * 0.6}px ${-(9 + 3 * (i % 3)) * u}px`, opacity: 1, offset: 0.45, easing: "ease-in" }, { translate: `${far}px ${8 * u}px`, opacity: 0 }], { duration: 260 * pace, delay: (70 + 30 * i) * pace, fill: "both" }));
+  const wide = 15 * u;
+  const jet = drop({ left: `${-wide / 2}px`, top: "0", bottom: "0", width: `${wide}px`, borderRadius: `0 0 ${wide}px ${wide}px` });
+  gone(jet, jet.animate([{ clipPath: "inset(0 0 100% 0)", easing: "ease-in" }, { clipPath: "inset(0 0 0 0)", offset: 0.2 }, { clipPath: "inset(0 0 0 0)", offset: 0.72, easing: "ease-in" }, { clipPath: "inset(100% 0 0 0)" }], { duration: 420 * pace, fill: "both" }));
+  for (let i = 0; i < 9; i++) {
+    const size = (6 + 2 * (i % 3)) * u;
+    const d = drop({ left: `${-size / 2}px`, bottom: "0", width: `${size}px`, height: `${size}px`, borderRadius: "50%" });
+    const far = (i % 2 === 0 ? 1 : -1) * (16 + 11 * (i % 4)) * u;
+    gone(d, d.animate([{ translate: "0 0", opacity: 1, easing: "ease-out" }, { translate: `${far * 0.6}px ${-(20 + 7 * (i % 3)) * u}px`, opacity: 1, offset: 0.45, easing: "ease-in" }, { translate: `${far}px 4px`, opacity: 0 }], { duration: 280 * pace, delay: (80 + 30 * i) * pace, fill: "both" }));
   }
-  return { x: her.x + her.w * 0.3, y: her.y - her.h * 0.6 };
+  return { x, y: y - h * 0.2 };
 }
 
 // ---- what comes -------------------------------------------------------------------------------------------------------
@@ -1022,8 +1025,8 @@ export function dragsTakeNothing(offer: EventTarget, on: EventTarget = window): 
   };
 }
 
-/** The pages the chart opens over: what a fight paid, on its land, and what lay on a flatcar beside her. */
-const UNDER_CHART: ReadonlySet<string> = new Set(["reward", "fence", "study"]);
+/** The pages the chart opens over: what a fight paid, on its land, and what stood beside her. */
+const underChart = (o: LtObs): boolean => o.inner.screen.view === "reward" || besideHer(o);
 /** The chart as it opens and the land it waits with, for a press on the page that still stands over it (`holds`). */
 let opening: readonly Animation[] = [];
 
@@ -1042,7 +1045,7 @@ export function useOpens(chart: RefObject<HTMLElement | null>, m: Model, has: "s
     const goes = (): void => {
       if (m.stands === true) send({ kind: "local", msg: { t: "goes" } });
     };
-    if (el === null || pace === 0 || m.before === undefined || !UNDER_CHART.has(m.before.inner.screen.view) || m.before === pageObs(m)) return void (goes(), covered());
+    if (el === null || pace === 0 || m.before === undefined || !underChart(m.before) || m.before === pageObs(m)) return void (goes(), covered());
     // It waits for the page that stands still first, and the land under both till it is up over most of what the shed's
     // arches show of it, on a phone over all. Regression (a film, 2026-12-23): the land changed at the press, behind a page at rest.
     const stays = staysFor(m.before, pageObs(m)!) * pace;

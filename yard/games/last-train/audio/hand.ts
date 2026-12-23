@@ -203,6 +203,15 @@ export const HAND = {
     iron(s, home, [1270, 1880, 2710], 0.12, 0.1);
     push(s, home, 150, 88, 0.06, 0.45);
   }, 2),
+  // Her card on a station's reader: two short tones, the second a fourth up, out of a speaker no larger than a coin.
+  "hand.tags": fx(210, -9, (s) => {
+    for (const [at, f, long] of [[0, 1960, 0.062], [0.082, 2620, 0.088]] as const) {
+      const voice = s.swell(at, 0.003, long - 0.018, 0.016, 0.5);
+      s.osc("square", f, at, long).connect(s.filter("bandpass", f, 2.2)).connect(voice);
+      s.osc("sine", f, at, long).connect(voice);
+      s.chain(voice);
+    }
+  }, 1),
   // The spout pulled down over the tender: its chain, and the water in a gush that falls off.
   "hand.water": fx(760, -3, (s) => {
     for (const [i, t] of [0, 0.031, 0.058].entries()) {

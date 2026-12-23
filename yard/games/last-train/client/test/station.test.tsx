@@ -1,0 +1,113 @@
+// The station (client/station.tsx): what can be taken at one is there, each a control with what it gives before it is
+// pressed; everything stands on the page at every size; her card is on the reader once; and what she has is on it.
+
+import { describe, expect, it } from "vitest";
+import { valueField } from "../../../../packages/shell/src/ui/plate/PlateParts.tsx";
+import type { GameState } from "../../../../packages/core/src/index.ts";
+import { Store } from "../../../../packages/shell/src/app/store.ts";
+import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixture/replayer.ts";
+import { standing } from "../../test/helpers/road-stops.ts";
+import client from "../index.tsx";
+import type { Shape } from "../shape.tsx";
+import { FIG, atStation, pageObs } from "../shape.tsx";
+import { stationLay, shopLay } from "../near.ts";
+import { PHONES, attr, boxAt, drawnAt, redraw, tagsWith } from "./page-at.tsx";
+import { route } from "../pages.tsx";
+import { hand } from "../touch.ts";
+import { TAGGED_HEARD } from "../going.ts";
+import { TAP } from "../phone/rect.tsx";
+
+const DESKS = [{ w: 1728, h: 934 }, { w: 1440, h: 800 }, { w: 1024, h: 768 }, { w: 2560, h: 1300 }] as const;
+/** The page she comes to at a station, with this of her run. */
+const at = (size: { readonly w: number; readonly h: number }, form: "desk" | "phone", run: (r: GameState["run"]) => Partial<GameState["run"]> = () => ({ hp: 49 })) => {
+  const s = standing("water", { hp: 49 });
+  const store = new Store<Shape>({ randomSeed: () => 1, strict: true, game: client, clock: new ManualClock(), storage: null, replayer: fakeReplayer });
+  store.setSettings({ speed: "instant" });
+  store.loadFixture({ inner: { ...s, run: { ...s.run, ...run(s.run) } }, seam: [] });
+  store.settleNow();
+  return redraw(store, size, form);
+};
+
+describe("a station", () => {
+  it("has a page of its own, with the drink and what it heals and the engine shed, each its control", () => {
+    for (const [size, form] of [[DESKS[0], "desk"], [PHONES[0]!, "phone"]] as const) {
+      const { markup, model } = at(size, form);
+      expect(route(model)).toEqual({ view: "service", service: "station" });
+      expect(model.legal.length).toBeGreaterThan(0);
+      for (const l of model.legal) expect(markup, l.key).toContain(`data-action-key="${l.key}"`);
+      const screen = pageObs(model)!.inner.screen;
+      const drink = model.legal.find((l) => l.key.startsWith("offDuty:rest"))!;
+      expect(markup).toContain('data-region="stop-choice"');
+      expect(markup).toContain(`data-says="gains" data-says-of="${valueField.hp(FIG.hero)}" data-says-n="${screen.view === "board" ? screen.restHeals : -1}" data-says-on="${encodeURIComponent(drink.key)}"`);
+    }
+  });
+
+  // Regression (a player's run, 2026-12-23): with Company Time aboard a station offered the engine shed alone, and at full
+  // health its drink said "+0"; neither said why.
+  it("says why it heals nothing: the fitting that forbids it, or her health full", () => {
+    const page = (run: Parameters<typeof at>[2]) => at(DESKS[0], "desk", run).markup;
+    const full = page((r) => ({ hp: r.maxHp }));
+    expect(full).toContain(", health full");
+    expect(full).not.toContain("data-no-rest");
+    const dry = page((r) => ({ hp: 30, relics: [...r.relics, "company_time" as never] }));
+    expect(dry).toContain("Company Time: no healing.");
+    expect(dry).not.toContain("health full");
+    expect(page(() => ({ hp: 30 }))).not.toMatch(/data-no-rest|health full/);
+  });
+
+  // Regression (a player's look, 2026-12-23): resting on one choice opened its own words again, over the other.
+  it("says on resting on one of the two what its face does not, clear of the other", () => {
+    const { markup } = at(DESKS[0], "desk");
+    for (const [what, said] of [["rest", "Take on water"], ["study", "Make a card better"]] as const) {
+      const [choice] = tagsWith(markup, { "data-choice": what });
+      expect(attr(choice!, "data-tip-clear")).toBe("");
+      expect(attr(choice!, "data-tip-line")).not.toContain(said);
+    }
+  });
+
+  it("keeps all that stands on it on the page and apart, at every size", () => {
+    for (const [sizes, form] of [[DESKS, "desk"], [PHONES, "phone"]] as const)
+      for (const size of sizes) {
+        const L = stationLay(boxAt(size, form));
+        const where = `${size.w} by ${size.h}`;
+        const row = [L.at.tower, L.at.shelter, L.at.reader, L.at.shed];
+        row.forEach((r, i) => {
+          expect(r.x, `${where}: ${i}`).toBeGreaterThanOrEqual(i === 0 ? 0 : row[i - 1]!.x + row[i - 1]!.w);
+          expect(r.y, `${where}: ${i}`).toBeGreaterThanOrEqual(L.top);
+        });
+        expect(row.at(-1)!.x + row.at(-1)!.w, where).toBeLessThanOrEqual(size.w);
+        for (const { r, plate } of [L.ways.rest, L.ways.study]) {
+          expect(r.x + r.w, where).toBeLessThanOrEqual(size.w);
+          expect(r.y + plate.y + plate.h, where).toBeLessThanOrEqual(size.h);
+          expect(r.y + plate.y, where).toBeGreaterThan(L.deck);
+          expect(plate.h, where).toBeGreaterThanOrEqual(form === "phone" ? TAP : 40);
+        }
+      }
+  });
+
+  it("beeps as her card is on the reader, whatever was pressed for it", () => {
+    let clock = 1000;
+    const hers = hand(() => clock, () => false);
+    expect(hers.touch("press", { kind: "control", id: "offDuty:rest" })?.sound).toBe("hand.water");
+    expect(hers.touch("back", { kind: "control", id: TAGGED_HEARD })?.sound).toBe("hand.tags");
+    clock += 5000;
+    expect(hers.touch("press", { kind: "control", id: "offDuty:study" })?.sound).toBe("hand.latch");
+  });
+});
+
+describe("her card", () => {
+  it("has what she has on it in the shop, clear of the ways to thin the deck and of the fittings, or is not there", () => {
+    for (const size of DESKS) {
+      const { markup, model } = drawnAt("shop", size, "desk");
+      const o = pageObs(model)!.inner;
+      if (o.screen.view !== "fence") throw new Error("no shop");
+      expect(atStation(pageObs(model)!)).toBe(false);
+      const L = shopLay(boxAt(size, "desk"), o.screen.cards.length, o.screen.relics);
+      expect(markup.includes("data-clopper"), `${size.w}`).toBe(L.purse !== null);
+      if (L.purse === null) continue;
+      expect(L.purse.x).toBeGreaterThan(L.sell.x + L.sell.w);
+      for (const f of L.fittings) expect(L.purse.x + L.purse.w).toBeLessThanOrEqual(f.r.x);
+      expect(L.purse.y).toBeGreaterThan(L.deck);
+    }
+  });
+});

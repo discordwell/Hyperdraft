@@ -17,6 +17,7 @@ import { lineHold } from "./said.ts";
 import type { Model, Shape } from "./shape.tsx";
 import { ART, FIG, pageObs } from "./shape.tsx";
 import { Shed } from "./shed.tsx";
+import { Station } from "./station.tsx";
 import { Shop } from "./shop.tsx";
 import { StartPage, startPage } from "./start.tsx";
 import { encounterOf, foesOf } from "./table.tsx";
@@ -81,8 +82,8 @@ export const views: Views<Shape> = {
   fight: Fight,
   reward: Offer,
   rest: byForm(Rest, PhoneRest),
-  // The services by the pack's screen names: the Cash Cow's shop (`fence`) and the engine shed (`study`).
-  services: { fence: Shop, study: Shed },
+  // The services by the pack's screen names: the Cash Cow's shop (`fence`) and the engine shed (`study`); and the station both a drink and the shed are chosen at.
+  services: { fence: Shop, study: Shed, station: Station },
   ending: onStart(byForm(Ending, PhoneEnding)),
   drawers: { deck: DeckDrawer },
   route,

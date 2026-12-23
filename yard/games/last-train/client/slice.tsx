@@ -1,6 +1,6 @@
 // Last Train's slice of the shell's store (packages/shell/src/game.ts `Slice`; the contract: shape.tsx `Local`,
 // contract.md section 3, "The slice"). What a view holds before an action: the card picked up and waiting for its foe or
-// its flatcar; a drink at Water just taken, shown on its own page until the next step; how far the player has gone
+// its flatcar; a drink at a station just taken, shown on its own page until the next step; how far the player has gone
 // through the pictures the last step played (its act seam, its row's scenes); and what the last step paid, set or picked
 // up. A step clears the pick and the pictures gone through; a pick whose card left the hand goes; Escape lets go. The
 // run's map is the engine's own (core `MapView`), so nothing of the route is kept here.
@@ -288,7 +288,7 @@ export const slice: Slice<Shape> = {
         return withLesson(local, lessonAt(AGAIN, obs, turnFresh(local, obs)), stepNow(obs, AGAIN));
     }
   },
-  // A drink at Water opens its page with what it healed; the pictures the step plays are its own, so none of them has
+  // A drink at a station opens its page with what it healed; the pictures the step plays are its own, so none of them has
   // been gone on from yet.
   onStep: (step, local) => {
     const before = step.before.inner;

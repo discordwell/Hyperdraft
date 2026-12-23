@@ -17,7 +17,7 @@ import { aspectOf, figureId, hasOwnCar } from "./art.tsx";
 import type { Aspect, FoeSpot, LayoutInput, LtObs, LtView, Model, Spot, TrainLayout } from "./shape.tsx";
 import type { DrawnTrain } from "./road.tsx";
 import { BILL, NAILED, OFF_CARS, RIDER_TALL, SUNK, trainInFight, trainNow, trainWon } from "./road.tsx";
-import { ART, FIG, cardKind, pageObs } from "./shape.tsx";
+import { ART, FIG, atStation, cardKind, pageObs } from "./shape.tsx";
 import { holdsFor, hookedBy, layoutInputOf, weightOf } from "./table.tsx";
 import { LEVER, RAIL, bareTrain, leverPlace, trainLayout, trainUnits } from "./layout.tsx";
 import { STRIP } from "./strip.tsx";
@@ -287,7 +287,10 @@ export function nearScene(m: Model, box: DesignBox): StageScene | null {
   const at = { cars: run.cars, rail: near.rail, engine, x: near.train.x };
   const scene = runningScene(box, "run", actOf(o), at);
   const { aboard, bills } = onBoard(run, bareTrain(at, aspectOf));
-  return { ...scene, figures: [...aboard, ...scene.figures, ...bills], scenery: { ...scene.scenery, stands: 1 } };
+  // Regression (a station looked at without WebGL, 2026-12-23): the act's painting has its rail lower than her train stands
+  // here, and her wheels hung over it.
+  const raised = near.phone ? 0 : Math.round(RAIL * box.size.h) - near.rail;
+  return { ...scene, ...(raised > 0 ? { raised } : {}), figures: [...aboard, ...scene.figures, ...bills], scenery: { ...scene.scenery, stands: 1 } };
 }
 
 /** Whether the page is the engine shed itself: work a stop on the line gives on her cards is done beside the train. */
@@ -319,6 +322,6 @@ export function stageScene(m: Model, box: DesignBox, page: PageKind = "fight"): 
     return land === null ? null : { ...land, figures: land.figures.filter((f) => !m.land!.view.inner.encounter?.enemies.some((e) => FIG.foe(e.uid as number) === f.id)) };
   }
   if (page === "run" && m.stands === true && m.before !== undefined) return nearScene({ ...m, obs: m.before, shown: null }, box);
-  if (page === "service" && o !== null && (o.inner.screen.view === "fence" || o.inner.screen.view === "study")) return nearScene(m, box);
+  if (page === "service" && o !== null && (o.inner.screen.view === "fence" || o.inner.screen.view === "study" || atStation(o))) return nearScene(m, box);
   return o === null ? null : stripScene(o, box, box.form !== "phone" && (page === "run" || page === "rest") ? stripOf(m, box) : 0, m.obs !== o ? m.obs : null);
 }

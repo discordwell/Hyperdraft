@@ -227,7 +227,7 @@ const PAGES: readonly (readonly [string, string])[] = [
   ["shop-remove", "shop"],
   ["shed", "shed"],
   ["run-ways", "run"],
-  ["run-offDuty", "run"],
+  ["run-offDuty", "station"],
   ["run-stop", "run"],
   ["run-picked", "run"],
   ["run-berth", "run"],
@@ -272,7 +272,7 @@ describe("the pages between fights on a phone", () => {
   });
 
   it("draws the whole act's chart across, every stop a finger's size, the ways open its controls, what a stop offers beside her and a Berth's cards in the column", () => {
-    for (const id of ["run-ways", "run-offDuty", "run-picked", "run-berth", "rest"])
+    for (const id of ["run-ways", "run-picked", "run-berth", "rest"])
       for (const size of PHONES) {
         const { markup, model } = onPhone(id, size);
         const where = `${id} ${size.w}x${size.h}`;
@@ -284,14 +284,13 @@ describe("the pages between fights on a phone", () => {
           expect(Math.min(r.w, r.h), `${where}: ${s.id}`).toBeGreaterThanOrEqual(TAP);
         }
         const travels = model.legal.filter((l) => l.action.t === "inner" && l.action.action.t === "travel");
-        // Water's choice is answered before the run goes on; else the ways on are open.
-        expect(travels.length > 0, where).toBe(id !== "run-offDuty");
+        expect(travels.length, where).toBeGreaterThan(0);
         for (const l of travels) expect(tagsWith(markup, { "data-action-key": l.key, "data-stop-been": "next" }).length, `${where}: ${l.key}`).toBe(1);
         // The column stands for a Berth's cards; whatever else a stop offers or gave stands on the board beside her.
         const column = tagsWith(markup, { "data-region": "stop-offers" });
         expect(column.length, where).toBe(id === "run-berth" ? 1 : 0);
         if (id === "run-berth") expect(boxOf(column[0]!).x + boxOf(column[0]!).w, where).toBe(size.w - SIDE);
-        expect(tagsWith(markup, { "data-region": "stop-board" }).length, where).toBe(["run-offDuty", "run-picked", "rest"].includes(id) ? 1 : 0);
+        expect(tagsWith(markup, { "data-region": "stop-board" }).length, where).toBe(["run-picked", "rest"].includes(id) ? 1 : 0);
       }
   });
 
@@ -431,7 +430,7 @@ describe("what a finger reads and presses on a phone (verify r1)", () => {
   });
 
   // Regression (last-train-phone verify r1, frames.mjs at every phone size): two tooltips the game draws were 40 px tall:
-  // the water tower's "Healed" over a fight it ran into, and the cards on the Hangman's hook.
+  // a drink's "Healed" over a fight it ran into, and the cards on the Hangman's hook.
   it("stands the hook's cards a finger's size", () => {
     for (const size of PHONES) {
       const hook = tagsWith(onPhone("fight-hook", size, "touch").markup, { "data-hook-load": null });

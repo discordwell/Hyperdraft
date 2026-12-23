@@ -6,10 +6,9 @@
 //   (BRIEF 5.27, the owner's golden rule); the stops open now are the page's controls, one a legal `travel` each.
 // - Where a fight's foes stand (core `CaseDef.marks`, carried on each stop's view before it is chosen; LN360) is drawn by
 //   the stop's own picture and said by its words.
-// - What the stop stood on offers before the next row stands on a board beside her engine: Water's choice (a drink or the
-//   engine shed), what the last step set or picked up, and any other legal action as a plain control. A Berth's cards
-//   stand in a row under the chart. A stop that asks something of her has a page of its own in the chart's place
-//   (stop.tsx).
+// - What the stop stood on offers before the next row has a page of its own (a station: station.tsx; a stop
+//   that asks something of her: stop.tsx, in the chart's place). What the last step healed, set or picked up stands on a
+//   board beside her engine, and any other legal action as a plain control. A Berth's cards stand in a row under the chart.
 //
 // The line runs left, as the train does over the chart: the act's twelve rows from the right to the end of the line at the
 // left. On a phone held sideways it is the same chart (phone/chart.tsx `PhoneRunBody`).
@@ -47,6 +46,7 @@ import type { Trouble } from "../mechanics/types.ts";
 import { riderPage } from "../wiki/pages.ts";
 import type { Aboard, BerthAct, BerthSet, GlyphName, LtObs, Model, Shape } from "./shape.tsx";
 import { CONTROL, FIG, VALUE, berthOfPayload, faceOf, keptDeck, pageObs } from "./shape.tsx";
+import { Purse } from "./clopper.tsx";
 import { FACE_LEAST, FACE_RATIO } from "./faces.ts";
 import { SLOT } from "./layout.tsx";
 import { BILL, trainNow } from "./road.tsx";
@@ -118,7 +118,7 @@ export function stopsOpen(legal: readonly Legal<Shape>[]): Readonly<Record<strin
 }
 
 /**
- * Each kind of stop drawn by a glyph of the game's, by what the chassis does there: a fight, a hard fight, Water (a
+ * Each kind of stop drawn by a glyph of the game's, by what the chassis does there: a fight, a hard fight, a station (a
  * drink or the engine shed), the shop, a Wreck's fittings, a Pick-up's flatcar; the end of the line its own, and a stop
  * hidden on purpose the unknown's, before and after it is reached.
  */
@@ -321,7 +321,7 @@ export function FittingsHeld(props: { readonly things: readonly Parameters<typeo
 }
 
 /** On a phone: the room the bar's money, health, deck, Rules and Settings take with their gaps, and each fitting or rider; and the least width her train is drawn in. */
-const BAR_ITEMS = { w: 430, held: TAP + 14 } as const;
+const BAR_ITEMS = { w: 441, held: TAP + 14 } as const;
 /** The room the day takes there ("10/12"): it stands on a phone's chart where her train has room beside it. */
 const DAY_W = 78;
 /** The days of an act: its last is the boss's. */
@@ -359,7 +359,7 @@ function BarOf(props: Parameters<typeof TrainBar>[0] & { readonly o: Observation
         style={{ position: "absolute", left: 0, top: 0, right: 0, height: BAR_H, zIndex: BAR_LAYER }}
         left={
           <>
-            <BarItem glyph="gold" n={shows.gold} valueOf={VALUE.gold} label={`Money ${o.run.gold}`} tip={{ title: `Money: ${o.run.gold}`, line: "Spent at the shop." }} />
+            <Purse money={o.run.gold} shows={shows.gold} line="Spent at the shop." />
             {day && <BarItem glyph="on" n={`${o.run.day}/${DAYS}`} valueOf={undefined} label={`Day ${o.run.day} of ${DAYS}`} tip={{ title: `Day ${o.run.day} of ${DAYS}`, line: `One day a stop. The end of the line is day ${DAYS}.` }} />}
             <BarItem glyph="health" n={`${shows.hp}/${o.run.maxHp}`} valueOf={valueField.hp(FIG.hero)} label={`Health ${hp} of ${o.run.maxHp}`} tip={{ title: `Health ${hp} of ${o.run.maxHp}`, line: "Daisy's health. At 0 the run is over." }} />
           </>
@@ -404,13 +404,9 @@ export function heldOf(o: Pick<LtObs, "berths" | "inner"> | null, r: { readonly 
 
 // ---- what the stop stood on offers ---------------------------------------------------------------------------------
 
-/** Water's choice (core `choosingAt`, the board's `offDuty` actions while it waits): each thing the stop offers. */
-export type ChoiceItem = { readonly key: ActionKey; readonly what: "rest" | "study" | "fence" };
-
 /** What the run page draws besides the map: each legal action once, by the part that draws it. */
 export type RunParts = {
   readonly stops: Readonly<Record<string, ActionKey>>;
-  readonly choice: readonly ChoiceItem[];
   readonly berth: readonly BerthItem[];
   /** Every other legal action (a forced act of the train's alone, say), each a plain control by the engine's name for it. */
   readonly plain: readonly ActionKey[];
@@ -418,16 +414,12 @@ export type RunParts = {
 
 /** The run page's parts read from the legal actions. */
 export function runParts(m: Model): RunParts {
-  const choice: ChoiceItem[] = [];
   const berth: BerthItem[] = [];
   const plain: ActionKey[] = [];
   for (const l of m.legal) {
     const a = l.action.t === "inner" ? l.action.action : null;
-    if (a?.t === "travel") continue;
-    if (a?.t === "offDuty") {
-      choice.push({ key: l.key, what: a.what });
-      continue;
-    }
+    // What a station gives is taken there (station.tsx).
+    if (a?.t === "travel" || a?.t === "offDuty") continue;
     if (a?.t === "mech") {
       const b = berthOfPayload(a.payload);
       if (b !== null) {
@@ -439,18 +431,15 @@ export function runParts(m: Model): RunParts {
     if (a?.t === "mech" && a.payload.startsWith(`${TRAIN_ACTS.buck}:`)) continue;
     plain.push(l.key);
   }
-  return { stops: stopsOpen(m.legal), choice, berth, plain };
+  return { stops: stopsOpen(m.legal), berth, plain };
 }
 
 /** A control on the board beside her: lit as a stop she can go to is, the board wide. */
 const BOARD_BUTTON: CSSProperties = { width: "100%", boxSizing: "border-box", minWidth: 0, minHeight: 50, padding: "4px 12px", justifyContent: "flex-start", textTransform: "none", fontSize: 18, background: INKS.lemon, color: INKS.plum, border: `2px solid ${INKS.plum}`, borderRadius: 7, lineHeight: 1.15 };
 const BOARD_BUTTON_PHONE: CSSProperties = { ...BOARD_BUTTON, minHeight: TAP, padding: "2px 8px", fontSize: 15 };
 
-/** The fitting that keeps her from healing at Water. */
-const NO_REST = fitting("company_time");
-
 /**
- * The board beside her on the chart: what a drink just taken healed (`drink`), or the way to a new act; what the stop she stands at offers; what the
+ * The board beside her on the chart: what a drink just taken healed (`drink`), or the way to a new act; what the
  * last step set, picked up or lost her; and every other legal action. Null where there is nothing to say. Its height is reckoned from what is on it.
  */
 export function boardOf(m: Model, o: Observation, parts: RunParts, phone: boolean, drink: number | null = null): SheetProps["board"] {
@@ -460,33 +449,13 @@ export function boardOf(m: Model, o: Observation, parts: RunParts, phone: boolea
   if (drink !== null) rows.push({ h: phone ? TAP : 48, node: <HealedNote key="drink" healed={drink} glyph="water" page="t:water" line="Daisy's health, back from the water tower." phone={phone} /> });
   if (healed !== null) rows.push({ h: phone ? TAP : 48, node: <HealedNote key="healed" healed={healed} glyph="health" line="Daisy heals between two acts." phone={phone} /> });
   if (lost && train !== undefined) rows.push({ h: phone ? TAP : 48, node: <CarriageNote key="lost" region="lost" says={lostWords(train.cars.length)} phone={phone} /> });
-  if (parts.choice.length > 0) {
-    const { word } = stopWords(o);
-    const heal = o.screen.view === "board" ? o.screen.restHeals : 0;
-    const dry = parts.choice.some((c) => c.what === "rest") ? undefined : o.run.relics.find((r) => r.relic === NO_REST);
-    rows.push({
-      h: (phone ? 18 : 28) + (dry === undefined ? 0 : phone ? 24 : 28) + parts.choice.length * ((phone ? 6 : 8) + (phone ? TAP : 50)),
-      node: (
-        <div key="choice" data-region="stop-choice" style={{ display: "flex", flexDirection: "column", gap: phone ? 6 : 8 }}>
-          <span className="display" style={{ fontSize: phone ? 15 : 22, lineHeight: phone ? "18px" : "28px", textAlign: "center" }}>
-            <Words text={word} />
-          </span>
-          {/* Regression (a player's run, 2026-12-23): the last Water before the boss offered no rest, and nothing said why. */}
-          {dry !== undefined && <span data-no-rest="" style={{ fontSize: phone ? 12 : 15, lineHeight: phone ? "18px" : "20px", textAlign: "center" }}>{dry.name}: no healing.</span>}
-          {parts.choice.map((c) => (
-            <ChoiceButton key={c.key} item={c} heal={heal} one={parts.choice.length > 1} style={button} />
-          ))}
-        </div>
-      ),
-    });
-  }
   if (m.picked !== undefined) rows.push({ h: phone ? TAP : 48, node: <CarriageNote key="picked" region="picked" says={pickedWords(m.picked)} phone={phone} /> });
   if (m.berthed !== undefined && parts.berth.length === 0) rows.push({ h: phone ? TAP : 48, node: <BerthNote key="berth-set" set={m.berthed} o={o} phone={phone} /> });
   if (parts.plain.length > 0) rows.push({ h: parts.plain.length * (phone ? TAP + 6 : 58) - 6, node: <PlainActs key="plain" keys={parts.plain} style={button} /> });
   if (rows.length === 0) return null;
   const [around, gap] = phone ? [16, 6] : [26, 8];
   // A note alone takes less of a phone's chart than a choice does.
-  const note = parts.choice.length === 0 && parts.plain.length === 0;
+  const note = parts.plain.length === 0;
   const small = (drink !== null || healed !== null) && rows.length === 1;
   return { node: rows.map((r) => r.node), w: small ? (phone ? 104 : 140) : phone ? (note ? 164 : 200) : 284, h: around + rows.reduce((a, r) => a + r.h, 0) + (rows.length - 1) * gap };
 }
@@ -502,45 +471,6 @@ function HealedNote(props: { readonly healed: number; readonly glyph: GlyphName;
     </span>
   );
 }
-
-/**
- * One of the choices a stop gives. `one`: there are others, and she takes one of them. Its tooltip says what its face does
- * not, and stands over none of the choices. Regression (a player's look, 2026-12-23): it said the face's words again, over
- * the other choice.
- */
-export function ChoiceButton(props: { readonly item: ChoiceItem; readonly heal: number; readonly one: boolean; readonly style?: CSSProperties }) {
-  const { key, what } = props.item;
-  const name = W.dayOffName[what];
-  const more = [what === "study" ? "You pick the card." : what === "rest" ? `Heals ${HERO}.` : "", props.one ? "You take one of these here." : ""].filter((x) => x !== "").join(" ");
-  const tip = useTip({ title: name, line: more === "" ? cap(W.dayOffAction[what]) : more });
-  const glyph: GlyphName = what === "rest" ? "water" : what === "study" ? "shed" : "shop";
-  return (
-    <ActionButton actionKey={key} tip={tip} moveOn={what} attrs={{ "data-choice": what, "data-tip-clear": "" }} style={{ display: "inline-flex", alignItems: "center", gap: 8, minHeight: 48, padding: "4px 16px", textTransform: "none", ...props.style }}>
-      <Glyph name={glyph} size={28} />
-      {what === "rest" ? (
-        // What the drink does, said on its control: Daisy's health rises by the board's own heal (B5.29-page-says).
-        <span {...saysAttrs({ what: "gains", of: valueField.hp(FIG.hero), n: props.heal, on: [key] })} style={CHOICE_WORDS}>
-          <span className="display">{name}</span>
-          <span style={{ display: "inline-flex", alignItems: "center", gap: 3, fontSize: 16 }}>
-            <Glyph name="health" size={16} />
-            <span>
-              +<span data-value-of={VALUE.restHeal}>{props.heal}</span>
-              {props.heal === 0 && ", health full"}
-            </span>
-          </span>
-        </span>
-      ) : (
-        // Regression (a player's run, 2026-12-22): it said its name alone, and what it does was behind a hover.
-        <span style={CHOICE_WORDS}>
-          <span className="display">{name}</span>
-          <span style={{ fontSize: 13 }}>{cap(W.dayOffAction[what])}</span>
-        </span>
-      )}
-    </ActionButton>
-  );
-}
-
-const CHOICE_WORDS: CSSProperties = { display: "inline-flex", flexDirection: "column", alignItems: "flex-start", lineHeight: 1.1, whiteSpace: "nowrap" };
 
 /** The other legal actions, each a plain control by the engine's own name for it. */
 function PlainActs(props: { readonly keys: readonly ActionKey[]; readonly style: CSSProperties }) {
