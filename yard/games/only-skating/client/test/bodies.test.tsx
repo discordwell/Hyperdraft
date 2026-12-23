@@ -70,7 +70,7 @@ describe("the bodies out of files", () => {
       const body: Body = BODIES[id];
       if (body.posed) continue;
       if (body.breaks !== undefined) expect(namesIn(readFileSync(fileOf(id))), id).toContain(body.breaks);
-      expect(PATCHES, id).toHaveProperty([body.foot]);
+      for (const sound of [body.foot, body.plate, body.lies]) if (sound !== undefined) expect(PATCHES, id).toHaveProperty([sound]);
     }
   });
 

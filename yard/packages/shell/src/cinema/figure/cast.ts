@@ -105,14 +105,14 @@ function clipsOf(model: THREE.Object3D, clips: Clips, phase: number) {
 
 /** Bones to be turned further than the clips have them, about the figure's own axes, from where the clips left them this frame. */
 function turner(model: THREE.Object3D) {
-  type Held = { readonly bone: THREE.Object3D; readonly at: THREE.Vector3; readonly turn: THREE.Quaternion; readonly long: number };
+  type Held = { readonly bone: THREE.Object3D; readonly at: THREE.Vector3; readonly turn: THREE.Quaternion; readonly size: THREE.Vector3 };
   const held = new Map<string, Held>(), above = new THREE.Quaternion(), mine = new THREE.Quaternion(), by = new THREE.Quaternion();
   const boneOf = (name: string): Held | null => {
     const known = held.get(name);
     if (known !== undefined) return known;
     const bone = model.getObjectByName(name);
     if (bone === undefined) return null;
-    const is = { bone, at: bone.position.clone(), turn: bone.quaternion.clone(), long: bone.scale.y };
+    const is = { bone, at: bone.position.clone(), turn: bone.quaternion.clone(), size: bone.scale.clone() };
     held.set(name, is);
     return is;
   };
@@ -125,10 +125,10 @@ function turner(model: THREE.Object3D) {
   return {
     // The mixer writes only what changed since it wrote last, so its own answer is put back before it is asked again.
     back(): void {
-      for (const { bone, at, turn, long } of held.values()) {
+      for (const { bone, at, turn, size } of held.values()) {
         bone.position.copy(at);
         bone.quaternion.copy(turn);
-        bone.scale.y = long;
+        bone.scale.copy(size);
       }
     },
     keep(): void {

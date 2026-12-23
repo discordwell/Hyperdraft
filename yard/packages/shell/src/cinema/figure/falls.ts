@@ -79,7 +79,7 @@ export const FALLS = {
     broad: true, rises: RISES.heaves,
     at(ms, own) {
       const down = part(ms, 110 + 40 * own, TREE) ** 2.6, jars = jar(ms, TREE, 190), sways = Math.sin(Math.PI * part(ms, 0, 230 + 40 * own));
-      return { ...UP, over: 1.58 * down - 0.05 * sways - 0.07 * jars, round: -(0.16 + 0.16 * own) * Math.sqrt(down), chest: 0.1 * sways + 0.04 * jars, crown: 0.2 * sways - 0.16 * down + 0.12 * jars, close: 0.5 * down, limp: soft(part(ms, 240, TREE + 60)), shuts: soft(part(ms, TREE - 160, TREE + 40)), drops: part(ms, 330, TREE + 40) ** 1.5 };
+      return { ...UP, over: 1.58 * down - 0.05 * sways - 0.07 * jars, round: -(0.16 + 0.16 * own) * Math.sqrt(down), chest: 0.1 * sways + 0.04 * jars, crown: 0.2 * sways - 0.16 * down + 0.12 * jars, close: 0.5 * down, limp: soft(part(ms, 240, TREE + 60)), shuts: soft(part(ms, TREE - 160, TREE + 110)), drops: part(ms, 330, TREE + 40) ** 1.5 };
     },
   },
   /** Straight as what he holds, and holding it: over from his heels in one piece, his front to the one who plays all the way down. */
@@ -141,3 +141,5 @@ export const FALLS = {
 export type Falls = keyof typeof FALLS;
 /** From when one goes over so until he lies, ms. */
 export const liesAfter = (falls: Falls): number => FALLS[falls].knocks.at(-1)!.at;
+/** How one gets up again from it, if he does by himself. */
+export const riseFrom = (falls: Falls): Rise | undefined => (FALLS[falls] as Fall).rises;

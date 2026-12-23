@@ -88,6 +88,9 @@ const SINKS = { down: 0.2, under: 0.05, before: 0.12 } as const;
 /** How high over the floor his wrist is with the hand on it, and how far out from under his shoulder he props himself on it, in his heights; and how far towards his feet it is while he only lies. */
 const PALM = 0.035, PROPS = 0.08, LAID = 0.24, ELBOW = 0.1, LIFTS = 0.09;
 
+/** How long his hand stays out after what it gave, a share of the time he is held in it; and how small a thing is that is not there. */
+const GIVEN = 0.3, NONE = 1e-4;
+
 /** What hangs on him that his other hand goes to in a blow (blows.ts `Blow.takes`), and how far it is hitched up now, 0 to 1. */
 type Taken = { readonly thing: string; readonly pulls: number };
 /** How far up that is, in his heights. */
@@ -254,7 +257,7 @@ export function strikerOf({ root, over, round, model, toward }: Frames, is: Of, 
     return out.lengthSq() < 1e-8 ? out.set(0, 0, 0) : out.normalize();
   };
 
-  const hung = Object.values(BLOWS).flatMap((blow: Blow) => (blow.takes === undefined ? [] : (boneOf(blow.takes) ?? [])));
+  const hung = Object.values(BLOWS).flatMap((blow: Blow) => [blow.takes, blow.gives?.thing].flatMap((name) => (name === undefined ? [] : (boneOf(name) ?? []))));
   const bones = [...new Set([...hung, ...spine, ...(crown === null ? [] : [crown]), ...(weaponBone === null ? [] : [weaponBone]), ...arms.flatMap((arm) => (arm.as === "bends" ? arm.limb.bones : [arm.bone])), ...legs.flatMap((leg) => (leg.as === "bends" ? leg.limb.bones : [leg.bone]))])];
   const held = bones.map((bone) => ({ bone, was: hold(bone) }));
   const headRest = crown === null ? null : standsOf(crown, root).turn;
@@ -443,7 +446,8 @@ export function strikerOf({ root, over, round, model, toward }: Frames, is: Of, 
     }
     // The foot he pushed off with stays where it stood as he set out, and both where they stand from the blow on, however the stage carries him.
     const behind = blow.drawn.back.ahead - went * (1 - (blow.drags ?? 0)), stays = (p: Pose): Pose => ({ ...p, back: { ...p.back, ahead: behind - gone }, front: { ...p.front, ahead: p.front.ahead - gone } });
-    const u = at * 2 - 1, lands = sunk(sunk(blow.lands, blow.hangs, (1 - (1 - held) ** 2) * (1 - off)), THROWN, off), up = THREE.MathUtils.clamp(rises * AIMS, -MOST_UP, MOST_UP);
+    const u = at * 2 - 1, sinks = blow.gives === undefined ? 1 - (1 - held) ** 2 : soft(part(held, GIVEN, 1)), sank = sunk(sunk(blow.lands, blow.hangs, sinks * (1 - off)), THROWN, off);
+    const lands = blow.gives === undefined ? sank : { ...sank, other: between(sank, { ...sank, other: blow.gives.fetches }, () => sinks).other }, up = THREE.MathUtils.clamp(rises * AIMS, -MOST_UP, MOST_UP);
     const lays = weapon === null ? 0 : up * (blow.tips ?? 0), raised = up - lays, holds = lands.holds + deg(Math.asin(THREE.MathUtils.clamp((lays * tall) / (weapon?.end.length() ?? tall), -0.7, 0.7)));
     const to = stays({ ...lands, hand: { ...lands.hand, up: raised }, other: { ...lands.other, up: raised }, holds, front: { ...lands.front, up: lands.front.up + (blow.ends === "foot" ? up / 2 : 0) } });
     if (left >= 1) return { pose: between(blow.drawn, to, (name) => (name === "hand" || name === "holds" ? part(u, ...STRIKES[name]) ** 1.6 : soft(part(u, ...STRIKES[name])))), on: 1, slid: (blow.slides ?? 0) * soft(part(u, 0.4, 1)) };
@@ -464,7 +468,9 @@ export function strikerOf({ root, over, round, model, toward }: Frames, is: Of, 
     strikes(blow, swing, legs, ready = UNREADY) {
       const { pose: p, on, slid } = poseAt(blow, swing, ready);
       settle(root);
-      const { held = 0, left } = swing;
+      const { held = 0, left } = swing, given = blow.gives === undefined || swing.at < 1 ? null : boneOf(blow.gives.thing);
+      // What he gave is out of his hand; the next one comes with it from where he had it.
+      given?.scale.setScalar(Math.max(NONE, left < 1 ? soft(part(1 - left, 0, 0.3)) : 0));
       jaws?.opens(openAt(blow, swing, ready));
       // One pull, up at once and let go by the time he is let go.
       pose(p, blow.frees === true || (swing.at <= 0.5 && (ready.copies?.other?.far ?? 0) > 0), on, 1 - legs, slid, false, blow.takes === undefined ? null : { thing: blow.takes, pulls: Math.sin(Math.PI * Math.sqrt(held)) * left }, ready.copies?.on);

@@ -4,7 +4,7 @@
 
 import type { HowDone } from "../../../packages/core/src/index.ts";
 import type { BlowBy, Falls, GoesBy, Strikes } from "../../../packages/shell/src/cinema/figure/index.ts";
-import { liesAfter } from "../../../packages/shell/src/cinema/figure/falls.ts";
+import { liesAfter, riseFrom } from "../../../packages/shell/src/cinema/figure/falls.ts";
 import type { Swing } from "../../../packages/shell/src/game.ts";
 import { GOES_DOWN } from "../../../packages/shell/src/stage/timing.ts";
 import { game } from "../content/index.ts";
@@ -19,7 +19,10 @@ type ByItself = {
   readonly falls: Falls;
   readonly goes: GoesBy;
   /** Its foot on the stones, as it is heard (audio/patches.ts). */
-  readonly foot: "foe.step.man" | "foe.step.heavy" | "foe.step.felt";
+  readonly foot: "foe.step.man" | "foe.step.heavy" | "foe.step.felt" | "foe.step.iron";
+  /** What he wears, as it is heard with a blow that strikes him; and what of it is heard last of all as he lies. */
+  readonly plate?: "foe.plate";
+  readonly lies?: "foe.door";
   /** What he does otherwise than `STRIKES` has it, and how far his face is turned to her as he stands, degrees. */
   readonly strikes?: Partial<Strikes>;
   readonly looks?: number;
@@ -61,7 +64,7 @@ export const BODIES = {
   // Two boards on a hinge, a hand to each: open and shut on her, flat down on her, or out of the way of a bow.
   mummer: { falls: "heap", goes: "runs", foot: "foe.step.man", copies: true, top: 1.02, strikes: { blow: "slap", club: "slap", fist: "slap", cue: "cue", cueRiding: "cues", guard: "bow", [BOOT]: "hoof" } },
   // In iron made of torn doors: one sword, and in the bare hand the paper he holds out all the time.
-  oathless: { falls: "cupboard", goes: "stamps", foot: "foe.step.heavy", away: 20, top: 1.05, strikes: { blow: "chop", club: "chop", great: "great", back: "back", offer: "offer", [BOOT]: "stomp" } },
+  oathless: { falls: "cupboard", goes: "stamps", foot: "foe.step.iron", plate: "foe.plate", lies: "foe.door", away: 20, top: 1.05, strikes: { blow: "chop", club: "chop", great: "great", back: "back", offer: "offer", [BOOT]: "stomp" } },
   // Scuff, on a board of her own file's.
   scuff: { posed: true },
 } as const satisfies Readonly<Record<string, Body>>;
@@ -135,6 +138,18 @@ export const hasLegs = (foe: string): boolean => {
 export const fallsFor = (foe: string): number => {
   const row: Body | null = hasLegs(foe) ? BODIES[WHOSE[foe]!.body] : null;
   return row === null || row.posed ? GOES_DOWN.fall : liesAfter(row.falls);
+};
+
+/** What a foe wears, as it is heard where he is struck and as he lies (`ByItself`); nothing for one who stands in no body of his own. */
+export const wornBy = (foe: string): Pick<ByItself, "plate" | "lies"> => {
+  const row: Body | null = hasLegs(foe) ? BODIES[WHOSE[foe]!.body] : null;
+  return row === null || row.posed ? {} : { ...(row.plate === undefined ? {} : { plate: row.plate }), ...(row.lies === undefined ? {} : { lies: row.lies }) };
+};
+
+/** What is heard of one who gets up again by himself, and when, ms at Normal: his hand and his knee on the stones; and how long he takes for it. Null for one the stage tips up. */
+export const risesFor = (foe: string): { readonly foot: ByItself["foot"]; readonly sets: readonly number[]; readonly ms: number } | null => {
+  const row: Body | null = hasLegs(foe) ? BODIES[WHOSE[foe]!.body] : null, rise = row === null || row.posed ? undefined : riseFrom(row.falls);
+  return row === null || row.posed || rise === undefined ? null : { foot: row.foot, sets: rise.keys.slice(1, 3).map((key) => key.at * rise.ms), ms: rise.ms };
 };
 
 type Fights = Readonly<Record<string, { readonly act: number; readonly tier: string; readonly name: string }>>;

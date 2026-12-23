@@ -50,6 +50,8 @@ export type Blow = {
   readonly waits?: { readonly pose: Pose; readonly open: number };
   /** The other hand goes to this thing that hangs on him, by its joint's name (joints.ts `Hangs`), and hitches it up as the blow lands. */
   readonly takes?: string;
+  /** This thing that hangs on him (as `takes`) has left his other hand as the blow lands; that hand is here by the end of the time he is held in it, and comes home with the next one. */
+  readonly gives?: { readonly thing: string; readonly fetches: Hand };
 };
 
 const foot = (ahead: number, heel = 0, up = 0): Foot => ({ ahead, up, heel });
@@ -95,8 +97,8 @@ export const BLOWS = {
   offer: {
     drawn: { hips: { ahead: -0.03, down: 0.01, faces: 54 }, trunk: { bent: -4, turned: 14 }, head: { faces: 34, down: 14 }, front: foot(0.08), back: foot(-0.1), hand: hand(-96, 0.95), holds: -74, other: hand(-46, 0.6) },
     lands: { hips: { ahead: 0.08, down: 0.07, faces: 42 }, trunk: { bent: 24, turned: -18 }, head: { faces: 22, down: -6 }, front: foot(0.2), back: foot(0, 20), hand: hand(-104, 0.95), holds: -84, other: hand(4, 1.12) },
-    hangs: { trunk: { bent: 3 }, other: { at: 5 } },
-    ends: "nothing", frees: true,
+    hangs: { trunk: { bent: -14, turned: 16 }, head: { down: 12 } },
+    ends: "nothing", frees: true, gives: { thing: "hang-paper", fetches: hand(-64, 0.44, 0.08) },
   },
   /** Something heavy, up behind him and over and down in a half circle, his weight coming after it. */
   heave: {

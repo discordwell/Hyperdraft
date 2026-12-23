@@ -33,8 +33,8 @@ function whir(s0: Synth, from: number, turns: readonly number[], peak: number): 
   }
 }
 
-/** Two trucks dragged along an iron edge: the edge sings where it is rubbed, and stutters as they catch and let go. */
-function grinding(s: Synth, from: number, dur: number, peak: number): void {
+/** Two trucks dragged along an iron edge: the edge sings where it is rubbed, and stutters as they catch and let go, `catches` times a second. */
+function grinding(s: Synth, from: number, dur: number, peak: number, catches = 74): void {
   const { ctx } = s, g = level(s, [[from, 0], [from + 0.018, peak], [from + dur * 0.7, peak * 0.8], [from + dur, 0]]);
   g.connect(s.out);
   // They catch and let go this often, and never evenly.
@@ -42,7 +42,7 @@ function grinding(s: Synth, from: number, dur: number, peak: number): void {
   stutter.gain.value = 0.62;
   depth.gain.value = 0.38;
   saw.type = "sawtooth";
-  saw.frequency.value = s.vary(74, 0.05);
+  saw.frequency.value = s.vary(catches, 0.05);
   saw.connect(depth).connect(stutter.gain);
   saw.start(from);
   saw.stop(from + dur);
@@ -157,6 +157,16 @@ function foot(s: Synth, w: number): void {
   stone(s, 0, 0.8 * w, 104, 40);
   push(s, 0.008, 72, 36, 0.2, 0.55 * w);
   chips(s, 0.04, 0.2, 7, [-27, -17]);
+}
+
+/** A sole of iron, and the plates over it that come down after it, each looser than the last. */
+function plated(s: Synth): void {
+  foot(s, 0.5);
+  struck(s, { at: 0.012, f: s.vary(455, 0.06), peak: 0.5, ring: 0.08, dull: 0.95 });
+  for (const [t, f, peak] of [[0.062, 640, 0.22], [0.118, 540, 0.13]] as const) {
+    struck(s, { at: s.vary(t, 0.12), f: s.vary(f, 0.08), peak, ring: 0.05, dull: 0.9 });
+    knock(s, t, 2100, peak, 0.006);
+  }
 }
 
 /** A felt sole drawn over the stones: no knock in it. */
@@ -395,6 +405,23 @@ export const PATCHES = {
   "foe.step.man": fx(150, -11, (s) => foot(s, 0.3)),
   "foe.step.heavy": fx(420, -6, (s) => foot(s, 1)),
   "foe.step.felt": fx(130, -13, felt),
+  "foe.step.iron": fx(260, -9, plated),
+  // One in iron plate is struck: the plate, under the blow's own sound.
+  "foe.plate": fx(420, -10, (s0) => {
+    const s = pressed(room(s0, { long: 0.4, wet: 0.16, bright: 2600 }), 1.4);
+    struck(s, { at: 0, f: s.vary(286, 0.04), peak: 0.8, ring: 0.2, dull: 0.85 });
+    knock(s, 0, 1700, 0.8, 0.008);
+    struck(s, { at: s.vary(0.07, 0.1), f: s.vary(520, 0.06), peak: 0.26, ring: 0.09, dull: 0.9 });
+  }),
+  // And the door he wears goes to under him: its old hinge, and then the door.
+  "foe.door": fx(900, -8, (s0) => {
+    const s = pressed(room(s0, { long: 0.7, wet: 0.2, bright: 1900 }), 1.6);
+    grinding(s, 0, 0.24, 0.3, 27);
+    struck(s, { at: 0.3, f: s.vary(168, 0.04), peak: 1, ring: 0.26, dull: 1 });
+    knock(s, 0.3, 900, 1.2, 0.016);
+    push(s, 0.3, 120, 58, 0.12, 0.8);
+    struck(s, { at: 0.385, f: s.vary(360, 0.05), peak: 0.26, ring: 0.08, dull: 0.95 });
+  }),
   // And swings.
   "foe.swing.1": fx(170, -14, (s) => swings(s, 0.15, SWINGS[1])),
   "foe.swing.2": fx(170, -12, (s) => swings(s, 0.45, SWINGS[2])),
