@@ -70,7 +70,7 @@ export function deskPlaces(map: MapFacts, box: Rect): HillPlaces {
   }
   return {
     goes: "down", signs, size, rooms, top: box.y + DESK.over - 14, clear: middle - 290,
-    boss: { x: at.x + hall.w * 0.29, y: at.y + 6, w: hall.w * 0.42, h: hall.h - 10 }, beside: { x: at.x + hall.w * 0.72, y: at.y + hall.h * 0.3, w: hall.w * 0.25, h: hall.h * 0.7 - 10 },
+    boss: { x: at.x + hall.w * 0.29, y: at.y + 14, w: hall.w * 0.42, h: hall.h - 18 }, beside: { x: at.x + hall.w * 0.72, y: at.y + hall.h * 0.3, w: hall.w * 0.25, h: hall.h * 0.7 - 10 },
   };
 }
 
