@@ -1,11 +1,11 @@
-// The lesson (game.ts `GameClient.lesson`; app/store.ts `openLesson`, app/Lesson.tsx): who meets it, what it leaves of the
+// The lesson (game.ts `GameClient.boards`; app/store.ts `openBoards`, app/Boards.tsx): who meets it, what it leaves of the
 // run it opens over, and the ways out of it. The fixture's game with two boards of its own.
 
 import { createElement } from "react";
 import { describe, expect, it } from "vitest";
-import { LessonLayer, lessonAt } from "../src/app/Lesson.tsx";
+import { BoardsLayer, boardsAt } from "../src/app/Boards.tsx";
 import { TURN_MS, standing, turnOf } from "../src/app/turn.ts";
-import type { LessonStep } from "../src/game.ts";
+import type { LessonBoard } from "../src/game.ts";
 import { KEY, storageKey } from "../src/game.ts";
 import { memoryStore } from "../src/session/save.ts";
 import { Settings } from "../src/ui/Settings.tsx";
@@ -17,14 +17,14 @@ import { render, testStore } from "./helpers.ts";
 
 const board = (seed: number) => newRun({ seed, difficulty: "regular", variant: null });
 /** Two boards: to end the turn solves each, and to draw is a wrong try. */
-const steps: readonly LessonStep<TinyShape>[] = ["one", "two"].map((start) => ({
+const steps: readonly LessonBoard<TinyShape>[] = ["one", "two"].map((start) => ({
   start,
   says: () => `End turn ${start}.`,
   at: () => [],
   came: (c) => (c.key === "end" ? true : c.key === "draw" ? false : null),
 }));
-const taught = { ...tiny, engine: { ...tiny.engine, starts: { one: board, two: board } }, lesson: steps };
-const lessonOf = (store: ReturnType<typeof testStore>["store"]) => store.getSnapshot().shell.lesson ?? null;
+const taught = { ...tiny, engine: { ...tiny.engine, starts: { one: board, two: board } }, boards: steps };
+const lessonOf = (store: ReturnType<typeof testStore>["store"]) => store.getSnapshot().shell.boards ?? null;
 
 describe("who meets the lesson", () => {
   it("somebody new, over the first run they start, once", () => {
@@ -33,8 +33,8 @@ describe("who meets the lesson", () => {
     expect(lessonOf(store)).toBeNull();
     store.newRun("hard");
     expect(lessonOf(store)).toEqual({ at: 0, of: 2, wrong: 0 });
-    store.send({ kind: "lesson", open: false });
-    expect(store.getSnapshot().shell).toMatchObject({ lesson: null, mode: "run" });
+    store.send({ kind: "boards", open: false });
+    expect(store.getSnapshot().shell).toMatchObject({ boards: null, mode: "run" });
     store.newRun("regular");
     expect(lessonOf(store)).toBeNull();
     const next = testStore({ game: taught, storage });
@@ -82,7 +82,7 @@ describe("the lesson's course", () => {
     expect(kept).not.toBeNull();
     store.press("end");
     store.press("end");
-    expect(store.getSnapshot().shell).toMatchObject({ lesson: null, mode: "run" });
+    expect(store.getSnapshot().shell).toMatchObject({ boards: null, mode: "run" });
     expect(storage.getItem(storageKey(taught.ns, KEY.save))).toBe(kept);
   });
 
@@ -101,8 +101,8 @@ describe("the lesson's course", () => {
     const { store } = testStore({ game: taught, storage: memoryStore() });
     const told: string[] = [];
     store.subscribe(() => {
-      const { screen, mode, lesson } = store.getSnapshot().shell;
-      told.push(`${screen} ${mode} ${lesson?.at ?? "-"}`);
+      const { screen, mode, boards } = store.getSnapshot().shell;
+      told.push(`${screen} ${mode} ${boards?.at ?? "-"}`);
     });
     store.newRun("regular");
     expect(told).toEqual(["game fixture 0"]);
@@ -129,15 +129,15 @@ describe("the lesson's course", () => {
 
   it("asked for on the title it goes back there, and in a run back to the run", () => {
     const { store } = testStore({ game: taught, storage: memoryStore(), uncounted: true });
-    store.send({ kind: "lesson", open: true });
+    store.send({ kind: "boards", open: true });
     expect(lessonOf(store)).not.toBeNull();
-    store.send({ kind: "lesson", open: false });
+    store.send({ kind: "boards", open: false });
     expect(store.getSnapshot().shell.screen).toBe("title");
     store.newRun("regular");
-    store.send({ kind: "lesson", open: true });
+    store.send({ kind: "boards", open: true });
     expect(store.getSnapshot().shell.mode).toBe("fixture");
-    store.send({ kind: "lesson", open: false });
-    expect(store.getSnapshot().shell).toMatchObject({ lesson: null, mode: "run" });
+    store.send({ kind: "boards", open: false });
+    expect(store.getSnapshot().shell).toMatchObject({ boards: null, mode: "run" });
   });
 
   it("a step's board opens by its name, as the page's address asks for it", () => {
@@ -150,27 +150,27 @@ describe("the lesson's course", () => {
 describe("where the lesson's box stands", () => {
   const box = { w: 250, h: 60 };
   it("in the middle where nothing stands in its row", () => {
-    expect(lessonAt(box, 52, 844, [{ x: 400, y: 200, w: 100, h: 90 }])).toBe(297);
+    expect(boardsAt(box, 52, 844, [{ x: 400, y: 200, w: 100, h: 90 }])).toBe(297);
   });
   // Regression (its first play on a phone, 2026-12-23): it covered what the foe would strike for.
   it("beside what stands in it, never over it, nearest the middle", () => {
     const stands = [{ x: 70, y: 80, w: 85, h: 120 }, { x: 440, y: 70, w: 60, h: 30 }, { x: 560, y: 70, w: 60, h: 30 }];
-    const x = lessonAt(box, 52, 844, stands);
+    const x = boardsAt(box, 52, 844, stands);
     expect(x).toBeGreaterThanOrEqual(155);
     expect(x + box.w).toBeLessThanOrEqual(440);
     for (const s of stands) expect(x + box.w <= s.x || s.x + s.w <= x).toBe(true);
   });
   it("in the widest stretch where none holds it", () => {
-    expect(lessonAt(box, 0, 400, [{ x: 150, y: 0, w: 40, h: 20 }])).toBe(198);
+    expect(boardsAt(box, 0, 400, [{ x: 150, y: 0, w: 40, h: 20 }])).toBe(198);
   });
 });
 
 describe("the lesson on the page", () => {
   it("says its step with SKIP beside it, says it was tried, and draws nothing outside it or under a cover", () => {
     const { store } = testStore({ game: taught, storage: memoryStore() });
-    const drawn = (covered = false) => render(store, createElement(LessonLayer, { covered }));
+    const drawn = (covered = false) => render(store, createElement(BoardsLayer, { covered }));
     expect(drawn()).toBe("");
-    store.openLesson();
+    store.openBoards();
     expect(drawn()).toContain("End turn one.");
     expect(drawn()).toContain('data-control="lesson-skip"');
     expect(drawn()).not.toContain("Again.");

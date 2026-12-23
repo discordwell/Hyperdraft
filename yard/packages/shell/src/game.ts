@@ -241,12 +241,12 @@ export type ShellState = {
   readonly intro: boolean;
   /** While it is drawn, the screen of it drawn now, from 0 (an intro of one page of words has one). */
   readonly introAt: number;
-  /** The lesson on the page (GameClient.lesson): the step it is at, how often that was tried wrong; absent or null outside it. */
-  readonly lesson?: LessonNow | null;
+  /** The lesson on the page (GameClient.boards): the step it is at, how often that was tried wrong; absent or null outside it. */
+  readonly boards?: BoardsNow | null;
 };
 
 /** Where the lesson stands: its step from 0, of how many, and the wrong tries at it. */
-export type LessonNow = { readonly at: number; readonly of: number; readonly wrong: number };
+export type BoardsNow = { readonly at: number; readonly of: number; readonly wrong: number };
 
 /** The one input path. Every press a view makes is one of these, sent to the shell's store. */
 export type Input<Msg> =
@@ -268,8 +268,8 @@ export type Input<Msg> =
   | { readonly kind: "newRun"; readonly difficulty: Difficulty; readonly variant: string | null; readonly again?: true }
   /** Opens one of the game's starts (Engine.starts) by its name. */
   | { readonly kind: "start"; readonly name: string }
-  /** Opens the game's lesson (GameClient.lesson) at its first step, or leaves it for where the player came from. */
-  | { readonly kind: "lesson"; readonly open: boolean }
+  /** Opens the game's lesson (GameClient.boards) at its first step, or leaves it for where the player came from. */
+  | { readonly kind: "boards"; readonly open: boolean }
   | { readonly kind: "continue" }
   | { readonly kind: "title" };
 
@@ -1667,7 +1667,7 @@ export type GameClient<G extends GameShape> = {
    * somebody who has not played; Settings opens them again; SKIP ends them at any moment. Nothing in them is saved or
    * counted. Absent: no lesson.
    */
-  readonly lesson?: readonly LessonStep<G>[];
+  readonly boards?: readonly LessonBoard<G>[];
   /** What the in-game wiki draws with the game's own parts (`WikiParts`); absent, its pages are words alone. */
   readonly wiki?: WikiParts<G>;
   /**
@@ -1747,11 +1747,11 @@ export type TutorialStep<G extends GameShape = GameShape> = {
 
 /** The most words a step of the lesson says. */
 export const LESSON_WORDS = 8;
-/** After this many wrong tries a step shows its move (`LessonSeen.shown`). */
+/** After this many wrong tries a step shows its move (`BoardSeen.shown`). */
 export const LESSON_TRIES = 2;
 
 /** What a step of the lesson reads to say what to touch. */
-export type LessonSeen<G extends GameShape = GameShape> = {
+export type BoardSeen<G extends GameShape = GameShape> = {
   readonly model: ModelOf<G>;
   readonly obs: ObsOf<G> | null;
   readonly input: "mouse" | "touch" | "keys";
@@ -1760,15 +1760,15 @@ export type LessonSeen<G extends GameShape = GameShape> = {
 };
 
 /**
- * One step of the lesson (`GameClient.lesson`). `start`: the board it opens on, a name of the engine's `starts`. `says`:
+ * One step of the lesson (`GameClient.boards`). `start`: the board it opens on, a name of the engine's `starts`. `says`:
  * what to do, one sentence or two of at most `LESSON_WORDS` words, by the input in use. `at`: what is ringed now, each a
  * selector of the game's own page attributes. `came`: what a step the player took came to: true, the thing was done and
  * the next board opens; false, a wrong try, and the same board opens again; null, no try yet (a card laid).
  */
-export type LessonStep<G extends GameShape = GameShape> = {
+export type LessonBoard<G extends GameShape = GameShape> = {
   readonly start: string;
-  says(input: LessonSeen<G>["input"]): string;
-  at(seen: LessonSeen<G>): readonly string[];
+  says(input: BoardSeen<G>["input"]): string;
+  at(seen: BoardSeen<G>): readonly string[];
   came(step: Committed<G>): boolean | null;
 };
 

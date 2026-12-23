@@ -35,7 +35,7 @@ export function standing<G extends GameShape>(views: Pick<Views<G>, "route" | "o
   const route = views.route(model, shell);
   const page = route.view === "service" ? `service:${route.service}` : route.view;
   const panel = views.over(model);
-  const l = shell.lesson ?? null, part = l === null ? route.part : `lesson-${l.at}-${l.wrong}`;
+  const l = shell.boards ?? null, part = l === null ? route.part : `lesson-${l.at}-${l.wrong}`;
   return { page: part === undefined ? page : `${page}:${part}`, over: drawer ?? (shell.intro ? "intro" : panel === null ? null : `over:${panel.name}`) };
 }
 

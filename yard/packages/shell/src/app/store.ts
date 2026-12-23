@@ -4,7 +4,7 @@
 // React reads it through useSyncExternalStore; the stage subscribes to the replayer's cues. No state library (SPEC §12).
 
 import type { ClientInfo } from "@yard/protocol";
-import type { Clock, Committed, Deal, DealMark, Delivered, Difficulty, Envelope, EventOf, FigureId, GameClient, GameShape, Input, Legal, LessonNow, LocalOf, ModelOf, MsgOf, Namespace, ObsOf, ProfileOf, Replayer, ReplayerDeps, ReplayProgress, Settings, Settled, ShellState, Skin, Slice, StageApi, ViewOf } from "../game.ts";
+import type { Clock, Committed, Deal, DealMark, Delivered, Difficulty, Envelope, EventOf, FigureId, GameClient, GameShape, Input, Legal, BoardsNow, LocalOf, ModelOf, MsgOf, Namespace, ObsOf, ProfileOf, Replayer, ReplayerDeps, ReplayProgress, Settings, Settled, ShellState, Skin, Slice, StageApi, ViewOf } from "../game.ts";
 import { DEFAULT_SETTINGS, KEY, SAVE_REFUSED, introScreens, storageKey } from "../game.ts";
 import type { Checks } from "../hooks/checks.ts";
 import { checksOf, fetchChecks } from "../hooks/checks.ts";
@@ -116,8 +116,8 @@ function readDevice(storage: KeyValueStore | null, ns: Namespace): { raw: unknow
   }
 }
 
-type Lesson = {
-  readonly now: LessonNow;
+type OnBoards = {
+  readonly now: BoardsNow;
   readonly came: boolean | null;
   readonly back: "run" | "title";
   /** The replay of the try has come to its cut: the page is told nothing more of this board. */
@@ -157,10 +157,10 @@ export class Store<G extends GameShape> {
   /** The run's introduction drawn over the page (ShellState.intro), and the screen of it drawn (ShellState.introAt). */
   private introOpen = false;
   private introAt = 0;
-  /** The lesson on the page (GameClient.lesson), what its last try came to, and whether it goes back to a run; or null. */
-  private lesson: Lesson | null = null;
+  /** The lesson on the page (GameClient.boards), what its last try came to, and whether it goes back to a run; or null. */
+  private board: OnBoards | null = null;
   /** The lesson opens once the introduction of the run just begun is closed. */
-  private lessonNext = false;
+  private boardsNext = false;
   private status: string | null = null;
   private announce: readonly string[] = [];
   private inertUntil = 0;
@@ -412,7 +412,7 @@ export class Store<G extends GameShape> {
   /** Writes what this device keeps once it changes in a run or in the lesson (never from a frame or a test's fixture). */
   private writeDevice(): void {
     const d = this.game.slice.device;
-    if (d === undefined || this.deps.storage === null || (this.session?.mode !== "run" && this.lesson === null)) return;
+    if (d === undefined || this.deps.storage === null || (this.session?.mode !== "run" && this.board === null)) return;
     const raw = d.write(this.local);
     const text = JSON.stringify(raw);
     if (text === this.device.text) return;
@@ -476,7 +476,7 @@ export class Store<G extends GameShape> {
       session: this.sessions,
       intro: this.introOpen,
       introAt: this.introOpen ? this.introAt : 0,
-      lesson: this.lesson?.now ?? null,
+      boards: this.board?.now ?? null,
     };
   }
 
@@ -581,9 +581,9 @@ export class Store<G extends GameShape> {
         return null;
       case "start":
         return this.openStart(input.name) ? null : "no such start";
-      case "lesson":
-        if (input.open) return this.openLesson() ? null : "no lesson";
-        this.leaveLesson();
+      case "boards":
+        if (input.open) return this.openBoards() ? null : "no lesson";
+        this.leaveBoards();
         return null;
       case "continue":
         return this.continueRun() ? null : "no save to continue";
@@ -636,7 +636,7 @@ export class Store<G extends GameShape> {
     this.saveKept();
     this.hurried = false;
     this.waited = false;
-    if (this.lesson !== null) this.lesson = { ...this.lesson, came: this.lessonSteps()[this.lesson.now.at]!.came(c) };
+    if (this.board !== null) this.board = { ...this.board, came: this.boards()[this.board.now.at]!.came(c) };
     const s = this.session;
     // Once a run: the end is kept with the run's save (Envelope.run), which its ending reads after a reload too.
     if (c.ended !== null && s !== null && s.mode === "run" && s.runKept()?.end === undefined && this.counts(s.variant())) {
@@ -653,10 +653,10 @@ export class Store<G extends GameShape> {
     // A try of the lesson is over as its picture would change: the next board opens, and no page after the fight is drawn.
     // Regression (2026-12-23): what came in the same frame behind the cut, a won fight's ore, was told, and the board stood
     // without its table, dark, as it gave way.
-    if (this.lesson?.cut === true) return;
-    if (this.lesson !== null && this.tried() && d.beats.some((b) => b.beat === "cut")) {
-      this.lesson = { ...this.lesson, cut: true };
-      return queueMicrotask(() => this.lessonOn());
+    if (this.board?.cut === true) return;
+    if (this.board !== null && this.tried() && d.beats.some((b) => b.beat === "cut")) {
+      this.board = { ...this.board, cut: true };
+      return queueMicrotask(() => this.boardsOn());
     }
     // A cut is the picture changing: the page draws the newest observation from here.
     if (d.beats.some((b) => b.beat === "cut")) this.shownObs = this.session?.obs() ?? null;
@@ -666,7 +666,7 @@ export class Store<G extends GameShape> {
   private onSettle(s: Settled): void {
     const session = this.session;
     if (session === null) return;
-    if (this.tried()) return this.lessonOn();
+    if (this.tried()) return this.boardsOn();
     // The player can act again: the record times the next action from here (ux look, 2026-12-06, defect 6).
     session.ready();
     this.shownObs = session.obs();
@@ -979,7 +979,7 @@ export class Store<G extends GameShape> {
     const variant = this.knownVariant(opts.variant) ?? this.variantChoice;
     // Read before the run is written: the first steps are for somebody who has not played here.
     const { storage, uncounted } = this.deps;
-    const teaches = mode === "run" && this.lessonSteps().length > 0 && uncounted !== true && storage !== null && !playedBefore(storage, this.game.ns);
+    const teaches = mode === "run" && this.boards().length > 0 && uncounted !== true && storage !== null && !playedBefore(storage, this.game.ns);
     const profile = this.profileNow();
     const gone = mode === "run" ? this.leaving() : null;
     if (gone?.counts === true) this.remember({ won: false, difficulty: gone.difficulty, where: this.said(gone.obs, null).where, by: null, left: true });
@@ -1007,9 +1007,9 @@ export class Store<G extends GameShape> {
       this.begin(session, this.game.slice.init());
       // A new run opens with the game's introduction, when it has one (L109).
       if (run && opts.intro !== false && this.game.words.intro !== undefined) {
-        this.lessonNext = teaches;
+        this.boardsNext = teaches;
         this.openIntro();
-      } else if (teaches) this.openLesson();
+      } else if (teaches) this.openBoards();
     });
   }
 
@@ -1040,56 +1040,56 @@ export class Store<G extends GameShape> {
     if (!this.introOpen) return;
     this.introOpen = false;
     this.introAt = 0;
-    if (this.lessonNext) this.openLesson();
+    if (this.boardsNext) this.openBoards();
     else this.emit();
   }
 
-  private lessonSteps(): NonNullable<GameClient<G>["lesson"]> {
-    return this.game.lesson ?? [];
+  private boards(): NonNullable<GameClient<G>["boards"]> {
+    return this.game.boards ?? [];
   }
 
   /** Whether the lesson's board was tried and its next one waits on the replay of that. */
   private tried(): boolean {
-    return this.lesson !== null && this.lesson.came !== null;
+    return this.board !== null && this.board.came !== null;
   }
 
   /** Opens the lesson at a step, over a run (which waits in its slot as it stands) or from the title; false for a game with none. */
-  openLesson(at = 0): boolean {
-    if (this.lessonSteps()[at] === undefined) return false;
+  openBoards(at = 0): boolean {
+    if (this.boards()[at] === undefined) return false;
     try {
       this.deps.storage?.setItem(storageKey(this.game.ns, KEY.lesson), "1");
     } catch {
       // A store that refuses: the lesson opens again with the next page's first run.
     }
-    this.lessonBoard({ at, of: this.lessonSteps().length, wrong: 0 }, this.lesson?.back ?? (this.session?.mode === "run" ? "run" : "title"));
+    this.openBoard({ at, of: this.boards().length, wrong: 0 }, this.board?.back ?? (this.session?.mode === "run" ? "run" : "title"));
     return true;
   }
 
-  private lessonBoard(now: LessonNow, back: Lesson["back"]): void {
-    const start = this.game.engine.starts?.[this.lessonSteps()[now.at]!.start];
-    if (start === undefined) throw new Error(`the lesson's board ${this.lessonSteps()[now.at]!.start} is none of the engine's starts`);
+  private openBoard(now: BoardsNow, back: OnBoards["back"]): void {
+    const start = this.game.engine.starts?.[this.boards()[now.at]!.start];
+    if (start === undefined) throw new Error(`the lesson's board ${this.boards()[now.at]!.start} is none of the engine's starts`);
     const session = Session.fixture(this.game, start(this.deps.randomSeed() >>> 0), this.profileNow());
     this.asOne(() => this.begin(session, this.game.slice.init(), { now, came: null, back }));
   }
 
   /** After a try: the next board, the same one again where it went wrong, and past the last one where he came from. */
-  private lessonOn(): void {
-    const l = this.lesson;
+  private boardsOn(): void {
+    const l = this.board;
     if (l === null || l.came === null) return;
     // What the try taught is kept before its board goes: at Instant no page is drawn between the two.
     this.writeDevice();
     // The replay's end, which `begin` calls for, finds the try read already.
-    this.lesson = { now: l.now, came: null, back: l.back };
-    if (l.came === false) this.lessonBoard({ ...l.now, wrong: l.now.wrong + 1 }, l.back);
-    else if (l.now.at + 1 < l.now.of) this.lessonBoard({ ...l.now, at: l.now.at + 1, wrong: 0 }, l.back);
-    else this.leaveLesson();
+    this.board = { now: l.now, came: null, back: l.back };
+    if (l.came === false) this.openBoard({ ...l.now, wrong: l.now.wrong + 1 }, l.back);
+    else if (l.now.at + 1 < l.now.of) this.openBoard({ ...l.now, at: l.now.at + 1, wrong: 0 }, l.back);
+    else this.leaveBoards();
   }
 
   /** Ends the lesson, at its last step or by SKIP: on to the run it opened over, or to the title. */
-  leaveLesson(): void {
-    const l = this.lesson;
+  leaveBoards(): void {
+    const l = this.board;
     if (l === null) return;
-    this.lesson = null;
+    this.board = null;
     this.asOne(() => {
       this.toTitle();
       if (l.back === "run") this.continueRun();
@@ -1108,8 +1108,8 @@ export class Store<G extends GameShape> {
   openStart(name: string): boolean {
     const starts = this.game.engine.starts ?? {};
     if (!Object.hasOwn(starts, name)) return false;
-    const step = this.lessonSteps().findIndex((s) => s.start === name);
-    if (step >= 0) return this.openLesson(step);
+    const step = this.boards().findIndex((s) => s.start === name);
+    if (step >= 0) return this.openBoards(step);
     this.begin(Session.fixture(this.game, starts[name]!(this.deps.randomSeed() >>> 0), this.profileNow()), this.game.slice.init());
     this.nameStart(name);
     return true;
@@ -1127,10 +1127,10 @@ export class Store<G extends GameShape> {
     this.begin(Session.fixture(this.game, state, this.profileNow()), this.game.slice.init());
   }
 
-  private begin(session: Session<G>, local: LocalOf<G>, lesson: Lesson | null = null): void {
+  private begin(session: Session<G>, local: LocalOf<G>, board: OnBoards | null = null): void {
     this.takeBack?.();
     if (this.replayer.busy()) this.replayer.finish();
-    this.lesson = lesson;
+    this.board = board;
     this.nameStart(null);
     this.session = session;
     this.sessions++;
@@ -1151,7 +1151,7 @@ export class Store<G extends GameShape> {
 
   toTitle(): void {
     this.takeBack?.();
-    this.lesson = null;
+    this.board = null;
     if (this.replayer.busy()) this.replayer.finish();
     this.screen = "title";
     this.nameStart(null);
@@ -1195,7 +1195,7 @@ export class Store<G extends GameShape> {
   }
 
   private clearUi(): void {
-    this.lessonNext = false;
+    this.boardsNext = false;
     this.drawer = null;
     this.introOpen = false;
     this.introAt = 0;

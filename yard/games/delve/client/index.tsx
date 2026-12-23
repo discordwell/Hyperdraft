@@ -30,7 +30,7 @@ import { TURN_CSS, turn } from "./turns.ts";
 import { runSaid, views } from "./views.tsx";
 import { hardLine } from "./hard.ts";
 import { cardFace, tutorial, upgradesOf, why } from "./wiki.tsx";
-import { lesson } from "./lesson.ts";
+import { boards } from "./lesson.ts";
 import { terms } from "../wiki/terms.ts";
 
 const env = import.meta.env as Readonly<Record<string, string | undefined>>;
@@ -132,7 +132,7 @@ export default defineGame<Shape>({
   wiki: { cardFace, why },
   upgradesOf: (face, m) => upgradesOf(face, m),
   tutorial,
-  lesson,
+  boards,
   engine,
   skin: skins,
   art,

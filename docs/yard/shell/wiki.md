@@ -17,7 +17,7 @@ In the client: `terms`, and `wiki` for what the pages draw with the game's own p
 is refused, which page a tooltip's title leads to). `tutorial` is the first fight's guide: a few steps, each a few words beside
 the thing to touch. It runs once, can be skipped at any step, and Settings can ask for it again.
 
-`lesson` is what somebody new plays before a first run (`src/app/Lesson.tsx`): up to about six small boards, each one thing
+`boards` is what somebody new plays before a first run (`src/app/Boards.tsx`): up to about six small boards, each one thing
 to do, said in at most eight words and done by doing it. A board is a state of the game's own engine (`Engine.starts`), so
 the real page, cards and rules play it. The next board opens when the step's `came` says true, the same one again when it
 says false, and after two wrong tries `at` rings the whole move. It opens over the run just begun, which waits in its slot,
