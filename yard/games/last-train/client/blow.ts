@@ -24,6 +24,9 @@ export function weightOf(n: number, fells = false): { readonly force?: number; r
   return size === 0 ? { light: true } : FORCE[size] === 0 ? {} : { force: FORCE[size] };
 }
 
+/** The size a hit's beat has been given. */
+export const sizeTold = (b: { readonly amount: number; readonly force?: number }): Size => (b.force === undefined ? sizeOf(b.amount) : b.force >= FELLS ? 3 : 2);
+
 /** What crosses from the train to a foe. */
 export type Shot = "iron" | "steam" | "shot" | "ember";
 
