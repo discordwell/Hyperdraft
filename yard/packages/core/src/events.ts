@@ -130,6 +130,8 @@ export type GameEvent =
   | { readonly e: "floor"; readonly wilds: number }
   /** Symbols or wilds going onto a step. `optional` marks the optional step. */
   | { readonly e: "placed"; readonly step: StepKey; readonly optional: boolean; readonly n: number; readonly after: number }
+  /** A room took `n` of what was on a step off it again (Harrow's tide): no progress, and the room says it in its own words. */
+  | { readonly e: "unplaced"; readonly step: StepKey; readonly n: number; readonly after: number }
   /** Rule 28: what no step took and no later step needs, `n` of them: the real symbols in rule 1's order, and wilds. */
   | { readonly e: "symbolsLost"; readonly n: number; readonly symbols: readonly Sym[]; readonly wilds: number }
   /**
