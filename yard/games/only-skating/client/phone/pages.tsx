@@ -403,7 +403,7 @@ function PhoneRest(props: Props) {
   const side = offerStands(o) ? offerW(props) : 0;
   return (
     <>
-      <RestPlace things={things} pump={false} room={props.box.size} top={PHONE.bar} column={{ x: 0, w: w - side }}>
+      <RestPlace things={things} pump={false} room={props.box.size} top={PHONE.bar} health={{ hp: o.run.hp, max: o.run.maxHp }} column={{ x: 0, w: w - side }}>
         <TurnedUp o={o} w={w} h={h - PHONE.bar} side="left" foot={0} />
         <div style={{ position: "absolute", left: PHONE.edge, top: 4 }}>{note}</div>
       </RestPlace>
@@ -546,10 +546,12 @@ function PhoneEnding(props: Props) {
   const playing = props.model.scene < overPictures(props.model).length;
   return (
     <div data-region="ending" className="col" style={{ position: "absolute", inset: 0, alignItems: "center", justifyContent: "center", gap: PHONE.gap * 2, padding: PHONE.edge }}>
-      <div data-region="ending-picture" aria-hidden="true" style={{ position: "absolute", inset: 0, overflow: "hidden", pointerEvents: "none" }}>
-        <Art artKey={isUnder(o) ? PLATE.undercity : ART.plate(o?.run.act ?? 1)} w={w} h={h} fit="cover" />
-        <div style={{ position: "absolute", inset: 0, background: "var(--back)", opacity: 0.72 }} />
-      </div>
+      {won && (
+        <div data-region="ending-picture" aria-hidden="true" style={{ position: "absolute", inset: 0, overflow: "hidden", pointerEvents: "none" }}>
+          <Art artKey={isUnder(o) ? PLATE.undercity : ART.plate(o?.run.act ?? 1)} w={w} h={h} fit="cover" />
+          <div style={{ position: "absolute", inset: 0, background: "var(--back)", opacity: 0.72 }} />
+        </div>
+      )}
       {!playing && <EndingPage model={props.model} send={props.send} box={props.box} said={said} named={named} where={won ? null : lossWhere(o)} plate={isUnder(o) ? PLATE.undercity : ART.plate(o?.run.act ?? 1)} />}
     </div>
   );
