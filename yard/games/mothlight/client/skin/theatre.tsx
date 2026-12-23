@@ -77,6 +77,8 @@ class Drift {
 }
 
 const NEVER = -1e9;
+/** How long the light is on its way back as a run is begun after a lost one. */
+const RELIT_MS = 900;
 /** How long the coast is on its way from one stop to the next. */
 const COASTS_MS = 3200;
 const HERO = "hero";
@@ -143,8 +145,10 @@ function makeWeather(first: Mood) {
       keptAt = NEVER;
       if (next.beacon === 0) beaconFrom = NEVER;
       else if (beaconFrom === NEVER) { beaconFrom = t - 9999; given = false; }
-      alive.send(t, next.alive, 0);
-      dark.send(t, 0, 0);
+      // The next run begins on the sea the last one was lost on: the light comes back over it.
+      const back = next.page === PAGE.open && next.dark < dark.to ? RELIT_MS : 0;
+      alive.send(t, next.alive, back);
+      dark.send(t, next.dark, back);
     },
     cue(t: number, pose: string, still: boolean) {
       if (pose === say.kept) keptAt = t;
@@ -222,7 +226,7 @@ function makeTold() {
   };
 }
 
-const PLAIN: Mood = { page: PAGE.fight, beacon: 0, alive: 1, act: 1, tier: 0, flame: 0, energy: -1, lit: 0, beacons: 0, waiting: 0, near: 1 };
+const PLAIN: Mood = { page: PAGE.fight, beacon: 0, alive: 1, dark: 0, act: 1, tier: 0, flame: 0, energy: -1, lit: 0, beacons: 0, waiting: 0, near: 1 };
 
 /** How long Pip takes from its place on one page to its place on the next, and to turn round on the way. */
 const GOES_MS = 760, TURNS_MS = 260;

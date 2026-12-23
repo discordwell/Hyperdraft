@@ -32,6 +32,8 @@ import { DeckPack, endedWords, lostTo } from "../road/ending.tsx";
 import { Deeds } from "../road/deeds.tsx";
 import { standsOver } from "../road/figure.ts";
 import { FerryIn, footOf } from "../road/ferry.tsx";
+import { useSea } from "../sea.tsx";
+import { lostBy, lostStood } from "../water.ts";
 import { deedNow, moves, obsOf, stopOf } from "../road/index.tsx";
 import { CLOTHS } from "../road/lighter.ts";
 import { DealMarks } from "../road/offered.tsx";
@@ -293,18 +295,20 @@ export function PhoneEnding(props: ViewProps<Shape>) {
   const beaten = useStore().ended()?.by?.foe ?? null;
   const o = obsOf(props);
   const offer = useEndingOffer(o?.screen.view === "over" && o.screen.result === "won", o?.run.difficulty ?? "regular");
-  const comes = useArrival();
+  const comes = useArrival(), drawn = useSea();
   if (o?.screen.view !== "over") return null;
-  const { run, road } = o, won = o.screen.result === "won", foe = won ? null : beaten ?? road.lostTo?.foes[0] ?? null, stands = standsOver(foe), { w, h } = windowIn(box);
-  // The name stands in the sky left of whoever bears it.
-  const beside: CSSProperties = stands ? { position: "absolute", right: "19%", top: 18, margin: 0 } : { position: "absolute", right: 24, top: 52, margin: 0 };
+  const { run, road } = o, won = o.screen.result === "won", foe = won ? null : beaten ?? road.lostTo?.foes[0] ?? null, { w, h } = windowIn(box);
+  const stood = lostStood(props.model), sea = drawn && stood !== null, stands = sea || standsOver(foe), at = sea ? lostBy(box, stood, foe) : null;
+  // The name stands in the sky left of whoever bears it, or, on the sea itself, where its plate stood in the fight.
+  const beside: CSSProperties = at !== null ? { position: "absolute", left: at.x, top: at.feet + 5, translate: "-50% 0", margin: 0, whiteSpace: "nowrap" } : stands ? { position: "absolute", right: "19%", top: 18, margin: 0 } : { position: "absolute", right: 24, top: 52, margin: 0 };
   return (
     <Shore
       box={box}
       model={props.model}
       region="ending"
       wide
-      ground={<Ground box={box} of={pictureOf(won ? "won" : lostTo(foe), run.act)} over={won && <FerryIn wide={w} high={h} />} shade={`linear-gradient(180deg, transparent 20%, ${night(0.72)} 52%, ${night(0.92)})`} />}
+      open={sea}
+      ground={sea ? undefined : <Ground box={box} of={pictureOf(won ? "won" : lostTo(foe), run.act)} over={won && <FerryIn wide={w} high={h} />} shade={`linear-gradient(180deg, transparent 20%, ${night(0.72)} 52%, ${night(0.92)})`} />}
       foot={
         <>
           <button type="button" className="quiet" data-control="to-title" data-move-on="title" onClick={() => send({ kind: "title" })}>Title</button>
@@ -315,7 +319,7 @@ export function PhoneEnding(props: ViewProps<Shape>) {
       }
     >
       <style>{wayStyle}</style>
-      <div ref={comes} className="ph-last" data-won={won ? "" : undefined} data-scrolls="" style={{ paddingTop: won ? footOf(w, h) - PAGE_TOP : h * LOST_TOP }}>
+      <div ref={comes} className="ph-last" data-won={won ? "" : undefined} data-scrolls="" style={{ paddingTop: won ? footOf(w, h) - PAGE_TOP : at !== null ? at.feet + 4 : h * LOST_TOP }}>
         <div data-late="">
           {beaten !== null ? <BeatBy size={stands ? 0 : 84} style={beside} /> : !won && road.lostTo !== null && (
             <span className="ph-lost-to display" style={beside}>
@@ -324,7 +328,7 @@ export function PhoneEnding(props: ViewProps<Shape>) {
             </span>
           )}
         </div>
-        <WayLine way={road.way} won={won} wide={box.size.w} phone style={{ marginLeft: -24 }} />
+        <WayLine way={road.way} won={won} wide={box.size.w} phone style={at === null ? { marginLeft: -24 } : { position: "absolute", left: 0, top: 0 }} />
         <header>
           <div>
             <h1>{won ? "She sees your light." : "Your light went out."}</h1>
