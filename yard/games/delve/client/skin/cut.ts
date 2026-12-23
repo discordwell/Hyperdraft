@@ -54,6 +54,7 @@ export function furnish(r: Raster, s: Seat, stop: Stop, event = "") {
   const x = Math.round(mid(s)), y = s.y, u = s.h / 48;
   const put = (a: number, b: number, z: number, w: number, h: number, d: number, ink: string, grain: Parameters<Raster["box"]>[7] = "grain", light = 0) =>
     r.box(Math.round(x + a * u), Math.round(y + b * u), z, Math.max(1, Math.round(w * u)), Math.max(1, Math.round(h * u)), d, ink, grain, light, Math.round(a + b));
+  const burns = (a: number, b: number, w: number, h: number) => r.lives("fire", Math.round(x + a * u), Math.round(y + b * u), 2, Math.round(w * u), Math.round(h * u), 4);
   if (stop === "sleep") {
     put(-22, 0, 2, 3, 20, 3, I.oak);
     put(18, 0, 2, 3, 14, 3, I.oak);
@@ -69,11 +70,13 @@ export function furnish(r: Raster, s: Seat, stop: Stop, event = "") {
     put(15, 0, 4, 12, 16, 6, I.granite, "rock");
     put(17, 5, 3, 8, 7, 2, I.amber, "glass", 3);
     put(19, 6, 2, 4, 4, 2, I.flame, "glass", 3);
+    burns(17, 5, 8, 9);
   } else if (stop === "fire") {
     for (const a of [-12, -4, 4]) put(a, 0, 3, 9, 4, 5, I.oak, "grain", a % 3);
     put(-8, 4, 4, 15, 9, 3, I.amber, "glass", 2);
     put(-5, 7, 3, 9, 11, 3, I.flame, "glass", 2);
     put(-2, 16, 4, 4, 7, 2, I.amber, "glass", 1);
+    burns(-8, 4, 15, 20);
   } else if (stop === "trader") {
     put(-20, 6, 3, 34, 9, 7, I.wood);
     put(-22, 14, 2, 38, 3, 9, I.oak);
