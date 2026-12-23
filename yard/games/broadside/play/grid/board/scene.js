@@ -273,12 +273,12 @@ export function makeScene(canvas, { kinds = {}, phone = false } = {}) {
       const other = big ? both(list, i) : -1; let goes = null; if (other > 0 && !gone.has(list[other])) { gone.add(list[other]); goes = one(other, list[other]) } // both great ships go together, space by space
       if (big && a.do === 'side') { const q = list[i + 1]; if (q?.do === 'side' && q.id !== a.id && ship.has(on.get(q.id)?.kind) && !gone.has(q)) { gone.add(q); goes = one(i + 1, q) } } // the guns of both great ships go off at once
       if (a.do === 'move' && p) {
-        const w = p.side === 'you' && WEIGHT[p.is], s = big ? 1.1 + 0.6 * a.n : w ? (w[0] + w[1] * a.n) * (a.sent ? 1 : 0.5) : 0.24 + 0.08 * a.n, [x, z] = flat(a.to), dir = Math.atan2(z - p.at0.z, x - p.at0.x), on1 = Math.abs(wrap(dir - p.at0.turn)) < 0.1
+        const w = p.side === 'you' && WEIGHT[p.is], s = big ? (B.open ? 0.8 + 0.45 * a.n : 1.1 + 0.6 * a.n) : w ? (w[0] + w[1] * a.n) * (a.sent ? 1 : 0.5) : 0.24 + 0.08 * a.n, [x, z] = flat(a.to), dir = Math.atan2(z - p.at0.z, x - p.at0.x), on1 = Math.abs(wrap(dir - p.at0.turn)) < 0.1
         if (big) { for (const q of beside(list, i, p.side)) { gone.add(q); carry(q.id, q.to, s * 0.08, s) } }
         if (on1 || (B.open && !big)) go(p, 'move', { to: [x, z] }, s); else { if (big) sound('deep', p); carry(a.id, a.to, 0, s) }
         along(s); does(s); await wait(big ? s * 0.94 : small(a, list) ? 0.07 : a.sent ? s : s * 0.75)
       } else if (a.do === 'turn' && p) {
-        const s = big ? 3 + (Math.abs(a.by) > 1 ? 1.5 : 0) : 0.3, turn = p.at0.turn + wrap(face(a.face) - p.at0.turn)
+        const s = big ? (B.open ? 2.3 : 3) + (Math.abs(a.by) > 1 ? 1.5 : 0) : 0.3, turn = p.at0.turn + wrap(face(a.face) - p.at0.turn)
         if (big) for (const d of a.does) { const q = d.why === 'crushed' && on.get(d.id); if (q) d.f = reached(p, turn, q) + LAG / s }
         go(p, 'turn', { turn }, s); if (big) for (const q of beside(list, i, p.side)) { gone.add(q); carry(q.id, q.to, s * 0.2, s * 0.8) }
         if (a.id === 'me') { const by = turn - p.at0.turn; if (!calm && (B.open || B.turns)) comes = { from: eye.a, by: wrap(turn - eye.a), t0: clock + LATE, t1: clock + s + AFTER } }
@@ -309,7 +309,7 @@ export function makeScene(canvas, { kinds = {}, phone = false } = {}) {
         does(0.32); await wait(more ? 0.32 : a.how === 'hit' ? 0.62 : 0.3)
       }
       else if (a.do === 'home' && p) { const { x, z, turn } = on.get(p.side === 'them' && on.has('him') ? 'him' : 'me').at0, c = Math.cos(turn), n = Math.sin(turn), u = (p.at0.x - x) * c + (p.at0.z - z) * n, o = (p.at0.z - z) * c - (p.at0.x - x) * n, v = Math.sign(o) * S * 0.7; go(p, 'move', { to: [x + u * c - v * n, z + u * n + v * c] }, 0.4); void wait(0.36).then(() => { if (on.get(a.id) === p && live()) { drop(p); on.delete(a.id) } }); await wait(list[i + 1]?.do === 'home' ? 0.12 : 0.36) }
-      else if (a.do === 'fuel' && p) { say('gone', { id: a.id, why: 'fuel' }); go(p, 'spent', {}); await wait(0.3); if (!live()) return; drop(p); on.delete(a.id) }
+      else if (a.do === 'fuel' && p) { say('gone', { id: a.id, why: 'fuel' }); go(p, 'spent', {}); const off = wait(0.3).then(() => { if (live()) { drop(p); on.delete(a.id) } }); if (list[i + 1]?.do !== 'fuel') await off; else await wait(0.08) }
       else if (a.do === 'ram' && p) { // it goes in, stands, and falls back to where it lies; the other one is pushed as it is struck
         const q = on.get(a.to), two = a.by === 'both', IN = 0.3, BACK = 0.55, deep = S * (two ? 0.4 : 0.75), [mine, other = 0] = a.swings ?? [0]
         const lunge = (r, by) => { const { x, z, turn } = r.at0, c = by ? 0 : Math.cos(turn) * deep, n = by ? 0 : Math.sin(turn) * deep; loose.add({ p: r, a: [x, z], b: [x, z], t0: clock, t1: clock + IN + BACK, turn: [turn, face(by) * 0.4], ease: (u) => { const s = Math.max(0, Math.min(1, u)) * (IN + BACK); return s < IN ? (s / IN) ** 2 : 1 - slowly((s - IN) / BACK) }, arc: (e) => [x + c * e, z + n * e] }) }
@@ -326,7 +326,12 @@ export function makeScene(canvas, { kinds = {}, phone = false } = {}) {
       else if (a.do === 'order') { say('order', a); if (a.is !== 'given') await wait(0.18) }
       await goes
     }
-    for (const [i, a] of list.entries()) { if (!live()) return; if (gone.has(a)) continue; await one(i, a) }
+    for (const [i, a] of list.entries()) {
+      if (!live()) return; if (gone.has(a)) continue; if (a.do !== 'new') { await one(i, a); continue }
+      const ways = new Map() // whoever comes out of a bay now, on both sides: they leave nearly together, each by its own way, and nobody waits for the one before
+      for (let k = i; list[k]?.do === 'new' || (list[k]?.do === 'move' && ways.has(list[k].id)); k++) { const id = list[k].piece?.id ?? list[k].id; ways.set(id, [...(ways.get(id) ?? []), k]); gone.add(list[k]) }
+      await Promise.all([...ways.values()].map((way, n) => wait(n * 0.1).then(async () => { for (const k of way) if (live()) await one(k, list[k]) })))
+    }
     await wait(Math.max(0.3, boom.left()))
   }
 
