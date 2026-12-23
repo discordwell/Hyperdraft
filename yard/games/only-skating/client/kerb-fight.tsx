@@ -18,7 +18,7 @@ import { RunBar as ShellRunBar } from "../../../packages/shell/src/ui/RunBar.tsx
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { ActPlace, blessingsByGod, placeNow, useBarStands } from "./bar.tsx";
 import { BehindItem } from "./grid.tsx";
-import { Owed, Owns, MapSign, PartsRow, ROW, kerbSizes, room, type Sizes } from "./kerb-bar.tsx";
+import { Owed, Owns, MapSign, PartsRow, ROW, kerbSizes, owedW, room, type Sizes } from "./kerb-bar.tsx";
 import { KerbStone, Plasters, STENCIL, useRadio } from "./kerb.tsx";
 import { written } from "./line.tsx";
 import { type Aside, type N, Num, wayInk } from "./num.tsx";
@@ -99,6 +99,8 @@ export function FightKerb(props: ViewProps<Shape> & { readonly o: SkateObs; read
   const { o, l, plate } = props, W = props.box.size.w, m = props.model, { iron, stone, y } = l.kerb;
   const radio = useRadio(), phone = useForm() === "phone", of = hersIn(l.hero.plate.w - (phone ? 0 : 14), stone, o.gods, phone), { s, form } = of;
   const after = l.line.x + l.line.w + (phone ? 4 : 14), wide = W - after - s.edge - props.said;
+  // Her parts lie closer over each other where what she owes stands on the iron before them.
+  const owes = form === "row" ? 0 : owedW(o.gods, wide) + (phone ? 0 : 10);
   const from = s.edge + 0.84 * s.hp + s.gap, row = form === "row" ? { left: from + s.wide, top: 0.03 * stone, height: 0.62 * stone } : form === "rows" ? { left: from, top: 0.5 * stone, height: 0.46 * stone } : { left: from + s.wide + SHIELD + 2 * s.gap, top: 0, height: stone };
   return (
     <div data-region="kerb" style={{ position: "absolute", left: 0, top: y, width: W, height: iron + stone, ...radio, ["--radio-w" as string]: `${Math.round((phone ? 50 : 66) * (s.sign / 38))}px` }}>
@@ -108,7 +110,7 @@ export function FightKerb(props: ViewProps<Shape> & { readonly o: SkateObs; read
         {props.signs}
         <span style={{ flex: 1 }} />
         {form !== "row" && <Owed o={o} s={s} wide={wide} />}
-        <PartsRow o={o} pops={m.pops ?? []} px={Math.min(s.part, iron - 8)} wide={Math.max(60, wide)} />
+        <PartsRow o={o} pops={m.pops ?? []} px={Math.min(s.part, iron - 8)} wide={Math.max(60, wide - owes)} />
       </div>
       <div style={{ position: "absolute", left: 0, top: iron, width: l.hero.plate.w, height: stone }}>
         <ShellRunBar
