@@ -96,8 +96,14 @@ export function armsOut(fall: Pick<FallView, "ink" | "hand">, given: number): nu
   return fall.ink.done || fall.hand.length < fall.ink.takes ? 0 : Math.max(0, fall.ink.takes - given);
 }
 
-/** The cards in her arms once this one is given; the last she needs makes the ink (`inkKey`). A card of no colour is given one. */
+/** The cards in her arms once this one is given; the last she needs makes the ink (`inkOf`). A card of no colour is given the one it is let go on, or none yet. */
 export const giveInk = (view: HandView, arms: readonly InkCard[], colour: Colour | null): readonly InkCard[] => [...arms, view.clouds.length > 0 || colour === null ? { card: view.card } : { card: view.card, colour }];
+
+/** Whether a card in her arms has a colour still to be picked: it has none of its own, and she has not said which. */
+export const isOpen = (fall: Pick<FallView, "hand">, c: InkCard): boolean => c.colour === undefined && fall.hand.find((h) => h.card === c.card)?.clouds.length === 0;
+
+/** The ink the cards in her arms make; null while they want one more, or a colour. The game picks neither (a stranger's run, 2026-12-23: "The game chose for me without a word. Misread for a whole fight."). */
+export const inkOf = (fall: Pick<FallView, "ink" | "hand">, arms: readonly InkCard[]): ActionKey | null => (arms.length < fall.ink.takes || arms.some((c) => isOpen(fall, c)) ? null : inkKey(arms));
 
 /** The colour a place of Maren's gives a card: one held up for a card of no colour, or null for her own place. Undefined off her. */
 export const colourAt = (drop: string | null): Colour | null | undefined => (drop === DROP.maren ? null : COLOURS.find((c) => DROP.pearl(c) === drop));

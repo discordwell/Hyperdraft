@@ -8,6 +8,7 @@ import { designRect } from "../../../../packages/shell/src/ui/drag.ts";
 import type { Colour } from "../../mechanics/types.ts";
 import type { Held, Msg, OrderChoice } from "../shape.tsx";
 import { actKey, riseKey } from "./act.ts";
+import { givenBy } from "./blows.ts";
 import type { Board } from "./board.ts";
 import { sameHunt } from "./board.ts";
 import { isIn } from "./looms.ts";
@@ -340,7 +341,7 @@ class Live {
     if (s === null || this.pinned.size === 0) return;
     const at = livePins(s);
     // They give to a blow as the picture does.
-    const { give } = s.blows;
+    const give = givenBy(s.blows);
     for (const [key, el] of this.pinned) {
       const p = at.get(key);
       if (p === undefined) continue;
