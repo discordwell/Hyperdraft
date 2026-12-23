@@ -18,7 +18,7 @@ export function lineOf(card: Card): string {
 export function Face({ card, size }: FaceProps<Card>) {
   const large = size === 'large', monster = card?.kind === 'monster' && !card.hidden;
   return (
-    <span className="yg-face" data-size={size} data-tone={toneOf(card, card?.yours ? 'you' : 'foe')}>
+    <span className="yg-face" data-size={size} data-tone={toneOf(card, card && !card.yours ? 'foe' : 'you')}>
       <span className="yg-face-art"><Top card={card} width={size === 'hand' ? artWidth(useCourt().phone) : WIDTH[size]} /></span>
       {monster && size !== 'tiny' && (
         <span className="yg-face-numbers">
