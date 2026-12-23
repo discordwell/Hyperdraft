@@ -160,17 +160,20 @@ for (const [name, { short, pins, wide }] of Object.entries(MEND)) {
   run([join(OUT, `${name}.webp`), "(", "+clone", "-alpha", "extract", "(", "-size", `${k.w}x${k.h}`, "xc:white", "-fill", "black", "-draw", `polygon ${line(short.ring)}`, "-blur", "0x0.7", ")", "-compose", "Multiply", "-composite", ")", "-compose", "CopyOpacity", "-composite", ...strokes, "-quality", "86", "-define", "webp:alpha-quality=85", join(OUT, `${without(name)}.webp`)]);
 }
 /**
- * A shell with nobody in it (`empty`), beside its rest: whoever is painted in it goes under `patches` (a `ring`, and `from` how far off
- * what belongs there is found in the same picture) and `fills` (a `ring` of one `ink`), px of the cut sheet of `wide` across.
+ * A shell with nobody in it (`empty`), beside its rest or `as` another: what is `off` (rings) is not there, and whoever is painted in it
+ * goes under `patches` (a `ring`, and `from` how far off what belongs there is found in the same picture), `fills` (a `ring` of one
+ * `ink`) and `strokes` (`points`, an `ink`, how `wide`), px of the cut sheet of `wide` across.
  */
-const emptied = (name) => name.replace(/[^/]+$/, "empty");
+const emptied = (name) => MEND[name].empty.as ?? name.replace(/[^/]+$/, "empty");
 for (const [name, { empty, wide }] of Object.entries(MEND)) {
   const k = kept[name];
   if (empty === undefined || k === undefined || !all.some((f) => f.name === name) || (only.length > 0 && !only.includes(name))) continue;
   const by = k.w / (wide ?? k.w), line = (points) => points.map(([x, y]) => `${(x * by).toFixed(1)},${(y * by).toFixed(1)}`).join(" "), sign = (v) => `${v < 0 ? "-" : "+"}${Math.abs(Math.round(v * by))}`;
   const within = (ring) => ["-alpha", "set", "(", "-size", `${k.w}x${k.h}`, "xc:black", "-fill", "white", "-draw", `polygon ${line(ring)}`, "-blur", "0x0.8", "-alpha", "off", ")", "-compose", "CopyOpacity", "-composite"];
-  const sheet = join(OUT, `${name}.webp`), laid = [...empty.patches.map(({ ring, from: [dx, dy] }) => ["(", sheet, "-roll", `${sign(-dx)}${sign(-dy)}`, ...within(ring), ")"]), ...empty.fills.map(({ ring, ink }) => ["(", "-size", `${k.w}x${k.h}`, `xc:${ink}`, ...within(ring), ")"])];
-  run([sheet, ...laid.flatMap((x) => [...x, "-compose", "Over", "-composite"]), "-quality", String(QUALITY), "-define", "webp:alpha-quality=85", join(OUT, `${emptied(name)}.webp`)]);
+  const sheet = join(OUT, `${name}.webp`), off = (empty.off ?? []).flatMap((ring) => ["(", "+clone", "-alpha", "extract", "-fill", "black", "-draw", `polygon ${line(ring)}`, "-alpha", "off", ")", "-compose", "CopyOpacity", "-composite"]), laid = [...(empty.patches ?? []).map(({ ring, from: [dx, dy] }) => ["(", sheet, "-roll", `${sign(-dx)}${sign(-dy)}`, ...within(ring), ")"]), ...(empty.fills ?? []).map(({ ring, ink }) => ["(", "-size", `${k.w}x${k.h}`, `xc:${ink}`, ...within(ring), ")"])];
+  const strokes = (empty.strokes ?? []).flatMap(({ points, ink, wide: w }) => ["-fill", "none", "-stroke", ink, "-strokewidth", String(w * by), "-draw", `stroke-linecap round stroke-linejoin round polyline ${line(points)}`]);
+  mkdirSync(dirname(join(OUT, emptied(name))), { recursive: true });
+  run([sheet, ...off, ...laid.flatMap((x) => [...x, "-compose", "Over", "-composite"]), ...strokes, "-quality", String(QUALITY), "-define", "webp:alpha-quality=85", join(OUT, `${emptied(name)}.webp`)]);
 }
 function inside(ring, a, b) {
   let c = false;

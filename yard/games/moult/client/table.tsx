@@ -144,7 +144,7 @@ export function layoutOf(box: DesignBox, enc: EncounterView, foes: readonly Enem
   // Every second one stands a step back, and so a little higher on the page.
   const deep = (i: number): number => (row.length > 1 && i % 2 === 1 ? 14 : 0);
   const sized = row.map((e, i) => {
-    const height = fromAbove(e.enemy) ? (ground - win.y) * 1.02 : loomsBy(e.enemy) * Math.min((top - deep(i)) / risesOf(e.enemy), she * tallOf(e.enemy)), [before, behind] = reachOf(e.enemy).map((n) => n * height) as [number, number];
+    const height = fromAbove(e.enemy) ? (ground - win.y) * 1.02 : Math.min(ground - win.y - 8, loomsBy(e.enemy) * Math.min((top - deep(i)) / risesOf(e.enemy), she * tallOf(e.enemy))), [before, behind] = reachOf(e.enemy).map((n) => n * height) as [number, number];
     return { ...e, height, before, wide: before + behind };
   });
   // All of each is in the page, side by side: where there are more of them a little before one another, and then smaller.
