@@ -10,7 +10,7 @@ import type { BoardProps } from '../../module';
 import { Controls, Hand, MoveButton, Painting, Pile, Place, Skull, Thing, usePlay, type Play } from '../../kit';
 import { fatesOf, type Dies } from '../../kit/compare';
 import { still } from '../../kit/motion';
-import { Aims, Asked, Buried, Uses, drawn, fit, has, withSigns, type Card, type Combat, type MagicBoard } from '../../magic';
+import { Aims, Asked, Buried, Uses, drawn, fit, has, useStays, withSigns, type Card, type Combat, type MagicBoard } from '../../magic';
 import { InAir, clockOf, useAir } from '../../magic/clock';
 import { Blow, type Hit } from './Blow';
 import { doesOf } from './blows';
@@ -388,7 +388,11 @@ function offers(board: MagicBoard, table: BoardProps<MagicBoard>['table']): Move
 /** A question. Cards you cannot touch where they lie are laid out before you, all of them in view, theirs over yours; beside a
  *  fight or a spell they lie where nobody stands (from `free` on). */
 function Ask({ l, aside, free }: { l: Layout; aside: boolean; free: number }) {
-  const { board, table, card } = usePlay<MagicBoard>(), laid = offers(board, table);
+  return useStays(asks(usePlay<MagicBoard>(), l, aside, free));
+}
+
+function asks({ board, table, card }: Play<MagicBoard>, l: Layout, aside: boolean, free: number): ReactNode {
+  const laid = offers(board, table);
   if (!laid.length) return <Asked />;
   const at = ({ targets: [id] }: Move) => SIDES.find((who) => board[who].graveyard.includes(id) || board[who].exile.includes(id));
   const groups = [...SIDES, undefined].map((who) => ({ who, moves: laid.filter((m) => at(m) === who) })).filter((g) => g.moves.length);
@@ -467,7 +471,7 @@ export function Table({ board, table }: BoardProps<MagicBoard>) {
   const foeName = page.guest?.side === 'foe' ? page.guest.name ?? 'Your AI' : page.decks.foe.name;
   return (
     <Grain.Provider value={l.phone ? 1.4 : 2}><InAir>
-      <div ref={own} className="ty" data-own-light="" data-phone={l.phone ? '' : undefined} data-mode={mode} data-striking={striking ? '' : undefined} data-active={board.active} data-asked={board.ask?.kind} data-yours={table.yours && board.active === 'foe' ? '' : undefined} data-asks={asks} style={{ '--free': u(free) } as CSSProperties}>
+      <div ref={own} className="ty" data-own-light="" data-busy={table.busy ? '' : undefined} data-phone={l.phone ? '' : undefined} data-mode={mode} data-striking={striking ? '' : undefined} data-active={board.active} data-asked={board.ask?.kind} data-yours={table.yours && board.active === 'foe' ? '' : undefined} data-asks={asks} style={{ '--free': u(free) } as CSSProperties}>
         <div className="ty-woven">
           <Ground l={l} dyes={dyes} awaited />
           <Place name="home" className="ty-home" style={{ top: u(l.phone ? l.lane.short[1] : l.lane.short[1] - 40) }} />
