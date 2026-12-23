@@ -1,5 +1,0 @@
-556 tests dealt:
-139 passed in 31.28s
-138 passed, 1 skipped in 64.84s (0:01:04)
-139 passed in 74.77s (0:01:14)
-139 passed in 73.10s (0:01:13)

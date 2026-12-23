@@ -1,0 +1,2 @@
+lab/mc-polish/shots/end0p/film.json
+lab/pkold/frontend/dist/scp_art_manifest.json

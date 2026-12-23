@@ -62,7 +62,12 @@ def dragon2(w):
     warden2(w); me = w.me; foe = 1 - me; w.seats[foe].mats[:] = [0, 0, 0, 1, 3]; hand(w, foe, "Ender Dragon"); add(w, me, "Wall", "sq0"); add(w, me, "Torch", "sq4"); add(w, me, "Furnace", "sq2")
 def seven(w):
     dim(w); hand(w, w.me, "Enderman", "Warden", "Ender Dragon", "Shadow Crawler", "Zombie", "Iron Golem", "Torch")
-SCENES.clear(); SCENES.update({120: dim, 121: dragon2, 122: seven, 113: warden2, 111: torch, 112: warden, 110: burns, 109: booms, 107: dusk, 108: dawn, 105: wakes, 106: bedless, 101: kill, 102: theirs, 103: last, 104: lost, 9001: crowd, 9002: four, 9003: fog, 9005: dark, 9006: blood, 9008: blaze, 9014: tenhand, 9021: full})
+def lastme(w):
+    """I strike last myself, with a sword and in armour; others stand in the forest, it is night."""
+    me = w.me; foe = 1 - me; night(w); plain(w, "Zombie", "Wall"); add(w, me, "Iron Golem", "lane0", tired=True); add(w, me, "Wolf Pack", "lane0", tired=True); add(w, foe, "Enderman", "lane0", tired=True); add(w, foe, "Zombie", "lane2", tired=True); w.seats[foe].hp = 1
+    wear(w, me, "Diamond Sword"); wear(w, me, "Diamond Armor")
+    b = C.bed(w, foe); w.grid[foe][b.sq] = None; del w.pieces[b.id]
+SCENES.clear(); SCENES.update({123: lastme, 120: dim, 121: dragon2, 122: seven, 113: warden2, 111: torch, 112: warden, 110: burns, 109: booms, 107: dusk, 108: dawn, 105: wakes, 106: bedless, 101: kill, 102: theirs, 103: last, 104: lost, 9001: crowd, 9002: four, 9003: fog, 9005: dark, 9006: blood, 9008: blaze, 9014: tenhand, 9021: full})
 if __name__ == "__main__":
     port = int(sys.argv[1]); os.environ["HYPERDRAFT_TABLE_DIR"] = f"/tmp/hd-table-{port}"
     import src.server.main as S

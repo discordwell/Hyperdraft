@@ -1,3 +1,0 @@
-dealt {"last":0,"hand":["Dove","Groundhog","Unicorn","Day Trader","Merger"],"moves":"swap,keep","end":"Swap DoveDoveYour Rate is 1 lower.232 | Swap GroundhogGroundhogWhen it comes, tomorrow's Rate becomes the same as today's.222 | Swap UnicornUnicorn2865 | Swap Day TraderDay Trader121 | Swap MergerMergerTwo Traders of yours become one: the first, with the numbers and Debt of both.1 | ↶ UndoNothing to undo | Keep all","marked":0}
-0 cards
-problems []

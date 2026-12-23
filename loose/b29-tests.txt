@@ -1,4 +1,0 @@
-3123 tests dealt:
-1041 passed in 107.03s (0:01:47)
-1040 passed, 1 skipped in 122.93s (0:02:02)
-1041 passed in 68.64s (0:01:08)

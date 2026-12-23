@@ -1,0 +1,12 @@
+2026-12-23 15:26 UTC
+  saved saved/cards-mend2-clankers 1c3c06e31
+  saved saved/cards-mend2-kindling b112fea86
+  saved saved/cards-mend2-minecraft ef2819e32
+  saved saved/cards-mend2-mtg f396f197d
+  saved saved/cards-labs 45f77262b: 11368 files, asked 3 workers
+  cut at 3 MB: loose (5 MB)
+  cut at 3 MB: lab (25 MB)
+  cut at 3 MB: look-draftdoor-data (41 MB)
+  cut at 3 MB: pd (4 MB)
+  117 lab files left out as private: keep/left-out.txt
+  notes.tgz 1263 KB
