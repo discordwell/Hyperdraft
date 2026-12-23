@@ -44,16 +44,13 @@ export const WIDTHS = [96, 104, 111, 120, 121, 126, 128, 134, 141, 149, 150, 167
 /** A face's padding, as the shell's Card draws it: a narrow face (under 136) 5 px, a wider 7. */
 export const padOf = (w: number): number => (w < 136 ? 5 : 7);
 
-/** What an upgraded face's words keep clear of the line inside its frame (Card.tsx `PLUS_CLEAR`): at each side, and at the foot. */
-export const PLUS_CLEAR = { side: 3, foot: 2 } as const;
-
-/** How wide a face's words stand at a tier. */
-export const wordsWide = (w: number, tier: number): number => w - 2 * padOf(w) - (tier > 0 ? 2 * PLUS_CLEAR.side : 0);
+/** How wide a face's words stand. */
+export const wordsWide = (w: number): number => w - 2 * padOf(w);
 
 /** The text's line boxes at 11 px, as the shell's Card sets them: the picture window whole, and cut. */
 const LINE_AT_11 = { whole: 11 * 1.22, cut: 11 * 1.15 } as const;
 /** What stands between two parts of a text at 11 px, and after a part's name (client/cardwords.ts `CARD_CSS`). */
-const PART_AT_11 = { between: 2 * 0.25 * 11 + 1.5, name: 0.3 * 11 } as const;
+const PART_AT_11 = { between: 2 * 0.3 * 11, name: 0.3 * 11 } as const;
 
 export type FaceWords = {
   readonly card: string;
@@ -113,15 +110,15 @@ function advance(m: FaceMetrics, table: readonly number[], ch: string): number {
 }
 
 /**
- * How tall a text stands at 11 px on a face `w` px wide at a tier, the picture's window whole and cut: each of its parts wrapped
+ * How tall a text stands at 11 px on a face `w` px wide, the picture's window whole and cut: each of its parts wrapped
  * as a browser wraps it, at its spaces (a hyphen is taken for no break, which can only add a line), its name before it
  * and each of `marks` heavier. Its widest line comes with it: a word wider than the box stands past it.
  */
-export function estimateText(m: FaceMetrics, { text, marks, tier }: Pick<FaceWords, "text" | "marks" | "tier">, w: number): { readonly whole: number; readonly cut: number; readonly widest: number } {
+export function estimateText(m: FaceMetrics, { text, marks }: Pick<FaceWords, "text" | "marks">, w: number): { readonly whole: number; readonly cut: number; readonly widest: number } {
   const kw = new Array<boolean>(text.length).fill(false);
   for (const [start, end] of marks) kw.fill(true, start, end);
   const parts = cardSides(text) ?? [{ name: "", mark: "", text }];
-  const width = wordsWide(w, tier);
+  const width = wordsWide(w);
   const wide = w > NARROW ? m.wide : 1;
   const space = advance(m, m.text, " ") * wide;
   let lines = 0;
@@ -176,7 +173,7 @@ async function main(): Promise<void> {
     const faces = faceTexts().map((f) => ({ ...f, sides: cardSides(f.text) }));
     const chars = metricChars(faces);
     const measured = await page.evaluate(
-      ({ faces, widths, chars, clear, narrow }) => {
+      ({ faces, widths, chars, narrow }) => {
         const esc = (s: string) => s.replace(/[&<>]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" })[c]!);
         const host = document.querySelector("[data-region=app]")!;
         const box = document.createElement("div");
@@ -211,7 +208,7 @@ async function main(): Promise<void> {
               card.style.width = `${w}px`;
               const d = document.createElement("div");
               d.className = "card-text";
-              d.style.cssText = `width:${w - 2 * pad - (f.tier > 0 ? 2 * clear : 0)}px;font-size:11px;line-height:${line};text-align:center`;
+              d.style.cssText = `width:${w - 2 * pad}px;font-size:11px;line-height:${line};text-align:center`;
               d.innerHTML = `<div>${html}</div>`;
               card.appendChild(d);
               box.appendChild(card);
@@ -271,7 +268,7 @@ async function main(): Promise<void> {
         });
         return { faces: out, metrics: { chars, wide, text, keyword, name, title } };
       },
-      { faces, widths: [...WIDTHS], chars, clear: PLUS_CLEAR.side, narrow: NARROW },
+      { faces, widths: [...WIDTHS], chars, narrow: NARROW },
     );
     // A line a face, so that a change to one card is a line of the file's difference.
     writeFileSync(FACES_FILE, `{"widths":${JSON.stringify(WIDTHS)},\n"metrics":${JSON.stringify(measured.metrics)},\n"faces":[\n${measured.faces.map((f) => JSON.stringify(f)).join(",\n")}\n]}\n`);

@@ -1,6 +1,6 @@
 // A card's words as its face draws them (packages/shell ui/card/Card.tsx): what it does played and what it does laid,
-// each a paragraph with its name running in before it in the cut letters, and a fine line between the two. The game's
-// own words are heavier than the rest, and pointed at or held they say what they mean.
+// each a paragraph with its name running in before it in the cut letters, and the line the ticket tears at between the
+// two (ticket.tsx). The game's own words are heavier than the rest, and pointed at or held they say what they mean.
 
 import type { CardSlots } from "../../../packages/shell/src/game.ts";
 import { CUT_WIDE, FAMILY, WORDS_HEAVY, WORDS_WIDE } from "./letters.ts";
@@ -18,7 +18,12 @@ export const CARD_CSS = `
 .card { container-type: inline-size; }
 @container (max-width: ${NARROW}px) { .card-text { font-stretch: ${WORDS_WIDE.card}; } }
 .card-text > div { text-align: left; text-wrap: pretty; }
-[data-side] + [data-side] { margin-top: .25em; padding-top: .25em; border-top: 1.5px solid var(--game-ink-plum-light); }
+[data-side] + [data-side] { margin-top: .3em; padding-top: .3em; }
+/* A rarity's corner is punched as the ticket's is. */
+[data-rarity-mark] { mask: radial-gradient(circle at calc(100% - 1.5px) 1.5px, #0000 5px, #000 5.5px); }
+/* The hand is a rack: the tickets she can pay for stand up in it, the others sink a little. */
+[data-form="desk"] [data-hand-card] { transition: translate 160ms ease-out; }
+[data-form="desk"] [data-zone="hand"]:not([style*="overflow-x"]) > [data-cant] { translate: 0 10px; }
 [data-side-name] { font-family: ${FAMILY.cut}; font-weight: 800; font-stretch: ${CUT_WIDE.most}; text-transform: uppercase; letter-spacing: .02em; word-spacing: .08em; margin-right: .3em; }
 /* The game's own words: heavier, and underlined under the pointer, for they say what they mean. */
 :root .kw { font-variant-caps: normal; letter-spacing: normal; font-weight: ${WORDS_HEAVY.own}; }

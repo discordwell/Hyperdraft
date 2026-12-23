@@ -27,7 +27,7 @@ import type { DesignBox } from "../../../../packages/shell/src/game.ts";
 import type { Rarity } from "../../../../packages/core/src/index.ts";
 import { SIZE_GRID } from "../../../../harness/targets.ts";
 import type { FaceMetrics, FaceWords as Measured } from "../../art/faces.ts";
-import { WIDTHS, estimateText, estimateTitle, faceTexts, marksOf, padOf, PLUS_CLEAR, wordsWide } from "../../art/faces.ts";
+import { WIDTHS, estimateText, estimateTitle, faceTexts, marksOf, padOf, wordsWide } from "../../art/faces.ts";
 import { game } from "../../content/index.ts";
 import { CARD_WORDS } from "../cardwords.ts";
 import { NARROW, cardSides } from "../sides.ts";
@@ -45,17 +45,16 @@ const FIXTURE = JSON.parse(readFileSync(join(import.meta.dirname, "faces.json"),
 const M = FIXTURE.metrics;
 
 /** A face's words as the test reads them: the browser's measure where there is one, else the estimate. */
-type Face = { readonly title: string; readonly tier: number; readonly rarity: string; readonly measured: boolean; readonly titleAt10: number; at(w: number): Heights & { readonly widest: number } };
+type Face = { readonly title: string; readonly rarity: string; readonly measured: boolean; readonly titleAt10: number; at(w: number): Heights & { readonly widest: number } };
 
 /** The estimate of a text at a face `w` wide: its height at 11 px in each line box, and its widest line. */
-const estimated = (f: Pick<Measured, "text" | "marks" | "tier">, w: number): Heights & { readonly widest: number } => estimateText(M, f, w);
+const estimated = (f: Pick<Measured, "text" | "marks">, w: number): Heights & { readonly widest: number } => estimateText(M, f, w);
 
 /** Every face a run can deal, as its words stand now. */
 const FACES: readonly Face[] = faceTexts().map((f) => {
   const m = FIXTURE.faces.find((x) => x.card === f.card && x.tier === f.tier && x.title === f.title && x.text === f.text && JSON.stringify(x.marks) === JSON.stringify(f.marks));
   return {
     title: f.title,
-    tier: f.tier,
     rarity: f.rarity,
     measured: m !== undefined,
     titleAt10: m?.titleAt10 ?? estimateTitle(M, f.title),
@@ -87,11 +86,11 @@ const [THREE_QUARTERS, HALF, UNDER_HALF] = [ART_STEPS.indexOf(0.75), ART_STEPS.i
 function stepOf(f: Face, w: number, h: number): number {
   const at = f.at(w);
   const pad = padOf(w);
-  if (at.widest > wordsWide(w, f.tier)) return PAST;
+  if (at.widest > wordsWide(w)) return PAST;
   const gap = w < 136 ? 2 : 3;
   for (let step = 0; step < PAST; step++) {
     const win = windowHeight(w - 2 * pad, h, pad, step);
-    const room = h - 2 * pad - barHeight(f, w) - 2 * gap - win - windowGap(win) - (f.tier > 0 ? PLUS_CLEAR.foot : 0);
+    const room = h - 2 * pad - barHeight(f, w) - 2 * gap - win - windowGap(win);
     if ((step === 0 ? at.whole : at.cut) <= room + 0.3) return step;
   }
   return PAST;
