@@ -24,14 +24,16 @@ export function termsIn(text: string, terms: Readonly<Record<string, string>>): 
   return [...new Set(splitAtTerms(text, Object.keys(terms)).flatMap((p) => (p.term ? [p.term] : [])))];
 }
 
-export function Words({ text, terms, onTerm }: {
+export function Words({ text, terms, onTerm, draw }: {
   text: string;
   terms: Readonly<Record<string, string>>;
   /** Hovered, focused or tapped. Without it the words are only marked. */
   onTerm?: (term: string) => void;
+  /** How what stands between the terms is drawn: `GameModule.signs`. */
+  draw?: (text: string) => ReactNode;
 }): ReactNode {
   const parts = useMemo(() => splitAtTerms(text, Object.keys(terms)), [text, terms]);
-  return parts.map((p, i) => (p.term === null ? <Fragment key={i}>{p.text}</Fragment> : onTerm ? (
+  return parts.map((p, i) => (p.term === null ? <Fragment key={i}>{draw ? draw(p.text) : p.text}</Fragment> : onTerm ? (
     <button
       key={i} type="button" className="t-term"
       onPointerEnter={() => onTerm(p.term!)} onFocus={() => onTerm(p.term!)} onClick={() => onTerm(p.term!)}

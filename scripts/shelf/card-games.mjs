@@ -1,16 +1,46 @@
 /** A card game's candidates: a match on SERVER from a fixed deal, played by a player that fills its board, photographed
- * at the start of each of its turns (`turn5`) and when it has done what it could (`turn5-played`). The strip along the
+ * at the start of each of its turns (`turn5`), when it has done what it could (`turn5-played`) and, where the recipe
+ * says `at`, whenever it may make a move of that kind (`break1`). The strip along the
  * top is cut off: the picture is the board. */
-const ENDS = /end|pass|done/;
+const ENDS = /(^|_)(end|pass|done|keep)/;
 const BLOWS = /attack|strike|raid/;
 /** How many things lie on your side of the board: every id under `you` that is in no hand, pile or yard. */
 const inPlay = (board) => Object.entries(board?.you ?? {}).filter(([where]) => !/hand|grave|discard|deck|library|yard|pile|spent/.test(where))
-  .reduce((n, [, held]) => n + (Array.isArray(held) ? held.length : 0), 0);
+  .reduce((n, [, held]) => n + (Array.isArray(held) ? held.filter((one) => one !== null).length : 0), 0); // an empty place is held open with a null
 
 const wait = (ms) => new Promise((ok) => setTimeout(ok, ms));
 
+/** A picture of it once it stands still: a board may still be loading, painting its glass or calling out the turn. */
+export async function settled(part) {
+  let png = await part.screenshot();
+  for (let tries = 0; tries < 20; tries++) {
+    await wait(1200);
+    const next = await part.screenshot();
+    if (Math.abs(next.length - png.length) < png.length * 0.01) return next;
+    png = next;
+  }
+  return png;
+}
+
+/** A draft's candidates: the pack that lies open after so many picks, with what was taken before it (`pack3`). */
+async function packs(page, { seed, server, picks }) {
+  const ask = async (path, body) => (await fetch(`${server}/api/draft${path}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) })).json();
+  let run = await ask('', { level: 'regular', seed });
+  const taken = [];
+  for (let n = 0; n <= Math.max(...picks) && run.phase === 'pick'; n++) {
+    if (picks.includes(n)) {
+      await page.goto(`${server}/draft/draft/run/${run.id}`);
+      await page.waitForSelector('.dr-car [data-card]', { state: 'attached', timeout: 90000 });
+      taken.push({ name: `pack${n}`, score: run.pack.length, png: await settled(page.locator('.dr-car')) });
+    }
+    run = await ask(`/${run.id}/pick`, { cards: run.pack.slice(0, run.take), made: run.picks.made });
+  }
+  return taken;
+}
+
 export async function cardGame(page, { id, recipe, server, all }) {
-  const { seed = 7, turns = [3, 4, 5, 6, 7, 8], level = 'regular', decks = {} } = recipe;
+  const { turns = [3, 4, 5, 6, 7, 8], level = 'regular', decks = {}, unready, hide, full = inPlay, blows = BLOWS, at } = recipe;
+  const seed = Number(process.env.SEED ?? recipe.seed ?? 7);
   const ask = async (path, body) => {
     const answer = await fetch(`${server}/api/table${path}`, body && { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
     if (!answer.ok) throw new Error(`${path}: ${answer.status} ${(await answer.text()).slice(0, 200)}`);
@@ -20,20 +50,21 @@ export async function cardGame(page, { id, recipe, server, all }) {
     localStorage.setItem('hyperdraft:table:intro', JSON.stringify([game]));
     localStorage.setItem('hyperdraft:table:pace', '"fast"');
   }, id);
+  if (id === 'draft') return packs(page, { seed, server, picks: all ? [0, 2, 3, 4, 7, 9] : [Number(recipe.pick?.slice(4) ?? 3)] });
   let match = await ask('', { game: id, level, seed, ...decks });
   const taken = [];
-  let mine = 0, over = false;
+  let mine = 0, over = false, stood = 0;
   const board = () => match.steps.at(-1)?.board;
   /** Photographs the board as it stands; true when it was the one asked for. */
   const look = async (name) => {
     if (!all && recipe.pick && recipe.pick !== name) return false;
     await page.goto(`${server}/play/${match.id}`);
-    await page.waitForSelector('.t-board [data-thing]', { timeout: 90000 });
-    await page.waitForFunction(() => [...document.images].every((i) => i.complete), null, { timeout: 60000 }).catch(() => {});
-    await wait(900);
+    await page.waitForSelector('.t-board [data-thing]', { state: 'attached', timeout: 90000 }); // the first of them may lie out of sight
     await page.mouse.move(2, 2);
+    if (hide) await page.addStyleTag({ content: `${hide} { visibility: hidden !important; }` });
+    if (unready) await page.waitForFunction((some) => !document.querySelector(some), unready, { timeout: 90000 });
     const things = await page.evaluate(() => new Set([...document.querySelectorAll('.t-board [data-thing]')].map((t) => t.dataset.thing)).size);
-    taken.push({ name, score: things, png: await page.locator('.t-board').screenshot() });
+    taken.push({ name, score: things, png: await settled(page.locator('.t-board')) });
     return !all && recipe.pick === name;
   };
   while (!over && mine < Math.max(...turns)) {
@@ -45,15 +76,22 @@ export async function cardGame(page, { id, recipe, server, all }) {
     const turn = board()?.turn;
     for (let n = 0; n < 40; n++) {
       const can = match.moves.filter((m) => !m.why_not);
-      const quiet = can.filter((m) => !ENDS.test(m.kind) && !BLOWS.test(m.kind)).slice(0, 24);
+      if (at && can.some((m) => m.kind === at) && (await look(`${at}${(stood += 1)}`))) return taken;
+      const kept = can.find((m) => m.kind === 'keep'); // an opening hand is no turn yet
+      if (kept) {
+        match = await ask(`/${match.id}/move`, { move: kept.id, at: match.last });
+        mine = 0;
+        break;
+      }
+      const quiet = can.filter((m) => !ENDS.test(m.kind) && !blows.test(m.kind)).slice(0, 24);
       let best = null, most = inPlay(board());
       for (const m of quiet) {
         const seen = await ask(`/${match.id}/preview`, { move: m.id, at: match.last }).catch(() => null);
-        const now = inPlay(seen?.board ?? seen?.steps?.at(-1)?.board ?? board());
+        const now = full(seen?.board ?? seen?.steps?.at(-1)?.board ?? board());
         if (now > most) [best, most] = [m, now];
       }
       const end = can.find((m) => ENDS.test(m.kind));
-      const move = best ?? (mine % 2 ? can.find((m) => BLOWS.test(m.kind)) : undefined) ?? end ?? quiet[0] ?? can[0];
+      const move = best ?? (mine % 2 ? can.find((m) => blows.test(m.kind)) : undefined) ?? end ?? quiet[0] ?? can[0];
       if (!move) break;
       if (move === end && turns.includes(mine) && (await look(`turn${mine}-played`))) return taken;
       match = await ask(`/${match.id}/move`, { move: move.id, at: match.last });

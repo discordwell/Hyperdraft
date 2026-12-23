@@ -8,7 +8,7 @@ import type { ActionDef, EnemyDef, FlagDef, Game, Op } from "@yard/core";
 import { actionId, enemyId } from "@yard/core";
 import { fixture } from "../../sim/test/contract/fixture.ts";
 import { buildWiki } from "../src/build.ts";
-import { checkPatterns, sectionText } from "../src/checks.ts";
+import { checkPatterns, growsTo, sectionText } from "../src/checks.ts";
 import { buildModel } from "../src/model.ts";
 import type { PackWikiData } from "../src/pack.ts";
 import { packBook, packSource, packWiki } from "../src/pack.ts";
@@ -93,6 +93,17 @@ describe("the check of a foe's moves on its page", () => {
       expect(faultsOf(kept, [WHEN, ...MOVES])).toEqual([]);
       expect(faultsOf(kept, [WHEN, ...MOVES], { lines: { called: "On the last turn: " } })).toEqual([expect.stringContaining("does not print “Old Blow 11”")]);
     });
+  });
+
+  // Regression (2026-12-23): a hit that grows was printed at each of its ten sizes, and now once, with how it grows.
+  it("takes every size of a move that is told by how it grows, and fails one the page's step or end does not reach", () => {
+    const page = "What it does Repeats in order: Pistol 10 (3 more each time it comes, up to 16), then Sling 4x2 (2 more for each stone; 1 less each time it comes, down to 2).";
+    for (const said of ["Pistol 10", "Pistol 13", "Pistol 16", "Sling 4x2 (2 more for each stone)", "Sling 3x2 (2 more for each stone)", "Sling 2x2 (2 more for each stone)"]) expect(growsTo(page, said), said).toBe(true);
+    for (const said of ["Pistol 12", "Pistol 19", "Pistol 7", "Gun 13", "Sling 3x2", "Sling 5x2 (2 more for each stone)", "Sling 1x2 (2 more for each stone)"]) expect(growsTo(page, said), said).toBe(false);
+    const hit = (id: string, amount: number): ActionDef => ({ id: actionId(id), name: "Pistol", effect: [{ op: "attack", amount, times: 1 }] });
+    const growing: EnemyDef = { ...dummy, pattern: { ...dummy.pattern, actions: [hit("p1", 10), hit("p2", 13), hit("p3", 16)], opener: ["p1", "p2"].map((x) => actionId(x)), then: { kind: "cycle", order: [actionId("p3")] } } };
+    expect(faults({ foldsFrom: 2 }, [growing])).toEqual([]);
+    expect(faults({ foldsFrom: 2 }, [growing], (html) => html.replaceAll("up to 16", "up to 13"))).toEqual([expect.stringContaining("does not print “Pistol 16”")]);
   });
 
   it("holds the moves of a foe met later, and of what one comes back as, behind the press", () => {

@@ -1,8 +1,8 @@
 // What a player sees of the gods (synthesis 2.6 to 2.8, 11.5; promise 23): the view (`DebtView`, eight places), the
 // counts (debts, blessings), the rules, the narration, and the owner's line. Unit `debt-hub`.
 //
-// The gods' own lines are the story's (`bible/story.ts` strings `gods/...`): what they say as a blessing is taken
-// (`gods/taken/<kind>`), as she walks on (`gods/refused/act-N`), as a feat they have seen lets nothing go (`gods/seen`).
+// The gods' own lines are the story's (`bible/story.ts` strings `gods/...`): as a feat they have seen lets nothing go
+// (`gods/seen`). As a blessing is offered, taken or walked past they say nothing.
 // The owner's line is built as given (LN264). Their paths stay `gods/...` until the bible renames them (ask
 // T7-story-ids, the bible's unit's to answer); `said` is the one place that reads them.
 
@@ -27,14 +27,8 @@ export const OWNER_LINE = "yeah, consequences are for other people.";
 /** The story's strings of the gods' lines start with this (ask T7-story-ids would rename it with the bible's paths). */
 export const GODS_PATHS = "gods";
 
-/** One of the gods' lines in the story's strings (`seen`, `taken/<kind>`, `refused/act-N`), or null. */
+/** One of the gods' lines in the story's strings (`seen`), or null. */
 export const said = (path: string): string | null => story.strings?.find((x) => x.path === `${GODS_PATHS}/${path}`)?.text ?? null;
-
-/**
- * A gods' line as the log tells it: each sentence opens with a capital, as the log opens the first (T5 r7 finding 14:
- * "We've got you now. we won't let go." read as half a style). The story writes them lower case for the screen.
- */
-export const toldAs = (line: string | null): string | null => (line === null ? null : line.replace(/(^|[.!?]\s+)([a-z])/g, (_, a: string, b: string) => `${a}${b.toUpperCase()}`));
 
 /** A god's name as a sentence opens with it ("The Carver"). */
 const God = (k: Kind): string => gods[k].name.replace(/^the /, "The ");
@@ -204,7 +198,7 @@ export function debtRules(t: DebtTuning = DEBT_TUNING): readonly MechRule[] {
   return [
     {
       id: "debt.offer",
-      text: `After your first fight and at every Rest the dark gods show you ${t.shown} blessings you don't hold. Take any of them, up to ${t.perAct} an act and ${t.perRun} a run, or walk on. Moving on turns them down too.`,
+      text: `After the first fight of Acts 1 to 3 and at every Rest the dark gods show you ${t.shown} blessings you don't hold. Take any of them, up to ${t.perAct} an act and ${t.perRun} a run, or walk on. Moving on turns them down too.`,
     },
     { id: "debt.debt", text: "A blessing works from the moment you take it, and it's yours for good. It is a debt to its god too, a crack in your board." },
     {
@@ -224,7 +218,7 @@ export function debtRules(t: DebtTuning = DEBT_TUNING): readonly MechRule[] {
     // counter says how many more a debt needs; how many debts one line lets go is left for play to show (LN615).
     {
       id: "debt.feats",
-      text: `The feat each act asks. Act 1: an Ultimate, four of one kind, or a Hat Trick, one each of three kinds. Act 2: the 4x4, four of one kind and one each of the other three. Acts 3 and 4: the Emperor's Own Groove, four of each. A god takes only a feat his kind is in: his Ultimate, a Hat Trick with his kind, a 4x4 that is four of his kind. Every god takes the Groove. At the Last Park, two Grooves in one line is the 8x4. Land it with all eight blessings free and clear, and once Velvet is at 1 you can skate with her.`,
+      text: `The feat each act asks. Act 1: an Ultimate, four of one kind, or a Hat Trick, one each of three kinds. Act 2: the 4x4, four of one kind and one each of the other three. Acts 3 and 4: the Emperor's Own Groove, four of each. A god takes only a feat his kind is in: his Ultimate, a Hat Trick with his kind, a 4x4 that is four of his kind. Every god takes the Groove. At the Last Park, two Grooves in one line is the 8x4. Land it with all eight blessings free and clear, and once the last boss is at 1 you can skate with her.`,
     },
     ...(t.seen === "act1" ? [{ id: "debt.seen", text: "In Act 1 a feat that has let a debt go lets no other go." }] : []),
     { id: "debt.blessings", text: `The blessings, by god. ${byGod}` },

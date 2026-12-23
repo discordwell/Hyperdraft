@@ -59,7 +59,8 @@ const RELICS: readonly RelicDef[] = Object.entries(SLICE_KEEPSAKES).map(([k, r])
   passives: { triggers: [], statics: [] },
   mech: r.data as unknown as Json,
   ...keepsakeCore(r.data),
-  ...(r.act === undefined ? {} : { acts: [r.act] }),
+  ...(r.acts === undefined ? {} : { acts: r.acts }),
+  ...(r.of === undefined ? {} : { place: { at: "case", cases: [fightId(r.of)] } }),
 }));
 
 // ---- the economy ---------------------------------------------------------------------------------------------------
@@ -85,7 +86,8 @@ const economy: Economy = {
   relicPrice: { common: 150, uncommon: 250, rare: 300 },
   removal: { base: 75, step: 25 },
   // Five cards, three keepsakes, and the clean-out until a card can be left at home: then practice is sold in its place.
-  fence: { cards: 5, relics: 3, halfPrice: 0, ...(FALL_TUNING.collection ? { removal: "none" as const } : {}) },
+  // She stays till she leaves: two of two fresh players were startled when their last buy shut the door on them (2026-12-23).
+  fence: { cards: 5, relics: 3, halfPrice: 0, stays: "open", ...(FALL_TUNING.collection ? { removal: "none" as const } : {}) },
   // The owner, 2026-12-22: "that's a pelagic change because when you can swap cards around, there's no downside. I want
   // skip to be a meaningful choice." So a pass pays only where a card taken can be left at home.
   ...(FALL_TUNING.collection ? { passPays: { health: FALL_TUNING.pass.heal, gold: FALL_TUNING.pass.catch } } : {}),
@@ -144,41 +146,48 @@ function boardLead(act: 1 | 2 | 3, kind: LeadKind, target: CaseId): LeadDef {
   return { id: leadId(`lead_a${act}_${kind}`), act, kind, title: `Act ${act} ${kind}`, lifespan: 6, cold: { cold: "vanish" }, target: { kind: "case", case: target }, reads: [] };
 }
 
-const actFights = (act: 1 | 2 | 3, tier: "normal" | "elite" | "boss"): CaseId[] => FIGHTS.filter((f) => f.act === act && f.tier === tier).map((f) => fightId(f.key));
+const actFights = (act: 1 | 2 | 3, tier: "normal" | "elite"): CaseId[] => FIGHTS.filter((f) => f.act === act && f.tier === tier).map((f) => fightId(f.key));
 
-function actOf(act: 1 | 2 | 3): { readonly def: ActDef; readonly leads: readonly LeadDef[] } {
+function actOf(act: 1 | 2 | 3, bossesDealt: readonly string[]): { readonly def: ActDef; readonly leads: readonly LeadDef[] } {
   const plain = actFights(act, "normal");
   const hard = actFights(act, "elite");
-  const [boss] = actFights(act, "boss");
+  const [boss, ...bosses] = FIGHTS.filter((f) => f.act === act && bossesDealt.includes(f.key)).map((f) => fightId(f.key));
   const [first, ...more] = plain;
   if (first === undefined || hard[0] === undefined || boss === undefined) throw new Error(`content/index.ts: act ${act} lacks a plain fight, a hard fight or a boss (content/keys.ts FIGHTS)`);
   const leads = [boardLead(act, "midpoint", first), boardLead(act, "elite", hard[0]), boardLead(act, "street", first)];
   return {
-    def: { act, name: ACT_NAMES[act], coldOpens: [first, ...more], boss: { variants: [], fallback: boss }, midpoint: leads[0]!.id, elites: [leads[1]!.id], pool: [], street: [leads[2]!.id] },
+    def: { act, name: ACT_NAMES[act], coldOpens: [first, ...more], boss: { variants: [], fallback: boss }, midpoint: leads[0]!.id, elites: [leads[1]!.id], pool: [], street: [leads[2]!.id], ...(bosses.length === 0 ? {} : { others: { bosses: bosses.map((b) => ({ variants: [], fallback: b })) } }) },
     leads,
   };
 }
 
-const ACTS = ([1, 2, 3] as const).map(actOf);
+/** The bosses in the deal: every one that is drawn. */
+const DEALT: readonly string[] = FIGHTS.filter((f) => f.tier === "boss" && f.undrawn !== true).map((f) => f.key);
+/** The acts with these of their bosses in the deal; an act none is named of keeps all of its own. */
+function actsWith(bosses: readonly string[]): readonly [ActDef, ActDef, ActDef] {
+  const def = (act: 1 | 2 | 3): ActDef => {
+    const named = FIGHTS.filter((f) => f.act === act && f.tier === "boss" && bosses.includes(f.key)).map((f) => f.key);
+    return actOf(act, named.length === 0 ? DEALT : named).def;
+  };
+  return [def(1), def(2), def(3)];
+}
 
 // ---- the intro ---------------------------------------------------------------------------------------------------------
 
 /**
- * The run's introduction, the story's first scene (bible/story.ts `a1-intro`): each of its
+ * The run's introduction, the story's first two scenes (bible/story.ts `a1-intro` and `a1-call`): each of their
  * pictures is a screen, its lines under it by who says them, so the text game prints it before the first screen and the
- * shell draws it over a new run's first page. A picture is `panel/intro_<n>`, painted by the art run.
+ * shell draws it over a new run's first page (client/intro.ts). A picture is `panel/intro_<n>`, painted by the art run.
  */
 function introScreens(): readonly [IntroScreen, ...IntroScreen[]] {
-  const scene = story.scenes.find((s) => s.key === "a1-intro");
-  if (scene === undefined) throw new Error("content/index.ts: the story has no a1-intro scene");
   const nameOf = (by: string): string => story.cast.find((c) => c.id === by)?.name ?? by;
   const screens: { picture: string; lines: IntroLine[] }[] = [];
-  for (const l of scene.lines ?? []) {
+  for (const l of story.scenes.filter((s) => s.key === "a1-intro" || s.key === "a1-call").flatMap((s) => s.lines ?? [])) {
     if (/\bpicture\b/.test(l.when ?? "") || screens.length === 0) screens.push({ picture: `panel/intro_${screens.length + 1}`, lines: [] });
     screens.at(-1)!.lines.push({ by: nameOf(l.by), text: l.text });
   }
   const [head, ...rest] = screens;
-  if (head === undefined) throw new Error("content/index.ts: the intro scene has no lines");
+  if (head === undefined) throw new Error("content/index.ts: the story has no intro");
   return [head, ...rest];
 }
 
@@ -193,9 +202,9 @@ const content: Content = {
   enemies: indexById(FOE_DEFS),
   cases: indexById(FIGHT_DEFS),
   people: {},
-  leads: indexById(ACTS.flatMap((a) => a.leads)),
+  leads: indexById(([1, 2, 3] as const).flatMap((act) => actOf(act, DEALT).leads)),
   flags: {},
-  acts: [ACTS[0]!.def, ACTS[1]!.def, ACTS[2]!.def],
+  acts: actsWith(DEALT),
   starterDeck: STARTER.map((k) => cardId(idOf(k))),
   hardJunk: JUNK.id,
   map: MAP,
@@ -234,11 +243,18 @@ const words: Partial<Words> = {
   // Every fight is won by felling the hunter, so how it was won says nothing.
   fightPassed: "Fight won",
   discardPile: "Spent pile",
-  exhaust: "Used up",
+  exhaust: "Gone until the fight ends",
   hardJunk: "Hard's price: it takes a draw. Nothing plays it or cleans it out, but it can go into the ink.",
   junkRefused: "nothing plays it",
   unknownHolds: "two or three ways on, each with its price",
 };
+
+/**
+ * The game with these bosses in its deal, by their fights' keys: of an act that has any among them, no others. With one of an
+ * act's two, every run meets that one. A trial or a test that wants an undrawn boss in whole runs, or one alone, plays it. The sims
+ * force one from their command line: `--content acts.0.boss.fallback=boss_1b` puts Gloves at the end of Act 1.
+ */
+export const dealing = (bosses: readonly string[]): Game => ({ ...game, content: { ...game.content, acts: actsWith(bosses) } });
 
 /** A module typed by its own state, held as the chassis holds every module. */
 const held = (m: unknown): Mechanic => m as Mechanic;

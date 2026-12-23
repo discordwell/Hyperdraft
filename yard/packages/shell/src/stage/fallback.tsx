@@ -5,10 +5,11 @@
 
 import type { CSSProperties } from "react";
 import { useEffect, useState } from "react";
+import { again } from "../art/again.ts";
 import { useComing } from "../art/use-coming.ts";
 import type { ArtTable, StageFigure, StageScene, StageTable } from "../game.ts";
 import type { Measured } from "./drawing.ts";
-import { STAND_IN_BOX, measure, raster, svgUrl } from "./drawing.ts";
+import { STAND_IN_BOX, measure, raster, svgUrl, turnsAbout } from "./drawing.ts";
 import type { StageTokens } from "./light.ts";
 import { DARK_K, POOL_ALPHA, SHADOW_ALPHA, TURNED, VALUE } from "./light.ts";
 import { backdropSource, underBackdrop } from "./place.ts";
@@ -51,23 +52,31 @@ export function stillBox(f: Pick<StageFigure, "feet" | "height">, canvas: { read
 
 const inks = new Map<string, Ink>();
 
-/** A drawing's ink, measured once a source; null until it is, and where the browser will not read it. */
-function useInk(src: string): Ink | null {
+/** A drawing's ink, measured once a source; null until it is, and where the browser will not read it. A picture that does not come is asked for again (art/again.ts). */
+function useInk(src: string, mirrored = false): Ink | null {
   const [, landed] = useState(0);
+  const key = mirrored ? `${src}|mirrored` : src;
   useEffect(() => {
-    if (inks.has(src)) return;
+    if (inks.has(key)) return;
     let live = true;
-    raster(src)
-      .then((c) => {
-        inks.set(src, measure(c));
-        if (live) landed((n) => n + 1);
-      })
-      .catch(() => {});
+    let askNoMore = () => {};
+    const get = (): void =>
+      void raster(src, undefined, mirrored).then(
+        (c) => {
+          inks.set(key, measure(c));
+          if (live) landed((n) => n + 1);
+        },
+        () => {
+          if (live) askNoMore = again(src, get);
+        },
+      );
+    get();
     return () => {
       live = false;
+      askNoMore();
     };
-  }, [src]);
-  return inks.get(src) ?? null;
+  }, [src, mirrored, key]);
+  return inks.get(key) ?? null;
 }
 
 /**
@@ -80,7 +89,8 @@ function Figure(props: { readonly f: StageFigure; readonly table: StageTable; re
   const rest = f.kind === "down" && poses.includes("defeat") ? "defeat" : (poses[0] ?? "idle");
   const standIn = props.art.standIn(f.art)(STAND_IN_BOX);
   const own = { rest: props.art.figure(f.art, rest), idle: props.art.figure(f.art, poses[0] ?? "idle") };
-  const ink = { standIn: useInk(svgUrl(standIn)), rest: useInk(own.rest ?? svgUrl(standIn)), idle: useInk(own.idle ?? svgUrl(standIn)) };
+  const about = turnsAbout(props.art, f.art, f.faces);
+  const ink = { standIn: useInk(svgUrl(standIn)), rest: useInk(own.rest ?? svgUrl(standIn), about && own.rest !== null), idle: useInk(own.idle ?? svgUrl(standIn), about && own.idle !== null) };
   // Its stand-in stands in its place until its pictures are here and measured (markup made outside a browser never measures).
   const picture = typeof Image === "undefined" || (ink.rest !== null && ink.idle !== null) ? own.rest : null;
   const drawn = picture === null ? standIn : null;
@@ -90,7 +100,7 @@ function Figure(props: { readonly f: StageFigure; readonly table: StageTable; re
   // As the WebGL stage sizes it: 0.42 of the figure's width, a figure about 0.4 of its height wide.
   const shadow = h * 0.4 * 0.42 * (f.weight === "small" ? 1.6 : 1);
   const lies = f.turned === true ? ` rotate(${(f.faces === "right" ? 1 : -1) * TURNED.lean}rad)` : "";
-  const box: CSSProperties = { position: "absolute", ...at, transform: `${at.transform ?? ""}${lies}`.trim() || undefined, filter: figureFilter(f, tokens) };
+  const box: CSSProperties = { position: "absolute", ...at, transform: `${at.transform ?? ""}${lies}${about && picture !== null ? " scaleX(-1)" : ""}`.trim() || undefined, filter: figureFilter(f, tokens) };
   const floor = (wide: number, style: CSSProperties) => <div style={{ position: "absolute", left: f.feet.x - wide / 2, top: f.feet.y - wide * 0.11, width: wide, height: wide * 0.22, borderRadius: "50%", ...style }} />;
   return (
     <>
@@ -109,9 +119,9 @@ function Figure(props: { readonly f: StageFigure; readonly table: StageTable; re
 }
 
 /** The backdrop's picture, covering the stage from its foot up, over the drawing that stands in for it until it is here. */
-function Place(props: { readonly url: string; readonly drawing: () => string; readonly w: number; readonly h: number; readonly holds: string }) {
+function Place(props: { readonly url: string; readonly drawing: () => string; readonly w: number; readonly h: number; readonly holds: string; readonly raised?: number | undefined }) {
   const c = useComing(props.url, props.drawing);
-  return <img ref={c.ref} src={props.url} alt="" draggable={false} decoding="sync" onLoad={c.onLoad} data-art-coming={c.coming ? "" : undefined} style={{ position: "absolute", left: 0, top: 0, width: props.w, height: props.h, objectFit: "cover", objectPosition: `center ${props.holds}`, ...c.style }} />;
+  return <img ref={c.ref} src={c.src} alt="" draggable={false} decoding="sync" onLoad={c.onLoad} onError={c.onError} data-art-coming={c.mark} style={{ position: "absolute", left: 0, top: -(props.raised ?? 0), width: props.w, height: props.h, objectFit: "cover", objectPosition: `center ${props.holds}`, ...c.style }} />;
 }
 
 /**
@@ -129,7 +139,7 @@ export function StageUnder(props: { readonly scene: StageScene; readonly table: 
   const fill = { position: "absolute", left: 0, top: 0, width: wide, height: s.rect.h } as const;
   return (
     <div data-stage="under" aria-hidden="true" style={{ position: "absolute", inset: 0, overflow: "hidden" }}>
-      {src.kind === "picture" ? <Place key={src.url} url={src.url} drawing={() => underBackdrop(props.table, props.art, s.backdrop, size)} w={wide} h={s.rect.h} holds={holdsAt(props.table, s.backdrop)} /> : <div style={fill} dangerouslySetInnerHTML={{ __html: src.svg }} />}
+      {src.kind === "picture" ? <Place key={src.url} url={src.url} drawing={() => underBackdrop(props.table, props.art, s.backdrop, size)} w={wide} h={s.rect.h} holds={holdsAt(props.table, s.backdrop)} raised={s.raised} /> : <div style={fill} dangerouslySetInnerHTML={{ __html: src.svg }} />}
       {props.figures && (
         <div style={{ position: "absolute", left, top: 0 }}>
           {[...s.figures].sort((a, b) => a.feet.y - b.feet.y).map((f) => (
@@ -155,7 +165,7 @@ export function StageFallback(props: { readonly scene: StageScene; readonly tabl
     <div data-stage="fallback" aria-hidden="true" style={{ position: "absolute", inset: 0, overflow: "hidden", background: props.tokens.shade }}>
       {/* A picture covers the stage, centred across and standing on its bottom (backdrop.ts `coverRect`); a drawing was made for its size. */}
       {src.kind === "picture" ? (
-        <Place key={src.url} url={src.url} drawing={() => underBackdrop(props.table, props.art, s.backdrop, size)} w={wide} h={s.rect.h} holds={holdsAt(props.table, s.backdrop)} />
+        <Place key={src.url} url={src.url} drawing={() => underBackdrop(props.table, props.art, s.backdrop, size)} w={wide} h={s.rect.h} holds={holdsAt(props.table, s.backdrop)} raised={s.raised} />
       ) : (
         <img src={svgUrl(src.svg)} alt="" draggable={false} style={{ position: "absolute", left: 0, top: 0, width: wide, height: s.rect.h, objectFit: "fill" }} />
       )}

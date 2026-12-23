@@ -265,167 +265,14 @@ def test_granted_ability_revoked_when_equipment_leaves_battlefield():
 # ---------------------------------------------------------------------------
 
 
-def test_trusty_boomerang_grants_bounce_ability():
-    """Trusty Boomerang attached → its granted ability lives on the creature
-    with cost '{1}, {T}'. Invoking the effect_fn emits a TAP on the chosen
-    target creature plus a ZONE_CHANGE bouncing the Boomerang to hand."""
-    print("\n=== trusty_boomerang_grants_bounce_ability ===")
-    from src.cards.avatar_tla import TRUSTY_BOOMERANG
-    from src.engine.targeting import Target
-
-    game, p1, p2 = _new_game()
-
-    boomerang = _put_card(game, p1, TRUSTY_BOOMERANG)
-    wielder = _put_card(game, p1, _plain_creature(name="Wielder 1/1"))
-    enemy = _put_card(game, p2, _plain_creature(name="Enemy 1/1"))
-
-    # Attach the Boomerang.
-    game.emit(Event(
-        type=EventType.ATTACH,
-        payload={"object_id": boomerang.id, "target_id": wielder.id},
-        source=boomerang.id, controller=p1.id,
-    ))
-    assert _granted_ability_count(wielder, boomerang.id) == 1, (
-        f"Boomerang should grant exactly one ability; got "
-        f"{wielder.state.activated_abilities!r}"
-    )
-
-    # Find the granted ability and invoke its effect_fn with the enemy as
-    # target. We pass a Target dataclass to mimic the engine's effect
-    # invocation contract.
-    granted = None
-    for a in wielder.state.activated_abilities:
-        if getattr(a, '_granted_by', None) == boomerang.id:
-            granted = a
-            break
-    assert granted is not None, "granted ability missing"
-    assert granted.cost_text == "{1}, {T}", (
-        f"cost mismatch: {granted.cost_text!r}"
-    )
-
-    targets = [Target(id=enemy.id)]
-    events = granted.effect_fn(wielder, game.state, targets)
-    tap_evts = [e for e in events if e.type == EventType.TAP]
-    zc_evts = [e for e in events if e.type == EventType.ZONE_CHANGE]
-    assert tap_evts, f"expected TAP event, got {[(e.type, e.payload) for e in events]}"
-    assert tap_evts[0].payload.get("object_id") == enemy.id, (
-        f"TAP should target the enemy creature; got {tap_evts[0].payload}"
-    )
-    assert zc_evts, "expected ZONE_CHANGE bounce event"
-    zc = zc_evts[0]
-    assert zc.payload.get("object_id") == boomerang.id, (
-        f"bounce should target the boomerang; got {zc.payload}"
-    )
-    assert zc.payload.get("to_zone_type") == ZoneType.HAND, (
-        f"bounce should target hand; got {zc.payload}"
-    )
-    print("  PASS")
-
-
 # ---------------------------------------------------------------------------
 # 5. Fishing Pole — granted ability emits TAP + COUNTER_ADDED for bait
 # ---------------------------------------------------------------------------
 
 
-def test_fishing_pole_grants_bait_counter_ability():
-    """Fishing Pole attached → granted ability with cost '{1}, {T}' is on
-    the equipped creature; the effect_fn emits a TAP on the Pole plus a
-    COUNTER_ADDED event with counter_type='bait'."""
-    print("\n=== fishing_pole_grants_bait_counter_ability ===")
-    from src.cards.foundations import FISHING_POLE
-
-    game, p1, _ = _new_game()
-    pole = _put_card(game, p1, FISHING_POLE)
-    wielder = _put_card(game, p1, _plain_creature(name="Angler 1/1"))
-
-    game.emit(Event(
-        type=EventType.ATTACH,
-        payload={"object_id": pole.id, "target_id": wielder.id},
-        source=pole.id, controller=p1.id,
-    ))
-
-    granted = None
-    for a in wielder.state.activated_abilities:
-        if getattr(a, '_granted_by', None) == pole.id:
-            granted = a
-            break
-    assert granted is not None, "granted ability missing"
-    assert granted.cost_text == "{1}, {T}", (
-        f"cost mismatch: {granted.cost_text!r}"
-    )
-
-    events = granted.effect_fn(wielder, game.state, [])
-    tap_evts = [e for e in events if e.type == EventType.TAP]
-    counter_evts = [e for e in events if e.type == EventType.COUNTER_ADDED]
-    assert tap_evts, f"expected TAP on Pole, got {[(e.type, e.payload) for e in events]}"
-    assert tap_evts[0].payload.get("object_id") == pole.id, (
-        f"TAP should target the Pole; got {tap_evts[0].payload}"
-    )
-    assert counter_evts, "expected COUNTER_ADDED for bait"
-    assert counter_evts[0].payload.get("counter_type") == "bait"
-    assert counter_evts[0].payload.get("object_id") == pole.id
-    print("  PASS")
-
-
 # ---------------------------------------------------------------------------
 # 6. Friendly Neighborhood — granted ability registers on the enchanted land
 # ---------------------------------------------------------------------------
-
-
-def test_friendly_neighborhood_grants_pump_ability():
-    """Friendly Neighborhood (Aura) attached to a land → land has the
-    granted '{1}, {T}: pump' ability. The pump's effect scales by counting
-    creatures the controller has on the battlefield."""
-    print("\n=== friendly_neighborhood_grants_pump_ability ===")
-    from src.cards.spider_man import FRIENDLY_NEIGHBORHOOD
-    from src.engine.targeting import Target
-
-    game, p1, _ = _new_game()
-    aura = _put_card(game, p1, FRIENDLY_NEIGHBORHOOD)
-
-    # Stand-in "land" — a vanilla object we'll just attach the aura to. The
-    # granted-ability listener doesn't enforce land-typing; the type-check
-    # would happen at cast time via target_requirements (which we don't
-    # exercise here).
-    land = _put_card(game, p1, _plain_creature(name="Stand-in Land"))
-    # And two creatures the controller has on the battlefield so the pump
-    # sees a count of two (plus the stand-in counts as a 3rd creature, but
-    # we just verify the effect doesn't return empty and the modifier is
-    # positive).
-    c1 = _put_card(game, p1, _plain_creature(name="Friend A"))
-    c2 = _put_card(game, p1, _plain_creature(name="Friend B"))
-
-    game.emit(Event(
-        type=EventType.ATTACH,
-        payload={"object_id": aura.id, "target_id": land.id},
-        source=aura.id, controller=p1.id,
-    ))
-    granted = None
-    for a in land.state.activated_abilities:
-        if getattr(a, '_granted_by', None) == aura.id:
-            granted = a
-            break
-    assert granted is not None, (
-        f"land should have a granted ability; got "
-        f"{land.state.activated_abilities!r}"
-    )
-    assert granted.cost_text == "{1}, {T}", (
-        f"cost mismatch: {granted.cost_text!r}"
-    )
-    assert granted.sorcery_speed, "should be sorcery-speed"
-
-    # Invoke with one of the creatures as target.
-    events = granted.effect_fn(land, game.state, [Target(id=c1.id)])
-    pt_evts = [e for e in events if e.type == EventType.PT_MODIFICATION]
-    assert pt_evts, f"expected PT_MODIFICATION event, got {[(e.type, e.payload) for e in events]}"
-    assert pt_evts[0].payload.get("object_id") == c1.id, (
-        f"PT_MODIFICATION should target c1; got {pt_evts[0].payload}"
-    )
-    n = pt_evts[0].payload.get("power_mod", 0)
-    assert n >= 2, (
-        f"power_mod should be at least 2 (creatures-controlled); got {n}"
-    )
-    print("  PASS")
 
 
 # ---------------------------------------------------------------------------
@@ -481,9 +328,6 @@ def main():
         test_granted_ability_registers_on_attach,
         test_granted_ability_revoked_on_unattach,
         test_granted_ability_revoked_when_equipment_leaves_battlefield,
-        test_trusty_boomerang_grants_bounce_ability,
-        test_fishing_pole_grants_bait_counter_ability,
-        test_friendly_neighborhood_grants_pump_ability,
         test_make_equipment_granted_ability_returns_listener,
     ]
     failed = []

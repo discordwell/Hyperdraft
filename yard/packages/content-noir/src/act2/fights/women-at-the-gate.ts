@@ -38,7 +38,7 @@ export const womenAtTheGate: Fight = {
     id: WOMEN_AT_THE_GATE, name: "The Women at the Gate", act: 2, tier: "normal", street: false,
     mech: says(`You can't hit a man while his wife stands there. Every ${NAME} names, one of them stops pushing.`, `${NAME} names, and one stops pushing`),
     place: { plate: "bg/case/the_women_at_the_gate", mirror: false, ways: [] },
-    opening: { who: { by: "person", person: NELL }, says: "They don't answer to anything else. You have to say their names." },
+    opening: null,
     people: [{ who: NELL, at: 0.06 }, { who: MRS_SABO_PERSON, at: { x: 0.565, lift: 0.05 } }, { who: MRS_URBAN, at: { x: 0.71, lift: 0.05 } }],
     enemies: [slot(PUSHER), slot(PUSHER), slot(PUSHER), slot(PRECINCT_DICK)],
     // More of them than it is worth beating: what is in the crates is why you came.
@@ -60,7 +60,7 @@ export const womenAtTheGate: Fight = {
   leads: [
     {
       def: { id: leadId("a2_27_the_women_at_the_gate"), act: 2, kind: "midpoint", title: "The Women at the Gate", lifespan: 6, cold: { cold: "vanish" }, target: { kind: "case", case: WOMEN_AT_THE_GATE }, reads: [RANG_MIDPOINT] },
-      says: "They come up at shift change and walk right past us. My Walt too. He carried me over a doorstep once.",
+      says: "The deep shift comes up and walks right past us. My own Walt doesn't know me.",
       by: "bust/nell", pin: "bust/nell",
       story: { channel: "door", shows: { glass: "office/glass/nell" } },
     },
@@ -69,8 +69,7 @@ export const womenAtTheGate: Fight = {
   story: {
     speaker: "bust/mrs_sabo", knows: ["cut"],
     picture: { cracked: "close/down_number_nine", when: [{ when: [{ cond: "flag", flag: WALT_HOME, set: true }], then: "close/down_number_nine.walt_home" }] },
-    cracked: ["He came when I called him. Eleven years married, and that's the first time."],
-    passed: ["That was my husband you hit. I'd have liked to be asked first."],
+    cracked: [],
     hands: { by: "bust/nell" },
   },
 };

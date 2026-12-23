@@ -1,7 +1,7 @@
 // Closing a case and its rewards (rules 96, 100-102, 123-125). Unit: run layer (U5).
 
 import type { Action } from "../actions.ts";
-import type { ByRarity, CaseTier, EndingSays, EndingSlot, Gold, Line, PassPay, PayWay, PlayableCardDef, PrizeThing, RelicDef, RelicRarity, StopDoes } from "../content.ts";
+import type { ByRarity, CardDef, CaseTier, EndingSays, EndingSlot, Gold, Line, PassPay, PayWay, PlayableCardDef, PrizeThing, RelicDef, RelicRarity, StopDoes } from "../content.ts";
 import type { CardId, CaseId, RelicId, Seed } from "../ids.ts";
 import type { Effect } from "../ops.ts";
 import type { EncSim, Game, Sim } from "../rules.ts";
@@ -10,7 +10,7 @@ import { cardsTaken } from "../state.ts";
 import type { EncounterKey, RngKey } from "../rng-keys.ts";
 import { rngKeys } from "../rng-keys.ts";
 import { drawFrom, drawWeighted, rollBelow, rollIndex, shuffled } from "../rng.ts";
-import { cardDef, caseDef, createCard, dropFromRun, gainPlace, relicDef } from "../engine/lookup.ts";
+import { cardDef, caseDef, createCard, deckCards, dropFromRun, gainPlace, relicDef } from "../engine/lookup.ts";
 import { healPlayer } from "../engine/damage.ts";
 import { drive, evalAmount, evalCondition, runEffect } from "../engine/interpreter.ts";
 import { activeTriggers, fireHook } from "../engine/triggers.ts";
@@ -27,7 +27,7 @@ import { runCondition } from "./flags.ts";
 import type { EndingPanel } from "../events.ts";
 import { wordsOf } from "../text/words.ts";
 import type { OfferPlace } from "../mechanic.ts";
-import { applyHub, hubAtOf, hubOffers, mechOffer, mechOfferCards, mechOffersRelic, mechOfferTier, mechOfferWeight, mechRelicSuits, settleRun } from "../mechanic.ts";
+import { applyHub, hubAtOf, hubOffers, mechEarned, mechOffer, mechOfferCards, mechOfferTier, mechOfferWeight, mechOffersRelic, mechRelicSuits, settleRun } from "../mechanic.ts";
 import { actKeepsKit, dealFindOf, startKit } from "./kit.ts";
 import { dealRule } from "../content.ts";
 import { inPurse } from "../engine/energy.ts";
@@ -61,11 +61,13 @@ export function healRun(sim: Sim, n: number): number {
   return healed;
 }
 
+/** Money gained, or spent (`delta` below 0). What is gained is heard by the defining module (mechanic.ts `Mechanic.earned`). */
 export function gainGold(sim: Sim, delta: number): void {
   const run = sim.state.run;
   run.gold += delta;
   sim.log.emit({ e: "gold", delta, after: run.gold });
   inPurse(sim);
+  if (delta > 0) mechEarned(sim, delta);
 }
 
 /**
@@ -209,6 +211,22 @@ export function fenceOnlyCards(game: Game): RewardCard[] {
 }
 
 /**
+ * The cards of `from` that may stand in an offer to somebody with this deck, beside the cards already `laid` in it: a card
+ * that only makes a thing (CardDef `onlyMakes`) stands where one of those spends it. Where that leaves none, all may.
+ */
+export function ofUse(game: Game, deck: readonly { readonly card: string }[], laid: readonly CardId[], from: readonly RewardCard[]): readonly RewardCard[] {
+  if (from.every((c) => c.onlyMakes === undefined)) return from;
+  const cards = game.content.cards as Readonly<Record<string, CardDef | undefined>>;
+  const spends = (id: string): readonly string[] => {
+    const def = cards[id];
+    return def === undefined || def.type === "junk" ? [] : (def.spends ?? []);
+  };
+  const spent = new Set([...deck.map((c) => c.card), ...laid].flatMap((id) => spends(id)));
+  const may = from.filter((c) => c.onlyMakes === undefined || spent.has(c.onlyMakes));
+  return may.length > 0 ? may : from;
+}
+
+/**
  * Rule 100's gold for the fight `enc` closes: a whole number in its tier's range (content `goldRange`; LN540), each as
  * likely, drawn once on a key of its own so no other roll of the run moves; one number draws no roll. The log's `gold`
  * says what was paid. `stop`: what the map's stop pays in the tier's place. What the relics held make of it is in it.
@@ -302,7 +320,8 @@ function rollOffer(game: Game, run: RunState, key: RngKey, slots: readonly Offer
     const n = ROLLS_PER_CARD * i;
     const at: OfferPlace = { place: i, of: slots.length, tier, roll: (k, below) => rollBelow(run.seed, key, PLACE_ROLLS + k, below) };
     const weight = new Map(weigh === null ? [] : pool.map((c) => [c.id, weigh(c.id, at)] as const));
-    const all = pool.filter((c) => !out.some((o) => o.card === c.id));
+    const laid = out.map((o) => o.card);
+    const all = ofUse(game, deckCards(run), laid, pool.filter((c) => !laid.includes(c.id)));
     // A card that weighs 0 does not stand here, unless every one does.
     const may = all.filter((c) => weight.get(c.id) !== 0);
     const left = may.length > 0 ? may : all;

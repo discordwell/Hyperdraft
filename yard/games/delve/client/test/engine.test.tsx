@@ -366,11 +366,11 @@ describe("what the turn promises", () => {
       for (const a of run.steps.map((x) => x.before)) {
         if (a.turn === null || a.inner.screen.view !== "encounter") continue;
         for (const h of a.inner.screen.hand) {
-          // A card's width is the last sentence of its words (A1 r1, ask T7-width-opening).
-          const said = /(?:^|\. )Width (\d+)\.$/.exec(h.text);
-          if (said === null) continue;
-          expect(a.turn.widths[h.uid as unknown as number], `${h.name}: ${h.text}`).toBe(Number(said[1]));
-          seen.add(Number(said[1]));
+          // A card's width is the last sentence of its words (A1 r1, ask T7-width-opening), and one that says none is one
+          // block wide (2026-12-23, the keyword Width's tip).
+          const said = Number(/(?:^|\. )Width (\d+)\.$/.exec(h.text)?.[1] ?? 1);
+          expect(a.turn.widths[h.uid as unknown as number], `${h.name}: ${h.text}`).toBe(said);
+          seen.add(said);
         }
       }
     }

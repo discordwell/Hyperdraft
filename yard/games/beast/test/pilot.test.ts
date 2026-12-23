@@ -1,4 +1,4 @@
-// The pilot learns the game (stage A2; harness/stages/A2.md): a behaviour test for each mechanic action. The actions are
+// The pilot learns the game (stage A2): a behaviour test for each mechanic action. The actions are
 // the cage's end-turn payload (mechanics/cage/index.ts `endTurn`: its menu and `search.seeds`, press and hold; press
 // shuts a door whose bars hold, or lets a short cage burst) and the turn's card plays the plan's promises make choices of
 // (bible/plan.ts): Fright aimed at a thing (promises 1, 3), the noise (2, 4), Duck's calm (4), bars standing (5), A
@@ -7,7 +7,7 @@
 // pilot's choice in both. The run's results/A2/r1/p1/solo.md tables them.
 //
 // The pilots are the measuring player (harness/jobs/ladder.ts `measuringRung`), which every later measure plays by, and
-// the job's pilot (harness/jobs/A2.job.ts: the turn search on the game's run policy). Each position is a fight of the
+// the job's pilot (the turn search on the game's run policy). Each position is a fight of the
 // pack with the hand it names, the rest of the deck in the draw pile, and its things as it sets them.
 
 import { readFileSync } from "node:fs";
@@ -458,12 +458,11 @@ describe("a draw first (the chance line's polish, A2 r1)", () => {
 both(
   "the turn's order (the search's polish, A2 r1)",
   {
-    // On turn one the guards wind up (2026-12-22), and Duck saves nothing: this is a turn they hit on.
-    what: "two Night Guards about to hit, Duck, Hello, Everybody!, Put Up Bars and two Surprise!: Duck after the last loud card and the bars after the run-in, which the guard still loose would cut, and the door shuts without a hold",
-    at: { fight: "guards", hand: ["duck", "hello", "surprise", "put_up_bars", "surprise"], pile: ["surprise", "surprise", "put_up_bars", "put_up_bars", "duck"], things: [{ does: "Baton" }, { does: "Baton" }] },
+    what: "a Night Guard one Surprise! from his nerve and a second one loose, Surprise! and Put Up Bars: the bars first, for the loose guard shuts the door as soon as the other runs in, and with none up he walks straight out (2026-12-23)",
+    at: { fight: "guards", hand: ["surprise", "put_up_bars"], pile: ["surprise", "surprise", "duck", "put_up_bars", "duck"], things: [{ fright: 9, does: "Baton" }, { does: "Baton" }] },
     holds: (t) => {
-      expect(t.end).toBe("press");
-      expect(kinds(t).slice(-2).sort()).toEqual(["duck", "put_up_bars"]);
+      expect(kinds(t)).toEqual(["put_up_bars", "surprise"]);
+      expect(cellsAfter(t)).toBe(1);
     },
   },
   {

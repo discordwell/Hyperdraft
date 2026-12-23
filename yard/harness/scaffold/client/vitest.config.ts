@@ -1,5 +1,4 @@
-// The client's own tests (the client template's; a game's T7 copies the folder, and `pnpm gfx` runs them beside the
-// game's build, as a stage's end runs them when its merge changes the game's rules). From yard/:
+// The client's own tests (the client template's; `pnpm gfx` runs them beside the game's build). From yard/:
 //   node_modules/.bin/vitest run --config <the client's folder>/vitest.config.ts
 // React comes from the shell's package, as the client's tsconfig says: pnpm hoists nothing to yard/node_modules.
 import { join } from "node:path";
