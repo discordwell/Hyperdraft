@@ -489,7 +489,7 @@ export class AudioPlayer<G extends GameShape = GameShape> {
     const under = bed.layerOf === undefined ? null : (this.beds.get(bed.layerOf)?.loop ?? null);
     const tune = id !== this.ground;
     // A layer that enters is in step by its beat, and begins at its beginning. What goes out meanwhile is in step with it
-    // too: a game that fades slowly (Moult, 2.6 s) does not keep it waiting, only a sound that wants to be alone does.
+    // too: a game that fades slowly (2.6 s, in one) does not keep it waiting, only a sound that wants to be alone does.
     if (under !== null && bed.enters !== undefined) {
       const beats = Math.ceil((Math.max(ctx.currentTime + TUNE.stop, under.from, this.aloneUntil) - under.from) / bed.enters - 1e-6);
       now.loop = { from: under.from + beats * bed.enters };
@@ -559,8 +559,8 @@ export class AudioPlayer<G extends GameShape = GameShape> {
   /**
    * A cue as it lands, with the sounds the table asks of it (pick.ts `soundsOf`): each placed on the audio clock,
    * `lateMs` earlier for a frame that delivered the cue late. A skipped cue stops what sounds. `pace`: how long a ms at
-   * Normal lasts as the replay plays now, half of one at Fast, for a sound that is not `real`. Regression (the lead of
-   * Moult, 2026-12-23): a sound laid behind a blow (`SoundAsk.after`) came, at Fast, as the next thing had begun.
+   * Normal lasts as the replay plays now, half of one at Fast, for a sound that is not `real`. Regression (a game's
+   * lead, 2026-12-23): a sound laid behind a blow (`SoundAsk.after`) came, at Fast, as the next thing had begun.
    * `lasts`: how long the cue lasts as the replay plays now, by the page's clock, for a sound that is to land as it ends.
    */
   onCue(d: Delivered<GameEvent>, asked: readonly Asked[], lateMs: number, pace = 1, lasts = d.dur): void {
