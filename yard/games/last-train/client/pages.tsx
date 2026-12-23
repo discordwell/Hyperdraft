@@ -42,14 +42,14 @@ import { DRAWER_GAP, FACE_LEAST, FACE_RATIO, OUT_FACE, SHOP_CARD, SHOP_RELIC, dr
 import { SLOT } from "./layout.tsx";
 import { AGAIN } from "./ran.ts";
 import { castName, closingOf, metBefore } from "./said.ts";
-import { trainNow } from "./road.tsx";
+import { trainNow, trainWon } from "./road.tsx";
 import { startPage } from "./start.tsx";
 import type { Found } from "./find.tsx";
 import { FindPlace, findLayout } from "./find.tsx";
 import type { Staging } from "./staged.tsx";
 import { Front, Moving, actStaging, atRest, moves, painted, shopStaging, stagingOf } from "./staged.tsx";
 import type { Given } from "./stop.tsx";
-import { BillOn, GivenThing, HIS_BILL, SELL_WORDS, answerStaging, collecting, givenCards, ridingOn } from "./stop.tsx";
+import { BillOn, GivenThing, HIS_BILL, footOf, SELL_WORDS, answerStaging, collecting, givenCards, ridingOn } from "./stop.tsx";
 import { phoneDrawerFace, phoneSeamPanel } from "./phone/pages.tsx";
 import { PhoneScenePanel } from "./phone/scene.tsx";
 
@@ -332,6 +332,17 @@ export function Paid(props: { readonly glyph: string; readonly n: string; readon
 }
 
 /**
+ * The fight's pay, and what of it her tab at the Company Store took: all of it, or what was left to pay. Regression (a
+ * player's run, 2026-12-23): in debt the page showed no pay at all, and nothing said when the tab was paid off.
+ */
+export function payWords(w: Won): { readonly n: string; readonly tip: { readonly title: string; readonly line: string } } {
+  const title = `Paid ${w.gold}`;
+  if (w.tab === undefined) return { n: `+${w.gold}`, tip: { title, line: "The fight's pay, for the Cash Cow's shop." } };
+  const off = w.tab < w.gold;
+  return { n: `+${w.gold}, ${off ? `${w.tab} to the tab: paid off` : "to the tab"}`, tip: { title, line: off ? `The Company Store took the last ${w.tab} you owed it.` : "What you owe at the Company Store took it all." } };
+}
+
+/**
  * The reward's heading: the fight beaten, and what it paid (the scrip, the health healed), each a glyph and a number. Regression (early slice, verifier r1 finding 6): the page had no heading and said nothing of what
  * the fight had paid.
  */
@@ -352,7 +363,7 @@ function Haul(props: { readonly won: Won; readonly o: Observation }) {
         </p>
       )}
       <div className="row" style={{ gap: 28, alignItems: "center" }}>
-        {w.gold > 0 && <Paid glyph="gold" n={`+${w.gold}`} tip={{ title: `Paid ${w.gold}`, line: "The fight's pay, for the Cash Cow's shop." }} />}
+        {w.gold > 0 && <Paid glyph="gold" {...payWords(w)} />}
         {w.heal > 0 && <Paid glyph="health" n={props.o.run.hp >= props.o.run.maxHp ? `+${w.heal}, to full` : `+${w.heal}`} tip={{ title: `Healed ${w.heal}`, line: `Daisy heals ${game.content.economy.healAfterCase[props.o.run.difficulty]} after each fight, up to her full health.` }} />}
       </div>
     </div>
@@ -400,7 +411,7 @@ function Find(props: Props & { readonly found: readonly Found[]; readonly leave:
   return (
     <>
       <div data-region="reward" style={{ position: "absolute", left: 0, right: 0, top: BAR_H, bottom: props.below }}>
-        <FindPlace l={l} picture={backdropOf(o?.inner.run.act ?? 1)} train={trainNow(o)} found={props.found} finder={props.model.won == null} phone={false} />
+        <FindPlace l={l} picture={backdropOf(o?.inner.run.act ?? 1)} train={trainWon(o, props.model.won)} found={props.found} finder={props.model.won == null} phone={false} />
         <div className="col" style={{ position: "absolute", left: -left, right: -right, top: 0, height: head + FIND_DUSK, alignItems: "center", gap: 8, padding: "12px 16px 0", background: `linear-gradient(color-mix(in srgb, var(--game-ink-plum) 72%, transparent) ${head}px, transparent)`, color: "var(--game-ink-bone)" }}>
           {props.children}
         </div>
@@ -700,7 +711,7 @@ export function WithRemoval(props: Props & { readonly top: number; readonly chil
         />
       )}
       {sells.length > 0 && (
-        <TakeOut top={props.top} zone={ZONE.remove} wide cards={givenCards(o!.inner, sells, bills)} words={{ ...SELL_WORDS, gone: "" }} price={null} onBack={() => props.send(SHUT_REMOVAL)} draw={(card, at) => <GivenThing card={card} at={at} billed={bills.includes(card.uid)} phone={phone} />} />
+        <TakeOut top={props.top} zone={ZONE.remove} wide cards={givenCards(o!.inner, sells, bills)} words={{ ...SELL_WORDS, gone: "" }} price={null} onBack={() => props.send(SHUT_REMOVAL)} draw={(card, at) => <GivenThing card={card} at={at} billed={bills.includes(card.uid)} phone={phone} foot={footOf(o!.inner, sells, card)} />} />
       )}
     </>
   );
@@ -803,10 +814,14 @@ export function RemovalDim(props: { readonly price: number; readonly gold: numbe
   );
 }
 
-/** The removal once she has taken a card, and the sale once she has bought one: its place, empty, as a card's already sold is. */
+/** The removal once she has taken a card, and the sale once she has bought one: its place, saying so. Regression (a player's run, 2026-12-23): an empty dashed line stood there. */
 function Done(props: { readonly title: string; readonly line: string }) {
   const tip = useTip(props);
-  return <span {...tip} role="img" aria-label={props.title} style={{ ...REMOVAL_SHAPE, width: 200, border: "2px dashed var(--line)", opacity: 0.5 }} />;
+  return (
+    <span {...tip} role="img" aria-label={props.title} className="display" style={{ ...REMOVAL_SHAPE, ...NOT_YET, width: 200, border: "2px dashed var(--line)", textTransform: "uppercase" }}>
+      {props.title}
+    </span>
+  );
 }
 
 /** A place on her crate already sold: an empty outline, no control. */

@@ -87,7 +87,7 @@ export const ASK_ROWS: Readonly<Record<RoadAsk["of"], AskRow>> = {
     },
   },
   repent: {
-    says: (_at, most = 3) => `Take up to ${most} cards out of your deck, at ${REPENTING} health for good each.`,
+    says: (_at, most = 3) => `Take up to ${most} cards out of your deck. Each costs ${REPENTING} health for good.`,
     choices: ({ game, run }) =>
       run.maxHp <= REPENTING + 1 ? [] : listed(game, run).map(({ uid, label }) => ({ it: String(uid), name: `Give up ${label}`, price: `${REPENTING} health for good`, gives: `${label} leaves your deck.`, worth: leaves(game, run, uid) - once(run, REPENTING * 1.3) })),
     does: (sim, r, it) => {

@@ -24,6 +24,7 @@ import { hookLoadRect, lostLine } from "../fight.tsx";
 import { glyphs } from "../glyphs.tsx";
 import { enemyPlate, holdsFor, hookedLine, trainLine } from "../table.tsx";
 import { trainLayout } from "../layout.tsx";
+import { payWords } from "../pages.tsx";
 import type { LtEvent, Shape } from "../shape.tsx";
 import { ART } from "../shape.tsx";
 import { lostBy, slice, wonBy } from "../slice.tsx";
@@ -177,6 +178,20 @@ describe("a fight won", () => {
       ev({ e: "hp", unit: { unit: "player" }, delta: 6, after: 66, cause: "heal" }),
     ];
     expect(wonBy(obs({ view: "encounter", case: { name: "Heelers" } }), obs({ view: "reward" }), log)).toEqual({ fight: "Heelers", gold: 15, heal: 6 });
+  });
+
+  // Regression (a player's run, 2026-12-23): the tab took the fight's pay, and the page showed none and said nothing.
+  it("says what of its pay the tab took, and that it is paid off when that is not all of it", () => {
+    const paid = (took: number) => wonBy(obs({ view: "encounter", case: { name: "Heelers" } }), obs({ view: "reward" }), [ev({ e: "encounterEnded", result: "victory", way: null, turn: 4 }), ev({ e: "gold", delta: 34, after: 132 }), ev({ e: "gold", delta: -took, after: 132 - took })])!;
+    expect([payWords(paid(34)).n, payWords(paid(20)).n]).toEqual(["+34, to the tab", "+34, 20 to the tab: paid off"]);
+  });
+
+  // Regression (a player's run, 2026-12-23): the page drew the train the run rides with most often, without the gun that won.
+  it("remembers the train that won it, the cards laid on its last turn too", () => {
+    const before = { ...obs({ view: "encounter", case: { name: "Heelers" } }), lays: [{ flatcar: 2, card: 8 }], fight: { train: { flatcars: [{ flatcar: 1, card: { uid: 7 } }, { flatcar: 2, card: null }, { flatcar: 3, card: null }] } }, billed: [7] };
+    (before.inner as unknown as { run: unknown }).run = { deck: [{ uid: 7, card: "buffalo_gun" }, { uid: 8, card: "ratchet" }] };
+    const won = wonBy(before as unknown as Shape["obs"], obs({ view: "reward" }), [ev({ e: "encounterEnded", result: "victory", way: null, turn: 4 })])!;
+    expect(won.train).toEqual([{ kind: "buffalo_gun", billed: true }, { kind: "ratchet", billed: false }, { kind: null, billed: false }]);
   });
 
   it("is no fight won on a step that stays in the fight or ends on a loss", () => {

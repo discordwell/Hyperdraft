@@ -34,7 +34,7 @@ import { BarItem, RunBar } from "../../../packages/shell/src/ui/RunBar.tsx";
 import { Captions } from "../../../packages/shell/src/ui/Caption.tsx";
 import { PHONE } from "../../../packages/shell/src/theme/css.ts";
 import type { TipWords } from "../../../packages/shell/src/ui/Tip.tsx";
-import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
+import { TIP_SPARE, useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { CarriageCard, StageWords, foePage, placed, refusal, whyNot } from "./wiki.tsx";
 import type { InputKind } from "../../../packages/shell/src/app/input.ts";
 import { useInputKind } from "../../../packages/shell/src/app/input.ts";
@@ -558,12 +558,16 @@ function SitsOut(props: { readonly flatcar: number; readonly rect: Rect }) {
   return <span data-sits-out={props.flatcar} aria-hidden="true" style={{ ...at(props.rect), pointerEvents: "none" }} />;
 }
 
-/** The mark on a foe the turn fells, stamped on the foe itself: who will be gone is seen before any number is read. */
+/**
+ * The mark on a foe the turn fells, stamped on the foe itself: who will be gone is seen before any number is read. No
+ * tooltip stands on one where it can stand elsewhere. Regression (a player's run, 2026-12-23): the words of HIGHBALL and
+ * WIDE OPEN lay over the third foe's while she decided on the pull.
+ */
 const FALLS_MARK = 62;
 function FallsMark(props: { readonly uid: number; readonly rect: Rect }) {
   const s = Math.min(FALLS_MARK, props.rect.h * 0.5);
   return (
-    <span data-falls={props.uid} aria-hidden="true" style={{ position: "absolute", left: props.rect.x + props.rect.w / 2 - s / 2, top: props.rect.y + props.rect.h * 0.4 - s / 2, width: s, height: s, display: "grid", placeItems: "center", borderRadius: "50%", pointerEvents: "none", zIndex: "var(--z-live)", background: "var(--plate)", color: "var(--game-ring)", border: "3px solid var(--game-ring)" }}>
+    <span data-falls={props.uid} {...{ [TIP_SPARE]: "falls" }} aria-hidden="true" style={{ position: "absolute", left: props.rect.x + props.rect.w / 2 - s / 2, top: props.rect.y + props.rect.h * 0.4 - s / 2, width: s, height: s, display: "grid", placeItems: "center", borderRadius: "50%", pointerEvents: "none", zIndex: "var(--z-live)", background: "var(--plate)", color: "var(--game-ring)", border: "3px solid var(--game-ring)" }}>
       <Glyph name="falls" size={s * 0.66} />
     </span>
   );

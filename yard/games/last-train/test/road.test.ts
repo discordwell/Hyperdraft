@@ -662,7 +662,7 @@ describe("a fight that a stop starts or puts on the line", () => {
     const s = standing("unknown", { act: 2, stands: "a2-store", money: 0 });
     const opened = choose(s, "tab").state;
     const on = take(opened, legalKeys(opened)[0]!).state;
-    expect(owes(on)).toContain("You owe the Company Store 150 money, and what you earn pays it first.");
+    expect(owes(on)).toContain("You owe the Company Store 150 money, and what you earn from now on pays it first.");
     const won = winFight(inFight(on, "a2_gang")).state;
     const paid = 150 - (runTrain(won).road!.tab ?? 0);
     expect(paid).toBeGreaterThan(0);

@@ -333,7 +333,7 @@ export function Choice(props: { readonly way: Way; readonly page: string; readon
   const tip = useTip({ title: w.name, line: w.asks === "" ? "" : `Takes ${w.asks}.` }, { focusable: false, page: props.page });
   if (!w.can)
     return (
-      <span data-way-shut={w.payload} role="img" aria-label={`${w.name}: takes ${w.asks}`} style={{ opacity: 0.55, ...props.style }}>
+      <span data-way-shut={w.payload} role="img" aria-label={`${w.name}: takes ${w.asks}`} style={{ filter: "saturate(0.35) brightness(0.72)", ...props.style }}>
         {props.children}
       </span>
     );
@@ -568,20 +568,35 @@ export function givenCards(o: Observation, given: readonly Given[], bills: reado
   });
 }
 
-/** A card or a fitting of the page that asks which one: a card as the deck draws it, his bill on it where it has one, a fitting its picture and name. */
-export function GivenThing(props: { readonly card: TakeOutCard; readonly at: TakeOutAt; readonly billed: boolean; readonly phone: boolean }) {
+/**
+ * What a thing of that page has on its foot before it is picked: how many of it she has, where the page shows one for them
+ * all, and what giving it pays. Regression (a player's run, 2026-12-23): one Brace stood for five, and no price for anything.
+ */
+export function footOf(o: Observation, given: readonly Given[], card: TakeOutCard): string {
+  const its = given.find((g) => givenUid(g.it) === card.uid);
+  const pays = its === undefined ? undefined : givenMarks(its.way.gives).marks.find((m) => m.glyph === "gold")?.text;
+  const of = o.run.deck.find((c) => (c.uid as unknown as number) === card.uid);
+  const n = of === undefined ? 1 : o.run.deck.filter((c) => c.card === of.card && c.tier === of.tier).length;
+  return [...(n > 1 ? [`×${n}`] : []), ...(pays === undefined ? [] : [pays])].join("  ");
+}
+const FOOT: CSSProperties = { position: "absolute", left: "50%", bottom: -9, transform: "translateX(-50%)", padding: "1px 8px", borderRadius: 9, background: "var(--game-ink-bone)", color: "var(--game-ink-plum)", border: "1px solid var(--game-ink-plum)", fontSize: 14, lineHeight: "18px", whiteSpace: "pre", pointerEvents: "none", zIndex: 1 };
+
+/** A card or a fitting of the page that asks which one: a card as the deck draws it, his bill on it where it has one, a fitting its picture and name, and its `foot`. */
+export function GivenThing(props: { readonly card: TakeOutCard; readonly at: TakeOutAt; readonly billed: boolean; readonly phone: boolean; readonly foot: string }) {
   const { card, at } = props;
   const { face } = card;
   const tip = useTip({ title: face.title, line: face.text }, { focusable: false });
+  const foot = at.large || props.foot === "" ? null : <span className="display" data-given-foot={props.foot} style={props.phone ? { ...FOOT, bottom: 3 } : FOOT}>{props.foot}</span>;
   if (card.uid < 0) {
     const px = at.large ? { name: props.phone ? 15 : 18, words: props.phone ? 12 : 13, picture: Math.round(at.h * 0.44) } : { name: props.phone ? 12 : 14, words: 0, picture: Math.round(at.w * 0.6) };
     return (
-      <span {...(at.large ? {} : tip)} style={{ width: at.w, height: at.h, boxSizing: "border-box", padding: 6, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: props.phone ? 3 : 6, borderRadius: 8, background: "var(--game-ink-plum)", border: `2px solid ${at.selected ? "var(--focus)" : "var(--game-ink-steel)"}`, color: "var(--game-ink-bone)", textAlign: "center" }}>
+      <span {...(at.large ? {} : tip)} style={{ position: "relative", width: at.w, height: at.h, boxSizing: "border-box", padding: 6, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: props.phone ? 3 : 6, borderRadius: 8, background: "var(--game-ink-plum)", border: `2px solid ${at.selected ? "var(--focus)" : "var(--game-ink-steel)"}`, color: "var(--game-ink-bone)", textAlign: "center" }}>
         <span style={{ flex: "none", width: px.picture, height: px.picture }}>
           <Art artKey={face.art!} w={px.picture} h={px.picture} fit="contain" alt="" />
         </span>
         <span className="display" style={{ fontSize: px.name, lineHeight: 1.1 }}>{face.title}</span>
         {at.large && <span style={{ fontSize: px.words, lineHeight: 1.25 }}>{face.text}</span>}
+        {foot}
       </span>
     );
   }
@@ -590,6 +605,7 @@ export function GivenThing(props: { readonly card: TakeOutCard; readonly at: Tak
     <span {...(at.large ? {} : tip)} style={{ position: "relative", display: "block" }}>
       <Card face={bare ? { ...face, text: "\u200b" } : face} w={at.w} h={at.h} zone={at.zone} selected={at.selected} pick tips kindWord={false} />
       {props.billed && <BillOn h={at.h} tips={false} />}
+      {foot}
     </span>
   );
 }
@@ -613,7 +629,7 @@ export function WhichOne(props: { readonly model: Model; readonly box: DesignBox
       back={{ key: wayKey(past), word: past.name, tip: { title: past.name, line: past.name === "Go back" ? "Back to his other offers." : "And roll on." } }}
       // A press beside the deck, or Escape, goes back only while nothing is given: after that it would end what she is at.
       onBack={() => (past.name === "Go back" ? props.send({ kind: "act", key: wayKey(past) }) : undefined)}
-      draw={(card, at) => <GivenThing card={card} at={at} billed={bills.includes(card.uid)} phone={phone} />}
+      draw={(card, at) => <GivenThing card={card} at={at} billed={bills.includes(card.uid)} phone={phone} foot={footOf(lt.inner, given, card)} />}
     />
   );
 }

@@ -155,7 +155,7 @@ export const STEPS: { readonly [K in StepKind]: StepRow<K> } = {
     worth: (at, s) => OWED[s.what].worth * (s.what === "downed_tools" ? 1 / fightsLeft(at.run) : shareOf(at, termOf(at, s))),
   },
   tab: {
-    gives: (at, s) => `You owe ${s.n} ${money(at.game)}, and what you earn pays it first. If you still owe any at the end of the act, its last Water is a fight with ${theFight(at.game, CAST_FIGHTS.repossession)} men instead.`,
+    gives: (at, s) => `You owe ${s.n} ${money(at.game)}, and what you earn from now on pays it first. If you still owe any at the end of the act, its last Water is a fight with ${theFight(at.game, CAST_FIGHTS.repossession)} men instead.`,
     does: (_sim, r, s) => onRoad(r, { tab: (roadOf(r).tab ?? 0) + s.n }),
     worth: (at, s) => moneyWorth(at.run, -s.n),
   },
@@ -205,10 +205,16 @@ const hands = (s: Step): boolean =>
 export const canTake = (at: At, steps: readonly Step[]): boolean => steps.every((s) => rowOf(s).can?.(at, s as never) !== false && (trainTuning(at.game).gives || !hands(s)));
 /** What it asks, short; "" for nothing. */
 export const asksWords = (at: At, steps: readonly Step[]): string => steps.flatMap((s) => asksOf(at, s) ?? []).join(" and ");
-/** What it gives and what follows, in whole sentences. What comes to her is said before what a bill will take. */
+/** Whether a step only costs her. */
+const costs = (s: Step): boolean => s.do === "junk" || s.do === "tab" || s.do === "late" || (s.do === "owe" && OWED[s.what].worth < 0);
+/**
+ * What it gives and what follows, in whole sentences: what comes to her, then what it costs, then what a bill will take.
+ * Regression (a player's run, 2026-12-23): "You are late: ... Asbestos Gloves: ..." and the tab's three sentences before
+ * its fitting were read twice, the price taken for the prize.
+ */
 export function givesWords(at: At, steps: readonly Step[]): string {
-  const bills = steps.filter((s) => s.do === "bill");
-  return [...steps.filter((s) => s.do !== "bill"), ...bills].map((s) => givesOf(at, s)).filter((x) => x !== "").join(" ");
+  const last = (s: Step): number => (s.do === "bill" ? 2 : costs(s) ? 1 : 0);
+  return [...steps].sort((a, b) => last(a) - last(b)).map((s) => givesOf(at, s)).filter((x) => x !== "").join(" ");
 }
 /** The bill of sale it brings, on the cards it would go on now; null for none. The siding's goes on one she keeps. */
 export function billOf(at: At, steps: readonly Step[]): Bill | null {

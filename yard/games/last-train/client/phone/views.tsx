@@ -31,11 +31,11 @@ import { LOGO } from "../art.tsx";
 import type { BerthItem } from "../chart.tsx";
 import { BerthAnother, BerthCards, BerthHead, BerthPicked, BerthTrain, TrainBar, berthAsks, berthFitting, bible } from "../chart.tsx";
 import { backdropOf } from "../scene.tsx";
-import { FIND_SAID, Lines, OPEN_REMOVAL, OfferedCard, Paid, Plain, Price, RelicDim, RemovalDim, RemoveCard, OPEN_SALE, SellCard, ShedPair, SoldSlot, TraderPicture, berthOf, berthOfCard, breaths, copyOf, drinkOf, panelKey, TrainAtRest, fittingsOf, trainBuilt, pilesOf, removalOf, sellsOf, shedHead, shedOut, TakenOut, takesOut, WithRemoval } from "../pages.tsx";
-import { trainNow } from "../road.tsx";
+import { FIND_SAID, Lines, OPEN_REMOVAL, OfferedCard, Paid, Plain, Price, RelicDim, RemovalDim, RemoveCard, OPEN_SALE, SellCard, ShedPair, SoldSlot, TraderPicture, berthOf, berthOfCard, breaths, copyOf, drinkOf, panelKey, payWords, TrainAtRest, fittingsOf, trainBuilt, pilesOf, removalOf, sellsOf, shedHead, shedOut, TakenOut, takesOut, WithRemoval } from "../pages.tsx";
+import { trainWon } from "../road.tsx";
 import { AGAIN } from "../ran.ts";
 import { castName, closingOf, metBefore } from "../said.ts";
-import type { Shape } from "../shape.tsx";
+import type { Shape, Won } from "../shape.tsx";
 import { START_LINK, StartLink } from "../start.tsx";
 import { CONTROL, ZONE, pageObs } from "../shape.tsx";
 import { MARK_TIPS, TITLE_LINE, TITLE_ENGINE, TITLE_PLACE, DifficultyButton, difficulties, useStaged } from "../title.tsx";
@@ -293,7 +293,7 @@ function PhoneBerth(props: { readonly berth: readonly BerthItem[]; readonly o: N
 // ---- the reward ------------------------------------------------------------------------------------------------------
 
 /** What a fight paid and healed, each a finger's size. */
-const PaidGold = (props: { readonly n: number }) => <Paid style={FINGER} glyph="gold" n={`+${props.n}`} tip={{ title: `Paid ${props.n}`, line: "The fight's pay, for the Cash Cow's shop." }} />;
+const PaidGold = (props: { readonly won: Won }) => <Paid style={FINGER} glyph="gold" {...payWords(props.won)} />;
 const PaidHeal = (props: { readonly n: number }) => <Paid style={FINGER} glyph="health" n={`+${props.n}`} tip={{ title: `Healed ${props.n}`, line: "Daisy's health, back after the fight." }} />;
 
 /** After a fight, on a phone: the heading and what it paid over the cards; SKIP and its closing line in the column. */
@@ -321,7 +321,7 @@ export function PhoneReward(props: Props) {
             <h2 className="display" style={{ margin: 0, fontSize: REWARD_HEAD_PX, lineHeight: 1.32 }}>
               {won.fight}: beaten
             </h2>
-            {won.gold > 0 && <PaidGold n={won.gold} />}
+            {won.gold > 0 && <PaidGold won={won} />}
             {won.heal > 0 && <PaidHeal n={won.heal} />}
           </div>
         )}
@@ -382,7 +382,7 @@ function PhoneFind(props: Props) {
   return (
     <>
       <div data-region="reward" style={{ position: "absolute", left: 0, right: 0, top: BAR_H, bottom: 0 }}>
-        <FindPlace l={l} picture={backdropOf(o.inner.run.act)} train={trainNow(o)} found={found} finder={false} phone />
+        <FindPlace l={l} picture={backdropOf(o.inner.run.act)} train={trainWon(o, won)} found={found} finder={false} phone />
         {/* The words' ground at the right, the land going under it with no hard edge. */}
         <div aria-hidden="true" style={{ position: "absolute", left: col.x - GAP - COLUMN_FADE, right: -spread, top: 0, bottom: 0, background: `linear-gradient(to right, transparent, color-mix(in srgb, var(--ground) 88%, transparent) ${COLUMN_FADE}px)` }} />
       </div>
@@ -392,7 +392,7 @@ function PhoneFind(props: Props) {
         </h2>
         {won !== null && (won.gold > 0 || won.heal > 0) && (
           <div data-region="haul" style={{ display: "flex", gap: 8 }}>
-            {won.gold > 0 && <PaidGold n={won.gold} />}
+            {won.gold > 0 && <PaidGold won={won} />}
             {won.heal > 0 && <PaidHeal n={won.heal} />}
           </div>
         )}

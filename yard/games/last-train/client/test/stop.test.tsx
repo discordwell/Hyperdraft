@@ -120,6 +120,17 @@ describe("a stop on its page", () => {
       for (const [form, size] of BOXES) expect(told(at(standing("unknown", { act: 3, stands: "a3-auction", money }), form, size).markup), form).toContain(says);
   });
 
+  it("the auction's sale says what each thing pays, and how many of a card she has, before one is picked", () => {
+    const s = choose(standing("unknown", { act: 3, stands: "a3-auction", fittings: ["salt_lick"] }), "sell").state;
+    const { deck } = observe(game, s).run;
+    for (const [form, size] of BOXES) {
+      const feet = [...at(s, form, size).markup.matchAll(/data-given-foot="([^"]*)"/g)].map((m) => m[1]!);
+      expect(feet.length, form).toBe(waysOf(asks(s)).choices.length);
+      for (const f of feet) expect(f, form).toMatch(/(^|  )\+\d+$/);
+      expect(feet.some((f) => f.startsWith(`×${deck.filter((c) => String(c.card) === "brace").length}  +`)), form).toBe(true);
+    }
+  });
+
   it("the signs on a choice add up to what it does to her health, money and train", () => {
     let held = 0;
     for (const [name, s] of stops({ ...PLAY, hp: 40 })) {
