@@ -83,15 +83,15 @@ export function Practise(props: ViewProps<Shape>) {
     </UiButton>
   );
   const said = (
-    <>
+    <span className="row" style={{ gap: "2px 16px", alignItems: "center", justifyContent: "center" }}>
       <Cost n={o.deck?.practice ?? 0} on={cards.map((c) => c.key)} />
       {o.deck !== null && <span style={{ fontSize: "var(--fs-md)" }}>{PRACTISE_WORDS.next(o.deck.dearer)}</span>}
-    </>
+    </span>
   );
   const title = (
     <Title word={PRACTISE_WORDS.title} thing={THING.term(TERM.practised)} box={props.box}>
       {said}
     </Title>
   );
-  return <YardPage m={props.model} box={props.box} send={props.send} region="practise" zone="unknown" all={learners(cards)} title={title} under={48} foot={foot} behind={{ art: ART.stop(`shop-${o.run.act}`) }} />;
+  return <YardPage m={props.model} box={props.box} send={props.send} region="practise" zone="unknown" all={learners(cards)} title={title} under={26} foot={foot} behind={{ art: ART.stop(`shop-${o.run.act}`) }} />;
 }

@@ -104,11 +104,12 @@ const SHEET = [
   each("out", ' [data-region="run"]', "transform-origin:var(--her-in-x,50%) var(--her-in-y,50%);animation:pelagic-stands-back var(--turn-ms) cubic-bezier(.2,.7,.2,1) both"),
   // Into the yard of a stop, where one of hers is chosen: the place he pressed comes up to the glass, and her gang after it. Back, it goes away.
   "@keyframes pelagic-yard-goes{70%,to{opacity:0}to{transform:scale(1.7)}}",
-  "@keyframes pelagic-yard-rises{from{opacity:0;translate:0 90px}}",
+  // It grows from its top edge: from below it made the page longer for that while, and the shell's strip that says there is more stayed.
+  "@keyframes pelagic-yard-rises{from{opacity:0;scale:.8}}",
   "@keyframes pelagic-yard-sinks{65%,to{opacity:0}to{transform:translateY(5%) scale(.82)}}",
   "@keyframes pelagic-yard-behind{from{scale:1.16}}",
   each("yard", OLD, "transform-origin:var(--turn-x) var(--turn-y);animation:pelagic-yard-goes var(--turn-ms) cubic-bezier(.4,.1,.6,.8) both"),
-  each("yard", " [data-yard]>[data-zone]", "animation:pelagic-yard-rises var(--turn-ms) cubic-bezier(.2,.85,.3,1) both"),
+  each("yard", " [data-yard]>[data-zone]", "transform-origin:50% 0;animation:pelagic-yard-rises var(--turn-ms) cubic-bezier(.2,.85,.3,1) both"),
   each("back", OLD, "animation:pelagic-yard-sinks var(--turn-ms) cubic-bezier(.4,0,.6,1) both"),
   each("back", ' :is([data-region="rest"],[data-region="water-behind"])', "animation:pelagic-yard-behind var(--turn-ms) cubic-bezier(.2,.8,.3,1) both"),
   // She slept: night falls on the bed where it stands (rest.tsx `Slept`), and the slope behind it waits.

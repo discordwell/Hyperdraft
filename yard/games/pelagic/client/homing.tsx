@@ -546,9 +546,12 @@ function practised(g: Going, pair: Element): ((at: number) => void) | null {
   g.layer.appendChild(film.el);
   const near = half(true);
   away(g, old);
-  b.el.style.display = "none";
   const news = fresh(a.el, b.el);
   for (const n of news) Object.assign(n.style, { display: "inline-block", willChange: "transform" });
+  // How far each swells: a long one no further than the card's own edge, which cut its first and last letters off.
+  const wide = up.offsetWidth * 0.95;
+  const swells = news.map((n) => Math.max(0.08, Math.min(0.5, 2.1 * (wide / Math.max(1, n.offsetWidth) - 1))));
+  b.el.style.display = "none";
   for (const o of [film, dark, far, near]) o.to(ring.x, ring.y, 1, 0, 0);
 
   return (at) => {
@@ -580,7 +583,7 @@ function practised(g: Going, pair: Element): ((at: number) => void) | null {
     g.parts.push({ at: t2, ms: 0, end: () => (say("card.better"), rings(g, g.t, { x: to, y: ring.y }, h * 0.8, 0.9), bubbles(g, g.t, { x: to, y: ring.y + h * 0.3 }, 12, w * 0.6)) });
     g.parts.push({ at: t2, ms: reads, draw: (k) => { const spring = Math.exp(-5 * k) * Math.sin(k * 19); b.to(to + 10 * k, ring.y - 6 * k, size * (1 + 0.1 * spring), 2.4 * spring); b.el.style.filter = `drop-shadow(0 0 ${26 * (1 - k) + 6}px var(--game-glow))`; } });
     news.forEach((n, i) =>
-      g.parts.push({ at: t2 + 40 + i * 70, ms: 420, draw: (k) => { const s = 1 + 0.5 * Math.exp(-3 * k) * Math.sin(Math.PI * Math.min(1, k * 1.6)); n.style.transform = `scale(${s})`; n.style.filter = `drop-shadow(0 0 ${9 * (1 - k)}px var(--game-glow))`; } }),
+      g.parts.push({ at: t2 + 40 + i * 70, ms: 420, draw: (k) => { const s = 1 + swells[i]! * Math.exp(-3 * k) * Math.sin(Math.PI * Math.min(1, k * 1.6)); n.style.transform = `scale(${s})`; n.style.filter = `drop-shadow(0 0 ${9 * (1 - k)}px var(--game-glow))`; } }),
     );
     home(g, b, t3, () => ({ x: to + 10, y: ring.y - 6, size }), deckMark(g), (mark) => (say("card.home"), lands(g, mark)));
   };
