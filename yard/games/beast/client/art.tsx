@@ -520,7 +520,7 @@ const FIGURE_LOOK: Readonly<Record<string, FigureLook>> = {
   // The acts' own things (beast cast-3d, 2026-12-20), each its own figure in the 3D cast (skin/act1.ts to act3.ts): its
   // height beside the Beast the art tables' (art/tables.ts `ACTS_THINGS`), its inks its 3D figure's, a heap on the 2D stage.
   ...actThings({
-    beast_third_chair: [0.62, PALETTE.green, PALETTE.hedge, PALETTE.cream],
+    beast_third_chair: [0.7, PALETTE.green, PALETTE.hedge, PALETTE.cream],
     beast_shoes: [0.28, PALETTE.door, PALETTE.cream, PALETTE.teal],
     beast_shoes_up: [0.28, PALETTE.door, PALETTE.cream, PALETTE.teal],
     beast_tapper: [0.7, PALETTE.wall, PALETTE.wallDark, PALETTE.cream],
@@ -532,7 +532,7 @@ const FIGURE_LOOK: Readonly<Record<string, FigureLook>> = {
     beast_a2_typewriter: [0.35, PALETTE.green, PALETTE.hedge, PALETTE.cream],
     beast_a2_lab_rat: [0.3, PALETTE.paper, PALETTE.lilac, PALETTE.door],
     beast_a2_specimen: [0.3, PALETTE.tileLight, PALETTE.tile, PALETTE.nightLight],
-    beast_a2_masked: [0.74, PALETTE.steel, PALETTE.sage, PALETTE.pool],
+    beast_a2_masked: [0.82, PALETTE.steel, PALETTE.sage, PALETTE.pool],
     beast_a2_head: [0.8, PALETTE.grey, PALETTE.night, PALETTE.green],
     beast_a2_vents: [0.9, PALETTE.tile, PALETTE.teal, PALETTE.nightLight],
     beast_a2_white: [0.85, PALETTE.paper, PALETTE.steel, PALETTE.nightLight],
@@ -1667,7 +1667,7 @@ export const LIFTS: Readonly<Record<string, Readonly<Record<string, number>>>> =
 export const STYLE_ART: Readonly<Record<string, string>> = { a3_kennel_dog: "kennel_dog", a3_fence_walker: "fence_walker", a3_runner: "runner" };
 
 /** The Doorman and the style's three Act 3 figures take their heights from the art tables, including the Doorman's door. */
-const STYLE_HEIGHT: Readonly<Record<string, number>> = { [PORTER]: 1.09, "enemy/kennel_dog": 0.85, "enemy/fence_walker": 1.05, "enemy/runner": 0.62 };
+const STYLE_HEIGHT: Readonly<Record<string, number>> = { [PORTER]: 1.09, "enemy/kennel_dog": 0.85, "enemy/fence_walker": 1.05, "enemy/runner": 0.74 };
 
 export const look: Look = {
   figureArt: (enemy) => {
