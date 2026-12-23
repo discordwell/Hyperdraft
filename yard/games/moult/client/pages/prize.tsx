@@ -109,7 +109,7 @@ export function ThingEntry(props: { readonly of: Thing; readonly gone: boolean; 
 
 export const PRIZE_CSS = `
 .m-prize { position: absolute; }
-.m-prize > header { display: flex; align-items: center; justify-content: space-between; gap: calc(28 * var(--u)); }
+.m-prize > header { display: flex; align-items: center; justify-content: flex-start; gap: calc(44 * var(--u)); }
 .m-prize > [data-region="options"] { display: flex; align-items: flex-start; }
 .m-prize .m-rubric > button, .m-prize .m-rubric > button:hover { position: relative; min-height: 0; padding: 0; margin: 0; border: none; background: none; box-shadow: none; color: inherit; font: inherit; letter-spacing: inherit; text-transform: none; opacity: 1; filter: none; cursor: pointer; text-decoration: underline ${INK.horn} max(2px, .07em); text-underline-offset: .15em; } .m-prize .m-rubric > button::after { content: ""; position: absolute; inset: -9px -12px; } .m-prize .m-rubric > button:active { translate: 0 2px; } .m-prize .m-rubric > button:disabled { cursor: default; }
 .m-prize:has(.m-rubric > button:not(:disabled):hover) .m-slip, .m-prize:has(.m-rubric > button:focus-visible) .m-slip { opacity: 1; }
