@@ -33,4 +33,4 @@ Both of you play Ouroboroid. The first to untap with it wins, so make them spend
 
 ## What the matches showed
 
-It wins early: of 20 matches that were over by turn 10, counting both sides' turns, it won 15, of 17 that went to turn 20 only 5. Badgermole Cub (44 of 79 when cast, 14 of 35 without) and Ouroboroid (38 of 67, 20 of 47) are the deck. Keep the hand that has one or finds one over the one that only makes mana. Nature's Rhythm late, for the second or third creature, seldom turned a match (33 of 63). Mono-Red is the hard opponent: it kills the mana creatures and races.
+It wins early: of 24 matches that were over by turn 10, counting both sides' turns, it won 18, of 22 that went to turn 20 only 8. Ouroboroid (51 of 82 when cast, 20 of 47 without) and Badgermole Cub (56 of 94, 15 of 35) are the deck. Keep the hand that has one or finds one over the one that only makes mana. Nature's Rhythm late, for the second or third creature, seldom turned a match (42 of 74). Mono-Red is the hard opponent (8 of 20): it kills the mana creatures and races.

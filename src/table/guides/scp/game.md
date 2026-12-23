@@ -23,7 +23,7 @@ The table tells the chance that each unread card is a monster, by what the thiev
 - Lay and heat in one turn, lock up in the next. Every turn a monster waits is a turn it can be stolen.
 - A lie is worth most when their hand is small. Count it: with 2 cards in hand, a lie at 2 heat ends the match.
 - The last theft decides. Thieves who need one or two points steal them in one turn of four, so from 7 on lay no monster worth that much where they can get at it: behind two doors you can pay to close, or not at all. Count their ways past a door too: the Borrowed Lock, the Volunteer King, Sister Redline.
-- One or two cells at a time. Guards with cards in all four cells won one match in four, with one cell nearly half. Only the Black Files gain from four.
+- One or two cells at a time. Guards with cards in all four cells won three matches in ten, with one cell nearly half. Only the Black Files gain from four.
 
 ## For the thieves
 
@@ -32,12 +32,12 @@ The table tells the chance that each unread card is a monster, by what the thiev
 - Break in early in the turn if the place has open doors: what they pay to close now they do not have for the next cell.
 - Turning back costs nothing but the action, and the doors they closed stay closed for you to see.
 - A run at the office finds a monster one time in three. Against the Night Shift it is one in two, against the Corridor and the Black Files one in five.
-- A lead after two rounds says little. After five rounds the side that is ahead wins two in three.
+- A lead after two rounds says little. After five rounds the side that is ahead wins six in ten.
 
 ## Traps
 
 - Money saved up scores nothing for either side.
-- As thieves with 2 cards or fewer, a break-in without a way to look first can lose the match at once. One match in five ends with a crew burned out, against the Black Files one in three.
+- As thieves with 2 cards or fewer, a break-in without a way to look first can lose the match at once. One match in seven ends with a crew burned out, against the Black Files and the Night Shift one in four.
 - The Night Shift holds two Amnestic Broadcasts, the Black Files one: it burns 1 card and 1 more for each break-in of your last turn, up to 3. End a turn of break-ins with four cards, also when you are far ahead.
 - What the Rewritten Report brings back lies face up: it is no lie, go and take it again.
 - As guards near 6 points: they will open anything hot. Lay the lie first, then the monster.
