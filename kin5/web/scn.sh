@@ -15,6 +15,12 @@ for s in "$@"; do case $s in
  zero) $A desk 920018 $T slow=$K drag="Windup>Stormchaser" go=zero,1400 up=0 cut=1; $S shots/$T-zero 60 --cols 6 --w 330;;
  temper) $A desk 920018 $T slow=$K drag="Temper>Windup" go=temper,1800 up=0 cut=1; $S shots/$T-temper 70 --cols 6 --w 330;;
  cracker) $A desk 920018 $T slow=$K drag="Firecracker>Stormchaser" go=cracker,2200 up=0 cut=1; $S shots/$T-cracker 80 --cols 6 --w 330;;
+ aside) $A desk 920022 $T shot=as0 hover=Sizzle shot=as1 hover=Emberwing drag='Temper>Downy' shot=as2 up=0;;
+ paside) $A phone 920022 $T shot=pas0 drag='Temper>Downy' shot=pas2 up=0;;
+ theirs) $A desk 920024 $T slow=$K go=theirs,5000 tap=.t-end cut=1; $S shots/$T-theirs 130 --cols 6 --w 330;;
+ aim) $A desk 920006 $T drag='Stormchaser>Fenwarden' shot=aim up=0; $A phone 920006 $T drag='Stormchaser>Fenwarden' shot=paim up=0;;
+ take) $A desk 920020 $T drag="The Archive>860,250" slow=$K go=ask,2200 up=0 cut=1 slow=1 wait=800 slow=$K go=take,1200 tap=".kin-take@.5,.5" cut=1; $S shots/$T-ask 90 --cols 6 --w 330; $S shots/$T-take 60 --cols 6 --w 330;;
+ ptake) $A phone 920020 $T drag="The Archive>190,330" slow=$K go=pask,2200 up=0 cut=1 slow=1 wait=800 shot=ptook tap=".kin-take@.5,.5" slow=$K go=ptake,1200 tap=".kin-take@.5,.5" cut=1; $S shots/$T-pask 110 --cols 8 --w 200; $S shots/$T-ptake 60 --cols 8 --w 200;;
  pcracker) $A phone 920018 $T slow=$K drag="Firecracker>Stormchaser" go=pcracker,2200 up=0 cut=1; $S shots/$T-pcracker 110 --cols 8 --w 200;;
  fkill) PACE=fast $A desk 920006 $T slow=$K drag="Stormchaser>Fenwarden" go=fkill,2000 up=0 cut=1; $S shots/$T-fkill 60 --cols 6 --w 330;;
  rest) $A desk 920006 $T wait=1500 shot=rest; $A phone 920006 $T wait=1500 shot=prest;;

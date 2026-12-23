@@ -1,0 +1,2 @@
+const base = `http://127.0.0.1:${process.argv[2]}`
+for (const game of process.argv.slice(3)) { const s = await (await fetch(`${base}/api/table`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ game, level: 'regular', seed: 7 }) })).json(); const st = s.steps?.at(-1)?.board ?? s.board; console.log(game, Object.keys(s).join(','), '|', JSON.stringify(st?.you ?? null).slice(0, 260)) }

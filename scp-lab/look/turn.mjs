@@ -1,8 +1,8 @@
 // turn.mjs <port> <game> ...   from Play on the door to the table: when it is there, lit, and the old page gone
 import { open } from '~/tools/browse.mjs'
 const [, , port, ...games] = process.argv, base = `http://127.0.0.1:${port}`, wait = (ms) => new Promise((r) => setTimeout(r, ms))
-for (const g of games) {
-  const { page, close } = await open({ size: 'desk' })
+for (const [g, size = 'desk'] of games.map((x) => x.split(':'))) {
+  const { page, close } = await open({ size })
   await page.addInitScript(() => {
     localStorage.setItem('hyperdraft:table:intro', JSON.stringify(['scp', 'kindling', 'cats', 'finance', 'mtg', 'hearthstone', 'depths', 'clankers']))
     window.__t = []
@@ -17,6 +17,6 @@ for (const g of games) {
   await page.locator('button.t-main, button:has-text("Play")').last().click()
   await wait(1000); await page.waitForFunction(() => window.__t.some((x) => x[1] === 'FINISHED'), null, { timeout: 90000 }).catch(() => {})
   await wait(1500)
-  console.log(g, await page.evaluate(() => window.__t.map(([t, w]) => `${t - Math.round(window.__from)} ${w}`).join('; ')))
+  console.log(g, size, await page.evaluate(() => window.__t.map(([t, w]) => `${t - Math.round(window.__from)} ${w}`).join('; ')))
   await close()
 }

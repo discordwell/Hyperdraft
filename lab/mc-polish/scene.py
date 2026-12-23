@@ -35,7 +35,15 @@ def dusk(w):
 def dawn(w):
     """The last turn of a night: what cannot stand the day burns."""
     dusk(w); me = w.me; foe = 1 - me; w.turn = 6 + me; add(w, foe, "Zombie", "lane0"); add(w, foe, "Skeleton Archer", "lane0")
-SCENES.clear(); SCENES.update({107: dusk, 108: dawn, 105: wakes, 106: bedless, 101: kill, 102: theirs, 103: last, 104: lost, 9001: crowd, 9002: four, 9003: fog, 9005: dark, 9006: blood, 9008: blaze, 9014: tenhand, 9021: full})
+def booms(w):
+    """My Creeper before three of theirs, a TNT Blast in the hand, a Wall of theirs."""
+    me = w.me; foe = 1 - me; plain(w, "TNT Blast", "Zombie"); add(w, me, "Creeper", "lane1"); add(w, me, "Iron Golem", "lane1")
+    add(w, foe, "Zombie", "lane1"); add(w, foe, "Village Guard", "lane1"); add(w, foe, "Spider", "lane1"); add(w, foe, "Wall", "sq0")
+def burns(w):
+    """The last turn of a night, with little for them to do: the day comes and monsters stand in it."""
+    me = w.me; foe = 1 - me; w.turn = 6 + me; plain(w, "Zombie", "Torch"); w.seats[foe].mats[:] = [0, 0, 0, 0, 0]; hand(w, foe)
+    add(w, me, "Zombie", "lane0"); add(w, me, "Village Guard", "lane1"); add(w, foe, "Zombie", "lane1", tired=True); add(w, foe, "Skeleton Archer", "lane1", tired=True); w.seats[foe].out = 2
+SCENES.clear(); SCENES.update({110: burns, 109: booms, 107: dusk, 108: dawn, 105: wakes, 106: bedless, 101: kill, 102: theirs, 103: last, 104: lost, 9001: crowd, 9002: four, 9003: fog, 9005: dark, 9006: blood, 9008: blaze, 9014: tenhand, 9021: full})
 if __name__ == "__main__":
     port = int(sys.argv[1]); os.environ["HYPERDRAFT_TABLE_DIR"] = f"/tmp/hd-table-{port}"
     import src.server.main as S

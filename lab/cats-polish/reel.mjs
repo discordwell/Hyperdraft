@@ -15,11 +15,15 @@ const deal = (k) => api('/api/table', { game: 'cats', deck: o.deck, foe_deck: o.
 let m = await deal(0); if (!m.id) { console.log(JSON.stringify(m).slice(0, 400)); process.exit(1) }
 const mine = async () => { for (let k = 0; k < 200 && !m.over && !(m.turn === 'you' && m.moves.length); k++) { await wait(60); m = await api(`/api/table/${m.id}?since=${m.last - 1}&wait=1`) } }
 const board = () => m.steps?.at(-1)?.board
-const step = async (i) => { const pick = m.moves.filter((x) => !x.why_not), mv = pick[(i * 7 + 3) % pick.length]; m = await api(`/api/table/${m.id}/move`, { move: mv.id, at: m.last }) }
+const clever = (pick) => { const b = board(), num = (x) => b.marks[x.source]?.number ?? b.marks[x.source]?.sunbeam ?? 0, wins = pick.filter((x) => b.marks[x.source]?.wins)
+  if (b.phase === 'answer') return wins.length ? wins.sort((x, y) => num(x) - num(y))[0] : [...pick].sort((x, y) => num(x) - num(y))[0]
+  if (b.phase === 'lead') { const at = b.you.counts.bowl < 4 ? 'bowl' : 'sunbeam'; return pick.filter((x) => x.placement === at).sort((x, y) => num(y) - num(x))[0] ?? pick[0] }
+  return pick[0] }
+const step = async (i) => { const pick = m.moves.filter((x) => !x.why_not), mv = o.ahead ? clever(pick) : pick[(i * 7 + 3) % pick.length]; m = await api(`/api/table/${m.id}/move`, { move: mv.id, at: m.last }) }
 await mine(); let i = 0
 const fit = (h) => { const b = board(); return (!o.breed || b.cards[h].breed === o.breed) && (!o.key || b.cards[h].key === o.key) && (b.phase !== 'answer' || o.wins === undefined || b.marks[h]?.wins === (o.wins !== '0')) && (o.by === undefined || Math.abs((b.marks[h]?.number ?? 0) - (b.marks[h]?.against ?? 0)) >= Number(o.by)) }
 const picky = o.breed || o.key || o.wins !== undefined || o.by !== undefined
-const want = () => (!picky || board()?.you.hand.some(fit)) && new RegExp(o.phase).test(`${board()?.phase} ${board()?.trick?.place ?? ''} ${board()?.trick?.covered ? 'covered' : ''} ${board()?.you.sick || board()?.foe.sick ? 'sick' : ''} n${board()?.you.hand.length} b${board()?.you.counts.bowl} r${board()?.turn}.`)
+const want = () => (!o.ahead || (board()?.you.score ?? 0) >= (board()?.foe.score ?? 0) + Number(o.ahead)) && (!picky || board()?.you.hand.some(fit)) && new RegExp(o.phase).test(`${board()?.phase} ${board()?.trick?.place ?? ''} ${board()?.trick?.covered ? 'covered' : ''} ${board()?.you.sick || board()?.foe.sick ? 'sick' : ''} n${board()?.you.hand.length} b${board()?.you.counts.bowl} r${board()?.turn}.`)
 for (let k = 1; k < 60; k++) {
   for (i = 0; i < 60 && !m.over && (i < Number(o.moves) || ((o.phase || picky) && !want())); i++) { await step(i + k); await mine() }
   if (!(o.phase || picky) || !m.over) break
