@@ -206,7 +206,7 @@ export function Lines({ id }: { readonly id: string }) {
  */
 export function Exchange({ obs, room }: { readonly obs: Observation; readonly room: Room }): ReactNode {
   if (room.why !== null) return WHY[room.why];
-  return room.overboard ? <span className="hf-swap" data-overboard="true"><Box i={0} size={17} />{ROOM.overboard}</span> : <span className="hf-swap"><i className="hf-rack" data-holds="nothing" />{ROOM.takes(obs.racks.free)}</span>;
+  return room.overboard ? <span className="hf-swap" data-overboard="true"><Box i={0} size={17} />{ROOM.overboard}</span> : <span className="hf-swap">{ROOM.takes(obs.racks.free)}</span>;
 }
 
 const WAY = { w: 430, h: 92, gap: 14 } as const;

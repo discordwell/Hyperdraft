@@ -158,7 +158,7 @@ body[data-page-kind="title"] .hf-sea { display: none; }
 [data-shown="own"] { filter: saturate(1.35); } [data-shown="metal"] { filter: grayscale(.72) contrast(1.08); }
 .hf-further { position: absolute !important; z-index: 30; bottom: 12px; pointer-events: none; font-size: 15px; animation: hf-in .16s; } .hf-further .hf-words { left: 62px; right: 22px; top: 9px; bottom: 7px; justify-content: center; } .hf-further .hf-words > b { font-size: 17px; } .hf-further .hf-words > b > small { font: 400 14px var(--font-body); color: var(--game-faded); } .hf-further .hf-grip-of { left: 18px; top: 26px; }
 .hf:has(.hf-further) .hf-says { visibility: hidden; }
-.hf-swap { display: inline-flex; align-items: center; gap: 10px; pointer-events: auto; } .hf-swap[data-overboard="true"] { color: #ffd2c8; } .hf-swap[data-overboard="true"] .hf-box { animation: hf-tip 1.6s ease-in-out infinite; } @keyframes hf-tip { 0%, 55%, 100% { transform: none; } 78% { transform: translate(3px, 5px) rotate(13deg); } } .hf-swap .hf-rack { flex: none; }
+.hf-swap { display: inline-flex; align-items: center; gap: 10px; pointer-events: auto; } .hf-swap[data-overboard="true"] { color: #ffd2c8; } .hf-swap[data-overboard="true"] .hf-box { animation: hf-tip 1.6s ease-in-out infinite; } @keyframes hf-tip { 0%, 55%, 100% { transform: none; } 78% { transform: translate(3px, 5px) rotate(13deg); } }
 .hf-deed .hf-swap[data-overboard="true"] { color: var(--game-hurt); } .hf-deed .hf-rack { border-color: ${T("ink", 45)}; }
 .hf-lines { display: flex; flex-direction: column; gap: .3em; } .hf-lines > [data-asks] { color: var(--bad); }
 /* Somebody's face, small. */
