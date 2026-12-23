@@ -33,7 +33,7 @@ export const ROOM_INKS = {
   lockers: { deep: "#161226", steel: "#d4a83e", light: "#ffe27a", signal: "#ffb52e" },
   nine: { deep: "#0b0b0d", steel: "#8d8982", light: "#ffecc4", signal: "#ffb84a" },
   // Act 1's own block, seen from more than one side (2026-12-23).
-  stair: { deep: "#140e28", steel: "#6f62a4", light: "#ffe0a0", signal: "#ffb84a" },
+  stair: { deep: "#140e28", steel: "#6f62a4", light: "#c8c0f6", signal: "#9288e0" },
   drains: { deep: "#07191a", steel: "#4f8a84", light: "#ffd08a", signal: "#ff9a3c" },
   swing_doors: { deep: "#1f1126", steel: "#8a5f86", light: "#fff4ec", signal: "#ffc9bb" },
   old_wing: { deep: "#0d130d", steel: "#8f9359", light: "#f7e58c", signal: "#c9bd68" },

@@ -6,6 +6,8 @@ import { dusk, placed } from "./strokes.ts";
 // The Moth Catcher (2026-12-23): the iron stair between the floors of the block. A night guard hung his coat over the
 // landing's rail, under the only lamp, and went to get his net: by now there is more hole than coat, and the light comes
 // through every one.
+// It is the first room of all (asked for, 2026-12-23): the open cage, its money, the moth and the first hand are the lightest
+// things in it, and the coat comes second. So its lamp is a cold and a low one, and the moth the one warm thing here.
 
 const { deep, light, signal } = ROOM_INKS.stair;
 
@@ -43,8 +45,8 @@ function coat(b: Brush): void {
   b.form("#565c96", "M-22 -45C-46 -30 -50 -6 -38 16L-4 34C-16 6 -24 -16 -22 -45ZM22 -45C46 -30 50 -6 38 16L4 34C16 6 24 -16 22 -45Z", 0, 0, 1);
   b.stroke("#14143a", 4, [2, 34], [4, 120], [8, 316]);
   for (const s of [-1, 1]) { b.stroke("#14143a", 4, [s * 100, 40], [s * 101, 206]); b.round(s * 60 - 28, 226, 56, 9, 3, "#14143a"); }
-  for (const s of [-1, 1]) b.stroke("#ffd89a", 4, [s * 128, 30], [s * 104, -14], [s * 60, -31], [s * 24, -44]);
-  for (const y of [70, 122, 236]) { b.oval(-12, y, 6.5, 6.5, "#d8a850"); b.oval(-13.5, y - 1.5, 2.6, 2.6, "#fff2c0"); }
+  for (const s of [-1, 1]) b.stroke("#a59ce0", 4, [s * 128, 30], [s * 104, -14], [s * 60, -31], [s * 24, -44]);
+  for (const y of [70, 122, 236]) { b.oval(-12, y, 6.5, 6.5, "#8d86bd"); b.oval(-13.5, y - 1.5, 2.6, 2.6, "#c9c3ee"); }
 }
 
 function wall(pen: Pen): void {
@@ -61,26 +63,26 @@ function wall(pen: Pen): void {
   // A tall window on the stair, night behind it.
   for (const x of [330, 1180]) { b.rect(x - 8, 92, 226, 330, "#241c46"); b.rect(x, 100, 210, 314, b.shade(100, 414, "#1b2350", "#2c3a72")); for (let k = 1; k < 3; k++) b.rect(x + k * 70 - 4, 100, 8, 314, "#241c46"); for (const y of [204, 308]) b.rect(x, y, 210, 8, "#241c46"); b.rect(x - 18, 418, 246, 14, "#6d60a0"); }
   // The flight behind, from the landing up and away to the left.
-  flight(b, LAND.x0 + 10, LAND.y, 14, -1, 1, "#33285e", b.across(LAND.x0 - 500, LAND.x0, "#8577b8", "#ffcf90"));
+  flight(b, LAND.x0 + 10, LAND.y, 14, -1, 1, "#33285e", b.across(LAND.x0 - 500, LAND.x0, "#8577b8", "#8f86c6"));
   dusk(pen, "20 14 40", { x: LAMP.x, y: 290, w: 470, h: 340 }, { top: 0.36, low: 0.4, side: 0.26, most: 0.86 });
-  b.glow(LAMP.x, LAMP.y + 60, 620, 480, `${signal}5c`);
+  b.glow(LAMP.x, LAMP.y + 60, 620, 480, `${signal}48`);
   // The landing on its two posts, dark under it, and the flight down to the floor on the right.
   b.rect(LAND.x0 + 30, LAND.y + 30, LAND.x1 - LAND.x0 - 60, FLOOR - LAND.y - 30, b.shade(LAND.y, FLOOR, "#0e0a20e8", "#171130a0"));
   for (const x of [LAND.x0 + 24, LAND.x1 - 50]) b.rect(x, LAND.y + 20, 26, FLOOR - LAND.y - 20, b.across(x, x + 26, "#5b4d8c", "#2a2150", "#17112e"));
   for (const s of [0, 1]) b.stroke("#2a2150", 10, [LAND.x0 + 40 + s * (LAND.x1 - LAND.x0 - 80), LAND.y + 40], [LAND.x0 + 170 + s * (LAND.x1 - LAND.x0 - 340), FLOOR]);
-  flight(b, LAND.x1 - 6, LAND.y, 7, 1, -1, b.across(LAND.x1, LAND.x1 + 460, "#4b3866", "#2a2050"), b.across(LAND.x1, LAND.x1 + 460, "#f0b878", "#6d5c9c"));
-  b.rect(LAND.x0, LAND.y, LAND.x1 - LAND.x0, 34, b.shade(LAND.y, LAND.y + 34, "#8a74a0", "#3a2d62", "#1a1334"));
-  b.rect(LAND.x0, LAND.y - 3, LAND.x1 - LAND.x0, 6, "#ffd58c");
+  flight(b, LAND.x1 - 6, LAND.y, 7, 1, -1, b.across(LAND.x1, LAND.x1 + 460, "#4b3866", "#2a2050"), b.across(LAND.x1, LAND.x1 + 460, "#9188c8", "#5f5494"));
+  b.rect(LAND.x0, LAND.y, LAND.x1 - LAND.x0, 34, b.shade(LAND.y, LAND.y + 34, "#7a6fae", "#3a2d62", "#1a1334"));
+  b.rect(LAND.x0, LAND.y - 3, LAND.x1 - LAND.x0, 6, "#a59ce0");
   for (let x = LAND.x0 + 20; x < LAND.x1; x += 52) b.rect(x, LAND.y + 10, 30, 6, "#120d27");
   // Its rail, with the light behind it.
-  for (let x = LAND.x0; x <= LAND.x1; x += 47.75) b.rect(x - 4, RAIL, 8, LAND.y - RAIL, b.across(x - 4, x + 4, "#e0a566", "#4b3a5e"));
-  b.rect(LAND.x0 - 8, RAIL - 10, LAND.x1 - LAND.x0 + 16, 18, b.shade(RAIL - 10, RAIL + 8, "#ffe0a0", "#a87652", "#3c2d54"));
+  for (let x = LAND.x0; x <= LAND.x1; x += 47.75) b.rect(x - 4, RAIL, 8, LAND.y - RAIL, b.across(x - 4, x + 4, "#8a80c0", "#40345e"));
+  b.rect(LAND.x0 - 8, RAIL - 10, LAND.x1 - LAND.x0 + 16, 18, b.shade(RAIL - 10, RAIL + 8, "#aba3e2", "#6a5f9c", "#352a54"));
   // The lamp: a plain enamel shade on a rod, moths' dust on it.
   b.rect(LAMP.x - 4, 0, 8, LAMP.y - 60, "#191230");
   b.form(b.shade(-66, 8, "#6d5aa0", "#2d2352"), "M-20 -66H20L30 -44C84 -34 112 -14 118 8H-118C-112 -14 -84 -34 -30 -44Z", LAMP.x, LAMP.y, 1);
-  b.oval(LAMP.x, LAMP.y + 8, 118, 13, "#ffdf94");
-  b.oval(LAMP.x, LAMP.y + 14, 40, 26, "#fffbe6");
-  b.shape(b.shade(LAMP.y + 8, LAND.y, `${light}70`, `${light}08`), [LAMP.x - 116, LAMP.y + 8], [LAMP.x + 116, LAMP.y + 8], [LAMP.x + 330, LAND.y], [LAMP.x - 330, LAND.y]);
+  b.oval(LAMP.x, LAMP.y + 8, 118, 13, "#a39ad8");
+  b.oval(LAMP.x, LAMP.y + 14, 34, 20, "#cfc9f6");
+  b.shape(b.shade(LAMP.y + 8, LAND.y, `${light}50`, `${light}08`), [LAMP.x - 116, LAMP.y + 8], [LAMP.x + 116, LAMP.y + 8], [LAMP.x + 330, LAND.y], [LAMP.x - 330, LAND.y]);
   // What comes through goes on, down into the dark under the landing and out over the floor.
   for (const [x, y, w] of EATEN.slice(0, 7)) {
     const hx = COAT.x + x * SIZE, hy = COAT.y + y * SIZE, slope = ((hx - LAMP.x) * 1.5) / (hy - LAMP.y), to = hx + slope * (FLOOR - hy), r = w * SIZE;
@@ -88,9 +90,9 @@ function wall(pen: Pen): void {
   }
   placed(pen, COAT.x, COAT.y, -0.02, SIZE, () => {
     coat(b);
-    for (const [k, hole] of EATEN.entries()) { b.form("#0f0d2c", bitten(hole, k, 3.5), 0, -1.5, 1); b.form(b.shade(hole[1] - 40, hole[1] + 40, "#fffbe8", "#ffdf98"), bitten(hole, k, 0), 0, 0, 1); }
+    for (const [k, hole] of EATEN.entries()) { b.form("#0f0d2c", bitten(hole, k, 3.5), 0, -1.5, 1); b.form(b.shade(hole[1] - 40, hole[1] + 40, "#aba2e6", "#7f75c4"), bitten(hole, k, 0), 0, 0, 1); }
   });
-  b.glow(COAT.x, COAT.y + 90, 250, 230, `${light}3c`);
+  b.glow(COAT.x, COAT.y + 90, 250, 230, `${light}24`);
   b.rect(-1920, 610, 3840, 110, b.shade(610, FLOOR, `${deep}00`, `${deep}98`));
 }
 
@@ -99,7 +101,7 @@ const SPOTS = EATEN.slice(0, 14).map(([x, y, w]) => `vec3(${((COAT.x + x * 2.1) 
 
 export const stair: Room = {
   wall,
-  tints: { tile: "#6a5c98", joint: "#120d24", lamp: "#ffcb74" },
+  tints: { tile: "#6a5c98", joint: "#120d24", lamp: "#a297ee" },
   // Worn tiles in a chequer; under the landing the lamp lies on them in as many pieces as there are holes.
   floor: `vec3 ground(vec2 pos, float near, float grit){
     vec2 at = pos / vec2(1.5,1.2), w = abs(fract(at*.5)*2.-1.)-.5, s = clamp(w/(fwidth(at)*1.2+.001),-1.,1.);
@@ -120,7 +122,7 @@ export const stair: Room = {
     const map = picture(48, 32, (pen) => { const b = brush(pen, ROOM_INKS.stair); for (const s of [-1, 1]) b.form("#2a1c30", `M0 0C${s * 4} -14 ${s * 20} -14 ${s * 21} -4C${s * 21} 4 ${s * 8} 6 ${s * 4} 4C${s * 12} 8 ${s * 8} 14 0 8Z`, 24, 16, 1); });
     const moths = [[0, 2.3, 120, 44, 1], [2.1, -1.7, 90, 60, 0.8], [4, 2.9, 60, 34, 0.66]].map(([from, speed, rx, ry, size]) => ({ from: from!, speed: speed!, rx: rx!, ry: ry!, size: size!, mesh: patch({ x: 0, y: 0, w: 48, h: 32 }, 3, new THREE.MeshBasicMaterial({ map, transparent: true, depthWrite: false })) }));
     return (time) => {
-      glow.material.opacity = 0.2 + 0.02 * Math.sin(time * 2.3);
+      glow.material.opacity = 0.12 + 0.02 * Math.sin(time * 2.3);
       for (const { from, speed, rx, ry, size, mesh } of moths) {
         const a = from + time * speed, x = LAMP.x + rx * Math.cos(a), y = LAMP.y + 40 + ry * Math.sin(a) + 9 * Math.sin(a * 4.7);
         mesh.position.set(x / 100, (540 - y) / 100, mesh.position.z);
