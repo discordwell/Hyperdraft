@@ -33,29 +33,29 @@ const voices: Record<FrameVoice, Voice> = {
   refuse: v(230, -10, (s) => {
     for (const [at, f] of [[0, 210], [0.09, 178]] as const) wood(s, at, f, at ? 0.8 : 1, 0.08);
   }, 2),
-  play: v(170, -10, (s) => {
+  play: v(170, -13, (s) => {
     paper(s, 0, 0.1, 1500, 3000);
     knock(s, 0.004, 1900, 0.6, 0.01);
     wood(s, 0.006, 410, 0.35, 0.06);
   }),
-  down: v(130, -7, (s) => {
+  down: v(190, -9, (s) => {
     slap(s, 0, 135);
-    wood(s, 0.002, 205, 0.7, 0.12);
-    thud(s, 0, 150, 0.1, 0.35);
+    wood(s, 0.002, 205, 0.7, 0.14);
+    thud(s, 0, 150, 0.12, 0.45);
   }),
   draw: v(150, -11, (s) => {
     paper(s, 0, 0.1, 2700, 900);
     knock(s, 0, 2600, 0.35, 0.006);
   }),
-  graze: v(150, -8, (s) => {
-    thud(s, 0, 170, 0.08, 0.5);
+  graze: v(210, -7, (s) => {
+    thud(s, 0, 165, 0.12, 0.8);
     s.burst({ at: 0, dur: 0.05, type: 'bandpass', freq: s.vary(1700, 0.08), q: 0.8, attack: 0.0006 });
   }),
-  hit: v(200, -3, (s) => {
-    thud(s, 0, 128, 0.18);
-    wood(s, 0, 310, 0.7, 0.08);
-    s.burst({ at: 0, dur: 0.07, type: 'bandpass', freq: s.vary(1300, 0.08), q: 0.7, attack: 0.0006, peak: 1.1 });
-  }),
+  hit: v(400, -3, (s) => s.hall(0.35, 1400, -15, () => {
+    thud(s, 0, 124, 0.2);
+    wood(s, 0, 310, 0.8, 0.12);
+    s.burst({ at: 0, dur: 0.09, type: 'bandpass', freq: s.vary(1300, 0.08), to: 700, q: 0.7, attack: 0.0006, peak: 1.2 });
+  })),
   slam: v(720, 0, (s) => s.hall(0.6, 1500, -13, () => {
     thud(s, 0, 96, 0.36);
     wood(s, 0, 190, 0.9, 0.16);
@@ -67,10 +67,10 @@ const voices: Record<FrameVoice, Voice> = {
     s.burst({ at: 0, dur: 0.18, type: 'bandpass', freq: 520, to: 330, q: 0.6, attack: 0.001, peak: 2 });
     struck(s, { at: 0.012, f: 233, ring: 0.3, peak: 0.3, dull: 1.6 });
   }), 2),
-  blocked: v(160, -5, (s) => {
-    struck(s, { at: 0, f: s.vary(392, 0.03), ring: 0.14, peak: 0.8, modes: MODES.casting, dull: 1.2 });
-    s.burst({ at: 0, dur: 0.06, type: 'bandpass', freq: 1900, to: 1200, q: 0.8, attack: 0.0008, peak: 1.1 });
-    thud(s, 0, 150, 0.08, 0.4);
+  blocked: v(260, -5, (s) => {
+    struck(s, { at: 0, f: s.vary(392, 0.03), ring: 0.24, peak: 0.8, modes: MODES.casting, dull: 1.2 });
+    s.burst({ at: 0, dur: 0.06, type: 'bandpass', freq: 1900, to: 1200, q: 0.8, attack: 0.0008, peak: 0.9 });
+    thud(s, 0, 140, 0.13, 0.7);
   }),
   block: v(210, -9, (s) => {
     wood(s, 0, 262, 0.8, 0.12);

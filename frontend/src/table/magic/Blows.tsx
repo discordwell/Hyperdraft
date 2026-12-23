@@ -183,13 +183,13 @@ export function Blows() {
       if (before.there.has(id) || before.lands.has(id) || id === step?.source) continue;
       const thing = el(`thing:${id}`), body = thing?.querySelector<HTMLElement>('.mx-unit-in'), down = 250 + nth++ * 110;
       if (!thing || !body) continue;
-      say('laid', { after: down / 1000, pan: pan(lay(id)?.x ?? 0), gain: -1 });
+      say('laid', { touch: id, after: down / 1000, pan: pan(lay(id)?.x ?? 0), gain: -1 });
       if (still()) continue;
       body.animate([{ transform: 'translateY(-22px) scale(1.16) rotate(-3deg)' }, { transform: 'translateY(-22px) scale(1.16) rotate(-3deg)', offset: (down - 70) / (down + 190), easing: 'cubic-bezier(.6,0,1,.6)' }, { transform: 'scale(1.04, .94)', offset: down / (down + 190) }, { transform: 'scale(.99, 1.02)', offset: (down + 90) / (down + 190) }, { transform: 'none' }], { duration: down + 190, composite: 'add' });
       setTimeout(() => stirs(id, Number(card(id)?.power ?? 1) / 8), down); // by then the row has moved up for it
     }
     nth = 0;
-    for (const id of lands) if (!before.lands.has(id) && !before.there.has(id)) say('pane', { after: 0.24 + nth++ * 0.09, pan: pan(lay(id)?.x ?? 0) });
+    for (const id of lands) if (!before.lands.has(id) && !before.there.has(id)) say('pane', { touch: id, after: 0.24 + nth++ * 0.09, pan: pan(lay(id)?.x ?? 0) });
     if (before.active !== board.active && !still()) {
       own.current?.parentElement?.querySelector('.mx-passes')?.animate([{ opacity: 0, transform: `translateX(${board.active === 'you' ? -60 : 100}%)` }, { opacity: 1, offset: 0.25 }, { opacity: 1, offset: 0.7 }, { opacity: 0, transform: `translateX(${board.active === 'you' ? 100 : -60}%)` }], { duration: 700, easing: 'cubic-bezier(.4,0,.5,1)' });
     }
