@@ -105,6 +105,7 @@ export function WaterStage(props: StageProps) {
       s.telling = telling;
       s.fore = animals.fore;
       s.spot = animals.spot;
+      s.slice = animals.slice;
       if (s.calm && level === "off") {
         s.step(Math.max(0, now - at) / 1000);
         if (replay.progress() === null) s.settle();
@@ -177,7 +178,7 @@ export function WaterStage(props: StageProps) {
     onSheet(draw);
     const reach = (who: FigureId): number => (who === "hero" ? 60 : 0);
     replay.setReach(reach);
-    replay.setGoing((who, how) => (who === "hero" ? 1900 : how === "flee" ? 900 : 560));
+    replay.setGoing((_who, how) => (how === "flee" ? 900 : 560));
     replay.setPlaced(() => live.scene === null || live.scene.placed());
     const off = replay.subscribe((d) => {
       live.cued(d);

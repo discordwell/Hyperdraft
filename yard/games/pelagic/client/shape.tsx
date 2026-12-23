@@ -22,6 +22,7 @@
 import type { Action, CardFaceView, GameEvent, GameState, Observation, Profile, SettingView, View } from "../../../packages/core/src/index.ts";
 import type { Brought } from "./homing.tsx";
 import type { Told as ToldSoFar } from "./told.ts";
+import type { Turned } from "./turned.ts";
 import type { ActionKey, CardFace, DesignBox, FigureId, Legal, Rect, ShellState } from "../../../packages/shell/src/game.ts";
 import { TABLE, cardPlace } from "../../../packages/shell/src/ui/hand/plays.ts";
 import { SECOND_BOSSES } from "../bible/story.ts";
@@ -329,10 +330,12 @@ export type PgObs = Observation & {
   readonly won: string | null;
   /** The boss at the foot of this act's slope, by its fight's key: which of the act's two the run was dealt, known from the act's first day. */
   readonly foot: string;
+  /** Who a lost run was lost to, by its id in the content; null while it goes on, for one won, and where no hunt ended it. */
+  readonly beatBy: string | null;
 };
 
-/** The presented view: the pack's own (core `View`), folded by core's `foldPlayerEvents` as the template does; and the fight's numbers as the last event told left them (told.ts). */
-export type PgView = View & { readonly told?: ToldSoFar | undefined };
+/** The presented view: the pack's own (core `View`), folded by core's `foldPlayerEvents` as the template does; and the fight's numbers as the last event told left them (told.ts); and the cards a look nobody was asked about has turned up (turned.ts). */
+export type PgView = View & { readonly told?: ToldSoFar | undefined; readonly turned?: Turned | undefined };
 
 // ---- the slice (slice.tsx) ----------------------------------------------------------------------------------------------
 
@@ -496,6 +499,8 @@ export const ART = {
   card: (card: string) => `card/${card}`,
   /** A hunter's figure, by its id in the content: `enemy/<enemy id>`. */
   foe: (enemy: string) => `enemy/${enemy}`,
+  /** A follower's figure, by its card: `crew/<card id>`. */
+  crew: (card: string) => `crew/${card}`,
   /** A keepsake's picture: `relic/<relic id>`. */
   relic: (relic: string) => `relic/${relic}`,
   /** An intro screen's picture, as the pack names it: `panel/intro_<n>`, from 1. */

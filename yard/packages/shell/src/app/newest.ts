@@ -20,7 +20,7 @@ import type { BuildFile } from "./build.ts";
 /** A new run as he asked for it: `again` is an ending's, which shows no introduction. */
 export type NextRun = { readonly difficulty: Difficulty; readonly variant: string | null; readonly again: boolean };
 
-/** The longest a press that begins a run waits for the answer. */
+/** The longest a press that begins a run waits for the answer, where no newer build is known of. One that is stays newer: then the press waits for a slow line as long as a page that goes does (GOES_MS), and begins here only where no answer comes at all. */
 export const WAIT_MS = 400;
 /** How long an answer holds for such a press: the page asks ahead, so it seldom waits. */
 export const HOLDS_MS = 5000;
@@ -179,7 +179,7 @@ export function newestBuild(w: NewestWorld): Newest {
       };
       if (said !== null && w.now() - said.at < HOLDS_MS) on(said.newer);
       else {
-        wait = w.after(WAIT_MS, begins);
+        wait = w.after(said !== null && said.newer !== null ? GOES_MS : WAIT_MS, begins);
         void ask().then(on);
       }
       return end(() => dropNext(w.tab, w.ns));
@@ -198,8 +198,10 @@ export function browserNewest(w: Pick<NewestWorld, "ns" | "tab" | "there" | "isO
     ...w,
     bring: async () => {
       const page = await (await get(location.href, { cache: "no-cache" })).text();
-      const scripts = [...page.matchAll(/<(?:script|link)\b[^>]*?\s(?:src|href)="([^"]+\.js)"/g)].map((m) => new URL(m[1]!, document.baseURI));
-      await Promise.all(scripts.map(async (s) => (await get(s)).arrayBuffer()));
+      // A page may name in its head what its first script asks for later (Harrow's client: the game, and its first scene).
+      const scripts = [...page.matchAll(/<(?:script|link|meta)\b[^>]*?\s(?:src|href|content)="([^"]+\.js)"/g)].map((m) => new URL(m[1]!, document.baseURI));
+      // One after another, the first script first: on a slow line what has come whole is kept when the page goes, and a file cut short is not.
+      for (const s of scripts) await (await get(s)).arrayBuffer();
     },
     reload: () => location.reload(),
     stay: () => stop(),

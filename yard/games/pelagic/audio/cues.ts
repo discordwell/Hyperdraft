@@ -48,8 +48,8 @@ export const ONES = [
 ] as const;
 export type One = (typeof ONES)[number];
 
-/** A hunter's end (client/ends.ts `heardAs`): the blow that fells it, the way its body goes, and what lies down at last, hard or softly. */
-export const ENDS = ["end.blow", "end.over", "end.slack", "end.apart", "end.folds", "end.sleeps", "end.up", "end.lands", "end.settles"] as const;
+/** An end (client/ends.ts): the blow that fells a hunter, the way its body goes, or Maren's, and what lies down at last, hard or softly. */
+export const ENDS = ["end.blow", "end.over", "end.slack", "end.apart", "end.folds", "end.sleeps", "end.up", "end.hers", "end.lands", "end.settles"] as const;
 export type EndSound = (typeof ENDS)[number];
 
 /** A boss comes into its hunt (client/looms.ts `loomsHeard`): the hush while the light goes, its shape as it passes, and each in its own way. */
