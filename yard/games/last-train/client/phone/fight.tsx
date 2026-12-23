@@ -673,8 +673,8 @@ export const TAB_GAP = 3;
 export const TAB_STUB = 26;
 /** The most a tab grows past its name's need, so a short hand is not a row of wide empty tabs. */
 export const TAB_MOST = 150;
-/** What a card gives, on its tab: the signs' size, and the row they stand in. */
-export const TAB_SIGN = { px: 14, h: 16 } as const;
+/** What a card gives, on its tab: the signs' size and the least of it, and the row they stand in. */
+export const TAB_SIGN = { px: 14, least: 12, h: 16 } as const;
 
 /**
  * How the hand's tabs are written: the name's size and most lines, and whether what the card gives stands under its name

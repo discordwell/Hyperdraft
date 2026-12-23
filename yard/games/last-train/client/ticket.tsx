@@ -157,8 +157,8 @@ export const RIM: Readonly<Record<string, string>> = { uncommon: "var(--game-rar
 const ringLine = (px: number): number => Math.max(1.25, px * 0.08);
 const RING_PAD = 0.2;
 export const ringOf = (px: number): CSSProperties => ({ border: `${ringLine(px)}px dashed currentColor`, borderRadius: px * 0.42, marginBlock: -ringLine(px) });
-/** The room `signs` take side by side. */
-const signsWide = (signs: readonly Sign[], px: number): number => signs.reduce((w, s) => w + (s.glyph === undefined ? 0 : px * 0.92) + textW(s.text?.length ?? 0, px, "digits") + (s.waits === true ? 2 * (ringLine(px) + px * RING_PAD) : 0), Math.max(0, signs.length - 1) * px * 0.36);
+/** The room `signs` take side by side; an arrow is as wide as two figures. */
+const signsWide = (signs: readonly Sign[], px: number): number => signs.reduce((w, s) => w + (s.glyph === undefined ? 0 : px * 0.92) + textW(s.text?.replace("→", "··").length ?? 0, px, "digits") + (s.waits === true ? 2 * (ringLine(px) + px * RING_PAD) : 0), Math.max(0, signs.length - 1) * px * 0.36);
 /** What stands whole in `room` of what a half gives: its signs, the first of them, or none. What is left out is told by its fold. */
 export function standsIn(half: Gives, room: number, px: number): Gives {
   const less = (n: number): Gives => (n >= half.signs.length ? half : { signs: half.signs.slice(0, n), more: true });

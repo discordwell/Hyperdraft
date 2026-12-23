@@ -78,7 +78,10 @@ export function Tab(props: TabProps & { readonly flying?: boolean; readonly rest
   const holes = tear === null ? "" : holesPath(h, tear, SLIP.notch, true, true);
   // A sign of its own or a bill beside its cost leaves the tab no room for more.
   const own = face.also !== undefined || face.pinned !== undefined;
-  const played = standsIn(plays, own ? 0 : nameRoom(w, over) - (over ? TAB_COST + TAB_GAP : 0), TAB_SIGN.px);
+  // The signs stand as far as the tear, and a little smaller where not one of them would stand at their size.
+  const signRoom = own ? 0 : nameRoom(w, over) - (over ? TAB_COST + TAB_GAP : 0) + TAB_PAD - 1;
+  const signPx = [TAB_SIGN.px, TAB_SIGN.least + 1, TAB_SIGN.least].find((at) => standsIn(plays, signRoom, at).signs.length > 0) ?? TAB_SIGN.px;
+  const played = standsIn(plays, signRoom, signPx);
   // The stub has the room for one sign, its number under it.
   const coupled = couples.signs.length > 1 ? { signs: couples.signs.slice(0, 1), more: true } : couples;
   const folds: Folds = { px: Math.min(FOLD.phone, Math.round(h * 0.19)), play: played.more ? h : null, couple: tear !== null && coupled.more ? h : null };
@@ -113,7 +116,7 @@ export function Tab(props: TabProps & { readonly flying?: boolean; readonly rest
                 <Standing art={face.pinned} h={TAB_SIGN.h} />
               </span>
             )}
-            {played.signs.length > 0 && <Signs signs={played.signs} px={TAB_SIGN.px} />}
+            {played.signs.length > 0 && <Signs signs={played.signs} px={signPx} />}
           </span>
         </span>
         {tear !== null && (
