@@ -82,6 +82,12 @@ function growl(s: Synth, at: number, dur: number, f: number, peak = 1): void {
   s.chain(n, bp, s.swell(at, 0.004, dur * 0.6, dur * 0.4, peak));
 }
 
+/** The pointer comes to a thing: a fingernail on stone, `deep` of its pitch. */
+const over = (deep: number): Patch => fx(40, -19, (s) => {
+  knock(s, 0, 1150 * deep, 0.014, 0.6);
+  s.burst({ at: 0, dur: 0.006, type: "bandpass", freq: s.vary(3400 * deep, 0.06), q: 1.6, attack: 0.0005, peak: 0.4 });
+});
+
 /** A paper swish: band-passed noise whose band falls (a card in the hand). */
 function swish(s: Synth, at: number, dur: number, from: number, to: number, peak = 1): void {
   s.burst({ at, dur, type: "bandpass", freq: s.vary(from, 0.06), to: s.vary(to, 0.06), q: 1.1, attack: dur * 0.22, peak });
@@ -671,6 +677,9 @@ export const PATCHES: { readonly [K in DelveSound]: Patch } = {
     knock(s, 0, 430, 0.045, 0.8);
     s.burst({ at: 0, dur: 0.008, type: "bandpass", freq: 2600, q: 1.3, attack: 0.0005, peak: 0.45 });
   }),
+  // The pointer comes to a foe, a stop or a block (2026-12-23, as asked: "with a soft tick, a little lower for a big one").
+  "ui.over": over(1),
+  "ui.over.big": over(0.62),
   // The hand is full: a dull refusal.
   "ui.full": fx(120, -2, (s) => {
     s.tone({ type: "triangle", freq: 220, to: 180, at: 0, dur: 0.07, attack: 0.001 });

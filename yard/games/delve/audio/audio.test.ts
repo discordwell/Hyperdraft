@@ -191,6 +191,7 @@ describe("the cue table", () => {
     // What comes in on the page after a fight won (client/won.tsx).
     for (const s of ["gold.lands", "ore.lands", "card.laid"] as const) played.add(s);
     played.add(touchSound("over", { kind: "card", id: "3001", zone: "shop" }) ?? "ui.full");
+    for (const id of ["foe:e1", "big:e3"]) played.add(touchSound("over", { kind: "thing", id }) ?? "ui.full");
     // A blow's own, asked for by the client's beats (client/blow-sounds.ts).
     expect(SOUNDS.filter((s) => !played.has(s) && !/^(swing|wind|body|move|king)\.|^hit\.(light|flung)$|^blow\.deep$/.test(s))).toEqual([]);
   });
@@ -198,6 +199,14 @@ describe("the cue table", () => {
   test("a press is heard by what it does where that has a sound of its own, and as a press where it has none", () => {
     for (const id of ["takeCard:pick", "takeRelic:lantern", "travel:s4", "lay:3@0", "work"]) expect(touchSound("press", { kind: "control", id }), id).toBeNull();
     for (const id of ["start", "new-run", "skipCard", "leave"]) expect(touchSound("press", { kind: "control", id }), id).toBe("ui.press");
+  });
+
+  // 2026-12-23, as asked: "with a soft tick, a little lower for a big one; the stops on the map answer the same way".
+  test("a foe, a stop or a block ticks as the pointer comes to it, a big one lower, and a button does not", () => {
+    const over = (kind: "thing" | "control", id: string, big?: boolean) => touchSound("over", { kind, id }, big);
+    expect([over("thing", "foe:e1"), over("thing", "block:2"), over("control", "travel:s4"), over("control", "plot-s7")]).toEqual(["ui.over", "ui.over", "ui.over", "ui.over"]);
+    expect([over("thing", "big:e3"), over("control", "travel:s9", true)]).toEqual(["ui.over.big", "ui.over.big"]);
+    expect([over("control", "work"), over("control", "lay:3@0"), over("control", "leave")]).toEqual([null, null, null]);
   });
 
   test("a silent kind plays nothing, and the course's narration and the snap are heard through their own events", () => {

@@ -292,7 +292,7 @@ export function PhoneRest(props: Props) {
       )}
       {layer.map !== undefined && (
         <div style={{ position: "absolute", left: on.x + on.w / 2, top: on.y + on.h, transform: "translate(-50%, -100%)", ...SLAB, padding: "6px 10px", ...comes(1) }}>
-          <WaysOn map={layer.map} open={stops} heads={o.heads} />
+          <WaysOn map={layer.map} place={placeOfAct(o.inner.run.act)} open={stops} heads={o.heads} />
         </div>
       )}
       {beside}
