@@ -4,14 +4,10 @@ import type { Spot } from '../client/fight/arms-types.ts';
 import { boxPaint, paintNumber } from '../client/racks.ts';
 import { skin } from '../painted/page.ts';
 import { clamp, hash, layer, picture } from './art.ts';
-import { FLANK as F } from './flank.ts';
+import { FLANK as F, SITS } from './flank.ts';
 
 /** Out of sight for now, or gone. */
 const HIDDEN = 0.97;
-/** Her picture stands in the lower part of the room she is given: her arms rise over her back. */
-const LOW = (0.40 - F.h / F.w) / 2 + 0.034;
-/** And a little to the right: what the turn costs is written on the left. */
-const ASIDE = 0.036;
 type Place = { readonly x: number; readonly y: number; readonly r: number };
 
 export async function makeHer(host: HTMLElement, { still }: { readonly still: boolean }): Promise<Her> {
@@ -41,7 +37,7 @@ export async function makeHer(host: HTMLElement, { still }: { readonly still: bo
   function back(t: number): readonly [number, number] { const x = t * F.w, l = F.back, i = Math.max(1, l.findIndex((p) => p[0] >= x)), at = x > l.at(-1)![0] ? l.length - 1 : i, [a, b] = [l[at - 1]!, l[at]!], u = clamp((x - a[0]) / (b[0] - a[0])); return [a[0] + (b[0] - a[0]) * u, a[1] + (b[1] - a[1]) * u]; }
   function aim(): void {
     if (view === null) return; w = innerWidth; h = innerHeight; const long = view.is === 'whole' ? view.long : view.most * 3 * view.near; k = long / F.w;
-    const p = view.is === 'close' ? places.get(view.part) : undefined; ox = view.at.x - (p?.x ?? F.w / 2) * k + (view.is === 'whole' ? ASIDE * long : 0); oy = view.at.y - (p?.y ?? F.h / 2) * k + (view.is === 'whole' ? LOW * long : 0);
+    const p = view.is === 'close' ? places.get(view.part) : undefined; ox = view.at.x - (p?.x ?? F.w / 2) * k + (view.is === 'whole' ? SITS.x * long : 0); oy = view.at.y - (p?.y ?? F.h / 2) * k + (view.is === 'whole' ? SITS.y * long : 0);
   }
   function paint(): void {
     soon = null; if (view === null) return; aim(); lay();

@@ -3,11 +3,11 @@
 
 export type Spot = { readonly x: number; readonly y: number };
 /** Where an arm of hers leaves her, the way out of her there, and how dark her skin has become. */
-export type Root = Spot & { readonly nx: number; readonly ny: number; readonly tone: number };
+export type Root = Spot & { readonly nx: number; readonly ny: number; readonly tone: number; /** Where its palm lies on her back while it has nothing to do; without it, it hangs under her. */ readonly lies?: Spot };
 /** A place on the page that belongs to the player's eye or finger. */
 export type Clear = { readonly left: number; readonly right: number; readonly top: number; readonly bottom: number };
 /** The window: how large she is in it, 1 as on a desk 1728 wide, and what no hand may lie over: what is written above her, and what can be pressed below her. */
-export type Room = { readonly k: number; /** Half a palm as it comes to us. */ readonly large: number; readonly above: readonly Clear[]; readonly below: readonly Clear[] };
+export type Room = { readonly k: number; /** Half a palm as it comes to us. */ readonly large: number; /** The same at rest; far under her without it. */ readonly small?: number; readonly above: readonly Clear[]; readonly below: readonly Clear[] };
 /** What the player does. `at` is null while there is nothing she could go after: the pointer is on a button, or gone. */
 export type Sees = { readonly at: Spot | null; readonly down: boolean; /** Seconds since the pointer moved or pressed. */ readonly quiet: number };
 
@@ -103,7 +103,8 @@ export class Hands {
     this.choose(now, roots, wants, room);
     this.press(now, sees);
     if (wants !== null || sees.quiet < 0.2) { this.wait(now); this.drop(); }
-    else if (this.act === null && now > this.next) this.begin(now, roots, room, boxes());
+    // A hand that lies on her back has no way to what stands behind her ribs.
+    else if (this.act === null && now > this.next && roots.every((r) => r?.lies === undefined)) this.begin(now, roots, room, boxes());
     for (const h of this.all) {
       const root = roots[h.i];
       if (root == null) continue;
@@ -159,7 +160,7 @@ export class Hands {
     const { k } = room, side = h.i % 2 === 0 ? 1 : -1, act = this.act?.hand === h ? this.act : null, goes = h === this.after && wants !== null;
     // They come out of her one after the other, from the bow.
     h.out = clamp((now - this.born - 0.09 * h.i) / 0.75);
-    const homeX = root.x + (12 * side + 5 * Math.sin(now * 0.45 + h.i * 2.1)) * k, homeY = root.y + HANGS * (0.94 + 0.12 * ((h.i * 0.618) % 1)) * k + 4 * Math.sin(now * 0.6 + h.i * 1.3) * k;
+    const { lies } = root, homeX = lies !== undefined ? lies.x : root.x + (12 * side + 5 * Math.sin(now * 0.45 + h.i * 2.1)) * k, homeY = lies !== undefined ? lies.y + 1.5 * Math.sin(now * 0.9 + h.i * 1.3) * k : root.y + HANGS * (0.94 + 0.12 * ((h.i * 0.618) % 1)) * k + 4 * Math.sin(now * 0.6 + h.i * 1.3) * k;
     let toX = homeX, toY = homeY, stiff = 46, how = 0.95, near = 0, shut = 0.1, on = false, strain = 0;
     const size = this.size(h, room);
     if (goes) {
@@ -191,7 +192,7 @@ export class Hands {
         if (!act.said && t > TAKES) { act.said = true; this.says("turn"); }
         if (t > CATCHES + 0.3) { toX = homeX; toY = homeY; on = false; stiff = 46; }
       }
-    } else if (wants !== null) { // the others look the same way
+    } else if (wants !== null && lies === undefined) { // the others look the same way
       const dx = wants.x - h.x, dy = wants.y - h.y, l = Math.hypot(dx, dy) || 1, much = 16 * k * clamp(1.4 - l / (900 * k)); toX += (dx / l) * much; toY += (dy / l) * much * 0.6;
     }
     // Nothing of it comes over what is written, or what can be pressed.
@@ -218,5 +219,5 @@ export class Hands {
     return down - up;
   }
   /** Half its palm. */
-  size(h: Hand, { k, large }: Room): number { return (SMALL * k + (large - SMALL * k) * h.near) * (0.3 + 0.7 * ease(h.out * 1.4)); }
+  size(h: Hand, { k, large, small = SMALL * k }: Room): number { return (small + (large - small) * h.near) * (0.3 + 0.7 * ease(h.out * 1.4)); }
 }
