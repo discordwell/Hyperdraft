@@ -120,8 +120,8 @@ const BLOWS: Record<Exclude<Look, 'heals'>, (s: Synth) => void> = {
 /** Under a high roof, so that a blow does not stop dead. */
 const blows = Object.fromEntries(Object.entries(BLOWS).map(([look, draw]) => [look, v(look === 'Dragon' ? 760 : 560, -3, (s) => s.hall(0.45, 1700, -14, () => draw(s)), 2)]));
 
+/** They are drawn in this order: what is heard first and most often comes first. */
 const voices: Record<string, Voice> = {
-  ...blows,
   // ---- under your hands
   press: v(110, -13, (s) => { // the latch of a window
     struck(s, { at: 0, f: s.vary(560, 0.03), ring: 0.05, peak: 0.6, modes: MODES.casting, dull: 1.3 });
@@ -397,6 +397,7 @@ const voices: Record<string, Voice> = {
     for (const [name, at] of [['F4', 0.35], ['D4', 0.8], ['C4', 1.4]] as const) sings(s, at, note(name), 1.5, 0.45);
     embers(s, 0.5, 1.4, 12, 0.3);
   }), 1),
+  ...blows,
 };
 
 // ---- when they are heard
