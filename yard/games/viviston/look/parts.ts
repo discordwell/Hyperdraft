@@ -20,7 +20,7 @@ const PICTURE: Readonly<Record<string, string>> = {
   greenThumb: 'arm-growth-gland', nip: 'arm-bleeding-bud', takeThis: 'arm-wound-lifter', secondBreakfast: 'arm-feeding-palm', giveAHand: 'arm-shed-limb', idleHands: 'arm-storing-tendon',
   boa: 'arm-constrictor', lastGasp: 'arm-final-cramp', milkTeeth: 'arm-budding-palm', heaveHo: 'arm-linked-shoulder', fatLip: 'arm-callus', midwife: 'arm-scar-bud',
   badBlood: 'arm-shared-vein', phantomLimb: 'arm-phantom-limb', tantrum: 'arm-spasm', ticklishBit: 'arm-startle-reflex', hush: 'arm-submission-hold', welcomeAboard: 'arm-graft-bed',
-  growingPains: 'arm-mimic-bud', wisdomTooth: 'arm-late-bud', seam: 'arm-suture', sling: 'arm-sling', greatArm: 'arm-great-arm',
+  growingPains: 'arm-mimic-bud', wisdomTooth: 'arm-late-bud', seam: 'arm-suture', sling: 'arm-sling', afterYou: 'arm-offering-hand', greatArm: 'arm-great-arm',
 };
 /**
  * Those that are painted, in dots of the picture; every one of them lies in its file with its forearm coming from below, and all their hands are of one size (asked for so, 2026-12-23):
@@ -63,6 +63,30 @@ const PAINTED: Readonly<Record<string, Omit<Handed, 'like'>>> = {
   'hull-iron': { w: 407, h: 587, wrist: { x: 181, y: 545 }, half: 64, heel: 455, pinch: { x: 194, y: 224 }, works: { x: 173, y: 186, way: -0.98 }, edge: 'right', angle: -1.86 },
   'keel-line': { w: 504, h: 578, wrist: { x: 279, y: 536 }, half: 54, heel: 490, pinch: { x: 231, y: 216 }, works: { x: 110, y: 38, way: -0.41 }, edge: 'above', angle: -2.731 },
   'arm-sling': { w: 565, h: 535, wrist: { x: 147, y: 493 }, half: 50, heel: 300, pinch: { x: 457, y: 56 }, works: { x: 457, y: 6, way: 0.02 }, edge: 'below', angle: 0 },
+  'arm-clot': { w: 485, h: 502, wrist: { x: 223, y: 459 }, half: 42, heel: 335, pinch: { x: 243, y: 196 }, works: { x: 243, y: 196, way: 0.00 }, edge: 'below', angle: 0 },
+  'arm-offering-hand': { w: 712, h: 336, wrist: { x: 485, y: 294 }, half: 42, heel: 165, pinch: { x: 445, y: 51 }, works: { x: 2, y: 90, way: -1.64 }, edge: 'below', angle: 0.073 },
+  'arm-callus': { w: 227, h: 415, wrist: { x: 97, y: 373 }, half: 64, heel: 300, pinch: { x: 103, y: 197 }, works: { x: 103, y: 197, way: 0.03 }, edge: 'below', angle: 0 },
+  'arm-nerve-block': { w: 487, h: 423, wrist: { x: 128, y: 380 }, half: 42, heel: 240, pinch: { x: 245, y: 178 }, works: { x: 243, y: 205, way: -3.05 }, edge: 'below', angle: -0.096 },
+  'arm-slender-hand': { w: 204, h: 783, wrist: { x: 92, y: 405 }, half: 16, heel: 190, pinch: { x: 96, y: 91 }, works: { x: 48, y: 70, way: -0.29 }, edge: 'below', angle: 0 },
+  'arm-stall-grip': { w: 468, h: 480, wrist: { x: 207, y: 438 }, half: 53, heel: 390, pinch: { x: 233, y: 173 }, works: { x: 234, y: 157, way: 0.02 }, edge: 'below', angle: 0 },
+  'arm-suture': { w: 428, h: 501, wrist: { x: 145, y: 458 }, half: 46, heel: 400, pinch: { x: 208, y: 160 }, works: { x: 208, y: 160, way: -0.01 }, edge: 'below', angle: 0 },
+  'arm-final-cramp': { w: 273, h: 398, wrist: { x: 129, y: 355 }, half: 19, heel: 265, pinch: { x: 137, y: 87 }, works: { x: 137, y: 45, way: 0.00 }, edge: 'below', angle: 0 },
+  'arm-bleeding-bud': { w: 455, h: 501, wrist: { x: 140, y: 458 }, half: 51, heel: 300, pinch: { x: 207, y: 132 }, works: { x: 205, y: 13, way: -0.01 }, edge: 'below', angle: 0 },
+  'arm-late-bud': { w: 376, h: 532, wrist: { x: 186, y: 490 }, half: 32, heel: 300, pinch: { x: 188, y: 126 }, works: { x: 188, y: 126, way: -0.02 }, edge: 'below', angle: 0 },
+  'arm-linked-shoulder': { w: 339, h: 513, wrist: { x: 157, y: 471 }, half: 59, heel: 430, pinch: { x: 169, y: 264 }, works: { x: 168, y: 99, way: -0.01 }, edge: 'below', angle: 0 },
+  'arm-shed-limb': { w: 374, h: 455, wrist: { x: 179, y: 412 }, half: 70, heel: 300, pinch: { x: 187, y: 119 }, works: { x: 50, y: 54, way: -1.36 }, edge: 'below', angle: 0 },
+  'arm-budding-palm': { w: 401, h: 500, wrist: { x: 53, y: 453 }, half: 52, heel: 280, pinch: { x: 205, y: 137 }, works: { x: 322, y: 384, way: 3.14 }, edge: 'below', angle: 0 },
+  'arm-pouch': { w: 257, h: 491, wrist: { x: 104, y: 448 }, half: 65, heel: 370, pinch: { x: 138, y: 175 }, works: { x: 138, y: 175, way: 0.00 }, edge: 'below', angle: 0 },
+  'arm-bone-plate': { w: 510, h: 308, wrist: { x: 440, y: 266 }, half: 45, heel: 175, pinch: { x: 290, y: 54 }, works: { x: 290, y: 21, way: -0.01 }, edge: 'below', angle: 0 },
+  'arm-constrictor': { w: 554, h: 381, wrist: { x: 248, y: 339 }, half: 40, heel: 185, pinch: { x: 279, y: 98 }, works: { x: 279, y: 98, way: -0.03 }, edge: 'below', angle: 0 },
+  'arm-feeder-artery': { w: 271, h: 506, wrist: { x: 71, y: 464 }, half: 49, heel: 440, pinch: { x: 103, y: 247 }, works: { x: 188, y: 56, way: 0.35 }, edge: 'below', angle: 0 },
+  'arm-feeding-palm': { w: 209, h: 483, wrist: { x: 103, y: 440 }, half: 68, heel: 240, pinch: { x: 106, y: 85 }, works: { x: 106, y: 85, way: -0.01 }, edge: 'below', angle: 0 },
+  'arm-pain-reflex': { w: 340, h: 450, wrist: { x: 266, y: 408 }, half: 52, heel: 370, pinch: { x: 123, y: 160 }, works: { x: 2, y: 127, way: -1.84 }, edge: 'below', angle: 0.273 },
+  'arm-storing-tendon': { w: 260, h: 493, wrist: { x: 56, y: 451 }, half: 50, heel: 355, pinch: { x: 55, y: 248 }, works: { x: 214, y: 173, way: 2.84 }, edge: 'below', angle: 0 },
+  'arm-wound-lifter': { w: 364, h: 517, wrist: { x: 296, y: 474 }, half: 51, heel: 395, pinch: { x: 182, y: 152 }, works: { x: 200, y: 261, way: -0.16 }, edge: 'below', angle: 0.16 },
+  'arm-handover': { w: 293, h: 570, wrist: { x: 92, y: 529 }, half: 45, heel: 450, pinch: { x: 118, y: 231 }, works: { x: 118, y: 231, way: -0.02 }, edge: 'below', angle: 0 },
+  'arm-lash': { w: 630, h: 423, wrist: { x: 495, y: 381 }, half: 43, heel: 300, pinch: { x: 298, y: 139 }, works: { x: 7, y: 241, way: -2.42 }, edge: 'below', angle: 0.288 },
+  'arm-training-fibre': { w: 465, h: 421, wrist: { x: 266, y: 379 }, half: 57, heel: 270, pinch: { x: 232, y: 68 }, works: { x: 325, y: 80, way: 0.01 }, edge: 'below', angle: 0 },
 };
 /** The name of its picture, painted or not. */
 export const partOf = (find: string): string | null => PICTURE[find] ?? null;
