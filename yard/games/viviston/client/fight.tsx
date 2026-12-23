@@ -13,6 +13,7 @@ import { Board, ms, useLifted } from "./fight/board.tsx";
 import { useSetDown } from "../look/brings.ts";
 import { brings } from "../look/needs.ts";
 import { wanted } from "../look/wanted.ts";
+import { drowns } from "./fight/entry.ts";
 import { rules } from "./fight/rules.ts";
 import type { Fight } from "./fight/seam.ts";
 import { untouched } from "./fight/seam.ts";
@@ -51,7 +52,7 @@ function Dark({ of, up, lift }: { readonly of: Props["model"]["obs"]; readonly u
     void (of === null ? Promise.resolve() : brings(of)).then(() => { there = true; });
     const look = (): void => {
       // Her arms carry numbers: these are not seen before them.
-      if ((there && under().her.dataset["here"] === "true" && document.querySelector(".hff-look[data-arms]") !== null) || performance.now() - t0 > LONGEST) frame = requestAnimationFrame(() => { frame = requestAnimationFrame(() => lift(true)); });
+      if ((there && under().her.dataset["here"] === "true" && document.querySelector(".hff-look[data-arms]") !== null) || performance.now() - t0 > LONGEST) lift(true);
       else frame = requestAnimationFrame(look);
     };
     look();
@@ -71,7 +72,7 @@ function useDoors(fight: Fight | null, up: boolean, busy: boolean, won: boolean 
   // They rise while the last ship still drifts, and are shut at once where that is taken back (asked for so, 2026-12-23).
   const open = won ?? ends, [rose, rises] = useState(open); useEffect(() => { if (open) rises(true); }, [open]);
   if (open || rose) return { open, swings: open };
-  return { open: !shut, swings: begins && (fight?.foes.some((f) => f.kind === "usualChannels") === true ? "unheard" : true) };
+  return { open: !shut, swings: begins && (fight?.foes.some((f) => drowns(f.kind)) === true ? "unheard" : true) };
 }
 /** `ms`: how long an act plays before the page goes on. */
 export const board: { ms(step: Fought, before: BoardProps["see"] | null): number } = { ms };

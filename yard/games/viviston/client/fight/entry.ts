@@ -26,6 +26,8 @@ const WAYS: Readonly<Record<string, Way>> = {
   properDistance: { light: "cold", comes: PUSHES, heard: OVER - 0.1, stiff: true, over: OVER },
   everythingInItsPlace: { light: "strips", comes: SHUT, heard: SHUT, stiff: false, over: OVER },
 };
+/** One that comes with a shadow is the only thing heard as it comes. */
+export const drowns = (kind: string): boolean => WAYS[kind]?.light === "shadow";
 /** Whoever comes with it sets out so long after it. */
 const COMPANY = 0.2;
 /** Her hands draw in one after the other, the nearest to it first; for so long; and hang again. */

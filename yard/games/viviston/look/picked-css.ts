@@ -3,15 +3,17 @@ const PLUM = 'color: var(--game-chalk); background: radial-gradient(120% 160% at
 export const LOOK_PICKED_CSS = `
 .hf-named { position: relative; display: inline-block; isolation: isolate; } .hf-named[data-picked="deed"] > .hf-named-is { visibility: hidden; } .hf-named[data-picked] { z-index: 3; color: var(--game-chalk); }
 .hf-press { box-sizing: border-box; pointer-events: none; font-style: normal; font-weight: 700; ${PLUM}; border-radius: 20px 17px 21px 16px / 19px 21px 16px 20px; text-shadow: none; animation: hf-picks .16s ease-out; } @keyframes hf-picks { from { opacity: 0; } }
-.hf-named[data-picked="deed"] > .hf-press { position: absolute; left: 50%; top: 50%; translate: -50% -50%; display: flex; align-items: center; gap: .4em; padding: .2em .72em .3em; line-height: 1.1; white-space: nowrap; } .hf-press > i { display: none; font-style: normal; } .hf-press[data-short] > i { display: inline; } .hf-named > .hf-press[data-short] > span { display: none; } .hf-press > svg { flex: none; }
+.hf-named[data-picked="deed"] > .hf-press { position: absolute; left: 50%; top: 50%; translate: -50% calc(-50% - var(--up, 3px)); display: flex; align-items: center; gap: .4em; padding: .16em .72em .2em; line-height: 1.1; white-space: nowrap; } .hf-press > i { display: none; font-style: normal; } .hf-press[data-short] > i { display: inline; } .hf-named > .hf-press[data-short] > span { display: none; } .hf-press > svg { flex: none; }
 /* A name that is itself what is done stands where it stood, and only its ground comes. */
-.hf-named[data-picked="name"] > .hf-press { position: absolute; z-index: -1; inset: -.2em -2.1em -.28em -.66em; } .hf-named[data-picked="name"] > .hf-press > svg { position: absolute; right: .62em; top: 50%; translate: 0 -50%; } .hf-named[data-picked="name"] > .hf-press[data-short] { right: -.5em; } .hf-named[data-picked="name"] > .hf-press[data-short] > svg { display: none; }
-.hf[data-form="phone"] .hf-named[data-picked="deed"] > .hf-press { padding: .06em .7em .14em; } .hf[data-form="phone"] .hf-named[data-picked="name"] > .hf-press { top: -.06em; bottom: -.14em; }
+.hf-named[data-picked="name"] > .hf-press { position: absolute; z-index: -1; inset: -.24em -2.1em -.16em -.66em; } .hf-named[data-picked="name"] > .hf-press > svg { position: absolute; right: .62em; top: 50%; translate: 0 -50%; } .hf-named[data-picked="name"] > .hf-press[data-short] { right: -.5em; } .hf-named[data-picked="name"] > .hf-press[data-short] > svg { display: none; }
+.hf[data-form="phone"] .hf-named[data-picked="deed"] > .hf-press { --up: 1px; padding: .06em .7em .1em; } .hf[data-form="phone"] .hf-named[data-picked="name"] > .hf-press { top: -.06em; bottom: -.14em; }
 /* Where words begin at the left, so does it. */
-:is(.lk-answer, .hf[data-form="phone"] .lk-offer) .hf-named[data-picked="deed"] > .hf-press { left: -.5em; translate: 0 -50%; } .lk-find .lk-answer .hf-named[data-picked="deed"] > .hf-press { left: 50%; translate: -50% -50%; }
+:is(.lk-answer, .hf[data-form="phone"] .lk-offer) .hf-named[data-picked="deed"] > .hf-press { left: -.5em; translate: 0 calc(-50% - var(--up, 3px)); } .lk-find .lk-answer .hf-named[data-picked="deed"] > .hf-press { left: 50%; translate: -50% calc(-50% - var(--up, 3px)); }
 .hf .hf-foot button, .hf .lk-place, .hf .lk-spine, .hf .lk-answer { transition: filter .2s, opacity .2s; }
 .hf:has(.hf-named[data-picked]) .hf-foot button, .lk-dock:has(.hf-named[data-picked]) :is(.lk-place:not(:has(.hf-named[data-picked])), .lk-spine) { filter: brightness(.67); } .lk-place:has(.hf-named[data-picked]) { z-index: 3; }
 :is(.lk-field, .lk-call):has(.hf-named[data-picked]) .lk-answer:not(:has(.hf-named[data-picked])), .lk-rise:has(.hf-named[data-picked]) [data-deed]:not(:has(.hf-named[data-picked])) { opacity: .67; }
+/* What a part can grow further into lies over her where she stands low: on a soft dark of its own, or her strip and her containers are read with it. */
+.hf .hf-further::before { content: ""; position: absolute; z-index: -1; inset: 2px 4px -2px 34px; border-radius: 40px; background: rgb(13 3 16 / .84); filter: blur(12px); }
 /* Where there are two of them each is a button of its own. */ .hf .hf-outs .hf-press { ${PLUM}; border-radius: 20px 17px 21px 16px / 19px 21px 16px 20px; }
 @media (prefers-reduced-motion: reduce) { .hf-press { animation: none; } }
 `;
