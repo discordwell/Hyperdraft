@@ -20,7 +20,9 @@ import { STALL_CSS } from "./stallcss.ts";
 import { HERS_CSS } from "./hers.tsx";
 import { PHONE_CSS } from "./phone.ts";
 import { PRIZE_CSS } from "./prize.tsx";
+import { SAID_CSS } from "./said.tsx";
 import { TAKES_CSS } from "./takes.tsx";
+import { WHOLE_CSS } from "./whole.tsx";
 import { GROWS_MS, SLEEPS, TAKES_MS } from "./times.ts";
 
 const PAGE = `
@@ -98,6 +100,11 @@ const FRONT = `
 .m-side nav .m-main { margin: 0 0 calc(14 * var(--u)) calc(16 * var(--u)); }
 .m-before { display: flex; flex-direction: column; gap: calc(8 * var(--u)); font-size: max(14px, calc(20 * var(--u))); }
 .m-before p { text-align: left !important; }
+.m-before .small { font-size: max(14px, calc(17 * var(--u))); }
+[data-form="desk"].m-front .m-side:has([data-control="continue"]) { gap: calc(19 * var(--u)); }
+/* Back, Rules and The story stand in one line under Start: one under the other they pushed what is written below them off the leaf (2026-12-23). */
+[data-form="desk"].m-front[data-region="new-run"] nav { display: grid; grid-template-columns: repeat(3, max-content); }
+[data-form="desk"].m-front[data-region="new-run"] nav .m-main { grid-column: 1 / -1; justify-self: start; }
 .m-picks { display: flex; flex-direction: column; gap: calc(14 * var(--u)); align-self: stretch; }
 .m-pick, .m-pick:hover { display: flex; flex-direction: column; align-items: flex-start; gap: calc(4 * var(--u)); text-align: left; background: none; color: ${INK.iron}; border: none; border-left: calc(9 * var(--u)) solid ${INK.cast}; border-radius: 0; box-shadow: none; padding: calc(6 * var(--u)) calc(20 * var(--u)) calc(9 * var(--u)); min-height: 0; }
 .m-pick:active:not(:disabled) { translate: none; box-shadow: none; }
@@ -111,7 +118,9 @@ const FRONT = `
 /* A run to go on with has a line of its own under Continue; her wins stand beside Settings and Rules then, the last row there is room for (2026-12-23). */
 [data-form="phone"].m-front [data-region="goes-on"] { font-size: 14px; }
 [data-form="phone"].m-front nav:has([data-control="continue"]) > :nth-child(2) { margin-right: calc(150 * var(--u)); }
-[data-form="phone"].m-front .m-side:has([data-control="continue"]) .m-before { position: absolute; right: 0; bottom: 14px; }
+[data-form="phone"].m-front .m-side:has([data-control="continue"]) .m-before { position: absolute; left: 47%; right: 0; bottom: 0; min-height: 44px; justify-content: center; line-height: 1.25; text-wrap: balance; }
+[data-form="phone"].m-front .m-before .small { font-size: clamp(12px, calc(34 * var(--u)), 14px); }
+[data-form="phone"].m-front[data-region="new-run"] .m-before { gap: 1px; } [data-form="phone"].m-front[data-region="new-run"] .m-before p { line-height: 1.2 !important; }
 [data-form="phone"].m-front .m-side:has([data-control="continue"]) [data-region="last-runs"] { display: none !important; }
 `;
 
@@ -383,4 +392,4 @@ ${(["attack", "skill", "habit", "junk"] as const).map((k) => `.m-end-deck [data-
 .m-end-deck .m-kept .m-thing { width: 40px; height: 40px; }
 `;
 
-export const PAGES_CSS = `${PAGE}\n${EDGES_CSS}\n${LEAF_CSS}\n${RULES}\n${OFFERS}\n${ENTRY_CSS}\n${HERS_CSS}\n${TAKES_CSS}\n${PRIZE_CSS}\n${ACTED_CSS}\n${OYSTER_CSS}\n${SHOP}\n${REST}\n${EVENT}\n${WHERE_CSS}\n${DECK}\n${BOARD_CSS}\n${FOOT_CSS}\n${FRONT}\n${BREATH_CSS}\n${TOLD}\n${MAP}\n${PHONE_CSS}\n${CHOICE_CSS}\n${REST_CSS}\n${STUDY_CSS}\n${REWRITE_CSS}\n${STALL_CSS}\n@media (prefers-reduced-motion: reduce) { .m-page *, .m-page *::before { animation: none !important; transition: none !important; scroll-behavior: auto !important; } }`;
+export const PAGES_CSS = `${PAGE}\n${EDGES_CSS}\n${LEAF_CSS}\n${RULES}\n${OFFERS}\n${ENTRY_CSS}\n${HERS_CSS}\n${TAKES_CSS}\n${PRIZE_CSS}\n${ACTED_CSS}\n${OYSTER_CSS}\n${SHOP}\n${REST}\n${EVENT}\n${WHERE_CSS}\n${DECK}\n${BOARD_CSS}\n${FOOT_CSS}\n${SAID_CSS}\n${WHOLE_CSS}\n${FRONT}\n${BREATH_CSS}\n${TOLD}\n${MAP}\n${PHONE_CSS}\n${CHOICE_CSS}\n${REST_CSS}\n${STUDY_CSS}\n${REWRITE_CSS}\n${STALL_CSS}\n@media (prefers-reduced-motion: reduce) { .m-page *, .m-page *::before { animation: none !important; transition: none !important; scroll-behavior: auto !important; } }`;

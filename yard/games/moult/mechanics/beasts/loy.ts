@@ -112,7 +112,7 @@ function nextTurn(a: At): readonly FoeTrait[] {
     return is(blow("The shell comes down on you", each, times), each * times);
   }
   const cast = castFor(a) > 0;
-  if (falls === "tumbles_king") return is(cast ? blow("Boathook", a.opens(OPEN, "takes_cast").n, 1) : "Loy runs. No blow.");
+  if (falls === "tumbles_king") return cast ? is(blow("Boathook", a.opens(OPEN, "takes_cast").n, 1)) : [{ id: "next", name: "Runs next turn", says: "No blow." }];
   const into = (a.e.enemy as string) !== OPEN ? (a.e.enemy as string) : cast ? CAST : loy.shells[loy.at]!, { name, n, times } = a.opens(into);
   return is(blow(name, n, times));
 }

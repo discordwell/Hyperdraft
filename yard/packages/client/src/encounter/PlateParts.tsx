@@ -9,6 +9,7 @@ import type { Statuses, TraitView } from "@yard/core";
 import { STATUSES } from "@yard/core";
 import type { ReactNode, RefObject } from "react";
 import { useLayoutEffect, useRef, useState } from "react";
+import { useStore } from "../shared/app/context.tsx";
 import { paced } from "../shared/app/pace.ts";
 import { STAMP } from "../shared/timeline/durations.ts";
 import { skin } from "../shared/theme/skin.ts";
@@ -78,6 +79,29 @@ export function HpNumbers(props: { readonly hp: number; readonly max: number; re
   );
 }
 
+/** How long a number takes to count down what a blow took off it, ms at Normal. */
+const COUNT_MS = 240;
+
+/** `n` as it is read: what is taken off it counts down, what comes to it is there at once. */
+function useCount(n: number): number {
+  const { clock } = useStore();
+  const [shown, setShown] = useState(n);
+  useLayoutEffect(() => {
+    const ms = paced(COUNT_MS);
+    if (n >= shown || ms === 0) return setShown(n);
+    const t0 = clock.now();
+    let on = true;
+    clock.loop(() => {
+      if (!on) return false;
+      const f = Math.min(1, (clock.now() - t0) / ms);
+      setShown(Math.round(shown + (n - shown) * f));
+      return f < 1;
+    });
+    return () => void (on = false);
+  }, [n]);
+  return shown;
+}
+
 /** Block's shield with its number on it, at the bar's left (ui-v2 D6). `attr` is its read-back attribute. */
 export function BlockShield(props: { readonly n: number; readonly u: number; readonly attr: "data-block" | "data-enemy-block"; readonly reduced: boolean; readonly m: EncounterModel }) {
   const room = props.m.enc.mech?.["case"] as { readonly now?: { readonly blockStays?: boolean } } | null | undefined;
@@ -87,6 +111,7 @@ export function BlockShield(props: { readonly n: number; readonly u: number; rea
   // Block gained falls on as a stamp; what a blow takes off it knocks it.
   const el = useRef<HTMLSpanElement>(null);
   const was = useRef(0);
+  const shown = useCount(props.n);
   useLayoutEffect(() => {
     const [from, ms] = props.n > was.current ? [1.8, STAMP] : [1.25, 160];
     if (props.n !== was.current && paced(ms) > 0) el.current?.animate?.([{ scale: String(from) }, { scale: "1" }], { duration: paced(ms), easing: props.n > was.current ? "cubic-bezier(0.5, 0, 1, 0.7)" : "ease-out" });
@@ -96,7 +121,7 @@ export function BlockShield(props: { readonly n: number; readonly u: number; rea
     <span ref={el} {...tip} {...{ [props.attr]: props.n }} role="img" aria-label={`Block ${props.n}`} style={{ position: "relative", width: 28 * props.u, height: 30 * props.u, flex: "none", display: "inline-grid", placeItems: "center", color: "var(--chip-self)", filter: "drop-shadow(1.5px 0 0 var(--chip-self-rim)) drop-shadow(-1.5px 0 0 var(--chip-self-rim)) drop-shadow(0 1.5px 0 var(--chip-self-rim)) drop-shadow(0 -1.5px 0 var(--chip-self-rim))" }}>
       <Sym name="shield" size={28 * props.u} style={{ position: "absolute", inset: 0, width: "100%", height: "100%" }} />
       <span className="display" style={{ position: "relative", fontSize: 19 * props.u, lineHeight: 1, color: "var(--on-chip-self)", paddingBottom: 2 }}>
-        {props.n}
+        {shown}
       </span>
       {pad.node}
     </span>

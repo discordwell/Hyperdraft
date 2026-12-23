@@ -106,6 +106,13 @@ describe("callers at the office", () => {
     }
   });
 
+  // A new player, 2026-12-23: "Remove a Jab and a The Dirt on Him".
+  it("a card whose name begins with The is told without an article", () => {
+    const s = morning("the_barber_on_ninth");
+    s.run.deck[99 as never] = { uid: 99, card: "the_dirt_on_him", tier: 0, lifetime: "run", bonus: [] } as never;
+    expect(JSON.stringify(office(s))).toMatch(/remove an? [^"]* and The Dirt on Him/i);
+  });
+
   it("an answer that cannot be paid for is shown and not offered, and every caller has one for an empty pocket", () => {
     for (const c of callers.list) {
       const s = morning(c.id, { act: c.act as 1, day: c.on?.day ?? 3, gold: 0, ...sentFor(c) });

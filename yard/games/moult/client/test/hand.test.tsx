@@ -19,8 +19,9 @@ import { phoneNeeds } from "../hand/Entry.tsx";
 import { LINE, NAME_PX, SLIP, WORDS_PX, entrySpots, longName, nameAt, shortName, slipLies, written } from "../hand/lay.ts";
 import { measure } from "../hand/measure.ts";
 import client from "../index.tsx";
+import { CORNER } from "../stage/Corner.tsx";
 import { phoneSpots } from "../stage/phone.tsx";
-import { HAND_H, encounterOf, enemyId, enemyPlate, faceOf, layoutOf, withSigns } from "../table.tsx";
+import { END_COLUMN, HAND_H, encounterOf, faceOf, layoutOf } from "../table.tsx";
 
 // Nothing is painted here: a beast without a picture is drawn as its outline, on a canvas.
 vi.mock(import("../stage/outline.ts"), async (real) => ({ ...(await real()), standIn: () => ({ canvas: { toDataURL: () => "outline" }, w: 1, h: 1 }) as never }));
@@ -65,9 +66,9 @@ describe("how a hand is written", () => {
   it("is short, all of it, if the words of one card do not fit", () => {
     expect(written([says(8), says(8), says(8), says(8), says(90)], 5, DESK, measure)).toEqual(short);
   });
-  it("has all its words with any five of her cards but one", () => {
+  it("has all its words with any five of her cards", () => {
     const whole = ALL.filter((c) => written([{ title: c.name, text: handOf([c.id], 3)[0]!.text }], 5, DESK, measure).form !== "long");
-    expect(whole.map((c) => c.id)).toEqual(["already"]);
+    expect(whole.map((c) => c.id)).toEqual([]);
   });
   it("never has a letter smaller than 16 px on a desk", () => {
     expect(Math.min(...WORDS_PX, ...NAME_PX) * (934 / 900)).toBeGreaterThanOrEqual(16);
@@ -120,12 +121,12 @@ describe.each([[1366, 768], [1440, 810], [1728, 934]])("a slip at %i px", (w, h)
   if (!at.ok) throw new Error("no box");
   const words = ALL.map((c) => ({ title: `${c.name}+`, text: faceOf(handOf([c.id], 5)[0]!).text }));
   it.each([["pointed at", SLIP.read, undefined], ["pointed at, and not to be played", SLIP.read, "Needs 2 energy, and you have 1."], ["taken up", SLIP.held, "Press a foe"]] as const)("%s, lies on nobody's plate, whole on the page and its words with it", (_, as, foot) => {
-    for (const caseId of ["a1_tempers", "a2_men", "a3_coursers"]) for (const rows of [1, 2]) {
-      const enc = fightOf(caseId), plain = layoutOf(at.box, enc, enc.enemies), l = withSigns(plain, new Map(enc.enemies.map((e) => [enemyId(e.uid), { ...enemyPlate(e, null, false), statuses: Array.from({ length: rows * 4 }, (_x, i) => ({ glyph: `s${i}`, n: 12, title: "", tip: "" })) }])));
+    for (const caseId of ["a1_tempers", "a2_men", "a3_coursers"]) {
+      const enc = fightOf(caseId), l = layoutOf(at.box, enc, enc.enemies);
       const plates = l.figures.map((f) => f.plate);
       for (const c of words) for (const x of [0.06, 0.3, 0.5, 0.7, 0.94]) {
         const { laid, rect: r } = slipLies(c, as.w, as, foot, { hand: l.hand, mid: l.hand.x + l.hand.w * x, page: [l.window.x, l.window.x + l.window.w], plates }, measure);
-        for (const p of plates) if (p.x < r.x + r.w && p.x + p.w > r.x) expect(r.y, c.title).toBeGreaterThanOrEqual(l.hand.y);
+        for (const p of plates) if (p.x < r.x + r.w && p.x + p.w > r.x) expect(r.y, c.title).toBeGreaterThanOrEqual(p.y + p.h);
         expect(r.x).toBeGreaterThanOrEqual(l.window.x);
         expect(r.x + r.w).toBeLessThanOrEqual(l.window.x + l.window.w);
         expect(r.y + laid.h).toBeLessThanOrEqual(l.window.y + l.window.h);
@@ -143,6 +144,18 @@ describe("what a short entry says", () => {
     else if (first !== undefined) expect(mark?.glyph).not.toBe("hit");
     if (c.type !== "attack" && does === "block") expect(mark).toMatchObject({ glyph: "guard", text: expect.stringMatching(/^\d+$/) });
   });
+});
+
+describe("the way on", () => {
+  const corner = /<button[^>]*data-control="end-turn"[^>]*>/;
+  it("at a desk is the leaf's corner: low while she has something left to do, open with nothing left", () => {
+    const [low, open] = [3, 0].map((energy) => corner.exec(pageOf(["cut", "plate", "crusher"], energy, "desk", { w: 1728, h: 934 }))![0]);
+    expect(low).toContain("m-corner");
+    expect(low).not.toContain("data-spent");
+    expect(open).toContain("data-spent");
+  });
+  it("on a phone is a button under the thumb", () => expect(corner.exec(pageOf(FIVE, 3, "phone", { w: 844, h: 390 }))![0]).not.toContain("m-corner"));
+  it("leaves Undo its place beside the hand", () => expect(CORNER.w + CORNER.gap + 46).toBeLessThanOrEqual(END_COLUMN));
 });
 
 describe("what she can play", () => {

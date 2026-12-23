@@ -258,7 +258,7 @@ const settle = (t: number, rate: number, swing: number): number => Math.exp(-t *
 const clamp = (v: number, most: number): number => Math.max(-most, Math.min(most, v));
 
 /** How anyone strikes, as one who faces left: his shoulders turned away with the arm drawn back, then through and a little past the painted blow. */
-const BLOW: Required<Strike> = {
+const BLOW: Required<Omit<Strike, "takes">> = {
   wound: { root: { y: 0.1 }, chest: { y: 0.24 }, head: { y: -0.2 }, coatA: { z: -0.12 }, coatB: { z: 0.12 } },
   past: { root: { y: -0.05 }, chest: { y: -0.12 }, head: { y: 0.08 }, coatA: { z: 0.06 }, coatB: { z: 0.1 } },
 };
@@ -276,7 +276,7 @@ export const canAct = (pose: string, body: Body | null = null): boolean => /^(at
 /** How anyone who faces left strikes, flinches and falls by his joints, where cast/<id>.json has no `acts` of his own for it. */
 const ACTS: Readonly<Record<"attack" | "hit" | "defeat", Act>> = {
   attack: {
-    wound: { chest: { z: -0.12, y: 0.16 }, head: { z: 0.06, y: -0.12 }, loA: { z: -0.3 }, loB: { z: -0.3 } },
+    wound: { hips: { across: 14, up: -10 }, chest: { z: -0.14, y: 0.2 }, head: { z: 0.1, y: -0.16 }, coatA: { z: -0.1 }, coatB: { z: -0.1 } },
     lands: { hips: { across: -22, up: -8 }, chest: { z: 0.2, y: -0.1 }, head: { z: -0.06 }, upA: { z: -0.3 }, upB: { z: -0.3 }, coatA: { z: -0.16 }, coatB: { z: -0.16 } },
     past: { chest: { z: 0.05 }, head: { z: -0.03 } },
   },
@@ -299,7 +299,37 @@ function actOf(body: Body, pose: string, dir: 1 | -1): Act {
   // The pixels are an ordinary man's; a figure twice as tall goes twice as far.
   const k = body.tall / 790;
   const sized = (p: Pose): Pose => Object.fromEntries(Object.entries(dir === -1 ? p : mirrored(p)).map(([j, t]) => [j, { ...t, across: (t.across ?? 0) * k, up: (t.up ?? 0) * k }]));
-  return { lands: sized(all.lands), ...(all.wound ? { wound: sized(all.wound) } : {}), ...(all.past ? { past: sized(all.past) } : {}) };
+  return { lands: sized(all.lands), ...(all.wound ? { wound: { ...sized(body.arms === "" ? sum({}, all.wound, 1.6) : all.wound), ...cocked(body, dir) } } : {}), ...(all.past ? { past: sized(all.past) } : {}) };
+}
+
+/**
+ * How a fist is drawn back as a blow is wound up, in shares of his height: 65 px of the page or more. A hand that hangs
+ * before him goes up beside his jaw, `lifted` from his shoulder, as back it would go through his own coat; what both hands
+ * hold is `heaved`.
+ */
+const COCKED = { back: [0.165, 0.03], heaved: [0.07, 0.14], lifted: [-0.08, 0.12] } as const;
+
+/**
+ * The arm that strikes, drawn back: the one that holds his weapon, or the one away from the man he hits. It goes from
+ * wherever it is painted, hanging, folded or already over his head, so its turns are found from where the hand goes.
+ */
+function cocked(body: Body, dir: 1 | -1): Pose {
+  const rear = dir === -1 ? "B" : "A";
+  const arm = [body.holds, rear, rear === "A" ? "B" : "A"].find((a): a is "A" | "B" => a !== "" && body.arms.includes(a));
+  if (arm === undefined) return {};
+  const at = (j: Joint): THREE.Vector3 => body.joints[JOINTS.indexOf(j)]!;
+  const [hip, knee, ankle] = [at(`up${arm}`), at(`lo${arm}`), at(`hand${arm}`)];
+  const limb = { hip, knee, ankle, thigh: Math.hypot(knee.x - hip.x, knee.y - hip.y), shin: Math.hypot(ankle.x - knee.x, ankle.y - knee.y) };
+  const how = body.clasp && body.holds !== "" ? "heaved" : arm !== rear && ankle.y < hip.y ? "lifted" : "back";
+  // One held folded at his shoulder, or painted toward you, goes back by the elbow and stays as it is bent.
+  if (how !== "heaved" && Math.min(limb.shin / limb.thigh, Math.hypot(ankle.x - hip.x, ankle.y - hip.y) / (limb.thigh + limb.shin)) < 0.4) return { [`up${arm}`]: { z: -dir * 0.6 } };
+  const from = how === "lifted" ? hip : ankle;
+  const [back, up] = COCKED[how];
+  const to = { x: from.x - dir * back * body.tall, y: from.y + up * body.tall };
+  // Lifted, his elbow stays low before him.
+  const { upper, lower } = folded(limb, hip, to, dir, body.tall, how === "lifted" ? (dir === 1 ? -1 : 1) : undefined);
+  const bend = round(lower - upper);
+  return { [`up${arm}`]: { z: upper }, [`lo${arm}`]: { z: how === "lifted" ? bend : clamp(bend, BEND.blow.lo) } };
 }
 
 /**
@@ -334,9 +364,9 @@ type Point = { readonly x: number; readonly y: number };
 
 /**
  * How far a painted limb's two halves turn so that it reaches from `from` to `to`, or as near as it is long. Its middle bends
- * the way it is painted, or `dir`'s way where it is painted straight.
+ * the way it is painted, or `dir`'s way where it is painted straight; `bend` has it bend the way asked for.
  */
-function folded(limb: { readonly hip: Point; readonly knee: Point; readonly ankle: Point; readonly thigh: number; readonly shin: number }, from: Point, to: Point, dir: 1 | -1, tall: number): { readonly upper: number; readonly lower: number } {
+function folded(limb: { readonly hip: Point; readonly knee: Point; readonly ankle: Point; readonly thigh: number; readonly shin: number }, from: Point, to: Point, dir: 1 | -1, tall: number, bend?: 1 | -1): { readonly upper: number; readonly lower: number } {
   const { hip, knee, ankle, thigh, shin } = limb;
   const far = Math.min(thigh + shin - 0.01, Math.max(Math.abs(thigh - shin) + 0.01, Math.hypot(to.x - from.x, to.y - from.y)));
   const way = Math.atan2(to.y - from.y, to.x - from.x);
@@ -345,7 +375,7 @@ function folded(limb: { readonly hip: Point; readonly knee: Point; readonly ankl
   const long = Math.hypot(ankle.x - hip.x, ankle.y - hip.y);
   const off = (ankle.x - hip.x) * (knee.y - hip.y) - (ankle.y - hip.y) * (knee.x - hip.x);
   const painted = angle(long);
-  const bent = Math.abs(off) > 0.02 * tall * long ? Math.sign(off) : dir;
+  const bent = bend ?? (Math.abs(off) > 0.02 * tall * long ? Math.sign(off) : dir);
   // One painted straight but a little the wrong way starts from where it is painted, and goes over as it bends.
   const wrong = off * bent < 0 ? 2 * painted * Math.exp(-Math.max(0, angle(far) - painted) / Math.max(0.03, painted)) : 0;
   const at = way + bent * (angle(far) - wrong);
@@ -539,11 +569,11 @@ export function turnsOf(body: Body, m: Move): Pose {
     if (before !== null && left > 0) out = sum(out, before, (kind === "idle" ? 0.7 : 0.35) * left);
     if (m.stride !== null) out = sum(out, walking(m.stride, dir));
   } else if (blow) {
-    // The stage cuts to a strike as it lands, so the arm comes through at once; a raise (one with a contact painting to
-    // come) takes its time.
+    // The stage cuts to a strike as it lands, so his arm, drawn back until then, is almost there; a raise (one with a
+    // contact painting to come) takes its time.
     const raise = kind !== "contact" && MADE.has(m.file.replace(/\w+$/, "contact"));
-    const through = raise ? 0.16 : 0.07;
-    const u = ease((s + 0.012) / through);
+    const through = body.strike?.takes ?? (raise ? 0.16 : 0.07);
+    const u = ease((s + (through > 0.07 ? 0.012 : 0.03)) / through);
     const rest = 1 - ease((s - through - 0.03) / 0.3);
     const its = (p: "wound" | "past"): Pose => body.strike?.[p] ?? (dir === -1 ? BLOW[p] : mirrored(BLOW[p]));
     const wound = its("wound");

@@ -6,7 +6,7 @@
 import { describe, expect, it } from "vitest";
 import type { EncSim, EnemyState, Game, GameEvent, GameState, LogEntry, Mechanic, TurnEnd } from "../../../packages/core/src/index.ts";
 import { caseId, defeatEnemies, endTurnThroughEnemyTurn, finishEncounter } from "../../../packages/core/src/index.ts";
-import { DUES, bailiffSize, faceHit } from "../mechanics/debt/bailiff.ts";
+import { DUES, bailiffFor, bailiffSize, faceHit, mostHit } from "../mechanics/debt/bailiff.ts";
 import { debtComing } from "../mechanics/debt/fight.ts";
 import { debt } from "../mechanics/debt/index.ts";
 import { OWNER_LINE, debtObserve } from "../mechanics/debt/observe.ts";
@@ -242,6 +242,21 @@ describe("a Bailiff's size (promise 45)", () => {
       read(fixture, s).enc.player.block = 999;
     }
     expect(seen).toEqual([1, 1, 2, 4].map((x) => x * T.hit[0]!));
+  });
+
+  // Regression (`players`, 2026-12-23, whole runs on Hard): 150 on turn 2 and 225 on turn 3 of a fight in Act 3, from
+  // 55 to 72 health. One blow of his ended 8 of 26 lost runs.
+  it("takes nobody down in one blow who had all her health: with all the blessings held and however long he stands", () => {
+    for (const god of KINDS) for (const act of [1, 2, 3, 4]) expect(bailiffFor(game, god, act, 8).hit, `${god} in Act ${act}`).toBeLessThanOrEqual(mostHit(game, act, god));
+    let s = structuredClone(onlyBailiffs(game, fightOf(game, fight("a3-seen"), ["ollie", "ollie", "ollie", "ollie", "ollie"], { act: 3, debt: owing("grind") })));
+    const seen: number[] = [];
+    for (let turn = 0; turn < 7; turn++) {
+      read(game, s).enc.player.block = 999;
+      seen.push(hitOf(game, bailiffOf(game, s, "grind")!));
+      s = structuredClone(endTurn(game, s, "ride").state);
+    }
+    expect(seen).toEqual([25, 25, 50, 60, 60, 60, 60]);
+    expect(Math.max(...KINDS.filter((k) => k !== "spin").flatMap((k) => [1, 2, 3, 4].map((a) => mostHit(game, a, k))))).toBeLessThan(game.content.economy.maxHp);
   });
 
   it("promise 45: knocked out, he is gone for that fight and the debt stands; he is back in the next", () => {
