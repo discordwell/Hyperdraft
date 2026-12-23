@@ -16,9 +16,23 @@ import { OWN_SOUNDS, droppedSound, offeredSound } from "./sounds.ts";
 
 const shared: GameAudio<Shape> = sharedAudio(import.meta.glob<string>("../audio/built/*.{webm,m4a}", { eager: true, query: "?url", import: "default" }));
 
-/** Off to the next stop her wheels take her there; any other page is one of the zine's, turned. A fight won has its own sound (heard.ts). */
+/**
+ * Off to the next stop, and into a fight a run is dropped into, her wheels take her there; any other page is one of the
+ * zine's, turned. A fight reached by the map has its own roll in and a fight won its own end (heard.ts), and START opens the
+ * introduction (`over`).
+ */
 function turned(from: PageKind, to: PageKind, o: SkateObs | null): SoundAsk | null {
-  return droppedSound(from, to, o) ?? (to === "fight" || from === "fight" ? null : from === "run" ? { sound: "board.push" } : { sound: "page.turn" });
+  const dropped = droppedSound(from, to, o);
+  if (dropped !== null) return dropped;
+  if (to === "fight") return from === "ending" || from === "title" ? { sound: "board.push" } : null;
+  return from === "fight" ? null : { sound: from === "run" ? "board.push" : "page.turn" };
+}
+
+/** What lies over the page turns: a picture of the introduction or of a scene as a page of the zine; past the introduction's last she rolls into her first fight. */
+function overTurned(from: string | null, to: string | null, o: SkateObs | null): SoundAsk | null {
+  const offered = offeredSound(from, to, o);
+  if (offered !== null || to !== null) return offered ?? { sound: "page.turn" };
+  return from?.startsWith("intro:") === true ? { sound: "board.push" } : null;
 }
 
 /**
@@ -47,6 +61,6 @@ export const audio: GameAudio<Shape> = {
   bed: (page, at) => [airOf(at.act, at.part === 1), ...[shared.bed(page, at) ?? []].flat()],
   mix: MIX,
   page: turned,
-  over: (from, to, o) => offeredSound(from, to, o) ?? (to === null && from?.startsWith("intro:") !== true ? null : { sound: "page.turn" }),
+  over: overTurned,
   model: handled,
 };
