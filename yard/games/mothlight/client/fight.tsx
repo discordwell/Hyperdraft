@@ -37,6 +37,7 @@ import { Lock, lockOn } from "./locks.tsx";
 import { paceOf } from "./pace.ts";
 import { Played, clearOf, standsOf } from "./flight.tsx";
 import { Rises } from "./rises.tsx";
+import { signOf } from "./sign.ts";
 import { whyNot } from "./wiki.tsx";
 import type { After, Outcome } from "./outcome.tsx";
 import { Loss, Mouths, afterAll, outcomeOf, sameFor, wonBy } from "./outcome.tsx";
@@ -225,7 +226,7 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
     return { uid: h.uid, face: faceOf(h), ...(lock === null ? {} : { over: (seen: number) => <Lock on={lock} size={40} seen={seen} /> }), ways, says: costSays(h.cost, ways, enc), ...(rule === undefined ? {} : { rule }), ...(choice !== null ? { answer } : ways.length > 0 ? {} : h.waits && h.playable ? { waits: true } : { tip: whyNot(m, h, rule) }) };
   });
   const lost = cards.length > 0 && lostToDark(enc, wickOf(enc)), laid = cards.length + (lost ? 1 : 0), spots = onSwell(layHand(laid, l.hand.w, handLay(l.window.h, laid)));
-  const stands = standsOf(held.hand, spots, l.hand), lamp = { x: hero.feet.x + hero.height * 0.42, y: hero.feet.y - hero.height * 0.36 };
+  const stands = standsOf(held.hand, spots, l.hand), lamp = { x: hero.feet.x + hero.height * 0.42, y: hero.feet.y - hero.height * 0.36 }, clear = clearOf(hero, enemies.map((e) => placed(enemyId(e.uid))));
   const places = enemies.map((e) => {
     const f = placed(enemyId(e.uid));
     return { name: enemyId(e.uid), says: e.name, rect: { x: f.plate.x, y: f.intent.y, w: f.plate.w, h: f.plate.y + f.plate.h - f.intent.y } };
@@ -248,7 +249,7 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
         const turns = JSON.stringify(then) !== JSON.stringify(plate.intent);
         return (
           <div key={e.uid} data-foe="" data-coming={isComing(m, e.uid)}>
-            <IntentRow figure={plate.figure} intent={then} u={1} style={{ position: "absolute", left: f.intent.x, top: f.intent.y, transform: "translate(-50%, -100%)", zIndex: "var(--z-live)", ...(turns ? { outline: "3px solid var(--focus)", outlineOffset: 2, borderRadius: 8 } : {}) }} />
+            <IntentRow figure={plate.figure} intent={then} u={1} style={{ ...signOf(m.acted, plate.figure), position: "absolute", left: f.intent.x, top: f.intent.y, transform: "translate(-50%, -100%)", zIndex: "var(--z-live)", ...(turns ? { outline: "3px solid var(--focus)", outlineOffset: 2, borderRadius: 8 } : {}) }} />
             <Plate plate={plate} name={e.name} rect={f.plate} />
             {taken !== undefined && <Loss at={f} {...taken} />}
           </div>
@@ -283,7 +284,7 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
       {lost && <LostCard rect={{ ...spots.at(-1)!, x: l.hand.x + spots.at(-1)!.x, y: l.hand.y + spots.at(-1)!.y }} />}
       {enc.unused?.includes("energy") !== true && <Lights n={v === null || v.turn === 0 ? null : v.energy} turn={v?.turn ?? 0} catches={!m.waits && wickSaid(wickOf(enc), { energy: v?.energy ?? enc.energy, statuses: enc.statuses }).lit} at={{ x: 20, y: l.hand.y - 40 }} played={m.played} stands={stands} pace={paceOf(m)} line="Pays for the cards you play this turn." />}
       <Burnt uids={m.burnt} o={o} x={24} y={l.stage.y + l.stage.h - 6} />
-      <Played played={m.played} stands={stands} lamp={lamp} clear={clearOf(hero, enemies.map((e) => placed(enemyId(e.uid))))} pace={paceOf(m)} />
+      <Played played={m.played} stands={stands} lamp={lamp} clear={clear} pace={paceOf(m)} />
       <HandFull hand={cards.length} x={l.hand.x + l.hand.w / 2} y={l.hand.y - 8} />
       {/* Before the hand: it says when each card goes under, and the hand, as it measures itself, sets them going. */}
       <Swell pace={paceOf(m)} />
@@ -301,7 +302,7 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
         places={places}
         kindWord={(c) => c.face.kind === "power"}
       />
-      <Rises played={m.played} replays={m.shown !== m.obs} stands={stands} pace={paceOf(m)} />
+      <Rises played={m.played} replays={m.shown !== m.obs} stands={stands} clear={clear} pace={paceOf(m)} />
     </div>
   );
 }

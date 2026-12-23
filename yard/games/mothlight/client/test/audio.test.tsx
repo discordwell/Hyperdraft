@@ -12,6 +12,7 @@ import type { ActionKey, Beat } from "../../../../packages/shell/src/game.ts";
 import { playable } from "../../../../packages/shell/src/game.ts";
 import { ManualClock } from "../../../../packages/shell/src/stage/clock.ts";
 import { createReplayer, layoutReplay } from "../../../../packages/shell/src/stage/timeline.ts";
+import { biteOf } from "../audio/bites.ts";
 import { climb } from "../audio/light.ts";
 import { hz } from "../audio/kit.ts";
 import { plainBob } from "../audio/music.ts";
@@ -250,6 +251,20 @@ describe("the foes' voices", () => {
     for (const c of Object.values(game.content.cases)) {
       const kinds = [...new Set(c.enemies.map((e) => e.enemy))];
       expect([c.name, new Set(kinds.map((id) => JSON.stringify(voiceOf(id)))).size]).toEqual([c.name, kinds.length]);
+    }
+  });
+
+  // Marked from film, 2026-12-23: a post and a crab struck with one sound.
+  it("no two kinds that stand together strike with the same sound", () => {
+    const strikesWith = (id: string) => JSON.stringify(biteOf(id, null));
+    expect(foes.filter((f) => biteOf(f.id, null) === null).map((f) => f.id)).toEqual([]);
+    for (const f of foes) for (const a of f.pattern.actions) {
+      const { sound, rate } = biteOf(f.id, a.id)!;
+      expect([a.id, sound in audio.sounds, rate >= 0.5 && rate <= 2, audio.sounds[sound]!.variants]).toEqual([a.id, true, true, 3]);
+    }
+    for (const c of Object.values(game.content.cases)) {
+      const kinds = [...new Set(c.enemies.map((e) => e.enemy))];
+      expect([c.name, new Set(kinds.map(strikesWith)).size]).toEqual([c.name, kinds.length]);
     }
   });
 

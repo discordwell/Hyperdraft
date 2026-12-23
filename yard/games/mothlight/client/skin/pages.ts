@@ -297,6 +297,12 @@ ${SHEET}[data-sheet] { padding: 6px 12px 0 !important; }
 @keyframes lock-shut { from { opacity: 0; transform: translateY(-14px) scale(1.5); } }
 @keyframes lock-clear { from { background: rgba(46, 54, 80, 0.66); } }
 @keyframes lock-fall { 0% { opacity: 1; transform: none; } 14% { transform: translateY(-5px) scale(1.12); } 34% { opacity: 1; transform: none; } 100% { opacity: 0; transform: translateY(74px) rotate(24deg); } }
+@keyframes sign-deed {
+  28% { translate: 0 -10px; scale: 1.34; opacity: 1; filter: brightness(1.7); animation-timing-function: ease-in-out; }
+  44% { translate: 0 -10px; scale: 1.34; opacity: 1; filter: brightness(1.7); animation-timing-function: cubic-bezier(0.6, 0, 0.9, 0.6); }
+  78% { translate: 0 86px; scale: 0.62; opacity: 0.85; filter: brightness(2.2); }
+  100% { translate: 0 100px; scale: 0.4; opacity: 0; }
+}
 @keyframes lock-bow { from { transform: none; } }
 
 /* A page comes piece by piece: its line, what it offers one after another, then the ways on. \`--n\` is a thing's place in the row, \`--pace\` the speed asked for (0.5 is fast). */

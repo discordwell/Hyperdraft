@@ -7,11 +7,12 @@ import { playedBy } from "./flight.tsx";
 import type { Gust } from "./line.ts";
 import { NO_LOCKS, before, settled, told } from "./locks.tsx";
 import { deedOf } from "./road/deed.ts";
+import { NONE_ACTED, actedBy } from "./sign.ts";
 import { say, struckOf } from "./skin/light.ts";
 import { HEAVY } from "./skin/heft.ts";
 import { HERO } from "./table.tsx";
 
-const NONE: Local = { burnt: [], fired: null, paid: null, aim: null, rest: null, lit: null, chart: false, scene: 0, locks: NO_LOCKS, won: false, played: null, waits: false, got: null, deed: null, landed: [], comes: null, flares: {}, gust: null };
+const NONE: Local = { burnt: [], fired: null, paid: null, aim: null, rest: null, lit: null, chart: false, scene: 0, locks: NO_LOCKS, won: false, played: null, waits: false, got: null, deed: null, landed: [], comes: null, flares: {}, gust: null, acted: NONE_ACTED };
 
 export const cancel = (l: Local): Local | null => (l.chart ? { ...l, chart: false } : l.aim === null ? null : { ...l, aim: null });
 
@@ -60,7 +61,7 @@ export function gustBy(beats: Delivered<GameEvent>["beats"], was: Gust | null): 
 
 export const slice: Slice<Shape> = {
   init: () => NONE,
-  model: (i) => ({ obs: i.obs, shown: i.shown, view: i.view, legal: i.legal, aim: i.local.aim, rest: i.local.rest, paid: i.local.paid, fired: i.local.fired, burnt: i.local.burnt, lit: i.local.lit, chart: i.local.chart, scene: i.local.scene, locks: i.local.locks, won: i.local.won, played: i.local.played, waits: i.local.waits, got: i.local.got, deed: i.local.deed, landed: i.local.landed, comes: i.local.comes, flares: i.local.flares, gust: i.local.gust, shell: i.shell }),
+  model: (i) => ({ obs: i.obs, shown: i.shown, view: i.view, legal: i.legal, aim: i.local.aim, rest: i.local.rest, paid: i.local.paid, fired: i.local.fired, burnt: i.local.burnt, lit: i.local.lit, chart: i.local.chart, scene: i.local.scene, locks: i.local.locks, won: i.local.won, played: i.local.played, waits: i.local.waits, got: i.local.got, deed: i.local.deed, landed: i.local.landed, comes: i.local.comes, flares: i.local.flares, gust: i.local.gust, acted: i.local.acted, shell: i.shell }),
   update: (local, msg) => {
     switch (msg.t) {
       case "aim":
@@ -83,10 +84,10 @@ export const slice: Slice<Shape> = {
     const healed = (step.action.t === "offDuty" && step.action.what === "rest") || (step.action.t === "mech" && step.action.payload === "bed") ? step.after.run.hp - step.before.run.hp : null;
     return { ...NONE, flares: local.flares, gust: local.gust, paid: paidBy(step, local), rest: healed === null ? null : { heal: healed }, lit: step.after.run.act > step.before.run.act ? step.before : null, locks: before(step), got: gotBy(step), deed: deedOf(step.before, step.after), waits: step.after.screen.view === "encounter" && (step.action.t === "endTurn" || step.before.screen.view !== "encounter") };
   },
-  onCue: ({ cue, beats, at }, was) => {
-    const comes = comesBy({ cue, beats, at }, was.comes), gust = gustBy(beats, was.gust), local = comes === was.comes && gust === was.gust ? was : { ...was, comes, gust };
+  onCue: ({ cue, beats, at, dur }, was) => {
+    const comes = comesBy({ cue, beats, at }, was.comes), gust = gustBy(beats, was.gust), acted = actedBy({ cue, beats, dur }, was.acted), local = comes === was.comes && gust === was.gust && acted === was.acted ? was : { ...was, comes, gust, acted };
     if (cue.t === "block" && cue.edge === "start" && cue.block.block === "encounterEnd") return { ...local, won: true };
-    const played = playedBy(cue, local.played);
+    const played = playedBy(cue, local.played, beats);
     if (played !== local.played) return { ...local, played };
     if (cue.t !== "event") return local;
     const locks = told(cue.event, local.locks);
@@ -99,6 +100,6 @@ export const slice: Slice<Shape> = {
     if (by.src !== "habit") return local;
     return { ...local, fired: { uid: by.card as number, n: (local.fired?.n ?? 0) + 1 } };
   },
-  onSettle: (obs, local) => ({ ...local, won: false, waits: false, deed: null, comes: null, locks: settled(local.locks), aim: local.aim !== null && obs.screen.view === "encounter" && obs.screen.hand.some((h) => h.uid === local.aim) ? local.aim : null }),
+  onSettle: (obs, local) => ({ ...local, won: false, waits: false, deed: null, comes: null, acted: NONE_ACTED, locks: settled(local.locks), aim: local.aim !== null && obs.screen.view === "encounter" && obs.screen.hand.some((h) => h.uid === local.aim) ? local.aim : null }),
   cancel,
 };

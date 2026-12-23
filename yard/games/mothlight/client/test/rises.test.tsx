@@ -21,7 +21,10 @@ it("finds the numbers a play made better, and counts to them", () => {
 
 it("has every light of a play in within three quarters of a second", () => {
   for (const n of [1, 3, 9]) expect(comesIn(n - 1, n) + RISES.counts).toBeLessThan(850);
-  expect(comesIn(0, 1)).toBe(RISES.flies);
+  expect(comesIn(0, 1)).toBe(RISES.leaves + RISES.flies);
+  // Each follows sooner on the one before.
+  const gaps = [1, 2, 3, 4].map((i) => comesIn(i, 5) - comesIn(i - 1, 5));
+  expect(gaps.every((g, i) => i === 0 || g < gaps[i - 1]!)).toBe(true);
 });
 
 it("ticks once for each card a play helps, as its light comes in, higher through the turn", () => {
