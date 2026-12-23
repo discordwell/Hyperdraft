@@ -381,6 +381,8 @@ export function outcomeOf(inner: GameState, draft: FallPayload, unread: readonly
   if (a === null || s === null) return null;
   const strikers: Record<number, StrikerAhead> = Object.fromEntries(strikesAhead(es, s, draft.orders).map((x) => [x.striker, x]));
   const read = afterOf(es, a, strikers);
+  // Where the turn is the end of her, the strikes that would come after the one that fells her are said too.
+  const whole = a.whole === null ? read : afterOf(es, a.whole, strikers);
   // A dark strike is all the hunt can hide, and a fight won before its turn has none.
   const hidden = a.blind.length > 0 && a.hunt !== null;
   const end = endRead(es, a);
@@ -395,7 +397,7 @@ export function outcomeOf(inner: GameState, draft: FallPayload, unread: readonly
     pulled: [...new Set(late.flatMap((t) => (t.ev === FALL_EV.guard && fishOf(t.who) !== null && orderOf(draft, fishOf(t.who)!).guards !== t.strike?.ref ? [fishOf(t.who)!] : [])))],
     joins: comes.size === 0 ? [] : fallView(then, s1).followers.filter((f) => comes.has(f.id)),
     strikes: strikesOn(es, s, draft.orders).flatMap((x) => (!unread.includes(x.foe) ? [x] : x.ref === "h" ? [{ ref: x.ref, foe: x.foe, amount: 0, flags: [] }] : [])).map((x): StrikeAhead => {
-      const h = read.hunt.find((q) => q.ref === x.ref);
+      const h = whole.hunt.find((q) => q.ref === x.ref);
       return { ref: x.ref, foe: x.foe as number, amount: x.amount, flags: x.flags, comes: h !== undefined && h.lands > 0, lands: h?.lands ?? 0, reaches: h?.reaches ?? 0, bites: h?.bites ?? null, guards: h?.guards ?? [] };
     }),
     strikers,
@@ -411,7 +413,7 @@ export function outcomeOf(inner: GameState, draft: FallPayload, unread: readonly
     enters: end?.enters ?? [],
     meals: end?.meals ?? [],
     eats: end?.eats ?? [],
-    reaches: a.told.reduce((n, t) => n + (t.ev === FALL_EV.reaches ? t.n : 0), 0),
+    reaches: end?.reaches ?? 0,
     after: withDoubt(read, hidden, new Set(s1.followers.filter((f) => !f.tapped).map((f) => f.id))),
   };
 }

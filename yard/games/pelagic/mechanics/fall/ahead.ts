@@ -91,6 +91,8 @@ function startsAfter(game: Game, after: GameState): Pick<Playing<GameState>, "st
   };
 }
 
+/** Health that no hunt takes. */
+const UNHURT = 1_000_000;
 /** How many other cards are tried on top at most: with the first, an answer in a few thousandths of a second on a full floor. */
 const OTHERS = 6;
 /** What of a card nobody has seen a rule reads as it comes: its kind, and how dear it is. */
@@ -136,13 +138,21 @@ export function ahead(game: Game, state: GameState, action: Action, unread: read
   };
 
   const first = playing((copy) => redrawPiles(copy, SCREEN_SEED), null);
+  const unknown = { draws, from };
+  // Regression (who planned by hand, 2026-12-23): "54 damage will reach you" of 63, as she had 54 left, and she thought a guard for 1 would do.
+  const falls = ends && first.after.screen.screen === "encounter" && first.after.screen.enc.outcome === "loss";
+  const whole = !falls ? null : playing((copy) => {
+    redrawPiles(copy, SCREEN_SEED);
+    copy.run.maxHp += UNHURT - copy.run.hp;
+    copy.run.hp = UNHURT;
+  }, null);
   let others: readonly Playing<GameState>[] | null = null;
   const played = (): readonly Playing<GameState>[] => {
     const kind = kindIn(game);
-    const ways = draws === 0 ? 0 : waysUnseen(state, kind);
+    const ways = unknown.draws === 0 ? 0 : waysUnseen(state, kind);
     return Array.from({ length: Math.min(ways, OTHERS) }, (_, i) => Math.floor((i * ways) / Math.min(ways, OTHERS))).map((way) => playing((copy) => redrawOtherwise(copy, way, kind), way));
   };
-  return { ...first, unknown: { draws, from }, others: () => (others ??= played()), blind: ends ? blind.map(Number) : [] };
+  return { ...first, unknown, others: () => (others ??= played()), blind: ends ? blind.map(Number) : [], whole };
 }
 
 /** Who would sink because the floor is full: a follower by its id, the card itself, or one that it brings. */

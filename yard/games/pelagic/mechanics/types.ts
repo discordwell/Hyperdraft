@@ -475,11 +475,11 @@ export const FALL_EV = {
   // the round
   spend: "spend", // a card given up at the hand's limit; n: its uid
   block: "block", // a kin blocks a striker; n: the striker's id
-  strike: "strike", // a striker wounds the hunter; n: damage
+  strike: "strike", // a striker wounds the hunter; n: damage, also where it has less health left
   blow: "blow", // a striker's blow lands on what blocks it, or a guard's on what it guards against; n: damage
   guard: "guard", // a guard meets a strike in the hunt's turn; n: damage taken
   missed: "missed", // a strike of the hunt's misses; n: 0; `who` is the foe
-  reaches: "reaches", // a strike of the hunt's reaches Maren; n: the health she loses; about.foe
+  reaches: "reaches", // a strike of the hunt's reaches Maren; n: how hard, also where she has less health left; about.foe
   rise: "rise", // a follower goes up to her hand by its Rise; n: what its card costs now
   huntEats: "hunt-eats", // the hunt eats; n: food; about.foe
   huntGrows: "hunt-grows", // a foe Grows; n: by how much; about.foe
@@ -542,11 +542,14 @@ export type Playing<S> = { readonly told: readonly Told[]; readonly after: S; re
  * before `told[from]`. `others`, played when first asked for: where there are any, the action played on with other cards on top of the deck, a look
  * answered in each: what is the same in all of them comes so whatever the cards are, and what is not hangs on them.
  * `blind`: the foes whose move is hidden, so that nothing of theirs is told and what they do comes on top of it.
+ * `whole`: of an END TURN that is the end of her, the same turn with health enough to stand through every strike of it: what
+ * would have come after the one that felled her is in no other place. Null where she lives.
  */
 export type Ahead<S> = Playing<S> & {
   readonly unknown: { readonly draws: number; readonly from: number | null };
   readonly others: () => readonly Playing<S>[];
   readonly blind: readonly number[];
+  readonly whole: Playing<S> | null;
 };
 
 // ---- tuning: `content.tuning.mech.fall` -------------------------------------------------------------------------------------

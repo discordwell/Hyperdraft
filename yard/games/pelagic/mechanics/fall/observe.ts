@@ -279,7 +279,7 @@ export type FallView = {
   readonly eats: readonly EatView[];
   /** What is left of the food once the hunt's turn is over, for the orders shown; null where no foe shows Eat. */
   readonly fallAfter: number | null;
-  /** What the hunt's strikes take from Maren by then, for the orders shown, a dark hunter's left out, and what she heals by then; null once her turn is over. */
+  /** What the hunt's strikes come to by then, for the orders shown, a dark hunter's left out, all of it also where she has less health, and what she heals by then; null once her turn is over. */
   readonly reaches: number | null;
   readonly heals: number | null;
   /** How the fight ends of the orders shown, what the dark hides left out; null where it goes on. */
@@ -593,7 +593,7 @@ export function endOf(es: EncSim, a: Ahead<GameState>): EndView | null {
     return [{ foe: Number(e.uid), name: enemyDef(es.game.content, e.enemy).name, n, body: left !== null && isKin(then, left) ? { power: kinPower(then, after, left), toughness: left.maxHp } : null, growth: after.foes[String(e.uid)]?.growth ?? 0 }];
   });
   const hers = (who: Who | undefined): readonly number[] => (who !== undefined && "f" in who ? [who.f] : []);
-  const sum = (ev: string): number => a.told.reduce((n, t) => n + (t.ev === ev ? t.n : 0), 0);
+  const sum = (ev: string, told = a.told): number => told.reduce((n, t) => n + (t.ev === ev ? t.n : 0), 0);
   const known = new Set((fallOf(es)?.followers ?? []).flatMap((f) => [f, ...f.guests]).map((f) => f.id));
   const names = [
     ...a.told.flatMap((t) => (t.who !== undefined && "f" in t.who && t.was !== undefined ? [[t.who.f, t.was.key] as const] : [])),
@@ -602,7 +602,7 @@ export function endOf(es: EncSim, a: Ahead<GameState>): EndView | null {
   return {
     crowded: a.told.flatMap((t) => (t.ev === FALL_EV.room ? hers(t.who) : [])),
     names: Object.fromEntries(names.filter(([id]) => !known.has(id)).map(([id, key]) => [id, creatureName(es.game, key)])),
-    eats, left: after.fall, reaches: sum(FALL_EV.reaches), heals: sum(FALL_EV.heals), ends: then.enc.outcome, stings: a.stings, own: ownShown(then, after),
+    eats, left: after.fall, reaches: sum(FALL_EV.reaches, (a.whole ?? a).told), heals: sum(FALL_EV.heals), ends: then.enc.outcome, stings: a.stings, own: ownShown(then, after),
     swallows: a.told.flatMap((t) => (t.ev === FALL_EV.swallowed ? hers(t.who) : [])),
     frees: a.told.flatMap((t) => (t.ev === FALL_EV.frees ? hers(t.who) : [])),
     stuns: a.told.flatMap((t) => (t.ev === FALL_EV.stuns ? hers(t.who) : [])),

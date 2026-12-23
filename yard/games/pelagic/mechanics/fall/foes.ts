@@ -103,9 +103,10 @@ export function foeGrows(es: EncSim, s: FallState, uid: EnemyUid, n: number): vo
 /**
  * Damage on a foe by anything: a card's, a strike's, a Vent's, its Sting's (`stopped: false`: no shell is in its way).
  * Returns what it lost. A kin with nothing left sinks as the queue says; a hunter with nothing left falls here and now,
- * and what was left of the blow is gone. `told` tells the blow, before the fall it brings.
+ * and what was left of the blow is gone. `told` tells the blow, before the fall it brings: on a hunter the whole of it, also
+ * where it had less health left than that.
  */
-export function foeTakes(es: EncSim, s: FallState, uid: EnemyUid, n: number, by: EffectSource, o: { readonly stopped?: false; readonly told?: (lost: number) => void } = {}): number {
+export function foeTakes(es: EncSim, s: FallState, uid: EnemyUid, n: number, by: EffectSource, o: { readonly stopped?: false; readonly told?: (n: number) => void } = {}): number {
   const e = enemyByUid(es, uid);
   if (e === null || e.hp <= 0 || es.enc.outcome !== null) return 0;
   const kin = isKin(es, e);
@@ -113,7 +114,7 @@ export function foeTakes(es: EncSim, s: FallState, uid: EnemyUid, n: number, by:
   const lands = kin || whole <= 0 ? whole : ownTakes(es, s, whole);
   if (lands <= 0) return 0;
   const lost = dealHit(es, by, null, { unit: "enemy", uid }, lands, false);
-  if (lost > 0) o.told?.(lost);
+  if (lost > 0) o.told?.(kin ? lost : lands);
   if (kin) return lost;
   if (e.hp <= 0) hunterFalls(es, s, e);
   else if (lost > 0) {
@@ -406,7 +407,7 @@ export function huntBegins(es: EncSim, s: FallState): void {
       now.stung -= wears;
       showMarks(es, s, uid);
       hurtFrom(e, cause);
-      foeTakes(es, s, uid, n, FALL_SOURCE, { stopped: false, told: (lost) => tell(es, s, FALL_EV.stung, lost, { who: { e: uid }, cause }) });
+      foeTakes(es, s, uid, n, FALL_SOURCE, { stopped: false, told: (took) => tell(es, s, FALL_EV.stung, took, { who: { e: uid }, cause }) });
     }
   });
   if (es.enc.outcome !== null) return;

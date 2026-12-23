@@ -92,6 +92,21 @@ describe("the text game shows a thing as it is", () => {
     expect(screen(five)).toMatch(/Herring Ball #\d+: [^\n]*one that it brings would sink to make room\./);
   });
 
+  // Regression (who planned a run by hand, 2026-12-23): "54 damage will reach you" of 63, as she had 54 left, and a guard for 1 looked like enough.
+  it("all that will reach her is said, also where less of it is the end of her", () => {
+    const w = new Water({ hunt: "twice" });
+    w.end();
+    const all = fallView(w.es, w.s).reaches!;
+    w.state.run.hp = all - 3;
+    expect(screen(w)).toContain(`${all} damage will reach you, and you go down.`);
+  });
+
+  // Regression (the same run): the strike that sank a hunter with 1 health left "strikes the hunter for 1".
+  it("the strike that ends a hunt is told as hard as it was", () => {
+    const w = new Water({ floor: ["rockfish^6"], health: 1 });
+    expect(saidAs(w, () => w.end([["rockfish", "s"]]))).toContain("Rockfish 100 strikes the hunter for 8.");
+  });
+
   // Regression (the same players): "6 damage will reach you" of a strike of 8 and the Ledger's 2.
   it("what the strikes take and what she heals are said apart", () => {
     const w = new Water({ hunt: "a2-first-teeth", keepsakes: ["sailors-ledger"] });

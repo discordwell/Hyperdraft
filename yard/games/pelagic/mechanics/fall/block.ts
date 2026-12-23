@@ -330,8 +330,9 @@ function beckoned(es: EncSim, s: FallState, ref: StrikeRef): readonly Follower[]
   return [f, ...set.filter((x) => x.id !== f.id)];
 }
 
-/** The flag that keeps how hard the strike that comes now is, before any guard. */
+/** The flags that keep how hard the strike that comes now is, before any guard, and how much of it is past them. */
 const COMES = "turn.comes";
+const PAST = "turn.past";
 /** The strike that comes now, for what is told of it. A kin may have sunk on its guard by then. */
 const strikeOf = (es: EncSim, s: FallState, foe: EnemyUid): { readonly ref: StrikeRef; readonly n: number } => ({ ref: foe === theHunter(es) ? hunterRef((s.flags["turn.strikes"] ?? 1) - 1) : (foe as number), n: s.flags[COMES] ?? 0 });
 
@@ -448,6 +449,7 @@ export function fallBeforeBlock(es: EncSim, s: FallState, hit: IncomingHit): Hit
   }
   const draws = s.flags["turn.wakedraws"] ?? 0;
   if (met > 0 && n <= 0 && draws > 0) oneThing(es, s, () => draw(es, s, draws, ruleCause("guard")));
+  s.flags[PAST] = n;
   return { pass: n, block: true, amount };
 }
 
@@ -455,5 +457,5 @@ export function fallAfterHit(es: EncSim, s: FallState, hit: IncomingHit): void {
   const lost = s.hpAtHit - es.run.hp;
   if (lost <= 0) return;
   s.touched = true;
-  if (hit.source.src === "enemy") tell(es, s, FALL_EV.reaches, lost, { foe: { e: hit.source.enemy }, cause: foeCause(es, hit.source.enemy), strike: strikeOf(es, s, hit.source.enemy) });
+  if (hit.source.src === "enemy") tell(es, s, FALL_EV.reaches, s.flags[PAST] ?? lost, { foe: { e: hit.source.enemy }, cause: foeCause(es, hit.source.enemy), strike: strikeOf(es, s, hit.source.enemy) });
 }
