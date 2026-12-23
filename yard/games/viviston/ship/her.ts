@@ -22,7 +22,7 @@ export const grown: HerBody = {
     return {
       place, under: ship.under, pick: ship.pick, paint: ship.paint,
       coming: () => canvas.dataset['her'] === 'coming', canvas: () => canvas,
-      async tell({ parts, wounds, hang, view, struck, beats, handled, dead }) {
+      async tell({ parts, wounds, hang, view, struck, beats, handled, gapes, dead }) {
         if (view !== undefined) {
           const x = view.at.x / innerWidth - 0.5, y = view.at.y / innerHeight - 0.5;
           ship.view(view.is === 'whole' ? { from: 'side', zoom: view.long / innerWidth / WHOLE, turn: 0, x, y } : { from: 'close', part: view.part, zoom: view.near, most: view.most, turn: 0, x, y });
@@ -31,6 +31,7 @@ export const grown: HerBody = {
         if (hang !== undefined) ship.arms(hang);
         if (beats === true) ship.beat();
         if (handled !== undefined) ship.handle(handled.box, handled.out, handled.roll);
+        if (gapes !== undefined) ship.gape(gapes);
         if (struck === null) ship.lies(); else if (struck !== undefined) ship.hit(struck.at, struck.harm, struck.room);
         if (dead !== undefined) { ship.dies(dead); dims(canvas, dead, still); }
         if (parts !== undefined) await ship.set([...parts]);
