@@ -221,9 +221,9 @@ About a third of the relics give something in every fight and ask for nothing. T
 | **Spyglass** `spyglass` | common | On turn 1, apply 2 Exposed to every foe. | Nothing | all six |  |
 | **Ash Pan** `ashpan` | common | When you draw Soot or a Shadow, it burns and you draw a card. | Bad cards become fuel | the Ash | 5 |
 | **Charred Rope** `rope` | common | Whenever a card burns, gain 2 Block. | Block for burning | the Ash, the Wall | 5 |
-| **Gaff Hook** `gaff` | common | When a foe falls, twice its marks go to another foe. | The first to fall takes the next one with it | the Brine | 13 |
+| **Gaff Hook** `gaff` | common | On turn 1, apply 2 Bleeding to every foe. When a foe falls, twice its marks go to another foe. | The first to fall takes the next one with it | the Brine | 13 |
 | **Lantern Hook** `hook` | common | When your turn ends, the leftmost card in your hand stays. | Keep one card for the right turn | the Tide, the Wick |  |
-| **Weather Vane** `vane` | common | The first card you play each turn that costs nothing draws a card. | Makes one free card a turn worth having | the Wings, the Ash | 12 |
+| **Weather Vane** `vane` | common | On turn 1, put a Firefly in your hand. The first card you play each turn that costs nothing draws a card. | Makes one free card a turn worth having | the Wings, the Ash | 12 |
 | **Porch Lamp** `porch` | uncommon | While your lantern is lit, your first card each turn costs 1 less. | First play the dear one | the Wick, the Wall | 1, 6 |
 | **Blue Flame** `flame` | uncommon | On turn 1, gain 2 Flame. | Nothing | all six |  |
 | **Rip Tide** `tide` | uncommon | On turn 1, deal 9 damage to every foe. | Nothing | all six |  |
@@ -233,13 +233,13 @@ About a third of the relics give something in every fight and ask for nothing. T
 | **Whalebone** `whale` | uncommon | When your Block stops a whole attack, gain 2 Flame. | Block to the last point | the Wall, the Wick | 9 |
 | **Warm Nest** `warmnest` | uncommon | Whenever you play a Cocoon, put a Firefly in your hand. | Keep the Cocoons | the Wings, the Wall | 4 |
 | **Glass Float** `float` | uncommon | After a turn of 3 cards or fewer, gain 1 more energy. | Dear cards, or a turn let go | the Tide, the Wall | small |
-| **Tide Table** `table` | uncommon | When your turn ends, gain 5 Block for each thing set for next turn. | Safe while you wait | the Tide | 8 |
+| **Tide Table** `table` | uncommon | When your turn ends, gain 2 Block, and 5 more for each thing set for next turn. | Safe while you wait | the Tide | 8 |
 | **Wind Chime** `chime` | uncommon | When your turn ends, deal 2 damage to every foe for each card you played. | Every play counts, Block too | the Wings |  |
 | **Salt Lamp** `lamp` | uncommon | Whenever you gain Flame, every foe gets 3 Bleeding. | Flame cards mark as well | the Brine, the Wick |  |
-| **Double Wick** `doublewick` | rare | 2 energy counts as 1, but not as you win. | Two chances to land | the Wick | 2 |
+| **Double Wick** `doublewick` | rare | 2 energy counts as 1, but not as you win. Whenever the wick catches, gain 3 Block. | Two chances to land | the Wick | 2 |
 | **Reading Lamp** `reading` | rare | Cards you take while your lantern is lit come upgraded. | The streak shapes the deck | the Wick | 1 |
-| **Sounding Line** `line` | rare | For each kind of mark a card puts on a foe, gain 2 Flame. | Many small marks | the Brine, the Wick | 13 |
-| **Moon Dial** `dial` | rare | Each turn, the first thing you set for next turn happens now as well. | Set something every turn | the Tide | 8 |
+| **Sounding Line** `line` | rare | On turn 1, apply 1 Shaken to every foe. For each kind of mark a card puts on a foe, gain 2 Flame. | Many small marks | the Brine, the Wick | 13 |
+| **Moon Dial** `dial` | rare | On turns 1 and 2, gain 1 energy. Each turn, the first thing you set for next turn happens now as well. | Set something every turn | the Tide | 8 |
 | **Firefly Jar** `fireflyjar` | rare | Each turn starts with a Firefly in your hand. | One free play every turn | the Wings, the Ash | 4 |
 | **Plimsoll Line** `plimsoll` | rare | With fewer than 18 cards in your deck, 1 more energy each turn. With more than 24, draw 2 more cards. | Go thin or go thick | the Ash, the Tide | 11 |
 

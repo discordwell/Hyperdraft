@@ -3,6 +3,7 @@
 import { describe, expect, it } from "vitest";
 import { game } from "../content/index.ts";
 import { lanternOf, wickOf } from "../mechanics/wick.ts";
+import type { ActNo } from "../../../packages/core/src/index.ts";
 import { endTurnPlan, legalAction, mechOfferCards, offerTier, relicPool, rewardCards, step } from "../../../packages/core/src/index.ts";
 import { rest } from "../../../packages/core/src/run/off-duty.ts";
 import { createLog } from "../../../packages/core/src/index.ts";
@@ -120,6 +121,28 @@ describe("1. Lights", () => {
     rest({ game, state: s, log: createLog(false) });
     expect(lanternOf(s.run).lit).toBe(3);
     expect(tier()).toBe(1);
+  });
+
+  it("gives one rare card or relic in the first act, and any number after it", () => {
+    const all = rewardCards(game);
+    const rares = (deck: string[], relics: string[], act: ActNo) => {
+      const run = { ...fight([...deck, ...FILL], { relics }).run, act };
+      return [mechOfferCards(game, run, all).filter((c) => c.rarity === "rare").length > 0, relicPool(game, run, ["rare"]).length > 0];
+    };
+    expect(rares([], ["jar", "vane"], 1)).toEqual([true, true]);
+    expect(rares(["sunrise"], ["jar"], 1)).toEqual([false, false]);
+    expect(rares([], ["fireflyjar"], 1)).toEqual([false, false]);
+    expect(rares(["sunrise"], ["fireflyjar"], 2)).toEqual([true, true]);
+  });
+
+  // A relic that was only half of a pair did nothing in most decks (2026-12-23).
+  it("gives each relic that waits for a kind of card something in every deck", () => {
+    const with_ = (relic: string, ...keys: string[]) => play(fight([...FILL, ...FILL], { room: "1_pier", relics: [relic] }), ...keys);
+    expect([marks(with_("gaff"), 0), marks(with_("gaff"), 1)]).toEqual([{ bleeding: 2 }, { bleeding: 2 }]);
+    expect(marks(with_("line"))).toEqual({ shaken: 1 });
+    expect([page(with_("dial")).energy, page(play(quiet(with_("dial")), "endTurn:")).energy]).toEqual([4, 4]);
+    expect(with_("table", "endTurn:").run.hp).toBe(with_("hook", "endTurn:").run.hp + 2);
+    expect(page(with_("doublewick", "play:1")).block).toBe(cocoon() + 3);
   });
 
   it("offers a Dark Lantern run nothing that needs a light", () => {
@@ -333,7 +356,7 @@ describe("5. Burning", () => {
   });
 
   it("offers no second copy of a Power that does nothing twice", () => {
-    const all = rewardCards(game), run = (deck: string[]) => fight([...deck, ...FILL]).run;
+    const all = rewardCards(game), run = (deck: string[]) => ({ ...fight([...deck, ...FILL]).run, act: 2 as const });
     const gone = (deck: string[]) => { const offered = mechOfferCards(game, run(deck), all); return all.filter((c) => !offered.includes(c)).map((c) => c.name).sort(); };
     expect(gone([])).toEqual([]);
     expect(gone(["third", "smoulder+", "pilotlight", "boats"])).toEqual(["Every Third Wave", "Smoulder"]);
@@ -411,7 +434,7 @@ describe("6. Costs that change", () => {
     // Moth Dance does not answer its own play; the Weather Vane does.
     const dance = play(s, "play:2");
     expect(lost(dance)).toEqual([0]);
-    expect(page(dance).hand).toHaveLength(6);
+    expect(page(dance).hand).toHaveLength(7);
     expect(lost(play(dance, "play:4"))).toEqual([nums("dance")[1]! + nums("boats")[0]!]);
   });
 });
@@ -494,6 +517,7 @@ describe("8. What is set for next turn", () => {
     expect(page(next).hand).toHaveLength(7);
     const dial = play(fight(["ripples", "ripples", "fold", ...FILL, ...FILL], { relics: ["dial"] }), "play:1", "play:2", "play:3");
     expect([lost(dial), page(dial).nextTurn.length]).toEqual([[3 * wave], 2]);
+    enc(dial).player.energy = 0;
     const next2 = play(quiet(dial), "endTurn:");
     expect(lost(next2)).toEqual([5 * wave]);
   });
@@ -610,7 +634,7 @@ describe("10. Happens twice", () => {
     expect(page(play(lit, "play:4"))).toMatchObject({ energy: 0, block: 4 * cocoon() });
     // Once a turn: with 2 energy counted as 1 as well, two cards a turn happened twice and one long turn won every fight (a first player, 2026-12-22).
     const wick = fight(["fold", "fold", "fold", "fold", "fold", ...FILL], { relics: ["candle", "doublewick"] });
-    expect(page(play(wick, "play:1", "play:2"))).toMatchObject({ energy: 1, block: 3 * cocoon() });
+    expect(page(play(wick, "play:1", "play:2"))).toMatchObject({ energy: 1, block: 3 * cocoon() + 6 });
     expect(hand(fight([...FILL, ...FILL], { relics: ["candle"] }))).toHaveLength(4);
   });
 });
@@ -675,8 +699,9 @@ describe("12. What watches your plays", () => {
     expect(page(play(paper, "play:1", "play:2", "play:3")).energy).toBe(3);
     expect(page(play(paper, "play:1", "play:2", "play:3", "play:4")).energy).toBe(4);
     const kite = fight(["dust", "dust", "fold", "fold", "fold", ...FILL], { relics: ["vane"] });
-    expect(page(play(kite, "play:1")).hand).toHaveLength(6);
-    expect(page(play(kite, "play:1", "play:2")).hand).toHaveLength(6);
+    expect(hand(kite)).toContain("Firefly");
+    expect(page(play(kite, "play:1")).hand).toHaveLength(7);
+    expect(page(play(kite, "play:1", "play:2")).hand).toHaveLength(7);
     expect(hand(play(fight(["fold", "beam"], { relics: ["warmnest"] }), "play:1"))).toEqual(["First Light", "Firefly"]);
   });
 });
@@ -685,12 +710,12 @@ describe("13. Marks", () => {
   it("is one mark for each kind a card puts on, and none from a Power or a relic", () => {
     const s = play(fight(["shoal", "salt", "prism+", ...FILL], { relics: ["line"] }), "play:1");
     const [[first, blow], [salt, , more]] = [nums("shoal"), nums("salt")] as [[number, number], [number, number, number]];
-    expect([marks(s), lost(s)]).toEqual([{ bleeding: first }, [0]]);
+    expect([marks(s), lost(s)]).toEqual([{ bleeding: first, shaken: 1 }, [0]]);
     // Bleeding twice, for the 1 energy left, is one kind.
     const salted = play(s, "play:2:e1");
-    expect([marks(salted), lost(salted), flame(salted)]).toEqual([{ bleeding: first + salt + more }, [blow], 4]);
+    expect([marks(salted), lost(salted), flame(salted)]).toEqual([{ bleeding: first + salt + more, shaken: 1 }, [blow], 4]);
     const lamp = play(fight(["shoal", "match", ...FILL], { relics: ["lamp", "line"] }), "play:1", "play:2");
-    expect([marks(lamp), lost(lamp)]).toEqual([{ bleeding: first + 6 }, [0]]);
+    expect([marks(lamp), lost(lamp)]).toEqual([{ bleeding: first + 6, shaken: 1 }, [0]]);
   });
 
   // A foe's own Flame gave Urchin Spines a hit more, and Red Buoy a card (2026-12-22).
@@ -717,6 +742,8 @@ describe("13. Marks", () => {
   it("moves your marks to a foe, copies one foe's to the others, and moves a fallen foe's on, doubled", () => {
     const s = fight(["drift", "prism", "firefly", ...FILL], { room: "1_pier", foes: [90, 80], relics: ["gaff"] });
     Object.assign(enc(s).player.statuses, { shaken: 2, exposed: 1 });
+    // The Hook's own two, set aside.
+    for (const e of enc(s).enemies) e.statuses.bleeding = 0;
     const given = play(s, "play:1:e1");
     expect([marks(given), page(given).statuses]).toMatchObject([{ shaken: 2, exposed: 1 }, { shaken: 0, exposed: 0 }]);
     const all = play(given, "play:2:e1");

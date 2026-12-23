@@ -3,7 +3,7 @@
 import type { Op, RelicDef, StaticMod, Trigger } from "../../../packages/core/src/index.ts";
 import { relicId } from "../../../packages/core/src/index.ts";
 import { WICK } from "../mechanics/kinds.ts";
-import { sweep, block, draw, oil, feeds, grit, status, does, atLeast, exactly, heat, plays, burned, sparked, own, just, on, rule, turnEnd, turnStart } from "./cards/kit.ts";
+import { sweep, block, draw, oil, feeds, grit, status, does, atLeast, exactly, heat, scale, plays, burned, sparked, own, just, on, rule, turnEnd, turnStart } from "./cards/kit.ts";
 
 /** `light`: no use to a lantern that is never lit. */
 function relic(key: string, name: string, rarity: RelicDef["rarity"], says: string, parts: readonly (Trigger | StaticMod)[], light = false): RelicDef {
@@ -39,9 +39,9 @@ export const relics = [
   relic("spyglass", "Spyglass", "common", "On turn 1, apply 2 Exposed to every foe.", [first(status("exposed", 2, "allEnemies"))]),
   relic("ashpan", "Ash Pan", "common", "When you draw Soot or a Shadow, it burns and you draw a card.", [rule("ashpan")]),
   relic("rope", "Charred Rope", "common", "Whenever a card burns, gain 2 Block.", [on("burned", [block(2)])]),
-  relic("gaff", "Gaff Hook", "common", "When a foe falls, twice its marks go to another foe.", [rule("gaff", 2)]),
+  relic("gaff", "Gaff Hook", "common", "On turn 1, apply 2 Bleeding to every foe. When a foe falls, twice its marks go to another foe.", [first(status("bleeding", 2, "allEnemies")), rule("gaff", 2)]),
   relic("hook", "Lantern Hook", "common", "When your turn ends, the leftmost card in your hand stays.", [keep("leftmost")]),
-  relic("vane", "Weather Vane", "common", "The first card you play each turn that costs nothing draws a card.", [on("free", [draw(1)], exactly(own("free"), 1))]),
+  relic("vane", "Weather Vane", "common", "On turn 1, put a Firefly in your hand. The first card you play each turn that costs nothing draws a card.", [first(firefly), on("free", [draw(1)], exactly(own("free"), 1))]),
   relic("porch", "Porch Lamp", "uncommon", "While your lantern is lit, your first card each turn costs 1 less.", [rule("porch", 1)], true),
   relic("flame", "Blue Flame", "uncommon", "On turn 1, gain 2 Flame.", [first(grit(2))]),
   relic("tide", "Rip Tide", "uncommon", "On turn 1, deal 9 damage to every foe.", [first(sweep(9))]),
@@ -51,13 +51,13 @@ export const relics = [
   relic("whale", "Whalebone", "uncommon", "When your Block stops a whole attack, gain 2 Flame.", [rule("whale", 2)]),
   relic("warmnest", "Warm Nest", "uncommon", "Whenever you play a Cocoon, put a Firefly in your hand.", [on("played", [firefly], exactly(own("cocoon"), 1))]),
   relic("float", "Glass Float", "uncommon", "After a turn of 3 cards or fewer, gain 1 more energy.", [more(1, { cond: "compare", of: own("lastPlays"), atMost: 3 })]),
-  relic("table", "Tide Table", "uncommon", "When your turn ends, gain 5 Block for each thing set for next turn.", [turnEnd([block(just(own("lines"), 5))])]),
+  relic("table", "Tide Table", "uncommon", "When your turn ends, gain 2 Block, and 5 more for each thing set for next turn.", [turnEnd([block(scale(own("lines"), 2, 5))])]),
   relic("chime", "Wind Chime", "uncommon", "When your turn ends, deal 2 damage to every foe for each card you played.", [turnEnd([sweep(just(plays, 2))])]),
   relic("lamp", "Salt Lamp", "uncommon", "Whenever you gain Flame, every foe gets 3 Bleeding.", [on("flame", [status("bleeding", 3, "allEnemies")])]),
-  relic("doublewick", "Double Wick", "rare", "2 energy counts as 1, but not as you win.", [rule("asOne", 2)]),
+  relic("doublewick", "Double Wick", "rare", "2 energy counts as 1, but not as you win. Whenever the wick catches, gain 3 Block.", [rule("asOne", 2), on("catch", [block(3)])]),
   relic("reading", "Reading Lamp", "rare", "Cards you take while your lantern is lit come upgraded.", [rule("reading")], true),
-  relic("line", "Sounding Line", "rare", "For each kind of mark a card puts on a foe, gain 2 Flame.", [on("marked", [grit(2)])]),
-  relic("dial", "Moon Dial", "rare", "Each turn, the first thing you set for next turn happens now as well.", [rule("dial")]),
+  relic("line", "Sounding Line", "rare", "On turn 1, apply 1 Shaken to every foe. For each kind of mark a card puts on a foe, gain 2 Flame.", [first(status("shaken", 1, "allEnemies")), on("marked", [grit(2)])]),
+  relic("dial", "Moon Dial", "rare", "On turns 1 and 2, gain 1 energy. Each turn, the first thing you set for next turn happens now as well.", [first(oil(1)), { on: "turnStart", when: { cond: "turnIs", turn: 2 }, effect: [oil(1)] }, rule("dial")]),
   relic("fireflyjar", "Firefly Jar", "rare", "Each turn starts with a Firefly in your hand.", [turnStart([firefly])]),
   relic("plimsoll", "Plimsoll Line", "rare", "With fewer than 18 cards in your deck, 1 more energy each turn. With more than 24, draw 2 more cards.", [more(1, { cond: "compare", of: own("deck"), atMost: 17 }), cards(2, atLeast(own("deck"), 25))]),
   relic("star", "North Star", "boss", "1 more energy each turn. Your lantern holds only 1 light.", [more(1), rule("star", 1)], true),
