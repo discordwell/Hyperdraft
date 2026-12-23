@@ -729,8 +729,8 @@ function Tabs(props: { readonly bits: PhoneFightBits; readonly aim: number | nul
   const tabs = phoneHandSlots(l, order.map(([, name]) => name));
   // How many tabs stand past the row's right edge (coordinator's choice c: a "+N" mark there says a swipe shows them).
   const [past, setPast] = useState(0);
-  // A card dragged is under the finger, so its place stands empty, as on the desk.
-  const uidDragged = () => drags.get()?.uid ?? null;
+  // A card dragged is under the finger, so its place stands empty, as on the desk, until it is home.
+  const uidDragged = () => (drags.get() ?? drags.getBack())?.uid ?? null;
   const dragged = useSyncExternalStore(drags.subscribe, uidDragged, uidDragged);
   const scroller = useRef<HTMLDivElement | null>(null);
   const count = () => {

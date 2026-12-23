@@ -25,7 +25,7 @@ import type { BedId } from "./beds.ts";
 /** Every sound the game plays, each a synthesized patch (patches.ts). `ui.` sounds are on the interface's bus. */
 export const SOUNDS = [
   // The hand
-  "card.draw", "card.play", "card.discard", "card.shuffle", "card.spent",
+  "card.draw", "card.play", "card.discard", "card.shuffle", "card.spent", "card.lift", "card.over", "card.back",
   // His scare, and what it does to a thing
   "beast.honk", "fright.land", "fright.panic", "thing.runs", "thing.calms", "thing.found", "thing.prized", "thing.lunge",
   "status.cornered", "status.star", "status.counted", "status.other",
@@ -307,6 +307,20 @@ export function soundOf(e: GameEvent, bosses: ReadonlySet<string> = PACK_BOSSES)
  */
 export function beatSoundOf(hero: string): (b: Beat) => BeastSound | null {
   return (b) => (b.beat === "attack" ? (b.who === hero ? "beast.honk" : "thing.lunge") : null);
+}
+
+/** What a hand shows of the card the pointer holds, by whose changes its handling is heard. */
+export type Held = { readonly step: unknown; readonly card: number | null; readonly on: number | "room" | null };
+
+/**
+ * A card of the hand handled: up off the table, over a thing it can go to, and back in its place where nothing took it.
+ * One that was played is heard by its own events: the step it made is another (2026-12-23).
+ */
+export function handSound(from: Held, to: Held): BeastSound | null {
+  if (from.step !== to.step) return null;
+  if (to.card === null) return from.card === null ? null : "card.back";
+  if (to.card !== from.card) return "card.lift";
+  return to.on !== null && to.on !== from.on ? "card.over" : null;
 }
 
 // ---- the beds ------------------------------------------------------------------------------------------------------

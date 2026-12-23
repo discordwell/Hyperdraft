@@ -79,7 +79,7 @@ import type { Raised } from "./raised.tsx";
 import { Fingers, Rot, behindAt } from "./behind.tsx";
 import { FitsMark, fitsSlip } from "./slip.tsx";
 import { RaisedFace, raiseLine, raisedOf, tookPress } from "./raised.tsx";
-import type { BeastObs, CageThing, CageView, CageTurn, GlyphName, Healed, Healer, Keys, Model, PlayPreview, Shape, ThingStand } from "./shape.tsx";
+import type { BeastObs, CageThing, CageView, CageTurn, GlyphName, Grip, Healed, Healer, Keys, Model, PlayPreview, Shape, ThingStand } from "./shape.tsx";
 import { CONTROL, DRAWER, DROP, HERO, SIGN_GLYPH, TAKES_THING, VALUE, ZONE, lostBy, thingFigure } from "./shape.tsx";
 import type { Signed, SignsProps } from "./signs.tsx";
 import { OwnDoor, doorsHeld } from "./own-door.tsx";
@@ -199,6 +199,15 @@ export function dropKey(legal: readonly Legal<Shape>[], card: number, target: st
 export function unpointed<P>(plays: readonly { readonly key: ActionKey; readonly target: number | null }[], uid: number, previewOf: (k: ActionKey) => { readonly things: Readonly<Record<string, P>> } | null): P | null {
   const other = plays.find((p) => p.target !== null && p.target !== uid) ?? plays.find((p) => p.target === uid);
   return other === undefined ? null : (previewOf(other.key)?.things[String(uid)] ?? null);
+}
+
+/** The card the pointer holds, picked up or dragged, and what letting it go or a click there would play it on (`Grip`). */
+export function gripOf(legal: readonly Legal<Shape>[], drag: { readonly uid: number; readonly over: string | null } | null, aim: number | null, overThing: number | null): Grip | null {
+  const card = drag?.uid ?? aim;
+  if (card === null) return null;
+  const at = drag === null ? overThing : drag.over;
+  const on = playsOf(legal, card).find((p) => (typeof at === "number" ? p.target === at : at !== null && at === (p.target === null ? DROP.stage : DROP.thing(p.target))));
+  return { card, on: on === undefined ? null : (on.target ?? "room") };
 }
 
 /** The key whose preview a card held, dragged or pointed at shows: its one play, or its play on the thing it is over. */
@@ -2048,11 +2057,16 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
   handKeys.current = () => false;
   useLayoutEffect(() => takeHandKeys((e) => handKeys.current(e)), []);
   const drag = useSyncExternalStore(drags.subscribe, drags.get, drags.get);
+  const back = useSyncExternalStore(drags.subscribe, drags.getBack, drags.getBack);
   useEffect(() => {
     if (refusal === null) return;
     const t = setTimeout(() => setRefusal((r) => (r?.n === refusal.n ? null : r)), REFUSAL_MS);
     return () => clearTimeout(t);
   }, [refusal]);
+  // What the pointer holds of the hand, kept with the page's own state, whose changes the shell voices (audio.ts `model`).
+  const grip = gripOf(m.legal, drag, m.aim, overThing);
+  const [gripCard, gripOn] = [grip?.card ?? null, grip?.on ?? null];
+  useEffect(() => props.send({ kind: "local", msg: { t: "grip", grip: gripCard === null ? null : { card: gripCard, on: gripOn } } }), [gripCard, gripOn]);
   const dress = props.dress ?? null;
   const o = pageObs(m);
   const enc = encounterOf(o);
@@ -2461,8 +2475,8 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
                   if (el !== null) cardEls.current.set(h.uid, el);
                   else cardEls.current.delete(h.uid);
                 }}
-                // A card dragged is under the pointer, so its place stands empty, as in Delve! (a first-time player, 2026-12-22).
-                style={{ ...spot, ...(down === undefined ? {} : { touchAction: "none" }), ...(drag?.uid === h.uid ? { opacity: 0 } : {}) }}
+                // A card dragged is under the pointer, so its place stands empty, as in Delve! (a first-time player, 2026-12-22), until it is home.
+                style={{ ...spot, ...(down === undefined ? {} : { touchAction: "none" }), ...((drag ?? back)?.uid === h.uid ? { opacity: 0 } : {}) }}
                 {...(takesThing(plays) ? { [TAKES_THING]: "" } : {})}
                 // The whole face is the handle: a press on a mark drawn over the card (its Loud, a spine's numbers) picks it
                 // up too. A press on the card itself is the card's own. Regression (the fresh player, 2026-12-22): a drag

@@ -246,6 +246,20 @@ export const PATCHES: { readonly [K in BeastSound]: Patch } = {
   "card.play": SHARED["card.play"],
   "card.discard": SHARED["card.discard"],
   "card.shuffle": SHARED["card.shuffle"],
+  // Handled, all under the plays: picked up off the table, its edge touching what it is held over, and laid back in its place.
+  "card.lift": fx(100, -12, (s) => {
+    s.burst({ at: 0, dur: 0.014, type: "bandpass", freq: s.vary(2600, 0.06), q: 1.4, attack: 0.0006 });
+    swish(s, 0.012, s.vary(0.06, 0.1), 2800, 5600, 0.8);
+  }),
+  "card.over": fx(70, -15, (s) => {
+    s.tone({ type: "sine", freq: s.vary(620, 0.03), at: 0, dur: 0.05, attack: 0.002 });
+    s.burst({ at: 0, dur: 0.012, type: "bandpass", freq: s.vary(1500, 0.06), q: 1.6, attack: 0.0006, peak: 0.5 });
+  }),
+  "card.back": fx(260, -11, (s) => {
+    swish(s, 0, 0.15, 2300, 700, 0.7);
+    s.burst({ at: 0.17, dur: 0.03, type: "bandpass", freq: s.vary(1000, 0.06), q: 1, attack: 0.0006 });
+    s.tone({ type: "sine", freq: 170, to: 120, at: 0.17, dur: 0.05, peak: 0.5, attack: 0.001 });
+  }),
   // Used up: screwed into a ball and tossed over his shoulder.
   "card.spent": fx(420, -6, (s) => {
     s.grains({ at: 0, span: 0.22, count: 40, dur: [0.004, 0.012], freq: [600, 3800], q: 1.4, db: [-14, -2], accel: 0.9 });

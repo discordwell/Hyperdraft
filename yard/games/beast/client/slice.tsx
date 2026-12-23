@@ -140,6 +140,7 @@ export const slice: Slice<Shape> = {
     view: i.view,
     legal: i.legal,
     aim: i.local.aim,
+    grip: i.local.grip ?? null,
     rest: i.local.rest,
     scene: i.local.scene,
     told: i.local.told,
@@ -158,6 +159,8 @@ export const slice: Slice<Shape> = {
         return { ...local, aim: msg.card };
       case "drop":
         return { ...local, aim: null };
+      case "grip":
+        return { ...local, grip: msg.grip };
       case "rested":
         return { ...local, rest: { heal: msg.heal, by: "rest" } };
       case "restSeen":
@@ -194,6 +197,7 @@ export const slice: Slice<Shape> = {
     return {
       ...kept,
       aim: null,
+      grip: null,
       rest: healed,
       scene: 0,
       told: null,

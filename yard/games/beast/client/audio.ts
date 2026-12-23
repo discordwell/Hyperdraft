@@ -11,10 +11,10 @@ import type { AudioBed, AudioSound, BedAt, GameAudio } from "../../../packages/s
 import { Synth, hashString } from "../../../packages/client/tools/audio/synth.ts";
 import type { BedId } from "../audio/beds.ts";
 import type { BeastSound } from "../audio/cues.ts";
-import { PACK_BOSSES, SOUNDS, beatSoundOf, bedFor, busOf, soundOf } from "../audio/cues.ts";
+import { PACK_BOSSES, SOUNDS, beatSoundOf, bedFor, busOf, handSound, soundOf } from "../audio/cues.ts";
 import { PATCHES } from "../audio/patches.ts";
 import { gameAt } from "./acts.ts";
-import type { BeastObs, Shape } from "./shape.tsx";
+import type { BeastObs, Model, Shape } from "./shape.tsx";
 import { HERO } from "./shape.tsx";
 
 /** A take's seed, as `renderPatch` seeds it: the sound's id hashed, and a prime step for each take. */
@@ -55,12 +55,17 @@ export function bedAt(o: BeastObs): BedAt {
   return { act: o.run.act, boss };
 }
 
+/** The hand as its handling is heard: a step plays or ends what was held, so nothing springs back by it. */
+const held = (m: Model) => ({ step: m.obs, card: m.grip?.card ?? m.aim, on: m.grip?.on ?? null });
+const handled = (sound: BeastSound | null) => (sound === null ? null : { sound });
+
 export function audioOf(beds: Readonly<Partial<Record<BedId, AudioBed>>>): GameAudio<Shape> {
   return {
     sounds: SOUND_TABLE,
     beds: beds as Readonly<Record<string, AudioBed>>,
     event: (e) => soundOf(e, BOSSES),
     beat: beatSoundOf(HERO),
+    model: (from, to) => handled(handSound(held(from), held(to))),
     at: bedAt,
     bed: (page, where) => {
       const id = bedFor(page, where);
