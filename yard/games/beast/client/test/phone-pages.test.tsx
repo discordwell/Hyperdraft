@@ -203,7 +203,6 @@ describe("the run's pages on a phone", () => {
         cards: parts.cards.length,
         trophies: parts.trophies.map((t) => `${t.name} ${t.text}`),
         paid: o.paid !== undefined,
-        opening: o.screen.view === "reward" && o.screen.opening === true,
         ways: parts.plain.length,
         bag: bagWords(o, 1, true),
       });
@@ -222,14 +221,14 @@ describe("the run's pages on a phone", () => {
     }
   });
 
-  it("stands Nan's trays at the layout's, each one control with its two things and its tag, the take-out behind one, and LEAVE", () => {
+  it("stands the Shop's trays at the layout's, each one control with its two things and its tag, the take-out behind one, and LEAVE", () => {
     for (const s of PHONES) {
       const { markup, model, box } = onPhone(frame("shop"), s);
       const o = pageObs(model)!;
       const parts = shopParts(model);
       const trays = tagsWith(markup, { "data-tray": null });
       expect(trays.length, at(s)).toBe(parts.trays.length);
-      const l = phoneShopLayout(box.size, { bar: barNeedsOf(o, true), trays: parts.trays.length, removal: true, story: null });
+      const l = phoneShopLayout(box.size, { bar: barNeedsOf(o, true), trays: parts.trays.length });
       for (const [i, t] of trays.entries()) {
         expect(boxOf(t), at(s)).toEqual(l.parts.find((p) => p.name === `tray ${i + 1}`)!.r);
         expect(Math.min(boxOf(t).w, boxOf(t).h), at(s)).toBeGreaterThanOrEqual(TAP);
@@ -242,7 +241,7 @@ describe("the run's pages on a phone", () => {
       expect(Math.min(boxOf(open[0]!).w, boxOf(open[0]!).h), at(s)).toBeGreaterThanOrEqual(TAP);
       expect(tagsWith(markup, { "data-card-zone": "remove" }), at(s)).toEqual([]);
       expect(tagsWith(markup, { "data-way": null }).length, at(s)).toBeGreaterThan(0);
-      // Pressed, it opens the deck over the shelf, which is out of reach until Back shuts it.
+      // Pressed, it opens the deck over the machine, which is out of reach until Back shuts it.
       const opened = onPhone(frame("shop"), s, "touch", (store) => store.send({ kind: "local", msg: OPEN_TAKE_OUT })).markup;
       expect(tagsWith(opened, { "data-region": "take-out" }), at(s)).toHaveLength(1);
       expect(tagsWith(opened, { "data-control": WAY_BACK }), at(s)).toHaveLength(1);

@@ -382,11 +382,10 @@ describe("the fallen", () => {
 });
 
 describe("the drawings made in code", () => {
-  // Regression (the lookers, T7 r1 p1, 2026-12-11): every scene's stand-in drew the Beast alone, so Nan's, Ruth's and the
+  // Regression (the lookers, T7 r1 p1, 2026-12-11): every scene's stand-in drew the Beast alone, so Ruth's and the
   // Director's lines read as said by his figure; and the call drew the hall though it has a painting, the intro's third.
   it("draws in a scene's stand-in the people who speak in it", () => {
     const who = (key: string): string[] => [...art.standIn(key)({ w: 640, h: 400 }).matchAll(/data-who="([a-z]+)"/g)].map((m) => m[1]!).sort();
-    expect(who("scene/a1-home")).toEqual(["player", "trader"]);
     expect(who("scene/a1-shut-out")).toEqual(["keeper", "player", "speaker"]);
     expect(who("scene/a1-late")).toEqual(["keeper", "player"]);
     expect(who("scene/a1-mid")).toEqual(["player"]);
@@ -398,7 +397,6 @@ describe("the drawings made in code", () => {
     const room = (key: string): string[] => [...art.standIn(key)({ w: 640, h: 400 }).matchAll(/data-room="([a-z]+)"/g)].map((m) => m[1]!);
     expect(room("scene/a1-mid")).toEqual(["lockers"]);
     expect(room("scene/a1-late")).toEqual(["tally"]);
-    expect(room("scene/a1-home")).toEqual(["nan"]);
     expect(story.scenes.find((x) => x.key === "a1-mid")!.opening!.text).toMatch(/locker/);
     expect(story.scenes.find((x) => x.key === "a1-late")!.opening!.text).toMatch(/tally marks/);
     // Regression (a first-time player, 2026-12-22, shot 0155): Gus says "We all hid in these" through his locker's door,
@@ -434,24 +432,23 @@ describe("the drawings made in code", () => {
     expect(NINE_CROWD.every((c) => c.left)).toBe(true);
   });
 
-  // Regression (a first-time player, 2026-12-22, shots 0055, 0092 and 0155): the first three scenes after the opening stood
+  // Regression (a first-time player, 2026-12-22, shots 0055, 0092 and 0155): the first scenes after the opening stood
   // him in one pose at one place in one corridor.
-  it("gives the first three scenes of Act 1 a room and a pose each of their own", () => {
-    const drawn = ["a1-home", "a1-shut-out", "a1-locker"].map((k) => art.standIn(`scene/${k}`)({ w: 1200, h: 580 }));
+  it("gives the first scenes of Act 1 a room and a pose each of their own", () => {
+    const drawn = ["a1-shut-out", "a1-locker"].map((k) => art.standIn(`scene/${k}`)({ w: 1200, h: 580 }));
     const of = (r: RegExp): (string | undefined)[] => drawn.map((d) => r.exec(d)?.[1]);
-    expect(new Set(of(/data-room="([a-z]+)"/)).size).toBe(3);
-    expect(new Set(drawn.map((d) => fileOfUrl(/data-who="player"><g data-who-painted[^>]*><image href="([^"]+)"/.exec(d)![1]!))).size).toBe(3);
+    expect(new Set(of(/data-room="([a-z]+)"/)).size).toBe(2);
+    expect(new Set(drawn.map((d) => fileOfUrl(/data-who="player"><g data-who-painted[^>]*><image href="([^"]+)"/.exec(d)![1]!))).size).toBe(2);
   });
 
-  // Regression (the lookers, T7 r2, 2026-12-11): the scenes drew Nan and Ruth as trapezoids and him as a code doll, and the
+  // Regression (the lookers, T7 r2, 2026-12-11): the scenes drew Ruth as a trapezoid and him as a code doll, and the
   // lost ending grinned behind its padlock, though each is painted.
-  it("stands the painted figures in a scene's stand-in and the lost ending: Nan, Ruth, him with his camera, him sulking", () => {
+  it("stands the painted figures in a scene's stand-in and the lost ending: Ruth, him with his camera, him sulking", () => {
     const painted = (key: string): string[] => [...art.standIn(key)({ w: 640, h: 400 }).matchAll(/data-who-painted="([a-z]+)"/g)].map((m) => m[1]!).sort();
     const named = (key: string): string[] => [...art.standIn(key)({ w: 640, h: 400 }).matchAll(/<image href="(?!data:)([^"]+)"/g)].map((m) => fileOfUrl(m[1]!)!);
-    expect(painted("scene/a1-home")).toEqual(["player", "trader"]);
     expect(painted("scene/a1-late")).toEqual(["keeper", "player"]);
     // Named by their files, for the shell to write in (2026-12-22: held in the script they made its first page 858 KB more).
-    expect(named("scene/a1-home").sort()).toEqual(["char.player.idle", "char.trader.idle"]);
+    expect(named("scene/a1-late").sort()).toEqual(["char.keeper.idle", "char.player.idle"]);
     expect(art.standIn(ART.lost)({ w: 640, h: 400 })).toMatch(/data-who-painted="player"/);
     expect(art.standIn(ART.lost)({ w: 640, h: 400 })).toContain("data-lock");
   });
@@ -471,7 +468,7 @@ describe("the drawings made in code", () => {
   it("draws every stand-in, place, plan, face and mark in the skin's inks alone", () => {
     const drawn: string[] = [
       ...[...THINGS.map((id) => look.figureArt(id)), "hero", "enemy/nobody_known", ...ROLES.map((r) => ART.fallen(r))].map((k) => art.standIn(k)(STAND_IN_BOX)),
-      ...["bg/offices/filing", "bg/nowhere/known", ART.plan(1), ART.plan(2), ART.plan(3), ART.face, ART.lost, ART.endCard, ART.reading, "scene/a1-home", "scene/a1-late", "scene/a2-late", "scene/a2-close", "scene/a3-boss", "scene/a3-end", SMUDGE, "card/beast_surprise", ...Object.keys(game.content.relics).map((id) => `relic/${id}`), "nothing/here"].map((k) => draw(art.standIn(k), 640, 360)),
+      ...["bg/offices/filing", "bg/nowhere/known", ART.plan(1), ART.plan(2), ART.plan(3), ART.face, ART.lost, ART.endCard, ART.reading, "scene/a1-late", "scene/a2-late", "scene/a2-close", "scene/a3-boss", "scene/a3-end", SMUDGE, "card/beast_surprise", ...Object.keys(game.content.relics).map((id) => `relic/${id}`), "nothing/here"].map((k) => draw(art.standIn(k), 640, 360)),
       draw(look.cage, 300, 260),
       draw(look.cell, 160, 220),
       draw(look.tally(12), 120, 40),
@@ -546,7 +543,7 @@ describe("what the later acts name with no picture of their own (G2), on the nea
     expect(plateOf(at("scene/a2-close"))).toBe("bg.offices.filing");
     expect(plateOf(at("scene/a3-open"))).toBe("bg.yard.gate");
     expect(plateOf(at("scene/a3-end"))).toBe("bg.yard.gate");
-    for (const [key, room] of [["scene/a1-home", "nan"], ["scene/a1-late", "tally"], ["scene/a2-home", "shut"], ["scene/a3-home", "shut"]] as const) {
+    for (const [key, room] of [["scene/a1-late", "tally"], ["scene/a2-home", "shut"], ["scene/a3-home", "shut"]] as const) {
       expect(plateOf(at(key)), key).toBeNull();
       expect(at(key), key).toContain(`data-room="${room}"`);
     }

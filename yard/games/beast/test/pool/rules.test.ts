@@ -180,8 +180,8 @@ describe("P-rules: the probe's words and trophies, the rest of what the pool cha
     }
   });
 
-  // Synthesis 6 (Nan's opening), A3 r2 (ask A3-nan-draw): three of her ten, drawn by the run.
-  it("the opening lists Nan's ten and draws three of them", () => {
+  // Synthesis 6 (the opening), A3 r2 (ask A3-nan-draw): three of its ten, drawn by the run.
+  it("the opening lists its ten and draws three of them", () => {
     expect(game.content.firstChoice?.relics).toEqual(LOCKER_TEN.map((k) => trophyId(k)));
     expect(game.content.firstChoice?.drawRelics).toBe(LOCKER_DRAWS);
   });
