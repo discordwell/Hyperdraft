@@ -10,7 +10,7 @@ import { Chooses } from './Chooses';
 import { Fx } from './Fx';
 import { Ghosts } from './Ghosts';
 import { keepsTheWall } from './keeps';
-import { Kin } from './Kin';
+import { Kin, type Points } from './Kin';
 import { PlanHere, at, u, underLights, usePlan, usePlanOfWindow } from './layout';
 import { Candles, PlaceOnWall, Room } from './Room';
 import { Bell, Match, Spool } from './signs';
@@ -78,22 +78,36 @@ function useShown(board: KinBoard, pointed: string | null): Record<Who, string |
 
 const ON_ITS_WAY = 1200; // ms
 
-/** The creature pointed at. It stays so for a moment after the pointer has left it, which may be on its way to a shadow to read it. */
-function usePointed(): [string | null, (id: string | null) => void] {
-  const [pointed, set] = useState<string | null>(null);
+/** The creature pointed at. It stays so for a moment after the pointer has left it, which may be on its way to a shadow to read it.
+ * When somebody comes to the front of its side that is over: the pointer still lies where the last blow, or your own hand, has left it, and for as
+ * long as he walked the wall went to whoever he took the place of (2026-12-23). It has a say again once it moves. */
+function usePointed(board: KinBoard): [string | null, Points] {
+  const { pointer } = usePlay();
+  const frontOf = (id: string) => { const who = sideOf(board, id); return who && board[who].front; };
+  const [on, set] = useState<{ id: string; front: string | null } | null>(null);
   const leaves = useRef<ReturnType<typeof setTimeout>>(undefined);
-  const point = useCallback((id: string | null) => {
+  const now = useRef(frontOf), lies = useRef<{ x: number; y: number } | null>(null);
+  const [mine, theirs] = [board.you.front, board.foe.front], were = useRef([mine, theirs]);
+  useLayoutEffect(() => {
+    now.current = frontOf;
+    if (were.current[0] !== mine || were.current[1] !== theirs) lies.current = { ...pointer.current };
+    were.current = [mine, theirs];
+  });
+  const point = useCallback<Points>((id, at) => {
     clearTimeout(leaves.current);
-    if (id) set(id);
-    else leaves.current = setTimeout(() => set(null), ON_ITS_WAY);
+    if (!id) leaves.current = setTimeout(() => set(null), ON_ITS_WAY);
+    else if (!lies.current || Math.hypot(at.clientX - lies.current.x, at.clientY - lies.current.y) > 1) {
+      lies.current = null;
+      set({ id, front: now.current(id) });
+    }
   }, []);
   useEffect(() => () => clearTimeout(leaves.current), []);
-  return [pointed, point];
+  return [on && on.front === frontOf(on.id) ? on.id : null, point];
 }
 
 function On({ board }: { board: KinBoard }) {
   const plan = usePlan();
-  const [pointed, point] = usePointed();
+  const [pointed, point] = usePointed(board);
   const shown = useShown(board, pointed);
   return (
     <>
@@ -116,7 +130,7 @@ function On({ board }: { board: KinBoard }) {
   );
 }
 
-function Creatures({ who, board, onPoint }: { who: Who; board: KinBoard; onPoint: (id: string | null) => void }) {
+function Creatures({ who, board, onPoint }: { who: Who; board: KinBoard; onPoint: Points }) {
   const plan = usePlan();
   const { zone, table } = usePlay<KinBoard>();
   const half = plan.half[who];
