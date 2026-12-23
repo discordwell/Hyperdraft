@@ -155,9 +155,9 @@ const squeeze = (n: number): Strike => ({ does: "strike", n, flags: ["heavy", "t
 
 /** Each fight's hunter. Above each, what it asks of her deck. */
 export const HUNTER_SPECS: Readonly<Record<FightKey, HunterSpec>> = {
-  // ---- Act 1, the Blue. The bite is on turns 4 and 5 (a hard hunt's on 6 too), one strike more than a new floor has guards
-  // for, and the frenzy waits until turn 8, a hard hunt's until 9. A new player guards more than it strikes and dies of frenzied turns; one who knows
-  // ends the hunt before them, and pays on the turns with three strikes.
+  // ---- Act 1, the Blue. Turn 2 is soft, for one who has never played; the bite is from turn 3 on, one strike more than a new
+  // floor has guards for, and the frenzy waits until turn 8, a hard hunt's until 9. A new player guards more than it strikes
+  // and dies of frenzied turns; one who knows ends the hunt before them, and pays on the turns with three strikes.
   // Bodies to stop many small strikes.
   "a1-first-stragglers": { name: "Pack Squid", health: 20, how: "reach",
     turns: [[grow(1)], [light(2), light(2)], [heavy(7), light(4)], [light(5), light(4), light(3)], [heavy(8), light(4), light(3)], [light(5), light(4), light(3)], [heavy(8), light(4)]],
@@ -369,7 +369,8 @@ export const HUNTER_SPECS: Readonly<Record<FightKey, HunterSpec>> = {
     // Out of breath it strikes with all it has: a strike more on each, and the last turn is the worst there is.
     frenzy: [[heavy(18), light(13), light(12), light(10)], [heavy(21), light(14), light(13), light(11)]] },
   // Which body for which arm: the first goes on past a thin one, the second takes her smallest by itself, any will do for
-  // the third, and the last eats what it sinks. The two that ink cannot keep up are the two that go Through.
+  // the third, and the last eats what it sinks. Three hang from the start: with two, a deck that inked every turn met two
+  // strikes for the whole hunt.
   "a3-phantom": { name: "Phantom Jelly", health: 136, how: "reach",
     own: { word: "ribbons", of: 4, from: 3, says: "Each turn one more arm comes down, unless you ink." },
     turns: [[grow(1)], RIBBONS, RIBBONS, RIBBONS, RIBBONS, RIBBONS],
