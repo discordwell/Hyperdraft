@@ -182,7 +182,7 @@ export const QUIET = {
   heal: { title: "Lie still", gives: (n: number): string => `+${n} blood` }, further: { title: "Grow further", line: "One part, one of two ways." }, grow: { title: "Grow", line: (n: number): string => `One of ${n} parts of our own.` }, leave: "Go on",
 } as const;
 export const GRAVES = {
-  title: "A wreck field", held: (held: number, all: number): string => `${held} of ${all} hands full`, done: "Take them", nothing: "Take nothing", lift: "Lift", down: "Put down",
+  title: "A wreck field", held: (held: number, all: number): string => `${held} of ${all} hands full`, done: "Take them", /** What is taken hangs in her hands already (asked for so, 2026-12-23). */ on: "Go on", nothing: "Take nothing", lift: "Lift", down: "Put down",
   overboard: (n: number): string => `${n === 1 ? "one rack" : `${n} racks`} too few: you say what is cut loose`,
   behind: (n: number): string => `${boxes(n)} ${n === 1 ? "stays" : "stay"} here: no rack is free`,
 } as const;
