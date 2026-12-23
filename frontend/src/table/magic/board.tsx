@@ -17,6 +17,7 @@ import { Blows } from './Blows';
 import { InAir, clockOf, useFlying } from './clock';
 import { Face } from './face';
 import { fit } from './fit';
+import { covers, keeps } from './kept';
 import { plain, type Dress } from './dress';
 import { Cost, Pip, frameOf, landColour, withSigns } from './mana';
 import { ranks, standAside, type Row, type Spot } from './ranks';
@@ -67,13 +68,23 @@ const Chosen = () => <span className="t-chosen"><Tick /></span>;
 
 // ------------------------------------------------------------------------------------------------ what stands on the table
 
+/** On what holds a painting: it is no blank sheet when it is made anew. */
+function useCovered(art: string | null) {
+  const body = useRef<HTMLSpanElement>(null);
+  useLayoutEffect(() => {
+    const img = body.current?.querySelector<HTMLImageElement>(':scope > img.t-painting');
+    return img && art ? covers(img, art) : undefined;
+  }, [art]);
+  return body;
+}
+
 /** A creature: its painting, its name, its words, and power and toughness as they are now. */
 function Creature({ id, ghost = false, doom, maybe, mark, same }: { id: string; ghost?: boolean; doom?: boolean; maybe?: boolean; mark?: ReactNode; same?: boolean }) {
   const { card: find, board, preview } = usePlay<MagicBoard>();
   const card = find(id), chosen = useChosen(id), falls = doom || (!ghost && preview?.fate(id)?.kind === 'dies');
   const hurt = ((preview?.board as MagicBoard | undefined)?.cards[id]?.damage ?? 0) - (card?.damage ?? 0);
   const worn = board.you.others.concat(board.foe.others).filter((o) => board.cards[o]?.on === id);
-  const [p, t] = card?.base ?? [];
+  const [p, t] = card?.base ?? [], art = card ? drawn(card.art) : null, body = useCovered(art);
   const more = (now: number | undefined, printed: number | undefined) => (now === undefined || printed === undefined || now === printed ? undefined : now > printed ? 'up' : 'down');
   const counters = card?.counters?.['+1/+1'];
   return (
@@ -82,8 +93,8 @@ function Creature({ id, ghost = false, doom, maybe, mark, same }: { id: string; 
       data-sick={card?.sick ? '' : undefined} data-same={same ? '' : undefined} data-doom={falls ? '' : undefined} data-chosen={chosen ? '' : undefined} style={{ '--worn': worn.length } as CSSProperties}
     >
       {worn.length > 0 && <span className="mx-worn">{worn.map((o) => <Attached key={o} id={o} />)}</span>}
-      <span className="mx-unit-in">
-        <Painting art={card ? drawn(card.art) : null} width={250} focus="50% 28%" />
+      <span ref={body} className="mx-unit-in">
+        <Painting art={art} width={250} focus="50% 28%" />
         <b className="mx-name" style={{ '--chars': card?.name?.length ?? 1 } as CSSProperties}>{card?.name}</b>
         <Signs card={card} />
         {card?.power !== undefined && (
@@ -111,10 +122,10 @@ function Attached({ id }: { id: string }) {
 
 /** An artifact or an enchantment that stands by itself. */
 function Standing({ id, ghost }: { id: string; ghost: boolean }) {
-  const { card: find, preview } = usePlay<MagicBoard>(), card = find(id), chosen = useChosen(id), falls = !ghost && preview?.fate(id)?.kind === 'dies';
+  const { card: find, preview } = usePlay<MagicBoard>(), card = find(id), chosen = useChosen(id), falls = !ghost && preview?.fate(id)?.kind === 'dies', art = card ? drawn(card.art) : null, body = useCovered(art);
   return (
     <Thing id={id} ghost={ghost} className="mx-other" data-doom={falls ? '' : undefined} data-frame={frameOf(card)} data-tapped={card?.tapped ? '' : undefined} data-chosen={chosen ? '' : undefined}>
-      <span className="mx-unit-in"><Painting art={card ? drawn(card.art) : null} width={120} /><b className="mx-name">{card?.name}</b></span>
+      <span ref={body} className="mx-unit-in"><Painting art={art} width={250} /><b className="mx-name">{card?.name}</b></span>
       {falls && <Rip />}
       {chosen && <Chosen />}
     </Thing>
@@ -619,9 +630,15 @@ function Table({ board, table }: BoardProps<MagicBoard>) {
     for (const id of comes.split(',')) {
       const card = board.cards[id]; // nothing in the hand and no spell: no card
       if (card?.art) void unpack(drawn(card.art), has(card, 'Land') ? 620 : 250);
+      if (card?.art && !has(card, 'Land')) keeps(drawn(card.art));
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [comes]);
+  // What they play is read for two seconds before it lies there.
+  const { coming } = table, theirs = coming?.source ? coming.board.cards[coming.source] : undefined;
+  useEffect(() => {
+    if (theirs?.art && !has(theirs, 'Land')) keeps(drawn(theirs.art));
+  }, [theirs]);
   return (
     <div className="mx" data-dress={dress} data-busy={table.busy ? '' : undefined} data-fight={now ? '' : undefined} data-active={board.active} data-asked={board.ask?.kind} style={aside?.style} data-lost={table.over && !table.lookingBack && table.over.won !== null ? (table.over.won ? 'foe' : 'you') : undefined}>
       <Ground board={board} colours={{ you: colours('you'), foe: colours('foe') }} />
