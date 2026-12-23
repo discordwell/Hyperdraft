@@ -1712,8 +1712,7 @@ export function opLine(raw: CourseOp, tier: number, t: CourseTuning, counted?: n
       // 2026-12-22: Glowworm Jar is a light more for each foe fallen.
       return `${g("lit")}${(op.n ?? 1) === 1 ? "" : `×${op.n}`}${op.fallen === true ? " +1 a fall" : ""}`;
     case "edgeTier":
-      // Laid, the tiers it lifts each edge to its right by this Work (its `Scale`); before, its first Work's, and what each Work adds is its
-      // spike's sign (`faceLine`, 2026-12-23). Under a shape that counts edges, for one, two and three of them.
+      // Laid, the tiers it lifts each edge to its right by this Work (its `Scale`); before, its first Work's. Under a shape that counts edges, for one, two and three of them.
       if (counted !== undefined) return `${g("tier")}+${counted}${g("edge")}${op.at === "next" ? ` ${REACH.next}` : ""}`;
       if (op.at === "next" || t.temperShape === "same") return `${g("tier")}+${temperStep(t, 1, own)}${g("edge")}${op.at === "next" ? ` ${REACH.next}` : ""}`;
       return `${g("tier")}+${steps([1, 2, 3].map((k) => temperStep(t, k, own)))}${g("edge")}`;
@@ -1721,8 +1720,7 @@ export function opLine(raw: CourseOp, tier: number, t: CourseTuning, counted?: n
       // Laid, what a card next to a wall gives it by the walls it counts this Work. Regression (a fresh player, 2026-12-22):
       // a laid Fold still said its three numbers, too small to read, over the chip that counts the walls.
       if (counted !== undefined) return `${g("card")}+${counted * magnitudeAt(t, tier)}`;
-      // In the hand, for as many walls as give no more than the first, then one and two more. Its number is a wall's gain
-      // with no sign of its own (2026-12-22): one more line of signs cut its picture.
+      // In the hand, for as many walls as give no more than the first, then one and two more.
       const at = (w: number) => {
         const s = standingWith(op.count, w);
         return foldGives(op, s.c, s.data, t) * magnitudeAt(t, tier);
@@ -1954,9 +1952,8 @@ export const raisedTier = (c: Pick<CardFaceView, "card" | "tier">, o: Observatio
 export const withoutPeek = (line: string): string => (line.endsWith(` ${PEEK_LINE}`) ? line.slice(0, -PEEK_LINE.length - 1) : line === PEEK_LINE ? "" : line);
 
 /**
- * A card's face as the shell's frame draws it: a line of glyphs at its tier (its width as blocks first, which is its
- * only cost: no cost seal, packet section 7) and its picture or glyph; the pack's sentence for it (which opens with its
- * width) is its tooltip. `width`: the course's (turn.widths), else its definition's. `scale`: what the card reads in
+ * A card's face as the shell's frame draws it: its words at its tier (face-words.ts), its width, which is its only cost
+ * (no cost seal, packet section 7), and its picture or glyph; the pack's sentence for it is its tooltip. `width`: the course's (turn.widths), else its definition's. `scale`: what the card reads in
  * the Work as laid, when it is laid and reads a count: Drive Home's face then says what it strikes for.
  */
 export function faceOf(c: CardFaceView, uid: number, o: Observation, width?: number, firesAt?: number, counted?: Counted, scale?: Scale | null, dealt?: readonly Struck[], keeps = true, honedThen?: number, guards?: readonly number[]): Faced {

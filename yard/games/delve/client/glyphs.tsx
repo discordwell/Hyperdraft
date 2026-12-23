@@ -167,9 +167,7 @@ export const glyphs: Readonly<Record<GlyphName, { readonly svg: string; readonly
   "foe-pick": { svg: line("M6 21.6L15.6 8.4", 3.2) + `<path d="M3.6 6C10.2 1.8 18 3.6 21.6 15" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="butt"/>`, title: "His pick" },
 
   // ---- the course ----
-  // One block under its span: a face repeats it once per block of width (table.tsx `faceLine`), so the blocks drawn are
-  // the card's width (T7 r6 fixer, 2026-12-09, looker-rules 1). Its block is the one shape here in `slateLight`, which
-  // the fight's test counts.
+  // One block under its span.
   width: { svg: block(4.8, 9.6, 14.4, 12, INK.slateLight) + line("M3.6 4.8H20.4M3.6 2.4V7.2M20.4 2.4V7.2", 1.8), title: "Width" },
   // Three steps of the ladder: wood, bluesilver, roots-metal.
   tier: { svg: miniature(tiers()), title: "Level" },
