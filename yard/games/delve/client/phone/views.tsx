@@ -36,6 +36,7 @@ import { GOES, Morning, rises } from "../nightfall.tsx";
 import { FireOut, Forged, LIST_LINE, NIGHT_LINE, NightKept, NightPick, NightsOpen, PaneFace, RAISE, RaiseIt, phoneBack, pickWords, pickedOf, roomsOn, sleptWords, SpentFace, spentCard, spentWords } from "../bunk.tsx";
 import type { KeptCard, RaisedCard } from "../bunk.tsx";
 import { changes } from "../found.tsx";
+import { useCutFoot } from "../listed.tsx";
 import { KIT_RING } from "../skin.tsx";
 import { BOARD, stoneOn } from "../blocks.ts";
 import type { Stall } from "../stall.tsx";
@@ -126,9 +127,10 @@ function Ways(props: { readonly l: Laid; readonly keys: readonly (readonly [stri
 
 /** The forge in the column's room `r`: a card under a card, the rest scrolling. */
 function ForgeColumn(props: { readonly r: Rect | null; readonly m: Model; readonly o: DelveObs; readonly tiles: readonly ForgeTile[] }) {
+  const list = useCutFoot();
   if (props.r === null) return null;
   return (
-    <div data-phone-forge="" style={{ ...at(props.r), ...SLAB, padding: 1, overflowY: "auto", overflowX: "hidden", display: "flex", justifyContent: "center" }}>
+    <div ref={list} data-phone-forge="" style={{ ...at(props.r), ...SLAB, padding: 1, overflowY: "auto", overflowX: "hidden", display: "flex", justifyContent: "center" }}>
       <Forge tiles={props.tiles} raised={props.m.raised} o={props.o} lay={IN_COLUMN} short={forgeShort(props.o)} />
     </div>
   );
@@ -138,9 +140,9 @@ const IN_COLUMN = { cols: 1, w: COL_W - 8, narrow: true } as const;
 
 /** Her pack's cards in a won fight's room: a row on its ledge, or one over the other where a short phone has them beside it. */
 function LedgeTiles(props: { readonly r: Rect; readonly m: Model; readonly o: DelveObs; readonly tiles: readonly ForgeTile[] }) {
-  const across = props.r.w > COL_W;
+  const across = props.r.w > COL_W, list = useCutFoot();
   return (
-    <div data-phone-forge="" style={{ ...at(props.r), overflowX: across ? "auto" : "hidden", overflowY: across ? "hidden" : "auto", display: "flex", justifyContent: across ? "flex-start" : "center" }}>
+    <div ref={across ? null : list} data-phone-forge="" style={{ ...at(props.r), boxSizing: "border-box", overflowX: across ? "auto" : "hidden", overflowY: across ? "hidden" : "auto", display: "flex", justifyContent: across ? "flex-start" : "center" }}>
       <Forge tiles={props.tiles} raised={props.m.raised} bare o={props.o} lay={across ? { row: props.r.h - 4 } : IN_COLUMN} />
     </div>
   );
@@ -226,6 +228,7 @@ function PhoneNightList(props: { readonly picks: readonly RaisedCard[]; readonly
   const list = rectOf(l, "night list")!;
   const placed = (name: string): CSSProperties => at(shift(rectOf(l, name)!, list));
   const backTip = useTip({ title: "Back", line: "The night is still yours to spend." });
+  const cut = useCutFoot();
   useOpenedByPress();
   return (
     <div data-region="night-list" style={{ ...at(list), zIndex: 2, background: "var(--board)", color: "var(--paper)" }}>
@@ -235,7 +238,7 @@ function PhoneNightList(props: { readonly picks: readonly RaisedCard[]; readonly
       <UiButton control={WAY_BACK} tip={backTip} onClick={() => props.send({ kind: "local", msg: phoneBack(held !== null) })} style={{ ...placed("back"), minHeight: TAP }}>
         Back
       </UiButton>
-      <div data-zone="sit" inert={held !== null} style={{ ...placed("cards"), display: "grid", gridTemplateColumns: `repeat(${l.cols}, minmax(0, 1fr))`, gridAutoRows: "max-content", gap: STRIP_GAP, overflowY: "auto", overflowX: "hidden", ...(held === null ? {} : { visibility: "hidden" }) }}>
+      <div ref={cut} data-zone="sit" inert={held !== null} style={{ ...placed("cards"), boxSizing: "border-box", display: "grid", gridTemplateColumns: `repeat(${l.cols}, minmax(0, 1fr))`, gridAutoRows: "max-content", gap: STRIP_GAP, overflowY: "auto", overflowX: "hidden", ...(held === null ? {} : { visibility: "hidden" }) }}>
         {props.picks.map((p) => (
           <NightPick key={p.key} pick={p} picked={p === held} o={o} strip={l.strip} send={props.send} />
         ))}
@@ -589,7 +592,7 @@ function PhoneStall(props: Props & { readonly o: DelveObs; readonly s: Stall }) 
   const l = phoneTraderLayout(props.box.size, { first: s.first.length, own: s.own.length, keepsakes: s.fence.relics.length, line: t.line ?? "", leftover: s.rest.length });
   const shop = rectOf(l, "shop")!;
   const pack = rectOf(l, "pack")!;
-  const line = rectOf(l, "line");
+  const line = rectOf(l, "line"), list = useCutFoot();
   const wares = { first: l.wares.filter((w) => w.group === "first"), own: l.wares.filter((w) => w.group === "own"), keepsake: l.wares.filter((w) => w.group === "keepsake") };
   const placed = (ware: WareAt): CSSProperties => ({ position: "absolute", left: ware.r.x - shop.x, top: ware.r.y - shop.y });
   // No card of the pack pays for the two for gold or a keepsake: out of the light while one is held.
@@ -644,7 +647,7 @@ function PhoneStall(props: Props & { readonly o: DelveObs; readonly s: Stall }) 
             {t.line}
           </h2>
         )}
-        <div data-zone={ZONE.hand} style={{ ...at(pack), overflowY: "auto", overflowX: "hidden", display: "grid", gridTemplateColumns: "minmax(0, 1fr)", gridAutoRows: "max-content", gap: PACK_GAP }}>
+        <div ref={list} data-zone={ZONE.hand} style={{ ...at(pack), boxSizing: "border-box", overflowY: "auto", overflowX: "hidden", display: "grid", gridTemplateColumns: "minmax(0, 1fr)", gridAutoRows: "max-content", gap: PACK_GAP }}>
           {packKinds(s, o.inner).map((k) => (
             <PackStrip key={k.c.uid} narrow of={k} o={o.inner} came={k.uids.some((uid) => came.has(uid))} held={held?.uid === k.c.uid} lift={lift(k.c.uid)} {...t.mine(k.c.uid)} />
           ))}

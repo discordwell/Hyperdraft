@@ -22,6 +22,7 @@ import { bufferSize } from "../skin/theatre.tsx";
 import { STAGE_CAPS, stageResolution } from "../../../../packages/shell/src/stage/resolution.ts";
 import { overPlates } from "../fight.tsx";
 import { FOE_PLATE_LEAST, HERO_SHARE, READ_FACE_LEAST, SHEET_FACE_LEAST, capsW, nameLines, phoneCardSheet, phoneFightLayout, phoneHandSlots, phoneHitRoom, phoneRefusal, sheetHolds, AWAY_OVER, INTENT_PRESS_TOP, TAB_BORDER, TAB_GAP, TAB_PAD_Y } from "../phone/fight.tsx";
+import { cutBy } from "../listed.tsx";
 import { heldX } from "../phone/hand.tsx";
 import { EVENTS } from "../../content/events.ts";
 import { DRAWER_TAB, MAP_STOP, SHELF_CUT, phoneEventLayout, phoneBar, phoneDrawerLayout, phoneFightPage, phoneNightLayout, phonePopout, phoneRestLayout, phoneRewardLayout, phoneRunLayout, phoneTitleLayout, phoneTraderLayout, sheetParts } from "../phone/pages.tsx";
@@ -409,6 +410,20 @@ describe("the pages on a phone", () => {
           // Two cards of hers stand whole unscrolled on the shortest phone.
           expect(t.parts.filter((p) => /^first \d+$/.test(p.name)).length, at(s)).toBeGreaterThanOrEqual(2);
         }
+  });
+
+  // Regression (a fight by finger, 2026-12-23): the forge's list and the pack's ended at a strip's edge, and nothing said that more came.
+  it("cuts a list that goes on through a strip at its foot, whatever its strips' heights, and leaves one that ends there whole", () => {
+    const lie = (talls: readonly number[]) => talls.reduce<{ top: number; foot: number }[]>((all, tall) => [...all, { top: (all.at(-1)?.foot ?? -6) + 6, foot: (all.at(-1)?.foot ?? -6) + 6 + tall }], []);
+    for (const talls of [[92, 92, 92, 92, 92], [92, 110, 92, 128, 74, 92], [74, 74, 110, 92, 92, 92]]) {
+      const strips = lie(talls), end = strips.at(-1)!.foot;
+      for (let room = 150; room < end; room++) {
+        const foot = room - cutBy(strips, room), cut = strips.find((s) => s.top < foot && s.foot > foot);
+        expect(foot, `${talls.join()} in ${room}`).toBeLessThanOrEqual(room);
+        expect(cut !== undefined && foot - cut.top >= 24 && cut.foot - foot >= 20, `${talls.join()} in ${room}: ${foot}`).toBe(true);
+      }
+      expect(cutBy(strips, end)).toBe(0);
+    }
   });
 
   it("keeps the title and the drawers whole", () => {
