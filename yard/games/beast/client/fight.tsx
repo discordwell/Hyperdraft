@@ -80,7 +80,7 @@ import { lastDoor, slamFor } from "./last-door.ts";
 import { deckSays } from "./bag.tsx";
 import { Finder, Shade } from "./finder.tsx";
 import { UNDER_RAIL } from "./hang.ts";
-import { HEAD } from "./corners.ts";
+import { HEAD, lineRoom } from "./corners.ts";
 import { HANGS, HUNG_CSS, Peg, Rail, comesForward, hangs, useSwings } from "./rail.tsx";
 import type { Raised } from "./raised.tsx";
 import { Fingers, Rot, behindAt } from "./behind.tsx";
@@ -1770,10 +1770,9 @@ export function watchPointed(win: Pick<EventTarget, "addEventListener" | "remove
  */
 export function captionSpot(l: Pick<FightLayout, "window">, figures: readonly Stand[], said: readonly Said[] = []): CSSProperties {
   // In the free middle between the picture's two top corners, or under them where that is too narrow for a line.
-  const under = l.window.w - CORNERS.left - CORNERS.right < CAPTION_LEAST;
-  const side = under ? { left: 24, right: 24 } : CORNERS;
+  const side = lineRoom(l.window.w);
   const left = l.window.x + side.left;
-  const top = l.window.y + (under ? HEAD : 12);
+  const top = l.window.y + (side.under ? HEAD : 12);
   const things = figures.filter((f) => f.id !== HERO);
   const wide = l.window.w - side.left - side.right;
   const rows = captionRows(said, wide);
@@ -1845,9 +1844,6 @@ export function lensOn(o: Observation, g: Game = gameAt(o)): number | null {
   const runsLast = o.run.act === Math.max(...g.content.acts.map((a) => a.act));
   return runsLast && o.screen.case.id === lastCaseOf(g, o)?.id ? null : lensGrown(o.run.act, o.run.day);
 }
-
-/** What the picture's two top corners take of its width from the captions between them. */
-const CORNERS = { left: 390, right: 520 } as const;
 
 /** How far left of a thing's intent the captions keep (its chips stand centred on it), and the least room on his side. */
 export const CAPTION_CLEAR = 90;

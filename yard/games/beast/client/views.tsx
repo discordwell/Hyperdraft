@@ -77,7 +77,7 @@ import { bareMarks, FaceNumbers, Fight, Held, MAP_LINE, PRIZE_LINE, RESTED_CHIP,
 import { gameAt, ruthHeld, studyCount } from "./acts.ts";
 import { BagLine, bagMatters, bagWords, deckSays, planNote } from "./bag.tsx";
 import { Finder } from "./finder.tsx";
-import { underCorners } from "./corners.ts";
+import { corners, underCorners } from "./corners.ts";
 import { gateAsked, gateStartOf } from "./gate.ts";
 import { BLOCK_W, BehindItem, BlockCard, CellsItem, SitePlan, blockFit, layerOf, numberWord } from "./grid.tsx";
 import { PAYS } from "./beats.tsx";
@@ -954,6 +954,8 @@ function Reward(props: Dressed) {
   const him = besideHim(wonModel(props.model), props.box, win);
   const all = parts.cards.length > 0 ? rewardSize(parts.cards.length, { w: win.w - him - PAD, h: win.h - 2 * PAD }).w : win.w - him;
   const left = him > 0 && all >= Math.min(BESIDE_LEAST, rewardSize(parts.cards.length, inner(win)).w) ? him : PAD;
+  // The bag's line begins past the tape's counter and his deck.
+  const money = corners(props.box.size).money, line = Math.max(left, money.x + money.w + GAP - win.x);
   // More than one of them is his: the page cannot be read without that.
   const more = o?.screen.view === "reward" && o.screen.choice.choice === "card" && (o.screen.choice.picks ?? 1) > 1 ? head : null;
   return (
@@ -1003,7 +1005,7 @@ function Reward(props: Dressed) {
           <div style={{ position: "absolute", right: PAD, bottom: PAD }}>
             <Plain legal={parts.plain} offered={parts.trophies.length} next={NEXT_BUTTON} />
           </div>
-          {o !== null && parts.cards.length > 0 && bagMatters(o) && <BagLine o={o} by={1} said style={{ ...ON_PICTURE, position: "absolute", left, bottom: PAD, maxWidth: win.w - left - 220, minHeight: 36, padding: "4px 14px" }} />}
+          {o !== null && parts.cards.length > 0 && bagMatters(o) && <BagLine o={o} by={1} said style={{ ...ON_PICTURE, position: "absolute", left: line, bottom: PAD, maxWidth: win.w - line - 220, minHeight: 36, padding: "4px 14px" }} />}
         </>
         );
       }}

@@ -23,7 +23,7 @@ import { Battery } from "./battery.tsx";
 import { useMoves } from "./door.tsx";
 import type { Dress } from "./dress.tsx";
 import { CHAPTER_NARROW, placeOf } from "./dress.tsx";
-import { ANGLE, NOT_SAVING, ROW, SHADE, corners, headOf } from "./corners.ts";
+import { ANGLE, HEAD, NOT_SAVING, ROW, SHADE, corners, headOf, lineRoom } from "./corners.ts";
 import { BAR_GAP, BAR_ITEM, NUB, rightCorner } from "./phone/bar.tsx";
 import type { phoneBar } from "./phone/bar.tsx";
 import { ART, CONTROL, VALUE } from "./shape.tsx";
@@ -165,14 +165,17 @@ export function RouteLine(props: { readonly word: string; readonly parts: readon
 const KEY: CSSProperties = { width: 44, height: 40, minHeight: 0, padding: 0, display: "inline-flex", alignItems: "center", justifyContent: "center", borderRadius: 9, border: `2px solid ${PALETTE.paper}`, fontSize: 22, fontWeight: 700 };
 
 /**
- * The first lesson's box stands where the shell has a run's bar, and hides the bar. His health stands there too, as it
- * did at his feet (asked for so, 2026-12-23: "THE LESSON: his health stands there too"), and the box keeps clear of it.
+ * The lesson's sentence keeps clear of his health, which stands in the corner in a lesson too (asked for so, 2026-12-23:
+ * "THE LESSON: his health stands there too"). The shell lays it across the picture's top; its last one has the picture alone.
  */
-const IN_LESSON = `body:has([data-region="lesson"]) [data-battery] { visibility: visible; }
-[data-region="lesson"][data-form="desk"] { max-width: calc(100% - 590px); }
-[data-region="lesson"][data-form="phone"]:not([data-low][data-waits]) { left: 6px; transform: none; max-width: calc(100% - 206px); }`;
+const inLesson = (left: number, right: number, down = 0): string =>
+  `[data-region="guide"]:not([data-lesson-step="end"]) { box-sizing: border-box; padding: ${down}px ${right}px 0 ${left}px; }`;
+const deskLesson = (w: number): string => {
+  const room = lineRoom(w);
+  return inLesson(room.left, room.right, room.under ? HEAD - 14 : 0);
+};
 
-/** How far down the shell takes the bar to reach on a desk: the lesson's sentence stands under it (Boards.tsx), between the two corners. */
+/** How far down the bar reaches for the shell, which reads its foot. */
 const BAR_ROOM = 64;
 
 /** The run's deal by name, or its tuning's in a build that is being tuned; null for a plain run. */
@@ -207,7 +210,7 @@ export function Finder(props: {
   const head = headOf(size.w, { chapter: size.w > CHAPTER_NARROW ? `Act ${act}: ${where}` : where, items: bar?.items ?? [], deal: useDealName(variant), unsaved });
   return (
     <div data-region="run-bar" style={{ position: "absolute", left: 0, top: 0, width: size.w, height: BAR_ROOM, pointerEvents: "none" }}>
-      <style>{IN_LESSON}</style>
+      <style>{deskLesson(size.w)}</style>
       <Angles w={size.w} h={size.h} />
       <div className="display" style={{ position: "absolute", left: 24, top: 18, display: "flex", alignItems: "center", gap: 14, fontSize: "var(--fs-lg)", lineHeight: "30px", zIndex: "var(--z-live)", ...ON_PICTURE }}>
         <Rec on={props.live} />
@@ -291,7 +294,7 @@ export function PhoneFinder(props: {
     <div data-region="run-bar" className="display" style={{ position: "absolute", left: 0, top: 0, width: size.w, height: PHONE.bar, pointerEvents: "none", fontSize: 14, zIndex: "var(--z-live)" }}>
       {/* The phone's own rules of the bar are for a row right under it (phone/parts.tsx `PHONE_CSS`). */}
       <span style={{ display: "contents" }}>
-        <style>{IN_LESSON}</style>
+        <style>{inLesson(6, size.w - right.health.x + BAR_GAP)}</style>
         <Angles w={size.w} h={size.h} inset={3} arm={18} />
         <div style={{ ...spot(rect("rec")), justifyContent: "flex-start", pointerEvents: "none", ...ON_PICTURE }}>
           <Rec on={props.live} size={12} word={!folds.has("rec")} />

@@ -12,6 +12,12 @@ export const wholePicture = (box: DesignBox): Rect => ({ x: 0, y: 0, w: box.size
 /** How far down the two top corners reach: a sign over a head stays under it. */
 export const HEAD = 88;
 
+/** What the two top corners take of the picture's width, and the least room between them that a line is laid in. */
+const WORDS = { left: 390, right: 520, least: 320 } as const;
+/** Where a line said over the picture stands: between its two top corners, or under them (`under`) where that is too narrow for one. */
+export const lineRoom = (w: number): { readonly left: number; readonly right: number; readonly under: boolean } =>
+  w - WORDS.left - WORDS.right < WORDS.least ? { left: 24, right: 24, under: true } : { left: WORDS.left, right: WORDS.right, under: false };
+
 /** Where a page between fights stands in the picture: as large as it was in the window, under the corners. */
 export const underCorners = (size: Size): Rect => ({ x: 10, y: 66, w: size.w - 20, h: size.h - 76 });
 
