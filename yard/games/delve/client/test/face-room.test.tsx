@@ -121,7 +121,7 @@ describe("a card's name", () => {
         expect(step.syllables, `${c.title} in a hand of ${n}`).toBeUndefined();
         if (step.px * DESK.glass < 16) small[`${n}`] = [...(small[`${n}`] ?? []), `${c.title} ${step.px}`];
       }
-    expect(small).toEqual({ 10: ["Counterweight 14"], 12: ["Wheelbarrow 14", "Counterweight 12", "Prospector's Lamp 13"] });
+    expect(small).toEqual({ 10: ["Counterweight 14"], 12: ["Wheelbarrow 14", "Counterweight 12", "Prospector's Lamp 14"] });
   });
 });
 

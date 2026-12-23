@@ -275,6 +275,9 @@ export function handCardOf(W: number, H: number): { readonly w: number; readonly
   return { w: w + Math.round(HAND_GROWS.w * grown), h: Math.round(w * 1.4) + Math.round(HAND_GROWS.h * grown * fy) };
 }
 
+/** Where the hand's cards begin on a desk's page of this size: their feet stand in the ground over her belt. */
+export const handTop = ({ w, h }: Size): number => h - BELT.desk - LIP.desk + 2 - handCardOf(w, h).h;
+
 /** A cell's box on the course: block `at`, `width` blocks wide (a wide card spans its blocks and the gaps between). */
 export function cellAt(c: CourseBox, at: number, width = 1): Rect {
   return { x: c.x + at * (c.block + c.gap), y: c.y + c.marks, w: width * c.block + (width - 1) * c.gap, h: c.cell };
@@ -316,7 +319,7 @@ export function fightLayout(box: Pick<DesignBox, "size" | "form">, foes: readonl
   // another's (G2 r2, LN191: at 96 px, Chisel's, the Cairn's, Drive Home's and Set a Prop's two marks and their names
   // took two lines, and Temper's and Raise the Fold's three and four, so their pictures gave the words their height).
   const card = handCardOf(W, H);
-  const bandTop = H - BELT.desk - LIP.desk + 2 - card.h - HAND_OVER;
+  const bandTop = handTop(box.size) - HAND_OVER;
   // The course: blocks sized so the cap fits the width with Work at its end, no taller than the height allows.
   const workW = Math.round(lerp(124, 150, fx));
   const workGap = 14;
@@ -425,8 +428,9 @@ export function fightLayout(box: Pick<DesignBox, "size" | "form">, foes: readonl
     return place(toldFigure(i), rim.x + inner - toldW / 2 - i * toldW * TOLD_STEP, height, rimW);
   });
   const chipsY = chipsApart(waiting.map((p) => p.intent.y), TOLD_CHIP_H + 4 + (shapes.lined === true && names ? TOLD_LINE_H : 0));
-  // The hand has the band's whole width, for a card is as wide as its blocks.
-  const hand: Rect = { x: 10, y: bandTop + HAND_OVER, w: W - WALL.desk - 18, h: card.h };
+  // The hand has the band's whole width, for a card is as wide as its blocks: it is in front of the ground, so a full one lies
+  // over the rock at the right edge too (as asked, 2026-12-23).
+  const hand: Rect = { x: 10, y: bandTop + HAND_OVER, w: W - 20, h: card.h };
   return {
     size: box.size,
     stage,

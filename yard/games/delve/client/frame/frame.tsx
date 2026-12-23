@@ -33,6 +33,7 @@ import { PLACE } from "../skin/cut.ts";
 import { keepsake } from "../skin/keepsakes.ts";
 import { coinsIn } from "../stall-times.ts";
 import { depthWords, keepersHeld, runCounts } from "../stats.tsx";
+import { handTop } from "../table.tsx";
 import { keepsakePage } from "../things.tsx";
 import { useWon } from "../won.tsx";
 import { LAYERS, belt, lip, pack, purse, stone, tin, under, wall, type Rock } from "./draw.ts";
@@ -238,15 +239,15 @@ export function Lip(props: { readonly w: number; readonly rock: Rock; readonly p
   );
 }
 
-/** The rock at the right edge, open as deep as she has come: pressed, it says how far this run is. What a finger presses of it is as wide as the stones, down to `to`. */
-function Depth(props: { readonly o: DelveObs; readonly size: Size; readonly phone: boolean; readonly cell: number; readonly to: number; readonly open: () => void }) {
+/** The rock at the right edge, open as deep as she has come: pressed, it says how far this run is. On a desk its layers end over where a fight's hand begins, which lies over the rock under them. What a finger presses of it is as wide as the stones, down to `to`. */
+function Depth(props: { readonly o: DelveObs; readonly size: Size; readonly phone: boolean; readonly cell: number; readonly to: number; readonly fight: boolean; readonly open: () => void }) {
   const { o, phone, cell } = props, { w: W, h: H } = props.size, form = phone ? "phone" : "desk", tip = useTip(depthWords(o)), { act, row } = runCounts(o);
   const deep = Math.min(LAYERS.all, (act - 1) * LAYERS.act + Math.max(1, row)), cells = (d: number) => Math.round(d / cell);
-  const w = WALL[form], top = (phone ? 1 : 6) + 2 * STONE[form].h - (phone ? 6 : 3), h = H - BELT[form] - top, turf = 5 * cell, lampAt = turf + ((deep - 0.5) * (h - turf)) / LAYERS.all, pressed = Math.max(w, phone ? STONE.phone.w : 0), under = phone ? 6 : 0;
+  const w = WALL[form], top = (phone ? 1 : 6) + 2 * STONE[form].h - (phone ? 6 : 3), h = H - BELT[form] - top, turf = 5 * cell, bed = phone ? 0 : H - BELT.desk - handTop(props.size) + 6, lampAt = turf + ((deep - 0.5) * (h - bed - turf)) / LAYERS.all, pressed = Math.max(w, phone ? STONE.phone.w : 0), under = phone ? 6 : 0;
   return (
-    <button type="button" {...tip} {...OPENS_ONLY} data-region="depth" data-control={CONTROL.stats} data-depth={`${act}.${row}`} aria-label={`${depthWords(o).title}. ${depthWords(o).line}`} onClick={props.open} style={{ all: "unset", position: "absolute", left: W - pressed, top: top + under, width: pressed, height: Math.min(H - BELT[form], props.to) - top - under, cursor: "pointer", zIndex: "var(--z-live)" }}>
+    <button type="button" {...tip} {...OPENS_ONLY} data-region="depth" data-control={CONTROL.stats} data-depth={`${act}.${row}`} aria-label={`${depthWords(o).title}. ${depthWords(o).line}`} onClick={props.open} style={{ all: "unset", position: "absolute", left: W - pressed, top: top + under, width: pressed, height: Math.min(H - BELT[form], props.to) - top - under, cursor: "pointer", zIndex: props.fight && !phone ? 1 : "var(--z-live)" }}>
       <span aria-hidden="true" style={{ position: "absolute", right: 0, top: -under, pointerEvents: "none" }}>
-        <Cells of={wall(`${cells(w)}:${cells(h)}:${deep}`)} cell={cell} />
+        <Cells of={wall(`${cells(w)}:${cells(h)}:${deep}:${cells(bed)}`)} cell={cell} />
       </span>
       <span aria-hidden="true" style={{ position: "absolute", right: w * 0.49 - (phone ? 11 : 17), top: lampAt - under - (phone ? 20 : 22), pointerEvents: "none", filter: `drop-shadow(0 0 ${phone ? 6 : 12}px ${INK.lamp})` }}>
         <Glyph name="lamp" size={phone ? 22 : 34} />
@@ -307,7 +308,7 @@ export function Frame({ model, send, size, depthTo = size.h }: FrameProps): Reac
       <style>{`${STILL_CSS}\n${phone ? PHONE_CSS : HANGS_CSS}`}</style>
       <Flights model={model} />
       {won.air}
-      <Depth o={o} size={size} phone={phone} cell={cell} to={depthTo} open={() => send({ kind: "drawer", open: DRAWER.stats })} />
+      <Depth o={o} size={size} phone={phone} cell={cell} to={depthTo} fight={fight} open={() => send({ kind: "drawer", open: DRAWER.stats })} />
       <Stones w={w} phone={phone} />
       {!fight && (
         <span aria-hidden="true" data-region="lip" style={{ position: "absolute", left: 0, top: h - tall - LIP[form] + 1, width: w, height: LIP[form], pointerEvents: "none", zIndex: "var(--z-live)" }}>
