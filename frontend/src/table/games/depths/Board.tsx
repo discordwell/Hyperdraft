@@ -259,6 +259,8 @@ export function Board({ board, table }: BoardProps<DepthsBoard>) {
       const at = document.querySelector('.t-announce-face')?.getBoundingClientRect();
       if (at?.width) s.raise({ who: table.coming?.by === 'you' ? 'you' : 'foe', at: { x: at.left + at.width / 2, y: at.top + at.height / 2 } });
     }
+    const step = table.step;
+    if (step && told.current.step !== null && n !== told.current.step && step.kind === 'play' && step.by && step.beats.every((b) => /^(play|draw|charge)$/.test(b.kind))) s.signal(step.by);
     told.current = { beat, step: n, raised };
     s.set(view);
     if (raised === null) s.raise(null);
